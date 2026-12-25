@@ -205,6 +205,16 @@ test('every conversation in the story can be shown whole, answered and left', ()
   assert.deepEqual(over, []);
 });
 
+test('every race is described in full, and its line of strengths and weaknesses fits', async () => {
+  const { RACES, traitsOf } = await import('../pixel/party.js'), { tw } = await import('../pixel/draw.js');
+  for (const k in RACES) {
+    assert.ok(wrap(RACES[k].blurb, 318).length <= 3, `${k} is too long`); assert.ok(wrap(RACES[k].blurb, 318).length > 1);
+    const L = traitsOf(k); assert.ok(L.length, k); assert.ok(L.reduce((n, [t]) => n + tw(t) + 14, -14) <= 320, `the traits of ${k} are too wide`);
+    assert.equal(L.filter(q => !q[1]).length, Object.values(RACES[k].adj).filter(v => v < 0).length);
+  }
+  assert.deepEqual(traitsOf('dwarf').map(q => q[0]), ['Constitution +1', 'Charisma -1', '+2 hit points', '+5% saves']);
+});
+
 test('a new character has no class until one is chosen, and no words leave the screen', async () => {
   const { drawCreate, newCreate, createKey, caption, shownLook } = await import('../pixel/create.js');
   const G = { menu() {}, start() {} }, draw = () => frame(G, () => drawCreate(G)), key = k => createKey({ key: k });
@@ -218,7 +228,7 @@ test('a new character has no class until one is chosen, and no words leave the s
     }
     for (let n = 0; n < 6; n++) { click(200, 48 + n * 28); click(200, 48 + n * 28); }
     key('Enter'); draw(); assert.match(caption()[1], /any class/, 'the class that suits best is only a suggestion');
-    click(420, 135); assert.equal(caption()[0], 'Mage'); assert.equal(caption()[1], 'Human');
+    click(420, 150); assert.equal(caption()[0], 'Mage'); assert.equal(caption()[1], 'Human');
   }
   assert.deepEqual(over, []);
 });

@@ -5,7 +5,7 @@ import { ICON } from './art.js';
 import { SFX } from './sound.js';
 import { LOOKS, person } from './art-people.js';
 import {
-  ABILITIES, ABILITY_NAME, ABILITY_USE, RACES, CLASSES, adjusted, effectOf, rollAbilities, rollFor, lacks, qualifies, suits, makeMember, stats, nameFor, anybody,
+  ABILITIES, ABILITY_NAME, ABILITY_USE, RACES, CLASSES, traitsOf, adjusted, effectOf, rollAbilities, rollFor, lacks, qualifies, suits, makeMember, stats, nameFor, anybody,
 } from './party.js';
 
 const r = Math.random, BAD = '#ff9a7a', FAINT = '#857a92';
@@ -193,35 +193,36 @@ const and = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L.at(-1) :
 function drawClass() {
   const A = adjusted(C.race, C.ab), races = Object.keys(RACES);
   races.forEach((k, i) => {
-    const w = 52, x = X0 + i * 54, on = C.race === k, h = inBox({ x, y: 36, w, h: 18 });
-    panel(x, 36, w, 18, on ? GOLD : h ? '#a88654' : '#5c4a46', on ? '#5a2430' : '#1a1524'); mid(x + w / 2, 42, RACES[k].name, on || h ? CR : DIM); button(x, 36, w, 18, () => { setRace(k); SFX.tick(); });
+    const w = 52, x = X0 + i * 54, on = C.race === k, h = inBox({ x, y: 34, w, h: 17 });
+    panel(x, 34, w, 17, on ? GOLD : h ? '#a88654' : '#5c4a46', on ? '#5a2430' : '#1a1524'); mid(x + w / 2, 39, RACES[k].name, on || h ? CR : DIM); button(x, 34, w, 17, () => { setRace(k); SFX.tick(); });
   });
-  const over = races.find((k, i) => inBox({ x: X0 + i * 54, y: 36, w: 52, h: 18 }));
-  wrap(RACES[over || C.race].blurb, WIDE - 4).slice(0, 2).forEach((l, i) => text(X0 + 2, 60 + i * 10, l, over && over !== C.race ? CR : DIM));
+  const over = races.find((k, i) => inBox({ x: X0 + i * 54, y: 34, w: 52, h: 17 })), shown = over || C.race;
+  wrap(RACES[shown].blurb, WIDE - 4).forEach((l, i) => text(X0 + 2, 55 + i * 10, l, over && over !== C.race ? CR : '#c8bcc4'));
+  let tx = X0 + 2; for (const [t, good] of traitsOf(shown)) { text(tx, 86, t, good ? GREEN : BAD); tx += tw(t) + 14; }
   Object.keys(CLASSES).forEach((k, i) => {
-    const w = 106, h = 34, x = X0 + (i % 3) * 108, y = 84 + (i / 3 | 0) * 37, can = RACES[C.race].classes.includes(k), low = can ? lacks(k, C.race, C.ab) : [], ok = can && !low.length, on = C.cls === k, hot = inBox({ x, y, w, h });
+    const w = 106, h = 33, x = X0 + (i % 3) * 108, y = 98 + (i / 3 | 0) * 35, can = RACES[C.race].classes.includes(k), low = can ? lacks(k, C.race, C.ab) : [], ok = can && !low.length, on = C.cls === k, hot = inBox({ x, y, w, h });
     panel(x, y, w, h, on ? GOLD : hot ? '#a88654' : '#5c4a46', on ? '#5a2430' : hot ? '#2a2036' : '#1a1524');
     const S = person({ cls: k, look: on ? C.look : 0, race: can ? C.race : 'human' }, { mode: ok ? '' : 'dark' }); g.drawImage(S, x + 5, y + h - 3 - S.height);
     text(x + 30, y + 8, CLASSES[k].name, ok ? on || hot ? CR : '#d8ccc0' : DIM);
-    const why = !can ? `No ${RACES[C.race].many}` : low.length ? 'Not yet' : suits(C.race, C.ab)[0] === k ? 'Suits best' : '';
+    const why = !can ? `No ${RACES[C.race].many}` : low.length ? 'Dice too low' : suits(C.race, C.ab)[0] === k ? 'Suits best' : '';
     text(x + 30, y + 19, why, ok ? GREEN : BAD);
     button(x, y, w, h, () => { if (!can) { SFX.no(); return; } setClass(k); C.mine = true; SFX.tick(); });
   });
-  const c = CLASSES[C.cls], low = lacks(C.cls, C.race, C.ab); panel(X0, 160, WIDE, 72, low.length ? '#a04848' : '#5c4a46');
+  const c = CLASSES[C.cls], low = lacks(C.cls, C.race, C.ab); panel(X0, 169, WIDE, 65, low.length ? '#a04848' : '#5c4a46');
   if (low.length) {
-    text(X0 + 8, 167, `This ${c.name.toLowerCase()} needs better dice`, BAD);
+    text(X0 + 8, 174, `This ${c.name.toLowerCase()} needs better dice`, BAD);
     wrap(`A ${c.name.toLowerCase()} must have ${and(low.map(([k, v]) => `${ABILITY_NAME[k]} ${v}`))}. These dice give ${and(low.map(([k]) => String(A[k])))}.`, WIDE - 16)
-      .slice(0, 2).forEach((l, i) => text(X0 + 8, 180 + i * 10, l));
-    wideButton(X0 + 208, 205, 106, 'Exchange scores', () => goTo(0));
-    wideButton(X0 + 8, 205, 194, `Roll until it is a ${c.name.toLowerCase()}`, () => { const cls = C.cls; throwDice(rollFor(cls, C.race, r)); C.cls = cls; C.mine = true; C.step = 0; });
+      .slice(0, 2).forEach((l, i) => text(X0 + 8, 186 + i * 10, l));
+    wideButton(X0 + 208, 208, 106, 'Exchange scores', () => goTo(0));
+    wideButton(X0 + 8, 208, 194, `Roll until it is a ${c.name.toLowerCase()}`, () => { const cls = C.cls; throwDice(rollFor(cls, C.race, r)); C.cls = cls; C.mine = true; C.step = 0; });
   } else {
-    wrap(c.blurb, WIDE - 16).slice(0, 2).forEach((l, i) => text(X0 + 8, 167 + i * 10, l));
+    wrap(c.blurb, WIDE - 16).slice(0, 2).forEach((l, i) => text(X0 + 8, 174 + i * 10, l));
     const L = [...KIT[C.cls], ...(c.spells || []).slice(0, 3)]; let x = X0 + 8, about = '';
     for (const k of L) {
-      const n = ABIL[k].n, w = 17 + tw(n), h = inBox({ x: x - 3, y: 188, w: w + 6, h: 17 }); if (h) about = ABIL[k].d.replaceAll('{name}', `the ${c.name.toLowerCase()}`);
-      if (ICON[k]) icon(k, x, 190); text(x + 16, 193, n, h ? CR : OR); x += w + 8;
+      const n = ABIL[k].n, w = 17 + tw(n), h = inBox({ x: x - 3, y: 193, w: w + 6, h: 17 }); if (h) about = ABIL[k].d.replaceAll('{name}', `the ${c.name.toLowerCase()}`);
+      if (ICON[k]) icon(k, x, 195); text(x + 16, 198, n, h ? CR : OR); x += w + 8;
     }
-    wrap(about || `${touch ? 'Tap' : 'Point at'} one of these to read about it.`, WIDE - 16).slice(0, 2).forEach((l, i) => text(X0 + 8, 209 + i * 10, l, about ? '#ffe9a0' : DIM));
+    wrap(about || `${touch ? 'Tap' : 'Point at'} one of these to read about it.`, WIDE - 16).slice(0, 2).forEach((l, i) => text(X0 + 8, 212 + i * 10, l, about ? '#ffe9a0' : DIM));
   }
   wideButton(X0, 238, 70, 'Back', () => goTo(0)); wideButton(X1 - 132, 238, 132, 'Choose name and look', () => goTo(2), !low.length);
 }

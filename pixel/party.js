@@ -15,29 +15,39 @@ export const ABILITY_USE = {
 export const RACES = {
   human: {
     name: 'Human', many: 'humans', adj: {}, hp: 4, classes: ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'],
-    blurb: 'Humans can belong to any class, and only they can be paladins. They are hardy, with 4 more hit points.',
+    blurb: "Farmers, soldiers and beggars from the valley around Vessen. They take up any trade, and only a human can swear a paladin's oath. Nobody stays on their feet longer.",
   },
   elf: {
     name: 'Elf', many: 'elves', adj: { dex: 1, con: -1 }, hit: 1, classes: ['fighter', 'ranger', 'cleric', 'thief', 'mage'],
-    blurb: 'Quick, with sharp eyes: Dexterity +1, Constitution -1, and 5% more to hit. The touch of a ghoul cannot paralyse an elf.',
+    blurb: "Long-lived people of the deep woods, with a hunter's eye and a light step. They strike true more often than anybody, but they are slender. A ghoul's touch cannot paralyse them.",
   },
   halfelf: {
     name: 'Half-elf', many: 'half-elves', adj: {}, hp: 2, sv: 5, classes: ['fighter', 'ranger', 'cleric', 'thief', 'mage'],
-    blurb: 'At home with two peoples, and hard to surprise. Half-elves have 2 more hit points and save 5% more often.',
+    blurb: "Raised between two peoples, and at home with both. Tougher than an elf and more alert than a human. They have no great gift and no weakness.",
   },
   dwarf: {
     name: 'Dwarf', many: 'dwarves', adj: { con: 1, cha: -1 }, hp: 2, sv: 5, classes: ['fighter', 'cleric', 'thief'],
-    blurb: 'Tough and stubborn: Constitution +1, Charisma -1, 2 more hit points, and 5% better saves. Dwarves have no mages.',
+    blurb: "Miners and smiths from under the hills, at ease in the dark. They are hard to kill and harder to stop, but too blunt to hire help cheaply. They leave magic to others.",
   },
   gnome: {
     name: 'Gnome', many: 'gnomes', adj: { int: 1, wis: -1 }, sv: 10, classes: ['fighter', 'cleric', 'thief', 'mage'],
-    blurb: 'Clever, and hard to put a spell on: Intelligence +1, Wisdom -1, and 10% better saves.',
+    blurb: "Tinkers and scholars who want to know how everything works. Sharp minds make fine mages, and they shrug off much that stops others. Prayer comes less easily to them.",
   },
   halfling: {
     name: 'Halfling', many: 'halflings', adj: { dex: 1, str: -1 }, ac: 1, classes: ['fighter', 'cleric', 'thief'],
-    blurb: 'Small, quiet and hard to hit: Dexterity +1, Strength -1, and enemies hit a halfling 5% less often.',
+    blurb: "Quiet country people who would rather be at supper. Small, nimble and hard to hit, they are born thieves. Their blows are light, and they do not trust magic.",
   },
 };
+
+/** What a race is better and worse at, in words, straight from its numbers. The second value is false for a weakness. */
+export function traitsOf(race) {
+  const R = RACES[race], sign = n => (n > 0 ? '+' : '') + n;
+  return [
+    ...ABILITIES.filter(k => R.adj[k]).sort((a, b) => R.adj[b] - R.adj[a]).map(k => [`${ABILITY_NAME[k]} ${sign(R.adj[k])}`, R.adj[k] > 0]),
+    ...(R.hp ? [[`${sign(R.hp)} hit points`, true]] : []), ...(R.hit ? [[`${sign(R.hit * 5)}% to hit`, true]] : []),
+    ...(R.sv ? [[`${sign(R.sv)}% saves`, true]] : []), ...(R.ac ? [[`Hit ${R.ac * 5}% less often`, true]] : []),
+  ];
+}
 
 /** `hp` is before the first hit die, so a human fighter with ordinary scores begins with 30 + 10 + 4. `step` is how many levels make THAC0 better by one. */
 export const CLASSES = {
