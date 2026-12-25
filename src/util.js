@@ -25,6 +25,24 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = t => t * t * (3 - 2 * t);
 export const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+/**
+ * The length of (a, b, c), rounded exactly as Math.hypot rounds it in Chrome, Edge and Node, and several times faster.
+ * Sculpting and textures call it millions of times while a level loads. Plain Math.sqrt would differ in the last digit
+ * and so change the models slightly.
+ */
+export function hypot3(a, b, c) {
+  if (a < 0) a = -a; if (b < 0) b = -b; if (c < 0) c = -c;
+  const m = a > b ? (a > c ? a : c) : b > c ? b : c; if (m === 0) return 0;
+  a /= m; b /= m; c /= m;
+  const x = a * a, y = b * b, xy = x + y, z = c * c - ((xy - x) - y);
+  return Math.sqrt(xy + z) * m;
+}
+/** The same for two numbers. */
+export function hypot2(a, b) {
+  if (a < 0) a = -a; if (b < 0) b = -b;
+  const m = a > b ? a : b; if (m === 0) return 0;
+  a /= m; b /= m; return Math.sqrt(a * a + b * b) * m;
+}
 export function angDamp(a, b, k, dt) { let q = (b - a) % (Math.PI * 2); if (q > Math.PI) q -= Math.PI * 2; if (q < -Math.PI) q += Math.PI * 2; return a + q * (1 - Math.exp(-k * dt)); }
 let _uid = 1;
 export const uid = () => (Date.now().toString(36) + (_uid++).toString(36));

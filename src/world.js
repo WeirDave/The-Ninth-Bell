@@ -90,7 +90,7 @@ export class World {
     for (const p of this.extra) { p.fy = this.floorY; const M = mat(p.x, p.abyss ? 0 : this.floorY(p.x, p.z), p.z, 0, p.rot || 0, 0); buildInto(at(p, 'h'), DRESS[p.k], M, p); lit(p, M); }
     function lit(p, M) { const V = new THREE.Vector3(); for (const e of p.em || []) { V.set(e.x, e.y, e.z).applyMatrix4(M); if (e.k === 'light') L(V.x, V.y, V.z, ...e.a); if (e.k === 'flame') W.flames.push({ x: V.x, y: V.y, z: V.z, s: e.a }); if (e.k === 'smoke') W.smokes.push({ x: V.x, y: V.y, z: V.z }); }
     }
-    for (const [k, b] of blocks) if (b.p.length) this.addMesh(b.geometry(), k[0] === 'h' ? this.pmCut : this.pm, true, true);
+    for (const [k, b] of blocks) if (b.count) this.addMesh(b.geometry(), k[0] === 'h' ? this.pmCut : this.pm, true, true);
   }
   /** The Ninth Bell: five times the size of anything in a church, hung beyond the edge of the floor. */
   hang(d) { const s = 2.3, v = this.bell = new THREE.Group(), c = Math.SQRT1_2; v.position.set(BELL_AT.x, 8.2, BELL_AT.z); this.group.add(v); v.add(d.obj); d.obj.scale.setScalar(s); d.obj.position.set(0, -9.9 * s, 0); this.sway = { a: .012, t: 0, axis: new THREE.Vector3(c, 0, -c) }; this.lights.push({ x: BELL_AT.x + 5, y: 1, z: BELL_AT.z + 5, c: new THREE.Color('#ff8a3a'), i: 60, r: 16, f: .2, on: 1, s: 1 }); }

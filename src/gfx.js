@@ -1,13 +1,28 @@
 // Procedural textures and the two patched PBR materials everything is drawn with.
 import * as THREE from 'three';
-import { clamp, lerp, smooth } from './util.js';
+import { clamp, lerp, smooth, hypot2, hypot3 } from './util.js';
 
 // ---- tileable noise -----------------------------------------------------------
 const P = new Uint8Array(512); { let s = 1234567; for (let i = 0; i < 256; i++) P[i] = i; for (let i = 255; i > 0; i--) { s = (s * 1103515245 + 12345) & 0x7fffffff; const j = s % (i + 1); [P[i], P[j]] = [P[j], P[i]]; } for (let i = 0; i < 256; i++) P[i + 256] = P[i]; }
-const h2 = (x, y, s = 0) => P[(P[(x + s * 17) & 255] + y) & 255] / 255;
-export function vnoise(x, y, per = 256, s = 0) { const X = Math.floor(x), Y = Math.floor(y), fx = smooth(x - X), fy = smooth(y - Y), m = v => ((v % per) + per) % per; return lerp(lerp(h2(m(X), m(Y), s), h2(m(X + 1), m(Y), s), fx), lerp(h2(m(X), m(Y + 1), s), h2(m(X + 1), m(Y + 1), s), fx), fy); }
+const H2 = Float64Array.from(P, v => v / 255); // P as fractions
+const h2 = (x, y, s = 0) => H2[(P[(x + s * 17) & 255] + y) & 255];
+/** Wraps a whole number into 0..per-1. */
+const wrap = (v, per) => { const r = (v | 0) % (per | 0); return r < 0 ? r + per : r; };
+export function vnoise(x, y, per = 256, s = 0) {
+  const X = Math.floor(x), Y = Math.floor(y), fx = smooth(x - X), fy = smooth(y - Y);
+  const x0 = wrap(X, per), x1 = wrap(X + 1, per), y0 = wrap(Y, per), y1 = wrap(Y + 1, per);
+  return lerp(lerp(h2(x0, y0, s), h2(x1, y0, s), fx), lerp(h2(x0, y1, s), h2(x1, y1, s), fx), fy);
+}
 export function fbm(x, y, per, oct = 4, s = 0) { let a = .5, t = 0, n = 0; for (let i = 0; i < oct; i++) { t += a * vnoise(x, y, per, s + i); n += a; a *= .5; x *= 2; y *= 2; per *= 2; } return t / n; }
-function worley(x, y, per, s = 0, jit = .8) { const X = Math.floor(x), Y = Math.floor(y), m = v => ((v % per) + per) % per; let a = 9, b = 9, id = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const cx = m(X + i), cy = m(Y + j), px = X + i + .5 + (h2(cx, cy, s) - .5) * jit, py = Y + j + .5 + (h2(cx, cy, s + 5) - .5) * jit, d = Math.hypot(px - x, py - y); if (d < a) { b = a; a = d; id = h2(cx, cy, s + 9); } else if (d < b) b = d; } return [a, b, id]; }
+/** Distances to the nearest and second nearest of the scattered points, and a random number for the nearest one. */
+function worley(x, y, per, s = 0, jit = .8) {
+  const X = Math.floor(x), Y = Math.floor(y); let a = 9, b = 9, id = 0;
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+    const cx = wrap(X + i, per), cy = wrap(Y + j, per), px = X + i + .5 + (h2(cx, cy, s) - .5) * jit, py = Y + j + .5 + (h2(cx, cy, s + 5) - .5) * jit, d = hypot2(px - x, py - y);
+    if (d < a) { b = a; a = d; id = h2(cx, cy, s + 9); } else if (d < b) b = d;
+  }
+  return [a, b, id];
+}
 
 const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
@@ -44,7 +59,7 @@ export function tex(name, size = 512, bump = 3) {
   if (texCache[name]) return texCache[name];
   const f = RECIPES[name], N = size, H = new Float32Array(N * N), A = new Uint8Array(N * N * 4), B = new Uint8Array(N * N * 4);
   for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) { const [h, c, r] = f(x / N, y / N); H[i] = h; A[i * 4] = clamp(c[0], 0, 255); A[i * 4 + 1] = clamp(c[1], 0, 255); A[i * 4 + 2] = clamp(c[2], 0, 255); A[i * 4 + 3] = clamp(r * 255, 0, 255); }
-  for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) { const l = H[y * N + (x + N - 1) % N], r = H[y * N + (x + 1) % N], d = H[((y + N - 1) % N) * N + x], u = H[((y + 1) % N) * N + x]; const nx = (l - r) * bump, ny = (d - u) * bump, q = 1 / Math.hypot(nx, ny, 1); B[i * 4] = (nx * q * .5 + .5) * 255; B[i * 4 + 1] = (ny * q * .5 + .5) * 255; B[i * 4 + 2] = (q * .5 + .5) * 255; B[i * 4 + 3] = clamp(H[i], 0, 1) * 255; }
+  for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) { const l = H[y * N + (x + N - 1) % N], r = H[y * N + (x + 1) % N], d = H[((y + N - 1) % N) * N + x], u = H[((y + 1) % N) * N + x]; const nx = (l - r) * bump, ny = (d - u) * bump, q = 1 / hypot3(nx, ny, 1); B[i * 4] = (nx * q * .5 + .5) * 255; B[i * 4 + 1] = (ny * q * .5 + .5) * 255; B[i * 4 + 2] = (q * .5 + .5) * 255; B[i * 4 + 3] = clamp(H[i], 0, 1) * 255; }
   const mk = (d, srgb) => { const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
   return (texCache[name] = { map: mk(A, true), normal: mk(B, false) });
 }

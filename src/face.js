@@ -1,5 +1,5 @@
 // Sculpted heads: skull, features, eyes, hair and beards. Head space: the chin is at y 0, the crown near .24, and the face looks along +z.
-import { clamp, lerp, smooth } from './util.js';
+import { clamp, lerp, smooth, hypot3 } from './util.js';
 import { smin, smax, ell, cap, lines, grad, sculpt, sheet, tube, geo } from './sculpt.js';
 
 export const rng = s => () => { s = Math.imul(s ^ s >>> 15, 1 | s); s = s + Math.imul(s ^ s >>> 7, 61 | s) ^ s; return ((s ^ s >>> 14) >>> 0) / 4294967296; };
@@ -33,7 +33,7 @@ function field(F) {
         d = smin(d, ell(x, y, z, 0, .054, .066, .0275, .0235, .022), .02); const lp = .0036 + F.lips * .0016; d = smin(d, ell(x, y, z, 0, .0585 - x * .1, .0868 - x * x * 14, .0215, lp, .0062), .0035); d = smin(d, ell(x, y, z, 0, .0475 + x * .06, .0852 - x * x * 14, .018, lp + .0013, .0066), .004); d = smax(d, -ell(x, y, z, 0, .0533 + (F.f ? x * x * 2 : -x * x * 2), .0945 - x * x * 12, .0225, .0011, .0085), .0022);
         if (ag > 0) { d = smax(d, -cap(x, y, z, .0165, .0815, .0945, .0305, .054, .0795, .0014 * ag + .0004), .008); d = smax(d, -cap(x, y, z, .0135, .1035, .089, .034, .0985, .078, .001 * ag), .006); if (ag > .5) { for (const q of [.166, .179]) d = smax(d, -cap(x, y, z, 0, q, .0835 - (q - .166) * .35, .032, q + .003, .073 - (q - .166) * .35, .0007 * ag), .005); d = smax(d, -cap(x, y, z, .0045, .138, .094, .006, .152, .091, .0008 * ag), .004); } }
         // eyelids: a shell round the eyeball with a slit cut in it
-        const ex = EYE[0], ey = EYE[1], ez = EYE[2], op = .0034 + F.eye * .005 - ag * .0004; let L = Math.hypot(x - ex, y - ey, z - ez) - .0139; L = smax(L, -ell(x, y, z, ex, ey - .0011 + (x - ex) * (.1 + F.slant), ez + .013, .0116, op, .012), .0014); d = smin(d, L, .0045); d = smax(d, -(Math.hypot(x - ex, y - ey, z - ez) - .0122), .0008); }
+        const ex = EYE[0], ey = EYE[1], ez = EYE[2], op = .0034 + F.eye * .005 - ag * .0004; let L = hypot3(x - ex, y - ey, z - ez) - .0139; L = smax(L, -ell(x, y, z, ex, ey - .0011 + (x - ex) * (.1 + F.slant), ez + .013, .0116, op, .012), .0014); d = smin(d, L, .0045); d = smax(d, -(hypot3(x - ex, y - ey, z - ez) - .0122), .0008); }
       if (x > .055 && z < .035) { // ears
         const s = er * .032, ty = (y - .108) / (1 + er * .75), q = ell(x + (er ? -Math.max(0, y - .115) * er * .32 : 0), ty * er2 + .108, z, .0765, .108 + s * .1, -.012 - Math.max(0, y - .12) * er * .5, .0075, .031, .0185 - er * .002); d = smin(d, smax(q, -ell(x, y, z, .086, .112 + s * .3, -.006, .0075, .0185 + s * .4, .0095), .004), .005); }
     }

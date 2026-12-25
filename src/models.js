@@ -10,21 +10,50 @@ import { ghoul, troll, ogre, gnoll, quad, spider, paw } from './beast.js';
 import { tube, sheet } from './sculpt.js';
 import { body, armsOf, secondHand, hold, cadence, streak } from './stance.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), C = new THREE.Color(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
+const V = (x, y, z) => new THREE.Vector3(x, y, z), C = new THREE.Color(), M4 = new THREE.Matrix4(), NM = new THREE.Matrix3(), Q = new THREE.Quaternion(), E = new THREE.Euler();
 export const mat = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
 export const PAT = { none: 0, mail: 1, wood: 2, stone: 3, cloth: 4 };
+/** A typed array with room for `need` values, holding what `a` held. */
+const grown = (a, need) => { if (need <= a.length) return a; const b = new a.constructor(Math.max(need, a.length * 2)); b.set(a); return b; };
+/** Gathers many small shapes into one geometry. With `skin`, every vertex also follows the bones it is given. */
 export class Builder {
-  constructor() { this.p = []; this.n = []; this.c = []; this.m = []; this.si = []; this.sw = []; this.idx = []; this.parent = null; }
-  /** mr = [metal, rough, emissive, pattern]; bone = index or fn(x,y,z) => [i0,i1,w1]. */
-  add(geo, matrix, col, mr = [0, .85, 0, 0], bone = 0) {
-    const p = geo.attributes.position, n = geo.attributes.normal, base = this.p.length / 3, v = V(), nm = new THREE.Matrix3(); const mm = matrix || M4.identity(); nm.getNormalMatrix(mm); C.set(col);
-    const flip = mm.determinant() < 0, tn = geo.attributes.tint;
-    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(mm); const x = v.x, y = v.y, z = v.z; this.p.push(x, y, z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z); tn ? this.c.push(C.r * tn.getX(i), C.g * tn.getY(i), C.b * tn.getZ(i)) : this.c.push(C.r, C.g, C.b); this.m.push(mr[0], mr[1], mr[2] || 0, mr[3] || 0); if (typeof bone === 'function') { const b = bone(x, y, z); if (b.length > 3) { this.si.push(b[0], b[1], b[2], 0); this.sw.push(1 - b[3] - b[4], b[3], b[4], 0); } else { this.si.push(b[0], b[1], 0, 0); this.sw.push(1 - b[2], b[2], 0, 0); } } else { this.si.push(bone, 0, 0, 0); this.sw.push(1, 0, 0, 0); } }
-    const ix = geo.index; const put = (a, b, c) => flip ? this.idx.push(base + a, base + c, base + b) : this.idx.push(base + a, base + b, base + c);
-    if (ix) for (let i = 0; i < ix.count; i += 3) put(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); else for (let i = 0; i < p.count; i += 3) put(i, i + 1, i + 2);
-    return this;
+  constructor(skin = false) {
+    this.skin = skin; this.count = 0; this.ni = 0; // vertices and indices so far
+    this.p = new Float32Array(1536); this.n = new Float32Array(1536); this.c = new Float32Array(1536); this.m = new Float32Array(2048); this.idx = new Uint32Array(3072);
+    if (skin) { this.si = new Uint16Array(2048); this.sw = new Float32Array(2048); }
   }
-  geometry(skin = false) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('aMR', new THREE.Float32BufferAttribute(this.m, 4)); if (skin) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4)); } g.setIndex(this.idx); return g; }
+  /** mr = [metal, rough, emissive, pattern]; bone = index or fn(x,y,z) => [i0,i1,w1] or [i0,i1,i2,w1,w2]. */
+  add(geo, matrix, col, mr = [0, .85, 0, 0], bone = 0) {
+    const mm = matrix || M4.identity(), e = mm.elements, q = NM.getNormalMatrix(mm).elements, flip = mm.determinant() < 0; C.set(col);
+    const N = geo.attributes.position.count, P = geo.attributes.position.array, R = geo.attributes.normal.array, T = geo.attributes.tint?.array, base = this.count, end = base + N;
+    const p = this.p = grown(this.p, end * 3), n = this.n = grown(this.n, end * 3), c = this.c = grown(this.c, end * 3), m = this.m = grown(this.m, end * 4);
+    const cr = C.r, cg = C.g, cb = C.b, m0 = mr[0], m1 = mr[1], m2 = mr[2] || 0, m3 = mr[3] || 0, { skin } = this, bend = typeof bone === 'function';
+    if (skin) { this.si = grown(this.si, end * 4); this.sw = grown(this.sw, end * 4); }
+    const { si, sw } = this;
+    // The arithmetic is that of Vector3.applyMatrix4, applyMatrix3 and normalize, written out for speed.
+    for (let i = 0, a = 0, o = base * 3, u = base * 4; i < N; i++, a += 3, o += 3, u += 4) {
+      const X = P[a], Y = P[a + 1], Z = P[a + 2], w = 1 / (e[3] * X + e[7] * Y + e[11] * Z + e[15]);
+      const x = (e[0] * X + e[4] * Y + e[8] * Z + e[12]) * w, y = (e[1] * X + e[5] * Y + e[9] * Z + e[13]) * w, z = (e[2] * X + e[6] * Y + e[10] * Z + e[14]) * w;
+      p[o] = x; p[o + 1] = y; p[o + 2] = z;
+      const A = R[a], B = R[a + 1], D = R[a + 2], nx = q[0] * A + q[3] * B + q[6] * D, ny = q[1] * A + q[4] * B + q[7] * D, nz = q[2] * A + q[5] * B + q[8] * D, k = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+      n[o] = nx * k; n[o + 1] = ny * k; n[o + 2] = nz * k;
+      if (T) { c[o] = cr * T[a]; c[o + 1] = cg * T[a + 1]; c[o + 2] = cb * T[a + 2]; } else { c[o] = cr; c[o + 1] = cg; c[o + 2] = cb; }
+      m[u] = m0; m[u + 1] = m1; m[u + 2] = m2; m[u + 3] = m3;
+      if (!skin) continue;
+      if (!bend) { si[u] = bone; sw[u] = 1; continue; }
+      const b = bone(x, y, z); si[u] = b[0]; si[u + 1] = b[1];
+      if (b.length > 3) { si[u + 2] = b[2]; sw[u] = 1 - b[3] - b[4]; sw[u + 1] = b[3]; sw[u + 2] = b[4]; } else { sw[u] = 1 - b[2]; sw[u + 1] = b[2]; }
+    }
+    // A mirrored shape is wound the other way, so that its faces still point outwards.
+    const from = geo.index?.array, L = from ? from.length : N, idx = this.idx = grown(this.idx, this.ni + L), s1 = flip ? 2 : 1, s2 = flip ? 1 : 2;
+    for (let i = 0, o = this.ni; i < L; i += 3, o += 3) { idx[o] = base + (from ? from[i] : i); idx[o + 1] = base + (from ? from[i + s1] : i + s1); idx[o + 2] = base + (from ? from[i + s2] : i + s2); }
+    this.count = end; this.ni += L; return this;
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry(), put = (k, a, size) => g.setAttribute(k, new THREE.BufferAttribute(a.slice(0, this.count * size), size));
+    put('position', this.p, 3); put('normal', this.n, 3); put('color', this.c, 3); put('aMR', this.m, 4); if (this.skin) { put('skinIndex', this.si, 4); put('skinWeight', this.sw, 4); }
+    const idx = this.idx.subarray(0, this.ni); g.setIndex(new THREE.BufferAttribute(this.count > 65535 ? idx.slice() : new Uint16Array(idx), 1)); return g;
+  }
 }
 // ---- primitive helpers -----------------------------------------------------------
 const gc = {}; const memo = (k, f) => gc[k] || (gc[k] = f());
@@ -137,10 +166,10 @@ export class Rig {
   build(spec) {
     this.spec = spec; if (this.mesh) { this.group.remove(this.mesh); drop(this.mesh.geometry); this.mesh.skeleton.dispose(); }
     // Figures that look the same share a single shape, which is made only once.
-    const key = JSON.stringify({ ...spec, scale: 0, tall: 0, wide: 0 }), had = SHAPES.get(key), b = had ? { add() { return this; } } : new Builder(); let bp;
+    const key = JSON.stringify({ ...spec, scale: 0, tall: 0, wide: 0 }), had = SHAPES.get(key), b = had ? { add() { return this; } } : new Builder(true); let bp;
     if (this.hum) { if (!had) BUILD[spec.kind](b, spec); bp = spec.sculpt ? [...HP, [10, .24, 1.03, .03]] : HP; } else if (spec.kind === 'quad') { if (!had) quad(b, spec); bp = QP(spec); } else if (spec.kind === 'spider') { if (!had) spider(b, spec); bp = SPB(); } else if (spec.kind === 'mimic') { mimic(b); bp = [[-1, 0, 0, 0], [0, 0, 0, 0], [1, 0, .4, -.25], [1, 0, .4, .1]]; } else { cube(b); bp = [[-1, 0, 0, 0], [0, 0, 0, 0]]; }
     const bones = bp.map(() => new THREE.Bone()); bp.forEach(([p, x, y, z], i) => { if (p < 0) bones[i].position.set(x, y, z); else { bones[i].position.set(x - bp[p][1], y - bp[p][2], z - bp[p][3]); bones[p].add(bones[i]); } });
-    this.bones = bones; this.rest = bones.map(q => q.position.clone()); const g = had || b.geometry(true); g.userData.users = (g.userData.users || 0) + 1; SHAPES.delete(key); SHAPES.set(key, g); if (SHAPES.size > KEEP) { const [k, o] = SHAPES.entries().next().value; SHAPES.delete(k); o.userData.old = true; gone(o); } const mesh = this.mesh = new THREE.SkinnedMesh(g, this.mat); mesh.add(bones[0]); mesh.bind(new THREE.Skeleton(bones)); mesh.castShadow = !this.ghost; mesh.receiveShadow = true; mesh.frustumCulled = false; this.group.add(mesh);
+    this.bones = bones; this.rest = bones.map(q => q.position.clone()); const g = had || b.geometry(); g.userData.users = (g.userData.users || 0) + 1; SHAPES.delete(key); SHAPES.set(key, g); if (SHAPES.size > KEEP) { const [k, o] = SHAPES.entries().next().value; SHAPES.delete(k); o.userData.old = true; gone(o); } const mesh = this.mesh = new THREE.SkinnedMesh(g, this.mat); mesh.add(bones[0]); mesh.bind(new THREE.Skeleton(bones)); mesh.castShadow = !this.ghost; mesh.receiveShadow = true; mesh.frustumCulled = false; this.group.add(mesh);
     const s = spec.scale || 1; mesh.scale.set(s * (spec.wide || 1), s * (spec.tall || 1), s * (spec.wide || 1)); this.height = (this.hum ? 1.85 : spec.kind === 'cube' ? 1.6 : .9) * s * (spec.tall || 1);
     if (spec.kind === 'cube' && !this.jelly) { this.jelly = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.6, 1.5, 6, 6, 6), new THREE.MeshPhysicalMaterial({ color: '#7fa88a', transparent: true, opacity: .34, roughness: .08, metalness: 0, clearcoat: 1, emissive: '#1a3a2a', emissiveIntensity: .35, depthWrite: false })); this.jelly.position.y = .8; this.group.add(this.jelly); }
   }

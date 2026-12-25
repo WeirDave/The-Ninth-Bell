@@ -1,16 +1,16 @@
 // Sculpting tools: distance-field shapes for flesh and hands, curved sheets for armour and cloth, and tapered strands for hair.
 import * as THREE from 'three';
-import { clamp, lerp } from './util.js';
+import { clamp, lerp, hypot3 } from './util.js';
 
 export const smin = (a, b, k) => { const h = clamp(.5 + .5 * (b - a) / k, 0, 1); return b + (a - b) * h - k * h * (1 - h); };
 export const smax = (a, b, k) => -smin(-a, -b, k);
 /** Distance to an ellipsoid (approximate, which is close enough to sculpt with). */
-export const ell = (x, y, z, cx, cy, cz, rx, ry, rz) => { x -= cx; y -= cy; z -= cz; const a = Math.hypot(x / rx, y / ry, z / rz), b = Math.hypot(x / (rx * rx), y / (ry * ry), z / (rz * rz)); return b < 1e-9 ? -Math.min(rx, ry, rz) : a * (a - 1) / b; };
+export const ell = (x, y, z, cx, cy, cz, rx, ry, rz) => { x -= cx; y -= cy; z -= cz; const a = hypot3(x / rx, y / ry, z / rz), b = hypot3(x / (rx * rx), y / (ry * ry), z / (rz * rz)); return b < 1e-9 ? -Math.min(rx, ry, rz) : a * (a - 1) / b; };
 /** Distance to a capsule that tapers from r0 to r1. */
-export const cap = (x, y, z, ax, ay, az, bx, by, bz, r0, r1 = r0) => { const dx = bx - ax, dy = by - ay, dz = bz - az, t = clamp(((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / (dx * dx + dy * dy + dz * dz), 0, 1); return Math.hypot(x - ax - dx * t, y - ay - dy * t, z - az - dz * t) - lerp(r0, r1, t); };
+export const cap = (x, y, z, ax, ay, az, bx, by, bz, r0, r1 = r0) => { const dx = bx - ax, dy = by - ay, dz = bz - az, t = clamp(((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / (dx * dx + dy * dy + dz * dz), 0, 1); return hypot3(x - ax - dx * t, y - ay - dy * t, z - az - dz * t) - lerp(r0, r1, t); };
 /** Grid lines: spans of [end, step], so that detail goes only where it is needed. */
 export const lines = (from, ...spans) => { const o = [from]; for (const [to, st] of spans) { const a = o.at(-1), n = Math.max(1, Math.round((to - a) / st)); for (let i = 1; i <= n; i++) o.push(lerp(a, to, i / n)); } return o; };
-export const grad = (f, x, y, z, e = .0012) => { const a = f(x + e, y, z) - f(x - e, y, z), b = f(x, y + e, z) - f(x, y - e, z), c = f(x, y, z + e) - f(x, y, z - e), l = Math.hypot(a, b, c) || 1; return [a / l, b / l, c / l]; };
+export const grad = (f, x, y, z, e = .0012) => { const a = f(x + e, y, z) - f(x - e, y, z), b = f(x, y + e, z) - f(x, y - e, z), c = f(x, y, z + e) - f(x, y, z - e), l = hypot3(a, b, c) || 1; return [a / l, b / l, c / l]; };
 export function geo(p, ix, n, tint) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); if (n) g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); else g.computeVertexNormals(); if (tint) g.setAttribute('tint', new THREE.Float32BufferAttribute(tint, 3)); return g; }
 const put = (T, t) => typeof t === 'number' ? T.push(t, t, t) : T.push(t[0], t[1], t[2]);
 
