@@ -1,6 +1,6 @@
 # The Ninth Bell
 
-A single-player campaign played by AD&D 2nd Edition rules, in real time, with an isometric 3D view.
+A single-player campaign played by classic tabletop role-playing rules, with turn-based or free-flowing fights and an isometric 3D view.
 
 **To play:** double-click `Play The Ninth Bell.bat`. It opens full screen in its own window. Alt+F4 closes it. No internet connection is needed.
 
@@ -32,3 +32,11 @@ When a character notices something, a mark appears over their head and a notice 
 ## Changing the game
 
 Source is in `src/`. With Node installed: `npm install`, then `npm run build` writes `The Ninth Bell.html`, `npm run serve` starts a development server, and `npm test` checks the rules, the level generator and every path through the encounters, which are written in `src/scenes.js` and `src/deep.js`. Turn-based fights are in `src/turns.js`. Boss fights and enemy tactics are in `src/tactics.js`, talents in `src/talents.js`, camps and the epilogue in `src/camp.js`, and the look of spells in `src/magic.js`. People, armour and clothes are modelled in `src/figure.js` and `src/face.js`, monsters in `src/beast.js`, and the way they stand and strike is in `src/stance.js`.
+
+`npm run build` also writes `THIRD-PARTY-NOTICES.txt` from the licenses of the installed packages, and puts the same text at the end of the built game.
+
+## License
+
+The game is released under the MIT License; see `LICENSE`. It includes three.js and five fonts, which keep their own licenses; see `THIRD-PARTY-NOTICES.txt`.
+
+This is an independent project. It is not affiliated with, or endorsed by, the publisher of any tabletop game.
