@@ -43,7 +43,7 @@ export const Champions = {
   /** On arrival: whether anything with a name is still alive here. */
   rumour() { const n = this.foes.filter(f => f.champ && !f.dead).length; if (!n) return; this.log(`${n > 1 ? 'Enemies with names of their own are' : 'An enemy with a name of its own is'} somewhere on this level`, 'warn'); this.hint('champ', 'Some enemies carry a splinter of bell iron, which makes them far stronger than others of their kind. Each has its own strengths. Point at one to read about them. The smith in Vessen can use the splinters to improve your weapons and armour.'); },
   /** The first sight of a champion in a fight. */
-  meet(f) { const L = this.flags.champs ||= []; if (L.some(c => c.name === f.name)) return; L.push({ name: f.name, m: f.mk, at: this.levelId, marks: [...f.champ] }); const s = f.champ.map(k => MARKS[k].d).join(' '); this.log(`This is ${f.name}. ${s}`, 'warn'); this.ui.toast(f.name, s); S.roar(); this.fx.ring(f.x, f.z, 1.3, MARKS[f.champ[0]].c, 1); },
+  meet(f) { const L = this.flags.champs ||= []; const e = L.find(c => c.name === f.name); if (e && !e.told) return; if (e) delete e.told; else L.push({ name: f.name, m: f.mk, at: this.levelId, marks: [...f.champ] }); const s = f.champ.map(k => MARKS[k].d).join(' '); this.log(`This is ${f.name}. ${s}`, 'warn'); this.ui.toast(f.name, s); S.roar(); this.fx.ring(f.x, f.z, 1.3, MARKS[f.champ[0]].c, 1); },
   /** Bonus to hit for enemies that fight beside a commanding champion. */
   led(a) { return this.foes.some(f => f !== a && !f.dead && f.champ?.includes('commanding') && dist(f, a) < 7) ? 2 : 0; },
   /** Bonus to hit for the packs of the deeper levels, which keeps pace with armour that the smith has improved. Levels made before there were champions do not have it. */

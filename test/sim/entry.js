@@ -6,3 +6,6 @@ export * as T from '../../src/tips.js';
 export * as C from '../../src/classes.js';
 export { Builder, mat } from '../../src/models.js'; export { hypot2, hypot3 } from '../../src/util.js';
 export * as CH from '../../src/champions.js'; export { generate, bfs } from '../../src/dungeon.js';
+export * as RN from '../../src/renown.js'; export * as LN from '../../src/learned.js';
+import { Combat } from '../../src/combat.js'; import { Turns } from '../../src/turns.js'; import { Orders } from '../../src/orders.js'; import { Scenes } from '../../src/scenes.js'; import { Battle } from '../../src/battle.js'; import { Tactics } from '../../src/tactics.js'; import { Camp } from '../../src/camp.js'; import { Champions } from '../../src/champions.js'; import { Renown } from '../../src/renown.js'; import { Learned } from '../../src/learned.js';
+export const MIXINS = { Combat, Turns, Orders, Scenes, Battle, Tactics, Camp, Champions, Renown, Learned };

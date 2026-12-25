@@ -3,6 +3,7 @@
 // House style: complete sentences, a clear subject, and nothing left for the reader to decode.
 import { SCENES, extend } from './scenes.js';
 import { campfire } from './camp.js';
+import { extendRenown } from './renown.js';
 export const INTRO = [
   `For three hundred years, the eight bells of the Abbey of Saint Orrin marked the hours for the town of Vessen. The people baked their bread, said their prayers and buried their dead by the sound of them.`,
   `Forty nights ago, after the eighth bell had fallen silent, a ninth bell began to ring. There is no ninth bell in the abbey tower. The sound came from deep beneath the ground.`,
@@ -133,7 +134,7 @@ export const NPCS = {
     break: { t: `She lets go of the rope and covers her ears.\n\n"Will it be very loud?" she asks.`, o: [['Yes, but only once.', null, { do: g => g.end('break') }], ['Wait.', 'start']] },
     rope: { t: `She does not want to give it to you, and she holds on until you take it out of her hands.\n\nThe rope is warm, and it fits your grip as though it had been made for you. All at once you can feel the dead, every one of them, from here to Carrow and beyond. They are standing patiently in the dark, waiting for you to tell them what to do.`, o: [['Take the rope and keep it.', null, { do: g => g.end('rope') }], ['Let go of it.', 'start']] } } },
 };
-Object.assign(NPCS, SCENES); extend(NPCS); campfire(NPCS);
+Object.assign(NPCS, SCENES); extend(NPCS); extendRenown(NPCS); campfire(NPCS);
 export const ENDINGS = {
   home: [
     `Ysolde rings the bell backwards. The sound begins as a faint echo, and it gathers strength until it ends in a single clear stroke. Then there is silence.`,
