@@ -3,9 +3,7 @@ import { GEAR } from './rules.js';
 import { ABILITIES, ABILITY_NAME, CLASSES } from './party.js';
 import { full } from './saga.js';
 import { LEVELS, GOALS } from './story.js';
-import {
-  g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, palOf, icon, flame, ui, inBox, button, wideButton, canvas, touch,
-} from './draw.js';
+import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, palOf, icon, flame, ui, inBox, button, wideButton, canvas, touch, short } from './draw.js';
 import { SFX } from './sound.js';
 import * as Shop from './market.js';
 import { figure, folk, stand, bust, portrait, blend, drawParty, whoIs, raceName, className } from './talk.js';
@@ -693,7 +691,7 @@ const INSIDE = {
     stand(folk('bastien'), 180, 95 + 5 - Math.floor(t / 500) % 2, 2);
     talkButton(G, 316, 76, 96, 'bastien', 'Talk to Bastien'); const w = 113, x0 = Math.round((W - S.party.length * w + 4) / 2);
     S.party.forEach((m, i) => {
-      const x = x0 + i * w; panel(x, 104, 109, 97, '#5c4a46'); bust(m, x + 5, 107, 16); text(x + 29, 110, m.name, OR); text(x + 29, 119, className(m), DIM);
+      const x = x0 + i * w; panel(x, 104, 109, 97, '#5c4a46'); bust(m, x + 5, 107, 16); text(x + 29, 110, short(m.name, 76), OR); text(x + 29, 119, className(m), DIM);
     
       ['w', 'a'].forEach((s, j) => {
         const n = m.plus[s] || 0, max = n >= Shop.TOP, c = Shop.forgeCost(m, s), ok = !max && S.gold >= c, y = 128 + j * 36, on = ok &&

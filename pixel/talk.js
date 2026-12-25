@@ -2,10 +2,7 @@
 import { SPR, PAL } from './art.js';
 import { RACES, CLASSES } from './party.js';
 import { optionsOf, textOf } from './story.js';
-import {
-  g, W, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, ui, inBox, button, wideButton, tray, wash, canvas, touch, dress, palOf,
-    sprite,
-} from './draw.js';
+import { g, W, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, ui, inBox, button, wideButton, tray, wash, canvas, touch, dress, palOf, sprite, short } from './draw.js';
 import { SFX } from './sound.js';
 import { openTalk, answer, goOn, maxOf, isDead } from './market.js';
 
@@ -415,7 +412,6 @@ export function portrait(id, x, y, k = 1) {
 const nameOf = (T, k) => T[k]?.name || T[k]?.n || (typeof T[k] === 'string' ? T[k] : k[0].toUpperCase() + k.slice(1));
 export const raceName = m => nameOf(RACES, m.race), className = m => nameOf(CLASSES, m.cls);
 export const whoIs = m => `Level ${m.level} ${raceName(m)} ${className(m)}`;
-const short = (s, w) => { while (tw(s) > w) s = s.slice(0, -1); return s; };
 
 /** Everybody in the party, the gold, the potions and the talents. `o.pick` is called with a member that is clicked,
  *  `o.empty` with a free place, and `o.button` = { n, f } takes the place of "Talents". */

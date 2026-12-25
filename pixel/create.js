@@ -1,5 +1,5 @@
 // The first screen of a new game: roll the dice, choose what they make, and give it a name and a face.
-import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, flame, canvas, ui, inBox, button, wideButton, big, wash, touch } from './draw.js';
+import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, canvas, ui, inBox, button, wideButton, big, wash, touch } from './draw.js';
 import { ABIL, KIT } from './rules.js';
 import { ICON } from './art.js';
 import { SFX } from './sound.js';
@@ -82,7 +82,8 @@ function setRace(race) {
   C.race = race; if (!C.own) C.name = '';
   if (!RACES[race].classes.includes(C.cls)) setClass(suits(race, C.ab)[0] || 'fighter');
 }
-function fits(name) { return name.length <= 10 && tw(name) <= 47; }
+/** Longer names are cut short only on the small cards of a fight. */
+export const fits = name => name.length <= 14 && tw(name) <= 76;
 function swap(a, b) {
   for (const o of [C.ab, C.dice]) [o[a], o[b]] = [o[b], o[a]];
   C.swap = { a, b, at: ui.now }; C.pick = null; SFX.magic();
@@ -107,49 +108,39 @@ function askName() {
 }
 
 // ---------- the figure on the left
-let arch = null;
-/** A window on the abbey hill at night, drawn once. */
-function scene() {
-  if (arch) return arch;
-  arch = canvas(132, 162); const q = arch.getContext('2d'), box = (x, y, w, h, c) => { q.fillStyle = c; q.fillRect(x, y, w, h); };
-  box(0, 0, 132, 162, '#1c1728');
-  for (let y = 0; y < 17; y++) for (let x = -1; x < 8; x++) box(x * 18 + (y % 2) * 9, y * 9, 17, 8, (x * 7 + y * 5) % 4 ? '#262036' : '#2c253e');
-  const half = y => y < 40 ? Math.sqrt(Math.max(0, 1 - ((40 - y) / 40) ** 2)) * 42 : 42;
-  for (let y = 2; y < 128; y++) { const h = Math.round(half(y)); box(66 - h - 4, y, h * 2 + 8, 1, '#4a4058'); }
-  for (let y = 5; y < 128; y++) {
-    const h = Math.round(half(y)), t = y / 128;
-    box(66 - h, y, h * 2, 1, `rgb(${24 + 50 * t | 0},${22 + 24 * t | 0},${62 + 38 * t | 0})`);
+/** Nine squares of the floor that fights are played on, so that the figure is seen as it will be in the game. */
+let floor = null;
+function ground() {
+  if (floor) return floor;
+  floor = canvas(96, 54); const q = floor.getContext('2d'), box = (x, y, w, c) => { q.fillStyle = c; q.fillRect(x, y, w, 1); };
+  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) for (let k = 0; k < 16; k++) {
+    const x = 48 + (a - b) * 16, y = (a + b) * 8 + k, w = k < 8 ? (k + 1) * 2 : (16 - k) * 2;
+    box(x - w, y, w * 2, ['#4c465c', '#524b62', '#474157'][(a * 2 + b) % 3]); box(x - w, y, 2, k < 8 ? '#6a627c' : '#322c40'); box(x + w - 2, y, 2, k < 8 ? '#6a627c' : '#322c40');
   }
-  for (let i = 0; i < 26; i++) { const x = 30 + (i * 37) % 72, y = 14 + (i * 23) % 60; if (Math.abs(x - 66) < half(y) - 3) box(x, y, 1, 1, i % 3 ? '#8a80b8' : '#f0e6d0'); }
-  for (let y = -7; y <= 7; y++) for (let x = -7; x <= 7; x++) if (x * x + y * y < 50 && (x + 4) ** 2 + (y + 2) ** 2 > 38) box(94 + x, 34 + y, 1, 1, '#f0e6d0');
-  // The hill, and the abbey tower on it.
-  for (let x = 24; x < 108; x++) { const y = Math.round(104 - 14 * Math.sin((x - 24) / 27) - 5 * Math.sin(x / 9)); box(x, y, 1, 128 - y, '#15101f'); }
-  box(34, 70, 9, 34, '#15101f'); for (let i = 0; i < 6; i++) box(34 + i - (i > 4 ? 1 : 0), 69 - i, 9 - i * 2 > 0 ? 9 - i * 2 : 1, 1, '#15101f'); box(42, 82, 17, 16, '#15101f'); box(37, 74, 3, 5, '#a060f0');
-  box(0, 128, 132, 34, '#2a2236');
-  for (let y = 0; y < 5; y++) for (let x = -1; x < 6; x++) box(x * 28 + (y % 2) * 14, 129 + y * 7, 27, 6, (x + y) % 3 ? '#352c44' : '#3b324c');
-  for (const x of [8, 119]) { box(x - 1, 96, 7, 2, '#a87428'); box(x + 1, 98, 3, 5, '#6c4a20'); box(x + 1, 86, 3, 10, '#ece2c4'); }
-  return arch;
+  for (let x = 0; x < 96; x++) for (let d = 0; d < 5; d++) box(x, 24 + (x < 48 ? x >> 1 : (95 - x) >> 1) + d, 1, x < 48 ? '#2a2438' : '#352e44');
+  return floor;
 }
 /** The two lines under the figure. A class guessed from the dice is never given as if it had been chosen. */
 export function caption() {
-  if (!C.cls || !C.step && !settled()) return ['Who will it be?', 'Race and class come next'];
-  if (!C.step && !C.mine) return [`Suits a ${CLASSES[C.cls].name.toLowerCase()}`, 'Race and class come next'];
+  if (!C.cls || !C.step && !settled()) return ['Who will it be?', 'Choose a class next'];
+  if (!C.step && !C.mine) return [`Suits a ${CLASSES[C.cls].name.toLowerCase()}`, 'Choose a class next'];
   if (C.step === 2 && C.name) return [C.name, `${RACES[C.race].name} ${CLASSES[C.cls].name.toLowerCase()}`];
-  return [CLASSES[C.cls].name, C.mine ? RACES[C.race].name : `${touch ? 'Tap' : 'Click'} any class to change`];
+  return [CLASSES[C.cls].name, C.mine ? RACES[C.race].name : `Or ${touch ? 'tap' : 'click'} any class`];
 }
 /** Which of the faces of its class the figure has. */
 export const shownLook = () => C.look;
 function drawFigure() {
-  panel(8, 34, 136, 166, '#5c4a46'); g.drawImage(scene(), 10, 36);
-  const glow = .1 + .04 * Math.sin(ui.now / 420); g.fillStyle = '#ffb050';
-  for (const x of [19, 130]) for (const k of [9, 15]) { g.globalAlpha = glow; g.beginPath(); g.arc(x, 117, k, 0, 7); g.fill(); }
-  g.globalAlpha = 1; for (const x of [19, 130]) flame(g, x, 122, Math.floor(ui.now / 140 + x) % 2, 4);
-  g.globalAlpha = .4; g.fillStyle = '#08060c'; g.beginPath(); g.ellipse(76, 186, 42, 7, 0, 0, 7); g.fill(); g.globalAlpha = 1;
+  const X = 8, Y = 34, w = 136, m = X + w / 2; panel(X, Y, w, 194, '#5c4a46', '#14101d');
   const known = C.cls && (C.step || settled()), all = Object.keys(CLASSES), turn = Math.floor(ui.now / 1100);
-  const who = known ? C : { cls: all[turn % 6], look: 0, race: 'human' }, S = person(who, { mode: known ? '' : 'dark' }), k = 5;
-  // The weapon reaches further out than the body, so that the body stands in the middle and not the picture.
-  g.drawImage(S, Math.round(76 - S.width * k / 2 + 5), 190 - S.height * k + (Math.floor(ui.now / 560) % 2), S.width * k, S.height * k);
-  const [name, below] = caption(); if (known && (C.step || C.mine)) big(76, 205, name, OR); else mid(76, 209, name, OR); mid(76, 223, below, DIM);
+  const S = person(known ? C : { cls: all[turn % 6], look: 0, race: 'human' }, { mode: known ? '' : 'dark' });
+  g.drawImage(ground(), m - 48, 56); rect(m - 9, 80, 18, 3, '#08060c', .4);
+  g.drawImage(S, Math.round(m - S.width / 2), 83 - S.height + (Math.floor(ui.now / 560) % 2));
+  const [name, below] = caption(); if (known && (C.step || C.mine) && tw(name) * 2 <= w - 8) big(m, 117, name, OR); else mid(m, 121, name, OR);
+  mid(m, 136, below, DIM); rect(X + 8, 149, w - 16, 1, '#3c3448');
+  if (C.step === 1) {
+    const A = adjusted(C.race, C.ab);
+    ABILITIES.forEach((k, i) => { const y = 156 + i * 11, d = A[k] - C.ab[k]; text(X + 10, y, ABILITY_NAME[k], DIM); right(X + w - 10, y, A[k], d > 0 ? GREEN : d < 0 ? BAD : CR); });
+  } else wrap(known ? CLASSES[C.cls].blurb : 'The dice will show who they suit.', w - 18).slice(0, 7).forEach((l, i) => text(X + 9, 156 + i * 10, l, '#c8bcc4'));
 }
 
 // ---------- the three steps

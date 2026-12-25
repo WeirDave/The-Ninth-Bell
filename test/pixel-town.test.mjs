@@ -215,6 +215,16 @@ test('every race is described in full, and its line of strengths and weaknesses 
   assert.deepEqual(traitsOf('dwarf').map(q => q[0]), ['Constitution +1', 'Charisma -1', '+2 hit points', '+5% saves']);
 });
 
+test('a long name can be typed, and is cut only where there is no room', async () => {
+  const { drawCreate, newCreate, createKey, caption } = await import('../pixel/create.js'), { short, tw } = await import('../pixel/draw.js');
+  const G = { menu() {}, start: m => { G.m = m; } }, draw = () => frame(G, () => drawCreate(G)), key = k => createKey({ key: k });
+  newCreate(); draw(); do { key('r'); draw(); draw(); } while (caption()[0][0] !== 'S'); key('Enter'); draw(); key('Enter'); draw();
+  for (const c of 'Andromolight') key(c); draw(); assert.equal(caption()[0], 'Andromolight'); key('Enter'); assert.equal(G.m.name, 'Andromolight');
+  assert.ok(tw(short('Andromolight', 45)) <= 45); assert.match(short('Andromolight', 45), /^Androm.*\.$/); assert.equal(short('Marra', 45), 'Marra');
+  const S = game('mage', 400), T = stageOf(S); S.party[0].name = 'WWWWMMMMAAAA'; for (const k of [null, 'inn', 'forge', 'chapel', 'shop', 'gate']) { openPlace(k); frame(T, () => drawTown(T)); }
+  assert.deepEqual(over, []);
+});
+
 test('a new character has no class until one is chosen, and no words leave the screen', async () => {
   const { drawCreate, newCreate, createKey, caption, shownLook } = await import('../pixel/create.js');
   const G = { menu() {}, start() {} }, draw = () => frame(G, () => drawCreate(G)), key = k => createKey({ key: k });
