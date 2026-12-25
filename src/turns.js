@@ -8,7 +8,7 @@ import { d } from './util.js';
 import { S } from './audio.js';
 
 /** Everything that somebody has to wait for before using it again. */
-export const WAITS = ['turnCd', 'stealthCd', 'knockCd', 'sweepCd', ...CANTRIPS.map(k => k + 'Cd'), 'challengeCd', 'smokeCd', 'sanctuaryCd', 'blinkCd'];
+export const WAITS = ['turnCd', 'stealthCd', 'knockCd', 'sweepCd', 'trapsCd', 'trackCd', ...CANTRIPS.map(k => k + 'Cd'), 'challengeCd', 'smokeCd', 'sanctuaryCd', 'blinkCd'];
 const EPS = .02, SLACK = ROUND * .55; // What is left of an effect after a turn is dropped if it is little more than half a round.
 export const MODES = {
   turns: { n: 'Turn-based', d: 'Everybody takes a turn, in an order decided by a roll of the dice. You choose every move and every attack for the whole party.' },

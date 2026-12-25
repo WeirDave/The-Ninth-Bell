@@ -13,7 +13,7 @@ Fights can be played in two ways. The choice is made with "Fights" when a new ga
 - **Turn-based.** Everybody rolls a ten-sided die for initiative at the start of each round, and the lowest total goes first. A turn is one move and one action, and one potion can be drunk as well. The outline on the floor shows how far a character can go. "Defend" (F) uses the action and ends the turn, and improves armour class by 4 until that character's next turn. Space ends the turn, and "Decide for me" lets the character choose.
 - **Free-flowing.** The fight runs without stopping. One character is commanded directly, and the others follow the rules in the row above the bar: "Attacks", "Position", "Spells" and "Potions". Space pauses the game, and orders can then be given one by one. Hold Shift to add another order after the first. "Settings" has four optional pauses, for when enemies attack, someone is badly hurt, someone is waiting for an order, or an enemy prepares a dangerous attack. All four are off by default.
 
-Press F1, F2 or F3, or click a portrait, to choose who to command. After a fight, press E to pick up everything nearby. Mages have two cantrips that never run out.
+Press F1, F2 or F3, or click a portrait, to choose who to command. After a fight, press E to pick up everything nearby. Mages have two cantrips that never run out. The bar at the bottom of the screen holds the skills and spells of whoever is being commanded. A thief has "Hide in Shadows", "Move Silently", "Open Locks" and "Find and Remove Traps", and a ranger has "Track". Anything taken off the bar can be put back in "Spells and skills".
 
 The Undercroft and the Ossuary each contain three hand-made encounters, and the mines and the Foundry contain two each. Some choices need an ability check; the number needed on a d20 is shown beside the choice, and the most able member of the party makes the roll. Outcomes are listed in the Journal under "What you have done". In games saved before these encounters were added, they appear only on levels that have not been visited yet.
 
@@ -33,7 +33,7 @@ The floor turns red where a dangerous attack is about to land. Characters choose
 
 A marked trap is safe to step on, and its outline shows through walls. Everybody walks round it, unless the way round is more than about twelve squares longer.
 
-When a character notices something, a mark appears over their head and a notice appears near the middle of the screen. Click the notice to dismiss it. Hold Space and drag with the left mouse button to move the view. A tap of Space still ends the turn, or pauses. The log at the lower left shows the last three lines. Turn the mouse wheel over it to look back.
+When a character notices something, a mark appears over their head and a notice appears near the middle of the screen. Click the notice to dismiss it. Hold Space and drag with the left mouse button to move the view. A tap of Space still ends the turn, or pauses. The log at the lower left shows the latest messages. Turn the mouse wheel over it to look back.
 
 ## Changing the game
 

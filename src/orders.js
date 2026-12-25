@@ -2,7 +2,7 @@
 // An order is { k: 'move' | 'attack' | 'use' | 'cast' | 'skill', p } where `p` marks one given while paused.
 import { SPELLS } from './data.js';
 import { SKILLS, skillsOf, the } from './combat.js';
-import { clamp, dist } from './util.js';
+import { clamp, d, dist } from './util.js';
 import { METHODS, methodsOf, methodOf } from './methods.js';
 import { S } from './audio.js';
 
@@ -20,7 +20,9 @@ export const Orders = {
   setCantrips(a, L) { const c = a.ch, was = this.cantrips(a), B = c.bar ||= this.makeBar(a), out = was.filter(k => !L.includes(k)), add = L.filter(k => !was.includes(k)); c.cant = [...L]; c.off = (c.off || []).filter(k => !add.includes(k)); for (const k of out) { const i = B.findIndex(b => b.id === k); if (i >= 0) B.splice(i, 1); } for (const k of add) if (B.length < 9) B.splice(Math.min(B.length, L.indexOf(k)), 0, { t: 'spell', id: k }); this.ui.dirty = true; },
   /** Chooses how somebody uses the weapon in their hand. It stays that way until it is changed. */
   setMethod(a, k) { if (!a?.up || !methodsOf(a.ch).includes(k)) return; (a.ch.how ||= {})[a.ch.equip.main?.base] = k; S.click(); this.ui.dirty = true; },
-  makeBar(a) { a.ch.cantrips = 1; const c = a.ch, b = skillsOf(c).map(id => ({ t: 'skill', id })); for (const id of this.barSpells(a)) if (b.length < 9) b.push({ t: 'spell', id }); return b; },
+  makeBar(a) { a.ch.cantrips = 1; a.ch.trade = 1; const c = a.ch, b = skillsOf(c).map(id => ({ t: 'skill', id })); for (const id of this.barSpells(a)) if (b.length < 9) b.push({ t: 'spell', id }); return b; },
+  /** Characters from saves made before some skills were on the bar are given them once. */
+  addTrade(a) { const c = a.ch, B = c.bar; if (!B || c.trade) return; c.trade = 1; for (const id of skillsOf(c)) if (['silent', 'locks', 'traps', 'track'].includes(id) && B.length < 9 && !B.some(b => b.id === id)) B.splice(B.findLastIndex(b => b.t === 'skill') + 1, 0, { t: 'skill', id }); },
   nextMethod(a) { if (!a) return; const L = methodsOf(a.ch), k = L[(L.indexOf(methodOf(a.ch)) + 1) % L.length]; this.setMethod(a, k); this.toast(METHODS[k].n); },
   /** New skills and memorised spells join a bar that already exists, while there is room, unless the player has taken them off. */
   growBar(a) { const b = a.ch.bar; if (!b) return; for (const o of this.makeBar(a)) if (b.length < 9 && !b.some(q => q.id === o.id) && !a.ch.off?.includes(o.id) && (o.t === 'skill' || this.casts(a, o.id))) b.push(o); },
@@ -29,7 +31,7 @@ export const Orders = {
   /** True while Shift is held on the pause screen, which adds an order after the current one. */
   get adding() { return this.paused && !!this.keys.shift; },
   give(a, o) {
-    const T = this.turns; if (T) { if (T.cur !== a || T.phase !== 'act' || T.auto) { this.warn(this.notYet(a)); return false; } if (a.act) return false; if (['attack', 'cast', 'skill'].includes(o.k) && !(o.id === 'stealth' && a.buffs.stealth) && !(o.k === 'attack' ? this.mayStrike(a) : this.mayAct(a, 1))) { if (o.k === 'attack') this.mayAct(a, 1); return false; } if (o.k === 'move' && T.left <= 0) { this.warn(`${a.name} cannot walk any further this turn`); return false; } }
+    const T = this.turns; if (T) { if (T.cur !== a || T.phase !== 'act' || T.auto) { this.warn(this.notYet(a)); return false; } if (a.act) return false; if (['attack', 'cast', 'skill'].includes(o.k) && !(o.id === 'stealth' && a.buffs.stealth) && !(o.id === 'silent' && a.buffs.quiet) && !(o.k === 'attack' ? this.mayStrike(a) : this.mayAct(a, 1))) { if (o.k === 'attack') this.mayAct(a, 1); return false; } if (o.k === 'move' && T.left <= 0) { this.warn(`${a.name} cannot walk any further this turn`); return false; } }
     if (this.paused) { o.p = 1; this.ui.dirty = true; if (this.adding && a.order) { (a.queue ||= []).push(o); return true; } }
     a.order = o; a.pend = null; a.holdT = 0; a.repath = 0; a.queue = []; a.due = 0; return true;
   },
@@ -40,8 +42,29 @@ export const Orders = {
   },
   orderSkill(a, id, at) {
     if ((a[id + 'Cd'] || 0) > 0) { this.warn('That is not ready yet'); return false; } if (id === 'layhands' && a.ch.abilUsed.layhands) { this.warn(`${a.name} has already laid on hands, and must rest before doing it again`); return false; } if (id === 'sweep' && a.st.w.range) { this.warn('You need a melee weapon'); return false; }
+    if (id === 'locks' || id === 'traps') { const u = this.tradeTarget(a, id, at.use); if (u) return !this.mayAct(a, 1) ? false : this.give(a, { k: 'use', o: u }); if (id === 'locks') { this.warn('There is no locked door or chest nearby'); return false; } }
     let t = null; if (id === 'knock') { t = at.target?.foe ? at.target : this.foes.filter(f => !f.dead && dist(f, a) < 2.6).sort((p, q) => dist(p, a) - dist(q, a))[0]; if (!t) { this.warn('There is no enemy within reach'); return false; } }
     if (id === 'layhands') t = at.target?.side === 'party' ? at.target : this.weakest(); return this.give(a, { k: 'skill', id, t, at: { x: at.x, z: at.z } });
+  },
+  /** What a thief's skill would be used on: whatever the pointer is over, or else the nearest lock or marked trap. */
+  tradeTarget(a, id, over) {
+    const g = this, W = g.world, P = g.levels[g.levelId].props, near = o => dist(o, a) < 9, by = (p, q) => dist(p, a) - dist(q, a);
+    // The one who uses the skill does the work, even if there is a better thief in the party.
+    const job = (o, range, verb, act) => ({ x: o.x, z: o.z, range, verb, act: () => { if (!g.mayAct(a, 1)) return; g.picker = a; try { act(); } finally { g.picker = null; } if (g.turns) g.turns.acted = 1; } });
+    if (id === 'traps') { const L = g.traps.filter(t => t.seen && !t.done && near(t) && !(t.tried?.[a.name] >= a.st.lv)).sort(by), t = L.find(t => over && over.x === t.x && over.z === t.z) || L[0]; return t && job(t, 1.5, 'Disarm the trap', () => g.disarm(t)); }
+    const shut = u => !u.gone?.() && (u.door ? u.door.locked && !u.door.isOpen : u.d?.kind === 'chest' && u.p.locked && !u.p.mimic && !P[u.p.i]), L = g.uses.filter(u => shut(u) && near(u) && W.known[W.map.i(Math.floor(u.x), Math.floor(u.z))]).sort(by);
+    const fresh = u => (u.door || u.p).tried !== a.st.lv, u = L.find(u => u === over) || L.find(fresh) || L[0]; return u && job(u, u.range || 1.5, 'Pick the lock', () => u.act(u));
+  },
+  /** A deliberate search. Each thief has one chance at each level to find each trap. */
+  searchTraps(a) {
+    const p = Math.min(95, a.st.skills.ft + 30); let n = 0; for (const t of this.traps) { if (t.seen || t.done || dist(t, a) > 7 || !this.world.los(a, t) || (t.sought ||= {})[a.name] >= a.st.lv) continue; t.sought[a.name] = a.st.lv; if (d(100) <= p) { t.seen = true; this.showTrap(t); n++; } }
+    if (n) { S.lock(); this.log(`${a.name} searches the floor and finds ${n === 1 ? 'a trap' : `${n} traps`}`, 'warn'); this.spot(a, n === 1 ? 'There is a trap here' : 'There are traps here'); } else this.log(`${a.name} searches the floor, but finds no new traps`, 'dim');
+  },
+  /** What a ranger can read from the ground: how many enemies are near, and where on the screen to look for the nearest. */
+  track(a) {
+    const L = this.foes.filter(f => !f.dead && dist(f, a) < 40).sort((p, q) => dist(p, a) - dist(q, a)), f = L[0]; if (!f) { this.log(`${a.name} finds no tracks nearby`, 'dim'); return; }
+    const k = Math.round(Math.atan2(-(f.x - a.x) - (f.z - a.z), (f.x - a.x) - (f.z - a.z)) * -4 / Math.PI + 8) % 8, way = ['right', 'lower right', 'bottom', 'lower left', 'left', 'upper left', 'top', 'upper right'][k];
+    const s = `${L.length === 1 ? 'One enemy is' : `${L.length} enemies are`} nearby. The nearest is about ${Math.max(5, Math.round(dist(f, a)) * 5)} feet away, towards the ${way} of the screen`; this.log(`${a.name} reads the tracks. ${s}`, 'good'); this.fx.ring(a.x, a.z, 1.2, '#c8a860', .6); if (!this.inFight) this.spot(a, s);
   },
   weakest() { return this.party.filter(p => !p.dead).sort((p, q) => p.hp / p.maxhp - q.hp / q.maxhp)[0]; },
   orderText(a) {

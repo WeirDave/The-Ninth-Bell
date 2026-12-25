@@ -53,7 +53,7 @@ export const Panels = {
   },
 
   // ---- settings ----
-  applyOpt() { document.documentElement.style.setProperty('--tz', this.g.opt.text || 1); },
+  applyOpt() { document.documentElement.style.setProperty('--tz', this.g.opt.text || 1); this.layout(); },
   /** A row of choices. */
   seg(p, name, L, now, set) { const r = el('div', 'set', `<span>${name}</span>`), z = el('div', 'seg'); for (const [n, x] of L) { const b = el('button', now() === x ? 'on' : '', n); b.ariaLabel = `${name}: ${n}`; b.onclick = () => { set(x); S.click(); this.saveOpt(); for (const c of z.children) c.className = c === b ? 'on' : ''; }; z.append(b); } r.append(z); p.append(r); },
   modeRow(p) { const g = this.g; if (g.inFight) { p.append(el('p', 'note', 'You can change how fights work when this one is over.')); return; } this.seg(p, 'Fights', Object.entries(MODES).map(([k, m]) => [m.n, k]), () => g.mode, k => { g.setMode(k); setTimeout(() => this.draw()); }); p.append(el('p', 'note', MODES[g.mode].d)); },

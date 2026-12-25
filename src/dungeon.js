@@ -33,7 +33,7 @@ export function generate(id, seed, diff = {}, v = 6, drained = false) {
   const L = LEVELS[id];
   if (id === 'town') return layout(Map2, RNG, { ROCK, FLOOR, WATER });
   // Try seeds until the level validates: stairs, set pieces and spawns all reachable.
-  for (let k = 0; k < 60; k++) { const r = new RNG(seed + k * 7919); const m = L.gen === 'rooms' ? rooms(L, r) : L.gen === 'cave' ? cave(L, r) : bell(L, r); if (m && finish(m, L, r, diff, v)) { m.id = id; if (v > 5) oil(m, new RNG(seed + 40503)); if (drained) for (const [x, z] of m.pool || []) { m.set(x, z, FLOOR); if (!m.props.some(p => p.deep && Math.floor(p.x) === x && Math.floor(p.z) === z)) m.block[m.i(x, z)] = 0; } return m; } }
+  for (let k = 0; k < 60; k++) { const r = new RNG(seed + k * 7919); const m = L.gen === 'rooms' ? rooms(L, r) : L.gen === 'cave' ? cave(L, r) : bell(L, r); if (m && finish(m, L, r, diff, v)) { m.id = id; if (v > 5) oil(m, new RNG(seed + 40503)); seat(m); if (drained) for (const [x, z] of m.pool || []) { m.set(x, z, FLOOR); if (!m.props.some(p => p.deep && Math.floor(p.x) === x && Math.floor(p.z) === z)) m.block[m.i(x, z)] = 0; } return m; } }
   throw new Error('Level generation failed: ' + id);
 }
 
@@ -49,6 +49,15 @@ function oil(m, r) {
     if (n > 7) break; const L = [], X = Math.floor(s.x), Z = Math.floor(s.z); for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const x = X + a, z = Z + b, D = Math.hypot(a, b); if (D > 1.4 && D < 3.6 && m.rooms[m.rm[m.i(x, z)]]?.type !== 'scene' && !m.npcs.some(q => Math.hypot(q.x - x - .5, q.z - z - .5) < 3) && !m.spawns.some(q => Math.hypot(q.x - x - .5, q.z - z - .5) < 1) && fits(x, z)) L.push([x, z]); }
     if (!L.length) continue; const [x, z] = r.pick(L); m.take(x, z); m.add('oil', x, z, { rot: r.f(0, 6.28) }); n++;
   }
+}
+
+/** Sister Isaude sits against a wall that the camera can see, with her tally scratched into it. No dice are rolled here, so every saved layout stays as it was. She is moved after the oil is placed, because the oil keeps its distance from where she first stood. */
+function seat(m) {
+  const n = m.npcs.find(q => q.id === 'isaude'), o = n && m.rooms.find(q => q.type === 'cell'); if (!o) return;
+  const D = bfs(m, ...m.start), cell = q => [Math.floor(q.x), Math.floor(q.z)].join(), bones = (x, z) => m.props.find(p => p.k === 'bones' && Math.floor(p.x) === x && Math.floor(p.z) === z), busy = new Set([...m.spawns, ...m.traps, ...m.props.filter(p => p.k !== 'bones')].flatMap(q => q.cells ? q.cells.map(c => c.join()) : [cell(q)]));
+  let b = null, bd = 1e9; const rock = (x, z) => m.g(x, z) === ROCK;
+  for (const [dx, dz, n] of [[0, 1, o.w], [1, 0, o.h]]) for (let k = 0; k < n; k++) { const x = o.x + dz * k, z = o.z + dx * k, a = x - dx, c = z - dz; if (!rock(a, c) || busy.has(x + ',' + z) || !(D[m.i(x, z)] >= 0) || !(D[m.i(x + dx, z + dz)] >= 0)) continue; const d = Math.hypot(x - o.cx, z - o.cz) + (rock(a + dz, c + dx) && rock(a - dz, c - dx) ? 0 : 50) + (bones(x, z) ? 100 : 0); if (d < bd) { bd = d; b = { x, z, dx, dz }; } } // beside a doorway or among the bones only if there is nowhere better
+  if (!b) return; m.tally = b; const p = bones(b.x, b.z); if (p) { p.x += b.dx * .8; p.z += b.dz * .8; } Object.assign(n, { x: b.x + .5 - b.dx * .16, z: b.z + .5 - b.dz * .16, rot: Math.atan2(b.dx, b.dz), sit: 2 });
 }
 
 function rooms(L, r) {
