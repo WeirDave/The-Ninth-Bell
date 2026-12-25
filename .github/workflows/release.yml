@@ -7,6 +7,7 @@ on:
   push:
     branches: [main]
     paths:
+      - pixel/**
       - src/**
       - build/**
       - test/**
@@ -17,7 +18,9 @@ on:
       - LICENSE
       - THIRD-PARTY-NOTICES.txt
       - The Ninth Bell.html
+      - The Ninth Bell 3D.html
       - Play The Ninth Bell.bat
+      - Play The Ninth Bell 3D.bat
   # To run again after a failure.
   workflow_dispatch:
 
@@ -91,7 +94,7 @@ jobs:
         run: |
           folder="dist/The Ninth Bell"
           mkdir -p "$folder"
-          cp "Play The Ninth Bell.bat" "The Ninth Bell.html" LICENSE THIRD-PARTY-NOTICES.txt "$folder/"
+          cp "Play The Ninth Bell.bat" "The Ninth Bell.html" "Play The Ninth Bell 3D.bat" "The Ninth Bell 3D.html" LICENSE THIRD-PARTY-NOTICES.txt "$folder/"
           cd dist
           zip -r "The-Ninth-Bell-$VERSION.zip" "The Ninth Bell"
           sha256sum "The-Ninth-Bell-$VERSION.zip" > "The-Ninth-Bell-$VERSION.zip.sha256"

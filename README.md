@@ -1,10 +1,31 @@
 # The Ninth Bell
 
-A single-player campaign played by classic tabletop role-playing rules, with turn-based or free-flowing fights and an isometric 3D view.
+A game of small, dangerous fights in pixel art. Four people go down under an abbey where a bell is ringing that should not be. Every run has a new map, new crypts and different finds, and the fights are turn-based, played by classic tabletop rules.
 
-**To play:** double-click `Play The Ninth Bell.bat`. It opens full screen in its own window. Alt+F4 closes it. No internet connection is needed.
+**To play:** double-click `Play The Ninth Bell.bat`. It opens full screen in its own window. Alt+F4 closes it. No internet connection is needed. Opening `The Ninth Bell.html` directly in a browser also works, but that browser keeps its own separate saves.
 
-The launcher keeps saved games in `%LOCALAPPDATA%\TheNinthBell`. Opening `The Ninth Bell.html` directly in a browser also works, but that browser keeps its own separate saves.
+The 3D version, which was the whole game up to version 1.5.0, is still included. See "The 3D version" below.
+
+## How a run goes
+
+A run is nine steps, and the map shows all of them from the start. Point at a stop to see which enemies are there and what they guard, then choose a way.
+
+- **Crypt.** Strike the bell three times to break its seal. More of the dead arrive each time it tolls. The reward is one of three.
+- **Guarded Vault.** Everybody in it must fall. These fights are harder, and one of the finds is shown on the map beforehand.
+- **Camp.** Rest, pray or study.
+- **Smith.** Improves weapons and armour for gold, up to three times each, and sells healing potions.
+- **Something in the Dark.** A decision. The chance of success is shown beside each choice.
+- **Prior Aldous** waits at the ninth step.
+
+Before each fight, choose four of Corvin's eight spells. In a fight, everybody can move and take one action each turn, in any order. Pillars, tombs and barrels give cover from arrows, striking from the far side or from above is easier, and fire spreads and burns friends as well as enemies. Pointing at a target shows the chance to hit and who would be caught before anything is decided. Keys 1 to 8 choose an action, Tab chooses the next person, Space ends the turn, M switches the sound, and Esc goes back.
+
+The run is saved after every action, including in the middle of a fight. "Continue" on the title screen resumes it. There is one saved run at a time.
+
+The title screen has three settings: "When everybody falls" ("Try the fight again" by default, or "The run is over"), "Speed of the fights" ("Normal" by default), and "Sound" ("On" by default).
+
+## The 3D version
+
+Double-click `Play The Ninth Bell 3D.bat`. It is a single-player campaign with turn-based or free-flowing fights and an isometric 3D view. Games saved with version 1.5.0 or earlier continue here. Both launchers keep their saves in `%LOCALAPPDATA%\TheNinthBell`.
 
 "Graphics" under "Settings" offers High and Ultra. The default is Ultra, which draws at a higher resolution than the screen and uses sharper shadows. High matches the resolution of the screen and runs faster.
 
@@ -37,12 +58,16 @@ When a character notices something, a mark appears over their head and a notice 
 
 ## Changing the game
 
-Source is in `src/`. With Node installed: `npm install`, then `npm run build` writes `The Ninth Bell.html`, `npm run serve` starts a development server, and `npm test` checks the rules, the level generator and every path through the encounters, which are written in `src/scenes.js` and `src/deep.js`. Turn-based fights are in `src/turns.js`. Boss fights and enemy tactics are in `src/tactics.js`, named enemies, lamp oil and the smith's improvements in `src/champions.js`, the standing in Vessen and the bounties in `src/renown.js`, lore in `src/learned.js`, talents in `src/talents.js`, camps and the epilogue in `src/camp.js`, the look of spells in `src/magic.js`, and the mist, dust and heat of each level in `src/mist.js`. People, armour and clothes are modelled in `src/figure.js` and `src/face.js`, monsters in `src/beast.js`, and the way they stand and strike is in `src/stance.js`. `src/builder.js` holds the tools that every model and piece of scenery is made with.
+With Node installed: `npm install`, then `npm run build` writes both `The Ninth Bell.html` and `The Ninth Bell 3D.html`, `npm run serve` starts a development server with the 3D version at `/3d`, and `npm test` checks both.
 
-`npm run build` also writes `THIRD-PARTY-NOTICES.txt` from the licenses of the installed packages, and puts the same text at the end of the built game.
+The game is in `pixel/`. The rules of a fight are in `pixel/rules.js`, and the map, its stops, rewards and saved runs in `pixel/run.js`. Neither draws anything. The fight is drawn by `pixel/view.js`, every other screen by `pixel/screens.js`, with shared tools in `pixel/draw.js`, sounds in `pixel/sound.js`, and the pictures and letters in `pixel/art.js`.
+
+The 3D version is in `src/`. Its encounters are written in `src/scenes.js` and `src/deep.js`. Turn-based fights are in `src/turns.js`. Boss fights and enemy tactics are in `src/tactics.js`, named enemies, lamp oil and the smith's improvements in `src/champions.js`, the standing in Vessen and the bounties in `src/renown.js`, lore in `src/learned.js`, talents in `src/talents.js`, camps and the epilogue in `src/camp.js`, the look of spells in `src/magic.js`, and the mist, dust and heat of each level in `src/mist.js`. People, armour and clothes are modelled in `src/figure.js` and `src/face.js`, monsters in `src/beast.js`, and the way they stand and strike is in `src/stance.js`. `src/builder.js` holds the tools that every model and piece of scenery is made with.
+
+`npm run build` also writes `THIRD-PARTY-NOTICES.txt` from the licenses of the installed packages, and puts the same text at the end of the 3D version.
 
 ## License
 
-The game is released under the MIT License; see `LICENSE`. It includes three.js and five fonts, which keep their own licenses; see `THIRD-PARTY-NOTICES.txt`.
+The game is released under the MIT License; see `LICENSE`. The 3D version includes three.js and five fonts, which keep their own licenses; see `THIRD-PARTY-NOTICES.txt`.
 
 This is an independent project. It is not affiliated with, or endorsed by, the publisher of any tabletop game.

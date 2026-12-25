@@ -4,8 +4,22 @@ Only unfinished work belongs here. Finished work is in Git history and in `docs/
 
 Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 
-- **P2 — A start file for macOS.** The other projects have a double-click start file for Windows and one for macOS. This one has only `Play The Ninth Bell.bat`. Add `Play The Ninth Bell.command` (LF line endings, executable, full screen, its own browser profile), include it in the release ZIP in `.github/workflows/release.yml`, and describe it in the README. It needs a try on a Mac.
+## The game
+
+- **P2 — Growing stronger during a run.** Characters gain gear but never levels. Give each of the four a choice of talents at certain steps, so that two runs with the same finds still play differently.
+- **P2 — Three areas instead of one.** The Undercroft, the Ossuary and the Foundry, each with its own look, its own enemies and a boss of its own. A run would go through all three.
+- **P2 — A layout for phones.** The game fits a phone held sideways, but the buttons are small and nothing zooms. It has not been tried on a real phone.
+- **P3 — More spells, enemies and events.** Bring over the rest of the spells of the 3D version, and write more than the seven events that "Something in the Dark" has now.
+- **P3 — Story and companions.** People met on the way who can join, and an ending that depends on what was done.
+- **P3 — Something that lasts between runs.** At present only the number of runs and victories is kept.
+
+## Both versions
+
+- **P2 — A start file for macOS.** The other projects have a double-click start file for Windows and one for macOS. This one has only `Play The Ninth Bell.bat`. Add `Play The Ninth Bell.command` (LF line endings, executable, full screen, its own browser profile) and one for the 3D version, include them in the release ZIP in `.github/workflows/release.yml`, and describe them in the README. They need a try on a Mac.
 - **P3 — Show the version in the game.** The version appears only in the name of the ZIP, so a bug report cannot read it off the screen.
+
+## The 3D version
+
 - **P3 — Shorten the very long lines in `src/`.** About a third of the lines are longer than 200 characters and one in `src/ui.js` has over 6,000. Two sessions that touch the same line always conflict, and an error message points at a whole screenful. Do it one file at a time, only when no other session has unfinished work in that file, in a commit that changes nothing but line breaks. Start with `src/game.js`, `src/combat.js` and `src/ui.js`.
 - **P3 — Move the inventory and shop out of `src/game.js`, and spells out of `src/combat.js`.** `src/game.js` holds the camera, input, saving, loot, the shop and quests; `src/combat.js` holds blows, enemy behaviour and every spell effect. Both can be cut the way `src/turns.js` and `src/tactics.js` already are. Remove the unused imports in `src/game.js`, `src/ui.js` and `src/tips.js` in the same pass.
 - **P3 — A companion may end up standing in a wall after the tomb encounter.** One test run of the Ossuary encounters ended with a companion a step away from walkable floor, on the path of options 3, 3, 1 at `tomb`. It was seen once, before v1.2.1 changed how people walk round each other, and did not return with `SEED` 1 to 5.

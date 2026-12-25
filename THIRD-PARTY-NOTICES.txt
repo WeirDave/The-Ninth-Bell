@@ -1,4 +1,4 @@
-The Ninth Bell includes the following third-party software and fonts.
+The 3D version of The Ninth Bell includes the following third-party software and fonts.
 Each is distributed under its own license, given in full below.
 
 ========================================================================
