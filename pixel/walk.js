@@ -1,0 +1,1228 @@
+// Walking through the halls: a small first-person picture drawn point by point, and the party moving through it.
+// The first half (dress, moving, seeing, the map) needs no screen. draw.js does touch the document when it is imported,
+// so a test has to put a stand-in document in place before it loads this file.
+import { g, W, canvas, clamp, rect, text, mid, panel, sprite, icon, flame, tw, touch, ui, CR, DIM, GOLD } from './draw.js';
+import { rng, GW, GH } from './rules.js';
+import { SPR, PAL, FLAME, FIRE } from './art.js';
+
+export const VW = W, VH = 227;
+const FOC = 300, NEAR = .04, FAR = 24, EYE = .62, STEP = .24, RADIUS = .22, HALLTOP = 1.25, ROOMTOP = 2.1, DOORTOP = 1.05;
+const TAU = Math.PI * 2, LT = 4;                              // LT: points of light along one side of a square
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const hash = (x, y, n = 0) => {
+  let t = (Math.imul(x + 71, 374761393) + Math.imul(y + 13, 668265263) + Math.imul(n + 5, 1274126177)) | 0;
+  t = Math.imul(t ^ (t >>> 13), 1274126177); return ((t ^ (t >>> 16)) >>> 0) / 4294967296;
+};
+
+// ---------- what a level looks like, worked out from its plain data
+
+/** Colours of each area: the light that is everywhere, the light of its torches. */
+const MOOD = {
+  undercroft: { amb: [.24, .25, .43], lamp: [.98, .58, .27], dusk: [.5, .55, .9] },
+  ossuary: { amb: [.29, .37, .41], lamp: [.95, .68, .34], dusk: [.98, .58, .27] },
+  foundry: { amb: [.38, .28, .31], lamp: [1.15, .5, .17], dusk: [.6, .8, .75] },
+};
+const VIOLET = [.5, .2, .95], COLD = [.25, .75, .7];
+export const hasBell = room => !room.cleared && Object.values(room.floor?.props || {}).includes('bell');
+
+/** The squares of a room where its enemies stand until somebody comes in. The fight may bring its own (see enterWalk). */
+export function standing(room) {
+  const F = room.floor, open = [], L = [];
+  const away = (x, y) => Math.min(...room.doors.map(d => Math.hypot(d.x - room.x - x, d.y - room.y - y)), 99);
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (!F.props[[x, y]]) open.push([x, y, hash(x, y, room.x * 7 + room.y), away(x, y)]);
+  open.sort((a, b) => (b[3] > 4.5) - (a[3] > 4.5) || a[2] - b[2]);
+  for (const k of room.pack || []) {
+    const i = k === 'archer' ? open.findIndex(([x, y, , d]) => F.h[y][x] === 16 && d > 3) : -1, p = open.splice(Math.max(0, i), 1)[0];
+    if (p) L.push([p[0], p[1]]);
+  }
+  return L;
+}
+
+/** Everything about a level that does not change while it is walked. */
+export function dress(level) {
+  const w = level.w, h = level.h, n = w * h, C = level.cells, at = (x, y) => C[y]?.[x] ?? '#', mood = MOOD[level.area] || MOOD.undercroft;
+  const D = {
+    level, w, h, mood, wall: new Uint8Array(n), block: new Uint8Array(n), mask: new Uint8Array(n).fill(15), floor: new Float32Array(n),
+    ceil: new Float32Array(n), roomAt: new Int16Array(n).fill(-1), doorAt: new Int16Array(n).fill(-1), face: new Uint8Array(n * 4),
+    ground: new Uint8Array(n), lamps: [], solids: [], boards: [], frames: [], doors: [], shapes: {}, spots: [], torches: [],
+  };
+  const id = (x, y) => y * w + x;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = at(x, y), i = id(x, y); D.wall[i] = D.block[i] = c === '#' ? 1 : 0; D.ceil[i] = c === 'r' ? ROOMTOP : c === '+' ? DOORTOP : HALLTOP;
+    D.ground[i] = Math.floor(hash(x, y, 3) * 4);
+    if (c === '.' && level.area === 'foundry' && hash(x, y, 4) < .05) {
+      D.ground[i] = 4; D.lamps.push({ x: x + .5, y: y + .5, R: 2.6, kind: 'grate', ph: x * 3 });
+    }
+  }
+  level.rooms.forEach((R, r) => {
+    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+      const i = id(R.x + x, R.y + y); D.roomAt[i] = r; D.floor[i] = (R.floor?.h[y][x] || 0) / 8 * STEP; if (D.floor[i]) D.ground[i] = 5;
+    }
+    for (const d of R.doors) {
+      if (D.doorAt[id(d.x, d.y)] >= 0) continue;
+      const v = d.side === 'n' || d.side === 's', into = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }[d.side];
+      D.doorAt[id(d.x, d.y)] = D.doors.length; D.doors.push({ x: d.x, y: d.y, v, into, open: 0, room: r, boss: R.kind === 'boss' });
+      D.lamps.push({ x: d.x + .5, y: d.y + .5, R: 3.4, door: D.doors.length - 1, kind: 'door', ph: 0 });
+      for (const s of [.02, .98]) {
+        D.frames.push(v ? { ax: d.x, ay: d.y + s, bx: d.x + 1, by: d.y + s, tex: 'arch', i: id(d.x, d.y) }
+          : { ax: d.x + s, ay: d.y, bx: d.x + s, by: d.y + 1, tex: 'arch', i: id(d.x, d.y) });
+      }
+    }
+    furnish(D, R, r);
+  });
+  place(D);
+  torches(D);
+  faces(D);
+  return D;
+}
+const solid = (D, x, y, o) => { D.solids.push({ ...o, i: Math.floor(y) * D.w + Math.floor(x) }); };
+const box = (D, x0, y0, x1, y1, z0, z1, tex, top = 'slab', more) => solid(D, (x0 + x1) / 2, (y0 + y1) / 2,
+  { k: 'box', x0, y0, x1, y1, z0, z1, tex, top, ...more });
+const drum = (D, x, y, r, z0, z1, tex, top = 'slab') => solid(D, x, y, { k: 'drum', x, y, r, z0, z1, tex, top });
+/** Somebody walking bumps into this. */
+const shape = (D, x, y, s) => (D.shapes[y * D.w + x] ||= []).push(s);
+
+function furnish(D, R, r) {
+  const P = R.floor?.props || {}; let lamp = null;
+  for (const k in P) {
+    const [a, b] = k.split(',').map(Number), X = R.x + a, Y = R.y + b, x = X + .5, y = Y + .5, z = (R.floor.h[b][a] || 0) / 8 * STEP, p = P[k];
+    if (p === 'pillar') {
+      box(D, x - .37, y - .37, x + .37, y + .37, z, z + .13, 'slab'); drum(D, x, y, .3, z + .13, z + .2, 'slab');
+      drum(D, x, y, .24, z + .2, ROOMTOP - .28, 'shaft'); drum(D, x, y, .31, ROOMTOP - .28, ROOMTOP - .2, 'slab');
+      box(D, x - .4, y - .4, x + .4, y + .4, ROOMTOP - .2, ROOMTOP, 'slab'); shape(D, X, Y, { x, y, r: .37 });
+    } else if (p === 'tombx' || p === 'tomby') {
+      const w = p === 'tombx' ? 2 : 1, d = 3 - w, i = { x: X, y: Y };
+      box(D, X + .06, Y + .06, X + w - .06, Y + d - .06, z, z + .07, 'slab'); box(D, X + .13, Y + .13, X + w - .13, Y + d - .13, z + .07, z + .4, 'tomb');
+      box(D, X + .05, Y + .05, X + w - .05, Y + d - .05, z + .4, z + .5, 'slab', w > 1 ? 'lidx' : 'lidy');
+      for (const s of [[i.x, i.y], [i.x + w - 1, i.y + d - 1]]) shape(D, s[0], s[1], { x0: X + .05, y0: Y + .05, x1: X + w - .05, y1: Y + d - .05 });
+    } else if (p === 'barrel') {
+      drum(D, x, y, .24, z, z + .13, 'barrel', 'lid'); drum(D, x, y, .275, z + .13, z + .45, 'barrel', 'lid');
+      drum(D, x, y, .24, z + .45, z + .58, 'barrel', 'lid'); shape(D, X, Y, { x, y, r: .28 });
+    } else if (p === 'bell') {
+      box(D, x - .42, y - .42, x + .42, y + .42, z, z + .12, 'slab');
+      for (const s of [-1, 1]) box(D, x + s * .36 - .05, y - .06, x + s * .36 + .05, y + .06, z + .12, z + .98, 'iron', 'iron');
+      box(D, x - .46, y - .08, x + .46, y + .08, z + .98, z + 1.08, 'iron', 'iron'); D.boards.push({ k: 'bell', x, y, z: z + .4, room: r, i: Y * D.w + X });
+      lamp = { x, y, R: 9, kind: 'bell', room: r, ph: 0 }; shape(D, X, Y, { x, y, r: .42 });
+    } else if (p === 'chest') { crate(D, x, y, z, 1, 0, { room: r }); shape(D, X, Y, { x, y, r: .32 }); }
+  }
+  if (lamp) D.lamps.push(lamp);
+}
+/** A chest whose front looks along (dx, dy). `own` says whose it is, so that its lid can stand open later. */
+function crate(D, x, y, z, dx, dy, own) {
+  const a = dx ? .15 : .24, b = dx ? .24 : .15;
+  box(D, x - a, y - b, x + a, y + b, z, z + .2, 'chest', 'hollow', { ...own, part: 'body' });
+  box(D, x - a - .01, y - b - .01, x + a + .01, y + b + .01, z + .2, z + .3, 'chestlid', 'chesttop', { ...own, part: 'lid' });
+  box(D, x - a - (dx > 0 ? .06 : 0), y - b - (dy > 0 ? .06 : 0), x + a + (dx < 0 ? .06 : 0) - (dx > 0 ? 2 * a : 0),
+    y + b + (dy < 0 ? .06 : 0) - (dy > 0 ? 2 * b : 0), z + .2, z + .44, 'chestlid', 'chesttop', { ...own, part: 'open' });
+}
+
+/** Things to find stand at the side of a hall, so that nobody is shut in by them. Stairs are cut into the wall. */
+function place(D) {
+  const { w, h, level } = D, wall = (x, y) => x < 0 || y < 0 || x >= w || y >= h || D.wall[y * w + x];
+  const taken = new Set();
+  for (const t of level.things || []) {
+    const near = DIRS.filter(([a, b]) => wall(t.x + a, t.y + b)),
+      inside = near.filter(([a, b]) => t.x + a >= 0 && t.y + b >= 0 && t.x + a < w && t.y + b < h);
+    const i = t.y * w + t.x, cx = t.x + .5, cy = t.y + .5; let [a, b] = near[Math.floor(hash(t.x, t.y, 9) * near.length)] || [0, 0];
+    const S = { t, x: cx, y: cy, i, dx: a, dy: b };
+    if (t.k === 'up' || t.k === 'down') {
+      // A wall with nothing behind it looks best, but any wall will do: `mask` lets nobody see through from the other side.
+      const deep = inside.filter(([p, q]) => !taken.has((t.y + q) * w + t.x + p)).sort((p, q) => backed(q, t) - backed(p, t))[0];
+      if (deep) {
+        [a, b] = deep; Object.assign(S, { dx: a, dy: b }); const X = t.x + a, Y = t.y + b, j = Y * w + X, up = t.k === 'up'; taken.add(j);
+        D.wall[j] = 0; D.mask[j] = a > 0 ? 1 : a < 0 ? 2 : b > 0 ? 4 : 8; D.ceil[j] = up ? ROOMTOP : HALLTOP; D.floor[j] = up ? 0 : -.6; S.deep = j;
+        for (let k = 0; k < 6; k++) {
+          const p = k / 6, q = (k + 1) / 6, [x0, x1] = a > 0 ? [X + p, X + q] : a < 0 ? [X + 1 - q, X + 1 - p] : [X, X + 1];
+          const [y0, y1] = b > 0 ? [Y + p, Y + q] : b < 0 ? [Y + 1 - q, Y + 1 - p] : [Y, Y + 1], z = up ? .17 * (k + 1) : -.09 * (k + 1);
+          box(D, x0, y0, x1, y1, z - .17, z, 'stair', 'slab', { i: j });
+        }
+        D.frames.push(a ? { ax: X + (a > 0 ? -.01 : 1.01), ay: Y, bx: X + (a > 0 ? -.01 : 1.01), by: Y + 1, tex: 'arch', i }
+          : { ax: X, ay: Y + (b > 0 ? -.01 : 1.01), bx: X + 1, by: Y + (b > 0 ? -.01 : 1.01), tex: 'arch', i });
+        D.lamps.push({ x: X + .5 + a * .3, y: Y + .5 + b * .3, R: 4.2, kind: up ? 'up' : 'down', ph: 0 });
+      } else {
+        const up = t.k === 'up'; if (up) for (let k = 0; k < 6; k++) box(D, cx - .3, cy - .3 + k * .1, cx + .3, cy - .2 + k * .1, 0, .2 * (k + 1), 'slab');
+        else { box(D, cx - .32, cy - .32, cx + .32, cy + .32, 0, .05, 'slab', 'hollow'); }
+        shape(D, t.x, t.y, { x: cx, y: cy, r: .3 }); D.lamps.push({ x: cx, y: cy, R: 3, kind: up ? 'up' : 'down', ph: 0 });
+      }
+    } else if (t.k === 'chest' || t.k === 'event' || t.k === 'camp') {
+      S.x = cx + a * .34; S.y = cy + b * .34; shape(D, t.x, t.y, { x: S.x, y: S.y, r: .11 });
+      if (t.k === 'chest') crate(D, S.x, S.y, 0, a ? -a : 0, a ? 0 : -b || 1, { thing: t });
+      if (t.k === 'camp') {
+        D.lamps.push({ x: S.x - a * .1, y: S.y - b * .1, R: 5.5, kind: 'fire', ph: 2, own: t });
+        for (let q = 0; q < 7; q++) { const m = q / 7 * TAU; drum(D, S.x + Math.cos(m) * .15, S.y + Math.sin(m) * .15, .045, 0, .06, 'slab'); }
+        box(D, S.x - .11, S.y - .03, S.x + .11, S.y + .03, 0, .05, 'barrel', 'lid');
+      }
+      if (t.k === 'event') {
+        D.lamps.push({ x: S.x - a * .15, y: S.y - b * .15, R: 3.6, kind: 'event', ph: 4, own: t });
+        const p = a ? .1 : .22, q = a ? .22 : .1; box(D, S.x - p, S.y - q, S.x + p, S.y + q, 0, .26, 'tomb');
+        box(D, S.x - p - .03, S.y - q - .03, S.x + p + .03, S.y + q + .03, .26, .31, 'slab');
+      }
+    } else if (t.k === 'note') { S.x = cx + a * .25; S.y = cy + b * .25; }
+    D.spots.push(S);
+  }
+  /** How many sides of the wall square next to a thing touch nothing but wall. */
+  function backed([a, b], t) { return DIRS.filter(([p, q]) => wall(t.x + a + p, t.y + b + q)).length; }
+}
+
+/** Torches in the halls stand far enough apart for the dark to lie between them. */
+function torches(D) {
+  const { w, h, level } = D, put = (x, y, dx, dy, kind = 'torch') => {
+    const X = x + .5 + dx * .42, Y = y + .5 + dy * .42; D.torches.push({ x: X, y: Y, i: y * w + x, dx, dy, ph: hash(x, y, 8) * 9 });
+    D.lamps.push({ x: X - dx * .12, y: Y - dy * .12, R: kind === 'room' ? 5.6 : 4.8, kind: 'torch', ph: hash(x, y, 8) * 9 });
+  };
+  level.rooms.forEach(R => {
+    const clear = (x, y) => !R.doors.some(d => Math.hypot(d.x - x, d.y - y) < 1.6);
+    for (const a of [1, 4, 8]) {
+      if (clear(R.x + a, R.y - 1)) put(R.x + a, R.y, 0, -1, 'room'); if (clear(R.x - 1, R.y + a)) put(R.x, R.y + a, -1, 0, 'room');
+    }
+    for (const a of [2, 7]) {
+      if (clear(R.x + a, R.y + GH)) put(R.x + a, R.y + GH - 1, 0, 1, 'room'); if (clear(R.x + GW, R.y + a)) put(R.x + GW - 1, R.y + a, 1, 0, 'room');
+    }
+  });
+  const L = [], busy = new Set((level.things || []).map(t => t.x + ',' + t.y));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (level.cells[y][x] === '.' && !busy.has(x + ',' + y)) for (const [k, [a, b]] of DIRS.entries()) {
+    if (x + a >= 0 && y + b >= 0 && x + a < w && y + b < h && D.wall[(y + b) * w + x + a]) L.push([hash(x, y, 20 + k), x, y, a, b]);
+  }
+  const hung = []; L.sort((p, q) => p[0] - q[0]);
+  for (const [, x, y, a, b] of L) if (!hung.some(([p, q]) => Math.hypot(p - x, q - y) < 5.2)) { hung.push([x, y]); put(x, y, a, b); }
+  // Ribs of stone across long, narrow halls.
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    if (level.cells[y][x] !== '.') continue; const O = DIRS.map(([a, b]) => level.cells[y + b][x + a] === '#');
+    if (O[2] && O[3] && !O[1] && x % 3 === 0 && level.cells[y][x - 1] === '.') D.frames.push({ ax: x, ay: y, bx: x, by: y + 1, tex: 'rib', i: y * w + x });
+    if (O[0] && O[1] && !O[3] && y % 3 === 0 && level.cells[y - 1][x] === '.') D.frames.push({ ax: x, ay: y, bx: x + 1, by: y, tex: 'rib', i: y * w + x });
+  }
+}
+
+/** Which picture each side of each wall shows. 0 to 2 are plain, 3 to 6 have something in them, 7 glows. */
+function faces(D) {
+  const { w, h, level } = D,
+    lit = new Set(D.torches.map(t => (Math.floor(t.y + t.dy * .5) * w + Math.floor(t.x + t.dx * .5)) + '/' + DIRS.findIndex(d => d[0] === t.dx && d[1] === t.dy)));
+  const glow = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (D.wall[y * w + x]) for (let k = 0; k < 4; k++) {
+    const a = x - DIRS[k][0], b = y - DIRS[k][1], i = (y * w + x) * 4 + k, q = hash(x, y, 40 + k);
+    if (a < 0 || b < 0 || a >= w || b >= h || D.wall[b * w + a]) continue;
+    const c = level.cells[b][a], bare = lit.has(y * w + x + '/' + k) || c === '+' || c === '#'; D.face[i] = q < .5 ? 0 : q < .8 ? 1 : 2; if (bare) continue;
+    const p = hash(x, y, 50 + k);
+    if (level.area === 'foundry' && p < .2 && !glow.some(([s, t]) => Math.hypot(s - x, t - y) < 4.5)) {
+      glow.push([x, y]); D.face[i] = 7; D.lamps.push({ x: a + .5 + DIRS[k][0] * .36, y: b + .5 + DIRS[k][1] * .36, R: 4.4, kind: 'furnace', ph: p * 40 });
+    } else if (p > (c === 'r' ? .6 : .74)) D.face[i] = 3 + Math.floor(hash(x, y, 60 + k) * 4);
+  }
+  // Behind a stair going down there is only the dark.
+  for (const S of D.spots) if (S.deep !== undefined && S.t.k === 'down') {
+    const x = S.deep % w + S.dx, y = Math.floor(S.deep / w) + S.dy;
+    if (x >= 0 && y >= 0 && x < w && y < h) D.face[(y * w + x) * 4 + DIRS.findIndex(d => d[0] === S.dx && d[1] === S.dy)] = 8;
+  }
+}
+
+// ---------- walking
+
+let D = null, me = { x: 1.5, y: 1.5, a: 0, z: 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0 }, clock = 0, held = {}, wantUse = false, path = null, stuck = 0;
+let near = null, inRoom = -1, field = null, fieldKey = '', lastLook = -1, showMap = false, foot = 0, touching = {}, lairs = new Map(), lairsOf = standing;
+
+/**
+ * Starts walking in a level. `pos` is a place given by walkPos earlier, or nothing for the start of the level.
+ * `o.lairs(room, door)` may give the squares where the enemies of a room stand when the party comes by that door, as [[x, y], ...] in the
+ * order of its pack. It must give the same answer every time, and should be what the fight will use.
+ */
+export function enterWalk(level, pos, o = {}) {
+  if (D?.level !== level || D.count !== (level.things || []).length) { D = dress(level); D.count = (level.things || []).length; }
+  const p = pos || level.start; Object.assign(me, { x: p.x, y: p.y, a: p.a || 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0 });
+  // Whole numbers mean a square, and people stand in the middle of squares.
+  if (Number.isInteger(me.x) && Number.isInteger(me.y)) { me.x += .5; me.y += .5; }
+  me.z = groundAt(D, me.x, me.y); inRoom = D.roomAt[cellOf(D, me.x, me.y)] ?? -1; field = null; lastLook = -1; near = null;
+  lairsOf = o.lairs || standing; lairs = new Map();
+  for (const s of D.spots) touching[s.t.id] = Math.hypot(s.x - me.x, s.y - me.y) < 1; walkStop(); level.seen ||= {}; look();
+}
+/** Lets go of every key, as when another screen covers this one. */
+export function walkStop() { held = {}; wantUse = false; path = null; drag = null; pad = null; Object.assign(me, { vx: 0, vy: 0, va: 0 }); }
+export const walkPos = () => ({ x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, a: Math.round(me.a * 1000) / 1000 });
+/** The place in the hall outside a door, looking away from it: for a party that has fled. */
+export function outside(level, door) {
+  const [a, b] = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[door.side]; return { x: door.x + a + .5, y: door.y + b + .5, a: Math.atan2(b, a) };
+}
+const cellOf = (D, x, y) => Math.floor(y) * D.w + Math.floor(x), groundAt = (D, x, y) => D.floor[cellOf(D, x, y)] || 0;
+
+/** Moves a round body of the party's size and slides it along whatever is in the way. Returns the new place. */
+export function slide(D, x, y, dx, dy) {
+  const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / .08));
+  for (let s = 0; s < n; s++) {
+    const foot = groundAt(D, x, y); x += dx / n; y += dy / n;
+    for (let turn = 0; turn < 2; turn++) {
+      const cx = Math.floor(x), cy = Math.floor(y), L = [];
+      for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) {
+        const c = j * D.w + i, door = D.doors[D.doorAt[c]];
+        if (i < 0 || j < 0 || i >= D.w || j >= D.h || D.block[c] || D.floor[c] > foot + STEP * 1.3 || (door && door.open < .6)) L.push({ x0: i, y0: j,
+          x1: i + 1, y1: j + 1 });
+        else if (D.shapes[c]) L.push(...D.shapes[c]);
+      }
+      // The nearest first: the flat side of a wall settles the matter before the edge of the next square can catch.
+      const gap = q => q.r ? Math.hypot(x - q.x, y - q.y) - q.r : Math.hypot(x - clamp(x, q.x0, q.x1), y - clamp(y, q.y0, q.y1));
+      L.sort((a, b) => gap(a) - gap(b));
+      for (const q of L) {
+        const px = q.r ? q.x : clamp(x, q.x0, q.x1), py = q.r ? q.y : clamp(y, q.y0, q.y1), r = RADIUS + (q.r || 0), d = Math.hypot(x - px, y - py);
+        if (d < r && d > 1e-6) { x = px + (x - px) / d * r; y = py + (y - py) / d * r; }
+      }
+    }
+  }
+  return [x, y];
+}
+
+/** The way from square to square, or null. Doors count as open, since they open for whoever walks up to them. */
+export function route(D, x, y, X, Y) {
+  const s = Math.floor(y) * D.w + Math.floor(x), e = Math.floor(Y) * D.w + Math.floor(X), from = new Map([[s, -1]]), q = [s];
+  // Small things at the side of a square can be passed. One in the middle has to be walked round, unless it is where the party is going.
+  const free = c => !D.block[c] && !(D.shapes[c] || []).some(p => !p.r || p.r > .2 || (c !== e && Math.hypot(p.x % 1 - .5, p.y % 1 - .5) < .2));
+  for (let k = 0; k < q.length && !from.has(e); k++) for (const [a, b] of DIRS) {
+    const c = q[k], i = c % D.w + a, j = Math.floor(c / D.w) + b, n = j * D.w + i;
+    if (i < 0 || j < 0 || i >= D.w || j >= D.h || from.has(n) || !free(n) || D.floor[n] > D.floor[c] + STEP * 1.3) continue; from.set(n, c); q.push(n);
+  }
+  if (!from.has(e)) return null; const L = []; for (let c = e; c !== s; c = from.get(c)) L.unshift([c % D.w + .5, Math.floor(c / D.w) + .5]); return L;
+}
+
+/** Steps from every square to the nearest bell that still rings. */
+function bells() {
+  const key = D.level.rooms.map(r => +!!r.cleared).join(''); if (field && key === fieldKey) return field;
+  fieldKey = key; field = new Float32Array(D.w * D.h).fill(1e9); const q = [];
+  for (const R of D.level.rooms) if (hasBell(R)) for (const k in R.floor.props) if (R.floor.props[k] === 'bell') {
+    const [a, b] = k.split(',').map(Number), c = (R.y + b) * D.w + R.x + a; field[c] = 0; q.push(c);
+  }
+  for (let k = 0; k < q.length; k++) for (const [a, b] of DIRS) {
+    const x = q[k] % D.w + a, y = Math.floor(q[k] / D.w) + b, n = y * D.w + x;
+    if (x >= 0 && y >= 0 && x < D.w && y < D.h && !D.block[n] && field[n] > 1e8) { field[n] = field[q[k]] + 1; q.push(n); }
+  }
+  return field;
+}
+/** How near the bell is on foot, from 0 (far away, or silent) to 1. */
+export const bellNear = () => { if (!D) return 0; const d = bells()[cellOf(D, me.x, me.y)]; return d > 1e8 ? 0 : clamp(1 - d / 44, 0, 1) ** 1.4; };
+/** Which side the way to the bell lies on: -1 left, 0 ahead or behind, 1 right. */
+export function bellSide() {
+  if (!D) return 0; const F = bells(); let c = cellOf(D, me.x, me.y); if (F[c] > 1e8) return 0;
+  for (let k = 0; k < 4; k++) for (const [a, b] of DIRS) { const n = c + b * D.w + a; if (F[n] < F[c]) { c = n; break; } }
+  const x = c % D.w + .5 - me.x, y = Math.floor(c / D.w) + .5 - me.y, d = Math.hypot(x, y) || 1; return (Math.cos(me.a) * y - Math.sin(me.a) * x) / d;
+}
+
+/** Marks what can be seen from here on the map. Walls are not kept, because the map can work them out. */
+function look() {
+  const S = D.level.seen, x = Math.floor(me.x), y = Math.floor(me.y), mark = (i, j) => { if ((D.level.cells[j]?.[i] ?? '#') !== '#') S[i + ',' + j] = 1; };
+  for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (D.roomAt[(y + j) * D.w + x + i] === D.roomAt[y * D.w + x]) mark(x + i, y + j);
+  for (let k = -24; k <= 24; k++) {
+    const a = me.a + k * .03, dx = Math.cos(a) * .24, dy = Math.sin(a) * .24; let px = me.x, py = me.y;
+    for (let s = 0; s < 40; s++) {
+      px += dx; py += dy; const c = cellOf(D, px, py); if (px < 0 || py < 0 || px >= D.w || py >= D.h || D.block[c]) break;
+      mark(Math.floor(px), Math.floor(py)); const o = D.doors[D.doorAt[c]]; if (o && o.open < .5) break;
+    }
+  }
+}
+
+const WORDS = { up: 'Go up the stairs', down: 'Go down the stairs', chest: 'Open the chest', note: 'Read it', event: 'Look closer',
+  camp: 'Rest by the fire' };
+/** What a thing does by itself when somebody comes near. Anything else waits for E. */
+const REACH = { note: .55, event: .72, trap: .45 };
+
+/** `dt` is in milliseconds. `hooks`: room(room, door), thing(thing), and if wanted step(), door(door), drip(), toll(near, side). */
+export function updateWalk(dt, hooks = {}) {
+  if (!D) return; const s = Math.min(dt, 60) / 1000, was = clock; clock += s * 1000; const H = held, P = pad ? { [pad]: 1 } : {};
+  let f = (H.f || P.f ? 1 : 0) - (H.b || P.b ? 1 : 0), r = (H.r ? 1 : 0) - (H.l ? 1 : 0), t = (H.tr || P.tr ? 1 : 0) - (H.tl || P.tl ? 1 : 0),
+    pace = H.run ? 4.5 : 2.7;
+  if (f || r || t) path = null;
+  if (path) [f, t] = follow();
+  const m = Math.hypot(f, r) || 1, ca = Math.cos(me.a), sa = Math.sin(me.a), k = 1 - Math.exp(-s * 11);
+  me.vx += ((ca * f - sa * r) / m * pace * (f < 0 ? .75 : 1) - me.vx) * k; me.vy += ((sa * f + ca * r) / m * pace * (f < 0 ? .75 : 1) - me.vy) * k;
+  me.va += (t * (H.run ? 3.4 : 2.7) - me.va) * (1 - Math.exp(-s * 16)); me.a = ((me.a + me.va * s) % TAU + TAU) % TAU;
+  if (f || r) me.tilt *= Math.exp(-s * 3);
+  const [x, y] = slide(D, me.x, me.y, me.vx * s, me.vy * s), gone = Math.hypot(x - me.x, y - me.y);
+  if (path) { stuck = gone < s * .4 && f ? stuck + s : 0; if (stuck > .7) path = null; }
+  me.x = x; me.y = y; me.z += (groundAt(D, x, y) - me.z) * (1 - Math.exp(-s * 12)); me.bob += gone; foot += gone;
+  me.sway = (me.sway || 0) + ((gone > s * .5 ? 1 : 0) - (me.sway || 0)) * (1 - Math.exp(-s * 8));
+  if (foot > .78) { foot = 0; hooks.step?.(); }
+  for (const d of D.doors) {
+    const a = d.x + .5 - x, b = d.y + .5 - y, q = Math.hypot(a, b), ahead = (a * ca + b * sa) / (q || 1), before = d.want;
+    d.want = q < .95 || (q < 1.7 && ahead > .6) || (before && q < 2.2); if (d.want && !before) hooks.door?.(d);
+    d.open = clamp(d.open + (d.want ? s * 2.4 : -s * 1.6), 0, 1);
+  }
+  if (clock - lastLook > 90) { lastLook = clock; look(); }
+  // A room with somebody in it: the fight starts as the party steps over the threshold.
+  const c = D.roomAt[cellOf(D, x, y)] ?? -1;
+  if (c !== inRoom) {
+    inRoom = c; const R = D.level.rooms[c];
+    if (R) {
+      for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) D.level.seen[(R.x + i) + ',' + (R.y + j)] = 1;
+      if (R.pack?.length && !R.cleared) {
+        const door = [...R.doors].sort((p, q) => Math.hypot(p.x + .5 - x, p.y + .5 - y) - Math.hypot(q.x + .5 - x, q.y + .5 - y))[0]; walkStop();
+        hooks.room?.(R, door); return;
+      }
+    }
+  }
+  near = null; let best = 1.35;
+  for (const S of D.spots) {
+    const T = S.t, q = Math.hypot(S.x - x, S.y - y); if (T.used && T.k !== 'up' && T.k !== 'down') continue;
+    if (q > 1.1) touching[T.id] = false; const o = D.roomAt[S.i] === c || c < 0;
+    if (REACH[T.k] && q < REACH[T.k] && !touching[T.id] && o) { touching[T.id] = true; walkStop(); hooks.thing?.(T); return; }
+    if (T.k !== 'trap' && q < best && o) {
+      const a = ((S.x + S.dx * .4 - x) * ca + (S.y + S.dy * .4 - y) * sa) / (q || 1); if (a > .25 || q < .5) { best = q; near = S; }
+    }
+  }
+  if (wantUse && !path) { wantUse = false; if (near) { const T = near.t; touching[T.id] = true; walkStop(); hooks.thing?.(T); } }
+  if (clock % TOLL < was % TOLL && bellNear() > 0) hooks.toll?.(bellNear(), bellSide());
+  haunt(s, hooks);
+}
+/** One moment of walking towards the place that was tapped. */
+function follow() {
+  if (Math.hypot(path[0][0] - me.x, path[0][1] - me.y) < (path.length > 1 ? .3 : .12)) { path.shift(); if (!path.length) { path = null; return [0, 0]; } }
+  const [X, Y] = path[0], off = Math.atan2(Math.sin(Math.atan2(Y - me.y, X - me.x) - me.a), Math.cos(Math.atan2(Y - me.y, X - me.x) - me.a));
+  return [Math.abs(off) < .5 ? 1 : Math.abs(off) < 1 ? .3 : 0, clamp(off * 3, -1, 1)];
+}
+
+const KEYS = {
+  KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', KeyQ: 'tl', ShiftLeft: 'run',
+    ShiftRight: 'run',
+  KeyE: 'use', Space: 'use', Enter: 'use', Tab: 'map',
+};
+/** A key goes down or up. Returns whether it means anything here. */
+export function walkKey(e, down = true) {
+  const k = KEYS[e.code]; if (!D || !k) return false;
+  if (k === 'use') { if (down && !e.repeat) wantUse = true; } else if (k === 'map') { if (down && !e.repeat) showMap = !showMap; } else held[k] = down;
+  return true;
+}
+let drag = null, pad = null;
+const PADS = { f: [35, 148], b: [35, 200], tl: [7, 174], tr: [63, 174] }, PAD = 25,
+  inside = (x, y, b) => x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3];
+const padAt = (x, y) => Object.keys(PADS).find(k => inside(x, y, [...PADS[k], PAD, PAD])), MINI = [W - 66, 5, 61, 61], PROMPT = [W / 2 - 80, 196, 160, 22];
+/** `type` is down, move or up, and x and y are points of the picture. Dragging looks round, a tap walks there or uses what is tapped. */
+export function walkPointer(type, x, y) {
+  if (!D) return false; type = type.replace('pointer', '');
+  if (type === 'down') {
+    if (y >= VH) return false; pad = touch ? padAt(x, y) || null : null; if (!pad) drag = { x, y, px: x, py: y, far: 0, t: clock }; return true;
+  }
+  if (type === 'move') {
+    if (pad) { pad = padAt(x, y) || pad; return true; } if (!drag) return false; drag.far = Math.max(drag.far, Math.hypot(x - drag.x, y - drag.y));
+    if (drag.far > 4) { path = null; me.a = ((me.a + (x - drag.px) * .0065) % TAU + TAU) % TAU; me.tilt = clamp(me.tilt - (y - drag.py) * .5, -46, 46); }
+    drag.px = x; drag.py = y; return true;
+  }
+  if (pad) { pad = null; return true; } if (!drag) return false; const d = drag; drag = null;
+  if (type !== 'up' || d.far > 4 || clock - d.t > 700) return true;
+  if (showMap || inside(x, y, MINI)) { showMap = !showMap; return true; } if (near && inside(x, y, PROMPT)) { wantUse = true; return true; }
+  const p = pointAt(x, y), S = D.spots.find(q => Math.hypot(q.x - p[0], q.y - p[1]) < .6); if (S && S === near) { wantUse = true; return true; }
+  const L = route(D, me.x, me.y, ...(S ? [S.t.x + .5, S.t.y + .5] : p));
+  if (L) { if (L.length) path = L; stuck = 0; wantUse = !!S && S.t.k !== 'trap' && !REACH[S.t.k]; } return true;
+}
+
+// ---------- the map
+
+/** What the map shows: only squares that somebody has seen. */
+export function mapOf(level) {
+  const L = []; for (const k in level.seen || {}) {
+    const [x, y] = k.split(',').map(Number), c = level.cells[y]?.[x]; if (!c || c === '#') continue;
+    const R = c === 'r' && level.rooms.find(r => x >= r.x && y >= r.y && x < r.x + GW && y < r.y + GH);
+    L.push({ x, y, k: c === '+' ? 'door' : R ? !R.pack?.length || R.cleared ? 'safe' : 'risk' : 'hall' });
+  }
+  const T = (level.things || []).filter(t => level.seen?.[t.x + ',' + t.y] && !(t.hidden && !t.used) && t.k !== 'trap' && (!t.used || ['up', 'down',
+    'camp'].includes(t.k)));
+  const M = level.rooms.filter(r => { let n = 0;
+    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) n += level.seen?.[(r.x + x) + ',' + (r.y + y)] ? 1 : 0; return n > 6; });
+  return { cells: L, things: T, rooms: M };
+}
+
+// ---------- pictures of walls, floors and wood, 64 points to a square
+const TH = 136, BONES = `..ooooooo..
+.ooooooooo.
+ooooooooooO
+ooooooooooO
+oxxxoooxxxO
+oxxxoooxxxO
+oxxxoxoxxxO
+.oooxxxooO.
+..ooooooO..
+..oxoxoxO..
+..oOoOoOO..`.split('\n');
+const rgb = s => [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
+/** A picture that is painted once. A point is lit by the hall, or `glow` makes it shine by itself. v counts up from the floor. */
+class Paint {
+  constructor(h = TH) { this.h = h; this.d = new Float32Array(64 * h * 4); }
+  px(u, v, c, m = 1, kind = 1) {
+    u = Math.floor(u); v = Math.floor(v); if (u < 0 || v < 0 || u > 63 || v >= this.h) return; const i = (u * this.h + v) * 4, d = this.d;
+    d[i] = c[0] * m; d[i + 1] = c[1] * m; d[i + 2] = c[2] * m; d[i + 3] = kind;
+  }
+  glow(u, v, c, m = 1) { this.px(u, v, c, m, 2); }
+  mul(u, v, m) {
+    u = Math.floor(u); v = Math.floor(v); if (u < 0 || v < 0 || u > 63 || v >= this.h) return; const i = (u * this.h + v) * 4;
+    for (let k = 0; k < 3; k++) this.d[i + k] *= m;
+  }
+  cut(u, v) { this.d[(u * this.h + v) * 4 + 3] = 0; }
+  each(f) { for (let u = 0; u < 64; u++) for (let v = 0; v < this.h; v++) f(u, v); return this; }
+  rows(L, u, v, map, m = 1, flip = false) {
+    L.forEach((r, j) => [...r].forEach((ch, i) => { const c = map[ch]; if (c) this.px(u + (flip ? r.length - 1 - i : i), v + L.length - 1 - j, c, m); }));
+  }
+  skull(u, v, m = 1, flip) { this.rows(BONES, u, v, { o: BONE, O: BONED, x: HOLE }, m, flip); }
+  /** Three sizes, so that far walls do not sparkle. */
+  done() {
+    const out = [], pack = (r, g, b, k) => k < .5 ? 0 : ((k > 1.5 ? 2 : 1) << 24 | Math.min(255, b) << 16 | Math.min(255, g) << 8 | Math.min(255, r)) >>> 0;
+    for (let l = 0; l < 3; l++) {
+      const s = 1 << l, w = 64 >> l, h = this.h >> l, o = new Uint32Array(w * h);
+      for (let u = 0; u < w; u++) for (let v = 0; v < h; v++) {
+        let r = 0, g = 0, b = 0, k = 0, n = 0;
+        for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) {
+          const q = ((u * s + i) * this.h + v * s + j) * 4, K = this.d[q + 3]; k += K; if (K) { r += this.d[q]; g += this.d[q + 1]; b += this.d[q + 2]; n++; }
+        }
+        n ||= 1; o[u * h + v] = pack(r / n, g / n, b / n, k / s / s);
+      }
+      out.push({ d: o, w, h, k: 64 >> l });
+    }
+    return out;
+  }
+}
+const BONE = rgb('d8ccaa'), BONED = rgb('9a8c70'), HOLE = rgb('1a1420'), IRON = rgb('5c5868'), RUST = rgb('7c4630'), WOOD = rgb('7a5034'),
+  GILT = rgb('d0a040');
+const FLAGS = { undercroft: ['6b6470', '655e6c', '716a74', '605a68'], ossuary: ['6f6a62', '68645f', '77705f', '625d5a'],
+  foundry: ['5d5258', '574c54', '655860', '504750'] };
+const brickOf = { undercroft: '6b6474', ossuary: '857b6a', foundry: '6a4a48' };
+
+/** Courses of stone. Every wall begins with them. */
+function bricks(r, base, bw = 32, bh = 14, rough = .28) {
+  const P = new Paint(), tone = {}; base = rgb(base);
+  return P.each((u, v) => {
+    const row = Math.floor(v / bh), o = (u + (row % 2) * (bw >> 1)) % 64, k = row * 9 + Math.floor(o / bw), a = o % bw, b = v % bh;
+    let m = tone[k] ??= .78 + r() * rough;
+    if (b === 0 || a === 0) m = .42; else if (b === bh - 1 || a === 1) m *= 1.2; else if (b === 1 || a === bw - 1) m *= .8;
+    else { const q = r(); m *= q < .06 ? .86 : q < .1 ? 1.1 : 1; }
+    P.px(u, v, base, m * (v < 10 ? .82 : 1));
+  });
+}
+function cracks(P, r, n) {
+  for (let k = 0; k < n; k++) {
+    let u = r() * 64, v = 20 + r() * 90;
+    for (let i = 0; i < 26; i++) { P.mul(u, v, .5); P.mul(u + 1, v, 1.15); u += r() < .4 ? 1 : r() < .5 ? -1 : 0; v -= r() < .75 ? 1 : 0; }
+  }
+}
+function moss(P, r, n, c = rgb('4f6a4a')) {
+  for (let k = 0; k < n; k++) {
+    const u = r() * 64, top = 4 + r() * r() * 34; for (let v = 0; v < top; v++) if (r() < .75) P.px(u + (r() * 3 - 1), v, c, .7 + r() * .4);
+  }
+}
+/** An opening with a round top: dressed stone round it, darkness and whatever `fill` adds inside. */
+function niche(P, u0, w, v0, h, trim, fill) {
+  const c = rgb(trim), mid = u0 + w / 2, top = (u, W, H) => {
+    const a = (u + .5 - mid) / (W / 2); return Math.abs(a) > 1 ? -1 : v0 + H - W / 2 + W / 2 * Math.sqrt(1 - a * a);
+  };
+  P.each((u, v) => {
+    if (v >= v0 && v < top(u, w, h)) { const e = Math.min(v - v0, top(u, w, h) - v, u - u0 + 1, u0 + w - u); P.px(u, v, [26, 20, 32], e < 3 ? .6 : 1);
+      } else if (v >= v0 - 4 && v < Math.max(top(u, w + 9, h + 4.5), v0 > v && u >= u0 - 6 && u < u0 + w + 6 ? v0 : -1)) {
+      const k = v < v0 ? 1.12 : Math.floor((Math.abs(u + .5 - mid) + v) / 8) % 2 ? .82 : 1; P.px(u, v, c, v === v0 - 4 ? .5 : k);
+    }
+  }); fill?.();
+}
+function longBone(P, u, v, n, m = 1) {
+  for (let i = 0; i < n; i++) {
+    const end = i < 3 || i > n - 4; for (let j = end ? -1 : 0; j < (end ? 4 : 3); j++) P.px(u + i, v + j, BONE, m * (j < 1 ? .62 : j > 1 ? 1 : .86));
+  }
+}
+function rivets(P, us, vs, c = IRON) {
+  for (const u of us) for (const v of vs) { P.px(u, v, c, 1.7); P.px(u + 1, v, c, 1.2); P.px(u, v - 1, c, 1); P.px(u + 1, v - 1, c, .4); }
+}
+const HEAT = ['fff0a0', 'ffb03a', 'f0641e', '8a2a1c'].map(rgb);
+
+function wallsOf(area) {
+  const r = rng(area.length * 99 + 5), base = brickOf[area], L = [], plain = () => bricks(r, base, area === 'foundry' ? 21 : 32, area === 'foundry' ? 9 : 14);
+  if (area === 'undercroft') {
+    let P = plain(); moss(P, r, 10); L.push(P); P = plain(); cracks(P, r, 3); moss(P, r, 26); L.push(P); P = plain(); cracks(P, r, 1); L.push(P);
+    P = plain(); niche(P, 14, 36, 26, 40, '8a8290', () => { P.skull(27, 27); longBone(P, 17, 26, 12, .8); P.skull(38, 27, .6, true); }); L.push(P);
+    P = plain(); // two shelves with the dead on them
+    for (const v0 of [12, 46]) {
+      P.each((u,
+        v) => { if (u > 4 && u < 59 && v >= v0 - 3 && v < v0 + 24) {
+          const e = u < 7 || u > 56 || v < v0 || v > v0 + 21;
+          P.px(u, v, e ? rgb('8a8290') : [26, 20, 32], e ? (v === v0 - 3 ? .5 : 1) : v > v0 + 15 ? .7 : 1);
+        }
+        });
+      const f = v0 > 20, X = q => f ? 63 - q : q; P.skull(f ? 44 : 9, v0, .9, f);
+      for (let k = 0; k < 6; k++) for (let j = 0; j < 7 - (k >> 1); j++) P.px(X(23 + k * 3), v0 + 1 + j, BONE, j > 4 ? .85 : .55);
+      for (let i = 22; i < 54; i++) { P.px(X(i), v0, BONE, .5); P.px(X(i), v0 + 1, BONE, .72); if (i > 40) P.px(X(i), v0 + 3, BONE, .6); }
+    } L.push(P);
+    P = plain(); // a red hanging with the bell on it
+    P.each((u, v) => { const q = Math.abs(u - 31.5);
+      if (q < 15 && v > 24 - 9 + q * .6 && v < 78) { const f = .78 + .22 * Math.sin(u * .75); P.px(u, v, rgb(q > 12 || v > 74 ? 'd0a040' : '8a2430'), f); }
+      });
+    P.each((u, v) => { const q = Math.abs(u - 31.5), y = v - 36;
+      if (q < ([2, 2, 2, 0, 10, 10, 9, 8, 7, 7, 7, 7, 7, 6, 6, 5, 4, 1, 2, 2][y + 4] || 0)) P.px(u, v, GILT, y === 0 || y === 3 ? .7 : u < 30 ? 1.15 : .9);
+      });
+    for (let u = 12; u < 52; u++) for (let v = 78; v < 81; v++) P.px(u, v, WOOD, v === 80 ? 1.2 : .7); L.push(P);
+    P = plain(); // a grave slab let into the wall
+    P.each((u,
+      v) => { if (u > 15 && u < 48 && v > 14 && v < 74) {
+        const e = u < 18 || u > 45 || v < 17 || v > 71; P.px(u, v, rgb('7e7884'), e ? 1.2 : .86 + r() * .1);
+      }
+      });
+    P.each((u, v) => { if ((Math.abs(u - 31.5) < 2 && v > 34 && v < 66) || (Math.abs(v - 56) < 2 && Math.abs(u - 31.5) < 9)) P.mul(u, v, .5); });
+    for (const v of [30, 26, 22]) for (let u = 22; u < 42; u++) if (r() < .7) P.mul(u, v, .6); cracks(P, r, 1); L.push(P);
+  } else if (area === 'ossuary') {
+    const heap = (skulls) => { // bones laid in rows, as in a charnel house
+      const P = bricks(r, '5a5042', 16, 8);
+      for (let v = 0, k = 0; v < TH; k++) {
+        if (skulls(k)) { for (let i = -1; i < 6; i++) P.skull(i * 12 + (k % 2) * 6 - 2, v, .72 + r() * .3, r() < .5); v += 12; } else {
+          for (let i = 0; i < 13; i++) {
+            const c = i * 5 + (k % 2) * 2, m = .6 + r() * .35;
+            for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) if (!((a === 0 || a === 4) && (b === 0 || b === 4))) P.px(c + a, v + b,
+              a === 2 && b === 2 ? BONED : BONE, m * (b < 2 ? .75 : 1));
+          }
+          v += 5;
+        }
+      }
+      return P;
+    };
+    L.push(heap(k => k % 4 === 3)); L.push(heap(k => k % 3 === 1)); let P = plain(); cracks(P, r, 3); L.push(P);
+    P = plain();
+    niche(P, 12, 40, 24, 46, 'a89c84',
+      () => { for (const [a, b, m] of [[16, 25, .9], [27, 25, 1], [38, 25, .8], [21, 36, .85], [33, 36, .95], [27, 47, 1]]) P.skull(a, b, m, a > 27); });
+    L.push(P);
+    P = heap(k => k % 4 === 3);
+    P.each((u, v) => { const q = Math.abs(u - 31.5); if ((q < 5 && v > 16 && v < 76) || (Math.abs(v - 56) < 5 && q < 17)) P.px(u, v, [40, 32, 38]); });
+    for (const v of [18, 29, 40, 63]) P.skull(26, v, 1.05); for (const u of [15, 26, 37]) P.skull(u, 51, 1.05); L.push(P);
+    P = plain();
+    for (const u0 of [6, 26, 46]) for (let v = 0; v < 84; v++) for (let i = 0; i < 12; i++) P.px(u0 + i, v, BONE,
+      (.5 + .5 * Math.sin((i + 1) / 13 * 3.14)) * (v % 12 < 2 ? .6 : .95));
+    for (let u = 0; u < 64; u++) for (let v = 84; v < 90; v++) P.px(u, v, rgb('a89c84'), v === 89 ? 1.2 : v === 84 ? .5 : .9); L.push(P);
+    P = plain();
+    niche(P, 20, 24, 30, 34, 'a89c84',
+      () => { for (const [u, n] of [[25, 9], [31, 13], [37, 7]]) { for (let i = 0; i < 3; i++) for (let v = 30; v < 30 + n; v++) P.px(u + i, v,
+        rgb('e8dcc0'), i === 2 ? .7 : 1);
+        for (const [i, j, h] of [[1, 0, 1], [1, 1, 0], [0, 1, 1], [2, 1, 1], [1, 2, 0], [1, 3, 1], [1, 4, 2]]) P.glow(u + i, 30 + n + j, HEAT[h]);
+        } });
+    L.push(P);
+  } else {
+    const band = P => {
+      for (const v0 of [66, 122]) P.each((u, v) => { if (v >= v0 && v < v0 + 9) P.px(u, v, IRON, v === v0 ? .45 : v === v0 + 8 ? 1.3 : .85); });
+      rivets(P, [6, 22, 38, 54], [71, 127]); return P;
+    };
+    const soot = P => {
+      for (let k = 0; k < 20; k++) { const u = r() * 64, a = 40 + r() * 60; for (let v = a; v < TH; v++) P.mul(u + r() * 2, v, .82); } return P;
+    };
+    L.push(band(soot(plain()))); L.push(soot(plain()));
+    const plate = () => {
+      const P = new Paint();
+      P.each((u, v) => { const a = u % 32, b = v % 34;
+        P.px(u, v, IRON, (a === 0 || b === 0 ? .4 : a === 1 || b === 33 ? 1.25 : .8 + r() * .1) * (v < 8 ? .8 : 1)); });
+      rivets(P, [3, 27, 35, 59], [4, 31, 38, 65, 72, 99, 106, 133]);
+      for (let k = 0; k < 14; k++) {
+        const u = r() * 64, t = [31, 65, 99][k % 3]; for (let v = t; v > t - 8 - r() * 22; v--) if (r() < .8) P.px(u, v, RUST, .8);
+      }
+      return P;
+    };
+    L.push(plate()); let P = plate(); // pipes
+    for (const [u0, w] of [[8, 11], [25, 7], [42, 13]]) P.each((u,
+      v) => { if (u >= u0 && u < u0 + w) { const s = Math.sin((u - u0 + .8) / (w + .6) * 3.14);
+        P.px(u, v, v % 40 < 6 ? IRON : rgb('7a5444'), (.35 + .85 * s) * (v % 40 === 0 || v % 40 === 5 ? .6 : 1)); } else if (u === u0 + w) P.mul(u, v,
+        .5);
+      });
+    L.push(P);
+    P = soot(plain()); // a great wheel
+    P.each((u, v) => { const x = u - 31.5, y = v - 44, d = Math.hypot(x, y), a = Math.atan2(y, x), tooth = Math.cos(a * 12) > 0 ? 29 : 25;
+      if (d < tooth && (d > 19 || d < 7 || Math.abs(Math.sin(a * 2.5)) < .16 + 1 / d)) P.px(u, v, d < 3 ? HOLE : IRON,
+        (d > 23 ? .8 : 1) * (x - y < 0 ? 1.15 : .75));
+      else if (d < tooth + 2) P.mul(u, v, .5); });
+    L.push(P);
+    P = soot(plain());
+    for (const u0 of [14, 34, 50]) for (let v = 20 + u0 % 9; v < TH; v++) {
+      const q = v % 8, w = q < 4 ? 1 : 2;
+      for (let i = -w; i <= w; i++) if (q < 4 || Math.abs(i) === 2 || q === 4 || q === 7) P.px(u0 + i, v, IRON, i < 0 ? 1.3 : .8);
+    }
+    L.push(P);
+    P = band(plain());
+    niche(P, 18, 28, 22, 34, '6a5c60', () => { for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) P.px(19 + i * 3 + j % 2, 23 + j, IRON, 1); });
+    L.push(P);
+    P = band(plain()); // an open furnace
+    niche(P, 10, 44, 10, 48, '6a5c60',
+      () => { P.each((u, v) => { const q = Math.abs(u - 31.5);
+        if (q < 21 && v >= 12 && v < 12 + 40 * Math.sqrt(1 - (q / 22) ** 2)) {
+          const h = (v - 12) / 40 + q / 60 + Math.sin(u * .9) * .07 + r() * .12;
+          P.glow(u, v, HEAT[h < .22 ? 0 : h < .45 ? 1 : h < .72 ? 2 : 3], h > .85 ? .6 : 1);
+        }
+        });
+        P.each((u, v) => { if (v >= 11 && v < 50 && (u - 14) % 8 < 2 && u > 12 && u < 52) P.px(u, v, [44, 26, 28]);
+          if (v > 27 && v < 30 && u > 10 && u < 53) P.px(u, v, [44, 26, 28]); });
+        });
+    L.push(P);
+  }
+  while (L.length < 8) L.push(L[3]);
+  const P = plain();
+  P.each((u, v) => { const q = Math.abs(u - 31.5) / 31, k = v < 62 - 14 * q * q ? 0 : 1; if (!k) P.px(u, v, [12, 9, 18]); else P.mul(u, v, .5); });
+  L.push(P); return L.map(P => P.done());
+}
+/** Floors and ceilings are squares of 64 by 64: four of floor, the way over a platform, then the ceilings. */
+function floorsOf(area) {
+  const r = rng(area.length * 31 + 2), L = [], C = FLAGS[area].map(rgb);
+  const slab = (c, split) => {
+    const P = new Paint(64);
+    P.each((u, v) => { const a = split === 1 ? u % 32 : split === 2 ? (v < 32 ? u : (u + 32) % 64) : u, b = split ? v % 32 : v,
+      w = split === 1 ? 32 : 64, h = split ? 32 : 64, t = split ? 1 - .1 * ((Math.floor(u / 32) + Math.floor(v / 32) * 2) % 3) : 1, q = r();
+      P.px(u, v, c, t * (a === 0 || b === 0 ? .45 : a === 1 || b === 1 ? 1.16 : a === w - 1 || b === h - 1 ? .75 : q < .05 ? .86 : q < .08 ? 1.12 : 1));
+      });
+    return P;
+  };
+  for (let k = 0; k < 4; k++) {
+    const P = slab(C[k], [1, 2, 0, 2][k]);
+    if (k > 1) for (let n = 0; n < 2; n++) {
+      let u = r() * 40, v = r() * 60; for (let i = 0; i < 34; i++) { P.mul(u, v, .55); u += r() < .7 ? 1 : 0; v += r() < .5 ? 1 : r() < .4 ? -1 : 0; }
+    }
+    if (area === 'undercroft') for (let n = 0; n < 40 * (k % 2); n++) P.px(r() * 64, r() * r() * 64, rgb('4f6a4a'), .9);
+    if (area === 'ossuary' && k === 1) { P.skull(8, 8, .8); longBone(P, 30, 40, 22, .8); } L.push(P);
+  }
+  if (area === 'foundry') { const P = slab(C[1], 0);
+    P.each((u,
+      v) => { if (u > 7 && u < 56 && v > 7 && v < 56) {
+        const e = u < 11 || u > 52 || v < 11 || v > 52; if (e || u % 8 < 3) P.px(u, v, IRON, e ? 1 : .9 - .2 * (u % 8));
+        else P.glow(u, v, HEAT[r() < .35 ? 2 : 3], .5 + r() * .25);
+      }
+      });
+    L.push(P); } else L.push(slab(C[0], 0));
+  L.push(slab(C[0].map(v => v + 30), 1));
+  const top = new Paint(64), b = rgb(brickOf[area]);
+  top.each((u, v) => { const e = Math.min(u, 63 - u, v, 63 - v), x = Math.abs(u - 31.5), y = Math.abs(v - 31.5), rib = Math.abs(x - y) < 3;
+    top.px(u, v, b,
+      area === 'foundry' ? (u % 32 < 7 ? (u % 32 === 0 ? .4 : 1) : v % 16 === 0 ? .4 : .55) : rib ? .95 - (x - y > 1 ? .35 : 0) : (Math.floor(e / 7) % 2 ? .52 : .6) * (e % 7 === 0 ? .7 : 1));
+    });
+  L.push(top);
+  const high = new Paint(64);
+  high.each((u, v) => { const beam = u < 14;
+    high.px(u, v, beam ? WOOD : b,
+      beam ? (u === 0 ? .4 : u === 13 ? .35 : u === 1 ? 1 : .6 + .15 * Math.sin(v * .4 + u)) : (v % 16 === 0 || (u + (v >> 4) * 11) % 25 === 0 ? .3 : .5));
+    });
+  L.push(high);
+  return L.map(P => P.done());
+}
+/** What is used in every area. */
+function goods(area) {
+  const r = rng(77), stone = area === 'ossuary' ? 'a0957e' : area === 'foundry' ? '7a6a6e' : '847c8a', c = rgb(stone), T = {}, make = (n, h, f) => {
+    const P = new Paint(h); f(P); T[n] = P.done();
+  };
+  make('slab', TH, P => P.each((u, v) => { const q = r(); P.px(u, v, c, u % 32 === 0 ? .7 : q < .08 ? .85 : q < .12 ? 1.1 : 1); }));
+  T.slabtop = (() => { const P = new Paint(64);
+    P.each((u, v) => { const e = Math.min(u, v, 63 - u, 63 - v); P.px(u, v, c, e < 2 ? 1.3 : 1.05 + r() * .08); }); return P.done(); })();
+  make('stair', TH, P => P.each((u, v) => P.px(u, v, c, v > 9 ? 1.35 : v < 7 ? .42 + v * .04 : .4)));
+  make('shaft', TH, P => P.each((u, v) => P.px(u, v, c, (u % 8 < 2 ? .6 : u % 8 < 4 ? .9 : 1.05) * (v % 48 === 0 ? .6 : 1))));
+  make('tomb', TH,
+    P => P.each((u, v) => { const a = u % 32, e = a < 4 || a > 27 || v < 3 || v > 17;
+      P.px(u, v, rgb('8a8078'), e ? 1 : a === 4 || v === 17 ? .5 : a === 15 || a === 16 || v === 12 ? .95 : .72); }));
+  const lid = turn => P => P.each((u, v) => { const a = turn ? u : v, l = turn ? v : u, e = Math.min(u, v, 63 - u, 63 - v), q = Math.abs(a - 31.5);
+    P.px(u, v, rgb('a89c8c'), e < 2 ? 1.25 : e < 6 ? .95 : (q < 3 && l > 10 && l < 54) || (Math.abs(l - 22) < 2 && q < 14) ? .5 : 1.02); });
+  make('lidx', 64, lid(false)); make('lidy', 64, lid(true));
+  make('barrel', TH,
+    P => P.each((u, v) => { const hoop = v < 4 || (v > 7 && v < 10);
+      P.px(u, v, hoop && v < 4 ? rgb('9a3a2c') : rgb('8a5a34'), hoop ? 1.05 : u % 8 === 0 ? .55 : .85 + (Math.floor(u / 8) % 3) * .1); }));
+  make('lid', 64,
+    P => P.each((u, v) => { const d = Math.hypot(u - 31.5, v - 31.5);
+      P.px(u, v, rgb(d > 25 ? '9a3a2c' : 'a87444'), d > 25 ? 1 : u % 12 === 0 ? .55 : .95); }));
+  make('iron', TH, P => P.each((u, v) => P.px(u, v, rgb('4c4458'), u % 16 === 0 ? .7 : 1 + r() * .1)));
+  make('chest', TH,
+    P => P.each((u, v) => { const a = u % 32, strap = a < 3 || a > 28 || a === 9 || a === 22;
+      P.px(u, v, strap || v < 2 ? GILT : WOOD, strap ? .9 : v % 5 === 0 ? .6 : 1);
+      if (a > 12 && a < 19 && v > 6) P.px(u, v, a > 14 && a < 17 && v < 11 ? HOLE : GILT, 1.1); }));
+  make('chestlid', TH,
+    P => P.each((u, v) => { const a = u % 32, strap = a < 3 || a > 28 || a === 9 || a === 22;
+      P.px(u, v, strap || v < 1 ? GILT : WOOD, strap ? 1 : v > 4 ? 1.25 : 1); }));
+  make('chesttop', 64,
+    P => P.each((u, v) => { const e = Math.min(u, v, 63 - u, 63 - v);
+      P.px(u, v, e < 5 ? GILT : WOOD, e < 5 ? 1 : u % 12 === 0 || v % 12 === 0 ? .8 : 1.2); }));
+  make('hollow', 64, P => P.each((u, v) => { const e = Math.min(u, v, 63 - u, 63 - v); P.px(u, v, e < 6 ? WOOD : HOLE, 1); }));
+  const leaf = boss => P => P.each((u, v) => { const a = u % 32; let col = boss ? rgb('6a2430') : WOOD,
+    m = u % 11 === 0 ? .45 : .85 + (Math.floor(u / 11) % 3) * .09 + (r() < .06 ? -.12 : 0);
+    if ((v > 9 && v < 17) || (v > 46 && v < 54)) { col = boss ? GILT : IRON; m = v === 10 || v === 47 ? .5 : v === 16 || v === 53 ? 1.25 : .9; }
+    if (area === 'foundry' && !boss) { col = IRON; m *= .95; } const d = Math.hypot(u - 32, v - 32);
+    if (d < 7 && d > 4) { col = GILT; m = u < 32 ? 1.1 : .8; } if (a === 0) m *= .6; P.px(u, v, col, m); });
+  make('door', TH, P => { leaf(false)(P); rivets(P, [4, 15, 26, 37, 48, 59], [14, 51], area === 'foundry' ? GILT : IRON); });
+  make('bossdoor', TH,
+    P => { leaf(true)(P);
+      for (const u of [15, 48]) for (let v = 22; v < 40; v++) for (let i = -5; i <= 5;
+        i++) if (Math.abs(i) < (v < 25 ? 6 : v < 34 ? 4 : 2)) P.px(u + i, v, GILT, i < 0 ? 1.1 : .8);
+      });
+  const ring = (P, half, spring, top) => P.each((u, v) => {
+    const a = (u - 31.5) / half, open = Math.abs(a) <= 1 && v < spring + (top - spring) * Math.sqrt(1 - a * a); if (open) { P.cut(u, v); return; }
+    const an = Math.atan2(Math.max(0, v - spring), u - 31.5), joint = v < spring ? v % 13 === 0 : Math.abs((an / .3) % 1) < .12;
+    P.px(u, v, c, joint ? .5 : Math.abs(a) < 1.06 ? 1.25 : 1);
+  });
+  make('arch', TH, P => ring(P, 27, 42, 62)); make('rib', TH, P => ring(P, 28.5, 50, 74)); return T;
+}
+const ready = {}; const texOf = area => ready[area] ||= { walls: wallsOf(area), floors: floorsOf(area), ...goods(area) };
+
+// ---------- billboards
+const flat = (L, map, glow = '') => {
+  const h = L.length, w = Math.max(...L.map(r => r.length)), d = new Uint32Array(w * h);
+  L.forEach((r,
+    j) => [...r].forEach((ch, i) => { const c = map[ch];
+      if (c) { const [a, b, q] = rgb(c); d[j * w + i] = ((glow.includes(ch) ? 2 : 1) << 24 | q << 16 | b << 8 | a) >>> 0; } }));
+  return { w, h, d };
+};
+const FIRES = [0, 1, 2,
+  3].map(k => { const L = FLAME.slice(k % 3 === 1 ? 1 : 0).map(r => k & 1 ? [...r].reverse().join('') : r);
+    return flat(k === 3 ? L.map((r, j) => j < 3 ? '.' + r.slice(0, -1) : r) : L, FIRE, 'yYw'); });
+const PAPER = flat(['..wwwwww.', '.wTTTTw..', '.wwwwww..', 'wTTTww...', 'wwwwww...'], PAL),
+  BELLS = flat(SPR.bell.split('\n').slice(3, 15).map(r => r.slice(4, 12)), PAL, 'yYwvV'),
+  DULL = flat(SPR.bell.split('\n').slice(3, 13).map(r => r.slice(4, 12)), { ...PAL, y: '6a5a3c', Y: '4a3c30', w: '8a7a58' });
+const STICK = flat(['MMMM', 'llLL', '.lL.', '.lL.', '.lL.', '.MM.', '..MM'], PAL),
+  CANDLE = flat(['.F.', '.f.', '.w.', '.wt', '.wt', '.wt'], PAL, 'Ff'), STUB = flat(['.x.', '.wt', '.wt'], PAL),
+  GAZE = flat(['e....e', 'e....e'], { e: 'ff5030' }, 'e'), foes = {};
+/** An enemy as points. Red eyes are the only thing that shines, so they are seen before the rest. */
+function foeOf(kind, flip) {
+  const key = kind + flip; if (foes[key]) return foes[key]; let c; try { c = sprite(kind, '', flip); } catch { c = sprite('skel', '', flip); }
+  const d = new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer.slice(0));
+  for (let i = 0; i < d.length; i++) d[i] = d[i] >>> 24 ? (d[i] & 0xffffff) | ((d[i] & 0xffffff) === 0x3050ff ? 2 : 1) << 24 : 0;
+  return foes[key] = { w: c.width, h: c.height, d };
+}
+
+// ---------- the picture
+let img = null, out = null, zb = null, LW = 0, LH = 0, LR, LG, LB, vis = null, visNow = 0, hor = VH / 2, ex = 0, ey = 0, ez = EYE, ca = 1, sa = 0,
+  SR = 0, SG = 0, SB = 0;
+const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => .12 + v / 16 * .8), FT = 8, FN = FAR * FT + 2,
+  fogL = new Float32Array(FN), fogR = new Float32Array(FN), fogG = new Float32Array(FN), fogB = new Float32Array(FN);
+const pay = Float32Array.from(BAY);
+/** One point: a colour, the light on it in steps, as the fight has it, and a trace of night blue. */
+function lit(c, r, g, b, q) {
+  let R = c & 255, G = (c >> 8) & 255, B = (c >> 16) & 255; if (c >>> 24 === 2) return (0xff000000 | c) >>> 0;
+  R = 7 + ((R * ((r * 14 + q) | 0) * 19) >> 8); G = 6 + ((G * ((g * 14 + q) | 0) * 19) >> 8); B = 11 + ((B * ((b * 14 + q) | 0) * 19) >> 8);
+  return (0xff000000 | (B > 255 ? 255 : B) << 16 | (G > 255 ? 255 : G) << 8 | (R > 255 ? 255 : R)) >>> 0;
+}
+/** The light at a place, smoothed between the points of the map of light. */
+function lightAt(x, y) {
+  const a = Math.max(0, x * LT - .5), b = Math.max(0, y * LT - .5), i = a | 0, j = b | 0, p = a - i, q = b - j, k = j * LW + i, A = (1 - p) * (1 - q),
+    B = p * (1 - q), C = (1 - p) * q, E = p * q;
+  SR = LR[k] * A + LR[k + 1] * B + LR[k + LW] * C + LR[k + LW + 1] * E; SG = LG[k] * A + LG[k + 1] * B + LG[k + LW] * C + LG[k + LW + 1] * E;
+  SB = LB[k] * A + LB[k + 1] * B + LB[k + LW] * C + LB[k + LW + 1] * E;
+}
+/** Where the light of a lamp reaches, worked out the first time the party comes near. */
+function reachOf(L) {
+  const x0 = Math.max(0, Math.floor((L.x - L.R) * LT)), y0 = Math.max(0, Math.floor((L.y - L.R) * LT)),
+    x1 = Math.min(D.w * LT, Math.ceil((L.x + L.R) * LT)), y1 = Math.min(D.h * LT, Math.ceil((L.y + L.R) * LT)), w = x1 - x0,
+    d = new Float32Array(w * (y1 - y0)), own = cellOf(D, L.x, L.y);
+  for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
+    const X = (i + .5) / LT, Y = (j + .5) / LT, q = Math.hypot(X - L.x, Y - L.y); if (q >= L.R) continue; const n = Math.ceil(q / .15); let ok = 1;
+    for (let k = 1; k < n && ok; k++) {
+      const c = cellOf(D, L.x + (X - L.x) * k / n, L.y + (Y - L.y) * k / n);
+      if ((D.wall[c] || (D.doorAt[c] >= 0 && c !== own)) && q * (1 - k / n) > .36) ok = 0;
+    }
+    if (ok) d[(j - y0) * w + i - x0] = (1 - q / L.R) ** 1.7;
+  }
+  L.at = { x0, y0, w, h: y1 - y0, d };
+}
+const flick = p => .9 + .08 * Math.sin(clock * .009 + p) + .07 * Math.sin(clock * .023 + p * 3.1), throb = () => .72 + .28 * Math.sin(clock / 620);
+function colourOf(L) {
+  const M = D.mood, f = flick(L.ph), k = (c, m) => [c[0] * m, c[1] * m, c[2] * m];
+  switch (L.kind) {
+    case 'torch': return k(M.lamp, f * .95); case 'bell': return D.level.rooms[L.room].cleared ? null : k(VIOLET, 1.1 * throb());
+    case 'door': {
+      const d = D.doors[L.door], b = hasBell(D.level.rooms[d.room]) ? .45 * throb() : 0;
+      return d.open || b ? [M.lamp[0] * d.open * .36 + VIOLET[0] * b, M.lamp[1] * d.open * .36 + VIOLET[1] * b,
+        M.lamp[2] * d.open * .36 + VIOLET[2] * b] : null;
+    }
+    case 'up': return k(M.dusk, .8); case 'down': return k(COLD, .6); case 'furnace': return k([1.3, .5, .14], f); case 'grate': return k([.9, .32, .1], f);
+    case 'fire': return k([1.1, .6, .24], L.own.used ? .15 : f * 1.1); case 'event': return L.own.used ? null : k([.7, .48, .7], f * .6);
+    default: return null;
+  }
+}
+function shine() {
+  LR.fill(0); LG.fill(0); LB.fill(0);
+  for (const L of D.lamps) {
+    if (Math.hypot(L.x - ex, L.y - ey) > FAR + 1) continue; const c = colourOf(L); if (!c) continue; if (!L.at) reachOf(L);
+    const { x0, y0, w, h, d } = L.at, [r, g, b] = c;
+    for (let j = 0; j < h; j++) {
+      let o = (y0 + j) * LW + x0, i = j * w;
+      for (let k = 0; k < w; k++, o++, i++) { const v = d[i]; if (v) { LR[o] += r * v; LG[o] += g * v; LB[o] += b * v; } }
+    }
+  }
+  // Where many lamps meet the light stops growing but keeps its colour, as in the fight.
+  const lo = Math.max(0, Math.floor((ey - FAR) * LT)) * LW, hi = Math.min(LH, Math.ceil((ey + FAR) * LT)) * LW;
+  for (let o = lo; o < hi; o++) {
+    const m = Math.max(LR[o], LG[o], LB[o]); if (m > .55) { const k = (.55 + (m - .55) * .3) / m; LR[o] *= k; LG[o] *= k; LB[o] *= k; }
+  }
+  const [a, b, c] = D.mood.amb, f = flick(3);
+  for (let i = 0; i < FN; i++) {
+    const t = i / FT, dark = Math.exp(-t / 6.5), hand = f * .6 / (1 + t * t * .26); fogL[i] = Math.exp(-t / 17); fogR[i] = a * dark + hand;
+    fogG[i] = b * dark + hand * .74; fogB[i] = c * dark + hand * .46;
+  }
+}
+const mipFor = t => t > 11 ? 2 : t > 5.5 ? 1 : 0;
+
+/** An upright strip of wall in column c between two heights. The first and last rows are cut to what is still open. */
+function strip(c, t, lo, hi, u, tex, y0, y1, dim) {
+  const T = tex[mipFor(t)], a = Math.max(y0, Math.ceil(hor - (hi - ez) * FOC / t - .5)), b = Math.min(y1, Math.ceil(hor - (lo - ez) * FOC / t - .5));
+  if (a >= b) return;
+  const k = Math.min(FN - 1, t * FT | 0), r = (SR * fogL[k] + fogR[k]) * dim, G = (SG * fogL[k] + fogG[k]) * dim, B = (SB * fogL[k] + fogB[k]) * dim,
+    col = Math.min(T.w - 1, u * T.w | 0) * T.h, d = T.d, top = T.h - 1;
+  const dv = t / FOC * T.k; let v = (ez + (hor - a - .5) * t / FOC) * T.k + (T.k << 1), o = a * VW + c; const wrap = T.k << 1;
+  for (let y = a; y < b; y++, o += VW, v -= dv) {
+    let q = (v | 0) - wrap; if (q < 0) q += wrap; else if (q > top) q = top; out[o] = lit(d[col + q], r, G, B, pay[(y & 3) << 2 | c & 3]); zb[o] = t;
+  }
+}
+function level(c, rx, ry, z, tex, y0, y1) {
+  const h = (ez - z) * FOC, X = c & 3; let o = y0 * VW + c;
+  for (let y = y0; y < y1; y++, o += VW) {
+    const t = h / (y + .5 - hor), x = ex + rx * t, yy = ey + ry * t, T = tex[t > 7 ? 2 : t > 3.6 ? 1 : 0], k = t * FT | 0, q = pay[(y & 3) << 2 | X],
+      f = fogL[k], u = (x - Math.floor(x)) * T.w | 0, v = (yy - Math.floor(yy)) * T.h | 0;
+    const i = (yy * LT + q - .5 | 0) * LW + (x * LT + pay[(y & 3) << 2 | (X + 2 & 3)] - .5 | 0);
+    out[o] = lit(T.d[u * T.h + v], LR[i] * f + fogR[k], LG[i] * f + fogG[k], LB[i] * f + fogB[k], q); zb[o] = t;
+  }
+}
+/** Walls, floors and ceilings: one ray for each column, from square to square, so that floors may lie at different heights. */
+function halls(T) {
+  const { w, h, wall, mask, floor, ceil, roomAt, ground, face } = D;
+  for (let c = 0; c < VW; c++) {
+    const s = (c + .5 - VW / 2) / FOC, rx = ca - sa * s, ry = sa + ca * s, sx = rx < 0 ? -1 : 1, sy = ry < 0 ? -1 : 1, tx = Math.abs(1 / rx),
+      ty = Math.abs(1 / ry);
+    let mx = Math.floor(ex), my = Math.floor(ey), nx = (rx < 0 ? ex - mx : mx + 1 - ex) * tx, ny = (ry < 0 ? ey - my : my + 1 - ey) * ty, y0 = 0, y1 = VH;
+    for (let turn = 0; turn < 64; turn++) {
+      const i = my * w + mx, f = floor[i], q = ceil[i], side = nx < ny, t = Math.max(NEAR, side ? nx : ny), R = roomAt[i]; vis[i] = visNow;
+      if (t >= FAR) { for (let y = y0, o = y0 * VW + c; y < y1; y++, o += VW) { out[o] = 0xff0b0607; zb[o] = FAR; } break; }
+      const a = Math.min(y1, Math.max(y0, Math.ceil(hor + (ez - f) * FOC / t - .5))); if (a < y1) { level(c, rx, ry, f, T.floors[ground[i]], a, y1); y1 = a; }
+      const b = Math.max(y0, Math.min(y1, Math.ceil(hor - (q - ez) * FOC / t - .5)));
+      if (b > y0) { level(c, rx, ry, q, T.floors[R >= 0 ? 7 : 6], y0, b); y0 = b; }
+      const px = side ? mx + sx : mx, py = side ? my : my + sy, j = py * w + px, k = side ? (sx > 0 ? 0 : 1) : (sy > 0 ? 2 : 3),
+        off = px < 0 || py < 0 || px >= w || py >= h;
+      if (y0 >= y1) break; const hx = ex + rx * t, hy = ey + ry * t, m = side ? hy : hx; let u = m - Math.floor(m); if (k === 1 || k === 2) u = 1 - u;
+      const dim = side ? 1 : .86;
+      const shut = off || wall[j] || !(mask[j] & 1 << k) || !(mask[i] & 1 << (k ^ 1));
+      if (shut || floor[j] > f || ceil[j] < q) lightAt(hx - (side ? sx * .13 : 0), hy - (side ? 0 : sy * .13));
+      if (shut) { strip(c, t, f, q, u, T.walls[off || !wall[j] ? 0 : face[j * 4 + k]], y0, y1, dim); break; }
+      if (floor[j] > f) {
+        const n = Math.min(y1, Math.max(y0, Math.ceil(hor + (ez - floor[j]) * FOC / t - .5))); strip(c, t, f, floor[j], u, T.slab, n, y1, dim); y1 = n;
+      }
+      if (ceil[j] < q) {
+        const n = Math.max(y0, Math.min(y1, Math.ceil(hor - (ceil[j] - ez) * FOC / t - .5))); strip(c, t, ceil[j], q, u, T.walls[0], y0, n, dim); y0 = n;
+      }
+      if (y0 >= y1) break; if (side) { nx += tx; mx += sx; } else { ny += ty; my += sy; }
+    }
+  }
+}
+const depthOf = (x, y) => (x - ex) * ca + (y - ey) * sa, sideOf = (x, y) => (y - ey) * ca - (x - ex) * sa;
+/** Upright pictures that are not part of the grid: arches, ribs, the leaves of doors. */
+function sheet(F, tex, z1, u0 = 0, u1 = 1) {
+  const az = depthOf(F.ax, F.ay), bz = depthOf(F.bx, F.by), ax = sideOf(F.ax, F.ay), bx = sideOf(F.bx, F.by);
+  if (Math.max(az, bz) < NEAR || Math.min(az, bz) > 18) return;
+  const at = (x, z) => VW / 2 + x / z * FOC; let lo = 0, hi = VW - 1;
+  if (az > .1 && bz > .1) {
+    lo = Math.max(0, Math.floor(Math.min(at(ax, az), at(bx, bz)))); hi = Math.min(VW - 1, Math.ceil(Math.max(at(ax, az), at(bx, bz))));
+  }
+  const mx = (F.ax + F.bx) / 2, my = (F.ay + F.by) / 2, d = Math.hypot(ex - mx, ey - my) || 1;
+  for (let c = lo; c <= hi; c++) {
+    const s = (c + .5 - VW / 2) / FOC, k = (s * az - ax) / (bx - ax - s * (bz - az)); if (!(k >= 0 && k <= 1)) continue; const t = az + (bz - az) * k;
+    if (t < NEAR || t > FAR) continue;
+    const X = F.ax + (F.bx - F.ax) * k, Y = F.ay + (F.by - F.ay) * k; lightAt(X + (ex - mx) / d * .15, Y + (ey - my) / d * .15);
+    over(c, t, 0, z1, u0 + (u1 - u0) * k, tex, 1, 0);
+  }
+}
+/** Like strip, but something nearer may already be there, and holes show what is behind. */
+function over(c, t, lo, hi, u, tex, dim, base) {
+  const T = tex[mipFor(t)], a = Math.max(0, Math.ceil(hor - (hi - ez) * FOC / t - .5)), b = Math.min(VH, Math.ceil(hor - (lo - ez) * FOC / t - .5));
+  if (a >= b) return;
+  const k = Math.min(FN - 1, t * FT | 0), r = (SR * fogL[k] + fogR[k]) * dim, G = (SG * fogL[k] + fogG[k]) * dim, B = (SB * fogL[k] + fogB[k]) * dim,
+    col = Math.min(T.w - 1, u * T.w | 0) * T.h, dv = t / FOC * T.k, d = T.d;
+  let v = (ez - base + (hor - a - .5) * t / FOC) * T.k, o = a * VW + c;
+  for (let y = a; y < b; y++, o += VW, v -= dv) if (t < zb[o]) {
+    const q = d[col + (v <= 0 ? 0 : v >= T.h ? T.h - 1 : v | 0)]; if (q >>> 24) { out[o] = lit(q, r, G, B, pay[(y & 3) << 2 | c & 3]); zb[o] = t; }
+  }
+}
+/** A box or a drum standing in the room, with its sides and its top or underside. */
+function block(S, T) {
+  const drumlike = S.k === 'drum', cx = drumlike ? S.x : (S.x0 + S.x1) / 2, cy = drumlike ? S.y : (S.y0 + S.y1) / 2,
+    rad = drumlike ? S.r : Math.hypot(S.x1 - S.x0, S.y1 - S.y0) / 2, z = depthOf(cx, cy);
+  if (z < -rad || z > 17) return;
+  const x = sideOf(cx, cy); if (Math.abs(x) - rad * 1.7 > z * .82 + .2) return; let lo = 0, hi = VW - 1;
+  if (z - rad > .15) {
+    const m = x / z * FOC + VW / 2, e = rad * FOC / (z - rad) + 2; lo = Math.max(0, Math.floor(m - e - Math.abs(x) * rad / z / (z - rad) * FOC));
+    hi = Math.min(VW - 1, Math.ceil(m + e + Math.abs(x) * rad / z / (z - rad) * FOC));
+  }
+  const tex = T[S.tex], cap = T[S.top === 'slab' ? 'slabtop' : S.top === 'iron' ? 'slabtop' : S.top];
+  lightAt(cx + (ex - cx) / (Math.hypot(ex - cx, ey - cy) || 1) * (rad + .1), cy + (ey - cy) / (Math.hypot(ex - cx, ey - cy) || 1) * (rad + .1));
+  const r0 = SR, g0 = SG, b0 = SB, up = ez > S.z1, under = ez < S.z0;
+  for (let c = lo; c <= hi; c++) {
+    const s = (c + .5 - VW / 2) / FOC, rx = ca - sa * s, ry = sa + ca * s; let t0, t1, u, dim;
+    if (drumlike) {
+      const A = rx * rx + ry * ry, B = (ex - S.x) * rx + (ey - S.y) * ry, C = (ex - S.x) ** 2 + (ey - S.y) ** 2 - S.r * S.r, q = B * B - A * C;
+      if (q <= 0) continue; const e = Math.sqrt(q); t0 = (-B - e) / A; t1 = (-B + e) / A;
+      const n = Math.atan2(ey + ry * t0 - S.y, ex + rx * t0 - S.x), across = Math.sqrt(q / (S.r * S.r * A));
+      u = (n / TAU + 1) * Math.max(1, Math.round(S.r * TAU)); u -= Math.floor(u); const left = (rx * (ey - S.y) - ry * (ex - S.x)) > 0 ? -1 : 1;
+      dim = .42 + .62 * across + left * .16 * (1 - across);
+    } else {
+      const a = (S.x0 - ex) / rx, b = (S.x1 - ex) / rx, p = (S.y0 - ey) / ry, q = (S.y1 - ey) / ry, ax = Math.min(a, b), ay = Math.min(p, q);
+      t0 = Math.max(ax, ay); t1 = Math.min(Math.max(a, b), Math.max(p, q)); if (t0 >= t1) continue;
+      const m = ax > ay ? ey + ry * t0 - S.y0 : ex + rx * t0 - S.x0; u = m - Math.floor(m); dim = ax > ay ? 1 : .8;
+    }
+    if (t1 < NEAR) continue; SR = r0; SG = g0; SB = b0; if (t0 > NEAR) over(c, t0, S.z0, S.z1, u, tex, dim, S.z0);
+    if (up || under) {
+      const Z = up ? S.z1 : S.z0, h = (ez - Z) * FOC, near = Math.max(t0, NEAR), p = Math.ceil(hor + h / (up ? t1 : near) - .5),
+        q = Math.ceil(hor + h / (up ? near : t1) - .5), P = cap[mipFor(t0)], w = drumlike ? S.r * 2 : S.x1 - S.x0,
+        d = drumlike ? S.r * 2 : S.y1 - S.y0, X0 = drumlike ? S.x - S.r : S.x0, Y0 = drumlike ? S.y - S.r : S.y0;
+      for (let y = Math.max(0, p), o = y * VW + c; y < Math.min(VH, q); y++, o += VW) {
+        const t = h / (y + .5 - hor); if (t >= zb[o] || t <= 0) continue;
+        const k = Math.min(FN - 1, t * FT | 0), U = clamp((ex + rx * t - X0) / w * P.w | 0, 0, P.w - 1),
+          V = clamp((ey + ry * t - Y0) / d * P.h | 0, 0, P.h - 1), m = under ? .5 : 1.1;
+        out[o] = lit(P.d[U * P.h + V], (r0 * fogL[k] + fogR[k]) * m, (g0 * fogL[k] + fogG[k]) * m, (b0 * fogL[k] + fogB[k]) * m, pay[(y & 3) << 2 | c & 3]);
+        zb[o] = t;
+      }
+    }
+  }
+}
+/** A flat picture that always faces the party. `px` is the size of one of its points. */
+function board(P, x, y, z, px, o = {}) {
+  const t = depthOf(x, y); if (t < .15 || t > 20) return;
+  const k = FOC / t, w = P.w * px * k, h = P.h * px * k, m = VW / 2 + sideOf(x, y) * k, x0 = m - w / 2, y1 = hor - (z - ez) * k, y0 = y1 - h;
+  if (x0 > VW || x0 + w < 0) return;
+  lightAt(x, y);
+  const f = Math.min(FN - 1, t * FT | 0), b = o.bright || 1, r = (SR * fogL[f] + fogR[f]) * b, G = (SG * fogL[f] + fogG[f]) * b,
+    B = (SB * fogL[f] + fogB[f]) * b, near = t - (o.bias ?? .12), s = P.w / w, d = P.d, dark = o.fade ?? 1;
+  for (let c = Math.max(0, Math.ceil(x0 - .5)); c < Math.min(VW, x0 + w - .5); c++) {
+    const u = (c + .5 - x0) * s | 0;
+    for (let Y = Math.max(0, Math.ceil(y0 - .5)); Y < Math.min(VH, y1 - .5); Y++) {
+      const q = Y * VW + c; if (near >= zb[q]) continue; const e = d[((Y + .5 - y0) * s | 0) * P.w + u], n = pay[(Y & 3) << 2 | c & 3];
+      if (!e || (dark < 1 && n > dark)) continue; out[q] = lit(e, r, G, B, n); zb[q] = t;
+    }
+  }
+}
+/** Light in the air round a flame. It is added to what is already there, a little less at each step outwards. */
+function halo(x, y, z, size, tint, power) {
+  const t = depthOf(x, y); if (t < .2 || t > 18) return; const k = FOC / t;
+  bloom(VW / 2 + sideOf(x, y) * k, hor - (z - ez) * k, Math.min(85, size * k), tint, power * Math.exp(-t / 14), t - .5);
+}
+function bloom(m, n, R, [r, g, b], power, t) {
+  const a = Math.max(0, Math.floor(m - R)), e = Math.min(VW, m + R), i = Math.max(0, Math.floor(n - R)), j = Math.min(VH, n + R), p = power * 255;
+  for (let Y = i; Y < j; Y++) for (let X = a; X < e; X++) {
+    const d = ((X - m) ** 2 + (Y - n) ** 2) / (R * R), o = Y * VW + X; if (d >= 1 || t > zb[o]) continue;
+    const v = ((1 - d) * (1 - d) * 7 + pay[(Y & 3) << 2 | X & 3] | 0) / 7 * p; if (v < 1) continue;
+    const c = out[o];
+    out[o] = (0xff000000 | Math.min(255, (c >> 16 & 255) + b * v) << 16 | Math.min(255, (c >> 8 & 255) + g * v) << 8 | Math.min(255,
+      (c & 255) + r * v)) >>> 0;
+  }
+}
+function speck(x, y, z, c, size = 1) {
+  const t = depthOf(x, y); if (t < .2 || t > 14) return; const X = VW / 2 + sideOf(x, y) * FOC / t | 0, Y = hor - (z - ez) * FOC / t | 0;
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) if (X + i >= 0 && Y + j >= 0 && X + i < VW && Y + j < VH) {
+    const o = (Y + j) * VW + X + i; if (t < zb[o]) out[o] = c;
+  }
+}
+
+// ---------- small life: dust, drops from the ceiling, sparks, and eyes that are gone when somebody comes nearer
+const dust = [], drops = []; let eyes = null, nextEyes = 5, nextDrop = 2;
+function haunt(s, hooks) {
+  if (dust.length < 70) dust.push({ x: 0, y: 0, z: 0, t: 0 });
+  for (const p of dust) {
+    p.t -= s;
+    if (p.t <= 0) {
+      const a = me.a + (Math.random() - .5) * 1.7, d = .5 + Math.random() * 5;
+      Object.assign(p, { x: me.x + Math.cos(a) * d, y: me.y + Math.sin(a) * d, z: .1 + Math.random(), t: 3 + Math.random() * 5, v: Math.random() * TAU });
+    }
+    p.v += s * .7; p.x += Math.cos(p.v) * s * .05; p.y += Math.sin(p.v * 1.3) * s * .05; p.z += (D.level.area === 'foundry' ? .12 : -.02) * s;
+  }
+  if ((nextDrop -= s) < 0) {
+    nextDrop = 1.5 + Math.random() * 5;
+    const a = me.a + (Math.random() - .5), d = 1.2 + Math.random() * 3, x = me.x + Math.cos(a) * d, y = me.y + Math.sin(a) * d, c = cellOf(D, x, y);
+    if (x > 0 && y > 0 && !D.wall[c] && D.level.area !== 'foundry') drops.push({ x, y, z: D.ceil[c], v: 0, floor: D.floor[c], hooks });
+  }
+  for (const p of [...drops]) {
+    p.v += 7 * s; p.z -= p.v * s; if (p.z <= p.floor && !p.hit) { p.hit = clock; hooks.drip?.(); }
+    if (p.hit && clock - p.hit > 260) drops.splice(drops.indexOf(p), 1);
+  }
+  if (eyes) { eyes.t -= s; if (eyes.t < 0 || Math.hypot(eyes.x - me.x, eyes.y - me.y) < 3.6) eyes = null; } else if ((nextEyes -= s) < 0) {
+    nextEyes = 1; const a = me.a + (Math.random() - .5) * .8, d = 5 + Math.random() * 5;
+    for (let q = .3; q < d; q += .2) if (D.wall[cellOf(D, me.x + Math.cos(a) * q, me.y + Math.sin(a) * q)]) return;
+    const x = me.x + Math.cos(a) * d, y = me.y + Math.sin(a) * d, c = cellOf(D, x, y);
+    if (D.level.cells[Math.floor(y)]?.[Math.floor(x)] !== '.' || D.torches.some(t => Math.hypot(t.x - x, t.y - y) < 2.6)) return; void c;
+    eyes = { x, y, t: 2 + Math.random() * 3 }; nextEyes = 9 + Math.random() * 16;
+  }
+}
+
+/** Enemies may wait elsewhere for each door, but nobody moves while a door is open to see it. */
+function lairOf(R, n) {
+  let L = lairs.get(n); if (L && D.doors.some(d => d.room === n && d.open)) return L.at;
+  const gap = d => Math.hypot(d.x + .5 - me.x, d.y + .5 - me.y), door = R.doors.reduce((a, b) => gap(b) < gap(a) ? b : a, R.doors[0]);
+  if (L?.door !== door) lairs.set(n, L = { door, at: lairsOf(R, door) || standing(R) }); return L.at;
+}
+function people() {
+  const now = clock, seen = i => vis[i] === visNow;
+  for (const t of D.torches) if (seen(t.i)) {
+    const k = Math.floor(now / 110 + t.ph * 3) % 4; board(STICK, t.x + t.dx * .03, t.y + t.dy * .03, .52, .026, { bias: .06 });
+    board(FIRES[k], t.x, t.y, .68, .026, { bias: .06 });
+  }
+  for (const b of D.boards) if (seen(b.i)) {
+    const dead = D.level.rooms[b.room].cleared, sway = dead ? 0 : Math.sin(now / 620) * .025;
+    board(dead ? DULL : BELLS, b.x - sa * sway, b.y + ca * sway, b.z - .02, .046, { bias: .2, bright: 1.2 });
+  }
+  for (const S of D.spots) {
+    if (!seen(S.i)) continue; const u = S.t.used;
+    if (S.t.k === 'camp') board(FIRES[Math.floor(now / 100) % 4], S.x, S.y, .03, u ? .012 : .036, { bias: .16 });
+    if (S.t.k === 'event') for (const q of [-.14, 0, .14]) {
+      const a = S.dx ? 0 : q, b = S.dx ? q : 0; board(u ? STUB : CANDLE, S.x + a, S.y + b, .31, q ? .022 : .028, { bias: .1, bright: .75 });
+    }
+    if (S.t.k === 'note' && !u) board(PAPER, S.x, S.y, .02 + .015 * Math.sin(now / 500), .024, { bright: 1.5 });
+  }
+  D.level.rooms.forEach((R, n) => {
+    if (!R.pack?.length || R.cleared) return; const L = lairOf(R, n);
+    R.pack.forEach((kind, i) => { const p = L[i]; if (!p) return; const x = R.x + p[0] + .5, y = R.y + p[1] + .5, c = cellOf(D, x, y);
+      if (!seen(c)) return; const P = foeOf(kind, hash(i, n, 3) < .5); board(P, x, y, D.floor[c] - .03, .033, { bias: .3 }); });
+  });
+  if (eyes && (eyes.t % 1.7) > .14) board(GAZE, eyes.x, eyes.y, .52, .022);
+}
+function air() {
+  for (const t of D.torches) if (vis[t.i] === visNow) halo(t.x, t.y, .8, .75, D.mood.lamp, .3 * flick(t.ph));
+  for (const L of D.lamps) if (vis[cellOf(D, L.x, L.y)] === visNow) {
+    const c = L.kind === 'bell' && colourOf(L); if (c) halo(L.x, L.y, (D.floor[cellOf(D, L.x, L.y)] || 0) + .65, 1.5, VIOLET, .5 * throb());
+    if (L.kind === 'fire' && !L.own.used) halo(L.x, L.y, .2, .8, D.mood.lamp, .35 * flick(1));
+    if (L.kind === 'event' && !L.own.used) halo(L.x, L.y, .45, .4, [.9, .7, .6], .3);
+    if (L.kind === 'down') halo(L.x, L.y, -.15, .9, COLD, .3 + .05 * Math.sin(clock / 900));
+    if (L.kind === 'furnace') halo(L.x, L.y, .5, .9, [1, .4, .1], .32 * flick(L.ph));
+  }
+  const hot = D.level.area === 'foundry';
+  for (const p of dust) {
+    const c = cellOf(D, p.x, p.y); if (p.x < 0 || p.y < 0 || vis[c] !== visNow) continue; lightAt(p.x, p.y);
+    const v = Math.min(1, SR * .8 + .16) * Math.min(1, p.t); if (v < .12) continue;
+    speck(p.x, p.y, p.z, hot ? (0xff000000 | 40 * v << 16 | 120 * v << 8 | 255 * v) >>> 0 : (0xff000000 | 130 * v << 16 | 165 * v << 8 | 190 * v) >>> 0);
+  }
+  for (const p of drops) if (!p.hit) { speck(p.x, p.y, p.z, 0xffd8b890); speck(p.x, p.y, p.z + .03, 0xffa08060); } else {
+    const k = (clock - p.hit) / 260;
+    for (const q of [-1, 1]) speck(p.x - sa * q * k * .09, p.y + ca * q * k * .09, p.floor + .02 + Math.sin(k * 3.1) * .05, 0xffd8b890);
+  }
+}
+
+/** Where the party's own torch is on the screen. It swings with the steps. */
+const handAt = () => {
+  const s = me.sway || 0;
+  return [340 + Math.round(Math.sin(me.bob * 3.7) * 5 * s - me.va * 3),
+    VH - 46 + Math.round(Math.abs(Math.cos(me.bob * 3.7)) * 5 * s + Math.sin(clock / 900))];
+};
+/** Draws the halls into the picture, without anything written over them. Exported to measure what it costs. */
+export function paint() {
+  if (!D) return; if (!img) { img = new ImageData(VW, VH); out = new Uint32Array(img.data.buffer); zb = new Float32Array(VW * VH); }
+  if (LW !== D.w * LT + 3 || LH !== D.h * LT + 3 || vis?.length !== D.w * D.h) {
+    LW = D.w * LT + 3; LH = D.h * LT + 3; [LR, LG, LB] = [0, 0, 0].map(() => new Float32Array(LW * LH)); vis = new Uint32Array(D.w * D.h); visNow = 0;
+  }
+  const T = texOf(MOOD[D.level.area] ? D.level.area : 'undercroft'), sway = me.sway || 0; ex = me.x; ey = me.y; ca = Math.cos(me.a);
+  sa = Math.sin(me.a); ez = me.z + EYE + Math.sin(me.bob * 7.4) * .018 * sway; hor = VH / 2 - 4 + me.tilt; visNow++;
+  shine(); halls(T); const seen = i => vis[i] === visNow;
+  for (const F of D.frames) if (seen(F.i) || seen(F.i - 1) || seen(F.i - D.w)) sheet(F, T[F.tex], F.tex === 'arch' ? DOORTOP + .02 : HALLTOP);
+  for (const d of D.doors) if (seen(d.y * D.w + d.x)) {
+    // Two leaves turn inwards on the middle of the doorway.
+    const a = Math.min(1, d.open * d.open * (3 - 2 * d.open)) * 1.5, c = Math.cos(a) * .5, s = Math.sin(a) * .5, [ix, iy] = d.into, x = d.x, y = d.y,
+      tex = d.boss ? T.bossdoor : T.door;
+    const L = d.v ? [[x, y + .5, x + c, y + .5 + iy * s], [x + 1, y + .5, x + 1 - c, y + .5 + iy * s]] : [[x + .5, y, x + .5 + ix * s, y + c],
+      [x + .5, y + 1, x + .5 + ix * s, y + 1 - c]];
+    sheet({ ax: L[0][0], ay: L[0][1], bx: L[0][2], by: L[0][3] }, tex, DOORTOP, 0, .5);
+    sheet({ ax: L[1][0], ay: L[1][1], bx: L[1][2], by: L[1][3] }, tex, DOORTOP, 1, .5);
+  }
+  for (const S of D.solids) {
+    if (!seen(S.i)) continue;
+    if (S.part) { const open = S.thing ? S.thing.used : D.level.rooms[S.room].cleared; if (S.part === 'open' ? !open : S.part === 'lid' && open) continue; }
+    block(S, T);
+  }
+  people(); air(); const [x, y] = handAt(); bloom(x + 22, y - 10, 64, [1, .55, .22], .3 * flick(7), 0); return img;
+}
+/** What was painted at a point of the picture, as a place in the level. */
+function pointAt(x, y) {
+  x = clamp(x | 0, 0, VW - 1); y = clamp(y | 0, 0, VH - 1); const t = Math.max(.1, (zb ? zb[y * VW + x] : 2) - .2), s = (x + .5 - VW / 2) / FOC;
+  return [me.x + (Math.cos(me.a) - Math.sin(me.a) * s) * t, me.y + (Math.sin(me.a) + Math.cos(me.a) * s) * t];
+}
+
+// ---------- everything written over the picture
+const HAND = `
+...MnnnnnM......
+...MmnnnMM......
+....MlLlM.......
+....llLL........
+....llLL........
+....llLLSS......
+...sssssssS.....
+..ssssssssSS....
+..sSSSSSSsSS....
+..ssssssssSSS...
+..sSSSSSSsSSS...
+..ssssssssSSS...
+..SSSSSSSSSLL...
+...ssssssSllLL..
+....SSSSSlllLLL.
+....llLL.lllLLLL
+....llLL..lllLLL
+....llLL..lllLLL`.split('\n').slice(1);
+let hand = null, corner = null, chart = null, chartKey = '';
+const SHADES = { hall: '#6a6078', door: '#c89a48', safe: '#4a5674', risk: '#7a3040' };
+function drawChart(M) {
+  const L = D.level, key = [Object.keys(L.seen).length, L.rooms.map(r => +!!r.cleared).join('')].join('/');
+  if (chart && chartKey === key && chart.level === L) return; chartKey = key; chart = canvas(L.w * 3, L.h * 3); chart.level = L;
+  const q = chart.getContext('2d');
+  q.fillStyle = '#0c0912'; for (const c of M.cells) q.fillRect(c.x * 3 - 1, c.y * 3 - 1, 5, 5);
+  for (const c of M.cells) { q.fillStyle = SHADES[c.k]; q.fillRect(c.x * 3, c.y * 3, 3, 3); }
+}
+const arrow = (x, y, s) => {
+  const a = me.a,
+    L = [[1.2, 0], [-1, -.8], [-.5, 0], [-1, .8]].map(([p, q]) => [x + (Math.cos(a) * p - Math.sin(a) * q) * s, y + (Math.sin(a) * p + Math.cos(a) * q) * s]);
+  g.beginPath(); L.forEach(([p, q], i) => i ? g.lineTo(p, q) : g.moveTo(p, q)); g.closePath(); g.fillStyle = GOLD; g.fill();
+};
+const PINS = { up: '#f6f2e6', down: '#58b8ff', chest: '#ffd860', note: '#f6f2e6', event: '#c090ff', camp: '#ff8a28' };
+function small(M) {
+  const [x, y, w] = MINI, cx = x + (w >> 1), cy = y + (w >> 1); panel(x, y, w, w, '#5c4a46', '#0d0a14'); g.save(); g.beginPath();
+  g.rect(x + 2, y + 2, w - 4, w - 4); g.clip();
+  const X = Math.round(cx - me.x * 3), Y = Math.round(cy - me.y * 3); g.drawImage(chart, X, Y);
+  for (const t of M.things) rect(X + t.x * 3, Y + t.y * 3, 3, 3, PINS[t.k] || CR); arrow(cx, cy, 3); g.restore();
+}
+const SIGN = { chest: 'gold', camp: 'camp', event: 'event' }, KIND = { crypt: 'fight', vault: 'vault', boss: 'boss' };
+const LEGEND = [['up', 'Up'], ['down', 'Down'], ['note', 'To read'], ['chest', 'Chest'], ['event', 'Something odd'], ['camp', 'Fire']];
+/** The large map shows the part of the level that has been seen, as large as it fits. */
+function large(M) {
+  const L = D.level, X = M.cells.map(c => c.x), Y = M.cells.map(c => c.y), x0 = Math.min(...X) - 2, y0 = Math.min(...Y) - 2,
+    cw = Math.max(...X) + 3 - x0, ch = Math.max(...Y) + 3 - y0;
+  const k = clamp(Math.floor(Math.min(440 / cw, 178 / ch)), 2, 6), ox = Math.round((W - cw * k) / 2 - x0 * k),
+    oy = Math.round(22 + (180 - ch * k) / 2 - y0 * k);
+  rect(0, 0, VW, VH, '#0d0a14', .88); g.drawImage(chart, ox, oy, L.w * k, L.h * k);
+  for (const r of M.rooms) if (KIND[r.kind] && !r.cleared && r.pack?.length) icon(KIND[r.kind], Math.round(ox + (r.x + GW / 2) * k - 6),
+    Math.round(oy + (r.y + GH / 2) * k - 6));
+  const pin = (x, y, q) => {
+    rect(x - 3, y - 3, 7, 7, '#0c0912'); rect(x - 2, y - 2, 5, 5, PINS[q] || CR);
+    if (q === 'up' || q === 'down') for (let i = 0; i < 3; i++) rect(x - i, y + (q === 'up' ? i - 1 : 1 - i), i * 2 + 1, 1, '#1a1420');
+  };
+  for (const t of M.things) {
+    const x = Math.round(ox + (t.x + .5) * k), y = Math.round(oy + (t.y + .5) * k); if (SIGN[t.k] && k > 3) icon(SIGN[t.k], x - 6, y - 6);
+    else pin(x, y, t.k);
+  }
+  arrow(ox + me.x * k, oy + me.y * k, 5);
+  const key = LEGEND.filter(q => M.things.some(t => t.k === q[0])); let x = Math.round(W / 2 - key.reduce((n, q) => n + tw(q[1]) + 24, -12) / 2);
+  for (const [q, s] of key) { if (SIGN[q] && k > 3) icon(SIGN[q], x - 4, 209); else pin(x + 2, 216, q); text(x + 11, 212, s, DIM); x += tw(s) + 24; }
+}
+/** The whole screen above the row of the party. */
+/** Whether the large map is open: nothing else should be written over it. */
+export const mapShown = () => showMap;
+export function drawWalk() {
+  if (!D) return; g.putImageData(paint(), 0, 0);
+  if (!corner) {
+    corner = canvas(VW, VH); const q = corner.getContext('2d'); q.fillStyle = '#060409';
+    for (let y = 0; y < VH; y++) for (let x = 0; x < VW; x++) {
+      const d = Math.hypot((x - VW / 2) / 290, (y - VH / 2) / 165); if ((d - .8) * 1.5 > pay[(y & 3) << 2 | x & 3]) q.fillRect(x, y, 1, 1);
+    }
+  }
+  g.drawImage(corner, 0, 0); toll();
+  if (!hand) {
+    hand = canvas(16, HAND.length); const q = hand.getContext('2d');
+    HAND.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') { q.fillStyle = '#' + PAL[c]; q.fillRect(i, j, 1, 1); } }));
+  }
+  const [hx, hy] = handAt(); g.save(); g.beginPath(); g.rect(0, 0, VW, VH); g.clip();
+  g.translate(hx, hy); g.scale(3, 3); const f = Math.floor(clock / 100); flame(g, 7, 2, f & 1, f % 3 === 1 ? 1 : 0); g.drawImage(hand, 0, 0); g.restore();
+  const M = mapOf(D.level); drawChart(M); if (showMap) { large(M); return; } small(M);
+  if (near) {
+    const s = near.t.k === 'up' && D.level.depth === 1 ? 'Go up to the town' : WORDS[near.t.k] || 'Look closer', b = touch ? s : 'E   ' + s,
+      w = tw(b) + 20, on = inside(ui.ptr.x, ui.ptr.y, PROMPT);
+    panel(Math.round(W / 2 - w / 2), PROMPT[1], w, 21, on ? GOLD : '#a88654', on ? '#7a3040' : '#1a1524'); mid(W / 2, PROMPT[1] + 7, b, CR);
+  }
+  if (touch) for (const k in PADS) {
+    const [x, y] = PADS[k], on = pad === k; g.globalAlpha = on ? .95 : .6; panel(x, y, PAD, PAD, on ? GOLD : '#a88654', '#1a1524'); g.fillStyle = CR;
+    const c = x + 12, d = y + 12;
+    for (let i = 0; i < 6; i++) {
+      g.globalAlpha = 1; if (k === 'f') g.fillRect(c - i, d - 3 + i, i * 2 + 1, 1); if (k === 'b') g.fillRect(c - i, d + 3 - i, i * 2 + 1, 1);
+      if (k === 'tl') g.fillRect(c - 3 + i, d - i, 1, i * 2 + 1); if (k === 'tr') g.fillRect(c + 3 - i, d - i, 1, i * 2 + 1);
+    }
+  }
+}
+/** Every few seconds the bell is felt: a violet light swells at the edge of the picture on the side where the way to it lies. */
+const TOLL = 6500; let edge = null;
+function toll() {
+  const n = bellNear(); if (!n) return; const t = clock % TOLL / 1500; if (t > 1) return; const k = Math.sin(t * Math.PI) * (.12 + .4 * n), s = bellSide();
+  if (!edge) {
+    edge = canvas(110, VH); const q = edge.getContext('2d'); q.fillStyle = '#a060f0';
+    for (let y = 0; y < VH; y++) for (let x = 0; x < 110;
+      x++) if ((1 - x / 110) ** 2 * (1 - ((y - VH / 2) / VH) ** 2 * 2) > pay[(y & 3) << 2 | x & 3] * .9) q.fillRect(x, y, 1, 1);
+  }
+  g.globalAlpha = k * clamp(.35 - s * .8, 0, 1); g.drawImage(edge, 0, 0); g.globalAlpha = k * clamp(.35 + s * .8, 0, 1); g.save(); g.translate(VW, 0);
+  g.scale(-1, 1); g.drawImage(edge, 0, 0); g.restore(); g.globalAlpha = 1;
+}

@@ -1,0 +1,245 @@
+// Everything that costs or pays something in Vessen, and what an answer in a conversation does. No drawing, so all of it can be tested.
+import { GEAR } from './rules.js';
+import { dice, maxOf, member, called, apply, fits, TOP } from './saga.js';
+import { say, GOALS } from './story.js';
+
+export { maxOf, member, called, fits, TOP };
+/** The most people who can go down together. */
+export const MOST = 4;
+export const POTION = 25, BLESSING = 30;
+const FOUR = ['one', 'two', 'three', 'four'];
+
+export const isDead = m => m.hp <= 0;
+export const living = S => S.party.filter(m => !isDead(m));
+const pick = (r, L) => L[Math.floor(r() * L.length)];
+const pay = (S, n) => { S.gold -= n; };
+
+/** Makes the town ready after the party has come back up: new things in the shop, and old companions back at the inn.
+ *  The people at the inn are new whenever `S.made` has changed, so that number also tells one visit from the next. */
+export function settle(S, r = () => dice(S)) {
+  if (S.visit === S.made) return false;
+  S.visit = S.made;
+  S.recruits.unshift(...(S.friends || []).splice(0, 2)); S.friends = [];
+  S.stock = stockFor(S, r);
+  return true;
+}
+
+// ---------- the inn
+
+/** Why somebody cannot be hired, or '' if nothing is in the way. */
+export function whyHire(S, id) {
+  const m = S.recruits.find(q => q.id === id);
+  if (!m) return 'Not here any more';
+  if (S.party.length >= MOST) return 'The party is full';
+  return S.gold < m.fee ? 'Not enough gold' : '';
+}
+export function hire(S, id) {
+  if (whyHire(S, id)) return false;
+  const i = S.recruits.findIndex(q => q.id === id), [m] = S.recruits.splice(i, 1);
+  pay(S, m.fee);
+  m.paid = m.fee; m.since = S.visit; delete m.fee;
+  S.friends = (S.friends || []).filter(q => q.id !== id);
+  S.party.push(m);
+  return true;
+}
+/** The whole fee comes back until the party has been down to the abbey, so that a wrong click costs nothing. */
+export const refundOf = (S, m) => m.since === S.visit && !isDead(m) ? m.paid || 0 : 0;
+export function dismiss(S, id) {
+  const i = S.party.findIndex(m => m.id === id);
+  if (i < 1) return false;
+  const back = refundOf(S, S.party[i]), fresh = S.party[i].since === S.visit, [m] = S.party.splice(i, 1);
+  S.bag.push(...m.finds); m.finds = [];
+  S.gold += back;
+  if (isDead(m)) return true;
+  // Somebody who has served already comes back for nothing, on this visit or the next.
+  m.fee = fresh ? m.paid || 0 : 0; delete m.paid; delete m.since;
+  S.recruits.push(m);
+  if (!fresh) (S.friends ||= []).push(m);
+  return true;
+}
+
+// ---------- the chapel
+
+export const healCost = m => isDead(m) ? 0 : Math.ceil((maxOf(m) - m.hp) / 3);
+export const healAllCost = S => S.party.reduce((n, m) => n + healCost(m), 0);
+export const raiseCost = m => 40 + 40 * m.level;
+export function heal(S, id) {
+  const m = member(S, id), c = m && healCost(m);
+  if (!c || S.gold < c) return false;
+  pay(S, c); m.hp = maxOf(m);
+  return true;
+}
+export function healAll(S) {
+  const c = healAllCost(S);
+  if (!c || S.gold < c) return false;
+  pay(S, c);
+  for (const m of living(S)) m.hp = maxOf(m);
+  return true;
+}
+/** Bandages cost nothing, so a party without gold is never stuck in town. They only help up to half. */
+export const canTend = S => living(S).some(m => m.hp < Math.ceil(maxOf(m) / 2));
+export function tend(S) {
+  if (!canTend(S)) return false;
+  for (const m of living(S)) m.hp = Math.max(m.hp, Math.ceil(maxOf(m) / 2));
+  return true;
+}
+export function raise(S, id) {
+  const m = member(S, id);
+  if (!m || !isDead(m) || S.gold < raiseCost(m)) return false;
+  pay(S, raiseCost(m)); m.hp = Math.ceil(maxOf(m) / 2);
+  return true;
+}
+export function bless(S) {
+  S.next ||= {};
+  if (S.next.blessed || S.gold < BLESSING) return false;
+  pay(S, BLESSING); S.next.blessed = 1;
+  return true;
+}
+
+// ---------- the shop
+
+export function priceOf(id) {
+  const q = GEAR[id];
+  return q.price || 50 + 25 * ((q.hit || 0) + (q.dmg || 0) + (q.ac || 0)) + 30 * (q.fire || 0) + 40 * (q.triple || 0)
+    + 20 * (q.mv || 0) + 20 * (q.regen || 0) + 60 * (q.all || 0) + (q.more ? 30 : 0);
+}
+export const worthOf = id => Math.floor(priceOf(id) / 2);
+
+/** Three finds for sale, at least two of which somebody in the party can use and does not have. */
+function stockFor(S, r) {
+  const all = Object.keys(GEAR), use = all.filter(id => S.party.some(m => fits(id, m) && !m.finds.includes(id))), L = [];
+  while (L.length < 3) {
+    const from = (L.length < 2 ? use : all).filter(id => !L.includes(id));
+    const next = pick(r, from.length ? from : all.filter(id => !L.includes(id)));
+    if (!next) break;
+    L.push(next);
+  }
+  return L;
+}
+
+/** Why somebody cannot be given a find, or ''. */
+export function whyGive(id, m) {
+  if (!fits(id, m)) return 'Cannot use it';
+  if (m.finds.includes(id)) return 'Has one already';
+  return isDead(m) ? 'Dead' : '';
+}
+function wear(S, id, m) {
+  const old = m.finds.filter(q => (GEAR[id].slot && GEAR[q].slot) || (GEAR[id].ac && GEAR[q].ac));
+  m.finds = m.finds.filter(q => !old.includes(q)); S.bag.push(...old);
+  m.finds.push(id); m.hp = Math.min(m.hp, maxOf(m));
+}
+/** Buys a find from the shop for one person, who puts it on at once. */
+export function buy(S, id, to) {
+  const m = member(S, to), i = (S.stock || []).indexOf(id);
+  if (!m || i < 0 || whyGive(id, m) || S.gold < priceOf(id)) return false;
+  pay(S, priceOf(id)); S.stock.splice(i, 1); wear(S, id, m);
+  return true;
+}
+export function buyPotion(S) { if (S.gold < POTION) return false; pay(S, POTION); S.potions++; return true; }
+
+/** Takes a find out of the bag, or from whoever has it. */
+function lift(S, id, from) {
+  const L = from ? member(S, from)?.finds : S.bag, i = L ? L.indexOf(id) : -1;
+  if (i < 0) return false;
+  L.splice(i, 1);
+  return true;
+}
+/** Hands a find to somebody. `from` is a member's id, or null for the bag. */
+export function give(S, id, to, from = null) {
+  const m = member(S, to);
+  if (!m || to === from || whyGive(id, m) || !lift(S, id, from)) return false;
+  wear(S, id, m);
+  return true;
+}
+export function takeOff(S, id, from) { if (!lift(S, id, from)) return false; S.bag.push(id); return true; }
+export function sell(S, id, from = null) { if (!lift(S, id, from)) return false; S.gold += worthOf(id); return true; }
+/** Every find the party has, as { id, from }. */
+export const ownedBy = S => [...S.bag.map(id => ({ id, from: null })), ...S.party.flatMap(m => m.finds.map(id => ({ id, from: m.id })))];
+
+// ---------- the forge
+
+export const forgeCost = (m, slot) => 40 + 30 * (m.plus[slot] || 0);
+export function forge(S, id, slot) {
+  const m = member(S, id);
+  if (!m || (m.plus[slot] || 0) >= TOP || S.gold < forgeCost(m, slot)) return false;
+  pay(S, forgeCost(m, slot)); m.plus[slot] = (m.plus[slot] || 0) + 1;
+  return true;
+}
+export const betterBy = (m, slot) => slot === 'a' ? 'Enemies hit 5% less often.'
+  : m.cls === 'mage' ? '+1 damage, and spells are 5% harder to resist.'
+    : m.cls === 'cleric' ? '+5% to hit, +1 damage and +1 healing.' : '+5% to hit and +1 damage.';
+
+// ---------- the gate, and what to do next
+
+/** The levels that the party can go to: every one it has reached, and always the first. */
+export const levelsOpen = S => Array.from({ length: Math.max(1, S.deepest || 0) }, (_, i) => i + 1);
+
+const list = L => L.length < 3 ? L.join(' and ') : L.slice(0, -1).join(', ') + ' and ' + L.at(-1);
+const PEOPLE = ['odile', 'perpetua', 'edda'];
+/** The place that a sentence from GOALS() in story.js sends the party to: a person if it names one, or else the inn or the gate. */
+export const goalPlace = t => PEOPLE.find(k => t.toLowerCase().includes(k)) || (/ at the inn/.test(t) ? 'inn' : 'gate');
+/** One sentence that says what would be sensible now, and the place it speaks of. */
+export function advice(S) {
+  const dead = S.party.filter(isDead), room = MOST - S.party.length, cheap = S.recruits.some(m => m.fee <= S.gold);
+  if (dead.length) {
+    const can = dead.some(m => S.gold >= raiseCost(m)), who = list(dead.map(m => m.name)), is = dead.length > 1 ? 'are' : 'is';
+    if (can) return { place: 'chapel', t: `${who} ${is} dead. Brother Anselm at the chapel can call the dead back.` };
+    if (room && cheap) return { place: 'inn', t: `${who} ${is} dead, and there is too little gold to change that. Hire somebody at the inn.` };
+  }
+  const goal = GOALS({ ...S, depth: 0 }), at = goalPlace(goal);
+  if (PEOPLE.includes(at)) return { place: at, t: goal };
+  if (S.party.length === 1 && cheap) return { place: 'inn', t: 'Hire some help at the inn, then go to the abbey gate.' };
+  if (living(S).some(m => m.hp < maxOf(m) / 2)) return { place: 'chapel', t: 'Somebody is badly hurt. Brother Anselm at the chapel can help.' };
+  if (room > 0 && cheap) {
+    return { place: 'inn', t: `There is room for ${FOUR[room - 1]} more. Hire at the inn, or go to the abbey gate.` };
+  }
+  const p = living(S).find(m => m.points > 0);
+  if (p) return { place: 'talents', t: `${p.name} can learn a talent. Choose "Talents" below, then go to the abbey gate.` };
+  if (S.deepest && living(S).some(m => ['w', 'a'].some(s => m.plus[s] < TOP && S.gold >= forgeCost(m, s)))) {
+    return { place: 'forge', t: 'There is gold to spend. Bastien can improve weapons and armour before the party goes down.' };
+  }
+  return { place: 'gate', t: 'Everybody is ready. Go to the abbey gate.' };
+}
+
+// ---------- conversations and events. `talk` is the data from story.js, and S.talk remembers where in it the party is.
+
+export function openTalk(S, talk, id = talk.id) {
+  S.talk = { ...S.talk, id, node: talk.start, said: null, ok: true, to: null, gains: [] };
+  return true;
+}
+
+const some = (n, one, more = one) => `${n > 0 ? '+' : '-'}${Math.abs(n)} ${Math.abs(n) === 1 ? one : more}`;
+/** Does what an answer leads to, and returns short words for each thing that changed. */
+function effect(S, fx, who) {
+  if (!fx) return [];
+  const gold = S.gold, potions = S.potions, hp = S.party.map(m => m.hp), said = apply(S, fx, who), out = [];
+  const points = n => some(n, 'hit point', 'hit points');
+  if (fx.gold && S.gold !== gold) out.push(some(S.gold - gold, 'gold'));
+  if (S.potions !== potions) out.push(some(S.potions - potions, 'potion', 'potions'));
+  if (fx.all && S.party.some((m, i) => m.hp !== hp[i])) out.push(`Everybody: ${points(fx.all)}`);
+  const i = S.party.indexOf(who);
+  if (fx.hp && who.hp !== hp[i]) out.push(`${who.name}: ${points(who.hp - hp[i])}`);
+  if (fx.blessed) out.push('The next fight begins with Bless.');
+  if (fx.casts) out.push('Every spell has one more use in the next fight.');
+  if (fx.dread) out.push('The next fight will be harder.');
+  if (fx.xp) out.push(`+${fx.xp} experience`);
+  return [...out, ...said];
+}
+
+/** Gives an answer. `q` is one of what optionsOf() in story.js returns: the answer itself is `q.o`, and `q.who` is the one who acts. */
+export function answer(S, q, r = () => dice(S)) {
+  if (!S.talk || S.talk.said !== null || !q.live) return false;
+  const { o } = q, who = q.who || S.party[0], ok = o.p === undefined || r() * 100 < o.p, end = ok ? o.ok : o.bad;
+  const gains = [...effect(S, o.fx, who), ...effect(S, end?.fx, who)];
+  // What somebody says about how it went is the end of it. Otherwise the answer leads on, or out.
+  Object.assign(S.talk, { ok, who: who.id, gains, to: end ? null : o.to ?? null, later: o.later || 0 });
+  if (end?.say || (gains.length && !S.talk.to)) { S.talk.said = end?.say ? say(end.say, S, o) : ''; return true; }
+  return goOn(S);
+}
+/** After a result has been read: on to the next words, or out of the conversation. `S.left` tells saga.js what was left, and whether it can be met again. */
+export function goOn(S) {
+  if (!S.talk) return false;
+  if (S.talk.to) { Object.assign(S.talk, { node: S.talk.to, said: null, to: null, ok: true }); return true; }
+  S.left = { thing: S.talk.thing ?? null, later: S.talk.later || 0 }; S.talk = null;
+  return true;
+}

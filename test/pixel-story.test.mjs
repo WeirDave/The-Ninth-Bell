@@ -1,0 +1,214 @@
+// The words of the campaign: every one of them can be reached, fits on the screen, and leads somewhere.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FONT } from '../pixel/art.js';
+import * as St from '../pixel/story.js';
+
+const { INTRO, AREAS, LEVELS, TALK, EVENTS, NOTES, BOSS, LINES, ENDINGS, AFTER, GOALS, optionsOf, textOf, talkOf, endingOf, endingPages, deal } = St;
+const CLASSES = ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'], RACES = ['human', 'elf', 'halfelf', 'dwarf', 'gnome', 'halfling'];
+const base = +(process.env.SEED || 1) * 1000;
+const dice = seed => { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
+
+// The width of a text as draw.js measures it, which cannot be loaded here because it needs a page.
+const wide = {}, glyph = c => { const L = (FONT[c.charCodeAt(0) - 32].match(/../g) || []).map(q => parseInt(q, 16)); while (L.length && !L[0]) L.shift(); while (L.length && !L.at(-1)) L.pop(); return L.length || 2; };
+const tw = s => [...s].reduce((n, c) => n + (wide[c] ??= glyph(c)) + 1, -1);
+const wrap = (s, w) => { const L = []; let l = ''; for (const q of s.split(' ')) if (l && tw(l + ' ' + q) > w) { L.push(l); l = q; } else l = l ? l + ' ' + q : q; return [...L, l]; };
+const long = s => s.replaceAll('{who}', 'Bartholomew').replaceAll('{hero}', 'Bartholomew');
+
+const talks = { ...TALK, ...EVENTS };
+for (const id in BOSS) for (const k of ['before', 'after']) talks[`${id}:${k}`] = BOSS[id][k];
+const nodes = Object.entries(talks).flatMap(([id, T]) => Object.entries(T.nodes).map(([k, N]) => ({ at: `${id}/${k}`, T, k, N })));
+const answers = nodes.flatMap(({ at, T, N }) => N.o.map((o, i) => ({ at: `${at}#${i}`, T, o })));
+const texts = t => typeof t === 'string' ? [t] : t.map(q => q.t);
+const conditions = [...nodes.flatMap(({ N }) => typeof N.t === 'string' ? [] : N.t.map(q => q.if)), ...answers.flatMap(({ o }) => [o.if, o.need]), ...AFTER.map(a => a.if),
+  ...Object.values(ENDINGS).flatMap(e => [e.if, ...e.pages.flatMap(p => typeof p === 'string' ? [] : p.map(q => q.if))])].filter(Boolean);
+const effects = answers.flatMap(({ at, o }) => [o.fx, o.ok?.fx, o.bad?.fx].filter(Boolean).map(fx => ({ at, fx })));
+const given = new Set([...effects.map(e => e.fx.flag), ...Object.values(NOTES).map(n => n.fx?.flag)].filter(Boolean));
+const asked = new Set(conditions.flatMap(c => [c.flag, c.not]).filter(Boolean));
+const who = cls => ({ id: cls, name: 'Ash', cls, race: 'human', hp: 20 });
+const state = (o = {}) => ({ party: CLASSES.slice(0, 4).map(who), gold: 100, potions: 2, depth: 0, deepest: 0, flags: {}, levels: {}, ...o });
+
+/** Every piece of text in the game with where it is. */
+const words = [
+  ...INTRO.map((t, i) => ['intro ' + i, t]), ...[AREAS, LEVELS].flatMap(T => Object.entries(T).flatMap(([k, v]) => [[k, v.n], [k, v.d]])),
+  ...nodes.flatMap(({ at, T, N }) => [[at, T.n], ...texts(N.t).map(t => [at, t])]), ...answers.flatMap(({ at, o }) => [[at, o.n], ...[o.ok, o.bad].filter(Boolean).map(q => [at, q.say])]),
+  ...Object.entries(NOTES).flatMap(([k, v]) => [[k, v.n], [k, v.t]]),
+  ...Object.entries(ENDINGS).flatMap(([k, e]) => e.pages.flatMap(texts).map(t => [k, t])), ...AFTER.map(a => ['after', a.t]),
+  ...['hire', 'hall'].flatMap(k => Object.values(LINES[k]).flatMap(T => Object.entries(T).flatMap(([q, L]) => L.map(t => [k + ' ' + q, t])))), ...LINES.low.map(t => ['low', t]),
+];
+
+test('every conversation holds together: each part can be reached, each answer leads somewhere, and there is always a way out', () => {
+  for (const [id, T] of Object.entries(talks)) {
+    assert.equal(T.id, id); assert.equal(talkOf(id), T); assert.ok(T.n && T.nodes[T.start], id);
+    const seen = new Set([T.start]), queue = [T.start], out = new Set();
+    while (queue.length) for (const o of T.nodes[queue.shift()].o) {
+      assert.ok(o.to === undefined ? o.ok : o.to === null || T.nodes[o.to], `${id}: "${o.n}" leads to ${o.to}`);
+      if (o.to && !seen.has(o.to)) { seen.add(o.to); queue.push(o.to); }
+    }
+    assert.deepEqual(Object.keys(T.nodes).filter(k => !seen.has(k)), [], `${id} has parts that nothing leads to`);
+    for (let more = true; more;) { more = false; for (const [k, N] of Object.entries(T.nodes)) if (!out.has(k) && N.o.some(o => !o.need && (!o.to || out.has(o.to)))) { out.add(k); more = true; } }
+    assert.equal(out.size, seen.size, `${id} has a part that cannot be left without a class, gold or luck`);
+  }
+  assert.equal(talkOf('nobody'), null); assert.equal(talkOf('prior:never'), null);
+});
+
+test('every flag that is asked for is set somewhere, and none is set for nothing', () => {
+  const inGoals = ['odile', 'tam', 'ringback', 'paid1', 'paid2', 'shoe', 'name', 'founder'];
+  assert.deepEqual([...asked].filter(f => !given.has(f)), []);
+  assert.deepEqual([...given].filter(f => !asked.has(f) && !inGoals.includes(f)), []);
+  for (const c of conditions) for (const k in c) assert.ok(['flag', 'not', 'depth', 'cls', 'gold', 'potion'].includes(k), k);
+});
+
+test('effects are known ones of a sensible size, prices are taken, and what the party gains or loses is always told', () => {
+  const size = { gold: [-30, 120], potion: [-1, 2], all: [-6, 10], hp: [-12, 0], xp: [10, 100], blessed: [1, 1], casts: [1, 1], dread: [1, 1], find: [1, 1] };
+  for (const { at, fx } of effects) for (const [k, v] of Object.entries(fx)) {
+    if (k === 'flag' || k === 'unflag') { assert.match(v, /^\w+$/); continue; }
+    if (k === 'better') { assert.ok(['w', 'a', 'any'].includes(v)); continue; }
+    assert.ok(size[k] && v >= size[k][0] && v <= size[k][1] && v !== 0, `${at}: ${k} ${v}`);
+  }
+  for (const { at, T, o } of answers) {
+    if (o.p !== undefined) assert.ok(o.p >= 30 && o.p <= 90 && o.ok && o.bad, at); else assert.ok(!o.bad, at);
+    for (const q of [o.ok, o.bad]) if (q) assert.ok(q.say, at);
+    // Words after an answer end the conversation, and effects without words are only told by what comes next.
+    if (o.ok) assert.ok(!o.to, `${at} would never get to ${o.to}`);
+    const told = { blessed: /Bless/, casts: /one more time/, all: /loses \d+ hit points/, flag: / / };
+    if (o.fx) for (const k in o.fx) assert.ok(k === 'flag' || (o.to && told[k] && [T.nodes[o.to], ...Object.values(T.nodes).filter(N => N.o.includes(o))].some(N => texts(N.t).some(t => told[k].test(t)))), `${at}: ${k} is not told`);
+    if (o.need?.cls) assert.ok(CLASSES.includes(o.need.cls), at);
+    if (o.need?.gold) { const all = [o.ok, o.bad, ...(o.to ? T.nodes[o.to].o.map(q => q.ok) : [])]; assert.ok(all.some(q => q?.fx?.gold === -o.need.gold), at + ' takes no gold'); }
+  }
+});
+
+test('all words fit on the screen and can be drawn with its letters', () => {
+  for (const [at, t] of words) { assert.ok(t, at); assert.match(t, /^[ -~]+$/, `${at}: ${t}`); assert.doesNotMatch(t, /\s\s|\b(TODO|undefined)\b/, at); }
+  for (const { at, T, N } of nodes) {
+    assert.ok(tw(T.n) < 300 && tw(T.role || '') < 110, at);
+    for (const t of texts(N.t)) { assert.ok(t.length <= 330, `${at}: ${t.length} letters`); assert.ok(wrap(long(t), 322).length <= 8, at); }
+    assert.ok(N.o.length > 0, at);
+  }
+  for (const { at, o } of answers) {
+    assert.ok(o.n.length <= 60, `${at}: ${o.n.length} letters`);
+    const note = o.need?.cls ? `Needs a ${o.need.cls}` : o.p ? '99% chance' : ''; assert.ok(tw(long(o.n)) + tw(note) < 372, `${at} is too wide: ${o.n}`);
+    for (const q of [o.ok, o.bad]) if (q) {
+      const rows = Object.keys(q.fx || {}).filter(k => k !== 'flag').length;
+      assert.ok(wrap(long(q.say), 322).length <= 8 - Math.min(3, rows), `${at} runs into its effects: ${q.say}`);
+    }
+  }
+  for (const t of INTRO) assert.ok(wrap(t, 380).length <= 7, t);
+  for (const [k, n] of Object.entries(NOTES)) { assert.ok(n.t.length <= 330 && tw(n.n) < 280 && wrap(n.t, 262).length <= 11, k); }
+  for (const e of Object.values(ENDINGS)) { assert.ok(tw(e.n) < 230); for (const t of [...e.pages.flatMap(texts), ...AFTER.map(a => a.t)]) assert.ok(t.length <= 330, `${t.length}: ${t}`); }
+  for (const L of Object.values(LEVELS)) assert.ok(wrap(`${L.n}. ${L.d}`, 330).length <= 3, L.n);
+  for (const [at, t] of words.filter(w => /^(hire|hall|low)/.test(w[0]))) assert.ok(tw(t) <= 460, `${at}: ${t}`);
+});
+
+test('the texts do not guess the sex of a player character', () => {
+  // A pronoun after a name is only right if the text is about somebody else as well.
+  const other = /dead (man|woman)|abbot|priest|monk|skull|clerk|captain|boy|girl|Odo|Isaude|Tobin|Halvard|Morrow|Bastien|Captain|He shakes his head|It takes an hour|He has paid|the bear|believes/;
+  for (const [at, t] of words) {
+    if (/\{(who|hero)\}[^.!?"]{0,60}\b(he|she|his|her|him|himself|herself)\b/i.test(t) && t.length > 60) assert.match(t, other, `${at}: ${t}`);
+    assert.doesNotMatch(t, /\{(who|hero)\} (loses|has|picks up|puts|gets|squares|writes|smells)[^.]{0,50}\b(his|her) own\b/, at);
+  }
+});
+
+test('at most four answers are ever shown, one of them can always be chosen, and in time every one of them is shown', () => {
+  const r = dice(base), flags = [...given], shown = new Set();
+  for (let i = 0; i < 1500; i++) {
+    const odds = r(), n = 1 + Math.floor(r() * 4), S = state({
+      party: Array.from({ length: n }, () => who(CLASSES[Math.floor(r() * 6)])), gold: r() < .4 ? 0 : 60, potions: 0, deepest: Math.floor(r() * 7), flags: Object.fromEntries(flags.filter(() => r() < odds).map(f => [f, 1])),
+    });
+    for (const { at, N } of nodes) {
+      const O = optionsOf(N, S), t = textOf(N, S); assert.ok(t && !/[{}]/.test(t), at);
+      // An answer that has been given for good is not offered again, so a part that only it leads to may be left with nothing.
+      if (!N.o.some(o => St.check(o.if, S))) continue;
+      assert.ok(O.length <= 4 && O.some(o => o.live), at);
+      for (const o of O) { shown.add(at + '#' + o.i); assert.doesNotMatch(o.n + (o.ok?.say || '') + (o.bad?.say || ''), /[{}]/); assert.equal(o.live, !o.why); if (o.live && o.need?.cls) assert.equal(o.who.cls, o.need.cls); }
+    }
+  }
+  assert.deepEqual(answers.map(a => a.at).filter(a => !shown.has(a)), []);
+});
+
+test('talking to anybody never gets stuck and never pays twice', () => {
+  const r = dice(base + 7);
+  for (const id of [...Object.keys(TALK).filter(k => k !== 'ysolde'), ...Object.keys(BOSS).flatMap(b => [b + ':before', b + ':after'])]) for (let i = 0; i < 60; i++) {
+    const T = talkOf(id), S = state({ deepest: 6, flags: Object.fromEntries([...given].filter(() => i % 2 && r() < .5).map(f => [f, 1])) }); let paid = 0;
+    for (let visit = 0; visit < 6; visit++) {
+      let at = T.start; const got = {};
+      for (let steps = 0; at; steps++) {
+        assert.ok(steps < 400, `${id} goes round and round`); const N = T.nodes[at], O = optionsOf(N, S).filter(o => o.live); assert.ok(O.length, `${id}/${at} is a dead end`);
+        const o = O[Math.floor(r() * O.length)], fx = [o.fx, o.ok?.fx].filter(Boolean);
+        for (const f of fx) { if (f.flag) S.flags[f.flag] = 1; if ((f.gold > 0 || f.find || f.better || f.potion) && !id.includes(':')) { assert.ok(f.flag && !got[f.flag], `${id} pays twice`); got[f.flag] = 1; paid++; } }
+        at = o.to ?? null;
+      }
+    }
+    assert.ok(paid <= 4);
+  }
+});
+
+test('there is enough to meet and to read, with something for every class in every area', () => {
+  assert.ok(Object.keys(EVENTS).length >= 14 && Object.keys(NOTES).length >= 14);
+  for (const [id, E] of Object.entries(EVENTS)) {
+    assert.ok(E.area === null || AREAS[E.area], id); if (E.depth) assert.equal(LEVELS[E.depth].area, E.area, id);
+    const first = E.nodes[E.start].o; assert.ok(first.length <= 4 && first.length >= 3 && first.some(o => !o.need), id);
+  }
+  for (const [id, N] of Object.entries(NOTES)) { assert.ok(AREAS[N.area], id); if (N.depth) assert.equal(LEVELS[N.depth].area, N.area, id); }
+  for (const cls of CLASSES) for (const a of Object.keys(AREAS)) {
+    assert.ok(Object.values(EVENTS).some(E => E.area === a && Object.values(E.nodes).some(N => N.o.some(o => o.need?.cls === cls))), `nothing for a ${cls} in the ${a}`);
+  }
+  for (const k of ['hire', 'hall']) { for (const c of CLASSES) assert.ok(LINES[k].cls[c].length >= 3); for (const q of RACES) assert.ok(LINES[k].race[q].length >= 2); }
+  for (const cls of CLASSES) for (const race of RACES) for (const w of ['hire', 'hall', 'low']) assert.ok(St.remark(dice(3), { cls, race }, w, 'ossuary'));
+});
+
+test('events and notes are dealt out once each, on the right levels, with what the story needs first', () => {
+  const plans = new Set();
+  for (let i = 0; i < 200; i++) {
+    const D = deal(dice(base + i));
+    for (const [kind, all] of [['events', EVENTS], ['notes', NOTES]]) {
+      const L = Object.values(D).flatMap(q => q[kind]); assert.deepEqual([...L].sort(), Object.keys(all).sort());
+      for (const d in D) { assert.ok(D[d][kind].length >= 3, `level ${d} has ${D[d][kind].length} ${kind}`); for (const id of D[d][kind]) assert.ok(all[id].depth ? all[id].depth === +d : !all[id].area || all[id].area === LEVELS[d].area); }
+    }
+    plans.add(JSON.stringify(D));
+    assert.deepEqual(deal(dice(base + i)), D);
+    // Even with only two of each on a level, every ending can be reached.
+    const two = [1, 2, 3, 4, 5, 6].flatMap(d => [...D[d].events.slice(0, 2), ...D[d].notes.slice(0, 2)]);
+    for (const id of ['shoe', 'tam', 'beds', 'clappers', 'isaude', 'moulds', 'daybook', 'spoon', 'aldous']) assert.ok(two.includes(id), id);
+  }
+  assert.ok(plans.size > 150);
+});
+
+test('each ending has its own condition, its own words, and an answer at the rope that leads to it', () => {
+  const at = (flags, party) => optionsOf(TALK.ysolde.nodes.end, state({ flags, ...(party && { party }) })).map(o => o.to);
+  assert.deepEqual(at({}), ['break', 'rope']); assert.deepEqual(at({ name: 1 }), ['home', 'break', 'rope']);
+  assert.deepEqual(at({ clappers: 1 }), ['eight', 'break', 'rope']); assert.deepEqual(at({ clappers: 1, name: 1 }), ['home', 'eight', 'break', 'rope']);
+  assert.equal(endingOf(state()), null); assert.deepEqual(endingPages(state()), []);
+  for (const k of ['home', 'eight', 'break', 'rope']) {
+    const flag = TALK.ysolde.nodes[k].o.find(o => o.to === null).fx.flag, S = state({ flags: { [flag]: 1 } }), P = endingPages(S);
+    assert.equal(endingOf(S), k); assert.equal(P.length, ENDINGS[k].pages.length); assert.ok(P.every(t => !/[{}]/.test(t)));
+    for (const other of Object.keys(ENDINGS)) if (other !== k) assert.notDeepEqual(endingPages(state({ flags: { [ENDINGS[other].if.flag]: 1 } })), P);
+  }
+  assert.notEqual(endingPages(state({ flags: { end_home: 1, knew: 1 } }))[0], endingPages(state({ flags: { end_home: 1 } }))[0]);
+  const all = Object.fromEntries([...given].map(f => [f, 1])); assert.equal(endingPages(state({ flags: { ...all, end_home: 1 } })).length, ENDINGS.home.pages.length + AFTER.length);
+});
+
+test('there is always one short sentence that says what to do now, and it moves on as the story does', () => {
+  const r = dice(base + 3), T = {};
+  for (let i = 0; i < 3000; i++) {
+    const deepest = Math.floor(r() * 7), odds = r(), depth = Math.floor(r() * (deepest + 1));
+    const t = GOALS(state({ depth, deepest, party: CLASSES.slice(0, 1 + Math.floor(r() * 4)).map(who), flags: Object.fromEntries([...given].filter(() => r() < odds).map(f => [f, 1])) })); T[t] = 1;
+  }
+  for (const t of Object.keys(T)) { assert.ok(tw(t) <= 460, `${tw(t)}: ${t}`); assert.match(t, /^[A-Z][ -~]+\.$/); }
+  const g = (depth, deepest, flags = {}, o = {}) => GOALS(state({ depth, deepest, flags, ...o }));
+  assert.match(g(0, 0), /Odile/); assert.match(g(0, 0, { odile: 1 }, { party: [who('mage')] }), /inn/); assert.match(g(0, 0, { odile: 1 }), /Prior Aldous on level 2/);
+  assert.match(g(1, 1, { odile: 1 }), /stairs to level 2/); assert.match(g(2, 2), /Prior Aldous/);
+  assert.match(g(0, 2, { prior: 1 }), /Tell Odile/); assert.match(g(3, 3, { prior: 1 }), /Corvane on level 4/); assert.match(g(4, 4, { prior: 1 }), /Corvane/);
+  assert.match(g(0, 4, { prior: 1, corvane: 1 }), /Tell Odile/); assert.match(g(0, 4, { prior: 1, corvane: 1, paid2: 1, shoe: 1 }), /Perpetua/);
+  assert.match(g(5, 5, { corvane: 1 }), /name/); assert.match(g(6, 6, { corvane: 1, name: 1 }), /Halvard/); assert.match(g(6, 6, { corvane: 1, founder: 1 }), /rope/);
+  // The room alone is enough, in case the game was closed before the words that follow the fight.
+  const levels = { 2: { rooms: [{ kind: 'boss', cleared: true }] } }; assert.match(g(3, 3, {}, { levels }), /Corvane/); assert.match(g(3, 3, { boss2: 1 }), /Corvane/);
+});
+
+test('a boss is the way on: every conversation after the fight records it, whatever is answered', () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(St.bossAt), [null, 'prior', null, 'corvane', null, 'founder']);
+  for (const id in BOSS) {
+    const outs = T => Object.values(T.nodes).flatMap(N => N.o).filter(o => o.to === null), L = outs(BOSS[id].after);
+    assert.ok(L.length && L.every(o => o.fx?.flag === id), id); assert.ok(outs(BOSS[id].before).length, id);
+  }
+});

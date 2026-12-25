@@ -1,7 +1,8 @@
 // A run: the map, what happens at each stop, and what the party carries. Plain data and no drawing, so all of it can be saved and tested.
 import { GEAR, DEFAULT_SPELLS, Fight } from './rules.js';
-import { TALENTS, TREE, whose, cost, before, bar } from './talents.js';
+import { TALENTS, TREE, CLASS, whose, cost, before, bar } from './talents.js';
 export const WHO = ['corvin', 'brannoc', 'wren', 'isaude'], NAME = { corvin: 'Corvin', brannoc: 'Brannoc', wren: 'Wren', isaude: 'Isaude' }, MAXHP = { corvin: 20, brannoc: 44, wren: 27, isaude: 31 };
+const OLD_GEAR = Object.keys(GEAR).filter(k => GEAR[k].who); // what the four of a run can find
 export const ARMS = { corvin: 'Staff', brannoc: 'Long Sword', wren: 'Bow and Daggers', isaude: 'Mace' }, WORN = { corvin: 'Robe', brannoc: 'Plate Mail', wren: 'Leather Armour', isaude: 'Chain Mail' };
 export const LAST = 8, LANES = 4, TOP = 3; // The boss waits on layer LAST. TOP is as far as the smith can improve one thing.
 export const STOPS = {
@@ -40,7 +41,7 @@ export function chart(R) {
   // No way round has fewer than three fights before the Prior, or a party could arrive there with nothing.
   const fights = n => n.k === 'fight' || n.k === 'vault' ? 1 : 0, fewest = n => { const T = n.to.map(i => fewest(N[i])).sort((a, b) => a.c - b.c); return { c: fights(n) + (T[0]?.c || 0), way: [n, ...(T[0]?.way || [])] }; };
   for (;;) { const w = Object.values(N).filter(n => !n.l).map(fewest).sort((a, b) => a.c - b.c)[0]; if (w.c >= 3) break; pick(R, w.way.filter(n => !fights(n) && ODDS[n.l]?.fight)).k = 'fight'; }
-  N[LAST + '-1.5'].k = 'boss'; const finds = Object.keys(GEAR), deck = Object.keys(TALES);
+  N[LAST + '-1.5'].k = 'boss'; const finds = [...OLD_GEAR], deck = Object.keys(TALES);
   for (const n of Object.values(N).sort((a, b) => a.l - b.l)) { n.seed = Math.floor(dice(R) * 1e9); n.depth = Math.floor(n.l / 3); if (n.k === 'fight') n.pack = band(R, 13 + n.l * 2.4, n.l); if (n.k === 'vault') { n.pack = band(R, 15 + n.l * 2.4, n.l); n.find = finds.length ? finds.splice(Math.floor(dice(R) * finds.length), 1)[0] : null; } if (n.k === 'boss') n.pack = ['prior', 'ghoul', 'skel', 'skel', 'archer']; if (n.k === 'event') n.tale = deck.length ? deck.splice(Math.floor(dice(R) * deck.length), 1)[0] : pick(R, Object.keys(TALES)); }
   return N;
 }
@@ -56,7 +57,7 @@ export function learn(R, id) { if (why(R, id)) return false; R.points -= cost(id
 /** Something learned since the last fight that was won can be taken back, unless another talent rests on it. */
 export function unlearn(R, id) { if (!R.fresh.includes(id)) return false; const L = R.talents.filter(t => t !== id); if (L.some(t => before(t).length && !before(t).some(q => L.includes(q)))) return false; R.talents = L; R.fresh = R.fresh.filter(t => t !== id); R.points += cost(id); const k = whose(id); R.hp[k] = Math.max(1, Math.min(maxOf(R, k), R.hp[k] - (TALENTS[id].hp || 0))); R.spells = R.spells.slice(0, slots(R)); return true; }
 /** Whether anything at all can be learned now. */
-export const canLearn = R => Object.values(TREE).some(T => T.flat().some(id => !why(R, id)));
+export const canLearn = R => Object.values(CLASS).some(c => TREE[c].flat().some(id => !why(R, id)));
 /** The stops that can be walked to now. */
 export const ways = R => R.at ? R.map[R.at].to : Object.values(R.map).filter(n => n.l === 0).map(n => n.id);
 export const here = R => R.map[R.at];
@@ -75,7 +76,7 @@ export function called(R, who, s) { const G = R.gear.map(g => GEAR[g]).filter(g 
 export function won(R, F) {
   const n = here(R); for (const h of F.heroes) { R.hp[h.kind] = h.down ? Math.ceil(h.max * .3) : h.hp; if (h.down) R.tally.fell++; else mend(R, h.kind, Math.ceil(h.max * .2)); } R.potions = F.potions; R.next = {}; R.fresh = []; R.fight = null; R.tally.fights++; R.tally.rounds += F.round; R.tally.foes += F.units.filter(u => u.side === 'foe' && u.dead).length;
   if (n.k === 'boss') { R.stage = 'done'; return; } const pay = (n.k === 'vault' ? 45 : 30) + n.l * 3; R.gold += pay; R.paid = pay; R.points += points(n.k); R.stage = 'reward';
-  if (n.k === 'vault') { const L = Object.keys(GEAR).filter(k => !owned(R, k) && k !== n.find), first = n.find && !owned(R, n.find) ? n.find : null, M = L.filter(k => !first || GEAR[k].who !== GEAR[first].who), A = [first, pick(R, M.length ? M : L)]; if (!first) A[0] = pick(R, L.filter(k => k !== A[1])); R.offers = A.filter(Boolean).map(id => ({ k: 'find', id })); if (R.offers.length) return; }
+  if (n.k === 'vault') { const L = OLD_GEAR.filter(k => !owned(R, k) && k !== n.find), first = n.find && !owned(R, n.find) ? n.find : null, M = L.filter(k => !first || GEAR[k].who !== GEAR[first].who), A = [first, pick(R, M.length ? M : L)]; if (!first) A[0] = pick(R, L.filter(k => k !== A[1])); R.offers = A.filter(Boolean).map(id => ({ k: 'find', id })); if (R.offers.length) return; }
   const W = room(R), o = []; if (W.length) { const [who, slot] = pick(R, W); o.push({ k: 'plus', who, slot }); } o.push({ k: 'potion', n: 2 }); const hurt = WHO.reduce((s, k) => s + maxOf(R, k) - R.hp[k], 0); o.push(hurt > 35 && dice(R) < .6 ? { k: 'salve' } : { k: 'gold', n: 45 }); R.offers = o;
 }
 export function take(R, i) { const o = R.offers[i]; if (R.stage !== 'reward' || !o) return false; if (o.k === 'find') R.gear.push(o.id); else if (o.k === 'plus') improve(R, o.who, o.slot); else if (o.k === 'potion') R.potions += o.n; else if (o.k === 'gold') R.gold += o.n; else for (const k of WHO) mend(R, k, Math.ceil(maxOf(R, k) * .35)); onward(R); return true; }

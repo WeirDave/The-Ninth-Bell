@@ -1,9 +1,14 @@
 // The fight on the screen, the pointer and keys, and the clock. The rules are in rules.js; this file only plays back what they report.
 import { Fight, ABIL, about, basicOf, rng, GW, GH } from './rules.js';
 import * as Run from './run.js';
-import { cv, g, W, H, hex, css, canvas, clamp, CR, DIM, GOLD, RED, BLUE, GREEN, OR, rect, touch, text, tw, mid, right, wrap, panel, sprite, rowsOf, icon, flame, headOf, CX, palOf, worn, ui, inBox, button, card, tray } from './draw.js';
+import * as Saga from './saga.js';
+import { newCreate } from './create.js';
+import { drawSaga, sagaKey } from './campaign.js';
+import { enterWalk, walkKey, walkPointer, walkPos, walkStop } from './walk.js';
+import { cv, g, W, H, hex, css, canvas, clamp, CR, DIM, GOLD, RED, BLUE, GREEN, OR, rect, touch, text, tw, mid, right, wrap, panel, sprite, rowsOf, icon, flame, headOf, CX, dress, palOf, worn, ui, inBox, button, card, tray } from './draw.js';
+import { SHOT } from './art.js';
 import { SFX, sound, wake } from './sound.js';
-import { drawScreen, tree, opt, keepOpt } from './screens.js';
+import { drawScreen, drawTitle, tree, opt, keepOpt } from './screens.js';
 
 // ---------- the room: drawn once, and again whenever the fires change
 const OX = 232, OY = 62; const spot = (x, y, h = 0) => [OX + (x - y) * 16, OY + (x + y) * 8 + 8 - h], hAt = (x, y) => { const X = clamp(Math.round(x), 0, GW - 1), Y = clamp(Math.round(y), 0, GH - 1); return F.h[Y][X]; };
@@ -15,15 +20,17 @@ class Buf {
   lit(x, y, c, m = 1) { x = Math.floor(x); y = Math.floor(y); if (x < this.x || y < this.y || x >= this.x + this.w || y >= this.y + this.h) return; const l = light(x, y); this.px(x, y, [c[0] * l[0] * m, c[1] * l[1] * m, c[2] * l[2] * m]); }
   done() { const c = canvas(this.w, this.h); c.getContext('2d').putImageData(this.d, 0, 0); return c; }
 }
-const STONE = ['6b6470', '655e6c', '716a74', '605a68'].map(hex), diamond = []; for (let j = 0; j < 16; j++) { const w = j < 8 ? (j + 1) * 2 : (16 - j) * 2; for (let i = -w; i < w; i++) diamond.push([i, j, w]); }
+/** Each area has its own stone and its own light. */
+const LOOK = { undercroft: { stone: ['6b6470', '655e6c', '716a74', '605a68'].map(hex), wall: '676070', torch: [.95, .58, .28] }, ossuary: { stone: ['7a7466', '726c60', '80796a', '6a6458'].map(hex), wall: '8a8270', torch: [.62, .74, .5] }, foundry: { stone: ['5c5458', '564e52', '64585a', '4e484e'].map(hex), wall: '6a4a42', torch: [1.1, .5, .18] } };
+let STONE = LOOK.undercroft.stone; const diamond = []; for (let j = 0; j < 16; j++) { const w = j < 8 ? (j + 1) * 2 : (16 - j) * 2; for (let i = -w; i < w; i++) diamond.push([i, j, w]); }
 let room = null; const WALL = 42;
 function drawRoom(props, surf) {
-  const seed = F.seed, B = new Buf(0, 0, W, H), R = rng(seed + 7), wp = (s, u, v) => [s === 'r' ? OX + u : OX - 1 - u, OY + (u >> 1) - v], [dx, dy] = F.door, D = F.dais, doorU = dx === 0 ? dy * 16 - 1 : dx * 16 - 1, doorS = dx === 0 ? 'l' : 'r';
-  const busy = (s, u) => s === doorS && Math.abs(u - doorU - 8) < 22, spots = []; for (const s of ['l', 'r']) for (let u = 18; u < (s === 'l' ? GH : GW) * 16 - 8; u += 27) if (!busy(s, u)) spots.push([s, u, R()]); const torches = spots.filter((p, i) => i % 2 === 0), decor = spots.filter((p, i) => i % 2);
-  lamps = [[W / 2, 215, 95, .4, .32, .34]]; for (const [s, u] of torches) { const [x, y] = wp(s, u, 20); lamps.push([x + (s === 'r' ? -6 : 6), y + 26, 78, .95, .58, .28]); } for (const k in surf) if (surf[k].k === 'fire') { const [a, b] = k.split(',').map(Number), [x, y] = spot(a, b); lamps.push([x, y, 34, .55, .26, .08]); } { const [x, y] = spot(F.bell.x, F.bell.y, 16); lamps.push([x, y, 34, .4, .15, .7]); }
-  for (const [s, n] of [['l', GH], ['r', GW]]) { const tone = {}, base = hex('676070'); for (let u = 0; u < n * 16; u++) for (let v = 0; v < WALL; v++) { const row = Math.floor(v / 7), o = (u + (row % 2) * 8), k = row * 99 + (o >> 4); let m = (tone[k] ??= .8 + R() * .28) * (s === 'r' ? .92 : .74); if (v % 7 === 0 || o % 16 === 0) m *= .58; else if (v % 7 === 6) m *= 1.18; if (v >= WALL - 3) m = v === WALL - 1 ? 1.25 : .95; B.lit(...wp(s, u, v), base, m); } }
+  const seed = F.seed, B = new Buf(0, 0, W, H), R = rng(seed + 7), wp = (s, u, v) => [s === 'r' ? OX + u : OX - 1 - u, OY + (u >> 1) - v], L = LOOK[F.where] || LOOK.undercroft, ways = (F.ways || [F.door]).map(([x, y]) => x <= 0 ? ['l', y * 16 - 1] : y <= 0 ? ['r', x * 16 - 1] : null).filter(Boolean); STONE = L.stone;
+  const busy = (s, u) => ways.some(q => q[0] === s && Math.abs(u - q[1] - 8) < 22), spots = []; for (const s of ['l', 'r']) for (let u = 18; u < (s === 'l' ? GH : GW) * 16 - 8; u += 27) if (!busy(s, u)) spots.push([s, u, R()]); const torches = spots.filter((p, i) => i % 2 === 0), decor = spots.filter((p, i) => i % 2);
+  lamps = [[W / 2, 215, 95, .4, .32, .34]]; for (const [s, u] of torches) { const [x, y] = wp(s, u, 20); lamps.push([x + (s === 'r' ? -6 : 6), y + 26, 78, ...L.torch]); } for (const k in surf) if (surf[k].k === 'fire') { const [a, b] = k.split(',').map(Number), [x, y] = spot(a, b); lamps.push([x, y, 34, .55, .26, .08]); } { const [x, y] = spot(F.bell.x, F.bell.y, 16); lamps.push([x, y, 34, .4, .15, .7]); }
+  for (const [s, n] of [['l', GH], ['r', GW]]) { const tone = {}, base = hex(L.wall); for (let u = 0; u < n * 16; u++) for (let v = 0; v < WALL; v++) { const row = Math.floor(v / 7), o = (u + (row % 2) * 8), k = row * 99 + (o >> 4); let m = (tone[k] ??= .8 + R() * .28) * (s === 'r' ? .92 : .74); if (v % 7 === 0 || o % 16 === 0) m *= .58; else if (v % 7 === 6) m *= 1.18; if (v >= WALL - 3) m = v === WALL - 1 ? 1.25 : .95; B.lit(...wp(s, u, v), base, m); } }
   const arch = (s, u0, w, h, sill, deep) => { for (let u = u0 - 3; u < u0 + w + 3; u++) for (let v = sill; v < h + 4; v++) { const q = Math.abs(u - u0 - w / 2 + .5), a = q / (w / 2), b = q / (w / 2 + 3), top = a > 1 ? h : h - 7 + 7 * Math.sqrt(1 - a * a); if (a <= 1 && v < top) B.px(...wp(s, u, v), deep && v < 6 ? [26, 22, 34] : [14, 12, 22]); else if (b <= 1 && v < h - 7 + 10.5 * Math.sqrt(1 - b * b)) B.lit(...wp(s, u, v), hex('8a8088'), Math.floor(v / 5) % 2 ? .8 : 1); } };
-  arch(doorS, doorU, 18, 35, 0, 1);
+  for (const [s, u] of ways) arch(s, u, 18, 35, 0, 1);
   decor.forEach(([s, u, r]) => { if (r < .4) { arch(s, u - 5, 11, 27, 12); const [x, y] = wp(s, u, 13); for (const [i, j, c] of [[-3, -5, 0], [-2, -5, 0], [-1, -5, 0], [0, -5, 0], [1, -5, 0], [-3, -4, 0], [-2, -4, 1], [-1, -4, 0], [0, -4, 1], [1, -4, 0], [-3, -3, 0], [-2, -3, 0], [-1, -3, 1], [0, -3, 0], [1, -3, 0], [-2, -2, 0], [-1, -2, 0], [0, -2, 0]]) B.px(x + i, y + j, c ? [24, 18, 28] : hex('c8bc9c')); } else for (let i = 0; i < 12; i++) for (let v = 13 - Math.floor(5.5 - Math.abs(i - 5.5)); v < 36; v++) { const q = Math.abs(i - 5.5), bell = (q < 1 && v >= 28 && v < 31) || (q < 2 && v >= 24 && v < 28) || (q < 3 && v >= 21 && v < 24) || (q < 1 && v === 19); B.lit(...wp(s, u - 6 + i, v), hex(bell || i < 2 || i > 9 ? 'd0a040' : '8a2430'), i % 4 ? 1 : .8); } });
   for (let s = 0; s < GW + GH; s++) for (let x = 0; x < GW; x++) { const y = s - x; if (y >= 0 && y < GH) tile(B, x, y, F.h[y][x], surf[[x, y]]); }
   const P = []; for (const k in props) { const [x, y] = k.split(',').map(Number), p = prop(props[k], x, y); if (p) P.push({ ...p, x, y, k: props[k] }); }
@@ -53,8 +60,8 @@ function prop(k, x, y) {
 
 // ---------- playback
 let F = null, V = {}, now = 0, busy = false, parts = [], floats = [], shots = [], auras = [], shake = 0, banner = null, snap = null, zap = null, tweens = [], fast = 1;
-/** The run being played, or null. `title` is set while the title screen covers it. */
-let R = null, title = true, sel = null, ab = null, hover = null, armed = '', preview = null; const inFight = () => !title && R?.stage === 'fight' && F;
+/** The game being played, and a run left over from version 2.0 or 2.1, or null. `old` says which of them is open. `title` is set while the title screen covers it. */
+let S = null, R = null, old = false, making = false, title = true, sel = null, ab = null, hover = null, armed = '', preview = null; const now_ = () => old ? R : S, inFight = () => !title && !making && now_()?.stage === 'fight' && F;
 const tween = (ms, f) => new Promise(ok => tweens.push({ t: 0, ms: ms / fast / [1, 1.6, 2.5][opt.speed], f, ok })), wait = ms => tween(ms, () => {});
 const heightOf = v => v.h ?? hAt(v.x, v.y), foot = v => { const [x, y] = spot(v.x, v.y, heightOf(v)); return [x + (v.dx || 0), y + (v.dy || 0)]; };
 function sync(s) { snap = s; for (const u of s.units) { const v = V[u.id] ||= { x: u.x, y: u.y, flip: false, fade: u.dead ? 0 : 1, born: now }; v.u = u; if (!v.moving) { v.x = u.x; v.y = u.y; } } if (room?.key !== roomKey(s.props, s.surf)) drawRoom(s.props, s.surf); }
@@ -88,8 +95,8 @@ async function show(e) {
   }
 }
 /** Saved before it is shown: closing the game while the enemies move must not undo the turn. */
-const keepFight = () => { R.fight = F.toJSON(); store(); };
-function settle() { if (F.over === 'won') Run.won(R, F); else Run.lose(R); worn.gear = R.gear; worn.plus = R.plus; hover = null; store(); }
+const keepFight = () => { now_().fight = F.toJSON(); store(); };
+function settle() { const G = old ? Run : Saga; if (F.over === 'won') G.won(now_(), F); else G.lose(now_()); outfit(); hover = null; store(); }
 let turnOf = 1; const waiting = () => F.up.filter(h => !h.acted && !h.held);
 /** The next of these in the order of the cards, going round. */
 const after = (u, L, d = 1) => { const A = F.heroes, i = A.indexOf(u); for (let n = 1; n <= A.length; n++) { const h = A[(i + d * n + A.length * 2) % A.length]; if (L.includes(h)) return h; } return null; };
@@ -104,18 +111,35 @@ async function play() {
 }
 const order = f => { if (busy || F.over) return; if (f() !== false) play(); else SFX.no(); };
 // ---------- the run, and keeping it
-const KEY = 'ninthbell.pixel.run'; function store() { try { if (R) localStorage.setItem(KEY, JSON.stringify(R)); else localStorage.removeItem(KEY); } catch { /* private window */ } }
+const KEYS = { run: 'ninthbell.pixel.run', saga: 'ninthbell.pixel.saga' };
+export function store() {
+  try { for (const [k, q] of [['run', R], ['saga', S]]) if (q) localStorage.setItem(KEYS[k], JSON.stringify(q)); else localStorage.removeItem(KEYS[k]); } catch { /* private window, or full */ }
+}
+/** Everybody's looks follow from what they carry. */
+function outfit() {
+  if (old || !S) { worn.gear = R?.gear || []; worn.plus = R?.plus || {}; }
+  for (const m of [...(S?.party || []), ...(S?.recruits || [])]) dress(m);
+}
 function open(f, words) { F = f; V = {}; room = null; parts = []; floats = []; auras = []; shots = []; snap = null; sync(F.snap()); for (const v of Object.values(V)) { const t = v.u.side === 'hero' ? F.bell : F.heroes[0]; face(v, t.x, t.y); } turnOf = F.round; sel = F.up.find(h => !h.acted) || F.up[0]; ab = null; hover = null; busy = false; banner = { s: words, c: '#ffe9a0', t: now, ms: 1900 }; }
-const AIM = { seal: 'Break the seal on the bell', slay: 'Nobody may be left standing', prior: 'Prior Aldous must fall' };
-const act = f => { const ok = f(R); if (ok === false) { SFX.no(); return false; } worn.gear = R.gear; worn.plus = R.plus; store(); return true; };
+const AIM = { seal: 'Break the seal on the bell', slay: 'Nobody may be left standing', prior: 'must fall' };
+const act = f => { const ok = f(now_()); if (ok === false) { SFX.no(); return false; } outfit(); store(); return true; };
 /** Everything the other screens can ask for. */
 const game = {
-  get R() { return R; }, get title() { return title; }, act,
-  start(grim) { R = Run.newRun((Math.random() * 1e9) | 0, grim); opt.runs++; keepOpt(); worn.gear = R.gear; worn.plus = R.plus; title = false; tree(false); store(); },
-  resume() { title = false; if (R.stage === 'fight') { open(Fight.from(R.fight), 'Your turn'); if (F.over) settle(); } }, menu() { if (busy) return; title = true; SFX.tick(); }, forget() { R = null; F = null; title = true; store(); },
-  fight() { R.stage = 'fight'; open(Run.battle(R), ''); banner.s = AIM[F.goal]; keepFight(); },
+  get R() { return R; }, get S() { return S; }, get old() { return old; }, get title() { return title; }, get making() { return making; }, act,
+  /** From the title to the making of a character, and from there into the game. */
+  create() { newCreate(); making = true; title = false; old = false; tree(false); },
+  start(hero, grim) { title = false; S = Saga.newGame((Math.random() * 1e9) | 0, hero, grim); opt.runs++; keepOpt(); making = false; old = false; outfit(); store(); },
+  resume(run = false) {
+    old = run; title = false; making = false; outfit(); const q = now_(); if (q.stage === 'fight') { open(Fight.from(q.fight), 'Your turn'); if (F.over) settle(); } else if (q.stage === 'walk') this.halls();
+  },
+  menu() { if (busy) return; walkStop(); if (!old && S?.stage === 'walk' && !making) { S.pos = walkPos(); store(); } title = true; making = false; SFX.tick(); },
+  forget() { if (old) R = null; else S = null; F = null; title = true; store(); },
+  fight() { const G = old ? Run : Saga, q = now_(); q.stage = 'fight'; open(G.battle(q), ''); banner.s = F.goal === 'prior' ? `${bossName()} must fall` : AIM[F.goal]; keepFight(); },
+  go(stage) { act(q => Saga.goOn(q, stage)); if (S.stage === 'walk') this.halls(); }, halls() { enterWalk(S.levels[S.depth], S.pos, { lairs: (r, door) => Saga.placesIn(S, r, door).lairs }); },
+  descend(d) { act(q => Saga.descend(q, d)); this.halls(); }, talk(id) { act(q => Saga.speak(q, id)); }, party(on = true) { walkStop(); tree(on); }, store,
 };
-try { R = Run.load(localStorage.getItem(KEY)); if (R) { worn.gear = R.gear; worn.plus = R.plus; } } catch { /* private window */ }
+const bossName = () => F.units.find(u => u.boss)?.name || 'The master of this place';
+try { R = Run.load(localStorage.getItem(KEYS.run)); S = Saga.load(localStorage.getItem(KEYS.saga)); outfit(); } catch (e) { console.error(e); /* a private window has no saves */ }
 
 // ---------- what is under the pointer
 function tileAt(px, py) { for (const h of [16, 8, 0]) { const a = (px - OX) / 16, b = (py - OY + h) / 8, x = Math.floor((a + b) / 2), y = Math.floor((b - a) / 2); if (x >= 0 && y >= 0 && x < GW && y < GH && F.h[y][x] === h) return [x, y]; } return null; }
@@ -179,7 +203,7 @@ function drawFight(dt) {
   things.sort((a, b) => a[0] - b[0]); for (const t of things) t[1]();
   for (const a of auras) { const k = (now - a.t) / (a.boom ? 420 : 700); if (k > 1) continue; if (a.boom) { for (let i = 3; i >= 0; i--) { const r = a.r * Math.min(1, k * 2.2) * (1 - i * .04 - (3 - i) * .22); if (r > 0 && k < .4 + i * .18) { g.globalAlpha = 1 - k * .7; g.fillStyle = a.c[i]; for (let j = -r / 2; j <= r / 2; j++) { const w = Math.sqrt(Math.max(0, 1 - (j * 2 / r) ** 2)) * r; g.fillRect(Math.round(a.x - w), Math.round(a.y + j - r * .12), Math.round(w * 2), 1); } } } g.globalAlpha = 1; } else for (let i = 0; i < 64; i++) { const q = i / 64 * 6.28; rect(a.x + Math.cos(q) * a.r * k, a.y + Math.sin(q) * a.r * k * .5, 2, 1, a.c[0], 1 - k); } } auras = auras.filter(a => now - a.t < 800);
   if (zap && now - zap.t < 260) { for (const [c, w] of [['#58a8ff', 3], ['#fff', 1]]) for (let i = 1; i < zap.L.length; i++) { const [a, b] = zap.L[i - 1], [e, f] = zap.L[i]; let px = a, py = b; for (let k = 1; k <= 4; k++) { const X = a + (e - a) * k / 4 + (k < 4 ? Math.sin(now / 20 + i * 9 + k * 5) * 5 : 0), Y = b + (f - b) * k / 4 + (k < 4 ? Math.cos(now / 23 + i * 7 + k * 3) * 4 : 0); for (let q = 0; q < 8; q++) rect(px + (X - px) * q / 8, py + (Y - py) * q / 8, w, w, c); px = X; py = Y; } } }
-  for (const q of shots) { if (q.kind === 'arrow') for (let i = 0; i < 9; i++) rect(q.x - Math.cos(q.a || 0) * i, q.y - Math.sin(q.a || 0) * i, 1, 1, i < 2 ? '#fff' : '#c8a070'); else { const [c, r] = { fireball: ['#ffa62e', 5], ember: ['#ff8a28', 3], missile: ['#8fb4ff', 2], web: ['#dfe4ee', 4], grease: ['#8a9a3a', 4], dust: ['#c8b8ff', 3] }[q.kind]; rect(q.x - r / 2 - 1, q.y - r / 2, r + 2, r, c); rect(q.x - r / 2, q.y - r / 2 - 1, r, r + 2, c); rect(q.x - r / 4, q.y - r / 4, Math.ceil(r / 2), Math.ceil(r / 2), '#fff'); } }
+  for (const q of shots) { if (q.kind === 'arrow') for (let i = 0; i < 9; i++) rect(q.x - Math.cos(q.a || 0) * i, q.y - Math.sin(q.a || 0) * i, 1, 1, i < 2 ? '#fff' : '#c8a070'); else { const [c, r] = SHOT[q.kind] || SHOT.missile; rect(q.x - r / 2 - 1, q.y - r / 2, r + 2, r, c); rect(q.x - r / 2, q.y - r / 2 - 1, r, r + 2, c); rect(q.x - r / 4, q.y - r / 4, Math.ceil(r / 2), Math.ceil(r / 2), '#fff'); } }
   for (const p of parts) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; rect(p.x, p.y, p.s, p.s, p.c, clamp(2 - p.t / p.life * 2, 0, 1)); } parts = parts.filter(p => p.t < p.life);
   if (ready && P?.D?.ok && P.D.tiles.length && ['tile'].includes(ABIL[P.ab].t)) { const [ax, ay] = foot(V[sel.id]), [bx, by] = spot(P.x, P.y, F.h[P.y][P.x]); for (let k = 0; k < 40; k++) if ((k + Math.floor(now / 70)) % 4 < 2) { const q = k / 40, X = ax + (bx - ax) * q, Y = ay - 14 + (by - ay + 14) * q - Math.sin(q * 3.14) * 40; rect(X - 1, Y - 1, 4, 4, '#280e0a'); rect(X, Y, 2, 2, '#fff0a0'); } }
   const D = ready && P?.D?.ok ? P.D : null, L = Object.values(V).sort((a, b) => a.x + a.y - b.x - b.y); for (const v of L) drawBars(v, D);
@@ -189,8 +213,8 @@ function drawFight(dt) {
   g.restore(); drawHud(ready, P);
 }
 function drawHud(ready, P) {
-  const s = snap, tip = ui.tip; text(8, 6, `Round ${s.round}`); text(8, 17, Run.STOPS[Run.here(R).k].n, DIM); const m = inBox({ x: 4, y: 26, w: 40, h: 14 }); text(8, 29, 'Menu', m ? GOLD : '#7a6c80'); button(4, 26, 40, 14, game.menu);
-  const left = s.units.filter(u => u.side === 'foe' && !u.dead).length; right(W - 8, 6, F.goal === 'seal' ? s.seal ? `Break the seal: ${s.seal} left` : 'The seal is broken' : F.goal === 'slay' ? `Still standing: ${left}` : 'Prior Aldous must fall'); right(W - 8, 17, F.goal === 'slay' ? 'Everybody here must fall' : s.toll > 1 ? `Bell tolls in ${s.toll} rounds` : 'Bell tolls this round', OR); if (s.doom) right(W - 8, 28, 'The marked floor will burst', '#d8a0ff');
+  const s = snap, tip = ui.tip; text(8, 6, `Round ${s.round}`); text(8, 17, old ? Run.STOPS[Run.here(R).k].n : Saga.roomOf(S).name, DIM); const m = inBox({ x: 4, y: 26, w: 40, h: 14 }); text(8, 29, 'Menu', m ? GOLD : '#7a6c80'); button(4, 26, 40, 14, game.menu);
+  const left = s.units.filter(u => u.side === 'foe' && !u.dead).length; right(W - 8, 6, F.goal === 'seal' ? s.seal ? `Break the seal: ${s.seal} left` : 'The seal is broken' : F.goal === 'slay' ? `Still standing: ${left}` : `${bossName()} must fall`); right(W - 8, 17, F.goal === 'slay' ? 'Everybody here must fall' : s.toll > 1 ? `Bell tolls in ${s.toll} rounds` : 'Bell tolls this round', OR); if (s.doom) right(W - 8, 28, 'The marked floor will burst', '#d8a0ff');
   const foes = s.units.filter(u => u.side === 'foe' && !u.dead), w0 = 20; let X = W / 2 - foes.length * 11; for (const u of foes) { const on = hover && F.at(...hover)?.id === u.id; panel(X, 2, w0, 18, on ? GOLD : RED, '#2c263a'); headOf(u.kind, X + 1, 4, '', 13); rect(X + 2, 21, 16, 2, '#3a2a34'); rect(X + 2, 21, Math.max(1, Math.round(16 * u.hp / u.max)), 2, '#e85050'); button(X, 0, 20, 22, null, { foe: u.id }); X += 22; }
   // Who or what is under the pointer, on the left; what the order would do, on the right.
   const at = tip?.foe ? F.unit(tip.foe) : hover && F.at(...hover); if (at && !tip?.ab) { const hero = at.side === 'hero'; panel(4, 158, 114, 47, hero ? BLUE : RED); text(10, 163, at.name); right(112, 163, `${at.hp}/${at.max}`, hero ? GREEN : '#ff9a8a'); const N = F.tags(at); text(10, 174, N[0] || (hero ? `Moves ${at.mv}` : at.undead ? 'Undead' : 'Living'), N[0] ? OR : DIM); if (!hero) { right(112, 174, `Moves ${at.mv}`, DIM); text(10, 184, at.range ? 'Shoots' : 'Strikes', DIM); right(112, 184, `${at.dmg[0] + at.dmg[2]} to ${at.dmg[0] * at.dmg[1] + at.dmg[2]}`); text(10, 194, at.para ? 'Its touch paralyses' : `Saves ${at.sv}%`, DIM); } else { text(10, 184, F.shelter(at.x, at.y) === 2 ? 'Beside full cover' : F.shelter(at.x, at.y) ? 'Beside half cover' : 'In the open', DIM); text(10, 194, F.surf[[at.x, at.y]]?.k === 'fire' ? 'Standing in fire!' : at.down ? 'Down' : '', OR); } }
@@ -202,7 +226,7 @@ function drawHud(ready, P) {
     else if (D?.ok && D.hits.length && (k === 'fireball' || k === 'bolt' || D.hits[0].lo)) { const n = D.hits.filter(h => !h.ally).length; text(px + 6, 194, n === 1 ? '1 enemy' : n ? `${n} enemies` : 'No enemies'); const h = D.hits[0]; right(px + 108, 194, `${h.lo}-${h.hi}`, '#ffffff'); text(px + 6, 204, ABIL[k].cd ? 'Each may be missed' : 'Half if they save', DIM); if (bad) { rect(px + 4, 213, 106, 9, '#6a1428'); mid(px + 57, 214, `${F.unit(bad.id).name} will burn!`, '#ffe8dc', false); } else if (D.tiles.some(p => F.props[p] === 'barrel')) text(px + 6, 214, 'Sets off the oil', OR); else text(px + 6, 214, ABIL[k].cd ? '% is the chance to hit' : '% is for full damage', DIM); }
     else wrap(about(sel, k), 103).slice(0, 3).forEach((l, i) => text(px + 6, 194 + i * 10, l, DIM)); if (touch && D?.ok && armed) right(W - 6, 167, 'Tap again to do it', GOLD);
   } else if (ready && P?.why) { right(W - 6, 216, P.why, DIM); }
-  tray(); Run.WHO.forEach((kind, i) => { const u = s.units.find(q => q.kind === kind && q.side === 'hero'), live = F.unit(u.id), x = card(i, kind, live.name, u.hp, u.max, { on: sel?.id === u.id, down: u.down, dim: live.acted && ready }); if (ready && !u.down) { rect(x + 43, 234, 3, 3, live.acted ? '#3a3048' : GOLD); rect(x + 43, 239, 3, 3, live.left >= 1 && !live.stuck ? BLUE : '#3a3048'); } button(x, 232, 49, 35, () => pickHero(live), { hero: u.id }); });
+  tray(); F.heroes.forEach((live, i) => { const kind = live.kind, u = s.units.find(q => q.id === live.id), x = card(i, kind, live.name, u.hp, u.max, { on: sel?.id === u.id, down: u.down, dim: live.acted && ready }); if (ready && !u.down) { rect(x + 43, 234, 3, 3, live.acted ? '#3a3048' : GOLD); rect(x + 43, 239, 3, 3, live.left >= 1 && !live.stuck ? BLUE : '#3a3048'); } button(x, 232, 49, 35, () => pickHero(live), { hero: u.id }); });
   if (sel) sel.bar.forEach((a, i) => { const x = 212 + i * 25, why = F.blocked(sel, a), on = ab === a; panel(x, 233, 23, 23, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon(a, x + 5, 238); if (why || !ready) rect(x + 2, 235, 19, 19, '#14101d', .62); mid(x + 12, 259, i + 1, on ? GOLD : DIM); const n = a === 'potion' ? F.potions : sel.uses[a] ?? (sel.cd[a] || null); if (n !== null && n !== undefined) text(x + 21 - tw(n), 247, n, sel.cd[a] ? '#8ab0e0' : '#fff'); button(x, 231, 24, 38, () => choose(a), { ab: a }); });
   const all = ready && F.up.every(h => h.acted || h.held), p = all && Math.floor(now / 350) % 2; panel(416, 233, 60, 23, p ? GOLD : '#a88654', ready ? '#5a2430' : '#2a2030'); mid(446, 241, 'End turn', ready ? CR : DIM); mid(446, 259, touch ? '' : 'Space', DIM); button(416, 231, 60, 38, endTurn);
   if (banner && now - banner.t < banner.ms) { const k = clamp(Math.min((now - banner.t) / 120, (banner.t + banner.ms - now) / 200), 0, 1), w = tw(banner.s) + 40; g.globalAlpha = k; rect(W / 2 - w / 2, 34, w, 17, '#0a080e', .82 * k); g.globalAlpha = k; g.fillStyle = '#a88654'; g.fillRect(W / 2 - w / 2, 34, w, 1); g.fillRect(W / 2 - w / 2, 50, w, 1); g.globalAlpha = 1; mid(W / 2, 39, banner.s, banner.c); }
@@ -212,21 +236,26 @@ const endTurn = () => { if (!busy && inFight() && !F.over) { ab = null; order(()
 // ---------- pointer, keys and the clock
 const place = e => { const r = cv.getBoundingClientRect(); ui.ptr = { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
 function look() { const b = ui.hot.findLast(inBox), on = inFight(); ui.tip = b?.tipKey || null; hover = null; if (on && !b && ui.ptr.y > 24 && ui.ptr.y < 227) hover = under(ui.ptr.x, ui.ptr.y); preview = on && !busy && F.side === 'hero' && !F.over ? hover ? consider(...hover) : ab && ABIL[ab].t === 'self' ? consider(sel.x, sel.y) : null : null; }
-cv.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') place(e); });
+const walking = () => !title && !old && !making && S?.stage === 'walk' && !tree.open;
+cv.addEventListener('pointermove', e => { if (e.pointerType !== 'touch' || walking()) place(e); if (walking()) walkPointer('move', ui.ptr.x, ui.ptr.y); });
+for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => { if (walking()) walkPointer('up', ui.ptr.x, ui.ptr.y); void e; });
 cv.addEventListener('pointerdown', e => {
-  e.preventDefault(); wake(); place(e); if (e.button === 2) { ab = null; return; } look(); const b = ui.hot.findLast(inBox); if (b) { b.fn?.(); return; } if (!inFight() || busy || !preview) return;
+  e.preventDefault(); wake(); place(e); if (e.button === 2) { ab = null; return; } look(); const b = ui.hot.findLast(inBox); if (b?.fn) { b.fn(); return; } if (walking() && ui.ptr.y < 227) { try { cv.setPointerCapture(e.pointerId); } catch { /* an artificial pointer */ } walkPointer('down', ui.ptr.x, ui.ptr.y); return; } if (b || !inFight() || busy || !preview) return;
   // A finger has no hover, so the first tap shows what would happen and the second one does it.
   if (e.pointerType === 'touch' && !preview.pick) { const k = [hover, ab, sel.id].join(); if (armed !== k) { armed = k; SFX.tick(); return; } armed = ''; } const p = preview; commit(p);
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keyup', e => { if (!old && !title && !making && S?.stage === 'walk') walkKey(e, false); });
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return; wake(); const k = e.key.toLowerCase(); if (k === 'm') { sound.mute = opt.mute = !opt.mute; keepOpt(); } if (!inFight()) { if (k === 'escape' && !tree(false) && R && !title) game.menu(); if (k === 't' && R && !title) tree(); return; } if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab) ab = null; else game.menu(); } if (busy) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return; wake(); const k = e.key.toLowerCase(); if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); return; } if (k === 'm') { sound.mute = opt.mute = !opt.mute; keepOpt(); } if (!inFight()) { if (title) return; if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) tree(); return; } if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab) ab = null; else game.menu(); } if (busy) return;
   if (k === 'tab' || k === 'arrowright' || k === 'arrowdown') { e.preventDefault(); turnTo(1); } if (k === 'arrowleft' || k === 'arrowup') { e.preventDefault(); turnTo(-1); } if (sel && k >= '1' && k <= '9' && sel.bar[k - 1]) choose(sel.bar[k - 1]);
 });
 function fit() { const d = devicePixelRatio || 1, k = Math.min(innerWidth / W, innerHeight / H) * d, z = (k >= 2 ? Math.floor(k * 2) / 2 : k) / d; cv.style.width = W * z + 'px'; cv.style.height = H * z + 'px'; } addEventListener('resize', fit); fit();
 let last = performance.now(); function frame(t) {
+  // Asked for first: an error while drawing one frame must not stop the ones after it, or the fight would hang.
+  requestAnimationFrame(frame);
   const dt = Math.min(.05, (t - last) / 1000); last = t; now += dt * 1000; for (const w of [...tweens]) { w.t += dt * 1000; const k = Math.min(1, w.t / w.ms); w.f(k); if (k >= 1) { tweens.splice(tweens.indexOf(w), 1); w.ok(); } }
-  ui.now = now; look(); ui.hot = []; g.clearRect(0, 0, W, H); rect(0, 0, W, H, '#09080e'); if (inFight()) drawFight(dt); else drawScreen(game); requestAnimationFrame(frame);
+  ui.now = now; look(); ui.hot = []; g.clearRect(0, 0, W, H); rect(0, 0, W, H, '#09080e'); if (inFight()) drawFight(dt); else if (title) drawTitle(game); else if (old) drawScreen(game); else drawSaga(game, dt);
 }
 requestAnimationFrame(frame);
-window.bell = { get F() { return F; }, get sel() { return sel; }, get R() { return R; }, get busy() { return busy; }, game, spot, set speed(v) { fast = v; } };
+window.bell = { get F() { return F; }, get sel() { return sel; }, get R() { return R; }, get S() { return S; }, get busy() { return busy; }, game, spot, set speed(v) { fast = v; } };

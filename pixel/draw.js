@@ -1,6 +1,8 @@
 // The screen, letters, pictures and buttons that every other drawing file shares.
 import { GEAR } from './rules.js';
 import { SPR, PAL, FONT, FLAME, FIRE, ICON } from './art.js';
+import { PEOPLE, PAL_PEOPLE, LOOKS, rowsFor } from './art-people.js';
+import { FOE_SPR, PAL_FOES, CX_FOES, FACE } from './art-foes.js';
 export const W = 480, H = 270, cv = document.getElementById('game'), g = cv.getContext('2d'); cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
 export const hex = s => [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)], css = c => typeof c === 'string' ? (c[0] === '#' || c.startsWith('rgb') ? c : '#' + c) : `rgb(${c.map(Math.round)})`;
 export const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -20,24 +22,34 @@ export const wrap = (s, w) => { const L = []; let l = ''; for (const q of s.spli
 export function panel(x, y, w, h, ed = '#a88654', bg = '#1a1524') { rect(x + 1, y, w - 2, h, '#0a080e'); rect(x, y + 1, w, h - 2, '#0a080e'); rect(x + 1, y + 1, w - 2, h - 2, ed); rect(x + 2, y + 2, w - 4, h - 4, bg); for (const [a, b] of [[1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2]]) rect(x + a, y + b, 1, 1, '#0a080e'); }
 
 // ---------- people
+Object.assign(SPR, PEOPLE, FOE_SPR); Object.assign(PAL, PAL_PEOPLE, PAL_FOES);
 export const rowsOf = k => SPR[k].split('\n').slice(1), looks = {};
 /** A picture with its outline. `mode` is 'white' for the flash of a wound. */
 export function sprite(kind, pal = '', flip = false, mode = '') {
-  const key = kind + pal + flip + mode; if (looks[key]) return looks[key]; const R = rowsOf(kind), w = Math.max(...R.map(r => r.length)), P = { ...PAL }; for (const k of pal ? pal.split(',') : []) Object.assign(P, TINT[k] || GEAR[k].pal); const c = canvas(w + 2, R.length + 2), q = c.getContext('2d'), on = (i, j) => R[j]?.[i] && R[j][i] !== '.';
+  const key = kind + pal + flip + mode; if (looks[key]) return looks[key]; const R = rowsOf(kind), w = Math.max(...R.map(r => r.length)), P = { ...PAL }; for (const k of pal ? pal.split(',') : []) Object.assign(P, bodyPal[k] || TINT[k] || GEAR[k].pal); const c = canvas(w + 2, R.length + 2), q = c.getContext('2d'), on = (i, j) => R[j]?.[i] && R[j][i] !== '.';
   for (let j = -1; j <= R.length; j++) for (let i = -1; i <= w; i++) { const X = flip ? w - i : i + 1; if (on(i, j)) { q.fillStyle = mode === 'white' ? '#fff' : '#' + P[R[j][i]]; q.fillRect(X, j + 1, 1, 1); } else if (on(i + 1, j) || on(i - 1, j) || on(i, j + 1) || on(i, j - 1)) { q.fillStyle = '#0c0912'; q.fillRect(X, j + 1, 1, 1); } }
   return looks[key] = c;
 }
-export const CX = { brannoc: 9, prior: 9 }, icons = {};
+export const CX = { brannoc: 9, prior: 9, ...CX_FOES }, icons = {};
 export function icon(k, x, y, size = 1) { if (!icons[k]) { const c = icons[k] = canvas(13, 13), q = c.getContext('2d'); ICON[k].split('/').forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') { q.fillStyle = '#' + PAL[ch]; q.fillRect(i, j, 1, 1); } })); } g.drawImage(icons[k], x, y, 13 * size, 13 * size); }
 /** What the party wears, which decides how they look. Set from the run whenever it changes. */
 export const worn = { gear: [], plus: {} }; const ARM = { brannoc: ['c', 'w'], wren: ['m', 'm'], isaude: ['n', 'm'], corvin: ['l', 'l'] }, SHINE = [, ['b8d8f0', 'ffffff'], ['58c8f8', 'e8fcff'], ['ffc840', 'fff8c0']], TINT = {}; for (const k in ARM) for (let i = 1; i < 4; i++) TINT[k + i] = { [ARM[k][0]]: SHINE[i][0], [ARM[k][1]]: SHINE[i][k === 'wren' || k === 'corvin' ? 0 : 1] };
-export const palOf = (k, w = worn) => { const L = w.gear.filter(q => GEAR[q].who === k), n = w.plus[k]?.w; if (n && !L.some(q => GEAR[q].slot)) L.push(k + n); return L.join(); };
+/** The two letters of each picture that the weapon is drawn with. */
+const EDGE = { brannoc: ['c', 'w'], axe: ['m', 'n'], vigil: ['w', 'c'], shield: ['w', 'm'], longbow: ['y', 'T'], blades: ['c', 'w'], isaude: ['n', 'm'], sunstaff: ['y', 'F'], corvin: ['l', 'l'], orb: ['v', 'V'], wren: ['m', 'm'], knives: ['w', 'm'], rapier: ['w', 'm'] };
+/** Members of a party have no picture of their own in art.js. `dress` puts their looks, their build and what they carry together under their id. */
+const bodies = {}, bodyPal = {}; export function dress(m) {
+  const look = LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length], [a, b] = EDGE[look.spr], pal = { ...look.pal }, G = m.finds.map(k => GEAR[k]), arm = G.find(q => q.slot), n = Math.min(3, m.plus.w);
+  if (arm) { const V = Object.values(arm.pal); if (V.length) Object.assign(pal, { [a]: V[0], [b]: V[1] || V[0] }); } else if (n) Object.assign(pal, { [a]: SHINE[n][0], [b]: SHINE[n][a === b ? 0 : 1] });
+  for (const q of G) if (!q.slot) Object.assign(pal, q.pal); const rows = rowsFor(m.cls, m.look || 0, m.race), key = '@' + [m.cls, look.spr, m.race, JSON.stringify(pal).replaceAll(',', ';')].join('/');
+  SPR[m.id] = '\n' + rows.join('\n'); CX[m.id] = CX[look.spr] || 8; bodies[m.id] = key; bodyPal[key] = pal;
+}
+export const palOf = (k, w = worn) => { if (bodies[k]) return bodies[k]; const L = w.gear.filter(q => GEAR[q].who === k), n = w.plus[k]?.w; if (n && !L.some(q => GEAR[q].slot)) L.push(k + n); return L.join(); };
 export function flame(q, x, y, flip, cut = 0) { const L = FLAME.slice(cut); L.forEach((r, j) => { for (let i = 0; i < 9; i++) { const c = FIRE[flip ? r[8 - i] : r[i]]; if (c) { q.fillStyle = '#' + c; q.fillRect(x - 4 + i, y - L.length + j, 1, 1); } } }); }
 
 // ---------- buttons. `ui.hot` is rebuilt on every frame, and the last one drawn is on top.
 export const ui = { hot: [], ptr: { x: -1, y: -1 }, tip: null, now: 0 };
 export const inBox = b => ui.ptr.x >= b.x && ui.ptr.y >= b.y && ui.ptr.x < b.x + b.w && ui.ptr.y < b.y + b.h, button = (x, y, w, h, fn, tipKey) => ui.hot.push({ x, y, w, h, fn, tipKey });
-export function headOf(k, x, y, pal, rows = 14, from = 0) { const S = sprite(k, pal); g.drawImage(S, 0, from, S.width, rows, x, y, S.width, rows); }
+export function headOf(k, x, y, pal, rows = 14, from = 0) { const S = sprite(k, pal), [a, b] = FACE[k] || [0, 0], w = Math.min(S.width - a, 20); g.drawImage(S, a, from + b, w, rows, x, y, w, rows); }
 export function wideButton(x, y, w, s, fn, live = true, h = 23) { const on = live && inBox({ x, y, w, h }); panel(x, y, w, h, on ? GOLD : '#a88654', live ? on ? '#7a3040' : '#5a2430' : '#2a2030'); mid(x + w / 2, y + (h >> 1) - 3, s, live ? CR : DIM); if (live) button(x, y, w, h, fn); }
 export function big(x, y, s, c, k = 2) { const t = canvas(tw(s) + 2, 9), keep = g.globalAlpha; const old = bigs[s + c] ||= (() => { const z = t.getContext('2d'); z.fillStyle = c; let X = 0; for (const ch of s) { for (const b of glyph(ch)) { for (let r = 0; r < 8; r++) if (b >> r & 1) z.fillRect(X, r, 1, 1); X++; } X++; } return t; })(); g.globalAlpha = keep; g.drawImage(old, Math.round(x - old.width * k / 2), y, old.width * k, old.height * k); } const bigs = {};
 /** One person's place in the row at the bottom. */

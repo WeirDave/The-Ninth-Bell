@@ -1,28 +1,7 @@
 // Fights and whole runs. The rules draw nothing, so everything can be played here.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Fight, ABIL, SPELLBOOK, GEAR, GW, GH, basicOf } from '../pixel/rules.js'; import * as Run from '../pixel/run.js'; import { TREE, TALENTS, whose, cost, before } from '../pixel/talents.js'; import { ICON } from '../pixel/art.js';
+import { play as autoplay, check } from './pixel-bot.mjs'; import { Fight, ABIL, SPELLBOOK, GEAR, GW, GH, basicOf } from '../pixel/rules.js'; import * as Run from '../pixel/run.js'; import { TREE, TALENTS, CLASS, whose, cost, before } from '../pixel/talents.js'; import { ICON } from '../pixel/art.js';
 const base = +(process.env.SEED || 1) * 1000;
-/** A plain player: the best attack in reach, no thought for later. Good enough to find crashes and to compare changes. */
-function autoplay(f, max = 25) {
-  while (!f.over && f.round <= max) {
-    for (const u of f.heroes) for (let turn = 0; turn < 3 && !f.over && !u.down && !u.acted; turn++) {
-      const seen = f.up.filter(h => h !== u); let best = null, bs = .5; const spots = [{ x: u.x, y: u.y }], R = u.stuck ? null : f.reach(u); if (R) for (const k in R.D) { const [x, y] = k.split(',').map(Number); if (R.ok(x, y) && !f.surf[k]) spots.push({ x, y }); }
-      const near = f.foes.length ? Math.min(...f.foes.map(e => Math.hypot(e.x - u.x, e.y - u.y))) : 99;
-      for (const ab of [...u.bar, 'seal']) { if (ab === 'ready' || f.blocked(u, ab)) continue; const A = ABIL[ab], goals = A.t === 'seal' ? [f.bell] : A.t === 'self' ? [u] : A.t === 'ally' || A.t === 'other' ? [...f.heroes] : f.foes;
-        for (const g of goals) for (const s of A.t === 'self' && ab !== 'whirl' ? [u] : spots) { const F = f.forecast(u, ab, g.x, g.y, s); if (!F.ok) continue; let v = 0; if (ab === 'seal') v = 14; else if (ab === 'potion') { const q = f.unit(F.hits[0].id); v = q.down ? 18 : q.hp < q.max * .35 ? 9 : 0; } else if (ab === 'cure') { const q = f.unit(F.hits[0].id); v = q.down ? 20 : (q.max - q.hp) > 12 ? 8 : 0; } else if (ab === 'miracle') { v = f.heroes.reduce((n, h) => n + (h.down ? 12 : Math.min(15, h.max - h.hp) * .4), 0) - 8; } else if (ab === 'haste') v = near < 6 ? 6 : 0; else if (ab === 'bless') v = near < 6 ? 5 : 0; else if (ab === 'mirror') v = near < 5 ? 5 : 0; else if (ab === 'turn' || ab === 'web' || ab === 'grease' || ab === 'sleep') v = F.hits.reduce((n, h) => n + (h.ally ? -5 : 3), 0) - 2; else if (ab === 'challenge') v = f.foes.filter(e => Math.hypot(e.x - u.x, e.y - u.y) < 5).length * 1.5; else for (const h of F.hits) { const q = f.unit(h.id), a = Math.min(q.hp, h.avg ?? (h.lo + h.hi) / 2) * (h.p / 100); v += h.ally ? -a * 2 : a + (a >= q.hp * .8 ? 3 : 0); }
-          v += f.shelter(s.x, s.y) * .3 - (s === spots[0] ? 0 : .1); if (v > bs) { bs = v; best = { ab, g, s }; } } }
-      if (best && f.doom && f.doom.tiles.some(p => p[0] === best.s.x && p[1] === best.s.y)) { const o = spots.find(s => !f.doom.tiles.some(p => p[0] === s.x && p[1] === s.y) && f.forecast(u, best.ab, best.g.x, best.g.y, s).ok); if (o) best.s = o; }
-      if (best) { if (best.s.x !== u.x || best.s.y !== u.y) f.move(u, best.s.x, best.s.y); if (!u.down && !f.over) f.use(u, best.ab, best.g.x, best.g.y) || f.use(u, 'ready'); check(f); continue; }
-      if (R) { const G = f.reach(u, 60, true); let b = null, bd = 1e9; const goal = f.goal === 'seal' ? f.bell : f.foes[0] || f.bell; for (const s of spots) { const d = Math.hypot(s.x - goal.x, s.y - goal.y) + (f.h[s.y][s.x] ? -1 : 0); if (d < bd) { bd = d; b = s; } } if (b && (b.x !== u.x || b.y !== u.y)) f.move(u, b.x, b.y); } if (!u.acted && !u.down) f.use(u, 'ready'); void seen;
-    }
-    f.endTurn(); check(f);
-  }
-  return f;
-}
-function check(f) {
-  const seen = new Set(); for (const u of f.units) { if (u.dead) continue; const k = u.x + ',' + u.y; assert.ok(u.x >= 0 && u.y >= 0 && u.x < GW && u.y < GH, 'inside the room'); assert.ok(!f.props[k], `${u.name} stands in a ${f.props[k]}`); assert.ok(!seen.has(k), 'two people on one square'); seen.add(k); assert.ok(u.hp >= 0 && u.hp <= u.max); assert.equal(u.hp === 0, u.down, u.name); }
-  for (const e of f.take()) assert.ok(e.e && e.snap);
-}
 const spellsFor = i => { const L = [...SPELLBOOK]; return Array.from({ length: 4 }, (_, k) => L.splice((i * 7 + k * 3) % L.length, 1)[0]); };
 
 test('three hundred random crypts can be walked, and every fight in them runs to an end', () => {
@@ -46,13 +25,13 @@ test('a shield bash pushes an enemy off a ledge', () => { const [f, H, a] = floo
 test('somebody who is ready strikes the first enemy that comes close', () => { const [f, H, a] = floor(['skel', 5, 1]); for (const h of f.heroes) if (h !== H.brannoc) h.hidden = 1; H.brannoc.x = 1; f.pct = () => true; f.use(H.brannoc, 'ready'); f.endTurn(); assert.ok(a.hp < a.max || a.dead); });
 test('haste gives a whole second turn, whether or not the first has been used', () => { const [f, H] = floor(['skel', 9, 9]); f.move(H.wren, 3, 2); f.use(H.wren, 'ready'); f.use(H.corvin, 'haste', 3, 2); assert.ok(!H.wren.acted && H.wren.left === H.wren.mv); H.corvin.acted = false; H.corvin.uses.haste = 1; f.use(H.corvin, 'haste', H.brannoc.x, H.brannoc.y); f.use(H.brannoc, 'ready'); assert.ok(!H.brannoc.acted); });
 test('three strikes on the bell win, and everybody down loses', () => { const [f, H] = floor(['skel', 0, 9]); f.props['10,0'] = 'bell'; f.h[0][10] = f.h[0][9] = 16; H.brannoc.x = 9; H.brannoc.y = 0; for (let i = 0; i < 3; i++) { H.brannoc.acted = false; assert.ok(f.use(H.brannoc, 'seal', 10, 0)); } assert.equal(f.over, 'won'); const [g] = floor(['skel', 5, 5]); for (const h of g.heroes) g.hurt(h, 99); assert.equal(g.over, 'lost'); });
-test('every find belongs to somebody and changes something', () => { for (const [k, G] of Object.entries(GEAR)) { const a = new Fight({ seed: 3 }), b = new Fight({ seed: 3, gear: [k] }), pick = f => { const u = f.heroes.find(h => h.kind === G.who); return JSON.stringify([u.ac, u.mv, u.hit, u.plus, u.fire, u.triple, u.regen, u.uses]); }; assert.notEqual(pick(a), pick(b), k); assert.ok(basicOf({ kind: G.who })); } });
+test('every find belongs to somebody and changes something', () => { for (const [k, G] of Object.entries(GEAR).filter(q => q[1].who)) { const a = new Fight({ seed: 3 }), b = new Fight({ seed: 3, gear: [k] }), pick = f => { const u = f.heroes.find(h => h.kind === G.who); return JSON.stringify([u.ac, u.mv, u.hit, u.plus, u.fire, u.triple, u.regen, u.uses]); }; assert.notEqual(pick(a), pick(b), k); assert.ok(basicOf({ kind: G.who })); } });
 
 // ---------- runs
 /** Plays a run to its end: a camp when hurt, otherwise wherever the dice say. */
 function journey(seed, cross, grow = true) {
   let R = Run.newRun(seed); for (let step = 0; step < 80 && R.stage !== 'done' && R.stage !== 'lost'; step++) {
-    if (cross) R = Run.load(JSON.stringify(R)); const hurt = Run.WHO.reduce((n, k) => n + R.hp[k] / Run.maxOf(R, k), 0) / 4; if (grow) for (let L; (L = Object.keys(TALENTS).filter(id => !Run.why(R, id))).length;) assert.ok(Run.learn(R, L[(seed * 31 + step * 17 + R.talents.length * 7) % L.length])); while (R.spells.length < Run.slots(R)) R.spells.push(SPELLBOOK.find(k => !R.spells.includes(k)));
+    if (cross) R = Run.load(JSON.stringify(R)); const hurt = Run.WHO.reduce((n, k) => n + R.hp[k] / Run.maxOf(R, k), 0) / 4; if (grow) for (let L; (L = Object.values(CLASS).flatMap(c => TREE[c].flat()).filter(id => !Run.why(R, id))).length;) assert.ok(Run.learn(R, L[(seed * 31 + step * 17 + R.talents.length * 7) % L.length])); while (R.spells.length < Run.slots(R)) R.spells.push(SPELLBOOK.find(k => !R.spells.includes(k)));
     if (R.stage === 'map') { const W = Run.ways(R); assert.ok(W.length, 'there is always a way on'); const score = i => { const k = R.map[i].k; return (k === 'camp' ? (1 - hurt) * 10 : k === 'smith' ? R.gold / 30 : k === 'vault' ? hurt * 5 - 2 : 2) + ((seed * 7 + step * 13 + R.map[i].lane * 5) % 10) / 5; }; assert.ok(Run.go(R, W.sort((a, b) => score(b) - score(a))[0])); }
     else if (R.stage === 'prep') { const f = Run.battle(R); autoplay(f, 40); if (f.over === 'won') Run.won(R, f); else Run.lose(R); }
     else if (R.stage === 'reward') { const i = Math.max(0, R.offers.findIndex(o => hurt < .6 && (o.k === 'salve' || o.k === 'potion'))); assert.ok(Run.take(R, i)); }
@@ -63,7 +42,7 @@ function journey(seed, cross, grow = true) {
   return R;
 }
 test('every talent can be reached, has a picture, and is paid for once', () => {
-  const all = Object.keys(TALENTS); assert.equal(all.length, 28); for (const id of all) { const T = TALENTS[id]; assert.ok(whose(id), id); assert.ok(ICON[T.icon || id], id + ' has no picture'); if (T.ab) assert.ok(ABIL[T.ab] && ICON[T.ab]); for (const a in T.says || {}) assert.ok(ABIL[a], a); }
+  const all = Object.values(CLASS).flatMap(c => TREE[c].flat()); assert.equal(all.length, 28); for (const id of all) { const T = TALENTS[id]; assert.ok(whose(id), id); assert.ok(ICON[T.icon || id], id + ' has no picture'); if (T.ab) assert.ok(ABIL[T.ab] && ICON[T.ab]); for (const a in T.says || {}) assert.ok(ABIL[a], a); }
   for (const id of all) { const R = Run.newRun(2); R.points = 9; const path = [id]; while (before(path[0]).length) path.unshift(before(path[0])[0]); if (path.length > 1) assert.ok(!Run.learn(R, id), 'not before what it rests on'); for (const q of path) assert.ok(Run.learn(R, q), q); assert.equal(R.points, 9 - path.reduce((n, q) => n + cost(q), 0)); assert.ok(!Run.learn(R, id)); if (path.length > 1) assert.ok(!Run.unlearn(R, path[0]), 'something rests on it'); for (const q of path.reverse()) assert.ok(Run.unlearn(R, q)); assert.deepEqual([R.points, R.talents, R.hp], [9, [], Run.newRun(2).hp]); }
   const R = Run.newRun(2); R.points = 20; for (const q of ['wall', 'ram', 'unbroken']) assert.ok(Run.learn(R, q)); assert.equal(Run.why(R, 'whirl'), 'Only one of these two');
 });
@@ -103,7 +82,7 @@ test("Isaude's talents", () => {
   [f, H, a] = wise(['smite'], ['prior', 1, 3]); f.use(H.isaude, 'smite', 1, 3); assert.ok(a.max - a.hp >= 7); [f, H] = wise(['miracle'], ['guard', 9, 9]); f.hurt(H.wren, 99); H.isaude.uses.miracle = 1; f.use(H.isaude, 'miracle'); assert.ok(!H.wren.down && H.wren.hp === 15);
   [f, H, a] = wise(['light'], ['guard', 5, 3]); H.wren.x = 5; H.wren.y = 4; H.isaude.uses.light = 1; f.use(H.isaude, 'light', 5, 3); assert.ok(a.hp < a.max && H.wren.hp === H.wren.max);
 });
-test('two hundred fights with everything learned that can be learned together run to an end', () => { for (let i = 0; i < 200; i++) { const T = Object.values(TREE).flatMap((t, j) => [...t[0], ...t[1], t[2][(i >> j) & 1]]), f = new Fight({ seed: base + i, depth: 2, talents: T, potions: 1, goal: ['seal', 'slay', 'prior'][i % 3], ...(i % 3 === 2 ? { pack: ['prior', 'ghoul', 'skel', 'archer'] } : {}) }); autoplay(f, 40); if (i % 20 === 0) assert.deepEqual(JSON.parse(JSON.stringify(Fight.from(JSON.parse(JSON.stringify(f))))), JSON.parse(JSON.stringify(f))); } });
+test('two hundred fights with everything learned that can be learned together run to an end', () => { for (let i = 0; i < 200; i++) { const T = Object.values(CLASS).map(c => TREE[c]).flatMap((t, j) => [...t[0], ...t[1], t[2][(i >> j) & 1]]), f = new Fight({ seed: base + i, depth: 2, talents: T, potions: 1, goal: ['seal', 'slay', 'prior'][i % 3], ...(i % 3 === 2 ? { pack: ['prior', 'ghoul', 'skel', 'archer'] } : {}) }); autoplay(f, 40); if (i % 20 === 0) assert.deepEqual(JSON.parse(JSON.stringify(Fight.from(JSON.parse(JSON.stringify(f))))), JSON.parse(JSON.stringify(f))); } });
 
 test('every map offers a choice at most steps, and every stop on it can be reached and left', () => {
   let forks = 0, steps = 0; for (let i = 0; i < 300; i++) { const N = Object.values(Run.newRun(base + i).map); for (const n of N) { if (n.l < Run.LAST) { assert.ok(n.to.length, 'a dead end'); steps++; if (n.to.length > 1) forks++; } if (n.l) assert.ok(N.some(m => m.to.includes(n.id)), 'nobody can get here'); for (const t of n.to) for (const m of N) if (m.l === n.l && m.lane > n.lane) for (const u of m.to) assert.ok(Number(u.split('-')[1]) >= Number(t.split('-')[1]), 'paths cross'); } for (const [l, k] of [[3, 'vault'], [4, 'camp'], [5, 'vault'], [7, 'camp']]) assert.ok(N.some(n => n.l === l && n.k === k), `no ${k} on step ${l}`); }

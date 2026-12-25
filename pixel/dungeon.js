@@ -1,0 +1,761 @@
+// The halls under the abbey: the plan of each level, the floor of each room, and who waits where. Plain data and no drawing.
+import * as Foes from './foes.js';
+import { GW, GH, GEAR, rng } from './rules.js';
+
+const N4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], N8 = [...N4, [1, 1], [1, -1], [-1, 1], [-1, -1]], SIDE = 'eswn';
+const inRoom = (x, y) => x >= 0 && y >= 0 && x < GW && y < GH, far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const intOf = r => n => Math.floor(r() * n);
+const shuffle = (r, list) => {
+  const L = [...list]; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L;
+};
+
+export const DEPTHS = 6;
+export const areaOf = depth => depth < 3 ? 'undercroft' : depth < 5 ? 'ossuary' : 'foundry';
+export const isBoss = depth => depth % 2 === 0;
+const LEVEL_NAME = ['The Upper Undercroft', 'The Lower Undercroft', 'The Bone Walks', "The Abbot's Ossuary", 'The Slag Halls', 'The Great Foundry'];
+const ROOM_NAME = {
+  undercroft: {
+    crypt: ['Crypt of the Lamplighters', 'The Weeping Crypt', 'Crypt of the Three Priors', 'The Hall of Urns', "The Novices' Crypt", 'The Cold Chapel',
+      'Crypt of the Gardeners',
+      'The Broken Choir', 'The Washing Room', 'Crypt of the Nameless', 'The Candle Store', 'The Crooked Crypt', 'The Long Sleep', 'The Listening Room'],
+    vault: ['The Alms Vault', 'The Reliquary', 'The Tithe Room', 'The Sealed Vestry'],
+    quiet: ['A Quiet Cell', 'The Dry Cistern', 'The Empty Chapel'], boss: ["The Prior's Chapel"],
+  },
+  ossuary: {
+    crypt: ['The Hall of Hands', 'The Ribbed Vault', 'The Choir of Skulls', 'The Sorting Room', 'The Bone Stacks', 'The Jawless Choir',
+      'The White Gallery', 'The Room of Names',
+      'The Marrow Chapel', 'The Knuckle Court', 'The Pale Refectory', 'The Counting House', 'The Last Wardrobe', 'The Room of Teeth'],
+    vault: ["The Abbot's Treasury", 'The Gilded Charnel', "The Bishop's Rest", 'The Ivory Vault'],
+    quiet: ["The Bone-Setter's Cell", 'A Forgotten Shrine', 'The Still Room'], boss: ["The Abbot's Choir"],
+  },
+  foundry: {
+    crypt: ['The Mould Room', 'The Bellows Hall', 'The Slag Pit', 'The Casting Floor', 'The Coal Vault', 'The Hammer Room', 'The Quenching Room',
+      'The Chain Loft', 'The Ash Court',
+      'The Cracked Bells', 'The Tuning Room', 'The Red Gallery', 'The Ore Store', 'The Clapper Hall'],
+    vault: ["The Founder's Strongroom", 'The Bronze Store', 'The Pattern Vault', 'The Silver Crucible'],
+    quiet: ['The Cold Furnace', "The Smiths' Rest", 'A Bricked-up Office'], boss: ['The Ninth Bell'],
+  },
+};
+
+// ---- rooms -------------------------------------------------------------------------------------------------------
+
+/** The square just inside a door, in room coordinates. The doors of a finished level carry it as `at`, because their own x and y belong to the level. */
+const doorstep = d => d.at || [Math.max(0, Math.min(GW - 1, d.x)), Math.max(0, Math.min(GH - 1, d.y))];
+/** A door of a level's room as `layRoom` and `place` want it: in the room's own coordinates, just outside of its floor. */
+export const doorIn = (room, door) => ({ x: door.x - room.x, y: door.y - room.y, side: door.side });
+
+/**
+ * Each room plan raises the floor and stands the large things in it. It is drawn once, facing one way, and mirrored by chance.
+ * `c.up` raises squares, `c.put` stands something on a free square (never in a doorway), `c.long` lays a tomb. It returns the square of the bell.
+ */
+const ROOMS = {
+  corner(c) {
+    const w = 3 + c.int(2); c.up(0, 0, w - 1, 2, 16); c.up(w, c.int(3), 0, 0, 8); c.up(c.int(w), 3, 0, 0, 8); return [w >> 1, 1];
+  },
+  dais(c) {
+    const x = 3 + c.int(2), y = 3, X = x + 2 + c.int(2), Y = y + 2 + c.int(2); c.up(x, y, X, Y, 16);
+    const mx = x + 1 + c.int(X - x - 1), my = y + 1 + c.int(Y - y - 1);
+    shuffle(c.r, [[mx, y - 1], [mx, Y + 1], [x - 1, my], [X + 1, my]]).slice(0, 2 + c.int(3)).forEach(p => c.up(...p, 0, 0, 8));
+    return [(x + X) >> 1, (y + Y) >> 1];
+  },
+  nave(c) {
+    c.up(3, 0, 7, 1, 16); c.up(4, 2, 6, 2, 8); const gap = 2 + c.int(2);
+    for (let y = 3; y < GH - 1; y += gap) { c.put(2, y, 'pillar'); c.put(8, y, 'pillar'); }
+    if (c.int(2)) for (const y of [5, 7]) { c.long(4, y, 1); c.put(6, y, 'barrel'); } return [5, 0];
+  },
+  tombs(c) {
+    c.up(0, 3, 1, 6, 16); c.up(2, 4, 2, 5, 8); const shift = c.int(2);
+    for (const y of [1, 3, 6, 8]) for (const x of [4 + shift, 7 + shift]) if (c.r() < .85) c.long(x, y, 1); return [0, 4 + c.int(2)];
+  },
+  sunken(c) {
+    c.up(0, 0, 10, 0, 8); c.up(0, 9, 10, 9, 8); c.up(0, 0, 0, 9, 8); c.up(10, 0, 10, 9, 8);
+    for (const p of [[5, 0], [5, 9]]) c.up(...p, p[0] + 1, p[1], 0); for (const p of [[0, 5], [10, 5]]) c.up(...p, p[0], p[1] + 1, 0);
+    c.up(0, 0, 2, 2, 16); if (c.int(2)) c.up(9, 8, 10, 9, 16);
+    for (const [x, y] of [[3, 7], [8, 2], [8, 7]]) c.put(x, y, 'pillar'); return [1, 1];
+  },
+  barricade(c) {
+    c.up(0, 3, 2, 6, 16); c.up(3, 4 + c.int(2), 0, 0, 8); c.up(c.int(3), 7, 0, 0, 8);
+    for (const x of [5, 8]) {
+      const a = c.int(9), b = (a + 4 + c.int(3)) % 10;
+      for (let y = 0; y < GH; y++) if (![a, a + 1, b, b + 1].includes(y)) c.put(x, y, c.r() < .7 ? 'barrel' : 'pillar');
+    }
+    return [1, 4 + c.int(2)];
+  },
+  gallery(c) {
+    if (c.int(2)) {
+      c.up(0, 0, 1, 9, 16); for (const y of [1 + c.int(2), 7 + c.int(2)]) c.up(2, y, 0, 0, 8); const x = 4 + c.int(2);
+      for (const y of [1, 4, 7]) c.put(x, y, 'pillar'); return [0, 4 + c.int(2)];
+    }
+    c.up(0, 0, 10, 1, 16); c.up(1 + c.int(2), 2, 0, 0, 8); c.up(8 + c.int(2), 2, 0, 0, 8); if (c.int(2)) c.up(5, 2, 0, 0, 8);
+    const y = 4 + c.int(2); for (const x of [2, 5, 8]) c.put(x, y, 'pillar'); return [4 + c.int(3), 0];
+  },
+  twins(c) {
+    c.up(0, 0, 2, 2, 16); c.up(8, 7, 10, 9, 16);
+    for (const p of [[3, c.int(3)], [c.int(3), 3], [7, 7 + c.int(3)], [8 + c.int(3), 6]]) c.up(...p, 0, 0, 8);
+    c.put(5, 4 + c.int(2), 'pillar'); return [1, 1];
+  },
+  terraces(c) {
+    let a = 2, b = 4;
+    for (let x = 0; x < GW; x++) {
+      if (x % 2 === 0) { a = Math.max(1, Math.min(2, a + c.int(3) - 1)); b = Math.max(a + 1, Math.min(4, b + c.int(3) - 1)); }
+      c.up(x, 0, x, b, 8); c.up(x, 0, x, a, 16);
+    }
+    for (const x of [2, 8]) c.put(x, 6 + c.int(2), 'pillar'); return [3 + c.int(5), 0];
+  },
+  causeway(c) {
+    c.up(5, 0, 5, 9, 8); c.up(0, 4, 10, 4, 8); c.up(4, 3, 6, 5, 16);
+    for (const [x, y] of [[2, 2], [8, 2], [2, 7], [8, 7]]) if (c.r() < .8) c.put(x, y, c.r() < .6 ? 'pillar' : 'barrel'); return [5, 4];
+  },
+  bridge(c) {
+    const gap = 2 + c.int(2); c.up(0, 4, 10, 5, 16); c.up(gap, 4, gap + 1, 5, 0);
+    for (const y of [3, 6]) { c.up(c.int(gap), y, 0, 0, 8); c.up(gap + 3 + c.int(3), y, 0, 0, 8); } c.up(9, c.int(2) ? 3 : 6, 0, 0, 8);
+    return [7, 4 + c.int(2)];
+  },
+  bays(c) {
+    c.up(4, 0, 6, 1, 16); c.up(5, 2, 0, 0, 8);
+    for (const x of [3, 7]) { c.put(x, 0, 'pillar'); c.put(x, 1, 'pillar'); c.put(x, 9, 'pillar'); c.long(x, 7, 0); } c.long(0, 4, 1);
+    c.long(9, 4, 1); return [5, 0];
+  },
+  altar(c) {
+    c.up(3, 2, 7, 7, 8); c.up(4, 3, 6, 6, 16); for (const [x, y] of [[1, 1], [9, 1], [1, 8], [9, 8], [1, 4], [9, 5]]) c.put(x, y, 'pillar');
+    return [5, 4 + c.int(2)];
+  },
+  slope(c) {
+    const n = 3 + c.int(2); for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (x + y <= n + 2) c.up(x, y, 0, 0, x + y <= n ? 16 : 8);
+    for (const [x, y] of [[8, 1], [6, 4], [3, 7]]) c.put(x, y, 'pillar'); return [1, 1];
+  },
+  balconies(c) {
+    if (c.int(2)) {
+      for (const [y, s] of [[0, 2], [8, 7]]) { c.up(1, y, 9, y + 1, 16); c.up(2 + c.int(2), s, 0, 0, 8); c.up(7 + c.int(2), s, 0, 0, 8); }
+      c.long(3, 4 + c.int(2), 1); c.long(6, 4 + c.int(2), 1); return [4 + c.int(3), 0];
+    }
+    c.up(0, 1, 1, 8, 16); c.up(9, 1, 10, 8, 16);
+    for (const p of [[2, 2 + c.int(2)], [2, 6 + c.int(2)], [8, 2 + c.int(2)], [8, 6 + c.int(2)]]) c.up(...p, 0, 0, 8);
+    c.long(5, 2 + c.int(2), 0); c.long(5, 6, 0); return [0, 4 + c.int(2)];
+  },
+  towers(c) {
+    for (const [x, y] of [[1, 1], [8, 2 + c.int(2)], [4 + c.int(2), 7]]) {
+      c.up(x, y, x + 1, y + 1, 16); const [i, j] = N4[c.int(4)];
+      c.up(i > 0 ? x + 2 : i < 0 ? x - 1 : x + c.int(2), j > 0 ? y + 2 : j < 0 ? y - 1 : y + c.int(2), 0, 0, 8);
+    }
+    c.put(4 + c.int(2), 3 + c.int(2), 'pillar'); return [1, 1];
+  },
+};
+export const ROOM_PLANS = Object.keys(ROOMS);
+/** A boss needs space to be walked round in, and so does the party. */
+const BOSS_ROOMS = ['dais', 'nave', 'terraces', 'causeway', 'altar', 'bridge', 'sunken'];
+/** How many pillars, tombs and barrels each area has, as [fewest, most]. */
+const GOODS = { undercroft: [[2, 3], [2, 3], [2, 3]], ossuary: [[2, 4], [3, 4], [0, 2]], foundry: [[2, 3], [0, 1], [4, 6]] };
+
+/** Which squares of a floor cannot be stood on. */
+const solidOf = floor => {
+  const L = new Uint8Array(GW * GH); for (const k in floor.props) { const [x, y] = k.split(','); L[y * GW + +x] = 1; } return L;
+};
+/** Steps from a square to every other square of the floor, as a list by y * GW + x, with -1 where nobody can walk to. */
+function steps(floor, [x, y], solid = solidOf(floor)) {
+  const D = new Int16Array(GW * GH).fill(-1), todo = [[x, y]]; D[y * GW + x] = 0;
+  for (const [a, b] of todo) for (const [i, j] of N4) {
+    const X = a + i, Y = b + j, k = Y * GW + X;
+    if (!inRoom(X, Y) || solid[k] || D[k] >= 0 || Math.abs(floor.h[Y][X] - floor.h[b][a]) > 8) continue; D[k] = D[b * GW + a] + 1;
+    todo.push([X, Y]);
+  }
+  return D;
+}
+const walked = D => { const L = []; D.forEach((n, i) => { if (n >= 0) L.push([i % GW, Math.floor(i / GW)]); }); return L; };
+
+function sketch(r, plan, { area, goal, doors }) {
+  const int = intOf(r), fx = int(2), fy = int(2), X = x => fx ? GW - 1 - x : x, Y = y => fy ? GH - 1 - y : y;
+  const h = Array.from({ length: GH }, () => Array(GW).fill(0)), props = {}, kept = new Set();
+  for (const d of doors) {
+    const [x, y] = doorstep(d), i = Math.sign(x - d.x), j = Math.sign(y - d.y);
+    for (const [a, b] of [[0, 0], [i, j], [2 * i, 2 * j], [j, i], [-j, -i]]) kept.add([x + a, y + b].join());
+  }
+  const free = (x, y) => inRoom(x, y) && !props[[x, y]] && !kept.has([x, y].join());
+  const long = (x, y, flat) => {
+    const X2 = x + (flat ? 1 : 0), Y2 = y + (flat ? 0 : 1); if (!free(x, y) || !free(X2, Y2) || h[y][x] || h[Y2][X2]) return false;
+    props[[x, y]] = flat ? 'tombx' : 'tomby'; props[[X2, Y2]] = 'tomb2'; return true;
+  };
+  const c = {
+    r, int,
+    up(x0, y0, x1, y1, v) {
+      for (let y = y0; y <= Math.max(y0, y1); y++) for (let x = x0; x <= Math.max(x0, x1); x++) if (inRoom(x, y)) h[Y(y)][X(x)] = v;
+    },
+    put(x, y, k) { x = X(x); y = Y(y); if (free(x, y) && !h[y][x]) props[[x, y]] = k; },
+    long(x, y, flat) { long(fx && flat ? X(x + 1) : X(x), fy && !flat ? Y(y + 1) : Y(y), flat); },
+  };
+  let bell = ROOMS[plan](c); bell = { x: X(bell[0]), y: Y(bell[1]) };
+  // A ledge that runs past a door has a gap in it there.
+  for (const d of doors) { const [x, y] = doorstep(d); if (h[y][x] === 8) h[y][x] = 0; }
+  if (goal) props[[bell.x, bell.y]] = goal === 'slay' ? 'chest' : 'bell';
+  const [P, T, B] = GOODS[area].map(([a, b]) => a + int(b - a + 1)), count = f => Object.values(props).filter(f).length;
+  const stone = p => p && p !== 'barrel' && p !== 'bell' && p !== 'chest', step = (x, y) => N4.some(([a, b]) => h[y + b]?.[x + a] === 8);
+  const roomy = (x, y) => free(x, y) && !h[y][x] && !step(x, y) && !N8.some(([a, b]) => stone(props[[x + a, y + b]]));
+  const scatter = (n, f) => { for (let t = 0; n > 0 && t < 120; t++) if (f(int(GW), int(GH))) n--; };
+  scatter(P - count(k => k === 'pillar'), (x, y) => roomy(x, y) && (props[[x, y]] = 'pillar'));
+  scatter(T - count(k => k === 'tombx' || k === 'tomby'), (x, y) => {
+    const flat = int(2); return roomy(x, y) && roomy(x + flat, y + 1 - flat) && long(x, y, flat);
+  });
+  scatter(B - count(k => k === 'barrel'), (x, y) => free(x, y) && !h[y][x] && !step(x, y) && (props[[x, y]] = 'barrel'));
+  return { h, props, bell: goal ? bell : null, plan };
+}
+
+/** Whether a floor can be used: nobody shut in, the bell within reach, and space for both sides at every door. */
+function sound(floor, doors) {
+  const { h, props, bell } = floor; if (doors.some(d => { const [x, y] = doorstep(d); return h[y][x] || props[[x, y]]; })) return false;
+  const solid = solidOf(floor), open = []; solid.forEach((n, i) => { if (!n) open.push([i % GW, Math.floor(i / GW)]); });
+  if (open.length < 78) return false;
+  if (walked(steps(floor, open[0], solid)).length !== open.length) return false;
+  if (bell && (h[bell.y][bell.x] !== 16 || !N8.some(([a, b]) => (h[bell.y + b]?.[bell.x + a] ?? 0) >= 8 && !props[[bell.x + a, bell.y + b]]))) return false;
+  if (open.filter(([x, y]) => h[y][x] === 16).length < 3) return false;
+  return doors.every(d => { const S = spots(floor, d); return S.home.length === 4 && S.rise.length && S.lairs.length >= 12; });
+}
+
+/** Where people can stand when the party comes in by `door`. */
+function spots(floor, door, gap = 5) {
+  const at = doorstep(door), D = steps(floor, at), all = walked(D), n = p => D[p[1] * GW + p[0]], high = ([x, y]) => floor.h[y][x], home = [];
+  const near = all.filter(p => high(p) < 16 && n(p) < 6).sort((a, b) => (n(a) + high(a) / 5 + far(a, at) / 10) - (n(b) + high(b) / 5 + far(b, at) / 10));
+  for (const p of near) if (home.length < 4 && home.every(q => Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])) > 1)) home.push(p);
+  const away = all.filter(p => home.every(q => far(p, q) >= gap));
+  // The fight draws its dark doorway in one of the two walls at the back, so the risen have to come from there.
+  const rise = away.filter(p => !high(p) && ((p[0] === 0 && p[1] > 0 && p[1] < GH - 1) || (p[1] === 0 && p[0] > 0 && p[0] < GW - 1)));
+  return { home, rise, lairs: away };
+}
+
+/**
+ * The floor of one room. `doors` are in room coordinates (see `doorIn`). `goal` is null for a room without a fight. `avoid` names plans that the
+ * level has already used.
+ */
+export function layRoom(r, { area = 'undercroft', goal = 'seal', doors = [], avoid = [] } = {}) {
+  const names = shuffle(r, goal === 'prior' ? BOSS_ROOMS : ROOM_PLANS);
+  const order = [...names.filter(n => !avoid.includes(n)), ...names.filter(n => avoid.includes(n))];
+  for (let round = 0; round < 6; round++) for (const plan of order) for (let i = 0; i < 24; i++) {
+    const f = sketch(r, plan, { area, goal, doors }); if (sound(f, doors)) return f;
+  }
+  throw new Error('No floor fits these doors: ' + JSON.stringify(doors));
+}
+
+/**
+ * Who stands where when the party comes in by `door`, which is one of the room's own doors, or a place in room coordinates.
+ * `doors` may name all doors of the room, so that the risen come through a real one if they can.
+ */
+export function place(floor, door, pack, r, doors = []) {
+  let S = spots(floor, door);
+  for (let gap = 4.5; gap > 2 && (S.lairs.length <= pack.length || !S.rise.length); gap -= .5) S = spots(floor, door, gap);
+  const at = doorstep(door), real = S.rise.filter(p => doors.some(d => String(doorstep(d)) === String(p)));
+  const remote = S.rise.sort((a, b) => far(b, at) - far(a, at)).slice(0, 4);
+  const rise = shuffle(r, real.length ? real : remote)[0];
+  const mix = shuffle(r, S.lairs.filter(p => String(p) !== String(rise))), take = i => mix.splice(i < 0 ? 0 : i, 1)[0], high = p => floor.h[p[1]][p[0]] === 16;
+  const lairs = Array(pack.length), who = k => Foes.FOES?.[k] || {};
+  const turn = pack.map((k, i) => i).sort((a, b) => (who(pack[b]).boss || 0) - (who(pack[a]).boss || 0));
+  for (const i of turn) {
+    const foe = who(pack[i]);
+    if (foe.boss && floor.bell) {
+      const by = p => far(p, [floor.bell.x, floor.bell.y]); lairs[i] = take(mix.indexOf([...mix].sort((a, b) => by(a) - by(b))[0]));
+    } else lairs[i] = take(mix.findIndex(p => high(p) === !!(foe.range || pack[i] === 'archer')));
+  }
+  return { home: S.home, lairs, door: rise };
+}
+
+// ---- plans of a level ----------------------------------------------------------------------------------------------
+
+/** Thrown when a plan has run out of space. The level is then started again. */
+class Stuck extends Error {}
+const SIZE = 120;
+
+/**
+ * Digs halls and rooms out of solid rock. Halls belong to zones. Halls of different zones never touch, so the only way from one zone to the next is
+ * through a room.
+ * That is what makes it impossible to reach the stairs without a fight, however the halls happen to run.
+ */
+class Dig {
+  constructor(r) {
+    this.r = r; this.int = intOf(r); this.flip = r() < .5; [this.w, this.h] = this.flip ? [GH, GW] : [GW, GH];
+    this.hall = new Int8Array(SIZE * SIZE).fill(-1); this.shut = new Uint8Array(SIZE * SIZE); this.by = new Uint16Array(SIZE * SIZE);
+    this.rooms = []; this.marks = []; this.last = null; this.entry = null;
+  }
+  i(x, y) { return y * SIZE + x; }
+  zone(x, y) { return this.hall[this.i(x, y)]; }
+  /** Whether zone `z` may be dug here. */
+  can(x, y, z) { return x > 2 && y > 2 && x < SIZE - 3 && y < SIZE - 3 && !this.shut[this.i(x, y)] && !(this.by[this.i(x, y)] & ~(1 << z)); }
+  dig(x, y, z) {
+    if (!this.can(x, y, z)) throw new Stuck(); this.hall[this.i(x, y)] = z;
+    for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) this.by[this.i(x + i, y + j)] |= 1 << z;
+  }
+  stroke(z, points, wide = 1) {
+    for (let n = 1; n < points.length; n++) {
+      const [x0, y0] = points[n - 1], [x1, y1] = points[n], dx = Math.sign(x1 - x0), dy = Math.sign(y1 - y0);
+      const len = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+      for (let i = 0; i <= len; i++) for (let k = 0; k < wide; k++) this.dig(x0 + dx * i + (dy ? k : 0), y0 + dy * i + (dx ? k : 0), z);
+    }
+  }
+  cells(z) {
+    const L = [];
+    for (let i = 0; i < this.hall.length; i++) if (this.hall[i] >= 0 && (z === undefined || this.hall[i] === z)) L.push([i % SIZE, Math.floor(i / SIZE)]);
+    return L;
+  }
+  fits(x, y) {
+    if (x < 5 || y < 5 || x + this.w > SIZE - 5 || y + this.h > SIZE - 5) return false;
+    if (this.rooms.some(R => x <= R.x + this.w && R.x <= x + this.w && y <= R.y + this.h && R.y <= y + this.h)) return false;
+    for (let j = -1; j <= this.h; j++) for (let i = -1; i <= this.w; i++) if (this.zone(x + i, y + j) >= 0) return false; return true;
+  }
+  room(x, y) {
+    x = Math.round(x); y = Math.round(y); if (!this.fits(x, y)) throw new Stuck();
+    for (let j = -1; j <= this.h; j++) for (let i = -1; i <= this.w; i++) this.shut[this.i(x + i, y + j)] = 1;
+    const R = { n: this.rooms.length, x, y, doors: [] }; this.rooms.push(R); return R;
+  }
+  /** A room with its middle about here. */
+  about(cx, cy, spread = 2) {
+    for (let t = 0; t < 40; t++) {
+      const x = Math.round(cx - this.w / 2 + (this.r() * 2 - 1) * spread), y = Math.round(cy - this.h / 2 + (this.r() * 2 - 1) * spread);
+      if (this.fits(x, y)) return this.room(x, y);
+    }
+    throw new Stuck();
+  }
+  /** Places for a door: the wall square, the hall square outside it, and what it costs to choose it. */
+  gaps(R, z, side) {
+    const L = [], add = (x, y, d, len, k) => {
+      const [dx, dy] = N4[d], X = x + dx, Y = y + dy;
+      if ((side !== undefined && side !== d) || !this.can(X, Y, z) || R.doors.some(q => Math.abs(q.x - x) + Math.abs(q.y - y) < 5)) return;
+      L.push({ x, y, d, X, Y, cost: Math.round(Math.abs(k - (len - 1) / 2)) + (R.doors.some(q => q.d === d) ? 14 : 0) + this.int(7) });
+    };
+    for (let i = 1; i < this.w - 1; i++) { add(R.x + i, R.y - 1, 3, this.w, i); add(R.x + i, R.y + this.h, 1, this.w, i); }
+    for (let j = 1; j < this.h - 1; j++) { add(R.x - 1, R.y + j, 2, this.h, j); add(R.x + this.w, R.y + j, 0, this.h, j); } return L;
+  }
+  /** Digs the best way from one of `from` to a square that `done` accepts, liking straight halls that keep their distance from others. */
+  way(from, z, done) {
+    const best = new Map(), heap = [], push = n => {
+      let i = heap.push(n) - 1;
+      while (i) { const p = (i - 1) >> 1; if (heap[p].c <= heap[i].c) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; }
+    };
+    const pop = () => {
+      const top = heap[0], end = heap.pop();
+      if (heap.length) {
+        heap[0] = end;
+        for (let i = 0; ;) {
+          let m = i; for (const k of [2 * i + 1, 2 * i + 2]) if (k < heap.length && heap[k].c < heap[m].c) m = k; if (m === i) break;
+          [heap[m], heap[i]] = [heap[i], heap[m]]; i = m;
+        }
+      }
+      return top;
+    };
+    for (const f of from) push({ c: f.cost * 2, x: f.X, y: f.Y, d: f.d, from: null, gap: f });
+    while (heap.length) {
+      const n = pop(), key = this.i(n.x, n.y) * 4 + n.d; if (best.has(key)) continue; best.set(key, 1); const end = done(n.x, n.y);
+      if (end) {
+        const path = []; for (let q = n; q; q = q.from) path.unshift([q.x, q.y]); for (const [x, y] of path) this.dig(x, y, z);
+        return { gap: n.gap, path, end };
+      }
+      if (n.c > 260) break;
+      for (let d = 0; d < 4; d++) {
+        if ((d + 2) % 4 === n.d) continue; const x = n.x + N4[d][0], y = n.y + N4[d][1]; if (!this.can(x, y, z)) continue;
+        const beside = this.zone(x, y) < 0 && this.by[this.i(x, y)] ? 5 : 0;
+        push({ c: n.c + 2 + beside + (d === n.d ? 0 : 7), x, y, d, from: n, gap: n.gap });
+      }
+    }
+    throw new Stuck();
+  }
+  door(R, gap, z) { R.doors.push({ x: gap.x, y: gap.y, d: gap.d, z, X: gap.X, Y: gap.Y }); }
+  /** Opens a door in a room and joins it to the halls of a zone that has some already. */
+  join(R, z, side) { const W = this.way(this.gaps(R, z, side), z, (x, y) => this.zone(x, y) === z); this.door(R, W.gap, z); return W; }
+  /** Joins two rooms by a hall of their own. */
+  link(A, B, z) {
+    const T = this.gaps(B, z), W = this.way(this.gaps(A, z), z, (x, y) => T.find(t => t.X === x && t.Y === y)); this.door(A, W.gap, z);
+    this.door(B, W.end, z); return W;
+  }
+  /** The next room after `A`, beyond a hall of zone `z`, on one of the sides in `dirs`. */
+  onward(A, z, dirs = [0, 1, 2, 3]) {
+    for (const d of shuffle(this.r, dirs)) for (let t = 0; t < 12; t++) {
+      const [dx, dy] = N4[d], gap = 3 + this.int(5), slip = this.int(15) - 7, x = A.x + dx * (this.w + gap) + (dx ? 0 : slip);
+      const y = A.y + dy * (this.h + gap) + (dy ? 0 : slip);
+      if (!this.fits(x, y)) continue;
+      const B = this.room(x, y); this.link(A, B, z); return B;
+    }
+    throw new Stuck();
+  }
+  /** One more room somewhere beside the halls of a zone. */
+  extra(z) {
+    const L = this.cells(z); for (let t = 0; t < 60 && L.length; t++) {
+      const [x, y] = L[this.int(L.length)], d = this.int(4), [dx, dy] = N4[d], gap = 2 + this.int(4);
+      const X = Math.round(dx ? x + (dx > 0 ? gap : -gap - this.w + 1) : x - this.int(this.w));
+      const Y = Math.round(dy ? y + (dy > 0 ? gap : -gap - this.h + 1) : y - this.int(this.h));
+      if (!this.fits(X, Y)) continue; const R = this.room(X, Y); this.join(R, z); return R;
+    }
+    throw new Stuck();
+  }
+  /** Steps through halls of one zone from a square, or from several. */
+  walk(starts, z) {
+    const D = new Map(starts.map(([x, y]) => [this.i(x, y), 0])), todo = [...starts];
+    for (const [x, y] of todo) for (const [a, b] of N4) {
+      const k = this.i(x + a, y + b); if (this.hall[k] === z && !D.has(k)) { D.set(k, D.get(this.i(x, y)) + 1); todo.push([x + a, y + b]); }
+    }
+    return D;
+  }
+  /** A short cut between two parts of a zone that are close together but a long walk apart. */
+  loop(z) {
+    const L = shuffle(this.r, this.cells(z)).slice(0, 80); for (const [x, y] of L) for (let d = 0; d < 4; d++) {
+      const [dx, dy] = N4[d], path = []; let X = x + dx, Y = y + dy;
+      while (path.length < 15 && this.zone(X, Y) < 0 && this.can(X, Y, z) && this.zone(X + dy, Y + dx) < 0 && this.zone(X - dy, Y - dx) < 0) {
+        path.push([X, Y]); X += dx; Y += dy;
+      }
+      if (path.length < 3 || this.zone(X, Y) !== z || (this.walk([[x, y]], z).get(this.i(X, Y)) ?? 0) < path.length + 18) continue;
+      for (const p of path) this.dig(...p, z); return true;
+    } return false;
+  }
+  /** Whether a square can be dug as the next one of a passage that leads nowhere else. `prev` is where it comes from. */
+  lone(x, y, z, [px, py]) {
+    if (this.zone(x, y) >= 0 || !this.can(x, y, z)) return false; const dx = x - px, dy = y - py;
+    for (const [a, b] of [[dx, dy], [dy, dx], [-dy, -dx], [dx + dy, dy + dx], [dx - dy, dy - dx]]) if (this.zone(x + a, y + b) >= 0) return false;
+    return true;
+  }
+  /** A way for a dead end of `len` squares off zone `z`, perhaps round a corner, or null. Nothing is dug yet. */
+  spur(z, len, from = this.cells(z)) {
+    for (let t = 0; t < 150 && from.length; t++) {
+      const at = from[this.int(from.length)], first = this.int(4); let d = first, p = at;
+      const path = [], bend = len > 3 && this.int(2) ? 2 + this.int(len - 3) : 99; if (this.nearDoor(...at, 1)) continue;
+      while (path.length < len) {
+        if (path.length === bend) d = (d + (this.int(2) ? 1 : 3)) % 4; const q = [p[0] + N4[d][0], p[1] + N4[d][1]];
+        if (!this.lone(...q, z, p)) break; path.push(q); p = q;
+      }
+      if (path.length === len) return { at, path };
+    } return null;
+  }
+  nearDoor(x, y, n) { return this.rooms.some(R => R.doors.some(q => Math.abs(q.X - x) + Math.abs(q.Y - y) <= n)); }
+  mark(k, x, y, o = {}) { this.marks.push({ k, x, y, ...o }); }
+  taken(x, y, n = 1) { return this.marks.some(m => Math.abs(m.x - x) + Math.abs(m.y - y) <= n); }
+  /** A dead end with something at the end of it. */
+  nook(z, len, k) {
+    const S = this.spur(z, len) || this.spur(z, 1); if (!S || this.taken(...S.path[0], 2)) return false;
+    for (const p of S.path) this.dig(...p, z); this.mark(k, ...S.path.at(-1)); return true;
+  }
+  /** A small open place where halls meet or bend. */
+  widen(z) {
+    for (let t = 0; t < 30; t++) {
+      const L = this.cells(z), [x, y] = L[this.int(L.length)], all = [[0, 0], ...N8].map(([i, j]) => [x + i, y + j]);
+      if (all.every(p => this.can(...p, z))) { for (const p of all) this.dig(...p, z); return; }
+    }
+  }
+}
+
+const C = SIZE / 2;
+/** The plans. Each one digs its halls and rooms, leaves the way in to zone 0, and names the last room before the stairs. */
+const PLANS = {
+  // A hall runs all the way round one room in the middle.
+  ring(b) {
+    const w = b.w + 5 + b.int(5), h = b.h + 5 + b.int(5), x = C - (w >> 1), y = C - (h >> 1);
+    b.stroke(0, [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]]); const M = b.about(x + w / 2 + .5, y + h / 2 + .5, 1);
+    b.join(M, 0); if (b.int(3)) b.join(M, 0);
+    const out = d => {
+      const [dx, dy] = N4[d];
+      return b.about(C + dx * (w / 2 + b.w / 2 + 4) + dy * (b.int(13) - 6), C + dy * (h / 2 + b.h / 2 + 4) + dx * (b.int(13) - 6), 1);
+    }, [p, q, s] = shuffle(b.r, [0, 1, 2, 3]);
+    const G = out(p); b.join(G, 0); const H = out(q); b.join(H, 0); b.last = b.onward(G, 1, [p, q]); if (b.int(2)) b.join(H, 1);
+    else if (b.int(2)) b.join(out(s), 0);
+  },
+  // Everything meets in one open place, held up by piers.
+  hub(b) {
+    const s = 3 + b.int(2);
+    for (let y = -s; y <= s; y++) for (let x = -s; x <= s; x++) {
+      const i = Math.abs(x), j = Math.abs(y); if (!(i === 2 && j === 2) && i + j < s * 2 - 1) b.dig(C + x, C + y, 0);
+    }
+    const D = shuffle(b.r, [0, 1, 2, 3]), arm = (d, len) => {
+      const [dx, dy] = N4[d], slip = b.int(9) - 4;
+      const R = b.about(C + dx * (s + len + b.w / 2) + dy * slip, C + dy * (s + len + b.h / 2) + dx * slip, 1); b.join(R, 0); return R;
+    };
+    const G = arm(D[0], 4 + b.int(5)), H = arm(D[1], 4 + b.int(5)); arm(D[2], 4 + b.int(7)); const [dx, dy] = N4[D[3]];
+    b.stroke(0, [[C + dx * s, C + dy * s], [C + dx * (s + 9), C + dy * (s + 9)]]); b.entry = [C + dx * (s + 9), C + dy * (s + 9)];
+    b.last = b.onward(G, 1, [D[0], D[1]]); if (b.int(2)) b.join(H, 1); else b.extra(0);
+  },
+  // One long, wide gallery with rooms on both sides, and a narrow way behind them.
+  gallery(b) {
+    const len = 3 * (b.w + 3) + b.int(6), x = C - (len >> 1); b.stroke(0, [[x, C], [x + len, C]], 2); const up = [], n = 3;
+    for (let i = 0; i < n; i++) { const R = b.about(x + (i + .5) * len / n, C - b.h / 2 - 2 - b.int(3), .8); b.join(R, 0, 1); up.push(R); }
+    for (const i of shuffle(b.r, [0, 1, 2]).slice(0, 1 + b.int(2))) b.join(b.about(x + (i + .5) * len / n, C + b.h / 2 + 4 + b.int(3), 1.5), 0, 3);
+    const G = b.int(2) ? 0 : 2, L = b.about(x + (G ? .7 + b.r() : 1.3 + b.r()) * len / n, C - b.h * 1.5 - 9, 2); b.link(up[G], L, 1);
+    b.last = L; if (b.int(2)) b.join(up[1], 1); b.entry = null;
+  },
+  // Two long halls cross. The rooms stand in the corners and open on both.
+  crossroads(b) {
+    const a = b.w + 4 + b.int(5), c = b.h + 4 + b.int(5); b.stroke(0, [[C - a, C], [C + a, C]], 1 + b.int(2));
+    b.stroke(0, [[C, C - c], [C, C + c]], 1 + b.int(2));
+    const Q = shuffle(b.r, [[1, 1], [1, -1], [-1, 1], [-1, -1]]).slice(0, 3 + b.int(2)).map(([i, j]) => {
+      const R = b.about(C + i * (b.w / 2 + 4) + .5, C + j * (b.h / 2 + 4) + .5, 1.5); b.join(R, 0, i > 0 ? 2 : 0);
+      if (b.r() < .65) b.join(R, 0, j > 0 ? 3 : 1); return R;
+    });
+    const d = b.int(4), [dx, dy] = N4[d], G = b.about(C + dx * (a + b.w / 2 + 3), C + dy * (c + b.h / 2 + 3), 1); b.join(G, 0, (d + 2) % 4);
+    b.last = b.onward(G, 1, [d, (d + 1) % 4, (d + 3) % 4]); if (!b.int(3)) b.join(Q[0], 1); b.entry = [C - dx * a, C - dy * c];
+  },
+  // Twice there are two ways on, each through a room of its own.
+  choices(b) {
+    const gap = b.h + 6 + b.int(4), y0 = C - gap / 2, y1 = C + gap / 2, step = b.w + 8 + b.int(3), x = C - step * 1.2;
+    b.stroke(0, [[x - step / 2 | 0, y0 | 0], [x - step / 2 | 0, y1 | 0]], 1 + b.int(2));
+    const A = b.about(x + 2, y0, 1), B = b.about(x + 2, y1, 1); b.join(A, 0); b.join(B, 0); const m = Math.round(x + step / 2 + 2);
+    b.stroke(1, [[m, y0 | 0], [m, y1 | 0]]); b.join(A, 1); b.join(B, 1);
+    const D = b.about(x + step + 4, y0, 1), E = b.about(x + step + 4, y1, 1); b.join(D, 1); b.join(E, 1); b.last = b.onward(D, 2, [0]); b.join(E, 2);
+  },
+  // Room after room, with passages that branch off between them.
+  procession(b) {
+    let d = b.int(4), R = b.room(C - 5, C - 5); const [dx, dy] = N4[d], X = C - dx * (b.w / 2 + 8), Y = C - dy * (b.h / 2 + 8);
+    b.stroke(0, [[X, Y], [X - dx * 8, Y - dy * 8]].map(p => p.map(Math.round))); b.join(R, 0);
+    const turn = b.int(2) ? 1 : 3;
+    for (let z = 1; z < 4; z++) { R = b.onward(R, z, [d, (d + turn) % 4]); if (b.int(2)) d = (d + turn) % 4; } b.last = R;
+    b.extra(b.int(3)); if (b.int(2)) b.extra(1 + b.int(2));
+  },
+  // Two long halls side by side with rungs between them, and rooms between the rungs.
+  ladder(b) {
+    const n = 2 + b.int(2), step = b.w + 5, len = n * step, x = C - (len >> 1), y = C - ((b.h + 5) >> 1), Y = y + b.h + 5 + b.int(3);
+    b.stroke(0, [[x, y], [x + len, y]]); b.stroke(0, [[x, Y], [x + len, Y]], 1 + b.int(2));
+    for (let i = 0; i <= n; i++) b.stroke(0, [[x + i * step, y], [x + i * step, Y]]);
+    for (let i = 0; i < n; i++) {
+      const R = b.about(x + (i + .5) * step + .5, (y + Y) / 2 + .5, 1); const s = b.int(2); b.join(R, 0, s ? 1 : 3);
+      if (b.int(2)) b.join(R, 0, s ? 3 : 1);
+    }
+    const up = b.int(2) ? 3 : 1, G = b.about(x + (b.int(2) ? .3 : .7) * len, up === 3 ? y - b.h / 2 - 3 : Y + b.h / 2 + 5, 2);
+    b.join(G, 0, (up + 2) % 4); b.last = b.onward(G, 1, [up, 0, 2]);
+    if (b.int(2)) b.join(b.about(x + len / 2, up === 1 ? y - b.h / 2 - 4 : Y + b.h / 2 + 5, 8), 0);
+  },
+  // The hall winds to and fro. Rooms in the bends are the short way.
+  serpent(b) {
+    const w = 2 * (b.w + 4) + b.int(4), p = b.h + 5, x = C - (w >> 1), y = C - p;
+    b.stroke(0, [[x, y], [x + w, y], [x + w, y + p], [x, y + p], [x, y + 2 * p], [x + w, y + 2 * p]]); b.entry = [x, y];
+    const A = b.about(x + w * .28, y + p / 2 + .5, 1), B = b.about(x + w * .72, y + p * 1.5 + .5, 1);
+    for (const R of [A, B]) { b.join(R, 0, 3); b.join(R, 0, 1); }
+    if (b.int(2)) b.join(b.about(x + w * .75, y + p / 2 + .5, 1), 0, b.int(2) ? 3 : 1);
+    if (b.int(2)) b.join(b.about(x + w * .25, y + p * 1.5 + .5, 1), 0, b.int(2) ? 3 : 1);
+    const G = b.about(x + w + b.w / 2 + 3, y + 2 * p, 3); b.join(G, 0); b.last = b.onward(G, 1, [1, 3, 0]);
+  },
+  // An open court with a walk round it, and rooms on its sides.
+  cloister(b) {
+    const w = 11 + 2 * b.int(3), h = 9 + 2 * b.int(3), x = C - (w >> 1), y = C - (h >> 1), solid = b.int(2);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const rim = Math.min(i, j, w - 1 - i, h - 1 - j), pier = rim === 2 ? (i + j) % 2 === 0 : solid ? rim > 2 : rim === 4 && (i + j) % 2 === 0;
+      if (!pier) b.dig(x + i, y + j, 0);
+    }
+    const D = shuffle(b.r, [0, 1, 2, 3]), at = d => {
+      const [dx, dy] = N4[d], slip = b.int(7) - 3, R = b.about(C + dx * (w / 2 + b.w / 2 + 2) + dy * slip, C + dy * (h / 2 + b.h / 2 + 2) + dx * slip, 1);
+      b.join(R, 0, (d + 2) % 4); return R;
+    };
+    const G = at(D[0]), H = at(D[1]); at(D[2]); b.last = b.onward(G, 1, [D[0], D[1]]); if (b.int(3)) b.join(H, 1); else b.extra(1);
+  },
+  // Two halves, each with a loop of its own. Two rooms join them.
+  halves(b) {
+    const w = 9 + b.int(5), h = b.h * 2 + 5 + b.int(5), gap = b.w + 5, y = C - (h >> 1);
+    const box = (z, x) => b.stroke(z, [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]]), x0 = C - (gap >> 1) - w, x1 = x0 + w + gap;
+    box(0, x0); box(1, x1);
+    for (const j of [.24, .76]) { const R = b.about(C + .5, y + h * j, 1); b.join(R, 0, 2); b.join(R, 1, 0); } const s = b.int(2) ? 1 : 3;
+    const A = b.about(x0 + (b.int(2) ? 0 : w), s === 1 ? y + h + b.h / 2 + 4 : y - b.h / 2 - 3, 2); b.join(A, 0);
+    const L = b.about(x1 + w + b.w / 2 + 3, y + h * b.r(), 2); b.join(L, 1); b.last = L; if (b.int(2)) b.extra(b.int(2));
+  },
+  // No plan at all: rooms where the rock allowed them, and halls dug from one to the next.
+  warren(b) {
+    const L = [], W = b.w * 4 + 6, H = b.h * 3 + 14;
+    for (let t = 0; L.length < 6 && t < 500; t++) {
+      const x = C - W / 2 + b.r() * (W - b.w) | 0, y = C - H / 2 + b.r() * (H - b.h) | 0;
+      if (L.every(R => Math.abs(R.x - x) > b.w + 3 || Math.abs(R.y - y) > b.h + 3) && b.fits(x, y)) L.push(b.room(x, y));
+    }
+    if (L.length < 6) throw new Stuck(); L.sort((p, q) => p.x - q.x); b.link(L[0], L[1], 0); b.join(L[2], 0); b.link(L[1], L[3], 1);
+    b.join(L[2], 1); b.join(L[4], 1); b.join(L[5], 1); b.last = L[5]; if (b.int(2)) b.join(L[0], 0);
+  },
+};
+export const LEVEL_PLANS = Object.keys(PLANS);
+
+/** Things to be found on each level, so that the whole game uses about as many as the story has. */
+const EVENTS_AT = [3, 3, 3, 3, 3, 3], NOTES_AT = [3, 3, 4, 3, 3, 3];
+/**
+ * What a level gets out of a list that lasts for the whole game: the list is shuffled once for each seed and dealt from the first level down, so
+ * nothing comes up twice.
+ * `list` is an object by id whose values may name the `area` they belong to. An array is taken to hold only what is still free, so this level simply
+ * takes its share of it.
+ */
+export function deal(list, seed, depth, counts) {
+  const all = Array.isArray(list) ? list.map(id => typeof id === 'string' ? { id } : id) : Object.entries(list || {}).map(([id, v]) => ({ id, area: v?.area }));
+  const left = shuffle(rng(mixed(seed, Array.isArray(list) ? 60 + depth : 60)), all);
+  let mine = [];
+  for (let d = Array.isArray(list) ? depth : 1; d <= depth; d++) {
+    const fit = left.filter(q => !q.area || q.area === areaOf(d)); // What belongs here goes first, as it cannot come up anywhere else.
+    fit.sort((a, b) => (b.area ? 1 : 0) - (a.area ? 1 : 0)); mine = fit.slice(0, counts[d - 1]);
+    for (const q of mine) left.splice(left.indexOf(q), 1);
+  }
+  return mine.map(q => q.id);
+}
+
+/** Digs one level: the plan, then the dead ends and what lies in them. */
+function carve(r, plan, depth, want) {
+  const b = new Dig(r), int = b.int; PLANS[plan](b); const L = b.last, end = Math.max(...L.doors.map(d => d.z)) + 1, inner = () => int(end);
+  for (let t = 0; b.rooms.length < want && t < 3; t++) b.extra(inner());
+  if (b.rooms.length > (isBoss(depth) ? 6 : 7) || b.rooms.length < 5) throw new Stuck();
+  if (L.doors.some(d => d.z !== end - 1)) throw new Stuck();
+  if (depth < DEPTHS) { // The stairs lie behind the last room.
+    const g = shuffle(r, b.gaps(L, end)).sort((p, q) => p.cost - q.cost); let done = false;
+    for (const gap of g) { const path = [[gap.X, gap.Y]], len = 3 + int(5), bend = 1 + int(4); let d = gap.d; while (path.length < len) {
+      if (path.length === bend && int(2)) d = (d + (int(2) ? 1 : 3)) % 4; const p = path.at(-1), q = [p[0] + N4[d][0], p[1] + N4[d][1]];
+      if (!b.lone(...q, end, p)) break; path.push(q);
+    }
+      if (path.length < 3) continue; for (const p of path) b.dig(...p, end); b.door(L, gap, end); b.mark('down', ...path.at(-1));
+      done = true; break; } if (!done) throw new Stuck();
+  }
+  for (let z = 0; z < end; z++) if (int(3)) b.loop(z); for (let i = 0; i < 2 + int(3); i++) b.widen(inner());
+  // The way in is a dead end as well, a good walk from the rooms that lead on.
+  const leads = b.rooms.filter(R => R.doors.some(d => d.z !== 0)), gates = leads.flatMap(R => R.doors.filter(d => d.z === 0).map(d => [d.X, d.Y]));
+  const D = b.walk(gates, 0);
+  let S = null, from = b.entry && b.cells(0).filter(p => far(p, b.entry) < 4);
+  for (let i = 0; i < 14; i++) {
+    const s = b.spur(0, 4 + int(3), from?.length && i < 4 ? from : undefined); if (!s) continue;
+    s.v = (D.get(b.i(...s.at)) || 0) + (from && i < 4 ? 12 : 0) + r() * 8; if (!S || s.v > S.v) S = s;
+  }
+  if (!S) throw new Stuck();
+  for (const p of S.path) b.dig(...p, 0); b.mark('up', ...S.path.at(-1), { next: S.path.at(-2) });
+  if (depth < DEPTHS && int(2)) b.nook(end, 1, 'chest');
+  let chests = 2 + int(2); for (let t = 0; chests && t < 20; t++) if (b.nook(inner(), 3 + int(5), 'chest')) chests--;
+  if (chests > 1) throw new Stuck();
+  if (int(4)) for (let t = 0; t < 6 && !b.nook(inner(), 2 + int(3), 'camp');) t++;
+  return { b, end };
+}
+
+/** Every hall square that leads to nothing is filled in again, or the player would walk down it for nothing. */
+function prune(b) {
+  for (let more = true; more;) {
+    more = false;
+    for (const [x, y] of b.cells()) {
+      if (b.taken(x, y, 0) || b.nearDoor(x, y, 0) || N4.filter(([i, j]) => b.zone(x + i, y + j) >= 0).length > 1) continue;
+      b.hall[b.i(x, y)] = -1; more = true;
+    }
+  }
+}
+
+/** The level as rows of text, turned and mirrored by chance, with only as much rock round it as it needs. */
+function frame(b) {
+  const int = b.int, all = b.cells(), xs = [...all.map(p => p[0]), ...b.rooms.flatMap(R => [R.x - 1, R.x + b.w])];
+  const ys = [...all.map(p => p[1]), ...b.rooms.flatMap(R => [R.y - 1, R.y + b.h])];
+  const x0 = Math.min(...xs) - 1, x1 = Math.max(...xs) + 1, y0 = Math.min(...ys) - 1, y1 = Math.max(...ys) + 1, fx = int(2), fy = int(2);
+  const w = b.flip ? y1 - y0 + 1 : x1 - x0 + 1, h = b.flip ? x1 - x0 + 1 : y1 - y0 + 1;
+  const to = (x, y) => {
+    let p = [x - x0, y - y0]; if (b.flip) p.reverse(); return [fx ? w - 1 - p[0] : p[0], fy ? h - 1 - p[1] : p[1]];
+  }, C2 = Array.from({ length: h }, () => Array(w).fill('#')), set = (x, y, c) => { const [X, Y] = to(x, y); C2[Y][X] = c; };
+  for (const [x, y] of all) set(x, y, '.');
+  const rooms = b.rooms.map(R => {
+    for (let j = 0; j < b.h; j++) for (let i = 0; i < b.w; i++) set(R.x + i, R.y + j, 'r');
+    const [ax, ay] = to(R.x, R.y), [bx, by] = to(R.x + b.w - 1, R.y + b.h - 1), x = Math.min(ax, bx), y = Math.min(ay, by);
+    const doors = R.doors.map(d => {
+      set(d.x, d.y, '+'); const [X, Y] = to(d.x, d.y); return { x: X, y: Y, side: X < x ? 'w' : X >= x + GW ? 'e' : Y < y ? 'n' : 's', z: d.z };
+    });
+    return { x, y, doors };
+  });
+  return { cells: C2.map(L => L.join('')), w, h, rooms, marks: b.marks.map(m => {
+    const [x, y] = to(m.x, m.y); return { ...m, x, y, next: m.next && to(...m.next) };
+  }) };
+}
+
+const mixed = (seed, depth) => {
+  let s = Math.imul((seed ^ (seed >>> 15)) + depth * 0x9E3779B1, 0x85EBCA6B); s ^= s >>> 13; s = Math.imul(s, 0xC2B2AE35);
+  return (s ^ (s >>> 16)) >>> 0;
+};
+/** Which plan each level has. All six are different in one game. */
+export const planOf = (seed, depth) => shuffle(rng(mixed(seed, 77)), LEVEL_PLANS)[depth - 1];
+
+/**
+ * One level, the same every time for the same seed and depth.
+ * Options: `events` and `notes` (see `deal`), `finds` (GEAR ids), `pack` (a list, or a function like `packFor`), `name`, and `r` in place of the
+ * level's own dice.
+ */
+export function makeLevel(seed, depth, {
+  r = rng(mixed(seed, depth)), events = [], notes = [], finds = Object.keys(GEAR), pack = Foes.packFor, name = LEVEL_NAME[depth - 1],
+} = {}) {
+  const int = intOf(r), area = areaOf(depth), boss = isBoss(depth), want = 5 + int(boss ? 2 : 3); let plan = planOf(seed, depth), dug = null;
+  for (let t = 0; !dug; t++) {
+    if (t === 400) plan = LEVEL_PLANS[int(LEVEL_PLANS.length)]; if (t > 3000) throw new Error('No level could be dug for ' + seed + '/' + depth);
+    try {
+      const { b, end } = carve(r, plan, depth, want), tales = deal(events, seed, depth, EVENTS_AT), papers = deal(notes, seed, depth, NOTES_AT);
+      furnish(b, end, depth, tales, papers); prune(b); dug = { ...frame(b), last: b.last.n, end, tales };
+      if (Math.max(dug.w, dug.h) > 72) dug = null;
+    } catch (e) { if (!(e instanceof Stuck)) throw e; }
+  }
+  const { cells, w, h, last, end } = dug, used = [];
+  const rooms = dug.rooms.map((R, i) => ({
+    id: 'r' + (i + 1), x: R.x, y: R.y, kind: 'crypt', zones: new Set(R.doors.map(d => d.z)),
+    doors: R.doors.map(({ x, y, side }) => ({ x, y, side, at: doorstep({ x: x - R.x, y: y - R.y }) })),
+  }));
+  // Rooms that nobody has to go through are the ones worth guarding, or the ones that are quiet.
+  const aside = shuffle(r, rooms.filter((R, i) => i !== last && R.zones.size === 1));
+  const others = shuffle(r, rooms.filter((R, i) => i !== last && R.zones.size > 1));
+  if (boss) rooms[last].kind = 'boss';
+  if (aside.length > 1 && r() < .5) aside.pop().kind = 'quiet'; const vaults = boss ? 1 : 1 + int(2);
+  for (const R of [...aside, ...(boss ? [] : [rooms[last]]), ...others].slice(0, vaults)) R.kind = 'vault';
+  const named = deck => shuffle(rng(mixed(seed, 50 + deck.length)), deck);
+  const N = Object.fromEntries(Object.entries(ROOM_NAME[area]).map(([k, L]) => [k, named(L)])), second = boss ? { crypt: 7, vault: 2, quiet: 1 } : {};
+  const taken = { ...second };
+  const prizes = deal(Object.fromEntries(finds.map(k => [k, {}])), seed, depth, [2, 1, 2, 1, 2, 1]);
+  const floors = rooms.map(R => {
+    const { id, x, y, kind, doors } = R, goal = kind === 'quiet' ? null : kind === 'boss' ? 'prior' : kind === 'vault' || r() < .25 ? 'slay' : 'seal';
+    const floor = layRoom(r, { area, goal, doors: doors.map(d => doorIn(R, d)), avoid: used });
+    used.push(floor.plan);
+    const n = taken[kind] = (taken[kind] || 0) + 1, foes = goal ? [...(typeof pack === 'function' ? pack(r, depth, kind) : pack || [])].slice(0, 11) : [];
+    const find = kind === 'vault' && prizes.pop() || null;
+    return { id, x, y, kind, name: N[kind][(n - 1) % N[kind].length], doors, floor, pack: foes, goal, find, cleared: !goal };
+  });
+  const things = [], add = (k, x, y, o = {}) => things.push({ id: 't' + (things.length + 1), k, x, y, used: false, ...o });
+  const gold = () => 12 + depth * 6 + int(16), chest = () => ({ gold: gold(), potions: r() < .4 ? 1 : 0 });
+  let start = null; for (const m of dug.marks) {
+    if (m.k === 'up') { const [nx, ny] = m.next; start = { x: nx, y: ny, a: Math.atan2(ny - m.y, nx - m.x) }; }
+    const more = { chest, event: () => ({ event: m.id }), note: () => ({ note: m.id }), trap: () => ({ hidden: true, dmg: 3 + depth + int(4) }) }[m.k];
+    add(m.k, m.x, m.y, more?.());
+  }
+  // A quiet room has something in the middle of it: a fire if there is none yet, or a chest.
+  for (const R of floors.filter(q => q.kind === 'quiet')) {
+    const D = steps(R.floor, doorstep(doorIn(R, R.doors[0])));
+    const L = shuffle(r, walked(D).filter(([x, y]) => {
+      return !R.floor.h[y][x] && x > 1 && y > 1 && x < GW - 2 && y < GH - 2 && R.doors.every(d => far(d.at, [x, y]) > 2.5);
+    }));
+    const camp = things.some(t => t.k === 'camp');
+    if (L[0]) add(camp ? 'chest' : 'camp', R.x + L[0][0], R.y + L[0][1], camp ? chest() : {}); const p = L.find(q => far(q, L[0]) > 2.5);
+    if (p && !camp) add('chest', R.x + p[0], R.y + p[1], chest());
+  }
+  return { depth, area, name, plan, w, h, cells, start, rooms: floors, things, seen: {} };
+}
+
+/** Puts events, notes and traps into the halls. */
+function furnish(b, end, depth, tales, papers) {
+  const int = b.int;
+  for (const id of tales) {
+    let ok = false; for (let t = 0; !ok && t < 12; t++) ok = b.nook(int(end), 1 + int(3), 'event'); if (!ok) throw new Stuck();
+    b.marks.at(-1).id = id;
+  }
+  const floor = (n, test) => {
+    const L = shuffle(b.r, b.cells().filter(([x, y]) => b.zone(x, y) < end && !b.taken(x, y, n) && !b.nearDoor(x, y, 2) && test(x, y))); return L[0];
+  }, open = (x, y) => N4.filter(([i, j]) => b.zone(x + i, y + j) >= 0).length;
+  for (const id of papers) {
+    if (!(int(2) && b.nook(int(end), 1 + int(2), 'note'))) {
+      const p = floor(4, (x, y) => open(x, y) > 1); if (!p) throw new Stuck(); b.mark('note', ...p);
+    }
+    b.marks.at(-1).id = id;
+  }
+  const up = b.marks.find(m => m.k === 'up');
+  for (let i = 0; i < Math.min(4, 1 + int(2) + (depth >> 1)); i++) {
+    const p = floor(3, (x, y) => open(x, y) === 2 && far([x, y], [up.x, up.y]) > 7); if (p) b.mark('trap', ...p);
+  }
+}
+
+// ---- helpers for whoever walks or draws ------------------------------------------------------------------------------
+
+export const cellAt = (level, x, y) => level.cells[Math.floor(y)]?.[Math.floor(x)] || '#';
+export const roomAt = (level, x, y) => level.rooms.find(R => x >= R.x && y >= R.y && x < R.x + GW && y < R.y + GH) || null;
+/** The room that a door square belongs to, and the door. */
+export const doorAt = (level, x, y) => {
+  for (const room of level.rooms) {
+    const door = room.doors.find(d => d.x === Math.floor(x) && d.y === Math.floor(y)); if (door) return { room, door };
+  }
+  return null;
+};
+/** A level as text, for people: rock is left blank, `P` pillar, `T` tomb, `o` barrel, `B` bell, `C` chest, `-` low step, `=` platform. */
+export function mapOf(level) {
+  const M = level.cells.map(L => [...L].map(c => c === '#' ? ' ' : c));
+  const LOOK = { pillar: 'P', tombx: 'T', tomby: 'T', tomb2: 'T', barrel: 'o', bell: 'B', chest: 'C' };
+  for (let y = 0; y < level.h; y++) for (let x = 0; x < level.w; x++) {
+    if (level.cells[y][x] === '#' && N8.some(([a, b]) => cellAt(level, x + a, y + b) !== '#')) M[y][x] = '#';
+  }
+  for (const R of level.rooms) for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    M[R.y + y][R.x + x] = LOOK[R.floor.props[[x, y]]] || { 0: ' ', 8: '-', 16: '=' }[R.floor.h[y][x]];
+  }
+  for (const R of level.rooms) M[R.y + (R.floor.props['1,1'] ? 2 : 1)][R.x + 1] = R.id.slice(1);
+  for (const t of level.things) M[t.y][t.x] = { up: '<', down: '>', chest: '$', note: '?', event: '!', camp: '*', trap: '^' }[t.k];
+  M[level.start.y][level.start.x] = '@'; return M.map(L => L.join('')).join('\n');
+}

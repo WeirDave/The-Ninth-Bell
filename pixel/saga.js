@@ -1,0 +1,199 @@
+// A game: the party, the town, the levels made so far, and what every step of it does to them. Plain data and no drawing.
+import { Fight, GEAR, KIT, SPELLBOOK, rng } from './rules.js';
+import { COST, RISEN } from './foes.js';
+import { TALENTS, TREE, cost, before, bar } from './talents.js';
+import { stats, grant, recruits } from './party.js';
+import { makeLevel, place, doorIn } from './dungeon.js';
+import { NOTES, LEVELS, deal, bossAt, talkOf, endingOf } from './story.js';
+
+/** How many events and notes each level has room for. dungeon.js counts the same way. */
+const EVENTS_AT = [3, 3, 3, 3, 3, 3], NOTES_AT = [3, 3, 3, 3, 3, 3];
+export const TOP = 3, DEEPEST = 6, AREA = d => ['undercroft', 'ossuary', 'foundry'][(d - 1) >> 1];
+const ARMS = { fighter: 'Long Sword', paladin: 'Long Sword', ranger: 'Bow and Blade', cleric: 'Mace', thief: 'Bow and Daggers', mage: 'Staff' };
+const WORN = { fighter: 'Plate Mail', paladin: 'Plate Mail', ranger: 'Studded Leather', cleric: 'Chain Mail', thief: 'Leather Armour', mage: 'Robe' };
+
+/** The game's own dice. They are saved with it, so that loading does not roll again. */
+export const dice = S => {
+  S.s = (S.s + 0x6D2B79F5) >>> 0; const s = S.s; let t = Math.imul(s ^ (s >>> 15), 1 | s);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const pick = (S, L) => L[Math.floor(dice(S) * L.length)];
+export const member = (S, id) => S.party.find(m => m.id === id);
+/** The first standing in the marching order of a class, or the player's own character. */
+export const actor = (S, cls) => (cls && S.party.find(m => m.cls === cls)) || S.party[0];
+
+/** Numbers of somebody with finds, the smith's work and talents counted. */
+export function full(m) {
+  const B = stats(m), G = m.finds.map(k => GEAR[k]), sum = k => G.reduce((n, g) => n + (g[k] || 0), 0);
+  return {
+    ...B, ac: B.ac - sum('ac') - m.plus.a, mv: B.mv + sum('mv'),
+    hit: B.hit + sum('hit') + m.plus.w, dmg: B.dmg + sum('dmg') + m.plus.w, pow: B.pow + (m.cls === 'mage' ? m.plus.w : 0) + sum('pow'),
+  };
+}
+export const maxOf = m => full(m).max;
+export const mend = (m, n) => { m.hp = Math.max(1, Math.min(maxOf(m), m.hp + n)); };
+export function called(m, s) {
+  const f = m.finds.map(k => GEAR[k]).find(g => s === 'w' ? g.slot : g.ac), base = f ? f.n.replace(/ \+\d$/, '') : (s === 'w' ? ARMS : WORN)[m.cls];
+  const n = m.plus[s] + (f ? +(f.n.match(/\+(\d)$/)?.[1] || 0) : 0); return base + (n ? ' +' + n : '');
+}
+
+export function newGame(seed, hero, grim = false) {
+  const S = {
+    v: 3, seed, s: seed >>> 0, grim, stage: 'intro', party: [{ ...hero, id: 'm1' }], recruits: [], gold: 160, potions: 2, bag: [], made: 1,
+    depth: 0, deepest: 0, levels: {}, pos: null, next: {}, flags: {}, enc: null, offers: [], talk: null, fight: null, says: '',
+    told: [], tally: { fights: 0, foes: 0, rounds: 0, fell: 0, steps: 0 },
+  };
+  S.party[0].hp = maxOf(S.party[0]); restock(S); return S;
+}
+/** New faces at the inn. Their ids are never used twice, because pictures are kept by id. */
+export function restock(S) { S.recruits = recruits(() => dice(S), { party: S.party, depth: Math.max(1, S.deepest), n: 7 }).map(m => ({ ...m, id: 'm' + ++S.made })); }
+
+// ---------- the levels
+/** The level at a depth, made the first time that anybody goes there. */
+export function levelAt(S, d) {
+  if (!S.levels[d]) {
+    const { events, notes } = deal(rng(S.seed ^ 0x5EED))[d], L = makeLevel(S.seed, d, { events: events.slice(0, EVENTS_AT[d - 1]), notes: notes.slice(0, NOTES_AT[d - 1]) });
+    L.name = LEVELS[d].n; giveFinds(S, L); S.levels[d] = L;
+  }
+  return S.levels[d];
+}
+export const fits = (k, m) => GEAR[k].cls.includes(m.cls);
+const owned = (S, k) => S.party.some(m => m.finds.includes(k)) || S.bag.includes(k);
+/** Finds that somebody in the party could use now. */
+export function usable(S) { return Object.keys(GEAR).filter(k => !owned(S, k) && S.party.some(m => canWear(m, k))); }
+export const canWear = (m, k) => fits(k, m) && !m.finds.includes(k) && !(GEAR[k].slot && m.finds.some(g => GEAR[g].slot)) && !(GEAR[k].ac && m.finds.some(g => GEAR[g].ac));
+/** The vaults promise something that this party can use. */
+function giveFinds(S, L) { const pool = usable(S); for (const r of L.rooms) if (r.kind === 'vault') r.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null; }
+export function descend(S, d, from = 'up') {
+  const L = levelAt(S, d); S.depth = d; S.deepest = Math.max(S.deepest, d); S.stage = 'walk'; if (from === 'up') S.pos = { ...L.start };
+  else { const t = L.things.find(q => q.k === 'down') || L.start; S.pos = { ...beside(L, t) }; }
+  S.says = S.told.includes('level' + d) ? L.name : `${L.name}. ${LEVELS[d].d}`; if (!S.told.includes('level' + d)) S.told.push('level' + d); return true;
+}
+/** A free square next to a thing, looking away from it. */
+function beside(L, t) {
+  for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if ('.r'.includes(L.cells[t.y + b]?.[t.x + a] || '#') && !L.things.some(q => q.x === t.x + a && q.y === t.y + b)) return { x: t.x + a + .5, y: t.y + b + .5, a: Math.atan2(b, a) };
+  return { x: t.x + .5, y: t.y + .5, a: 0 };
+}
+export function toTown(S) { S.stage = 'town'; S.depth = 0; S.pos = null; restock(S); return true; }
+const line = (S, s) => { S.says = s; return true; };
+
+/** What happens when the party reaches something. */
+export function meet(S, id) {
+  const L = S.levels[S.depth], t = L.things.find(q => q.id === id); if (!t || (t.used && !['up', 'down'].includes(t.k))) return false;
+  if (t.k === 'up') return S.depth === 1 ? toTown(S) : descend(S, S.depth - 1, 'down'); if (t.k === 'down') return S.depth < DEEPEST && descend(S, S.depth + 1);
+  if (t.k === 'event') return speak(S, t.event, t.id);
+  if (t.k === 'camp') { if (t.used) return false; S.talk = { thing: t.id }; S.stage = 'camp'; return true; }
+  t.used = true;
+  if (t.k === 'chest') {
+    const g = t.gold ?? 20, p = t.potions || 0; S.gold += g; S.potions += p; return line(S, `The chest holds ${g} gold pieces${p ? ` and ${p > 1 ? p + ' healing potions' : 'a healing potion'}` : ''}.`);
+  }
+  if (t.k === 'trap') {
+    const thief = S.party.find(m => m.cls === 'thief'), n = t.dmg || 5 + S.depth * 2; if (thief && dice(S) < .75) { S.gold += 5; return line(S, `${thief.name} sees the wire in time, and cuts it.`); }
+    const m = pick(S, S.party); mend(m, -n); return line(S, `A trap! ${m.name} loses ${n} hit points.`);
+  }
+  if (t.k === 'note') { S.talk = { note: t.note }; S.stage = 'note'; apply(S, NOTES[t.note].fx); return true; }
+  return false;
+}
+/** Opens a conversation: somebody in town, something in the halls (`thing`), or a boss as 'prior:before'. */
+export function speak(S, id, thing = null) { const T = talkOf(id); if (!T) return false; S.talk = { id, node: T.start, said: null, ok: true, to: null, gains: [], thing }; S.stage = 'talk'; return true; }
+/** After the last words of a conversation. `S.left` says what was talked to, and whether the party can come back to it. */
+export function goOn(S, stage) {
+  const { thing, later } = S.left || {}, t = thing && S.levels[S.depth]?.things.find(q => q.id === thing); if (t && !later) t.used = true; S.left = null; S.talk = null;
+  S.stage = endingOf(S) ? 'done' : S.enc ? 'prep' : stage; return true;
+}
+/** Things that go wrong or right, as story.js writes them down. Returns what else there is to say. */
+export function apply(S, fx, who = S.party[0]) {
+  const out = []; if (!fx) return out; if (fx.gold) S.gold = Math.max(0, S.gold + fx.gold); if (fx.potion) S.potions = Math.max(0, S.potions + fx.potion);
+  if (fx.all) for (const m of S.party) mend(m, fx.all); if (fx.hp) mend(who, fx.hp); if (fx.flag) S.flags[fx.flag] = 1; if (fx.unflag) delete S.flags[fx.unflag];
+  for (const k of ['blessed', 'casts', 'dread']) if (fx[k]) S.next[k] = (S.next[k] || 0) + fx[k];
+  if (fx.better) {
+    const W = room(S).filter(q => fx.better === 'any' || q[1] === fx.better); if (W.length) { const [id, s] = pick(S, W), m = member(S, id); m.plus[s]++; out.push(`${m.name} now has: ${called(m, s)}.`); } else { S.gold += 40; out.push('The party gains 40 gold.'); }
+  }
+  if (fx.find) { const L = usable(S); if (L.length) { const k = pick(S, L), m = give(S, k); out.push(`${m.name} takes ${GEAR[k].n}.`); } else { S.gold += 60; out.push('The party gains 60 gold.'); } }
+  if (fx.xp) out.push(...learnt(S, fx.xp)); return out;
+}
+const room = S => S.party.flatMap(m => ['w', 'a'].filter(s => m.plus[s] < TOP).map(s => [m.id, s]));
+export function give(S, k, id) { const m = id ? member(S, id) : pick(S, S.party.filter(q => canWear(q, k))); if (!m) { S.bag.push(k); return null; } m.finds.push(k); return m; }
+/** Experience for everybody. Returns a line for each who gained a level. */
+export function learnt(S, xp) { return S.party.filter(m => { return grant(m, xp, () => dice(S)); }).map(m => `${m.name} reaches level ${m.level}.`); }
+
+// ---------- fights
+export const roomOf = S => S.levels[S.depth].rooms.find(r => r.id === S.enc?.room);
+export function meetRoom(S, id, door) { S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } }; S.stage = 'prep'; const b = roomOf(S).kind === 'boss' && bossAt(S.depth); if (b && !S.told.includes(b)) { S.told.push(b); return speak(S, b + ':before'); } return true; }
+/** Leaves without fighting, back where the party stood. */
+export function stepBack(S, at) { S.enc = null; S.stage = 'walk'; if (at) S.pos = at; return true; }
+export const slots = m => m.cls === 'mage' ? 4 + (m.talents.includes('memory') ? 1 : 0) : 0;
+export const growOf = S => (1 + .09 * Math.max(0, S.depth - 2)) * (.55 + .15 * Math.min(3, S.party.length - 1));
+/** Where everybody stands in a room, coming in by one of its doors. The same from the hall and in the fight, so that what was seen is what is met. */
+export const placesIn = (S, r, door) => place(r.floor, doorIn(r, door), r.pack, rng(S.seed + S.depth * 1000 + r.x * 77 + r.y * 7 + r.doors.indexOf(door)), r.doors.map(d => doorIn(r, d)));
+/** What is left of the enemies of a room that has beaten the party before. Without it a weak party without gold could be stuck for good. */
+export const wornOf = r => Math.max(.5, 1 - .15 * (r.worn || 0));
+export function battle(S) {
+  const r = roomOf(S), door = r.doors[S.enc.door] || r.doors[0];
+  const party = S.party.map(m => {
+    const F = full(m); return {
+      kind: m.id, name: m.name, cls: m.cls, race: m.race, hp: Math.min(m.hp, F.max), max: F.max, ac: F.ac, thac0: F.thac0, sv: F.sv, mv: F.mv, hit: F.hit, plus: F.dmg, pow: F.pow,
+      pray: F.heal || 0, kit: KIT[m.cls], spells: m.spells.filter(k => SPELLBOOK.includes(k)).slice(0, slots(m)), tal: m.talents, finds: m.finds,
+    };
+  });
+  const F = new Fight({
+    seed: S.enc.seed, depth: Math.max(0, S.depth - 1) + (S.next.dread ? 1 : 0), pack: r.pack, goal: r.goal, room: { ...r.floor, ...placesIn(S, r, door) }, risen: RISEN[S.levels[S.depth].area], grow: growOf(S) * wornOf(r),
+    party, potions: S.potions, blessed: S.next.blessed, casts: S.next.casts || 0,
+  });
+  // Only for the picture: which stone, and where there are doorways.
+  F.where = S.levels[S.depth].area; F.ways = r.doors.map(d => [d.x - r.x, d.y - r.y]); return F;
+}
+export function won(S, F) {
+  const r = roomOf(S); for (const h of F.heroes) {
+    const m = member(S, h.kind); m.hp = h.down ? Math.ceil(h.max * .3) : h.hp; if (h.down) S.tally.fell++; else mend(m, Math.ceil(h.max * .2)); m.fresh = [];
+  }
+  S.potions = F.potions; S.next = {}; S.fight = null; S.tally.fights++; S.tally.rounds += F.round; S.tally.foes += F.units.filter(u => u.side === 'foe' && u.dead).length;
+  r.cleared = true; const worth = r.pack.reduce((n, k) => n + (COST[k] || 12), 0), pay = Math.round(worth * (r.kind === 'vault' ? 1.7 : 1.1)) + S.depth * 4; S.gold += pay;
+  S.paid = pay; S.rose = learnt(S, worth * 4); S.stage = 'reward'; if (r.kind === 'boss') S.flags['boss' + S.depth] = 1;
+  const pool = usable(S), o = [], find = k => { const L = S.party.filter(m => canWear(m, k)); if (L.length) o.push({ k: 'find', id: k, who: pick(S, L).id }); };
+  const other = () => { const L = pool.filter(k => !o.some(q => q.id === k)); if (L.length) find(pick(S, L)); };
+  if (r.kind !== 'crypt') { if (r.find && !owned(S, r.find)) find(r.find); while (o.length < 2 && pool.some(k => !o.some(q => q.id === k))) other(); }
+  if (o.length < 2) {
+    if (dice(S) < .35) other(); const W = room(S); if (W.length) { const [who, slot] = pick(S, W); o.push({ k: 'plus', who, slot }); } o.push({ k: 'potion', n: 2 });
+    const hurt = S.party.reduce((n, m) => n + maxOf(m) - m.hp, 0); if (o.length < 3) o.push(hurt > 30 && dice(S) < .6 ? { k: 'salve' } : { k: 'gold', n: 45 + S.depth * 5 });
+  }
+  S.offers = o;
+}
+export function take(S, i) {
+  const o = S.offers[i]; if (S.stage !== 'reward' || !o) return false; const m = o.who && member(S, o.who);
+  if (o.k === 'find') m.finds.push(o.id); else if (o.k === 'plus') m.plus[o.slot]++; else if (o.k === 'potion') S.potions += o.n; else if (o.k === 'gold') S.gold += o.n; else for (const q of S.party) mend(q, Math.ceil(maxOf(q) * .35));
+  const b = roomOf(S).kind === 'boss' && bossAt(S.depth); S.offers = []; S.stage = 'walk'; if (b === 'founder') seat(S); S.enc = null; if (b) speak(S, b + ':after'); return true;
+}
+/** When the bellfounder has fallen, the girl can be seen at her rope. */
+function seat(S) {
+  const L = S.levels[S.depth], r = roomOf(S), F = r.floor, free = []; for (let y = 1; y < 9; y++) for (let x = 1; x < 10; x++) if (!F.props[[x, y]] && F.h[y][x] < 16) free.push([Math.hypot(x - F.bell.x, y - F.bell.y), x, y]);
+  const [, x, y] = free.sort((a, b) => a[0] - b[0])[0]; L.things.push({ id: 'girl', k: 'event', event: 'ysolde', x: r.x + x, y: r.y + y, used: false });
+}
+export const lose = S => { S.fight = null; S.stage = 'lost'; };
+export const again = S => { if (S.stage !== 'lost' || S.grim) return false; S.stage = 'prep'; return true; };
+/** Carried home: nothing found is lost, but half of the gold is. Everybody is healed for it, or a beaten party without gold could never recover, and the enemies keep some of their wounds. */
+export function carried(S) { if (S.stage !== 'lost' || S.grim) return false; S.gold = S.gold >> 1; const r = roomOf(S); if (r) r.worn = (r.worn || 0) + 1; for (const m of S.party) m.hp = maxOf(m); S.enc = null; return toTown(S); }
+export const CAMP = {
+  rest: { n: 'Rest', d: 'Everybody heals half of their hit points.', f: S => { for (const m of S.party) mend(m, Math.ceil(maxOf(m) / 2)); } },
+  pray: { n: 'Pray', d: 'Everybody heals a little, and the next fight begins with Bless.', f: S => { for (const m of S.party) mend(m, Math.ceil(maxOf(m) * .15)); S.next.blessed = 1; } },
+  study: { n: 'Study', d: 'Every spell can be cast one more time in the next fight.', f: S => { S.next.casts = (S.next.casts || 0) + 1; } },
+};
+export function camp(S, k) { if (S.stage !== 'camp' || !CAMP[k]) return false; CAMP[k].f(S); const t = S.levels[S.depth].things.find(q => q.id === S.talk?.thing); if (t) t.used = true; S.talk = null; S.stage = 'walk'; return true; }
+
+// ---------- talents
+export const why = (m, id) => bar(id, m.talents, m.points, m.cls);
+export function learn(S, id, t) { const m = member(S, id); if (!m || why(m, t)) return false; m.points -= cost(t, m.cls); m.talents.push(t); m.fresh.push(t); m.hp += TALENTS[t].hp || 0; return true; }
+export function unlearn(S, id, t) {
+  const m = member(S, id); if (!m?.fresh.includes(t)) return false; const L = m.talents.filter(q => q !== t); if (L.some(q => before(q, m.cls).length && !before(q, m.cls).some(b => L.includes(b)))) return false;
+  m.talents = L; m.fresh = m.fresh.filter(q => q !== t); m.points += cost(t, m.cls); mend(m, 0); m.spells = m.spells.slice(0, slots(m) || m.spells.length); return true;
+}
+export const canLearn = S => S.party.some(m => TREE[m.cls].flat().some(t => !why(m, t)));
+
+/** A game read back from a save, or null if it cannot be used. Anything a later version adds must get its default here. */
+export function load(text) {
+  try {
+    const S = JSON.parse(text); if (!S || S.v !== 3 || !S.party?.length || !S.levels) return null;
+    S.next ||= {}; S.flags ||= {}; S.offers ||= []; S.told ||= []; for (const m of S.party) { m.finds = m.finds.filter(k => GEAR[k]); m.talents = m.talents.filter(t => TALENTS[t]); }
+    if (S.stage === 'fight' && !S.fight) S.stage = 'prep'; if (['prep', 'reward', 'lost'].includes(S.stage) && !S.enc) S.stage = S.depth ? 'walk' : 'town'; return S;
+  } catch { return null; }
+}

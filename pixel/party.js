@@ -1,0 +1,274 @@
+// Who can go down under the abbey: ability scores, peoples, classes, levels, and the strangers who can be hired.
+// Plain data and no drawing. Chance always comes from `r`, a function that returns 0 to 1.
+import { LOOKS } from './art-people.js';
+import { TALENTS } from './talents.js';
+import { DEFAULT_SPELLS } from './rules.js';
+
+export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+export const ABILITY_NAME = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
+/** What a score is good for, in a few words. */
+export const ABILITY_USE = {
+  str: 'Blows up close', dex: 'Bows, and dodging', con: 'Hit points', int: "A mage's spells", wis: 'Saves and healing', cha: 'Cheaper help',
+};
+
+/** `adj` changes the rolled scores. The rest is what every one of them has: hit points, saves, armour class and to hit. */
+export const RACES = {
+  human: {
+    name: 'Human', many: 'humans', adj: {}, hp: 4, classes: ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'],
+    blurb: 'Humans can belong to any class, and only they can be paladins. They are hardy, with 4 more hit points.',
+  },
+  elf: {
+    name: 'Elf', many: 'elves', adj: { dex: 1, con: -1 }, hit: 1, classes: ['fighter', 'ranger', 'cleric', 'thief', 'mage'],
+    blurb: 'Quick, with sharp eyes: Dexterity +1, Constitution -1, and 5% more to hit. The touch of a ghoul cannot paralyse an elf.',
+  },
+  halfelf: {
+    name: 'Half-elf', many: 'half-elves', adj: {}, hp: 2, sv: 5, classes: ['fighter', 'ranger', 'cleric', 'thief', 'mage'],
+    blurb: 'At home with two peoples, and hard to surprise. Half-elves have 2 more hit points and save 5% more often.',
+  },
+  dwarf: {
+    name: 'Dwarf', many: 'dwarves', adj: { con: 1, cha: -1 }, hp: 2, sv: 5, classes: ['fighter', 'cleric', 'thief'],
+    blurb: 'Tough and stubborn: Constitution +1, Charisma -1, 2 more hit points, and 5% better saves. Dwarves have no mages.',
+  },
+  gnome: {
+    name: 'Gnome', many: 'gnomes', adj: { int: 1, wis: -1 }, sv: 10, classes: ['fighter', 'cleric', 'thief', 'mage'],
+    blurb: 'Clever, and hard to put a spell on: Intelligence +1, Wisdom -1, and 10% better saves.',
+  },
+  halfling: {
+    name: 'Halfling', many: 'halflings', adj: { dex: 1, str: -1 }, ac: 1, classes: ['fighter', 'cleric', 'thief'],
+    blurb: 'Small, quiet and hard to hit: Dexterity +1, Strength -1, and enemies hit a halfling 5% less often.',
+  },
+};
+
+/** `hp` is before the first hit die, so a human fighter with ordinary scores begins with 30 + 10 + 4. `step` is how many levels make THAC0 better by one. */
+export const CLASSES = {
+  fighter: {
+    name: 'Fighter', prime: ['str'], min: { str: 9 }, hd: 10, hp: 30, ac: 2, thac0: 16, sv: 55, mv: 5, step: 2,
+    blurb: 'Stands in front, in plate. Hits hard, knocks enemies into fire, and draws them away from the others.',
+  },
+  paladin: {
+    name: 'Paladin', prime: ['str', 'cha'], min: { str: 12, con: 9, wis: 13, cha: 17 }, hd: 10, hp: 27, ac: 2, thac0: 16, sv: 60, mv: 5, step: 2,
+    blurb: 'A holy knight in plate, who can hold a line and heal with a touch. Few people ever qualify.',
+  },
+  ranger: {
+    name: 'Ranger', prime: ['str', 'dex', 'wis'], min: { str: 13, dex: 13, con: 14, wis: 14 }, hd: 10, hp: 24, ac: 4, thac0: 16, sv: 55, mv: 6, step: 2,
+    blurb: 'A hunter who marks one enemy, so that everybody hits it harder. Few people ever qualify.',
+  },
+  cleric: {
+    name: 'Cleric', prime: ['wis'], min: { wis: 9 }, hd: 8, hp: 20, ac: 4, thac0: 17, sv: 60, mv: 5, step: 3,
+    blurb: 'A priest in chain mail. Heals the wounded, gets the fallen back up, and makes the undead run.',
+  },
+  thief: {
+    name: 'Thief', prime: ['dex'], min: { dex: 9 }, hd: 6, hp: 18, ac: 5, thac0: 16, sv: 55, mv: 6, step: 3,
+    blurb: 'Quick, with a bow and knives. Hides beside cover, and does double damage from hiding.',
+  },
+  mage: {
+    name: 'Mage', prime: ['int'], min: { int: 9 }, hd: 4, hp: 13, ac: 6, thac0: 18, sv: 50, mv: 5, step: 4, spells: DEFAULT_SPELLS,
+    blurb: 'Frail, but nobody is more dangerous. Sets webs alight, and fills whole rooms with fire.',
+  },
+};
+export const CORE = ['fighter', 'cleric', 'thief', 'mage'];
+
+export const NAMES = {
+  human: ['Rowan', 'Maren', 'Osric', 'Tilda', 'Garrick', 'Linnet', 'Hale', 'Brisa', 'Edric', 'Wilmot', 'Sable', 'Jory', 'Agnes', 'Dunstan', 'Merrin', 'Piers'],
+  elf: ['Aelis', 'Sorrel', 'Thalien', 'Ilvane', 'Caerys', 'Lirien', 'Faelan', 'Nuala', 'Elowen', 'Sylvar', 'Miriel', 'Tamsin'],
+  halfelf: ['Kestrel', 'Arden', 'Lyra', 'Devin', 'Talis', 'Ember', 'Soren', 'Mirela', 'Rhys', 'Maeve', 'Corra', 'Teague'],
+  dwarf: ['Boran', 'Hilda', 'Dagna', 'Gunnar', 'Brokk', 'Gerda', 'Ulfgar', 'Magna', 'Orsik', 'Runa', 'Torvin', 'Helga'],
+  gnome: ['Fizzle', 'Nim', 'Pocket', 'Bramble', 'Tock', 'Wimble', 'Quill', 'Dabble', 'Sprocket', 'Minnow', 'Ludo', 'Pip'],
+  halfling: ['Poppy', 'Milo', 'Bertram', 'Clover', 'Tansy', 'Finch', 'Rosie', 'Burdock', 'Juniper', 'Barley', 'Nettle', 'Dill'],
+};
+
+// What strangers say for themselves at the inn.
+const SAYS = {
+  fighter: [
+    'I have held a bridge, two gates and a grudge. A crypt will do.', 'Tell me who to stand in front of, and I will stand there.',
+    'My shield has a dent for every friend who got home.', 'I do not understand bells. I understand doors, and who comes through them.',
+    'Nineteen battles, and I walked away from all of them.', 'I sleep badly with that ringing. Better to go and stop it.',
+    'The dead do not frighten me. It is stairs I do not like.',
+  ],
+  paladin: [
+    'I swore to go where the light does not. It seems that is here.', 'The dead were promised rest. I mean to see that they get it.',
+    'Pay me only what my horse eats. The rest goes to the chapel.', 'I will not lie, steal or run. Plan around that.',
+  ],
+  ranger: [
+    'Forty nights of tracks lead out of that abbey. I followed them back.', 'Point at one of them, and it is as good as down.',
+    'The birds left this valley a month ago. I would like them back.', 'I would rather sleep outdoors, but I will make an exception.',
+  ],
+  cleric: [
+    'I can close wounds and open doors. The second is mostly shouting.', 'I have buried some of those people. They ought to have stayed.',
+    'If you fall, I will get you up. I expect the same from you.', 'A bell calls people to prayer. That one is calling something else.',
+    'I have bandages, a mace and a clear conscience.', 'Bring me along, and nobody has to die down there twice.',
+  ],
+  thief: [
+    'I do not steal from friends. Shall we be friends?', 'Every lock wants to be open. I only listen.',
+    'If you cannot see me, it is going well.', 'I left the city for my health. Several people were threatening it.',
+    'You walk in at the front. I will meet you on the other side.', 'I counted the exits when I came in. There are five.',
+    'Monks bury gold. I have heard it from several monks.', 'Two knives, one rule: never be where they are looking.',
+  ],
+  mage: [
+    'Stand behind me when I say so. Everybody remembers the first time.', 'I was asked to leave the college. The college has been rebuilt since.',
+    'I know eight spells and one good joke. The spells are better.', 'That sound is not only a sound. I should like to see what makes it.',
+    'If it is dead and dry, it burns. I have made notes.', 'Please do not touch the staff, the book or the hat.',
+  ],
+};
+
+const mod = x => x >= 18 ? 3 : x === 17 ? 2 : x >= 15 ? 1 : x >= 8 ? 0 : x >= 6 ? -1 : -2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pick = (r, L) => L[Math.floor(r() * L.length)];
+const die = (r, n) => 1 + Math.floor(r() * n);
+const total = q => q.reduce((a, b) => a + b, 0) - Math.min(...q);
+const signed = n => (n > 0 ? '+' : '') + n;
+
+/** The scores with what somebody's people add or take away. */
+export function adjusted(race, ab) {
+  return Object.fromEntries(ABILITIES.map(k => [k, clamp(ab[k] + (RACES[race].adj[k] || 0), 3, 19)]));
+}
+/** What a score changes, in two or three words, or '' for an ordinary one. */
+export function effectOf(k, score) {
+  const b = mod(score);
+  if (!b) return '';
+  return {
+    str: `${signed(b)} damage`, dex: `${signed(b)} armour`, con: `${signed(3 * b)} hit points`, int: b < 0 ? '' : `Spells ${signed(Math.min(2, b))}`,
+    wis: `${signed(5 * b)}% saves`, cha: b < 0 ? `Fees +${-7 * b}%` : `Fees -${7 * b}%`,
+  }[k];
+}
+
+/** Four dice for each score, of which the lowest does not count. `dice` keeps all four, so that they can be shown. */
+export function rollAbilities(r) {
+  const dice = Object.fromEntries(ABILITIES.map(k => [k, [die(r, 6), die(r, 6), die(r, 6), die(r, 6)]]));
+  return { dice, ab: Object.fromEntries(ABILITIES.map(k => [k, total(dice[k])])) };
+}
+/** What stands in the way of a class: the scores that are too low, as [score, needed]. `ab` is before anybody's people change it. */
+export function lacks(cls, race, ab) {
+  const A = adjusted(race, ab);
+  return Object.entries(CLASSES[cls].min).filter(([k, v]) => A[k] < v);
+}
+export const qualifies = (cls, race, ab) => RACES[race].classes.includes(cls) && !lacks(cls, race, ab).length;
+
+/** How well scores suit a class. Only for comparing. */
+const suit = (cls, ab) => CLASSES[cls].prime.reduce((n, k) => n + ab[k], 0) / CLASSES[cls].prime.length + ab.con * .3 + ab.dex * .15;
+/** The classes that these scores suit, best first. A paladin or a ranger comes first, because the chance is so rare. */
+export function suits(race, ab) {
+  const A = adjusted(race, ab), rare = c => CORE.includes(c) ? 0 : 20;
+  return Object.keys(CLASSES).filter(c => qualifies(c, race, ab)).sort((a, b) => suit(b, A) + rare(b) - suit(a, A) - rare(a));
+}
+
+/** Rolls until somebody could be this class and would be good at it. Gives the same as rollAbilities. */
+export function rollFor(cls, race, r) {
+  let best = null, found = 0;
+  for (let i = 0; i < 6000 && found < 3; i++) {
+    const q = rollAbilities(r), A = adjusted(race, q.ab);
+    if (lacks(cls, race, q.ab).length || ABILITIES.reduce((n, k) => n + q.ab[k], 0) < 70 || !CLASSES[cls].prime.some(k => A[k] >= 14)) continue;
+    found++;
+    if (!best || suit(cls, A) > suit(cls, adjusted(race, best.ab))) best = q;
+  }
+  if (best) return best;
+  // A run of dice that never gives it, which only a broken `r` does: raise what is too low.
+  const q = rollAbilities(r);
+  for (const [k, v] of Object.entries(CLASSES[cls].min)) {
+    const need = v - (RACES[race].adj[k] || 0);
+    if (q.ab[k] < need) { const a = Math.ceil(need / 3), b = Math.ceil((need - a) / 2); q.dice[k] = [a, b, need - a - b, 1]; q.ab[k] = need; }
+  }
+  return q;
+}
+
+/** `ab` is what was rolled, before the changes that somebody's people make. */
+export function makeMember({ id = 'm1', name, cls, race, look = 0, ab }) {
+  const m = {
+    id, name, cls, race, look, ab: adjusted(race, ab), level: 1, xp: 0, rolls: [CLASSES[cls].hd], hp: 0, talents: [], fresh: [], points: 1,
+    plus: { w: 0, a: 0 }, finds: [], spells: [...(CLASSES[cls].spells || [])],
+  };
+  m.hp = stats(m).max;
+  return m;
+}
+
+/** The score that somebody's weapon needs. Thieves and rangers fight with whichever is better. */
+const armOf = m => m.cls === 'mage' ? mod(m.ab.int) : ['thief', 'ranger'].includes(m.cls) ? Math.max(mod(m.ab.str), mod(m.ab.dex)) : mod(m.ab.str);
+/**
+ * Everything a fight needs to know, from class, people, scores, level and the talents that add hit points. Finds and the smith's work come on top.
+ * `hit` is in steps of 5%, `pow` makes spells harder to resist, and `heal` is added to everything that heals.
+ */
+export function stats(m) {
+  const C = CLASSES[m.cls], R = RACES[m.race], up = m.level - 1, con = mod(m.ab.con), arm = armOf(m);
+  // A later hit die counts half, or the party would outgrow everything that hits it.
+  const grown = m.rolls.slice(1).reduce((n, q) => n + 1 + (q >> 1) + (con > 1 ? 1 : 0), 0);
+  const learned = m.talents.reduce((n, t) => n + (TALENTS[t]?.hp || 0), 0);
+  return {
+    max: Math.max(6, C.hp + 3 * con + (R.hp || 0) + m.rolls[0] + grown + learned),
+    ac: C.ac - mod(m.ab.dex) - (R.ac || 0),
+    thac0: C.thac0 - Math.floor(up / C.step),
+    sv: clamp(C.sv + 5 * mod(m.ab.wis) + (R.sv || 0) + 5 * Math.floor(up / 3), 30, 85),
+    mv: C.mv,
+    hit: Math.ceil(arm / 2) + (R.hit || 0),
+    dmg: arm,
+    pow: clamp(mod(m.ab.int), 0, 2),
+    heal: ['cleric', 'paladin'].includes(m.cls) ? Math.max(0, mod(m.ab.wis)) : 0,
+  };
+}
+
+/** What each level needs, at about 100 for an ordinary fight. */
+export const XP = [0, 200, 500, 900, 1400, 2000, 2700, 3500];
+export const TOP_LEVEL = XP.length;
+export const nextXp = m => XP[m.level] ?? null;
+function levelUp(m, r) {
+  const hd = CLASSES[m.cls].hd, was = stats(m).max;
+  m.level++; m.points++;
+  m.rolls.push(Math.max(hd / 2, die(r, hd)));
+  // Somebody who has fallen gains the level, but does not get up because of it.
+  if (m.hp > 0) m.hp += stats(m).max - was;
+}
+/** Adds experience and returns how many levels were gained. Without `r`, every hit die is an average one. */
+export function grant(m, xp, r = () => .5) {
+  const was = m.level;
+  m.xp += Math.max(0, Math.round(xp));
+  while (m.level < TOP_LEVEL && m.xp >= XP[m.level]) levelUp(m, r);
+  return m.level - was;
+}
+
+export function nameFor(race, r, taken = []) {
+  const free = NAMES[race].filter(n => !taken.includes(n));
+  return pick(r, free.length ? free : NAMES[race]);
+}
+/** A race that can be this class. About half of all people in Vessen are human. */
+export function raceFor(cls, r) {
+  const L = Object.keys(RACES).filter(k => RACES[k].classes.includes(cls));
+  return r() < .45 ? 'human' : pick(r, L);
+}
+/** A whole character for somebody who does not want to choose. */
+export function anybody(r) {
+  const cls = r() < .25 ? pick(r, ['paladin', 'ranger']) : pick(r, CORE), race = raceFor(cls, r);
+  return { cls, race, look: Math.floor(r() * LOOKS[cls].length), name: nameFor(race, r), ...rollFor(cls, race, r) };
+}
+
+/** What a stranger asks for. A leader with a good Charisma pays less. */
+export function feeOf(m, leader = null) {
+  const worth = CLASSES[m.cls].prime.reduce((n, k) => n + mod(m.ab[k]), 0) / CLASSES[m.cls].prime.length + mod(m.ab.con) / 2;
+  const base = (25 + 20 * m.level) * (1 + .08 * worth) * (CORE.includes(m.cls) ? 1 : 1.25);
+  return Math.max(10, 5 * Math.round(base * (1 - .07 * mod(leader?.ab.cha ?? 10)) / 5));
+}
+/**
+ * Strangers at the inn. There is somebody of each ordinary class, then two more of the leader's own, so that four thieves can go down together.
+ * Nobody shares a name or a line, and people of one class look different for as long as there are looks left.
+ */
+export function recruits(r, { party = [], depth = 0, n = 6 } = {}) {
+  const lead = party[0] || null, out = [], order = CORE.map(c => [r(), c]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
+  if (lead) order.push(lead.cls, lead.cls);
+  // One of the two rarer classes comes as well, whenever there is room for a seventh.
+  if (order.length < n) order.push(pick(r, ['paladin', 'ranger'].filter(c => c !== lead?.cls)));
+  while (order.length < n) order.push(r() < .4 ? pick(r, ['paladin', 'ranger']) : pick(r, CORE));
+  const level = party.length ? Math.round(party.reduce((s, m) => s + m.level, 0) / party.length) : Math.max(1, depth);
+  for (const cls of order.slice(0, n)) {
+    const all = [...party, ...out], same = all.filter(m => m.cls === cls), race = raceFor(cls, r);
+    const looks = LOOKS[cls].map((_, i) => i).filter(i => !same.some(m => m.look === i));
+    const lines = SAYS[cls].filter(l => !out.some(m => m.line === l)), old = all.map(m => m.id);
+    let id = 'r' + Math.floor(r() * 1e9).toString(36); while (old.includes(id)) id += 'x';
+    const m = makeMember({
+      id, cls, race, name: nameFor(race, r, all.map(q => q.name)), look: looks.length ? pick(r, looks) : Math.floor(r() * LOOKS[cls].length),
+      ab: rollFor(cls, race, r).ab,
+    });
+    const at = clamp(level - (r() < .3 ? 1 : 0), 1, TOP_LEVEL);
+    grant(m, XP[at - 1], r);
+    m.fee = feeOf(m, lead); m.line = pick(r, lines.length ? lines : SAYS[cls]);
+    out.push(m);
+  }
+  return out;
+}

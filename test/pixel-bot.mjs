@@ -1,0 +1,23 @@
+// Plays pixel fights without thinking ahead, for the tests and for balance.
+import assert from 'node:assert/strict'; import { ABIL, GW, GH } from '../pixel/rules.js';
+/** A plain player: the best attack in reach, no thought for later. Good enough to find crashes and to compare changes. */
+export function play(f, max = 40) {
+  while (!f.over && f.round <= max) {
+    for (const u of f.heroes) for (let turn = 0; turn < 4 && !f.over && !u.down && !u.acted; turn++) {
+      const seen = f.up.filter(h => h !== u); let best = null, bs = .5; const spots = [{ x: u.x, y: u.y }], R = u.stuck ? null : f.reach(u); if (R) for (const k in R.D) { const [x, y] = k.split(',').map(Number); if (R.ok(x, y) && !f.surf[k]) spots.push({ x, y }); }
+      const near = f.foes.length ? Math.min(...f.foes.map(e => Math.hypot(e.x - u.x, e.y - u.y))) : 99;
+      for (const ab of [...u.bar, 'seal']) { if (ab === 'ready' || f.blocked(u, ab)) continue; const A = ABIL[ab], goals = A.t === 'seal' ? [f.bell] : A.t === 'self' ? [u] : A.t === 'ally' || A.t === 'other' ? [...f.heroes] : f.foes;
+        for (const g of goals) for (const s of A.t === 'self' && ab !== 'whirl' ? [u] : spots) { const F = f.forecast(u, ab, g.x, g.y, s); if (!F.ok) continue; let v = 0; if (ab === 'seal') v = 14; else if (ab === 'potion') { const q = f.unit(F.hits[0].id); v = q.down ? 18 : q.hp < q.max * .35 ? 9 : 0; } else if (ab === 'hide') v = !u.hidden && u.left < u.mv ? 1 : !u.hidden && near < 7 ? 4 : 0; else if (ab === 'mark') v = near < 9 ? 3 : 0; else if (ab === 'cure' || ab === 'lay') { const q = f.unit(F.hits[0].id); v = q.down ? 20 : (q.max - q.hp) > 12 ? 8 : 0; } else if (ab === 'miracle') { v = f.heroes.reduce((n, h) => n + (h.down ? 12 : Math.min(15, h.max - h.hp) * .4), 0) - 8; } else if (ab === 'haste') v = near < 6 ? 6 : 0; else if (ab === 'bless') v = near < 6 ? 5 : 0; else if (ab === 'mirror') v = near < 5 ? 5 : 0; else if (ab === 'turn' || ab === 'web' || ab === 'grease' || ab === 'sleep') v = F.hits.reduce((n, h) => n + (h.ally ? -5 : 3), 0) - 2; else if (ab === 'challenge') v = f.foes.filter(e => Math.hypot(e.x - u.x, e.y - u.y) < 5).length * 1.5; else for (const h of F.hits) { const q = f.unit(h.id), a = Math.min(q.hp, h.avg ?? (h.lo + h.hi) / 2) * (h.p / 100); v += h.ally ? -a * 2 : a + (a >= q.hp * .8 ? 3 : 0); }
+          v += f.shelter(s.x, s.y) * .3 - (s === spots[0] ? 0 : .1); if (v > bs) { bs = v; best = { ab, g, s }; } } }
+      if (best && f.doom && f.doom.tiles.some(p => p[0] === best.s.x && p[1] === best.s.y)) { const o = spots.find(s => !f.doom.tiles.some(p => p[0] === s.x && p[1] === s.y) && f.forecast(u, best.ab, best.g.x, best.g.y, s).ok); if (o) best.s = o; }
+      if (best) { if (best.s.x !== u.x || best.s.y !== u.y) f.move(u, best.s.x, best.s.y); if (!u.down && !f.over) f.use(u, best.ab, best.g.x, best.g.y) || f.use(u, 'ready'); check(f); continue; }
+      if (R) { const G = f.reach(u, 60, true); let b = null, bd = 1e9; const goal = f.goal === 'seal' ? f.bell : f.foes[0] || f.bell; for (const s of spots) { const d = Math.hypot(s.x - goal.x, s.y - goal.y) + (f.h[s.y][s.x] ? -1 : 0); if (d < bd) { bd = d; b = s; } } if (b && (b.x !== u.x || b.y !== u.y)) f.move(u, b.x, b.y); } if (!u.acted && !u.down) f.use(u, 'ready'); void seen;
+    }
+    f.endTurn(); check(f);
+  }
+  return f;
+}
+export function check(f) {
+  const seen = new Set(); for (const u of f.units) { if (u.dead) continue; const k = u.x + ',' + u.y; assert.ok(u.x >= 0 && u.y >= 0 && u.x < GW && u.y < GH, 'inside the room'); assert.ok(!f.props[k], `${u.name} stands in a ${f.props[k]}`); assert.ok(!seen.has(k), 'two people on one square'); seen.add(k); assert.ok(u.hp >= 0 && u.hp <= u.max); assert.equal(u.hp === 0, u.down, u.name); }
+  for (const e of f.take()) assert.ok(e.e && e.snap);
+}

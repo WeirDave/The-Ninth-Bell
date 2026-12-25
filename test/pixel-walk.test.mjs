@@ -1,0 +1,133 @@
+// Walking through the halls. draw.js asks for a document as soon as it is loaded, so a stand-in that draws nothing is put there first.
+import test from 'node:test'; import assert from 'node:assert/strict';
+const pen = () => new Proxy({}, {
+  get: (o, k) => k in o ? o[k] : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => {},
+  set: (o, k, v) => { o[k] = v; return true; },
+});
+const sheet = () => { const q = pen(); return { width: 1, height: 1, style: {}, getContext: () => q }; };
+globalThis.document = { getElementById: sheet, createElement: sheet }; globalThis.matchMedia = () => ({ matches: false });
+globalThis.ImageData = class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
+const K = await import('../pixel/walk.js'), { makeLevel } = await import('../pixel/dungeon.js');
+const base = +(process.env.SEED || 1) * 100;
+
+/** A hall in the shape of an L with one room above it: a platform with steps, a bell, and things to bump into. */
+function small(o = {}) {
+  const C = Array.from({ length: 24 }, () => Array(30).fill('#')), dig = (x0, y0, x1, y1, c) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) C[y][x] = c;
+  };
+  dig(2, 14, 26, 14, '.'); dig(26, 14, 26, 21, '.'); dig(4, 2, 14, 11, 'r'); dig(8, 12, 8, 12, '+'); dig(8, 13, 8, 13, '.');
+  const h = Array.from({ length: 10 }, () => Array(11).fill(0)); for (let y = 0; y < 3; y++) for (let x = 7; x < 11; x++) h[y][x] = 16; h[1][6] = 8;
+  const props = { '8,1': 'bell', '3,3': 'pillar', '2,5': 'tombx', '3,5': 'tomb2', '5,2': 'barrel' };
+  return {
+    depth: 1, area: 'undercroft', name: 'A hall', w: 30, h: 24, cells: C.map(r => r.join('')), start: { x: 3, y: 14, a: 0 }, seen: {},
+    rooms: [{ id: 'r1', x: 4, y: 2, kind: 'crypt', name: 'A room', doors: [{ x: 8, y: 12, side: 's' }], floor: { h, props, bell: { x: 8, y: 1 } },
+      pack: ['skel', 'archer'], goal: 'seal', find: null, cleared: false, ...o.room }],
+    things: o.things || [],
+  };
+}
+const go = (n, hooks) => { for (let i = 0; i < n; i++) K.updateWalk(16, hooks); };
+const press = (code, n, hooks) => { assert.ok(K.walkKey({ code }, true)); go(n, hooks); K.walkKey({ code }, false); };
+
+test('the keys walk, turn and sidestep, and walls stop the party', () => {
+  K.enterWalk(small()); assert.deepEqual(K.walkPos(), { x: 3.5, y: 14.5, a: 0 });
+  press('KeyW', 60); const a = K.walkPos(); assert.ok(a.x > 5 && Math.abs(a.y - 14.5) < .01, JSON.stringify(a));
+  press('KeyD', 60); const b = K.walkPos(); assert.ok(b.y > a.y + .2 && b.y <= 14.79, 'the wall on the right is a body away: ' + b.y);
+  press('ArrowRight', 30); assert.ok(K.walkPos().a > .5 && K.walkPos().a < 2); press('ShiftLeft', 1); assert.equal(K.walkKey({ code: 'KeyZ' }, true), false);
+});
+
+test('walking at a slant slides along the wall', () => {
+  K.enterWalk(small(), { x: 12.5, y: 14.5, a: .6 }); press('KeyW', 120); const p = K.walkPos(); assert.ok(p.x > 15.5, 'still moves along: ' + p.x);
+  assert.ok(p.y < 14.8);
+});
+
+test('nobody ever ends up inside a wall, a prop or a platform without steps', () => {
+  const L = small({ room: { cleared: true } }), D = K.dress(L); let n = base; const r = () => { n = (n * 16807 + 11) % 2147483647; return n / 2147483647; }; 
+  let x = 9.5, y = 9.5, a = 0, high = 0; for (let i = 0; i < 60000; i++) {
+    if (i % 25 === 0) a = r() * 7; [x, y] = K.slide(D, x, y, Math.cos(a) * .07, Math.sin(a) * .07); const c = Math.floor(y) * D.w + Math.floor(x);
+    assert.equal(D.block[c], 0, `${x},${y}`); high = Math.max(high, D.floor[c]);
+    for (const s of D.shapes[c] || []) if (s.r) assert.ok(Math.hypot(x - s.x, y - s.y) > s.r + .1, `${x},${y}`);
+  }
+  assert.ok(high > .4, 'the platform is reached by its steps'); const [px, py] = K.slide(D, 11.5, 6.5, 0, -1.2);
+  assert.ok(py > 5.2 && px === 11.5, 'its side is too high to climb');
+});
+
+test('the door opens by itself, and the room is announced once, on the step over the threshold', () => {
+  const L = small(), seen = []; let opened = 0; const hooks = { room: (r, d) => seen.push([r.id, d.side]), door: () => opened++ };
+  K.enterWalk(L, { x: 8.5, y: 14.1, a: -Math.PI / 2 }); assert.ok(!L.seen['8,8'], 'nothing is seen through a closed door'); go(60, hooks);
+  assert.equal(opened, 1); go(40, hooks); assert.ok(L.seen['8,10'], 'the room is seen through the door'); assert.deepEqual(seen, []);
+  press('KeyW', 100, hooks); assert.deepEqual(seen, [['r1', 's']]); press('KeyW', 30, hooks); assert.equal(seen.length, 1);
+  const out = K.outside(L, L.rooms[0].doors[0]); assert.equal(L.cells[Math.floor(out.y)][Math.floor(out.x)], '.'); K.enterWalk(L, out);
+  press('KeyS', 90, hooks); assert.equal(seen.length, 2, 'and again after coming back');
+  L.rooms[0].cleared = true; K.enterWalk(L, out); press('KeyS', 90, hooks); assert.equal(seen.length, 2, 'an empty room says nothing');
+});
+
+test('notes, events and traps happen when they are reached, and the rest waits for a key', () => {
+  const t = (k, x) => ({ id: k, k, x, y: 14, used: false }),
+    L = small({ things: [t('up', 2), t('chest', 5), t('note', 11), t('trap', 14), t('event', 17)] }), got = [],
+    hooks = { thing: q => { got.push(q.k); if (q.k !== 'up') q.used = true; } };
+  K.enterWalk(L, { x: 4.4, y: 14.5, a: 0 }); go(10, hooks); assert.deepEqual(got, []); K.walkKey({ code: 'KeyE' }, true); go(2, hooks);
+  assert.deepEqual(got, ['chest']);
+  for (const [k, n] of [['note', 2], ['trap', 3], ['event', 4]]) {
+    press('KeyW', 170, hooks); assert.equal(got.length, n, k); assert.equal(got.at(-1), k); K.walkStop();
+  }
+  K.enterWalk(L, { x: 3.2, y: 14.5, a: Math.PI }); go(5, hooks); assert.equal(got.length, 4, 'stairs do not take anybody by surprise');
+  K.walkKey({ code: 'Space' }, true); go(2, hooks); assert.equal(got.at(-1), 'up');
+});
+
+test('an event that was left alone does not start again until the party has walked away', () => {
+  const L = small({ things: [{ id: 'e', k: 'event', x: 10, y: 14, used: false }] }); let n = 0; const hooks = { thing: () => n++ };
+  K.enterWalk(L, { x: 8.9, y: 14.5, a: 0 }); press('KeyW', 30, hooks); assert.equal(n, 1);
+  const p = K.walkPos(); K.enterWalk(L, p); go(60, hooks); assert.equal(n, 1); K.enterWalk(L, { x: 14, y: 14.5, a: Math.PI });
+  press('KeyW', 90, hooks); assert.equal(n, 2);
+});
+
+test('the map shows only what has been seen, and never a hidden trap', () => {
+  const L = small({ things: [{ id: 't', k: 'trap', x: 5, y: 14, used: false, hidden: true }, { id: 'c', k: 'chest', x: 26, y: 20, used: false }] });
+  K.enterWalk(L); go(5); let M = K.mapOf(L);
+  assert.ok(M.cells.length > 5 && M.cells.every(c => L.seen[c.x + ',' + c.y] && L.cells[c.y][c.x] !== '#'));
+  assert.ok(!M.cells.some(c => c.y > 15), 'not round the corner'); assert.deepEqual(M.things, []); assert.deepEqual(M.rooms, []);
+  K.enterWalk(L, { x: 26, y: 18, a: Math.PI / 2 }); go(5); M = K.mapOf(L); assert.deepEqual(M.things.map(t => t.k), ['chest']);
+});
+
+test('the bell is felt more strongly nearby, on the side where the way to it lies, and not once it is silent', () => {
+  const L = small(); K.enterWalk(L, { x: 26, y: 20, a: 0 }); const far = K.bellNear(); K.enterWalk(L, { x: 9.5, y: 14.5, a: 0 });
+  const near = K.bellNear(); assert.ok(near > far && far > 0 && near <= 1, `${far} ${near}`);
+  K.enterWalk(L, { x: 8.5, y: 14.5, a: 0 }); assert.ok(K.bellSide() < -.5, 'the door is on the left');
+  K.enterWalk(L, { x: 8.5, y: 14.5, a: Math.PI }); assert.ok(K.bellSide() > .5);
+  L.rooms[0].cleared = true; K.enterWalk(L, { x: 9.5, y: 14.5, a: 0 }); assert.equal(K.bellNear(), 0);
+});
+
+test('dragging looks round, and a tap walks there', () => {
+  K.enterWalk(small()); K.drawWalk(); K.walkPointer('down', 200, 100); K.walkPointer('move', 260, 100); K.walkPointer('up', 260, 100);
+  assert.ok(K.walkPos().a > .2 && K.walkPos().a < .8);
+  K.enterWalk(small()); K.drawWalk(); K.walkPointer('down', 240, 190); K.walkPointer('up', 240, 190); go(200); const p = K.walkPos();
+  assert.ok(p.x > 4 && Math.abs(p.y - 14.5) < .3, JSON.stringify(p));
+  assert.equal(K.walkPointer('down', 200, 240), false, 'the row of the party is not part of the halls');
+});
+
+test('things to find never shut a hall, in any generated level', () => {
+  for (let s = 0; s < 6; s++) for (let d = 1; d <= 6; d++) {
+    const L = makeLevel(base + s, d), D = K.dress(L); for (const o of D.doors) o.open = 1;
+    assert.equal(D.spots.length, L.things.length);
+    for (const S of D.spots.filter(q => q.t.k === 'down' || q.t.k === 'up')) assert.ok(S.deep !== undefined, 'stairs have a wall to be cut into');
+    // Walks the whole way on foot, from the start to every thing.
+    for (const t of L.things) {
+      let x = L.start.x + .5, y = L.start.y + .5, stuck = 0; const way = K.route(D, x, y, t.x + .5, t.y + .5);
+      assert.ok(way || (t.x === L.start.x && t.y === L.start.y), `${base + s}/${d}: no way to ${t.k}`);
+      for (const [X, Y] of way || []) for (stuck = 0; Math.hypot(X - x, Y - y) > .36; stuck++) {
+        assert.ok(stuck < 60, `${base + s}/${d}: stuck on the way to ${t.k} at ${x.toFixed(2)},${y.toFixed(2)}`); const q = Math.hypot(X - x, Y - y);
+        [x, y] = K.slide(D, x, y, (X - x) / q * .06, (Y - y) / q * .06);
+      }
+    }
+  }
+});
+
+test('every generated level can be drawn, from every room, without a hole in the picture', () => {
+  for (let d = 1; d <= 6; d++) {
+    const L = makeLevel(base + 3, d); K.enterWalk(L); go(3); K.drawWalk();
+    for (const R of L.rooms) {
+      R.cleared = !!(R.x % 2); K.enterWalk(L, { x: R.x + 5.5, y: R.y + 5.5, a: d }); const P = new Uint32Array(K.paint().data.buffer);
+      assert.ok(P.every(v => v >>> 24 === 255));
+    }
+  }
+});

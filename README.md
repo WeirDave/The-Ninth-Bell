@@ -1,29 +1,47 @@
 # The Ninth Bell
 
-A game of small, dangerous fights in pixel art. Four people go down under an abbey where a bell is ringing that should not be. Every run has a new map, new crypts and different finds, and the fights are turn-based, played by classic tabletop rules.
+A dungeon game in pixel art. Create a character, hire a party in the town of Vessen, and walk the halls under an abbey where a bell is ringing that should not be. The dungeon is different in every new game, and the fights are turn-based, played by classic tabletop rules.
 
 **To play:** double-click `Play The Ninth Bell.bat`. It opens full screen in its own window. Alt+F4 closes it. No internet connection is needed. Opening `The Ninth Bell.html` directly in a browser also works, but that browser keeps its own separate saves.
 
 The 3D version, which was the whole game up to version 1.5.0, is still included. See "The 3D version" below.
 
-## How a run goes
+## How a game goes
 
-A run is nine steps, from left to right, and the map shows all of them from the start. The places that can be chosen next have their names on them, and each has a card below the map that shows who is there and what can be won. Click a card, or its place on the map, to go there. Point at any other stop to see what it holds.
+**Create a character.** Roll the dice for six ability scores as often as wanted, then choose a race, a class, a look and a name. "Choose for me" does all of it in one click. The classes are fighter, paladin, ranger, cleric, thief and mage.
 
-- **Crypt.** Strike the bell three times to break its seal. More of the dead arrive each time it tolls. The reward is one of three.
-- **Guarded Vault.** Everybody in it must fall. These fights are harder, and one of the finds is shown on the map beforehand.
-- **Camp.** Rest, pray or study.
-- **Smith.** Improves weapons and armour for gold, up to three times each, and sells healing potions.
-- **Something in the Dark.** A decision. The chance of success is shown beside each choice.
-- **Prior Aldous** waits at the ninth step.
+**Get ready in Vessen.** The line at the top of the screen says what to do next.
 
-Won fights also give talent points: two for a crypt and three for a guarded vault. "Talents" at the bottom of the screen, or the T key, opens the four trees, one for each person, with seven talents in each. A talent needs one of those above it that lead to it. The bottom row costs two points, and each person can learn only one of the two there. Whatever has been learned can be taken back until the next fight is won.
+- **The inn.** Hire up to three others, of any class and in any mix. New people come each time the party returns.
+- **Bastien's forge.** Improves weapons and armour for gold, up to three times each.
+- **The chapel.** Healing and blessings.
+- **Pell's shop.** Healing potions, and finds to buy and sell.
+- **The abbey gate.** Leads down, to any level that has been reached before.
 
-Before each fight, choose four of Corvin's eight spells. In a fight, everybody can move and take one action each turn. The game goes from one character to the next as each of them acts. The arrow keys, Tab, the arrows beside the name at the lower left, or a click on a portrait choose somebody else first. When nobody can do anything more, the turn ends by itself. Pillars, tombs and barrels give cover from arrows, striking from the far side or from above is easier, and fire spreads and burns friends as well as enemies. Pointing at a target shows the chance to hit and who would be caught before anything is decided. Keys 1 to 8 choose an action, Space ends the turn, M switches the sound, and Esc goes back.
+**Walk the halls.** There are six levels: two in the Undercroft, two in the Ossuary and two in the Foundry. A level is made when it is first entered. It stays the same for that game, and a new game has a different one.
 
-The run is saved after every action, including in the middle of a fight. "Continue" on the title screen resumes it. There is one saved run at a time.
+| | |
+|---|---|
+| W, S or up and down | Walk |
+| Left and right | Turn |
+| A and D | Step aside |
+| Shift | Run |
+| E, Space or Enter | Use what is in front |
+| Tab, or a click on the small map | Open the map |
+| Dragging | Look round |
+| Clicking | Walk there |
 
-The title screen has three settings: "When everybody falls" ("Try the fight again" by default, or "The run is over"), "Speed of the fights" ("Normal" by default), and "Sound" ("On" by default).
+**Fight.** Walking into an occupied room opens a screen that shows who is there. A mage chooses four of eight spells, and "Step back" returns to the hall. The fight takes place in the same room that was seen from the door. In most rooms the bell must be struck three times to break its seal, and more of the dead come while it rings. In others, everybody has to fall. The reward is one of three.
+
+When everybody falls, the same fight can be tried again, or the party can be carried home. That costs half of the gold. Everybody is healed, and the enemies in that room stay wounded.
+
+Everybody can move and take one action each turn. The game goes from one character to the next as each of them acts. The arrow keys, Tab, the arrows beside the name at the lower left, or a click on a portrait choose somebody else first. When nobody can do anything more, the turn ends by itself. Pillars, tombs and barrels give cover from arrows, striking from the far side or from above is easier, and fire spreads and burns friends as well as enemies. Pointing at a target shows the chance to hit and who would be caught before anything is decided. The number keys choose an action, Space ends the turn, M switches the sound, and Esc goes back.
+
+**Learn.** Everybody starts with one talent point. Won fights give experience, and every level up to 8 gives another point. "Talents" at the bottom of the screen, or the T key, opens a tree of seven talents for each person. A talent needs one of those above it that lead to it. The bottom row costs two points, and each person can learn only one of the two there. Whatever has been learned can be taken back until the next fight is won.
+
+The game is saved after every action, including in the middle of a fight. There is one saved game at a time. A run saved in version 2.0.0 or 2.1.0 can be finished with "A run from an earlier version" on the title screen.
+
+The title screen has three settings: "When everybody falls" ("Try again, or go home" by default, or "The game is over"), "Speed of the fights" ("Normal" by default), and "Sound" ("On" by default).
 
 ## The 3D version
 
@@ -62,7 +80,14 @@ When a character notices something, a mark appears over their head and a notice 
 
 With Node installed: `npm install`, then `npm run build` writes both `The Ninth Bell.html` and `The Ninth Bell 3D.html`, `npm run serve` starts a development server with the 3D version at `/3d`, and `npm test` checks both.
 
-The game is in `pixel/`. The rules of a fight are in `pixel/rules.js`, and the map, its stops, rewards and saved runs in `pixel/run.js`. The talents are listed in `pixel/talents.js`. None of these draws anything. The fight is drawn by `pixel/view.js`, every other screen by `pixel/screens.js`, with shared tools in `pixel/draw.js`, sounds in `pixel/sound.js`, and the pictures and letters in `pixel/art.js`.
+The game is in `pixel/`. These files hold the rules and draw nothing:
+
+- `rules.js`: a fight, the actions and the finds. `foes.js`: the enemies and who waits together. `talents.js`: the talent trees.
+- `party.js`: races, classes, dice, levels and people for hire. `market.js`: what can be done in Vessen.
+- `dungeon.js`: makes the levels and rooms. `story.js`: every conversation, event, note and ending.
+- `saga.js`: the saved game, and what each step does to it. `run.js`: the runs of versions 2.0.0 and 2.1.0, so that they can be finished.
+
+These draw: `view.js` the fight, with input and saving, `walk.js` the halls in first person, `town.js` and `talk.js` the town and conversations, `create.js` the new character, `campaign.js` the screens between them, and `screens.js` the title and the older runs. They share the tools in `draw.js`, the sounds in `sound.js`, and the pictures in `art.js`, `art-people.js` and `art-foes.js`.
 
 The 3D version is in `src/`. Its encounters are written in `src/scenes.js` and `src/deep.js`. Turn-based fights are in `src/turns.js`. Boss fights and enemy tactics are in `src/tactics.js`, named enemies, lamp oil and the smith's improvements in `src/champions.js`, the standing in Vessen and the bounties in `src/renown.js`, lore in `src/learned.js`, talents in `src/talents.js`, camps and the epilogue in `src/camp.js`, the look of spells in `src/magic.js`, and the mist, dust and heat of each level in `src/mist.js`. People, armour and clothes are modelled in `src/figure.js` and `src/face.js`, monsters in `src/beast.js`, and the way they stand and strike is in `src/stance.js`. `src/builder.js` holds the tools that every model and piece of scenery is made with.
 

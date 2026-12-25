@@ -1,0 +1,822 @@
+// Every word of the campaign, as plain data, with the few pure helpers that read it.
+//
+// What is true, so that a new line does not contradict an old one:
+//   Three hundred years ago Ysolde Morrow, aged nine, drowned at the river gate. Her father Halvard had taught her what to do
+//   if she was lost: find a bell, ring it (two short pulls and a rest), and stay there until he comes. She has been ringing the
+//   ninth bell ever since. He never came, because casting bells had made him deaf. He works a few steps away from her, making
+//   louder and louder bells for her to hear. The first abbot hung eight bells in the tower to cover the sound.
+//   Forty nights ago Abbot Corvane had the tongues of the eight taken out, so that he could hear the ninth. The dead heard it too.
+//   They are not attacking Vessen: a child is lost, and they have come out to look for her. They knock, and nobody understands.
+//   Halvard's tenth bell, which is nearly finished, will be loud enough to call the living as well.
+//
+// A conversation: { n, who, area, start, nodes: { id: { t, o: [option] } } }. TALK, EVENTS and BOSS all use this format.
+//   t       text, or a list of { if, t } of which the first that fits is used.
+//   option  { n, to, if, need, p, ok, bad, fx, later }
+//           if: hidden unless it holds. need: { cls | gold | potion | flag }; a missing flag hides the answer, the others only bar it.
+//           p: chance of `ok`, or else `bad`; `ok` without p always happens. Both close the conversation after what they say.
+//           fx: happens when the answer is chosen, without a word, so what it leads to must tell it. A price is a negative number in
+//           an effect, never taken by `need` itself.
+//           later: 1 on a way out means that the party can come back, so the thing in the hall is not used up.
+//   a condition { flag, not, depth, cls } holds when all of its parts do. depth is the deepest level reached.
+
+export const INTRO = [
+  `For three hundred years, the eight bells of the Abbey of Saint Orrin told the town of Vessen when to get up, when to pray and when to go to bed. Nobody ever asked why there were so many of them, or why they were so loud.`,
+  `Forty nights ago the eight fell silent, and a ninth bell began to ring. There is no ninth bell in the tower. The sound came from deep under the ground.`,
+  `The abbot and his monks went down to look for it, and hardly any came back. Then the dead got up. They walked to the houses where they used to live, and they knocked. On the second night they knocked harder.`,
+  `Odile Marrick, the reeve of Vessen, wrote five letters. Four of them asked for soldiers, and no soldiers came. The fifth asked for anybody at all. This evening, one person walked in through the gate with that letter.`,
+];
+
+export const AREAS = {
+  undercroft: { n: 'The Undercroft', d: 'Where the abbey buried its monks, its neighbours and its secrets.' },
+  ossuary: { n: 'The Ossuary', d: 'Where the bones go when the Undercroft is full. It has been full for a long time.' },
+  foundry: { n: 'The Foundry', d: 'Older than the abbey, which was built on top of it as a lid is put on a pot.' },
+};
+
+export const LEVELS = {
+  1: { n: 'The Ninth Row', area: 'undercroft', d: 'Most of the graves are open, and the earth has been pushed out from below.' },
+  2: { n: 'The Prior\'s Table', area: 'undercroft', d: 'Somebody has swept the floor here. Somewhere ahead, a chair scrapes on stone.' },
+  3: { n: 'The House of Bones', area: 'ossuary', d: 'The skulls on the shelves have all been turned to face the stairs.' },
+  4: { n: 'The Abbot\'s Choir', area: 'ossuary', d: 'Small bells hang from the ceiling by the dozen. An old man is praying, not far away.' },
+  5: { n: 'The Casting Floor', area: 'foundry', d: 'The air is hot, and the furnaces are lit. A hammer is falling, slow and steady.' },
+  6: { n: 'The Ninth Bell', area: 'foundry', d: 'Two short strokes and a rest. The bell is very close now, and so is the hammer.' },
+};
+
+// ---- the town ----
+export const TALK = {
+  odile: { n: 'Odile Marrick', role: 'Reeve of Vessen', who: 'odile', start: 'a', nodes: {
+    a: { t: [
+      { if: { flag: 'corvane', not: 'paid2' }, t: `The small bells stopped last night, and the big one did not. I sat up and counted. Two short strokes and a rest, all night long. Tell me what you found down there, and do not make it gentle.` },
+      { if: { flag: 'prior', not: 'paid1' }, t: `Sit down, all of you. There is soup. I can see by your faces that somebody has died who was dead already, and I would like to know who.` },
+      { if: { depth: 5 }, t: `Nobody has ever come back from as deep as that. I would ask what it is like, but I have to stand on this green every evening and look calm.` },
+      { if: { depth: 1 }, t: `You came back up. I count the living every morning now, and I was hoping to count you.` },
+      { if: { flag: 'odile' }, t: `The abbey gate is on the north side of the green. It is not locked. We did try locking it.` },
+      { t: `So somebody did answer the fifth letter. I had hoped there would be more of you. Forgive me, that was unkind. I have not slept through a night since the bell began, and I no longer notice when I am being rude.` }],
+      o: [
+        { n: 'Prior Aldous has fallen. We have his key.', to: 'key', if: { flag: 'prior', not: 'paid1' } },
+        { n: 'It is a child who is ringing the bell.', to: 'child', if: { flag: 'corvane', not: 'paid2' } },
+        { n: 'We found your soldiers.', to: 'soldiers', if: { flag: 'soldiers', not: 'toldsoldiers' }, fx: { flag: 'toldsoldiers' } },
+        { n: 'What should we do?', to: 'task', if: { not: 'odile' } },
+        { n: 'What is happening here?', to: 'what', if: { not: 'corvane' } },
+        { n: 'How is the town?', to: 'town', if: { flag: 'odile' } },
+        { n: 'We should go.', to: null, later: 1 }] },
+    what: { t: `When that bell rings, everybody who is buried within the sound of it gets up. They go home and knock. My uncle sat down in his old chair and looked at me as if I ought to say something. On the second night he broke the chair. The sound carries further every time, and there are other towns.`,
+      o: [{ n: 'What should we do?', to: 'task', if: { not: 'odile' } }, { n: 'What happened to the monks?', to: 'monks' }, { n: 'We have heard enough.', to: null, later: 1 }] },
+    monks: { t: `Abbot Corvane took fifty-two of them down with him, the first night. Nine came back, and Brother Anselm at the chapel is one. The odd thing is that nobody has rung the eight since then. You would think that somebody would. But we were all listening to the other one.`,
+      o: [{ n: 'What should we do?', to: 'task', if: { not: 'odile' } }, { n: 'We will ask him about it.', to: 'a' }] },
+    task: { t: `Silence the ninth bell. The way down starts at the abbey gate. Prior Aldous has the key to the lower stairs, and he is on the second level. Abbot Corvane is somewhere below him. Small bells hang in the rooms and pass the sound up to us. Strike one three times, and it stops.`,
+      o: [{ n: 'We will do it.', to: 'go', if: { not: 'odile' } },
+        { n: 'What does it pay?', to: 'pay', if: { not: 'odile' } }] },
+    pay: { t: `Everything in the town chest. I will not call it generous. It is simply what there is, and I will pay it in parts, so that you have a reason to come back up. If the bell keeps ringing, there will be nobody here to spend it.`,
+      o: [{ n: 'That will do.', to: 'go', if: { not: 'odile' } },
+        { n: 'Keep half. You will need seed in the spring.', to: 'kind', if: { not: 'odile' }, fx: { flag: 'kind' } }] },
+    kind: { t: `She looks at {hero} for a long moment. "Say that to me again when you have seen what is down there," she says. "I would like to hear it from somebody who still means it."`,
+      o: [{ n: 'We will do it.', to: 'go', if: { not: 'odile' } }] },
+    go: { t: `Then take this, it is what I can spare today. Do not go down alone. Half the people at the inn came here to get rich and the other half came here to get away from something, and either sort will do. The abbey gate is on the north side of the green.`,
+      o: [{ n: 'We will come back.', to: null, if: { not: 'odile' },
+        ok: { say: `"I will hold you to that," says Odile. She has clearly heard it before.`, fx: { flag: 'odile', gold: 40, potion: 1 } } }] },
+    key: { t: `Aldous. He taught me my letters, and he used to give me the crusts for the ducks. Here is the first part of the money. The abbot is the next one down, then. He knows what this is about, if anybody does. Ask him before you hit him.`,
+      o: [{ n: 'We will find the abbot.', to: null,
+        ok: { say: `She counts the coins into a bag twice, and ties it with a very good knot.`, fx: { flag: 'paid1', gold: 80 } } }] },
+    child: { t: `She sits down. "Then they were not haunting us," she says. "They came to tell us that a child was lost, and I had the doors nailed shut." She counts out the money very exactly. "Find out what she is called. If I were nine, I would not come out for somebody who said 'you there'."`,
+      o: [{ n: 'We will find out her name.', to: null,
+        ok: { say: `She holds on to the bag for a moment before she lets it go. "Be kind," she says.`, fx: { flag: 'paid2', gold: 120 } } }] },
+    soldiers: { t: `All four letters? Then they came. They came at night, and went straight past us and down, because I had written that it was urgent. She folds the letters along the old creases. "I have been calling them cowards for a month," she says. "At supper. Out loud."`,
+      o: [{ n: 'They got further than anybody.', to: 'a' }] },
+    town: { t: [
+      { if: { flag: 'corvane' }, t: `I have had the nails taken out of the doors. When they knock now, people open and say "She is not here. Try further down." And they nod, and go. I do not think that I will ever be frightened of anything again.` },
+      { if: { flag: 'prior' }, t: `Two families have come back from the hills. They heard that somebody went in there and walked out again. You have given these people some hope, so please be careful with it.` },
+      { t: `We are fewer every week. I used to keep a count of the dead as well, but I gave it up when I found that I was counting some of them twice.` }],
+      o: [{ n: 'Hold on a little longer.', to: 'a' }] },
+  } },
+
+  innkeeper: { n: 'Joss Tully', role: 'Innkeeper', who: 'innkeeper', start: 'a', nodes: {
+    a: { t: [
+      { if: { flag: 'corvane' }, t: `So it is a little girl. My gran always said so, you know. She said a great many things, and most of them were about my cooking, so we did not listen.` },
+      { if: { depth: 1 }, t: `You are back! I have kept your rooms. I had not cleaned them, mind. I did not want to look as if I was certain.` },
+      { t: `Welcome to the Eighth Bell. We are full of fighters who want paying, and thieves who have been paid. The beds are dry and the ale is nearly beer. Whoever you hire here, you hire fairly, and I do not do refunds.` }],
+      o: [
+        { n: 'What sort of help should we hire?', to: 'who' },
+        { n: 'A boy called Jem ran home. Is he well?', to: 'jem', if: { flag: 'jem', not: 'jemtold' } },
+        { n: 'What did your gran say about the bell?', to: 'gran' },
+        { n: 'Nothing more, thank you.', to: null, later: 1 }] },
+    who: { t: `Somebody large to stand in front. Somebody holy to put the large one back together. After that it is a matter of taste. I had four thieves go down together last month, and three came up again with candlesticks. They said that the fourth was still thinking about a door.`,
+      o: [{ n: 'And if we cannot pay for all that?', to: 'poor' }, { n: 'That is good advice.', to: 'a' }] },
+    poor: { t: `Then take one friend and bring back some gold. There is always somebody new in here after a bad night. Go down, come back, look again. The stairs you have opened stay open, and nobody will think less of you. I will sell you a pie.`,
+      o: [{ n: 'What is in the pie?', to: 'pie' }, { n: 'That is good advice.', to: 'a' }] },
+    pie: { t: `He thinks about this for longer than is comfortable. "Turnip," he says. "It is honestly turnip. I wish you could see your faces."`,
+      o: [{ n: 'We will take his word for it.', to: 'a' }] },
+    gran: { t: `She put a pair of shoes by the river gate every winter, and so did her gran. Small ones. It was for a girl who went under the ice before the abbey was built. Nobody knew what she was called. Gran said that the bells were there to cover up the crying, and then she would ask for more gravy.`,
+      o: [{ n: 'Who would know the girl\'s name?', to: 'girl' }, { n: 'She sounds like a wise woman.', to: 'a' }] },
+    girl: { t: `If it was ever written down, Perpetua Lisle has it, at the schoolhouse. She has read every book in this town, including mine, and mine is only sums.`,
+      o: [{ n: 'We will ask her.', to: 'a' }] },
+    jem: { t: `He sleeps in my loft. He eats like a horse, and he sweeps like one too. He says that you spoke to his mother and father as if they were people. He found this in the abbey and wants you to have it. I did not ask where.`,
+      o: [{ n: 'Give him our thanks.', to: null,
+        ok: { say: `It is a healing potion, only slightly chewed.`, fx: { flag: 'jemtold', potion: 1 } } }] },
+  } },
+
+  bastien: { n: 'Bastien Orr', role: 'Smith', who: 'bastien', start: 'a', nodes: {
+    a: { t: [
+      { if: { flag: 'tobin', not: 'tobintold' }, t: `There is a boy asleep in my coal shed. He walked in at dawn, black from head to foot, and he said "Hello, uncle," and then he fell over. I have been standing here ever since, holding this hammer. I do not think I have hit anything.` },
+      { if: { depth: 5 }, t: `You smell of furnace smoke, and it is not from any furnace of mine. Who is working metal down there?` },
+      { if: { depth: 1 }, t: `Let me see that edge. What have you been hitting, bones? Yes. I can see that it was bones.` },
+      { t: `This is the forge. I name a price, you call it robbery, and then we can all get on with the evening.` }],
+      o: [
+        { n: 'He pumped the bellows for a month. He is brave.', to: 'tobin', if: { flag: 'tobin', not: 'tobintold' } },
+        { n: 'What do you make of the bell?', to: 'bell' },
+        { n: 'What do you know about the tenth bell?', to: 'tenth', if: { flag: 'corvane' } },
+        { n: 'Do you miss anybody?', to: 'boy', if: { not: 'tobin' } },
+        { n: 'Good evening, Bastien.', to: null, later: 1 }] },
+    bell: { t: `It is not made of bronze. Bronze has a waver in it. That thing rings as straight as a drawn line. And whoever is pulling the rope is weak, or tired, or both. Two short pulls and then a rest. A monk would never ring like that. They are taught to keep time.`,
+      o: [{ n: 'Who would ring like that?', to: 'ring' }, { n: 'That is useful to know.', to: 'a' }] },
+    ring: { t: `Do you want to know what it made me think of? When my sister's boy was small he got hold of the rope at the market. He could only pull it twice before he had to stop and breathe. But that is a foolish thing to say about a noise from a grave.`,
+      o: [{ n: 'Perhaps it is not so foolish.', to: 'a' }] },
+    tenth: { t: `A bell calls whoever it was made to call. If Halvard Morrow has made one loud enough for everybody, then everybody will go. You, me, the reeve, the hens. I would not let him pour it. And I would not waste breath shouting at him. No old bellfounder can hear a thing.`,
+      o: [{ n: 'He is deaf?', to: 'deaf' }] },
+    deaf: { t: `They all are, in the end. My grandfather made bells, and in his last years you had to stamp on the floor to get his attention. If you want to tell Morrow something, show it to him. Or write it down.`,
+      o: [{ n: 'Show him, or write it down.', to: 'a' }] },
+    boy: { t: `My nephew Tobin. He is fourteen. He went down on the third night to see how the furnace smoke could come up through solid rock. It was a good question. I had told him that it was a good question.`,
+      o: [{ n: 'We will look for him.', to: 'a' }] },
+    tobin: { t: `Brave. He is an idiot, and he is brave, and he is having the best bed in the house. Put something on the bench, whichever piece has let you down the most. No, put your purse away. If you try to pay me for this one, I will throw you in the trough.`,
+      o: [{ n: 'Thank you, Bastien.', to: null,
+        ok: { say: `He works until dawn, and he hums. Nobody in Vessen has ever heard him hum.`, fx: { flag: 'tobintold', better: 'any' } } }] },
+  } },
+
+  anselm: { n: 'Brother Anselm', role: 'Infirmarian', who: 'anselm', start: 'a', nodes: {
+    a: { t: [
+      { if: { flag: 'isaude', not: 'isaudetold' }, t: `There is a woman in my infirmary, folding my bandages properly and tutting. I told everybody that she was dead. She says that a party of strangers opened her door and asked whether she would like to go home.` },
+      { if: { flag: 'clappers', not: 'clapperstold' }, t: `Something came up on the kitchen hoist last night, wrapped in an altar cloth. I thought that it was bodies. It is bell tongues. Eight of them. Would somebody please tell me what is going on?` },
+      { if: { depth: 1 }, t: `Come in, and let me look at you. If you are bleeding, sit. If you are only tired, I am afraid you will have to stand.` },
+      { t: `Peace be with you. Sit down if you are bleeding. I have eleven bandages left, and a great deal of vinegar.` }],
+      o: [
+        { n: 'Sister Isaude held out for thirty-six days.', to: 'isaude', if: { flag: 'isaude', not: 'isaudetold' } },
+        { n: 'They belong to the eight bells in the tower.', to: 'eight', if: { flag: 'clappers', not: 'clapperstold' } },
+        { n: 'You were down there when it began.', to: 'down', if: { not: 'isaude' } },
+        { n: 'What sort of man is the abbot?', to: 'abbot', if: { not: 'corvane' } },
+        { n: 'The abbot is at rest now.', to: 'rest', if: { flag: 'corvane' } },
+        { n: 'Peace be with you, brother.', to: null, later: 1 }] },
+    down: { t: `I was there, and on the third night I ran. Nine of us got out, because Sister Isaude stood on the Ossuary stairs with a lamp and a mace and told us to stop dithering. I have never gone back for her. I have thought of many good reasons, and I am ashamed of every one.`,
+      o: [{ n: 'We will look for her.', to: 'look' }, { n: 'What did you see down there?', to: 'saw' }] },
+    look: { t: `If there is anything left of her, it will be on the third level, where the cells are. She will be cross. Please tell her that I kept the lamp lit.`,
+      o: [{ n: 'We will tell her.', to: 'a' }] },
+    saw: { t: `Our own brothers, walking about and opening things. Cupboards. Chests. The space behind the altar. They looked under the benches, too. I have wondered since what it was that they thought they had lost.`,
+      o: [{ n: 'It is a strange thing for the dead to do.', to: 'a' }] },
+    abbot: { t: `He is not a wicked man. I tell you now, because before this is over you will want to think so. Last winter a fever took thirty-one children from our choir school, and he sat with every one. In the spring he began to read the oldest books in the library. I thought it was doing him good.`,
+      o: [{ n: 'What was in those books?', to: 'books' }, { n: 'We will remember that.', to: 'a' }] },
+    books: { t: `I only looked once. It said that there was a bell under the abbey which the dead can hear. The next evening he sent all the bell-ringers to bed early, with a cup of wine each. He said that they deserved a rest. That was forty nights ago.`,
+      o: [{ n: 'The night when the eight bells stopped.', to: 'a' }] },
+    isaude: { t: `He takes a small bundle from under his pillow. "This was for her funeral," he says. "I had nobody to bury, so I kept it. She says that I am to stop being sentimental and give it to somebody who is going back down." From the next room, a voice says that it can hear him.`,
+      o: [{ n: 'We are glad that she is home.', to: null,
+        ok: { say: `The bundle is heavier than it looks, and it has been kept very clean.`, fx: { flag: 'isaudetold', find: 1 } } }] },
+    eight: { t: `Then nobody silenced them from below. He did it himself, from above. I could hang them again. They would drown out the ninth, as they always did, and the dead would lie down. But then nobody would ever hear who is ringing. I will not touch a rope until you send word from below.`,
+      o: [{ n: 'Wait for our word.', to: null,
+        ok: { say: `He says a blessing over everybody, and then one over the spanner.`, fx: { flag: 'clapperstold', blessed: 1 } } }] },
+    rest: { t: `Thank you for telling me. I had a sermon ready about forgiveness, in case he came home. I have been reading it to the cat. It turns out to be a much shorter sermon than I thought.`,
+      o: [{ n: 'We are sorry, brother.', to: 'a' }] },
+  } },
+
+  perpetua: { n: 'Perpetua Lisle', role: 'Schoolmistress', who: 'perpetua', start: 'a', nodes: {
+    a: { t: [
+      { if: { flag: 'written' }, t: `Her name is in the book. I have looked at it four times today, to be sure that it was still there. Go and use it, before she has to wait another night.` },
+      { if: { flag: 'name' }, t: `You have found something. I taught children for fifty years, and I know the look of somebody who has the answer. Well? Do not make me guess.` },
+      { if: { flag: 'corvane' }, t: `A lost child. Of course. Have you ever known a monster to knock? People knock when they want to tell you something, and they knock harder when you do not listen.` },
+      { if: { depth: 1 }, t: `Come in, and mind the globe. If you have found any papers, I will read them to you. If you have found any bones, please leave them on the step.` },
+      { t: `Come in out of the cold, and mind the globe. Half of the countries on it are in the wrong place, but it is the only one we have.` }],
+      o: [
+        { n: 'She was called Ysolde Morrow.', to: 'write', if: { flag: 'name', not: 'written' } },
+        { n: 'Look at the letters in this little shoe.', to: 'shoe', if: { flag: 'shoe', not: 'name' }, fx: { flag: 'name' } },
+        { n: 'What do the old books say about a bell?', to: 'rec', if: { not: 'name' } },
+        { n: 'What do the dead want from us?', to: 'want', if: { not: 'corvane' } },
+        { n: 'How can we learn the child\'s name?', to: 'how', if: { flag: 'corvane', not: 'name' } },
+        { n: 'Good evening, Perpetua.', to: null, later: 1 }] },
+    rec: { t: `There was a bell foundry on that hill before there was an abbey. The master was one Halvard Morrow. One winter a girl went through the ice at the river gate. The clerk did not trouble to ask who she was. He wrote, "Girl, about nine. Number 41." A year later the abbey was built, in a great hurry.`,
+      o: [{ n: 'Whose child was she?', to: 'whose' }, { n: 'We will keep our eyes open.', to: 'a' }] },
+    whose: { t: `I do not know, and it has annoyed me for fifty years. A child is not a number. If you find anything of hers down there, or any of Morrow's own papers, bring me word. I have the old christening book, but it is no use without a letter or two to begin from.`,
+      o: [{ n: 'We will bring you what we find.', to: 'a' }] },
+    want: { t: `That is the first sensible question that anybody has asked me about it. They come to the door. They look behind you, into the room. They seem to be waiting for an answer. It is only when nobody gives them one that they become angry. I have parents like that.`,
+      o: [{ n: 'Then what is the question?', to: 'quest' }, { n: 'We will think about it.', to: 'a' }] },
+    quest: { t: `If I knew that, my dear, I would go outside and answer it.`, o: [{ n: 'We will try to find out.', to: 'a' }] },
+    how: { t: `Morrow must have written it somewhere. Look for his daybook on the fifth level, where he cast his bells. Look for anything of hers as well. A shoe, a toy, a spoon. Mothers mark things. If you find a letter or two, I can find the rest in the christening book.`,
+      o: [{ n: 'We will look for it.', to: 'a' }] },
+    shoe: { t: `Y and M, in very small stitches. Give me the christening book, no, the other one. Here. "Ysolde, daughter of Halvard Morrow, founder of bells, and of Agnes, who died of it." Oh, my dear. He lost both of them. And all this time we have been calling her Number 41.`,
+      o: [{ n: 'Ysolde Morrow. We will remember it.', to: 'a' }] },
+    write: { t: `She opens the burial book, strikes out a number that is three hundred years old, and writes the name above it in a steady hand. "There," she says. "Tell it to the girl. She will have been taught not to go with strangers. But somebody who knows your name is not quite a stranger."`,
+      o: [{ n: 'We will tell her.', to: null,
+        ok: { say: `She blots the page. "And do up her coat, if she has one," says Perpetua.`, fx: { flag: 'written', casts: 1 } } }] },
+  } },
+
+  edda: { n: 'Edda Harrow', role: 'Gravedigger', who: 'edda', start: 'a', nodes: {
+    a: { t: [
+      { if: { flag: 'ringback', not: 'corvane' }, t: `I have started a new row on the east side, where the sun comes in. For once I am in no hurry to fill it.` },
+      { if: { flag: 'ringback' }, t: `They told me about the little girl. So that is what he was doing. He was not digging graves at all. Everybody else went and knocked on doors, and my Tam got his spade and started looking.` },
+      { if: { flag: 'tam' }, t: `You have something in your hand. You have been holding it tightly ever since you came through the gate, and not one of you will look at me.` },
+      { if: { flag: 'edda' }, t: `You have not found him yet. It is all right, you do not need to say it.` },
+      { t: `Watch your step by the third row. The ground is soft. I have filled in those same graves four times now, and I have stopped saying goodbye to them.` }],
+      o: [
+        { n: 'Give her the ring.', to: 'ring', if: { flag: 'tam', not: 'ringback' } },
+        { n: 'Who are you waiting for?', to: 'tam', if: { not: 'ringback' } },
+        { n: 'What do the dead do when they come up?', to: 'dead' },
+        { n: 'We will let you work.', to: null, later: 1 }] },
+    tam: { t: `My husband, Tam. We dug the graves here together for twenty-six years. His heart gave out in the spring, and the monks put him in the Undercroft, as a kindness to me. All the others got up and came home. I left the door open, and he never came. He will be on the first level, if he is anywhere.`,
+      o: [{ n: 'We will look for him.', to: 'ask', fx: { flag: 'edda' } }, { n: 'We cannot promise anything.', to: 'ask', fx: { flag: 'edda' } }] },
+    ask: { t: `He wears a wedding ring. I would like it back. And if he is still on his feet, please tell him that Edda says to come in now, it is late. He never would listen to anybody else.`,
+      o: [{ n: 'We will tell him.', to: null }] },
+    dead: { t: `They go home first. If nobody helps them there, they come back here and look about. They lift the leaves off the pond. They move my wheelbarrow and look behind it. I have shouted at them for it. I would not mind so much if they put it back.`,
+      o: [{ n: 'What are they looking for?', to: 'look' }, { n: 'That must be hard.', to: 'a' }] },
+    look: { t: `Something small, I think. They always look low down.`, o: [{ n: 'Thank you, Edda.', to: 'a' }] },
+    ring: { t: `She turns the ring to the light and reads the words inside it, though she must know them by heart. "Was he digging?" she asks.`,
+      o: [{ n: 'Yes. The row was perfectly straight.', to: 'yes' }, { n: 'He stopped when we said your name.', to: 'yes' }] },
+    yes: { t: `She laughs, and then she has to press the back of her hand to her mouth. "Of course he was," she says. "Twenty-six years, and I never once saw that man leave a job until the morning. Here. This was in his box. He would only have used it to prop a door."`,
+      o: [{ n: 'Good night, Edda.', to: null,
+        ok: { say: `She has put the ring on beside her own. It is much too big, and she closes her hand to keep it there.`, fx: { flag: 'ringback', find: 1 } } }] },
+  } },
+
+  ysolde: { n: 'The Girl at the Rope', who: 'ysolde', start: 'a', nodes: {
+    a: { t: [
+      { if: { flag: 'met' }, t: `She is still there, and she is still holding the rope. "You came back," she says. "People do not usually."` },
+      { t: `The bell hangs over a floor of wet stone. A girl of about nine holds the end of its rope. Her hair is dripping, and she has only one shoe. She pulls twice, rests, and pulls again. Then she sees the party. "Have you come from my father?" she asks.` }],
+      o: [
+        { n: 'Why are you ringing the bell?', to: 'why' },
+        { n: 'What is your name?', to: 'ask', if: { not: 'name' } },
+        { n: 'Decide what is to be done about the bell.', to: 'end' },
+        { n: 'Wait here. We will come back.', to: null, later: 1, fx: { flag: 'met' } }] },
+    why: { t: `"It is what you do," she says. "If you are lost, you find a bell and ring it, two and a rest, and you stay where you are. Then he comes. He promised." She looks at her hands. "I have stayed where I am. I have been very good about it. Lots of other people came, but none of them was him."`,
+      o: [{ n: 'He could not hear it. He was deaf.', to: 'deaf' }, { n: 'Talk about something else.', to: 'a' }] },
+    deaf: { t: `She thinks about it. "He did always say 'what?'," she says. Then, in a smaller voice, "I thought that he was cross with me about the ice."`,
+      o: [{ n: 'He was never cross. He was looking for you.', to: 'a' }] },
+    ask: { t: `She takes half a step back. "I am not supposed to tell that to strangers," she says. "And I must not go anywhere with somebody who does not know it. If you were from my father, you would know." It is a good rule. Somebody took trouble over teaching it to her.`,
+      o: [{ n: 'Then we will find it out.', to: 'hint' }] },
+    hint: { t: `The name must be written down somewhere. Halvard Morrow worked on the floor above, and he kept a daybook. In Vessen, Perpetua Lisle has the old christening book, and one small thing of the girl's would be enough for her to begin from.`,
+      o: [{ n: 'Go back to the girl.', to: 'a' }] },
+    end: { t: `The rope sways. Above, on every stair and in every street of Vessen, the dead are standing still and listening. Whatever is done here will be done once.`,
+      o: [
+        { n: '"Ysolde. It is time to go home."', to: 'home', need: { flag: 'name' } },
+        { n: 'Send word to Anselm to ring the eight bells.', to: 'eight', need: { flag: 'clappers' } },
+        { n: 'Break the ninth bell.', to: 'break' },
+        { n: 'Take the rope from her hands.', to: 'rope' }] },
+    home: { t: [
+      { if: { flag: 'knew' }, t: `She stares. Then somebody behind the party says it too, in a voice like a cracked bell. He has crawled the whole way from the furnace, and he is holding out his hand. "Two and a rest," says Halvard Morrow. "I felt it in the floor. I am sorry, my love. I am so late."` },
+      { t: `She stares. Nobody has said it for three hundred years. "That is me," she says. She lets go of the rope, one finger at a time, as if it might be a trick. Then she puts a small, cold hand in {hero}'s. "Is it far?" she asks.` }],
+      o: [{ n: 'It is not far now.', to: null, fx: { flag: 'end_home' } }, { n: 'Not yet.', to: 'a' }] },
+    eight: { t: `The message goes up on the kitchen hoist. Eight bells will ring over Vessen again, every night, and nobody will hear the ninth. The dead will lie down. The girl will go on ringing, and she will never know that it makes no sound. "Is that my father?" she asks, when the hoist creaks.`,
+      o: [{ n: 'Tell her to be patient, and go.', to: null, fx: { flag: 'end_eight' } }, { n: 'Not yet.', to: 'a' }] },
+    break: { t: `{hero} picks up Halvard Morrow's own hammer. The girl lets go of the rope and puts her hands over her ears. "But how will he find me?" she asks.`,
+      o: [{ n: 'Strike the bell.', to: null, fx: { flag: 'end_break' } }, { n: 'Put the hammer down.', to: 'a' }] },
+    rope: { t: `She does not want to give it up. When she does, the rope is warm, and it fits {hero}'s hand as though it had been made for it. Every dead ear from here to the sea turns this way. They will look for whatever they are told to look for. They will do anything at all.`,
+      o: [{ n: 'Ring it.', to: null, fx: { flag: 'end_rope' } }, { n: 'Give the rope back to her.', to: 'a' }] },
+  } },
+};
+
+// ---- the bosses: `before` is said in the doorway, and `after` when the fight is won ----
+export const BOSS = {
+  prior: { n: 'Prior Aldous', depth: 2,
+    before: { n: 'Prior Aldous', who: 'aldous', start: 'a', nodes: {
+      a: { t: `A long table is laid for fifty-two. Prior Aldous sits at the head of it with a napkin tucked into his collar, and all the plates are clean. "Supper is at the eighth bell," he says. "But the eighth bell does not ring any more. So I never know whether I have eaten."`,
+        o: [{ n: 'We need the key to the Ossuary stairs.', to: 'key' },
+          { n: 'Your mother called you Wat.', to: 'wat', need: { flag: 'wat' } },
+          { n: 'Fight.', to: null }] },
+      key: { t: `"Father Abbot gave it to me," he says, and he touches the cord around his neck. "Nobody is to follow him down. He was going to send for me when he had found the children. That was forty suppers ago." He looks the party over from one end to the other. "Do sit down," he says.`,
+        o: [{ n: 'Ask him why the eight bells stopped.', to: 'why' }, { n: 'Fight.', to: null }] },
+      why: { t: `"I should not say. He told me not to say." He licks his fingers, although there is nothing on them. "It was so quiet afterwards. And then it was not. And then I was so hungry." He folds his napkin and gets up. "I shall say grace," says the Prior.`,
+        o: [{ n: 'Fight.', to: null }] },
+      wat: { t: `His face goes slack, and then for a moment it is somebody else's: a carter's son with flour on his chin, a long way from home. "She made a very good pie," he whispers. "Please be quick. I do not think I can hold him off for long." The next fight begins with Bless.`,
+        o: [{ n: 'Be quick.', to: null, ok: { say: `He shuts his eyes. When he opens them again, they are not his.`, fx: { blessed: 1 } } }] },
+    } },
+    after: { n: 'Prior Aldous', who: 'aldous', start: 'a', nodes: {
+      a: { t: `He looks smaller, and a good deal more like a monk. "It was the tongues," he says. "The eight bells. Father Abbot had me take out their tongues, so that he could hear the other one. I did it with a spanner. I thought it was a strange thing to want. I thought, well, he is grieving."`,
+        o: [{ n: 'Take the key to the Ossuary.', to: 'b' }] },
+      b: { t: `So the ninth bell did not begin forty nights ago. That was only when the eight stopped covering it. Somebody has been ringing it for a very long time. The abbot will know more. He is in the Ossuary, on the fourth level, and the key turns easily.`,
+        o: [{ n: 'Go on.', to: null, fx: { flag: 'prior' } }] },
+    } } },
+
+  corvane: { n: 'Abbot Corvane', depth: 4,
+    before: { n: 'Abbot Corvane', who: 'corvane', start: 'a', nodes: {
+      a: { t: `The old man does not turn round until he has finished his prayer. He is tired, polite and entirely sane. "Thirty-one children," he says. "The youngest was four. I told thirty-one mothers that it was the will of heaven. Then I read that there was a bell which the dead can hear."`,
+        o: [{ n: 'The children did come. We have seen them.', to: 'beds', need: { flag: 'beds' } },
+          { n: 'Your bells are killing the living.', to: 'cost' },
+          { n: 'Stop ringing them, and come home.', to: 'stop' },
+          { n: 'Fight.', to: null }] },
+      cost: { t: `"I know. I have a list. I write down everybody." He shows it to them. It is a long list, in beautiful writing. "I hung the small bells so that the sound would reach every grave. I thought that if it were only loud enough, the next one through the door would be a child who knew me."`,
+        o: [{ n: 'Nobody else is going to pay for that.', to: 'stop' }, { n: 'Fight.', to: null }] },
+      stop: { t: `"If I stop now, then they all died for nothing," says the abbot. "You must see that. I am sorry. I am going to be sorry about you, too." He writes something at the bottom of the list, and blows on the ink to dry it.`,
+        o: [{ n: 'Fight.', to: null }] },
+      beds: { t: `"They went home," {hero} tells the abbot. "To their own beds. They waited there for somebody to say good night." The abbot opens his mouth, and nothing comes out. Behind him his followers look at one another. He had searched every grave in the valley. He had not looked upstairs.`,
+        o: [{ n: 'It is not too late to stop.', to: 'late' }] },
+      late: { t: `"It is, though," he says gently. "I have been doing this for forty nights. If I put it down, I shall have to look at it." His hand shakes as he raises the staff. The next fight begins with Bless, and every spell can be cast one more time.`,
+        o: [{ n: 'Fight.', to: null, ok: { say: `"Thank you for telling me," says Abbot Corvane.`, fx: { blessed: 1, casts: 1 } } }] },
+    } },
+    after: { n: 'Abbot Corvane', who: 'corvane', start: 'a', nodes: {
+      a: { t: `The small bells stop, one after another. The great one does not. Two short strokes, and a rest. "You thought that it was me," says the abbot. "I never touched the ninth. I only took away the eight, so that I could hear it. Listen. Those are very small hands."`,
+        o: [{ n: 'Who is ringing it?', to: 'b' }] },
+      b: { t: `"A child. She is lost, and she is ringing for somebody to come. The dead heard her, and they did what neighbours do. They got up and went from door to door to ask for help. They were never coming home. They were out looking for her. And I wrote down that they were mine."`,
+        o: [{ n: 'Whose child is she?', to: 'c' }] },
+      c: { t: `"Halvard Morrow's. He is below, on the sixth level, and he is casting a tenth bell. It will call the living as well as the dead. Stop him. Then go to the girl. But find out what she is called first. She will not go with a stranger." He closes his eyes. "I ought to have asked," he says.`,
+        o: [{ n: 'Go down to the Foundry.', to: null, fx: { flag: 'corvane' } }] },
+    } } },
+
+  founder: { n: 'Halvard Morrow', depth: 6,
+    before: { n: 'Halvard Morrow', who: 'halvard', start: 'a', nodes: {
+      a: { t: `He is much too tall. As each part of him wore out, he made a new one in bronze. He has his back to the door and he does not turn round, not even when the great bell rings beside him. Then the party's shadows fall across his work. "NOT FINISHED," says Halvard Morrow, far too loudly.`,
+        o: [{ n: 'Shout at him to stop.', to: 'shout' },
+          { n: 'Hold up the little shoe.', to: 'shoe', need: { flag: 'shoe' } },
+          { n: 'Write "Ysolde" on his slate, and show it to him.', to: 'slate', need: { flag: 'name' } },
+          { n: 'Fight.', to: null }] },
+      shout: { t: `He watches their mouths move, and shakes his head. "NINE BELLS," he says. "SHE HAS NOT HEARD ONE OF THEM. THE TENTH WILL BE LOUD ENOUGH." Behind him the ninth bell rings, twice and a rest. He does not so much as blink. He cannot hear it. He has not heard anything for three hundred years.`,
+        o: [{ n: 'Fight.', to: null }] },
+      shoe: { t: `He puts down his tongs. He takes the shoe in a hand made of bronze, and he does up the buckle without looking, as one who has done it every morning. "SHE HAD THE OTHER ONE ON," he says. Then, more quietly, "Where did you get this?" The next fight begins with Bless.`,
+        o: [{ n: 'Point at the bell behind him.', to: 'turn', fx: { flag: 'knew', blessed: 1 } }] },
+      slate: { t: `He reads it. He wipes his eyes with the back of a bronze wrist, and he reads it again. "I made it up," he says. "The name. Her mother wanted Agnes." It is the first thing he has said that was not a shout. Every spell can be cast one more time in the next fight.`,
+        o: [{ n: 'Point at the bell behind him.', to: 'turn', fx: { flag: 'knew', casts: 1 } }] },
+      turn: { t: `He will not look. "It is nearly cool," he says. "An hour. I only need another hour, and then she will hear me." A man who has worked at one thing for three hundred years cannot put it down because somebody asks him to. He picks up his hammer, and he is crying.`,
+        o: [{ n: 'Fight.', to: null }] },
+    } },
+    after: { n: 'Halvard Morrow', who: 'halvard', start: 'a', nodes: {
+      a: { t: `The mould of the tenth bell cracks from top to bottom, and the metal runs away down the drains. Halvard Morrow lies with his cheek against the floor. The ninth bell rings. He puts his palm flat on the stone, and he frowns. "What is that?" he says. "How long has that been going on?"`,
+        o: [{ n: 'Tap it out for him: two, and a rest.', to: 'b' }] },
+      b: { t: [
+        { if: { flag: 'knew' }, t: `He knows it at once. He taught it to her. He looks at the bell, a few steps from his own bench, and at the rope, and he sees who is holding it. He cannot get up. He begins to crawl. Somebody will have to reach her first, and say the right thing.` },
+        { t: `He goes very still. "That is what I taught her," he says. "If she was ever lost." He tries to say a name, and he finds that it is gone. He used up everything else to make the bells, and that must have gone in with the rest. He closes his eyes. The rope is still moving.` }],
+        o: [{ n: 'Go to the girl at the rope.', to: null, fx: { flag: 'founder' } }] },
+    } } },
+};
+
+// ---- met in the halls ----
+export const EVENTS = {
+  // the Undercroft
+  shoe: { n: 'A Small Shoe', who: null, area: 'undercroft', depth: 1, start: 'a', nodes: {
+    a: { t: `One niche in a wall of urns holds no urn. It holds a child's shoe, black with age, with a brass buckle that somebody has kept polished. A card beside it says, "Found at the river gate. Keep it safe for her father."`,
+      o: [
+        { n: 'Take the shoe along.', to: 'b', fx: { flag: 'shoe' } },
+        { n: '{who} feels under the lining', need: { cls: 'thief' }, ok: { say: `There are two letters stitched there, a Y and an M, and an old silver coin for luck. Perpetua Lisle at the schoolhouse might know whose letters they are. The party takes the shoe.`, fx: { flag: 'shoe', gold: 25 } } },
+        { n: '{who} says a prayer for the owner', need: { cls: 'cleric' }, ok: { say: `It is a short prayer, as nobody knows what name to put in it. The buckle grows warm. The party takes the shoe, and the next fight begins with Bless.`, fx: { flag: 'shoe', blessed: 1 } } },
+        { n: 'Leave it where it is.', to: null, later: 1 }] },
+    b: { t: `Two letters are stitched inside it, a Y and an M. Perpetua Lisle at the schoolhouse might know whose they are. Three hundred years of monks have dusted this shoe, and not one of them wrote down why.`,
+      o: [{ n: 'Wrap it up carefully.', to: null }] } } },
+
+  tam: { n: 'The Straight Row', who: 'tam', area: 'undercroft', depth: 1, start: 'a', nodes: {
+    a: { t: `A dead man in a leather apron is digging. He has taken up the floor in one long trench, as straight as a ruler, and he sifts every spadeful through his fingers before he throws it aside. There is a wedding ring on his hand. This must be a gravedigger.`,
+      o: [
+        { n: '"Edda says to come in now. It is late."', to: 'b', need: { flag: 'edda' } },
+        { n: '{who} picks up a second spade', need: { cls: 'fighter' }, ok: { say: `They dig side by side for an hour. Nothing turns up. The dead man nods, as one worker to another, gives {who} his ring to hold, and lies down in the trench to rest his eyes. The ring says "Edda and Tam" inside.`, fx: { flag: 'tam', xp: 60 } } },
+        { n: '{who} tells him that the work is done', need: { cls: 'paladin' }, p: 80, ok: { say: `It is said with such authority that he believes it. He wipes the spade, hands over his ring as if it were a key, and lies down. The ring says "Edda and Tam" inside.`, fx: { flag: 'tam', xp: 60 } }, bad: { say: `He shakes his head and points at the trench. When {who} takes his arm, the spade comes round. He falls at last, and the ring rolls free. It says "Edda and Tam" inside.`, fx: { flag: 'tam', hp: -8 } } },
+        { n: 'Take the ring from him.', p: 40, ok: { say: `He looks at his bare finger, and then he sits down, slowly, like a man who has remembered something. He does not get up again. The ring says "Edda and Tam" inside.`, fx: { flag: 'tam' } }, bad: { say: `He does not let it go easily, and he has dug graves for twenty-six years. Everybody loses 5 hit points. The ring says "Edda and Tam" inside.`, fx: { flag: 'tam', all: -5 } } }] },
+    b: { t: `He stops with his foot on the spade. "Is it?" he says. It is hardly a voice at all. He looks along the trench, and it is easy to see that he is only stopping because she asked. He takes off his ring, puts it into {hero}'s hand, and lies down in the straightest grave in Vessen.`,
+      o: [{ n: 'Take the ring to Edda, in the churchyard.', to: null,
+        ok: { say: `The ring says "Edda and Tam" inside. It is still warm, though he was not.`, fx: { flag: 'tam', xp: 60 } } }] } } },
+
+  poorbox: { n: 'For the Poor', who: null, area: 'undercroft', start: 'a', nodes: {
+    a: { t: `An iron alms box is bolted to a pillar. The words "For the Poor" are cast into its lid, and under them somebody has scratched, "That means you, Brother Odo." Something inside it rattles.`,
+      o: [
+        { n: '{who} picks the lock', need: { cls: 'thief' }, p: 65, ok: { say: `It opens like a book. There are 60 gold pieces inside, and a note that says, "I knew it. O."`, fx: { gold: 60 } }, bad: { say: `The box has teeth. {who} loses 7 hit points, most of them out of one thumb.`, fx: { hp: -7 } } },
+        { n: '{who} pulls it off the pillar', need: { cls: 'fighter' }, ok: { say: `The pillar comes too, a little. {who} loses 3 hit points, and the party gains 35 gold and a good deal of dust.`, fx: { hp: -3, gold: 35 } } },
+        { n: 'Put 10 gold in it', need: { gold: 10 }, to: 'b' },
+        { n: 'Walk on.', to: null, later: 1 }] },
+    b: { t: `The coins fall for much longer than the box is deep. Nothing else happens, except that everybody feels a little better about the evening. The next fight begins with Bless.`,
+      o: [{ n: 'Go on.', to: null, ok: { say: `Far below, something says "Thank you" in a surprised voice.`, fx: { gold: -10, blessed: 1 } } }] } } },
+
+  choir: { n: 'An Empty Place', who: null, area: 'undercroft', start: 'a', nodes: {
+    a: { t: `Five dead monks stand in two rows, singing the last hymn of the day. At the end of the third verse they stop. There is an empty place in the front row, and every hood turns towards it. Nobody sings the next line. They sigh, and go back to the beginning.`,
+      o: [
+        { n: '{who} knows the line, and sings it', need: { cls: 'cleric' }, ok: { say: `The five of them join in, and for once the hymn has an end. They bow to {who}, fold their hands, and lie down. The next fight begins with Bless.`, fx: { blessed: 1, xp: 60 } } },
+        { n: '{who} reads it from the hymn book', need: { cls: 'mage' }, p: 75, ok: { say: `{who} cannot sing at all, but the words are right, and the monks are too polite to mention it. They lie down. There are 30 gold pieces in the collection plate.`, fx: { gold: 30, xp: 60 } }, bad: { say: `That was the index. The hoods turn, the singing becomes something else, and everybody loses 4 hit points.`, fx: { all: -4 } } },
+        { n: 'Step into the empty place and hum.', p: 40, ok: { say: `It is close enough. The oldest monk pats {who} on the shoulder with three fingers, and all five of them lie down to sleep.`, fx: { blessed: 1 } }, bad: { say: `It is not close enough. The scream is in perfect harmony. Everybody loses 5 hit points.`, fx: { all: -5 } } },
+        { n: 'Let them practise.', to: null, later: 1 }] } } },
+
+  beds: { n: 'Thirty-One Small Beds', who: null, area: 'undercroft', depth: 2, start: 'a', nodes: {
+    a: { t: `The choir school slept down here in the winter, beside the kitchen chimney. There are thirty-one small beds, and there is somebody in every one. They have been dead since the fever. The covers are pulled up to their chins. All of their eyes are open, and they are being very good.`,
+      o: [
+        { n: 'Say good night to them.', to: 'b' },
+        { n: '{who} tells them a story', need: { cls: 'ranger' }, ok: { say: `It has a bear in it. It is a long story, and at the end the bear gets home. By then there are thirty-one pairs of closed eyes. They only came home and wanted somebody to say good night. The abbot ought to know. Everybody heals 6 hit points.`, fx: { flag: 'beds', all: 6, xp: 60 } } },
+        { n: '{who} tucks them in, one by one', need: { cls: 'paladin' }, ok: { say: `It takes a long time to do it properly. They only came home and wanted somebody to say good night. The abbot ought to know. The next fight begins with Bless.`, fx: { flag: 'beds', blessed: 1, xp: 60 } } },
+        { n: 'Close the door quietly.', to: null, later: 1 }] },
+    b: { t: `"Good night," says {hero}. Thirty-one voices answer, all together, as they were taught. Then the eyes close, along the row, like candles being put out. Abbot Corvane went down to look for these children. They had only gone home to bed. Somebody ought to tell him.`,
+      o: [{ n: 'Go out on tiptoe.', to: null,
+        ok: { say: `Behind the door, somebody very small giggles, and is told to hush.`, fx: { flag: 'beds', xp: 60 } } }] } } },
+
+  coffin: { n: 'The Knocking Coffin', who: null, area: 'undercroft', start: 'a', nodes: {
+    a: { t: `Somebody is knocking on the inside of a coffin. A dead man and a dead woman stand beside it and look down at the lid. "Is anybody there?" whispers a boy. "I am Jem Wick. That is my mum and dad. I only wanted to see them. Now they will not let me out of their sight."`,
+      o: [
+        { n: '{who} promises to see the boy home', need: { cls: 'paladin' }, ok: { say: `The dead woman searches {who}'s face, and then she straightens the boy's collar and steps back. They walk away hand in hand. Jem runs for the stairs, and he does not look round until he is nearly there.`, fx: { flag: 'jem', xp: 60 } } },
+        { n: '{who} slips the boy out behind them', need: { cls: 'thief' }, p: 75, ok: { say: `The coffin has a loose end board. By the time the parents lift the lid, Jem is halfway up the stairs. They look into the empty box, and his mother seems relieved.`, fx: { flag: 'jem' } }, bad: { say: `The board squeaks. {who} loses 8 hit points keeping four dead hands busy, but Jem is away up the stairs.`, fx: { flag: 'jem', hp: -8 } } },
+        { n: '"It is past his bedtime. He must go home."', p: 50, ok: { say: `The dead man thinks it over. He pats the lid twice, lifts it, and points at the stairs in a way that every child knows. Jem goes.`, fx: { flag: 'jem' } }, bad: { say: `They do not care to be told about it by a stranger. Everybody loses 4 hit points before Jem is out and running.`, fx: { flag: 'jem', all: -4 } } },
+        { n: 'Leave the family to it.', to: null, later: 1 }] } } },
+
+  ropes: { n: 'The Ringers\' Room', who: null, area: 'undercroft', depth: 2, start: 'a', nodes: {
+    a: { t: `Eight bell ropes hang down through eight holes in the ceiling. They go all the way up to the tower. There are benches here for the ringers, and eight wine cups, and a card that says, "Drink up, and sleep well. You have earned it. Corvane."`,
+      o: [
+        { n: 'Pull one of the ropes.', to: 'b' },
+        { n: '{who} climbs up to have a look', need: { cls: 'ranger' }, p: 75, ok: { say: `The bell is there, and there is nothing inside it. Its tongue has been taken out with a spanner. Somebody wanted the eight bells silent. A jackdaw has nested in the empty place, on 40 gold pieces.`, fx: { gold: 40 } }, bad: { say: `The rope is as rotten as the abbot's conscience. {who} loses 9 hit points, but did see that the bell up there has no tongue in it.`, fx: { hp: -9 } } },
+        { n: '{who} sniffs at the wine', need: { cls: 'mage' }, ok: { say: `Poppy. Enough to make eight strong men sleep through anything, such as somebody climbing past them with a spanner. The rest of the bottle makes a fair healing potion.`, fx: { potion: 1 } } },
+        { n: 'Touch nothing.', to: null, later: 1 }] },
+    b: { t: `The rope moves. High above, something heavy swings to and fro, and there is no sound at all. All eight of them are the same. It is not that nobody has been ringing the bells of Saint Orrin. They have had their tongues taken out.`,
+      o: [{ n: 'Go on, and think about that.', to: null, ok: { say: `The empty bells swing for a long time after the rope has been let go.`, fx: { xp: 40 } } }] } } },
+
+  cistern: { n: 'Keep It Full', who: null, area: 'undercroft', start: 'a', nodes: {
+    a: { t: `Black water fills this chamber to the brim. The lid of a chest stands just above it, out in the middle. Three words are carved over the wheel on the wall, in letters as long as a hand: KEEP IT FULL.`,
+      o: [
+        { n: '{who} swims out to the chest', need: { cls: 'fighter' }, p: 65, ok: { say: `The water is so cold that it is loud. {who} comes back with the whole chest under one arm. There are 55 gold pieces in it, and a surprised newt.`, fx: { gold: 55 } }, bad: { say: `Something soft closes round one ankle, as gently as a hand, and burns. {who} loses 10 hit points and comes back without the chest.`, fx: { hp: -10 } } },
+        { n: '{who} draws it in with a line and hook', need: { cls: 'ranger' }, p: 80, ok: { say: `It takes six casts and a great deal of patience. The chest holds two healing potions, and nobody has so much as got wet.`, fx: { potion: 2 } }, bad: { say: `Something takes the hook, and then the line, and then has a try at {who}, who loses 6 hit points.`, fx: { hp: -6 } } },
+        { n: 'Turn the wheel, and let the water out.', p: 45, ok: { say: `The water goes down with a rude noise. There are 50 gold pieces in the chest, and a great many very clean bones round it.`, fx: { gold: 50 } }, bad: { say: `The water goes down, and what lived in it comes out to see who did that. Everybody loses 5 hit points, and the next fight will be harder.`, fx: { all: -5, dread: 1 } } },
+        { n: 'Keep it full.', to: null, later: 1 }] } } },
+
+  // the Ossuary
+  isaude: { n: 'The Sister Who Stayed', who: 'isaude', area: 'ossuary', depth: 3, start: 'a', nodes: {
+    a: { t: `A cell door is barred on the outside with half a dozen thigh bones, and thirty-six lines are scratched beside it. A woman looks out through the grating. She has a mace. She studies everybody's hands with care. "You are breathing," she says. "Good. Did Brother Anselm get the others out?"`,
+      o: [
+        { n: 'He did. Would you like to go home?', to: 'b' },
+        { n: '{who} takes the bars down quietly', need: { cls: 'thief' }, ok: { say: `Not one of them so much as clicks. "How restful," says Sister Isaude. She empties her medicine bag into {who}'s hands and goes up to correct Brother Anselm's bandages.`, fx: { flag: 'isaude', potion: 2, xp: 60 } } },
+        { n: '{who} blesses her through the grating', need: { cls: 'cleric' }, ok: { say: `She returns the blessing, with a small correction. Then she kicks out the door from inside. "I could have done that at any time," says Sister Isaude. "I was waiting for a reason." The next fight begins with Bless.`, fx: { flag: 'isaude', blessed: 1, xp: 60 } } },
+        { n: 'Come back for her later.', to: null, later: 1 }] },
+    b: { t: `"Very much," she says. "I have had a long time to think, and I will tell you what I think. They tried this door every night for a week. Then they looked in, saw that I was not whoever they wanted, and went on to the next one." She takes her lamp. "The way is clear? Then stop dithering, and move."`,
+      o: [{ n: 'Let her out. She will find her own way up.', to: null,
+        ok: { say: `She binds up everybody's cuts first, and is quite rude about the last person who tried.`, fx: { flag: 'isaude', all: 8, xp: 60 } } }] } } },
+
+  clappers: { n: 'Eight Iron Tongues', who: null, area: 'ossuary', depth: 3, start: 'a', nodes: {
+    a: { t: `Eight lengths of iron lie in a row on an altar cloth. Each of them is as long as an arm and ends in a ball, and each has a label: First Bell, Second Bell, and so on to the Eighth. They are the tongues of the abbey bells. The kitchen hoist beside them still runs up to the chapel.`,
+      o: [
+        { n: 'Send them up to Brother Anselm on the hoist.', to: 'b' },
+        { n: '{who} carries them to the hoist in one go', need: { cls: 'fighter' }, ok: { say: `It is a foolish thing to do, and it is very impressive. Behind the last one there is a purse with 30 gold pieces. Anselm can hang the eight bells again now, whenever the party sends him word.`, fx: { flag: 'clappers', gold: 30, xp: 40 } } },
+        { n: '{who} listens to one of them', need: { cls: 'mage' }, ok: { say: `They hum all the time, one note, like a hand held over a mouth. They were made to hide a sound. {who} writes that down, and sends them up to Anselm. Every spell can be cast one more time in the next fight.`, fx: { flag: 'clappers', casts: 1, xp: 40 } } },
+        { n: 'Leave them on the altar.', to: null, later: 1 }] },
+    b: { t: `The hoist complains, and goes. So it was the abbot who silenced the eight, and he labelled them neatly, as if he meant to put them back. Anselm can hang them again now, whenever the party sends him word. Eight bells would cover the ninth. They would not stop it.`,
+      o: [{ n: 'Go on.', to: null, ok: { say: `Far above, somebody opens the hatch, and says a word that monks are not supposed to know.`, fx: { flag: 'clappers', xp: 40 } } }] } } },
+
+  odo: { n: 'Brother Odo Is Folding', who: 'odo', area: 'ossuary', depth: 3, start: 'a', nodes: {
+    a: { t: `A ghoul is folding a shroud. He finishes the last fold before he looks up. "Please do not shout," he says. "It brings the others, and they have no conversation. Brother Odo. I was the cellarer. I only eat what is already dead, and I tidy up afterwards. One has standards."`,
+      o: [
+        { n: 'What do you know about the Abbot\'s guards?', to: 'b', fx: { flag: 'word' } },
+        { n: '{who} hears his confession', need: { cls: 'cleric' }, ok: { say: `It takes an hour, and he makes no excuses. Then he gives {who} the last of the medicine. "The old guard want the word 'Compline'," he says. He wraps the shroud round his own shoulders, and folds in the last corner himself.`, fx: { flag: 'word', potion: 2, xp: 60 } } },
+        { n: '{who} asks what the Prior was like', need: { cls: 'thief' }, ok: { say: `"Hungry, even then. His mother called him Wat, and he would have given anything to hear it once more." Odo sighs. "I had 40 gold put by for his birthday. You have it. And the old guard want the word 'Compline'."`, fx: { flag: 'word', gold: 40 } } },
+        { n: 'Back away politely.', to: null, later: 1 }] },
+    b: { t: `"Four of them, on the floor below, and very particular. Say 'Compline' to them. It is the last prayer of the day, and it means that one may go to bed. Nobody ever thought to tell them." He picks up another shroud. "You might tell me, too, one of these days," says Odo.`,
+      o: [{ n: 'Good night, Brother Odo.', to: null }] } } },
+
+  guard: { n: 'The Old Guard', who: null, area: 'ossuary', depth: 4, start: 'a', nodes: {
+    a: { t: `Four skeletons in armour stand across the passage in a line as straight as a ruled edge. "These vaults are closed by order of the abbot," says their captain. His jaw moves a little after the words do. "Give me the word, or go back the way you came."`,
+      o: [
+        { n: '"Compline."', to: 'b', need: { flag: 'word' } },
+        { n: '{who} inspects the line like an officer', need: { cls: 'fighter' }, p: 75, ok: { say: `{who} finds fault with two buckles and a kneecap. "Yes, sir," says the captain, with deep contentment. They have waited two hundred years for that. They leave their best things in a neat pile, and fall out.`, fx: { better: 'a', xp: 60 } }, bad: { say: `"The last officer had a moustache," says the captain. Everybody loses 5 hit points, and the line opens afterwards with no hard feelings.`, fx: { all: -5 } } },
+        { n: '{who} announces that the war is over', need: { cls: 'paladin' }, p: 70, ok: { say: `"Did we win?" asks the captain. {who} says that they did. There is a small dry cheer. He hands over his own sword, hilt first, before he sits down.`, fx: { better: 'w', xp: 60 } }, bad: { say: `"Which war?" says the captain. It is a fair question, and there is no good answer. Everybody loses 5 hit points getting past.`, fx: { all: -5 } } },
+        { n: 'Find another way round.', to: null }] },
+    b: { t: `Four swords go down. "Compline," says the captain. "All of us, sir?" All of them. He puts his helmet on the floor and the others copy him. It takes them a long time to sit down, because they have forgotten how. There are 50 gold pieces in the pay chest, and nobody has ever touched it.`,
+      o: [{ n: 'Well done, Captain.', to: null, ok: { say: `By the time the last of them is sitting, there is nothing in the armour but dust.`, fx: { gold: 50, xp: 80 } } }] } } },
+
+  tomb: { n: 'The Tomb of the First Abbot', who: null, area: 'ossuary', depth: 4, start: 'a', nodes: {
+    a: { t: `The stone face on the lid opens its eyes. "I hung eight bells to hide one," it says. "Tell me that you know why. It was given to me before I could ask for it. It was mine all my life, and yet other people used it more often than I did. What is it?"`,
+      o: [
+        { n: '"Your name."', to: 'b' },
+        { n: '"Your soul."', to: 'c', fx: { all: -4 } },
+        { n: '"Your money."', to: 'd', fx: { all: -4 } },
+        { n: 'Leave the old man in peace.', to: null, later: 1 }] },
+    b: { t: `"Yes," says the stone, and it sounds relieved. "There is a child below who was buried without one. I could not put it right, so I put bells on top of it. That is the worst thing I ever did, and they made me a saint for it. There is something under my left hand. Take it, and do better."`,
+      o: [{ n: 'Take it, and thank him.', to: null, ok: { say: `The stone hand opens. It has been holding on to this for a very long time.`, fx: { find: 1, xp: 60 } } },
+        { n: '{who} promises to put it right', need: { cls: 'paladin' }, to: null, ok: { say: `"I believe you," says the stone. The hand opens, and then it is raised in blessing.`, fx: { find: 1, blessed: 1, xp: 60 } } }] },
+    c: { t: `"I should hope that other people did not use that," says the stone. The cold comes up through the floor, and everybody loses 4 hit points. "You may try again," it adds.`,
+      o: [{ n: 'Think again.', to: 'a' }, { n: 'Step away from the tomb.', to: null, later: 1 }] },
+    d: { t: `"I was a monk," says the stone. The cold comes up through the floor, and everybody loses 4 hit points. "You may try again," it adds, "though I do not hold out much hope."`,
+      o: [{ n: 'Think again.', to: 'a' }, { n: 'Step away from the tomb.', to: null, later: 1 }] } } },
+
+  soldiers: { n: 'Four Letters', who: null, area: 'ossuary', start: 'a', nodes: {
+    a: { t: `A camp has been made here in good order, with the bedrolls square and the pots clean. There is nobody in it. Four opened letters lie under a stone. They are in Odile Marrick's writing, and each one asks for soldiers. So they did come. They came down here first, and did not knock.`,
+      o: [
+        { n: 'Take the letters back to Odile.', to: null,
+          ok: { say: `There is a purse under them, with a label: "For the reeve, for our supper." It holds 20 gold pieces.`, fx: { flag: 'soldiers', gold: 20 } } },
+        { n: '{who} follows their tracks', need: { cls: 'ranger' }, p: 75, ok: { say: `Nine of them went down the passage in step, and nobody came back. {who} finds where they left their packs, and one good piece of kit. The party takes the letters for Odile.`, fx: { flag: 'soldiers', better: 'any' } }, bad: { say: `The tracks end in a room where something was waiting. {who} gets out again with the letters, and loses 8 hit points.`, fx: { flag: 'soldiers', hp: -8 } } },
+        { n: '{who} salutes, and goes through the stores', need: { cls: 'fighter' }, ok: { say: `A soldier would want them used. There are two healing potions. {who} squares off the bedrolls again before leaving, and takes the letters for Odile.`, fx: { flag: 'soldiers', potion: 2 } } },
+        { n: 'Leave the camp as it is.', to: null, later: 1 }] } } },
+
+  skull: { n: 'The Skull That Faces the Wall', who: null, area: 'ossuary', start: 'a', nodes: {
+    a: { t: `There are four thousand skulls on the shelves, and all of them face the passage except for one. It is looking at the wall. A label says, "Brother Leofric. He counted the bones, and would not stop." From the shelf comes a small, dry mutter: "Three thousand and six. Three thousand and seven."`,
+      o: [
+        { n: '{who} tells him the total', need: { cls: 'mage' }, p: 75, ok: { say: `"Four thousand, one hundred and twelve," says {who}, who read it on the door. There is a long pause. "Oh, thank heaven," says the skull. Every spell can be cast one more time in the next fight.`, fx: { casts: 1, xp: 40 } }, bad: { say: `"That does not include me," says the skull coldly, and it begins again from one, with violence. {who} loses 6 hit points.`, fx: { hp: -6 } } },
+        { n: '{who} looks at what he is looking at', need: { cls: 'thief' }, ok: { say: `There is a loose brick, exactly at eye level. Behind it are 55 gold pieces. "Three thousand and eight," says the skull, sounding hurt.`, fx: { gold: 55 } } },
+        { n: 'Turn him round.', p: 50, ok: { say: `"Ah," says the skull. "That is a much better view." Everybody feels oddly cheered, and heals 5 hit points.`, fx: { all: 5 } }, bad: { say: `He loses count. Four thousand skulls groan together, and it is not a sound that stays in one room. The next fight will be harder.`, fx: { dread: 1 } } },
+        { n: 'Do not interrupt him.', to: null, later: 1 }] } } },
+
+  // the Foundry
+  moulds: { n: 'Nine Broken Moulds', who: null, area: 'foundry', depth: 5, start: 'a', nodes: {
+    a: { t: `Nine moulds stand in a row, each one bigger than the last, and all of them have been broken open. They are for bells. Words were pressed into the clay inside, so that they would stand out on the metal: COME HOME. There is something else under the words, but it has been worn away by a thumb.`,
+      o: [
+        { n: 'Look inside the oldest one.', to: 'b' },
+        { n: '{who} makes the clay remember', need: { cls: 'mage' }, p: 85, ok: { say: `For a moment the mould is new, and the letters are sharp: COME HOME, YSOLDE. He made the first bell for his daughter. That was her name. Every spell can be cast one more time in the next fight.`, fx: { flag: 'name', casts: 1, xp: 60 } }, bad: { say: `The clay remembers being very hot. {who} loses 6 hit points, and sees one word glow and go out: YSOLDE. That was his daughter's name.`, fx: { flag: 'name', hp: -6, xp: 60 } } },
+        { n: '{who} reads the letters by touch', need: { cls: 'cleric' }, ok: { say: `A blessing has been said over these so many times that the clay is smooth. Under the thumb marks there are six letters: YSOLDE. A daughter's name. The next fight begins with Bless.`, fx: { flag: 'name', blessed: 1, xp: 60 } } },
+        { n: 'Leave them alone.', to: null, later: 1 }] },
+    b: { t: `The first mould is small, and nobody has touched the clay at the very bottom. COME HOME, YSOLDE, it says. In the second, the name is a little fainter. By the ninth there is only a smooth place, worn by a man who kept feeling for a word that he could no longer remember.`,
+      o: [{ n: 'Ysolde. Remember the name.', to: null, ok: { say: `It is a good name. It sounds strange, said aloud in this place, and somewhere below the bell misses a beat.`, fx: { flag: 'name', xp: 60 } } }] } } },
+
+  tobin: { n: 'The Boy at the Bellows', who: 'tobin', area: 'foundry', depth: 5, start: 'a', nodes: {
+    a: { t: `A boy of about fourteen is pumping a bellows three times his own size. He is black with soot, and very much alive. "Do not stop me!" he says. "If the fire goes down, he notices. I am Tobin Orr. I came to see where the smoke was coming from. I have seen it now, thank you."`,
+      o: [
+        { n: '{who} jams the bellows so that it blows on', need: { cls: 'thief' }, ok: { say: `A wedge, a bootlace and a kettle lid. It wheezes along by itself. Tobin looks at it with real love, and then he runs for the stairs. He has left behind 35 gold pieces of wages.`, fx: { flag: 'tobin', gold: 35, xp: 60 } } },
+        { n: '{who} leads him out by the drains', need: { cls: 'ranger' }, ok: { say: `{who} smells the way: soot, then river, then turnips. The boy goes up like a cork. On the way back there is a healing potion in a dead man's locker.`, fx: { flag: 'tobin', potion: 1, xp: 60 } } },
+        { n: 'Take over the bellows while he runs.', p: 60, ok: { say: `It is hot work, but nobody notices the change of hands. By the time the fire sinks, Tobin is on the stairs and the party is somewhere else.`, fx: { flag: 'tobin', xp: 60 } }, bad: { say: `The rhythm is wrong. A furnace door swings open to see who is there, and everybody loses 6 hit points. But Tobin is away.`, fx: { flag: 'tobin', all: -6, xp: 60 } } },
+        { n: 'Tell him to hold on a little longer.', to: null, later: 1 }] } } },
+
+  paymaster: { n: 'Forty Names in the Book', who: null, area: 'foundry', start: 'a', nodes: {
+    a: { t: `A dead clerk sits behind a crate with a ledger and a cash box. "Forty names in the book, and forty men will be paid," he says. "I have two envelopes left. Davin Pike, and Col Pike, his brother. They were on the lower face when the water came in. I expect they are only late."`,
+      o: [
+        { n: '{who} signs for them, and promises to tell', need: { cls: 'paladin' }, ok: { say: `"You will see that they get it?" {who} will write to the family. The clerk closes his book. He has waited three hundred years to do that, and he does it gently. There are 60 gold pieces in the envelopes.`, fx: { gold: 60, xp: 60 } } },
+        { n: '"I am Col Pike. Sorry I am late."', p: 45, ok: { say: `The clerk looks {who} up and down. "You have not changed a bit," he says, with enormous relief, and he counts out 50 gold pieces.`, fx: { gold: 50 } }, bad: { say: `"Col Pike has one ear," says the clerk. His ruler is made of iron. {who} loses 9 hit points.`, fx: { hp: -9 } } },
+        { n: '{who} checks his arithmetic', need: { cls: 'mage' }, p: 80, ok: { say: `He has paid the same man twice, in the year of the flood. "I knew it!" cries the clerk. "I knew that it was somebody!" He gives {who} the difference, which is 45 gold pieces, and his second best pen.`, fx: { gold: 45, xp: 40 } }, bad: { say: `The books are perfect. The clerk is deeply offended, and {who} loses 5 hit points to a thrown inkwell.`, fx: { hp: -5 } } },
+        { n: 'Leave him to wait.', to: null, later: 1 }] } } },
+
+  slag: { n: 'The Spilled Iron', who: null, area: 'foundry', start: 'a', nodes: {
+    a: { t: `A crucible has tipped over, and a stream of molten iron lies across the passage. It is as wide as a cart. On the far side a rack of finished work is shining, armour and blades, and nobody is watching it.`,
+      o: [
+        { n: '{who} freezes a path across', need: { cls: 'mage' }, p: 75, ok: { say: `The iron goes black with a noise like a dropped tray. Everybody walks over, and somebody comes back a good deal better dressed.`, fx: { better: 'a' } }, bad: { say: `Most of the way across, it turns out to be most of a path. {who} loses 8 hit points and both bootlaces.`, fx: { hp: -8 } } },
+        { n: '{who} shoots a rope over the beam', need: { cls: 'ranger' }, p: 80, ok: { say: `One arrow, one rope, and a short, warm swing. {who} comes back with the best blade on the rack.`, fx: { better: 'w' } }, bad: { say: `The rope is good. The beam is three hundred years old. {who} loses 9 hit points in the last yard.`, fx: { hp: -9 } } },
+        { n: '{who} takes a run at it', need: { cls: 'fighter' }, p: 60, ok: { say: `For somebody in that much metal, it is a beautiful jump. {who} picks out one good piece and then has to do it again.`, fx: { better: 'any' } }, bad: { say: `It is very nearly a beautiful jump. {who} loses 12 hit points and does not wish to discuss it.`, fx: { hp: -12 } } },
+        { n: 'Go round by the cold passage.', to: 'b' }] },
+    b: { t: `It is a long way round, and it is blessedly cool. Everybody drinks some water and says nothing for a while. Everybody heals 4 hit points.`,
+      o: [{ n: 'Go on.', to: null, ok: { say: `On the far side, the iron is still shining, and still nobody has touched the rack.`, fx: { all: 4 } } }] } } },
+
+  scales: { n: 'The Founder\'s Scales', who: null, area: 'foundry', start: 'a', nodes: {
+    a: { t: `A pair of scales as tall as a door stands by itself. In one pan there is a heap of gold rings, buckles, spoons and teeth. It is what people gave towards the bell. The other pan is empty, and a slate says, "WEIGH OUT WHAT SHE IS WORTH." Below it, in chalk: "NOT ENOUGH. NOT ENOUGH."`,
+      o: [
+        { n: '{who} takes some, and swaps in a brick', need: { cls: 'thief' }, p: 70, ok: { say: `The brick goes in as the gold comes out, and the needle never moves. {who} has 70 gold pieces and an expression of great innocence.`, fx: { gold: 70 } }, bad: { say: `The needle moves. A great bronze arm swings round. {who} loses 9 hit points and keeps 15 gold.`, fx: { hp: -9, gold: 15 } } },
+        { n: 'Add 30 gold to the heap', need: { gold: 30 }, to: 'b' },
+        { n: '{who} blesses the givers, and the gift', need: { cls: 'cleric' }, ok: { say: `They gave their spoons because a neighbour had lost his child. It ought to be said aloud that it was kind. The air grows lighter, and everybody heals 10 hit points.`, fx: { all: 10 } } },
+        { n: 'Leave the scales alone.', to: null, later: 1 }] },
+    b: { t: `The needle trembles and comes to rest in the middle, for the first time since it was made. A drawer slides open at the bottom of the scales. There is something in it, wrapped in a baby's blanket. He must have meant to give it to the first person who understood.`,
+      o: [{ n: 'Take it, and close the drawer.', to: null, ok: { say: `Somebody has wiped the slate clean while nobody was looking.`, fx: { gold: -30, find: 1 } } }] } } },
+
+  prints: { n: 'One Shoe On', who: null, area: 'foundry', depth: 6, start: 'a', nodes: {
+    a: { t: `Small wet footprints cross the hot floor, and they do not dry. The left foot wears a shoe, and the right is bare. They go to every door in the passage, and stop, and go on. They are the prints of somebody who tried all the doors before she remembered that she had been told to stay in one place.`,
+      o: [
+        { n: '{who} follows them with a lamp', need: { cls: 'ranger' }, ok: { say: `They end at a drain that looks down on a great bell. There is a very small hand on the rope: two pulls, and a rest. Nobody else is ringing it. In the drain there is a glint of 40 gold pieces, thrown in for wishes.`, fx: { gold: 40, xp: 60 } } },
+        { n: '{who} walks beside them for a while', need: { cls: 'paladin' }, ok: { say: `After a few steps, the prints keep pace. After a few more, something cold takes hold of one of {who}'s fingers. It lets go at the last door. Everybody heals 8 hit points.`, fx: { all: 8, xp: 60 } } },
+        { n: 'Leave a light burning for her.', to: 'b' }] },
+    b: { t: `{hero} sets a candle on the floor beside the last print. When the party looks back from the corner, somebody has moved it a little closer to the wall, out of the draught.`,
+      o: [{ n: 'Go on.', to: null, ok: { say: `The next fight begins with Bless.`, fx: { blessed: 1 } } }] } } },
+
+  // anywhere
+  cat: { n: 'The Abbey Cat', who: null, area: null, start: 'a', nodes: {
+    a: { t: `A large grey cat is sitting in the middle of the passage. It is alive. It is, if anything, fat. It looks at the party as a landlord looks at people who have come about the room.`,
+      o: [
+        { n: '{who} asks it for directions', need: { cls: 'ranger' }, ok: { say: `The cat walks off with its tail in the air, waits for {who} to catch up, and stops beside a dead man's purse. There are 30 gold pieces in it. It accepts some bacon and leaves.`, fx: { gold: 30 } } },
+        { n: '{who} opens the holy book for it', need: { cls: 'cleric' }, ok: { say: `It sits down on the open page, as they do. Under its left paw is a prayer that {who} had quite forgotten. The next fight begins with Bless.`, fx: { blessed: 1 } } },
+        { n: 'Scratch it behind the ears.', p: 75, ok: { say: `It purrs. Everything seems a little less terrible, and everybody heals 5 hit points.`, fx: { all: 5 } }, bad: { say: `Not there. {who} loses 3 hit points and has learned something about boundaries.`, fx: { hp: -3 } } },
+        { n: 'Walk round it respectfully.', to: null, later: 1 }] } } },
+
+  dice: { n: 'Two Dead Men at Dice', who: null, area: null, start: 'a', nodes: {
+    a: { t: `Two skeletons are playing dice on a coffin lid. They have been at it for so long that the spots have worn off. "Seven," says one. "Liar," says the other, without heat. They both look up. A third stool scrapes back from the table by itself.`,
+      o: [
+        { n: 'Sit down, and stake 20 gold', need: { gold: 20 }, p: 50, ok: { say: `"Eleven," says {who}. The two of them study the blank dice for a long time. "Fair enough," says one. The party is 30 gold richer.`, fx: { gold: 30 } }, bad: { say: `"Three," says {who}, who is too honest for this game. The party is 20 gold poorer, and has made two friends.`, fx: { gold: -20 } } },
+        { n: '{who} brings a better pair of dice', need: { cls: 'thief' }, p: 80, ok: { say: `Dice with spots on! The dead men are so delighted that they lose 50 gold pieces without minding at all.`, fx: { gold: 50 } }, bad: { say: `They may not have eyes, but they know the sound of a loaded die. {who} loses 7 hit points.`, fx: { hp: -7 } } },
+        { n: '{who} settles the argument', need: { cls: 'fighter' }, ok: { say: `"It was seven," says {who}, leaning on the lid until it creaks. Both of them agree at once. The grateful winner gives the party a healing potion, as he has no use for it.`, fx: { potion: 1 } } },
+        { n: 'Wish them both luck.', to: null, later: 1 }] } } },
+
+  search: { n: 'People With Lanterns', who: null, area: null, start: 'a', nodes: {
+    a: { t: `Seven of the dead come round a corner, and they all stop. They carry lanterns with no light in them. They do not attack. The one in front holds out a flat hand, at about the height of a table, and raises what is left of his eyebrows. He seems to be asking something.`,
+      o: [
+        { n: 'Shake your heads, and let them pass.', to: 'b' },
+        { n: '{who} lights their lanterns', need: { cls: 'paladin' }, ok: { say: `The dead woman at the back looks at the flame and puts her hand over her heart. They go on, calling out softly, and a warm feeling stays behind. Everybody heals 7 hit points.`, fx: { all: 7 } } },
+        { n: '{who} draws a question mark in the dust', need: { cls: 'mage' }, ok: { say: `The dead man thinks. Then he draws under it: a small stick figure, with a triangle for a skirt. He taps it twice, and rests, and goes on. He has dropped 25 gold pieces, and he does not care.`, fx: { gold: 25, xp: 40 } } },
+        { n: 'Attack them while they are standing there.', p: 60, ok: { say: `It is over quickly. They had 35 gold pieces between them, and not one of them was armed. Nobody says much for the next hour.`, fx: { gold: 35 } }, bad: { say: `Seven lanterns are quite heavy, as it turns out. Everybody loses 5 hit points, and the next fight will be harder.`, fx: { all: -5, dread: 1 } } }] },
+    b: { t: `The dead man nods. He says something that might be "thank you", and they go on. At the next door they stop, and one of them knocks, and they all lean in to listen. If it were anybody else, it would look exactly like a search.`,
+      o: [{ n: 'Go on.', to: null, ok: { say: `The knocking goes on, door after door, until it is too far away to hear.`, fx: { xp: 40 } } }] } } },
+};
+
+// ---- found and read in the halls ----
+export const NOTES = {
+  rules: { n: 'Rules of the House', area: 'undercroft', depth: 1, t: `"Brothers must not run in the Undercroft. Brothers must not sing in the Undercroft. If a brother hears a bell in the Undercroft, he must go upstairs at once and ring all eight until it stops. He must not ask why."` },
+  pillar: { n: 'Scratched on a Pillar', area: 'undercroft', depth: 1, t: `"They were polite at first. They knocked, and they waited, and they looked past me into the room. I think now that they were asking me something. I hit him with the poker. He was my own father, and he only looked disappointed."` },
+  roll: { n: 'A Page of the Burial Roll', area: 'undercroft', depth: 1, t: `"Thomas Wick, cooper. Anne Wick, his wife. Thirty-one children of the choir school, in the warm corner by the chimney, since they never liked the cold. Graves dug by T. and E. Harrow, who would not take payment for the small ones."` },
+  small: { n: 'How to Hang a Small Bell', area: 'undercroft', t: `"One in every room, on the high step. It will take up the sound from below and pass it on. No living hand may touch it. If it is struck three times it cracks, and that room falls silent. The dead do not like to lose one, so expect company. By order, C."` },
+  aldous: { n: 'Prior Aldous\'s Notebook', area: 'undercroft', depth: 2, fx: { flag: 'wat' }, t: `"My mother wrote. She still calls me Wat, though I have asked her not to. On the third night I ate a full supper and was hungry again at once. On the fourth night I found that I had made a list of the brothers, in order of weight. I do not remember why."` },
+  order: { n: 'An Order From the Abbot', area: 'undercroft', depth: 2, t: `"Prior Aldous. Tonight, when the ringers are asleep, go up to the tower with a spanner. Take the tongues out of all eight bells and send them down to me. I must be able to hear. Lock the Ossuary door behind me, keep the key, and let nobody follow. C."` },
+  menu: { n: 'The Cellarer\'s List', area: 'undercroft', depth: 2, t: `"Candles, two boxes. Onions. One ham, which was here on Monday. Wine for the ringers, eight cups, by order of the abbot, who has never bought anybody a drink in his life. I do not like it. I have put it in the accounts under Miscellaneous. Odo."` },
+  bones: { n: 'An Inventory of Bones', area: 'ossuary', depth: 3, t: `"We hold 4,112 skulls. On the first night of the bell, 212 of them rolled off the shelves. We found them at the foot of the stairs, all facing up. It was as if they had wanted to go and help, and had done what they could."` },
+  list: { n: 'The Abbot\'s List', area: 'ossuary', depth: 3, t: `"Mrs Pell. The Dunmow baby. Both of the Askew brothers. A man who drove a cart. I had to write 'a man who drove a cart' because I never asked what he was called. I am beginning to think that this has all been about the things that nobody asked."` },
+  sworn: { n: 'An Oath, Signed With Crosses', area: 'ossuary', depth: 3, t: `"We are living men of this valley, and we swear to keep the small bells ringing for the abbot. He will bring back our Peter, our Ann, our two Johns, and the baby. We will not let anybody stop him. We are sorry to anybody who tries."` },
+  mother: { n: 'A Letter, Never Opened', area: 'ossuary', depth: 4, t: `"Father Abbot, you sat with our Peter to the end, and we will never forget it. But please come home now. There are other children here who would like to learn to sing. We do not blame you. Nobody ever blamed you. We should have said so sooner. Mary Askew."` },
+  tablet: { n: 'A Wax Tablet', area: 'ossuary', depth: 4, t: `"I understand it now. The eight bells were hung to drown out a ninth. For three hundred years we have been singing a lullaby at the top of our voices to something under the floor, and nobody ever told us what it was. I only wish that I had stopped to ask before I made it quiet."` },
+  ledger: { n: 'Corvane\'s Last Page', area: 'ossuary', depth: 4, t: `"I have rung for forty nights, and not one of my children has come. Hundreds of the dead have come, and they all want the same thing. They look at me, and hold out a hand to show how tall. Then they see that I do not know, and they go away. I cannot think what they mean."` },
+  daybook: { n: 'Halvard Morrow\'s Daybook', area: 'foundry', depth: 5, fx: { flag: 'name' }, t: `"The rule is this, and I have made her say it back to me. If you are lost, Ysolde, find a bell. Ring it twice and rest, and stay where you are. I will always come. She asked, what if you do not hear it? I said, my love, I make bells. Hearing them is all I am good for."` },
+  ambrose: { n: 'The First Abbot\'s Letter', area: 'foundry', depth: 5, t: `"To whoever comes after me. It is not a devil. It is a little girl, and I cannot make her leave. She says that I do not know her name, and she is right. The clerk never wrote it down, and her father cannot hear me when I ask. God forgive me, I have ordered eight bells."` },
+  slate: { n: 'A Foreman\'s Slate', area: 'foundry', depth: 5, t: `"MASTER MORROW. THE NINTH BELL IS RINGING. NOBODY IS PULLING IT THAT WE CAN SEE. PLEASE COME AND LOOK." Underneath, in another hand: "Do not play tricks on a deaf man. Get on with the tenth."` },
+  shift: { n: 'A Shift Record', area: 'foundry', depth: 5, t: `"The Master cannot hear the furnace now, so we stamp on the floor when it is ready. He lost his left hand on the sixth bell and made a new one that same night. He says that it does not hurt. He asked me what the date was. I told him, and he said that she would be thirty."` },
+  spoon: { n: 'A Christening Spoon', area: 'foundry', depth: 6, fx: { flag: 'name' }, t: `A small silver spoon, wrapped in a page torn from a daybook. The handle says "Ysolde". The page says, "I found this today. I knew that it was important, and I could not think whose it was. I have put it here, so that I shall see it if I remember."` },
+  tenth: { n: 'The Order for the Tenth Bell', area: 'foundry', depth: 6, t: `"It must be heard by everybody. The living as well. If the whole valley comes, then she must be among them, and I shall look at every face until I find her. When I have found her, the rest of them can go home. If there is any way to send them home."` },
+  wall: { n: 'Chalk on the Wall, Very Low Down', area: 'foundry', depth: 6, t: `"I am here. I am still here. A man came and asked my name, but he was a stranger. A lot of people came but they were all dead. I can see Papa from here. I rang and rang, and he did not turn round. I think he is still angry about the ice."` },
+};
+
+/** Short remarks. `hire` is said at the inn, `hall` on the way, `low` when badly hurt. All of them suit anybody of that class or race. */
+export const LINES = {
+  hire: {
+    cls: {
+      fighter: ['"I stand in front. It is not complicated, and it is not cheap."', '"I have been hit by experts. The dead do not worry me."', '"I was going to retire. Then I saw what people charge for turnips."'],
+      paladin: ['"I took a vow to help the helpless. You will do."', '"I do not drink, lie or run. The other two are negotiable. No, they are not."', '"There are people in need down there, and some of them are even alive."'],
+      ranger: ['"I can follow a deer over bare rock. I can probably find some stairs."', '"I do not like ceilings. I will go, but I want that understood."', '"I hunted alone for years. It turns out that nobody laughs at your jokes."'],
+      cleric: ['"I can close a wound and bury a friend. I would sooner do the first."', '"I have prayed about it, and I was told to ask for my money first."', '"The dead should lie down. I intend to be quite firm about it."'],
+      thief: ['"I open doors. I am very fond of doors. I am not fond of who is behind them."', '"If anything is missing, I was with you the whole time."', '"I stab people in the back. I find it saves a great deal of argument."'],
+      mage: ['"I have four spells and no armour. Please stand where I can hide behind you."', '"When I say get down, do not ask me why. There will not be time for why."', '"I was asked to leave the college. The college is fine. Most of it is fine."'],
+    },
+    race: {
+      human: ['"My grandmother is buried in there. She knocked last week. I hid."', '"I came for the money. I will stay for the soup."'],
+      elf: ['"I have two hundred good years left, and I am lending you a few of them."', '"I remember when that abbey was built. They were in a hurry even then."'],
+      halfelf: ['"Half of me thinks that this is a bad idea. The other half has packed."', '"I am always half a stranger, so I may as well be paid for it."'],
+      dwarf: ['"That stonework is a disgrace. I would like to see the rest of it."', '"Somebody is running a forge under that hill, and running it badly."'],
+      gnome: ['"I want to know how a bell can ring with nobody near it. That is all."', '"I bring my own lamp, my own rope and my own sandwiches."'],
+      halfling: ['"I am small, I am quiet, and I expect to be back in time for supper."', '"I can walk into any room and nobody looks down. It is a career."'],
+    },
+  },
+  hall: {
+    cls: {
+      fighter: ['Shields up, voices down.', 'That door opens outwards. Good. I like to know which way I am running.', 'I have counted four places where I would wait for us, if I were them.'],
+      paladin: ['Some of them only look lost. Remember that, before you swing.', 'I will go first. No, really. I insist.', 'Whoever lies here, we are sorry for the noise.'],
+      ranger: ['These prints go to every door, stop, and go on. That is not how a thing hunts.', 'The draught comes from the left. So does the smell.', 'No birds, no wind, no sky. I would like it noted that I came anyway.'],
+      cleric: ['They sound the way a sickroom sounds, when everybody is waiting.', 'Rest well, whoever you were. And you. And, dear me, you.', 'If anybody is bleeding, I would rather know now than find out later.'],
+      thief: ['Do not step on the big flat stone. It is cleaner than its neighbours.', 'I have been in richer tombs. I have not been in busier ones.', 'Somebody has already been through these pockets. Amateurs.'],
+      mage: ['Two strokes and a rest. That is not a spell. Spells do not get tired.', 'I could light this whole passage. I am told that I should not.', 'Interesting! No, do not come and look. Walk faster.'],
+    },
+    race: {
+      human: ['I grew up on stories about this place. They left out the smell.', 'Is it just me, or does it seem to be ringing for somebody?'],
+      elf: ['Listen. There is a voice under the bell. A small one.', 'Three hundred years is not so long. Not long enough to stop missing somebody.'],
+      halfelf: ['I keep thinking that I can hear somebody counting. One, two, rest.', 'I never know whose dead I ought to be polite to. I am being polite to all of them.'],
+      dwarf: ['This wall is older than the abbey. They built on top of something, and did not say so.', 'There is iron in that sound, and not a kind that I ever worked.'],
+      gnome: ['The small bells pass it along, from room to room. It is rather clever. I hate it.', 'If I am right about this mechanism, we are standing on it.'],
+      halfling: ['It is past supper time. I only mention it.', 'They all look so low down. A person my size notices that.'],
+    },
+    area: {
+      undercroft: ['The candles are fresh. Somebody down here still changes the candles.', 'That grave is empty, and somebody has made the bed.', 'They have looked behind every one of these urns.'],
+      ossuary: ['All those skulls are facing the stairs, as if they were waiting for news.', 'Somebody is praying. It would be easier if he sounded mad.', 'Four thousand people, and not one of them can tell us anything.'],
+      foundry: ['That hammer never stops. Does he never rest?', 'There is a bell ringing right beside him, and the hammer does not even miss a beat.', 'It is warm, at least. I wish that it were not.'],
+    },
+  },
+  low: ['I am fine. It is mostly my own blood.', 'I could use a potion, if anybody is asking.', 'I have felt better. I have also felt worse, but not today.', 'If I sit down now, I shall not get up again.'],
+};
+
+// ---- the endings ----
+export const ENDINGS = {
+  home: { n: 'Gone Home', if: { flag: 'end_home' }, pages: [
+    [{ if: { flag: 'knew' }, t: `Halvard Morrow does up the buckle of a small black shoe. Then he takes his daughter's hand, and the two of them walk out past the furnaces. She is telling him about the ice. He cannot hear a word of it. He nods in all the right places, because he has not taken his eyes off her face.` },
+      { t: `{hero} and the girl walk out past the furnaces, up through the bones, and past the long table. She has a great many questions. At the river gate it is just getting light. She says that she can see her house from here. Nobody else can see a house. When {hero} looks down, there is nobody there.` }],
+    `Behind them, the news goes from one to the next, up every stair and along every street. The dead are not good at talking, but they can manage one word. "Found," they say. "She is found." A dead man on Odile Marrick's doorstep raises his hat, and turns, and goes back to bed.`,
+    `By sunrise there is nobody left to bury. Every grave in Vessen has been filled in from the inside, and somebody has even smoothed the earth. The ninth bell hangs perfectly still. When Bastien Orr strikes it with his hammer, to see, it makes no sound at all.`,
+    `That evening the eight bells ring over the town. They ring for supper and for bed, and for no other reason. Afterwards people stand at their doors for a while and listen to how quiet it is. Somewhere down by the river, a child laughs, and somebody much older laughs too.`] },
+  eight: { n: 'The Eight Bells', if: { flag: 'end_eight' }, pages: [
+    `Brother Anselm hangs the eight tongues again, with a spanner and a good deal of language that he did not learn in the abbey. At dusk, eight people who have never rung a bell before take hold of eight ropes and pull.`,
+    `It is a terrible noise, and it is the best thing that anybody in Vessen has ever heard. All through the valley the dead stop and look about them. Whatever they were listening for, they have lost it. They wait a little longer, to be sure. Then they go back and lie down.`,
+    `The town sleeps. There is a list of ringers on the inn door, and there always will be, because it can never be missed, not for a single night. The new ringers ask what would happen if it were. They are told that it is a tradition.`,
+    `The people who were there do not talk about it. But there is a gap between the seventh bell and the eighth, no longer than a breath, and every one of them has learned to cough in it. If you do not cough, you can hear her. Two short strokes, and a rest.`] },
+  rope: { n: 'The One Who Holds the Rope', if: { flag: 'end_rope' }, pages: [
+    `{hero} rings the ninth bell once, only to see. From this side it is not a cruel sound. It is very clear, and it goes a long way, and everything that hears it stops what it is doing and turns round.`,
+    `The girl looks at her empty hands. "Will you wait here, then?" she asks. "Instead of me?" She wanders off among the furnaces, trying the doors. After a while nobody can hear her any more.`,
+    `The dead want to be told what to look for. {hero} tells them to lie down, and all of them lie down at once, from here to the sea. Vessen is saved, exactly as promised. {hero} fully intends to let go of the rope after that.`,
+    `Odile Marrick sends the money down on the kitchen hoist. It comes up again untouched. The ninth bell does not ring any more. But late at night, the whole valley wakes at the same moment and lies still in the dark, because somebody far below is thinking about it.`] },
+  break: { n: 'The Broken Bell', if: { flag: 'end_break' }, pages: [
+    `It takes eleven blows. At the eleventh the ninth bell gives a cry that rattles every window in Vessen, and it splits from top to bottom.`,
+    `The dead fall where they stand, on the stairs, in the lanes, with their hands still raised to knock. It is not a peaceful end, but it is an end, and it will do. Edda Harrow works until the spring to put them all back. She lays each one down as if it had only been tired.`,
+    `The party looks for the girl afterwards, for much longer than anybody can afford. The rope is still swinging. There is a wet footprint on the stone, and it takes a whole day to dry.`,
+    `People sleep again, and they are grateful, and they say so. Bastien makes the pieces into door hinges. They are good hinges. But on some nights, very late, the doors of Vessen move a little on their own. Twice, and then a rest. There is never anybody there.`] },
+};
+
+/** What became of the others. Each of them is one paragraph, told after the ending if its condition holds. */
+export const AFTER = [
+  { if: { flag: 'written' }, t: `In the burial book of Vessen, a number has been struck out. Above it, in Perpetua Lisle's handwriting, it says, "Ysolde Morrow, aged nine." Perpetua has begun to go through the rest of the book for other numbers. She has found six.` },
+  { if: { flag: 'ringback' }, t: `Edda Harrow plants snowdrops along Tam's trench. They come up in a line so straight that people walk over from Carrow to look at it.` },
+  { if: { flag: 'isaude' }, t: `Sister Isaude opens the abbey again, with a bucket and a brush. She has the door of one cell on the third level taken off its hinges, and uses it as a table.` },
+  { if: { flag: 'beds' }, t: `Somebody goes down every evening, at the eighth bell, and says good night to thirty-one small beds. Nobody ever answers now. It does not seem right to stop.` },
+  { if: { flag: 'jemtold' }, t: `Jem Wick takes over the stables at the inn. He takes flowers to the ninth row every Sunday, and tells his parents everything, including the parts that he ought to leave out.` },
+  { if: { flag: 'tobin' }, t: `Tobin Orr makes his first good hinge that winter. His uncle looks at it for a long time and says that he has seen worse. Tobin tells people about it for years.` },
+  { if: { flag: 'toldsoldiers' }, t: `Four letters hang in a frame in the reeve's hall. Under them is a list of nine names, and Odile Marrick reads it aloud on the first night of every winter, before anybody is allowed to eat.` },
+  { if: { flag: 'kind' }, t: `Odile only ever counted out half of the money. The rest had been put aside for seed since the first evening. "You had the look of somebody who meant it," she says.` },
+];
+
+// ---- helpers ----
+
+/** A boss has fallen as soon as the room is cleared, even if the words afterwards were never read. */
+export function fallen(S, id) {
+  const d = BOSS[id].depth;
+  return !!(S?.flags?.[id] || S?.flags?.['boss' + d] || S?.levels?.[d]?.rooms?.some(q => q.kind === 'boss' && q.cleared));
+}
+const has = (S, f) => BOSS[f] ? fallen(S, f) : !!S?.flags?.[f];
+const hero = S => S?.party?.[0]?.name || 'The stranger';
+const alive = m => !(m.hp <= 0);
+
+/** Whether a condition holds. Every part of it must. No condition always holds. */
+export function check(c, S) {
+  if (!c) return true;
+  if (c.flag && !has(S, c.flag)) return false;
+  if (c.not && has(S, c.not)) return false;
+  if (c.depth && (S?.deepest || 0) < c.depth) return false;
+  if (c.cls && !S?.party?.some(m => m.cls === c.cls && alive(m))) return false;
+  return true;
+}
+
+/** The one who acts: the living member of the class that the answer needs, or the player's own character. Null if nobody fits. */
+export const actor = (o, S) => (o?.need?.cls ? S?.party?.find(m => m.cls === o.need.cls && alive(m)) : S?.party?.[0]) || null;
+
+/** Puts the names into a text. */
+export function say(t, S, o = null) {
+  const m = actor(o, S), who = m ? m.name : o?.need?.cls ? `A ${o.need.cls}` : hero(S);
+  return t.replaceAll('{who}', who).replaceAll('{hero}', hero(S));
+}
+
+/** The first text of a list that fits, or the text itself. */
+const pickText = (t, S) => typeof t === 'string' ? t : t.find(q => check(q.if, S))?.t || '';
+export const textOf = (node, S) => say(pickText(node.t, S), S);
+
+/** Why an answer cannot be given now, or ''. */
+export function barred(o, S) {
+  const n = o.need || {};
+  if (n.cls && !actor(o, S)) return `Needs a ${n.cls}`;
+  if (n.gold && (S?.gold || 0) < n.gold) return `Needs ${n.gold} gold`;
+  if (n.potion && (S?.potions || 0) < n.potion) return n.potion > 1 ? `Needs ${n.potion} potions` : 'Needs a potion';
+  return '';
+}
+
+/**
+ * The answers to show, at most four. Each is the option with the names filled in, once more as `o`, with `i` (its place in node.o), `live`
+ * (whether it can be chosen), `why` (the reason if not) and `who` (the one who acts). When more than four fit, the first three are shown
+ * with the way out. The first are the most urgent, and the others have their turn once those have been said.
+ */
+export function optionsOf(node, S) {
+  const L = node.o.map((o, i) => ({ o, i })).filter(({ o }) => check(o.if, S) && (!o.need?.flag || has(S, o.need.flag)));
+  const shown = L.length > 4 ? [...L.slice(0, 3), L.at(-1)] : L;
+  return shown.map(({ o, i }) => {
+    const why = barred(o, S), q = { ...o, n: say(o.n, S, o) };
+    for (const k of ['ok', 'bad']) if (o[k]) q[k] = { ...o[k], say: say(o[k].say, S, o) };
+    return { ...q, o: q, i, live: !why, why, who: actor(o, S) };
+  });
+}
+
+// Every conversation knows its own id, because the saved game remembers it.
+for (const T of [TALK, EVENTS]) for (const id in T) T[id].id = id;
+for (const id in BOSS) for (const k of ['before', 'after']) BOSS[id][k].id = `${id}:${k}`;
+/** Finds a conversation by its id: a person, an event, or a boss as 'prior:before' and 'prior:after'. */
+export function talkOf(id) {
+  const [a, b] = id.split(':');
+  return b ? BOSS[a]?.[b] || null : TALK[a] || EVENTS[a] || null;
+}
+
+export const bossAt = depth => Object.keys(BOSS).find(k => BOSS[k].depth === depth) || null;
+
+/** The ending that has been chosen at the rope, or null. */
+export const endingOf = S => Object.keys(ENDINGS).find(k => check(ENDINGS[k].if, S)) || null;
+/** The pages to show for it, and after them what became of the others, one paragraph each. */
+export function endingPages(S) {
+  const k = endingOf(S);
+  return k ? [...ENDINGS[k].pages.map(t => say(pickText(t, S), S)), ...AFTER.filter(a => check(a.if, S)).map(a => say(a.t, S))] : [];
+}
+
+/** Something for this member to say. `where` is 'hire', 'hall' or 'low'. `r` is a function that returns 0..1. */
+export function remark(r, m, where = 'hall', area = null) {
+  const L = LINES[where], P = where === 'low' ? L : [...(L.cls[m.cls] || []), ...(L.race[m.race] || []), ...(L.area?.[area] || [])];
+  return P[Math.floor(r() * P.length)];
+}
+
+/** What the story leans on. Each of these comes first on its level, so that a level with little room still has it. */
+export const FIRST = ['shoe', 'tam', 'beds', 'clappers', 'isaude', 'moulds', 'prints', 'order', 'aldous', 'daybook', 'spoon'];
+/**
+ * Deals every event and note out to the six levels, each of them once: { 1: { events: [id], notes: [id] }, ... }.
+ * Those in FIRST lead, and the rest follow in an order that is different in every game.
+ */
+export function deal(r) {
+  const D = {};
+  for (let d = 1; d <= 6; d++) D[d] = { events: [], notes: [] };
+  const lay = (kind, all) => {
+    const ids = Object.keys(all);
+    for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    // What fits in the fewest places is laid first, and the rest fills up the levels that have least.
+    const free = id => all[id].depth ? 0 : all[id].area ? 1 : 2, first = id => FIRST.includes(id) ? FIRST.indexOf(id) : 99;
+    for (const id of [...ids].sort((a, b) => free(a) - free(b))) {
+      const { depth, area } = all[id], fits = Object.keys(D).filter(d => depth ? +d === depth : !area || LEVELS[d].area === area);
+      const least = Math.min(...fits.map(d => D[d][kind].length));
+      D[fits.find(d => D[d][kind].length === least)][kind].push(id);
+    }
+    for (const d in D) D[d][kind].sort((a, b) => first(a) - first(b) || ids.indexOf(a) - ids.indexOf(b));
+  };
+  lay('events', EVENTS);
+  lay('notes', NOTES);
+  return D;
+}
+
+/** One sentence: what to do now. Short enough for one line of the screen. */
+export function GOALS(S) {
+  if (endingOf(S)) return 'The ninth bell is silent, and the story of Vessen is told.';
+  const f = k => has(S, k), P = f('prior'), C = f('corvane'), H = f('founder'), d = S.depth;
+  if (!d) {
+    if (!f('odile') && !S.deepest) return 'Speak to Odile Marrick, the reeve who sent for help.';
+    if (!S.deepest && S.party.length === 1) return 'Hire some help at the inn, then go down through the abbey gate.';
+    if (f('tam') && !f('ringback')) return 'Give Tam\'s wedding ring to Edda Harrow, the gravedigger.';
+    if (C && !f('paid2')) return 'Tell Odile Marrick who is ringing the bell.';
+    if (P && !C && !f('paid1')) return 'Tell Odile Marrick that Prior Aldous has fallen, and be paid.';
+    if (C && f('shoe') && !f('name')) return 'Show the little shoe to Perpetua Lisle. She can find the girl\'s name.';
+    if (H) return f('name') ? 'Go back to level 6, and call Ysolde by her name.' : 'Find out the girl\'s name, or go back to level 6 and decide without it.';
+    if (C) return 'Go down to level 6, and stop Halvard Morrow before he casts the tenth bell.';
+    if (P) return 'Go down to the Ossuary, and find Abbot Corvane on level 4.';
+    return 'Go through the abbey gate, and take the key from Prior Aldous on level 2.';
+  }
+  if (H) {
+    if (!f('name')) return d === 6 ? 'Go to the girl at the rope. She will only leave with somebody who knows her name.' : 'Find out the girl\'s name, then go to her at the rope on level 6.';
+    return d === 6 ? 'Go to the girl at the rope, and call her by her name.' : 'Go down to level 6, and call Ysolde by her name.';
+  }
+  if (C) {
+    if (d < 5) return 'Go down to the Foundry, where Halvard Morrow is casting a tenth bell.';
+    if (d === 5) return f('name') ? 'Find the stairs down to Halvard Morrow and the ninth bell.' : 'Look for the name of Morrow\'s daughter, then find the stairs to level 6.';
+    return f('name') ? 'Stop Halvard Morrow before he casts the tenth bell.' : 'Stop Halvard Morrow, and look for the name of his daughter.';
+  }
+  if (P) return d === 4 ? 'Find Abbot Corvane, and ask him why the ninth bell rings.' : 'Find Abbot Corvane on level 4. He knows about the ninth bell.';
+  return d === 2 ? 'Find Prior Aldous, and take his key to the Ossuary.' : 'Find the stairs to level 2. Prior Aldous has the key to the Ossuary.';
+}

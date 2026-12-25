@@ -1,0 +1,137 @@
+// The screens of a game outside the fight, and what passes between them: the opening, the halls, getting ready, rewards, camp, talents and the end.
+import { ABIL, about, SPELLBOOK, GEAR, FOES, foeHp } from './rules.js';
+import * as Saga from './saga.js';
+import { TREE, TALENTS, named, cost, before } from './talents.js';
+import { CLASSES, RACES, XP } from './party.js';
+import { INTRO, NOTES, ENDINGS, GOALS, talkOf, endingOf, endingPages, remark } from './story.js';
+import { ABOUT } from './foes.js';
+import { drawWalk, mapShown, updateWalk, walkKey, walkPos, outside } from './walk.js';
+import { drawTown, townKey } from './town.js';
+import { drawTalk, talkKey, drawParty as people } from './talk.js';
+import { drawCreate, createKey } from './create.js';
+import { g, W, H, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, panel, sprite, icon, headOf, palOf, ui, inBox, button, wideButton, big, wash, touch } from './draw.js';
+import { SFX } from './sound.js';
+import { tree, cards, opt, keepOpt } from './screens.js';
+
+let page = 0, toast = null, held = null, whose = null, counted = null, quiet = 0;
+const menu = (G, y = 4) => { text(8, y + 2, 'Menu', inBox({ x: 4, y, w: 40, h: 14 }) ? GOLD : '#7a6c80'); button(4, y - 2, 40, 16, () => G.menu()); };
+const head = (G, s, sub) => { mid(W / 2, 10, s, GOLD); if (sub) mid(W / 2, 22, sub, DIM); menu(G); };
+
+/** The row at the bottom: everybody, what the party has, and the way to the talents. */
+function party(G) {
+  people(G, { pick: m => { whose = m.id; tree(true); }, button: tree.open ? { n: 'Done', f: () => tree(false) } : undefined });
+}
+
+// ---------- the opening
+function drawIntro(G) {
+  wash(); const P = INTRO[page], last = page === INTRO.length - 1; const S = sprite('bell'); g.globalAlpha = .5; g.drawImage(S, W / 2 - S.width, 50, S.width * 2, S.height * 2); g.globalAlpha = 1;
+  wrap(P, 380).forEach((l, i) => mid(W / 2, 108 + i * 13, l)); for (let i = 0; i < INTRO.length; i++) rect(W / 2 - INTRO.length * 5 + i * 10, 208, 4, 4, i === page ? GOLD : '#4a4058');
+  const done = () => { page = 0; G.act(q => { q.stage = 'town'; }); }; wideButton(W / 2 - 55, 222, 110, last ? 'Enter Vessen' : 'Go on', () => { SFX.tick(); if (last) done(); else page++; }); if (!last) { const h = inBox({ x: 400, y: 224, w: 60, h: 18 }); text(410, 230, 'Skip', h ? CR : DIM); button(400, 224, 60, 18, done); }
+}
+
+// ---------- the halls
+const say = s => { if (s) toast = { L: wrap(s, 330).slice(0, 3), t: ui.now }; };
+function walkOn(G, dt) {
+  const S = G.S; if (tree.open) return;
+  updateWalk(dt * 1000, {
+    room: (r, door) => { const i = Math.max(0, r.doors.findIndex(d => d === door || (d.x === door?.x && d.y === door?.y))); SFX.bell(); G.act(q => { q.pos = walkPos(); Saga.meetRoom(q, r.id, i); }); },
+    thing: t => {
+      const was = S.depth; if (t.used && !['up', 'down'].includes(t.k)) return; if (t.k === 'down' && S.depth === Saga.DEEPEST) return;
+      if (G.act(q => { q.pos = walkPos(); return Saga.meet(q, t.id); }) === false) return; (t.k === 'trap' ? SFX.die : t.k === 'chest' ? SFX.heal : SFX.tick)(); if (S.stage === 'walk' && S.depth !== was) G.halls();
+    },
+    step: () => SFX.step(), door: () => SFX.tick(), toll: near => SFX.bell(near),
+  });
+}
+function drawHalls(G) {
+  const S = G.S; drawWalk(G); if (S.says) { say(S.says); S.says = ''; quiet = ui.now; } else if (ui.now - quiet > 55000) { quiet = ui.now; const m = S.party[Math.floor(Math.random() * S.party.length)]; say(`${m.name}: ${remark(Math.random, m, m.hp < Saga.maxOf(m) * .35 ? 'low' : 'hall', S.levels[S.depth].area)}`); } menu(G); const T = `${S.levels[S.depth].name}`; rect(W / 2 - tw(T) / 2 - 5, 2, tw(T) + 10, 11, '#0a080e', .6); mid(W / 2, 4, T, GOLD);
+  if (toast && !mapShown()) { const k = (ui.now - toast.t) / (2600 + toast.L.join('').length * 45); if (k < 1) { const h = toast.L.length * 11 + 9, w = Math.max(...toast.L.map(tw)) + 24; g.globalAlpha = k > .9 ? (1 - k) * 10 : 1; const a = g.globalAlpha; rect(W / 2 - w / 2, 176 - h / 2, w, h, '#0a080e', .82 * a); g.globalAlpha = a; toast.L.forEach((l, i) => mid(W / 2, 181 - h / 2 + i * 11, l, '#ffe9a0')); g.globalAlpha = 1; } else toast = null; }
+  party(G);
+}
+
+// ---------- getting ready
+function mages(G) {
+  const S = G.S, L = S.party; if (!L.some(m => m.id === whose)) whose = (L.find(m => m.cls === 'mage') || L[0]).id;
+  const M = L.filter(m => m.cls === 'mage'); if (M.length && !M.some(m => m.id === whose)) whose = M[0].id; return { S, m: M.find(m => m.id === whose), M };
+}
+function drawPrep(G) {
+  const { S, m, M } = mages(G), r = Saga.roomOf(S), depth = Math.max(0, S.depth - 1) + (S.next.dread ? 1 : 0), tip = ui.tip; wash();
+  head(G, r.name, { seal: 'Strike the bell three times to break its seal. More of the dead come while it rings.', slay: 'Everybody guarding this room must fall.', prior: `${FOES[r.pack.find(k => FOES[k].boss)]?.name} must fall. More enemies come while the bell rings.` }[r.goal]);
+  const n = {}; for (const k of r.pack) n[k] = (n[k] || 0) + 1; const K = Object.keys(n), sw = Math.min(41, Math.floor((r.find ? 280 : 420) / K.length)); text(24, 42, 'Waiting inside');
+  K.forEach((k, i) => { const x = 24 + i * sw; panel(x, 52, sw - 3, 28, tip?.kind === k ? '#ffffff' : RED, '#2c263a'); headOf(k, x + 1, 55, '', 21); if (n[k] > 1) { rect(x + sw - 17, 68, 12, 10, '#0a080e', .7); text(x + sw - 15, 70, 'x' + n[k]); } button(x, 52, sw - 3, 28, null, { kind: k }); });
+  if (r.find) { right(W - 24, 42, 'They guard', DIM); right(W - 24, 54, GEAR[r.find].n, GOLD); right(W - 24, 66, 'for a ' + GEAR[r.find].cls.map(c => CLASSES[c].name.toLowerCase()).slice(0, 2).join(' or '), DIM); }
+  const max = m ? Saga.slots(m) : 0, ok = M.every(q => q.spells.length === Saga.slots(q)), extra = (S.next.casts || 0) + (m ? m.finds.reduce((a, f) => a + (GEAR[f].all || 0), 0) : 0);
+  if (m) {
+    text(24, 88, `Choose ${max === 5 ? 'five' : 'four'} spells for ${m.name}`); right(W - 24, 88, `${m.spells.length} of ${max}`, m.spells.length === max ? GREEN : OR);
+    if (M.length > 1) { const h = inBox({ x: 230, y: 84, w: 130, h: 14 }); mid(295, 88, `Next mage (${M.indexOf(m) + 1} of ${M.length})`, h ? CR : '#8fb4ff'); button(230, 84, 130, 14, () => { whose = M[(M.indexOf(m) + 1) % M.length].id; SFX.tick(); }); }
+    SPELLBOOK.forEach((k, i) => { const x = 24 + (i % 4) * 109, y = 99 + (i >> 2) * 30, on = m.spells.includes(k), h = inBox({ x, y, w: 105, h: 27 }), c = ABIL[k].uses + extra; panel(x, y, 105, 27, on ? GOLD : h ? '#a88654' : '#5c4a46', on ? '#3a2430' : '#1a1524'); icon(k, x + 6, y + 7); text(x + 24, y + 6, ABIL[k].n, on ? CR : DIM); text(x + 24, y + 16, ['', 'Once', 'Twice', 'Three times', 'Four times'][c] || c + ' times', on ? OR : '#6c6078'); button(x, y, 105, 27, () => G.act(() => { if (on) m.spells = m.spells.filter(z => z !== k); else if (m.spells.length < max) m.spells.push(k); else return false; SFX.tick(); }), { spell: k }); });
+  } else S.party.forEach((q, i) => { const x = 24 + i * 109; panel(x, 90, 105, 66, '#5c4a46'); const s = sprite(q.id, palOf(q.id)); g.drawImage(s, x + 6, 96); text(x + 34, 96, q.name.slice(0, 11), OR); text(x + 34, 107, CLASSES[q.cls].name, DIM); text(x + 34, 118, `Level ${q.level}`, DIM); wrap(Saga.called(q, 'w'), 94).slice(0, 2).forEach((l, j) => text(x + 7, 132 + j * 10, l)); });
+  panel(24, 163, 432, 36, '#5c4a46'); const F = tip?.kind && FOES[tip.kind], t = tip?.spell ? [ABIL[tip.spell].n, about({ tal: m.talents, name: m.name }, tip.spell)] : F ? [`${F.name}: ${F.undead ? 'undead' : 'living'}, ${foeHp(tip.kind, depth, Saga.growOf(S))} hit points`, ABOUT[tip.kind] || ''] : S.tally.fights ? ['Ready?', 'Point at an enemy or a spell to read about it.'] : ['Everybody can move and take one action each turn, one after another.', 'Stand beside pillars, tombs and barrels for cover. Barrels explode.'];
+  text(32, 168, t[0], tip?.spell || F ? OR : CR); wrap(t[1], 416).slice(0, 2).forEach((l, i) => text(32, 179 + i * 9, l, DIM));
+  wideButton(W / 2 - 122, 202, 110, 'Step back', () => { SFX.tick(); G.act(q => Saga.stepBack(q, outside(S.levels[S.depth], r.doors[S.enc.door]))); G.halls(); }, true, 22); wideButton(W / 2 + 12, 202, 110, 'Begin the fight', () => { SFX.bell(); G.fight(); }, ok, 22); party(G);
+}
+
+// ---------- after a fight
+const BETTER = (m, s) => s === 'a' ? 'Enemies hit 5% less often.' : m.cls === 'mage' ? '+1 with Firefinger, and spells are 5% harder to resist.' : m.cls === 'cleric' ? '+5% to hit, +1 damage and +1 healing.' : '+5% to hit and +1 damage.';
+function drawReward(G) {
+  const S = G.S, r = Saga.roomOf(S); wash(); head(G, 'The way is clear', `${S.paid} gold pieces and ${r.pack.length} fewer enemies. Everybody gets some breath back.`);
+  const L = S.rose || []; L.slice(0, 4).forEach((l, i) => mid(W / 2, 34 + i * 10, l, GOLD)); const y = 40 + Math.max(1, Math.min(4, L.length)) * 10; mid(W / 2, y, 'Take one, and leave the rest');
+  cards(S.offers.map((o, i) => {
+    const m = o.who && Saga.member(S, o.who), f = () => { SFX.heal(); G.act(q => { q.pos = inside(q, r); return Saga.take(q, i); }); if (S.stage === 'walk') { G.halls(); if (Saga.canLearn(S)) tree(true); } };
+    if (o.k === 'find') { const F = GEAR[o.id]; return { t: F.n, sub: 'For ' + m.name, d: F.d, who: m.id, look: palOf(m.id), glow: '#' + (Object.values(F.pal)[0] || 'ffd860'), f }; }
+    if (o.k === 'plus') return { t: Saga.called({ ...m, plus: { ...m.plus, [o.slot]: m.plus[o.slot] + 1 } }, o.slot), sub: 'For ' + m.name, d: BETTER(m, o.slot), who: m.id, look: palOf(m.id), glow: '#58c8f8', f };
+    return o.k === 'potion' ? { t: `${o.n} Healing Potions`, d: 'Anybody can drink one, or give it to somebody beside them.', icon: 'potion', glow: '#c83a3a', f } : o.k === 'gold' ? { t: `${o.n} more gold`, d: 'For the smith, the inn, or whatever else Vessen sells.', icon: 'gold', f } : { t: "The Monks' Salve", d: 'Everybody heals about a third of their hit points now.', icon: 'salve', glow: '#6ad46a', f };
+  }), y + 14, 128); party(G);
+}
+/** Back in the halls the party stands in the room that it has just won. */
+function inside(S, r) { const D = { n: [0, 1], s: [0, -1], e: [-1, 0], w: [1, 0] }, d = r.doors[S.enc?.door ?? 0] || r.doors[0], [a, b] = D[d.side]; return { x: d.x + a + .5, y: d.y + b + .5, a: Math.atan2(b, a) }; }
+function drawLost(G) {
+  const S = G.S, r = Saga.roomOf(S); wash(); big(W / 2, 50, 'Everybody is down', '#ff7a6a', 3); mid(W / 2, 86, `${S.levels[S.depth].name}${r?.name ? ': ' + r.name : ''}`, DIM);
+  if (S.grim) { mid(W / 2, 118, 'The bell goes on ringing. This is where it ends.'); wideButton(W / 2 - 55, 148, 110, 'Back to the title', () => G.forget()); return; }
+  mid(W / 2, 112, 'The bell goes on ringing. But it does not have to end like this.'); wideButton(W / 2 - 132, 138, 128, 'Try the fight again', () => { SFX.bell(); G.act(Saga.again); }); wideButton(W / 2 + 4, 138, 128, 'Be carried to Vessen', () => { SFX.tick(); G.act(Saga.carried); });
+  mid(W / 2, 174, 'Trying again starts the same fight, with everything as it was before.', DIM); mid(W / 2, 186, `Being carried home costs ${S.gold - (S.gold >> 1)} gold, and Brother Anselm heals everybody. The enemies here stay wounded.`, DIM);
+}
+function drawDone(G) {
+  const S = G.S, L = endingPages(S), last = page >= L.length; if (counted !== S) { counted = S; page = 0; if (!S.counted) { G.act(q => { q.counted = 1; }); opt.done++; keepOpt(); } } wash(); big(W / 2, 20, ENDINGS[endingOf(S)].n, '#ffd860', 3);
+  if (!last) { wrap(L[page], 380).forEach((l, i) => mid(W / 2, 76 + i * 13, l)); for (let i = 0; i <= L.length; i++) rect(W / 2 - L.length * 5 + i * 10, 208, 4, 4, i === page ? GOLD : '#4a4058'); wideButton(W / 2 - 55, 222, 110, 'Go on', () => { SFX.tick(); page++; }); return; }
+  S.party.forEach((m, i) => { const x = W / 2 + (i - (S.party.length - 1) / 2) * 104, q = sprite(m.id, palOf(m.id)); g.drawImage(q, x - q.width * 1.5, 150 - q.height * 3, q.width * 3, q.height * 3); mid(x, 156, m.name, OR); mid(x, 167, `${CLASSES[m.cls].name}, level ${m.level}`, DIM); });
+  mid(W / 2, 190, `Fights won: ${S.tally.fights}   Enemies destroyed: ${S.tally.foes}   Times somebody fell: ${S.tally.fell}`, DIM); mid(W / 2, 204, 'Every new game has a different abbey under it, and there is more than one way for this to end.', DIM); wideButton(W / 2 - 55, 222, 110, 'Back to the title', () => { page = 0; G.forget(); });
+}
+function drawCamp(G) { wash(); head(G, 'A place to rest', 'A dry corner, and enough wood for one fire. Choose one.'); const L = { rest: ['camp', '#ff8a28'], pray: ['bless', '#ffe9a0'], study: ['ember', '#8fb4ff'] }; cards(Object.entries(Saga.CAMP).map(([k, o]) => ({ t: o.n, d: o.d, icon: L[k][0], glow: L[k][1], f: () => { SFX.heal(); G.act(q => Saga.camp(q, k)); G.halls(); } })), 52, 124); party(G); }
+function drawNote(G) {
+  const S = G.S, N = NOTES[S.talk.note]; wash(); panel(90, 24, 300, 176, '#a8895a', '#2a2218'); rect(94, 28, 292, 168, '#d8c69a'); rect(94, 28, 292, 3, '#e8d8b0'); rect(94, 192, 292, 4, '#b8a272'); g.globalAlpha = 1; const w = tw(N.n); text(240 - (w >> 1), 40, N.n, '#5c2430', false); rect(240 - (w >> 1), 51, w, 1, '#8a5a50');
+  wrap(N.t, 262).slice(0, 11).forEach((l, i) => text(109, 62 + i * 11, l, '#33241c', false)); wideButton(W / 2 - 40, 203, 80, 'Put it away', () => { SFX.tick(); G.act(q => { q.talk = null; q.stage = 'walk'; }); G.halls(); }, true, 21); party(G);
+}
+
+// ---------- the party and its talents
+const COLS = [[34, 80], [17, 57, 97], [34, 80]], ROWS = [74, 110, 146];
+function drawParty(G) {
+  const S = G.S, tip = ui.tip?.talent, who = ui.tip?.who || ui.tip?.member, P = S.party.reduce((n, m) => n + m.points, 0); wash(); head(G, 'The party', P ? `${P} talent point${P > 1 ? 's' : ''} to spend. Then ${touch ? 'tap' : 'click'} "Done" to go on.` : 'Every new level gives a talent point. Levels come from winning fights.');
+  const x1 = (W - S.party.length * 118 + 3) >> 1; S.party.forEach((m, c) => {
+    const x0 = x1 + c * 118, T = TREE[m.cls], on = t => m.talents.includes(t), at = {}, next = XP[m.level] ?? XP[m.level - 1]; panel(x0, 34, 115, 130, m.points ? '#a88654' : '#5c4a46', '#15111d'); headOf(m.id, x0 + 4, 38, palOf(m.id), 17, 0); text(x0 + 30, 39, m.name.slice(0, 13), OR); text(x0 + 30, 49, `${CLASSES[m.cls].name} ${m.level}`, DIM); button(x0, 34, 115, 26, null, { who: m.id });
+    const prev = XP[m.level - 1] || 0, k = next > prev ? Math.min(1, (m.xp - prev) / (next - prev)) : 1; rect(x0 + 5, 58, 105, 2, '#2c263a'); rect(x0 + 5, 58, Math.round(105 * k), 2, '#7a6ad0');
+    T.forEach((r, j) => r.forEach((t, i) => { at[t] = [x0 + COLS[j][i], ROWS[j]]; }));
+    for (const t of T.flat()) for (const q of before(t, m.cls)) { const [a, b] = at[q], [e, f] = at[t], s = Math.abs(e - a) + 12; for (let i = 0; i <= s; i++) rect(a + (e - a) * i / s, b + 12 + (f - b - 24) * i / s, 1, 1, on(q) && on(t) ? GOLD : on(q) ? '#b8a0d0' : '#4a4058'); } mid(x0 + 57, ROWS[2] - 3, 'or', DIM);
+    for (const t of T.flat()) {
+      const [x, y] = at[t], got = on(t), no = Saga.why(m, t), can = !no, h = tip?.t === t && tip.id === m.id; if (can && !h) rect(x - 13, y - 13, 27, 27, GOLD, .25 + .2 * Math.sin(ui.now / 260)); panel(x - 12, y - 12, 25, 25, h ? '#ffffff' : got ? GOLD : can ? '#d8b0ff' : '#4a4058', got ? '#5a3418' : can ? '#2e2440' : '#181420'); icon(TALENTS[t].icon || t, x - 6, y - 6);
+      if (TALENTS[t].icon) { rect(x + 5, y - 9, 5, 5, '#14101d'); rect(x + 7, y - 9, 1, 5, GREEN); rect(x + 5, y - 7, 5, 1, GREEN); } if (!got && !can) rect(x - 10, y - 10, 21, 21, '#181420', .55); if (m.fresh.includes(t)) rect(x + 7, y + 7, 3, 3, GREEN);
+      button(x - 13, y - 13, 27, 27, () => { const key = m.id + t; if (touch && held !== key) { held = key; SFX.tick(); return; } if (G.act(q => got ? Saga.unlearn(q, m.id, t) : Saga.learn(q, m.id, t))) (got ? SFX.tick : SFX.heal)(); held = key; }, { talent: { id: m.id, t } });
+    }
+  });
+  panel(5, 169, 469, 55, '#5c4a46'); const m = who && Saga.member(S, who);
+  if (tip) { const q = Saga.member(S, tip.id), T = TALENTS[tip.t], got = q.talents.includes(tip.t), no = Saga.why(q, tip.t), c = cost(tip.t, q.cls); text(14, 175, T.n, OR); right(466, 175, `${c} point${c > 1 ? 's' : ''}, ${q.name}`, DIM); wrap(named(T.d, q.name), 446).slice(0, 2).forEach((l, i) => text(14, 187 + i * 10, l)); text(14, 210, got ? q.fresh.includes(tip.t) ? `Learned. ${touch ? 'Tap' : 'Click'} to take it back. This is possible until the next fight is won.` : 'Learned' : no || `${touch ? 'Tap again' : 'Click'} to learn it`, got ? GOLD : no ? '#ff9a7a' : GREEN); }
+  else if (m) { const F = Saga.full(m); text(14, 175, `${m.name}, ${RACES[m.race].name.toLowerCase()} ${CLASSES[m.cls].name.toLowerCase()}`, OR); right(466, 175, `Armour class ${F.ac}   Saves ${F.sv}%   Moves ${F.mv}`, DIM); text(14, 187, `${Saga.called(m, 'w')}, ${Saga.called(m, 'a')}`); right(466, 187, Object.entries(m.ab).map(([k, v]) => `${k[0].toUpperCase() + k.slice(1)} ${v}`).join('  '), DIM); m.finds.slice(0, 2).forEach((k, i) => text(14, 199 + i * 11, `${GEAR[k].n}: ${GEAR[k].d}`, GOLD)); if (!m.finds.length) text(14, 199, 'No finds yet', DIM); }
+  else { text(14, 174, touch ? 'Tap a talent to read about it, and tap again to learn it.' : 'Point at a talent to read about it, and click to learn it.', DIM); text(14, 187, 'Each costs 1 point. The bottom row costs 2, and each person can learn only one of those.', DIM); text(14, 200, 'Point at somebody to see what they carry.', DIM); text(14, 213, GOALS(S), OR); }
+  party(G);
+}
+
+const ALL = { intro: drawIntro, town: drawTown, walk: drawHalls, prep: drawPrep, reward: drawReward, lost: drawLost, done: drawDone, camp: drawCamp, note: drawNote, talk: G => G.S.talk ? drawTalk(G, { ...talkOf(G.S.talk.id), id: G.S.talk.id }) : G.go(G.S.depth ? 'walk' : 'town') };
+export function drawSaga(G, dt) {
+  if (G.making) { drawCreate(G); return; } const S = G.S; if (tree.open && !['lost', 'done', 'intro'].includes(S.stage)) { drawParty(G); return; }
+  if (S.stage === 'walk') { walkOn(G, dt); if (G.S?.stage !== 'walk') return drawSaga(G, 0); } ALL[S.stage](G);
+}
+/** Keys outside a fight. Returns true if one was used. */
+export function sagaKey(G, e, down) {
+  if (G.making) return createKey(e); if (G.old || tree.open || !G.S) return false; const S = G.S;
+  if (S.stage === 'town') return !!down && !!townKey(G, e);
+  return S.stage === 'walk' ? walkKey(e, down) : S.stage === 'talk' && !!S.talk && talkKey(G, { ...talkOf(S.talk.id), id: S.talk.id }, e);
+}

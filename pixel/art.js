@@ -322,3 +322,12 @@ Object.assign(ICON, {
   deathblow: '...ooooooo.../..ooooooooo../.ooooooooooo./.oxxxoooxxxo./.oxrxoooxrxo./.oxxxoooxxxo./.oooooxooooo./..ooooxoooo../...ooooooo.../..moxoxoxom../.mw.ooooo.wm./mw...OOO...wm/w...........w',
   circle: '......r....../.....rrr...../.rr...r...rr./rrrr.ggg.rrrr/.rr.g...g.rr./...g.rrr.g.../...g.rwr.g.../...g.rrr.g.../.rr.g...g.rr./rrrr.ggg.rrrr/.rr...r...rr./.....rrr...../......r......',
 });
+Object.assign(ICON, {
+  lay: '......y....../...y..y..y.../....y...y..../............./..s.s.s....../..s.s.s.s..../..s.s.s.s..../s.sssssss..../ssssssssS..../.sssssssS..../..ssssSS...../..bbbbbb...../..BBBBBB.....',
+  blade: '..........mm./.........mwm./........mwwm./.......mwwm../......mwwm.../.....mwwm..../....mwwm...../.y.mwwm....../..yywm......./..Yyy......../.gG..y......./gG.........../G............',
+  mark: '......r....../....rrrrr..../..rr..r..rr../..r.......r../.r....r....r./.r...rwr...r./rrr.rwwwr.rrr/.r...rwr...r./.r....r....r./..r.......r../..rr..r..rr../....rrrrr..../......r......',
+  ambush: '..rr........./..rRr......../...rr......mm/...r......mwm/..r......mwm./........mwm../...r...mwm.../..rRr.mwm..../..rrymwm...../...r.yy....../....lLyy...../...lL......../..lL.........',
+  hunt: '............./.OO.......OO./.OoO.....OoO./.OooOOOOOooO./.OoooooooooO./.OoyxooooyxO./.OooooooooooO/..OooooooooO./...OoooooO.../....OxxxO..../....OoxoO..../.....OOO...../.............',
+});
+/** Colour and size of everything that flies, except arrows. */
+export const SHOT = { fireball: ['#ffa62e', 5], ember: ['#ff8a28', 3], missile: ['#8fb4ff', 2], web: ['#dfe4ee', 4], grease: ['#8a9a3a', 4], dust: ['#c8b8ff', 3], frost: ['#a8e0ff', 4] };

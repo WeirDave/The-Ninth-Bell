@@ -6,13 +6,10 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 
 ## The game
 
-- **P1 — Begin a game by creating a character.** As in the 3D version: choose a class and a name and roll the dice for ability scores, before anything else happens. The talents, the finds and the preparation before each fight stay.
-- **P1 — Walk the halls in first person instead of choosing from a map.** Corridors seen from the inside, as in Doom. An encounter opens the fight screen, laid out like the room that was walked into.
-- **P2 — Three areas instead of one.** The Undercroft, the Ossuary and the Foundry, each with its own look, its own enemies and a boss of its own. A run would go through all three.
 - **P2 — A layout for phones.** The game fits a phone held sideways, but the buttons are small and nothing zooms. It has not been tried on a real phone.
-- **P3 — More spells, enemies and events.** Bring over the rest of the spells of the 3D version, and write more than the seven events that "Something in the Dark" has now.
-- **P3 — Story and companions.** People met on the way who can join, and an ending that depends on what was done.
-- **P3 — Something that lasts between runs.** At present only the number of runs and victories is kept.
+- **P3 — More spells, enemies and events.** Bring over the rest of the spells of the 3D version. Clerics could then choose their prayers as mages choose their spells.
+- **P3 — Something that lasts between games.** At present only the number of games begun and finished is kept.
+- **P3 — Companions with stories of their own.** People for hire have a line about themselves and short remarks on the way, but no quests.
 
 ## Both versions
 
