@@ -2,6 +2,7 @@
 // The first looks of the fighter, thief, cleric and mage are brannoc, wren, isaude and corvin, which live in art.js.
 import { SPR, PAL } from './art.js';
 import { usual } from './weapons.js';
+import { isPair } from './classes.js';
 import { rearm, redrawn } from './art-weapons.js';
 
 /** d and D are hair, i and I are a second cloth, and N and P are the cap of a gnome, and the numbers are weapons (see art-weapons.js). Looks recolour them, so nobody is stuck with one head of hair. */
@@ -289,6 +290,54 @@ export const LOOKS = {
     { spr: 'corvin', pal: { ...SKIN.pale, b: 'c87838', B: '7c4020', t: 'd0602c' }, name: 'Amber hat' },
     { spr: 'orb', pal: { ...SKIN.pale, ...HAIR.red, b: '5c6474', B: '363c4c', v: '3fb87c', V: 'c0f8d8', r: '4f9a54', R: '2a5a3c' }, name: 'Grey robe' },
   ],
+  'fighter+mage': [
+    { spr: 'corvin', pal: { ...SKIN.tan, b: 'b83a48', B: '6c1c2c', t: '5c6078' }, name: 'Crimson hat' },
+    { spr: 'axe', pal: { ...HAIR.black, r: '6a5ac8', R: '3c307c', m: '8c90a4', n: '5c6078', M: '363a50' }, name: 'Violet tabard' },
+    { spr: 'corvin', pal: { ...SKIN.brown, b: '7c8498', B: '444c60', t: 'c83a3a' }, name: 'Steel hat' },
+    { spr: 'axe', pal: { ...SKIN.pale, ...HAIR.fair, r: '3f9ab8', R: '205a70', m: 'c8b48c', n: '94805c', M: '564630' }, name: 'Blue and bronze' },
+  ],
+  'fighter+thief': [
+    { spr: 'rapier', pal: { ...HAIR.fair, k: '4a3a34', r: 'c83a3a', R: '7a1f2c', i: '5c6078', I: '363a50' }, name: 'Captain\'s hat' },
+    { spr: 'axe', pal: { ...SKIN.tan, ...HAIR.brown, r: '4a4a5a', R: '2c2c3c', m: 'a8703c', n: '7c5028', M: '4c3018' }, name: 'Studded leather' },
+    { spr: 'wren', pal: { ...SKIN.brown, g: 'a03c3c', G: '602028', l: '7c8498', L: '4c5468' }, name: 'Red hood' },
+    { spr: 'axe', pal: { ...SKIN.dark, ...HAIR.black, r: '4f8a54', R: '2a5a3c', m: '8a6a50', n: '644a38', M: '3c2c20' }, name: 'Green leathers' },
+  ],
+  'fighter+cleric': [
+    { spr: 'shield', pal: { ...HAIR.brown, i: 'c8a040', I: '80601c' }, name: 'Golden shield' },
+    { spr: 'brannoc', pal: { r: 'f0ece4', R: 'b0a8a8', y: 'f0c050' }, name: 'White tabard' },
+    { spr: 'shield', pal: { ...SKIN.dark, ...HAIR.white, i: '5a6a8c', I: '343f5c' }, name: 'Grey shield' },
+    { spr: 'brannoc', pal: { ...SKIN.tan, r: 'd8a038', R: '946420', m: 'b8a8a0', n: '84746c', M: '4c403c' }, name: 'Sun tabard' },
+  ],
+  'cleric+mage': [
+    { spr: 'sunstaff', pal: { ...HAIR.white, r: '6a4ab0', R: '3c2870' }, name: 'Violet vestment' },
+    { spr: 'corvin', pal: { b: 'f0ece4', B: 'b0a8b8', t: 'c8c0d0', y: 'f0c050' }, name: 'White hat' },
+    { spr: 'sunstaff', pal: { ...SKIN.brown, ...HAIR.black, r: '3f78b8', R: '234a7c' }, name: 'Blue vestment' },
+    { spr: 'corvin', pal: { ...SKIN.tan, b: 'c8a878', B: '80643c', t: '8a3040' }, name: 'Straw hat' },
+  ],
+  'cleric+thief': [
+    { spr: 'isaude', pal: { w: '5c6474', t: '3c4454', T: '242a38' }, name: 'Dark habit' },
+    { spr: 'wren', pal: { ...SKIN.pale, g: 'e8e4dc', G: 'a8a0a8', l: '7c6450', L: '4c3c30' }, name: 'White hood' },
+    { spr: 'isaude', pal: { ...SKIN.brown, w: '6a8a5c', t: '46603c', T: '2a3c24' }, name: 'Moss habit' },
+    { spr: 'knives', pal: { ...SKIN.tan, r: 'c8a040', R: '80601c', l: '6c5a78', L: '443850', k: '3c3448' }, name: 'Gold scarf' },
+  ],
+  'thief+mage': [
+    { spr: 'wren', pal: { g: '4a6ad0', G: '2c3c80', l: '6c6480', L: '443c54' }, name: 'Blue hood' },
+    { spr: 'corvin', pal: { ...SKIN.tan, b: '4c5468', B: '2c3040', t: '7c5ab0', y: 'c8d0e0' }, name: 'Black hat' },
+    { spr: 'rapier', pal: { ...SKIN.pale, ...HAIR.red, k: '4a3070', r: 'd8c8f0', R: 'a090c0', i: '7c5ab0', I: '4a3070' }, name: 'Violet cloak' },
+    { spr: 'wren', pal: { ...SKIN.brown, g: '3c9a90', G: '1f5650', l: '5c4a7c', L: '382c50' }, name: 'Sea-green hood' },
+  ],
+  'ranger+mage': [
+    { spr: 'longbow', pal: { g: '6a5ac8', G: '3c307c', r: 'f0c050' }, name: 'Violet cloak' },
+    { spr: 'blades', pal: { ...HAIR.fair, g: '5a6ad0', G: '343c80', t: '8a7a90', T: '544860' }, name: 'Blue furs' },
+    { spr: 'corvin', pal: { ...SKIN.tan, b: '6c8a3c', B: '3c5420', t: '96623a', y: 'c8a878' }, name: 'Moss hat' },
+    { spr: 'longbow', pal: { ...SKIN.brown, ...HAIR.black, g: '3c9aa0', G: '1f5c64', l: '5c6078', L: '363a50', r: 'f0ece4' }, name: 'Sea-green cloak' },
+  ],
+  'ranger+cleric': [
+    { spr: 'longbow', pal: { ...HAIR.brown, g: 'e8e0d0', G: 'a89c90', r: 'f0c050' }, name: 'White cloak' },
+    { spr: 'blades', pal: { ...HAIR.grey, g: 'c8a040', G: '80601c', t: 'e0d4c0', T: 'a09080' }, name: 'Pale furs' },
+    { spr: 'sunstaff', pal: { ...SKIN.tan, ...HAIR.red, r: '5c8a4c', R: '34542c' }, name: 'Forest robe' },
+    { spr: 'longbow', pal: { ...SKIN.dark, ...HAIR.black, g: '8a5ab0', G: '543070', r: 'f0ece4', l: 'b89868', L: '786040' }, name: 'Lent cloak' },
+  ],
 };
 
 /** The rows that are left out for dwarves, gnomes and halflings, which makes them shorter without spoiling a face or a weapon. Gnomes lose one more, and halflings two. */
@@ -307,7 +356,9 @@ const BEARD = ['ddDd', 'dddD', 'dDdD', '.dD.'];
     a pointed red cap for gnomes, and bare feet for halflings. Elves are the tallest, dwarves are broad, and halflings are the smallest. */
 export function rowsFor(cls, look = 0, race = 'human', wep = null) {
   const L = LOOKS[cls][look % LOOKS[cls].length], R = (PEOPLE[L.spr] || SPR[L.spr]).split('\n').slice(1), chin = CHIN[L.spr];
-  if (redrawn(L.spr, wep, usual(cls))) rearm(R, L.spr, wep);
+  // The pictures of two classes are borrowed from both, so what they arrive with is not always in them already.
+  if (isPair(cls)) wep ||= usual(cls);
+  if (redrawn(L.spr, wep, isPair(cls) ? null : usual(cls))) rearm(R, L.spr, wep);
   if (race === 'dwarf' && chin) {
     BEARD.forEach((b, j) => {
       const row = [...R[chin[1] + j].padEnd(18, '.')];

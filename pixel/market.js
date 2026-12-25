@@ -1,6 +1,7 @@
 // Everything that costs or pays something in Vessen, and what an answer in a conversation does. No drawing, so all of it can be tested.
 import { GEAR } from './rules.js';
 import { CHOICE, mayUse, weaponOf } from './weapons.js';
+import { isA, isPair } from './classes.js';
 import { dice, maxOf, member, called, apply, fits, TOP } from './saga.js';
 import { say, GOALS } from './story.js';
 
@@ -167,8 +168,9 @@ export function forge(S, id, slot) {
   return true;
 }
 export const betterBy = (m, slot) => slot === 'a' ? 'Enemies hit 5% less often.'
-  : m.cls === 'mage' ? '+1 damage, and spells are 5% harder to resist.'
-    : m.cls === 'cleric' ? '+5% to hit, +1 damage and +1 healing.' : '+5% to hit and +1 damage.';
+  : isPair(m.cls) && isA(m, 'mage') ? `+5% to hit, +1 damage${isA(m, 'cleric') ? ', +1 healing' : ''}, and spells are 5% harder to resist.`
+    : isA(m, 'mage') ? '+1 damage, and spells are 5% harder to resist.'
+      : isA(m, 'cleric') ? '+5% to hit, +1 damage and +1 healing.' : '+5% to hit and +1 damage.';
 
 /** Bastien exchanges what somebody arrived with for another ordinary weapon, for nothing, because they have come to save the town: once for each person, and only before their first trip down. */
 export const mayTrade = m => !m.trod && !m.traded && !isDead(m);

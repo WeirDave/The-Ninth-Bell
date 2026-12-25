@@ -8,11 +8,11 @@ The 3D version, which was the whole game up to version 1.5.0, is still included.
 
 ## How a game goes
 
-**Create a character.** A new game begins with the story in four pictures, which "Skip" passes over. Then there are four steps: the dice, the race, the class, and the name and look. The dice for the six ability scores can be rolled as often as wanted. The races are human, elf, half-elf, dwarf, gnome and halfling, and the classes are fighter, paladin, ranger, cleric, thief and mage. Each has a page that says what it is good at, what it can and cannot do, and what it learns later. "Choose for me" does all of it in one click.
+**Create a character.** A new game begins with the story in four pictures, which "Skip" passes over. Then there are four steps: the dice, the race, the class, and the name and look. The dice for the six ability scores can be rolled as often as wanted. The races are human, elf, half-elf, dwarf, gnome and halfling, and the classes are fighter, paladin, ranger, cleric, thief and mage. Each has a page that says what it is good at, what it can and cannot do, and what it learns later. In the step "3. Class", the button "Two classes" shows eight pairs, such as fighter and mage. Which of them are open depends on the race, and humans have none. Somebody of two classes has the skills of both, the mean of their hit points, the better chance to hit and the lighter armour, and needs half as much experience again for each level. "Choose for me" does all of it in one click.
 
 **Get ready in Vessen.** It is the middle of winter, and it snows on every visit. The party begins with 160 gold pieces and two healing potions, which the town sent along with its letter. The line at the top of the screen says what to do next.
 
-- **The inn.** Hire up to three others, of any class and in any mix. Everybody for hire leans one way, such as a cleric who heals or one who fights, and it shows in their scores, their weapon and, past the first level, a talent. The button "Compare everybody" puts them all in one list. New people come each time the party returns.
+- **The inn.** Hire up to three others, of any class and in any mix. Eight people wait there after every trip, and at least one of them has two classes. Everybody for hire leans one way, such as a cleric who heals or one who fights, and it shows in their scores, their weapon and, past the first level, a talent. The button "Compare everybody" puts them all in one list. New people come each time the party returns.
 - **Bastien's forge.** Improves weapons and armour for gold, up to three times each. Before their first trip down, everybody can exchange the weapon they arrived with once, for nothing, with the button "Another weapon". Each class chooses from the ordinary weapons that the classic rules allow it, and every weapon has its own damage, reach and character.
 - **The chapel.** Healing and blessings.
 - **Pell's shop.** Healing potions, and finds to buy and sell.
@@ -31,13 +31,13 @@ The 3D version, which was the whole game up to version 1.5.0, is still included.
 | Dragging | Look round |
 | Clicking | Walk there |
 
-**Fight.** Walking into an occupied room opens a screen that shows who is there. A mage chooses four of eight spells, and "Step back" returns to the hall. The fight takes place in the same room that was seen from the door. In most rooms the bell must be struck three times to break its seal, and more of the dead come while it rings. In others, everybody has to fall. The reward is one of three.
+**Fight.** Walking into an occupied room opens a screen that shows who is there. A mage chooses four of eight spells, or two if they have another class as well, and "Step back" returns to the hall. The fight takes place in the same room that was seen from the door. In most rooms the bell must be struck three times to break its seal, and more of the dead come while it rings. In others, everybody has to fall. The reward is one of three.
 
 When everybody falls, the same fight can be tried again, or the party can be carried home. That costs half of the gold. Everybody is healed, and the enemies in that room stay wounded.
 
-Everybody can move and take one action each turn. The game goes from one character to the next as each of them acts. The arrow keys, Tab, the arrows beside the name at the lower left, or a click on a portrait choose somebody else first. When nobody can do anything more, the turn ends by itself. Pillars, tombs and barrels give cover from arrows, striking from the far side or from above is easier, and fire spreads and burns friends as well as enemies. Pointing at a target shows the chance to hit and who would be caught before anything is decided. The number keys choose an action, Space ends the turn, M switches the sound, and Esc goes back.
+Everybody can move and take one action each turn. The game goes from one character to the next as each of them acts. The arrow keys, Tab, the arrows beside the name at the lower left, or a click on a portrait choose somebody else first. When nobody can do anything more, the turn ends by itself. Pillars, tombs and barrels give cover from arrows, striking from the far side or from above is easier, and fire spreads and burns friends as well as enemies. Pointing at a target shows the chance to hit and who would be caught before anything is decided. The number keys choose an action, and after 9 come 0, - and =. Somebody of two classes has the actions of the first in the upper row, and those of the second in the lower. Space ends the turn, M switches the sound, and Esc goes back.
 
-**Learn.** Everybody starts with one talent point. Won fights give experience, and every level up to 8 gives another point. "Talents" at the bottom of the screen, or the T key, opens a tree of seven talents for each person. Somebody who has not learned any yet is shown only the first two, with their descriptions, and the rest of the tree after that. A talent needs one of those above it that lead to it. The bottom row costs two points, and each person can learn only one of the two there. Whatever has been learned can be taken back until the next fight is won.
+**Learn.** Everybody starts with one talent point. Won fights give experience, and every level up to 8 gives another point. "Talents" at the bottom of the screen, or the T key, opens a tree of seven talents for each person. Somebody who has not learned any yet is shown only the first two, with their descriptions, and the rest of the tree after that. A talent needs one of those above it that lead to it. The bottom row costs two points, and each person can learn only one of the two there. Somebody of two classes has both trees and one set of points for them, and a click on the name of a class shows its tree. Whatever has been learned can be taken back until the next fight is won.
 
 The game is saved after every action, including in the middle of a fight. There is one saved game at a time. A run saved in version 2.0.0 or 2.1.0 can be finished with "A run from an earlier version" on the title screen.
 
@@ -83,7 +83,7 @@ With Node installed: `npm install`, then `npm run build` writes both `The Ninth 
 The game is in `pixel/`. These files hold the rules and draw nothing:
 
 - `rules.js`: a fight, the actions and the finds. `foes.js`: the enemies and who waits together. `weapons.js`: the ordinary weapons, who can use them and what each class does with them. `talents.js`: the talent trees.
-- `party.js`: races, classes, dice, levels and people for hire. `market.js`: what can be done in Vessen.
+- `party.js`: races, classes, dice, levels and people for hire. `classes.js`: which two classes can go together. `market.js`: what can be done in Vessen.
 - `dungeon.js`: makes the levels and rooms. `story.js`: every conversation, event, note and ending.
 - `saga.js`: the saved game, and what each step does to it. `run.js`: the runs of versions 2.0.0 and 2.1.0, so that they can be finished.
 

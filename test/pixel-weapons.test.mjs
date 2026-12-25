@@ -7,6 +7,7 @@ import { WEAPON_ICON } from '../pixel/art-weapons.js';
 import { rowsFor, LOOKS, PAL_PEOPLE } from '../pixel/art-people.js';
 import { PAL } from '../pixel/art.js';
 import { TALENTS } from '../pixel/talents.js';
+import { PAIRS, partsOf, isPair } from '../pixel/classes.js';
 import { makeMember, rollFor, CLASSES, RACES } from '../pixel/party.js';
 import * as Saga from '../pixel/saga.js';
 import * as M from '../pixel/market.js';
@@ -25,7 +26,8 @@ function duel(cls, wep, away = 1) {
 }
 
 test('every class arrives with what it always had, and can choose from everything that it may use', () => {
-  assert.deepEqual(Object.fromEntries(ALL.map(c => [c, usual(c)])), { fighter: 'sword', paladin: 'sword', ranger: 'bow', cleric: 'mace', thief: 'bow', mage: 'staff' });
+  assert.deepEqual(Object.fromEntries(ALL.map(c => [c, usual(c)])), { fighter: 'sword', paladin: 'sword', ranger: 'bow', cleric: 'mace', thief: 'bow', mage: 'staff', ...Object.fromEntries(PAIRS.map(c => [c, CHOICE[c][0]])) });
+  for (const c of PAIRS) for (const w of CHOICE[c]) assert.ok(partsOf(c).includes('cleric') ? CHOICE.cleric.includes(w) : partsOf(c).some(h => CHOICE[h].includes(w)), `${c} ${w}`);
   for (const k of ['darts', 'dirk', 'sling', 'staff']) assert.ok(CHOICE.mage.includes(k)); for (const k of ['short', 'sword', 'broad', 'bow', 'knives']) assert.ok(CHOICE.thief.includes(k));
   assert.ok(!CHOICE.cleric.some(k => ['sword', 'broad', 'short', 'great', 'axe', 'spear', 'halberd', 'dirk', 'bow', 'longbow', 'crossbow', 'darts', 'knives'].includes(k)), 'only blunt weapons for a cleric');
   each((c, w) => { assert.ok(WEAPONS[w] && ABIL[w], w); const u = { cls: c, arms: armsOf(c, w) }; for (const k of kitOf(c, w)) assert.ok(ABIL[k], `${c} ${w} ${k}`); assert.equal(new Set(kitOf(c, w)).size, kitOf(c, w).length); assert.ok(diceOf(u, w)); });
@@ -79,7 +81,7 @@ test('games from before there was a choice keep their weapons and cannot exchang
 
 test('every weapon has a button, and can be seen in the hand of everybody who may use it', () => {
   for (const [k, s] of Object.entries(WEAPON_ICON)) { const R = s.split('/'); assert.equal(R.length, 13, k); assert.ok(R.every(r => r.length === 13), k); assert.ok([...s].every(c => './'.includes(c) || PAL[c]), k); }
-  for (const c of ALL) LOOKS[c].forEach((l, i) => { for (const race of Object.keys(RACES)) { const usualRows = rowsFor(c, i, race).join('\n'), seen = new Set();
+  for (const c of ALL) LOOKS[c].forEach((l, i) => { for (const race of Object.keys(RACES)) { if (isPair(c) && !RACES[race].classes.includes(c)) continue; const usualRows = rowsFor(c, i, race).join('\n'), seen = new Set();
     for (const w of CHOICE[c]) { const R = rowsFor(c, i, race, w); assert.ok(R.every(r => r.trimEnd().length <= (race === 'dwarf' ? 20 : 18)), `${c} ${race} ${w}`); assert.ok([...R.join('')].every(q => q === '.' || q === ' ' || PAL_PEOPLE[q] || PAL[q] || l.pal?.[q])); seen.add(R.join('\n')); }
     assert.ok(seen.size >= CHOICE[c].length - 1, `${c} ${race} ${l.spr}: ${seen.size} pictures`); assert.equal(rowsFor(c, i, race, usual(c)).join('\n'), usualRows); } });
 });

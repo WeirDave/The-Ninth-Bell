@@ -1,4 +1,5 @@
 // The ordinary weapons, who can use them, and what each class does with them. Plain data, so that rules, people and screens can all ask.
+import { PAIRS, partsOf, isPair } from './classes.js';
 /**
  * `dice` is the harm before skill and strength. `near` weapons strike beside you, or two squares away with `reach`. The others have a `range`.
  * `hit` is in steps of 5%, `dmg` is added to every blow, and `ac` (lower is better) and `mv` count for as long as it is somebody's own weapon.
@@ -44,6 +45,8 @@ export const CHOICE = {
   thief: ['bow', 'knives', 'darts', 'sling', 'short', 'sword', 'broad', 'club', 'staff', 'dirk'],
   mage: ['staff', 'dirk', 'darts', 'sling'],
 };
+// Two classes may use what either of them may, but a cleric's vows hold for the other half as well.
+for (const c of PAIRS) { const P = partsOf(c); CHOICE[c] = P.includes('cleric') ? CHOICE.cleric : [...new Set(P.flatMap(q => CHOICE[q]))]; }
 export const usual = cls => CHOICE[cls][0];
 export const mayUse = (cls, k) => CHOICE[cls].includes(k);
 /** Somebody's own weapon. People from saves before version 3.4.0 have none written down, and carry what their class always did. */
@@ -53,14 +56,23 @@ const CLOSE = { fighter: 'dirk', paladin: 'dirk', ranger: 'blade', cleric: 'club
 /** The weapon that somebody leads with, and what they have for near and far. A mage has Firefinger, and needs nothing else. */
 export function armsOf(cls, wep) {
   const lead = weaponOf({ cls, wep }), near = WEAPONS[lead].near;
-  return { lead, near: near ? lead : CLOSE[cls] || null, far: near ? ['thief', 'ranger'].includes(cls) ? 'knife' : null : lead };
+  const is = c => partsOf(cls).includes(c), side = ['cleric', 'thief', 'ranger', 'fighter', 'paladin'].find(is);
+  // A thief or a ranger always has something for whoever is out of reach. If they are a cleric too, it must not have an edge.
+  return { lead, near: near ? lead : CLOSE[side] || null, far: near ? is('thief') || is('ranger') ? is('cleric') ? 'sling' : 'knife' : null : lead };
 }
 /** Damage that comes from training: with their own weapon up close, with the one beside it, and with everything that is shot or thrown. */
 const SKILL = { fighter: [4, 2, 2], paladin: [4, 2, 2], ranger: [4, 3, 2], cleric: [2, 1, 1], thief: [5, 3, 2], mage: [1, 1, 1] };
-export const skill = (cls, arms, k) => SKILL[cls][!armed(k).near ? 2 : k === arms.lead ? 0 : 1];
+export const skill = (cls, arms, k) => Math.max(...partsOf(cls).map(c => SKILL[c][!armed(k).near ? 2 : k === arms.lead ? 0 : 1]));
 
+/** What each half of somebody with two classes can do. The weapons are with the first. */
+export function halvesOf(cls, wep) {
+  const { lead, near, far } = armsOf(cls, wep), P = partsOf(cls), arms = [lead, lead === near ? far : near].filter(Boolean).map(k => k === near && P.includes('thief') ? 'dagger' : k);
+  const own = { fighter: ['bash', 'challenge'], ranger: ['mark'], cleric: ['cure', 'bless', 'turn'], thief: ['hide'], mage: ['ember'] };
+  return [[...arms, ...own[P[0]]], own[P[1]]];
+}
 /** What a class can do in a fight before it has learned anything. A mage's spells come after these. The first one is what a click on an enemy does. */
 export function kitOf(cls, wep) {
+  if (isPair(cls)) return halvesOf(cls, wep).flat();
   const { lead, near, far } = armsOf(cls, wep), arms = [lead, lead === near ? far : near].filter(Boolean);
   // A thief stabs people in the back with whatever there is for it.
   if (cls === 'thief') return [...arms.map(k => k === near ? 'dagger' : k), 'hide'];

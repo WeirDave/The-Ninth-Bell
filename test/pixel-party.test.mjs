@@ -8,6 +8,7 @@ import * as P from '../pixel/party.js';
 import { SPELLBOOK } from '../pixel/rules.js';
 import { TREE } from '../pixel/talents.js';
 import { mayUse } from '../pixel/weapons.js';
+import { PAIRS, partsOf, isPair } from '../pixel/classes.js';
 
 const flat = Object.fromEntries(P.ABILITIES.map(k => [k, 11]));
 const make = (o = {}) => P.makeMember({ name: 'Rowan', cls: 'fighter', race: 'human', ab: flat, ...o });
@@ -66,14 +67,14 @@ test('experience gives levels, hit points and talent points, up to the last leve
 test('the inn has one of each ordinary class, and enough of the leader\'s own for a party of four', () => {
   for (const cls in P.CLASSES) for (let s = 1; s < 25; s++) {
     const lead = make({ cls }); P.grant(lead, P.XP[s % 8]);
-    const L = P.recruits(rng(s), { party: [lead], n: 6 }), all = [lead, ...L];
-    assert.equal(L.length, 6); for (const c of P.CORE) assert.ok(L.some(m => m.cls === c));
+    const n = 6 + s % 3, L = P.recruits(rng(s), { party: [lead], n }), all = [lead, ...L], held = P.XP.filter(x => x <= lead.xp).length;
+    assert.equal(L.length, n); if (n === 8) assert.ok(L.some(m => isPair(m.cls) && m.cls !== cls), 'somebody of two classes is always there'); for (const c of P.CORE) assert.ok(L.some(m => m.cls === c));
     assert.ok(L.filter(m => m.cls === cls).length >= (P.CORE.includes(cls) ? 3 : 2));
-    for (const f of [m => m.id, m => m.name, m => m.cls + m.look]) assert.equal(new Set(all.map(f)).size, 7);
-    assert.equal(new Set(L.map(m => m.line)).size, 6);
+    for (const f of [m => m.id, m => m.name, m => m.cls + m.look]) assert.equal(new Set(all.map(f)).size, n + 1);
+    assert.equal(new Set(L.map(m => m.line)).size, n);
     for (const m of L) {
       assert.ok(m.fee >= 10 && m.fee % 5 === 0 && Number.isInteger(m.fee)); assert.ok(P.RACES[m.race].classes.includes(m.cls));
-      assert.ok(m.level >= Math.max(1, lead.level - 1) && m.level <= lead.level); assert.equal(m.points + m.talents.length, m.level); assert.equal(m.hp, P.stats(m).max);
+      assert.ok(m.level <= held && m.level >= Math.max(1, held - (isPair(m.cls) ? 3 : 1)), `${m.cls} ${m.level} of ${held}`); assert.equal(m.points + m.talents.length, m.level); assert.equal(m.hp, P.stats(m).max);
     }
   }
   assert.deepEqual(P.recruits(rng(9), { party: [make()] }), P.recruits(rng(9), { party: [make()] }), 'the same dice give the same people');
@@ -86,7 +87,7 @@ test('a leaning shows in the scores, the weapon, the spells and the first talent
     for (const m of P.recruits(rng(s), { party: [lead], n: 7 })) {
       const way = P.leaningOf(m); assert.ok(way, 'everybody for hire has one'); seen.add(way); assert.ok(way.wep.includes(m.wep) && mayUse(m.cls, m.wep)); assert.ok(TREE[m.cls][0].includes(way.tal));
       assert.deepEqual(m.talents, m.level > 1 ? [way.tal] : []); assert.ok(P.lacks(m.cls, m.race, m.ab) !== null); for (const [k, v] of Object.entries(P.CLASSES[m.cls].min)) assert.ok(m.ab[k] >= v, `${m.cls} ${k}`);
-      if (m.cls === 'mage') { assert.equal(m.spells.length, m.talents.includes('memory') ? 5 : 4); assert.ok(m.spells.every(k => SPELLBOOK.includes(k))); }
+      if (partsOf(m.cls).includes('mage')) { assert.equal(m.spells.length, P.slots(m)); assert.ok(m.spells.every(k => SPELLBOOK.includes(k))); }
       const q = score[m.cls + '.' + m.lean] ||= { n: 0 }; q.n++; for (const k of P.ABILITIES) q[k] = (q[k] || 0) + m.ab[k];
     }
   }
@@ -127,4 +128,26 @@ test('every look can be drawn, for every people, and no two of a class are alike
       }
     });
   }
+});
+
+test('each people has its own pairs of classes, and humans have none', () => {
+  const of = k => P.RACES[k].classes.filter(isPair); assert.deepEqual(of('human'), []); assert.deepEqual(of('halfling'), ['fighter+thief']); assert.deepEqual([...of('dwarf')].sort(), ['fighter+cleric', 'fighter+thief']);
+  for (const c of PAIRS) { assert.ok(Object.keys(P.RACES).some(k => of(k).includes(c)), `nobody can be ${c}`); assert.ok(P.CLASSES[c] && TREE[c] && KIT[c] && LOOKS[c] && P.LEANINGS[c]); }
+  for (const k in P.RACES) for (const c of of(k)) for (const h of partsOf(c)) assert.ok(P.RACES[k].classes.includes(h) || h === 'ranger', `${k} ${c}`);
+});
+
+test('two classes need the scores of both, share the experience, and are worth the mean of the two', () => {
+  for (const c of PAIRS) {
+    const [a, b] = partsOf(c).map(h => P.CLASSES[h]), C = P.CLASSES[c];
+    for (const h of [a, b]) for (const k in h.min) assert.ok(C.min[k] >= h.min[k], `${c} ${k}`);
+    assert.equal(C.hp, Math.floor((a.hp + b.hp) / 2)); assert.equal(C.hd, (a.hd + b.hd) / 2); assert.equal(C.thac0, Math.min(a.thac0, b.thac0)); assert.equal(C.sv, Math.max(a.sv, b.sv)); assert.equal(C.ac, Math.max(a.ac, b.ac), 'the lighter armour');
+    const race = Object.keys(P.RACES).find(k => P.RACES[k].classes.includes(c)), m = make({ cls: c, race }), one = make({ cls: partsOf(c)[0] });
+    assert.equal(P.nextXp(m), P.XP[1] * 1.5); P.grant(m, P.XP[1]); P.grant(one, P.XP[1]); assert.equal(m.level, 1); assert.equal(one.level, 2); P.grant(m, P.XP[1] / 2); assert.equal(m.level, 2);
+    P.grant(m, 1e6); assert.equal(m.level, 8); assert.equal(P.nextXp(m), null); assert.ok(m.rolls.every(Number.isInteger)); assert.ok(Number.isInteger(P.stats(m).max));
+  }
+});
+
+test('half a mage takes two spells, and one more with a good memory', () => {
+  const m = make({ cls: 'cleric+mage', race: 'gnome' }); assert.equal(P.slots(m), 2); assert.equal(m.spells.length, 2); m.talents.push('memory'); assert.equal(P.slots(m), 3);
+  assert.equal(P.slots(make({ cls: 'fighter+cleric', race: 'dwarf' })), 0); assert.equal(P.slots(make({ cls: 'mage' })), 4);
 });

@@ -3,7 +3,8 @@ import { Fight, GEAR, SPELLBOOK, rng, diceOf, written } from './rules.js';
 import { WEAPONS, armed, armsOf, kitOf, weaponOf } from './weapons.js';
 import { COST, RISEN } from './foes.js';
 import { TALENTS, TREE, cost, before, bar } from './talents.js';
-import { stats, grant, recruits, guessLeaning, leaningOf } from './party.js';
+import { stats, grant, recruits, guessLeaning, leaningOf, slots, wears } from './party.js';
+import { isA } from './classes.js';
 import { makeLevel, place, doorIn } from './dungeon.js';
 import { NOTES, LEVELS, deal, bossAt, talkOf, endingOf } from './story.js';
 
@@ -20,21 +21,22 @@ export const dice = S => {
 const pick = (S, L) => L[Math.floor(dice(S) * L.length)];
 export const member = (S, id) => S.party.find(m => m.id === id);
 /** The first standing in the marching order of a class, or the player's own character. */
-export const actor = (S, cls) => (cls && S.party.find(m => m.cls === cls)) || S.party[0];
+export const actor = (S, cls) => (cls && S.party.find(m => isA(m, cls))) || S.party[0];
 
 /** Numbers of somebody with finds, the smith's work and talents counted. */
 export function full(m) {
   const B = stats(m), W = WEAPONS[weaponOf(m)], G = m.finds.map(k => GEAR[k]), sum = k => G.reduce((n, g) => n + (g[k] || 0), 0);
+  const more = { hit: sum('hit') + m.plus.w, dmg: sum('dmg') + m.plus.w };
   return {
     ...B, ac: B.ac + (W.ac || 0) - sum('ac') - m.plus.a, mv: B.mv + (W.mv || 0) + sum('mv'),
-    hit: B.hit + sum('hit') + m.plus.w, dmg: B.dmg + sum('dmg') + m.plus.w, pow: B.pow + (m.cls === 'mage' ? m.plus.w : 0) + sum('pow'),
+    hit: B.hit + more.hit, dmg: B.dmg + more.dmg, arc: B.arc && { hit: B.arc.hit + more.hit, plus: B.arc.plus + more.dmg }, pow: B.pow + (isA(m, 'mage') ? m.plus.w : 0) + sum('pow'),
   };
 }
 export const maxOf = m => full(m).max;
 export const mend = (m, n) => { m.hp = Math.max(1, Math.min(maxOf(m), m.hp + n)); };
 /** What somebody's weapon or armour is called. A find has a name of its own, whatever kind of weapon it is: see `kindOf`. */
 export function called(m, s) {
-  const f = m.finds.map(k => GEAR[k]).find(g => s === 'w' ? g.slot : g.ac), base = f ? f.n.replace(/ \+\d$/, '') : s === 'w' ? WEAPONS[weaponOf(m)].n : WORN[m.cls];
+  const f = m.finds.map(k => GEAR[k]).find(g => s === 'w' ? g.slot : g.ac), base = f ? f.n.replace(/ \+\d$/, '') : s === 'w' ? WEAPONS[weaponOf(m)].n : WORN[wears(m.cls)];
   const n = m.plus[s] + (f ? +(f.n.match(/\+(\d)$/)?.[1] || 0) : 0); return base + (n ? ' +' + n : '');
 }
 
@@ -60,7 +62,7 @@ export function newGame(seed, hero, grim = false) {
   S.party[0].hp = maxOf(S.party[0]); restock(S); return S;
 }
 /** New faces at the inn. Their ids are never used twice, because pictures are kept by id. */
-export function restock(S) { S.recruits = recruits(() => dice(S), { party: S.party, depth: Math.max(1, S.deepest), n: 7 }).map(m => ({ ...m, id: 'm' + ++S.made })); }
+export function restock(S) { S.recruits = recruits(() => dice(S), { party: S.party, depth: Math.max(1, S.deepest), n: 8 }).map(m => ({ ...m, id: 'm' + ++S.made })); }
 
 // ---------- the levels
 /** The level at a depth, made the first time that anybody goes there. */
@@ -71,7 +73,8 @@ export function levelAt(S, d) {
   }
   return S.levels[d];
 }
-export const fits = (k, m) => GEAR[k].cls.includes(m.cls);
+/** Of two classes, either can use a find, but armour has to suit whichever wears less. */
+export const fits = (k, m) => GEAR[k].ac ? GEAR[k].cls.includes(wears(m.cls)) : isA(m, ...GEAR[k].cls);
 const owned = (S, k) => S.party.some(m => m.finds.includes(k)) || S.bag.includes(k);
 /** Finds that somebody in the party could use now. */
 export function usable(S) { return Object.keys(GEAR).filter(k => !owned(S, k) && S.party.some(m => canWear(m, k))); }
@@ -102,7 +105,7 @@ export function meet(S, id) {
     const g = t.gold ?? 20, p = t.potions || 0; S.gold += g; S.potions += p; return line(S, `The chest holds ${g} gold pieces${p ? ` and ${p > 1 ? p + ' healing potions' : 'a healing potion'}` : ''}.`);
   }
   if (t.k === 'trap') {
-    const thief = S.party.find(m => m.cls === 'thief'), n = t.dmg || 5 + S.depth * 2; if (thief && dice(S) < .75) { S.gold += 5; return line(S, `${thief.name} sees the wire in time, and cuts it.`); }
+    const thief = S.party.find(m => isA(m, 'thief')), n = t.dmg || 5 + S.depth * 2; if (thief && dice(S) < .75) { S.gold += 5; return line(S, `${thief.name} sees the wire in time, and cuts it.`); }
     const m = pick(S, S.party); mend(m, -n); return line(S, `A trap! ${m.name} loses ${n} hit points.`);
   }
   if (t.k === 'note') { S.talk = { note: t.note }; S.stage = 'note'; apply(S, NOTES[t.note].fx); return true; }
@@ -136,7 +139,7 @@ export const roomOf = S => S.levels[S.depth].rooms.find(r => r.id === S.enc?.roo
 export function meetRoom(S, id, door) { S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } }; S.stage = 'prep'; const b = roomOf(S).kind === 'boss' && bossAt(S.depth); if (b && !S.told.includes(b)) { S.told.push(b); return speak(S, b + ':before'); } return true; }
 /** Leaves without fighting, back where the party stood. */
 export function stepBack(S, at) { S.enc = null; S.stage = 'walk'; if (at) S.pos = at; return true; }
-export const slots = m => m.cls === 'mage' ? 4 + (m.talents.includes('memory') ? 1 : 0) : 0;
+export { slots };
 export const growOf = S => (1 + .09 * Math.max(0, S.depth - 2)) * (.55 + .15 * Math.min(3, S.party.length - 1));
 /** Where everybody stands in a room, coming in by one of its doors. The same from the hall and in the fight, so that what was seen is what is met. */
 export const placesIn = (S, r, door) => place(r.floor, doorIn(r, door), r.pack, rng(S.seed + S.depth * 1000 + r.x * 77 + r.y * 7 + r.doors.indexOf(door)), r.doors.map(d => doorIn(r, d)));
@@ -146,7 +149,7 @@ export function battle(S) {
   const r = roomOf(S), door = r.doors[S.enc.door] || r.doors[0];
   const party = S.party.map(m => {
     const F = full(m); return {
-      kind: m.id, name: m.name, cls: m.cls, race: m.race, hp: Math.min(m.hp, F.max), max: F.max, ac: F.ac, thac0: F.thac0, sv: F.sv, mv: F.mv, hit: F.hit, plus: F.dmg, pow: F.pow,
+      kind: m.id, name: m.name, cls: m.cls, race: m.race, hp: Math.min(m.hp, F.max), max: F.max, ac: F.ac, thac0: F.thac0, sv: F.sv, mv: F.mv, hit: F.hit, plus: F.dmg, arc: F.arc, pow: F.pow,
       pray: F.heal || 0, kit: kitOf(m.cls, m.wep), arms: armsOf(m.cls, m.wep), spells: m.spells.filter(k => SPELLBOOK.includes(k)).slice(0, slots(m)), tal: m.talents, finds: m.finds,
     };
   });

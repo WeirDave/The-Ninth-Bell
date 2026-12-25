@@ -752,7 +752,7 @@ const INSIDE = {
     stand(folk('bastien'), 180, 95 + 5 - Math.floor(t / 500) % 2, 2);
     talkButton(G, 316, 76, 96, 'bastien', 'Talk to Bastien'); const w = 113, x0 = Math.round((W - S.party.length * w + 4) / 2);
     S.party.forEach((m, i) => {
-      const x = x0 + i * w; panel(x, 104, 109, 97, '#5c4a46'); bust(m, x + 5, 107, 16); text(x + 29, 110, short(m.name, 76), OR); text(x + 29, 119, className(m), DIM);
+      const x = x0 + i * w; panel(x, 104, 109, 97, '#5c4a46'); bust(m, x + 5, 107, 16); text(x + 29, 110, short(m.name, 76), OR); text(x + 29, 119, short(className(m), 76), DIM);
     
       ['w', 'a'].forEach((s, j) => {
         const n = m.plus[s] || 0, max = n >= Shop.TOP, c = Shop.forgeCost(m, s), ok = !max && S.gold >= c, y = 128 + j * (h + 2), on = ok &&
@@ -784,9 +784,9 @@ const INSIDE = {
     talkButton(G, 300, 104, 96, 'anselm', 'Talk to Anselm'); panel(8, 126, 268, 88, '#5c4a6a', '#17121f');
     S.party.forEach((m, i) => {
       const y = 129 + i * 21, max = Shop.maxOf(m), dead = Shop.isDead(m), c = dead ? Shop.raiseCost(m) : Shop.healCost(m), f = Math.max(0, m.hp) / max;
-      bust(m, 13, y + 1, 17); text(38, y + 2, m.name, OR); rect(38, y + 13, 100, 3, '#3a2a34');
+      bust(m, 13, y + 1, 17); const how = dead ? 'Dead' : `${m.hp} of ${max}`; text(38, y + 2, short(m.name, 96 - tw(how)), OR); rect(38, y + 13, 100, 3, '#3a2a34');
       rect(38, y + 13, Math.round(100 * f), 3, f < .5 ? '#f0c050' : GREEN);
-      right(138, y + 2, dead ? 'Dead' : `${m.hp} of ${max}`, dead ? '#ff7a6a' : DIM);
+      right(138, y + 2, how, dead ? '#ff7a6a' : DIM);
     
       if (c) wideButton(150, y, 120, dead ? `Bring back: ${c} gold` : `Heal: ${c} gold`, () => {
         if (G.act(q => (dead ? Shop.raise : Shop.heal)(q, m.id))) SFX.heal();
@@ -917,12 +917,12 @@ function sheet(G, m, mine, y) {
 function compare(G) {
   const S = G.S, L = S.recruits, all = [...L, ...S.party], step = Math.min(17, Math.floor(172 / (all.length + .5))); g.drawImage(room('inn'), 0, 0); rect(0, 28, W, 200, '#0a080e', .45);
   top(G, 'Everybody at the inn', 'The best score of those for hire is green. Click somebody to see more.', 'To the inn', () => { SFX.tick(); comparing = false; });
-  panel(4, 32, 472, 192, '#a88654', '#17121f'); const X = ABILITIES.map((_, i) => 298 + i * 21), H = (x, s) => right(x, 37, s, OR);
-  text(10, 37, 'Name', OR); text(80, 37, 'Class', OR); text(126, 37, 'Leaning', OR); text(186, 37, 'Weapon', OR); ABILITIES.forEach((k, i) => H(X[i], ABILITY_NAME[k].slice(0, 3))); H(424, 'HP'); H(442, 'AC'); H(471, 'Fee');
+  panel(4, 32, 472, 192, '#a88654', '#17121f'); const X = ABILITIES.map((_, i) => 302 + i * 20), H = (x, s) => right(x, 37, s, OR);
+  text(10, 37, 'Name', OR); text(80, 37, 'Class', OR); text(152, 37, 'Leaning', OR); text(202, 37, 'Weapon', OR); ABILITIES.forEach((k, i) => H(X[i], ABILITY_NAME[k].slice(0, 3))); H(424, 'HP'); H(442, 'AC'); H(471, 'Fee');
   all.forEach((m, i) => {
     const mine = i >= L.length, y = 49 + i * step + (mine ? 4 : 0), h = inBox({ x: 6, y, w: 468, h: step }), on = m.id === picked, F = full(m), c = mine ? DIM : CR, ty = y + ((step - 7) >> 1);
     if (on || h) rect(6, y, 468, step, on ? '#4a281e' : '#2a2234'); if (mine && i === L.length) rect(10, y - 3, 460, 1, '#5c4a46');
-    text(10, ty, short(m.name, 54), mine ? DIM : GOLD); right(76, ty, m.level, DIM); text(80, ty, className(m), c); text(126, ty, leaningOf(m)?.n || '', mine ? DIM : '#d8b0ff'); text(186, ty, kindOf(m), c);
+    text(10, ty, short(m.name, 54), mine ? DIM : GOLD); right(76, ty, m.level, DIM); text(80, ty, short(className(m), 71), c); text(152, ty, leaningOf(m)?.n || '', mine ? DIM : '#d8b0ff'); text(202, ty, short(kindOf(m), 84), c);
     ABILITIES.forEach((k, j) => right(X[j], ty, m.ab[k], !mine && m.ab[k] === Math.max(...L.map(q => q.ab[k])) ? GREEN : c)); right(424, ty, F.max, c); right(442, ty, F.ac, c); right(471, ty, mine ? '' : m.fee || 'none', !mine && Shop.whyHire(S, m.id) ? '#ff9a7a' : c);
     button(6, y, 468, step, () => { SFX.tick(); picked = m.id; comparing = false; }, { row: m.id });
   });

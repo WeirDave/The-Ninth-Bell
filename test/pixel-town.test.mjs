@@ -8,6 +8,7 @@ import { makeMember, rollFor, CLASSES, LEANINGS, leaningOf } from '../pixel/part
 import { newGame, restock, toTown, load } from '../pixel/saga.js';
 import { TALK, EVENTS, BOSS, talkOf, optionsOf, GOALS } from '../pixel/story.js';
 import * as M from '../pixel/market.js';
+import { PAIRS, partsOf, isPair } from '../pixel/classes.js';
 
 const SEED = +(process.env.SEED || 3), copy = q => JSON.parse(JSON.stringify(q));
 function game(cls = 'mage', gold = 1000, seed = SEED) {
@@ -315,7 +316,7 @@ test('every race and class is described in full, whatever the dice, and fits its
   for (let i = 0; i < 6; i++) {
     newCreate(); draw(); key('r'); draw(); draw(); key('Enter'); draw(); for (let n = 0; n < i; n++) key('ArrowRight');
     draw(); const race = Object.keys(RACES)[i]; assert.equal(caption()[0], RACES[race].name); key('Enter');
-    for (let n = 0; n < 6; n++) {
+    for (const _ in CLASSES) {
       for (let y = 150; y < 205; y += 6) for (let x = 156; x < 474; x += 14) draw(x, y);
       const cls = Object.keys(CLASSES).find(k => CLASSES[k].name === caption()[0]);
       if (!RACES[race].classes.includes(cls)) assert.equal(next(), 0, `${race} ${cls} can be read about, but not chosen`);
@@ -368,15 +369,66 @@ test('looking through the races changes the class in the pictures only when a ra
 
 test('somebody without a talent sees only the first choices, described in full, and the whole tree after that', async () => {
   const { drawSaga } = await import('../pixel/campaign.js'), { tree } = await import('../pixel/screens.js'), { TREE, TALENTS, named } = await import('../pixel/talents.js');
+  const firsts = c => TREE[partsOf(c)[0]][0];
   for (const c in TREE) for (const t of TREE[c][0]) assert.ok(wrap(named(TALENTS[t].d, 'Andromolight'), 100).length <= 4, `${t} is too long for its card`);
   for (let n = 1; n <= 4; n++) for (const cls of Object.keys(CLASSES)) {
     const S = game(cls, 900), G = stageOf(S); while (S.party.length < n) { S.gold = 900; M.hire(S, S.recruits[0].id); }
     for (const m of S.party) { m.talents = []; m.fresh = []; m.points = 1; } tree(true);
     const shown = id => ui.hot.filter(b => b.tipKey?.talent?.id === id).map(b => b.tipKey.talent.t), draw = () => frame(G, () => drawSaga(G, 0));
-    draw(); for (const m of S.party) assert.deepEqual(shown(m.id), TREE[m.cls][0]);
-    const m = S.party.at(-1), t = TREE[m.cls][0][1]; ui.hot.find(b => b.tipKey?.talent?.id === m.id && b.tipKey.talent.t === t).fn();
-    assert.deepEqual(m.talents, [t]); draw(); assert.deepEqual(shown(m.id), TREE[m.cls].flat()); if (n > 1) assert.deepEqual(shown('m1'), TREE[cls][0], 'the others still choose');
-    ui.hot.find(b => b.tipKey?.talent?.id === m.id && b.tipKey.talent.t === t).fn(); draw(); assert.deepEqual(shown(m.id), TREE[m.cls][0], 'and it can be taken back');
+    draw(); for (const m of S.party) assert.deepEqual(shown(m.id), firsts(m.cls));
+    const m = S.party.at(-1), t = firsts(m.cls)[1]; ui.hot.find(b => b.tipKey?.talent?.id === m.id && b.tipKey.talent.t === t).fn();
+    assert.deepEqual(m.talents, [t]); draw(); assert.deepEqual(shown(m.id), TREE[partsOf(m.cls)[0]].flat()); if (n > 1) assert.deepEqual(shown('m1'), firsts(cls), 'the others still choose');
+    ui.hot.find(b => b.tipKey?.talent?.id === m.id && b.tipKey.talent.t === t).fn(); draw(); assert.deepEqual(shown(m.id), firsts(m.cls), 'and it can be taken back');
   }
   tree(false); assert.deepEqual(over, []);
+});
+
+test('the page of every class, alone or with another, can be read and has nothing over anything, whatever the dice', async () => {
+  const { drawCreate, newCreate, createKey, caption, shownClass } = await import('../pixel/create.js'), { RACES, qualifies } = await import('../pixel/party.js');
+  const G = { menu() {}, start(m) { G.m = m; } }, draw = (x, y) => { words.length = 0; frame(G, () => drawCreate(G), x, y); assert.ok(!words.some(w => w[1] > 225 && w[1] < 238), 'the edge of the panel is free'); }, key = k => { createKey({ key: k }); draw(); }, tab = i => ui.hot.find(b => b.y === 33 && b.h === 14 && (b.x > 200) === !!i), next = () => ui.hot.some(b => b.w === 132 && b.y === 238);
+  over.length = 0; const done = new Set();
+  for (let i = 0; i < 6; i++) for (let s = 0; s < 4; s++) {
+    newCreate(); draw(); key('r'); draw(); key('Enter'); for (let n = 0; n < i; n++) key('ArrowRight'); assertApart(); const race = Object.keys(RACES)[i]; assert.equal(caption()[0], RACES[race].name); key('Enter');
+    for (const two of [1, 0]) {
+      tab(two)?.fn(); draw(); assert.equal(isPair(shownClass()), !!two); assert.ok(!tab(two) && tab(!two), 'the other list is one click away');
+      const cards = () => ui.hot.filter(b => b.h === 28 && b.y >= 48 && b.y < 105); assert.equal(cards().length, two ? 8 : 6); assert.ok(cards().every(b => b.y + b.h <= 105 && b.x + b.w <= 474));
+      for (let k = 0; k < cards().length; k++) {
+        cards()[k].fn(); draw(); const cls = shownClass(); assertApart(); if (!RACES[race].classes.includes(cls)) assert.ok(!next());
+        // "Roll until it is a ..." gives the dice for any class that the race may have, and then its page has everything on it.
+        const roll = ui.hot.find(b => b.w === 180 && b.y === 217); if (roll) { roll.fn(); draw(); draw(); key('Enter'); key('Enter'); assert.equal(shownClass(), cls); assertApart(); }
+        if (RACES[race].classes.includes(cls)) { assert.ok(next(), `${race} ${cls}`); done.add(race + cls); }
+        for (let y = 154; y < 212; y += 7) for (let x = 156; x < 474; x += 18) { draw(x, y); assertApart(); }
+      }
+    }
+  }
+    assert.equal(done.size, Object.values(RACES).reduce((n, R) => n + R.classes.length, 0), 'every one can be chosen'); assert.deepEqual(over, []);
+  newCreate(); draw(); key('r'); draw(); key('Enter'); key('ArrowRight'); key('Enter'); tab(1).fn(); draw(); const roll = ui.hot.find(b => b.w === 180 && b.y === 217); if (roll) { roll.fn(); draw(); draw(); key('Enter'); key('Enter'); } const cls = shownClass(); key('Enter'); words.length = 0; draw(); assertApart(); key('Enter');
+  assert.equal(G.m.cls, cls); assert.ok(isPair(cls) && qualifies(cls, G.m.race, G.m.ab) !== false); const S = newGame(SEED, G.m); assert.equal(load(JSON.stringify(S)).party[0].cls, cls);
+});
+
+const pairGame = (gold = 4000) => {
+  const S = game('fighter', gold), P = ['cleric+mage', 'fighter+cleric', 'ranger+cleric', 'fighter+thief'], who = (cls, i) => ({ ...makeMember({ id: 'p' + i, name: 'Andromolight', cls, race: 'halfelf', ab: rollFor(cls, 'halfelf', rng(SEED + i)).ab }), lean: Object.keys(LEANINGS[cls])[0], fee: 95, line: 'Here.' });
+  S.party = P.map(who); S.recruits = PAIRS.map((c, i) => who(c, i + 10)); return S;
+};
+test('people of two classes fit everywhere in town, on their page, before a fight and after it', async () => {
+  const { drawSaga } = await import('../pixel/campaign.js'), { tree } = await import('../pixel/screens.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
+  for (const n of [1, 4]) {
+    const S = pairGame(), G = stageOf(S), draw = (f, x, y) => { words.length = 0; frame(G, f, x, y); assertApart(); }, saga = (x, y) => draw(() => drawSaga(G, 0), x, y); S.party.length = n;
+    for (const k of ['inn', 'forge', 'chapel', 'shop']) { openPlace(k); draw(() => drawTown(G)); }
+    openPlace('inn'); draw(() => drawTown(G)); for (const m of S.recruits) { ui.hot.findLast(b => b.tipKey?.hire === m.id).fn(); draw(() => drawTown(G)); }
+    ui.hot.findLast(b => b.w === 118 && b.h === 17).fn(); draw(() => drawTown(G)); assert.equal(ui.hot.filter(b => b.tipKey?.row).length, 8 + n); openPlace();
+    tree(true); for (const m of S.party) { m.points = 3; m.talents = []; } saga(); for (const m of S.party) { m.talents = [TREE[m.cls][0][0]]; } saga();
+    for (const m of S.party) { const [a, b] = partsOf(m.cls), shown = () => ui.hot.filter(q => q.tipKey?.talent?.id === m.id).map(q => q.tipKey.talent.t); for (const c of [b, a, b]) { ui.hot.find(q => q.tipKey?.tree === c && q.tipKey.who === m.id).fn(); saga(); assert.deepEqual(shown(), TREE[c].flat(), 'the talents of the half that was clicked'); } } tree(false);
+    Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; saga(); for (const m of S.party) if (partsOf(m.cls).includes('mage')) { m.spells = []; saga(); const c = ui.hot.filter(b => b.tipKey?.spell); for (const b of c) b.fn(); assert.equal(m.spells.length, 2); }
+    S.offers = S.party.slice(0, 2).flatMap(m => ['w', 'a'].map(s => ({ who: m.id, k: 'plus', s }))).slice(0, 3); S.stage = 'done'; S.flags.end_home = 1; let shut = 0; G.forget = () => { shut = 1; }; while (!shut) { saga(); ui.hot.find(q => q.w === 110 && q.y === 222).fn(); }
+  }
+  assert.deepEqual(over, []);
+});
+
+test('the buttons of a fight never touch, have a key each, and stay in their panel', async () => {
+  const { barAt } = await import('../pixel/draw.js');
+  for (let n = 4; n <= 12; n++) for (const top of n < 9 ? [0, 4] : [0, n - 5, 8].filter(t => n - t <= 8)) {
+    const B = barAt(n, top); assert.equal(new Set(B.map(b => b.key)).size, n); assert.ok(B.every(b => b.key && b.x >= 212 && b.x + b.w <= 416 && b.y >= 231 && b.y + b.h <= 269), `${n} ${top}`);
+    for (const [i, a] of B.entries()) for (const b of B.slice(i + 1)) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${n} ${top}`);
+  }
 });

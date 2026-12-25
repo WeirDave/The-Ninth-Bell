@@ -2,11 +2,13 @@
 import { ABIL, about, SPELLBOOK, GEAR, FOES, foeHp } from './rules.js';
 import * as Saga from './saga.js';
 import { TREE, TALENTS, named, cost, before } from './talents.js';
-import { CLASSES, RACES, XP } from './party.js';
+import { CLASSES, RACES, xpFor } from './party.js';
+import { isA, isPair, partsOf } from './classes.js';
 import { NOTES, ENDINGS, GOALS, talkOf, endingOf, endingPages, remark } from './story.js';
 import { ABOUT } from './foes.js';
 import { drawWalk, mapShown, updateWalk, walkKey, walkPos, outside } from './walk.js';
 import { drawTown, townKey } from './town.js';
+import { betterBy } from './market.js';
 import { drawTalk, talkKey, drawParty as people } from './talk.js';
 import { drawCreate, createKey } from './create.js';
 import { drawOpening, openingKey, telling, drawArrival, arrivalKey } from './opening.js';
@@ -44,8 +46,8 @@ function drawHalls(G) {
 
 // ---------- getting ready
 function mages(G) {
-  const S = G.S, L = S.party; if (!L.some(m => m.id === whose)) whose = (L.find(m => m.cls === 'mage') || L[0]).id;
-  const M = L.filter(m => m.cls === 'mage'); if (M.length && !M.some(m => m.id === whose)) whose = M[0].id; return { S, m: M.find(m => m.id === whose), M };
+  const S = G.S, L = S.party; if (!L.some(m => m.id === whose)) whose = (L.find(m => isA(m, 'mage')) || L[0]).id;
+  const M = L.filter(m => isA(m, 'mage')); if (M.length && !M.some(m => m.id === whose)) whose = M[0].id; return { S, m: M.find(m => m.id === whose), M };
 }
 function drawPrep(G) {
   const { S, m, M } = mages(G), r = Saga.roomOf(S), depth = Math.max(0, S.depth - 1) + (S.next.dread ? 1 : 0), tip = ui.tip; wash();
@@ -55,17 +57,17 @@ function drawPrep(G) {
   if (r.find) { right(W - 24, 42, 'They guard', DIM); right(W - 24, 54, GEAR[r.find].n, GOLD); right(W - 24, 66, 'for a ' + GEAR[r.find].cls.map(c => CLASSES[c].name.toLowerCase()).slice(0, 2).join(' or '), DIM); }
   const max = m ? Saga.slots(m) : 0, ok = M.every(q => q.spells.length === Saga.slots(q)), extra = (S.next.casts || 0) + (m ? m.finds.reduce((a, f) => a + (GEAR[f].all || 0), 0) : 0);
   if (m) {
-    text(24, 88, `Choose ${max === 5 ? 'five' : 'four'} spells for ${m.name}`); right(W - 24, 88, `${m.spells.length} of ${max}`, m.spells.length === max ? GREEN : OR);
+    text(24, 88, `Choose ${['', 'one', 'two', 'three', 'four', 'five'][max]} spells for ${m.name}`); right(W - 24, 88, `${m.spells.length} of ${max}`, m.spells.length === max ? GREEN : OR);
     if (M.length > 1) { const h = inBox({ x: 230, y: 84, w: 130, h: 14 }); mid(295, 88, `Next mage (${M.indexOf(m) + 1} of ${M.length})`, h ? CR : '#8fb4ff'); button(230, 84, 130, 14, () => { whose = M[(M.indexOf(m) + 1) % M.length].id; SFX.tick(); }); }
     SPELLBOOK.forEach((k, i) => { const x = 24 + (i % 4) * 109, y = 99 + (i >> 2) * 30, on = m.spells.includes(k), h = inBox({ x, y, w: 105, h: 27 }), c = ABIL[k].uses + extra; panel(x, y, 105, 27, on ? GOLD : h ? '#a88654' : '#5c4a46', on ? '#3a2430' : '#1a1524'); icon(k, x + 6, y + 7); text(x + 24, y + 6, ABIL[k].n, on ? CR : DIM); text(x + 24, y + 16, ['', 'Once', 'Twice', 'Three times', 'Four times'][c] || c + ' times', on ? OR : '#6c6078'); button(x, y, 105, 27, () => G.act(() => { if (on) m.spells = m.spells.filter(z => z !== k); else if (m.spells.length < max) m.spells.push(k); else return false; SFX.tick(); }), { spell: k }); });
-  } else S.party.forEach((q, i) => { const x = 24 + i * 109; panel(x, 90, 105, 66, '#5c4a46'); const s = sprite(q.id, palOf(q.id)); g.drawImage(s, x + 6, 96); text(x + 34, 96, short(q.name, 68), OR); text(x + 34, 107, CLASSES[q.cls].name, DIM); text(x + 34, 118, `Level ${q.level}`, DIM); wrap(Saga.called(q, 'w'), 94).slice(0, 2).forEach((l, j) => text(x + 7, 132 + j * 10, l)); });
+  } else S.party.forEach((q, i) => { const x = 24 + i * 109; panel(x, 90, 105, 66, '#5c4a46'); const s = sprite(q.id, palOf(q.id)); g.drawImage(s, x + 6, 96); text(x + 34, 96, short(q.name, 68), OR); text(x + 34, 107, short(CLASSES[q.cls].name, 68), DIM); text(x + 34, 118, `Level ${q.level}`, DIM); wrap(Saga.called(q, 'w'), 94).slice(0, 2).forEach((l, j) => text(x + 7, 132 + j * 10, l)); });
   panel(24, 163, 432, 36, '#5c4a46'); const F = tip?.kind && FOES[tip.kind], t = tip?.spell ? [ABIL[tip.spell].n, about({ tal: m.talents, name: m.name }, tip.spell)] : F ? [`${F.name}: ${F.undead ? 'undead' : 'living'}, ${foeHp(tip.kind, depth, Saga.growOf(S))} hit points`, ABOUT[tip.kind] || ''] : S.tally.fights ? ['Ready?', 'Point at an enemy or a spell to read about it.'] : ['Everybody can move and take one action each turn, one after another.', 'Stand beside pillars, tombs and barrels for cover. Barrels explode.'];
   text(32, 168, t[0], tip?.spell || F ? OR : CR); wrap(t[1], 416).slice(0, 2).forEach((l, i) => text(32, 179 + i * 9, l, DIM));
   wideButton(W / 2 - 122, 202, 110, 'Step back', () => { SFX.tick(); G.act(q => Saga.stepBack(q, outside(S.levels[S.depth], r.doors[S.enc.door]))); G.halls(); }, true, 22); wideButton(W / 2 + 12, 202, 110, 'Begin the fight', () => { SFX.bell(); G.fight(); }, ok, 22); party(G);
 }
 
 // ---------- after a fight
-const BETTER = (m, s) => s === 'a' ? 'Enemies hit 5% less often.' : m.cls === 'mage' ? '+1 with Firefinger, and spells are 5% harder to resist.' : m.cls === 'cleric' ? '+5% to hit, +1 damage and +1 healing.' : '+5% to hit and +1 damage.';
+const BETTER = (m, s) => s === 'w' && m.cls === 'mage' ? '+1 with Firefinger, and spells are 5% harder to resist.' : betterBy(m, s);
 function drawReward(G) {
   const S = G.S, r = Saga.roomOf(S); wash(); head(G, 'The way is clear', `${S.paid} gold pieces and ${r.pack.length} fewer enemies. Everybody gets some breath back.`);
   const L = S.rose || []; L.slice(0, 4).forEach((l, i) => mid(W / 2, 34 + i * 10, l, GOLD)); const y = 40 + Math.max(1, Math.min(4, L.length)) * 10; mid(W / 2, y, 'Take one, and leave the rest');
@@ -87,8 +89,8 @@ function drawLost(G) {
 function drawDone(G) {
   const S = G.S, L = endingPages(S), last = page >= L.length; if (counted !== S) { counted = S; page = 0; if (!S.counted) { G.act(q => { q.counted = 1; }); opt.done++; keepOpt(); } } wash(); big(W / 2, 20, ENDINGS[endingOf(S)].n, '#ffd860', 3);
   if (!last) { wrap(L[page], 380).forEach((l, i) => mid(W / 2, 76 + i * 13, l)); for (let i = 0; i <= L.length; i++) rect(W / 2 - L.length * 5 + i * 10, 208, 4, 4, i === page ? GOLD : '#4a4058'); wideButton(W / 2 - 55, 222, 110, 'Go on', () => { SFX.tick(); page++; }); return; }
-  S.party.forEach((m, i) => { const x = W / 2 + (i - (S.party.length - 1) / 2) * 104, q = sprite(m.id, palOf(m.id)); g.drawImage(q, x - q.width * 1.5, 150 - q.height * 3, q.width * 3, q.height * 3); mid(x, 156, m.name, OR); mid(x, 167, `${CLASSES[m.cls].name}, level ${m.level}`, DIM); });
-  mid(W / 2, 190, `Fights won: ${S.tally.fights}   Enemies destroyed: ${S.tally.foes}   Times somebody fell: ${S.tally.fell}`, DIM); mid(W / 2, 204, 'Every new game has a different abbey under it, and there is more than one way for this to end.', DIM); wideButton(W / 2 - 55, 222, 110, 'Back to the title', () => { page = 0; G.forget(); });
+  S.party.forEach((m, i) => { const x = W / 2 + (i - (S.party.length - 1) / 2) * 104, q = sprite(m.id, palOf(m.id)); g.drawImage(q, x - q.width * 1.5, 150 - q.height * 3, q.width * 3, q.height * 3); mid(x, 156, m.name, OR); mid(x, 167, `${CLASSES[m.cls].name}${isPair(m.cls) ? '' : ', level'} ${m.level}`, DIM); });
+  mid(W / 2, 190, `Fights won: ${S.tally.fights}   Enemies destroyed: ${S.tally.foes}   Times somebody fell: ${S.tally.fell}`, DIM); mid(W / 2, 204, 'Every new game has a different abbey under it, and there is more than one way to end it.', DIM); wideButton(W / 2 - 55, 222, 110, 'Back to the title', () => { page = 0; G.forget(); });
 }
 function drawCamp(G) { wash(); head(G, 'A place to rest', 'A dry corner, and enough wood for one fire. Choose one.'); const L = { rest: ['camp', '#ff8a28'], pray: ['bless', '#ffe9a0'], study: ['ember', '#8fb4ff'] }; cards(Object.entries(Saga.CAMP).map(([k, o]) => ({ t: o.n, d: o.d, icon: L[k][0], glow: L[k][1], f: () => { SFX.heal(); G.act(q => Saga.camp(q, k)); G.halls(); } })), 52, 124); party(G); }
 function drawNote(G) {
@@ -101,16 +103,23 @@ function drawNote(G) {
 const COLS = [[34, 80], [17, 57, 97], [34, 80]], ROWS = [74, 110, 146];
 /** Somebody who has not learned anything yet has only the first choices to look at. The rest of the tree has no use before that. */
 export const beginner = m => !m.talents.length;
+/** Which of the two trees of somebody with two classes is shown. A click on the name of the other class shows that one. */
+const shows = {}, treeFor = m => { const P = partsOf(m.cls); return P.includes(shows[m.id]) ? shows[m.id] : P[0]; };
 /** Name, class and progress at the top of somebody's column. */
 function topOf(m, x, w, h) {
-  const prev = XP[m.level - 1] || 0, next = XP[m.level] ?? prev, k = next > prev ? Math.min(1, (m.xp - prev) / (next - prev)) : 1;
-  panel(x, 34, w, h, m.points ? '#a88654' : '#5c4a46', '#15111d'); headOf(m.id, x + 4, 38, palOf(m.id), 17, 0); text(x + 30, 39, short(m.name, w - 33), OR); text(x + 30, 49, `${CLASSES[m.cls].name} ${m.level}`, DIM); button(x, 34, w, 26, null, { who: m.id });
+  const prev = xpFor(m.cls, m.level), next = xpFor(m.cls, m.level + 1) ?? prev, k = next > prev ? Math.min(1, (m.xp - prev) / (next - prev)) : 1;
+  panel(x, 34, w, h, m.points ? '#a88654' : '#5c4a46', '#15111d'); headOf(m.id, x + 4, 38, palOf(m.id), 17, 0); text(x + 30, 39, short(m.name, w - 33), OR); button(x, 34, w, 26, null, { who: m.id });
+  if (!isPair(m.cls)) text(x + 30, 49, `${CLASSES[m.cls].name} ${m.level}`, DIM);
+  else {
+    let at = x + 27; right(x + w - 5, 49, m.level, DIM);
+    for (const c of partsOf(m.cls)) { const n = CLASSES[c].name, v = tw(n), b = { x: at - 2, y: 47, w: v + 4, h: 11 }; text(at, 49, n, treeFor(m) === c ? GOLD : inBox(b) ? CR : '#8fb4ff'); button(b.x, b.y, b.w, b.h, () => { shows[m.id] = c; SFX.tick(); }, { who: m.id, tree: c }); at += v + 5; }
+  }
   rect(x + 5, 58, w - 10, 2, '#2c263a'); rect(x + 5, 58, Math.round((w - 10) * k), 2, '#7a6ad0');
 }
 /** The first talents of one person as large cards with their descriptions. Everybody's fill the screen when nobody has learned anything yet. */
 function firstTalents(G, m, x, w, tall) {
   const S = G.S, h = tall ? 78 : 52; topOf(m, x, w, tall ? 190 : 133);
-  TREE[m.cls][0].forEach((t, i) => {
+  TREE[treeFor(m)][0].forEach((t, i) => {
     const T = TALENTS[t], y = (tall ? 63 : 61) + i * (h + (tall ? 2 : 0)), no = Saga.why(m, t), on = !no && inBox({ x: x + 3, y, w: w - 6, h }), L = wrap(named(T.d, m.name), w - 14).slice(0, 4), c = no ? DIM : OR;
     panel(x + 3, y, w - 6, h, on ? '#ffffff' : no ? '#4a4058' : GOLD, on ? '#4a281e' : '#221c2e');
     if (tall) { const N = wrap(T.n, w - 48); icon(T.icon || t, x + 7, y + 5, 2); N.forEach((l, j) => text(x + 40, y + (N.length > 1 ? 9 : 14) + j * 10, l, c)); }
@@ -120,13 +129,13 @@ function firstTalents(G, m, x, w, tall) {
   });
 }
 function drawParty(G) {
-  const S = G.S, tip = ui.tip?.talent, who = ui.tip?.who || ui.tip?.member, P = S.party.reduce((n, m) => n + m.points, 0); wash(); head(G, 'The party', P ? `${P} talent point${P > 1 ? 's' : ''} to spend. Then ${touch ? 'tap' : 'click'} "Done" to go on.` : 'Every new level gives a talent point. Levels come from winning fights.');
+  const S = G.S, tip = ui.tip?.talent, who = ui.tip?.who || ui.tip?.member, P = S.party.reduce((n, m) => n + m.points, 0); wash(); head(G, 'The party', P && S.party.some(m => isPair(m.cls)) ? `${P} talent point${P > 1 ? 's' : ''} to spend. ${touch ? 'Tap' : 'Click'} a class name in blue to see its talents as well.` : P ? `${P} talent point${P > 1 ? 's' : ''} to spend. Then ${touch ? 'tap' : 'click'} "Done" to go on.` : 'Every new level gives a talent point. Levels come from winning fights.');
   if (S.party.every(beginner)) {
     const n = S.party.length, w = Math.min(230, Math.floor((W - 10 + 3) / n) - 3), x0 = (W - n * (w + 3) + 3) >> 1;
     S.party.forEach((m, i) => firstTalents(G, m, x0 + i * (w + 3), w, true)); party(G); return;
   }
   const x1 = (W - S.party.length * 118 + 3) >> 1; S.party.forEach((m, c) => {
-    const x0 = x1 + c * 118; if (beginner(m)) { firstTalents(G, m, x0, 115, false); return; } const T = TREE[m.cls], on = t => m.talents.includes(t), at = {}; topOf(m, x0, 115, 133);
+    const x0 = x1 + c * 118; if (beginner(m)) { firstTalents(G, m, x0, 115, false); return; } const T = TREE[treeFor(m)], on = t => m.talents.includes(t), at = {}; topOf(m, x0, 115, 133);
     T.forEach((r, j) => r.forEach((t, i) => { at[t] = [x0 + COLS[j][i], ROWS[j]]; }));
     for (const t of T.flat()) for (const q of before(t, m.cls)) { const [a, b] = at[q], [e, f] = at[t], s = Math.abs(e - a) + 12; for (let i = 0; i <= s; i++) rect(a + (e - a) * i / s, b + 12 + (f - b - 24) * i / s, 1, 1, on(q) && on(t) ? GOLD : on(q) ? '#b8a0d0' : '#4a4058'); } mid(x0 + 57, ROWS[2] - 3, 'or', DIM);
     for (const t of T.flat()) {
@@ -138,7 +147,7 @@ function drawParty(G) {
   panel(5, 169, 469, 55, '#5c4a46'); const m = who && Saga.member(S, who);
   if (tip) { const q = Saga.member(S, tip.id), T = TALENTS[tip.t], got = q.talents.includes(tip.t), no = Saga.why(q, tip.t), c = cost(tip.t, q.cls); text(14, 175, T.n, OR); right(466, 175, `${c} point${c > 1 ? 's' : ''}, ${q.name}`, DIM); wrap(named(T.d, q.name), 446).slice(0, 2).forEach((l, i) => text(14, 187 + i * 10, l)); text(14, 210, got ? q.fresh.includes(tip.t) ? `Learned. ${touch ? 'Tap' : 'Click'} to take it back. This is possible until the next fight is won.` : 'Learned' : no || `${touch ? 'Tap again' : 'Click'} to learn it`, got ? GOLD : no ? '#ff9a7a' : GREEN); }
   else if (m) { const F = Saga.full(m); text(14, 175, `${m.name}, ${RACES[m.race].name.toLowerCase()} ${CLASSES[m.cls].name.toLowerCase()}`, OR); right(466, 175, `Armour class ${F.ac}   Saves ${F.sv}%   Moves ${F.mv}`, DIM); text(14, 187, `${Saga.called(m, 'w')}, ${Saga.called(m, 'a')}`); right(466, 187, Object.entries(m.ab).map(([k, v]) => `${k[0].toUpperCase() + k.slice(1)} ${v}`).join('  '), DIM); m.finds.slice(0, 2).forEach((k, i) => text(14, 199 + i * 11, `${GEAR[k].slot ? `${GEAR[k].n} (${Saga.kindOf(m)})` : GEAR[k].n}: ${GEAR[k].d}`, GOLD)); if (!m.finds.length) text(14, 199, 'No finds yet', DIM); }
-  else { text(14, 174, touch ? 'Tap a talent to read about it, and tap again to learn it.' : 'Point at a talent to read about it, and click to learn it.', DIM); text(14, 187, 'Each costs 1 point. The bottom row costs 2, and only one of those can be learned.', DIM); text(14, 200, 'Point at somebody to see what they carry.', DIM); text(14, 213, GOALS(S), OR); }
+  else { text(14, 174, touch ? 'Tap a talent to read about it, and tap again to learn it.' : 'Point at a talent to read about it, and click to learn it.', DIM); text(14, 187, `Each costs 1 point. The bottom row costs 2, and only one ${S.party.some(m => isPair(m.cls)) ? 'in each class' : 'of those'} can be learned.`, DIM); text(14, 200, 'Point at somebody to see what they carry.', DIM); text(14, 213, GOALS(S), OR); }
   party(G);
 }
 

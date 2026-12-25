@@ -20,6 +20,7 @@
 //           an effect, never taken by `need` itself.
 //           later: 1 on a way out means that the party can come back, so the thing in the hall is not used up.
 //   a condition { flag, not, depth, cls } holds when all of its parts do. depth is the deepest level reached.
+import { isA, partsOf } from './classes.js';
 
 export const INTRO = [
   `For three hundred years, the eight bells of the Abbey of Saint Orrin told the town of Vessen when to get up, when to pray and when to go to bed. Nobody ever asked why there were so many of them, or why they were so loud.`,
@@ -708,12 +709,12 @@ export function check(c, S) {
   if (c.not && has(S, c.not)) return false;
   if (c.depth && (S?.deepest || 0) < c.depth) return false;
   if (c.first && S?.deepest) return false;
-  if (c.cls && !S?.party?.some(m => m.cls === c.cls && alive(m))) return false;
+  if (c.cls && !S?.party?.some(m => isA(m, c.cls) && alive(m))) return false;
   return true;
 }
 
 /** The one who acts: the living member of the class that the answer needs, or the player's own character. Null if nobody fits. */
-export const actor = (o, S) => (o?.need?.cls ? S?.party?.find(m => m.cls === o.need.cls && alive(m)) : S?.party?.[0]) || null;
+export const actor = (o, S) => (o?.need?.cls ? S?.party?.find(m => isA(m, o.need.cls) && alive(m)) : S?.party?.[0]) || null;
 
 /** Puts the names into a text. */
 export function say(t, S, o = null) {
@@ -770,7 +771,7 @@ export function endingPages(S) {
 
 /** Something for this member to say. `where` is 'hire', 'hall' or 'low'. `r` is a function that returns 0..1. */
 export function remark(r, m, where = 'hall', area = null) {
-  const L = LINES[where], P = where === 'low' ? L : [...(L.cls[m.cls] || []), ...(L.race[m.race] || []), ...(L.area?.[area] || [])];
+  const L = LINES[where], P = where === 'low' ? L : [...partsOf(m.cls).flatMap(c => L.cls[c] || []), ...(L.race[m.race] || []), ...(L.area?.[area] || [])];
   return P[Math.floor(r() * P.length)];
 }
 

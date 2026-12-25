@@ -3,6 +3,7 @@
 import { LOOKS } from './art-people.js';
 import { TALENTS } from './talents.js';
 import { DEFAULT_SPELLS } from './rules.js';
+import { PAIRS, SHARED, partsOf, isPair, isA } from './classes.js';
 import { WEAPONS, usual, weaponOf } from './weapons.js';
 
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
@@ -15,7 +16,7 @@ export const ABILITY_USE = {
 /** `gift` is what a race is known for, in two words, and `play` says who should choose it. `adj` changes the rolled scores. The rest is what every one of them has: hit points, saves, armour class and to hit. */
 export const RACES = {
   human: {
-    gift: 'Any class', play: "A good choice for every class, and the only one for a paladin. The extra hit points help everybody.",
+    gift: 'Any one class', play: "A good choice for every class, and the only one for a paladin. The extra hit points help everybody.",
     name: 'Human', many: 'humans', adj: {}, hp: 4, classes: ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'],
     blurb: "Farmers, soldiers and beggars from the valley around Vessen. They take up any trade, and only a human can swear a paladin's oath. Nobody stays on their feet longer.",
   },
@@ -45,6 +46,13 @@ export const RACES = {
     blurb: "Quiet country people who would rather be at supper. Small, nimble and hard to hit, they are born thieves. Their blows are light, and they do not trust magic.",
   },
 };
+
+// Which pairs each people may have. The classic rules give humans none, and dwarves and halflings only the ones without magic.
+const TWO = {
+  elf: ['fighter+mage', 'fighter+thief', 'thief+mage', 'ranger+mage'], halfelf: PAIRS.filter(c => c !== 'cleric+thief'), dwarf: ['fighter+cleric', 'fighter+thief'],
+  gnome: PAIRS.filter(c => !c.includes('ranger')), halfling: ['fighter+thief'],
+};
+for (const k in TWO) RACES[k].classes.push(...TWO[k]);
 
 /** What a race is better and worse at, in words, straight from its numbers. The second value is false for a weakness. */
 export function traitsOf(race) {
@@ -89,7 +97,30 @@ export const CLASSES = {
     blurb: 'Frail, but nobody is more dangerous. Sets webs alight, and fills whole rooms with fire.',
   },
 };
-export const CORE = ['fighter', 'cleric', 'thief', 'mage'];
+export const CORE = ['fighter', 'cleric', 'thief', 'mage'], SINGLE = Object.keys(CLASSES);
+/** Two classes at once. The words are here, and the numbers follow from the halves. */
+const PAIR_WORDS = {
+  'fighter+mage': { role: 'Sword and spell', about: "Fights in the front row in a robe, with a sword in one hand and fire in the other. Does two jobs, but has nothing like a fighter's armour.", blurb: 'A fighter in a robe. Strikes hard, stands in front, and knows a few spells.' },
+  'fighter+thief': { role: 'Dirty fighter', about: "Holds a line when it must be held, and stabs from behind when it need not be. Every blow from hiding does double damage, with any weapon.", blurb: 'Fights in leather. Knocks enemies down in front, and stabs them from behind.' },
+  'fighter+cleric': { role: 'Battle priest', about: "Stands in front with a mace, challenges the dead, and heals whoever they hurt. The steadiest pair of all, in chain mail and without an edged blade.", blurb: 'Holds the front line in chain mail, and heals whoever stands beside it.' },
+  'cleric+mage': { role: 'All magic', about: "Every prayer of a cleric and a few of a mage's spells. Nobody can do more things in a fight, and few are easier to hurt, so stand well back.", blurb: 'Heals, blesses and throws fire, all from the back row and in a robe.' },
+  'cleric+thief': { role: 'Quiet healer', about: "Heals friends, hides, and comes out behind an enemy with a club. The dead run from the front of this one, and never see the back.", blurb: 'Closes wounds, then steps into the dark and opens some.' },
+  'thief+mage': { role: 'Unseen caster', about: "Hides, stabs and sets things on fire. Quick on foot and hard to find, which helps, because a robe and a few hit points do not.", blurb: 'Quick and sly. Shoots and stabs from hiding, and knows a few spells.' },
+  'ranger+mage': { role: 'Spell hunter', about: "Marks an enemy for everybody, then shoots it, or burns it. As good a shot as any ranger, but in a light robe. Very few people ever qualify.", blurb: 'Marks one enemy, and hunts it with a bow and a few spells.' },
+  'ranger+cleric': { role: 'Holy hunter', about: "Marks one enemy for the whole party and keeps that party on its feet. At home in the front row or behind it. Very few people ever qualify.", blurb: 'Marks an enemy so that everybody hits it harder, and heals them afterwards.' },
+};
+/** Whose armour somebody of two classes wears: the lighter of the two, because a mage cannot cast and a thief cannot hide in more. */
+export const wears = cls => partsOf(cls).reduce((a, b) => CLASSES[b].ac >= CLASSES[a].ac ? b : a);
+for (const id of PAIRS) {
+  const [a, b] = partsOf(id).map(c => CLASSES[c]), mean = k => (a[k] + b[k]) / 2, min = { ...a.min };
+  for (const k in b.min) min[k] = Math.max(min[k] || 0, b.min[k]);
+  CLASSES[id] = {
+    ...PAIR_WORDS[id], name: `${a.name}/${b.name}`, prime: [...new Set([...a.prime, ...b.prime])], min, hd: mean('hd'), hp: Math.floor(mean('hp')), ac: CLASSES[wears(id)].ac,
+    thac0: Math.min(a.thac0, b.thac0), step: Math.min(a.step, b.step), sv: Math.max(a.sv, b.sv), mv: Math.max(a.mv, b.mv), ...(b.spells ? { spells: ['missile', 'fireball'] } : {}),
+  };
+}
+/** How many spells somebody takes into a fight. Half a mage has half as many. */
+export const slots = m => isA(m, 'mage') ? (isPair(m.cls) ? 2 : 4) + (m.talents.includes('memory') ? 1 : 0) : 0;
 
 export const NAMES = {
   human: ['Rowan', 'Maren', 'Osric', 'Tilda', 'Garrick', 'Linnet', 'Hale', 'Brisa', 'Edric', 'Wilmot', 'Sable', 'Jory', 'Agnes', 'Dunstan', 'Merrin', 'Piers'],
@@ -169,10 +200,10 @@ export const qualifies = (cls, race, ab) => RACES[race].classes.includes(cls) &&
 
 /** How well scores suit a class. Only for comparing. */
 const suit = (cls, ab) => CLASSES[cls].prime.reduce((n, k) => n + ab[k], 0) / CLASSES[cls].prime.length + ab.con * .3 + ab.dex * .15;
-/** The classes that these scores suit, best first. A paladin or a ranger comes first, because the chance is so rare. */
-export function suits(race, ab) {
-  const A = adjusted(race, ab), rare = c => CORE.includes(c) ? 0 : 20;
-  return Object.keys(CLASSES).filter(c => qualifies(c, race, ab)).sort((a, b) => suit(b, A) + rare(b) - suit(a, A) - rare(a));
+/** The classes that these scores suit, best first. A paladin or a ranger comes first, because the chance is so rare. `among` can be PAIRS instead. */
+export function suits(race, ab, among = SINGLE) {
+  const A = adjusted(race, ab), rare = c => ['paladin', 'ranger'].includes(c) ? 20 : 0;
+  return among.filter(c => qualifies(c, race, ab)).sort((a, b) => suit(b, A) + rare(b) - suit(a, A) - rare(a));
 }
 
 /** Rolls until somebody could be this class and would be good at it. Gives the same as rollAbilities. */
@@ -205,9 +236,10 @@ export function makeMember({ id = 'm1', name, cls, race, look = 0, ab, wep = usu
 }
 
 /** The score that somebody's weapon needs. Thieves and rangers fight with whichever is better, and so does everybody with a light weapon or one that is shot or thrown. */
-const armOf = m => { const W = WEAPONS[weaponOf(m)]; return m.cls === 'mage' ? mod(m.ab.int) : ['thief', 'ranger'].includes(m.cls) || W.light || W.range ? Math.max(mod(m.ab.str), mod(m.ab.dex)) : mod(m.ab.str); };
+const armOf = m => { const W = WEAPONS[weaponOf(m)]; return m.cls === 'mage' ? mod(m.ab.int) : isA(m, 'thief', 'ranger') || W.light || W.range ? Math.max(mod(m.ab.str), mod(m.ab.dex)) : mod(m.ab.str); };
 /**
  * Everything a fight needs to know, from class, people, scores, level and the talents that add hit points. Finds and the smith's work come on top.
+ * `arc` is what Firefinger has instead of `hit` and `dmg` in the hand of somebody with two classes, because it needs Intelligence and the weapon does not.
  * `hit` is in steps of 5%, `pow` makes spells harder to resist, and `heal` is added to everything that heals.
  */
 export function stats(m) {
@@ -224,18 +256,21 @@ export function stats(m) {
     hit: Math.ceil(arm / 2) + (R.hit || 0),
     dmg: arm,
     pow: clamp(mod(m.ab.int), 0, 2),
-    heal: ['cleric', 'paladin'].includes(m.cls) ? Math.max(0, mod(m.ab.wis)) : 0,
+    ...(isPair(m.cls) && isA(m, 'mage') ? { arc: { hit: Math.ceil(mod(m.ab.int) / 2) + (R.hit || 0), plus: mod(m.ab.int) } } : {}),
+    heal: isA(m, 'cleric', 'paladin') ? Math.max(0, mod(m.ab.wis)) : 0,
   };
 }
 
 /** What each level needs, at about 100 for an ordinary fight. */
 export const XP = [0, 200, 500, 900, 1400, 2000, 2700, 3500];
 export const TOP_LEVEL = XP.length;
-export const nextXp = m => XP[m.level] ?? null;
+/** The experience at which somebody of a class has a level. */
+export const xpFor = (cls, level) => level > TOP_LEVEL ? null : XP[level - 1] * (isPair(cls) ? SHARED : 1);
+export const nextXp = m => xpFor(m.cls, m.level + 1);
 function levelUp(m, r) {
   const hd = CLASSES[m.cls].hd, was = stats(m).max;
   m.level++; m.points++;
-  m.rolls.push(Math.max(hd / 2, die(r, hd)));
+  m.rolls.push(Math.max(Math.ceil(hd / 2), die(r, hd)));
   // Somebody who has fallen gains the level, but does not get up because of it.
   if (m.hp > 0) m.hp += stats(m).max - was;
 }
@@ -243,7 +278,7 @@ function levelUp(m, r) {
 export function grant(m, xp, r = () => .5) {
   const was = m.level;
   m.xp += Math.max(0, Math.round(xp));
-  while (m.level < TOP_LEVEL && m.xp >= XP[m.level]) levelUp(m, r);
+  while (m.level < TOP_LEVEL && m.xp >= nextXp(m)) levelUp(m, r);
   return m.level - was;
 }
 
@@ -254,11 +289,11 @@ export function nameFor(race, r, taken = []) {
 /** A race that can be this class. About half of all people in Vessen are human. */
 export function raceFor(cls, r) {
   const L = Object.keys(RACES).filter(k => RACES[k].classes.includes(cls));
-  return r() < .45 ? 'human' : pick(r, L);
+  return L.includes('human') && r() < .45 ? 'human' : pick(r, L);
 }
 /** A whole character for somebody who does not want to choose. */
 export function anybody(r) {
-  const cls = r() < .25 ? pick(r, ['paladin', 'ranger']) : pick(r, CORE), race = raceFor(cls, r);
+  const n = r(), cls = pick(r, n < .2 ? ['paladin', 'ranger'] : n < .45 ? PAIRS : CORE), race = raceFor(cls, r);
   return { cls, race, look: Math.floor(r() * LOOKS[cls].length), name: nameFor(race, r), ...rollFor(cls, race, r) };
 }
 
@@ -294,6 +329,40 @@ export const LEANINGS = {
     healer: { n: 'Healer', best: ['wis', 'con'], wep: ['sword', 'staff'], tal: 'grace', d: 'Lays on hands for more than others can.' },
   },
 };
+Object.assign(LEANINGS, {
+  'fighter+mage': {
+    sword: { n: 'Warrior', best: ['str', 'int'], wep: ['sword', 'broad'], tal: 'wall', spells: ['mirror', 'missile', 'haste'], d: 'Fights in front, behind a few false images.' },
+    fire: { n: 'Fire mage', best: ['int', 'str'], wep: ['spear', 'bow'], tal: 'kindle', spells: ['fireball', 'missile', 'bolt'], d: 'Burns them first, and strikes at what is left.' },
+  },
+  'fighter+thief': {
+    duel: { n: 'Duellist', best: ['dex', 'str'], wep: ['short'], tal: 'cleave', d: 'Hard to hit, and never short of somebody to stab.' },
+    lurker: { n: 'Lurker', best: ['str', 'dex'], wep: ['sword', 'broad'], tal: 'dusk', d: 'Hides anywhere, and strikes hard from behind.' },
+  },
+  'fighter+cleric': {
+    guard: { n: 'Defender', best: ['con', 'str'], wep: ['mace', 'flail'], tal: 'wall', d: 'Takes the blows, and closes the wounds later.' },
+    healer: { n: 'Healer', best: ['wis', 'str'], wep: ['mace', 'hammer'], tal: 'balm', d: 'High Wisdom makes every healing prayer stronger.' },
+  },
+  'cleric+mage': {
+    healer: { n: 'Healer', best: ['wis', 'int'], wep: ['mace', 'staff'], tal: 'balm', spells: ['web', 'sleep', 'haste'], d: 'Heals, and holds enemies back with spells.' },
+    fire: { n: 'Fire mage', best: ['int', 'wis'], wep: ['sling'], tal: 'kindle', spells: ['fireball', 'missile', 'bolt'], d: 'Burns them first, and prays for them later.' },
+  },
+  'cleric+thief': {
+    healer: { n: 'Healer', best: ['wis', 'dex'], wep: ['sling', 'staff'], tal: 'balm', d: 'High Wisdom makes every healing prayer stronger.' },
+    stabber: { n: 'Backstab', best: ['dex', 'wis'], wep: ['club', 'mace'], tal: 'dusk', d: 'Hides, and strikes from behind for double damage.' },
+  },
+  'thief+mage': {
+    fire: { n: 'Fire mage', best: ['int', 'dex'], wep: ['bow', 'darts'], tal: 'kindle', spells: ['fireball', 'missile', 'bolt'], d: 'Has learned the spells that do the most damage.' },
+    stabber: { n: 'Backstab', best: ['dex', 'int'], wep: ['short', 'broad'], tal: 'dusk', spells: ['mirror', 'web', 'missile'], d: 'Hides, and stabs from behind for double damage.' },
+  },
+  'ranger+mage': {
+    archer: { n: 'Archer', best: ['dex', 'int'], wep: ['bow', 'longbow'], tal: 'steady', spells: ['missile', 'haste', 'web'], d: 'Shoots from far away, whatever is in between.' },
+    blades: { n: 'Brawler', best: ['str', 'int'], wep: ['sword', 'axe'], tal: 'blades', spells: ['mirror', 'missile', 'haste'], d: 'Fights up close with a weapon in each hand.' },
+  },
+  'ranger+cleric': {
+    healer: { n: 'Healer', best: ['wis', 'dex'], wep: ['sling', 'mace'], tal: 'balm', d: 'High Wisdom makes every healing prayer stronger.' },
+    blades: { n: 'Brawler', best: ['str', 'con'], wep: ['hammer', 'flail'], tal: 'blades', d: 'Fights up close with a weapon in each hand.' },
+  },
+});
 export const leaningOf = m => LEANINGS[m.cls][m.lean] || null;
 /** The leaning of somebody who was made before there were any, from what they have learned and then from their scores. */
 export function guessLeaning(m) {
@@ -326,12 +395,15 @@ export function recruits(r, { party = [], depth = 0, n = 6 } = {}) {
   if (lead) order.push(lead.cls, lead.cls);
   // One of the two rarer classes comes as well, whenever there is room for a seventh.
   if (order.length < n) order.push(pick(r, ['paladin', 'ranger'].filter(c => c !== lead?.cls)));
+  // And if there is room for an eighth, somebody of two classes.
+  if (order.length < n) order.push(pick(r, PAIRS.filter(c => c !== lead?.cls)));
   while (order.length < n) order.push(r() < .4 ? pick(r, ['paladin', 'ranger']) : pick(r, CORE));
-  const level = party.length ? Math.round(party.reduce((s, m) => s + m.level, 0) / party.length) : Math.max(1, depth);
+  // Counted in experience, so that somebody of two classes, who is a level or two behind on the same road, does not make it look shorter.
+  const level = party.length ? Math.round(party.reduce((s, m) => s + XP.filter(x => x <= m.xp).length, 0) / party.length) : Math.max(1, depth);
   for (const cls of order.slice(0, n)) {
     const all = [...party, ...out], same = all.filter(m => m.cls === cls), race = raceFor(cls, r);
     const looks = LOOKS[cls].map((_, i) => i).filter(i => !same.some(m => m.look === i));
-    const lines = SAYS[cls].filter(l => !out.some(m => m.line === l)), old = all.map(m => m.id);
+    const says = partsOf(cls).flatMap(c => SAYS[c]), lines = says.filter(l => !out.some(m => m.line === l)), old = all.map(m => m.id);
     let id = 'r' + Math.floor(r() * 1e9).toString(36); while (old.includes(id)) id += 'x';
     const ways = Object.keys(LEANINGS[cls]), other = ways.filter(k => !same.some(m => m.lean === k)), lean = pick(r, other.length ? other : ways), way = LEANINGS[cls][lean];
     const m = makeMember({
@@ -343,8 +415,8 @@ export function recruits(r, { party = [], depth = 0, n = 6 } = {}) {
     grant(m, XP[at - 1], r);
     // At the first level the talent is left to the player, as it is for everybody in a new party.
     if (m.level > 1) { m.talents.push(way.tal); m.fresh.push(way.tal); m.points--; m.hp += TALENTS[way.tal].hp || 0; }
-    if (way.spells) m.spells = way.spells.slice(0, m.talents.includes('memory') ? 5 : 4);
-    m.fee = feeOf(m, lead); m.line = pick(r, lines.length ? lines : SAYS[cls]);
+    if (way.spells) m.spells = way.spells.slice(0, slots(m));
+    m.fee = feeOf(m, lead); m.line = pick(r, lines.length ? lines : says);
     out.push(m);
   }
   return out;

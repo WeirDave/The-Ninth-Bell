@@ -1,8 +1,9 @@
 // Rules of a fight. Nothing here draws or waits: every change is written to `events`, which view.js plays back.
 // A Fight holds only plain data, so that it can be saved in the middle and loaded again (see toJSON and Fight.from).
 import { FOES } from './foes.js';
-import { TALENTS, whose } from './talents.js';
-import { WEAPONS, armed, skill, kitOf, CHOICE } from './weapons.js';
+import { TALENTS, TREE, whose } from './talents.js';
+import { WEAPONS, armed, skill, kitOf, halvesOf, CHOICE } from './weapons.js';
+import { isA, isPair, partsOf } from './classes.js';
 export const GW = 11, GH = 10;
 export const ABIL = {
   // Brannoc
@@ -71,7 +72,7 @@ export const reachOf = (u, ab) => ab === 'whirl' ? 1 : weaponIn(u, ab)?.reach ||
 export const rangeOf = (u, ab) => weaponIn(u, ab)?.range || ABIL[ab].range;
 /** Harm of an action as [dice, sides, more]. `light` is a second dart, which nothing improves. */
 export function diceOf(a, ab, t = null, light = false) {
-  const b = light ? 0 : (a.plus || 0) + (t?.marked ? 2 : 0), W = weaponIn(a, ab);
+  const b = light ? 0 : (ab === 'ember' && a.arc ? a.arc.plus : a.plus || 0) + (t?.marked ? 2 : 0), W = weaponIn(a, ab);
   if (W) {
     // A crossbow is loaded with something smaller for shots that are not its own.
     const [n, s] = W.cd && ab !== a.arms.lead ? [1, 8] : W.dice, k = ab === 'dagger' || ab === 'whirl' ? a.arms.near : ab === 'pin' || ab === 'volley' ? a.arms.far : ab;
@@ -81,7 +82,7 @@ export function diceOf(a, ab, t = null, light = false) {
 }
 export const written = ([n, s, p]) => `${n}d${s}${p > 0 ? '+' + p : p < 0 ? p : ''}`;
 /** The name of an action. Without a shield, a Shield Bash is only a shove. */
-export const nameOf = (u, ab) => ab === 'bash' && u.arms && (armed(u.arms.lead).both || armed(u.arms.lead).range) ? 'Shove' : ABIL[ab].n;
+export const nameOf = (u, ab) => ab === 'bash' && u.arms && (isA(u, 'mage', 'thief') || armed(u.arms.lead).both || armed(u.arms.lead).range) ? 'Shove' : ABIL[ab].n;
 /** The words for an action, as whoever is using it has learned it, with the harm that it does in their hands. */
 export function about(u, ab) {
   const own = (u.tal || []).map(t => TALENTS[t].says).filter(Boolean), W = weaponIn(u, ab), D = ABIL[ab].d.includes('{dmg}') || own.length ? diceOf(u, ab) : null;
@@ -147,7 +148,11 @@ export class Fight {
   /** Fills the bar of somebody from a party: `kit`, spells, what has been learned, and what everybody has. */
   arm(u, casts) {
     const G = u.finds.map(g => GEAR[g]), T = u.tal.map(t => TALENTS[t]), sum = k => G.reduce((n, g) => n + (g[k] || 0), 0); Object.assign(u, { fire: sum('fire'), triple: sum('triple'), regen: sum('regen'), uses: {}, cd: {} });
-    u.bar = [...u.kit, ...u.spells, ...T.map(t => t.ab).filter(Boolean), 'potion', 'ready'];
+    if (isPair(u.cls)) {
+      // Two rows: the first class with what it has learned, and then the second with the spells and what everybody has. `top` is how many are in the first.
+      const [A, B] = halvesOf(u.cls, u.arms.lead), learned = c => u.tal.filter(t => TREE[c].flat().includes(t)).map(t => TALENTS[t].ab).filter(Boolean), [a, b] = partsOf(u.cls);
+      const top = [...A, ...learned(a)]; u.top = top.length; u.bar = [...top, ...B, ...u.spells, ...learned(b), 'potion', 'ready'];
+    } else u.bar = [...u.kit, ...u.spells, ...T.map(t => t.ab).filter(Boolean), 'potion', 'ready'];
     for (const a of u.bar) if (ABIL[a].uses) u.uses[a] = ABIL[a].uses + (ABIL[a].sp ? sum('all') + casts : 0) + [...G, ...T].reduce((n, g) => n + (g.more?.[a] || 0), 0); this.fresh(u);
   }
   /** A saved fight, as it was. */
@@ -227,7 +232,7 @@ export class Fight {
   flanked(a, t) { return cheb(a, t) === 1 && this.units.some(o => o !== a && o.side === a.side && !o.dead && !o.down && !this.helpless(o) && cheb(o, t) === 1 && (o.x - t.x) * (a.x - t.x) + (o.y - t.y) * (a.y - t.y) < 0); }
   odds(a, t, ab, o = {}) {
     const N = [], add = (n, s) => { if (n) N.push([s, n]); return n; }, from = o.from || a, me = { ...a, x: from.x, y: from.y, side: a.side }, reachy = ABIL[ab]?.melee || (a.side === 'foe' && !a.range), W = a.side === 'hero' && weaponIn(a, ab); if (this.helpless(t)) return { p: 100, notes: [['Helpless', 0]], flank: true };
-    let p = (21 - (a.thac0 - (t.ac - (t.challenge ? 3 : 0)) - (a.hit || 0) - (W?.hit || 0))) * 5; const flank = reachy && this.units.some(q => q.id !== a.id && q.side === a.side && !q.dead && !q.down && !this.helpless(q) && cheb(q, t) === 1 && (q.x - t.x) * (me.x - t.x) + (q.y - t.y) * (me.y - t.y) < 0);
+    let p = (21 - (a.thac0 - (t.ac - (t.challenge ? 3 : 0)) - (ab === 'ember' && a.arc ? a.arc.hit : a.hit || 0) - (W?.hit || 0))) * 5; const flank = reachy && this.units.some(q => q.id !== a.id && q.side === a.side && !q.dead && !q.down && !this.helpless(q) && cheb(q, t) === 1 && (q.x - t.x) * (me.x - t.x) + (q.y - t.y) * (me.y - t.y) < 0);
     if (!reachy) { const c = Math.max(0, this.cover(t, me) - (this.knows(a, 'steady') ? 1 : 0)); p += add(c === 2 ? -35 : c ? -20 : 0, c === 2 ? 'Full cover' : 'Half cover'); }
     if (W?.plated && t.ac <= 4) p += add(W.plated * 5, 'Heavy armour'); if (W?.crowded && this.foes.some(f => !this.helpless(f) && cheb(f, me) <= 1)) p += add(W.crowded * 5, 'Enemy too close');
     const dh = this.h[me.y][me.x] - this.h[t.y][t.x]; p += add(dh >= 8 ? 10 : dh <= -8 ? -10 : 0, dh > 0 ? 'High ground' : 'Below them'); p += add(flank ? 10 : 0, 'Flanked'); p += add(t.prone || t.stuck ? 20 : 0, t.prone ? 'Fallen' : 'Stuck'); p += add(a.blessed ? 10 : 0, 'Blessed'); p += add(a.hidden ? 20 : 0, 'Unseen'); p += add(t.marked ? 10 : 0, 'Marked'); if (a.side === 'foe') { const n = Math.max(0, ...this.foes.filter(f => f !== a && f.id !== a.id && f.sing && !this.helpless(f) && far(f, a) <= 4.3).map(f => f.sing)); p += add(5 * n, 'Song'); } if (this.knows(a, 'ambush') && !a.first) return { p: 100, notes: [['First Blood', 0]], flank }; p += add(o.react ? -10 : 0, 'Reaction');
@@ -235,7 +240,7 @@ export class Fight {
     return { p: Math.max(5, Math.min(95, p)), notes: N, flank };
   }
   dice(a, ab, t, light) { return a.side === 'foe' ? a.dmg : diceOf(a, ab, t, light); }
-  stab(a, t, flank, ab = 'dagger') { if (ab !== 'dagger') return (this.knows(a, 'ambush') && !a.first) || (ab === 'knives' && a.cls === 'thief' && a.hidden) ? 2 : 1; return a.hidden || flank || this.helpless(t) ? (a.triple ? 3 : 2) : 1; }
+  stab(a, t, flank, ab = 'dagger') { if (ab !== 'dagger') return (this.knows(a, 'ambush') && !a.first) || (ab === 'knives' && isA(a, 'thief') && a.hidden) ? 2 : 1; return a.hidden || flank || this.helpless(t) ? (a.triple ? 3 : 2) : 1; }
   area(c, rad) { const L = []; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (Math.hypot(x - c.x, y - c.y) <= rad && this.props[[x, y]] !== 'pillar') L.push([x, y]); return L; }
   ray(a, c) { const n = Math.max(Math.abs(c.x - a.x), Math.abs(c.y - a.y)), L = []; if (!n) return L; for (let i = 1; i <= ABIL.bolt.range; i++) { const x = Math.round(a.x + (c.x - a.x) * i / n), y = Math.round(a.y + (c.y - a.y) * i / n); if (!inside(x, y) || this.props[[x, y]] === 'pillar') break; L.push([x, y]); } return L; }
   /** Why an ability cannot be used at all just now, or ''. */
@@ -279,7 +284,7 @@ export class Fight {
     } if (W && !t.dead && !this.over) {
       if (W.fells && this.pct(W.fells) && !t.prone) { t.prone = 1; this.emit('txt', { t: t.id, s: 'Knocked down!', c: 'good' }); }
       if (W.slows && !t.chill) { t.chill = 1; this.emit('txt', { t: t.id, s: 'Slowed', c: 'good' }); }
-    } if (a.fire && (melee || ['fighter', 'paladin'].includes(a.cls))) { if (!t.dead) this.hurt(t, this.roll(1, 6), 'fire'); this.ignite([[t.x, t.y]]); } if (ab === 'ember') { this.ignite([[t.x, t.y]]); if (this.knows(a, 'kindle')) { const o = this.foes.filter(f => f !== t && far(f, t) <= 2.3).sort((p, q) => far(p, t) - far(q, t))[0]; if (o && !this.over) { this.emit('shot', { u: t.id, t: o.id, to: [o.x, o.y], hit: 1, kind: 'ember' }); this.hurt(o, this.roll(1, 6, 2), 'fire'); } } }
+    } if (a.fire && (melee || isA(a, 'fighter', 'paladin'))) { if (!t.dead) this.hurt(t, this.roll(1, 6), 'fire'); this.ignite([[t.x, t.y]]); } if (ab === 'ember') { this.ignite([[t.x, t.y]]); if (this.knows(a, 'kindle')) { const o = this.foes.filter(f => f !== t && far(f, t) <= 2.3).sort((p, q) => far(p, t) - far(q, t))[0]; if (o && !this.over) { this.emit('shot', { u: t.id, t: o.id, to: [o.x, o.y], hit: 1, kind: 'ember' }); this.hurt(o, this.roll(1, 6, 2), 'fire'); } } }
     if (ab === 'dagger' && !t.dead && this.knows(a, 'poison')) { t.poison = 3; this.emit('txt', { t: t.id, s: 'Poisoned', c: 'good' }); } if (ab === 'pin' && !t.dead) { t.stuck = 1; this.emit('txt', { t: t.id, s: 'Pinned!', c: 'good' }); }
     if (a.para && !t.down && t.race !== 'elf' && !t.held && !this.pct(t.sv)) { t.held = 1; t.ready = 0; this.emit('txt', { t: t.id, s: 'Paralysed!', c: 'bad' }); } return true;
   }
@@ -325,7 +330,7 @@ export class Fight {
     if (own || ['dagger', 'pin', 'smite'].includes(ab)) {
       this.strike(u, t, ab); if (armed(ab)?.throws && !t.dead && !this.over) this.strike(u, t, ab, { light: 1 });
       if (this.knows(u, 'blades') && isNear(ab) && !t.dead && !this.over && this.within(u, t)) this.strike(u, t, 'blade');
-      if (isNear(ab) && this.knows(u, 'cleave')) for (let last = t; last.dead && !this.over;) { last = this.reachable(u, reachOf(u, ab))[0]; if (!last) break; say(u, 'Cleave!'); this.strike(u, last, ab); }
+      if ((isNear(ab) || (ab === 'dagger' && u.arms)) && this.knows(u, 'cleave')) for (let last = t; last.dead && !this.over;) { last = this.reachable(u, reachOf(u, ab))[0]; if (!last) break; say(u, 'Cleave!'); this.strike(u, last, ab); }
       if (ab === 'dagger' && t.dead && this.knows(u, 'deathblow') && u.chain !== this.round && !this.over) { u.chain = this.round; u.acted = false; say(u, 'Again!'); }
     }
     else if (ab === 'whirl' || ab === 'volley') { for (const h of F.hits) { const f = this.unit(h.id); if (!f.dead && !this.over) this.strike(u, f, ab); } }

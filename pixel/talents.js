@@ -1,4 +1,5 @@
 // The talent trees. This file holds the words and the shape; what a talent does is in rules.js, wherever `knows` or `party` is asked for it.
+import { PAIRS, partsOf } from './classes.js';
 /** Three rows for each person. The last row costs two points, and only one of its two can be learned. */
 export const TREE = {
   mage: [['kindle', 'memory'], ['sculpt', 'bolts', 'veil'], ['inferno', 'twin']],
@@ -8,12 +9,14 @@ export const TREE = {
   paladin: [['wall', 'grace'], ['tough', 'riposte', 'smite'], ['unbroken', 'light']],
   ranger: [['steady', 'blades'], ['fleet', 'pin', 'ambush'], ['volley', 'hunt']],
 };
+// Somebody of two classes has both trees. Everything that asks about one talent looks in the tree it belongs to: see treeOf.
+for (const c of PAIRS) { const [a, b] = partsOf(c); TREE[c] = TREE[a].map((r, i) => [...r, ...TREE[b][i]]); }
 /** The four people of the runs in versions 2.0 and 2.1, and the class whose tree each of them has. */
 export const CLASS = { corvin: 'mage', brannoc: 'fighter', wren: 'thief', isaude: 'cleric' };
 /** `ab` is an action that it adds to the bar, `hp` adds hit points, `more` adds uses, and `says` replaces the words of an action that it changes. `icon` borrows the picture of the action it improves. */
 export const TALENTS = {
   kindle: { n: 'Leaping Flame', icon: 'ember', d: 'Firefinger leaps to another enemy within two squares for 1d6+2.', says: { ember: '{dmg}, and it leaps to another enemy close by. It lights what burns.' } },
-  memory: { n: 'A Good Memory', d: '{name} can take five spells into every fight instead of four.' },
+  memory: { n: 'A Good Memory', d: '{name} can take one more spell into every fight.' },
   sculpt: { n: 'Careful Fire', icon: 'fireball', d: 'Fireball and Lightning Bolt pass over friends without harming them.', says: { fireball: '5d6 to every enemy in a wide burst. Friends are spared.', bolt: '5d6 to every enemy in a straight line. Friends are spared.' } },
   bolts: { n: 'Five Bolts', icon: 'missile', d: 'Magic Missile sends out five bolts instead of three.', says: { missile: 'Five bolts of 1d4+1 each. They never miss.' } },
   veil: { n: 'False Images', icon: 'mirror', d: 'Every fight begins with two false images. Each one takes a hit instead.' },
@@ -50,7 +53,7 @@ export const TALENTS = {
   hunt: { n: 'The Hunt', d: 'Once a round, when a marked enemy falls to {name}, {name} can act again.' },
 };
 export const whose = id => Object.keys(CLASS).find(k => TREE[CLASS[k]].some(r => r.includes(id)));
-const treeOf = (id, cls) => TREE[cls || CLASS[whose(id)]];
+const treeOf = (id, cls) => TREE[partsOf(cls || CLASS[whose(id)]).find(c => TREE[c].some(r => r.includes(id)))];
 export const cost = (id, cls) => treeOf(id, cls)[2].includes(id) ? 2 : 1;
 /** What leads to a talent. Any one of these is enough, and none are needed in the first row. */
 export function before(id, cls) {

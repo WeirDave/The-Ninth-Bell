@@ -4,6 +4,7 @@ import { SPR, PAL, FONT, FLAME, FIRE, ICON } from './art.js';
 import { PEOPLE, PAL_PEOPLE, LOOKS, rowsFor } from './art-people.js';
 import { WEAPON_ICON, redrawn, edgeOf } from './art-weapons.js';
 import { usual } from './weapons.js';
+import { isPair } from './classes.js';
 import { FOE_SPR, PAL_FOES, CX_FOES, FACE } from './art-foes.js';
 export const W = 480, H = 270, cv = document.getElementById('game'), g = cv.getContext('2d'); cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
 export const hex = s => [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)], css = c => typeof c === 'string' ? (c[0] === '#' || c.startsWith('rgb') ? c : '#' + c) : `rgb(${c.map(Math.round)})`;
@@ -25,6 +26,13 @@ export const mid = (x, y, s, c, sh) => text(x - (tw(s) >> 1), y, s, c, sh), righ
 export const wrap = (s, w) => { const L = []; let l = ''; for (const q of s.split(' ')) { if (l && tw(l + ' ' + q) > w) { L.push(l); l = q; } else l = l ? l + ' ' + q : q; } if (l) L.push(l); return L; };
 export function panel(x, y, w, h, ed = '#a88654', bg = '#1a1524') { rect(x + 1, y, w - 2, h, '#0a080e'); rect(x, y + 1, w, h - 2, '#0a080e'); rect(x + 1, y + 1, w - 2, h - 2, ed); rect(x + 2, y + 2, w - 4, h - 4, bg); for (const [a, b] of [[1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2]]) rect(x + a, y + b, 1, 1, '#0a080e'); }
 
+/** Where the buttons for what somebody can do in a fight stand, and the key for each. With `top` there are two rows, and that many are in the first. */
+export function barAt(n, top = 0) {
+  const gap = Math.min(25, Math.floor(204 / n));
+  return Array.from({ length: n }, (_, i) => ({ ...(top ? { x: 212 + (i < top ? i : i - top) * 23, y: i < top ? 231 : 250, w: 23, h: 19 } : { x: 212 + i * gap, y: 231, w: gap - 1, h: 38 }), key: KEYS_FOR[i] || '' }));
+}
+const KEYS_FOR = '1234567890-=';
+
 // ---------- people
 Object.assign(ICON, WEAPON_ICON); Object.assign(SPR, PEOPLE, FOE_SPR); Object.assign(PAL, PAL_PEOPLE, PAL_FOES);
 export const rowsOf = k => SPR[k].split('\n').slice(1), looks = {};
@@ -42,7 +50,7 @@ export const worn = { gear: [], plus: {} }; const ARM = { brannoc: ['c', 'w'], w
 const EDGE = { brannoc: ['c', 'w'], axe: ['m', 'n'], vigil: ['c', 'c'], shield: ['w', 'm'], longbow: ['y', 'T'], blades: ['c', 'w'], isaude: ['n', 'm'], sunstaff: ['y', 'F'], corvin: ['l', 'l'], orb: ['v', 'V'], wren: ['m', 'm'], knives: ['w', 'm'], rapier: ['w', 'm'] };
 /** Members of a party have no picture of their own in art.js. `dress` puts their looks, their build and what they carry together under their id. */
 const bodies = {}, bodyPal = {}; export function dress(m) {
-  const look = LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length], [a, b] = redrawn(look.spr, m.wep, usual(m.cls)) ? edgeOf(m.wep) : EDGE[look.spr], pal = { ...look.pal }, G = m.finds.map(k => GEAR[k]), arm = G.find(q => q.slot), n = Math.min(3, m.plus.w);
+  const look = LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length], [a, b] = redrawn(look.spr, m.wep || usual(m.cls), isPair(m.cls) ? null : usual(m.cls)) ? edgeOf(m.wep) : EDGE[look.spr], pal = { ...look.pal }, G = m.finds.map(k => GEAR[k]), arm = G.find(q => q.slot), n = Math.min(3, m.plus.w);
   if (arm) { const V = Object.values(arm.pal); if (V.length) Object.assign(pal, { [a]: V[0], [b]: V[1] || V[0] }); } else if (n) Object.assign(pal, { [a]: SHINE[n][0], [b]: SHINE[n][a === b ? 0 : 1] });
   for (const q of G) if (!q.slot) Object.assign(pal, q.pal); const rows = rowsFor(m.cls, m.look || 0, m.race, m.wep), key = '@' + [m.cls, look.spr, m.race, m.wep, JSON.stringify(pal).replaceAll(',', ';')].join('/');
   SPR[m.id] = '\n' + rows.join('\n'); CX[m.id] = (CX[look.spr] || 8) + (m.race === 'dwarf' ? 1 : 0); bodies[m.id] = key; bodyPal[key] = pal;
