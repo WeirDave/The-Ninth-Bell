@@ -1,0 +1,31 @@
+# Security Policy
+
+## Reporting a vulnerability
+
+If you find a security vulnerability in The Ninth Bell, **please report it privately** — do not open a public issue, since a public issue tips off potential attackers before a fix is out.
+
+Use GitHub's **private vulnerability reporting**: go to the [Security tab](https://github.com/WeirDave/The-Ninth-Bell/security) and click **Report a vulnerability**. This opens a private channel visible only to the maintainer.
+
+Please include:
+
+- What the vulnerability is and where it lives (file / feature / version).
+- Steps to reproduce, or a minimal proof of concept.
+- The game version, which is in the name of the downloaded ZIP.
+
+Confirmed issues are patched on a priority basis and credited in the release notes unless you ask otherwise.
+
+## Supported versions
+
+Only the **latest released version** is supported for security fixes. If you're running an older version, update before reporting.
+
+## Scope and design notes
+
+The Ninth Bell is a **single-player game in one HTML file** that runs from disk:
+
+- It has no account, no server and no telemetry. It needs no internet connection.
+- Saved games are kept in the browser's local storage. `Play The Ninth Bell.bat` gives the game its own browser profile in `%LOCALAPPDATA%\TheNinthBell`.
+- The most relevant classes of vulnerability are script injection through text the player types or through a saved game, and anything in the launcher that runs a program other than the browser.
+
+## Dependency tracking
+
+three.js and the fonts are bundled into `The Ninth Bell.html` at build time. Their versions are in `package-lock.json`, and their licenses are in `THIRD-PARTY-NOTICES.txt`.
