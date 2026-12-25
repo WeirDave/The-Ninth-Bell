@@ -97,12 +97,36 @@ function drawNote(G) {
 }
 
 // ---------- the party and its talents
+/** Where in a tree each talent stands. */
 const COLS = [[34, 80], [17, 57, 97], [34, 80]], ROWS = [74, 110, 146];
+/** Somebody who has not learned anything yet has only the first choices to look at. The rest of the tree has no use before that. */
+export const beginner = m => !m.talents.length;
+/** Name, class and progress at the top of somebody's column. */
+function topOf(m, x, w, h) {
+  const prev = XP[m.level - 1] || 0, next = XP[m.level] ?? prev, k = next > prev ? Math.min(1, (m.xp - prev) / (next - prev)) : 1;
+  panel(x, 34, w, h, m.points ? '#a88654' : '#5c4a46', '#15111d'); headOf(m.id, x + 4, 38, palOf(m.id), 17, 0); text(x + 30, 39, short(m.name, w - 33), OR); text(x + 30, 49, `${CLASSES[m.cls].name} ${m.level}`, DIM); button(x, 34, w, 26, null, { who: m.id });
+  rect(x + 5, 58, w - 10, 2, '#2c263a'); rect(x + 5, 58, Math.round((w - 10) * k), 2, '#7a6ad0');
+}
+/** The first talents of one person as large cards with their descriptions. Everybody's fill the screen when nobody has learned anything yet. */
+function firstTalents(G, m, x, w, tall) {
+  const S = G.S, h = tall ? 78 : 52; topOf(m, x, w, tall ? 190 : 133);
+  TREE[m.cls][0].forEach((t, i) => {
+    const T = TALENTS[t], y = (tall ? 63 : 61) + i * (h + (tall ? 2 : 0)), no = Saga.why(m, t), on = !no && inBox({ x: x + 3, y, w: w - 6, h }), L = wrap(named(T.d, m.name), w - 14).slice(0, 4), c = no ? DIM : OR;
+    panel(x + 3, y, w - 6, h, on ? '#ffffff' : no ? '#4a4058' : GOLD, on ? '#4a281e' : '#221c2e');
+    if (tall) { const N = wrap(T.n, w - 48); icon(T.icon || t, x + 7, y + 5, 2); N.forEach((l, j) => text(x + 40, y + (N.length > 1 ? 9 : 14) + j * 10, l, c)); }
+    else { icon(T.icon || t, x + 4, y + 1); text(x + Math.min(20, w - 7 - tw(T.n)), y + 4, T.n, c); }
+    L.forEach((l, j) => text(x + 7, y + (tall ? 35 + j * 10 : 15 + j * 9), l, no ? DIM : CR));
+    if (!no) button(x + 3, y, w - 6, h, () => { if (G.act(q => Saga.learn(q, m.id, t))) SFX.heal(); held = m.id + t; }, { talent: { id: m.id, t } });
+  });
+}
 function drawParty(G) {
   const S = G.S, tip = ui.tip?.talent, who = ui.tip?.who || ui.tip?.member, P = S.party.reduce((n, m) => n + m.points, 0); wash(); head(G, 'The party', P ? `${P} talent point${P > 1 ? 's' : ''} to spend. Then ${touch ? 'tap' : 'click'} "Done" to go on.` : 'Every new level gives a talent point. Levels come from winning fights.');
+  if (S.party.every(beginner)) {
+    const n = S.party.length, w = Math.min(230, Math.floor((W - 10 + 3) / n) - 3), x0 = (W - n * (w + 3) + 3) >> 1;
+    S.party.forEach((m, i) => firstTalents(G, m, x0 + i * (w + 3), w, true)); party(G); return;
+  }
   const x1 = (W - S.party.length * 118 + 3) >> 1; S.party.forEach((m, c) => {
-    const x0 = x1 + c * 118, T = TREE[m.cls], on = t => m.talents.includes(t), at = {}, next = XP[m.level] ?? XP[m.level - 1]; panel(x0, 34, 115, 130, m.points ? '#a88654' : '#5c4a46', '#15111d'); headOf(m.id, x0 + 4, 38, palOf(m.id), 17, 0); text(x0 + 30, 39, short(m.name, 82), OR); text(x0 + 30, 49, `${CLASSES[m.cls].name} ${m.level}`, DIM); button(x0, 34, 115, 26, null, { who: m.id });
-    const prev = XP[m.level - 1] || 0, k = next > prev ? Math.min(1, (m.xp - prev) / (next - prev)) : 1; rect(x0 + 5, 58, 105, 2, '#2c263a'); rect(x0 + 5, 58, Math.round(105 * k), 2, '#7a6ad0');
+    const x0 = x1 + c * 118; if (beginner(m)) { firstTalents(G, m, x0, 115, false); return; } const T = TREE[m.cls], on = t => m.talents.includes(t), at = {}; topOf(m, x0, 115, 133);
     T.forEach((r, j) => r.forEach((t, i) => { at[t] = [x0 + COLS[j][i], ROWS[j]]; }));
     for (const t of T.flat()) for (const q of before(t, m.cls)) { const [a, b] = at[q], [e, f] = at[t], s = Math.abs(e - a) + 12; for (let i = 0; i <= s; i++) rect(a + (e - a) * i / s, b + 12 + (f - b - 24) * i / s, 1, 1, on(q) && on(t) ? GOLD : on(q) ? '#b8a0d0' : '#4a4058'); } mid(x0 + 57, ROWS[2] - 3, 'or', DIM);
     for (const t of T.flat()) {
@@ -114,7 +138,7 @@ function drawParty(G) {
   panel(5, 169, 469, 55, '#5c4a46'); const m = who && Saga.member(S, who);
   if (tip) { const q = Saga.member(S, tip.id), T = TALENTS[tip.t], got = q.talents.includes(tip.t), no = Saga.why(q, tip.t), c = cost(tip.t, q.cls); text(14, 175, T.n, OR); right(466, 175, `${c} point${c > 1 ? 's' : ''}, ${q.name}`, DIM); wrap(named(T.d, q.name), 446).slice(0, 2).forEach((l, i) => text(14, 187 + i * 10, l)); text(14, 210, got ? q.fresh.includes(tip.t) ? `Learned. ${touch ? 'Tap' : 'Click'} to take it back. This is possible until the next fight is won.` : 'Learned' : no || `${touch ? 'Tap again' : 'Click'} to learn it`, got ? GOLD : no ? '#ff9a7a' : GREEN); }
   else if (m) { const F = Saga.full(m); text(14, 175, `${m.name}, ${RACES[m.race].name.toLowerCase()} ${CLASSES[m.cls].name.toLowerCase()}`, OR); right(466, 175, `Armour class ${F.ac}   Saves ${F.sv}%   Moves ${F.mv}`, DIM); text(14, 187, `${Saga.called(m, 'w')}, ${Saga.called(m, 'a')}`); right(466, 187, Object.entries(m.ab).map(([k, v]) => `${k[0].toUpperCase() + k.slice(1)} ${v}`).join('  '), DIM); m.finds.slice(0, 2).forEach((k, i) => text(14, 199 + i * 11, `${GEAR[k].n}: ${GEAR[k].d}`, GOLD)); if (!m.finds.length) text(14, 199, 'No finds yet', DIM); }
-  else { text(14, 174, touch ? 'Tap a talent to read about it, and tap again to learn it.' : 'Point at a talent to read about it, and click to learn it.', DIM); text(14, 187, 'Each costs 1 point. The bottom row costs 2, and each person can learn only one of those.', DIM); text(14, 200, 'Point at somebody to see what they carry.', DIM); text(14, 213, GOALS(S), OR); }
+  else { text(14, 174, touch ? 'Tap a talent to read about it, and tap again to learn it.' : 'Point at a talent to read about it, and click to learn it.', DIM); text(14, 187, 'Each costs 1 point. The bottom row costs 2, and only one of those can be learned.', DIM); text(14, 200, 'Point at somebody to see what they carry.', DIM); text(14, 213, GOALS(S), OR); }
   party(G);
 }
 

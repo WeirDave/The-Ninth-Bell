@@ -12,7 +12,7 @@ export const TREE = {
 export const CLASS = { corvin: 'mage', brannoc: 'fighter', wren: 'thief', isaude: 'cleric' };
 /** `ab` is an action that it adds to the bar, `hp` adds hit points, `more` adds uses, and `says` replaces the words of an action that it changes. `icon` borrows the picture of the action it improves. */
 export const TALENTS = {
-  kindle: { n: 'Leaping Flame', icon: 'ember', d: 'When Firefinger hits, the flame leaps to another enemy within two squares for 1d6+2.', says: { ember: '1d6+2, and it leaps to another enemy close by. It lights what burns.' } },
+  kindle: { n: 'Leaping Flame', icon: 'ember', d: 'Firefinger leaps to another enemy within two squares for 1d6+2.', says: { ember: '1d6+2, and it leaps to another enemy close by. It lights what burns.' } },
   memory: { n: 'A Good Memory', d: '{name} can take five spells into every fight instead of four.' },
   sculpt: { n: 'Careful Fire', icon: 'fireball', d: 'Fireball and Lightning Bolt pass over friends without harming them.', says: { fireball: '5d6 to every enemy in a wide burst. Friends are spared.', bolt: '5d6 to every enemy in a straight line. Friends are spared.' } },
   bolts: { n: 'Five Bolts', icon: 'missile', d: 'Magic Missile sends out five bolts instead of three.', says: { missile: 'Five bolts of 1d4+1 each. They never miss.' } },
@@ -21,7 +21,7 @@ export const TALENTS = {
   twin: { n: 'The First Word', d: 'The first spell of every fight takes no action and is not used up.' },
 
   wall: { n: 'Shield Wall', d: 'Enemies hit anybody beside {name} 10% less often.' },
-  cleave: { n: 'Cleave', d: 'When the Long Sword fells an enemy, {name} strikes another within reach at once. It can go on and on.', says: { sword: '1d8+4 to an enemy beside you. If it falls, strike another at once.' } },
+  cleave: { n: 'Cleave', d: 'When a blow fells an enemy, it strikes the next one within reach.', says: { sword: '1d8+4 to an enemy beside you. If it falls, strike another at once.' } },
   tough: { n: 'Old Soldier', hp: 12, d: '{name} has 12 more hit points.' },
   ram: { n: 'Battering Ram', icon: 'bash', d: 'Shield Bash knocks an enemy back four squares, and anybody it is thrown against is hurt as well.', says: { bash: 'Knock an enemy back four squares: into fire, a wall, or its friends.' } },
   riposte: { n: 'Riposte', d: 'Once a round, when an enemy strikes at {name} and misses, {name} strikes back.' },
@@ -29,7 +29,7 @@ export const TALENTS = {
   whirl: { n: 'Whirlwind', ab: 'whirl', d: 'A new action: strike every enemy within reach. Ready again after three rounds.' },
 
   dusk: { n: 'One with the Dark', icon: 'hide', d: '{name} can hide anywhere, even out in the open.', says: { hide: 'Vanish, wherever {name} is. Enemies cannot pick {name} until the next attack.' } },
-  steady: { n: 'Steady Hand', icon: 'bow', d: 'Half cover no longer helps enemies against arrows, and full cover helps them less.' },
+  steady: { n: 'Steady Hand', icon: 'bow', d: 'Half cover is no help against shots, and full cover helps less.' },
   poison: { n: 'Nightshade', d: 'Backstab poisons. The enemy loses 4 hit points at the start of each of its next three turns.' },
   fleet: { n: 'Hit and Run', d: 'After an attack, {name} can move three squares more.' },
   pin: { n: 'Pinning Shot', ab: 'pin', d: 'A new action: an arrow that also pins the enemy to the floor. Ready again after three rounds.' },

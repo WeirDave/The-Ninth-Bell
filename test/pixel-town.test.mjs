@@ -324,3 +324,18 @@ test('looking through the races changes the class in the pictures only when a ra
   }
   assert.ok(kept > 100, `the class was kept ${kept} times`);
 });
+
+test('somebody without a talent sees only the first choices, described in full, and the whole tree after that', async () => {
+  const { drawSaga } = await import('../pixel/campaign.js'), { tree } = await import('../pixel/screens.js'), { TREE, TALENTS, named } = await import('../pixel/talents.js');
+  for (const c in TREE) for (const t of TREE[c][0]) assert.ok(wrap(named(TALENTS[t].d, 'Andromolight'), 100).length <= 4, `${t} is too long for its card`);
+  for (let n = 1; n <= 4; n++) for (const cls of Object.keys(CLASSES)) {
+    const S = game(cls, 900), G = stageOf(S); while (S.party.length < n) { S.gold = 900; M.hire(S, S.recruits[0].id); }
+    for (const m of S.party) { m.talents = []; m.fresh = []; m.points = 1; } tree(true);
+    const shown = id => ui.hot.filter(b => b.tipKey?.talent?.id === id).map(b => b.tipKey.talent.t), draw = () => frame(G, () => drawSaga(G, 0));
+    draw(); for (const m of S.party) assert.deepEqual(shown(m.id), TREE[m.cls][0]);
+    const m = S.party.at(-1), t = TREE[m.cls][0][1]; ui.hot.find(b => b.tipKey?.talent?.id === m.id && b.tipKey.talent.t === t).fn();
+    assert.deepEqual(m.talents, [t]); draw(); assert.deepEqual(shown(m.id), TREE[m.cls].flat()); if (n > 1) assert.deepEqual(shown('m1'), TREE[cls][0], 'the others still choose');
+    ui.hot.find(b => b.tipKey?.talent?.id === m.id && b.tipKey.talent.t === t).fn(); draw(); assert.deepEqual(shown(m.id), TREE[m.cls][0], 'and it can be taken back');
+  }
+  tree(false); assert.deepEqual(over, []);
+});
