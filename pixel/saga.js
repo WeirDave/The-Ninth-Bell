@@ -3,7 +3,7 @@ import { Fight, GEAR, SPELLBOOK, rng, diceOf, written } from './rules.js';
 import { WEAPONS, armed, armsOf, kitOf, weaponOf } from './weapons.js';
 import { COST, RISEN } from './foes.js';
 import { TALENTS, TREE, cost, before, bar } from './talents.js';
-import { stats, grant, recruits } from './party.js';
+import { stats, grant, recruits, guessLeaning, leaningOf } from './party.js';
 import { makeLevel, place, doorIn } from './dungeon.js';
 import { NOTES, LEVELS, deal, bossAt, talkOf, endingOf } from './story.js';
 
@@ -208,7 +208,7 @@ export function load(text) {
   try {
     const S = JSON.parse(text); if (!S || S.v !== 3 || !S.party?.length || !S.levels) return null;
     S.next ||= {}; S.flags ||= {}; S.offers ||= []; S.told ||= []; for (const m of S.party) { m.finds = m.finds.filter(k => GEAR[k]); m.talents = m.talents.filter(t => TALENTS[t]); }
-    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) m.wep = weaponOf(m);
+    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { m.wep = weaponOf(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
     // Before version 3.4.0 nobody could exchange a weapon, and it was not written down who had been to the abbey.
     if (S.deepest) for (const m of S.party) m.trod ??= S.stage === 'town' && S.visit === S.made && m.since === S.visit ? 0 : 1;
     for (const m of [...S.recruits, ...(S.friends || [])]) if (m.fee === 0) m.trod ??= 1;

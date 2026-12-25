@@ -1,14 +1,15 @@
 // Vessen: the view of the town at dusk, and the places in it. Prices and rules are in market.js.
 import { GEAR } from './rules.js';
-import { ABILITIES, ABILITY_NAME, CLASSES } from './party.js';
-import { full, handles } from './saga.js';
+import { ABILITIES, ABILITY_NAME, CLASSES, RACES, traitsOf, leaningOf } from './party.js';
+import { TALENTS } from './talents.js';
+import { full, handles, called, kindOf } from './saga.js';
 import { person as picture } from './art-people.js';
 import { WEAPONS, weaponOf } from './weapons.js';
 import { LEVELS, GOALS } from './story.js';
 import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, palOf, icon, flame, ui, inBox, button, wideButton, canvas, touch, short } from './draw.js';
 import { SFX } from './sound.js';
 import * as Shop from './market.js';
-import { figure, folk, stand, bust, portrait, blend, drawParty, whoIs, raceName, className } from './talk.js';
+import { figure, folk, stand, bust, portrait, blend, drawParty, raceName, className } from './talk.js';
 
 // ---------- painting. Everything that does not move is painted once and kept.
 
@@ -530,9 +531,11 @@ function arrow(x, y) {
 let place = null, picked = null, sent = null;
 /** At the forge: who is choosing another weapon, and which one is being looked at. */
 let arming = null;
+/** At the inn: whether the list for comparing people is open. */
+let comparing = false;
 /** Which place is open: 'inn', 'forge', 'chapel', 'shop', 'gate', or null for the street. */
 export const inPlace = () => place;
-export function openPlace(k = null) { place = k; picked = null; sent = null; arming = null; }
+export function openPlace(k = null) { place = k; picked = null; sent = null; arming = null; comparing = false; }
 
 /** The town with nobody to speak to, for the title and the opening. */
 export function drawView(t = ui.now) {
@@ -709,7 +712,7 @@ const indoors = (k, fn) => once('room' + k, W, 228, (p, q) => { sunset = false; 
 let keys = null;
 const INSIDE = {
   inn(G) {
-    const S = G.S, L = S.recruits, t = ui.now; rect(0, 0, W, 228, '#120c18'); g.drawImage(room('inn'), 0, 0);
+    const S = G.S, L = S.recruits, t = ui.now; if (comparing) { compare(G); return; } rect(0, 0, W, 228, '#120c18'); g.drawImage(room('inn'), 0, 0);
     for (const x of [146, 186, 384, 424]) for (let i = 0; i < 5; i++) { const y = (t * .012 + noise(i, x) * 90) % 22, a = Math.floor((noise(x, i) * 20 + Math.sin(t / 1300 + i) * 2 + 20) % 20); rect(x + a + (a > 9 ? 2 : 0), 44 + y, 1, 1, '#ffffff', .8); }
     glow(293, 72, 70, '#ff8a30', .55 + .1 * Math.sin(t / 110)); flame(g, 287, 83, Math.floor(t / 120) % 2);
     flame(g, 298, 83, Math.floor(t / 140) % 2 === 0, 2); glow(40, 50, 40, '#ffb050', .25);
@@ -720,19 +723,20 @@ const INSIDE = {
       : 'The party is full. Choose somebody below to let them go.');
     L.forEach((q, i) => {
       const x = Math.round(W / 2 + (i - (n - 1) / 2) * gap), on = picked === q.id, h = ui.tip?.hire === q.id, F = figure(q, x > W / 2);
-      if (on) glow(x, 84, 34, '#ffb050', .5); shadow(x, 104, 26);
+      if (on) glow(x, 78, 34, '#ffb050', .5); shadow(x, 98, 26);
       if (on || h) {
         const T = shapeOf('fig' + palOf(q.id) + (x > W / 2), F, on ? GOLD : '#ffffff');
-        for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(T, Math.round(x - F.width) + a, 104 - F.height * 2 + 2 + b, F.width * 2,
+        for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(T, Math.round(x - F.width) + a, 98 - F.height * 2 + 2 + b, F.width * 2,
           F.height * 2);
       }
-      stand(F, x, 104 - (on ? Math.floor(t / 400) % 2 : 0), 2);
+      stand(F, x, 98 - (on ? Math.floor(t / 400) % 2 : 0), 2);
     
       const w = Math.min(gap - 4, 74);
-      panel(x - w / 2, 107, w, 23, on ? GOLD : h ? '#ffffff' : '#5c4a46', on ? '#4a281e' : '#1a1524');
-      mid(x, 110, q.name, on ? CR : OR); mid(x, 119, className(q), on ? CR : DIM);
+      panel(x - w / 2, 100, w, 31, on ? GOLD : h ? '#ffffff' : '#5c4a46', on ? '#4a281e' : '#1a1524');
+      mid(x, 103, short(q.name, w - 3), on ? CR : OR); mid(x, 112, short(className(q), w - 3), on ? CR : DIM); mid(x, 121, short(leaningOf(q)?.n || '', w - 3), on ? GOLD : '#c8a8d8');
       button(x - gap / 2, 34, gap, 97, () => { SFX.tick(); picked = q.id; }, { hire: q.id }); });
     if (!n) mid(W / 2, 80, 'Nobody else is here tonight. New people come after every trip to the abbey.');
+    if (m.line) { const said = wrap(`"${m.line}"`, 350), w = Math.max(...said.map(tw)); rect(288 - w / 2 - 5, 31, w + 10, said.length * 10 + 3, '#0a080e', .72); said.forEach((l, i) => mid(288, 33 + i * 10, l, '#e0c8a8')); }
     talkButton(G, 5, 34, 96, 'innkeeper', 'Talk to Joss'); sheet(G, m, mine, 134); drawParty(G, { on: mine ? picked : null, pick: q => { picked = q.id; } });
     keys = d => { const i = L.findIndex(q => q.id === picked); picked = L[(i + d + n) % n]?.id ?? picked; };
   },
@@ -883,34 +887,46 @@ function offer(G, y, pic, n, d, ok, fn) {
   if (ok) button(b.x, y, b.w, b.h, () => { if (G.act(fn)) SFX.heal(); });
 }
 
-/** As much of what a class does as fits in `n` lines, in whole sentences. The first one is only how they look. */
-function about(cls, w, n) {
-  const L = CLASSES[cls].blurb.match(/[^.]+\./g).map(q => q.trim());
-  for (const q of [L, L.slice(1), L.slice(1, 2), L.slice(0, 1)]) { const r = wrap(q.join(' '), w); if (q.length && r.length <= n) return r; }
-  return [];
-}
 /** Everything about one person, with the button that hires them or lets them go. */
 function sheet(G, m, mine, y) {
-  const S = G.S, F = full(m); panel(8, y, 464, 90, '#a88654', '#17121f'); glow(48, y + 48, 38, '#ffb050', .35); stand(figure(m), 48, y + 83, 3);
-  text(90, y + 8, m.name, GOLD); text(90, y + 19, whoIs(m), CR);
-  const said = m.line ? wrap(`"${m.line}"`, 158).slice(0, 3) : wrap(CLASSES[m.cls].blurb, 158).slice(0, 5);
-  said.forEach((l, i) => text(90, y + 32 + i * 10, l, '#e0c8a8'));
-  if (m.line) about(m.cls, 158, Math.floor((52 - said.length * 10) / 9)).forEach((l, i) => text(90, y + 34 + said.length * 10 + i * 9, l, DIM));
+  const S = G.S, F = full(m), way = leaningOf(m), R = RACES[m.race], A = handles(m); panel(8, y, 464, 90, '#a88654', '#17121f'); glow(36, y + 48, 32, '#ffb050', .3); stand(figure(m), 36, y + 72, 2);
+  text(62, y + 6, m.name, GOLD); right(238, y + 6, `Level ${m.level}`, DIM); text(62, y + 16, `${raceName(m)} ${className(m)}${way ? ':' : ''}`, CR);
+  if (way) text(66 + tw(`${raceName(m)} ${className(m)}:`), y + 16, way.n, '#d8b0ff');
+  wrap(way ? way.d : CLASSES[m.cls].role, 176).forEach((l, i) => text(62, y + 28 + i * 10, l, '#e0c8a8'));
+  text(62, y + 51, called(m, 'w'), OR); right(238, y + 51, A.dmg.split(',')[0] + (WEAPONS[weaponOf(m)].throws ? ' twice' : ''));
+  text(62, y + 62, m.talents.length ? fit(`Talent: ${m.talents.map(t => TALENTS[t].n).join(', ')}`, 176) : `Talents to choose: ${m.points}`, m.talents.length ? '#d8b0ff' : DIM);
+  // What somebody's people change about the scores stands beside the scores.
+  const gifts = traitsOf(m.race).map(q => q[0]).filter(q => !ABILITIES.some(k => q.startsWith(ABILITY_NAME[k])));
+  text(62, y + 73, fit(`${raceName(m)}: ${gifts.join(', ') || (m.race === 'human' ? 'good at everything' : 'see the scores')}`, 176), DIM);
   ABILITIES.forEach((k, i) => {
-    const yy = y + 8 + i * 13, v = m.ab[k]; text(256, yy, ABILITY_NAME[k], DIM); right(338, yy, v, v >= 15 ? GREEN : v < 8 ? '#ff9a7a' : CR);
+    const yy = y + 7 + i * 13, v = m.ab[k], d = R.adj[k]; text(246, yy, ABILITY_NAME[k], way?.best.includes(k) ? '#d8b0ff' : DIM); right(328, yy, v, v >= 15 ? GREEN : v < 8 ? '#ff9a7a' : CR);
+    if (d) text(331, yy, `${d > 0 ? '+' : ''}${d}`, d > 0 ? GREEN : '#ff9a7a');
   });
-  [['Hit points', mine ? `${Math.max(0, m.hp)} of ${F.max}` : F.max], ['Armour class', F.ac], ['To hit', `THAC0 ${F.thac0 - F.hit}`],
+  [['Hit points', mine ? `${Math.max(0, m.hp)} of ${F.max}` : F.max], ['Armour class', F.ac], ['To hit', `THAC0 ${A.thac0}`],
     ['Saves', F.sv + '%']].forEach(([a, b], i) => {
-    text(350, y + 8 + i * 12, a, DIM); right(464, y + 8 + i * 12, b, CR);
+    text(350, y + 6 + i * 10, a, DIM); right(464, y + 6 + i * 10, b, CR);
   });
   const no = !mine && Shop.whyHire(S, m.id);
-  if (!mine) wideButton(346, y + 61, 118, no === 'Not enough gold' ? `Needs ${m.fee} gold` : no || (m.fee ? `Hire: ${m.fee} gold` : 'Hire: no fee'),
-    () => { if (G.act(q => Shop.hire(q, m.id))) SFX.heal(); }, !no);
-  else if (m === S.party[0]) {
-    mid(405, y + 64, 'This is the', DIM); mid(405, y + 74, "party's leader", DIM);
-  } else { const b = Shop.refundOf(S, m);
-  wideButton(346, y + 61, 118, b ? `Let go: ${b} gold back` : 'Let go', () => { if (G.act(q => Shop.dismiss(q, m.id))) SFX.tick(); });
-  }
+  if (!mine) wideButton(346, y + 47, 118, no === 'Not enough gold' ? `Needs ${m.fee} gold` : no || (m.fee ? `Hire: ${m.fee} gold` : 'Hire: no fee'),
+    () => { if (G.act(q => Shop.hire(q, m.id))) SFX.heal(); }, !no, 19);
+  else if (m === S.party[0]) mid(405, y + 53, "The party's leader", DIM);
+  else { const b = Shop.refundOf(S, m); wideButton(346, y + 47, 118, b ? `Let go: ${b} gold back` : 'Let go', () => { if (G.act(q => Shop.dismiss(q, m.id))) SFX.tick(); }, true, 19); }
+  wideButton(346, y + 68, 118, 'Compare everybody', () => { SFX.tick(); comparing = true; }, true, 17);
+}
+/** Everybody at the inn and in the party in one list. A click shows that person. */
+function compare(G) {
+  const S = G.S, L = S.recruits, all = [...L, ...S.party], step = Math.min(17, Math.floor(172 / (all.length + .5))); g.drawImage(room('inn'), 0, 0); rect(0, 28, W, 200, '#0a080e', .45);
+  top(G, 'Everybody at the inn', 'The best score of those for hire is green. Click somebody to see more.', 'To the inn', () => { SFX.tick(); comparing = false; });
+  panel(4, 32, 472, 192, '#a88654', '#17121f'); const X = ABILITIES.map((_, i) => 298 + i * 21), H = (x, s) => right(x, 37, s, OR);
+  text(10, 37, 'Name', OR); text(80, 37, 'Class', OR); text(126, 37, 'Leaning', OR); text(186, 37, 'Weapon', OR); ABILITIES.forEach((k, i) => H(X[i], ABILITY_NAME[k].slice(0, 3))); H(424, 'HP'); H(442, 'AC'); H(471, 'Fee');
+  all.forEach((m, i) => {
+    const mine = i >= L.length, y = 49 + i * step + (mine ? 4 : 0), h = inBox({ x: 6, y, w: 468, h: step }), on = m.id === picked, F = full(m), c = mine ? DIM : CR, ty = y + ((step - 7) >> 1);
+    if (on || h) rect(6, y, 468, step, on ? '#4a281e' : '#2a2234'); if (mine && i === L.length) rect(10, y - 3, 460, 1, '#5c4a46');
+    text(10, ty, short(m.name, 54), mine ? DIM : GOLD); right(76, ty, m.level, DIM); text(80, ty, className(m), c); text(126, ty, leaningOf(m)?.n || '', mine ? DIM : '#d8b0ff'); text(186, ty, kindOf(m), c);
+    ABILITIES.forEach((k, j) => right(X[j], ty, m.ab[k], !mine && m.ab[k] === Math.max(...L.map(q => q.ab[k])) ? GREEN : c)); right(424, ty, F.max, c); right(442, ty, F.ac, c); right(471, ty, mine ? '' : m.fee || 'none', !mine && Shop.whyHire(S, m.id) ? '#ff9a7a' : c);
+    button(6, y, 468, step, () => { SFX.tick(); picked = m.id; comparing = false; }, { row: m.id });
+  });
+  drawParty(G); keys = d => { const i = all.findIndex(q => q.id === picked); picked = all[(i + d + all.length) % all.length].id; };
 }
 /** The thing that is chosen in the shop, and everybody who could have it. */
 function goods(G, r) {
@@ -973,10 +989,11 @@ function paintGate(p, q) {
 /** Escape goes back to the street, the arrows move the choice, and Enter does what the largest button does. True if the key was used. */
 export function townKey(G, e) {
   if (!place) return false;
-  const wall = place === 'forge' && arming; if (e.key === 'Escape') { if (wall) { SFX.tick(); arming = null; } else back(); return true; }
+  const wall = place === 'forge' && arming; if (e.key === 'Escape') { if (wall || comparing) { SFX.tick(); arming = null; comparing = false; } else back(); return true; }
   const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
   if (d && keys && (wall || ['inn', 'shop', 'gate'].includes(place))) { SFX.tick(); keys(d); return true; }
   if (e.key !== 'Enter') return false;
+  if (comparing) { SFX.tick(); comparing = false; return true; }
   if (wall) { if (G.act(q => Shop.trade(q, arming.id, arming.k))) SFX.hit(); arming = null; return true; }
   if (place === 'inn' && G.S.recruits.some(m => m.id === picked)) { if (G.act(q => Shop.hire(q, picked))) SFX.heal(); return true; }
   if (place === 'gate') { const n = picked; SFX.bell(); openPlace(); G.descend(n); return true; }

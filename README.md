@@ -12,7 +12,7 @@ The 3D version, which was the whole game up to version 1.5.0, is still included.
 
 **Get ready in Vessen.** It is the middle of winter, and it snows on every visit. The party begins with 160 gold pieces and two healing potions, which the town sent along with its letter. The line at the top of the screen says what to do next.
 
-- **The inn.** Hire up to three others, of any class and in any mix. New people come each time the party returns.
+- **The inn.** Hire up to three others, of any class and in any mix. Everybody for hire leans one way, such as a cleric who heals or one who fights, and it shows in their scores, their weapon and, past the first level, a talent. The button "Compare everybody" puts them all in one list. New people come each time the party returns.
 - **Bastien's forge.** Improves weapons and armour for gold, up to three times each. Before their first trip down, everybody can exchange the weapon they arrived with once, for nothing, with the button "Another weapon". Each class chooses from the ordinary weapons that the classic rules allow it, and every weapon has its own damage, reach and character.
 - **The chapel.** Healing and blessings.
 - **Pell's shop.** Healing potions, and finds to buy and sell.

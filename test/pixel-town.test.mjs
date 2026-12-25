@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { GEAR, about, nameOf, rng } from '../pixel/rules.js';
 import { TALENTS, TREE } from '../pixel/talents.js';
 import { CHOICE, armsOf, kitOf } from '../pixel/weapons.js';
-import { makeMember, rollFor, CLASSES } from '../pixel/party.js';
-import { newGame, restock, toTown } from '../pixel/saga.js';
+import { makeMember, rollFor, CLASSES, LEANINGS, leaningOf } from '../pixel/party.js';
+import { newGame, restock, toTown, load } from '../pixel/saga.js';
 import { TALK, EVENTS, BOSS, talkOf, optionsOf, GOALS } from '../pixel/story.js';
 import * as M from '../pixel/market.js';
 
@@ -154,6 +154,8 @@ function stageOf(S) {
     descend: d => G.went.push(d) };
   return G;
 }
+/** No two words that were drawn lie over each other. The shadow of a letter is not a word, so the same place twice is allowed. */
+const assertApart = () => { const L = words.filter(q => q[1] < 228); for (const [i, a] of L.entries()) for (const b of L.slice(i + 1)) if (Math.abs(a[1] - b[1]) < 7 && a[1] !== b[1] + 1 && a[1] + 1 !== b[1] || a[1] === b[1] && a[0] !== b[0]) assert.ok(a[0] + a[2] <= b[0] + 1 || b[0] + b[2] <= a[0] + 1, `${a} | ${b}`); };
 const frame = (G, draw, x = -1, y = -1) => {
   ui.now += 5000; ui.ptr = { x, y };
   ui.tip = ui.hot.findLast(b => x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h)?.tipKey || null; ui.hot = [];
@@ -192,6 +194,25 @@ test('what every weapon does fits the panel in a fight and the wall of the forge
     assert.equal(ui.hot.some(b => b.tipKey?.swap === 'm1'), w === CHOICE[cls][0], 'only once');
   }
   assert.deepEqual(over, []);
+});
+
+test('people for hire can be compared in one list, however many there are, and nothing lies over anything', () => {
+  over.length = 0; for (const [cls, n] of [['ranger', 0], ['thief', 3]]) {
+    const S = game(cls, 4000), G = stageOf(S), key = k => townKey(G, { key: k }), row = () => ui.hot.filter(b => b.tipKey?.row); for (let i = 0; i < n; i++) M.hire(S, S.recruits[0].id);
+    S.recruits.push(...copy(S.recruits).slice(0, 3).map((m, i) => ({ ...m, id: 'old' + i, name: 'Bartholomew', fee: 0 }))); openPlace('inn'); frame(G, () => drawTown(G));
+    for (const m of [...S.recruits]) { ui.hot.findLast(b => b.tipKey?.hire === m.id).fn(); words.length = 0; frame(G, () => drawTown(G)); assertApart(); }
+    ui.hot.findLast(b => b.w === 118 && b.h === 17).fn(); words.length = 0; frame(G, () => drawTown(G)); assertApart(); assert.equal(row().length, S.recruits.length + S.party.length); assert.ok(row().every(b => b.y + b.h <= 226));
+    const last = S.recruits.at(-1).id; row().find(b => b.tipKey.row === last).fn(); frame(G, () => drawTown(G)); assert.equal(row().length, 0); const gold = S.gold; assert.ok(key('Enter')); assert.equal(S.gold, gold); assert.equal(S.party.some(m => m.id === last), n < 3);
+    openPlace('inn'); frame(G, () => drawTown(G)); ui.hot.findLast(b => b.w === 118 && b.h === 17).fn(); frame(G, () => drawTown(G)); assert.ok(key('Escape')); frame(G, () => drawTown(G)); assert.equal(row().length, 0); assert.ok(key('Escape')); assert.equal(key('Escape'), false);
+  }
+  assert.deepEqual(over, []);
+});
+
+test('what a leaning means is said in two lines', () => { for (const L of Object.values(LEANINGS)) for (const q of Object.values(L)) assert.ok(wrap(q.d, 176).length <= 2, q.d); });
+
+test('games from before there were leanings get one for everybody but the leader', () => {
+  const S = game('fighter'); M.hire(S, S.recruits[0].id); for (const m of [...S.party, ...S.recruits]) delete m.lean; const L = load(JSON.stringify(S));
+  assert.ok([...L.recruits, L.party[1]].every(m => leaningOf(m))); assert.equal(leaningOf(L.party[0]), null);
 });
 
 test('the arrow keys choose at the inn, Enter hires, and Escape goes back to the street', () => {

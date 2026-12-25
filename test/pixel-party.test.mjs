@@ -5,6 +5,9 @@ import { rng, KIT } from '../pixel/rules.js';
 import { SPR, PAL } from '../pixel/art.js';
 import { PEOPLE, PAL_PEOPLE, LOOKS, rowsFor } from '../pixel/art-people.js';
 import * as P from '../pixel/party.js';
+import { SPELLBOOK } from '../pixel/rules.js';
+import { TREE } from '../pixel/talents.js';
+import { mayUse } from '../pixel/weapons.js';
 
 const flat = Object.fromEntries(P.ABILITIES.map(k => [k, 11]));
 const make = (o = {}) => P.makeMember({ name: 'Rowan', cls: 'fighter', race: 'human', ab: flat, ...o });
@@ -70,10 +73,28 @@ test('the inn has one of each ordinary class, and enough of the leader\'s own fo
     assert.equal(new Set(L.map(m => m.line)).size, 6);
     for (const m of L) {
       assert.ok(m.fee >= 10 && m.fee % 5 === 0 && Number.isInteger(m.fee)); assert.ok(P.RACES[m.race].classes.includes(m.cls));
-      assert.ok(m.level >= Math.max(1, lead.level - 1) && m.level <= lead.level); assert.equal(m.points, m.level); assert.equal(m.hp, P.stats(m).max);
+      assert.ok(m.level >= Math.max(1, lead.level - 1) && m.level <= lead.level); assert.equal(m.points + m.talents.length, m.level); assert.equal(m.hp, P.stats(m).max);
     }
   }
   assert.deepEqual(P.recruits(rng(9), { party: [make()] }), P.recruits(rng(9), { party: [make()] }), 'the same dice give the same people');
+});
+
+test('a leaning shows in the scores, the weapon, the spells and the first talent', () => {
+  const score = {}, seen = new Set();
+  for (const cls in P.CLASSES) for (let s = 1; s < 60; s++) {
+    const lead = make({ cls }); P.grant(lead, P.XP[s % 4]);
+    for (const m of P.recruits(rng(s), { party: [lead], n: 7 })) {
+      const way = P.leaningOf(m); assert.ok(way, 'everybody for hire has one'); seen.add(way); assert.ok(way.wep.includes(m.wep) && mayUse(m.cls, m.wep)); assert.ok(TREE[m.cls][0].includes(way.tal));
+      assert.deepEqual(m.talents, m.level > 1 ? [way.tal] : []); assert.ok(P.lacks(m.cls, m.race, m.ab) !== null); for (const [k, v] of Object.entries(P.CLASSES[m.cls].min)) assert.ok(m.ab[k] >= v, `${m.cls} ${k}`);
+      if (m.cls === 'mage') { assert.equal(m.spells.length, m.talents.includes('memory') ? 5 : 4); assert.ok(m.spells.every(k => SPELLBOOK.includes(k))); }
+      const q = score[m.cls + '.' + m.lean] ||= { n: 0 }; q.n++; for (const k of P.ABILITIES) q[k] = (q[k] || 0) + m.ab[k];
+    }
+  }
+  assert.equal(seen.size, Object.values(P.LEANINGS).flatMap(Object.values).length, 'every leaning turns up'); const mean = (id, k) => score[id][k] / score[id].n;
+  assert.ok(mean('cleric.healer', 'wis') > mean('cleric.warrior', 'wis') + 2); assert.ok(mean('cleric.warrior', 'str') > mean('cleric.healer', 'str') + 2);
+  assert.ok(mean('fighter.quick', 'dex') > mean('fighter.heavy', 'dex') + 2); assert.ok(mean('fighter.heavy', 'str') > mean('fighter.guard', 'str')); assert.ok(mean('ranger.archer', 'dex') > mean('ranger.blades', 'dex'));
+  // Three of one class at the inn are there to be chosen between.
+  for (let s = 1; s < 30; s++) for (const cls of P.CORE) { const L = P.recruits(rng(s), { party: [make({ cls })], n: 7 }).filter(m => m.cls === cls); assert.ok(new Set(L.map(m => m.lean)).size >= Math.min(L.length, Object.keys(P.LEANINGS[cls]).length)); }
 });
 
 test('a whole character for somebody who does not want to choose is always a proper one', () => {

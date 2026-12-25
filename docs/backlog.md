@@ -7,7 +7,6 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 ## The game
 
 - **P3 — The rarer weapons.** The unusual variants of the classic weapon list, once the ordinary ones are in.
-- **P2 — More to go on when hiring.** Show scores, traits, weapon and leaning of the people at the inn, so that a healing cleric can be told from a fighting one.
 - **P2 — Characters of two classes.** Fighter and mage, ranger and mage, cleric and thief, and so on, as a third row of choices in the step "3. Class". To settle: which pairs each race can have, how hit points, saves and to hit are combined, whether a level costs more experience, and how two talent trees share one set of points.
 - **P2 — A layout for phones.** The game fits a phone held sideways, but the buttons are small and nothing zooms. It has not been tried on a real phone.
 - **P3 — More spells, enemies and events.** Bring over the rest of the spells of the 3D version. Clerics could then choose their prayers as mages choose their spells.

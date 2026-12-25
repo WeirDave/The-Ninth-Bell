@@ -262,6 +262,55 @@ export function anybody(r) {
   return { cls, race, look: Math.floor(r() * LOOKS[cls].length), name: nameFor(race, r), ...rollFor(cls, race, r) };
 }
 
+/**
+ * What somebody is best at, so that a cleric who heals can be told from one who fights. It is real: their two highest scores are `best` as far as the class
+ * allows, they carry one of `wep`, a mage has learned `spells`, and whoever is past the first level has learned the talent `tal`.
+ */
+export const LEANINGS = {
+  fighter: {
+    guard: { n: 'Defender', best: ['con', 'str'], wep: ['sword', 'mace', 'flail'], tal: 'wall', d: 'Takes a beating, and keeps enemies away from the others.' },
+    heavy: { n: 'Bruiser', best: ['str', 'con'], wep: ['great', 'axe', 'halberd'], tal: 'cleave', d: 'Strikes the hardest blows in the party.' },
+    quick: { n: 'Duellist', best: ['dex', 'str'], wep: ['short'], tal: 'wall', d: 'Hard to hit, and seldom misses.' },
+  },
+  cleric: {
+    healer: { n: 'Healer', best: ['wis', 'con'], wep: ['mace', 'staff'], tal: 'balm', d: 'High Wisdom makes every healing prayer stronger.' },
+    warrior: { n: 'Warrior', best: ['str', 'con'], wep: ['hammer', 'flail'], tal: 'scour', d: 'Fights in the front row, and heals less.' },
+  },
+  thief: {
+    archer: { n: 'Archer', best: ['dex', 'wis'], wep: ['bow'], tal: 'steady', d: 'Shoots from far away, and stabs only what comes close.' },
+    stabber: { n: 'Backstab', best: ['dex', 'con'], wep: ['short', 'sword', 'broad'], tal: 'dusk', d: 'Hides, and stabs from behind for double damage.' },
+    thrower: { n: 'Thrower', best: ['dex', 'str'], wep: ['knives'], tal: 'dusk', d: 'Hides, and throws knives for double damage.' },
+  },
+  mage: {
+    fire: { n: 'Fire mage', best: ['int', 'dex'], wep: ['darts', 'sling'], tal: 'kindle', spells: ['missile', 'fireball', 'bolt', 'grease'], d: 'Has learned the spells that do the most damage.' },
+    binder: { n: 'Binder', best: ['int', 'con'], wep: ['staff'], tal: 'memory', spells: ['web', 'sleep', 'grease', 'missile', 'haste'], d: 'Has learned the spells that hold enemies back.' },
+  },
+  ranger: {
+    archer: { n: 'Archer', best: ['dex', 'con'], wep: ['bow', 'longbow'], tal: 'steady', d: 'Shoots from far away, whatever is in between.' },
+    blades: { n: 'Brawler', best: ['str', 'con'], wep: ['sword', 'axe', 'broad'], tal: 'blades', d: 'Fights up close with a weapon in each hand.' },
+  },
+  paladin: {
+    guard: { n: 'Defender', best: ['con', 'str'], wep: ['sword', 'mace'], tal: 'wall', d: 'Takes a beating, and keeps enemies away from the others.' },
+    healer: { n: 'Healer', best: ['wis', 'con'], wep: ['sword', 'staff'], tal: 'grace', d: 'Lays on hands for more than others can.' },
+  },
+};
+export const leaningOf = m => LEANINGS[m.cls][m.lean] || null;
+/** The leaning of somebody who was made before there were any, from what they have learned and then from their scores. */
+export function guessLeaning(m) {
+  const L = LEANINGS[m.cls], worth = k => (m.talents.includes(L[k].tal) ? 100 : 0) + (L[k].wep.includes(weaponOf(m)) ? 1 : 0) + 2 * m.ab[L[k].best[0]] + m.ab[L[k].best[1]];
+  return Object.keys(L).reduce((a, b) => worth(b) > worth(a) ? b : a);
+}
+/** Moves the best of what was rolled to the scores that matter most, as far as somebody can still have their class. */
+export function arrange(cls, race, ab, best) {
+  let q = { ...ab };
+  best.forEach((k, i) => {
+    for (const j of ABILITIES.filter(a => !best.slice(0, i + 1).includes(a) && q[a] > q[k]).sort((a, b) => q[b] - q[a])) {
+      const t = { ...q, [k]: q[j], [j]: q[k] }; if (qualifies(cls, race, t)) { q = t; break; }
+    }
+  });
+  return q;
+}
+
 /** What a stranger asks for. A leader with a good Charisma pays less. */
 export function feeOf(m, leader = null) {
   const worth = CLASSES[m.cls].prime.reduce((n, k) => n + mod(m.ab[k]), 0) / CLASSES[m.cls].prime.length + mod(m.ab.con) / 2;
@@ -270,7 +319,7 @@ export function feeOf(m, leader = null) {
 }
 /**
  * Strangers at the inn. There is somebody of each ordinary class, then two more of the leader's own, so that four thieves can go down together.
- * Nobody shares a name or a line, and people of one class look different for as long as there are looks left.
+ * People of one class lean different ways for as long as there are ways left. Nobody shares a name or a line, and people of one class look different for as long as there are looks left.
  */
 export function recruits(r, { party = [], depth = 0, n = 6 } = {}) {
   const lead = party[0] || null, out = [], order = CORE.map(c => [r(), c]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
@@ -284,12 +333,17 @@ export function recruits(r, { party = [], depth = 0, n = 6 } = {}) {
     const looks = LOOKS[cls].map((_, i) => i).filter(i => !same.some(m => m.look === i));
     const lines = SAYS[cls].filter(l => !out.some(m => m.line === l)), old = all.map(m => m.id);
     let id = 'r' + Math.floor(r() * 1e9).toString(36); while (old.includes(id)) id += 'x';
+    const ways = Object.keys(LEANINGS[cls]), other = ways.filter(k => !same.some(m => m.lean === k)), lean = pick(r, other.length ? other : ways), way = LEANINGS[cls][lean];
     const m = makeMember({
       id, cls, race, name: nameFor(race, r, all.map(q => q.name)), look: looks.length ? pick(r, looks) : Math.floor(r() * LOOKS[cls].length),
-      ab: rollFor(cls, race, r).ab,
+      ab: arrange(cls, race, rollFor(cls, race, r).ab, way.best), wep: pick(r, way.wep),
     });
+    m.lean = lean;
     const at = clamp(level - (r() < .3 ? 1 : 0), 1, TOP_LEVEL);
     grant(m, XP[at - 1], r);
+    // At the first level the talent is left to the player, as it is for everybody in a new party.
+    if (m.level > 1) { m.talents.push(way.tal); m.fresh.push(way.tal); m.points--; m.hp += TALENTS[way.tal].hp || 0; }
+    if (way.spells) m.spells = way.spells.slice(0, m.talents.includes('memory') ? 5 : 4);
     m.fee = feeOf(m, lead); m.line = pick(r, lines.length ? lines : SAYS[cls]);
     out.push(m);
   }
