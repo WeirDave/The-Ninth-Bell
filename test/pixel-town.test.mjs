@@ -206,12 +206,16 @@ test('every conversation in the story can be shown whole, answered and left', ()
 });
 
 test('a new character has no class until one is chosen, and no words leave the screen', async () => {
-  const { drawCreate, newCreate, createKey, caption } = await import('../pixel/create.js');
+  const { drawCreate, newCreate, createKey, caption, shownLook } = await import('../pixel/create.js');
   const G = { menu() {}, start() {} }, draw = () => frame(G, () => drawCreate(G)), key = k => createKey({ key: k });
   const click = (x, y) => { ui.hot.findLast(b => x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h).fn(); draw(); };
   for (let i = 0; i < 60; i++) {
-    newCreate(); draw(); key('r'); draw(); draw();
-    assert.equal(caption()[0], 'Who will it be?', 'the dice alone choose nothing');
+    newCreate(); draw(); assert.equal(caption()[0], 'Who will it be?');
+    let was = '';
+    for (let n = 0; n < 4; n++) {
+      key('r'); draw(); draw(); const now = caption()[0] + shownLook();
+      assert.match(caption()[0], /^(Suits a |Who will)/, 'the dice alone only suggest'); if (caption()[0][0] === 'S') assert.notEqual(now, was, 'the picture changes with each roll'); was = now;
+    }
     for (let n = 0; n < 6; n++) { click(200, 48 + n * 28); click(200, 48 + n * 28); }
     key('Enter'); draw(); assert.match(caption()[1], /any class/, 'the class that suits best is only a suggestion');
     click(420, 135); assert.equal(caption()[0], 'Mage'); assert.equal(caption()[1], 'Human');

@@ -63,7 +63,11 @@ function roll() {
   throwDice(rollAbilities(r));
   if (C.cls && !qualifies(C.cls, C.race, C.ab)) C.cls = null;
   if (!C.cls) C.mine = false;
-  C.cls ??= suits(C.race, C.ab)[0] || null;
+  // Until a class is chosen, each roll shows whom it suits best, never with the same face twice running.
+  if (!C.mine) {
+    const was = C.cls, look = C.look; C.cls = suits(C.race, C.ab)[0] || null;
+    if (C.cls) do C.look = Math.floor(r() * LOOKS[C.cls].length); while (C.cls === was && C.look === look && LOOKS[C.cls].length > 1);
+  }
 }
 function goTo(n) {
   if (n === 1 && !settled()) return SFX.no();
@@ -82,7 +86,7 @@ function fits(name) { return name.length <= 10 && tw(name) <= 47; }
 function swap(a, b) {
   for (const o of [C.ab, C.dice]) [o[a], o[b]] = [o[b], o[a]];
   C.swap = { a, b, at: ui.now }; C.pick = null; SFX.magic();
-  if (C.cls && !qualifies(C.cls, C.race, C.ab)) { C.cls = suits(C.race, C.ab)[0] || null; C.mine = false; }
+  if (!C.mine || !qualifies(C.cls, C.race, C.ab)) { C.mine = false; setClass(suits(C.race, C.ab)[0] || null); }
 }
 /** Everything at once, for somebody who would rather play. */
 function chooseForMe() {
@@ -128,21 +132,24 @@ function scene() {
 }
 /** The two lines under the figure. A class guessed from the dice is never given as if it had been chosen. */
 export function caption() {
-  if (!C.cls || !C.step && !(C.mine && settled())) return ['Who will it be?', 'Race and class come next'];
+  if (!C.cls || !C.step && !settled()) return ['Who will it be?', 'Race and class come next'];
+  if (!C.step && !C.mine) return [`Suits a ${CLASSES[C.cls].name.toLowerCase()}`, 'Race and class come next'];
   if (C.step === 2 && C.name) return [C.name, `${RACES[C.race].name} ${CLASSES[C.cls].name.toLowerCase()}`];
   return [CLASSES[C.cls].name, C.mine ? RACES[C.race].name : `${touch ? 'Tap' : 'Click'} any class to change`];
 }
+/** Which of the faces of its class the figure has. */
+export const shownLook = () => C.look;
 function drawFigure() {
   panel(8, 34, 136, 166, '#5c4a46'); g.drawImage(scene(), 10, 36);
   const glow = .1 + .04 * Math.sin(ui.now / 420); g.fillStyle = '#ffb050';
   for (const x of [19, 130]) for (const k of [9, 15]) { g.globalAlpha = glow; g.beginPath(); g.arc(x, 117, k, 0, 7); g.fill(); }
   g.globalAlpha = 1; for (const x of [19, 130]) flame(g, x, 122, Math.floor(ui.now / 140 + x) % 2, 4);
   g.globalAlpha = .4; g.fillStyle = '#08060c'; g.beginPath(); g.ellipse(76, 186, 42, 7, 0, 0, 7); g.fill(); g.globalAlpha = 1;
-  const known = C.cls && (C.step || C.mine && settled()), all = Object.keys(CLASSES), turn = Math.floor(ui.now / 1100);
+  const known = C.cls && (C.step || settled()), all = Object.keys(CLASSES), turn = Math.floor(ui.now / 1100);
   const who = known ? C : { cls: all[turn % 6], look: 0, race: 'human' }, S = person(who, { mode: known ? '' : 'dark' }), k = 5;
   // The weapon reaches further out than the body, so that the body stands in the middle and not the picture.
   g.drawImage(S, Math.round(76 - S.width * k / 2 + 5), 190 - S.height * k + (Math.floor(ui.now / 560) % 2), S.width * k, S.height * k);
-  const [name, below] = caption(); if (known) big(76, 205, name, OR); else mid(76, 209, name, OR); mid(76, 223, below, DIM);
+  const [name, below] = caption(); if (known && (C.step || C.mine)) big(76, 205, name, OR); else mid(76, 209, name, OR); mid(76, 223, below, DIM);
 }
 
 // ---------- the three steps
