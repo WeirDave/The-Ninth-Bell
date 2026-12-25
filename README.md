@@ -8,7 +8,7 @@ The 3D version, which was the whole game up to version 1.5.0, is still included.
 
 ## How a run goes
 
-A run is nine steps, and the map shows all of them from the start. Point at a stop to see which enemies are there and what they guard, then choose a way.
+A run is nine steps, from left to right, and the map shows all of them from the start. The places that can be chosen next have their names on them, and each has a card below the map that shows who is there and what can be won. Click a card, or its place on the map, to go there. Point at any other stop to see what it holds.
 
 - **Crypt.** Strike the bell three times to break its seal. More of the dead arrive each time it tolls. The reward is one of three.
 - **Guarded Vault.** Everybody in it must fall. These fights are harder, and one of the finds is shown on the map beforehand.
@@ -17,7 +17,9 @@ A run is nine steps, and the map shows all of them from the start. Point at a st
 - **Something in the Dark.** A decision. The chance of success is shown beside each choice.
 - **Prior Aldous** waits at the ninth step.
 
-Before each fight, choose four of Corvin's eight spells. In a fight, everybody can move and take one action each turn, in any order. Pillars, tombs and barrels give cover from arrows, striking from the far side or from above is easier, and fire spreads and burns friends as well as enemies. Pointing at a target shows the chance to hit and who would be caught before anything is decided. Keys 1 to 8 choose an action, Tab chooses the next person, Space ends the turn, M switches the sound, and Esc goes back.
+Won fights also give talent points: two for a crypt and three for a guarded vault. "Talents" at the bottom of the screen, or the T key, opens the four trees, one for each person, with seven talents in each. A talent needs one of those above it that lead to it. The bottom row costs two points, and each person can learn only one of the two there. Whatever has been learned can be taken back until the next fight is won.
+
+Before each fight, choose four of Corvin's eight spells. In a fight, everybody can move and take one action each turn. The game goes from one character to the next as each of them acts. The arrow keys, Tab, the arrows beside the name at the lower left, or a click on a portrait choose somebody else first. When nobody can do anything more, the turn ends by itself. Pillars, tombs and barrels give cover from arrows, striking from the far side or from above is easier, and fire spreads and burns friends as well as enemies. Pointing at a target shows the chance to hit and who would be caught before anything is decided. Keys 1 to 8 choose an action, Space ends the turn, M switches the sound, and Esc goes back.
 
 The run is saved after every action, including in the middle of a fight. "Continue" on the title screen resumes it. There is one saved run at a time.
 
@@ -60,7 +62,7 @@ When a character notices something, a mark appears over their head and a notice 
 
 With Node installed: `npm install`, then `npm run build` writes both `The Ninth Bell.html` and `The Ninth Bell 3D.html`, `npm run serve` starts a development server with the 3D version at `/3d`, and `npm test` checks both.
 
-The game is in `pixel/`. The rules of a fight are in `pixel/rules.js`, and the map, its stops, rewards and saved runs in `pixel/run.js`. Neither draws anything. The fight is drawn by `pixel/view.js`, every other screen by `pixel/screens.js`, with shared tools in `pixel/draw.js`, sounds in `pixel/sound.js`, and the pictures and letters in `pixel/art.js`.
+The game is in `pixel/`. The rules of a fight are in `pixel/rules.js`, and the map, its stops, rewards and saved runs in `pixel/run.js`. The talents are listed in `pixel/talents.js`. None of these draws anything. The fight is drawn by `pixel/view.js`, every other screen by `pixel/screens.js`, with shared tools in `pixel/draw.js`, sounds in `pixel/sound.js`, and the pictures and letters in `pixel/art.js`.
 
 The 3D version is in `src/`. Its encounters are written in `src/scenes.js` and `src/deep.js`. Turn-based fights are in `src/turns.js`. Boss fights and enemy tactics are in `src/tactics.js`, named enemies, lamp oil and the smith's improvements in `src/champions.js`, the standing in Vessen and the bounties in `src/renown.js`, lore in `src/learned.js`, talents in `src/talents.js`, camps and the epilogue in `src/camp.js`, the look of spells in `src/magic.js`, and the mist, dust and heat of each level in `src/mist.js`. People, armour and clothes are modelled in `src/figure.js` and `src/face.js`, monsters in `src/beast.js`, and the way they stand and strike is in `src/stance.js`. `src/builder.js` holds the tools that every model and piece of scenery is made with.
 

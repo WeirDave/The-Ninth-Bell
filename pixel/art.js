@@ -301,3 +301,24 @@ Object.assign(ICON, {
   event: '....VVVV...../..VVvvvvVV.../..Vv....vV.../..Vv....vV.../........vV.../.......vV..../.....VvV...../.....Vv....../.....Vv....../............./.....VV....../.....VV....../.............',
   boss: '.y....y....y./.yy..yyy..yy./.yyyyyYyyyyy./.yYyyrrryyYy./.YYYYYYYYYYY./..uuuuuuuuu../..ueeuuueeu../..ueeuuueeu../..uuuuuuuuU../...uxxxxxU.../...uwxwxwU.../....UUUUU..../.............',
 });
+// Talents and the actions they bring. The others borrow the picture of the action they improve.
+Object.assign(ICON, {
+  whirl: '.....mmmm..../...mm....mm../..m........w./.m....yy..ww./.m...yyyy.www/m....yyyy..../m.....yy....m/....yyyy....m/www.yyyy...m./.ww..yy....m./.w........m../..mm....mm.../....mmmm.....',
+  pin: '...........l./..........ll./.........lww./........lw.../.......lw..../......lw...../.....lw....../.m..lw......./.mmlw......../.mmm........./.mmmm..xx..../.TTTTTTTTTT../..TtTTtTTtT..',
+  volley: '..w....w...w./..l....l...l./..l.w..l...l./..l.l..l...l./.mlml..l.w.l./.mmml.mlml.l./..m.l.mmmlmlm/...mlm.m.lmmm/...mmm..mlmm./....m...mmm../.........m.../.yy.yy.yy.yy./..yy.yy.yy...',
+  smite: '..y...y...y../...y..y..y.../....yyyyy..../...nnnnnnn.../..nmmmmmmmn../yynmwwwwwmnyy/..nmmmmmmmn../...nnnnnnn.../....yylyy..../...y..l..y.../..y...l...y../......l....../......L......',
+  miracle: '....yyyyy..../...y.....y.../....yyyyy..../............./..rr.....rr../.rrrr...rrrr./.rwrrrrrrrrr./.rwrrrrrrrRr./..rrrrrrrRr../...rrrrrRr.../....rrrRr..../.....rRr...../......r......',
+  light: '....FwwwF..../....FwwwF..../....FwwwF..../....FwwwF..../....FwwwF..../....FwwwF..../....FwwwF..../....FwwwF..../...yFwwwFy.../..yyFwwwFyy../.yyFFwwwFFyy./yyyFFFFFFFyyy/..yyyyyyyyy..',
+  memory: '............./.bbbbb.bbbbb./bwwwwwbwwwwwb/bwTTTwbwTTTwb/bwwwwwbwwwwwb/bwTTTwbwTTTwb/bwwwwwbwwwwwb/bwTTTwbwTTTwb/bwwwwwbwwwwwb/bbbbbwbwbbbbb/BBBBBbbbBBBBB/.....BBB...../.............',
+  inferno: '......p....../.....pp...p../.p...pfp..pp./.pp.pffp.pfp./pfp.pfFfppfp./pffppfFFffffp/pfFfpfFFFfFfp/pfFFffwFFFFfp/pfFwFFwwFwFfp/.pfFwwwwwFfp./.ppfFwwwFfpp./...pfffffp.../.............',
+  twin: '......a....../.....awa...../.....awa...../...aawwwaa.../.aawwwwwwwaa./...aawwwaa.../.....awa.v.../.....awa.v.../......avvVvv./..v......v.../.vVv.....v.../..v........../.............',
+  wall: '.nnnnnnnnnnn./.nrrrrwrrrrn./.nrrrrwrrrrn./.nrrrrwrrrrn./.nwwwwwwwwwn./.nwwwwwwwwwn./.nrrrrwrrrrn./.nrrrrwrrrrn./..nrrrwrrrn../..nrrrwrrrn../...nrrwrrn.../....nnwnn..../......n......',
+  cleave: '...mmm......./..mwwwm..y.../.mwwwwm...y../.mwwwwlL..y../.mwwwlLwm..y./..mwlLwwwm.y./...lLmwwwm.y./..lL..mwwm.y./.lL....mm.y../lL........y../L.......yy.../.....yyy...../.............',
+  tough: '............./..nnn...nnn../.nmmmn.nmmmn./nmrrrmnmrrrmn/nmrwrrmrrrrmn/nmrwrrrrrrrmn/nmrrrrrrrrRmn/.nmrrrrrrRmn./..nmrrrrRmn../...nmrrRmn.../....nmRmn..../.....nmn...../......n......',
+  riposte: 'm...........m/wm.........mw/.wm.......mw./..wm.....mw../...wm...mw.../....wm.mw..../.....wyw...../....mwywm..../.y.mw...wm.y./.yyw.....wyy./..yy.....yy../.lL.y...y.Ll./lL.........Ll',
+  unbroken: '......y....../..y...y...y../...y.....y.../....nnnnn..../...nmmmmmn.../.y.nmmmmmn.y./...nxxmxxn.../...nmmmmmn.../y..nmmxmmn..y/...nmmxmmn.../....nmxmn..../..rrrnnnrrr../.rrrrrrrrrrr.',
+  poison: '.........mm../........mwm../.......mwQ.../......mwQ..../.....mwQQ..../.y..mwQ....../..ymwQ..Q..../..Yym...Q..../.lLYy..QQQ.../lL..Y..QwQ.../L......QQq.../........q..../.............',
+  fleet: '....lll....../....lll....../....lll...w../yy..lll..ww../....llL.www../yyy.lllwwww../....lllwww.../yy..llllw..../....lllllll../yyy.lllllllL./....LLLLLLLL./............./.............',
+  deathblow: '...ooooooo.../..ooooooooo../.ooooooooooo./.oxxxoooxxxo./.oxrxoooxrxo./.oxxxoooxxxo./.oooooxooooo./..ooooxoooo../...ooooooo.../..moxoxoxom../.mw.ooooo.wm./mw...OOO...wm/w...........w',
+  circle: '......r....../.....rrr...../.rr...r...rr./rrrr.ggg.rrrr/.rr.g...g.rr./...g.rrr.g.../...g.rwr.g.../...g.rrr.g.../.rr.g...g.rr./rrrr.ggg.rrrr/.rr...r...rr./.....rrr...../......r......',
+});

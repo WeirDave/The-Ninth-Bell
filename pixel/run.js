@@ -1,5 +1,6 @@
 // A run: the map, what happens at each stop, and what the party carries. Plain data and no drawing, so all of it can be saved and tested.
 import { GEAR, DEFAULT_SPELLS, Fight } from './rules.js';
+import { TALENTS, TREE, whose, cost, before, bar } from './talents.js';
 export const WHO = ['corvin', 'brannoc', 'wren', 'isaude'], NAME = { corvin: 'Corvin', brannoc: 'Brannoc', wren: 'Wren', isaude: 'Isaude' }, MAXHP = { corvin: 20, brannoc: 44, wren: 27, isaude: 31 };
 export const ARMS = { corvin: 'Staff', brannoc: 'Long Sword', wren: 'Bow and Daggers', isaude: 'Mace' }, WORN = { corvin: 'Robe', brannoc: 'Plate Mail', wren: 'Leather Armour', isaude: 'Chain Mail' };
 export const LAST = 8, LANES = 4, TOP = 3; // The boss waits on layer LAST. TOP is as far as the smith can improve one thing.
@@ -7,6 +8,20 @@ export const STOPS = {
   fight: { n: 'Crypt', d: 'Strike the bell three times. Choose one of three rewards.' }, vault: { n: 'Guarded Vault', d: 'A hard fight. Everybody guarding it must fall.' }, camp: { n: 'Camp', d: 'A dry corner. Rest, or get ready for what comes next.' },
   smith: { n: 'Smith', d: 'Improve weapons and armour for gold.' }, event: { n: 'Something in the Dark', d: 'It could go either way.' }, boss: { n: 'Prior Aldous', d: 'The end of the Undercroft. He must fall.' },
 };
+/** What each step is called, and what is found on arriving at the choice before it. */
+export const STEPS = [
+  ['The Abbey Door', 'The door stands open. Far below, the bell is ringing.'],
+  ['The Broken Stair', 'Those were only the dead who woke first. The stair goes on down.'],
+  ['The Hall of Urns', 'Somebody has lit candles along the way, as if the party were expected.'],
+  ['The Locked Rooms', 'The monks kept their treasures here, and their guards never went home.'],
+  ['The Quiet Cells', 'It is almost still here. The ringing never quite stops.'],
+  ['The Reliquary', 'Names are scratched into the wall. The last of them is Aldous.'],
+  ['The Drowned Passage', 'The bell can be felt through the floor now.'],
+  ['The Last Chapel', 'One more place to make ready. Prior Aldous is close.'],
+  ['The Ninth Bell', 'Prior Aldous stands beside the bell. He has been waiting.'],
+];
+/** The step that is being chosen now, counted from 0. */
+export const step = R => R.at ? R.map[R.at].l + 1 : 0;
 /** The run's own dice. They are saved with it, so loading a save does not roll again. */
 export const dice = R => { R.s = (R.s + 0x6D2B79F5) >>> 0; const s = R.s; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const pick = (R, L) => L[Math.floor(dice(R) * L.length)], COST = { skel: 2, archer: 2, sworn: 3, ghoul: 4, guard: 4 };
@@ -26,18 +41,30 @@ export function chart(R) {
   const fights = n => n.k === 'fight' || n.k === 'vault' ? 1 : 0, fewest = n => { const T = n.to.map(i => fewest(N[i])).sort((a, b) => a.c - b.c); return { c: fights(n) + (T[0]?.c || 0), way: [n, ...(T[0]?.way || [])] }; };
   for (;;) { const w = Object.values(N).filter(n => !n.l).map(fewest).sort((a, b) => a.c - b.c)[0]; if (w.c >= 3) break; pick(R, w.way.filter(n => !fights(n) && ODDS[n.l]?.fight)).k = 'fight'; }
   N[LAST + '-1.5'].k = 'boss'; const finds = Object.keys(GEAR), deck = Object.keys(TALES);
-  for (const n of Object.values(N).sort((a, b) => a.l - b.l)) { n.seed = Math.floor(dice(R) * 1e9); n.depth = Math.floor(n.l / 3); if (n.k === 'fight') n.pack = band(R, 13 + n.l * 1.9, n.l); if (n.k === 'vault') { n.pack = band(R, 15 + n.l * 1.9, n.l); n.find = finds.length ? finds.splice(Math.floor(dice(R) * finds.length), 1)[0] : null; } if (n.k === 'boss') n.pack = ['prior', 'ghoul', 'skel', 'skel', 'archer']; if (n.k === 'event') n.tale = deck.length ? deck.splice(Math.floor(dice(R) * deck.length), 1)[0] : pick(R, Object.keys(TALES)); }
+  for (const n of Object.values(N).sort((a, b) => a.l - b.l)) { n.seed = Math.floor(dice(R) * 1e9); n.depth = Math.floor(n.l / 3); if (n.k === 'fight') n.pack = band(R, 13 + n.l * 2.4, n.l); if (n.k === 'vault') { n.pack = band(R, 15 + n.l * 2.4, n.l); n.find = finds.length ? finds.splice(Math.floor(dice(R) * finds.length), 1)[0] : null; } if (n.k === 'boss') n.pack = ['prior', 'ghoul', 'skel', 'skel', 'archer']; if (n.k === 'event') n.tale = deck.length ? deck.splice(Math.floor(dice(R) * deck.length), 1)[0] : pick(R, Object.keys(TALES)); }
   return N;
 }
-export function newRun(seed, grim = false) { const R = { v: 1, seed, s: seed >>> 0, grim, stage: 'map', at: null, been: [], gold: 40, potions: 1, hp: { ...MAXHP }, gear: [], plus: {}, spells: [...DEFAULT_SPELLS], next: {}, offers: [], tale: null, fight: null, tally: { fights: 0, foes: 0, rounds: 0, fell: 0 } }; R.map = chart(R); return R; }
+export function newRun(seed, grim = false) { const R = { v: 1, seed, s: seed >>> 0, grim, stage: 'map', at: null, been: [], gold: 40, potions: 1, hp: { ...MAXHP }, gear: [], plus: {}, spells: [...DEFAULT_SPELLS], talents: [], fresh: [], points: 0, next: {}, offers: [], tale: null, fight: null, tally: { fights: 0, foes: 0, rounds: 0, fell: 0 } }; R.map = chart(R); return R; }
+/** Hit points with everything that has been learned. */
+export const maxOf = (R, k) => MAXHP[k] + R.talents.reduce((n, t) => n + (whose(t) === k && TALENTS[t].hp || 0), 0);
+/** How many spells Corvin takes into a fight. */
+export const slots = R => R.talents.includes('memory') ? 5 : 4;
+/** Talent points for winning here. The Prior gives none, as nothing comes after him. */
+export const points = k => k === 'vault' ? 3 : 2;
+export const why = (R, id) => bar(id, R.talents, R.points);
+export function learn(R, id) { if (why(R, id)) return false; R.points -= cost(id); R.talents.push(id); R.fresh.push(id); R.hp[whose(id)] += TALENTS[id].hp || 0; return true; }
+/** Something learned since the last fight that was won can be taken back, unless another talent rests on it. */
+export function unlearn(R, id) { if (!R.fresh.includes(id)) return false; const L = R.talents.filter(t => t !== id); if (L.some(t => before(t).length && !before(t).some(q => L.includes(q)))) return false; R.talents = L; R.fresh = R.fresh.filter(t => t !== id); R.points += cost(id); const k = whose(id); R.hp[k] = Math.max(1, Math.min(maxOf(R, k), R.hp[k] - (TALENTS[id].hp || 0))); R.spells = R.spells.slice(0, slots(R)); return true; }
+/** Whether anything at all can be learned now. */
+export const canLearn = R => Object.values(TREE).some(T => T.flat().some(id => !why(R, id)));
 /** The stops that can be walked to now. */
 export const ways = R => R.at ? R.map[R.at].to : Object.values(R.map).filter(n => n.l === 0).map(n => n.id);
 export const here = R => R.map[R.at];
 export function go(R, id) { if (R.stage !== 'map' || !ways(R).includes(id)) return false; R.at = id; R.been.push(id); const k = here(R).k; R.stage = k === 'fight' || k === 'vault' || k === 'boss' ? 'prep' : k; if (k === 'event') R.tale = { id: here(R).tale, said: null }; return true; }
 const onward = R => { R.stage = 'map'; R.offers = []; R.tale = null; };
-const mend = (R, k, n) => { R.hp[k] = Math.max(1, Math.min(MAXHP[k], R.hp[k] + n)); };
+const mend = (R, k, n) => { R.hp[k] = Math.max(1, Math.min(maxOf(R, k), R.hp[k] + n)); };
 /** The fight at this stop. Whatever was prepared for it is used up once it is won, not before. */
-export const battle = R => { const n = here(R); return new Fight({ seed: n.seed, depth: n.depth + (R.next.dread ? 1 : 0), pack: n.pack, goal: { fight: 'seal', vault: 'slay', boss: 'prior' }[n.k], spells: R.spells, gear: R.gear, plus: R.plus, hp: R.hp, potions: R.potions, blessed: R.next.blessed, casts: R.next.casts || 0 }); };
+export const battle = R => { const n = here(R); return new Fight({ seed: n.seed, depth: n.depth + (R.next.dread ? 1 : 0), pack: n.pack, goal: { fight: 'seal', vault: 'slay', boss: 'prior' }[n.k], spells: R.spells, gear: R.gear, plus: R.plus, hp: R.hp, potions: R.potions, blessed: R.next.blessed, casts: R.next.casts || 0, talents: R.talents }); };
 /** Everything that still has room to be improved, as [who, 'w' or 'a']. */
 export const room = R => WHO.flatMap(k => ['w', 'a'].filter(s => (R.plus[k]?.[s] || 0) < TOP).map(s => [k, s]));
 export const improve = (R, who, s) => { (R.plus[who] ||= {})[s] = (R.plus[who][s] || 0) + 1; };
@@ -46,19 +73,19 @@ export const owned = (R, k) => R.gear.includes(k) || (GEAR[k].slot && R.gear.som
 export function called(R, who, s) { const G = R.gear.map(g => GEAR[g]).filter(g => g.who === who), f = s === 'w' ? G.find(g => g.slot) : G.find(g => g.ac), base = f ? f.n.replace(/ \+\d$/, '') : s === 'w' ? ARMS[who] : WORN[who], n = (R.plus[who]?.[s] || 0) + (f ? +(f.n.match(/\+(\d)$/)?.[1] || 0) : 0); return base + (n ? ' +' + n : ''); }
 
 export function won(R, F) {
-  const n = here(R); for (const h of F.heroes) { R.hp[h.kind] = h.down ? Math.ceil(h.max * .3) : h.hp; if (h.down) R.tally.fell++; else mend(R, h.kind, Math.ceil(h.max * .2)); } R.potions = F.potions; R.next = {}; R.fight = null; R.tally.fights++; R.tally.rounds += F.round; R.tally.foes += F.units.filter(u => u.side === 'foe' && u.dead).length;
-  if (n.k === 'boss') { R.stage = 'done'; return; } const pay = (n.k === 'vault' ? 45 : 30) + n.l * 3; R.gold += pay; R.paid = pay; R.stage = 'reward';
+  const n = here(R); for (const h of F.heroes) { R.hp[h.kind] = h.down ? Math.ceil(h.max * .3) : h.hp; if (h.down) R.tally.fell++; else mend(R, h.kind, Math.ceil(h.max * .2)); } R.potions = F.potions; R.next = {}; R.fresh = []; R.fight = null; R.tally.fights++; R.tally.rounds += F.round; R.tally.foes += F.units.filter(u => u.side === 'foe' && u.dead).length;
+  if (n.k === 'boss') { R.stage = 'done'; return; } const pay = (n.k === 'vault' ? 45 : 30) + n.l * 3; R.gold += pay; R.paid = pay; R.points += points(n.k); R.stage = 'reward';
   if (n.k === 'vault') { const L = Object.keys(GEAR).filter(k => !owned(R, k) && k !== n.find), first = n.find && !owned(R, n.find) ? n.find : null, M = L.filter(k => !first || GEAR[k].who !== GEAR[first].who), A = [first, pick(R, M.length ? M : L)]; if (!first) A[0] = pick(R, L.filter(k => k !== A[1])); R.offers = A.filter(Boolean).map(id => ({ k: 'find', id })); if (R.offers.length) return; }
-  const W = room(R), o = []; if (W.length) { const [who, slot] = pick(R, W); o.push({ k: 'plus', who, slot }); } o.push({ k: 'potion', n: 2 }); const hurt = WHO.reduce((s, k) => s + MAXHP[k] - R.hp[k], 0); o.push(hurt > 35 && dice(R) < .6 ? { k: 'salve' } : { k: 'gold', n: 45 }); R.offers = o;
+  const W = room(R), o = []; if (W.length) { const [who, slot] = pick(R, W); o.push({ k: 'plus', who, slot }); } o.push({ k: 'potion', n: 2 }); const hurt = WHO.reduce((s, k) => s + maxOf(R, k) - R.hp[k], 0); o.push(hurt > 35 && dice(R) < .6 ? { k: 'salve' } : { k: 'gold', n: 45 }); R.offers = o;
 }
-export function take(R, i) { const o = R.offers[i]; if (R.stage !== 'reward' || !o) return false; if (o.k === 'find') R.gear.push(o.id); else if (o.k === 'plus') improve(R, o.who, o.slot); else if (o.k === 'potion') R.potions += o.n; else if (o.k === 'gold') R.gold += o.n; else for (const k of WHO) mend(R, k, Math.ceil(MAXHP[k] * .35)); onward(R); return true; }
+export function take(R, i) { const o = R.offers[i]; if (R.stage !== 'reward' || !o) return false; if (o.k === 'find') R.gear.push(o.id); else if (o.k === 'plus') improve(R, o.who, o.slot); else if (o.k === 'potion') R.potions += o.n; else if (o.k === 'gold') R.gold += o.n; else for (const k of WHO) mend(R, k, Math.ceil(maxOf(R, k) * .35)); onward(R); return true; }
 export const lose = R => { R.fight = null; R.stage = 'lost'; };
 /** Only a run that is not grim can go back to just before the fight. */
 export const again = R => { if (R.stage !== 'lost' || R.grim) return false; R.stage = 'prep'; return true; };
 
 export const CAMP = {
-  rest: { n: 'Rest', d: 'Everybody heals half of their hit points.', f: R => { for (const k of WHO) mend(R, k, Math.ceil(MAXHP[k] / 2)); } },
-  pray: { n: 'Pray', d: 'Everybody heals a little, and the next fight begins with Bless.', f: R => { for (const k of WHO) mend(R, k, Math.ceil(MAXHP[k] * .15)); R.next.blessed = 1; } },
+  rest: { n: 'Rest', d: 'Everybody heals half of their hit points.', f: R => { for (const k of WHO) mend(R, k, Math.ceil(maxOf(R, k) / 2)); } },
+  pray: { n: 'Pray', d: 'Everybody heals a little, and the next fight begins with Bless.', f: R => { for (const k of WHO) mend(R, k, Math.ceil(maxOf(R, k) * .15)); R.next.blessed = 1; } },
   study: { n: 'Study', d: 'Corvin can cast every spell one more time in the next fight.', f: R => { R.next.casts = (R.next.casts || 0) + 1; } },
 };
 export function camp(R, k) { if (R.stage !== 'camp' || !CAMP[k]) return false; CAMP[k].f(R); onward(R); return true; }
@@ -86,7 +113,7 @@ export const TALES = {
     { n: 'Give a healing potion', no: R => R.potions ? '' : 'No potions', y: R => { R.potions--; return `The hand comes back with something wrapped in cloth. The party now has: ${better(R, 'w')}.`; } },
     { n: 'Bend the bars', p: 45, y: R => { R.gold += 50; return 'A thin woman climbs out, presses 50 gold pieces into the nearest hand and runs.'; }, x: R => { R.next.dread = 1; return 'The bars shriek. Far off, something answers. The next fight will be harder.'; } }, { n: 'Walk on', y: () => 'The hand is still moving when the party turns the corner.' }] },
   candles: { n: 'Nine Candles', d: 'Eight of them are burning. The ninth has never been lit. There is a dish for coins beside it.', o: [
-    { n: 'Put 35 gold in the dish', no: R => R.gold >= 35 ? '' : 'Not enough gold', y: R => { R.gold -= 35; for (const k of WHO) R.hp[k] = MAXHP[k]; return 'The flames stand up straight. Everybody is healed completely.'; } },
+    { n: 'Put 35 gold in the dish', no: R => R.gold >= 35 ? '' : 'Not enough gold', y: R => { R.gold -= 35; for (const k of WHO) R.hp[k] = maxOf(R, k); return 'The flames stand up straight. Everybody is healed completely.'; } },
     { n: 'Light the ninth candle', p: 50, y: R => `Something under the floor is pleased. The party now has: ${better(R)}.`, x: R => { R.next.dread = 1; return 'All nine go out together. The next fight will be harder.'; } }, { n: 'Leave the dark alone', y: () => 'Eight small lights grow smaller behind the party.' }] },
   tomb: { n: 'An Open Tomb', d: 'The lid has been pushed aside from within. A sword lies across an empty bed of dust.', o: [
     { n: 'Take what is there', p: 55, y: R => { R.gold += 25; return `Nobody comes to claim it. The party gains 25 gold, and now has: ${better(R, 'w')}.`; }, x: R => { all(R, -5); return 'The owner had only gone for a walk. Everybody loses 5 hit points before it lies down again.'; } },
@@ -96,4 +123,4 @@ export const TALES = {
 export function choose(R, i) { const o = R.stage === 'event' && !R.tale.said && TALES[R.tale.id].o[i]; if (!o || o.no?.(R)) return false; const ok = o.p === undefined || dice(R) * 100 < o.p; R.tale.said = (ok ? o.y : o.x)(R); R.tale.ok = ok; return true; }
 
 /** A run read back from a save, or null if it cannot be used. Anything a later version adds must get its default here. */
-export function load(text) { try { const R = JSON.parse(text); if (!R || R.v !== 1 || !R.map || !R.hp) return null; R.next ||= {}; R.offers ||= []; R.tally ||= { fights: 0, foes: 0, rounds: 0, fell: 0 }; R.gear = R.gear.filter(k => GEAR[k]); if (R.stage === 'fight' && !R.fight) R.stage = 'prep'; return R; } catch { return null; } }
+export function load(text) { try { const R = JSON.parse(text); if (!R || R.v !== 1 || !R.map || !R.hp) return null; R.next ||= {}; R.offers ||= []; R.tally ||= { fights: 0, foes: 0, rounds: 0, fell: 0 }; R.gear = R.gear.filter(k => GEAR[k]); if (!R.talents) { /* begun before version 2.1.0 */ R.talents = []; R.fresh = []; R.points = 2 * R.tally.fights + (R.stage === 'done' ? -2 : 0); } R.talents = R.talents.filter(t => TALENTS[t]); if (R.stage === 'fight' && !R.fight) R.stage = 'prep'; return R; } catch { return null; } }
