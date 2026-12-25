@@ -6,7 +6,8 @@ import { portrait, foeFace } from './icons.js';
 import { LORE, TRAITS, traitsOf, plural, range } from './lore.js';
 import { clamp, dist } from './util.js';
 import { S } from './audio.js';
-import { PLIGHT, SPELL, SKILL } from './tips.js';
+import { PLIGHT } from './tips.js';
+import { METHODS, methodOf } from './methods.js';
 
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const GOLD = '#f0cf8e', RED = '#ff7a4a', FOE = '#d8432c';
@@ -31,15 +32,14 @@ export const BattleUI = {
   },
   /** The top row of the panel at the bottom of the screen. It is always there and always the same height: what can be ordered in a turn, the rules that somebody follows in a free-flowing fight, and whatever there is to pick up. */
   cmd() {
-    const g = this.g, C = $('#cmd'), a = g.lead, T = g.turns; if (!a || !g.world) return; const L = this.lootText(), s = g.ready, n = s?.t === 'spell' ? g.casts(a, s.id) : 0, m = g.mover, spells = !!a.st.slots?.length, free = g.mode === 'free', my = !!T && m === a;
-    const key = [a.id, g.mode, g.aim, s?.id, n, L, g.paused, !!g.fight, T && [T.cur?.id, T.phase, T.acted, T.swings, T.auto, !!a.act], !!a.order, a.queue?.length, g.hold, g.party.length, spells, ...(free ? Object.keys(RULES).map(k => g.ruleOf(a, k)) : [])].join('|'); if (this.cmdK === key) { this.steps(); return; } this.cmdK = key; C.innerHTML = '';
+    const g = this.g, C = $('#cmd'), a = g.lead, T = g.turns; if (!a || !g.world) return; const L = this.lootText(), way = METHODS[methodOf(a.ch)].n, m = g.mover, spells = !!a.st.slots?.length, free = g.mode === 'free', my = !!T && m === a;
+    const key = [a.id, g.mode, g.aim, way, L, g.paused, !!g.fight, T && [T.cur?.id, T.phase, T.acted, T.swings, T.auto, !!a.act], !!a.order, a.queue?.length, g.hold, g.party.length, spells, ...(free ? Object.keys(RULES).map(k => g.ruleOf(a, k)) : [])].join('|'); if (this.cmdK === key) { this.steps(); return; } this.cmdK = key; C.innerHTML = '';
     const side = c => { const d = document.createElement('div'); d.className = c; C.append(d); return d; }, l = side('l'), r = side('r'), add = (to, h, f, c = '', tip = '') => { const b = document.createElement('button'); b.className = c; b.innerHTML = h; b.onclick = () => { S.click(); b.blur(); f(); this.dirty = true; }; if (tip) b._tip = () => tip; to.append(b); return b; }, say = (to, h) => { const e = document.createElement('p'); e.innerHTML = h; to.append(e); }, aim = k => () => { g.aim = g.aim === k ? null : k; };
     if (T) {
       if (my) {
         const left = !T.acted, hit = g.mayStrike(a), dis = (b, off) => { b.disabled = off; return b; };
         dis(add(l, 'Move', aim('move'), g.aim === 'move' ? 'on' : '', '<b>Move</b><p>The outline on the floor shows how far you can still go. Click anywhere inside it. You can move before you act, afterwards, or a little of each.</p>'), T.left <= 0).id = 'mv';
-        dis(add(l, T.acted && T.swings > 0 ? `Attack <u>${T.swings}</u>` : 'Attack', aim('attack'), g.aim === 'attack' ? 'on' : '', `<b>Attack</b><p>Click this and then an enemy, or simply click the enemy. ${esc(a.name)} walks up to it first if that is needed.</p><p>${T.acted && T.swings > 0 ? 'There are blows left this turn, and you can choose a new target for them.' : 'This uses the one action of the turn.'}</p>`), !hit);
-        if (s) { const nm = esc(SPELLS[s.id]?.n || SKILLS[s.id].n), wait = a[s.id + 'Cd'] > 0; dis(add(l, `${nm}${s.t === 'spell' ? ` <u>${n === Infinity ? '∞' : n}</u>` : ''}`, () => { if (g.needsTarget(s)) g.aim = g.aim === 'use' ? null : 'use'; else g.useReady(); }, 'nm' + (g.aim === 'use' ? ' on' : ''), `<b>${nm}</b><p>${esc((SPELL[s.id] || SKILL[s.id]).slice(0, 2).join(' '))}</p><p>${wait ? 'It is not ready yet.' : 'This uses the one action of the turn.'}</p><p class="sub">Choose another from the bar below.</p>`), !left || wait || (s.t === 'spell' && !n)); }
+        dis(add(l, `Attack: ${way}${T.acted && T.swings > 0 ? ` <u>${T.swings}</u>` : ''}`, aim('attack'), g.aim === 'attack' ? 'on' : '', `<b>Attack</b><p>Click this and then an enemy, or simply click the enemy. ${esc(a.name)} walks up to it first if that is needed.</p><p>The blow is the one chosen under "Attack style" in the bar below. Press Z to change it.</p><p>${T.acted && T.swings > 0 ? 'There are blows left this turn, and you can choose a new target for them.' : 'This uses the one action of the turn.'}</p>`), !hit);
         dis(add(l, 'Defend <kbd>F</kbd>', () => g.defend(), '', `<b>Defend</b><p>${esc(a.name)} stands on guard, and armour class is 4 better until their next turn begins.</p><p>This uses the one action and ends the turn, so move first.</p>`), !left || !!a.act).id = 'df';
         const p = document.createElement('div'); p.className = 'left'; p.innerHTML = `<span class="mv"><s></s><i></i></span><span class="ac${left || T.swings > 0 ? '' : ' no'}">${left ? 'Action ready' : T.swings > 0 ? 'Blows left' : 'Action used'}</span>`; p._tip = () => `<b>This turn</b><p>${esc(a.name)} has ${g.turnText(a)}.</p><p>A turn is one move and one action. An action is an attack, a spell, a skill or "Defend". Drinking one potion takes no action.</p>`; r.append(p);
         add(r, 'Decide for me', () => g.handOver(), 'dim', `<b>Decide for me</b><p>${esc(a.name)} chooses what to do with the rest of this turn.</p>`); add(r, 'End turn <kbd>Space</kbd>', () => g.endTurn(), 'go' + (!left && T.swings < 1 ? ' glow' : ''), '<b>End turn</b><p>The next in line then takes their turn. Anything you have not used is lost.</p>');
