@@ -11,8 +11,10 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request replaces its earlier run. On main each commit has
+# its own group, so a later push never cancels the release of an earlier one.
 concurrency:
-  group: tests-${{ github.workflow }}-${{ github.ref }}
+  group: tests-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:
