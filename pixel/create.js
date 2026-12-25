@@ -123,7 +123,7 @@ function ground() {
 /** The two lines under the figure. A class guessed from the dice is never given as if it had been chosen. */
 export function caption() {
   if (!C.cls || !C.step && !settled()) return ['Who will it be?', 'Choose a class next'];
-  if (!C.step && !C.mine) return [`Suits a ${CLASSES[C.cls].name.toLowerCase()}`, 'Choose a class next'];
+  if (!C.step && !C.mine) return [`Suits a ${CLASSES[C.cls].name.toLowerCase()} best`, 'Choose a class next'];
   if (C.step === 2 && C.name) return [C.name, `${RACES[C.race].name} ${CLASSES[C.cls].name.toLowerCase()}`];
   return [CLASSES[C.cls].name, C.mine ? RACES[C.race].name : `Or ${touch ? 'tap' : 'click'} any class`];
 }
@@ -172,7 +172,7 @@ function drawDice() {
   else {
     const L = suits(C.race, A).map(c => CLASSES[c].name.toLowerCase()), n = ABILITIES.reduce((s, k) => s + A[k], 0);
     const praise = n >= 84 ? 'Remarkable dice!' : n >= 77 ? 'Good dice.' : n >= 68 ? 'Fair dice.' : 'Poor dice.';
-    const suit = `Good enough for ${L.length === Object.keys(CLASSES).length ? 'any class' : and(L)}.`, both = `${praise} ${suit}`;
+    const suit = `Suits ${L.length === Object.keys(CLASSES).length ? 'any class' : 'a ' + or(L)}.`, both = `${praise} ${suit}`;
     mid(m, 209, L.length ? tw(both) < WIDE - 6 ? both : suit : `${praise} They do not suit any class.`, L.length ? '#ffe9a0' : BAD);
     mid(m, 221, C.pick ? `${touch ? 'Tap' : 'Click'} another score to exchange it with ${ABILITY_NAME[C.pick]}.` : `To exchange two scores, ${touch ? 'tap' : 'click'} one and then the other.`, C.pick ? CR : DIM);
   }
@@ -180,6 +180,7 @@ function drawDice() {
   if (wait && Math.floor(ui.now / 420) % 2) { rect(X0 + 1, 237, 114, 1, GOLD); rect(X0 + 1, 261, 114, 1, GOLD); }
   wideButton(X1 - 132, 238, 132, 'Choose race and class', () => goTo(1), !!done);
 }
+const or = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' or ' + L.at(-1) : L[0];
 const and = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L.at(-1) : L[0];
 function drawClass() {
   const A = adjusted(C.race, C.ab), races = Object.keys(RACES);

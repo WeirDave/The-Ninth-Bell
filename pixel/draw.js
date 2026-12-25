@@ -37,7 +37,7 @@ export function icon(k, x, y, size = 1) { if (!icons[k]) { const c = icons[k] = 
 /** What the party wears, which decides how they look. Set from the run whenever it changes. */
 export const worn = { gear: [], plus: {} }; const ARM = { brannoc: ['c', 'w'], wren: ['m', 'm'], isaude: ['n', 'm'], corvin: ['l', 'l'] }, SHINE = [, ['b8d8f0', 'ffffff'], ['58c8f8', 'e8fcff'], ['ffc840', 'fff8c0']], TINT = {}; for (const k in ARM) for (let i = 1; i < 4; i++) TINT[k + i] = { [ARM[k][0]]: SHINE[i][0], [ARM[k][1]]: SHINE[i][k === 'wren' || k === 'corvin' ? 0 : 1] };
 /** The two letters of each picture that the weapon is drawn with. */
-const EDGE = { brannoc: ['c', 'w'], axe: ['m', 'n'], vigil: ['w', 'c'], shield: ['w', 'm'], longbow: ['y', 'T'], blades: ['c', 'w'], isaude: ['n', 'm'], sunstaff: ['y', 'F'], corvin: ['l', 'l'], orb: ['v', 'V'], wren: ['m', 'm'], knives: ['w', 'm'], rapier: ['w', 'm'] };
+const EDGE = { brannoc: ['c', 'w'], axe: ['m', 'n'], vigil: ['c', 'c'], shield: ['w', 'm'], longbow: ['y', 'T'], blades: ['c', 'w'], isaude: ['n', 'm'], sunstaff: ['y', 'F'], corvin: ['l', 'l'], orb: ['v', 'V'], wren: ['m', 'm'], knives: ['w', 'm'], rapier: ['w', 'm'] };
 /** Members of a party have no picture of their own in art.js. `dress` puts their looks, their build and what they carry together under their id. */
 const bodies = {}, bodyPal = {}; export function dress(m) {
   const look = LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length], [a, b] = EDGE[look.spr], pal = { ...look.pal }, G = m.finds.map(k => GEAR[k]), arm = G.find(q => q.slot), n = Math.min(3, m.plus.w);

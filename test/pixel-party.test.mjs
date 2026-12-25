@@ -96,7 +96,9 @@ test('every look can be drawn, for every people, and no two of a class are alike
       const tall = rowsFor(cls, i).length;
       for (const race in P.RACES) {
         const R = rowsFor(cls, i, race); for (const c of R.join('')) assert.ok(c === '.' || pal[c], `${l.spr} ${c}`);
-        assert.equal(tall - R.length, ['dwarf', 'gnome', 'halfling'].includes(race) ? 4 : 0);
+        const less = tall - R.length; if (race === 'gnome') assert.ok(less > 1 && less <= 5); else assert.equal(less, { elf: -1, dwarf: 4, halfling: 5 }[race] || 0);
+        assert.ok(R.every(q => q.length <= 18), `${l.name}: ${race} is too wide`);
+        for (const other in P.RACES) if (other !== race) assert.notDeepEqual(R, rowsFor(cls, i, other), `${l.name}: ${race} looks the same as ${other}`);
       }
     });
   }

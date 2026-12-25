@@ -41,7 +41,7 @@ Everybody can move and take one action each turn. The game goes from one charact
 
 The game is saved after every action, including in the middle of a fight. There is one saved game at a time. A run saved in version 2.0.0 or 2.1.0 can be finished with "A run from an earlier version" on the title screen.
 
-The title screen has three settings: "When everybody falls" ("Try again, or go home" by default, or "The game is over"), "Speed of the fights" ("Normal" by default), and "Sound" ("On" by default).
+The title screen has three settings: "When everybody falls" ("Try again, or go home" by default, or "The game is over"), "Speed of the fights" ("Normal" by default), and "Sound" ("On" by default). "Saved game" on the same screen has "Delete", which asks once more before it deletes anything.
 
 ## The 3D version
 

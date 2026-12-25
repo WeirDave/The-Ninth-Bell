@@ -242,3 +242,12 @@ test('a new character has no class until one is chosen, and no words leave the s
   }
   assert.deepEqual(over, []);
 });
+
+test('a saved game can be deleted from the title, after asking once more', async () => {
+  const { drawTitle } = await import('../pixel/screens.js'), S = game('mage', 100), gone = [];
+  const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = y => ui.hot.findLast(b => b.y === y - 3 && b.w === 260);
+  const draw = () => { ui.now += 100; ui.hot = []; drawTitle(G); };
+  draw(); row(223).fn(); draw(); assert.deepEqual(gone, [], 'one click deletes nothing');
+  ui.now += 5000; draw(); row(223).fn(); draw(); assert.deepEqual(gone, [], 'and it forgets that it was asked'); row(223).fn(); assert.deepEqual(gone, [false]);
+  draw(); assert.equal(row(223), undefined, 'nothing is left to delete'); assert.deepEqual(over, []);
+});

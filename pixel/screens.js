@@ -8,7 +8,7 @@ import { SFX, sound } from './sound.js';
 const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, speed: 0, grim: false, runs: 0, done: 0 };
 try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; } catch { /* defaults */ } sound.mute = opt.mute;
 export const keepOpt = () => { try { localStorage.setItem(KEY, JSON.stringify(opt)); } catch { /* private window */ } };
-let sure = 0, counted = null;
+let sure = 0, drop = null, counted = null;
 
 /** Whether the talent trees cover the screen. Called without a value, it switches them. */
 let growing = false; export const tree = (v = !growing) => { const was = growing; tree.open = growing = v; if (was !== v) SFX.tick(); return was; };
@@ -27,9 +27,15 @@ export function drawTitle(G) {
   if (live) { wideButton(W / 2 - 112, 144, 108, 'Continue', () => { SFX.bell(); sure = 0; G.resume(); }); mid(W / 2 - 58, 170, S.depth ? `${S.levels[S.depth]?.name || 'Below'}` : 'In Vessen', DIM); }
   wideButton(x, 144, 108, live && on ? 'Yes, start again' : 'New game', () => { if (live && !on) { sure = ui.now; SFX.no(); return; } sure = 0; SFX.bell(); G.create(); }); if (live && on) mid(x + 54, 170, 'The saved game will be lost', '#ff9a7a');
   const row = (y, n, v, f) => { const h = inBox({ x: 110, y: y - 3, w: 260, h: 13 }); text(116, y, n, h ? CR : DIM); right(364, y, v, h ? GOLD : OR); button(110, y - 3, 260, 13, () => { SFX.tick(); f(); keepOpt(); }); };
-  row(186, 'When everybody falls', opt.grim ? 'The game is over' : 'Try again, or go home', () => { opt.grim = !opt.grim; }); row(200, 'Speed of the fights', ['Normal', 'Fast', 'Very fast'][opt.speed], () => { opt.speed = (opt.speed + 1) % 3; }); row(214, 'Sound', opt.mute ? 'Off' : 'On', () => { sound.mute = opt.mute = !opt.mute; });
-  if (run) row(228, 'A run from an earlier version', 'Finish it', () => G.resume(true)); if (live && S.grim !== opt.grim) mid(W / 2, 243, 'The first setting counts from the next new game.', '#6c6078');
-  mid(W / 2, 256, `Games begun: ${opt.runs}   Finished: ${opt.done}`, '#6c6078');
+  // Deleting asks once more, in the same place, and forgets that it was asked after four seconds.
+  const asked = k => drop?.k === k && ui.now - drop.t < 4000, erase = k => { if (!asked(k)) { drop = { k, t: ui.now }; SFX.no(); return; } drop = null; sure = 0; G.erase(k === 'run'); };
+  row(184, 'When everybody falls', opt.grim ? 'The game is over' : 'Try again, or go home', () => { opt.grim = !opt.grim; }); row(197, 'Speed of the fights', ['Normal', 'Fast', 'Very fast'][opt.speed], () => { opt.speed = (opt.speed + 1) % 3; }); row(210, 'Sound', opt.mute ? 'Off' : 'On', () => { sound.mute = opt.mute = !opt.mute; });
+  if (S) row(223, 'Saved game', asked('saga') ? 'Click again to delete it' : 'Delete', () => erase('saga'));
+  if (run) {
+    row(236, 'A run from an earlier version', asked('run') ? 'Click again to delete it' : 'Delete', () => erase('run'));
+    if (!asked('run')) { const h = inBox({ x: 260, y: 233, w: 60, h: 13 }); right(318, 236, 'Finish it', h ? GOLD : OR); button(260, 233, 60, 13, () => { SFX.tick(); G.resume(true); }); }
+  }
+  mid(W / 2, 256, live && S.grim !== opt.grim ? '"When everybody falls" counts from the next new game.' : `Games begun: ${opt.runs}   Finished: ${opt.done}`, '#6c6078');
 }
 const X = n => 34 + n.l * 51.5, Y = n => 50 + n.lane * 34;
 const BRIEF = { fight: 'Crypt', vault: 'Vault', camp: 'Camp', smith: 'Smith', event: 'Unknown', boss: 'Prior Aldous' }, GAIN = { fight: 'Win: choose 1 of 3 rewards', vault: '', camp: 'Heal, pray or study', smith: 'Buy better gear and potions', event: 'Decide what to do, and take a chance', boss: 'Defeat him to end the ringing' };
