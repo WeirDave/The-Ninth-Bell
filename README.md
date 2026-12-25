@@ -1,0 +1,34 @@
+# The Ninth Bell
+
+A single-player campaign played by AD&D 2nd Edition rules, in real time, with an isometric 3D view.
+
+**To play:** double-click `Play The Ninth Bell.bat`. It opens full screen in its own window. Alt+F4 closes it. No internet connection is needed.
+
+The launcher keeps saved games in `%LOCALAPPDATA%\TheNinthBell`. Opening `The Ninth Bell.html` directly in a browser also works, but that browser keeps its own separate saves.
+
+"Graphics" under "Settings" offers High and Ultra. The default is Ultra, which draws at a higher resolution than the screen and uses sharper shadows. High matches the resolution of the screen and runs faster.
+
+Fights can be played in two ways. The choice is made with "Fights" when a new game begins, and can be changed under "Settings" whenever no fight is going on. Turn-based is the default, and games saved before the choice existed load as turn-based.
+
+- **Turn-based.** Everybody rolls a ten-sided die for initiative at the start of each round, and the lowest total goes first. A turn is one move and one action, and one potion can be drunk as well. The outline on the floor shows how far a character can go. "Defend" (F) uses the action and ends the turn, and improves armour class by 4 until that character's next turn. Space ends the turn, and "Decide for me" lets the character choose.
+- **Free-flowing.** The fight runs without stopping. One character is commanded directly, and the others follow the rules in the row above the bar: "Attacks", "Position", "Spells" and "Potions". Space pauses the game, and orders can then be given one by one. Hold Shift to add another order after the first. "Settings" has four optional pauses, for when enemies attack, someone is badly hurt, someone is waiting for an order, or an enemy prepares a dangerous attack. All four are off by default.
+
+Press F1, F2 or F3, or click a portrait, to choose who to command. After a fight, press E to pick up everything nearby. Mages have two cantrips that never run out.
+
+The Undercroft and the Ossuary each contain three hand-made encounters, and the mines and the Foundry contain two each. Some choices need an ability check; the number needed on a d20 is shown beside the choice, and the most able member of the party makes the roll. Outcomes are listed in the Journal under "What you have done". In games saved before these encounters were added, they appear only on levels that have not been visited yet.
+
+The first arrival in Vessen opens with a view of the whole town. Any key or click skips it. The town itself is laid out and modelled in `src/town.js`.
+
+The Undercroft is furnished and modelled in `src/crypt.js`: burial walls, shelves of urns, and rooms that each had a use. In a saved game that has already visited the Undercroft, the walls, stone and light are the new ones, but the rooms keep the layout they had.
+
+The Ossuary is furnished and modelled in `src/ossuary.js`, with the same tools: bone walls, pillars and chandeliers, and rooms where the monks cleaned, sorted, recorded and prayed over the dead. The same rule holds for a saved game that has already visited it.
+
+The mines, the Foundry and the bell are furnished in `src/mine.js` and `src/forge.js`. A level that a saved game has already visited keeps its layout.
+
+The floor turns red where a dangerous attack is about to land. Characters choose a talent at levels 3, 5, 7 and 9, with the "Choose a talent" button beside the portrait. Resting in a dungeon makes a camp, where companions tell their stories, and what is said there changes the ending. "Settings" also has "Text size" (Normal by default) and "Camera shake" (On by default).
+
+When a character notices something, a mark appears over their head and a notice appears near the middle of the screen. Click the notice to dismiss it. Hold Space and drag with the left mouse button to move the view. A tap of Space still ends the turn, or pauses. The log at the lower left shows the last three lines. Turn the mouse wheel over it to look back.
+
+## Changing the game
+
+Source is in `src/`. With Node installed: `npm install`, then `npm run build` writes `The Ninth Bell.html`, `npm run serve` starts a development server, and `npm test` checks the rules, the level generator and every path through the encounters, which are written in `src/scenes.js` and `src/deep.js`. Turn-based fights are in `src/turns.js`. Boss fights and enemy tactics are in `src/tactics.js`, talents in `src/talents.js`, camps and the epilogue in `src/camp.js`, and the look of spells in `src/magic.js`. People, armour and clothes are modelled in `src/figure.js` and `src/face.js`, monsters in `src/beast.js`, and the way they stand and strike is in `src/stance.js`.

@@ -1,0 +1,3 @@
+{ "version": "0.0.1", "configurations": [
+  { "name": "ninthbell", "runtimeExecutable": "node", "runtimeArgs": ["build/serve.mjs", "5190"], "port": 5190 },
+  { "name": "ninthbell-test", "runtimeExecutable": "node", "runtimeArgs": ["build/serve.mjs", "5191"], "port": 5191 } ] }

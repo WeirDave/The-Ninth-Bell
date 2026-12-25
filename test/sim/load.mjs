@@ -1,0 +1,14 @@
+// Builds the game for Node with a fake DOM and a virtual clock.
+import esbuild from 'esbuild'; import path from 'node:path'; import fs from 'node:fs'; import os from 'node:os'; import { pathToFileURL, fileURLToPath } from 'node:url';
+const here = path.dirname(fileURLToPath(import.meta.url)), noop = () => {};
+export const clock = { t: 0, q: [], run(dt) { this.t += dt * 1000; for (let n = 0; n < 500; n++) { const i = this.q.findIndex(e => e.at <= this.t); if (i < 0) return; const e = this.q.splice(i, 1)[0]; e.f(...e.a); } } };
+export async function load() {
+  const out = path.join(os.tmpdir(), `ninthbell-sim-${process.pid}.mjs`);
+  await esbuild.build({ entryPoints: [path.join(here, 'entry.js')], bundle: true, format: 'esm', outfile: out, logLevel: 'error', sourcemap: 'inline', plugins: [{ name: 'shim', setup(b) { b.onResolve({ filter: /^three$/ }, a => ({ path: a.importer.endsWith('shim-three.js') ? path.join(here, '../../node_modules/three/build/three.module.js') : path.join(here, 'shim-three.js') })); b.onResolve({ filter: /^real-three$/ }, () => ({ path: path.join(here, '../../node_modules/three/build/three.module.js') })); b.onResolve({ filter: /examples\/jsm/ }, () => ({ path: path.join(here, 'shim-pass.js') })); } }] });
+  const el = () => ({ style: {}, classList: { add: noop, remove: noop, toggle: noop }, appendChild: noop, append: noop, remove: noop, addEventListener: noop, set textContent(v) {}, getContext: () => null });
+  const store = {}; Object.assign(globalThis, { window: globalThis, innerWidth: 1600, innerHeight: 900, devicePixelRatio: 1, addEventListener: noop, document: { getElementById: el, createElement: el }, localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } } });
+  const m = await import(pathToFileURL(out).href); fs.unlinkSync(out);
+  globalThis.setTimeout = (f, ms = 0, ...a) => { clock.q.push({ at: clock.t + ms, f, a }); return 0; }; globalThis.clearTimeout = noop; return m;
+}
+/** A UI that records what it is told and never blocks. */
+export function fakeUI() { const h = { logs: [], errors: [], modal: () => false, fade: (t, f) => f(), endFade: noop, dialog: noop, log(s, c) { this.logs.push(s); this.onlog?.(s, c); }, open(p) { this.last = p; }, ending(k, d) { this.ended = 1; d(); }, identify(f) { const i = this.g.pack.find(i => !i.known); if (i) f(i); } }; return new Proxy(h, { get: (o, k) => k in o ? o[k] : noop, set: (o, k, v) => { o[k] = v; return true; } }); }

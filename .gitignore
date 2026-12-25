@@ -1,0 +1,17 @@
+# Dependencies (restored with npm install)
+node_modules/
+
+# Local Claude Code settings
+.claude/*
+!.claude/launch.json
+
+# Logs and temporary files
+*.log
+*.tmp
+*.tmp.*
+
+# Operating system files and Dropbox conflicts
+.DS_Store
+Thumbs.db
+desktop.ini
+*conflicted copy*
