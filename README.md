@@ -25,13 +25,13 @@ The Ossuary is furnished and modelled in `src/ossuary.js`, with the same tools: 
 
 The mines, the Foundry and the bell are furnished in `src/mine.js` and `src/forge.js`. A level that a saved game has already visited keeps its layout.
 
-The floor turns red where a dangerous attack is about to land. Characters choose a talent at levels 3, 5, 7 and 9, with the "Choose a talent" button beside the portrait. Resting in a dungeon makes a camp, where companions tell their stories, and what is said there changes the ending. "Settings" also has "Text size" (Normal by default) and "Camera shake" (On by default).
+The floor turns red where a dangerous attack is about to land. Characters choose a talent at levels 3, 5, 7 and 9, with the "Choose a talent" button beside the portrait. Resting in a dungeon makes a camp, where companions tell their stories, and what is said there changes the ending. "Settings" also has "Text size" (Normal by default), "Dungeon mist" (Off, Light or Heavy; Light by default) and "Camera shake" (On by default). The mist is only for looks and changes no rule.
 
 When a character notices something, a mark appears over their head and a notice appears near the middle of the screen. Click the notice to dismiss it. Hold Space and drag with the left mouse button to move the view. A tap of Space still ends the turn, or pauses. The log at the lower left shows the last three lines. Turn the mouse wheel over it to look back.
 
 ## Changing the game
 
-Source is in `src/`. With Node installed: `npm install`, then `npm run build` writes `The Ninth Bell.html`, `npm run serve` starts a development server, and `npm test` checks the rules, the level generator and every path through the encounters, which are written in `src/scenes.js` and `src/deep.js`. Turn-based fights are in `src/turns.js`. Boss fights and enemy tactics are in `src/tactics.js`, talents in `src/talents.js`, camps and the epilogue in `src/camp.js`, and the look of spells in `src/magic.js`. People, armour and clothes are modelled in `src/figure.js` and `src/face.js`, monsters in `src/beast.js`, and the way they stand and strike is in `src/stance.js`.
+Source is in `src/`. With Node installed: `npm install`, then `npm run build` writes `The Ninth Bell.html`, `npm run serve` starts a development server, and `npm test` checks the rules, the level generator and every path through the encounters, which are written in `src/scenes.js` and `src/deep.js`. Turn-based fights are in `src/turns.js`. Boss fights and enemy tactics are in `src/tactics.js`, talents in `src/talents.js`, camps and the epilogue in `src/camp.js`, the look of spells in `src/magic.js`, and the mist, dust and heat of each level in `src/mist.js`. People, armour and clothes are modelled in `src/figure.js` and `src/face.js`, monsters in `src/beast.js`, and the way they stand and strike is in `src/stance.js`.
 
 `npm run build` also writes `THIRD-PARTY-NOTICES.txt` from the licenses of the installed packages, and puts the same text at the end of the built game.
 
