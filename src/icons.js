@@ -1,6 +1,6 @@
 // Small offscreen renders of real models, used for item icons and portraits.
 import * as THREE from 'three';
-import { Builder, Rig, charSpec, mat, weaponParts, loft, box, sph, cyl, torus, cone } from './models.js';
+import { Builder, Rig, charSpec, mat, weaponParts, loft, box, sph, cyl, torus } from './models.js';
 import { propMaterial, makeEnv } from './gfx.js';
 import { BASES, POTIONS } from './items.js';
 import { MONSTERS } from './data.js';

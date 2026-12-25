@@ -8,73 +8,13 @@ import { figure, METAL } from './figure.js';
 import { FACES } from './face.js';
 import { ghoul, troll, ogre, gnoll, quad, spider, paw } from './beast.js';
 import { tube, sheet } from './sculpt.js';
+import { Builder, mat, memo, box, sph, cyl, cone, torus, loft } from './builder.js';
+export * from './builder.js';
 import { body, armsOf, secondHand, hold, cadence, streak } from './stance.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), C = new THREE.Color(), M4 = new THREE.Matrix4(), NM = new THREE.Matrix3(), Q = new THREE.Quaternion(), E = new THREE.Euler();
-export const mat = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
-export const PAT = { none: 0, mail: 1, wood: 2, stone: 3, cloth: 4 };
-/** A typed array with room for `need` values, holding what `a` held. */
-const grown = (a, need) => { if (need <= a.length) return a; const b = new a.constructor(Math.max(need, a.length * 2)); b.set(a); return b; };
-/** Gathers many small shapes into one geometry. With `skin`, every vertex also follows the bones it is given. */
-export class Builder {
-  constructor(skin = false) {
-    this.skin = skin; this.count = 0; this.ni = 0; // vertices and indices so far
-    this.p = new Float32Array(1536); this.n = new Float32Array(1536); this.c = new Float32Array(1536); this.m = new Float32Array(2048); this.idx = new Uint32Array(3072);
-    if (skin) { this.si = new Uint16Array(2048); this.sw = new Float32Array(2048); }
-  }
-  /** mr = [metal, rough, emissive, pattern]; bone = index or fn(x,y,z) => [i0,i1,w1] or [i0,i1,i2,w1,w2]. */
-  add(geo, matrix, col, mr = [0, .85, 0, 0], bone = 0) {
-    const mm = matrix || M4.identity(), e = mm.elements, q = NM.getNormalMatrix(mm).elements, flip = mm.determinant() < 0; C.set(col);
-    const N = geo.attributes.position.count, P = geo.attributes.position.array, R = geo.attributes.normal.array, T = geo.attributes.tint?.array, base = this.count, end = base + N;
-    const p = this.p = grown(this.p, end * 3), n = this.n = grown(this.n, end * 3), c = this.c = grown(this.c, end * 3), m = this.m = grown(this.m, end * 4);
-    const cr = C.r, cg = C.g, cb = C.b, m0 = mr[0], m1 = mr[1], m2 = mr[2] || 0, m3 = mr[3] || 0, { skin } = this, bend = typeof bone === 'function';
-    if (skin) { this.si = grown(this.si, end * 4); this.sw = grown(this.sw, end * 4); }
-    const { si, sw } = this;
-    // The arithmetic is that of Vector3.applyMatrix4, applyMatrix3 and normalize, written out for speed.
-    for (let i = 0, a = 0, o = base * 3, u = base * 4; i < N; i++, a += 3, o += 3, u += 4) {
-      const X = P[a], Y = P[a + 1], Z = P[a + 2], w = 1 / (e[3] * X + e[7] * Y + e[11] * Z + e[15]);
-      const x = (e[0] * X + e[4] * Y + e[8] * Z + e[12]) * w, y = (e[1] * X + e[5] * Y + e[9] * Z + e[13]) * w, z = (e[2] * X + e[6] * Y + e[10] * Z + e[14]) * w;
-      p[o] = x; p[o + 1] = y; p[o + 2] = z;
-      const A = R[a], B = R[a + 1], D = R[a + 2], nx = q[0] * A + q[3] * B + q[6] * D, ny = q[1] * A + q[4] * B + q[7] * D, nz = q[2] * A + q[5] * B + q[8] * D, k = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
-      n[o] = nx * k; n[o + 1] = ny * k; n[o + 2] = nz * k;
-      if (T) { c[o] = cr * T[a]; c[o + 1] = cg * T[a + 1]; c[o + 2] = cb * T[a + 2]; } else { c[o] = cr; c[o + 1] = cg; c[o + 2] = cb; }
-      m[u] = m0; m[u + 1] = m1; m[u + 2] = m2; m[u + 3] = m3;
-      if (!skin) continue;
-      if (!bend) { si[u] = bone; sw[u] = 1; continue; }
-      const b = bone(x, y, z); si[u] = b[0]; si[u + 1] = b[1];
-      if (b.length > 3) { si[u + 2] = b[2]; sw[u] = 1 - b[3] - b[4]; sw[u + 1] = b[3]; sw[u + 2] = b[4]; } else { sw[u] = 1 - b[2]; sw[u + 1] = b[2]; }
-    }
-    // A mirrored shape is wound the other way, so that its faces still point outwards.
-    const from = geo.index?.array, L = from ? from.length : N, idx = this.idx = grown(this.idx, this.ni + L), s1 = flip ? 2 : 1, s2 = flip ? 1 : 2;
-    for (let i = 0, o = this.ni; i < L; i += 3, o += 3) { idx[o] = base + (from ? from[i] : i); idx[o + 1] = base + (from ? from[i + s1] : i + s1); idx[o + 2] = base + (from ? from[i + s2] : i + s2); }
-    this.count = end; this.ni += L; return this;
-  }
-  geometry() {
-    const g = new THREE.BufferGeometry(), put = (k, a, size) => g.setAttribute(k, new THREE.BufferAttribute(a.slice(0, this.count * size), size));
-    put('position', this.p, 3); put('normal', this.n, 3); put('color', this.c, 3); put('aMR', this.m, 4); if (this.skin) { put('skinIndex', this.si, 4); put('skinWeight', this.sw, 4); }
-    const idx = this.idx.subarray(0, this.ni); g.setIndex(new THREE.BufferAttribute(this.count > 65535 ? idx.slice() : new Uint16Array(idx), 1)); return g;
-  }
-}
-// ---- primitive helpers -----------------------------------------------------------
-const gc = {}; const memo = (k, f) => gc[k] || (gc[k] = f());
-export const box = () => memo('box', () => new THREE.BoxGeometry(1, 1, 1));
-export const sph = (w = 12, h = 9) => memo('s' + w + h, () => new THREE.SphereGeometry(1, w, h));
-export const cyl = (rt = 1, rb = 1, s = 10, open = false) => memo(`c${rt},${rb},${s},${open}`, () => new THREE.CylinderGeometry(rt, rb, 1, s, 1, open));
-export const cone = (s = 8) => memo('k' + s, () => new THREE.ConeGeometry(1, 1, s));
-export const torus = (t = .2, a = Math.PI * 2) => memo('t' + t + a, () => new THREE.TorusGeometry(1, t, 6, a > 6.2 && t < .05 ? 48 : 18, a));
-export const rock = (seed = 0) => memo('r' + seed, () => { const g = new THREE.IcosahedronGeometry(1, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + .32 * Math.sin(x * 3.1 + seed * 2) * Math.cos(y * 2.7 + seed) + .2 * Math.sin(z * 4 + seed * 3); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return g; });
-/** Loft elliptical rings [y, rx, rz, cx, cz] into a closed tube. */
-export function loft(rings, seg = 12, cap = true, arc = Math.PI * 2, a0 = 0) {
-  const p = [], ix = [], full = arc > 6.28; const S = full ? seg : seg + 1;
-  for (const [y, rx, rz, cx = 0, cz = 0] of rings) for (let i = 0; i < S; i++) { const a = a0 + i / seg * arc; p.push(cx + Math.sin(a) * rx, y, cz + Math.cos(a) * rz); }
-  for (let r = 0; r < rings.length - 1; r++) for (let i = 0; i < seg; i++) { const a = r * S + i, b = r * S + (i + 1) % S, c = a + S, d = b + S; if (rings[r + 1][0] > rings[r][0]) ix.push(a, b, d, a, d, c); else ix.push(a, d, b, a, c, d); }
-  if (cap && full) for (const e of [0, rings.length - 1]) { const c = p.length / 3, R = rings[e]; p.push(R[3] || 0, R[0], R[4] || 0); const up = (e > 0) === (rings.at(-1)[0] > rings[0][0]); for (let i = 0; i < seg; i++) { const a = e * S + i, b = e * S + (i + 1) % S; up ? ix.push(a, b, c) : ix.push(b, a, c); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
-}
 const blade = (len, w, th = .012, tip = .16) => { const s = new THREE.Shape(); s.moveTo(-w, 0); s.lineTo(w, 0); s.lineTo(w * .82, len - tip); s.lineTo(0, len); s.lineTo(-w * .82, len - tip); const g = new THREE.BufferGeometry(); const y1 = len - tip; const P = [[-w, 0, 0], [0, 0, th], [w, 0, 0], [0, 0, -th], [-w * .82, y1, 0], [0, y1, th * .8], [w * .82, y1, 0], [0, y1, -th * .8], [0, len, 0]]; const F = [[0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7], [4, 5, 8], [5, 6, 8], [6, 7, 8], [7, 4, 8], [0, 3, 2], [0, 2, 1]]; const a = []; for (const f of F) for (const i of f) a.push(...P[i]); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); g.computeVertexNormals(); return g; };
 /** An axe head: thick at the socket, spreading to a thin curved edge. It points along +X. */
 const axeG = (R, h0, up, dn, bow = .035) => sheet(28, 9, (u, v) => { const a = u * 6.2832, c = Math.cos(a), s = Math.sin(a), k = v ** 1.7, y = s * (s > 0 ? h0 + (up - h0) * k : h0 + (dn - h0) * k), e = v > .8 ? 1 - (v - .8) / .2 * .97 : 1; return [.012 + v * R + (1 - s * s) * bow * v * v, y, Math.sign(c) * Math.abs(c) ** .35 * (.021 - .013 * Math.min(1, v * 1.6)) * e]; }, { wrap: true, c: [R * .5, 0, 0], tint: (u, v) => v > .8 ? 1.35 : v < .16 ? .7 : .95 });
-const plateG = (pts, th) => { const s = new THREE.Shape(); pts.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); const g = new THREE.ExtrudeGeometry(s, { depth: th, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 1 }); return g; };
 
 const STEEL = '#b9bec6', IRON = '#7d8288', DARK = '#3b3d42', WOOD = '#5a3c22', LEATH = '#4a3220', BRASS = '#b48a3c', BRONZE = '#8f6a35', BONE = '#cdbf9d';
 const mS = [1, .34, 0, 0], mI = [.9, .5, 0, 0], mW = [0, .8, 0, 2], mL = [0, .7, 0, 0], mB = [1, .3, 0, 0], mBone = [0, .72, 0, 0], mC = [0, .95, 0, 4];
@@ -102,13 +42,7 @@ export function weaponParts(b, base, m, bone = 0, o = {}) {
   }
 }
 // ---- humanoids -------------------------------------------------------------------
-const HB = { root: 0, hips: 1, spine: 2, chest: 3, neck: 4, head: 5, shR: 6, elR: 7, haR: 8, shL: 9, elL: 10, haL: 11, hiR: 12, knR: 13, foR: 14, hiL: 15, knL: 16, foL: 17, c1: 18, c2: 19, c3: 20, jaw: 21 };
 const HP = [[-1, 0, 0, 0], [0, 0, .95, 0], [1, 0, 1.1, 0], [2, 0, 1.28, 0], [3, 0, 1.5, 0], [4, 0, 1.58, .01], [3, -.2, 1.44, 0], [6, -.235, 1.16, 0], [7, -.25, .89, .03], [3, .2, 1.44, 0], [9, .235, 1.16, 0], [10, .25, .89, .03], [1, -.1, .92, 0], [12, -.11, .5, .01], [13, -.11, .09, 0], [1, .1, .92, 0], [15, .11, .5, .01], [16, .11, .09, 0], [3, 0, 1.42, -.13], [18, 0, 1.02, -.18], [19, 0, .62, -.22], [5, 0, 1.6, .03]];
-const yb = (a, b, y0, y1) => (x, y) => [a, b, clamp((y - y0) / (y1 - y0), 0, 1)];
-const torsoW = (x, y) => y < 1.0 ? [1, 2, 0] : y < 1.18 ? [1, 2, (y - 1) / .18] : y < 1.32 ? [2, 3, (y - 1.18) / .14] : [3, 3, 0];
-const armW = (s, h) => (x, y) => y > 1.16 ? [h, s, clamp((y - 1.1) / .14, 0, 1)] : y > 1.1 ? [h, s, clamp((y - 1.1) / .14, 0, 1)] : [h, h, 0];
-const legW = (t, k) => (x, y) => [k, t, clamp((y - .44) / .13, 0, 1)];
-const skirtW = side => (x, y, z) => { const k = clamp((.95 - y) / .5, 0, .85), l = x < 0 ? 12 : 15; return [1, l, k * clamp(Math.abs(x) * 9, 0, 1)]; };
 
 function quiver(b) { const m = mat(-.08, 1.25, -.19, -.1, 0, .45); b.add(cyl(1, .85, 8), m.clone().multiply(mat(0, 0, 0, 0, 0, 0, .05, .46, .05)), LEATH, mL, 3); for (let i = 0; i < 6; i++) { b.add(cyl(1, 1, 4), m.clone().multiply(mat(Math.cos(i) * .022, .27, Math.sin(i) * .022, 0, 0, 0, .005, .16, .005)), WOOD, mW, 3); b.add(box(), m.clone().multiply(mat(Math.cos(i) * .022, .32, Math.sin(i) * .022, 0, i, 0, .025, .06, .004)), '#c9c2b0', mC, 3); } }
 

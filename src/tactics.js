@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { SV } from './rules.js';
 import { has } from './talents.js';
-import { roll, d, clamp, dist, rnd } from './util.js';
+import { roll, d, dist, rnd } from './util.js';
 import { S } from './audio.js';
 import { ROUND, the, The } from './combat.js';
 

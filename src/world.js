@@ -1,6 +1,6 @@
 // Turns a generated level into geometry, and answers spatial questions: sight, walking, paths.
 import * as THREE from 'three';
-import { ROCK, FLOOR, WATER, VOID, DOOR } from './dungeon.js';
+import { ROCK, WATER, VOID, DOOR } from './dungeon.js';
 import { worldMaterial, propMaterial, waterMaterial, vnoise, fbm, U } from './gfx.js';
 import { Builder, mat } from './models.js';
 import { PROPS, DYN, buildInto } from './props.js';

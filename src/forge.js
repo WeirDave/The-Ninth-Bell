@@ -1,8 +1,8 @@
 // The Foundry and the place beneath it: molten bronze, soot, iron, and more bells than anybody could have wanted.
 // `FORGE` is scenery added to any finished map, `foundry` furnishes new ones, and `dressBell` builds the last chamber.
 import * as THREE from 'three';
-import { mat, box, sph, cyl, cone, torus, rock, loft } from './models.js';
-import { DRESS, CRYPT, NICHE, seeded, on, pick, archWall, stick, candle, mound, skull, SM, ST, WD, IR, CL, BN, DK, GL, DIRT, BONE, ROT, BOARD, RUST } from './crypt.js';
+import { mat, box, sph, cyl, torus, rock, loft } from './models.js';
+import { DRESS, CRYPT, NICHE, seeded, on, pick, archWall, stick, candle, mound, skull, SM, ST, WD, CL, DK, GL, DIRT, BONE, ROT, BOARD, RUST } from './crypt.js';
 import { bellShape } from './props.js';
 const PI = Math.PI, BRICK = '#3b3233', DRESSED = '#4a4043', SOOT = '#1c1819', IRON = '#35333a', STEEL = '#55535c', BRONZE = '#7a5a30', RED = '#4a1512';
 /** Pattern 10 is molten metal: it moves, and it gives off its own light. Pattern 3 is plain stone, 5 is brick. */

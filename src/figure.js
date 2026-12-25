@@ -2,11 +2,11 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from './util.js';
 import { smin, smax, cap, ell, lines, sculpt, sheet, tube, rbox, curve } from './sculpt.js';
+import { mat } from './builder.js';
 import { head, merge, rng } from './face.js';
 import { bones, ghoulHead } from './beast.js';
 
 const PI = Math.PI, TAU = PI * 2, memo = new Map(), once = (k, f) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k); };
-const mat = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
 const STEEL = '#8d929a', DARK = '#5a5e66', IRON = '#4c4e54', BRASS = '#8c6c3a', LEATH = '#3d2a1e', DLEA = '#271b14', MAILC = '#82868c';
 const mS = [1, .4, 0, 11], mI = [.95, .52, 0, 11], mB = [1, .36, 0, 11], mL = [0, .6, 0, 12], mW = [0, .92, 0, 17], mM = [.9, .44, 0, 15], mMs = [.9, .44, 0, 15.3], mWood = [0, .78, 0, 2], mFur = [0, .9, 0, 14];
 const SKIN = { human: '#ad8265', elf: '#c6a88e', halfelf: '#bd9a7f', dwarf: '#a86c4e', gnome: '#8c6145', halfling: '#ba8767' };
@@ -240,7 +240,7 @@ export function figure(b, o, kit) {
     const at = (u, v) => { const q = (u - .5) * 2, a = q * lerp(1.72, 1.28, smooth(v)), rag = v > .97 ? Math.abs(Math.sin(u * 47)) * .03 + Math.abs(Math.sin(u * 19 + 1)) * .03 : 0, y = 1.512 - v * 1.3 + rag - Math.abs(q) ** 3 * .035 * (1 - v), sh = lerp(.0, 1, smooth(clamp(v / .13, 0, 1))), rx = lerp(.12, .262 * tw + sx, sh) * (1 + v * .3), rz = lerp(.1, .165, sh) + v * .1, f = Math.sin(q * 15 + Math.sin(v * 3) * .6) * .021 * smooth(clamp(v * 1.7 - .1, 0, 1)); return [Math.sin(a) * (rx + f), y, -.012 - Math.cos(a) * (rz + f) - v * .035]; };
     const cw = (x, y) => y > 1.36 ? [3, 18, clamp((1.44 - y) / .08, 0, 1)] : y > .95 ? [18, 19, clamp((1.3 - y) / .3, 0, 1)] : [19, 20, clamp((.92 - y) / .3, 0, 1)]; add(sheet(46, 18, at, { th: .005, c: [0, null, .1], inner: .5, tint: (u, v) => (.72 + .34 * Math.sin((u - .5) * 30 + Math.sin(v * 3) * .6 + .9)) * lerp(1, .6, smooth(clamp((v - .8) / .2, 0, 1))) }), o.cloak, mW, cw);
     if (o.cowl) { if (!o.hood && !(o.mantle && arm === 'robe')) add(hoodDown(), o.cloak, mW, 3, mat(0, 0, 0, 0, 0, 0, 1 + (tw - 1) * .5, 1, 1)); return; }
-    furs(); const q0 = 0;
+    furs();
   }
   function furs() {
     const F = []; for (let j = 4; j >= 0; j--) for (let i = 0; i < 34; i++) { const a = PI + ((i + j % 2 * .5) / 33 - .5) * 3.9, k = j / 4, rx = lerp(.095, .222 * tw + sx, k), rz = lerp(.085, .142, k), y = 1.53 - k * .068 + Math.cos(a) * -.004, p = [Math.sin(a) * rx, y, -.012 + Math.cos(a) * rz], l = .055 + r() * .03, sw = (r() - .5) * .03, sh = .65 + r() * .6; F.push(tube([p, [p[0] + Math.sin(a) * l * .42 + sw * .4, y - .004, p[2] + Math.cos(a) * l * .42], [p[0] + Math.sin(a) * l * .55 + sw, y - l * .85, p[2] + Math.cos(a) * l * .55]], t => .019 * (1 - t ** 1.6 * .95), 5, { flat: .5, up: () => [Math.sin(a), .6, Math.cos(a)], tint: t => sh * lerp(.55, 1.2, t) })); } add(merge(F), o.fur || '#40362e', mFur, 3);

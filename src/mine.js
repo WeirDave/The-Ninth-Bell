@@ -2,7 +2,7 @@
 // It works the way crypt.js does: `dressMine` is scenery added to any finished cave, and `mine` furnishes new ones.
 import * as THREE from 'three';
 import { mat, box, sph, cyl, cone, torus, rock, loft } from './models.js';
-import { DRESS, CRYPT, seeded, on, pick, skull, stick, candle, mound, SM, ST, WD, IR, CL, BN, DK, GL, CLAY, DIRT, BONE, ROT, BOARD, RUST, SOIL } from './crypt.js';
+import { DRESS, CRYPT, seeded, on, pick, skull, stick, candle, mound, ST, WD, IR, CL, BN, DK, GL, CLAY, DIRT, BONE, ROT, BOARD, RUST } from './crypt.js';
 const PI = Math.PI, LOG = '#3b2b1c', PALE = '#56422b', ROCKY = ['#4a4744', '#565049', '#3f3d3d', '#5e564b'], HIDE = ['#5b4530', '#4c3a2a', '#6a5238', '#3e3226'], WET = [0, .16, 0, 0], SILK = '#8b8b86';
 const lamp = (p, x, y, z, i = 9, r = 6, c = '#ffac5c', f = .4) => (p.em ||= []).push({ k: 'light', x, y, z, a: [c, i, r, f] });
 const flame = (p, x, y, z, s) => (p.em ||= []).push({ k: 'flame', x, y, z, a: s }), smoke = (p, x, y, z) => (p.em ||= []).push({ k: 'smoke', x, y, z, a: 1 });

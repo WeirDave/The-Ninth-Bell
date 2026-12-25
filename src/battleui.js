@@ -3,7 +3,7 @@ import { SPELLS } from './data.js';
 import { SKILLS, ROUND } from './combat.js';
 import { RULES } from './battle.js';
 import { portrait, foeFace } from './icons.js';
-import { LORE, TRAITS, traitsOf, plural, range } from './lore.js';
+import { LORE, TRAITS, traitsOf, range } from './lore.js';
 import { clamp, dist } from './util.js';
 import { S } from './audio.js';
 import { PLIGHT } from './tips.js';

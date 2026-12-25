@@ -1,6 +1,6 @@
 // The rules engine: ability tables, THAC0, saves, turning, thief skills.
 // Pure logic with no rendering, so test/ can run it under node.
-import { roll, d, d20, clamp, rnd } from './util.js';
+import { d, d20, clamp, rnd } from './util.js';
 import { has } from './talents.js';
 import { BASES } from './items.js';
 

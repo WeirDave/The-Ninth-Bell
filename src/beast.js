@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from './util.js';
 import { smin, smax, cap, ell, lines, grad, sculpt, sheet, tube, rbox } from './sculpt.js';
+import { mat } from './builder.js';
 import { head, merge, rng } from './face.js';
 
 const PI = Math.PI, TAU = PI * 2, memo = new Map(), once = (k, f) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k); };
-const mat = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
 const g = (v, s) => Math.exp(-(v / s) * (v / s)), SIDE = [[-1, 6, 7, 8, 12, 13, 14], [1, 9, 10, 11, 15, 16, 17]];
 const mBone = [0, .7, 0, 13], mSkin = [0, .62, 0, 13], mFur = [0, .85, 0, 14], mL = [0, .62, 0, 12], mW = [0, .92, 0, 17], mClaw = [0, .35, 0, 0];
 const HM = mat(0, 1.58, .01);

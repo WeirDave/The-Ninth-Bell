@@ -2,7 +2,7 @@
 // It works the way crypt.js does: BONES is scenery added to any finished map, and `ossuary` furnishes new ones.
 import * as THREE from 'three';
 import { mat, box, sph, cyl, cone, torus, rock, loft } from './models.js';
-import { DRESS, CRYPT, NICHE, ZONES, seeded, on, pick, archWall, skull, stick, candle, mound, shroud, urn, SM, ST, WD, IR, CL, BN, DK, GL, CLAY, DIRT, BONE, SHROUD, ROT, BOARD, RUST } from './crypt.js';
+import { DRESS, CRYPT, NICHE, seeded, on, pick, archWall, skull, stick, candle, mound, shroud, urn, SM, ST, WD, IR, CL, BN, DK, GL, CLAY, DIRT, BONE, SHROUD, ROT, BOARD, RUST } from './crypt.js';
 const PI = Math.PI, WALL = '#6f6b64', DRESSED = '#858076', OLD = '#9a8b69', ROBE = ['#54483a', '#4b4236', '#5d4f3c'];
 /** Pattern 9 draws stacked long bones, seen from the end. */
 const ST9 = [0, .72, 0, 9], GILT = [.95, .42, 0, 0];

@@ -1,5 +1,5 @@
 // Item bases, enchantment, named artefacts and treasure generation.
-import { RNG, uid, roll, rnd } from './util.js';
+import { uid, rnd } from './util.js';
 const W = (n, d, dl, sf, type, grp, price, o = {}) => ({ t: 'weapon', n, d, dl, sf, type, grp, price, hands: 1, range: 0, slot: 'main', ...o });
 const A = (n, ac, price, o = {}) => ({ t: 'armor', n, ac, price, slot: 'armor', ...o });
 export const BASES = {

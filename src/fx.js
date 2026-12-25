@@ -1,8 +1,8 @@
 // Particles, projectiles, decals, spell visuals and floating combat text.
 import * as THREE from 'three';
-import { Builder, mat, weaponParts, box, sph, cyl, cone, rock, torus } from './models.js';
+import { Builder, mat, weaponParts, box, sph, cyl, cone, rock } from './models.js';
 import { propMaterial, U } from './gfx.js';
-import { clamp, lerp, rnd } from './util.js';
+import { clamp, lerp } from './util.js';
 import { Magic } from './magic.js';
 const R = (a, b) => a + Math.random() * (b - a), C = new THREE.Color(), C2 = new THREE.Color();
 class Pool {

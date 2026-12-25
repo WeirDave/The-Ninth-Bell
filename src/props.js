@@ -1,7 +1,7 @@
 // Scenery and furniture. Each builder writes into a Builder at a given matrix.
 import * as THREE from 'three';
 import { BUILD } from './town.js';
-import { Builder, mat, box, sph, cyl, cone, torus, rock, loft, chestParts, weaponParts } from './models.js';
+import { mat, box, sph, cyl, cone, torus, rock, loft, chestParts, weaponParts } from './models.js';
 const ST = [0, .9, 0, 3], WD = [0, .85, 0, 2], IR = [.9, .5, 0, 0], BR = [1, .32, 0, 0], CL = [0, .95, 0, 4], BN = [0, .75, 0, 0], GL = k => [0, .5, k, 0];
 const stone = { crypt: '#77716a', ossuary: '#80766a', cave: '#5e5852', deep: '#524b48', foundry: '#3c383c', bell: '#34323c', town: '#7a766f' };
 const skull = (A, m) => { A(sph(9, 7), m.clone().multiply(mat(0, .09, 0, 0, 0, 0, .08, .085, .098)), '#bfae88', BN); A(box(), m.clone().multiply(mat(0, .035, .055, 0, 0, 0, .075, .05, .07)), '#b09f7a', BN); for (const s of [-1, 1]) A(sph(6, 5), m.clone().multiply(mat(s * .032, .085, .083, 0, 0, 0, .02)), '#0a0806', BN); };
