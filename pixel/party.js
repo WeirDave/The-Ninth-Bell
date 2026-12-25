@@ -11,29 +11,35 @@ export const ABILITY_USE = {
   str: 'Blows up close', dex: 'Bows, and dodging', con: 'Hit points', int: "A mage's spells", wis: 'Saves and healing', cha: 'Cheaper help',
 };
 
-/** `adj` changes the rolled scores. The rest is what every one of them has: hit points, saves, armour class and to hit. */
+/** `gift` is what a race is known for, in two words, and `play` says who should choose it. `adj` changes the rolled scores. The rest is what every one of them has: hit points, saves, armour class and to hit. */
 export const RACES = {
   human: {
+    gift: 'Any class', play: "A good choice for every class, and the only one for a paladin. The extra hit points help everybody.",
     name: 'Human', many: 'humans', adj: {}, hp: 4, classes: ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'],
     blurb: "Farmers, soldiers and beggars from the valley around Vessen. They take up any trade, and only a human can swear a paladin's oath. Nobody stays on their feet longer.",
   },
   elf: {
+    gift: 'Sure aim', play: "Makes a fine ranger, thief or mage. Put somebody sturdier in front, and let the elf pick the targets.",
     name: 'Elf', many: 'elves', adj: { dex: 1, con: -1 }, hit: 1, classes: ['fighter', 'ranger', 'cleric', 'thief', 'mage'],
-    blurb: "Long-lived people of the deep woods, with a hunter's eye and a light step. They strike true more often than anybody, but they are slender. A ghoul's touch cannot paralyse them.",
+    blurb: "Long-lived people of the deep woods, with a hunter's eye. They hit more often than anybody, but they are slender. A ghoul's touch cannot paralyse them.",
   },
   halfelf: {
+    gift: 'No weakness', play: "Good for every class but the paladin. A safe choice when the dice are good already and need no help.",
     name: 'Half-elf', many: 'half-elves', adj: {}, hp: 2, sv: 5, classes: ['fighter', 'ranger', 'cleric', 'thief', 'mage'],
     blurb: "Raised between two peoples, and at home with both. Tougher than an elf and more alert than a human. They have no great gift and no weakness.",
   },
   dwarf: {
+    gift: 'Hard to kill', play: "Makes a fighter who will not fall over, or a cleric who can stand in the front row.",
     name: 'Dwarf', many: 'dwarves', adj: { con: 1, cha: -1 }, hp: 2, sv: 5, classes: ['fighter', 'cleric', 'thief'],
     blurb: "Miners and smiths from under the hills, at ease in the dark. They are hard to kill and harder to stop, but too blunt to hire help cheaply. They leave magic to others.",
   },
   gnome: {
+    gift: 'Sharp mind', play: "Makes the best mage of all, because no other race adds to Intelligence. Also the hardest to put a spell on.",
     name: 'Gnome', many: 'gnomes', adj: { int: 1, wis: -1 }, sv: 10, classes: ['fighter', 'cleric', 'thief', 'mage'],
     blurb: "Tinkers and scholars who want to know how everything works. Sharp minds make fine mages, and they shrug off much that stops others. Prayer comes less easily to them.",
   },
   halfling: {
+    gift: 'Hard to hit', play: "Makes the best thief. As a fighter or a cleric, a halfling trades strong blows for not being hit.",
     name: 'Halfling', many: 'halflings', adj: { dex: 1, str: -1 }, ac: 1, classes: ['fighter', 'cleric', 'thief'],
     blurb: "Quiet country people who would rather be at supper. Small, nimble and hard to hit, they are born thieves. Their blows are light, and they do not trust magic.",
   },
@@ -49,29 +55,35 @@ export function traitsOf(race) {
   ];
 }
 
-/** `hp` is before the first hit die, so a human fighter with ordinary scores begins with 30 + 10 + 4. `step` is how many levels make THAC0 better by one. */
+/** `role` and `about` are for whoever is choosing a class, and `blurb` is the short form for the inn. `hp` is before the first hit die, so a human fighter with ordinary scores begins with 30 + 10 + 4. `step` is how many levels make THAC0 better by one. */
 export const CLASSES = {
   fighter: {
+    role: 'Front line', about: "The wall that everybody stands behind. Fighters wear the heaviest armour, have the most hit points, and can make enemies attack nobody else. The easiest to begin with.",
     name: 'Fighter', prime: ['str'], min: { str: 9 }, hd: 10, hp: 30, ac: 2, thac0: 16, sv: 55, mv: 5, step: 2,
     blurb: 'Stands in front, in plate. Hits hard, knocks enemies into fire, and draws them away from the others.',
   },
   paladin: {
+    role: 'Holy knight', about: "A knight with an oath, in armour as heavy as a fighter's. Holds the front line, and once in every fight heals somebody with a touch, even somebody who has fallen.",
     name: 'Paladin', prime: ['str', 'cha'], min: { str: 12, con: 9, wis: 13, cha: 17 }, hd: 10, hp: 27, ac: 2, thac0: 16, sv: 60, mv: 5, step: 2,
     blurb: 'A holy knight in plate, who can hold a line and heal with a touch. Few people ever qualify.',
   },
   ranger: {
+    role: 'Hunter', about: "A hunter who is as good with a bow as with a blade, and quick on foot. Marks one enemy at a time, and then the whole party hits it more often and harder.",
     name: 'Ranger', prime: ['str', 'dex', 'wis'], min: { str: 13, dex: 13, con: 14, wis: 14 }, hd: 10, hp: 24, ac: 4, thac0: 16, sv: 55, mv: 6, step: 2,
     blurb: 'A hunter who marks one enemy, so that everybody hits it harder. Few people ever qualify.',
   },
   cleric: {
+    role: 'Healer', about: "A priest in chain mail who keeps everybody else alive. Heals wounds, gets the fallen back up, and drives off the undead. Most of what waits under the abbey is undead.",
     name: 'Cleric', prime: ['wis'], min: { wis: 9 }, hd: 8, hp: 20, ac: 4, thac0: 17, sv: 60, mv: 5, step: 3,
     blurb: 'A priest in chain mail. Heals the wounded, gets the fallen back up, and makes the undead run.',
   },
   thief: {
+    role: 'Sneak attacks', about: "A shadow with a bow and two knives. Easily hurt out in the open, and deadly from hiding or with a friend on the other side: a Backstab then does double damage.",
     name: 'Thief', prime: ['dex'], min: { dex: 9 }, hd: 6, hp: 18, ac: 5, thac0: 16, sv: 55, mv: 6, step: 3,
     blurb: 'Quick, with a bow and knives. Hides beside cover, and does double damage from hiding.',
   },
   mage: {
+    role: 'Spells', about: "The weakest body and the strongest magic. A mage burns, traps and blasts whole groups of enemies, but has to stand well back. Takes four of eight spells into a fight.",
     name: 'Mage', prime: ['int'], min: { int: 9 }, hd: 4, hp: 13, ac: 6, thac0: 18, sv: 50, mv: 5, step: 4, spells: DEFAULT_SPELLS,
     blurb: 'Frail, but nobody is more dangerous. Sets webs alight, and fills whole rooms with fire.',
   },
@@ -101,7 +113,7 @@ const SAYS = {
   ],
   ranger: [
     'Forty nights of tracks lead out of that abbey. I followed them back.', 'Point at one of them, and it is as good as down.',
-    'The birds left this valley a month ago. I would like them back.', 'I would rather sleep outdoors, but I will make an exception.',
+    'Even the winter birds have left this valley. I would like them back.', 'I would rather sleep outdoors, but I will make an exception.',
   ],
   cleric: [
     'I can close wounds and open doors. The second is mostly shouting.', 'I have buried some of those people. They ought to have stayed.',

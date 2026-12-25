@@ -33,6 +33,23 @@ function glow(x, y, r, col, a) {
 // ---------- parts of buildings
 /** Courses of stone. Out of doors, the light of the sunset comes from the left. */
 let sunset = true;
+// ---------- snow. It is the middle of winter in Vessen, for as long as the game lasts.
+const SNOW = '#e6dff0', SNOW_LIT = '#fff0e4', SNOW_DARK = '#8f86b8';
+/** Snow lying on a flat edge whose top is at `y`. */
+function cap(p, x, y, w, h = 2) {
+  for (let i = 0; i < w; i++) {
+    const up = i === 0 || i === w - 1 ? 1 : h - (noise(x + i, y) > .7 ? 1 : 0), c = i < w * .35 ? SNOW_LIT : i > w * .75 ? SNOW_DARK : SNOW;
+    p(x + i, y - up, 1, up, c); if (noise(x + i, y + 3) > .72) p(x + i, y, 1, 1, SNOW_DARK);
+  }
+}
+/** Icicles under an edge. */
+const icicles = (p, x, y, w) => { for (let i = 1; i < w; i++) if (noise(x + i, y) > .68) { const h = 1 + Math.floor(noise(i, y + 1) * 4); p(x + i, y, 1, h, '#b8c4ec'); p(x + i, y, 1, 1, '#eef4ff'); } };
+/** How deep the snow lies at a place, from 0 to 1, without sharp edges. */
+function drift(x, y) {
+  const a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, s = q => q * q * (3 - 2 * q), n = (i, j) => noise(a + i, b + j);
+  return (n(0, 0) * (1 - s(u)) + n(1, 0) * s(u)) * (1 - s(v)) + (n(0, 1) * (1 - s(u)) + n(1, 1) * s(u)) * s(v);
+}
+
 function stone(p, x, y, w, h, base = '#6a5a74', big = 7) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const row = Math.floor(j / 5), k = Math.floor((i + (row % 2) * (big >> 1)) / big), n = noise(k + x, row + y), joint = j % 5 === 0 ||
@@ -62,10 +79,13 @@ function roof(p, x, y, w, h, inset, base = '#7a4048', sag = 1) {
       let c = blend(base, n > .55 ? '#c07860' : '#2a1c38', Math.abs(n - .5) * .6);
       if (j % 3 === 2) c = blend(c, INK, .4); if ((i + (row % 2) * 2) % 4 === 0) c = blend(c, INK, .22);
       const u = (i - x) / w; c = blend(c, u < .2 ? '#ffa060' : '#1c1434', u < .2 ? .16 : Math.max(0, (u - .4) * .5));
-      p(i, y + j + dip, 1, 1, j === 0 ? blend(c, '#ffb080', .4) : c);
+      // Snow covers the upper part and has slid off the lower one in places.
+      const deep = h * (.5 + .42 * drift(i / 9, x + 3)), at = j < deep - 1 ? 2 : j < deep ? 1 : 0;
+      if (at) c = blend(u < .22 ? SNOW_LIT : SNOW, at === 1 ? '#6a609a' : SNOW_DARK, at === 1 ? .55 : Math.max(0, (u - .3) * .9) + (j % 3 === 2 ? .12 : 0));
+      p(i, y + j + dip, 1, 1, c);
     }
   }
-  p(x - 1, y + h, w + 2, 2, '#2a1a22'); p(x - 1, y + h, w * .4, 1, '#8a5844');
+  p(x - 1, y + h, w + 2, 2, '#2a1a22'); p(x - 1, y + h, w * .4, 1, '#8a5844'); icicles(p, x, y + h + 2, w);
 }
 /** A gable: a triangle of wall with two slopes of roof on it. */
 function gable(p, x, y, w, h, wall, trim = '#7a4048') {
@@ -73,6 +93,7 @@ function gable(p, x, y, w, h, wall, trim = '#7a4048') {
   for (let j = 0; j <= h; j++) {
     const a = Math.round((w / 2 + 2) * (j / h)); p(x + w / 2 - a - 1, y + j - 1, 3, 2, blend(trim, '#ffb080', .3));
     p(x + w / 2 + a - 2, y + j - 1, 3, 2, blend(trim, INK, .35));
+    p(x + w / 2 - a - 1, y + j - 2, 3, 2, SNOW_LIT); p(x + w / 2 + a - 2, y + j - 2, 3, 2, SNOW_DARK);
   }
 }
 /** A window with light behind it, or a dark one. */
@@ -94,7 +115,7 @@ function door(p, x, y, w, h, col = '#6a3a28') {
   }
   p(x + 1, y + h * .35, w - 2, 1, '#2c2834'); p(x + 1, y + h * .75, w - 2, 1, '#2c2834'); p(x + w - 4, y + h * .55, 2, 2, '#f0c050');
 }
-function chimney(p, x, y, w, h) { stone(p, x, y, w, h, '#5c4a5c', 4); p(x - 1, y, w + 2, 2, '#8a6a6c'); p(x, y - 1, w, 1, '#1c1424'); }
+function chimney(p, x, y, w, h) { stone(p, x, y, w, h, '#5c4a5c', 4); p(x - 1, y, w + 2, 2, '#8a6a6c'); p(x, y - 1, w, 1, '#1c1424'); cap(p, x - 1, y, 3); cap(p, x + w - 2, y, 3); }
 function barrel(p, x, y) {
   for (let j = 0; j < 11; j++) {
     const b = j > 1 && j < 9 ? 1 : 0;
@@ -110,7 +131,7 @@ function crate(p, x, y, fill) {
 }
 /** A board hanging from an iron arm, with a small picture on it. */
 function sign(p, x, y, pic) {
-  p(x - 2, y - 3, 16, 1, '#2c2834'); p(x + 1, y - 2, 1, 2, '#2c2834'); p(x + 10, y - 2, 1, 2, '#2c2834');
+  cap(p, x - 2, y - 3, 16); p(x - 2, y - 3, 16, 1, '#2c2834'); p(x + 1, y - 2, 1, 2, '#2c2834'); p(x + 10, y - 2, 1, 2, '#2c2834');
   p(x - 1, y, 14, 12, '#2a1a22'); p(x, y + 1, 12, 10, '#8a5c3c'); p(x, y + 1, 12, 1, '#c08c58');
   pic.forEach((r, j) => [...r].forEach((c, i) => {
     if (c !== '.') p(x + 1 + i, y + 2 + j, 1, 1, { y: '#ffd860', Y: '#b07828', m: '#d6dce6', M: '#6c7488', r: '#e04848', g: '#6ab85a', w: '#fff4d8' }[c]);
@@ -141,7 +162,7 @@ const HOUSES = {
     // the anvil
     p(14, 69, 13, 3, '#8890a8'); p(12, 69, 3, 1, '#8890a8'); p(14, 69, 13, 1, '#d6dce6'); p(17, 72, 7, 2, '#565c74');
     p(15, 74, 11, 4, '#5c3a28'); p(15, 74, 11, 1, '#8a5c40');
-    pane(p, 60, 54, 9, 9, 1); sign(p, 59, 36, SIGNS.anvil); barrel(p, 60, 67);
+    pane(p, 60, 54, 9, 9, 1); cap(p, 59, 64, 11); sign(p, 59, 36, SIGNS.anvil); barrel(p, 60, 67); cap(p, 60, 67, 8);
   } },
   inn: { x: 84, w: 108, h: 104, paint(p) {
     chimney(p, 12, 4, 10, 26); chimney(p, 86, 7, 9, 22);
@@ -157,7 +178,8 @@ const HOUSES = {
     pane(p, 10, 81, 11, 12, 1); pane(p, 25, 81, 11, 12, 1); pane(p, 72, 81, 11, 12, 1); pane(p, 87, 81, 11, 12, 1);
     p(43, 78, 22, 26, '#4a3a48'); p(43, 78, 22, 1, '#a88478'); door(p, 46, 81, 16, 23, '#8a3a30');
     p(40, 83, 2, 4, '#ffd860'); p(39, 82, 4, 1, '#2c2834'); p(66, 83, 2, 4, '#ffd860'); p(65, 82, 4, 1, '#2c2834');
-    sign(p, 91, 60, SIGNS.bell); barrel(p, 1, 93); barrel(p, 98, 93);
+    for (const [x, y, w] of [[22, 66, 11], [76, 66, 11], [9, 94, 13], [24, 94, 13], [71, 94, 13], [86, 94, 13], [2, 71, 34], [72, 71, 34], [42, 78, 24]]) cap(p, x, y, w);
+    sign(p, 91, 60, SIGNS.bell); barrel(p, 1, 93); barrel(p, 98, 93); cap(p, 1, 93, 8); cap(p, 98, 93, 8);
   } },
   shop: { x: 196, w: 66, h: 74, paint(p) {
     chimney(p, 44, 1, 8, 18); roof(p, 0, 11, 66, 21, 11, '#4a5a68', 1);
@@ -171,15 +193,17 @@ const HOUSES = {
       for (let j = 0; j < 10; j++) p(4 + i + (j * (i / 36 - .5) * .5), 40 + j, 1, 1, blend(s ? '#e8dcc0' : '#b83a40', INK, j > 7 ? .35 : j * .02 + i / 110));
     }
     for (let i = 0; i < 36; i += 4) p(3 + i, 50, 4, 2, blend((i >> 2) % 2 ? '#e8dcc0' : '#b83a40', INK, .3));
+    for (let i = 0; i < 36; i++) { const h = 2 + Math.round(drift(i / 5, 3) * 3); p(4 + i, 39, 1, h, i < 12 ? SNOW_LIT : SNOW); p(4 + i, 39 + h, 1, 1, SNOW_DARK); }
     crate(p, 6, 65, '#d84840'); crate(p, 21, 65, '#8ab84a'); sign(p, 44, 33, SIGNS.apple);
   } },
   chapel: { x: 330, w: 62, h: 104, paint(p) {
     // the bell-cote, then the front
     stone(p, 24, 12, 14, 18, '#7c7088', 5); p(28, 17, 6, 10, '#120c1c'); p(29, 19, 4, 5, '#c08c38'); p(30, 18, 2, 1, '#f0c050'); p(29, 23, 4, 1, '#f0d080');
     for (let j = 0; j < 12; j++) p(31 - j * .72, j, Math.max(1, j * 1.44), 1, blend('#4a3e60', '#d08068', j % 3 ? 0 : .25));
+    for (let j = 1; j < 12; j++) { p(31 - j * .72, j, Math.max(1, j * .8), 1, j < 9 || j % 2 ? SNOW : SNOW_DARK); }
     p(30, -4 + 4, 2, 1, '#f0c050');
     gable(p, 4, 28, 54, 30, (u, j) => blend(noise(Math.floor(u * 10), j >> 2) > .5 ? '#86788e' : '#746680', '#2a2040', (j % 5 ? 0 : .3) + u * .3), '#4a4460');
-    stone(p, 5, 58, 52, 46, '#7c7088'); for (const x of [2, 54]) { stone(p, x, 64, 6, 40, '#6a5e78', 6); p(x, 62, 6, 2, '#a08c98'); }
+    stone(p, 5, 58, 52, 46, '#7c7088'); for (const x of [2, 54]) { stone(p, x, 64, 6, 40, '#6a5e78', 6); p(x, 62, 6, 2, '#a08c98'); cap(p, x, 62, 6); }
     // a round window of coloured glass
     const G = ['#ff8a48', '#58a8f0', '#ffd860', '#c858a8', '#6ad4a0', '#f05858'];
     for (let j = -9; j < 10; j++) for (let i = -9; i < 10; i++) {
@@ -201,11 +225,11 @@ const HOUSES = {
   gate: { x: 394, w: 84, h: 88, paint(p, q) {
     for (const x of [2, 60]) {
       stone(p, x, 18, 22, 70, '#6e6078', 7);
-      for (let i = 0; i < 4; i++) { stone(p, x - 1 + i * 6, 10, 5, 8, '#7a6a82', 6); p(x - 1 + i * 6, 10, 5, 1, '#c89a80'); }
-      p(x - 1, 17, 24, 2, '#a88878'); p(x + 9, 32, 4, 11, '#120c1c'); p(x + 9, 31, 4, 1, '#a88878');
-      p(x - 1, 82, 24, 6, '#564a62'); p(x - 1, 82, 24, 1, '#8a7484');
+      for (let i = 0; i < 4; i++) { stone(p, x - 1 + i * 6, 10, 5, 8, '#7a6a82', 6); cap(p, x - 1 + i * 6, 11, 5, 3); }
+      p(x - 1, 17, 24, 2, '#a88878'); icicles(p, x - 1, 19, 24); p(x + 9, 32, 4, 11, '#120c1c'); p(x + 9, 31, 4, 1, '#a88878');
+      p(x - 1, 82, 24, 6, '#564a62'); cap(p, x - 1, 83, 24);
     }
-    stone(p, 24, 26, 36, 62, '#64566e', 7); for (let i = 0; i < 5; i++) { stone(p, 25 + i * 8, 20, 5, 6, '#7a6a82', 6); p(25 + i * 8, 20, 5, 1, '#c89a80'); }
+    stone(p, 24, 26, 36, 62, '#64566e', 7); for (let i = 0; i < 5; i++) { stone(p, 25 + i * 8, 20, 5, 6, '#7a6a82', 6); cap(p, 25 + i * 8, 21, 5, 3); }
     // the way through, cut out so that the path behind it can be seen
     for (let j = 0; j < 46; j++) for (let i = -15; i < 15; i++) if (j > 14 || Math.hypot(i + .5, j - 14.5) < 14.5) {
       const rim = Math.abs(i + .5) > 12.4 || (j < 15 && Math.hypot(i + .5, j - 14.5) > 12);
@@ -259,7 +283,9 @@ function paintSky(p) {
   // far hills, and nearer ones
   for (let x = 0; x < W; x++) {
     const a = 112 + Math.sin(x * .021 + 1) * 8 + Math.sin(x * .06) * 4 + Math.sin(x * .17) * 1.5, b = 124 + Math.sin(x * .03 + 4) * 6 + Math.sin(x * .11) * 2;
-    p(x, a, 1, BASE - a, '#6a3258'); p(x, a, 1, 1, '#a04c5c'); p(x, b, 1, BASE - b, '#42244a'); p(x, b - (noise(x) * 3), 1, 3, '#42244a');
+    p(x, a, 1, BASE - a, '#a8688c'); p(x, a, 1, 2, '#f0b8a8'); if (noise(x, 2) > .6) p(x, a + 3 + noise(x) * 6, 1, 2, '#6a3a66');
+    // The nearer hills are wooded, so that the white between the trees shows.
+    p(x, b, 1, BASE - b, '#7a5a90'); p(x, b, 1, 1, '#c89ab0'); if (noise(x, 4) > .35) p(x, b - noise(x) * 3, 1, 3 + noise(x, 7) * 5, '#42244a');
   }
 }
 function paintAbbey(p0) {
@@ -268,44 +294,47 @@ function paintAbbey(p0) {
     const y = Math.round(ground(x));
     for (let j = y; j < BASE; j++) {
       const n = noise(x, j), v = Math.max(0, 1 - Math.hypot((x - 290) / 60, (j - 76) / 50) + dither(x, j) * .3);
-      p(x, j, 1, 1, n > .95 ? '#4e4258' : n > .91 ? '#1c1432' : blend('#241b3c', '#5a3c84', Math.round(v * 5) / 9));
+      const deep = drift(x / 11, j / 5), west = Math.max(0, Math.min(1, (330 - x) / 120));
+      const c = deep > .3 ? blend('#5c5490', blend('#8c80b4', '#c8a4b8', west * .8), Math.round(Math.min(1, deep * 1.25 + dither(x, j) * .3) * 6) / 6) : n > .5 ? '#40345e' : '#352b54';
+      p(x, j, 1, 1, n > .97 ? '#2a2046' : blend(c, '#8a58d8', Math.round(v * 5) / 9));
     }
-    p(x, y, 1, 1, x < 292 ? '#a85a5c' : '#54406a');
-    if (noise(x, 5) > .6) p(x, y - 1, 1, 1, x < 292 ? '#8a4a58' : '#40305a');
+    p(x, y, 1, 1, x < 292 ? '#f4c4b8' : '#a89ccc');
   }
   // the path from the gate to the abbey door
   for (const [i, [x, y]] of PATH.entries()) {
     const w = 7 - Math.round(i / PATH.length * 4), h = i < PATH.length * .7 ? 2 : 1;
-    p0(x - w / 2, y + h, w, 1, '#1a1230'); p0(x - w / 2, y, w, h, noise(i) > .4 ? '#8a6c78' : '#a88880');
+    p0(x - w / 2, y + h, w, 1, '#1a1230'); p0(x - w / 2, y, w, h, noise(i) > .4 ? '#4c3c5e' : '#645070');
   }
   const wall = '#4c3e62', lit = '#a86a6c', shade = '#2a2042', y0 = 73;
   // the tower with its eight bells
-  p(252, 24, 17, y0 - 20, wall); p(252, 24, 3, y0 - 20, lit); p(264, 24, 5, y0 - 20, shade);
+  p(250, 23, 20, 1, SNOW_DARK); p(252, 24, 17, y0 - 20, wall); p(252, 24, 3, y0 - 20, lit); p(264, 24, 5, y0 - 20, shade);
   for (const y of [24, 40, 56]) { p(251, y, 19, 2, '#7a6078'); p(251, y, 6, 1, '#d08a78'); }
   for (const x of [256, 261]) for (const y of [29, 45]) { p(x, y, 3, 8, '#120c1e'); p(x + 1, y - 1, 1, 1, '#120c1e'); }
   for (const x of [251, 256, 261, 266]) p(x, 20, 3, 4, x < 256 ? lit : wall); p(260, 6, 1, 14, '#5a4a70'); p(258, 9, 5, 1, '#5a4a70');
-  for (let j = 0; j < 8; j++) p(260 - j * .8, 12 + j, 1 + j * 1.6, 1, '#362a50');
+  for (let j = 0; j < 8; j++) { p(260 - j * .8, 12 + j, 1 + j * 1.6, 1, '#362a50'); p(260 - j * .8, 12 + j, 1 + j * .9, 1, j < 5 ? SNOW_LIT : SNOW); }
+  for (const x of [251, 256, 261, 266]) p(x, 19, 3, 1, SNOW); for (const y of [39, 55]) p(251, y, 19, 1, '#c4b4d4');
   // the church, whole in the west and broken open in the east
-  for (let i = 0; i < 40; i++) for (let j = 0; j < 13; j++) p(270 + i - j * .25, 40 + j, 1, 1, j % 3 === 2 ? '#241a3a' : i < 8 ? '#6a4a60' : '#3c3056');
+  for (let i = 0; i < 40; i++) for (let j = 0; j < 13; j++) p(270 + i - j * .25, 40 + j, 1, 1, j < 5 + drift(i / 5, 9) * 8 ? i < 8 ? SNOW_LIT : j % 3 === 2 ? '#a498c8' : '#c4b8dc' : j % 3 === 2 ? '#241a3a' : '#3c3056');
   p(268, 53, 44, y0 - 49, wall); p(268, 53, 44, 1, '#8a6a7c');
   for (let x = 271; x < 312; x += 9) { p(x, 57, 4, 11, '#120c1e'); p(x + 1, 56, 2, 1, '#120c1e'); p(x + 6, 55, 2, 20, shade); }
   [18, 22, 14, 17, 10, 12, 6, 8, 4].forEach((h, i) => {
-    p(312 + i * 3, y0 + 2 - h, 3, h + 3, i % 2 ? shade : wall); p(312 + i * 3, y0 + 2 - h, 3, 1, '#7a6078');
+    p(312 + i * 3, y0 + 2 - h, 3, h + 3, i % 2 ? shade : wall); p(312 + i * 3, y0 + 1 - h, 3, 2, i % 2 ? SNOW_DARK : '#c4b8dc');
   });
   p(318, 62, 4, 8, '#120c1e');
   // the west front, with its round window and its door
-  for (let j = 0; j < 14; j++) p(290 - j * .8, 34 + j, 1 + j * 1.6, 1, j < 2 ? '#d08a78' : wall);
+  for (let j = 0; j < 14; j++) p(290 - j * .8, 34 + j, 1 + j * 1.6, 1, j < 2 ? SNOW : wall);
+  for (let j = 0; j < 14; j++) { p(289 - j * .8, 34 + j, 2, 1, SNOW_LIT); p(290 + j * .8, 34 + j, 2, 1, SNOW_DARK); }
   p(278, 48, 24, y0 - 43, wall); p(278, 48, 3, y0 - 43, lit); p(298, 48, 4, y0 - 43, shade);
   p(286, 48, 8, 8, '#241838'); p(285, 50, 10, 4, '#241838'); p(286, 62, 9, 16, '#7a6078'); p(287, 63, 7, 15, '#1a0e30');
   for (const [x, h] of [[232, 7], [240, 5], [330, 6], [337, 4], [343, 6], [224, 5]]) {
-    const y = ground(x); p(x, y - h + 1, 3, h, '#6a587c'); p(x, y - h + 1, 1, h, '#a87078');
+    const y = ground(x); p(x, y - h + 1, 3, h, '#6a587c'); p(x, y - h + 1, 1, h, '#a87078'); p(x, y - h, 3, 1, SNOW);
   }
   for (const [x, s] of [[214, 1], [352, 1.2], [364, .8]]) tree(p, x, ground(x) + 2, s, '#1c1430');
 }
 /** A tree without leaves. */
 function tree(p, x, y, s, col) {
   const go = (a, b, ang, len, n) => {
-    for (let i = 0; i < len; i++) { p(a + Math.cos(ang) * i, b + Math.sin(ang) * i, n > 3 ? 2 : 1, 1, col); }
+    for (let i = 0; i < len; i++) { p(a + Math.cos(ang) * i, b + Math.sin(ang) * i, n > 3 ? 2 : 1, 1, col); if (n < 4 && i % 3) p(a + Math.cos(ang) * i, b + Math.sin(ang) * i - 1, 1, 1, '#b0a4cc'); }
     if (n) for (const d of [-.5, .42]) go(a + Math.cos(ang) * len, b + Math.sin(ang) * len, ang + d + (noise(n, x + d) - .5) * .4, len * .72, n - 1);
   };
   go(x, y, -1.57, 9 * s, 4);
@@ -316,8 +345,8 @@ function paintRow(p) {
     [386, 20, 26, '#34244a']]) {
     p(x, BASE - h + 10, w, h, c);
     for (let j = 0; j < 12; j++) p(x - 2 + (12 - j) * .8, BASE - h + j - 1, w + 4 - (12 - j) * 1.6, 1,
-      j % 3 === 2 ? '#1e1432' : j < 1 ? '#a05c60' : '#2c1e3c');
-    p(x + 5, BASE - h + 15, 4, 5, '#ffb84c'); p(x + w - 9, BASE - h + 15, 4, 5, x % 4 ? '#ffb84c' : '#1c1430'); p(x + w - 7, BASE - h - 5, 4, 8, '#2c1e3c');
+      j < 5 + noise(x, 6) * 4 ? j < 2 ? '#d8bccc' : j % 3 === 2 ? '#7e74a8' : '#a094c4' : j % 3 === 2 ? '#1e1432' : '#2c1e3c');
+    p(x + 5, BASE - h + 15, 4, 5, '#ffb84c'); p(x + w - 9, BASE - h + 15, 4, 5, x % 4 ? '#ffb84c' : '#1c1430'); p(x + w - 7, BASE - h - 5, 4, 8, '#2c1e3c'); p(x + w - 7, BASE - h - 6, 4, 1, '#c4b8dc');
   }
 }
 const LAMPS = [[84, 176], [262, 176], [396, 178]], POOLS = [[38, 168, 46, '#ff7a30'], [138, 168, 58, '#ffb050'], [218, 168, 32, '#ffc060'],
@@ -332,6 +361,10 @@ function paintStreet(p) {
       let c = blend('#4a3e5c', n > .5 ? '#7a6474' : '#2c2442', Math.abs(n - .5) * .9);
       if (edge) c = '#1e1730';
       else if (inRow < .45) c = blend(c, '#a88890', .22);
+      // Feet have kept the middle of the street clear. Everywhere else the snow lies as it fell.
+      const trod = Math.max(0, 1 - Math.abs(y - 199 - Math.sin(x / 47) * 3) / 13), deep = drift(x / 17, y / 5) * .55 + drift(x / 5 + 40, y / 2.5) * .25 + .42 - trod * .5;
+      if (deep > .4) c = blend('#5e5688', '#b8acd4', Math.round(Math.min(1, (deep - .4) * 2.6 + dither(x, y) * .22) * 5) / 5);
+      else if (deep > .36) c = '#3a325c';
       let warm = 0, tint = '#ffb050';
       for (const [a, b, r, w] of POOLS) { const v = 1 - Math.hypot((x - a) / r, (y - b) / (r * .5)); if (v > warm) { warm = v; tint = w; } }
       if (warm > 0) c = blend(c, tint, Math.round((warm + dither(x, y) * .25) * 7) / 7 * (edge ? .16 : .42));
@@ -339,21 +372,28 @@ function paintStreet(p) {
       p(x, y, 1, 1, c);
     }
   }
-  // the edge of the houses, and tufts of grass
+  // the edge of the houses, with the snow blown up against them, and dead grass
   p(0, BASE, W, 1, '#1a1228'); p(0, BASE + 1, W, 1, '#5c4c64');
   for (let i = 0; i < 26; i++) {
-    const x = noise(i, 9) * W, y = BASE + 1 + noise(i, 8) * 3; p(x, y - 2, 1, 3, '#4a6a4a');
-    p(x + 1, y - 1, 1, 2, '#35503e'); p(x + 2, y - 3, 1, 4, '#5a7a4a');
+    const x = noise(i, 9) * W, y = BASE + 1 + noise(i, 8) * 3; p(x, y - 2, 1, 3, '#7a6a68');
+    p(x + 1, y - 1, 1, 2, '#5c4c5c'); p(x + 2, y - 3, 1, 4, '#94807a');
+  }
+  for (let x = 0; x < W; x++) { const h = Math.round(drift(x / 13, 21) * 5); if (h) { p(x, BASE + 2 - h, 1, h + 1, '#a89ccc'); p(x, BASE + 2 - h, 1, 1, '#ded4ec'); } }
+  // where somebody has walked from door to door
+  for (const [a, b, c, d] of [[40, 166, 90, 192], [138, 166, 150, 190], [240, 166, 222, 190], [361, 166, 350, 190], [436, 166, 400, 190], [130, 212, 30, 222], [330, 210, 470, 220]]) {
+    const n = Math.floor(Math.hypot(c - a, d - b) / 7);
+    for (let i = 0; i < n; i++) { const x = a + (c - a) * i / n, y = b + (d - b) * i / n + (i % 2) * 2; p(x, y, 2, 1, '#4a4272'); p(x, y + 1, 2, 1, '#cfc4e4'); }
   }
 }
 function lampPost(p, x, y) {
   p(x - 1, y, 5, 2, '#1c1628'); p(x, y - 32, 2, 32, '#2c2638'); p(x, y - 32, 1, 32, '#5a5068');
   p(x - 3, y - 41, 8, 1, '#2c2638'); p(x - 2, y - 40, 6, 8, '#1c1628'); p(x - 1, y - 39, 4, 6, '#ffd070');
-  p(x, y - 38, 2, 4, '#fff4c0'); p(x - 1, y - 43, 4, 2, '#2c2638');
+  p(x, y - 38, 2, 4, '#fff4c0'); p(x - 1, y - 43, 4, 2, '#2c2638'); cap(p, x - 3, y - 42, 8, 3); cap(p, x - 2, y + 1, 7);
 }
 function well(p, x, y) {
   p(x - 13, y - 30, 3, 26, '#5a3a30'); p(x - 13, y - 30, 1, 26, '#8a5c44'); p(x + 10, y - 30, 3, 26, '#4a2e2c');
-  for (let j = 0; j < 9; j++) p(x - 6 - j * 1.3, y - 39 + j, 12 + j * 2.6, 1, j % 3 === 2 ? '#3a2434' : j ? '#7a4650' : '#d08a70');
+  for (let j = 0; j < 9; j++) p(x - 6 - j * 1.3, y - 39 + j, 12 + j * 2.6, 1, j < 6 ? j % 3 === 2 ? '#b0a4cc' : SNOW : j % 3 === 2 ? '#3a2434' : '#7a4650');
+  cap(p, x - 15, y - 10, 5); cap(p, x + 9, y - 10, 5);
   p(x - 11, y - 25, 22, 2, '#6a4636'); p(x - 1, y - 23, 1, 10, '#b89a70'); p(x - 3, y - 14, 6, 5, '#8a5c40'); p(x - 3, y - 14, 6, 1, '#b8c0d0');
   for (let j = 0; j < 13; j++) for (let i = -15; i < 15; i++) {
     const top = j < 5, d = Math.hypot(i + .5, (j - 2.5) * 5);
@@ -365,7 +405,7 @@ function well(p, x, y) {
 }
 function board(p, x, y) {
   p(x, y - 24, 2, 24, '#4a2e2c'); p(x + 20, y - 24, 2, 24, '#3a2428'); p(x - 1, y - 25, 24, 15, '#5a3a30');
-  p(x, y - 24, 22, 13, '#8a6044'); p(x - 2, y - 27, 26, 2, '#7a4650');
+  p(x, y - 24, 22, 13, '#8a6044'); p(x - 2, y - 27, 26, 2, '#7a4650'); cap(p, x - 2, y - 27, 26, 3);
   for (const [i, j, w, h] of [[2, 2, 6, 8], [10, 1, 5, 6], [16, 3, 4, 7], [10, 8, 5, 3]]) {
     p(x + i, y - 24 + j, w, h, '#e8dcc0'); p(x + i + 1, y - 22 + j, w - 2, 1, '#8a7a70'); if (h > 5) p(x + i + 1, y - 20 + j, w - 3, 1, '#8a7a70');
   }
@@ -374,7 +414,7 @@ function graves(p) {
   for (const [x, y] of [[398, 192], [414, 197], [430, 191], [446, 198], [462, 192]]) {
     p(x - 2, y, 12, 2, '#1a1428'); p(x, y - 9, 8, 10, '#6c6078'); p(x + 1, y - 10, 6, 1, '#a08c98');
     p(x, y - 9, 1, 10, '#a88088'); p(x + 3, y - 7, 2, 5, '#3a304a'); p(x + 2, y - 6, 4, 1, '#3a304a');
-    p(x - 3, y - 2, 1, 3, '#5a7a4a'); p(x + 9, y - 1, 1, 2, '#4a6a4a');
+    cap(p, x, y - 10, 8, 3); p(x - 3, y, 14, 2, '#c4b8dc'); p(x - 1, y - 1, 5, 1, SNOW);
   }
 }
 
@@ -426,7 +466,18 @@ function smoke(x, y, t, n = 7) {
     rect(x + k * 16 + Math.sin(k * 7 + i) * 3 - s / 2, y - k * 34, s, s, k < .3 ? '#8a7084' : '#6a5878', .42 * (1 - k));
   }
 }
-/** Everything that moves in front of the houses. The weather is another one on each visit. */
+/**
+ * Falling snow. `k` is how much of it there is, and `wind` how far it is blown to the side. The nearest flakes are the largest and the fastest.
+ * It is only a picture: nothing in the rules asks about the weather.
+ */
+export function snowfall(t, k = 1, wind = 0, bottom = 228) {
+  for (let i = 0; i < 230 * k; i++) {
+    const near = i % 7 === 0 ? 2 : i % 3 === 0 ? 1 : 0, fall = [.011, .018, .03][near] * (1 + wind * .5), y = (t * fall + noise(i, 11) * 900) % (bottom + 6) - 4;
+    const x = ((noise(i, 12) * 900 + Math.sin(t / 1500 + i) * (5 + near * 4) - (y + t * .02 * wind) * wind * (.6 + near * .3)) % (W + 20) + W + 20) % (W + 20) - 10;
+    if (y < bottom) rect(x, y, near === 2 ? 2 : 1, near === 2 ? 2 : 1, near ? '#ffffff' : '#c8c0e4', [.5, .75, .85][near]);
+  }
+}
+/** Everything that moves in front of the houses. It snows on every visit: gently, thickly, or with a wind. */
 function frontLife(t, S) {
   smoke(101, 59, t); smoke(175, 62, t + 900); smoke(63, 82, t, 9); smoke(244, 86, t + 500);
   const f = .7 + .15 * Math.sin(t / 90) + .1 * Math.sin(t / 37); glow(40, 150, 30, '#ff7020', f * .75);
@@ -436,24 +487,11 @@ function frontLife(t, S) {
   }
   for (const [x, y] of LAMPS) glow(x + 1, y - 36, 20, '#ffa840', .55 + .06 * Math.sin(t / 160 + x));
   for (const x of [416, 455]) { flame(g, x + 1, 133, Math.floor(t / 130 + x) % 2, 3); glow(x + 1, 128, 18, '#ff8a28', f * .6); }
-  const kind = (S.tally?.fights || 0) % 3;
-  if (kind === 1) for (let i = 0; i < 70; i++) {
-    const s = 1 + (i % 3) * .3, y = (t * .24 * s + i * 71) % 240, x = (i * 53 + noise(i) * 40 - y * .22 + 600) % (W + 40) - 20;
-    rect(x, y, 1, 4 + (i % 3), '#a8b8e8', .26);
-    if (i % 5 === 0) {
-      const k = (t / 300 + i) % 1; rect(noise(i, 3) * W - k * 2, 170 + noise(i, 4) * 54, 1 + Math.round(k * 3), 1, '#b8c8f0', .4 * (1 - k));
-    }
-  }
-  else if (kind === 2) for (let i = 0; i < 60; i++) {
-    const y = (t * (.018 + (i % 4) * .005) + i * 41) % 232; rect((i * 37 + Math.sin(t / 1400 + i) * 14) % W, y, i % 6 ? 1 : 2, i % 6 ? 1 : 2, '#e8e4ff', .55);
-  }
-  else for (let i = 0; i < 8; i++) {
-    const k = (t / 9000 + noise(i, 6)) % 1;
-    rect(W - k * 540 + Math.sin(k * 20 + i) * 8, 120 + noise(i) * 60 + Math.sin(k * 13 + i) * 14 + k * 30, 2, 1, i % 2 ? '#c87838' : '#8a4a34', .9);
-  }
+  const kind = (S?.tally?.fights || 0) % 3;
+  if (kind === 1) snowfall(t, 1.7, .3); else if (kind === 2) snowfall(t, 1.3, 1.5); else snowfall(t, .8, 0);
   for (let i = 0; i < 5; i++) {
     const x = ((t / 70 + i * 150) % (W + 260)) - 200;
-    for (let j = 0; j < 3; j++) rect(x + j * 14, 163 + i * 11 + j * 2, 150 - j * 30, 2, '#b0a0d0', kind === 1 ? .05 : .035);
+    for (let j = 0; j < 3; j++) rect(x + j * 14, 163 + i * 11 + j * 2, 150 - j * 30, 2, '#b0a0d0', kind ? .06 : .035);
   }
 }
 /** People who go about their evening. */
@@ -462,10 +500,15 @@ function walkers(t) {
   for (const [who, y, speed, from] of [['villager', 194, 13, 0], ['watchman', 191, 17, 260], ['villager', 189, -10, 420]]) {
     const span = W + 60, x = ((t / 1000 * speed + from) % span + span) % span - 30, step = Math.floor(t / 210) % 2;
     L.push({ y, draw: () => {
-      shadow(x, y); const S = folk(who, speed < 0); stand(S, x, y - step); if (who === 'watchman') glow(x + 7, y - 7, 11, '#ffb050', .6);
+      shadow(x, y); const S = folk(who, speed < 0); stand(S, x, y - step); breath(x, y - 17, from, speed < 0); if (who === 'watchman') glow(x + 7, y - 7, 11, '#ffb050', .6);
     } });
   }
   return L;
+}
+/** Breath in the cold air. `i` keeps people from breathing in step. */
+function breath(x, y, i, left = false) {
+  const k = (ui.now / 2600 + i * .37) % 1; if (k > .45) return;
+  const a = k / .45, d = left ? -1 : 1; for (let j = 0; j < 3; j++) rect(x + d * (4 + a * 7 + j * 2), y - a * 4 - (j % 2), 2, 1, '#e8e4f8', .5 * (1 - a));
 }
 const shadow = (x, y, w = 14) => { rect(x - w / 2, y - 1, w, 3, INK, .42); rect(x - w / 2 + 2, y - 2, w - 4, 5, INK, .3); };
 
@@ -487,6 +530,11 @@ let place = null, picked = null, sent = null;
 export const inPlace = () => place;
 export function openPlace(k = null) { place = k; picked = null; sent = null; }
 
+/** The town with nobody to speak to, for the title and the opening. */
+export function drawView(t = ui.now) {
+  g.drawImage(scene(), 0, 0); backLife(t); for (const k in HOUSES) g.drawImage(houseOf(k), HOUSES[k].x, BASE - HOUSES[k].h); frontLife(t);
+}
+
 /** The town, or the place in it that is open. */
 export function drawTown(G) {
   const S = G.S; if (S.visit !== S.made) { openPlace(); G.act(q => Shop.settle(q)); }
@@ -504,13 +552,13 @@ export function drawTown(G) {
   const L = walkers(t); for (const k in PERSONS) { const o = PERSONS[k]; L.push({ y: o.y, draw: () => person(G, k, o, hot === k, next.place === k) }); }
   S.party.forEach((m, i) => {
     const x = 134 - i * 26, y = 207 - (i % 2) * 7;
-    L.push({ y, draw: () => { shadow(x, y); stand(figure(m), x, y - (Math.floor(t / 620 + i * .7) % 2), 1, Shop.isDead(m) ? .6 : 0); } });
+    L.push({ y, draw: () => { shadow(x, y); stand(figure(m), x, y - (Math.floor(t / 620 + i * .7) % 2), 1, Shop.isDead(m) ? .6 : 0); if (!Shop.isDead(m)) breath(x, y - figure(m).height + 7, i); } });
   });
   for (const o of L.sort((a, b) => a.y - b.y)) o.draw();
   for (const k in PLACES) { const h = HOUSES[k]; plate(h.x + h.w / 2, BASE + 2, PLACES[k].n, next.place === k, hot === k); }
   for (const k in PERSONS) plate(PERSONS[k].x, PERSONS[k].y + 3, PERSONS[k].n, next.place === k, hot === k);
   if (HOUSES[next.place]) { const h = HOUSES[next.place]; arrow(h.x + h.w / 2, { inn: 74, chapel: 62, gate: 78, forge: 90, shop: 90 }[next.place]); }
-  header(G, 'The town of Vessen', next.t);
+  header(G, 'The town of Vessen, in the middle of winter', next.t);
   const o = PLACES[hot] || PERSONS[hot];
   if (o) footer(o.d);
   else { const goal = GOALS(S); if (goal !== next.t && Shop.goalPlace(goal) === next.place) footer(goal, '#ffe9a0'); }
@@ -521,7 +569,7 @@ function person(G, k, o, hot, mark) {
   const S = folk(k, k === 'edda');
   if (hot) edge(k, S, Math.round(o.x - S.width / 2), o.y - S.height + 1, '#ffffff', 1);
   else if (mark) edge(k, S, Math.round(o.x - S.width / 2), o.y - S.height + 1, GOLD, .6 + .4 * Math.sin(ui.now / 260));
-  stand(S, o.x, o.y - (Math.sin(ui.now / 900 + o.x) > .3 ? 1 : 0));
+  stand(S, o.x, o.y - (Math.sin(ui.now / 900 + o.x) > .3 ? 1 : 0)); breath(o.x, o.y - 17, o.x, k === 'edda');
   // Somebody who may have something new to say has a small sign overhead.
   if (mark) arrow(o.x, o.y - 25);
   else if (G.S.flags['spoke_' + k] !== 1 + G.S.deepest) {
@@ -589,6 +637,8 @@ const ROOM = {
       p(x - 2, 42, 26, 30, '#3a2428');
       for (let j = 0; j < 26; j++) for (let i = 0; i < 22; i++) p(x + i, 44 + j, 1, 1, i === 10 || i === 11 ||
         j === 12 ? '#3a2428' : blend('#3a2a64', '#d87858', Math.max(0, Math.min(1, (j - 6) / 26 + dither(i, j) * .15))));
+      // Snow has settled in the corners of the glass.
+      for (let i = 0; i < 22; i++) if (i !== 10 && i !== 11) for (const [low, n] of [[70, 4], [56, 2]]) { const h = Math.round(1 + drift(i / 4, x) * n); p(x + i, low - h, 1, h, i % 11 < 4 ? '#c8bce0' : '#a498c8'); }
       p(x - 3, 72, 28, 2, '#a87850');
     }
     for (const [x, y] of [[128, 78], [139, 78], [462, 78], [348, 78]]) barrel(p, x, y);
@@ -656,6 +706,7 @@ let keys = null;
 const INSIDE = {
   inn(G) {
     const S = G.S, L = S.recruits, t = ui.now; rect(0, 0, W, 228, '#120c18'); g.drawImage(room('inn'), 0, 0);
+    for (const x of [146, 186, 384, 424]) for (let i = 0; i < 5; i++) { const y = (t * .012 + noise(i, x) * 90) % 22, a = Math.floor((noise(x, i) * 20 + Math.sin(t / 1300 + i) * 2 + 20) % 20); rect(x + a + (a > 9 ? 2 : 0), 44 + y, 1, 1, '#ffffff', .8); }
     glow(293, 72, 70, '#ff8a30', .55 + .1 * Math.sin(t / 110)); flame(g, 287, 83, Math.floor(t / 120) % 2);
     flame(g, 298, 83, Math.floor(t / 140) % 2 === 0, 2); glow(40, 50, 40, '#ffb050', .25);
     const all = [...L, ...S.party]; if (!all.some(m => m.id === picked)) picked = (L.find(m => !Shop.whyHire(S, m.id)) || L[0] || S.party[0]).id;

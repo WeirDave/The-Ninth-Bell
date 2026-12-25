@@ -4,6 +4,7 @@ import * as Run from './run.js';
 import { TREE, TALENTS, CLASS, named, whose, cost, before } from './talents.js';
 import { g, W, H, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, panel, sprite, icon, headOf, palOf, worn, ui, inBox, button, wideButton, big, card, tray, wash, touch } from './draw.js';
 import { SFX, sound } from './sound.js';
+import { drawView } from './town.js';
 
 const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, speed: 0, grim: false, runs: 0, done: 0 };
 try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; } catch { /* defaults */ } sound.mute = opt.mute;
@@ -17,25 +18,28 @@ function party(R) { tray(); const can = !growing && Run.canLearn(R); if (can && 
 function gearOf(R, k, y) { panel(8, y, 464, 50, '#5c4a46'); text(16, y + 7, Run.NAME[k], OR); text(16, y + 19, Run.called(R, k, 'w')); text(16, y + 31, Run.called(R, k, 'a')); const L = R.gear.filter(q => GEAR[q].who === k); if (!L.length) text(170, y + 19, 'No finds yet', DIM); L.slice(0, 3).forEach((q, i) => { text(170, y + 7 + i * 12, GEAR[q].n, GOLD); text(312, y + 7 + i * 12, wrap(GEAR[q].d, 156)[0], DIM); }); }
 const top = (R, s, sub) => { mid(W / 2, 12, s, GOLD); if (sub) mid(W / 2, 25, sub, DIM); const m = inBox({ x: 4, y: 4, w: 40, h: 14 }); text(8, 6, 'Menu', m ? GOLD : '#7a6c80'); };
 
+/** Where the menu begins. The town is drawn above it, a little lower than it lies in the game, so that the abbey has room under the name. */
+const MENU = 166;
 export function drawTitle(G) {
-  const S = G.S, live = S && S.stage !== 'done', run = G.R && G.R.stage !== 'done'; wash(); big(W / 2, 22, 'The Ninth Bell', '#ffd860', 4);
-  mid(W / 2, 62, 'Something is ringing under the abbey, and the dead are walking home.', DIM);
-  const B = sprite('bell'); g.globalAlpha = .1 + .05 * Math.sin(ui.now / 400); g.fillStyle = '#a060f0'; g.beginPath(); g.arc(W / 2, 112, 34, 0, 7); g.fill(); g.globalAlpha = 1; g.drawImage(B, W / 2 - B.width, 92, B.width * 2, B.height * 2);
+  const S = G.S, live = S && S.stage !== 'done', run = G.R && G.R.stage !== 'done';
+  rect(0, 0, W, 16, '#0e0c26'); g.save(); g.translate(0, 14); drawView(); g.restore(); rect(0, 0, W, 60, '#0a0818', .3);
+  for (const [d, c] of [[2, '#0a0814'], [0, '#ffd860']]) big(W / 2 + d, 6 + d, 'The Ninth Bell', c, 4); mid(W / 2, 46, 'Something is ringing under the abbey, and the dead are walking home.', CR);
   const L = live ? S.party.map(m => m.id) : ['brannoc', 'corvin', 'isaude', 'wren'];
-  L.forEach((k, i) => { const q = sprite(k, live ? palOf(k) : '', i > 1); g.drawImage(q, W / 2 + [-66, 32, -112, 78][live ? i : [2, 0, 1, 3][i]], 134 - q.height * 2 + (Math.floor(ui.now / 520 + i * 2) % 2 ? 1 : 0), q.width * 2, q.height * 2); });
-  const x = live ? W / 2 + 4 : W / 2 - 54, on = sure && ui.now - sure < 4000;
-  if (live) { wideButton(W / 2 - 112, 144, 108, 'Continue', () => { SFX.bell(); sure = 0; G.resume(); }); mid(W / 2 - 58, 170, S.depth ? `${S.levels[S.depth]?.name || 'Below'}` : 'In Vessen', DIM); }
-  wideButton(x, 144, 108, live && on ? 'Yes, start again' : 'New game', () => { if (live && !on) { sure = ui.now; SFX.no(); return; } sure = 0; SFX.bell(); G.create(); }); if (live && on) mid(x + 54, 170, 'The saved game will be lost', '#ff9a7a');
-  const row = (y, n, v, f) => { const h = inBox({ x: 110, y: y - 3, w: 260, h: 13 }); text(116, y, n, h ? CR : DIM); right(364, y, v, h ? GOLD : OR); button(110, y - 3, 260, 13, () => { SFX.tick(); f(); keepOpt(); }); };
+  L.forEach((k, i) => { const q = sprite(k, live ? palOf(k) : '', i > 1), m = W / 2 + [-30, 30, -90, 90][live ? i : [2, 0, 1, 3][i]]; rect(m - 13, MENU - 7, 26, 4, '#0a0814', .4); g.drawImage(q, m - q.width, MENU - 3 - q.height * 2 + (Math.floor(ui.now / 520 + i * 2) % 2 ? 1 : 0), q.width * 2, q.height * 2); });
+  rect(0, MENU, W, H - MENU, '#0d0a14'); rect(0, MENU, W, 1, '#a88654');
+  const x = live ? W / 2 + 4 : W / 2 - 54, y = MENU + 6, on = sure && ui.now - sure < 4000;
+  if (live) { wideButton(W / 2 - 112, y, 108, 'Continue', () => { SFX.bell(); sure = 0; G.resume(); }); right(W / 2 - 120, y + 8, S.depth ? `${S.levels[S.depth]?.name || 'Below'}` : 'In Vessen', DIM); }
+  wideButton(x, y, 108, live && on ? 'Yes, start again' : 'New game', () => { if (live && !on) { sure = ui.now; SFX.no(); return; } sure = 0; SFX.bell(); G.create(); }); if (live && on) text(x + 116, y + 8, 'The saved game will be lost', '#ff9a7a');
+  const row = (i, n, v, f) => { const y = MENU + 38 + i * 11, h = inBox({ x: 110, y: y - 2, w: 260, h: 11 }); text(116, y, n, h ? CR : DIM); right(364, y, v, h ? GOLD : OR); button(110, y - 2, 260, 11, () => { SFX.tick(); f(); keepOpt(); }); };
+  row(0, 'When everybody falls', opt.grim ? 'The game is over' : 'Try again, or go home', () => { opt.grim = !opt.grim; }); row(1, 'Speed of the fights', ['Normal', 'Fast', 'Very fast'][opt.speed], () => { opt.speed = (opt.speed + 1) % 3; }); row(2, 'Sound', opt.mute ? 'Off' : 'On', () => { sound.mute = opt.mute = !opt.mute; });
   // Deleting asks once more, in the same place, and forgets that it was asked after four seconds.
   const asked = k => drop?.k === k && ui.now - drop.t < 4000, erase = k => { if (!asked(k)) { drop = { k, t: ui.now }; SFX.no(); return; } drop = null; sure = 0; G.erase(k === 'run'); };
-  row(184, 'When everybody falls', opt.grim ? 'The game is over' : 'Try again, or go home', () => { opt.grim = !opt.grim; }); row(197, 'Speed of the fights', ['Normal', 'Fast', 'Very fast'][opt.speed], () => { opt.speed = (opt.speed + 1) % 3; }); row(210, 'Sound', opt.mute ? 'Off' : 'On', () => { sound.mute = opt.mute = !opt.mute; });
-  if (S) row(223, 'Saved game', asked('saga') ? 'Click again to delete it' : 'Delete', () => erase('saga'));
+  if (S) row(3, 'Saved game', asked('saga') ? 'Click again to delete it' : 'Delete', () => erase('saga'));
   if (run) {
-    row(236, 'A run from an earlier version', asked('run') ? 'Click again to delete it' : 'Delete', () => erase('run'));
-    if (!asked('run')) { const h = inBox({ x: 260, y: 233, w: 60, h: 13 }); right(318, 236, 'Finish it', h ? GOLD : OR); button(260, 233, 60, 13, () => { SFX.tick(); G.resume(true); }); }
+    row(4, 'A run from an earlier version', asked('run') ? 'Click again to delete it' : 'Delete', () => erase('run'));
+    if (!asked('run')) { const b = { x: 260, y: MENU + 80, w: 60, h: 11 }; right(318, MENU + 82, 'Finish it', inBox(b) ? GOLD : OR); button(b.x, b.y, b.w, b.h, () => { SFX.tick(); G.resume(true); }); }
   }
-  mid(W / 2, 256, live && S.grim !== opt.grim ? '"When everybody falls" counts from the next new game.' : `Games begun: ${opt.runs}   Finished: ${opt.done}`, '#6c6078');
+  mid(W / 2, 260, live && S.grim !== opt.grim ? '"When everybody falls" counts from the next new game.' : `Games begun: ${opt.runs}   Finished: ${opt.done}`, '#6c6078');
 }
 const X = n => 34 + n.l * 51.5, Y = n => 50 + n.lane * 34;
 const BRIEF = { fight: 'Crypt', vault: 'Vault', camp: 'Camp', smith: 'Smith', event: 'Unknown', boss: 'Prior Aldous' }, GAIN = { fight: 'Win: choose 1 of 3 rewards', vault: '', camp: 'Heal, pray or study', smith: 'Buy better gear and potions', event: 'Decide what to do, and take a chance', boss: 'Defeat him to end the ringing' };

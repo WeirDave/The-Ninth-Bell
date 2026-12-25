@@ -7,6 +7,8 @@
 //   louder and louder bells for her to hear. The first abbot hung eight bells in the tower to cover the sound.
 //   Forty nights ago Abbot Corvane had the tongues of the eight taken out, so that he could hear the ninth. The dead heard it too.
 //   They are not attacking Vessen: a child is lost, and they have come out to look for her. They knock, and nobody understands.
+//   It is the middle of winter, and it stays winter until the story ends: the eight fell silent with the first snow.
+//   The fifth letter went out with a purse of 160 gold pieces and two healing potions, which is what a new game begins with.
 //   Halvard's tenth bell, which is nearly finished, will be loud enough to call the living as well.
 //
 // A conversation: { n, who, area, start, nodes: { id: { t, o: [option] } } }. TALK, EVENTS and BOSS all use this format.
@@ -21,10 +23,12 @@
 
 export const INTRO = [
   `For three hundred years, the eight bells of the Abbey of Saint Orrin told the town of Vessen when to get up, when to pray and when to go to bed. Nobody ever asked why there were so many of them, or why they were so loud.`,
-  `Forty nights ago the eight fell silent, and a ninth bell began to ring. There is no ninth bell in the tower. The sound came from deep under the ground.`,
+  `Forty nights ago, on the night of the first snow, the eight fell silent, and a ninth bell began to ring. There is no ninth bell in the tower. The sound came from deep under the ground.`,
   `The abbot and his monks went down to look for it, and hardly any came back. Then the dead got up. They walked to the houses where they used to live, and they knocked. On the second night they knocked harder.`,
-  `Odile Marrick, the reeve of Vessen, wrote five letters. Four of them asked for soldiers, and no soldiers came. The fifth asked for anybody at all. This evening, one person walked in through the gate with that letter.`,
+  `Odile Marrick, the reeve of Vessen, wrote five letters. Four of them asked for soldiers, and no soldiers came. The fifth asked for anybody at all. Now it is the middle of winter, and the river is frozen from bank to bank. This evening, one person came in through the gate, out of the snow, with that letter. Who was it?`,
 ];
+/** Told once there is somebody to tell it about. It accounts for the gold and the potions that a new game begins with. */
+export const ARRIVAL = `{hero} has carried the fifth letter through the snow for three days. It came in a parcel, with 160 gold pieces that were collected from door to door, and two healing potions from the chapel. "This is for hiring help," Odile Marrick had written. "If you have not run off with it, you are the person we need."`;
 
 export const AREAS = {
   undercroft: { n: 'The Undercroft', d: 'Where the abbey buried its monks, its neighbours and its secrets.' },
@@ -50,7 +54,7 @@ export const TALK = {
       { if: { depth: 5 }, t: `Nobody has ever come back from as deep as that. I would ask what it is like, but I have to stand on this green every evening and look calm.` },
       { if: { depth: 1 }, t: `You came back up. I count the living every morning now, and I was hoping to count you.` },
       { if: { flag: 'odile' }, t: `The abbey gate is on the north side of the green. It is not locked. We did try locking it.` },
-      { t: `So somebody did answer the fifth letter. I had hoped there would be more of you. Forgive me, that was unkind. I have not slept through a night since the bell began, and I no longer notice when I am being rude.` }],
+      { t: `So somebody did answer the fifth letter, and brought the money along with it. I had hoped there would be more of you. Forgive me, that was unkind. I have not slept through a night since the bell began, and I no longer notice when I am being rude.` }],
       o: [
         { n: 'Prior Aldous has fallen. We have his key.', to: 'key', if: { flag: 'prior', not: 'paid1' } },
         { n: 'It is a child who is ringing the bell.', to: 'child', if: { flag: 'corvane', not: 'paid2' } },
@@ -66,14 +70,14 @@ export const TALK = {
     task: { t: `Silence the ninth bell. The way down starts at the abbey gate. Prior Aldous has the key to the lower stairs, and he is on the second level. Abbot Corvane is somewhere below him. Small bells hang in the rooms and pass the sound up to us. Strike one three times, and it stops.`,
       o: [{ n: 'We will do it.', to: 'go', if: { not: 'odile' } },
         { n: 'What does it pay?', to: 'pay', if: { not: 'odile' } }] },
-    pay: { t: `Everything in the town chest. I will not call it generous. It is simply what there is, and I will pay it in parts, so that you have a reason to come back up. If the bell keeps ringing, there will be nobody here to spend it.`,
+    pay: { t: `Everything that is left in the town chest, now that 160 gold pieces of it have gone out with the letter. I will not call it generous. It is simply what there is, and I will pay it in parts, so that you have a reason to come back up. If the bell keeps ringing, there will be nobody here to spend it.`,
       o: [{ n: 'That will do.', to: 'go', if: { not: 'odile' } },
-        { n: 'Keep half. You will need seed in the spring.', to: 'kind', if: { not: 'odile' }, fx: { flag: 'kind' } }] },
+        { n: 'Keep half. Winter ends, and you will need seed in spring.', to: 'kind', if: { not: 'odile' }, fx: { flag: 'kind' } }] },
     kind: { t: `She looks at {hero} for a long moment. "Say that to me again when you have seen what is down there," she says. "I would like to hear it from somebody who still means it."`,
       o: [{ n: 'We will do it.', to: 'go', if: { not: 'odile' } }] },
-    go: { t: `Then take this, it is what I can spare today. Do not go down alone. Half the people at the inn came here to get rich and the other half came here to get away from something, and either sort will do. The abbey gate is on the north side of the green.`,
+    go: { t: `Then take 40 gold pieces more, and a healing potion from Brother Anselm. Put the gold with what came in the parcel, and hire help at the inn. Do not go down alone. Half the people there came to get rich, and the other half to get away from something. Either sort will do. The abbey gate is on the north side of the green.`,
       o: [{ n: 'We will come back.', to: null, if: { not: 'odile' },
-        ok: { say: `"I will hold you to that," says Odile. She has clearly heard it before.`, fx: { flag: 'odile', gold: 40, potion: 1 } } }] },
+        ok: { say: `She counts out the 40 gold pieces and puts the potion on top. "I will hold you to that," says Odile. She has clearly heard it before.`, fx: { flag: 'odile', gold: 40, potion: 1 } } }] },
     key: { t: `Aldous. He taught me my letters, and he used to give me the crusts for the ducks. Here is the first part of the money. The abbot is the next one down, then. He knows what this is about, if anybody does. Ask him before you hit him.`,
       o: [{ n: 'We will find the abbot.', to: null,
         ok: { say: `She counts the coins into a bag twice, and ties it with a very good knot.`, fx: { flag: 'paid1', gold: 80 } } }] },
@@ -85,7 +89,7 @@ export const TALK = {
     town: { t: [
       { if: { flag: 'corvane' }, t: `I have had the nails taken out of the doors. When they knock now, people open and say "She is not here. Try further down." And they nod, and go. I do not think that I will ever be frightened of anything again.` },
       { if: { flag: 'prior' }, t: `Two families have come back from the hills. They heard that somebody went in there and walked out again. You have given these people some hope, so please be careful with it.` },
-      { t: `We are fewer every week. I used to keep a count of the dead as well, but I gave it up when I found that I was counting some of them twice.` }],
+      { t: `We are fewer every week, and in the middle of winter there is nowhere for them to go. I used to keep a count of the dead as well, but I gave it up when I found that I was counting some of them twice.` }],
       o: [{ n: 'Hold on a little longer.', to: 'a' }] },
   } },
 
@@ -93,7 +97,7 @@ export const TALK = {
     a: { t: [
       { if: { flag: 'corvane' }, t: `So it is a little girl. My gran always said so, you know. She said a great many things, and most of them were about my cooking, so we did not listen.` },
       { if: { depth: 1 }, t: `You are back! I have kept your rooms. I had not cleaned them, mind. I did not want to look as if I was certain.` },
-      { t: `Welcome to the Eighth Bell. We are full of fighters who want paying, and thieves who have been paid. The beds are dry and the ale is nearly beer. Whoever you hire here, you hire fairly, and I do not do refunds.` }],
+      { t: `Welcome to the Eighth Bell. Shut the door, you are letting the snow in. We are full of fighters who want paying, and thieves who have been paid. The beds are dry and the ale is nearly beer. Whoever you hire here, you hire fairly, and I do not do refunds.` }],
       o: [
         { n: 'What sort of help should we hire?', to: 'who' },
         { n: 'A boy called Jem ran home. Is he well?', to: 'jem', if: { flag: 'jem', not: 'jemtold' } },
@@ -210,7 +214,7 @@ export const TALK = {
       { if: { flag: 'ringback' }, t: `They told me about the little girl. So that is what he was doing. He was not digging graves at all. Everybody else went and knocked on doors, and my Tam got his spade and started looking.` },
       { if: { flag: 'tam' }, t: `You have something in your hand. You have been holding it tightly ever since you came through the gate, and not one of you will look at me.` },
       { if: { flag: 'edda' }, t: `You have not found him yet. It is all right, you do not need to say it.` },
-      { t: `Watch your step by the third row. The ground is soft. I have filled in those same graves four times now, and I have stopped saying goodbye to them.` }],
+      { t: `Watch your step by the third row. Everywhere else the ground is frozen hard, but there it is soft. I have filled in those same graves four times now, and I have stopped saying goodbye to them.` }],
       o: [
         { n: 'Give her the ring.', to: 'ring', if: { flag: 'tam', not: 'ringback' } },
         { n: 'Who are you waiting for?', to: 'tam', if: { not: 'ringback' } },
@@ -220,7 +224,7 @@ export const TALK = {
       o: [{ n: 'We will look for him.', to: 'ask', fx: { flag: 'edda' } }, { n: 'We cannot promise anything.', to: 'ask', fx: { flag: 'edda' } }] },
     ask: { t: `He wears a wedding ring. I would like it back. And if he is still on his feet, please tell him that Edda says to come in now, it is late. He never would listen to anybody else.`,
       o: [{ n: 'We will tell him.', to: null }] },
-    dead: { t: `They go home first. If nobody helps them there, they come back here and look about. They lift the leaves off the pond. They move my wheelbarrow and look behind it. I have shouted at them for it. I would not mind so much if they put it back.`,
+    dead: { t: `They go home first. If nobody helps them there, they come back here and look about. They sweep the snow off the pond and look down through the ice. They move my wheelbarrow and look behind it. I have shouted at them for it. I would not mind so much if they put it back.`,
       o: [{ n: 'What are they looking for?', to: 'look' }, { n: 'That must be hard.', to: 'a' }] },
     look: { t: `Something small, I think. They always look low down.`, o: [{ n: 'Thank you, Edda.', to: 'a' }] },
     ring: { t: `She turns the ring to the light and reads the words inside it, though she must know them by heart. "Was he digging?" she asks.`,

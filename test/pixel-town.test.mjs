@@ -218,7 +218,7 @@ test('every race is described in full, and its line of strengths and weaknesses 
 test('a long name can be typed, and is cut only where there is no room', async () => {
   const { drawCreate, newCreate, createKey, caption } = await import('../pixel/create.js'), { short, tw } = await import('../pixel/draw.js');
   const G = { menu() {}, start: m => { G.m = m; } }, draw = () => frame(G, () => drawCreate(G)), key = k => createKey({ key: k });
-  newCreate(); draw(); do { key('r'); draw(); draw(); } while (caption()[0][0] !== 'S'); key('Enter'); draw(); key('Enter'); draw();
+  newCreate(); draw(); do { key('r'); draw(); draw(); } while (caption()[0][0] !== 'S'); for (let i = 0; i < 3; i++) { key('Enter'); draw(); }
   for (const c of 'Andromolight') key(c); draw(); assert.equal(caption()[0], 'Andromolight'); key('Enter'); assert.equal(G.m.name, 'Andromolight');
   assert.ok(tw(short('Andromolight', 45)) <= 45); assert.match(short('Andromolight', 45), /^Androm.*\.$/); assert.equal(short('Marra', 45), 'Marra');
   const S = game('mage', 400), T = stageOf(S); S.party[0].name = 'WWWWMMMMAAAA'; for (const k of [null, 'inn', 'forge', 'chapel', 'shop', 'gate']) { openPlace(k); frame(T, () => drawTown(T)); }
@@ -237,17 +237,68 @@ test('a new character has no class until one is chosen, and no words leave the s
       assert.match(caption()[0], /^(Suits a |Who will)/, 'the dice alone only suggest'); if (caption()[0][0] === 'S') assert.notEqual(now, was, 'the picture changes with each roll'); was = now;
     }
     for (let n = 0; n < 6; n++) { click(200, 48 + n * 28); click(200, 48 + n * 28); }
+    key('Enter'); draw(); assert.deepEqual(caption(), ['Human', 'Choose a class next']);
     key('Enter'); draw(); assert.match(caption()[1], /any class/, 'the class that suits best is only a suggestion');
-    click(420, 150); assert.equal(caption()[0], 'Mage'); assert.equal(caption()[1], 'Human');
+    click(420, 85); assert.equal(caption()[0], 'Mage'); assert.equal(caption()[1], 'Human');
   }
   assert.deepEqual(over, []);
 });
 
 test('a saved game can be deleted from the title, after asking once more', async () => {
   const { drawTitle } = await import('../pixel/screens.js'), S = game('mage', 100), gone = [];
-  const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = y => ui.hot.findLast(b => b.y === y - 3 && b.w === 260);
+  const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = () => ui.hot.filter(b => b.w === 260)[3];
   const draw = () => { ui.now += 100; ui.hot = []; drawTitle(G); };
-  draw(); row(223).fn(); draw(); assert.deepEqual(gone, [], 'one click deletes nothing');
-  ui.now += 5000; draw(); row(223).fn(); draw(); assert.deepEqual(gone, [], 'and it forgets that it was asked'); row(223).fn(); assert.deepEqual(gone, [false]);
-  draw(); assert.equal(row(223), undefined, 'nothing is left to delete'); assert.deepEqual(over, []);
+  draw(); row().fn(); draw(); assert.deepEqual(gone, [], 'one click deletes nothing');
+  ui.now += 5000; draw(); row().fn(); draw(); assert.deepEqual(gone, [], 'and it forgets that it was asked'); row().fn(); assert.deepEqual(gone, [false]);
+  draw(); assert.equal(row(), undefined, 'nothing is left to delete'); assert.deepEqual(over, []);
+});
+
+test('every race and class is described in full, whatever the dice, and fits its panel', async () => {
+  const { drawCreate, newCreate, createKey, caption } = await import('../pixel/create.js'), { RACES } = await import('../pixel/party.js');
+  for (const k in RACES) { assert.equal(wrap(RACES[k].play, 306).length, 2, `the advice for ${k}`); assert.ok(wrap(RACES[k].blurb, 306).length <= 3, k); }
+  for (const k in CLASSES) assert.ok(wrap(CLASSES[k].about, 306).length <= 3, k);
+  const G = { menu() {}, start(m) { G.m = m; } }, draw = (x, y) => frame(G, () => drawCreate(G), x, y), key = k => createKey({ key: k });
+  const next = () => ui.hot.filter(b => b.w === 132 && b.y === 238).length;
+  for (let i = 0; i < 6; i++) {
+    newCreate(); draw(); key('r'); draw(); draw(); key('Enter'); draw(); for (let n = 0; n < i; n++) key('ArrowRight');
+    draw(); const race = Object.keys(RACES)[i]; assert.equal(caption()[0], RACES[race].name); key('Enter');
+    for (let n = 0; n < 6; n++) {
+      for (let y = 150; y < 205; y += 6) for (let x = 156; x < 474; x += 14) draw(x, y);
+      const cls = Object.keys(CLASSES).find(k => CLASSES[k].name === caption()[0]);
+      if (!RACES[race].classes.includes(cls)) assert.equal(next(), 0, `${race} ${cls} can be read about, but not chosen`);
+      key('ArrowRight'); draw();
+    }
+  }
+  assert.deepEqual(over, []);
+});
+
+test('a class that was picked is kept when another race can have it as well', async () => {
+  const { drawCreate, newCreate, createKey, caption } = await import('../pixel/create.js');
+  const G = { menu() {}, start() {} }, draw = () => frame(G, () => drawCreate(G)), key = k => { createKey({ key: k }); draw(); };
+  newCreate(); draw(); key('r'); draw(); key('Enter'); key('Enter'); do key('ArrowRight'); while (caption()[0] !== 'Cleric');
+  createKey({ key: 'Escape' }); key('ArrowRight'); assert.deepEqual(caption(), ['Elf', 'Cleric']);
+});
+
+test('the story is told before the dice, and the arrival accounts for the gold and the potions', async () => {
+  const O = await import('../pixel/opening.js'), { INTRO, ARRIVAL, TALK } = await import('../pixel/story.js'), { drawSaga, sagaKey } = await import('../pixel/campaign.js');
+  const enter = { key: 'Enter' }, S = newGame(SEED, makeMember({ name: 'Andromolight', cls: 'mage', race: 'elf', ab: rollFor('mage', 'elf', rng(SEED)).ab })), G = { ...stageOf(S), making: true };
+  O.newOpening(); for (let i = 0; i < INTRO.length; i++) { assert.ok(O.telling()); frame(G, () => drawSaga(G, 0)); assert.ok(sagaKey(G, enter, true)); } assert.ok(!O.telling());
+  O.newOpening(); frame(G, () => drawSaga(G, 0)); ui.hot.find(b => b.x === 400).fn(); assert.ok(!O.telling(), 'it can be skipped');
+  for (const t of INTRO) assert.ok(wrap(t, 430).length <= 5, t);
+  G.making = false; assert.equal(S.stage, 'intro'); frame(G, () => drawSaga(G, 0)); assert.ok(sagaKey(G, enter, true)); assert.equal(S.stage, 'town');
+  assert.ok(wrap(ARRIVAL.replace('{hero}', 'WWWWMMMMAAAA'), 340).length <= 5); assert.match(ARRIVAL, new RegExp(`${S.gold} gold pieces`)); assert.equal(S.potions, 2); assert.match(ARRIVAL, /two healing potions/);
+  const N = TALK.odile.nodes, gift = N.go.o[0].ok.fx; assert.match(N.go.t, new RegExp(`${gift.gold} gold pieces`)); assert.equal(gift.potion, 1); assert.match(N.go.t, /a healing potion/);
+  assert.deepEqual(over, []);
+});
+
+test('it is winter in Vessen, and snow falls on every visit', async () => {
+  const { INTRO } = await import('../pixel/story.js'), { snowfall } = await import('../pixel/town.js'), { g } = await import('../pixel/draw.js');
+  assert.match(INTRO.join(' '), /middle of winter/); let n = 0; const real = g.fillRect; g.fillRect = (x, y) => { n++; assert.ok(y <= 228); };
+  try { for (const [k, w] of [[.8, 0], [1.7, .3], [1.3, 1.5]]) { n = 0; snowfall(123456, k, w); assert.ok(n > 100, 'there is snow in the air'); } } finally { g.fillRect = real; }
+});
+
+test('the setting on the title screen decides what happens when everybody falls in a new game', async () => {
+  const { drawCreate, newCreate, createKey } = await import('../pixel/create.js'), { opt } = await import('../pixel/screens.js'), was = opt.grim;
+  const G = { menu() {}, start(m, grim) { G.grim = grim; } }, draw = () => frame(G, () => drawCreate(G));
+  try { for (const v of [true, false]) { opt.grim = v; newCreate(); draw(); ui.hot.find(b => b.x === 14 && b.y === 238).fn(); draw(); createKey({ key: 'Enter' }); assert.equal(G.grim, v); } } finally { opt.grim = was; }
 });

@@ -3,6 +3,7 @@ import { Fight, ABIL, about, basicOf, rng, GW, GH } from './rules.js';
 import * as Run from './run.js';
 import * as Saga from './saga.js';
 import { newCreate } from './create.js';
+import { newOpening } from './opening.js';
 import { drawSaga, sagaKey } from './campaign.js';
 import { enterWalk, walkKey, walkPointer, walkPos, walkStop } from './walk.js';
 import { cv, g, W, H, hex, css, canvas, clamp, CR, DIM, GOLD, RED, BLUE, GREEN, OR, rect, touch, text, tw, mid, right, wrap, panel, sprite, rowsOf, icon, flame, headOf, CX, dress, palOf, worn, ui, inBox, button, card, tray, short } from './draw.js';
@@ -126,8 +127,8 @@ const act = f => { const ok = f(now_()); if (ok === false) { SFX.no(); return fa
 /** Everything the other screens can ask for. */
 const game = {
   get R() { return R; }, get S() { return S; }, get old() { return old; }, get title() { return title; }, get making() { return making; }, act,
-  /** From the title to the making of a character, and from there into the game. */
-  create() { newCreate(); making = true; title = false; old = false; tree(false); },
+  /** From the title to the story, the making of a character, and from there into the game. */
+  create() { newOpening(); newCreate(); making = true; title = false; old = false; tree(false); },
   start(hero, grim) { title = false; S = Saga.newGame((Math.random() * 1e9) | 0, hero, grim); opt.runs++; keepOpt(); making = false; old = false; outfit(); store(); },
   resume(run = false) {
     old = run; title = false; making = false; outfit(); const q = now_(); if (q.stage === 'fight') { open(Fight.from(q.fight), 'Your turn'); if (F.over) settle(); } else if (q.stage === 'walk') this.halls();
@@ -256,7 +257,8 @@ function fit() { const d = devicePixelRatio || 1, k = Math.min(innerWidth / W, i
 let last = performance.now(); function frame(t) {
   // Asked for first: an error while drawing one frame must not stop the ones after it, or the fight would hang.
   requestAnimationFrame(frame);
-  const dt = Math.min(.05, (t - last) / 1000); last = t; now += dt * 1000; for (const w of [...tweens]) { w.t += dt * 1000; const k = Math.min(1, w.t / w.ms); w.f(k); if (k >= 1) { tweens.splice(tweens.indexOf(w), 1); w.ok(); } }
+  // The first frame can be older than the moment it was asked for. A frame that failed must not leave its shift or its scale to the next.
+  const dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t; g.setTransform(1, 0, 0, 1, 0, 0); now += dt * 1000; for (const w of [...tweens]) { w.t += dt * 1000; const k = Math.min(1, w.t / w.ms); w.f(k); if (k >= 1) { tweens.splice(tweens.indexOf(w), 1); w.ok(); } }
   ui.now = now; look(); ui.hot = []; g.clearRect(0, 0, W, H); rect(0, 0, W, H, '#09080e'); if (inFight()) drawFight(dt); else if (title) drawTitle(game); else if (old) drawScreen(game); else drawSaga(game, dt);
 }
 requestAnimationFrame(frame);

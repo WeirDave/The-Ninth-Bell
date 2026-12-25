@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { FONT } from '../pixel/art.js';
 import * as St from '../pixel/story.js';
 
-const { INTRO, AREAS, LEVELS, TALK, EVENTS, NOTES, BOSS, LINES, ENDINGS, AFTER, GOALS, optionsOf, textOf, talkOf, endingOf, endingPages, deal } = St;
+const { INTRO, ARRIVAL, AREAS, LEVELS, TALK, EVENTS, NOTES, BOSS, LINES, ENDINGS, AFTER, GOALS, optionsOf, textOf, talkOf, endingOf, endingPages, deal } = St;
 const CLASSES = ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'], RACES = ['human', 'elf', 'halfelf', 'dwarf', 'gnome', 'halfling'];
 const base = +(process.env.SEED || 1) * 1000;
 const dice = seed => { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
@@ -30,7 +30,7 @@ const state = (o = {}) => ({ party: CLASSES.slice(0, 4).map(who), gold: 100, pot
 
 /** Every piece of text in the game with where it is. */
 const words = [
-  ...INTRO.map((t, i) => ['intro ' + i, t]), ...[AREAS, LEVELS].flatMap(T => Object.entries(T).flatMap(([k, v]) => [[k, v.n], [k, v.d]])),
+  ...INTRO.map((t, i) => ['intro ' + i, t]), ['arrival', ARRIVAL], ...[AREAS, LEVELS].flatMap(T => Object.entries(T).flatMap(([k, v]) => [[k, v.n], [k, v.d]])),
   ...nodes.flatMap(({ at, T, N }) => [[at, T.n], ...texts(N.t).map(t => [at, t])]), ...answers.flatMap(({ at, o }) => [[at, o.n], ...[o.ok, o.bad].filter(Boolean).map(q => [at, q.say])]),
   ...Object.entries(NOTES).flatMap(([k, v]) => [[k, v.n], [k, v.t]]),
   ...Object.entries(ENDINGS).flatMap(([k, e]) => e.pages.flatMap(texts).map(t => [k, t])), ...AFTER.map(a => ['after', a.t]),

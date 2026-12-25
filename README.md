@@ -8,9 +8,9 @@ The 3D version, which was the whole game up to version 1.5.0, is still included.
 
 ## How a game goes
 
-**Create a character.** Roll the dice for six ability scores as often as wanted, then choose a race, a class, a look and a name. "Choose for me" does all of it in one click. The classes are fighter, paladin, ranger, cleric, thief and mage.
+**Create a character.** A new game begins with the story in four pictures, which "Skip" passes over. Then there are four steps: the dice, the race, the class, and the name and look. The dice for the six ability scores can be rolled as often as wanted. The races are human, elf, half-elf, dwarf, gnome and halfling, and the classes are fighter, paladin, ranger, cleric, thief and mage. Each has a page that says what it is good at, what it can and cannot do, and what it learns later. "Choose for me" does all of it in one click.
 
-**Get ready in Vessen.** The line at the top of the screen says what to do next.
+**Get ready in Vessen.** It is the middle of winter, and it snows on every visit. The party begins with 160 gold pieces and two healing potions, which the town sent along with its letter. The line at the top of the screen says what to do next.
 
 - **The inn.** Hire up to three others, of any class and in any mix. New people come each time the party returns.
 - **Bastien's forge.** Improves weapons and armour for gold, up to three times each.
@@ -87,7 +87,7 @@ The game is in `pixel/`. These files hold the rules and draw nothing:
 - `dungeon.js`: makes the levels and rooms. `story.js`: every conversation, event, note and ending.
 - `saga.js`: the saved game, and what each step does to it. `run.js`: the runs of versions 2.0.0 and 2.1.0, so that they can be finished.
 
-These draw: `view.js` the fight, with input and saving, `walk.js` the halls in first person, `town.js` and `talk.js` the town and conversations, `create.js` the new character, `campaign.js` the screens between them, and `screens.js` the title and the older runs. They share the tools in `draw.js`, the sounds in `sound.js`, and the pictures in `art.js`, `art-people.js` and `art-foes.js`.
+These draw: `view.js` the fight, with input and saving, `walk.js` the halls in first person, `town.js` and `talk.js` the town and conversations, `opening.js` the story before the game, `create.js` the new character, `campaign.js` the screens between them, and `screens.js` the title and the older runs. They share the tools in `draw.js`, the sounds in `sound.js`, and the pictures in `art.js`, `art-people.js` and `art-foes.js`.
 
 The 3D version is in `src/`. Its encounters are written in `src/scenes.js` and `src/deep.js`. Turn-based fights are in `src/turns.js`. Boss fights and enemy tactics are in `src/tactics.js`, named enemies, lamp oil and the smith's improvements in `src/champions.js`, the standing in Vessen and the bounties in `src/renown.js`, lore in `src/learned.js`, talents in `src/talents.js`, camps and the epilogue in `src/camp.js`, the look of spells in `src/magic.js`, and the mist, dust and heat of each level in `src/mist.js`. People, armour and clothes are modelled in `src/figure.js` and `src/face.js`, monsters in `src/beast.js`, and the way they stand and strike is in `src/stance.js`. `src/builder.js` holds the tools that every model and piece of scenery is made with.
 

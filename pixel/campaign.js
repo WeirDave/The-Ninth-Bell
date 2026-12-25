@@ -3,12 +3,13 @@ import { ABIL, about, SPELLBOOK, GEAR, FOES, foeHp } from './rules.js';
 import * as Saga from './saga.js';
 import { TREE, TALENTS, named, cost, before } from './talents.js';
 import { CLASSES, RACES, XP } from './party.js';
-import { INTRO, NOTES, ENDINGS, GOALS, talkOf, endingOf, endingPages, remark } from './story.js';
+import { NOTES, ENDINGS, GOALS, talkOf, endingOf, endingPages, remark } from './story.js';
 import { ABOUT } from './foes.js';
 import { drawWalk, mapShown, updateWalk, walkKey, walkPos, outside } from './walk.js';
 import { drawTown, townKey } from './town.js';
 import { drawTalk, talkKey, drawParty as people } from './talk.js';
 import { drawCreate, createKey } from './create.js';
+import { drawOpening, openingKey, telling, drawArrival, arrivalKey } from './opening.js';
 import { g, W, H, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, panel, sprite, icon, headOf, palOf, ui, inBox, button, wideButton, big, wash, touch, short } from './draw.js';
 import { SFX } from './sound.js';
 import { tree, cards, opt, keepOpt } from './screens.js';
@@ -20,13 +21,6 @@ const head = (G, s, sub) => { mid(W / 2, 10, s, GOLD); if (sub) mid(W / 2, 22, s
 /** The row at the bottom: everybody, what the party has, and the way to the talents. */
 function party(G) {
   people(G, { pick: m => { whose = m.id; tree(true); }, button: tree.open ? { n: 'Done', f: () => tree(false) } : undefined });
-}
-
-// ---------- the opening
-function drawIntro(G) {
-  wash(); const P = INTRO[page], last = page === INTRO.length - 1; const S = sprite('bell'); g.globalAlpha = .5; g.drawImage(S, W / 2 - S.width, 50, S.width * 2, S.height * 2); g.globalAlpha = 1;
-  wrap(P, 380).forEach((l, i) => mid(W / 2, 108 + i * 13, l)); for (let i = 0; i < INTRO.length; i++) rect(W / 2 - INTRO.length * 5 + i * 10, 208, 4, 4, i === page ? GOLD : '#4a4058');
-  const done = () => { page = 0; G.act(q => { q.stage = 'town'; }); }; wideButton(W / 2 - 55, 222, 110, last ? 'Enter Vessen' : 'Go on', () => { SFX.tick(); if (last) done(); else page++; }); if (!last) { const h = inBox({ x: 400, y: 224, w: 60, h: 18 }); text(410, 230, 'Skip', h ? CR : DIM); button(400, 224, 60, 18, done); }
 }
 
 // ---------- the halls
@@ -124,14 +118,15 @@ function drawParty(G) {
   party(G);
 }
 
-const ALL = { intro: drawIntro, town: drawTown, walk: drawHalls, prep: drawPrep, reward: drawReward, lost: drawLost, done: drawDone, camp: drawCamp, note: drawNote, talk: G => G.S.talk ? drawTalk(G, { ...talkOf(G.S.talk.id), id: G.S.talk.id }) : G.go(G.S.depth ? 'walk' : 'town') };
+const ALL = { intro: drawArrival, town: drawTown, walk: drawHalls, prep: drawPrep, reward: drawReward, lost: drawLost, done: drawDone, camp: drawCamp, note: drawNote, talk: G => G.S.talk ? drawTalk(G, { ...talkOf(G.S.talk.id), id: G.S.talk.id }) : G.go(G.S.depth ? 'walk' : 'town') };
 export function drawSaga(G, dt) {
-  if (G.making) { drawCreate(G); return; } const S = G.S; if (tree.open && !['lost', 'done', 'intro'].includes(S.stage)) { drawParty(G); return; }
+  if (G.making) { (telling() ? drawOpening : drawCreate)(G); return; } const S = G.S; if (tree.open && !['lost', 'done', 'intro'].includes(S.stage)) { drawParty(G); return; }
   if (S.stage === 'walk') { walkOn(G, dt); if (G.S?.stage !== 'walk') return drawSaga(G, 0); } ALL[S.stage](G);
 }
 /** Keys outside a fight. Returns true if one was used. */
 export function sagaKey(G, e, down) {
-  if (G.making) return createKey(e); if (G.old || tree.open || !G.S) return false; const S = G.S;
+  if (G.making) return !!down && (telling() ? openingKey : createKey)(e); if (G.old || !G.S) return false; const S = G.S;
+  if (S.stage === 'intro') return !!down && arrivalKey(G, e); if (tree.open) return false;
   if (S.stage === 'town') return !!down && !!townKey(G, e);
   return S.stage === 'walk' ? walkKey(e, down) : S.stage === 'talk' && !!S.talk && talkKey(G, { ...talkOf(S.talk.id), id: S.talk.id }, e);
 }
