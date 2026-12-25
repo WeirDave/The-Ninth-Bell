@@ -43,7 +43,7 @@ const bodies = {}, bodyPal = {}; export function dress(m) {
   const look = LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length], [a, b] = EDGE[look.spr], pal = { ...look.pal }, G = m.finds.map(k => GEAR[k]), arm = G.find(q => q.slot), n = Math.min(3, m.plus.w);
   if (arm) { const V = Object.values(arm.pal); if (V.length) Object.assign(pal, { [a]: V[0], [b]: V[1] || V[0] }); } else if (n) Object.assign(pal, { [a]: SHINE[n][0], [b]: SHINE[n][a === b ? 0 : 1] });
   for (const q of G) if (!q.slot) Object.assign(pal, q.pal); const rows = rowsFor(m.cls, m.look || 0, m.race), key = '@' + [m.cls, look.spr, m.race, JSON.stringify(pal).replaceAll(',', ';')].join('/');
-  SPR[m.id] = '\n' + rows.join('\n'); CX[m.id] = CX[look.spr] || 8; bodies[m.id] = key; bodyPal[key] = pal;
+  SPR[m.id] = '\n' + rows.join('\n'); CX[m.id] = (CX[look.spr] || 8) + (m.race === 'dwarf' ? 1 : 0); bodies[m.id] = key; bodyPal[key] = pal;
 }
 export const palOf = (k, w = worn) => { if (bodies[k]) return bodies[k]; const L = w.gear.filter(q => GEAR[q].who === k), n = w.plus[k]?.w; if (n && !L.some(q => GEAR[q].slot)) L.push(k + n); return L.join(); };
 export function flame(q, x, y, flip, cut = 0) { const L = FLAME.slice(cut); L.forEach((r, j) => { for (let i = 0; i < 9; i++) { const c = FIRE[flip ? r[8 - i] : r[i]]; if (c) { q.fillStyle = '#' + c; q.fillRect(x - 4 + i, y - L.length + j, 1, 1); } } }); }

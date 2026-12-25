@@ -93,11 +93,15 @@ test('every look can be drawn, for every people, and no two of a class are alike
     LOOKS[cls].forEach((l, i) => {
       assert.ok(PEOPLE[l.spr] || SPR[l.spr], l.spr);
       for (const c of Object.values(l.pal)) assert.match(c, /^[0-9a-f]{6}$/);
+      // An elf is known by the ears, so they must stand out from whatever they are drawn over.
+      const P = { ...pal, ...l.pal }, rgb = c => [0, 2, 4].map(n => parseInt(P[c].slice(n, n + 2), 16)), E = rowsFor(cls, i, 'elf'), e = E.findIndex(q => q.includes('x')), at = E[e].indexOf('x') - 1;
+      const seen = [[2, 1], [3, 1], [4, 2]].filter(([a, b]) => { const under = rowsFor(cls, i)[e - b]?.[at - a]; return at - a >= 0 && (!under || under === '.' || Math.hypot(...rgb('s').map((v, n) => v - rgb(under)[n])) > 45); });
+      assert.ok(seen.length > 1, `${l.name}: the ears of an elf cannot be seen`);
       const tall = rowsFor(cls, i).length;
       for (const race in P.RACES) {
         const R = rowsFor(cls, i, race); for (const c of R.join('')) assert.ok(c === '.' || pal[c], `${l.spr} ${c}`);
-        const less = tall - R.length; if (race === 'gnome') assert.ok(less > 1 && less <= 5); else assert.equal(less, { elf: -1, dwarf: 4, halfling: 5 }[race] || 0);
-        assert.ok(R.every(q => q.length <= 18), `${l.name}: ${race} is too wide`);
+        const less = tall - R.length; if (race === 'gnome') assert.ok(less > 1 && less <= 5); else assert.equal(less, { elf: -3, halfelf: -1, dwarf: 4, halfling: 6 }[race] || 0);
+        assert.ok(R.every(q => q.length <= (race === 'dwarf' ? 20 : 18)), `${l.name}: ${race} is too wide`);
         for (const other in P.RACES) if (other !== race) assert.notDeepEqual(R, rowsFor(cls, i, other), `${l.name}: ${race} looks the same as ${other}`);
       }
     });

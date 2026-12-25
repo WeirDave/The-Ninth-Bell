@@ -77,13 +77,15 @@ function goTo(n) {
   if (n && !C.cls) setClass(suits(C.race, C.ab)[0] || 'fighter');
   if (n === 3) C.mine = true;
   if (n === 3 && !C.name) C.name = nameFor(C.race, r);
+  if (n === 2 && !C.mine) { const best = suits(C.race, C.ab)[0]; if (best) setClass(best); }
   C.step = n; C.pick = null; SFX.tick();
 }
 function setClass(cls) { if (C.cls !== cls) C.look = 0; C.cls = cls; }
 function setRace(race) {
   C.race = race; if (!C.own) C.name = '';
-  // A class that the player has picked is kept for as long as the new race can have it.
-  if (!C.mine || !RACES[race].classes.includes(C.cls)) { C.mine = false; setClass(suits(race, C.ab)[0] || 'fighter'); }
+  // The class is kept for as long as the new race can have it. A suggestion is kept too, so that only the race changes in the pictures,
+  // and is made anew on the way to the next step.
+  if (!RACES[race].classes.includes(C.cls) || !C.mine && !qualifies(C.cls, race, C.ab)) { C.mine = false; setClass(suits(race, C.ab)[0] || 'fighter'); }
 }
 /** Longer names are cut short only on the small cards of a fight. */
 export const fits = name => name.length <= 14 && tw(name) <= 76;
@@ -132,13 +134,20 @@ export function caption() {
   return [CLASSES[C.cls].name, C.mine ? RACES[C.race].name : `Or ${touch ? 'tap' : 'click'} any class`];
 }
 /** Which of the faces of its class the figure has. */
-export const shownLook = () => C.look;
+export const shownLook = () => C.look, shownClass = () => C.cls;
 function drawFigure() {
   const X = 8, Y = 34, w = 136, m = X + w / 2; panel(X, Y, w, 194, '#5c4a46', '#14101d');
   const known = C.cls && (C.step || settled()), all = Object.keys(CLASSES), turn = Math.floor(ui.now / 1100);
   const S = person(known ? C : { cls: all[turn % 6], look: 0, race: 'human' }, { mode: known ? '' : 'dark' });
-  g.drawImage(ground(), m - 48, 56); rect(m - 9, 80, 18, 3, '#08060c', .4);
-  g.drawImage(S, Math.round(m - S.width / 2), 83 - S.height + (Math.floor(ui.now / 560) % 2));
+  if (C.step === 1) {
+    // As large as at the inn, beside the shadow of a human, because the races differ most in height.
+    const O = person({ cls: C.cls, look: C.look, race: 'human' }, { mode: 'dark' }), foot = 108, both = C.race !== 'human'; rect(X + 10, foot - 1, w - 20, 1, '#3c3448');
+    if (both) { g.globalAlpha = .7; g.drawImage(O, m + 31 - O.width, foot - O.height * 2, O.width * 2, O.height * 2); g.globalAlpha = 1; text(m + 31 - (tw('A human') >> 1), 113 - O.height * 2 - 14, 'A human', FAINT); }
+    g.drawImage(S, (both ? m - 31 : m) - S.width, foot - S.height * 2, S.width * 2, S.height * 2);
+  } else {
+    g.drawImage(ground(), m - 48, 56); rect(m - 9, 80, 18, 3, '#08060c', .4);
+    g.drawImage(S, Math.round(m - S.width / 2), 83 - S.height + (Math.floor(ui.now / 560) % 2));
+  }
   const [name, below] = caption(); if (known && (C.step || C.mine) && tw(name) * 2 <= w - 8) big(m, 117, name, OR); else mid(m, 121, name, OR);
   mid(m, 136, below, DIM); rect(X + 8, 149, w - 16, 1, '#3c3448');
   if (C.step === 1 || C.step === 2) {

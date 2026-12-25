@@ -276,7 +276,7 @@ export const LOOKS = {
     { spr: 'rapier', pal: { ...HAIR.brown }, name: 'Wide hat' },
     { spr: 'wren', pal: { ...SKIN.brown, g: '7c5ab0', G: '4a3070', l: '6c6480', L: '443c54' }, name: 'Violet hood' },
     { spr: 'knives', pal: { ...SKIN.dark, r: 'f0c050', R: 'a87428', l: '5c7088', L: '384658', k: '504438' }, name: 'Yellow scarf' },
-    { spr: 'rapier', pal: { ...SKIN.dark, ...HAIR.black, k: '7a4a2a', r: 'f6f2e6', R: 'c4bcb4', i: 'c83a3a', I: '7a1f2c' }, name: 'Red cloak' },
+    { spr: 'rapier', pal: { ...SKIN.dark, ...HAIR.black, k: '46586c', r: 'f6f2e6', R: 'c4bcb4', i: 'c83a3a', I: '7a1f2c' }, name: 'Red cloak' },
     { spr: 'wren', pal: { ...SKIN.pale, g: '9094a4', G: '585c70', h: 'd0602c', l: '46465c', L: '2c2c40' }, name: 'Grey hood' },
   ],
   mage: [
@@ -284,12 +284,12 @@ export const LOOKS = {
     { spr: 'orb', pal: { ...HAIR.black, b: 'a03850', B: '601c34', r: '4a6ab0' }, name: 'Red robe' },
     { spr: 'corvin', pal: { ...SKIN.dark, b: '3f9a7c', B: '1f5a50', t: '4a4058', y: 'f6f2e6' }, name: 'Green hat' },
     { spr: 'orb', pal: { ...SKIN.dark, ...HAIR.white, b: '4a6ab0', B: '2a3c70' }, name: 'Blue robe' },
-    { spr: 'corvin', pal: { ...SKIN.tan, b: 'c87838', B: '7c4020', t: 'd0602c' }, name: 'Amber hat' },
+    { spr: 'corvin', pal: { ...SKIN.pale, b: 'c87838', B: '7c4020', t: 'd0602c' }, name: 'Amber hat' },
     { spr: 'orb', pal: { ...SKIN.pale, ...HAIR.red, b: '5c6474', B: '363c4c', v: '3fb87c', V: 'c0f8d8', r: '4f9a54', R: '2a5a3c' }, name: 'Grey robe' },
   ],
 };
 
-/** The rows that are left out for dwarves, gnomes and halflings, which makes them shorter without spoiling a face or a weapon. Gnomes and halflings lose one more. */
+/** The rows that are left out for dwarves, gnomes and halflings, which makes them shorter without spoiling a face or a weapon. Gnomes lose one more, and halflings two. */
 const SHORT = {
   brannoc: [10, 15, 17, 19], axe: [10, 15, 18, 20], vigil: [10, 14, 16, 19], shield: [12, 14, 15, 19], longbow: [8, 13, 15, 18], blades: [11, 14, 15, 18],
   isaude: [8, 14, 16, 19], sunstaff: [8, 15, 16, 18], corvin: [14, 16, 18, 20], orb: [13, 16, 17, 19], wren: [8, 15, 16, 18], knives: [11, 14, 17, 18],
@@ -302,7 +302,7 @@ const CHIN = {
 const BEARD = ['ddDd', 'dddD', 'dDdD', '.dD.'];
 
 /** The picture of somebody as rows of letters, with the marks of their race: long ears for elves and shorter ones for half-elves, a beard for dwarves,
-    a pointed red cap for gnomes, and bare feet for halflings. Elves are the tallest, and gnomes and halflings the shortest. */
+    a pointed red cap for gnomes, and bare feet for halflings. Elves are the tallest, dwarves are broad, and halflings are the smallest. */
 export function rowsFor(cls, look = 0, race = 'human') {
   const L = LOOKS[cls][look % LOOKS[cls].length], R = (PEOPLE[L.spr] || SPR[L.spr]).split('\n').slice(1), chin = CHIN[L.spr];
   if (race === 'dwarf' && chin) {
@@ -316,11 +316,19 @@ export function rowsFor(cls, look = 0, race = 'human') {
   // The eyes are the only x in a picture, and every face looks to the right.
   const eye = R.findIndex(q => q.includes('x')), back = R[eye].indexOf('x') - 1, front = R[eye].lastIndexOf('x') + 1;
   if (race === 'elf' || race === 'halfelf') {
-    put(back, eye, 's'); put(back - 1, eye, 's');
-    if (race === 'elf') { put(back - 2, eye - 1, 's'); put(back - 2, eye, 'S'); put(back - 3, eye - 1, 's'); } else { put(back - 1, eye - 1, 's'); put(back - 1, eye, 'S'); }
+    // Ears on both sides, over hair and helmets, but never over what is held.
+    // A look therefore needs a hat of another colour than its skin.
+    const ear = race === 'elf' ? [[1, 0], [2, 1], [3, 1], [4, 2]] : [[1, 0], [2, 1]];
+    put(back, eye, 's'); for (const [a, b] of ear) { put(back - a, eye - b, 's'); if (front + a < 12 && (a < 4 || R[eye - b]?.[front + a] === '.')) put(front + a, eye - b, 'S'); }
+    if (race === 'elf') put(back - 2, eye, 'S');
   }
   if (race === 'halfling') for (const y of [R.length - 2, R.length - 1]) R[y] = R[y].replace(/[lLmnMyk]+/g, q => 's'.repeat(q.length - 1) + 'S');
-  if (race === 'elf') { const leg = R.length - 4; return [...R.slice(0, leg), R[leg], ...R.slice(leg)]; }
+  if (race === 'elf' || race === 'halfelf') {
+    const leg = R.length - 4, body = SHORT[L.spr][0], tall = race === 'elf' ? { [leg]: 2, [body]: 1 } : { [leg]: 1 };
+    return R.flatMap((q, y) => Array(1 + (tall[y] || 0)).fill(q));
+  }
+  // A dwarf is broad: the columns on both sides of the face are there twice.
+  if (race === 'dwarf') R.forEach((q, y) => { const row = [...q.padEnd(18, '.')]; row.splice(front, 0, row[front]); row.splice(back, 0, row[back]); R[y] = row.join(''); });
   let extra = 0;
   if (race === 'gnome' && L.spr !== 'corvin') {
     // A pointed cap in place of whatever was on the head. What is held beside the head stays.
@@ -330,8 +338,8 @@ export function rowsFor(cls, look = 0, race = 'human') {
   }
   // The wizard's hat is pointed already, so it only turns red.
   if (race === 'gnome' && L.spr === 'corvin') for (let y = 0; y < eye; y++) R[y] = R[y].replaceAll('b', 'N').replaceAll('B', 'P');
-  let low = R.length - 5; while (SHORT[L.spr].includes(low - extra)) low--;
-  const out = ['dwarf', 'gnome', 'halfling'].includes(race) ? [...SHORT[L.spr].map(n => n + extra), ...(race === 'dwarf' ? [] : [low])] : [];
+  const more = []; for (let y = R.length - 5; more.length < { gnome: 1, halfling: 2 }[race]; y--) if (!SHORT[L.spr].includes(y - extra)) more.push(y);
+  const out = ['dwarf', 'gnome', 'halfling'].includes(race) ? [...SHORT[L.spr].map(n => n + extra), ...more] : [];
   return R.filter((_, i) => !out.includes(i));
 }
 

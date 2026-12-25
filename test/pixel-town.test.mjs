@@ -131,9 +131,10 @@ test('an answer rolls its chance, does what it says, and ends or leads on', () =
 
 // ---------- the screens, drawn on a canvas that only takes notes
 
-const over = [];
+const over = [], words = [];
 const context = c => new Proxy({ canvas: c }, {
   get: (o, k) => k in o ? o[k] : k === 'drawImage' ? (s, x, y) => {
+    if (c.main && s.height === 9) words.push([x, y, s.width]);
     if (c.main && s.height === 9 && (x < 0 || x + s.width > 481)) over.push([x, y, s.width]);
   } : () => {},
   set: (o, k, v) => { o[k] = v; return true; },
@@ -244,6 +245,17 @@ test('a new character has no class until one is chosen, and no words leave the s
   assert.deepEqual(over, []);
 });
 
+test('no words lie over others on the title, whatever is saved and whatever was clicked', async () => {
+  const { drawTitle } = await import('../pixel/screens.js'), G = { S: game('mage', 100), R: { stage: 'map' }, resume() {}, create() {}, erase() {} };
+  const check = what => {
+    ui.now += 100; ui.hot = []; words.length = 0; drawTitle(G); assert.ok(words.length > 8);
+    words.splice(0, words.length, ...words.filter(q => q[1] > 9)); // The name of the game lies on its own shadow.
+    words.forEach(([x, y, w], i) => words.slice(i + 1).forEach(([a, b, v]) => assert.ok(Math.abs(y - b) >= 9 || x + w <= a + 1 || a + v <= x + 1, `${what}: words overlap at ${x},${y} and ${a},${b}`)));
+  };
+  check('at first'); for (let n = 0; n < 5; n++) for (let i = 0; i < 3; i++) { const rows = ui.hot.filter(b => b.w === 260); assert.equal(rows.length, 5); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
+  ui.now += 5000; ui.hot.findLast(b => b.w === 108 && b.x > 240).fn(); check('New game'); ui.now += 5000;
+});
+
 test('a saved game can be deleted from the title, after asking once more', async () => {
   const { drawTitle } = await import('../pixel/screens.js'), S = game('mage', 100), gone = [];
   const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = () => ui.hot.filter(b => b.w === 260)[3];
@@ -301,4 +313,14 @@ test('the setting on the title screen decides what happens when everybody falls 
   const { drawCreate, newCreate, createKey } = await import('../pixel/create.js'), { opt } = await import('../pixel/screens.js'), was = opt.grim;
   const G = { menu() {}, start(m, grim) { G.grim = grim; } }, draw = () => frame(G, () => drawCreate(G));
   try { for (const v of [true, false]) { opt.grim = v; newCreate(); draw(); ui.hot.find(b => b.x === 14 && b.y === 238).fn(); draw(); createKey({ key: 'Enter' }); assert.equal(G.grim, v); } } finally { opt.grim = was; }
+});
+
+test('looking through the races changes the class in the pictures only when a race cannot have it', async () => {
+  const { drawCreate, newCreate, createKey, shownClass } = await import('../pixel/create.js'), { RACES } = await import('../pixel/party.js');
+  const G = { menu() {}, start() {} }, draw = () => frame(G, () => drawCreate(G)), key = k => { createKey({ key: k }); draw(); }; let kept = 0;
+  for (let i = 0; i < 30; i++) {
+    newCreate(); draw(); key('r'); draw(); key('Enter'); let was = shownClass();
+    for (const _ in RACES) { key('ArrowRight'); const now = shownClass(); if (now === was) kept++; was = now; }
+  }
+  assert.ok(kept > 100, `the class was kept ${kept} times`);
 });
