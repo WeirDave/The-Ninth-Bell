@@ -2,7 +2,11 @@
 import esbuild from 'esbuild'; import path from 'node:path'; import fs from 'node:fs'; import os from 'node:os'; import { pathToFileURL, fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), noop = () => {};
 export const clock = { t: 0, q: [], run(dt) { this.t += dt * 1000; for (let n = 0; n < 500; n++) { const i = this.q.findIndex(e => e.at <= this.t); if (i < 0) return; const e = this.q.splice(i, 1)[0]; e.f(...e.a); } } };
+// Levels are generated at random, and a few leave no room for what a test sets up. A release waits for the tests, so
+// under the test runner every run plays the same levels. SEED=7 npm test tries others. Simulated campaigns stay random.
+function sameDice() { let s = +(process.env.SEED || 1) >>> 0; Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 export async function load() {
+  if (process.env.NODE_TEST_CONTEXT) sameDice();
   const out = path.join(os.tmpdir(), `ninthbell-sim-${process.pid}.mjs`);
   await esbuild.build({ entryPoints: [path.join(here, 'entry.js')], bundle: true, format: 'esm', outfile: out, logLevel: 'error', sourcemap: 'inline', plugins: [{ name: 'shim', setup(b) { b.onResolve({ filter: /^three$/ }, a => ({ path: a.importer.endsWith('shim-three.js') ? path.join(here, '../../node_modules/three/build/three.module.js') : path.join(here, 'shim-three.js') })); b.onResolve({ filter: /^real-three$/ }, () => ({ path: path.join(here, '../../node_modules/three/build/three.module.js') })); b.onResolve({ filter: /examples\/jsm/ }, () => ({ path: path.join(here, 'shim-pass.js') })); } }] });
   const el = () => ({ style: {}, classList: { add: noop, remove: noop, toggle: noop }, appendChild: noop, append: noop, remove: noop, addEventListener: noop, set textContent(v) {}, getContext: () => null });

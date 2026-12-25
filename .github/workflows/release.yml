@@ -1,4 +1,5 @@
-# Publishes a release when package.json on main has a version with no tag yet.
+# Tests every push to main that touches the game, and publishes a release when
+# package.json has a version with no tag yet.
 # Nothing is published if the tests fail or the release note is missing.
 name: Release
 
@@ -6,16 +7,26 @@ on:
   push:
     branches: [main]
     paths:
-      - package.json
+      - src/**
+      - build/**
+      - test/**
       - docs/releases/**
+      - .github/workflows/**
+      - package.json
+      - package-lock.json
+      - LICENSE
+      - THIRD-PARTY-NOTICES.txt
+      - The Ninth Bell.html
+      - Play The Ninth Bell.bat
   # To run again after a failure.
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Grouped by commit, so a later push never cancels the release of an earlier one.
 concurrency:
-  group: release
+  group: release-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -59,11 +70,11 @@ jobs:
 
   tests:
     needs: decide
-    if: needs.decide.outputs.needed == 'true'
     uses: ./.github/workflows/tests.yml
 
   publish:
     needs: [decide, tests]
+    if: needs.decide.outputs.needed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Only this job publishes, so only this job can write to the repository.
