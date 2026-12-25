@@ -21,7 +21,7 @@ export const Tactics = {
   /** Where to stand to strike at someone. Creatures with any sense come at their victim from different sides. */
   flank(a, t, D) {
     if (D > 7 || D < 1.6 || DULL.has(a.mk) || a.boss) return t; const me = Math.atan2(a.z - t.z, a.x - t.x); let near = 0; for (const f of this.foes) { if (f === a || f.dead || f.target !== t || f.M.range || dist(f, t) > D) continue; let q = Math.atan2(f.z - t.z, f.x - t.x) - me; q = Math.atan2(Math.sin(q), Math.cos(q)); if (Math.abs(q) < .85) near = near || (q > 0 ? -1 : 1); }
-    if (!near) return t; const R = Math.max(1.05, a.r + t.r + .4), W = this.world; for (const k of [1.3, 2.1]) { const q = me + near * k, x = t.x + Math.cos(q) * R, z = t.z + Math.sin(q) * R; if (W.walkable(x, z, .22) && W.clear(a.x, a.z, x, z)) return { x, z }; } return t;
+    if (!near) return t; const R = Math.max(1.05, a.r + t.r + .4), W = this.world; for (const k of [1.3, 2.1]) { const q = me + near * k, x = t.x + Math.cos(q) * R, z = t.z + Math.sin(q) * R; if (W.walkable(x, z, .22) && W.direct(a.x, a.z, x, z)) return { x, z }; } return t;
   },
   // ---- nerve ----
   /** The dead do not run, and neither do things without minds. */

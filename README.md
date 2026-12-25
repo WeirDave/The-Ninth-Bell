@@ -25,7 +25,9 @@ The Ossuary is furnished and modelled in `src/ossuary.js`, with the same tools: 
 
 The mines, the Foundry and the bell are furnished in `src/mine.js` and `src/forge.js`. A level that a saved game has already visited keeps its layout.
 
-The floor turns red where a dangerous attack is about to land. Characters choose a talent at levels 3, 5, 7 and 9, with the "Choose a talent" button beside the portrait. Resting in a dungeon makes a camp, where companions tell their stories, and what is said there changes the ending. "Settings" also has "Text size" (Normal by default), "Dungeon mist" (Off, Light or Heavy; Light by default) and "Camera shake" (On by default). The mist is only for looks and changes no rule.
+The floor turns red where a dangerous attack is about to land. Characters choose a talent at levels 3, 5, 7 and 9, with the "Choose a talent" button beside the portrait. Resting in a dungeon makes a camp, where companions tell their stories, and what is said there changes the ending. "Settings" also has "Text size" (Normal by default), "Dungeon mist" (Off, Light or Heavy; Light by default), "Camera shake" (On by default), and "Floor squares" (Clear by default, or Faint or Off), which draws the edges of the squares on dungeon floors. The mist is only for looks and changes no rule.
+
+A marked trap is safe to step on, and its outline shows through walls. Everybody walks round it, unless the way round is more than about twelve squares longer.
 
 When a character notices something, a mark appears over their head and a notice appears near the middle of the screen. Click the notice to dismiss it. Hold Space and drag with the left mouse button to move the view. A tap of Space still ends the turn, or pauses. The log at the lower left shows the last three lines. Turn the mouse wheel over it to look back.
 

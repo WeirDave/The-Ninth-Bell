@@ -50,7 +50,7 @@ export function tex(name, size = 512, bump = 3) {
 }
 
 // ---- shared uniforms ------------------------------------------------------------
-export const U = { uVis: { value: null }, uMap: { value: new THREE.Vector2(1, 1) }, uFocus: { value: new THREE.Vector3() }, uTime: { value: 0 }, uCutR: { value: 4.2 }, uSeenDim: { value: .2 }, uMoss: { value: 1 } };
+export const U = { uVis: { value: null }, uMap: { value: new THREE.Vector2(1, 1) }, uFocus: { value: new THREE.Vector3() }, uTime: { value: 0 }, uCutR: { value: 4.2 }, uSeenDim: { value: .2 }, uMoss: { value: 1 }, uGrid: { value: 1 } };
 const NOISE = `float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 const VPARS = `varying vec3 vWPos;`;
@@ -67,15 +67,17 @@ const CUT = `{vec3 toC=normalize(cameraPosition-uFocus);vec3 q=vWPos-uFocus;floa
 float k=smoothstep(uCutR,uCutR*(uCutR>5.?.82:.55),rd)*smoothstep(.35,1.3,t)*(uCutR>5.?smoothstep(1.,1.25,vWPos.y):smoothstep(.22,.5,vWPos.y))*smoothstep(-.1,.7,dot(vWPos.xz-uFocus.xz,normalize(cameraPosition.xz-uFocus.xz)));if(k>ign(gl_FragCoord.xy)*.98+.01)discard;}`;
 const VIS = `{vec2 vv=texture2D(uVis,vWPos.xz/uMap).rg;float seen=smoothstep(.15,.75,vv.r),know=smoothstep(.1,.8,vv.g);vec3 g=vec3(dot(gl_FragColor.rgb,vec3(.3,.59,.11)))*vec3(.62,.74,1.);
 gl_FragColor.rgb=mix(mix(vec3(0.),g*uSeenDim+gl_FragColor.rgb*uSeenDim*.6,know),gl_FragColor.rgb,seen);}`;
+// Pale lines along the edges of the floor squares. One square is one unit wide.
+const GRID = `{vec2 ge=abs(fract(vWPos.xz+.5)-.5),gw=fwidth(vWPos.xz),gk=1.-smoothstep(vec2(.014),vec2(.014)+gw*1.3,ge);gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*1.35+vec3(.05,.043,.032),max(gk.x,gk.y)*uGrid);}`;
 const attach = s => { for (const k of ['uVis', 'uMap', 'uFocus', 'uTime', 'uCutR', 'uSeenDim', 'uMoss']) s.uniforms[k] = U[k]; };
 
 /** Tiled world surfaces. `a`/`b` are recipe names blended by the vertex attribute aMix plus noise. */
-export function worldMaterial(a, b, { cut = false, tint = '#ffffff', wet = 0, dank = 0 } = {}) {
+export function worldMaterial(a, b, { cut = false, tint = '#ffffff', wet = 0, dank = 0, grid = false } = {}) {
   const T_ = n => /^(crypt[wf]|oss[wf]|mine|deep|forge|bellf)/.test(n) ? tex(n, 1024, 6) : tex(n), A = T_(a), B = T_(b || a); const m = new THREE.MeshStandardMaterial({ map: A.map, normalMap: A.normal, color: tint, roughness: 1, metalness: 0, vertexColors: true, normalScale: new THREE.Vector2(1.1, 1.1) });
   m.onBeforeCompile = s => {
-    attach(s); s.uniforms.mapB = { value: B.map }; s.uniforms.nrmB = { value: B.normal }; s.uniforms.uWet = { value: wet }; s.uniforms.uDank = { value: dank };
+    attach(s); s.uniforms.uGrid = U.uGrid; s.uniforms.mapB = { value: B.map }; s.uniforms.nrmB = { value: B.normal }; s.uniforms.uWet = { value: wet }; s.uniforms.uDank = { value: dank };
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${VPARS}attribute float aMix;varying float vMix;`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvMix=aMix;').replace('#include <project_vertex>', WPOS);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FPARS}varying float vMix;uniform sampler2D mapB,nrmB;uniform float uWet,uDank;float gSm;float gR;float gPud;`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FPARS}varying float vMix;uniform sampler2D mapB,nrmB;uniform float uWet,uDank,uGrid;float gSm;float gR;float gPud;`)
       .replace('#include <map_fragment>', `${cut ? CUT : ''}
 vec4 tA=texture2D(map,vMapUv),tB=texture2D(mapB,vMapUv);float ha=texture2D(normalMap,vMapUv).a;
 gSm=smoothstep(.35,.65,vMix+(n3(vWPos*1.7)-.5)*.7+(ha-.5)*-.35);vec4 tt=mix(tA,tB,gSm);gR=tt.a;
@@ -88,9 +90,9 @@ float slime=smoothstep(.62,.82,n1*.8+(n2-.5)*.35+(1.-fl)*(1.-smoothstep(0.,1.1,y
 float mud=fl*smoothstep(.5,.78,n3(vWPos*.6+3.)*.55+n2*.22+(1.-vColor.r)*1.3+(.5-ha)*.3)*mix(.45,1.,uDank);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.019,.0175,.012)*(.45+n4*1.1),mud*.82*(1.-gPud));gR=mix(gR,.6,mud*(1.-gPud));}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gR,.05,1.);')
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/texture2D\( normalMap, vNormalMapUv \)/g, 'mix(mix(texture2D(normalMap,vNormalMapUv),texture2D(nrmB,vNormalMapUv),gSm),vec4(.5,.5,1.,1.),gPud*.9)'))
-      .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${VIS}`);
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${grid ? GRID : ''}${VIS}`);
   };
-  m.customProgramCacheKey = () => 'world' + cut; return m;
+  m.customProgramCacheKey = () => 'world' + cut + grid; return m;
 }
 /** Vertex-coloured material for actors, items and props. aMR = metal, roughness, emission, pattern. */
 export function propMaterial({ cut = false, transparent = false, opacity = 1, vis = true, ghost = false } = {}) {

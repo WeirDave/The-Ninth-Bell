@@ -80,7 +80,7 @@ export const BattleUI = {
   after(s, xp) { const E = $('#after'); E.innerHTML = `<b>The fight is over</b><span>${esc(s)}</span>${xp ? `<em>${xp.toLocaleString()} experience</em>` : ''}`; this.topT = performance.now() + this.pop(E, 10) * 1000; },
 
   // ---- the plan, drawn on the floor ----
-  route(a, from, to) { const W = this.g.world; if (!W.walkable(to.x, to.z)) return null; if (W.clear(from.x, from.z, to.x, to.z)) return [to]; const p = W.path(from, to, true); return p?.length ? p : null; },
+  route(a, from, to) { const W = this.g.world; if (!W.walkable(to.x, to.z)) return null; if (W.direct(from.x, from.z, to.x, to.z)) return [to]; const p = W.path(from, to, true); return p?.length ? p : null; },
   /** Whether somebody can get close enough to a target this turn. */
   canGet(a, t, R) { const g = this.g, D = dist(a, t); if (D < R && g.world.los(a, t)) return true; const p = this.route(a, a, t); if (!p) return false; let l = 0, q = a; for (const k of p) { l += Math.hypot(k.x - q.x, k.z - q.z); q = k; } return l - Math.min(R, 2.2) <= g.walkLeft(a) + .1 || D - R <= g.walkLeft(a) * .8 && g.world.los(a, t); },
   /** The outline of everywhere that can be reached this turn. */

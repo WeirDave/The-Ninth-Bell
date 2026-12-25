@@ -54,7 +54,7 @@ export const Orders = {
     const g = this, W = g.world, o = a.order; a.repath = (a.repath || 0) - dt; if (a.immobile) { o.cut = 1; return; }
     const end = () => { a.order = null; a.path = null; g.orderDone(a, o); };
     // Walk towards something. Gives up if it cannot be reached.
-    const T = g.turns, chase = t => { if (T && T.left <= 0) return g.fallShort(a, o); if (a.repath > 0 || a.act) return; a.repath = .22; if (W.los(a, t) && W.clear(a.x, a.z, t.x, t.z)) { a.path = [{ x: t.x, z: t.z }]; return; } g.goto(a, t); const e = a.path?.at(-1); if (!e || (Math.hypot(e.x - t.x, e.z - t.z) > 2.5 && Math.hypot(e.x - a.x, e.z - a.z) < .4)) end(); };
+    const T = g.turns, chase = t => { if (T && T.left <= 0) return g.fallShort(a, o); if (a.repath > 0 || a.act) return; a.repath = .22; if (W.los(a, t) && W.direct(a.x, a.z, t.x, t.z)) { a.path = [{ x: t.x, z: t.z }]; return; } g.goto(a, t); const e = a.path?.at(-1); if (!e || (Math.hypot(e.x - t.x, e.z - t.z) > 2.5 && Math.hypot(e.x - a.x, e.z - a.z) < .4)) end(); };
     if (o.k === 'move') { if (o.cut) { o.cut = 0; g.goto(a, o.p0); } if (!a.path?.length) { a.holdT = 4; end(); } return; }
     if (o.k === 'attack') {
       const t = o.t; if (t.dead || (T && !g.mayStrike(a))) { if (!a.act) end(); return; } const w = a.st.w, D = dist(a, t);

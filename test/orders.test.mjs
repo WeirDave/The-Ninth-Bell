@@ -55,6 +55,21 @@ test('a marked trap is never set off by walking, and only a roll of 96 or more s
   try { M.rnd.i = () => 95; g.disarm(t); assert.equal(sprung, 0); assert.equal(t.done, false); M.rnd.i = () => 1; g.disarm(t); assert.equal(t.done, false, 'no second try at the same level'); t = mark(); g.disarm(t); assert.equal(t.done, true); assert.equal(sprung, 0); t = mark(); M.rnd.i = () => 96; g.disarm(t); assert.equal(sprung, 1); assert.equal(t.done, true); } finally { M.rnd.i = real; }
   t = mark(); t.seen = false; h.id = 'x'; t.by = Object.fromEntries(g.party.map(p => [p.id, 1])); run(g, 1); assert.equal(sprung, 2, 'a hidden trap still goes off');
 });
+test('a trap is not noticed through a wall, and its marker has an outline that shows through walls', () => {
+  const g = quiet(setup()), h = g.hero, W = g.world, real = M.rnd.i, los = W.los; const t = { x: h.x + 2, z: h.z, type: 'dart', seen: false, done: false }; g.traps = [t]; g.spring = () => {};
+  try { M.rnd.i = () => 1; W.los = () => false; run(g, 1); assert.equal(t.seen, false); assert.deepEqual(t.by, {}, 'nobody uses up their chance behind a wall'); W.los = () => true; run(g, 1); assert.equal(t.seen, true); } finally { M.rnd.i = real; W.los = los; }
+  assert.equal(t.mesh.children.length, 1); assert.equal(t.mesh.children[0].material.depthFunc, 6, 'drawn only where something is in front');
+});
+test('everybody walks round a marked trap, and crosses it only where there is no way round', () => {
+  const g = quiet(setup()), h = g.hero, W = g.world, open = (x, z) => W.walkable(x, z, .3); let c;
+  for (let z = 3; z < W.map.h - 3 && !c; z++) for (let x = 3; x < W.map.w - 3 && !c; x++) { let ok = true; for (let i = -3; i <= 3; i++) for (let j = -1; j <= 1; j++) ok &&= open(x + i + .5, z + j + .5) && W.map.g(x + i, z + j) === 1; if (ok && g.npcs.every(n => Math.hypot(n.x - x, n.z - z) > 6)) c = { x: x + .5, z: z + .5 }; } assert.ok(c, 'no open floor');
+  const a = { x: c.x - 2.5, z: c.z }, b = { x: c.x + 2.5, z: c.z }, bad = P => { let q = a; return P.some(k => { const r = W.onTrap(q.x, q.z, k.x, k.z); q = k; return r; }); };
+  const t = { ...c, type: 'dart', seen: true, done: false }; g.traps = [t]; for (const p of g.party) if (p !== h) { p.x = a.x - .5; p.z = a.z; }
+  h.x = a.x; h.z = a.z; g.select(h); g.orderMove(b); assert.equal(h.path.length, 1, 'straight across until the trap is marked'); g.showTrap(t); assert.ok(!bad(h.path), 'a walk under way is changed');
+  let near = 9; for (let i = 0; i < 80; i++) { run(g, .05); near = Math.min(near, ...g.party.map(p => dist(p, t))); } assert.ok(near > .55, 'came within ' + near); assert.ok(dist(h, b) < .5, 'and still arrives');
+  assert.ok(!bad(W.path(a, b))); const was = W.map.block.slice(); for (let z = 0; z < W.map.h; z++) if (z !== Math.floor(c.z)) W.map.block[W.map.i(Math.floor(c.x), z)] = 1; const P = W.path(a, b); assert.ok(P && dist(P.at(-1), b) < .1, 'a blocked passage can still be crossed'); assert.ok(bad(P)); W.map.block.set(was);
+  t.done = true; assert.ok(W.direct(a.x, a.z, b.x, b.z), 'a disarmed trap is ignored');
+});
 test('everyone arrives on open floor when the party enters a level', () => {
   for (let n = 0; n < 25; n++) { const g = quiet(setup()); for (const p of g.party) { assert.ok(g.world.walkable(p.x, p.z), p.name); assert.ok(dist(p, g.hero) < 6, p.name); } }
 });
