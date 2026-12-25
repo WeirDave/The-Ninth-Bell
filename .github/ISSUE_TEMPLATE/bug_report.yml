@@ -1,0 +1,55 @@
+name: Bug report
+description: Something broke or behaved unexpectedly in The Ninth Bell.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please describe what happened, how to reproduce it, and include your environment details.
+
+        > Found a **security** problem? Don't open a public issue — use [private vulnerability reporting](https://github.com/WeirDave/The-Ninth-Bell/security/advisories/new) instead.
+
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened
+      description: Describe the problem in your own words.
+      placeholder: "During a turn-based fight in the Undercroft, ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps that get the problem to happen again.
+      placeholder: |
+        1. Start a new game with a fighter and turn-based fights
+        2. Enter the Undercroft
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected to happen
+    validations:
+      required: false
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Game version (it is in the name of the downloaded ZIP), how the game was opened, "Fights" and "Graphics" settings, browser, and OS.
+      render: shell
+      placeholder: |
+        Version  : 1.0.1
+        Opened   : Play The Ninth Bell.bat
+        Fights   : Turn-based
+        Graphics : Ultra
+        Browser  : Microsoft Edge
+        OS       : Windows 11
+    validations:
+      required: true

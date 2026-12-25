@@ -1,0 +1,19 @@
+# Keeps the actions used by this repository's workflows current.
+#
+# npm is left out on purpose. The npm packages are bundled into the committed
+# "The Ninth Bell.html", so a pull request that changes only package.json and
+# the lock file would leave the shipped game on the old version. They are
+# updated by hand, with a rebuild.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # One pull request at a time, so a security update is not closed unread
+    # with a wave of routine ones.
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: "ci"
+    labels:
+      - "dependencies"
