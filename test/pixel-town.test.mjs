@@ -204,3 +204,17 @@ test('every conversation in the story can be shown whole, answered and left', ()
   }
   assert.deepEqual(over, []);
 });
+
+test('a new character has no class until one is chosen, and no words leave the screen', async () => {
+  const { drawCreate, newCreate, createKey, caption } = await import('../pixel/create.js');
+  const G = { menu() {}, start() {} }, draw = () => frame(G, () => drawCreate(G)), key = k => createKey({ key: k });
+  const click = (x, y) => { ui.hot.findLast(b => x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h).fn(); draw(); };
+  for (let i = 0; i < 60; i++) {
+    newCreate(); draw(); key('r'); draw(); draw();
+    assert.equal(caption()[0], 'Who will it be?', 'the dice alone choose nothing');
+    for (let n = 0; n < 6; n++) { click(200, 48 + n * 28); click(200, 48 + n * 28); }
+    key('Enter'); draw(); assert.match(caption()[1], /any class/, 'the class that suits best is only a suggestion');
+    click(420, 135); assert.equal(caption()[0], 'Mage'); assert.equal(caption()[1], 'Human');
+  }
+  assert.deepEqual(over, []);
+});

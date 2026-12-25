@@ -9,10 +9,11 @@ import {
 } from './party.js';
 
 const r = Math.random, BAD = '#ff9a7a', FAINT = '#857a92';
-const STEPS = ['The dice', 'People and class', 'Name and look'];
+const STEPS = ['The dice', 'Race and class', 'Name and look'];
 const X0 = 152, X1 = 474, WIDE = X1 - X0;
-/** Everything chosen so far. `at` is when the dice were thrown, and `cls` is null until there are scores. */
-const blank = () => ({ step: 0, race: 'human', cls: null, look: 0, name: '', own: false, ab: null, dice: null, at: 0, heard: 0, pick: null, swap: null, grim: false, spun: [] });
+/** Everything chosen so far. `at` is when the dice were thrown, and `cls` is null until there are scores.
+    `mine` is set once the player has picked the class: before that it is only a guess from the dice, and must not be shown as a choice. */
+const blank = () => ({ step: 0, race: 'human', cls: null, mine: false, look: 0, name: '', own: false, ab: null, dice: null, at: 0, heard: 0, pick: null, swap: null, grim: false, spun: [] });
 let C = blank(), last = null;
 export function newCreate() { C = blank(); }
 
@@ -61,12 +62,14 @@ function roll() {
   if (C.dice && !settled()) { C.at = ui.now - ALL - 400; return; }
   throwDice(rollAbilities(r));
   if (C.cls && !qualifies(C.cls, C.race, C.ab)) C.cls = null;
+  if (!C.cls) C.mine = false;
   C.cls ??= suits(C.race, C.ab)[0] || null;
 }
 function goTo(n) {
   if (n === 1 && !settled()) return SFX.no();
   if (n === 2 && !chosen()) return SFX.no();
   if (n === 1 && !C.cls) setClass(suits(C.race, C.ab)[0] || 'fighter');
+  if (n === 2) C.mine = true;
   if (n === 2 && !C.name) C.name = nameFor(C.race, r);
   C.step = n; C.pick = null; SFX.tick();
 }
@@ -79,12 +82,12 @@ function fits(name) { return name.length <= 10 && tw(name) <= 47; }
 function swap(a, b) {
   for (const o of [C.ab, C.dice]) [o[a], o[b]] = [o[b], o[a]];
   C.swap = { a, b, at: ui.now }; C.pick = null; SFX.magic();
-  if (C.cls && !qualifies(C.cls, C.race, C.ab)) C.cls = suits(C.race, C.ab)[0] || null;
+  if (C.cls && !qualifies(C.cls, C.race, C.ab)) { C.cls = suits(C.race, C.ab)[0] || null; C.mine = false; }
 }
 /** Everything at once, for somebody who would rather play. */
 function chooseForMe() {
   const q = anybody(r); throwDice(q); C.at = ui.now - ALL - 400; C.heard = 24;
-  Object.assign(C, { cls: q.cls, race: q.race, look: q.look, name: q.name, own: false, step: 2 }); SFX.heal();
+  Object.assign(C, { cls: q.cls, race: q.race, look: q.look, name: q.name, own: false, mine: true, step: 2 }); SFX.heal();
 }
 function begin() {
   if (!chosen()) return SFX.no();
@@ -123,18 +126,23 @@ function scene() {
   for (const x of [8, 119]) { box(x - 1, 96, 7, 2, '#a87428'); box(x + 1, 98, 3, 5, '#6c4a20'); box(x + 1, 86, 3, 10, '#ece2c4'); }
   return arch;
 }
+/** The two lines under the figure. A class guessed from the dice is never given as if it had been chosen. */
+export function caption() {
+  if (!C.cls || !C.step && !(C.mine && settled())) return ['Who will it be?', 'Race and class come next'];
+  if (C.step === 2 && C.name) return [C.name, `${RACES[C.race].name} ${CLASSES[C.cls].name.toLowerCase()}`];
+  return [CLASSES[C.cls].name, C.mine ? RACES[C.race].name : `${touch ? 'Tap' : 'Click'} any class to change`];
+}
 function drawFigure() {
   panel(8, 34, 136, 166, '#5c4a46'); g.drawImage(scene(), 10, 36);
   const glow = .1 + .04 * Math.sin(ui.now / 420); g.fillStyle = '#ffb050';
   for (const x of [19, 130]) for (const k of [9, 15]) { g.globalAlpha = glow; g.beginPath(); g.arc(x, 117, k, 0, 7); g.fill(); }
   g.globalAlpha = 1; for (const x of [19, 130]) flame(g, x, 122, Math.floor(ui.now / 140 + x) % 2, 4);
   g.globalAlpha = .4; g.fillStyle = '#08060c'; g.beginPath(); g.ellipse(76, 186, 42, 7, 0, 0, 7); g.fill(); g.globalAlpha = 1;
-  const known = C.cls && (C.step || settled()), all = Object.keys(CLASSES), turn = Math.floor(ui.now / 1100);
+  const known = C.cls && (C.step || C.mine && settled()), all = Object.keys(CLASSES), turn = Math.floor(ui.now / 1100);
   const who = known ? C : { cls: all[turn % 6], look: 0, race: 'human' }, S = person(who, { mode: known ? '' : 'dark' }), k = 5;
   // The weapon reaches further out than the body, so that the body stands in the middle and not the picture.
   g.drawImage(S, Math.round(76 - S.width * k / 2 + 5), 190 - S.height * k + (Math.floor(ui.now / 560) % 2), S.width * k, S.height * k);
-  const line = C.cls ? `${RACES[C.race].name} ${CLASSES[C.cls].name.toLowerCase()}` : '';
-  if (!known) mid(76, 212, 'Who will it be?', DIM); else if (C.step === 2 && C.name) { big(76, 204, C.name, OR); mid(76, 222, line, DIM); } else { big(76, 206, CLASSES[C.cls].name, OR); mid(76, 224, RACES[C.race].name, DIM); }
+  const [name, below] = caption(); if (known) big(76, 205, name, OR); else mid(76, 209, name, OR); mid(76, 223, below, DIM);
 }
 
 // ---------- the three steps
@@ -164,14 +172,15 @@ function drawDice() {
   if (wait) { mid(m, 209, 'Each score is four dice, without the lowest.', DIM); mid(m, 221, 'Roll as often as you like.', DIM); }
   else if (!done) mid(m, 214, `${touch ? 'Tap' : 'Click'} "Stop the dice" to see them all at once.`, FAINT);
   else {
-    const L = suits(C.race, A).slice(0, 2).map(c => CLASSES[c].name.toLowerCase()), n = ABILITIES.reduce((s, k) => s + A[k], 0);
+    const L = suits(C.race, A).map(c => CLASSES[c].name.toLowerCase()), n = ABILITIES.reduce((s, k) => s + A[k], 0);
     const praise = n >= 84 ? 'Remarkable dice!' : n >= 77 ? 'Good dice.' : n >= 68 ? 'Fair dice.' : 'Poor dice.';
-    mid(m, 209, L.length ? `${praise} They would suit a ${L.join(' or a ')}.` : `${praise} They do not suit any class.`, L.length ? '#ffe9a0' : BAD);
-    mid(m, 221, C.pick ? `Now choose the score to exchange with ${ABILITY_NAME[C.pick]}.` : `To exchange two scores, ${touch ? 'tap' : 'click'} one and then the other.`, C.pick ? CR : DIM);
+    const suit = `Good enough for ${L.length === Object.keys(CLASSES).length ? 'any class' : and(L)}.`, both = `${praise} ${suit}`;
+    mid(m, 209, L.length ? tw(both) < WIDE - 6 ? both : suit : `${praise} They do not suit any class.`, L.length ? '#ffe9a0' : BAD);
+    mid(m, 221, C.pick ? `${touch ? 'Tap' : 'Click'} another score to exchange it with ${ABILITY_NAME[C.pick]}.` : `To exchange two scores, ${touch ? 'tap' : 'click'} one and then the other.`, C.pick ? CR : DIM);
   }
   wideButton(X0, 238, 116, wait ? 'Roll the dice' : done ? 'Roll again' : 'Stop the dice', roll);
   if (wait && Math.floor(ui.now / 420) % 2) { rect(X0 + 1, 237, 114, 1, GOLD); rect(X0 + 1, 261, 114, 1, GOLD); }
-  wideButton(X1 - 100, 238, 100, 'Next', () => goTo(1), !!done);
+  wideButton(X1 - 132, 238, 132, 'Choose race and class', () => goTo(1), !!done);
 }
 const and = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L.at(-1) : L[0];
 function drawClass() {
@@ -189,7 +198,7 @@ function drawClass() {
     text(x + 30, y + 8, CLASSES[k].name, ok ? on || hot ? CR : '#d8ccc0' : DIM);
     const why = !can ? `No ${RACES[C.race].many}` : low.length ? 'Not yet' : suits(C.race, C.ab)[0] === k ? 'Suits best' : '';
     text(x + 30, y + 19, why, ok ? GREEN : BAD);
-    button(x, y, w, h, () => { if (!can) { SFX.no(); return; } setClass(k); SFX.tick(); });
+    button(x, y, w, h, () => { if (!can) { SFX.no(); return; } setClass(k); C.mine = true; SFX.tick(); });
   });
   const c = CLASSES[C.cls], low = lacks(C.cls, C.race, C.ab); panel(X0, 160, WIDE, 72, low.length ? '#a04848' : '#5c4a46');
   if (low.length) {
@@ -197,7 +206,7 @@ function drawClass() {
     wrap(`A ${c.name.toLowerCase()} must have ${and(low.map(([k, v]) => `${ABILITY_NAME[k]} ${v}`))}. These dice give ${and(low.map(([k]) => String(A[k])))}.`, WIDE - 16)
       .slice(0, 2).forEach((l, i) => text(X0 + 8, 180 + i * 10, l));
     wideButton(X0 + 208, 205, 106, 'Exchange scores', () => goTo(0));
-    wideButton(X0 + 8, 205, 194, `Roll until it is a ${c.name.toLowerCase()}`, () => { const cls = C.cls; throwDice(rollFor(cls, C.race, r)); C.cls = cls; C.step = 0; });
+    wideButton(X0 + 8, 205, 194, `Roll until it is a ${c.name.toLowerCase()}`, () => { const cls = C.cls; throwDice(rollFor(cls, C.race, r)); C.cls = cls; C.mine = true; C.step = 0; });
   } else {
     wrap(c.blurb, WIDE - 16).slice(0, 2).forEach((l, i) => text(X0 + 8, 167 + i * 10, l));
     const L = [...KIT[C.cls], ...(c.spells || []).slice(0, 3)]; let x = X0 + 8, about = '';
@@ -207,7 +216,7 @@ function drawClass() {
     }
     wrap(about || `${touch ? 'Tap' : 'Point at'} one of these to read about it.`, WIDE - 16).slice(0, 2).forEach((l, i) => text(X0 + 8, 209 + i * 10, l, about ? '#ffe9a0' : DIM));
   }
-  wideButton(X0, 238, 70, 'Back', () => goTo(0)); wideButton(X1 - 100, 238, 100, 'Next', () => goTo(2), !low.length);
+  wideButton(X0, 238, 70, 'Back', () => goTo(0)); wideButton(X1 - 132, 238, 132, 'Choose name and look', () => goTo(2), !low.length);
 }
 function drawLook() {
   const L = LOOKS[C.cls], w = Math.floor((WIDE - (L.length - 1) * 2) / L.length);
