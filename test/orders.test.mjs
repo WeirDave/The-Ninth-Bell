@@ -70,6 +70,12 @@ test('everybody walks round a marked trap, and crosses it only where there is no
   assert.ok(!bad(W.path(a, b))); const was = W.map.block.slice(); for (let z = 0; z < W.map.h; z++) if (z !== Math.floor(c.z)) W.map.block[W.map.i(Math.floor(c.x), z)] = 1; const P = W.path(a, b); assert.ok(P && dist(P.at(-1), b) < .1, 'a blocked passage can still be crossed'); assert.ok(bad(P)); W.map.block.set(was);
   t.done = true; assert.ok(W.direct(a.x, a.z, b.x, b.z), 'a disarmed trap is ignored');
 });
+test('a walk goes round a bystander, and ends beside one who stands on the spot', () => {
+  const g = quiet(setup()), h = g.hero, W = g.world, n = g.npcs[0]; assert.ok(n, 'the level has a bystander'); g.npcs.splice(1); for (const p of [...g.party]) if (p !== h) { p.dispose(); g.party.splice(g.party.indexOf(p), 1); } let c;
+  for (let z = 3; z < W.map.h - 3 && !c; z++) for (let x = 3; x < W.map.w - 3 && !c; x++) { let ok = true; for (let i = -3; i <= 3; i++) for (let j = -1; j <= 1; j++) ok &&= W.walkable(x + i + .5, z + j + .5, .3) && W.map.g(x + i, z + j) === 1; if (ok) c = { x: x + .5, z: z + .5 }; } assert.ok(c, 'no open floor');
+  g.select(h); for (const [ox, oz] of [[0, 0], [.3, .2], [-.4, 0], [.5, .5]]) for (const s of [1, -1]) for (const gap of [2.5, .75]) { n.x = c.x + ox; n.z = c.z + oz; h.x = n.x - gap * s; h.z = n.z; const b = { x: c.x + 2.5 * s, z: n.z }; h.path = h.order = null; h.queue = []; g.orderMove(b); run(g, 4); assert.ok(dist(h, b) < .5, `stopped ${dist(h, b).toFixed(2)} short, bystander at ${ox}, ${oz}, starting ${gap * s} away`); }
+  n.x = c.x; n.z = c.z; h.x = c.x - 2.5; h.z = c.z; h.path = h.order = null; g.orderMove({ x: c.x + .1, z: c.z }); run(g, 4); assert.ok(dist(h, n) < 1.2); assert.ok(!h.path?.length, 'does not keep walking on the spot'); assert.equal(h.order, null);
+});
 test('everyone arrives on open floor when the party enters a level', () => {
   for (let n = 0; n < 25; n++) { const g = quiet(setup()); for (const p of g.party) { assert.ok(g.world.walkable(p.x, p.z), p.name); assert.ok(dist(p, g.hero) < 6, p.name); } }
 });
