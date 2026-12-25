@@ -42,7 +42,7 @@ export const Battle = {
   /** Adds enemies that have come into view. Returns the new ones. */
   enroll() {
     const F = this.fight; if (!F) return []; const add = this.foes.filter(f => !f.dead && f.alert && !F.foes.includes(f) && this.world.sees(f.x, f.z) && this.party.some(p => p.up && dist(p, f) < 15));
-    for (const f of add) { this.recognise(f); const k = f.mk + f.name, G = F.n[k] ||= { c: 0 }; f.num = ++G.c; f.grp = G; F.foes.push(f); } if (add.length) this.ui.dirty = true; return add;
+    for (const f of add) { this.recognise(f); if (f.champ) this.meet(f); if (this.oil(p => Math.hypot(p.x - f.x, p.z - f.z) < 4).length) this.hint('oil', 'There is a barrel of lamp oil near an enemy. It has red hoops. Click it to set it alight. The explosion hurts everybody close to it, including your own party.'); const k = f.mk + f.name, G = F.n[k] ||= { c: 0 }; f.num = ++G.c; f.grp = G; F.foes.push(f); } if (add.length) this.ui.dirty = true; return add;
   },
   /** Enemies in words: "two Giant Rats and a Skeleton". */
   foeWords(L) { const M = new Map(); for (const f of L) { const n = this.nameOf(f), e = M.get(n) || { n: 0, f }; e.n++; M.set(n, e); } return list([...M].map(([n, e]) => e.f.boss || e.f.name !== e.f.M.n ? n : e.n > 1 ? `${count(e.n)} ${plural(n, e.f.mk)}` : an(n))); },

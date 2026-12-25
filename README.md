@@ -17,6 +17,8 @@ Press F1, F2 or F3, or click a portrait, to choose who to command. After a fight
 
 The Undercroft and the Ossuary each contain three hand-made encounters, and the mines and the Foundry contain two each. Some choices need an ability check; the number needed on a d20 is shown beside the choice, and the most able member of the party makes the roll. Outcomes are listed in the Journal under "What you have done". In games saved before these encounters were added, they appear only on levels that have not been visited yet.
 
+Each level from the Undercroft to the Foundry holds one to three enemies with names of their own. Each has one or two marks that change how it fights, listed on its card when it is pointed at. It leaves a magical item and a splinter of bell iron. Bastien Orr, the smith in Vessen, improves worn weapons, armour and shields up to +4 for gold and splinters: click something that is being worn in his shop. Barrels with red hoops hold lamp oil and can be set alight by clicking them. Levels that a saved game has already visited have neither.
+
 The first arrival in Vessen opens with a view of the whole town. Any key or click skips it. The town itself is laid out and modelled in `src/town.js`.
 
 The Undercroft is furnished and modelled in `src/crypt.js`: burial walls, shelves of urns, and rooms that each had a use. In a saved game that has already visited the Undercroft, the walls, stone and light are the new ones, but the rooms keep the layout they had.
@@ -33,7 +35,7 @@ When a character notices something, a mark appears over their head and a notice 
 
 ## Changing the game
 
-Source is in `src/`. With Node installed: `npm install`, then `npm run build` writes `The Ninth Bell.html`, `npm run serve` starts a development server, and `npm test` checks the rules, the level generator and every path through the encounters, which are written in `src/scenes.js` and `src/deep.js`. Turn-based fights are in `src/turns.js`. Boss fights and enemy tactics are in `src/tactics.js`, talents in `src/talents.js`, camps and the epilogue in `src/camp.js`, the look of spells in `src/magic.js`, and the mist, dust and heat of each level in `src/mist.js`. People, armour and clothes are modelled in `src/figure.js` and `src/face.js`, monsters in `src/beast.js`, and the way they stand and strike is in `src/stance.js`. `src/builder.js` holds the tools that every model and piece of scenery is made with.
+Source is in `src/`. With Node installed: `npm install`, then `npm run build` writes `The Ninth Bell.html`, `npm run serve` starts a development server, and `npm test` checks the rules, the level generator and every path through the encounters, which are written in `src/scenes.js` and `src/deep.js`. Turn-based fights are in `src/turns.js`. Boss fights and enemy tactics are in `src/tactics.js`, named enemies, lamp oil and the smith's improvements in `src/champions.js`, talents in `src/talents.js`, camps and the epilogue in `src/camp.js`, the look of spells in `src/magic.js`, and the mist, dust and heat of each level in `src/mist.js`. People, armour and clothes are modelled in `src/figure.js` and `src/face.js`, monsters in `src/beast.js`, and the way they stand and strike is in `src/stance.js`. `src/builder.js` holds the tools that every model and piece of scenery is made with.
 
 `npm run build` also writes `THIRD-PARTY-NOTICES.txt` from the licenses of the installed packages, and puts the same text at the end of the built game.
 

@@ -89,7 +89,8 @@ export const Turns = {
     if (T.phase === 'settle') { for (const f of this.foes) if (f.rush && !f.dead) this.rushTick(f, dt); if (!this.busy()) this.nextTurn(); return; }
     if (T.phase === 'end') { if (this.busy()) return; T.phase = 'after'; if (a && !a.dead) { this.tickActor(a, 0, ROUND); if (this.turns !== T) return; } T.wait = a?.foe ? .1 : .05; return; }
     if (T.phase === 'after') { if (!this.busy()) this.nextTurn(); return; }
-    if (!a || !a.up || a.immobile) { if (!this.busy()) this.finish(); return; }
+    // A creature caught by a web in the middle of a leap falls out of it. Otherwise everyone would wait for a leap that never lands.
+    if (!a || !a.up || a.immobile) { if (a) a.rush = null; if (!this.busy()) this.finish(); return; }
     if (a.side === 'party' && !T.auto) return this.myTurn(a, dt);
     const n = a.foe && !this.world.sees(a.x, a.z) ? 4 : 1; for (let i = 0; i < n && this.turns === T && T.phase === 'act'; i++) { if (i) { this.move(a, dt); T.left -= dt; } this.theirTurn(a, dt); }
   },

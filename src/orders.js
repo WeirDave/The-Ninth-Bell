@@ -61,7 +61,7 @@ export const Orders = {
       if (W.los(a, t) && (w.range ? D < w.range : D < g.reach(a, t))) { a.path = null; a.rotT = Math.atan2(t.x - a.x, t.z - a.z); a.target = t; g.tryAttack(a, t); } else if (!o.shift) chase(t); return;
     }
     if (o.k === 'use') {
-      const u = o.o; if (Math.hypot(u.x - a.x, u.z - a.z) < (u.range || 1.5)) { a.path = null; a.order = null; a.rotT = Math.atan2(u.x - a.x, u.z - a.z); u.act(u); }
+      const u = o.o; if (Math.hypot(u.x - a.x, u.z - a.z) < (u.range || 1.5) && (!u.far || W.los(a, u))) { a.path = null; a.order = null; a.rotT = Math.atan2(u.x - a.x, u.z - a.z); u.act(u, a); }
       else if (T && T.left <= 0) g.fallShort(a, o); else if (a.repath <= 0) { a.repath = .4; if (!g.goto(a, u) && !a.path?.length) a.order = null; else if (a.path.length === 1 && Math.hypot(a.path[0].x - a.x, a.path[0].z - a.z) < .15) a.order = null; } return;
     }
     if (a.act) return; const begun = ok => { a.order = null; a.path = null; if (ok && a.act) a.pend = o; else g.orderDone(a, o); };

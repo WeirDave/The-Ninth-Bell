@@ -25,7 +25,7 @@ export const Tactics = {
   },
   // ---- nerve ----
   /** The dead do not run, and neither do things without minds. */
-  cowed(f) { return !f.boss && !f.M.rank && !['cube', 'mimic'].includes(f.mk) && !!f.M.morale; },
+  cowed(f) { return !f.boss && !f.champ && !this.led(f) && !f.M.rank && !['cube', 'mimic'].includes(f.mk) && !!f.M.morale; },
   /** Called when an enemy dies. The living may decide that this is not worth it. They roll two ten-sided dice against their morale. */
   nerve(t) {
     const L = this.foes.filter(f => !f.dead && f.alert && this.cowed(f) && !(f.fear > 0) && !f.broke && dist(f, t) < 13); if (!L.length) return; const F = this.fight, gone = F?.gone?.length || 1, all = gone + L.length, led = L.some(f => LEADERS.has(f.mk) && f.mk !== t.mk), lost = LEADERS.has(t.mk); if (!lost && gone * 2 < all) return;

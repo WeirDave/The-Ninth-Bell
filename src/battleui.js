@@ -4,6 +4,7 @@ import { SKILLS, ROUND } from './combat.js';
 import { RULES } from './battle.js';
 import { portrait, foeFace } from './icons.js';
 import { LORE, TRAITS, traitsOf, range } from './lore.js';
+import { MARKS } from './champions.js';
 import { clamp, dist } from './util.js';
 import { S } from './audio.js';
 import { PLIGHT } from './tips.js';
@@ -24,7 +25,7 @@ export const BattleUI = {
   },
   /** What is happening to an enemy, and what can be done about it from the list. */
   foeTip(f) {
-    const g = this.g; if (!f || f.dead) return g.thralls.length ? '<b>Charmed</b><p>A charmed creature follows you and fights for you. It stays behind if you leave this level.</p>' : null; const L = Object.keys(PLIGHT).filter(k => f.buffs[k]).map(k => [k === 'orb' ? f.buffs.orb.n : PLIGHT[k][0], PLIGHT[k][1]]); if (f.fear > 0) L.push(['Running away', 'It has lost its nerve, but it may come back.']);
+    const g = this.g; if (!f || f.dead) return g.thralls.length ? '<b>Charmed</b><p>A charmed creature follows you and fights for you. It stays behind if you leave this level.</p>' : null; const L = Object.keys(PLIGHT).filter(k => f.buffs[k]).map(k => [k === 'orb' ? f.buffs.orb.n : PLIGHT[k][0], PLIGHT[k][1]]); if (f.fear > 0) L.push(['Running away', 'It has lost its nerve, but it may come back.']); L.unshift(...(f.champ || []).map(k => [MARKS[k].n, MARKS[k].d]));
     return `<b>${esc(f.shown)}</b>${L.map(([n, d]) => `<p class="ef"><b>${n}</b><br>${d}</p>`).join('')}${!L.length && f.target?.up ? `<p>It is trying to reach ${esc(f.target.name)}.</p>` : ''}<p class="sub">Click to attack it. Right-click to use ${g.ready ? `${esc(SPELLS[g.ready.id]?.n || SKILLS[g.ready.id].n)}` : 'your chosen spell or skill'} on it.</p>`;
   },
   pause(p, why, more, recap) {
@@ -73,8 +74,8 @@ export const BattleUI = {
   /** What the party knows about one enemy. */
   loreCard(f) {
     const g = this.g, E = $('#lore'); E.hidden = !f || !(g.paused || g.hover === f); if (E.hidden) return; const K = g.know(f.mk), M = f.M, k = K.kills, q = '<i>not known yet</i>', m = g.diff.dmg * (1 + g.vet() * .12), dmg = [...new Set(M.at)].map(a => range(a).split(' to ').map(n => Math.max(1, Math.round(n * m))).join(' to ')), row = (n, v) => `<dt>${n}</dt><dd>${v}</dd>`, T = traitsOf(f.mk).filter(t => K.t[t]);
-    const hp = f.boss ? '<i>more than you have ever seen</i>' : k > 2 ? `${Math.max(0, Math.ceil(f.hp))} of ${f.maxhp}` : k > 0 ? `usually ${range(M.hd)}` : q, more = f.boss ? '' : k < 1 ? 'Kill one to learn how much damage it can take.' : k < 3 ? `Kill ${3 - k === 1 ? 'one' : 'two'} more to learn its armour class and exact hit points.` : '';
-    const html = `<h3>${esc(f.shown)}</h3>${f.boss && M.title ? `<h5>${esc(M.title)}</h5>` : ''}<p>${esc(LORE[f.mk].d)}</p><dl>${row('Hit points', hp)}${row('Damage', k > 0 ? `${dmg.join(', ')} a hit` : q)}${row('Armour class', k > 2 ? f.ac() : q)}${(o => o ? row(`${esc(g.lead.name)}'s chance to hit`, `${o.pct}%, needs ${o.need}`) : '')(g.lead ? g.hitChance(g.lead, f) : null)}</dl>${T.map(t => `<p class="tr">${TRAITS[t]}</p>`).join('')}${more ? `<p class="more">${more}</p>` : ''}`; if (this.loreH !== html) { E.innerHTML = html; this.loreH = html; }
+    const hp = f.boss ? '<i>more than you have ever seen</i>' : k > 2 ? `${Math.max(0, Math.ceil(f.hp))} of ${f.maxhp}` : k > 0 ? f.champ ? 'far more than others of its kind' : `usually ${range(M.hd)}` : q, more = f.boss ? '' : k < 1 ? 'Kill one to learn how much damage it can take.' : k < 3 ? `Kill ${3 - k === 1 ? 'one' : 'two'} more to learn its armour class and exact hit points.` : '';
+    const html = `<h3>${esc(f.shown)}</h3>${f.boss && M.title ? `<h5>${esc(M.title)}</h5>` : ''}<p>${esc(LORE[f.mk].d)}</p><dl>${row('Hit points', hp)}${row('Damage', k > 0 ? `${dmg.join(', ')} a hit` : q)}${row('Armour class', k > 2 ? f.ac() : q)}${(o => o ? row(`${esc(g.lead.name)}'s chance to hit`, `${o.pct}%, needs ${o.need}`) : '')(g.lead ? g.hitChance(g.lead, f) : null)}</dl>${(f.champ || []).map(k => `<p class="tr"><b>${MARKS[k].n}.</b> ${MARKS[k].d}</p>`).join('')}${T.map(t => `<p class="tr">${TRAITS[t]}</p>`).join('')}${more ? `<p class="more">${more}</p>` : ''}`; if (this.loreH !== html) { E.innerHTML = html; this.loreH = html; }
   },
   /** A short account of the fight once it is over. */
   after(s, xp) { const E = $('#after'); E.innerHTML = `<b>The fight is over</b><span>${esc(s)}</span>${xp ? `<em>${xp.toLocaleString()} experience</em>` : ''}`; this.topT = performance.now() + this.pop(E, 10) * 1000; },

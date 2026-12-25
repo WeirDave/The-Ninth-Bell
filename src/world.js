@@ -27,7 +27,7 @@ for (const k in BUILD) if (!['bank', 'chair', 'spade'].includes(k)) TALL.add(k);
 for (const k of ['urnrack', 'jars', 'coffinlean', 'collapse', 'vaultpillar', 'bonepillar', 'chandelier', 'bonelamp', 'bonestack', 'cauldron', 'linen', 'armsrack', 'dryrack', 'bonethrone', 'relics']) TALL.add(k);
 for (const k of ['pump', 'hoist', 'bunk', 'cavecollapse', 'hidetent', 'totem', 'bonecage', 'furthrone', 'cocoon', 'geode', 'carcass', 'gibbet', 'minershrine', 'blast', 'crucible', 'castpit', 'bellcradle', 'hanghook', 'bellaltar', 'furnacepillar']) TALL.add(k);
 const DRESSERS = { ossuary: m => dress(m, LOOK), cave: m => dressMine(m, 0), deep: m => dressMine(m, 1), foundry: m => dress(m, FORGE), bell: dressBell };
-const DYNK = new Set(['chest', 'barrel', 'crate', 'urn', 'sarcophagus', 'reliquary', 'ore', 'lantern', 'bell']);
+const DYNK = new Set(['chest', 'barrel', 'oil', 'crate', 'urn', 'sarcophagus', 'reliquary', 'ore', 'lantern', 'bell']);
 const matCache = {}; const cached = (k, f) => matCache[k] || (matCache[k] = f());
 
 /** In the Undercroft, every piece of carved stone is stained, cracked and damp. */
