@@ -11,7 +11,9 @@ export async function load() {
   await esbuild.build({ entryPoints: [path.join(here, 'entry.js')], bundle: true, format: 'esm', outfile: out, logLevel: 'error', sourcemap: 'inline', plugins: [{ name: 'shim', setup(b) { b.onResolve({ filter: /^three$/ }, a => ({ path: a.importer.endsWith('shim-three.js') ? path.join(here, '../../node_modules/three/build/three.module.js') : path.join(here, 'shim-three.js') })); b.onResolve({ filter: /^real-three$/ }, () => ({ path: path.join(here, '../../node_modules/three/build/three.module.js') })); b.onResolve({ filter: /examples\/jsm/ }, () => ({ path: path.join(here, 'shim-pass.js') })); } }] });
   const el = () => ({ style: {}, classList: { add: noop, remove: noop, toggle: noop }, appendChild: noop, append: noop, remove: noop, addEventListener: noop, set textContent(v) {}, getContext: () => null });
   const store = {}; Object.assign(globalThis, { window: globalThis, innerWidth: 1600, innerHeight: 900, devicePixelRatio: 1, addEventListener: noop, document: { getElementById: el, createElement: el }, localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } } });
-  const m = await import(pathToFileURL(out).href); fs.unlinkSync(out);
+  // The game seeds its dice from the clock as well, so the clock stands still while the game loads.
+  const now = Date.now; if (process.env.NODE_TEST_CONTEXT) Date.now = () => 0;
+  const m = await import(pathToFileURL(out).href); Date.now = now; fs.unlinkSync(out);
   globalThis.setTimeout = (f, ms = 0, ...a) => { clock.q.push({ at: clock.t + ms, f, a }); return 0; }; globalThis.clearTimeout = noop; return m;
 }
 /** A UI that records what it is told and never blocks. */
