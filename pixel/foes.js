@@ -4,7 +4,7 @@
 // one makes the party spread out while the other makes it stand together, or one must be killed first and the other
 // stands in the way.
 //
-// Traits: undead and turn (the chance to flee from Turn Undead), para (its touch paralyses), swings (blows in a turn),
+// Traits: bones (blunt weapons break them), undead and turn (the chance to flee from Turn Undead), para (its touch paralyses), swings (blows in a turn),
 // fireproof, burst (harm to everybody within 1.5 squares when it dies), mend (heals itself each turn unless burned),
 // leap (crosses up to 5 squares over people and heights), call (brings another through the door every third round),
 // drain (heals by the harm it does), shove (a hit pushes one square), sing (friends within 4 hit 5% x n more often),
@@ -12,9 +12,9 @@
 // split (two of these where it falls), boss, doom (how it marks the floor).
 export const FOES = {
   // The Undercroft
-  skel: { name: 'Skeleton', hp: 9, ac: 7, thac0: 17, mv: 4, sv: 30, dmg: [1, 6, 2], undead: 1, turn: 85 },
-  archer: { name: 'Skeleton Bowman', hp: 8, ac: 7, thac0: 17, mv: 4, sv: 30, dmg: [1, 6, 1], range: 9, undead: 1, turn: 85, shot: 'arrow' },
-  guard: { name: 'Abbey Guard', hp: 24, ac: 3, thac0: 15, mv: 4, sv: 45, dmg: [1, 8, 3], undead: 1, turn: 45 },
+  skel: { name: 'Skeleton', bones: 1, hp: 9, ac: 7, thac0: 17, mv: 4, sv: 30, dmg: [1, 6, 2], undead: 1, turn: 85 },
+  archer: { name: 'Skeleton Bowman', bones: 1, hp: 8, ac: 7, thac0: 17, mv: 4, sv: 30, dmg: [1, 6, 1], range: 9, undead: 1, turn: 85, shot: 'arrow' },
+  guard: { name: 'Abbey Guard', bones: 1, hp: 24, ac: 3, thac0: 15, mv: 4, sv: 45, dmg: [1, 8, 3], undead: 1, turn: 45 },
   ghoul: { name: 'Ghoul', hp: 17, ac: 6, thac0: 16, mv: 6, sv: 40, dmg: [1, 6, 2], undead: 1, turn: 60, para: 1 },
   sworn: { name: 'Bell-Sworn', hp: 14, ac: 6, thac0: 16, mv: 5, sv: 35, dmg: [1, 6, 2] },
   // The Ossuary
@@ -24,7 +24,7 @@ export const FOES = {
   tallow: { name: 'Tallow Man', hp: 24, ac: 7, thac0: 16, mv: 4, sv: 40, dmg: [1, 8, 2], undead: 1, turn: 45, mend: 7 },
   sexton: { name: 'Sexton', hp: 16, ac: 6, thac0: 17, mv: 5, sv: 45, dmg: [1, 6, 1], call: 'skel' },
   wight: { name: 'Barrow Wight', hp: 26, ac: 4, thac0: 14, mv: 5, sv: 50, dmg: [1, 8, 3], undead: 1, turn: 30, drain: 1 },
-  heap: { name: 'Bone Giant', hp: 36, ac: 6, thac0: 15, mv: 4, sv: 40, dmg: [1, 10, 3], undead: 1, turn: 30, split: 'skel' },
+  heap: { name: 'Bone Giant', bones: 1, hp: 36, ac: 6, thac0: 15, mv: 4, sv: 40, dmg: [1, 10, 3], undead: 1, turn: 30, split: 'skel' },
   // The Foundry
   cinder: { name: 'Cinder', hp: 8, ac: 6, thac0: 17, mv: 7, sv: 40, dmg: [1, 4, 1], fireproof: 1, burst: 8, ignites: 1 },
   stoker: { name: 'Stoker', hp: 22, ac: 5, thac0: 15, mv: 4, sv: 45, dmg: [1, 8, 2], range: 6, shot: 'ember', ignites: 1 },

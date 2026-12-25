@@ -330,4 +330,4 @@ Object.assign(ICON, {
   hunt: '............./.OO.......OO./.OoO.....OoO./.OooOOOOOooO./.OoooooooooO./.OoyxooooyxO./.OooooooooooO/..OooooooooO./...OoooooO.../....OxxxO..../....OoxoO..../.....OOO...../.............',
 });
 /** Colour and size of everything that flies, except arrows. */
-export const SHOT = { fireball: ['#ffa62e', 5], ember: ['#ff8a28', 3], missile: ['#8fb4ff', 2], web: ['#dfe4ee', 4], grease: ['#8a9a3a', 4], dust: ['#c8b8ff', 3], frost: ['#a8e0ff', 4] };
+export const SHOT = { fireball: ['#ffa62e', 5], ember: ['#ff8a28', 3], missile: ['#8fb4ff', 2], web: ['#dfe4ee', 4], grease: ['#8a9a3a', 4], stone: ['#a8a0a0', 3], dust: ['#c8b8ff', 3], frost: ['#a8e0ff', 4] };

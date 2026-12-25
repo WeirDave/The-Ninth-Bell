@@ -1,7 +1,9 @@
 // The town of the pixel game: what everything costs, who can be hired, what answers do, and whether every screen can be drawn.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GEAR, rng } from '../pixel/rules.js';
+import { GEAR, about, nameOf, rng } from '../pixel/rules.js';
+import { TALENTS, TREE } from '../pixel/talents.js';
+import { CHOICE, armsOf, kitOf } from '../pixel/weapons.js';
 import { makeMember, rollFor, CLASSES } from '../pixel/party.js';
 import { newGame, restock, toTown } from '../pixel/saga.js';
 import { TALK, EVENTS, BOSS, talkOf, optionsOf, GOALS } from '../pixel/story.js';
@@ -170,6 +172,24 @@ test('every place in town can be drawn, pointed at and clicked, and no words lea
       const b = ui.hot.findLast(q => x >= q.x && y >= q.y && x < q.x + q.w && y < q.y + q.h);
       const keep = copy(S); b?.fn?.(); frame(G, () => drawTown(G), x, y); G.S = Object.assign(S, keep);
     }
+  }
+  assert.deepEqual(over, []);
+});
+
+test('what every weapon does fits the panel in a fight and the wall of the forge', () => {
+  for (const cls of Object.keys(CHOICE)) for (const w of CHOICE[cls]) {
+    const u = { name: 'Bartholomew', cls, arms: armsOf(cls, w), plus: 7, tal: [] }, tal = TREE[cls].flat().filter(t => TALENTS[t].says);
+    for (const t of [[], ...tal.map(q => [q])]) for (const k of [...kitOf(cls, w), 'whirl', 'pin', 'volley'].filter(q => !['whirl'].includes(q) || u.arms.near).filter(q => !['pin', 'volley'].includes(q) || u.arms.far)) {
+      const s = about({ ...u, tal: t }, k); assert.ok(wrap(s, 103).length <= 4, `${cls} ${w} ${t}: ${s}`); assert.ok(wrap(nameOf(u, k), 103).length === 1);
+    }
+  }
+  over.length = 0;
+  for (const cls of Object.keys(CHOICE)) for (const w of CHOICE[cls]) {
+    const S = game(cls), G = stageOf(S); S.party[0].name = 'Bartholomew'; openPlace('forge'); frame(G, () => drawTown(G));
+    const shown = () => ui.hot.filter(b => b.w === 112 && b.h === 19); ui.hot.findLast(b => b.tipKey?.swap === 'm1').fn(); frame(G, () => drawTown(G));
+    assert.equal(shown().length, CHOICE[cls].length); shown()[CHOICE[cls].indexOf(w)].fn(); frame(G, () => drawTown(G)); assert.ok(townKey(G, { key: 'Enter' }));
+    assert.equal(S.party[0].wep, w); assert.equal(!!S.party[0].traded, w !== CHOICE[cls][0]); frame(G, () => drawTown(G));
+    assert.equal(ui.hot.some(b => b.tipKey?.swap === 'm1'), w === CHOICE[cls][0], 'only once');
   }
   assert.deepEqual(over, []);
 });

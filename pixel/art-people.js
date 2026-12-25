@@ -1,9 +1,11 @@
 // The party and the people for hire, drawn as text like the rest (see art.js): one letter is one pixel, facing right, feet on the last row.
 // The first looks of the fighter, thief, cleric and mage are brannoc, wren, isaude and corvin, which live in art.js.
 import { SPR, PAL } from './art.js';
+import { usual } from './weapons.js';
+import { rearm, redrawn } from './art-weapons.js';
 
-/** d and D are hair, i and I are a second cloth, and N and P are the cap of a gnome. Looks recolour them, so nobody is stuck with one head of hair. */
-export const PAL_PEOPLE = { d: 'c8883c', D: '86521f', i: '3f78cc', I: '234a86', N: 'd8483c', P: '8c2430' };
+/** d and D are hair, i and I are a second cloth, and N and P are the cap of a gnome, and the numbers are weapons (see art-weapons.js). Looks recolour them, so nobody is stuck with one head of hair. */
+export const PAL_PEOPLE = { d: 'c8883c', D: '86521f', i: '3f78cc', I: '234a86', N: 'd8483c', P: '8c2430', 1: 'f0f4f8', 2: 'aab4c4', 3: '6a7488', 4: 'a8703c', 5: '6a4428', 6: 'f0c050' };
 
 export const PEOPLE = {
   // A bareheaded fighter with a long axe.
@@ -303,8 +305,9 @@ const BEARD = ['ddDd', 'dddD', 'dDdD', '.dD.'];
 
 /** The picture of somebody as rows of letters, with the marks of their race: long ears for elves and shorter ones for half-elves, a beard for dwarves,
     a pointed red cap for gnomes, and bare feet for halflings. Elves are the tallest, dwarves are broad, and halflings are the smallest. */
-export function rowsFor(cls, look = 0, race = 'human') {
+export function rowsFor(cls, look = 0, race = 'human', wep = null) {
   const L = LOOKS[cls][look % LOOKS[cls].length], R = (PEOPLE[L.spr] || SPR[L.spr]).split('\n').slice(1), chin = CHIN[L.spr];
+  if (redrawn(L.spr, wep, usual(cls))) rearm(R, L.spr, wep);
   if (race === 'dwarf' && chin) {
     BEARD.forEach((b, j) => {
       const row = [...R[chin[1] + j].padEnd(18, '.')];
@@ -356,9 +359,9 @@ const drawn = {};
  * and `extra` recolours letters on top of the look, for what somebody wears.
  */
 export function person(who, { flip = false, mode = '', extra = null } = {}) {
-  const { cls, look = 0, race = 'human' } = who, key = [cls, look, race, flip, mode, extra ? JSON.stringify(extra) : ''].join();
+  const { cls, look = 0, race = 'human', wep = null } = who, key = [cls, look, race, wep, flip, mode, extra ? JSON.stringify(extra) : ''].join();
   if (drawn[key]) return drawn[key];
-  const R = rowsFor(cls, look, race), w = Math.max(...R.map(r => r.length)), P = { ...PAL, ...PAL_PEOPLE, ...LOOKS[cls][look % LOOKS[cls].length].pal, ...extra };
+  const R = rowsFor(cls, look, race, wep), w = Math.max(...R.map(r => r.length)), P = { ...PAL, ...PAL_PEOPLE, ...LOOKS[cls][look % LOOKS[cls].length].pal, ...extra };
   const c = document.createElement('canvas'), q = c.getContext('2d'), on = (i, j) => R[j]?.[i] && R[j][i] !== '.';
   c.width = w + 2; c.height = R.length + 2;
   for (let j = -1; j <= R.length; j++) {

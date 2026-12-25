@@ -56,7 +56,7 @@ test('every flag that is asked for is set somewhere, and none is set for nothing
   const inGoals = ['odile', 'tam', 'ringback', 'paid1', 'paid2', 'shoe', 'name', 'founder'];
   assert.deepEqual([...asked].filter(f => !given.has(f)), []);
   assert.deepEqual([...given].filter(f => !asked.has(f) && !inGoals.includes(f)), []);
-  for (const c of conditions) for (const k in c) assert.ok(['flag', 'not', 'depth', 'cls', 'gold', 'potion'].includes(k), k);
+  for (const c of conditions) for (const k in c) assert.ok(['flag', 'not', 'depth', 'cls', 'gold', 'potion', 'first'].includes(k), k);
 });
 
 test('effects are known ones of a sensible size, prices are taken, and what the party gains or loses is always told', () => {

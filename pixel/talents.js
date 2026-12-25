@@ -12,7 +12,7 @@ export const TREE = {
 export const CLASS = { corvin: 'mage', brannoc: 'fighter', wren: 'thief', isaude: 'cleric' };
 /** `ab` is an action that it adds to the bar, `hp` adds hit points, `more` adds uses, and `says` replaces the words of an action that it changes. `icon` borrows the picture of the action it improves. */
 export const TALENTS = {
-  kindle: { n: 'Leaping Flame', icon: 'ember', d: 'Firefinger leaps to another enemy within two squares for 1d6+2.', says: { ember: '1d6+2, and it leaps to another enemy close by. It lights what burns.' } },
+  kindle: { n: 'Leaping Flame', icon: 'ember', d: 'Firefinger leaps to another enemy within two squares for 1d6+2.', says: { ember: '{dmg}, and it leaps to another enemy close by. It lights what burns.' } },
   memory: { n: 'A Good Memory', d: '{name} can take five spells into every fight instead of four.' },
   sculpt: { n: 'Careful Fire', icon: 'fireball', d: 'Fireball and Lightning Bolt pass over friends without harming them.', says: { fireball: '5d6 to every enemy in a wide burst. Friends are spared.', bolt: '5d6 to every enemy in a straight line. Friends are spared.' } },
   bolts: { n: 'Five Bolts', icon: 'missile', d: 'Magic Missile sends out five bolts instead of three.', says: { missile: 'Five bolts of 1d4+1 each. They never miss.' } },
@@ -21,20 +21,20 @@ export const TALENTS = {
   twin: { n: 'The First Word', d: 'The first spell of every fight takes no action and is not used up.' },
 
   wall: { n: 'Shield Wall', d: 'Enemies hit anybody beside {name} 10% less often.' },
-  cleave: { n: 'Cleave', d: 'When a blow fells an enemy, it strikes the next one within reach.', says: { sword: '1d8+4 to an enemy beside you. If it falls, strike another at once.' } },
+  cleave: { n: 'Cleave', d: 'When a blow fells an enemy, it strikes the next one within reach.', says: { sword: '{dmg} to an enemy {where}. If it falls, strike another at once.' } },
   tough: { n: 'Old Soldier', hp: 12, d: '{name} has 12 more hit points.' },
   ram: { n: 'Battering Ram', icon: 'bash', d: 'Shield Bash knocks an enemy back four squares, and anybody it is thrown against is hurt as well.', says: { bash: 'Knock an enemy back four squares: into fire, a wall, or its friends.' } },
   riposte: { n: 'Riposte', d: 'Once a round, when an enemy strikes at {name} and misses, {name} strikes back.' },
   unbroken: { n: 'Unbroken', d: 'The first time in every fight that {name} would fall, {name} stays standing with 12 hit points.' },
   whirl: { n: 'Whirlwind', ab: 'whirl', d: 'A new action: strike every enemy within reach. Ready again after three rounds.' },
 
-  dusk: { n: 'One with the Dark', icon: 'hide', d: '{name} can hide anywhere, even out in the open.', says: { hide: 'Vanish, wherever {name} is. Enemies cannot pick {name} until the next attack.' } },
+  dusk: { n: 'One with the Dark', icon: 'hide', d: '{name} can hide anywhere, even out in the open.', says: { hide: 'Vanish anywhere. Enemies pick somebody else until the next attack.' } },
   steady: { n: 'Steady Hand', icon: 'bow', d: 'Half cover is no help against shots, and full cover helps less.' },
   poison: { n: 'Nightshade', d: 'Backstab poisons. The enemy loses 4 hit points at the start of each of its next three turns.' },
   fleet: { n: 'Hit and Run', d: 'After an attack, {name} can move three squares more.' },
-  pin: { n: 'Pinning Shot', ab: 'pin', d: 'A new action: an arrow that also pins the enemy to the floor. Ready again after three rounds.' },
+  pin: { n: 'Pinning Shot', ab: 'pin', d: 'A new action: a shot or a throw that also pins the enemy to the floor. Ready again after three rounds.' },
   deathblow: { n: 'Deathblow', d: 'Once a round, when a Backstab fells an enemy, {name} can act again.' },
-  volley: { n: 'Rain of Arrows', ab: 'volley', d: 'A new action: shoot at every enemy in an area. Ready again after four rounds.' },
+  volley: { n: 'Rain of Arrows', ab: 'volley', d: 'A new action: shoot or throw at every enemy in an area. Ready again after four rounds.' },
 
   balm: { n: 'Healing Hands', icon: 'cure', more: { cure: 1 }, d: 'Cure Wounds heals 4 more, and can be cast one more time in every fight.', says: { cure: 'Heal an ally for 1d8+9. It also gets a fallen ally back up.' } },
   scour: { n: 'Scouring Light', icon: 'turn', d: 'Turn Undead also burns every undead within reach for 2d6.', says: { turn: 'Undead within four squares burn for 2d6, and may flee for two rounds.' } },
@@ -44,8 +44,8 @@ export const TALENTS = {
   miracle: { n: 'Miracle', ab: 'miracle', d: 'A new action, once in every fight: the whole party heals 15 hit points, and the fallen get up.' },
   light: { n: 'Pillar of Light', ab: 'light', d: 'A new action, once in every fight: 5d6 to every enemy in an area. Friends are spared.' },
 
-  grace: { n: 'Healing Grace', icon: 'lay', more: { lay: 1 }, d: 'Lay on Hands heals 6 more, and can be used one more time in every fight.', says: { lay: 'Heal somebody beside you, or yourself, for 2d6+12. It gets the fallen up.' } },
-  blades: { n: 'Two Blades', icon: 'blade', d: 'The Hunting Blade strikes twice.', says: { blade: 'Strike an enemy beside you twice, for 1d8+3 each time.' } },
+  grace: { n: 'Healing Grace', icon: 'lay', more: { lay: 1 }, d: 'Lay on Hands heals 6 more, and can be used one more time in every fight.', says: { lay: 'Heal yourself or somebody beside you for 2d6+12. It gets the fallen up.' } },
+  blades: { n: 'Two Blades', icon: 'blade', d: 'After every blow up close, the Hunting Blade strikes as well.', says: { blade: '{dmg} {where}. Up close, the Hunting Blade follows.' } },
   ambush: { n: 'First Blood', d: 'The first attack in every fight cannot miss, and does double damage.' },
   hunt: { n: 'The Hunt', d: 'Once a round, when a marked enemy falls to {name}, {name} can act again.' },
 };

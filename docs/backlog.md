@@ -6,7 +6,6 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 
 ## The game
 
-- **P2 — A free choice of starting weapon.** Everybody arrives with the basic gear of their class, and can change the weapon once in Vessen, for nothing, before the first trip down. Each class chooses from everything that the classic rules allow it: darts, a dagger, a sling or a staff for a mage, and short, long and broad swords as well as the bow and the knives for a thief. Every weapon has its own damage and reach.
 - **P3 — The rarer weapons.** The unusual variants of the classic weapon list, once the ordinary ones are in.
 - **P2 — More to go on when hiring.** Show scores, traits, weapon and leaning of the people at the inn, so that a healing cleric can be told from a fighting one.
 - **P2 — Characters of two classes.** Fighter and mage, ranger and mage, cleric and thief, and so on, as a third row of choices in the step "3. Class". To settle: which pairs each race can have, how hit points, saves and to hit are combined, whether a level costs more experience, and how two talent trees share one set of points.

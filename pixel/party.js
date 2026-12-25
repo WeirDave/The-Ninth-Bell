@@ -3,6 +3,7 @@
 import { LOOKS } from './art-people.js';
 import { TALENTS } from './talents.js';
 import { DEFAULT_SPELLS } from './rules.js';
+import { WEAPONS, usual, weaponOf } from './weapons.js';
 
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 export const ABILITY_NAME = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
@@ -103,7 +104,7 @@ export const NAMES = {
 const SAYS = {
   fighter: [
     'I have held a bridge, two gates and a grudge. A crypt will do.', 'Tell me who to stand in front of, and I will stand there.',
-    'My shield has a dent for every friend who got home.', 'I do not understand bells. I understand doors, and who comes through them.',
+    'My helmet has a dent for every friend who got home.', 'I do not understand bells. I understand doors, and who comes through them.',
     'Nineteen battles, and I walked away from all of them.', 'I sleep badly with that ringing. Better to go and stop it.',
     'The dead do not frighten me. It is stairs I do not like.',
   ],
@@ -118,18 +119,18 @@ const SAYS = {
   cleric: [
     'I can close wounds and open doors. The second is mostly shouting.', 'I have buried some of those people. They ought to have stayed.',
     'If you fall, I will get you up. I expect the same from you.', 'A bell calls people to prayer. That one is calling something else.',
-    'I have bandages, a mace and a clear conscience.', 'Bring me along, and nobody has to die down there twice.',
+    'I have bandages, a hymn book and a clear conscience.', 'Bring me along, and nobody has to die down there twice.',
   ],
   thief: [
     'I do not steal from friends. Shall we be friends?', 'Every lock wants to be open. I only listen.',
     'If you cannot see me, it is going well.', 'I left the city for my health. Several people were threatening it.',
     'You walk in at the front. I will meet you on the other side.', 'I counted the exits when I came in. There are five.',
-    'Monks bury gold. I have heard it from several monks.', 'Two knives, one rule: never be where they are looking.',
+    'Monks bury gold. I have heard it from several monks.', 'I have one rule: never be where they are looking.',
   ],
   mage: [
     'Stand behind me when I say so. Everybody remembers the first time.', 'I was asked to leave the college. The college has been rebuilt since.',
     'I know eight spells and one good joke. The spells are better.', 'That sound is not only a sound. I should like to see what makes it.',
-    'If it is dead and dry, it burns. I have made notes.', 'Please do not touch the staff, the book or the hat.',
+    'If it is dead and dry, it burns. I have made notes.', 'Please do not touch the books, the bottles or the hat.',
   ],
 };
 
@@ -194,17 +195,17 @@ export function rollFor(cls, race, r) {
 }
 
 /** `ab` is what was rolled, before the changes that somebody's people make. */
-export function makeMember({ id = 'm1', name, cls, race, look = 0, ab }) {
+export function makeMember({ id = 'm1', name, cls, race, look = 0, ab, wep = usual(cls) }) {
   const m = {
-    id, name, cls, race, look, ab: adjusted(race, ab), level: 1, xp: 0, rolls: [CLASSES[cls].hd], hp: 0, talents: [], fresh: [], points: 1,
+    id, name, cls, race, look, wep, ab: adjusted(race, ab), level: 1, xp: 0, rolls: [CLASSES[cls].hd], hp: 0, talents: [], fresh: [], points: 1,
     plus: { w: 0, a: 0 }, finds: [], spells: [...(CLASSES[cls].spells || [])],
   };
   m.hp = stats(m).max;
   return m;
 }
 
-/** The score that somebody's weapon needs. Thieves and rangers fight with whichever is better. */
-const armOf = m => m.cls === 'mage' ? mod(m.ab.int) : ['thief', 'ranger'].includes(m.cls) ? Math.max(mod(m.ab.str), mod(m.ab.dex)) : mod(m.ab.str);
+/** The score that somebody's weapon needs. Thieves and rangers fight with whichever is better, and so does everybody with a light weapon or one that is shot or thrown. */
+const armOf = m => { const W = WEAPONS[weaponOf(m)]; return m.cls === 'mage' ? mod(m.ab.int) : ['thief', 'ranger'].includes(m.cls) || W.light || W.range ? Math.max(mod(m.ab.str), mod(m.ab.dex)) : mod(m.ab.str); };
 /**
  * Everything a fight needs to know, from class, people, scores, level and the talents that add hit points. Finds and the smith's work come on top.
  * `hit` is in steps of 5%, `pow` makes spells harder to resist, and `heal` is added to everything that heals.

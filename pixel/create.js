@@ -1,6 +1,7 @@
 // The first screen of a new game: roll the dice, choose what they make, and give it a name and a face.
 import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, canvas, ui, inBox, button, wideButton, big, wash, touch } from './draw.js';
-import { ABIL, KIT } from './rules.js';
+import { ABIL, KIT, about as words } from './rules.js';
+import { armsOf } from './weapons.js';
 import { ICON } from './art.js';
 import { SFX } from './sound.js';
 import { TREE, TALENTS, named } from './talents.js';
@@ -247,7 +248,7 @@ function drawClass() {
     const w = (pic ? 16 : 0) + tw(n); if (x + w > X1 - 6) { x = TX; y += 14; }
     const h = inBox({ x: x - 3, y: y - 1, w: w + 6, h: 14 }); if (h) about = d.replaceAll('{name}', `the ${name}`); if (pic) icon(k, x, y); text(x + (pic ? 16 : 0), y + 3, n, h ? CR : c1); x += w + 8;
   };
-  for (const k of [...KIT[C.cls], ...(c.spells || [])]) entry(k, ABIL[k].n, ABIL[k].d, !!ICON[k], OR);
+  for (const k of [...KIT[C.cls], ...(c.spells || [])]) entry(k, ABIL[k].n, words({ name: '{name}', cls: C.cls, arms: armsOf(C.cls), plus: s.dmg }, k), !!ICON[k], OR);
   if (y === TOP + 64) { x = TX; y += 14; } text(x, y + 3, 'Later:', DIM); x += tw('Later:') + 6;
   TREE[C.cls][2].forEach((t, i) => { if (i) { text(x, y + 3, 'or', DIM); x += tw('or') + 6; } entry(t, TALENTS[t].n, named(TALENTS[t].d, `the ${name}`), false, '#d8b0ff'); });
   rect(TX, TOP + 93, IN, 1, '#3c3448'); about = about && first(about);

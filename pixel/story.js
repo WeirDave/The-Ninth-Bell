@@ -126,10 +126,13 @@ export const TALK = {
       { t: `This is the forge. I name a price, you call it robbery, and then we can all get on with the evening.` }],
       o: [
         { n: 'He pumped the bellows for a month. He is brave.', to: 'tobin', if: { flag: 'tobin', not: 'tobintold' } },
+        { n: 'Could we have other weapons?', to: 'arms', if: { first: 1 } },
         { n: 'What do you make of the bell?', to: 'bell' },
         { n: 'What do you know about the tenth bell?', to: 'tenth', if: { flag: 'corvane' } },
         { n: 'Do you miss anybody?', to: 'boy', if: { not: 'tobin' } },
         { n: 'Good evening, Bastien.', to: null, later: 1 }] },
+    arms: { t: `For people who are going in there to stop that noise? Put down what you brought, take what you like from the wall, and keep your purse shut. Once for each of you, mind, and before you go down. I am a smith, not a wardrobe.`,
+      o: [{ n: 'That is generous.', to: 'a' }] },
     bell: { t: `It is not made of bronze. Bronze has a waver in it. That thing rings as straight as a drawn line. And whoever is pulling the rope is weak, or tired, or both. Two short pulls and then a rest. A monk would never ring like that. They are taught to keep time.`,
       o: [{ n: 'Who would ring like that?', to: 'ring' }, { n: 'That is useful to know.', to: 'a' }] },
     ring: { t: `Do you want to know what it made me think of? When my sister's boy was small he got hold of the rope at the market. He could only pull it twice before he had to stop and breathe. But that is a foolish thing to say about a noise from a grave.`,
@@ -704,6 +707,7 @@ export function check(c, S) {
   if (c.flag && !has(S, c.flag)) return false;
   if (c.not && has(S, c.not)) return false;
   if (c.depth && (S?.deepest || 0) < c.depth) return false;
+  if (c.first && S?.deepest) return false;
   if (c.cls && !S?.party?.some(m => m.cls === c.cls && alive(m))) return false;
   return true;
 }

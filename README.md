@@ -13,7 +13,7 @@ The 3D version, which was the whole game up to version 1.5.0, is still included.
 **Get ready in Vessen.** It is the middle of winter, and it snows on every visit. The party begins with 160 gold pieces and two healing potions, which the town sent along with its letter. The line at the top of the screen says what to do next.
 
 - **The inn.** Hire up to three others, of any class and in any mix. New people come each time the party returns.
-- **Bastien's forge.** Improves weapons and armour for gold, up to three times each.
+- **Bastien's forge.** Improves weapons and armour for gold, up to three times each. Before their first trip down, everybody can exchange the weapon they arrived with once, for nothing, with the button "Another weapon". Each class chooses from the ordinary weapons that the classic rules allow it, and every weapon has its own damage, reach and character.
 - **The chapel.** Healing and blessings.
 - **Pell's shop.** Healing potions, and finds to buy and sell.
 - **The abbey gate.** Leads down, to any level that has been reached before.
@@ -82,12 +82,12 @@ With Node installed: `npm install`, then `npm run build` writes both `The Ninth 
 
 The game is in `pixel/`. These files hold the rules and draw nothing:
 
-- `rules.js`: a fight, the actions and the finds. `foes.js`: the enemies and who waits together. `talents.js`: the talent trees.
+- `rules.js`: a fight, the actions and the finds. `foes.js`: the enemies and who waits together. `weapons.js`: the ordinary weapons, who can use them and what each class does with them. `talents.js`: the talent trees.
 - `party.js`: races, classes, dice, levels and people for hire. `market.js`: what can be done in Vessen.
 - `dungeon.js`: makes the levels and rooms. `story.js`: every conversation, event, note and ending.
 - `saga.js`: the saved game, and what each step does to it. `run.js`: the runs of versions 2.0.0 and 2.1.0, so that they can be finished.
 
-These draw: `view.js` the fight, with input and saving, `walk.js` the halls in first person, `town.js` and `talk.js` the town and conversations, `opening.js` the story before the game, `create.js` the new character, `campaign.js` the screens between them, and `screens.js` the title and the older runs. They share the tools in `draw.js`, the sounds in `sound.js`, and the pictures in `art.js`, `art-people.js` and `art-foes.js`.
+These draw: `view.js` the fight, with input and saving, `walk.js` the halls in first person, `town.js` and `talk.js` the town and conversations, `opening.js` the story before the game, `create.js` the new character, `campaign.js` the screens between them, and `screens.js` the title and the older runs. They share the tools in `draw.js`, the sounds in `sound.js`, and the pictures in `art.js`, `art-people.js`, `art-weapons.js` and `art-foes.js`.
 
 The 3D version is in `src/`. Its encounters are written in `src/scenes.js` and `src/deep.js`. Turn-based fights are in `src/turns.js`. Boss fights and enemy tactics are in `src/tactics.js`, named enemies, lamp oil and the smith's improvements in `src/champions.js`, the standing in Vessen and the bounties in `src/renown.js`, lore in `src/learned.js`, talents in `src/talents.js`, camps and the epilogue in `src/camp.js`, the look of spells in `src/magic.js`, and the mist, dust and heat of each level in `src/mist.js`. People, armour and clothes are modelled in `src/figure.js` and `src/face.js`, monsters in `src/beast.js`, and the way they stand and strike is in `src/stance.js`. `src/builder.js` holds the tools that every model and piece of scenery is made with.
 

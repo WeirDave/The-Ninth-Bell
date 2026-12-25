@@ -1,7 +1,9 @@
 // Vessen: the view of the town at dusk, and the places in it. Prices and rules are in market.js.
 import { GEAR } from './rules.js';
 import { ABILITIES, ABILITY_NAME, CLASSES } from './party.js';
-import { full } from './saga.js';
+import { full, handles } from './saga.js';
+import { person as picture } from './art-people.js';
+import { WEAPONS, weaponOf } from './weapons.js';
 import { LEVELS, GOALS } from './story.js';
 import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, palOf, icon, flame, ui, inBox, button, wideButton, canvas, touch, short } from './draw.js';
 import { SFX } from './sound.js';
@@ -252,7 +254,7 @@ const PERSONS = {
   edda: { x: 386, y: 198, n: 'Edda Harrow', d: 'The gravedigger. She has had to fill in the same graves four times.' },
 };
 const PLACES = {
-  forge: { n: "Bastien's forge", d: 'Improve weapons and armour.' },
+  forge: { n: "Bastien's forge", d: 'Improve weapons and armour. Before the first trip down, Bastien also exchanges weapons.' },
   inn: { n: 'The inn', d: 'Hire people to come along, or send somebody away.' },
   shop: { n: "Pell's shop", d: 'Healing potions, and things that others brought back. Pell also buys.' },
   chapel: { n: 'The chapel', d: 'Brother Anselm heals the wounded, and gives a blessing for the next fight.' },
@@ -526,9 +528,11 @@ function arrow(x, y) {
 }
 
 let place = null, picked = null, sent = null;
+/** At the forge: who is choosing another weapon, and which one is being looked at. */
+let arming = null;
 /** Which place is open: 'inn', 'forge', 'chapel', 'shop', 'gate', or null for the street. */
 export const inPlace = () => place;
-export function openPlace(k = null) { place = k; picked = null; sent = null; }
+export function openPlace(k = null) { place = k; picked = null; sent = null; arming = null; }
 
 /** The town with nobody to speak to, for the title and the opening. */
 export function drawView(t = ui.now) {
@@ -589,9 +593,9 @@ const footer = (s, c = CR) => { if (!s) return; const l = wrap(s, W - 20)[0]; re
 // ---------- inside
 
 /** The top of every room: where this is, a line about it, and the way back. */
-function top(G, title, line) {
+function top(G, title, line, s = 'Back to town', f = back) {
   rect(0, 0, W, 28, '#0a080e', .72);
-  wideButton(5, 4, 82, 'Back to town', back, true, 19); mid(W / 2 + 40, 4, title, GOLD); mid(W / 2 + 40, 16, line, CR);
+  wideButton(5, 4, 82, s, f, true, 19); mid(W / 2 + 40, 4, title, GOLD); mid(W / 2 + 40, 16, line, CR);
 }
 function back() { SFX.tick(); openPlace(); }
 const talkButton = (G, x, y, w, k, s) => wideButton(x, y, w, s, () => speak(G, k), true, 18);
@@ -733,29 +737,33 @@ const INSIDE = {
     keys = d => { const i = L.findIndex(q => q.id === picked); picked = L[(i + d + n) % n]?.id ?? picked; };
   },
   forge(G) {
-    const S = G.S, t = ui.now; g.drawImage(room('forge'), 0, 0);
+    const S = G.S, t = ui.now, who = arming && Shop.member(S, arming.id); if (who && Shop.mayTrade(who)) { armoury(G, who); return; } arming = null;
+    g.drawImage(room('forge'), 0, 0);
     glow(241, 82, 60, '#ff7020', .6 + .12 * Math.sin(t / 90));
     for (let i = 0; i < 9; i++) {
       const k = (t / 1100 + i / 9) % 1; rect(228 + noise(i) * 26 + Math.sin(k * 6 + i) * 5, 86 - k * 50, 1, 1, i % 2 ? '#ffd060' : '#ff8a28', 1 - k);
     }
-    top(G, "Bastien's forge", 'Choose what to improve. Everything can be improved three times.');
+    const free = S.party.some(Shop.mayTrade), h = free ? 25 : 33;
+    top(G, "Bastien's forge", free ? 'Improve something for gold, or exchange a weapon for nothing.' : 'Choose what to improve. Everything can be improved three times.');
     stand(folk('bastien'), 180, 95 + 5 - Math.floor(t / 500) % 2, 2);
     talkButton(G, 316, 76, 96, 'bastien', 'Talk to Bastien'); const w = 113, x0 = Math.round((W - S.party.length * w + 4) / 2);
     S.party.forEach((m, i) => {
       const x = x0 + i * w; panel(x, 104, 109, 97, '#5c4a46'); bust(m, x + 5, 107, 16); text(x + 29, 110, short(m.name, 76), OR); text(x + 29, 119, className(m), DIM);
     
       ['w', 'a'].forEach((s, j) => {
-        const n = m.plus[s] || 0, max = n >= Shop.TOP, c = Shop.forgeCost(m, s), ok = !max && S.gold >= c, y = 128 + j * 36, on = ok &&
-          inBox({ x: x + 4, y, w: 101, h: 33 });
-        panel(x + 4, y, 101, 33, on ? GOLD : ok ? '#a88654' : '#3c3448', on ? '#5a2430' : '#221c2e');
+        const n = m.plus[s] || 0, max = n >= Shop.TOP, c = Shop.forgeCost(m, s), ok = !max && S.gold >= c, y = 128 + j * (h + 2), on = ok &&
+          inBox({ x: x + 4, y, w: 101, h });
+        panel(x + 4, y, 101, h, on ? GOLD : ok ? '#a88654' : '#3c3448', on ? '#5a2430' : '#221c2e');
       
-        text(x + 10, y + 5, fit(Shop.called(m, s), 92), ok ? CR : DIM);
-        for (let k = 0; k < 3; k++) { rect(x + 10 + k * 8, y + 16, 6, 3, k < n ? GOLD : '#40364c'); }
-        text(x + 10, y + 22, max ? 'At its best' : `Improve: ${c} gold`, max ? DIM : ok ? OR : '#a06858');
-        button(x + 4, y, 101, 33, () => { if (G.act(q => Shop.forge(q, m.id, s))) SFX.hit(); }, { better: [m.id, s] });
-        }); });
-    const q = ui.tip?.better, m = q && Shop.member(S, q[0]);
-    footer2(m ? `${m.name}: ${Shop.betterBy(m, q[1])}` : 'Point at something to see what improving it does.', m ? '#ffe9a0' : DIM);
+        text(x + 10, y + (free ? 4 : 5), fit(Shop.called(m, s), free ? 82 : 92), ok ? CR : DIM);
+        for (let k = 0; k < 3; k++) if (free) rect(x + 95, y + 17 - k * 6, 5, 4, k < n ? GOLD : '#40364c'); else rect(x + 10 + k * 8, y + 16, 6, 3, k < n ? GOLD : '#40364c');
+        text(x + 10, y + (free ? 14 : 22), max ? 'At its best' : `Improve: ${c} gold`, max ? DIM : ok ? OR : '#a06858');
+        button(x + 4, y, 101, h, () => { if (G.act(q => Shop.forge(q, m.id, s))) SFX.hit(); }, { better: [m.id, s] });
+        });
+      if (Shop.mayTrade(m)) { wideButton(x + 4, 182, 101, 'Another weapon', () => { SFX.tick(); arming = { id: m.id, k: weaponOf(m) }; }, true, 17); button(x + 4, 182, 101, 17, ui.hot.at(-1).fn, { swap: m.id }); }
+      else if (free) mid(x + 54, 187, m.traded ? 'Has exchanged' : '', DIM); });
+    const q = ui.tip?.better, m = q && Shop.member(S, q[0]), w1 = ui.tip?.swap && Shop.member(S, ui.tip.swap);
+    footer2(m ? `${m.name}: ${Shop.betterBy(m, q[1])}` : w1 ? `${w1.name} can exchange the ${WEAPONS[weaponOf(w1)].n} once, for nothing, before going down.` : 'Point at something to see what it does.', m || w1 ? '#ffe9a0' : DIM);
     drawParty(G);
   },
   chapel(G) {
@@ -848,6 +856,23 @@ const INSIDE = {
     keys = d => { const i = open.indexOf(picked); picked = open[Math.max(0, Math.min(open.length - 1, i + d))]; };
   },
 };
+/** The wall of Bastien's forge: every ordinary weapon that somebody could have instead of their own. */
+function armoury(G, m) {
+  const S = G.S, L = Shop.choiceOf(m), own = weaponOf(m), k = L.includes(arming.k) ? arming.k : own, X = 246; g.drawImage(room('forge'), 0, 0); rect(0, 28, W, 200, '#0a080e', .45);
+  top(G, `A weapon for ${m.name}`, 'One exchange for each person, for nothing.', 'To the forge', () => { SFX.tick(); arming = null; });
+  panel(6, 32, 234, 190, '#5c4a46', '#17121f'); const rows = Math.max(6, Math.ceil(L.length / 2));
+  L.forEach((q, i) => {
+    const x = 10 + Math.floor(i / rows) * 114, y = 36 + (i % rows) * 20, on = q === k, h = inBox({ x, y, w: 112, h: 19 }); if (on || h) panel(x, y, 112, 19, on ? GOLD : '#a88654', on ? '#4a281e' : '#2a2234');
+    icon(q, x + 4, y + 3); text(x + 21, y + 6, WEAPONS[q].n, on ? '#ffffff' : q === own ? GREEN : CR); button(x, y, 112, 19, () => { SFX.tick(); arming.k = q; });
+  });
+  const A = handles(m), B = handles(m, k), pic = picture({ ...m, wep: k }), better = (a, b, low) => a === b ? CR : (low ? b < a : b > a) ? GREEN : '#ff9a7a';
+  panel(X, 32, 228, 190, '#a88654', '#17121f'); glow(X + 36, 84, 38, '#ffb050', .35); stand(pic, X + 36, 114, 3); text(X + 76, 39, B.n, GOLD); if (k === own) text(X + 76, 50, `What ${short(m.name, 80)} has now`, GREEN); else if (B.every) text(X + 76, 50, B.every, OR);
+  [['Damage', B.dmg, better(A.mean, B.mean)], ['To hit', `THAC0 ${B.thac0}`, better(A.thac0, B.thac0, 1)], ['Armour class', B.ac, better(A.ac, B.ac, 1)], ['Moves', B.mv, better(A.mv, B.mv)]].forEach(([a, b, c], i) => { text(X + 76, 64 + i * 12, a, DIM); right(X + 220, 64 + i * 12, b, c); });
+  text(X + 10, 119, B.where, OR); if (B.side) { text(X + 10, 130, `Also has: ${B.side.n}, ${B.side.dmg}`, DIM); }
+  wrap(B.d, 208).slice(0, 3).forEach((l, i) => text(X + 10, 145 + i * 11, l)); mid(X + 114, 182, k === own ? 'Others are compared with this one.' : 'This cannot be exchanged again.', DIM);
+  wideButton(X + 34, 194, 160, k === own ? `Keep the ${B.n}` : `Take the ${B.n}`, () => { if (k !== own && G.act(q => Shop.trade(q, m.id, k))) SFX.hit(); else SFX.tick(); arming = null; });
+  drawParty(G); keys = d => { const i = L.indexOf(k); arming.k = L[(i + d + L.length) % L.length]; };
+}
 const fit = (s, w) => { if (tw(s) <= w) return s; while (tw(s + '...') > w) s = s.slice(0, -1); return s.trimEnd() + '...'; };
 const footer2 = (s, c) => { rect(0, 205, W, 14, '#0a080e', .72); mid(W / 2, 209, s, c); };
 function offer(G, y, pic, n, d, ok, fn) {
@@ -948,10 +973,11 @@ function paintGate(p, q) {
 /** Escape goes back to the street, the arrows move the choice, and Enter does what the largest button does. True if the key was used. */
 export function townKey(G, e) {
   if (!place) return false;
-  if (e.key === 'Escape') { back(); return true; }
+  const wall = place === 'forge' && arming; if (e.key === 'Escape') { if (wall) { SFX.tick(); arming = null; } else back(); return true; }
   const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
-  if (d && keys && ['inn', 'shop', 'gate'].includes(place)) { SFX.tick(); keys(d); return true; }
+  if (d && keys && (wall || ['inn', 'shop', 'gate'].includes(place))) { SFX.tick(); keys(d); return true; }
   if (e.key !== 'Enter') return false;
+  if (wall) { if (G.act(q => Shop.trade(q, arming.id, arming.k))) SFX.hit(); arming = null; return true; }
   if (place === 'inn' && G.S.recruits.some(m => m.id === picked)) { if (G.act(q => Shop.hire(q, picked))) SFX.heal(); return true; }
   if (place === 'gate') { const n = picked; SFX.bell(); openPlace(); G.descend(n); return true; }
   return false;

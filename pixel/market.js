@@ -1,5 +1,6 @@
 // Everything that costs or pays something in Vessen, and what an answer in a conversation does. No drawing, so all of it can be tested.
 import { GEAR } from './rules.js';
+import { CHOICE, mayUse, weaponOf } from './weapons.js';
 import { dice, maxOf, member, called, apply, fits, TOP } from './saga.js';
 import { say, GOALS } from './story.js';
 
@@ -169,6 +170,17 @@ export const betterBy = (m, slot) => slot === 'a' ? 'Enemies hit 5% less often.'
   : m.cls === 'mage' ? '+1 damage, and spells are 5% harder to resist.'
     : m.cls === 'cleric' ? '+5% to hit, +1 damage and +1 healing.' : '+5% to hit and +1 damage.';
 
+/** Bastien exchanges what somebody arrived with for another ordinary weapon, for nothing, because they have come to save the town: once for each person, and only before their first trip down. */
+export const mayTrade = m => !m.trod && !m.traded && !isDead(m);
+export function trade(S, id, k) {
+  const m = member(S, id);
+  if (!m || !mayTrade(m) || !mayUse(m.cls, k) || k === weaponOf(m)) return false;
+  // The smith's work goes over to the new weapon.
+  m.wep = k; m.traded = 1;
+  return true;
+}
+export const choiceOf = m => CHOICE[m.cls];
+
 // ---------- the gate, and what to do next
 
 /** The levels that the party can go to: every one it has reached, and always the first. */
@@ -198,6 +210,7 @@ export function advice(S) {
   if (S.deepest && living(S).some(m => ['w', 'a'].some(s => m.plus[s] < TOP && S.gold >= forgeCost(m, s)))) {
     return { place: 'forge', t: 'There is gold to spend. Bastien can improve weapons and armour before the party goes down.' };
   }
+  if (!S.deepest && living(S).some(mayTrade)) return { place: 'gate', t: 'Everybody is ready. Go to the abbey gate, or see Bastien first about another weapon.' };
   return { place: 'gate', t: 'Everybody is ready. Go to the abbey gate.' };
 }
 

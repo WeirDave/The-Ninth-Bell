@@ -1,5 +1,6 @@
 // A game: the party, the town, the levels made so far, and what every step of it does to them. Plain data and no drawing.
-import { Fight, GEAR, KIT, SPELLBOOK, rng } from './rules.js';
+import { Fight, GEAR, SPELLBOOK, rng, diceOf, written } from './rules.js';
+import { WEAPONS, armed, armsOf, kitOf, weaponOf } from './weapons.js';
 import { COST, RISEN } from './foes.js';
 import { TALENTS, TREE, cost, before, bar } from './talents.js';
 import { stats, grant, recruits } from './party.js';
@@ -9,7 +10,6 @@ import { NOTES, LEVELS, deal, bossAt, talkOf, endingOf } from './story.js';
 /** How many events and notes each level has room for. dungeon.js counts the same way. */
 const EVENTS_AT = [3, 3, 3, 3, 3, 3], NOTES_AT = [3, 3, 3, 3, 3, 3];
 export const TOP = 3, DEEPEST = 6, AREA = d => ['undercroft', 'ossuary', 'foundry'][(d - 1) >> 1];
-const ARMS = { fighter: 'Long Sword', paladin: 'Long Sword', ranger: 'Bow and Blade', cleric: 'Mace', thief: 'Bow and Daggers', mage: 'Staff' };
 const WORN = { fighter: 'Plate Mail', paladin: 'Plate Mail', ranger: 'Studded Leather', cleric: 'Chain Mail', thief: 'Leather Armour', mage: 'Robe' };
 
 /** The game's own dice. They are saved with it, so that loading does not roll again. */
@@ -24,18 +24,32 @@ export const actor = (S, cls) => (cls && S.party.find(m => m.cls === cls)) || S.
 
 /** Numbers of somebody with finds, the smith's work and talents counted. */
 export function full(m) {
-  const B = stats(m), G = m.finds.map(k => GEAR[k]), sum = k => G.reduce((n, g) => n + (g[k] || 0), 0);
+  const B = stats(m), W = WEAPONS[weaponOf(m)], G = m.finds.map(k => GEAR[k]), sum = k => G.reduce((n, g) => n + (g[k] || 0), 0);
   return {
-    ...B, ac: B.ac - sum('ac') - m.plus.a, mv: B.mv + sum('mv'),
+    ...B, ac: B.ac + (W.ac || 0) - sum('ac') - m.plus.a, mv: B.mv + (W.mv || 0) + sum('mv'),
     hit: B.hit + sum('hit') + m.plus.w, dmg: B.dmg + sum('dmg') + m.plus.w, pow: B.pow + (m.cls === 'mage' ? m.plus.w : 0) + sum('pow'),
   };
 }
 export const maxOf = m => full(m).max;
 export const mend = (m, n) => { m.hp = Math.max(1, Math.min(maxOf(m), m.hp + n)); };
+/** What somebody's weapon or armour is called. A find has a name of its own, whatever kind of weapon it is: see `kindOf`. */
 export function called(m, s) {
-  const f = m.finds.map(k => GEAR[k]).find(g => s === 'w' ? g.slot : g.ac), base = f ? f.n.replace(/ \+\d$/, '') : (s === 'w' ? ARMS : WORN)[m.cls];
+  const f = m.finds.map(k => GEAR[k]).find(g => s === 'w' ? g.slot : g.ac), base = f ? f.n.replace(/ \+\d$/, '') : s === 'w' ? WEAPONS[weaponOf(m)].n : WORN[m.cls];
   const n = m.plus[s] + (f ? +(f.n.match(/\+(\d)$/)?.[1] || 0) : 0); return base + (n ? ' +' + n : '');
 }
+
+export const kindOf = m => WEAPONS[weaponOf(m)].n;
+/** What a weapon would be like in somebody's hands, in numbers, so that two can be compared: their own, or the ordinary one `k`. */
+export function handles(m, k = weaponOf(m)) {
+  const F = full({ ...m, wep: k }), arms = armsOf(m.cls, k), W = WEAPONS[k], u = { cls: m.cls, arms, plus: F.dmg }, side = arms.near === k ? arms.far : arms.near;
+  const [n, q, p] = diceOf(u, k), again = W.throws ? diceOf(u, k, null, true) : null, half = ([a, b, c]) => a * (b + 1) / 2 + c;
+  return {
+    n: W.n, d: W.d, dmg: written([n, q, p]) + (again ? `, ${written(again)}` : ''), mean: half([n, q, p]) + (again ? half(again) : 0), thac0: F.thac0 - F.hit - (W.hit || 0), ac: F.ac, mv: F.mv,
+    where: W.near ? W.reach ? 'Up to two squares away' : 'Beside you' : `Up to ${W.range} squares away`, every: W.cd ? 'Every second round' : '', side: side && { n: armed(side).n, dmg: written(diceOf(u, side)) },
+  };
+}
+/** The name of a weapon, and what kind it is if the name does not say so. */
+export const calledWhole = m => m.finds.some(k => GEAR[k].slot) ? `${called(m, 'w')} (${kindOf(m)})` : called(m, 'w');
 
 export function newGame(seed, hero, grim = false) {
   const S = {
@@ -65,7 +79,7 @@ export const canWear = (m, k) => fits(k, m) && !m.finds.includes(k) && !(GEAR[k]
 /** The vaults promise something that this party can use. */
 function giveFinds(S, L) { const pool = usable(S); for (const r of L.rooms) if (r.kind === 'vault') r.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null; }
 export function descend(S, d, from = 'up') {
-  const L = levelAt(S, d); S.depth = d; S.deepest = Math.max(S.deepest, d); S.stage = 'walk'; if (from === 'up') S.pos = { ...L.start };
+  const L = levelAt(S, d); for (const m of S.party) m.trod = 1; S.depth = d; S.deepest = Math.max(S.deepest, d); S.stage = 'walk'; if (from === 'up') S.pos = { ...L.start };
   else { const t = L.things.find(q => q.k === 'down') || L.start; S.pos = { ...beside(L, t) }; }
   S.says = S.told.includes('level' + d) ? L.name : `${L.name}. ${LEVELS[d].d}`; if (!S.told.includes('level' + d)) S.told.push('level' + d); return true;
 }
@@ -133,7 +147,7 @@ export function battle(S) {
   const party = S.party.map(m => {
     const F = full(m); return {
       kind: m.id, name: m.name, cls: m.cls, race: m.race, hp: Math.min(m.hp, F.max), max: F.max, ac: F.ac, thac0: F.thac0, sv: F.sv, mv: F.mv, hit: F.hit, plus: F.dmg, pow: F.pow,
-      pray: F.heal || 0, kit: KIT[m.cls], spells: m.spells.filter(k => SPELLBOOK.includes(k)).slice(0, slots(m)), tal: m.talents, finds: m.finds,
+      pray: F.heal || 0, kit: kitOf(m.cls, m.wep), arms: armsOf(m.cls, m.wep), spells: m.spells.filter(k => SPELLBOOK.includes(k)).slice(0, slots(m)), tal: m.talents, finds: m.finds,
     };
   });
   const F = new Fight({
@@ -194,6 +208,10 @@ export function load(text) {
   try {
     const S = JSON.parse(text); if (!S || S.v !== 3 || !S.party?.length || !S.levels) return null;
     S.next ||= {}; S.flags ||= {}; S.offers ||= []; S.told ||= []; for (const m of S.party) { m.finds = m.finds.filter(k => GEAR[k]); m.talents = m.talents.filter(t => TALENTS[t]); }
+    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) m.wep = weaponOf(m);
+    // Before version 3.4.0 nobody could exchange a weapon, and it was not written down who had been to the abbey.
+    if (S.deepest) for (const m of S.party) m.trod ??= S.stage === 'town' && S.visit === S.made && m.since === S.visit ? 0 : 1;
+    for (const m of [...S.recruits, ...(S.friends || [])]) if (m.fee === 0) m.trod ??= 1;
     if (S.stage === 'fight' && !S.fight) S.stage = 'prep'; if (['prep', 'reward', 'lost'].includes(S.stage) && !S.enc) S.stage = S.depth ? 'walk' : 'town'; return S;
   } catch { return null; }
 }
