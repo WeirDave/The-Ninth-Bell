@@ -1,0 +1,60 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { load, fakeUI, clock } from './sim/load.mjs';
+const M = await load(), { R, dist } = M;
+const A = { str: 15, dex: 13, con: 14, int: 16, wis: 13, cha: 12 };
+/** A quiet level with the hero and two companions, and no enemies except those a test adds. */
+function setup(cls = 'fighter') {
+  const g = new M.Game(fakeUI()); g.lights = () => {}; g.poseActor = a => { a.op = 1; a.rig.group.position.set(a.x, 0, a.z); };
+  g.start(R.makeCharacter({ name: 'Ada', race: 'human', cls, sex: 'f', align: 'Lawful Good', spec: cls === 'fighter' ? 'sword' : null, ab: A, exStr: 50, look: { hair: '#222', cloth: '#333', cloak: '#444' } }), 'standard');
+  g.join('brannoc'); g.join('wren'); g.enter('l1'); for (const f of g.foes) f.dispose(); g.foes = []; g.traps = []; for (const p of g.party) { p.maxhp = p.hp = 400; p.refresh = () => {}; p.hp = 400; } return g;
+}
+const foe = (g, d = 3, hp = 500) => { const h = g.hero; for (const e of [0, .3, -.3, .6, -.6, .9]) for (let q = 0; q < 6.28; q += .15) { const x = h.x + Math.cos(q) * (d + e), z = h.z + Math.sin(q) * (d + e); if (g.world.walkable(x, z, .3) && g.world.clear(h.x, h.z, x, z)) { const f = g.spawnFoe({ m: 'skeleton', x, z, alert: true }); f.hp = f.maxhp = hp; return f; } } throw new Error('no room for a foe'); };
+const run = (g, s) => { for (let t = 0; t < s; t += .05) { g.tick(.05); clock.run(.05); } };
+const quiet = g => { g.opt.auto = { fight: false, hurt: false, done: false }; return g; };
+
+test('the game pauses once when a fight starts, and time stands still until the player carries on', () => {
+  const g = setup(); foe(g); run(g, 1); assert.equal(g.paused, true); const t = g.time; run(g, 2); assert.equal(g.time, t); g.setPause(false); run(g, 2); assert.equal(g.paused, false); assert.ok(g.time > t + 1);
+});
+test('each automatic pause obeys its own setting', () => {
+  const g = quiet(setup()); const f = foe(g); run(g, 1); assert.equal(g.paused, false); g.party[1].hp = 20; run(g, .3); assert.equal(g.paused, false);
+  g.party[1].hp = 400; run(g, .3); g.opt.auto.hurt = true; g.party[1].hp = 20; run(g, .3); assert.equal(g.paused, true); g.setPause(false); run(g, .5); assert.equal(g.paused, false, 'it should not ask twice about the same wound');
+  f.buffs.held = { t: 99, max: 99 }; g.setStance(g.party[1], 'wait'); g.opt.auto = { fight: false, hurt: false, done: true }; const w = g.party[2]; g.foes = [f]; const far = () => { g.idle = p => p === w && !p.order && !p.pend && g.stance(p) === 'wait'; }; far(); g.setPause(true); g.select(w); g.orderMove({ x: w.x + .1, z: w.z }); g.setPause(false); run(g, 4); assert.equal(g.paused, false, 'someone who fights freely needs no order'); g.setStance(w, 'wait'); run(g, .3); g.select(g.hero); g.setPause(true); g.select(w); g.orderMove({ x: w.x + .1, z: w.z }); g.select(g.hero); g.setPause(false); run(g, 1); assert.equal(g.paused, false, 'never again within a moment of carrying on'); run(g, 3); assert.equal(g.paused, true); assert.equal(g.lead, w); assert.ok(!f.dead);
+});
+test('orders given while paused wait, and are then carried out by the character who received them', () => {
+  const g = quiet(setup()), a = foe(g, 3), b = foe(g, 2); run(g, .3); g.setPause(true); const br = g.party[1]; assert.ok(g.select(br)); assert.equal(g.lead, br); g.hover = a; g.click(); assert.equal(br.order.t, a); assert.equal(g.hero.order, null); assert.match(g.orderText(br), /Attack/); const t0 = g.time; run(g, 1); assert.equal(g.time, t0); br.act = null;
+  g.setPause(false); const hits = []; const st = g.strike; g.strike = function (x, t, o) { if (x === br) hits.push(t); return st.call(this, x, t, o); }; run(g, 5); assert.ok(hits.length > 0); assert.ok(hits.every(t => t === a)); assert.ok(b);
+});
+test('a spell order is spent only when it is cast, and walks into range first', () => {
+  const g = quiet(setup('mage')), h = g.hero, f = foe(g, 4); h.ch.ready = { magicMissile: 1 }; g.setPause(true); assert.ok(g.orderSpell(h, 'magicMissile', { target: f, x: f.x, z: f.z })); assert.equal(h.ch.ready.magicMissile, 1); run(g, 1); assert.equal(h.ch.ready.magicMissile, 1); g.setPause(false); run(g, 3); assert.equal(h.ch.ready.magicMissile, 0); assert.ok(f.hp < 500); assert.equal(h.order, null);
+  assert.equal(g.orderSpell(h, 'magicMissile', { target: f, x: f.x, z: f.z }), false);
+});
+test('an order against a target that dies does not leave anyone stuck', () => {
+  const g = quiet(setup()), f = foe(g, 4); foe(g, 3); g.setPause(true); g.select(g.party[1]); g.hover = f; g.click(); g.setPause(false); f.hp = 0; g.kill(f, g.hero); run(g, 2); assert.equal(g.party[1].order, null); assert.ok(g.party[1].target && !g.party[1].target.dead);
+});
+test('companions without an order, and an unselected hero, fight for themselves', () => {
+  const g = quiet(setup()), f = foe(g, 3); g.select(g.party[1]); const who = new Set(), st = g.strike; g.strike = function (x, t, o) { if (x.side === 'party') who.add(x); return st.call(this, x, t, o); }; run(g, 12); assert.ok(who.has(g.hero)); assert.ok(who.has(g.party[1])); assert.ok(f);
+});
+test('the hero strikes back at an enemy in reach but does not chase one that is not', () => {
+  const g = quiet(setup()), h = g.hero, f = foe(g, 3.5); f.buffs.held = { t: 99, max: 99 }; const x = h.x, z = h.z; run(g, 3); assert.ok(Math.hypot(h.x - x, h.z - z) < .8); assert.ok(!h.order);
+});
+test('command passes on when the selected character falls, and a fallen character cannot be chosen', () => {
+  const g = quiet(setup()); foe(g); const w = g.party[2]; g.select(w); g.fall(w); assert.equal(g.lead, g.hero); assert.equal(g.select(w), false); g.fall(g.hero); assert.equal(g.lead, g.party[1]);
+});
+test('each character has a skill bar, and an older save keeps the one the hero had', () => {
+  const g = quiet(setup()); g.select(g.party[1]); const b = g.bar; g.select(g.party[2]); assert.notEqual(g.bar, b); g.hero.ch.bar = [{ t: 'skill', id: 'sweep' }]; g.save('1'); const s = JSON.parse(localStorage.getItem('ninthbell.1')); assert.deepEqual(s.party[0].ch.bar, [{ t: 'skill', id: 'sweep' }]);
+  s.bar = [{ t: 'skill', id: 'knock' }]; s.ready = s.bar[0]; for (const p of s.party) { delete p.ch.bar; delete p.ch.pick; } localStorage.setItem('ninthbell.1', JSON.stringify(s)); assert.ok(g.load('1')); assert.deepEqual(g.hero.ch.bar, [{ t: 'skill', id: 'knock' }]); assert.equal(g.lead, g.hero); assert.ok(g.party[1].ch.cls && g.makeBar(g.party[1]));
+});
+test('nothing is left under an open coffin lid, including items from an older save', () => {
+  let seen = 0; for (let n = 0; n < 12; n++) {
+    const g = quiet(setup()), L = g.levels[g.levelId], C = g.world.dyn.filter(d => d.kind === 'sarcophagus'); const covered = () => g.items.filter(i => C.some(({ p }) => L.props[p.i] && i.x > p.x - .5 && i.x < p.x + 1.25 && Math.abs(i.z - p.z) < 1.1));
+    for (const { p } of C) { g.scatter(p.x + 1, p.z, 0, 1, 1); L.props[p.i] = 1; } seen += covered().length; g.clearLids(); assert.equal(covered().length, 0); for (const { p } of C) g.scatter(p.x, p.z, 0, 3, 1); assert.equal(covered().length, 0); for (const i of g.items) assert.ok(g.world.walkable(i.x, i.z, .15), 'loot must be reachable');
+  } assert.ok(seen > 5, 'the test must start with covered items');
+});
+test('a marked trap is never set off by walking, and only a roll of 96 or more sets it off when disarming', () => {
+  const g = quiet(setup()), h = g.hero, real = M.rnd.i; let sprung = 0; g.spring = () => { sprung++; }; const mark = () => { const t = { x: h.x, z: h.z, type: 'dart', seen: true, done: false }; g.traps = [t]; return t; };
+  let t = mark(); g.select(h); run(g, 1); assert.equal(sprung, 0); assert.equal(t.done, false);
+  try { M.rnd.i = () => 95; g.disarm(t); assert.equal(sprung, 0); assert.equal(t.done, false); M.rnd.i = () => 1; g.disarm(t); assert.equal(t.done, false, 'no second try at the same level'); t = mark(); g.disarm(t); assert.equal(t.done, true); assert.equal(sprung, 0); t = mark(); M.rnd.i = () => 96; g.disarm(t); assert.equal(sprung, 1); assert.equal(t.done, true); } finally { M.rnd.i = real; }
+  t = mark(); t.seen = false; h.id = 'x'; t.by = Object.fromEntries(g.party.map(p => [p.id, 1])); run(g, 1); assert.equal(sprung, 2, 'a hidden trap still goes off');
+});
+test('everyone arrives on open floor when the party enters a level', () => {
+  for (let n = 0; n < 25; n++) { const g = quiet(setup()); for (const p of g.party) { assert.ok(g.world.walkable(p.x, p.z), p.name); assert.ok(dist(p, g.hero) < 6, p.name); } }
+});

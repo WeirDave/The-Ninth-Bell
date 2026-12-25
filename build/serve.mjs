@@ -1,0 +1,4 @@
+// Development server: rebuilds on every page load. Usage: node build/serve.mjs [port]
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url'; import { build } from './build.mjs';
+const port = +(process.argv[2] || 5190), root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), tmp = path.relative(root, path.join(os.tmpdir(), `ninthbell-${port}.html`));
+http.createServer(async (q, r) => { if (q.url.split('?')[0] !== '/') { r.writeHead(404); return r.end(); } try { await build(tmp); r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); r.end(fs.readFileSync(path.join(root, tmp))); } catch (e) { r.writeHead(500); r.end(String(e.message)); } }).listen(port, '127.0.0.1', () => console.log('http://localhost:' + port));

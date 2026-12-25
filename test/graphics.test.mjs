@@ -1,0 +1,5 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { renderScale as r } from '../src/util.js';
+const screens = [[1920, 1080, 1], [2560, 1440, 1], [3840, 2160, 1], [2560, 1440, 1.5], [3440, 1440, 1], [5120, 2880, 1], [1366, 768, 1]];
+test('High always matches the screen', () => { for (const [w, h, d] of screens) assert.equal(r('high', d, w, h), d); });
+test('Ultra is never below High, and stays within its pixel limit unless the screen itself is larger', () => { for (const [w, h, d] of screens) { const u = r('ultra', d, w, h); assert.ok(u >= d); assert.ok(w * h * u * u <= Math.max(12e6, w * h * d * d) + 1); } });
+test('Ultra is finer than High on common screens', () => { for (const s of screens.filter(([w, h, d]) => w * h * d * d < 12e6)) assert.ok(r('ultra', s[2], s[0], s[1]) > s[2]); });
