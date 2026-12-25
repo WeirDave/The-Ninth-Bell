@@ -102,6 +102,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Two pushes close together can both find the version unreleased.
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::v$VERSION was released by another run."
+            exit 0
+          fi
           gh release create "v$VERSION" \
             "dist/The-Ninth-Bell-$VERSION.zip" \
             "dist/The-Ninth-Bell-$VERSION.zip.sha256" \
