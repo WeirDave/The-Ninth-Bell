@@ -118,15 +118,14 @@ export function drawThrow(R, x, y, left, age, foe) {
  * something to read here. After a surprise there are no dice.
  */
 export function drawFirst(e, t, go) {
-  const left = e.sure ? 0 : (1 - min(1, t / FIRST)) ** 2, a = min(1, t / 120), Y = 104, w = 330, x0 = (W - w) / 2; rect(x0, 48, w, 146, '#0a080e', .92 * a); if (a < 1) return;
-  rect(x0, 48, w, 1, '#a88654'); rect(x0, 193, w, 1, '#a88654'); mid(W / 2, 55, e.sure ? 'Surprise!' : 'Who moves first?', OR);
-  if (e.sure) wrap('Something tried at the door worked. The enemies did not expect anybody, so no dice are rolled.', w - 40).forEach((l, i) => mid(W / 2, 88 + i * 11, l, CR));
-  else {
+  const left = (1 - min(1, t / FIRST)) ** 2, a = min(1, t / 120), Y = 104, w = 330, x0 = (W - w) / 2; rect(x0, 48, w, 146, '#0a080e', .92 * a); if (a < 1) return;
+  rect(x0, 48, w, 1, '#a88654'); rect(x0, 193, w, 1, '#a88654'); mid(W / 2, 55, 'Who moves first?', OR);
+  {
     mid(W / 2, 67, 'Each side rolls a die. The higher number moves first.', DIM);
     for (const [n, X, c, s] of [[e.we, W / 2 - 52, OURS, 'The party'], [e.they, W / 2 + 62, THEIRS, 'The enemies']]) { drawDie(X + left * (X < W / 2 ? -60 : 60), Y - left * 14, 17, n, left, c, 6); mid(X, 129, s, DIM); }
     if (left) return; if (e.quick) text(W / 2 - 24, Y - 3, `${e.quick > 0 ? '+' : ''}${e.quick} Dexterity`, e.quick > 0 ? '#8af08a' : '#ff9a7a');
   }
-  mid(W / 2, 144, `${e.first ? 'The party moves first' : 'The enemies move first'}${!e.sure && e.first && e.we + e.quick === e.they ? ', as in every tie' : ''}`, e.first ? '#8af08a' : '#ff9a7a');
+  mid(W / 2, 144, `${e.first ? 'The party moves first' : 'The enemies move first'}${e.first && e.we + e.quick === e.they ? ', as in every tie' : ''}`, e.first ? '#8af08a' : '#ff9a7a');
   mid(W / 2, 156, e.first ? 'Everybody in the party has a turn before the enemies do.' : 'Each enemy has a turn now, and then it is the party\'s turn.', CR);
   wideButton(W / 2 - 55, 168, 110, keyed('Go on'), go, true, 20);
 }

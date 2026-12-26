@@ -23,7 +23,9 @@ export function search(S, ids) {
   for (const t of seeks(S, ids.map(id => thing(S, id)).filter(Boolean))) {
     if (m.level > (t.by || 0)) { t.by = m.level; t.sought = 0; }
     t.sought++; if (dice(S) * 100 >= noticeOf(m.level)) continue;
-    t.found = true; if (t.k === 'secret') reveal(S.levels[S.depth], t); S.talk = { found: t.id, who: m.id }; S.stage = 'found'; return true;
+    t.found = true; if (t.k === 'secret') reveal(S.levels[S.depth], t);
+    // The party looks at what it has found, or nobody would know where it is.
+    if (S.pos) S.pos.a = Math.atan2(t.y + .5 - S.pos.y, t.x + .5 - S.pos.x); S.talk = { found: t.id, who: m.id }; S.stage = 'found'; return true;
   }
   return true;
 }

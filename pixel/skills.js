@@ -14,7 +14,7 @@ function whoFor(S, k) {
 export function optionsAt(S) {
   // One person speaks for the party. With four attempts to talk, hardly any room would have to be fought for.
   const r = roomOf(S);
-  return Object.entries(SKILLS).map(([k, Q]) => { const w = whoFor(S, k); return w && { k, who: w.who, n: Q.n.replaceAll('{who}', w.who.name), d: Q.d, check: Q.check, why: worked(r, k) ? 'It worked' : (heard(r) && Q.no?.(r)) || (w.spent || triesOf(r).some(t => t.k === k && (k === 'talk' || t.vain)) ? 'Tried already' : '') }; }).filter(Boolean);
+  return Object.entries(SKILLS).map(([k, Q]) => { const w = whoFor(S, k); return w && { k, who: w.who, n: Q.n.replaceAll('{who}', w.who.name), d: Q.d, check: Q.check, why: worked(r, k) ? 'It worked' : (heard(r) && Q.no?.(r)) || (w.spent || triesOf(r).some(t => t.k === k && (k === 'talk' || t.vain)) ? triesOf(r).some(t => t.k === k) ? 'Tried already' : 'Had a turn' : '') }; }).filter(Boolean);
 }
 /** Whether anybody can still try something here. */
 export const canTry = S => optionsAt(S).some(o => !o.why);

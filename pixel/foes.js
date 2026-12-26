@@ -124,12 +124,13 @@ const BOSSES = {
 export const BUDGET = [0, 9, 16, 26, 33, 38, 42];
 export const worth = pack => pack.reduce((n, k) => n + COST[k], 0);
 
-/** Who waits in a room. `kind` is crypt, vault (a little stronger, as it guards a find) or boss. */
-export function packFor(r, depth, kind = 'crypt') {
+/** Who waits in a room. `met` keeps the groups that this level has had, so that each comes once before any comes again. `kind` is crypt, vault (a little stronger, as it guards a find) or boss. */
+export function packFor(r, depth, kind = 'crypt', met = []) {
   const D = Math.max(1, Math.min(6, Math.floor(depth) || 1)), area = areaOf(D), pick = L => L[Math.floor(r() * L.length)];
   if (kind === 'boss') return [...BOSSES[area]];
   const top = BUDGET[D] + (kind === 'vault' ? 3 : 0) + Math.floor(r() * 3) - 1, here = k => D >= WHERE[k][0] && D <= WHERE[k][1];
-  const pack = [...pick(THEMES[area].filter(T => T.every(here) && worth(T) <= top))], cast = Object.keys(WHERE).filter(here);
+  const fit = THEMES[area].filter(T => T.every(here) && worth(T) <= top), fresh = fit.filter(T => !met.includes(T)); if (!fresh.length) met.length = 0; const theme = pick(fresh.length ? fresh : fit); met.push(theme);
+  const pack = [...theme], cast = Object.keys(WHERE).filter(here);
   const shots = () => pack.filter(k => FOES[k].range).length, spare = () => top - worth(pack);
   while (pack.length < 10) {
     // With four who shoot, the rest of a fight is only a walk from pillar to pillar.

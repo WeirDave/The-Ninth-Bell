@@ -55,8 +55,8 @@ async function show(e) {
     case 'move': await glide(a, e.path, a.u.side === 'foe' ? 95 : 105, true); sync(e.snap); return;
     case 'push': await glide(v, e.path, 80, false); sync(e.snap); return;
     case 'first':
-      if (!opt.rolls) banner = { s: e.sure ? 'Surprise! The party moves first' : e.first ? 'The party moves first' : 'The enemies move first', c: e.first ? '#ffe9a0' : '#ff9a7a', t: now, ms: 1500 };
-      else { banner = null; const q = opened = { e, t: 0 }; if (!e.sure) SFX.knock(.6); let n = 0; await tween(FIRST, k => { q.t = k * FIRST; while (!e.sure && n < 2 && q.t >= [FIRST * .5, FIRST][n]) SFX.knock(.5 - n++ * .2); }); await new Promise(ok => { q.go = ok; }); SFX.tick(); opened = null; aim(); return; }
+      if (!opt.rolls || e.sure) banner = { s: e.sure ? e.first ? 'Surprise! The party moves first' : 'They heard the party! The enemies move first' : e.first ? 'The party moves first' : 'The enemies move first', c: e.first ? '#ffe9a0' : '#ff9a7a', t: now, ms: 1500 };
+      else { banner = null; const q = opened = { e, t: 0 }; SFX.knock(.6); let n = 0; await tween(FIRST, k => { q.t = k * FIRST; while (n < 2 && q.t >= [FIRST * .5, FIRST][n]) SFX.knock(.5 - n++ * .2); }); await new Promise(ok => { q.go = ok; }); SFX.tick(); opened = null; aim(); return; }
       await wait(1100); aim(); return;
     case 'nerve': {
       sync(e.snap); if (!opt.rolls) { banner = { s: e.run ? `${e.run} of them run${e.run > 1 ? '' : 's'} away` : 'They stand their ground', c: e.run ? '#ffe9a0' : '#ff9a7a', t: now, ms: 1700 }; await wait(1300); return; }
@@ -203,6 +203,7 @@ function drawUnit(v) {
   for (let j = -5; j < 5.5; j += .5) { const w = half(j, 11); dot(x - w, low + j, w * 2 + .5, .5, '#0a080e', f * .5); }
   const col = u.side === 'foe' ? RED : GOLD; if (u.id === current()) for (let j = -5.5; j <= 5.5; j += .5) { const w = half(j, 11.5), n = Math.min(w - .5, half(Math.abs(j) + .5, 10.5)); if (w <= 0) continue; const k = Math.max(1, w - Math.max(0, n)); dot(x - w, low + j, k, .5, col, f); dot(x + w + .5 - k, low + j, k, .5, col, f); }
   const pal = u.side === 'hero' ? palOf(u.kind) : '', S = sprite(u.kind, pal, v.flip, now - (v.flash ?? -999) < 90 ? 'white' : ''), bx = x - S.width / 2, bot = y + 4, at = n => Math.round(n * 2) / 2;
+  if (!u.down && u.tags.includes('Fallen')) { g.save(); g.globalAlpha = f; g.translate(Math.round(x), y - 5); g.rotate(Math.PI / 2); g.drawImage(S, -S.width / 2 + 6, -S.height / 2); g.restore(); return; }
   if (u.down) { g.save(); g.globalAlpha = .9; g.translate(x + 11, y - 6); g.rotate(Math.PI / 2); g.drawImage(S, 0, 0); g.restore(); return; }
   const T = u.tags, still = T.includes('Asleep') || T.includes('Paralysed') || T.includes('Fallen'), bob = !still && !v.moving && Math.floor(now / 520 + u.id * .37) % 2 ? .5 : 0, cut = S.neck; g.globalAlpha = f * (T.includes('Hidden') ? .45 : 1);
   if (u.images) for (let i = 0; i < u.images; i++) { g.globalAlpha = .4; g.drawImage(S, at(bx + Math.sin(now / 500 + i * 2.1) * 11), at(bot - S.height + Math.cos(now / 500 + i * 2.1) * 3)); g.globalAlpha = 1; }
@@ -210,7 +211,7 @@ function drawUnit(v) {
   if (T.includes('Asleep')) text(x + 6, y - 28 - Math.floor(now / 400) % 4, 'z', '#c8b8ff');
 }
 function drawBars(v, F2) {
-  const u = v.u; if (u.dead || u.down || v.fade < 1) return; const [x, y] = foot(v), t = y - tall(u.kind) - 2, w = 18; rect(x - w / 2 - 1, t - 1, w + 2, 4, '#0c0912'); rect(x - w / 2, t, w, 2, '#3a2a34'); const h = F2?.hits.find(q => q.id === u.id), hp = Math.max(1, Math.round(w * u.hp / u.max)); rect(x - w / 2, t, hp, 2, u.side === 'foe' ? '#e85050' : GREEN);
+  const u = v.u; if (u.dead || u.down || v.fade < 1) return; const [x, y] = foot(v), t = y - (u.tags.includes('Fallen') ? 24 : tall(u.kind)) - 2, w = 18; rect(x - w / 2 - 1, t - 1, w + 2, 4, '#0c0912'); rect(x - w / 2, t, w, 2, '#3a2a34'); const h = F2?.hits.find(q => q.id === u.id), hp = Math.max(1, Math.round(w * u.hp / u.max)); rect(x - w / 2, t, hp, 2, u.side === 'foe' ? '#e85050' : GREEN);
   if (h?.lo && Math.floor(now / 220) % 2) { const n = Math.min(u.hp, h.avg ?? (h.lo + h.hi) / 2), a = Math.round(w * (u.hp - n) / u.max); rect(x - w / 2 + a, t, hp - a, 2, '#fff'); } const s = F.shelter(u.x, u.y); if (s && u.side === 'hero') shieldAt(x - w / 2 - 9, t - 2, s === 2);
   const tag = u.tags.find(q => q !== 'Blessed'); if (tag && !h && !busy) mid(x, t - 10, tag, u.side === 'foe' ? '#ffb0a0' : '#dfe6f4');
 }

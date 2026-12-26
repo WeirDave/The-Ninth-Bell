@@ -8,7 +8,7 @@ import { isA } from './classes.js';
 import { makeLevel, addLantern, place, doorIn } from './dungeon.js';
 import { makeLock } from './locks.js';
 import { TRAPS, trapKind, hurtBy } from './traps.js';
-import { prepare, surprised, angry } from './approach.js';
+import { prepare, surprised, warned, angry } from './approach.js';
 import { NOTES, LEVELS, deal, bossAt, talkOf, arrive, endingOf } from './story.js';
 
 /** How many events and notes each level has room for. dungeon.js counts the same way. */
@@ -213,8 +213,7 @@ export function battle(S, begin = true) {
   // Only for the picture: which stone, and where there are doorways.
   // In a vault or beside a master nobody runs. They will not leave their post at the door either.
   if (r.kind === 'crypt') F.meek = 1; F.where = S.levels[S.depth].area; F.ways = r.doors.map(d => [d.x - r.x, d.y - r.y]); F.nat = 1;
-  // Whatever worked at the door, except listening, has also taken the enemies by surprise.
-  prepare(F, r); return begin ? F.begin(quickest(S.party), surprised(r)) : F;
+  prepare(F, r); return begin ? F.begin(quickest(S.party), surprised(r), warned(r)) : F;
 }
 /** Enemies that have nothing to carry things in. */
 const BARE = ['hound', 'heap', 'cinder', 'slag'];
@@ -246,7 +245,7 @@ export function won(S, F) {
   const poor = crypt && S.paid !== 0 && dice(S) < .2, pay = poor ? 0 : Math.round((worth * 1.1 + S.depth * 4) * ((crypt ? .7 : .75) + dice(S) * (crypt ? 1 : .5))); S.gold += pay; if (r.kind === 'vault') hoard(S, r, worth);
   // Now and then there is less to find, but the party keeps all of it.
   const all = crypt && !S.haul?.all && dice(S) < .35; S.haul = { all, where: foundAt(S, r), slain, fled, healed };
-  S.paid = pay; S.rose = learnt(S, worth * 4); S.stage = 'reward'; if (r.kind === 'boss') S.flags['boss' + S.depth] = 1;
+  S.paid = pay; S.gain = worth * 4; S.rose = learnt(S, worth * 4); S.stage = 'reward'; if (r.kind === 'boss') S.flags['boss' + S.depth] = 1;
   const pool = usable(S), o = [];
   // What the room was said to guard is there even if everybody who can use it has something in its place already.
   const find = k => { const free = S.party.filter(m => canWear(m, k)), L = free.length ? free : S.party.filter(m => fits(k, m)); if (L.length) o.push({ k: 'find', id: k, who: pick(S, L).id }); };
@@ -275,7 +274,7 @@ export function take(S, i) {
 }
 function gain(S, o) {
   const m = o.who && member(S, o.who);
-  if (o.k === 'find') { wear(S, o.id, m); S.says = `${m.name} puts on ${GEAR[o.id].n}. Choose the portrait of ${m.name} below to see it, or to exchange it.`; } else if (o.k === 'plus') m.plus[o.slot]++; else if (o.k === 'potion') S.potions += o.n; else if (o.k === 'gold') S.gold += o.n; else for (const q of S.party) mend(q, Math.ceil(maxOf(q) * .35));
+  if (o.k === 'find') { wear(S, o.id, m); S.says = `${m.name} ${GEAR[o.id].slot ? 'takes up' : 'puts on'} ${GEAR[o.id].n}. Choose the portrait of ${m.name} below to see it, or to exchange it.`; } else if (o.k === 'plus') m.plus[o.slot]++; else if (o.k === 'potion') S.potions += o.n; else if (o.k === 'gold') S.gold += o.n; else for (const q of S.party) mend(q, Math.ceil(maxOf(q) * .35));
 }
 /** When the bellfounder has fallen, the girl can be seen at her rope. */
 function seat(S) {
@@ -286,6 +285,18 @@ export const lose = S => { S.fight = null; S.stage = 'lost'; };
 export const again = S => { if (S.stage !== 'lost' || S.grim) return false; S.stage = 'prep'; return true; };
 /** Carried home: nothing found is lost, but half of the gold is. Everybody is healed for it, or a beaten party without gold could never recover, and the enemies keep some of their wounds. */
 export function carried(S) { if (S.stage !== 'lost' || S.grim) return false; S.gold = S.gold >> 1; const r = roomOf(S); if (r) r.worn = (r.worn || 0) + 1; for (const m of S.party) m.hp = maxOf(m); S.enc = null; return toTown(S); }
+/** Whoever has lost the most hit points and is alive, or undefined if nobody is hurt. */
+export const worst = S => S.party.filter(m => m.hp > 0 && m.hp < maxOf(m)).sort((a, b) => maxOf(b) - b.hp - maxOf(a) + a.hp)[0];
+/** Those who still have Cure Wounds, as [person, how often]. */
+const healers = S => S.party.filter(m => m.hp > 0).map(m => [m, castsLeft(m).find(q => q.k === 'cure')?.left || 0]).filter(q => q[1] > 0);
+export const curesLeft = S => healers(S).reduce((n, q) => n + q[1], 0);
+/** Between fights a potion or a prayer goes to whoever needs it most, and heals as much as in a fight. */
+function healNow(S, n, how) { const m = worst(S), was = m.hp; mend(m, n); return line(S, `${how(m)}: +${m.hp - was} hit points.`); }
+export function drink(S) { if (S.stage !== 'walk' || !(S.potions > 0) || !worst(S)) return false; S.potions--; return healNow(S, 6 + 2 + Math.floor(dice(S) * 4) + Math.floor(dice(S) * 4), m => `${m.name} drinks a potion`); }
+export function tend(S) {
+  const [c] = healers(S).sort((a, b) => b[1] - a[1])[0] || []; if (S.stage !== 'walk' || !c || !worst(S)) return false; (c.spent ||= {}).cure = (c.spent.cure || 0) + 1; const F = full(c);
+  return healNow(S, 6 + Math.floor(dice(S) * 8) + (F.dmg || 0) + (F.heal || 0) + (c.talents.includes('balm') ? 4 : 0), m => m === c ? `${c.name} casts Cure Wounds` : `${c.name} casts Cure Wounds on ${m.name}`);
+}
 /** Camping gear is sold in Vessen for a lot of gold, and used up by one rest anywhere in the halls. `S.camps` is how many the party has. */
 export function pitch(S) { if (S.stage !== 'walk' || !(S.camps > 0)) return false; S.stage = 'camp'; return true; }
 export function strike(S) { if (S.stage !== 'camp') return false; S.stage = 'walk'; return true; }

@@ -1,0 +1,28 @@
+// What the party sees of an event in the halls before it looks closer. Without an entry here there is a small table with three candles.
+// `who` are figures that stand side by side, `art` is a thing. `table: false` puts it on the floor, `up` raises it, and `goes` says that nothing is left of it afterwards.
+export const OMENS = {
+  shoe: { size: .03, pal: { k: '2a2430', K: '48404f' }, art: ['....kkk...', '...kKKk...', '...kKKk...', '..kkYYkkk.', '.kKKKKKKKk', 'kkkkkkkkkk'] },
+  tam: { table: false, who: ['miner'] },
+  poorbox: { table: false, size: .032, up: .2, art: ['.MMMMMMMM.', 'MnnnxxnnnM', 'MnmmmmmmnM', 'MMMMMMMMMM', 'MnnnnnnnnM', 'MnnnYYnnnM', 'MnnnYxnnnM', 'MnnnnnnnnM', 'MnnnnnnnnM', 'MMMMMMMMMM'] },
+  choir: { table: false, who: ['chorister', 'chorister', 'chorister'], wide: .26 },
+  beds: { table: false, size: .036, art: ['l..............l', 'l.oo...........l', 'lowwobbbbbbbbbbl', 'lwwwbbBbbbBbbbbl', 'lbbbbbbbbbbbbbbl', 'llllllllllllllll', 'L..............L', 'L..............L'] },
+  coffin: { table: false, size: .04, art: ['..LLLLLLLLLLLLL..', '.LlllllllllllllL.', 'LlllllYlllllllllL', 'LllllYYYllllllllL', 'LlllllYlllllllllL', '.LLLLLLLLLLLLLLL.', '.LhhhhhhhhhhhhhL.', '..LLLLLLLLLLLLL..'] },
+  ropes: { table: false, size: .04, up: .1, art: ['o..o..o..o..o', 'O..O..O..O..O', 'o..o..o..o..o', 'O..O..O..O..O', 'o..o..o..o..o', 'O..O..O..O..O', 'o..o..o..o..o', 'O..O..O..O..O', 'o..r..o..r..o', 'r..r..r..r..r', 'r..o..r..o..r', 'o.....o.....o'] },
+  cistern: { table: false, size: .036, up: .2, art: ['....MMMM....', '..MM.nn.MM..', '.M...nn...M.', '.M...nn...M.', 'M....nn....M', 'MnnnnmmnnnnM', 'MnnnnmmnnnnM', 'M....nn....M', '.M...nn...M.', '.M...nn...M.', '..MM.nn.MM..', '....MMMM....'] },
+  isaude: { table: false, who: ['isaude'], goes: 1 },
+  clappers: { size: .024, art: ['n..n..n..n..n..n', 'n..n..n..n..n..n', 'n..n..n..n..n..n', 'n..n..n..n..n..n', 'mM.mM.mM.mM.mM.mM', 'MM.MM.MM.MM.MM.MM'] },
+  odo: { table: false, who: ['sexton'] },
+  guard: { table: false, who: ['guard', 'guard', 'guard'], wide: .27 },
+  tomb: { table: false, size: .042, art: ['...nnnnnnnnnn...', '..nmmmmmmmmmmn..', '.nMMMMMMMMMMMMn.', '.nMnnnnyynnnnMn.', '.nMnnnnyynnnnMn.', '.nMnnyyyyyynnMn.', '.nMnnnnyynnnnMn.', '.nMnnnnyynnnnMn.', 'MMMMMMMMMMMMMMMM', 'MnnnnnnnnnnnnnnM'] },
+  soldiers: { size: .022, art: ['..wwwwww.....', '.wTTTTTTw....', '.wwwwwwwwwww.', '..wwwrwwTTTTw', '.wwwwwwwwwwww', 'wwTTTTwwrwww.', 'wwwwwwwww....'] },
+  skull: { size: .026, art: ['..oooooo..', '.oowwwwoo.', 'oowwwwwwoo', 'ooowwwwooo', 'oOoooooooO', '.OooooooO.', '..OoOoOo..'] },
+  moulds: { table: false, size: .036, art: ['.....hh.......hh.....', '....hLLh.....hLLh....', '...hLLLLh...hLLLLh...', '...hLLLLh...hLLL.....', '..hLLLLLLh.hLLL......', '..hLLLLLLh.hLLLL..h..', '.hLLLLLLLLhLLLLLLLLh.', '.hhhhhhhhhhhhhhhhhhh.'] },
+  tobin: { table: false, who: ['tobin'], goes: 1 },
+  paymaster: { who: ['skel'] },
+  slag: { table: false, size: .05, pal: { u: 'ff8a28', U: 'ffd860', E: 'a8321c' }, glow: 'uU', art: ['...EEEuuuuuuEE....', '.EEuuuUUUUUuuuuEE.', 'EuuuUUUUUUUUUuuuuE', '.EEuuuuUUUuuuuEEE.'] },
+  scales: { size: .028, art: ['.......y.......', '.yyyyyyyyyyyyy.', '.Y.....y.....Y.', 'Y.Y....y....Y.Y', 'Y.Y....y....Y.Y', 'yyy....y...Y...Y', '.Y.....y...yyyyy', '.......y....YYY.', '.......y.......', '.....YYYYY.....'] },
+  prints: { table: false, size: .036, pal: { a: '7fc4dc', A: '4a8ca8' }, art: ['.aa..........', 'aaaa....AA...', '.aa....AaaA..', '........AA...', '...aa.......A', '..aaaa.....AA'] },
+  cat: { table: false, size: .026, pal: { k: '221c2a', K: '3a3244', q: 'd8e860' }, glow: 'q', art: ['.k...k.........', '.kk.kk.........', '.kkkkk.........', '.kqkqk.......k.', '.kkkkk........k', '..kKkkkkkkk...k', '..kKkkkkkkkk.kk', '..kKkkkkkkkkkk.', '..kkkkkkkkkk...', '..kk.kk.kkkk...'] },
+  dice: { who: ['skel', 'skel'], wide: .62, size: .02, art: ['....ww....', '.wwwxw.www', '.wxwww.wxw', '.www...www'] },
+  search: { table: false, who: ['skel', 'skel', 'skel'], wide: .28, goes: 1 },
+};

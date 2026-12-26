@@ -70,13 +70,14 @@ const meet = async want => {
 };
 const goOn = () => ui.hot.find(b => b.w === 110 && b.y === 168);
 test('who moves first stays on the screen until "Go on", however long that takes', async () => {
-  for (const want of ['we', 'they', 'sure']) {
+  for (const want of ['we', 'they']) {
     await meet(want); assert.ok(!goOn(), 'not while the dice still roll'); await press_(' '); await frame(20); assert.ok(goOn(), 'a key pressed too early does not close it');
     await frame(400); assert.ok(goOn() && B.busy, want + ': it is still there after 20 seconds'); assert.equal(B.F.round, 1);
-    await press_(' ', true); assert.ok(goOn(), 'a key that is only held does nothing'); await press_(want === 'we' ? 'f' : want === 'they' ? ' ' : 'Enter'); assert.ok(!goOn()); await rest(); assert.ok(!B.sel.passed, 'the same key does not end a turn');
+    await press_(' ', true); assert.ok(goOn(), 'a key that is only held does nothing'); await press_(want === 'we' ? 'f' : 'Enter'); assert.ok(!goOn()); await rest(); assert.ok(!B.sel.passed, 'the same key does not end a turn');
   }
   await meet('we'); await frame(20); const b = goOn(); on.pointerdown.forEach(f => f({ clientX: b.x + 5, clientY: b.y + 5, pointerType: 'touch', button: 0, pointerId: 1, preventDefault() {} })); await rest(); assert.ok(!goOn());
 });
+test('a surprise is told in passing, and nothing has to be closed', async () => { await meet('sure'); await rest(); assert.ok(!goOn()); assert.equal(B.F.side, 'hero'); });
 test('with "Dice in fights" on "Only the result" nothing has to be closed', async () => { try { opt.rolls = false; await meet('we'); await rest(); assert.ok(!goOn()); } finally { opt.rolls = true; } });
 
 test('only whoever has the turn stands in a circle, and so does each enemy while it moves', async () => {

@@ -5,12 +5,12 @@ import { CLASSES, ABILITY_NAME } from './party.js';
 import { isPair } from './classes.js';
 import { NOTES, ENDINGS, talkOf, endingOf, endingPages, remark } from './story.js';
 import { ABOUT } from './foes.js';
-import { drawWalk, lanternOn, mapShown, updateWalk, walkKey, walkPos, walkStop, outside, lidMoving, letOpen } from './walk.js';
+import { drawWalk, roomNow, peering, lanternOn, mapShown, updateWalk, walkKey, walkPos, walkStop, outside, lidMoving, letOpen } from './walk.js';
 import { drawTown, townKey, drawBehind, glow } from './town.js';
 import { betterBy } from './market.js';
 import * as Thief from './thief.js';
 import * as Skills from './skills.js';
-import { SKILLS, heard, outlook, triesOf } from './approach.js';
+import { SKILLS, heard, outlook, triesOf, stillUp } from './approach.js';
 import { drawResult } from './die.js';
 import { drawFound, drawLock, foundKey } from './found.js';
 import { drawTalk, talkKey, drawParty as people, bust, isRolling, beforeRoll, showRoll, endRoll, drawRolling } from './talk.js';
@@ -51,10 +51,24 @@ function walkOn(G, dt) {
   });
 }
 function drawHalls(G) {
-  const S = G.S; drawWalk(); if (S.says && !lidMoving()) { say(S.says); S.says = ''; quiet = ui.now; } else if (ui.now - quiet > 55000) { quiet = ui.now; const m = S.party[Math.floor(Math.random() * S.party.length)]; say(`${m.name}: ${remark(Math.random, m, m.hp < Saga.maxOf(m) * .35 ? 'low' : 'hall', S.levels[S.depth].area)}`); } menu(G); const T = `${S.levels[S.depth].name}`; rect(W / 2 - tw(T) / 2 - 5, 2, tw(T) + 10, 11, '#0a080e', .6); mid(W / 2, 4, T, GOLD);
-  if (toast && !mapShown()) { const k = (ui.now - toast.t) / (2600 + toast.L.join('').length * 45); if (k < 1) { const h = toast.L.length * 11 + 9, w = Math.max(...toast.L.map(tw)) + 24; g.globalAlpha = k > .9 ? (1 - k) * 10 : 1; const a = g.globalAlpha; rect(W / 2 - w / 2, 176 - h / 2, w, h, '#0a080e', .82 * a); g.globalAlpha = a; toast.L.forEach((l, i) => mid(W / 2, 181 - h / 2 + i * 11, l, '#ffe9a0')); g.globalAlpha = 1; } else toast = null; }
-  if (S.camps > 0 && !mapShown()) wideButton(4, 19, 92, `${touch ? '' : 'R   '}Set up camp: ${S.camps}`, () => pitch(G), true, 17);
+  const S = G.S; drawWalk(); if (S.says && !lidMoving()) { say(S.says); S.says = ''; quiet = ui.now; } else if (ui.now - quiet > 100000) { quiet = ui.now; const m = S.party[Math.floor(Math.random() * S.party.length)]; say(`${m.name}: ${remark(Math.random, m, m.hp < Saga.maxOf(m) * .35 ? 'low' : 'hall', S.levels[S.depth].area)}`); } menu(G); const T = roomNow()?.name || S.levels[S.depth].name; rect(W / 2 - tw(T) / 2 - 5, 2, tw(T) + 10, 11, '#0a080e', .6); mid(W / 2, 4, T, GOLD);
+  if (toast && !mapShown()) { const k = (ui.now - toast.t) / (2600 + toast.L.join('').length * 45); if (k < 1) { const h = toast.L.length * 11 + 9, w = Math.max(...toast.L.map(tw)) + 24; g.globalAlpha = k > .9 ? (1 - k) * 10 : 1; const a = g.globalAlpha, y = peering() ? 18 + h / 2 : 176; rect(W / 2 - w / 2, y - h / 2, w, h, '#0a080e', .82 * a); g.globalAlpha = a; toast.L.forEach((l, i) => mid(W / 2, y + 5 - h / 2 + i * 11, l, '#ffe9a0')); g.globalAlpha = 1; } else toast = null; }
+  if (!mapShown()) {
+    // Whatever can be done for the party on the way, one below the other.
+    const cures = Saga.worst(S) ? Saga.curesLeft(S) : 0, key = k => touch ? '' : `${k}   `; let y = 19; const add = (s, f) => { wideButton(4, y, 100, s, f, true, 17); y += 19; };
+    if (S.camps > 0) add(`${key('R')}Set up camp: ${S.camps}`, () => pitch(G)); if (Saga.worst(S) && S.potions > 0) add(`${key('P')}Potion: ${S.potions}`, () => soothe(G, Saga.drink)); if (cures) add(`${key('H')}Cure Wounds: ${cures}`, () => soothe(G, Saga.tend));
+    hints(S);
+  }
   party(G);
+}
+/** Heals whoever needs it most, without leaving the halls. */
+function soothe(G, f) { if (G.act(q => { q.pos = walkPos(); return f(q); }) === false) { SFX.no(); return; } (f === Saga.drink ? SFX.glass : SFX.heal)(); }
+/** How to walk, until the party has done it for a while. A game that has been down before does not need it. */
+let strode = 0, last = null;
+function hints(S) {
+  if (S.depth !== 1 || S.tally.fights || strode > 7 || toast) return; const p = walkPos(); if (last) strode += Math.min(1, Math.hypot(p.x - last.x, p.y - last.y)); last = p;
+  const L = touch ? ['Tap where the party should go, or use the arrows. Drag to look round.', 'Tap the small map to see all of it.'] : ['W A S D or the arrows: walk and turn. Shift: run. Space: jump.', 'Or click where to go. Drag to look round. Tab: map.'], w = Math.max(...L.map(tw)) + 20;
+  rect(W / 2 - w / 2, 163, w, 29, '#0a080e', .8); L.forEach((l, i) => mid(W / 2, 168 + i * 11, l, CR));
 }
 /** The place where the party stands is kept, or it would stand by the stairs after the rest. */
 function pitch(G) { SFX.tick(); walkStop(); G.act(q => { q.pos = walkPos(); return Saga.pitch(q); }); }
@@ -123,23 +137,28 @@ function drawPrep(G) {
   const { S, m, M } = mages(G), r = Saga.roomOf(S), depth = Saga.hardness(S), tip = ui.tip; wash();
   head(G, r.name, { seal: 'Strike the bell three times, then finish whoever is left. The dead rise beside it.', slay: 'Everybody in this room must fall.', prior: `${FOES[r.pack.find(k => FOES[k].boss)]?.name} must fall. More enemies come while the bell rings.` }[r.goal]);
   // What the room holds is not told here: nobody has been inside yet.
-  drawFoes(r.pack, tip); if (m) drawReady(S, M, m, tip); else drawPeople(S);
+  drawFoes(stillUp(r), tip); if (m) drawReady(S, M, m, tip); else drawPeople(S);
   const F = tip?.kind && FOES[tip.kind], pick = tip?.known, low = Saga.shortOf(S), tired = S.party.filter(q => low.includes(q) || Saga.wearyOf(S).includes(q)), t = pick ? told(m, pick) : F ? [`${F.name}: ${F.undead ? 'undead' : 'living'}, ${foeHp(tip.kind, depth, Saga.growOf(S))} hit points`, ABOUT[tip.kind] || ''] : triesOf(r).length ? ['', outlook(r), tired.length ? spentBy(tired, low) : `${touch ? 'Tap' : 'Point at'} an enemy${m ? ' or a spell' : ''} to read about it.`] : tired.length ? ['Used up until the next rest, in a camp or at the inn:', spentBy(tired, low)] : S.tally.fights ? ['Ready?', `${touch ? 'Tap' : 'Point at'} an enemy${m ? ' or a spell' : ''} to read about it.`] : ['Everybody can move and take one action each turn, one after another.', `Stand beside pillars, tombs and barrels for cover. Barrels explode. ${touch ? 'Tap' : 'Point at'} an enemy${m ? ' or a spell' : ''} to read about it.`];
   explained(137, 60, t, pick || F ? OR : CR, pick && 'Spells are changed after a rest');
-  wideButton(W / 2 - 114, 202, 110, 'Step back', () => { SFX.tick(); G.act(q => Saga.stepBack(q, outside(S.levels[S.depth], r.doors[S.enc.door]))); G.halls(); }, true, 22); wideButton(W / 2 + 4, 202, 110, 'Begin the fight', () => { SFX.meet(); G.fight(); }, true, 22); party(G);
+  wideButton(W / 2 - 124, 202, 120, touch ? 'Step back' : 'Esc   Step back', () => retreat(G), true, 22); wideButton(W / 2 + 4, 202, 120, keyed('Begin the fight'), () => engage(G), true, 22); party(G);
 }
+function retreat(G) { const S = G.S; SFX.tick(); G.act(q => Saga.stepBack(q, outside(S.levels[S.depth], Saga.roomOf(S).doors[S.enc.door]))); G.halls(); }
+function engage(G) { SFX.meet(); G.fight(); }
 
 // ---------- what can be tried at the door
 /** Back to the halls outside the door. With `open` the door opens, and the party looks into the room. */
 function leaveDoor(G, open) { const S = G.S, d = Saga.roomOf(S).doors[S.enc.door]; SFX.tick(); G.act(q => Skills.leaveDoor(q, outside(S.levels[S.depth], d, open))); G.halls(); if (open) letOpen(d); }
 /** From a result back to the list, or into the room if nobody in there wants to fight any more. */
-function leaveResult(G) { const S = G.S, r = Saga.roomOf(S), free = S.talk?.free; SFX.tick(); G.act(q => { if (free) q.pos = inside(q, r); return Skills.leaveResult(q); }); if (S.stage === 'walk') { G.halls(); if (Saga.canLearn(S)) tree(true); } }
+function leaveResult(G) { const S = G.S, r = Saga.roomOf(S), free = S.talk?.free; SFX.tick(); G.act(q => { if (free) q.pos = inside(q, r); return Skills.leaveResult(q); }); if (S.stage === 'walk') { G.halls(); if (Saga.canLearn(S)) tree(true); return; }
+  // Nothing is left to choose from, so the door opens.
+  if (!Skills.canTry(S)) leaveDoor(G, true);
+}
 function trySkill(G, o) { if (!o || o.why) { SFX.no(); return; } const was = beforeRoll(G); if (G.act(q => Skills.attempt(q, o.k)) === false) return; if (G.S.talk.roll) showRoll(G, was); else SFX.no(); }
 function drawSkills(G) {
   if (isRolling(G)) { drawRolling(G, drawSkills); return; }
   const S = G.S, T = S.talk, who = T.said && Saga.member(S, T.who), known = heard(Saga.roomOf(S)), K = wrap(`Inside: ${known}`, 380); wash();
   // Many kinds of enemies need both lines.
-  if (T.said || !known) head(G, 'At the door', T.said ? '' : 'The door is closed. Everybody can listen, and try one thing, before it opens.'); else head(G, ...(K.length > 1 ? K : ['At the door', K[0]]));
+  if (T.said || !known) head(G, 'At the door', T.said ? '' : Skills.ajar(Saga.roomOf(S)) ? 'The door is open. Whoever has not tried anything yet still can.' : 'The door is closed. Everybody can listen, and try one thing, before it opens.'); else head(G, ...(K.length > 1 ? K : ['At the door', K[0]]));
   if (T.said) {
     const s = sprite(who.id, palOf(who.id)); enlarged(s, W / 2 - s.width, 88 - s.height * 2, 2); panel(70, 91, 340, 72, T.ok ? '#6a9a58' : '#a04848', '#17121f');
     // What it means for the fight comes first and in plain words, and the story after it.
@@ -150,7 +169,7 @@ function drawSkills(G) {
   // Eight rows, for a party with somebody of every class, stand closer together.
   const O = Skills.optionsAt(S), tight = O.length > 7 ? 2 : 0, h = 22 - tight; O.forEach((o, i) => {
     const y = 34 + i * (h + (tight ? 0 : 1)), t = tight ? 1 : 0, on = !o.why && inBox({ x: 24, y, w: 432, h }); panel(24, y, 432, h, on ? GOLD : o.why ? '#4a4050' : '#a88654', o.why ? '#1c1826' : on ? '#4a281e' : '#2a2030');
-    text(31, y + 8 - t, touch ? '' : i + 1, o.why ? '#5a5066' : OR); bust(o.who, 41, y + 3 - t, 16); text(66, y + 3 - t, o.n, o.why ? DIM : CR); right(448, y + 3 - t, o.why || `${ABILITY_NAME[o.check]} check`, o.why ? '#c07868' : OR); text(66, y + 12 - t, o.d, DIM);
+    text(31, y + 8 - t, touch ? '' : i + 1, o.why ? '#5a5066' : OR); bust(o.who, 41, y + 3 - t, 16); text(66, y + 3 - t, o.n, o.why ? DIM : CR); right(448, y + 3 - t, o.why || `${ABILITY_NAME[o.check]} check`, o.why === 'It worked' ? '#8ac07a' : o.why ? '#c07868' : OR); text(66, y + 12 - t, o.d, DIM);
     button(24, y, 432, h, () => trySkill(G, o), { skill: o.k });
   });
   wideButton(W / 2 - 124, 202, 120, touch ? 'Step back' : 'Esc   Step back', () => leaveDoor(G), true, 22); wideButton(W / 2 + 4, 202, 120, keyed(Skills.ajar(Saga.roomOf(S)) ? 'Go in' : 'Open the door'), () => leaveDoor(G, true), true, 22); party(G);
@@ -165,20 +184,21 @@ function skillKey(G, e) {
 // ---------- after a fight
 const BETTER = (m, s) => s === 'w' && m.cls === 'mage' ? '+1 with Firefinger, and spells are 5% harder to resist.' : betterBy(m, s);
 function drawReward(G) {
-  const S = G.S, r = Saga.roomOf(S), Q = S.haul || {}, n = Q.slain || r.pack.length, foes = `You vanquished ${n} ${n > 1 ? 'enemies' : 'enemy'}${Q.fled ? `, ${Q.fled} ran away,` : ''}`;
-  wash(); head(G, 'This room is clear', S.paid ? `${foes} and received ${S.paid} gold pieces.` : `${foes.replace(/,$/, '')}, but found no gold on ${n > 1 ? 'them' : 'it'}.`);
+  const S = G.S, r = Saga.roomOf(S), Q = S.haul || {}, n = Q.slain || r.pack.length, foes = `You vanquished ${n} ${n > 1 ? 'enemies' : 'enemy'}${Q.fled ? `, and ${Q.fled} ran away` : ''}.`, xp = S.gain ? `, and ${S.gain} experience for everybody` : '';
+  wash(); head(G, 'This room is clear', `${foes} ${S.paid ? `${S.paid} gold pieces` : 'No gold'}${xp}.`);
   if (Q.healed > 0) mid(W / 2, 33, `The party rests for a moment and recovers ${Q.healed} hit point${Q.healed > 1 ? 's' : ''}.`, DIM);
   // The room for new levels is always kept free, so that the cards stand in the same place after every fight.
   const L = wrap((S.rose || []).join(' '), 460).slice(0, 2); L.forEach((l, i) => mid(W / 2, (L.length > 1 ? 44 : 48) + i * 10, l, GOLD));
-  mid(W / 2, 65, `${Q.where ? Q.where + ' ' : ''}${Q.all ? 'The party can keep all of it.' : S.offers.length > 1 ? 'Take one, and leave the rest.' : ''}`);
-  const get = i => { SFX.heal(); G.act(q => { q.pos = inside(q, r); return Saga.take(q, i); }); if (S.stage === 'walk') { G.halls(); if (Saga.canGrow(S) && !Saga.riseOf(S)) openGrowth(S); } };
+  mid(W / 2, 65, `${Q.where ? Q.where + ' ' : ''}${Q.all ? 'The party can keep all of it.' : S.offers.length > 1 ? `Take one, and leave the rest.${touch ? '' : ` Keys 1 to ${S.offers.length}.`}` : ''}`);
+  const get = i => collect(G, i);
   cards(S.offers.map((o, i) => {
     const m = o.who && Saga.member(S, o.who), f = () => get(i);
     if (o.k === 'find') { const F = GEAR[o.id]; return { t: F.n, sub: forWhom(o, m.name, S.offers.length), d: F.d, who: m.id, look: lookWith(m, o), glow: '#' + (Object.values(F.pal)[0] || 'ffd860'), f }; }
     if (o.k === 'plus') return { t: Saga.called({ ...m, plus: { ...m.plus, [o.slot]: m.plus[o.slot] + 1 } }, o.slot), sub: forWhom(o, m.name, S.offers.length), d: BETTER(m, o.slot), who: m.id, look: lookWith(m, o), glow: '#58c8f8', f };
     return o.k === 'potion' ? { t: o.n > 1 ? `${o.n} Healing Potions` : 'Healing Potion', d: o.n > 1 ? 'Anybody can drink one, or give it to somebody beside them.' : 'Anybody can drink it, or give it to somebody beside them.', icon: 'potion', glow: '#c83a3a', f } : o.k === 'gold' ? { t: `${o.n} more gold`, d: 'For the smith, the inn, or whatever else Vessen sells.', icon: 'gold', f } : { t: "The Monks' Salve", d: 'Everybody heals about a third of their hit points now.', icon: 'salve', glow: '#6ad46a', f };
-  }), 75, 128); if (Q.all) wideButton(W / 2 - 55, 205, 110, 'Take it all', () => get(0), true, 20); party(G);
+  }), 75, 128); if (Q.all) wideButton(W / 2 - 55, 205, 110, keyed('Take it all'), () => get(0), true, 20); party(G);
 }
+function collect(G, i) { const S = G.S, r = Saga.roomOf(S); SFX.heal(); G.act(q => { q.pos = inside(q, r); return Saga.take(q, i); }); if (S.stage === 'walk') { G.halls(); if (Saga.canGrow(S) && !Saga.riseOf(S)) openGrowth(S); } }
 /** Back in the halls the party stands in the room that it has just won. */
 function inside(S, r) { const D = { n: [0, 1], s: [0, -1], e: [-1, 0], w: [1, 0] }, d = r.doors[S.enc?.door ?? 0] || r.doors[0], [a, b] = D[d.side]; return { x: d.x + a + .5, y: d.y + b + .5, a: Math.atan2(b, a) }; }
 function drawLost(G) {
@@ -226,11 +246,14 @@ export function sagaKey(G, e, down) {
   if (S.stage === 'note' && down && uses(e)) { if (!e.repeat) putAway(G); return true; }
   if (S.stage === 'spells' && down && uses(e)) { if (!e.repeat) rise(G); return true; }
   if (S.stage === 'skills') return !!down && skillKey(G, e);
+  if (S.stage === 'prep' && down) { if (uses(e)) { if (!e.repeat) engage(G); return true; } if (e.key === 'Escape') { retreat(G); return true; } }
+  if (S.stage === 'reward' && down) { const i = uses(e) && (S.haul?.all || S.offers.length === 1) ? 0 : +e.key - 1; if (S.offers[i]) { if (!e.repeat) collect(G, i); return true; } }
   if (S.stage === 'found' || S.stage === 'lock') return !!down && foundKey(G, e);
   // The last page is left out, because its button ends the game.
   if (S.stage === 'done' && down && uses(e) && page < endingPages(S).length) { if (!e.repeat) { SFX.tick(); page++; } return true; }
   if (S.stage === 'camp' && down) { if (uses(e)) { if (!e.repeat) rest(G); return true; } if (e.key === 'Escape') { onward(G); return true; } }
   if (S.stage === 'lantern' && down) { if (uses(e)) { if (!e.repeat) homeward(G); return true; } if (e.key === 'Escape') { onward(G); return true; } }
   if (S.stage === 'walk' && down && e.code === 'KeyR' && S.camps > 0) { if (!e.repeat) pitch(G); return true; }
+  if (S.stage === 'walk' && down && !mapShown() && ['KeyP', 'KeyH'].includes(e.code)) { if (!e.repeat) soothe(G, e.code === 'KeyP' ? Saga.drink : Saga.tend); return true; }
   return S.stage === 'walk' ? walkKey(e, down) : S.stage === 'talk' && !!S.talk && talkKey(G, { ...talkOf(S.talk.id), id: S.talk.id }, e);
 }

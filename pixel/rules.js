@@ -259,9 +259,9 @@ export class Fight {
    * Who moves first: a six-sided die for each side. The quickest of the party adds what Dexterity gives, and a tie goes to the party. Enemies who win move once before the
    * first round. With `sure` nobody rolls, because the enemies were taken by surprise.
    */
-  begin(quick = 0, sure = false) {
+  begin(quick = 0, sure = false, late = false) {
     this.band = this.foes.length;
-    const we = sure ? 0 : 1 + this.int(6), they = sure ? 0 : 1 + this.int(6), first = sure || we + quick >= they; this.emit('first', { we, they, quick, first, sure }); if (first) return this;
+    const set = sure || late, we = set ? 0 : 1 + this.int(6), they = set ? 0 : 1 + this.int(6), first = sure || (!late && we + quick >= they); this.emit('first', { we, they, quick, first, sure: set }); if (first) return this;
     this.side = 'foe'; this.emit('turn', { t: null }); for (const f of [...this.foes]) { if (this.over) return this; if (!f.dead) this.foeTurn(f); } if (this.over) return this;
     this.side = 'hero'; for (const u of this.up) { if (u.held) { u.left = 0; u.acted = true; } if (u.prone || u.chill) { u.prone = u.chill = 0; u.left = Math.ceil(u.left / 2); } } this.emit('turn', { t: null }); this.emit('banner', { s: 'Your turn', c: 'good' }); return this;
   }

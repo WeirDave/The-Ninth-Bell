@@ -33,28 +33,28 @@ export const SKILLS = {
     lost: 'It failed. The enemies are now stronger in this fight.',
   },
   door: {
-    n: '{who} breaks the door in', cls: 'fighter', check: 'str', p: 65, d: 'The four enemies closest to the door are knocked down.',
+    n: '{who} breaks the door in', cls: 'fighter', check: 'str', p: 60, d: 'Four enemies fall, and the party moves first. If it fails, the enemies do.',
     ok: 'The door goes in, and takes everybody behind it along. The closest enemies are on the floor when the fight begins.',
-    bad: 'It is a very good door. {who} gets it open in the end, but by then nobody inside is surprised.',
-    won: 'It worked. The four closest enemies start the fight knocked down.',
-    lost: 'It failed. No enemies are knocked down. Nothing else changes.',
+    bad: 'It is a very good door. {who} gets it open in the end, but by then everybody inside is on their feet.',
+    won: 'It worked. The enemies are surprised. The party moves first, and the four closest enemies start the fight knocked down.',
+    lost: 'It failed. Everybody inside has heard it, and the enemies move first.',
   },
   oath: {
-    n: '{who} says the oath aloud', cls: 'paladin', check: 'cha', p: 65, d: 'The four weakest enemies flee for two rounds.',
+    n: '{who} says the oath aloud', cls: 'paladin', check: 'cha', p: 60, d: 'The four weakest enemies flee for two rounds.',
     ok: '{who} says every word of it, and means every word. The weakest of them back away, and will not come near for two rounds.',
     bad: '{who} says every word of it. They wait politely until it is over. It has not changed their minds.',
     won: 'It worked. The four weakest enemies flee for the first two rounds.',
     lost: 'It failed. No enemies flee. Nothing else changes.',
   },
   snare: {
-    n: '{who} reads the tracks, and lays snares', cls: 'ranger', check: 'wis', p: 65, d: 'Four enemies are caught where they stand.',
+    n: '{who} reads the tracks, and lays snares', cls: 'ranger', check: 'wis', p: 60, d: 'Four enemies are caught where they stand.',
     ok: 'They walk the same way every night, and the dust shows it. {who} lays a loop of cord on each path. Four of them are caught when the fight begins.',
     bad: 'The dust has been swept. {who} guesses, and guesses wrong. The snares catch nobody.',
     won: 'It worked. Four enemies start the fight caught in snares.',
     lost: 'It failed. No enemies are caught. Nothing else changes.',
   },
   prayer: {
-    n: '{who} prays for the dead', cls: 'cleric', check: 'wis', p: 65, d: 'One in four of the undead lies down for good, and at least one.',
+    n: '{who} prays for the dead', cls: 'cleric', check: 'wis', p: 60, d: 'One in four of the undead lies down for good, and at least one.',
     no: r => restless(r) < 1 ? 'Nobody here can be laid to rest' : '',
     vain: '{who} says the whole prayer through the keyhole. Inside, nobody lies down.',
     ok: '{who} says the prayer that somebody should have said long ago. Inside, there is a sigh, and something settles on the floor and does not get up again.',
@@ -63,39 +63,43 @@ export const SKILLS = {
     lost: 'It failed. All of the undead are still there. Nothing else changes.',
   },
   marks: {
-    n: '{who} reads the marks on the door', cls: 'mage', check: 'int', p: 65, d: 'Enemies are hit 10% more often, and resist spells 10% less.',
+    n: '{who} reads the marks on the door', cls: 'mage', check: 'int', p: 60, d: 'Enemies are hit 10% more often, and resist spells 10% less.',
     ok: 'It is a ward, and there is a spelling mistake in it. {who} rubs out one letter. Whatever protected them in there is gone.',
     bad: 'It is a ward, or a list of vegetables. {who} rubs out one letter to be safe. Nothing happens.',
     won: 'It worked. Enemies are hit 10% more often, and resist spells 10% less.',
     lost: 'It failed. Enemies are no easier to hit. Nothing else changes.',
   },
   sneak: {
-    n: '{who} opens the door without a sound', cls: 'thief', check: 'dex', p: 65, d: 'Everybody begins unseen. The first attack hits 20% more often.',
+    n: '{who} opens the door without a sound', cls: 'thief', check: 'dex', p: 60, d: 'The party begins unseen and moves first. If it fails, the enemies do.',
     ok: 'A drop of oil on each hinge, and a hand held up for silence. Everybody is inside before anybody turns round.',
     bad: 'The hinge has waited three hundred years for this moment, and it screams.',
-    won: 'It worked. Everybody starts the fight unseen, and the first attack hits 20% more often.',
-    lost: 'It failed. Nobody starts the fight unseen. Nothing else changes.',
+    won: 'It worked. The enemies are surprised. The party moves first and is unseen, and the first attack hits 20% more often.',
+    lost: 'It failed. Everybody inside has heard it, and the enemies move first.',
   },
 };
 const BROUGHT = {
   listen: 'The party heard who is inside.',
   door: 'The closest enemies will be on the floor.', oath: 'The weakest enemies will flee for two rounds.', snare: 'Four enemies will be caught in snares.',
-  prayer: 'Some of the dead have lain down for good.', marks: 'The ward that protected them is broken.', sneak: 'Everybody will begin unseen.',
+  prayer: 'Some of the dead have lain down for good.', marks: 'The ward that protected them is broken.', sneak: 'Everybody will begin unseen, and the party moves first.',
 };
 /** Every attempt at the door of a room so far: { k, ok, who }, and `vain` if it could not have worked there. */
 export const triesOf = r => r.tries || [];
 /** Whether `k` has worked at this door. */
 export const worked = (r, k) => triesOf(r).some(t => t.k === k && t.ok);
-/** Whether something that worked at the door takes the enemies by surprise. Listening alone does not. */
-export const surprised = r => triesOf(r).some(t => t.ok && t.k !== 'listen');
+/** Whether the enemies are taken by surprise. Only what is done to the door itself does that, or hardly any fight would begin with the dice. */
+export const surprised = r => worked(r, 'sneak') || worked(r, 'door');
+/** Whether somebody made a noise at the door for nothing, so that the enemies are ready. */
+export const warned = r => !surprised(r) && triesOf(r).some(t => (t.k === 'door' || t.k === 'sneak') && !t.ok);
 /** Who is behind the door, for a party that has heard them, or ''. */
 export const heard = r => { if (!worked(r, 'listen')) return ''; const n = {}; for (const k of r.pack) n[k] = (n[k] || 0) + 1; return Object.keys(n).map(k => FOES[k].name + (n[k] > 1 ? ` x${n[k]}` : '')).join(', '); };
 /** Whether somebody has talked to them and made them angry. */
 export const angry = r => triesOf(r).some(t => t.k === 'talk' && !t.ok && !t.vain);
 /** What the attempts at this door mean for the fight, for the screen before it, or ''. */
-export const outlook = r => !triesOf(r).length ? '' : [...(angry(r) ? ['They are angry, and harder to beat.'] : []), ...Object.keys(BROUGHT).filter(k => worked(r, k)).map(k => BROUGHT[k])].join(' ') || 'Nothing that was tried has worked.';
+export const outlook = r => !triesOf(r).length ? '' : [...(angry(r) ? ['They are angry, and harder to beat.'] : []), ...(warned(r) ? ['They have heard the party, and move first.'] : []), ...Object.keys(BROUGHT).filter(k => worked(r, k)).map(k => BROUGHT[k])].join(' ') || 'Nothing that was tried has worked.';
 
 const FOUR = 4, weak = (a, b) => a.max - b.max;
+/** Who is still standing behind the door: a prayer that worked has laid the weakest of the undead to rest. */
+export function stillUp(r) { if (!worked(r, 'prayer')) return r.pack; const gone = r.pack.map((k, i) => [k, i]).filter(([k]) => FOES[k].undead && !FOES[k].boss).sort((a, b) => FOES[a[0]].hp - FOES[b[0]].hp).slice(0, restless(r)).map(q => q[1]); return r.pack.filter((_, i) => !gone.includes(i)); }
 /** Changes a new fight by everything that was achieved at the door. The dead lie down first, so that nothing else is spent on them, and snares catch those who still stand. */
 export function prepare(F, r) {
   const did = k => worked(r, k);

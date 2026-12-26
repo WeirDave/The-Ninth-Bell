@@ -615,7 +615,7 @@ test('spells are chosen after a rest, with one warning for a mage with a spell t
     const m = S.party.at(-1); assert.ok(Saga.learn(S, m.id, 'memory'));
     Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; const was = copy(S.party.map(q => q.spells));
     for (const n of [0, 1]) { draw(); if (n && two) { ui.hot.find(b => b.w === 110 && b.y === 36).fn(); draw(); } assert.equal(spells().length, 0, 'nothing to choose before a fight'); assert.equal(known().length, 4); for (const b of ui.hot.filter(q => q.tipKey?.known)) { assert.equal(b.fn, null); draw(b.x + 2, b.y + 2); } }
-    ui.hot.find(b => b.w === 110 && b.y === 202 && b.x > 240).fn(); assert.equal(began, 1, 'and nothing holds the party up'); assert.deepEqual(S.party.map(q => q.spells), was);
+    ui.hot.find(b => b.w === 120 && b.y === 202 && b.x > 240).fn(); assert.equal(began, 1, 'and nothing holds the party up'); assert.deepEqual(S.party.map(q => q.spells), was);
     for (const L of [[], ['web', 'web'], ['web', 'sleep', 'bolt', 'haste', 'missile']]) { m.spells = L; draw(); }
     m.spells = was.at(-1); S.enc = null; S.camps = 1; S.stage = 'camp'; draw(); assert.ok(sagaKey(G, { key: 'f' }, true)); assert.equal(S.stage, 'spells');
     done(); assert.equal(S.stage, 'spells', 'a warning first'); draw(); assert.equal(ui.hot.filter(b => b.tipKey?.spell).length, 8); const free = ui.hot.find(b => b.tipKey?.spell && !m.spells.includes(b.tipKey.spell)); free.fn(); assert.equal(m.spells.length, Saga.slots(m), 'the spells on show are those of the mage who is short');

@@ -30,7 +30,7 @@ function until(ok, k, classes, how = {}) {
   assert.fail(`${k} never ${ok ? 'works' : 'fails'}`);
 }
 const DEAD = Object.keys(FOES).filter(k => FOES[k].undead && !FOES[k].boss && !['hound', 'heap', 'cinder', 'slag', 'iron'].includes(k)).slice(0, 1).flatMap(k => Array(8).fill(k));
-const battle = S => { S.stage = 'fight'; return Saga.battle(S); };
+const battle = (S, begin) => { S.stage = 'fight'; return Saga.battle(S, begin); };
 const draw = G => { ui.now += 3000; ui.ptr = { x: -1, y: -1 }; ui.hot = []; words.length = over.length = 0; texts.clear(); drawSaga(G, 0); return [...texts.keys()].join('\n'); };
 const apart = () => { assert.deepEqual(over, []); const L = words.filter(q => q[1] < 228); for (const [i, a] of L.entries()) for (const b of L.slice(i + 1)) if (Math.abs(a[1] - b[1]) < 7 && String(a) !== String(b)) assert.ok(a[0] + a[2] <= b[0] + 1 || b[0] + b[2] <= a[0] + 1, `${a} | ${b}`); };
 const key = (G, k) => sagaKey(G, { key: k, code: k }, true);
@@ -76,7 +76,7 @@ test('whatever is heard fits on the screen, for every room, and so does a party 
 
 test('each skill changes the fight as it says', () => {
   const plain = battle(atDoor(['fighter'], { pack: DEAD }).S), count = (F, k) => F.foes.filter(f => f[k]).length; assert.equal(plain.foes.length, 8); assert.equal(count(plain, 'prone') + count(plain, 'stuck') + count(plain, 'turned'), 0);
-  const F = Object.fromEntries([['door', 'fighter'], ['oath', 'paladin'], ['snare', 'ranger'], ['prayer', 'cleric'], ['marks', 'mage'], ['sneak', 'thief']].map(([k, c]) => { const q = until(true, k, [c], { pack: DEAD }); Skills.leaveResult(q.S); assert.ok(outlook(q.r)); return [k, battle(q.S)]; }));
+  const F = Object.fromEntries([['door', 'fighter'], ['oath', 'paladin'], ['snare', 'ranger'], ['prayer', 'cleric'], ['marks', 'mage'], ['sneak', 'thief']].map(([k, c]) => { const q = until(true, k, [c], { pack: DEAD }); Skills.leaveResult(q.S); assert.ok(outlook(q.r)); return [k, battle(q.S, false)]; }));
   assert.equal(count(F.door, 'prone'), 4); assert.equal(count(F.oath, 'turned'), 4); assert.equal(count(F.snare, 'stuck'), 4); assert.equal(F.prayer.foes.length, 6);
   assert.equal(F.marks.foes[0].ac, plain.foes[0].ac + 2); assert.ok(F.marks.foes[0].sv < plain.foes[0].sv); assert.ok(F.sneak.heroes.every(h => h.hidden)); for (const k in F) assert.equal(play(F[k]).over !== undefined, true);
   for (const [k, c] of [['door', 'fighter'], ['sneak', 'thief']]) { const q = until(false, k, [c], { pack: DEAD }); Skills.leaveResult(q.S); const B = battle(q.S); assert.equal(count(B, 'prone'), 0); assert.ok(!B.heroes[0].hidden); }
@@ -112,7 +112,7 @@ test('one person with two classes has one attempt, and only one person talks', (
 test('everything that works at one door counts in the same fight, and can be read before it', () => {
   const { S, G, r } = together(['door', 'snare', 'prayer', 'marks'], ['fighter', 'ranger', 'cleric', 'mage']); S.stage = 'prep'; draw(G); apart(); assert.ok(tw(outlook(r)) < 416 * 3);
   const L = draw(G); for (const w of ['on the floor', 'snares', 'lain down', 'ward']) assert.ok(L.includes(w), w);
-  const F = battle(S); assert.equal(F.foes.length, 6); assert.equal(F.foes.filter(f => f.prone).length, 4); assert.equal(F.foes.filter(f => f.stuck).length, 4); assert.ok(F.foes.every(f => f.prone || f.stuck), 'snares catch those who still stand first');
+  const F = battle(S, false); assert.equal(F.foes.length, 6); assert.equal(F.foes.filter(f => f.prone).length, 4); assert.equal(F.foes.filter(f => f.stuck).length, 4); assert.ok(F.foes.every(f => f.prone || f.stuck), 'snares catch those who still stand first');
 });
 
 test('every result says in plain words whether it worked and what that means for the fight', () => {

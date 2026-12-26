@@ -924,9 +924,9 @@ export const LINES = {
       halfling: ['It is past supper time. I only mention it.', 'They all look so low down. A person my size notices that.'],
     },
     area: {
-      undercroft: ['The candles are fresh. Somebody down here still changes the candles.', 'That grave is empty, and somebody has made the bed.', 'They have looked behind every one of these urns.'],
-      ossuary: ['All those skulls are facing the stairs, as if they were waiting for news.', 'Somebody is praying. It would be easier if he sounded mad.', 'Four thousand people, and not one of them can tell us anything.'],
-      foundry: ['That hammer never stops. Does he never rest?', 'There is a bell ringing right beside him, and the hammer does not even miss a beat.', 'It is warm, at least. I wish that it were not.'],
+      undercroft: ['The candles are fresh. Somebody down here still changes the candles.', 'That grave is empty, and somebody has made the bed.', 'They have looked behind every one of these urns.', 'Mind the step. No, the other one.', 'Every name on this wall is somebody\'s neighbour.', 'It is colder than it was outside, and outside there is snow.', 'I smell onions. Who cooks down here?', 'These flagstones were lifted and laid again, and not long ago.'],
+      ossuary: ['All those skulls are facing the stairs, as if they were waiting for news.', 'Somebody is praying. It would be easier if he sounded mad.', 'Four thousand people, and not one of them can tell us anything.', 'They are stacked by size. Somebody took a great deal of care.', 'If one of them rolls, nobody screams. Agreed?', 'I keep saying excuse me. I do not know why.', 'The wax on the floor is still soft.', 'I would like to be buried in one piece, if anybody asks.'],
+      foundry: ['That hammer never stops. Does he never rest?', 'There is a bell ringing right beside him, and the hammer does not even miss a beat.', 'It is warm, at least. I wish that it were not.', 'My boots are smoking. Is anybody else smoking?', 'This was cast in one pour. Whoever did it was very good, or very alone.', 'There is a small coat on that hook. It has been dusted.', 'Do not touch the rails. Or the walls. Or anything.', 'I can feel the bell in my teeth down here.'],
     },
   },
   low: ['I am fine. It is mostly my own blood.', 'I could use a potion, if anybody is asking.', 'I have felt better. I have also felt worse, but not today.', 'If I sit down now, I shall not get up again.'],
@@ -1082,9 +1082,11 @@ export function endingPages(S) {
 }
 
 /** Something for this member to say. `where` is 'hire', 'hall' or 'low'. `r` is a function that returns 0..1. */
+const lately = [];
 export function remark(r, m, where = 'hall', area = null) {
   const L = LINES[where], P = where === 'low' ? L : [...partsOf(m.cls).flatMap(c => L.cls[c] || []), ...(L.race[m.race] || []), ...(L.area?.[area] || [])];
-  return P[Math.floor(r() * P.length)];
+  // Nobody hears the same line twice in a row of twelve.
+  const F = P.filter(s => !lately.includes(s)), s = (F.length ? F : P)[Math.floor(r() * (F.length || P.length))]; lately.push(s); if (lately.length > 12) lately.shift(); return s;
 }
 
 /** What the story leans on. Each of these comes first on its level, so that a level with little room still has it. */

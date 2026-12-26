@@ -706,18 +706,18 @@ export function makeLevel(seed, depth, {
   const N = Object.fromEntries(Object.entries(ROOM_NAME[area]).map(([k, L]) => [k, named(L)])), second = boss ? { crypt: 7, vault: 2, quiet: 1 } : {};
   const taken = { ...second };
   const prizes = deal(Object.fromEntries(finds.map(k => [k, {}])), seed, depth, [2, 1, 2, 1, 2, 1]);
-  const floors = rooms.map(R => {
+  const met = [], floors = rooms.map(R => {
     const { id, x, y, kind, doors } = R, goal = kind === 'quiet' ? null : kind === 'boss' ? 'prior' : kind === 'vault' || r() < .25 ? 'slay' : 'seal';
     const floor = layRoom(r, { area, goal, doors: doors.map(d => doorIn(R, d)), avoid: used });
     used.push(floor.plan);
-    const n = taken[kind] = (taken[kind] || 0) + 1, foes = goal ? [...(typeof pack === 'function' ? pack(r, depth, kind) : pack || [])].slice(0, 11) : [];
+    const n = taken[kind] = (taken[kind] || 0) + 1, foes = goal ? [...(typeof pack === 'function' ? pack(r, depth, kind, met) : pack || [])].slice(0, 11) : [];
     const find = kind === 'vault' && prizes.pop() || null;
     return { id, x, y, kind, name: N[kind][(n - 1) % N[kind].length], doors, floor, pack: foes, goal, find, cleared: !goal };
   });
   const things = [], add = (k, x, y, o = {}) => things.push({ id: 't' + (things.length + 1), k, x, y, used: false, ...o });
   const gold = () => 12 + depth * 6 + int(16), chest = () => ({ gold: gold(), potions: r() < .4 ? 1 : 0 });
   let start = null; for (const m of dug.marks.filter(q => !['secret', 'hoard'].includes(q.k))) {
-    if (m.k === 'up') { const [nx, ny] = m.next; start = { x: nx, y: ny, a: Math.atan2(ny - m.y, nx - m.x) }; }
+    if (m.k === 'up') { const [nx, ny] = m.next; start = { x: nx, y: ny, a: outlook(cells, nx, ny, m) }; }
     const more = { chest, event: () => ({ event: m.id }), note: () => ({ note: m.id }), trap: () => ({ hidden: true, dmg: 3 + depth + int(4) }) }[m.k];
     add(m.k, m.x, m.y, more?.());
   }
@@ -735,6 +735,13 @@ export function makeLevel(seed, depth, {
     if (m.k === 'hoard') add('chest', m.x, m.y, { behind: door, gold: 20 + depth * 8 + Math.floor(q() * 20), potions: 1, lock: makeLock(q, area, depth) });
   }
   return { depth, area, name, plan, w, h, cells, start, rooms: floors, things, seen: {} };
+}
+
+/** Where the party looks when it arrives: down the longest hall, and not at a wall. */
+function outlook(cells, x, y, m) {
+  const D = [[x - m.x, y - m.y], [1, 0], [0, 1], [-1, 0], [0, -1]].filter(([a, b]) => x + a !== m.x || y + b !== m.y), run = ([a, b]) => { let n = 0; while (n < 8 && !'# +'.includes(cells[y + b * (n + 1)]?.[x + a * (n + 1)] ?? '#')) n++; return n; };
+  // Straight on wins unless it is shut.
+  const d = run(D[0]) > 1 ? D[0] : D.reduce((p, q) => run(q) > run(p) ? q : p); return Math.atan2(d[1], d[0]);
 }
 
 /** Puts events, notes and traps into the halls. */

@@ -344,3 +344,15 @@ test('an open chest shows what came out of it: a heap that fits the gold, whole 
 test('every find has a picture, and a magic weapon has the shape of what its owner carries', () => {
   for (const k in GEAR) assert.ok(ICON[picOf(k)], k); assert.equal(picOf('sword2', { cls: 'fighter', wep: usual('fighter') }), usual('fighter')); assert.equal(picOf('ring'), 'worn_ring');
 });
+
+test('a click on the chest in the middle of a quiet room leads to it, and it can be opened', () => {
+  let n = 0; for (let i = 0; i < 40 && n < 3; i++) {
+    const L = makeLevel(base + i, 1, { events: {}, notes: {} }), t = L.things.find(t => t.k === 'chest' && L.rooms.some(R => R.kind === 'quiet' && t.x > R.x && t.x < R.x + 11 && t.y > R.y && t.y < R.y + 10)); if (!t) continue; n++;
+    const R = L.rooms.find(R => R.kind === 'quiet'), got = [], hooks = { thing: q => { got.push(q); q.used = true; }, room() {}, step() {}, door() {} };
+    const D = K.dress(L), free = (x, y) => D.roomAt[y * D.w + x] === L.rooms.indexOf(R) && !D.block[y * D.w + x] && !D.shapes[y * D.w + x]?.length, [a, b] = [[2, 0], [-2, 0], [0, 2], [0, -2]].find(([a, b]) => free(t.x + a, t.y + b) && free(t.x + a / 2, t.y + b / 2)) || []; if (a === undefined) { n--; continue; }
+    // One of these places in the picture is the chest, however the light and the floor lie.
+    for (let y = 115; y < 210 && !got.length; y += 6) { K.enterWalk(L, { x: t.x + a + .5 + b * .15, y: t.y + b + .5 + a * .15, a: Math.atan2(-b, -a) }); K.updateWalk(16, hooks); K.drawWalk(); K.walkPointer('down', 240, y); K.walkPointer('up', 240, y); for (let k = 0; k < 60 && !got.length; k++) K.updateWalk(33, hooks); }
+    assert.equal(got[0]?.id, t.id, 'seed ' + (base + i));
+  }
+  assert.ok(n > 1);
+});

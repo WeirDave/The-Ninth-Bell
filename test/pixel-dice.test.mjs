@@ -26,6 +26,12 @@ test('the side with the higher die moves first, Dexterity helps, and the party w
   }
   assert.ok(we > they && they > 5, `${we} to ${they}`);
 });
+test('a door that is opened badly lets the enemies move first, and other skills leave it to the dice', () => {
+  const seen = {}; for (const [k, cls] of [['sneak', 'thief'], ['oath', 'paladin']]) for (let i = 0; i < 40; i++) {
+    const S = atDoor(SEED + i, [cls]); S.stage = 'skills'; S.talk = { skills: 1 }; if (!Skills.attempt(S, k)) continue; const e = Saga.battle(S).take()[0], ok = Saga.roomOf(S).tries[0].ok; (seen[k + ok] ||= []).push([e.sure, e.first].join());
+  }
+  assert.ok(seen.sneaktrue.every(q => q === 'true,true')); assert.ok(seen.sneakfalse.every(q => q === 'true,false')); assert.ok(seen.oathtrue.every(q => q.startsWith('false'))); assert.ok(seen.oathfalse.every(q => q.startsWith('false')));
+});
 test('a skill that worked at the door takes the enemies by surprise', () => {
   let n = 0; for (let i = 0; i < 60; i++) { const S = atDoor(SEED + i); S.stage = 'skills'; S.talk = { skills: 1 }; if (!Skills.attempt(S, 'door') || !Saga.roomOf(S).tries[0].ok) continue; n++; const F = Saga.battle(S), e = F.take()[0]; assert.ok(e.sure && e.first); assert.ok(F.foes.some(f => f.prone), 'and those on the floor are still there'); } assert.ok(n > 10);
 });

@@ -11,6 +11,8 @@ import { NOTES } from './story.js';
 import { BEHIND, DEPTH, BODY, TIMES, endOf, facesOf, heapOf, liftAt, stateAt } from './chest.js';
 import { emblem } from './icons.js';
 import { airOn, drawMist, mist } from './mist.js';
+import { OMENS } from './omens.js';
+import { lives, townsman } from './townsfolk.js';
 
 export const VW = W, VH = 227;
 const FOC = 300, NEAR = .04, FAR = 24, EYE = .62, STEP = .24, RADIUS = .22, HALLTOP = 1.25, ROOMTOP = 2.1, DOORTOP = 1.05;
@@ -171,8 +173,8 @@ function place(D) {
       }
       if (t.k === 'event') {
         D.lamps.push({ x: S.x - a * .15, y: S.y - b * .15, R: 3.6, kind: 'event', ph: 4, own: t });
-        const p = a ? .1 : .22, q = a ? .22 : .1; box(D, S.x - p, S.y - q, S.x + p, S.y + q, 0, .26, 'tomb');
-        box(D, S.x - p - .03, S.y - q - .03, S.x + p + .03, S.y + q + .03, .26, .31, 'slab');
+        if (OMENS[t.event]?.table !== false) { const p = a ? .1 : .22, q = a ? .22 : .1; box(D, S.x - p, S.y - q, S.x + p, S.y + q, 0, .26, 'tomb');
+        box(D, S.x - p - .03, S.y - q - .03, S.x + p + .03, S.y + q + .03, .26, .31, 'slab'); }
       }
     } else if (t.k === 'note') writing(D, S, wall);
     // The wire runs from wall to wall, and at a bend from the inner corner to the outer one, so that nobody can walk round it.
@@ -280,7 +282,11 @@ export function enterWalk(level, pos, o = {}) {
   for (const s of D.spots) { const q = Math.hypot(s.x - me.x, s.y - me.y); touching[s.t.id] = s.wire ? reached(s, q) : q < 1; } walkStop(); level.seen ||= {}; look();
 }
 /** Lets go of every key, as when another screen covers this one. */
-export function walkStop() { held = {}; wantUse = false; path = null; drag = null; pad = null; Object.assign(me, { vx: 0, vy: 0, va: 0 }); }
+export function walkStop() { aim = null; held = {}; wantUse = false; path = null; drag = null; pad = null; Object.assign(me, { vx: 0, vy: 0, va: 0 }); }
+/** The room that the party stands in, or undefined in the halls. */
+export const roomNow = () => D?.level.rooms[inRoom];
+/** Whether the party is looking into a chest. */
+export const peering = () => !!watch;
 export const walkPos = () => ({ x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, a: Math.round(me.a * 1000) / 1000 });
 /** The place in the hall outside a door, looking away from it, for a party that has fled, or with `facing` towards it. */
 export function outside(level, door, facing) {
@@ -451,7 +457,12 @@ export function updateWalk(dt, hooks = {}) {
       const a = ((S.x + S.dx * .4 - x) * ca + (S.y + S.dy * .4 - y) * sa) / (q || 1); if (a > .25 || q < .5) { best = q; near = S; }
     }
   }
-  if (wantUse && !path) { wantUse = false; if (near) { const T = near.t; touching[T.id] = true; walkStop(); hooks.thing?.(T, true); lids(hooks); return; } }
+  // The way to something can end with the back to it.
+  if (f || r || t) aim = path ? aim : null;
+  if (wantUse && !path && aim && near !== aim && Math.hypot(aim.x - x, aim.y - y) < 1.6) {
+    const off = Math.atan2(aim.y - y, aim.x - x) - me.a, n = Math.atan2(Math.sin(off), Math.cos(off)); if (Math.abs(n) > .15) { me.a = ((me.a + clamp(n, -6 * s, 6 * s)) % TAU + TAU) % TAU; return; }
+  }
+  if (wantUse && !path) { wantUse = false; aim = null; if (near) { const T = near.t; touching[T.id] = true; walkStop(); hooks.thing?.(T, true); lids(hooks); return; } }
   if (clock % TOLL < was % TOLL && bellNear() > 0) hooks.toll?.(bellNear(), bellSide());
   haunt(s, hooks);
 }
@@ -497,7 +508,7 @@ export function walkKey(e, down = true) {
   if (k === 'use') { if (down && !e.repeat) wantUse = true; } else if (k === 'jump') { if (down && !e.repeat) jump(); } else if (k === 'map') { if (down && !e.repeat) showMap = !showMap; } else held[k] = down;
   return true;
 }
-let drag = null, pad = null;
+let drag = null, pad = null, aim = null;
 const PADS = { f: [35, 148], b: [35, 200], tl: [7, 174], tr: [63, 174], jump: [W - 40, 174] }, PAD = 25,
   inside = (x, y, b) => x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3];
 const padAt = (x, y) => Object.keys(PADS).find(k => inside(x, y, [...PADS[k], PAD, PAD])), MINI = [W - 66, 5, 61, 61], PROMPT = [W / 2 - 80, 196, 160, 22];
@@ -522,10 +533,10 @@ export function walkPointer(type, x, y) {
   if (type !== 'up' || d.far > 4 || clock - d.t > 700) return true;
   if (inside(x, y, MINI)) { showMap = true; return true; } if (near && inside(x, y, PROMPT)) { wantUse = true; return true; }
   const p = pointAt(x, y), S = D.spots.find(q => (q.t.k !== 'secret' || (q.t.found && !q.t.used)) && (Math.hypot(q.x - p[0], q.y - p[1]) < .6 || (q.wire && q.t.found && !q.t.used && q.i === cellOf(D, ...p)))); if (S && S === near) { wantUse = true; return true; }
-  const wire = S?.wire && S.t.found && !S.t.used, L = S?.t.room ? beside(S) : route(D, me.x, me.y, ...(S ? (S.t.out || [S.t.x, S.t.y]).map(v => v + .5) : p));
+  const wire = S?.wire && S.t.found && !S.t.used, L = S && (S.t.room || (!S.dx && !S.dy && S.t.k === 'chest')) ? beside(S) : route(D, me.x, me.y, ...(S ? (S.t.out || [S.t.x, S.t.y]).map(v => v + .5) : p));
   // Nobody walks onto a wire on purpose.
   if (L && wire) L.pop();
-  if (L) { if (L.length) path = L; stuck = 0; wantUse = wire ? thief : !!S && S.t.k !== 'trap' && !REACH[S.t.k]; } return true;
+  if (L) { if (L.length) path = L; stuck = 0; aim = S || null; wantUse = wire ? thief : !!S && S.t.k !== 'trap' && !REACH[S.t.k]; } return true;
 }
 /** The shortest way to a square next to something that stands in the middle of its own. */
 const beside = S => DIRS.map(([a, b]) => D.block[S.i + b * D.w + a] ? null : route(D, me.x, me.y, S.x + a, S.y + b)).filter(Boolean).sort((a, b) => a.length - b.length)[0] || null;
@@ -927,7 +938,7 @@ const STICK = flat(['MMMM', 'llLL', '.lL.', '.lL.', '.lL.', '.MM.', '..MM'], PAL
 /** An enemy, or a bell on its beam, as points. Eyes that glow are the only thing in an enemy that shines, so they are seen before the rest. */
 const SHINES = [0x3c6aff, 0xffe88a, 0xff80c0];
 function foeOf(kind, flip) {
-  const key = kind + flip; if (foes[key]) return foes[key]; let c; try { c = sprite(kind, '', flip); } catch { c = sprite('skel', '', flip); }
+  const key = kind + flip; if (foes[key]) return foes[key]; let c; try { c = lives(kind) ? townsman(kind, { ...PAL }, { flip }) : sprite(kind, '', flip); } catch { c = sprite('skel', '', flip); }
   const { width: w, height: h } = c.hi, d = new Uint32Array(c.getContext('2d').getImageData(0, 0, w, h).data.buffer.slice(0));
   for (let i = 0; i < d.length; i++) d[i] = d[i] >>> 24 ? (d[i] & 0xffffff) | (kind === 'chime' || SHINES.includes(d[i] & 0xffffff) ? 2 : 1) << 24 : 0;
   return foes[key] = { w, h, d, size: 1 / c.fine };
@@ -1219,6 +1230,8 @@ function board(P, x, y, z, px, o = {}) {
   const k = PF / t, w = P.w * px * k, h = P.h * px * k, m = PW / 2 + sideOf(x, y) * k, x0 = m - w / 2, y1 = hor - (z - ez) * k, y0 = y1 - h;
   if (x0 > PW || x0 + w < 0) return;
   lightAt(x, y);
+  // Enemies in a dark room can still be made out from the door.
+  if (o.least) { SR = Math.max(SR, o.least); SG = Math.max(SG, o.least); SB = Math.max(SB, o.least); }
   const f = Math.min(FN - 1, t * FT | 0), b = o.bright || 1, r = (SR * fogL[f] + fogR[f]) * b, G = (SG * fogL[f] + fogG[f]) * b,
     B = (SB * fogL[f] + fogB[f]) * b, near = t - (o.bias ?? .12), s = P.w / w, d = P.d, dark = o.fade ?? 1;
   for (let c = Math.max(0, Math.ceil(x0 - .5)); c < Math.min(PW, x0 + w - .5); c++) {
@@ -1299,6 +1312,13 @@ function wire(S) {
     speck(x, y, .13, (S.t.found ? 0xff000000 | 110 * v << 16 | 205 * v << 8 | 255 * v : 0xff000000 | 200 * v << 16 | 205 * v << 8 | 215 * v) >>> 0, i < 3 || i > N - 3 || (S.t.found && far < 5) ? 2 : 1, thin);
   }
 }
+/** What stands for an event in the halls: those it is about, or the thing itself. */
+function omen(S, u) {
+  const O = OMENS[S.t.event]; if (!O || (u && O.goes)) return; const side = q => [S.x + (S.dx ? 0 : q), S.y + (S.dx ? q : 0)], z = O.table === false ? 0 : .31;
+  (O.who || []).forEach((k, i, L) => { const q = (i - (L.length - 1) / 2) * (O.wide || .3), [x, y] = side(q); board(foeOf(k, i % 2 > 0), x, y, D.floor[S.i] - .03, .03, { bias: .3 + i * .01, bright: 1.2, least: .4 }); });
+  if (O.art) { const [x, y] = side(0); board(PICTURED[S.t.event] ||= flat(O.art, { ...PAL, ...O.pal }, O.glow || ''), x - S.dx * .1, y - S.dy * .1, D.floor[S.i] + z + (O.up || 0), O.size || .03, { bias: .34, bright: 1.25, least: .4 }); }
+}
+const PICTURED = {};
 function people() {
   const now = clock, seen = i => vis[i] === visNow;
   for (const t of D.torches) if (seen(t.i)) {
@@ -1316,7 +1336,8 @@ function people() {
       // A dark one catches the light of the torch now and then, so that it is noticed.
       if (!S.t.lit) { const n = now / 2600 % 1; if (n < .1) speck(S.x - S.dx * .16 + sa * .1, S.y - S.dy * .16 - ca * .1, 1.0 - n, 0xfff0ffe0, 2); }
     }
-    if (S.t.k === 'event') for (const q of [-.14, 0, .14]) {
+    if (S.t.k === 'event') omen(S, u);
+    if (S.t.k === 'event' && !OMENS[S.t.event]) for (const q of [-.14, 0, .14]) {
       const a = S.dx ? 0 : q, b = S.dx ? q : 0; board(u ? STUB : CANDLE, S.x + a, S.y + b, .31, q ? .022 : .028, { bias: .1, bright: .75 });
     }
     if (S.on === 'table') {
@@ -1327,7 +1348,7 @@ function people() {
   D.level.rooms.forEach((R, n) => {
     if (!R.pack?.length || R.cleared) return; const L = lairOf(R, n);
     R.pack.forEach((kind, i) => { const p = L[i]; if (!p) return; const x = R.x + p[0] + .5, y = R.y + p[1] + .5, c = cellOf(D, x, y);
-      if (!seen(c)) return; const P = foeOf(kind, hash(i, n, 3) < .5); board(P, x, y, D.floor[c] - .03, .033, { bias: .3 }); });
+      if (!seen(c)) return; const P = foeOf(kind, hash(i, n, 3) < .5); board(P, x, y, D.floor[c] - .03, .033, { bias: .3, bright: 1.25, least: .42 }); });
   });
   if (eyes && (eyes.t % 1.7) > .14) board(GAZE, eyes.x, eyes.y, .52, .022);
 }
