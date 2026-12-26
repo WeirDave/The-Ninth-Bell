@@ -780,8 +780,8 @@ test("camping gear is sold in Pell's shop, and used with a button in the halls t
   const { drawSaga, sagaKey } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
   const S = game('fighter', 400), G = stageOf(S), draw = () => { words.length = 0; frame(G, () => drawSaga(G, 0)); assertApart(); }, hot = w => ui.hot.find(b => b.w === w), press = o => sagaKey(G, o, true); G.halls = () => {};
   openPlace('shop'); draw(); const sale = ui.hot.filter(b => b.x === 11 && b.w === 224); assert.equal(sale.length, 2 + S.stock.length); assert.ok(sale.at(-1).y + 10 <= 157, 'the list stays in its frame'); sale[1].fn(); draw(); const gold = S.gold; hot(118).fn(); assert.deepEqual([S.camps, S.gold], [1, gold - 100]); draw(); openPlace();
-  Saga.descend(S, 1); draw(); hot(92).fn(); assert.equal(S.stage, 'camp'); draw(); press({ key: 'Escape' }); assert.deepEqual([S.stage, S.camps], ['walk', 1]);
-  S.party[0].hp = 1; press({ key: 'r', code: 'KeyR' }); assert.equal(S.stage, 'camp'); draw(); press({ key: 'f' }); assert.deepEqual([S.stage, S.camps, S.party[0].hp], ['walk', 0, Saga.maxOf(S.party[0])]); draw(); assert.equal(hot(92), undefined, 'no button without gear'); assert.equal(press({ key: 'r', code: 'KeyR' }), false);
+  Saga.descend(S, 1); draw(); hot(100).fn(); assert.equal(S.stage, 'camp'); draw(); press({ key: 'Escape' }); assert.deepEqual([S.stage, S.camps], ['walk', 1]);
+  S.party[0].hp = 1; press({ key: 'r', code: 'KeyR' }); assert.equal(S.stage, 'camp'); draw(); press({ key: 'f' }); assert.deepEqual([S.stage, S.camps, S.party[0].hp], ['walk', 0, Saga.maxOf(S.party[0])]); draw(); assert.equal(hot(100), undefined, 'no button without gear'); assert.equal(press({ key: 'r', code: 'KeyR' }), false);
   assert.deepEqual(over, []);
 });
 test('a lit lantern is used from its screen and from the gate, which still has the stairs', async () => {
