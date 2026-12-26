@@ -76,7 +76,7 @@ export function drawCharacter(G) {
   if (pages > 1) { const q = { x: 390, y: 172, w: 82, h: 14 }; right(470, 176, `More (${pg + 1} of ${pages})`, inBox(q) ? GOLD : OR); button(q.x, q.y, q.w, q.h, () => { SFX.tick(); page = (pg + 1) % pages; }); }
 
   panel(4, 194, 472, 32, '#5c4a46'); const [n, d, c, act] = about(S, m, tip, fight), D = wrap(d, 458), y0 = D.length > 1 ? 197 : 200; text(11, y0, n, c || OR); if (act) right(469, y0, act, GREEN); D.slice(0, 2).forEach((l, i) => text(11, (D.length > 1 ? 207 : 212) + i * 9, l));
-  drawParty(G, { on: m.id, quiet: 1, pick: q => openSheet(q.id), button: fight ? { n: 'Back', f: close } : { n: 'Talents', f: () => { sheet.id = null; G.party(true); } } });
+  drawParty(G, { on: m.id, quiet: 1, pick: q => openSheet(q.id), button: fight ? { n: 'Back', f: close } : { n: 'Talents', f: () => { sheet.id = null; G.party(true, m.id); } } });
 }
 /** What the line at the bottom says about the thing under the pointer: a name, what it does, a colour, and what a click would do. */
 function about(S, m, tip, fight) {

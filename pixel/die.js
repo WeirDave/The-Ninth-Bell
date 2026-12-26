@@ -24,33 +24,50 @@ export const FACES = (() => {
   for (const f of L) if (!f.n) { f.n = ORDER[n++]; L.find(q => dot(q.look, f.look) < -.99).n = 21 - f.n; }
   return L;
 })();
+/** A solid from its faces, each a ring of corners. `order` numbers them, and `up` names the corner, or the edge, that points up when a face lies in front. */
+const solid = (rings, order, edgeUp = false) => rings.map((P, i) => { const at = P.map(c => c.slice()), mean = at.reduce((s, v) => s.map((q, j) => q + v[j] / at.length), [0, 0, 0]); return { at, look: unit(mean), n: order[i], top: minus(edgeUp ? at[0].map((v, j) => (v + at[1][j]) / 2) : at[0], mean) }; });
+/** The other dice of the classic rules, by how many sides they have. A pair of classes can have a hit die that is no solid, and has none here. */
+export const SOLIDS = (() => {
+  const T = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].map(unit), X = [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]], Z = [[0, 0, 1], [0, 0, -1]];
+  const C = (a, b, c) => unit([a, b, c]), side = f => [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => f(a, b));
+  // The ten-sided die: a zigzag round the middle and a point at either end. This height of the zigzag makes its faces flat.
+  const z = (1 - cos(PI / 5)) / (1 + cos(PI / 5)), R = i => [cos(i * PI / 5) * .95, sin(i * PI / 5) * .95, i % 2 ? z : -z], ten = [0, 1, 2, 3, 4];
+  return {
+    4: solid([[T[0], T[1], T[2]], [T[0], T[3], T[1]], [T[0], T[2], T[3]], [T[1], T[3], T[2]]], [4, 3, 2, 1]),
+    6: solid([side((a, b) => C(a, b, 1)), side((a, b) => C(-a, b, -1)), side((a, b) => C(1, b, -a)), side((a, b) => C(-1, b, a)), side((a, b) => C(a, 1, -b)), side((a, b) => C(a, -1, b))], [6, 1, 5, 2, 4, 3], true),
+    8: solid(Z.flatMap(e => X.map((p, i) => [e, p, X[(i + 1) % 4]])), [8, 2, 5, 3, 4, 6, 1, 7]),
+    10: solid([...ten.map(i => [[0, 0, 1], R(2 * i - 1), R(2 * i), R(2 * i + 1)]), ...ten.map(i => [[0, 0, -1], R(2 * i), R(2 * i + 1), R(2 * i + 2)])], [10, 7, 2, 5, 8, 6, 3, 1, 4, 9]),
+    20: FACES,
+  };
+})();
 /** The three directions of a die that lies with face `n` in front and one of its corners pointing up. */
-function resting(n) { const f = FACES.find(q => q.n === n), up = unit(minus(f.at[0], scale(f.look, dot(f.at[0], f.look)))); return [cross(up, f.look), up, f.look]; }
+function resting(n, sides) { const f = SOLIDS[sides].find(q => q.n === n), t = f.top || f.at[0], up = unit(minus(t, scale(f.look, dot(t, f.look)))); return [cross(up, f.look), up, f.look]; }
 /** Turns a point round `axis`, which has a length of 1. */
 const turned = (p, axis, a) => { const c = cos(a), s = sin(a), k = dot(axis, p) * (1 - c), q = cross(axis, p); return p.map((v, i) => v * c + q[i] * s + axis[i] * k); };
 
 const LIGHT = unit([-.5, .75, .8]);
-/** Fills a triangle row by row, in whole dots. */
-function triangle(P, c) {
+/** Fills a face row by row, in whole dots. No face of a die is hollow anywhere. */
+function fill(P, c) {
   const top = floor(min(...P.map(p => p[1]))), low = floor(max(...P.map(p => p[1])));
   g.fillStyle = c;
   for (let y = top; y <= low; y++) {
-    let a = 1e9, b = -1e9; for (let i = 0; i < 3; i++) { const [x0, y0] = P[i], [x1, y1] = P[(i + 1) % 3], Y = y + .5; if ((y0 <= Y) !== (y1 <= Y)) { const x = x0 + (x1 - x0) * (Y - y0) / (y1 - y0); a = min(a, x); b = max(b, x); } }
+    let a = 1e9, b = -1e9; for (let i = 0; i < P.length; i++) { const [x0, y0] = P[i], [x1, y1] = P[(i + 1) % P.length], Y = y + .5; if ((y0 <= Y) !== (y1 <= Y)) { const x = x0 + (x1 - x0) * (Y - y0) / (y1 - y0); a = min(a, x); b = max(b, x); } }
     if (b >= a) g.fillRect(round(a), y, max(1, round(b) - round(a)), 1);
   }
 }
 function edge([x0, y0], [x1, y1], c) { const n = max(abs(x1 - x0), abs(y1 - y0), 1); g.fillStyle = c; for (let i = 0; i <= n; i++) g.fillRect(floor(x0 + (x1 - x0) * i / n), floor(y0 + (y1 - y0) * i / n), 1, 1); }
 
-/** The die with its middle on (x, y) and `n` coming to the front. `left` is how much of the tumbling is still to come, from 1 to 0. */
-export function drawDie(x, y, r, n, left = 0, c = '#5c4aa4') {
-  const M = resting(n), axis = unit([.55, 1, .25]), at = p => turned(M.map(m => dot(p, m)), axis, -left * 15);
-  const L = FACES.map(f => ({ n: f.n, look: at(f.look), P: f.at.map(at).map(p => [x + p[0] * r, y - p[1] * r]) })).filter(f => f.look[2] > .02).sort((a, b) => a.look[2] - b.look[2]);
-  for (const f of L) for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) triangle(f.P.map(p => [p[0] + i, p[1] + j]), '#0c0912');
-  for (const f of L) { const l = dot(f.look, LIGHT); triangle(f.P, l > .55 ? blend(c, '#fff0c8', (l - .55) * .7) : blend(c, '#1c1034', (.55 - l) * .8)); }
-  for (const f of L) for (let i = 0; i < 3; i++) edge(f.P[i], f.P[(i + 1) % 3], blend(c, '#fff0c8', .42));
+/** The die with its middle on (x, y) and `n` coming to the front. `left` is how much of the tumbling is still to come, from 1 to 0. A small one has only the number in front, in small letters. */
+export function drawDie(x, y, r, n, left = 0, c = '#5c4aa4', sides = 20) {
+  const M = resting(n, sides), axis = unit([.55, 1, .25]), at = p => turned(M.map(m => dot(p, m)), axis, -left * 15), small = r < 24;
+  const L = SOLIDS[sides].map(f => ({ n: f.n, look: at(f.look), P: f.at.map(at).map(p => [x + p[0] * r, y - p[1] * r]) })).filter(f => f.look[2] > .02).sort((a, b) => a.look[2] - b.look[2]);
+  for (const f of L) for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) fill(f.P.map(p => [p[0] + i, p[1] + j]), '#0c0912');
+  for (const f of L) { const l = dot(f.look, LIGHT); fill(f.P, l > .55 ? blend(c, '#fff0c8', (l - .55) * .7) : blend(c, '#1c1034', (.55 - l) * .8)); }
+  for (const f of L) for (let i = 0; i < f.P.length; i++) edge(f.P[i], f.P[(i + 1) % f.P.length], blend(c, '#fff0c8', small ? .28 : .42));
   for (const f of L) {
-    const mx = f.P.reduce((s, p) => s + p[0], 0) / 3, my = f.P.reduce((s, p) => s + p[1], 0) / 3;
-    if (f.look[2] > .97 && !left) big(mx + 1, my - 7, String(n), '#fff4d8', 2); else if (f.look[2] > .6 && mx > 8 && mx < W - 8) text(mx - tw(f.n) / 2, my - 3, f.n, '#f0d8c0', false);
+    const mx = f.P.reduce((s, p) => s + p[0], 0) / f.P.length, my = f.P.reduce((s, p) => s + p[1], 0) / f.P.length;
+    if (f.look[2] > .97 && !left) { if (small) text(round(mx - (tw(n) - 1) / 2), round(my) - 3, n, '#fff4d8'); else big(mx + 1, my - 7, String(n), '#fff4d8', 2); }
+    else if (!small && f.look[2] > .6 && mx > 8 && mx < W - 8) text(mx - tw(f.n) / 2, my - 3, f.n, '#f0d8c0', false);
   }
 }
 

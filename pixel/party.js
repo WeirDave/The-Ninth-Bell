@@ -230,7 +230,7 @@ export function rollFor(cls, race, r) {
 /** `ab` is what was rolled, before the changes that somebody's people make. */
 export function makeMember({ id = 'm1', name, cls, race, look = 0, ab, wep = usual(cls) }) {
   const m = {
-    id, name, cls, race, look, wep, ab: adjusted(race, ab), level: 1, xp: 0, rolls: [CLASSES[cls].hd], hp: 0, talents: [], fresh: [], points: 1,
+    id, name, cls, race, look, wep, ab: adjusted(race, ab), level: 1, xp: 0, rolls: [CLASSES[cls].hd], hp: 0, talents: [], fresh: [], points: 1, raise: 0, raised: [],
     plus: { w: 0, a: 0 }, finds: [], spells: [...(CLASSES[cls].spells || [])],
   };
   m.hp = stats(m).max;
@@ -269,9 +269,24 @@ export const TOP_LEVEL = XP.length;
 /** The experience at which somebody of a class has a level. */
 export const xpFor = (cls, level) => level > TOP_LEVEL ? null : XP[level - 1] * (isPair(cls) ? SHARED : 1);
 export const nextXp = m => xpFor(m.cls, m.level + 1);
+/** Every so many levels somebody may raise one ability score by one, as in the classic rules, but not past the best that dice can give. */
+export const RAISE_EVERY = 4, RAISE_TO = 18;
+/** How many ability points somebody has been given by a level. */
+export const raisesBy = level => Math.floor(level / RAISE_EVERY);
+/** What a score that was changed to `to` would do for somebody, as short phrases. Compared through `stats`, so that it can never say something that a fight does not do. */
+export function gains(m, k, to = m.ab[k] + 1) {
+  const a = stats(m), n = { ...m, ab: { ...m.ab, [k]: to } }, b = stats(n), d = q => (b[q] || 0) - (a[q] || 0), out = [], add = (v, s) => { if (v) out.push(s); };
+  add(d('max'), `${signed(d('max'))} hit points`); add(d('hit'), `${signed(5 * d('hit'))}% to hit`); add(d('dmg'), `${signed(d('dmg'))} damage`);
+  if (a.arc && b.arc.plus !== a.arc.plus) out.push(`${signed(b.arc.plus - a.arc.plus)} damage with Firefinger`);
+  add(d('ac'), `enemies hit ${-5 * d('ac')}% less often`); add(d('sv'), `${signed(d('sv'))}% saves`); add(d('pow'), `spells ${5 * d('pow')}% harder to resist`); add(d('heal'), `${signed(d('heal'))} to all healing`);
+  if (k === 'cha' && mod(to) !== mod(m.ab.cha)) out.push(`${7 * (mod(to) - mod(m.ab.cha))}% off the fees at the inn`);
+  const c = checkMod(to) - checkMod(m.ab[k]); add(c, `${ABILITY_NAME[k]} checks ${c} easier`); return out;
+}
+/** The next score that changes anything for somebody, as { to, gains }, or null if none does. */
+export function nextGain(m, k) { for (let to = m.ab[k] + 1; to <= RAISE_TO; to++) { const L = gains(m, k, to); if (L.length) return { to, gains: L }; } return null; }
 function levelUp(m, r) {
   const hd = CLASSES[m.cls].hd, was = stats(m).max;
-  m.level++; m.points++;
+  m.level++; m.points++; if (m.level % RAISE_EVERY === 0) m.raise = (m.raise || 0) + 1;
   m.rolls.push(Math.max(Math.ceil(hd / 2), die(r, hd)));
   // Somebody who has fallen gains the level, but does not get up because of it.
   if (m.hp > 0) m.hp += stats(m).max - was;

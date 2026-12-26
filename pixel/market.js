@@ -222,6 +222,8 @@ export function advice(S) {
   }
   const p = living(S).find(m => m.points > 0);
   if (p) return { place: 'talents', t: `${p.name} can learn a talent. Choose "Talents" below, then go to the abbey gate.` };
+  const r = living(S).find(m => m.raise > 0);
+  if (r) return { place: 'talents', t: `${r.name} can raise an ability score. Choose "Talents" below, then go to the abbey gate.` };
   if (S.deepest && living(S).some(m => ['w', 'a'].some(s => m.plus[s] < TOP && S.gold >= forgeCost(m, s)))) {
     return { place: 'forge', t: 'There is gold to spend. Bastien can improve weapons and armour before the party goes down.' };
   }

@@ -301,7 +301,7 @@ export function drawParty(G, o = {}) {
     const both = `${hp}/${max}`; text(x + 25, 235, out ? 'Dead' : tw(both) > 33 ? hp : both, c);
     rect(x + 25, 244, 24, 2, '#3a2a34'); rect(x + 25, 244, Math.round(24 * Math.max(0, hp) / max), 2, c);
     mid(x + w / 2, 249, short(m.name, w - 6), o.on === m.id || h ? CR : OR); mid(x + w / 2, 257, short(className(m), w - 6), DIM);
-    if (m.points > 0) { rect(x + 53, 243, 1, 5, GOLD); rect(x + 51, 245, 5, 1, GOLD); }
+    if (m.points > 0 || m.raise > 0) { rect(x + 53, 243, 1, 5, GOLD); rect(x + 51, 245, 5, 1, GOLD); }
     button(x, 232, w, 35, () => { SFX.tick(); (o.pick || (q => G.character(q.id)))(m); }, { member: m.id });
   }
   const over = !o.quiet && S.party.find(m => m.id === ui.tip?.member);
@@ -310,7 +310,7 @@ export function drawParty(G, o = {}) {
     panel(x, 202, w, 26, '#a88654'); text(x + 7, 206, a, OR); text(x + 7, 216, b);
   }
   icon('gold', 262, 235); text(279, 238, S.gold); icon('potion', 262, 251); text(279, 254, S.potions);
-  const p = S.party.reduce((n, m) => n + (m.points || 0), 0);
+  const p = S.party.reduce((n, m) => n + (m.points || 0) + (m.raise || 0), 0);
   if (p && !o.button && Math.floor(ui.now / 350) % 2) rect(315, 231, 72, 25, GOLD);
   const B = o.button || { n: 'Talents', f: () => { SFX.tick(); G.party(true); } };
   wideButton(316, 232, 70, B.n, B.f);

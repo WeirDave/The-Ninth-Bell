@@ -3,7 +3,7 @@ import { Fight, ABIL, GEAR, placeOf, SPELLBOOK, rng, diceOf, written, usesOf, fl
 import { WEAPONS, armed, armsOf, kitOf, weaponOf } from './weapons.js';
 import { COST, FOES, RISEN } from './foes.js';
 import { TALENTS, TREE, cost, before, bar, renew } from './talents.js';
-import { stats, grant, recruits, guessLeaning, leaningOf, slots, wears } from './party.js';
+import { stats, grant, recruits, guessLeaning, leaningOf, slots, wears, raisesBy, RAISE_TO } from './party.js';
 import { isA } from './classes.js';
 import { makeLevel, addLantern, place, doorIn } from './dungeon.js';
 import { makeLock } from './locks.js';
@@ -150,9 +150,19 @@ export function apply(S, fx, who = S.party[0]) {
 }
 const room = S => S.party.flatMap(m => ['w', 'a'].filter(s => m.plus[s] < TOP).map(s => [m.id, s]));
 export function give(S, k, id) { const m = id ? member(S, id) : pick(S, S.party.filter(q => canWear(q, k))); if (!m) { S.bag.push(k); return null; } wear(S, k, m); return m; }
+/** The numbers that a level can change. */
+const marks = m => { const F = full(m); return { level: m.level, max: F.max, thac0: handles(m).thac0, sv: F.sv, raise: m.raise || 0 }; };
+/** Writes down what somebody has gained, so that it can be shown, however long that takes. Two gains before anybody looks become one. */
+function noted(S, m, was) {
+  const L = S.rises ||= [], old = L.find(q => q.id === m.id), now = marks(m);
+  if (old) { old.to = now; old.points += now.level - was.level; } else L.push({ id: m.id, from: was, to: now, points: now.level - was.level });
+}
+/** The next person whose new level has not been looked at yet, or undefined. */
+export const riseOf = S => S.rises?.find(q => member(S, q.id));
+export function seen(S) { const q = riseOf(S); if (!q) return false; S.rises = S.rises.filter(o => o !== q && member(S, o.id)); return true; }
 /** Experience for everybody. Returns a line for each level that was reached, with everybody who reached it. */
 export function learnt(S, xp) {
-  const up = S.party.filter(m => grant(m, xp, () => dice(S))), levels = [...new Set(up.map(m => m.level))];
+  const up = S.party.filter(m => { const was = marks(m); if (!grant(m, xp, () => dice(S))) return false; noted(S, m, was); return true; }), levels = [...new Set(up.map(m => m.level))];
   return levels.map(n => {
     const L = up.filter(m => m.level === n).map(m => m.name); if (L.length > 2 && L.length === S.party.length) return `Everybody reaches level ${n}.`;
     return L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L.at(-1)} reach level ${n}.` : `${L[0]} reaches level ${n}.`;
@@ -207,7 +217,7 @@ function foundAt(S, r) {
 export const moveOn = S => { delete S.flags.pellno; delete S.flags.lesson; };
 export function won(S, F) {
   const r = roomOf(S), had = F.heroes.reduce((n, h) => n + (h.down ? 0 : h.hp), 0), slain = F.units.filter(u => u.side === 'foe' && u.dead).length; for (const h of F.heroes) {
-    const m = member(S, h.kind); m.hp = h.down ? Math.ceil(h.max * .3) : h.hp; if (h.down) S.tally.fell++; else mend(m, Math.ceil(h.max * .2)); m.fresh = [];
+    const m = member(S, h.kind); m.hp = h.down ? Math.ceil(h.max * .3) : h.hp; if (h.down) S.tally.fell++; else mend(m, Math.ceil(h.max * .2)); m.fresh = []; m.raised = [];
     // What the next fight was given on top goes first. A fight saved before version 3.38.0 has no `had`, and costs nothing.
     for (const k in h.had || {}) { const n = h.had[k] - h.uses[k] - (ABIL[k].sp ? S.next.casts || 0 : 0); if (n > 0) (m.spent ||= {})[k] = (m.spent[k] || 0) + n; }
     // Half of what was shot or thrown is found again between the bones.
@@ -294,6 +304,11 @@ export function unlearn(S, id, t) {
   const m = member(S, id); if (!m?.fresh.includes(t)) return false; const L = m.talents.filter(q => q !== t); if (L.some(q => before(q, m.cls).length && !before(q, m.cls).some(b => L.includes(b)))) return false;
   m.talents = L; m.fresh = m.fresh.filter(q => q !== t); m.points += cost(t, m.cls); mend(m, 0); m.spells = m.spells.slice(0, slots(m) || m.spells.length); return true;
 }
+/** Spends an ability point. Like a talent, it can be taken back until the next fight is won. */
+export function raise(S, id, k) { const m = member(S, id); if (!m || !(m.raise > 0) || !(m.ab[k] < RAISE_TO)) return false; const was = maxOf(m); m.raise--; m.ab[k]++; (m.raised ||= []).push(k); if (m.hp > 0) m.hp += maxOf(m) - was; return true; }
+export function lower(S, id, k) { const m = member(S, id), i = m?.raised?.indexOf(k) ?? -1; if (i < 0) return false; const was = maxOf(m); m.raised.splice(i, 1); m.raise++; m.ab[k]--; if (m.hp > 0) m.hp = Math.max(1, m.hp + maxOf(m) - was); return true; }
+export const canRaise = m => m.raise > 0 && Object.values(m.ab).some(v => v < RAISE_TO);
+export const canGrow = S => canLearn(S) || S.party.some(canRaise);
 export const canLearn = S => S.party.some(m => TREE[m.cls].flat().some(t => !why(m, t)));
 
 /** A game read back from a save, or null if it cannot be used. Anything a later version adds must get its default here. */
@@ -301,7 +316,7 @@ export function load(text) {
   try {
     const S = JSON.parse(text); if (!S || S.v !== 3 || !S.party?.length || !S.levels) return null;
     S.next ||= {}; S.flags ||= {}; S.heard ||= {}; S.offers ||= []; S.told ||= []; for (const m of S.party) { m.finds = m.finds.filter(k => GEAR[k]); }
-    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { Object.assign(m, renew(m.talents, m.fresh)); m.wep = weaponOf(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
+    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { Object.assign(m, renew(m.talents, m.fresh)); m.raise ??= raisesBy(m.level); m.raised ||= []; m.wep = weaponOf(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
     for (const u of S.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents;
     // Before version 3.11.0 boots and slippers could be worn together. The second pair goes into the bag.
     S.bag = (S.bag || []).filter(k => GEAR[k]); for (const m of S.party) for (const k of m.finds.filter((q, i, L) => L.findIndex(z => placeOf(z) === placeOf(q)) < i)) { m.finds.splice(m.finds.lastIndexOf(k), 1); S.bag.push(k); }
