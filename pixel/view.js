@@ -12,9 +12,10 @@ import { CLASSES } from './party.js';
 import { sheet, openSheet, sheetKey } from './character.js';
 import { SFX, sound, wake } from './sound.js';
 import { drawScreen, drawTitle, tree, opt, keepOpt } from './screens.js';
+import { OX, OY, rise, spot, diamond, survey } from './ground.js';
 
 // ---------- the room: drawn once, and again whenever the fires change
-const OX = 232, OY = 62; const spot = (x, y, h = 0) => [OX + (x - y) * 16, OY + (x + y) * 8 + 8 - h], hAt = (x, y) => { const X = clamp(Math.round(x), 0, GW - 1), Y = clamp(Math.round(y), 0, GH - 1); return F.h[Y][X]; };
+const hAt = (x, y) => { const X = clamp(Math.round(x), 0, GW - 1), Y = clamp(Math.round(y), 0, GH - 1); return F.h[Y][X]; };
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - .47); let lamps = [];
 function light(x, y) { let r = .4, b = .42, c = .6; for (const [lx, ly, R, p, q, s] of lamps) { const d = Math.hypot(x - lx, (y - ly) * 1.7) / R / 1.6; if (d < 1) { const k = (1 - d) ** 1.6; r += p * k; b += q * k; c += s * k; } } const m = Math.min(1, 1.5 / Math.max(r, b, c)), k = BAYER[(y & 3) * 4 + (x & 3)] * .7 + .5; return [Math.floor(r * m * 7 + k) / 7, Math.floor(b * m * 7 + k) / 7, Math.floor(c * m * 7 + k) / 7]; }
 class Buf {
@@ -25,7 +26,7 @@ class Buf {
 }
 /** Each area has its own stone and its own light. */
 const LOOK = { undercroft: { stone: ['6b6470', '655e6c', '716a74', '605a68'].map(hex), wall: '676070', torch: [.95, .58, .28] }, ossuary: { stone: ['7a7466', '726c60', '80796a', '6a6458'].map(hex), wall: '8a8270', torch: [.62, .74, .5] }, foundry: { stone: ['5c5458', '564e52', '64585a', '4e484e'].map(hex), wall: '6a4a42', torch: [1.1, .5, .18] } };
-let STONE = LOOK.undercroft.stone; const diamond = []; for (let j = 0; j < 16; j++) { const w = j < 8 ? (j + 1) * 2 : (16 - j) * 2; for (let i = -w; i < w; i++) diamond.push([i, j, w]); }
+let STONE = LOOK.undercroft.stone;
 let room = null; const WALL = 42;
 function drawRoom(props, surf) {
   const seed = F.seed, B = new Buf(0, 0, W, H), R = rng(seed + 7), wp = (s, u, v) => [s === 'r' ? OX + u : OX - 1 - u, OY + (u >> 1) - v], L = LOOK[F.where] || LOOK.undercroft, ways = (F.ways || [F.door]).map(([x, y]) => x <= 0 ? ['l', y * 16 - 1] : y <= 0 ? ['r', x * 16 - 1] : null).filter(Boolean); STONE = L.stone;
@@ -37,22 +38,24 @@ function drawRoom(props, surf) {
   decor.forEach(([s, u, r]) => { if (r < .4) { arch(s, u - 5, 11, 27, 12); const [x, y] = wp(s, u, 13); for (const [i, j, c] of [[-3, -5, 0], [-2, -5, 0], [-1, -5, 0], [0, -5, 0], [1, -5, 0], [-3, -4, 0], [-2, -4, 1], [-1, -4, 0], [0, -4, 1], [1, -4, 0], [-3, -3, 0], [-2, -3, 0], [-1, -3, 1], [0, -3, 0], [1, -3, 0], [-2, -2, 0], [-1, -2, 0], [0, -2, 0]]) B.px(x + i, y + j, c ? [24, 18, 28] : hex('c8bc9c')); } else for (let i = 0; i < 12; i++) for (let v = 13 - Math.floor(5.5 - Math.abs(i - 5.5)); v < 36; v++) { const q = Math.abs(i - 5.5), bell = (q < 1 && v >= 28 && v < 31) || (q < 2 && v >= 24 && v < 28) || (q < 3 && v >= 21 && v < 24) || (q < 1 && v === 19); B.lit(...wp(s, u - 6 + i, v), hex(bell || i < 2 || i > 9 ? 'd0a040' : '8a2430'), i % 4 ? 1 : .8); } });
   for (let s = 0; s < GW + GH; s++) for (let x = 0; x < GW; x++) { const y = s - x; if (y >= 0 && y < GH) tile(B, x, y, F.h[y][x], surf[[x, y]]); }
   const P = []; for (const k in props) { const [x, y] = k.split(',').map(Number), p = prop(props[k], x, y); if (p) P.push({ ...p, x, y, k: props[k] }); }
-  room = { floor: B.done(), props: P, torches: torches.map(([s, u]) => wp(s, u, 18)), surf, key: roomKey(props, surf) };
+  room = { floor: B.done(), props: P, torches: torches.map(([s, u]) => wp(s, u, 18)), surf, seen: survey(F.h, W, H), veils: {}, key: roomKey(props, surf) };
 }
 const roomKey = (p, s) => Object.keys(p).join('|') + '/' + Object.entries(s).map(([k, v]) => k + v.k).join('|');
 function tile(B, x, y, h, s) {
   const [a, m] = spot(x, y, h), b = m - 8, r = rng(x * 3100 + y * 77 + F.seed); let base = STONE[Math.floor(r() * 4)]; if (h) base = base.map(v => v + (h > 8 ? 34 : 18)); const split = r() < .35;
-  for (const [i, j, w] of diamond) { const q = r(); B.lit(a + i, b + j, base, i < -w + 2 || i >= w - 2 ? (j < 8 ? 1.16 : .62) : split && Math.abs(i - (j - 8) * 2) < 2 ? .72 : q < .05 ? .86 : q < .08 ? 1.12 : 1); }
+  // The far side of a ledge faces away, so a bright rim is all that shows the drop there.
+  const rim = (X, Y) => { const n = F.h[Y]?.[X] ?? h; return n < h ? h - n > 8 ? 2.1 : 1.65 : 1.16; }, far = [rim(x - 1, y), rim(x, y - 1)];
+  for (const [i, j, w] of diamond) { const q = r(); B.lit(a + i, b + j, base, i < -w + 2 || i >= w - 2 ? (j < 8 ? far[i < 0 ? 0 : 1] : .62) : split && Math.abs(i - (j - 8) * 2) < 2 ? .72 : q < .05 ? .86 : q < .08 ? 1.12 : 1); }
   if (r() < .3) { let X = a - 7 + Math.floor(r() * 12), Y = b + 4 + Math.floor(r() * 6); for (let k = 0; k < 6; k++) { B.lit(X, Y, base, .55); X += r() < .33 ? -1 : 1; Y += r() < .4 ? 1 : 0; } } if (r() < .2) for (let k = 0; k < 14; k++) B.lit(a - 9 + r() * 18, b + 5 + r() * 6, hex('4f6a4a'));
   if (s?.k === 'grease') for (const [i, j] of diamond) { const q = Math.sin(i * .5 + x * 2) + Math.cos(j * .9 + y); if (q > -.9) B.lit(a + i, b + j, q > 1.1 ? hex('d8e070') : hex('6f7a34'), 1.1); } if (s?.k === 'fire') for (const [i, j] of diamond) if ((i + j * 3) % 5) B.lit(a + i, b + j, hex('3a2018')); 
-  for (const [f, nx, ny] of [['l', x, y + 1], ['r', x + 1, y]]) { const n = nx < GW && ny < GH ? F.h[ny][nx] : -9; for (let d = 0; d < h - n; d++) for (let i = 0; i < 16; i++) { let q = f === 'l' ? .52 : .7; if (d === 0) q *= 2; if (d % 6 === 5 || (i + Math.floor(d / 6) * 8 + x * 5) % 16 === 0) q *= .6; if (n < 0 && d > h) q *= Math.max(.2, 1 - (d - h) / 10); B.lit(f === 'l' ? a - 16 + i : a + i, b + 9 + (f === 'l' ? i >> 1 : (15 - i) >> 1) + d, base, q); } }
+  for (const [f, nx, ny] of [['l', x, y + 1], ['r', x + 1, y]]) { const z = rise(h), n = nx < GW && ny < GH ? rise(F.h[ny][nx]) : -9; for (let d = 0; d < z - n; d++) for (let i = 0; i < 16; i++) { let q = f === 'l' ? .52 : .7; if (d === 0) q *= 2; if (d % 6 === 5 || (i + Math.floor(d / 6) * 8 + x * 5) % 16 === 0) q *= .6; if (n < 0 && d > z) q *= Math.max(.2, 1 - (d - z) / 10); B.lit(f === 'l' ? a - 16 + i : a + i, b + 9 + (f === 'l' ? i >> 1 : (15 - i) >> 1) + d, base, q); } }
 }
 function block(B, x0, y0, x1, y1, h, c, z, m = 1) {
   const s = (x, y) => [OX + (x - y) * 16, OY + (x + y) * 8 - z - h], A = s(x0, y0), R = s(x1, y0), C = s(x1, y1), L = s(x0, y1); c = hex(c);
   for (let X = Math.ceil(L[0]); X <= R[0]; X++) { const lo = Math.floor(X < C[0] ? L[1] + (X - L[0]) / 2 : C[1] - (X - C[0]) / 2), hi = Math.ceil(X < A[0] ? L[1] - (X - L[0]) / 2 : A[1] + (X - A[0]) / 2); for (let Y = hi; Y <= lo; Y++) B.lit(X, Y, c, (Y >= lo - 1 || Y <= hi ? 1.4 : 1.15) * m); for (let k = 1; k <= h; k++) B.lit(X, lo + k, c, (X < C[0] ? .6 : .82) * (k === 2 ? .75 : k >= h - 1 ? .7 : X % 9 === 0 && k > 2 ? .75 : 1) * m); }
 }
 function prop(k, x, y) {
-  const h = F.h[y][x], [a, b] = spot(x, y, h), B = new Buf(a - 36, b - 62, 72, 90);
+  const h = rise(F.h[y][x]), [a, b] = spot(x, y, F.h[y][x]), B = new Buf(a - 36, b - 62, 72, 90);
   if (k === 'pillar') { block(B, x + .14, y + .14, x + .86, y + .86, 5, '7c7480', h); for (let i = -7; i <= 7; i++) { const s = .55 + .65 * Math.sin((i + 7) / 14 * 2.83 + .1); for (let v = 5; v < 44; v++) B.lit(a + i, b + Math.round(2.5 * Math.sqrt(1 - (i / 8) ** 2)) - v, hex('847c88'), s * (i === -4 || i === 0 || i === 4 ? .72 : 1) * (v === 24 ? .6 : 1)); } block(B, x + .1, y + .1, x + .9, y + .9, 6, '8c8490', h + 42); }
   else if (k === 'tombx' || k === 'tomby') { const w = k === 'tombx' ? 2 : 1, d = 3 - w; block(B, x + .12, y + .12, x + w - .12, y + d - .12, 9, '8a8078', h); block(B, x + .04, y + .04, x + w - .04, y + d - .04, 3, 'a89c8c', h + 9); const [p, q] = [a + (w - 1) * 8 - (d - 1) * 8, b + 4 - 12]; const n = w > 1 ? 1 : -1; for (let i = -7; i < 8; i++) B.lit(p + i, q + n * i / 2, hex('5c5450')); for (let i = -3; i < 4; i++) B.lit(p + i - n * 3, q - n * i / 2 - 1.5, hex('5c5450')); return { c: B.done(), px: B.x, py: B.y, sort: x + y + .6 }; }
   else if (k === 'tomb2') return null;
@@ -151,10 +154,9 @@ const bossName = () => F.units.find(u => u.boss)?.name || 'The master of this pl
 try { R = Run.load(localStorage.getItem(KEYS.run)); S = Saga.load(localStorage.getItem(KEYS.saga)); outfit(); } catch (e) { console.error(e); /* a private window has no saves */ }
 
 // ---------- what is under the pointer
-function tileAt(px, py) { for (const h of [16, 8, 0]) { const a = (px - OX) / 16, b = (py - OY + h) / 8, x = Math.floor((a + b) / 2), y = Math.floor((b - a) / 2); if (x >= 0 && y >= 0 && x < GW && y < GH && F.h[y][x] === h) return [x, y]; } return null; }
 function under(px, py) {
   const L = Object.values(V).filter(v => !v.u.dead).sort((a, b) => b.x + b.y - a.x - a.y); for (const v of L) { const [x, y] = foot(v); if (Math.abs(px - x) <= 7 && py <= y + 3 && py >= y - (v.u.down ? 6 : 20)) return [v.u.x, v.u.y]; }
-  const [bx, by] = spot(F.bell.x, F.bell.y, 16); if (Math.abs(px - bx) < 9 && py < by + 4 && py > by - 16) return [F.bell.x, F.bell.y]; return tileAt(px, py);
+  const [bx, by] = spot(F.bell.x, F.bell.y, 16); if (Math.abs(px - bx) < 9 && py < by + 4 && py > by - 16) return [F.bell.x, F.bell.y]; return room.seen.at(px, py);
 }
 /** Works out what a click on a square would do, for the picture and for the click itself. */
 function consider(x, y, what = ab) {
@@ -176,9 +178,13 @@ const choose = (k, atOnce = false) => { if (busy || !sel) return; const why = F.
 const pickHero = h => { if (!h.down) { sel = h; ab = null; armed = ''; SFX.tick(); } };
 
 // ---------- drawing a fight
-const edge = (x, y, h, side, c) => { const [a, m] = spot(x, y, h), b = m - 8; for (let i = 0; i < 8; i++) { const [X, Y] = side === 0 ? [a + i * 2, b + i] : side === 1 ? [a + 14 - i * 2, b + 8 + i] : side === 2 ? [a - 16 + i * 2, b + 8 + i] : [a - 2 - i * 2, b + i]; rect(X, Y, 2, 1, c); } };
-const veils = {}; function veil(c) { if (!veils[c]) { const q = veils[c] = canvas(32, 16), z = q.getContext('2d'); z.fillStyle = c; for (const [i, j] of diamond) { z.globalAlpha = (i >> 1) + j & 1 ? .4 : .2; z.fillRect(i + 16, j, 1, 1); } } return veils[c]; }
-function area(L, c, line) { const S = new Set(L.map(p => p.join())); for (const [x, y] of L) { const h = F.h[y][x], [a, m] = spot(x, y, h); g.drawImage(veil(c), a - 16, m - 8); for (const [s, X, Y] of [[0, x, y - 1], [1, x + 1, y], [2, x, y + 1], [3, x - 1, y]]) if (!S.has([X, Y].join())) edge(x, y, h, s, line); } }
+const edge = (x, y, h, side, c) => { const [a, m] = spot(x, y, h), b = m - 8; for (let i = 0; i < 8; i++) { const [X, Y] = side === 0 ? [a + i * 2, b + i] : side === 1 ? [a + 14 - i * 2, b + 8 + i] : side === 2 ? [a - 16 + i * 2, b + 8 + i] : [a - 2 - i * 2, b + i]; if (room.seen.shows(x, y, X, Y)) rect(X, Y, 2, 1, c); } };
+/** The colour over one square, without the part of it that a ledge in front covers. */
+function veil(c, x, y, a, b) {
+  const k = [c, x, y].join(); if (room.veils[k]) return room.veils[k]; const q = room.veils[k] = canvas(32, 16), z = q.getContext('2d'); z.fillStyle = c;
+  for (const [i, j] of diamond) if (room.seen.shows(x, y, a + i, b + j)) { z.globalAlpha = (i >> 1) + j & 1 ? .4 : .2; z.fillRect(i + 16, j, 1, 1); } return q;
+}
+function area(L, c, line) { const S = new Set(L.map(p => p.join())); for (const [x, y] of L) { const h = F.h[y][x], [a, m] = spot(x, y, h); g.drawImage(veil(c, x, y, a, m - 8), a - 16, m - 8); for (const [s, X, Y] of [[0, x, y - 1], [1, x + 1, y], [2, x, y + 1], [3, x - 1, y]]) if (!S.has([X, Y].join())) edge(x, y, h, s, line); } }
 const FACES = { hero: BLUE, foe: RED };
 function shieldAt(x, y, full, c = '#9fd0ff') { rect(x - 1, y - 1, 7, 7, '#0c0912'); ['11111', '11111', '11111', '01110', '00100'].forEach((r, j) => [...r].forEach((q, i) => { if (q === '1') rect(x + i, y + j, 1, 1, full || i < 3 ? c : '#34425c'); })); }
 function drawUnit(v) {
