@@ -7,6 +7,7 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 ## The game
 
 - **P2 — A layout for phones.** The game fits a phone held sideways, but the buttons are small and nothing zooms. It has not been tried on a real phone.
+- **P2 — A d20 that is seen to roll.** When a choice in a scene can go well or badly, a large twenty-sided die tumbles across the screen and lands on a number before the outcome is told. Every chance in `pixel/story.js` is a multiple of 5, so each is already an exact roll on a d20 (75 is 6 or more) and the odds need not change. The number needed is not shown before the choice is made. A click skips the roll. Attacks in fights could use a smaller die later.
 - **P3 — More spells, enemies and events.** Bring over the rest of the spells of the 3D version. Clerics could then choose their prayers as mages choose their spells.
 - **P3 — Something that lasts between games.** At present only the number of games begun and finished is kept.
 - **P3 — Companions with stories of their own.** People for hire have a line about themselves and short remarks on the way, but no quests.
