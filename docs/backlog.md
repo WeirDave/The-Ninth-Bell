@@ -16,7 +16,8 @@ These six were asked for in the 3D version and were not carried over when the pi
 - **P1 — The sound of coins when something is sold.**
 
 - **P2 — A layout for phones.** The game fits a phone held sideways, but the buttons are small and nothing zooms. It has not been tried on a real phone.
-- **P2 — Classic rules that are still missing.** Saving throws are a percentage without a die that can be seen, and one number covers every kind of danger, where the classic rules have five. Enemies never lose their nerve: a morale roll with two six-sided dice, when half of them have fallen, would let some of them flee. Who moves first is rolled once for each fight and not for each round. Decide which of these make the game better before building them.
+- **P1 — Saving throws that can be seen.** Decided: a twenty-sided die is shown for each saving throw, with the five classic kinds in place of one number for every danger.
+- **P1 — Enemies that lose their nerve.** Decided: a morale roll with two six-sided dice when half of them have fallen, after which some of them flee. Rolling every round for who moves first was considered and left out, because it slows every fight down.
 - **P3 — More enemies and events.**
 - **P3 — Something that lasts between games.** At present only the number of games begun and finished is kept.
 - **P3 — Companions with stories of their own.** People for hire have a line about themselves and short remarks on the way, but no quests.
