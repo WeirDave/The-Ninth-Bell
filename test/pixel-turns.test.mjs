@@ -46,7 +46,7 @@ test('whoever has ended the turn can be chosen again and act after all', () => {
   assert.ok(Fight.from(JSON.parse(JSON.stringify(f))).heroes[0].acted, 'and it is kept in a saved fight');
 });
 test('"Move" has its own place in front of every row of buttons', () => {
-  for (let n = 4; n <= 12; n++) for (const b of barAt(n)) { assert.ok(b.x >= MOVE_AT.x + MOVE_AT.w && b.x + b.w <= 416, String(n)); assert.notEqual(b.key, MOVE_AT.key); assert.ok(b.w >= 21, 'wide enough for a picture'); }
+  for (let n = 4; n <= 15; n++) for (const b of barAt(n)) { assert.ok(b.x >= MOVE_AT.x + MOVE_AT.w && b.x + b.w <= 416, String(n)); assert.notEqual(b.key, MOVE_AT.key); assert.ok(b.w >= 21, 'wide enough for a picture'); }
 });
 test('a click on a barrel walks up to it and kicks it, and ends the turn like any action', async () => {
   await begin(); B.F.props['3,4'] = 'barrel'; await pick('wren'); const w = who('wren'); w.y = 4; for (const h of B.F.heroes) if (h !== w && h.y === 4) h.y = 8; await frame(2);

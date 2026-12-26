@@ -1,9 +1,9 @@
 // A game: the party, the town, the levels made so far, and what every step of it does to them. Plain data and no drawing.
-import { Fight, ABIL, GEAR, placeOf, roomIn, SPELLBOOK, rng, diceOf, written, usesOf, flatten } from './rules.js';
+import { Fight, ABIL, GEAR, placeOf, roomIn, SPELLBOOK, PRAYERBOOK, CANTRIPS, rng, diceOf, written, usesOf, flatten } from './rules.js';
 import { WEAPONS, armed, armsOf, kitOf, weaponOf } from './weapons.js';
 import { COST, FOES, RISEN } from './foes.js';
 import { TALENTS, TREE, cost, before, bar, renew } from './talents.js';
-import { stats, grant, recruits, guessLeaning, leaningOf, slots, wears, raisesBy, quickest, RAISE_TO } from './party.js';
+import { stats, grant, recruits, guessLeaning, leaningOf, slots, praying, chooses, wears, raisesBy, quickest, RAISE_TO } from './party.js';
 import { isA } from './classes.js';
 import { makeLevel, addLantern, place, doorIn } from './dungeon.js';
 import { makeLock } from './locks.js';
@@ -187,7 +187,7 @@ export const roomOf = S => S.levels[S.depth].rooms.find(r => r.id === S.enc?.roo
 export function meetRoom(S, id, door) { S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } }; S.stage = 'prep'; const b = roomOf(S).kind === 'boss' && bossAt(S.depth); if (b && !S.told.includes(b)) { S.told.push(b); return speak(S, b + ':before'); } return true; }
 /** Leaves without fighting, back where the party stood. */
 export function stepBack(S, at) { S.enc = null; S.stage = 'walk'; if (at) S.pos = at; return true; }
-export { slots };
+export { slots, praying };
 export const growOf = S => (1 + .09 * Math.max(0, S.depth - 2)) * (.55 + .15 * Math.min(3, S.party.length - 1));
 /** Where everybody stands in a room, coming in by one of its doors. The same from the hall and in the fight, so that what was seen is what is met. */
 export const placesIn = (S, r, door) => place(r.floor, doorIn(r, door), r.pack, rng(S.seed + S.depth * 1000 + r.x * 77 + r.y * 7 + r.doors.indexOf(door)), r.doors.map(d => doorIn(r, d)));
@@ -203,7 +203,7 @@ export function battle(S, begin = true) {
   const party = S.party.map(m => {
     const F = full(m); return {
       kind: m.id, name: m.name, cls: m.cls, race: m.race, hp: Math.min(m.hp, F.max), max: F.max, ac: F.ac, thac0: F.thac0, sv: F.sv, mv: F.mv, hit: F.hit, plus: F.dmg, arc: F.arc, pow: F.pow,
-      pray: F.heal || 0, kit: kitOf(m.cls, m.wep), arms: armsOf(m.cls, m.wep), spells: m.spells.filter(k => SPELLBOOK.includes(k)).slice(0, slots(m)), tal: m.talents, finds: m.finds, spent: { ...m.spent }, ...(stockOf(m) ? { shots: stockOf(m).left, quiver: stockOf(m).left } : {}),
+      pray: F.heal || 0, kit: kitOf(m.cls, m.wep, m), cantrip: m.cantrip, prayers: prayersOf(m), arms: armsOf(m.cls, m.wep), spells: spellsOf(m), tal: m.talents, finds: m.finds, spent: { ...m.spent }, ...(stockOf(m) ? { shots: stockOf(m).left, quiver: stockOf(m).left } : {}),
     };
   });
   const F = new Fight({
@@ -305,24 +305,27 @@ export function camp(S) {
   if (S.stage !== 'camp' || !(S.camps > 0)) return false;
   S.camps--; for (const m of S.party) if (m.hp > 0) m.hp = maxOf(m); S.stage = 'walk'; rested(S); return true;
 }
+/** The spells and the prayers that somebody has ready, as often as each was chosen. */
+export const spellsOf = m => m.spells.filter(k => SPELLBOOK.includes(k)).slice(0, slots(m));
+export const prayersOf = m => (m.prayers || []).slice(0, praying(m));
 /** Everything that somebody can use only so often between two rests: { k, n, left }. */
-export const castsLeft = m => [...new Set([...kitOf(m.cls, m.wep), ...m.spells.filter(k => SPELLBOOK.includes(k)).slice(0, slots(m)), ...m.talents.map(t => TALENTS[t].ab)])].filter(k => ABIL[k]?.uses)
-  .map(k => { const n = usesOf(k, m.spells, m.finds, m.talents); return { k, n, left: Math.max(0, n - (m.spent?.[k] || 0)) }; });
+export const castsLeft = m => [...new Set([...kitOf(m.cls, m.wep, m), ...spellsOf(m), ...m.talents.map(t => TALENTS[t].ab)])].filter(k => ABIL[k]?.uses)
+  .map(k => { const n = usesOf(k, [...spellsOf(m), ...prayersOf(m)], m.finds, m.talents); return { k, n, left: Math.max(0, n - (m.spent?.[k] || 0)) }; });
 /** What somebody has to shoot or throw until the next rest, as { ammo, n, left }, or null. `m.shot` is how many are gone. */
 export function stockOf(m) { const k = armsOf(m.cls, m.wep).far, W = k && armed(k); return W ? { ammo: W.ammo, n: W.carry, left: Math.max(0, W.carry - (m.shot || 0)) } : null; }
 /** Whoever has only a third of it left, or less. */
 export const shortOf = S => S.party.filter(m => { const Q = stockOf(m); return Q && Q.left * 3 <= Q.n; });
 /** Whoever has used up a spell or a prayer, which only a rest brings back. */
 export const wearyOf = S => S.party.filter(m => castsLeft(m).some(q => q.left < q.n));
-/** Mages choose their spells when the party has rested, in a camp or at the inn, and at no other time. */
-export const magesOf = S => S.party.filter(m => isA(m, 'mage'));
-function rested(S) { for (const m of S.party) { m.spent = {}; m.shot = 0; } if (magesOf(S).length) S.stage = 'spells'; }
+/** Mages choose their spells and clerics their prayers when the party has rested, in a camp or at the inn, and at no other time. */
+export const magesOf = S => S.party.filter(m => isA(m, 'mage')), choosersOf = S => S.party.filter(m => isA(m, 'mage', 'cleric'));
+function rested(S) { for (const m of S.party) { m.spent = {}; m.shot = 0; } if (choosersOf(S).length) S.stage = 'spells'; }
 /** What a bed at the inn costs each person. */
 export const BED = 3;
 /** The price of a night for everybody. A party that cannot pay it sleeps for nothing, or it could be left without spells and without a way to earn. */
 export const nightCost = S => { const n = BED * S.party.length; return S.gold < n ? 0 : n; };
 /** Whether a night would change anything. */
-export const tired = S => !!(wearyOf(S).length || magesOf(S).length || S.party.some(m => m.shot > 0));
+export const tired = S => !!(wearyOf(S).length || choosersOf(S).length || S.party.some(m => m.shot > 0));
 /** A night at the inn. Wounds are left to the chapel. */
 export function sleep(S) { if (S.stage !== 'town') return false; S.gold -= nightCost(S); rested(S); return true; }
 export function wake(S) { if (S.stage !== 'spells') return false; S.stage = S.depth ? 'walk' : 'town'; delete S.first; return true; }
@@ -346,7 +349,7 @@ export function load(text) {
   try {
     const S = JSON.parse(text); if (!S || S.v !== 3 || !S.party?.length || !S.levels) return null;
     S.next ||= {}; S.flags ||= {}; S.heard ||= {}; S.offers ||= []; S.told ||= []; for (const m of S.party) { m.finds = m.finds.filter(k => GEAR[k]); }
-    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { Object.assign(m, renew(m.talents, m.fresh)); m.raise ??= raisesBy(m.level); m.raised ||= []; m.wep = weaponOf(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
+    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { Object.assign(m, renew(m.talents, m.fresh)); m.raise ??= raisesBy(m.level); m.raised ||= []; m.wep = weaponOf(m); if (!CANTRIPS.includes(m.cantrip)) delete m.cantrip; if (m.prayers) m.prayers = m.prayers.filter(k => PRAYERBOOK.includes(k)); /* before there was a choice, everybody had the same */ chooses(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
     for (const u of S.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents;
     // Before version 3.11.0 boots and slippers could be worn together. The second pair goes into the bag.
     S.bag = (S.bag || []).filter(k => GEAR[k]); for (const m of S.party) for (const k of m.finds.filter((q, i, L) => L.slice(0, i).filter(z => placeOf(z) === placeOf(q)).length >= roomIn(placeOf(q)))) { m.finds.splice(m.finds.lastIndexOf(k), 1); S.bag.push(k); }

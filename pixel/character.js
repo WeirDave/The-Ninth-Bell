@@ -138,7 +138,7 @@ function about(S, m, tip, fight) {
     return [o.name, act ? 'Nothing is worn here, but the party has something that fits.' : `Nothing is worn here, and the party has nothing for it that ${m.name} can use.`, DIM, act];
   }
   if (fight) return ['Nothing can be exchanged during a fight.', touch ? 'Tap anything to read what it is.' : 'Point at anything to read what it is.'];
-  const Q = stockOf(m), A = [...castsLeft(m).map(q => ({ ...q, s: ABIL[q.k].n })), ...(Q ? [{ ...Q, s: Q.ammo[0].toUpperCase() + Q.ammo.slice(1) }] : [])].map(q => [q.left < q.n, `${q.s} ${q.left} of ${q.n}`]);
+  const Q = stockOf(m), A = [...castsLeft(m).map(q => ({ ...q, s: ABIL[q.k].brief || ABIL[q.k].n })), ...(Q ? [{ ...Q, s: Q.ammo[0].toUpperCase() + Q.ammo.slice(1) }] : [])].map(q => [q.left < q.n, `${q.s} ${q.left} of ${q.n}`]);
   const C = castsLeft(m), K = [C.some(q => ABIL[q.k].sp) && 'spells', C.some(q => !ABIL[q.k].sp) && 'prayers', Q?.ammo].filter(Boolean);
   if (A.some(q => q[0])) return [`Available ${K.join(', ').replace(/, (?=[^,]*$)/, ' and ')} until the next rest:`, A.map(q => q[1]).join(', ') + '.', OR];
   return [touch ? 'Tap anything to read what it is.' : 'Point at anything to read what it is.', choosing !== null ? `${click} something in the list to put it on.` : `${click} a place to change what is worn there. Green numbers count what is in the bag.`];

@@ -1,5 +1,5 @@
 // Every screen but the fight: the title, the map and its stops, rewards, and the end of a run.
-import { ABIL, explain, castsOf, SPELLBOOK, GEAR, FOES, foeHp, sortOf } from './rules.js';
+import { ABIL, explain, castsOf, opensAt, FIRST_BOOK, GEAR, FOES, foeHp, sortOf } from './rules.js';
 import * as Run from './run.js';
 import { TREE, TALENTS, CLASS, named, whose, cost, before } from './talents.js';
 import { g, W, H, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, panel, sprite, icon, enlarged, headOf, palOf, worn, ui, inBox, button, wideButton, big, card, tray, wash, touch, short } from './draw.js';
@@ -104,22 +104,29 @@ let picked = null;
 export function foes(pack, x, y, small, depth) { const n = {}; for (const k of pack) n[k] = (n[k] || 0) + 1; for (const k in n) { const w = small ? 32 : 39; panel(x, y, w, small ? 20 : 27, RED, '#2c263a'); headOf(k, x + 1, y + (small ? 2 : 3), '', small ? 16 : 20); if (n[k] > 1) text(x + w - 14, y + (small ? 7 : 9), 'x' + n[k]); if (!small) button(x, y, w, 27, null, { kind: k, depth }); x += w + 3; } }
 const ABOUT = { ghoul: 'Fast, and its touch paralyses.', archer: 'Shoots from a distance, and dies easily up close.', guard: 'Well armoured. Push it, burn it, or use spells it must save against.', sworn: 'The only ones that Sleep works on.', skel: 'Weak alone. Dangerous in numbers.', prior: 'Strikes twice a turn, and marks a piece of floor that bursts a turn later. Do not stand there.' };
 let warned = '';
-/** The eight spells to choose from. A click takes one, as often as there is room, and "-" puts one back. `own` gives whoever is choosing. */
-export function spellCards(G, own, max, extra, top) {
-  const L = own().spells; SPELLBOOK.forEach((k, i) => {
-    const x = 24 + (i % 4) * 109, y = top + (i >> 2) * 30, n = L.filter(q => q === k).length, less = { x: x + 83, y: y + 12, w: 22, h: 15 }, out = n && inBox(less), h = !out && inBox({ x, y, w: 105, h: 27 }), c = castsOf(L, k, extra), some = n && c;
-    panel(x, y, 105, 27, some ? GOLD : h ? '#a88654' : '#5c4a46', some ? '#3a2430' : '#1a1524'); icon(k, x + 6, y + 7); text(x + 24, y + 6, ABIL[k].n, some ? CR : DIM); text(x + 24, y + 16, `${c} cast${c > 1 ? 's' : ''}`, some ? OR : '#6c6078');
-    button(x, y, 105, 27, () => { if (G.act(() => own().spells.length < max && !!own().spells.push(k))) SFX.tick(); }, { spell: k });
+/**
+ * What can be chosen: `book` in rows of four from `top` down. A click takes one, as often as there is room, and "-" puts one back. `own` gives whoever is choosing,
+ * `key` is the list of theirs that it goes into, `casts` tells how often one can be used, and `level` is the level of its owner. What opens later is grey and says when.
+ */
+export function spellCards(G, { own, key = 'spells', max, book, casts, top, level = 1, what = 'cast' }) {
+  const L = own()[key], small = k => tw(ABIL[k].n) > 79 && ABIL[k].brief || ABIL[k].n; book.forEach((k, i) => {
+    if (opensAt(k) > level) {
+      const x = 24 + (i % 4) * 109, y = top + (i >> 2) * 30; panel(x, y, 105, 27, inBox({ x, y, w: 105, h: 27 }) ? '#a88654' : '#3c3448', '#120f1a'); icon(k, x + 6, y + 7); rect(x + 2, y + 2, 101, 23, '#120f1a', .55);
+      text(x + 24, y + 6, small(k), '#8a7c90'); text(x + 24, y + 16, `From level ${opensAt(k)}`, '#8a7c90'); button(x, y, 105, 27, () => SFX.no(), { spell: k, shut: 1 }); return;
+    }
+    const x = 24 + (i % 4) * 109, y = top + (i >> 2) * 30, n = L.filter(q => q === k).length, less = { x: x + 83, y: y + 12, w: 22, h: 15 }, out = n && inBox(less), h = !out && inBox({ x, y, w: 105, h: 27 }), c = casts(k), some = n && c;
+    panel(x, y, 105, 27, some ? GOLD : h ? '#a88654' : '#5c4a46', some ? '#3a2430' : '#1a1524'); icon(k, x + 6, y + 7); text(x + 24, y + 6, small(k), some ? CR : DIM); text(x + 24, y + 16, `${c} ${what}${c > 1 ? 's' : ''}`, some ? OR : '#6c6078');
+    button(x, y, 105, 27, () => { if (G.act(() => own()[key].length < max && !!own()[key].push(k))) SFX.tick(); }, { spell: k });
     if (!n) return; panel(x + 89, y + 14, 13, 11, out ? GOLD : '#a88654', out ? '#7a3040' : '#5a2430'); rect(x + 93, y + 19, 5, 1, CR);
-    button(less.x, less.y, less.w, less.h, () => { if (G.act(() => { const S = own().spells, at = S.lastIndexOf(k); if (at < 0) return false; S.splice(at, 1); })) SFX.tick(); }, { less: k });
+    button(less.x, less.y, less.w, less.h, () => { if (G.act(() => { const S = own()[key], at = S.lastIndexOf(k); if (at < 0) return false; S.splice(at, 1); })) SFX.tick(); }, { less: k });
   });
 }
 /** What a click does to the spell that is pointed at. */
-export const spellHint = (tip, L, max) => tip.less ? `${touch ? 'Tap' : 'Click'} to put one back` : L.length >= max ? L.includes(tip.spell) ? 'No room for more' : 'Put another spell back first' : `${touch ? 'Tap' : 'Click'} to take it${L.includes(tip.spell) ? ' again' : ''}`;
+export const spellHint = (tip, L, max) => tip.shut ? `Opens at level ${opensAt(tip.spell)}` : tip.less ? `${touch ? 'Tap' : 'Click'} to put one back` : L.length >= max ? L.includes(tip.spell) ? 'No room for more' : 'Put another spell back first' : `${touch ? 'Tap' : 'Click'} to take it${L.includes(tip.spell) ? ' again' : ''}`;
 function drawPrep(G) {
   const R = G.R, n = Run.here(R), max = Run.slots(R), n5 = max === 5 ? 'five' : 'four', depth = n.depth + (R.next.dread ? 1 : 0), tip = ui.tip, few = R.spells.length < max, state = [n.seed, R.spells.length].join(), told = few && warned === state; wash(); top(R, Run.STOPS[n.k].n, Run.STOPS[n.k].d); button(4, 2, 40, 16, G.menu); text(24, 34, 'Waiting inside'); foes(n.pack, 24, 45, 0, depth);
   text(24, 78, `Choose ${n5} spells for Corvin`); right(W - 24, 78, `${R.spells.length} of ${max} chosen`, R.spells.length === max ? GREEN : OR); const more = (R.next.casts || 0) + (R.gear.includes('reader') ? 1 : 0);
-  spellCards(G, () => R, max, more, 88);
+  spellCards(G, { own: () => R, max, book: FIRST_BOOK, casts: k => castsOf(R.spells, k, more), top: 88 });
   panel(24, 149, 432, 50, '#5c4a46'); const pick = tip?.spell || tip?.less, t = pick ? [ABIL[pick].n, explain({ tal: R.talents, name: 'Corvin' }, pick)] : tip?.kind ? [`${FOES[tip.kind].name}: ${FOES[tip.kind].undead ? 'undead' : 'living'}, ${foeHp(tip.kind, depth)} hit points`, ABOUT[tip.kind]] : told ? [`Corvin can take ${max - R.spells.length > 1 ? 'more spells' : 'one more spell'}.`, `Choose above, or ${touch ? 'tap' : 'click'} "Go in" again to go in without.`] : R.tally.fights ? ['Ready?', 'Point at an enemy or a spell to read about it.'] : ['Everybody can move and take one action each turn, in any order.', 'Stand beside pillars, tombs and barrels for cover. Barrels explode.']; text(32, 155, t[0], pick || tip?.kind || told ? OR : CR); if (pick) right(448, 155, spellHint(tip, R.spells, max), DIM); wrap(t[1], 416).slice(0, 3).forEach((l, i) => text(32, 167 + i * 10, l));
   wideButton(W / 2 - 55, 202, 110, 'Go in', () => { if (few && !told) { warned = state; SFX.no(); return; } SFX.bell(); G.fight(); }, true, 22); if (tip?.who) gearOf(R, tip.who, 173); party(R);
 }

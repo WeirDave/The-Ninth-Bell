@@ -68,7 +68,7 @@ export function barAt(n, top = 0) {
   if (!top && n > 8) top = Math.ceil(n / 2); const gap = Math.min(25, Math.floor(180 / n));
   return Array.from({ length: n }, (_, i) => ({ ...(top ? { x: 237 + (i < top ? i : i - top) * 22, y: i < top ? 231 : 250, w: 22, h: 19 } : { x: 237 + i * gap, y: 231, w: gap - 1, h: 38 }), key: KEYS_FOR[i] || '' }));
 }
-const KEYS_FOR = '1234567890-=';
+const KEYS_FOR = '1234567890-=qer';
 export const MOVE_AT = { x: 212, y: 231, w: 24, h: 38, key: 'w' };
 
 // ---------- people

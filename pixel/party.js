@@ -92,7 +92,7 @@ export const CLASSES = {
     blurb: 'Quick, with a bow and knives. Hides beside cover, and does double damage from hiding.',
   },
   mage: {
-    role: 'Spells', about: "The weakest body and the strongest magic. A mage burns, traps and blasts whole groups of enemies, but has to stand well back. Chooses four spells at each rest.",
+    role: 'Spells', about: "The weakest body and the strongest magic. Burns, traps and blasts whole groups of enemies, but has to stand well back. Chooses four spells and a cantrip at each rest.",
     name: 'Mage', prime: ['int'], min: { int: 9 }, hd: 4, hp: 13, ac: 6, thac0: 18, sv: 50, mv: 5, step: 4, spells: DEFAULT_SPELLS,
     blurb: 'Frail, but nobody is more dangerous. Sets webs alight, and fills whole rooms with fire.',
   },
@@ -121,6 +121,13 @@ for (const id of PAIRS) {
 }
 /** How many spells somebody takes into a fight. Half a mage has half as many. */
 export const slots = m => isA(m, 'mage') ? (isPair(m.cls) ? 2 : 4) + (m.talents.includes('memory') ? 1 : 0) : 0;
+
+/** How many prayers a cleric chooses, alone or as one of two classes. Turn Undead comes on top. */
+export const praying = m => isA(m, 'cleric') ? 3 : 0;
+/** What every cleric had before there was a choice: Cure Wounds twice, and Bless. */
+export const DEFAULT_PRAYERS = ['cure', 'cure', 'bless'];
+/** Gives somebody the cantrip and the prayers that they begin with, if they have none written down. */
+export function chooses(m) { if (isA(m, 'mage')) m.cantrip ??= 'ember'; if (isA(m, 'cleric')) m.prayers ??= [...DEFAULT_PRAYERS]; return m; }
 
 export const NAMES = {
   human: ['Rowan', 'Maren', 'Osric', 'Tilda', 'Garrick', 'Linnet', 'Hale', 'Brisa', 'Edric', 'Wilmot', 'Sable', 'Jory', 'Agnes', 'Dunstan', 'Merrin', 'Piers'],
@@ -160,7 +167,7 @@ const SAYS = {
   ],
   mage: [
     'Stand behind me when I say so. Everybody remembers the first time.', 'I was asked to leave the college. The college has been rebuilt since.',
-    'I know eight spells and one good joke. The spells are better.', 'That sound is not only a sound. I should like to see what makes it.',
+    'I know a great many spells and one good joke. The spells are better.', 'That sound is not only a sound. I should like to see what makes it.',
     'If it is dead and dry, it burns. I have made notes.', 'Please do not touch the books, the bottles or the hat.',
   ],
 };
@@ -233,6 +240,7 @@ export function makeMember({ id = 'm1', name, cls, race, look = 0, ab, wep = usu
     id, name, cls, race, look, wep, ab: adjusted(race, ab), level: 1, xp: 0, rolls: [CLASSES[cls].hd], hp: 0, talents: [], fresh: [], points: 1, raise: 0, raised: [],
     plus: { w: 0, a: 0 }, finds: [], spells: [...(CLASSES[cls].spells || [])],
   };
+  chooses(m);
   m.hp = stats(m).max;
   return m;
 }
@@ -241,7 +249,7 @@ export function makeMember({ id = 'm1', name, cls, race, look = 0, ab, wep = usu
 const armOf = m => { const W = WEAPONS[weaponOf(m)]; return m.cls === 'mage' ? mod(m.ab.int) : isA(m, 'thief', 'ranger') || W.light || W.range ? Math.max(mod(m.ab.str), mod(m.ab.dex)) : mod(m.ab.str); };
 /**
  * Everything a fight needs to know, from class, people, scores, level and the talents that add hit points. Finds and the smith's work come on top.
- * `arc` is what Firefinger has instead of `hit` and `dmg` in the hand of somebody with two classes, because it needs Intelligence and the weapon does not.
+ * `arc` is what Firefinger and the other cantrips have instead of `hit` and `dmg` in the hand of somebody with two classes, because it needs Intelligence and the weapon does not.
  * `hit` is in steps of 5%, `pow` makes spells harder to resist, and `heal` is added to everything that heals.
  */
 export function stats(m) {
@@ -279,7 +287,7 @@ export const raisesBy = level => Math.floor(level / RAISE_EVERY);
 export function gains(m, k, to = m.ab[k] + 1) {
   const a = stats(m), n = { ...m, ab: { ...m.ab, [k]: to } }, b = stats(n), d = q => (b[q] || 0) - (a[q] || 0), out = [], add = (v, s) => { if (v) out.push(s); };
   add(d('max'), `${signed(d('max'))} hit points`); add(d('hit'), `${signed(5 * d('hit'))}% to hit`); add(d('dmg'), `${signed(d('dmg'))} damage`);
-  if (a.arc && b.arc.plus !== a.arc.plus) out.push(`${signed(b.arc.plus - a.arc.plus)} Firefinger damage`);
+  if (a.arc && b.arc.plus !== a.arc.plus) out.push(`${signed(b.arc.plus - a.arc.plus)} cantrip damage`);
   add(d('ac'), `${-5 * d('ac')}% harder to hit`); add(d('sv'), `${signed(d('sv'))}% saves`); add(d('pow'), `foes resist ${5 * d('pow')}% less`); add(d('heal'), `${signed(d('heal'))} to all healing`);
   if (k === 'cha' && mod(to) !== mod(m.ab.cha)) out.push(`${7 * (mod(to) - mod(m.ab.cha))}% off hiring fees`);
   const c = checkMod(to) - checkMod(m.ab[k]); add(c, `checks ${c} easier`); return out;

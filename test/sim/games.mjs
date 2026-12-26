@@ -1,6 +1,6 @@
 // Parties made for the tests, and whole games played by them.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { SPELLBOOK } from '../../pixel/rules.js';
+import { SPELLBOOK, PRAYERBOOK, openTo } from '../../pixel/rules.js';
 import * as Saga from '../../pixel/saga.js';
 import * as Market from '../../pixel/market.js';
 import * as Thief from '../../pixel/thief.js'; import * as Skills from '../../pixel/skills.js'; import { nextGuess } from '../../pixel/locks.js';
@@ -39,6 +39,12 @@ export function town(S) {
   for (const s of ['w', 'a', 'w', 'a']) for (const m of S.party) if (S.gold > 100) Market.forge(S, m.id, s);
   if (S.gold >= 400) Market.buyCamp(S);
 }
+/** One game of the two is played with the first spells and prayers, and the other with the newer ones, as they open. */
+function choose(m, newer) {
+  const M = newer ? ['ice', 'acid', 'hands', 'orb', 'slow', 'charm', 'shield'] : ['missile', 'fireball', 'web', 'mirror', 'haste'], C = ['serious', 'cure', 'hold', 'prayer', 'command', 'protect'];
+  if (isA(m, 'mage')) { m.spells = M.filter(k => openTo(SPELLBOOK, m.level).includes(k)).slice(0, Saga.slots(m)); if (newer) m.cantrip = ['spark', 'rime', 'dazzle'][m.level % 3]; }
+  if (isA(m, 'cleric') && newer) m.prayers = C.filter(k => openTo(PRAYERBOOK, m.level).includes(k)).slice(0, Saga.praying(m));
+}
 /** Plays a whole game with a fixed order of walking: every thing, then every room, then down. */
 function campaign(seed, classes, tries = 8) {
   const r = rnd(seed * 7 + 1), S = game(seed, classes, -110), log = { talked: 0, low: 0, fights: 0, lost: 0, chests: 0, hoards: 0, camps: 0, hard: {} };
@@ -52,7 +58,7 @@ function campaign(seed, classes, tries = 8) {
       assert.ok(Skills.stopAt(S, R.id, 0));
       if (r() < .5) { for (let i = 0; S.stage === 'skills' && Skills.canTry(S); i++) { assert.ok(i < 9); const O = Skills.optionsAt(S).filter(o => !o.why); assert.ok(Skills.attempt(S, O[Math.floor(r() * O.length)].k)); assert.ok(Skills.leaveResult(S)); } if (R.cleared) { log.talked++; assert.equal(S.stage, 'walk'); continue; } }
       assert.ok(Skills.leaveDoor(S)); assert.equal(S.stage, 'walk'); Saga.meetRoom(S, R.id, 0); settle(S, r); assert.equal(S.stage, 'prep');
-      for (const m of S.party) if (isA(m, 'mage')) m.spells = ['missile', 'fireball', 'web', 'mirror', 'haste'].filter(k => SPELLBOOK.includes(k)).slice(0, Saga.slots(m));
+      for (const m of S.party) choose(m, seed % 2);
       for (let t = 0; ; t++) {
         S.stage = 'fight'; log.low += Saga.shortOf(S).length; const F = Saga.battle(S); play(F); log.fights++; if (F.over === 'won') { Saga.won(S, F); break; }
         log.lost++; log.hard[d] = (log.hard[d] || 0) + 1; Saga.lose(S); if (t >= tries) return { S, log, end: d };

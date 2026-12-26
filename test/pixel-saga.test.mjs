@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Fight, ABIL, GEAR, KIT, SPELLBOOK } from '../pixel/rules.js';
+import { Fight, ABIL, GEAR, KIT, SPELLBOOK, PRAYERBOOK } from '../pixel/rules.js';
 import { COST } from '../pixel/foes.js';
 import * as Saga from '../pixel/saga.js';
 import * as Run from '../pixel/run.js';
@@ -78,7 +78,7 @@ test('what Pell refuses and what Perpetua teaches lasts until the next room is w
   S.talk = null; assert.equal(ask('pell', [/lanterns/]), false, 'there is nothing left to ask');
 });
 test('a night at the inn costs a little gold for each person, and nothing for a party that cannot pay it', () => {
-  const S = game(SEED, ['fighter', 'cleric', 'thief']); S.gold = 20; assert.equal(Saga.nightCost(S), 9); assert.ok(Saga.sleep(S)); assert.equal(S.gold, 11); Saga.sleep(S); assert.equal(S.gold, 2); S.party[1].spent = { cure: 1 };
+  const S = game(SEED, ['fighter', 'cleric', 'thief']); S.gold = 20; assert.equal(Saga.nightCost(S), 9); assert.ok(Saga.sleep(S)); assert.equal(S.gold, 11); Saga.wake(S); Saga.sleep(S); assert.equal(S.gold, 2); Saga.wake(S); S.party[1].spent = { cure: 1 };
   assert.equal(Saga.nightCost(S), 0); assert.ok(Saga.sleep(S)); assert.equal(S.gold, 2); assert.deepEqual(Saga.wearyOf(S), []);
 });
 test('spells and prayers that were used stay used up in the next fight, until a rest', () => {
@@ -93,7 +93,7 @@ test('spells and prayers that were used stay used up in the next fight, until a 
   S.stage = 'camp'; S.camps = 1; Saga.camp(S); assert.deepEqual(Saga.wearyOf(S), []); Saga.wake(S); F = enter(2); assert.deepEqual([of(F, m).missile, of(F, m).web, of(F, c).cure, of(F, p).lay], [4, 1, 2, 1]);
   // A fight that was saved by an older version does not say what it began with.
   for (const h of F.heroes) { delete h.had; h.uses = {}; } win(F); assert.deepEqual(Saga.wearyOf(S), []);
-  const N = game(SEED, ['cleric']); N.party[0].spent = { bless: 1 }; assert.ok(Saga.sleep(N)); assert.equal(N.stage, 'town', 'a cleric has nothing to choose'); assert.deepEqual(Saga.wearyOf(N), []);
+  const N = game(SEED, ['cleric']); N.party[0].spent = { bless: 1 }; assert.ok(Saga.sleep(N)); assert.equal(N.stage, 'spells', 'a cleric chooses prayers'); assert.ok(Saga.wake(N)); const T = game(SEED, ['paladin', 'thief']); assert.ok(Saga.sleep(T)); assert.equal(T.stage, 'town', 'they have nothing to choose'); assert.deepEqual(Saga.wearyOf(N), []);
 });
 test('a night at the inn lets mages choose spells, and heals nobody', () => {
   const S = game(SEED, ['fighter', 'thief+mage']); S.party[0].hp = 3; assert.ok(Saga.sleep(S)); assert.equal(S.stage, 'spells'); assert.equal(S.party[0].hp, 3); assert.ok(Saga.wake(S)); assert.equal(S.stage, 'town');
@@ -127,9 +127,9 @@ test('paladins and rangers', () => {
 test('the bar of two classes holds both kits, in two rows, with everything that can be learned', () => {
   let endless = 0; for (const c of PAIRS) for (let k = 0; k < 6; k++) {
     const S = game(SEED + k, [c]), m = S.party[0], [a, b] = partsOf(c); m.level = 8; m.points = 8; for (const row of TREE[c]) { for (const h of [a, b]) { const L = TREE[h][TREE[c].indexOf(row)]; for (const t of k % 2 ? L : [...L].reverse()) Saga.learn(S, m.id, t); } }
-    m.spells = SPELLBOOK.slice(0, Saga.slots(m)); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); const F = Saga.battle(S), [u] = F.heroes;
-    assert.equal(new Set(u.bar).size, u.bar.length, `${c}: ${u.bar}`); assert.ok(u.top <= 8 && u.bar.length - u.top <= 8 && u.bar.length <= 12, `${c}: ${u.bar}`);
-    for (const q of [...KIT[c], ...m.spells, 'potion', 'ready']) assert.ok(u.bar.includes(q), `${c} ${q}`); for (const q of u.bar) assert.ok(ABIL[q], q);
+    m.spells = SPELLBOOK.slice(k, k + Saga.slots(m)); if (m.prayers) m.prayers = PRAYERBOOK.slice(k, k + Saga.praying(m)); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); const F = Saga.battle(S), [u] = F.heroes;
+    assert.equal(new Set(u.bar).size, u.bar.length, `${c}: ${u.bar}`); assert.ok(u.top <= 8 && u.bar.length - u.top <= 8 && u.bar.length <= 15, `${c}: ${u.bar}`);
+    for (const q of [...KIT[c].filter(q => !ABIL[q].pr), ...m.spells, ...(m.prayers || []), 'potion', 'ready']) assert.ok(u.bar.includes(q), `${c} ${q}`); for (const q of u.bar) assert.ok(ABIL[q], q);
     assert.deepEqual(Fight.from(JSON.parse(JSON.stringify(F.toJSON()))).heroes[0].bar, u.bar); play(F); if (!F.over) endless++;
   }
   // The simple player of the tests never leaves full cover for the last archer. That may happen once.

@@ -90,17 +90,19 @@ export function armsOf(cls, wep) {
 const SKILL = { fighter: [4, 2, 2], paladin: [4, 2, 2], ranger: [4, 3, 2], cleric: [2, 1, 1], thief: [5, 3, 2], mage: [1, 1, 1] };
 export const skill = (cls, arms, k) => Math.max(...partsOf(cls).map(c => SKILL[c][!armed(k).near ? 2 : k === arms.lead ? 0 : 1]));
 
+/** The prayers of a cleric, each once, and Turn Undead, which nobody has to choose. */
+const prays = chosen => [...new Set(chosen?.prayers || ['cure', 'bless']), 'turn'];
 /** What each half of somebody with two classes can do. The weapons are with the first. */
-export function halvesOf(cls, wep) {
+export function halvesOf(cls, wep, chosen) {
   const { lead, near, far } = armsOf(cls, wep), P = partsOf(cls), arms = [lead, lead === near ? far : near].filter(Boolean).map(k => k === near && P.includes('thief') ? 'dagger' : k);
-  const own = { fighter: ['bash', 'challenge'], ranger: ['mark'], cleric: ['cure', 'bless', 'turn'], thief: ['hide'], mage: ['ember'] };
+  const own = { fighter: ['bash', 'challenge'], ranger: ['mark'], cleric: prays(chosen), thief: ['hide'], mage: [chosen?.cantrip || 'ember'] };
   return [[...arms, ...own[P[0]]], own[P[1]]];
 }
-/** What a class can do in a fight before it has learned anything. A mage's spells come after these. The first one is what a click on an enemy does. */
-export function kitOf(cls, wep) {
-  if (isPair(cls)) return halvesOf(cls, wep).flat();
+/** What a class can do in a fight before it has learned anything. A mage's spells come after these. The first one is what a click on an enemy does. `chosen` is whoever it is, with their `cantrip` and their `prayers`. */
+export function kitOf(cls, wep, chosen) {
+  if (isPair(cls)) return halvesOf(cls, wep, chosen).flat();
   const { lead, near, far } = armsOf(cls, wep), arms = [lead, lead === near ? far : near].filter(Boolean);
   // A thief stabs people in the back with whatever there is for it.
   if (cls === 'thief') return [...arms.map(k => k === near ? 'dagger' : k), 'hide'];
-  return { fighter: [...arms, 'bash', 'challenge'], paladin: [...arms, 'challenge', 'lay'], ranger: [...arms, 'mark'], cleric: [...arms, 'cure', 'bless', 'turn'], mage: ['ember', lead] }[cls];
+  return { fighter: [...arms, 'bash', 'challenge'], paladin: [...arms, 'challenge', 'lay'], ranger: [...arms, 'mark'], cleric: [...arms, ...prays(chosen)], mage: [chosen?.cantrip || 'ember', lead] }[cls];
 }

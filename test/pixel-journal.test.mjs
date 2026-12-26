@@ -137,9 +137,10 @@ test('a second click straight after a deal does not undo it, and what was sold c
   const at = f => { frame(); const b = ui.hot.findLast(f); return [b.x + b.w / 2, b.y + b.h / 2]; }, main_ = b => b.y === 196 && b.x > 340; ui.hot.find(b => b.x === 245 && b.y === 106 + (S.potions ? 10 : 0) + (S.camps ? 10 : 0)).fn();
   const [x, y] = at(main_), was = S.gold; click(x, y); const paid = S.gold; assert.ok(paid > was); assert.ok(!S.bag.length); click(x, y); assert.equal(S.gold, paid, 'too soon'); for (let i = 0; i < 12; i++) frame(); click(x, y); assert.equal(S.gold, was); assert.equal(S.bag.length, 1); openPlace();
 });
-test('a mage chooses spells before the first step into the abbey, and only that once', () => {
+test('mages and clerics choose before the first step into the abbey, and only that once', () => {
   const S = B.S; toTown(S); delete S.party[0].trod; B.game.descend(1); assert.equal(S.stage, 'spells'); frame(); press('Enter'); if (S.stage === 'spells') press('Enter'); assert.equal(S.stage, 'walk'); assert.ok(!S.first);
-  toTown(S); B.game.descend(1); assert.equal(S.stage, 'walk');
+  toTown(S); B.game.descend(1); assert.equal(S.stage, 'walk'); const was = S.party; toTown(S);
+  S.party = [makeMember({ name: 'Ada', cls: 'cleric', race: 'human', ab: rollFor('cleric', 'human', rng(4)).ab })]; B.game.descend(1); assert.equal(S.stage, 'spells', 'a cleric chooses prayers'); frame(); press('Enter'); if (S.stage === 'spells') press('Enter'); assert.equal(S.stage, 'walk'); S.party = was;
 });
 test('Enter goes on from the title, and Escape leads back to the game', () => {
   B.game.menu(); frame(); assert.ok(B.game.title); press('Enter'); assert.equal(B.game.title, false); B.game.menu(); press('Escape'); assert.equal(B.game.title, false);

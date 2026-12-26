@@ -1,7 +1,7 @@
 // The town of the pixel game: what everything costs, who can be hired, what answers do, and whether every screen can be drawn.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GEAR, SPELLBOOK, FOES, about, explain, nameOf, rng } from '../pixel/rules.js';
+import { GEAR, SPELLBOOK, PRAYERBOOK, CANTRIPS, FOES, about, explain, nameOf, rng } from '../pixel/rules.js';
 import { TALENTS, TREE } from '../pixel/talents.js';
 import { CHOICE, RARE, WEAPONS, armsOf, kitOf } from '../pixel/weapons.js';
 import { makeMember, rollFor, CLASSES, LEANINGS, leaningOf } from '../pixel/party.js';
@@ -614,7 +614,7 @@ test('spells are chosen after a rest, with one warning for a mage with a spell t
     openPlace('inn'); draw(); ui.hot.find(b => b.tipKey?.sleep).fn(); assert.equal(S.stage, 'spells'); done(); assert.equal(S.stage, 'town', 'with every spell chosen there is no warning');
     const m = S.party.at(-1); assert.ok(Saga.learn(S, m.id, 'memory'));
     Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; const was = copy(S.party.map(q => q.spells));
-    for (const n of [0, 1]) { draw(); if (n && two) { ui.hot.find(b => b.w === 110 && b.y === 36).fn(); draw(); } assert.equal(spells().length, 0, 'nothing to choose before a fight'); assert.equal(known().length, 4); for (const b of ui.hot.filter(q => q.tipKey?.known)) { assert.equal(b.fn, null); draw(b.x + 2, b.y + 2); } }
+    for (const n of [0, 1]) { draw(); if (n && two) { ui.hot.find(b => b.w === 110 && b.y === 36).fn(); draw(); } assert.equal(spells().length, 0, 'nothing to choose before a fight'); assert.equal(known().length, 5, 'four spells and the cantrip'); for (const b of ui.hot.filter(q => q.tipKey?.known)) { assert.equal(b.fn, null); draw(b.x + 2, b.y + 2); } }
     ui.hot.find(b => b.w === 120 && b.y === 202 && b.x > 240).fn(); assert.equal(began, 1, 'and nothing holds the party up'); assert.deepEqual(S.party.map(q => q.spells), was);
     for (const L of [[], ['web', 'web'], ['web', 'sleep', 'bolt', 'haste', 'missile']]) { m.spells = L; draw(); }
     m.spells = was.at(-1); S.enc = null; S.camps = 1; S.stage = 'camp'; draw(); assert.ok(sagaKey(G, { key: 'f' }, true)); assert.equal(S.stage, 'spells');
@@ -625,16 +625,16 @@ test('spells are chosen after a rest, with one warning for a mage with a spell t
 });
 
 test('what every spell does can be read in full, and every number of dice is also given as a range', () => {
-  for (const k of SPELLBOOK) for (const tal of [[], ['bolts', 'extend', 'sculpt']]) {
+  for (const k of [...SPELLBOOK, ...PRAYERBOOK, ...CANTRIPS, 'turn']) for (const tal of [[], ['bolts', 'extend', 'sculpt', 'kindle', 'balm', 'ward']]) {
     const s = explain({ name: 'Bartholomew', tal }, k); assert.ok(wrap(s, 416).length <= 3, `${k}: ${s}`); assert.doesNotMatch(s, /undefined|NaN/);
-    if (/\dd\d/.test(s)) assert.match(s, /\d to \d+ damage \(/); assert.ok(wrap(about({ name: 'Bartholomew', tal }, k), 103).length <= 5, k);
+    if (/\dd\d/.test(s)) assert.match(s, /\d to \d+ damage( \(|,)/); assert.ok(wrap(about({ name: 'Bartholomew', tal }, k), 103).length <= 5, k);
   }
   assert.match(explain({ tal: [] }, 'fireball'), /your own people too/); assert.match(explain({ tal: ['sculpt'] }, 'fireball'), /not harmed/);
 });
 
 test('the screen before a fight does not tell what the room holds, and has room for every kind of enemy', async () => {
   const { drawSaga } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
-  for (const cls of ['mage', 'fighter']) {
+  for (const cls of ['mage', 'fighter', 'cleric']) {
     const S = game(cls), G = stageOf(S); while (S.party.length < 4) S.party.push({ ...copy(S.party[0]), id: 'q' + S.party.length, name: 'Bartholomew' });
     Saga.descend(S, 1); const r = S.levels[1].rooms.find(q => q.pack.length); r.find = 'cloak'; Saga.meetRoom(S, r.id, 0); S.talk = null; S.stage = 'prep';
     for (const pack of [r.pack, ...[0, 6, 12].map(i => Object.keys(FOES).slice(i, i + 6).flatMap(k => [k, k, k])), Object.keys(FOES).slice(0, 9)]) {
@@ -653,23 +653,31 @@ test('the older game lets Corvin in with a spell too few, after one warning', as
   go(); assert.equal(began, 0); go(); assert.equal(began, 1); assert.ok(Run.battle(R));
 });
 
+test('selling at the shop sounds of coins, and only when something was sold', async () => {
+  const { SFX } = await import('../pixel/sound.js'), S = game('fighter'), G = stageOf(S), was = SFX.coins, id = Object.keys(GEAR).find(k => GEAR[k].cls.includes('fighter')); let n = 0; SFX.coins = () => { n++; };
+  try {
+    S.party[0].finds = [id]; openPlace('shop'); const draw = () => frame(G, () => drawTown(G)), sell = () => ui.hot.findLast(b => b.w === 118 && b.x === 346); draw(); const row = ui.hot.filter(b => b.w === 224 && b.x > 238); row.at(-1).fn(); draw();
+    const b = sell(), gold = S.gold; b.fn(); assert.ok(S.gold > gold); assert.equal(n, 1); b.fn(); assert.equal(n, 1);
+  } finally { SFX.coins = was; openPlace(); }
+});
+
 test('a click takes a spell again while there is room, and "-" puts one back', async () => {
   const { drawSaga } = await import('../pixel/campaign.js'), { drawScreen } = await import('../pixel/screens.js'), Saga = await import('../pixel/saga.js'), Run = await import('../pixel/run.js'); over.length = 0;
-  const S = game('mage'); Saga.descend(S, 1); S.stage = 'spells';
+  const S = game('mage'); Saga.descend(S, 1); S.stage = 'spells'; frame(stageOf(S), () => drawSaga(stageOf(S), 0)); ui.hot.find(b => b.tipKey?.leaf === 'harm').fn();
   const R = Run.newRun(SEED); Run.go(R, Run.ways(R)[0]); R.stage = 'prep'; const O = { R, act: fn => fn(R) !== false, menu() {}, fight() {} };
   for (const [who, G, f] of [[S.party[0], stageOf(S), g => drawSaga(g, 0)], [R, O, g => drawScreen(g)]]) {
-    who.spells = ['web']; const draw = (x, y) => { words.length = 0; frame(G, () => f(G), x, y); assertApart(); }, find = (t, k) => ui.hot.findLast(b => b.tipKey?.[t] === k), click = (t, k) => { draw(); const b = find(t, k); draw(b.x + 2, b.y + 2); find(t, k).fn(); draw(b.x + 2, b.y + 2); };
+    who.spells = ['fireball']; const draw = (x, y) => { words.length = 0; frame(G, () => f(G), x, y); assertApart(); }, find = (t, k) => ui.hot.findLast(b => b.tipKey?.[t] === k), click = (t, k) => { draw(); const b = find(t, k); draw(b.x + 2, b.y + 2); find(t, k).fn(); draw(b.x + 2, b.y + 2); };
     draw(); assert.equal(ui.hot.filter(b => b.tipKey?.less).length, 1, 'only a spell that was taken can be put back');
-    for (let i = 0; i < 5; i++) click('spell', 'missile'); assert.deepEqual(who.spells, ['web', 'missile', 'missile', 'missile'], 'no more than there is room for');
-    click('less', 'missile'); assert.deepEqual(who.spells, ['web', 'missile', 'missile']); click('less', 'web'); assert.deepEqual(who.spells, ['missile', 'missile']);
-    who.spells = Array(4).fill('bolt'); click('spell', 'bolt'); click('spell', 'web'); assert.deepEqual(who.spells, Array(4).fill('bolt'));
+    for (let i = 0; i < 5; i++) click('spell', 'missile'); assert.deepEqual(who.spells, ['fireball', 'missile', 'missile', 'missile'], 'no more than there is room for');
+    click('less', 'missile'); assert.deepEqual(who.spells, ['fireball', 'missile', 'missile']); click('less', 'fireball'); assert.deepEqual(who.spells, ['missile', 'missile']);
+    who.spells = Array(4).fill('bolt'); click('spell', 'bolt'); click('spell', 'missile'); assert.deepEqual(who.spells, Array(4).fill('bolt'));
   }
   assert.deepEqual(over, []);
 });
 
 test('the buttons of a fight never touch, have a key each, and stay in their panel', async () => {
   const { barAt } = await import('../pixel/draw.js');
-  for (let n = 4; n <= 12; n++) for (const top of n < 9 ? [0, 4] : [0, n - 5, 8].filter(t => n - t <= 8)) {
+  for (let n = 4; n <= 15; n++) for (const top of n < 9 ? [0, 4] : [0, n - 5, 8].filter(t => t <= 8 && n - t <= 8)) {
     const B = barAt(n, top); assert.equal(new Set(B.map(b => b.key)).size, n); assert.ok(B.every(b => b.key && b.x >= 212 && b.x + b.w <= 416 && b.y >= 231 && b.y + b.h <= 269), `${n} ${top}`);
     for (const [i, a] of B.entries()) for (const b of B.slice(i + 1)) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${n} ${top}`);
   }

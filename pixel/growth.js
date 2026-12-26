@@ -1,5 +1,5 @@
 // How people grow: the screen after somebody has gained a level, and the page with everybody's talents and ability scores.
-import { ABIL } from './rules.js';
+import { ABIL, SPELLBOOK, PRAYERBOOK, opensAt } from './rules.js';
 import * as Saga from './saga.js';
 import { TREE, TALENTS, named, cost, before } from './talents.js';
 import { ABILITIES, ABILITY_NAME, ABILITY_USE, CLASSES, RAISE_EVERY, RAISE_TO, TOP_LEVEL, xpFor, nextGain, effectOf } from './party.js';
@@ -160,6 +160,9 @@ export function brought(m, q) {
   if (to.thac0 !== from.thac0) L.push({ n: 'THAC0', a: from.thac0, b: to.thac0, d: `Hits ${5 * (from.thac0 - to.thac0)}% more often.` });
   if (to.sv !== from.sv) L.push({ n: 'Saves', a: from.sv + '%', b: to.sv + '%', d: 'Escapes spells and blasts more often.' });
   if (isA(m, 'thief')) L.push({ n: 'Thieving', d: 'Finds more traps and doors, and feels more in a lock.' });
+  // The new ones are chosen after the next rest, on the same page as the others.
+  const open = ['sp', 'pr'].filter(q => isA(m, q === 'sp' ? 'mage' : 'cleric')).map(q => [q, (q === 'sp' ? SPELLBOOK : PRAYERBOOK).filter(k => opensAt(k) > from.level && opensAt(k) <= to.level)]).filter(q => q[1].length);
+  if (open.length) { const K = open.flatMap(q => q[1]), all = `${K.map(k => ABIL[k].n).join(', ')}.`; L.push({ n: open.map(([q, l]) => plural(l.length, q === 'sp' ? 'new spell' : 'new prayer')).join(', '), d: tw(all) <= 270 ? all : 'To be chosen after a rest.' }); }
   if (levels) L.push({ n: plural(levels, 'talent point'), d: 'Something new to learn.', get: 1 });
   if (to.raise > from.raise) L.push({ n: plural(to.raise - from.raise, 'ability point'), d: 'Raises Strength, Charisma or any other score by 1.', get: 1 }); return L;
 }
@@ -176,10 +179,11 @@ export function drawRise(G) {
   const F = figure(m); stand(F, X, 168, F.width * 4 > 116 ? 3 : 4); for (let i = 0; i < 14; i++) { const k = (t / 1700 + i / 14) % 1; rect(X + sin(i * 9.7) * 52, 176 - k * 110, 2, 2, i % 2 ? '#ffd860' : '#fff4c0', 1 - k); }
   big(W / 2, 10, `Level ${q.to.level}!`, '#ffd860', 3); mid(W / 2, 38, `${m.name} is now a level ${q.to.level} ${C.name.toLowerCase()}.`, CR);
   const others = S.rises.filter(o => o !== q && Saga.member(S, o.id)).length;
-  L.forEach((o, i) => {
-    const y = 56 + i * 24, from = i ? ROLL + (i - 1) * STEP : 0; if (t < from) return; if (i >= heard && i) { heard = i + 1; SFX.tick(); }
-    panel(184, y, 288, 22, o.get ? GOLD : '#5c4a46', o.get ? '#3a2438' : '#1a1524'); text(192, y + 3, o.n, o.get ? GOLD : OR); text(192, y + 12, o.d === undefined || (!i && t < ROLL) ? '' : o.d, DIM);
-    if (o.a !== undefined && (i || t >= ROLL)) { const s = String(o.b), x = 464 - tw(s); text(x, y + 4, s, GREEN); text(x - 14, y + 4, '>', DIM); right(x - 18, y + 4, String(o.a), DIM); }
+  // Seven lines only fit when they stand closer together.
+  const gap = L.length > 6 ? 21 : 24; L.forEach((o, i) => {
+    const y = 56 + i * gap, from = i ? ROLL + (i - 1) * STEP : 0; if (t < from) return; if (i >= heard && i) { heard = i + 1; SFX.tick(); }
+    panel(184, y, 288, gap - 2, o.get ? GOLD : '#5c4a46', o.get ? '#3a2438' : '#1a1524'); text(192, y + (gap < 24 ? 1 : 3), o.n, o.get ? GOLD : OR); text(192, y + (gap < 24 ? 10 : 12), o.d === undefined || (!i && t < ROLL) ? '' : o.d, DIM);
+    if (o.a !== undefined && (i || t >= ROLL)) { const s = String(o.b), x = 464 - tw(s), z = y + (gap < 24 ? 1 : 4); text(x, z, s, GREEN); text(x - 14, z, '>', DIM); right(x - 18, z, String(o.a), DIM); }
   });
   if (die) drawDie(X + 48, 78, 17, roll, max(0, 1 - t / ROLL) ** 2, '#8a3444', die);
   const y = 205, live = t > 250; if (waits(m)) { wideButton(184, y, 150, keyed('Choose now'), () => choose(G), live, 20); wideButton(342, y, 130, others ? 'Later, next person' : 'Later', () => { SFX.tick(); next(G); }, live, 20); }
