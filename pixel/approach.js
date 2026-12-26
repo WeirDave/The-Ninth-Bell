@@ -10,12 +10,21 @@ export const restless = r => Math.min(r.pack.length - 1, undead(r).length, Math.
 
 /**
  * `cls` is who can do it, and without it anybody can. `check` is the ability, and `p` the chance for an average score, as in story.js. `d` says what it brings,
- * `no` why it cannot be tried in a room, `ok` and `bad` how it went as a story, and `won` and `lost` what that means for the fight in plain words. What a success does to the enemies is in `prepare`.
+ * `no` why it cannot work in a room, which nobody is told before trying it, and `vain` the story of that, `ok` and `bad` how it went as a story, and `won` and `lost` what that means for the fight in plain words. What a success does to the enemies is in `prepare`.
  */
 export const SKILLS = {
+  // The only way to know what is inside before the door opens. A thief's ears are `keen`, and one is asked first.
+  listen: {
+    n: '{who} listens at the door', check: 'wis', p: 45, keen: 75, d: 'Tells who is inside. A thief hears more than anybody else.',
+    ok: '{who} puts an ear to the wood, and holds up a hand. Everybody stops breathing. Some of those inside stopped long ago.',
+    bad: '{who} puts an ear to the wood, and hears a heart beating. It is the one that came along.',
+    won: 'It worked. The party knows who is inside.',
+    lost: 'It failed. Nothing can be made out. Nothing else changes.',
+  },
   talk: {
     n: '{who} talks to them', check: 'cha', p: 40, d: 'If they listen: no fight, and no gold. If not: a harder fight.',
     no: r => r.kind !== 'crypt' ? 'They will not leave their post' : r.pack.filter(k => DUMB.includes(k)).length * 2 >= r.pack.length ? 'They do not understand words' : '',
+    vain: '{who} talks to the closed door for a while. The door is a good listener. Nobody else is.',
     ok: '{who} asks them what they want. Nobody has ever asked. They have no words for it, but they put down what they are holding, stand aside, and let the party through.',
     bad: '{who} says something kind, and it is the wrong thing. They are angry now. This fight will be harder.',
     won: 'It worked. There is no fight, and the room is clear.',
@@ -45,6 +54,7 @@ export const SKILLS = {
   prayer: {
     n: '{who} prays for the dead', cls: 'cleric', check: 'wis', p: 65, d: 'One in four of the undead lies down for good, and at least one.',
     no: r => restless(r) < 1 ? 'Nobody here can be laid to rest' : '',
+    vain: '{who} says the whole prayer through the keyhole. Inside, nobody lies down.',
     ok: '{who} says the prayer that somebody should have said long ago. Inside, there is a sigh, and something settles on the floor and does not get up again.',
     bad: '{who} prays through the keyhole. The bell is louder.',
     won: 'It worked. Some of the undead are gone before the fight.',
@@ -66,15 +76,20 @@ export const SKILLS = {
   },
 };
 const BROUGHT = {
+  listen: 'The party heard who is inside.',
   door: 'The closest enemies will be on the floor.', oath: 'The weakest enemies will flee for two rounds.', snare: 'Four enemies will be caught in snares.',
   prayer: 'Some of the dead have lain down for good.', marks: 'The ward that protected them is broken.', sneak: 'Everybody will begin unseen.',
 };
-/** Every attempt at the door of a room so far: { k, ok, who }. */
+/** Every attempt at the door of a room so far: { k, ok, who }, and `vain` if it could not have worked there. */
 export const triesOf = r => r.tries || [];
 /** Whether `k` has worked at this door. */
 export const worked = (r, k) => triesOf(r).some(t => t.k === k && t.ok);
+/** Whether something that worked at the door takes the enemies by surprise. Listening alone does not. */
+export const surprised = r => triesOf(r).some(t => t.ok && t.k !== 'listen');
+/** Who is behind the door, for a party that has heard them, or ''. */
+export const heard = r => { if (!worked(r, 'listen')) return ''; const n = {}; for (const k of r.pack) n[k] = (n[k] || 0) + 1; return Object.keys(n).map(k => FOES[k].name + (n[k] > 1 ? ` x${n[k]}` : '')).join(', '); };
 /** Whether somebody has talked to them and made them angry. */
-export const angry = r => triesOf(r).some(t => t.k === 'talk' && !t.ok);
+export const angry = r => triesOf(r).some(t => t.k === 'talk' && !t.ok && !t.vain);
 /** What the attempts at this door mean for the fight, for the screen before it, or ''. */
 export const outlook = r => !triesOf(r).length ? '' : [...(angry(r) ? ['They are angry, and harder to beat.'] : []), ...Object.keys(BROUGHT).filter(k => worked(r, k)).map(k => BROUGHT[k])].join(' ') || 'Nothing that was tried has worked.';
 

@@ -8,7 +8,7 @@ import { isA } from './classes.js';
 import { makeLevel, addLantern, place, doorIn } from './dungeon.js';
 import { makeLock } from './locks.js';
 import { TRAPS, trapKind, hurtBy } from './traps.js';
-import { prepare, triesOf, angry } from './approach.js';
+import { prepare, surprised, angry } from './approach.js';
 import { NOTES, LEVELS, deal, bossAt, talkOf, arrive, endingOf } from './story.js';
 
 /** How many events and notes each level has room for. dungeon.js counts the same way. */
@@ -212,8 +212,8 @@ export function battle(S, begin = true) {
   });
   // Only for the picture: which stone, and where there are doorways.
   F.where = S.levels[S.depth].area; F.ways = r.doors.map(d => [d.x - r.x, d.y - r.y]); F.nat = 1;
-  // Whatever worked at the door has also taken the enemies by surprise.
-  prepare(F, r); return begin ? F.begin(quickest(S.party), triesOf(r).some(t => t.ok)) : F;
+  // Whatever worked at the door, except listening, has also taken the enemies by surprise.
+  prepare(F, r); return begin ? F.begin(quickest(S.party), surprised(r)) : F;
 }
 /** Enemies that have nothing to carry things in. */
 const BARE = ['hound', 'heap', 'cinder', 'slag'];

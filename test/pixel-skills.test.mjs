@@ -1,7 +1,7 @@
 // What each class can try at the door of a room, and the arrows, bolts and knives that run out until the party rests.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as Saga from '../pixel/saga.js'; import * as Skills from '../pixel/skills.js'; import * as Market from '../pixel/market.js';
-import { SKILLS, outlook, restless } from '../pixel/approach.js'; import { WEAPONS, CHOICE, RARE, armsOf } from '../pixel/weapons.js';
+import { SKILLS, heard, outlook, restless, surprised } from '../pixel/approach.js'; import { WEAPONS, CHOICE, RARE, armsOf } from '../pixel/weapons.js';
 import { basicOf, shotsOf } from '../pixel/rules.js'; import { FOES } from '../pixel/foes.js'; import { isA } from '../pixel/classes.js';
 import { SEED, ALL, game } from './sim/games.mjs'; import { play } from './pixel-bot.mjs';
 
@@ -46,9 +46,27 @@ test('talking clears a room without a fight, with the experience of one and with
   const bad = until(false, 'talk', ['fighter', 'mage'], { pack: DEAD }); assert.ok(!bad.r.cleared); assert.ok(Skills.leaveResult(bad.S)); assert.equal(bad.S.stage, 'skills'); assert.equal(Saga.hardness(bad.S), 1); assert.ok(outlook(bad.r).includes('angry'));
 });
 
-test('nobody talks to a hound, or anybody out of a room that is guarded', () => {
-  const why = q => Skills.optionsAt(q.S).find(o => o.k === 'talk').why; assert.ok(why(atDoor(['fighter'], { pack: ['hound', 'hound'] }))); assert.ok(why(atDoor(['fighter'], { kind: 'vault' }))); assert.equal(why(atDoor(['fighter'], { pack: DEAD })), '');
-  const q = atDoor(['fighter'], { pack: ['hound', 'hound'] }); assert.equal(Skills.attempt(q.S, 'talk'), false); assert.equal(q.r.tries, undefined);
+test('the list at a closed door is the same whatever waits behind it, and only an attempt tells', () => {
+  const P = ['fighter', 'cleric', 'cleric'], rooms = [{ pack: DEAD }, { pack: ['hound', 'hound'] }, { kind: 'vault' }, { pack: [DEAD[0]] }], list = q => Skills.optionsAt(q.S).map(({ k, n, d, why }) => [k, n, d, why]);
+  for (const how of rooms) assert.deepEqual(list(atDoor(P, how)), list(atDoor(P, rooms[0])));
+  for (const [k, how, word] of [['talk', rooms[1], 'understand'], ['talk', rooms[2], 'post'], ['prayer', rooms[3], 'laid to rest']]) {
+    const { S, G, r } = atDoor(P, how), hard = Saga.hardness(S); assert.ok(!draw(G).includes(word)); assert.ok(key(G, String(Skills.optionsAt(S).findIndex(o => o.k === k) + 1))); const s = draw(G).replaceAll('\n', ' '); assert.ok(s.includes('It failed.') && s.includes(word), s); apart();
+    assert.equal(S.talk.roll, undefined); assert.ok(!r.cleared); assert.equal(Saga.hardness(S), hard, 'nobody is angry'); assert.ok(Saga.load(JSON.stringify(S)).talk.plain); S.party[0].name = S.party[1].name = 'Andromolights';
+    assert.ok(Skills.leaveResult(S)); assert.equal(Skills.optionsAt(S).find(o => o.k === k).why, 'Tried already'); assert.equal(Skills.attempt(S, k), false); draw(G); apart();
+  }
+});
+
+test('only listening tells who is behind the door, and a thief does it best', () => {
+  const pack = ['hound', 'hound', DEAD[0]], { S, G, r } = until(true, 'listen', ['fighter', 'thief', 'cleric'], { pack }); assert.equal(S.talk.who, S.party[1].id, 'the thief goes first'); let s = ''; for (let i = 0; i < 3; i++) s = draw(G).replaceAll('\n', ' '); assert.ok(s.includes(FOES.hound.name + ' x2') && s.includes(FOES[DEAD[0]].name), s); apart();
+  Skills.leaveResult(S); s = draw(G); assert.ok(s.includes('Inside: ') && s.includes(FOES.hound.name)); apart(); assert.ok(Skills.optionsAt(S).find(o => o.k === 'talk').why.includes('understand'), 'now the party knows'); assert.ok(!surprised(r), 'nobody is surprised by it');
+  const no = until(false, 'listen', ['fighter', 'thief'], { pack }); for (let i = 0; i < 3; i++) s = draw(no.G); assert.ok(!s.includes(FOES.hound.name)); Skills.leaveResult(no.S); assert.ok(!draw(no.G).includes(FOES.hound.name)); const o = Skills.optionsAt(no.S).find(q => q.k === 'listen'); assert.equal(o.why, '', 'somebody else can listen too'); assert.equal(o.who.id, no.S.party[0].id);
+  const need = c => { const q = atDoor([c], { pack }); q.S.party[0].ab.wis = 10; Skills.attempt(q.S, 'listen'); return q.S.talk.roll.need; }; assert.ok(need('thief') < need('cleric'));
+});
+
+test('whatever is heard fits on the screen, for every room, and so does a party with every class', () => {
+  const { S, G, r } = until(true, 'listen', ['thief', 'fighter+mage', 'ranger+cleric', 'paladin'], { pack: DEAD }); Skills.leaveResult(S); assert.equal(Skills.optionsAt(S).length, 8); draw(G); apart(); const B = ui.hot.filter(b => b.tipKey?.skill); assert.ok(B.length === 8 && B.every(b => b.y + b.h <= 202));
+  r.pack = ['sexton', 'guard', 'bowman', 'ghoul', 'hound', 'heap', 'cinder'].filter(k => FOES[k]); const s = draw(G).replaceAll('\n', ' '); apart(); assert.ok(r.pack.every(k => s.includes(FOES[k].name)), s);
+  for (let d = 1; d <= Saga.DEEPEST; d++) for (let i = 0; i < 40; i++) { const T = game(SEED + i, ['thief']); Saga.descend(T, d); for (const q of T.levels[d].rooms.filter(q => q.pack?.length)) { r.pack = q.pack; const s = heard(r); assert.ok(wrap('Inside: ' + s, 380).length < 3, s); assert.ok(wrap(`It worked. Behind the door: ${s}.`, 316).length + wrap(SKILLS.listen.ok.replaceAll('{who}', 'Andromolights'), 316).length <= 6, s); } }
 });
 
 test('each skill changes the fight as it says', () => {
@@ -112,7 +130,7 @@ test('a game saved on the screen of the skills comes back to it, before and afte
 test('the screen of the skills can be read, clicked and played with the keys', () => {
   for (const p of [['fighter', 'paladin', 'ranger', 'cleric'], ['thief', 'mage', 'cleric', 'fighter'], ['fighter+mage', 'cleric+thief', 'ranger+cleric', 'paladin']]) {
     const { S, G, r } = atDoor(p, { pack: DEAD }); assert.ok(draw(G).includes('Talk') || draw(G).includes('talks')); apart(); const n = Skills.optionsAt(S).length; assert.ok(ui.hot.filter(b => b.tipKey?.skill).length === n);
-    assert.ok(key(G, '2')); assert.ok(r.tries); for (let i = 0; i < 40 && !draw(G).includes('Go on'); i++); assert.ok(S.talk.said); draw(G); apart(); for (let i = 0; i < 2 && S.stage === 'skills'; i++) { key(G, 'Escape'); draw(G); apart(); } assert.equal(S.stage, 'walk');
+    assert.ok(key(G, '3')); assert.ok(r.tries); for (let i = 0; i < 40 && !draw(G).includes('Go on'); i++); assert.ok(S.talk.said); draw(G); apart(); for (let i = 0; i < 2 && S.stage === 'skills'; i++) { key(G, 'Escape'); draw(G); apart(); } assert.equal(S.stage, 'walk');
   }
   for (const k in SKILLS) assert.ok(tw(SKILLS[k].d) <= 382, `${k} runs out of its row`);
   for (const k in SKILLS) for (const ok of [true, false]) { const q = until(ok, k, [SKILLS[k].cls || 'fighter'], { pack: DEAD }); draw(q.G); draw(q.G); apart(); Skills.leaveResult(q.S); if (q.S.stage === 'skills') { draw(q.G); apart(); q.S.stage = 'prep'; q.S.talk = null; assert.ok(!draw(q.G).includes('Use a skill')); apart(); } }

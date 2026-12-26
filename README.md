@@ -58,11 +58,12 @@ The chest in a vault is locked, and can be opened once its guards have fallen. T
 
 **Fight.** Walking into an occupied room opens a screen that shows who is there. A mage has four spells ready, or two if they have another class as well, and the screen shows which. Spells and prayers that have been used stay used up in the next fight, and the screen says which. "Step back" returns to the hall. The fight takes place in the same room that was seen from the door. Everything that is shot or thrown is counted, and its button shows how much is left. Half of what was used is found again after a won fight. Somebody with nothing left fights with the weapon at their side. In most rooms the bell must be struck three times to break its seal, and more of the dead rise around it until then. Whoever is still standing after that has to fall as well. In others, everybody has to fall. Afterwards the party heals a little, and a screen tells how many enemies fell, how much gold they carried and where something else was found. Usually one of two or three finds can be taken. Now and then the party keeps all of them, with "Take it all". Each card says whether it is a weapon, armour or another item, and who it is for.
 
-**Skills at the door.** The screen "At the door" shows what the party can try before the door is opened. Each is one roll of a twenty-sided die with an ability score. Everybody in the party can try one thing at each door, so four people have four attempts, and everything that works counts in the same fight. Only one person can talk to the enemies in each room. A rest is never needed to use a skill again.
+**Skills at the door.** The screen "At the door" shows what the party can try before the door is opened. Each is one roll of a twenty-sided die with an ability score. Everybody in the party can try one thing at each door, so four people have four attempts, and everything that works counts in the same fight. Only one person can talk to the enemies in each room. The list does not tell what waits inside, and only "listens at the door" finds out: a success names everybody behind the door, for as long as the party stands there or comes back. Without it, guards of a vault never leave their post, some enemies understand no words, and a prayer needs undead. An attempt that cannot work is known only once it has been made, and uses up that person's turn at the door without a roll. A rest is never needed to use a skill again.
 
 | Who | What | If it works |
 |---|---|---|
 | Anybody (the highest Charisma among those who have not tried anything yet) | Talks to them | No fight, with full experience and no gold. If it fails, the fight is harder. Not possible in vaults, against a boss or with enemies that do not understand words. |
+| Anybody (a thief first, and then the highest Wisdom) | Listens at the door | The party knows who is inside. A thief has a far better chance than anybody else. It surprises nobody. |
 | Fighter | Breaks the door in (Strength) | The four closest enemies are knocked down |
 | Paladin | Says the oath aloud (Charisma) | The four weakest enemies flee for two rounds |
 | Ranger | Lays snares (Wisdom) | Four enemies are caught where they stand |
@@ -72,7 +73,7 @@ The chest in a vault is locked, and can be opened once its guards have fallen. T
 
 When everybody falls, the same fight can be tried again, or the party can be carried home. That costs half of the gold. Everybody is healed, and the enemies in that room stay wounded.
 
-**Who moves first.** Each side rolls a six-sided die at the start of a fight, and the higher number moves first. The quickest of the party adds what Dexterity gives, and a tie goes to the party. After a skill that worked at the door nobody rolls, because the enemies are taken by surprise. The result stays on the screen until "Go on" is pressed (F, Enter or Space).
+**Who moves first.** Each side rolls a six-sided die at the start of a fight, and the higher number moves first. The quickest of the party adds what Dexterity gives, and a tie goes to the party. After a skill that worked at the door, other than listening, nobody rolls, because the enemies are taken by surprise. The result stays on the screen until "Go on" is pressed (F, Enter or Space).
 
 **Attacks.** Every attack rolls a twenty-sided die, which can be seen over whoever attacks, with the number that was needed beside it. A natural 20 does double damage, for the party and for the enemies. "Dice in fights" on the title screen turns the picture of the dice off, and changes nothing about the rules.
 
