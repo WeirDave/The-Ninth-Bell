@@ -28,6 +28,12 @@ const MOOD = {
   ossuary: { amb: [.29, .37, .41], lamp: [.95, .68, .34], dusk: [.98, .58, .27] },
   foundry: { amb: [.38, .28, .31], lamp: [1.15, .5, .17], dusk: [.6, .8, .75] },
 };
+/** The air of each area: its colour, how high it lies and how far it reaches from there, how thick it is, and how much of it hangs everywhere. The crypts are damp, the ossuary is full of pale dust, and in the foundry smoke gathers under the ceiling. */
+const AIR = {
+  undercroft: { tint: [104, 124, 168], at: 0, far: .8, thick: .9, haze: .3 },
+  ossuary: { tint: [156, 160, 138], at: .1, far: 1.3, thick: .7, haze: .42 },
+  foundry: { tint: [150, 96, 70], at: 1.35, far: 1.1, thick: .85, haze: .34 },
+};
 const VIOLET = [.5, .2, .95], COLD = [.25, .75, .7];
 export const hasBell = room => !room.cleared && Object.values(room.floor?.props || {}).includes('bell');
 
@@ -919,7 +925,7 @@ function foeOf(kind, flip) {
 
 // ---------- the picture
 /** How many points of the picture lie on one dot of the screen's measure: two, or one on a computer that is too slow for that (see `drawWalk`). */
-let plain = false, detail = FINE, PW = VW * detail, PH = VH * detail, PF = FOC * detail;
+let misty = true, plain = false, detail = FINE, PW = VW * detail, PH = VH * detail, PF = FOC * detail;
 let img = null, out = null, zb = null, LW = 0, LH = 0, LR, LG, LB, vis = null, visNow = 0, hor = PH / 2, ex = 0, ey = 0, ez = EYE, ca = 1, sa = 0,
   SR = 0, SG = 0, SB = 0;
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => .12 + v / 16 * .8), FT = 8, FN = FAR * FT + 2,
@@ -1316,6 +1322,38 @@ function people() {
   });
   if (eyes && (eyes.t % 1.7) > .14) board(GAZE, eyes.x, eyes.y, .52, .022);
 }
+const PUFF = 256, SOFT = 32; let puffs = null, hazes = null;
+/** Clouds that join on to themselves at the edges: `SOFT` points to a square of the level. */
+function cloudsOf() {
+  const d = new Float32Array(PUFF * PUFF);
+  for (const [n, m] of [[8, .5], [16, .3], [32, .2]]) {
+    const s = PUFF / n, at = (x, y) => hash(x % n, y % n, 90 + n), ease = v => v * v * (3 - 2 * v);
+    for (let y = 0; y < PUFF; y++) for (let x = 0; x < PUFF; x++) {
+      const i = x / s | 0, j = y / s | 0, p = ease(x / s - i), q = ease(y / s - j);
+      d[y * PUFF + x] += m * ((at(i, j) * (1 - p) + at(i + 1, j) * p) * (1 - q) + (at(i, j + 1) * (1 - p) + at(i + 1, j + 1) * p) * q);
+    }
+  }
+  return d;
+}
+/** Mist over everything that has been painted, by how far away it is and how high it lies. It drifts, and takes on the light of the torches near it. */
+function mist() {
+  const A = AIR[D.level.area] || AIR.undercroft, [r, g0, b] = A.tint, m = PUFF - 1, a = clock / 1000; puffs ||= cloudsOf(); hazes ||= new Float32Array(FN);
+  for (let i = 0; i < FN; i++) hazes[i] = 1 - Math.exp(-i / FT / 5);
+  const x1 = a * 3.1, y1 = a * 1.3, x2 = 90 - a * 1.9 + 4096, y2 = 40 + a * 2.3;
+  for (let y = 0, o = 0; y < PH; y++) {
+    const up = (hor - y - .5) / PF;
+    for (let c = 0; c < PW; c++, o++) {
+      const t = zb[o]; if (t < .5 || t >= FAR) continue; const k = t * FT | 0, h = hazes[k], z = ez + up * t, low = 1 - Math.abs(z - A.at) / A.far; let v = h * A.haze;
+      const s = (c + .5 - PW / 2) / PF, X = ex + (ca - sa * s) * t, Y = ey + (sa + ca * s) * t;
+      if (low > 0) { const u = X * SOFT, w = Y * SOFT, p = puffs[((w + y1) & m) * PUFF + ((u + x1) & m)] * puffs[((w * .6 + y2) & m) * PUFF + ((u * .6 + x2) & m)];
+        const q = (p - .1) * 3.4; if (q > 0) v += (q > 1 ? 1 : q) * low * A.thick * (h * 1.6 > 1 ? 1 : h * 1.6); }
+      const q = (v * 24 + pay[(y & 3) << 2 | c & 3] | 0) / 24; if (q <= 0) continue;
+      const i = (Y * LT | 0) * LW + (X * LT | 0), n = fogR[k] * .55 + .3, d = out[o], e = 1 - q, f = fogL[k],
+        R = r * (n + LR[i] * f), G = g0 * (n + LG[i] * f), B = b * (n + LB[i] * f);
+      out[o] = (0xff000000 | (d >>> 16 & 255) * e + (B > 255 ? 255 : B) * q << 16 | (d >>> 8 & 255) * e + (G > 255 ? 255 : G) * q << 8 | (d & 255) * e + (R > 255 ? 255 : R) * q) >>> 0;
+    }
+  }
+}
 function air() {
   for (const t of D.torches) if (vis[t.i] === visNow) halo(t.x, t.y, .8, .75, D.mood.lamp, .3 * flick(t.ph));
   for (const L of D.lamps) if (vis[cellOf(D, L.x, L.y)] === visNow) {
@@ -1371,7 +1409,7 @@ export function paint() {
     block(S, T);
   }
   for (const C of D.chests) if (seen(C.i)) chest(C);
-  people(); air(); const [x, y] = handAt(); bloom((x + 22) * detail, (y - 10) * detail, 64 * detail, [1, .55, .22], .3 * flick(7), 0); return img;
+  people(); if (misty) mist(); air(); const [x, y] = handAt(); bloom((x + 22) * detail, (y - 10) * detail, 64 * detail, [1, .55, .22], .3 * flick(7), 0); return img;
 }
 /** What was painted at a point of the picture, as a place in the level. */
 function pointAt(x, y) {
@@ -1427,7 +1465,8 @@ export function pace(ms) {
   if (plain) sharpness(1); else { plain = true; slow = seenFrames = 0; }
 }
 export function sharpness(n) { plain = false; detail = n; PW = VW * n; PH = VH * n; PF = FOC * n; img = null; slow = seenFrames = 0; }
-export function drawWalk() {
+export function drawWalk(damp = true) {
+  misty = damp;
   if (!D) return; const from = performance.now(); paint(); if (screen?.width !== PW) screen = canvas(PW, PH);
   screen.getContext('2d').putImageData(img, 0, 0); g.drawImage(screen, 0, 0, VW, VH); pace(performance.now() - from);
   if (!corner) {

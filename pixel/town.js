@@ -1122,7 +1122,7 @@ function sheet(G, m, mine, y) {
   if (!mine) wideButton(346, y + 47, 118, no === 'Not enough gold' ? `Needs ${m.fee} gold` : no || (m.fee ? `Hire: ${m.fee} gold` : 'Hire: no fee'),
     () => { if (G.act(q => Shop.hire(q, m.id))) SFX.heal(); }, !no, 19);
   else if (m === S.party[0]) mid(405, y + 53, "The party's leader", DIM);
-  else { const b = Shop.refundOf(S, m); wideButton(346, y + 47, 118, b ? `Let go: ${b} gold back` : 'Let go', () => { if (G.act(q => Shop.dismiss(q, m.id))) SFX.tick(); }, true, 19); }
+  else { const b = Shop.refundOf(S, m); wideButton(346, y + 47, 118, b ? `Let go: ${b} gold back` : 'Let go', () => { if (G.act(q => Shop.dismiss(q, m.id))) (b ? SFX.coins : SFX.tick)(); }, true, 19); }
   wideButton(346, y + 68, 118, 'Compare everybody', () => { SFX.tick(); comparing = true; }, true, 17);
 }
 /** Everybody at the inn and in the party in one list. A click shows that person. */
@@ -1163,7 +1163,7 @@ function goods(G, r) {
   if (r.k === 'own') {
     can.slice(0, 3).forEach((m, i) => handOver(G, 18 + i * 106, y + 36, m, `To ${m.name}`, true, () => Shop.give(S, r.id, m.id, r.from)));
     if (!can.length) text(18, y + 42, r.from ? 'Nobody else here can use it.' : `Nobody here can use it. It is for a ${who}.`, DIM);
-    wideButton(346, y + 36, 118, `Sell: ${Shop.worthOf(r.id)} gold`, () => { if (G.act(q => Shop.sell(q, r.id, r.from))) SFX.tick(); });
+    wideButton(346, y + 36, 118, `Sell: ${Shop.worthOf(r.id)} gold`, () => { if (G.act(q => Shop.sell(q, r.id, r.from))) SFX.coins(); });
     return;
   }
   if (!can.length) { text(18, y + 42, `Nobody here can use it. It is for a ${who}.`, DIM); return; }

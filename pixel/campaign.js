@@ -51,7 +51,7 @@ function walkOn(G, dt) {
   });
 }
 function drawHalls(G) {
-  const S = G.S; drawWalk(G); if (S.says && !lidMoving()) { say(S.says); S.says = ''; quiet = ui.now; } else if (ui.now - quiet > 55000) { quiet = ui.now; const m = S.party[Math.floor(Math.random() * S.party.length)]; say(`${m.name}: ${remark(Math.random, m, m.hp < Saga.maxOf(m) * .35 ? 'low' : 'hall', S.levels[S.depth].area)}`); } menu(G); const T = `${S.levels[S.depth].name}`; rect(W / 2 - tw(T) / 2 - 5, 2, tw(T) + 10, 11, '#0a080e', .6); mid(W / 2, 4, T, GOLD);
+  const S = G.S; drawWalk(opt.mist); if (S.says && !lidMoving()) { say(S.says); S.says = ''; quiet = ui.now; } else if (ui.now - quiet > 55000) { quiet = ui.now; const m = S.party[Math.floor(Math.random() * S.party.length)]; say(`${m.name}: ${remark(Math.random, m, m.hp < Saga.maxOf(m) * .35 ? 'low' : 'hall', S.levels[S.depth].area)}`); } menu(G); const T = `${S.levels[S.depth].name}`; rect(W / 2 - tw(T) / 2 - 5, 2, tw(T) + 10, 11, '#0a080e', .6); mid(W / 2, 4, T, GOLD);
   if (toast && !mapShown()) { const k = (ui.now - toast.t) / (2600 + toast.L.join('').length * 45); if (k < 1) { const h = toast.L.length * 11 + 9, w = Math.max(...toast.L.map(tw)) + 24; g.globalAlpha = k > .9 ? (1 - k) * 10 : 1; const a = g.globalAlpha; rect(W / 2 - w / 2, 176 - h / 2, w, h, '#0a080e', .82 * a); g.globalAlpha = a; toast.L.forEach((l, i) => mid(W / 2, 181 - h / 2 + i * 11, l, '#ffe9a0')); g.globalAlpha = 1; } else toast = null; }
   if (S.camps > 0 && !mapShown()) wideButton(4, 19, 92, `${touch ? '' : 'R   '}Set up camp: ${S.camps}`, () => pitch(G), true, 17);
   party(G);

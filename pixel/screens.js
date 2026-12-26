@@ -7,8 +7,8 @@ import { SFX, sound } from './sound.js';
 import { LEVELS } from './music.js';
 import { drawView } from './town.js';
 
-const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, music: 1, speed: 0, spoken: false, dice: true, rolls: true, hold: true, grim: false, runs: 0, done: 0 };
-try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.music = LEVELS[opt.music] ? opt.music : 1; opt.spoken = opt.spoken === true; opt.dice = opt.dice !== false; opt.rolls = opt.rolls !== false; opt.hold = opt.hold !== false; } catch { /* defaults */ } sound.mute = opt.mute;
+const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, music: 1, speed: 0, spoken: false, dice: true, rolls: true, hold: true, mist: true, grim: false, runs: 0, done: 0 };
+try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.music = LEVELS[opt.music] ? opt.music : 1; opt.spoken = opt.spoken === true; opt.dice = opt.dice !== false; opt.rolls = opt.rolls !== false; opt.hold = opt.hold !== false; opt.mist = opt.mist !== false; } catch { /* defaults */ } sound.mute = opt.mute;
 export const keepOpt = () => { try { localStorage.setItem(KEY, JSON.stringify(opt)); } catch { /* private window */ } };
 let sure = 0, drop = null, counted = null, quitting = null;
 
@@ -44,7 +44,7 @@ export function drawTitle(G) {
 }
 /** The settings, opened from the title. */
 function drawSettings(G) {
-  const S = G.S, live = S && S.stage !== 'done', run = G.R && G.R.stage !== 'done', X0 = 90, WIDE = 300, STEP = 17; let y = 42;
+  const S = G.S, live = S && S.stage !== 'done', run = G.R && G.R.stage !== 'done', X0 = 90, WIDE = 300, STEP = 16; let y = 37;
   wash(); big(W / 2, 12, 'Settings', '#ffd860', 2);
   const row = (n, v, f) => { const h = inBox({ x: X0, y, w: WIDE, h: STEP }); if (h) rect(X0, y, WIDE, STEP, '#2a1e30'); text(X0 + 8, y + 5, n, h ? CR : DIM); right(X0 + WIDE - 8, y + 5, v, h ? GOLD : OR); button(X0, y, WIDE, STEP, f); y += STEP; };
   const set = (n, v, f) => row(n, v, () => { SFX.tick(); f(); keepOpt(); });
@@ -54,6 +54,7 @@ function drawSettings(G) {
   set('Words in conversations', opt.spoken ? 'At the pace of speech' : 'All at once', () => { opt.spoken = !opt.spoken; });
   set('Dice for choices', opt.dice ? 'Seen to roll' : 'Only the result', () => { opt.dice = !opt.dice; });
   set('Dice in fights', opt.rolls ? 'Seen to roll' : 'Only the result', () => { opt.rolls = !opt.rolls; });
+  set('Mist in the halls', opt.mist ? 'On' : 'Off', () => { opt.mist = !opt.mist; });
   set('Sound', opt.mute ? 'Off' : 'On', () => { sound.mute = opt.mute = !opt.mute; });
   set('Music', LEVELS[opt.music], () => { opt.music = (opt.music + 1) % LEVELS.length; });
   // Deleting asks once more, in the same place, and forgets that it was asked after four seconds.

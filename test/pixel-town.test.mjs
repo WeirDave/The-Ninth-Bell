@@ -443,7 +443,7 @@ test('no words lie over others on the title and in its settings, whatever is sav
     words.forEach(([x, y, w], i) => words.slice(i + 1).forEach(([a, b, v]) => assert.ok(Math.abs(y - b) >= 9 || x + w <= a + 1 || a + v <= x + 1, `${what}: words overlap at ${x},${y} and ${a},${b}`)));
   };
   settings(false); check('at first'); assert.equal(ui.hot.filter(b => b.w === 300).length, 0, 'the title itself has no settings on it');
-  ui.hot.find(b => b.w === 78).fn(); check('Settings'); for (let n = 0; n < 10; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 300); assert.equal(rows.length, 10); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
+  ui.hot.find(b => b.w === 78).fn(); check('Settings'); for (let n = 0; n < 11; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 300); assert.equal(rows.length, 11); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
   ui.hot.find(b => b.w === 110).fn(); check('Done'); assert.equal(ui.hot.filter(b => b.w === 300).length, 0, '"Done" leads back to the title');
   ui.now += 5000; ui.hot.filter(b => b.w === 108)[1].fn(); check('New game'); assert.ok(words.some(q => q[2] === tw('The saved game is lost') + 1 || q[2] === tw('The saved game is lost')), 'the warning is shown'); ui.now += 5000;
 });
@@ -460,7 +460,7 @@ test('"Quit" on the title closes the game at one click, and names another way if
 
 test('a saved game can be deleted from the title, after asking once more', async () => {
   const { drawTitle, settings } = await import('../pixel/screens.js'), S = game('mage', 100), gone = [];
-  const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = () => ui.hot.filter(b => b.w === 300)[8];
+  const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = () => ui.hot.filter(b => b.w === 300)[9];
   const draw = () => { ui.now += 100; ui.hot = []; drawTitle(G); };
   settings(true); draw(); row().fn(); draw(); assert.deepEqual(gone, [], 'one click deletes nothing');
   ui.now += 5000; draw(); row().fn(); draw(); assert.deepEqual(gone, [], 'and it forgets that it was asked'); row().fn(); assert.deepEqual(gone, [false]);

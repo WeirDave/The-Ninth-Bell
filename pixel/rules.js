@@ -226,7 +226,7 @@ export class Fight {
   /** A saved fight, as it was. */
   static from(o) {
     const F = Object.assign(Object.create(Fight.prototype), structuredClone(o), { events: [] });
-    // Before version 4.14.0 nobody could defend themselves. The runs of versions 2.0 and 2.1 have no `arms`, and stay as they were.
+    // Before version 4.15.0 nobody could defend themselves. The runs of versions 2.0 and 2.1 have no `arms`, and stay as they were.
     for (const u of F.units) if (u.side === 'hero' && u.arms && !u.bar.includes('defend')) u.bar.push('defend'); return F;
   }
   toJSON() { return { ...this, events: undefined }; }
@@ -497,8 +497,8 @@ export class Fight {
       const [i, j] = F.roll.at(-1), s = F.struck && this.unit(F.struck); this.emit('melee', { u: u.id, to: [x, y], hit: 1 }); delete this.props[[x, y]]; this.emit('roll', { path: F.roll, into: s ? [s.x, s.y] : null });
       if (F.fiery) { this.props[[i, j]] = 'barrel'; this.explode(i, j); } else { this.emit('crash', { x: s ? s.x : i, y: s ? s.y : j }); if (s) this.hurt(s, this.roll(1, 6, 2)); if (!this.over) this.soak(F.tiles, 'grease'); }
     }
-    else if (ab === 'ready') { u.ready = 1; say(u, 'Ready'); }
-    else if (ab === 'defend') { u.guard = 1; this.emit('aura', { t: u.id, c: '9fd0ff' }); say(u, 'Defending'); }
+    else if (ab === 'ready') u.ready = 1;
+    else if (ab === 'defend') { u.guard = 1; this.emit('aura', { t: u.id, c: '9fd0ff' }); }
     else if (ab === 'seal') { this.seal--; this.emit('seal', { u: u.id }); if (this.settled) { this.over = 'won'; this.emit('won'); } else if (!this.seal) this.emit('banner', { s: 'No more will rise. Finish those who are left.', c: 'good' }); }
     if (!this.over && this.goal === 'seal' && !this.foes.length && !this.quiet) { this.quiet = true; this.emit('banner', { s: 'The crypt is still. Break the seal.', c: 'good' }); }
     if (this.knows(u, 'hunt') && u.acted && !u.down && u.chain !== this.round && ab !== 'mark' && this.units.some(f => f.dead && f.marked === 1) && !this.over) { u.chain = this.round; u.acted = false; say(u, 'The Hunt!'); } for (const f of this.units) if (f.dead && f.marked) f.marked = 2;
