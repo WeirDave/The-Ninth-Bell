@@ -1,5 +1,5 @@
 // What a party tries at the door of a room, as steps of a saved game. No drawing. What can be tried is in approach.js.
-// Everybody has one roll of the twenty-sided die at each door, or they would simply try until it worked. Nothing here is used up until a rest.
+// Everybody has one roll of the twenty-sided die at each door, or they would simply try until it worked. Listening is apart from that: everybody can also listen once. Nothing here is used up until a rest.
 import { dice, learnt, moveOn, roomOf, packWorth } from './saga.js';
 import { SKILLS, heard, triesOf, worked } from './approach.js';
 import { isA } from './classes.js';
@@ -7,7 +7,7 @@ import { needFor, natural20 } from './market.js';
 
 /** Whoever would do it: the best score among those who can and have not tried anything at this door. `spent` says that somebody could, but has had their turn. */
 function whoFor(S, k) {
-  const Q = SKILLS[k], done = triesOf(roomOf(S)).map(t => t.who), L = S.party.filter(m => m.hp > 0 && (!Q.cls || isA(m, Q.cls))), free = L.filter(m => !done.includes(m.id)), able = m => m.ab[Q.check] + (Q.keen && isA(m, 'thief') ? 100 : 0), best = A => A.reduce((a, b) => able(b) > able(a) ? b : a);
+  const Q = SKILLS[k], done = triesOf(roomOf(S)).filter(t => (t.k === 'listen') === (k === 'listen')).map(t => t.who), L = S.party.filter(m => m.hp > 0 && (!Q.cls || isA(m, Q.cls))), free = L.filter(m => !done.includes(m.id)), able = m => m.ab[Q.check] + (Q.keen && isA(m, 'thief') ? 100 : 0), best = A => A.reduce((a, b) => able(b) > able(a) ? b : a);
   return L.length ? { who: best(free.length ? free : L), spent: !free.length } : null;
 }
 /** Everything that somebody in the party could try at this door: { k, who, n, d, check, why }. `why` says what is in the way, or is ''. It tells what waits behind the door only to a party that has listened. */

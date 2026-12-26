@@ -138,7 +138,7 @@ function drawSkills(G) {
   if (isRolling(G)) { drawRolling(G, drawSkills); return; }
   const S = G.S, T = S.talk, who = T.said && Saga.member(S, T.who), known = heard(Saga.roomOf(S)), K = wrap(`Inside: ${known}`, 380); wash();
   // Many kinds of enemies need both lines.
-  if (T.said || !known) head(G, 'At the door', T.said ? '' : 'The door is closed. Everybody can try one thing before it opens.'); else head(G, ...(K.length > 1 ? K : ['At the door', K[0]]));
+  if (T.said || !known) head(G, 'At the door', T.said ? '' : 'The door is closed. Everybody can listen, and try one thing, before it opens.'); else head(G, ...(K.length > 1 ? K : ['At the door', K[0]]));
   if (T.said) {
     const s = sprite(who.id, palOf(who.id)); enlarged(s, W / 2 - s.width, 88 - s.height * 2, 2); panel(70, 91, 340, 72, T.ok ? '#6a9a58' : '#a04848', '#17121f');
     // What it means for the fight comes first and in plain words, and the story after it.
