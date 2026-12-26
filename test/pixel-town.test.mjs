@@ -593,6 +593,18 @@ test('what is used up is told before a fight, at the gate, at the inn and on the
   assert.deepEqual(over, []);
 });
 
+test('the page of a person names what is still available until the next rest', async () => {
+  const { drawSaga } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
+  for (const [cls, k, kinds] of [['mage', 'missile', 'spells'], ['cleric', 'cure', 'prayers'], ['cleric+mage', 'cure', 'spells and prayers']]) {
+    const S = game('mage'), G = stageOf(S), race = cls.includes('+') ? 'halfelf' : 'human'; S.party = [makeMember({ id: 'q0', name: 'Rowan', cls, race, ab: rollFor(cls, race, rng(SEED)).ab })];
+    const m = S.party[0], Q = Saga.stockOf(m), all = [...kinds.split(' and '), ...(Q ? [Q.ammo] : [])], list = all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]; m.spent = { [k]: 1 };
+    const { n, left } = Saga.castsLeft(m).find(q => q.k === k); openSheet(m.id); words.length = 0; texts.clear(); frame(G, () => drawSaga(G, 0)); assertApart(); sheet.id = null;
+    const said = [...texts.keys()].join('\n'); assert.ok(said.includes(`Available ${list} until the next rest:`), said); assert.ok(said.includes(`${left} of ${n}`), said);
+    assert.ok(said.includes(cls === 'cleric' ? 'Fewer prayers' : 'Fewer spells'), said); assert.ok(!said.includes('used up'), said);
+  }
+  assert.deepEqual(over, []);
+});
+
 test('spells are chosen after a rest, with one warning for a mage with a spell too few, and only shown before a fight', async () => {
   const { drawSaga, sagaKey } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
   for (const two of [false, true]) {

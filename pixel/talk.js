@@ -104,7 +104,7 @@ export function drawParty(G, o = {}) {
   const B = o.button || { n: 'Talents', f: () => { SFX.tick(); G.party(true); } };
   wideButton(316, 232, 70, B.n, B.f);
   mid(351, 258, p ? `${p} point${p > 1 ? 's' : ''}` : 'No points', p ? GOLD : DIM);
-  const N = [S.next?.blessed && 'Bless next fight', S.next?.casts && 'Spells +1 next', S.next?.dread && 'A harder fight', S.stage !== 'fight' && shortOf(S).length && `Low on ${stockOf(shortOf(S)[0]).ammo}`, S.stage !== 'fight' && wearyOf(S).length && (magesOf(S).length ? 'Spells used up' : 'Prayers used up')].filter(Boolean).slice(-3);
+  const N = [S.next?.blessed && 'Bless next fight', S.next?.casts && 'Spells +1 next', S.next?.dread && 'A harder fight', S.stage !== 'fight' && shortOf(S).length && `Low on ${stockOf(shortOf(S)[0]).ammo}`, S.stage !== 'fight' && wearyOf(S).length && (magesOf(S).length ? 'Fewer spells' : 'Fewer prayers')].filter(Boolean).slice(-3);
   N.forEach((n, i) => text(393, 234 + i * 11, n, n[0] === 'A' ? '#ff9a7a' : '#ffe9a0'));
 }
 
