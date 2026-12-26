@@ -307,3 +307,26 @@ test('the little shoe is only taken by an answer that says so, and what is said 
   // Halvard can be told with his slate alone, and then nobody has a shoe to put on her.
   const end = f => endingPages(state({ flags: { end_home: 1, knew: 1, ...f } }))[0]; assert.doesNotMatch(end({}), /shoe/); assert.match(end({ shoe: 1 }), /shoe/);
 });
+
+test('nothing that a later quest needs is taken or sent away by an answer that does not say so', () => {
+  const says = { shoe: /\btakes?\b/i, soldiers: /\btakes?\b.*letters/i, clappers: /\bsends?\b/i }, T = EVENTS.clappers;
+  for (const { at, o } of answers) for (const fx of [o.fx, o.ok?.fx, o.bad?.fx]) if (says[fx?.flag] && !(at.startsWith('clappers/b'))) assert.match(o.n, says[fx.flag], at);
+  for (const { at, o } of answers) if (at.startsWith('clappers/') && o.to === 'b') assert.match(o.n, says.clappers, at);
+  const S = Saga.newGame(base, makeMember({ name: 'Ash', cls: 'mage', race: 'human', ab: rollFor('mage', 'human', dice(base)).ab })), at = () => optionsOf(T.nodes[S.talk.node], S), pick = n => Market.answer(S, at().find(o => n.test(o.n)));
+  Saga.speak(S, 'clappers', 't1'); pick(/listens/); assert.equal(S.next.casts, 1); assert.ok(!S.flags.clappers); pick(/^Leave/); assert.ok(!S.flags.clappers && S.left.later);
+  Saga.speak(S, 'clappers', 't1'); assert.ok(!at().some(o => /listens/.test(o.n)), 'they are listened to only once'); pick(/^Send/); pick(/Go on/); assert.ok(S.flags.clappers);
+});
+
+test('nobody in town speaks of what has not happened, or sends the party to somebody who has fallen', () => {
+  const O = TALK.odile.nodes, E = TALK.edda.nodes, t = (N, flags, o) => textOf(N, state({ flags, ...o })), has = (N, flags, n) => optionsOf(N, state({ flags })).some(o => n.test(o.n));
+  assert.match(t(O.key, { prior: 1 }), /abbot is the next/); assert.doesNotMatch(t(O.key, { prior: 1, corvane: 1 }), /abbot/); assert.ok(!has(O.key, { prior: 1, corvane: 1 }, /find the abbot/));
+  for (const f of [{ prior: 1 }, { prior: 1, corvane: 1 }]) { assert.equal(optionsOf(O.key, state({ flags: f }))[0].ok.fx.flag, 'paid1'); assert.doesNotMatch(t(O.task, f), /Aldous/); }
+  assert.match(t(O.task, {}), /Aldous has the key/); assert.doesNotMatch(t(O.task, { prior: 1, corvane: 1 }), /Corvane/); assert.doesNotMatch(t(O.go, {}, { deepest: 2 }), /abbey gate/);
+  // The town hears of the girl from Odile, and she hears of her from the party.
+  for (const N of [O.town, TALK.innkeeper.nodes.a, E.a]) { const f = { corvane: 1, prior: 1, ringback: 1 }; assert.notEqual(t(N, f), t(N, { ...f, paid2: 1 })); assert.doesNotMatch(t(N, f), /girl|She is not here/); }
+  // Edda is only told that Tam heard her name if he did.
+  const S = state({ flags: { edda: 1 } }), o = optionsOf(EVENTS.tam.nodes.a, S).find(q => /Edda says/.test(q.n)); assert.ok(!has(E.ring, { tam: 1 }, /your name/)); Saga.apply(S, o.fx); assert.ok(has(E.ring, S.flags, /your name/));
+  assert.match(t(E.ring, { tam: 1 }), /My husband/);
+  // The eight bells only ring at the end if somebody gave them back their tongues.
+  const end = f => endingPages(state({ flags: { end_home: 1, ...f } })).join(' '); assert.doesNotMatch(end({}), /eight bells ring/); assert.match(end({ clappers: 1 }), /eight bells ring/);
+});

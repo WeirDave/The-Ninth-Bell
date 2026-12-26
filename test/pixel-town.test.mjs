@@ -510,7 +510,7 @@ test('the story is told before the dice, and the arrival accounts for the gold a
   for (const t of INTRO) assert.ok(wrap(t, 430).length <= 5, t);
   G.making = false; assert.equal(S.stage, 'intro'); frame(G, () => drawSaga(G, 0)); assert.ok(sagaKey(G, enter, true)); assert.equal(S.stage, 'town');
   assert.ok(wrap(ARRIVAL.replace('{hero}', 'WWWWMMMMAAAA'), 340).length <= 5); assert.match(ARRIVAL, new RegExp(`${S.gold} gold pieces`)); assert.equal(S.potions, 2); assert.match(ARRIVAL, /two healing potions/);
-  const N = TALK.odile.nodes, gift = N.go.o[0].ok.fx; assert.match(N.go.t, new RegExp(`${gift.gold} gold pieces`)); assert.equal(gift.potion, 1); assert.match(N.go.t, /a healing potion/);
+  const N = TALK.odile.nodes, gift = N.go.o[0].ok.fx; assert.equal(gift.potion, 1); for (const { t } of N.go.t) { assert.match(t, new RegExp(`${gift.gold} gold pieces`)); assert.match(t, /a healing potion/); }
   assert.deepEqual(over, []);
 });
 
