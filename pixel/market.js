@@ -3,7 +3,7 @@ import { GEAR } from './rules.js';
 import { CHOICE, mayUse, weaponOf } from './weapons.js';
 import { isA, isPair } from './classes.js';
 import { dice, maxOf, member, called, apply, fits, TOP } from './saga.js';
-import { say, GOALS } from './story.js';
+import { say, GOALS, arrive, talkOf } from './story.js';
 
 export { maxOf, member, called, fits, TOP };
 /** The most people who can go down together. */
@@ -219,7 +219,7 @@ export function advice(S) {
 // ---------- conversations and events. `talk` is the data from story.js, and S.talk remembers where in it the party is.
 
 export function openTalk(S, talk, id = talk.id) {
-  S.talk = { ...S.talk, id, node: talk.start, said: null, ok: true, to: null, gains: [] };
+  S.talk = { ...S.talk, ...arrive(S, { ...talk, id }, talk.start, true), id, gains: [] };
   return true;
 }
 
@@ -254,7 +254,7 @@ export function answer(S, q, r = () => dice(S)) {
 /** After a result has been read: on to the next words, or out of the conversation. `S.left` tells saga.js what was left, and whether it can be met again. */
 export function goOn(S) {
   if (!S.talk) return false;
-  if (S.talk.to) { Object.assign(S.talk, { node: S.talk.to, said: null, to: null, ok: true }); return true; }
+  if (S.talk.to) { Object.assign(S.talk, arrive(S, talkOf(S.talk.id), S.talk.to)); return true; }
   S.left = { thing: S.talk.thing ?? null, later: S.talk.later || 0 }; S.talk = null;
   return true;
 }

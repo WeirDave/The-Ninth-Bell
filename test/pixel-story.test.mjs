@@ -3,6 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FONT } from '../pixel/art.js';
 import * as St from '../pixel/story.js';
+import * as Market from '../pixel/market.js';
+import * as Saga from '../pixel/saga.js';
+import { makeMember, rollFor } from '../pixel/party.js';
 
 const { INTRO, ARRIVAL, AREAS, LEVELS, TALK, EVENTS, NOTES, BOSS, LINES, ENDINGS, AFTER, GOALS, optionsOf, textOf, talkOf, endingOf, endingPages, deal } = St;
 const CLASSES = ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'], RACES = ['human', 'elf', 'halfelf', 'dwarf', 'gnome', 'halfling'];
@@ -19,12 +22,13 @@ const talks = { ...TALK, ...EVENTS };
 for (const id in BOSS) for (const k of ['before', 'after']) talks[`${id}:${k}`] = BOSS[id][k];
 const nodes = Object.entries(talks).flatMap(([id, T]) => Object.entries(T.nodes).map(([k, N]) => ({ at: `${id}/${k}`, T, k, N })));
 const answers = nodes.flatMap(({ at, T, N }) => N.o.map((o, i) => ({ at: `${at}#${i}`, T, o })));
-const texts = t => typeof t === 'string' ? [t] : t.map(q => q.t);
+const texts = t => typeof t === 'string' ? [t] : t.flatMap(q => q.b ? [q.t, q.b] : [q.t]);
 const conditions = [...nodes.flatMap(({ N }) => typeof N.t === 'string' ? [] : N.t.map(q => q.if)), ...answers.flatMap(({ o }) => [o.if, o.need]), ...AFTER.map(a => a.if),
   ...Object.values(ENDINGS).flatMap(e => [e.if, ...e.pages.flatMap(p => typeof p === 'string' ? [] : p.map(q => q.if))])].filter(Boolean);
 const effects = answers.flatMap(({ at, o }) => [o.fx, o.ok?.fx, o.bad?.fx].filter(Boolean).map(fx => ({ at, fx })));
 const given = new Set([...effects.map(e => e.fx.flag), ...Object.values(NOTES).map(n => n.fx?.flag)].filter(Boolean));
 const asked = new Set(conditions.flatMap(c => [c.flag, c.not]).filter(Boolean));
+const T_QUESTION = (at, o) => TALK[at.split('/')[0]] && o.n.endsWith('?');
 const who = cls => ({ id: cls, name: 'Ash', cls, race: 'human', hp: 20 });
 const state = (o = {}) => ({ party: CLASSES.slice(0, 4).map(who), gold: 100, potions: 2, depth: 0, deepest: 0, flags: {}, levels: {}, ...o });
 
@@ -32,6 +36,7 @@ const state = (o = {}) => ({ party: CLASSES.slice(0, 4).map(who), gold: 100, pot
 const words = [
   ...INTRO.map((t, i) => ['intro ' + i, t]), ['arrival', ARRIVAL], ...[AREAS, LEVELS].flatMap(T => Object.entries(T).flatMap(([k, v]) => [[k, v.n], [k, v.d]])),
   ...nodes.flatMap(({ at, T, N }) => [[at, T.n], ...texts(N.t).map(t => [at, t])]), ...answers.flatMap(({ at, o }) => [[at, o.n], ...[o.ok, o.bad].filter(Boolean).map(q => [at, q.say])]),
+  ...Object.entries(TALK).flatMap(([id, T]) => [...T.again, ...T.back].map(t => [id, t])),
   ...Object.entries(NOTES).flatMap(([k, v]) => [[k, v.n], [k, v.t]]),
   ...Object.entries(ENDINGS).flatMap(([k, e]) => e.pages.flatMap(texts).map(t => [k, t])), ...AFTER.map(a => ['after', a.t]),
   ...['hire', 'hall'].flatMap(k => Object.values(LINES[k]).flatMap(T => Object.entries(T).flatMap(([q, L]) => L.map(t => [k + ' ' + q, t])))), ...LINES.low.map(t => ['low', t]),
@@ -87,6 +92,7 @@ test('all words fit on the screen and can be drawn with its letters', () => {
   }
   for (const { at, o } of answers) {
     assert.ok(o.n.length <= 60, `${at}: ${o.n.length} letters`);
+    if (T_QUESTION(at, o)) assert.ok(tw(o.n) + tw('Asked before') < 372, at);
     const note = o.need?.cls ? `Needs a ${o.need.cls}` : o.p ? '99% chance' : ''; assert.ok(tw(long(o.n)) + tw(note) < 372, `${at} is too wide: ${o.n}`);
     for (const q of [o.ok, o.bad]) if (q) {
       const rows = Object.keys(q.fx || {}).filter(k => k !== 'flag').length;
@@ -141,6 +147,41 @@ test('talking to anybody never gets stuck and never pays twice', () => {
     }
     assert.ok(paid <= 4);
   }
+});
+
+test('nobody in town says the same thing twice, unless the same question is asked again', () => {
+  const r = dice(base + 11);
+  for (const id in TALK) for (let i = 0; i < 40; i++) {
+    const S = Saga.newGame(base + i, makeMember({ id: 'm1', name: 'Ash', cls: 'thief', race: 'human', look: 0, ab: rollFor('thief', 'human', r).ab })), T = TALK[id], full = {}; let trail = 0;
+    S.flags = Object.fromEntries([...given].filter(() => i % 2 && r() < .3).map(f => [f, 1]));
+    for (let visit = 0; visit < 7; visit++) {
+      S.deepest = visit; Saga.speak(S, id); let before = null, by = null;
+      for (let step = 0; S.talk && step < 30; step++) {
+        const node = T.nodes[S.talk.node], t = textOf(node, S), brief = S.talk.brief; assert.ok(t); assert.notEqual(t, before, `${id} says it twice running: ${t}`); before = t;
+        if (!brief) { assert.ok(!full[t] || trail || id === 'ysolde' && !by.n.endsWith('?'), `${id} repeats: ${t}`); full[t] = 1; }
+        const O = optionsOf(node, S).filter(o => o.live);
+        for (const o of O) if (o.asked) assert.ok(texts(T.nodes[o.to].t).some(q => full[St.say(q, S)]), `${id}: "${o.n}" has not been asked`);
+        // New questions come first, and the way out comes last.
+        const Q = O.slice(0, -1).map(o => o.asked); assert.deepEqual(Q, [...Q].sort((a, b) => a - b), id);
+        by = O[Math.floor(r() * O.length)]; if (by.asked) trail = 1; else if (node === T.nodes[T.start]) trail = 0;
+        Market.answer(S, by); while (S.talk && S.talk.said !== null) Market.goOn(S);
+      }
+      S.talk = null; trail = 0;
+    }
+  }
+});
+
+test('a greeting is given once, and then a short line in its place', () => {
+  const S = state(), at = () => TALK.anselm.nodes[S.talk.node], pick = n => Market.answer(S, optionsOf(at(), S).find(o => o.n.startsWith(n)));
+  Saga.speak(S, 'anselm'); assert.match(textOf(at(), S), /eleven bandages/);
+  pick('What sort of man'); pick('We will remember'); assert.equal(textOf(at(), S), TALK.anselm.again[0]);
+  assert.deepEqual(optionsOf(at(), S).map(o => o.asked), [false, true, false]);
+  pick('Peace'); Saga.speak(S, 'anselm'); assert.equal(textOf(at(), S), TALK.anselm.back[0]);
+  // Something new is said in full, and while it waits for an answer there is a reminder of it.
+  S.flags.clappers = 1; pick('Peace'); Saga.speak(S, 'anselm'); assert.match(textOf(at(), S), /kitchen hoist/);
+  pick('Peace'); Saga.speak(S, 'anselm'); assert.match(textOf(at(), S), /Whose are they/);
+  // A game saved before this was written down greets the party once more.
+  delete S.heard; S.talk = null; Saga.speak(S, 'anselm'); assert.match(textOf(at(), S), /kitchen hoist/);
 });
 
 test('there is enough to meet and to read, with something for every class in every area', () => {

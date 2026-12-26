@@ -6,7 +6,7 @@ import { TALENTS, TREE, cost, before, bar } from './talents.js';
 import { stats, grant, recruits, guessLeaning, leaningOf, slots, wears } from './party.js';
 import { isA } from './classes.js';
 import { makeLevel, place, doorIn } from './dungeon.js';
-import { NOTES, LEVELS, deal, bossAt, talkOf, endingOf } from './story.js';
+import { NOTES, LEVELS, deal, bossAt, talkOf, arrive, endingOf } from './story.js';
 
 /** How many events and notes each level has room for. dungeon.js counts the same way. */
 const EVENTS_AT = [3, 3, 3, 3, 3, 3], NOTES_AT = [3, 3, 3, 3, 3, 3];
@@ -56,7 +56,7 @@ export const calledWhole = m => m.finds.some(k => GEAR[k].slot) ? `${called(m, '
 export function newGame(seed, hero, grim = false) {
   const S = {
     v: 3, seed, s: seed >>> 0, grim, stage: 'intro', party: [{ ...hero, id: 'm1' }], recruits: [], gold: 160, potions: 2, bag: [], made: 1,
-    depth: 0, deepest: 0, levels: {}, pos: null, next: {}, flags: {}, enc: null, offers: [], talk: null, fight: null, says: '',
+    depth: 0, deepest: 0, levels: {}, pos: null, next: {}, flags: {}, heard: {}, enc: null, offers: [], talk: null, fight: null, says: '',
     told: [], tally: { fights: 0, foes: 0, rounds: 0, fell: 0, steps: 0 },
   };
   S.party[0].hp = maxOf(S.party[0]); restock(S); return S;
@@ -112,7 +112,7 @@ export function meet(S, id) {
   return false;
 }
 /** Opens a conversation: somebody in town, something in the halls (`thing`), or a boss as 'prior:before'. */
-export function speak(S, id, thing = null) { const T = talkOf(id); if (!T) return false; S.talk = { id, node: T.start, said: null, ok: true, to: null, gains: [], thing }; S.stage = 'talk'; return true; }
+export function speak(S, id, thing = null) { const T = talkOf(id); if (!T) return false; S.talk = { ...arrive(S, T, T.start, true), id, gains: [], thing }; S.stage = 'talk'; return true; }
 /** After the last words of a conversation. `S.left` says what was talked to, and whether the party can come back to it. */
 export function goOn(S, stage) {
   const { thing, later } = S.left || {}, t = thing && S.levels[S.depth]?.things.find(q => q.id === thing); if (t && !later) t.used = true; S.left = null; S.talk = null;
@@ -210,7 +210,7 @@ export const canLearn = S => S.party.some(m => TREE[m.cls].flat().some(t => !why
 export function load(text) {
   try {
     const S = JSON.parse(text); if (!S || S.v !== 3 || !S.party?.length || !S.levels) return null;
-    S.next ||= {}; S.flags ||= {}; S.offers ||= []; S.told ||= []; for (const m of S.party) { m.finds = m.finds.filter(k => GEAR[k]); m.talents = m.talents.filter(t => TALENTS[t]); }
+    S.next ||= {}; S.flags ||= {}; S.heard ||= {}; S.offers ||= []; S.told ||= []; for (const m of S.party) { m.finds = m.finds.filter(k => GEAR[k]); m.talents = m.talents.filter(t => TALENTS[t]); }
     for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { m.wep = weaponOf(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
     // Before version 3.4.0 nobody could exchange a weapon, and it was not written down who had been to the abbey.
     if (S.deepest) for (const m of S.party) m.trod ??= S.stage === 'town' && S.visit === S.made && m.since === S.visit ? 0 : 1;

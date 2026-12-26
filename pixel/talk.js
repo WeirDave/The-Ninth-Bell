@@ -485,9 +485,9 @@ export function drawTalk(G, talk) {
       const y = 138 + i * 22, no = o.why, on = o.live && inBox({ x: 24, y, w: 440, h: 20 }), N = o.o.need || {}, act = N.cls && o.live;
       panel(24, y, 440, 20, on ? GOLD : no ? '#4a4050' : '#a88654', no ? '#1c1826' : on ? '#4a281e' : '#2a2030');
       text(34, y + 7, touch ? '' : i + 1, no ? '#5a5066' : OR); if (act) bust(o.who, 44, y + 2, 16);
-      text(act ? 68 : 48, y + 7, o.n, no ? DIM : CR);
+      text(act ? 68 : 48, y + 7, o.n, no || o.asked ? DIM : CR);
       const note = no || [N.gold && `Costs ${N.gold} gold`, N.potion && `Takes ${N.potion > 1 ? N.potion + ' potions' : 'a potion'}`, o.p !== undefined &&
-        `${o.p}% chance`].filter(Boolean).join(', ');
+        `${o.p}% chance`, o.asked && 'Asked before'].filter(Boolean).join(', ');
       right(456, y + 7, note, no ? '#c07868' : o.p === undefined ? DIM : OR);
       button(24, y, 440, 20, () => { if (no) { SFX.no(); return; } pickAnswer(G, o); });
     });
