@@ -9,6 +9,7 @@ globalThis.document = { getElementById: sheet, createElement: sheet }; globalThi
 globalThis.ImageData = class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
 const K = await import('../pixel/walk.js'), { makeLevel } = await import('../pixel/dungeon.js');
 const Chest = await import('../pixel/chest.js');
+const { GEAR, picOf } = await import('../pixel/rules.js'), { usual } = await import('../pixel/weapons.js');
 const { keyOf, roomMark, fit, SHEET, ASIDE, CROSS } = await import('../pixel/map.js'), { ICON } = await import('../pixel/icons.js'), { tw } = await import('../pixel/draw.js'), { NOTES } = await import('../pixel/story.js');
 const base = +(process.env.SEED || 1) * 100;
 
@@ -328,4 +329,18 @@ test('a chest that was opened at its lock opens when the party is back in the ha
   const L = chestHall(10); let n = 0; const hooks = { lid: () => n++ }; K.enterWalk(L, { x: 9.6, y: 1.5, a: 0 }); go(3, hooks); assert.equal(n, 0);
   L.things[0].used = true; K.enterWalk(L, { x: 9.6, y: 1.5, a: 0 }); go(3, hooks); assert.equal(n, 1); assert.ok(K.lidMoving());
   K.enterWalk(structuredClone(L), { x: 9.6, y: 1.5, a: 0 }); go(3, hooks); assert.equal(n, 1); assert.ok(!K.lidMoving());
+});
+
+test('an open chest shows what came out of it: a heap that fits the gold, whole potions, and the find', () => {
+  const top = n => Math.max(...Chest.facesOf(Chest.stateAt(800), Chest.heapOf(n)).filter(F => F.tex.length && F.warm > .6 && F.warm < .7).flatMap(F => F.p.map(p => p[2])));
+  assert.ok(top(80) > top(6) + .02); assert.equal(Chest.heapOf(0), 0);
+  for (const kind of ['potion', 'find']) { assert.deepEqual(Chest.liftAt(800, kind), { up: 0, out: 0 }, 'it lies there first'); assert.equal(Chest.liftAt(1e9, kind), null, 'and is gone in the end'); }
+  assert.deepEqual(Chest.liftAt(2700, 'find'), { up: 1, out: 0 }, 'a find hangs in the air for a moment');
+  const heard = got => { const L = chestHall(10), S = []; K.enterWalk(L, { x: 9.6, y: 1.5, a: 0 }); go(2); Object.assign(L.things[0], { used: true, potions: 1, got }); for (let i = 0; i < 240; i++) { K.updateWalk(16, { loot: k => S.push(k) }); if (i % 20 === 0) K.paint(); } return S; };
+  assert.deepEqual(heard({ gold: 20, potions: 0 }), ['gold'], 'broken potions are not shown'); assert.deepEqual(heard({ gold: 20, potions: 1 }), ['gold', 'potion']);
+  assert.deepEqual(heard({ gold: 20, potions: 1, find: 'ring', pic: 'worn_ring' }), ['gold', 'potion', 'find']);
+});
+
+test('every find has a picture, and a magic weapon has the shape of what its owner carries', () => {
+  for (const k in GEAR) assert.ok(ICON[picOf(k)], k); assert.equal(picOf('sword2', { cls: 'fighter', wep: usual('fighter') }), usual('fighter')); assert.equal(picOf('ring'), 'worn_ring');
 });

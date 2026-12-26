@@ -1,6 +1,6 @@
 // What a thief does in the halls, as steps of a saved game: looking for hidden things, disarming traps and working on locks. No drawing.
 import { dice, mend, give } from './saga.js';
-import { GEAR } from './rules.js';
+import { GEAR, picOf } from './rules.js';
 import { isA } from './classes.js';
 import { natural20 } from './market.js';
 import { TRAPS, trapKind, hurtBy } from './traps.js';
@@ -48,8 +48,10 @@ function prick(S, lock, m) { const n = lock.trap; if (!n) return ''; lock.trap =
 /** Hands out what is in a chest. One that was forced has lost half of its gold and every potion. A find is never lost. */
 function empty(S, t, forced) {
   const g = forced ? Math.ceil((t.gold || 0) / 2) : t.gold || 0, p = forced ? 0 : t.potions || 0; S.gold += g; S.potions += p;
-  const L = [`${g} gold pieces`, p && (p > 1 ? p + ' healing potions' : 'a healing potion')].filter(Boolean), k = S.party.some(m => m.finds.includes(t.find)) || S.bag.includes(t.find) ? null : t.find; if (!k) return L.join(' and ');
-  const m = give(S, k); return `${[...L, GEAR[k].n].join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${m ? `${m.name} puts on what was found` : 'What was found goes into the bag'}`;
+  const L = [`${g} gold pieces`, p && (p > 1 ? p + ' healing potions' : 'a healing potion')].filter(Boolean), k = S.party.some(m => m.finds.includes(t.find)) || S.bag.includes(t.find) ? null : t.find;
+  // What came out is kept for the picture of the open chest.
+  t.got = { gold: g, potions: p }; if (!k) return L.join(' and ');
+  const m = give(S, k); t.got.find = k; t.got.pic = picOf(k, m); return `${[...L, GEAR[k].n].join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${m ? `${m.name} puts on what was found` : 'What was found goes into the bag'}`;
 }
 /** Tries these numbers on the lock. */
 export function pick(S, guess) {

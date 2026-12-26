@@ -2,7 +2,7 @@
 // A Fight holds only plain data, so that it can be saved in the middle and loaded again (see toJSON and Fight.from).
 import { FOES } from './foes.js';
 import { TALENTS, TREE, whose } from './talents.js';
-import { WEAPONS, armed, skill, kitOf, halvesOf, CHOICE } from './weapons.js';
+import { WEAPONS, armed, skill, kitOf, halvesOf, CHOICE, usual, weaponOf } from './weapons.js';
 import { isA, isPair, partsOf } from './classes.js';
 export const GW = 11, GH = 10;
 export const ABIL = {
@@ -147,6 +147,8 @@ export const GEAR = {
 export const sortOf = k => GEAR[k].slot ? 'Magic weapon' : GEAR[k].ac && !GEAR[k].mv ? 'Magic armour' : 'Magic item';
 /** Where a find is worn. `roomIn` is how many somebody can have in a place: a ring on each hand, and one of everything else. */
 export const PLACES = ['head', 'armour', 'hands', 'legs', 'feet', 'weapon', 'offhand', 'ring', 'neck'], roomIn = p => p === 'ring' ? 2 : 1, placeOf = k => GEAR[k].slot ? 'weapon' : GEAR[k].at || 'armour';
+/** The picture of a find, by its name in icons.js. A magic weapon has the shape of what `m` carries, or without anybody of what is usual for its class. */
+export const picOf = (k, m) => { const p = placeOf(k); return GEAR[k].pic || (p === 'weapon' ? m ? weaponOf(m) : usual(GEAR[k].cls[0]) : p === 'offhand' ? 'wall' : 'worn_' + p); };
 /** `grow` multiplies the hit points: more on deep levels, fewer against a small party. */
 export const foeHp = (k, depth, grow = 1) => Math.max(1, Math.round((FOES[k].hp + 2 + depth) * grow));
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

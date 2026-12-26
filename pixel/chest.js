@@ -8,8 +8,20 @@ const BOARD = .02, FLOOR = .03, LEAN = 1.3, POINTS = 128;
 /** The open lid leans back this far behind the body, so a chest has to stand at least so far from a wall. */
 export const BEHIND = .09;
 
-/** When each part of the opening begins and ends, in milliseconds after the lock gives way. */
-export const TIMES = { lid: [90, 780], loot: [950, 1750], end: 2100 };
+/** When each part of the opening begins and ends, in milliseconds after the lock gives way. Potions and a find leave after the first of the coins. */
+export const TIMES = { lid: [90, 780], loot: [950, 1750], potion: [1150, 2300], find: [1700, 3500], end: 2100 };
+/** When there is nothing more to see. `got` is what came out: { gold, potions, find }. */
+export const endOf = got => (got.find ? TIMES.find[1] : got.potions ? TIMES.potion[1] : TIMES.end - 100) + 100;
+/** How high the gold lies, from 0 to 1: a few coins, or a heap. */
+export const heapOf = n => n > 0 ? Math.min(1, .6 + n / 150) : 0;
+/**
+ * Where a potion or a find is, `t` milliseconds after the chest began to open. `out` runs from its place in the gold (0) to the hands of the party (1), and `up` is how
+ * far it has been lifted into view. Both hang in the air for a moment, a find for longer, so that they can be made out. Null once it is gone.
+ */
+export function liftAt(t, kind) {
+  const k = part(t, TIMES[kind]), ease = q => q * q * (3 - 2 * q); if (k >= 1) return null;
+  const [up, wait] = kind === 'potion' ? [.4, .55] : [.3, .75]; return { up: ease(Math.min(1, k / up)), out: ease(Math.max(0, (k - wait) / (1 - wait))) };
+}
 const part = (t, [a, b]) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 /** How a chest stands `t` milliseconds after it began to open, or closed if `t` is null: the lid from 0 to 1, what is left of the gold, and the shine of it. */
 export function stateAt(t) {
@@ -78,9 +90,9 @@ const X = WIDE * 2 * POINTS, SKINS = {
 // ---------- its faces
 /**
  * All flat faces of a chest in a state from `stateAt`. Each is { p: corners, o, u, v: the place and the two sides of its picture, n: which way it looks, tex, back },
- * where `back` is the picture on its other side, if that can ever be seen, `from` is where on the picture it begins, as a share of its height, and `share` how much of it is used.
+ * `heap` says how much gold there is (see `heapOf`), and the picture on its other side, if that can ever be seen, `from` is where on the picture it begins, as a share of its height, and `share` how much of it is used.
  */
-export function facesOf({ lid, gold, glow }, filled = true) {
+export function facesOf({ lid, gold, glow }, heap = 1) {
   const L = [], W = WIDE, B = DEPTH, quad = (o, u, v, n, tex, more) => L.push({ p: [o, add(o, u), add(add(o, u), v), add(o, v)], o, u, v, n, tex: SKINS[tex], ...more });
   quad([-W, B, 0], [2 * W, 0, 0], [0, 0, BODY], [0, 1, 0], 'front'); quad([-W, -B, 0], [2 * W, 0, 0], [0, 0, BODY], [0, -1, 0], 'back');
   for (const s of [-1, 1]) quad([s * W, -B, 0], [0, 2 * B, 0], [0, 0, BODY], [s, 0, 0], 'side');
@@ -92,7 +104,7 @@ export function facesOf({ lid, gold, glow }, filled = true) {
     }
     quad([-w, -b, FLOOR], [2 * w, 0, 0], [0, 2 * b, 0], [0, 0, 1], 'bottom', warm);
     // The heap is highest along the middle, and sinks as the coins leave it.
-    if (filled && gold > 0) { const z = FLOOR + .1 * gold, h = .045 * gold; for (const s of [-1, 1]) quad([-w, s * b, z], [2 * w, 0, 0], [0, -s * b, h], [0, s * h, b], 'gold', { warm: .1 + glow * .55 }); }
+    if (heap * gold > 0) { const z = FLOOR + .1 * gold * heap, h = .045 * gold * heap; for (const s of [-1, 1]) quad([-w, s * b, z], [2 * w, 0, 0], [0, -s * b, h], [0, s * h, b], 'gold', { warm: .1 + glow * .55 }); }
   }
   const a = lid * LEAN, c = Math.cos(a), q = Math.sin(a), at = (s, [d, z]) => [s, -B + d * c - z * q, BODY + d * q + z * c], turn = (d, z) => [0, d * c - z * q, d * q + z * c];
   let far = 0; for (let i = 1; i < RIM.length; i++) {

@@ -134,7 +134,7 @@ export function meet(S, id, byHand = false) {
   if (t.k === 'trap' && byHand) { if (!t.found) return false; S.talk = { found: t.id }; S.stage = 'found'; return true; }
   t.used = true;
   if (t.k === 'chest') {
-    const g = t.gold ?? 20, p = t.potions || 0; S.gold += g; S.potions += p; return line(S, `The chest holds ${g} gold pieces${p ? ` and ${p > 1 ? p + ' healing potions' : 'a healing potion'}` : ''}.`);
+    const g = t.gold ?? 20, p = t.potions || 0; S.gold += g; S.potions += p; t.got = { gold: g, potions: p }; return line(S, `The chest holds ${g} gold pieces${p ? ` and ${p > 1 ? p + ' healing potions' : 'a healing potion'}` : ''}.`);
   }
   if (t.k === 'trap') {
     const n = hurtBy(S, t), m = pick(S, S.party), was = m.hp; mend(m, -n);

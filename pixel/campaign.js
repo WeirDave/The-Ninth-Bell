@@ -45,7 +45,7 @@ function walkOn(G, dt) {
       const ids = Thief.seeks(S, L).map(t => t.id); if (!ids.length) return false;
       G.act(q => { q.pos = walkPos(); return Thief.search(q, ids); }); if (S.stage === 'walk') return false; SFX.knock(); return true;
     },
-    step: () => SFX.step(), lid: () => SFX.lid(), loot: () => SFX.coins(), door: d => SFX.door(d.boss), toll: (near, side) => SFX.toll(near, side),
+    step: () => SFX.step(), lid: () => SFX.lid(), loot: k => ({ gold: SFX.coins, potion: SFX.glass, find: SFX.heal })[k](), door: d => SFX.door(d.boss), toll: (near, side) => SFX.toll(near, side),
   });
 }
 function drawHalls(G) {

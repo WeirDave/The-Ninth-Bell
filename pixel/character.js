@@ -1,5 +1,5 @@
 // The page about one person: who they are, and what they wear and carry. Opened with a click on a portrait.
-import { ABIL, GEAR, placeOf } from './rules.js';
+import { ABIL, GEAR, picOf, placeOf } from './rules.js';
 import { ABILITIES, ABILITY_NAME, ABILITY_USE, CLASSES } from './party.js';
 import { full, handles, called, calledWhole, fits, plusAt, numberOf, handsFull, hasShield, castsLeft, stockOf } from './saga.js';
 import { WEAPONS, weaponOf } from './weapons.js';
@@ -32,10 +32,10 @@ export const choices = (S, m, place) => Shop.ownedBy(S).filter(o => o.from !== m
 /** What stands in one of the places: `id` is a find, `own` is true for what the class always has, and `full` says that a weapon for both hands leaves no room. */
 function at(m, { place, nth }) {
   const id = m.finds.filter(q => placeOf(q) === place)[nth], n = place === 'weapon' ? called(m, 'w') : place === 'armour' ? called(m, 'a') : id ? GEAR[id].n : place === 'offhand' && hasShield(m) ? 'Shield' : '';
-  const both = place === 'offhand' && !id && handsFull(m), pic = place === 'weapon' || both ? weaponOf(m) : picOf(place, id);
+  const both = place === 'offhand' && !id && handsFull(m), pic = place === 'weapon' || both ? weaponOf(m) : spotPic(place, id);
   return { id, n, own: !id && !!n, both, pic, plus: place === 'weapon' || place === 'armour' ? plusAt(m, place) : id ? numberOf(id) : 0 };
 }
-const picOf = (place, id) => GEAR[id]?.pic || (place === 'offhand' ? 'wall' : 'worn_' + place);
+const spotPic = (place, id) => id && place !== 'weapon' ? picOf(id) : place === 'offhand' ? 'wall' : 'worn_' + place;
 /** The border and the background that show how good a thing is: +1, +2, and +3 or more. A find without a number is green, and an ordinary thing has neither. */
 export const shade = (plus, find) => plus > 2 ? ['#ffb050', '#8a4c10'] : plus === 2 ? ['#c080ff', '#562a80'] : plus === 1 ? ['#58b8ff', '#1c4680'] : find ? ['#6ad46a', '#1e5436'] : [];
 export function drawCharacter(G) {
@@ -105,7 +105,7 @@ function drawChoices(G, S, m, tip) {
   if (pages > 1) { const q = { x: 334, y: 26, w: 84, h: 16 }; right(414, 30, `More (${pg + 1} of ${pages})`, inBox(q) ? GOLD : OR); button(q.x, q.y, q.w, q.h, () => { SFX.tick(); page = (pg + 1) % pages; }); }
   L.slice(pg * 5, pg * 5 + 5).forEach((o, i) => {
     const y = 44 + i * 29, now = !!o.place, live = now ? !!id : !Shop.whyGive(o.id, m), on = now ? tip?.place === p : tip?.thing === o.id && tip.from === o.from, [edge, back] = shade(now ? own.plus : numberOf(o.id), o.id);
-    panel(187, y, 285, 28, on && live ? '#ffffff' : now ? '#a88654' : '#3c3448', on && live ? '#4a281e' : '#221c2e'); if (edge) rect(189, y + 2, 20, 24, back); icon(now ? own.pic : picOf(p, o.id), 193, y + 8);
+    panel(187, y, 285, 28, on && live ? '#ffffff' : now ? '#a88654' : '#3c3448', on && live ? '#4a281e' : '#221c2e'); if (edge) rect(189, y + 2, 20, 24, back); icon(now ? own.pic : spotPic(p, o.id), 193, y + 8);
     const [s, c] = now ? id ? ['Take it off', OR] : ['Worn now', DIM] : o.from ? [`Worn by ${Shop.member(S, o.from).name}`, DIM] : ['In the bag', GREEN];
     text(213, y + 3, short(now ? own.n : GEAR[o.id].n, 248 - tw(s)), live || now ? CR : DIM); right(467, y + 3, s, c);
     wrap(o.id ? GEAR[o.id].d : 'Goes back on when a find is taken off.', 254).forEach((l, j) => text(213, y + 12 + j * 8, l, DIM));

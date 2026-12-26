@@ -4,11 +4,12 @@
 import { g, W, canvas, clamp, rect, mid, panel, sprite, flame, tw, touch, ui, dot, fine, CR, GOLD, keyed } from './draw.js';
 import { FINE, Model, ramp } from './model.js';
 import { drawMap } from './map.js';
-import { rng, GW, GH } from './rules.js';
+import { rng, GEAR, GW, GH, picOf } from './rules.js';
 import { PAL, FLAME, FIRE } from './art.js';
 import { finer } from './shade.js';
 import { NOTES } from './story.js';
-import { BEHIND, DEPTH, BODY, TIMES, facesOf, stateAt } from './chest.js';
+import { BEHIND, DEPTH, BODY, TIMES, endOf, facesOf, heapOf, liftAt, stateAt } from './chest.js';
+import { emblem } from './icons.js';
 
 export const VW = W, VH = 227;
 const FOC = 300, NEAR = .04, FAR = 24, EYE = .62, STEP = .24, RADIUS = .22, HALLTOP = 1.25, ROOMTOP = 2.1, DOORTOP = 1.05;
@@ -124,6 +125,8 @@ function crate(D, x, y, z, dx, dy, own) {
 }
 /** What lies in a chest. The chest of a vault has nothing of its own until its guards have fallen. */
 const holds = (D, C) => C.thing || D.level.things?.find(t => t.k === 'chest' && t.room && t.room === D.level.rooms[C.room]?.id);
+/** What came out of a chest, as { gold, potions, find, pic }. */
+const gotOf = (D, C) => { const t = holds(D, C); return t ? t.got || { gold: t.gold ?? 20, potions: t.potions || 0, find: t.find } : { gold: 0, potions: 0 }; };
 const isOpen = (D, C) => { const t = holds(D, C); return t ? !!t.used : !!D.level.rooms[C.room]?.cleared; };
 
 /** Things to find stand at the side of a hall, so that nobody is shut in by them. Stairs are cut into the wall. */
@@ -388,7 +391,7 @@ export function updateWalk(dt, hooks = {}) {
     pace = H.run ? 4.5 : 2.7;
   lids(hooks);
   // Nobody walks off before the lid is up. After that the first step ends the look into the chest.
-  if (watch && clock - watch.since < TIMES.lid[1]) f = r = t = 0; else if (watch && (f || r || t || path || drag || clock - watch.since > TIMES.end)) watch = null;
+  if (watch && clock - watch.since < TIMES.lid[1]) f = r = t = 0; else if (watch && (f || r || t || path || drag || clock - watch.since > endOf(gotOf(D, watch)))) watch = null;
   if (f || r || t) path = null;
   if (path) [f, t] = follow();
   const m = Math.hypot(f, r) || 1, ca = Math.cos(me.a), sa = Math.sin(me.a), k = 1 - Math.exp(-s * 11);
@@ -438,7 +441,8 @@ export function updateWalk(dt, hooks = {}) {
 function lids(hooks) {
   for (const C of D.chests) {
     if (C.since === null) { if (!isOpen(D, C)) continue; C.since = clock; const q = Math.hypot(C.x - me.x, C.y - me.y); if (q < 6) hooks.lid?.(); if (q < 2) watch = C; }
-    if (!C.taken && clock - C.since > TIMES.loot[0]) { C.taken = true; if (watch === C && holds(D, C)) hooks.loot?.(); }
+    const got = gotOf(D, C), rung = C.rung ||= {};
+    for (const [k, at, is] of [['gold', TIMES.loot, got.gold], ['potion', TIMES.potion, got.potions], ['find', TIMES.find, got.find]]) if (is && !rung[k] && clock - C.since > at[0]) { rung[k] = 1; if (watch === C) hooks.loot?.(k); }
   }
 }
 /** Whether the party is still waiting to see what is in a chest. */
@@ -1128,17 +1132,34 @@ function block(S, T) {
 }
 /** A chest, face by face, and the gold that rises out of it. */
 function chest(C) {
-  const z = depthOf(C.x, C.y); if (z < -.5 || z > 17 || Math.abs(sideOf(C.x, C.y)) > z * .82 + .9) return; const q = Math.hypot(ex - C.x, ey - C.y) || 1, age = C.since === null ? null : clock - C.since, S = stateAt(age), full = !!holds(D, C);
+  const z = depthOf(C.x, C.y); if (z < -.5 || z > 17 || Math.abs(sideOf(C.x, C.y)) > z * .82 + .9) return; const q = Math.hypot(ex - C.x, ey - C.y) || 1, age = C.since === null ? null : clock - C.since, S = stateAt(age), got = gotOf(D, C);
   lightAt(C.x + (ex - C.x) / q * .25, C.y + (ey - C.y) / q * .25); const light = [SR, SG, SB];
-  for (const F of facesOf(S, full)) facet(F, C, light);
-  if (!full || age === null || age > TIMES.end) return; const [from, to] = TIMES.loot, N = 16;
+  for (const F of facesOf(S, heapOf(got.gold))) facet(F, C, light);
+  if (age === null || age > endOf(got)) return; loose(C, S, got, age); if (!got.gold) return; const [from, to] = TIMES.loot, N = 16;
   // The coins fly one after the other to the hands of the party, just below the picture.
   for (let i = 0; i < N; i++) {
-    const k = (age - from - i / N * (to - from - 420)) / 420; if (k <= 0 || k >= 1) continue; const s = (hash(i, 1) - .5) * .4, m = k * k * (3 - 2 * k), hx = ex + ca * .3, hy = ey + sa * .3;
+    const k = (age - from - i / N * (to - from - 420)) / 420; if (i > got.gold || k <= 0 || k >= 1) continue; const s = (hash(i, 1) - .5) * .4, m = k * k * (3 - 2 * k), hx = ex + ca * .3, hy = ey + sa * .3;
     const x = C.x + C.dy * s, y = C.y - C.dx * s; board(COINS[Math.floor(clock / 60 + i) % 4], x + (hx - x) * m, y + (hy - y) * m, C.z + .16 + (ez - .32 - C.z - .16) * m + Math.sin(Math.PI * k) * .16, .007, { bright: 1.5, bias: .02 });
   }
   if (S.glow > .5) for (let i = 0; i < 5; i++) { const k = (clock / 700 + hash(i, 2)) % 1, n = Math.floor(clock / 700 + hash(i, 2)), s = (hash(i, n) - .5) * .44, d = (hash(i, n, 7) - .5) * .16; if (k < .4) speck(C.x + C.dy * s + C.dx * d, C.y - C.dx * s + C.dy * d, C.z + .17, 0xffd0ffff, 2); }
   halo(C.x, C.y, C.z + .26, .5, [1, .75, .25], .55 * S.glow);
+}
+/** Potions and a find stand in the gold until they are lifted out: the same pictures as in the shop and on the page of whoever wears them. */
+function loose(C, S, got, age) {
+  const bed = .03 + .115 * S.gold * heapOf(got.gold), hx = ex + ca * .3, hy = ey + sa * .3, put = (kind, key, s, d, size, high) => {
+    const L = liftAt(age, kind); if (!L) return null; const P = thingOf(key), x0 = C.x + C.dy * s + C.dx * d, y0 = C.y - C.dx * s + C.dy * d, z0 = C.z + bed - size * .12, w = 1 - L.out;
+    const x = x0 * w + hx * L.out, y = y0 * w + hy * L.out, z = (z0 + (C.z + high - z0) * L.up) * w + (ez - .45) * L.out; board(P, x, y, z, size / (P.h * P.size), { bright: 1.5, bias: .02 }); return { x, y, z: z + size / 2, up: L.up * w };
+  };
+  // Beside a find the bottles make room for it.
+  const n = Math.min(3, got.potions); for (let i = 0; i < n; i++) put('potion', 'potion', got.find ? [-.19, .19, -.1][i] : (i - (n - 1) / 2) * .15, got.find ? .02 : 0, .15, .25);
+  if (!got.find) return; const at = put('find', got.pic || picOf(got.find), 0, -.02, .23, .22); if (!at) return;
+  const c = Object.values(GEAR[got.find].pal)[0] || 'ffd860'; halo(at.x, at.y, at.z, .34, rgb(c).map(v => v / 255), .2 + .3 * at.up);
+}
+const things = {};
+/** A picture from the buttons and the character page, as points. */
+function thingOf(key) {
+  if (things[key]) return things[key]; const { width: w, height: h } = emblem(key).hi, c = emblem(key), d = new Uint32Array(c.getContext('2d').getImageData(0, 0, w, h).data.buffer.slice(0));
+  for (let i = 0; i < d.length; i++) d[i] = d[i] >>> 24 ? (d[i] & 0xffffff) | 1 << 24 : 0; return things[key] = { w, h, d, size: 1 / c.fine };
 }
 const COINS = [['.yyy.', 'ywYYo', 'yYyYo', 'yYYYo', '.ooo.'], ['.yy.', 'ywYo', 'yYYo', 'yYYo', '.oo.'], ['yo', 'wo', 'yo', 'yo', 'yo'], ['.yy.', 'yYwo', 'yYYo', 'yYYo', '.oo.']].map(L => flat(L, { y: 'ffe07a', w: 'fffbe0', Y: 'e8b040', o: 'a06820' }));
 /** One flat face of a chest, cut off where it would reach behind the eyes. Its picture and depth are worked out point by point from the plane it lies in. */
