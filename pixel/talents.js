@@ -17,7 +17,7 @@ export const CLASS = { corvin: 'mage', brannoc: 'fighter', wren: 'thief', isaude
 export const TALENTS = {
   kindle: { n: 'Leaping Flame', icon: 'ember', d: 'Firefinger leaps to another enemy within two squares for 1d6+2.', says: { ember: '{dmg}, and it leaps to another enemy close by. It lights what burns.' } },
   memory: { n: 'A Good Memory', d: '{name} can keep one more spell ready.' },
-  sculpt: { n: 'Sculpt Spell', icon: 'fireball', d: 'Fireball and Lightning Bolt pass over friends without harming them.', says: { fireball: '5d6 to every enemy in a wide burst. Friends are spared.', bolt: '5d6 to every enemy in a straight line. Friends are spared.' } },
+  sculpt: { n: 'Sculpt Spell', icon: 'fireball', d: 'Fireball and Lightning Bolt pass over friends without harming them.', says: { fireball: '5d6 damage to every enemy in a wide circle. Friends are spared.', bolt: '5d6 damage to every enemy in a straight line. Friends are spared.' } },
   bolts: { n: 'Five Bolts', icon: 'missile', d: 'Magic Missile sends out five bolts instead of three.', says: { missile: 'Five bolts of 1d4+1 each. They never miss. Any left over fly on to the nearest enemy.' } },
   extend: { n: 'Extend Spell', icon: 'web', d: 'Sleep, Grease and Web last twice as long.', says: { sleep: 'Living enemies in the area fall asleep for twice as long. The undead do not.', grease: 'A slick floor that trips anyone who crosses it. Lasts twice as long. It burns.', web: 'Sticky strands hold anyone inside. Lasts twice as long. It burns.' } },
   inferno: { n: 'Master of Fire', d: 'While {name} is standing, burning floor does not hurt the party, and hurts enemies twice as much.' },

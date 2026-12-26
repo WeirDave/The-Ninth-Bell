@@ -1,5 +1,5 @@
 // Every screen but the fight: the title, the map and its stops, rewards, and the end of a run.
-import { ABIL, about, castsOf, SPELLBOOK, GEAR, FOES, foeHp, sortOf } from './rules.js';
+import { ABIL, explain, castsOf, SPELLBOOK, GEAR, FOES, foeHp, sortOf } from './rules.js';
 import * as Run from './run.js';
 import { TREE, TALENTS, CLASS, named, whose, cost, before } from './talents.js';
 import { g, W, H, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, panel, sprite, icon, enlarged, headOf, palOf, worn, ui, inBox, button, wideButton, big, card, tray, wash, touch, short } from './draw.js';
@@ -81,7 +81,7 @@ function drawIntro(G) {
 function drawChoices(G, L) {
   const R = G.R, w = Math.min(190, (464 - (L.length - 1) * 4) / L.length | 0), x0 = (W - L.length * w - (L.length - 1) * 4) >> 1;
   L.forEach((id, i) => { const n = R.map[id], x = x0 + i * (w + 4), on = ui.tip?.stop === id; panel(x, 172, w, 53, on ? '#ffffff' : GOLD, on ? '#4a2c3c' : '#2a1e30'); icon(n.k, x + 5, 176); text(x + 22, 179, Run.STOPS[n.k].n, on ? CR : OR); if (n.pack) { const c = {}; for (const k of n.pack) c[k] = (c[k] || 0) + 1; let X = x + 6; for (const k in c) { headOf(k, X, 191, '', 15); if (c[k] > 1) text(X + 17, 196, c[k], CR); X += Math.min(29, (w - 10) / Object.keys(c).length); } }
-    if (n.find) text(x + 6, 212, wrap('Guards ' + GEAR[n.find].n, w - 10)[0], GOLD); else wrap(n.k === 'vault' ? 'Win: choose 1 of 2 finds' : GAIN[n.k], w - 12).slice(0, 2).forEach((l, j, A) => text(x + 6, (n.pack ? 212 : 196) + j * 10 - (n.pack ? (A.length - 1) * 0 : 0), l, DIM));
+    wrap(n.k === 'vault' ? 'Win: choose 1 of 2 finds' : GAIN[n.k], w - 12).slice(0, 2).forEach((l, j, A) => text(x + 6, (n.pack ? 212 : 196) + j * 10 - (n.pack ? (A.length - 1) * 0 : 0), l, DIM));
     button(x, 172, w, 53, () => { SFX.bell(); G.act(q => Run.go(q, id)); }, { stop: id, card: 1 }); });
 }
 function drawMap(G) {
@@ -95,19 +95,18 @@ function drawMap(G) {
   const tag = (x, y, s, c) => { const w = tw(s) + 6; x = Math.max(2, Math.min(W - w - 2, x - (w >> 1))); rect(x, y, w, 10, '#0a080e', .9); text(x + 3, y + 1, s, c); };
   for (const id of W1) { const n = M[id], x = Math.round(X(n)), y = Math.round(Y(n)), a = Math.round(Math.sin(ui.now / 180) * 1.5); tag(x, y + 12, BRIEF[n.k], tip === n ? '#ffffff' : GOLD); for (let i = 0; i < 4; i++) rect(x - 18 + i - 1 + a, y - 3 + i, 1, 7 - i * 2, GOLD); }
   if (R.at) { const n = M[R.at]; tag(Math.round(X(n)), Math.round(Y(n)) + 13, 'You are here', '#ffffff'); headOf('brannoc', Math.round(X(n)) - 8, Math.round(Y(n)) - 10, palOf('brannoc'), 18); }
-  if (ui.tip?.who) gearOf(R, ui.tip.who, 173); else if (!tip || ui.tip.card) drawChoices(G, [...W1].sort((a, b) => M[a].lane - M[b].lane)); else { panel(8, 173, 464, 50, '#5c4a46'); { const S = Run.STOPS[tip.k]; text(16, 180, S.n, OR); text(16, 197, S.d); if (tip.pack) foes(tip.pack, 468 - new Set(tip.pack).size * 35, 175, 1); if (tip.find) { text(16, 209, 'They guard', DIM); text(20 + tw('They guard'), 209, GEAR[tip.find].n, GOLD); text(28 + tw('They guard' + GEAR[tip.find].n), 209, 'for ' + Run.NAME[GEAR[tip.find].who], DIM); } else if (W1.includes(tip.id)) text(16, 209, touch ? 'Tap it again to go there.' : 'Click to go there.', DIM); } }
+  if (ui.tip?.who) gearOf(R, ui.tip.who, 173); else if (!tip || ui.tip.card) drawChoices(G, [...W1].sort((a, b) => M[a].lane - M[b].lane)); else { panel(8, 173, 464, 50, '#5c4a46'); { const S = Run.STOPS[tip.k]; text(16, 180, S.n, OR); text(16, 197, S.d); if (tip.pack) foes(tip.pack, 468 - new Set(tip.pack).size * 35, 175, 1); if (W1.includes(tip.id)) text(16, 209, touch ? 'Tap it again to go there.' : 'Click to go there.', DIM); } }
   party(R);
 }
 let picked = null;
 export function foes(pack, x, y, small, depth) { const n = {}; for (const k of pack) n[k] = (n[k] || 0) + 1; for (const k in n) { const w = small ? 32 : 39; panel(x, y, w, small ? 20 : 27, RED, '#2c263a'); headOf(k, x + 1, y + (small ? 2 : 3), '', small ? 16 : 20); if (n[k] > 1) text(x + w - 14, y + (small ? 7 : 9), 'x' + n[k]); if (!small) button(x, y, w, 27, null, { kind: k, depth }); x += w + 3; } }
 const ABOUT = { ghoul: 'Fast, and its touch paralyses.', archer: 'Shoots from a distance, and dies easily up close.', guard: 'Well armoured. Push it, burn it, or use spells it must save against.', sworn: 'The only ones that Sleep works on.', skel: 'Weak alone. Dangerous in numbers.', prior: 'Strikes twice a turn, and marks a piece of floor that bursts a turn later. Do not stand there.' };
 let warned = '';
-/** The eight spells to choose from. A click takes one, as often as there is room, and "-" puts one back. `own` gives whoever is choosing. `fixed` shows only the chosen ones, to read, and gives how many casts of each are left. */
-export function spellCards(G, own, max, extra, fixed) {
-  const L = own().spells; SPELLBOOK.filter(k => !fixed || L.includes(k)).forEach((k, i) => {
-    const x = 24 + (i % 4) * 109, y = 99 + (i >> 2) * 30, n = L.filter(q => q === k).length, less = { x: x + 83, y: y + 12, w: 22, h: 15 }, out = !fixed && n && inBox(less), h = !out && inBox({ x, y, w: 105, h: 27 }), c = fixed ? fixed(k) : castsOf(L, k, extra), some = n && c;
-    panel(x, y, 105, 27, some ? GOLD : h ? '#a88654' : '#5c4a46', some ? '#3a2430' : '#1a1524'); icon(k, x + 6, y + 7); text(x + 24, y + 6, ABIL[k].n, some ? CR : DIM); text(x + 24, y + 16, ['Used up', 'Once', 'Twice', 'Three times', 'Four times'][c] || c + ' times', some ? OR : '#6c6078');
-    if (fixed) { button(x, y, 105, 27, null, { known: k }); return; }
+/** The eight spells to choose from. A click takes one, as often as there is room, and "-" puts one back. `own` gives whoever is choosing. */
+export function spellCards(G, own, max, extra, top) {
+  const L = own().spells; SPELLBOOK.forEach((k, i) => {
+    const x = 24 + (i % 4) * 109, y = top + (i >> 2) * 30, n = L.filter(q => q === k).length, less = { x: x + 83, y: y + 12, w: 22, h: 15 }, out = n && inBox(less), h = !out && inBox({ x, y, w: 105, h: 27 }), c = castsOf(L, k, extra), some = n && c;
+    panel(x, y, 105, 27, some ? GOLD : h ? '#a88654' : '#5c4a46', some ? '#3a2430' : '#1a1524'); icon(k, x + 6, y + 7); text(x + 24, y + 6, ABIL[k].n, some ? CR : DIM); text(x + 24, y + 16, `${c} cast${c > 1 ? 's' : ''}`, some ? OR : '#6c6078');
     button(x, y, 105, 27, () => { if (G.act(() => own().spells.length < max && !!own().spells.push(k))) SFX.tick(); }, { spell: k });
     if (!n) return; panel(x + 89, y + 14, 13, 11, out ? GOLD : '#a88654', out ? '#7a3040' : '#5a2430'); rect(x + 93, y + 19, 5, 1, CR);
     button(less.x, less.y, less.w, less.h, () => { if (G.act(() => { const S = own().spells, at = S.lastIndexOf(k); if (at < 0) return false; S.splice(at, 1); })) SFX.tick(); }, { less: k });
@@ -116,10 +115,10 @@ export function spellCards(G, own, max, extra, fixed) {
 /** What a click does to the spell that is pointed at. */
 export const spellHint = (tip, L, max) => tip.less ? `${touch ? 'Tap' : 'Click'} to put one back` : L.length >= max ? L.includes(tip.spell) ? 'No room for more' : 'Put another spell back first' : `${touch ? 'Tap' : 'Click'} to take it${L.includes(tip.spell) ? ' again' : ''}`;
 function drawPrep(G) {
-  const R = G.R, n = Run.here(R), max = Run.slots(R), n5 = max === 5 ? 'five' : 'four', depth = n.depth + (R.next.dread ? 1 : 0), tip = ui.tip, few = R.spells.length < max, state = [n.seed, R.spells.length].join(), told = few && warned === state; wash(); top(R, Run.STOPS[n.k].n, Run.STOPS[n.k].d); button(4, 2, 40, 16, G.menu); text(24, 40, 'Waiting inside'); foes(n.pack, 24, 51, 0, depth); if (n.find) { right(W - 24, 40, 'They guard', DIM); right(W - 24, 52, GEAR[n.find].n, GOLD); right(W - 24, 64, 'for ' + Run.NAME[GEAR[n.find].who], DIM); }
-  text(24, 88, `Choose ${n5} spells for Corvin`); right(W - 24, 88, `${R.spells.length} of ${max}`, R.spells.length === max ? GREEN : OR); const more = (R.next.casts || 0) + (R.gear.includes('reader') ? 1 : 0);
-  spellCards(G, () => R, max, more);
-  panel(24, 163, 432, 36, '#5c4a46'); const pick = tip?.spell || tip?.less, t = pick ? [ABIL[pick].n, about({ tal: R.talents, name: 'Corvin' }, pick)] : tip?.kind ? [`${FOES[tip.kind].name}: ${FOES[tip.kind].undead ? 'undead' : 'living'}, ${foeHp(tip.kind, depth)} hit points`, ABOUT[tip.kind]] : told ? [`Corvin can take ${max - R.spells.length > 1 ? 'more spells' : 'one more spell'}.`, `Choose above, or ${touch ? 'tap' : 'click'} "Go in" again to go in without.`] : R.tally.fights ? ['Ready?', 'Point at an enemy or a spell to read about it.'] : ['Everybody can move and take one action each turn, in any order.', 'Stand beside pillars, tombs and barrels for cover. Barrels explode.']; text(32, 169, t[0], pick || tip?.kind || told ? OR : CR); if (pick) right(448, 169, spellHint(tip, R.spells, max), DIM); wrap(t[1], 416).slice(0, 2).forEach((l, i) => text(32, 180 + i * 9, l, DIM));
+  const R = G.R, n = Run.here(R), max = Run.slots(R), n5 = max === 5 ? 'five' : 'four', depth = n.depth + (R.next.dread ? 1 : 0), tip = ui.tip, few = R.spells.length < max, state = [n.seed, R.spells.length].join(), told = few && warned === state; wash(); top(R, Run.STOPS[n.k].n, Run.STOPS[n.k].d); button(4, 2, 40, 16, G.menu); text(24, 34, 'Waiting inside'); foes(n.pack, 24, 45, 0, depth);
+  text(24, 78, `Choose ${n5} spells for Corvin`); right(W - 24, 78, `${R.spells.length} of ${max} chosen`, R.spells.length === max ? GREEN : OR); const more = (R.next.casts || 0) + (R.gear.includes('reader') ? 1 : 0);
+  spellCards(G, () => R, max, more, 88);
+  panel(24, 149, 432, 50, '#5c4a46'); const pick = tip?.spell || tip?.less, t = pick ? [ABIL[pick].n, explain({ tal: R.talents, name: 'Corvin' }, pick)] : tip?.kind ? [`${FOES[tip.kind].name}: ${FOES[tip.kind].undead ? 'undead' : 'living'}, ${foeHp(tip.kind, depth)} hit points`, ABOUT[tip.kind]] : told ? [`Corvin can take ${max - R.spells.length > 1 ? 'more spells' : 'one more spell'}.`, `Choose above, or ${touch ? 'tap' : 'click'} "Go in" again to go in without.`] : R.tally.fights ? ['Ready?', 'Point at an enemy or a spell to read about it.'] : ['Everybody can move and take one action each turn, in any order.', 'Stand beside pillars, tombs and barrels for cover. Barrels explode.']; text(32, 155, t[0], pick || tip?.kind || told ? OR : CR); if (pick) right(448, 155, spellHint(tip, R.spells, max), DIM); wrap(t[1], 416).slice(0, 3).forEach((l, i) => text(32, 167 + i * 10, l));
   wideButton(W / 2 - 55, 202, 110, 'Go in', () => { if (few && !told) { warned = state; SFX.no(); return; } SFX.bell(); G.fight(); }, true, 22); if (tip?.who) gearOf(R, tip.who, 173); party(R);
 }
 /** Large cards side by side. Each is { t, sub, d, who, icon, look, f, no, p }. */

@@ -27,8 +27,8 @@ export const ABIL = {
   web: { n: 'Web', t: 'tile', range: 8, rad: 1.5, uses: 1, sp: 1, d: 'Sticky strands hold anyone inside. Good for doorways. It burns.' },
   mirror: { n: 'Mirror Image', t: 'self', uses: 1, sp: 1, d: 'Three false images. Each one takes a hit instead.' },
   haste: { n: 'Haste', t: 'other', range: 8, uses: 1, sp: 1, d: 'One ally gets a whole extra turn, right now.' },
-  bolt: { n: 'Lightning Bolt', t: 'line', range: 10, uses: 1, sp: 1, d: '5d6 to everything in a straight line, friends included.' },
-  fireball: { n: 'Fireball', t: 'tile', range: 9, rad: 2.3, uses: 1, sp: 1, d: '5d6 to everything in a wide burst, friends included.' },
+  bolt: { n: 'Lightning Bolt', t: 'line', range: 10, uses: 1, sp: 1, d: '5d6 damage to everybody in a straight line, your own people too.' },
+  fireball: { n: 'Fireball', t: 'tile', range: 9, rad: 2.3, uses: 1, sp: 1, d: '5d6 damage to everybody in a wide circle, your own people too.' },
   // Paladin and ranger
   lay: { n: 'Lay on Hands', t: 'ally', range: 1.5, uses: 1, d: 'Heal yourself or somebody beside you for 2d6+6. It gets the fallen up.' },
   blade: { n: 'Hunting Blade', t: 'enemy', melee: 1, d: 'Strike an enemy beside you for {dmg}.' },
@@ -102,6 +102,19 @@ export function about(u, ab) {
   const more = W?.s ? W.s.replace('{less}', () => written(diceOf(u, ab, null, true))) : '';
   return d.replaceAll('{name}', u.name).replaceAll('{where}', reachOf(u, ab) > 2 ? 'within 3 squares' : reachOf(u, ab) > 1 ? 'within two squares' : 'beside you').replaceAll('{more}', more).replaceAll('{times}', ['Double', 'Triple', 'Four times'][backstab(u) - 2]).replaceAll('{dmg}', D ? written(D) : '').trim();
 }
+/** What each spell does, for the screens where there is time to read: written for somebody who has never played, so every die is also given as a range. Three lines of 416 pixels at most. */
+const SPELL_TEXT = {
+  missile: (u, has) => `${has('bolts') ? 'Five' : 'Three'} glowing darts fly at one enemy and never miss. Each does 2 to 5 damage (1d4+1). If the enemy falls, the darts that are left hit the nearest one.`,
+  sleep: (u, has) => `Every living enemy in an area three squares wide falls asleep for ${has('extend') ? 6 : 3} turns. Attacks on a sleeper always hit, but damage wakes it. The undead, such as skeletons and ghouls, never sleep.`,
+  grease: (u, has) => `Makes the floor slippery for ${has('extend') ? 10 : 5} rounds, three squares wide. Whoever steps on it may fall, and is then slower and easier to hit. Your own people can slip too. Fire sets it alight.`,
+  web: (u, has) => `Sticky webs fill an area three squares wide for ${has('extend') ? 10 : 5} rounds. Everybody in it, your own people too, is stuck and easier to hit until they break free. Good for blocking a doorway. Fire sets it alight.`,
+  mirror: u => `Three copies of ${u.name} appear. When an enemy would hit ${u.name}, one copy vanishes instead, and no damage is done.`,
+  haste: u => `One companion can move and act a second time in this round. ${u.name} cannot cast it on themselves.`,
+  bolt: (u, has) => `Lightning flies up to 10 squares in a straight line. ${burnt(has)} It also lights grease and webs, and makes oil barrels explode.`,
+  fireball: (u, has) => `An explosion five squares wide, up to 9 squares away. ${burnt(has)} It also lights grease and webs, and makes oil barrels explode.`,
+};
+const burnt = has => has('sculpt') ? 'Every enemy it touches takes 5 to 30 damage (5d6), or half of that if they resist. Your own people are not harmed.' : 'Everybody it touches, your own people too, takes 5 to 30 damage (5d6), or half of that if they resist.';
+export const explain = (u, k) => SPELL_TEXT[k](u, t => !!u.tal?.includes(t));
 const PACKS = [
   ['skel', 'skel', 'skel', 'archer', 'guard', 'ghoul'], ['skel', 'skel', 'archer', 'sworn', 'sworn', 'guard'],
   ['ghoul', 'ghoul', 'archer', 'archer', 'sworn', 'sworn'], ['skel', 'skel', 'skel', 'skel', 'archer', 'archer', 'sworn'],

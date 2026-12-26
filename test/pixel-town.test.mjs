@@ -1,7 +1,7 @@
 // The town of the pixel game: what everything costs, who can be hired, what answers do, and whether every screen can be drawn.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GEAR, about, nameOf, rng } from '../pixel/rules.js';
+import { GEAR, SPELLBOOK, FOES, about, explain, nameOf, rng } from '../pixel/rules.js';
 import { TALENTS, TREE } from '../pixel/talents.js';
 import { CHOICE, RARE, WEAPONS, armsOf, kitOf } from '../pixel/weapons.js';
 import { makeMember, rollFor, CLASSES, LEANINGS, leaningOf } from '../pixel/party.js';
@@ -602,7 +602,7 @@ test('spells are chosen after a rest, with one warning for a mage with a spell t
     openPlace('inn'); draw(); ui.hot.find(b => b.tipKey?.sleep).fn(); assert.equal(S.stage, 'spells'); done(); assert.equal(S.stage, 'town', 'with every spell chosen there is no warning');
     const m = S.party.at(-1); assert.ok(Saga.learn(S, m.id, 'memory'));
     Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; const was = copy(S.party.map(q => q.spells));
-    for (const n of [0, 1]) { draw(); if (n && two) { ui.hot.find(b => b.w === 130 && b.y === 84).fn(); draw(); } assert.equal(spells().length, 0, 'nothing to choose before a fight'); assert.equal(known().length, 4); for (const b of ui.hot.filter(q => q.tipKey?.known)) { assert.equal(b.fn, null); draw(b.x + 2, b.y + 2); } }
+    for (const n of [0, 1]) { draw(); if (n && two) { ui.hot.find(b => b.w === 110 && b.y === 36).fn(); draw(); } assert.equal(spells().length, 0, 'nothing to choose before a fight'); assert.equal(known().length, 4); for (const b of ui.hot.filter(q => q.tipKey?.known)) { assert.equal(b.fn, null); draw(b.x + 2, b.y + 2); } }
     ui.hot.find(b => b.w === 110 && b.y === 202 && b.x > 240).fn(); assert.equal(began, 1, 'and nothing holds the party up'); assert.deepEqual(S.party.map(q => q.spells), was);
     for (const L of [[], ['web', 'web'], ['web', 'sleep', 'bolt', 'haste', 'missile']]) { m.spells = L; draw(); }
     m.spells = was.at(-1); S.enc = null; S.camps = 1; S.stage = 'camp'; draw(); assert.ok(sagaKey(G, { key: 'f' }, true)); assert.equal(S.stage, 'spells');
@@ -610,6 +610,29 @@ test('spells are chosen after a rest, with one warning for a mage with a spell t
     done(); assert.equal(S.stage, 'walk'); m.spells = []; S.stage = 'spells'; draw(); assert.ok(sagaKey(G, { key: 'f' }, true)); assert.equal(S.stage, 'spells'); draw(); sagaKey(G, { key: 'f' }, true); assert.equal(S.stage, 'walk');
   }
   openPlace(); assert.deepEqual(over, []);
+});
+
+test('what every spell does can be read in full, and every number of dice is also given as a range', () => {
+  for (const k of SPELLBOOK) for (const tal of [[], ['bolts', 'extend', 'sculpt']]) {
+    const s = explain({ name: 'Bartholomew', tal }, k); assert.ok(wrap(s, 416).length <= 3, `${k}: ${s}`); assert.doesNotMatch(s, /undefined|NaN/);
+    if (/\dd\d/.test(s)) assert.match(s, /\d to \d+ damage \(/); assert.ok(wrap(about({ name: 'Bartholomew', tal }, k), 103).length <= 5, k);
+  }
+  assert.match(explain({ tal: [] }, 'fireball'), /your own people too/); assert.match(explain({ tal: ['sculpt'] }, 'fireball'), /not harmed/);
+});
+
+test('the screen before a fight does not tell what the room holds, and has room for every kind of enemy', async () => {
+  const { drawSaga } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
+  for (const cls of ['mage', 'fighter']) {
+    const S = game(cls), G = stageOf(S); while (S.party.length < 4) S.party.push({ ...copy(S.party[0]), id: 'q' + S.party.length, name: 'Bartholomew' });
+    Saga.descend(S, 1); const r = S.levels[1].rooms.find(q => q.pack.length); r.find = 'cloak'; Saga.meetRoom(S, r.id, 0); S.talk = null; S.stage = 'prep';
+    for (const pack of [r.pack, ...[0, 6, 12].map(i => Object.keys(FOES).slice(i, i + 6).flatMap(k => [k, k, k])), Object.keys(FOES).slice(0, 9)]) {
+      r.pack = pack; words.length = 0; texts.clear(); frame(G, () => drawSaga(G, 0)); assertApart(); const said = [...texts.keys()].join('|');
+      assert.match(said, /Waiting inside/); assert.doesNotMatch(said, /guard\b.*Cloak|They guard|Cloak of/);
+      for (const b of ui.hot.filter(q => q.tipKey?.kind || q.tipKey?.known)) { words.length = 0; frame(G, () => drawSaga(G, 0), b.x + 2, b.y + 2); assertApart(); }
+      assert.equal(new Set(ui.hot.filter(b => b.tipKey?.kind).map(b => b.tipKey.kind)).size, new Set(pack).size);
+    }
+  }
+  assert.deepEqual(over, []);
 });
 
 test('the older game lets Corvin in with a spell too few, after one warning', async () => {

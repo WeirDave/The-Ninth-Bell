@@ -1,5 +1,5 @@
 // The screens of a game outside the fight, and what passes between them: the opening, the halls, getting ready, rewards, camp, talents and the end.
-import { ABIL, about, GEAR, FOES, foeHp } from './rules.js';
+import { ABIL, SPELLBOOK, explain, GEAR, FOES, foeHp } from './rules.js';
 import * as Saga from './saga.js';
 import { CLASSES, ABILITY_NAME } from './party.js';
 import { isPair } from './classes.js';
@@ -60,12 +60,15 @@ function pitch(G) { SFX.tick(); walkStop(); G.act(q => { q.pos = walkPos(); retu
 // ---------- getting ready, and the spells after a rest
 /** Everybody who knows spells, and the one whose spells are shown. */
 function mages(G) { const S = G.S, M = Saga.magesOf(S), m = M.find(q => q.id === whose) || M[0]; return { S, m, M }; }
-const told = (m, k) => [ABIL[k].n, about({ tal: m.talents, name: m.name }, k)];
-/** The spells of one mage below a line that says whose they are. With `fixed` they can only be read. */
-function choosing(G, S, M, m, title, fixed) {
-  const max = Saga.slots(m); text(24, 88, title); right(W - 24, 88, `${m.spells.length} of ${max}`, m.spells.length === max ? GREEN : OR);
-  if (M.length > 1) { const h = inBox({ x: 230, y: 84, w: 130, h: 14 }); mid(295, 88, `Next mage (${M.indexOf(m) + 1} of ${M.length})`, h ? CR : '#8fb4ff'); button(230, 84, 130, 14, () => { whose = M[(M.indexOf(m) + 1) % M.length].id; SFX.tick(); }); }
-  const more = S.next.casts || 0; spellCards(G, () => m, max, more + m.finds.reduce((a, f) => a + (GEAR[f].all || 0), 0), fixed && (k => (Saga.castsLeft(m).find(q => q.k === k)?.left || 0) + more));
+const told = (m, k) => [ABIL[k].n, explain({ tal: m.talents, name: m.name }, k)];
+/** Turns to the next mage, if there is more than one. */
+function nextMage(M, m, x, y) {
+  if (M.length < 2) return; const i = M.indexOf(m) + 1, h = inBox({ x, y, w: 110, h: 14 }); right(x + 108, y + 4, `Next mage (${i} of ${M.length})`, h ? CR : '#8fb4ff'); button(x, y, 110, 14, () => { whose = M[i % M.length].id; SFX.tick(); });
+}
+/** The box that explains whatever is pointed at. Without a title there is room for five lines, and `more` follows the text in grey. */
+function explained(y, h, [title, s, more], c, hint) {
+  panel(8, y, 464, h, '#5c4a46'); if (!title) { const L = wrap(s, 448); [...L, ...(more ? wrap(more, 448) : [])].slice(0, 5).forEach((l, i) => text(16, y + 6 + i * 10, l, i < L.length ? CR : DIM)); return; }
+  text(16, y + 7, title, c); if (hint) right(464, y + 7, hint, DIM); wrap(s, 448).slice(0, 4).forEach((l, i) => text(16, y + 20 + i * 10, l));
 }
 /** Who could take more spells. Nobody is held up because of them for more than one click. */
 const lacking = M => M.filter(m => m.spells.length < Saga.slots(m)), stateOf = L => L.map(m => m.id + m.spells.length).join();
@@ -77,10 +80,11 @@ function rise(G) {
 }
 function drawSpells(G) {
   const { S, m, M } = mages(G), max = Saga.slots(m), L = lacking(M), few = L.length && warned === stateOf(L), tip = ui.tip, pick = tip?.spell || tip?.less; wash();
-  head(G, S.depth ? 'In camp' : 'A night at the inn', 'The party has rested, and spells can be chosen again.'); mid(W / 2, 48, 'All spells and prayers are ready again. Each cast is then gone until the next rest.', DIM);
-  choosing(G, S, M, m, `Choose ${['', 'one', 'two', 'three', 'four', 'five'][max]} spells for ${m.name}`); panel(24, 163, 432, 36, '#5c4a46');
+  head(G, S.depth ? 'In camp' : 'A night at the inn', 'The party has rested, and spells can be chosen again.'); mid(W / 2, 34, 'All spells and prayers are ready again. Each cast is then gone until the next rest.', DIM);
+  text(24, 52, `Choose ${['', 'one', 'two', 'three', 'four', 'five'][max]} spells for ${m.name}`); right(W - 24, 52, `${m.spells.length} of ${max} chosen`, m.spells.length === max ? GREEN : OR); nextMage(M, m, 254, 48);
+  spellCards(G, () => m, max, (S.next.casts || 0) + m.finds.reduce((a, f) => a + (GEAR[f].all || 0), 0), 63);
   const t = pick ? told(m, pick) : few ? [L.length > 1 ? `${L.slice(0, -1).map(q => q.name).join(', ')} and ${L.at(-1).name} can take more spells.` : `${L[0].name} can take ${Saga.slots(L[0]) - L[0].spells.length > 1 ? 'more spells' : 'one more spell'}.`, `Choose above, or ${touch ? 'tap' : 'click'} "Done" again to go on without.`] : ['Which spells?', 'Point at a spell to read about it. The same spell can be taken more than once.'];
-  text(32, 168, t[0], pick || few ? OR : CR); if (pick) right(448, 168, spellHint(tip, m.spells, max), DIM); wrap(t[1], 416).slice(0, 2).forEach((l, i) => text(32, 179 + i * 9, l, DIM));
+  explained(130, 64, t, pick || few ? OR : CR, pick && spellHint(tip, m.spells, max));
   wideButton(W / 2 - 55, 202, 110, keyed('Done'), () => rise(G), true, 22); party(G);
 }
 /** What everybody has used up or is short of, or only who, if the whole list does not fit in two lines. */
@@ -88,21 +92,38 @@ function spentBy(L, low) {
   const all = L.map(m => `${m.name}: ${[...Saga.castsLeft(m).filter(q => q.left < q.n).map(q => ABIL[q.k].n + (q.left ? ` (${q.left} left)` : '')), ...(low.includes(m) ? [Saga.stockOf(m)].map(q => `${q.ammo} (${q.left || 'none'} left)`) : [])].join(', ')}.`).join(' ');
   return wrap(all, 416).length < 3 ? all : `${low.length ? 'Spells, prayers or shots' : 'Spells or prayers'} of ${L.slice(0, -1).map(m => m.name).join(', ')}${L.length > 1 ? ' and ' : ''}${L.at(-1).name}. The page about each of them says how much is left.`;
 }
+/** Who is in the room, on the left. More kinds than have room for their names are shown as pictures alone. */
+function drawFoes(pack, tip) {
+  const n = {}; for (const k of pack) n[k] = (n[k] || 0) + 1; const K = Object.keys(n), named = K.length < 7, cols = named ? 2 : 5, w = named ? 104 : 40;
+  panel(8, 34, 224, 99, '#5c4a46'); text(16, 40, 'Waiting inside');
+  K.forEach((k, i) => {
+    const x = 14 + (i % cols) * (w + (named ? 4 : 3)), y = 51 + Math.floor(i / cols) * 27, many = n[k] > 1 ? `x${n[k]}` : ''; panel(x, y, w, 25, tip?.kind === k ? '#ffffff' : RED, '#2c263a'); headOf(k, x + 1, y + 3, '', 19);
+    if (named) { const L = wrap(`${FOES[k].name} ${many}`.trim(), w - 30).slice(0, 2); L.forEach((l, j) => text(x + 23, y + (L.length > 1 ? 4 : 9) + j * 10, l)); } else if (many) text(x + 24, y + 9, many);
+    button(x, y, w, 25, null, { kind: k });
+  });
+}
+/** The spells that are ready, on the right. They can only be read here, because they are chosen after a rest. */
+function drawReady(S, M, m, tip) {
+  panel(236, 34, 236, 99, '#5c4a46'); text(244, 40, short(`Spells of ${m.name}`, M.length > 1 ? 112 : 220)); nextMage(M, m, 358, 36);
+  const at = i => [242 + (i % 2) * 114, 51 + (i >> 1) * 27], K = SPELLBOOK.filter(k => m.spells.includes(k)), left = Saga.castsLeft(m), room = Saga.slots(m) - m.spells.length;
+  K.forEach((k, i) => {
+    const [x, y] = at(i), n = (left.find(q => q.k === k)?.left || 0) + (S.next.casts || 0); panel(x, y, 110, 25, tip?.known === k ? '#ffffff' : n ? GOLD : '#5c4a46', n ? '#3a2430' : '#1a1524'); icon(k, x + 6, y + 6);
+    text(x + 24, y + 4, ABIL[k].n, n ? CR : DIM); text(x + 24, y + 14, n ? `${n} cast${n > 1 ? 's' : ''} left` : 'Used up', n ? OR : '#8a7c90'); button(x, y, 110, 25, null, { known: k });
+  });
+  if (room > 0) { const [x, y] = at(K.length); panel(x, y, 110, 25, '#4a4050', '#15111d'); text(x + 8, y + 4, 'Room for', DIM); text(x + 8, y + 14, room > 1 ? `${room} more spells` : 'one more spell', DIM); }
+}
+/** Without a mage, the people take the place of the spells. */
+function drawPeople(S) {
+  panel(236, 34, 236, 99, '#5c4a46'); text(244, 40, 'Your party');
+  S.party.forEach((q, i) => { const x = 242 + (i % 2) * 114, y = 51 + (i >> 1) * 40; panel(x, y, 110, 38, '#5c4a46'); bust(q, x + 3, y + 8, 20); text(x + 26, y + 4, short(q.name, 80), OR); text(x + 26, y + 15, `Level ${q.level}`, DIM); text(x + 26, y + 26, short(Saga.called(q, 'w'), 80)); });
+}
 function drawPrep(G) {
   const { S, m, M } = mages(G), r = Saga.roomOf(S), depth = Saga.hardness(S), tip = ui.tip; wash();
-  head(G, r.name, { seal: 'Strike the bell three times, then finish whoever is left. The dead rise beside it.', slay: 'Everybody guarding this room must fall.', prior: `${FOES[r.pack.find(k => FOES[k].boss)]?.name} must fall. More enemies come while the bell rings.` }[r.goal]);
-  const n = {}; for (const k of r.pack) n[k] = (n[k] || 0) + 1; const K = Object.keys(n), sw = Math.min(41, Math.floor((r.find ? 280 : 420) / K.length)); text(24, 42, 'Waiting inside');
-  K.forEach((k, i) => { const x = 24 + i * sw; panel(x, 52, sw - 3, 28, tip?.kind === k ? '#ffffff' : RED, '#2c263a'); headOf(k, x + 1, 55, '', 21); if (n[k] > 1) { rect(x + sw - 17, 68, 12, 10, '#0a080e', .7); text(x + sw - 15, 70, 'x' + n[k]); } button(x, 52, sw - 3, 28, null, { kind: k }); });
-  if (r.find) { right(W - 24, 42, 'They guard', DIM); right(W - 24, 54, GEAR[r.find].n, GOLD); right(W - 24, 66, 'for a ' + GEAR[r.find].cls.map(c => CLASSES[c].name.toLowerCase()).slice(0, 2).join(' or '), DIM); }
-  const max = m ? Saga.slots(m) : 0;
-  if (m) {
-    choosing(G, S, M, m, `Spells of ${m.name}`, true);
-    const n = max - m.spells.length; if (n > 0) right(W - 24, 134, `There is room for ${n > 1 ? 'more spells' : 'one more spell'}.`, OR); right(W - 24, 145, 'Spells are chosen after a rest, in a camp or at the inn.', DIM);
-  } else S.party.forEach((q, i) => { const x = 24 + i * 109; panel(x, 90, 105, 66, '#5c4a46'); const s = sprite(q.id, palOf(q.id)); g.drawImage(s, x + 6, 96); text(x + 34, 96, short(q.name, 68), OR); text(x + 34, 107, short(CLASSES[q.cls].name, 68), DIM); text(x + 34, 118, `Level ${q.level}`, DIM); wrap(Saga.called(q, 'w'), 94).slice(0, 2).forEach((l, j) => text(x + 7, 132 + j * 10, l)); });
-  panel(24, 163, 432, 36, '#5c4a46'); const F = tip?.kind && FOES[tip.kind], pick = tip?.known, low = Saga.shortOf(S), tired = S.party.filter(q => low.includes(q) || Saga.wearyOf(S).includes(q)), t = pick ? told(m, pick) : F ? [`${F.name}: ${F.undead ? 'undead' : 'living'}, ${foeHp(tip.kind, depth, Saga.growOf(S))} hit points`, ABOUT[tip.kind] || ''] : triesOf(r).length ? ['', outlook(r)] : tired.length ? ['Used up until the next rest, at a fire or at the inn:', spentBy(tired, low)] : S.tally.fights ? ['Ready?', 'Point at an enemy or a spell to read about it.'] : ['Everybody can move and take one action each turn, one after another.', 'Stand beside pillars, tombs and barrels for cover. Barrels explode.'];
-  // What several people achieved at the door needs all three lines. With room to spare, the last says what is used up.
-  if (!t[0]) { const L = wrap(t[1], 416); [...L, ...(L.length < 3 ? [tired.length ? spentBy(tired, low) : 'Point at an enemy or a spell to read about it.'] : [])].slice(0, 3).forEach((l, i) => text(32, 168 + i * 10, l, i < L.length ? CR : DIM)); }
-  else { text(32, 168, t[0], pick || F ? OR : CR); wrap(t[1], 416).slice(0, 2).forEach((l, i) => text(32, 179 + i * 9, l, DIM)); }
+  head(G, r.name, { seal: 'Strike the bell three times, then finish whoever is left. The dead rise beside it.', slay: 'Everybody in this room must fall.', prior: `${FOES[r.pack.find(k => FOES[k].boss)]?.name} must fall. More enemies come while the bell rings.` }[r.goal]);
+  // What the room holds is not told here: nobody has been inside yet.
+  drawFoes(r.pack, tip); if (m) drawReady(S, M, m, tip); else drawPeople(S);
+  const F = tip?.kind && FOES[tip.kind], pick = tip?.known, low = Saga.shortOf(S), tired = S.party.filter(q => low.includes(q) || Saga.wearyOf(S).includes(q)), t = pick ? told(m, pick) : F ? [`${F.name}: ${F.undead ? 'undead' : 'living'}, ${foeHp(tip.kind, depth, Saga.growOf(S))} hit points`, ABOUT[tip.kind] || ''] : triesOf(r).length ? ['', outlook(r), tired.length ? spentBy(tired, low) : `${touch ? 'Tap' : 'Point at'} an enemy${m ? ' or a spell' : ''} to read about it.`] : tired.length ? ['Used up until the next rest, at a fire or at the inn:', spentBy(tired, low)] : S.tally.fights ? ['Ready?', `${touch ? 'Tap' : 'Point at'} an enemy${m ? ' or a spell' : ''} to read about it.`] : ['Everybody can move and take one action each turn, one after another.', `Stand beside pillars, tombs and barrels for cover. Barrels explode. ${touch ? 'Tap' : 'Point at'} an enemy${m ? ' or a spell' : ''} to read about it.`];
+  explained(137, 60, t, pick || F ? OR : CR, pick && 'Spells are changed after a rest');
   wideButton(W / 2 - 55, 202, 110, 'Use a skill', () => { SFX.tick(); G.act(Skills.ponder); }, Skills.canTry(S), 22);
   wideButton(W / 2 - 173, 202, 110, 'Step back', () => { SFX.tick(); G.act(q => Saga.stepBack(q, outside(S.levels[S.depth], r.doors[S.enc.door]))); G.halls(); }, true, 22); wideButton(W / 2 + 63, 202, 110, 'Begin the fight', () => { SFX.meet(); G.fight(); }, true, 22); party(G);
 }
