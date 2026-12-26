@@ -54,6 +54,15 @@ test('points come from fights, and a talent is settled once the next fight is wo
 });
 /** A floor where everybody has learned these. */
 const wise = (T, ...foes) => { const r = floor(...foes); for (const h of r[0].heroes) h.tal = T.filter(t => whose(t) === h.kind); r[0].pct = () => true; return r; };
+test('bolts left over when an enemy falls fly on to the nearest one in range and in sight', () => {
+  const cast = (T, set, ...foes) => { const r = wise(T, ...foes), [f, H] = r; set(...r); f.use(H.corvin, 'missile', 5, 0); return [f.take().filter(e => e.e === 'shot').map(e => e.t), ...r.slice(2)]; };
+  let [L, a, b, c] = cast([], (f, H, a, b) => { b.hp = 1; }, ['prior', 9, 0], ['guard', 5, 0], ['guard', 7, 0]); assert.deepEqual(L, [b.id, c.id, c.id]); assert.ok(b.dead && c.hp < c.max && a.hp === a.max);
+  [L, a, b, c] = cast(['bolts'], (f, H, a, b) => { a.hp = b.hp = 1; }, ['guard', 5, 0], ['guard', 6, 0], ['prior', 8, 0]); assert.deepEqual(L, [a.id, b.id, c.id, c.id, c.id]); assert.ok(a.dead && b.dead && c.max - c.hp >= 6);
+  [L, a, b] = cast([], () => {}, ['prior', 5, 0], ['guard', 6, 0]); assert.deepEqual(L, [a.id, a.id, a.id], 'they stay on whoever is still standing'); assert.equal(b.hp, b.max);
+  [L, a, b] = cast([], (f, H, a) => { a.hp = 1; }, ['guard', 5, 0], ['guard', 11, 0]); assert.deepEqual(L, [a.id, a.id, a.id], 'nobody else is in range'); assert.equal(b.hp, b.max);
+  [L, a, b] = cast([], (f, H, a) => { a.hp = 1; f.props['7,0'] = 'pillar'; }, ['guard', 5, 0], ['guard', 9, 0]); assert.deepEqual(L, [a.id, a.id, a.id], 'nobody else is in sight'); assert.equal(b.hp, b.max);
+  [L, a] = cast([], (f, H, a) => { a.hp = 1; }, ['heap', 5, 0]); assert.equal(L[0], a.id); assert.ok(L.length === 3 && !L.slice(1).includes(a.id), 'the skeletons it falls apart into are next');
+});
 test("Corvin's talents", () => {
   let [f, H, a, b] = wise(['kindle'], ['guard', 4, 0], ['guard', 6, 0]); f.use(H.corvin, 'ember', 4, 0); assert.ok(a.hp < a.max && b.hp < b.max);
   [f, H, a] = wise(['sculpt'], ['guard', 5, 5]); H.wren.x = 5; H.wren.y = 4; f.pct = () => false; assert.ok(!f.forecast(H.corvin, 'fireball', 5, 5).hits.some(h => h.ally)); f.use(H.corvin, 'fireball', 5, 5); assert.ok(H.wren.hp === H.wren.max && a.hp < a.max);

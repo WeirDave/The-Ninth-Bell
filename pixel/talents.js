@@ -18,7 +18,7 @@ export const TALENTS = {
   kindle: { n: 'Leaping Flame', icon: 'ember', d: 'Firefinger leaps to another enemy within two squares for 1d6+2.', says: { ember: '{dmg}, and it leaps to another enemy close by. It lights what burns.' } },
   memory: { n: 'A Good Memory', d: '{name} can take one more spell into every fight.' },
   sculpt: { n: 'Careful Fire', icon: 'fireball', d: 'Fireball and Lightning Bolt pass over friends without harming them.', says: { fireball: '5d6 to every enemy in a wide burst. Friends are spared.', bolt: '5d6 to every enemy in a straight line. Friends are spared.' } },
-  bolts: { n: 'Five Bolts', icon: 'missile', d: 'Magic Missile sends out five bolts instead of three.', says: { missile: 'Five bolts of 1d4+1 each. They never miss.' } },
+  bolts: { n: 'Five Bolts', icon: 'missile', d: 'Magic Missile sends out five bolts instead of three.', says: { missile: 'Five bolts of 1d4+1 each. They never miss. Any left over fly on to the nearest enemy.' } },
   veil: { n: 'False Images', icon: 'mirror', d: 'Every fight begins with two false images. Each one takes a hit instead.' },
   inferno: { n: 'Master of Fire', d: 'Burning floor does not hurt the party, and hurts enemies twice as much.' },
   twin: { n: 'The First Word', d: 'The first spell of every fight takes no action and is not used up.' },

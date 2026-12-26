@@ -21,7 +21,7 @@ export const ABIL = {
   turn: { n: 'Turn Undead', t: 'self', uses: 1, d: 'Undead within four squares may flee for two rounds.' },
   // Corvin
   ember: { n: 'Firefinger', t: 'burn', range: 6, d: 'A jet of flame for {dmg}. Lights grease, webs and oil barrels.' },
-  missile: { n: 'Magic Missile', t: 'enemy', range: 10, uses: 2, sp: 1, d: 'Three bolts of 1d4+1 each. They never miss.' },
+  missile: { n: 'Magic Missile', t: 'enemy', range: 10, uses: 2, sp: 1, d: 'Three bolts of 1d4+1 each. They never miss. Any left over fly on to the nearest enemy.' },
   sleep: { n: 'Sleep', t: 'tile', range: 8, rad: 1.5, uses: 1, sp: 1, d: 'Living enemies in the area fall asleep. The undead do not.' },
   grease: { n: 'Grease', t: 'tile', range: 8, rad: 1.5, uses: 2, sp: 1, d: 'A slick floor that trips anyone who crosses it. It burns.' },
   web: { n: 'Web', t: 'tile', range: 8, rad: 1.5, uses: 1, sp: 1, d: 'Sticky strands hold anyone inside. Good for doorways. It burns.' },
@@ -343,6 +343,17 @@ export class Fight {
     if (this.props[[x, y]] !== 'barrel') return; delete this.props[[x, y]]; const L = this.area({ x, y }, 1.5); for (const p of L) if (!this.props[p]) this.surf[p] = { k: 'fire', t: 2 }; this.emit('boom', { x, y, rad: 1.6 });
     for (const [i, j] of L) { const q = this.at(i, j); if (q && !q.down) this.hurt(q, Math.floor(this.roll(3, 6) * (this.pct(q.sv) ? .5 : 1)), 'fire'); } for (const [i, j] of L) if (this.props[[i, j]] === 'barrel') this.explode(i, j);
   }
+  /** Bolts strike `t` until it falls, and any left over fly on to the enemy nearest to it that `u` can still reach. With nobody else to strike, they all go to `t`. */
+  missiles(u, t) {
+    const L = Array.from({ length: this.knows(u, 'bolts') ? 5 : 3 }, () => this.roll(1, 4, 1));
+    for (let i = 0; i < L.length && t && !this.over;) {
+      const from = t, next = () => this.foes.filter(f => f !== from && far(u, f) <= rangeOf(u, 'missile') + .3 && this.sees(u, f)).sort((p, q) => far(p, from) - far(q, from))[0];
+      let end = i, n = 0; const on = !t.boss && (t.split || next()); // what splits as it falls leaves somebody to strike
+      while (end < L.length && (!on || n < t.hp)) n += L[end++];
+      for (; i < end; i++) this.emit('shot', { u: u.id, t: t.id, to: [t.x, t.y], hit: 1, kind: 'missile', n: i, quick: i < end - 1 });
+      this.hurt(t, n); t = next();
+    }
+  }
   blast(L, by) { for (const [x, y] of L) { const q = this.at(x, y); if (q && !q.down && !(q.side === by.side && this.knows(by, 'sculpt'))) { const s = this.pct(this.save(q, by)), n = this.roll(5, 6); if (s) this.emit('txt', { t: q.id, s: 'Half', c: 'dim' }); this.hurt(q, s ? n >> 1 : n, 'fire'); } } }
   // ---- what a square does to whoever enters it ----
   touch(u) {
@@ -383,7 +394,7 @@ export class Fight {
     else if (ab === 'cure' || ab === 'potion') { if (ab === 'potion') this.potions--; const n = ab === 'potion' ? this.roll(2, 4, 6) : this.roll(1, 8, 5 + u.plus + (this.knows(u, 'balm') ? 4 : 0) + (u.pray || 0)); this.mend(t, n); if (ab === 'cure' && this.knows(u, 'circle')) for (const h of this.heroes) if (h !== t && cheb(h, t) <= 1) this.mend(h, n >> 1); }
     else if (ab === 'bless') { for (const h of this.up) h.blessed = this.knows(u, 'ward') ? 5 : 3; this.emit('aura', { t: u.id, c: 'ffe9a0', wide: 1 }); for (const h of this.up) say(h, 'Blessed'); }
     else if (ab === 'turn') { this.emit('aura', { t: u.id, c: 'fff6c8', wide: 1 }); for (const h of F.hits) { const f = this.unit(h.id); if (this.pct(h.p)) { f.turned = 2; f.asleep = 0; say(f, 'Flees!'); } else say(f, 'Resists', 'dim'); if (this.knows(u, 'scour')) this.hurt(f, this.roll(2, 6)); } }
-    else if (ab === 'missile') { const n = this.knows(u, 'bolts') ? 5 : 3; for (let i = 0; i < n; i++) this.emit('shot', { u: u.id, t: t.id, to: [x, y], hit: 1, kind: 'missile', n: i, quick: i < n - 1 }); this.hurt(t, this.roll(n, 4, n)); }
+    else if (ab === 'missile') { this.missiles(u, t); }
     else if (ab === 'mirror') { u.images = 3; this.emit('aura', { t: u.id, c: 'b8d0ff' }); say(u, 'Three images'); }
     else if (ab === 'haste') { this.emit('aura', { t: t.id, c: 'ffe08a' }); say(t, 'Hasted!'); if (t.acted) { this.fresh(t); if (t.held) t.held = 0; } else { t.extra = 1; t.passed = false; } }
     else if (ab === 'fireball') { this.emit('shot', { u: u.id, to: [x, y], hit: 1, kind: 'fireball' }); this.emit('boom', { x, y, rad: A.rad }); this.blast(F.tiles, u); this.ignite(F.tiles); }
