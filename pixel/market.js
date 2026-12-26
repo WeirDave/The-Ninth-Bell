@@ -3,7 +3,7 @@ import { GEAR, rng } from './rules.js';
 import { CHOICE, RARE, WEAPONS, weaponOf } from './weapons.js';
 import { isA, isPair } from './classes.js';
 import { checkMod } from './party.js';
-import { dice, maxOf, member, called, apply, fits, wear, TOP } from './saga.js';
+import { dice, maxOf, member, called, apply, fits, wear, letGo, TOP } from './saga.js';
 import { say, GOALS, arrive, talkOf } from './story.js';
 
 export { maxOf, member, called, fits, TOP };
@@ -147,10 +147,10 @@ function lift(S, id, from) {
   return true;
 }
 /** Hands a find to somebody. `from` is a member's id, or null for the bag. */
-export function give(S, id, to, from = null) {
+export function give(S, id, to, from = null, swap = null) {
   const m = member(S, to);
   if (!m || to === from || whyGive(id, m) || !lift(S, id, from)) return false;
-  wear(S, id, m);
+  wear(S, id, m, swap);
   return true;
 }
 export function takeOff(S, id, from) { if (!lift(S, id, from)) return false; S.bag.push(id); return true; }
@@ -178,7 +178,7 @@ export function trade(S, id, k) {
   const m = member(S, id);
   if (!m || !mayTrade(m) || !CHOICE[m.cls].includes(k) || k === weaponOf(m)) return false;
   // The smith's work goes over to the new weapon.
-  m.wep = k; m.traded = 1; m.shot = 0;
+  m.wep = k; m.traded = 1; m.shot = 0; letGo(S, m);
   return true;
 }
 export const choiceOf = m => CHOICE[m.cls];
@@ -192,7 +192,7 @@ export const raritiesFor = (S, m) => { const own = weaponOf(m); return rarities(
 /** Sells somebody a rarer weapon in place of the one they have, on any visit. The smith's work goes over to it. */
 export function buyWeapon(S, id, k) {
   const m = member(S, id); if (!m || isDead(m) || !raritiesFor(S, m).includes(k) || S.gold < WEAPONS[k].cost) return false;
-  S.gold -= WEAPONS[k].cost; m.wep = k; m.shot = 0; return true;
+  S.gold -= WEAPONS[k].cost; m.wep = k; m.shot = 0; letGo(S, m); return true;
 }
 
 // ---------- the gate, and what to do next

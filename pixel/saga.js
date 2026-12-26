@@ -1,5 +1,5 @@
 // A game: the party, the town, the levels made so far, and what every step of it does to them. Plain data and no drawing.
-import { Fight, ABIL, GEAR, placeOf, SPELLBOOK, rng, diceOf, written, usesOf, flatten } from './rules.js';
+import { Fight, ABIL, GEAR, placeOf, roomIn, SPELLBOOK, rng, diceOf, written, usesOf, flatten } from './rules.js';
 import { WEAPONS, armed, armsOf, kitOf, weaponOf } from './weapons.js';
 import { COST, FOES, RISEN } from './foes.js';
 import { TALENTS, TREE, cost, before, bar, renew } from './talents.js';
@@ -81,13 +81,24 @@ export function levelAt(S, d) {
   return S.levels[d];
 }
 /** Of two classes, either can use a find, but armour has to suit whichever wears less. */
-export const fits = (k, m) => GEAR[k].ac ? GEAR[k].cls.includes(wears(m.cls)) : isA(m, ...GEAR[k].cls);
+export const fits = (k, m) => (GEAR[k].ac ? GEAR[k].cls.includes(wears(m.cls)) : isA(m, ...GEAR[k].cls)) && !(GEAR[k].hand && handsFull(m));
+/** Whether somebody's weapon leaves no hand for a shield. */
+export const handsFull = m => { const W = WEAPONS[weaponOf(m)]; return !!(W.both || W.range); };
+/** Whether somebody carries the ordinary shield of their class, which a Shield Bash is done with: see `nameOf`. */
+export const hasShield = m => !isA(m, 'mage', 'thief') && !handsFull(m);
 const owned = (S, k) => S.party.some(m => m.finds.includes(k)) || S.bag.includes(k);
 /** Finds that somebody in the party could use now. */
 export function usable(S) { return Object.keys(GEAR).filter(k => !owned(S, k) && S.party.some(m => canWear(m, k))); }
-export const canWear = (m, k) => fits(k, m) && !m.finds.some(g => placeOf(g) === placeOf(k));
-/** Puts a find on somebody. Whatever was in its place goes into the bag. */
-export function wear(S, k, m) { const old = m.finds.filter(q => placeOf(q) === placeOf(k)); m.finds = [...m.finds.filter(q => !old.includes(q)), k]; S.bag.push(...old); }
+export const canWear = (m, k) => fits(k, m) && !m.finds.includes(k) && m.finds.filter(g => placeOf(g) === placeOf(k)).length < roomIn(placeOf(k));
+/** Puts a find on somebody. Whatever was in its place goes into the bag. Of two rings that is `swap`, or else the first. */
+export function wear(S, k, m, swap = null) {
+  const p = placeOf(k), L = m.finds.filter(q => placeOf(q) === p), old = L.includes(swap) ? swap : L.length < roomIn(p) ? null : L[0];
+  if (!old) { m.finds = [...m.finds, k]; return; }
+  // A new ring goes on the same hand. Everything else has a place of its own, whatever its position is.
+  m.finds = roomIn(p) > 1 ? m.finds.map(q => q === old ? k : q) : [...m.finds.filter(q => q !== old), k]; S.bag.push(old);
+}
+/** Puts into the bag what somebody can no longer hold, after a change of weapon. */
+export function letGo(S, m) { for (const k of m.finds.filter(q => GEAR[q].hand && handsFull(m))) { m.finds = m.finds.filter(q => q !== k); S.bag.push(k); } }
 /** The vaults promise something that this party can use, and so do some of the chests behind hidden doors. */
 function giveFinds(S, L) { const pool = usable(S); for (const r of L.rooms) if (r.kind === 'vault') r.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null;
   for (const t of L.things) if (t.behind && dice(S) < .5) t.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null; }
@@ -324,7 +335,7 @@ export function load(text) {
     for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { Object.assign(m, renew(m.talents, m.fresh)); m.raise ??= raisesBy(m.level); m.raised ||= []; m.wep = weaponOf(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
     for (const u of S.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents;
     // Before version 3.11.0 boots and slippers could be worn together. The second pair goes into the bag.
-    S.bag = (S.bag || []).filter(k => GEAR[k]); for (const m of S.party) for (const k of m.finds.filter((q, i, L) => L.findIndex(z => placeOf(z) === placeOf(q)) < i)) { m.finds.splice(m.finds.lastIndexOf(k), 1); S.bag.push(k); }
+    S.bag = (S.bag || []).filter(k => GEAR[k]); for (const m of S.party) for (const k of m.finds.filter((q, i, L) => L.slice(0, i).filter(z => placeOf(z) === placeOf(q)).length >= roomIn(placeOf(q)))) { m.finds.splice(m.finds.lastIndexOf(k), 1); S.bag.push(k); }
     // Before version 3.4.0 nobody could exchange a weapon, and it was not written down who had been to the abbey.
     if (S.deepest) for (const m of S.party) m.trod ??= S.stage === 'town' && S.visit === S.made && m.since === S.visit ? 0 : 1;
     for (const m of [...S.recruits, ...(S.friends || [])]) if (m.fee === 0) m.trod ??= 1;

@@ -35,7 +35,7 @@ test('a fight that is saved halfway goes on the same', () => {
   play(F); play(T); assert.equal(F.over, T.over); assert.equal(F.round, T.round);
 });
 test('finds are worn only by those who can use them', () => {
-  for (const [k, G] of Object.entries(GEAR)) { assert.ok(G.cls?.length && G.cls.every(c => ALL.includes(c)), k); for (const c of ALL) assert.equal(Saga.canWear(person(c, rnd(3)), k), G.ac ? G.cls.includes(wears(c)) : partsOf(c).some(h => G.cls.includes(h)), `${c} ${k}`); }
+  for (const [k, G] of Object.entries(GEAR)) { assert.ok(G.cls?.length && G.cls.every(c => ALL.includes(c)), k); for (const c of ALL) assert.equal(Saga.canWear(person(c, rnd(3)), k), !(G.hand && Saga.handsFull(person(c, rnd(3)))) && (G.ac ? G.cls.includes(wears(c)) : partsOf(c).some(h => G.cls.includes(h))), `${c} ${k}`); }
   assert.equal(wears('fighter+mage'), 'mage'); assert.equal(wears('fighter+thief'), 'thief'); assert.equal(wears('fighter+cleric'), 'cleric');
 });
 test('running away, trying again and being carried home', () => {

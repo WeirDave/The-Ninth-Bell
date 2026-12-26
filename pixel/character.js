@@ -1,23 +1,25 @@
-// The page about one person: who they are, what they wear and carry, and everything that the party has found. Opened with a click on a portrait.
-import { ABIL, GEAR, placeOf, PLACES } from './rules.js';
+// The page about one person: who they are, and what they wear and carry. Opened with a click on a portrait.
+import { ABIL, GEAR, placeOf } from './rules.js';
 import { ABILITIES, ABILITY_NAME, ABILITY_USE, CLASSES } from './party.js';
-import { full, handles, called, calledWhole, fits, numberOf, plusAt, castsLeft, stockOf } from './saga.js';
+import { full, handles, called, calledWhole, fits, plusAt, numberOf, handsFull, hasShield, castsLeft, stockOf } from './saga.js';
 import { SKILLS } from './approach.js';
 import { WEAPONS, weaponOf } from './weapons.js';
-import { W, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, ui, inBox, button, wash, touch, short } from './draw.js';
-import { figure, stand, drawParty, whoIs } from './talk.js';
+import { g, W, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, ui, inBox, button, wash, touch, short } from './draw.js';
+import { figure, stand, drawParty, whoIs, blend } from './talk.js';
+import { indoors, stone, dither, glow } from './town.js';
 import { SFX } from './sound.js';
 import * as Shop from './market.js';
 
 /** Whose page is open, by id. Everything else on the screen waits for as long as there is one. */
 export const sheet = { id: null };
-let page = 0, held = null;
-export const openSheet = id => { sheet.id = id; page = 0; held = null; };
+/** The place that something is being chosen for, as its position in SPOTS, or null. */
+let choosing = null, page = 0;
+export const openSheet = id => { sheet.id = id; choosing = null; };
 const close = () => { SFX.tick(); sheet.id = null; };
 
-const PLACE_NAME = { weapon: 'Weapon', armour: 'Armour', hands: 'Hands', feet: 'Feet', neck: 'Neck', ring: 'Ring', carried: 'Carried' };
-/** Where the places stand round the figure: the side, and how far down. */
-const SPOT = { weapon: [0, 0], armour: [0, 1], hands: [0, 2], feet: [0, 3], neck: [1, 0], ring: [1, 1], carried: [1, 2] };
+/** The places round the figure, from head to foot on the left, and what is held and the jewellery on the right. The second ring has a place of its own. */
+export const SPOTS = [['head', 'Head'], ['armour', 'Body'], ['hands', 'Hands'], ['legs', 'Legs'], ['feet', 'Feet'], ['weapon', 'Weapon'], ['offhand', 'Off hand'], ['ring', 'Ring', 0], ['ring', 'Ring', 1], ['neck', 'Neck']]
+  .map(([place, name, nth = 0], i) => ({ place, name, nth, i, x: i > 4 ? 441 : 188, y: 28 + i % 5 * 32, side: i > 4 }));
 export const NUMBERS = {
   hp: 'How much harm somebody can take before falling.',
   ac: 'How hard somebody is to hit. Lower is better, and each point is worth 5%.',
@@ -26,14 +28,17 @@ export const NUMBERS = {
   sv: 'The chance to escape the worst of a spell, a blast or a curse.',
   mv: 'How many squares somebody can walk in one turn of a fight.',
 };
-export const forClasses = k => { const L = GEAR[k].cls.map(c => CLASSES[c].name.toLowerCase()); return L.length > 5 ? 'For anybody' : `For a ${L.length > 1 ? L.slice(0, -1).join(', ') + ' or ' + L.at(-1) : L[0]}`; };
-/** Everything the party has that this person does not wear: what they can use comes first, and the bag comes before what others wear. */
-export const others = (S, m) => Shop.ownedBy(S).filter(o => o.from !== m.id).sort((a, b) => fits(b.id, m) - fits(a.id, m) || !!a.from - !!b.from);
+/** Everything the party has that this person could wear in one place instead of what is there now. The bag comes before what others wear. */
+export const choices = (S, m, place) => Shop.ownedBy(S).filter(o => o.from !== m.id && placeOf(o.id) === place && fits(o.id, m)).sort((a, b) => !!a.from - !!b.from);
+/** What stands in one of the places: `id` is a find, `own` is true for what the class always has, and `full` says that a weapon for both hands leaves no room. */
+function at(m, { place, nth }) {
+  const id = m.finds.filter(q => placeOf(q) === place)[nth], n = place === 'weapon' ? called(m, 'w') : place === 'armour' ? called(m, 'a') : id ? GEAR[id].n : place === 'offhand' && hasShield(m) ? 'Shield' : '';
+  const both = place === 'offhand' && !id && handsFull(m), pic = place === 'weapon' || both ? weaponOf(m) : picOf(place, id);
+  return { id, n, own: !id && !!n, both, pic, plus: place === 'weapon' || place === 'armour' ? plusAt(m, place) : id ? numberOf(id) : 0 };
+}
+const picOf = (place, id) => GEAR[id]?.pic || (place === 'offhand' ? 'wall' : 'worn_' + place);
 /** The border and the background that show how good a thing is: +1, +2, and +3 or more. A find without a number is green, and an ordinary thing has neither. */
 export const shade = (plus, find) => plus > 2 ? ['#ffb050', '#8a4c10'] : plus === 2 ? ['#c080ff', '#562a80'] : plus === 1 ? ['#58b8ff', '#1c4680'] : find ? ['#6ad46a', '#1e5436'] : [];
-/** A finger cannot point, so its first tap shows what a thing is, and the second one does it. */
-const twice = (k, f) => () => { if (touch && held !== k) { held = k; SFX.tick(); return; } held = null; f(); };
-
 export function drawCharacter(G) {
   const S = G.S, m = Shop.member(S, sheet.id), F = full(m), A = handles(m), C = CLASSES[m.cls], fight = S.stage === 'fight', tip = ui.tip, hp = Math.max(0, G.hpOf?.(m) ?? m.hp);
   wash(); mid(W / 2, 10, 'Who they are, and what they wear', GOLD);
@@ -42,63 +47,99 @@ export function drawCharacter(G) {
   panel(4, 24, 176, 168, '#5c4a46', '#17121f'); text(10, 30, m.name, GOLD); right(174, 30, short(C.role, 160 - tw(m.name)), OR); text(10, 41, whoIs(m));
   wrap(C.about, 164).slice(0, 7).forEach((l, i) => text(10, 54 + i * 10, l, '#e0c8a8'));
   // `at` is where the second column begins.
-  const cell = (i, y, at, n, v, key) => { const x = i > 2 ? at : 10, w = (i > 2 ? 174 : at - 6) - x, Y = y + i % 3 * 10; text(x, Y, n, tip?.number === key ? GOLD : DIM); right(x + w, Y, v); button(x, Y - 1, w, 10, null, { number: key }); };
+  const cell = (i, y, at, n, v, key) => { const x = i > 2 ? at : 10, w = (i > 2 ? 174 : at - 6) - x, Y = y + i % 3 * 10; if (key === 'dmg' && tw(n) + tw(v) + 3 > w) n = 'Dmg'; text(x, Y, n, tip?.number === key ? GOLD : DIM); right(x + w, Y, v); button(x, Y - 1, w, 10, null, { number: key }); };
   ABILITIES.forEach((k, i) => cell(i, 128, 95, ABILITY_NAME[k], m.ab[k], k)); rect(10, 158, 164, 1, '#3c3448');
   [['Hit points', `${hp}/${F.max}`, 'hp'], ['Armour class', F.ac, 'ac'], ['To hit', `THAC0 ${A.thac0}`, 'hit'], ['Damage', A.dmg.split(',')[0] + (WEAPONS[weaponOf(m)].throws ? ' x2' : ''), 'dmg'], ['Saves', F.sv + '%', 'sv'], ['Moves', F.mv, 'mv']].forEach(([n, v, k], i) => cell(i, 162, 108, n, v, k));
 
-  panel(183, 24, 136, 168, '#a88654', '#17121f'); for (let i = 0; i < 9; i++) rect(251 - 30 + i, 143 + (i >> 1), 60 - i * 2, 1, '#0a080e', .5);
-  const P = figure(m), k = P.width * 3 > 78 ? 2 : 3; stand(P, 251, 146, k);
-  const worn = p => m.finds.find(q => placeOf(q) === p);
-  const off = (p, id) => id ? twice(m.id + id, () => { if (fight) SFX.no(); else if (G.act(q => Shop.takeOff(q, id, m.id))) SFX.tick(); }) : () => { held = null; SFX.tick(); };
-  for (const p of PLACES) {
-    const [side, row] = SPOT[p], x = side ? 291 : 187, y = 30 + row * 40, id = worn(p), own = p === 'weapon' || p === 'armour', on = tip?.place === p, plus = plusAt(m, p), [edge, back] = shade(plus, id);
-    panel(x, y, 24, 24, on ? '#ffffff' : edge || (own ? '#a88654' : '#3c3448'), back || '#221c2e');
-    if (id || own) icon(p === 'weapon' ? weaponOf(m) : 'worn_' + p, x + (plus ? 3 : 6), y + (plus ? 3 : 6)); if (plus) right(x + 22, y + 14, '+' + plus, '#ffffff'); (side ? right : text)(side ? x + 24 : x, y + 26, PLACE_NAME[p], id ? GOLD : DIM);
-    button(x, y, 24, 34, off(p, id), { place: p });
-  }
-
-  const O = others(S, m), mine = PLACES.filter(p => p === 'weapon' || p === 'armour' || worn(p)).map(place => ({ place, id: worn(place) })), can = O.filter(o => fits(o.id, m)), L = [...can, ...mine, ...O.slice(can.length)];
-  const pages = Math.max(1, Math.ceil(L.length / 6)), pg = page = Math.min(page, pages - 1); panel(322, 24, 154, 168, '#5c4a46', '#17121f'); text(328, 30, 'What the party has', GOLD);
-  L.slice(pg * 6, pg * 6 + 6).forEach((o, i) => {
-    const y = 42 + i * 21, row = (n, sub, on, live, lit, plus, pic) => {
-      const [edge, back] = shade(plus, o.id); panel(326, y, 146, 20, on ? live ? '#ffffff' : '#7a6c80' : lit ? '#a88654' : '#3c3448', on && live ? '#4a281e' : '#221c2e');
-      if (edge) rect(328, y + 2, 15, 16, back); icon(pic, 329, y + 4); text(346, y + 2, short(n, 122), lit ? CR : DIM); text(346, y + 10, short(sub, 122), sub === 'In the bag' && lit ? GREEN : DIM);
-    };
-    if (o.place) {
-      const p = o.place, n = p === 'weapon' ? called(m, 'w') : p === 'armour' ? called(m, 'a') : GEAR[o.id].n;
-      row(n, `Worn by ${m.name}`, tip?.place === p, o.id && !fight, true, plusAt(m, p), p === 'weapon' ? weaponOf(m) : 'worn_' + p); button(326, y, 146, 20, off(p, o.id), { place: p }); return;
-    }
-    const no = Shop.whyGive(o.id, m), live = !no && !fight, p = placeOf(o.id);
-    row(GEAR[o.id].n, !fits(o.id, m) ? forClasses(o.id) : o.from ? `Worn by ${Shop.member(S, o.from).name}` : 'In the bag', tip?.thing === o.id && tip.from === o.from, live, !no, numberOf(o.id), 'worn_' + p);
-    button(326, y, 146, 20, twice(m.id + o.id + o.from, () => { if (live && G.act(q => Shop.give(q, o.id, m.id, o.from))) SFX.heal(); else if (!live) SFX.no(); }), { thing: o.id, from: o.from });
-  });
-  if (!O.length && L.length < 5) wrap('Finds from won fights, from the shop and from people in the halls are added here, to put on or exchange.', 142).forEach((l, i) => text(328, 46 + L.length * 21 + i * 10, l, DIM));
-  if (pages > 1) { const q = { x: 390, y: 172, w: 82, h: 14 }; right(470, 176, `More (${pg + 1} of ${pages})`, inBox(q) ? GOLD : OR); button(q.x, q.y, q.w, q.h, () => { SFX.tick(); page = (pg + 1) % pages; }); }
+  panel(183, 24, 293, 168, '#a88654', '#17121f');
+  if (choosing !== null && !fight) drawChoices(G, S, m, tip); else drawWorn(S, m, tip, fight);
 
   panel(4, 194, 472, 32, '#5c4a46'); const [n, d, c, act] = about(S, m, tip, fight), D = wrap(d, 458), y0 = D.length > 1 ? 197 : 200; text(11, y0, n, c || OR); if (act) right(469, y0, act, GREEN); D.slice(0, 2).forEach((l, i) => text(11, (D.length > 1 ? 207 : 212) + i * 9, l));
   drawParty(G, { on: m.id, quiet: 1, pick: q => openSheet(q.id), button: fight ? { n: 'Back', f: close } : { n: 'Talents', f: () => { sheet.id = null; G.party(true, m.id); } } });
 }
+const HUE = { fighter: '#8a2c2c', paladin: '#a07828', ranger: '#2f6a3c', cleric: '#5a6a9a', thief: '#4a3a78', mage: '#2c4a9a' };
+/** The alcove that the person stands in: an arch in a wall, a step to stand on, and a hanging in the colour of the class. */
+const alcove = hue => indoors('alcove' + hue, p => {
+  const X = 330, dots = (x0, y0, x1, y1, f) => { for (let y = y0; y < y1; y += .5) for (let x = x0; x < x1; x += .5) { const c = f(x, y); if (c) p(x, y, .5, .5, c); } };
+  const arch = (x, y, r) => y > 88 ? Math.abs(x - X) < r : Math.hypot(x - X, (y - 88) * 1.12) < r;
+  stone(p, 185, 26, 289, 126, '#463c58', 13);
+  dots(185, 152, 474, 190, (x, y) => {
+    const d = (y - 146) / 6, u = (x - X) / d / 6, v = 64 / d, seam = Math.abs(u - Math.round(u)) < .05 || Math.abs(v - Math.round(v)) < .06;
+    return blend(seam ? '#120e1a' : '#40364e', '#100c18', Math.min(1, Math.abs(x - X) / 190 + dither(x, y) * .12 + .1));
+  });
+  p(185, 151, 289, 1.5, '#1a1424');
+  dots(260, 26, 400, 160, (x, y) => {
+    if (arch(x, y, 56)) {
+      const c = blend('#191226', '#0c0914', Math.min(1, Math.hypot(x - X, y - 100) / 90 + dither(x, y) * .15)), a = Math.abs(x - X); if (a > 34 || y > 146 - Math.abs(a - 17) * .5) return c;
+      const fold = Math.sin((x - X) / 4.2) * .16, q = blend(c, blend(hue, fold > 0 ? '#ffffff' : '#000000', Math.abs(fold)), .72); return Math.abs(a - 31) < 1 ? blend(q, '#ffd070', .6) : q;
+    }
+    if (!arch(x, y, 64)) return null; const a = y > 88 ? y / 9 : Math.atan2(y - 88, x - X) * 6.4;
+    return Math.abs(a - Math.round(a)) < .06 ? '#1a1424' : blend('#8a7a94', x < X ? '#ffd8a8' : '#2c2440', arch(x, y, 58) ? .5 : .15 + dither(x, y) * .15);
+  });
+  for (const [r, y, h] of [[70, 172, 9], [60, 166, 8]]) dots(-r, -h, r, h + 5, (i, j) => {
+    const w = i * i / r / r; if (w + j * j / h / h < 1) p(X + i, y + j, .5, .5, blend('#8a7a94', '#2a2238', .25 + Math.abs(i + 10) / 100 + dither(i, j) * .1)); else if (j > 0 && w + (j - 4) ** 2 / h / h < 1) p(X + i, y + j, .5, .5, blend('#4c4058', '#140f1c', Math.abs(i) / r * .7));
+  });
+});
+/** The person in the middle, with the places for everything they wear and hold round them. */
+function drawWorn(S, m, tip, fight) {
+  const cls = m.cls.split('+')[0]; g.drawImage(alcove(HUE[cls]), 0, 0); glow(330, 60, 60, '#ff9a40', .3 + .04 * Math.sin(ui.now / 200)); rect(288, 167, 84, 4, '#000000', .35); stand(figure(m), 330, 169, 4);
+  for (const o of SPOTS) {
+    const { place: p, x, y, side } = o, w = at(m, o), has = w.id || w.own, on = tip?.spot === o.i, [edge, back] = shade(w.plus, w.id), spare = spareFor(S, m, o), n = 30;
+    rect(x - 1, y - 1, n + 2, n + 2, '#08060c'); rect(x, y, n, n, on ? '#ffffff' : edge || (has ? '#c09a5c' : '#5a4c5e')); rect(x + 1, y + 1, n - 2, n - 2, '#08060c'); rect(x + 2, y + 2, n - 4, n - 4, back || '#15101d');
+    if (has) for (const [a, b] of [[0, 0], [n - 2, 0], [0, n - 2], [n - 2, n - 2]]) rect(x + a, y + b, 2, 2, '#ffe6a0');
+    // An empty place shows a faint picture of what belongs there.
+    if (!has) g.globalAlpha = .28; icon(w.pic, x + 2, y + 2, 2); g.globalAlpha = 1; if (w.plus) right(x + n - 2, y + n - 10, '+' + w.plus, '#ffffff');
+    const say = (dy, s, c) => (side ? right : text)(side ? x - 4 : x + n + 4, y + dy, s, c); say(w.both ? 6 : 11, o.name, on ? GOLD : has ? CR : '#b8acbc'); if (w.both) say(15, 'Both hands', DIM);
+    if (spare) { const X = x + (side ? -4 : 23); rect(X, y - 1, 11, 11, '#08060c'); rect(X + 1, y, 9, 9, '#3c9a3c'); mid(X + 6, y + 1, spare, '#ffffff'); }
+    button(side ? x - 46 : x, y, n + 46, n, () => { if (fight) SFX.no(); else { SFX.tick(); if (canChange(S, m, o)) { choosing = o.i; page = 0; } } }, { place: p, spot: o.i });
+  }
+}
+/** How many things in the bag could go to a place. The second hand counts them for rings only when the first one has a ring. */
+const spareFor = (S, m, o) => o.place === 'ring' && !at(m, o).id && o.nth && !at(m, SPOTS[o.i - 1]).id ? 0 : choices(S, m, o.place).filter(q => !q.from).length;
+const canChange = (S, m, o) => !!at(m, o).id || choices(S, m, o.place).length > 0;
+/** The list for one place: what is there now, and what could be there instead. */
+function drawChoices(G, S, m, tip) {
+  const spot = SPOTS[choosing], p = spot.place, own = at(m, spot), id = own.id, done = () => { choosing = null; }, b = { x: 426, y: 26, w: 48, h: 16 };
+  text(190, 30, `${spot.name} for ${m.name}`, GOLD); right(469, 30, 'Close', inBox(b) ? GOLD : OR); button(b.x, b.y, b.w, b.h, () => { SFX.tick(); done(); });
+  const L = [...(own.n ? [{ place: p, id }] : []), ...choices(S, m, p)], pages = Math.max(1, Math.ceil(L.length / 5)), pg = Math.min(page, pages - 1);
+  // Somebody of two classes can have more to choose from than the frame holds.
+  if (pages > 1) { const q = { x: 334, y: 26, w: 84, h: 16 }; right(414, 30, `More (${pg + 1} of ${pages})`, inBox(q) ? GOLD : OR); button(q.x, q.y, q.w, q.h, () => { SFX.tick(); page = (pg + 1) % pages; }); }
+  L.slice(pg * 5, pg * 5 + 5).forEach((o, i) => {
+    const y = 44 + i * 29, now = !!o.place, live = now ? !!id : !Shop.whyGive(o.id, m), on = now ? tip?.place === p : tip?.thing === o.id && tip.from === o.from, [edge, back] = shade(now ? own.plus : numberOf(o.id), o.id);
+    panel(187, y, 285, 28, on && live ? '#ffffff' : now ? '#a88654' : '#3c3448', on && live ? '#4a281e' : '#221c2e'); if (edge) rect(189, y + 2, 20, 24, back); icon(now ? own.pic : picOf(p, o.id), 193, y + 8);
+    const [s, c] = now ? id ? ['Take it off', OR] : ['Worn now', DIM] : o.from ? [`Worn by ${Shop.member(S, o.from).name}`, DIM] : ['In the bag', GREEN];
+    text(213, y + 3, short(now ? own.n : GEAR[o.id].n, 248 - tw(s)), live || now ? CR : DIM); right(467, y + 3, s, c);
+    wrap(o.id ? GEAR[o.id].d : 'Goes back on when a find is taken off.', 254).forEach((l, j) => text(213, y + 12 + j * 8, l, DIM));
+    button(187, y, 285, 28, () => {
+      if (!live) { SFX.no(); return; }
+      if (now) { if (G.act(q => Shop.takeOff(q, id, m.id))) { SFX.tick(); done(); } } else if (G.act(q => Shop.give(q, o.id, m.id, o.from, id))) { SFX.heal(); done(); }
+    }, now ? { place: p, spot: choosing } : { thing: o.id, from: o.from });
+  });
+}
 /** What the line at the bottom says about the thing under the pointer: a name, what it does, a colour, and what a click would do. */
 function about(S, m, tip, fight) {
-  const click = touch ? 'Tap twice' : 'Click';
+  const click = touch ? 'Tap' : 'Click';
   if (tip?.number) return [ABILITY_NAME[tip.number] || { hp: 'Hit points', ac: 'Armour class', hit: 'To hit', dmg: 'Damage', sv: 'Saves', mv: 'Moves' }[tip.number], (ABILITY_USE[tip.number] && `${ABILITY_USE[tip.number]}. Also ${ABILITY_NAME[tip.number]} checks with the die.`) || NUMBERS[tip.number]];
   if (tip?.thing) {
-    const G = GEAR[tip.thing], no = Shop.whyGive(tip.thing, m), old = m.finds.find(q => placeOf(q) === placeOf(tip.thing));
-    return [`${G.n}${old && !no ? `, in place of ${GEAR[old].n}` : ''}`, G.d, no ? DIM : GOLD, no ? fits(tip.thing, m) ? no : `${m.name} cannot use it` : fight ? 'Not during a fight' : `${click} to put it on`];
+    const G = GEAR[tip.thing], no = Shop.whyGive(tip.thing, m), old = choosing !== null && at(m, SPOTS[choosing]).id;
+    return [`${G.n}${old && !no ? `, in place of ${GEAR[old].n}` : ''}`, G.d, no ? DIM : GOLD, no || `${click} to put it on`];
   }
   if (tip?.place) {
-    const id = m.finds.find(q => placeOf(q) === tip.place); if (id) return [tip.place === 'weapon' ? calledWhole(m) : GEAR[id].n, GEAR[id].d, GOLD, fight ? '' : `${click} to put it in the bag`];
-    if (tip.place === 'weapon') return [called(m, 'w'), WEAPONS[weaponOf(m)].d]; if (tip.place === 'armour') return [called(m, 'a'), 'What this class always wears. Finds and the smith make it better.'];
-    return [PLACE_NAME[tip.place], 'Nothing here yet.', DIM];
+    const o = SPOTS[tip.spot], p = o.place, w = at(m, o), act = fight ? '' : choosing !== null ? w.id ? `${click} to put it in the bag` : '' : canChange(S, m, o) ? `${click} to change it` : '';
+    if (w.id) return [p === 'weapon' ? calledWhole(m) : GEAR[w.id].n, GEAR[w.id].d, GOLD, act];
+    if (p === 'weapon') return [w.n, WEAPONS[weaponOf(m)].d, OR, act]; if (p === 'armour') return [w.n, 'What this class always wears. Finds and the smith make it better.', OR, act];
+    if (w.own) return [w.n, 'What this class always carries beside a weapon for one hand.', OR, act]; if (w.both) return [o.name, `The ${WEAPONS[weaponOf(m)].n} needs both hands, so there is none for a shield.`, DIM, act];
+    return [o.name, act ? 'Nothing is worn here, but the party has something that fits.' : `Nothing is worn here, and the party has nothing for it that ${m.name} can use.`, DIM, act];
   }
   if (fight) return ['Nothing can be exchanged during a fight.', touch ? 'Tap anything to read what it is.' : 'Point at anything to read what it is.'];
   const Q = stockOf(m), A = [...castsLeft(m).map(q => ({ ...q, s: ABIL[q.k].n })), ...(Q ? [{ ...Q, s: Q.ammo[0].toUpperCase() + Q.ammo.slice(1) }] : [])].map(q => [q.left < q.n, `${q.s} ${q.left} of ${q.n}`]), D = Object.keys(m.did || {}).map(k => [true, `${SKILLS[k].s} used`]);
   if ([...A, ...D].some(q => q[0])) return ['What is left until the next rest', [...A, ...D].map(q => q[1]).join(', ') + '.', OR];
-  return [touch ? 'Tap anything to read what it is.' : 'Point at anything to read what it is.', `${touch ? 'Tap something on the right twice' : 'Click something on the right'} to put it on, or something that is worn to put it in the bag.`];
+  return [touch ? 'Tap anything to read what it is.' : 'Point at anything to read what it is.', choosing !== null ? `${click} something in the list to put it on.` : `${click} a place to change what is worn there. Green numbers count what is in the bag.`];
 }
-/** Escape and C close the page, and the arrows turn to the next person. True if the key was used. */
+/** Escape goes back from a list to the page. Escape and C close the page, and the arrows turn to the next person. True if the key was used. */
 export function sheetKey(G, key) {
   const L = G.S.party, i = L.findIndex(m => m.id === sheet.id), d = { arrowleft: -1, arrowup: -1, arrowright: 1, arrowdown: 1, tab: 1 }[key];
+  if (key === 'escape' && choosing !== null) { SFX.tick(); choosing = null; return true; }
   if (key === 'escape' || key === 'c') { close(); return true; } if (!d) return false;
   SFX.tick(); openSheet(L[(i + d + L.length) % L.length].id); return true;
 }

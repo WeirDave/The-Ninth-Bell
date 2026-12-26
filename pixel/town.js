@@ -14,7 +14,8 @@ import { figure, folk, stand, bust, blend, drawParty, raceName, className } from
 
 // ---------- painting. Everything that does not move is painted once and kept. Places are in the screen's measure, and half a dot is the finest step.
 
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], dither = (x, y) => BAYER[(y * 2 & 3) * 4 + (x * 2 & 3)] / 16 - .47;
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+export const dither = (x, y) => BAYER[(y * 2 & 3) * 4 + (x * 2 & 3)] / 16 - .47;
 const noise = (x, y = 0) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
 const known = new Map(), read = c => { let v = known.get(c); if (!v) { if (known.size > 20000) known.clear(); v = [1, 3, 5, 7].map(i => i < c.length ? parseInt(c.slice(i, i + 2), 16) : 255); known.set(c, v); } return v; };
 /** A picture is painted into memory, because most of them are painted dot by dot, and goes onto its canvas when it is finished. `fn` is given the brush, and `q` to change how strongly it paints or to wipe something out. */
@@ -66,7 +67,7 @@ function drift(x, y) {
   return (n(0, 0) * (1 - s(u)) + n(1, 0) * s(u)) * (1 - s(v)) + (n(0, 1) * (1 - s(u)) + n(1, 1) * s(u)) * s(v);
 }
 
-function stone(p, x, y, w, h, base = '#6a5a74', big = 7) {
+export function stone(p, x, y, w, h, base = '#6a5a74', big = 7) {
   for (let j = 0; j < h; j += .5) for (let i = 0; i < w; i += .5) {
     const row = Math.floor(j / 5), o = i + (row % 2) * (big >> 1), k = Math.floor(o / big), a = o - k * big, b = j - row * 5, n = noise(k + x, row + y), m = noise(k + 5, row + y + 3);
     let c = blend(base, n > .5 ? '#a08078' : '#2c2440', Math.abs(n - .5) * .55);
@@ -870,7 +871,9 @@ const ROOM = {
     for (const [y, w] of [[134, 96], [172, 116], [206, 136]]) for (const x of [240 - w - 24, 264]) { p(x, y, w, 4, '#a87850'); p(x, y, w, 1, '#d8a068'); p(x + 5, y + 4, 4, 14, '#5a3830'); p(x + w - 9, y + 4, 4, 14, '#5a3830'); p(x + w / 2, y - 2, 10, 2, '#e8dcc0'); }
     shade(p, q, W, 228, [[273, 66, 260], [100, 50, 130], [430, 50, 130]]);
   },
-};const indoors = (k, fn) => once('room' + k, W, 228, (p, q) => { sunset = false; fn(p, q); sunset = true; }), room = k => indoors(k, ROOM[k]);
+};
+/** A picture as large as the screen above the row of portraits, painted once, without the light of the sunset. */
+export const indoors = (k, fn) => once('room' + k, W, 228, (p, q) => { sunset = false; fn(p, q); sunset = true; }), room = k => indoors(k, ROOM[k]);
 
 /** What moves in each room. */
 const LIFE = {

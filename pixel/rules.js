@@ -131,12 +131,22 @@ export const GEAR = {
   slippers: { n: 'Quiet Slippers', cls: ['mage', 'cleric', 'thief'], d: 'Moves one square further, and enemies hit 5% less often.', mv: 1, ac: 1, pal: {}, at: 'feet' },
   ring: { n: 'Ring of the Drowned', cls: ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'], d: 'Heals 2 hit points every round.', regen: 2, pal: {}, at: 'ring' },
   gauntlets: { n: 'Gauntlets of the Quarry', cls: ['fighter', 'paladin', 'cleric'], d: '+3 damage with every blow.', dmg: 3, pal: {}, at: 'hands' },
-  lantern: { n: 'Lantern of Small Hours', cls: ['mage', 'cleric'], d: 'Every spell and prayer can be used one more time.', all: 1, more: { cure: 1, bless: 1, turn: 1 }, pal: {}, at: 'carried' },
+  lantern: { n: 'Lantern of Small Hours', cls: ['mage', 'cleric'], d: 'Every spell and prayer can be used one more time.', all: 1, more: { cure: 1, bless: 1, turn: 1 }, pal: {}, at: 'offhand', pic: 'worn_carried' },
+  helm: { n: "The Gatekeeper's Helm +1", cls: ['fighter', 'paladin', 'cleric'], d: 'Enemies hit 5% less often.', ac: 1, pal: {}, at: 'head' },
+  hood: { n: 'Hood of Listening', cls: ['thief', 'ranger'], d: '+5% to hit with every attack.', hit: 1, pal: {}, at: 'head' },
+  circlet: { n: 'Circlet of the Choir', cls: ['mage'], d: 'Spells are 10% harder to resist.', pow: 2, price: 100, pal: {}, at: 'head' },
+  greaves: { n: 'Greaves of the Bridge +1', cls: ['fighter', 'paladin', 'cleric'], d: 'Enemies hit 5% less often.', ac: 1, pal: {}, at: 'legs' },
+  breeches: { n: "The Courier's Breeches", cls: ['thief', 'ranger', 'mage'], d: 'Moves one square further.', mv: 1, pal: {}, at: 'legs' },
+  // `hand` needs a hand that the weapon leaves free.
+  lowgate: { n: 'Shield of the Low Gate +2', cls: ['fighter', 'paladin', 'cleric'], d: 'Enemies hit 10% less often. Needs a weapon for one hand.', ac: 2, hand: 1, pal: {}, at: 'offhand' },
+  parry: { n: 'The Left-Hand Knife +1', cls: ['thief', 'ranger'], d: 'Turns blows aside: enemies hit 5% less often. Needs a weapon for one hand.', ac: 1, hand: 1, pal: {}, at: 'offhand', pic: 'dirk' },
+  steady: { n: 'Ring of the Steady Hand', cls: ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'], d: '+5% to hit with every attack.', hit: 1, pal: {}, at: 'ring' },
+  warding: { n: 'Ring of the Ninth Hour +1', cls: ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'], d: 'Enemies hit 5% less often.', ac: 1, pal: {}, at: 'ring' },
 };
 /** What a find is, for somebody who has only its name to go by. Slippers turn blows aside a little, but nobody would call them armour. */
 export const sortOf = k => GEAR[k].slot ? 'Magic weapon' : GEAR[k].ac && !GEAR[k].mv ? 'Magic armour' : 'Magic item';
-/** Where a find is worn. Nobody has two in the same place. */
-export const PLACES = ['weapon', 'armour', 'hands', 'feet', 'neck', 'ring', 'carried'], placeOf = k => GEAR[k].slot ? 'weapon' : GEAR[k].at || 'armour';
+/** Where a find is worn. `roomIn` is how many somebody can have in a place: a ring on each hand, and one of everything else. */
+export const PLACES = ['head', 'armour', 'hands', 'legs', 'feet', 'weapon', 'offhand', 'ring', 'neck'], roomIn = p => p === 'ring' ? 2 : 1, placeOf = k => GEAR[k].slot ? 'weapon' : GEAR[k].at || 'armour';
 /** `grow` multiplies the hit points: more on deep levels, fewer against a small party. */
 export const foeHp = (k, depth, grow = 1) => Math.max(1, Math.round((FOES[k].hp + 2 + depth) * grow));
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
