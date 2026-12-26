@@ -45,7 +45,7 @@ test('advice fits in two lines', () => {
 test('the enemies of the Undercroft are the ones that were always there', () => {
   const was = {
     skel: [9, 7, 17, 4, 30, 1, 6, 2], archer: [8, 7, 17, 4, 30, 1, 6, 1], guard: [24, 3, 15, 4, 45, 1, 8, 3],
-    ghoul: [17, 6, 16, 6, 40, 1, 6, 2], sworn: [14, 6, 16, 5, 35, 1, 6, 2], prior: [90, 5, 15, 5, 60, 1, 8, 2],
+    ghoul: [17, 6, 16, 6, 40, 1, 6, 2], sworn: [14, 6, 16, 5, 35, 1, 6, 2], prior: [105, 5, 15, 5, 60, 1, 8, 2],
   };
   for (const k in was) { const { hp, ac, thac0, mv, sv, dmg } = FOES[k]; assert.deepEqual([hp, ac, thac0, mv, sv, ...dmg], was[k], k); }
 });

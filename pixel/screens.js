@@ -45,11 +45,12 @@ export function drawTitle(G) {
 }
 /** The settings, opened from the title. */
 function drawSettings(G) {
-  const S = G.S, live = S && S.stage !== 'done', run = G.R && G.R.stage !== 'done', X0 = 90, WIDE = 300, STEP = 16; let y = 36;
+  const S = G.S, live = S && S.stage !== 'done', run = G.R && G.R.stage !== 'done', X0 = 90, WIDE = 300, STEP = 15; let y = 36;
   wash(); big(W / 2, 12, 'Settings', '#ffd860', 2);
   const row = (n, v, f) => { const h = inBox({ x: X0, y, w: WIDE, h: STEP }); if (h) rect(X0, y, WIDE, STEP, '#2a1e30'); text(X0 + 8, y + 5, n, h ? CR : DIM); right(X0 + WIDE - 8, y + 5, v, h ? GOLD : OR); button(X0, y, WIDE, STEP, f); y += STEP; };
   const set = (n, v, f) => row(n, v, () => { SFX.tick(); f(); keepOpt(); });
   set('When everybody falls', opt.grim ? 'The game is over' : 'Try again, or go home', () => { opt.grim = !opt.grim; });
+  set('Enemies', opt.tough ? 'Stronger' : 'Ordinary', () => { opt.tough = !opt.tough; });
   set('Speed of the fights', ['Normal', 'Fast', 'Very fast'][opt.speed], () => { opt.speed = (opt.speed + 1) % 3; });
   set('End of the round', opt.hold ? 'Waits for "End round"' : 'By itself', () => { opt.hold = !opt.hold; });
   set('Words in conversations', opt.spoken ? 'At the pace of speech' : 'All at once', () => { opt.spoken = !opt.spoken; });

@@ -93,7 +93,7 @@ export function icon(k, x, y, size = 1) { const S = emblem(k, false, size); g.dr
 /** What the party wears, which decides how they look. Set from the run whenever it changes. */
 export const worn = { gear: [], plus: {} };
 /** The glow of a weapon after each visit to the forge. */
-const SHINE = [, ['b8d8f0', 'ffffff'], ['58c8f8', 'e8fcff'], ['ffc840', 'fff8c0']], TINT = {}; for (const k in OLD_ARMS) for (let i = 1; i < 4; i++) TINT[k + i] = SHINE[i];
+const SHINE = [, ['b8d8f0', 'ffffff'], ['58c8f8', 'e8fcff'], ['ffc840', 'fff8c0'], ['ff8a5a', 'ffe8d0'], ['c88aff', 'f8ecff']], TINT = {}; for (const k in OLD_ARMS) for (let i = 1; i < 4; i++) TINT[k + i] = SHINE[i];
 /** Colours for the letters that a weapon is painted with. */
 const edged = (wep, [a, b = a]) => { const [p, q] = edgeOf(wep); return a ? { [p]: b, [q]: a } : {}; };
 /** Members of a party are drawn from their class, their build and what they wear and carry. `dress` keeps that under their id. */
@@ -106,7 +106,7 @@ export const dressed = m => cast[m.id]?.sign === signOf(m);
 export function lookOf(m) {
   const key = '@' + signOf(m); if (bodyPal[key]) return key;
   const wep = m.wep || usual(m.cls), pal = { ...LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length].pal }, arm = m.finds.find(k => GEAR[k].slot), { w = 0, a = 0 } = m.plus, worn = { w, a, tone: {} };
-  if (arm) Object.assign(pal, edged(wep, Object.values(GEAR[arm].pal))); else if (w) Object.assign(pal, edged(wep, SHINE[Math.min(3, w)]));
+  if (arm) Object.assign(pal, edged(wep, Object.values(GEAR[arm].pal))); else if (w) Object.assign(pal, edged(wep, SHINE[Math.min(5, w)]));
   for (const k of m.finds) { const p = placeOf(k), n = +(GEAR[k].n.match(/\+(\d)$/)?.[1] || 0); worn[p] = k; worn.tone[p] = toneOf(n + (n && p === 'weapon' ? w : 0)); }
   if (!arm && w > 1) worn.tone.weapon = toneOf(w); bodyPal[key] = { pal, worn }; return key;
 }

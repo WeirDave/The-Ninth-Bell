@@ -36,7 +36,7 @@ function party(G) {
 // ---------- the halls
 const say = s => { if (s) toast = { L: wrap(s, 330).slice(0, 3), t: ui.now }; };
 function walkOn(G, dt) {
-  const S = G.S; if (tree.open || sheet.id || rising(S)) return;
+  const S = G.S; S.tough = opt.tough ? 1 : 0; if (tree.open || sheet.id || rising(S)) return;
   updateWalk(dt * 1000, {
     stop: (r, door) => { SFX.knock(); G.act(q => { q.pos = walkPos(); return Skills.stopAt(q, r.id, r.doors.indexOf(door)); }); },
     room: (r, door) => { const i = Math.max(0, r.doors.findIndex(d => d === door || (d.x === door?.x && d.y === door?.y))); SFX.meet(); G.act(q => { q.pos = walkPos(); Saga.meetRoom(q, r.id, i); }); },
@@ -77,7 +77,7 @@ function pitch(G) { SFX.tick(); walkStop(); G.act(q => { q.pos = walkPos(); retu
 // ---------- getting ready, and the spells after a rest
 /** Everybody who knows spells or prayers, and the one whose own are shown. */
 function mages(G, M = Saga.choosersOf(G.S)) { const S = G.S, m = M.find(q => q.id === whose) || M[0]; return { S, m, M }; }
-const told = (m, k) => [ABIL[k].n, explain({ tal: m.talents, name: m.name }, k)];
+const told = (m, k) => [ABIL[k].n, explain({ tal: m.talents, name: m.name, lv: m.level }, k)];
 /** What the list before a fight shows. A long name beside a long "Next:" is left to the words that say what the list holds. */
 function headed(M, m) {
   const [s, p] = [Saga.slots(m), Saga.praying(m)], what = s && p ? 'Spells and prayers' : s ? 'Spells' : 'Prayers', room = M.length > 1 ? 214 - tw(`Next: ${short(M[(M.indexOf(m) + 1) % M.length].name, 72)}`) : 220;

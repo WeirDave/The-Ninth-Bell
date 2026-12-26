@@ -1,6 +1,6 @@
 // What a party tries at the door of a room, as steps of a saved game. No drawing. What can be tried is in approach.js.
 // Everybody has one roll of the twenty-sided die at each door, or they would simply try until it worked. Listening is apart from that: everybody can also listen once. Nothing here is used up until a rest.
-import { dice, learnt, moveOn, roomOf, packWorth } from './saga.js';
+import { dice, learnt, moveOn, roomOf, packWorth, thin } from './saga.js';
 import { SKILLS, heard, triesOf, worked } from './approach.js';
 import { isA } from './classes.js';
 import { needFor, natural20 } from './market.js';
@@ -19,7 +19,7 @@ export function optionsAt(S) {
 /** Whether anybody can still try something here. */
 export const canTry = S => optionsAt(S).some(o => !o.why);
 /** The party stands before a closed door with enemies behind it. */
-export function stopAt(S, id, door) { if (S.stage !== 'walk') return false; S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } }; S.talk = { skills: 1 }; S.stage = 'skills'; return true; }
+export function stopAt(S, id, door) { if (S.stage !== 'walk') return false; thin(S, id); S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } }; S.talk = { skills: 1 }; S.stage = 'skills'; return true; }
 /** From a result back to the list, or on into the room if nobody in there wants to fight any more. */
 export function leaveResult(S) { if (S.stage !== 'skills' || !S.talk?.said) return false; if (S.talk.free) return leaveDoor(S); S.talk = { skills: 1 }; return true; }
 /** Back to the halls at `pos`, to open the door or to go somewhere else. */

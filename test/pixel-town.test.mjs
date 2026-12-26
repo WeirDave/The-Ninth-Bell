@@ -443,7 +443,7 @@ test('no words lie over others on the title and in its settings, whatever is sav
     words.forEach(([x, y, w], i) => words.slice(i + 1).forEach(([a, b, v]) => assert.ok(Math.abs(y - b) >= 9 || x + w <= a + 1 || a + v <= x + 1, `${what}: words overlap at ${x},${y} and ${a},${b}`)));
   };
   settings(false); check('at first'); assert.equal(ui.hot.filter(b => b.w === 300).length, 0, 'the title itself has no settings on it');
-  ui.hot.find(b => b.w === 78).fn(); check('Settings'); for (let n = 0; n < 11; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 300); assert.equal(rows.length, 11); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
+  ui.hot.find(b => b.w === 78).fn(); check('Settings'); for (let n = 0; n < 12; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 300); assert.equal(rows.length, 12); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
   ui.hot.find(b => b.w === 110).fn(); check('Done'); assert.equal(ui.hot.filter(b => b.w === 300).length, 0, '"Done" leads back to the title');
   ui.now += 5000; ui.hot.filter(b => b.w === 108)[1].fn(); check('New game'); assert.ok(words.some(q => q[2] === tw('The saved game is lost') + 1 || q[2] === tw('The saved game is lost')), 'the warning is shown'); ui.now += 5000;
 });
@@ -460,7 +460,7 @@ test('"Quit" on the title closes the game at one click, and names another way if
 
 test('a saved game can be deleted from the title, after asking once more', async () => {
   const { drawTitle, settings } = await import('../pixel/screens.js'), S = game('mage', 100), gone = [];
-  const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = () => ui.hot.filter(b => b.w === 300)[9];
+  const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = () => ui.hot.filter(b => b.w === 300)[10];
   const draw = () => { ui.now += 100; ui.hot = []; drawTitle(G); };
   settings(true); draw(); row().fn(); draw(); assert.deepEqual(gone, [], 'one click deletes nothing');
   ui.now += 5000; draw(); row().fn(); draw(); assert.deepEqual(gone, [], 'and it forgets that it was asked'); row().fn(); assert.deepEqual(gone, [false]);
@@ -787,7 +787,7 @@ test("the healing potions are in the list of what the party has in Pell's shop",
 test("camping gear is sold in Pell's shop, and used with a button in the halls that asks first", async () => {
   const { drawSaga, sagaKey } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
   const S = game('fighter', 400), G = stageOf(S), draw = () => { words.length = 0; frame(G, () => drawSaga(G, 0)); assertApart(); }, hot = w => ui.hot.find(b => b.w === w), press = o => sagaKey(G, o, true); G.halls = () => {};
-  openPlace('shop'); draw(); const sale = ui.hot.filter(b => b.x === 11 && b.w === 224); assert.equal(sale.length, 2 + S.stock.length); assert.ok(sale.at(-1).y + 10 <= 157, 'the list stays in its frame'); sale[1].fn(); draw(); const gold = S.gold; hot(118).fn(); assert.deepEqual([S.camps, S.gold], [1, gold - 100]); draw(); openPlace();
+  openPlace('shop'); draw(); const sale = ui.hot.filter(b => b.x === 11 && b.w === 224); assert.equal(sale.length, 2 + S.stock.length); assert.ok(sale.at(-1).y + 10 <= 157, 'the list stays in its frame'); sale[1].fn(); draw(); const gold = S.gold; hot(118).fn(); assert.deepEqual([S.camps, S.gold], [1, gold - 75]); draw(); openPlace();
   Saga.descend(S, 1); draw(); hot(100).fn(); assert.equal(S.stage, 'camp'); draw(); press({ key: 'Escape' }); assert.deepEqual([S.stage, S.camps], ['walk', 1]);
   S.party[0].hp = 1; press({ key: 'r', code: 'KeyR' }); assert.equal(S.stage, 'camp'); draw(); press({ key: 'f' }); assert.deepEqual([S.stage, S.camps, S.party[0].hp], ['walk', 0, Saga.maxOf(S.party[0])]); draw(); assert.equal(hot(100), undefined, 'no button without gear'); assert.equal(press({ key: 'r', code: 'KeyR' }), false);
   assert.deepEqual(over, []);

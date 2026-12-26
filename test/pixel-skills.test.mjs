@@ -20,7 +20,7 @@ const { ui, dress, texts, tw, wrap } = await import('../pixel/draw.js'), { drawS
 const copy = q => JSON.parse(JSON.stringify(q)), SIX = ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'];
 /** A party at the door of an ordinary room that has `pack` in it. */
 function atDoor(classes, { pack, kind = 'crypt', seed = SEED } = {}) {
-  const S = game(seed, classes); Saga.descend(S, 1); S.party.forEach(dress); const r = S.levels[1].rooms.find(q => q.kind === kind && q.pack.length); if (pack) r.pack = pack; S.stage = 'walk'; assert.ok(Skills.stopAt(S, r.id, 0));
+  const S = game(seed, classes); Saga.descend(S, 1); S.party.forEach(dress); const r = S.levels[1].rooms.find(q => q.kind === kind && q.pack.length); if (pack) r.pack = pack; r.worth = Saga.packWorth({ pack: r.pack }); S.stage = 'walk'; assert.ok(Skills.stopAt(S, r.id, 0));
   const G = { S, back: 0, act: f => f(S) !== false, menu() {}, party() {}, character() {}, fight() {}, go: s => { S.stage = s; }, halls() { G.back++; Walk.enterWalk(S.levels[S.depth], S.pos, {}); } };
   return { S, r, G };
 }

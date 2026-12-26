@@ -63,7 +63,7 @@ test('a game saved when there were campfires has lanterns in their place, and on
   }
 });
 test('camping gear is bought for a lot of gold, and gives one full rest anywhere in the halls', () => {
-  const S = game(SEED, ['fighter', 'mage', 'cleric'], 100); assert.ok(Market.buyCamp(S)); assert.equal(S.camps, 1); assert.equal(S.gold, 160); S.deepest = 6; assert.equal(Market.campCost(S), 280); S.gold = 279; assert.equal(Market.buyCamp(S), false); S.deepest = 0;
+  const S = game(SEED, ['fighter', 'mage', 'cleric'], 75); assert.ok(Market.buyCamp(S)); assert.equal(S.camps, 1); assert.equal(S.gold, 160); S.deepest = 6; assert.equal(Market.campCost(S), 195); S.gold = 194; assert.equal(Market.buyCamp(S), false); S.deepest = 0;
   assert.equal(Saga.pitch(S), false, 'not in town'); Saga.descend(S, 1); for (const m of S.party) m.hp = 1; S.party[2].spent = { cure: 1 }; assert.ok(Saga.pitch(S)); assert.ok(Saga.strike(S)); assert.equal(S.stage, 'walk'); assert.equal(S.camps, 1, 'nothing is used up by looking');
   assert.ok(Saga.pitch(S)); assert.equal(Saga.load(JSON.stringify(S)).stage, 'camp'); assert.ok(Saga.camp(S)); assert.equal(S.stage, 'spells'); assert.ok(Saga.wake(S)); assert.equal(S.stage, 'walk'); assert.equal(S.camps, 0);
   for (const m of S.party) assert.equal(m.hp, Saga.maxOf(m)); assert.deepEqual(Saga.wearyOf(S), []); assert.equal(Saga.pitch(S), false); S.stage = 'camp'; assert.equal(Saga.camp(S), false); assert.equal(Saga.load(JSON.stringify(S)).stage, 'walk');
@@ -114,7 +114,7 @@ test('enemies do what is said about them', () => {
   { const [F, a] = field(['wight', 3, 1]); a.hp = 5; F.strike(a, F.heroes[0]); assert.ok(a.hp > 5); }
   { const [F, a] = field(['frost', 6, 1], ['skel', 9, 9]), h = F.heroes[0]; F.saves = () => new Set(); F.strike(a, h); assert.ok(h.chill); }
   { const [F, a] = field(['iron', 3, 1]), h = F.heroes[0]; F.strike(a, h); assert.equal(h.x, 1); }
-  { const [F, a] = field(['skel', 3, 1], ['skel', 9, 9]), t = F.heroes[1], p = F.odds(a, t).p; F.foe('chorister', 4, 2); assert.equal(F.odds(a, t).p, Math.min(95, p + 10)); }
+  { const [F, a] = field(['skel', 3, 1], ['skel', 9, 9]), t = F.heroes[1], p = F.odds(a, t).p; F.foe('chorister', 4, 2); assert.equal(F.odds(a, t).p, Math.min(95, p + 15)); }
   { const [F, a] = field(['tallow', 9, 9]); a.hp = 5; F.foeTurn(a); assert.equal(a.hp, 12); a.hp = 5; a.x = 9; a.y = 9; F.hurt(a, 1, 'fire'); F.foeTurn(a); assert.equal(a.hp, 4); }
   { const [F, a] = field(['hound', 9, 5]); assert.ok(F.reach(a, a.mv).ok(5, 5)); }
 });

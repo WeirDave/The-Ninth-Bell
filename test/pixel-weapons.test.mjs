@@ -94,7 +94,7 @@ test('Bastien sells rarer weapons for gold, a few at a time, and others after ev
   assert.equal(seen.size, Object.values(WEAPONS).filter(w => w.cost).length, 'every one turns up');
   const S = Saga.newGame(SEED, mk('mage')), [m] = S.party; Saga.descend(S, 1); Saga.toTown(S); M.settle(S); m.plus.w = 2; const [k] = M.raritiesFor(S, m), cost = WEAPONS[k].cost, not = Object.keys(WEAPONS).find(q => WEAPONS[q].cost && !M.rarities(S).includes(q));
   S.gold = cost - 1; assert.ok(!M.buyWeapon(S, 'm1', k), 'too dear'); S.gold = 500; assert.ok(!M.buyWeapon(S, 'm1', 'sling'), 'not one of them'); assert.ok(!not || !M.buyWeapon(S, 'm1', not), 'he does not have it'); assert.ok(!M.trade(S, 'm1', k), 'never for nothing');
-  assert.ok(M.buyWeapon(S, 'm1', k), 'on any visit'); assert.equal(S.gold, 500 - cost); assert.equal(m.wep, k); assert.equal(Saga.called(m, 'w'), WEAPONS[k].n + ' +2'); assert.ok(!M.buyWeapon(S, 'm1', k), 'not twice');
+  assert.ok(M.buyWeapon(S, 'm1', k), 'on any visit'); assert.equal(S.gold, 500 - cost); assert.equal(m.wep, k); assert.equal(Saga.called(m, 'w'), WEAPONS[k].n + ' +3', 'with one improvement more'); assert.ok(!M.buyWeapon(S, 'm1', k), 'not twice');
   assert.equal(Saga.load(JSON.stringify(S)).party[0].wep, k); m.hp = 0; assert.ok(!M.buyWeapon(S, 'm1', M.raritiesFor(S, m)[0]));
 });
 

@@ -22,14 +22,14 @@ export const ABIL = {
   turn: { n: 'Turn Undead', t: 'self', uses: 1, d: 'Undead within four squares may flee for two rounds.' },
   // Corvin
   ember: { n: 'Firefinger', t: 'burn', range: 6, can: 1, shot: 'ember', d: 'A jet of flame for {dmg}. Lights grease, webs and oil barrels.' },
-  missile: { n: 'Magic Missile', t: 'enemy', range: 10, uses: 2, sp: 1, d: 'Three bolts of 1d4+1 each. They never miss. Any left over fly on to the nearest enemy.' },
-  sleep: { n: 'Sleep', t: 'tile', range: 8, rad: 1.5, uses: 1, sp: 1, d: 'Living enemies in the area fall asleep. The undead do not.' },
+  missile: { n: 'Magic Missile', t: 'enemy', range: 10, uses: 2, sp: 1, d: 'Bolts of 1d4+1 each that never miss. Any left over fly on to the nearest enemy.' },
+  sleep: { n: 'Sleep', t: 'tile', range: 8, rad: 1.5, uses: 2, sp: 1, d: 'Living enemies in the area fall asleep. The undead do not.' },
   grease: { n: 'Grease', t: 'tile', range: 8, rad: 1.5, uses: 2, sp: 1, d: 'A slick floor that trips anyone who crosses it. It burns.' },
   web: { n: 'Web', t: 'tile', range: 8, rad: 1.5, uses: 1, sp: 1, d: 'Sticky strands hold anyone inside. Good for doorways. It burns.' },
   mirror: { n: 'Mirror Image', t: 'self', uses: 1, sp: 1, d: 'Three false images. Each one takes a hit instead.' },
-  haste: { n: 'Haste', t: 'other', range: 8, uses: 1, sp: 1, d: 'One ally gets a whole extra turn, right now.' },
-  bolt: { n: 'Lightning Bolt', t: 'line', range: 10, uses: 1, sp: 1, d: '5d6 damage to everybody in a straight line, your own people too.' },
-  fireball: { n: 'Fireball', t: 'tile', range: 9, rad: 2.3, uses: 1, sp: 1, d: '5d6 damage to everybody in a wide circle, your own people too.' },
+  haste: { n: 'Haste', t: 'other', range: 8, uses: 1, sp: 1, d: 'One ally gets a whole extra turn, right now and again in the next round.' },
+  bolt: { n: 'Lightning Bolt', t: 'line', range: 10, uses: 1, sp: 1, d: '{blast} damage to everybody in a straight line, your own people too.' },
+  fireball: { n: 'Fireball', t: 'tile', range: 9, rad: 2.3, uses: 1, sp: 1, d: '{blast} damage to everybody in a wide circle, your own people too.' },
   ...MAGIC,
   // Paladin and ranger
   lay: { n: 'Lay on Hands', t: 'ally', range: 1.5, uses: 1, d: 'Heal yourself or somebody beside you for 2d6+6. It gets the fallen up.' },
@@ -112,21 +112,23 @@ export function about(u, ab) {
   // What a talent says about the Long Sword or the Hunting Blade is true for every weapon that strikes.
   const d = own.map(q => q[ab] || (isNear(ab) && (q.sword || q.blade))).find(Boolean) || ABIL[ab].d;
   const more = W?.s ? W.s.replace('{less}', () => written(diceOf(u, ab, null, true))) : '';
-  return d.replaceAll('{name}', u.name).replaceAll('{where}', reachOf(u, ab) > 2 ? 'within 3 squares' : reachOf(u, ab) > 1 ? 'within two squares' : 'beside you').replaceAll('{more}', more).replaceAll('{times}', ['Double', 'Triple', 'Four times'][backstab(u) - 2]).replaceAll('{dmg}', D ? written(D) : '').trim();
+  return d.replaceAll('{name}', u.name).replaceAll('{blast}', blastDice(u) + 'd6').replaceAll('{where}', reachOf(u, ab) > 2 ? 'within 3 squares' : reachOf(u, ab) > 1 ? 'within two squares' : 'beside you').replaceAll('{more}', more).replaceAll('{times}', ['Double', 'Triple', 'Four times'][backstab(u) - 2]).replaceAll('{dmg}', D ? written(D) : '').trim();
 }
 /** What each spell does, for the screens where there is time to read: written for somebody who has never played, so every die is also given as a range. Three lines of 416 pixels at most. */
 const SPELL_TEXT = {
   ...MAGIC_TEXT,
-  missile: (u, has) => `${has('bolts') ? 'Five' : 'Three'} glowing darts fly at one enemy and never miss. Each does 2 to 5 damage (1d4+1). If the enemy falls, the darts that are left hit the nearest one.`,
+  missile: (u, has) => `${['Three', 'Four', 'Five', 'Six', 'Seven'][boltsOf(u) - 3]} glowing darts fly at one enemy and never miss. Each does 2 to 5 damage (1d4+1). If the enemy falls, the darts that are left hit the nearest one.`,
   sleep: (u, has) => `Every living enemy in an area three squares wide falls asleep for ${has('extend') ? 6 : 3} turns. Attacks on a sleeper always hit, but damage wakes it. The undead, such as skeletons and ghouls, never sleep.`,
   grease: (u, has) => `Makes the floor slippery for ${has('extend') ? 10 : 5} rounds, three squares wide. Whoever steps on it may fall, and is then slower and easier to hit. Your own people can slip too. Fire sets it alight.`,
   web: (u, has) => `Sticky webs fill an area three squares wide for ${has('extend') ? 10 : 5} rounds. Everybody in it, your own people too, is stuck and easier to hit until they break free. Good for blocking a doorway. Fire sets it alight.`,
   mirror: u => `Three copies of ${u.name} appear. When an enemy would hit ${u.name}, one copy vanishes instead, and no damage is done.`,
-  haste: u => `One companion can move and act a second time in this round. ${u.name} cannot cast it on themselves.`,
-  bolt: (u, has) => `Lightning flies up to 10 squares in a straight line. ${burnt(has)} It also lights grease and webs, and makes oil barrels explode.`,
-  fireball: (u, has) => `An explosion five squares wide, up to 9 squares away. ${burnt(has)} It also lights grease and webs, and makes oil barrels explode.`,
+  haste: u => `One companion can move and act a second time in this round, and again in the next. ${u.name} cannot cast it on themselves.`,
+  bolt: (u, has) => `Lightning flies up to 10 squares in a straight line. ${burnt(has, blastDice(u))} It also lights grease and webs, and makes oil barrels explode.`,
+  fireball: (u, has) => `An explosion five squares wide, up to 9 squares away. ${burnt(has, blastDice(u))} It also lights grease and webs, and makes oil barrels explode.`,
 };
-const burnt = has => has('sculpt') ? 'Every enemy it touches takes 5 to 30 damage (5d6), or half of that if they resist. Your own people are not harmed.' : 'Everybody it touches, your own people too, takes 5 to 30 damage (5d6), or half of that if they resist.';
+const burnt = (has, n) => has('sculpt') ? `Every enemy it touches takes ${n} to ${n * 6} damage (${n}d6), or half of that if they resist. Your own people are not harmed.` : `Everybody it touches, your own people too, takes ${n} to ${n * 6} damage (${n}d6), or half of that if they resist.`;
+/** Spells grow with the level of whoever casts them. A fight saved before version 4.20.0 has no level in it, and keeps the numbers of that time. */
+export const blastDice = u => [5, 4, 4, 4, 5, 5, 6, 7, 7][u.lv || 0] || 7, boltsOf = u => 3 + (u.lv >= 4 ? 1 : 0) + (u.lv >= 7 ? 1 : 0) + (u.tal?.includes('bolts') ? 2 : 0);
 export const explain = (u, k) => SPELL_TEXT[k](u, t => !!u.tal?.includes(t));
 const PACKS = [
   ['skel', 'skel', 'skel', 'archer', 'guard', 'ghoul'], ['skel', 'skel', 'archer', 'sworn', 'sworn', 'guard'],
@@ -136,20 +138,20 @@ const PACKS = [
 /** Finds. One with a `slot` is worked into whatever weapon its owner carries, so its name must not say what shape it has. `who` wears it, and `pal` recolours their picture so that it can be seen. */
 export const GEAR = {
   sword2: { n: 'The Old Guard +2', who: 'brannoc', cls: ['fighter', 'paladin'], d: '+10% to hit and +2 damage.', hit: 2, dmg: 2, pal: { c: '58c8f8', w: 'f6ffff' }, slot: 'arm' },
-  cinder: { n: 'Cinderlight +1', who: 'brannoc', cls: ['fighter', 'paladin'], d: '+5% to hit, +1 damage and 1d6 fire. It lights what burns.', hit: 1, dmg: 1, fire: 1, pal: { c: 'ff8a28', w: 'fff0a0' }, slot: 'arm' },
+  cinder: { n: 'Cinderlight +1', who: 'brannoc', cls: ['fighter', 'paladin'], d: '+5% to hit, +1 damage and 1d6 fire. It lights what burns.', hit: 1, dmg: 1, fire: 1, price: 170, pal: { c: 'ff8a28', w: 'fff0a0' }, slot: 'arm' },
   plate: { n: "The Reeve's Plate +2", who: 'brannoc', cls: ['fighter', 'paladin', 'cleric'], d: 'Enemies hit 10% less often.', ac: 2, pal: { m: 'ffe9a8', n: 'd8a84c', M: '8a5a28' } },
   hedge: { n: 'Hedge Watch +2', who: 'wren', cls: ['thief', 'ranger'], d: '+10% to hit and +2 damage with every attack.', hit: 2, dmg: 2, pal: { m: '9cf07a' }, slot: 'arm' },
   widow: { n: "The Widow's Answer +2", who: 'wren', cls: ['thief'], d: '+5% to hit. Backstab triples instead of doubling.', hit: 1, triple: 1, pal: { m: 'f07ad8' }, slot: 'arm' },
   boots: { n: 'Boots of Striding', who: 'wren', cls: ['thief', 'ranger', 'mage'], d: 'Moves two squares further.', mv: 2, pal: { l: 'e0a040', L: 'c07828' }, at: 'feet' },
   vespers: { n: 'Vespers +2', who: 'isaude', cls: ['cleric'], d: '+10% to hit, +2 damage, and Turn Undead twice.', hit: 2, dmg: 2, more: { turn: 1 }, pal: { n: 'ffd860', m: 'fff4c0', M: 'c08830' }, slot: 'arm' },
   pilgrim: { n: "Pilgrim's Rest", who: 'isaude', cls: ['cleric', 'paladin', 'ranger'], d: 'Heals 3 hit points every round.', regen: 3, pal: { y: '6ad4a0', Y: '2f8a68' }, at: 'neck' },
-  reader: { n: 'The Grey Reader', who: 'corvin', cls: ['mage'], d: 'Every spell can be cast one more time.', all: 1, pal: { l: 'b8d0ff' }, slot: 'arm' },
+  reader: { n: 'The Grey Reader', who: 'corvin', cls: ['mage'], d: 'Every spell can be cast one more time.', all: 1, price: 180, pal: { l: 'b8d0ff' }, slot: 'arm' },
   cloak: { n: 'Cloak of Protection +2', who: 'corvin', cls: ['mage', 'thief', 'ranger'], d: 'Enemies hit 10% less often.', ac: 2, pal: { b: 'a848b8', B: '5c2478' } },
   // These came with the dungeon, and belong to a class instead of one of the four.
   oath: { n: 'The Second Oath +1', cls: ['paladin'], d: '+5% to hit, +1 damage, and Lay on Hands one more time.', hit: 1, dmg: 1, more: { lay: 1 }, pal: { c: 'fff0a0', w: 'ffffff' }, slot: 'arm' },
   gravemark: { n: 'Gravemark +3', cls: ['fighter', 'paladin'], d: '+15% to hit and +3 damage.', hit: 3, dmg: 3, pal: { c: 'c080ff', w: 'f0e0ff' }, slot: 'arm' },
   rain: { n: 'First Rain +2', cls: ['ranger'], d: '+10% to hit and +2 damage with every attack.', hit: 2, dmg: 2, pal: { l: '6ad4e8' }, slot: 'arm' },
-  needle: { n: 'The Last Candle +2', cls: ['thief'], d: '+10% to hit and +2 damage. Lights what burns with every stab.', hit: 2, dmg: 2, fire: 1, pal: { m: 'ff9a4a' }, slot: 'arm' },
+  needle: { n: 'The Last Candle +2', cls: ['thief'], d: '+10% to hit, +2 damage and 1d6 fire. Lights what burns.', hit: 2, dmg: 2, fire: 1, pal: { m: 'ff9a4a' }, slot: 'arm' },
   bellhammer: { n: "The Sexton's Due +3", cls: ['cleric'], d: '+15% to hit and +3 damage.', hit: 3, dmg: 3, pal: { n: '9ad0ff', m: 'e8f8ff' }, slot: 'arm' },
   ashstaff: { n: 'Cold Ash +2', cls: ['mage'], d: '+10% to hit, +2 damage, and spells are 10% harder to resist.', hit: 2, dmg: 2, pow: 2, pal: { l: 'e87a3a' }, slot: 'arm' },
   shadow: { n: 'Coat of Nine Pockets +2', cls: ['thief', 'ranger'], d: 'Enemies hit 10% less often.', ac: 2, pal: { l: '4a4a6a', L: '2c2c44' } },
@@ -160,7 +162,7 @@ export const GEAR = {
   lantern: { n: 'Lantern of Small Hours', cls: ['mage', 'cleric'], d: 'Every spell and prayer can be used one more time.', all: 1, pray: 1, more: { turn: 1 }, pal: {}, at: 'offhand', pic: 'worn_carried' },
   helm: { n: "The Gatekeeper's Helm +1", cls: ['fighter', 'paladin', 'cleric'], d: 'Enemies hit 5% less often.', ac: 1, pal: {}, at: 'head' },
   hood: { n: 'Hood of Listening', cls: ['thief', 'ranger'], d: '+5% to hit with every attack.', hit: 1, pal: {}, at: 'head' },
-  circlet: { n: 'Circlet of the Choir', cls: ['mage'], d: 'Spells are 10% harder to resist.', pow: 2, price: 100, pal: {}, at: 'head' },
+  circlet: { n: 'Circlet of the Choir', cls: ['mage'], d: 'Spells are 10% harder to resist.', pow: 2, price: 75, pal: {}, at: 'head' },
   greaves: { n: 'Greaves of the Bridge +1', cls: ['fighter', 'paladin', 'cleric'], d: 'Enemies hit 5% less often.', ac: 1, pal: {}, at: 'legs' },
   breeches: { n: "The Courier's Breeches", cls: ['thief', 'ranger', 'mage'], d: 'Moves one square further.', mv: 1, pal: {}, at: 'legs' },
   // `hand` needs a hand that the weapon leaves free.
@@ -212,7 +214,8 @@ export const saveOf = (sv, cls, kind) => cls ? Math.max(5, Math.min(95, sv + Mat
 
 export class Fight {
   /** `goal` is 'seal' (strike the bell three times, and nobody left standing), 'slay' (nobody left standing) or 'prior' (he must fall). `plus` holds the smith's work: { brannoc: { w: 1, a: 2 } }. */
-  constructor({ seed = 1, depth = 0, pack = null, goal = 'seal', spells = DEFAULT_SPELLS, gear = [], plus = {}, hp = {}, potions = 0, blessed = 0, casts = 0, talents = [], room = null, party = null, risen = 'skel', grow = 1 } = {}) {
+  constructor({ seed = 1, depth = 0, pack = null, goal = 'seal', spells = DEFAULT_SPELLS, gear = [], plus = {}, hp = {}, potions = 0, blessed = 0, casts = 0, talents = [], room = null, party = null, risen = 'skel', grow = 1, fierce = 0 } = {}) {
+    this.fierce = fierce ? 1 : 0;
     Object.assign(this, { seed, s: seed >>> 0, depth, goal, potions, events: [], units: [], surf: {}, round: 1, over: null, seal: 3, toll: goal === 'slay' ? 0 : 2, doom: null, next: 1, side: 'hero' });
     this.pack = [...(pack || PACKS[Math.floor(this.r() * PACKS.length)])]; if (!pack) for (let i = 0; i < depth; i++) this.pack.push(['skel', 'sworn', 'archer', 'ghoul', 'guard'][Math.floor(this.r() * 5)]); this.pack = this.pack.slice(0, 11); this.risen = risen; this.grow = grow;
     if (room) { Object.assign(this, structuredClone({ h: room.h, props: room.props, bell: room.bell, home: room.home, lairs: room.lairs, door: room.door })); this.pack.length = Math.min(this.pack.length, this.lairs.length); } else for (let k = 0; k < 400; k++) if (this.lay()) break;
@@ -245,7 +248,7 @@ export class Fight {
   }
   toJSON() { return { ...this, events: undefined }; }
   put(kind, side, x, y, o) { const u = { id: this.next++, kind, side, x, y, dead: false, down: false, ...o }; this.units.push(u); return u; }
-  foe(kind, x, y) { const F = FOES[kind]; return this.put(kind, 'foe', x, y, { ...F, hp: foeHp(kind, this.depth, this.grow), max: foeHp(kind, this.depth, this.grow), hit: 1 + Math.floor(this.depth / 2), left: 0 }); }
+  foe(kind, x, y) { const F = FOES[kind]; return this.put(kind, 'foe', x, y, { ...F, hp: foeHp(kind, this.depth, this.grow), max: foeHp(kind, this.depth, this.grow), hit: 1 + (this.fierce ? this.depth : Math.floor(this.depth / 2)), left: 0 }); }
   knows(u, t) { return !!u.tal?.includes(t); }
   /** Whether fire obeys the party, which takes somebody who is still standing. */
   get tamed() { return this.up.some(u => this.knows(u, 'inferno')); }
@@ -362,9 +365,15 @@ export class Fight {
   blocked(u, ab) { const A = ABIL[ab]; return u.down ? 'Down' : u.held ? 'Paralysed' : u.acted ? 'Already acted' : u.uses?.[ab] === 0 ? 'Used up' : shotsOf(u, ab) === 0 ? `No ${weaponIn(u, ab).ammo} left` : ab === 'potion' && !this.potions ? 'No potions' : u.cd?.[ab] ? `Ready in ${u.cd[ab]} round${u.cd[ab] > 1 ? 's' : ''}` : ab === 'hide' && !this.knows(u, 'dusk') && !this.shelter(u.x, u.y) ? 'Must be beside cover' : A ? '' : 'Unknown'; }
   /** What using `ab` on a square would do. `from` asks the same question from another square. */
   forecast(u, ab, x, y, from) {
+    const F = this.foresee(u, ab, x, y, from), t = this.at(x, y), me = from || u;
+    // Whoever stands beside something that bursts is hurt by their own blow, and has to know it before.
+    if (F.ok && t?.burst && t.side !== u.side && F.hits.some(h => h.id === t.id && h.hi >= t.hp) && (far(t, me) <= 1.5 || this.heroes.some(h => h !== u && !h.down && far(t, h) <= 1.5))) F.notes = [[`Bursts: ${t.burst} to all near`, ''], ...F.notes];
+    return F;
+  }
+  foresee(u, ab, x, y, from) {
     const A = ABIL[ab], me = from ? { ...u, ...from } : u, c = { x, y }, F = { ok: false, why: '', tiles: [], hits: [], notes: [] }, no = s => { F.why = s; return F; }; const b = this.blocked(u, ab); if (b) return no(b);
     const t = this.at(x, y), swing = (q, k = 1) => { const [n, s, p] = this.dice(u, ab, q); return { id: q.id, lo: (n + p) * k, hi: (n * s + p) * k, ally: q.side === u.side }; };
-    const burst = (L, [n, s] = A.dice || [5, 6]) => { F.tiles = L; for (const [i, j] of L) { const q = this.at(i, j); if (q && !q.down && !this.spared(u, q, A)) F.hits.push({ id: q.id, p: A.sure ? 100 : 100 - this.save(q, u, A.save), lo: n, hi: n * s, avg: Math.floor(n * (s + 1) / 2), ally: q.side === u.side }); } };
+    const burst = (L, [n, s] = A.dice || [blastDice(u), 6]) => { F.tiles = L; for (const [i, j] of L) { const q = this.at(i, j); if (q && !q.down && !this.spared(u, q, A)) F.hits.push({ id: q.id, p: A.sure ? 100 : 100 - this.save(q, u, A.save), lo: n, hi: n * s, avg: Math.floor(n * (s + 1) / 2), ally: q.side === u.side }); } };
     if (A.t === 'self') { F.ok = true; if (ab === 'turn') for (const f of this.foes) if (f.undead && far(f, me) <= 4.3) F.hits.push({ id: f.id, p: f.turn }); if (ab === 'turn') F.tiles = this.area(me, 4.3); if (ab === 'challenge') F.tiles = this.area(me, 5.3); if (ab === 'whirl') { F.tiles = this.area(me, 1.5); for (const f of this.reachable(me)) F.hits.push({ ...swing(f), p: this.odds(u, f, ab, { from: me }).p }); if (!F.hits.length) { F.ok = false; F.why = 'Nobody within reach'; } } if (ab === 'miracle' && this.heroes.every(h => h.hp >= h.max)) { F.ok = false; F.why = 'Nobody is hurt'; } return F; }
     if (A.t === 'cone') { const L = this.fan(me, c, A.cone); if (!L.length) return no('Pick a direction'); burst(L); F.ok = true; return F; }
     if (A.t === 'seal') { if (this.props[[x, y]] !== 'bell') return no(''); if (this.goal !== 'seal') return no('The Prior holds it'); if (!this.seal) return no('The seal is broken'); if (cheb(me, c) > 1 || Math.abs(this.h[me.y][me.x] - this.h[y][x]) > 8) return no('Stand beside it'); F.ok = true; return F; }
@@ -378,7 +387,7 @@ export class Fight {
     if (far(me, c) > rangeOf(u, ab) + .3) return no('Out of range'); if (!this.sees(me, c)) return no('Cannot see it');
     if (A.t === 'enemy' || A.t === 'burn') {
       if (A.t === 'burn' && (!t || t.side === u.side)) { const s = this.surf[c.x + ',' + c.y]; if (this.props[[x, y]] === 'barrel') { F.ok = true; F.tiles = this.area(c, 1.5); for (const [i, j] of F.tiles) { const q = this.at(i, j); if (q && !q.down) F.hits.push({ id: q.id, p: 100 - this.save(q, null, 'breath'), lo: 3, hi: 18, avg: 10, ally: q.side === u.side }); } return F; } if (s && s.k !== 'fire') { F.ok = true; F.tiles = this.spread([[x, y]]); for (const [i, j] of F.tiles) { const q = this.at(i, j); const k = this.tamed ? 2 : 1; if (q && !q.down && !(k > 1 && q.side === 'hero')) F.hits.push({ id: q.id, p: 100, lo: 2 * k, hi: 12 * k, ally: q.side === u.side }); } return F; } return no('Nothing to burn'); }
-      if (!t || t.side === u.side) return no('Pick an enemy'); F.ok = true; if (ab === 'mark') { F.hits.push({ id: t.id, good: 1 }); return F; } if (ab === 'missile') { const n = this.knows(u, 'bolts') ? 5 : 3; F.hits.push({ id: t.id, p: 100, lo: 2 * n, hi: 5 * n }); return F; } if (ab === 'acid') { F.hits.push({ id: t.id, p: 100, lo: 2, hi: 12, later: 21 }); F.notes = [['Then 2d6, three times', 0]]; return F; } if (A.save && ab !== 'orb') { const s = this.immune(A, t); if (s) { F.ok = false; return no(s); } F.hits.push({ id: t.id, p: 100 - this.save(t, u, A.save) }); return F; } const o = this.odds(u, t, ab, { from: me }); const k = this.stab(u, t, false, ab === 'dagger' ? '' : ab); F.notes = o.notes; F.hits.push({ ...swing(t, k), p: o.p, k }); if (weaponIn(u, ab)?.throws && shotsOf(u, ab) !== 1) { F.notes = [...o.notes, ['Thrown twice', 0]]; F.hits[0].times = 2; } return F;
+      if (!t || t.side === u.side) return no('Pick an enemy'); F.ok = true; if (ab === 'mark') { F.hits.push({ id: t.id, good: 1 }); return F; } if (ab === 'missile') { const n = boltsOf(u); F.hits.push({ id: t.id, p: 100, lo: 2 * n, hi: 5 * n }); return F; } if (ab === 'acid') { F.hits.push({ id: t.id, p: 100, lo: 2, hi: 12, later: 21 }); F.notes = [['Then 2d6, three times', 0]]; return F; } if (A.save && ab !== 'orb') { const s = this.immune(A, t); if (s) { F.ok = false; return no(s); } F.hits.push({ id: t.id, p: 100 - this.save(t, u, A.save) }); return F; } const o = this.odds(u, t, ab, { from: me }); const k = this.stab(u, t, false, ab === 'dagger' ? '' : ab); F.notes = o.notes; F.hits.push({ ...swing(t, k), p: o.p, k }); if (weaponIn(u, ab)?.throws && shotsOf(u, ab) !== 1) { F.notes = [...o.notes, ['Thrown twice', 0]]; F.hits[0].times = 2; } return F;
     }
     if (A.t === 'ally' || A.t === 'other') { if (!t || t.side !== u.side) return no('Pick an ally'); if (A.t === 'other' && (t === u || t.down)) return no('Pick someone else'); if (ab !== 'haste' && t.hp >= t.max) return no('Not hurt'); F.ok = true; F.heal = ab !== 'haste'; F.hits.push({ id: t.id, good: 1 }); return F; }
     if (A.t === 'friend') { if (!t || t.side !== u.side) return no('Pick an ally or yourself'); if (t.down) return no('Not on the fallen'); if (t[A.gives]) return no('Has it already'); F.ok = true; F.hits.push({ id: t.id, good: 1 }); return F; }
@@ -459,7 +468,7 @@ export class Fight {
   }
   /** Bolts strike `t` until it falls, and any left over fly on to the enemy nearest to it that `u` can still reach. With nobody else to strike, they all go to `t`. */
   missiles(u, t) {
-    const L = Array.from({ length: this.knows(u, 'bolts') ? 5 : 3 }, () => this.roll(1, 4, 1));
+    const L = Array.from({ length: boltsOf(u) }, () => this.roll(1, 4, 1));
     for (let i = 0; i < L.length && t && !this.over;) {
       const from = t, next = () => this.foes.filter(f => f !== from && far(u, f) <= rangeOf(u, 'missile') + .3 && this.sees(u, f)).sort((p, q) => far(p, from) - far(q, from))[0];
       let end = i, n = 0; const on = !t.boss && (t.split || next()); // what splits as it falls leaves somebody to strike
@@ -471,7 +480,7 @@ export class Fight {
   /** Whether a spell passes over a friend. It takes the talent for that, and prayers do not know it. */
   spared(by, q, A) { return q.side === by.side && !A.pr && this.knows(by, 'sculpt'); }
   blast(L, by, A = {}, kind = 'fire') {
-    const [n, d] = A.dice || [5, 6], near = L.map(p => this.at(...p)).filter(q => q && !q.down && !this.spared(by, q, A)), safe = A.sure ? new Set() : this.saves(near, A.save || 'spell', q => this.save(q, by, A.save));
+    const [n, d] = A.dice || [blastDice(by || {}), 6], near = L.map(p => this.at(...p)).filter(q => q && !q.down && !this.spared(by, q, A)), safe = A.sure ? new Set() : this.saves(near, A.save || 'spell', q => this.save(q, by, A.save));
     for (const q of near) {
       const s = safe.has(q.id), h = this.roll(n, d), holy = A.holy && q.fireproof; if (s) this.emit('txt', { t: q.id, s: 'Half', c: 'dim' });
       this.hurt(q, h >> (s ? 1 : 0) + (holy ? 1 : 0), holy ? 'hit' : kind); if (A.t === 'cone' && kind === 'cold' && !q.dead && !q.down) q.chill = 1;
@@ -501,7 +510,7 @@ export class Fight {
     if (own || ['dagger', 'pin', 'smite', 'spark', 'rime', 'dazzle', 'orb'].includes(ab)) {
       this.strike(u, t, ab); if (armed(ab)?.throws && !t.dead && !this.over) this.strike(u, t, ab, { light: 1 });
       // A cleric's vows forbid an edge in the other hand as well.
-      if (this.knows(u, 'blades') && isNear(ab) && !armed(ab).both && !t.dead && !this.over && this.within(u, t)) this.strike(u, t, isA(u, 'cleric') ? 'club' : 'blade');
+      if (this.knows(u, 'blades') && isNear(ab) && !armed(ab).both && !t.dead && !this.over && this.within(u, t)) this.strike(u, t, isA(u, 'cleric') ? 'club' : 'blade', { light: 1 });
       if ((isNear(ab) || (ab === 'dagger' && u.arms)) && this.knows(u, 'cleave')) for (let last = t; last.dead && !this.over;) { last = this.reachable(u, reachOf(u, ab))[0]; if (!last) break; say(u, 'Cleave!'); this.strike(u, last, ab); }
       if (ab === 'dagger' && t.dead && this.knows(u, 'deathblow') && u.chain !== this.round && !this.over) { u.chain = this.round; u.acted = false; say(u, 'Again!'); }
     }
@@ -539,7 +548,7 @@ export class Fight {
     else if (ab === 'turn') { this.emit('aura', { t: u.id, c: 'fff6c8', wide: 1 }); for (const h of F.hits) { const f = this.unit(h.id); if (this.pct(h.p)) { f.turned = 2; f.asleep = 0; say(f, 'Flees!'); } else say(f, 'Resists', 'dim'); if (this.knows(u, 'scour')) this.hurt(f, this.roll(2, 6)); } }
     else if (ab === 'missile') { this.missiles(u, t); }
     else if (ab === 'mirror') { u.images = 3; this.emit('aura', { t: u.id, c: 'b8d0ff' }); say(u, 'Three images'); }
-    else if (ab === 'haste') { this.emit('aura', { t: t.id, c: 'ffe08a' }); say(t, 'Hasted!'); if (t.acted) { this.fresh(t); if (t.held) t.held = 0; } else { t.extra = 1; t.passed = false; } }
+    else if (ab === 'haste') { this.emit('aura', { t: t.id, c: 'ffe08a' }); say(t, 'Hasted!'); if (t.acted) { this.fresh(t); if (t.held) t.held = 0; } else { t.extra = 1; t.passed = false; } t.quick = 1; }
     else if (ab === 'fireball') { this.emit('shot', { u: u.id, to: [x, y], hit: 1, kind: 'fireball' }); this.emit('boom', { x, y, rad: A.rad }); this.blast(F.tiles, u, A); this.ignite(F.tiles); }
     else if (ab === 'bolt') { this.emit('zap', { u: u.id, tiles: F.tiles }); this.blast(F.tiles, u, A); this.ignite(F.tiles); }
     else if (ab === 'sleep') { this.emit('shot', { u: u.id, to: [x, y], hit: 1, kind: 'dust' }); for (const h of F.hits) { const f = this.unit(h.id); f.asleep = this.knows(u, 'extend') ? 6 : 3; say(f, 'Asleep'); } }
@@ -631,7 +640,7 @@ export class Fight {
     if (this.rings && --this.toll <= 0) { this.toll = 2; this.emit('toll'); const p = this.foes.length < 11 && this.grave(); if (p) { const f = this.foe(this.risen || 'skel', ...p); this.emit('rise', { t: f.id }); if (this.surf[p]) this.touch(f); } }
     for (const f of this.foes) { f.marked = 0; for (const k of ['charmed', 'blind', 'slowed', 'dazed']) if (f[k]) f[k]--; } if (this.prayed) this.prayed--;
     this.side = 'hero'; for (const u of this.up) {
-      this.fresh(u); if (u.chill) { u.chill = 0; u.left = Math.ceil(u.left / 2); } u.challenge = u.ready = u.guard = 0; for (const k in u.cd) if (u.cd[k]) u.cd[k]--; if (u.blessed) u.blessed--; if (u.regen && u.hp < u.max) { const n = Math.min(u.regen, u.max - u.hp); u.hp += n; this.emit('heal', { t: u.id, n }); } if (this.surf[[u.x, u.y]]?.k === 'fire') this.scorch(u, this.roll(1, 6)); if (u.down) continue; if (u.prone) { u.prone = 0; u.left = Math.ceil(u.left / 2); }
+      this.fresh(u); if (u.quick) { u.quick = 0; u.extra = 1; } if (u.chill) { u.chill = 0; u.left = Math.ceil(u.left / 2); } u.challenge = u.ready = u.guard = 0; for (const k in u.cd) if (u.cd[k]) u.cd[k]--; if (u.blessed) u.blessed--; if (u.regen && u.hp < u.max) { const n = Math.min(u.regen, u.max - u.hp); u.hp += n; this.emit('heal', { t: u.id, n }); } if (this.surf[[u.x, u.y]]?.k === 'fire') this.scorch(u, this.roll(1, 6)); if (u.down) continue; if (u.prone) { u.prone = 0; u.left = Math.ceil(u.left / 2); }
       if (u.stuck) { if (this.pct(60)) { u.stuck = 0; delete this.surf[[u.x, u.y]]; this.emit('txt', { t: u.id, s: 'Breaks free', c: 'good' }); } else u.left = 0; } if (u.held) { u.left = 0; u.acted = true; }
     }
     if (!this.over) this.emit('banner', { s: 'Your turn', c: 'good' });

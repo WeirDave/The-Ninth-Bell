@@ -13,7 +13,9 @@ import { NOTES, LEVELS, deal, bossAt, talkOf, arrive, endingOf } from './story.j
 
 /** How many events and notes each level has room for. dungeon.js counts the same way. */
 const EVENTS_AT = [3, 3, 3, 3, 3, 3], NOTES_AT = [3, 3, 3, 3, 3, 3];
-export const TOP = 3, DEEPEST = 6, AREA = d => ['undercroft', 'ossuary', 'foundry'][(d - 1) >> 1];
+/** How far one thing can be improved: once more when the third level has been reached, and again on the fifth. */
+export const topOf = S => 3 + (S.deepest >= 3 ? 1 : 0) + (S.deepest >= 5 ? 1 : 0);
+export const DEEPEST = 6, AREA = d => ['undercroft', 'ossuary', 'foundry'][(d - 1) >> 1];
 const WORN = { fighter: 'Plate Mail', paladin: 'Plate Mail', ranger: 'Studded Leather', cleric: 'Chain Mail', thief: 'Leather Armour', mage: 'Robe' };
 
 /** The game's own dice. They are saved with it, so that loading does not roll again. */
@@ -88,7 +90,13 @@ export const handsFull = m => { const W = WEAPONS[weaponOf(m)]; return !!(W.both
 export const hasShield = m => !isA(m, 'mage', 'thief') && !handsFull(m);
 const owned = (S, k) => S.party.some(m => m.finds.includes(k)) || S.bag.includes(k);
 /** Finds that somebody in the party could use now. */
-export function usable(S) { return Object.keys(GEAR).filter(k => !owned(S, k) && S.party.some(m => canWear(m, k))); }
+/** How good a find is, only for comparing two that go in the same place. */
+const rate = k => { const g = GEAR[k]; return (g.hit || 0) + (g.dmg || 0) + (g.ac || 0) + (g.fire || 0) * 3 + (g.triple || 0) * 3 + (g.mv || 0) + (g.regen || 0) + (g.all || 0) * 3 + (g.pow || 0) + (g.more ? 1 : 0); };
+/** Whether a find would help somebody: a free place for it, or something worse in that place. */
+export const lifts = (m, k) => canWear(m, k) || (fits(k, m) && !m.finds.includes(k) && m.finds.some(g => placeOf(g) === placeOf(k) && rate(k) > rate(g)));
+/** Weapons of +3 are kept for the third level and below, so that there is something left to hope for. */
+const early = (S, k) => numberOf(k) > 2 && S.depth < 3;
+export function usable(S) { return Object.keys(GEAR).filter(k => !owned(S, k) && !early(S, k) && S.party.some(m => lifts(m, k))); }
 export const canWear = (m, k) => fits(k, m) && !m.finds.includes(k) && m.finds.filter(g => placeOf(g) === placeOf(k)).length < roomIn(placeOf(k));
 /** Puts a find on somebody. Whatever was in its place goes into the bag. Of two rings that is `swap`, or else the first. */
 export function wear(S, k, m, swap = null) {
@@ -161,8 +169,8 @@ export function apply(S, fx, who = S.party[0]) {
   if (fx.find) { const L = usable(S); if (L.length) { const k = pick(S, L), m = give(S, k); out.push(`${m.name} takes ${GEAR[k].n}.`); } else { S.gold += 60; out.push('The party gains 60 gold.'); } }
   if (fx.xp) out.push(...learnt(S, fx.xp)); return out;
 }
-const room = S => S.party.flatMap(m => ['w', 'a'].filter(s => m.plus[s] < TOP).map(s => [m.id, s]));
-export function give(S, k, id) { const m = id ? member(S, id) : pick(S, S.party.filter(q => canWear(q, k))); if (!m) { S.bag.push(k); return null; } wear(S, k, m); return m; }
+const room = S => S.party.flatMap(m => ['w', 'a'].filter(s => m.plus[s] < topOf(S)).map(s => [m.id, s]));
+export function give(S, k, id) { const m = id ? member(S, id) : pick(S, S.party.filter(q => lifts(q, k))); if (!m) { S.bag.push(k); return null; } wear(S, k, m); return m; }
 /** The numbers that a level can change. */
 const marks = m => { const F = full(m); return { level: m.level, max: F.max, thac0: handles(m).thac0, sv: F.sv, raise: m.raise || 0 }; };
 /** Writes down what somebody has gained, so that it can be shown, however long that takes. Two gains before anybody looks become one. */
@@ -184,11 +192,14 @@ export function learnt(S, xp) {
 
 // ---------- fights
 export const roomOf = S => S.levels[S.depth].rooms.find(r => r.id === S.enc?.room);
-export function meetRoom(S, id, door) { S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } }; S.stage = 'prep'; const b = roomOf(S).kind === 'boss' && bossAt(S.depth); if (b && !S.told.includes(b)) { S.told.push(b); return speak(S, b + ':before'); } return true; }
+/** Somebody who goes down alone meets half as many, but what the room is worth stays the same. */
+export function thin(S, id) { const r = S.levels[S.depth].rooms.find(q => q.id === id); if (S.party.length > 1 || r.worth || r.pack.length < 2) return; r.worth = packWorth(r); r.pack = r.pack.slice(0, Math.ceil(r.pack.length / 2)); }
+export function meetRoom(S, id, door) { thin(S, id); S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } }; S.stage = 'prep'; const b = roomOf(S).kind === 'boss' && bossAt(S.depth); if (b && !S.told.includes(b)) { S.told.push(b); return speak(S, b + ':before'); } return true; }
 /** Leaves without fighting, back where the party stood. */
 export function stepBack(S, at) { S.enc = null; S.stage = 'walk'; if (at) S.pos = at; return true; }
 export { slots, praying };
-export const growOf = S => (1 + .09 * Math.max(0, S.depth - 2)) * (.55 + .15 * Math.min(3, S.party.length - 1));
+/** `S.tough` is the setting "Enemies". Both give enemies more hit points on every level further down. */
+export const growOf = S => (1 + (S.tough ? .15 * Math.max(0, S.depth - 1) : .09 * Math.max(0, S.depth - 2))) * (.55 + .15 * Math.min(3, S.party.length - 1));
 /** Where everybody stands in a room, coming in by one of its doors. The same from the hall and in the fight, so that what was seen is what is met. */
 export const placesIn = (S, r, door) => place(r.floor, doorIn(r, door), r.pack, rng(S.seed + S.depth * 1000 + r.x * 77 + r.y * 7 + r.doors.indexOf(door)), r.doors.map(d => doorIn(r, d)));
 /** What is left of the enemies of a room that has beaten the party before. Without it a weak party without gold could be stuck for good. */
@@ -196,18 +207,18 @@ export const wornOf = r => Math.max(.5, 1 - .15 * (r.worn || 0));
 /** How deep the enemies of the open room count as. Somebody may have warned them, or made them angry. */
 export const hardness = S => { const r = roomOf(S); return Math.max(0, S.depth - 1) + (S.next.dread || angry(r) ? 1 : 0); };
 /** What a room full of enemies is worth, which decides gold and experience. */
-export const packWorth = r => r.pack.reduce((n, k) => n + (COST[k] || 12), 0);
+export const packWorth = r => r.worth || r.pack.reduce((n, k) => n + (COST[k] || 12), 0);
 /** The fight in the open room. With `begin` off it is only laid out, and nobody has rolled for who moves first. */
 export function battle(S, begin = true) {
   const r = roomOf(S), door = r.doors[S.enc.door] || r.doors[0];
   const party = S.party.map(m => {
     const F = full(m); return {
-      kind: m.id, name: m.name, cls: m.cls, race: m.race, hp: Math.min(m.hp, F.max), max: F.max, ac: F.ac, thac0: F.thac0, sv: F.sv, mv: F.mv, hit: F.hit, plus: F.dmg, arc: F.arc, pow: F.pow,
+      kind: m.id, name: m.name, cls: m.cls, lv: m.level, race: m.race, hp: Math.min(m.hp, F.max), max: F.max, ac: F.ac, thac0: F.thac0, sv: F.sv, mv: F.mv, hit: F.hit, plus: F.dmg, arc: F.arc, pow: F.pow,
       pray: F.heal || 0, kit: kitOf(m.cls, m.wep, m), cantrip: m.cantrip, prayers: prayersOf(m), arms: armsOf(m.cls, m.wep), spells: spellsOf(m), tal: m.talents, finds: m.finds, spent: { ...m.spent }, ...(stockOf(m) ? { shots: stockOf(m).left, quiver: stockOf(m).left } : {}),
     };
   });
   const F = new Fight({
-    seed: S.enc.seed, depth: hardness(S), pack: r.pack, goal: r.goal, room: { ...r.floor, ...placesIn(S, r, door) }, risen: RISEN[S.levels[S.depth].area], grow: growOf(S) * wornOf(r),
+    seed: S.enc.seed, depth: hardness(S), fierce: S.tough, pack: r.pack, goal: r.goal, room: { ...r.floor, ...placesIn(S, r, door) }, risen: RISEN[S.levels[S.depth].area], grow: growOf(S) * wornOf(r),
     party, potions: S.potions, blessed: S.next.blessed, casts: S.next.casts || 0,
   });
   // Only for the picture: which stone, and where there are doorways.
@@ -242,13 +253,13 @@ export function won(S, F) {
   S.potions = F.potions; S.next = {}; S.fight = null; moveOn(S); S.tally.fights++; S.tally.rounds += F.round; S.tally.foes += slain; const healed = S.party.reduce((n, m) => n + m.hp, 0) - had;
   r.cleared = true; const worth = packWorth(r), crypt = r.kind === 'crypt';
   // Some enemies carry nothing, and the others carry more for it, so that the average stays what the prices in Vessen were set for.
-  const poor = crypt && S.paid !== 0 && dice(S) < .2, pay = poor ? 0 : Math.round((worth * 1.1 + S.depth * 4) * ((crypt ? .7 : .75) + dice(S) * (crypt ? 1 : .5))); S.gold += pay; if (r.kind === 'vault') hoard(S, r, worth);
+  const poor = crypt && S.paid !== 0 && dice(S) < .2, pay = poor ? 0 : Math.round((worth * 1.1 + 8 + S.depth * 4) * ((crypt ? .7 : .75) + dice(S) * (crypt ? 1 : .5))); S.gold += pay; if (r.kind === 'vault') hoard(S, r, worth);
   // Now and then there is less to find, but the party keeps all of it.
   const all = crypt && !S.haul?.all && dice(S) < .35; S.haul = { all, where: foundAt(S, r), slain, fled, healed };
   S.paid = pay; S.gain = worth * 4; S.rose = learnt(S, worth * 4); S.stage = 'reward'; if (r.kind === 'boss') S.flags['boss' + S.depth] = 1;
   const pool = usable(S), o = [];
   // What the room was said to guard is there even if everybody who can use it has something in its place already.
-  const find = k => { const free = S.party.filter(m => canWear(m, k)), L = free.length ? free : S.party.filter(m => fits(k, m)); if (L.length) o.push({ k: 'find', id: k, who: pick(S, L).id }); };
+  const find = k => { const free = S.party.filter(m => lifts(m, k)), L = free.length ? free : S.party.filter(m => fits(k, m)); if (L.length) o.push({ k: 'find', id: k, who: pick(S, L).id }); };
   const other = () => { const L = pool.filter(k => !o.some(q => q.id === k)); if (L.length) find(pick(S, L)); };
   if (!crypt) { if (r.find && !owned(S, r.find)) find(r.find); while (o.length < 2 && pool.some(k => !o.some(q => q.id === k))) other(); }
   const W = room(S), plus = () => { if (W.length) { const q = pick(S, W), [who, slot] = q; W.splice(W.indexOf(q), 1); o.push({ k: 'plus', who, slot }); } };
@@ -265,7 +276,7 @@ export function won(S, F) {
 /** The chest of a vault has a lock of its own, and can be reached once its guards have fallen. */
 function hoard(S, r, worth) {
   const L = S.levels[S.depth], [x, y] = Object.keys(r.floor.props).find(k => r.floor.props[k] === 'chest')?.split(',').map(Number) || []; if (x === undefined) return;
-  L.things.push({ id: 'chest-' + r.id, k: 'chest', room: r.id, x: r.x + x, y: r.y + y, used: false, gold: 10 + S.depth * 3 + Math.round(worth * .6), potions: 1, lock: makeLock(() => dice(S), L.area, S.depth) });
+  L.things.push({ id: 'chest-' + r.id, k: 'chest', room: r.id, x: r.x + x, y: r.y + y, used: false, gold: 20 + S.depth * 8 + Math.round(worth * .6), potions: 1, lock: makeLock(() => dice(S), L.area, S.depth) });
 }
 /** Takes one of the finds, or all of them where the party may keep everything. */
 export function take(S, i) {

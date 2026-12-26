@@ -940,20 +940,20 @@ const INSIDE = {
     const S = G.S, t = ui.now, who = arming && Shop.member(S, arming.id); if (who && who.hp > 0) { armoury(G, who); return; } arming = null;
     drawRoom('forge');
     const free = S.party.some(Shop.mayTrade), h = 25;
-    top(G, "Bastien's forge", free ? 'Improve something for gold, or exchange a weapon for nothing.' : 'Improve something up to three times, or buy a rarer weapon.');
+    top(G, "Bastien's forge", free ? 'Improve something for gold, or exchange a weapon for nothing.' : `Improve something up to ${['three', 'four', 'five'][Shop.topOf(S) - 3]} times, or buy a rarer weapon.`);
     stand(folk('bastien'), 180, 95 + 5 - Math.floor(t / 500) % 2, 2);
     talkButton(G, 321, 76, 96, 'bastien', 'Talk to Bastien'); if (hasNews(S, 'bastien')) newsSign(180, 39); const w = 113, x0 = Math.round((W - S.party.length * w + 4) / 2);
     S.party.forEach((m, i) => {
       const x = x0 + i * w; panel(x, 104, 109, 97, '#5c4a46'); bust(m, x + 5, 107, 16); text(x + 29, 110, short(m.name, 76), OR); text(x + 29, 119, briefly(className(m), 76), DIM);
     
       ['w', 'a'].forEach((s, j) => {
-        const n = m.plus[s] || 0, max = n >= Shop.TOP, c = Shop.forgeCost(m, s), ok = !max && S.gold >= c, y = 128 + j * (h + 2), on = ok &&
+        const n = m.plus[s] || 0, top_ = Shop.topOf(S), max = n >= top_, c = Shop.forgeCost(m, s), ok = !max && S.gold >= c, y = 128 + j * (h + 2), on = ok &&
           inBox({ x: x + 4, y, w: 101, h });
         panel(x + 4, y, 101, h, on ? GOLD : ok ? '#a88654' : '#3c3448', on ? '#5a2430' : '#221c2e');
       
         text(x + 10, y + 4, fit(Shop.called(m, s), 82), ok ? CR : DIM);
-        for (let k = 0; k < 3; k++) rect(x + 95, y + 17 - k * 6, 5, 4, k < n ? GOLD : '#40364c');
-        text(x + 10, y + 14, max ? 'At its best' : `Improve: ${c} gold`, max ? DIM : ok ? OR : '#a06858');
+        for (let k = 0; k < top_; k++) rect(x + 95, y + 17 - k * (top_ > 3 ? 4 : 6), 5, top_ > 3 ? 3 : 4, k < n ? GOLD : '#40364c');
+        text(x + 10, y + 14, max ? top_ < 5 ? 'The best for now' : 'At its best' : `Improve: ${c} gold`, max ? DIM : ok ? OR : '#a06858');
         button(x + 4, y, 101, h, () => { if (G.act(q => Shop.forge(q, m.id, s))) SFX.hit(); }, { better: [m.id, s] });
         });
       if (m.hp > 0) { wideButton(x + 4, 182, 101, 'Another weapon', () => { SFX.tick(); arming = { id: m.id, k: weaponOf(m), rare: !Shop.mayTrade(m) }; }, true, 17); button(x + 4, 182, 101, 17, ui.hot.at(-1).fn, { swap: m.id }); } });
@@ -1037,6 +1037,7 @@ const INSIDE = {
     const tip = next.t.replace(/,? (then|or) go (to|down through) the abbey gate/, ''), task = goal.replace(/, then go down through the abbey gate/, '');
     top(G, 'The abbey gate', wearyOf(S).length ? 'Some spells or prayers are used up. A night at the inn brings them back.' : shortOf(S).length ? 'Somebody has little left to shoot or throw. A night at the inn changes that.'
       : next.place !== 'gate' && tip !== task ? tw(tip) < 380 ? tip : 'Not everybody is alive. See Brother Anselm, or hire at the inn.'
+        : S.party.length === 1 ? 'Going down alone is very hard. Joss Tully at the inn knows people for hire.'
         : open.length > 1 ? 'Choose a level on the left, then go down.' : 'This is the way down into the halls beneath the abbey.');
     if (!open.includes(picked)) picked = open.at(-1);
     panel(10, 33, 236, 39, '#a88654', '#17121f'); text(17, 38, 'What to do next', GOLD);

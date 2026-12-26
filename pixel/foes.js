@@ -20,7 +20,7 @@ export const FOES = {
   sworn: { name: 'Bell-Sworn', hp: 14, ac: 6, thac0: 16, mv: 5, sv: 35, dmg: [1, 6, 2], nerve: 6 },
   // The Ossuary
   hound: { name: 'Grave Hound', hp: 12, ac: 6, thac0: 16, mv: 7, sv: 40, dmg: [1, 6, 1], undead: 1, turn: 65, leap: 1, nerve: 7 },
-  chorister: { name: 'Pale Chorister', hp: 12, ac: 7, thac0: 18, mv: 4, sv: 45, dmg: [1, 4, 1], undead: 1, turn: 60, sing: 2, nerve: 6 },
+  chorister: { name: 'Pale Chorister', hp: 12, ac: 7, thac0: 18, mv: 4, sv: 45, dmg: [1, 4, 1], undead: 1, turn: 60, sing: 3, nerve: 6 },
   frost: { name: 'Frozen Brother', hp: 15, ac: 6, thac0: 16, mv: 4, sv: 45, dmg: [1, 6, 2], range: 7, undead: 1, turn: 55, shot: 'frost', slow: 1 },
   tallow: { name: 'Tallow Man', hp: 24, ac: 7, thac0: 16, mv: 4, sv: 40, dmg: [1, 8, 2], undead: 1, turn: 45, mend: 7 },
   sexton: { name: 'Sexton', hp: 16, ac: 6, thac0: 17, mv: 5, sv: 45, dmg: [1, 6, 1], call: 'skel', nerve: 7 },
@@ -34,14 +34,14 @@ export const FOES = {
   slag: { name: 'Slag Hulk', hp: 34, ac: 4, thac0: 15, mv: 3, sv: 50, dmg: [1, 10, 2], fireproof: 1, split: 'cinder' },
   // The three who rang the bell. All count as undead, or a single Sleep would settle the fight.
   prior: {
-    name: 'Prior Aldous', hp: 90, ac: 5, thac0: 15, mv: 5, sv: 60, dmg: [1, 8, 2], undead: 1, turn: 0, swings: 2, boss: 1, doom: 'burst',
+    name: 'Prior Aldous', hp: 105, ac: 5, thac0: 15, mv: 5, sv: 60, dmg: [1, 8, 2], undead: 1, turn: 0, swings: 2, boss: 1, doom: 'burst',
   },
   corvane: {
-    name: 'Abbot Corvane', hp: 125, ac: 4, thac0: 13, mv: 4, sv: 65, dmg: [1, 10, 5], range: 8, undead: 1, turn: 0, boss: 1,
+    name: 'Abbot Corvane', hp: 160, ac: 4, thac0: 13, mv: 4, sv: 65, dmg: [1, 10, 5], range: 8, undead: 1, turn: 0, boss: 1,
     shot: 'frost', call: 'skel', doom: 'line',
   },
   halvard: {
-    name: 'Halvard Morrow', hp: 135, ac: 2, thac0: 13, mv: 4, sv: 70, dmg: [1, 8, 4], undead: 1, turn: 0, swings: 2, boss: 1,
+    name: 'Halvard Morrow', hp: 210, ac: 2, thac0: 13, mv: 4, sv: 70, dmg: [1, 8, 4], undead: 1, turn: 0, swings: 2, boss: 1,
     fireproof: 1, shove: 1, call: 'cinder', doom: 'ring',
   },
 };
@@ -121,7 +121,7 @@ const BOSSES = {
   foundry: ['halvard', 'iron', 'stoker', 'cinder', 'cinder'],
 };
 /** The strength of an ordinary room on each level. */
-export const BUDGET = [0, 9, 16, 26, 33, 38, 42];
+export const BUDGET = [0, 10, 18, 28, 34, 38, 41];
 export const worth = pack => pack.reduce((n, k) => n + COST[k], 0);
 
 /** Who waits in a room. `met` keeps the groups that this level has had, so that each comes once before any comes again. `kind` is crypt, vault (a little stronger, as it guards a find) or boss. */

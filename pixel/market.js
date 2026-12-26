@@ -3,10 +3,10 @@ import { GEAR, rng } from './rules.js';
 import { CHOICE, RARE, WEAPONS, weaponOf } from './weapons.js';
 import { isA, isPair } from './classes.js';
 import { checkMod } from './party.js';
-import { dice, maxOf, member, called, apply, fits, wear, letGo, TOP } from './saga.js';
+import { dice, maxOf, member, called, apply, fits, wear, letGo, topOf } from './saga.js';
 import { say, GOALS, arrive, talkOf } from './story.js';
 
-export { maxOf, member, called, fits, TOP };
+export { maxOf, member, called, fits, topOf };
 /** The most people who can go down together. */
 export const MOST = 4;
 export const POTION = 25, BLESSING = 30;
@@ -136,7 +136,7 @@ export function buy(S, id, to) {
 export function buyPotion(S) { if (S.gold < POTION) return false; pay(S, POTION); S.potions++; return true; }
 
 /** Camping gear costs more with every new level reached, or it would be nothing to a party that comes back from the Foundry. */
-export const campCost = S => 100 + 30 * (S.deepest || 0);
+export const campCost = S => 75 + 20 * (S.deepest || 0);
 export function buyCamp(S) { const c = campCost(S); if (S.gold < c) return false; pay(S, c); S.camps = (S.camps || 0) + 1; return true; }
 
 /** Takes a find out of the bag, or from whoever has it. */
@@ -165,7 +165,7 @@ export const ownedBy = S => [...S.bag.map(id => ({ id, from: null })), ...S.part
 export const forgeCost = (m, slot) => 40 + 30 * (m.plus[slot] || 0);
 export function forge(S, id, slot) {
   const m = member(S, id);
-  if (!m || (m.plus[slot] || 0) >= TOP || S.gold < forgeCost(m, slot)) return false;
+  if (!m || (m.plus[slot] || 0) >= topOf(S) || S.gold < forgeCost(m, slot)) return false;
   pay(S, forgeCost(m, slot)); m.plus[slot] = (m.plus[slot] || 0) + 1;
   return true;
 }
@@ -191,10 +191,10 @@ export function rarities(S) {
   return out.sort((a, b) => L.indexOf(a) - L.indexOf(b));
 }
 export const raritiesFor = (S, m) => { const own = weaponOf(m); return rarities(S).filter(k => RARE[m.cls].includes(k) && k !== own); };
-/** Sells somebody a rarer weapon in place of the one they have, on any visit. The smith's work goes over to it. */
+/** Sells somebody a rarer weapon in place of the one they have, on any visit. The smith's work goes over to it, and it comes with one improvement more, or a common weapon would be the better buy. */
 export function buyWeapon(S, id, k) {
   const m = member(S, id); if (!m || isDead(m) || !raritiesFor(S, m).includes(k) || S.gold < WEAPONS[k].cost) return false;
-  S.gold -= WEAPONS[k].cost; m.wep = k; m.shot = 0; letGo(S, m); return true;
+  S.gold -= WEAPONS[k].cost; m.wep = k; m.shot = 0; m.plus.w = Math.max(m.plus.w || 0, Math.min(topOf(S), (m.plus.w || 0) + 1)); letGo(S, m); return true;
 }
 
 // ---------- the gate, and what to do next
@@ -230,7 +230,7 @@ export function advice(S) {
   if (p) return { place: 'talents', t: `${p.name} can learn a talent. Choose "Talents" below, then go to the abbey gate.` };
   const r = living(S).find(m => m.raise > 0);
   if (r) return { place: 'talents', t: `${r.name} can raise an ability score. Choose "Talents" below, then go to the abbey gate.` };
-  if (S.deepest && living(S).some(m => ['w', 'a'].some(s => m.plus[s] < TOP && S.gold >= forgeCost(m, s)))) {
+  if (S.deepest && living(S).some(m => ['w', 'a'].some(s => m.plus[s] < topOf(S) && S.gold >= forgeCost(m, s)))) {
     return { place: 'forge', t: 'There is gold to spend. Bastien can improve weapons and armour.' };
   }
   if (!S.deepest && living(S).some(mayTrade)) return { place: 'gate', t: 'Everybody is ready. Go to the abbey gate, or see Bastien first about another weapon.' };
