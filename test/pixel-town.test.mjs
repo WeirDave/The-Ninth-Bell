@@ -17,6 +17,37 @@ function game(cls = 'mage', gold = 1000, seed = SEED) {
   return S;
 }
 
+// ---------- the screens, drawn on a canvas that only takes notes. All of this comes before the first test, as tests begin while the file still waits for an import.
+
+const over = [], words = [];
+const context = c => new Proxy({ canvas: c }, {
+  get: (o, k) => k in o ? o[k] : k === 'drawImage' ? (s, x, y) => {
+    if (c.main && s.height === 9) words.push([x, y, s.width]);
+    if (c.main && s.height === 9 && (x < 0 || x + s.width > 481)) over.push([x, y, s.width]);
+  } : () => {},
+  set: (o, k, v) => { o[k] = v; return true; },
+});
+const canvasLike = main => {
+  const c = { main, width: 0, height: 0, addEventListener() {}, style: {} }; const q = context(c); c.getContext = () => q; return c;
+};
+const main = canvasLike(true);
+globalThis.document = { getElementById: () => main, createElement: () => canvasLike(false) };
+globalThis.matchMedia = () => ({ matches: false });
+const { ui, wrap } = await import('../pixel/draw.js'), { drawTown, openPlace, townKey } = await import('../pixel/town.js'),
+  { drawTalk, talkKey, hasFace } = await import('../pixel/talk.js'), { sheet, openSheet, sheetKey, others, forClasses, NUMBERS } = await import('../pixel/character.js');
+function stageOf(S) {
+  const G = { S, went: [], act: fn => fn(G.S) !== false, go: s => { S.stage = s; }, menu() {}, party() {}, character: id => openSheet(id), talk: id => G.went.push(id),
+    descend: d => G.went.push(d) };
+  return G;
+}
+/** No two words that were drawn lie over each other. The shadow of a letter is not a word, so the same place twice is allowed. */
+const assertApart = () => { const L = words.filter(q => q[1] < 228); for (const [i, a] of L.entries()) for (const b of L.slice(i + 1)) if (Math.abs(a[1] - b[1]) < 7 && a[1] !== b[1] + 1 && a[1] + 1 !== b[1] || a[1] === b[1] && a[0] !== b[0]) assert.ok(a[0] + a[2] <= b[0] + 1 || b[0] + b[2] <= a[0] + 1, `${a} | ${b}`); };
+const frame = (G, draw, x = -1, y = -1) => {
+  ui.now += 5000; ui.ptr = { x, y };
+  ui.tip = ui.hot.findLast(b => x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h)?.tipKey || null; ui.hot = [];
+  draw();
+};
+
 test('people are hired for their fee, up to a party of four, in any mix of classes', () => {
   const S = game();
   for (let i = 0; i < 3; i++) {
@@ -131,37 +162,6 @@ test('an answer rolls its chance, does what it says, and ends or leads on', () =
   assert.equal(S.talk, null);
   start(); M.answer(S, at()[3]); assert.deepEqual(S.left, { thing: 't1', later: 1 });
 });
-
-// ---------- the screens, drawn on a canvas that only takes notes
-
-const over = [], words = [];
-const context = c => new Proxy({ canvas: c }, {
-  get: (o, k) => k in o ? o[k] : k === 'drawImage' ? (s, x, y) => {
-    if (c.main && s.height === 9) words.push([x, y, s.width]);
-    if (c.main && s.height === 9 && (x < 0 || x + s.width > 481)) over.push([x, y, s.width]);
-  } : () => {},
-  set: (o, k, v) => { o[k] = v; return true; },
-});
-const canvasLike = main => {
-  const c = { main, width: 0, height: 0, addEventListener() {}, style: {} }; const q = context(c); c.getContext = () => q; return c;
-};
-const main = canvasLike(true);
-globalThis.document = { getElementById: () => main, createElement: () => canvasLike(false) };
-globalThis.matchMedia = () => ({ matches: false });
-const { ui, wrap } = await import('../pixel/draw.js'), { drawTown, openPlace, townKey } = await import('../pixel/town.js'),
-  { drawTalk, talkKey, hasFace } = await import('../pixel/talk.js'), { sheet, openSheet, sheetKey, others, forClasses, NUMBERS } = await import('../pixel/character.js');
-function stageOf(S) {
-  const G = { S, went: [], act: fn => fn(G.S) !== false, go: s => { S.stage = s; }, menu() {}, party() {}, character: id => openSheet(id), talk: id => G.went.push(id),
-    descend: d => G.went.push(d) };
-  return G;
-}
-/** No two words that were drawn lie over each other. The shadow of a letter is not a word, so the same place twice is allowed. */
-const assertApart = () => { const L = words.filter(q => q[1] < 228); for (const [i, a] of L.entries()) for (const b of L.slice(i + 1)) if (Math.abs(a[1] - b[1]) < 7 && a[1] !== b[1] + 1 && a[1] + 1 !== b[1] || a[1] === b[1] && a[0] !== b[0]) assert.ok(a[0] + a[2] <= b[0] + 1 || b[0] + b[2] <= a[0] + 1, `${a} | ${b}`); };
-const frame = (G, draw, x = -1, y = -1) => {
-  ui.now += 5000; ui.ptr = { x, y };
-  ui.tip = ui.hot.findLast(b => x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h)?.tipKey || null; ui.hot = [];
-  draw();
-};
 
 test('every place in town can be drawn, pointed at and clicked, and no words leave the screen', () => {
   for (const n of [0, 1, 3]) {
