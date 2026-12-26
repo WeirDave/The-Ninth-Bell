@@ -13,6 +13,7 @@ import { SHOT } from './art.js';
 import { CLASSES } from './party.js';
 import { sheet, openSheet, sheetKey } from './character.js';
 import { openGrowth, rising } from './growth.js';
+import { journal, openJournal, journalKey } from './journal.js';
 import { SFX, sound, wake } from './sound.js';
 import { tuneFor, updateMusic } from './music.js';
 import { drawScreen, drawTitle, settings, tree, opt, keepOpt } from './screens.js';
@@ -131,6 +132,8 @@ const game = {
   descend(d, from) { act(q => Saga.descend(q, d, from)); this.halls(); }, talk(id) { act(q => Saga.speak(q, id)); }, party(on = true, id = null) { walkStop(); if (on && !old && S) openGrowth(S, id); else tree(on); }, store,
   /** Opens the page about somebody, if this is a moment for it. */
   character(id) { if (old || making || title || !S || busy || ['intro', 'lost', 'done'].includes(S.stage)) return; walkStop(); openSheet(id); },
+  /** Opens the journal, in the street, in a house or in the halls. */
+  journal() { if (old || making || title || !S || busy || !['town', 'walk'].includes(S.stage)) return; walkStop(); openJournal(S); },
   /** Hit points now: during a fight the party's own are still those from before it. */
   hpOf: m => S?.stage === 'fight' && F?.heroes.find(h => h.kind === m.id)?.hp || (S?.stage === 'fight' && F ? 0 : m.hp),
 };
@@ -273,7 +276,7 @@ const endTurn = () => { if (!busy && inFight() && !F.over && sel) { ab = null; S
 const place = e => { const r = cv.getBoundingClientRect(); ui.ptr = { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
 let finger = false;
 function look() { const b = ui.hot.findLast(inBox), on = inFight(); ui.tip = b?.tipKey || null; hover = null; if (on && !b && ui.ptr.y > 24 && ui.ptr.y < 227) hover = under(ui.ptr.x, ui.ptr.y); preview = on && !busy && F.side === 'hero' && !F.over ? hover ? consider(...hover) : ab && ABIL[ab].t === 'self' ? consider(sel.x, sel.y) : ui.tip?.ab && ABIL[ui.tip.ab].t === 'self' && !F.blocked(sel, ui.tip.ab) ? consider(sel.x, sel.y, ui.tip.ab) : null : null; }
-const walking = () => !title && !old && !making && S?.stage === 'walk' && !tree.open && !sheet.id && !rising(S);
+const walking = () => !title && !old && !making && S?.stage === 'walk' && !tree.open && !sheet.id && !journal.open && !rising(S);
 cv.addEventListener('pointermove', e => { if (e.pointerType !== 'touch' || walking()) place(e); if (walking()) walkPointer('move', ui.ptr.x, ui.ptr.y); });
 for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => { if (walking()) walkPointer('up', ui.ptr.x, ui.ptr.y); if (e.type === 'pointerup') wake(); /* a browser allows sound only once a finger is lifted */ });
 cv.addEventListener('pointerdown', e => {
@@ -284,7 +287,7 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keyup', e => { if (!old && !title && !making && S?.stage === 'walk') walkKey(e, false); });
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return; wake(); const k = e.key.toLowerCase(); if (sheet.id && k !== 'm') { if (sheetKey(game, k)) e.preventDefault(); return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); return; } if (opened && inFight() && (uses(e) || k === ' ')) { e.preventDefault(); if (!e.repeat) goOn(); return; } if (k === 'm') { sound.mute = opt.mute = !opt.mute; keepOpt(); } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { if (k === 'escape') settings(false); return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab) ab = null; else game.menu(); } if (busy) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return; wake(); const k = e.key.toLowerCase(); if (journal.open && k !== 'm') { if (journalKey(e)) e.preventDefault(); return; } if (sheet.id && k !== 'm') { if (sheetKey(game, k)) e.preventDefault(); return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); return; } if (opened && inFight() && (uses(e) || k === ' ')) { e.preventDefault(); if (!e.repeat) goOn(); return; } if (k === 'm') { sound.mute = opt.mute = !opt.mute; keepOpt(); } if (k === 'j' && !e.repeat && !inFight()) { game.journal(); return; } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { if (k === 'escape') settings(false); return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab) ab = null; else game.menu(); } if (busy) return;
   if (k === 'tab' || k === 'arrowright' || k === 'arrowdown') { e.preventDefault(); turnTo(1); } if (k === 'arrowleft' || k === 'arrowup') { e.preventDefault(); turnTo(-1); } const at = sel ? barAt(sel.bar.length, sel.top).findIndex(b => b.key === k) : -1; if (at >= 0) { finger = false; choose(sel.bar[at]); } if (k === MOVE_AT.key) walkMode();
 });
 /** Every dot of the picture covers a whole number of dots of the screen where that nearly fills the window. Anywhere else dots of uneven size would show, so the picture is made larger smoothly. */

@@ -20,6 +20,7 @@ import { g, W, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, 
 import { SFX } from './sound.js';
 import { tree, cards, forWhom, spellCards, spellHint, opt, keepOpt } from './screens.js';
 import { sheet, drawCharacter } from './character.js';
+import { journal, drawJournal, journalButton } from './journal.js';
 import { drawGrowth, growthKey, openGrowth, drawRise, riseKey, rising } from './growth.js';
 
 let page = 0, toast = null, held = null, whose = null, counted = null, quiet = 0;
@@ -209,13 +210,13 @@ function drawLantern(G) {
 function putAway(G) { SFX.tick(); G.act(q => { q.talk = null; q.stage = 'walk'; }); G.halls(); }
 function drawNote(G) {
   const S = G.S, N = NOTES[S.talk.note]; wash(); panel(90, 24, 300, 176, '#a8895a', '#2a2218'); rect(94, 28, 292, 168, '#d8c69a'); rect(94, 28, 292, 3, '#e8d8b0'); rect(94, 192, 292, 4, '#b8a272'); g.globalAlpha = 1; const w = tw(N.n); text(240 - (w >> 1), 40, N.n, '#5c2430', false); rect(240 - (w >> 1), 51, w, 1, '#8a5a50');
-  wrap(N.t, 262).slice(0, 11).forEach((l, i) => text(109, 62 + i * 11, l, '#33241c', false)); wideButton(W / 2 - 50, 203, 100, keyed('Put it away'), () => putAway(G), true, 21); party(G);
+  wrap(N.t, 262).slice(0, 11).forEach((l, i) => text(109, 62 + i * 11, l, '#33241c', false)); mid(W / 2, 183, 'The journal keeps a copy.', '#7a5c40', false); wideButton(W / 2 - 50, 203, 100, keyed('Put it away'), () => putAway(G), true, 21); party(G);
 }
 
 const ALL = { intro: drawArrival, town: drawTown, walk: drawHalls, prep: drawPrep, skills: drawSkills, spells: drawSpells, reward: drawReward, lost: drawLost, done: drawDone, camp: drawCamp, lantern: drawLantern, note: drawNote, found: drawFound, lock: drawLock, talk: G => G.S.talk ? drawTalk(G, { ...talkOf(G.S.talk.id), id: G.S.talk.id }, () => !G.S.depth && drawBehind(G.S, G.S.talk.id)) : G.go(G.S.depth ? 'walk' : 'town') };
 export function drawSaga(G, dt) {
-  if (G.making) { (telling() ? drawOpening : drawCreate)(G); return; } const S = G.S; if (sheet.id) { if (Saga.member(S, sheet.id)) { drawCharacter(G); return; } sheet.id = null; } if (tree.open && !['lost', 'done', 'intro'].includes(S.stage)) { drawGrowth(G); party(G); return; } if (rising(S)) { drawRise(G); party(G); return; }
-  if (S.stage === 'walk') { walkOn(G, dt); if (G.S?.stage !== 'walk') return drawSaga(G, 0); } ALL[S.stage](G);
+  if (G.making) { (telling() ? drawOpening : drawCreate)(G); return; } const S = G.S; if (journal.open) { drawJournal(G); return; } if (sheet.id) { if (Saga.member(S, sheet.id)) { drawCharacter(G); return; } sheet.id = null; } if (tree.open && !['lost', 'done', 'intro'].includes(S.stage)) { drawGrowth(G); party(G); return; } if (rising(S)) { drawRise(G); party(G); return; }
+  if (S.stage === 'walk') { walkOn(G, dt); if (G.S?.stage !== 'walk') return drawSaga(G, 0); } ALL[S.stage](G); if (S.stage === 'town' || S.stage === 'walk' && !mapShown()) journalButton(G);
 }
 /** Keys outside a fight. Returns true if one was used. */
 export function sagaKey(G, e, down) {

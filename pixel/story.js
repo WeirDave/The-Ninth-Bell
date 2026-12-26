@@ -1066,7 +1066,7 @@ export function remark(r, m, where = 'hall', area = null) {
 }
 
 /** What the story leans on. Each of these comes first on its level, so that a level with little room still has it. */
-export const FIRST = ['shoe', 'tam', 'beds', 'clappers', 'isaude', 'moulds', 'prints', 'order', 'aldous', 'daybook', 'spoon'];
+export const FIRST = ['shoe', 'tam', 'beds', 'clappers', 'isaude', 'moulds', 'tobin', 'guard', 'prints', 'order', 'aldous', 'daybook', 'spoon'];
 /**
  * Deals every event and note out to the six levels, each of them once: { 1: { events: [id], notes: [id] }, ... }.
  * Those in FIRST lead, and the rest follow in an order that is different in every game.
