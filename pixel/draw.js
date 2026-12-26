@@ -5,6 +5,7 @@ import { PEOPLE, PAL_PEOPLE, LOOKS, rowsFor } from './art-people.js';
 import { WEAPON_ICON, redrawn, edgeOf } from './art-weapons.js';
 import { usual } from './weapons.js';
 import { isPair } from './classes.js';
+import { picture } from './shade.js';
 import { FOE_SPR, PAL_FOES, CX_FOES, FACE } from './art-foes.js';
 export const W = 480, H = 270, cv = document.getElementById('game'), g = cv.getContext('2d'); cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
 export const hex = s => [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)], css = c => typeof c === 'string' ? (c[0] === '#' || c.startsWith('rgb') ? c : '#' + c) : `rgb(${c.map(Math.round)})`;
@@ -38,9 +39,8 @@ Object.assign(ICON, WEAPON_ICON); Object.assign(SPR, PEOPLE, FOE_SPR); Object.as
 export const rowsOf = k => SPR[k].split('\n').slice(1), looks = {};
 /** A picture with its outline. `mode` is 'white' for the flash of a wound. */
 export function sprite(kind, pal = '', flip = false, mode = '') {
-  const key = kind + pal + flip + mode; if (looks[key]) return looks[key]; const R = rowsOf(kind), w = Math.max(...R.map(r => r.length)), P = { ...PAL }; for (const k of pal ? pal.split(',') : []) Object.assign(P, bodyPal[k] || TINT[k] || GEAR[k].pal); const c = canvas(w + 2, R.length + 2), q = c.getContext('2d'), on = (i, j) => R[j]?.[i] && R[j][i] !== '.';
-  for (let j = -1; j <= R.length; j++) for (let i = -1; i <= w; i++) { const X = flip ? w - i : i + 1; if (on(i, j)) { q.fillStyle = mode === 'white' ? '#fff' : '#' + P[R[j][i]]; q.fillRect(X, j + 1, 1, 1); } else if (on(i + 1, j) || on(i - 1, j) || on(i, j + 1) || on(i, j - 1)) { q.fillStyle = '#0c0912'; q.fillRect(X, j + 1, 1, 1); } }
-  return looks[key] = c;
+  const key = kind + pal + flip + mode; if (looks[key]) return looks[key]; const P = { ...PAL }; for (const k of pal ? pal.split(',') : []) Object.assign(P, bodyPal[k] || TINT[k] || GEAR[k].pal);
+  return looks[key] = picture(rowsOf(kind), P, { flip, mode });
 }
 export const CX = { brannoc: 9, prior: 9, ...CX_FOES }, icons = {};
 export function icon(k, x, y, size = 1) { if (!icons[k]) { const c = icons[k] = canvas(13, 13), q = c.getContext('2d'); ICON[k].split('/').forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') { q.fillStyle = '#' + PAL[ch]; q.fillRect(i, j, 1, 1); } })); } g.drawImage(icons[k], x, y, 13 * size, 13 * size); }

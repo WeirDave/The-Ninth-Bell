@@ -4,6 +4,7 @@ import { SPR, PAL } from './art.js';
 import { usual } from './weapons.js';
 import { isPair } from './classes.js';
 import { rearm, redrawn } from './art-weapons.js';
+import { picture } from './shade.js';
 
 /** d and D are hair, i and I are a second cloth, and N and P are the cap of a gnome, and the numbers are weapons (see art-weapons.js). Looks recolour them, so nobody is stuck with one head of hair. */
 export const PAL_PEOPLE = { d: 'c8883c', D: '86521f', i: '3f78cc', I: '234a86', N: 'd8483c', P: '8c2430', 1: 'f0f4f8', 2: 'aab4c4', 3: '6a7488', 4: 'a8703c', 5: '6a4428', 6: 'f0c050' };
@@ -109,13 +110,13 @@ iII..nM..YY.......
 .....LLL.LLL......`,
   // A ranger in furs, with a blade in each hand.
   blades: `
-.....dddd.......w.
+.....dddd......c..
 ....dddddddD...cw.
 ...ddggggggG...cw.
-..ddDsxsxS....cwc.
-..dD.ssssS....cw..
-.dD...sSS....ycw..
-..tttttttttT.yyy..
+..ddDsxsxS.....cw.
+..dD.ssssS.....cw.
+.dD...sSS......cw.
+..tttttttttT..yyy.
 .ttTttTttTttTss...
 .tTtgggggGTtTSs...
 .sSTgglllGGT......
@@ -397,12 +398,6 @@ export function rowsFor(cls, look = 0, race = 'human', wep = null) {
   return R.filter((_, i) => !out.includes(i));
 }
 
-/** A colour as it looks in the dark, where only light and shade can be told apart. */
-const shade = c => {
-  const v = (parseInt(c.slice(0, 2), 16) * 3 + parseInt(c.slice(2, 4), 16) * 6 + parseInt(c.slice(4, 6), 16)) / 2550;
-  return `rgb(${34 + 58 * v | 0},${28 + 50 * v | 0},${56 + 82 * v | 0})`;
-};
-
 const drawn = {};
 /**
  * A canvas with somebody from the party or for hire, outlined, one square for each letter and one more all round.
@@ -412,17 +407,6 @@ const drawn = {};
 export function person(who, { flip = false, mode = '', extra = null } = {}) {
   const { cls, look = 0, race = 'human', wep = null } = who, key = [cls, look, race, wep, flip, mode, extra ? JSON.stringify(extra) : ''].join();
   if (drawn[key]) return drawn[key];
-  const R = rowsFor(cls, look, race, wep), w = Math.max(...R.map(r => r.length)), P = { ...PAL, ...PAL_PEOPLE, ...LOOKS[cls][look % LOOKS[cls].length].pal, ...extra };
-  const c = document.createElement('canvas'), q = c.getContext('2d'), on = (i, j) => R[j]?.[i] && R[j][i] !== '.';
-  c.width = w + 2; c.height = R.length + 2;
-  for (let j = -1; j <= R.length; j++) {
-    for (let i = -1; i <= w; i++) {
-      const edge = on(i + 1, j) || on(i - 1, j) || on(i, j + 1) || on(i, j - 1);
-      if (!on(i, j) && !edge) continue;
-      if (on(i, j)) q.fillStyle = mode === 'white' ? '#fff' : mode === 'dark' ? shade(P[R[j][i]]) : '#' + P[R[j][i]];
-      else q.fillStyle = '#0c0912';
-      q.fillRect(flip ? w - i : i + 1, j + 1, 1, 1);
-    }
-  }
-  return drawn[key] = c;
+  const R = rowsFor(cls, look, race, wep), P = { ...PAL, ...PAL_PEOPLE, ...LOOKS[cls][look % LOOKS[cls].length].pal, ...extra };
+  return drawn[key] = picture(R, P, { flip, mode });
 }

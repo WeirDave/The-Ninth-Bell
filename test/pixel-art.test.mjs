@@ -1,0 +1,42 @@
+// The pictures of people: how they are lit, the townsfolk, and the large faces in conversations.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+/** A page with canvases that remember what was painted on them. */
+const sheet = () => {
+  const dots = new Map(), q = { fillStyle: '', fillRect(x, y, w, h) { if (w === 1 && h === 1) dots.set(x + ',' + y, q.fillStyle); }, drawImage(c) { q.last = c; } };
+  return { width: 1, height: 1, style: {}, dots, getContext: () => q };
+};
+const main = sheet();
+globalThis.document = { getElementById: () => main, createElement: sheet }; globalThis.matchMedia = () => ({ matches: false });
+const { lit, picture } = await import('../pixel/shade.js'), { FOLK, folk, portrait, hasFace } = await import('../pixel/talk.js'), { PAL } = await import('../pixel/art.js');
+
+test('a patch of one colour is lighter towards the upper left than towards the lower right, and eyes stay as they are', () => {
+  const { out } = lit(['rrrr', 'rxrr', 'rrrr', 'rrrr'], { r: '808080', x: '1a1420' }), at = (i, j) => out.find(q => q[0] === i && q[1] === j)?.[2], v = c => parseInt(c.slice(3, 5), 16);
+  assert.ok(v(at(0, 0)) > v(at(2, 2)) && v(at(2, 2)) > v(at(3, 3)), 'light, middle and shade'); assert.equal(at(1, 1), '#1a1420');
+  assert.ok(at(-1, 0) && at(4, 3) && !at(-1, -1), 'the outline goes round, but not over the corners');
+  assert.ok(lit(['rr'], { r: '808080' }, 'white').out.filter(q => q[2] === '#ffffff').length === 2);
+});
+
+test('a picture that is turned round is the same picture', () => {
+  const R = ['rg.', 'rrg'], P = { r: 'c83a3a', g: '4f9a54' }, a = picture(R, P), b = picture(R, P, { flip: true });
+  assert.equal(a.dots.size, b.dots.size); for (const [k, c] of a.dots) { const [x, y] = k.split(','); assert.equal(b.dots.get(a.width - 1 - x + ',' + y), c); }
+});
+
+test('everybody who lives in Vessen has a picture with even rows, eyes, and a colour for every letter', () => {
+  for (const [id, F] of Object.entries(FOLK)) {
+    const R = F.s.split('\n').filter(Boolean); assert.ok(R.every(r => r.length === R[0].length), `${id} has uneven rows`); assert.ok(R.some(r => r.includes('x')), id);
+    assert.ok(R.length >= 18 && R.length <= 25 && R[0].length <= 18, `${id} is ${R[0].length} x ${R.length}`);
+    for (const c of R.join('')) assert.ok(c === '.' || F.p[c] || PAL[c], `${id} uses ${c}, which has no colour`);
+    assert.ok(folk(id).dots.size > 150, id);
+  }
+});
+
+test('every face is painted to its edges in proper colours, at the size it is shown, and no two are alike', () => {
+  const seen = new Set(), ids = ['odile', 'bastien', 'anselm', 'perpetua', 'edda', 'keeper', 'pell', 'tam', 'isaude', 'aldous', 'corvane', 'halvard', 'odo', 'tobin', 'ysolde'];
+  for (const id of [...ids, 'nobody']) {
+    portrait(id, 24, 26, 2); const c = main.getContext().last; assert.equal(c.width, 80); assert.equal(c.height, 96); assert.equal(c.dots.size, 80 * 96, id);
+    for (const col of c.dots.values()) assert.match(col, /^#[0-9a-f]{6}$/, id); seen.add([...c.dots.values()].join()); assert.equal(hasFace(id), id !== 'nobody');
+  }
+  assert.equal(seen.size, ids.length + 1);
+});

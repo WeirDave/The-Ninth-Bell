@@ -503,7 +503,7 @@ function walkers(t) {
   for (const [who, y, speed, from] of [['villager', 194, 13, 0], ['watchman', 191, 17, 260], ['villager', 189, -10, 420]]) {
     const span = W + 60, x = ((t / 1000 * speed + from) % span + span) % span - 30, step = Math.floor(t / 210) % 2;
     L.push({ y, draw: () => {
-      shadow(x, y); const S = folk(who, speed < 0); stand(S, x, y - step); breath(x, y - 17, from, speed < 0); if (who === 'watchman') glow(x + 7, y - 7, 11, '#ffb050', .6);
+      shadow(x, y); const S = folk(who, speed < 0); stand(S, x, y - step); breath(x, y - 17, from, speed < 0); if (who === 'watchman') glow(x + (speed < 0 ? 5 : -5), y - 6, 11, '#ffb050', .6);
     } });
   }
   return L;

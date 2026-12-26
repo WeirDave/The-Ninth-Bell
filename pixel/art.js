@@ -3,16 +3,16 @@ export const FONT = '0000000000 00005F0000 0007000700 147F147F14 242A7F2A12 2313
 export const SPR = {
   brannoc: `
 ....rrr...........
-...rRmmmm.........
-..rRmwmmmn........
-..rRmmmmmnM......c
-..R.yyyyyyY.....cw
-....nsxmxSM.....cw
+...rRmmmm......c..
+..rRmwmmmn.....cw.
+..rRmmmmmnM....cw.
+..R.yyyyyyY....cw.
+....nsxmxSM....cw.
 ....nssmsSM....cw.
 ....MnsssnM....cw.
-...rrMnnnMrr..cwc.
-..rrmmmyymmmm.cw..
-.rrRmwmmmmnwmMcw..
+...rrMnnnMrr...cw.
+..rrmmmyymmmm..cw.
+.rrRmwmmmmnwmM.cw.
 .rrRnmmmmnnMnMyyy.
 rrRnnnnnnnnM.nMsY.
 rrRnrwrnnnnM..Ssl.
