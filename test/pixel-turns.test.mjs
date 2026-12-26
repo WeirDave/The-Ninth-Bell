@@ -78,3 +78,17 @@ test('who moves first stays on the screen until "Go on", however long that takes
   await meet('we'); await frame(20); const b = goOn(); on.pointerdown.forEach(f => f({ clientX: b.x + 5, clientY: b.y + 5, pointerType: 'touch', button: 0, pointerId: 1, preventDefault() {} })); await rest(); assert.ok(!goOn());
 });
 test('with "Dice in fights" on "Only the result" nothing has to be closed', async () => { try { opt.rolls = false; await meet('we'); await rest(); assert.ok(!goOn()); } finally { opt.rolls = true; } });
+
+test('only whoever has the turn stands in a circle, and so does each enemy while it moves', async () => {
+  const { GOLD, RED, BLUE } = await import('../pixel/draw.js'), row = []; ctx.fillRect = (x, y, w, h) => { if (h === .5 && [GOLD, RED, BLUE].includes(ctx.fillStyle)) row.push([x, y, ctx.fillStyle].join()); };
+  /** Who stands in a circle in the next frame, with its colour: found by its left end, level with the feet. */
+  const circled = async () => { row.length = 0; await frame(); return B.F.units.flatMap(u => { const [x, y] = B.spot(u.x, u.y, 0); return [GOLD, RED, BLUE].filter(c => row.includes([x - 11.5, y, c].join())).map(c => [u.id, c]); }); };
+  try {
+    await begin(); for (const h of B.F.heroes) { await pick(h.kind); assert.deepEqual(await circled(), [[h.id, GOLD]]); }
+    // Two enemies who stand beside somebody strike without a step, so where they are drawn is known.
+    const [a, b] = B.F.heroes, near = [B.F.foe('skel', 1, a.y), B.F.foe('skel', 1, b.y)], seen = new Set(); near.forEach(f => { f.mv = 0; }); a.hp = b.hp = 999;
+    for (const h of B.F.heroes) h.passed = true; on.keydown.forEach(f => f({ key: ' ', preventDefault() {} }));
+    for (let i = 0; i < 600 && B.busy; i++) { const L = await circled(); assert.ok(L.length <= 1, 'never two circles'); for (const [id, c] of L) if (id !== B.sel.id) { assert.equal(c, RED); seen.add(id); } }
+    assert.deepEqual([...seen], near.map(f => f.id), 'each of them in turn'); await rest(); assert.deepEqual(await circled(), [[B.sel.id, GOLD]]);
+  } finally { delete ctx.fillRect; }
+});

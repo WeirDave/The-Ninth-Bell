@@ -217,8 +217,8 @@ export class Fight {
    */
   begin(quick = 0, sure = false) {
     const we = sure ? 0 : 1 + this.int(6), they = sure ? 0 : 1 + this.int(6), first = sure || we + quick >= they; this.emit('first', { we, they, quick, first, sure }); if (first) return this;
-    this.side = 'foe'; for (const f of [...this.foes]) { if (this.over) return this; if (!f.dead) this.foeTurn(f); } if (this.over) return this;
-    this.side = 'hero'; for (const u of this.up) { if (u.held) { u.left = 0; u.acted = true; } if (u.prone || u.chill) { u.prone = u.chill = 0; u.left = Math.ceil(u.left / 2); } } this.emit('banner', { s: 'Your turn', c: 'good' }); return this;
+    this.side = 'foe'; this.emit('turn', { t: null }); for (const f of [...this.foes]) { if (this.over) return this; if (!f.dead) this.foeTurn(f); } if (this.over) return this;
+    this.side = 'hero'; for (const u of this.up) { if (u.held) { u.left = 0; u.acted = true; } if (u.prone || u.chill) { u.prone = u.chill = 0; u.left = Math.ceil(u.left / 2); } } this.emit('turn', { t: null }); this.emit('banner', { s: 'Your turn', c: 'good' }); return this;
   }
   // ---- the room ----
   /** One attempt at a room. Returns false if somebody would be shut in. */
@@ -467,7 +467,7 @@ export class Fight {
   pass(u, hold = false) { if (this.side !== 'hero' || this.over || u.side !== 'hero') return false; u.passed = true; if (!hold && !this.waiting.length) this.endTurn(); return true; }
   // ---- the enemy's turn ----
   endTurn() {
-    if (this.side !== 'hero' || this.over) return; this.side = 'foe'; for (const h of this.heroes) { h.held = 0; h.extra = 0; } if (this.foes.length) this.emit('banner', { s: 'The dead move', c: 'bad' });
+    if (this.side !== 'hero' || this.over) return; this.side = 'foe'; this.emit('turn', { t: null }); for (const h of this.heroes) { h.held = 0; h.extra = 0; } if (this.foes.length) this.emit('banner', { s: 'The dead move', c: 'bad' });
     for (const f of [...this.foes]) { if (this.over) return; if (!f.dead) this.foeTurn(f); } if (this.over) return; this.newRound();
   }
   /** A boss marks the floor on one turn, and it bursts at the start of its next: round somebody, in a line, or in a ring that is safe close by. */
@@ -478,6 +478,7 @@ export class Fight {
     this.doom = { x: at.x, y: at.y, tiles: L.filter(p => inside(...p) && !this.props[p] && !seen.has(p.join()) && seen.add(p.join())) }; this.emit('doom'); this.emit('txt', { t: f.id, s: 'The floor will burst!', c: 'bad' });
   }
   foeTurn(f) {
+    this.emit('turn', { t: f.id });
     if (f.boss) { this.doomTurn(f); if (this.over) return; } if (f.mend && !f.burned) this.mend(f, f.mend); f.burned = 0;
     if (f.call && !this.helpless(f) && this.round % 3 === 0 && this.foes.length < 11 && !this.at(...this.door)) this.emit('rise', { t: this.foe(f.call, ...this.door).id });
     if (this.surf[[f.x, f.y]]?.k === 'fire') { this.scorch(f, this.roll(1, 6)); if (f.dead) return; } if (f.holy) { f.holy--; this.hurt(f, 4); if (f.dead) return; } if (f.asleep) { f.asleep--; return; } f.left = f.mv; if (f.chill) { f.chill = 0; f.left /= 2; } if (f.prone) { f.prone = 0; f.left /= 2; }
@@ -497,7 +498,7 @@ export class Fight {
     return free.length ? free[this.int(free.length)] : null;
   }
   newRound() {
-    this.round++; for (const k in this.surf) if (--this.surf[k].t <= 0) delete this.surf[k]; this.emit('surf');
+    this.emit('turn', { t: null }); this.round++; for (const k in this.surf) if (--this.surf[k].t <= 0) delete this.surf[k]; this.emit('surf');
     if (this.rings && --this.toll <= 0) { this.toll = 2; this.emit('toll'); const p = this.foes.length < 11 && this.grave(); if (p) { const f = this.foe(this.risen || 'skel', ...p); this.emit('rise', { t: f.id }); if (this.surf[p]) this.touch(f); } }
     for (const f of this.foes) f.marked = 0;
     this.side = 'hero'; for (const u of this.up) {

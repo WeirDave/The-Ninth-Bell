@@ -26,11 +26,15 @@ let room = null; const hAt = (x, y) => { const X = clamp(Math.round(x), 0, GW - 
 let F = null, V = {}, now = 0, busy = false, parts = [], floats = [], shots = [], auras = [], shake = 0, banner = null, snap = null, zap = null, tweens = [], fast = 1;
 /** The dice of attacks that can still be read, and the two that decided who moves first. */
 let thrown = [], opened = null;
+/** Whose turn is being played back: the id of an enemy, null between two turns, or undefined while the party has its turn. */
+let mover;
 /** The game being played, and a run left over from version 2.0 or 2.1, or null. `old` says which of them is open. `title` is set while the title screen covers it. */
 let S = null, R = null, old = false, making = false, title = true, sel = null, ab = null, hover = null, armed = '', preview = null; const now_ = () => old ? R : S, inFight = () => !title && !making && now_()?.stage === 'fight' && !sheet.id && F;
 const tween = (ms, f) => new Promise(ok => tweens.push({ t: 0, ms: ms / fast / [1, 1.6, 2.5][opt.speed], f, ok })), wait = ms => tween(ms, () => {});
 const heightOf = v => v.h ?? hAt(v.x, v.y), foot = v => { const [x, y] = spot(v.x, v.y, heightOf(v)); return [x + (v.dx || 0), y + (v.dy || 0)]; };
 function sync(s) { snap = s; for (const u of s.units) { const v = V[u.id] ||= { x: u.x, y: u.y, flip: false, fade: u.dead ? 0 : 1, born: now }; v.u = u; if (!v.moving) { v.x = u.x; v.y = u.y; } } if (room?.key !== roomKey(s.props, s.surf)) room = paintRoom(F, s.props, s.surf); }
+/** The only one with a circle on the floor: whoever is chosen, or the enemy that moves. */
+const current = () => opened ? null : mover !== undefined ? mover : sel && !sel.down ? sel.id : null;
 const face = (v, x, y) => { const d = (x - v.x) - (y - v.y); if (d) v.flip = v.u.side === 'hero' ? d < 0 : d > 0; };
 const say = (v, s, c) => { const same = floats.filter(f => f.v === v && now - f.t < 300).length; floats.push({ v, s: String(s), c, t: now + same * 230 }); };
 const spray = (x, y, n, cols, o = {}) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, p = Math.random() * (o.v || 40); parts.push({ x, y, vx: Math.cos(a) * p, vy: Math.sin(a) * p * .6 - (o.up || 0), g: o.g ?? 90, life: (o.life || .5) * (.5 + Math.random() * .6), t: 0, c: cols[Math.floor(Math.random() * cols.length)], s: Math.random() < .3 ? 2 : 1 }); } };
@@ -45,6 +49,7 @@ const aim = () => { banner = { s: F.goal === 'prior' ? `${bossName()} must fall`
 async function show(e) {
   const v = V[e.t], a = V[e.u], to = e.to && (() => { const [x, y] = spot(...e.to, F.h[e.to[1]][e.to[0]]); return [x, y - (V[e.t] ? 12 : 2)]; })();
   switch (e.e) {
+    case 'turn': sync(e.snap); mover = e.t; return;
     case 'move': await glide(a, e.path, a.u.side === 'foe' ? 95 : 105, true); sync(e.snap); return;
     case 'push': await glide(v, e.path, 80, false); sync(e.snap); return;
     case 'first':
@@ -86,7 +91,7 @@ const after = (u, L, d = 1) => { const A = F.heroes, i = A.indexOf(u); for (let 
 /** Picks somebody else by hand: whoever still has something to do first. */
 const turnTo = d => { if (busy || !F.up.length) return; const L = waiting().filter(h => h !== sel), h = after(sel, L.length ? L : F.up, d); if (h) pickHero(h); };
 async function play() {
-  keepFight(); busy = true; preview = null; for (let L = F.take(); L.length; L = F.take()) for (const e of L) await show(e); busy = false; ab = null; armed = '';
+  keepFight(); busy = true; preview = null; for (let L = F.take(); L.length; L = F.take()) for (const e of L) await show(e); busy = false; mover = undefined; ab = null; armed = '';
   if (F.over) { settle(); return; }
   // Whoever has acted hands over to the next in line. Hit and Run is the exception, as its point is to move afterwards.
   if (F.round !== turnOf) { turnOf = F.round; sel = null; } const W = waiting(); if (!sel || sel.down || sel.passed || (sel.acted && !(F.knows(sel, 'fleet') && sel.left >= 1 && !sel.stuck))) sel = after(sel, W) || (sel && !sel.down ? sel : F.up[0]);
@@ -103,7 +108,7 @@ function outfit() {
   if (old || !S) { worn.gear = R?.gear || []; worn.plus = R?.plus || {}; }
   for (const m of [...(S?.party || []), ...(S?.recruits || [])]) dress(m);
 }
-function open(f, words) { F = f; V = {}; room = null; parts = []; floats = []; auras = []; shots = []; thrown = []; opened = null; snap = null; sync(F.events[0]?.snap || F.snap()); for (const v of Object.values(V)) { const t = v.u.side === 'hero' ? F.bell : F.heroes[0]; face(v, t.x, t.y); } turnOf = F.round; sel = waiting()[0] || F.up[0]; ab = null; hover = null; busy = false; banner = { s: words, c: '#ffe9a0', t: now, ms: 1900 }; }
+function open(f, words) { F = f; mover = undefined; V = {}; room = null; parts = []; floats = []; auras = []; shots = []; thrown = []; opened = null; snap = null; sync(F.events[0]?.snap || F.snap()); for (const v of Object.values(V)) { const t = v.u.side === 'hero' ? F.bell : F.heroes[0]; face(v, t.x, t.y); } turnOf = F.round; sel = waiting()[0] || F.up[0]; ab = null; hover = null; busy = false; banner = { s: words, c: '#ffe9a0', t: now, ms: 1900 }; }
 const AIM = { seal: 'Break the seal, and leave nobody standing', slay: 'Nobody may be left standing', prior: 'must fall' };
 const act = f => { const ok = f(now_()); if (ok === false) { SFX.no(); return false; } outfit(); store(); return true; };
 /** Everything the other screens can ask for. */
@@ -173,11 +178,11 @@ function veil(c, x, y, a, b) {
 function area(L, c, line) { const S = new Set(L.map(p => p.join())); for (const [x, y] of L) { const h = F.h[y][x], [a, m] = spot(x, y, h); g.drawImage(veil(c, x, y, a, m - 8), a - 16, m - 8); for (const [s, X, Y] of [[0, x, y - 1], [1, x + 1, y], [2, x, y + 1], [3, x - 1, y]]) if (!S.has([X, Y].join())) edge(x, y, h, s, line); } }
 function shieldAt(x, y, full, c = '#9fd0ff') { rect(x - 1, y - 1, 7, 7, '#0c0912'); ['11111', '11111', '11111', '01110', '00100'].forEach((r, j) => [...r].forEach((q, i) => { if (q === '1') rect(x + i, y + j, 1, 1, full || i < 3 ? c : '#34425c'); })); }
 function drawUnit(v) {
-  const u = v.u, [x, y] = foot(v), f = v.fade; if (u.dead && f <= 0) return; const sl = sel && u.id === sel.id && !busy, col = u.side === 'foe' ? RED : sl ? GOLD : BLUE, spent = u.side === 'hero' && done(F.unit(u.id) || u) && F.side === 'hero' && !sl;
-  // The shadow and the ring on the floor.
+  const u = v.u, [x, y] = foot(v), f = v.fade; if (u.dead && f <= 0) return;
+  // The shadow, and the circle of whoever has the turn.
   const low = y - (v.dy || 0), half = (j, r) => Math.round(r * 2 * Math.sqrt(Math.max(0, 1 - (j / (r * .49)) ** 2))) / 2;
   for (let j = -5; j < 5.5; j += .5) { const w = half(j, 11); dot(x - w, low + j, w * 2 + .5, .5, '#0a080e', f * .5); }
-  for (let j = -5.5; j <= 5.5; j += .5) { const w = half(j, 11.5), n = Math.min(w - .5, half(Math.abs(j) + .5, 10.5)); if (w <= 0) continue; const k = Math.max(1, w - Math.max(0, n)); dot(x - w, low + j, k, .5, col, f * (spent ? .45 : 1)); dot(x + w + .5 - k, low + j, k, .5, col, f * (spent ? .45 : 1)); }
+  const col = u.side === 'foe' ? RED : GOLD; if (u.id === current()) for (let j = -5.5; j <= 5.5; j += .5) { const w = half(j, 11.5), n = Math.min(w - .5, half(Math.abs(j) + .5, 10.5)); if (w <= 0) continue; const k = Math.max(1, w - Math.max(0, n)); dot(x - w, low + j, k, .5, col, f); dot(x + w + .5 - k, low + j, k, .5, col, f); }
   const pal = u.side === 'hero' ? palOf(u.kind) : '', S = sprite(u.kind, pal, v.flip, now - (v.flash ?? -999) < 90 ? 'white' : ''), bx = x - S.width / 2, bot = y + 4, at = n => Math.round(n * 2) / 2;
   if (u.down) { g.save(); g.globalAlpha = .9; g.translate(x + 11, y - 6); g.rotate(Math.PI / 2); g.drawImage(S, 0, 0); g.restore(); return; }
   const T = u.tags, still = T.includes('Asleep') || T.includes('Paralysed') || T.includes('Fallen'), bob = !still && !v.moving && Math.floor(now / 520 + u.id * .37) % 2 ? .5 : 0, cut = S.neck; g.globalAlpha = f * (T.includes('Hidden') ? .45 : 1);
