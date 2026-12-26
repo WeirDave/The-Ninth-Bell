@@ -98,6 +98,11 @@ test('every button picture fits its button, has light and shade, and gets finer 
   const at = c => c.split(',').map(Number); for (const k of Object.keys(dots(emblem('move')))) { const [x, y] = at(k); assert.ok(x < 16 || y < 22, `nothing under the number, but ${k}`); }
 });
 
+test('on the large map an opened chest is told from a closed one by its large dark inside', () => {
+  const dark = k => [...emblem(k, true).hi.dots.values()].filter(c => [1, 3, 5].every(i => parseInt(c.slice(i, i + 2), 16) < 32)).length;
+  assert.ok(dark('map_opened') > dark('map_chest') + 100, `${dark('map_opened')} and ${dark('map_chest')}`);
+});
+
 test('a fine picture is measured in steps of the screen, and painted with twice as many dots', async () => {
   const { g, fine } = await import('../pixel/draw.js'), c = fine(100, 60), S = person({ cls: 'mage' }); assert.deepEqual([c.width, c.height, c.hi.width, c.hi.height], [100, 60, 200, 120]);
   g.drawImage(S, 5, 6); assert.equal(main.getContext().last, S.hi, 'the canvas itself reaches the screen');
