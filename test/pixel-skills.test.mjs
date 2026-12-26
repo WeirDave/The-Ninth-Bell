@@ -1,0 +1,123 @@
+// What each class can try at the door of a room, and the arrows, bolts and knives that run out until the party rests.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import * as Saga from '../pixel/saga.js'; import * as Skills from '../pixel/skills.js'; import * as Market from '../pixel/market.js';
+import { SKILLS, outlook, restless } from '../pixel/approach.js'; import { WEAPONS, CHOICE, RARE, armsOf } from '../pixel/weapons.js';
+import { basicOf, shotsOf } from '../pixel/rules.js'; import { FOES } from '../pixel/foes.js'; import { isA } from '../pixel/classes.js';
+import { SEED, ALL, game } from './sim/games.mjs'; import { play } from './pixel-bot.mjs';
+
+const words = [], over = [];
+const context = c => new Proxy({ canvas: c }, {
+  get: (o, k) => k in o ? o[k] : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'drawImage' ? (s, x, y) => {
+    if (c.main && s.height === 9) { words.push([x, y, s.width]); if (x < 0 || x + s.width > 481) over.push([x, y, s.width]); } } : () => {},
+  set: (o, k, v) => { o[k] = v; return true; },
+});
+const canvasLike = main => { const c = { main, width: 0, height: 0, addEventListener() {}, style: {} }, q = context(c); c.getContext = () => q; return c; };
+const main = canvasLike(true);
+globalThis.document = { getElementById: () => main, createElement: () => canvasLike(false) }; globalThis.matchMedia = () => ({ matches: false });
+globalThis.ImageData = class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
+const { ui, dress, texts, tw } = await import('../pixel/draw.js'), { drawSaga, sagaKey } = await import('../pixel/campaign.js'), Walk = await import('../pixel/walk.js');
+
+const copy = q => JSON.parse(JSON.stringify(q)), SIX = ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'];
+/** A party at the door of an ordinary room that has `pack` in it. */
+function atDoor(classes, { pack, kind = 'crypt', seed = SEED } = {}) {
+  const S = game(seed, classes); Saga.descend(S, 1); S.party.forEach(dress); const r = S.levels[1].rooms.find(q => q.kind === kind && q.pack.length); if (pack) r.pack = pack; Saga.meetRoom(S, r.id, 0); S.talk = null; S.stage = 'prep';
+  const G = { S, back: 0, act: f => f(S) !== false, menu() {}, party() {}, character() {}, fight() {}, go: s => { S.stage = s; }, halls() { G.back++; Walk.enterWalk(S.levels[S.depth], S.pos, {}); } };
+  return { S, r, G };
+}
+/** Tries `k` with other dice until it goes the way that is wanted. */
+function until(ok, k, classes, how = {}) {
+  for (let i = 0; i < 400; i++) { const q = atDoor(classes, { ...how, seed: SEED * 1000 + i }); assert.ok(Skills.ponder(q.S)); assert.ok(Skills.attempt(q.S, k), k); if (q.r.tried.ok === ok) return q; }
+  assert.fail(`${k} never ${ok ? 'works' : 'fails'}`);
+}
+const DEAD = Object.keys(FOES).filter(k => FOES[k].undead && !FOES[k].boss && !['hound', 'heap', 'cinder', 'slag', 'iron'].includes(k)).slice(0, 1).flatMap(k => Array(8).fill(k));
+const battle = S => { S.stage = 'fight'; return Saga.battle(S); };
+const draw = G => { ui.now += 3000; ui.ptr = { x: -1, y: -1 }; ui.hot = []; words.length = over.length = 0; texts.clear(); drawSaga(G, 0); return [...texts.keys()].join('\n'); };
+const apart = () => { assert.deepEqual(over, []); const L = words.filter(q => q[1] < 228); for (const [i, a] of L.entries()) for (const b of L.slice(i + 1)) if (Math.abs(a[1] - b[1]) < 7 && String(a) !== String(b)) assert.ok(a[0] + a[2] <= b[0] + 1 || b[0] + b[2] <= a[0] + 1, `${a} | ${b}`); };
+const key = (G, k) => sagaKey(G, { key: k, code: k }, true);
+
+test('every class has something of its own to try at a door, and anybody can talk', () => {
+  for (const c of ALL) { const { S } = atDoor([c], { pack: DEAD }), L = Skills.optionsAt(S).map(o => o.k); assert.ok(L.includes('talk')); assert.ok(L.length >= 2, c); for (const k of L) assert.ok(!SKILLS[k].cls || isA(S.party[0], SKILLS[k].cls)); }
+  assert.deepEqual(SIX.map(c => Object.values(SKILLS).filter(q => q.cls === c).length), [1, 1, 1, 1, 1, 1]);
+});
+
+test('talking clears a room without a fight, with the experience of one and without its gold', () => {
+  const { S, r } = until(true, 'talk', ['fighter', 'mage'], { pack: DEAD }), xp = Saga.packWorth(r) * 4; assert.ok(r.cleared); assert.ok(S.talk.gains[0].includes(`+${xp} `));
+  assert.equal(S.gold, game(SEED, ['fighter', 'mage']).gold); assert.equal(S.tally.fights, 0); assert.ok(S.party.every(m => m.xp >= xp || m.level > 1)); assert.ok(Skills.leaveSkills(S)); assert.equal(S.stage, 'walk'); assert.equal(S.enc, null);
+  const bad = until(false, 'talk', ['fighter', 'mage'], { pack: DEAD }); assert.ok(!bad.r.cleared); assert.ok(Skills.leaveSkills(bad.S)); assert.equal(bad.S.stage, 'prep'); assert.equal(Saga.hardness(bad.S), 1); assert.ok(outlook(bad.r).includes('angry'));
+});
+
+test('nobody talks to a hound, or anybody out of a room that is guarded', () => {
+  const why = q => Skills.optionsAt(q.S).find(o => o.k === 'talk').why; assert.ok(why(atDoor(['fighter'], { pack: ['hound', 'hound'] }))); assert.ok(why(atDoor(['fighter'], { kind: 'vault' }))); assert.equal(why(atDoor(['fighter'], { pack: DEAD })), '');
+  const q = atDoor(['fighter'], { pack: ['hound', 'hound'] }); Skills.ponder(q.S); assert.equal(Skills.attempt(q.S, 'talk'), false); assert.equal(q.r.tried, undefined);
+});
+
+test('each skill changes the fight as it says', () => {
+  const plain = battle(atDoor(['fighter'], { pack: DEAD }).S), count = (F, k) => F.foes.filter(f => f[k]).length; assert.equal(plain.foes.length, 8); assert.equal(count(plain, 'prone') + count(plain, 'stuck') + count(plain, 'turned'), 0);
+  const F = Object.fromEntries([['door', 'fighter'], ['oath', 'paladin'], ['snare', 'ranger'], ['prayer', 'cleric'], ['marks', 'mage'], ['sneak', 'thief']].map(([k, c]) => { const q = until(true, k, [c], { pack: DEAD }); Skills.leaveSkills(q.S); assert.ok(outlook(q.r)); return [k, battle(q.S)]; }));
+  assert.equal(count(F.door, 'prone'), 4); assert.equal(count(F.oath, 'turned'), 4); assert.equal(count(F.snare, 'stuck'), 4); assert.equal(F.prayer.foes.length, 6);
+  assert.equal(F.marks.foes[0].ac, plain.foes[0].ac + 2); assert.ok(F.marks.foes[0].sv < plain.foes[0].sv); assert.ok(F.sneak.heroes.every(h => h.hidden)); for (const k in F) assert.equal(play(F[k]).over !== undefined, true);
+  for (const [k, c] of [['door', 'fighter'], ['sneak', 'thief']]) { const q = until(false, k, [c], { pack: DEAD }); Skills.leaveSkills(q.S); const B = battle(q.S); assert.equal(count(B, 'prone'), 0); assert.ok(!B.heroes[0].hidden); }
+});
+
+test('a prayer always leaves somebody to fight', () => {
+  for (let n = 1; n < 12; n++) { const r = { pack: Array(n).fill(DEAD[0]) }; assert.ok(restless(r) < n); assert.equal(restless(r) > 0, n > 1); }
+});
+
+test('there is one attempt for a room, and each skill comes back with a rest', () => {
+  const { S, r } = until(false, 'door', ['fighter', 'thief'], { pack: DEAD }); assert.equal(Skills.attempt(S, 'sneak'), false, 'one roll at a time'); Skills.leaveSkills(S); Skills.ponder(S); assert.equal(Skills.attempt(S, 'sneak'), false, 'one attempt for the room'); Skills.leaveSkills(S);
+  delete r.tried; Skills.ponder(S); assert.equal(Skills.attempt(S, 'door'), false, 'used up'); assert.ok(Skills.optionsAt(S).find(o => o.k === 'door').why.includes('rest')); assert.ok(Skills.optionsAt(S).find(o => o.k === 'sneak').why === '');
+  Skills.leaveSkills(S); S.stage = 'camp'; assert.ok(Saga.camp(S, 'rest')); assert.deepEqual(S.party[0].did, {}); S.stage = 'prep'; Skills.ponder(S); assert.ok(Skills.attempt(S, 'door'));
+});
+
+test('two of one class have two attempts between them, but only the best talker talks', () => {
+  const { S, r } = until(false, 'door', ['fighter', 'fighter'], { pack: DEAD }), one = S.talk.who; Skills.leaveSkills(S); delete r.tried; Skills.ponder(S); assert.ok(Skills.attempt(S, 'door')); assert.notEqual(S.talk.who, one);
+  const q = until(false, 'talk', ['fighter', 'fighter'], { pack: DEAD }); Skills.leaveSkills(q.S); delete q.r.tried; assert.ok(Skills.optionsAt(q.S).find(o => o.k === 'talk').why);
+});
+
+test('a game saved on the screen of the skills comes back to it, before and after the roll', () => {
+  const q = atDoor(['fighter', 'thief'], { pack: DEAD }); Skills.ponder(q.S); assert.equal(Saga.load(JSON.stringify(q.S)).stage, 'skills');
+  const a = copy(q.S), b = copy(q.S); Skills.attempt(a, 'door'); Skills.attempt(b, 'door'); assert.deepEqual(a, b, 'loading does not roll again'); const c = Saga.load(JSON.stringify(a)); assert.equal(c.talk.said, a.talk.said); assert.ok(Skills.leaveSkills(c));
+});
+
+test('the screen of the skills can be read, clicked and played with the keys', () => {
+  for (const p of [['fighter', 'paladin', 'ranger', 'cleric'], ['thief', 'mage', 'cleric', 'fighter'], ['fighter+mage', 'cleric+thief', 'ranger+cleric', 'paladin']]) {
+    const { S, G, r } = atDoor(p, { pack: DEAD }); assert.ok(draw(G).includes('Use a skill')); apart(); Skills.ponder(S); assert.ok(draw(G).includes('Talk') || draw(G).includes('talks')); apart(); const n = Skills.optionsAt(S).length; assert.ok(ui.hot.filter(b => b.tipKey?.skill).length === n);
+    assert.ok(key(G, '2')); assert.ok(r.tried); for (let i = 0; i < 40 && !draw(G).includes('Go on'); i++); assert.ok(S.talk.said); draw(G); apart(); key(G, 'Escape'); if (S.stage === 'skills') key(G, 'Escape'); assert.equal(S.stage, 'prep'); draw(G); apart();
+  }
+  for (const k in SKILLS) assert.ok(tw(SKILLS[k].d) <= 382, `${k} runs out of its row`);
+  for (const k in SKILLS) for (const ok of [true, false]) { const q = until(ok, k, [SKILLS[k].cls || 'fighter'], { pack: DEAD }); draw(q.G); draw(q.G); apart(); Skills.leaveSkills(q.S); if (q.S.stage === 'prep') { draw(q.G); apart(); } }
+});
+
+// ---------- arrows, bolts, stones and knives
+
+/** A fight of one class with one weapon, against a single enemy that does not die. */
+function duel(cls, wep) {
+  const { S } = atDoor([cls], { pack: DEAD }); S.party[0].wep = wep; const F = battle(S), u = F.heroes[0]; F.props = {}; F.surf = {}; for (const r of F.h) r.fill(0); const t = F.foes[0]; for (const f of [...F.foes]) if (f !== t) { f.dead = 1; f.x = f.y = 0; }
+  Object.assign(u, { x: 4, y: 4 }); Object.assign(t, { x: 8, y: 4, hp: 5000, max: 5000 }); return { S, F, u, t };
+}
+const again = u => { u.acted = 0; u.cd = {}; };
+
+test('every weapon that shoots or is thrown has a supply, and something to fight with when it is gone', () => {
+  for (const c of ALL) for (const w of [...CHOICE[c], ...RARE[c]]) { const { S, F, u } = duel(c, w), Q = Saga.stockOf(S.party[0]); if (!armsOf(c, w).far) { assert.equal(Q, null); continue; }
+    assert.ok(Q.n >= 4 && Q.left === Q.n && Q.ammo, `${c} ${w}`); assert.equal(u.shots, Q.n); u.shots = 0; const b = basicOf(u); assert.equal(F.blocked(u, b), '', `${c} with ${w} has nothing to do`); }
+});
+
+test('each shot is counted, and with none left the weapon says so', () => {
+  const { F, u, t } = duel('ranger', 'bow'), b = basicOf(u), n = shotsOf(u, b); assert.ok(n > 0); assert.ok(F.use(u, b, t.x, t.y)); assert.equal(u.shots, n - 1);
+  while (u.shots) { again(u); u.hidden = 0; assert.ok(F.use(u, b, t.x, t.y)); } again(u); assert.equal(F.blocked(u, b), 'No arrows left'); assert.equal(F.use(u, b, t.x, t.y), false); assert.notEqual(basicOf(u), b);
+});
+
+test('two darts leave the hand at once, and the last one goes alone', () => {
+  const c = ALL.find(k => [...CHOICE[k], ...RARE[k]].includes('darts')), { F, u, t } = duel(c, 'darts'), b = u.bar.find(k => shotsOf(u, k) !== undefined), n = u.shots; assert.equal(F.forecast(u, b, t.x, t.y).hits[0].times, 2); assert.ok(F.use(u, b, t.x, t.y)); assert.equal(u.shots, n - 2);
+  again(u); u.shots = 1; assert.equal(F.forecast(u, b, t.x, t.y).hits[0].times, undefined); assert.ok(F.use(u, b, t.x, t.y)); assert.equal(u.shots, 0);
+});
+
+test('half of what was used is found again after a fight, and a rest brings back the remainder', () => {
+  const { S, F, u } = duel('ranger', 'bow'), n = u.shots; u.shots = n - 5; Saga.won(S, F); assert.equal(Saga.stockOf(S.party[0]).left, n - 3); S.party[0].shot = n; assert.equal(Saga.shortOf(S).length, 1);
+  const T = copy(S); T.stage = 'camp'; Saga.camp(T, 'rest'); assert.equal(Saga.stockOf(T.party[0]).left, n); S.stage = 'town'; assert.ok(Saga.sleep(S)); assert.equal(Saga.stockOf(S.party[0]).left, n);
+});
+
+test('games and fights from before supplies were counted go on without running out', () => {
+  const S = game(SEED, ['ranger']); delete S.party[0].shot; delete S.party[0].did; const T = Saga.load(JSON.stringify(S)); assert.equal(Saga.stockOf(T.party[0]).left, WEAPONS[T.party[0].wep || 'bow'].carry); T.party[0].hp = 1; Market.settle(T);
+  const { S: Q, F, u, t } = duel('ranger', 'bow'), b = basicOf(u); delete u.shots; delete u.quiver; for (let i = 0; i < 30; i++) { again(u); assert.ok(F.use(u, b, t.x, t.y)); } Saga.won(Q, F); assert.ok(!Q.party[0].shot);
+});

@@ -2,7 +2,7 @@
 import { GEAR } from './rules.js';
 import { ABILITIES, ABILITY_NAME, CLASSES, RACES, traitsOf, leaningOf } from './party.js';
 import { TALENTS } from './talents.js';
-import { full, handles, called, kindOf, castersOf, wearyOf, sleep } from './saga.js';
+import { full, handles, called, kindOf, wearyOf, shortOf, sleep } from './saga.js';
 import { person as picture } from './art-people.js';
 import { WEAPONS, weaponOf } from './weapons.js';
 import { LEVELS, GOALS } from './story.js';
@@ -284,7 +284,7 @@ const PERSONS = {
 };
 const PLACES = {
   forge: { n: "Bastien's forge", d: 'Improve weapons and armour, or get another weapon.' },
-  inn: { n: 'The inn', d: 'Hire people to come along, or sleep, to have all spells and prayers again.' },
+  inn: { n: 'The inn', d: 'Hire people to come along, or sleep, to have all spells, prayers and arrows again.' },
   shop: { n: "Pell's shop", d: 'Healing potions, and things that others brought back. Pell also buys.' },
   school: { n: 'The schoolhouse', d: 'Perpetua Lisle keeps the burial book, and knows the old stories.' },
   chapel: { n: 'The chapel', d: 'Brother Anselm heals the wounded, and gives a blessing for the next fight.' },
@@ -660,9 +660,9 @@ function innkeeper(G) {
   rect(bx - 5, by - 1, 11, 1, '#96602a'); rect(bx - 4, by - 6, 9, 4, '#e0a840'); rect(bx - 2, by - 8, 5, 2, '#e0a840'); rect(bx, by - 10, 1, 2, '#f0d080');
   rect(bx - 3, by - 6, 2, 3, '#fff0b0'); rect(bx + 3, by - 6, 2, 4, '#96602a');
   if (hasNews(G.S, 'innkeeper')) newsSign(x, 44);
-  button(2, 34, 66, 98, () => speak(G, 'innkeeper'), { talk: 'innkeeper' }); const bed = castersOf(G.S).length;
-  talkButton(G, 0, bed ? 96 : 110, 70, 'innkeeper', 'Talk to Joss');
-  if (bed) { wideButton(0, 115, 70, 'Sleep here', () => { SFX.heal(); G.act(sleep); slept = ui.now; }, true, 18); ui.hot.at(-1).tipKey = { sleep: 1 }; }
+  button(2, 34, 66, 98, () => speak(G, 'innkeeper'), { talk: 'innkeeper' });
+  talkButton(G, 0, 96, 70, 'innkeeper', 'Talk to Joss');
+  wideButton(0, 115, 70, 'Sleep here', () => { SFX.heal(); G.act(sleep); slept = ui.now; }, true, 18); ui.hot.at(-1).tipKey = { sleep: 1 };
 }
 /** A row of boards for a floor or a wall. */
 const boards = (p, x, y, w, h, base, size = 9) => {
@@ -871,7 +871,7 @@ const INSIDE = {
     const all = [...L, ...S.party]; if (!all.some(m => m.id === picked)) picked = (L.find(m => !Shop.whyHire(S, m.id)) || L[0] || S.party[0]).id;
     const free = Shop.MOST - S.party.length, m = all.find(q => q.id === picked), mine = S.party.includes(m), n = L.length,
       gap = Math.min(78, (W - 4 - COUNTER) / Math.max(1, n)), middle = (W - 4 + COUNTER) / 2;
-    top(G, 'The inn', t - slept < 6000 ? 'Everybody has slept. All spells and prayers are ready again.' : free ? `Choose somebody, then "Hire". There is room for ${['', 'one', 'two', 'three'][free]} more.`
+    top(G, 'The inn', t - slept < 6000 ? 'Everybody has slept. Spells, prayers, skills and quivers are ready again.' : free ? `Choose somebody, then "Hire". There is room for ${['', 'one', 'two', 'three'][free]} more.`
       : 'The party is full. Choose somebody below to let them go.');
     L.forEach((q, i) => {
       const x = Math.round(middle + (i - (n - 1) / 2) * gap), on = picked === q.id, h = ui.tip?.hire === q.id, F = figure(q, x > middle);
@@ -986,7 +986,7 @@ const INSIDE = {
       const x = 408 + (i % 2) * 34 - (i > 1 ? 16 : 0), y = 196 + (i > 1 ? 18 : 0); shadow(x, y, 18);
       stand(figure(m, true), x, y - Math.floor(t / 600 + i) % 2, 1);
     });
-    top(G, 'The abbey gate', wearyOf(S).length ? 'Some spells or prayers are used up. A night at the inn brings them back.' : open.length > 1 ? 'Choose how far down to begin. Every level reached before is open.' : free
+    top(G, 'The abbey gate', wearyOf(S).length ? 'Some spells or prayers are used up. A night at the inn brings them back.' : shortOf(S).length ? 'Somebody has little left to shoot or throw. A night at the inn changes that.' : open.length > 1 ? 'Choose how far down to begin. Every level reached before is open.' : free
       ? `There is room for ${['', 'one', 'two', 'three'][free]} more, and the inn is open. Go down anyway?`
         : 'The door is open. Go down when everybody is ready.');
     if (!open.includes(picked)) picked = open.at(-1);

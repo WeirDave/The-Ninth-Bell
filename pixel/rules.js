@@ -58,8 +58,8 @@ export const castsOf = (L, k, extra = 0) => ABIL[k].uses * Math.max(1, L.filter(
 export const usesOf = (k, spells, finds, tal) => (ABIL[k].sp ? castsOf(spells, k, finds.reduce((n, f) => n + (GEAR[f].all || 0), 0)) : ABIL[k].uses) + [...finds.map(f => GEAR[f]), ...tal.map(t => TALENTS[t])].reduce((n, g) => n + (g.more?.[k] || 0), 0);
 export const DEFAULT_SPELLS = ['missile', 'grease', 'web', 'fireball'];
 const BASIC = { brannoc: 'sword', wren: 'bow', isaude: 'mace', corvin: 'ember' };
-/** What a click on an enemy does. While a crossbow is being loaded, that is the weapon beside it. */
-export const basicOf = u => { const b = u.bar?.[0] || BASIC[u.kind]; return u.arms && u.cd?.[b] && armed(u.bar[1]) ? u.bar[1] : b; };
+/** What a click on an enemy does. While a crossbow is being loaded, or when there is nothing left to shoot, that is the weapon beside it. */
+export const basicOf = u => { const b = u.bar?.[0] || BASIC[u.kind], n = u.bar?.[1]; return u.arms && (u.cd?.[b] || shotsOf(u, b) === 0) && (armed(n) || n === 'dagger') ? n : b; };
 /** What each class can do in a fight before it has learned anything. A mage's spells come after these. */
 export const KIT = Object.fromEntries(Object.keys(CHOICE).map(c => [c, kitOf(c)]));
 const HEROES = {
@@ -72,6 +72,8 @@ export { FOES };
 export const HEROHP = k => HEROES[k].hp;
 /** The weapon that an action is done with, or undefined. Runs from versions 2.0 and 2.1 have no `arms`, and none of this applies to them. */
 const weaponIn = (u, ab) => u.arms && (ab === 'dagger' || ab === 'whirl' ? armed(u.arms.near) : ab === 'pin' || ab === 'volley' ? armed(u.arms.far) : armed(ab));
+/** How many shots or throws are left for an action, or undefined if it needs none. A fight saved before version 3.40.0 does not count them. */
+export const shotsOf = (u, ab) => u.shots !== undefined && weaponIn(u, ab)?.range ? u.shots : undefined;
 const isNear = ab => !!armed(ab)?.near;
 export const reachOf = (u, ab) => ab === 'whirl' ? 1 : weaponIn(u, ab)?.reach || 1;
 export const rangeOf = (u, ab) => weaponIn(u, ab)?.range || ABIL[ab].range;
@@ -267,7 +269,7 @@ export class Fight {
   area(c, rad) { const L = []; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (Math.hypot(x - c.x, y - c.y) <= rad && this.props[[x, y]] !== 'pillar') L.push([x, y]); return L; }
   ray(a, c) { const n = Math.max(Math.abs(c.x - a.x), Math.abs(c.y - a.y)), L = []; if (!n) return L; for (let i = 1; i <= ABIL.bolt.range; i++) { const x = Math.round(a.x + (c.x - a.x) * i / n), y = Math.round(a.y + (c.y - a.y) * i / n); if (!inside(x, y) || this.props[[x, y]] === 'pillar') break; L.push([x, y]); } return L; }
   /** Why an ability cannot be used at all just now, or ''. */
-  blocked(u, ab) { const A = ABIL[ab]; return u.down ? 'Down' : u.held ? 'Paralysed' : u.acted ? 'Already acted' : u.uses?.[ab] === 0 ? 'Used up' : ab === 'potion' && !this.potions ? 'No potions' : u.cd?.[ab] ? `Ready in ${u.cd[ab]} round${u.cd[ab] > 1 ? 's' : ''}` : ab === 'hide' && !this.knows(u, 'dusk') && !this.shelter(u.x, u.y) ? 'Must be beside cover' : A ? '' : 'Unknown'; }
+  blocked(u, ab) { const A = ABIL[ab]; return u.down ? 'Down' : u.held ? 'Paralysed' : u.acted ? 'Already acted' : u.uses?.[ab] === 0 ? 'Used up' : shotsOf(u, ab) === 0 ? `No ${weaponIn(u, ab).ammo} left` : ab === 'potion' && !this.potions ? 'No potions' : u.cd?.[ab] ? `Ready in ${u.cd[ab]} round${u.cd[ab] > 1 ? 's' : ''}` : ab === 'hide' && !this.knows(u, 'dusk') && !this.shelter(u.x, u.y) ? 'Must be beside cover' : A ? '' : 'Unknown'; }
   /** What using `ab` on a square would do. `from` asks the same question from another square. */
   forecast(u, ab, x, y, from) {
     const A = ABIL[ab], me = from ? { ...u, ...from } : u, c = { x, y }, F = { ok: false, why: '', tiles: [], hits: [], notes: [] }, no = s => { F.why = s; return F; }; const b = this.blocked(u, ab); if (b) return no(b);
@@ -285,7 +287,7 @@ export class Fight {
     if (far(me, c) > rangeOf(u, ab) + .3) return no('Out of range'); if (!this.sees(me, c)) return no('Cannot see it');
     if (A.t === 'enemy' || A.t === 'burn') {
       if (A.t === 'burn' && (!t || t.side === u.side)) { const s = this.surf[c.x + ',' + c.y]; if (this.props[[x, y]] === 'barrel') { F.ok = true; F.tiles = this.area(c, 1.5); for (const [i, j] of F.tiles) { const q = this.at(i, j); if (q && !q.down) F.hits.push({ id: q.id, p: 100 - q.sv, lo: 3, hi: 18, avg: 10, ally: q.side === u.side }); } return F; } if (s && s.k !== 'fire') { F.ok = true; F.tiles = this.spread([[x, y]]); for (const [i, j] of F.tiles) { const q = this.at(i, j); const k = this.tamed ? 2 : 1; if (q && !q.down && !(k > 1 && q.side === 'hero')) F.hits.push({ id: q.id, p: 100, lo: 2 * k, hi: 12 * k, ally: q.side === u.side }); } return F; } return no('Nothing to burn'); }
-      if (!t || t.side === u.side) return no('Pick an enemy'); F.ok = true; if (ab === 'mark') { F.hits.push({ id: t.id, good: 1 }); return F; } if (ab === 'missile') { const n = this.knows(u, 'bolts') ? 5 : 3; F.hits.push({ id: t.id, p: 100, lo: 2 * n, hi: 5 * n }); return F; } const o = this.odds(u, t, ab, { from: me }); const k = this.stab(u, t, false, ab === 'dagger' ? '' : ab); F.notes = o.notes; F.hits.push({ ...swing(t, k), p: o.p, k }); if (weaponIn(u, ab)?.throws) { F.notes = [...o.notes, ['Thrown twice', 0]]; F.hits[0].times = 2; } return F;
+      if (!t || t.side === u.side) return no('Pick an enemy'); F.ok = true; if (ab === 'mark') { F.hits.push({ id: t.id, good: 1 }); return F; } if (ab === 'missile') { const n = this.knows(u, 'bolts') ? 5 : 3; F.hits.push({ id: t.id, p: 100, lo: 2 * n, hi: 5 * n }); return F; } const o = this.odds(u, t, ab, { from: me }); const k = this.stab(u, t, false, ab === 'dagger' ? '' : ab); F.notes = o.notes; F.hits.push({ ...swing(t, k), p: o.p, k }); if (weaponIn(u, ab)?.throws && shotsOf(u, ab) !== 1) { F.notes = [...o.notes, ['Thrown twice', 0]]; F.hits[0].times = 2; } return F;
     }
     if (A.t === 'ally' || A.t === 'other') { if (!t || t.side !== u.side) return no('Pick an ally'); if (A.t === 'other' && (t === u || t.down)) return no('Pick someone else'); if (ab !== 'haste' && t.hp >= t.max) return no('Not hurt'); F.ok = true; F.heal = ab !== 'haste'; F.hits.push({ id: t.id, good: 1 }); return F; }
     if (A.t === 'line') { const L = this.ray(me, c); if (!L.length) return no('Pick a direction'); burst(L); F.ok = true; return F; }
@@ -325,6 +327,8 @@ export class Fight {
     if (t.burst) { const L = this.area(t, 1.5); this.emit('boom', { x: t.x, y: t.y, rad: 1.6 }); for (const p of L) { const q = this.at(...p); if (q && q !== t && !q.down) this.hurt(q, t.burst, 'fire'); } this.ignite(L); }
   }
   strike(a, t, ab, o = {}) {
+    // Every shot is counted here, also those of a Volley and of somebody who was ready.
+    if (a.side === 'hero' && shotsOf(a, ab) !== undefined) { if (!a.shots) return false; a.shots--; }
     const O = this.odds(a, t, ab, o), melee = a.side === 'foe' ? !a.range : ABIL[ab].melee, W = a.side === 'hero' && weaponIn(a, ab); let k = a.side === 'foe' ? 1 : this.stab(a, t, O.flank, ab), hit = this.pct(O.p); if (hit && W?.keen && k < 2 && this.pct(W.keen)) k = 2; const fake = hit && t.images > 0; a.hidden = 0; if (a.side === 'hero') a.first = 1; if (fake) { t.images--; hit = false; }
     this.emit(melee ? 'melee' : 'shot', { u: a.id, t: t.id, to: [t.x, t.y], hit, kind: ab === 'ember' ? 'ember' : a.side === 'foe' && a.shot || W?.shot || 'arrow', k }); if (!hit) { this.emit('txt', { t: t.id, s: fake ? 'Only an image' : 'Miss', c: 'dim' });
       if (a.side === 'foe' && melee && this.knows(t, 'riposte') && t.struck !== this.round && !t.held && !this.over) { t.struck = this.round; this.emit('txt', { t: t.id, s: 'Riposte!', c: 'good' }); this.strike(t, a, t.arms?.near || 'sword', { react: 1 }); } return false; }

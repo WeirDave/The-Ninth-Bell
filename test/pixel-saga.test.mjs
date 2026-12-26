@@ -66,7 +66,7 @@ test('spells and prayers that were used stay used up in the next fight, until a 
 });
 test('a night at the inn lets mages choose spells, and heals nobody', () => {
   const S = game(SEED, ['fighter', 'thief+mage']); S.party[0].hp = 3; assert.ok(Saga.sleep(S)); assert.equal(S.stage, 'spells'); assert.equal(S.party[0].hp, 3); assert.ok(Saga.wake(S)); assert.equal(S.stage, 'town');
-  assert.equal(Saga.wake(S), false); assert.equal(Saga.sleep(game(SEED, ['fighter'])), false); Saga.descend(S, 1); assert.equal(Saga.sleep(S), false, 'not in the halls');
+  assert.equal(Saga.wake(S), false); { const T = game(SEED, ['fighter']); assert.ok(Saga.sleep(T)); assert.equal(T.stage, 'town', 'nobody has spells to choose'); } Saga.descend(S, 1); assert.equal(Saga.sleep(S), false, 'not in the halls');
 });
 test('a thing in the halls is used once, unless the party may come back to it', () => {
   const S = game(SEED, ['mage', 'thief']); Saga.descend(S, 1); const L = S.levels[1], c = L.things.find(t => t.k === 'chest'), g = S.gold; Saga.meet(S, c.id); assert.ok(S.gold > g); assert.equal(Saga.meet(S, c.id), false);

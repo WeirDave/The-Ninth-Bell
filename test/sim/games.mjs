@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { SPELLBOOK } from '../../pixel/rules.js';
 import * as Saga from '../../pixel/saga.js';
 import * as Market from '../../pixel/market.js';
-import * as Thief from '../../pixel/thief.js'; import { nextGuess } from '../../pixel/locks.js';
+import * as Thief from '../../pixel/thief.js'; import * as Skills from '../../pixel/skills.js'; import { nextGuess } from '../../pixel/locks.js';
 import { makeMember, rollFor, CLASSES, RACES } from '../../pixel/party.js';
 import { isA } from '../../pixel/classes.js';
 import { optionsOf, talkOf, endingOf, ENDINGS } from '../../pixel/story.js';
@@ -40,7 +40,7 @@ export function town(S) {
 }
 /** Plays a whole game with a fixed order of walking: every thing, then every room, then down. */
 function campaign(seed, classes, tries = 8) {
-  const r = rnd(seed * 7 + 1), S = game(seed, classes, -110), log = { fights: 0, lost: 0, chests: 0, hoards: 0, hard: {} };
+  const r = rnd(seed * 7 + 1), S = game(seed, classes, -110), log = { talked: 0, low: 0, fights: 0, lost: 0, chests: 0, hoards: 0, hard: {} };
   for (let d = 1; d <= Saga.DEEPEST; d++) {
     town(S);
     Saga.descend(S, d); const L = S.levels[d];
@@ -49,9 +49,10 @@ function campaign(seed, classes, tries = 8) {
     for (const R of [...L.rooms].sort((a, b) => (a.kind === 'boss') - (b.kind === 'boss'))) {
       if (R.cleared) continue; if (S.party.reduce((n, m) => n + m.hp / Saga.maxOf(m), 0) < S.party.length * .6) { Saga.toTown(S); town(S); Saga.descend(S, d); }
       Saga.meetRoom(S, R.id, 0); settle(S, r); assert.equal(S.stage, 'prep');
+      if (r() < .5) { Skills.ponder(S); const O = Skills.optionsAt(S).filter(o => !o.why); if (O.length) assert.ok(Skills.attempt(S, O[Math.floor(r() * O.length)].k)); Skills.leaveSkills(S); if (R.cleared) { log.talked++; assert.equal(S.stage, 'walk'); continue; } }
       for (const m of S.party) if (isA(m, 'mage')) m.spells = ['missile', 'fireball', 'web', 'mirror', 'haste'].filter(k => SPELLBOOK.includes(k)).slice(0, Saga.slots(m));
       for (let t = 0; ; t++) {
-        S.stage = 'fight'; const F = Saga.battle(S); play(F); log.fights++; if (F.over === 'won') { Saga.won(S, F); break; }
+        S.stage = 'fight'; log.low += Saga.shortOf(S).length; const F = Saga.battle(S); play(F); log.fights++; if (F.over === 'won') { Saga.won(S, F); break; }
         log.lost++; log.hard[d] = (log.hard[d] || 0) + 1; Saga.lose(S); if (t >= tries) return { S, log, end: d };
         // Beaten: home, bandages, whatever healing the gold buys, and back to the same room.
         assert.ok(Saga.carried(S)); town(S); Saga.descend(S, d); Saga.meetRoom(S, R.id, 0); settle(S, r); assert.equal(S.stage, 'prep');
@@ -70,7 +71,7 @@ export const playGames = part => test(`whole games can be finished by any party,
   for (const [i, p] of P.entries()) { if (i % 3 !== part - 1) continue;
     const N = 2, out = Array.from({ length: N }, (_, k) => campaign(SEED * 100 + i * 10 + k, p)), done = out.filter(o => o.end === 7), sum = k => out.reduce((n, o) => n + (typeof k === 'function' ? k(o) : o.log[k]), 0), hard = {};
     for (const o of out) { for (const d in o.log.hard) hard[d] = (hard[d] || 0) + o.log.hard[d]; } for (const o of done) { const e = endingOf(o.S); assert.ok(ENDINGS[e]); ends[e] = (ends[e] || 0) + 1; assert.ok(Saga.load(JSON.stringify(o.S))); }
-    t.diagnostic(`${p.join(' ')}: finished ${done.length} of ${N}, ${sum('fights')} fights, ${sum('lost')} lost, ${sum('chests')} chests, ${sum('hoards')} behind hidden doors, by level ${JSON.stringify(hard)}, levels ${done.map(o => o.S.party[0].level)}, gold ${done.map(o => o.S.gold)}`);
+    t.diagnostic(`${p.join(' ')}: finished ${done.length} of ${N}, ${sum('fights')} fights, ${sum('lost')} lost, ${sum('talked')} rooms talked round, ${sum('low')} times low on shots, ${sum('chests')} chests, ${sum('hoards')} behind hidden doors, by level ${JSON.stringify(hard)}, levels ${done.map(o => o.S.party[0].level)}, gold ${done.map(o => o.S.gold)}`);
   }
   t.diagnostic('endings ' + JSON.stringify(ends)); assert.ok(Object.values(ends).reduce((n, k) => n + k, 0) >= 5, 'most games can be finished');
 });

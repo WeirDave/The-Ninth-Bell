@@ -174,7 +174,7 @@ export function trade(S, id, k) {
   const m = member(S, id);
   if (!m || !mayTrade(m) || !CHOICE[m.cls].includes(k) || k === weaponOf(m)) return false;
   // The smith's work goes over to the new weapon.
-  m.wep = k; m.traded = 1;
+  m.wep = k; m.traded = 1; m.shot = 0;
   return true;
 }
 export const choiceOf = m => CHOICE[m.cls];
@@ -188,7 +188,7 @@ export const raritiesFor = (S, m) => { const own = weaponOf(m); return rarities(
 /** Sells somebody a rarer weapon in place of the one they have, on any visit. The smith's work goes over to it. */
 export function buyWeapon(S, id, k) {
   const m = member(S, id); if (!m || isDead(m) || !raritiesFor(S, m).includes(k) || S.gold < WEAPONS[k].cost) return false;
-  S.gold -= WEAPONS[k].cost; m.wep = k; return true;
+  S.gold -= WEAPONS[k].cost; m.wep = k; m.shot = 0; return true;
 }
 
 // ---------- the gate, and what to do next

@@ -1,7 +1,8 @@
 // The page about one person: who they are, what they wear and carry, and everything that the party has found. Opened with a click on a portrait.
 import { ABIL, GEAR, placeOf, PLACES } from './rules.js';
 import { ABILITIES, ABILITY_NAME, ABILITY_USE, CLASSES } from './party.js';
-import { full, handles, called, calledWhole, fits, numberOf, plusAt, castsLeft } from './saga.js';
+import { full, handles, called, calledWhole, fits, numberOf, plusAt, castsLeft, stockOf } from './saga.js';
+import { SKILLS } from './approach.js';
 import { WEAPONS, weaponOf } from './weapons.js';
 import { W, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, ui, inBox, button, wash, touch, short } from './draw.js';
 import { figure, stand, drawParty, whoIs } from './talk.js';
@@ -91,7 +92,8 @@ function about(S, m, tip, fight) {
     return [PLACE_NAME[tip.place], 'Nothing here yet.', DIM];
   }
   if (fight) return ['Nothing can be exchanged during a fight.', touch ? 'Tap anything to read what it is.' : 'Point at anything to read what it is.'];
-  const L = castsLeft(m); if (L.some(q => q.left < q.n)) return ['Spells and prayers that are left until the next rest', L.map(q => `${ABIL[q.k].n} ${q.left} of ${q.n}`).join(', ') + '.', OR];
+  const Q = stockOf(m), A = [...castsLeft(m).map(q => ({ ...q, s: ABIL[q.k].n })), ...(Q ? [{ ...Q, s: Q.ammo[0].toUpperCase() + Q.ammo.slice(1) }] : [])].map(q => [q.left < q.n, `${q.s} ${q.left} of ${q.n}`]), D = Object.keys(m.did || {}).map(k => [true, `${SKILLS[k].s} used`]);
+  if ([...A, ...D].some(q => q[0])) return ['What is left until the next rest', [...A, ...D].map(q => q[1]).join(', ') + '.', OR];
   return [touch ? 'Tap anything to read what it is.' : 'Point at anything to read what it is.', `${touch ? 'Tap something on the right twice' : 'Click something on the right'} to put it on, or something that is worn to put it in the bag.`];
 }
 /** Escape and C close the page, and the arrows turn to the next person. True if the key was used. */

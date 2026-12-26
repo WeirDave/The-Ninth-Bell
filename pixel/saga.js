@@ -7,6 +7,7 @@ import { stats, grant, recruits, guessLeaning, leaningOf, slots, wears } from '.
 import { isA } from './classes.js';
 import { makeLevel, place, doorIn } from './dungeon.js';
 import { makeLock } from './locks.js';
+import { prepare } from './approach.js';
 import { NOTES, LEVELS, deal, bossAt, talkOf, arrive, endingOf } from './story.js';
 
 /** How many events and notes each level has room for. dungeon.js counts the same way. */
@@ -52,7 +53,7 @@ export function handles(m, k = weaponOf(m)) {
   const [n, q, p] = diceOf(u, k), again = W.throws ? diceOf(u, k, null, true) : null, half = ([a, b, c]) => a * (b + 1) / 2 + c;
   return {
     n: W.n, d: W.d, dmg: written([n, q, p]) + (again ? `, ${written(again)}` : ''), mean: half([n, q, p]) + (again ? half(again) : 0), thac0: F.thac0 - F.hit - (W.hit || 0), ac: F.ac, mv: F.mv,
-    where: W.near ? W.reach ? `Up to ${W.reach > 2 ? 'three' : 'two'} squares away` : 'Beside you' : `Up to ${W.range} squares away`, every: W.cd ? 'Every second round' : '', side: side && { n: armed(side).n, dmg: written(diceOf(u, side)) },
+    where: W.near ? W.reach ? `Up to ${W.reach > 2 ? 'three' : 'two'} squares away` : 'Beside you' : `Up to ${W.range} squares away`, every: [W.cd && 'Every second round', W.carry && `${W.carry} ${W.ammo}`].filter(Boolean).join(', '), side: side && { n: armed(side).n, dmg: written(diceOf(u, side)) },
   };
 }
 /** The name of a weapon, and what kind it is if the name does not say so. */
@@ -161,20 +162,24 @@ export const growOf = S => (1 + .09 * Math.max(0, S.depth - 2)) * (.55 + .15 * M
 export const placesIn = (S, r, door) => place(r.floor, doorIn(r, door), r.pack, rng(S.seed + S.depth * 1000 + r.x * 77 + r.y * 7 + r.doors.indexOf(door)), r.doors.map(d => doorIn(r, d)));
 /** What is left of the enemies of a room that has beaten the party before. Without it a weak party without gold could be stuck for good. */
 export const wornOf = r => Math.max(.5, 1 - .15 * (r.worn || 0));
+/** How deep the enemies of the open room count as. Somebody may have warned them, or made them angry. */
+export const hardness = S => { const r = roomOf(S); return Math.max(0, S.depth - 1) + (S.next.dread || (r.tried?.k === 'talk' && !r.tried.ok) ? 1 : 0); };
+/** What a room full of enemies is worth, which decides gold and experience. */
+export const packWorth = r => r.pack.reduce((n, k) => n + (COST[k] || 12), 0);
 export function battle(S) {
   const r = roomOf(S), door = r.doors[S.enc.door] || r.doors[0];
   const party = S.party.map(m => {
     const F = full(m); return {
       kind: m.id, name: m.name, cls: m.cls, race: m.race, hp: Math.min(m.hp, F.max), max: F.max, ac: F.ac, thac0: F.thac0, sv: F.sv, mv: F.mv, hit: F.hit, plus: F.dmg, arc: F.arc, pow: F.pow,
-      pray: F.heal || 0, kit: kitOf(m.cls, m.wep), arms: armsOf(m.cls, m.wep), spells: m.spells.filter(k => SPELLBOOK.includes(k)).slice(0, slots(m)), tal: m.talents, finds: m.finds, spent: { ...m.spent },
+      pray: F.heal || 0, kit: kitOf(m.cls, m.wep), arms: armsOf(m.cls, m.wep), spells: m.spells.filter(k => SPELLBOOK.includes(k)).slice(0, slots(m)), tal: m.talents, finds: m.finds, spent: { ...m.spent }, ...(stockOf(m) ? { shots: stockOf(m).left, quiver: stockOf(m).left } : {}),
     };
   });
   const F = new Fight({
-    seed: S.enc.seed, depth: Math.max(0, S.depth - 1) + (S.next.dread ? 1 : 0), pack: r.pack, goal: r.goal, room: { ...r.floor, ...placesIn(S, r, door) }, risen: RISEN[S.levels[S.depth].area], grow: growOf(S) * wornOf(r),
+    seed: S.enc.seed, depth: hardness(S), pack: r.pack, goal: r.goal, room: { ...r.floor, ...placesIn(S, r, door) }, risen: RISEN[S.levels[S.depth].area], grow: growOf(S) * wornOf(r),
     party, potions: S.potions, blessed: S.next.blessed, casts: S.next.casts || 0,
   });
   // Only for the picture: which stone, and where there are doorways.
-  F.where = S.levels[S.depth].area; F.ways = r.doors.map(d => [d.x - r.x, d.y - r.y]); return F;
+  F.where = S.levels[S.depth].area; F.ways = r.doors.map(d => [d.x - r.x, d.y - r.y]); return prepare(F, r);
 }
 /** Enemies that have nothing to carry things in. */
 const BARE = ['hound', 'heap', 'cinder', 'slag'];
@@ -195,9 +200,11 @@ export function won(S, F) {
     const m = member(S, h.kind); m.hp = h.down ? Math.ceil(h.max * .3) : h.hp; if (h.down) S.tally.fell++; else mend(m, Math.ceil(h.max * .2)); m.fresh = [];
     // What the next fight was given on top goes first. A fight saved before version 3.38.0 has no `had`, and costs nothing.
     for (const k in h.had || {}) { const n = h.had[k] - h.uses[k] - (ABIL[k].sp ? S.next.casts || 0 : 0); if (n > 0) (m.spent ||= {})[k] = (m.spent[k] || 0) + n; }
+    // Half of what was shot or thrown is found again between the bones.
+    if (h.quiver) m.shot = (m.shot || 0) + Math.ceil((h.quiver - h.shots) / 2);
   }
   S.potions = F.potions; S.next = {}; S.fight = null; S.tally.fights++; S.tally.rounds += F.round; S.tally.foes += slain; const healed = S.party.reduce((n, m) => n + m.hp, 0) - had;
-  r.cleared = true; const worth = r.pack.reduce((n, k) => n + (COST[k] || 12), 0), crypt = r.kind === 'crypt';
+  r.cleared = true; const worth = packWorth(r), crypt = r.kind === 'crypt';
   // Some enemies carry nothing, and the others carry more for it, so that the average stays what the prices in Vessen were set for.
   const poor = crypt && S.paid !== 0 && dice(S) < .2, pay = poor ? 0 : Math.round((worth * 1.1 + S.depth * 4) * ((crypt ? .7 : .75) + dice(S) * (crypt ? 1 : .5))); S.gold += pay; if (r.kind === 'vault') hoard(S, r, worth);
   // Now and then there is less to find, but the party keeps all of it.
@@ -253,14 +260,17 @@ export function camp(S, k) { if (S.stage !== 'camp' || !CAMP[k]) return false; C
 /** Everything that somebody can use only so often between two rests: { k, n, left }. */
 export const castsLeft = m => [...new Set([...kitOf(m.cls, m.wep), ...m.spells.filter(k => SPELLBOOK.includes(k)).slice(0, slots(m)), ...m.talents.map(t => TALENTS[t].ab)])].filter(k => ABIL[k]?.uses)
   .map(k => { const n = usesOf(k, m.spells, m.finds, m.talents); return { k, n, left: Math.max(0, n - (m.spent?.[k] || 0)) }; });
-export const castersOf = S => S.party.filter(m => castsLeft(m).length);
-/** Whoever has used up something that only a rest brings back. */
+/** What somebody has to shoot or throw until the next rest, as { ammo, n, left }, or null. `m.shot` is how many are gone. */
+export function stockOf(m) { const k = armsOf(m.cls, m.wep).far, W = k && armed(k); return W ? { ammo: W.ammo, n: W.carry, left: Math.max(0, W.carry - (m.shot || 0)) } : null; }
+/** Whoever has only a third of it left, or less. */
+export const shortOf = S => S.party.filter(m => { const Q = stockOf(m); return Q && Q.left * 3 <= Q.n; });
+/** Whoever has used up a spell or a prayer, which only a rest brings back. */
 export const wearyOf = S => S.party.filter(m => castsLeft(m).some(q => q.left < q.n));
 /** Mages choose their spells when the party has rested, at a fire or at the inn, and at no other time. */
 export const magesOf = S => S.party.filter(m => isA(m, 'mage'));
-function rested(S) { for (const m of S.party) m.spent = {}; if (magesOf(S).length) S.stage = 'spells'; }
+function rested(S) { for (const m of S.party) { m.spent = {}; m.shot = 0; m.did = {}; } if (magesOf(S).length) S.stage = 'spells'; }
 /** A night at the inn. Wounds are left to the chapel. */
-export function sleep(S) { if (S.stage !== 'town' || !castersOf(S).length) return false; rested(S); return true; }
+export function sleep(S) { if (S.stage !== 'town') return false; rested(S); return true; }
 export function wake(S) { if (S.stage !== 'spells') return false; S.stage = S.depth ? 'walk' : 'town'; return true; }
 
 // ---------- talents
@@ -290,7 +300,7 @@ export function load(text) {
     flatten(S.fight); for (const L of Object.values(S.levels)) for (const r of L?.rooms || []) flatten(r.floor);
     // Before version 3.37.0 a fire could be used only once.
     for (const L of Object.values(S.levels)) for (const t of L?.things || []) if (t.k === 'camp') t.used = false;
-    if (S.stage === 'fight' && !S.fight) S.stage = 'prep'; if (['prep', 'reward', 'lost'].includes(S.stage) && !S.enc) S.stage = S.depth ? 'walk' : 'town';
+    if (S.stage === 'fight' && !S.fight) S.stage = 'prep'; if (['prep', 'skills', 'reward', 'lost'].includes(S.stage) && !S.enc) S.stage = S.depth ? 'walk' : 'town';
     if (['found', 'lock'].includes(S.stage) && !S.levels[S.depth]?.things.some(t => t.id === (S.talk?.found ?? S.talk?.lock))) { S.stage = S.depth ? 'walk' : 'town'; S.talk = null; } return S;
   } catch { return null; }
 }

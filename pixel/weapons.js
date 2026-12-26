@@ -6,6 +6,7 @@ import { PAIRS, partsOf, isPair } from './classes.js';
  * `bones` is more harm to skeletons, `plated` is steps to hit against armour class 4 or better, `fells` is the chance in a hundred to knock down,
  * `slows` halves what an enemy walks next, `crowded` is steps to hit beside an enemy, `throws` is how many are thrown at once, and `cd` is how long it
  * takes to be ready again. `light` weapons use Dexterity if it is better, `both` needs both hands, so there is no shield to bash with, and `shot` is the picture in the air.
+ * `carry` is how many shots or throws somebody has between two rests, and `ammo` what they are called.
  * `keen` is the chance in a hundred of double damage, `snares` that of holding an enemy where it stands, and `venom` poisons.
  * The ones with a `cost` are the rarer ones, which Bastien sells.
  * `d` is for choosing one, and `s` is what a fight says after "Strike an enemy beside you for 1d8+4."
@@ -24,12 +25,12 @@ export const WEAPONS = {
   club: { n: 'Club', near: 1, dice: [1, 6], hit: 1, slows: 1, d: 'Slows: whoever is hit walks only half as far in its next turn.', s: 'Halves its next move.' },
   staff: { n: 'Staff', near: 1, dice: [1, 6], ac: -1, both: 1, d: 'Turns blows aside: enemies hit 5% less often.' },
   dirk: { n: 'Dagger', near: 1, dice: [1, 4], hit: 3, mv: 1, light: 1, d: 'Sure and light. Whoever carries nothing heavier walks one square further.' },
-  bow: { n: 'Short Bow', range: 9, dice: [1, 8], d: 'Shoots nine squares, and is ready every round.' },
-  longbow: { n: 'Long Bow', range: 14, dice: [1, 10], crowded: -4, d: 'Shoots across any room. Hard to use with an enemy close by.', s: '20% harder with an enemy beside you.' },
-  crossbow: { n: 'Crossbow', range: 10, dice: [2, 8], dmg: 2, cd: 2, d: 'One terrible bolt, and then a round to load the next.', s: 'It takes a round to load again.' },
-  sling: { n: 'Sling', range: 9, dice: [1, 6], bones: 2, shot: 'stone', d: 'Throws stones nine squares. They break bones: 2 more damage to skeletons.', s: 'Skeletons take 2 more.' },
-  darts: { n: 'Darts', range: 5, dice: [1, 4], throws: 2, shot: 'dart', d: 'Two throws in every attack. Skill, Strength and improvements help only the first.', s: 'Then throw another for {less}.' },
-  knives: { n: 'Throwing Knives', range: 5, dice: [2, 4], shot: 'knife', d: 'Thrown up to five squares. Double damage when thrown from hiding.', s: 'Double from hiding.' },
+  bow: { n: 'Short Bow', carry: 12, ammo: 'arrows', range: 9, dice: [1, 8], d: 'Shoots nine squares, and is ready every round.' },
+  longbow: { n: 'Long Bow', carry: 12, ammo: 'arrows', range: 14, dice: [1, 10], crowded: -4, d: 'Shoots across any room. Hard to use with an enemy close by.', s: '20% harder with an enemy beside you.' },
+  crossbow: { n: 'Crossbow', carry: 8, ammo: 'bolts', range: 10, dice: [2, 8], dmg: 2, cd: 2, d: 'One terrible bolt, and then a round to load the next.', s: 'It takes a round to load again.' },
+  sling: { n: 'Sling', carry: 14, ammo: 'stones', range: 9, dice: [1, 6], bones: 2, shot: 'stone', d: 'Throws stones nine squares. They break bones: 2 more damage to skeletons.', s: 'Skeletons take 2 more.' },
+  darts: { n: 'Darts', carry: 16, ammo: 'darts', range: 5, dice: [1, 4], throws: 2, shot: 'dart', d: 'Two throws in every attack. Skill, Strength and improvements help only the first.', s: 'Then throw another for {less}.' },
+  knives: { n: 'Throwing Knives', carry: 8, ammo: 'knives', range: 5, dice: [2, 4], shot: 'knife', d: 'Thrown up to five squares. Double damage when thrown from hiding.', s: 'Double from hiding.' },
   bastard: { n: 'Bastard Sword', cost: 110, near: 1, dice: [1, 10], dmg: 1, d: 'Nearly as heavy as a two-handed sword, but it leaves a hand for the shield.' },
   scimitar: { n: 'Scimitar', cost: 110, near: 1, dice: [1, 8], hit: 1, keen: 15, light: 1, d: 'So sharp that about one hit in seven does double damage. Uses Dexterity if that is better.', s: 'Sometimes double.' },
   morning: { n: 'Morning Star', cost: 100, near: 1, dice: [2, 4], dmg: 1, plated: 2, bones: 1, d: 'Hits 10% more often against heavy armour, and does 1 more damage to skeletons.', s: 'Better against armour.' },
@@ -39,17 +40,17 @@ export const WEAPONS = {
   bo: { n: 'Bo Stick', cost: 90, near: 1, dice: [1, 6], hit: 2, ac: -2, both: 1, d: 'Light and fast. Enemies hit 10% less often, and it seldom misses.' },
   whip: { n: 'Whip', cost: 90, near: 1, reach: 2, dice: [1, 4], snares: 50, light: 1, d: 'Hardly hurts, but every second hit holds an enemy two squares away where it stands.', s: 'May hold it.' },
   stiletto: { n: 'Stiletto', cost: 90, near: 1, dice: [1, 4], dmg: 1, hit: 2, plated: 5, mv: 1, light: 1, d: 'Finds the gaps: hits 25% more often against heavy armour. One square further in every move.', s: 'Better against armour.' },
-  composite: { n: 'Composite Bow', cost: 130, range: 11, dice: [1, 8], dmg: 2, d: 'Horn, wood and sinew. Hits harder than a short bow, and eleven squares away.' },
-  handbow: { n: 'Hand Crossbow', cost: 110, range: 6, dice: [1, 6], hit: 2, keen: 15, d: 'Small, quick and precise. About one hit in seven does double damage.', s: 'Sometimes double.' },
-  javelins: { n: 'Javelins', cost: 100, range: 7, dice: [1, 8], dmg: 1, plated: 2, shot: 'arrow', verb: 'Throw', d: 'Heavy enough to go through armour: they hit it 10% more often.', s: 'Better against armour.' },
-  blowgun: { n: 'Blowgun', cost: 90, range: 6, dice: [1, 2], venom: 1, shot: 'dart', verb: 'Shoot', d: 'The dart hardly hurts. The poison on it does, for three rounds.', s: 'It poisons.' },
-  staffsling: { n: 'Staff Sling', cost: 100, range: 12, dice: [1, 8], dmg: 1, bones: 2, both: 1, crowded: -3, shot: 'stone', d: 'Throws big stones across any room, and breaks bones. Awkward beside an enemy.', s: 'Skeletons take 2 more.' },
+  composite: { n: 'Composite Bow', carry: 12, ammo: 'arrows', cost: 130, range: 11, dice: [1, 8], dmg: 2, d: 'Horn, wood and sinew. Hits harder than a short bow, and eleven squares away.' },
+  handbow: { n: 'Hand Crossbow', carry: 12, ammo: 'bolts', cost: 110, range: 6, dice: [1, 6], hit: 2, keen: 15, d: 'Small, quick and precise. About one hit in seven does double damage.', s: 'Sometimes double.' },
+  javelins: { n: 'Javelins', carry: 8, ammo: 'javelins', cost: 100, range: 7, dice: [1, 8], dmg: 1, plated: 2, shot: 'arrow', verb: 'Throw', d: 'Heavy enough to go through armour: they hit it 10% more often.', s: 'Better against armour.' },
+  blowgun: { n: 'Blowgun', carry: 12, ammo: 'darts', cost: 90, range: 6, dice: [1, 2], venom: 1, shot: 'dart', verb: 'Shoot', d: 'The dart hardly hurts. The poison on it does, for three rounds.', s: 'It poisons.' },
+  staffsling: { n: 'Staff Sling', carry: 12, ammo: 'stones', cost: 100, range: 12, dice: [1, 8], dmg: 1, bones: 2, both: 1, crowded: -3, shot: 'stone', d: 'Throws big stones across any room, and breaks bones. Awkward beside an enemy.', s: 'Skeletons take 2 more.' },
 };
 /** What people carry beside their own weapon. Nobody can choose these. */
 export const SIDEARMS = {
   blade: { n: 'Hunting Blade', near: 1, dice: [1, 8], d: 'For whoever comes too close.' },
   daggers: { n: 'Daggers', near: 1, dice: [1, 6], d: 'For a Backstab.' },
-  knife: { n: 'Throwing Knife', range: 4, dice: [1, 4], shot: 'knife', d: 'For whoever is out of reach.' },
+  knife: { n: 'Throwing Knife', carry: 4, ammo: 'knives', range: 4, dice: [1, 4], shot: 'knife', d: 'For whoever is out of reach.' },
 };
 export const armed = k => WEAPONS[k] || SIDEARMS[k];
 
