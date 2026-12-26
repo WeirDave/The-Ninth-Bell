@@ -263,7 +263,7 @@ test('each ending has its own condition, its own words, and an answer at the rop
     for (const other of Object.keys(ENDINGS)) if (other !== k) assert.notDeepEqual(endingPages(state({ flags: { [ENDINGS[other].if.flag]: 1 } })), P);
   }
   assert.notEqual(endingPages(state({ flags: { end_home: 1, knew: 1 } }))[0], endingPages(state({ flags: { end_home: 1 } }))[0]);
-  const all = Object.fromEntries([...given].map(f => [f, 1])); assert.equal(endingPages(state({ flags: { ...all, end_home: 1 } })).length, ENDINGS.home.pages.length + AFTER.length);
+  const all = Object.fromEntries([...given].map(f => [f, 1])); assert.equal(endingPages(state({ flags: { ...all, end_home: 1 } })).length, ENDINGS.home.pages.length + AFTER.length - 1, 'all but how Halvard is found, because here he goes home');
 });
 
 test('there is always one short sentence that says what to do now, and it moves on as the story does', () => {
@@ -330,4 +330,13 @@ test('nobody in town speaks of what has not happened, or sends the party to some
   assert.match(t(E.ring, { tam: 1 }), /My husband/);
   // The eight bells only ring at the end if somebody gave them back their tongues.
   const end = f => endingPages(state({ flags: { end_home: 1, ...f } })).join(' '); assert.doesNotMatch(end({}), /eight bells ring/); assert.match(end({ clappers: 1 }), /eight bells ring/);
+});
+
+test('somebody in town has news after something was done, not because the party went deeper', () => {
+  const S = Saga.newGame(base, makeMember({ name: 'Ada', cls: 'fighter', race: 'human', ab: rollFor('fighter', 'human', dice(3)).ab })); S.stage = 'town'; const ids = Object.keys(TALK), all = () => ids.filter(id => St.hasNews(S, id));
+  assert.deepEqual(all(), ids); for (const id of ids) for (const depth of [0, 1, 2]) { S.deepest = depth; const T = Market.openTalk(S, { ...TALK[id], id }) && S.talk; assert.ok(T); S.talk = null; } S.deepest = 2; assert.deepEqual(all(), []); S.flags.jem = 1; assert.deepEqual(all(), ['innkeeper']);
+});
+test('the town never says that everybody is ready while somebody is dead', () => {
+  const S = Saga.newGame(base, makeMember({ name: 'Ada', cls: 'fighter', race: 'human', ab: rollFor('fighter', 'human', dice(3)).ab })); S.stage = 'town'; S.gold = 900; while (S.party.length < 4) Market.hire(S, S.recruits[0].id); S.gold = 0; S.party[2].hp = S.party[3].hp = 0; S.party[2].name = S.party[3].name = 'Bartholomew';
+  const a = Market.advice(S); assert.equal(a.place, 'inn'); assert.match(a.t, /are dead/); assert.ok(tw(a.t) < 470, tw(a.t)); S.party[2].hp = S.party[3].hp = 9; S.party[0].hp = 0; assert.equal(Market.advice(S).place, 'gate');
 });

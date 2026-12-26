@@ -154,7 +154,9 @@ export function give(S, id, to, from = null, swap = null) {
   return true;
 }
 export function takeOff(S, id, from) { if (!lift(S, id, from)) return false; S.bag.push(id); return true; }
-export function sell(S, id, from = null) { if (!lift(S, id, from)) return false; S.gold += worthOf(id); return true; }
+export function sell(S, id, from = null) { if (!lift(S, id, from)) return false; S.gold += worthOf(id); S.sold = id; return true; }
+/** Pell gives back the last thing that was sold, for what was paid, until the party goes down again. */
+export function buyBack(S) { const id = S.sold; if (!id || S.gold < worthOf(id)) return false; pay(S, worthOf(id)); S.bag.push(id); delete S.sold; return true; }
 /** Every find the party has, as { id, from }. */
 export const ownedBy = S => [...S.bag.map(id => ({ id, from: null })), ...S.party.flatMap(m => m.finds.map(id => ({ id, from: m.id })))];
 
@@ -211,7 +213,11 @@ export function advice(S) {
   if (dead.length) {
     const can = dead.some(m => S.gold >= raiseCost(m)), who = list(dead.map(m => m.name)), is = dead.length > 1 ? 'are' : 'is';
     if (can) return { place: 'chapel', t: `${who} ${is} dead. Brother Anselm at the chapel can call the dead back.` };
-    if (room && cheap) return { place: 'inn', t: `${who} ${is} dead, and there is too little gold to change that. Hire somebody at the inn.` };
+    if (room && cheap) return { place: 'inn', t: `${who} ${is} dead, and there is too little gold. Hire somebody at the inn.` };
+    if (!can && who.length) {
+      const rest = dead.filter(m => m !== S.party[0]);
+      return rest.length && !room ? { place: 'inn', t: `${list(rest.map(m => m.name))} ${rest.length > 1 ? 'are' : 'is'} dead. Let them go at the inn, or go on without them.` } : { place: 'gate', t: `${who} ${is} dead, and there is too little gold. Go on without them.` };
+    }
   }
   const goal = GOALS({ ...S, depth: 0 }), at = goalPlace(goal);
   if (Object.values(PEOPLE).includes(at)) return { place: at, t: goal };
@@ -225,7 +231,7 @@ export function advice(S) {
   const r = living(S).find(m => m.raise > 0);
   if (r) return { place: 'talents', t: `${r.name} can raise an ability score. Choose "Talents" below, then go to the abbey gate.` };
   if (S.deepest && living(S).some(m => ['w', 'a'].some(s => m.plus[s] < TOP && S.gold >= forgeCost(m, s)))) {
-    return { place: 'forge', t: 'There is gold to spend. Bastien can improve weapons and armour before the party goes down.' };
+    return { place: 'forge', t: 'There is gold to spend. Bastien can improve weapons and armour.' };
   }
   if (!S.deepest && living(S).some(mayTrade)) return { place: 'gate', t: 'Everybody is ready. Go to the abbey gate, or see Bastien first about another weapon.' };
   return { place: 'gate', t: 'Everybody is ready. Go to the abbey gate.' };

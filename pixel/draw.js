@@ -43,10 +43,10 @@ export const touch = matchMedia('(pointer: coarse)').matches;
 // ---------- letters
 export const glyph = c => { const b = FONT[c.charCodeAt(0) - 32]; if (!b || c === ' ') return [0, 0]; const L = b.match(/../g).map(q => parseInt(q, 16)); while (L.length && !L[0]) L.shift(); while (L.length && !L.at(-1)) L.pop(); return L; }, wide = {};
 export const tw = s => { let n = -1; for (const c of String(s)) n += (wide[c] ??= glyph(c).length) + 1; return n; }, texts = new Map();
-/** The dots of a line of letters, `k` doublings finer than the letters are, so that slanting strokes have smaller steps. As runs of [x, y, length]. */
+/** The dots of a line of letters, `k` doublings finer than the letters are, so that slanting strokes have smaller steps. No corner of a letter is cut, or a D would look like an O. As runs of [x, y, length]. */
 function strokes(s, k) {
   let R = Array.from({ length: 8 }, () => ''); for (const ch of s) { for (const b of glyph(ch)) R = R.map((r, j) => r + (b >> j & 1 ? 'o' : '.')); R = R.map(r => r + '.'); }
-  while (k--) R = finer(R, 2); return R.flatMap((r, y) => [...r.matchAll(/o+/g)].map(m => [m.index, y, m[0].length]));
+  while (k--) R = finer(R, 2, true); return R.flatMap((r, y) => [...r.matchAll(/o+/g)].map(m => [m.index, y, m[0].length]));
 }
 export function text(x, y, s, c = CR, sh = true) {
   s = String(s); const k = s + c + sh; let t = texts.get(k);

@@ -74,6 +74,9 @@ export const folk = (id, flip = false) => made['folk' + id + flip] ||= townsman(
 
 const nameOf = (T, k) => T[k]?.name || T[k]?.n || (typeof T[k] === 'string' ? T[k] : k[0].toUpperCase() + k.slice(1));
 export const raceName = m => nameOf(RACES, m.race), className = m => nameOf(CLASSES, m.cls);
+const FEW = { Fighter: 'Fgt', Paladin: 'Pal', Ranger: 'Rgr', Cleric: 'Clr', Thief: 'Thf', Mage: 'Mag' };
+/** The name of a class in a narrow place. Two classes are both shortened, so that neither is lost. */
+export const briefly = (s, w) => tw(s) <= w || !s.includes('/') ? short(s, w) : s.split('/').map(q => FEW[q] || q.slice(0, 3)).join('/');
 export const whoIs = m => `Level ${m.level} ${raceName(m)} ${className(m)}`;
 
 /** Everybody in the party, the gold, the potions and the talents. `o.pick` is called with a member that is clicked,
@@ -89,7 +92,7 @@ export function drawParty(G, o = {}) {
     g.globalAlpha = out ? .35 : 1; bust(m, x + 3, 234, 15); g.globalAlpha = 1;
     const both = `${hp}/${max}`; text(x + 25, 235, out ? 'Dead' : tw(both) > 33 ? hp : both, c);
     rect(x + 25, 244, 24, 2, '#3a2a34'); rect(x + 25, 244, Math.round(24 * Math.max(0, hp) / max), 2, c);
-    mid(x + w / 2, 249, short(m.name, w - 6), o.on === m.id || h ? CR : OR); mid(x + w / 2, 257, short(className(m), w - 6), DIM);
+    mid(x + w / 2, 249, short(m.name, w - 6), o.on === m.id || h ? CR : OR); mid(x + w / 2, 257, briefly(className(m), w - 6), DIM);
     if (m.points > 0 || m.raise > 0) { rect(x + 53, 243, 1, 5, GOLD); rect(x + 51, 245, 5, 1, GOLD); }
     button(x, 232, w, 35, () => { SFX.tick(); (o.pick || (q => G.character(q.id)))(m); }, { member: m.id });
   }
@@ -127,7 +130,7 @@ const BOX = { x: 118, y: 24, w: 346, h: 108 };
 export function drawTalk(G, talk, behind = () => false) {
   if (rolling && !isRolling(G)) rolling = null;
   if (rolling) { drawRolling(G, q => drawTalk(q, talk, behind)); return; }
-  const S = G.S, placed = behind(); if (placed) { rect(0, 0, W, 227, '#0a080e', .12); rect(0, 0, W, 20, '#0a080e', .72); } else wash();
+  const S = G.S, placed = behind(); if (placed) { rect(0, 0, W, 227, '#0a080e', ['odile', 'edda'].includes(talk.who) ? .42 : .12); rect(0, 0, W, 20, '#0a080e', .72); } else wash();
   if (S.talk?.id !== talk.id || !S.talk.node) openTalk(S, talk);
   const T = S.talk, node = talk.nodes[T.node], said = T.said !== null, words = said ? T.said || 'So it is settled.' : textOf(node, S),
     key = [talk.id, T.node, said].join();
@@ -136,7 +139,7 @@ export function drawTalk(G, talk, behind = () => false) {
   if (hasScene(talk.id)) scenery(talk.id, 24, 26); else portrait(talk.who, 24, 26, 2);
   const face = faceOf(talk.who), who = said && S.party.find(m => m.id === T.who);
   if (face && talk.role) { if (placed) rect(64 - (tw(talk.role) >> 1) - 4, 126, tw(talk.role) + 8, 11, '#0a080e', .8); mid(64, 128, talk.role, DIM); }
-  const L = wrap(words, BOX.w - 24).slice(0, 8), gains = Math.min(said ? 3 : 1, T.gains.length),
+  const L = wrap(words, BOX.w - 24).slice(0, 8), told = said ? T.gains.filter(s => !words.includes(s)) : T.gains, gains = Math.min(said ? 3 : 1, told.length),
     top = placed ? BOX.y + BOX.h - Math.min(BOX.h, Math.max(40, L.length * 11 + 18 + gains * 11)) : BOX.y;
   panel(BOX.x, top, BOX.w, BOX.y + BOX.h - top, said ? T.ok ? '#6a9a58' : '#a04848' : '#5c4a6a', '#17121f');
   const heard = speech(L), age = opt.spoken ? ui.now - since : Infinity, done = age >= heard.end,
@@ -147,9 +150,9 @@ export function drawTalk(G, talk, behind = () => false) {
   if (age < full) button(0, 0, W, 227, () => { since = -1e9; });
   if (!done) { drawParty(G); return; }
   if (said) {
-    T.gains.slice(0, 3).forEach((s, i) => text(BOX.x + 12, BOX.y + 94 - (Math.min(3, T.gains.length) - 1 - i) * 11, s, s.includes('-') ||
+    told.slice(0, 3).forEach((s, i) => text(BOX.x + 12, BOX.y + 94 - (gains - 1 - i) * 11, s, s.includes('-') ||
       /harder/.test(s) ? '#ff9a7a' : '#ffe9a0'));
-    if (who && T.ok !== undefined) stand(figure(who), W / 2 - 86, 176, 1);
+    if (who && T.roll) stand(figure(who), W / 2 - 86, 176, 1);
     if (T.roll) drawResult(T.roll, 182);
     wideButton(W / 2 - 60, 152, 120, keyed('Go on'), () => { SFX.tick(); leave(G, goOn); });
   } else {
@@ -209,8 +212,9 @@ export function talkKey(G, talk, e) {
   const go = uses(e); if (go && e.repeat) return true;
   if (isRolling(G)) { if (!go && !(+e.key > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
   if (go && ui.now - since < full) { since = -1e9; return true; }
-  if (T.said !== null) { if (go) leave(G, goOn); return go; }
-  const O = optionsOf(talk.nodes[T.node], S), o = O[+e.key - 1] || (go && O.length === 1 ? O[0] : null);
+  const out = e.key === 'Escape'; if (T.said !== null) { if (go || out) leave(G, goOn); return go || out; }
+  // Esc says goodbye where there is a way to do so, and otherwise leads to the menu as it does everywhere.
+  const O = optionsOf(talk.nodes[T.node], S), o = out ? O.find(q => q.live && q.o.to === null && q.o.later) : O[+e.key - 1] || (go && O.length === 1 ? O[0] : null);
   if (!o) return false;
   if (!o.live) SFX.no(); else pickAnswer(G, o);
   return true;

@@ -41,13 +41,13 @@ function walkOn(G, dt) {
     room: (r, door) => { const i = Math.max(0, r.doors.findIndex(d => d === door || (d.x === door?.x && d.y === door?.y))); SFX.meet(); G.act(q => { q.pos = walkPos(); Saga.meetRoom(q, r.id, i); }); },
     thing: (t, byHand) => {
       const was = S.depth, dark = !t.lit; if (t.used && !['up', 'down'].includes(t.k)) return; if (t.k === 'down' && S.depth === Saga.DEEPEST) return;
-      if (G.act(q => { q.pos = walkPos(); return Saga.meet(q, t.id, byHand); }) === false) return; if (t.k !== 'trap' || !S.talk?.hurt) (t.lit && dark ? SFX.kindle : S.stage !== 'walk' ? SFX.tick : t.k === 'chest' ? () => {} : SFX.tick)(); if (S.stage === 'walk' && S.depth !== was) G.halls();
+      if (G.act(q => { q.pos = walkPos(); return Saga.meet(q, t.id, byHand); }) === false) return; if (t.k !== 'trap' || !S.talk?.hurt) (t.lit && dark ? SFX.kindle : S.stage === 'note' ? SFX.page : S.depth !== was ? SFX.stairs : S.stage !== 'walk' ? SFX.tick : t.k === 'chest' ? () => {} : SFX.tick)(); if (S.stage === 'walk' && S.depth !== was) G.halls();
     },
     search: L => {
       const ids = Thief.seeks(S, L).map(t => t.id); if (!ids.length) return false;
       G.act(q => { q.pos = walkPos(); return Thief.search(q, ids); }); if (S.stage === 'walk') return false; SFX.knock(); return true;
     },
-    step: () => SFX.step(), lid: () => SFX.lid(), loot: k => ({ gold: SFX.coins, potion: SFX.glass, find: SFX.heal })[k](), door: d => SFX.door(d.boss), toll: (near, side) => SFX.toll(near, side),
+    step: () => SFX.step(), drip: () => SFX.drip(), lid: () => SFX.lid(), loot: k => ({ gold: SFX.coins, potion: SFX.glass, find: SFX.heal })[k](), door: d => SFX.door(d.boss), toll: (near, side) => SFX.toll(near, side),
   });
 }
 function drawHalls(G) {
@@ -82,7 +82,7 @@ function rise(G) {
 }
 function drawSpells(G) {
   const { S, m, M } = mages(G), max = Saga.slots(m), L = lacking(M), few = L.length && warned === stateOf(L), tip = ui.tip, pick = tip?.spell || tip?.less; wash();
-  head(G, S.depth ? 'In camp' : 'A night at the inn', 'The party has rested, and spells can be chosen again.'); mid(W / 2, 34, 'All spells and prayers are ready again. Each cast is then gone until the next rest.', DIM);
+  const { first } = S; head(G, first ? 'Before the first step' : S.depth ? 'In camp' : 'A night at the inn', first ? 'A mage goes down with these spells. Others can be chosen now.' : 'The party has rested, and spells can be chosen again.'); mid(W / 2, 34, first ? 'After this, spells are chosen when the party rests, at the inn or in a camp.' : `All spells and prayers are ready again. ${S.depth ? 'Each cast is then gone until the next rest.' : 'Wounds are healed at the chapel.'}`, DIM);
   text(24, 52, `Choose ${['', 'one', 'two', 'three', 'four', 'five'][max]} spells for ${m.name}`); right(W - 24, 52, `${m.spells.length} of ${max} chosen`, m.spells.length === max ? GREEN : OR); nextMage(M, m, 254, 48);
   spellCards(G, () => m, max, (S.next.casts || 0) + m.finds.reduce((a, f) => a + (GEAR[f].all || 0), 0), 63);
   const t = pick ? told(m, pick) : few ? [L.length > 1 ? `${L.slice(0, -1).map(q => q.name).join(', ')} and ${L.at(-1).name} can take more spells.` : `${L[0].name} can take ${Saga.slots(L[0]) - L[0].spells.length > 1 ? 'more spells' : 'one more spell'}.`, `Choose above, or ${touch ? 'tap' : 'click'} "Done" again to go on without.`] : ['Which spells?', 'Point at a spell to read about it. The same spell can be taken more than once.'];
@@ -124,7 +124,7 @@ function drawPrep(G) {
   head(G, r.name, { seal: 'Strike the bell three times, then finish whoever is left. The dead rise beside it.', slay: 'Everybody in this room must fall.', prior: `${FOES[r.pack.find(k => FOES[k].boss)]?.name} must fall. More enemies come while the bell rings.` }[r.goal]);
   // What the room holds is not told here: nobody has been inside yet.
   drawFoes(r.pack, tip); if (m) drawReady(S, M, m, tip); else drawPeople(S);
-  const F = tip?.kind && FOES[tip.kind], pick = tip?.known, low = Saga.shortOf(S), tired = S.party.filter(q => low.includes(q) || Saga.wearyOf(S).includes(q)), t = pick ? told(m, pick) : F ? [`${F.name}: ${F.undead ? 'undead' : 'living'}, ${foeHp(tip.kind, depth, Saga.growOf(S))} hit points`, ABOUT[tip.kind] || ''] : triesOf(r).length ? ['', outlook(r), tired.length ? spentBy(tired, low) : `${touch ? 'Tap' : 'Point at'} an enemy${m ? ' or a spell' : ''} to read about it.`] : tired.length ? ['Used up until the next rest, at a fire or at the inn:', spentBy(tired, low)] : S.tally.fights ? ['Ready?', `${touch ? 'Tap' : 'Point at'} an enemy${m ? ' or a spell' : ''} to read about it.`] : ['Everybody can move and take one action each turn, one after another.', `Stand beside pillars, tombs and barrels for cover. Barrels explode. ${touch ? 'Tap' : 'Point at'} an enemy${m ? ' or a spell' : ''} to read about it.`];
+  const F = tip?.kind && FOES[tip.kind], pick = tip?.known, low = Saga.shortOf(S), tired = S.party.filter(q => low.includes(q) || Saga.wearyOf(S).includes(q)), t = pick ? told(m, pick) : F ? [`${F.name}: ${F.undead ? 'undead' : 'living'}, ${foeHp(tip.kind, depth, Saga.growOf(S))} hit points`, ABOUT[tip.kind] || ''] : triesOf(r).length ? ['', outlook(r), tired.length ? spentBy(tired, low) : `${touch ? 'Tap' : 'Point at'} an enemy${m ? ' or a spell' : ''} to read about it.`] : tired.length ? ['Used up until the next rest, in a camp or at the inn:', spentBy(tired, low)] : S.tally.fights ? ['Ready?', `${touch ? 'Tap' : 'Point at'} an enemy${m ? ' or a spell' : ''} to read about it.`] : ['Everybody can move and take one action each turn, one after another.', `Stand beside pillars, tombs and barrels for cover. Barrels explode. ${touch ? 'Tap' : 'Point at'} an enemy${m ? ' or a spell' : ''} to read about it.`];
   explained(137, 60, t, pick || F ? OR : CR, pick && 'Spells are changed after a rest');
   wideButton(W / 2 - 114, 202, 110, 'Step back', () => { SFX.tick(); G.act(q => Saga.stepBack(q, outside(S.levels[S.depth], r.doors[S.enc.door]))); G.halls(); }, true, 22); wideButton(W / 2 + 4, 202, 110, 'Begin the fight', () => { SFX.meet(); G.fight(); }, true, 22); party(G);
 }

@@ -29,6 +29,20 @@ export const TUNES = {
     B: ['Gm: g4 . a#4 . d5 . . .', 'Dm: a4 . f4 . d4 . . .', 'D#: d#4 . g4 . a#4 . . .', 'A: a4 . . . c#4 . . -', 'Gm: a#4 . d5 . g5 . . .', 'Dm: f5 . d5 . a4 . . .', 'A: c#5 . a4 . g4 . e4 .', 'Dm: d4 . . . - - - -'],
     C: ['Dm: - - - - - - - -', 'A#: - - - - - - - -', 'Gm: - - - - - - - -', 'A: - - - - - - - -'],
   },
+  // The Ossuary: slow and even, like a hymn that somebody hums. No drums.
+  bones: {
+    step: .33, order: 'ACBAC', lead: .075, bass: '1-------', arp: '0-1-2-3-2-1-2-1-', drum: '--------',
+    A: ['Gm: d5 . . . a#4 . g4 .', 'D#: g4 . . . a#4 . . -', 'Cm: c5 . . . d#5 . c5 .', 'D: a4 . . . . . - -', 'Gm: d5 . . . f5 . d5 .', 'D#: d#5 . . . a#4 . . -', 'Cm: c5 . a4 . g4 . f#4 .', 'Gm: g4 . . . . . - -'],
+    B: ['A#: f4 . . . a#4 . . .', 'F: a4 . . . c5 . . .', 'Gm: a#4 . . . d5 . . .', 'D: d5 . c5 . a4 . f#4 .', 'D#: g4 . . . a#4 . . .', 'Cm: g4 . . . d#4 . . .', 'D: a4 . . . f#4 . . .', 'Gm: g4 . . . - - - -'],
+    C: ['Gm: - - - - - - - -', 'D#: - - - - - - - -', 'Cm: - - - - - - - -', 'D: - - - - - - - -'],
+  },
+  // The Foundry: a hammer that never stops, and over it short phrases that wait for it.
+  works: {
+    step: .24, order: 'ACBAC', lead: .08, bass: '1-1---5-', arp: '0-------2-------', drum: 'k-----s-',
+    A: ['Em: e4 . - - g4 . - -', 'Em: b4 . . a4 g4 . - -', 'C: c5 . . . g4 . - -', 'B: f#4 . . . d#4 . - -', 'Em: e4 . - - g4 . - -', 'Am: c5 . . b4 a4 . - -', 'F: a4 . . . c5 . - -', 'B: b4 . . . . . - -'],
+    B: ['Am: a4 . c5 . e5 . . .', 'Em: g4 . b4 . e5 . . .', 'F: f4 . a4 . c5 . . .', 'B: d#5 . . . b4 . . .', 'Am: e5 . c5 . a4 . . .', 'Em: b4 . g4 . e4 . . .', 'F: c5 . a4 . f4 . . .', 'B: f#4 . . . d#4 . . .'],
+    C: ['Em: - - - - - - - -', 'C: - - - - - - - -', 'Am: - - - - - - - -', 'B: - - - - - - - -'],
+  },
   // A lock that is being worked on: short, picked notes over a ticking that never stops.
   lock: {
     step: .19, order: 'AABB', lead: .085, bass: '1-----1-', arp: '0-----1-----2---', drum: 'h-h-h-hh',
@@ -80,7 +94,7 @@ export function tuneFor({ title, making, old, S, R, F }) {
   const low = -2 * ((q.depth - 1) >> 1);
   // Once the lock is open or broken there is nothing left to be tense about.
   if (q.stage === 'lock' && !q.talk?.said) return ['lock', low];
-  return q.depth === 6 ? ['bell', 0] : ['halls', low];
+  return q.depth === 6 && q.flags?.boss6 ? ['bell', 0] : [['halls', 'bones', 'works'][(q.depth - 1) >> 1], 0];
 }
 
 /** The setting "Music" goes through these. */
@@ -91,14 +105,14 @@ function silence(A) { if (!bus) return; const b = bus, t = A.currentTime; b.gain
 /** The narrow pulses of an old console: `d` is the share of every wave that is up. */
 function pulse(A, d) { const n = 24, re = new Float32Array(n), im = new Float32Array(n); for (let i = 1; i < n; i++) re[i] = 2 / (i * Math.PI) * Math.sin(i * Math.PI * d); return A.createPeriodicWave(re, im); }
 function voice(A, t, f, len, v, wave, o = {}) {
-  const s = A.createOscillator(), a = A.createGain(), end = t + len; if (typeof wave === 'string') s.type = wave; else s.setPeriodicWave(wave);
+  const s = A.createOscillator(), a = A.createGain(), end = t + len; a.gain.value = 0; if (typeof wave === 'string') s.type = wave; else s.setPeriodicWave(wave);
   s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, end);
   a.gain.setValueAtTime(.0001, t); a.gain.linearRampToValueAtTime(v, t + .006); a.gain.exponentialRampToValueAtTime(Math.max(.0002, v * (o.fall ?? .5)), end - .02); a.gain.linearRampToValueAtTime(0, end);
   s.connect(a).connect(bus); s.start(t); s.stop(end);
 }
 function brush(A, t, len, v, f) {
   if (!hiss) { hiss = A.createBuffer(1, A.sampleRate / 2 | 0, A.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  const s = A.createBufferSource(), q = A.createBiquadFilter(), a = A.createGain(); s.buffer = hiss; q.type = 'highpass'; q.frequency.value = f; a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(.0005, t + len); s.connect(q).connect(a).connect(bus); s.start(t); s.stop(t + len);
+  const s = A.createBufferSource(), q = A.createBiquadFilter(), a = A.createGain(); a.gain.value = 0; s.buffer = hiss; q.type = 'highpass'; q.frequency.value = f; a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(.0005, t + len); s.connect(q).connect(a).connect(bus); s.start(t); s.stop(t + len);
 }
 function play(A, T, [what, n, len, v, late = 0], t, up) {
   t += late * T.step; const f = hz(n + up), l = len * T.step;

@@ -12,6 +12,7 @@ import { cv, g, W, H, clamp, CR, DIM, GOLD, RED, BLUE, GREEN, OR, rect, dot, fin
 import { SHOT } from './art.js';
 import { CLASSES } from './party.js';
 import { sheet, openSheet, sheetKey } from './character.js';
+import { inPlace } from './town.js';
 import { openGrowth, rising } from './growth.js';
 import { journal, openJournal, journalKey } from './journal.js';
 import { SFX, sound, wake } from './sound.js';
@@ -88,14 +89,14 @@ async function show(e) {
     case 'toll': SFX.toll(); shake = 6; banner = { s: 'The bell tolls. Something rises.', c: '#d8b0ff', t: now, ms: 1500 }; { const [x, y] = spot(F.bell.x, F.bell.y, 16); auras.push({ x, y: y - 10, t: now, c: ['#a060f0'], r: 150 }); } await wait(700); return;
     case 'seal': { const [x, y] = spot(F.bell.x, F.bell.y, 16); face(a, F.bell.x, F.bell.y); SFX.hit(); SFX.bell(); shake = 7; spray(x, y - 10, 40, ['#f0d8ff', '#a060f0', '#f0c050'], { v: 80, up: 20, life: .8 }); sync(e.snap); banner = { s: e.snap.seal ? `The seal cracks: ${e.snap.seal} left` : 'The seal breaks!', c: '#f0d8ff', t: now, ms: 1200 }; await wait(550); return; }
     case 'doom': SFX.bell(); sync(e.snap); await wait(200); return;
-    case 'won': sync(e.snap); for (const u of e.snap.units) if (u.side === 'foe' && !u.dead) { const q = V[u.id], [x, y] = foot(q); spray(x, y - 8, 20, ['#a060f0', '#ece2c4'], { v: 40, up: 30, life: .9 }); tween(600, k => { q.fade = 1 - k; }); } await wait(1100); return;
+    case 'won': SFX.won(); sync(e.snap); for (const u of e.snap.units) if (u.side === 'foe' && !u.dead) { const q = V[u.id], [x, y] = foot(q); spray(x, y - 8, 20, ['#a060f0', '#ece2c4'], { v: 40, up: 30, life: .9 }); tween(600, k => { q.fade = 1 - k; }); } await wait(1100); return;
     case 'banner': sync(e.snap); banner = { s: e.s, c: e.c === 'bad' ? '#ff9a7a' : '#ffe9a0', t: now, ms: 1000 }; await wait(420); return;
     default: sync(e.snap);
   }
 }
 /** Saved before it is shown: closing the game while the enemies move must not undo the turn. */
 const keepFight = () => { now_().fight = F.toJSON(); store(); };
-function settle() { const G = old ? Run : Saga; if (F.over === 'won') G.won(now_(), F); else G.lose(now_()); outfit(); hover = null; store(); }
+function settle() { const G = old ? Run : Saga; if (F.over === 'won') G.won(now_(), F); else { SFX.lost(); G.lose(now_()); } outfit(); hover = null; store(); }
 let turnOf = 1; const waiting = () => F.waiting, done = h => h.acted || h.passed;
 /** The next of these in the order of the cards, going round. */
 const after = (u, L, d = 1) => { const A = F.heroes, i = A.indexOf(u); for (let n = 1; n <= A.length; n++) { const h = A[(i + d * n + A.length * 2) % A.length]; if (L.includes(h)) return h; } return null; };
@@ -121,7 +122,9 @@ function outfit() {
 }
 function open(f, words) { F = f; mover = undefined; V = {}; room = null; parts = []; floats = []; auras = []; shots = []; thrown = []; opened = null; snap = null; sync(F.events[0]?.snap || F.snap()); for (const v of Object.values(V)) { const t = v.u.side === 'hero' ? F.bell : F.heroes[0]; face(v, t.x, t.y); } turnOf = F.round; sel = waiting()[0] || F.up[0]; ab = null; hover = null; busy = false; banner = { s: words, c: '#ffe9a0', t: now, ms: 1900 }; }
 const AIM = { seal: 'Break the seal, and leave nobody standing', slay: 'Nobody may be left standing', prior: 'must fall' };
-const act = f => { const ok = f(now_()); if (ok === false) { SFX.no(); return false; } outfit(); store(); return true; };
+const act = f => { const ok = f(now_()); if (ok === false) { SFX.no(); return false; } if (!old && S?.stage === 'town') dealt = now; outfit(); store(); return true; };
+/** When something was last bought, sold or hired. The button for it may have turned into the one that undoes it, so a second click straight after the first does not count. */
+let dealt = -1e9, hush = -1e9;
 /** Everything the other screens can ask for. */
 const game = {
   get R() { return R; }, get S() { return S; }, get old() { return old; }, get title() { return title; }, get making() { return making; }, act,
@@ -139,7 +142,8 @@ const game = {
   erase(run = false) { if (run) R = null; else S = null; F = null; old = false; outfit(); store(); },
   fight() { const G = old ? Run : Saga, q = now_(); q.stage = 'fight'; open(G.battle(q), ''); aim(); if (F.events.length) play(); else keepFight(); },
   go(stage) { act(q => Saga.goOn(q, stage)); if (S.stage === 'walk') this.halls(); }, halls() { enterWalk(S.levels[S.depth], S.pos, { lairs: (r, door) => Saga.placesIn(S, r, door).lairs, thief: !!thiefOf(S), kindles: !!S.flags.lanterns }); },
-  descend(d, from) { act(q => Saga.descend(q, d, from)); this.halls(); }, talk(id) { act(q => Saga.speak(q, id)); }, party(on = true, id = null) { walkStop(); if (on && !old && S) openGrowth(S, id); else tree(on); }, store,
+  /** A mage who goes down for the first time chooses spells before the first step. After that it takes a rest. */
+  descend(d, from) { const green = Saga.magesOf(S).some(m => !m.trod); act(q => { Saga.descend(q, d, from); if (green) { q.stage = 'spells'; q.first = 1; } }); if (!green) this.halls(); }, talk(id) { act(q => Saga.speak(q, id)); }, party(on = true, id = null) { walkStop(); if (on && !old && S) openGrowth(S, id); else tree(on); }, store,
   /** Opens the page about somebody, if this is a moment for it. */
   character(id) { if (old || making || title || !S || busy || ['intro', 'lost', 'done'].includes(S.stage)) return; walkStop(); openSheet(id); },
   /** Opens the journal, in the street, in a house or in the halls. */
@@ -292,14 +296,14 @@ const walking = () => !title && !old && !making && S?.stage === 'walk' && !tree.
 cv.addEventListener('pointermove', e => { if (e.pointerType !== 'touch' || walking()) place(e); if (walking()) walkPointer('move', ui.ptr.x, ui.ptr.y); });
 for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => { if (walking()) walkPointer('up', ui.ptr.x, ui.ptr.y); if (e.type === 'pointerup') wake(); /* a browser allows sound only once a finger is lifted */ });
 cv.addEventListener('pointerdown', e => {
-  e.preventDefault(); wake(); finger = e.pointerType === 'touch'; place(e); if (e.button === 2) { ab = null; return; } look(); const b = ui.hot.findLast(inBox); if (b?.fn) { b.fn(); return; } if (walking() && ui.ptr.y < 227) { try { cv.setPointerCapture(e.pointerId); } catch { /* an artificial pointer */ } walkPointer('down', ui.ptr.x, ui.ptr.y); return; } if (b || !inFight() || busy || !preview) return;
+  e.preventDefault(); wake(); finger = e.pointerType === 'touch'; place(e); if (e.button === 2) { ab = null; return; } if (!title && S?.stage === 'town' && inPlace() && !journal.open && !sheet.id && now - dealt < 400) return; look(); const b = ui.hot.findLast(inBox); if (b?.fn) { b.fn(); return; } if (walking() && ui.ptr.y < 227) { try { cv.setPointerCapture(e.pointerId); } catch { /* an artificial pointer */ } walkPointer('down', ui.ptr.x, ui.ptr.y); return; } if (b || !inFight() || busy || !preview) return;
   // A finger has no hover, so the first tap shows what would happen and the second one does it.
   if (e.pointerType === 'touch' && !preview.pick) { const k = [hover, ab, sel.id].join(); if (armed !== k) { armed = k; SFX.tick(); return; } armed = ''; } const p = preview; commit(p);
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keyup', e => { if (!old && !title && !making && S?.stage === 'walk') walkKey(e, false); });
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return; wake(); const k = e.key.toLowerCase(); if (journal.open && k !== 'm') { if (journalKey(e)) e.preventDefault(); return; } if (sheet.id && k !== 'm') { if (sheetKey(game, k)) e.preventDefault(); return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); return; } if (opened && inFight() && (uses(e) || k === ' ')) { e.preventDefault(); if (!e.repeat) goOn(); return; } if (k === 'm') { sound.mute = opt.mute = !opt.mute; keepOpt(); } if (k === 'j' && !e.repeat && !inFight()) { game.journal(); return; } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { if (k === 'escape') settings(false); return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab) ab = null; else game.menu(); } if (busy) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return; wake(); const k = e.key.toLowerCase(); if (journal.open && k !== 'm') { if (journalKey(e)) e.preventDefault(); return; } if (sheet.id && k !== 'm') { if (sheetKey(game, k)) e.preventDefault(); return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); return; } if (opened && inFight() && (uses(e) || k === ' ')) { e.preventDefault(); if (!e.repeat) goOn(); return; } if (k === 'm') { sound.mute = opt.mute = !opt.mute; keepOpt(); hush = now; } if (k === 'j' && !e.repeat && !inFight()) { game.journal(); return; } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { const live = S && S.stage !== 'done'; if (k === 'escape') { if (!settings(false) && live) game.resume(); } else if (k === 'enter' && !e.repeat && !settings.open()) { SFX.bell(); if (live) game.resume(); else game.create(); } return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab) ab = null; else game.menu(); } if (busy) return;
   if (k === 'tab' || k === 'arrowright' || k === 'arrowdown') { e.preventDefault(); turnTo(1); } if (k === 'arrowleft' || k === 'arrowup') { e.preventDefault(); turnTo(-1); } const at = sel ? sel.bar.findIndex((_, i) => keyAt(sel, i) === k) : -1; if (at >= 0) { finger = false; choose(sel.bar[at]); } if (k === MOVE_AT.key) walkMode();
 });
 /** Every dot of the picture covers a whole number of dots of the screen where that nearly fills the window. Anywhere else dots of uneven size would show, so the picture is made larger smoothly. */
@@ -311,6 +315,7 @@ let last = performance.now(); function frame(t) {
   // The first frame can be older than the moment it was asked for. A frame that failed must not leave its shift or its scale to the next.
   const dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t; atRest(); now += dt * 1000; for (const w of [...tweens]) { w.t += dt * 1000; const k = Math.min(1, w.t / w.ms); w.f(k); if (k >= 1) { tweens.splice(tweens.indexOf(w), 1); w.ok(); } }
   ui.now = now; look(); ui.hot = []; g.clearRect(0, 0, W, H); rect(0, 0, W, H, '#09080e'); if (inFight()) drawFight(dt); else if (title) drawTitle(game); else if (old) drawScreen(game); else drawSaga(game, dt);
+  if (now - hush < 1600) { const s = opt.mute ? 'Sound off' : 'Sound on', w = tw(s) + 24; rect(W / 2 - w / 2, 30, w, 15, '#0a080e', .88); mid(W / 2, 34, s, CR); }
   updateMusic(tuneFor({ title, making, old, S, R, F }), opt.music);
 }
 requestAnimationFrame(frame);

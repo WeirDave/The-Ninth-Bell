@@ -36,5 +36,5 @@ export function attempt(S, k) {
   r.tries = [...triesOf(r), { k, ok, who: m.id }]; if (roll.n === 20) roll.bonus = natural20(S, m);
   if (k === 'talk' && ok) { const xp = packWorth(r) * 4; r.cleared = true; moveOn(S); S.tally.talked = (S.tally.talked || 0) + 1; gains.push(`+${xp} experience`, ...learnt(S, xp)); }
   if (k === 'listen' && ok) S.talk.plain = `It worked. Behind the door: ${heard(r)}.`;
-  Object.assign(S.talk, { who: m.id, roll, ok, gains, said: Q[ok ? 'ok' : 'bad'].replaceAll('{who}', m.name), ...(r.cleared ? { free: 1 } : {}) }); return true;
+  Object.assign(S.talk, { who: m.id, roll, ok, gains, said: (ok && Q.living && r.pack.filter(q => q === 'sworn').length * 2 >= r.pack.length ? Q.living : Q[ok ? 'ok' : 'bad']).replaceAll('{who}', m.name), ...(r.cleared ? { free: 1 } : {}) }); return true;
 }

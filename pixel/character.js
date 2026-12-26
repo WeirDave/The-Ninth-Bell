@@ -4,6 +4,7 @@ import { ABILITIES, ABILITY_NAME, ABILITY_USE, CLASSES } from './party.js';
 import { full, handles, called, calledWhole, fits, plusAt, numberOf, handsFull, hasShield, castsLeft, stockOf } from './saga.js';
 import { WEAPONS, weaponOf } from './weapons.js';
 import { g, W, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, ui, inBox, button, wash, touch, short } from './draw.js';
+import { TALENTS } from './talents.js';
 import { figure, stand, drawParty, whoIs, blend } from './talk.js';
 import { indoors, stone, dither, glow } from './town.js';
 import { SFX } from './sound.js';
@@ -32,7 +33,7 @@ export const choices = (S, m, place) => Shop.ownedBy(S).filter(o => o.from !== m
 /** What stands in one of the places: `id` is a find, `own` is true for what the class always has, and `full` says that a weapon for both hands leaves no room. */
 function at(m, { place, nth }) {
   const id = m.finds.filter(q => placeOf(q) === place)[nth], n = place === 'weapon' ? called(m, 'w') : place === 'armour' ? called(m, 'a') : id ? GEAR[id].n : place === 'offhand' && hasShield(m) ? 'Shield' : '';
-  const both = place === 'offhand' && !id && handsFull(m), pic = place === 'weapon' || both ? weaponOf(m) : spotPic(place, id);
+  const both = place === 'offhand' && !id && handsFull(m), pic = place === 'weapon' || both ? weaponOf(m) : place === 'armour' && !id ? /robe/i.test(n) ? 'worn_robe' : /leather/i.test(n) ? 'worn_leather' : 'worn_armour' : spotPic(place, id);
   return { id, n, own: !id && !!n, both, pic, plus: place === 'weapon' || place === 'armour' ? plusAt(m, place) : id ? numberOf(id) : 0 };
 }
 const spotPic = (place, id) => id && place !== 'weapon' ? picOf(id) : place === 'offhand' ? 'wall' : 'worn_' + place;
@@ -43,8 +44,13 @@ export function drawCharacter(G) {
   wash(); mid(W / 2, 10, 'Who they are, and what they wear', GOLD);
   const b = { x: W - 46, y: 4, w: 42, h: 16 }; right(W - 8, 10, 'Back', inBox(b) ? GOLD : OR); button(b.x, b.y, b.w, b.h, close, { back: 1 });
 
-  panel(4, 24, 176, 168, '#5c4a46', '#17121f'); text(10, 30, m.name, GOLD); right(174, 30, short(C.role, 160 - tw(m.name)), OR); text(10, 41, whoIs(m));
-  wrap(C.about, 164).slice(0, 7).forEach((l, i) => text(10, 54 + i * 10, l, '#e0c8a8'));
+  panel(4, 24, 176, 168, '#5c4a46', '#17121f'); text(10, 30, m.name, GOLD); right(174, 30, short(C.role, 160 - tw(m.name)), DIM); text(10, 41, whoIs(m));
+  const lines = wrap(C.about, 164).slice(0, 7), can = [...new Set([...castsLeft(m).map(q => ABIL[q.k].n), ...m.talents.map(t => TALENTS[t].n)])]; lines.forEach((l, i) => text(10, 54 + i * 10, l, '#e0c8a8'));
+  // What this person can do, as far as there is room below the description.
+  if (can.length && lines.length < 7) {
+    const n = 7 - lines.length, say = k => wrap(`Knows: ${can.slice(0, k).join(', ')}${k < can.length ? ` and ${can.length - k} more` : ''}`, 164); let k = can.length; while (k > 1 && say(k).length > n) k--;
+    if (say(k).length <= n) say(k).forEach((l, i) => text(10, 54 + (lines.length + i) * 10, l, '#d8b0ff'));
+  }
   // `at` is where the second column begins.
   const cell = (i, y, at, n, v, key) => { const x = i > 2 ? at : 10, w = (i > 2 ? 174 : at - 6) - x, Y = y + i % 3 * 10; if (key === 'dmg' && tw(n) + tw(v) + 3 > w) n = 'Dmg'; text(x, Y, n, tip?.number === key ? GOLD : DIM); right(x + w, Y, v); button(x, Y - 1, w, 10, null, { number: key }); };
   ABILITIES.forEach((k, i) => cell(i, 128, 95, ABILITY_NAME[k], m.ab[k], k)); rect(10, 158, 164, 1, '#3c3448');
@@ -124,7 +130,7 @@ function about(S, m, tip, fight) {
     const G = GEAR[tip.thing], no = Shop.whyGive(tip.thing, m), old = choosing !== null && at(m, SPOTS[choosing]).id;
     return [`${G.n}${old && !no ? `, in place of ${GEAR[old].n}` : ''}`, G.d, no ? DIM : GOLD, no || `${click} to put it on`];
   }
-  if (tip?.place) {
+  if (tip?.place && tip.spot !== undefined) {
     const o = SPOTS[tip.spot], p = o.place, w = at(m, o), act = fight ? '' : choosing !== null ? w.id ? `${click} to put it in the bag` : '' : canChange(S, m, o) ? `${click} to change it` : '';
     if (w.id) return [p === 'weapon' ? calledWhole(m) : GEAR[w.id].n, GEAR[w.id].d, GOLD, act];
     if (p === 'weapon') return [w.n, WEAPONS[weaponOf(m)].d, OR, act]; if (p === 'armour') return [w.n, 'What this class always wears. Finds and the smith make it better.', OR, act];

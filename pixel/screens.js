@@ -22,7 +22,7 @@ const top = (R, s, sub) => { mid(W / 2, 12, s, GOLD); if (sub) mid(W / 2, 25, su
 /** Where the picture ends and the buttons begin. The town is drawn a little lower than it lies in the game, so that the abbey has room under the name, and the people stand in the street, below the boards of the shops. */
 const MENU = 216;
 /** Whether the settings cover the title. Called without a value, it switches them. */
-let setting = false; export const settings = (v = !setting) => { const was = setting; setting = v; drop = null; if (was !== v) SFX.tick(); return was; };
+let setting = false; export const settings = (v = !setting) => { const was = setting; setting = v; drop = null; if (was !== v) SFX.tick(); return was; }; settings.open = () => setting;
 export function drawTitle(G) {
   if (setting) { drawSettings(G); return; }
   const S = G.S, live = S && S.stage !== 'done';

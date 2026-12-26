@@ -1,6 +1,6 @@
 // The journal: which quests it holds and when, that it gives nothing away, that its words fit on its pages, and how it is opened, turned and closed.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { newGame, load, descend, toTown, meet } from '../pixel/saga.js'; import { makeMember, rollFor } from '../pixel/party.js'; import { rng } from '../pixel/rules.js';
+import { newGame, load, descend, toTown, meet } from '../pixel/saga.js'; import { makeMember, rollFor } from '../pixel/party.js'; import { rng, GEAR } from '../pixel/rules.js';
 import { EVENTS, NOTES, TALK, GOALS, FIRST, check, deal } from '../pixel/story.js';
 
 // The whole game runs here on a canvas that only takes notes, with the listeners that the browser would call.
@@ -14,7 +14,7 @@ const main = sheetOf(true); let next = null;
 Object.assign(globalThis, { document: { getElementById: () => main, createElement: () => sheetOf(false) }, matchMedia: () => ({ matches: false }), window: globalThis, innerWidth: 960, innerHeight: 540, devicePixelRatio: 1, addEventListener: listen, requestAnimationFrame: f => { next = f; },
   localStorage: { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; }, removeItem: k => { delete saved[k]; } }, ImageData: class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } } });
 const hero = () => makeMember({ name: 'Corvin', cls: 'mage', race: 'human', ab: rollFor('mage', 'human', rng(SEED)).ab }), fresh = (seed = SEED) => { const S = newGame(seed, hero()); S.stage = 'town'; return S; };
-saved['ninthbell.pixel.saga'] = JSON.stringify(fresh());
+{ const S = fresh(); S.party[0].trod = 1; saved['ninthbell.pixel.saga'] = JSON.stringify(S); } // or the first way down begins with the choice of spells
 const J = await import('../pixel/journal.js'), { ui, tw } = await import('../pixel/draw.js'); await import('../pixel/view.js'); const B = globalThis.bell;
 let clock = 1e6; const frame = () => { words.length = 0; clock += 40; next(clock); }, press = (key, o = {}) => { let kept = false; for (const f of on.keydown) f({ key, code: o.code || key, preventDefault() { kept = true; }, ...o }); return kept; };
 const click = (x, y, pointerType = 'mouse') => { frame(); for (const k of ['pointerdown', 'pointerup']) for (const f of on[k] || []) f({ type: k, pointerType, clientX: x, clientY: y, button: 0, pointerId: 1, preventDefault() {} }); };
@@ -130,4 +130,17 @@ test('the button stands clear of the words in the street, in every house and on 
     const more = ui.hot.find(b => b.tipKey?.swap || k === 'inn' && b.w === 118 && b.h === 17); if (more) { more.fn(); clear(k + ', the list'); }
   }
   openPlace();
+});
+
+test('a second click straight after a deal does not undo it, and what was sold can be bought back', async () => {
+  const S = B.S, { openPlace } = await import('../pixel/town.js'); toTown(S); S.flags.spoke_innkeeper = 9; S.gold = 900; S.bag = [Object.keys(GEAR)[0]]; frame(); openPlace('shop'); for (let i = 0; i < 12; i++) frame();
+  const at = f => { frame(); const b = ui.hot.findLast(f); return [b.x + b.w / 2, b.y + b.h / 2]; }, main_ = b => b.y === 196 && b.x > 340; ui.hot.find(b => b.x === 245 && b.y === 106 + (S.potions ? 10 : 0) + (S.camps ? 10 : 0)).fn();
+  const [x, y] = at(main_), was = S.gold; click(x, y); const paid = S.gold; assert.ok(paid > was); assert.ok(!S.bag.length); click(x, y); assert.equal(S.gold, paid, 'too soon'); for (let i = 0; i < 12; i++) frame(); click(x, y); assert.equal(S.gold, was); assert.equal(S.bag.length, 1); openPlace();
+});
+test('a mage chooses spells before the first step into the abbey, and only that once', () => {
+  const S = B.S; toTown(S); delete S.party[0].trod; B.game.descend(1); assert.equal(S.stage, 'spells'); frame(); press('Enter'); if (S.stage === 'spells') press('Enter'); assert.equal(S.stage, 'walk'); assert.ok(!S.first);
+  toTown(S); B.game.descend(1); assert.equal(S.stage, 'walk');
+});
+test('Enter goes on from the title, and Escape leads back to the game', () => {
+  B.game.menu(); frame(); assert.ok(B.game.title); press('Enter'); assert.equal(B.game.title, false); B.game.menu(); press('Escape'); assert.equal(B.game.title, false);
 });

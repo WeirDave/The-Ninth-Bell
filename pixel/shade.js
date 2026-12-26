@@ -19,12 +19,12 @@ const { max } = Math, INK = '#0c0912', DUSK = '#1c1034', LIGHT = '#fff0c8';
  * The same rows two or three times as large, with the steps along slanting edges cut finer. A square gives up a corner to its neighbours
  * where both of them are the same and the ones across are not. Eyes stay square, because a rounded one is hardly there any more.
  */
-export function finer(R, k) {
+export function finer(R, k, keep = false) {
   const w = max(...R.map(r => r.length)), at = (i, j) => { const c = R[j]?.[i]; return !c || c === ' ' ? '.' : c; }, out = [];
   R.forEach((_, j) => {
     const L = Array.from({ length: k }, () => '');
     for (let i = 0; i < w; i++) {
-      const e = at(i, j), b = at(i, j - 1), d = at(i - 1, j), f = at(i + 1, j), h = at(i, j + 1), cut = e !== 'x' && b !== h && d !== f && ![b, d, f, h].includes('x');
+      const e = at(i, j), b = at(i, j - 1), d = at(i - 1, j), f = at(i + 1, j), h = at(i, j + 1), cut = e !== 'x' && !(keep && e === 'o') && b !== h && d !== f && ![b, d, f, h].includes('x');
       const nw = cut && d === b, ne = cut && b === f, sw = cut && d === h, se = cut && h === f, A = at(i - 1, j - 1), C = at(i + 1, j - 1), G = at(i - 1, j + 1), I = at(i + 1, j + 1);
       if (k === 2) { L[0] += (nw ? d : e) + (ne ? f : e); L[1] += (sw ? d : e) + (se ? f : e); continue; }
       L[0] += (nw ? d : e) + ((nw && e !== C) || (ne && e !== A) ? b : e) + (ne ? f : e);

@@ -26,6 +26,8 @@ export const SKILLS = {
     no: r => r.kind !== 'crypt' ? 'They will not leave their post' : r.pack.filter(k => DUMB.includes(k)).length * 2 >= r.pack.length ? 'They do not understand words' : '',
     vain: '{who} talks to the closed door for a while. The door is a good listener. Nobody else is.',
     ok: '{who} asks them what they want. Nobody has ever asked. They have no words for it, but they put down what they are holding, stand aside, and let the party through.',
+    // The Bell-Sworn are alive, and have signed for what they do.
+    living: '{who} asks them who they are doing this for. It takes a while, and there are a good many names. Then they put down what they are holding, stand aside, and let the party through.',
     bad: '{who} says something kind, and it is the wrong thing. They are angry now. This fight will be harder.',
     won: 'It worked. There is no fight, and the room is clear.',
     lost: 'It failed. The enemies are now stronger in this fight.',

@@ -103,7 +103,7 @@ export function letGo(S, m) { for (const k of m.finds.filter(q => GEAR[q].hand &
 function giveFinds(S, L) { const pool = usable(S); for (const r of L.rooms) if (r.kind === 'vault') r.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null;
   for (const t of L.things) if (t.behind && dice(S) < .5) t.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null; }
 export function descend(S, d, from = 'up') {
-  const L = levelAt(S, d); for (const m of S.party) m.trod = 1; S.depth = d; S.deepest = Math.max(S.deepest, d); S.stage = 'walk';
+  const L = levelAt(S, d); for (const m of S.party) m.trod = 1; delete S.sold; S.depth = d; S.deepest = Math.max(S.deepest, d); S.stage = 'walk';
   const t = from === 'lantern' ? litOn(S, d) : from === 'down' && L.things.find(q => q.k === 'down'); S.pos = t ? beside(L, t) : { ...L.start };
   S.says = S.told.includes('level' + d) ? L.name : `${L.name}. ${LEVELS[d].d}`; if (!S.told.includes('level' + d)) S.told.push('level' + d); return true;
 }
@@ -310,9 +310,11 @@ function rested(S) { for (const m of S.party) { m.spent = {}; m.shot = 0; } if (
 export const BED = 3;
 /** The price of a night for everybody. A party that cannot pay it sleeps for nothing, or it could be left without spells and without a way to earn. */
 export const nightCost = S => { const n = BED * S.party.length; return S.gold < n ? 0 : n; };
+/** Whether a night would change anything. */
+export const tired = S => !!(wearyOf(S).length || magesOf(S).length || S.party.some(m => m.shot > 0));
 /** A night at the inn. Wounds are left to the chapel. */
 export function sleep(S) { if (S.stage !== 'town') return false; S.gold -= nightCost(S); rested(S); return true; }
-export function wake(S) { if (S.stage !== 'spells') return false; S.stage = S.depth ? 'walk' : 'town'; return true; }
+export function wake(S) { if (S.stage !== 'spells') return false; S.stage = S.depth ? 'walk' : 'town'; delete S.first; return true; }
 
 // ---------- talents
 export const why = (m, id) => bar(id, m.talents, m.points, m.cls);

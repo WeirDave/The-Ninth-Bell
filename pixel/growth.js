@@ -131,18 +131,21 @@ function drawScores(G, m, k) {
     button(5, y, 299, 25, press(G, m, q), { score: q, who: m.id });
   });
 }
+/** What the panel is about, and what the key does: whatever is pointed at, or else what was chosen. After an arrow key the pointer has to move before it counts again. */
+let still = null;
+function meant(m) { const { x, y } = ui.ptr || {}, tip = still && still[0] === x && still[1] === y ? null : ui.tip; if (tip) still = null; return tip?.talent?.t || tip?.score || chosen(m); }
 /** Everybody's talents and scores, one person at a time. */
 export function drawGrowth(G) {
-  const S = G.S, m = person(S), tip = ui.tip, k = tip?.talent?.t || tip?.score || chosen(m); wash(); text(8, 5, 'Menu', inBox({ x: 4, y: 1, w: 40, h: 14 }) ? GOLD : '#7a6c80'); button(4, 1, 40, 14, () => G.menu());
+  const S = G.S, m = person(S), k = meant(m); wash(); text(8, 5, 'Menu', inBox({ x: 4, y: 1, w: 40, h: 14 }) ? GOLD : '#7a6c80'); button(4, 1, 40, 14, () => G.menu());
   const p = m.points, r = m.raise || 0, L = [p && plural(p, 'talent point'), r && plural(r, 'ability point')].filter(Boolean); mid(W / 2, 5, L.length ? `${m.name} has ${L.join(' and ')} to spend` : 'Talents and ability scores', GOLD);
   people(G, m); tabs(m); if (at.tab === 'scores') drawScores(G, m, k); else if (beginner(m)) drawFirst(G, m, k); else drawTalents(G, m, k); detail(G, m, k);
 }
 /** Arrows choose, Tab turns to the next person, and F or Enter presses the button. True if the key was used. */
 export function growthKey(G, e) {
-  const S = G.S, m = person(S), k = chosen(m), step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  const S = G.S, m = person(S), k = meant(m), step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (e.key === 'Tab') { const i = S.party.indexOf(m); show(S.party[(i + (e.shiftKey ? S.party.length - 1 : 1)) % S.party.length]); SFX.tick(); return true; }
   if (uses(e)) { if (!e.repeat) { const [, f] = deed(G, m, k); at.pick = k; if (f) f(); else SFX.no(); } return true; }
-  if (!step) return false; const R = at.tab === 'scores' ? ABILITIES.map(q => [q]) : rowsFor(m), j = R.findIndex(r => r.includes(k)), i = R[j].indexOf(k), row = R[max(0, min(R.length - 1, j + step[1]))];
+  if (!step) return false; still = [ui.ptr?.x, ui.ptr?.y]; const R = at.tab === 'scores' ? ABILITIES.map(q => [q]) : rowsFor(m), j = R.findIndex(r => r.includes(k)), i = R[j].indexOf(k), row = R[max(0, min(R.length - 1, j + step[1]))];
   // Two talents stand between three, so going down from the last of a row must not lead past the end of the next.
   at.pick = row[max(0, min(row.length - 1, step[1] ? i : i + step[0]))]; SFX.tick(); return true;
 }

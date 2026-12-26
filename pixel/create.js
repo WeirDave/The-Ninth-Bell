@@ -131,8 +131,8 @@ function ground() {
 }
 /** The two lines under the figure. A class guessed from the dice is never given as if it had been chosen. */
 export function caption() {
-  if (!C.cls || !C.step && !settled()) return ['Who will it be?', 'Choose a class next'];
-  if (!C.step && !C.mine) return [`Suits a ${CLASSES[C.cls].name.toLowerCase()} best`, 'Choose a class next'];
+  if (!C.cls || !C.step && !settled()) return ['Who will it be?', C.step ? 'Choose a class next' : 'Choose a race next'];
+  if (!C.step && !C.mine) return [`Suits a ${CLASSES[C.cls].name.toLowerCase()} best`, 'Choose a race next'];
   if (C.step === 1) return [RACES[C.race].name, C.mine ? CLASSES[C.cls].name : 'Choose a class next'];
   if (C.step === 3 && C.name) return [C.name, `${RACES[C.race].name} ${CLASSES[C.cls].name.toLowerCase()}`];
   return [CLASSES[C.cls].name, C.mine ? RACES[C.race].name : `Or ${touch ? 'tap' : 'click'} any class`];

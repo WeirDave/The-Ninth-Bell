@@ -82,3 +82,14 @@ test('opposite faces of every die add up to one more than its sides', () => {
     for (const f of L) { const o = L.find(q => q.look.every((v, i) => Math.abs(v + f.look[i]) < .01)); assert.equal(o && o.n + f.n, +n + 1, `d${n}: ${f.n}`); }
   }
 });
+
+test('F learns the talent that is pointed at, and an arrow key takes over from the pointer', () => {
+  const { S, G } = inTown(['cleric'], 3), m = S.party[0]; tree.open || tree(true); Growth.openGrowth(S, m.id); m.talents = []; m.points = 3; draw(G); const L = ui.hot.filter(b => b.tipKey?.talent && !Saga.why(m, b.tipKey.talent.t)), b = L.at(-1); assert.ok(L.length > 1);
+  draw(G, b.x + 5, b.y + 5); key(G, 'f'); assert.deepEqual(m.talents, [b.tipKey.talent.t]); Saga.unlearn(S, m.id, m.talents[0]); draw(G, b.x + 5, b.y + 5); key(G, 'ArrowLeft'); draw(G, b.x + 5, b.y + 5); key(G, 'f'); assert.ok(!m.talents.includes(b.tipKey.talent.t)); tree(false);
+});
+test('no corner of a letter is cut, so that a D does not look like an O', async () => {
+  const { finer } = await import('../pixel/shade.js'), D = ['ooo.', 'o..o', 'o..o', 'ooo.']; assert.equal(finer(D, 2, true)[0].slice(0, 2), 'oo'); assert.equal(finer(D, 2)[0].slice(0, 2), '.o');
+});
+test('the page about a person can be opened with a key while a house is pointed at', async () => {
+  const { openSheet, sheet } = await import('../pixel/character.js'), { S, G } = inTown(['mage']); openSheet(S.party[0].id); ui.tip = { place: 'inn' }; ui.hot = []; drawSaga(G, 0); assert.ok(ui.hot.length > 5); sheet.id = null;
+});
