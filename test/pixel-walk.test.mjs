@@ -271,3 +271,16 @@ test('what can be read is in the picture from where it is offered, and the butto
   const D = K.dress(X), S = D.spots[0]; assert.ok(Math.hypot(S.x - 12.5, S.y - 14.5) > .4, 'it stands in a corner'); assert.ok(K.route(D, 10.5, 14.5, 15.5, 14.5), 'and the crossing stays open');
   let x = 11; for (let i = 0; i < 40; i++) [x] = K.slide(D, x, 14.5, .06, 0); assert.ok(x > 13);
 });
+
+test('niches go into the wall: the same place in one shows its side from the left, and its dark back from the right', () => {
+  const C = Array.from({ length: 12 }, (_, y) => (y === 5 || y === 6 ? '#' + '.'.repeat(58) + '#' : '#'.repeat(60)));
+  const L = { depth: 1, area: 'undercroft', name: 'A hall', w: 60, h: 12, cells: C, start: { x: 3, y: 5, a: 0 }, seen: {}, rooms: [], things: [] }, F = K.dress(L).face;
+  const X = Array.from({ length: 50 }, (_, i) => i + 5).filter(x => F[(4 * 60 + x) * 4 + 3] === 3); assert.ok(X.length, 'there is a niche');
+  const n = 2, w = K.VW * n, px = 47 / 64, up = 48 / 64; K.sharpness(n);
+  const seen = (x, side) => { // the brightness round a place on the face of the wall, seen straight ahead from one step to the side
+    K.enterWalk(L, { x: x + px + side, y: 6.2, a: -Math.PI / 2 }); const d = K.paint().data; let sum = 0;
+    const X = Math.round(w / 2 - side / 1.2 * 300 * n), Y = Math.round(K.VH * n / 2 - 4 * n - (up - .62) / 1.2 * 300 * n);
+    for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) { const o = ((Y + j) * w + X + i) * 4; sum += d[o] + d[o + 1] + d[o + 2]; } return sum;
+  };
+  const x = X[0], left = seen(x, -.6), right = seen(x, .6); assert.ok(left > right * 1.25, `${left} from the left, ${right} from the right`);
+});

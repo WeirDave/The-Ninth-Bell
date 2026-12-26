@@ -497,39 +497,44 @@ export function mapOf(level) {
 }
 
 // ---------- pictures of walls, floors and wood. A square measures 64 by 64, and half of one is the finest step, so there are 128 points to a square.
-const TH = 136, BONES = `..ooooooo..
-.ooooooooo.
-ooooooooooO
-ooooooooooO
-oxxxoooxxxO
-oxxxoooxxxO
-oxxxoxoxxxO
-.oooxxxooO.
-..ooooooO..
-..oxoxoxO..
-..oOoOoOO..`.split('\n');
+const TH = 136;
 const rgb = s => [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
 /** A picture that is painted once. A point is lit by the hall, or `glow` makes it shine by itself. v counts up from the floor. */
 class Paint {
-  constructor(h = TH) { this.h = h; this.H = h * 2; this.s = 1; this.d = new Float32Array(128 * this.H * 4); }
+  constructor(h = TH) { this.h = h; this.H = h * 2; this.s = 1; this.d = new Float32Array(128 * this.H * 4); this.z = null; this.at = null; this.thick = 0; }
   /** Does something to every point that the brush covers: all four of a whole step, or one while `each` goes over the picture. */
   on(u, v, f) {
     const n = this.s * 2; u = Math.floor(u * 2); v = Math.floor(v * 2); if (n > 1) { u &= ~1; v &= ~1; }
     for (let i = u; i < u + n; i++) for (let j = v; j < v + n; j++) if (i >= 0 && j >= 0 && i < 128 && j < this.H) f((i * this.H + j) * 4);
   }
-  px(u, v, c, m = 1, kind = 1) { const d = this.d; this.on(u, v, i => { d[i] = c[0] * m; d[i + 1] = c[1] * m; d[i + 2] = c[2] * m; d[i + 3] = kind; }); }
+  px(u, v, c, m = 1, kind = 1) { const d = this.d; this.on(u, v, i => { if (this.at !== null) this.sink(i >> 2, this.at, this.thick); d[i] = c[0] * m; d[i + 1] = c[1] * m; d[i + 2] = c[2] * m; d[i + 3] = kind; }); }
+  /** Puts a point behind the face of the wall, by a part of a square. With `thick` it is a thing that stands free, and what was painted there before is kept as the back. */
+  sink(i, z, thick = 0) {
+    if (!this.z) { this.z = new Float32Array(128 * this.H); this.rear = new Float32Array(128 * this.H); this.back = new Float32Array(128 * this.H * 4); }
+    if (thick && !this.rear[i]) for (let k = 0; k < 4; k++) this.back[i * 4 + k] = this.d[i * 4 + k];
+    this.z[i] = z; this.rear[i] = thick && z + thick;
+  }
+  /** Everything that `f` paints lies `at` behind the face of the wall. */
+  deep(at, f, thick = 0) { const was = [this.at, this.thick]; this.at = at; this.thick = thick; f(); [this.at, this.thick] = was; return this; }
   glow(u, v, c, m = 1) { this.px(u, v, c, m, 2); }
   mul(u, v, m) { this.on(u, v, i => { for (let k = 0; k < 3; k++) this.d[i + k] *= m; }); }
   cut(u, v) { this.on(u, v, i => { this.d[i + 3] = 0; }); }
   /** With the fine brush: over the whole picture, or for whatever `f` paints. */
   small(f) { const was = this.s; this.s = .5; f(); this.s = was; return this; }
   each(f) { return this.small(() => { for (let u = 0; u < 64; u += .5) for (let v = 0; v < this.h; v += .5) f(u, v); }); }
-  rows(L, u, v, map, m = 1, flip = false) {
-    // Lit from above: the edge under a part is dark, and the one on top of it is bright.
-    const F = finer(L, 2), at = (i, j) => F[j]?.[i] && F[j][i] !== '.' && F[j][i] !== 'x';
-    this.small(() => F.forEach((r, j) => [...r].forEach((ch, i) => { const c = map[ch]; if (!c) return; const edge = !at(i, j) ? 1 : !at(i, j - 1) ? 1.16 : !at(i, j + 1) ? .74 : j < 5 ? 1.06 : 1; this.px(u + (flip ? r.length - 1 - i : i) / 2, v + L.length - .5 - j / 2, c, m * edge); })));
+  /** A skull, 11 wide and 12 high, worked out as a round thing and lit from the upper left. Where `at` is set it also stands free, with its middle at that depth. */
+  skull(u, v, m = 1, flip) {
+    const at = this.at, turn = flip ? -.7 : .7; this.at = null;
+    this.small(() => { for (let i = 0; i < 11; i += .5) for (let j = 0; j < 12; j += .5) {
+      const x = i + .25, y = j + .25, h = holeAt(x, y, turn), full = skullAt(x, y, turn), z = h ? Math.max(0, full - (h > 1 ? 1.4 : 3)) : full; if (z < 0) continue;
+      if (at !== null) this.on(u + i, v + j, q => this.sink(q >> 2, Math.max(0, at - z / 64), (z + full) / 64 + .004));
+      const a = skullAt(x - .5, y, turn), b = skullAt(x + .5, y, turn), c = skullAt(x, y - .5, turn), d = skullAt(x, y + .5, turn),
+        nx = Math.max(-3, Math.min(3, Math.max(a, 0) - Math.max(b, 0))), ny = Math.max(-3, Math.min(3, Math.max(c, 0) - Math.max(d, 0))), n = Math.hypot(nx, ny, 1),
+        l = Math.max(0, (-.42 * nx + .6 * ny + .68) / n), tooth = y < 2.5 && y > .5 && Math.abs(x - 5.5 - turn) < 2.8 && i % 2 === .5;
+      this.px(u + i, v + j, h ? HOLE : BONE, h ? 1 : m * (.3 + .82 * l) * (tooth ? .5 : 1));
+    } });
+    this.at = at;
   }
-  skull(u, v, m = 1, flip) { this.rows(BONES, u, v, { o: BONE, O: BONED, x: HOLE }, m, flip); }
   /** Four sizes, so that far walls do not sparkle. */
   done() {
     const out = [], pack = (r, g, b, k) => k < .5 ? 0 : ((k > 1.5 ? 2 : 1) << 24 | Math.min(255, b) << 16 | Math.min(255, g) << 8 | Math.min(255, r)) >>> 0;
@@ -544,9 +549,22 @@ class Paint {
       }
       out.push({ d: o, w, h, k: 128 >> l });
     }
+    if (this.z) {
+      out.z = this.z; out.rear = this.rear; out.deep = this.z.reduce((a, b) => Math.max(a, b), 0);
+      out.back = Uint32Array.from(this.rear, (_, i) => pack(...this.back.subarray(i * 4, i * 4 + 4)));
+    }
     return out;
   }
 }
+/** The eyes and the nose of a skull that looks a little to one side. */
+const holeAt = (x, y, turn) => { const a = x - 5.5 - turn; return Math.hypot((Math.abs(a) - 2.35) / 1.55, (y - 5.5) / 1.5) < 1 ? 1 : y > 3 && y < 4.6 && Math.abs(a) < (4.8 - y) * .55 ? 2 : 0; };
+/** How far the front of a skull stands out at a point, or -1 beside it: the round of the head, the cheeks, and the jaw. */
+function skullAt(x, y, turn) {
+  const ball = (cx, cy, rx, ry, rz) => { const q = 1 - ((x - cx) / rx) ** 2 - ((y - cy) / ry) ** 2; return q > 0 ? rz * Math.sqrt(q) : -1; }, f = 5.5 + turn;
+  const z = Math.max(ball(5.5, 7.3, 5.5, 4.7, 6), ball(f - turn * .3, 4.6, 4.7, 2.3, 5.4), ball(f - turn * .2, 1.9, 3.5, 2.4, 5.6));
+  return z;
+}
+const SHALLOW = .15, DEEP = .26;                                             // how far a niche goes into the wall
 const BONE = rgb('d8ccaa'), BONED = rgb('9a8c70'), HOLE = rgb('1a1420'), IRON = rgb('5c5868'), RUST = rgb('7c4630'), WOOD = rgb('7a5034'),
   GILT = rgb('d0a040');
 const FLAGS = { undercroft: ['6b6470', '655e6c', '716a74', '605a68'], ossuary: ['6f6a62', '68645f', '77705f', '625d5a'],
@@ -577,17 +595,18 @@ function moss(P, r, n, c = rgb('4f6a4a')) {
     const u = r() * 64, top = 3 + r() * r() * 34; for (let v = 0; v < top; v += .5) if (r() < .66) { const t = v / top; P.px(u + (r() * 3 - 1.5) * (1 - t * .6), v, c, (.62 + r() * .34) * (r() < .1 ? 1.4 : 1)); }
   } });
 }
-/** An opening with a round top: dressed stone round it, darkness and whatever `fill` adds inside. */
+/** The back of an opening: stones in the dark, darkest at the top, where the light of a torch does not reach. */
+const hollow = (P, u, v, c, up) => P.deep(DEEP, () => P.px(u, v, c, (.4 - .2 * up) * (v % 12 < 1 || (u + (Math.floor(v / 12) % 2) * 9) % 18 < 1 ? .6 : 1)));
+/** An opening with a round top: dressed stone round it, and a hollow with whatever `fill` puts in the middle of it. */
 function niche(P, u0, w, v0, h, trim, fill) {
   const c = rgb(trim), mid = u0 + w / 2, top = (u, W, H) => {
     const a = (u + .5 - mid) / (W / 2); return Math.abs(a) > 1 ? -1 : v0 + H - W / 2 + W / 2 * Math.sqrt(1 - a * a);
   };
   P.each((u, v) => {
-    if (v >= v0 && v < top(u, w, h)) { const e = Math.min(v - v0, top(u, w, h) - v, u - u0 + 1, u0 + w - u); P.px(u, v, [26, 20, 32], e < 3 ? .6 : 1);
-      } else if (v >= v0 - 4 && v < Math.max(top(u, w + 9, h + 4.5), v0 > v && u >= u0 - 6 && u < u0 + w + 6 ? v0 : -1)) {
-      const k = v < v0 ? 1.12 : Math.floor((Math.abs(u + .5 - mid) + v) / 8) % 2 ? .82 : 1; P.px(u, v, c, v === v0 - 4 ? .5 : k);
+    if (v >= v0 && v < top(u, w, h)) hollow(P, u, v, c, (v - v0) / h); else if (v >= v0 - 4 && v < Math.max(top(u, w + 9, h + 4.5), v0 > v && u >= u0 - 6 && u < u0 + w + 6 ? v0 : -1)) {
+      const k = v < v0 ? 1.12 : Math.floor(v < v0 + h - w / 2 ? v / 8 : Math.atan2(v - v0 - h + w / 2, Math.abs(u + .5 - mid)) / .42 + 1) % 2 ? .86 : 1; P.px(u, v, c, v === v0 - 4 ? .5 : k);
     }
-  }); fill?.();
+  }); if (fill) P.deep(DEEP * .5, fill, .05);
 }
 function longBone(P, u, v, n, m = 1) {
   P.small(() => { for (let i = 0; i < n; i += .5) for (let j = -1; j < 4; j += .5) {
@@ -603,18 +622,19 @@ function wallsOf(area) {
   const r = rng(area.length * 99 + 5), base = brickOf[area], L = [], plain = () => bricks(r, base, area === 'foundry' ? 21 : 32, area === 'foundry' ? 9 : 14);
   if (area === 'undercroft') {
     let P = plain(); moss(P, r, 10); L.push(P); P = plain(); cracks(P, r, 3); moss(P, r, 26); L.push(P); P = plain(); cracks(P, r, 1); L.push(P);
-    P = plain(); niche(P, 14, 36, 26, 40, '8a8290', () => { P.skull(27, 27); longBone(P, 17, 26, 12, .8); P.skull(38, 27, .6, true); }); L.push(P);
+    P = plain(); niche(P, 14, 36, 26, 40, '8a8290', () => { P.skull(25, 26); P.skull(37.5, 26, .85, true); P.deep(.07, () => longBone(P, 16, 27, 13, .9), .04); }); L.push(P);
     P = plain(); // two shelves with the dead on them
     for (const v0 of [12, 46]) {
       P.each((u,
         v) => { if (u > 4 && u < 59 && v >= v0 - 3 && v < v0 + 24) {
           const e = u < 7 || u > 56 || v < v0 || v > v0 + 21;
-          P.px(u, v, e ? rgb('8a8290') : [26, 20, 32], e ? (v === v0 - 3 ? .5 : 1) : v > v0 + 15 ? .7 : 1);
+          if (e) P.px(u, v, rgb('8a8290'), v === v0 - 3 ? .5 : 1); else hollow(P, u, v, rgb('8a8290'), (v - v0) / 24);
         }
         });
-      const f = v0 > 20, X = q => f ? 63 - q : q; P.skull(f ? 44 : 9, v0, .9, f);
+      const f = v0 > 20, X = q => f ? 63 - q : q; P.at = DEEP * .5; P.thick = .07; P.skull(f ? 44 : 9, v0, .9, f);
       for (let k = 0; k < 6; k++) for (let j = 0; j < 7 - (k >> 1); j++) P.px(X(23 + k * 3), v0 + 1 + j, BONE, j > 4 ? .85 : .55);
       for (let i = 22; i < 54; i++) { P.px(X(i), v0, BONE, .5); P.px(X(i), v0 + 1, BONE, .72); if (i > 40) P.px(X(i), v0 + 3, BONE, .6); }
+      P.at = null; P.thick = 0;
     } L.push(P);
     P = plain(); // a red hanging with the bell on it
     P.each((u, v) => { const q = Math.abs(u - 31.5);
@@ -634,17 +654,17 @@ function wallsOf(area) {
     for (const v of [30, 26, 22]) for (let u = 22; u < 42; u++) if (r() < .7) P.mul(u, v, .6); cracks(P, r, 1); L.push(P);
   } else if (area === 'ossuary') {
     const heap = (skulls) => { // bones laid in rows, as in a charnel house
-      const P = bricks(r, '5a5042', 16, 8);
+      const P = bricks(r, '5a5042', 16, 8); P.sink(0, .1); P.z.fill(.1);
       for (let v = 0, k = 0; v < TH; k++) {
-        if (skulls(k)) { for (let i = -1; i < 6; i++) P.skull(i * 12 + (k % 2) * 6 - 2, v, .72 + r() * .3, r() < .5); v += 12; } else {
+        P.at = .1; if (skulls(k)) { for (let i = -1; i < 6; i++) P.skull(i * 12 + (k % 2) * 6 - 2, v, .72 + r() * .3, r() < .5); v += 12; } else {
           for (let i = 0; i < 13; i++) {
             const c = i * 5 + (k % 2) * 2, m = .6 + r() * .35;
-            P.small(() => { for (let a = 0; a < 5; a += .5) for (let b = 0; b < 5; b += .5) { const d = Math.hypot(a - 2.25, b - 2.25); if (d < 2.5) P.px(c + a, v + b, d < .9 ? HOLE : d < 1.3 ? BONED : BONE, d < .9 ? 1.4 : m * (d > 2.1 ? .66 : b > 2.6 ? 1.14 : b < 1.6 ? .8 : 1)); } });
+            P.small(() => { for (let a = 0; a < 5; a += .5) for (let b = 0; b < 5; b += .5) { const d = Math.hypot(a - 2.25, b - 2.25); P.at = d < .9 ? .07 : .035 + d * .012; if (d < 2.5) P.px(c + a, v + b, d < .9 ? HOLE : d < 1.3 ? BONED : BONE, d < .9 ? 1.4 : m * (d > 2.1 ? .66 : b > 2.6 ? 1.14 : b < 1.6 ? .8 : 1)); } });
           }
           v += 5;
         }
       }
-      return P;
+      P.at = null; return P;
     };
     L.push(heap(k => k % 4 === 3)); L.push(heap(k => k % 3 === 1)); let P = plain(); cracks(P, r, 3); L.push(P);
     P = plain();
@@ -652,8 +672,8 @@ function wallsOf(area) {
       () => { for (const [a, b, m] of [[16, 25, .9], [27, 25, 1], [38, 25, .8], [21, 36, .85], [33, 36, .95], [27, 47, 1]]) P.skull(a, b, m, a > 27); });
     L.push(P);
     P = heap(k => k % 4 === 3);
-    P.each((u, v) => { const q = Math.abs(u - 31.5); if ((q < 5 && v > 16 && v < 76) || (Math.abs(v - 56) < 5 && q < 17)) P.px(u, v, [40, 32, 38]); });
-    for (const v of [18, 29, 40, 63]) P.skull(26, v, 1.05); for (const u of [15, 26, 37]) P.skull(u, 51, 1.05); L.push(P);
+    P.each((u, v) => { const q = Math.abs(u - 31.5); if ((q < 5 && v > 16 && v < 76) || (Math.abs(v - 56) < 5 && q < 17)) P.deep(.2, () => P.px(u, v, [40, 32, 38])); }); P.at = .12;
+    for (const v of [18, 29, 40, 63]) P.skull(26, v, 1.05); for (const u of [15, 26, 37]) P.skull(u, 51, 1.05); P.at = null; L.push(P);
     P = plain();
     for (const u0 of [6, 26, 46]) for (let v = 0; v < 84; v++) for (let i = 0; i < 12; i++) P.px(u0 + i, v, BONE,
       (.5 + .5 * Math.sin((i + 1) / 13 * 3.14)) * (v % 12 < 2 ? .6 : .95));
@@ -704,17 +724,17 @@ function wallsOf(area) {
     }
     L.push(P);
     P = band(plain());
-    niche(P, 18, 28, 22, 34, '6a5c60', () => { for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) P.px(19 + i * 3 + j % 2, 23 + j, IRON, 1); });
+    niche(P, 18, 28, 22, 34, '6a5c60', () => { for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) P.px(19 + i * 3 + j % 2, 22 + j, IRON, 1); });
     L.push(P);
     P = band(plain()); // an open furnace
     niche(P, 10, 44, 10, 48, '6a5c60',
-      () => { P.each((u, v) => { const q = Math.abs(u - 31.5);
+      () => { P.at = DEEP * .8; P.thick = 0; P.each((u, v) => { const q = Math.abs(u - 31.5);
         if (q < 21 && v >= 12 && v < 12 + 40 * Math.sqrt(1 - (q / 22) ** 2)) {
           const h = (v - 12) / 40 + q / 60 + Math.sin(u * .9) * .07 + r() * .12;
           P.glow(u, v, HEAT[h < .22 ? 0 : h < .45 ? 1 : h < .72 ? 2 : 3], h > .85 ? .6 : 1);
         }
         });
-        P.each((u, v) => { if (v >= 11 && v < 50 && (u - 14) % 8 < 2 && u > 12 && u < 52) P.px(u, v, [44, 26, 28]);
+        P.at = .05; P.thick = .03; P.each((u, v) => { if (v >= 11 && v < 50 && (u - 14) % 8 < 2 && u > 12 && u < 52) P.px(u, v, [44, 26, 28]);
           if (v > 27 && v < 30 && u > 10 && u < 53) P.px(u, v, [44, 26, 28]); });
         });
     L.push(P);
@@ -868,7 +888,7 @@ function foeOf(kind, flip) {
 
 // ---------- the picture
 /** How many points of the picture lie on one dot of the screen's measure: two, or one on a computer that is too slow for that (see `drawWalk`). */
-let detail = FINE, PW = VW * detail, PH = VH * detail, PF = FOC * detail;
+let plain = false, detail = FINE, PW = VW * detail, PH = VH * detail, PF = FOC * detail;
 let img = null, out = null, zb = null, LW = 0, LH = 0, LR, LG, LB, vis = null, visNow = 0, hor = PH / 2, ex = 0, ey = 0, ez = EYE, ca = 1, sa = 0,
   SR = 0, SG = 0, SB = 0;
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => .12 + v / 16 * .8), FT = 8, FN = FAR * FT + 2,
@@ -953,6 +973,30 @@ function strip(c, t, lo, hi, u, tex, y0, y1, dim) {
     let q = (v | 0) - wrap; if (q < 0) q += wrap; else if (q > top) q = top; out[o] = lit(d[col + q], r, G, B, pay[(y & 3) << 2 | c & 3]); zb[o] = t;
   }
 }
+/** Like strip, for a wall with hollows in it: each point is followed into the wall until it meets something, so niches and what lies in them shift as the party walks by.
+ *  `along` and `away` say how far the ray goes along the wall and from the eye for each square that it goes in. */
+function hollows(c, t, lo, hi, u, tex, y0, y1, dim, along, away) {
+  const T = tex[mipFor(t)], a = Math.max(y0, Math.ceil(hor - (hi - ez) * PF / t - .5)), b = Math.min(y1, Math.ceil(hor - (lo - ez) * PF / t - .5));
+  if (a >= b) return;
+  const k = Math.min(FN - 1, t * FT | 0), r = (SR * fogL[k] + fogR[k]) * dim, G = (SG * fogL[k] + fogG[k]) * dim, B = (SB * fogL[k] + fogB[k]) * dim,
+    H = TH * 2, Z = tex.z, rear = tex.rear, deep = tex.deep, less = mipFor(t), d = T.d, U = Math.min(127.99, u * 128), dv = t / PF * 128, du = along * 128, most = Math.abs(du), rate = deep < SHALLOW ? .4 : .7;
+  let v = (ez + (hor - a - .5) * t / PF) * 128, o = a * PW + c;
+  for (let y = a; y < b; y++, o += PW, v -= dv) {
+    const V = v < 0 ? v + 256 : v >= H ? H - .01 : v; let i = U | 0, j = V | 0, m = 1, behind = false;
+    if (Z[i * H + j] > 0) {
+      // Steps of a point or two of the picture, so that nothing thin is stepped over. Far away the points are larger, and rows of bones need fewer.
+      const w = (hor - y - .5) / PF * away * 128, n = Math.max(3, Math.ceil(Math.max(most, w < 0 ? -w : w) * deep * rate) >> less), e = deep / n, eu = du * e, ew = w * e;
+      for (let q = 1, s = e, X = U + eu, Y = V + ew; q <= n; q++, s += e, X += eu, Y += ew) {
+        // Past the edge of the square the picture goes on from its other side, so that rows of bones meet without a gap.
+        const I = Math.floor(X) & 127, J = Y < 0 ? 0 : Y > H - 1 ? H - 1 : Y | 0, p = I * H + J, z = Z[p]; i = I; j = J;
+        if (z > s + 1e-6) continue; const r = rear[p]; if (r && s - e > r) { behind = true; continue; } behind = false;
+        // It met a front that faces the party, or the flank of something: the sill below is bright, the sides and the arch are dark.
+        if (z < s - e - .02) m = z > 0 ? .7 : (w < 0 && Z[p + 3] > 0 ? 1.05 : .55) * (1 - .5 * s / DEEP); break;
+      }
+    }
+    out[o] = lit(behind ? tex.back[i * H + j] : d[(i >> less) * T.h + (j >> less)], r * m, G * m, B * m, pay[(y & 3) << 2 | c & 3]); zb[o] = t;
+  }
+}
 function level(c, rx, ry, z, tex, y0, y1) {
   const h = (ez - z) * PF, X = c & 3; let o = y0 * PW + c;
   for (let y = y0; y < y1; y++, o += PW) {
@@ -981,7 +1025,9 @@ function halls(T) {
       const dim = side ? 1 : .86;
       const shut = off || wall[j] || !(mask[j] & 1 << k) || !(mask[i] & 1 << (k ^ 1));
       if (shut || floor[j] > f || ceil[j] < q) lightAt(hx - (side ? sx * .13 : 0), hy - (side ? 0 : sy * .13));
-      if (shut) { strip(c, t, f, q, u, T.walls[off || !wall[j] ? 0 : face[j * 4 + k]], y0, y1, dim); break; }
+      if (shut) { const tex = T.walls[off || !wall[j] ? 0 : face[j * 4 + k]];
+        if (tex.z && !(plain && tex.deep < SHALLOW)) hollows(c, t, f, q, u, tex, y0, y1, dim, (side ? ry * tx : rx * ty) * (k === 1 || k === 2 ? -1 : 1), side ? tx : ty); else strip(c, t, f, q, u, tex, y0, y1, dim); break;
+      }
       if (floor[j] > f) {
         const n = Math.min(y1, Math.max(y0, Math.ceil(hor + (ez - floor[j]) * PF / t - .5))); strip(c, t, f, floor[j], u, T.slab, n, y1, dim); y1 = n;
       }
@@ -1285,12 +1331,13 @@ function small(M) {
 /** Whether the large map is open: nothing else should be written over it. */
 export const mapShown = () => showMap;
 let screen = null, slow = 0, seenFrames = 0;
-/** A picture with all its points takes four times as long as one with a point for each dot of the screen. Where that is too long to walk smoothly, there are fewer points for the rest of the visit. */
+/** A picture with all its points takes four times as long as one with a point for each dot of the screen. Where that is too long to walk smoothly, the rows of bones become flat first, as they take the longest, and then there are fewer points for the rest of the visit. */
 export function pace(ms) {
   // The first pictures also paint the walls, which happens only once.
-  if (detail === 1 || ++seenFrames < 12) return; slow = slow * .95 + ms * .05; if (seenFrames > 60 && slow > 15) sharpness(1);
+  if (detail === 1 || ++seenFrames < 12) return; slow = slow * .95 + ms * .05; if (seenFrames <= 60 || slow <= 15) return;
+  if (plain) sharpness(1); else { plain = true; slow = seenFrames = 0; }
 }
-export function sharpness(n) { detail = n; PW = VW * n; PH = VH * n; PF = FOC * n; img = null; slow = seenFrames = 0; }
+export function sharpness(n) { plain = false; detail = n; PW = VW * n; PH = VH * n; PF = FOC * n; img = null; slow = seenFrames = 0; }
 export function drawWalk() {
   if (!D) return; const from = performance.now(); paint(); if (screen?.width !== PW) screen = canvas(PW, PH);
   screen.getContext('2d').putImageData(img, 0, 0); g.drawImage(screen, 0, 0, VW, VH); pace(performance.now() - from);
