@@ -1371,15 +1371,19 @@ function pointAt(x, y) {
 }
 
 // ---------- everything written over the picture
-/** The hand with the torch, seen from behind it: 48 wide and 54 high, with the sleeve going out of the picture. */
-function handOf() {
+/** The hand with the torch, seen from behind it: 48 wide and 58 high, with the sleeve going out of the picture. Exported for its test. */
+export function handOf() {
   const f = new Model(96, 116), skin = ramp('e0ac82', 'a8704f'), wood = ramp('9a6a40', '54331f'), iron = ramp('8088a0', '3a3f52', 'd6dce6'), hide = ramp('86583a', '4a2c22');
   f.cap(39, 18, 45, 112, 7, 7.4, wood); for (const [y, x] of [[70, 41], [92, 44]]) f.dots(x, y, ['d', 'd', 'd.', '.d', '.d'], { d: wood[1] });
   f.poly([[25, 2], [54, 1], [50, 19], [29, 20]], iron, { round: .9 }); f.poly([[23, 0], [56, 0], [55, 6], [24, 6]], iron, { round: .9, b: .12 }); f.dots(30, 10, ['l'], { l: iron[5] }); f.cap(30, 20, 49, 21, 2.4, 2.4, ramp('b89a70', '6a4e34'));
-  f.poly([[45, 64], [70, 58], [94, 92], [94, 116], [58, 116]], hide, { round: .8 }); f.poly([[43, 66], [68, 54], [75, 65], [51, 79]], ramp('b8845a', '6a4028'), { round: .8, b: .1 }); for (let i = 0; i < 6; i++) f.box(49 + i * 4, 73 - i * 2.4, 1, 2, hide[1]);
-  f.ell(48, 52, 18, 19, skin, { b: -.1 });
-  for (const [i, y, w] of [[0, 34, 27], [1, 43, 30], [2, 52, 29], [3, 61, 25]]) { f.cap(18 + i, y + 2, 18 + w, y - 1, 5.4, 5.8, skin); f.dots(20 + i, y - 1, ['.ss', 'sss', 'sss'], { s: skin[4] }); f.box(19 + i, y - 1, 1, 3, skin[2]); }
-  f.cap(56, 50, 45, 28, 7, 5.4, skin, { b: .08 }); f.ell(44, 26, 3.4, 2.6, ramp('f0c8a4', 'c08a66'), { line: false }); return f.done();
+  f.poly([[45, 64], [70, 58], [94, 92], [94, 116], [58, 116]], hide, { round: .8 });
+  // It is a right hand: the palm is on the right of the handle, and the fingers go round behind it and come back from the left.
+  f.ell(55, 54, 15, 18, skin, { b: -.1 });
+  for (const [i, y, w] of [[1, 34, 26], [0, 44, 29], [1, 54, 28], [3, 63, 24]]) { f.cap(18 + i, y + 1, 18 + w, y, 5.4, 5.2, skin); f.dots(20 + i, y - 2, ['.ss', 'sss', 'sss'], { s: skin[4] }); }
+  // The thumb closes the grip: from the ball at the wrist it bends across the front of the handle and lies over the first two fingers.
+  f.cap(60, 59, 57, 46, 9.5, 6.6, skin); f.cap(56, 45.4, 34, 38, 6.4, 5.2, skin, { b: .06 }); f.cap(61, 62, 57, 46.4, 8.6, 5.8, skin, { b: .04, line: false });
+  f.ell(32.5, 36.8, 3.6, 2.6, ramp('f0c8a4', 'c08a66'), { line: false }); f.dots(45, 39, ['s', '.s', '.s'], { s: skin[2] });
+  f.poly([[46, 68], [70, 56], [77, 66], [52, 80]], ramp('b8845a', '6a4028'), { round: .8, b: .1 }); for (let i = 0; i < 6; i++) f.box(51 + i * 4, 75 - i * 2.4, 1, 2, hide[1]); return f.done();
 }
 let hand = null, corner = null, chart = null, chartKey = '';
 const SHADES = { hall: '#6a6078', door: '#c89a48', safe: '#4a5674', risk: '#7a3040' };

@@ -107,3 +107,11 @@ test('a fine picture is measured in steps of the screen, and painted with twice 
   const { g, fine } = await import('../pixel/draw.js'), c = fine(100, 60), S = person({ cls: 'mage' }); assert.deepEqual([c.width, c.height, c.hi.width, c.hi.height], [100, 60, 200, 120]);
   g.drawImage(S, 5, 6); assert.equal(main.getContext().last, S.hi, 'the canvas itself reaches the screen');
 });
+
+test('the thumb of the hand with the torch lies across the handle, over the fingers', async () => {
+  const { handOf } = await import('../pixel/walk.js'), { ramp } = await import('../pixel/model.js'), S = handOf(), NAIL = ramp('f0c8a4', 'c08a66');
+  assert.equal(S.width, 48); assert.equal(S.height, 58);
+  const nail = [...S.hi.dots].filter(([, c]) => NAIL.slice(1).includes(c)).map(([k]) => k.split(',').map(Number)); assert.ok(nail.length > 10, 'the thumb has a nail');
+  // The handle is between 32 and 48 here, and the first two fingers between 29 and 50 from the top.
+  assert.ok(nail.every(([x, y]) => x < 38 && y > 29 && y < 50), 'the tip has come round to the far side of the handle');
+});
