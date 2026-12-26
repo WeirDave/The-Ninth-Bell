@@ -2,6 +2,7 @@
 import { GEAR, rng } from './rules.js';
 import { CHOICE, RARE, WEAPONS, weaponOf } from './weapons.js';
 import { isA, isPair } from './classes.js';
+import { checkMod } from './party.js';
 import { dice, maxOf, member, called, apply, fits, wear, TOP } from './saga.js';
 import { say, GOALS, arrive, talkOf } from './story.js';
 
@@ -251,13 +252,18 @@ function effect(S, fx, who) {
 /** What a natural 20 brings, as a list of words. Everything that is rolled on the large die uses this. */
 export const natural20 = (S, who) => effect(S, { xp: 100, ...(S.next.blessed ? { potion: 1 } : { blessed: 1 }) }, who);
 
+/** What has to be rolled for an answer by `who`. A better score in what is checked makes it less, but a 1 always fails and a 20 always succeeds. */
+export function needFor(o, who) {
+  const score = who.ab?.[o.check] ?? 10, mod = o.check ? checkMod(score) : 0;
+  return { need: Math.max(2, Math.min(20, 21 - o.p / 5 - mod)), ...(o.check && { check: o.check, score, mod }) };
+}
 /** Gives an answer. `q` is one of what optionsOf() in story.js returns: the answer itself is `q.o`, and `q.who` is the one who acts.
  *  A chance is one roll of a twenty-sided die, kept as `S.talk.roll`. It is settled and saved before anybody sees the die, so leaving the game does not roll again.
  *  A natural 20 always brings something on top of what the answer itself gives. It is listed by itself in `roll.bonus`, because the words of the
  *  story name their own sums. Bless does not count twice, so whoever has it already gets a potion. */
 export function answer(S, q, r = () => dice(S)) {
   if (!S.talk || S.talk.said !== null || !q.live) return false;
-  const { o } = q, who = q.who || S.party[0], roll = o.p === undefined ? null : { n: 20 - Math.floor(r() * 20), need: 21 - o.p / 5 }, ok = !roll || roll.n >= roll.need, end = ok ? o.ok : o.bad;
+  const { o } = q, who = q.who || S.party[0], roll = o.p === undefined ? null : { n: 20 - Math.floor(r() * 20), ...needFor(o, who) }, ok = !roll || roll.n >= roll.need, end = ok ? o.ok : o.bad;
   const gains = [...effect(S, o.fx, who), ...effect(S, end?.fx, who)];
   if (roll?.n === 20) roll.bonus = natural20(S, who);
   // What somebody says about how it went is the end of it. Otherwise the answer leads on, or out.

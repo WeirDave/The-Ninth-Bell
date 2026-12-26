@@ -1,6 +1,6 @@
 // Conversations and events, the faces of the people in them, and the row at the bottom that shows the party.
 import { SPR, PAL } from './art.js';
-import { RACES, CLASSES } from './party.js';
+import { RACES, CLASSES, ABILITY_NAME } from './party.js';
 import { optionsOf, textOf } from './story.js';
 import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, tray, wash, canvas, touch, dress, palOf, sprite, short, uses, keyed } from './draw.js';
 import { SFX } from './sound.js';
@@ -366,12 +366,12 @@ export function drawTalk(G, talk, behind = () => false) {
     if (T.gains.length) mid(BOX.x + BOX.w / 2, BOX.y + 95, T.gains.join(', '), '#ffe9a0');
     O.forEach((o, i) => {
       if (age < heard.end + i * NEXT) return;
-      const y = 138 + i * 22, no = o.why, on = o.live && inBox({ x: 24, y, w: 440, h: 20 }), N = o.o.need || {}, act = N.cls && o.live;
+      const y = 138 + i * 22, no = o.why, on = o.live && inBox({ x: 24, y, w: 440, h: 20 }), N = o.o.need || {}, act = (N.cls || o.o.check) && o.live;
       panel(24, y, 440, 20, on ? GOLD : no ? '#4a4050' : '#a88654', no ? '#1c1826' : on ? '#4a281e' : '#2a2030');
       text(34, y + 7, touch ? '' : i + 1, no ? '#5a5066' : OR); if (act) bust(o.who, 44, y + 2, 16);
       text(act ? 68 : 48, y + 7, o.n, no || o.asked ? DIM : CR);
-      // How likely something is to go well is never told. A price is, because it is paid in any case.
-      const note = no || [N.gold && `Costs ${N.gold} gold`, N.potion && `Takes ${N.potion > 1 ? N.potion + ' potions' : 'a potion'}`,
+      // Whoever would act is shown, and what is checked. How likely it is to go well is never told. A price is, because it is paid in any case.
+      const note = no || [N.gold && `Costs ${N.gold} gold`, N.potion && `Takes ${N.potion > 1 ? N.potion + ' potions' : 'a potion'}`, o.o.check && `${ABILITY_NAME[o.o.check]} check`,
         o.asked && 'Asked before'].filter(Boolean).join(', ');
       right(456, y + 7, note, no ? '#c07868' : DIM);
       button(24, y, 440, 20, () => { if (no) { SFX.no(); return; } pickAnswer(G, o); });

@@ -223,18 +223,29 @@ test('an answer rolls its chance, does what it says, and ends or leads on', () =
   start(); M.answer(S, at()[3]); assert.deepEqual(S.left, { thing: 't1', later: 1 });
 });
 
-test('a chance is one roll of a die with twenty sides, and as likely as it was written', async () => {
+test('a chance is one roll of a die with twenty sides, and as likely as it was written for an average score', async () => {
   const { FACES } = await import('../pixel/die.js'); assert.equal(FACES.length, 20); assert.deepEqual(FACES.map(f => f.n).sort((a, b) => a - b), Array.from({ length: 20 }, (_, i) => i + 1));
   for (const f of FACES) assert.equal(FACES.find(q => q.look.every((v, i) => Math.abs(v + f.look[i]) < .01)).n, 21 - f.n, 'opposite faces add up to 21');
   let seen = 0;
   for (const [id, T] of Object.entries(EVENTS)) for (const N of Object.values(T.nodes)) for (const o of N.o) if (o.p !== undefined) {
     let good = 0; seen++; for (let i = 0; i < 20; i++) {
-      const S = game('mage', 100); S.depth = 1; S.talk = { id }; M.openTalk(S, { ...T, id }); M.answer(S, { o, who: S.party[0], live: true }, () => (i + .5) / 20);
+      const S = game('mage', 100); S.depth = 1; for (const k in S.party[0].ab) S.party[0].ab[k] = 10; S.talk = { id }; M.openTalk(S, { ...T, id }); M.answer(S, { o, who: S.party[0], live: true }, () => (i + .5) / 20);
       const { n, need } = S.talk.roll; assert.equal(n, 20 - i); assert.ok(Number.isInteger(need) && need > 1 && need <= 20, `${id}: ${o.n}`); assert.equal(S.talk.ok, n >= need); if (S.talk.ok) good++;
     }
     assert.equal(good * 5, o.p, `${id}: ${o.n}`);
   }
   assert.ok(seen > 20);
+});
+
+test('a check is made by whoever is best at it, their score moves the number needed, and the choice names it without the odds', () => {
+  const crowd = () => { const S = game('mage', 300); S.recruits.forEach((m, i) => { m.cls = ['thief', 'thief', 'cleric'][i] || m.cls; }); for (let i = 0; i < 3; i++) { S.gold = 300; M.hire(S, S.recruits[0].id); } S.depth = 1; for (const m of S.party) for (const k in m.ab) m.ab[k] = 10; return S; };
+  const S = crowd(), [me, a, b, c] = S.party, talk = { ...talkOf('coffin'), id: 'coffin' }, list = () => optionsOf(talk.nodes.a, S), told = () => list().find(o => o.n.startsWith('Tell')), slip = () => list().find(o => o.o.need?.cls === 'thief');
+  M.openTalk(S, talk); assert.equal(told().who, me, 'the first of those who are equal'); c.ab.cha = 16; assert.equal(told().who, c); b.ab.dex = 15; c.ab.dex = 18; assert.equal(slip().who, b, 'the better thief, though somebody else is nimbler'); assert.match(slip().n, new RegExp(b.name));
+  const need = (cha, p = 50) => M.needFor({ p, check: 'cha' }, { ab: { cha } }).need;
+  assert.deepEqual([3, 8, 9, 10, 11, 12, 16, 18].map(q => need(q)), [14, 12, 11, 11, 11, 10, 8, 7]); assert.equal(need(19, 90), 2, 'a 1 always fails'); assert.equal(need(3, 5), 20, 'a 20 always succeeds');
+  c.hp = 0; assert.equal(told().who, me, 'nobody who is dead'); c.hp = 5; S.stage = 'talk'; const G = stageOf(S); texts.clear(); frame(G, () => drawTalk(G, talk)); let L = [...texts.keys()].join(' ');
+  assert.match(L, /Charisma check#/); assert.match(L, /Dexterity check#/); assert.doesNotMatch(L, /easier|needed|or more/); M.answer(S, told(), () => .5); assert.equal(S.talk.who, c.id); assert.deepEqual(S.talk.roll, { n: 10, need: 8, check: 'cha', score: 16, mod: 3 });
+  texts.clear(); frame(G, () => drawTalk(G, talk)); L = [...texts.keys()].join(' '); assert.ok(L.includes('Rolled 10, needed 8 or more (Charisma 16: 3 easier)')); assert.deepEqual(over, []);
 });
 
 test('a natural 20 is called one and always brings a bonus, whatever the choice, and a natural 1 only has the name', () => {
@@ -257,7 +268,7 @@ test('a die is seen to roll before anything tells how it went, and a click, a ke
   const { opt } = await import('../pixel/screens.js'), { lasts, TUMBLE } = await import('../pixel/die.js'), was = opt.dice, talk = { ...talkOf('dice'), id: 'dice' };
   const draw = (G, ms) => { ui.now += ms; ui.hot = []; texts.clear(); drawTalk(G, talk); return [...texts.keys()].join(' '); };
   const begin = () => { const S = game('mage', 100); S.depth = 1; S.stage = 'talk'; S.talk = { id: 'dice' }; const G = stageOf(S); draw(G, 0); talkKey(G, talk, { key: '1' }); return G; };
-  const told = G => new RegExp(`(Rolled|Natural) ${G.S.talk.roll.n}, needed 11 or more|Needed 11 or more|Bonus: `);
+  const told = G => new RegExp(`(Rolled|Natural) ${G.S.talk.roll.n}, needed ${G.S.talk.roll.need} or more|Needed ${G.S.talk.roll.need} or more|Bonus: `);
   try {
     opt.dice = true; let G = begin(); assert.notEqual(G.S.gold, 100, 'it is settled at once');
     for (const ms of [0, 200, 300, 300, 200]) { const T = draw(G, ms); assert.match(T, /Corvin rolls/); assert.doesNotMatch(T, /enough|needed/); assert.ok(texts.has('100#f0e6d0true'), 'the gold is still what it was'); assert.equal(ui.hot.length, 1); }

@@ -19,9 +19,10 @@
 //   again, back  beside `nodes`: short lines for coming back to the first words, within one visit and on a later one. They are used in
 //           turn, so that nobody gives the same greeting twice. They have to be true at any time in the story.
 //           An event has them if the party can come back to it, and then they say enough for the answers to make sense.
-//   option  { n, to, if, need, p, ok, bad, fx, later }
+//   option  { n, to, if, need, p, check, ok, bad, fx, later }
 //           if: hidden unless it holds. need: { cls | gold | potion | flag }; a missing flag hides the answer, the others only bar it.
 //           p: chance of `ok`, or else `bad`, always a multiple of 5, so that it is a roll on a twenty-sided die; `ok` without p always happens. Both close the conversation after what they say.
+//           check: the ability that `p` is a check of, as in party.js. `p` is the chance for an average score. Every `p` has one.
 //           fx: happens when the answer is chosen, without a word, so what it leads to must tell it. A price is a negative number in
 //           an effect, never taken by `need` itself.
 //           later: 1 on a way out means that the party can come back, so the thing in the hall is not used up.
@@ -508,8 +509,8 @@ export const EVENTS = {
       o: [
         { n: '"Edda says to come in now. It is late."', to: 'b', need: { flag: 'edda' } },
         { n: '{who} picks up a second spade', need: { cls: 'fighter' }, ok: { say: `They dig side by side for an hour. Nothing turns up. The dead man nods, as one worker to another, gives {who} his ring to hold, and lies down in the trench to rest his eyes. The ring says "Edda and Tam" inside.`, fx: { flag: 'tam', xp: 60 } } },
-        { n: '{who} tells him that the work is done', need: { cls: 'paladin' }, p: 80, ok: { say: `It is said with such authority that he believes it. He wipes the spade, hands over his ring as if it were a key, and lies down. The ring says "Edda and Tam" inside.`, fx: { flag: 'tam', xp: 60 } }, bad: { say: `He shakes his head and points at the trench. When {who} takes his arm, the spade comes round. He falls at last, and the ring rolls free. It says "Edda and Tam" inside.`, fx: { flag: 'tam', hp: -8 } } },
-        { n: 'Take the ring from him.', p: 40, ok: { say: `He looks at his bare finger, and then he sits down, slowly, like a man who has remembered something. He does not get up again. The ring says "Edda and Tam" inside.`, fx: { flag: 'tam' } }, bad: { say: `He does not let it go easily, and he has dug graves for twenty-six years. Everybody loses 5 hit points. The ring says "Edda and Tam" inside.`, fx: { flag: 'tam', all: -5 } } }] },
+        { n: '{who} tells him that the work is done', need: { cls: 'paladin' }, p: 80, check: 'cha', ok: { say: `It is said with such authority that he believes it. He wipes the spade, hands over his ring as if it were a key, and lies down. The ring says "Edda and Tam" inside.`, fx: { flag: 'tam', xp: 60 } }, bad: { say: `He shakes his head and points at the trench. When {who} takes his arm, the spade comes round. He falls at last, and the ring rolls free. It says "Edda and Tam" inside.`, fx: { flag: 'tam', hp: -8 } } },
+        { n: 'Take the ring from him.', p: 40, check: 'str', ok: { say: `He looks at his bare finger, and then he sits down, slowly, like a man who has remembered something. He does not get up again. The ring says "Edda and Tam" inside.`, fx: { flag: 'tam' } }, bad: { say: `He does not let it go easily, and he has dug graves for twenty-six years. Everybody loses 5 hit points. The ring says "Edda and Tam" inside.`, fx: { flag: 'tam', all: -5 } } }] },
     b: { t: `He stops with his foot on the spade. "Is it?" he says. It is hardly a voice at all. He looks along the trench, and it is easy to see that he is only stopping because she asked. He takes off his ring, puts it into {hero}'s hand, and lies down in the straightest grave in Vessen.`,
       o: [{ n: 'Take the ring to Edda, in the churchyard.', to: null,
         ok: { say: `The ring says "Edda and Tam" inside. It is still warm, though he was not.`, fx: { flag: 'tam', xp: 60 } } }] } } },
@@ -521,7 +522,7 @@ export const EVENTS = {
     ], nodes: {
     a: { t: `An iron alms box is bolted to a pillar. The words "For the Poor" are cast into its lid, and under them somebody has scratched, "That means you, Brother Odo." Something inside it rattles.`,
       o: [
-        { n: '{who} picks the lock', need: { cls: 'thief' }, p: 65, ok: { say: `It opens like a book. There are 60 gold pieces inside, and a note that says, "I knew it. O."`, fx: { gold: 60 } }, bad: { say: `The box has teeth. {who} loses 7 hit points, most of them out of one thumb.`, fx: { hp: -7 } } },
+        { n: '{who} picks the lock', need: { cls: 'thief' }, p: 65, check: 'dex', ok: { say: `It opens like a book. There are 60 gold pieces inside, and a note that says, "I knew it. O."`, fx: { gold: 60 } }, bad: { say: `The box has teeth. {who} loses 7 hit points, most of them out of one thumb.`, fx: { hp: -7 } } },
         { n: '{who} pulls it off the pillar', need: { cls: 'fighter' }, ok: { say: `The pillar comes too, a little. {who} loses 3 hit points, and the party gains 35 gold and a good deal of dust.`, fx: { hp: -3, gold: 35 } } },
         { n: 'Put 10 gold in it', need: { gold: 10 }, to: 'b' },
         { n: 'Walk on.', to: null, later: 1 }] },
@@ -536,8 +537,8 @@ export const EVENTS = {
     a: { t: `Five dead monks stand in two rows, singing the last hymn of the day. At the end of the third verse they stop. There is an empty place in the front row, and every hood turns towards it. Nobody sings the next line. They sigh, and go back to the beginning.`,
       o: [
         { n: '{who} knows the line, and sings it', need: { cls: 'cleric' }, ok: { say: `The five of them join in, and for once the hymn has an end. They bow to {who}, fold their hands, and lie down. The next fight begins with Bless.`, fx: { blessed: 1, xp: 60 } } },
-        { n: '{who} reads it from the hymn book', need: { cls: 'mage' }, p: 75, ok: { say: `{who} cannot sing at all, but the words are right, and the monks are too polite to mention it. They lie down. There are 30 gold pieces in the collection plate.`, fx: { gold: 30, xp: 60 } }, bad: { say: `That was the index. The hoods turn, the singing becomes something else, and everybody loses 4 hit points.`, fx: { all: -4 } } },
-        { n: 'Step into the empty place and hum.', p: 40, ok: { say: `It is close enough. The oldest monk pats {who} on the shoulder with three fingers, and all five of them lie down to sleep.`, fx: { blessed: 1 } }, bad: { say: `It is not close enough. The scream is in perfect harmony. Everybody loses 5 hit points.`, fx: { all: -5 } } },
+        { n: '{who} reads it from the hymn book', need: { cls: 'mage' }, p: 75, check: 'int', ok: { say: `{who} cannot sing at all, but the words are right, and the monks are too polite to mention it. They lie down. There are 30 gold pieces in the collection plate.`, fx: { gold: 30, xp: 60 } }, bad: { say: `That was the index. The hoods turn, the singing becomes something else, and everybody loses 4 hit points.`, fx: { all: -4 } } },
+        { n: 'Step into the empty place and hum.', p: 40, check: 'cha', ok: { say: `It is close enough. The oldest monk pats {who} on the shoulder with three fingers, and all five of them lie down to sleep.`, fx: { blessed: 1 } }, bad: { say: `It is not close enough. The scream is in perfect harmony. Everybody loses 5 hit points.`, fx: { all: -5 } } },
         { n: 'Let them practise.', to: null, later: 1 }] } } },
 
   beds: { n: 'Thirty-One Small Beds', who: null, area: 'undercroft', depth: 2, start: 'a',
@@ -563,8 +564,8 @@ export const EVENTS = {
     a: { t: `Somebody is knocking on the inside of a coffin. A dead man and a dead woman stand beside it and look down at the lid. "Is anybody there?" whispers a boy. "I am Jem Wick. That is my mum and dad. I only wanted to see them. Now they will not let me out of their sight."`,
       o: [
         { n: '{who} promises to see the boy home', need: { cls: 'paladin' }, ok: { say: `The dead woman searches {who}'s face, and then she straightens the boy's collar and steps back. They walk away hand in hand. Jem runs for the stairs, and he does not look round until he is nearly there.`, fx: { flag: 'jem', xp: 60 } } },
-        { n: '{who} slips the boy out behind them', need: { cls: 'thief' }, p: 75, ok: { say: `The coffin has a loose end board. By the time the parents lift the lid, Jem is halfway up the stairs. They look into the empty box, and his mother seems relieved.`, fx: { flag: 'jem' } }, bad: { say: `The board squeaks. {who} loses 8 hit points keeping four dead hands busy, but Jem is away up the stairs.`, fx: { flag: 'jem', hp: -8 } } },
-        { n: 'Tell his parents that it is past his bedtime.', p: 50, ok: { say: `The dead man thinks it over. He pats the lid twice, lifts it, and points at the stairs in a way that every child knows. Jem goes.`, fx: { flag: 'jem' } }, bad: { say: `They do not care to be told so by a stranger. Everybody loses 4 hit points before Jem is out and running.`, fx: { flag: 'jem', all: -4 } } },
+        { n: '{who} slips the boy out behind them', need: { cls: 'thief' }, p: 75, check: 'dex', ok: { say: `The coffin has a loose end board. By the time the parents lift the lid, Jem is halfway up the stairs. They look into the empty box, and his mother seems relieved.`, fx: { flag: 'jem' } }, bad: { say: `The board squeaks. {who} loses 8 hit points keeping four dead hands busy, but Jem is away up the stairs.`, fx: { flag: 'jem', hp: -8 } } },
+        { n: 'Tell his parents that it is past his bedtime.', p: 50, check: 'cha', ok: { say: `The dead man thinks it over. He pats the lid twice, lifts it, and points at the stairs in a way that every child knows. Jem goes.`, fx: { flag: 'jem' } }, bad: { say: `They do not care to be told so by a stranger. Everybody loses 4 hit points before Jem is out and running.`, fx: { flag: 'jem', all: -4 } } },
         { n: 'Leave the family to it.', to: null, later: 1 }] } } },
 
   ropes: { n: 'The Ringers\' Room', who: null, area: 'undercroft', depth: 2, start: 'a',
@@ -575,7 +576,7 @@ export const EVENTS = {
     a: { t: `Eight bell ropes hang down through eight holes in the ceiling. They go all the way up to the tower. There are benches here for the ringers, and eight wine cups, and a card that says, "Drink up, and sleep well. You have earned it. Corvane."`,
       o: [
         { n: 'Pull one of the ropes.', to: 'b' },
-        { n: '{who} climbs up to have a look', need: { cls: 'ranger' }, p: 75, ok: { say: `The bell is there, and there is nothing inside it. Its tongue has been taken out with a spanner. Somebody wanted the eight bells silent. A jackdaw has nested in the empty place, on 40 gold pieces.`, fx: { gold: 40 } }, bad: { say: `The rope is as rotten as the abbot's conscience. {who} loses 9 hit points, but did see that the bell up there has no tongue in it.`, fx: { hp: -9 } } },
+        { n: '{who} climbs up to have a look', need: { cls: 'ranger' }, p: 75, check: 'str', ok: { say: `The bell is there, and there is nothing inside it. Its tongue has been taken out with a spanner. Somebody wanted the eight bells silent. A jackdaw has nested in the empty place, on 40 gold pieces.`, fx: { gold: 40 } }, bad: { say: `The rope is as rotten as the abbot's conscience. {who} loses 9 hit points, but did see that the bell up there has no tongue in it.`, fx: { hp: -9 } } },
         { n: '{who} sniffs at the wine', need: { cls: 'mage' }, ok: { say: `Poppy. Enough to make eight strong men sleep through anything, such as somebody climbing past them with a spanner. The rest of the bottle makes a fair healing potion.`, fx: { potion: 1 } } },
         { n: 'Touch nothing.', to: null, later: 1 }] },
     b: { t: `The rope moves. High above, something heavy swings to and fro, and there is no sound at all. All eight of them are the same. It is not that nobody has been ringing the bells of Saint Orrin. They have had their tongues taken out.`,
@@ -588,9 +589,9 @@ export const EVENTS = {
     ], nodes: {
     a: { t: `Black water fills this chamber to the brim. The lid of a chest stands just above it, out in the middle. Three words are carved over the wheel on the wall, in letters as long as a hand: KEEP IT FULL.`,
       o: [
-        { n: '{who} swims out to the chest', need: { cls: 'fighter' }, p: 65, ok: { say: `The water is so cold that it is loud. {who} comes back with the whole chest under one arm. There are 55 gold pieces in it, and a surprised newt.`, fx: { gold: 55 } }, bad: { say: `Something soft closes round one ankle, as gently as a hand, and burns. {who} loses 10 hit points and comes back without the chest.`, fx: { hp: -10 } } },
-        { n: '{who} draws it in with a line and hook', need: { cls: 'ranger' }, p: 80, ok: { say: `It takes six casts and a great deal of patience. The chest holds two healing potions, and nobody has so much as got wet.`, fx: { potion: 2 } }, bad: { say: `Something takes the hook, and then the line, and then has a try at {who}, who loses 6 hit points.`, fx: { hp: -6 } } },
-        { n: 'Turn the wheel, and let the water out.', p: 45, ok: { say: `The water goes down with a rude noise. There are 50 gold pieces in the chest, and a great many very clean bones round it.`, fx: { gold: 50 } }, bad: { say: `The water goes down, and what lived in it comes out to see who did that. Everybody loses 5 hit points, and the next fight will be harder.`, fx: { all: -5, dread: 1 } } },
+        { n: '{who} swims out to the chest', need: { cls: 'fighter' }, p: 65, check: 'con', ok: { say: `The water is so cold that it is loud. {who} comes back with the whole chest under one arm. There are 55 gold pieces in it, and a surprised newt.`, fx: { gold: 55 } }, bad: { say: `Something soft closes round one ankle, as gently as a hand, and burns. {who} loses 10 hit points and comes back without the chest.`, fx: { hp: -10 } } },
+        { n: '{who} draws it in with a line and hook', need: { cls: 'ranger' }, p: 80, check: 'wis', ok: { say: `It takes six casts and a great deal of patience. The chest holds two healing potions, and nobody has so much as got wet.`, fx: { potion: 2 } }, bad: { say: `Something takes the hook, and then the line, and then has a try at {who}, who loses 6 hit points.`, fx: { hp: -6 } } },
+        { n: 'Turn the wheel, and let the water out.', p: 45, check: 'str', ok: { say: `The water goes down with a rude noise. There are 50 gold pieces in the chest, and a great many very clean bones round it.`, fx: { gold: 50 } }, bad: { say: `The water goes down, and what lived in it comes out to see who did that. Everybody loses 5 hit points, and the next fight will be harder.`, fx: { all: -5, dread: 1 } } },
         { n: 'Keep it full.', to: null, later: 1 }] } } },
 
   // the Ossuary
@@ -641,8 +642,8 @@ export const EVENTS = {
     a: { t: `Four skeletons in armour stand across the passage in a line as straight as a ruled edge. "These vaults are closed by order of the abbot," says their captain. His jaw moves a little after the words do. "Give me the word, or go back the way you came."`,
       o: [
         { n: '"Compline."', to: 'b', need: { flag: 'word' } },
-        { n: '{who} inspects the line like an officer', need: { cls: 'fighter' }, p: 75, ok: { say: `{who} finds fault with two buckles and a kneecap. "Yes, sir," says the captain, with deep contentment. They have waited two hundred years for that. They leave their best things in a neat pile, and fall out.`, fx: { better: 'a', xp: 60 } }, bad: { say: `"The last officer had a moustache," says the captain. Everybody loses 5 hit points, and the line opens afterwards with no hard feelings.`, fx: { all: -5 } } },
-        { n: '{who} announces that the war is over', need: { cls: 'paladin' }, p: 70, ok: { say: `"Did we win?" asks the captain. {who} says that they did. There is a small dry cheer. He hands over his own sword, hilt first, before he sits down.`, fx: { better: 'w', xp: 60 } }, bad: { say: `"Which war?" says the captain. It is a fair question, and there is no good answer. Everybody loses 5 hit points getting past.`, fx: { all: -5 } } },
+        { n: '{who} inspects the line like an officer', need: { cls: 'fighter' }, p: 75, check: 'cha', ok: { say: `{who} finds fault with two buckles and a kneecap. "Yes, sir," says the captain, with deep contentment. They have waited two hundred years for that. They leave their best things in a neat pile, and fall out.`, fx: { better: 'a', xp: 60 } }, bad: { say: `"The last officer had a moustache," says the captain. Everybody loses 5 hit points, and the line opens afterwards with no hard feelings.`, fx: { all: -5 } } },
+        { n: '{who} announces that the war is over', need: { cls: 'paladin' }, p: 70, check: 'cha', ok: { say: `"Did we win?" asks the captain. {who} says that they did. There is a small dry cheer. He hands over his own sword, hilt first, before he sits down.`, fx: { better: 'w', xp: 60 } }, bad: { say: `"Which war?" says the captain. It is a fair question, and there is no good answer. Everybody loses 5 hit points getting past.`, fx: { all: -5 } } },
         { n: 'Find another way round.', to: null }] },
     b: { t: `Four swords go down. "Compline," says the captain. "All of us, sir?" All of them. He puts his helmet on the floor and the others copy him. It takes them a long time to sit down, because they have forgotten how. There are 50 gold pieces in the pay chest, and nobody has ever touched it.`,
       o: [{ n: 'Well done, Captain.', to: null, ok: { say: `By the time the last of them is sitting, there is nothing in the armour but dust.`, fx: { gold: 50, xp: 80 } } }] } } },
@@ -679,7 +680,7 @@ export const EVENTS = {
       o: [
         { n: 'Take the letters back to Odile.', to: null,
           ok: { say: `There is a purse under them, with a label: "For the reeve, for our supper." It holds 20 gold pieces.`, fx: { flag: 'soldiers', gold: 20 } } },
-        { n: '{who} follows their tracks', need: { cls: 'ranger' }, p: 75, ok: { say: `Nine of them went down the passage in step, and nobody came back. {who} finds where they left their packs, and one good piece of kit. The party takes the letters for Odile.`, fx: { flag: 'soldiers', better: 'any' } }, bad: { say: `The tracks end in a room where something was waiting. {who} gets out again with the letters, and loses 8 hit points.`, fx: { flag: 'soldiers', hp: -8 } } },
+        { n: '{who} follows their tracks', need: { cls: 'ranger' }, p: 75, check: 'wis', ok: { say: `Nine of them went down the passage in step, and nobody came back. {who} finds where they left their packs, and one good piece of kit. The party takes the letters for Odile.`, fx: { flag: 'soldiers', better: 'any' } }, bad: { say: `The tracks end in a room where something was waiting. {who} gets out again with the letters, and loses 8 hit points.`, fx: { flag: 'soldiers', hp: -8 } } },
         { n: '{who} salutes, and goes through the stores', need: { cls: 'fighter' }, ok: { say: `A soldier would want them used. There are two healing potions. {who} squares off the bedrolls again before leaving, and takes the letters for Odile.`, fx: { flag: 'soldiers', potion: 2 } } },
         { n: 'Leave the camp as it is.', to: null, later: 1 }] } } },
 
@@ -690,9 +691,9 @@ export const EVENTS = {
     ], nodes: {
     a: { t: `There are four thousand skulls on the shelves, and all of them face the passage except for one. It is looking at the wall. A label says, "Brother Leofric. He counted the bones, and would not stop." From the shelf comes a small, dry mutter: "Three thousand and six. Three thousand and seven."`,
       o: [
-        { n: '{who} tells him the total', need: { cls: 'mage' }, p: 75, ok: { say: `"Four thousand, one hundred and twelve," says {who}, who read it on the door. There is a long pause. "Oh, thank heaven," says the skull. Every spell can be cast one more time in the next fight.`, fx: { casts: 1, xp: 40 } }, bad: { say: `"That does not include me," says the skull coldly, and it begins again from one, with violence. {who} loses 6 hit points.`, fx: { hp: -6 } } },
+        { n: '{who} tells him the total', need: { cls: 'mage' }, p: 75, check: 'int', ok: { say: `"Four thousand, one hundred and twelve," says {who}, who read it on the door. There is a long pause. "Oh, thank heaven," says the skull. Every spell can be cast one more time in the next fight.`, fx: { casts: 1, xp: 40 } }, bad: { say: `"That does not include me," says the skull coldly, and it begins again from one, with violence. {who} loses 6 hit points.`, fx: { hp: -6 } } },
         { n: '{who} looks at what he is looking at', need: { cls: 'thief' }, ok: { say: `There is a loose brick, exactly at eye level. Behind it are 55 gold pieces. "Three thousand and eight," says the skull, sounding hurt.`, fx: { gold: 55 } } },
-        { n: 'Turn him round.', p: 50, ok: { say: `"Ah," says the skull. "That is a much better view." Everybody feels oddly cheered, and heals 5 hit points.`, fx: { all: 5 } }, bad: { say: `He loses count. Four thousand skulls groan together, and it is not a sound that stays in one room. The next fight will be harder.`, fx: { dread: 1 } } },
+        { n: 'Turn him round.', p: 50, check: 'dex', ok: { say: `"Ah," says the skull. "That is a much better view." Everybody feels oddly cheered, and heals 5 hit points.`, fx: { all: 5 } }, bad: { say: `He loses count. Four thousand skulls groan together, and it is not a sound that stays in one room. The next fight will be harder.`, fx: { dread: 1 } } },
         { n: 'Do not interrupt him.', to: null, later: 1 }] } } },
 
   // the Foundry
@@ -704,7 +705,7 @@ export const EVENTS = {
     a: { t: `Nine moulds stand in a row, each one bigger than the last, and all of them have been broken open. They are for bells. Words were pressed into the clay inside, so that they would stand out on the metal: COME HOME. There is something else under the words, but it has been worn away by a thumb.`,
       o: [
         { n: 'Look inside the oldest one.', to: 'b' },
-        { n: '{who} makes the clay remember', need: { cls: 'mage' }, p: 85, ok: { say: `For a moment the mould is new, and the letters are sharp: COME HOME, YSOLDE. He made the first bell for his daughter. That was her name. Every spell can be cast one more time in the next fight.`, fx: { flag: 'name', casts: 1, xp: 60 } }, bad: { say: `The clay remembers being very hot. {who} loses 6 hit points, and sees one word glow and go out: YSOLDE. That was his daughter's name.`, fx: { flag: 'name', hp: -6, xp: 60 } } },
+        { n: '{who} makes the clay remember', need: { cls: 'mage' }, p: 85, check: 'int', ok: { say: `For a moment the mould is new, and the letters are sharp: COME HOME, YSOLDE. He made the first bell for his daughter. That was her name. Every spell can be cast one more time in the next fight.`, fx: { flag: 'name', casts: 1, xp: 60 } }, bad: { say: `The clay remembers being very hot. {who} loses 6 hit points, and sees one word glow and go out: YSOLDE. That was his daughter's name.`, fx: { flag: 'name', hp: -6, xp: 60 } } },
         { n: '{who} reads the letters by touch', need: { cls: 'cleric' }, ok: { say: `A blessing has been said over these so many times that the clay is smooth. Under the thumb marks there are six letters: YSOLDE. A daughter's name. The next fight begins with Bless.`, fx: { flag: 'name', blessed: 1, xp: 60 } } },
         { n: 'Leave them alone.', to: null, later: 1 }] },
     b: { t: `The first mould is small, and nobody has touched the clay at the very bottom. COME HOME, YSOLDE, it says. In the second, the name is a little fainter. By the ninth there is only a smooth place, worn by a man who kept feeling for a word that he could no longer remember.`,
@@ -719,7 +720,7 @@ export const EVENTS = {
       o: [
         { n: '{who} jams the bellows so that it blows on', need: { cls: 'thief' }, ok: { say: `A wedge, a bootlace and a kettle lid. It wheezes along by itself. Tobin looks at it with real love, and then he runs for the stairs. He has left behind 35 gold pieces of wages.`, fx: { flag: 'tobin', gold: 35, xp: 60 } } },
         { n: '{who} leads him out by the drains', need: { cls: 'ranger' }, ok: { say: `{who} smells the way: soot, then river, then turnips. The boy goes up like a cork. On the way back there is a healing potion in a dead man's locker.`, fx: { flag: 'tobin', potion: 1, xp: 60 } } },
-        { n: 'Take over the bellows while he runs.', p: 60, ok: { say: `It is hot work, but nobody notices the change of hands. By the time the fire sinks, Tobin is on the stairs and the party is somewhere else.`, fx: { flag: 'tobin', xp: 60 } }, bad: { say: `The rhythm is wrong. A furnace door swings open to see who is there, and everybody loses 6 hit points. But Tobin is away.`, fx: { flag: 'tobin', all: -6, xp: 60 } } },
+        { n: 'Take over the bellows while he runs.', p: 60, check: 'con', ok: { say: `It is hot work, but nobody notices the change of hands. By the time the fire sinks, Tobin is on the stairs and the party is somewhere else.`, fx: { flag: 'tobin', xp: 60 } }, bad: { say: `The rhythm is wrong. A furnace door swings open to see who is there, and everybody loses 6 hit points. But Tobin is away.`, fx: { flag: 'tobin', all: -6, xp: 60 } } },
         { n: 'Tell him to hold on a little longer.', to: null, later: 1 }] } } },
 
   paymaster: { n: 'Forty Names in the Book', who: null, area: 'foundry', start: 'a',
@@ -730,16 +731,16 @@ export const EVENTS = {
     a: { t: `A dead clerk sits behind a crate with a ledger and a cash box. "Forty names in the book, and forty men will be paid," he says. "I have two envelopes left. Davin Pike, and Col Pike, his brother. They were on the lower face when the water came in. I expect they are only late."`,
       o: [
         { n: '{who} signs for them, and promises to tell', need: { cls: 'paladin' }, ok: { say: `"You will see that they get it?" {who} will write to the family. The clerk closes his book. He has waited three hundred years to do that, and he does it gently. There are 60 gold pieces in the envelopes.`, fx: { gold: 60, xp: 60 } } },
-        { n: '"I am Col Pike. Sorry I am late."', p: 45, ok: { say: `The clerk looks {who} up and down. "You have not changed a bit," he says, with enormous relief, and he counts out 50 gold pieces.`, fx: { gold: 50 } }, bad: { say: `"Col Pike has one ear," says the clerk. His ruler is made of iron. {who} loses 9 hit points.`, fx: { hp: -9 } } },
-        { n: '{who} checks his arithmetic', need: { cls: 'mage' }, p: 80, ok: { say: `He has paid the same man twice, in the year of the flood. "I knew it!" cries the clerk. "I knew that it was somebody!" He gives {who} the difference, which is 45 gold pieces, and his second best pen.`, fx: { gold: 45, xp: 40 } }, bad: { say: `The books are perfect. The clerk is deeply offended, and {who} loses 5 hit points to a thrown inkwell.`, fx: { hp: -5 } } },
+        { n: '"I am Col Pike. Sorry I am late."', p: 45, check: 'cha', ok: { say: `The clerk looks {who} up and down. "You have not changed a bit," he says, with enormous relief, and he counts out 50 gold pieces.`, fx: { gold: 50 } }, bad: { say: `"Col Pike has one ear," says the clerk. His ruler is made of iron. {who} loses 9 hit points.`, fx: { hp: -9 } } },
+        { n: '{who} checks his arithmetic', need: { cls: 'mage' }, p: 80, check: 'int', ok: { say: `He has paid the same man twice, in the year of the flood. "I knew it!" cries the clerk. "I knew that it was somebody!" He gives {who} the difference, which is 45 gold pieces, and his second best pen.`, fx: { gold: 45, xp: 40 } }, bad: { say: `The books are perfect. The clerk is deeply offended, and {who} loses 5 hit points to a thrown inkwell.`, fx: { hp: -5 } } },
         { n: 'Leave him to wait.', to: null, later: 1 }] } } },
 
   slag: { n: 'The Spilled Iron', who: null, area: 'foundry', start: 'a', nodes: {
     a: { t: `A crucible has tipped over, and a stream of molten iron lies across the passage. It is as wide as a cart. On the far side a rack of finished work is shining, armour and blades, and nobody is watching it.`,
       o: [
-        { n: '{who} freezes a path across', need: { cls: 'mage' }, p: 75, ok: { say: `The iron goes black with a noise like a dropped tray. Everybody walks over, and somebody comes back a good deal better dressed.`, fx: { better: 'a' } }, bad: { say: `Most of the way across, it turns out to be most of a path. {who} loses 8 hit points and both bootlaces.`, fx: { hp: -8 } } },
-        { n: '{who} shoots a rope over the beam', need: { cls: 'ranger' }, p: 80, ok: { say: `One arrow, one rope, and a short, warm swing. {who} comes back with the best blade on the rack.`, fx: { better: 'w' } }, bad: { say: `The rope is good. The beam is three hundred years old. {who} loses 9 hit points in the last yard.`, fx: { hp: -9 } } },
-        { n: '{who} takes a run at it', need: { cls: 'fighter' }, p: 60, ok: { say: `For somebody in that much metal, it is a beautiful jump. {who} picks out one good piece and then has to do it again.`, fx: { better: 'any' } }, bad: { say: `It is very nearly a beautiful jump. {who} loses 12 hit points and does not wish to discuss it.`, fx: { hp: -12 } } },
+        { n: '{who} freezes a path across', need: { cls: 'mage' }, p: 75, check: 'int', ok: { say: `The iron goes black with a noise like a dropped tray. Everybody walks over, and somebody comes back a good deal better dressed.`, fx: { better: 'a' } }, bad: { say: `Most of the way across, it turns out to be most of a path. {who} loses 8 hit points and both bootlaces.`, fx: { hp: -8 } } },
+        { n: '{who} shoots a rope over the beam', need: { cls: 'ranger' }, p: 80, check: 'dex', ok: { say: `One arrow, one rope, and a short, warm swing. {who} comes back with the best blade on the rack.`, fx: { better: 'w' } }, bad: { say: `The rope is good. The beam is three hundred years old. {who} loses 9 hit points in the last yard.`, fx: { hp: -9 } } },
+        { n: '{who} takes a run at it', need: { cls: 'fighter' }, p: 60, check: 'str', ok: { say: `For somebody in that much metal, it is a beautiful jump. {who} picks out one good piece and then has to do it again.`, fx: { better: 'any' } }, bad: { say: `It is very nearly a beautiful jump. {who} loses 12 hit points and does not wish to discuss it.`, fx: { hp: -12 } } },
         { n: 'Go round by the cold passage.', to: 'b' }] },
     b: { t: `It is a long way round, and it is blessedly cool. Everybody drinks some water and says nothing for a while. Everybody heals 4 hit points.`,
       o: [{ n: 'Go on.', to: null, ok: { say: `On the far side, the iron is still shining, and still nobody has touched the rack.`, fx: { all: 4 } } }] } } },
@@ -751,7 +752,7 @@ export const EVENTS = {
     ], nodes: {
     a: { t: `A pair of scales as tall as a door stands by itself. In one pan there is a heap of gold rings, buckles, spoons and teeth. It is what people gave towards the bell. The other pan is empty, and a slate says, "WEIGH OUT WHAT SHE IS WORTH." Below it, in chalk: "NOT ENOUGH. NOT ENOUGH."`,
       o: [
-        { n: '{who} takes some, and swaps in a brick', need: { cls: 'thief' }, p: 70, ok: { say: `The brick goes in as the gold comes out, and the needle never moves. {who} has 70 gold pieces and an expression of great innocence.`, fx: { gold: 70 } }, bad: { say: `The needle moves. A great bronze arm swings round. {who} loses 9 hit points and keeps 15 gold.`, fx: { hp: -9, gold: 15 } } },
+        { n: '{who} takes some, and swaps in a brick', need: { cls: 'thief' }, p: 70, check: 'dex', ok: { say: `The brick goes in as the gold comes out, and the needle never moves. {who} has 70 gold pieces and an expression of great innocence.`, fx: { gold: 70 } }, bad: { say: `The needle moves. A great bronze arm swings round. {who} loses 9 hit points and keeps 15 gold.`, fx: { hp: -9, gold: 15 } } },
         { n: 'Add 30 gold to the heap', need: { gold: 30 }, to: 'b' },
         { n: '{who} blesses the givers, and the gift', need: { cls: 'cleric' }, ok: { say: `They gave their spoons because a neighbour had lost his child. It ought to be said aloud that it was kind. The air grows lighter, and everybody heals 10 hit points.`, fx: { all: 10 } } },
         { n: 'Leave the scales alone.', to: null, later: 1 }] },
@@ -777,7 +778,7 @@ export const EVENTS = {
       o: [
         { n: '{who} asks it for directions', need: { cls: 'ranger' }, ok: { say: `The cat walks off with its tail in the air, waits for {who} to catch up, and stops beside a dead man's purse. There are 30 gold pieces in it. It accepts some bacon and leaves.`, fx: { gold: 30 } } },
         { n: '{who} opens the holy book for it', need: { cls: 'cleric' }, ok: { say: `It sits down on the open page, as they do. Under its left paw is a prayer that {who} had quite forgotten. The next fight begins with Bless.`, fx: { blessed: 1 } } },
-        { n: 'Scratch it behind the ears.', p: 75, ok: { say: `It purrs. Everything seems a little less terrible, and everybody heals 5 hit points.`, fx: { all: 5 } }, bad: { say: `Not there. {who} loses 3 hit points and has learned something about boundaries.`, fx: { hp: -3 } } },
+        { n: 'Scratch it behind the ears.', p: 75, check: 'wis', ok: { say: `It purrs. Everything seems a little less terrible, and everybody heals 5 hit points.`, fx: { all: 5 } }, bad: { say: `Not there. {who} loses 3 hit points and has learned something about boundaries.`, fx: { hp: -3 } } },
         { n: 'Walk round it respectfully.', to: null, later: 1 }] } } },
 
   dice: { n: 'Two Dead Men at Dice', who: null, area: null, start: 'a',
@@ -787,8 +788,8 @@ export const EVENTS = {
     ], nodes: {
     a: { t: `Two skeletons are playing dice on a coffin lid. They have been at it for so long that the spots have worn off. "Seven," says one. "Liar," says the other, without heat. They both look up. A third stool scrapes back from the table by itself.`,
       o: [
-        { n: 'Sit down, and stake 20 gold', need: { gold: 20 }, p: 50, ok: { say: `"Eleven," says {who}. The two of them study the blank dice for a long time. "Fair enough," says one. The party is 30 gold richer.`, fx: { gold: 30 } }, bad: { say: `"Three," says {who}, who is too honest for this game. The party is 20 gold poorer, and has made two friends.`, fx: { gold: -20 } } },
-        { n: '{who} brings a better pair of dice', need: { cls: 'thief' }, p: 80, ok: { say: `Dice with spots on! The dead men are so delighted that they lose 50 gold pieces without minding at all.`, fx: { gold: 50 } }, bad: { say: `They may not have eyes, but they know the sound of a loaded die. {who} loses 7 hit points.`, fx: { hp: -7 } } },
+        { n: 'Sit down, and stake 20 gold', need: { gold: 20 }, p: 50, check: 'cha', ok: { say: `"Eleven," says {who}. The two of them study the blank dice for a long time. "Fair enough," says one. The party is 30 gold richer.`, fx: { gold: 30 } }, bad: { say: `"Three," says {who}, who is too honest for this game. The party is 20 gold poorer, and has made two friends.`, fx: { gold: -20 } } },
+        { n: '{who} brings a better pair of dice', need: { cls: 'thief' }, p: 80, check: 'dex', ok: { say: `Dice with spots on! The dead men are so delighted that they lose 50 gold pieces without minding at all.`, fx: { gold: 50 } }, bad: { say: `They may not have eyes, but they know the sound of a loaded die. {who} loses 7 hit points.`, fx: { hp: -7 } } },
         { n: '{who} settles the argument', need: { cls: 'fighter' }, ok: { say: `"It was seven," says {who}, leaning on the lid until it creaks. Both of them agree at once. The grateful winner gives the party a healing potion, as he has no use for it.`, fx: { potion: 1 } } },
         { n: 'Wish them both luck.', to: null, later: 1 }] } } },
 
@@ -798,7 +799,7 @@ export const EVENTS = {
         { n: 'Shake your heads, and let them pass.', to: 'b' },
         { n: '{who} lights their lanterns', need: { cls: 'paladin' }, ok: { say: `The dead woman at the back looks at the flame and puts her hand over her heart. They go on, calling out softly, and a warm feeling stays behind. Everybody heals 7 hit points.`, fx: { all: 7 } } },
         { n: '{who} draws a question mark in the dust', need: { cls: 'mage' }, ok: { say: `The dead man thinks. Then he draws under it: a small stick figure, with a triangle for a skirt. He taps it twice, and rests, and goes on. He has dropped 25 gold pieces, and he does not care.`, fx: { gold: 25, xp: 40 } } },
-        { n: 'Attack them while they are standing there.', p: 60, ok: { say: `It is over quickly. They had 35 gold pieces between them, and not one of them was armed. Nobody says much for the next hour.`, fx: { gold: 35 } }, bad: { say: `Seven lanterns are quite heavy, as it turns out. Everybody loses 5 hit points, and the next fight will be harder.`, fx: { all: -5, dread: 1 } } }] },
+        { n: 'Attack them while they are standing there.', p: 60, check: 'str', ok: { say: `It is over quickly. They had 35 gold pieces between them, and not one of them was armed. Nobody says much for the next hour.`, fx: { gold: 35 } }, bad: { say: `Seven lanterns are quite heavy, as it turns out. Everybody loses 5 hit points, and the next fight will be harder.`, fx: { all: -5, dread: 1 } } }] },
     b: { t: `The dead man nods. He says something that might be "thank you", and they go on. At the next door they stop, and one of them knocks, and they all lean in to listen. If it were anybody else, it would look exactly like a search.`,
       o: [{ n: 'Go on.', to: null, ok: { say: `The knocking goes on, door after door, until it is too far away to hear.`, fx: { xp: 40 } } }] } } },
 };
@@ -932,8 +933,13 @@ export function check(c, S) {
   return true;
 }
 
-/** The one who acts: the living member of the class that the answer needs, or the player's own character. Null if nobody fits. */
-export const actor = (o, S) => (o?.need?.cls ? S?.party?.find(m => isA(m, o.need.cls) && alive(m)) : S?.party?.[0]) || null;
+/** The one who acts: a living member of the class that the answer needs, or the player's own character. For a check it is whoever has the best score,
+ *  within that class if there is one, and the first of them if two are equal. Null if nobody fits. */
+export const actor = (o, S) => {
+  const L = (S?.party || []).filter(m => alive(m) && (!o?.need?.cls || isA(m, o.need.cls))), score = m => m.ab?.[o.check] ?? 10;
+  if (o?.check && L.length) return L.reduce((a, b) => score(b) > score(a) ? b : a);
+  return (o?.need?.cls ? L[0] : S?.party?.[0]) || null;
+};
 
 /** Puts the names into a text. */
 export function say(t, S, o = null) {

@@ -80,7 +80,7 @@ export function drawCharacter(G) {
 /** What the line at the bottom says about the thing under the pointer: a name, what it does, a colour, and what a click would do. */
 function about(S, m, tip, fight) {
   const click = touch ? 'Tap twice' : 'Click';
-  if (tip?.number) return [ABILITY_NAME[tip.number] || { hp: 'Hit points', ac: 'Armour class', hit: 'To hit', dmg: 'Damage', sv: 'Saves', mv: 'Moves' }[tip.number], ABILITY_USE[tip.number] || NUMBERS[tip.number]];
+  if (tip?.number) return [ABILITY_NAME[tip.number] || { hp: 'Hit points', ac: 'Armour class', hit: 'To hit', dmg: 'Damage', sv: 'Saves', mv: 'Moves' }[tip.number], (ABILITY_USE[tip.number] && `${ABILITY_USE[tip.number]}. Also ${ABILITY_NAME[tip.number]} checks with the die.`) || NUMBERS[tip.number]];
   if (tip?.thing) {
     const G = GEAR[tip.thing], no = Shop.whyGive(tip.thing, m), old = m.finds.find(q => placeOf(q) === placeOf(tip.thing));
     return [`${G.n}${old && !no ? `, in place of ${GEAR[old].n}` : ''}`, G.d, no ? DIM : GOLD, no ? fits(tip.thing, m) ? no : `${m.name} cannot use it` : fight ? 'Not during a fight' : `${click} to put it on`];

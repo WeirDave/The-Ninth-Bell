@@ -22,7 +22,7 @@ The 3D version, which was the whole game up to version 1.5.0, is still included.
 
 Joss, Bastien, Pell and Brother Anselm can be spoken to inside, and Odile Marrick and Edda Harrow in the street. Each conversation shows the place where it is held.
 
-What the party comes across below offers choices, and some of them can go well or badly. A twenty-sided die is rolled for those, and only then is it told which number was needed. A natural 20 always brings a bonus: 100 experience for everybody, and Bless in the next fight, or a healing potion if the party has that already. A click or a key passes over the roll. "Dice for choices" on the title screen turns it off, and the result is then shown at once.
+What the party comes across below offers choices, and some of them can go well or badly. Those are checks of an ability, such as "Charisma check", which is named on the choice. Whoever in the party has the best score makes the check, or the best of the class that the choice needs, and their face stands beside it. A twenty-sided die is rolled, and only then is it told which number was needed. Every two points of the score above 10 make that number one lower, and every two below make it one higher. A 1 always fails. A natural 20 always brings a bonus: 100 experience for everybody, and Bless in the next fight, or a healing potion if the party has that already. A click or a key passes over the roll. "Dice for choices" on the title screen turns it off, and the result is then shown at once.
 
 **Walk the halls.** There are six levels: two in the Undercroft, two in the Ossuary and two in the Foundry. A level is made when it is first entered. It stays the same for that game, and a new game has a different one.
 

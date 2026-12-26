@@ -165,6 +165,8 @@ const SAYS = {
   ],
 };
 
+/** How much a score moves the number that is needed on the die in a check: one for every two points above or below the average of 10. */
+export const checkMod = score => Math.trunc((score - 10) / 2);
 const mod = x => x >= 18 ? 3 : x === 17 ? 2 : x >= 15 ? 1 : x >= 8 ? 0 : x >= 6 ? -1 : -2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pick = (r, L) => L[Math.floor(r() * L.length)];

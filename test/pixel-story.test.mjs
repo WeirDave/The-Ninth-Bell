@@ -5,7 +5,7 @@ import { FONT } from '../pixel/art.js';
 import * as St from '../pixel/story.js';
 import * as Market from '../pixel/market.js';
 import * as Saga from '../pixel/saga.js';
-import { makeMember, rollFor } from '../pixel/party.js';
+import { makeMember, rollFor, ABILITIES, ABILITY_NAME } from '../pixel/party.js';
 
 const { INTRO, ARRIVAL, AREAS, LEVELS, TALK, EVENTS, NOTES, BOSS, LINES, ENDINGS, AFTER, GOALS, optionsOf, textOf, talkOf, endingOf, endingPages, deal } = St;
 const CLASSES = ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'], RACES = ['human', 'elf', 'halfelf', 'dwarf', 'gnome', 'halfling'];
@@ -72,7 +72,7 @@ test('effects are known ones of a sensible size, prices are taken, and what the 
     assert.ok(size[k] && v >= size[k][0] && v <= size[k][1] && v !== 0, `${at}: ${k} ${v}`);
   }
   for (const { at, T, o } of answers) {
-    if (o.p !== undefined) assert.ok(o.p >= 30 && o.p <= 90 && o.ok && o.bad, at); else assert.ok(!o.bad, at);
+    if (o.p !== undefined) assert.ok(o.p >= 30 && o.p <= 90 && o.ok && o.bad && ABILITIES.includes(o.check), at); else assert.ok(!o.bad && !o.check, at);
     for (const q of [o.ok, o.bad]) if (q) assert.ok(q.say, at);
     // Words after an answer end the conversation, and effects without words are only told by what comes next.
     if (o.ok) assert.ok(!o.to, `${at} would never get to ${o.to}`);
@@ -93,7 +93,8 @@ test('all words fit on the screen and can be drawn with its letters', () => {
   for (const { at, o } of answers) {
     assert.ok(o.n.length <= 60, `${at}: ${o.n.length} letters`);
     if (T_QUESTION(at, o)) assert.ok(tw(o.n) + tw('Asked before') < 372, at);
-    const note = o.need?.cls ? `Needs a ${o.need.cls}` : ''; assert.ok(tw(long(o.n)) + tw(note) < 372, `${at} is too wide: ${o.n}`);
+    const name = o.check && ABILITY_NAME[o.check] + ' check', note = [o.need?.gold && `Costs ${o.need.gold} gold`, name].filter(Boolean).join(', ');
+    if (o.need?.cls) assert.ok(tw(long(o.n)) + tw(`Needs a ${o.need.cls}`) < 372, at); assert.ok(tw(long(o.n)) + tw(note) < 372, `${at} is too wide: ${o.n}`);
     for (const q of [o.ok, o.bad]) if (q) {
       const rows = Object.keys(q.fx || {}).filter(k => k !== 'flag').length;
       assert.ok(wrap(long(q.say), 322).length <= 8 - Math.min(3, rows), `${at} runs into its effects: ${q.say}`);

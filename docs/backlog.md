@@ -7,7 +7,6 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 ## The game
 
 - **P2 — A layout for phones.** The game fits a phone held sideways, but the buttons are small and nothing zooms. It has not been tried on a real phone.
-- **P2 — Ability checks with the d20.** Wisdom checks, Charisma checks and the like, rolled with the same large die as choices in scenes. `drawRoll` in `pixel/die.js` only needs the name of whoever rolls, the number that came up and the number needed. The odds of a choice (`p` in `pixel/story.js`) are fixed today, whoever makes it. To decide: how a score changes the number needed, which choices check which score, and whether the screen names the check, such as "Charisma check", before the choice is made. A natural 20 brings its bonus here as well.
 - **P3 — A small die for attacks in fights.** Choices in scenes roll a large d20 that can be seen (`pixel/die.js`). Attacks could use a smaller and quicker one, so that fights do not slow down.
 - **P3 — Rooms built around height.** Balconies along a wall, pits, and a third level. Bridges that can be walked under are left out, because two people could then stand on one square of the screen, which the pointer, the saved fights and the enemies do not allow for.
 - **P3 — More spells, enemies and events.** Bring over the rest of the spells of the 3D version. Clerics could then choose their prayers as mages choose their spells.

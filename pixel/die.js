@@ -2,6 +2,7 @@
 // number that was rolled on the one that ends up in front.
 import { g, W, CR, DIM, GOLD, OR, rect, text, tw, mid, wrap, big } from './draw.js';
 import { blend } from './shade.js';
+import { ABILITY_NAME } from './party.js';
 
 const { abs, min, max, floor, round, hypot, sin, cos, PI } = Math, PHI = (1 + 5 ** .5) / 2;
 /** How long it tumbles, how long it lies there to be read, and when it strikes the table, in milliseconds. */
@@ -53,11 +54,11 @@ export function drawDie(x, y, r, n, left = 0, c = '#5c4aa4') {
   }
 }
 
-/** One moment of a roll, `t` milliseconds after it began: `R` is { n, need }. `who` draws the one who rolls, with their feet on the point it is given. */
+/** One moment of a roll, `t` milliseconds after it began: `R` is { n, need }, and for a check also { check, score, mod }. `who` draws the one who rolls, with their feet on the point it is given. */
 export function drawRoll(R, name, t, who) {
   const k = min(1, t / TUMBLE), left = (1 - k) ** 2, down = k >= 1, ok = R.n >= R.need, X = W / 2, Y = 116, r = 38;
   rect(0, 0, W, 227, '#07050c', .93 * min(1, t / 160)); who(X - 104, 162);
-  mid(X, 34, `${name} rolls`, OR);
+  mid(X, 34, `${name} rolls${R.check ? `: ${ABILITY_NAME[R.check]} check` : ''}`, OR);
   // It comes in from the right, and every bounce is lower than the one before.
   const from = [0, ...KNOCKS, TUMBLE], i = max(0, from.findLastIndex(q => q <= t)), p = down ? 0 : (t - from[i]) / (from[i + 1] - from[i]);
   const x = X + left * 250, h = down ? 0 : [70, 40, 20, 8, 2][i] * (i ? 4 * p * (1 - p) : 1 - p * p);
@@ -71,10 +72,12 @@ export function drawRoll(R, name, t, who) {
   drawDie(x, Y - h, r, R.n, down ? 0 : left, down ? best ? '#b07c1c' : worst ? '#5c0c1c' : ok ? '#2c7048' : '#a83244' : '#5c4aa4');
   if (!down) return;
   if (best || worst) big(X, 170, best ? 'Natural 20!' : 'Natural 1', best ? GOLD : '#ff7a6a', 2); else mid(X, 172, ok ? 'It is enough' : 'It is not enough', ok ? '#8af08a' : '#ff9a7a');
-  if (best && R.bonus) bonus(R, 192); else mid(X, best || worst ? 192 : 184, best || worst ? `Needed ${R.need} or more` : needed(R), CR);
+  if (best && R.bonus) bonus(R, 192); else mid(X, best || worst ? 192 : 184, best || worst ? `Needed ${R.need} or more${because(R)}` : needed(R), CR);
 }
 /** What was rolled and what it took, in words. */
-export const needed = R => `${R.n === 20 || R.n === 1 ? `Natural ${R.n}` : `Rolled ${R.n}`}, needed ${R.need} or more`;
+export const needed = R => `${R.n === 20 || R.n === 1 ? `Natural ${R.n}` : `Rolled ${R.n}`}, needed ${R.need} or more${because(R)}`;
+/** What the score of whoever rolled did to the number needed. */
+const because = R => R.check ? ` (${ABILITY_NAME[R.check]} ${R.score}${R.mod ? `: ${Math.abs(R.mod)} ${R.mod > 0 ? 'easier' : 'harder'}` : ''})` : '';
 /** What a natural 20 brought on top of the rest. */
 function bonus(R, y) { wrap('Bonus: ' + R.bonus.join(', ').replace(/\.,/g, ','), 400).slice(0, 3).forEach((l, i) => mid(W / 2, y + i * 11, l, '#ffe9a0')); }
 /** The same under the result, where it can be read for as long as anybody likes. */
