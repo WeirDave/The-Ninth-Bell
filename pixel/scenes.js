@@ -1,0 +1,466 @@
+// The pictures beside what the party comes across. Where nobody has a face to show, the picture shows the thing itself, as the words describe it.
+// Each is painted dot by dot, once, at the size it is shown, and then lit from one place. The dots are kept in a list first, because light needs them all.
+import { PAL } from './art.js';
+import { g, canvas, panel, glyph, tw } from './draw.js';
+import { blend, finer, lit } from './shade.js';
+
+const W = 80, H = 96, INK = '#0c0912', { abs, min, max, floor, round, hypot, sin, sqrt } = Math, clamp = (v, a, b) => max(a, min(b, v));
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], dither = (x, y) => BAYER[(y & 3) * 4 + (x & 3)] / 16 - .47;
+const hash = n => { const v = sin(n * 127.1 + 11.7) * 43758.5453; return v - floor(v); };
+const rows = s => s.split('\n').filter(Boolean);
+
+// ---------- people and small things, in the letters of art.js
+
+const MAN = rows(`
+.....hhhhh......
+....hhhhhhh.....
+....hsssssh.....
+....hxssxsS.....
+....ssssssS.....
+....hshhhhS.....
+.....hhhhh......
+...CCttttDDD....
+..CCCAAAABDDD...
+..CCCAAAABDDD...
+..CC.AAAAB.DD...
+..CC.AAAAB.DD...
+..ss.llllL.ss...
+..sS.AAAAB.sS...
+.....AAAAB......
+.....AAAABB.....
+.....kk.kk......
+.....kk.kk......
+.....kk.kk......
+.....LL.LL......
+....LLL.LLL.....`);
+const WOMAN = rows(`
+.....WWWWW......
+....WWWWWWt.....
+....WhhhhWt.....
+....WsssssWt....
+....WxssxsWt....
+....WsssssWt....
+....WWsssWWt....
+.....WWWWtt.....
+...CCCWWtDDD....
+..CCCCCWDDDDD...
+..CC.CCCDD.DD...
+..CC.AAAAB.DD...
+..ss.AAAAB.ss...
+..sS.AAAAB.sS...
+....CAAAABD.....
+....CAAAABD.....
+...CCAAAABDD....
+...CCAAAABDD....
+...CCAAAABDD....
+..CCCCCDDDDDD...`);
+const DEAD = { s: 'a4b48c', S: '6a7c60', h: '4a3c34', W: 'a0604c', t: '6c3c38', A: '8c8070', B: '5e5450', C: '5c5870', D: '38344c', l: '5c3a28', k: '3c3448', L: '3c2c28' };
+const MONK = rows(`
+.....CCCCC.....
+....CCCCCCD....
+...CCCCxxxDD...
+...CCCxxxxxD...
+...CCCxVxVxD...
+...CCCxxxxxD...
+...CCCCxxxDD...
+....CCCCCDD....
+...CCCCCDDDD...
+..CCCCCCDDDDD..
+..CCCCWWWWDDD..
+..CCCWWWtWWDD..
+...CCoWWtWoD...
+...CCCCCDDDD...
+....YYYYYYY....
+....CCCDCDD....
+....CCCDCDD....
+...CCCCDCDDD...
+...CCCCDCCDD...
+...CCCCDCCDD...
+..CCCCDDCCDDD..
+..CCCCDDCCDDD..`);
+const HABIT = { C: '7a5c48', D: '46332e', Y: 'c8a868', V: 'c8e0b0', W: 'e8dcc0', t: 'a08c78' };
+const SOLDIER = rows(`
+...rrrr...
+..nmmmnM..
+.nmmmmnnM.
+.nmmmmnnM.
+.nxxoxxoM.
+.nxxoxxoM.
+.nooxoooM.
+..oxoxox..
+..OoooOO..
+nmmmnnnnMM
+nmmmynnnMM
+nm.mynn.MM
+oo.yyyY.oo
+o..rrrR..o
+o..rrrR..o
+oo.rrrR.oo
+...rrrR...
+...oo.oo..
+...oo.oo..
+...nn.nM..
+...nn.nM..
+..nnn.nMM.`);
+const BONES = rows(`
+...ooooo....
+..ooooooo...
+.oooooooooo.
+.oooooxxoxx.
+.oooooxxoxx.
+..ooooooxoo.
+...oooooooo.
+...ooxoxox..
+....oooooo..
+.....oo.....
+..OoooooO...
+.oooOoOoOo..
+.oo.ooooo.o.
+.oo.OoOoO.oo
+.oo..oooo..o
+..oo.OoOo.oo
+...oooooooo.
+....ooooo...
+...ooooooo..
+...ooo.ooo..`);
+const SKULL = rows(`
+..ooooooo..
+.ooooooooo.
+ooooooooooo
+ooooooooooo
+oxxxoooxxxo
+oxxxoooxxxo
+ooxooxooxoo
+.oooxxxooo.
+..ooooooo..
+..oxoxoxo..
+..ooooooo..`);
+const TURNED = rows(`
+..ooooooo..
+.ooooooooo.
+ooooooooooo
+oooooOooooo
+oooooOooooo
+oooooOooooo
+oooooOooooo
+.ooooooooo.
+.ooooooooo.
+..ooooooo..
+...OOOOO...`);
+const SHOE = rows(`
+....kkkkk........
+...kkkkkkk.......
+...kkKKKkk.......
+...kkkkkkkk......
+...kkyyyykk......
+...kkykkyyyk.....
+...kkyyyykkkkkk..
+...kkkkkkkkkkkkk.
+...kkkkkkkkkkkkkk
+...LLLLLLLLLLLLLL
+...LLL...........`);
+const CAT = rows(`
+...g.......g........
+..ggg.....ggg.......
+..gvgg...ggvg.......
+..gggggggggGg.......
+.ggGggGgGggGgg......
+.gggggggggggGg......
+.ggyxgggggyxGg......
+.ggyxgggggyxGg......
+.ggggggpggggGg......
+..wwwwgxgwwwG.......
+...wwwwxwwwG........
+....wwwwwwG.........
+...gggwwwggGG.......
+..gggwwwwwggGGG.....
+..ggGwwwwwgGgGGG....
+.gggwwwwwwggggGGG...
+.ggGwwwwwwgGGggGGG..
+.gggwwwwwwggggGGGG..
+.ggggwwwwggGGgGGGGG.
+.ggggwwwwgggggGGGGG.
+.gggggwwgggggGGGGGgg
+..ggggGgggggGGGGG.gg
+..wwwgGwwwgGGGGggggg
+..wwwwGwwwwGgggggg..`);
+const HELM = rows(`
+..nmmn..
+.nmmmnM.
+.nmxxnM.
+.nxxxxM.
+.nmxxnM.
+..nmnM..
+nmmmnnMM
+nmmynnMM
+nm.y.nMM
+..nmnM..
+..nmnM..
+..yyyY..`);
+
+// ---------- the tools
+
+function easel() {
+  const B = Array(W * H).fill(INK), on = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+  const set = (x, y, c) => { x = floor(x); y = floor(y); if (on(x, y)) B[y * W + x] = c; };
+  const mix = (x, y, c, a) => { x = floor(x); y = floor(y); if (on(x, y)) B[y * W + x] = blend(B[y * W + x], c, clamp(a, 0, 1)); };
+  /** Everything for which `is` holds, in one colour or in what `c(x, y)` gives, with a dark line round it. */
+  const fill = (is, c, line = INK) => {
+    const own = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (is(x, y)) own.push([x, y]);
+    if (line) for (const [x, y] of own) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!is(x + i, y + j)) set(x + i, y + j, line);
+    for (const [x, y] of own) set(x, y, typeof c === 'string' ? c : c(x, y));
+  };
+  const box = (x, y, w, h, c, line = INK) => fill((i, j) => i >= x && j >= y && i < x + w && j < y + h, (i, j) =>
+    j === y ? blend(c, '#fff0c8', .3) : i === x ? blend(c, '#fff0c8', .15) : j === y + h - 1 || i === x + w - 1 ? blend(c, '#1c1034', .4) : c, line);
+  /** Something round, lit from the upper left. */
+  const oval = (cx, cy, rx, ry, c, line = INK) => fill((x, y) => ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1, (x, y) => {
+    const u = (x + .5 - cx) / rx, v = (y + .5 - cy) / ry, l = .55 * sqrt(max(0, 1 - u * u - v * v)) - u * .45 - v * .6 - .15 + dither(x, y) * .14;
+    return l > 0 ? blend(c, '#fff0c8', l * .5) : blend(c, '#1c1034', -l * .75);
+  }, line);
+  const line = (x0, y0, x1, y1, c, w = 1) => { const n = max(abs(x1 - x0), abs(y1 - y0), 1); for (let i = 0; i <= n; i++) for (let k = 0; k < w; k++) set(x0 + (x1 - x0) * i / n + (abs(y1 - y0) > abs(x1 - x0) ? k : 0), y0 + (y1 - y0) * i / n + (abs(y1 - y0) > abs(x1 - x0) ? 0 : k), c); };
+  /** Somebody standing with the middle of their feet on (x, y). Whatever is drawn afterwards is in front of them. */
+  const put = (R, x, y, { pal = {}, k = 2, flip = false } = {}) => {
+    const L = lit(k === 2 ? finer(R, 2) : R, { ...PAL, ...pal }, '', k); for (const [i, j, c] of L.out) set(x + (flip ? L.w - 1 - i : i) - floor(L.w / 2), y - L.h + 1 + j, c);
+  };
+  const write = (x, y, s, c) => { let X = floor(x - tw(s) / 2); for (const ch of s) { for (const b of glyph(ch)) { for (let r = 0; r < 8; r++) if (b >> r & 1) set(X, y + r, c); X++; } X++; } };
+  const shade = (x, y, rx, ry, a = .6) => { for (let j = -ry; j <= ry; j++) for (let i = -rx; i <= rx; i++) { const d = (i / rx) ** 2 + (j / ry) ** 2; if (d < 1) mix(x + i, y + j, '#06040c', a * (1 - d * .6)); } };
+  /** A wall of stone with a floor of flags that begins at `low`. */
+  const room = (stone, flag, low = 58) => {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (y < low) {
+        const r = floor(y / 10), X = x + (r % 2) * 9, n = hash(r * 9 + floor(X / 18)), edge = y % 10 === 0 || X % 18 === 0, top = y % 10 === 1 || X % 18 === 1;
+        set(x, y, edge ? blend(stone, '#120e1c', .6) : blend(stone, top ? '#fff0c8' : '#120e1c', top ? .1 : n * .28 + (hash(x * 3 + y * 71) > .9 ? .12 : 0)));
+      } else {
+        // The joints run away from whoever is looking, and the rows get narrower towards the wall.
+        const q = (y - low) / (H - low), row = floor(sqrt(q) * 5), last = floor(sqrt(max(0, y - 1 - low) / (H - low)) * 5), X = (x - 40) / (.55 + q * .75) + 200 + row % 2 * 9;
+        const joint = row !== last || floor(X / 18) !== floor((X - 1 / (.55 + q * .75)) / 18);
+        set(x, y, y === low ? blend(flag, '#06040c', .75) : joint ? blend(flag, '#120e1c', .5) : blend(flag, '#120e1c', hash(row * 13 + floor(X / 18)) * .24));
+      }
+    }
+  };
+  /** Leaves everything dark that is far from (x, y), and gives the rest a little of the colour of the light. */
+  const light = (x, y, r, c = '#ffb868', low = .16) => { for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const v = clamp(round((1 - (hypot(i - x, (j - y) * .9) / r) ** 1.7 + dither(i, j) * .1) * 9) / 9, 0, 1); B[j * W + i] = blend(blend('#080611', B[j * W + i], low + (1 - low) * v), c, .13 * v);
+  } };
+  const glow = (x, y, r, c, a = .6) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const d = hypot(i, j) / r; if (d < 1) mix(x + i, y + j, c, a * (1 - d) ** 1.6 + dither(x + i, y + j) * .05 * (1 - d)); } };
+  const candle = (x, y, h = 6) => { box(x - 1, y - h, 3, h, '#ece2c4'); set(x, y - h - 1, '#ff8a28'); set(x, y - h - 2, '#fff0a0'); set(x, y - h - 3, '#ffb050'); };
+  return { B, set, mix, fill, box, oval, line, put, write, shade, room, light, glow, candle };
+}
+const VAULT = ['#7c6a80', '#66586a'], BONE = ['#8a7c68', '#6e6254'], FORGE = ['#6e5048', '#5c443e'];
+
+// ---------- the pictures, under the ids that the events have in story.js
+
+const PAINT = {
+  shoe(e) {
+    e.room(...VAULT, 96);
+    for (const y of [4, 68]) for (let i = 0; i < 4; i++) { const x = 3 + i * 20; e.box(x, y, 15, 23, '#1c1626', '#4a4050'); e.oval(x + 7.5, y + 14, 5.5, 7.5, ['#8a5a44', '#6a6a80', '#7c6a48', '#5e6e5c'][(i + y) % 4]); e.box(x + 4, y + 5, 7, 3, '#8a7c70'); }
+    e.box(9, 32, 62, 31, '#1e1830', '#a090a0'); e.fill((x, y) => x > 9 && x < 70 && y > 55 && y < 63, '#74626e', null);
+    e.shade(38, 57, 22, 3); e.put(SHOE, 32, 57, { pal: { k: '4c4454', K: '14101c', L: '2c2430' } });
+    e.box(53, 45, 14, 11, '#ece2c4'); for (const y of [48, 50, 52]) e.line(55, y, 64 - y % 3, y, '#8a7c70');
+    e.light(36, 46, 58); e.glow(32, 47, 8, '#ffd860', .22);
+  },
+  poorbox(e) {
+    e.room(...VAULT, 82); e.fill((x, y) => abs(x - 39.5) < 28 && y < 88, (x, y) => blend(y % 22 === 0 ? '#5a4c5e' : '#a08ca0', '#1c1034', clamp((x - 24) / 62, 0, .7)));
+    e.fill((x, y) => abs(x - 39.5) < 32 && y >= 86 && y < 93, '#84728a');
+    e.shade(43, 66, 26, 5); e.box(15, 25, 50, 38, '#5e6678'); e.box(12, 19, 56, 11, '#7a8498'); e.box(31, 22, 18, 3, '#0c0912', '#a4aec0');
+    for (const [x, y] of [[16, 32], [61, 32], [16, 58], [61, 58]]) e.oval(x + 1.5, y + 1, 2, 2, '#c2ccd8');
+    e.write(40, 34, 'For the', '#f0d890'); e.write(40, 44, 'Poor', '#f0d890'); e.box(36, 54, 8, 8, '#a87428'); e.set(39, 57, INK); e.set(40, 57, INK); e.set(39, 58, INK);
+    // What somebody has scratched under it
+    for (let i = 0; i < 9; i++) { e.line(20 + i * 4.4, 72, 22 + i * 4.4 - hash(i) * 3, 75, '#d8c8d8'); if (i % 4 !== 3) e.line(22 + i * 4.2, 79, 20 + i * 4.2 + hash(i + 5) * 4, 82, '#d8c8d8'); }
+    e.light(34, 40, 66);
+  },
+  choir(e) {
+    e.room(...VAULT, 52); for (const x of [6, 74]) e.candle(x, 40, 12);
+    for (const [x, f] of [[14, 0], [40, 0], [66, 1]]) { e.shade(x, 66, 12, 3); e.put(MONK, x, 66, { pal: HABIT, flip: !!f }); }
+    // The empty place, with the light on it, between the two who are left in the front row
+    e.fill((x, y) => ((x - 40) / 15) ** 2 + ((y - 85) / 6) ** 2 < 1, (x, y) => blend('#b89a80', '#fff0c8', .25 + dither(x, y) * .3), null);
+    e.box(33, 83, 14, 4, '#e8dcc0'); e.line(40, 83, 40, 86, '#8a7c70');
+    for (const [x, f] of [[12, 0], [68, 1]]) { e.shade(x, 92, 13, 3); e.put(MONK, x, 92, { pal: HABIT, flip: !!f }); }
+    e.light(40, 62, 66); for (const x of [6, 74]) e.glow(x, 26, 14, '#ffb050', .6);
+  },
+  beds(e) {
+    e.room(...VAULT, 22); e.fill((x, y) => x > 28 && x < 51 && y < 22 && y > 3, '#2a1c28'); e.glow(40, 21, 12, '#ff8a28', .7);
+    [[27, 11, 6, 1], [43, 14, 5, 1], [63, 19, 4, 2], [92, 25, 3, 2]].forEach(([y, w, n, k], r) => {
+      for (let i = 0; i < n; i++) {
+        const x = round(40 + (i - (n - 1) / 2) * (w + 2 + r)), l = x - (w >> 1), h = round(w * .85), pillow = round(h * .62), wool = ['#7a4650', '#4c5c7c', '#5c6c50', '#76603c'][(i * 3 + r) % 4];
+        e.box(l, y - h - 2, w, h + 3, '#6a4630'); e.box(l + 1, y - h, w - 2, pillow, '#d8d0c4', null);
+        const q = round(w * .27), top = y - h + 1 + pillow * .5; e.oval(x + .5, top + .5, q, q * .95 + .4, '#b4c0a4', '#5c5048'); e.fill((a, b) => hypot(a - x, b - top) <= q && b < top - q * .45, '#54403a', null);
+        // Every eye is open
+        for (const s of [-1, 1]) for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) e.set(x + s * max(1, round(q * .45)) + (s > 0 ? a : -a), top + b, b === k - 1 && a === k - 1 && k > 1 ? '#1a1420' : '#fbfae8');
+        e.box(l, y - h + pillow, w, h - pillow + 2, wool);
+        e.line(l + 1, y - h + pillow + 1, l + w - 2, y - h + pillow + 1, '#e8e0d0');
+      }
+    });
+    e.light(40, 52, 68, '#c8b8ff', .3); e.glow(40, 18, 12, '#ff8a28', .4);
+  },
+  coffin(e) {
+    e.room(...VAULT, 52); e.box(3, 14, 3, 12, '#5c3a28'); e.fill((x, y) => hypot((x - 4) * 1.7, y - 9) < 5, '#ffa62e', '#c8501c'); e.set(4, 10, '#fff0a0'); e.set(4, 9, '#fff0a0');
+    e.shade(20, 74, 15, 3); e.shade(60, 74, 15, 3);
+    e.put(MAN, 21, 70, { pal: DEAD }); e.put(WOMAN, 61, 66, { pal: { ...DEAD, C: '6c4c5c', D: '40303e' }, flip: true });
+    e.shade(41, 90, 40, 6, .8);
+    // The coffin is on its back in front of them. Its lid stands open by a hand.
+    e.fill((x, y) => y >= 65 && y < 88 && x >= 6 + max(0, 74 - y) * .3 && x < 74 - max(0, 74 - y) * .3, '#06040c');
+    e.fill((x, y) => y >= 73 && y < 89 && x >= 5 && x < 75, (x, y) => y === 73 ? '#c08a5c' : y === 81 ? '#4c2e20' : blend('#8a5a38', '#3c2018', hash(floor(x / 7) + y * 31) * .3 + (y - 73) / 50));
+    e.fill((x, y) => { const t = 65 - (x - 6) * .1; return x >= 4 && x < 76 && y >= t - 6 && y < t; }, (x, y) => { const t = floor(65 - (x - 6) * .1) - y; return t >= 5 ? '#d09a68' : blend('#9a6640', '#3c2018', .1 + (5 - t) * .07 + hash(floor(x / 9)) * .1); });
+    for (const x of [14, 40, 66]) e.box(x - 2, 78, 5, 3, '#c89838');
+    for (const x of [46, 54]) { e.box(x - 2, 67, 5, 4, '#fbfae8', null); for (const [i, j] of [[-2, 67], [2, 67], [-2, 70], [2, 70]]) e.set(x + i, j, '#06040c'); e.box(x - 1, 67, 2, 2, '#1a1420', null); }
+    for (const x of [26, 29, 32, 35, 64]) e.box(x, 70, 2, 5, '#e8b48c');
+    e.light(36, 56, 62); e.glow(4, 10, 15, '#ffa62e', .55);
+    for (const [x0, y0, x1, y1] of [[34, 52, 32, 47], [40, 51, 40, 45], [46, 51, 48, 46]]) e.line(x0, y0, x1, y1, '#fff0a0');
+  },
+  ropes(e) {
+    e.room(...VAULT, 64); e.fill((x, y) => y < 9, (x, y) => blend('#5a4436', '#120e1c', y % 4 === 0 ? .5 : .15));
+    e.box(4, 72, 72, 5, '#8a5a38'); for (const x of [8, 69]) e.box(x, 77, 4, 11, '#6a4028');
+    for (let i = 0; i < 8; i++) {
+      const x = 5 + i * 10, low = 56 - (i % 2) * 5; e.oval(x + .5, 6, 3.6, 2.2, '#06040c', '#2a1c1c');
+      for (let y = 6; y < low; y++) { const k = y > 26 && y < 46; for (let w = k ? -1 : 0; w < (k ? 3 : 2); w++) e.set(x + w, y, k ? blend(['#c83a3a', '#ece2c4', '#4a68b0'][floor((y - 26) / 3) % 3], '#120e1c', w > 0 ? .3 : 0) : (y + w) % 3 ? '#c8a878' : '#7c6040'); }
+      e.box(x - 1, low, 4, 3, '#a88858'); e.fill((a, b) => (b > 63 && b < 68 && a >= x - 1 - (b < 65) && a <= x + 2 + (b < 65)) || (a >= x && a <= x + 1 && b < 71 && b > 66) || (b === 71 && a >= x - 1 && a <= x + 2), (a) => a < x + 1 ? '#f0c878' : '#a87428');
+    }
+    e.box(31, 79, 18, 12, '#ece2c4'); for (const y of [82, 84, 86, 88]) e.line(33, y, 45 - y % 4, y, '#7c6c68'); e.light(38, 46, 66);
+  },
+  cistern(e) {
+    e.room(...VAULT, 50); e.write(54, 10, 'KEEP IT', '#e8d8c0'); e.write(54, 21, 'FULL', '#e8d8c0');
+    e.fill((x, y) => abs(hypot(x - 17, y - 21) - 11) < 1.7, '#a87848'); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + .3; e.line(17, 21, 17 + 9 * Math.cos(a), 21 + 9 * sin(a), '#8a6038', 2); } e.oval(17.5, 21.5, 3, 3, '#c8a058');
+    e.fill((x, y) => y >= 46 && y < 51, '#8c7a8c');
+    e.fill((x, y) => y > 51, (x, y) => blend('#0c1424', '#3c6480', sin(x * .22 + y * .9 + sin(y * .4) * 2) > .82 - (y - 51) * .004 ? .55 : .1 + dither(x, y) * .1), null);
+    e.fill((x, y) => { const t = 60 + ((x - 40) / 17) ** 2 * 5; return abs(x - 40) < 17 && y >= t && y < 72; }, (x, y) => abs(x - 40) > 13 || abs(x - 40) < 2 ? '#d8a440' : blend('#9a6238', '#3c2018', (y - 60) / 18 + (y % 4 === 0 ? .2 : 0)));
+    e.box(37, 67, 6, 5, '#f0c050');
+    for (let i = 0; i < 3; i++) for (let a = -.1; a < 3.3; a += .03) e.mix(40 + Math.cos(a) * (20 + i * 7), 72 + sin(a) * (3 + i * 3), '#8cc0d8', .7 - i * .2);
+    for (const x of [14, 18]) e.set(x, 82, '#c8ff90');
+    e.light(38, 38, 64, '#a8d0ff'); for (const x of [14, 19]) { e.set(x, 83, '#c8ff90'); e.set(x + 1, 83, '#c8ff90'); }
+  },
+  clappers(e) {
+    e.room(...BONE, 40); e.candle(6, 32, 12); e.candle(74, 32, 12); e.box(0, 32, 80, 64, '#e8e0d0'); e.fill((x, y) => y > 33 && y < 37, '#b03c3c', null); e.fill((x, y) => y > 89 && y < 93, '#b03c3c', null);
+    for (let i = 0; i < 8; i++) {
+      const x = 5 + i * 10, l = 15 + i * 2.2, y = 41; for (let j = -3; j < 4; j++) for (let k = 0; k < 3; k++) e.mix(x + j + 2, y + l + k, '#4a3c50', .4);
+      e.fill((a, b) => abs(hypot(a - x, b - y) - 2) < 1, '#6c7690'); e.fill((a, b) => a >= x - 1 && a <= x + 1 && b > y + 2 && b < y + l - 2, (a) => ['#a4aec4', '#7c86a0', '#464e64'][a - x + 1]); e.oval(x + .5, y + l - 1, 4, 4.4, '#7c86a0');
+      e.box(x - 2, 77, 6, 9, '#f0c878'); for (let k = 0; k <= i; k++) e.set(x - 1 + k % 4, 79 + floor(k / 4) * 3, '#4a2c22');
+    }
+    e.light(38, 54, 64); for (const x of [6, 74]) e.glow(x, 18, 12, '#ffb050', .6);
+  },
+  guard(e) {
+    e.room(...BONE, 56); e.fill((x, y) => (y > 34 ? abs(x - 39.5) < 32 : hypot(x - 39.5, y - 34) < 32) && y < 57, (x, y) => blend('#0c0912', '#3a2c40', y / 90), '#a49680');
+    [8, 27, 46, 65].forEach((x, i) => { e.shade(x, 80, 10, 3); e.put(SOLDIER, x, 80, { pal: i ? {} : { r: 'f0c050', R: 'a87428' } }); });
+    // Each sword is held upright, with the point beside the helmet
+    for (const x of [18, 37, 56, 75]) { e.fill((a, b) => a >= x - 1 && a <= x && b > 28 && b < 60, (a) => a === x ? '#8c98ac' : '#eef4fa'); e.box(x - 3, 60, 6, 2, '#d8a440'); e.box(x - 1, 62, 2, 5, '#6a4028'); }
+    e.light(34, 54, 60);
+  },
+  tomb(e) {
+    e.room(...BONE, 10); const stone = '#a8a4b0'; e.fill((x, y) => x > 7 && x < 73 && y > 2, (x, y) => blend('#74707e', '#2a2438', hash(x * 5 + y * 41) * .15)); e.fill((x, y) => x > 11 && x < 69 && y > 6, '#55505f', '#c0bcc8');
+    e.oval(40, 32, 26, 20, '#8a8694'); e.fill((x, y) => abs(x - 39.5) < 27 - max(0, 66 - y) ** 2 * .06 && y > 50, (x, y) => blend(stone, '#2a2438', abs(((x - 40) * .8 + 60) % 7 - 3) / 14 + (x - 20) / 130 + (y > 90 ? .2 : 0)));
+    e.fill((x, y) => y > 7 && y < 27 && abs(x - 39.5) < 3 + (y - 6) * .62, (x, y) => abs(x - 39.5) < 2 || y > 22 ? '#d0ccd8' : blend(stone, '#2a2438', (x - 26) / 60));
+    e.oval(40, 37, 13.5, 17, stone);
+    for (const s of [-1, 1]) { e.line(40 + s * 3, 30, 40 + s * 10, 29, '#5a5666', 2); e.oval(40 + s * 6, 35, 4, 3, '#1c1626', '#6a6676'); e.line(40 + s * 4, 43, 40 + s * 7, 47, '#7a7686'); }
+    e.fill((x, y) => x >= 38 && x < 42 && y > 32 && y < 43 && abs(x - 39.5) < (y - 28) * .2, x => x < 40 ? '#d4d0dc' : '#7a7686', null); e.line(37, 43, 42, 43, '#5a5666'); e.line(35, 47, 44, 47, '#3a3446', 2); e.line(37, 50, 42, 50, '#7a7686');
+    for (const s of [-1, 1]) e.fill((x, y) => { const d = (x - 39.5) * s; return d > 5 && d < 24 && y > 70 + (d - 6) * .35 && y < 82 + (d - 6) * .3; }, (x, y) => blend(stone, '#2a2438', (y - 70) / 40 + (s > 0 ? .12 : 0)));
+    e.fill((x, y) => { const d = abs(x - 39.5); return y > 58 && y < 81 && d < min(7, (y - 57) * .55); }, (x, y) => abs(x - 39.5) < 1 ? '#5a5666' : (y > 62 && abs(x - 39.5) > 3 && abs(x - 39.5) < 4) ? '#8a8694' : x < 40 ? '#d4d0dc' : '#aaa6b4');
+    e.fill((x, y) => (abs(x - 39.5) < 2 && y > 82 && y < 95) || (abs(x - 39.5) < 6 && y > 85 && y < 89), '#d8b868'); e.line(16, 14, 22, 26, '#38324a'); e.line(22, 26, 19, 33, '#38324a');
+    e.light(36, 40, 64, '#b0c0ff'); for (const x of [34, 46]) { e.glow(x, 35, 9, '#7ad0ff', .6); for (let i = -2; i < 2; i++) e.set(x + i, 35, '#e8fcff'); e.set(x - 1, 34, '#e8fcff'); e.set(x, 34, '#e8fcff'); e.set(x - 1, 36, '#3a80c0'); e.set(x, 36, '#3a80c0'); }
+  },
+  soldiers(e) {
+    e.room(...BONE, 44); e.fill((x, y) => y > 6 && y < 46 && abs(x - 58) < (y - 5) * .52, (x, y) => blend('#b0a078', '#3c2c34', x > 58 ? .42 : (y % 9) / 60)); e.fill((x, y) => y > 18 && y < 46 && abs(x - 55) < (y - 17) * .24, '#1c1422');
+    for (let i = 0; i < 4; i++) { const x = 3 + i * 10, y = 48; e.box(x, y - 2, 8, 17, ['#6a7a54', '#7a4a44'][i % 2]); e.box(x, y - 5, 8, 5, '#c8b890'); e.line(x, y + 9, x + 7, y + 9, '#4a3028'); }
+    for (const [x, r] of [[52, 6], [66, 7]]) { e.oval(x, 61, r, r - 1, '#6c7488'); e.oval(x, 57, r - 1, 1.8, '#1c1826', '#a4aec0'); }
+    e.box(9, 71, 62, 22, '#7c5438'); e.line(10, 82, 69, 82, '#4c2e20');
+    // Four letters, opened, with their seals broken, and the stone that keeps them there
+    for (let i = 0; i < 4; i++) { const x = 13 + i * 14, y = 73 + i % 2 * 2; e.box(x, y, 12, 15, '#f0e6cc'); e.line(x + 1, y + 5, x + 10, y + 5, '#c8b890'); for (const k of [2, 7, 9, 11]) e.line(x + 2, y + k, x + 9 - k % 3, y + k, '#7c6c78'); e.oval(x + 9.5, y + 13, 2, 2, '#c83a3a'); }
+    e.oval(41, 82, 9, 5, '#8c8894'); e.light(40, 62, 62);
+  },
+  skull(e) {
+    e.room(...BONE, 96);
+    for (let r = 0; r < 5; r++) {
+      const y = 17 + r * 19; e.fill((a, b) => b > y - 15 && b <= y, '#1a1420', null);
+      for (let i = -1; i < 6; i++) { const x = 8 + i * 16 + (r % 2 ? 8 : 0); if (r === 2 && i === 2) continue; e.put(SKULL, x, y, { k: 1, pal: { o: ['d8ccac', 'c8bc9c', 'e0d6b8'][(i + r * 2 + 3) % 3] } }); }
+      e.box(-1, y + 1, 82, 4, '#7a5438');
+    }
+    e.fill((x, y) => x > 25 && x < 55 && y > 33 && y < 56, '#1a1420', null); e.put(TURNED, 40, 56, { pal: { O: 'c4b490' } }); e.box(24, 57, 32, 9, '#ece2c4'); e.line(27, 60, 51, 60, '#6a5a58'); e.line(27, 62, 45, 62, '#6a5a58');
+    e.light(40, 46, 58, '#ffb868', .2);
+  },
+  moulds(e) {
+    e.room(...FORGE, 40);
+    // Eight of them wait in a row, each one bigger than the last, and the ninth has been broken open so far that the words inside it can be read.
+    const mould = (x, y, w, h, n) => {
+      const half = b => { const t = (y - b) / h; return w * (t > .8 ? .3 * sqrt(max(0, 1 - ((t - .8) / .2) ** 2)) : .3 + .2 * (1 - t / .8) ** 2.4); }, bell = (a, b) => b <= y && b > y - h && abs(a - x) < half(b);
+      const gap = (a, b) => { const u = (a - x) / w, t = (y - b) / h, z = abs(((t * 9 + n) % 2) - 1) * .07; return u > (w > 30 ? -.27 : -.2) + z && u < (w > 30 ? .29 : .24) - z * .7 && t > .1 + abs(((u * 14 + 9 + n) % 2) - 1) * .06 && t < .84; };
+      e.shade(round(x), y, round(w * .62), 3); e.fill(bell, (a, b) => blend('#c08458', '#2c1820', clamp((a - x) / w * .8 + .3 + ((y - b) < h * .08 ? -.15 : 0), 0, .75)));
+      e.fill((a, b) => bell(a, b) && gap(a, b), (a, b) => gap(a - 1, b) && gap(a, b - 1) ? w > 30 ? '#4c2c28' : '#1c1016' : '#f0c090', null);
+    };
+    for (let i = 7; i >= 0; i--) mould(4 + i * 9.6 + i * i * .06, 47 + i * .4, 9 + i * 1.3, 12 + i * 3.4, i);
+    mould(39.5, 92, 66, 58, 1); e.write(42, 58, 'COME', '#f4c898'); e.write(42, 70, 'HOME', '#f4c898');
+    for (let i = 0; i < 12; i++) { const x = 3 + hash(i + 3) * 72; e.box(floor(x), 90 + floor(hash(i) * 4), 2 + floor(hash(i + 9) * 4), 2 + i % 2, '#a87048'); }
+    e.light(36, 58, 64, '#ff9a50', .22);
+  },
+  paymaster(e) {
+    e.room(...FORGE, 60); for (const x of [10, 26, 60]) { e.line(x, 0, x, 30, '#4a3430', 2); }
+    e.put(BONES, 38, 70, { pal: {} }); e.fill((x, y) => y > 25 && y < 32 && x > 24 && x < 50 && !(y < 28 && x > 45), '#3c7050'); e.fill((x, y) => y > 31 && y < 34 && x > 40 && x < 58, '#58a070');
+    e.box(24, 51, 26, 17, '#4a4258'); e.line(37, 51, 37, 67, '#2c2438', 2); e.box(35, 51, 5, 3, '#ece2c4');
+    e.shade(40, 92, 40, 4); e.box(3, 68, 74, 25, '#8a5c3a'); for (const y of [76, 84]) e.line(4, y, 75, y, '#4c2e20'); for (const x of [6, 70]) e.box(x, 69, 5, 23, '#a87248');
+    e.fill((x, y) => x > 24 && x < 57 && y > 60 && y < 70, (x, y) => abs(x - 40) < 1 ? '#a89a7c' : y % 2 && x % 13 ? '#8c8078' : '#f4ecd4'); e.line(54, 62, 60, 50, '#f4f4f4', 2);
+    e.box(5, 57, 17, 12, '#5e6678'); e.box(5, 53, 17, 4, '#7a8498'); for (let i = 0; i < 5; i++) e.oval(8 + i * 3, 57, 2, 1.6, '#f0c050');
+    for (const x of [60, 66]) { e.box(x, 63 + (x - 60) / 3, 11, 8, '#e8d8b0'); e.line(x + 1, 64 + (x - 60) / 3, x + 5, 67 + (x - 60) / 3, '#8a7c60'); e.line(x + 5, 67 + (x - 60) / 3, x + 9, 64 + (x - 60) / 3, '#8a7c60'); }
+    e.candle(72, 62, 9); e.light(48, 50, 58); e.glow(72, 51, 13, '#ffb050', .6);
+  },
+  slag(e) {
+    e.room(...FORGE, 42); e.box(24, 10, 52, 3, '#6a4630'); for (const x of [26, 71]) e.box(x, 10, 3, 38, '#6a4630');
+    e.put(HELM, 38, 40, { k: 2 }); for (const [x, l] of [[52, 24], [59, 21], [66, 25]]) { e.fill((a, b) => a >= x && a < x + 3 && b > 19 && b < 19 + l - abs(a - x - 1), a => a === x ? '#f4f8fc' : a === x + 1 ? '#b8c4d4' : '#74809a'); e.box(x - 2, 17, 7, 2, '#d8a440'); e.box(x, 13, 3, 4, '#6a4028'); }
+    const top = x => 56 + sin(x * .16) * 2.4, low = x => 80 + sin(x * .13 + 2) * 3; e.fill((x, y) => y > top(x) - 2 && y < low(x) + 3, '#2c1418');
+    const hot = (x, y) => { const k = min(y - top(x), low(x) - y) / 11, n = sin(x * .3 + sin(y * .5) * 2) * .13; return ['#a02818', '#e0481c', '#ff8a28', '#ffc050', '#fff0a0'][clamp(floor((k + n + dither(x, y) * .16) * 5), 0, 4)]; };
+    e.light(46, 42, 62, '#ff9a50', .22); e.fill((x, y) => y > top(x) && y < low(x), hot, null);
+    e.fill((x, y) => { const u = (x - 10) * .8 + (y - 48) * .6, v = (y - 48) * .8 - (x - 10) * .6; return abs(v) < 12 && u > -14 && u < 12; }, (x, y) => blend('#6c6878', '#1c1420', clamp((x + y - 40) / 40, 0, .7))); e.fill((x, y) => ((x - 19) / 6) ** 2 + ((y - 55) / 11) ** 2 < 1, hot, '#a09cac');
+    for (let i = 0; i < 9; i++) e.set(26 + hash(i) * 50, 46 + hash(i + 20) * 14, i % 2 ? '#ffc050' : '#ff8a28'); e.glow(40, 68, 30, '#ff8a28', .18);
+  },
+  scales(e) {
+    e.room(...FORGE, 66); e.shade(40, 85, 26, 4); e.box(38, 12, 5, 70, '#a87848'); e.box(26, 80, 29, 6, '#8a5c38'); e.oval(40.5, 11, 4.5, 4.5, '#f0c050');
+    // The gold has pulled its side down, and there is nothing at all on the other
+    e.line(12, 24, 67, 12, '#d8a058', 3); e.oval(40.5, 19, 4, 4, '#f0c050');
+    for (const [x, y, p] of [[13, 26, 56], [66, 14, 40]]) { for (const s of [-1, 1]) e.line(x, y, x + s * 11, p, '#c8b080'); e.fill((a, b) => b >= p && b < p + 6 && abs(a - x) < 13 - (b - p) ** 2 * .3, (a, b) => b === p ? '#f0c878' : blend('#b07c40', '#3c2018', (a - x + 12) / 40)); }
+    for (let i = 0; i < 26; i++) { const r = floor(i / 9), x = 5 + (i % 9) * 2.1 + r * 2; if (x < 22 - r * 2) { e.oval(x, 54 - r * 3 + hash(i), 2, 1.8, ['#f0c050', '#f8dc80', '#d8a030'][i % 3], '#7a4a1c'); } } e.oval(13, 45, 2.6, 2.4, '#f8dc80', '#7a4a1c'); e.set(13, 45, '#4c2e14');
+    e.box(17, 64, 47, 24, '#343a48'); e.box(17, 64, 47, 2, '#8a5c38', null); e.write(40, 67, 'NOT', '#e8ecf0'); e.write(40, 77, 'ENOUGH', '#e8ecf0'); e.light(34, 48, 64, '#ff9a50', .22);
+  },
+  prints(e) {
+    e.room(...FORGE, 38); e.fill((x, y) => x > 25 && x < 55 && y > 5 && y < 40 && (y > 16 || hypot(x - 40, y - 16) < 15), (x, y) => blend((x - 26) % 7 === 0 ? '#3c2018' : '#7c5030', '#120e1c', .1 + hash(floor((x - 26) / 7)) * .2), '#a08c88'); for (const y of [15, 31]) e.box(26, y, 22, 2, '#5e6678'); e.oval(50, 25, 2, 2, '#d8a440');
+    for (let y = 40; y < H; y++) for (let x = 0; x < W; x++) if (sin(x * .37 + sin(y * .3) * 3) * sin(y * .5 + x * .11) > .8) e.mix(x, y, '#ff5a1c', .5);
+    e.light(40, 60, 62, '#ff8a40', .22);
+    // The left foot has a shoe on, and the right one has toes
+    [[90, 1.5], [78, 1.25], [67.5, 1.05], [58.5, .85], [51, .7], [45, .55]].forEach(([y, k], i) => {
+      const s = i % 2 ? 1 : -1, x = 40 + s * 9 * k + sin(i * 1.3) * 3, wet = '#a8e0f4', dark = '#24506c';
+      const sole = s < 0 ? (a, b) => ((a - x) / (3.6 * k)) ** 2 + ((b - y + 2 * k) / (4.2 * k)) ** 2 < 1 || (abs(a - x) < 2.7 * k && b > y + 2.6 * k && b < y + 5.4 * k)
+        : (a, b) => ((a - x) / (3.3 * k)) ** 2 + ((b - y + 1 * k) / (2.7 * k)) ** 2 < 1 || ((a - x - .3) / (2.3 * k)) ** 2 + ((b - y - 3.2 * k) / (2.5 * k)) ** 2 < 1 || (abs(a - x + k * .8) < 1.5 * k && abs(b - y - 1.4 * k) < 2 * k);
+      e.fill(sole, (a, b) => blend(wet, dark, .2 + clamp((b - y) / 14, 0, .4) + dither(a, b) * .25), dark); if (s > 0) for (let t = 0; t < 5; t++) { const a = x + (t - 2) * 1.6 * k, b = y - 5 * k + abs(t - 1) * .5 * k; e.set(a, b, wet); if (k > 1) e.set(a, b + 1, wet); if (k > 1 && !t) e.set(a + 1, b, wet); }
+    });
+  },
+  cat(e) {
+    e.room(...VAULT, 54); e.fill((x, y) => (y > 36 ? abs(x - 39.5) < 28 : hypot(x - 39.5, y - 36) < 28) && y < 55, (x, y) => blend('#0c0912', '#3a2c48', y / 70), '#a08ca0');
+    e.shade(40, 86, 27, 5); const L = CAT.map(r => r.replaceAll('g', '1').replaceAll('G', '2')); e.put(L, 43, 87, { pal: { 1: '9a98a8', 2: '62607a', v: 'd89098', y: 'c8f048', p: 'e08088' } }); for (const [a, b, d] of [[25, 60, -1], [25, 62, -1], [48, 60, 1], [48, 62, 1]]) e.line(a, b, a + d * 9, b + (b > 60 ? 2 : -1), '#f4f0f4');
+    e.light(36, 60, 56);
+  },
+  dice(e) {
+    e.room(...BONE, 56); e.candle(40, 60, 12);
+    for (const [x, f] of [[17, false], [63, true]]) e.put(BONES, x, 76, { flip: f, pal: f ? { o: 'd8ccac', O: '948868' } : {} });
+    // They sit on either side of a coffin lid. The dice have no spots.
+    e.shade(40, 84, 38, 5); e.fill((x, y) => y > 60 && y < 71 && x > 8 - (y - 60) * .5 && x < 71 + (y - 60) * .5, (x, y) => blend('#a06c44', '#3c2018', y % 4 === 0 ? .35 : hash(floor(x / 11) + y) * .15)); e.box(3, 71, 74, 6, '#7a4c30'); e.fill((x, y) => (abs(x - 40) < 13 && y === 66) || (x > 32 && x < 35 && y > 62 && y < 70), '#d8a440', null);
+    for (const [x, y] of [[24, 62], [51, 64]]) { e.box(x, y, 6, 6, '#fbfaf0'); e.line(x + 1, y + 1, x + 4, y + 1, '#ffffff'); }
+    for (const x of [7, 69]) e.box(x, 77, 4, 14, '#5c3826');
+    for (const [x, d] of [[31, -.12], [47, .12]]) e.line(x, 86, x + d * 60, 95, '#8a5c38', 3); e.oval(40, 84, 12, 3.6, '#b07c50');
+    e.candle(40, 63, 11); e.light(40, 54, 56); e.glow(40, 50, 16, '#ffb050', .6);
+  },
+  search(e) {
+    e.room(...VAULT, 46); const drab = [['5c5870', '38344c'], ['6c4c5c', '40303e'], ['4c5c50', '2c3a34'], ['6c5c48', '40342c']], lamp = (x, y, k) => { e.fill((a, b) => abs(hypot(a - x, b - y + 2 * k) - 2 * k) < .7, '#8c8894', null); e.box(x - k - 1, y, 2 * k + 3, 3 * k + 2, '#2c2a3c', '#a89868'); };
+    [[9, 60, 0, 0], [24, 57, 1, 1], [56, 57, 0, 2], [71, 60, 1, 3]].forEach(([x, y, w, c]) => { e.shade(x, y, 7, 2); e.put(w ? WOMAN : MAN, x, y, { k: 1, flip: x > 40, pal: { ...DEAD, C: drab[c][0], D: drab[c][1] } }); lamp(x + (x > 40 ? 6 : -6), y - 7, 1); });
+    for (const [x, w, c] of [[13, 1, 2], [67, 0, 1]]) { e.shade(x, 78, 13, 3); e.put(w ? WOMAN : MAN, x, 78, { flip: x > 40, pal: { ...DEAD, C: drab[c][0], D: drab[c][1] } }); lamp(x + (x > 40 ? 8 : -8), 64, 2); }
+    // The one in front shows with a flat hand how tall she is
+    e.shade(40, 92, 15, 3); e.put(MAN, 40, 92, { pal: { ...DEAD, C: '6a7088', D: '3c4058', h: 'b8b0a8' } }); lamp(28, 77, 2);
+    e.fill((x, y) => x > 46 && x < 57 && y > 62 && y < 78 && y < 79, () => '#66586a', null); e.fill((x, y) => x > 45 && x < 60 && abs(y - 66 - (x - 45) * .35) < 2.6, '#6a7088'); e.box(58, 70, 9, 3, '#a4b48c');
+    e.light(42, 62, 58, '#c8c0ff', .22);
+  },
+};
+
+export const hasScene = id => Object.hasOwn(PAINT, id);
+const painted = {};
+/** The colours of one picture, row by row. */
+export function paint(id) { const e = easel(); PAINT[id](e); return e.B; }
+/** The picture of an event, in the same frame as the faces of people. */
+export function scenery(id, x, y) {
+  const c = painted[id] ||= (() => { const c = canvas(W, H), q = c.getContext('2d'); paint(id).forEach((col, i) => { q.fillStyle = col; q.fillRect(i % W, floor(i / W), 1, 1); }); return c; })();
+  panel(x - 2, y - 2, W + 4, H + 4, '#a88654', '#0a080e'); g.drawImage(c, x, y, W, H);
+}

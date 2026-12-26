@@ -7,6 +7,7 @@ import { SFX } from './sound.js';
 import { opt } from './screens.js';
 import { blend, picture } from './shade.js';
 import { portrait, faceOf, hasFace } from './faces.js';
+import { scenery, hasScene } from './scenes.js';
 import { openTalk, answer, goOn, maxOf, isDead } from './market.js';
 
 // ---------- small people
@@ -339,7 +340,7 @@ export function drawTalk(G, talk, behind = () => false) {
     key = [talk.id, T.node, said].join();
   if (shown !== key) { shown = key; since = ui.now; }
   mid(W / 2, 8, talk.n, GOLD);
-  portrait(talk.who, 24, 26, 2);
+  if (hasScene(talk.id)) scenery(talk.id, 24, 26); else portrait(talk.who, 24, 26, 2);
   const face = faceOf(talk.who), who = said && S.party.find(m => m.id === T.who);
   if (face && talk.role) { if (placed) rect(64 - (tw(talk.role) >> 1) - 4, 126, tw(talk.role) + 8, 11, '#0a080e', .8); mid(64, 128, talk.role, DIM); }
   const L = wrap(words, BOX.w - 24).slice(0, 8), gains = Math.min(said ? 3 : 1, T.gains.length),
@@ -365,9 +366,10 @@ export function drawTalk(G, talk, behind = () => false) {
       panel(24, y, 440, 20, on ? GOLD : no ? '#4a4050' : '#a88654', no ? '#1c1826' : on ? '#4a281e' : '#2a2030');
       text(34, y + 7, touch ? '' : i + 1, no ? '#5a5066' : OR); if (act) bust(o.who, 44, y + 2, 16);
       text(act ? 68 : 48, y + 7, o.n, no || o.asked ? DIM : CR);
-      const note = no || [N.gold && `Costs ${N.gold} gold`, N.potion && `Takes ${N.potion > 1 ? N.potion + ' potions' : 'a potion'}`, o.p !== undefined &&
-        `${o.p}% chance`, o.asked && 'Asked before'].filter(Boolean).join(', ');
-      right(456, y + 7, note, no ? '#c07868' : o.p === undefined ? DIM : OR);
+      // How likely something is to go well is never told. A price is, because it is paid in any case.
+      const note = no || [N.gold && `Costs ${N.gold} gold`, N.potion && `Takes ${N.potion > 1 ? N.potion + ' potions' : 'a potion'}`,
+        o.asked && 'Asked before'].filter(Boolean).join(', ');
+      right(456, y + 7, note, no ? '#c07868' : DIM);
       button(24, y, 440, 20, () => { if (no) { SFX.no(); return; } pickAnswer(G, o); });
     });
     if (!O.length) wideButton(W / 2 - 60, 152, 120, 'Go on', () => leave(G, goOn));

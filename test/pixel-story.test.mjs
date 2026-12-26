@@ -93,7 +93,7 @@ test('all words fit on the screen and can be drawn with its letters', () => {
   for (const { at, o } of answers) {
     assert.ok(o.n.length <= 60, `${at}: ${o.n.length} letters`);
     if (T_QUESTION(at, o)) assert.ok(tw(o.n) + tw('Asked before') < 372, at);
-    const note = o.need?.cls ? `Needs a ${o.need.cls}` : o.p ? '99% chance' : ''; assert.ok(tw(long(o.n)) + tw(note) < 372, `${at} is too wide: ${o.n}`);
+    const note = o.need?.cls ? `Needs a ${o.need.cls}` : ''; assert.ok(tw(long(o.n)) + tw(note) < 372, `${at} is too wide: ${o.n}`);
     for (const q of [o.ok, o.bad]) if (q) {
       const rows = Object.keys(q.fx || {}).filter(k => k !== 'flag').length;
       assert.ok(wrap(long(q.say), 322).length <= 8 - Math.min(3, rows), `${at} runs into its effects: ${q.say}`);

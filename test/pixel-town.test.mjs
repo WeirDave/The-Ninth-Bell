@@ -33,7 +33,7 @@ const canvasLike = main => {
 const main = canvasLike(true);
 globalThis.document = { getElementById: () => main, createElement: () => canvasLike(false) };
 globalThis.matchMedia = () => ({ matches: false });
-const { ui, wrap, tw } = await import('../pixel/draw.js'), { drawTown, openPlace, inPlace, townKey, drawBehind } = await import('../pixel/town.js'),
+const { ui, wrap, tw, texts } = await import('../pixel/draw.js'), { drawTown, openPlace, inPlace, townKey, drawBehind } = await import('../pixel/town.js'),
   { drawTalk, talkKey, hasFace } = await import('../pixel/talk.js'), { sheet, openSheet, sheetKey, others, forClasses, NUMBERS } = await import('../pixel/character.js');
 function stageOf(S) {
   const G = { S, went: [], act: fn => fn(G.S) !== false, go: s => { S.stage = s; }, menu() {}, party() {}, character: id => openSheet(id), talk: id => G.went.push(id),
@@ -298,7 +298,9 @@ test('every conversation in the story can be shown whole, answered and left', ()
       322).length <= 8, `${id} ${node} is too long for the box`);
     S.stage = 'talk'; S.talk = { id };
     for (let i = 0; i < 40 && S.talk; i++) {
+      texts.clear();
       frame(G, () => drawTalk(G, talk)); words.length = 0; frame(G, () => drawTalk(G, talk, () => true)); assertApart();
+      assert.ok(texts.size > 0); for (const t of texts.keys()) assert.doesNotMatch(t, /%|chance#/, `${id} tells how likely an answer is to go well`);
       if (S.talk.said !== null) {
         const L = S.talk.gains.length; assert.ok(wrap(S.talk.said, 322).length * 11 + Math.min(3, L) * 11 <= 104, `${id}: ${S.talk.said}`);
       }

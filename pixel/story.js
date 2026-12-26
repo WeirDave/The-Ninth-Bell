@@ -19,7 +19,7 @@
 //           An event has them if the party can come back to it, and then they say enough for the answers to make sense.
 //   option  { n, to, if, need, p, ok, bad, fx, later }
 //           if: hidden unless it holds. need: { cls | gold | potion | flag }; a missing flag hides the answer, the others only bar it.
-//           p: chance of `ok`, or else `bad`; `ok` without p always happens. Both close the conversation after what they say.
+//           p: chance of `ok`, or else `bad`, which the game never shows; `ok` without p always happens. Both close the conversation after what they say.
 //           fx: happens when the answer is chosen, without a word, so what it leads to must tell it. A price is a negative number in
 //           an effect, never taken by `need` itself.
 //           later: 1 on a way out means that the party can come back, so the thing in the hall is not used up.
@@ -516,7 +516,7 @@ export const EVENTS = {
       o: [
         { n: '{who} promises to see the boy home', need: { cls: 'paladin' }, ok: { say: `The dead woman searches {who}'s face, and then she straightens the boy's collar and steps back. They walk away hand in hand. Jem runs for the stairs, and he does not look round until he is nearly there.`, fx: { flag: 'jem', xp: 60 } } },
         { n: '{who} slips the boy out behind them', need: { cls: 'thief' }, p: 75, ok: { say: `The coffin has a loose end board. By the time the parents lift the lid, Jem is halfway up the stairs. They look into the empty box, and his mother seems relieved.`, fx: { flag: 'jem' } }, bad: { say: `The board squeaks. {who} loses 8 hit points keeping four dead hands busy, but Jem is away up the stairs.`, fx: { flag: 'jem', hp: -8 } } },
-        { n: '"It is past his bedtime. He must go home."', p: 50, ok: { say: `The dead man thinks it over. He pats the lid twice, lifts it, and points at the stairs in a way that every child knows. Jem goes.`, fx: { flag: 'jem' } }, bad: { say: `They do not care to be told about it by a stranger. Everybody loses 4 hit points before Jem is out and running.`, fx: { flag: 'jem', all: -4 } } },
+        { n: 'Tell his parents that it is past his bedtime.', p: 50, ok: { say: `The dead man thinks it over. He pats the lid twice, lifts it, and points at the stairs in a way that every child knows. Jem goes.`, fx: { flag: 'jem' } }, bad: { say: `They do not care to be told so by a stranger. Everybody loses 4 hit points before Jem is out and running.`, fx: { flag: 'jem', all: -4 } } },
         { n: 'Leave the family to it.', to: null, later: 1 }] } } },
 
   ropes: { n: 'The Ringers\' Room', who: null, area: 'undercroft', depth: 2, start: 'a',

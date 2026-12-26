@@ -15,7 +15,7 @@ export const rect = (x, y, w, h, c, a = 1) => { g.globalAlpha = a; g.fillStyle =
 export const touch = matchMedia('(pointer: coarse)').matches;
 
 // ---------- letters
-const glyph = c => { const b = FONT[c.charCodeAt(0) - 32]; if (!b || c === ' ') return [0, 0]; const L = b.match(/../g).map(q => parseInt(q, 16)); while (L.length && !L[0]) L.shift(); while (L.length && !L.at(-1)) L.pop(); return L; }, wide = {};
+export const glyph = c => { const b = FONT[c.charCodeAt(0) - 32]; if (!b || c === ' ') return [0, 0]; const L = b.match(/../g).map(q => parseInt(q, 16)); while (L.length && !L[0]) L.shift(); while (L.length && !L.at(-1)) L.pop(); return L; }, wide = {};
 export const tw = s => { let n = -1; for (const c of String(s)) n += (wide[c] ??= glyph(c).length) + 1; return n; }, texts = new Map();
 export function text(x, y, s, c = CR, sh = true) {
   s = String(s); const k = s + c + sh; let t = texts.get(k); if (!t) { if (texts.size > 600) texts.clear(); t = canvas(Math.max(1, tw(s) + 1), 9); const q = t.getContext('2d'); for (const [dx, col] of sh ? [[1, '#08060c'], [0, css(c)]] : [[0, css(c)]]) { q.fillStyle = col; let X = 0; for (const ch of s) { for (const b of glyph(ch)) { for (let r = 0; r < 8; r++) if (b >> r & 1) q.fillRect(X + dx, r + dx, 1, 1); X++; } X++; } } texts.set(k, t); }

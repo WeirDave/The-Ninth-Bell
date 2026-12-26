@@ -9,7 +9,7 @@ const sheet = () => {
 };
 const main = sheet();
 globalThis.document = { getElementById: () => main, createElement: sheet }; globalThis.matchMedia = () => ({ matches: false });
-const { lit, picture, finer } = await import('../pixel/shade.js'), { FOLK, folk, portrait, hasFace } = await import('../pixel/talk.js'), { PAL, SPR, ICON } = await import('../pixel/art.js'), { PEOPLE } = await import('../pixel/art-people.js'), { HANDS } = await import('../pixel/art-weapons.js');
+const { lit, picture, finer } = await import('../pixel/shade.js'), { FOLK, folk, portrait, hasFace } = await import('../pixel/talk.js'), { PAL, SPR, ICON } = await import('../pixel/art.js'), { PEOPLE } = await import('../pixel/art-people.js'), { HANDS } = await import('../pixel/art-weapons.js'), { scenery, hasScene } = await import('../pixel/scenes.js'), { EVENTS } = await import('../pixel/story.js');
 
 test('a patch of one colour is lighter towards the upper left than towards the lower right, and eyes stay as they are', () => {
   const { out } = lit(['rrrr', 'rxrr', 'rrrr', 'rrrr'], { r: '808080', x: '1a1420' }), at = (i, j) => out.find(q => q[0] === i && q[1] === j)?.[2], v = c => parseInt(c.slice(3, 5), 16);
@@ -49,6 +49,17 @@ test('every face is painted to its edges in proper colours, at the size it is sh
     for (const col of c.dots.values()) assert.match(col, /^#[0-9a-f]{6}$/, id); seen.add([...c.dots.values()].join()); assert.equal(hasFace(id), id !== 'nobody');
   }
   assert.equal(seen.size, ids.length + 1);
+});
+
+test('whatever the party comes across has a face or a picture of its own, painted to its edges in proper colours, and no two are alike', () => {
+  const seen = new Set(), own = Object.keys(EVENTS).filter(id => !hasFace(EVENTS[id].who)); assert.ok(own.length > 15);
+  for (const id of own) {
+    assert.ok(hasScene(id), `${id} would show an empty doorway`); scenery(id, 24, 26); const c = main.getContext().last;
+    assert.equal(c.width, 80); assert.equal(c.height, 96); assert.equal(c.dots.size, 80 * 96, id); for (const col of c.dots.values()) assert.match(col, /^#[0-9a-f]{6}$/, id);
+    // A letter without a colour comes out bright pink.
+    assert.ok(![...c.dots.values()].some(q => { const [r, v, b] = [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16)); return r > 140 && b > 120 && v < 60; }), `${id} has a letter without a colour`); seen.add([...c.dots.values()].join());
+  }
+  assert.equal(seen.size, own.length); for (const id of Object.keys(EVENTS)) if (!own.includes(id)) assert.ok(!hasScene(id), `${id} would hide a face`);
 });
 
 test('whatever somebody carries is in a hand, and nothing is left behind of what they put down', () => {
