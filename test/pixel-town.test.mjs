@@ -254,14 +254,14 @@ test('a natural 20 is called one and always brings a bonus, whatever the choice,
 });
 
 test('a die is seen to roll before anything tells how it went, and a click, a key or the setting passes over it', async () => {
-  const { opt } = await import('../pixel/screens.js'), { ROLL, TUMBLE } = await import('../pixel/die.js'), was = opt.dice, talk = { ...talkOf('dice'), id: 'dice' };
+  const { opt } = await import('../pixel/screens.js'), { lasts, TUMBLE } = await import('../pixel/die.js'), was = opt.dice, talk = { ...talkOf('dice'), id: 'dice' };
   const draw = (G, ms) => { ui.now += ms; ui.hot = []; texts.clear(); drawTalk(G, talk); return [...texts.keys()].join(' '); };
   const begin = () => { const S = game('mage', 100); S.depth = 1; S.stage = 'talk'; S.talk = { id: 'dice' }; const G = stageOf(S); draw(G, 0); talkKey(G, talk, { key: '1' }); return G; };
   const told = G => new RegExp(`(Rolled|Natural) ${G.S.talk.roll.n}, needed 11 or more|Needed 11 or more|Bonus: `);
   try {
     opt.dice = true; let G = begin(); assert.notEqual(G.S.gold, 100, 'it is settled at once');
     for (const ms of [0, 200, 300, 300, 200]) { const T = draw(G, ms); assert.match(T, /Corvin rolls/); assert.doesNotMatch(T, /enough|needed/); assert.ok(texts.has('100#f0e6d0true'), 'the gold is still what it was'); assert.equal(ui.hot.length, 1); }
-    let T = draw(G, TUMBLE - 1000); assert.match(T, told(G)); assert.match(T, /rolls/); T = draw(G, ROLL - TUMBLE); assert.doesNotMatch(T, /rolls/); assert.match(T, told(G)); assert.match(T, /Go on/);
+    let T = draw(G, TUMBLE - 1000); assert.match(T, told(G)); assert.match(T, /rolls/); T = draw(G, lasts(G.S.talk.roll) - TUMBLE); assert.doesNotMatch(T, /rolls/); assert.match(T, told(G)); assert.match(T, /Go on/);
     G = begin(); draw(G, 50); ui.hot[0].fn(); assert.match(draw(G, 0), /Go on/, 'a click');
     G = begin(); draw(G, 50); assert.ok(talkKey(G, talk, { key: 'Enter' })); assert.notEqual(G.S.talk, null, 'the key does not leave as well'); assert.match(draw(G, 0), /Go on/, 'a key');
     opt.dice = false; G = begin(); T = draw(G, 0); assert.match(T, /Go on/, 'the setting'); assert.match(T, told(G));
@@ -644,6 +644,14 @@ test('a reward card says whether it is a weapon, armour or something else, and w
   S.enc = { room: r.id, door: 0 }; S.paid = 5; S.stage = 'reward'; S.offers = [{ ...find('sword2'), who }, { k: 'plus', slot: 'a', who }, { k: 'potion', n: 2 }];
   words.length = 0; over.length = 0; frame(G, () => drawSaga(G, 0)); assert.deepEqual(over, []);
   for (const o of S.offers.slice(0, 2)) assert.ok(words.some(q => q[2] === tw(forWhom(o, S.party[0].name, 3)) + 1), 'the line is on the card');
+});
+
+test('the cards after a fight stand in the same place with and without new levels, and no words overlap', async () => {
+  const { drawSaga } = await import('../pixel/campaign.js'), S = game('fighter'), G = stageOf(S), who = S.party[0].id; G.halls = () => {}; S.depth = 1; S.enc = { room: levelAt(S, 1).rooms.find(q => q.kind === 'crypt').id, door: 0 }; S.stage = 'reward';
+  const draw = more => { Object.assign(S, { paid: 13, rose: [], haul: { slain: 3, healed: 12, where: 'An Abbey Guard was carrying something.' }, offers: [{ k: 'plus', slot: 'w', who }, { k: 'potion', n: 1 }, { k: 'gold', n: 50 }] }, more); words.length = 0; over.length = 0; frame(G, () => drawSaga(G, 0)); assert.deepEqual(over, []); assertApart(); return ui.hot.filter(q => q.h === 128).map(q => [q.x, q.y]); };
+  const at = draw({}); assert.equal(at.length, 3); const N = ['Bartholomew', 'Andromolight', 'Maximiliana', 'Wilhelmina'];
+  for (const rose of [['Everybody reaches level 2.'], [`${N[0]} reaches level 2.`, `${N.slice(1).join(' and ')} reach level 3.`], N.map(q => `${q} reaches level 2.`)]) assert.deepEqual(draw({ rose }), at);
+  draw({ paid: 0 }); draw({ haul: undefined }); draw({ haul: { slain: 1, healed: 0, where: 'Something is hidden behind the skulls on a shelf.', all: true }, rose: ['Everybody reaches level 2.'] }); const b = ui.hot.find(q => q.w === 110); assert.ok(b.y >= 203 && b.y + b.h <= 227); b.fn(); assert.equal(S.gold, 1050); assert.equal(S.stage, 'walk');
 });
 
 test('a find goes to its place, and what was there goes into the bag, wherever it comes from', async () => {

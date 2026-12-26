@@ -84,14 +84,19 @@ function drawPrep(G) {
 // ---------- after a fight
 const BETTER = (m, s) => s === 'w' && m.cls === 'mage' ? '+1 with Firefinger, and spells are 5% harder to resist.' : betterBy(m, s);
 function drawReward(G) {
-  const S = G.S, r = Saga.roomOf(S); wash(); head(G, 'The way is clear', `${S.paid} gold pieces and ${r.pack.length} fewer enemies. Everybody gets some breath back.`);
-  const L = S.rose || []; L.slice(0, 4).forEach((l, i) => mid(W / 2, 34 + i * 10, l, GOLD)); const y = 40 + Math.max(1, Math.min(4, L.length)) * 10; mid(W / 2, y, 'Take one, and leave the rest');
+  const S = G.S, r = Saga.roomOf(S), Q = S.haul || {}, n = Q.slain || r.pack.length, foes = `You vanquished ${n} ${n > 1 ? 'enemies' : 'enemy'}`;
+  wash(); head(G, 'This room is clear', S.paid ? `${foes} and received ${S.paid} gold pieces.` : `${foes}, but found no gold on ${n > 1 ? 'them' : 'it'}.`);
+  if (Q.healed > 0) mid(W / 2, 33, `The party rests for a moment and recovers ${Q.healed} hit point${Q.healed > 1 ? 's' : ''}.`, DIM);
+  // The room for new levels is always kept free, so that the cards stand in the same place after every fight.
+  const L = wrap((S.rose || []).join(' '), 460).slice(0, 2); L.forEach((l, i) => mid(W / 2, (L.length > 1 ? 44 : 48) + i * 10, l, GOLD));
+  mid(W / 2, 65, `${Q.where ? Q.where + ' ' : ''}${Q.all ? 'The party can keep all of it.' : S.offers.length > 1 ? 'Take one, and leave the rest.' : ''}`);
+  const get = i => { SFX.heal(); G.act(q => { q.pos = inside(q, r); return Saga.take(q, i); }); if (S.stage === 'walk') { G.halls(); if (Saga.canLearn(S)) tree(true); } };
   cards(S.offers.map((o, i) => {
-    const m = o.who && Saga.member(S, o.who), f = () => { SFX.heal(); G.act(q => { q.pos = inside(q, r); return Saga.take(q, i); }); if (S.stage === 'walk') { G.halls(); if (Saga.canLearn(S)) tree(true); } };
+    const m = o.who && Saga.member(S, o.who), f = () => get(i);
     if (o.k === 'find') { const F = GEAR[o.id]; return { t: F.n, sub: forWhom(o, m.name, S.offers.length), d: F.d, who: m.id, look: palOf(m.id), glow: '#' + (Object.values(F.pal)[0] || 'ffd860'), f }; }
     if (o.k === 'plus') return { t: Saga.called({ ...m, plus: { ...m.plus, [o.slot]: m.plus[o.slot] + 1 } }, o.slot), sub: forWhom(o, m.name, S.offers.length), d: BETTER(m, o.slot), who: m.id, look: palOf(m.id), glow: '#58c8f8', f };
-    return o.k === 'potion' ? { t: `${o.n} Healing Potions`, d: 'Anybody can drink one, or give it to somebody beside them.', icon: 'potion', glow: '#c83a3a', f } : o.k === 'gold' ? { t: `${o.n} more gold`, d: 'For the smith, the inn, or whatever else Vessen sells.', icon: 'gold', f } : { t: "The Monks' Salve", d: 'Everybody heals about a third of their hit points now.', icon: 'salve', glow: '#6ad46a', f };
-  }), y + 14, 128); party(G);
+    return o.k === 'potion' ? { t: o.n > 1 ? `${o.n} Healing Potions` : 'Healing Potion', d: o.n > 1 ? 'Anybody can drink one, or give it to somebody beside them.' : 'Anybody can drink it, or give it to somebody beside them.', icon: 'potion', glow: '#c83a3a', f } : o.k === 'gold' ? { t: `${o.n} more gold`, d: 'For the smith, the inn, or whatever else Vessen sells.', icon: 'gold', f } : { t: "The Monks' Salve", d: 'Everybody heals about a third of their hit points now.', icon: 'salve', glow: '#6ad46a', f };
+  }), 75, 128); if (Q.all) wideButton(W / 2 - 55, 205, 110, 'Take it all', () => get(0), true, 20); party(G);
 }
 /** Back in the halls the party stands in the room that it has just won. */
 function inside(S, r) { const D = { n: [0, 1], s: [0, -1], e: [-1, 0], w: [1, 0] }, d = r.doors[S.enc?.door ?? 0] || r.doors[0], [a, b] = D[d.side]; return { x: d.x + a + .5, y: d.y + b + .5, a: Math.atan2(b, a) }; }

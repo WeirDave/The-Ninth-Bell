@@ -1,7 +1,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Fight, ABIL, GEAR, KIT, SPELLBOOK } from '../pixel/rules.js';
+import { COST } from '../pixel/foes.js';
 import * as Saga from '../pixel/saga.js';
-import { wears } from '../pixel/party.js';
+import { wears, xpFor } from '../pixel/party.js';
 import { PAIRS, isPair, partsOf } from '../pixel/classes.js';
 import { TREE } from '../pixel/talents.js';
 import { play } from './pixel-bot.mjs';
@@ -92,4 +93,37 @@ test('a spell taken more than once has one place on the bar, and its normal cast
     m.spells = ['fireball', 'missile', 'fireball']; u = fight(); assert.deepEqual([u.uses.fireball, u.uses.missile], [2, 2]); assert.equal(new Set(u.bar).size, u.bar.length);
     const T = Saga.load(JSON.stringify(S)); assert.deepEqual(T.party[0].spells, m.spells, 'a saved game keeps them');
   }
+});
+
+/** Wins one room after another without fighting, and hands each result to `see`. */
+function winRooms(classes, see) {
+  for (let i = 0; i < 12; i++) for (let d = 1; d <= Saga.DEEPEST; d++) {
+    const S = game(SEED * 40 + i, classes); Saga.descend(S, d);
+    for (const r of S.levels[d].rooms) {
+      Saga.meetRoom(S, r.id, 0); S.talk = null; S.stage = 'fight'; const F = Saga.battle(S); for (const h of F.heroes) h.hp = Math.ceil(h.max * .5); for (const f of F.foes) { f.hp = 0; f.dead = true; }
+      const gold = S.gold, slain = F.units.filter(u => u.side === 'foe').length, had = S.party.some(m => m.finds.includes(r.find)) || S.bag.includes(r.find); Saga.won(S, F); see(S, r, { gold, slain, had }); if (S.stage === 'reward') Saga.take(S, 0); S.talk = null; S.stage = 'walk'; S.enc = null;
+    }
+  }
+}
+test('rooms differ in their gold, in where the finds are and in what they are', () => {
+  let n = 0, none = 0, all = 0, last = null, sum = 0, plain = 0; const where = new Set(), kinds = new Set();
+  winRooms(['fighter', 'thief', 'cleric', 'mage'], (S, r, was) => {
+    n++; assert.equal(S.gold, was.gold + S.paid); assert.equal(S.haul.slain, was.slain); assert.ok(S.haul.healed > 0); assert.ok(S.offers.length >= 2 && S.offers.length <= 3, JSON.stringify(S.offers));
+    if (last?.S === S) { assert.ok(S.haul.where !== last.where || r.kind !== 'crypt', 'the same place twice in a row'); assert.ok(!(last.paid === 0 && S.paid === 0)); assert.ok(!(last.all && S.haul.all)); }
+    last = { S, where: S.haul.where, paid: S.paid, all: S.haul.all }; where.add(S.haul.where); kinds.add(S.offers.map(o => o.k).sort().join());
+    if (r.kind !== 'crypt') { assert.ok(S.paid > 0); assert.ok(!S.haul.all); if (r.find && !was.had) assert.equal(S.offers[0].id, r.find); return; }
+    plain++; none += S.paid === 0; all += !!S.haul.all; sum += S.paid / (r.pack.reduce((q, k) => q + COST[k], 0) * 1.1 + S.depth * 4);
+  });
+  assert.ok(none > plain * .08 && none < plain * .28, `${none} of ${plain} without gold`); assert.ok(all > plain * .12 && all < plain * .45, `${all} of ${plain} keep everything`);
+  assert.ok(Math.abs(sum / plain - 1) < .15, `the average pay is ${sum / plain}`); assert.ok(where.size > 10); assert.ok(kinds.size > 6, [...kinds].join(' '));
+});
+test('where the party may keep everything, one click takes all of it', () => {
+  const S = game(SEED, ['fighter', 'thief']); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(r => r.kind === 'crypt').id, 0); S.talk = null; const m = S.party[0], { gold, potions } = S, w = m.plus.w;
+  S.stage = 'reward'; S.haul = { all: true }; S.offers = [{ k: 'plus', who: m.id, slot: 'w' }, { k: 'potion', n: 1 }, { k: 'gold', n: 30 }]; const T = structuredClone(S);
+  assert.ok(Saga.take(S, 1)); assert.deepEqual([m.plus.w, S.potions, S.gold], [w + 1, potions + 1, gold + 30]); assert.equal(S.stage, 'walk'); assert.deepEqual(S.offers, []);
+  delete T.haul; assert.ok(Saga.take(T, 1)); assert.deepEqual([T.party[0].plus.w, T.potions, T.gold], [w, potions + 1, gold], 'a game saved by an older version still takes one');
+});
+test('those who reach the same level share one line', () => {
+  const S = game(SEED, ['fighter', 'fighter', 'fighter']); S.party.forEach((m, i) => { m.name = 'ABC'[i]; }); const T = structuredClone(S); T.party[2].xp = -1e6;
+  assert.deepEqual(Saga.learnt(S, xpFor('fighter', 2)), ['Everybody reaches level 2.']); assert.deepEqual(Saga.learnt(T, xpFor('fighter', 2)), ['A and B reach level 2.']); assert.deepEqual(Saga.learnt(game(SEED, ['fighter']), xpFor('fighter', 2)).length, 1);
 });
