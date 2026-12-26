@@ -239,12 +239,13 @@ MTTTTTTTTTTTTTTM`;
 export const PAL = { s: 'e0ac82', S: 'a8704f', m: 'd6dce6', n: '98a2b4', M: '586078', w: 'f6f2e6', r: 'c83a3a', R: '7a1f2c', g: '4f9a54', G: '2a5a3c', b: '5a5ac8', B: '34307c', y: 'f0c050', Y: 'a87428', l: '96623a', L: '5c3a28', o: 'ece2c4', O: 'a89a7c', e: 'ff5030', h: '7a4a2a', x: '1a1420', c: 'c2ccd8', t: 'c4bcb4', T: '6c6470', f: 'ff8a28', F: 'fff0a0', u: '9cb07a', U: '5c7050', k: '3c3448', v: 'a060f0', V: 'f0d8ff', a: '58c8f8', p: 'ff7a28', q: '8a9a3a', Q: 'c8d868' };
 export const FLAME = ['....y....', '...yy....', '...yYy...', '..yYYy.y.', '.yYwYYyy.', '.yYwwYYy.', 'yYYwwwYy.', 'yYwwwwYYy', '.yYwwwYy.', '..yYYYy..'];
 export const FIRE = { y: 'f0641e', Y: 'ffa62e', w: 'ffe98a' };
-// Pictures for the buttons, thirteen squares across.
+// Pictures for the buttons, thirteen squares across, except for "move".
 export const ICON = {
   sword: '...........mm/..........mwm/.........mwm./........mwm../.......mwm.../......mwm..../.y...mwm...../..y.mwm....../..Yynm......./...Yy......../..lLYy......./.lL..Y......./lL...........',
   bash: '..MMMMM....../.MrrwrrM...../.MrrwrrM..y../.MwwwwwM...y./.MwwwwwMyyyyy/.MrrwrrM...y./.MrrwrrM..y../..MrwrM....../...MrM......./....M......../............./............./.............',
   challenge: '.........y.../........y..y./..lll......y./.lyyyl..yy.../lyyyyyl...yy./lyyyyyll...../.lyyylll.yyy./..lllll....../...ll....y.../....l.....y../............./............./.............',
-  move: '........oo.../.......oooo../.......oooo../..oo...oooo../.oooo...oo.../.oooo......../.oooo...oo.../..oo....oo.../........oo.../..oo........./..oo........./..oo........./.............',
+  // Larger than the others, because a foot needs toes to be told from a keyhole. The lower right is left free for the number of steps.
+  move: '.........oo.o.../.........oo.o.o./..............o./.........oooo..o/.........oooooo./.........oooooo./..........ooooo./...o.oo....oooo./.o.o.oo....oooo./.o.........oooo./o..oooo.....oo../.oooooo........./.oooooo........./.ooooo........../.oooo.........../.oooo.........../.oooo.........../..oo............',
   ready: '....yyyyy..../..yy.....yy../.y....w....y./.y....w....y./y.....w.....y/y.....w.....y/y.....wwww..y/y...........y/.y.........y./.y.........y./..yy.....yy../....yyyyy..../.............',
   bow: '....lll....../......ll...../.w......l..../..w.....l..../...w.....l.../....w....l.m./ooooooooooomm/....w....l.m./...w.....l.../..w.....l..../.w......l..../......ll...../....lll......',
   dagger: '............./.........mm../........mwm../.......mwm.../......mwm..../..y..mwm...../..Yymwm....../...Yyn......./..lLYy......./.lL..Y......./............./...rr......../..rr.........',

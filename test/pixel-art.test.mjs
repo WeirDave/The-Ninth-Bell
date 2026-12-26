@@ -72,6 +72,8 @@ test('whatever somebody carries is in a hand, and nothing is left behind of what
 });
 
 test('every button picture is thirteen squares across and down, and grease is a dark drop with a pale outline', () => {
-  for (const [k, s] of Object.entries(ICON)) { const R = s.split('/'); assert.equal(R.length, 13, k); assert.ok(R.every(r => r.length === 13), k); assert.ok([...s].every(c => './'.includes(c) || PAL[c]), k); }
+  for (const [k, s] of Object.entries(ICON)) { const R = s.split('/'), [w, h] = k === 'move' ? [16, 18] : [13, 13]; assert.equal(R.length, h, k); assert.ok(R.every(r => r.length === w), k); assert.ok([...s].every(c => './'.includes(c) || PAL[c]), k); }
+  // The number of steps is written over the lower right of "Move".
+  for (const r of ICON.move.split('/').slice(11)) assert.match(r.slice(8), /^\.*$/, 'nothing under the number');
   const R = ICON.grease.split('/'); assert.ok(ICON.grease.split('x').length > 30, 'black oil'); for (const r of R) assert.match(r, /^\.*n(.*n)?\.*$/, 'the outline is closed on both sides');
 });

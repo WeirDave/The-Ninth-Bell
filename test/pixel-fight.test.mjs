@@ -1,6 +1,6 @@
 // Fights and whole runs. The rules draw nothing, so everything can be played here.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { play as autoplay } from './pixel-bot.mjs'; import { Fight, ABIL, SPELLBOOK, GEAR, basicOf } from '../pixel/rules.js'; import * as Run from '../pixel/run.js'; import { TREE, TALENTS, CLASS, whose, cost, before } from '../pixel/talents.js'; import { ICON } from '../pixel/art.js';
+import { play as autoplay } from './pixel-bot.mjs'; import { Fight, ABIL, aboutBarrel, SPELLBOOK, GEAR, basicOf } from '../pixel/rules.js'; import * as Run from '../pixel/run.js'; import { TREE, TALENTS, CLASS, whose, cost, before } from '../pixel/talents.js'; import { ICON } from '../pixel/art.js';
 const base = +(process.env.SEED || 1) * 1000;
 
 /** An empty floor with exactly these people on it. */
@@ -8,6 +8,10 @@ function floor(...foes) { const f = new Fight({ seed: 5 }); f.units = f.units.fi
 
 test('a fireball burns friends as well, and says so beforehand', () => {
   const [f, H, a] = floor(['guard', 5, 5]); H.brannoc.x = 5; H.brannoc.y = 4; const F = f.forecast(H.corvin, 'fireball', 5, 5); assert.ok(F.hits.some(h => h.id === H.brannoc.id && h.ally)); f.use(H.corvin, 'fireball', 5, 5); assert.ok(H.brannoc.hp < 44 && a.hp < a.max);
+});
+test('a barrel says what it does, and names somebody who can light it', () => {
+  const f = new Fight({ seed: 3 }), c = f.heroes.find(h => h.bar.includes('ember')); assert.match(aboutBarrel(f.heroes), new RegExp(`explode.*${c.name} can light it with Firefinger`));
+  c.down = true; assert.doesNotMatch(aboutBarrel(f.heroes), /can light/);
 });
 test('fire spreads through grease and sets off a barrel beside it', () => {
   const [f, H, a] = floor(['guard', 6, 5]); f.props['8,5'] = 'barrel'; H.corvin.y = 5; H.isaude.y = 0; f.use(H.corvin, 'grease', 6, 5); assert.equal(Object.keys(f.surf).length, 9); H.corvin.acted = false; f.use(H.corvin, 'ember', 5, 5); assert.equal(f.surf['6,5']?.k, 'fire'); assert.ok(!f.props['8,5'], 'the barrel is gone'); assert.ok(a.hp < a.max);

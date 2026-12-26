@@ -47,7 +47,7 @@ export function sprite(kind, pal = '', flip = false, mode = '') {
 /** Draws a picture `k` times its size with its upper left corner at (x, y), from the version of it with finer detail. Its outline is one dot wide instead of `k`. */
 export function enlarged(S, x, y, k) { if (S.large) g.drawImage(S.large(k), x + k - 1, y + k - 1); else g.drawImage(S, x, y, S.width * k, S.height * k); }
 export const CX = { brannoc: 9, prior: 10, ...CX_FOES }, icons = {};
-export function icon(k, x, y, size = 1) { if (!icons[k]) { const c = icons[k] = canvas(13, 13), q = c.getContext('2d'); ICON[k].split('/').forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') { q.fillStyle = '#' + PAL[ch]; q.fillRect(i, j, 1, 1); } })); } g.drawImage(icons[k], x, y, 13 * size, 13 * size); }
+export function icon(k, x, y, size = 1) { if (!icons[k]) { const L = ICON[k].split('/'), c = icons[k] = canvas(L[0].length, L.length), q = c.getContext('2d'); L.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') { q.fillStyle = '#' + PAL[ch]; q.fillRect(i, j, 1, 1); } })); } g.drawImage(icons[k], x, y, icons[k].width * size, icons[k].height * size); }
 /** What the party wears, which decides how they look. Set from the run whenever it changes. */
 export const worn = { gear: [], plus: {} }; const ARM = { brannoc: ['c', 'w'], wren: ['m', 'm'], isaude: ['n', 'm'], corvin: ['l', 'l'] }, SHINE = [, ['b8d8f0', 'ffffff'], ['58c8f8', 'e8fcff'], ['ffc840', 'fff8c0']], TINT = {}; for (const k in ARM) for (let i = 1; i < 4; i++) TINT[k + i] = { [ARM[k][0]]: SHINE[i][0], [ARM[k][1]]: SHINE[i][k === 'wren' || k === 'corvin' ? 0 : 1] };
 /** The two letters of each picture that the weapon is drawn with. */

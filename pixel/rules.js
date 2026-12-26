@@ -85,6 +85,8 @@ export function diceOf(a, ab, t = null, light = false) {
 export const written = ([n, s, p]) => `${n}d${s}${p > 0 ? '+' + p : p < 0 ? p : ''}`;
 /** The name of an action. Without a shield, a Shield Bash is only a shove. */
 export const nameOf = (u, ab) => ab === 'bash' && u.arms && (isA(u, 'mage', 'thief') || armed(u.arms.lead).both || armed(u.arms.lead).range) ? 'Shove' : ABIL[ab].n;
+/** What a barrel is for, and which of these people could light it, the first by preference. Without this, it looks like something that is only in the way. */
+export const aboutBarrel = L => { const u = L.find(h => !h.down && h.bar.includes('ember')); return `Fire makes it explode and burns everybody beside it.${u ? ` ${u.name} can light it with ${nameOf(u, 'ember')}.` : ''}`; };
 /** The words for an action, as whoever is using it has learned it, with the harm that it does in their hands. */
 export function about(u, ab) {
   const own = (u.tal || []).map(t => TALENTS[t].says).filter(Boolean), W = weaponIn(u, ab), D = ABIL[ab].d.includes('{dmg}') || own.length ? diceOf(u, ab) : null;
