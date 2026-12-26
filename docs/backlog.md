@@ -7,6 +7,7 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 ## The game
 
 - **P2 — A layout for phones.** The game fits a phone held sideways, but the buttons are small and nothing zooms. It has not been tried on a real phone.
+- **P2 — Ability checks with the d20.** Wisdom checks, Charisma checks and the like, rolled with the same large die as choices in scenes. `drawRoll` in `pixel/die.js` only needs the name of whoever rolls, the number that came up and the number needed. The odds of a choice (`p` in `pixel/story.js`) are fixed today, whoever makes it. To decide: how a score changes the number needed, which choices check which score, and whether the screen names the check, such as "Charisma check", before the choice is made. A natural 20 brings its bonus here as well.
 - **P3 — A small die for attacks in fights.** Choices in scenes roll a large d20 that can be seen (`pixel/die.js`). Attacks could use a smaller and quicker one, so that fights do not slow down.
 - **P2 — The thief searches the halls, and picks locks by hand.** While the party walks, the thief rolls by himself, again and again, to find traps and hidden doors ahead, as in the classic rules. When a roll succeeds, the party stops and a screen of its own opens to say what was found and to ask what to do.
   - The lock is a puzzle in the manner of Mastermind: a row of tumblers, each with a secret number. After each try the thief may feel which numbers are right. The chance of that is a percentage that grows with his skill.
