@@ -126,7 +126,7 @@ export const TALK = {
     a: { t: [
       { if: { flag: 'corvane' }, t: `So it is a little girl. My gran always said so, you know. She said a great many things, and most of them were about my cooking, so we did not listen.` },
       { if: { depth: 1 }, t: `You are back! I have kept your rooms. I had not cleaned them, mind. I did not want to look as if I was certain.` },
-      { t: `Welcome to the Eighth Bell. Shut the door, you are letting the snow in. We are full of fighters who want paying, and thieves who have been paid. The beds are dry and the ale is nearly beer. Whoever you hire here, you hire fairly, and I do not do refunds.` }],
+      { t: `Welcome to the Eighth Bell. Shut the door, you are letting the snow in. Have a look round and pay whoever you like their fee. There can be four of you in all, and you get your gold back if you change your mind before you set out. Once you have your party, go back into town and talk to people. Some of them know about that abbey.` }],
       o: [
         { n: 'What sort of help should we hire?', to: 'who' },
         { n: 'A boy called Jem ran home. Is he well?', to: 'jem', if: { flag: 'jem', not: 'jemtold' } },

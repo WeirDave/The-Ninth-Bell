@@ -554,7 +554,7 @@ export function drawTown(G) {
     else if (next.place === k) edge(k, C, h.x, y, GOLD, .5 + .4 * Math.sin(t / 260)); g.drawImage(C, h.x, y);
   }
   frontLife(t, S);
-  for (const k in HOUSES) { const h = HOUSES[k]; button(h.x, BASE - h.h, h.w, h.h + 15, () => { SFX.bell(); openPlace(k); }, { place: k }); }
+  for (const k in HOUSES) { const h = HOUSES[k]; button(h.x, BASE - h.h, h.w, h.h + 15, () => enter(G, k), { place: k }); }
   // everybody in the street, from the back to the front
   const L = walkers(t); for (const k in PERSONS) { const o = PERSONS[k]; L.push({ y: o.y, draw: () => person(G, k, o, hot === k, next.place === k) }); }
   S.party.forEach((m, i) => {
@@ -569,7 +569,7 @@ export function drawTown(G) {
   const o = PLACES[hot] || PERSONS[hot];
   if (o) footer(o.d);
   else { const goal = GOALS(S); if (goal !== next.t && Shop.goalPlace(goal) === next.place) footer(goal, '#ffe9a0'); }
-  drawParty(G, { empty: () => { SFX.bell(); openPlace('inn'); } });
+  drawParty(G, { empty: () => enter(G, 'inn') });
 }
 function person(G, k, o, hot, mark) {
   shadow(o.x, o.y);
@@ -579,13 +579,19 @@ function person(G, k, o, hot, mark) {
   stand(S, o.x, o.y - (Math.sin(ui.now / 900 + o.x) > .3 ? 1 : 0)); breath(o.x, o.y - 17, o.x, k === 'edda');
   // Somebody who may have something new to say has a small sign overhead.
   if (mark) arrow(o.x, o.y - 25);
-  else if (G.S.flags['spoke_' + k] !== 1 + G.S.deepest) {
-    const y = o.y - 34 + Math.round(Math.sin(ui.now / 400 + o.x)); rect(o.x - 5, y - 2, 11, 12, INK);
-    rect(o.x - 1, y + 10, 4, 2, INK); rect(o.x - 4, y - 1, 9, 10, '#f0e6d0'); rect(o.x, y + 9, 2, 2, '#f0e6d0');
-    rect(o.x, y + 1, 1, 4, '#b83a40'); rect(o.x, y + 6, 1, 1, '#b83a40');
-  }
+  else if (hasNews(G.S, k)) newsSign(o.x, o.y - 34);
   button(o.x - 24, o.y - 28, 48, 44, () => speak(G, k), { place: k });
 }
+const hasNews = (S, k) => S.flags['spoke_' + k] !== 1 + S.deepest;
+/** The small sign over somebody who may have something new to say. */
+function newsSign(x, y) {
+  y += Math.round(Math.sin(ui.now / 400 + x)); rect(x - 5, y - 2, 11, 12, INK);
+  rect(x - 1, y + 10, 4, 2, INK); rect(x - 4, y - 1, 9, 10, '#f0e6d0'); rect(x, y + 9, 2, 2, '#f0e6d0');
+  rect(x, y + 1, 1, 4, '#b83a40'); rect(x, y + 6, 1, 1, '#b83a40');
+}
+/** Goes into a place from the street. The first time at the inn, Joss explains hiring before the people for hire are shown.
+ *  The inn stays open behind the conversation, so leaving it leads there and not back to the street. */
+function enter(G, k) { SFX.bell(); openPlace(k); if (k === 'inn' && !G.S.flags.spoke_innkeeper) speak(G, 'innkeeper'); }
 function speak(G, k) { SFX.tick(); G.act(S => { S.flags['spoke_' + k] = 1 + S.deepest; }); G.talk(k); }
 function header(G, title, line) {
   rect(0, 0, W, 28, '#0a080e', .72); rect(0, 28, W, 1, '#0a080e', .4); mid(W / 2, 4, title, GOLD); mid(W / 2, 16, line, CR);
@@ -601,7 +607,24 @@ function top(G, title, line, s = 'Back to town', f = back) {
   wideButton(5, 4, 82, s, f, true, 19); mid(W / 2 + 40, 4, title, GOLD); mid(W / 2 + 40, 16, line, CR);
 }
 function back() { SFX.tick(); openPlace(); }
-const talkButton = (G, x, y, w, k, s) => wideButton(x, y, w, s, () => speak(G, k), true, 18);
+const talkButton = (G, x, y, w, k, s) => { wideButton(x, y, w, s, () => speak(G, k), true, 18); ui.hot.at(-1).tipKey = { talk: k }; };
+/** How much of the left side of the inn belongs to Joss and his counter. The people for hire stand to the right of it. */
+const COUNTER = 72;
+/** Joss behind his counter, with a brass bell on it. He can be clicked as well as the button. */
+function innkeeper(G) {
+  const x = 32, y = 107, S = folk('keeper'), hot = ui.tip?.talk === 'innkeeper';
+  glow(x, 80, 34, '#ffb050', .35);
+  if (hot) { const T = shapeOf('keeper', S, '#ffffff'); for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(T, x - S.width + a, y - S.height * 2 + 2 + b, S.width * 2, S.height * 2); }
+  stand(S, x, y - Math.floor(ui.now / 700) % 2, 2); g.drawImage(once('counter', COUNTER, 38, p => {
+    p(1, 6, 68, 31, INK); p(2, 11, 66, 25, '#5a3830'); for (let i = 2; i < 68; i += 11) { p(i, 11, 1, 25, '#2a1820'); p(i + 1, 11, 1, 25, '#7a4c38'); }
+    p(0, 5, 70, 7, INK); p(1, 6, 68, 5, '#8a5844'); p(1, 6, 68, 1, '#c89060'); p(1, 11, 68, 1, '#2a1820');
+  }), 0, 94);
+  const bx = 59, by = 99; rect(bx - 6, by - 2, 13, 3, INK); rect(bx - 5, by - 7, 11, 5, INK); rect(bx - 3, by - 9, 7, 2, INK); rect(bx - 1, by - 11, 3, 2, INK);
+  rect(bx - 5, by - 1, 11, 1, '#96602a'); rect(bx - 4, by - 6, 9, 4, '#e0a840'); rect(bx - 2, by - 8, 5, 2, '#e0a840'); rect(bx, by - 10, 1, 2, '#f0d080');
+  rect(bx - 3, by - 6, 2, 3, '#fff0b0'); rect(bx + 3, by - 6, 2, 4, '#96602a');
+  if (hasNews(G.S, 'innkeeper')) newsSign(x, 44);
+  button(2, 34, 66, 98, () => speak(G, 'innkeeper'), { talk: 'innkeeper' }); talkButton(G, 0, 110, 70, 'innkeeper', 'Talk to Joss');
+}
 /** A row of boards for a floor or a wall. */
 const boards = (p, x, y, w, h, base, size = 9) => {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
@@ -718,26 +741,26 @@ const INSIDE = {
     flame(g, 298, 83, Math.floor(t / 140) % 2 === 0, 2); glow(40, 50, 40, '#ffb050', .25);
     const all = [...L, ...S.party]; if (!all.some(m => m.id === picked)) picked = (L.find(m => !Shop.whyHire(S, m.id)) || L[0] || S.party[0]).id;
     const free = Shop.MOST - S.party.length, m = all.find(q => q.id === picked), mine = S.party.includes(m), n = L.length,
-      gap = Math.min(78, 464 / Math.max(1, n));
+      gap = Math.min(78, (W - 4 - COUNTER) / Math.max(1, n)), middle = (W - 4 + COUNTER) / 2;
     top(G, 'The inn', free ? `Choose somebody, then "Hire". There is room for ${['', 'one', 'two', 'three'][free]} more.`
       : 'The party is full. Choose somebody below to let them go.');
     L.forEach((q, i) => {
-      const x = Math.round(W / 2 + (i - (n - 1) / 2) * gap), on = picked === q.id, h = ui.tip?.hire === q.id, F = figure(q, x > W / 2);
+      const x = Math.round(middle + (i - (n - 1) / 2) * gap), on = picked === q.id, h = ui.tip?.hire === q.id, F = figure(q, x > middle);
       if (on) glow(x, 78, 34, '#ffb050', .5); shadow(x, 98, 26);
       if (on || h) {
-        const T = shapeOf('fig' + palOf(q.id) + (x > W / 2), F, on ? GOLD : '#ffffff');
+        const T = shapeOf('fig' + palOf(q.id) + (x > middle), F, on ? GOLD : '#ffffff');
         for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(T, Math.round(x - F.width) + a, 98 - F.height * 2 + 2 + b, F.width * 2,
           F.height * 2);
       }
       stand(F, x, 98 - (on ? Math.floor(t / 400) % 2 : 0), 2);
     
-      const w = Math.min(gap - 4, 74);
+      const w = Math.min(Math.floor(gap) - 1, 74);
       panel(x - w / 2, 100, w, 31, on ? GOLD : h ? '#ffffff' : '#5c4a46', on ? '#4a281e' : '#1a1524');
-      mid(x, 103, short(q.name, w - 3), on ? CR : OR); mid(x, 112, short(className(q), w - 3), on ? CR : DIM); mid(x, 121, short(leaningOf(q)?.n || '', w - 3), on ? GOLD : '#c8a8d8');
+      mid(x, 103, short(q.name, w - 2), on ? CR : OR); mid(x, 112, short(className(q), w - 2), on ? CR : DIM); mid(x, 121, short(leaningOf(q)?.n || '', w - 2), on ? GOLD : '#c8a8d8');
       button(x - gap / 2, 34, gap, 97, () => { SFX.tick(); picked = q.id; }, { hire: q.id }); });
-    if (!n) mid(W / 2, 80, 'Nobody else is here tonight. New people come after every trip to the abbey.');
+    if (!n) mid(middle, 80, 'Nobody else is here tonight. New people come after every trip to the abbey.');
     if (m.line) { const said = wrap(`"${m.line}"`, 350), w = Math.max(...said.map(tw)); rect(288 - w / 2 - 5, 31, w + 10, said.length * 10 + 3, '#0a080e', .72); said.forEach((l, i) => mid(288, 33 + i * 10, l, '#e0c8a8')); }
-    talkButton(G, 5, 34, 96, 'innkeeper', 'Talk to Joss'); sheet(G, m, mine, 134); drawParty(G, { on: mine ? picked : null, pick: q => { picked = q.id; } });
+    innkeeper(G); sheet(G, m, mine, 134); drawParty(G, { on: mine ? picked : null, pick: q => { picked = q.id; } });
     keys = d => { const i = L.findIndex(q => q.id === picked); picked = L[(i + d + n) % n]?.id ?? picked; };
   },
   forge(G) {

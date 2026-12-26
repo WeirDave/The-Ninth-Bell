@@ -33,7 +33,7 @@ const canvasLike = main => {
 const main = canvasLike(true);
 globalThis.document = { getElementById: () => main, createElement: () => canvasLike(false) };
 globalThis.matchMedia = () => ({ matches: false });
-const { ui, wrap } = await import('../pixel/draw.js'), { drawTown, openPlace, townKey } = await import('../pixel/town.js'),
+const { ui, wrap } = await import('../pixel/draw.js'), { drawTown, openPlace, inPlace, townKey } = await import('../pixel/town.js'),
   { drawTalk, talkKey, hasFace } = await import('../pixel/talk.js'), { sheet, openSheet, sheetKey, others, forClasses, NUMBERS } = await import('../pixel/character.js');
 function stageOf(S) {
   const G = { S, went: [], act: fn => fn(G.S) !== false, go: s => { S.stage = s; }, menu() {}, party() {}, character: id => openSheet(id), talk: id => G.went.push(id),
@@ -142,7 +142,29 @@ test('somebody whom the story sends the party to comes first, and has the arrow'
 test('the people who run a place can be spoken to inside it', () => {
   for (const [k, who] of [['inn', 'innkeeper'], ['forge', 'bastien'], ['chapel', 'anselm']]) {
     const G = stageOf(game()); openPlace(k); frame(G, () => drawTown(G));
-    for (const b of [...ui.hot]) if (b.w === 96 && b.h === 18) b.fn(); assert.deepEqual(G.went, [who]);
+    ui.hot.findLast(b => b.tipKey?.talk === who).fn(); assert.deepEqual(G.went, [who]);
+  }
+});
+
+test('the first visit to the inn begins with Joss, and later ones with the people for hire', () => {
+  const ways = [b => b.tipKey?.place === 'inn', b => b.y === 232 && b.w === 61 && !b.tipKey];
+  for (const way of ways) {
+    const S = game(), G = stageOf(S), go = () => { openPlace(); frame(G, () => drawTown(G)); ui.hot.findLast(way).fn(); };
+    go(); assert.deepEqual(G.went, ['innkeeper']); assert.equal(inPlace(), 'inn', 'the conversation leads to the people for hire');
+    go(); assert.deepEqual(G.went, ['innkeeper']); S.deepest = 1; go(); assert.deepEqual(G.went, ['innkeeper']);
+  }
+  const G = stageOf(game()); openPlace(); frame(G, () => drawTown(G)); ui.hot.findLast(b => b.tipKey?.place === 'chapel').fn(); assert.deepEqual(G.went, []);
+});
+
+test('the welcome from Joss says how to hire, and sends the party back into town to talk to people', () => {
+  const S = game(), t = textOf(talkOf('innkeeper').nodes.a, S); assert.match(t, /pay whoever you like their fee/); assert.match(t, /go back into town and talk to people/);
+});
+
+test('nobody for hire stands in front of Joss, however many there are', () => {
+  for (const n of [1, 8, 11]) {
+    const S = game(), G = stageOf(S), R = S.recruits; S.recruits = Array.from({ length: n }, (_, i) => ({ ...R[i % R.length], id: 'n' + i }));
+    openPlace('inn'); frame(G, () => drawTown(G)); const joss = ui.hot.filter(b => b.tipKey?.talk), rest = ui.hot.filter(b => b.tipKey?.hire);
+    assert.equal(joss.length, 2); assert.equal(rest.length, n); assert.ok(rest.every(b => b.x >= Math.max(...joss.map(q => q.x + q.w)) && b.x + b.w <= 480));
   }
 });
 
