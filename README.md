@@ -31,7 +31,7 @@ The 3D version, which was the whole game up to version 1.5.0, is still included.
 | Dragging | Look round |
 | Clicking | Walk there |
 
-**Fight.** Walking into an occupied room opens a screen that shows who is there. A mage chooses four of eight spells, or two if they have another class as well, and can also go in with fewer. "Step back" returns to the hall. The fight takes place in the same room that was seen from the door. In most rooms the bell must be struck three times to break its seal, and more of the dead come while it rings. In others, everybody has to fall. The reward is one of three.
+**Fight.** Walking into an occupied room opens a screen that shows who is there. A mage chooses four of eight spells, or two if they have another class as well, and can also go in with fewer. "Step back" returns to the hall. The fight takes place in the same room that was seen from the door. In most rooms the bell must be struck three times to break its seal, and more of the dead come while it rings. In others, everybody has to fall. The reward is one of two or three, and each card says whether it is a weapon, armour or another item, and who it is for.
 
 When everybody falls, the same fight can be tried again, or the party can be carried home. That costs half of the gold. Everybody is healed, and the enemies in that room stay wounded.
 

@@ -5,7 +5,7 @@ import { GEAR, about, nameOf, rng } from '../pixel/rules.js';
 import { TALENTS, TREE } from '../pixel/talents.js';
 import { CHOICE, RARE, armsOf, kitOf } from '../pixel/weapons.js';
 import { makeMember, rollFor, CLASSES, LEANINGS, leaningOf } from '../pixel/party.js';
-import { newGame, restock, toTown, load } from '../pixel/saga.js';
+import { newGame, restock, toTown, load, levelAt } from '../pixel/saga.js';
 import { TALK, EVENTS, BOSS, talkOf, optionsOf, textOf, GOALS } from '../pixel/story.js';
 import * as M from '../pixel/market.js';
 import { PAIRS, partsOf, isPair } from '../pixel/classes.js';
@@ -479,4 +479,22 @@ test('the buttons of a fight never touch, have a key each, and stay in their pan
     const B = barAt(n, top); assert.equal(new Set(B.map(b => b.key)).size, n); assert.ok(B.every(b => b.key && b.x >= 212 && b.x + b.w <= 416 && b.y >= 231 && b.y + b.h <= 269), `${n} ${top}`);
     for (const [i, a] of B.entries()) for (const b of B.slice(i + 1)) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${n} ${top}`);
   }
+});
+
+test('a reward card says whether it is a weapon, armour or something else, and whose, inside its card', async () => {
+  const { forWhom } = await import('../pixel/screens.js'), { drawSaga } = await import('../pixel/campaign.js'), { tw } = await import('../pixel/draw.js'), { NAMES } = await import('../pixel/party.js');
+  const say = (o, n = 2) => forWhom(o, 'Edric', n), find = id => ({ k: 'find', id });
+  assert.equal(say(find('oath')), 'Magic weapon for Edric'); assert.equal(say(find('plate')), 'Magic armour for Edric');
+  for (const id of ['ring', 'boots', 'slippers']) assert.equal(say(find(id)), 'Magic item for Edric');
+  assert.equal(say({ k: 'plus', slot: 'w' }), 'Better weapon for Edric'); assert.equal(say({ k: 'plus', slot: 'a' }), 'Better armour for Edric');
+  const all = [...Object.keys(GEAR).map(find), { k: 'plus', slot: 'w' }, { k: 'plus', slot: 'a' }];
+  for (const o of all) for (const n of [2, 3]) {
+    for (const name of Object.values(NAMES).flat()) assert.ok(forWhom(o, name, n).endsWith(' for ' + name), `${name} is cut`);
+    assert.ok(tw(forWhom(o, 'Bartholomew', n)) <= (n > 2 ? 138 : 186)); assert.ok(tw(forWhom(o, 'WWWWWWWWWWWWWW', n)) <= (n > 2 ? 138 : 186));
+  }
+  // The card itself, as it is drawn after a fight.
+  const S = game('fighter'), G = stageOf(S), who = S.party[0].id; S.depth = 1; const r = levelAt(S, 1).rooms.find(q => q.pack?.length);
+  S.enc = { room: r.id, door: 0 }; S.paid = 5; S.stage = 'reward'; S.offers = [{ ...find('sword2'), who }, { k: 'plus', slot: 'a', who }, { k: 'potion', n: 2 }];
+  words.length = 0; over.length = 0; frame(G, () => drawSaga(G, 0)); assert.deepEqual(over, []);
+  for (const o of S.offers.slice(0, 2)) assert.ok(words.some(q => q[2] === tw(forWhom(o, S.party[0].name, 3)) + 1), 'the line is on the card');
 });

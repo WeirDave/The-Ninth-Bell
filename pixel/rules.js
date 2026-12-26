@@ -122,6 +122,8 @@ export const GEAR = {
   gauntlets: { n: 'Gauntlets of the Quarry', cls: ['fighter', 'paladin', 'cleric'], d: '+3 damage with every blow.', dmg: 3, pal: {} },
   lantern: { n: 'Lantern of Small Hours', cls: ['mage', 'cleric'], d: 'Every spell and prayer can be used one more time.', all: 1, more: { cure: 1, bless: 1, turn: 1 }, pal: {} },
 };
+/** What a find is, for somebody who has only its name to go by. Slippers turn blows aside a little, but nobody would call them armour. */
+export const sortOf = k => GEAR[k].slot ? 'Magic weapon' : GEAR[k].ac && !GEAR[k].mv ? 'Magic armour' : 'Magic item';
 /** `grow` multiplies the hit points: more on deep levels, fewer against a small party. */
 export const foeHp = (k, depth, grow = 1) => Math.max(1, Math.round((FOES[k].hp + 2 + depth) * grow));
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
