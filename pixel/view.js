@@ -14,6 +14,7 @@ import { CLASSES } from './party.js';
 import { sheet, openSheet, sheetKey } from './character.js';
 import { openGrowth, rising } from './growth.js';
 import { SFX, sound, wake } from './sound.js';
+import { tuneFor, updateMusic } from './music.js';
 import { drawScreen, drawTitle, settings, tree, opt, keepOpt } from './screens.js';
 import { spot, diamond } from './ground.js';
 import { FINE } from './model.js';
@@ -267,7 +268,7 @@ let finger = false;
 function look() { const b = ui.hot.findLast(inBox), on = inFight(); ui.tip = b?.tipKey || null; hover = null; if (on && !b && ui.ptr.y > 24 && ui.ptr.y < 227) hover = under(ui.ptr.x, ui.ptr.y); preview = on && !busy && F.side === 'hero' && !F.over ? hover ? consider(...hover) : ab && ABIL[ab].t === 'self' ? consider(sel.x, sel.y) : ui.tip?.ab && ABIL[ui.tip.ab].t === 'self' && !F.blocked(sel, ui.tip.ab) ? consider(sel.x, sel.y, ui.tip.ab) : null : null; }
 const walking = () => !title && !old && !making && S?.stage === 'walk' && !tree.open && !sheet.id && !rising(S);
 cv.addEventListener('pointermove', e => { if (e.pointerType !== 'touch' || walking()) place(e); if (walking()) walkPointer('move', ui.ptr.x, ui.ptr.y); });
-for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => { if (walking()) walkPointer('up', ui.ptr.x, ui.ptr.y); void e; });
+for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => { if (walking()) walkPointer('up', ui.ptr.x, ui.ptr.y); if (e.type === 'pointerup') wake(); /* a browser allows sound only once a finger is lifted */ });
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); wake(); finger = e.pointerType === 'touch'; place(e); if (e.button === 2) { ab = null; return; } look(); const b = ui.hot.findLast(inBox); if (b?.fn) { b.fn(); return; } if (walking() && ui.ptr.y < 227) { try { cv.setPointerCapture(e.pointerId); } catch { /* an artificial pointer */ } walkPointer('down', ui.ptr.x, ui.ptr.y); return; } if (b || !inFight() || busy || !preview) return;
   // A finger has no hover, so the first tap shows what would happen and the second one does it.
@@ -288,6 +289,7 @@ let last = performance.now(); function frame(t) {
   // The first frame can be older than the moment it was asked for. A frame that failed must not leave its shift or its scale to the next.
   const dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t; atRest(); now += dt * 1000; for (const w of [...tweens]) { w.t += dt * 1000; const k = Math.min(1, w.t / w.ms); w.f(k); if (k >= 1) { tweens.splice(tweens.indexOf(w), 1); w.ok(); } }
   ui.now = now; look(); ui.hot = []; g.clearRect(0, 0, W, H); rect(0, 0, W, H, '#09080e'); if (inFight()) drawFight(dt); else if (title) drawTitle(game); else if (old) drawScreen(game); else drawSaga(game, dt);
+  updateMusic(tuneFor({ title, making, old, S, R, F }), opt.music);
 }
 requestAnimationFrame(frame);
 window.bell = { get F() { return F; }, get sel() { return sel; }, get R() { return R; }, get S() { return S; }, get busy() { return busy; }, game, spot, set speed(v) { fast = v; } };

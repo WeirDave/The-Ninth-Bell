@@ -1,6 +1,6 @@
 // Every sound is made on the spot. There are no recordings.
 import { doorWave } from './creak.js';
-let AC = null; export const sound = { mute: false }; export const wake = () => { try { AC ||= new AudioContext(); AC.resume(); } catch { /* no sound */ } };
+let AC = null; export const sound = { mute: false }; export const wake = () => { try { AC ||= new AudioContext(); AC.resume(); } catch { /* no sound */ } }; export const audio = () => AC;
 function tone(f, t, o = {}) { if (!AC || sound.mute) return; const n = AC.currentTime + (o.at || 0), v = AC.createGain(); v.gain.setValueAtTime(o.v || .12, n); v.gain.exponentialRampToValueAtTime(.0005, n + t); v.connect(AC.destination); const s = AC.createOscillator(); s.type = o.w || 'square'; s.frequency.setValueAtTime(f, n); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, n + t); s.connect(v); s.start(n); s.stop(n + t); }
 let hiss = null; function noise(t, f, v = .2, to) { if (!AC || sound.mute) return; if (!hiss) { hiss = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const n = AC.currentTime, s = AC.createBufferSource(), q = AC.createBiquadFilter(), a = AC.createGain(); s.buffer = hiss; q.type = 'lowpass'; q.frequency.setValueAtTime(f, n); if (to) q.frequency.exponentialRampToValueAtTime(to, n + t); a.gain.setValueAtTime(v, n); a.gain.exponentialRampToValueAtTime(.0005, n + t); s.connect(q).connect(a).connect(AC.destination); s.start(n); s.stop(n + t); }
 /**

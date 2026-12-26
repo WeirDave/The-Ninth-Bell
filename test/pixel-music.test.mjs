@@ -1,0 +1,43 @@
+// The tunes are read as notes, and the player is given a false sound card, since nobody can listen here.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { TUNES, score, tuneFor, updateMusic, pitch } from '../pixel/music.js'; import { wake, sound } from '../pixel/sound.js';
+
+test('every tune is written out in full bars and stays in a range that can be heard', () => {
+  assert.deepEqual(Object.keys(TUNES), ['title', 'town', 'halls', 'fight', 'bell']); const seen = new Set();
+  for (const [k, T] of Object.entries(TUNES)) {
+    const n = T.bass.length; assert.equal(T.drum.length, n, k); assert.equal(T.arp.length, n * 2, k);
+    for (const part of new Set(T.order)) for (const bar of T[part]) assert.equal(bar.split(': ')[1].split(' ').length, n, `${k}: ${bar}`);
+    const L = score(T), all = L.flat(), lead = all.filter(q => q[0] === 'lead'); assert.ok(L.length * T.step > 25, `${k} comes round too soon`);
+    for (const q of all) assert.ok(q.slice(1).every(Number.isFinite), `${k}: ${q}`); for (const q of lead) assert.ok(q[1] >= pitch('a3') && q[1] <= pitch('c6'), `${k}: ${q}`);
+    seen.add(lead.slice(0, 12).map(q => q[1]).join());
+  }
+  assert.equal(seen.size, 5);
+});
+
+test('a long note of the melody belongs to the chord under it', () => {
+  for (const [k, T] of Object.entries(TUNES)) for (const part of new Set(T.order)) for (const bar of T[part]) {
+    const [c, notes] = bar.split(': '), root = pitch(c.replace('m', '').toLowerCase() + '2'), fits = [0, c.endsWith('m') ? 3 : 4, 7, 10].map(x => (root + x) % 12), row = notes.split(' ');
+    row.forEach((q, i) => { if (/\d/.test(q) && row[i + 1] === '.' && row[i + 2] === '.' && row[i + 3] === '.') assert.ok(fits.includes(pitch(q) % 12), `${k}: ${bar}`); });
+  }
+});
+
+test('each part of the game has its tune', () => {
+  const at = (stage, depth, o = {}) => tuneFor({ S: { stage, depth }, ...o })?.join();
+  assert.equal(at('walk', 1, { title: true }), 'title,0'); assert.equal(at('town', 0), 'town,0'); assert.equal(at('talk', 0), 'town,0'); assert.equal(at('walk', 1), 'halls,0'); assert.equal(at('note', 3), 'halls,-2');
+  assert.equal(at('walk', 5), 'halls,-4'); assert.equal(at('walk', 6), 'bell,0'); assert.equal(at('fight', 6, { F: { goal: 'slay' } }), 'fight,0'); assert.equal(at('fight', 2, { F: { goal: 'prior' } }), 'bell,0'); assert.equal(at('lost', 2), undefined);
+  assert.equal(tuneFor({ title: true, S: null })[0], 'title'); assert.equal(tuneFor({ old: true, R: { stage: 'map' } })[0], 'halls');
+});
+
+test('the player keeps time, follows the setting, and falls silent with the sound', () => {
+  const made = [], buses = [], old = globalThis.AudioContext; let ac;
+  const node = kind => { const p = () => ({ value: 0, setValueAtTime(v) { assert.ok(Number.isFinite(v)); this.value = v; }, linearRampToValueAtTime() {}, exponentialRampToValueAtTime(v) { assert.ok(v > 0); }, cancelScheduledValues() {}, setTargetAtTime(v) { this.value = v; } });
+    return { kind, gain: p(), frequency: p(), connect(m) { if (m === ac.destination) buses.push(this); return m; }, disconnect() {}, setPeriodicWave() {}, start(t) { assert.ok(t >= ac.currentTime, 'never in the past'); made.push([t, kind, this.frequency.value]); }, stop(t) { assert.ok(t > made.at(-1)[0]); } }; };
+  globalThis.AudioContext = class { constructor() { ac = this; } currentTime = 0; sampleRate = 8000; destination = {}; resume() {} createGain() { return node('gain'); } createOscillator() { return node('osc'); } createBiquadFilter() { return node('filter'); } createBufferSource() { return node('noise'); } createPeriodicWave() { return {}; } createBuffer(c, n) { return { getChannelData: () => new Float32Array(n) }; } };
+  const run = (want, level, secs) => { made.length = 0; for (let i = 0; i < secs * 60; i++) { ac.currentTime += 1 / 60; updateMusic(want, level); } return made.length; };
+  try {
+    updateMusic(['town', 0], 1); wake(); for (const k in TUNES) assert.ok(run([k, 0], 1, 70) > 200, k);
+    run(['halls', 0], 1, 5); const quiet = buses.at(-1), was = quiet.gain.value; run(['halls', 0], 3, 1); assert.equal(buses.at(-1), quiet); assert.ok(quiet.gain.value > was);
+    run(['fight', 0], 1, 1); assert.equal(quiet.gain.value, 0, 'the tune before it stops');
+    assert.equal(run(['fight', 0], 0, 3), 0, 'Off'); assert.ok(run(['fight', 0], 1, 3)); sound.mute = true; assert.equal(run(['fight', 0], 1, 3), 0, 'no sound'); assert.equal(buses.at(-1).gain.value, 0); sound.mute = false; assert.equal(run(null, 1, 3), 0);
+    run(['town', 0], 1, 1); ac.currentTime += 600; assert.ok(run(['town', 0], 1, 1) < 60, 'nothing is caught up on after a pause');
+  } finally { sound.mute = false; globalThis.AudioContext = old; }
+});
