@@ -53,7 +53,7 @@ export function drawCharacter(G) {
   }
 
   const L = others(S, m), pages = Math.max(1, Math.ceil(L.length / 6)), pg = page = Math.min(page, pages - 1); panel(322, 24, 154, 168, '#5c4a46', '#17121f'); text(328, 30, 'What the party has', GOLD);
-  if (!L.length) wrap('Nothing else yet. Finds come from won fights, from the shop and from people in the halls. Whoever gets one puts it on at once, and what is taken off is kept here.', 142).forEach((l, i) => text(328, 44 + i * 10, l, DIM));
+  if (!L.length) wrap('No other finds yet. They come from won fights, from the shop and from people in the halls. Whoever gets one puts it on at once, and what is taken off is kept here.', 142).forEach((l, i) => text(328, 44 + i * 10, l, DIM));
   L.slice(pg * 6, pg * 6 + 6).forEach((o, i) => {
     const y = 42 + i * 21, no = Shop.whyGive(o.id, m), can = !no && !fight, on = tip?.thing === o.id && tip.from === o.from, p = placeOf(o.id);
     panel(326, y, 146, 20, on ? can ? '#ffffff' : '#7a6c80' : can ? '#a88654' : '#3c3448', on && can ? '#4a281e' : '#221c2e'); icon(p === 'weapon' ? 'worn_weapon' : 'worn_' + p, 329, y + 4);

@@ -569,3 +569,15 @@ test('the page about somebody says who they are, and puts on and takes off whate
   }
   assert.deepEqual(over, []);
 });
+
+test("the healing potions are in the list of what the party has in Pell's shop", () => {
+  const S = game(), G = stageOf(S), draw = () => { words.length = 0; frame(G, () => drawTown(G)); assertApart(); }, mine = () => ui.hot.filter(b => b.x === 245 && b.w === 224 && b.h === 12);
+  over.length = 0; S.bag = []; S.party.forEach(m => { m.finds = []; }); openPlace('shop');
+  S.potions = 0; draw(); assert.equal(mine().length, 0);
+  S.potions = 3; draw(); assert.equal(mine().length, 1, 'potions alone are not nothing');
+  const buy = () => ui.hot.findLast(b => b.w === 118); mine()[0].fn(); draw(); buy().fn(); assert.equal(S.potions, 4, 'a click on them shows the potion');
+  S.bag = Object.keys(GEAR).slice(0, 4); draw(); assert.equal(mine().length, 4, 'the first page is full');
+  ui.hot.find(b => b.x === 392 && b.y === 95).fn(); draw(); assert.equal(mine().length, 1, 'and the last find is on the second');
+  mine()[0].fn(); draw(); const gold = S.gold; buy().fn(); assert.deepEqual([S.bag.length, S.gold], [3, gold + M.worthOf(Object.keys(GEAR)[3])], 'which can be sold');
+  assert.deepEqual(over, []);
+});

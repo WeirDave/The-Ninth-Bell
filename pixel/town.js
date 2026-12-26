@@ -832,20 +832,23 @@ const INSIDE = {
     stand(folk('pell'), 110, 94 - Math.floor(ui.now / 600) % 2, 2); const forSale = rows.filter(q => q.k !== 'own'), mine = rows.filter(q => q.k === 'own');
     panel(8, 94, 230, 63, '#5c4a46'); text(15, 98, 'For sale', GOLD); panel(242, 94, 230, 63, '#5c4a46');
     text(249, 98, 'What the party has', GOLD);
-    if (!mine.length) wrap('Nothing yet. Finds from the abbey are shown here, and Pell pays half their price.', 214).forEach((l, i) => text(249, 112 + i * 10,
-      l, DIM));
-    const row = (q, x, y) => {
+    // The potions the party has are the same row as the ones for sale, so that choosing either lights up both.
+    const have = S.potions ? [rows[0], ...mine] : mine;
+    if (!mine.length) wrap(`${have.length ? '' : 'Nothing yet. '}Finds from the abbey are shown here, and Pell pays half their price.`, 214).forEach((l, i) => text(249,
+      (have.length ? 124 : 112) + i * 10, l, DIM));
+    const row = (q, x, y, count) => {
       const on = key(q) === picked, h = inBox({ x, y, w: 224, h: 12 });
       if (on || h) rect(x, y, 224, 12, on ? '#5a2430' : '#322a3c');
       const n = q.k === 'potion' ? 'Healing Potion' : GEAR[q.id].n;
       text(x + 4, y + 3, fit(n, 150), on ? '#ffffff' : CR);
-      right(x + 220, y + 3, q.k === 'potion' ? `${Shop.POTION} gold` : q.k === 'buy' ? `${Shop.priceOf(q.id)} gold` : q.from ? Shop.member(S,
+      if (count) right(x + 220, y + 3, count, DIM);
+      else right(x + 220, y + 3, q.k === 'potion' ? `${Shop.POTION} gold` : q.k === 'buy' ? `${Shop.priceOf(q.id)} gold` : q.from ? Shop.member(S,
         q.from).name : 'In the bag', q.k === 'own' ? DIM : (q.k === 'potion' ? Shop.POTION : Shop.priceOf(q.id)) > S.gold ? '#a06858' : OR);
       button(x, y, 224, 12, () => { SFX.tick(); picked = key(q); });
     };
     forSale.forEach((q, i) => row(q, 11, 107 + i * 12));
-    const pages = Math.ceil(mine.length / 4), pg = pages ? Math.min(pages - 1, sent || 0) : 0;
-    mine.slice(pg * 4, pg * 4 + 4).forEach((q, i) => row(q, 245, 107 + i * 12));
+    const pages = Math.ceil(have.length / 4), pg = pages ? Math.min(pages - 1, sent || 0) : 0;
+    have.slice(pg * 4, pg * 4 + 4).forEach((q, i) => row(q, 245, 107 + i * 12, q.k === 'potion' && S.potions));
     if (pages > 1) {
       const o = { x: 392, y: 95, w: 76, h: 11 }; right(466, 98, `More (${pg + 1} of ${pages})`, inBox(o) ? GOLD : OR);
       button(o.x, o.y, o.w, o.h, () => { SFX.tick(); sent = (pg + 1) % pages; });
