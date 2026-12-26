@@ -6,8 +6,8 @@ import { g, W, H, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wra
 import { SFX, sound } from './sound.js';
 import { drawView } from './town.js';
 
-const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, speed: 0, spoken: false, grim: false, runs: 0, done: 0 };
-try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.spoken = opt.spoken === true; } catch { /* defaults */ } sound.mute = opt.mute;
+const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, speed: 0, spoken: false, hold: true, grim: false, runs: 0, done: 0 };
+try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.spoken = opt.spoken === true; opt.hold = opt.hold !== false; } catch { /* defaults */ } sound.mute = opt.mute;
 export const keepOpt = () => { try { localStorage.setItem(KEY, JSON.stringify(opt)); } catch { /* private window */ } };
 let sure = 0, drop = null, counted = null;
 
@@ -19,7 +19,7 @@ function gearOf(R, k, y) { panel(8, y, 464, 50, '#5c4a46'); text(16, y + 7, Run.
 const top = (R, s, sub) => { mid(W / 2, 12, s, GOLD); if (sub) mid(W / 2, 25, sub, DIM); const m = inBox({ x: 4, y: 4, w: 40, h: 14 }); text(8, 6, 'Menu', m ? GOLD : '#7a6c80'); };
 
 /** Where the menu begins. The town is drawn above it, a little lower than it lies in the game, so that the abbey has room under the name. */
-const MENU = 166;
+const MENU = 155;
 export function drawTitle(G) {
   const S = G.S, live = S && S.stage !== 'done', run = G.R && G.R.stage !== 'done';
   rect(0, 0, W, 16, '#0e0c26'); g.save(); g.translate(0, 14); drawView(); g.restore(); rect(0, 0, W, 60, '#0a0818', .3);
@@ -31,14 +31,14 @@ export function drawTitle(G) {
   if (live) { wideButton(W / 2 - 112, y, 108, 'Continue', () => { SFX.bell(); sure = 0; G.resume(); }); right(W / 2 - 120, y + 8, S.depth ? `${S.levels[S.depth]?.name || 'Below'}` : 'In Vessen', DIM); }
   wideButton(x, y, 108, live && on ? 'Yes, start again' : 'New game', () => { if (live && !on) { sure = ui.now; SFX.no(); return; } sure = 0; SFX.bell(); G.create(); }); if (live && on) text(x + 116, y + 8, 'The saved game is lost', '#ff9a7a');
   const row = (i, n, v, f) => { const y = MENU + 31 + i * 11, h = inBox({ x: 110, y: y - 2, w: 260, h: 11 }); text(116, y, n, h ? CR : DIM); right(364, y, v, h ? GOLD : OR); button(110, y - 2, 260, 11, () => { SFX.tick(); f(); keepOpt(); }); };
-  row(0, 'When everybody falls', opt.grim ? 'The game is over' : 'Try again, or go home', () => { opt.grim = !opt.grim; }); row(1, 'Speed of the fights', ['Normal', 'Fast', 'Very fast'][opt.speed], () => { opt.speed = (opt.speed + 1) % 3; }); row(2, 'Words in conversations', opt.spoken ? 'At the pace of speech' : 'All at once', () => { opt.spoken = !opt.spoken; });
-  row(3, 'Sound', opt.mute ? 'Off' : 'On', () => { sound.mute = opt.mute = !opt.mute; });
+  row(0, 'When everybody falls', opt.grim ? 'The game is over' : 'Try again, or go home', () => { opt.grim = !opt.grim; }); row(1, 'Speed of the fights', ['Normal', 'Fast', 'Very fast'][opt.speed], () => { opt.speed = (opt.speed + 1) % 3; }); row(2, 'End of the round', opt.hold ? 'Waits for "End round"' : 'By itself', () => { opt.hold = !opt.hold; }); row(3, 'Words in conversations', opt.spoken ? 'At the pace of speech' : 'All at once', () => { opt.spoken = !opt.spoken; });
+  row(4, 'Sound', opt.mute ? 'Off' : 'On', () => { sound.mute = opt.mute = !opt.mute; });
   // Deleting asks once more, in the same place, and forgets that it was asked after four seconds.
   const asked = k => drop?.k === k && ui.now - drop.t < 4000, erase = k => { if (!asked(k)) { drop = { k, t: ui.now }; SFX.no(); return; } drop = null; sure = 0; G.erase(k === 'run'); };
-  if (S) row(4, 'Saved game', asked('saga') ? 'Really delete?' : 'Delete', () => erase('saga'));
+  if (S) row(5, 'Saved game', asked('saga') ? 'Really delete?' : 'Delete', () => erase('saga'));
   if (run) {
-    row(5, 'A run from an earlier version', asked('run') ? 'Really delete?' : 'Delete', () => erase('run'));
-    if (!asked('run')) { const b = { x: 260, y: MENU + 84, w: 60, h: 11 }; right(318, MENU + 86, 'Finish it', inBox(b) ? GOLD : OR); button(b.x, b.y, b.w, b.h, () => { SFX.tick(); G.resume(true); }); }
+    row(6, 'A run from an earlier version', asked('run') ? 'Really delete?' : 'Delete', () => erase('run'));
+    if (!asked('run')) { const b = { x: 260, y: MENU + 95, w: 60, h: 11 }; right(318, MENU + 97, 'Finish it', inBox(b) ? GOLD : OR); button(b.x, b.y, b.w, b.h, () => { SFX.tick(); G.resume(true); }); }
   }
   mid(W / 2, 262, live && S.grim !== opt.grim ? '"When everybody falls" counts from the next new game.' : `Games begun: ${opt.runs}   Finished: ${opt.done}`, '#6c6078');
 }

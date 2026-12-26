@@ -5,7 +5,7 @@ const sheet = () => ({ width: 480, height: 270, style: {}, getContext: () => ctx
 let next = null, t = 1000; const saved = {};
 Object.assign(globalThis, { document: { getElementById: sheet, createElement: sheet }, matchMedia: () => ({ matches: false }), addEventListener: listen, requestAnimationFrame: f => { next = f; }, innerWidth: 960, innerHeight: 540, devicePixelRatio: 1, window: globalThis,
   ImageData: class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); this.width = w; this.height = h; } }, localStorage: { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; }, removeItem: k => { delete saved[k]; } } });
-const { Fight } = await import('../pixel/rules.js'), Run = await import('../pixel/run.js'), { ui, MOVE_AT, barAt } = await import('../pixel/draw.js');
+const { Fight } = await import('../pixel/rules.js'), Run = await import('../pixel/run.js'), { ui, MOVE_AT, barAt } = await import('../pixel/draw.js'), { opt } = await import('../pixel/screens.js');
 { const R = Run.newRun(5), f = new Fight({ seed: 5 }); f.units = f.units.filter(u => u.side === 'hero'); f.props = {}; f.surf = {}; f.h = f.h.map(r => r.map(() => 0)); f.bell = { x: 10, y: 0 }; f.goal = 'slay'; f.heroes.forEach((h, i) => { h.x = 0; h.y = i * 2; }); f.foe('skel', 10, 9).asleep = 99; f.take(); R.at = Object.keys(R.map)[0]; R.stage = 'fight'; R.fight = f.toJSON(); saved['ninthbell.pixel.run'] = JSON.stringify(R); }
 await import('../pixel/view.js'); const B = globalThis.bell, start = saved['ninthbell.pixel.run'];
 const frame = async (n = 1) => { for (let i = 0; i < n; i++) { const f = next; f(t += 50); await new Promise(r => setImmediate(r)); } };
@@ -16,9 +16,15 @@ const tile = async (x, y) => { const [a, b] = B.spot(x, y); on.pointerdown.forEa
 const begin = async () => { B.game.act(q => { const R = JSON.parse(start); Object.assign(q, R); }); B.game.resume(true); ui.ptr = { x: -1, y: -1 }; await frame(3); };
 const who = k => B.F.heroes.find(h => h.kind === k), pick = async k => { if (B.sel.kind !== k) await click(q => q.hero === who(k).id); };
 
-test('"End turn" ends the turn of one person, and the enemies move only after the last', async () => {
+test('"End turn" ends the turn of one person, and the enemies move only after "End round"', async () => {
   B.game.resume(true); await frame(3); const seen = []; for (let i = 0; i < 3; i++) { seen.push(B.sel.kind); await click(q => q.end); assert.equal(B.F.round, 1, 'the enemies have not moved'); }
-  seen.push(B.sel.kind); assert.equal(new Set(seen).size, 4, 'everybody had a turn'); await click(q => q.end); assert.equal(B.F.round, 2); assert.ok(B.F.heroes.every(h => !h.passed));
+  seen.push(B.sel.kind); assert.equal(new Set(seen).size, 4, 'everybody had a turn'); await click(q => q.end); assert.equal(B.F.round, 1, 'the enemies wait');
+  await pick('wren'); await tile(2, who('wren').y); assert.equal(who('wren').x, 2, 'there is still time to walk'); await click(q => q.end); assert.equal(B.F.round, 1); await click(q => q.end); assert.equal(B.F.round, 2); assert.ok(B.F.heroes.every(h => !h.passed));
+});
+test('the round waits as well when nobody has anything left, and ends by itself with the setting off', async () => {
+  assert.equal(opt.hold, true, 'on by default'); const spend = async () => { await begin(); for (const h of B.F.heroes) h.left = 0; for (let i = 0; i < 4; i++) await click(q => q.ab === 'ready'); };
+  await spend(); assert.equal(B.F.round, 1); await press(' '); assert.equal(B.F.round, 2);
+  try { opt.hold = false; await spend(); assert.equal(B.F.round, 2); await begin(); for (let i = 0; i < 4; i++) await click(q => q.end); assert.equal(B.F.round, 2); } finally { opt.hold = true; }
 });
 test('Space does the same as the button', async () => { await begin(); const a = B.sel; await press(' '); assert.equal(B.F.round, 1); assert.ok(a.passed && B.sel !== a); });
 test('one click on Challenge does it, and the next person follows', async () => {

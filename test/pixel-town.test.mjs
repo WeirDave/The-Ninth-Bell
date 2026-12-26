@@ -381,13 +381,13 @@ test('no words lie over others on the title, whatever is saved and whatever was 
     words.splice(0, words.length, ...words.filter(q => q[1] > 9)); // The name of the game lies on its own shadow.
     words.forEach(([x, y, w], i) => words.slice(i + 1).forEach(([a, b, v]) => assert.ok(Math.abs(y - b) >= 9 || x + w <= a + 1 || a + v <= x + 1, `${what}: words overlap at ${x},${y} and ${a},${b}`)));
   };
-  check('at first'); for (let n = 0; n < 6; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 260); assert.equal(rows.length, 6); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
+  check('at first'); for (let n = 0; n < 7; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 260); assert.equal(rows.length, 7); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
   ui.now += 5000; ui.hot.findLast(b => b.w === 108 && b.x > 240).fn(); check('New game'); ui.now += 5000;
 });
 
 test('a saved game can be deleted from the title, after asking once more', async () => {
   const { drawTitle } = await import('../pixel/screens.js'), S = game('mage', 100), gone = [];
-  const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = () => ui.hot.filter(b => b.w === 260)[4];
+  const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = () => ui.hot.filter(b => b.w === 260)[5];
   const draw = () => { ui.now += 100; ui.hot = []; drawTitle(G); };
   draw(); row().fn(); draw(); assert.deepEqual(gone, [], 'one click deletes nothing');
   ui.now += 5000; draw(); row().fn(); draw(); assert.deepEqual(gone, [], 'and it forgets that it was asked'); row().fn(); assert.deepEqual(gone, [false]);

@@ -374,8 +374,8 @@ export class Fight {
   }
   /** Everybody who still has something to do before the enemies move. */
   get waiting() { return this.up.filter(h => !h.acted && !h.held && !h.passed); }
-  /** Ends the turn of one person. The enemies move only when nobody else is waiting. */
-  pass(u) { if (this.side !== 'hero' || this.over || u.side !== 'hero') return false; u.passed = true; if (!this.waiting.length) this.endTurn(); return true; }
+  /** Ends the turn of one person. The enemies move when nobody else is waiting, or with `hold` not before endTurn is called. */
+  pass(u, hold = false) { if (this.side !== 'hero' || this.over || u.side !== 'hero') return false; u.passed = true; if (!hold && !this.waiting.length) this.endTurn(); return true; }
   // ---- the enemy's turn ----
   endTurn() {
     if (this.side !== 'hero' || this.over) return; this.side = 'foe'; for (const h of this.heroes) { h.held = 0; h.extra = 0; } if (this.foes.length) this.emit('banner', { s: 'The dead move', c: 'bad' });
