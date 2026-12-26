@@ -2,7 +2,7 @@
 import { SPR, PAL } from './art.js';
 import { RACES, CLASSES } from './party.js';
 import { optionsOf, textOf } from './story.js';
-import { g, W, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, ui, inBox, button, wideButton, tray, wash, canvas, touch, dress, palOf, sprite, short } from './draw.js';
+import { g, W, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, tray, wash, canvas, touch, dress, palOf, sprite, short } from './draw.js';
 import { SFX } from './sound.js';
 import { opt } from './screens.js';
 import { blend, picture } from './shade.js';
@@ -21,7 +21,7 @@ export function figure(m, flip = false) {
 /** Draws a picture standing on (x, y), `k` times its size. */
 export function stand(S, x, y, k = 1, dark = 0) {
   g.globalAlpha = 1 - dark;
-  g.drawImage(S, Math.round(x - S.width * k / 2), Math.round(y - S.height * k + k), S.width * k, S.height * k);
+  enlarged(S, Math.round(x - S.width * k / 2), Math.round(y - S.height * k + k), k);
   g.globalAlpha = 1;
 }
 /** Head and shoulders, cut from the picture. */

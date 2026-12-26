@@ -12,7 +12,7 @@ import { betterBy } from './market.js';
 import { drawTalk, talkKey, drawParty as people } from './talk.js';
 import { drawCreate, createKey } from './create.js';
 import { drawOpening, openingKey, telling, drawArrival, arrivalKey } from './opening.js';
-import { g, W, H, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, panel, sprite, icon, headOf, palOf, ui, inBox, button, wideButton, big, wash, touch, short } from './draw.js';
+import { g, W, H, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, panel, sprite, icon, enlarged, headOf, palOf, ui, inBox, button, wideButton, big, wash, touch, short } from './draw.js';
 import { SFX } from './sound.js';
 import { tree, cards, forWhom, spellCards, spellHint, opt, keepOpt } from './screens.js';
 import { sheet, drawCharacter } from './character.js';
@@ -98,7 +98,7 @@ function drawLost(G) {
 function drawDone(G) {
   const S = G.S, L = endingPages(S), last = page >= L.length; if (counted !== S) { counted = S; page = 0; if (!S.counted) { G.act(q => { q.counted = 1; }); opt.done++; keepOpt(); } } wash(); big(W / 2, 20, ENDINGS[endingOf(S)].n, '#ffd860', 3);
   if (!last) { wrap(L[page], 380).forEach((l, i) => mid(W / 2, 76 + i * 13, l)); for (let i = 0; i <= L.length; i++) rect(W / 2 - L.length * 5 + i * 10, 208, 4, 4, i === page ? GOLD : '#4a4058'); wideButton(W / 2 - 55, 222, 110, 'Go on', () => { SFX.tick(); page++; }); return; }
-  S.party.forEach((m, i) => { const x = W / 2 + (i - (S.party.length - 1) / 2) * 104, q = sprite(m.id, palOf(m.id)); g.drawImage(q, x - q.width * 1.5, 150 - q.height * 3, q.width * 3, q.height * 3); mid(x, 156, m.name, OR); mid(x, 167, `${CLASSES[m.cls].name}${isPair(m.cls) ? '' : ', level'} ${m.level}`, DIM); });
+  S.party.forEach((m, i) => { const x = W / 2 + (i - (S.party.length - 1) / 2) * 104, q = sprite(m.id, palOf(m.id)); enlarged(q, Math.round(x - q.width * 1.5), 150 - q.height * 3, 3); mid(x, 156, m.name, OR); mid(x, 167, `${CLASSES[m.cls].name}${isPair(m.cls) ? '' : ', level'} ${m.level}`, DIM); });
   mid(W / 2, 190, `Fights won: ${S.tally.fights}   Enemies destroyed: ${S.tally.foes}   Times somebody fell: ${S.tally.fell}`, DIM); mid(W / 2, 204, 'Every new game has a different abbey under it, and there is more than one way to end it.', DIM); wideButton(W / 2 - 55, 222, 110, 'Back to the title', () => { page = 0; G.forget(); });
 }
 function drawCamp(G) { wash(); head(G, 'A place to rest', 'A dry corner, and enough wood for one fire. Choose one.'); const L = { rest: ['camp', '#ff8a28'], pray: ['bless', '#ffe9a0'], study: ['ember', '#8fb4ff'] }; cards(Object.entries(Saga.CAMP).map(([k, o]) => ({ t: o.n, d: o.d, icon: L[k][0], glow: L[k][1], f: () => { SFX.heal(); G.act(q => Saga.camp(q, k)); G.halls(); } })), 52, 124); party(G); }

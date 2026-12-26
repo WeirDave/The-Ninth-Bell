@@ -9,7 +9,7 @@ const sheet = () => {
 };
 const main = sheet();
 globalThis.document = { getElementById: () => main, createElement: sheet }; globalThis.matchMedia = () => ({ matches: false });
-const { lit, picture } = await import('../pixel/shade.js'), { FOLK, folk, portrait, hasFace } = await import('../pixel/talk.js'), { PAL, SPR, ICON } = await import('../pixel/art.js'), { PEOPLE } = await import('../pixel/art-people.js'), { HANDS } = await import('../pixel/art-weapons.js');
+const { lit, picture, finer } = await import('../pixel/shade.js'), { FOLK, folk, portrait, hasFace } = await import('../pixel/talk.js'), { PAL, SPR, ICON } = await import('../pixel/art.js'), { PEOPLE } = await import('../pixel/art-people.js'), { HANDS } = await import('../pixel/art-weapons.js');
 
 test('a patch of one colour is lighter towards the upper left than towards the lower right, and eyes stay as they are', () => {
   const { out } = lit(['rrrr', 'rxrr', 'rrrr', 'rrrr'], { r: '808080', x: '1a1420' }), at = (i, j) => out.find(q => q[0] === i && q[1] === j)?.[2], v = c => parseInt(c.slice(3, 5), 16);
@@ -21,6 +21,16 @@ test('a patch of one colour is lighter towards the upper left than towards the l
 test('a picture that is turned round is the same picture', () => {
   const R = ['rg.', 'rrg'], P = { r: 'c83a3a', g: '4f9a54' }, a = picture(R, P), b = picture(R, P, { flip: true });
   assert.equal(a.dots.size, b.dots.size); for (const [k, c] of a.dots) { const [x, y] = k.split(','); assert.equal(b.dots.get(a.width - 1 - x + ',' + y), c); }
+});
+
+test('somebody who is shown larger is drawn with finer edges, a thin outline and the same eyes', () => {
+  const R = ['.rr.', 'rrrr', 'rxrx', 'rrrr'];
+  for (const k of [2, 3]) {
+    const F = finer(R, k); assert.equal(F.length, 4 * k); assert.ok(F.every(r => r.length === 4 * k)); assert.equal(F.join('').split('x').length - 1, 2 * k * k, 'the eyes stay square');
+    assert.equal(F[0][k], '.', 'the corner is cut'); assert.equal(F[0][2 * k - 1], 'r'); assert.equal(F[k - 1][k - 1], 'r', 'the step at the shoulder is filled'); assert.equal(F[0][0], '.');
+    const c = picture(R, { r: 'c83a3a', x: '1a1420' }).large(k); assert.equal(c.width, 4 * k + 2); assert.equal(c.height, 4 * k + 2);
+  }
+  const c = picture(R, { r: 'c83a3a', x: '1a1420' }); assert.equal(c.large(1), c); assert.equal(c.large(3), c.large(3), 'it is painted once');
 });
 
 test('everybody who lives in Vessen has a picture with even rows, eyes, and a colour for every letter', () => {
