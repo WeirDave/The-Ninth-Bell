@@ -157,7 +157,7 @@ const SIGNS = {
   book: ['..........', '.www..www.', 'wwwwwwwwww', 'wMMwMwMMww', 'wwwwMwwwww', 'wMMwMwMMww', 'wwwwMwwwww', '.rrrrrrrr.'],
 };
 
-// ---------- the six buildings, from left to right, and they fill the street. The gap after the school shows the way up to the abbey. Each is painted on a canvas of its own, so that it can be given a bright edge.
+// ---------- the six buildings, from left to right, and they fill the street. The gap after the school shows the churchyard, and the abbey on its hill. Each is painted on a canvas of its own, so that it can be given a bright edge.
 const BASE = 160;
 const HOUSES = {
   forge: { x: 1, w: 70, h: 78, tip: 90, name: 'Forge', pic: 'anvil', at: 28, board: 38, paint(p) {
@@ -256,7 +256,7 @@ const HOUSES = {
     p(21, 77, 20, 27, '#a08c98'); p(23, 75, 16, 2, '#a08c98'); door(p, 23, 78, 16, 26, '#5a3a4c');
     p(30, 83, 2, 9, '#f0c050'); p(28, 86, 6, 2, '#f0c050');
   } },
-  gate: { x: 408, w: 71, h: 88, tip: 78, name: 'Abbey', board: 27, paint(p, q) {
+  gate: { x: 408, w: 71, h: 88, tip: 78, name: 'Abbey Gate', board: 27, paint(p, q) {
     for (const x of [2, 50]) {
       stone(p, x, 18, 19, 70, '#6e6078', 7);
       for (let i = 0; i < 4; i++) { stone(p, x - 1 + i * 5, 10, 4, 8, '#7a6a82', 6); cap(p, x - 1 + i * 5, 11, 4, 3); }
@@ -280,23 +280,27 @@ const HOUSES = {
 /** The people whose work is out of doors. Everybody else is found in a building. */
 const PERSONS = {
   odile: { x: 270, y: 197, n: 'Odile Marrick', d: 'The reeve of Vessen. She sent for help, and can say what has happened.' },
-  edda: { x: 352, y: 198, n: 'Edda Harrow', d: 'The gravedigger. She has had to fill in the same graves four times.' },
+  edda: { x: 322, y: 184, n: 'Edda Harrow', d: 'The gravedigger. She has had to fill in the same graves four times.' },
 };
-const PLACES = {
+export const PLACES = {
   forge: { n: "Bastien's forge", d: 'Improve weapons and armour, or get another weapon.' },
   inn: { n: 'The inn', d: 'Hire people to come along, or sleep for a little gold, to have all spells, prayers and arrows again.' },
   shop: { n: "Pell's shop", d: 'Healing potions, camping gear, and things that others brought back. Pell also buys.' },
   school: { n: 'The schoolhouse', d: 'Perpetua Lisle keeps the burial book, knows the old stories, and teaches magic.' },
   chapel: { n: 'The chapel', d: 'Brother Anselm heals the wounded, and gives a blessing for the next fight.' },
   gate: { n: 'The abbey gate', d: 'The way up to the abbey, and down into the halls beneath it.' },
+  abbey: { n: 'The Abbey of Saint Orrin', d: 'The ringing comes from below it. Use the gate on the right.' },
+  yard: { n: 'The churchyard', d: 'Vessen buries its dead here. Edda Harrow looks after it.' },
 };
 
 // ---------- the view of the town
+/** The sign on the hill, laid out like the boards of the houses. */
+const SIGN = { x: 298, w: 36, name: 'Abbey', board: 107 };
 /** The abbey is drawn as if it stood at 290, and `EAST` moves it over the gap between the school and the chapel. `LOW` moves it down. */
 const EAST = 30, LOW = 13, hill = x => 132 + LOW - 62 * Math.exp(-(((x - 292 - EAST) / 58) ** 2)) - 14 * Math.exp(-(((x - 420) / 60) ** 2));
-/** The way from the gate up to the abbey door, back and forth over the hill. */
+/** The way from the gate up to the abbey door. It passes behind the chapel, and the right side of the hill is left to it, because the sign stands on the left. */
 const PATH = (() => {
-  const L = [[444, 158], [360, 154], [309, 146], [301, 141], [311, 134], [338, 126], [342, 121], [332, 115], [313, 108], [312, 103], [322, 98], [321, 90]],
+  const L = [[444, 158], [400, 150], [362, 141], [344, 133], [336, 126], [342, 118], [350, 112], [344, 106], [330, 102], [321, 97], [321, 90]],
     out = [];
   for (let i = 0; i < L.length - 1; i++) {
     const [a, b] = L[i], [c, d] = L[i + 1], n = Math.ceil(Math.hypot(c - a, d - b));
@@ -336,8 +340,11 @@ function paintAbbey(p0) {
   // the path from the gate to the abbey door
   for (const [i, [x, y]] of PATH.entries()) {
     const w = 7 - Math.round(i / PATH.length * 4), h = i < PATH.length * .7 ? 2 : 1;
-    p0(x - w / 2, y + h, w, 1, '#1a1230'); p0(x - w / 2, y, w, h, noise(i) > .4 ? '#4c3c5e' : '#645070');
+    p0(x - w / 2, y + h, w, 1, '#1a1230'); p0(x - w / 2, y, w, h, noise(i) > .4 ? '#5e4858' : '#7c6070'); if (i % 3 === 0) p0(x - w / 2 - 1, y, 1, 1, '#d8c4d8');
   }
+  // The sign says what stands up there. Without it the gate is the only thing with the name of the abbey on it.
+  for (const x of [303, 327]) { p0(x, 119, 2, 9, '#4a2e2c'); p0(x, 119, 1, 9, '#7a4c3c'); }
+  nameBoard((x, y, w, h, c) => p0(x + SIGN.x, y, w, h, c), SIGN);
   p = (x, y, w, h, c) => p0(x + EAST, y + LOW, w, h, c);
   const wall = '#4c3e62', lit = '#a86a6c', shade = '#2a2042', y0 = 73;
   // the tower with its eight bells
@@ -375,7 +382,7 @@ function tree(p, x, y, s, col) {
 }
 /** Small houses between the hills and the street. */
 function paintRow(p) {
-  for (const [x, w, h, c] of [[-8, 26, 30, '#3a2844'], [66, 30, 40, '#40294a'], [178, 26, 38, '#3c2846'], [284, 20, 27, '#38264a'], [338, 20, 28, '#38264a'],
+  for (const [x, w, h, c] of [[-8, 26, 30, '#3a2844'], [66, 30, 40, '#40294a'], [178, 26, 38, '#3c2846'],
     [398, 20, 26, '#34244a']]) {
     p(x, BASE - h + 10, w, h, c);
     for (let j = 0; j < 12; j++) p(x - 2 + (12 - j) * .8, BASE - h + j - 1, w + 4 - (12 - j) * 1.6, 1,
@@ -414,7 +421,7 @@ function paintStreet(p) {
   }
   for (let x = 0; x < W; x++) { const h = Math.round(drift(x / 13, 21) * 5); if (h) { p(x, BASE + 2 - h, 1, h + 1, '#a89ccc'); p(x, BASE + 2 - h, 1, 1, '#ded4ec'); } }
   // where somebody has walked from door to door
-  for (const [a, b, c, d] of [[36, 166, 90, 192], [118, 166, 140, 190], [215, 166, 200, 190], [264, 166, 256, 190], [376, 166, 350, 190], [444, 166, 444, 212], [130, 212, 30, 222], [330, 210, 470, 220]]) {
+  for (const [a, b, c, d] of [[36, 166, 90, 192], [118, 166, 140, 190], [215, 166, 200, 190], [264, 166, 256, 190], [322, 164, 322, 192], [376, 166, 366, 190], [444, 166, 444, 212], [130, 212, 30, 222], [330, 210, 470, 220]]) {
     const n = Math.floor(Math.hypot(c - a, d - b) / 7);
     for (let i = 0; i < n; i++) { const x = a + (c - a) * i / n, y = b + (d - b) * i / n + (i % 2) * 2; p(x, y, 2, 1, '#4a4272'); p(x, y + 1, 2, 1, '#cfc4e4'); }
   }
@@ -444,16 +451,21 @@ function board(p, x, y) {
     p(x + i, y - 24 + j, w, h, '#e8dcc0'); p(x + i + 1, y - 22 + j, w - 2, 1, '#8a7a70'); if (h > 5) p(x + i + 1, y - 20 + j, w - 3, 1, '#8a7a70');
   }
 }
-function graves(p) {
-  for (const [x, y] of [[372, 192], [387, 198], [402, 192], [417, 198], [463, 193]]) {
-    p(x - 2, y, 12, 2, '#1a1428'); p(x, y - 9, 8, 10, '#6c6078'); p(x + 1, y - 10, 6, 1, '#a08c98');
-    p(x, y - 9, 1, 10, '#a88088'); p(x + 3, y - 7, 2, 5, '#3a304a'); p(x + 2, y - 6, 4, 1, '#3a304a');
-    cap(p, x, y - 10, 8, 3); p(x - 3, y, 14, 2, '#c4b8dc'); p(x - 1, y - 1, 5, 1, SNOW);
+/** The churchyard beside the chapel: headstones in the snow, behind a low wall with an iron gate. It fills the gap between two houses, so that no grave lies in the street. */
+function churchyard(p) {
+  for (let x = 295; x < 346; x++) for (let y = 139 + Math.round(drift(x / 7, 5) * 3); y < BASE; y++) p(x, y, 1, 1, drift(x / 6, y / 3) > .45 ? '#b4a8d0' : drift(x / 6, y / 3) > .3 ? '#9488b8' : '#7a6ea4');
+  for (const [x, y, k] of [[300, 146, 0], [311, 143, 1], [323, 146, 0], [334, 143, 1], [305, 153, 1], [330, 153, 0], [339, 152, 0]]) {
+    p(x - 1, y, 9, 2, '#5a5084');
+    if (k) { p(x + 2, y - 10, 2, 11, '#6c6078'); p(x, y - 7, 6, 2, '#6c6078'); p(x + 2, y - 10, 1, 11, '#a88f9c'); p(x + 2, y - 11, 2, 1, SNOW_LIT); p(x, y - 8, 2, 1, SNOW); p(x + 4, y - 8, 2, 1, SNOW); }
+    else { p(x, y - 7, 6, 8, '#6c6078'); p(x + 1, y - 8, 4, 1, '#a08c98'); p(x, y - 7, 1, 8, '#a88f9c'); p(x + 2, y - 5, 2, 1, '#3a304a'); p(x + 2, y - 3, 3, 1, '#3a304a'); p(x, y - 9, 6, 2, SNOW_LIT); }
   }
+  for (const [x, w] of [[295, 18], [328, 18]]) { stone(p, x, 152, w, 9, '#6e6078', 6); cap(p, x, 152, w, 3); }
+  for (const x of [311, 327]) { stone(p, x, 147, 4, 14, '#7a6a82', 4); cap(p, x - 1, 147, 6, 3); }
+  for (let x = 316; x < 327; x += 2) p(x, 149 - (x === 320 || x === 322 ? 1 : 0), 1, 12, '#1c1628'); p(315, 151, 12, 1, '#2c2638'); p(315, 157, 12, 1, '#2c2638');
 }
 
 const scene = () => once('scene', W, 228, p => {
-  paintSky(p); paintAbbey(p); paintRow(p); paintStreet(p); graves(p); well(p, 316, 199); board(p, 230, 200); for (const [x, y] of LAMPS) lampPost(p, x, y);
+  paintSky(p); paintAbbey(p); paintRow(p); paintStreet(p); churchyard(p); well(p, 383, 206); board(p, 230, 200); for (const [x, y] of LAMPS) lampPost(p, x, y);
 });
 const houseOf = k => once('house' + k, HOUSES[k].w, HOUSES[k].h, (p, q) => { HOUSES[k].paint(p, q); nameBoard(p, HOUSES[k]); });
 /** A house with the name on its board. */
@@ -574,8 +586,10 @@ export function openPlace(k = null) { place = k; picked = null; sent = null; arm
 function atDoor(k) { const h = HOUSES[k]; if (h.who) stand(folk(h.who), h.x + h.w / 2, BASE - (Math.sin(ui.now / 900) > .3 ? 1 : 0)); }
 
 /** The town with nobody to speak to, for the title and the opening. */
+export /** The letters of the sign on the hill. The pictures hold no letters, as on the boards of the houses. */
+const signText = () => text(SIGN.x + boardOf(SIGN).text, SIGN.board + 3, SIGN.name, '#ffe9b8');
 export function drawView(t = ui.now, S = null) {
-  g.drawImage(scene(), 0, 0); backLife(t); for (const k in HOUSES) drawHouse(k); frontLife(t, S);
+  g.drawImage(scene(), 0, 0); backLife(t); signText(); for (const k in HOUSES) drawHouse(k); frontLife(t, S);
 }
 
 /** The town, or the place in it that is open. */
@@ -583,15 +597,17 @@ export function drawTown(G) {
   const S = G.S; if (S.visit !== S.made) { openPlace(); G.act(q => Shop.settle(q)); }
   if (place) { INSIDE[place](G); return; }
   const t = ui.now, next = Shop.advice(S), hot = ui.tip?.place;
-  g.drawImage(scene(), 0, 0); backLife(t);
+  g.drawImage(scene(), 0, 0); backLife(t); signText();
   for (const k in HOUSES) {
     const h = HOUSES[k], y = BASE - h.h, C = houseOf(k);
-    if (hot === k) edge(k, C, h.x, y, '#ffffff', 1);
+    if (hot === k || (hot === 'abbey' && k === 'gate')) edge(k, C, h.x, y, '#ffffff', 1);
     else if (next.place === k) edge(k, C, h.x, y, GOLD, .5 + .4 * Math.sin(t / 260)); drawHouse(k); atDoor(k);
   }
   frontLife(t, S);
   // The lantern by the door of the inn burns as soon as one in the abbey does, and it is where the party arrives.
   if (Shop.levelsOpen(S).some(d => litOn(S, d))) { rect(101, 144, 3, 24, INK); rect(102, 145, 1, 22, '#8a6a40'); rect(99, 167, 7, 2, INK); icon('map_lit', 96, 133); glow(102, 140, 34, '#ff9a30', .55 + .08 * Math.sin(t / 170)); }
+  // The abbey itself leads to its gate, and the churchyard to Edda. Both come before the houses, which stand in front of them.
+  button(280, 29, 88, 100, () => enter(G, 'gate'), { place: 'abbey' }); button(296, 132, 49, 29, () => speak(G, 'edda'), { place: 'yard' });
   for (const k in HOUSES) { const h = HOUSES[k]; button(h.x, BASE - h.h, h.w, h.h + 3, () => enter(G, k), { place: k }); }
   // everybody in the street, from the back to the front
   const L = walkers(t); for (const k in PERSONS) { const o = PERSONS[k]; L.push({ y: o.y, draw: () => person(G, k, o, hot === k, next.place === k) }); }

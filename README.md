@@ -17,8 +17,8 @@ The 3D version, which was the whole game up to version 1.5.0, is still included.
 - **The chapel.** Healing and blessings.
 - **Pell's shop.** Healing potions, camping gear, and finds to buy and sell.
 - **The schoolhouse.** Perpetua Lisle, the schoolmistress, knows the old stories and can find a name in the old books. For 30 gold she gives a party with a mage a lesson, once before each fight, and every spell can then be cast one more time in that fight. She stands in the open door, and a click on the school starts the conversation.
-- **On the green.** Odile Marrick, the reeve, stands by the notice board and the well. Edda Harrow, the gravedigger, works beside the graves.
-- **The abbey gate.** Leads down, to any level that has been reached before, by the stairs or to a lantern that is lit.
+- **In the street.** Odile Marrick, the reeve, stands by the notice board. Edda Harrow, the gravedigger, stands in front of the churchyard, between the school and the chapel. The abbey is the large building on the hill behind it.
+- **The abbey gate.** The arch at the right-hand end of the street, with "Abbey Gate" on its board. It leads down, to any level that has been reached before, by the stairs or to a lantern that is lit.
 
 Joss, Bastien, Pell and Brother Anselm can be spoken to inside, and Odile Marrick and Edda Harrow in the street. Each conversation shows the place where it is held.
 
