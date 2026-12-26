@@ -255,8 +255,9 @@ export const ICON = {
   ember: '......p....../.....pp....../.....pfp...../....pffp.p.../...pfFfpp..../...pfFFfp..../..pfFwFffp.../..pfFwwFfp.../..pfFwwFfp.../...pfFFfp..../....pppp...../.....ss....../....sSS......',
   missile: '............./.bbbbbbbaaw../............./............./...bbbbbbbaaw/............./............./.bbbbbbbaaw../............./............./............./............./.............',
   sleep: '.....vv....../...vVV......./..vVV...VVVV./..vVV.....V../.vVV.....V.../.vVV....VVVV./.vVV........./..vVV......../..vVVV....v../...vVVVVVv.../.....vvv...../............./.............',
-  grease: '......Q....../......Q....../.....QqQ...../.....QqQ...../....QqqqQ..../....QqqqQ..../.....QQQ...../............./..QQQQQQQ..../.QqqqqqqqQQ../QqqQqqqqqqqQ./.QQqqqqqqQQ../...QQQQQQ....',
-  web: 'w.....w.....w/.w....w....w./..w.wwwww.w../...w..w..w.../..w.wwwww.w../..w.w.w.w.w../wwwwwwwwwwwww/..w.w.w.w.w../..w.wwwww.w../...w..w..w.../..w.wwwww.w../.w....w....w./w.....w.....w',
+  // The oil is as dark as the button, so the pale outline is what makes the drop visible.
+  grease: '......n....../......n....../.....nxn...../.....nxn...../....nxxxn..../...nxxxxxn.../..nxxxxxxxn../..nxwxxxxxn../..nxwxxxxxn../..nxwwxxxkn../..nxxxxxkkn../...nxxxxxn.../....nnnnn....',
+  web: 'wwwwwwwwwwwww/ww.n...n...n./w.wn..n...n../wnnw.n...n.../w...wn..n..../w..nnwn.n..../w.n..nw.n..../wn.....wn..../w...nnnnwn.../w..n....nw.../w.n.......w../wn.........../w............',
   mirror: '............./.....VV....../.aa..VV..aa../.aa.....aa.../....VVVV...../aaa.VVVV.aaa./aaa.VVVV.aaa./aaa.VVVV.aaa./aaa.VVVV.aaa./....VVVV...../............./............./.............',
   haste: '............./..y...y...y../..yy..yy..yy./...yy..yy..yy/....yy..yy..y/....yy..yy..y/...yy..yy..yy/..yy..yy..yy./..y...y...y../............./............./............./.............',
   bolt: '.......aaaw../......aaw..../.....aaw...../....aaw....../...aaaaaaw.../......aaw..../.....aaw...../....aaw....../...aaw......./...aw......../..aw........./..w........../.............',

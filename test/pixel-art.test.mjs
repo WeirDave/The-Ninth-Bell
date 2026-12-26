@@ -9,7 +9,7 @@ const sheet = () => {
 };
 const main = sheet();
 globalThis.document = { getElementById: () => main, createElement: sheet }; globalThis.matchMedia = () => ({ matches: false });
-const { lit, picture } = await import('../pixel/shade.js'), { FOLK, folk, portrait, hasFace } = await import('../pixel/talk.js'), { PAL, SPR } = await import('../pixel/art.js'), { PEOPLE } = await import('../pixel/art-people.js'), { HANDS } = await import('../pixel/art-weapons.js');
+const { lit, picture } = await import('../pixel/shade.js'), { FOLK, folk, portrait, hasFace } = await import('../pixel/talk.js'), { PAL, SPR, ICON } = await import('../pixel/art.js'), { PEOPLE } = await import('../pixel/art-people.js'), { HANDS } = await import('../pixel/art-weapons.js');
 
 test('a patch of one colour is lighter towards the upper left than towards the lower right, and eyes stay as they are', () => {
   const { out } = lit(['rrrr', 'rxrr', 'rrrr', 'rrrr'], { r: '808080', x: '1a1420' }), at = (i, j) => out.find(q => q[0] === i && q[1] === j)?.[2], v = c => parseInt(c.slice(3, 5), 16);
@@ -48,4 +48,9 @@ test('whatever somebody carries is in a hand, and nothing is left behind of what
     // Beyond the hand there is nothing but the weapon, so all of that has to be named in `cut`.
     R.forEach((r, j) => [...r].forEach((c, i) => { if (i <= x || 'sS.'.includes(c) || k === 'corvin' || k === 'orb') return; assert.ok(cut.some(([a, b, t, u, L]) => i >= a && i <= b && j >= t && j <= u && L.includes(c)), `${k}: ${c} is left at ${i},${j}`); }));
   }
+});
+
+test('every button picture is thirteen squares across and down, and grease is a dark drop with a pale outline', () => {
+  for (const [k, s] of Object.entries(ICON)) { const R = s.split('/'); assert.equal(R.length, 13, k); assert.ok(R.every(r => r.length === 13), k); assert.ok([...s].every(c => './'.includes(c) || PAL[c]), k); }
+  const R = ICON.grease.split('/'); assert.ok(ICON.grease.split('x').length > 30, 'black oil'); for (const r of R) assert.match(r, /^\.*n(.*n)?\.*$/, 'the outline is closed on both sides');
 });
