@@ -10,6 +10,7 @@ import { finer } from './shade.js';
 import { NOTES } from './story.js';
 import { BEHIND, DEPTH, BODY, TIMES, endOf, facesOf, heapOf, liftAt, stateAt } from './chest.js';
 import { emblem } from './icons.js';
+import { airOn, drawMist, mist } from './mist.js';
 
 export const VW = W, VH = 227;
 const FOC = 300, NEAR = .04, FAR = 24, EYE = .62, STEP = .24, RADIUS = .22, HALLTOP = 1.25, ROOMTOP = 2.1, DOORTOP = 1.05;
@@ -27,12 +28,6 @@ const MOOD = {
   undercroft: { amb: [.24, .25, .43], lamp: [.98, .58, .27], dusk: [.5, .55, .9] },
   ossuary: { amb: [.29, .37, .41], lamp: [.95, .68, .34], dusk: [.98, .58, .27] },
   foundry: { amb: [.38, .28, .31], lamp: [1.15, .5, .17], dusk: [.6, .8, .75] },
-};
-/** The air of each area: its colour, how high it lies and how far it reaches from there, how thick it is, and how much of it hangs everywhere. The crypts are damp, the ossuary is full of pale dust, and in the foundry smoke gathers under the ceiling. */
-const AIR = {
-  undercroft: { tint: [104, 124, 168], at: 0, far: .8, thick: .9, haze: .3 },
-  ossuary: { tint: [156, 160, 138], at: .1, far: 1.3, thick: .7, haze: .42 },
-  foundry: { tint: [150, 96, 70], at: 1.35, far: 1.1, thick: .85, haze: .34 },
 };
 const VIOLET = [.5, .2, .95], COLD = [.25, .75, .7];
 export const hasBell = room => !room.cleared && Object.values(room.floor?.props || {}).includes('bell');
@@ -276,7 +271,7 @@ let near = null, inRoom = -1, field = null, fieldKey = '', lastLook = -1, showMa
  * order of its pack. It must give the same answer every time, and should be what the fight will use. `o.thief` says whether somebody can work on a trap.
  */
 export function enterWalk(level, pos, o = {}) {
-  if (D?.level !== level || D.count !== (level.things || []).length || D.rev !== (level.rev || 0)) D = dress(level); thief = !!o.thief; kindles = !!o.kindles; square = -1;
+  if (D?.level !== level) { mist.tired = false; slow = seenFrames = 0; } if (D?.level !== level || D.count !== (level.things || []).length || D.rev !== (level.rev || 0)) D = dress(level); thief = !!o.thief; kindles = !!o.kindles; square = -1;
   const p = pos || level.start; Object.assign(me, { x: p.x, y: p.y, a: p.a || 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0, gaze: 0, up: 0, vu: 0 }); watch = null;
   // Whole numbers mean a square, and people stand in the middle of squares.
   if (Number.isInteger(me.x) && Number.isInteger(me.y)) { me.x += .5; me.y += .5; }
@@ -361,6 +356,14 @@ export function bellSide() {
   if (!D) return 0; const F = bells(); let c = cellOf(D, me.x, me.y); if (F[c] > 1e8) return 0;
   for (let k = 0; k < 4; k++) for (const [a, b] of DIRS) { const n = c + b * D.w + a; if (F[n] < F[c]) { c = n; break; } }
   const x = c % D.w + .5 - me.x, y = Math.floor(c / D.w) + .5 - me.y, d = Math.hypot(x, y) || 1; return (Math.cos(me.a) * y - Math.sin(me.a) * x) / d;
+}
+
+/** The last level of the abbey, where the ninth bell hangs. */
+const LAST = 6;
+/** The way to the bell from where the party stands, through the halls, as [x, y, how near]. */
+function toBell() {
+  const F = bells(); let c = cellOf(D, me.x, me.y); for (let k = 0; k < 4; k++) for (const [a, b] of DIRS) { const n = c + b * D.w + a; if (F[n] < F[c]) { c = n; break; } }
+  const x = c % D.w + .5 - me.x, y = Math.floor(c / D.w) + .5 - me.y, d = Math.hypot(x, y) || 1; return [x / d, y / d, bellNear()];
 }
 
 /** Marks what can be seen from here on the map. Walls are not kept, because the map can work them out. */
@@ -642,6 +645,13 @@ function moss(P, r, n, c = rgb('4f6a4a')) {
     const u = r() * 64, top = 3 + r() * r() * 34; for (let v = 0; v < top; v += .5) if (r() < .66) { const t = v / top; P.px(u + (r() * 3 - 1.5) * (1 - t * .6), v, c, (.62 + r() * .34) * (r() < .1 ? 1.4 : 1)); }
   } });
 }
+/** Water that has run down from the joints for years: dark streaks with a wet edge that catches the light. It has numbers of its own, so that the other stones stay as they are. */
+function damp(P, seed, n) {
+  const r = rng(seed); return P.small(() => { for (let k = 0; k < n; k++) {
+    let u = r() * 64; const top = 50 + r() * 80, end = r() * 24, w = 1 + r() * 3.5;
+    for (let v = top; v > end; v -= .5) { const t = (top - v) / (top - end), half = w * (.35 + t * .65); for (let i = -half; i <= half; i += .5) P.mul(u + i, v, i > half - .6 ? 1.3 : .66 + .12 * Math.abs(i) / half); if (r() < .16) u += r() < .5 ? .5 : -.5; }
+  } });
+}
 /** The back of an opening: stones in the dark, darkest at the top, where the light of a torch does not reach. */
 const hollow = (P, u, v, c, up) => P.deep(DEEP, () => P.px(u, v, c, (.4 - .2 * up) * (v % 12 < 1 || (u + (Math.floor(v / 12) % 2) * 9) % 18 < 1 ? .6 : 1)));
 /** An opening with a round top: dressed stone round it, and a hollow with whatever `fill` puts in the middle of it. */
@@ -668,7 +678,7 @@ const HEAT = ['fff0a0', 'ffb03a', 'f0641e', '8a2a1c'].map(rgb);
 function wallsOf(area) {
   const r = rng(area.length * 99 + 5), base = brickOf[area], L = [], plain = () => bricks(r, base, area === 'foundry' ? 21 : 32, area === 'foundry' ? 9 : 14);
   if (area === 'undercroft') {
-    let P = plain(); moss(P, r, 10); L.push(P); P = plain(); cracks(P, r, 3); moss(P, r, 26); L.push(P); P = plain(); cracks(P, r, 1); L.push(P);
+    let P = plain(); moss(P, r, 10); L.push(damp(P, 61, 3)); P = plain(); cracks(P, r, 3); moss(P, r, 26); L.push(damp(P, 62, 5)); P = plain(); cracks(P, r, 1); L.push(damp(P, 63, 4));
     P = plain(); niche(P, 14, 36, 26, 40, '8a8290', () => { P.skull(25, 26); P.skull(37.5, 26, .85, true); P.deep(.07, () => longBone(P, 16, 27, 13, .9), .04); }); L.push(P);
     P = plain(); // two shelves with the dead on them
     for (const v0 of [12, 46]) {
@@ -925,7 +935,7 @@ function foeOf(kind, flip) {
 
 // ---------- the picture
 /** How many points of the picture lie on one dot of the screen's measure: two, or one on a computer that is too slow for that (see `drawWalk`). */
-let misty = true, plain = false, detail = FINE, PW = VW * detail, PH = VH * detail, PF = FOC * detail;
+let plain = false, detail = FINE, PW = VW * detail, PH = VH * detail, PF = FOC * detail;
 let img = null, out = null, zb = null, LW = 0, LH = 0, LR, LG, LB, vis = null, visNow = 0, hor = PH / 2, ex = 0, ey = 0, ez = EYE, ca = 1, sa = 0,
   SR = 0, SG = 0, SB = 0;
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => .12 + v / 16 * .8), FT = 8, FN = FAR * FT + 2,
@@ -1309,7 +1319,6 @@ function people() {
     if (S.t.k === 'event') for (const q of [-.14, 0, .14]) {
       const a = S.dx ? 0 : q, b = S.dx ? q : 0; board(u ? STUB : CANDLE, S.x + a, S.y + b, .31, q ? .022 : .028, { bias: .1, bright: .75 });
     }
-    if (S.wire && !u) wire(S);
     if (S.on === 'table') {
       const [p, q] = S.side, m = -.055, n = .13; board(u ? PAPER : PAGE, S.x + p * m, S.y + q * m, .42, u ? .02 : .022, { bias: .08, bright: u ? 1 : 1.4 });
       board(u ? STUB : CANDLE, S.x + p * n, S.y + q * n, .42, .02, { bias: .08, bright: .75 });
@@ -1321,38 +1330,6 @@ function people() {
       if (!seen(c)) return; const P = foeOf(kind, hash(i, n, 3) < .5); board(P, x, y, D.floor[c] - .03, .033, { bias: .3 }); });
   });
   if (eyes && (eyes.t % 1.7) > .14) board(GAZE, eyes.x, eyes.y, .52, .022);
-}
-const PUFF = 256, SOFT = 32; let puffs = null, hazes = null;
-/** Clouds that join on to themselves at the edges: `SOFT` points to a square of the level. */
-function cloudsOf() {
-  const d = new Float32Array(PUFF * PUFF);
-  for (const [n, m] of [[8, .5], [16, .3], [32, .2]]) {
-    const s = PUFF / n, at = (x, y) => hash(x % n, y % n, 90 + n), ease = v => v * v * (3 - 2 * v);
-    for (let y = 0; y < PUFF; y++) for (let x = 0; x < PUFF; x++) {
-      const i = x / s | 0, j = y / s | 0, p = ease(x / s - i), q = ease(y / s - j);
-      d[y * PUFF + x] += m * ((at(i, j) * (1 - p) + at(i + 1, j) * p) * (1 - q) + (at(i, j + 1) * (1 - p) + at(i + 1, j + 1) * p) * q);
-    }
-  }
-  return d;
-}
-/** Mist over everything that has been painted, by how far away it is and how high it lies. It drifts, and takes on the light of the torches near it. */
-function mist() {
-  const A = AIR[D.level.area] || AIR.undercroft, [r, g0, b] = A.tint, m = PUFF - 1, a = clock / 1000; puffs ||= cloudsOf(); hazes ||= new Float32Array(FN);
-  for (let i = 0; i < FN; i++) hazes[i] = 1 - Math.exp(-i / FT / 5);
-  const x1 = a * 3.1, y1 = a * 1.3, x2 = 90 - a * 1.9 + 4096, y2 = 40 + a * 2.3;
-  for (let y = 0, o = 0; y < PH; y++) {
-    const up = (hor - y - .5) / PF;
-    for (let c = 0; c < PW; c++, o++) {
-      const t = zb[o]; if (t < .5 || t >= FAR) continue; const k = t * FT | 0, h = hazes[k], z = ez + up * t, low = 1 - Math.abs(z - A.at) / A.far; let v = h * A.haze;
-      const s = (c + .5 - PW / 2) / PF, X = ex + (ca - sa * s) * t, Y = ey + (sa + ca * s) * t;
-      if (low > 0) { const u = X * SOFT, w = Y * SOFT, p = puffs[((w + y1) & m) * PUFF + ((u + x1) & m)] * puffs[((w * .6 + y2) & m) * PUFF + ((u * .6 + x2) & m)];
-        const q = (p - .1) * 3.4; if (q > 0) v += (q > 1 ? 1 : q) * low * A.thick * (h * 1.6 > 1 ? 1 : h * 1.6); }
-      const q = (v * 24 + pay[(y & 3) << 2 | c & 3] | 0) / 24; if (q <= 0) continue;
-      const i = (Y * LT | 0) * LW + (X * LT | 0), n = fogR[k] * .55 + .3, d = out[o], e = 1 - q, f = fogL[k],
-        R = r * (n + LR[i] * f), G = g0 * (n + LG[i] * f), B = b * (n + LB[i] * f);
-      out[o] = (0xff000000 | (d >>> 16 & 255) * e + (B > 255 ? 255 : B) * q << 16 | (d >>> 8 & 255) * e + (G > 255 ? 255 : G) * q << 8 | (d & 255) * e + (R > 255 ? 255 : R) * q) >>> 0;
-    }
-  }
 }
 function air() {
   for (const t of D.torches) if (vis[t.i] === visNow) halo(t.x, t.y, .8, .75, D.mood.lamp, .3 * flick(t.ph));
@@ -1385,6 +1362,12 @@ const handAt = () => {
   return [340 + Math.round(Math.sin(me.bob * 3.7) * 5 * s - me.va * 3),
     VH - 46 + Math.round(Math.abs(Math.cos(me.bob * 3.7)) * 5 * s + Math.max(0, me.vu) * 3 + Math.sin(clock / 900))];
 };
+/** The mist, dust or soot of this level. A wire is drawn after it, so that nothing hides one. */
+function misty() {
+  if (!airOn()) return; const last = D.level.depth === LAST && bellNear() > 0, faint = [];
+  for (const S of D.spots) if (S.wire && !S.t.found && !S.t.used) { const how = clamp((FAINT - Math.hypot(S.x - ex, S.y - ey)) / 1.6, 0, 1); if (how) faint.push([S.x, S.y, how]); }
+  drawMist({ D, out, zb, PW, PH, PF, detail, hor, ex, ey, ez, ca, sa, LR, LG, LB, LW, LH, LT, fogL, fogR, fogG, fogB, FT, pay, clock, faint, bell: last ? toBell() : null, seen: L => vis[cellOf(D, L.x, L.y)] === visNow });
+}
 /** Draws the halls into the picture, without anything written over them. Exported to measure what it costs. */
 export function paint() {
   if (!D) return; if (!img) { img = new ImageData(PW, PH); out = new Uint32Array(img.data.buffer); zb = new Float32Array(PW * PH); }
@@ -1409,7 +1392,8 @@ export function paint() {
     block(S, T);
   }
   for (const C of D.chests) if (seen(C.i)) chest(C);
-  people(); if (misty) mist(); air(); const [x, y] = handAt(); bloom((x + 22) * detail, (y - 10) * detail, 64 * detail, [1, .55, .22], .3 * flick(7), 0); return img;
+  people(); misty(); for (const S of D.spots) if (S.wire && !S.t.used && seen(S.i)) wire(S);
+  air(); const [x, y] = handAt(); bloom((x + 22) * detail, (y - 10) * detail, 64 * detail, [1, .55, .22], .3 * flick(7), 0); return img;
 }
 /** What was painted at a point of the picture, as a place in the level. */
 function pointAt(x, y) {
@@ -1458,15 +1442,16 @@ function small(M) {
 /** Whether the large map is open: nothing else should be written over it. */
 export const mapShown = () => showMap;
 let screen = null, slow = 0, seenFrames = 0;
-/** A picture with all its points takes four times as long as one with a point for each dot of the screen. Where that is too long to walk smoothly, the rows of bones become flat first, as they take the longest, and then there are fewer points for the rest of the visit. */
+/** A picture with all its points takes four times as long as one with a point for each dot of the screen. Where that is too long to walk smoothly, the rows of bones become flat first, as they take the longest, then the mist goes, and then there are fewer points for the rest of the visit. */
 export function pace(ms) {
-  // The first pictures also paint the walls, which happens only once.
-  if (detail === 1 || ++seenFrames < 12) return; slow = slow * .95 + ms * .05; if (seenFrames <= 60 || slow <= 15) return;
-  if (plain) sharpness(1); else { plain = true; slow = seenFrames = 0; }
+  // The first pictures also paint the walls, which happens only once. One picture that takes very long says nothing about the computer, so it counts for no more than 30.
+  if (detail === 1 || ++seenFrames < 12) return; slow = slow * .95 + Math.min(ms, 30) * .05;
+  // The mist costs only a few milliseconds, so it stays until the walk is clearly not smooth. With the same limit as the rest it was gone after a few seconds on a computer that was busy with something else.
+  const air = plain && airOn(); if (seenFrames <= (air ? 150 : 60) || slow <= (air ? 20 : 15)) return;
+  if (!plain) plain = true; else if (air) mist.tired = true; else { sharpness(1); return; } slow = seenFrames = 0;
 }
 export function sharpness(n) { plain = false; detail = n; PW = VW * n; PH = VH * n; PF = FOC * n; img = null; slow = seenFrames = 0; }
-export function drawWalk(damp = true) {
-  misty = damp;
+export function drawWalk() {
   if (!D) return; const from = performance.now(); paint(); if (screen?.width !== PW) screen = canvas(PW, PH);
   screen.getContext('2d').putImageData(img, 0, 0); g.drawImage(screen, 0, 0, VW, VH); pace(performance.now() - from);
   if (!corner) {

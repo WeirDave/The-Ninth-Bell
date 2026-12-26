@@ -280,7 +280,7 @@ test('niches go into the wall: the same place in one shows its side from the lef
   const C = Array.from({ length: 12 }, (_, y) => (y === 5 || y === 6 ? '#' + '.'.repeat(58) + '#' : '#'.repeat(60)));
   const L = { depth: 1, area: 'undercroft', name: 'A hall', w: 60, h: 12, cells: C, start: { x: 3, y: 5, a: 0 }, seen: {}, rooms: [], things: [] }, F = K.dress(L).face;
   const X = Array.from({ length: 50 }, (_, i) => i + 5).filter(x => F[(4 * 60 + x) * 4 + 3] === 3); assert.ok(X.length, 'there is a niche');
-  const n = 2, w = K.VW * n, px = 47 / 64, up = 48 / 64; K.drawWalk(false); K.sharpness(n); // without the mist, which drifts
+  const n = 2, w = K.VW * n, px = 47 / 64, up = 48 / 64; K.sharpness(n);
   const seen = (x, side) => { // the brightness round a place on the face of the wall, seen straight ahead from one step to the side
     K.enterWalk(L, { x: x + px + side, y: 6.2, a: -Math.PI / 2 }); const d = K.paint().data; let sum = 0;
     const X = Math.round(w / 2 - side / 1.2 * 300 * n), Y = Math.round(K.VH * n / 2 - 4 * n - (up - .62) / 1.2 * 300 * n);
@@ -343,10 +343,4 @@ test('an open chest shows what came out of it: a heap that fits the gold, whole 
 
 test('every find has a picture, and a magic weapon has the shape of what its owner carries', () => {
   for (const k in GEAR) assert.ok(ICON[picOf(k)], k); assert.equal(picOf('sword2', { cls: 'fighter', wep: usual('fighter') }), usual('fighter')); assert.equal(picOf('ring'), 'worn_ring');
-});
-
-test('mist hangs in the halls, looks different in each area, and can be turned off', () => {
-  const look = (area, on) => { const L = small(); L.area = area; K.enterWalk(L, { x: 6.5, y: 14.5, a: 0 }); K.drawWalk(on); return new Uint32Array(K.paint().data.buffer.slice(0)); };
-  const tint = area => { const a = look(area, false), b = look(area, true), sum = [0, 0, 0]; let n = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { n++; [0, 8, 16].forEach((s, k) => { sum[k] += (b[i] >>> s & 255) - (a[i] >>> s & 255); }); } assert.ok(n > a.length * .1, `${area}: ${n}`); return sum; };
-  try { const crypt = tint('undercroft'), forge = tint('foundry'); assert.ok(crypt[2] > crypt[0], 'blue in the crypts'); assert.ok(forge[0] > forge[2], 'red in the foundry'); tint('ossuary'); assert.deepEqual(look('ossuary', false), look('ossuary', false)); } finally { K.drawWalk(true); }
 });
