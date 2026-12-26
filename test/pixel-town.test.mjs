@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GEAR, about, nameOf, rng } from '../pixel/rules.js';
 import { TALENTS, TREE } from '../pixel/talents.js';
-import { CHOICE, armsOf, kitOf } from '../pixel/weapons.js';
+import { CHOICE, RARE, armsOf, kitOf } from '../pixel/weapons.js';
 import { makeMember, rollFor, CLASSES, LEANINGS, leaningOf } from '../pixel/party.js';
 import { newGame, restock, toTown, load } from '../pixel/saga.js';
 import { TALK, EVENTS, BOSS, talkOf, optionsOf, textOf, GOALS } from '../pixel/story.js';
@@ -180,7 +180,7 @@ test('every place in town can be drawn, pointed at and clicked, and no words lea
 });
 
 test('what every weapon does fits the panel in a fight and the wall of the forge', () => {
-  for (const cls of Object.keys(CHOICE)) for (const w of CHOICE[cls]) {
+  for (const cls of Object.keys(CHOICE)) for (const w of [...CHOICE[cls], ...RARE[cls]]) {
     const u = { name: 'Bartholomew', cls, arms: armsOf(cls, w), plus: 7, tal: [] }, tal = TREE[cls].flat().filter(t => TALENTS[t].says);
     for (const t of [[], ...tal.map(q => [q])]) for (const k of [...kitOf(cls, w), 'whirl', 'pin', 'volley'].filter(q => !['whirl'].includes(q) || u.arms.near).filter(q => !['pin', 'volley'].includes(q) || u.arms.far)) {
       const s = about({ ...u, tal: t }, k); assert.ok(wrap(s, 103).length <= 4, `${cls} ${w} ${t}: ${s}`); assert.ok(wrap(nameOf(u, k), 103).length === 1);
@@ -189,10 +189,15 @@ test('what every weapon does fits the panel in a fight and the wall of the forge
   over.length = 0;
   for (const cls of Object.keys(CHOICE)) for (const w of CHOICE[cls]) {
     const S = game(cls), G = stageOf(S); S.party[0].name = 'Bartholomew'; openPlace('forge'); frame(G, () => drawTown(G));
-    const shown = () => ui.hot.filter(b => b.w === 112 && b.h === 19); ui.hot.findLast(b => b.tipKey?.swap === 'm1').fn(); frame(G, () => drawTown(G));
-    assert.equal(shown().length, CHOICE[cls].length); shown()[CHOICE[cls].indexOf(w)].fn(); frame(G, () => drawTown(G)); assert.ok(townKey(G, { key: 'Enter' }));
+    const shown = () => ui.hot.filter(b => b.tipKey?.wep); ui.hot.findLast(b => b.tipKey?.swap === 'm1').fn(); frame(G, () => drawTown(G));
+    assert.equal(shown().length, CHOICE[cls].length); shown()[CHOICE[cls].indexOf(w)].fn(); assert.ok(shown().every(b => b.y + b.h <= 222)); frame(G, () => drawTown(G)); assert.ok(townKey(G, { key: 'Enter' }));
     assert.equal(S.party[0].wep, w); assert.equal(!!S.party[0].traded, w !== CHOICE[cls][0]); frame(G, () => drawTown(G));
-    assert.equal(ui.hot.some(b => b.tipKey?.swap === 'm1'), w === CHOICE[cls][0], 'only once');
+    openPlace('forge'); frame(G, () => drawTown(G)); ui.hot.findLast(b => b.tipKey?.swap === 'm1').fn(); frame(G, () => drawTown(G)); assert.equal(ui.hot.some(b => b.tipKey?.page === 'Ordinary'), w === CHOICE[cls][0], 'only once');
+  }
+  for (const cls of Object.keys(RARE)) for (let v = 0; v < 6; v++) {
+    const S = game(cls), G = stageOf(S), rows = () => ui.hot.filter(b => b.tipKey?.wep); S.visit = S.made = 50 + v; S.party[0].name = 'Bartholomew'; S.gold = v ? 400 : 10; if (v > 2) S.party[0].trod = 1; openPlace('forge'); frame(G, () => drawTown(G));
+    ui.hot.findLast(b => b.tipKey?.swap === 'm1').fn(); frame(G, () => drawTown(G)); ui.hot.find(b => b.tipKey?.page === 'Rarer').fn(); frame(G, () => drawTown(G)); const own = S.party[0].wep;
+    for (let i = 0; i < rows().length; i++) { rows()[i].fn(); words.length = 0; frame(G, () => drawTown(G)); assertApart(); } const k = rows().at(-1).tipKey.wep; townKey(G, { key: 'Enter' }); assert.equal(S.party[0].wep, v ? k : own); assert.equal(S.gold < 400, true);
   }
   assert.deepEqual(over, []);
 });

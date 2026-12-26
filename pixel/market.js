@@ -1,6 +1,6 @@
 // Everything that costs or pays something in Vessen, and what an answer in a conversation does. No drawing, so all of it can be tested.
-import { GEAR } from './rules.js';
-import { CHOICE, mayUse, weaponOf } from './weapons.js';
+import { GEAR, rng } from './rules.js';
+import { CHOICE, RARE, WEAPONS, weaponOf } from './weapons.js';
 import { isA, isPair } from './classes.js';
 import { dice, maxOf, member, called, apply, fits, TOP } from './saga.js';
 import { say, GOALS, arrive, talkOf } from './story.js';
@@ -176,12 +176,24 @@ export const betterBy = (m, slot) => slot === 'a' ? 'Enemies hit 5% less often.'
 export const mayTrade = m => !m.trod && !m.traded && !isDead(m);
 export function trade(S, id, k) {
   const m = member(S, id);
-  if (!m || !mayTrade(m) || !mayUse(m.cls, k) || k === weaponOf(m)) return false;
+  if (!m || !mayTrade(m) || !CHOICE[m.cls].includes(k) || k === weaponOf(m)) return false;
   // The smith's work goes over to the new weapon.
   m.wep = k; m.traded = 1;
   return true;
 }
 export const choiceOf = m => CHOICE[m.cls];
+/** The rarer weapons that Bastien has on this visit. There are other ones after every trip, and always at least two that each kind of person can use. */
+export function rarities(S) {
+  const r = rng(S.seed * 31 + (S.visit || 0) * 7919 + 5), L = Object.keys(WEAPONS).filter(k => WEAPONS[k].cost).map(k => [r(), k]).sort((a, b) => a[0] - b[0]).map(q => q[1]), out = [];
+  for (const [c, n] of [['cleric', 2], ['mage', 2], ['thief', 3], ['fighter', 5]]) for (const k of L.filter(q => RARE[c].includes(q))) if (!out.includes(k) && out.filter(q => RARE[c].includes(q)).length < n) out.push(k);
+  return out.sort((a, b) => L.indexOf(a) - L.indexOf(b));
+}
+export const raritiesFor = (S, m) => { const own = weaponOf(m); return rarities(S).filter(k => RARE[m.cls].includes(k) && k !== own); };
+/** Sells somebody a rarer weapon in place of the one they have, on any visit. The smith's work goes over to it. */
+export function buyWeapon(S, id, k) {
+  const m = member(S, id); if (!m || isDead(m) || !raritiesFor(S, m).includes(k) || S.gold < WEAPONS[k].cost) return false;
+  S.gold -= WEAPONS[k].cost; m.wep = k; return true;
+}
 
 // ---------- the gate, and what to do next
 

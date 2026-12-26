@@ -48,7 +48,7 @@ export const ABIL = {
 // The weapons that people can choose. Each is an action with the name of the weapon, and the four above are among them.
 for (const k of [...Object.keys(WEAPONS), 'knife']) {
   const W = armed(k); ABIL[k] ||= W.near ? { n: W.n, t: 'enemy', melee: 1, d: 'Strike an enemy {where} for {dmg}. {more}' }
-    : { n: W.n, t: 'enemy', range: W.range, ...(W.cd ? { cd: W.cd } : {}), d: `${W.shot ? 'Throw' : 'Shoot'} for {dmg}. {more}` };
+    : { n: W.n, t: 'enemy', range: W.range, ...(W.cd ? { cd: W.cd } : {}), d: `${W.verb || (W.shot ? 'Throw' : 'Shoot')} for {dmg}. {more}` };
 }
 export const SPELLBOOK = Object.keys(ABIL).filter(k => ABIL[k].sp);
 export const DEFAULT_SPELLS = ['missile', 'grease', 'web', 'fireball'];
@@ -89,7 +89,7 @@ export function about(u, ab) {
   // What a talent says about the Long Sword or the Hunting Blade is true for every weapon that strikes.
   const d = own.map(q => q[ab] || (isNear(ab) && (q.sword || q.blade))).find(Boolean) || ABIL[ab].d;
   const more = W?.s ? W.s.replace('{less}', () => written(diceOf(u, ab, null, true))) : '';
-  return d.replaceAll('{name}', u.name).replaceAll('{where}', reachOf(u, ab) > 1 ? 'within two squares' : 'beside you').replaceAll('{more}', more).replaceAll('{dmg}', D ? written(D) : '').trim();
+  return d.replaceAll('{name}', u.name).replaceAll('{where}', reachOf(u, ab) > 2 ? 'within 3 squares' : reachOf(u, ab) > 1 ? 'within two squares' : 'beside you').replaceAll('{more}', more).replaceAll('{dmg}', D ? written(D) : '').trim();
 }
 const PACKS = [
   ['skel', 'skel', 'skel', 'archer', 'guard', 'ghoul'], ['skel', 'skel', 'archer', 'sworn', 'sworn', 'guard'],
@@ -274,7 +274,7 @@ export class Fight {
     if (t.burst) { const L = this.area(t, 1.5); this.emit('boom', { x: t.x, y: t.y, rad: 1.6 }); for (const p of L) { const q = this.at(...p); if (q && q !== t && !q.down) this.hurt(q, t.burst, 'fire'); } this.ignite(L); }
   }
   strike(a, t, ab, o = {}) {
-    const O = this.odds(a, t, ab, o), melee = a.side === 'foe' ? !a.range : ABIL[ab].melee, W = a.side === 'hero' && weaponIn(a, ab), k = a.side === 'foe' ? 1 : this.stab(a, t, O.flank, ab); let hit = this.pct(O.p); const fake = hit && t.images > 0; a.hidden = 0; if (a.side === 'hero') a.first = 1; if (fake) { t.images--; hit = false; }
+    const O = this.odds(a, t, ab, o), melee = a.side === 'foe' ? !a.range : ABIL[ab].melee, W = a.side === 'hero' && weaponIn(a, ab); let k = a.side === 'foe' ? 1 : this.stab(a, t, O.flank, ab), hit = this.pct(O.p); if (hit && W?.keen && k < 2 && this.pct(W.keen)) k = 2; const fake = hit && t.images > 0; a.hidden = 0; if (a.side === 'hero') a.first = 1; if (fake) { t.images--; hit = false; }
     this.emit(melee ? 'melee' : 'shot', { u: a.id, t: t.id, to: [t.x, t.y], hit, kind: ab === 'ember' ? 'ember' : a.side === 'foe' && a.shot || W?.shot || 'arrow', k }); if (!hit) { this.emit('txt', { t: t.id, s: fake ? 'Only an image' : 'Miss', c: 'dim' });
       if (a.side === 'foe' && melee && this.knows(t, 'riposte') && t.struck !== this.round && !t.held && !this.over) { t.struck = this.round; this.emit('txt', { t: t.id, s: 'Riposte!', c: 'good' }); this.strike(t, a, t.arms?.near || 'sword', { react: 1 }); } return false; }
     const [n, s, p] = this.dice(a, ab, t, o.light), was = t.hp; this.hurt(t, this.roll(n, s, p) * k, k > 1 ? 'crit' : 'hit');
@@ -283,6 +283,8 @@ export class Fight {
       if (a.ignites) { this.ignite([[t.x, t.y]]); for (const [i, j] of N8.slice(0, 4)) this.explode(t.x + i, t.y + j); this.surf[[t.x, t.y]] = { k: 'fire', t: 2 }; this.emit('flare', { tiles: [[t.x, t.y]] }); } if (a.shove && !t.down) this.push(a, t, 1);
     } if (W && !t.dead && !this.over) {
       if (W.fells && this.pct(W.fells) && !t.prone) { t.prone = 1; this.emit('txt', { t: t.id, s: 'Knocked down!', c: 'good' }); }
+      if (W.snares && !t.stuck && this.pct(W.snares)) { t.stuck = 1; this.emit('txt', { t: t.id, s: 'Held!', c: 'good' }); }
+      if (W.venom && !t.poison) { t.poison = 3; this.emit('txt', { t: t.id, s: 'Poisoned', c: 'good' }); }
       if (W.slows && !t.chill) { t.chill = 1; this.emit('txt', { t: t.id, s: 'Slowed', c: 'good' }); }
     } if (a.fire && (melee || isA(a, 'fighter', 'paladin'))) { if (!t.dead) this.hurt(t, this.roll(1, 6), 'fire'); this.ignite([[t.x, t.y]]); } if (ab === 'ember') { this.ignite([[t.x, t.y]]); if (this.knows(a, 'kindle')) { const o = this.foes.filter(f => f !== t && far(f, t) <= 2.3).sort((p, q) => far(p, t) - far(q, t))[0]; if (o && !this.over) { this.emit('shot', { u: t.id, t: o.id, to: [o.x, o.y], hit: 1, kind: 'ember' }); this.hurt(o, this.roll(1, 6, 2), 'fire'); } } }
     if (ab === 'dagger' && !t.dead && this.knows(a, 'poison')) { t.poison = 3; this.emit('txt', { t: t.id, s: 'Poisoned', c: 'good' }); } if (ab === 'pin' && !t.dead) { t.stuck = 1; this.emit('txt', { t: t.id, s: 'Pinned!', c: 'good' }); }

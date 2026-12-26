@@ -13,7 +13,7 @@ The 3D version, which was the whole game up to version 1.5.0, is still included.
 **Get ready in Vessen.** It is the middle of winter, and it snows on every visit. The party begins with 160 gold pieces and two healing potions, which the town sent along with its letter. The line at the top of the screen says what to do next.
 
 - **The inn.** Hire up to three others, of any class and in any mix. Eight people wait there after every trip, and at least one of them has two classes. Everybody for hire leans one way, such as a cleric who heals or one who fights, and it shows in their scores, their weapon and, past the first level, a talent. The button "Compare everybody" puts them all in one list. New people come each time the party returns.
-- **Bastien's forge.** Improves weapons and armour for gold, up to three times each. Before their first trip down, everybody can exchange the weapon they arrived with once, for nothing, with the button "Another weapon". Each class chooses from the ordinary weapons that the classic rules allow it, and every weapon has its own damage, reach and character.
+- **Bastien's forge.** Improves weapons and armour for gold, up to three times each. Before their first trip down, everybody can exchange the weapon they arrived with once, for nothing, with the button "Another weapon". Each class chooses from the ordinary weapons that the classic rules allow it, and every weapon has its own damage, reach and character. The same button leads to a few rarer weapons, which Bastien sells for gold on any visit, and which are different after every trip.
 - **The chapel.** Healing and blessings.
 - **Pell's shop.** Healing potions, and finds to buy and sell.
 - **The abbey gate.** Leads down, to any level that has been reached before.
@@ -82,7 +82,7 @@ With Node installed: `npm install`, then `npm run build` writes both `The Ninth 
 
 The game is in `pixel/`. These files hold the rules and draw nothing:
 
-- `rules.js`: a fight, the actions and the finds. `foes.js`: the enemies and who waits together. `weapons.js`: the ordinary weapons, who can use them and what each class does with them. `talents.js`: the talent trees.
+- `rules.js`: a fight, the actions and the finds. `foes.js`: the enemies and who waits together. `weapons.js`: the ordinary and the rarer weapons, who can use them and what each class does with them. `talents.js`: the talent trees.
 - `party.js`: races, classes, dice, levels and people for hire. `classes.js`: which two classes can go together. `market.js`: what can be done in Vessen.
 - `dungeon.js`: makes the levels and rooms. `story.js`: every conversation, event, note and ending.
 - `saga.js`: the saved game, and what each step does to it. `run.js`: the runs of versions 2.0.0 and 2.1.0, so that they can be finished.

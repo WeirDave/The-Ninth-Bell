@@ -255,7 +255,7 @@ const PERSONS = {
   edda: { x: 386, y: 198, n: 'Edda Harrow', d: 'The gravedigger. She has had to fill in the same graves four times.' },
 };
 const PLACES = {
-  forge: { n: "Bastien's forge", d: 'Improve weapons and armour. Before the first trip down, Bastien also exchanges weapons.' },
+  forge: { n: "Bastien's forge", d: 'Improve weapons and armour, or get another weapon.' },
   inn: { n: 'The inn', d: 'Hire people to come along, or send somebody away.' },
   shop: { n: "Pell's shop", d: 'Healing potions, and things that others brought back. Pell also buys.' },
   chapel: { n: 'The chapel', d: 'Brother Anselm heals the wounded, and gives a blessing for the next fight.' },
@@ -741,14 +741,14 @@ const INSIDE = {
     keys = d => { const i = L.findIndex(q => q.id === picked); picked = L[(i + d + n) % n]?.id ?? picked; };
   },
   forge(G) {
-    const S = G.S, t = ui.now, who = arming && Shop.member(S, arming.id); if (who && Shop.mayTrade(who)) { armoury(G, who); return; } arming = null;
+    const S = G.S, t = ui.now, who = arming && Shop.member(S, arming.id); if (who && who.hp > 0) { armoury(G, who); return; } arming = null;
     g.drawImage(room('forge'), 0, 0);
     glow(241, 82, 60, '#ff7020', .6 + .12 * Math.sin(t / 90));
     for (let i = 0; i < 9; i++) {
       const k = (t / 1100 + i / 9) % 1; rect(228 + noise(i) * 26 + Math.sin(k * 6 + i) * 5, 86 - k * 50, 1, 1, i % 2 ? '#ffd060' : '#ff8a28', 1 - k);
     }
-    const free = S.party.some(Shop.mayTrade), h = free ? 25 : 33;
-    top(G, "Bastien's forge", free ? 'Improve something for gold, or exchange a weapon for nothing.' : 'Choose what to improve. Everything can be improved three times.');
+    const free = S.party.some(Shop.mayTrade), h = 25;
+    top(G, "Bastien's forge", free ? 'Improve something for gold, or exchange a weapon for nothing.' : 'Improve something up to three times, or buy a rarer weapon.');
     stand(folk('bastien'), 180, 95 + 5 - Math.floor(t / 500) % 2, 2);
     talkButton(G, 316, 76, 96, 'bastien', 'Talk to Bastien'); const w = 113, x0 = Math.round((W - S.party.length * w + 4) / 2);
     S.party.forEach((m, i) => {
@@ -759,15 +759,14 @@ const INSIDE = {
           inBox({ x: x + 4, y, w: 101, h });
         panel(x + 4, y, 101, h, on ? GOLD : ok ? '#a88654' : '#3c3448', on ? '#5a2430' : '#221c2e');
       
-        text(x + 10, y + (free ? 4 : 5), fit(Shop.called(m, s), free ? 82 : 92), ok ? CR : DIM);
-        for (let k = 0; k < 3; k++) if (free) rect(x + 95, y + 17 - k * 6, 5, 4, k < n ? GOLD : '#40364c'); else rect(x + 10 + k * 8, y + 16, 6, 3, k < n ? GOLD : '#40364c');
-        text(x + 10, y + (free ? 14 : 22), max ? 'At its best' : `Improve: ${c} gold`, max ? DIM : ok ? OR : '#a06858');
+        text(x + 10, y + 4, fit(Shop.called(m, s), 82), ok ? CR : DIM);
+        for (let k = 0; k < 3; k++) rect(x + 95, y + 17 - k * 6, 5, 4, k < n ? GOLD : '#40364c');
+        text(x + 10, y + 14, max ? 'At its best' : `Improve: ${c} gold`, max ? DIM : ok ? OR : '#a06858');
         button(x + 4, y, 101, h, () => { if (G.act(q => Shop.forge(q, m.id, s))) SFX.hit(); }, { better: [m.id, s] });
         });
-      if (Shop.mayTrade(m)) { wideButton(x + 4, 182, 101, 'Another weapon', () => { SFX.tick(); arming = { id: m.id, k: weaponOf(m) }; }, true, 17); button(x + 4, 182, 101, 17, ui.hot.at(-1).fn, { swap: m.id }); }
-      else if (free) mid(x + 54, 187, m.traded ? 'Has exchanged' : '', DIM); });
+      if (m.hp > 0) { wideButton(x + 4, 182, 101, 'Another weapon', () => { SFX.tick(); arming = { id: m.id, k: weaponOf(m), rare: !Shop.mayTrade(m) }; }, true, 17); button(x + 4, 182, 101, 17, ui.hot.at(-1).fn, { swap: m.id }); } });
     const q = ui.tip?.better, m = q && Shop.member(S, q[0]), w1 = ui.tip?.swap && Shop.member(S, ui.tip.swap);
-    footer2(m ? `${m.name}: ${Shop.betterBy(m, q[1])}` : w1 ? `${w1.name} can exchange the ${WEAPONS[weaponOf(w1)].n} once, for nothing, before going down.` : 'Point at something to see what it does.', m || w1 ? '#ffe9a0' : DIM);
+    footer2(m ? `${m.name}: ${Shop.betterBy(m, q[1])}` : w1 && !Shop.mayTrade(w1) ? `Bastien has rarer weapons for ${w1.name}, for gold.` : w1 ? `${w1.name} can exchange the ${WEAPONS[weaponOf(w1)].n} once, for nothing, before going down.` : 'Point at something to see what it does.', m || w1 ? '#ffe9a0' : DIM);
     drawParty(G);
   },
   chapel(G) {
@@ -860,21 +859,26 @@ const INSIDE = {
     keys = d => { const i = open.indexOf(picked); picked = open[Math.max(0, Math.min(open.length - 1, i + d))]; };
   },
 };
-/** The wall of Bastien's forge: every ordinary weapon that somebody could have instead of their own. */
+/** Gives somebody the weapon that is being looked at, for nothing or for gold. */
+const take = G => { const { id, k } = arming; return G.act(S => WEAPONS[k].cost ? Shop.buyWeapon(S, id, k) : Shop.trade(S, id, k)); };
+/** The wall of Bastien's forge: every ordinary weapon that somebody could have instead of their own, and the rarer ones that he has for sale. */
 function armoury(G, m) {
-  const S = G.S, L = Shop.choiceOf(m), own = weaponOf(m), k = L.includes(arming.k) ? arming.k : own, X = 246; g.drawImage(room('forge'), 0, 0); rect(0, 28, W, 200, '#0a080e', .45);
-  top(G, `A weapon for ${m.name}`, 'One exchange for each person, for nothing.', 'To the forge', () => { SFX.tick(); arming = null; });
-  panel(6, 32, 234, 190, '#5c4a46', '#17121f'); const rows = Math.max(6, Math.ceil(L.length / 2));
+  const S = G.S, swap = Shop.mayTrade(m), rare = arming.rare || !swap, own = weaponOf(m), L = rare ? [own, ...Shop.raritiesFor(S, m)] : [...new Set([own, ...Shop.choiceOf(m)])].sort((p, q) => Shop.choiceOf(m).indexOf(p) - Shop.choiceOf(m).indexOf(q)), k = L.includes(arming.k) ? arming.k : own, X = 246, cost = rare && k !== own ? WEAPONS[k].cost : 0, poor = cost > S.gold;
+  g.drawImage(room('forge'), 0, 0); rect(0, 28, W, 200, '#0a080e', .45);
+  top(G, `A weapon for ${m.name}`, rare ? 'Rarer weapons, for gold. There are others after every trip.' : 'One exchange for each person, for nothing.', 'To the forge', () => { SFX.tick(); arming = null; });
+  panel(6, 32, 234, 190, '#5c4a46', '#17121f');
+  [['Ordinary', false], ['Rarer', true]].forEach(([n, r], i) => { if (!r && !swap) return; const x = 10 + i * 114, on = r === rare, h = inBox({ x, y: 35, w: 112, h: 15 }); panel(x, 35, 112, 15, on || h ? GOLD : '#5c4a46', on ? '#5a2430' : '#221c2e'); mid(x + 56, 39, n, on ? CR : DIM); button(x, 35, 112, 15, () => { SFX.tick(); arming.rare = r; arming.k = own; }, { page: n }); });
+  const rows = rare ? 8 : Math.max(6, Math.ceil(L.length / 2)), step = rare ? 20 : Math.min(19, Math.floor(166 / rows)), w = rare ? 226 : 112;
   L.forEach((q, i) => {
-    const x = 10 + Math.floor(i / rows) * 114, y = 36 + (i % rows) * 20, on = q === k, h = inBox({ x, y, w: 112, h: 19 }); if (on || h) panel(x, y, 112, 19, on ? GOLD : '#a88654', on ? '#4a281e' : '#2a2234');
-    icon(q, x + 4, y + 3); text(x + 21, y + 6, WEAPONS[q].n, on ? '#ffffff' : q === own ? GREEN : CR); button(x, y, 112, 19, () => { SFX.tick(); arming.k = q; });
+    const x = 10 + Math.floor(i / rows) * 114, y = 53 + (i % rows) * step, on = q === k, h = inBox({ x, y, w, h: step - 1 }); if (on || h) panel(x, y, w, step - 1, on ? GOLD : '#a88654', on ? '#4a281e' : '#2a2234');
+    const ty = y + ((step - 8) >> 1); icon(q, x + 4, y + ((step - 14) >> 1)); text(x + 21, ty, WEAPONS[q].n, on ? '#ffffff' : q === own ? GREEN : CR); if (rare) right(x + w - 6, ty, q === own ? 'Has now' : `${WEAPONS[q].cost} gold`, q === own ? GREEN : S.gold < WEAPONS[q].cost ? '#ff9a7a' : OR); button(x, y, w, step - 1, () => { SFX.tick(); arming.k = q; }, { wep: q });
   });
   const A = handles(m), B = handles(m, k), pic = picture({ ...m, wep: k }), better = (a, b, low) => a === b ? CR : (low ? b < a : b > a) ? GREEN : '#ff9a7a';
   panel(X, 32, 228, 190, '#a88654', '#17121f'); glow(X + 36, 84, 38, '#ffb050', .35); stand(pic, X + 36, 114, 3); text(X + 76, 39, B.n, GOLD); if (k === own) text(X + 76, 50, `What ${short(m.name, 80)} has now`, GREEN); else if (B.every) text(X + 76, 50, B.every, OR);
   [['Damage', B.dmg, better(A.mean, B.mean)], ['To hit', `THAC0 ${B.thac0}`, better(A.thac0, B.thac0, 1)], ['Armour class', B.ac, better(A.ac, B.ac, 1)], ['Moves', B.mv, better(A.mv, B.mv)]].forEach(([a, b, c], i) => { text(X + 76, 64 + i * 12, a, DIM); right(X + 220, 64 + i * 12, b, c); });
   text(X + 10, 119, B.where, OR); if (B.side) { text(X + 10, 130, `Also has: ${B.side.n}, ${B.side.dmg}`, DIM); }
-  wrap(B.d, 208).slice(0, 3).forEach((l, i) => text(X + 10, 145 + i * 11, l)); mid(X + 114, 182, k === own ? 'Others are compared with this one.' : 'This cannot be exchanged again.', DIM);
-  wideButton(X + 34, 194, 160, k === own ? `Keep the ${B.n}` : `Take the ${B.n}`, () => { if (k !== own && G.act(q => Shop.trade(q, m.id, k))) SFX.hit(); else SFX.tick(); arming = null; });
+  wrap(B.d, 208).slice(0, 3).forEach((l, i) => text(X + 10, 145 + i * 11, l)); mid(X + 114, 182, k === own ? 'Others are compared with this one.' : rare ? `The ${WEAPONS[own].n} stays here.` : 'This cannot be exchanged again.', DIM);
+  wideButton(X + 34, 194, 160, k === own ? `Keep the ${B.n}` : poor ? `Needs ${cost} gold` : cost ? `Buy: ${cost} gold` : `Take the ${B.n}`, () => { if (k !== own && take(G)) SFX.hit(); else SFX.tick(); arming = null; }, !poor);
   drawParty(G); keys = d => { const i = L.indexOf(k); arming.k = L[(i + d + L.length) % L.length]; };
 }
 const fit = (s, w) => { if (tw(s) <= w) return s; while (tw(s + '...') > w) s = s.slice(0, -1); return s.trimEnd() + '...'; };
@@ -994,7 +998,7 @@ export function townKey(G, e) {
   if (d && keys && (wall || ['inn', 'shop', 'gate'].includes(place))) { SFX.tick(); keys(d); return true; }
   if (e.key !== 'Enter') return false;
   if (comparing) { SFX.tick(); comparing = false; return true; }
-  if (wall) { if (G.act(q => Shop.trade(q, arming.id, arming.k))) SFX.hit(); arming = null; return true; }
+  if (wall) { const m = Shop.member(G.S, arming.id), k = arming.k; if (WEAPONS[k].cost > G.S.gold && k !== weaponOf(m)) return true; if (take(G)) SFX.hit(); arming = null; return true; }
   if (place === 'inn' && G.S.recruits.some(m => m.id === picked)) { if (G.act(q => Shop.hire(q, picked))) SFX.heal(); return true; }
   if (place === 'gate') { const n = picked; SFX.bell(); openPlace(); G.descend(n); return true; }
   return false;

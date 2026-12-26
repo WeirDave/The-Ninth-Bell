@@ -6,7 +6,6 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 
 ## The game
 
-- **P3 — The rarer weapons.** The unusual variants of the classic weapon list, once the ordinary ones are in.
 - **P2 — A layout for phones.** The game fits a phone held sideways, but the buttons are small and nothing zooms. It has not been tried on a real phone.
 - **P3 — More spells, enemies and events.** Bring over the rest of the spells of the 3D version. Clerics could then choose their prayers as mages choose their spells.
 - **P3 — Something that lasts between games.** At present only the number of games begun and finished is kept.

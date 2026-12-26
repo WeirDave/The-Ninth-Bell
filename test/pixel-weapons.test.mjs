@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Fight, ABIL, KIT, about, basicOf, diceOf, nameOf, rangeOf, rng } from '../pixel/rules.js';
-import { WEAPONS, CHOICE, kitOf, armsOf, usual } from '../pixel/weapons.js';
+import { WEAPONS, CHOICE, RARE, kitOf, armsOf, usual } from '../pixel/weapons.js';
 import { WEAPON_ICON } from '../pixel/art-weapons.js';
 import { rowsFor, LOOKS, PAL_PEOPLE } from '../pixel/art-people.js';
 import { PAL } from '../pixel/art.js';
@@ -14,7 +14,7 @@ import * as M from '../pixel/market.js';
 import { play } from './pixel-bot.mjs';
 
 const SEED = +(process.env.SEED || 3), ALL = Object.keys(CLASSES);
-const each = f => { for (const c of ALL) for (const w of CHOICE[c]) f(c, w); };
+const each = f => { for (const c of ALL) for (const w of [...CHOICE[c], ...RARE[c]]) f(c, w); };
 const mk = (cls, wep, id = 'm1') => makeMember({ id, name: 'Wren', cls, race: 'human', wep, ab: rollFor(cls, 'human', rng(SEED)).ab });
 function fight(cls, wep) { const S = Saga.newGame(SEED, mk(cls, wep)); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); return Saga.battle(S); }
 /** A fight with one enemy at a given distance on an empty, level floor. */
@@ -36,8 +36,8 @@ test('every class arrives with what it always had, and can choose from everythin
 
 test('no two weapons of a class are the same, and none is better than another in everything', () => {
   for (const c of ALL) {
-    const L = CHOICE[c].map(k => ({ k, W: WEAPONS[k], h: Saga.handles(mk(c), k) })), good = ({ k, W, h }) => [h.mean / (W.cd ? 2 : 1), -h.thac0, -h.ac, h.mv, W.range || W.reach || 1, W.bones || 0, W.plated || 0, W.fells || 0, W.slows || 0, -(W.cd || 0), W.crowded || 0, k === 'knives' ? 1 : 0, W.throws || 0, h.side ? 1 : 0];
-    for (const a of L) for (const b of L) if (a !== b) { const A = good(a), B = good(b); assert.ok(A.some((v, i) => v > B[i]), `${c}: ${b.k} beats ${a.k} in everything`); }
+    const L = [...CHOICE[c], ...RARE[c]].map(k => ({ k, W: WEAPONS[k], h: Saga.handles(mk(c), k) })), good = ({ k, W, h }) => [h.mean / (W.cd ? 2 : 1), -h.thac0, -h.ac, h.mv, W.range || W.reach || 1, W.bones || 0, W.plated || 0, W.fells || 0, W.slows || 0, -(W.cd || 0), W.crowded || 0, k === 'knives' ? 1 : 0, W.throws || 0, W.keen || 0, W.snares || 0, W.venom || 0, h.side ? 1 : 0];
+    for (const a of L) for (const b of L) if (a !== b && !(b.W.cost && !a.W.cost)) { const A = good(a), B = good(b); assert.ok(A.some((v, i) => v > B[i]), `${c}: ${b.k} beats ${a.k} in everything`); }
   }
 });
 
@@ -82,6 +82,23 @@ test('games from before there was a choice keep their weapons and cannot exchang
 test('every weapon has a button, and can be seen in the hand of everybody who may use it', () => {
   for (const [k, s] of Object.entries(WEAPON_ICON)) { const R = s.split('/'); assert.equal(R.length, 13, k); assert.ok(R.every(r => r.length === 13), k); assert.ok([...s].every(c => './'.includes(c) || PAL[c]), k); }
   for (const c of ALL) LOOKS[c].forEach((l, i) => { for (const race of Object.keys(RACES)) { if (isPair(c) && !RACES[race].classes.includes(c)) continue; const usualRows = rowsFor(c, i, race).join('\n'), seen = new Set();
-    for (const w of CHOICE[c]) { const R = rowsFor(c, i, race, w); assert.ok(R.every(r => r.trimEnd().length <= (race === 'dwarf' ? 20 : 18)), `${c} ${race} ${w}`); assert.ok([...R.join('')].every(q => q === '.' || q === ' ' || PAL_PEOPLE[q] || PAL[q] || l.pal?.[q])); seen.add(R.join('\n')); }
-    assert.ok(seen.size >= CHOICE[c].length - 1, `${c} ${race} ${l.spr}: ${seen.size} pictures`); assert.equal(rowsFor(c, i, race, usual(c)).join('\n'), usualRows); } });
+    for (const w of [...CHOICE[c], ...RARE[c]]) { const R = rowsFor(c, i, race, w); assert.ok(R.every(r => r.trimEnd().length <= (race === 'dwarf' ? 20 : 18)), `${c} ${race} ${w}`); assert.ok([...R.join('')].every(q => q === '.' || q === ' ' || PAL_PEOPLE[q] || PAL[q] || l.pal?.[q])); seen.add(R.join('\n')); }
+    assert.ok(seen.size >= CHOICE[c].length + RARE[c].length - 3, `${c} ${race} ${l.spr}: ${seen.size} pictures`); assert.equal(rowsFor(c, i, race, usual(c)).join('\n'), usualRows); } });
+});
+
+test('the special things about the rarer weapons happen', () => {
+  const many = (c, w, away, f) => { let n = 0; for (let i = 0; i < 120; i++) { const q = duel(c, w, away); q.F.s = q.F.s + i * 7919 >>> 0; q.F.use(q.u, w, q.t.x, q.t.y); n += f(q) ? 1 : 0; } return n; };
+  const lost = q => q.t.max - q.t.hp; { const { u } = duel('fighter', 'scimitar'), [n, d, p] = diceOf(u, 'scimitar'), n2 = many('fighter', 'scimitar', 1, q => lost(q) > n * d + p); assert.ok(n2 > 0 && n2 < 40, 'double damage now and then: ' + n2); }
+  assert.ok(many('thief', 'whip', 2, q => q.t.stuck) > 20, 'a whip holds'); assert.ok(many('mage', 'blowgun', 4, q => q.t.poison === 3) > 40, 'a blowgun poisons');
+  { const { F, u, t } = duel('fighter', 'pike', 3); assert.ok(F.forecast(u, 'pike', t.x, t.y).ok, 'three squares away'); t.x++; assert.ok(!F.forecast(u, 'pike', t.x, t.y).ok); assert.match(about(u, 'pike'), /within 3 squares/); }
+});
+
+test('Bastien sells rarer weapons for gold, a few at a time, and others after every trip', () => {
+  assert.ok(!RARE.cleric.some(k => ['bastard', 'scimitar', 'trident', 'pike', 'whip', 'stiletto', 'composite', 'handbow', 'javelins', 'blowgun'].includes(k)));
+  const seen = new Set(); for (let v = 0; v < 60; v++) { const L = M.rarities({ seed: SEED, visit: v }); assert.ok(L.length <= 7); assert.deepEqual(L, M.rarities({ seed: SEED, visit: v })); for (const k of L) seen.add(k); for (const c of ALL) assert.ok(L.filter(k => RARE[c].includes(k)).length >= 2, `${c} ${v}`); }
+  assert.equal(seen.size, Object.values(WEAPONS).filter(w => w.cost).length, 'every one turns up');
+  const S = Saga.newGame(SEED, mk('mage')), [m] = S.party; Saga.descend(S, 1); Saga.toTown(S); M.settle(S); m.plus.w = 2; const [k] = M.raritiesFor(S, m), cost = WEAPONS[k].cost, not = Object.keys(WEAPONS).find(q => WEAPONS[q].cost && !M.rarities(S).includes(q));
+  S.gold = cost - 1; assert.ok(!M.buyWeapon(S, 'm1', k), 'too dear'); S.gold = 500; assert.ok(!M.buyWeapon(S, 'm1', 'sling'), 'not one of them'); assert.ok(!not || !M.buyWeapon(S, 'm1', not), 'he does not have it'); assert.ok(!M.trade(S, 'm1', k), 'never for nothing');
+  assert.ok(M.buyWeapon(S, 'm1', k), 'on any visit'); assert.equal(S.gold, 500 - cost); assert.equal(m.wep, k); assert.equal(Saga.called(m, 'w'), WEAPONS[k].n + ' +2'); assert.ok(!M.buyWeapon(S, 'm1', k), 'not twice');
+  assert.equal(Saga.load(JSON.stringify(S)).party[0].wep, k); m.hp = 0; assert.ok(!M.buyWeapon(S, 'm1', M.raritiesFor(S, m)[0]));
 });
