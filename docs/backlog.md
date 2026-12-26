@@ -6,13 +6,12 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 
 ## The game
 
-These six were asked for in the 3D version and were not carried over when the pixel game replaced it. Remove each one when it is released.
+These were asked for in the 3D version and were not carried over when the pixel game replaced it. Remove each one when it is released.
 
 - **P1 — A journal.** An open book with the quests that have been taken on, what has been done, and the notes that were found, which can be read only once at present.
 - **P1 — More spells to choose from, and prayers that clerics choose.** A mage has eight spells and always the same cantrip. The 3D version has many more, and lets mages and clerics choose their spells, prayers and cantrips.
 - **P1 — Defend.** Somebody with an action left can spend it on being harder to hit until their next turn, also after moving. "Ready" is not the same.
 - **P1 — Damp, misty air in the halls,** different in each area, with a setting to turn it off.
-- **P1 — Gear that can be seen on the figure.** Helms, cloaks, armour, greaves and shields change nothing in the picture of whoever wears them.
 - **P1 — The sound of coins when something is sold.**
 
 - **P2 — A layout for phones.** The game fits a phone held sideways, but the buttons are small and nothing zooms. It has not been tried on a real phone.
