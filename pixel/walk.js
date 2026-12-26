@@ -45,6 +45,7 @@ export function dress(level) {
     level, w, h, mood, wall: new Uint8Array(n), block: new Uint8Array(n), mask: new Uint8Array(n).fill(15), floor: new Float32Array(n),
     ceil: new Float32Array(n), roomAt: new Int16Array(n).fill(-1), doorAt: new Int16Array(n).fill(-1), face: new Uint8Array(n * 4),
     ground: new Uint8Array(n), lamps: [], solids: [], boards: [], frames: [], doors: [], shapes: {}, spots: [], torches: [],
+    rev: level.rev || 0, count: (level.things || []).length,
   };
   const id = (x, y) => y * w + x;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -125,6 +126,8 @@ function place(D) {
       inside = near.filter(([a, b]) => t.x + a >= 0 && t.y + b >= 0 && t.x + a < w && t.y + b < h);
     const i = t.y * w + t.x, cx = t.x + .5, cy = t.y + .5; let [a, b] = near[Math.floor(hash(t.x, t.y, 9) * near.length)] || [0, 0];
     const S = { t, x: cx, y: cy, i, dx: a, dy: b };
+    // The chest of a vault is part of its room already.
+    if (t.room) { D.spots.push({ ...S, dx: 0, dy: 0 }); continue; }
     if (t.k === 'up' || t.k === 'down') {
       // A wall with nothing behind it looks best, but any wall will do: `mask` lets nobody see through from the other side.
       const deep = inside.filter(([p, q]) => !taken.has((t.y + q) * w + t.x + p)).sort((p, q) => backed(q, t) - backed(p, t))[0];
@@ -219,21 +222,21 @@ function faces(D) {
 // ---------- walking
 
 let D = null, me = { x: 1.5, y: 1.5, a: 0, z: 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0, up: 0, vu: 0 }, clock = 0, held = {}, wantUse = false, path = null, stuck = 0;
-let near = null, inRoom = -1, field = null, fieldKey = '', lastLook = -1, showMap = false, foot = 0, touching = {}, lairs = new Map(), lairsOf = standing;
+let near = null, inRoom = -1, field = null, fieldKey = '', lastLook = -1, showMap = false, foot = 0, touching = {}, lairs = new Map(), lairsOf = standing, thief = false, square = -1;
 
 /**
  * Starts walking in a level. `pos` is a place given by walkPos earlier, or nothing for the start of the level.
  * `o.lairs(room, door)` may give the squares where the enemies of a room stand when the party comes by that door, as [[x, y], ...] in the
- * order of its pack. It must give the same answer every time, and should be what the fight will use.
+ * order of its pack. It must give the same answer every time, and should be what the fight will use. `o.thief` says whether somebody can work on a trap.
  */
 export function enterWalk(level, pos, o = {}) {
-  if (D?.level !== level || D.count !== (level.things || []).length) { D = dress(level); D.count = (level.things || []).length; }
+  if (D?.level !== level || D.count !== (level.things || []).length || D.rev !== (level.rev || 0)) D = dress(level); thief = !!o.thief; square = -1;
   const p = pos || level.start; Object.assign(me, { x: p.x, y: p.y, a: p.a || 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0, up: 0, vu: 0 });
   // Whole numbers mean a square, and people stand in the middle of squares.
   if (Number.isInteger(me.x) && Number.isInteger(me.y)) { me.x += .5; me.y += .5; }
   me.z = groundAt(D, me.x, me.y); inRoom = D.roomAt[cellOf(D, me.x, me.y)] ?? -1; field = null; lastLook = -1; near = null;
   lairsOf = o.lairs || standing; lairs = new Map();
-  for (const s of D.spots) touching[s.t.id] = Math.hypot(s.x - me.x, s.y - me.y) < 1; walkStop(); level.seen ||= {}; look();
+  for (const s of D.spots) { const q = Math.hypot(s.x - me.x, s.y - me.y); touching[s.t.id] = s.wire ? reached(s, q) : q < 1; } walkStop(); level.seen ||= {}; look();
 }
 /** Lets go of every key, as when another screen covers this one. */
 export function walkStop() { held = {}; wantUse = false; path = null; drag = null; pad = null; Object.assign(me, { vx: 0, vy: 0, va: 0 }); }
@@ -322,14 +325,23 @@ function look() {
 }
 
 const WORDS = { up: 'Go up the stairs', down: 'Go down the stairs', chest: 'Open the chest', note: 'Read it', event: 'Look closer',
-  camp: 'Rest by the fire' };
+  camp: 'Rest by the fire', trap: 'Look at the trap' };
 /** What a thing does by itself when somebody comes near. Anything else waits for F. */
 const REACH = { note: .55, event: .72, trap: .75 };
 /** Whether the party is at a thing, `q` away from it. A trap goes off at its wire and not before, and not under somebody who is in the air. */
 const reached = (S, q) => q < REACH[S.t.k] && (!S.wire || (!me.up && Math.abs((me.y - S.y) * S.wire[0] - (me.x - S.x) * S.wire[1]) < WIRE));
 const WIRE = .15;
+/** How many squares ahead a thief looks for what is hidden, and how close the party has to be to a wire that nobody has found to see it. */
+const AHEAD = 4, FAINT = 3.4;
+/** Hidden things within reach of the thief's eyes, along the halls and not through walls or doors. A wire underfoot is too close to be told about. */
+function ahead() {
+  const at = new Map([[cellOf(D, me.x, me.y), 0]]);
+  for (const [c, n] of at) if (n < AHEAD) for (const [a, b] of DIRS) { const k = c + b * D.w + a; if (!at.has(k) && !D.block[k] && D.doorAt[k] < 0) at.set(k, n + 1); }
+  return D.spots.filter(S => S.t.hidden && !S.t.found && !S.t.used && at.has(S.i) && !(S.wire && Math.hypot(S.x - me.x, S.y - me.y) < .9)).map(S => S.t);
+}
 
-/** `dt` is in milliseconds. `hooks`: room(room, door), thing(thing), and if wanted step(), door(door), drip(), toll(near, side). */
+/** `dt` is in milliseconds. `hooks`: room(room, door), thing(thing, byHand), and if wanted step(), door(door), drip(), toll(near, side), and search(things), which is
+ *  asked once on every new square with something hidden ahead, and returns whether it was found. */
 export function updateWalk(dt, hooks = {}) {
   if (!D) return; const s = Math.min(dt, 60) / 1000, was = clock; clock += s * 1000; const H = held, P = pad ? { [pad]: 1 } : {};
   let f = (H.f || P.f ? 1 : 0) - (H.b || P.b ? 1 : 0), r = (H.r ? 1 : 0) - (H.l ? 1 : 0), t = (H.tr || P.tr ? 1 : 0) - (H.tl || P.tl ? 1 : 0),
@@ -364,22 +376,26 @@ export function updateWalk(dt, hooks = {}) {
       }
     }
   }
+  const now = cellOf(D, x, y);
+  if (now !== square && !me.up) { square = now; const L = hooks.search ? ahead() : []; if (L.length && hooks.search(L)) { walkStop(); return; } }
   near = null; let best = 1.35;
   for (const S of D.spots) {
     const T = S.t, q = Math.hypot(S.x - x, S.y - y); if (T.used && T.k !== 'up' && T.k !== 'down') continue;
-    if (q > 1.1) touching[T.id] = false; const o = D.roomAt[S.i] === c || c < 0;
-    if (REACH[T.k] && reached(S, q) && !touching[T.id] && o) { touching[T.id] = true; walkStop(); hooks.thing?.(T); return; }
-    if (T.k !== 'trap' && q < best && o) {
+    if (S.wire ? !reached(S, q) : q > 1.1) touching[T.id] = false; const o = D.roomAt[S.i] === c || c < 0;
+    if (REACH[T.k] && reached(S, q) && !touching[T.id] && o && !(path && T.found)) { touching[T.id] = true; walkStop(); hooks.thing?.(T); return; }
+    if ((T.k !== 'trap' || (T.found && thief)) && q < (T.room ? 1.6 : best) && o) {
       const a = ((S.x + S.dx * .4 - x) * ca + (S.y + S.dy * .4 - y) * sa) / (q || 1); if (a > .25 || q < .5) { best = q; near = S; }
     }
   }
-  if (wantUse && !path) { wantUse = false; if (near) { const T = near.t; touching[T.id] = true; walkStop(); hooks.thing?.(T); } }
+  if (wantUse && !path) { wantUse = false; if (near) { const T = near.t; touching[T.id] = true; walkStop(); hooks.thing?.(T, true); return; } }
   if (clock % TOLL < was % TOLL && bellNear() > 0) hooks.toll?.(bellNear(), bellSide());
   haunt(s, hooks);
 }
 /** One moment of walking towards the place that was tapped. */
 function follow() {
   if (Math.hypot(path[0][0] - me.x, path[0][1] - me.y) < (path.length > 1 ? .3 : .12)) { path.shift(); if (!path.length) { path = null; return [0, 0]; } }
+  // Somebody who is sent along by a click steps over every wire that has been found, and is seen to jump.
+  if (!me.up && D.spots.some(S => S.wire && S.t.found && !S.t.used && Math.hypot(S.x - me.x, S.y - me.y) < .6 && (S.x - me.x) * Math.cos(me.a) + (S.y - me.y) * Math.sin(me.a) > .2)) me.vu = LEAP;
   const [X, Y] = path[0], off = Math.atan2(Math.sin(Math.atan2(Y - me.y, X - me.x) - me.a), Math.cos(Math.atan2(Y - me.y, X - me.x) - me.a));
   return [Math.abs(off) < .5 ? 1 : Math.abs(off) < 1 ? .3 : 0, clamp(off * 3, -1, 1)];
 }
@@ -388,21 +404,22 @@ const KEYS = {
   KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'tl', KeyD: 'tr', ArrowLeft: 'tl', ArrowRight: 'tr', KeyQ: 'l', KeyE: 'r',
   ShiftLeft: 'run', ShiftRight: 'run', KeyF: 'use', Enter: 'use', Space: 'jump', Tab: 'map',
 };
+const jump = () => { if (!me.up) me.vu = LEAP; };
 /** A key goes down or up. Returns whether it means anything here. */
 export function walkKey(e, down = true) {
   const k = KEYS[e.code]; if (!D || !k) return false;
-  if (k === 'use') { if (down && !e.repeat) wantUse = true; } else if (k === 'jump') { if (down && !e.repeat && !me.up) me.vu = LEAP; } else if (k === 'map') { if (down && !e.repeat) showMap = !showMap; } else held[k] = down;
+  if (k === 'use') { if (down && !e.repeat) wantUse = true; } else if (k === 'jump') { if (down && !e.repeat) jump(); } else if (k === 'map') { if (down && !e.repeat) showMap = !showMap; } else held[k] = down;
   return true;
 }
 let drag = null, pad = null;
-const PADS = { f: [35, 148], b: [35, 200], tl: [7, 174], tr: [63, 174] }, PAD = 25,
+const PADS = { f: [35, 148], b: [35, 200], tl: [7, 174], tr: [63, 174], jump: [W - 40, 174] }, PAD = 25,
   inside = (x, y, b) => x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3];
 const padAt = (x, y) => Object.keys(PADS).find(k => inside(x, y, [...PADS[k], PAD, PAD])), MINI = [W - 66, 5, 61, 61], PROMPT = [W / 2 - 80, 196, 160, 22];
 /** `type` is down, move or up, and x and y are points of the picture. Dragging looks round, a tap walks there or uses what is tapped. */
 export function walkPointer(type, x, y) {
   if (!D) return false; type = type.replace('pointer', '');
   if (type === 'down') {
-    if (y >= VH) return false; pad = touch ? padAt(x, y) || null : null; if (!pad) drag = { x, y, px: x, py: y, far: 0, t: clock }; return true;
+    if (y >= VH) return false; pad = touch ? padAt(x, y) || null : null; if (pad === 'jump') jump(); if (!pad) drag = { x, y, px: x, py: y, far: 0, t: clock }; return true;
   }
   if (type === 'move') {
     if (pad) { pad = padAt(x, y) || pad; return true; } if (!drag) return false; drag.far = Math.max(drag.far, Math.hypot(x - drag.x, y - drag.y));
@@ -412,10 +429,14 @@ export function walkPointer(type, x, y) {
   if (pad) { pad = null; return true; } if (!drag) return false; const d = drag; drag = null;
   if (type !== 'up' || d.far > 4 || clock - d.t > 700) return true;
   if (showMap || inside(x, y, MINI)) { showMap = !showMap; return true; } if (near && inside(x, y, PROMPT)) { wantUse = true; return true; }
-  const p = pointAt(x, y), S = D.spots.find(q => Math.hypot(q.x - p[0], q.y - p[1]) < .6); if (S && S === near) { wantUse = true; return true; }
-  const L = route(D, me.x, me.y, ...(S ? [S.t.x + .5, S.t.y + .5] : p));
-  if (L) { if (L.length) path = L; stuck = 0; wantUse = !!S && S.t.k !== 'trap' && !REACH[S.t.k]; } return true;
+  const p = pointAt(x, y), S = D.spots.find(q => Math.hypot(q.x - p[0], q.y - p[1]) < .6 || (q.wire && q.t.found && !q.t.used && q.i === cellOf(D, ...p))); if (S && S === near) { wantUse = true; return true; }
+  const wire = S?.wire && S.t.found && !S.t.used, L = S?.t.room ? beside(S) : route(D, me.x, me.y, ...(S ? [S.t.x + .5, S.t.y + .5] : p));
+  // Nobody walks onto a wire on purpose.
+  if (L && wire) L.pop();
+  if (L) { if (L.length) path = L; stuck = 0; wantUse = wire ? thief : !!S && S.t.k !== 'trap' && !REACH[S.t.k]; } return true;
 }
+/** The shortest way to a square next to something that stands in the middle of its own. */
+const beside = S => DIRS.map(([a, b]) => D.block[S.i + b * D.w + a] ? null : route(D, me.x, me.y, S.x + a, S.y + b)).filter(Boolean).sort((a, b) => a.length - b.length)[0] || null;
 
 // ---------- the map
 
@@ -426,7 +447,7 @@ export function mapOf(level) {
     const R = c === 'r' && level.rooms.find(r => x >= r.x && y >= r.y && x < r.x + GW && y < r.y + GH);
     L.push({ x, y, k: c === '+' ? 'door' : R ? !R.pack?.length || R.cleared ? 'safe' : 'risk' : 'hall' });
   }
-  const T = (level.things || []).filter(t => level.seen?.[t.x + ',' + t.y] && !(t.hidden && !t.used) && t.k !== 'trap' && (!t.used || ['up', 'down',
+  const T = (level.things || []).filter(t => level.seen?.[t.x + ',' + t.y] && !(t.hidden && !t.found && !t.used) && (!t.used || ['up', 'down',
     'camp'].includes(t.k)));
   const M = level.rooms.filter(r => { let n = 0;
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) n += level.seen?.[(r.x + x) + ',' + (r.y + y)] ? 1 : 0; return n > 6; });
@@ -1000,10 +1021,10 @@ function bloom(m, n, R, [r, g, b], power, t) {
       (c & 255) + r * v)) >>> 0;
   }
 }
-function speck(x, y, z, c, size = 1) {
+function speck(x, y, z, c, size = 1, thin = 1) {
   const t = depthOf(x, y); if (t < .2 || t > 14) return; const X = VW / 2 + sideOf(x, y) * FOC / t | 0, Y = hor - (z - ez) * FOC / t | 0;
   for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) if (X + i >= 0 && Y + j >= 0 && X + i < VW && Y + j < VH) {
-    const o = (Y + j) * VW + X + i; if (t < zb[o]) out[o] = c;
+    const o = (Y + j) * VW + X + i; if (t < zb[o]) out[o] = thin < 1 ? mixed(out[o], c, thin) : c;
   }
 }
 
@@ -1043,13 +1064,15 @@ function lairOf(R, n) {
   const gap = d => Math.hypot(d.x + .5 - me.x, d.y + .5 - me.y), door = R.doors.reduce((a, b) => gap(b) < gap(a) ? b : a, R.doors[0]);
   if (L?.door !== door) lairs.set(n, L = { door, at: lairsOf(R, door) || standing(R) }); return L.at;
 }
-/** A thin wire just above the floor. It is a little brighter than its surroundings, and a glint runs along it, so that it can be seen in time to jump. */
+const mixed = (a, b, k) => { let c = 0xff000000; for (const s of [0, 8, 16]) c |= Math.round((a >>> s & 255) * (1 - k) + (b >>> s & 255) * k) << s; return c >>> 0; };
+/** A thin wire just above the floor. Until a thief has found it, it can only be made out from close by. After that it is bright from far away, and a
+ *  glint runs along it. */
 function wire(S) {
-  const [a, b, n] = S.wire, N = 160, shine = clock / 1400 % 1.6;
+  const [a, b, n] = S.wire, N = 160, shine = clock / 1400 % 1.6, far = Math.hypot(S.x - ex, S.y - ey), thin = S.t.found ? 1 : clamp((FAINT - far) / 1.6, 0, 1) * .5; if (!thin) return;
   for (let i = 0; i <= N; i++) {
     const k = i / N, m = (k * 2 - 1) * (n - .02), x = S.x + a * m, y = S.y + b * m; lightAt(x, y);
-    const v = Math.min(1, .3 + SR * .5 + Math.max(0, 1 - Math.abs(k - shine) * 9) * .5);
-    speck(x, y, .13, (0xff000000 | 200 * v << 16 | 205 * v << 8 | 215 * v) >>> 0, i < 3 || i > N - 3 ? 2 : 1);
+    const v = Math.min(1, (S.t.found ? .55 : .3) + SR * .5 + Math.max(0, 1 - Math.abs(k - shine) * 9) * .5);
+    speck(x, y, .13, (S.t.found ? 0xff000000 | 110 * v << 16 | 205 * v << 8 | 255 * v : 0xff000000 | 200 * v << 16 | 205 * v << 8 | 215 * v) >>> 0, i < 3 || i > N - 3 || (S.t.found && far < 5) ? 2 : 1, thin);
   }
 }
 function people() {
@@ -1126,7 +1149,7 @@ export function paint() {
   }
   for (const S of D.solids) {
     if (!seen(S.i)) continue;
-    if (S.part) { const open = S.thing ? S.thing.used : D.level.rooms[S.room].cleared; if (S.part === 'open' ? !open : S.part === 'lid' && open) continue; }
+    if (S.part) { const open = S.thing ? S.thing.used : D.level.rooms[S.room].cleared && !D.level.things.some(t => t.room === D.level.rooms[S.room].id && !t.used); if (S.part === 'open' ? !open : S.part === 'lid' && open) continue; }
     block(S, T);
   }
   people(); air(); const [x, y] = handAt(); bloom(x + 22, y - 10, 64, [1, .55, .22], .3 * flick(7), 0); return img;
@@ -1171,7 +1194,7 @@ const arrow = (x, y, s) => {
     L = [[1.2, 0], [-1, -.8], [-.5, 0], [-1, .8]].map(([p, q]) => [x + (Math.cos(a) * p - Math.sin(a) * q) * s, y + (Math.sin(a) * p + Math.cos(a) * q) * s]);
   g.beginPath(); L.forEach(([p, q], i) => i ? g.lineTo(p, q) : g.moveTo(p, q)); g.closePath(); g.fillStyle = GOLD; g.fill();
 };
-const PINS = { up: '#f6f2e6', down: '#58b8ff', chest: '#ffd860', note: '#f6f2e6', event: '#c090ff', camp: '#ff8a28' };
+const PINS = { up: '#f6f2e6', down: '#58b8ff', chest: '#ffd860', note: '#f6f2e6', event: '#c090ff', camp: '#ff8a28', trap: '#ff5a4a' };
 function small(M) {
   const [x, y, w] = MINI, cx = x + (w >> 1), cy = y + (w >> 1); panel(x, y, w, w, '#5c4a46', '#0d0a14'); g.save(); g.beginPath();
   g.rect(x + 2, y + 2, w - 4, w - 4); g.clip();
@@ -1179,7 +1202,7 @@ function small(M) {
   for (const t of M.things) rect(X + t.x * 3, Y + t.y * 3, 3, 3, PINS[t.k] || CR); arrow(cx, cy, 3); g.restore();
 }
 const SIGN = { chest: 'gold', camp: 'camp', event: 'event' }, KIND = { crypt: 'fight', vault: 'vault', boss: 'boss' };
-const LEGEND = [['up', 'Up'], ['down', 'Down'], ['note', 'To read'], ['chest', 'Chest'], ['event', 'Something odd'], ['camp', 'Fire']];
+const LEGEND = [['up', 'Up'], ['down', 'Down'], ['note', 'To read'], ['chest', 'Chest'], ['event', 'Something odd'], ['camp', 'Fire'], ['trap', 'Trap']];
 /** The large map shows the part of the level that has been seen, as large as it fits. */
 function large(M) {
   const L = D.level, X = M.cells.map(c => c.x), Y = M.cells.map(c => c.y), x0 = Math.min(...X) - 2, y0 = Math.min(...Y) - 2,
@@ -1231,6 +1254,7 @@ export function drawWalk() {
     for (let i = 0; i < 6; i++) {
       g.globalAlpha = 1; if (k === 'f') g.fillRect(c - i, d - 3 + i, i * 2 + 1, 1); if (k === 'b') g.fillRect(c - i, d + 3 - i, i * 2 + 1, 1);
       if (k === 'tl') g.fillRect(c - 3 + i, d - i, 1, i * 2 + 1); if (k === 'tr') g.fillRect(c + 3 - i, d - i, 1, i * 2 + 1);
+      if (k === 'jump') { g.fillRect(c - i, d - 5 + i, i * 2 + 1, 1); if (i > 2) g.fillRect(c - 5, d + i, 11, 1); }
     }
   }
 }

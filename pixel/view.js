@@ -5,6 +5,7 @@ import * as Saga from './saga.js';
 import { newCreate } from './create.js';
 import { newOpening } from './opening.js';
 import { drawSaga, sagaKey } from './campaign.js';
+import { thiefOf } from './thief.js';
 import { enterWalk, walkKey, walkPointer, walkPos, walkStop } from './walk.js';
 import { cv, g, W, H, hex, css, canvas, clamp, CR, DIM, GOLD, RED, BLUE, GREEN, OR, rect, touch, text, tw, mid, right, wrap, panel, sprite, rowsOf, icon, flame, headOf, CX, dress, palOf, worn, ui, inBox, button, card, tray, short, barAt, MOVE_AT } from './draw.js';
 import { SHOT } from './art.js';
@@ -171,7 +172,7 @@ const game = {
   /** Deletes the saved game, or with `run` the older run, from the title. */
   erase(run = false) { if (run) R = null; else S = null; F = null; old = false; outfit(); store(); },
   fight() { const G = old ? Run : Saga, q = now_(); q.stage = 'fight'; open(G.battle(q), ''); banner.s = F.goal === 'prior' ? `${bossName()} must fall` : AIM[F.goal]; keepFight(); },
-  go(stage) { act(q => Saga.goOn(q, stage)); if (S.stage === 'walk') this.halls(); }, halls() { enterWalk(S.levels[S.depth], S.pos, { lairs: (r, door) => Saga.placesIn(S, r, door).lairs }); },
+  go(stage) { act(q => Saga.goOn(q, stage)); if (S.stage === 'walk') this.halls(); }, halls() { enterWalk(S.levels[S.depth], S.pos, { lairs: (r, door) => Saga.placesIn(S, r, door).lairs, thief: !!thiefOf(S) }); },
   descend(d) { act(q => Saga.descend(q, d)); this.halls(); }, talk(id) { act(q => Saga.speak(q, id)); }, party(on = true) { walkStop(); tree(on); }, store,
   /** Opens the page about somebody, if this is a moment for it. */
   character(id) { if (old || making || title || !S || busy || ['intro', 'lost', 'done'].includes(S.stage)) return; walkStop(); openSheet(id); },

@@ -9,6 +9,8 @@ import { ABOUT } from './foes.js';
 import { drawWalk, mapShown, updateWalk, walkKey, walkPos, outside } from './walk.js';
 import { drawTown, townKey, drawBehind } from './town.js';
 import { betterBy } from './market.js';
+import * as Thief from './thief.js';
+import { drawFound, drawLock, foundKey } from './found.js';
 import { drawTalk, talkKey, drawParty as people } from './talk.js';
 import { drawCreate, createKey } from './create.js';
 import { drawOpening, openingKey, telling, drawArrival, arrivalKey } from './opening.js';
@@ -32,9 +34,13 @@ function walkOn(G, dt) {
   const S = G.S; if (tree.open || sheet.id) return;
   updateWalk(dt * 1000, {
     room: (r, door) => { const i = Math.max(0, r.doors.findIndex(d => d === door || (d.x === door?.x && d.y === door?.y))); SFX.meet(); G.act(q => { q.pos = walkPos(); Saga.meetRoom(q, r.id, i); }); },
-    thing: t => {
+    thing: (t, byHand) => {
       const was = S.depth; if (t.used && !['up', 'down'].includes(t.k)) return; if (t.k === 'down' && S.depth === Saga.DEEPEST) return;
-      if (G.act(q => { q.pos = walkPos(); return Saga.meet(q, t.id); }) === false) return; (t.k === 'trap' ? SFX.die : t.k === 'chest' ? SFX.heal : SFX.tick)(); if (S.stage === 'walk' && S.depth !== was) G.halls();
+      if (G.act(q => { q.pos = walkPos(); return Saga.meet(q, t.id, byHand); }) === false) return; (S.stage !== 'walk' ? SFX.tick : t.k === 'trap' ? SFX.die : t.k === 'chest' ? SFX.heal : SFX.tick)(); if (S.stage === 'walk' && S.depth !== was) G.halls();
+    },
+    search: L => {
+      const ids = Thief.seeks(S, L).map(t => t.id); if (!ids.length) return false;
+      G.act(q => { q.pos = walkPos(); return Thief.search(q, ids); }); if (S.stage === 'walk') return false; SFX.knock(); return true;
     },
     step: () => SFX.step(), door: d => SFX.door(d.boss), toll: (near, side) => SFX.toll(near, side),
   });
@@ -161,7 +167,7 @@ function drawParty(G) {
   party(G);
 }
 
-const ALL = { intro: drawArrival, town: drawTown, walk: drawHalls, prep: drawPrep, reward: drawReward, lost: drawLost, done: drawDone, camp: drawCamp, note: drawNote, talk: G => G.S.talk ? drawTalk(G, { ...talkOf(G.S.talk.id), id: G.S.talk.id }, () => !G.S.depth && drawBehind(G.S, G.S.talk.id)) : G.go(G.S.depth ? 'walk' : 'town') };
+const ALL = { intro: drawArrival, town: drawTown, walk: drawHalls, prep: drawPrep, reward: drawReward, lost: drawLost, done: drawDone, camp: drawCamp, note: drawNote, found: drawFound, lock: drawLock, talk: G => G.S.talk ? drawTalk(G, { ...talkOf(G.S.talk.id), id: G.S.talk.id }, () => !G.S.depth && drawBehind(G.S, G.S.talk.id)) : G.go(G.S.depth ? 'walk' : 'town') };
 export function drawSaga(G, dt) {
   if (G.making) { (telling() ? drawOpening : drawCreate)(G); return; } const S = G.S; if (sheet.id) { if (Saga.member(S, sheet.id)) { drawCharacter(G); return; } sheet.id = null; } if (tree.open && !['lost', 'done', 'intro'].includes(S.stage)) { drawParty(G); return; }
   if (S.stage === 'walk') { walkOn(G, dt); if (G.S?.stage !== 'walk') return drawSaga(G, 0); } ALL[S.stage](G);
@@ -172,6 +178,7 @@ export function sagaKey(G, e, down) {
   if (S.stage === 'intro') return !!down && arrivalKey(G, e); if (tree.open || sheet.id) return false;
   if (S.stage === 'town') return !!down && !!townKey(G, e);
   if (S.stage === 'note' && down && uses(e)) { if (!e.repeat) putAway(G); return true; }
+  if (S.stage === 'found' || S.stage === 'lock') return !!down && foundKey(G, e);
   // The last page is left out, because its button ends the game.
   if (S.stage === 'done' && down && uses(e) && page < endingPages(S).length) { if (!e.repeat) { SFX.tick(); page++; } return true; }
   return S.stage === 'walk' ? walkKey(e, down) : S.stage === 'talk' && !!S.talk && talkKey(G, { ...talkOf(S.talk.id), id: S.talk.id }, e);

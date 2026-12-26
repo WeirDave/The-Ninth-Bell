@@ -3,6 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { SPELLBOOK } from '../../pixel/rules.js';
 import * as Saga from '../../pixel/saga.js';
 import * as Market from '../../pixel/market.js';
+import * as Thief from '../../pixel/thief.js'; import { nextGuess } from '../../pixel/locks.js';
 import { makeMember, rollFor, CLASSES, RACES } from '../../pixel/party.js';
 import { isA } from '../../pixel/classes.js';
 import { optionsOf, talkOf, endingOf, ENDINGS } from '../../pixel/story.js';
@@ -18,8 +19,16 @@ export function game(seed, classes, gold = 0) {
   const r = rnd(seed), S = Saga.newGame(seed, person(classes[0], r)); S.party.push(...classes.slice(1).map((c, i) => ({ ...person(c, r, 'x' + i) })));
   for (const m of S.party) m.hp = Saga.maxOf(m); S.gold += gold; S.stage = 'town'; return S;
 }
+/** Does what can be done about a find: disarms a trap, picks a lock with whatever fits, and breaks one that has jammed or that nobody can pick. */
+function work(S) {
+  const t = Thief.subject(S); if (S.talk.said) { Thief.leaveIt(S); return; }
+  if (S.stage === 'found') { assert.ok(Thief.disarm(S)); return; } if (!Thief.thiefOf(S) || !t.lock.left) assert.ok(Thief.force(S)); else assert.ok(Thief.pick(S, nextGuess(t.lock)));
+}
+/** What the party would have found before it comes to a thing on foot: one roll for each of the last squares. */
+export const lookFor = (S, t, r) => { for (let i = 0; i < 4 && !t.found; i++) Thief.search(S, [t.id]); settle(S, r); };
 export const settle = (S, r) => {
-  for (let i = 0; i < 60 && ['talk', 'note', 'camp'].includes(S.stage); i++) {
+  for (let i = 0; i < 60 && ['talk', 'note', 'camp', 'found', 'lock'].includes(S.stage); i++) {
+    if (S.stage === 'found' || S.stage === 'lock') { work(S); continue; }
     if (S.stage === 'camp') { Saga.camp(S, 'rest'); continue; } if (S.stage === 'note' || !S.talk) { Saga.goOn(S, 'walk'); continue; }
     if (S.talk.said !== null) { Market.goOn(S); continue; }
     const O = optionsOf(talkOf(S.talk.id).nodes[S.talk.node], S).filter(q => q.live); assert.ok(O.length, S.talk.id + ' has no way out'); Market.answer(S, O[Math.floor(r() * O.length)]);
@@ -31,11 +40,11 @@ export function town(S) {
 }
 /** Plays a whole game with a fixed order of walking: every thing, then every room, then down. */
 function campaign(seed, classes, tries = 8) {
-  const r = rnd(seed * 7 + 1), S = game(seed, classes, -110), log = { fights: 0, lost: 0, hard: {} };
+  const r = rnd(seed * 7 + 1), S = game(seed, classes, -110), log = { fights: 0, lost: 0, chests: 0, hard: {} };
   for (let d = 1; d <= Saga.DEEPEST; d++) {
     town(S);
     Saga.descend(S, d); const L = S.levels[d];
-    for (const t of L.things.filter(q => !['up', 'down'].includes(q.k))) { Saga.meet(S, t.id); settle(S, r); assert.equal(S.stage, 'walk', t.k); }
+    for (const t of L.things.filter(q => !['up', 'down'].includes(q.k))) { lookFor(S, t, r); if (!t.used) Saga.meet(S, t.id); settle(S, r); assert.equal(S.stage, 'walk', t.k); }
     for (const R of [...L.rooms].sort((a, b) => (a.kind === 'boss') - (b.kind === 'boss'))) {
       if (R.cleared) continue; if (S.party.reduce((n, m) => n + m.hp / Saga.maxOf(m), 0) < S.party.length * .6) { Saga.toTown(S); town(S); Saga.descend(S, d); }
       Saga.meetRoom(S, R.id, 0); settle(S, r); assert.equal(S.stage, 'prep');
@@ -46,7 +55,7 @@ function campaign(seed, classes, tries = 8) {
         // Beaten: home, bandages, whatever healing the gold buys, and back to the same room.
         assert.ok(Saga.carried(S)); town(S); Saga.descend(S, d); Saga.meetRoom(S, R.id, 0); settle(S, r); assert.equal(S.stage, 'prep');
       }
-      Saga.take(S, 0); settle(S, r);
+      Saga.take(S, 0); settle(S, r); for (const t of L.things.filter(q => q.room && !q.used)) { Saga.meet(S, t.id, true); settle(S, r); assert.ok(t.used, 'the chest of a vault can always be opened'); log.chests++; }
       for (const m of S.party) for (const t of TREE[m.cls].flat()) if (r() < .7) Saga.learn(S, m.id, t);
     }
     if (d === 6) { while (S.stage === 'walk') { Saga.meet(S, 'girl'); settle(S, r); } return { S, log, end: 7 }; }
@@ -60,7 +69,7 @@ export const playGames = part => test(`whole games can be finished by any party,
   for (const [i, p] of P.entries()) { if (i % 3 !== part - 1) continue;
     const N = 2, out = Array.from({ length: N }, (_, k) => campaign(SEED * 100 + i * 10 + k, p)), done = out.filter(o => o.end === 7), sum = k => out.reduce((n, o) => n + (typeof k === 'function' ? k(o) : o.log[k]), 0), hard = {};
     for (const o of out) { for (const d in o.log.hard) hard[d] = (hard[d] || 0) + o.log.hard[d]; } for (const o of done) { const e = endingOf(o.S); assert.ok(ENDINGS[e]); ends[e] = (ends[e] || 0) + 1; assert.ok(Saga.load(JSON.stringify(o.S))); }
-    t.diagnostic(`${p.join(' ')}: finished ${done.length} of ${N}, ${sum('fights')} fights, ${sum('lost')} lost, by level ${JSON.stringify(hard)}, levels ${done.map(o => o.S.party[0].level)}, gold ${done.map(o => o.S.gold)}`);
+    t.diagnostic(`${p.join(' ')}: finished ${done.length} of ${N}, ${sum('fights')} fights, ${sum('lost')} lost, ${sum('chests')} chests, by level ${JSON.stringify(hard)}, levels ${done.map(o => o.S.party[0].level)}, gold ${done.map(o => o.S.gold)}`);
   }
   t.diagnostic('endings ' + JSON.stringify(ends)); assert.ok(Object.values(ends).reduce((n, k) => n + k, 0) >= 5, 'most games can be finished');
 });

@@ -336,7 +336,7 @@ const BOX = { x: 118, y: 24, w: 346, h: 108 };
  *  `behind` draws the place where it happens, and returns false if there is none. The box is then only as high as its words need, so that the place can be seen. */
 export function drawTalk(G, talk, behind = () => false) {
   if (rolling && !isRolling(G)) rolling = null;
-  if (rolling) { drawRolling(G, talk, behind); return; }
+  if (rolling) { drawRolling(G, q => drawTalk(q, talk, behind)); return; }
   const S = G.S, placed = behind(); if (placed) { rect(0, 0, W, 227, '#0a080e', .12); rect(0, 0, W, 20, '#0a080e', .72); } else wash();
   if (S.talk?.id !== talk.id || !S.talk.node) openTalk(S, talk);
   const T = S.talk, node = talk.nodes[T.node], said = T.said !== null, words = said ? T.said || 'So it is settled.' : textOf(node, S),
@@ -381,10 +381,7 @@ export function drawTalk(G, talk, behind = () => false) {
   drawParty(G);
 }
 function pickAnswer(G, o) {
-  const before = opt.dice && o.o.p !== undefined ? JSON.parse(JSON.stringify(G.S)) : null;
-  leave(G, S => answer(S, o));
-  const T = G.S?.talk; if (before && T?.roll) { rolling = { roll: T.roll, before, from: ui.now, heard: 0 }; SFX.tick(); return; }
-  sayHow(G);
+  const before = beforeRoll(G, o.o.p !== undefined); leave(G, S => answer(S, o)); showRoll(G, before);
 }
 /** The sound of how it went. */
 function sayHow(G) { const T = G.S?.talk; if (T && T.said !== null) (T.ok ? SFX.heal : SFX.die)(); else SFX.tick(); }
@@ -392,14 +389,22 @@ function sayHow(G) { const T = G.S?.talk; if (T && T.said !== null) (T.ok ? SFX.
 /** The die that is on its way. By then the answer has been settled and saved, so until it lies still the game is drawn as it was before: otherwise
  *  the gold and the hit points at the bottom would give the end away. */
 let rolling = null;
-const isRolling = G => !!rolling && G.S?.talk?.roll === rolling.roll;
-function endRoll(G) { rolling = null; sayHow(G); }
-function drawRolling(G, talk, behind) {
+export const isRolling = G => !!rolling && G.S?.talk?.roll === rolling.roll;
+/** The game as it is now, if a die is going to be shown, for `showRoll` to draw behind it. */
+export const beforeRoll = (G, rolls = true) => opt.dice && rolls ? JSON.parse(JSON.stringify(G.S)) : null;
+/** After something has been settled: starts the die if there is one, or says at once how it went. */
+export function showRoll(G, before) {
+  const T = G.S?.talk; if (before && T?.roll) { rolling = { roll: T.roll, before, from: ui.now, heard: 0 }; SFX.tick(); return; }
+  sayHow(G);
+}
+export function endRoll(G) { rolling = null; sayHow(G); }
+/** `draw` draws the screen that the die is rolled on, for the game it is given. */
+export function drawRolling(G, draw) {
   const { roll, before, from } = rolling, t = ui.now - from, R = rolling, was = Object.create(G, { S: { value: before } }), T = G.S.talk, m = before.party.find(q => q.id === T.who);
-  if (t >= lasts(roll)) { endRoll(G); drawTalk(G, talk, behind); return; }
+  if (t >= lasts(roll)) { endRoll(G); draw(G); return; }
   while (R.heard < KNOCKS.length && t >= KNOCKS[R.heard]) SFX.knock(1 - R.heard++ * .2);
   if (R.heard === KNOCKS.length && t >= TUMBLE) { R.heard++; if (roll.n === 20) SFX.bell(); else SFX.knock(.5); }
-  rolling = null; drawTalk(was, talk, behind); rolling = R;
+  rolling = null; draw(was); rolling = R;
   ui.hot = []; drawRoll(roll, m.name, t, (x, y) => { const F = figure(m); enlarged(F, Math.round(x - F.width), y - F.height * 2 + 2, 2); });
   button(0, 0, W, H, () => endRoll(G));
 }

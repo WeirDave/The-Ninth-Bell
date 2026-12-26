@@ -181,3 +181,25 @@ test('a toll nearby is louder and brighter than a distant one, and comes from th
     sound.mute = true; hear(1); assert.equal(made.length, 0); sound.mute = false;
   } finally { globalThis.AudioContext = old; }
 });
+
+const hidden = (x, y = 14, o = {}) => ({ id: 't' + x, k: 'trap', x, y, used: false, hidden: true, ...o });
+test('the thief looks once on every new square, a few squares ahead, not through walls, and a find stops the party', () => {
+  const L = small({ things: [hidden(12)] }), asked = []; let find = false; const hooks = { search: q => { asked.push([Math.floor(K.walkPos().x), q.length]); return find; }, thing: () => assert.fail('not reached') };
+  K.enterWalk(L, { x: 5.5, y: 14.5, a: 0 }); go(30, hooks); assert.deepEqual(asked, []); press('KeyW', 145, hooks); assert.deepEqual(asked, [[8, 1], [9, 1], [10, 1], [11, 1]].slice(0, asked.length)); assert.ok(asked.length > 1); K.walkStop(); const n = asked.length; go(100, hooks); assert.equal(asked.length, n, 'standing still asks nothing');
+  find = true; K.enterWalk(L, { x: 7.5, y: 14.5, a: 0 }); press('KeyW', 90, hooks); const p = K.walkPos(); assert.ok(p.x < 8.2, 'stopped at ' + p.x); L.things[0].found = true; asked.length = 0; K.enterWalk(L, p); press('KeyW', 60, hooks); assert.deepEqual(asked, [], 'not for what is known');
+  const M = small({ things: [hidden(26, 17)] }); K.enterWalk(M, { x: 23.5, y: 14.5, a: 0 }); asked.length = 0; find = false; go(2, hooks); assert.deepEqual(asked, [], 'too far round the corner');
+});
+
+test('a trap that was found is used with F by a thief, stepped over by a click, and marked on the map', () => {
+  const t = hidden(10), L = small({ things: [t] }), got = [], hooks = { thing: (q, hand) => got.push(hand) }, near = thief => { K.enterWalk(L, { x: 9.2, y: 14.5, a: 0 }, { thief }); go(2, hooks); K.walkKey({ code: 'KeyF' }, true); go(2, hooks); };
+  near(true); assert.deepEqual(got, [], 'nothing to use before it is found'); t.found = true; near(false); assert.deepEqual(got, []); near(true); assert.deepEqual(got, [true]); got.length = 0;
+  for (const found of [true, false]) { t.found = found; K.enterWalk(L, { x: 7.5, y: 14.5, a: 0 }); K.drawWalk(); K.walkPointer('down', 240, 128); K.walkPointer('up', 240, 128); let up = 0; for (let i = 0; i < 260; i++) { go(1, hooks); up = Math.max(up, K.walkUp()); } assert.equal(got.length, found ? 0 : 1); assert.equal(up > 0, found); if (found) assert.ok(K.walkPos().x > 11, 'past it: ' + K.walkPos().x); got.length = 0; }
+  K.enterWalk(L, { x: 7.5, y: 14.5, a: 0 }); go(3); assert.deepEqual(K.mapOf(L).things, []); t.found = true; assert.deepEqual(K.mapOf(L).things.map(q => q.k), ['trap']);
+});
+
+test('a wire is seen from far away once it has been found, and otherwise only from close by', () => {
+  const look = (o, x) => { const L = small({ things: o ? [hidden(12, 14, o)] : [] }); K.enterWalk(L, { x, y: 14.5, a: 0 }); return new Uint32Array(K.paint().data.buffer.slice(0)); };
+  const differs = (o, x) => { const a = look(null, x), b = look(o, x); return a.reduce((n, v, i) => n + (v !== b[i]), 0); };
+  // The light of the torches flickers with the clock, which stands still here.
+  assert.equal(differs(null, 6.5), 0); assert.ok(differs({ found: true }, 6.5) > 20); assert.equal(differs({}, 6.5), 0, 'not from six squares away'); assert.ok(differs({}, 10.8) > 20, 'but from close by');
+});

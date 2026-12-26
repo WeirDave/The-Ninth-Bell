@@ -6,6 +6,7 @@ import { TALENTS, TREE, cost, before, bar } from './talents.js';
 import { stats, grant, recruits, guessLeaning, leaningOf, slots, wears } from './party.js';
 import { isA } from './classes.js';
 import { makeLevel, place, doorIn } from './dungeon.js';
+import { makeLock } from './locks.js';
 import { NOTES, LEVELS, deal, bossAt, talkOf, arrive, endingOf } from './story.js';
 
 /** How many events and notes each level has room for. dungeon.js counts the same way. */
@@ -100,19 +101,20 @@ function beside(L, t) {
 export function toTown(S) { S.stage = 'town'; S.depth = 0; S.pos = null; restock(S); return true; }
 const line = (S, s) => { S.says = s; return true; };
 
-/** What happens when the party reaches something. */
-export function meet(S, id) {
+/** What happens when the party reaches something. `byHand` means that somebody chose to use it, and did not only walk into it. */
+export function meet(S, id, byHand = false) {
   const L = S.levels[S.depth], t = L.things.find(q => q.id === id); if (!t || (t.used && !['up', 'down'].includes(t.k))) return false;
   if (t.k === 'up') return S.depth === 1 ? toTown(S) : descend(S, S.depth - 1, 'down'); if (t.k === 'down') return S.depth < DEEPEST && descend(S, S.depth + 1);
   if (t.k === 'event') return speak(S, t.event, t.id);
   if (t.k === 'camp') { if (t.used) return false; S.talk = { thing: t.id }; S.stage = 'camp'; return true; }
+  if (t.k === 'chest' && t.lock) { S.talk = { lock: t.id }; S.stage = 'lock'; return true; }
+  if (t.k === 'trap' && byHand) { if (!t.found) return false; S.talk = { found: t.id }; S.stage = 'found'; return true; }
   t.used = true;
   if (t.k === 'chest') {
     const g = t.gold ?? 20, p = t.potions || 0; S.gold += g; S.potions += p; return line(S, `The chest holds ${g} gold pieces${p ? ` and ${p > 1 ? p + ' healing potions' : 'a healing potion'}` : ''}.`);
   }
   if (t.k === 'trap') {
-    const thief = S.party.find(m => isA(m, 'thief')), n = t.dmg || 5 + S.depth * 2; if (thief && dice(S) < .75) { S.gold += 5; return line(S, `${thief.name} sees the wire in time, and cuts it.`); }
-    const m = pick(S, S.party); mend(m, -n); return line(S, `A trap! ${m.name} loses ${n} hit points.`);
+    const n = t.dmg || 5 + S.depth * 2, m = pick(S, S.party); mend(m, -n); return line(S, `A trap! ${m.name} loses ${n} hit points.`);
   }
   if (t.k === 'note') { S.talk = { note: t.note }; S.stage = 'note'; apply(S, NOTES[t.note].fx); return true; }
   return false;
@@ -171,7 +173,7 @@ export function won(S, F) {
     const m = member(S, h.kind); m.hp = h.down ? Math.ceil(h.max * .3) : h.hp; if (h.down) S.tally.fell++; else mend(m, Math.ceil(h.max * .2)); m.fresh = [];
   }
   S.potions = F.potions; S.next = {}; S.fight = null; S.tally.fights++; S.tally.rounds += F.round; S.tally.foes += F.units.filter(u => u.side === 'foe' && u.dead).length;
-  r.cleared = true; const worth = r.pack.reduce((n, k) => n + (COST[k] || 12), 0), pay = Math.round(worth * (r.kind === 'vault' ? 1.7 : 1.1)) + S.depth * 4; S.gold += pay;
+  r.cleared = true; const worth = r.pack.reduce((n, k) => n + (COST[k] || 12), 0), pay = Math.round(worth * 1.1) + S.depth * 4; S.gold += pay; if (r.kind === 'vault') hoard(S, r, worth);
   S.paid = pay; S.rose = learnt(S, worth * 4); S.stage = 'reward'; if (r.kind === 'boss') S.flags['boss' + S.depth] = 1;
   const pool = usable(S), o = [], find = k => { const L = S.party.filter(m => canWear(m, k)); if (L.length) o.push({ k: 'find', id: k, who: pick(S, L).id }); };
   const other = () => { const L = pool.filter(k => !o.some(q => q.id === k)); if (L.length) find(pick(S, L)); };
@@ -182,10 +184,15 @@ export function won(S, F) {
   }
   S.offers = o;
 }
+/** The chest of a vault has a lock of its own, and can be reached once its guards have fallen. */
+function hoard(S, r, worth) {
+  const L = S.levels[S.depth], [x, y] = Object.keys(r.floor.props).find(k => r.floor.props[k] === 'chest')?.split(',').map(Number) || []; if (x === undefined) return;
+  L.things.push({ id: 'chest-' + r.id, k: 'chest', room: r.id, x: r.x + x, y: r.y + y, used: false, gold: 10 + S.depth * 3 + Math.round(worth * .6), potions: 1, lock: makeLock(() => dice(S), L.area, S.depth) });
+}
 export function take(S, i) {
   const o = S.offers[i]; if (S.stage !== 'reward' || !o) return false; const m = o.who && member(S, o.who);
   if (o.k === 'find') { wear(S, o.id, m); S.says = `${m.name} puts on ${GEAR[o.id].n}. Choose the portrait of ${m.name} below to see it, or to exchange it.`; } else if (o.k === 'plus') m.plus[o.slot]++; else if (o.k === 'potion') S.potions += o.n; else if (o.k === 'gold') S.gold += o.n; else for (const q of S.party) mend(q, Math.ceil(maxOf(q) * .35));
-  const b = roomOf(S).kind === 'boss' && bossAt(S.depth); S.offers = []; S.stage = 'walk'; if (b === 'founder') seat(S); S.enc = null; if (b) speak(S, b + ':after'); return true;
+  const r = roomOf(S), b = r.kind === 'boss' && bossAt(S.depth); if (S.levels[S.depth].things.some(t => t.room === r.id && t.lock && !t.used)) S.says = [S.says, 'The chest in this room is locked.'].filter(Boolean).join(' '); S.offers = []; S.stage = 'walk'; if (b === 'founder') seat(S); S.enc = null; if (b) speak(S, b + ':after'); return true;
 }
 /** When the bellfounder has fallen, the girl can be seen at her rope. */
 function seat(S) {
@@ -225,6 +232,7 @@ export function load(text) {
     for (const m of [...S.recruits, ...(S.friends || [])]) if (m.fee === 0) m.trod ??= 1;
     // Before version 3.19.0 it was not written down that the abbot's list had been read.
     if (Object.values(S.levels).some(L => L?.things?.some(t => t.note === 'list' && t.used))) S.flags.list = 1;
-    if (S.stage === 'fight' && !S.fight) S.stage = 'prep'; if (['prep', 'reward', 'lost'].includes(S.stage) && !S.enc) S.stage = S.depth ? 'walk' : 'town'; return S;
+    if (S.stage === 'fight' && !S.fight) S.stage = 'prep'; if (['prep', 'reward', 'lost'].includes(S.stage) && !S.enc) S.stage = S.depth ? 'walk' : 'town';
+    if (['found', 'lock'].includes(S.stage) && !S.levels[S.depth]?.things.some(t => t.id === (S.talk?.found ?? S.talk?.lock))) { S.stage = S.depth ? 'walk' : 'town'; S.talk = null; } return S;
   } catch { return null; }
 }
