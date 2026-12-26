@@ -953,7 +953,7 @@ const INSIDE = {
       
         text(x + 10, y + 4, fit(Shop.called(m, s), 82), ok ? CR : DIM);
         for (let k = 0; k < top_; k++) rect(x + 95, y + 17 - k * (top_ > 3 ? 4 : 6), 5, top_ > 3 ? 3 : 4, k < n ? GOLD : '#40364c');
-        text(x + 10, y + 14, max ? top_ < 5 ? 'The best for now' : 'At its best' : `Improve: ${c} gold`, max ? DIM : ok ? OR : '#a06858');
+        text(x + 10, y + 14, max ? top_ < 5 ? 'The best for now' : 'At its best' : c > 99 ? `For ${c} gold` : `Improve: ${c} gold`, max ? DIM : ok ? OR : '#a06858');
         button(x + 4, y, 101, h, () => { if (G.act(q => Shop.forge(q, m.id, s))) SFX.hit(); }, { better: [m.id, s] });
         });
       if (m.hp > 0) { wideButton(x + 4, 182, 101, 'Another weapon', () => { SFX.tick(); arming = { id: m.id, k: weaponOf(m), rare: !Shop.mayTrade(m) }; }, true, 17); button(x + 4, 182, 101, 17, ui.hot.at(-1).fn, { swap: m.id }); } });
@@ -1036,8 +1036,8 @@ const INSIDE = {
     // The advice of the street, without its way to the gate, because the party stands there already.
     const tip = next.t.replace(/,? (then|or) go (to|down through) the abbey gate/, ''), task = goal.replace(/, then go down through the abbey gate/, '');
     top(G, 'The abbey gate', wearyOf(S).length ? 'Some spells or prayers are used up. A night at the inn brings them back.' : shortOf(S).length ? 'Somebody has little left to shoot or throw. A night at the inn changes that.'
+      : S.party.length === 1 && alive ? 'Going down alone is very hard. Joss Tully at the inn knows people for hire.'
       : next.place !== 'gate' && tip !== task ? tw(tip) < 380 ? tip : 'Not everybody is alive. See Brother Anselm, or hire at the inn.'
-        : S.party.length === 1 ? 'Going down alone is very hard. Joss Tully at the inn knows people for hire.'
         : open.length > 1 ? 'Choose a level on the left, then go down.' : 'This is the way down into the halls beneath the abbey.');
     if (!open.includes(picked)) picked = open.at(-1);
     panel(10, 33, 236, 39, '#a88654', '#17121f'); text(17, 38, 'What to do next', GOLD);
