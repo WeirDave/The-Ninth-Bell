@@ -1,0 +1,42 @@
+// Whose turn it is in a fight, played through the real screen with the pointer and the keys. A stand-in that draws nothing takes the place of the page.
+import test from 'node:test'; import assert from 'node:assert/strict';
+const on = {}, listen = (t, f) => { (on[t] ||= []).push(f); }, ctx = new Proxy({}, { get: (o, k) => k in o ? o[k] : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => ({ addColorStop() {} }), set: (o, k, v) => { o[k] = v; return true; } });
+const sheet = () => ({ width: 480, height: 270, style: {}, getContext: () => ctx, addEventListener: listen, setPointerCapture() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 480, height: 270 }) });
+let next = null, t = 1000; const saved = {};
+Object.assign(globalThis, { document: { getElementById: sheet, createElement: sheet }, matchMedia: () => ({ matches: false }), addEventListener: listen, requestAnimationFrame: f => { next = f; }, innerWidth: 960, innerHeight: 540, devicePixelRatio: 1, window: globalThis,
+  ImageData: class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); this.width = w; this.height = h; } }, localStorage: { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; }, removeItem: k => { delete saved[k]; } } });
+const { Fight } = await import('../pixel/rules.js'), Run = await import('../pixel/run.js'), { ui, MOVE_AT, barAt } = await import('../pixel/draw.js');
+{ const R = Run.newRun(5), f = new Fight({ seed: 5 }); f.units = f.units.filter(u => u.side === 'hero'); f.props = {}; f.surf = {}; f.h = f.h.map(r => r.map(() => 0)); f.bell = { x: 10, y: 0 }; f.goal = 'slay'; f.heroes.forEach((h, i) => { h.x = 0; h.y = i * 2; }); f.foe('skel', 10, 9).asleep = 99; f.take(); R.at = Object.keys(R.map)[0]; R.stage = 'fight'; R.fight = f.toJSON(); saved['ninthbell.pixel.run'] = JSON.stringify(R); }
+await import('../pixel/view.js'); const B = globalThis.bell, start = saved['ninthbell.pixel.run'];
+const frame = async (n = 1) => { for (let i = 0; i < n; i++) { const f = next; f(t += 50); await new Promise(r => setImmediate(r)); } };
+const rest = async () => { await frame(2); for (let i = 0; i < 600 && B.busy; i++) await frame(); assert.ok(!B.busy); await frame(2); };
+const click = async (find, type = 'mouse') => { const b = ui.hot.findLast(q => q.tipKey && find(q.tipKey)); assert.ok(b, 'there is such a button'); const e = { clientX: b.x + 5, clientY: b.y + 5, pointerType: type, button: 0, pointerId: 1, preventDefault() {} }; on.pointerdown.forEach(f => f(e)); await rest(); };
+const press = async k => { on.keydown.forEach(f => f({ key: k, preventDefault() {} })); await rest(); };
+const tile = async (x, y) => { const [a, b] = B.spot(x, y); on.pointerdown.forEach(f => f({ clientX: a, clientY: b, pointerType: 'mouse', button: 0, pointerId: 1, preventDefault() {} })); await rest(); };
+const begin = async () => { B.game.act(q => { const R = JSON.parse(start); Object.assign(q, R); }); B.game.resume(true); ui.ptr = { x: -1, y: -1 }; await frame(3); };
+const who = k => B.F.heroes.find(h => h.kind === k), pick = async k => { if (B.sel.kind !== k) await click(q => q.hero === who(k).id); };
+
+test('"End turn" ends the turn of one person, and the enemies move only after the last', async () => {
+  B.game.resume(true); await frame(3); const seen = []; for (let i = 0; i < 3; i++) { seen.push(B.sel.kind); await click(q => q.end); assert.equal(B.F.round, 1, 'the enemies have not moved'); }
+  seen.push(B.sel.kind); assert.equal(new Set(seen).size, 4, 'everybody had a turn'); await click(q => q.end); assert.equal(B.F.round, 2); assert.ok(B.F.heroes.every(h => !h.passed));
+});
+test('Space does the same as the button', async () => { await begin(); const a = B.sel; await press(' '); assert.equal(B.F.round, 1); assert.ok(a.passed && B.sel !== a); });
+test('one click on Challenge does it, and the next person follows', async () => {
+  await begin(); await pick('brannoc'); await click(q => q.ab === 'challenge'); assert.equal(who('brannoc').challenge, 1); assert.ok(who('brannoc').acted); assert.notEqual(B.sel.kind, 'brannoc'); assert.equal(B.F.round, 1);
+});
+test('a key or a finger shows such an action first and does it the second time', async () => {
+  await begin(); await pick('brannoc'); await press('3'); assert.ok(!who('brannoc').acted); await press('3'); assert.ok(who('brannoc').acted);
+  await begin(); await pick('brannoc'); await click(q => q.ab === 'challenge', 'touch'); assert.ok(!who('brannoc').acted); await click(q => q.ab === 'challenge', 'touch'); assert.ok(who('brannoc').acted);
+});
+test('"Move" puts a chosen action away, so that a click on the floor walks', async () => {
+  for (const back of [() => click(q => q.move), () => press(MOVE_AT.key)]) {
+    await begin(); await pick('wren'); const w = who('wren'), y = w.y; await click(q => q.ab === 'bow'); await tile(2, y); assert.equal(w.x, 0, 'the bow is still chosen'); await back(); await tile(2, y); assert.equal(who('wren').x, 2); assert.equal(B.sel.kind, 'wren', 'and can still act'); assert.ok(!who('wren').acted);
+  }
+});
+test('whoever has ended the turn can be chosen again and act after all', () => {
+  const f = Fight.from(JSON.parse(start).fight), [a, b] = f.heroes; f.pass(a); assert.ok(!f.waiting.includes(a)); assert.ok(f.move(a, 1, a.y)); assert.ok(f.waiting.includes(a)); f.pass(a); f.use(b, 'ready'); f.use(a, 'ready'); assert.ok(a.acted && f.round === 1);
+  assert.ok(Fight.from(JSON.parse(JSON.stringify(f))).heroes[0].acted, 'and it is kept in a saved fight');
+});
+test('"Move" has its own place in front of every row of buttons', () => {
+  for (let n = 4; n <= 12; n++) for (const b of barAt(n)) { assert.ok(b.x >= MOVE_AT.x + MOVE_AT.w && b.x + b.w <= 416, String(n)); assert.notEqual(b.key, MOVE_AT.key); assert.ok(b.w >= 21, 'wide enough for a picture'); }
+});

@@ -6,7 +6,7 @@ import { newCreate } from './create.js';
 import { newOpening } from './opening.js';
 import { drawSaga, sagaKey } from './campaign.js';
 import { enterWalk, walkKey, walkPointer, walkPos, walkStop } from './walk.js';
-import { cv, g, W, H, hex, css, canvas, clamp, CR, DIM, GOLD, RED, BLUE, GREEN, OR, rect, touch, text, tw, mid, right, wrap, panel, sprite, rowsOf, icon, flame, headOf, CX, dress, palOf, worn, ui, inBox, button, card, tray, short, barAt } from './draw.js';
+import { cv, g, W, H, hex, css, canvas, clamp, CR, DIM, GOLD, RED, BLUE, GREEN, OR, rect, touch, text, tw, mid, right, wrap, panel, sprite, rowsOf, icon, flame, headOf, CX, dress, palOf, worn, ui, inBox, button, card, tray, short, barAt, MOVE_AT } from './draw.js';
 import { SHOT } from './art.js';
 import { CLASSES } from './party.js';
 import { sheet, openSheet, sheetKey } from './character.js';
@@ -100,7 +100,7 @@ async function show(e) {
 /** Saved before it is shown: closing the game while the enemies move must not undo the turn. */
 const keepFight = () => { now_().fight = F.toJSON(); store(); };
 function settle() { const G = old ? Run : Saga; if (F.over === 'won') G.won(now_(), F); else G.lose(now_()); outfit(); hover = null; store(); }
-let turnOf = 1; const waiting = () => F.up.filter(h => !h.acted && !h.held);
+let turnOf = 1; const waiting = () => F.waiting, done = h => h.acted || h.passed;
 /** The next of these in the order of the cards, going round. */
 const after = (u, L, d = 1) => { const A = F.heroes, i = A.indexOf(u); for (let n = 1; n <= A.length; n++) { const h = A[(i + d * n + A.length * 2) % A.length]; if (L.includes(h)) return h; } return null; };
 /** Picks somebody else by hand: whoever still has something to do first. */
@@ -109,8 +109,8 @@ async function play() {
   keepFight(); busy = true; preview = null; for (let L = F.take(); L.length; L = F.take()) for (const e of L) await show(e); busy = false; ab = null; armed = '';
   if (F.over) { settle(); return; }
   // Whoever has acted hands over to the next in line. Hit and Run is the exception, as its point is to move afterwards.
-  if (F.round !== turnOf) { turnOf = F.round; sel = null; } const W = waiting(); if (!sel || sel.down || (sel.acted && !(F.knows(sel, 'fleet') && sel.left >= 1 && !sel.stuck))) sel = after(sel, W) || (sel && !sel.down ? sel : F.up[0]);
-  if (!W.length && F.up.every(h => h.left < 1 || h.stuck || h.held)) endTurn();
+  if (F.round !== turnOf) { turnOf = F.round; sel = null; } const W = waiting(); if (!sel || sel.down || sel.passed || (sel.acted && !(F.knows(sel, 'fleet') && sel.left >= 1 && !sel.stuck))) sel = after(sel, W) || (sel && !sel.down ? sel : F.up[0]);
+  if (!W.length && F.up.every(h => h.passed || h.left < 1 || h.stuck || h.held)) endTurn();
 }
 const order = f => { if (busy || F.over) return; if (f() !== false) play(); else SFX.no(); };
 // ---------- the run, and keeping it
@@ -123,7 +123,7 @@ function outfit() {
   if (old || !S) { worn.gear = R?.gear || []; worn.plus = R?.plus || {}; }
   for (const m of [...(S?.party || []), ...(S?.recruits || [])]) dress(m);
 }
-function open(f, words) { F = f; V = {}; room = null; parts = []; floats = []; auras = []; shots = []; snap = null; sync(F.snap()); for (const v of Object.values(V)) { const t = v.u.side === 'hero' ? F.bell : F.heroes[0]; face(v, t.x, t.y); } turnOf = F.round; sel = F.up.find(h => !h.acted) || F.up[0]; ab = null; hover = null; busy = false; banner = { s: words, c: '#ffe9a0', t: now, ms: 1900 }; }
+function open(f, words) { F = f; V = {}; room = null; parts = []; floats = []; auras = []; shots = []; snap = null; sync(F.snap()); for (const v of Object.values(V)) { const t = v.u.side === 'hero' ? F.bell : F.heroes[0]; face(v, t.x, t.y); } turnOf = F.round; sel = waiting()[0] || F.up[0]; ab = null; hover = null; busy = false; banner = { s: words, c: '#ffe9a0', t: now, ms: 1900 }; }
 const AIM = { seal: 'Break the seal on the bell', slay: 'Nobody may be left standing', prior: 'must fall' };
 const act = f => { const ok = f(now_()); if (ok === false) { SFX.no(); return false; } outfit(); store(); return true; };
 /** Everything the other screens can ask for. */
@@ -157,8 +157,8 @@ function under(px, py) {
   const [bx, by] = spot(F.bell.x, F.bell.y, 16); if (Math.abs(px - bx) < 9 && py < by + 4 && py > by - 16) return [F.bell.x, F.bell.y]; return tileAt(px, py);
 }
 /** Works out what a click on a square would do, for the picture and for the click itself. */
-function consider(x, y) {
-  if (!sel || busy || sel.down) return null; const t = F.at(x, y), bell = F.goal === 'seal' && F.bell.x === x && F.bell.y === y; let k = ab;
+function consider(x, y, what = ab) {
+  if (!sel || busy || sel.down) return null; const t = F.at(x, y), bell = F.goal === 'seal' && F.bell.x === x && F.bell.y === y; let k = what;
   if (!k) { if (bell) k = 'seal'; else if (t && t.side === 'foe') k = basicOf(sel); else if (t && t.side === 'hero') return t === sel ? null : { pick: t }; else { if (sel.stuck || sel.held) return { why: sel.stuck ? 'Stuck fast' : 'Paralysed' }; const R = F.reach(sel); return R.ok(x, y) ? { walk: R.path(x, y), x, y } : { why: F.props[[x, y]] ? '' : 'Too far to walk' }; } }
   const A = ABIL[k], c = A.t === 'self' ? sel : { x, y }, D = F.forecast(sel, k, c.x, c.y); if (D.ok || !(A.melee || A.t === 'seal') || F.blocked(sel, k) || !(bell || t?.side === 'foe')) return { ab: k, x: c.x, y: c.y, D };
   const w = F.approach(sel, { x, y }, k); return w ? { ab: k, x, y, D: w.F, walk: w.path } : { ab: k, x, y, D };
@@ -167,7 +167,12 @@ function commit(p) {
   if (!p) return; if (p.pick) { sel = p.pick; ab = null; SFX.tick(); return; } if (p.ab && !p.D.ok) { SFX.no(); return; } if (!p.ab && !p.walk) { SFX.no(); return; }
   const u = sel; order(() => { if (p.walk?.length) { const e = p.walk.at(-1); F.move(u, ...e); if (u.x !== e[0] || u.y !== e[1]) return; } if (p.ab) return F.use(u, p.ab, p.x, p.y); });
 }
-const choose = k => { if (busy || !sel) return; const why = F.blocked(sel, k); if (why) { SFX.no(); say(V[sel.id], why, '#c8c0d0'); return; } SFX.tick(); if (ABIL[k].t === 'self' && ab === k) { commit(consider(sel.x, sel.y)); return; } ab = ab === k ? null : k; armed = ''; };
+/** Why somebody cannot walk just now, or ''. */
+const rooted = u => u.down ? 'Down' : u.held ? 'Paralysed' : u.stuck ? 'Stuck fast' : u.left < 1 ? 'No steps left' : '';
+/** Back to walking, which is what a click on the floor does while no action is chosen. */
+const walkMode = () => { if (busy || !sel) return; const why = rooted(sel); ab = null; armed = ''; if (why) { SFX.no(); say(V[sel.id], why, '#c8c0d0'); } else SFX.tick(); };
+/** `atOnce` is for a click with the mouse: what needs no target is done at once, as pointing at it has shown what it does. A key or a finger shows it first. */
+const choose = (k, atOnce = false) => { if (busy || !sel) return; const why = F.blocked(sel, k); if (why) { SFX.no(); say(V[sel.id], why, '#c8c0d0'); return; } if (ABIL[k].t === 'self' && (atOnce || ab === k)) { const p = consider(sel.x, sel.y, k); if (!p.D.ok) say(V[sel.id], p.D.why, '#c8c0d0'); commit(p); return; } SFX.tick(); ab = ab === k ? null : k; armed = ''; };
 const pickHero = h => { if (!h.down) { sel = h; ab = null; armed = ''; SFX.tick(); } };
 
 // ---------- drawing a fight
@@ -177,7 +182,7 @@ function area(L, c, line) { const S = new Set(L.map(p => p.join())); for (const 
 const FACES = { hero: BLUE, foe: RED };
 function shieldAt(x, y, full, c = '#9fd0ff') { rect(x - 1, y - 1, 7, 7, '#0c0912'); ['11111', '11111', '11111', '01110', '00100'].forEach((r, j) => [...r].forEach((q, i) => { if (q === '1') rect(x + i, y + j, 1, 1, full || i < 3 ? c : '#34425c'); })); }
 function drawUnit(v) {
-  const u = v.u, [x, y] = foot(v), f = v.fade; if (u.dead && f <= 0) return; const sl = sel && u.id === sel.id && !busy, col = u.side === 'foe' ? RED : sl ? GOLD : BLUE, spent = u.side === 'hero' && F.unit(u.id)?.acted && F.side === 'hero' && !sl;
+  const u = v.u, [x, y] = foot(v), f = v.fade; if (u.dead && f <= 0) return; const sl = sel && u.id === sel.id && !busy, col = u.side === 'foe' ? RED : sl ? GOLD : BLUE, spent = u.side === 'hero' && done(F.unit(u.id) || u) && F.side === 'hero' && !sl;
   g.globalAlpha = f * .5; g.fillStyle = '#0a080e'; g.beginPath(); for (let j = -5; j <= 5; j++) { const w = Math.round(11 * Math.sqrt(1 - (j / 5.4) ** 2)); g.fillRect(x - w, y + j - (v.dy || 0), w * 2 + 1, 1); } g.globalAlpha = f * (spent ? .45 : 1); g.fillStyle = col; let pw = 0; for (let j = -5; j <= 5; j++) { const w = Math.round(11 * Math.sqrt(1 - (j / 5.4) ** 2)), n = Math.round(11 * Math.sqrt(Math.max(0, 1 - ((Math.abs(j) + 1) / 5.4) ** 2))), k = Math.max(1, w - n); g.fillRect(x - w, y + j - (v.dy || 0), k, 1); g.fillRect(x + w + 1 - k, y + j - (v.dy || 0), k, 1); pw = w; } g.globalAlpha = 1;
   const pal = u.side === 'hero' ? palOf(u.kind) : '', S = sprite(u.kind, pal, v.flip, now - (v.flash ?? -999) < 90 ? 'white' : ''), cx = v.flip ? S.width - 2 - (CX[u.kind] || 8) : CX[u.kind] || 8, bx = x - cx - 1, bot = y + 4;
   if (u.down) { g.save(); g.globalAlpha = .9; g.translate(x + 11, y - 6); g.rotate(Math.PI / 2); g.drawImage(S, 0, 0); g.restore(); return; }
@@ -227,32 +232,36 @@ function drawHud(ready, P) {
   const foes = s.units.filter(u => u.side === 'foe' && !u.dead), w0 = 20; let X = W / 2 - foes.length * 11; for (const u of foes) { const on = hover && F.at(...hover)?.id === u.id; panel(X, 2, w0, 18, on ? GOLD : RED, '#2c263a'); headOf(u.kind, X + 1, 4, '', 13); rect(X + 2, 21, 16, 2, '#3a2a34'); rect(X + 2, 21, Math.max(1, Math.round(16 * u.hp / u.max)), 2, '#e85050'); button(X, 0, 20, 22, null, { foe: u.id }); X += 22; }
   // Who or what is under the pointer, on the left; what the order would do, on the right.
   const at = tip?.foe ? F.unit(tip.foe) : tip?.hero !== undefined ? F.unit(tip.hero) : hover && F.at(...hover); if (at && !tip?.ab) { const hero = at.side === 'hero'; panel(4, 158, 114, 47, hero ? BLUE : RED); text(10, 163, short(at.name, 98 - tw(`${at.hp}/${at.max}`))); right(112, 163, `${at.hp}/${at.max}`, hero ? GREEN : '#ff9a8a'); const N = F.tags(at); text(10, 174, N[0] || (hero ? `Moves ${at.mv}` : at.undead ? 'Undead' : 'Living'), N[0] ? OR : DIM); if (!hero) { right(112, 174, `Moves ${at.mv}`, DIM); text(10, 184, at.range ? 'Shoots' : 'Strikes', DIM); right(112, 184, `${at.dmg[0] + at.dmg[2]} to ${at.dmg[0] * at.dmg[1] + at.dmg[2]}`); text(10, 194, at.para ? 'Its touch paralyses' : `Saves ${at.sv}%`, DIM); } else { if (tip?.hero !== undefined && !old) text(10, 184, `${touch ? 'Tap' : 'Click'} ${at.id === sel?.id || at.down ? 'to read more' : 'to choose'}`, OR); else text(10, 184, F.shelter(at.x, at.y) === 2 ? 'Beside full cover' : F.shelter(at.x, at.y) ? 'Beside half cover' : 'In the open', DIM); text(10, 194, F.surf[[at.x, at.y]]?.k === 'fire' ? 'Standing in fire!' : at.down ? 'Down' : '', OR); if (!at.down && F.surf[[at.x, at.y]]?.k !== 'fire' && at.cls) text(10, 194, short(CLASSES[at.cls].name, 102), DIM); } }
-  if (sel && !F.over) { const L = waiting(), n = F.up.length - L.length; panel(4, 208, 114, 17, ready ? '#a88654' : '#5c4a46'); const c = x => ready ? inBox({ x, y: 208, w: 18, h: 17 }) ? GOLD : CR : DIM; for (let i = 0; i < 4; i++) { rect(9 + i, 216 - i, 1, 1 + i * 2, c(4)); rect(112 - i, 216 - i, 1, 1 + i * 2, c(100)); } mid(61, 213, ready ? [sel.acted ? `${sel.name}: done` : `${sel.name}: ${n + 1} of ${F.up.length}`, sel.name].find(q => tw(q) <= 76) || short(sel.name, 76) : 'Wait', ready ? sel.acted ? DIM : GOLD : DIM); if (ready) { button(4, 208, 18, 17, () => turnTo(-1)); button(100, 208, 18, 17, () => turnTo(1)); } }
-  const k = tip?.ab || P?.ab || ab, px = 362; if (ready && k) {
+  if (sel && !F.over) { const L = waiting(), n = F.up.length - L.length; panel(4, 208, 114, 17, ready ? '#a88654' : '#5c4a46'); const c = x => ready ? inBox({ x, y: 208, w: 18, h: 17 }) ? GOLD : CR : DIM; for (let i = 0; i < 4; i++) { rect(9 + i, 216 - i, 1, 1 + i * 2, c(4)); rect(112 - i, 216 - i, 1, 1 + i * 2, c(100)); } mid(61, 213, ready ? [done(sel) ? `${sel.name}: done` : `${sel.name}: ${n + 1} of ${F.up.length}`, sel.name].find(q => tw(q) <= 76) || short(sel.name, 76) : 'Wait', ready ? done(sel) ? DIM : GOLD : DIM); if (ready) { button(4, 208, 18, 17, () => turnTo(-1)); button(100, 208, 18, 17, () => turnTo(1)); } }
+  const k = tip?.ab || P?.ab || ab, px = 362, note = ready && sel && (tip?.move ? ['Move', `${touch ? 'Tap' : 'Click'} a blue square to walk there. ${rooted(sel) || `Steps left: ${Math.floor(sel.left)}`}.`] : tip?.end ? ['End turn', (n => n ? `Ends only the turn of ${sel.name}. ${n.name} is next.` : `${sel.name} is the last. The enemies move next.`)(after(sel, waiting().filter(h => h !== sel)))] : null);
+  if (note) { const L = wrap(note[1], 103), up = Math.max(0, L.length - 3) * 10; panel(px, 178 - up, 114, 47 + up); text(px + 6, 183 - up, note[0], OR); L.forEach((l, i) => text(px + 6, 194 - up + i * 10, l, DIM)); }
+  else if (ready && k) {
     const A = ABIL[k], D = !tip?.ab && P?.ab === k ? P.D : null, bad = D && D.ok && D.hits.find(h => h.ally), told = D && !D.ok && hover && A.t !== 'self' || D?.ok && D.hits.length && (D.hits.length === 1 && !bad && !D.hits[0].avg && D.hits[0].lo || k === 'fireball' || k === 'bolt' || D.hits[0].lo), L = told ? [] : wrap(about(sel, k), 103);
     // The panel grows upwards, so that a long description is never cut.
     const up = Math.max(0, L.length - 3) * 10; panel(px, 178 - up, 114, 47 + up); text(px + 6, 183 - up, nameOf(sel, k), OR); const many = k === 'potion' ? F.potions : sel.uses[k]; if (many !== undefined) right(px + 108, 183 - up, `x${many}`);
     const one = D?.ok && D.hits.length === 1 && !bad && !D.hits[0].avg ? D.hits[0] : null; if (D && !D.ok && hover && A.t !== 'self') { text(px + 6, 195, D.why, '#ff9a7a'); }
     else if (D?.ok && one && one.lo) { text(px + 6, 194, `Hits ${one.p}%`); right(px + 108, 194, one.lo === one.hi ? one.lo : `${one.lo}-${one.hi}`, '#ffffff'); (D.notes.length ? D.notes : [[one.k > 1 ? '' : touch ? '' : 'Click to attack', '']]).slice(0, one.k > 1 ? 1 : 2).forEach(([n, v], i) => { text(px + 6, 204 + i * 10, n, DIM); if (v) right(px + 108, 204 + i * 10, (v > 0 ? '+' : '') + v, v > 0 ? GREEN : '#ff9a7a'); }); if (one.k > 1) text(px + 6, 214, one.k > 2 ? 'Triple damage' : 'Double damage', GOLD); }
     else if (D?.ok && D.hits.length && (k === 'fireball' || k === 'bolt' || D.hits[0].lo)) { const n = D.hits.filter(h => !h.ally).length; text(px + 6, 194, n === 1 ? '1 enemy' : n ? `${n} enemies` : 'No enemies'); const h = D.hits[0]; right(px + 108, 194, `${h.lo}-${h.hi}`, '#ffffff'); text(px + 6, 204, ABIL[k].cd ? 'Each may be missed' : 'Half if they save', DIM); if (bad) { rect(px + 4, 213, 106, 9, '#6a1428'); mid(px + 57, 214, `${F.unit(bad.id).name} will burn!`, '#ffe8dc', false); } else if (D.tiles.some(p => F.props[p] === 'barrel')) text(px + 6, 214, 'Sets off the oil', OR); else text(px + 6, 214, ABIL[k].cd ? '% is the chance to hit' : '% is for full damage', DIM); }
-    else L.forEach((l, i) => text(px + 6, 194 - up + i * 10, l, DIM)); if (touch && D?.ok && armed) right(W - 6, 167 - up, 'Tap again to do it', GOLD);
+    else L.forEach((l, i) => text(px + 6, 194 - up + i * 10, l, DIM)); if (A.t === 'self' && ab === k) right(W - 6, 167 - up, finger ? 'Tap again to do it' : 'Press the key again to do it', GOLD); else if (touch && D?.ok && armed) right(W - 6, 167 - up, 'Tap again to do it', GOLD);
   } else if (ready && P?.why) { right(W - 6, 216, P.why, DIM); }
-  tray(); F.heroes.forEach((live, i) => { const kind = live.kind, u = s.units.find(q => q.id === live.id), x = card(i, kind, live.name, u.hp, u.max, { on: sel?.id === u.id, down: u.down, dim: live.acted && ready }); if (ready && !u.down) { rect(x + 43, 234, 3, 3, live.acted ? '#3a3048' : GOLD); rect(x + 43, 239, 3, 3, live.left >= 1 && !live.stuck ? BLUE : '#3a3048'); } button(x, 232, 49, 35, () => { if (!old && (live.down || sel === live)) { SFX.tick(); game.character(live.kind); } else pickHero(live); }, { hero: u.id }); });
-  const B = sel && barAt(sel.bar.length, sel.top); if (sel?.top) sel.bar.forEach((a, i) => { const { x, y, w, h, key } = B[i], why = F.blocked(sel, a), on = ab === a; panel(x, y, w - 1, h - 1, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon(a, x + 2, y + 3); if (why || !ready) rect(x + 2, y + 2, w - 5, h - 5, '#14101d', .62); right(x + w - 3, y + 2, key, on ? GOLD : DIM); const n = a === 'potion' ? F.potions : sel.uses[a] ?? (sel.cd[a] || null); if (n !== null && n !== undefined) right(x + w - 3, y + 10, n, sel.cd[a] ? '#8ab0e0' : '#fff'); button(x, y, w, h, () => choose(a), { ab: a }); });
-  else if (sel) sel.bar.forEach((a, i) => { const { x, w, key } = B[i], why = F.blocked(sel, a), on = ab === a; panel(x, 233, 23, 23, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon(a, x + 5, 238); if (why || !ready) rect(x + 2, 235, 19, 19, '#14101d', .62); mid(x + 12, 259, key, on ? GOLD : DIM); const n = a === 'potion' ? F.potions : sel.uses[a] ?? (sel.cd[a] || null); if (n !== null && n !== undefined) text(x + 21 - tw(n), 247, n, sel.cd[a] ? '#8ab0e0' : '#fff'); button(x, 231, w, 38, () => choose(a), { ab: a }); });
-  const all = ready && F.up.every(h => h.acted || h.held), p = all && Math.floor(now / 350) % 2; panel(416, 233, 60, 23, p ? GOLD : '#a88654', ready ? '#5a2430' : '#2a2030'); mid(446, 241, 'End turn', ready ? CR : DIM); mid(446, 259, touch ? '' : 'Space', DIM); button(416, 231, 60, 38, endTurn);
+  tray(); F.heroes.forEach((live, i) => { const kind = live.kind, u = s.units.find(q => q.id === live.id), x = card(i, kind, live.name, u.hp, u.max, { on: sel?.id === u.id, down: u.down, dim: done(live) && ready }); if (ready && !u.down) { rect(x + 43, 234, 3, 3, done(live) ? '#3a3048' : GOLD); rect(x + 43, 239, 3, 3, live.left >= 1 && !live.stuck ? BLUE : '#3a3048'); } button(x, 232, 49, 35, () => { if (!old && (live.down || sel === live)) { SFX.tick(); game.character(live.kind); } else pickHero(live); }, { hero: u.id }); });
+  if (sel) { const { x, w, key } = MOVE_AT, no = rooted(sel), on = ready && !ab && !no; panel(x, 233, 23, 23, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon('move', x + 5, 238); if (no || !ready) rect(x + 2, 235, 19, 19, '#14101d', .62); else { const n = Math.floor(sel.left); text(x + 21 - tw(n), 247, n, '#8ab0e0'); } mid(x + 12, 259, key.toUpperCase(), on ? GOLD : DIM); button(x, 231, w, 38, walkMode, { move: 1 }); }
+  const B = sel && barAt(sel.bar.length, sel.top); if (B?.[0].h < 38) sel.bar.forEach((a, i) => { const { x, y, w, h, key } = B[i], why = F.blocked(sel, a), on = ab === a; panel(x, y, w - 1, h - 1, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon(a, x + 2, y + 3); if (why || !ready) rect(x + 2, y + 2, w - 5, h - 5, '#14101d', .62); right(x + w - 3, y + 2, key, on ? GOLD : DIM); const n = a === 'potion' ? F.potions : sel.uses[a] ?? (sel.cd[a] || null); if (n !== null && n !== undefined) right(x + w - 3, y + 10, n, sel.cd[a] ? '#8ab0e0' : '#fff'); button(x, y, w, h, () => choose(a, !finger), { ab: a }); });
+  else if (sel) sel.bar.forEach((a, i) => { const { x, w, key } = B[i], why = F.blocked(sel, a), on = ab === a; panel(x, 233, Math.min(23, w + 1), 23, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon(a, x + 5, 238); if (why || !ready) rect(x + 2, 235, Math.min(19, w - 3), 19, '#14101d', .62); mid(x + 12, 259, key, on ? GOLD : DIM); const n = a === 'potion' ? F.potions : sel.uses[a] ?? (sel.cd[a] || null); if (n !== null && n !== undefined) text(x + 21 - tw(n), 247, n, sel.cd[a] ? '#8ab0e0' : '#fff'); button(x, 231, w, 38, () => choose(a, !finger), { ab: a }); });
+  const all = ready && !waiting().length, p = all && Math.floor(now / 350) % 2; panel(416, 233, 60, 23, p ? GOLD : '#a88654', ready ? '#5a2430' : '#2a2030'); mid(446, 241, 'End turn', ready ? CR : DIM); mid(446, 259, touch ? '' : 'Space', DIM); button(416, 231, 60, 38, endTurn, { end: 1 });
   if (banner && now - banner.t < banner.ms) { const k = clamp(Math.min((now - banner.t) / 120, (banner.t + banner.ms - now) / 200), 0, 1), w = tw(banner.s) + 40; g.globalAlpha = k; rect(W / 2 - w / 2, 34, w, 17, '#0a080e', .82 * k); g.globalAlpha = k; g.fillStyle = '#a88654'; g.fillRect(W / 2 - w / 2, 34, w, 1); g.fillRect(W / 2 - w / 2, 50, w, 1); g.globalAlpha = 1; mid(W / 2, 39, banner.s, banner.c); }
 }
-const endTurn = () => { if (!busy && inFight() && !F.over) { ab = null; order(() => { F.endTurn(); }); } };
+const endTurn = () => { if (!busy && inFight() && !F.over && sel) { ab = null; SFX.tick(); order(() => F.pass(sel)); } };
 
 // ---------- pointer, keys and the clock
 const place = e => { const r = cv.getBoundingClientRect(); ui.ptr = { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
-function look() { const b = ui.hot.findLast(inBox), on = inFight(); ui.tip = b?.tipKey || null; hover = null; if (on && !b && ui.ptr.y > 24 && ui.ptr.y < 227) hover = under(ui.ptr.x, ui.ptr.y); preview = on && !busy && F.side === 'hero' && !F.over ? hover ? consider(...hover) : ab && ABIL[ab].t === 'self' ? consider(sel.x, sel.y) : null : null; }
+let finger = false;
+function look() { const b = ui.hot.findLast(inBox), on = inFight(); ui.tip = b?.tipKey || null; hover = null; if (on && !b && ui.ptr.y > 24 && ui.ptr.y < 227) hover = under(ui.ptr.x, ui.ptr.y); preview = on && !busy && F.side === 'hero' && !F.over ? hover ? consider(...hover) : ab && ABIL[ab].t === 'self' ? consider(sel.x, sel.y) : ui.tip?.ab && ABIL[ui.tip.ab].t === 'self' && !F.blocked(sel, ui.tip.ab) ? consider(sel.x, sel.y, ui.tip.ab) : null : null; }
 const walking = () => !title && !old && !making && S?.stage === 'walk' && !tree.open && !sheet.id;
 cv.addEventListener('pointermove', e => { if (e.pointerType !== 'touch' || walking()) place(e); if (walking()) walkPointer('move', ui.ptr.x, ui.ptr.y); });
 for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => { if (walking()) walkPointer('up', ui.ptr.x, ui.ptr.y); void e; });
 cv.addEventListener('pointerdown', e => {
-  e.preventDefault(); wake(); place(e); if (e.button === 2) { ab = null; return; } look(); const b = ui.hot.findLast(inBox); if (b?.fn) { b.fn(); return; } if (walking() && ui.ptr.y < 227) { try { cv.setPointerCapture(e.pointerId); } catch { /* an artificial pointer */ } walkPointer('down', ui.ptr.x, ui.ptr.y); return; } if (b || !inFight() || busy || !preview) return;
+  e.preventDefault(); wake(); finger = e.pointerType === 'touch'; place(e); if (e.button === 2) { ab = null; return; } look(); const b = ui.hot.findLast(inBox); if (b?.fn) { b.fn(); return; } if (walking() && ui.ptr.y < 227) { try { cv.setPointerCapture(e.pointerId); } catch { /* an artificial pointer */ } walkPointer('down', ui.ptr.x, ui.ptr.y); return; } if (b || !inFight() || busy || !preview) return;
   // A finger has no hover, so the first tap shows what would happen and the second one does it.
   if (e.pointerType === 'touch' && !preview.pick) { const k = [hover, ab, sel.id].join(); if (armed !== k) { armed = k; SFX.tick(); return; } armed = ''; } const p = preview; commit(p);
 });
@@ -260,7 +269,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keyup', e => { if (!old && !title && !making && S?.stage === 'walk') walkKey(e, false); });
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; wake(); const k = e.key.toLowerCase(); if (sheet.id && k !== 'm') { if (sheetKey(game, k)) e.preventDefault(); return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); return; } if (k === 'm') { sound.mute = opt.mute = !opt.mute; keepOpt(); } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) return; if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) tree(); return; } if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab) ab = null; else game.menu(); } if (busy) return;
-  if (k === 'tab' || k === 'arrowright' || k === 'arrowdown') { e.preventDefault(); turnTo(1); } if (k === 'arrowleft' || k === 'arrowup') { e.preventDefault(); turnTo(-1); } const at = sel ? barAt(sel.bar.length, sel.top).findIndex(b => b.key === k) : -1; if (at >= 0) choose(sel.bar[at]);
+  if (k === 'tab' || k === 'arrowright' || k === 'arrowdown') { e.preventDefault(); turnTo(1); } if (k === 'arrowleft' || k === 'arrowup') { e.preventDefault(); turnTo(-1); } const at = sel ? barAt(sel.bar.length, sel.top).findIndex(b => b.key === k) : -1; if (at >= 0) { finger = false; choose(sel.bar[at]); } if (k === MOVE_AT.key) walkMode();
 });
 function fit() { const d = devicePixelRatio || 1, k = Math.min(innerWidth / W, innerHeight / H) * d, z = (k >= 2 ? Math.floor(k * 2) / 2 : k) / d; cv.style.width = W * z + 'px'; cv.style.height = H * z + 'px'; } addEventListener('resize', fit); fit();
 let last = performance.now(); function frame(t) {
