@@ -610,6 +610,16 @@ test('the page about somebody says who they are, and puts on and takes off whate
   assert.deepEqual(over, []);
 });
 
+test('the page about somebody shows the number and the level of what they wear without pointing at it', async () => {
+  const { drawSaga } = await import('../pixel/campaign.js'), { shade } = await import('../pixel/character.js'), { plusAt } = await import('../pixel/saga.js');
+  const S = game('fighter'), G = stageOf(S), m = S.party[0], draw = () => { words.length = 0; frame(G, () => drawSaga(G, 0)); assertApart(); }, onSlot = (x, y, s) => words.some(q => q[0] === x + 22 - tw(s) && q[1] === y + 14 && q[2] === tw(s) + 1), rows = () => ui.hot.filter(b => b.x === 326 && b.w === 146);
+  over.length = 0; S.stage = 'camp'; S.bag = []; m.finds = []; openSheet(m.id); draw(); assert.ok(!onSlot(187, 30, '+2')); assert.deepEqual(rows().map(b => b.tipKey.place), ['weapon', 'armour'], 'the list is never empty');
+  m.finds = ['sword2']; draw(); assert.ok(onSlot(187, 30, '+2')); m.plus.w = 1; m.plus.a = 1; assert.equal(plusAt(m, 'weapon'), 3); draw(); assert.ok(onSlot(187, 30, '+3'), "with the smith's work"); assert.ok(onSlot(187, 70, '+1'));
+  assert.equal(new Set([shade(0), shade(0, 'ring'), shade(1), shade(2), shade(3)].map(q => q[1])).size, 5, 'each level has its own colour'); assert.deepEqual(shade(6), shade(3));
+  S.bag = ['plate', 'cloak']; draw(); assert.deepEqual(rows().map(b => b.tipKey.thing || b.tipKey.place), ['plate', 'weapon', 'armour', 'cloak'], 'what can be put on comes first');
+  rows()[1].fn(); assert.deepEqual([m.finds, S.bag], [[], ['plate', 'cloak', 'sword2']], 'a click in the list takes it off'); sheet.id = null; assert.deepEqual(over, []);
+});
+
 test("the healing potions are in the list of what the party has in Pell's shop", () => {
   const S = game(), G = stageOf(S), draw = () => { words.length = 0; frame(G, () => drawTown(G)); assertApart(); }, mine = () => ui.hot.filter(b => b.x === 245 && b.w === 224 && b.h === 12);
   over.length = 0; S.bag = []; S.party.forEach(m => { m.finds = []; }); openPlace('shop');

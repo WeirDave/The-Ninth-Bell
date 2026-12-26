@@ -34,10 +34,14 @@ export function full(m) {
 }
 export const maxOf = m => full(m).max;
 export const mend = (m, n) => { m.hp = Math.max(1, Math.min(maxOf(m), m.hp + n)); };
+/** The number in the name of a find, or 0. */
+export const numberOf = k => +(GEAR[k].n.match(/\+(\d)$/)?.[1] || 0);
+/** The number of what somebody has in a place, with the smith's work counted. */
+export function plusAt(m, place) { const f = m.finds.find(k => placeOf(k) === place); return (f ? numberOf(f) : 0) + (place === 'weapon' ? m.plus.w : place === 'armour' ? m.plus.a : 0); }
 /** What somebody's weapon or armour is called. A find has a name of its own, whatever kind of weapon it is: see `kindOf`. */
 export function called(m, s) {
-  const f = GEAR[m.finds.find(k => placeOf(k) === (s === 'w' ? 'weapon' : 'armour'))], base = f ? f.n.replace(/ \+\d$/, '') : s === 'w' ? WEAPONS[weaponOf(m)].n : WORN[wears(m.cls)];
-  const n = m.plus[s] + (f ? +(f.n.match(/\+(\d)$/)?.[1] || 0) : 0); return base + (n ? ' +' + n : '');
+  const place = s === 'w' ? 'weapon' : 'armour', f = GEAR[m.finds.find(k => placeOf(k) === place)], base = f ? f.n.replace(/ \+\d$/, '') : s === 'w' ? WEAPONS[weaponOf(m)].n : WORN[wears(m.cls)];
+  const n = plusAt(m, place); return base + (n ? ' +' + n : '');
 }
 
 export const kindOf = m => WEAPONS[weaponOf(m)].n;
