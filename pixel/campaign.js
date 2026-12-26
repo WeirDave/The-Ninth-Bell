@@ -5,7 +5,7 @@ import { CLASSES, ABILITY_NAME } from './party.js';
 import { isPair } from './classes.js';
 import { NOTES, ENDINGS, talkOf, endingOf, endingPages, remark } from './story.js';
 import { ABOUT } from './foes.js';
-import { drawWalk, lanternOn, mapShown, updateWalk, walkKey, walkPos, walkStop, outside, lidMoving } from './walk.js';
+import { drawWalk, lanternOn, mapShown, updateWalk, walkKey, walkPos, walkStop, outside, lidMoving, letOpen } from './walk.js';
 import { drawTown, townKey, drawBehind, glow } from './town.js';
 import { betterBy } from './market.js';
 import * as Thief from './thief.js';
@@ -36,6 +36,7 @@ const say = s => { if (s) toast = { L: wrap(s, 330).slice(0, 3), t: ui.now }; };
 function walkOn(G, dt) {
   const S = G.S; if (tree.open || sheet.id || rising(S)) return;
   updateWalk(dt * 1000, {
+    stop: (r, door) => { SFX.knock(); G.act(q => { q.pos = walkPos(); return Skills.stopAt(q, r.id, r.doors.indexOf(door)); }); },
     room: (r, door) => { const i = Math.max(0, r.doors.findIndex(d => d === door || (d.x === door?.x && d.y === door?.y))); SFX.meet(); G.act(q => { q.pos = walkPos(); Saga.meetRoom(q, r.id, i); }); },
     thing: (t, byHand) => {
       const was = S.depth, dark = !t.lit; if (t.used && !['up', 'down'].includes(t.k)) return; if (t.k === 'down' && S.depth === Saga.DEEPEST) return;
@@ -124,35 +125,36 @@ function drawPrep(G) {
   drawFoes(r.pack, tip); if (m) drawReady(S, M, m, tip); else drawPeople(S);
   const F = tip?.kind && FOES[tip.kind], pick = tip?.known, low = Saga.shortOf(S), tired = S.party.filter(q => low.includes(q) || Saga.wearyOf(S).includes(q)), t = pick ? told(m, pick) : F ? [`${F.name}: ${F.undead ? 'undead' : 'living'}, ${foeHp(tip.kind, depth, Saga.growOf(S))} hit points`, ABOUT[tip.kind] || ''] : triesOf(r).length ? ['', outlook(r), tired.length ? spentBy(tired, low) : `${touch ? 'Tap' : 'Point at'} an enemy${m ? ' or a spell' : ''} to read about it.`] : tired.length ? ['Used up until the next rest, at a fire or at the inn:', spentBy(tired, low)] : S.tally.fights ? ['Ready?', `${touch ? 'Tap' : 'Point at'} an enemy${m ? ' or a spell' : ''} to read about it.`] : ['Everybody can move and take one action each turn, one after another.', `Stand beside pillars, tombs and barrels for cover. Barrels explode. ${touch ? 'Tap' : 'Point at'} an enemy${m ? ' or a spell' : ''} to read about it.`];
   explained(137, 60, t, pick || F ? OR : CR, pick && 'Spells are changed after a rest');
-  wideButton(W / 2 - 55, 202, 110, 'Use a skill', () => { SFX.tick(); G.act(Skills.ponder); }, Skills.canTry(S), 22);
-  wideButton(W / 2 - 173, 202, 110, 'Step back', () => { SFX.tick(); G.act(q => Saga.stepBack(q, outside(S.levels[S.depth], r.doors[S.enc.door]))); G.halls(); }, true, 22); wideButton(W / 2 + 63, 202, 110, 'Begin the fight', () => { SFX.meet(); G.fight(); }, true, 22); party(G);
+  wideButton(W / 2 - 114, 202, 110, 'Step back', () => { SFX.tick(); G.act(q => Saga.stepBack(q, outside(S.levels[S.depth], r.doors[S.enc.door]))); G.halls(); }, true, 22); wideButton(W / 2 + 4, 202, 110, 'Begin the fight', () => { SFX.meet(); G.fight(); }, true, 22); party(G);
 }
 
 // ---------- what can be tried at the door
-/** From a result back to the list, from the list back to the door, or into the room if nobody in there wants to fight any more. */
-function leaveSkills(G) { const S = G.S, r = Saga.roomOf(S), free = S.talk?.free; SFX.tick(); G.act(q => { if (free) q.pos = inside(q, r); return Skills.leaveSkills(q); }); if (S.stage === 'walk') { G.halls(); if (Saga.canLearn(S)) tree(true); } }
+/** Back to the halls outside the door. With `open` the door opens, and the party looks into the room. */
+function leaveDoor(G, open) { const S = G.S, d = Saga.roomOf(S).doors[S.enc.door]; SFX.tick(); G.act(q => Skills.leaveDoor(q, outside(S.levels[S.depth], d, open))); G.halls(); if (open) letOpen(d); }
+/** From a result back to the list, or into the room if nobody in there wants to fight any more. */
+function leaveResult(G) { const S = G.S, r = Saga.roomOf(S), free = S.talk?.free; SFX.tick(); G.act(q => { if (free) q.pos = inside(q, r); return Skills.leaveResult(q); }); if (S.stage === 'walk') { G.halls(); if (Saga.canLearn(S)) tree(true); } }
 function trySkill(G, o) { if (!o || o.why) { SFX.no(); return; } const was = beforeRoll(G); if (G.act(q => Skills.attempt(q, o.k)) !== false) showRoll(G, was); }
 function drawSkills(G) {
   if (isRolling(G)) { drawRolling(G, drawSkills); return; }
-  const S = G.S, T = S.talk, who = T.said && Saga.member(S, T.who); wash(); head(G, 'At the door', T.said ? '' : 'Everybody can try one thing at each door.');
+  const S = G.S, T = S.talk, who = T.said && Saga.member(S, T.who); wash(); head(G, 'At the door', T.said ? '' : 'The door is closed. Everybody can try one thing before it opens.');
   if (T.said) {
     const s = sprite(who.id, palOf(who.id)); enlarged(s, W / 2 - s.width, 88 - s.height * 2, 2); panel(70, 91, 340, 72, T.ok ? '#6a9a58' : '#a04848', '#17121f');
     // What it means for the fight comes first and in plain words, and the story after it.
     const Q = SKILLS[triesOf(Saga.roomOf(S)).at(-1)?.k], plain = Q ? wrap(Q[T.ok ? 'won' : 'lost'], 316) : [], L = [...plain, ...wrap(T.said, 316)]; L.forEach((l, i) => text(82, Math.round(91 + (72 - L.length * 11) / 2) + 2 + i * 11, l, i >= plain.length ? DIM : T.ok ? '#d8f0c8' : '#ffc0b0')); drawResult(T.roll, 165);
     if (T.gains.length) mid(W / 2, T.roll.bonus ? 189 : 178, wrap(T.gains.join('. ').replaceAll('..', '.'), 460)[0], GOLD);
-    wideButton(W / 2 - 55, 202, 110, keyed('Go on'), () => leaveSkills(G), true, 22); party(G); return;
+    wideButton(W / 2 - 55, 202, 110, keyed('Go on'), () => leaveResult(G), true, 22); party(G); return;
   }
   Skills.optionsAt(S).forEach((o, i) => {
     const y = 34 + i * 23, on = !o.why && inBox({ x: 24, y, w: 432, h: 22 }); panel(24, y, 432, 22, on ? GOLD : o.why ? '#4a4050' : '#a88654', o.why ? '#1c1826' : on ? '#4a281e' : '#2a2030');
     text(31, y + 8, touch ? '' : i + 1, o.why ? '#5a5066' : OR); bust(o.who, 41, y + 3, 16); text(66, y + 3, o.n, o.why ? DIM : CR); right(448, y + 3, o.why || `${ABILITY_NAME[o.check]} check`, o.why ? '#c07868' : OR); text(66, y + 12, o.d, DIM);
     button(24, y, 432, 22, () => trySkill(G, o), { skill: o.k });
   });
-  wideButton(W / 2 - 55, 202, 110, touch ? 'Back' : 'Esc   Back', () => leaveSkills(G), true, 22); party(G);
+  wideButton(W / 2 - 124, 202, 120, touch ? 'Step back' : 'Esc   Step back', () => leaveDoor(G), true, 22); wideButton(W / 2 + 4, 202, 120, keyed(Skills.ajar(Saga.roomOf(S)) ? 'Go in' : 'Open the door'), () => leaveDoor(G, true), true, 22); party(G);
 }
-/** The number keys choose, Escape leaves, and F goes on after the result. */
+/** The number keys choose, Escape steps back, and F opens the door, or goes on after a result. */
 function skillKey(G, e) {
   const go = uses(e); if (isRolling(G)) { if (!go && !(+e.key > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
-  if (G.S.talk.said ? go || e.key === 'Escape' : e.key === 'Escape') { if (!e.repeat) leaveSkills(G); return true; }
+  if (go || e.key === 'Escape') { if (!e.repeat) { if (G.S.talk.said) leaveResult(G); else leaveDoor(G, go); } return true; }
   const o = !G.S.talk.said && Skills.optionsAt(G.S)[+e.key - 1]; if (!o) return false; if (!e.repeat) trySkill(G, o); return true;
 }
 

@@ -49,8 +49,9 @@ function campaign(seed, classes, tries = 8) {
       if (t.behind && !L.things.find(q => q.id === t.behind).used) continue; lookFor(S, t, r); if (t.behind) log.hoards++; if (!t.used) Saga.meet(S, t.id); settle(S, r); assert.equal(S.stage, 'walk', t.k); }
     for (const R of [...L.rooms].sort((a, b) => (a.kind === 'boss') - (b.kind === 'boss'))) {
       if (R.cleared) continue; if (S.camps && (Saga.wearyOf(S).length > 1 || Saga.shortOf(S).length)) { assert.ok(Saga.pitch(S)); assert.ok(Saga.camp(S)); settle(S, r); assert.equal(S.stage, 'walk'); log.camps++; } if (S.party.reduce((n, m) => n + m.hp / Saga.maxOf(m), 0) < S.party.length * .6) { Saga.toTown(S); town(S); Saga.descend(S, d); }
-      Saga.meetRoom(S, R.id, 0); settle(S, r); assert.equal(S.stage, 'prep');
-      if (r() < .5) { Skills.ponder(S); for (let i = 0; S.stage === 'skills'; i++) { assert.ok(i < 9); const O = Skills.optionsAt(S).filter(o => !o.why); if (O.length) assert.ok(Skills.attempt(S, O[Math.floor(r() * O.length)].k)); Skills.leaveSkills(S); } if (R.cleared) { log.talked++; assert.equal(S.stage, 'walk'); continue; } }
+      assert.ok(Skills.stopAt(S, R.id, 0));
+      if (r() < .5) { for (let i = 0; S.stage === 'skills' && Skills.canTry(S); i++) { assert.ok(i < 9); const O = Skills.optionsAt(S).filter(o => !o.why); assert.ok(Skills.attempt(S, O[Math.floor(r() * O.length)].k)); assert.ok(Skills.leaveResult(S)); } if (R.cleared) { log.talked++; assert.equal(S.stage, 'walk'); continue; } }
+      assert.ok(Skills.leaveDoor(S)); assert.equal(S.stage, 'walk'); Saga.meetRoom(S, R.id, 0); settle(S, r); assert.equal(S.stage, 'prep');
       for (const m of S.party) if (isA(m, 'mage')) m.spells = ['missile', 'fireball', 'web', 'mirror', 'haste'].filter(k => SPELLBOOK.includes(k)).slice(0, Saga.slots(m));
       for (let t = 0; ; t++) {
         S.stage = 'fight'; log.low += Saga.shortOf(S).length; const F = Saga.battle(S); play(F); log.fights++; if (F.over === 'won') { Saga.won(S, F); break; }

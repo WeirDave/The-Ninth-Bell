@@ -18,12 +18,14 @@ export function optionsAt(S) {
 }
 /** Whether anybody can still try something here. */
 export const canTry = S => optionsAt(S).some(o => !o.why);
-/** Opens and closes the list. */
-export function ponder(S) { if (S.stage !== 'prep') return false; S.talk = { skills: 1 }; S.stage = 'skills'; return true; }
-/** From a result back to the list while somebody can still try something, and otherwise back to the door, or on into the room if nobody in there wants to fight any more. */
-export function leaveSkills(S) {
-  if (S.stage !== 'skills') return false; const free = S.talk?.free; if (S.talk?.said && !free && canTry(S)) { S.talk = { skills: 1 }; return true; } S.talk = null; S.stage = 'prep'; if (free) { S.enc = null; S.stage = 'walk'; } return true;
-}
+/** The party stands before a closed door with enemies behind it. */
+export function stopAt(S, id, door) { if (S.stage !== 'walk') return false; S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } }; S.talk = { skills: 1 }; S.stage = 'skills'; return true; }
+/** From a result back to the list, or on into the room if nobody in there wants to fight any more. */
+export function leaveResult(S) { if (S.stage !== 'skills' || !S.talk?.said) return false; if (S.talk.free) return leaveDoor(S); S.talk = { skills: 1 }; return true; }
+/** Back to the halls at `pos`, to open the door or to go somewhere else. */
+export function leaveDoor(S, pos) { if (S.stage !== 'skills') return false; S.talk = S.enc = null; S.stage = 'walk'; if (pos) S.pos = pos; return true; }
+/** Whether the door already stands open, because somebody has broken it in or oiled its hinges. */
+export const ajar = r => triesOf(r).some(t => t.k === 'door' || t.k === 'sneak');
 /** One roll. It is settled at once, so leaving the game does not roll again. What it brings stays with the room, also when the party steps back or loses. */
 export function attempt(S, k) {
   const q = S.stage === 'skills' && !S.talk.said && optionsAt(S).find(o => o.k === k); if (!q || q.why) return false;

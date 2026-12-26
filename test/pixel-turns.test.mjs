@@ -62,7 +62,7 @@ test('the picture fills the window, and its dots are only kept square where they
 const meet = async want => {
   for (let i = 0; i < 200; i++) {
     const S = party(1 + i % 10, ['fighter', 'thief', 'cleric', 'mage']); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.kind === 'crypt' && q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; S.enc.seed = i * 7919;
-    if (want === 'sure') { Skills.ponder(S); if (!Skills.attempt(S, 'door') || !Saga.roomOf(S).tries[0].ok) continue; S.talk = null; S.stage = 'prep'; }
+    if (want === 'sure') { S.stage = 'skills'; S.talk = { skills: 1 }; if (!Skills.attempt(S, 'door') || !Saga.roomOf(S).tries[0].ok) continue; S.talk = null; S.stage = 'prep'; }
     const e = Saga.battle(S).take()[0]; if (want === 'sure' ? !e.sure : e.first !== (want === 'we')) continue;
     B.game.start(S.party[0]); B.game.act(q => { Object.assign(q, S); }); ui.ptr = { x: -1, y: -1 }; B.game.fight(); await frame(); return;
   }

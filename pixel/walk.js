@@ -281,9 +281,9 @@ export function enterWalk(level, pos, o = {}) {
 /** Lets go of every key, as when another screen covers this one. */
 export function walkStop() { held = {}; wantUse = false; path = null; drag = null; pad = null; Object.assign(me, { vx: 0, vy: 0, va: 0 }); }
 export const walkPos = () => ({ x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, a: Math.round(me.a * 1000) / 1000 });
-/** The place in the hall outside a door, looking away from it: for a party that has fled. */
-export function outside(level, door) {
-  const [a, b] = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[door.side]; return { x: door.x + a + .5, y: door.y + b + .5, a: Math.atan2(b, a) };
+/** The place in the hall outside a door, looking away from it, for a party that has fled, or with `facing` towards it. */
+export function outside(level, door, facing) {
+  const [a, b] = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[door.side]; return { x: door.x + a + .5, y: door.y + b + .5, a: facing ? Math.atan2(-b, -a) : Math.atan2(b, a) };
 }
 const cellOf = (D, x, y) => Math.floor(y) * D.w + Math.floor(x), groundAt = (D, x, y) => D.floor[cellOf(D, x, y)] || 0;
 
@@ -319,6 +319,10 @@ export function slide(D, x, y, dx, dy) {
 
 /** Whether a door is locked. */
 const shut = d => !!d?.thing && !d.thing.used;
+/** The room with enemies behind a door that the party has not opened yet, or undefined. From inside the room its doors open by themselves, or nobody could get out. */
+const guarded = d => d.go ? undefined : D.level.rooms.find((R, i) => i !== inRoom && R.pack?.length && !R.cleared && R.doors.some(e => e.x === d.x && e.y === d.y));
+/** Lets the door of a room with enemies open for the party. Once it has fallen shut again, the party stops at it as before. */
+export function letOpen(door) { const d = D?.doors.find(q => q.x === door.x && q.y === door.y); if (d) d.go = 1; }
 /** The way from square to square, or null. Doors count as open, since they open for whoever walks up to them. */
 export function route(D, x, y, X, Y) {
   const s = Math.floor(y) * D.w + Math.floor(x), e = Math.floor(Y) * D.w + Math.floor(X), from = new Map([[s, -1]]), q = [s];
@@ -383,7 +387,8 @@ function ahead() {
   return D.spots.filter(S => S.t.hidden && !S.t.found && !S.t.used && at.has(S.out ?? S.i) && !(S.wire && Math.hypot(S.x - me.x, S.y - me.y) < .9)).map(S => S.t);
 }
 
-/** `dt` is in milliseconds. `hooks`: room(room, door), thing(thing, byHand), and if wanted step(), door(door), drip(), toll(near, side), and search(things), which is
+/** `dt` is in milliseconds. `hooks`: room(room, door), thing(thing, byHand), and if wanted stop(room, door), which is told when the party stands before the closed door of a
+ *  room with enemies and without which such a door opens like any other, step(), door(door), drip(), toll(near, side), and search(things), which is
  *  asked once on every new square with something hidden ahead, and returns whether it was found. */
 export function updateWalk(dt, hooks = {}) {
   if (!D) return; const s = Math.min(dt, 60) / 1000, was = clock; clock += s * 1000; const H = held, P = pad ? { [pad]: 1 } : {};
@@ -404,11 +409,15 @@ export function updateWalk(dt, hooks = {}) {
   if (me.up > 0 || me.vu > 0) { me.vu -= FALL * s; me.up += me.vu * s; if (me.up <= 0) { me.up = me.vu = 0; foot = 0; hooks.step?.(); } } else { me.bob += gone; foot += gone; }
   me.sway = (me.sway || 0) + ((gone > s * .5 ? 1 : 0) - (me.sway || 0)) * (1 - Math.exp(-s * 8));
   if (foot > .78) { foot = 0; hooks.step?.(); }
+  let stop = null;
   for (const d of D.doors) {
-    const a = d.x + .5 - x, b = d.y + .5 - y, q = Math.hypot(a, b), ahead = (a * ca + b * sa) / (q || 1), before = d.want;
-    d.want = !shut(d) && (q < .95 || (q < 1.7 && ahead > .6) || (before && q < 2.2)); if (d.want && !before) hooks.door?.(d);
-    d.open = clamp(d.open + (d.want ? s * 2.4 : -s * 1.6), 0, 1);
+    const a = d.x + .5 - x, b = d.y + .5 - y, q = Math.hypot(a, b), ahead = (a * ca + b * sa) / (q || 1), before = d.want, R = hooks.stop && guarded(d);
+    // Close to the leaf, in front of it and turned to it: whoever walks past along the wall is not stopped.
+    if (R) { const n = a * d.into[0] + b * d.into[1], side = Math.abs(a * d.into[1] - b * d.into[0]); if (Math.abs(n) < .8 && side < .55 && (ca * d.into[0] + sa * d.into[1]) * Math.sign(n) > .5) stop = [R, R.doors.find(e => e.x === d.x && e.y === d.y)]; }
+    d.want = !shut(d) && !R && (q < .95 || (q < 1.7 && ahead > .6) || (before && q < 2.2)); if (d.want && !before) hooks.door?.(d);
+    d.open = clamp(d.open + (d.want ? s * 2.4 : -s * 1.6), 0, 1); if (!d.want && !d.open) d.go = 0;
   }
+  if (stop) { walkStop(); hooks.stop(...stop); return; }
   if (clock - lastLook > 90) { lastLook = clock; look(); }
   // A room with somebody in it: the fight starts as the party steps over the threshold.
   const c = D.roomAt[cellOf(D, x, y)] ?? -1;
