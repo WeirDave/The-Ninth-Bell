@@ -30,17 +30,16 @@ export function drawTitle(G) {
   const L = live ? S.party.map(m => m.id) : ['brannoc', 'corvin', 'isaude', 'wren'];
   L.forEach((k, i) => { const q = sprite(k, live ? palOf(k) : '', i > 1), m = W / 2 + [-30, 30, -90, 90][live ? i : [2, 0, 1, 3][i]]; rect(m - 13, MENU - 7, 26, 4, '#0a0814', .4); enlarged(q, m - q.width, MENU - 3 - q.height * 2 + (Math.floor(ui.now / 520 + i * 2) % 2 ? 1 : 0), 2); });
   rect(0, MENU, W, H - MENU, '#0d0a14'); rect(0, MENU, W, 1, '#a88654');
-  const y = MENU + 9, on = live && sure && ui.now - sure < 4000; let x = (W - (live ? 116 : 0) - 108 - 8 - 78 - 8 - 60) / 2;
+  const y = MENU + 15, on = live && sure && ui.now - sure < 4000; let x = (W - (live ? 116 : 0) - 108 - 8 - 78 - 8 - 60) / 2;
   const next = (w, s, f) => { wideButton(x, y, w, s, f); x += w + 8; };
   if (live) next(108, 'Continue', () => { SFX.bell(); sure = 0; G.resume(); });
   next(108, on ? 'Yes, start again' : 'New game', () => { if (live && !on) { sure = ui.now; SFX.no(); return; } sure = 0; SFX.bell(); G.create(); });
   next(78, 'Settings', () => { sure = 0; settings(true); });
   next(60, 'Quit', () => { sure = 0; quitting = ui.now; SFX.tick(); G.quit(); });
   // Still here a moment after "Quit": a browser does not let every tab close itself, so the way out is named.
-  const stuck = quitting !== null && ui.now - quitting > 600 && ui.now - quitting < 9000, line = MENU + 40;
+  const stuck = quitting !== null && ui.now - quitting > 600 && ui.now - quitting < 9000, line = MENU + 42;
   if (stuck) mid(W / 2, line, touch ? 'The browser keeps the game open. Close the tab to quit.' : 'The browser keeps the game open. Ctrl+W closes the tab, and Alt+F4 the window.', '#ff9a7a');
   else if (on) mid(W / 2, line, 'The saved game is lost', '#ff9a7a');
-  else if (live) mid(W / 2, line, S.depth ? S.levels[S.depth]?.name || 'Below' : 'In Vessen', DIM);
 }
 /** The settings, opened from the title. */
 function drawSettings(G) {
