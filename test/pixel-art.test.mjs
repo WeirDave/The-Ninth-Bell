@@ -9,7 +9,7 @@ const sheet = () => {
 };
 const main = sheet();
 globalThis.document = { getElementById: () => main, createElement: sheet }; globalThis.matchMedia = () => ({ matches: false });
-const { lit, picture, finer } = await import('../pixel/shade.js'), { FOLK, folk, portrait, hasFace } = await import('../pixel/talk.js'), { PAL, ICON } = await import('../pixel/art.js'), { person, LOOKS } = await import('../pixel/art-people.js'), { CHOICE, RARE, usual } = await import('../pixel/weapons.js'), { RACES } = await import('../pixel/party.js'), { FOES } = await import('../pixel/foes.js'), { sprite, palOf } = await import('../pixel/draw.js'), { scenery, hasScene } = await import('../pixel/scenes.js'), { EVENTS } = await import('../pixel/story.js');
+const { lit, picture, finer } = await import('../pixel/shade.js'), { FOLK, folk, portrait, hasFace } = await import('../pixel/talk.js'), { PAL } = await import('../pixel/art.js'), { ICON, emblem } = await import('../pixel/icons.js'), { person, LOOKS } = await import('../pixel/art-people.js'), { CHOICE, RARE, usual } = await import('../pixel/weapons.js'), { RACES } = await import('../pixel/party.js'), { FOES } = await import('../pixel/foes.js'), { sprite, palOf } = await import('../pixel/draw.js'), { scenery, hasScene } = await import('../pixel/scenes.js'), { EVENTS } = await import('../pixel/story.js');
 
 test('a patch of one colour is lighter towards the upper left than towards the lower right, and eyes stay as they are', () => {
   const { out } = lit(['rrrr', 'rxrr', 'rrrr', 'rrrr'], { r: '808080', x: '1a1420' }), at = (i, j) => out.find(q => q[0] === i && q[1] === j)?.[2], v = c => parseInt(c.slice(3, 5), 16);
@@ -82,11 +82,20 @@ test('whatever the party comes across has a face or a picture of its own, painte
   assert.equal(seen.size, own.length); for (const id of Object.keys(EVENTS)) if (!own.includes(id)) assert.ok(!hasScene(id), `${id} would hide a face`);
 });
 
-test('every button picture is thirteen squares across and down, and grease is a dark drop with a pale outline', () => {
-  for (const [k, s] of Object.entries(ICON)) { const R = s.split('/'), [w, h] = k === 'move' ? [16, 18] : [13, 13]; assert.equal(R.length, h, k); assert.ok(R.every(r => r.length === w), k); assert.ok([...s].every(c => './'.includes(c) || PAL[c]), k); }
+test('every button picture fits its button, has light and shade, and gets finer when it is shown larger', () => {
+  const luma = c => [1, 3, 5].reduce((n, i, j) => n + parseInt(c.slice(i, i + 2), 16) * [.3, .59, .11][j], 0), seen = new Map();
+  // What is painted, as the colour of every dot. The canvas of the tests keeps what `fillRect` was given.
+  const dots = S => { const q = S.getContext(), D = {}; for (const [k, c] of S.hi.dots || q.dots) D[k] = c; return D; };
+  for (const k of Object.keys(ICON)) {
+    const S = emblem(k), [w, h] = k === 'move' ? [16, 18] : [13, 13]; assert.deepEqual([S.width, S.height, S.hi.width, S.hi.height], [w, h, w * 2, h * 2], k); assert.equal(emblem(k), S, 'it is painted once');
+    const big = emblem(k, false, 3); assert.deepEqual([big.width, big.height, big.hi.width], [w, h, w * 6], k); const line = emblem(k, true); assert.deepEqual([line.width, line.height], [w + 2, h + 2], k);
+    const C = Object.values(dots(S)); assert.ok(C.every(c => /^#[0-9a-f]{6}$/.test(c)), k); assert.ok(new Set(C).size >= 4, `${k} is flat`); assert.ok(C.length > w * h * 4 * .1, `${k} is nearly empty`);
+    // Buttons are dark, so enough of a picture has to be light.
+    assert.ok(C.filter(c => luma(c) > 75).length >= 40, `${k} is lost on a dark button`); const own = JSON.stringify(dots(S)); if (!['vault', 'map_chest', 'worn_carried', 'map_lit'].includes(k)) assert.ok(!seen.has(own), `${k} looks like ${seen.get(own)}`); seen.set(own, k);
+  }
+  assert.throws(() => emblem('nothing'), /no picture of nothing/);
   // The number of steps is written over the lower right of "Move".
-  for (const r of ICON.move.split('/').slice(11)) assert.match(r.slice(8), /^\.*$/, 'nothing under the number');
-  const R = ICON.grease.split('/'); assert.ok(ICON.grease.split('x').length > 30, 'black oil'); for (const r of R) assert.match(r, /^\.*n(.*n)?\.*$/, 'the outline is closed on both sides');
+  const at = c => c.split(',').map(Number); for (const k of Object.keys(dots(emblem('move')))) { const [x, y] = at(k); assert.ok(x < 16 || y < 22, `nothing under the number, but ${k}`); }
 });
 
 test('a fine picture is measured in steps of the screen, and painted with twice as many dots', async () => {

@@ -53,3 +53,5 @@ export const holds = k => !!HELD[k];
 export function hold(f, k, x, y, P) { (HELD[k] || HELD.sword)(f, kit(P), Math.round(x), Math.round(y)); }
 /** What swings below the hand and needs it held high. */
 export const DANGLES = ['sling', 'whip'];
+/** The letters that a weapon in somebody's hand is mostly drawn with, for the colours of what the smith and the finds do to it. */
+export const edgeOf = wep => ['bow', 'longbow', 'club', 'staff', 'sling', 'bo', 'whip', 'composite', 'handbow', 'blowgun', 'staffsling'].includes(wep) ? ['4', '5'] : ['1', '2'];

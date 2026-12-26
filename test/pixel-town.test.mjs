@@ -676,11 +676,11 @@ test('a find goes to its place, and what was there goes into the bag, wherever i
 });
 
 test('the page about somebody says who they are, and puts on and takes off whatever was found', async () => {
-  const { drawSaga } = await import('../pixel/campaign.js'), { tree } = await import('../pixel/screens.js'), Saga = await import('../pixel/saga.js'), { ICON } = await import('../pixel/art.js'), { placeOf } = await import('../pixel/rules.js'); over.length = 0; tree(false);
+  const { drawSaga } = await import('../pixel/campaign.js'), { tree } = await import('../pixel/screens.js'), Saga = await import('../pixel/saga.js'), { ICON } = await import('../pixel/icons.js'), { placeOf } = await import('../pixel/rules.js'); over.length = 0; tree(false);
   for (const c of Object.keys(CLASSES)) { assert.ok(wrap(CLASSES[c].about, 164).length <= 7, c); for (const w of [...CHOICE[c], ...RARE[c]]) assert.ok(ICON[w], w); }
   for (const k in GEAR) assert.ok(wrap(GEAR[k].d, 458).length === 1 && forClasses(k), k);
   for (const s of [...Object.values(NUMBERS), ...[...new Set(Object.keys(CLASSES).flatMap(c => [...CHOICE[c], ...RARE[c]]))].map(w => WEAPONS[w].d)]) assert.ok(wrap(s, 458).length <= 2, s);
-  for (const k of Object.keys(ICON).filter(q => q.startsWith('worn_'))) assert.ok(ICON[k].split('/').length === 13 && ICON[k].split('/').every(r => r.length === 13), k);
+  for (const k of ['armour', 'hands', 'feet', 'neck', 'ring', 'carried']) assert.ok(ICON['worn_' + k], k);
   for (const cls of Object.keys(CLASSES)) {
     const S = game(cls), G = stageOf(S), m = S.party[0], draw = (x, y) => { words.length = 0; frame(G, () => drawSaga(G, 0), x, y); if (sheet.id) assertApart(); }, find = f => ui.hot.find(b => b.tipKey && f(b.tipKey)); G.party = () => tree(true);
     m.name = 'Andromolight'; m.level = 8; M.hire(S, S.recruits[0].id); S.party[1].name = 'Bartholomew'; openPlace(); S.stage = 'camp'; draw();

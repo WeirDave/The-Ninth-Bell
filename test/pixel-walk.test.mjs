@@ -8,7 +8,7 @@ const sheet = () => { const q = pen(); return { width: 1, height: 1, style: {}, 
 globalThis.document = { getElementById: sheet, createElement: sheet }; globalThis.matchMedia = () => ({ matches: false });
 globalThis.ImageData = class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
 const K = await import('../pixel/walk.js'), { makeLevel } = await import('../pixel/dungeon.js');
-const { keyOf, roomMark, fit, SHEET, ASIDE } = await import('../pixel/map.js'), { ICON } = await import('../pixel/art.js'), { tw } = await import('../pixel/draw.js');
+const { keyOf, roomMark, fit, SHEET, ASIDE } = await import('../pixel/map.js'), { ICON } = await import('../pixel/icons.js'), { tw } = await import('../pixel/draw.js');
 const base = +(process.env.SEED || 1) * 100;
 
 /** A hall in the shape of an L with one room above it: a platform with steps, a bell, and things to bump into. */

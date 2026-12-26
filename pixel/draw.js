@@ -1,9 +1,10 @@
 // The screen, letters, pictures and buttons that every other drawing file shares.
 import { GEAR } from './rules.js';
-import { PAL, PAL_FOES, FONT, FLAME, FIRE, ICON } from './art.js';
+import { PAL, PAL_FOES, FONT, FLAME, FIRE } from './art.js';
 import { PAL_PEOPLE, LOOKS } from './art-people.js';
-import { WEAPON_ICON, edgeOf } from './art-weapons.js';
-import { finer, lit } from './shade.js';
+import { edgeOf } from './arms.js';
+import { emblem } from './icons.js';
+import { finer } from './shade.js';
 import { FINE } from './model.js';
 import { usual } from './weapons.js';
 import { build, isBody } from './figures.js';
@@ -70,7 +71,7 @@ const KEYS_FOR = '1234567890-=';
 export const MOVE_AT = { x: 212, y: 231, w: 24, h: 38, key: 'w' };
 
 // ---------- people
-Object.assign(ICON, WEAPON_ICON); Object.assign(PAL, PAL_PEOPLE, PAL_FOES);
+Object.assign(PAL, PAL_PEOPLE, PAL_FOES);
 export const looks = {};
 /** What the four of the first edition of the game carry. */
 const OLD_ARMS = { brannoc: 'sword', wren: 'longbow', isaude: 'mace', corvin: 'staff' };
@@ -86,12 +87,8 @@ export function sprite(kind, pal = '', flip = false, mode = '') {
 export const tall = k => sprite(k, palOf(k)).height;
 /** Draws a picture `k` times its size with its upper left corner at (x, y), from the version of it with finer detail. */
 export function enlarged(S, x, y, k) { g.drawImage(S.large ? S.large(k) : S, x, y, S.width * k, S.height * k); }
-/** A picture from rows of letters, lit from the upper left and with finer steps than the letters. With `line` there is an outline round it, which makes it one dot larger on every side. */
-export function emblem(R, line = false) {
-  const w = R[0].length, h = R.length, e = line ? 1 : 0, S = fine(w + 2 * e, h + 2 * e), q = S.getContext('2d');
-  for (const [i, j, c] of lit(finer(R, 2), PAL, '', 2).out) if (line || i >= 0 && j >= 0 && i < w * 2 && j < h * 2) { q.fillStyle = c; q.fillRect(i / 2 + e, j / 2 + e, .5, .5); } return S;
-}
-const icons = {}; export function icon(k, x, y, size = 1) { const S = icons[k] ||= emblem(ICON[k].split('/')); g.drawImage(S, x, y, S.width * size, S.height * size); }
+/** A picture from `icons.js` with its upper left corner at (x, y). */
+export function icon(k, x, y, size = 1) { const S = emblem(k, false, size); g.drawImage(S, x, y, S.width * size, S.height * size); }
 /** What the party wears, which decides how they look. Set from the run whenever it changes. */
 export const worn = { gear: [], plus: {} };
 /** The glow of a weapon after each visit to the forge. */

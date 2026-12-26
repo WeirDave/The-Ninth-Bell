@@ -1,6 +1,6 @@
 // Fights and whole runs. The rules draw nothing, so everything can be played here.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { play as autoplay, check } from './pixel-bot.mjs'; import { Fight, about, ABIL, aboutBarrel, SPELLBOOK, GEAR, GW, basicOf } from '../pixel/rules.js'; import * as Run from '../pixel/run.js'; import { TREE, TALENTS, CLASS, whose, cost, before } from '../pixel/talents.js'; import { ICON } from '../pixel/art.js';
+import { play as autoplay, check } from './pixel-bot.mjs'; import { Fight, about, ABIL, aboutBarrel, SPELLBOOK, GEAR, GW, basicOf } from '../pixel/rules.js'; import * as Run from '../pixel/run.js'; import { TREE, TALENTS, CLASS, whose, cost, before } from '../pixel/talents.js'; import { ICON } from '../pixel/icons.js';
 const base = +(process.env.SEED || 1) * 1000;
 
 /** An empty floor with exactly these people on it. */

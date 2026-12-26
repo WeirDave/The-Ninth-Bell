@@ -3,8 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Fight, ABIL, KIT, about, basicOf, diceOf, nameOf, rangeOf, rng } from '../pixel/rules.js';
 import { WEAPONS, CHOICE, RARE, kitOf, armsOf, usual } from '../pixel/weapons.js';
-import { WEAPON_ICON } from '../pixel/art-weapons.js';
-import { PAL } from '../pixel/art.js';
+import { ICON } from '../pixel/icons.js';
 import { TALENTS } from '../pixel/talents.js';
 import { PAIRS, partsOf, isPair } from '../pixel/classes.js';
 import { makeMember, rollFor, CLASSES, RACES } from '../pixel/party.js';
@@ -79,7 +78,7 @@ test('games from before there was a choice keep their weapons and cannot exchang
 });
 
 test('every weapon has a button', () => {
-  for (const [k, s] of Object.entries(WEAPON_ICON)) { const R = s.split('/'); assert.equal(R.length, 13, k); assert.ok(R.every(r => r.length === 13), k); assert.ok([...s].every(c => './'.includes(c) || PAL[c]), k); }
+  for (const k of Object.keys(WEAPONS)) assert.ok(ICON[k], k);
 });
 
 test('the special things about the rarer weapons happen', () => {

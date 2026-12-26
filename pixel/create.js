@@ -3,7 +3,7 @@ import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, pa
 import { ABIL, KIT, nameOf, about as words } from './rules.js';
 import { PAIRS, isPair, partsOf } from './classes.js';
 import { armsOf } from './weapons.js';
-import { ICON } from './art.js';
+import { ICON } from './icons.js';
 import { SFX } from './sound.js';
 import { TREE, TALENTS, named } from './talents.js';
 import { opt, keepOpt } from './screens.js';

@@ -12,7 +12,6 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 - **P3 — More spells, enemies and events.** Bring over the rest of the spells of the 3D version. Clerics could then choose their prayers as mages choose their spells.
 - **P3 — Something that lasts between games.** At present only the number of games begun and finished is kept.
 - **P3 — Companions with stories of their own.** People for hire have a line about themselves and short remarks on the way, but no quests.
-- **P3 — Redraw the button pictures at the finer scale.** The pictures of actions, weapons and finds in `pixel/art.js` and `pixel/art-weapons.js` are still 13 by 13 letters with smoothed edges. Everything else was painted anew with twice as many dots in v4.0.0.
 
 ## Both versions
 
