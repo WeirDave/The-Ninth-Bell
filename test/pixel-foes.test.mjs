@@ -2,8 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FOES, COST, ABOUT, BUDGET, THEMES, RISEN, areaOf, packFor, worth } from '../pixel/foes.js';
-import { FOE_SPR, PAL_FOES, CX_FOES, FACE } from '../pixel/art-foes.js';
-import { SPR, PAL, FONT, SHOT } from '../pixel/art.js';
+import { PAL, PAL_FOES, FONT, SHOT } from '../pixel/art.js';
 import { Fight, basicOf, rng } from '../pixel/rules.js';
 
 const base = +(process.env.SEED || 1) * 1000, kinds = Object.keys(FOES), rows = s => s.split('\n').slice(1);
@@ -51,24 +50,7 @@ test('the enemies of the Undercroft are the ones that were always there', () => 
   for (const k in was) { const { hp, ac, thac0, mv, sv, dmg } = FOES[k]; assert.deepEqual([hp, ac, thac0, mv, sv, ...dmg], was[k], k); }
 });
 
-test('every enemy has a picture that can be drawn', () => {
-  for (const k in PAL_FOES) assert.ok(!PAL[k] || PAL[k] === PAL_FOES[k], `the letter ${k} already has a colour`);
-  for (const k of kinds) assert.ok(FOE_SPR[k] || SPR[k], k);
-  const all = { ...PAL, ...PAL_FOES };
-  for (const [k, s] of Object.entries(FOE_SPR)) {
-    const R = rows(s), w = R[0].length;
-    assert.ok(FOES[k], `${k} is nobody`);
-    assert.ok(R.every(r => r.length === w), `${k} has uneven rows`);
-    assert.ok(w <= (FOES[k].boss ? 30 : 24) && R.length >= 15 && R.length <= (FOES[k].boss ? 34 : 28), `${k} is ${w} x ${R.length}`);
-    assert.ok(/[^.]/.test(R[0]) && /[^.]/.test(R.at(-1)), `${k} has an empty row at the top or under the feet`);
-    for (const c of R.join('')) assert.ok(c === '.' || all[c], `${k} uses ${c}, which has no colour`);
-    // The feet are on both sides of the middle, or the enemy stands beside its square.
-    const last = R.slice(-2).join(' '), feet = [...last].map((c, i) => c === '.' || c === ' ' ? -1 : i % (w + 1)).filter(i => i >= 0), mid = CX_FOES[k];
-    assert.ok(Math.min(...feet) <= mid && Math.max(...feet) >= mid, `${k} stands beside its square`);
-    const [x, y] = FACE[k] || [0, 0], face = R.slice(y, y + 12).map(r => r.slice(x, x + 18)).join('');
-    assert.ok([...face].filter(c => c !== '.').length > 45, `the small picture of ${k} is nearly empty`);
-  }
-});
+test('the colours of the enemies do not take a letter that means something else', () => { for (const k in PAL_FOES) assert.ok(!PAL[k] || PAL[k] === PAL_FOES[k], `the letter ${k} already has a colour`); });
 
 test('packs are never too large, too strong or out of place', () => {
   const met = {}, seen = new Set();

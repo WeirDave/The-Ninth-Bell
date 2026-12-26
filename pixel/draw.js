@@ -1,24 +1,57 @@
 // The screen, letters, pictures and buttons that every other drawing file shares.
 import { GEAR } from './rules.js';
-import { SPR, PAL, FONT, FLAME, FIRE, ICON } from './art.js';
-import { PEOPLE, PAL_PEOPLE, LOOKS, rowsFor } from './art-people.js';
-import { WEAPON_ICON, redrawn, edgeOf } from './art-weapons.js';
+import { PAL, PAL_FOES, FONT, FLAME, FIRE, ICON } from './art.js';
+import { PAL_PEOPLE, LOOKS } from './art-people.js';
+import { WEAPON_ICON, edgeOf } from './art-weapons.js';
+import { finer, lit } from './shade.js';
+import { FINE } from './model.js';
 import { usual } from './weapons.js';
-import { isPair } from './classes.js';
-import { picture } from './shade.js';
-import { FOE_SPR, PAL_FOES, CX_FOES, FACE } from './art-foes.js';
-export const W = 480, H = 270, cv = document.getElementById('game'), g = cv.getContext('2d'); cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
+import { build, isBody } from './figures.js';
+import { monster, isMonster } from './monsters.js';
+export const W = 480, H = 270, cv = document.getElementById('game'), g = cv.getContext('2d'); cv.width = W * FINE; cv.height = H * FINE; g.imageSmoothingEnabled = false;
 export const hex = s => [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)], css = c => typeof c === 'string' ? (c[0] === '#' || c.startsWith('rgb') ? c : '#' + c) : `rgb(${c.map(Math.round)})`;
 export const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/**
+ * Everything is measured in the 480 by 270 dots of the screen, and the canvas has `FINE` dots for each of them. Pictures with finer detail are objects
+ * with a `width` and a `height` in the screen's measure and their dots in `hi`. This teaches a context to draw them like any other picture.
+ */
+function teach(q) {
+  const plain = q.drawImage.bind(q);
+  q.drawImage = (S, ...a) => {
+    if (!S.hi) return plain(S, ...a);
+    if (a.length === 8) { const k = S.fine; return plain(S.hi, a[0] * k, a[1] * k, a[2] * k, a[3] * k, a[4], a[5], a[6], a[7]); }
+    return plain(S.hi, a[0], a[1], a[2] ?? S.width, a[3] ?? S.height);
+  };
+  return q;
+}
+teach(g);
+/** Puts the pen back to where a frame begins. */
+export const atRest = () => g.setTransform(FINE, 0, 0, FINE, 0, 0);
+/** A canvas to paint on in the screen's own measure, where half a dot can be painted too. */
+export function fine(w, h) {
+  const hi = canvas(w * FINE, h * FINE), q = teach(hi.getContext('2d')), S = { width: w, height: h, hi, fine: FINE, getContext: () => q, large: () => S };
+  q.imageSmoothingEnabled = false; q.scale?.(FINE, FINE); return S;
+}
 export const CR = '#f0e6d0', DIM = '#a89cac', GOLD = '#ffd860', RED = '#e04848', BLUE = '#58b8ff', GREEN = '#6ad46a', OR = '#ffb050';
 export const rect = (x, y, w, h, c, a = 1) => { g.globalAlpha = a; g.fillStyle = css(c); g.fillRect(Math.round(x), Math.round(y), w, h); g.globalAlpha = 1; };
+/** Like `rect`, but in steps of half a dot. */
+export const dot = (x, y, w, h, c, a = 1) => { g.globalAlpha = a; g.fillStyle = css(c); g.fillRect(Math.round(x * FINE) / FINE, Math.round(y * FINE) / FINE, w, h); g.globalAlpha = 1; };
 export const touch = matchMedia('(pointer: coarse)').matches;
 
 // ---------- letters
 export const glyph = c => { const b = FONT[c.charCodeAt(0) - 32]; if (!b || c === ' ') return [0, 0]; const L = b.match(/../g).map(q => parseInt(q, 16)); while (L.length && !L[0]) L.shift(); while (L.length && !L.at(-1)) L.pop(); return L; }, wide = {};
 export const tw = s => { let n = -1; for (const c of String(s)) n += (wide[c] ??= glyph(c).length) + 1; return n; }, texts = new Map();
+/** The dots of a line of letters, `k` doublings finer than the letters are, so that slanting strokes have smaller steps. As runs of [x, y, length]. */
+function strokes(s, k) {
+  let R = Array.from({ length: 8 }, () => ''); for (const ch of s) { for (const b of glyph(ch)) R = R.map((r, j) => r + (b >> j & 1 ? 'o' : '.')); R = R.map(r => r + '.'); }
+  while (k--) R = finer(R, 2); return R.flatMap((r, y) => [...r.matchAll(/o+/g)].map(m => [m.index, y, m[0].length]));
+}
 export function text(x, y, s, c = CR, sh = true) {
-  s = String(s); const k = s + c + sh; let t = texts.get(k); if (!t) { if (texts.size > 600) texts.clear(); t = canvas(Math.max(1, tw(s) + 1), 9); const q = t.getContext('2d'); for (const [dx, col] of sh ? [[1, '#08060c'], [0, css(c)]] : [[0, css(c)]]) { q.fillStyle = col; let X = 0; for (const ch of s) { for (const b of glyph(ch)) { for (let r = 0; r < 8; r++) if (b >> r & 1) q.fillRect(X + dx, r + dx, 1, 1); X++; } X++; } } texts.set(k, t); }
+  s = String(s); const k = s + c + sh; let t = texts.get(k);
+  if (!t) {
+    if (texts.size > 600) texts.clear(); t = fine(Math.max(1, tw(s) + 1), 9); const q = t.getContext('2d'), L = tw(s) > 0 ? strokes(s, 1) : [];
+    for (const [d, col] of sh ? [[1, '#08060c'], [0, css(c)]] : [[0, css(c)]]) { q.fillStyle = col; for (const [X, Y, n] of L) q.fillRect(X / 2 + d, Y / 2 + d, n / 2, .5); } texts.set(k, t);
+  }
   g.drawImage(t, Math.round(x), Math.round(y));
 }
 /** Cuts a name that is too wide for its place, and ends it with a point to show it. */
@@ -37,42 +70,64 @@ const KEYS_FOR = '1234567890-=';
 export const MOVE_AT = { x: 212, y: 231, w: 24, h: 38, key: 'w' };
 
 // ---------- people
-Object.assign(ICON, WEAPON_ICON); Object.assign(SPR, PEOPLE, FOE_SPR); Object.assign(PAL, PAL_PEOPLE, PAL_FOES);
-export const rowsOf = k => SPR[k].split('\n').slice(1), looks = {};
+Object.assign(ICON, WEAPON_ICON); Object.assign(PAL, PAL_PEOPLE, PAL_FOES);
+export const looks = {};
+/** What the four of the first edition of the game carry. */
+const OLD_ARMS = { brannoc: 'sword', wren: 'longbow', isaude: 'mace', corvin: 'staff' };
 /** A picture with its outline. `mode` is 'white' for the flash of a wound. */
 export function sprite(kind, pal = '', flip = false, mode = '') {
-  const key = kind + pal + flip + mode; if (looks[key]) return looks[key]; const P = { ...PAL }; for (const k of pal ? pal.split(',') : []) Object.assign(P, bodyPal[k] || TINT[k] || GEAR[k].pal);
-  return looks[key] = picture(rowsOf(kind), P, { flip, mode });
+  const key = kind + pal + flip + mode; if (looks[key]) return looks[key]; const P = { ...PAL };
+  if (isMonster(kind)) return looks[key] = monster(kind, P, { flip, mode });
+  const { spr, race, wep } = cast[kind] || { spr: kind, race: 'human', wep: OLD_ARMS[kind] }; if (!isBody(spr)) throw new Error(`There is no picture of ${kind}`);
+  for (const k of pal ? pal.split(',') : []) if (bodyPal[k]) Object.assign(P, bodyPal[k]); else if (TINT[k] || GEAR[k].slot) Object.assign(P, edged(wep, Object.values(TINT[k] || GEAR[k].pal))); else Object.assign(P, GEAR[k].pal);
+  return looks[key] = build(spr, race, wep, P, { flip, mode });
 }
-/** Draws a picture `k` times its size with its upper left corner at (x, y), from the version of it with finer detail. Its outline is one dot wide instead of `k`. */
-export function enlarged(S, x, y, k) { if (S.large) g.drawImage(S.large(k), x + k - 1, y + k - 1); else g.drawImage(S, x, y, S.width * k, S.height * k); }
-export const CX = { brannoc: 9, prior: 10, ...CX_FOES }, icons = {};
-export function icon(k, x, y, size = 1) { if (!icons[k]) { const L = ICON[k].split('/'), c = icons[k] = canvas(L[0].length, L.length), q = c.getContext('2d'); L.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') { q.fillStyle = '#' + PAL[ch]; q.fillRect(i, j, 1, 1); } })); } g.drawImage(icons[k], x, y, icons[k].width * size, icons[k].height * size); }
+/** How tall somebody is on the screen, for what floats over their head. */
+export const tall = k => sprite(k, palOf(k)).height;
+/** Draws a picture `k` times its size with its upper left corner at (x, y), from the version of it with finer detail. */
+export function enlarged(S, x, y, k) { g.drawImage(S.large ? S.large(k) : S, x, y, S.width * k, S.height * k); }
+/** A picture from rows of letters, lit from the upper left and with finer steps than the letters. With `line` there is an outline round it, which makes it one dot larger on every side. */
+export function emblem(R, line = false) {
+  const w = R[0].length, h = R.length, e = line ? 1 : 0, S = fine(w + 2 * e, h + 2 * e), q = S.getContext('2d');
+  for (const [i, j, c] of lit(finer(R, 2), PAL, '', 2).out) if (line || i >= 0 && j >= 0 && i < w * 2 && j < h * 2) { q.fillStyle = c; q.fillRect(i / 2 + e, j / 2 + e, .5, .5); } return S;
+}
+const icons = {}; export function icon(k, x, y, size = 1) { const S = icons[k] ||= emblem(ICON[k].split('/')); g.drawImage(S, x, y, S.width * size, S.height * size); }
 /** What the party wears, which decides how they look. Set from the run whenever it changes. */
-export const worn = { gear: [], plus: {} }; const ARM = { brannoc: ['c', 'w'], wren: ['m', 'm'], isaude: ['n', 'm'], corvin: ['l', 'l'] }, SHINE = [, ['b8d8f0', 'ffffff'], ['58c8f8', 'e8fcff'], ['ffc840', 'fff8c0']], TINT = {}; for (const k in ARM) for (let i = 1; i < 4; i++) TINT[k + i] = { [ARM[k][0]]: SHINE[i][0], [ARM[k][1]]: SHINE[i][k === 'wren' || k === 'corvin' ? 0 : 1] };
-/** The two letters of each picture that the weapon is drawn with. */
-const EDGE = { brannoc: ['c', 'w'], axe: ['m', 'n'], vigil: ['c', 'c'], shield: ['w', 'm'], longbow: ['y', 'T'], blades: ['c', 'w'], isaude: ['n', 'm'], sunstaff: ['y', 'F'], corvin: ['l', 'l'], orb: ['v', 'V'], wren: ['m', 'm'], knives: ['w', 'm'], rapier: ['w', 'm'] };
-/** Members of a party have no picture of their own in art.js. `dress` puts their looks, their build and what they carry together under their id. */
-const bodies = {}, bodyPal = {}; export function dress(m) {
-  const look = LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length], wep = m.wep || usual(m.cls), [a, b] = redrawn(look.spr, wep) ? edgeOf(wep) : EDGE[look.spr], pal = { ...look.pal }, G = m.finds.map(k => GEAR[k]), arm = G.find(q => q.slot), n = Math.min(3, m.plus.w);
-  if (arm) { const V = Object.values(arm.pal); if (V.length) Object.assign(pal, { [a]: V[0], [b]: V[1] || V[0] }); } else if (n) Object.assign(pal, { [a]: SHINE[n][0], [b]: SHINE[n][a === b ? 0 : 1] });
-  for (const q of G) if (!q.slot) Object.assign(pal, q.pal); const rows = rowsFor(m.cls, m.look || 0, m.race, m.wep), key = '@' + [m.cls, look.spr, m.race, m.wep, JSON.stringify(pal).replaceAll(',', ';')].join('/');
-  SPR[m.id] = '\n' + rows.join('\n'); CX[m.id] = (CX[look.spr] || 8) + (m.race === 'dwarf' ? 1 : 0); bodies[m.id] = key; bodyPal[key] = pal;
+export const worn = { gear: [], plus: {} };
+/** The glow of a weapon after each visit to the forge. */
+const SHINE = [, ['b8d8f0', 'ffffff'], ['58c8f8', 'e8fcff'], ['ffc840', 'fff8c0']], TINT = {}; for (const k in OLD_ARMS) for (let i = 1; i < 4; i++) TINT[k + i] = SHINE[i];
+/** Colours for the letters that a weapon is painted with. */
+const edged = (wep, [a, b = a]) => { const [p, q] = edgeOf(wep); return a ? { [p]: b, [q]: a } : {}; };
+/** Members of a party are drawn from their class, their build and what they carry. `dress` keeps that under their id. */
+const cast = {}, bodyPal = {}; export const dressed = id => !!cast[id];
+export function dress(m) {
+  const look = LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length], wep = m.wep || usual(m.cls), pal = { ...look.pal }, G = m.finds.map(k => GEAR[k]), arm = G.find(q => q.slot), n = Math.min(3, m.plus.w);
+  if (arm) Object.assign(pal, edged(wep, Object.values(arm.pal))); else if (n) Object.assign(pal, edged(wep, SHINE[n]));
+  for (const q of G) if (!q.slot) Object.assign(pal, q.pal);
+  const key = '@' + [m.cls, look.spr, m.race, m.wep, JSON.stringify(pal).replaceAll(',', ';')].join('/'); cast[m.id] = { key, spr: look.spr, race: m.race, wep }; bodyPal[key] = pal;
 }
-export const palOf = (k, w = worn) => { if (bodies[k]) return bodies[k]; const L = w.gear.filter(q => GEAR[q].who === k), n = w.plus[k]?.w; if (n && !L.some(q => GEAR[q].slot)) L.push(k + n); return L.join(); };
-export function flame(q, x, y, flip, cut = 0) { const L = FLAME.slice(cut); L.forEach((r, j) => { for (let i = 0; i < 9; i++) { const c = FIRE[flip ? r[8 - i] : r[i]]; if (c) { q.fillStyle = '#' + c; q.fillRect(x - 4 + i, y - L.length + j, 1, 1); } } }); }
+export const palOf = (k, w = worn) => { if (cast[k]) return cast[k].key; const L = w.gear.filter(q => GEAR[q].who === k), n = w.plus[k]?.w; if (n && !L.some(q => GEAR[q].slot)) L.push(k + n); return L.join(); };
+const fires = {}; export function flame(q, x, y, flip, cut = 0) {
+  const S = fires[!!flip + '' + cut] ||= (() => { const L = FLAME.slice(cut), S = fine(9, L.length), z = S.getContext('2d'); finer(flip ? L.map(r => [...r].reverse().join('')) : L, 2).forEach((r, j) => [...r].forEach((c, i) => { if (FIRE[c]) { z.fillStyle = '#' + FIRE[c]; z.fillRect(i / 2, j / 2, .5, .5); } })); return S; })();
+  q.drawImage(S, x - 4, y - S.height);
+}
 
 // ---------- buttons. `ui.hot` is rebuilt on every frame, and the last one drawn is on top.
 export const ui = { hot: [], ptr: { x: -1, y: -1 }, tip: null, now: 0 };
 export const inBox = b => ui.ptr.x >= b.x && ui.ptr.y >= b.y && ui.ptr.x < b.x + b.w && ui.ptr.y < b.y + b.h, button = (x, y, w, h, fn, tipKey) => ui.hot.push({ x, y, w, h, fn, tipKey });
-export function headOf(k, x, y, pal, rows = 14, from = 0) { const S = sprite(k, pal), [a, b] = FACE[k] || [0, 0], w = Math.min(S.width - a, 20); g.drawImage(S, a, from + b, w, rows, x, y, w, rows); }
+/** Head and shoulders, 20 dots wide, cut from a picture. */
+export function headFrom(S, x, y, rows) { const [a, b] = S.face, n = Math.min(rows, S.height - b); g.drawImage(S, a + 1, b, 18, n, x + 1, y, 18, n); }
+export const headOf = (k, x, y, pal, rows = 14) => headFrom(sprite(k, pal), x, y, rows);
 /** F uses things everywhere outside a fight, and Enter does the same. A key that is only being held must not go on by itself, so callers look at `e.repeat`. */
 export const uses = e => e.key === 'Enter' || e.key === 'f' || e.key === 'F';
 /** The words on a button that F presses. */
 export const keyed = s => touch ? s : 'F   ' + s;
 export function wideButton(x, y, w, s, fn, live = true, h = 23) { const on = live && inBox({ x, y, w, h }); panel(x, y, w, h, on ? GOLD : '#a88654', live ? on ? '#7a3040' : '#5a2430' : '#2a2030'); mid(x + w / 2, y + (h >> 1) - 3, s, live ? CR : DIM); if (live) button(x, y, w, h, fn); }
-export function big(x, y, s, c, k = 2) { const t = canvas(tw(s) + 2, 9), keep = g.globalAlpha; const old = bigs[s + c] ||= (() => { const z = t.getContext('2d'); z.fillStyle = c; let X = 0; for (const ch of s) { for (const b of glyph(ch)) { for (let r = 0; r < 8; r++) if (b >> r & 1) z.fillRect(X, r, 1, 1); X++; } X++; } return t; })(); g.globalAlpha = keep; g.drawImage(old, Math.round(x - old.width * k / 2), y, old.width * k, old.height * k); } const bigs = {};
+const bigs = {}; export function big(x, y, s, c, k = 2) {
+  const S = bigs[s + c] ||= (() => { const S = fine((tw(s) + 2) * 2, 18), q = S.getContext('2d'); q.fillStyle = css(c); for (const [X, Y, n] of strokes(s, 2)) q.fillRect(X / 2, Y / 2, n / 2, .5); return S; })(), w = S.width * k / 2;
+  g.drawImage(S, Math.round(x - w / 2), y, w, S.height * k / 2);
+}
 /** One person's place in the row at the bottom. */
-export function card(i, kind, name, hp, max, o = {}) { const x = 5 + i * 51, low = hp / max < .5, c = o.down ? '#ff7a6a' : low ? '#f0c050' : GREEN; panel(x, 232, 49, 35, o.on ? GOLD : '#5c4a46', o.on ? '#262034' : '#1a1524'); g.globalAlpha = o.down ? .35 : o.dim ? .6 : 1; headOf(kind, x + 2, 233, palOf(kind), 16, kind === 'corvin' ? 3 : 0); g.globalAlpha = 1; text(x + 23, 236, hp, c); text(x + 23, 244, '/' + max, DIM); rect(x + 4, 252, 41, 2, '#3a2a34'); rect(x + 4, 252, Math.round(41 * hp / max), 2, c); mid(x + 25, 257, short(name, 43), o.on ? CR : DIM); return x; }
+export function card(i, kind, name, hp, max, o = {}) { const x = 5 + i * 51, low = hp / max < .5, c = o.down ? '#ff7a6a' : low ? '#f0c050' : GREEN; panel(x, 232, 49, 35, o.on ? GOLD : '#5c4a46', o.on ? '#262034' : '#1a1524'); g.globalAlpha = o.down ? .35 : o.dim ? .6 : 1; headOf(kind, x + 2, 233, palOf(kind), 16); g.globalAlpha = 1; text(x + 23, 236, hp, c); text(x + 23, 244, '/' + max, DIM); rect(x + 4, 252, 41, 2, '#3a2a34'); rect(x + 4, 252, Math.round(41 * hp / max), 2, c); mid(x + 25, 257, short(name, 43), o.on ? CR : DIM); return x; }
 export function tray() { rect(0, 227, W, 43, '#0a080e'); rect(0, 228, W, 1, '#a88654'); rect(0, 229, W, 41, '#14101d'); }
 export function wash() { rect(0, 0, W, H, '#0d0a14'); for (let i = 0; i < 40; i++) { const x = (i * 97 + Math.sin(ui.now / 2600 + i) * 12) % W, y = H - (ui.now / 45 * (1 + i % 3 * .5) + i * 53) % (H + 20); rect(x, y, i % 4 ? 1 : 2, i % 4 ? 1 : 2, i % 3 ? '#8a4a24' : '#ffa62e', .5); } }

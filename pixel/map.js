@@ -1,8 +1,7 @@
 // The large map: a sheet of parchment with the part of the level that has been seen drawn on it in ink.
-import { g, W, canvas, clamp, rect, text } from './draw.js';
+import { g, W, emblem, canvas, clamp, rect, text } from './draw.js';
 import { GW, GH } from './rules.js';
-import { ICON, PAL } from './art.js';
-import { picture } from './shade.js';
+import { ICON } from './art.js';
 
 /** Where the sheet lies, below the name of the level. The key takes the left of it, and the level is drawn in what remains. */
 export const SHEET = { x: 14, y: 27, w: W - 28, h: 195 }, ASIDE = 114;
@@ -31,7 +30,7 @@ export function keyOf({ things, rooms }) {
 
 const marks = {}, noise = (x, y) => { let t = Math.imul(x + 71, 374761393) + Math.imul(y + 13, 668265263) | 0; t = Math.imul(t ^ t >>> 13, 1274126177); return ((t ^ t >>> 16) >>> 0) / 4294967296; };
 /** A picture with a dark outline round it, so that it stands out from the parchment. (x, y) is its middle. */
-function mark(k, x, y) { g.drawImage(marks[k] ||= picture(ICON[k].split('/'), PAL), Math.round(x) - 7, Math.round(y) - 7); }
+function mark(k, x, y) { g.drawImage(marks[k] ||= emblem(ICON[k].split('/'), true), Math.round(x) - 7, Math.round(y) - 7); }
 function faint(k, x, y) { g.globalAlpha = .4; mark(k, x, y); g.globalAlpha = 1; }
 
 let paper = null, plan = null, planKey = '';

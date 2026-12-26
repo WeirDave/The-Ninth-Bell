@@ -2,8 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rng, KIT } from '../pixel/rules.js';
-import { SPR, PAL } from '../pixel/art.js';
-import { PEOPLE, PAL_PEOPLE, LOOKS, rowsFor } from '../pixel/art-people.js';
+import { LOOKS } from '../pixel/art-people.js';
 import * as P from '../pixel/party.js';
 import { SPELLBOOK } from '../pixel/rules.js';
 import { TREE } from '../pixel/talents.js';
@@ -106,27 +105,10 @@ test('a whole character for somebody who does not want to choose is always a pro
   for (const race in P.NAMES) for (const n of P.NAMES[race]) assert.ok(n.length <= 8 && /^[A-Z][a-z]+$/.test(n), n);
 });
 
-test('every look can be drawn, for every people, and no two of a class are alike', () => {
-  const pal = { ...PAL, ...PAL_PEOPLE };
-  for (const [k, s] of Object.entries(PEOPLE)) { const R = s.split('\n').slice(1); assert.ok(R.length <= 24 && R.every(q => q.length === R[0].length && q.length <= 18), k); }
+test('no two looks of a class are alike, and their colours are colours', () => {
   for (const cls in P.CLASSES) {
-    assert.ok(LOOKS[cls].length >= 4 && new Set(LOOKS[cls].map(l => l.spr)).size >= 2);
-    assert.equal(new Set(LOOKS[cls].map(l => l.spr + JSON.stringify(l.pal))).size, LOOKS[cls].length);
-    LOOKS[cls].forEach((l, i) => {
-      assert.ok(PEOPLE[l.spr] || SPR[l.spr], l.spr);
-      for (const c of Object.values(l.pal)) assert.match(c, /^[0-9a-f]{6}$/);
-      // An elf is known by the ears, so they must stand out from whatever they are drawn over.
-      const P = { ...pal, ...l.pal }, rgb = c => [0, 2, 4].map(n => parseInt(P[c].slice(n, n + 2), 16)), E = rowsFor(cls, i, 'elf'), e = E.findIndex(q => q.includes('x')), at = E[e].indexOf('x') - 1;
-      const seen = [[2, 1], [3, 1], [4, 2]].filter(([a, b]) => { const under = rowsFor(cls, i)[e - b]?.[at - a]; return at - a >= 0 && (!under || under === '.' || Math.hypot(...rgb('s').map((v, n) => v - rgb(under)[n])) > 45); });
-      assert.ok(seen.length > 1, `${l.name}: the ears of an elf cannot be seen`);
-      const tall = rowsFor(cls, i).length;
-      for (const race in P.RACES) {
-        const R = rowsFor(cls, i, race); for (const c of R.join('')) assert.ok(c === '.' || pal[c], `${l.spr} ${c}`);
-        const less = tall - R.length; if (race === 'gnome') assert.ok(less > 1 && less <= 5); else assert.equal(less, { elf: -3, halfelf: -1, dwarf: 4, halfling: 6 }[race] || 0);
-        assert.ok(R.every(q => q.length <= (race === 'dwarf' ? 20 : 18)), `${l.name}: ${race} is too wide`);
-        for (const other in P.RACES) if (other !== race) assert.notDeepEqual(R, rowsFor(cls, i, other), `${l.name}: ${race} looks the same as ${other}`);
-      }
-    });
+    assert.ok(LOOKS[cls].length >= 4 && new Set(LOOKS[cls].map(l => l.spr)).size >= 2); assert.equal(new Set(LOOKS[cls].map(l => l.spr + JSON.stringify(l.pal))).size, LOOKS[cls].length);
+    for (const l of LOOKS[cls]) for (const c of Object.values(l.pal)) assert.match(c, /^[0-9a-f]{6}$/);
   }
 });
 

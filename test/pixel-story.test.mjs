@@ -175,7 +175,8 @@ test('nobody in town says the same thing twice, unless the same question is aske
         by = O[Math.floor(r() * O.length)]; if (by.asked) trail = 1; else if (node === T.nodes[T.start]) trail = 0;
         Market.answer(S, by); while (S.talk && S.talk.said !== null) Market.goOn(S);
       }
-      S.talk = null; trail = 0;
+      // An answer that came with the last step was heard as well.
+      if (S.talk) full[textOf(T.nodes[S.talk.node], S)] = 1; S.talk = null; trail = 0;
     }
   }
 });

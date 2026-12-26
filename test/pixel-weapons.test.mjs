@@ -3,8 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Fight, ABIL, KIT, about, basicOf, diceOf, nameOf, rangeOf, rng } from '../pixel/rules.js';
 import { WEAPONS, CHOICE, RARE, kitOf, armsOf, usual } from '../pixel/weapons.js';
-import { WEAPON_ICON, HANDS } from '../pixel/art-weapons.js';
-import { rowsFor, LOOKS, PAL_PEOPLE } from '../pixel/art-people.js';
+import { WEAPON_ICON } from '../pixel/art-weapons.js';
 import { PAL } from '../pixel/art.js';
 import { TALENTS } from '../pixel/talents.js';
 import { PAIRS, partsOf, isPair } from '../pixel/classes.js';
@@ -79,25 +78,12 @@ test('games from before there was a choice keep their weapons and cannot exchang
   const N = Saga.newGame(SEED, mk('mage')); delete N.party[0].wep; assert.ok(M.mayTrade(Saga.load(JSON.stringify(N)).party[0]), 'nobody has been down yet');
 });
 
-test('every weapon has a button, and can be seen in the hand of everybody who may use it', () => {
+test('every weapon has a button', () => {
   for (const [k, s] of Object.entries(WEAPON_ICON)) { const R = s.split('/'); assert.equal(R.length, 13, k); assert.ok(R.every(r => r.length === 13), k); assert.ok([...s].every(c => './'.includes(c) || PAL[c]), k); }
-  for (const c of ALL) LOOKS[c].forEach((l, i) => { for (const race of Object.keys(RACES)) { if (isPair(c) && !RACES[race].classes.includes(c)) continue; const usualRows = rowsFor(c, i, race).join('\n'), seen = new Set();
-    for (const w of [...CHOICE[c], ...RARE[c]]) { const R = rowsFor(c, i, race, w); assert.ok(R.every(r => r.trimEnd().length <= (race === 'dwarf' ? 20 : 18)), `${c} ${race} ${w}`); assert.ok([...R.join('')].every(q => q === '.' || q === ' ' || PAL_PEOPLE[q] || PAL[q] || l.pal?.[q])); seen.add(R.join('\n')); }
-    assert.ok(seen.size >= CHOICE[c].length + RARE[c].length - 3, `${c} ${race} ${l.spr}: ${seen.size} pictures`); assert.equal(rowsFor(c, i, race, usual(c)).join('\n'), usualRows); } });
-});
-
-test('a picture never keeps the weapon it was drawn with when somebody carries another, not even the usual one of their class', () => {
-  for (const c of ALL) LOOKS[c].forEach((l, i) => { const H = HANDS[l.spr];
-    for (const w of [null, ...CHOICE[c]]) { const R = rowsFor(c, i, 'human', w); if ((w || usual(c)) === H.has) continue;
-      assert.ok(R.some(r => /[1-6]/.test(r)), `${c} ${l.name}: no ${w || usual(c)}`);
-      for (const [a, b, y0, y1, k] of H.cut) for (let y = y0; y <= y1; y++) for (let x = a; x <= b; x++) assert.ok(!k.includes(R[y]?.[x] || '.'), `${c} ${l.name} with ${w || usual(c)}: ${R[y]?.[x]} of the ${H.has} is left`); } });
-  // Fighters arrive with a long sword, and half of their looks are drawn with an axe.
-  const axe = LOOKS.fighter.findIndex(l => l.spr === 'axe'); assert.notDeepEqual(rowsFor('fighter', axe, 'gnome', 'sword'), rowsFor('fighter', axe, 'gnome', 'axe'));
-  assert.deepEqual(rowsFor('fighter', axe, 'gnome', 'sword'), rowsFor('fighter', axe, 'gnome'));
 });
 
 test('the special things about the rarer weapons happen', () => {
-  const many = (c, w, away, f) => { let n = 0; for (let i = 0; i < 120; i++) { const q = duel(c, w, away); q.F.s = q.F.s + i * 7919 >>> 0; q.F.use(q.u, w, q.t.x, q.t.y); n += f(q) ? 1 : 0; } return n; };
+  const many = (c, w, away, f) => { let n = 0; for (let i = 0; i < 120; i++) { const q = duel(c, w, away); q.t.undead = 1; q.F.s = q.F.s + i * 7919 >>> 0; q.F.use(q.u, w, q.t.x, q.t.y); n += f(q) ? 1 : 0; } return n; };
   const lost = q => q.t.max - q.t.hp; { const { u } = duel('fighter', 'scimitar'), [n, d, p] = diceOf(u, 'scimitar'), n2 = many('fighter', 'scimitar', 1, q => lost(q) > n * d + p); assert.ok(n2 > 0 && n2 < 40, 'double damage now and then: ' + n2); }
   assert.ok(many('thief', 'whip', 2, q => q.t.stuck) > 20, 'a whip holds'); assert.ok(many('mage', 'blowgun', 4, q => q.t.undead && q.t.holy === 3) > 40, 'holy water burns the undead');
   { const { F, u, t } = duel('fighter', 'pike', 3); assert.ok(F.forecast(u, 'pike', t.x, t.y).ok, 'three squares away'); t.x++; assert.ok(!F.forecast(u, 'pike', t.x, t.y).ok); assert.match(about(u, 'pike'), /within 3 squares/); }

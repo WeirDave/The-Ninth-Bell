@@ -6,26 +6,39 @@ import { full, handles, called, kindOf, wearyOf, shortOf, sleep, nightCost, litO
 import { person as picture } from './art-people.js';
 import { WEAPONS, weaponOf } from './weapons.js';
 import { LEVELS, GOALS } from './story.js';
-import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, palOf, icon, flame, ui, inBox, button, wideButton, canvas, touch, short, uses } from './draw.js';
+import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, palOf, icon, flame, ui, inBox, button, wideButton, fine, enlarged, short, uses } from './draw.js';
 import { SFX } from './sound.js';
 import * as Shop from './market.js';
-import { figure, folk, stand, bust, portrait, blend, drawParty, raceName, className } from './talk.js';
+import { finer } from './shade.js';
+import { figure, folk, stand, bust, blend, drawParty, raceName, className } from './talk.js';
 
-// ---------- painting. Everything that does not move is painted once and kept.
+// ---------- painting. Everything that does not move is painted once and kept. Places are in the screen's measure, and half a dot is the finest step.
 
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], dither = (x, y) => BAYER[(y & 3) * 4 + (x & 3)] / 16 - .47;
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], dither = (x, y) => BAYER[(y * 2 & 3) * 4 + (x * 2 & 3)] / 16 - .47;
 const noise = (x, y = 0) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
-const brush = c => { const q = c.getContext('2d'); return (x, y, w, h, col) => { q.fillStyle = col; q.fillRect(Math.round(x), Math.round(y), w, h); }; };
+const known = new Map(), read = c => { let v = known.get(c); if (!v) { if (known.size > 20000) known.clear(); v = [1, 3, 5, 7].map(i => i < c.length ? parseInt(c.slice(i, i + 2), 16) : 255); known.set(c, v); } return v; };
+/** A picture is painted into memory, because most of them are painted dot by dot, and goes onto its canvas when it is finished. `fn` is given the brush, and `q` to change how strongly it paints or to wipe something out. */
 const kept = {};
-const once = (k, w, h, fn) => { if (!kept[k]) { const c = kept[k] = canvas(w, h); fn(brush(c), c.getContext('2d')); } return kept[k]; };
+function once(k, w, h, fn) {
+  if (kept[k]) return kept[k]; const W2 = w * 2, H2 = h * 2, I = new ImageData(W2, H2), D = I.data, half = v => Math.round(v * 2), q = {
+    globalAlpha: 1, clearRect(x, y, a, b) { const m = Math.min(W2, half(x + a)), n = Math.min(H2, half(y + b)); for (let j = Math.max(0, half(y)); j < n; j++) for (let i = Math.max(0, half(x)); i < m; i++) D[(j * W2 + i) * 4 + 3] = 0; },
+  };
+  fn((x, y, a, b, col) => {
+    const [r, v, u, t] = read(col), A = q.globalAlpha * t / 255, x0 = Math.max(0, half(x)), x1 = Math.min(W2, half(x + a)), y0 = Math.max(0, half(y)), y1 = Math.min(H2, half(y + b));
+    for (let j = y0; j < y1; j++) for (let i = x0, o = (j * W2 + x0) * 4; i < x1; i++, o += 4) {
+      if (A >= 1 || !D[o + 3]) { D[o] = r; D[o + 1] = v; D[o + 2] = u; D[o + 3] = A * 255; } else { D[o] += (r - D[o]) * A; D[o + 1] += (v - D[o + 1]) * A; D[o + 2] += (u - D[o + 2]) * A; }
+    }
+  }, q);
+  const c = kept[k] = fine(w, h); c.getContext('2d').putImageData(I, 0, 0); return c;
+}
 const INK = '#0f0b18';
 
 /** A soft round light. Drawn once for each size and colour, then added to the picture. */
 export function glow(x, y, r, col, a) {
   const c = once(`glow${r}${col}`, r * 2, r * 2, p => {
-    for (let j = 0; j < r * 2; j++) for (let i = 0; i < r * 2; i++) {
+    for (let j = 0; j < r * 2; j += .5) for (let i = 0; i < r * 2; i += .5) {
       const d = Math.hypot(i + .5 - r, j + .5 - r) / r, v = Math.floor(((1 - d) + dither(i, j) * .22) * 6) / 6;
-      if (v > 0) p(i, j, 1, 1, col + Math.round(Math.min(1, v) * 150).toString(16).padStart(2, '0'));
+      if (v > 0) p(i, j, .5, .5, col + Math.round(Math.min(1, v) * 150).toString(16).padStart(2, '0'));
     }
   });
   g.globalAlpha = Math.max(0, Math.min(1, a)); g.globalCompositeOperation = 'lighter';
@@ -40,13 +53,13 @@ let sunset = true;
 const SNOW = '#e6dff0', SNOW_LIT = '#fff0e4', SNOW_DARK = '#8f86b8';
 /** Snow lying on a flat edge whose top is at `y`. */
 function cap(p, x, y, w, h = 2) {
-  for (let i = 0; i < w; i++) {
-    const up = i === 0 || i === w - 1 ? 1 : h - (noise(x + i, y) > .7 ? 1 : 0), c = i < w * .35 ? SNOW_LIT : i > w * .75 ? SNOW_DARK : SNOW;
-    p(x + i, y - up, 1, up, c); if (noise(x + i, y + 3) > .72) p(x + i, y, 1, 1, SNOW_DARK);
+  for (let i = 0; i < w; i += .5) {
+    const e = Math.min(i + .5, w - i), up = Math.max(.5, Math.min(1, e * .7) * h - (e > 1 ? drift((x + i) / 2.4, y) * .9 : 0)), side = i / w;
+    p(x + i, y - up, .5, up + .5, side < .5 ? SNOW : '#ccc2e2'); p(x + i, y - up, .5, .5, side < .6 ? SNOW_LIT : SNOW); p(x + i, y, .5, .5, SNOW_DARK); if (drift((x + i) / 1.6, y + 3) > .62) p(x + i, y + .5, .5, .5, side < .5 ? SNOW : SNOW_DARK);
   }
 }
 /** Icicles under an edge. */
-const icicles = (p, x, y, w) => { for (let i = 1; i < w; i++) if (noise(x + i, y) > .68) { const h = 1 + Math.floor(noise(i, y + 1) * 4); p(x + i, y, 1, h, '#b8c4ec'); p(x + i, y, 1, 1, '#eef4ff'); } };
+const icicles = (p, x, y, w) => { for (let i = 1; i < w; i++) if (noise(x + i, y) > .62) { const h = 1 + Math.floor(noise(i, y + 1) * 9) / 2; p(x + i, y, 1, h * .45, '#b8c4ec'); p(x + i, y, .5, h, '#dce6fc'); p(x + i, y, 1, .5, '#f6faff'); } };
 /** How deep the snow lies at a place, from 0 to 1, without sharp edges. */
 function drift(x, y) {
   const a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, s = q => q * q * (3 - 2 * q), n = (i, j) => noise(a + i, b + j);
@@ -54,100 +67,106 @@ function drift(x, y) {
 }
 
 function stone(p, x, y, w, h, base = '#6a5a74', big = 7) {
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const row = Math.floor(j / 5), k = Math.floor((i + (row % 2) * (big >> 1)) / big), n = noise(k + x, row + y), joint = j % 5 === 0 ||
-      (i + (row % 2) * (big >> 1)) % big === 0;
+  for (let j = 0; j < h; j += .5) for (let i = 0; i < w; i += .5) {
+    const row = Math.floor(j / 5), o = i + (row % 2) * (big >> 1), k = Math.floor(o / big), a = o - k * big, b = j - row * 5, n = noise(k + x, row + y), m = noise(k + 5, row + y + 3);
     let c = blend(base, n > .5 ? '#a08078' : '#2c2440', Math.abs(n - .5) * .55);
-    if (joint) c = blend(c, INK, .42); else if (j % 5 === 1) c = blend(c, '#ffc890', .1);
-    p(x + i, y + j, 1, 1, !sunset ? c : blend(c, i < w * .16 ? '#e08a5a' : '#1c1430', i < w * .16 ? .2 : Math.max(0, (i / w - .55) * .4)));
+    if (b < .5 || a < .5) c = blend(c, INK, .52); else if (b < 1 || (a < 1 && b < 4)) c = blend(c, '#ffd8a8', .2); else if (b >= 4.5 || a >= big - .5) c = blend(c, INK, .24);
+    else { const q = noise(x + i * 3, y + j * 5); c = blend(c, q > .5 ? '#ffd8b0' : INK, q > .93 || q < .07 ? .16 : drift((x + i) / 1.6, (y + j) / 1.4) * .13); if (m < .16 && a + b < 2.5) c = blend(c, INK, .3); }
+    p(x + i, y + j, .5, .5, !sunset ? c : blend(c, i < w * .16 ? '#e08a5a' : '#1c1430', i < w * .16 ? .2 : Math.max(0, (i / w - .55) * .4)));
   }
 }
 function plaster(p, x, y, w, h, base = '#b09a88') {
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const n = noise((x + i) >> 2, (y + j) >> 1), l = 1 - i / w * .35 - j / h * .12 + dither(i, j) * .1;
-    p(x + i, y + j, 1, 1, blend('#2c2038', blend(base, '#8a6a68', n > .82 ? .5 : 0), Math.round(l * 8) / 8));
+  for (let j = 0; j < h; j += .5) for (let i = 0; i < w; i += .5) {
+    const n = drift((x + i) / 3.4, (y + j) / 2.2), g2 = noise((x + i) * 3, (y + j) * 7), l = 1 - i / w * .35 - j / h * .12 + dither(i, j) * .07 + (g2 > .94 ? .06 : g2 < .05 ? -.08 : 0) - (j < 1.5 ? .16 : 0);
+    p(x + i, y + j, .5, .5, blend('#2c2038', blend(base, '#8a6a68', n > .6 ? (n - .6) * 1.6 : 0), Math.round(l * 14) / 14));
   }
 }
 const beam = (p, x, y, w, h) => {
-  p(x, y, w, h, '#4a2e2c');
-  if (w > h) { p(x, y, w, 1, '#7a4c3c'); p(x, y + h - 1, w, 1, '#2a1a22'); } else { p(x, y, 1, h, '#7a4c3c'); p(x + w - 1, y, 1, h, '#2a1a22'); }
+  const flat = w > h, L = flat ? w : h, T = flat ? h : w;
+  for (let t = 0; t < T; t += .5) for (let l = 0; l < L; l += .5) {
+    const grain = drift(l / 5 + t * 3, t * 2.3 + x + y), knot = noise(Math.floor(l / 9) + x, y) > .7 ? Math.hypot((l % 9 - 4) * .8, t - T / 2) : 9;
+    let c = blend('#4a2e2c', grain > .5 ? '#7a4c3c' : '#2a1a22', Math.abs(grain - .5) * .9); if (t < .5) c = '#96604a'; else if (t < 1) c = '#6e4438'; else if (t >= T - .5) c = '#22141c'; else if (knot < 1) c = knot < .6 ? '#22141c' : '#6a4236';
+    p(x + (flat ? l : t), y + (flat ? t : l), .5, .5, c);
+  }
 };
 /** A roof seen from the front, narrower at the top, with rows of shingles. `sag` bends the ridge. */
 function roof(p, x, y, w, h, inset, base = '#7a4048', sag = 1) {
-  for (let j = 0; j < h; j++) {
+  for (let j = 0; j < h; j += .5) {
     const t = j / (h - 1), a = x + inset * (1 - t), b = x + w - inset * (1 - t);
-    for (let i = Math.floor(a); i < b; i++) {
-      const dip = Math.round(Math.sin((i - a) / (b - a) * Math.PI) * sag * (1 - t)), row = Math.floor(j / 3), k = Math.floor((i + (row % 2) * 2) / 4),
-        n = noise(k + 7, row + x);
+    for (let i = Math.floor(a * 2) / 2; i < b; i += .5) {
+      const dip = Math.round(Math.sin((i - a) / (b - a) * Math.PI) * sag * (1 - t) * 2) / 2, row = Math.floor(j / 3), o = i + (row % 2) * 2, k = Math.floor(o / 4), f = o - k * 4, d = j - row * 3, n = noise(k + 7, row + x);
       let c = blend(base, n > .55 ? '#c07860' : '#2a1c38', Math.abs(n - .5) * .6);
-      if (j % 3 === 2) c = blend(c, INK, .4); if ((i + (row % 2) * 2) % 4 === 0) c = blend(c, INK, .22);
+      // Each shingle has a round lower edge with the shadow of it on the next row.
+      const low = 2.6 - ((f - 1.9) / 2) ** 2 * .9; if (d > low) c = blend(c, INK, .55); else if (f < .5) c = blend(c, INK, .35); else if (d > low - .6) c = blend(c, '#ffc8a0', .2); else if (d < .5) c = blend(c, INK, .22);
       const u = (i - x) / w; c = blend(c, u < .2 ? '#ffa060' : '#1c1434', u < .2 ? .16 : Math.max(0, (u - .4) * .5));
       // Snow covers the upper part and has slid off the lower one in places.
-      const deep = h * (.5 + .42 * drift(i / 9, x + 3)), at = j < deep - 1 ? 2 : j < deep ? 1 : 0;
-      if (at) c = blend(u < .22 ? SNOW_LIT : SNOW, at === 1 ? '#6a609a' : SNOW_DARK, at === 1 ? .55 : Math.max(0, (u - .3) * .9) + (j % 3 === 2 ? .12 : 0));
-      p(i, y + j + dip, 1, 1, c);
+      const deep = h * (.5 + .42 * drift(i / 9, x + 3)) + drift(i / 1.7, 8) * 1.6, at = deep - j;
+      if (at > 0) { const soft = drift(i / 7, j / 3 + x), s = Math.max(0, (u - .3) * .9) + (d > 2.4 ? .16 : 0) + (soft > .55 ? (soft - .55) * .5 : 0); c = at < .6 ? '#6a609a' : at < 1.4 ? blend(u < .22 ? SNOW_LIT : SNOW, SNOW_DARK, .55 + s * .4) : blend(u < .22 ? SNOW_LIT : SNOW, SNOW_DARK, Math.min(1, s)); if (at > 3 && noise(i * 3, j * 5) > .985) c = '#ffffff'; }
+      p(i, y + j + dip, .5, .5, c);
     }
   }
-  p(x - 1, y + h, w + 2, 2, '#2a1a22'); p(x - 1, y + h, w * .4, 1, '#8a5844'); icicles(p, x, y + h + 2, w);
+  p(x - 1, y + h, w + 2, 2, '#2a1a22'); p(x - 1, y + h, w * .4, .5, '#a87058'); p(x - 1, y + h + 1, w + 2, .5, '#4a2e30'); icicles(p, x, y + h + 2, w);
 }
 /** A gable: a triangle of wall with two slopes of roof on it. */
 function gable(p, x, y, w, h, wall, trim = '#7a4048') {
-  for (let j = 0; j < h; j++) { const a = (w / 2) * (j / h); for (let i = Math.ceil(-a); i < a; i++) p(x + w / 2 + i, y + j, 1, 1, wall(i / w + .5, j)); }
-  for (let j = 0; j <= h; j++) {
-    const a = Math.round((w / 2 + 2) * (j / h)); p(x + w / 2 - a - 1, y + j - 1, 3, 2, blend(trim, '#ffb080', .3));
-    p(x + w / 2 + a - 2, y + j - 1, 3, 2, blend(trim, INK, .35));
-    p(x + w / 2 - a - 1, y + j - 2, 3, 2, SNOW_LIT); p(x + w / 2 + a - 2, y + j - 2, 3, 2, SNOW_DARK);
+  for (let j = 0; j < h; j += .5) { const a = (w / 2) * (j / h); for (let i = Math.ceil(-a * 2) / 2; i < a; i += .5) p(x + w / 2 + i, y + j, .5, .5, wall(i / w + .5, j)); }
+  for (let j = 0; j <= h; j += .5) {
+    const a = (w / 2 + 2) * (j / h), n = drift(j / 2, x) * 1; p(x + w / 2 - a - 1, y + j - 1, 3, 1.5, blend(trim, '#ffb080', .3)); p(x + w / 2 + a - 2, y + j - 1, 3, 1.5, blend(trim, INK, .35)); p(x + w / 2 - a + 1.5, y + j, .5, 1, INK); p(x + w / 2 + a - 2, y + j, .5, 1, INK);
+    p(x + w / 2 - a - 1, y + j - 1.5 - n, 3, 1 + n, SNOW); p(x + w / 2 - a - 1, y + j - 1.5 - n, 3, .5, SNOW_LIT); p(x + w / 2 + a - 2, y + j - 1.5 - n, 3, 1 + n, SNOW_DARK); p(x + w / 2 + a - 2, y + j - 1.5 - n, 3, .5, '#c4b8dc');
   }
 }
 /** A window with light behind it, or a dark one. */
 function pane(p, x, y, w, h, lit = 1, frame = '#3a2428') {
-  p(x - 1, y - 1, w + 2, h + 2, frame); p(x - 1, y + h + 1, w + 2, 1, '#8a6454');
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const d = Math.hypot((i + .5) / w - .5, (j + .5) / h - .65);
-    p(x + i, y + j, 1, 1, lit ? d < .3 ? '#fff0b0' : d + dither(i, j) * .2 < .55 ? '#ffc858' : '#e88830' : (i + j) % 5 ? '#241c3c' : '#4a4468');
+  p(x - 1, y - 1, w + 2, h + 2, frame); p(x - 1, y - 1, w + 2, .5, '#6a4638'); p(x - 1, y - 1, .5, h + 2, '#5c3c34'); p(x - 1.5, y + h + 1, w + 3, 1, '#8a6454'); p(x - 1.5, y + h + 1, w + 3, .5, '#b88a70');
+  for (let j = 0; j < h; j += .5) for (let i = 0; i < w; i += .5) {
+    const d = Math.hypot((i + .25) / w - .5, (j + .25) / h - .65) + dither(i, j) * .1, shine = (i + j) % 6 < 1; let c = lit ? blend('#fff4c0', d < .42 ? '#ffc858' : '#d87428', Math.min(1, d < .42 ? d / .42 : .35 + (d - .42) * 1.6)) : blend('#241c3c', '#4a4468', shine ? .9 : Math.max(0, .4 - j / h * .4));
+    if (lit && d > .3 && shine) c = blend(c, '#fff4d8', .28); p(x + i, y + j, .5, .5, c);
   }
-  for (let i = 3; i < w; i += 4) p(x + i, y, 1, h, frame);
-  if (h > 7) p(x, y + (h >> 1), w, 1, frame);
+  const bars = Math.max(2, Math.round(w / 4)); for (let k = 1; k < bars; k++) p(x + w * k / bars - .25, y, .5, h, frame); if (h > 7) p(x, y + (h >> 1), w, .5, frame); if (h > 11) { p(x, y + (h >> 2), w, .5, frame); p(x, y + h * .75, w, .5, frame); }
 }
 /** A door with a round top. */
 function door(p, x, y, w, h, col = '#6a3a28') {
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const r = w / 2; if (j < r && Math.hypot(i + .5 - r, j + .5 - r) > r + .3) continue;
-    const edge = i === 0 || i === w - 1 || (j < r && Math.hypot(i + .5 - r, j + .5 - r) > r - .9);
-    p(x + i, y + j, 1, 1, edge ? '#2a1a22' : i % 3 === 0 ? blend(col, INK, .35) : blend(col, '#ffb070', noise(i, j >> 2) * .22));
+  const r = w / 2; for (let j = 0; j < h; j += .5) for (let i = 0; i < w; i += .5) {
+    const d = Math.hypot(i + .25 - r, j + .25 - r); if (j < r && d > r + .2) continue; const edge = i < .5 || i >= w - .5 || (j < r && d > r - .6), f = i % 3, grain = drift(i * 2.2, j / 3);
+    p(x + i, y + j, .5, .5, edge ? '#1c1018' : f < .5 ? blend(col, INK, .5) : f < 1 ? blend(col, '#ffb070', .26) : blend(col, grain > .5 ? '#ffb070' : INK, Math.abs(grain - .5) * .5 + (i > w * .7 ? .08 : 0)));
   }
-  p(x + 1, y + h * .35, w - 2, 1, '#2c2834'); p(x + 1, y + h * .75, w - 2, 1, '#2c2834'); p(x + w - 4, y + h * .55, 2, 2, '#f0c050');
+  for (const v of [.35, .75]) { p(x + 1, y + h * v, w - 3, 1.5, '#2c2834'); p(x + 1, y + h * v, w - 3, .5, '#5c5668'); for (let i = 2; i < w - 3; i += 3) p(x + i, y + h * v + .5, .5, .5, '#a8a4b8'); }
+  p(x + w - 4, y + h * .55, 2, 2.5, '#c08c38'); p(x + w - 4, y + h * .55, 1, 1, '#ffe08a'); p(x + w - 3.5, y + h * .55 + 1, 1, 1, '#4a2e1c');
 }
 function chimney(p, x, y, w, h) { stone(p, x, y, w, h, '#5c4a5c', 4); p(x - 1, y, w + 2, 2, '#8a6a6c'); p(x, y - 1, w, 1, '#1c1424'); cap(p, x - 1, y, 3); cap(p, x + w - 2, y, 3); }
 function barrel(p, x, y) {
-  for (let j = 0; j < 11; j++) {
-    const b = j > 1 && j < 9 ? 1 : 0;
-    for (let i = -b; i < 8 + b; i++) p(x + i, y + j, 1, 1, j === 2 ||
-      j === 8 ? '#8088a0' : blend(['#6a4030', '#a06a40', '#8a5838', '#5a3428'][(i + 1) >> 1 & 3] || '#5a3428', INK, i > 5 ? .3 : 0));
+  for (let j = 0; j < 11; j += .5) {
+    const b = 1.2 * Math.sin((j + .5) / 11.5 * Math.PI);
+    for (let i = -Math.round(b * 2) / 2; i < 8 + b - .3; i += .5) {
+      const u = (i + b) / (8 + 2 * b), hoop = (j >= 2 && j < 3.5) || (j >= 7.5 && j < 9), l = .35 + .95 * Math.max(0, Math.sin((u * .9 + .16) * Math.PI) - u * .35), stave = (i + 20) % 1.5 < .5;
+      p(x + i, y + j, .5, .5, blend(INK, hoop ? j % 1.5 < .5 ? '#d8deea' : '#8088a0' : stave ? '#6a4030' : '#c08850', Math.min(1, hoop ? l : l * .92)));
+    }
   }
-  p(x, y, 8, 1, '#c08850');
+  p(x, y, 8, .5, '#dca468'); p(x + .5, y + .5, 7, .5, '#5a3428');
 }
 function crate(p, x, y, fill) {
-  p(x, y, 13, 9, '#5a3a2c'); p(x, y, 13, 1, '#a87850'); p(x, y + 4, 13, 1, '#3a2420'); p(x, y + 5, 13, 1, '#8a5c40');
-  p(x, y, 1, 9, '#a87850'); p(x + 12, y, 1, 9, '#3a2420');
-  if (fill) for (let i = 0; i < 6; i++) { p(x + 1 + i * 2, y - 1 - (i % 2), 2, 2, fill); p(x + 1 + i * 2, y - 1 - (i % 2), 1, 1, '#ffe0a0'); }
+  if (fill) for (let i = 0; i < 6; i++) { const a = x + 1 + i * 2, b = y - 1.5 - (i % 2); p(a, b, 2, 2.5, blend(fill, INK, .25)); p(a, b, 1.5, 2, fill); p(a + .5, b, .5, .5, '#ffe8b8'); p(a + 1, b - .5, .5, .5, '#4a6a38'); }
+  for (let j = 0; j < 9; j += .5) for (let i = 0; i < 13; i += .5) { const d = j % 3, n = drift(i / 2, Math.floor(j / 3) * 3 + d + x); p(x + i, y + j, .5, .5, d < .5 ? '#a87850' : d > 2.4 ? '#2e1a1a' : blend('#6e4834', n > .5 ? '#a87850' : '#3a2420', Math.abs(n - .5) * .8)); }
+  for (const i of [0, 11.5]) { p(x + i, y, 1.5, 9, i ? '#4a2e24' : '#8a5c40'); p(x + i, y, .5, 9, i ? '#6a4230' : '#c89060'); for (const j of [1, 4, 7]) p(x + i + .5, y + j, .5, .5, '#d8c8b8'); } p(x, y + 8.5, 13, .5, '#1c1018');
 }
 /** Bottles standing in the snow-light on a crate, for whoever sells potions. */
-function bottles(p, x, y) {
-  crate(p, x, y); ['#d84840', '#6ab85a', '#7a68d0', '#d84840'].forEach((c, i) => {
-    p(x + 1 + i * 3, y - 3, 2, 3, c); p(x + 1 + i * 3, y - 3, 1, 1, '#ffe8d8'); p(x + 1 + i * 3, y - 4, 1, 1, '#d8c8a8');
-  });
+function bottles(p, x, y) { crate(p, x, y); ['#d84840', '#6ab85a', '#7a68d0', '#d84840'].forEach((c, i) => bottle(p, x + 1 + i * 3, y, 2.5, 4.5, c)); }
+/** A glass bottle standing on `y`, with a cork. */
+function bottle(p, x, y, w, h, c) {
+  const n = Math.max(1, Math.round(w * .8) / 2), m = x + (w - n) / 2, t = y - h; p(m, t - 2, n, 2.5, blend(c, '#e8f0ff', .3)); p(m, t - 3, n, 1, '#c89a68'); p(m, t - 3, n, .5, '#ecd0a0');
+  for (let j = 0; j < h; j += .5) for (let i = j < .5 ? .5 : 0; i < w - (j < .5 ? .5 : 0); i += .5) p(x + i, t + j, .5, .5, j < h * .28 ? blend(c, '#f0f4ff', .5) : i < .5 ? blend(c, '#ffffff', .25) : i >= w - .5 || j >= h - .5 ? blend(c, INK, .45) : c);
+  p(x + .5, t + 1, .5, Math.max(1, h * .4), '#ffffff');
 }
 /** How wide the board with the name of a house is, and where its letters begin. A small picture may stand before them. */
 const boardOf = h => { const pic = h.pic ? 13 : 0, w = tw(h.name) + pic + 9, x = Math.round((h.at ?? h.w / 2) - w / 2); return { x, w, text: x + 5 + pic }; };
 /** The board itself, on the front of the house, without the letters. */
 function nameBoard(p, h) {
   const { x, w } = boardOf(h), y = h.board;
-  p(x - 1, y - 1, w + 2, 15, INK); p(x, y, w, 13, '#8a5c3c'); p(x, y, w, 1, '#c89058'); p(x, y + 12, w, 1, '#54341f'); p(x + 1, y + 1, w - 2, 11, '#4a2c22'); p(x + 1, y + 6, w - 2, 1, '#422620');
-  for (const i of [x + 1, x + w - 2]) p(i, y + 6, 1, 1, '#d6dce6');
+  p(x - 1, y - 1, w + 2, 15, INK); for (let j = 0; j < 13; j += .5) for (let i = 0; i < w; i += .5) { const rim = Math.min(i, w - .5 - i, j, 12.5 - j), n = drift(i / 5, j * 1.6 + x); p(x + i, y + j, .5, .5, rim < .5 ? j < 1 || i < 1 ? '#dca468' : '#54341f' : rim < 1 ? '#8a5c3c' : rim < 1.5 ? j < 2 || i < 2 ? '#2c1814' : '#5c382a' : blend('#4a2c22', n > .5 ? '#5e3a2c' : '#38201a', Math.abs(n - .5) * 1.3)); }
+  for (const i of [x + 1.5, x + w - 2.5]) { p(i, y + 6, 1, 1, '#d6dce6'); p(i + .5, y + 6.5, .5, .5, '#6c7488'); }
   cap(p, x - 1, y - 1, w + 2, 3);
-  if (h.pic) SIGNS[h.pic].forEach((r, j) => [...r].forEach((c, i) => {
-    if (c !== '.') p(x + 4 + i, y + 2 + j, 1, 1, { y: '#ffd860', Y: '#b07828', m: '#d6dce6', M: '#6c7488', r: '#e04848', w: '#fff4d8' }[c]);
+  if (h.pic) finer(SIGNS[h.pic], 2).forEach((r, j) => [...r].forEach((c, i) => {
+    if (c !== '.') p(x + 4 + i / 2, y + 2 + j / 2, .5, .5, { y: '#ffd860', Y: '#b07828', m: '#d6dce6', M: '#6c7488', r: '#e04848', w: '#fff4d8' }[c]);
   }));
 }
 const SIGNS = {
@@ -165,9 +184,9 @@ const HOUSES = {
     stone(p, 4, 40, 62, 38, '#5e5064');
     roof(p, 0, 20, 70, 20, 12, '#5a4a60', 1);
     // the open front, with the hearth inside
-    for (let j = 0; j < 27; j++) for (let i = 0; i < 38; i++) {
+    for (let j = 0; j < 27; j += .5) for (let i = 0; i < 38; i += .5) {
       const d = Math.hypot((i - 26) / 24, (j - 17) / 20) + dither(i, j) * .18;
-      p(9 + i, 51 + j, 1, 1, d < .3 ? '#ffb048' : d < .5 ? '#d86428' : d < .75 ? '#8a3420' : d < 1.05 ? '#4a1e24' : '#241424');
+      p(9 + i, 51 + j, .5, .5, d < .3 ? '#ffb048' : d < .5 ? '#d86428' : d < .75 ? '#8a3420' : d < 1.05 ? '#4a1e24' : '#241424');
     }
     beam(p, 7, 48, 42, 4); beam(p, 7, 48, 3, 30); beam(p, 46, 48, 3, 30);
     stone(p, 28, 66, 17, 12, '#6a4a48', 6); p(30, 64, 13, 2, '#fff0a0'); p(29, 65, 15, 1, '#ff8a28');
@@ -201,12 +220,12 @@ const HOUSES = {
     // what is on the shelf in the window
     for (const [x, c, h] of [[11, '#c04848', 5], [15, '#5a9a58', 4], [19, '#7058b0', 6], [24, '#b07830', 4], [28, '#58a0c8', 5]]) p(x, 63 - h, 3, h,
       blend(c, '#3a1c20', .25));
-    for (let i = 0; i < 36; i++) {
-      const s = (i >> 2) % 2;
-      for (let j = 0; j < 10; j++) p(4 + i + (j * (i / 36 - .5) * .5), 40 + j, 1, 1, blend(s ? '#e8dcc0' : '#b83a40', INK, j > 7 ? .35 : j * .02 + i / 110));
+    for (let i = 0; i < 36; i += .5) {
+      const s = (i >> 2) % 2, f = i % 4;
+      for (let j = 0; j < 10; j += .5) p(4 + i + j * (i / 36 - .5) * .5, 40 + j, 1, .5, blend(s ? '#e8dcc0' : '#b83a40', f < .5 ? '#ffffff' : INK, f < .5 ? .15 : (j > 8 ? .3 : j * .02 + i / 110) + (f > 3 ? .14 : 0)));
     }
-    for (let i = 0; i < 36; i += 4) p(3 + i, 50, 4, 2, blend((i >> 2) % 2 ? '#e8dcc0' : '#b83a40', INK, .3));
-    for (let i = 0; i < 36; i++) { const h = 2 + Math.round(drift(i / 5, 3) * 3); p(4 + i, 39, 1, h, i < 12 ? SNOW_LIT : SNOW); p(4 + i, 39 + h, 1, 1, SNOW_DARK); }
+    for (let i = 0; i < 36; i += .5) { const f = i % 4 - 1.75, h = 2.6 * Math.sqrt(Math.max(.1, 1 - (f / 2.1) ** 2)); p(2 + i * 1.1, 50, 1, h, blend((i >> 2) % 2 ? '#e8dcc0' : '#b83a40', INK, .3)); p(2 + i * 1.1, 49.5 + h, 1, .5, blend('#ffd860', INK, .3)); }
+    for (let i = 0; i < 36; i += .5) { const h = 2 + drift(i / 5, 3) * 3; p(4 + i, 39, .5, h, i < 12 ? SNOW : '#d2c8e6'); p(4 + i, 39, .5, .5, SNOW_LIT); p(4 + i, 39 + h, .5, .5, SNOW_DARK); }
     bottles(p, 6, 65); crate(p, 21, 65, '#8ab84a');
   } },
   school: { x: 233, w: 62, h: 80, tip: 76, who: 'perpetua', name: 'School', pic: 'book', board: 34, paint(p) {
@@ -224,9 +243,9 @@ const HOUSES = {
     }
     // the door stands open, and the light of the room falls out
     p(20, 49, 22, 31, '#c0a8a0'); p(22, 47, 18, 2, '#c0a8a0'); cap(p, 21, 47, 20);
-    for (let j = 0; j < 29; j++) for (let i = 0; i < 18; i++) {
+    for (let j = 0; j < 29; j += .5) for (let i = 0; i < 18; i += .5) {
       if (j < 3 && (i < 3 - j || i > 14 + j)) continue;
-      const d = Math.hypot((i - 9) / 13, (j - 12) / 20) + dither(i, j) * .2; p(22 + i, 51 + j, 1, 1, d < .45 ? '#ffd070' : d < .8 ? '#e09040' : '#a05c34');
+      const d = Math.hypot((i - 9) / 13, (j - 12) / 20) + dither(i, j) * .2; p(22 + i, 51 + j, .5, .5, d < .45 ? '#ffd070' : d < .8 ? '#e09040' : '#a05c34');
     }
     for (const y of [58, 66]) { p(23, y, 16, 1, '#6a3c2c'); for (let i = 0; i < 8; i++) p(23 + i * 2, y - 4 - (i % 3 === 0 ? 1 : 0), 2, 4 + (i % 3 === 0 ? 1 : 0), ['#8a3a40', '#3a6a58', '#4a4a80', '#a8743c'][(i + y) % 4]); }
   } },
@@ -240,17 +259,17 @@ const HOUSES = {
     stone(p, 5, 58, 52, 46, '#7c7088'); for (const x of [2, 54]) { stone(p, x, 64, 6, 40, '#6a5e78', 6); p(x, 62, 6, 2, '#a08c98'); cap(p, x, 62, 6); }
     // a round window of coloured glass
     const G = ['#ff8a48', '#58a8f0', '#ffd860', '#c858a8', '#6ad4a0', '#f05858'];
-    for (let j = -9; j < 10; j++) for (let i = -9; i < 10; i++) {
+    for (let j = -9; j < 10; j += .5) for (let i = -9; i < 10; i += .5) {
       const d = Math.hypot(i, j);
       if (d > 9.4) continue;
       const a = Math.floor((Math.atan2(j, i) + Math.PI) / Math.PI * 4);
-      p(31 + i, 48 + j, 1, 1, d > 8 ? '#a08c98' : d < 2 ? '#fff4c8' : d > 4.6 && d < 5.6 ? '#2a1c34' : G[(a + (d > 5 ? 2 : 0)) % 6]);
+      p(31 + i, 48 + j, .5, .5, d > 8 ? '#a08c98' : d < 2 ? '#fff4c8' : d > 4.6 && d < 5.6 ? '#2a1c34' : G[(a + (d > 5 ? 2 : 0)) % 6]);
     }
     for (const x of [11, 43]) {
       p(x - 1, 77, 10, 22, '#a08c98'); p(x + 1, 75, 6, 2, '#a08c98');
-      for (let j = 0; j < 20; j++) for (let i = 0; i < 8; i++) {
+      for (let j = 0; j < 20; j += .5) for (let i = 0; i < 8; i += .5) {
         if (j < 2 && (i < 2 - j || i > 5 + j)) continue;
-        p(x + i, 78 + j, 1, 1, i === 3 || i === 4 && j % 6 === 0 || j % 7 === 6 ? '#2a1c34' : G[(Math.floor(j / 3) + (i > 3 ? 1 : 3)) % 6]);
+        p(x + i, 78 + j, .5, .5, i === 3 || i === 4 && j % 6 === 0 || j % 7 === 6 ? '#2a1c34' : G[(Math.floor(j / 3) + (i > 3 ? 1 : 3)) % 6]);
       }
     }
     p(21, 77, 20, 27, '#a08c98'); p(23, 75, 16, 2, '#a08c98'); door(p, 23, 78, 16, 26, '#5a3a4c');
@@ -311,31 +330,32 @@ const PATH = (() => {
 
 function paintSky(p) {
   const stops = [[0, '#0e0c26'], [36, '#1e1844'], [66, '#46285e'], [92, '#8a3c60'], [112, '#cc6650'], [134, '#f0a458']];
-  for (let y = 0; y < BASE; y++) for (let x = 0; x < W; x++) {
+  for (let y = 0; y < BASE; y += .5) for (let x = 0; x < W; x += .5) {
     const v = Math.max(0, Math.min(133, Math.round((y - Math.max(0, (x - 90) / 13) + dither(x, y) * 9) / 6) * 6)), i = stops.findIndex(s => s[0] >= v),
       b = stops[Math.max(1, i)], a = stops[Math.max(1, i) - 1];
-    p(x, y, 1, 1, blend(a[1], b[1], (v - a[0]) / (b[0] - a[0])));
+    p(x, y, .5, .5, blend(a[1], b[1], (v - a[0]) / (b[0] - a[0])));
   }
   for (let i = 0; i < 70; i++) { const x = noise(i, 1) * W, y = noise(i, 2) * 62; p(x, y, 1, 1, i % 5 ? '#8a80b8' : '#fff0d8'); }
   // far hills, and nearer ones
-  for (let x = 0; x < W; x++) {
+  for (let x = 0; x < W; x += .5) {
     const a = 112 + Math.sin(x * .021 + 1) * 8 + Math.sin(x * .06) * 4 + Math.sin(x * .17) * 1.5, b = 124 + Math.sin(x * .03 + 4) * 6 + Math.sin(x * .11) * 2;
-    p(x, a, 1, BASE - a, '#a8688c'); p(x, a, 1, 2, '#f0b8a8'); if (noise(x, 2) > .6) p(x, a + 3 + noise(x) * 6, 1, 2, '#6a3a66');
+    p(x, a, .5, BASE - a, '#a8688c'); p(x, a, .5, 1 + drift(x / 4, 5) * 2, '#f0b8a8'); if (noise(x, 2) > .55) p(x, a + 3 + noise(x) * 6, .5, 1.5, '#6a3a66');
     // The nearer hills are wooded, so that the white between the trees shows.
-    p(x, b, 1, BASE - b, '#7a5a90'); p(x, b, 1, 1, '#c89ab0'); if (noise(x, 4) > .35) p(x, b - noise(x) * 3, 1, 3 + noise(x, 7) * 5, '#42244a');
+    p(x, b, .5, BASE - b, '#7a5a90'); p(x, b, .5, 1, '#c89ab0');
   }
+  for (let i = 0; i < 230; i++) { const x = noise(i, 4) * W, b = 125 + Math.sin(x * .03 + 4) * 6 + Math.sin(x * .11) * 2 + noise(i, 6) * 5, h = 4 + noise(i, 7) * 5; for (let j = 0; j < h; j += .5) { const w = .5 + (j % 2 + j) * .32; p(x - w / 2, b - h + j, w, .5, noise(i, 5) > .5 ? '#42244a' : '#51305a'); if (j % 2 < .5 && j > .5) p(x - w / 2, b - h + j, w * .5, .5, '#a884b0'); } }
 }
 function paintAbbey(p0) {
   let p = (x, y, w, h, c) => p0(x, y + LOW, w, h, c); const ground = x => hill(x) - LOW;
-  for (let x = 170; x < W; x++) {
-    const y = Math.round(ground(x));
-    for (let j = y; j < BASE; j++) {
-      const n = noise(x, j), v = Math.max(0, 1 - Math.hypot((x - 290 - EAST) / 60, (j - 76) / 50) + dither(x, j) * .3);
-      const deep = drift(x / 11, j / 5), west = Math.max(0, Math.min(1, (330 + EAST - x) / 120));
-      const c = deep > .3 ? blend('#5c5490', blend('#8c80b4', '#c8a4b8', west * .8), Math.round(Math.min(1, deep * 1.25 + dither(x, j) * .3) * 6) / 6) : n > .5 ? '#40345e' : '#352b54';
-      p(x, j, 1, 1, n > .97 ? '#2a2046' : blend(c, '#8a58d8', Math.round(v * 5) / 9));
+  for (let x = 170; x < W; x += .5) {
+    const y = Math.round(ground(x) * 2) / 2;
+    for (let j = y; j < BASE; j += .5) {
+      const n = noise(x, j), v = Math.max(0, 1 - Math.hypot((x - 290 - EAST) / 60, (j - 76) / 50) + dither(x, j) * .2);
+      const deep = drift(x / 11, j / 5) * .85 + drift(x / 3, j / 1.8) * .15, west = Math.max(0, Math.min(1, (330 + EAST - x) / 120));
+      const c = deep > .3 ? blend('#5c5490', blend('#8c80b4', '#c8a4b8', west * .8), Math.round(Math.min(1, deep * 1.25 + dither(x, j) * .2) * 10) / 10) : n > .5 ? '#40345e' : '#352b54';
+      p(x, j, .5, .5, n > .985 ? '#2a2046' : n < .012 && deep > .3 ? '#e4d8ee' : blend(c, '#8a58d8', Math.round(v * 9) / 16));
     }
-    p(x, y, 1, 1, x < 292 + EAST ? '#f4c4b8' : '#a89ccc');
+    p(x, y, .5, .5, x < 292 + EAST ? '#fbd8c8' : '#c4b8e0'); p(x, y + .5, .5, .5, x < 292 + EAST ? '#e4b4b4' : '#a89ccc');
   }
   // the path from the gate to the abbey door
   for (const [i, [x, y]] of PATH.entries()) {
@@ -347,26 +367,32 @@ function paintAbbey(p0) {
   nameBoard((x, y, w, h, c) => p0(x + SIGN.x, y, w, h, c), SIGN);
   p = (x, y, w, h, c) => p0(x + EAST, y + LOW, w, h, c);
   const wall = '#4c3e62', lit = '#a86a6c', shade = '#2a2042', y0 = 73;
+  /** Masonry far away: courses of small stones between two edges, lighter on the left and darker on the right. */
+  const wallAt = (x, y, w, h, a = .16, b = .74, slope = null) => { for (let j = 0; j < h; j += .5) for (let i = 0; i < w; i += .5) {
+    if (slope && !slope(i, j)) continue; const row = Math.floor(j / 2.5), o = i + (row % 2) * 2, k = Math.floor(o / 4), n = noise(k + x, row + y), u = i / w; let c = blend(wall, n > .5 ? '#7a6484' : '#352a4c', Math.abs(n - .5) * .8);
+    if (j % 2.5 < .5 || o % 4 < .5) c = blend(c, shade, .55); else if (j % 2.5 < 1) c = blend(c, lit, .16); p(x + i, y + j, .5, .5, blend(c, u < a ? lit : shade, u < a ? .72 : u > b ? .62 : Math.max(0, (u - .3) * .5)));
+  } };
+  /** A pointed window without glass, with a pale frame. */
+  const hole = (x, y, w, h) => { for (let j = -1; j < h; j += .5) { const t = j < w ? Math.sqrt(Math.max(0, 1 - ((w - j) / (w + 1)) ** 2)) : 1, a = w * t / 2; p(x + w / 2 - a - .5, y + j, a * 2 + 1, .5, '#8a7090'); if (j >= 0) p(x + w / 2 - a, y + j, a * 2, .5, '#120c1e'); } p(x + w / 2 - .25, y + 1, .5, h - 1, '#5a4a6c'); p(x - 1, y + h, w + 2, .5, '#d0c0dc'); };
+  /** Slates with snow on them, `lean` further to the left in every row. */
+  const slates = (x, y, w, h, lean) => { for (let j = 0; j < h; j += .5) for (let i = 0; i < w; i += .5) { const deep = 5 + drift(i / 5, 9) * 8 + drift(i / 1.6, 4) - j, k = Math.floor((i + Math.floor(j / 2) % 2 * 1.5) / 3), n = noise(k, Math.floor(j / 2)), low = j % 2 >= 1.5; p(x + i - j * lean, y + j, .5, .5, deep > .5 ? blend(i < 9 ? SNOW_LIT : '#cfc4e4', '#9488bc', (low ? .3 : 0) + drift(i / 4, j / 2) * .35) : deep > 0 ? '#5c5084' : low ? '#1e1632' : blend('#3c3056', n > .5 ? '#5a4870' : '#2a2042', Math.abs(n - .5))); } };
   // the tower with its eight bells
-  p(250, 23, 20, 1, SNOW_DARK); p(252, 24, 17, y0 - 20, wall); p(252, 24, 3, y0 - 20, lit); p(264, 24, 5, y0 - 20, shade);
-  for (const y of [24, 40, 56]) { p(251, y, 19, 2, '#7a6078'); p(251, y, 6, 1, '#d08a78'); }
-  for (const x of [256, 261]) for (const y of [29, 45]) { p(x, y, 3, 8, '#120c1e'); p(x + 1, y - 1, 1, 1, '#120c1e'); }
-  for (const x of [251, 256, 261, 266]) p(x, 20, 3, 4, x < 256 ? lit : wall); p(260, 6, 1, 14, '#5a4a70'); p(258, 9, 5, 1, '#5a4a70');
-  for (let j = 0; j < 8; j++) { p(260 - j * .8, 12 + j, 1 + j * 1.6, 1, '#362a50'); p(260 - j * .8, 12 + j, 1 + j * .9, 1, j < 5 ? SNOW_LIT : SNOW); }
-  for (const x of [251, 256, 261, 266]) p(x, 19, 3, 1, SNOW); for (const y of [39, 55]) p(251, y, 19, 1, '#c4b4d4');
+  wallAt(252, 24, 17, y0 - 20, .18, .7); for (const x of [251, 268]) for (let j = 26; j < y0 + 4; j += 4) { p(x, j, 2, 2, x < 260 ? '#c08a80' : '#3a2e54'); p(x, j, 2, .5, x < 260 ? '#e0b0a0' : '#5a4a70'); }
+  for (const y of [24, 40, 56]) { p(250.5, y, 20, 2, '#6c5672'); p(250.5, y, 20, .5, '#d8cce4'); p(250.5, y + .5, 7, .5, '#d08a78'); p(250.5, y + 2, 20, .5, '#241a38'); }
+  for (const x of [256, 261.5]) for (const y of [29, 45]) { hole(x, y, 3, 8); if (y < 40) { p(x + .5, y + 3, 2, 2, '#a87c3c'); p(x, y + 5, 3, .5, '#d8a850'); p(x + .5, y + 3, .5, 2, '#e8c878'); } }
+  for (const x of [251, 256, 261, 266]) { p(x, 20, 3, 4, x < 256 ? lit : wall); p(x, 20, .5, 4, '#c89088'); p(x + 2.5, 20, .5, 4, shade); p(x, 18.5, 3, 1.5, SNOW); p(x, 18.5, 3, .5, SNOW_LIT); }
+  p(260, 6, 1, 14, '#5a4a70'); p(258, 9, 5, 1, '#5a4a70'); p(258, 8.5, 5, .5, SNOW); p(260, 5.5, 1, .5, SNOW);
+  for (let j = 0; j < 8; j += .5) { const w = 1 + j * 1.6; p(260 - j * .8, 12 + j, w, .5, '#362a50'); p(260 - j * .8, 12 + j, w * (j < 5 ? .75 : .6), .5, j % 2 < .5 ? '#c4b8dc' : j < 5 ? SNOW_LIT : SNOW); }
   // the church, whole in the west and broken open in the east
-  for (let i = 0; i < 40; i++) for (let j = 0; j < 13; j++) p(270 + i - j * .25, 40 + j, 1, 1, j < 5 + drift(i / 5, 9) * 8 ? i < 8 ? SNOW_LIT : j % 3 === 2 ? '#a498c8' : '#c4b8dc' : j % 3 === 2 ? '#241a3a' : '#3c3056');
-  p(268, 53, 44, y0 - 49, wall); p(268, 53, 44, 1, '#8a6a7c');
-  for (let x = 271; x < 312; x += 9) { p(x, 57, 4, 11, '#120c1e'); p(x + 1, 56, 2, 1, '#120c1e'); p(x + 6, 55, 2, 20, shade); }
-  [18, 22, 14, 17, 10, 12, 6, 8, 4].forEach((h, i) => {
-    p(312 + i * 3, y0 + 2 - h, 3, h + 3, i % 2 ? shade : wall); p(312 + i * 3, y0 + 1 - h, 3, 2, i % 2 ? SNOW_DARK : '#c4b8dc');
-  });
-  p(318, 62, 4, 8, '#120c1e');
+  slates(270, 40, 40, 13, .25); wallAt(268, 53, 44, y0 - 49, 0, .9); p(268, 53, 44, .5, '#c4b4d4'); p(268, 53.5, 44, 1, '#6c5672');
+  for (let x = 271; x < 312; x += 9) { hole(x, 57, 4, 11); p(x + 6, 54.5, 2, 21, '#4c3e62'); p(x + 6, 54.5, .5, 21, '#80688a'); p(x + 7.5, 54.5, .5, 21, shade); p(x + 5.5, 62, 3, .5, '#c4b4d4'); p(x + 6, 54, 2, .5, SNOW); }
+  [18, 22, 14, 17, 10, 12, 6, 8, 4].forEach((h, i) => { const top = q => h + drift((i * 3 + q) / 2.5, 7) - .5; wallAt(312 + i * 3, y0 - 21, 3, 24, 0, 1.1, (q, j) => 21 + 3 - j <= top(q) + 3); for (let q = 0; q < 3; q += .5) { const y = y0 + 3 - Math.round((top(q) + 3) * 2) / 2; p(312 + i * 3 + q, y - 1, .5, 1.5, SNOW); p(312 + i * 3 + q, y - 1, .5, .5, SNOW_LIT); } });
+  hole(318, 62, 4, 8);
   // the west front, with its round window and its door
-  for (let j = 0; j < 14; j++) p(290 - j * .8, 34 + j, 1 + j * 1.6, 1, j < 2 ? SNOW : wall);
-  for (let j = 0; j < 14; j++) { p(289 - j * .8, 34 + j, 2, 1, SNOW_LIT); p(290 + j * .8, 34 + j, 2, 1, SNOW_DARK); }
-  p(278, 48, 24, y0 - 43, wall); p(278, 48, 3, y0 - 43, lit); p(298, 48, 4, y0 - 43, shade);
-  p(286, 48, 8, 8, '#241838'); p(285, 50, 10, 4, '#241838'); p(286, 62, 9, 16, '#7a6078'); p(287, 63, 7, 15, '#1a0e30');
+  wallAt(278, 34, 25, 14, 0, .8, (i, j) => Math.abs(i - 12.25) < j * .85); wallAt(278, 48, 24, y0 - 43, .13, .82);
+  for (let j = 0; j < 14; j += .5) { p(289 - j * .88, 33 + j, 2.5, 1.5, SNOW_LIT); p(290 + j * .88, 33 + j, 2, 1.5, SNOW_DARK); p(290 - j * .88 + .5, 34.5 + j, 1, .5, '#241838'); } p(290, 28.5, 1, 5, '#7a6890'); p(288.5, 30, 4, 1, '#7a6890'); p(288.5, 29.5, 4, .5, SNOW);
+  for (let j = -6; j < 6; j += .5) for (let i = -6; i < 6; i += .5) { const d = Math.hypot(i + .25, j + .25), a = Math.atan2(j + .25, i + .25), rib = Math.abs(((a / Math.PI * 4 + 8) % 1) - .5) > .42; if (d < 5.6) p(290 + i, 52 + j, .5, .5, d > 4.8 ? '#8a7090' : d < 1.2 || rib || (d > 2.6 && d < 3) ? '#5a4a6c' : '#1a1030'); }
+  for (let j = 0; j < 16; j += .5) { const a = j < 5 ? 5 * Math.sqrt(Math.max(0, 1 - ((5 - j) / 5) ** 2)) : 5; p(290.5 - a - 1, 61.5 + j, a * 2 + 2, .5, j % 3 < .5 ? '#6a5674' : '#90789a'); if (j > .5) p(290.5 - a, 62 + j, a * 2, .5, '#4a3a5c'); if (j > 1.5) p(290.5 - a * .72, 62 + j, a * 1.44, .5, '#1a0e30'); }
   for (const [x, h] of [[232, 7], [240, 5], [330, 6], [337, 4], [343, 6], [224, 5]]) {
     const y = ground(x + EAST); p(x, y - h + 1, 3, h, '#6a587c'); p(x, y - h + 1, 1, h, '#a87078'); p(x, y - h, 3, 1, SNOW);
   }
@@ -375,8 +401,8 @@ function paintAbbey(p0) {
 /** A tree without leaves. */
 function tree(p, x, y, s, col) {
   const go = (a, b, ang, len, n) => {
-    for (let i = 0; i < len; i++) { p(a + Math.cos(ang) * i, b + Math.sin(ang) * i, n > 3 ? 2 : 1, 1, col); if (n < 4 && i % 3) p(a + Math.cos(ang) * i, b + Math.sin(ang) * i - 1, 1, 1, '#b0a4cc'); }
-    if (n) for (const d of [-.5, .42]) go(a + Math.cos(ang) * len, b + Math.sin(ang) * len, ang + d + (noise(n, x + d) - .5) * .4, len * .72, n - 1);
+    for (let i = 0; i < len; i += .5) { const w = Math.max(.5, n * .5 - .25 * i / len); p(a + Math.cos(ang) * i, b + Math.sin(ang) * i, w, w, col); if (n < 4 && noise(i + a, b) > .3) p(a + Math.cos(ang) * i, b + Math.sin(ang) * i - .5, .5, .5, '#c4b8dc'); }
+    if (n) for (const d of [-.5, .42, ...(n > 2 ? [] : [-.05])]) go(a + Math.cos(ang) * len, b + Math.sin(ang) * len, ang + d + (noise(n, x + d) - .5) * .4, len * .72, n - 1);
   };
   go(x, y, -1.57, 9 * s, 4);
 }
@@ -393,24 +419,22 @@ function paintRow(p) {
 const LAMPS = [[71, 176], [231, 176], [407, 178]], POOLS = [[34, 168, 46, '#ff7a30'], [118, 168, 54, '#ffb050'], [187, 168, 32, '#ffc060'],
   [264, 168, 34, '#ffc868'], [376, 168, 30, '#c090d0'], ...LAMPS.map(([x, y]) => [x, y + 6, 32, '#ffc060'])];
 function paintStreet(p) {
-  for (let y = BASE; y < 228; y++) {
-    const t = (y - BASE) / 68, rh = 4 + t * 5; let acc = 0, row = 0; while (acc + 4 + acc / 13 < y - BASE) { acc += 4 + acc / 13; row++; }
-    const inRow = (y - BASE - acc) / rh, sw = 8 + acc / 7;
-    for (let x = 0; x < W; x++) {
-      const u = (x + (row % 2) * sw / 2) / sw, k = Math.floor(u), f = u - k, n = noise(k, row + 3), edge = f < .1 || inRow < .16 ||
-        (inRow < .32 && (f < .18 || f > .92));
+  for (let y = BASE; y < 228; y += .5) {
+    const t = (y - BASE) / 68; let acc = 0, row = 0; while (acc + 4 + acc / 13 <= y - BASE) { acc += 4 + acc / 13; row++; }
+    const rh = 4 + acc / 13, inRow = (y - BASE - acc) / rh, sw = 8 + acc / 7;
+    for (let x = 0; x < W; x += .5) {
+      const u = (x + (row % 2) * sw / 2) / sw, k = Math.floor(u), f = u - k, n = noise(k, row + 3), round = ((f - .5) / .47) ** 4 + ((inRow - .52) / .47) ** 4, edge = round > 1;
       let c = blend('#4a3e5c', n > .5 ? '#7a6474' : '#2c2442', Math.abs(n - .5) * .9);
-      if (edge) c = '#1e1730';
-      else if (inRow < .45) c = blend(c, '#a88890', .22);
+      if (edge) c = '#1e1730'; else { const l = (.52 - inRow) * .5 + (.5 - f) * .16; c = l > 0 ? blend(c, '#c8a4a4', l * .9 + (round > .5 && l > .1 ? .16 : 0)) : blend(c, '#1a1430', -l * 1.1); if (noise(x, y) > .95) c = blend(c, INK, .25); }
       // Feet have kept the middle of the street clear. Everywhere else the snow lies as it fell.
-      const trod = Math.max(0, 1 - Math.abs(y - 199 - Math.sin(x / 47) * 3) / 13), deep = drift(x / 17, y / 5) * .55 + drift(x / 5 + 40, y / 2.5) * .25 + .42 - trod * .5;
-      if (deep > .4) c = blend('#5e5688', '#b8acd4', Math.round(Math.min(1, (deep - .4) * 2.6 + dither(x, y) * .22) * 5) / 5);
-      else if (deep > .36) c = '#3a325c';
+      const trod = Math.max(0, 1 - Math.abs(y - 199 - Math.sin(x / 47) * 3) / 13), deep = drift(x / 17, y / 5) * .5 + drift(x / 5 + 40, y / 2.5) * .22 + drift(x / 1.6, y) * .08 + .42 - trod * .5 - (edge ? 0 : .015);
+      if (deep > .4) { const v = drift(x / 17, y / 5) - drift(x / 17 - .16, y / 5 - .2); c = blend('#5e5688', '#c4b8dc', Math.round(Math.min(1, Math.max(0, (deep - .4) * 2.5 + v * 1.4 + dither(x, y) * .12)) * 10) / 10); if (noise(x * 3, y * 7) > .992) c = '#ffffff'; }
+      else if (deep > .37) c = '#3a325c';
       let warm = 0, tint = '#ffb050';
       for (const [a, b, r, w] of POOLS) { const v = 1 - Math.hypot((x - a) / r, (y - b) / (r * .5)); if (v > warm) { warm = v; tint = w; } }
-      if (warm > 0) c = blend(c, tint, Math.round((warm + dither(x, y) * .25) * 7) / 7 * (edge ? .16 : .42));
-      else if (t > .55) c = blend(c, '#120d20', Math.min(.6, (t - .55) * 1.1 + dither(x, y) * .12));
-      p(x, y, 1, 1, c);
+      if (warm > 0) c = blend(c, tint, Math.round((warm + dither(x, y) * .16) * 12) / 12 * (edge ? .16 : .42));
+      else if (t > .55) c = blend(c, '#120d20', Math.max(0, Math.min(.6, (t - .55) * 1.1 + dither(x, y) * .08)));
+      p(x, y, .5, .5, c);
     }
   }
   // the edge of the houses, with the snow blown up against them, and dead grass
@@ -419,7 +443,7 @@ function paintStreet(p) {
     const x = noise(i, 9) * W, y = BASE + 1 + noise(i, 8) * 3; p(x, y - 2, 1, 3, '#7a6a68');
     p(x + 1, y - 1, 1, 2, '#5c4c5c'); p(x + 2, y - 3, 1, 4, '#94807a');
   }
-  for (let x = 0; x < W; x++) { const h = Math.round(drift(x / 13, 21) * 5); if (h) { p(x, BASE + 2 - h, 1, h + 1, '#a89ccc'); p(x, BASE + 2 - h, 1, 1, '#ded4ec'); } }
+  for (let x = 0; x < W; x += .5) { const h = drift(x / 13, 21) * 5 + drift(x / 2, 9) * .8; if (h > .6) { p(x, BASE + 2 - h, .5, h + 1, '#a89ccc'); p(x, BASE + 2 - h, .5, 1, '#c8bce0'); p(x, BASE + 2 - h, .5, .5, '#f0e8f6'); } }
   // where somebody has walked from door to door
   for (const [a, b, c, d] of [[36, 166, 90, 192], [118, 166, 140, 190], [215, 166, 200, 190], [264, 166, 256, 190], [322, 164, 322, 192], [376, 166, 366, 190], [444, 166, 444, 212], [130, 212, 30, 222], [330, 210, 470, 220]]) {
     const n = Math.floor(Math.hypot(c - a, d - b) / 7);
@@ -427,20 +451,20 @@ function paintStreet(p) {
   }
 }
 function lampPost(p, x, y) {
-  p(x - 1, y, 5, 2, '#1c1628'); p(x, y - 32, 2, 32, '#2c2638'); p(x, y - 32, 1, 32, '#5a5068');
-  p(x - 3, y - 41, 8, 1, '#2c2638'); p(x - 2, y - 40, 6, 8, '#1c1628'); p(x - 1, y - 39, 4, 6, '#ffd070');
-  p(x, y - 38, 2, 4, '#fff4c0'); p(x - 1, y - 43, 4, 2, '#2c2638'); cap(p, x - 3, y - 42, 8, 3); cap(p, x - 2, y + 1, 7);
+  p(x - 2, y + .5, 6, 1.5, '#14101e'); p(x - 1, y - 2, 4, 3, '#2c2638'); p(x - 1, y - 2, 4, .5, '#6a6078'); p(x, y - 32, 2, 31, '#2c2638'); p(x, y - 32, .5, 31, '#7a6e88'); for (const b of [27, 12]) { p(x - .5, y - b, 3, 1.5, '#3c3448'); p(x - .5, y - b, 3, .5, '#8a7e98'); } p(x - 3, y - 29, 8, .5, '#2c2638'); p(x - 3, y - 30, .5, 1, '#2c2638'); p(x + 4.5, y - 30, .5, 1, '#2c2638');
+  for (let j = 0; j < 8; j += .5) { const w = 5 + j * -.25 + 2, a = x + 1 - w / 2; for (let i = 0; i < w; i += .5) { const d = Math.hypot((i - w / 2) * 1.3, j - 4.5); p(a + i, y - 32.5 - 7.5 + (7.5 - j), .5, .5, i < .5 || i >= w - .5 ? '#1c1628' : d < 1.6 ? '#fffbe0' : d < 2.8 ? '#ffe08a' : '#f0a848'); } }
+  p(x - 3, y - 41, 8, 1, '#2c2638'); p(x - 2, y - 42.5, 6, 1.5, '#1c1628'); p(x - .5, y - 44, 3, 1.5, '#2c2638'); p(x + .5, y - 45, 1, 1, '#c08c38'); p(x - 2.5, y - 32.5, 7, 1, '#3c3448'); cap(p, x - 3, y - 42, 8, 2.5); cap(p, x - 2, y + 1, 7);
 }
 function well(p, x, y) {
   p(x - 13, y - 30, 3, 26, '#5a3a30'); p(x - 13, y - 30, 1, 26, '#8a5c44'); p(x + 10, y - 30, 3, 26, '#4a2e2c');
   for (let j = 0; j < 9; j++) p(x - 6 - j * 1.3, y - 39 + j, 12 + j * 2.6, 1, j < 6 ? j % 3 === 2 ? '#b0a4cc' : SNOW : j % 3 === 2 ? '#3a2434' : '#7a4650');
   cap(p, x - 15, y - 10, 5); cap(p, x + 9, y - 10, 5);
   p(x - 11, y - 25, 22, 2, '#6a4636'); p(x - 1, y - 23, 1, 10, '#b89a70'); p(x - 3, y - 14, 6, 5, '#8a5c40'); p(x - 3, y - 14, 6, 1, '#b8c0d0');
-  for (let j = 0; j < 13; j++) for (let i = -15; i < 15; i++) {
+  for (let j = 0; j < 13; j += .5) for (let i = -15; i < 15; i += .5) {
     const top = j < 5, d = Math.hypot(i + .5, (j - 2.5) * 5);
     if (top ? d > 15 : j > 9 && Math.hypot(i + .5, (j - 8) * 4) > 15.5) continue;
     const k = noise(Math.floor((i + (j >> 2) % 2 * 3) / 6), j >> 2);
-    p(x + i, y - 11 + j, 1, 1, top ? d < 11 ? '#140e22' : '#a89098' : blend('#7a6878', i < -8 ? '#e09a78' : '#1c1430',
+    p(x + i, y - 11 + j, .5, .5, top ? d < 11 ? '#140e22' : '#a89098' : blend('#7a6878', i < -8 ? '#e09a78' : '#1c1430',
       i < -8 ? .3 : Math.max(0, i / 28) + (j % 4 === 1 ? .3 : 0) + k * .12));
   }
 }
@@ -453,7 +477,7 @@ function board(p, x, y) {
 }
 /** The churchyard beside the chapel: headstones in the snow, behind a low wall with an iron gate. It fills the gap between two houses, so that no grave lies in the street. */
 function churchyard(p) {
-  for (let x = 295; x < 346; x++) for (let y = 139 + Math.round(drift(x / 7, 5) * 3); y < BASE; y++) p(x, y, 1, 1, drift(x / 6, y / 3) > .45 ? '#b4a8d0' : drift(x / 6, y / 3) > .3 ? '#9488b8' : '#7a6ea4');
+  for (let x = 295; x < 346; x += .5) for (let y = 139 + Math.round(drift(x / 7, 5) * 3); y < BASE; y += .5) p(x, y, .5, .5, drift(x / 6, y / 3) > .45 ? '#b4a8d0' : drift(x / 6, y / 3) > .3 ? '#9488b8' : '#7a6ea4');
   for (const [x, y, k] of [[300, 146, 0], [311, 143, 1], [323, 146, 0], [334, 143, 1], [305, 153, 1], [330, 153, 0], [339, 152, 0]]) {
     p(x - 1, y, 9, 2, '#5a5084');
     if (k) { p(x + 2, y - 10, 2, 11, '#6c6078'); p(x, y - 7, 6, 2, '#6c6078'); p(x + 2, y - 10, 1, 11, '#a88f9c'); p(x + 2, y - 11, 2, 1, SNOW_LIT); p(x, y - 8, 2, 1, SNOW); p(x + 4, y - 8, 2, 1, SNOW); }
@@ -470,10 +494,13 @@ const scene = () => once('scene', W, 228, p => {
 const houseOf = k => once('house' + k, HOUSES[k].w, HOUSES[k].h, (p, q) => { HOUSES[k].paint(p, q); nameBoard(p, HOUSES[k]); });
 /** A house with the name on its board. */
 function drawHouse(k) { const h = HOUSES[k], y = BASE - h.h; g.drawImage(houseOf(k), h.x, y); text(h.x + boardOf(h).text, y + h.board + 3, h.name, '#ffe9b8'); }
+/** A bright edge round somebody who stands on (x, y) and is shown twice as large. */
+function ring(key, S, x, y, col) { const T = shapeOf(key, S, col); for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) enlarged(T, Math.round(x - S.width) + a, y - S.height * 2 + 2 + b, 2); }
 /** The same shape in one colour, for the bright edge around a place. */
-const shapeOf = (key, S, col) => once(key + col, S.width, S.height, (p, q) => {
-  q.drawImage(S, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, S.width, S.height);
-});
+function shapeOf(key, S, col) {
+  if (kept[key + col]) return kept[key + col]; const c = kept[key + col] = fine(S.width, S.height), q = c.getContext('2d');
+  q.drawImage(S, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, S.width, S.height); return c;
+}
 function edge(key, S, x, y, col, a) {
   g.globalAlpha = a; const T = shapeOf(key, S, col); for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(T, x + i, y + j); g.globalAlpha = 1;
 }
@@ -669,7 +696,7 @@ const COUNTER = 72;
 function innkeeper(G) {
   const x = 32, y = 107, S = folk('keeper'), hot = ui.tip?.talk === 'innkeeper';
   glow(x, 80, 34, '#ffb050', .35);
-  if (hot) { const T = shapeOf('keeper', S.large(2), '#ffffff'); for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(T, x - S.width + 1 + a, y - S.height * 2 + 3 + b); }
+  if (hot) ring('keeper', S, x, y, '#ffffff');
   stand(S, x, y - Math.floor(ui.now / 700) % 2, 2); g.drawImage(once('counter', COUNTER, 38, p => {
     p(1, 6, 68, 31, INK); p(2, 11, 66, 25, '#5a3830'); for (let i = 2; i < 68; i += 11) { p(i, 11, 1, 25, '#2a1820'); p(i + 1, 11, 1, 25, '#7a4c38'); }
     p(0, 5, 70, 7, INK); p(1, 6, 68, 5, '#8a5844'); p(1, 6, 68, 1, '#c89060'); p(1, 11, 68, 1, '#2a1820');
@@ -684,19 +711,17 @@ function innkeeper(G) {
 }
 /** A row of boards for a floor or a wall. */
 const boards = (p, x, y, w, h, base, size = 9) => {
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const k = Math.floor(j / size), n = noise(k + 3, Math.floor((i + k * 47) / 60)), g2 = noise(i >> 2, j);
-    p(x + i, y + j, 1, 1, j % size === 0 || (i + k * 47) % 60 === 0 ? blend(base, INK, .5) : blend(base, n > .5 ? '#c89060' : '#1c1024',
-      Math.abs(n - .5) * .4 + (g2 > .8 ? .1 : 0)));
+  for (let j = 0; j < h; j += .5) for (let i = 0; i < w; i += .5) {
+    const k = Math.floor(j / size), d = j - k * size, e = (i + k * 47) % 60, plank = Math.floor((i + k * 47) / 60), n = noise(k + 3, plank), grain = drift(i / 9 + k * 7, d * 1.5 + n * 40), nail = (e === 2 || e === 58) && (Math.abs(d - size * .3) < .3 || Math.abs(d - size * .75) < .3);
+    let c = blend(base, n > .5 ? '#c89060' : '#1c1024', Math.abs(n - .5) * .4); if (d < .5 || e < .5) c = blend(base, INK, .62); else if (d < 1) c = blend(c, '#ffd0a0', .16); else if (d >= size - .5) c = blend(c, INK, .22); else c = nail ? '#1c1420' : blend(c, grain > .5 ? '#e0a878' : INK, Math.abs(grain - .5) * .42);
+    p(x + i, y + j, .5, .5, c);
   }
 };
 /** Makes a finished picture darker away from its lights. */
 function shade(p, q, w, h, lights, dark = '#0c0818') {
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let v = 0;
-    for (const [a, b, r] of lights) v = Math.max(v, 1 - Math.hypot(x - a, (y - b) * 1.2) / r);
-    const k = Math.max(0, .72 - v * .95 + dither(x, y) * .12); q.globalAlpha = Math.min(.8, Math.round(k * 9) / 9);
-    p(x, y, 1, 1, dark);
+  for (let y = 0; y < h; y += .5) for (let x = 0; x < w; x += .5) {
+    let v = 0; for (const [a, b, r] of lights) v = Math.max(v, 1 - Math.hypot(x - a, (y - b) * 1.2) / r);
+    const k = Math.max(0, .72 - v * .95 + dither(x, y) * .07); q.globalAlpha = Math.min(.8, Math.round(k * 16) / 16); if (q.globalAlpha) p(x, y, .5, .5, dark);
   }
   q.globalAlpha = 1;
 }
@@ -704,7 +729,7 @@ function shade(p, q, w, h, lights, dark = '#0c0818') {
 /** A window with the evening behind it, 22 by 28, with its frame around it. */
 function evening(p, x, y) {
   p(x - 2, y - 2, 26, 30, '#3a2428');
-  for (let j = 0; j < 26; j++) for (let i = 0; i < 22; i++) p(x + i, y + j, 1, 1, i === 10 || i === 11 ||
+  for (let j = 0; j < 26; j += .5) for (let i = 0; i < 22; i += .5) p(x + i, y + j, .5, .5, i === 10 || i === 11 ||
     j === 12 ? '#3a2428' : blend('#3a2a64', '#d87858', Math.max(0, Math.min(1, (j - 6) / 26 + dither(i, j) * .15))));
   // Snow has settled in the corners of the glass.
   for (let i = 0; i < 22; i++) if (i !== 10 && i !== 11) for (const [low, n] of [[26, 4], [12, 2]]) { const h = Math.round(1 + drift(i / 4, x) * n); p(x + i, y + low - h, 1, h, i % 11 < 4 ? '#c8bce0' : '#a498c8'); }
@@ -719,15 +744,14 @@ const INN_WINDOWS = [146, 186, 384, 424], SCHOOL_WINDOWS = [332, 88];
 const ROOM = {
   inn: (p, q) => {
     boards(p, 0, 0, W, 86, '#5c3a30', 12);
-    for (let x = 0; x < W; x++) for (let y = 64; y < 84; y++) p(x, y, 1, 1, x % 12 === 0 ? '#2a1820' : x % 12 === 1 ? '#7a4c38' : '#583630');
+    for (let x = 0; x < W; x += .5) for (let y = 64; y < 84; y += .5) p(x, y, .5, .5, x % 12 === 0 ? '#2a1820' : x % 12 === 1 ? '#7a4c38' : '#583630');
     p(0, 63, W, 2, '#8a5844'); boards(p, 0, 86, W, 142, '#6e4634', 6);
     for (const x of [0, 118, 238, 358, 472]) beam(p, x, 24, 8, 64); beam(p, 0, 24, W, 7); beam(p, 0, 82, W, 5);
     // the bar with its shelves
     p(10, 61, 100, 2, '#a87850');
     for (let i = 0; i < 20; i++) for (const y of [61]) {
       const c = ['#5a9a58', '#c04848', '#7058b0', '#c8a050', '#58a0c8', '#d8d0c0'][Math.floor(noise(i, y) * 6)], h = 5 + Math.floor(noise(i, y + 1) * 5);
-      p(12 + i * 5, y - h, 3, h, c); p(12 + i * 5, y - h, 1, h, blend(c, '#ffffff', .4));
-      p(13 + i * 5, y - h - 2, 1, 2, blend(c, INK, .3));
+      bottle(p, 12 + i * 5, y, 3, h, c);
     }
     // the fire
     stone(p, 262, 34, 62, 52, '#6a5664', 9); p(256, 46, 74, 4, '#8a5c40'); p(256, 46, 74, 1, '#c08c58');
@@ -747,7 +771,7 @@ const ROOM = {
       p(x - 3, 30 + h, 7, 2, '#c09040'); p(x, 32 + h, 1, 5, '#6a4030');
     }
     stone(p, 196, 34, 90, 60, '#6a4c50', 9); p(190, 52, 102, 4, '#8a6460'); p(190, 52, 102, 1, '#d09a80');
-    for (let j = 0; j < 30; j++) for (let i = 0; i < 60; i++) p(211 + i, 62 + j, 1, 1,
+    for (let j = 0; j < 30; j += .5) for (let i = 0; i < 60; i += .5) p(211 + i, 62 + j, .5, .5,
       blend('#fff0a0', '#6a1c1c', Math.min(1, Math.hypot((i - 30) / 34, (j - 26) / 26) + dither(i, j) * .2)));
     for (let i = 0; i < 5; i++) {
       p(310 + i * 26, 40, 20, 24, '#2a1a22');
@@ -777,17 +801,17 @@ const ROOM = {
   },
   chapel: (p, q) => {
     stone(p, 0, 0, W, 100, '#6a607c', 15);
-    for (let y = 100; y < 228; y++) for (let x = 0; x < W; x++) {
+    for (let y = 100; y < 228; y += .5) for (let x = 0; x < W; x += .5) {
       const s = 14 + (y - 100) * .2, k = Math.floor((x - 240) / s) + Math.floor((y - 100) / (4 + (y - 100) * .06));
-      p(x, y, 1, 1, k & 1 ? '#5c5270' : '#463c5c');
+      p(x, y, .5, .5, k & 1 ? '#5c5270' : '#463c5c');
     }
     const G = ['#ff8a48', '#58a8f0', '#ffd860', '#c858a8', '#6ad4a0', '#f05858'];
     for (const [x, w, h] of [[40, 30, 56], [118, 30, 56], [222, 38, 62], [332, 30, 56],
-      [410, 30, 56]]) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      [410, 30, 56]]) for (let j = 0; j < h; j += .5) for (let i = 0; i < w; i += .5) {
       const r = w / 2, d = j < r ? Math.hypot(i + .5 - r, j + .5 - r) : Math.abs(i + .5 - r);
       if (d > r) continue;
       const lead = i % 7 === 3 || (j + (i > r ? 4 : 0)) % 8 === 0, gold = x === 222 && Math.hypot(i + .5 - r, j - 26) < 9;
-      p(x + i, 32 + j, 1, 1, d > r - 2 ? '#a090b0' : gold ? Math.hypot(i + .5 - r,
+      p(x + i, 32 + j, .5, .5, d > r - 2 ? '#a090b0' : gold ? Math.hypot(i + .5 - r,
         j - 26) < 5 ? '#fff4c8' : '#ffd860' : lead ? '#2a1c34' : blend(G[Math.floor(noise(Math.floor(i / 7) + x, Math.floor(j / 8)) * 6)], '#301c48',
           .12 + j / h * .3));
     }
@@ -803,17 +827,17 @@ const ROOM = {
     for (let i = 0; i < 38; i++) for (const y of [54, 78]) {
       const n = noise(i, y), x = 154 + i * 8.3, c = ['#c04848', '#5a9a58', '#7058b0', '#c8a050', '#58a0c8', '#c87838'][Math.floor(noise(i, y + 5) * 6)];
       if (n < .3) {
-        p(x + 1, y - 9, 4, 9, c); p(x + 2, y - 12, 2, 3, '#d8d0c0'); p(x + 1, y - 9, 1, 9, blend(c, '#ffffff', .4));
-      } else if (n < .55) { p(x, y - 5, 7, 5, c); p(x, y - 5, 7, 1, blend(c, '#ffffff', .35));
-      } else if (n < .8) { p(x, y - 11, 3, 11, c); p(x + 3, y - 9, 3, 9, blend(c, INK, .4));
-      } else p(x + 1, y - 4, 5, 4, '#d8b070');
+        bottle(p, Math.round(x) + 1, y, 4, 8, c);
+      } else if (n < .55) { const X = Math.round(x); for (const [o, k] of [[0, c], [2.5, blend(c, '#c8a050', .5)]]) { p(X + o / 5, y - 5 + o, 6.5, 2.5, blend(k, INK, .3)); p(X + o / 5, y - 5 + o, 6.5, .5, blend(k, '#ffffff', .4)); p(X + o / 5 + 5, y - 4.5 + o, 1.5, 1.5, '#e8dcc0'); }
+      } else if (n < .8) { const X = Math.round(x); for (const [o, w, h, k] of [[0, 3, 11, c], [3, 3, 9, blend(c, INK, .4)]]) { p(X + o, y - h, w, h, k); p(X + o, y - h, .5, h, blend(k, '#ffffff', .35)); p(X + o + w - .5, y - h, .5, h, blend(k, INK, .5)); for (const t of [1.5, h - 3]) p(X + o, y - h + t, w, .5, '#e0c080'); }
+      } else { const X = Math.round(x) + 1; p(X, y - 4, 5, 4, '#b88a50'); p(X, y - 4, 4.5, 1.5, '#ecc888'); p(X + .5, y - 5, 4, 1.5, '#d8b070'); p(X + 1, y - 5, 2, .5, '#fff0c8'); p(X + 4.5, y - 3, .5, 3, '#7a5430'); }
     }
     for (const x of [148, 308, 470]) beam(p, x, 32, 4, 62);
     evening(p, 14, 42);
     // bunches of herbs hung up to dry, and a lamp
     for (const [x, c, d] of [[48, '#5a8a48', '#3a6438'], [60, '#a878c0', '#5c4478'], [72, '#c8a050', '#7a6438'], [84, '#5a8a48', '#3a6438'], [134, '#c86a58', '#74403c']]) {
       p(x + 3, 32, 1, 4, '#2c2834'); p(x + 2, 36, 3, 2, '#d8c090');
-      for (let i = 0; i < 12; i++) for (let j = -(i >> 2) - 1; j <= (i >> 2) + 1; j++) p(x + 3 + j, 38 + i, 1, 1, noise(x + j, i) > .45 ? c : d);
+      for (let i = 0; i < 12; i += .5) for (let j = -(i >> 2) - 1; j <= (i >> 2) + 1; j += .5) p(x + 3 + j, 38 + i, .5, .5, noise(x + j, i) > .45 ? c : d);
     }
     p(121, 32, 1, 7, '#2c2834'); p(117, 39, 9, 2, '#8a5c3c'); p(118, 41, 7, 8, '#ffd870'); p(119, 42, 3, 5, '#fff8d8'); p(117, 49, 9, 1, '#8a5c3c');
     // the counter with the scales, and what the potions are made of
@@ -836,12 +860,12 @@ const ROOM = {
       p(x0, 28, 64, 58, '#3a2428'); p(x0, 28, 64, 2, '#a87850'); p(x0, 28, 2, 58, '#8a5c40'); p(x0 + 62, 28, 2, 58, '#5a3830');
       for (let r = 0; r < 4; r++) {
         const y = 43 + r * 14; p(x0 + 2, y, 60, 2, '#8a5c40');
-        for (let x = x0 + 3, i = 0; x < x0 + 58; i++) { const v = noise(i + x0, r), w = 2 + Math.floor(v * 3), h = 7 + Math.floor(noise(i, r + x0) * 5), c = ['#a04840', '#4a6a90', '#6a8a50', '#c09848', '#75548c', '#8a6a50'][Math.floor(noise(i + 9, r + x0) * 6)]; if (v > .1) { p(x, y - h, w, h, c); p(x, y - h, 1, h, blend(c, '#ffffff', .3)); p(x, y - h + 2, w, 1, '#e0c080'); } x += w + (v > .85 ? 3 : 0); }
+        for (let x = x0 + 3, i = 0; x < x0 + 58; i++) { const v = noise(i + x0, r), w = 2 + Math.floor(v * 3), h = 7 + Math.floor(noise(i, r + x0) * 5), c = ['#a04840', '#4a6a90', '#6a8a50', '#c09848', '#75548c', '#8a6a50'][Math.floor(noise(i + 9, r + x0) * 6)]; if (v > .1) { p(x, y - h, w, h, c); p(x, y - h, .5, h, blend(c, '#ffffff', .4)); p(x + w - .5, y - h, .5, h, blend(c, INK, .5)); p(x, y - h, w, .5, blend(c, '#ffffff', .25)); p(x, y - h + 1.5, w, .5, '#e0c080'); p(x, y - 2.5, w, .5, '#e0c080'); } x += w + (v > .85 ? 3 : 0); }
       }
     }
     for (const x of SCHOOL_WINDOWS) evening(p, x, 36);
     // the globe, the desk of the schoolmistress and the benches
-    p(384, 78, 8, 2, '#a87840'); p(387, 72, 2, 8, '#a87840'); for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++) if (i * i + j * j < 68) p(388 + i, 64 + j, 1, 1, blend(drift((i + 20) / 4, (j + 20) / 4) > .52 ? '#7a9a58' : '#4a80a8', i + j < -5 ? '#ffffff' : INK, i + j < -5 ? .25 : Math.max(0, (i + j) / 28)));
+    p(384, 78, 8, 2, '#a87840'); p(387, 72, 2, 8, '#a87840'); for (let j = -8; j <= 8; j += .5) for (let i = -8; i <= 8; i += .5) if (i * i + j * j < 68) p(388 + i, 64 + j, .5, .5, blend(drift((i + 20) / 4, (j + 20) / 4) > .52 ? '#7a9a58' : '#4a80a8', i + j < -5 ? '#ffffff' : INK, i + j < -5 ? .25 : Math.max(0, (i + j) / 28)));
     p(218, 80, 76, 4, '#b07c50'); p(218, 80, 76, 1, '#e0ac74'); p(222, 84, 68, 18, '#6a4434'); p(222, 84, 68, 1, '#2a1a22'); p(226, 76, 14, 4, '#a04840'); p(228, 73, 12, 3, '#4a6a90'); p(272, 72, 3, 8, '#f0e8d0'); p(269, 79, 9, 2, '#c08c38');
     for (const [y, w] of [[134, 96], [172, 116], [206, 136]]) for (const x of [240 - w - 24, 264]) { p(x, y, w, 4, '#a87850'); p(x, y, w, 1, '#d8a068'); p(x + 5, y + 4, 4, 14, '#5a3830'); p(x + w - 9, y + 4, 4, 14, '#5a3830'); p(x + w / 2, y - 2, 10, 2, '#e8dcc0'); }
     shade(p, q, W, 228, [[273, 66, 260], [100, 50, 130], [430, 50, 130]]);
@@ -894,10 +918,7 @@ const INSIDE = {
     L.forEach((q, i) => {
       const x = Math.round(middle + (i - (n - 1) / 2) * gap), on = picked === q.id, h = ui.tip?.hire === q.id, F = figure(q, x > middle);
       if (on) glow(x, 78, 34, '#ffb050', .5); shadow(x, 98, 26);
-      if (on || h) {
-        const T = shapeOf('large' + palOf(q.id) + (x > middle), F.large(2), on ? GOLD : '#ffffff');
-        for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(T, Math.round(x - F.width) + 1 + a, 98 - F.height * 2 + 3 + b);
-      }
+      if (on || h) ring('large' + palOf(q.id) + (x > middle), F, x, 98, on ? GOLD : '#ffffff');
       stand(F, x, 98 - (on ? Math.floor(t / 400) % 2 : 0), 2);
     
       const w = Math.min(Math.floor(gap) - 1, 74);
@@ -1061,7 +1082,7 @@ function offer(G, y, pic, n, d, ok, fn) {
 
 /** Everything about one person, with the button that hires them or lets them go. */
 function sheet(G, m, mine, y) {
-  const S = G.S, F = full(m), way = leaningOf(m), R = RACES[m.race], A = handles(m); panel(8, y, 464, 90, '#a88654', '#17121f'); glow(36, y + 48, 32, '#ffb050', .3); stand(figure(m), 36, y + 72, 2);
+  const S = G.S, F = full(m), way = leaningOf(m), R = RACES[m.race], A = handles(m); panel(8, y, 464, 90, '#a88654', '#17121f'); glow(36, y + 48, 32, '#ffb050', .3); stand(figure(m), 33, y + 72, 2);
   text(62, y + 6, m.name, GOLD); right(238, y + 6, `Level ${m.level}`, DIM); text(62, y + 16, `${raceName(m)} ${className(m)}${way ? ':' : ''}`, CR);
   if (way) text(66 + tw(`${raceName(m)} ${className(m)}:`), y + 16, way.n, '#d8b0ff');
   wrap(way ? way.d : CLASSES[m.cls].role, 176).forEach((l, i) => text(62, y + 28 + i * 10, l, '#e0c8a8'));
@@ -1139,7 +1160,7 @@ function handOver(G, x, y, m, s, ok, fn) {
 
 /** The door of the abbey, seen from the end of the path. */
 function paintGate(p, q) {
-  for (let y = 0; y < 228; y++) for (let x = 0; x < W; x++) p(x, y, 1, 1, blend('#0e0c26', y < 150 ? '#4a2c60' : '#1c1430',
+  for (let y = 0; y < 228; y += .5) for (let x = 0; x < W; x += .5) p(x, y, .5, .5, blend('#0e0c26', y < 150 ? '#4a2c60' : '#1c1430',
     Math.max(0, Math.min(1, Math.round((y / 150 + dither(x, y) * .16) * 10) / 10))));
   for (let i = 0; i < 50; i++) p(noise(i, 1) * W, noise(i, 2) * 110, 1, 1, '#8a80b8');
   stone(p, 280, 20, 172, 140, '#4c4060', 13);
@@ -1150,17 +1171,17 @@ function paintGate(p, q) {
     for (let j = 0; j < 122 - 8; j++) for (let i = -r; i < r; i++) if (j > r - 32 + 32 || Math.hypot(i + .5, j - r) < r) p(366 + i,
       72 - k * 5 + j * (1 + k * .02), 1, 2, i < -r * .5 ? blend(c, '#c0a0d0', .14) : c);
   }
-  for (let j = 0; j < 92; j++) for (let i = -32; i < 32; i++) if (j > 32 || Math.hypot(i + .5, j - 32) < 32) p(366 + i, 72 + j, 1, 1,
+  for (let j = 0; j < 92; j += .5) for (let i = -32; i < 32; i += .5) if (j > 32 || Math.hypot(i + .5, j - 32) < 32) p(366 + i, 72 + j, .5, .5,
     blend('#120822', '#8a4ad0', Math.max(0, Math.round((1 - Math.hypot(i / 34, (j - 78) / 66) + dither(i, j) * .2) * 7) / 7)));
-  for (const s of [-1, 1]) for (let j = 0; j < 92; j++) for (let i = 0; i < 15; i++) {
+  for (const s of [-1, 1]) for (let j = 0; j < 92; j += .5) for (let i = 0; i < 15; i += .5) {
     const x = s < 0 ? -32 + i : 31 - i;
-    if (j > 32 || Math.hypot(x + .5, j - 32) < 32) p(366 + x, 72 + j, 1, 1,
+    if (j > 32 || Math.hypot(x + .5, j - 32) < 32) p(366 + x, 72 + j, .5, .5,
       i === 14 ? '#c090ff' : j % 24 === 8 ? '#2c2834' : i % 5 === 4 ? '#2c1c28' : '#5a3a38');
   }
   for (let i = 0; i < 6; i++) {
     p(366 - 46 - i * 9, 164 + i * 6, 92 + i * 18, 6, blend('#6a5c78', INK, i * .09)); p(366 - 46 - i * 9, 164 + i * 6, 92 + i * 18, 1, '#a090ac');
   }
-  for (let y = 200; y < 228; y++) for (let x = 250; x < W; x++) p(x, y, 1, 1, noise(x >> 2, y >> 1) > .7 ? '#3c3250' : '#2a2140');
+  for (let y = 200; y < 228; y += .5) for (let x = 250; x < W; x += .5) p(x, y, .5, .5, noise(x >> 2, y >> 1) > .7 ? '#3c3250' : '#2a2140');
   for (const x of [303, 429]) { p(x - 4, 104, 9, 2, '#2c2834'); p(x - 1, 106, 3, 12, '#5c3a28'); }
   tree(p, 262, 204, 2.4, '#120c1e'); shade(p, q, W, 228, [[366, 120, 240]]);
 }

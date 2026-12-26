@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 
 /** A page with canvases that remember what was painted on them. */
 const sheet = () => {
-  const dots = new Map(), q = { fillStyle: '', fillRect(x, y, w, h) { if (w === 1 && h === 1) dots.set(x + ',' + y, q.fillStyle); }, drawImage(c) { q.last = c; } };
+  const dots = new Map(), q = { fillStyle: '', setTransform() {}, scale() {}, fillRect(x, y, w, h) { if (h === 1) for (let i = 0; i < w; i++) dots.set(x + i + ',' + y, q.fillStyle); }, drawImage(c) { q.last = c; } };
   return { width: 1, height: 1, style: {}, dots, getContext: () => q };
 };
 const main = sheet();
 globalThis.document = { getElementById: () => main, createElement: sheet }; globalThis.matchMedia = () => ({ matches: false });
-const { lit, picture, finer } = await import('../pixel/shade.js'), { FOLK, folk, portrait, hasFace } = await import('../pixel/talk.js'), { PAL, SPR, ICON } = await import('../pixel/art.js'), { PEOPLE } = await import('../pixel/art-people.js'), { HANDS } = await import('../pixel/art-weapons.js'), { scenery, hasScene } = await import('../pixel/scenes.js'), { EVENTS } = await import('../pixel/story.js');
+const { lit, picture, finer } = await import('../pixel/shade.js'), { FOLK, folk, portrait, hasFace } = await import('../pixel/talk.js'), { PAL, ICON } = await import('../pixel/art.js'), { person, LOOKS } = await import('../pixel/art-people.js'), { CHOICE, RARE, usual } = await import('../pixel/weapons.js'), { RACES } = await import('../pixel/party.js'), { FOES } = await import('../pixel/foes.js'), { sprite, palOf } = await import('../pixel/draw.js'), { scenery, hasScene } = await import('../pixel/scenes.js'), { EVENTS } = await import('../pixel/story.js');
 
 test('a patch of one colour is lighter towards the upper left than towards the lower right, and eyes stay as they are', () => {
   const { out } = lit(['rrrr', 'rxrr', 'rrrr', 'rrrr'], { r: '808080', x: '1a1420' }), at = (i, j) => out.find(q => q[0] === i && q[1] === j)?.[2], v = c => parseInt(c.slice(3, 5), 16);
@@ -33,13 +33,33 @@ test('somebody who is shown larger is drawn with finer edges, a thin outline and
   const c = picture(R, { r: 'c83a3a', x: '1a1420' }); assert.equal(c.large(1), c); assert.equal(c.large(3), c.large(3), 'it is painted once');
 });
 
-test('everybody who lives in Vessen has a picture with even rows, eyes, and a colour for every letter', () => {
-  for (const [id, F] of Object.entries(FOLK)) {
-    const R = F.s.split('\n').filter(Boolean); assert.ok(R.every(r => r.length === R[0].length), `${id} has uneven rows`); assert.ok(R.some(r => r.includes('x')), id);
-    assert.ok(R.length >= 18 && R.length <= 25 && R[0].length <= 18, `${id} is ${R[0].length} x ${R.length}`);
-    for (const c of R.join('')) assert.ok(c === '.' || F.p[c] || PAL[c], `${id} uses ${c}, which has no colour`);
-    assert.ok(folk(id).dots.size > 150, id);
-  }
+/** What is wrong with the picture of a figure: too small, too large, hanging in the air, or painted in something that is not a colour. */
+const sound = (S, what, wide = 40, high = 44) => {
+  assert.equal(S.hi.width, S.width * 2, what); assert.equal(S.hi.height, S.height * 2, what); assert.ok(S.width <= wide && S.height <= high && S.height >= 14, `${what} is ${S.width} x ${S.height}`);
+  assert.ok(S.hi.dots.size > 500, `${what} is nearly empty`); assert.ok(new Set(S.hi.dots.values()).size > 12, `${what} is flat`); for (const c of S.hi.dots.values()) assert.match(c, /^#[0-9a-f]{6}$/, what);
+  assert.ok([...S.hi.dots.keys()].some(k => k.endsWith(',' + (S.hi.height - 1))), `${what} does not stand on the ground`);
+  const [x, y] = S.face; let n = 0; for (let j = y * 2; j < y * 2 + 28; j++) for (let i = x * 2; i < x * 2 + 40; i++) if (S.hi.dots.has(i + ',' + j)) n++; assert.ok(n > 300, `the small picture of ${what} is nearly empty`);
+};
+const look = S => [...S.hi.dots].join();
+
+test('everybody who lives in Vessen and everything that is fought has a picture of its own, on its feet, with a face for the small pictures', () => {
+  const seen = new Set(); for (const id in FOLK) { const S = folk(id); sound(S, id); seen.add(look(S)); } assert.equal(seen.size, Object.keys(FOLK).length);
+  for (const k in FOES) { const S = sprite(k, palOf(k)); sound(S, k, 44, 50); seen.add(look(S)); } assert.equal(seen.size, Object.keys(FOLK).length + Object.keys(FOES).length);
+});
+
+test('every look has a picture for every people, no two are alike, and small people are smaller', () => {
+  for (const cls in LOOKS) { const seen = new Set(), races = Object.keys(RACES); LOOKS[cls].forEach((l, i) => { const H = {}; for (const race of races) { const S = person({ cls, look: i, race }); sound(S, `${cls} ${l.name} ${race}`); seen.add(look(S)); H[race] = S.height; }
+    assert.ok(H.elf >= H.human && H.human > H.dwarf && H.dwarf >= H.halfling, `${l.name}: ${JSON.stringify(H)}`); }); assert.equal(seen.size, LOOKS[cls].length * races.length, cls); }
+});
+
+test('every weapon can be seen in the hand of everybody who may carry it', () => {
+  for (const cls in LOOKS) LOOKS[cls].forEach((l, i) => { const all = [...new Set([...CHOICE[cls], ...RARE[cls]])], seen = new Set(all.map(wep => { const S = person({ cls, look: i, wep }); sound(S, `${l.name} with ${wep}`); return look(S); })); assert.equal(seen.size, all.length, `${cls} ${l.name}`);
+    assert.equal(look(person({ cls, look: i })), look(person({ cls, look: i, wep: usual(cls) }))); });
+});
+
+test('somebody who turns round stays in the same place, and is shown larger without another outline', () => {
+  const who = { cls: 'fighter' }, a = person(who), b = person(who, { flip: true }); assert.equal(a.width, b.width); for (const [k, c] of a.hi.dots) { const [x, y] = k.split(','); assert.equal(b.hi.dots.get(a.hi.width - 1 - x + ',' + y), c); }
+  for (const k of [2, 3, 4]) { const L = a.large(k); assert.deepEqual([L.width, L.height, L.hi.width], [a.width, a.height, a.hi.width * k]); assert.equal(a.large(k), L, 'it is painted once'); } assert.equal(new Set(person(who, { mode: 'white' }).hi.dots.values()).size, 2);
 });
 
 test('every face is painted to its edges in proper colours, at the size it is shown, and no two are alike', () => {
@@ -62,18 +82,14 @@ test('whatever the party comes across has a face or a picture of its own, painte
   assert.equal(seen.size, own.length); for (const id of Object.keys(EVENTS)) if (!own.includes(id)) assert.ok(!hasScene(id), `${id} would hide a face`);
 });
 
-test('whatever somebody carries is in a hand, and nothing is left behind of what they put down', () => {
-  for (const [k, { cut, at: [x, y] }] of Object.entries(HANDS)) {
-    const R = (PEOPLE[k] || SPR[k]).split('\n').slice(1), near = [-1, 0, 1].flatMap(j => [-1, 0, 1].map(i => R[y + j]?.[x + i]));
-    assert.ok(near.some(c => c === 's' || c === 'S'), `${k}: no hand at ${x},${y}`);
-    // Beyond the hand there is nothing but the weapon, so all of that has to be named in `cut`.
-    R.forEach((r, j) => [...r].forEach((c, i) => { if (i <= x || 'sS.'.includes(c) || k === 'corvin' || k === 'orb') return; assert.ok(cut.some(([a, b, t, u, L]) => i >= a && i <= b && j >= t && j <= u && L.includes(c)), `${k}: ${c} is left at ${i},${j}`); }));
-  }
-});
-
 test('every button picture is thirteen squares across and down, and grease is a dark drop with a pale outline', () => {
   for (const [k, s] of Object.entries(ICON)) { const R = s.split('/'), [w, h] = k === 'move' ? [16, 18] : [13, 13]; assert.equal(R.length, h, k); assert.ok(R.every(r => r.length === w), k); assert.ok([...s].every(c => './'.includes(c) || PAL[c]), k); }
   // The number of steps is written over the lower right of "Move".
   for (const r of ICON.move.split('/').slice(11)) assert.match(r.slice(8), /^\.*$/, 'nothing under the number');
   const R = ICON.grease.split('/'); assert.ok(ICON.grease.split('x').length > 30, 'black oil'); for (const r of R) assert.match(r, /^\.*n(.*n)?\.*$/, 'the outline is closed on both sides');
+});
+
+test('a fine picture is measured in steps of the screen, and painted with twice as many dots', async () => {
+  const { g, fine } = await import('../pixel/draw.js'), c = fine(100, 60), S = person({ cls: 'mage' }); assert.deepEqual([c.width, c.height, c.hi.width, c.hi.height], [100, 60, 200, 120]);
+  g.drawImage(S, 5, 6); assert.equal(main.getContext().last, S.hi, 'the canvas itself reaches the screen');
 });

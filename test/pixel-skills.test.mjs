@@ -7,8 +7,8 @@ import { SEED, ALL, game } from './sim/games.mjs'; import { play } from './pixel
 
 const words = [], over = [];
 const context = c => new Proxy({ canvas: c }, {
-  get: (o, k) => k in o ? o[k] : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'drawImage' ? (s, x, y) => {
-    if (c.main && s.height === 9) { words.push([x, y, s.width]); if (x < 0 || x + s.width > 481) over.push([x, y, s.width]); } } : () => {},
+  get: (o, k) => k in o ? o[k] : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'drawImage' ? (s, x, y, w) => {
+    if (c.main && s.height === 18) { words.push([x, y, w]); if (x < 0 || x + w > 481) over.push([x, y, w]); } } : () => {},
   set: (o, k, v) => { o[k] = v; return true; },
 });
 const canvasLike = main => { const c = { main, width: 0, height: 0, addEventListener() {}, style: {} }, q = context(c); c.getContext = () => q; return c; };

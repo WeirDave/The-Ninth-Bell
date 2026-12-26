@@ -238,3 +238,9 @@ test('a wire is seen from far away once it has been found, and otherwise only fr
   // The light of the torches flickers with the clock, which stands still here.
   assert.equal(differs(null, 6.5), 0); assert.ok(differs({ found: true }, 6.5) > 20); assert.equal(differs({}, 6.5), 0, 'not from six squares away'); assert.ok(differs({}, 10.8) > 20, 'but from close by');
 });
+
+test('the halls are painted with fewer points where all of them would take too long, and with all of them otherwise', () => {
+  const L = small(), wide = () => { K.enterWalk(L, { x: 7.5, y: 14.5, a: 0 }); return K.paint().data.length; };
+  try { K.sharpness(2); const all = wide(); for (let i = 0; i < 300; i++) K.pace(6); assert.equal(wide(), all, 'fast enough'); for (let i = 0; i < 12; i++) K.pace(400); K.sharpness(2); for (let i = 0; i < 12; i++) K.pace(400); for (let i = 0; i < 300; i++) K.pace(6); assert.equal(wide(), all, 'the first pictures do not count');
+    for (let i = 0; i < 300; i++) K.pace(40); assert.equal(wide(), all / 4); } finally { K.sharpness(2); }
+});

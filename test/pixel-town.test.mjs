@@ -23,9 +23,9 @@ function game(cls = 'mage', gold = 1000, seed = SEED) {
 Math.random = rng(SEED);
 const over = [], words = [];
 const context = c => new Proxy({ canvas: c }, {
-  get: (o, k) => k in o ? o[k] : k === 'drawImage' ? (s, x, y) => {
-    if (c.main && s.height === 9) words.push([x, y, s.width]);
-    if (c.main && s.height === 9 && (x < 0 || x + s.width > 481)) over.push([x, y, s.width]);
+  get: (o, k) => k in o ? o[k] : k === 'drawImage' ? (s, x, y, w) => {
+    if (c.main && s.height === 18) words.push([x, y, w]);
+    if (c.main && s.height === 18 && (x < 0 || x + w > 481)) over.push([x, y, w]);
   } : () => {},
   set: (o, k, v) => { o[k] = v; return true; },
 });
@@ -35,6 +35,7 @@ const canvasLike = main => {
 const main = canvasLike(true);
 globalThis.document = { getElementById: () => main, createElement: () => canvasLike(false) };
 globalThis.matchMedia = () => ({ matches: false });
+globalThis.ImageData = class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
 const { ui, wrap, tw, texts } = await import('../pixel/draw.js'), { drawTown, openPlace, inPlace, townKey, drawBehind } = await import('../pixel/town.js'),
   { drawTalk, talkKey, hasFace } = await import('../pixel/talk.js'), { sheet, openSheet, sheetKey, others, forClasses, NUMBERS } = await import('../pixel/character.js');
 function stageOf(S) {

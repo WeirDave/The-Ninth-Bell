@@ -1,6 +1,6 @@
 // The fight on the screen, the pointer and keys, and the clock. The rules are in rules.js; this file only plays back what they report.
 import { drawThrow, drawFirst, READ, FIRST, STAY } from './die.js';
-import { Fight, needOf, ABIL, about, basicOf, aboutBarrel, nameOf, rangeOf, shotsOf, rng, GW, GH } from './rules.js';
+import { Fight, needOf, ABIL, about, basicOf, aboutBarrel, nameOf, rangeOf, shotsOf, GW, GH } from './rules.js';
 import * as Run from './run.js';
 import * as Saga from './saga.js';
 import { newCreate } from './create.js';
@@ -8,83 +8,18 @@ import { newOpening } from './opening.js';
 import { drawSaga, sagaKey } from './campaign.js';
 import { thiefOf } from './thief.js';
 import { enterWalk, walkKey, walkPointer, walkPos, walkStop } from './walk.js';
-import { cv, g, W, H, hex, css, canvas, clamp, CR, DIM, GOLD, RED, BLUE, GREEN, OR, rect, touch, text, tw, mid, right, wrap, panel, sprite, rowsOf, icon, flame, headOf, CX, dress, palOf, worn, ui, inBox, button, card, tray, short, barAt, MOVE_AT } from './draw.js';
+import { cv, g, W, H, clamp, CR, DIM, GOLD, RED, BLUE, GREEN, OR, rect, dot, fine, touch, text, tw, mid, right, wrap, panel, sprite, tall, atRest, icon, flame, headOf, dress, palOf, worn, ui, inBox, button, card, tray, short, barAt, MOVE_AT } from './draw.js';
 import { SHOT } from './art.js';
 import { CLASSES } from './party.js';
 import { sheet, openSheet, sheetKey } from './character.js';
 import { openGrowth, rising } from './growth.js';
 import { SFX, sound, wake } from './sound.js';
 import { drawScreen, drawTitle, settings, tree, opt, keepOpt } from './screens.js';
-import { OX, OY, rise, spot, diamond, survey } from './ground.js';
+import { spot, diamond } from './ground.js';
+import { FINE } from './model.js';
+import { paintRoom, roomKey } from './room.js';
 
-// ---------- the room: drawn once, and again whenever the fires change
-const hAt = (x, y) => { const X = clamp(Math.round(x), 0, GW - 1), Y = clamp(Math.round(y), 0, GH - 1); return F.h[Y][X]; };
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - .47); let lamps = [];
-function light(x, y) { let r = .4, b = .42, c = .6; for (const [lx, ly, R, p, q, s] of lamps) { const d = Math.hypot(x - lx, (y - ly) * 1.7) / R / 1.6; if (d < 1) { const k = (1 - d) ** 1.6; r += p * k; b += q * k; c += s * k; } } const m = Math.min(1, 1.5 / Math.max(r, b, c)), k = BAYER[(y & 3) * 4 + (x & 3)] * .7 + .5; return [Math.floor(r * m * 7 + k) / 7, Math.floor(b * m * 7 + k) / 7, Math.floor(c * m * 7 + k) / 7]; }
-class Buf {
-  constructor(x, y, w, h) { Object.assign(this, { x, y, w, h, d: new ImageData(w, h) }); }
-  px(x, y, c) { x = Math.floor(x) - this.x; y = Math.floor(y) - this.y; if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = (y * this.w + x) * 4, D = this.d.data; D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = 255; }
-  lit(x, y, c, m = 1) { x = Math.floor(x); y = Math.floor(y); if (x < this.x || y < this.y || x >= this.x + this.w || y >= this.y + this.h) return; const l = light(x, y); this.px(x, y, [c[0] * l[0] * m, c[1] * l[1] * m, c[2] * l[2] * m]); }
-  done() { const c = canvas(this.w, this.h); c.getContext('2d').putImageData(this.d, 0, 0); return c; }
-}
-/** Each area has its own stone and its own light. */
-const LOOK = { undercroft: { stone: ['6b6470', '655e6c', '716a74', '605a68'].map(hex), wall: '676070', torch: [.95, .58, .28] }, ossuary: { stone: ['7a7466', '726c60', '80796a', '6a6458'].map(hex), wall: '8a8270', torch: [.62, .74, .5] }, foundry: { stone: ['5c5458', '564e52', '64585a', '4e484e'].map(hex), wall: '6a4a42', torch: [1.1, .5, .18] } };
-let STONE = LOOK.undercroft.stone;
-let room = null; const WALL = 42;
-function drawRoom(props, surf) {
-  const seed = F.seed, B = new Buf(0, 0, W, H), R = rng(seed + 7), wp = (s, u, v) => [s === 'r' ? OX + u : OX - 1 - u, OY + (u >> 1) - v], L = LOOK[F.where] || LOOK.undercroft, ways = (F.ways || [F.door]).map(([x, y]) => x <= 0 ? ['l', y * 16 - 1] : y <= 0 ? ['r', x * 16 - 1] : null).filter(Boolean); STONE = L.stone;
-  const busy = (s, u) => ways.some(q => q[0] === s && Math.abs(u - q[1] - 8) < 22), spots = []; for (const s of ['l', 'r']) for (let u = 18; u < (s === 'l' ? GH : GW) * 16 - 8; u += 27) if (!busy(s, u)) spots.push([s, u, R()]); const torches = spots.filter((p, i) => i % 2 === 0), decor = spots.filter((p, i) => i % 2);
-  lamps = [[W / 2, 215, 95, .4, .32, .34]]; for (const [s, u] of torches) { const [x, y] = wp(s, u, 20); lamps.push([x + (s === 'r' ? -6 : 6), y + 26, 78, ...L.torch]); } for (const k in surf) if (surf[k].k === 'fire') { const [a, b] = k.split(',').map(Number), [x, y] = spot(a, b); lamps.push([x, y, 34, .55, .26, .08]); } { const [x, y] = spot(F.bell.x, F.bell.y, 16); lamps.push([x, y, 34, .4, .15, .7]); }
-  for (const [s, n] of [['l', GH], ['r', GW]]) { const tone = {}, base = hex(L.wall); for (let u = 0; u < n * 16; u++) for (let v = 0; v < WALL; v++) { const row = Math.floor(v / 7), o = (u + (row % 2) * 8), k = row * 99 + (o >> 4); let m = (tone[k] ??= .8 + R() * .28) * (s === 'r' ? .92 : .74); if (v % 7 === 0 || o % 16 === 0) m *= .58; else if (v % 7 === 6) m *= 1.18; if (v >= WALL - 3) m = v === WALL - 1 ? 1.25 : .95; B.lit(...wp(s, u, v), base, m); } }
-  const arch = (s, u0, w, h, sill, deep) => { for (let u = u0 - 3; u < u0 + w + 3; u++) for (let v = sill; v < h + 4; v++) { const q = Math.abs(u - u0 - w / 2 + .5), a = q / (w / 2), b = q / (w / 2 + 3), top = a > 1 ? h : h - 7 + 7 * Math.sqrt(1 - a * a); if (a <= 1 && v < top) B.px(...wp(s, u, v), deep && v < 6 ? [26, 22, 34] : [14, 12, 22]); else if (b <= 1 && v < h - 7 + 10.5 * Math.sqrt(1 - b * b)) B.lit(...wp(s, u, v), hex('8a8088'), Math.floor(v / 5) % 2 ? .8 : 1); } };
-  for (const [s, u] of ways) arch(s, u, 18, 35, 0, 1);
-  decor.forEach(([s, u, r]) => { if (r < .4) { arch(s, u - 5, 11, 27, 12); const [x, y] = wp(s, u, 13); for (const [i, j, c] of [[-3, -5, 0], [-2, -5, 0], [-1, -5, 0], [0, -5, 0], [1, -5, 0], [-3, -4, 0], [-2, -4, 1], [-1, -4, 0], [0, -4, 1], [1, -4, 0], [-3, -3, 0], [-2, -3, 0], [-1, -3, 1], [0, -3, 0], [1, -3, 0], [-2, -2, 0], [-1, -2, 0], [0, -2, 0]]) B.px(x + i, y + j, c ? [24, 18, 28] : hex('c8bc9c')); } else for (let i = 0; i < 12; i++) for (let v = 13 - Math.floor(5.5 - Math.abs(i - 5.5)); v < 36; v++) { const q = Math.abs(i - 5.5), bell = (q < 1 && v >= 28 && v < 31) || (q < 2 && v >= 24 && v < 28) || (q < 3 && v >= 21 && v < 24) || (q < 1 && v === 19); B.lit(...wp(s, u - 6 + i, v), hex(bell || i < 2 || i > 9 ? 'd0a040' : '8a2430'), i % 4 ? 1 : .8); } });
-  for (let s = 0; s < GW + GH; s++) for (let x = 0; x < GW; x++) { const y = s - x; if (y >= 0 && y < GH) tile(B, x, y, F.h[y][x], surf[[x, y]]); }
-  const P = []; for (const k in props) { const [x, y] = k.split(',').map(Number), p = prop(props[k], x, y); if (p) P.push({ ...p, x, y, k: props[k] }); }
-  room = { floor: B.done(), props: P, torches: torches.map(([s, u]) => wp(s, u, 18)), surf, seen: survey(F.h, W, H), veils: {}, key: roomKey(props, surf) };
-}
-const roomKey = (p, s) => Object.keys(p).join('|') + '/' + Object.entries(s).map(([k, v]) => k + v.k).join('|');
-/**
- * What makes a floor look as if it had heights. A platform is only six dots high on the screen (see ground.js), so most of it has to come from light:
- * a pale border along its edges, stairs with treads, and a shadow on the floor at its foot.
- */
-function relief(B, x, y, h, a, b, base) {
-  const at = (X, Y) => F.h[Y]?.[X], near = [[-1, 0], [1, 0], [0, -1], [0, 1]], up = h === 8 && near.find(([i, j]) => at(x + i, y + j) > 8);
-  for (const [i, j] of diamond) {
-    // How far along the square this dot is, from 0 to 1, on each of its two sides.
-    const u = ((i + .5) / 16 + (j - 7.5) / 8) / 2 + .5, v = ((j - 7.5) / 8 - (i + .5) / 16) / 2 + .5; let m = 0;
-    if (up) { const t = (up[0] ? up[0] > 0 ? u : 1 - u : up[1] > 0 ? v : 1 - v) * 3, k = t - Math.floor(t); m = k < .2 ? .4 : k < .42 ? 1.5 : .8 + Math.floor(t) * .14; }
-    for (const [p, q] of near) {
-      const n = at(x + p, y + q), d = p ? p > 0 ? 1 - u : u : q > 0 ? 1 - v : v; if (n === undefined) continue;
-      if (n > h && !up) m = Math.min(m || 1, d < .1 ? .38 : d < .22 ? .56 : d < .34 ? .78 : 1);
-      else if (n < h && h > 8 && d > .1 && d < .19) m = .62; else if (n < h && h > 8 && d <= .1) m = 1.35;
-    }
-    if (m && m !== 1) B.lit(a + i, b + j, base, m);
-  }
-}
-function tile(B, x, y, h, s) {
-  const [a, m] = spot(x, y, h), b = m - 8, r = rng(x * 3100 + y * 77 + F.seed); let base = STONE[Math.floor(r() * 4)]; if (h) base = base.map(v => v + (h > 8 ? 46 : 26)); const split = r() < .35;
-  // The far side of a ledge faces away, so a bright rim is all that shows the drop there.
-  const rim = (X, Y) => { const n = F.h[Y]?.[X] ?? h; return n < h ? h - n > 8 ? 2.1 : 1.65 : 1.16; }, far = [rim(x - 1, y), rim(x, y - 1)];
-  for (const [i, j, w] of diamond) { const q = r(); B.lit(a + i, b + j, base, i < -w + 2 || i >= w - 2 ? (j < 8 ? far[i < 0 ? 0 : 1] : .62) : split && Math.abs(i - (j - 8) * 2) < 2 ? .72 : q < .05 ? .86 : q < .08 ? 1.12 : 1); }
-  relief(B, x, y, h, a, b, base);
-  if (r() < .3) { let X = a - 7 + Math.floor(r() * 12), Y = b + 4 + Math.floor(r() * 6); for (let k = 0; k < 6; k++) { B.lit(X, Y, base, .55); X += r() < .33 ? -1 : 1; Y += r() < .4 ? 1 : 0; } } if (r() < .2) for (let k = 0; k < 14; k++) B.lit(a - 9 + r() * 18, b + 5 + r() * 6, hex('4f6a4a'));
-  if (s?.k === 'grease') for (const [i, j] of diamond) { const q = Math.sin(i * .5 + x * 2) + Math.cos(j * .9 + y); if (q > -.9) B.lit(a + i, b + j, q > 1.1 ? hex('d8e070') : hex('6f7a34'), 1.1); } if (s?.k === 'fire') for (const [i, j] of diamond) if ((i + j * 3) % 5) B.lit(a + i, b + j, hex('3a2018')); 
-  for (const [f, nx, ny] of [['l', x, y + 1], ['r', x + 1, y]]) { const z = rise(h), n = nx < GW && ny < GH ? rise(F.h[ny][nx]) : -9; for (let d = 0; d < z - n; d++) for (let i = 0; i < 16; i++) { let q = f === 'l' ? .3 : .44; if (d === 0) q = f === 'l' ? 1.15 : 1.4; else if (d === 1) q *= .7; else if ((i + x * 5 + y * 3) % 8 === 0) q *= .55; if (n < 0 && d > z) q *= Math.max(.2, 1 - (d - z) / 10); B.lit(f === 'l' ? a - 16 + i : a + i, b + 9 + (f === 'l' ? i >> 1 : (15 - i) >> 1) + d, base, q); } }
-}
-function block(B, x0, y0, x1, y1, h, c, z, m = 1) {
-  const s = (x, y) => [OX + (x - y) * 16, OY + (x + y) * 8 - z - h], A = s(x0, y0), R = s(x1, y0), C = s(x1, y1), L = s(x0, y1); c = hex(c);
-  for (let X = Math.ceil(L[0]); X <= R[0]; X++) { const lo = Math.floor(X < C[0] ? L[1] + (X - L[0]) / 2 : C[1] - (X - C[0]) / 2), hi = Math.ceil(X < A[0] ? L[1] - (X - L[0]) / 2 : A[1] + (X - A[0]) / 2); for (let Y = hi; Y <= lo; Y++) B.lit(X, Y, c, (Y >= lo - 1 || Y <= hi ? 1.4 : 1.15) * m); for (let k = 1; k <= h; k++) B.lit(X, lo + k, c, (X < C[0] ? .6 : .82) * (k === 2 ? .75 : k >= h - 1 ? .7 : X % 9 === 0 && k > 2 ? .75 : 1) * m); }
-}
-function prop(k, x, y) {
-  const h = rise(F.h[y][x]), [a, b] = spot(x, y, F.h[y][x]), B = new Buf(a - 36, b - 62, 72, 90);
-  if (k === 'pillar') { block(B, x + .14, y + .14, x + .86, y + .86, 5, '7c7480', h); for (let i = -7; i <= 7; i++) { const s = .55 + .65 * Math.sin((i + 7) / 14 * 2.83 + .1); for (let v = 5; v < 44; v++) B.lit(a + i, b + Math.round(2.5 * Math.sqrt(1 - (i / 8) ** 2)) - v, hex('847c88'), s * (i === -4 || i === 0 || i === 4 ? .72 : 1) * (v === 24 ? .6 : 1)); } block(B, x + .1, y + .1, x + .9, y + .9, 6, '8c8490', h + 42); }
-  else if (k === 'tombx' || k === 'tomby') { const w = k === 'tombx' ? 2 : 1, d = 3 - w; block(B, x + .12, y + .12, x + w - .12, y + d - .12, 9, '8a8078', h); block(B, x + .04, y + .04, x + w - .04, y + d - .04, 3, 'a89c8c', h + 9); const [p, q] = [a + (w - 1) * 8 - (d - 1) * 8, b + 4 - 12]; const n = w > 1 ? 1 : -1; for (let i = -7; i < 8; i++) B.lit(p + i, q + n * i / 2, hex('5c5450')); for (let i = -3; i < 4; i++) B.lit(p + i - n * 3, q - n * i / 2 - 1.5, hex('5c5450')); return { c: B.done(), px: B.x, py: B.y, sort: x + y + .6 }; }
-  else if (k === 'tomb2') return null;
-  else if (k === 'barrel') { for (let v = 0; v < 15; v++) { const w = v > 3 && v < 12 ? 6 : 5; for (let i = -w; i <= w; i++) { const hoop = v === 4 || v === 11; B.lit(a + i, b + 3 - v + Math.round(1.8 * Math.sqrt(1 - (i / (w + 1)) ** 2)), hex(hoop ? 'c83a2a' : '8a5a34'), (.6 + .6 * Math.sin((i + w) / (2 * w) * 3)) * (i % 4 === 0 && !hoop ? .75 : 1)); } } for (let i = -5; i < 6; i++) for (let j = -2; j < 3; j++) if ((i / 5.5) ** 2 + (j / 2.4) ** 2 <= 1) B.lit(a + i, b - 12 + j, hex(Math.abs(i) < 3 && Math.abs(j) < 2 ? '4a2e1c' : 'a87444')); }
-  else return { bell: 1, sort: x + y };
-  return { c: B.done(), px: B.x, py: B.y, sort: x + y };
-}
+let room = null; const hAt = (x, y) => { const X = clamp(Math.round(x), 0, GW - 1), Y = clamp(Math.round(y), 0, GH - 1); return F.h[Y][X]; };
 
 // ---------- playback
 let F = null, V = {}, now = 0, busy = false, parts = [], floats = [], shots = [], auras = [], shake = 0, banner = null, snap = null, zap = null, tweens = [], fast = 1;
@@ -94,7 +29,7 @@ let thrown = [], opened = null;
 let S = null, R = null, old = false, making = false, title = true, sel = null, ab = null, hover = null, armed = '', preview = null; const now_ = () => old ? R : S, inFight = () => !title && !making && now_()?.stage === 'fight' && !sheet.id && F;
 const tween = (ms, f) => new Promise(ok => tweens.push({ t: 0, ms: ms / fast / [1, 1.6, 2.5][opt.speed], f, ok })), wait = ms => tween(ms, () => {});
 const heightOf = v => v.h ?? hAt(v.x, v.y), foot = v => { const [x, y] = spot(v.x, v.y, heightOf(v)); return [x + (v.dx || 0), y + (v.dy || 0)]; };
-function sync(s) { snap = s; for (const u of s.units) { const v = V[u.id] ||= { x: u.x, y: u.y, flip: false, fade: u.dead ? 0 : 1, born: now }; v.u = u; if (!v.moving) { v.x = u.x; v.y = u.y; } } if (room?.key !== roomKey(s.props, s.surf)) drawRoom(s.props, s.surf); }
+function sync(s) { snap = s; for (const u of s.units) { const v = V[u.id] ||= { x: u.x, y: u.y, flip: false, fade: u.dead ? 0 : 1, born: now }; v.u = u; if (!v.moving) { v.x = u.x; v.y = u.y; } } if (room?.key !== roomKey(s.props, s.surf)) room = paintRoom(F, s.props, s.surf); }
 const face = (v, x, y) => { const d = (x - v.x) - (y - v.y); if (d) v.flip = v.u.side === 'hero' ? d < 0 : d > 0; };
 const say = (v, s, c) => { const same = floats.filter(f => f.v === v && now - f.t < 300).length; floats.push({ v, s: String(s), c, t: now + same * 230 }); };
 const spray = (x, y, n, cols, o = {}) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, p = Math.random() * (o.v || 40); parts.push({ x, y, vx: Math.cos(a) * p, vy: Math.sin(a) * p * .6 - (o.up || 0), g: o.g ?? 90, life: (o.life || .5) * (.5 + Math.random() * .6), t: 0, c: cols[Math.floor(Math.random() * cols.length)], s: Math.random() < .3 ? 2 : 1 }); } };
@@ -223,41 +158,48 @@ const choose = (k, atOnce = false) => { if (busy || !sel) return; const why = F.
 const pickHero = h => { if (!h.down) { sel = h; ab = null; armed = ''; SFX.tick(); } };
 
 // ---------- drawing a fight
-const edge = (x, y, h, side, c) => { const [a, m] = spot(x, y, h), b = m - 8; for (let i = 0; i < 8; i++) { const [X, Y] = side === 0 ? [a + i * 2, b + i] : side === 1 ? [a + 14 - i * 2, b + 8 + i] : side === 2 ? [a - 16 + i * 2, b + 8 + i] : [a - 2 - i * 2, b + i]; if (room.seen.shows(x, y, X, Y)) rect(X, Y, 2, 1, c); } };
+const edge = (x, y, h, side, c) => {
+  const [a, m] = spot(x, y, h), b = m - 8; for (let i = 0; i < 16; i++) {
+    const [X, Y, d] = side === 0 ? [a + i, b + i / 2, 1] : side === 1 ? [a + 15 - i, b + 8 + i / 2, -1] : side === 2 ? [a - 16 + i, b + 8 + i / 2, -1] : [a - 1 - i, b + i / 2, 1];
+    if (room.seen.shows(x, y, X, Y)) { dot(X, Y, 1, .5, c); dot(X, Y + d * .5, 1, .5, c, .55); }
+  }
+};
 /** The colour over one square, without the part of it that a ledge in front covers. */
 function veil(c, x, y, a, b) {
-  const k = [c, x, y].join(); if (room.veils[k]) return room.veils[k]; const q = room.veils[k] = canvas(32, 16), z = q.getContext('2d'); z.fillStyle = c;
-  for (const [i, j] of diamond) if (room.seen.shows(x, y, a + i, b + j)) { z.globalAlpha = (i >> 1) + j & 1 ? .4 : .2; z.fillRect(i + 16, j, 1, 1); } return q;
+  const k = [c, x, y].join(); if (room.veils[k]) return room.veils[k]; const q = room.veils[k] = fine(32, 16), z = q.getContext('2d'); z.fillStyle = c;
+  for (const [i, j] of diamond) if (room.seen.shows(x, y, a + i, b + j)) for (const [p, q, a] of [[0, 0, .36], [.5, 0, .24], [0, .5, .24], [.5, .5, .36]]) { z.globalAlpha = a; z.fillRect(i + 16 + p, j + q, .5, .5); } return q;
 }
 function area(L, c, line) { const S = new Set(L.map(p => p.join())); for (const [x, y] of L) { const h = F.h[y][x], [a, m] = spot(x, y, h); g.drawImage(veil(c, x, y, a, m - 8), a - 16, m - 8); for (const [s, X, Y] of [[0, x, y - 1], [1, x + 1, y], [2, x, y + 1], [3, x - 1, y]]) if (!S.has([X, Y].join())) edge(x, y, h, s, line); } }
-const FACES = { hero: BLUE, foe: RED };
 function shieldAt(x, y, full, c = '#9fd0ff') { rect(x - 1, y - 1, 7, 7, '#0c0912'); ['11111', '11111', '11111', '01110', '00100'].forEach((r, j) => [...r].forEach((q, i) => { if (q === '1') rect(x + i, y + j, 1, 1, full || i < 3 ? c : '#34425c'); })); }
 function drawUnit(v) {
   const u = v.u, [x, y] = foot(v), f = v.fade; if (u.dead && f <= 0) return; const sl = sel && u.id === sel.id && !busy, col = u.side === 'foe' ? RED : sl ? GOLD : BLUE, spent = u.side === 'hero' && done(F.unit(u.id) || u) && F.side === 'hero' && !sl;
-  g.globalAlpha = f * .5; g.fillStyle = '#0a080e'; g.beginPath(); for (let j = -5; j <= 5; j++) { const w = Math.round(11 * Math.sqrt(1 - (j / 5.4) ** 2)); g.fillRect(x - w, y + j - (v.dy || 0), w * 2 + 1, 1); } g.globalAlpha = f * (spent ? .45 : 1); g.fillStyle = col; let pw = 0; for (let j = -5; j <= 5; j++) { const w = Math.round(11 * Math.sqrt(1 - (j / 5.4) ** 2)), n = Math.round(11 * Math.sqrt(Math.max(0, 1 - ((Math.abs(j) + 1) / 5.4) ** 2))), k = Math.max(1, w - n); g.fillRect(x - w, y + j - (v.dy || 0), k, 1); g.fillRect(x + w + 1 - k, y + j - (v.dy || 0), k, 1); pw = w; } g.globalAlpha = 1;
-  const pal = u.side === 'hero' ? palOf(u.kind) : '', S = sprite(u.kind, pal, v.flip, now - (v.flash ?? -999) < 90 ? 'white' : ''), cx = v.flip ? S.width - 2 - (CX[u.kind] || 8) : CX[u.kind] || 8, bx = x - cx - 1, bot = y + 4;
+  // The shadow and the ring on the floor.
+  const low = y - (v.dy || 0), half = (j, r) => Math.round(r * 2 * Math.sqrt(Math.max(0, 1 - (j / (r * .49)) ** 2))) / 2;
+  for (let j = -5; j < 5.5; j += .5) { const w = half(j, 11); dot(x - w, low + j, w * 2 + .5, .5, '#0a080e', f * .5); }
+  for (let j = -5.5; j <= 5.5; j += .5) { const w = half(j, 11.5), n = Math.min(w - .5, half(Math.abs(j) + .5, 10.5)); if (w <= 0) continue; const k = Math.max(1, w - Math.max(0, n)); dot(x - w, low + j, k, .5, col, f * (spent ? .45 : 1)); dot(x + w + .5 - k, low + j, k, .5, col, f * (spent ? .45 : 1)); }
+  const pal = u.side === 'hero' ? palOf(u.kind) : '', S = sprite(u.kind, pal, v.flip, now - (v.flash ?? -999) < 90 ? 'white' : ''), bx = x - S.width / 2, bot = y + 4, at = n => Math.round(n * 2) / 2;
   if (u.down) { g.save(); g.globalAlpha = .9; g.translate(x + 11, y - 6); g.rotate(Math.PI / 2); g.drawImage(S, 0, 0); g.restore(); return; }
-  const T = u.tags, still = T.includes('Asleep') || T.includes('Paralysed') || T.includes('Fallen'), bob = !still && !v.moving && Math.floor(now / 520 + u.id * .37) % 2 ? 1 : 0, cut = 13; g.globalAlpha = f * (T.includes('Hidden') ? .45 : 1);
-  if (u.images) for (let i = 0; i < u.images; i++) { g.globalAlpha = .4; g.drawImage(S, Math.round(bx + Math.sin(now / 500 + i * 2.1) * 11), Math.round(bot - S.height + Math.cos(now / 500 + i * 2.1) * 3)); g.globalAlpha = 1; }
-  g.drawImage(S, 0, cut, S.width, S.height - cut, Math.round(bx), Math.round(bot - S.height + cut), S.width, S.height - cut); g.drawImage(S, 0, 0, S.width, cut, Math.round(bx), Math.round(bot - S.height + bob), S.width, cut); g.globalAlpha = 1;
+  const T = u.tags, still = T.includes('Asleep') || T.includes('Paralysed') || T.includes('Fallen'), bob = !still && !v.moving && Math.floor(now / 520 + u.id * .37) % 2 ? .5 : 0, cut = S.neck; g.globalAlpha = f * (T.includes('Hidden') ? .45 : 1);
+  if (u.images) for (let i = 0; i < u.images; i++) { g.globalAlpha = .4; g.drawImage(S, at(bx + Math.sin(now / 500 + i * 2.1) * 11), at(bot - S.height + Math.cos(now / 500 + i * 2.1) * 3)); g.globalAlpha = 1; }
+  g.drawImage(S, 0, cut, S.width, S.height - cut, at(bx), at(bot - S.height + cut), S.width, S.height - cut); g.drawImage(S, 0, 0, S.width, cut, at(bx), at(bot - S.height + bob), S.width, cut); g.globalAlpha = 1;
   if (T.includes('Asleep')) text(x + 6, y - 28 - Math.floor(now / 400) % 4, 'z', '#c8b8ff');
 }
 function drawBars(v, F2) {
-  const u = v.u; if (u.dead || u.down || v.fade < 1) return; const [x, y] = foot(v), t = y - rowsOf(u.kind).length - 2, w = 18; rect(x - w / 2 - 1, t - 1, w + 2, 4, '#0c0912'); rect(x - w / 2, t, w, 2, '#3a2a34'); const h = F2?.hits.find(q => q.id === u.id), hp = Math.max(1, Math.round(w * u.hp / u.max)); rect(x - w / 2, t, hp, 2, u.side === 'foe' ? '#e85050' : GREEN);
+  const u = v.u; if (u.dead || u.down || v.fade < 1) return; const [x, y] = foot(v), t = y - tall(u.kind) - 2, w = 18; rect(x - w / 2 - 1, t - 1, w + 2, 4, '#0c0912'); rect(x - w / 2, t, w, 2, '#3a2a34'); const h = F2?.hits.find(q => q.id === u.id), hp = Math.max(1, Math.round(w * u.hp / u.max)); rect(x - w / 2, t, hp, 2, u.side === 'foe' ? '#e85050' : GREEN);
   if (h?.lo && Math.floor(now / 220) % 2) { const n = Math.min(u.hp, h.avg ?? (h.lo + h.hi) / 2), a = Math.round(w * (u.hp - n) / u.max); rect(x - w / 2 + a, t, hp - a, 2, '#fff'); } const s = F.shelter(u.x, u.y); if (s && u.side === 'hero') shieldAt(x - w / 2 - 9, t - 2, s === 2);
   const tag = u.tags.find(q => q !== 'Blessed'); if (tag && !h && !busy) mid(x, t - 10, tag, u.side === 'foe' ? '#ffb0a0' : '#dfe6f4');
 }
 /** A barrel on its side. The planks and the dark lines between them pass over it as it turns. */
 function drawCask({ x, y, turn }) {
-  for (let j = 0; j < 11; j++) for (let i = -8; i <= 8; i++) {
-    if (Math.abs(j - 5) > (Math.abs(i) > 6 ? 4 : 5)) continue; const hoop = Math.abs(i) === 5, rim = j === 0 || j === 10 || Math.abs(i) === 8, gap = (j + Math.floor(turn * 9)) % 4 === 0;
-    rect(x + i, y - 7 + j, 1, 1, rim ? '#2a1812' : hoop ? j < 4 ? '#c83a2a' : '#7a2420' : gap ? '#4a2e1c' : j < 4 ? '#a87444' : j < 7 ? '#8a5a34' : '#5c3a28');
+  for (let j = 0; j < 22; j++) for (let i = -16; i <= 16; i++) {
+    const r = Math.abs(i) > 13 ? 8.6 : 10, d = Math.abs(j - 10.5); if (d > r) continue; const hoop = Math.abs(i) > 8 && Math.abs(i) < 12, rim = d > r - 1 || Math.abs(i) === 16, gap = (j + Math.floor(turn * 18)) % 7, l = j < 5 ? 0 : j < 9 ? 1 : j < 14 ? 2 : 3;
+    dot(x + i / 2, y - 7 + j / 2, .5, .5, rim ? '#140c12' : hoop ? ['#e8644c', '#c83a2a', '#9a2c24', '#641c20'][l] : gap === 0 ? '#4a2e1c' : gap === 1 && l < 2 ? '#d09a60' : ['#b47c48', '#a06a3c', '#7c4e2e', '#543422'][l]);
   }
 }
 function chip(x, y, s, bg) { const w = tw(s) + 6; x = Math.round(x - w / 2); rect(x - 1, y - 1, w + 2, 11, '#0c0912'); rect(x, y, w, 9, bg); text(x + 3, y + 1, s, '#fff4d0', false); }
 function drawFight(dt) {
   const s = snap, P = preview; g.save(); if (shake > .3) { g.translate(Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake * .6)); shake *= Math.exp(-dt * 9); }
-  g.drawImage(room.floor, 0, 0); for (const [i, [x, y]] of room.torches.entries()) { const f = Math.floor(now / 110 + i * 3) % 4; g.globalAlpha = .07 + .02 * (f % 3); g.fillStyle = '#ffb050'; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill(); g.globalAlpha = 1; rect(x - 1, y, 3, 6, '#5a3a22'); rect(x - 2, y - 1, 5, 2, '#8a8490'); flame(g, x, y - 1, f > 1, 1 + f % 2); }
+  g.drawImage(room.floor, 0, 0); for (const [i, [x, y]] of room.torches.entries()) { const f = Math.floor(now / 110 + i * 3) % 4; g.globalAlpha = .07 + .02 * (f % 3); g.fillStyle = '#ffb050'; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill(); g.globalAlpha = 1; flame(g, x, y - .5, f > 1, 1 + f % 2); }
   if (s.doom) area(s.doom, Math.floor(now / 260) % 2 ? '#a050ff' : '#7030d0', '#d8a0ff'); const ready = !busy && F.side === 'hero' && !F.over;
   if (ready && sel && !sel.down) {
     if (!ab && sel.left >= 1 && !sel.stuck && !sel.held) { const R = F.reach(sel), L = Object.keys(R.D).map(k => k.split(',').map(Number)).filter(([x, y]) => R.ok(x, y)); if (L.length > 1) area(L, '#3a7ad0', '#4f94e0'); }
@@ -268,7 +210,7 @@ function drawFight(dt) {
     if (P?.walk?.length) { let q = [sel.x, sel.y]; for (const p of P.walk) { const [a, b] = spot(...q, F.h[q[1]][q[0]]), [c, d] = spot(...p, F.h[p[1]][p[0]]); for (let i = 0; i < 4; i++) { const k = (i + (now / 160) % 1) / 4; rect(a + (c - a) * k - 1, b + (d - b) * k - 1, 3, 3, '#0c0912'); rect(a + (c - a) * k, b + (d - b) * k, 1, 1, '#fff'); } q = p; } const e = P.walk.at(-1); area([e], '#9fd0ff', '#fff'); }
   }
   const things = []; for (const p of room.props) things.push([p.sort, () => {
-    if (p.bell) { const [x, y] = spot(p.x, p.y, 16), S = sprite(p.k), k = s.seal; if (p.k === 'chest') { g.drawImage(S, x - 9, y - S.height + 6); return; } g.drawImage(S, x - 9, y - S.height + 7); const q = .5 + .5 * Math.sin(now / 300); g.globalAlpha = .1 + .12 * q; g.fillStyle = '#a060f0'; g.beginPath(); g.arc(x, y - 4, 13, 0, 7); g.fill(); g.globalAlpha = 1; if (F.goal === 'seal') for (let i = 0; i < 3; i++) { rect(x - 8 + i * 6, y - 18, 4, 4, '#0c0912'); rect(x - 7 + i * 6, y - 17, 2, 2, i < k ? '#d0a0ff' : '#3a3048'); } return; }
+    if (p.bell) { const [x, y] = spot(p.x, p.y, 16), S = sprite(p.k), k = s.seal; if (p.k === 'chest') { g.drawImage(S, x - S.width / 2, y - S.height + 6); return; } g.drawImage(S, x - S.width / 2, y - S.height + 7); const q = .5 + .5 * Math.sin(now / 300); g.globalAlpha = .1 + .12 * q; g.fillStyle = '#a060f0'; g.beginPath(); g.arc(x, y - 4, 13, 0, 7); g.fill(); g.globalAlpha = 1; if (F.goal === 'seal') for (let i = 0; i < 3; i++) { rect(x - 8 + i * 6, y - 18, 4, 4, '#0c0912'); rect(x - 7 + i * 6, y - 17, 2, 2, i < k ? '#d0a0ff' : '#3a3048'); } return; }
     const hid = Object.values(V).some(v => !v.u.dead && v.x + v.y < p.sort && v.x + v.y > p.sort - 5 && Math.abs((v.x - v.y) - (p.x - p.y)) < 1.2 && p.k === 'pillar'); g.globalAlpha = hid ? .42 : 1; g.drawImage(p.c, p.px, p.py); g.globalAlpha = 1;
   }]);
   for (const v of Object.values(V)) things.push([v.x + v.y + .1, () => drawUnit(v)]); for (const q of shots) if (q.kind === 'barrel') things.push([q.sort + .05, () => drawCask(q)]);
@@ -280,16 +222,16 @@ function drawFight(dt) {
   for (const p of parts) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; rect(p.x, p.y, p.s, p.s, p.c, clamp(2 - p.t / p.life * 2, 0, 1)); } parts = parts.filter(p => p.t < p.life);
   if (ready && P?.D?.ok && P.D.tiles.length && ['tile'].includes(ABIL[P.ab].t)) { const [ax, ay] = foot(V[sel.id]), [bx, by] = spot(P.x, P.y, F.h[P.y][P.x]); for (let k = 0; k < 40; k++) if ((k + Math.floor(now / 70)) % 4 < 2) { const q = k / 40, X = ax + (bx - ax) * q, Y = ay - 14 + (by - ay + 14) * q - Math.sin(q * 3.14) * 40; rect(X - 1, Y - 1, 4, 4, '#280e0a'); rect(X, Y, 2, 2, '#fff0a0'); } }
   const D = ready && P?.D?.ok ? P.D : null, L = Object.values(V).sort((a, b) => a.x + a.y - b.x - b.y); for (const v of L) drawBars(v, D);
-  if (D) for (const h of D.hits) { const v = V[h.id]; if (!v || h.p === undefined) continue; const [x, y] = foot(v); chip(x, y - rowsOf(v.u.kind).length - 14, h.ally ? 'ALLY!' : h.p + '%', h.ally ? '#c01838' : '#b8481c'); }
+  if (D) for (const h of D.hits) { const v = V[h.id]; if (!v || h.p === undefined) continue; const [x, y] = foot(v); chip(x, y - tall(v.u.kind) - 14, h.ally ? 'ALLY!' : h.p + '%', h.ally ? '#c01838' : '#b8481c'); }
   if (ready && P?.walk?.length) { const [x, y] = P.walk.at(-1), c = F.shelter(x, y); if (c) { const [a, b] = spot(x, y, F.h[y][x]); shieldAt(a - 2, b - 14, c === 2); } }
-  for (const f of floats) { const k = (now - f.t) / 1100; if (k < 0 || k > 1) continue; const [x, y] = foot(f.v); g.globalAlpha = 1; mid(x, y - 34 - k * 14, f.s, f.c); } floats = floats.filter(f => now - f.t < 1100);
-  thrown = thrown.filter(q => q.left || now - q.at < READ); for (const q of thrown) { const [x, y] = foot(q.v); drawThrow(q.R, x, y - rowsOf(q.v.u.kind).length - 22, q.left, now - q.at, q.v.u.side === 'foe'); }
+  for (const f of floats) { const k = (now - f.t) / 1100; if (k < 0 || k > 1) continue; const [x, y] = foot(f.v); g.globalAlpha = 1; mid(x, y - tall(f.v.u.kind) - 12 - k * 14, f.s, f.c); } floats = floats.filter(f => now - f.t < 1100);
+  thrown = thrown.filter(q => q.left || now - q.at < READ); for (const q of thrown) { const [x, y] = foot(q.v); drawThrow(q.R, x, y - tall(q.v.u.kind) - 22, q.left, now - q.at, q.v.u.side === 'foe'); }
   g.restore(); drawHud(ready, P); if (opened) drawFirst(opened.e, opened.t);
 }
 function drawHud(ready, P) {
   const s = snap, tip = ui.tip; text(8, 6, `Round ${s.round}`); text(8, 17, old ? Run.STOPS[Run.here(R).k].n : Saga.roomOf(S).name, DIM); const m = inBox({ x: 4, y: 26, w: 40, h: 14 }); text(8, 29, 'Menu', m ? GOLD : '#7a6c80'); button(4, 26, 40, 14, game.menu);
   const left = s.units.filter(u => u.side === 'foe' && !u.dead).length; right(W - 8, 6, F.goal === 'seal' ? s.seal ? `Break the seal: ${s.seal} left` : `Still standing: ${left}` : F.goal === 'slay' ? `Still standing: ${left}` : `${bossName()} must fall`); right(W - 8, 17, F.goal === 'slay' ? 'Everybody here must fall' : !s.seal ? 'The seal is broken' : s.toll > 1 ? `Bell tolls in ${s.toll} rounds` : 'Bell tolls this round', OR); if (s.doom) right(W - 8, 28, 'The marked floor will burst', '#d8a0ff');
-  const foes = s.units.filter(u => u.side === 'foe' && !u.dead), w0 = 20; let X = W / 2 - foes.length * 11; for (const u of foes) { const on = hover && F.at(...hover)?.id === u.id; panel(X, 2, w0, 18, on ? GOLD : RED, '#2c263a'); headOf(u.kind, X + 1, 4, '', 13); rect(X + 2, 21, 16, 2, '#3a2a34'); rect(X + 2, 21, Math.max(1, Math.round(16 * u.hp / u.max)), 2, '#e85050'); button(X, 0, 20, 22, null, { foe: u.id }); X += 22; }
+  const foes = s.units.filter(u => u.side === 'foe' && !u.dead), w0 = 20; let X = W / 2 - foes.length * 11; for (const u of foes) { const on = hover && F.at(...hover)?.id === u.id; panel(X, 2, w0, 18, on ? GOLD : RED, '#2c263a'); headOf(u.kind, X, 4, '', 13); rect(X + 2, 21, 16, 2, '#3a2a34'); rect(X + 2, 21, Math.max(1, Math.round(16 * u.hp / u.max)), 2, '#e85050'); button(X, 0, 20, 22, null, { foe: u.id }); X += 22; }
   // Who or what is under the pointer, on the left; what the order would do, on the right.
   const at = tip?.foe ? F.unit(tip.foe) : tip?.hero !== undefined ? F.unit(tip.hero) : hover && F.at(...hover); if (at && !tip?.ab) { const hero = at.side === 'hero'; panel(4, 158, 114, 47, hero ? BLUE : RED); text(10, 163, short(at.name, 98 - tw(`${at.hp}/${at.max}`))); right(112, 163, `${at.hp}/${at.max}`, hero ? GREEN : '#ff9a8a'); const N = F.tags(at); text(10, 174, N[0] || (hero ? `Moves ${at.mv}` : at.undead ? 'Undead' : 'Living'), N[0] ? OR : DIM); if (!hero) { right(112, 174, `Moves ${at.mv}`, DIM); text(10, 184, at.range ? 'Shoots' : 'Strikes', DIM); right(112, 184, `${at.dmg[0] + at.dmg[2]} to ${at.dmg[0] * at.dmg[1] + at.dmg[2]}`); text(10, 194, at.para ? 'Its touch paralyses' : `Saves ${at.sv}%`, DIM); } else { if (tip?.hero !== undefined && !old) text(10, 184, `${touch ? 'Tap' : 'Click'} ${at.id === sel?.id || at.down ? 'to read more' : 'to choose'}`, OR); else text(10, 184, F.shelter(at.x, at.y) === 2 ? 'Beside full cover' : F.shelter(at.x, at.y) ? 'Beside half cover' : 'In the open', DIM); text(10, 194, F.surf[[at.x, at.y]]?.k === 'fire' ? 'Standing in fire!' : at.down ? 'Down' : '', OR); if (!at.down && F.surf[[at.x, at.y]]?.k !== 'fire' && at.cls) text(10, 194, short(CLASSES[at.cls].name, 102), DIM); } }
   if (sel && !F.over) { const L = waiting(), n = F.up.length - L.length; panel(4, 208, 114, 17, ready ? '#a88654' : '#5c4a46'); const c = x => ready ? inBox({ x, y: 208, w: 18, h: 17 }) ? GOLD : CR : DIM; for (let i = 0; i < 4; i++) { rect(9 + i, 216 - i, 1, 1 + i * 2, c(4)); rect(112 - i, 216 - i, 1, 1 + i * 2, c(100)); } mid(61, 213, ready ? [done(sel) ? `${sel.name}: done` : `${sel.name}: ${n + 1} of ${F.up.length}`, sel.name].find(q => tw(q) <= 76) || short(sel.name, 76) : 'Wait', ready ? done(sel) ? DIM : GOLD : DIM); if (ready) { button(4, 208, 18, 17, () => turnTo(-1)); button(100, 208, 18, 17, () => turnTo(1)); } }
@@ -337,12 +279,14 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; wake(); const k = e.key.toLowerCase(); if (sheet.id && k !== 'm') { if (sheetKey(game, k)) e.preventDefault(); return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); return; } if (k === 'm') { sound.mute = opt.mute = !opt.mute; keepOpt(); } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { if (k === 'escape') settings(false); return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab) ab = null; else game.menu(); } if (busy) return;
   if (k === 'tab' || k === 'arrowright' || k === 'arrowdown') { e.preventDefault(); turnTo(1); } if (k === 'arrowleft' || k === 'arrowup') { e.preventDefault(); turnTo(-1); } const at = sel ? barAt(sel.bar.length, sel.top).findIndex(b => b.key === k) : -1; if (at >= 0) { finger = false; choose(sel.bar[at]); } if (k === MOVE_AT.key) walkMode();
 });
-function fit() { const d = devicePixelRatio || 1, k = Math.min(innerWidth / W, innerHeight / H) * d, z = (k >= 2 ? Math.floor(k * 2) / 2 : k) / d; cv.style.width = W * z + 'px'; cv.style.height = H * z + 'px'; } addEventListener('resize', fit); fit();
+/** Every dot of the picture covers a whole number of dots of the screen where that nearly fills the window. Anywhere else dots of uneven size would show, so the picture is made larger smoothly. */
+export const sizeOf = (w, h, d) => { const k = Math.min(w / W, h / H) * d / FINE, n = Math.floor(k), whole = n > 0 && n / k > .92; return { k: (whole ? n : k) * FINE / d, whole }; };
+function fit() { const { k, whole } = sizeOf(innerWidth, innerHeight, devicePixelRatio || 1); cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px'; cv.style.imageRendering = whole ? 'pixelated' : 'auto'; } addEventListener('resize', fit); fit();
 let last = performance.now(); function frame(t) {
   // Asked for first: an error while drawing one frame must not stop the ones after it, or the fight would hang.
   requestAnimationFrame(frame);
   // The first frame can be older than the moment it was asked for. A frame that failed must not leave its shift or its scale to the next.
-  const dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t; g.setTransform(1, 0, 0, 1, 0, 0); now += dt * 1000; for (const w of [...tweens]) { w.t += dt * 1000; const k = Math.min(1, w.t / w.ms); w.f(k); if (k >= 1) { tweens.splice(tweens.indexOf(w), 1); w.ok(); } }
+  const dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t; atRest(); now += dt * 1000; for (const w of [...tweens]) { w.t += dt * 1000; const k = Math.min(1, w.t / w.ms); w.f(k); if (k >= 1) { tweens.splice(tweens.indexOf(w), 1); w.ok(); } }
   ui.now = now; look(); ui.hot = []; g.clearRect(0, 0, W, H); rect(0, 0, W, H, '#09080e'); if (inFight()) drawFight(dt); else if (title) drawTitle(game); else if (old) drawScreen(game); else drawSaga(game, dt);
 }
 requestAnimationFrame(frame);

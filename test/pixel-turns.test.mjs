@@ -50,3 +50,8 @@ test('a click on a barrel walks up to it and kicks it, and ends the turn like an
   await begin(); B.F.props['3,4'] = 'barrel'; await pick('wren'); const w = who('wren'); w.y = 4; for (const h of B.F.heroes) if (h !== w && h.y === 4) h.y = 8; await frame(2);
   await tile(3, 4); assert.ok(!B.F.props['3,4'], 'the barrel is gone'); assert.ok(who('wren').acted); assert.ok(Object.values(B.F.surf).some(s => s.k === 'grease')); assert.equal(B.F.round, 1);
 });
+
+test('the picture fills the window, and its dots are only kept square where they all have the same size', async () => {
+  const { sizeOf } = await import('../pixel/view.js'); assert.deepEqual(sizeOf(1920, 1080, 1), { k: 4, whole: true }); assert.deepEqual(sizeOf(1000, 700, 1), { k: 2, whole: true }); assert.deepEqual(sizeOf(1680, 945, 1), { k: 3.5, whole: false });
+  for (const [w, h, d] of [[812, 375, 3], [1366, 640, 1], [300, 200, 1], [2560, 1300, 1.5]]) { const { k, whole } = sizeOf(w, h, d); assert.ok(480 * k <= w + 1e-9 && 270 * k <= h + 1e-9); if (whole) assert.ok(Number.isInteger(+(k * d / 2).toFixed(9))); else assert.ok(Math.abs(480 * k - w) < 1e-6 || Math.abs(270 * k - h) < 1e-6); }
+});
