@@ -11,6 +11,8 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 - **P3 — Something that lasts between games.** At present only the number of games begun and finished is kept.
 - **P3 — Companions with stories of their own.** People for hire have a line about themselves and short remarks on the way, but no quests.
 
+- **P3 — A test of character creation failed once, with dice nobody wrote down.** "The page of every class, alone or with another" in `test/pixel-town.test.mjs` uses `Math.random`, and failed in one run on 2026-12-25. It passed with 420 fixed series of dice. Give the test its dice from `SEED`, so that a failure can be repeated.
+
 ## Both versions
 
 - **P2 — A start file for macOS.** The other projects have a double-click start file for Windows and one for macOS. This one has only `Play The Ninth Bell.bat`. Add `Play The Ninth Bell.command` (LF line endings, executable, full screen, its own browser profile) and one for the 3D version, include them in the release ZIP in `.github/workflows/release.yml`, and describe them in the README. They need a try on a Mac.
