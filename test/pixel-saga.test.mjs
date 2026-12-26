@@ -1,57 +1,11 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Fight, ABIL, GEAR, KIT, SPELLBOOK } from '../pixel/rules.js';
 import * as Saga from '../pixel/saga.js';
-import * as Market from '../pixel/market.js';
-import { makeMember, rollFor, CLASSES, RACES, wears } from '../pixel/party.js';
-import { PAIRS, isPair, partsOf, isA } from '../pixel/classes.js';
-import { optionsOf, talkOf, endingOf, ENDINGS } from '../pixel/story.js';
+import { wears } from '../pixel/party.js';
+import { PAIRS, isPair, partsOf } from '../pixel/classes.js';
 import { TREE } from '../pixel/talents.js';
 import { play } from './pixel-bot.mjs';
-
-const SEED = Number(process.env.SEED || 1), ALL = Object.keys(CLASSES);
-const rnd = s => () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-/** Humans, unless they cannot be of the class. */
-const person = (cls, r, id = 'm1') => { const race = Object.keys(RACES).find(k => RACES[k].classes.includes(cls)); return makeMember({ id, name: cls + id, cls, race, look: 0, ab: rollFor(cls, race, r).ab }); };
-/** A new game whose party has exactly these classes. */
-function game(seed, classes, gold = 0) {
-  const r = rnd(seed), S = Saga.newGame(seed, person(classes[0], r)); S.party.push(...classes.slice(1).map((c, i) => ({ ...person(c, r, 'x' + i) })));
-  for (const m of S.party) m.hp = Saga.maxOf(m); S.gold += gold; S.stage = 'town'; return S;
-}
-const settle = (S, r) => {
-  for (let i = 0; i < 60 && ['talk', 'note', 'camp'].includes(S.stage); i++) {
-    if (S.stage === 'camp') { Saga.camp(S, 'rest'); continue; } if (S.stage === 'note' || !S.talk) { Saga.goOn(S, 'walk'); continue; }
-    if (S.talk.said !== null) { Market.goOn(S); continue; }
-    const O = optionsOf(talkOf(S.talk.id).nodes[S.talk.node], S).filter(q => q.live); assert.ok(O.length, S.talk.id + ' has no way out'); Market.answer(S, O[Math.floor(r() * O.length)]);
-  }
-};
-function town(S) {
-  Market.settle(S); Market.tend(S); if (S.gold >= Market.healAllCost(S)) Market.healAll(S); while (S.gold >= 100 && S.potions < 5) Market.buyPotion(S);
-  for (const s of ['w', 'a', 'w', 'a']) for (const m of S.party) if (S.gold > 100) Market.forge(S, m.id, s);
-}
-/** Plays a whole game with a fixed order of walking: every thing, then every room, then down. */
-function campaign(seed, classes, tries = 8) {
-  const r = rnd(seed * 7 + 1), S = game(seed, classes, -110), log = { fights: 0, lost: 0, hard: {} };
-  for (let d = 1; d <= Saga.DEEPEST; d++) {
-    town(S);
-    Saga.descend(S, d); const L = S.levels[d];
-    for (const t of L.things.filter(q => !['up', 'down'].includes(q.k))) { Saga.meet(S, t.id); settle(S, r); assert.equal(S.stage, 'walk', t.k); }
-    for (const R of [...L.rooms].sort((a, b) => (a.kind === 'boss') - (b.kind === 'boss'))) {
-      if (R.cleared) continue; if (S.party.reduce((n, m) => n + m.hp / Saga.maxOf(m), 0) < S.party.length * .6) { Saga.toTown(S); town(S); Saga.descend(S, d); }
-      Saga.meetRoom(S, R.id, 0); settle(S, r); assert.equal(S.stage, 'prep');
-      for (const m of S.party) if (isA(m, 'mage')) m.spells = ['missile', 'fireball', 'web', 'mirror', 'haste'].filter(k => SPELLBOOK.includes(k)).slice(0, Saga.slots(m));
-      for (let t = 0; ; t++) {
-        S.stage = 'fight'; const F = Saga.battle(S); play(F); log.fights++; if (F.over === 'won') { Saga.won(S, F); break; }
-        log.lost++; log.hard[d] = (log.hard[d] || 0) + 1; Saga.lose(S); if (t >= tries) return { S, log, end: d };
-        // Beaten: home, bandages, whatever healing the gold buys, and back to the same room.
-        assert.ok(Saga.carried(S)); town(S); Saga.descend(S, d); Saga.meetRoom(S, R.id, 0); settle(S, r); assert.equal(S.stage, 'prep');
-      }
-      Saga.take(S, 0); settle(S, r);
-      for (const m of S.party) for (const t of TREE[m.cls].flat()) if (r() < .7) Saga.learn(S, m.id, t);
-    }
-    if (d === 6) { while (S.stage === 'walk') { Saga.meet(S, 'girl'); settle(S, r); } return { S, log, end: 7 }; }
-    Saga.toTown(S);
-  }
-}
+import { SEED, ALL, rnd, person, game, settle, town } from './sim/games.mjs';
 
 test('a level is made once, stays the same for its game, and is different in the next', () => {
   const S = game(SEED, ['mage']), A = JSON.stringify(Saga.levelAt(S, 1)); assert.equal(JSON.stringify(Saga.levelAt(S, 1)), A);
@@ -89,16 +43,6 @@ test('running away, trying again and being carried home', () => {
 test('a thing in the halls is used once, unless the party may come back to it', () => {
   const S = game(SEED, ['mage', 'thief']); Saga.descend(S, 1); const L = S.levels[1], c = L.things.find(t => t.k === 'chest'), g = S.gold; Saga.meet(S, c.id); assert.ok(S.gold > g); assert.equal(Saga.meet(S, c.id), false);
   const e = L.things.find(t => t.k === 'event'); Saga.meet(S, e.id); assert.equal(S.stage, 'talk'); settle(S, rnd(2)); assert.equal(S.stage, 'walk');
-});
-test('whole games can be finished by any party, and reach an ending', t => {
-  const P = [['mage', 'fighter', 'thief', 'cleric'], ['fighter', 'fighter', 'mage', 'thief'], ['thief', 'thief', 'thief', 'thief'], ['paladin', 'ranger', 'cleric', 'mage'], ['fighter', 'thief', 'cleric'], ['ranger', 'ranger', 'paladin', 'cleric'],
-    ['fighter+mage', 'fighter+thief', 'cleric+mage', 'ranger+cleric'], ['fighter+cleric', 'thief+mage', 'ranger+mage', 'cleric+thief'], ['fighter', 'cleric+thief', 'fighter+mage', 'mage']], ends = {};
-  for (const [i, p] of P.entries()) {
-    const N = 2, out = Array.from({ length: N }, (_, k) => campaign(SEED * 100 + i * 10 + k, p)), done = out.filter(o => o.end === 7), sum = k => out.reduce((n, o) => n + (typeof k === 'function' ? k(o) : o.log[k]), 0), hard = {};
-    for (const o of out) { for (const d in o.log.hard) hard[d] = (hard[d] || 0) + o.log.hard[d]; } for (const o of done) { const e = endingOf(o.S); assert.ok(ENDINGS[e]); ends[e] = (ends[e] || 0) + 1; assert.ok(Saga.load(JSON.stringify(o.S))); }
-    t.diagnostic(`${p.join(' ')}: finished ${done.length} of ${N}, ${sum('fights')} fights, ${sum('lost')} lost, by level ${JSON.stringify(hard)}, levels ${done.map(o => o.S.party[0].level)}, gold ${done.map(o => o.S.gold)}`);
-  }
-  t.diagnostic('endings ' + JSON.stringify(ends)); assert.ok(Object.values(ends).reduce((n, k) => n + k, 0) >= 15, 'most games can be finished');
 });
 test('the inn has a mage, a fighter, a thief and a cleric, a rarer class, and enough of the leader\'s own to fill the party with one class', () => {
   for (let i = 0; i < 30; i++) for (const c of ALL) { const L = Saga.newGame(SEED * 50 + i, person(c, rnd(i))).recruits.map(m => m.cls); for (const k of ['mage', 'fighter', 'thief', 'cleric']) assert.ok(L.includes(k)); assert.ok(L.some(k => ['paladin', 'ranger'].includes(k) && k !== c)); assert.ok(L.filter(k => k === c).length >= (['fighter', 'cleric', 'thief', 'mage'].includes(c) ? 3 : 2)); assert.ok(L.some(isPair)); assert.equal(L.length, 8); }

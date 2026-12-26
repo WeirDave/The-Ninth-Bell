@@ -21,8 +21,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # The test files are divided between four machines. On one they take over
-    # 15 minutes.
+    # The test files are divided between four machines. The number of files run at
+    # once is given because Node would run only one on a machine with two processors.
     strategy:
       fail-fast: false
       matrix:
@@ -55,4 +55,4 @@ jobs:
           fi
 
       - name: Run the tests
-        run: node --test --test-shard=${{ matrix.part }}/4 test/*.test.mjs
+        run: node --test --test-concurrency=4 --test-shard=${{ matrix.part }}/4 test/*.test.mjs

@@ -1,6 +1,6 @@
 // The shape builder and the fast length functions are written out by hand for speed. These tests hold them to the plain versions.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { load } from './sim/load.mjs';
-const { THREE, Builder, mat, hypot2, hypot3 } = await load();
+const { THREE, Builder, mat, hypot2, hypot3 } = await load({ shapes: true });
 
 test('the fast lengths agree with Math.hypot', () => {
   const r = () => (Math.random() - .5) * 10 ** (Math.random() * 8 - 6), near = (a, b) => assert.ok(Math.abs(a - b) <= b * 4e-16, `${a} is not ${b}`);

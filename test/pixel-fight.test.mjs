@@ -1,13 +1,8 @@
 // Fights and whole runs. The rules draw nothing, so everything can be played here.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { play as autoplay, check } from './pixel-bot.mjs'; import { Fight, ABIL, SPELLBOOK, GEAR, GW, GH, basicOf } from '../pixel/rules.js'; import * as Run from '../pixel/run.js'; import { TREE, TALENTS, CLASS, whose, cost, before } from '../pixel/talents.js'; import { ICON } from '../pixel/art.js';
+import { play as autoplay } from './pixel-bot.mjs'; import { Fight, ABIL, SPELLBOOK, GEAR, basicOf } from '../pixel/rules.js'; import * as Run from '../pixel/run.js'; import { TREE, TALENTS, CLASS, whose, cost, before } from '../pixel/talents.js'; import { ICON } from '../pixel/art.js';
 const base = +(process.env.SEED || 1) * 1000;
-const spellsFor = i => { const L = [...SPELLBOOK]; return Array.from({ length: 4 }, (_, k) => L.splice((i * 7 + k * 3) % L.length, 1)[0]); };
 
-test('three hundred random crypts can be walked, and every fight in them runs to an end', () => {
-  const T = {}; let won = 0, rounds = 0, down = 0; for (let i = 0; i < 300; i++) { const f = new Fight({ seed: base + i, depth: i % 3, spells: spellsFor(i) }); check(f); const all = f.reach({ ...f.heroes[0], side: 'hero' }, 99, true); assert.ok(f.foes.every(e => all.D[[e.x, e.y]] !== undefined), 'every enemy can be reached'); autoplay(f, 40); T[f.depth] ||= [0, 0]; T[f.depth][1]++; if (f.over === 'won') { won++; T[f.depth][0]++; rounds += f.round; down += f.heroes.filter(h => h.down).length; } }
-  console.log(`won ${won} of 300, ${(rounds / won).toFixed(1)} rounds, ${(down / won).toFixed(2)} fallen`, JSON.stringify(T)); assert.ok(won > 60 && won < 297, 'neither hopeless nor a formality: ' + won);
-});
 /** An empty floor with exactly these people on it. */
 function floor(...foes) { const f = new Fight({ seed: 5 }); f.units = f.units.filter(u => u.side === 'hero'); f.props = {}; f.surf = {}; f.h = f.h.map(r => r.map(() => 0)); f.bell = { x: 10, y: 0 }; f.heroes.forEach((h, i) => { h.x = 0; h.y = i; }); const L = foes.map(([k, x, y]) => f.foe(k, x, y)); f.pct = p => p > 50; f.take(); return [f, Object.fromEntries(f.heroes.map(h => [h.kind, h])), ...L]; }
 
@@ -28,19 +23,6 @@ test('three strikes on the bell win, and everybody down loses', () => { const [f
 test('every find belongs to somebody and changes something', () => { for (const [k, G] of Object.entries(GEAR).filter(q => q[1].who)) { const a = new Fight({ seed: 3 }), b = new Fight({ seed: 3, gear: [k] }), pick = f => { const u = f.heroes.find(h => h.kind === G.who); return JSON.stringify([u.ac, u.mv, u.hit, u.plus, u.fire, u.triple, u.regen, u.uses]); }; assert.notEqual(pick(a), pick(b), k); assert.ok(basicOf({ kind: G.who })); } });
 
 // ---------- runs
-/** Plays a run to its end: a camp when hurt, otherwise wherever the dice say. */
-function journey(seed, cross, grow = true) {
-  let R = Run.newRun(seed); for (let step = 0; step < 80 && R.stage !== 'done' && R.stage !== 'lost'; step++) {
-    if (cross) R = Run.load(JSON.stringify(R)); const hurt = Run.WHO.reduce((n, k) => n + R.hp[k] / Run.maxOf(R, k), 0) / 4; if (grow) for (let L; (L = Object.values(CLASS).flatMap(c => TREE[c].flat()).filter(id => !Run.why(R, id))).length;) assert.ok(Run.learn(R, L[(seed * 31 + step * 17 + R.talents.length * 7) % L.length])); while (R.spells.length < Run.slots(R)) R.spells.push(SPELLBOOK.find(k => !R.spells.includes(k)));
-    if (R.stage === 'map') { const W = Run.ways(R); assert.ok(W.length, 'there is always a way on'); const score = i => { const k = R.map[i].k; return (k === 'camp' ? (1 - hurt) * 10 : k === 'smith' ? R.gold / 30 : k === 'vault' ? hurt * 5 - 2 : 2) + ((seed * 7 + step * 13 + R.map[i].lane * 5) % 10) / 5; }; assert.ok(Run.go(R, W.sort((a, b) => score(b) - score(a))[0])); }
-    else if (R.stage === 'prep') { const f = Run.battle(R); autoplay(f, 40); if (f.over === 'won') Run.won(R, f); else Run.lose(R); }
-    else if (R.stage === 'reward') { const i = Math.max(0, R.offers.findIndex(o => hurt < .6 && (o.k === 'salve' || o.k === 'potion'))); assert.ok(Run.take(R, i)); }
-    else if (R.stage === 'camp') Run.camp(R, hurt < .8 ? 'rest' : 'study'); else if (R.stage === 'smith') { for (const [k, w] of Run.room(R)) Run.forge(R, k, w); Run.leave(R); }
-    else if (R.stage === 'event') { const O = Run.TALES[R.tale.id].o; for (let i = 0; i < O.length && !R.tale.said; i++) Run.choose(R, i); assert.ok(R.tale.said); assert.ok(Run.leave(R)); }
-    for (const k of Run.WHO) assert.ok(R.hp[k] >= 1 && R.hp[k] <= Run.maxOf(R, k), k); assert.ok(R.gold >= 0 && R.potions >= 0);
-  }
-  return R;
-}
 test('every talent can be reached, has a picture, and is paid for once', () => {
   const all = Object.values(CLASS).flatMap(c => TREE[c].flat()); assert.equal(all.length, 28); for (const id of all) { const T = TALENTS[id]; assert.ok(whose(id), id); assert.ok(ICON[T.icon || id], id + ' has no picture'); if (T.ab) assert.ok(ABIL[T.ab] && ICON[T.ab]); for (const a in T.says || {}) assert.ok(ABIL[a], a); }
   for (const id of all) { const R = Run.newRun(2); R.points = 9; const path = [id]; while (before(path[0]).length) path.unshift(before(path[0])[0]); if (path.length > 1) assert.ok(!Run.learn(R, id), 'not before what it rests on'); for (const q of path) assert.ok(Run.learn(R, q), q); assert.equal(R.points, 9 - path.reduce((n, q) => n + cost(q), 0)); assert.ok(!Run.learn(R, id)); if (path.length > 1) assert.ok(!Run.unlearn(R, path[0]), 'something rests on it'); for (const q of path.reverse()) assert.ok(Run.unlearn(R, q)); assert.deepEqual([R.points, R.talents, R.hp], [9, [], Run.newRun(2).hp]); }
@@ -89,9 +71,6 @@ test('every map offers a choice at most steps, and every stop on it can be reach
   assert.ok(forks / steps > .45, (forks / steps).toFixed(2));
 });
 test('no way through the map has fewer than three fights before the Prior', () => { for (let s = 1; s < 300; s++) { const M = Run.newRun(s).map, least = n => (n.k === 'fight' || n.k === 'vault' ? 1 : 0) + (n.to.length ? Math.min(...n.to.map(i => least(M[i]))) : 0); for (const n of Object.values(M)) if (!n.l) assert.ok(least(n) >= 3, `map ${s}`); } });
-test('sixty runs can be played to an end, and going through a save at every step changes nothing', () => {
-  let won = 0; const fell = {}; for (let i = 0; i < 60; i++) { const R = journey(base + i, i % 2 === 0); if (R.stage === 'done') won++; else { const l = Run.here(R).l; fell[l] = (fell[l] || 0) + 1; } } console.log(`finished ${won} of 60 runs without a second try; the others fell on step`, JSON.stringify(fell)); { let plain = 0; for (let i = 0; i < 60; i++) if (journey(base + i, false, false).stage === 'done') plain++; console.log(`${plain} of 60 without learning anything`); assert.ok(plain < won, 'talents help'); } assert.ok(won > 3 && won < 50, 'neither hopeless nor a formality: ' + won); assert.deepEqual(journey(base + 3, true), journey(base + 3, false));
-});
 test('a fight saved half way goes on exactly as it would have', () => {
   const f = new Fight({ seed: base + 9, depth: 1, potions: 2 }); autoplay(f, 2); if (f.over) return; const g = Fight.from(JSON.parse(JSON.stringify(f))); autoplay(f, 40); autoplay(g, 40); assert.equal(JSON.stringify(f), JSON.stringify(g));
 });

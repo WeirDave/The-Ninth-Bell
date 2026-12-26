@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node build/build.mjs",
     "serve": "node build/serve.mjs",
-    "test": "node --test --test-concurrency=8 test/*.test.mjs"
+    "test": "node --test --test-concurrency=16 test/*.test.mjs"
   },
   "devDependencies": {
     "@fontsource/alegreya": "^5.3.1",
