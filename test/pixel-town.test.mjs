@@ -147,12 +147,14 @@ test('Perpetua is found at the schoolhouse, which has the arrow when the story s
   assert.match(GOALS(S), /Perpetua/); assert.equal(M.advice(S).place, 'school'); words.length = 0; frame(G, () => drawTown(G));
 });
 
-test('the houses of the town stand side by side, inside the screen, and no name touches another', () => {
-  const S = game(), G = stageOf(S), L = ['forge', 'inn', 'shop', 'school', 'chapel', 'gate']; openPlace(); words.length = 0; frame(G, () => drawTown(G));
+test('the houses of the town stand side by side, inside the screen, and each has its name on its own front', () => {
+  const S = game(), G = stageOf(S), L = ['forge', 'inn', 'shop', 'school', 'chapel', 'gate']; S.flags.odile = 1; openPlace(); words.length = 0; frame(G, () => drawTown(G));
   const B = L.map(k => ui.hot.find(b => b.tipKey?.place === k)); assert.ok(B[0].x >= 0 && B.at(-1).x + B.at(-1).w <= 480);
   for (let i = 1; i < B.length; i++) assert.ok(B[i].x >= B[i - 1].x + B[i - 1].w, L[i]);
-  const names = words.filter(q => q[1] === 165).sort((a, b) => a[0] - b[0]); assert.equal(names.length, L.length); assert.ok(names[0][0] >= 7);
-  for (let i = 1; i < names.length; i++) assert.ok(names[i][0] - names[i - 1][0] - names[i - 1][2] >= 8, L[i]); assertApart();
+  const own = B.map(b => words.filter(q => q[0] >= b.x && q[0] + q[2] <= b.x + b.w && q[1] >= b.y && q[1] + 9 <= 160)); for (const [i, k] of L.entries()) assert.equal(new Set(own[i].map(String)).size, 1, k);
+  assert.ok(!words.some(q => q[1] >= 160 && q[1] < 214), 'the street is free of names'); assertApart();
+  // Pointing at anything says in one line below what it is, and a person's name is shown then.
+  for (const k of [...L, 'odile', 'edda']) { const b = ui.hot.findLast(q => q.tipKey?.place === k); words.length = 0; frame(G, () => drawTown(G), b.x + b.w / 2, b.y + 20); assert.equal(ui.tip.place, k); assert.ok(words.some(q => q[1] === 218)); assertApart(); }
 });
 
 test('the people who run a place can be spoken to inside it', () => {

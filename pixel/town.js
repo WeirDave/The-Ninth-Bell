@@ -138,12 +138,16 @@ function bottles(p, x, y) {
     p(x + 1 + i * 3, y - 3, 2, 3, c); p(x + 1 + i * 3, y - 3, 1, 1, '#ffe8d8'); p(x + 1 + i * 3, y - 4, 1, 1, '#d8c8a8');
   });
 }
-/** A board hanging from an iron arm, with a small picture on it. */
-function sign(p, x, y, pic) {
-  cap(p, x - 2, y - 3, 16); p(x - 2, y - 3, 16, 1, '#2c2834'); p(x + 1, y - 2, 1, 2, '#2c2834'); p(x + 10, y - 2, 1, 2, '#2c2834');
-  p(x - 1, y, 14, 12, '#2a1a22'); p(x, y + 1, 12, 10, '#8a5c3c'); p(x, y + 1, 12, 1, '#c08c58');
-  pic.forEach((r, j) => [...r].forEach((c, i) => {
-    if (c !== '.') p(x + 1 + i, y + 2 + j, 1, 1, { y: '#ffd860', Y: '#b07828', m: '#d6dce6', M: '#6c7488', r: '#e04848', g: '#6ab85a', w: '#fff4d8' }[c]);
+/** How wide the board with the name of a house is, and where its letters begin. A small picture may stand before them. */
+const boardOf = h => { const pic = h.pic ? 13 : 0, w = tw(h.name) + pic + 9, x = Math.round((h.at ?? h.w / 2) - w / 2); return { x, w, text: x + 5 + pic }; };
+/** The board itself, on the front of the house, without the letters. */
+function nameBoard(p, h) {
+  const { x, w } = boardOf(h), y = h.board;
+  p(x - 1, y - 1, w + 2, 15, INK); p(x, y, w, 13, '#8a5c3c'); p(x, y, w, 1, '#c89058'); p(x, y + 12, w, 1, '#54341f'); p(x + 1, y + 1, w - 2, 11, '#4a2c22'); p(x + 1, y + 6, w - 2, 1, '#422620');
+  for (const i of [x + 1, x + w - 2]) p(i, y + 6, 1, 1, '#d6dce6');
+  cap(p, x - 1, y - 1, w + 2, 3);
+  if (h.pic) SIGNS[h.pic].forEach((r, j) => [...r].forEach((c, i) => {
+    if (c !== '.') p(x + 4 + i, y + 2 + j, 1, 1, { y: '#ffd860', Y: '#b07828', m: '#d6dce6', M: '#6c7488', r: '#e04848', w: '#fff4d8' }[c]);
   }));
 }
 const SIGNS = {
@@ -156,7 +160,7 @@ const SIGNS = {
 // ---------- the six buildings, from left to right, and they fill the street. The gap after the school shows the way up to the abbey. Each is painted on a canvas of its own, so that it can be given a bright edge.
 const BASE = 160;
 const HOUSES = {
-  forge: { x: 1, w: 70, h: 78, tip: 90, paint(p) {
+  forge: { x: 1, w: 70, h: 78, tip: 90, name: 'Forge', pic: 'anvil', at: 28, board: 38, paint(p) {
     chimney(p, 46, 2, 14, 32);
     stone(p, 4, 40, 62, 38, '#5e5064');
     roof(p, 0, 20, 70, 20, 12, '#5a4a60', 1);
@@ -172,9 +176,9 @@ const HOUSES = {
     // the anvil
     p(14, 69, 13, 3, '#8890a8'); p(12, 69, 3, 1, '#8890a8'); p(14, 69, 13, 1, '#d6dce6'); p(17, 72, 7, 2, '#565c74');
     p(15, 74, 11, 4, '#5c3a28'); p(15, 74, 11, 1, '#8a5c40');
-    pane(p, 53, 54, 9, 9, 1); cap(p, 52, 64, 11); sign(p, 52, 36, SIGNS.anvil); barrel(p, 54, 67); cap(p, 54, 67, 8);
+    pane(p, 53, 54, 9, 9, 1); cap(p, 52, 64, 11); barrel(p, 54, 67); cap(p, 54, 67, 8);
   } },
-  inn: { x: 73, w: 90, h: 104, tip: 74, paint(p) {
+  inn: { x: 73, w: 90, h: 104, tip: 74, name: 'Inn', pic: 'bell', board: 65, paint(p) {
     chimney(p, 10, 4, 10, 26); chimney(p, 71, 7, 9, 22);
     roof(p, 0, 16, 90, 32, 15, '#8a4448', 2);
     plaster(p, 3, 48, 84, 24, '#c8a888'); stone(p, 5, 74, 80, 30, '#7a6474');
@@ -188,9 +192,9 @@ const HOUSES = {
     p(34, 78, 22, 26, '#4a3a48'); p(34, 78, 22, 1, '#a88478'); door(p, 37, 81, 16, 23, '#8a3a30');
     p(32, 83, 1, 4, '#ffd860'); p(31, 82, 3, 1, '#2c2834'); p(57, 83, 1, 4, '#ffd860'); p(56, 82, 3, 1, '#2c2834');
     for (const [x, y, w] of [[13, 66, 9], [68, 66, 9], [9, 94, 11], [20, 94, 11], [59, 94, 11], [70, 94, 11], [2, 71, 27], [61, 71, 27], [33, 78, 24]]) cap(p, x, y, w);
-    sign(p, 76, 60, SIGNS.bell); barrel(p, 1, 93); barrel(p, 81, 93); cap(p, 1, 93, 8); cap(p, 81, 93, 8);
+    barrel(p, 1, 93); barrel(p, 81, 93); cap(p, 1, 93, 8); cap(p, 81, 93, 8);
   } },
-  shop: { x: 165, w: 66, h: 74, tip: 90, paint(p) {
+  shop: { x: 165, w: 66, h: 74, tip: 90, name: "Pell's", pic: 'flask', board: 28, paint(p) {
     chimney(p, 44, 1, 8, 18); roof(p, 0, 11, 66, 21, 11, '#4a5a68', 1);
     plaster(p, 3, 32, 60, 42, '#b8a890'); beam(p, 2, 32, 62, 3); beam(p, 2, 32, 3, 42); beam(p, 61, 32, 3, 42); stone(p, 5, 66, 56, 8, '#6a5a6c');
     pane(p, 9, 51, 26, 12, 1); door(p, 43, 49, 14, 25, '#3a6a58');
@@ -203,9 +207,9 @@ const HOUSES = {
     }
     for (let i = 0; i < 36; i += 4) p(3 + i, 50, 4, 2, blend((i >> 2) % 2 ? '#e8dcc0' : '#b83a40', INK, .3));
     for (let i = 0; i < 36; i++) { const h = 2 + Math.round(drift(i / 5, 3) * 3); p(4 + i, 39, 1, h, i < 12 ? SNOW_LIT : SNOW); p(4 + i, 39 + h, 1, 1, SNOW_DARK); }
-    bottles(p, 6, 65); crate(p, 21, 65, '#8ab84a'); sign(p, 44, 33, SIGNS.flask);
+    bottles(p, 6, 65); crate(p, 21, 65, '#8ab84a');
   } },
-  school: { x: 233, w: 62, h: 80, tip: 76, who: 'perpetua', paint(p) {
+  school: { x: 233, w: 62, h: 80, tip: 76, who: 'perpetua', name: 'School', pic: 'book', board: 34, paint(p) {
     // a small open turret with the bell that calls the children in
     roof(p, 0, 24, 62, 20, 9, '#4a5478', 0);
     p(25, 12, 12, 13, '#6a4636'); p(27, 13, 8, 9, '#120c1c'); p(25, 12, 2, 13, '#a06c50'); p(35, 12, 2, 13, '#3a2428'); p(24, 23, 14, 2, '#7a5444');
@@ -225,9 +229,8 @@ const HOUSES = {
       const d = Math.hypot((i - 9) / 13, (j - 12) / 20) + dither(i, j) * .2; p(22 + i, 51 + j, 1, 1, d < .45 ? '#ffd070' : d < .8 ? '#e09040' : '#a05c34');
     }
     for (const y of [58, 66]) { p(23, y, 16, 1, '#6a3c2c'); for (let i = 0; i < 8; i++) p(23 + i * 2, y - 4 - (i % 3 === 0 ? 1 : 0), 2, 4 + (i % 3 === 0 ? 1 : 0), ['#8a3a40', '#3a6a58', '#4a4a80', '#a8743c'][(i + y) % 4]); }
-    sign(p, 45, 35, SIGNS.book);
   } },
-  chapel: { x: 345, w: 62, h: 104, tip: 62, paint(p) {
+  chapel: { x: 345, w: 62, h: 104, tip: 62, name: 'Chapel', board: 62, paint(p) {
     // the bell-cote, then the front
     stone(p, 24, 12, 14, 18, '#7c7088', 5); p(28, 17, 6, 10, '#120c1c'); p(29, 19, 4, 5, '#c08c38'); p(30, 18, 2, 1, '#f0c050'); p(29, 23, 4, 1, '#f0d080');
     for (let j = 0; j < 12; j++) p(31 - j * .72, j, Math.max(1, j * 1.44), 1, blend('#4a3e60', '#d08068', j % 3 ? 0 : .25));
@@ -241,19 +244,19 @@ const HOUSES = {
       const d = Math.hypot(i, j);
       if (d > 9.4) continue;
       const a = Math.floor((Math.atan2(j, i) + Math.PI) / Math.PI * 4);
-      p(31 + i, 52 + j, 1, 1, d > 8 ? '#a08c98' : d < 2 ? '#fff4c8' : d > 4.6 && d < 5.6 ? '#2a1c34' : G[(a + (d > 5 ? 2 : 0)) % 6]);
+      p(31 + i, 48 + j, 1, 1, d > 8 ? '#a08c98' : d < 2 ? '#fff4c8' : d > 4.6 && d < 5.6 ? '#2a1c34' : G[(a + (d > 5 ? 2 : 0)) % 6]);
     }
     for (const x of [11, 43]) {
-      p(x - 1, 70, 10, 22, '#a08c98'); p(x + 1, 68, 6, 2, '#a08c98');
+      p(x - 1, 77, 10, 22, '#a08c98'); p(x + 1, 75, 6, 2, '#a08c98');
       for (let j = 0; j < 20; j++) for (let i = 0; i < 8; i++) {
         if (j < 2 && (i < 2 - j || i > 5 + j)) continue;
-        p(x + i, 71 + j, 1, 1, i === 3 || i === 4 && j % 6 === 0 || j % 7 === 6 ? '#2a1c34' : G[(Math.floor(j / 3) + (i > 3 ? 1 : 3)) % 6]);
+        p(x + i, 78 + j, 1, 1, i === 3 || i === 4 && j % 6 === 0 || j % 7 === 6 ? '#2a1c34' : G[(Math.floor(j / 3) + (i > 3 ? 1 : 3)) % 6]);
       }
     }
-    p(21, 74, 20, 30, '#a08c98'); p(23, 72, 16, 2, '#a08c98'); door(p, 23, 75, 16, 29, '#5a3a4c');
-    p(30, 80, 2, 9, '#f0c050'); p(28, 83, 6, 2, '#f0c050');
+    p(21, 77, 20, 27, '#a08c98'); p(23, 75, 16, 2, '#a08c98'); door(p, 23, 78, 16, 26, '#5a3a4c');
+    p(30, 83, 2, 9, '#f0c050'); p(28, 86, 6, 2, '#f0c050');
   } },
-  gate: { x: 408, w: 71, h: 88, tip: 78, paint(p, q) {
+  gate: { x: 408, w: 71, h: 88, tip: 78, name: 'Abbey', board: 27, paint(p, q) {
     for (const x of [2, 50]) {
       stone(p, x, 18, 19, 70, '#6e6078', 7);
       for (let i = 0; i < 4; i++) { stone(p, x - 1 + i * 5, 10, 4, 8, '#7a6a82', 6); cap(p, x - 1 + i * 5, 11, 4, 3); }
@@ -270,8 +273,6 @@ const HOUSES = {
     for (let i = -8; i < 9; i += 4) {
       p(36 + i, 44 + Math.abs(i) * .5, 1, 7 - Math.abs(i) * .2, '#2c2834'); p(36 + i, 51 + Math.abs(i) * .3, 1, 2, '#8088a0');
     }
-    // a stone bell over the arch
-    p(33, 30, 6, 6, '#c8a060'); p(32, 34, 8, 3, '#a07c40'); p(34, 29, 4, 1, '#e8c880'); p(35, 37, 2, 2, '#6a4a28');
     for (const x of [18, 51]) { p(x, 58, 3, 2, '#2c2834'); p(x + 1, 58, 1, 8, '#5c3a28'); }
   } },
 };
@@ -285,7 +286,7 @@ const PLACES = {
   forge: { n: "Bastien's forge", d: 'Improve weapons and armour, or get another weapon.' },
   inn: { n: 'The inn', d: 'Hire people to come along, or send somebody away.' },
   shop: { n: "Pell's shop", d: 'Healing potions, and things that others brought back. Pell also buys.' },
-  school: { n: 'The schoolhouse', d: 'Perpetua Lisle, the schoolmistress, keeps the burial book, and knows the old stories.' },
+  school: { n: 'The schoolhouse', d: 'Perpetua Lisle keeps the burial book, and knows the old stories.' },
   chapel: { n: 'The chapel', d: 'Brother Anselm heals the wounded, and gives a blessing for the next fight.' },
   gate: { n: 'The abbey gate', d: 'The way up to the abbey, and down into the halls beneath it.' },
 };
@@ -454,7 +455,9 @@ function graves(p) {
 const scene = () => once('scene', W, 228, p => {
   paintSky(p); paintAbbey(p); paintRow(p); paintStreet(p); graves(p); well(p, 316, 199); board(p, 230, 200); for (const [x, y] of LAMPS) lampPost(p, x, y);
 });
-const houseOf = k => once('house' + k, HOUSES[k].w, HOUSES[k].h, HOUSES[k].paint);
+const houseOf = k => once('house' + k, HOUSES[k].w, HOUSES[k].h, (p, q) => { HOUSES[k].paint(p, q); nameBoard(p, HOUSES[k]); });
+/** A house with the name on its board. */
+function drawHouse(k) { const h = HOUSES[k], y = BASE - h.h; g.drawImage(houseOf(k), h.x, y); text(h.x + boardOf(h).text, y + h.board + 3, h.name, '#ffe9b8'); }
 /** The same shape in one colour, for the bright edge around a place. */
 const shapeOf = (key, S, col) => once(key + col, S.width, S.height, (p, q) => {
   q.drawImage(S, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, S.width, S.height);
@@ -572,7 +575,7 @@ function atDoor(k) { const h = HOUSES[k]; if (h.who) stand(folk(h.who), h.x + h.
 
 /** The town with nobody to speak to, for the title and the opening. */
 export function drawView(t = ui.now, S = null) {
-  g.drawImage(scene(), 0, 0); backLife(t); for (const k in HOUSES) g.drawImage(houseOf(k), HOUSES[k].x, BASE - HOUSES[k].h); frontLife(t, S);
+  g.drawImage(scene(), 0, 0); backLife(t); for (const k in HOUSES) drawHouse(k); frontLife(t, S);
 }
 
 /** The town, or the place in it that is open. */
@@ -584,10 +587,10 @@ export function drawTown(G) {
   for (const k in HOUSES) {
     const h = HOUSES[k], y = BASE - h.h, C = houseOf(k);
     if (hot === k) edge(k, C, h.x, y, '#ffffff', 1);
-    else if (next.place === k) edge(k, C, h.x, y, GOLD, .5 + .4 * Math.sin(t / 260)); g.drawImage(C, h.x, y); atDoor(k);
+    else if (next.place === k) edge(k, C, h.x, y, GOLD, .5 + .4 * Math.sin(t / 260)); drawHouse(k); atDoor(k);
   }
   frontLife(t, S);
-  for (const k in HOUSES) { const h = HOUSES[k]; button(h.x, BASE - h.h, h.w, h.h + 15, () => enter(G, k), { place: k }); }
+  for (const k in HOUSES) { const h = HOUSES[k]; button(h.x, BASE - h.h, h.w, h.h + 3, () => enter(G, k), { place: k }); }
   // everybody in the street, from the back to the front
   const L = walkers(t); for (const k in PERSONS) { const o = PERSONS[k]; L.push({ y: o.y, draw: () => person(G, k, o, hot === k, next.place === k) }); }
   S.party.forEach((m, i) => {
@@ -595,13 +598,13 @@ export function drawTown(G) {
     L.push({ y, draw: () => { shadow(x, y); stand(figure(m), x, y - (Math.floor(t / 620 + i * .7) % 2), 1, Shop.isDead(m) ? .6 : 0); if (!Shop.isDead(m)) breath(x, y - figure(m).height + 7, i); } });
   });
   for (const o of L.sort((a, b) => a.y - b.y)) o.draw();
-  for (const k in PLACES) plate(PLATES[k], BASE + 2, PLACES[k].n, next.place === k, hot === k);
   for (const k in HOUSES) { const h = HOUSES[k]; if (h.who && next.place !== k && hasNews(S, h.who)) newsSign(h.x + h.w / 2, h.tip - 11); }
-  for (const k in PERSONS) plate(PERSONS[k].x, PERSONS[k].y + 3, PERSONS[k].n, next.place === k, hot === k);
+  // People have no board to write on, so a name is shown while they are pointed at, or while the arrow is over them.
+  for (const k in PERSONS) if (hot === k || next.place === k) plate(PERSONS[k].x, PERSONS[k].y + 3, PERSONS[k].n, next.place === k, hot === k);
   if (HOUSES[next.place]) { const h = HOUSES[next.place]; arrow(h.x + h.w / 2, h.tip); }
   header(G, 'The town of Vessen, in the middle of winter', next.t);
   const o = PLACES[hot] || PERSONS[hot];
-  if (o) footer(o.d);
+  if (o) footer(`${o.n}: ${o.d}`);
   else { const goal = GOALS(S); if (goal !== next.t && Shop.goalPlace(goal) === next.place) footer(goal, '#ffe9a0'); }
   drawParty(G, { empty: () => enter(G, 'inn') });
 }
@@ -611,9 +614,9 @@ function person(G, k, o, hot, mark) {
   if (hot) edge(k, S, Math.round(o.x - S.width / 2), o.y - S.height + 1, '#ffffff', 1);
   else if (mark) edge(k, S, Math.round(o.x - S.width / 2), o.y - S.height + 1, GOLD, .6 + .4 * Math.sin(ui.now / 260));
   stand(S, o.x, o.y - (Math.sin(ui.now / 900 + o.x) > .3 ? 1 : 0)); breath(o.x, o.y - 17, o.x, k === 'edda');
-  // Somebody who may have something new to say has a small sign. It is beside them, as the names of the houses would cover it overhead.
-  if (mark) arrow(o.x - 15, o.y - 1);
-  else if (hasNews(G.S, k)) newsSign(o.x - 15, o.y - 18);
+  // Somebody who may have something new to say has a small sign overhead.
+  if (mark) arrow(o.x, o.y - 25);
+  else if (hasNews(G.S, k)) newsSign(o.x, o.y - 34);
   button(o.x - 24, o.y - 28, 48, 44, () => speak(G, k), { place: k });
 }
 const hasNews = (S, k) => S.flags['spoke_' + k] !== 1 + S.deepest;
@@ -623,13 +626,6 @@ function newsSign(x, y) {
   rect(x - 1, y + 10, 4, 2, INK); rect(x - 4, y - 1, 9, 10, '#f0e6d0'); rect(x, y + 9, 2, 2, '#f0e6d0');
   rect(x, y + 1, 1, 4, '#b83a40'); rect(x, y + 6, 1, 1, '#b83a40');
 }
-/** The middle of the name of each place: under its house, but moved aside where two names would touch. */
-const PLATES = (() => {
-  const L = Object.keys(PLACES).map(k => { const h = HOUSES[k], w = tw(PLACES[k].n) + 10; return { k, w, x: h.x + h.w / 2 - w / 2 }; });
-  let end = 2; for (const q of L) { q.x = Math.max(q.x, end); end = q.x + q.w + 2; }
-  end = W - 2; for (const q of L.toReversed()) { q.x = Math.min(q.x, end - q.w); end = q.x - 2; }
-  return Object.fromEntries(L.map(q => [q.k, q.x + q.w / 2]));
-})();
 /** Goes into a place from the street. The first time at the inn, Joss explains hiring before the people for hire are shown.
  *  At the school there is nothing to do but talk, so its door leads straight to Perpetua. The inn stays open behind the conversation, so leaving it leads there and not back to the street. */
 function enter(G, k) { if (HOUSES[k].who) { speak(G, HOUSES[k].who); return; } SFX.bell(); openPlace(k); if (k === 'inn' && !G.S.flags.spoke_innkeeper) speak(G, 'innkeeper'); }
