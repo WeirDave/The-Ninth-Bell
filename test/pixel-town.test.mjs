@@ -158,14 +158,14 @@ test('the houses of the town stand side by side, inside the screen, and each has
 });
 
 test('the people who run a place can be spoken to inside it', () => {
-  for (const [k, who] of [['inn', 'innkeeper'], ['forge', 'bastien'], ['chapel', 'anselm']]) {
+  for (const [k, who] of [['inn', 'innkeeper'], ['forge', 'bastien'], ['chapel', 'anselm'], ['shop', 'pell']]) {
     const G = stageOf(game()); openPlace(k); frame(G, () => drawTown(G));
     ui.hot.findLast(b => b.tipKey?.talk === who).fn(); assert.deepEqual(G.went, [who]);
   }
 });
 
 test('a conversation in Vessen shows the place where it is held', () => {
-  const S = game(); for (const k of ['innkeeper', 'bastien', 'anselm', 'odile', 'perpetua', 'edda']) assert.equal(drawBehind(S, k), true, k);
+  const S = game(); for (const k of ['innkeeper', 'bastien', 'anselm', 'odile', 'perpetua', 'edda', 'pell']) assert.equal(drawBehind(S, k), true, k);
   assert.equal(drawBehind(S, 'nobody'), false);
 });
 

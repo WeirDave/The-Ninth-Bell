@@ -204,6 +204,21 @@ test('a greeting is given once, and then a short line in its place', () => {
   delete S.heard; S.talk = null; Saga.speak(S, 'anselm'); assert.match(textOf(at(), S), /kitchen hoist/);
 });
 
+test('Pell speaks of his mother once the list has been read, and is told what she is looking for once the abbot has explained it', () => {
+  const S = Saga.newGame(base, makeMember({ id: 'm1', name: 'Ash', cls: 'thief', race: 'human', look: 0, ab: rollFor('thief', 'human', dice(base)).ab })), at = () => TALK.pell.nodes[S.talk.node];
+  const has = n => optionsOf(at(), S).some(o => o.n.startsWith(n)), pick = n => Market.answer(S, optionsOf(at(), S).find(o => o.n.startsWith(n)));
+  S.flags.corvane = 1; Saga.speak(S, 'pell'); assert.ok(!has('Who is the Mrs Pell') && !has('Your mother') && has('Who moves the jars'));
+  Saga.apply(S, NOTES.list.fx); assert.ok(has('Who is the Mrs Pell') && !has('Your mother'), 'nobody speaks of his mother before he does');
+  const was = [S.gold, S.potions]; pick('Who is the Mrs Pell'); assert.match(textOf(at(), S), /My mother/); pick('We are sorry');
+  assert.ok(has('Your mother') && !has('Who moves the jars')); pick('Your mother'); assert.match(textOf(at(), S), /Of course she is/); pick('She would'); assert.match(textOf(at(), S), /a cleric would have/); pick('Perhaps'); assert.ok(!has('Your mother'));
+  assert.deepEqual([S.gold, S.potions], was);
+});
+
+test('a game in which the abbot\'s list was read before it mattered still knows about it', () => {
+  const S = Saga.newGame(base, makeMember({ id: 'm1', name: 'Ash', cls: 'thief', race: 'human', look: 0, ab: rollFor('thief', 'human', dice(base)).ab })), read = used => { S.levels = { 3: { rooms: [], things: [{ id: 't1', k: 'note', note: 'list', used }] } }; return Saga.load(JSON.stringify(S)).flags.list; };
+  assert.equal(read(true), 1); assert.equal(read(false), undefined);
+});
+
 test('there is enough to meet and to read, with something for every class in every area', () => {
   assert.ok(Object.keys(EVENTS).length >= 14 && Object.keys(NOTES).length >= 14);
   for (const [id, E] of Object.entries(EVENTS)) {

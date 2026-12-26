@@ -852,7 +852,7 @@ const LIFE = {
 const drawRoom = k => { g.drawImage(room(k), 0, 0); LIFE[k](ui.now); };
 
 /** The room that somebody is spoken to in, and for the people in the street, the part of it where they stand, twice as large: its left and its top. */
-const AT_HOME = { innkeeper: 'inn', bastien: 'forge', anselm: 'chapel', perpetua: 'school' }, OUTSIDE = { odile: [195, 12], edda: [240, 62] };
+const AT_HOME = { innkeeper: 'inn', bastien: 'forge', anselm: 'chapel', perpetua: 'school', pell: 'shop' }, OUTSIDE = { odile: [195, 12], edda: [240, 62] };
 /** What is behind a conversation in Vessen. False if that person has no place there. */
 export function drawBehind(S, id) {
   if (AT_HOME[id]) drawRoom(AT_HOME[id]);
@@ -945,7 +945,9 @@ const INSIDE = {
     const r = rows.find(q => key(q) === picked) || rows[0];
     if (r === rows[0]) picked = key(r); drawRoom('shop');
     top(G, "Pell's shop", 'Choose a thing in one of the lists to buy, sell or hand it over.');
-    stand(folk('pell'), 110, 94 - Math.floor(ui.now / 600) % 2, 2); const forSale = rows.filter(q => q.k !== 'own'), mine = rows.filter(q => q.k === 'own');
+    stand(folk('pell'), 110, 94 - Math.floor(ui.now / 600) % 2, 2); talkButton(G, 134, 74, 84, 'pell', 'Talk to Pell');
+    if (hasNews(S, 'pell')) newsSign(103, 35);
+    const forSale = rows.filter(q => q.k !== 'own'), mine = rows.filter(q => q.k === 'own');
     panel(8, 94, 230, 63, '#5c4a46'); text(15, 98, 'For sale', GOLD); panel(242, 94, 230, 63, '#5c4a46');
     text(249, 98, 'What the party has', GOLD);
     // The potions the party has are the same row as the ones for sale, so that choosing either lights up both.

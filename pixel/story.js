@@ -7,6 +7,8 @@
 //   louder and louder bells for her to hear. The first abbot hung eight bells in the tower to cover the sound.
 //   Forty nights ago Abbot Corvane had the tongues of the eight taken out, so that he could hear the ninth. The dead heard it too.
 //   They are not attacking Vessen: a child is lost, and they have come out to look for her. They knock, and nobody understands.
+//   The abbot's list names the living who have died since then. Mrs Pell on it is the mother of Pell, and wanted him to be a cleric. She went
+//   out on the third night to see who was knocking, and since then she comes home and looks for the child under the counter.
 //   It is the middle of winter, and it stays winter until the story ends: the eight fell silent with the first snow.
 //   The fifth letter went out with a purse of 160 gold pieces and two healing potions, which is what a new game begins with.
 //   Halvard's tenth bell, which is nearly finished, will be loud enough to call the living as well.
@@ -190,6 +192,52 @@ export const TALK = {
     tobin: { t: `Brave. He is an idiot, and he is brave, and he is having the best bed in the house. Put something on the bench, whichever piece has let you down the most. No, put your purse away. If you try to pay me for this one, I will throw you in the trough.`,
       o: [{ n: 'Thank you, Bastien.', to: null,
         ok: { say: `He works until dawn, and he hums. Nobody in Vessen has ever heard him hum.`, fx: { flag: 'tobintold', better: 'any' } } }] },
+  } },
+
+  pell: { n: 'Pell', role: 'Shopkeeper', who: 'pell', start: 'a',
+    again: [
+      `Was there something else? I am only counting corks.`,
+      `He wipes the counter where nobody has touched it. "Yes?" he says.`,
+      `Ask away. Questions are the one thing I do not sell.`,
+      `What else would you like to know?`,
+    ],
+    back: [
+      `Good evening. Buying, selling, or only getting warm?`,
+      `He pushes his hat back. "There you are," he says. "What can I do for you?"`,
+      `Mind the step, it is icy. What is it today?`,
+    ], nodes: {
+    a: { t: [
+      { if: { flag: 'corvane' }, t: `One of them came in this evening. He looked behind the counter, shook his head, and held the door for the next customer. I have started leaving a lamp in the window for them. It seems rude not to.` },
+      { if: { depth: 3 }, t: `You have been down among the bones. I can tell, because you came in and did not touch anything. Everybody touches things in here, until they have been down there.` },
+      { if: { depth: 1 }, t: `You walked in on your own feet! Forgive me for sounding surprised. Most of what I buy from the abbey is brought in by somebody else.` },
+      { t: `Come in, and welcome. The potions are mine, and everything else came out of the abbey. Please do not lean on that shelf. I put the jars straight every evening, and every morning somebody has done it better.` }],
+      o: [
+        { n: 'Who is the Mrs Pell on the abbot\'s list?', to: 'mrs', if: { flag: 'list' }, fx: { flag: 'mrspell' } },
+        { n: 'Your mother is looking for a lost child.', to: 'child', if: { flag: 'corvane', not: 'childtold' }, need: { flag: 'mrspell' }, fx: { flag: 'childtold' } },
+        { n: 'Who moves the jars?', to: 'jars', if: { not: 'mrspell' } },
+        { n: 'Where do the potions come from?', to: 'brew' },
+        { n: 'Why do you pay only half?', to: 'half' },
+        { n: 'Good evening, Pell.', to: null, later: 1 }] },
+    jars: { t: `He looks at the shelf for a while. "Somebody who comes in after dark, when the bell rings," he says. "She does no harm. She never did." Then he finds that he has some corks to count.`,
+      o: [{ n: 'We will leave him to his corks.', to: 'a' }] },
+    brew: { t: `I make them in the back room. The recipe is Brother Anselm's, and I had to promise that I would never change it. He gives his away, and I sell mine. He has eleven bandages, and I have a roof that does not leak. We have agreed not to talk about it.`,
+      o: [{ n: 'What is in them?', to: 'root' }, { n: 'That sounds wise.', to: 'a' }] },
+    root: { t: `Honey, willow bark, and a red root that has to be dug up at night. There is one more thing, and I only tell people what it is after they have swallowed it. You look so much better for not knowing.`,
+      o: [{ n: 'We will drink them quickly.', to: 'a' }] },
+    half: { t: `Because sooner or later somebody comes in and says, "That is my grandfather's sword." It has happened twice. I gave the swords back, and I took no money for them. If you tell anybody, they will all have had grandfathers.`,
+      o: [{ n: 'Did you give anything for the fifth letter?', to: 'purse' }, { n: 'Your secret is safe.', to: 'a' }] },
+    purse: { t: `Odile came to the door with the purse, and I put in four gold pieces. She did not say a word. She stood there in the snow and looked at me. So I put in forty. You have met her. You know the look.`,
+      o: [{ n: 'We know the look.', to: 'a' }] },
+    mrs: { t: `He takes his hat off. "My mother," says Pell. "She had the room upstairs. On the third night there was knocking next door, and she went out in the snow with a lamp to see who needed help. So the abbot wrote her name down. I never knew that anybody had." He turns a jar to the left. "She has not stayed in her grave, either."`,
+      o: [{ n: 'What was she like?', to: 'nag' }, { n: 'What does she do when she comes home?', to: 'home' }, { n: 'We are sorry, Pell.', to: 'a' }] },
+    nag: { t: `She wanted me to get married, and she wanted me to be a success. Most of all she wanted me to be a cleric. "Brother Anselm makes potions, and people kneel to him," she used to say. "You make potions, and people ask you for change." I heard that every day for twenty years. It is very quiet in here now.`,
+      o: [{ n: 'What does she do when she comes home?', to: 'home' }, { n: 'She only wanted the best for him.', to: 'a' }] },
+    home: { t: `She looks behind the counter, and then under it. She turns every jar until the label faces the front, which I always forget. Then she looks at my hand, to see whether there is a ring on it yet, and she shakes her head. At first I shouted. Now I say good night. I wish I knew what she has lost.`,
+      o: [{ n: 'Keep saying good night to her.', to: 'a' }] },
+    child: { t: `He sits down on a crate. "Of course she is," says Pell. "She went out in the snow because somebody else was knocking, and being dead has not stopped her." After a while he gets up and fills a lamp. "She had better have this tonight," he says. "Nobody can find a child under a counter in the dark."`,
+      o: [{ n: 'She would be proud of you.', to: 'proud' }] },
+    proud: { t: `"She would say that a cleric would have thought of it sooner," says Pell. But he sets the lamp down where she will find it, and he turns the jars to the front himself.`,
+      o: [{ n: 'Perhaps she would.', to: 'a' }] },
   } },
 
   anselm: { n: 'Brother Anselm', role: 'Infirmarian', who: 'anselm', start: 'a',
@@ -765,7 +813,7 @@ export const NOTES = {
   order: { n: 'An Order From the Abbot', area: 'undercroft', depth: 2, t: `"Prior Aldous. Tonight, when the ringers are asleep, go up to the tower with a spanner. Take the tongues out of all eight bells and send them down to me. I must be able to hear. Lock the Ossuary door behind me, keep the key, and let nobody follow. C."` },
   menu: { n: 'The Cellarer\'s List', area: 'undercroft', depth: 2, t: `"Candles, two boxes. Onions. One ham, which was here on Monday. Wine for the ringers, eight cups, by order of the abbot, who has never bought anybody a drink in his life. I do not like it. I have put it in the accounts under Miscellaneous. Odo."` },
   bones: { n: 'An Inventory of Bones', area: 'ossuary', depth: 3, t: `"We hold 4,112 skulls. On the first night of the bell, 212 of them rolled off the shelves. We found them at the foot of the stairs, all facing up. It was as if they had wanted to go and help, and had done what they could."` },
-  list: { n: 'The Abbot\'s List', area: 'ossuary', depth: 3, t: `"Mrs Pell. The Dunmow baby. Both of the Askew brothers. A man who drove a cart. I had to write 'a man who drove a cart' because I never asked what he was called. I am beginning to think that this has all been about the things that nobody asked."` },
+  list: { n: 'The Abbot\'s List', area: 'ossuary', depth: 3, fx: { flag: 'list' }, t: `"Mrs Pell. The Dunmow baby. Both of the Askew brothers. A man who drove a cart. I had to write 'a man who drove a cart' because I never asked what he was called. I am beginning to think that this has all been about the things that nobody asked."` },
   sworn: { n: 'An Oath, Signed With Crosses', area: 'ossuary', depth: 3, t: `"We are living men of this valley, and we swear to keep the small bells ringing for the abbot. He will bring back our Peter, our Ann, our two Johns, and the baby. We will not let anybody stop him. We are sorry to anybody who tries."` },
   mother: { n: 'A Letter, Never Opened', area: 'ossuary', depth: 4, t: `"Father Abbot, you sat with our Peter to the end, and we will never forget it. But please come home now. There are other children here who would like to learn to sing. We do not blame you. Nobody ever blamed you. We should have said so sooner. Mary Askew."` },
   tablet: { n: 'A Wax Tablet', area: 'ossuary', depth: 4, t: `"I understand it now. The eight bells were hung to drown out a ninth. For three hundred years we have been singing a lullaby at the top of our voices to something under the floor, and nobody ever told us what it was. I only wish that I had stopped to ask before I made it quiet."` },

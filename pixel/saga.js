@@ -219,6 +219,8 @@ export function load(text) {
     // Before version 3.4.0 nobody could exchange a weapon, and it was not written down who had been to the abbey.
     if (S.deepest) for (const m of S.party) m.trod ??= S.stage === 'town' && S.visit === S.made && m.since === S.visit ? 0 : 1;
     for (const m of [...S.recruits, ...(S.friends || [])]) if (m.fee === 0) m.trod ??= 1;
+    // Before version 3.19.0 it was not written down that the abbot's list had been read.
+    if (Object.values(S.levels).some(L => L?.things?.some(t => t.note === 'list' && t.used))) S.flags.list = 1;
     if (S.stage === 'fight' && !S.fight) S.stage = 'prep'; if (['prep', 'reward', 'lost'].includes(S.stage) && !S.enc) S.stage = S.depth ? 'walk' : 'town'; return S;
   } catch { return null; }
 }

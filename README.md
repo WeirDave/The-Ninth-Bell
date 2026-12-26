@@ -20,7 +20,7 @@ The 3D version, which was the whole game up to version 1.5.0, is still included.
 - **On the green.** Odile Marrick, the reeve, stands by the notice board and the well. Edda Harrow, the gravedigger, works beside the graves.
 - **The abbey gate.** Leads down, to any level that has been reached before.
 
-Joss, Bastien and Brother Anselm can be spoken to inside, and Odile Marrick and Edda Harrow in the street. Each conversation shows the place where it is held.
+Joss, Bastien, Pell and Brother Anselm can be spoken to inside, and Odile Marrick and Edda Harrow in the street. Each conversation shows the place where it is held.
 
 **Walk the halls.** There are six levels: two in the Undercroft, two in the Ossuary and two in the Foundry. A level is made when it is first entered. It stays the same for that game, and a new game has a different one.
 
