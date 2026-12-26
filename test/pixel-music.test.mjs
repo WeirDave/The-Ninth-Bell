@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { TUNES, score, tuneFor, updateMusic, pitch } from '../pixel/music.js'; import { wake, sound } from '../pixel/sound.js';
 
 test('every tune is written out in full bars and stays in a range that can be heard', () => {
-  assert.deepEqual(Object.keys(TUNES), ['title', 'town', 'halls', 'fight', 'bell']); const seen = new Set();
+  assert.deepEqual(Object.keys(TUNES), ['title', 'town', 'halls', 'lock', 'fight', 'bell']); const seen = new Set();
   for (const [k, T] of Object.entries(TUNES)) {
     const n = T.bass.length; assert.equal(T.drum.length, n, k); assert.equal(T.arp.length, n * 2, k);
     for (const part of new Set(T.order)) for (const bar of T[part]) assert.equal(bar.split(': ')[1].split(' ').length, n, `${k}: ${bar}`);
@@ -10,7 +10,7 @@ test('every tune is written out in full bars and stays in a range that can be he
     for (const q of all) assert.ok(q.slice(1).every(Number.isFinite), `${k}: ${q}`); for (const q of lead) assert.ok(q[1] >= pitch('a3') && q[1] <= pitch('c6'), `${k}: ${q}`);
     seen.add(lead.slice(0, 12).map(q => q[1]).join());
   }
-  assert.equal(seen.size, 5);
+  assert.equal(seen.size, 6);
 });
 
 test('a long note of the melody belongs to the chord under it', () => {
@@ -29,6 +29,8 @@ test('each part of the game has its tune', () => {
   const at = (stage, depth, o = {}) => tuneFor({ S: { stage, depth }, ...o })?.join();
   assert.equal(at('walk', 1, { title: true }), 'title,0'); assert.equal(at('town', 0), 'town,0'); assert.equal(at('talk', 0), 'town,0'); assert.equal(at('walk', 1), 'halls,0'); assert.equal(at('note', 3), 'halls,-2');
   assert.equal(at('walk', 5), 'halls,-4'); assert.equal(at('walk', 6), 'bell,0'); assert.equal(at('fight', 6, { F: { goal: 'slay' } }), 'fight,0'); assert.equal(at('fight', 2, { F: { goal: 'prior' } }), 'bell,0'); assert.equal(at('lost', 2), undefined);
+  const lock = (depth, talk) => tuneFor({ S: { stage: 'lock', depth, talk } }).join(); assert.equal(lock(1, { lock: 'a' }), 'lock,0'); assert.equal(lock(3, { lock: 'a', note: 'jammed' }), 'lock,-2'); assert.equal(lock(6, { lock: 'a' }), 'lock,-4');
+  assert.equal(lock(1, { lock: 'a', said: 'The lock opens.' }), 'halls,0', 'the lock is done with'); assert.equal(lock(6, { lock: 'a', said: 'The lock opens.' }), 'bell,0');
   assert.equal(tuneFor({ title: true, S: null })[0], 'title'); assert.equal(tuneFor({ old: true, R: { stage: 'map' } })[0], 'halls');
 });
 

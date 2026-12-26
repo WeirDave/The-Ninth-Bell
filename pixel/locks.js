@@ -13,9 +13,10 @@ export function makeLock(r, area, depth) {
   const code = Array.from({ length: TUMBLERS[area] || 3 }, () => 1 + Math.floor(r() * TOP));
   return { code, left: TRIES, log: [], trap: r() < .35 ? 3 + depth + Math.floor(r() * 4) : 0 };
 }
-/** What the thief has felt so far: for each tumbler the number that is right, or 0, and the numbers that are wrong. */
+/** What the thief knows so far: for each tumbler the number that is right, or 0, and the numbers that are wrong. When only one number is left, that is the right one. */
 export const feltIn = lock => lock.code.map((_, i) => {
-  const L = lock.log.filter(q => q.felt[i] !== null); return { right: L.find(q => q.felt[i])?.guess[i] || 0, wrong: [...new Set(L.filter(q => !q.felt[i]).map(q => q.guess[i]))] };
+  const L = lock.log.filter(q => q.felt[i] !== null); const wrong = [...new Set(L.filter(q => !q.felt[i]).map(q => q.guess[i]))], rest = Array.from({ length: TOP }, (_, k) => k + 1).filter(n => !wrong.includes(n));
+  return { right: L.find(q => q.felt[i])?.guess[i] || (rest.length === 1 ? rest[0] : 0), wrong };
 });
 /** One try. Returns 'open', 'jam' when it was the last one, 'go on', or null if it cannot be made. Each number that is not felt is left as null. */
 export function tryLock(lock, guess, chance, r) {
@@ -27,8 +28,8 @@ export function tryLock(lock, guess, chance, r) {
   return open ? 'open' : lock.left ? 'go on' : 'jam';
 }
 /** Numbers for the dials to start on: the right one where it is known, and otherwise the next after the last try that is not known to be wrong. Moving on
- *  matters, because the same numbers again could not open the lock. */
+ *  matters, because the same numbers again could not open the lock. A lock that has jammed keeps those of the last try. */
 export function nextGuess(lock) {
-  const last = lock.log.at(-1)?.guess;
+  const last = lock.log.at(-1)?.guess; if (last && !lock.left) return [...last];
   return feltIn(lock).map(({ right, wrong }, i) => { let n = last ? last[i] % TOP + 1 : 1; if (right) return right; while (wrong.includes(n) && wrong.length < TOP) n = n % TOP + 1; return n; });
 }

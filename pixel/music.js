@@ -1,4 +1,4 @@
-// The music: five tunes, written out below and played on the spot by four voices, as on an old console. There are no recordings.
+// The music: six tunes, written out below and played on the spot by four voices, as on an old console. There are no recordings.
 import { sound, audio } from './sound.js';
 
 /**
@@ -28,6 +28,12 @@ export const TUNES = {
     A: ['Dm: d4 - f4 - a4 - g#4 -', 'Dm: a4 . . - f4 - d4 -', 'A#: a#3 - d4 - f4 - e4 -', 'A: c#4 . . - - - - -', 'Dm: d4 - f4 - a4 - c5 -', 'Gm: a#4 . . - g4 - d4 -', 'A: e4 - g4 - c#5 - a#4 -', 'A: a4 . . - - - - -'],
     B: ['Gm: g4 . a#4 . d5 . . .', 'Dm: a4 . f4 . d4 . . .', 'D#: d#4 . g4 . a#4 . . .', 'A: a4 . . . c#4 . . -', 'Gm: a#4 . d5 . g5 . . .', 'Dm: f5 . d5 . a4 . . .', 'A: c#5 . a4 . g4 . e4 .', 'Dm: d4 . . . - - - -'],
     C: ['Dm: - - - - - - - -', 'A#: - - - - - - - -', 'Gm: - - - - - - - -', 'A: - - - - - - - -'],
+  },
+  // A lock that is being worked on: short, picked notes over a ticking that never stops.
+  lock: {
+    step: .19, order: 'AABB', lead: .085, bass: '1-----1-', arp: '0-----1-----2---', drum: 'h-h-h-hh',
+    A: ['Am: a4 - - e4 - - a4 -', 'Am: c5 - b4 - g#4 - - -', 'F: a4 - - f4 - - a4 -', 'E: g#4 - f4 - e4 - - -', 'Am: a4 - - e4 - - a4 -', 'Dm: d5 - c5 - a4 - - -', 'E: b4 - - g#4 - - f4 -', 'E: e4 . . . - - - -'],
+    B: ['Dm: d5 - - a4 - - d5 -', 'Am: c5 - - a4 - - e4 -', 'A#: d5 - - a#4 - - f4 -', 'E: e4 - f4 - g#4 - b4 -', 'Dm: f5 - e5 - d5 - - -', 'Am: e5 - c5 - a4 - - -', 'F: c5 - a4 - f4 - - -', 'E: e4 . . . - - - -'],
   },
   // Low and heavy, over war drums. Most chords are minor, and F and B flat pull against E. A run of major chords with high, quick notes makes a fight sound merry.
   fight: {
@@ -71,7 +77,10 @@ export function tuneFor({ title, making, old, S, R, F }) {
   if (q.stage === 'lost') return null; if (q.stage === 'intro' || q.stage === 'done') return ['title', 0];
   if (q.stage === 'fight') return [F?.goal === 'prior' ? 'bell' : 'fight', 0];
   if (old) return ['halls', 0]; if (!q.depth) return ['town', 0];
-  return q.depth === 6 ? ['bell', 0] : ['halls', -2 * ((q.depth - 1) >> 1)];
+  const low = -2 * ((q.depth - 1) >> 1);
+  // Once the lock is open or broken there is nothing left to be tense about.
+  if (q.stage === 'lock' && !q.talk?.said) return ['lock', low];
+  return q.depth === 6 ? ['bell', 0] : ['halls', low];
 }
 
 /** The setting "Music" goes through these. */

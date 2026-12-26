@@ -43,6 +43,7 @@ test('a lock opens when every number is right, and tells only what the thief fee
   tryLock(L, [1, 1, 1, 4], 100, r); assert.deepEqual(L.log[1].felt, [true, false, false, true]);
   tryLock(L, [1, 1, 5, 5], 0, r); assert.deepEqual(L.log[2].felt, [true, false, null, false], 'what was felt once stays known');
   const g = nextGuess(L); assert.equal(g[0], 1); assert.equal(g[3], 4); assert.notEqual(g[1], 1); assert.equal(tryLock(L, [1, 2, 3, 4], 0, r), 'open');
+  const E = { ...makeLock(r, 'undercroft', 1), code: [6, 6, 6] }; for (let n = 1; n < TOP; n++) tryLock(E, [n, 1, 1], 100, r); assert.deepEqual(feltIn(E).map(q => q.right), [6, 0, 0], 'the only number left is the right one');
   const J = makeLock(r, 'undercroft', 1); J.code = [6, 6, 6]; for (let i = 1; i < TRIES; i++) assert.equal(tryLock(J, [1, 1, 1], 0, r), 'go on'); assert.equal(tryLock(J, [1, 1, 1], 0, r), 'jam'); assert.equal(tryLock(J, [6, 6, 6], 0, r), null, 'a jammed lock stays shut');
 });
 
@@ -142,6 +143,18 @@ test('the lock can be worked with keys or with the pointer alone, and what was f
   const w = vault(['mage', 'fighter']); Saga.meet(w.S, w.t.id, true); assert.match(draw(w.G), /Nobody in the party/); apart(); assert.ok(key(w.G, 'f')); assert.ok(!w.t.used, 'F does not break anything'); ui.hot.filter(b => b.w === 140)[0].fn(); assert.ok(w.t.used); draw(w.G); apart();
 });
 
+test('breaking a lock that can still be picked is asked for twice, and anything else done in between takes it back', () => {
+  const { S, G, t } = vault(['fighter', 'thief'], 5); Saga.meet(S, t.id, true); draw(G);
+  for (const k of ['w', 'ArrowRight', '3', 'Escape']) { assert.ok(key(G, 'x')); assert.ok(!t.used, k); assert.match(draw(G), /Break it open, and lose half of the gold/); apart(); key(G, k); if (k === 'Escape') Saga.meet(S, t.id, true); assert.doesNotMatch(draw(G), /Yes, break it/, k); }
+  key(G, 'x'); assert.ok(key(G, 'x', { repeat: true })); assert.ok(!t.used, 'a key that is held down'); key(G, 'x'); assert.ok(t.used); assert.match(draw(G), /An open chest/); apart();
+});
+
+test('a lock that jams shows the last try, and every word about the needle', () => {
+  const { S, G, t } = vault(['fighter', 'thief'], 5); S.party[1].name = 'Andromolight'; Saga.meet(S, t.id, true); t.lock.code = [6, 6, 6, 6, 6]; t.lock.trap = 7; t.lock.left = 2;
+  Thief.pick(S, [1, 1, 1, 1, 1]); assert.match(draw(G), /If the last try fails, it jams/); apart(); Thief.pick(S, [2, 3, 4, 5, 1]); const T = draw(G); apart(); assert.match(T.replace(/#\w+\n/g, ' '), /Andromolight loses 7 hit points\./);
+  assert.equal(ui.hot.filter(b => b.w === 36).length, 0); assert.deepEqual(nextGuess(t.lock), [2, 3, 4, 5, 1]);
+});
+
 /** A level with a hidden door that is locked, or one that is not. */
 function hiding(classes, locked, depth = 1) {
   for (let i = 0; i < 60; i++) { const q = below(classes, depth, SEED * 700 + i), t = q.L.things.find(o => o.k === 'secret' && !!o.lock === locked); if (t) return { ...q, t, c: q.L.things.find(o => o.behind === t.id) }; }
@@ -181,7 +194,7 @@ test('the screens of a hidden door, with keys and with the pointer alone', () =>
   for (const mouse of [false, true]) {
     const a = hiding(['fighter', 'thief'], false); find(a.S, a.t); assert.match(draw(a.G), /A hidden door/); apart(); assert.ok(!key(a.G, ' ')); key(a.G, 'f', { repeat: true }); assert.equal(a.S.stage, 'found'); draw(a.G); if (mouse) ui.hot.find(b => b.w === 120).fn(); else key(a.G, 'f'); assert.equal(a.S.stage, 'walk');
     const b = hiding(['fighter', 'thief'], true, 5); find(b.S, b.t); assert.match(draw(b.G), /It is locked/); apart(); if (mouse) ui.hot.filter(q => q.w === 128)[0].fn(); else key(b.G, 'f'); assert.equal(b.S.stage, 'lock'); assert.match(draw(b.G), /A locked door/); apart(); assert.doesNotMatch(draw(b.G), /chest|gold/);
-    if (mouse) { draw(b.G); ui.hot.filter(q => q.w === 140)[1].fn(); } else key(b.G, 'x'); assert.ok(b.t.used); assert.match(draw(b.G), /breaks the door in/); apart(); key(b.G, 'f'); assert.equal(b.S.stage, 'walk');
+    for (let i = 0; i < 2; i++) { assert.ok(!b.t.used, 'asked first'); if (mouse) { draw(b.G); ui.hot.filter(q => q.w === 140)[1].fn(); } else key(b.G, 'x'); if (!i) { assert.match(draw(b.G), /Yes, break it/); apart(); } } assert.ok(b.t.used); assert.match(draw(b.G), /breaks the door in/); apart(); key(b.G, 'f'); assert.equal(b.S.stage, 'walk');
     const c = hiding(['fighter', 'thief'], true); find(c.S, c.t); draw(c.G); if (mouse) ui.hot.filter(q => q.w === 128)[1].fn(); else key(c.G, 'Escape'); assert.equal(c.S.stage, 'walk'); assert.ok(!c.t.used);
   }
 });
