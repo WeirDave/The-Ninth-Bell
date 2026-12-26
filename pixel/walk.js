@@ -158,6 +158,8 @@ function place(D) {
         box(D, S.x - p - .03, S.y - q - .03, S.x + p + .03, S.y + q + .03, .26, .31, 'slab');
       }
     } else if (t.k === 'note') { S.x = cx + a * .25; S.y = cy + b * .25; }
+    // The wire runs from wall to wall, and at a bend from the inner corner to the outer one, so that nobody can walk round it.
+    if (t.k === 'trap') { const [p, q] = near.length === 2 && near[0][0] !== -near[1][0] ? [near[0][0] + near[1][0], near[0][1] + near[1][1]] : [a, b || +!a], n = Math.hypot(p, q); S.wire = [p / n, q / n, n / 2]; }
     D.spots.push(S);
   }
   /** How many sides of the wall square next to a thing touch nothing but wall. */
@@ -322,7 +324,10 @@ function look() {
 const WORDS = { up: 'Go up the stairs', down: 'Go down the stairs', chest: 'Open the chest', note: 'Read it', event: 'Look closer',
   camp: 'Rest by the fire' };
 /** What a thing does by itself when somebody comes near. Anything else waits for F. */
-const REACH = { note: .55, event: .72, trap: .45 };
+const REACH = { note: .55, event: .72, trap: .75 };
+/** Whether the party is at a thing, `q` away from it. A trap goes off at its wire and not before, and not under somebody who is in the air. */
+const reached = (S, q) => q < REACH[S.t.k] && (!S.wire || (!me.up && Math.abs((me.y - S.y) * S.wire[0] - (me.x - S.x) * S.wire[1]) < WIRE));
+const WIRE = .15;
 
 /** `dt` is in milliseconds. `hooks`: room(room, door), thing(thing), and if wanted step(), door(door), drip(), toll(near, side). */
 export function updateWalk(dt, hooks = {}) {
@@ -363,7 +368,7 @@ export function updateWalk(dt, hooks = {}) {
   for (const S of D.spots) {
     const T = S.t, q = Math.hypot(S.x - x, S.y - y); if (T.used && T.k !== 'up' && T.k !== 'down') continue;
     if (q > 1.1) touching[T.id] = false; const o = D.roomAt[S.i] === c || c < 0;
-    if (REACH[T.k] && q < REACH[T.k] && !touching[T.id] && o) { touching[T.id] = true; walkStop(); hooks.thing?.(T); return; }
+    if (REACH[T.k] && reached(S, q) && !touching[T.id] && o) { touching[T.id] = true; walkStop(); hooks.thing?.(T); return; }
     if (T.k !== 'trap' && q < best && o) {
       const a = ((S.x + S.dx * .4 - x) * ca + (S.y + S.dy * .4 - y) * sa) / (q || 1); if (a > .25 || q < .5) { best = q; near = S; }
     }
@@ -1038,6 +1043,15 @@ function lairOf(R, n) {
   const gap = d => Math.hypot(d.x + .5 - me.x, d.y + .5 - me.y), door = R.doors.reduce((a, b) => gap(b) < gap(a) ? b : a, R.doors[0]);
   if (L?.door !== door) lairs.set(n, L = { door, at: lairsOf(R, door) || standing(R) }); return L.at;
 }
+/** A thin wire just above the floor. It is a little brighter than its surroundings, and a glint runs along it, so that it can be seen in time to jump. */
+function wire(S) {
+  const [a, b, n] = S.wire, N = 160, shine = clock / 1400 % 1.6;
+  for (let i = 0; i <= N; i++) {
+    const k = i / N, m = (k * 2 - 1) * (n - .02), x = S.x + a * m, y = S.y + b * m; lightAt(x, y);
+    const v = Math.min(1, .3 + SR * .5 + Math.max(0, 1 - Math.abs(k - shine) * 9) * .5);
+    speck(x, y, .13, (0xff000000 | 200 * v << 16 | 205 * v << 8 | 215 * v) >>> 0, i < 3 || i > N - 3 ? 2 : 1);
+  }
+}
 function people() {
   const now = clock, seen = i => vis[i] === visNow;
   for (const t of D.torches) if (seen(t.i)) {
@@ -1054,6 +1068,7 @@ function people() {
     if (S.t.k === 'event') for (const q of [-.14, 0, .14]) {
       const a = S.dx ? 0 : q, b = S.dx ? q : 0; board(u ? STUB : CANDLE, S.x + a, S.y + b, .31, q ? .022 : .028, { bias: .1, bright: .75 });
     }
+    if (S.wire && !u) wire(S);
     if (S.t.k === 'note' && !u) board(PAPER, S.x, S.y, .02 + .015 * Math.sin(now / 500), .024, { bright: 1.5 });
   }
   D.level.rooms.forEach((R, n) => {

@@ -31,7 +31,7 @@ Joss, Bastien, Pell and Brother Anselm can be spoken to inside, and Odile Marric
 | Q and E | Step aside |
 | Shift | Run |
 | F or Enter | Use what is in front, put a note away, go on in a conversation |
-| Space | Jump |
+| Space | Jump, also over the wire of a trap |
 | Tab, or a click on the small map | Open the map |
 | Dragging | Look round |
 | Clicking | Walk there |

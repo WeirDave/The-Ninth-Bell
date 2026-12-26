@@ -92,6 +92,17 @@ test('Space jumps once for each press, and the party lands where the walls allow
   K.enterWalk(small(), { x: 12.5, y: 14.5, a: Math.PI / 2 }); K.walkKey({ code: 'Space' }, true); press('KeyW', 60); assert.ok(K.walkPos().y <= 14.79, 'not through a wall');
 });
 
+test('a jump clears a trap, walking on does not, and coming down on it sets it off', () => {
+  const trap = { id: 't', k: 'trap', x: 10, y: 14, used: false, hidden: true }, bend = { ...trap, x: 26, y: 14 };
+  const go1 = (t, at, keys, jump) => { let n = 0; const hooks = { thing: () => n++ }; K.enterWalk(small({ things: [t] }), at); keys.forEach(code => K.walkKey({ code }, true));
+    for (let i = 0; i < 90 && !n; i++) { if (i === jump) K.walkKey({ code: 'Space' }, true); go(1, hooks); } return n; };
+  const hall = { x: 9, y: 14.5, a: 0 };
+  assert.equal(go1(trap, hall, ['KeyW']), 1, 'walking'); assert.equal(go1(trap, hall, ['KeyW'], 20), 0, 'a jump in time'); assert.ok(K.walkPos().x > 11.5, 'and on to the other side');
+  assert.equal(go1(trap, hall, ['KeyW', 'ShiftLeft'], 8), 0, 'running'); assert.equal(go1(trap, hall, ['KeyW'], 0), 1, 'too early'); assert.equal(go1(trap, hall, ['KeyW'], 60), 1, 'too late');
+  for (const y of [14.25, 14.75]) assert.equal(go1(trap, { ...hall, y }, ['KeyW']), 1, 'nobody gets round it along a wall');
+  const at = { x: 26.5, y: 16, a: -Math.PI / 2 }; assert.equal(go1(bend, at, ['KeyW']), 1, 'at a bend');
+});
+
 test('an event that was left alone does not start again until the party has walked away', () => {
   const L = small({ things: [{ id: 'e', k: 'event', x: 10, y: 14, used: false }] }); let n = 0; const hooks = { thing: () => n++ };
   K.enterWalk(L, { x: 8.9, y: 14.5, a: 0 }); press('KeyW', 30, hooks); assert.equal(n, 1);
