@@ -66,6 +66,10 @@ export function flame(q, x, y, flip, cut = 0) { const L = FLAME.slice(cut); L.fo
 export const ui = { hot: [], ptr: { x: -1, y: -1 }, tip: null, now: 0 };
 export const inBox = b => ui.ptr.x >= b.x && ui.ptr.y >= b.y && ui.ptr.x < b.x + b.w && ui.ptr.y < b.y + b.h, button = (x, y, w, h, fn, tipKey) => ui.hot.push({ x, y, w, h, fn, tipKey });
 export function headOf(k, x, y, pal, rows = 14, from = 0) { const S = sprite(k, pal), [a, b] = FACE[k] || [0, 0], w = Math.min(S.width - a, 20); g.drawImage(S, a, from + b, w, rows, x, y, w, rows); }
+/** F uses things everywhere outside a fight, and Enter does the same. A key that is only being held must not go on by itself, so callers look at `e.repeat`. */
+export const uses = e => e.key === 'Enter' || e.key === 'f' || e.key === 'F';
+/** The words on a button that F presses. */
+export const keyed = s => touch ? s : 'F   ' + s;
 export function wideButton(x, y, w, s, fn, live = true, h = 23) { const on = live && inBox({ x, y, w, h }); panel(x, y, w, h, on ? GOLD : '#a88654', live ? on ? '#7a3040' : '#5a2430' : '#2a2030'); mid(x + w / 2, y + (h >> 1) - 3, s, live ? CR : DIM); if (live) button(x, y, w, h, fn); }
 export function big(x, y, s, c, k = 2) { const t = canvas(tw(s) + 2, 9), keep = g.globalAlpha; const old = bigs[s + c] ||= (() => { const z = t.getContext('2d'); z.fillStyle = c; let X = 0; for (const ch of s) { for (const b of glyph(ch)) { for (let r = 0; r < 8; r++) if (b >> r & 1) z.fillRect(X, r, 1, 1); X++; } X++; } return t; })(); g.globalAlpha = keep; g.drawImage(old, Math.round(x - old.width * k / 2), y, old.width * k, old.height * k); } const bigs = {};
 /** One person's place in the row at the bottom. */

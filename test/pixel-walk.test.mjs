@@ -81,7 +81,15 @@ test('notes, events and traps happen when they are reached, and the rest waits f
     press('KeyW', 170, hooks); assert.equal(got.length, n, k); assert.equal(got.at(-1), k); K.walkStop();
   }
   K.enterWalk(L, { x: 3.2, y: 14.5, a: Math.PI }); go(5, hooks); assert.equal(got.length, 4, 'stairs do not take anybody by surprise');
-  K.walkKey({ code: 'Space' }, true); go(2, hooks); assert.equal(got.at(-1), 'up');
+  K.walkKey({ code: 'Space' }, true); go(40, hooks); assert.equal(got.length, 4, 'Space uses nothing');
+  K.walkKey({ code: 'KeyF' }, true); go(2, hooks); assert.equal(got.at(-1), 'up');
+});
+
+test('Space jumps once for each press, and the party lands where the walls allow', () => {
+  const top = () => { let h = 0; for (let i = 0; i < 60; i++) { go(1); h = Math.max(h, K.walkUp()); } return h; };
+  K.enterWalk(small()); assert.ok(K.walkKey({ code: 'Space' }, true)); const h = top(); assert.ok(h > .2 && h < .4, 'height ' + h); assert.equal(K.walkUp(), 0);
+  K.walkKey({ code: 'Space', repeat: true }, true); assert.equal(top(), 0, 'holding the key does not jump again');
+  K.enterWalk(small(), { x: 12.5, y: 14.5, a: Math.PI / 2 }); K.walkKey({ code: 'Space' }, true); press('KeyW', 60); assert.ok(K.walkPos().y <= 14.79, 'not through a wall');
 });
 
 test('an event that was left alone does not start again until the party has walked away', () => {

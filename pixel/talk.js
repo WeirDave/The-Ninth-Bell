@@ -2,7 +2,7 @@
 import { SPR, PAL } from './art.js';
 import { RACES, CLASSES } from './party.js';
 import { optionsOf, textOf } from './story.js';
-import { g, W, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, tray, wash, canvas, touch, dress, palOf, sprite, short } from './draw.js';
+import { g, W, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, tray, wash, canvas, touch, dress, palOf, sprite, short, uses, keyed } from './draw.js';
 import { SFX } from './sound.js';
 import { opt } from './screens.js';
 import { blend, picture } from './shade.js';
@@ -357,7 +357,7 @@ export function drawTalk(G, talk, behind = () => false) {
     T.gains.slice(0, 3).forEach((s, i) => text(BOX.x + 12, BOX.y + 94 - (Math.min(3, T.gains.length) - 1 - i) * 11, s, s.includes('-') ||
       /harder/.test(s) ? '#ff9a7a' : '#ffe9a0'));
     if (who && T.ok !== undefined) stand(figure(who), W / 2 - 86, 176, 1);
-    wideButton(W / 2 - 60, 152, 120, 'Go on', () => { SFX.tick(); leave(G, goOn); });
+    wideButton(W / 2 - 60, 152, 120, keyed('Go on'), () => { SFX.tick(); leave(G, goOn); });
   } else {
     if (T.gains.length) mid(BOX.x + BOX.w / 2, BOX.y + 95, T.gains.join(', '), '#ffe9a0');
     O.forEach((o, i) => {
@@ -372,7 +372,7 @@ export function drawTalk(G, talk, behind = () => false) {
       right(456, y + 7, note, no ? '#c07868' : DIM);
       button(24, y, 440, 20, () => { if (no) { SFX.no(); return; } pickAnswer(G, o); });
     });
-    if (!O.length) wideButton(W / 2 - 60, 152, 120, 'Go on', () => leave(G, goOn));
+    if (!O.length) wideButton(W / 2 - 60, 152, 120, keyed('Go on'), () => leave(G, goOn));
   }
   drawParty(G);
 }
@@ -385,10 +385,10 @@ function leave(G, fn) {
   G.act(S => fn(S));
   if (!G.S.talk) G.go(G.S.depth ? 'walk' : 'town');
 }
-/** The number keys choose an answer, and Enter or Space goes on. Returns true if the key was used. */
+/** The number keys choose an answer, and F or Enter goes on. Returns true if the key was used. */
 export function talkKey(G, talk, e) {
   const S = G.S, T = S.talk; if (!T) return false;
-  const go = ['Enter', ' '].includes(e.key);
+  const go = uses(e); if (go && e.repeat) return true;
   if (go && ui.now - since < full) { since = -1e9; return true; }
   if (T.said !== null) { if (go) leave(G, goOn); return go; }
   const O = optionsOf(talk.nodes[T.node], S), o = O[+e.key - 1] || (go && O.length === 1 ? O[0] : null);

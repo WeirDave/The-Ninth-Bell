@@ -420,6 +420,18 @@ test('a class that was picked is kept when another race can have it as well', as
   createKey({ key: 'Escape' }); key('ArrowRight'); assert.deepEqual(caption(), ['Elf', 'Cleric']);
 });
 
+test('F reads on and puts a note away, and neither Space nor a held key does', async () => {
+  const { drawSaga, sagaKey } = await import('../pixel/campaign.js'), { NOTES } = await import('../pixel/story.js'), S = game('thief', 100); let back = 0;
+  const G = { ...stageOf(S), halls: () => back++ }, open = () => { S.stage = 'note'; S.depth = 1; S.talk = { note: Object.keys(NOTES)[0] }; words.length = 0; frame(G, () => drawSaga(G, 0)); };
+  open(); assert.ok(ui.hot.some(b => b.w > tw('F   Put it away') + 6 && b.y === 203), 'the words fit the button'); assertApart();
+  assert.ok(!sagaKey(G, { key: ' ' }, true)); assert.ok(sagaKey(G, { key: 'f', repeat: true }, true)); assert.equal(S.stage, 'note');
+  for (const key of ['f', 'F', 'Enter']) { open(); assert.ok(sagaKey(G, { key }, true)); assert.equal(S.stage, 'walk'); assert.equal(S.talk, null); }
+  assert.equal(back, 3);
+  const id = Object.keys(TALK)[0], talk = { ...talkOf(id), id }; S.stage = 'talk'; S.talk = { id }; frame(G, () => drawTalk(G, talk)); S.talk.said = 'Well.';
+  assert.ok(!talkKey(G, talk, { key: ' ' })); assert.ok(talkKey(G, talk, { key: 'f', repeat: true })); assert.equal(S.talk.said, 'Well.');
+  assert.ok(talkKey(G, talk, { key: 'f' })); assert.notEqual(S.talk?.said, 'Well.');
+});
+
 test('the story is told before the dice, and the arrival accounts for the gold and the potions', async () => {
   const O = await import('../pixel/opening.js'), { INTRO, ARRIVAL, TALK } = await import('../pixel/story.js'), { drawSaga, sagaKey } = await import('../pixel/campaign.js');
   const enter = { key: 'Enter' }, S = newGame(SEED, makeMember({ name: 'Andromolight', cls: 'mage', race: 'elf', ab: rollFor('mage', 'elf', rng(SEED)).ab })), G = { ...stageOf(S), making: true };

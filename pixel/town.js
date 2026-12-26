@@ -6,7 +6,7 @@ import { full, handles, called, kindOf } from './saga.js';
 import { person as picture } from './art-people.js';
 import { WEAPONS, weaponOf } from './weapons.js';
 import { LEVELS, GOALS } from './story.js';
-import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, palOf, icon, flame, ui, inBox, button, wideButton, canvas, touch, short } from './draw.js';
+import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, palOf, icon, flame, ui, inBox, button, wideButton, canvas, touch, short, uses } from './draw.js';
 import { SFX } from './sound.js';
 import * as Shop from './market.js';
 import { figure, folk, stand, bust, portrait, blend, drawParty, raceName, className } from './talk.js';
@@ -1134,13 +1134,13 @@ function paintGate(p, q) {
   tree(p, 262, 204, 2.4, '#120c1e'); shade(p, q, W, 228, [[366, 120, 240]]);
 }
 
-/** Escape goes back to the street, the arrows move the choice, and Enter does what the largest button does. True if the key was used. */
+/** Escape goes back to the street, the arrows move the choice, and F or Enter does what the largest button does. True if the key was used. */
 export function townKey(G, e) {
   if (!place) return false;
   const wall = place === 'forge' && arming; if (e.key === 'Escape') { if (wall || comparing) { SFX.tick(); arming = null; comparing = false; } else back(); return true; }
   const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
   if (d && keys && (wall || ['inn', 'shop', 'gate'].includes(place))) { SFX.tick(); keys(d); return true; }
-  if (e.key !== 'Enter') return false;
+  if (!uses(e)) return false; if (e.repeat) return true;
   if (comparing) { SFX.tick(); comparing = false; return true; }
   if (wall) { const m = Shop.member(G.S, arming.id), k = arming.k; if (WEAPONS[k].cost > G.S.gold && k !== weaponOf(m)) return true; if (take(G)) SFX.hit(); arming = null; return true; }
   if (place === 'inn' && G.S.recruits.some(m => m.id === picked)) { if (G.act(q => Shop.hire(q, picked))) SFX.heal(); return true; }

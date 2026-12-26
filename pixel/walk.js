@@ -1,7 +1,7 @@
 // Walking through the halls: a small first-person picture drawn point by point, and the party moving through it.
 // The first half (dress, moving, seeing, the map) needs no screen. draw.js does touch the document when it is imported,
 // so a test has to put a stand-in document in place before it loads this file.
-import { g, W, canvas, clamp, rect, text, mid, panel, sprite, icon, flame, tw, touch, ui, CR, DIM, GOLD } from './draw.js';
+import { g, W, canvas, clamp, rect, text, mid, panel, sprite, icon, flame, tw, touch, ui, CR, DIM, GOLD, keyed } from './draw.js';
 import { rng, GW, GH } from './rules.js';
 import { SPR, PAL, FLAME, FIRE } from './art.js';
 
@@ -216,7 +216,7 @@ function faces(D) {
 
 // ---------- walking
 
-let D = null, me = { x: 1.5, y: 1.5, a: 0, z: 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0 }, clock = 0, held = {}, wantUse = false, path = null, stuck = 0;
+let D = null, me = { x: 1.5, y: 1.5, a: 0, z: 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0, up: 0, vu: 0 }, clock = 0, held = {}, wantUse = false, path = null, stuck = 0;
 let near = null, inRoom = -1, field = null, fieldKey = '', lastLook = -1, showMap = false, foot = 0, touching = {}, lairs = new Map(), lairsOf = standing;
 
 /**
@@ -226,7 +226,7 @@ let near = null, inRoom = -1, field = null, fieldKey = '', lastLook = -1, showMa
  */
 export function enterWalk(level, pos, o = {}) {
   if (D?.level !== level || D.count !== (level.things || []).length) { D = dress(level); D.count = (level.things || []).length; }
-  const p = pos || level.start; Object.assign(me, { x: p.x, y: p.y, a: p.a || 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0 });
+  const p = pos || level.start; Object.assign(me, { x: p.x, y: p.y, a: p.a || 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0, up: 0, vu: 0 });
   // Whole numbers mean a square, and people stand in the middle of squares.
   if (Number.isInteger(me.x) && Number.isInteger(me.y)) { me.x += .5; me.y += .5; }
   me.z = groundAt(D, me.x, me.y); inRoom = D.roomAt[cellOf(D, me.x, me.y)] ?? -1; field = null; lastLook = -1; near = null;
@@ -241,6 +241,11 @@ export function outside(level, door) {
   const [a, b] = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[door.side]; return { x: door.x + a + .5, y: door.y + b + .5, a: Math.atan2(b, a) };
 }
 const cellOf = (D, x, y) => Math.floor(y) * D.w + Math.floor(x), groundAt = (D, x, y) => D.floor[cellOf(D, x, y)] || 0;
+
+/** A jump: how fast it leaves the ground, and what pulls it back. It rises about .3, which keeps the eyes below the top of a doorway. */
+const LEAP = 2.5, FALL = 10;
+/** How far the party is off the ground. */
+export const walkUp = () => me.up;
 
 /** Moves a round body of the party's size and slides it along whatever is in the way. Returns the new place. */
 export function slide(D, x, y, dx, dy) {
@@ -316,7 +321,7 @@ function look() {
 
 const WORDS = { up: 'Go up the stairs', down: 'Go down the stairs', chest: 'Open the chest', note: 'Read it', event: 'Look closer',
   camp: 'Rest by the fire' };
-/** What a thing does by itself when somebody comes near. Anything else waits for Space. */
+/** What a thing does by itself when somebody comes near. Anything else waits for F. */
 const REACH = { note: .55, event: .72, trap: .45 };
 
 /** `dt` is in milliseconds. `hooks`: room(room, door), thing(thing), and if wanted step(), door(door), drip(), toll(near, side). */
@@ -332,7 +337,8 @@ export function updateWalk(dt, hooks = {}) {
   if (f || r) me.tilt *= Math.exp(-s * 3);
   const [x, y] = slide(D, me.x, me.y, me.vx * s, me.vy * s), gone = Math.hypot(x - me.x, y - me.y);
   if (path) { stuck = gone < s * .4 && f ? stuck + s : 0; if (stuck > .7) path = null; }
-  me.x = x; me.y = y; me.z += (groundAt(D, x, y) - me.z) * (1 - Math.exp(-s * 12)); me.bob += gone; foot += gone;
+  me.x = x; me.y = y; me.z += (groundAt(D, x, y) - me.z) * (1 - Math.exp(-s * 12));
+  if (me.up > 0 || me.vu > 0) { me.vu -= FALL * s; me.up += me.vu * s; if (me.up <= 0) { me.up = me.vu = 0; foot = 0; hooks.step?.(); } } else { me.bob += gone; foot += gone; }
   me.sway = (me.sway || 0) + ((gone > s * .5 ? 1 : 0) - (me.sway || 0)) * (1 - Math.exp(-s * 8));
   if (foot > .78) { foot = 0; hooks.step?.(); }
   for (const d of D.doors) {
@@ -375,12 +381,12 @@ function follow() {
 
 const KEYS = {
   KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'tl', KeyD: 'tr', ArrowLeft: 'tl', ArrowRight: 'tr', KeyQ: 'l', KeyE: 'r',
-  ShiftLeft: 'run', ShiftRight: 'run', Space: 'use', Enter: 'use', Tab: 'map',
+  ShiftLeft: 'run', ShiftRight: 'run', KeyF: 'use', Enter: 'use', Space: 'jump', Tab: 'map',
 };
 /** A key goes down or up. Returns whether it means anything here. */
 export function walkKey(e, down = true) {
   const k = KEYS[e.code]; if (!D || !k) return false;
-  if (k === 'use') { if (down && !e.repeat) wantUse = true; } else if (k === 'map') { if (down && !e.repeat) showMap = !showMap; } else held[k] = down;
+  if (k === 'use') { if (down && !e.repeat) wantUse = true; } else if (k === 'jump') { if (down && !e.repeat && !me.up) me.vu = LEAP; } else if (k === 'map') { if (down && !e.repeat) showMap = !showMap; } else held[k] = down;
   return true;
 }
 let drag = null, pad = null;
@@ -1082,7 +1088,7 @@ function air() {
 const handAt = () => {
   const s = me.sway || 0;
   return [340 + Math.round(Math.sin(me.bob * 3.7) * 5 * s - me.va * 3),
-    VH - 46 + Math.round(Math.abs(Math.cos(me.bob * 3.7)) * 5 * s + Math.sin(clock / 900))];
+    VH - 46 + Math.round(Math.abs(Math.cos(me.bob * 3.7)) * 5 * s + Math.max(0, me.vu) * 3 + Math.sin(clock / 900))];
 };
 /** Draws the halls into the picture, without anything written over them. Exported to measure what it costs. */
 export function paint() {
@@ -1091,7 +1097,7 @@ export function paint() {
     LW = D.w * LT + 3; LH = D.h * LT + 3; [LR, LG, LB] = [0, 0, 0].map(() => new Float32Array(LW * LH)); vis = new Uint32Array(D.w * D.h); visNow = 0;
   }
   const T = texOf(MOOD[D.level.area] ? D.level.area : 'undercroft'), sway = me.sway || 0; ex = me.x; ey = me.y; ca = Math.cos(me.a);
-  sa = Math.sin(me.a); ez = me.z + EYE + Math.sin(me.bob * 7.4) * .018 * sway; hor = VH / 2 - 4 + me.tilt; visNow++;
+  sa = Math.sin(me.a); ez = me.z + me.up + EYE + Math.sin(me.bob * 7.4) * .018 * sway; hor = VH / 2 - 4 + me.tilt; visNow++;
   shine(); halls(T); const seen = i => vis[i] === visNow;
   for (const F of D.frames) if (seen(F.i) || seen(F.i - 1) || seen(F.i - D.w)) sheet(F, T[F.tex], F.tex === 'arch' ? DOORTOP + .02 : HALLTOP);
   for (const d of D.doors) if (seen(d.y * D.w + d.x)) {
@@ -1200,7 +1206,7 @@ export function drawWalk() {
   g.translate(hx, hy); g.scale(3, 3); const f = Math.floor(clock / 100); flame(g, 7, 2, f & 1, f % 3 === 1 ? 1 : 0); g.drawImage(hand, 0, 0); g.restore();
   const M = mapOf(D.level); drawChart(M); if (showMap) { large(M); return; } small(M);
   if (near) {
-    const s = near.t.k === 'up' && D.level.depth === 1 ? 'Go up to the town' : WORDS[near.t.k] || 'Look closer', b = touch ? s : 'Space   ' + s,
+    const s = near.t.k === 'up' && D.level.depth === 1 ? 'Go up to the town' : WORDS[near.t.k] || 'Look closer', b = keyed(s),
       w = tw(b) + 20, on = inside(ui.ptr.x, ui.ptr.y, PROMPT);
     panel(Math.round(W / 2 - w / 2), PROMPT[1], w, 21, on ? GOLD : '#a88654', on ? '#7a3040' : '#1a1524'); mid(W / 2, PROMPT[1] + 7, b, CR);
   }
