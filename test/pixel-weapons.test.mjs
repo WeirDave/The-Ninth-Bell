@@ -36,7 +36,7 @@ test('every class arrives with what it always had, and can choose from everythin
 
 test('no two weapons of a class are the same, and none is better than another in everything', () => {
   for (const c of ALL) {
-    const L = [...CHOICE[c], ...RARE[c]].map(k => ({ k, W: WEAPONS[k], h: Saga.handles(mk(c), k) })), good = ({ k, W, h }) => [h.mean / (W.cd ? 2 : 1), -h.thac0, -h.ac, h.mv, W.range || W.reach || 1, W.bones || 0, W.plated || 0, W.fells || 0, W.slows || 0, -(W.cd || 0), W.crowded || 0, k === 'knives' ? 1 : 0, W.throws || 0, W.keen || 0, W.snares || 0, W.venom || 0, h.side ? 1 : 0];
+    const L = [...CHOICE[c], ...RARE[c]].map(k => ({ k, W: WEAPONS[k], h: Saga.handles(mk(c), k) })), good = ({ k, W, h }) => [h.mean / (W.cd ? 2 : 1), -h.thac0, -h.ac, h.mv, W.range || W.reach || 1, W.bones || 0, W.plated || 0, W.fells || 0, W.slows || 0, -(W.cd || 0), W.crowded || 0, k === 'knives' ? 1 : 0, W.throws || 0, W.keen || 0, W.snares || 0, W.holy || 0, h.side ? 1 : 0];
     for (const a of L) for (const b of L) if (a !== b && !(b.W.cost && !a.W.cost)) { const A = good(a), B = good(b); assert.ok(A.some((v, i) => v > B[i]), `${c}: ${b.k} beats ${a.k} in everything`); }
   }
 });
@@ -99,7 +99,7 @@ test('a picture never keeps the weapon it was drawn with when somebody carries a
 test('the special things about the rarer weapons happen', () => {
   const many = (c, w, away, f) => { let n = 0; for (let i = 0; i < 120; i++) { const q = duel(c, w, away); q.F.s = q.F.s + i * 7919 >>> 0; q.F.use(q.u, w, q.t.x, q.t.y); n += f(q) ? 1 : 0; } return n; };
   const lost = q => q.t.max - q.t.hp; { const { u } = duel('fighter', 'scimitar'), [n, d, p] = diceOf(u, 'scimitar'), n2 = many('fighter', 'scimitar', 1, q => lost(q) > n * d + p); assert.ok(n2 > 0 && n2 < 40, 'double damage now and then: ' + n2); }
-  assert.ok(many('thief', 'whip', 2, q => q.t.stuck) > 20, 'a whip holds'); assert.ok(many('mage', 'blowgun', 4, q => q.t.poison === 3) > 40, 'a blowgun poisons');
+  assert.ok(many('thief', 'whip', 2, q => q.t.stuck) > 20, 'a whip holds'); assert.ok(many('mage', 'blowgun', 4, q => q.t.undead && q.t.holy === 3) > 40, 'holy water burns the undead');
   { const { F, u, t } = duel('fighter', 'pike', 3); assert.ok(F.forecast(u, 'pike', t.x, t.y).ok, 'three squares away'); t.x++; assert.ok(!F.forecast(u, 'pike', t.x, t.y).ok); assert.match(about(u, 'pike'), /within 3 squares/); }
 });
 
@@ -111,4 +111,11 @@ test('Bastien sells rarer weapons for gold, a few at a time, and others after ev
   S.gold = cost - 1; assert.ok(!M.buyWeapon(S, 'm1', k), 'too dear'); S.gold = 500; assert.ok(!M.buyWeapon(S, 'm1', 'sling'), 'not one of them'); assert.ok(!not || !M.buyWeapon(S, 'm1', not), 'he does not have it'); assert.ok(!M.trade(S, 'm1', k), 'never for nothing');
   assert.ok(M.buyWeapon(S, 'm1', k), 'on any visit'); assert.equal(S.gold, 500 - cost); assert.equal(m.wep, k); assert.equal(Saga.called(m, 'w'), WEAPONS[k].n + ' +2'); assert.ok(!M.buyWeapon(S, 'm1', k), 'not twice');
   assert.equal(Saga.load(JSON.stringify(S)).party[0].wep, k); m.hp = 0; assert.ok(!M.buyWeapon(S, 'm1', M.raritiesFor(S, m)[0]));
+});
+
+test('the holy water on a dart burns the undead for three rounds, and does nothing to the living', () => {
+  for (const undead of [1, 0]) {
+    const { F, u, t } = duel('mage', 'blowgun', 4); t.undead = undead; t.mend = 0; F.pct = () => true; F.d20 = () => 15; assert.ok(F.use(u, 'blowgun', t.x, t.y)); assert.equal(!!t.holy, !!undead); assert.equal(F.tags(t).includes('Scalded'), !!undead);
+    const hp = t.hp; for (let i = 0; i < 5; i++) F.foeTurn(t); assert.equal(hp - t.hp, undead ? 12 : 0);
+  }
 });

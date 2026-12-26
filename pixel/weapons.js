@@ -7,7 +7,7 @@ import { PAIRS, partsOf, isPair } from './classes.js';
  * `slows` halves what an enemy walks next, `crowded` is steps to hit beside an enemy, `throws` is how many are thrown at once, and `cd` is how long it
  * takes to be ready again. `light` weapons use Dexterity if it is better, `both` needs both hands, so there is no shield to bash with, and `shot` is the picture in the air.
  * `carry` is how many shots or throws somebody has between two rests, and `ammo` what they are called.
- * `keen` is the chance in a hundred of double damage, `snares` that of holding an enemy where it stands, and `venom` poisons.
+ * `keen` is the chance in a hundred of double damage, `snares` that of holding an enemy where it stands, and `holy` burns the undead for three rounds.
  * The ones with a `cost` are the rarer ones, which Bastien sells.
  * `d` is for choosing one, and `s` is what a fight says after "Strike an enemy beside you for 1d8+4."
  */
@@ -43,7 +43,7 @@ export const WEAPONS = {
   composite: { n: 'Composite Bow', carry: 12, ammo: 'arrows', cost: 130, range: 11, dice: [1, 8], dmg: 2, d: 'Horn, wood and sinew. Hits harder than a short bow, and eleven squares away.' },
   handbow: { n: 'Hand Crossbow', carry: 12, ammo: 'bolts', cost: 110, range: 6, dice: [1, 6], hit: 2, keen: 15, d: 'Small, quick and precise. About one hit in seven does double damage.', s: 'Sometimes double.' },
   javelins: { n: 'Javelins', carry: 8, ammo: 'javelins', cost: 100, range: 7, dice: [1, 8], dmg: 1, plated: 2, shot: 'arrow', verb: 'Throw', d: 'Heavy enough to go through armour: they hit it 10% more often.', s: 'Better against armour.' },
-  blowgun: { n: 'Blowgun', carry: 12, ammo: 'darts', cost: 90, range: 6, dice: [1, 2], venom: 1, shot: 'dart', verb: 'Shoot', d: 'The dart hardly hurts. The poison on it does, for three rounds.', s: 'It poisons.' },
+  blowgun: { n: 'Blowgun', carry: 12, ammo: 'darts', cost: 90, range: 6, dice: [1, 2], holy: 1, shot: 'dart', verb: 'Shoot', d: 'The dart hardly hurts. The holy water on it burns the undead for three rounds.', s: 'Holy water burns the undead.' },
   staffsling: { n: 'Staff Sling', carry: 12, ammo: 'stones', cost: 100, range: 12, dice: [1, 8], dmg: 1, bones: 2, both: 1, crowded: -3, shot: 'stone', d: 'Throws big stones across any room, and breaks bones. Awkward beside an enemy.', s: 'Skeletons take 2 more.' },
 };
 /** What people carry beside their own weapon. Nobody can choose these. */

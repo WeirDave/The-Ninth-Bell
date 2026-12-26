@@ -264,7 +264,7 @@ export class Fight {
   // ---- record of what happened ----
   emit(e, o = {}) { this.events.push({ e, ...o, snap: this.snap() }); }
   snap() { return { surf: structuredClone(this.surf), doom: this.doom && this.doom.tiles, potions: this.potions, props: { ...this.props }, seal: this.seal, round: this.round, toll: this.toll, units: this.units.map(u => ({ id: u.id, kind: u.kind, side: u.side, x: u.x, y: u.y, hp: u.hp, max: u.max, dead: u.dead, down: u.down, images: u.images || 0, tags: this.tags(u) })) }; }
-  tags(u) { return [u.asleep && 'Asleep', u.held && 'Paralysed', u.stuck && 'Stuck', u.poison && 'Poisoned', u.marked && 'Marked', u.chill && 'Slowed', u.prone && 'Fallen', u.turned && 'Fleeing', u.hidden && 'Hidden', u.ready && 'Ready', u.challenge && 'Challenging', u.blessed && 'Blessed'].filter(Boolean); }
+  tags(u) { return [u.asleep && 'Asleep', u.held && 'Paralysed', u.stuck && 'Stuck', u.holy && 'Scalded', u.marked && 'Marked', u.chill && 'Slowed', u.prone && 'Fallen', u.turned && 'Fleeing', u.hidden && 'Hidden', u.ready && 'Ready', u.challenge && 'Challenging', u.blessed && 'Blessed'].filter(Boolean); }
   take() { const L = this.events; this.events = []; return L; }
   // ---- odds ----
   helpless(t) { return !!(t.asleep || t.held); }
@@ -331,7 +331,7 @@ export class Fight {
   hurt(t, n, kind = 'hit') {
     if (t.dead || t.down || this.over === 'won') return; if (kind === 'fire') { if (t.fireproof) { this.emit('txt', { t: t.id, s: 'Fireproof', c: 'dim' }); return; } t.burned = 1; }
     if (n >= t.hp && !t.saved && this.knows(t, 'unbroken')) { t.saved = 1; this.emit('txt', { t: t.id, s: 'Unbroken!', c: 'good' }); return; } t.hp = Math.max(0, t.hp - n); t.asleep = 0; this.emit('dmg', { t: t.id, n, kind }); if (t.hp > 0) return;
-    for (const k of ['asleep', 'held', 'stuck', 'prone', 'turned', 'hidden', 'ready', 'challenge', 'images', 'extra', 'poison', 'chill']) t[k] = 0; if (t.side === 'hero') { t.down = true; this.emit('die', { t: t.id }); if (!this.up.length) this.over = 'lost'; } else { t.dead = true; this.emit('die', { t: t.id }); this.remains(t); if (!this.over && (this.settled || t.boss)) { this.over = 'won'; this.emit('won'); } }
+    for (const k of ['asleep', 'held', 'stuck', 'prone', 'turned', 'hidden', 'ready', 'challenge', 'images', 'extra', 'holy', 'chill']) t[k] = 0; if (t.side === 'hero') { t.down = true; this.emit('die', { t: t.id }); if (!this.up.length) this.over = 'lost'; } else { t.dead = true; this.emit('die', { t: t.id }); this.remains(t); if (!this.over && (this.settled || t.boss)) { this.over = 'won'; this.emit('won'); } }
   }
   /** Whether nothing is left to do here. A room with a bell needs both: the seal broken, and nobody left standing. */
   get settled() { return !this.foes.length && (this.goal === 'slay' || (this.goal === 'seal' && !this.seal)); }
@@ -353,7 +353,7 @@ export class Fight {
     } if (W && !t.dead && !this.over) {
       if (W.fells && this.pct(W.fells) && !t.prone) { t.prone = 1; this.emit('txt', { t: t.id, s: 'Knocked down!', c: 'good' }); }
       if (W.snares && !t.stuck && this.pct(W.snares)) { t.stuck = 1; this.emit('txt', { t: t.id, s: 'Held!', c: 'good' }); }
-      if (W.venom && !t.poison) { t.poison = 3; this.emit('txt', { t: t.id, s: 'Poisoned', c: 'good' }); }
+      if (W.holy && t.undead && !t.holy) { t.holy = 3; this.emit('txt', { t: t.id, s: 'Holy water!', c: 'good' }); }
       if (W.slows && !t.chill) { t.chill = 1; this.emit('txt', { t: t.id, s: 'Slowed', c: 'good' }); }
     } if (a.fire && (melee || isA(a, 'fighter', 'paladin'))) { if (!t.dead) this.hurt(t, this.roll(1, 6), 'fire'); this.ignite([[t.x, t.y]]); } if (ab === 'ember') { this.ignite([[t.x, t.y]]); if (this.knows(a, 'kindle')) { const o = this.foes.filter(f => f !== t && far(f, t) <= 2.3).sort((p, q) => far(p, t) - far(q, t))[0]; if (o && !this.over) { this.emit('shot', { u: t.id, t: o.id, to: [o.x, o.y], hit: 1, kind: 'ember' }); this.hurt(o, this.roll(1, 6, 2), 'fire'); } } }
     if (ab === 'pin' && !t.dead) { t.stuck = 1; this.emit('txt', { t: t.id, s: 'Crippled!', c: 'good' }); }
@@ -470,7 +470,7 @@ export class Fight {
   foeTurn(f) {
     if (f.boss) { this.doomTurn(f); if (this.over) return; } if (f.mend && !f.burned) this.mend(f, f.mend); f.burned = 0;
     if (f.call && !this.helpless(f) && this.round % 3 === 0 && this.foes.length < 11 && !this.at(...this.door)) this.emit('rise', { t: this.foe(f.call, ...this.door).id });
-    if (this.surf[[f.x, f.y]]?.k === 'fire') { this.scorch(f, this.roll(1, 6)); if (f.dead) return; } if (f.poison) { f.poison--; this.hurt(f, 4); if (f.dead) return; } if (f.asleep) { f.asleep--; return; } f.left = f.mv; if (f.chill) { f.chill = 0; f.left /= 2; } if (f.prone) { f.prone = 0; f.left /= 2; }
+    if (this.surf[[f.x, f.y]]?.k === 'fire') { this.scorch(f, this.roll(1, 6)); if (f.dead) return; } if (f.holy) { f.holy--; this.hurt(f, 4); if (f.dead) return; } if (f.asleep) { f.asleep--; return; } f.left = f.mv; if (f.chill) { f.chill = 0; f.left /= 2; } if (f.prone) { f.prone = 0; f.left /= 2; }
     if (f.stuck) { if (this.pct(50)) { f.stuck = 0; delete this.surf[[f.x, f.y]]; this.emit('txt', { t: f.id, s: 'Breaks free', c: 'dim' }); } else { this.emit('txt', { t: f.id, s: 'Stuck', c: 'dim' }); f.left = 0; } }
     const prey = this.up.filter(h => !h.hidden); if (f.turned) { f.turned--; const R = this.reach(f); let b = null, bd = -1; for (const k in R.D) { const [x, y] = k.split(',').map(Number), d = Math.min(...this.up.map(h => far(h, { x, y }))); if (R.ok(x, y) && d > bd && !this.surf[k]) { bd = d; b = [x, y]; } } if (b) this.walk(f, R.path(...b)); return; } if (!prey.length) return;
     const dared = prey.filter(h => h.challenge && far(h, f) <= 5.3), aims = dared.length ? dared : prey, R = f.left ? this.reach(f) : { D: { [[f.x, f.y]]: 0 }, ok: () => true, path: () => [] }, avg = f.dmg[0] * (f.dmg[1] + 1) / 2 + f.dmg[2]; let best = null, bs = -1e9;
