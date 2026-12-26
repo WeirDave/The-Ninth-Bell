@@ -7,19 +7,15 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 ## The game
 
 - **P2 — A layout for phones.** The game fits a phone held sideways, but the buttons are small and nothing zooms. It has not been tried on a real phone.
-- **P3 — A small die for attacks in fights.** Choices in scenes roll a large d20 that can be seen (`pixel/die.js`). Attacks could use a smaller and quicker one, so that fights do not slow down.
 - **P3 — Rooms built around height.** Balconies along a wall, pits, and a third level. Bridges that can be walked under are left out, because two people could then stand on one square of the screen, which the pointer, the saved fights and the enemies do not allow for.
 - **P3 — More spells, enemies and events.** Bring over the rest of the spells of the 3D version. Clerics could then choose their prayers as mages choose their spells.
 - **P3 — Something that lasts between games.** At present only the number of games begun and finished is kept.
 - **P3 — Companions with stories of their own.** People for hire have a line about themselves and short remarks on the way, but no quests.
 
-- **P3 — A test of character creation failed once, with dice nobody wrote down.** "The page of every class, alone or with another" in `test/pixel-town.test.mjs` uses `Math.random`, and failed in one run on 2026-12-25. It passed with 420 fixed series of dice. Give the test its dice from `SEED`, so that a failure can be repeated.
-
 ## Both versions
 
 - **P2 — A start file for macOS.** The other projects have a double-click start file for Windows and one for macOS. This one has only `Play The Ninth Bell.bat`. Add `Play The Ninth Bell.command` (LF line endings, executable, full screen, its own browser profile) and one for the 3D version, include them in the release ZIP in `.github/workflows/release.yml`, and describe them in the README. They need a try on a Mac.
 - **P3 — A release is lost if the workflow files change while it is being tested.** The `Release` workflow then gets "403 Resource not accessible by integration", and running it again does not help. It happened to v3.19.0, whose changes went out with v3.20.0. Make the workflow say so plainly, and let the next version carry the missing note.
-- **P3 — Show the version in the game.** The version appears only in the name of the ZIP, so a bug report cannot read it off the screen.
 
 ## The 3D version
 

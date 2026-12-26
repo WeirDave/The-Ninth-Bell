@@ -153,6 +153,9 @@ export const RAISED = false;
 /** Takes the heights out of something saved before version 3.39.0: the floor of a room, or a fight. */
 export const flatten = o => { if (!RAISED && o?.h) o.h = o.h.map(r => r.map(() => 0)); };
 
+/** What an attack with this chance needs on a twenty-sided die. Every bonus is a step of 5%, so nothing is lost by it. */
+export const needOf = p => 21 - Math.round(p / 5);
+
 export class Fight {
   /** `goal` is 'seal' (strike the bell three times, and nobody left standing), 'slay' (nobody left standing) or 'prior' (he must fall). `plus` holds the smith's work: { brannoc: { w: 1, a: 2 } }. */
   constructor({ seed = 1, depth = 0, pack = null, goal = 'seal', spells = DEFAULT_SPELLS, gear = [], plus = {}, hp = {}, potions = 0, blessed = 0, casts = 0, talents = [], room = null, party = null, risen = 'skel', grow = 1 } = {}) {
@@ -196,6 +199,17 @@ export class Fight {
   int(n) { return Math.floor(this.r() * n); }
   roll(n, s, b = 0) { let t = b; for (let i = 0; i < n; i++) t += 1 + this.int(s); return t; }
   pct(p) { return this.r() * 100 < p; }
+  /** The die of an attack. High is good, and the same series of numbers hits and misses as before it was a die, so that fights from older games go on as they would have. */
+  d20() { return 20 - this.int(20); }
+  /**
+   * Who moves first: a six-sided die for each side. The quickest of the party adds what Dexterity gives, and a tie goes to the party. Enemies who win move once before the
+   * first round. With `sure` nobody rolls, because the enemies were taken by surprise.
+   */
+  begin(quick = 0, sure = false) {
+    const we = sure ? 0 : 1 + this.int(6), they = sure ? 0 : 1 + this.int(6), first = sure || we + quick >= they; this.emit('first', { we, they, quick, first, sure }); if (first) return this;
+    this.side = 'foe'; for (const f of [...this.foes]) { if (this.over) return this; if (!f.dead) this.foeTurn(f); } if (this.over) return this;
+    this.side = 'hero'; for (const u of this.up) { if (u.held) { u.left = 0; u.acted = true; } if (u.prone || u.chill) { u.prone = u.chill = 0; u.left = Math.ceil(u.left / 2); } } this.emit('banner', { s: 'Your turn', c: 'good' }); return this;
+  }
   // ---- the room ----
   /** One attempt at a room. Returns false if somebody would be shut in. */
   lay() {
@@ -329,8 +343,8 @@ export class Fight {
   strike(a, t, ab, o = {}) {
     // Every shot is counted here, also those of a Volley and of somebody who was ready.
     if (a.side === 'hero' && shotsOf(a, ab) !== undefined) { if (!a.shots) return false; a.shots--; }
-    const O = this.odds(a, t, ab, o), melee = a.side === 'foe' ? !a.range : ABIL[ab].melee, W = a.side === 'hero' && weaponIn(a, ab); let k = a.side === 'foe' ? 1 : this.stab(a, t, O.flank, ab), hit = this.pct(O.p); if (hit && W?.keen && k < 2 && this.pct(W.keen)) k = 2; const fake = hit && t.images > 0; a.hidden = 0; if (a.side === 'hero') a.first = 1; if (fake) { t.images--; hit = false; }
-    this.emit(melee ? 'melee' : 'shot', { u: a.id, t: t.id, to: [t.x, t.y], hit, kind: ab === 'ember' ? 'ember' : a.side === 'foe' && a.shot || W?.shot || 'arrow', k }); if (!hit) { this.emit('txt', { t: t.id, s: fake ? 'Only an image' : 'Miss', c: 'dim' });
+    const O = this.odds(a, t, ab, o), melee = a.side === 'foe' ? !a.range : ABIL[ab].melee, W = a.side === 'hero' && weaponIn(a, ab); let k = a.side === 'foe' ? 1 : this.stab(a, t, O.flank, ab); const die = this.d20(), need = needOf(O.p); let hit = die >= need; if (hit && W?.keen && k < 2 && this.pct(W.keen)) k = 2; if (hit && this.nat && die === 20 && O.p < 100) k++; const fake = hit && t.images > 0; a.hidden = 0; if (a.side === 'hero') a.first = 1; if (fake) { t.images--; hit = false; }
+    this.emit(melee ? 'melee' : 'shot', { u: a.id, t: t.id, to: [t.x, t.y], hit, kind: ab === 'ember' ? 'ember' : a.side === 'foe' && a.shot || W?.shot || 'arrow', k, roll: O.p < 100 ? { n: die, need } : null }); if (!hit) { this.emit('txt', { t: t.id, s: fake ? 'Only an image' : 'Miss', c: 'dim' });
       if (a.side === 'foe' && melee && this.knows(t, 'riposte') && t.struck !== this.round && !t.held && !this.over) { t.struck = this.round; this.emit('txt', { t: t.id, s: 'Riposte!', c: 'good' }); this.strike(t, a, t.arms?.near || 'sword', { react: 1 }); } return false; }
     const [n, s, p] = this.dice(a, ab, t, o.light), was = t.hp; this.hurt(t, this.roll(n, s, p) * k, k > 1 ? 'crit' : 'hit');
     if (a.side === 'foe' && !this.over) {

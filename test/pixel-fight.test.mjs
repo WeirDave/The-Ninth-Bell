@@ -4,7 +4,7 @@ import { play as autoplay, check } from './pixel-bot.mjs'; import { Fight, about
 const base = +(process.env.SEED || 1) * 1000;
 
 /** An empty floor with exactly these people on it. */
-function floor(...foes) { const f = new Fight({ seed: 5 }); f.units = f.units.filter(u => u.side === 'hero'); f.props = {}; f.surf = {}; f.h = f.h.map(r => r.map(() => 0)); f.bell = { x: 10, y: 0 }; f.heroes.forEach((h, i) => { h.x = 0; h.y = i; }); const L = foes.map(([k, x, y]) => f.foe(k, x, y)); f.pct = p => p > 50; f.take(); return [f, Object.fromEntries(f.heroes.map(h => [h.kind, h])), ...L]; }
+function floor(...foes) { const f = new Fight({ seed: 5 }); f.units = f.units.filter(u => u.side === 'hero'); f.props = {}; f.surf = {}; f.h = f.h.map(r => r.map(() => 0)); f.bell = { x: 10, y: 0 }; f.heroes.forEach((h, i) => { h.x = 0; h.y = i; }); const L = foes.map(([k, x, y]) => f.foe(k, x, y)); f.pct = p => p > 50; f.d20 = () => 11; f.take(); return [f, Object.fromEntries(f.heroes.map(h => [h.kind, h])), ...L]; }
 
 test('a fireball burns friends as well, and says so beforehand', () => {
   const [f, H, a] = floor(['guard', 5, 5]); H.brannoc.x = 5; H.brannoc.y = 4; const F = f.forecast(H.corvin, 'fireball', 5, 5); assert.ok(F.hits.some(h => h.id === H.brannoc.id && h.ally)); f.use(H.corvin, 'fireball', 5, 5); assert.ok(H.brannoc.hp < 44 && a.hp < a.max);
@@ -20,7 +20,7 @@ test('cover makes a shot harder, and a flank or height makes a blow easier', () 
   const [f, H, a] = floor(['skel', 6, 2]), w = H.wren; w.x = 1; w.y = 2; const p = f.odds(w, a, 'bow').p; f.props['5,2'] = 'tombx'; assert.equal(f.odds(w, a, 'bow').p, p - 20); f.props['5,2'] = 'pillar'; assert.equal(f.odds(w, a, 'bow').p, p - 35); delete f.props['5,2']; f.h[2][1] = 16; assert.equal(f.odds(w, a, 'bow').p, Math.min(95, p + 10));
   f.h[2][1] = 0; w.x = 5; const q = f.odds(w, a, 'dagger').p; H.brannoc.x = 7; H.brannoc.y = 2; assert.equal(f.odds(w, a, 'dagger').p, Math.min(95, q + 10)); assert.equal(f.forecast(w, 'dagger', 6, 2).hits[0].k, 2);
 });
-test('a shield bash pushes an enemy off a ledge', () => { const [f, H, a] = floor(['guard', 5, 5]); H.brannoc.x = 4; H.brannoc.y = 5; f.h[5][4] = f.h[5][5] = 16; f.pct = () => true; f.use(H.brannoc, 'bash', 5, 5); assert.deepEqual([a.x, a.y], [7, 5]); assert.ok(a.hp < a.max - 3 && a.prone); });
+test('a shield bash pushes an enemy off a ledge', () => { const [f, H, a] = floor(['guard', 5, 5]); H.brannoc.x = 4; H.brannoc.y = 5; f.h[5][4] = f.h[5][5] = 16; f.pct = () => true; f.d20 = () => 20; f.use(H.brannoc, 'bash', 5, 5); assert.deepEqual([a.x, a.y], [7, 5]); assert.ok(a.hp < a.max - 3 && a.prone); });
 test('somebody who is ready strikes the first enemy that comes close', () => { const [f, H, a] = floor(['skel', 5, 1]); for (const h of f.heroes) if (h !== H.brannoc) h.hidden = 1; H.brannoc.x = 1; f.pct = () => true; f.use(H.brannoc, 'ready'); f.endTurn(); assert.ok(a.hp < a.max || a.dead); });
 test('haste gives a whole second turn, whether or not the first has been used', () => { const [f, H] = floor(['skel', 9, 9]); f.move(H.wren, 3, 2); f.use(H.wren, 'ready'); f.use(H.corvin, 'haste', 3, 2); assert.ok(!H.wren.acted && H.wren.left === H.wren.mv); H.corvin.acted = false; H.corvin.uses.haste = 1; f.use(H.corvin, 'haste', H.brannoc.x, H.brannoc.y); f.use(H.brannoc, 'ready'); assert.ok(!H.brannoc.acted); });
 /** Brannoc beside the bell, on its platform. */
@@ -53,7 +53,7 @@ test('points come from fights, and a talent is settled once the next fight is wo
   const old = Run.newRun(4); old.tally.fights = 3; for (const k of ['talents', 'fresh', 'points']) delete old[k]; const L = Run.load(JSON.stringify(old)); assert.deepEqual([L.talents, L.fresh, L.points], [[], [], 6]);
 });
 /** A floor where everybody has learned these. */
-const wise = (T, ...foes) => { const r = floor(...foes); for (const h of r[0].heroes) h.tal = T.filter(t => whose(t) === h.kind); r[0].pct = () => true; return r; };
+const wise = (T, ...foes) => { const r = floor(...foes); for (const h of r[0].heroes) h.tal = T.filter(t => whose(t) === h.kind); r[0].pct = () => true; r[0].d20 = () => 20; return r; };
 test('bolts left over when an enemy falls fly on to the nearest one in range and in sight', () => {
   const cast = (T, set, ...foes) => { const r = wise(T, ...foes), [f, H] = r; set(...r); f.use(H.corvin, 'missile', 5, 0); return [f.take().filter(e => e.e === 'shot').map(e => e.t), ...r.slice(2)]; };
   let [L, a, b, c] = cast([], (f, H, a, b) => { b.hp = 1; }, ['prior', 9, 0], ['guard', 5, 0], ['guard', 7, 0]); assert.deepEqual(L, [b.id, c.id, c.id]); assert.ok(b.dead && c.hp < c.max && a.hp === a.max);
@@ -77,7 +77,7 @@ test("Brannoc's talents", () => {
   let [f, H, a, b] = wise(['wall'], ['skel', 5, 5]); H.brannoc.x = 4; H.brannoc.y = 4; H.wren.x = 4; H.wren.y = 5; const p = f.odds(a, H.wren, null).p; H.brannoc.tal = []; assert.equal(f.odds(a, H.wren, null).p, p + 10);
   [f, H, a, b] = wise(['cleave'], ['skel', 5, 5], ['skel', 4, 6]); H.brannoc.x = 4; H.brannoc.y = 5; a.hp = b.hp = 1; f.use(H.brannoc, 'sword', 5, 5); assert.ok(a.dead && b.dead);
   [f, H, a, b] = wise(['ram'], ['guard', 5, 5], ['guard', 8, 5]); H.brannoc.x = 4; H.brannoc.y = 5; f.use(H.brannoc, 'bash', 5, 5); assert.equal(a.x, 7); assert.ok(b.hp < b.max);
-  [f, H, a] = wise(['riposte'], ['guard', 1, 1]); f.pct = x => x !== f.odds(a, H.brannoc, null).p; f.strike(a, H.brannoc, null); assert.ok(a.hp < a.max); const hp = a.hp; f.strike(a, H.brannoc, null); assert.equal(a.hp, hp, 'only once a round');
+  [f, H, a] = wise(['riposte'], ['guard', 1, 1]); const D = [1, 20, 1]; f.d20 = () => D.shift(); f.strike(a, H.brannoc, null); assert.ok(a.hp < a.max); const hp = a.hp; f.strike(a, H.brannoc, null); assert.equal(a.hp, hp, 'only once a round');
   [f, H] = wise(['unbroken'], ['guard', 5, 5]); H.brannoc.hp = 5; f.hurt(H.brannoc, 99); assert.deepEqual([H.brannoc.hp, H.brannoc.down], [5, false], 'a blow never heals'); f.hurt(H.brannoc, 99); assert.ok(H.brannoc.down);
   [f, H, a, b] = wise(['whirl'], ['guard', 5, 5], ['guard', 3, 4]); H.brannoc.x = 4; H.brannoc.y = 5; f.use(H.brannoc, 'whirl'); assert.ok(a.hp < a.max && b.hp < b.max); assert.ok(f.blocked(H.brannoc, 'whirl')); assert.equal(new Fight({ seed: 3, talents: ['tough'] }).heroes[1].max, 56);
 });

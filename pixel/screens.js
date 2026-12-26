@@ -6,8 +6,8 @@ import { g, W, H, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wra
 import { SFX, sound } from './sound.js';
 import { drawView } from './town.js';
 
-const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, speed: 0, spoken: false, dice: true, hold: true, grim: false, runs: 0, done: 0 };
-try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.spoken = opt.spoken === true; opt.dice = opt.dice !== false; opt.hold = opt.hold !== false; } catch { /* defaults */ } sound.mute = opt.mute;
+const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, speed: 0, spoken: false, dice: true, rolls: true, hold: true, grim: false, runs: 0, done: 0 };
+try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.spoken = opt.spoken === true; opt.dice = opt.dice !== false; opt.rolls = opt.rolls !== false; opt.hold = opt.hold !== false; } catch { /* defaults */ } sound.mute = opt.mute;
 export const keepOpt = () => { try { localStorage.setItem(KEY, JSON.stringify(opt)); } catch { /* private window */ } };
 let sure = 0, drop = null, counted = null, quitting = null;
 
@@ -43,24 +43,27 @@ export function drawTitle(G) {
 }
 /** The settings, opened from the title. */
 function drawSettings(G) {
-  const S = G.S, live = S && S.stage !== 'done', run = G.R && G.R.stage !== 'done', X0 = 90, WIDE = 300, STEP = 20; let y = 44;
+  const S = G.S, live = S && S.stage !== 'done', run = G.R && G.R.stage !== 'done', X0 = 90, WIDE = 300, STEP = 18; let y = 42;
   wash(); big(W / 2, 12, 'Settings', '#ffd860', 2);
-  const row = (n, v, f) => { const h = inBox({ x: X0, y, w: WIDE, h: STEP }); if (h) rect(X0, y, WIDE, STEP, '#2a1e30'); text(X0 + 8, y + 6, n, h ? CR : DIM); right(X0 + WIDE - 8, y + 6, v, h ? GOLD : OR); button(X0, y, WIDE, STEP, f); y += STEP; };
+  const row = (n, v, f) => { const h = inBox({ x: X0, y, w: WIDE, h: STEP }); if (h) rect(X0, y, WIDE, STEP, '#2a1e30'); text(X0 + 8, y + 5, n, h ? CR : DIM); right(X0 + WIDE - 8, y + 5, v, h ? GOLD : OR); button(X0, y, WIDE, STEP, f); y += STEP; };
   const set = (n, v, f) => row(n, v, () => { SFX.tick(); f(); keepOpt(); });
   set('When everybody falls', opt.grim ? 'The game is over' : 'Try again, or go home', () => { opt.grim = !opt.grim; });
   set('Speed of the fights', ['Normal', 'Fast', 'Very fast'][opt.speed], () => { opt.speed = (opt.speed + 1) % 3; });
   set('End of the round', opt.hold ? 'Waits for "End round"' : 'By itself', () => { opt.hold = !opt.hold; });
   set('Words in conversations', opt.spoken ? 'At the pace of speech' : 'All at once', () => { opt.spoken = !opt.spoken; });
   set('Dice for choices', opt.dice ? 'Seen to roll' : 'Only the result', () => { opt.dice = !opt.dice; });
+  set('Dice in fights', opt.rolls ? 'Seen to roll' : 'Only the result', () => { opt.rolls = !opt.rolls; });
   set('Sound', opt.mute ? 'Off' : 'On', () => { sound.mute = opt.mute = !opt.mute; });
   // Deleting asks once more, in the same place, and forgets that it was asked after four seconds.
   const asked = k => drop?.k === k && ui.now - drop.t < 4000, erase = k => { if (!asked(k)) { drop = { k, t: ui.now }; SFX.no(); return; } drop = null; sure = 0; SFX.tick(); G.erase(k === 'run'); };
   if (S) row('Saved game', asked('saga') ? 'Really delete?' : 'Delete', () => erase('saga'));
   if (run) {
     const at = y; row('A run from an earlier version', asked('run') ? 'Really delete?' : 'Delete', () => erase('run'));
-    if (!asked('run')) { const b = { x: X0 + WIDE - 106, y: at, w: 60, h: STEP }; right(b.x + 58, at + 6, 'Finish it', inBox(b) ? GOLD : OR); button(b.x, b.y, b.w, b.h, () => { settings(false); G.resume(true); }); }
+    if (!asked('run')) { const b = { x: X0 + WIDE - 106, y: at, w: 60, h: STEP }; right(b.x + 58, at + 5, 'Finish it', inBox(b) ? GOLD : OR); button(b.x, b.y, b.w, b.h, () => { settings(false); G.resume(true); }); }
   }
   if (live && !!S.grim !== opt.grim) mid(W / 2, 217, '"When everybody falls" counts from the next new game.', DIM);
+  // Put in by build.mjs. The tests read the source files, which have no version.
+  if (typeof VERSION === 'string') right(W - 8, 256, 'Version ' + VERSION, DIM);
   wideButton(W / 2 - 55, 234, 110, 'Done', () => settings(false));
 }
 const X = n => 34 + n.l * 51.5, Y = n => 50 + n.lane * 34;

@@ -1,5 +1,6 @@
 // The fight on the screen, the pointer and keys, and the clock. The rules are in rules.js; this file only plays back what they report.
-import { Fight, ABIL, about, basicOf, aboutBarrel, nameOf, rangeOf, shotsOf, rng, GW, GH } from './rules.js';
+import { drawThrow, drawFirst, READ, FIRST, STAY } from './die.js';
+import { Fight, needOf, ABIL, about, basicOf, aboutBarrel, nameOf, rangeOf, shotsOf, rng, GW, GH } from './rules.js';
 import * as Run from './run.js';
 import * as Saga from './saga.js';
 import { newCreate } from './create.js';
@@ -87,6 +88,8 @@ function prop(k, x, y) {
 
 // ---------- playback
 let F = null, V = {}, now = 0, busy = false, parts = [], floats = [], shots = [], auras = [], shake = 0, banner = null, snap = null, zap = null, tweens = [], fast = 1;
+/** The dice of attacks that can still be read, and the two that decided who moves first. */
+let thrown = [], opened = null;
 /** The game being played, and a run left over from version 2.0 or 2.1, or null. `old` says which of them is open. `title` is set while the title screen covers it. */
 let S = null, R = null, old = false, making = false, title = true, sel = null, ab = null, hover = null, armed = '', preview = null; const now_ = () => old ? R : S, inFight = () => !title && !making && now_()?.stage === 'fight' && !sheet.id && F;
 const tween = (ms, f) => new Promise(ok => tweens.push({ t: 0, ms: ms / fast / [1, 1.6, 2.5][opt.speed], f, ok })), wait = ms => tween(ms, () => {});
@@ -97,13 +100,23 @@ const say = (v, s, c) => { const same = floats.filter(f => f.v === v && now - f.
 const spray = (x, y, n, cols, o = {}) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, p = Math.random() * (o.v || 40); parts.push({ x, y, vx: Math.cos(a) * p, vy: Math.sin(a) * p * .6 - (o.up || 0), g: o.g ?? 90, life: (o.life || .5) * (.5 + Math.random() * .6), t: 0, c: cols[Math.floor(Math.random() * cols.length)], s: Math.random() < .3 ? 2 : 1 }); } };
 const HOT = ['#fff0a0', '#ffa62e', '#f0641e', '#8a2a1c'];
 async function glide(v, path, ms, hop) { v.moving = 1; for (let i = 1; i < path.length; i++) { const [ax, ay] = path[i - 1], [bx, by] = path[i], ha = F.h[ay][ax], hb = F.h[by][bx]; face(v, bx, by); if (hop) SFX.step(); await tween(ms, k => { v.x = ax + (bx - ax) * k; v.y = ay + (by - ay) * k; v.h = ha + (hb - ha) * (hop ? k : k * k); v.dy = hop ? -Math.sin(k * 3.14) * 3 : 0; }); } v.dy = 0; v.h = undefined; v.moving = 0; }
+/** The die of an attack, over whoever attacks. It begins to roll a moment before the blow and comes to rest as the blow lands, so that fights stay quick. */
+async function cast(a, e) {
+  if (!e.roll || !opt.rolls || !a) return; const q = { v: a, R: e.roll, left: 1, at: 0 }; thrown = thrown.filter(o => o.v !== a); thrown.push(q); SFX.knock(.35);
+  tween(310, k => { q.left = k < 1 ? (1 - k) ** 2 : 0; if (k >= 1) { q.at = now; SFX.knock(.2); } }); await wait(150);
+}
+const aim = () => { banner = { s: F.goal === 'prior' ? `${bossName()} must fall` : AIM[F.goal], c: '#ffe9a0', t: now, ms: 1900 }; };
 async function show(e) {
   const v = V[e.t], a = V[e.u], to = e.to && (() => { const [x, y] = spot(...e.to, F.h[e.to[1]][e.to[0]]); return [x, y - (V[e.t] ? 12 : 2)]; })();
   switch (e.e) {
     case 'move': await glide(a, e.path, a.u.side === 'foe' ? 95 : 105, true); sync(e.snap); return;
     case 'push': await glide(v, e.path, 80, false); sync(e.snap); return;
-    case 'melee': { face(a, ...e.to); const [x, y] = foot(a), k = Math.hypot(to[0] - x, to[1] - y) || 1, X = (to[0] - x) / k, Y = (to[1] + 12 - y) / k; await tween(90, q => { a.dx = -X * 3 * q; a.dy = -Y * 2 * q; }); await tween(70, q => { a.dx = X * (13 * q - 3); a.dy = Y * (9 * q - 2); }); if (e.hit) SFX.hit(); else SFX.miss(); tween(130, q => { a.dx = X * 10 * (1 - q); a.dy = Y * 7 * (1 - q); }); sync(e.snap); return; }
-    case 'shot': { face(a, ...e.to); const [x, y] = foot(a), s = { x, y: y - 14, kind: e.kind }, big = ['fireball', 'web', 'grease', 'dust'].includes(e.kind), d = Math.hypot(to[0] - s.x, to[1] - s.y), miss = e.hit ? 0 : 9; if (['arrow', 'dart', 'knife', 'stone'].includes(e.kind)) SFX.miss(); else if (e.kind === 'ember' || e.kind === 'fireball') SFX.fire(); else SFX.magic(); shots.push(s); const x0 = s.x, y0 = s.y, arc = e.kind === 'missile' ? [30, -26, 14, -14, 40][e.n] : big ? Math.min(60, d * .45) : 3; const T = tween(clamp(d * (big ? 4 : 2.6), 130, 560), k => { const px = s.x, py = s.y; s.x = x0 + (to[0] + miss - x0) * k; s.y = y0 + (to[1] - miss - y0) * k - Math.sin(k * 3.14) * arc; s.a = Math.atan2(s.y - py, s.x - px); if (e.kind === 'fireball' || e.kind === 'ember') spray(s.x, s.y, 2, HOT, { v: 14, life: .3, g: -20 }); if (e.kind === 'missile') spray(s.x, s.y, 1, ['#8fb4ff', '#dce8ff'], { v: 6, life: .25, g: 0 }); }).then(() => { shots.splice(shots.indexOf(s), 1); if (e.kind === 'missile') { SFX.hit(); spray(to[0], to[1], 8, ['#8fb4ff', '#fff'], { v: 50 }); } if (e.kind === 'dust') { SFX.magic(); spray(to[0], to[1], 60, ['#c8b8ff', '#fff', '#8878d0'], { v: 60, life: 1.2, g: 5 }); } }); if (e.quick) await wait(110); else await T; sync(e.snap); return; }
+    case 'first':
+      if (e.sure) banner = { s: 'Surprise! The party moves first', c: '#ffe9a0', t: now, ms: 1500 }; else if (!opt.rolls) banner = { s: e.first ? 'The party moves first' : 'The enemies move first', c: e.first ? '#ffe9a0' : '#ff9a7a', t: now, ms: 1500 };
+      else { banner = null; const q = opened = { e, t: 0 }; SFX.knock(.6); let n = 0; await tween(FIRST + STAY, k => { q.t = k * (FIRST + STAY); while (n < 2 && q.t > [FIRST * .5, FIRST][n]) SFX.knock(.5 - n++ * .2); }); opened = null; aim(); return; }
+      await wait(1100); aim(); return;
+    case 'melee': { face(a, ...e.to); await cast(a, e); const [x, y] = foot(a), k = Math.hypot(to[0] - x, to[1] - y) || 1, X = (to[0] - x) / k, Y = (to[1] + 12 - y) / k; await tween(90, q => { a.dx = -X * 3 * q; a.dy = -Y * 2 * q; }); await tween(70, q => { a.dx = X * (13 * q - 3); a.dy = Y * (9 * q - 2); }); if (e.hit) SFX.hit(); else SFX.miss(); tween(130, q => { a.dx = X * 10 * (1 - q); a.dy = Y * 7 * (1 - q); }); sync(e.snap); return; }
+    case 'shot': { face(a, ...e.to); await cast(a, e); const [x, y] = foot(a), s = { x, y: y - 14, kind: e.kind }, big = ['fireball', 'web', 'grease', 'dust'].includes(e.kind), d = Math.hypot(to[0] - s.x, to[1] - s.y), miss = e.hit ? 0 : 9; if (['arrow', 'dart', 'knife', 'stone'].includes(e.kind)) SFX.miss(); else if (e.kind === 'ember' || e.kind === 'fireball') SFX.fire(); else SFX.magic(); shots.push(s); const x0 = s.x, y0 = s.y, arc = e.kind === 'missile' ? [30, -26, 14, -14, 40][e.n] : big ? Math.min(60, d * .45) : 3; const T = tween(clamp(d * (big ? 4 : 2.6), 130, 560), k => { const px = s.x, py = s.y; s.x = x0 + (to[0] + miss - x0) * k; s.y = y0 + (to[1] - miss - y0) * k - Math.sin(k * 3.14) * arc; s.a = Math.atan2(s.y - py, s.x - px); if (e.kind === 'fireball' || e.kind === 'ember') spray(s.x, s.y, 2, HOT, { v: 14, life: .3, g: -20 }); if (e.kind === 'missile') spray(s.x, s.y, 1, ['#8fb4ff', '#dce8ff'], { v: 6, life: .25, g: 0 }); }).then(() => { shots.splice(shots.indexOf(s), 1); if (e.kind === 'missile') { SFX.hit(); spray(to[0], to[1], 8, ['#8fb4ff', '#fff'], { v: 50 }); } if (e.kind === 'dust') { SFX.magic(); spray(to[0], to[1], 60, ['#c8b8ff', '#fff', '#8878d0'], { v: 60, life: 1.2, g: 5 }); } }); if (e.quick) await wait(110); else await T; sync(e.snap); return; }
     case 'roll': {
       sync(e.snap); const L = e.path.map(([x, y]) => spot(x, y, F.h[y][x])); if (e.into) { const [x, y] = spot(...e.into, F.h[e.into[1]][e.into[0]]), [p, q] = L.at(-1); L.push([p + (x - p) * .6, q + (y - q) * .6]); }
       const at = [...e.path, ...(e.into ? [e.into] : [])], s = { kind: 'barrel', x: L[0][0], y: L[0][1], turn: 0, sort: 0 }; shots.push(s);
@@ -154,7 +167,7 @@ function outfit() {
   if (old || !S) { worn.gear = R?.gear || []; worn.plus = R?.plus || {}; }
   for (const m of [...(S?.party || []), ...(S?.recruits || [])]) dress(m);
 }
-function open(f, words) { F = f; V = {}; room = null; parts = []; floats = []; auras = []; shots = []; snap = null; sync(F.snap()); for (const v of Object.values(V)) { const t = v.u.side === 'hero' ? F.bell : F.heroes[0]; face(v, t.x, t.y); } turnOf = F.round; sel = waiting()[0] || F.up[0]; ab = null; hover = null; busy = false; banner = { s: words, c: '#ffe9a0', t: now, ms: 1900 }; }
+function open(f, words) { F = f; V = {}; room = null; parts = []; floats = []; auras = []; shots = []; thrown = []; opened = null; snap = null; sync(F.events[0]?.snap || F.snap()); for (const v of Object.values(V)) { const t = v.u.side === 'hero' ? F.bell : F.heroes[0]; face(v, t.x, t.y); } turnOf = F.round; sel = waiting()[0] || F.up[0]; ab = null; hover = null; busy = false; banner = { s: words, c: '#ffe9a0', t: now, ms: 1900 }; }
 const AIM = { seal: 'Break the seal, and leave nobody standing', slay: 'Nobody may be left standing', prior: 'must fall' };
 const act = f => { const ok = f(now_()); if (ok === false) { SFX.no(); return false; } outfit(); store(); return true; };
 /** Everything the other screens can ask for. */
@@ -172,7 +185,7 @@ const game = {
   quit() { store(); window.close(); },
   /** Deletes the saved game, or with `run` the older run, from the title. */
   erase(run = false) { if (run) R = null; else S = null; F = null; old = false; outfit(); store(); },
-  fight() { const G = old ? Run : Saga, q = now_(); q.stage = 'fight'; open(G.battle(q), ''); banner.s = F.goal === 'prior' ? `${bossName()} must fall` : AIM[F.goal]; keepFight(); },
+  fight() { const G = old ? Run : Saga, q = now_(); q.stage = 'fight'; open(G.battle(q), ''); aim(); if (F.events.length) play(); else keepFight(); },
   go(stage) { act(q => Saga.goOn(q, stage)); if (S.stage === 'walk') this.halls(); }, halls() { enterWalk(S.levels[S.depth], S.pos, { lairs: (r, door) => Saga.placesIn(S, r, door).lairs, thief: !!thiefOf(S), kindles: !!S.flags.lanterns }); },
   descend(d, from) { act(q => Saga.descend(q, d, from)); this.halls(); }, talk(id) { act(q => Saga.speak(q, id)); }, party(on = true, id = null) { walkStop(); if (on && !old && S) openGrowth(S, id); else tree(on); }, store,
   /** Opens the page about somebody, if this is a moment for it. */
@@ -270,7 +283,8 @@ function drawFight(dt) {
   if (D) for (const h of D.hits) { const v = V[h.id]; if (!v || h.p === undefined) continue; const [x, y] = foot(v); chip(x, y - rowsOf(v.u.kind).length - 14, h.ally ? 'ALLY!' : h.p + '%', h.ally ? '#c01838' : '#b8481c'); }
   if (ready && P?.walk?.length) { const [x, y] = P.walk.at(-1), c = F.shelter(x, y); if (c) { const [a, b] = spot(x, y, F.h[y][x]); shieldAt(a - 2, b - 14, c === 2); } }
   for (const f of floats) { const k = (now - f.t) / 1100; if (k < 0 || k > 1) continue; const [x, y] = foot(f.v); g.globalAlpha = 1; mid(x, y - 34 - k * 14, f.s, f.c); } floats = floats.filter(f => now - f.t < 1100);
-  g.restore(); drawHud(ready, P);
+  thrown = thrown.filter(q => q.left || now - q.at < READ); for (const q of thrown) { const [x, y] = foot(q.v); drawThrow(q.R, x, y - rowsOf(q.v.u.kind).length - 22, q.left, now - q.at, q.v.u.side === 'foe'); }
+  g.restore(); drawHud(ready, P); if (opened) drawFirst(opened.e, opened.t);
 }
 function drawHud(ready, P) {
   const s = snap, tip = ui.tip; text(8, 6, `Round ${s.round}`); text(8, 17, old ? Run.STOPS[Run.here(R).k].n : Saga.roomOf(S).name, DIM); const m = inBox({ x: 4, y: 26, w: 40, h: 14 }); text(8, 29, 'Menu', m ? GOLD : '#7a6c80'); button(4, 26, 40, 14, game.menu);
@@ -292,7 +306,7 @@ function drawHud(ready, P) {
     // The panel grows upwards, so that a long description is never cut.
     const up = Math.max(0, L.length - 3) * 10; panel(px, 178 - up, 114, 47 + up); text(px + 6, 183 - up, nameOf(sel, k), OR); const many = k === 'potion' ? F.potions : sel.uses[k] ?? shotsOf(sel, k); if (many !== undefined) right(px + 108, 183 - up, `x${many}`);
     const one = D?.ok && D.hits.length === 1 && !bad && !D.hits[0].avg ? D.hits[0] : null; if (D && !D.ok && hover && A.t !== 'self') { text(px + 6, 195, D.why, '#ff9a7a'); }
-    else if (D?.ok && one && one.lo) { text(px + 6, 194, `Hits ${one.p}%`); right(px + 108, 194, one.lo === one.hi ? one.lo : `${one.lo}-${one.hi}`, '#ffffff'); (D.notes.length ? D.notes : [[one.k > 1 ? '' : touch ? '' : 'Click to attack', '']]).slice(0, one.k > 1 ? 1 : 2).forEach(([n, v], i) => { text(px + 6, 204 + i * 10, n, DIM); if (v) right(px + 108, 204 + i * 10, (v > 0 ? '+' : '') + v, v > 0 ? GREEN : '#ff9a7a'); }); if (one.k > 1) text(px + 6, 214, one.k > 2 ? 'Triple damage' : 'Double damage', GOLD); }
+    else if (D?.ok && one && one.lo) { text(px + 6, 194, `Hits ${one.p}%${opt.rolls && one.p < 100 ? ` (${needOf(one.p)}+)` : ''}`); right(px + 108, 194, one.lo === one.hi ? one.lo : `${one.lo}-${one.hi}`, '#ffffff'); (D.notes.length ? D.notes : [[one.k > 1 ? '' : touch ? '' : 'Click to attack', '']]).slice(0, one.k > 1 ? 1 : 2).forEach(([n, v], i) => { text(px + 6, 204 + i * 10, n, DIM); if (v) right(px + 108, 204 + i * 10, (v > 0 ? '+' : '') + v, v > 0 ? GREEN : '#ff9a7a'); }); if (one.k > 1) text(px + 6, 214, one.k > 2 ? 'Triple damage' : 'Double damage', GOLD); }
     else if (D?.ok && D.hits.length && (k === 'fireball' || k === 'bolt' || D.hits[0].lo)) { const n = D.hits.filter(h => !h.ally).length; text(px + 6, 194, n === 1 ? '1 enemy' : n ? `${n} enemies` : 'No enemies'); const h = D.hits[0]; right(px + 108, 194, `${h.lo}-${h.hi}`, '#ffffff'); text(px + 6, 204, ABIL[k].cd ? 'Each may be missed' : 'Half if they save', DIM); if (bad) { rect(px + 4, 213, 106, 9, '#6a1428'); mid(px + 57, 214, `${F.unit(bad.id).name} will burn!`, '#ffe8dc', false); } else if (D.tiles.some(p => F.props[p] === 'barrel')) text(px + 6, 214, 'Sets off the oil', OR); else text(px + 6, 214, ABIL[k].cd ? '% is the chance to hit' : '% is for full damage', DIM); }
     else L.forEach((l, i) => text(px + 6, 194 - up + i * 10, l, DIM)); if (A.t === 'self' && ab === k) right(W - 6, 167 - up, finger ? 'Tap again to do it' : 'Press the key again to do it', GOLD); else if (touch && D?.ok && armed) right(W - 6, 167 - up, 'Tap again to do it', GOLD);
   } else if (ready && P?.why) { right(W - 6, 216, P.why, DIM); }

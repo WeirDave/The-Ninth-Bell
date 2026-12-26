@@ -284,7 +284,7 @@ const PERSONS = {
 };
 export const PLACES = {
   forge: { n: "Bastien's forge", d: 'Improve weapons and armour, or get another weapon.' },
-  inn: { n: 'The inn', d: 'Hire people to come along, or sleep for a little gold, to have all spells, prayers and arrows again.' },
+  inn: { n: 'The inn', d: 'Hire companions, or sleep for a little gold to have spells and arrows again.' },
   shop: { n: "Pell's shop", d: 'Healing potions, camping gear, and things that others brought back. Pell also buys.' },
   school: { n: 'The schoolhouse', d: 'Perpetua Lisle keeps the burial book, knows the old stories, and teaches magic.' },
   chapel: { n: 'The chapel', d: 'Brother Anselm heals the wounded, and gives a blessing for the next fight.' },

@@ -45,7 +45,8 @@ function resting(n, sides) { const f = SOLIDS[sides].find(q => q.n === n), t = f
 /** Turns a point round `axis`, which has a length of 1. */
 const turned = (p, axis, a) => { const c = cos(a), s = sin(a), k = dot(axis, p) * (1 - c), q = cross(axis, p); return p.map((v, i) => v * c + q[i] * s + axis[i] * k); };
 
-const LIGHT = unit([-.5, .75, .8]);
+/** A six-sided die seen straight from the front is only a square, so it lies a little on its side. */
+const LIGHT = unit([-.5, .75, .8]), TILT = unit([.75, 1, 0]);
 /** Fills a face row by row, in whole dots. No face of a die is hollow anywhere. */
 function fill(P, c) {
   const top = floor(min(...P.map(p => p[1]))), low = floor(max(...P.map(p => p[1])));
@@ -59,14 +60,14 @@ function edge([x0, y0], [x1, y1], c) { const n = max(abs(x1 - x0), abs(y1 - y0),
 
 /** The die with its middle on (x, y) and `n` coming to the front. `left` is how much of the tumbling is still to come, from 1 to 0. A small one has only the number in front, in small letters. */
 export function drawDie(x, y, r, n, left = 0, c = '#5c4aa4', sides = 20) {
-  const M = resting(n, sides), axis = unit([.55, 1, .25]), at = p => turned(M.map(m => dot(p, m)), axis, -left * 15), small = r < 24;
+  const M = resting(n, sides), axis = unit([.55, 1, .25]), tip = sides === 6 ? .5 : 0, at = p => { const q = turned(M.map(m => dot(p, m)), axis, -left * 15); return tip ? turned(q, TILT, tip) : q; }, small = r < 24;
   const L = SOLIDS[sides].map(f => ({ n: f.n, look: at(f.look), P: f.at.map(at).map(p => [x + p[0] * r, y - p[1] * r]) })).filter(f => f.look[2] > .02).sort((a, b) => a.look[2] - b.look[2]);
   for (const f of L) for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) fill(f.P.map(p => [p[0] + i, p[1] + j]), '#0c0912');
   for (const f of L) { const l = dot(f.look, LIGHT); fill(f.P, l > .55 ? blend(c, '#fff0c8', (l - .55) * .7) : blend(c, '#1c1034', (.55 - l) * .8)); }
   for (const f of L) for (let i = 0; i < f.P.length; i++) edge(f.P[i], f.P[(i + 1) % f.P.length], blend(c, '#fff0c8', small ? .28 : .42));
   for (const f of L) {
     const mx = f.P.reduce((s, p) => s + p[0], 0) / f.P.length, my = f.P.reduce((s, p) => s + p[1], 0) / f.P.length;
-    if (f.look[2] > .97 && !left) { if (small) text(round(mx - (tw(n) - 1) / 2), round(my) - 3, n, '#fff4d8'); else big(mx + 1, my - 7, String(n), '#fff4d8', 2); }
+    if (f.n === n && !left) { if (small) text(round(mx - (tw(n) - 1) / 2), round(my) - 3, n, '#fff4d8'); else big(mx + 1, my - 7, String(n), '#fff4d8', 2); }
     else if (!small && f.look[2] > .6 && mx > 8 && mx < W - 8) text(mx - tw(f.n) / 2, my - 3, f.n, '#f0d8c0', false);
   }
 }
@@ -99,3 +100,23 @@ const because = R => R.check ? ` (${ABILITY_NAME[R.check]} ${R.score}${R.mod ? `
 function bonus(R, y) { wrap('Bonus: ' + R.bonus.join(', ').replace(/\.,/g, ','), 400).slice(0, 3).forEach((l, i) => mid(W / 2, y + i * 11, l, '#ffe9a0')); }
 /** The same under the result, where it can be read for as long as anybody likes. */
 export function drawResult(R, y) { const best = R.n === 20; mid(W / 2, y, needed(R), best ? GOLD : DIM); if (best && R.bonus) bonus(R, y + 12); }
+
+// ---------- the dice of a fight
+/** How long a small die stays to be read after it has come to rest, and how long the two dice at the start of a fight roll and lie there. */
+export const READ = 900, FIRST = 750, STAY = 1150;
+const OURS = '#3c62a8', THEIRS = '#8a2c3c';
+/** The die of one attack, over whoever attacks: `R` is { n, need }, `left` how much of the tumbling is still to come, and `age` how long it has been at rest. */
+export function drawThrow(R, x, y, left, age, foe) {
+  const r = 13, ok = R.n >= R.need, X = max(r + 2, min(W - r - 42, x)), Y = max(38, y) - left * 12, best = R.n === 20, worst = R.n === 1; if (age > READ) return;
+  if (!left && best && age < 400) for (let i = 0; i < 14; i++) { const a = i / 14 * 2 * PI, d = r + 3 + age / 40; rect(X + cos(a) * d, Y + sin(a) * d, 2, 2, '#ffd860', 1 - age / 400); }
+  drawDie(X, Y, r, R.n, left, left ? foe ? THEIRS : OURS : best ? '#b07c1c' : worst ? '#5c0c1c' : ok ? '#2c7048' : '#5c5468');
+  if (!left) text(X + r + 2, Y - 3, best ? 'Double!' : `needs ${R.need}`, best ? GOLD : ok ? '#8af08a' : '#c8c0d0');
+}
+/** Who moves first, `t` milliseconds after the dice were thrown. */
+export function drawFirst(e, t) {
+  const left = (1 - min(1, t / FIRST)) ** 2, a = min(1, t / 120, max(0, FIRST + STAY - t) / 160), Y = 104, w = 210, x0 = (W - w) / 2; if (a <= 0) return;
+  rect(x0, 62, w, 94, '#0a080e', .88 * a); if (a < 1) return; rect(x0, 62, w, 1, '#a88654'); rect(x0, 155, w, 1, '#a88654'); mid(W / 2, 69, 'Who moves first?', OR);
+  for (const [n, X, c, s] of [[e.we, W / 2 - 52, OURS, 'The party'], [e.they, W / 2 + 62, THEIRS, 'The enemies']]) { drawDie(X + left * (X < W / 2 ? -60 : 60), Y - left * 14, 17, n, left, c, 6); mid(X, 129, s, DIM); }
+  if (left) return; if (e.quick) text(W / 2 - 24, Y - 3, `${e.quick > 0 ? '+' : ''}${e.quick} Dexterity`, e.quick > 0 ? '#8af08a' : '#ff9a7a');
+  mid(W / 2, 142, `${e.first ? 'The party moves first' : 'The enemies move first'}${e.first && e.we + e.quick === e.they ? ', as in every tie' : ''}`, e.first ? '#8af08a' : '#ff9a7a');
+}

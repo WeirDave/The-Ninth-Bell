@@ -124,9 +124,9 @@ function detail(G, m, k) {
 function drawScores(G, m, k) {
   ABILITIES.forEach((q, i) => {
     const y = 64 + i * 27, b = { x: 5, y, w: 299, h: 25 }, hot = inBox(b), up = m.raise > 0 && m.ab[q] < RAISE_TO, mine = m.raised?.filter(o => o === q).length, next = nextGain(m, q), soon = next?.to === m.ab[q] + 1, now = effectOf(q, m.ab[q]);
-    panel(5, y, 299, 25, q === k ? '#ffffff' : hot || up ? '#a88654' : '#3c3448', q === k ? '#3a2438' : '#1c1728'); text(13, y + 5, ABILITY_NAME[q], CLASSES[m.cls].prime.includes(q) ? OR : CR); text(13, y + 14, CLASSES[m.cls].prime.includes(q) ? `Best for a ${partsOf(m.cls).find(c => CLASSES[c].prime.includes(q))}` : '', DIM);
+    panel(5, y, 299, 25, q === k ? '#ffffff' : hot || up ? '#a88654' : '#3c3448', q === k ? '#3a2438' : '#1c1728'); text(13, y + 5, ABILITY_NAME[q], CLASSES[m.cls].prime.includes(q) ? OR : CR); text(13, y + 14, CLASSES[m.cls].prime.includes(q) ? 'Main score' : '', DIM);
     big(112, y + 6, String(m.ab[q]), mine ? '#6ad46a' : '#ffd860', 2); if (mine) text(127, y + 5, '+' + mine, GREEN);
-    text(146, y + 5, now ? now[0].toUpperCase() + now.slice(1) : 'No effect in fights', now ? CR : DIM); if (next) text(146, y + 14, short(`At ${next.to}: ${next.gains[0]}`, up ? 128 : 150), soon && up ? GREEN : DIM);
+    text(146, y + 5, now ? now[0].toUpperCase() + now.slice(1) : 'No effect in fights', now ? CR : DIM); if (next) text(146, y + 14, `At ${next.to}: ${next.gains[0]}`, soon && up ? GREEN : DIM);
     if (up) { rect(281, y + 5, 16, 15, GOLD); rect(282, y + 6, 14, 13, '#5a2430'); rect(288, y + 9, 2, 7, GOLD); rect(286, y + 11, 7, 2, GOLD); }
     button(5, y, 299, 25, press(G, m, q), { score: q, who: m.id });
   });
@@ -153,7 +153,7 @@ const ROLL = 900, STEP = 380;
 /** Everything that a level brought, as { n, a, b, d }: what it is, before, after, and a few words. */
 export function brought(m, q) {
   const { from, to } = q, L = [], levels = to.level - from.level, hd = CLASSES[m.cls].hd, dice = m.rolls.slice(from.level, to.level);
-  L.push({ n: 'Hit points', a: from.max, b: to.max, dice, d: `${dice.length > 1 ? 'Hit dice' : 'Hit die'}: ${dice.join(' and ')} on a d${hd}. Half counts, and 1${m.ab.con >= 17 ? ' more, and 1 for Constitution' : ' more'}.` });
+  L.push({ n: 'Hit points', a: from.max, b: to.max, dice, d: `${dice.length > 2 ? `Hit dice: ${dice.reduce((a, b) => a + b, 0)} on ${dice.length}d${hd}` : `${dice.length > 1 ? 'Hit dice' : 'Hit die'}: ${dice.join(' and ')} on a d${hd}`}. Half counts, +1${m.ab.con >= 17 ? ', Constitution +1' : ''}.` });
   if (to.thac0 !== from.thac0) L.push({ n: 'THAC0', a: from.thac0, b: to.thac0, d: `Hits ${5 * (from.thac0 - to.thac0)}% more often.` });
   if (to.sv !== from.sv) L.push({ n: 'Saves', a: from.sv + '%', b: to.sv + '%', d: 'Escapes spells and blasts more often.' });
   if (isA(m, 'thief')) L.push({ n: 'Thieving', d: 'Finds more traps and doors, and feels more in a lock.' });

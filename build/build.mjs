@@ -15,7 +15,7 @@ export function notices() {
 const license = () => fs.readFileSync(path.join(root, 'LICENSE'), 'utf8').replace(/\r\n/g, '\n'), script = s => s.replace(/<\/script/g, '<\\/script');
 /** The game. It contains nothing made by anybody else. */
 export async function build(out = 'The Ninth Bell.html') {
-  const r = await esbuild.build({ entryPoints: [path.join(root, 'pixel/view.js')], bundle: true, minify: true, format: 'iife', target: 'es2022', write: false, legalComments: 'none' });
+  const r = await esbuild.build({ define: { VERSION: JSON.stringify(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version) }, entryPoints: [path.join(root, 'pixel/view.js')], bundle: true, minify: true, format: 'iife', target: 'es2022', write: false, legalComments: 'none' });
   const html = fs.readFileSync(path.join(root, 'pixel/page.html'), 'utf8').replace('/*GAME*/', () => script(r.outputFiles[0].text)).trimEnd() + `\n<!--\nThe Ninth Bell\n\n${license()}-->\n`; fs.writeFileSync(path.join(root, out), html); return html.length;
 }
 /** The 3D version, which was the whole game up to version 1.5.0. */

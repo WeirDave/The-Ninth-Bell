@@ -3,7 +3,7 @@ import { Fight, ABIL, GEAR, placeOf, SPELLBOOK, rng, diceOf, written, usesOf, fl
 import { WEAPONS, armed, armsOf, kitOf, weaponOf } from './weapons.js';
 import { COST, FOES, RISEN } from './foes.js';
 import { TALENTS, TREE, cost, before, bar, renew } from './talents.js';
-import { stats, grant, recruits, guessLeaning, leaningOf, slots, wears, raisesBy, RAISE_TO } from './party.js';
+import { stats, grant, recruits, guessLeaning, leaningOf, slots, wears, raisesBy, quickest, RAISE_TO } from './party.js';
 import { isA } from './classes.js';
 import { makeLevel, addLantern, place, doorIn } from './dungeon.js';
 import { makeLock } from './locks.js';
@@ -184,7 +184,8 @@ export const wornOf = r => Math.max(.5, 1 - .15 * (r.worn || 0));
 export const hardness = S => { const r = roomOf(S); return Math.max(0, S.depth - 1) + (S.next.dread || (r.tried?.k === 'talk' && !r.tried.ok) ? 1 : 0); };
 /** What a room full of enemies is worth, which decides gold and experience. */
 export const packWorth = r => r.pack.reduce((n, k) => n + (COST[k] || 12), 0);
-export function battle(S) {
+/** The fight in the open room. With `begin` off it is only laid out, and nobody has rolled for who moves first. */
+export function battle(S, begin = true) {
   const r = roomOf(S), door = r.doors[S.enc.door] || r.doors[0];
   const party = S.party.map(m => {
     const F = full(m); return {
@@ -197,7 +198,9 @@ export function battle(S) {
     party, potions: S.potions, blessed: S.next.blessed, casts: S.next.casts || 0,
   });
   // Only for the picture: which stone, and where there are doorways.
-  F.where = S.levels[S.depth].area; F.ways = r.doors.map(d => [d.x - r.x, d.y - r.y]); return prepare(F, r);
+  F.where = S.levels[S.depth].area; F.ways = r.doors.map(d => [d.x - r.x, d.y - r.y]); F.nat = 1;
+  // Whatever worked at the door has also taken the enemies by surprise.
+  prepare(F, r); return begin ? F.begin(quickest(S.party), !!r.tried?.ok) : F;
 }
 /** Enemies that have nothing to carry things in. */
 const BARE = ['hound', 'heap', 'cinder', 'slag'];

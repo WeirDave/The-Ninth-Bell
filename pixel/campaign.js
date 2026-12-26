@@ -1,7 +1,7 @@
 // The screens of a game outside the fight, and what passes between them: the opening, the halls, getting ready, rewards, camp, talents and the end.
 import { ABIL, about, GEAR, FOES, foeHp } from './rules.js';
 import * as Saga from './saga.js';
-import { CLASSES } from './party.js';
+import { CLASSES, ABILITY_NAME } from './party.js';
 import { isPair } from './classes.js';
 import { NOTES, ENDINGS, talkOf, endingOf, endingPages, remark } from './story.js';
 import { ABOUT } from './foes.js';

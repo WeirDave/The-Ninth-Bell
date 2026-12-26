@@ -266,6 +266,8 @@ export function stats(m) {
 /** What each level needs, at about 100 for an ordinary fight. */
 export const XP = [0, 200, 500, 900, 1400, 2000, 2700, 3500];
 export const TOP_LEVEL = XP.length;
+/** What the quickest of these people adds to the die for who moves first. */
+export const quickest = party => Math.max(...party.map(m => mod(m.ab.dex)));
 /** The experience at which somebody of a class has a level. */
 export const xpFor = (cls, level) => level > TOP_LEVEL ? null : XP[level - 1] * (isPair(cls) ? SHARED : 1);
 export const nextXp = m => xpFor(m.cls, m.level + 1);
@@ -278,9 +280,9 @@ export function gains(m, k, to = m.ab[k] + 1) {
   const a = stats(m), n = { ...m, ab: { ...m.ab, [k]: to } }, b = stats(n), d = q => (b[q] || 0) - (a[q] || 0), out = [], add = (v, s) => { if (v) out.push(s); };
   add(d('max'), `${signed(d('max'))} hit points`); add(d('hit'), `${signed(5 * d('hit'))}% to hit`); add(d('dmg'), `${signed(d('dmg'))} damage`);
   if (a.arc && b.arc.plus !== a.arc.plus) out.push(`${signed(b.arc.plus - a.arc.plus)} damage with Firefinger`);
-  add(d('ac'), `enemies hit ${-5 * d('ac')}% less often`); add(d('sv'), `${signed(d('sv'))}% saves`); add(d('pow'), `spells ${5 * d('pow')}% harder to resist`); add(d('heal'), `${signed(d('heal'))} to all healing`);
+  add(d('ac'), `${-5 * d('ac')}% harder to hit`); add(d('sv'), `${signed(d('sv'))}% saves`); add(d('pow'), `spells resisted ${5 * d('pow')}% less`); add(d('heal'), `${signed(d('heal'))} to all healing`);
   if (k === 'cha' && mod(to) !== mod(m.ab.cha)) out.push(`${7 * (mod(to) - mod(m.ab.cha))}% off the fees at the inn`);
-  const c = checkMod(to) - checkMod(m.ab[k]); add(c, `${ABILITY_NAME[k]} checks ${c} easier`); return out;
+  const c = checkMod(to) - checkMod(m.ab[k]); add(c, `checks ${c} easier`); return out;
 }
 /** The next score that changes anything for somebody, as { to, gains }, or null if none does. */
 export function nextGain(m, k) { for (let to = m.ab[k] + 1; to <= RAISE_TO; to++) { const L = gains(m, k, to); if (L.length) return { to, gains: L }; } return null; }
