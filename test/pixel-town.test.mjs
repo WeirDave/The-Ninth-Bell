@@ -445,6 +445,29 @@ test('people of two classes fit everywhere in town, on their page, before a figh
   assert.deepEqual(over, []);
 });
 
+test('the way into a fight is open to a mage with a spell too few, after one warning', async () => {
+  const { drawSaga } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'), names = L => L.map(b => b.tipKey?.spell).filter(Boolean); over.length = 0;
+  for (const two of [false, true]) {
+    const S = game('mage'), G = stageOf(S), draw = () => { words.length = 0; frame(G, () => drawSaga(G, 0)); assertApart(); }, go = () => { draw(); ui.hot.find(b => b.w === 110 && b.y === 202 && b.x > 240).fn(); draw(); };
+    let began = 0; G.fight = () => { began++; }; if (two) S.party.push({ ...copy(S.party[0]), id: 'second', name: 'Andromolight' });
+    const enter = () => { Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; }; enter();
+    go(); assert.equal(began, 1, 'with every spell chosen it begins at once');
+    const m = S.party.at(-1); assert.ok(Saga.learn(S, m.id, 'memory')); assert.equal(m.spells.length, Saga.slots(m) - 1);
+    enter(); go(); assert.equal(began, 1, 'a warning first'); go(); assert.equal(began, 2, 'and then the fight');
+    const F = Saga.battle(S); assert.ok(m.spells.every(k => F.heroes.at(-1).bar.includes(k)));
+    enter(); go(); assert.equal(began, 2); const free = ui.hot.find(b => b.tipKey?.spell && !m.spells.includes(b.tipKey.spell)); free.fn(); assert.equal(m.spells.length, Saga.slots(m), 'the spells on show are those of the mage who is short');
+    assert.equal(names(ui.hot).length, 8); go(); assert.equal(began, 3, 'no warning once it is chosen');
+    m.spells = []; enter(); go(); go(); assert.equal(began, 4); assert.ok(Saga.battle(S).heroes.length);
+  }
+  assert.deepEqual(over, []);
+});
+
+test('the older game lets Corvin in with a spell too few, after one warning', async () => {
+  const { drawScreen } = await import('../pixel/screens.js'), Run = await import('../pixel/run.js'), R = Run.newRun(SEED); R.points = 1; Run.go(R, Run.ways(R)[0]); assert.ok(Run.learn(R, 'memory')); R.stage = 'prep';
+  let began = 0; const G = { R, act: fn => fn(R) !== false, menu() {}, fight() { began++; } }, go = () => { frame(G, () => drawScreen(G)); ui.hot.find(b => b.w === 110 && b.y === 202).fn(); };
+  go(); assert.equal(began, 0); go(); assert.equal(began, 1); assert.ok(Run.battle(R));
+});
+
 test('the buttons of a fight never touch, have a key each, and stay in their panel', async () => {
   const { barAt } = await import('../pixel/draw.js');
   for (let n = 4; n <= 12; n++) for (const top of n < 9 ? [0, 4] : [0, n - 5, 8].filter(t => n - t <= 8)) {
