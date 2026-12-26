@@ -603,7 +603,7 @@ test('what is used up is told before a fight, at the gate, at the inn and on the
     for (const k of ['gate', 'inn']) { openPlace(k); draw(); } for (const m of S.party) { openSheet(m.id); draw(); } sheet.id = null;
     openPlace('inn'); draw(); ui.hot.find(b => b.tipKey?.sleep).fn(); assert.deepEqual(Saga.wearyOf(S), []); if (S.stage === 'spells') Saga.wake(S); draw(); openPlace();
     for (const m of S.party) m.spent = Object.fromEntries(Saga.castsLeft(m).map(q => [q.k, 1])); S.next = {};
-    Saga.descend(S, 1); S.stage = 'camp'; draw(); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; draw();
+    Saga.descend(S, 1); for (S.camps of [1, 12]) for (const k of ['camp', 'walk']) { S.stage = k; draw(); } S.levels[1].things.find(t => t.k === 'lantern').lit = true; S.stage = 'lantern'; draw(); openPlace('gate'); S.stage = 'town'; draw(); openPlace(); S.stage = 'walk'; Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; draw();
   }
   assert.deepEqual(over, []);
 });
@@ -620,7 +620,7 @@ test('spells are chosen after a rest, with one warning for a mage with a spell t
     for (const n of [0, 1]) { draw(); if (n && two) { ui.hot.find(b => b.w === 130 && b.y === 84).fn(); draw(); } assert.equal(spells().length, 0, 'nothing to choose before a fight'); assert.equal(known().length, 4); for (const b of ui.hot.filter(q => q.tipKey?.known)) { assert.equal(b.fn, null); draw(b.x + 2, b.y + 2); } }
     ui.hot.find(b => b.w === 110 && b.y === 202 && b.x > 240).fn(); assert.equal(began, 1, 'and nothing holds the party up'); assert.deepEqual(S.party.map(q => q.spells), was);
     for (const L of [[], ['web', 'web'], ['web', 'sleep', 'bolt', 'haste', 'missile']]) { m.spells = L; draw(); }
-    m.spells = was.at(-1); S.enc = null; S.stage = 'camp'; draw(); ui.hot.find(b => b.h === 124).fn(); assert.equal(S.stage, 'spells');
+    m.spells = was.at(-1); S.enc = null; S.camps = 1; S.stage = 'camp'; draw(); assert.ok(sagaKey(G, { key: 'f' }, true)); assert.equal(S.stage, 'spells');
     done(); assert.equal(S.stage, 'spells', 'a warning first'); draw(); assert.equal(ui.hot.filter(b => b.tipKey?.spell).length, 8); const free = ui.hot.find(b => b.tipKey?.spell && !m.spells.includes(b.tipKey.spell)); free.fn(); assert.equal(m.spells.length, Saga.slots(m), 'the spells on show are those of the mage who is short');
     done(); assert.equal(S.stage, 'walk'); m.spells = []; S.stage = 'spells'; draw(); assert.ok(sagaKey(G, { key: 'f' }, true)); assert.equal(S.stage, 'spells'); draw(); sagaKey(G, { key: 'f' }, true); assert.equal(S.stage, 'walk');
   }
@@ -727,7 +727,7 @@ test('the page about somebody shows the number and the level of what they wear w
 });
 
 test("the healing potions are in the list of what the party has in Pell's shop", () => {
-  const S = game(), G = stageOf(S), draw = () => { words.length = 0; frame(G, () => drawTown(G)); assertApart(); }, mine = () => ui.hot.filter(b => b.x === 245 && b.w === 224 && b.h === 12);
+  const S = game(), G = stageOf(S), draw = () => { words.length = 0; frame(G, () => drawTown(G)); assertApart(); }, mine = () => ui.hot.filter(b => b.x === 245 && b.w === 224 && b.h === 10);
   over.length = 0; S.bag = []; S.party.forEach(m => { m.finds = []; }); openPlace('shop');
   S.potions = 0; draw(); assert.equal(mine().length, 0);
   S.potions = 3; draw(); assert.equal(mine().length, 1, 'potions alone are not nothing');
@@ -736,4 +736,20 @@ test("the healing potions are in the list of what the party has in Pell's shop",
   ui.hot.find(b => b.x === 392 && b.y === 95).fn(); draw(); assert.equal(mine().length, 1, 'and the last find is on the second');
   mine()[0].fn(); draw(); const gold = S.gold; buy().fn(); assert.deepEqual([S.bag.length, S.gold], [3, gold + M.worthOf(Object.keys(GEAR)[3])], 'which can be sold');
   assert.deepEqual(over, []);
+});
+
+test("camping gear is sold in Pell's shop, and used with a button in the halls that asks first", async () => {
+  const { drawSaga, sagaKey } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
+  const S = game('fighter', 400), G = stageOf(S), draw = () => { words.length = 0; frame(G, () => drawSaga(G, 0)); assertApart(); }, hot = w => ui.hot.find(b => b.w === w), press = o => sagaKey(G, o, true); G.halls = () => {};
+  openPlace('shop'); draw(); const sale = ui.hot.filter(b => b.x === 11 && b.w === 224); assert.equal(sale.length, 2 + S.stock.length); assert.ok(sale.at(-1).y + 10 <= 157, 'the list stays in its frame'); sale[1].fn(); draw(); const gold = S.gold; hot(118).fn(); assert.deepEqual([S.camps, S.gold], [1, gold - 100]); draw(); openPlace();
+  Saga.descend(S, 1); draw(); hot(92).fn(); assert.equal(S.stage, 'camp'); draw(); press({ key: 'Escape' }); assert.deepEqual([S.stage, S.camps], ['walk', 1]);
+  S.party[0].hp = 1; press({ key: 'r', code: 'KeyR' }); assert.equal(S.stage, 'camp'); draw(); press({ key: 'f' }); assert.deepEqual([S.stage, S.camps, S.party[0].hp], ['walk', 0, Saga.maxOf(S.party[0])]); draw(); assert.equal(hot(92), undefined, 'no button without gear'); assert.equal(press({ key: 'r', code: 'KeyR' }), false);
+  assert.deepEqual(over, []);
+});
+test('a lit lantern is used from its screen and from the gate, which still has the stairs', async () => {
+  const { drawSaga, sagaKey } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
+  const S = game('fighter'), went = [], G = { ...stageOf(S), halls: () => {}, descend: (...a) => went.push(a) }, draw = () => { words.length = 0; frame(G, () => drawSaga(G, 0)); assertApart(); }, press = key => sagaKey(G, { key }, true);
+  Saga.descend(S, 1); const t = S.levels[1].things.find(q => q.k === 'lantern'); t.lit = true; Saga.meet(S, t.id, true); draw(); press('Escape'); assert.equal(S.stage, 'walk'); Saga.meet(S, t.id, true); draw(); press('f'); assert.equal(S.stage, 'town');
+  draw(); openPlace('gate'); draw(); ui.hot.find(b => b.w === 82 && b.h === 28).fn(); openPlace('gate'); draw(); press('Enter'); assert.deepEqual(went, [[1, 'up'], [1, 'lantern']]);
+  S.deepest = 2; openPlace('gate'); draw(); assert.ok(!ui.hot.some(b => b.w === 82 && b.h === 28), 'nothing is lit on level 2'); openPlace(); assert.deepEqual(over, []);
 });

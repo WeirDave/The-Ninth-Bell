@@ -5,7 +5,7 @@ import { COST, FOES, RISEN } from './foes.js';
 import { TALENTS, TREE, cost, before, bar, renew } from './talents.js';
 import { stats, grant, recruits, guessLeaning, leaningOf, slots, wears } from './party.js';
 import { isA } from './classes.js';
-import { makeLevel, place, doorIn } from './dungeon.js';
+import { makeLevel, addLantern, place, doorIn } from './dungeon.js';
 import { makeLock } from './locks.js';
 import { prepare } from './approach.js';
 import { NOTES, LEVELS, deal, bossAt, talkOf, arrive, endingOf } from './story.js';
@@ -61,7 +61,7 @@ export const calledWhole = m => m.finds.some(k => GEAR[k].slot) ? `${called(m, '
 
 export function newGame(seed, hero, grim = false) {
   const S = {
-    v: 3, seed, s: seed >>> 0, grim, stage: 'intro', party: [{ ...hero, id: 'm1' }], recruits: [], gold: 160, potions: 2, bag: [], made: 1,
+    v: 3, seed, s: seed >>> 0, grim, stage: 'intro', party: [{ ...hero, id: 'm1' }], recruits: [], gold: 160, potions: 2, camps: 0, bag: [], made: 1,
     depth: 0, deepest: 0, levels: {}, pos: null, next: {}, flags: {}, heard: {}, enc: null, offers: [], talk: null, fight: null, says: '',
     told: [], tally: { fights: 0, foes: 0, rounds: 0, fell: 0, steps: 0 },
   };
@@ -91,8 +91,8 @@ export function wear(S, k, m) { const old = m.finds.filter(q => placeOf(q) === p
 function giveFinds(S, L) { const pool = usable(S); for (const r of L.rooms) if (r.kind === 'vault') r.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null;
   for (const t of L.things) if (t.behind && dice(S) < .5) t.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null; }
 export function descend(S, d, from = 'up') {
-  const L = levelAt(S, d); for (const m of S.party) m.trod = 1; S.depth = d; S.deepest = Math.max(S.deepest, d); S.stage = 'walk'; if (from === 'up') S.pos = { ...L.start };
-  else { const t = L.things.find(q => q.k === 'down') || L.start; S.pos = { ...beside(L, t) }; }
+  const L = levelAt(S, d); for (const m of S.party) m.trod = 1; S.depth = d; S.deepest = Math.max(S.deepest, d); S.stage = 'walk';
+  const t = from === 'lantern' ? litOn(S, d) : from === 'down' && L.things.find(q => q.k === 'down'); S.pos = t ? beside(L, t) : { ...L.start };
   S.says = S.told.includes('level' + d) ? L.name : `${L.name}. ${LEVELS[d].d}`; if (!S.told.includes('level' + d)) S.told.push('level' + d); return true;
 }
 /** A free square next to a thing, looking away from it. */
@@ -100,6 +100,10 @@ function beside(L, t) {
   for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if ('.r'.includes(L.cells[t.y + b]?.[t.x + a] || '#') && !L.things.some(q => q.x === t.x + a && q.y === t.y + b)) return { x: t.x + a + .5, y: t.y + b + .5, a: Math.atan2(b, a) };
   return { x: t.x + .5, y: t.y + .5, a: 0 };
 }
+/** The lantern of a level, if the party has lit it. */
+export const litOn = (S, d) => S.levels[d]?.things.find(t => t.k === 'lantern' && t.lit) || null;
+/** What somebody does in front of a lit lantern: go home by it, or stay. */
+export function byLantern(S, home) { if (S.stage !== 'lantern') return false; S.talk = null; if (home) return toTown(S); S.stage = 'walk'; return true; }
 export function toTown(S) { S.stage = 'town'; S.depth = 0; S.pos = null; restock(S); return true; }
 const line = (S, s) => { S.says = s; return true; };
 
@@ -108,7 +112,11 @@ export function meet(S, id, byHand = false) {
   const L = S.levels[S.depth], t = L.things.find(q => q.id === id); if (!t || (t.used && !['up', 'down'].includes(t.k))) return false;
   if (t.k === 'up') return S.depth === 1 ? toTown(S) : descend(S, S.depth - 1, 'down'); if (t.k === 'down') return S.depth < DEEPEST && descend(S, S.depth + 1);
   if (t.k === 'event') return speak(S, t.event, t.id);
-  if (t.k === 'camp') { S.talk = { thing: t.id }; S.stage = 'camp'; return true; }
+  if (t.k === 'lantern') {
+    if (t.lit) { S.talk = { thing: t.id }; S.stage = 'lantern'; return true; }
+    if (!S.flags.lanterns) { S.flags.lantern = 1; return line(S, 'An old bronze lantern, cold, with a dry wick that no spark will light. The sign scratched into its base is the one on the bottles in Pell\'s shop.'); }
+    t.lit = true; return line(S, 'A drop of potion on the wick, and a word about home. The lantern is lit, and it will stay lit.');
+  }
   if (t.k === 'secret' && !(t.found && t.lock)) return false;
   if (t.lock) { S.talk = { lock: t.id }; S.stage = 'lock'; return true; }
   if (t.k === 'trap' && byHand) { if (!t.found) return false; S.talk = { found: t.id }; S.stage = 'found'; return true; }
@@ -195,6 +203,8 @@ function foundAt(S, r) {
   const bodies = [...new Set(r.pack)].filter(k => !BARE.includes(k)).map(k => `${/^[AEIOU]/.test(FOES[k].name) ? 'An' : 'A'} ${FOES[k].name} was carrying something.`);
   return pick(S, [...PLACES.any, ...PLACES[S.levels[S.depth].area], ...bodies].filter(s => s !== S.haul?.where));
 }
+/** After a room has been won, Pell can be asked again and Perpetua gives another lesson. */
+export const moveOn = S => { delete S.flags.pellno; delete S.flags.lesson; };
 export function won(S, F) {
   const r = roomOf(S), had = F.heroes.reduce((n, h) => n + (h.down ? 0 : h.hp), 0), slain = F.units.filter(u => u.side === 'foe' && u.dead).length; for (const h of F.heroes) {
     const m = member(S, h.kind); m.hp = h.down ? Math.ceil(h.max * .3) : h.hp; if (h.down) S.tally.fell++; else mend(m, Math.ceil(h.max * .2)); m.fresh = [];
@@ -203,7 +213,7 @@ export function won(S, F) {
     // Half of what was shot or thrown is found again between the bones.
     if (h.quiver) m.shot = (m.shot || 0) + Math.ceil((h.quiver - h.shots) / 2);
   }
-  S.potions = F.potions; S.next = {}; S.fight = null; S.tally.fights++; S.tally.rounds += F.round; S.tally.foes += slain; const healed = S.party.reduce((n, m) => n + m.hp, 0) - had;
+  S.potions = F.potions; S.next = {}; S.fight = null; moveOn(S); S.tally.fights++; S.tally.rounds += F.round; S.tally.foes += slain; const healed = S.party.reduce((n, m) => n + m.hp, 0) - had;
   r.cleared = true; const worth = packWorth(r), crypt = r.kind === 'crypt';
   // Some enemies carry nothing, and the others carry more for it, so that the average stays what the prices in Vessen were set for.
   const poor = crypt && S.paid !== 0 && dice(S) < .2, pay = poor ? 0 : Math.round((worth * 1.1 + S.depth * 4) * ((crypt ? .7 : .75) + dice(S) * (crypt ? 1 : .5))); S.gold += pay; if (r.kind === 'vault') hoard(S, r, worth);
@@ -249,14 +259,14 @@ export const lose = S => { S.fight = null; S.stage = 'lost'; };
 export const again = S => { if (S.stage !== 'lost' || S.grim) return false; S.stage = 'prep'; return true; };
 /** Carried home: nothing found is lost, but half of the gold is. Everybody is healed for it, or a beaten party without gold could never recover, and the enemies keep some of their wounds. */
 export function carried(S) { if (S.stage !== 'lost' || S.grim) return false; S.gold = S.gold >> 1; const r = roomOf(S); if (r) r.worn = (r.worn || 0) + 1; for (const m of S.party) m.hp = maxOf(m); S.enc = null; return toTown(S); }
-/** A fire never burns out, so that nobody walks back to one for nothing. What it gives for the next fight is given once, or it could be piled up. */
-const once = (S, k, f) => { const L = S.next.camped ||= {}; if (!L[k]) { L[k] = 1; f(); } };
-export const CAMP = {
-  rest: { n: 'Rest', d: 'Everybody heals half of their hit points.', f: S => { for (const m of S.party) mend(m, Math.ceil(maxOf(m) / 2)); } },
-  pray: { n: 'Pray', d: 'Everybody heals a little, and the next fight begins with Bless.', f: S => { for (const m of S.party) mend(m, Math.ceil(maxOf(m) * .15)); S.next.blessed = 1; } },
-  study: { n: 'Study', d: 'Every spell can be cast one more time in the next fight.', f: S => once(S, 'study', () => { S.next.casts = (S.next.casts || 0) + 1; }) },
-};
-export function camp(S, k) { if (S.stage !== 'camp' || !CAMP[k]) return false; CAMP[k].f(S); S.talk = null; S.stage = 'walk'; rested(S); return true; }
+/** Camping gear is sold in Vessen for a lot of gold, and used up by one rest anywhere in the halls. `S.camps` is how many the party has. */
+export function pitch(S) { if (S.stage !== 'walk' || !(S.camps > 0)) return false; S.stage = 'camp'; return true; }
+export function strike(S) { if (S.stage !== 'camp') return false; S.stage = 'walk'; return true; }
+/** Everybody is healed, because a night at the inn with Brother Anselm next door costs far less. */
+export function camp(S) {
+  if (S.stage !== 'camp' || !(S.camps > 0)) return false;
+  S.camps--; for (const m of S.party) if (m.hp > 0) m.hp = maxOf(m); S.stage = 'walk'; rested(S); return true;
+}
 /** Everything that somebody can use only so often between two rests: { k, n, left }. */
 export const castsLeft = m => [...new Set([...kitOf(m.cls, m.wep), ...m.spells.filter(k => SPELLBOOK.includes(k)).slice(0, slots(m)), ...m.talents.map(t => TALENTS[t].ab)])].filter(k => ABIL[k]?.uses)
   .map(k => { const n = usesOf(k, m.spells, m.finds, m.talents); return { k, n, left: Math.max(0, n - (m.spent?.[k] || 0)) }; });
@@ -266,11 +276,15 @@ export function stockOf(m) { const k = armsOf(m.cls, m.wep).far, W = k && armed(
 export const shortOf = S => S.party.filter(m => { const Q = stockOf(m); return Q && Q.left * 3 <= Q.n; });
 /** Whoever has used up a spell or a prayer, which only a rest brings back. */
 export const wearyOf = S => S.party.filter(m => castsLeft(m).some(q => q.left < q.n));
-/** Mages choose their spells when the party has rested, at a fire or at the inn, and at no other time. */
+/** Mages choose their spells when the party has rested, in a camp or at the inn, and at no other time. */
 export const magesOf = S => S.party.filter(m => isA(m, 'mage'));
 function rested(S) { for (const m of S.party) { m.spent = {}; m.shot = 0; m.did = {}; } if (magesOf(S).length) S.stage = 'spells'; }
+/** What a bed at the inn costs each person. */
+export const BED = 3;
+/** The price of a night for everybody. A party that cannot pay it sleeps for nothing, or it could be left without spells and without a way to earn. */
+export const nightCost = S => { const n = BED * S.party.length; return S.gold < n ? 0 : n; };
 /** A night at the inn. Wounds are left to the chapel. */
-export function sleep(S) { if (S.stage !== 'town') return false; rested(S); return true; }
+export function sleep(S) { if (S.stage !== 'town') return false; S.gold -= nightCost(S); rested(S); return true; }
 export function wake(S) { if (S.stage !== 'spells') return false; S.stage = S.depth ? 'walk' : 'town'; return true; }
 
 // ---------- talents
@@ -298,8 +312,9 @@ export function load(text) {
     if (Object.values(S.levels).some(L => L?.things?.some(t => t.note === 'list' && t.used))) S.flags.list = 1;
     // Before version 3.39.0 rooms had raised floors.
     flatten(S.fight); for (const L of Object.values(S.levels)) for (const r of L?.rooms || []) flatten(r.floor);
-    // Before version 3.37.0 a fire could be used only once.
-    for (const L of Object.values(S.levels)) for (const t of L?.things || []) if (t.k === 'camp') t.used = false;
+    // Before version 3.41.0 there were campfires in place of the lanterns, and no camping gear.
+    if (S.camps === undefined) { S.camps = 0; if (S.stage === 'camp') { S.stage = 'walk'; S.talk = null; } } for (const L of Object.values(S.levels)) if (L) addLantern(L);
+    if (S.stage === 'camp' && !S.camps) S.stage = 'walk'; if (S.stage === 'lantern' && !litOn(S, S.depth)) { S.stage = S.depth ? 'walk' : 'town'; S.talk = null; }
     if (S.stage === 'fight' && !S.fight) S.stage = 'prep'; if (['prep', 'skills', 'reward', 'lost'].includes(S.stage) && !S.enc) S.stage = S.depth ? 'walk' : 'town';
     if (['found', 'lock'].includes(S.stage) && !S.levels[S.depth]?.things.some(t => t.id === (S.talk?.found ?? S.talk?.lock))) { S.stage = S.depth ? 'walk' : 'town'; S.talk = null; } return S;
   } catch { return null; }

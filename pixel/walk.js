@@ -149,13 +149,12 @@ function place(D) {
         else { box(D, cx - .32, cy - .32, cx + .32, cy + .32, 0, .05, 'slab', 'hollow'); }
         shape(D, t.x, t.y, { x: cx, y: cy, r: .3 }); D.lamps.push({ x: cx, y: cy, R: 3, kind: up ? 'up' : 'down', ph: 0 });
       }
-    } else if (t.k === 'chest' || t.k === 'event' || t.k === 'camp') {
+    } else if (t.k === 'chest' || t.k === 'event' || t.k === 'lantern') {
       S.x = cx + a * .34; S.y = cy + b * .34; shape(D, t.x, t.y, { x: S.x, y: S.y, r: .11 });
       if (t.k === 'chest') crate(D, S.x, S.y, 0, a ? -a : 0, a ? 0 : -b || 1, { thing: t });
-      if (t.k === 'camp') {
-        D.lamps.push({ x: S.x - a * .1, y: S.y - b * .1, R: 5.5, kind: 'fire', ph: 2, own: t });
-        for (let q = 0; q < 7; q++) { const m = q / 7 * TAU; drum(D, S.x + Math.cos(m) * .15, S.y + Math.sin(m) * .15, .045, 0, .06, 'slab'); }
-        box(D, S.x - .11, S.y - .03, S.x + .11, S.y + .03, 0, .05, 'barrel', 'lid');
+      if (t.k === 'lantern') {
+        D.lamps.push({ x: S.x - a * .2, y: S.y - b * .2, R: 7.5, kind: 'lantern', ph: 2, own: t, spot: S });
+        S.since = t.lit ? -1e9 : null; drum(D, S.x, S.y, .15, 0, .07, 'slab'); drum(D, S.x, S.y, .075, .07, .36, 'slab'); drum(D, S.x, S.y, .13, .36, .41, 'slab');
       }
       if (t.k === 'event') {
         D.lamps.push({ x: S.x - a * .15, y: S.y - b * .15, R: 3.6, kind: 'event', ph: 4, own: t });
@@ -225,7 +224,7 @@ function faces(D) {
 // ---------- walking
 
 let D = null, me = { x: 1.5, y: 1.5, a: 0, z: 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0, up: 0, vu: 0 }, clock = 0, held = {}, wantUse = false, path = null, stuck = 0;
-let near = null, inRoom = -1, field = null, fieldKey = '', lastLook = -1, showMap = false, foot = 0, touching = {}, lairs = new Map(), lairsOf = standing, thief = false, square = -1;
+let near = null, inRoom = -1, field = null, fieldKey = '', lastLook = -1, showMap = false, foot = 0, touching = {}, lairs = new Map(), lairsOf = standing, thief = false, kindles = false, square = -1;
 
 /**
  * Starts walking in a level. `pos` is a place given by walkPos earlier, or nothing for the start of the level.
@@ -233,7 +232,7 @@ let near = null, inRoom = -1, field = null, fieldKey = '', lastLook = -1, showMa
  * order of its pack. It must give the same answer every time, and should be what the fight will use. `o.thief` says whether somebody can work on a trap.
  */
 export function enterWalk(level, pos, o = {}) {
-  if (D?.level !== level || D.count !== (level.things || []).length || D.rev !== (level.rev || 0)) D = dress(level); thief = !!o.thief; square = -1;
+  if (D?.level !== level || D.count !== (level.things || []).length || D.rev !== (level.rev || 0)) D = dress(level); thief = !!o.thief; kindles = !!o.kindles; square = -1;
   const p = pos || level.start; Object.assign(me, { x: p.x, y: p.y, a: p.a || 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0, up: 0, vu: 0 });
   // Whole numbers mean a square, and people stand in the middle of squares.
   if (Number.isInteger(me.x) && Number.isInteger(me.y)) { me.x += .5; me.y += .5; }
@@ -331,7 +330,7 @@ function look() {
 }
 
 const WORDS = { up: 'Go up the stairs', down: 'Go down the stairs', chest: 'Open the chest', note: 'Read it', event: 'Look closer',
-  camp: 'Rest by the fire', trap: 'Look at the trap', secret: 'Look at the lock' };
+  lantern: 'Look at the lantern', trap: 'Look at the trap', secret: 'Look at the lock' };
 /** What a thing does by itself when somebody comes near. Anything else waits for F. */
 const REACH = { note: .55, event: .72, trap: .75 };
 /** Whether the party is at a thing, `q` away from it. A trap goes off at its wire and not before, and not under somebody who is in the air. */
@@ -791,6 +790,16 @@ const flat = (L, map, glow = '') => {
 const FIRES = [0, 1, 2,
   3].map(k => { const L = FLAME.slice(k % 3 === 1 ? 1 : 0).map(r => k & 1 ? [...r].reverse().join('') : r);
     return flat(k === 3 ? L.map((r, j) => j < 3 ? '.' + r.slice(0, -1) : r) : L, FIRE, 'yYw'); });
+/** A tall lantern of bronze and glass, as { w, h, d }: dark and green with age, and then four pictures of it burning. */
+const LANTERNS = [0, 1, 2, 3, 4].map(k => {
+  const L = ['.......y.......', '......y.Y......', '......y.Y......', '.......Y.......', '......yyY......', '.....yyyYY.....', '....yyyyYYY....', '...yyyyyYYYY...', '.yyyyyyyYYYYYY.', '..YYYYYYYYYYY..',
+    ...Array(10).fill('..y.........Y..'), '.yyyyyyyYYYYYY.', '..YYYYYYYYYYY..'];
+  for (let j = 0; j < 10; j++) L[10 + j] = [...L[10 + j]].map((c, i) => {
+    if (i < 3 || i > 11) return c; const u = j / 9, lean = Math.sin(k * 1.57 + u * 2) * (1 - u) * 1.3, d = Math.abs(i - 7 - lean) / (.5 + 2.9 * Math.sin(Math.PI * Math.min(1, .12 + u * .8)));
+    if (!k) return i === 7 && j > 6 ? 'x' : i - 3 === 8 - j || i - 3 === 9 - j ? 'g' : 'G'; return u > .97 ? 'x' : d < .45 && u > .3 ? 'w' : d < .85 ? 'F' : d < 1.25 ? 'f' : (i + j) % 2 ? 'g' : 'G';
+  }).join('');
+  return flat(L, k ? { y: 'f0c060', Y: 'a8702c', G: 'b8641c', g: 'c87828', f: 'ffa038', F: 'ffe07a', w: 'fffbe8', x: '3a2418' } : { y: '8c9070', Y: '565c44', G: '222c38', g: '4a5c68', x: '1a1420' }, 'GgfFw');
+});
 const PAPER = flat(['..wwwwww.', '.wTTTTw..', '.wwwwww..', 'wTTTww...', 'wwwwww...'], PAL),
   BELLS = flat(SPR.bell.split('\n').slice(3, 15).map(r => r.slice(4, 12)), PAL, 'yYwvV'),
   DULL = flat(SPR.bell.split('\n').slice(3, 13).map(r => r.slice(4, 12)), { ...PAL, y: '6a5a3c', Y: '4a3c30', w: '8a7a58' });
@@ -839,6 +848,8 @@ function reachOf(L) {
   }
   L.at = { x0, y0, w, h: y1 - y0, d };
 }
+/** How bright a lit lantern is: it flares up when it is lit, and then burns steadily. `since` is null until then. */
+function kindled(S) { S.since ??= clock; const t = (clock - S.since) / 1000; return t > 2.4 ? 1 : t < .5 ? t * 3.2 : 1.6 - (t - .5) / 1.9 * .6; }
 const flick = p => .9 + .08 * Math.sin(clock * .009 + p) + .07 * Math.sin(clock * .023 + p * 3.1), throb = () => .72 + .28 * Math.sin(clock / 620);
 function colourOf(L) {
   const M = D.mood, f = flick(L.ph), k = (c, m) => [c[0] * m, c[1] * m, c[2] * m];
@@ -850,7 +861,7 @@ function colourOf(L) {
         M.lamp[2] * d.open * .36 + VIOLET[2] * b] : null;
     }
     case 'up': return k(M.dusk, .8); case 'down': return k(COLD, .6); case 'furnace': return k([1.3, .5, .14], f); case 'grate': return k([.9, .32, .1], f);
-    case 'fire': return k([1.1, .6, .24], f * 1.1); case 'event': return L.own.used ? null : k([.7, .48, .7], f * .6);
+    case 'lantern': return L.own.lit ? k([1.15, .82, .36], (.94 + f * .06) * 1.25 * kindled(L.spot)) : null; case 'event': return L.own.used ? null : k([.7, .48, .7], f * .6);
     default: return null;
   }
 }
@@ -996,6 +1007,10 @@ function block(S, T) {
     }
   }
 }
+/** The burning lantern as a picture for a screen, with the point at its middle. */
+export function lanternOn(x, y, size, on = true) {
+  const P = LANTERNS[on ? 1 + Math.floor(ui.now / 170) % 4 : 0]; for (let j = 0; j < P.h; j++) for (let i = 0; i < P.w; i++) { const c = P.d[j * P.w + i]; if (c) rect(Math.round(x - P.w * size / 2) + i * size, Math.round(y - P.h * size / 2) + j * size, size, size, '#' + (c >>> 0 & 255).toString(16).padStart(2, 0) + (c >>> 8 & 255).toString(16).padStart(2, 0) + (c >>> 16 & 255).toString(16).padStart(2, 0)); }
+}
 /** A flat picture that always faces the party. `px` is the size of one of its points. */
 function board(P, x, y, z, px, o = {}) {
   const t = depthOf(x, y); if (t < .15 || t > 20) return;
@@ -1093,7 +1108,11 @@ function people() {
   }
   for (const S of D.spots) {
     if (!seen(S.i)) continue; const u = S.t.used;
-    if (S.t.k === 'camp') board(FIRES[Math.floor(now / 100) % 4], S.x, S.y, .03, .036, { bias: .16 });
+    if (S.t.k === 'lantern') {
+      board(LANTERNS[S.t.lit ? 1 + Math.floor(now / 170) % 4 : 0], S.x, S.y, .41, .034, { bias: .16, bright: S.t.lit ? .62 : 1.15 });
+      // A dark one catches the light of the torch now and then, so that it is noticed.
+      if (!S.t.lit) { const n = now / 2600 % 1; if (n < .1) speck(S.x - S.dx * .16 + sa * .1, S.y - S.dy * .16 - ca * .1, 1.0 - n, 0xfff0ffe0, 2); }
+    }
     if (S.t.k === 'event') for (const q of [-.14, 0, .14]) {
       const a = S.dx ? 0 : q, b = S.dx ? q : 0; board(u ? STUB : CANDLE, S.x + a, S.y + b, .31, q ? .022 : .028, { bias: .1, bright: .75 });
     }
@@ -1111,7 +1130,11 @@ function air() {
   for (const t of D.torches) if (vis[t.i] === visNow) halo(t.x, t.y, .8, .75, D.mood.lamp, .3 * flick(t.ph));
   for (const L of D.lamps) if (vis[cellOf(D, L.x, L.y)] === visNow) {
     const c = L.kind === 'bell' && colourOf(L); if (c) halo(L.x, L.y, (D.floor[cellOf(D, L.x, L.y)] || 0) + .65, 1.5, VIOLET, .5 * throb());
-    if (L.kind === 'fire') halo(L.x, L.y, .2, .8, D.mood.lamp, .35 * flick(1));
+    if (L.kind === 'lantern' && L.own.lit) {
+      const S = L.spot, b = kindled(S); halo(S.x, S.y, .74, 1.3 * b, [1, .55, .16], .3 * b);
+      // Sparks of light climb round it.
+      for (let i = 0; i < 16; i++) { const t = (clock / 3600 + i / 16) % 1, m = i * 2.4 + clock / 1300, r = .2 + .1 * Math.sin(i * 5); speck(S.x + Math.cos(m) * r, S.y + Math.sin(m) * r, .2 + t * .95, t < .75 ? 0xff9ae8ff : 0xff40a0e0, 1); }
+    }
     if (L.kind === 'event' && !L.own.used) halo(L.x, L.y, .45, .4, [.9, .7, .6], .3);
     if (L.kind === 'down') halo(L.x, L.y, -.15, .9, COLD, .3 + .05 * Math.sin(clock / 900));
     if (L.kind === 'furnace') halo(L.x, L.y, .5, .9, [1, .4, .1], .32 * flick(L.ph));
@@ -1200,13 +1223,13 @@ const arrow = (x, y, s, c = GOLD) => {
     L = [[1.2, 0], [-1, -.8], [-.5, 0], [-1, .8]].map(([p, q]) => [x + (Math.cos(a) * p - Math.sin(a) * q) * s, y + (Math.sin(a) * p + Math.cos(a) * q) * s]);
   g.beginPath(); L.forEach(([p, q], i) => i ? g.lineTo(p, q) : g.moveTo(p, q)); g.closePath(); g.fillStyle = c; g.fill();
 };
-const PINS = { up: '#f6f2e6', down: '#58b8ff', chest: '#ffd860', note: '#f6f2e6', event: '#c090ff', camp: '#ff8a28', trap: '#ff5a4a' };
+const PINS = { up: '#f6f2e6', down: '#58b8ff', chest: '#ffd860', note: '#f6f2e6', event: '#c090ff', lantern: '#a08c70', trap: '#ff5a4a' };
 function small(M) {
   const [x, y, w] = MINI, cx = x + (w >> 1), cy = y + (w >> 1); panel(x, y, w, w, '#5c4a46', '#0d0a14'); g.save(); g.beginPath();
   g.rect(x + 2, y + 2, w - 4, w - 4); g.clip();
   const X = Math.round(cx - me.x * 3), Y = Math.round(cy - me.y * 3); g.drawImage(chart, X, Y);
   // The small map has room only for what is still of use.
-  for (const t of M.things) if (t.k !== 'secret' && (!t.used || t.k === 'up' || t.k === 'down')) rect(X + t.x * 3, Y + t.y * 3, 3, 3, PINS[t.k] || CR); arrow(cx, cy, 3); g.restore();
+  for (const t of M.things) if (t.k !== 'secret' && (!t.used || t.k === 'up' || t.k === 'down')) rect(X + t.x * 3, Y + t.y * 3, 3, 3, t.lit ? '#ff9a30' : PINS[t.k] || CR); arrow(cx, cy, 3); g.restore();
 }
 /** The whole screen above the row of the party. */
 /** Whether the large map is open: nothing else should be written over it. */
@@ -1228,7 +1251,7 @@ export function drawWalk() {
   g.translate(hx, hy); g.scale(3, 3); const f = Math.floor(clock / 100); flame(g, 7, 2, f & 1, f % 3 === 1 ? 1 : 0); g.drawImage(hand, 0, 0); g.restore();
   const M = mapOf(D.level); drawChart(M); if (showMap) { drawMap(D.level, M, me, arrow); return; } small(M);
   if (near) {
-    const s = near.t.k === 'up' && D.level.depth === 1 ? 'Go up to the town' : WORDS[near.t.k] || 'Look closer', b = keyed(s),
+    const s = near.t.k === 'up' && D.level.depth === 1 ? 'Go up to the town' : near.t.lit ? 'Go home by the lantern' : near.t.k === 'lantern' && kindles ? 'Light the lantern' : WORDS[near.t.k] || 'Look closer', b = keyed(s),
       w = tw(b) + 20, on = inside(ui.ptr.x, ui.ptr.y, PROMPT);
     panel(Math.round(W / 2 - w / 2), PROMPT[1], w, 21, on ? GOLD : '#a88654', on ? '#7a3040' : '#1a1524'); mid(W / 2, PROMPT[1] + 7, b, CR);
   }

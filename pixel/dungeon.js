@@ -610,7 +610,8 @@ function carve(r, plan, depth, want) {
   if (depth < DEPTHS && int(2)) b.nook(end, 1, 'chest');
   let chests = 2 + int(2); for (let t = 0; chests && t < 20; t++) if (b.nook(inner(), 3 + int(5), 'chest')) chests--;
   if (chests > 1) throw new Stuck();
-  if (int(4)) for (let t = 0; t < 6 && !b.nook(inner(), 2 + int(3), 'camp');) t++;
+  // Every level has one lantern, because the way home and back depends on it.
+  let lantern = false; for (let t = 0; !lantern && t < 20; t++) lantern = b.nook(inner(), 1 + int(3), 'lantern'); if (!lantern) throw new Stuck();
   return { b, end };
 }
 
@@ -720,15 +721,13 @@ export function makeLevel(seed, depth, {
     const more = { chest, event: () => ({ event: m.id }), note: () => ({ note: m.id }), trap: () => ({ hidden: true, dmg: 3 + depth + int(4) }) }[m.k];
     add(m.k, m.x, m.y, more?.());
   }
-  // A quiet room has something in the middle of it: a fire if there is none yet, or a chest.
+  // A quiet room has a chest in the middle of it.
   for (const R of floors.filter(q => q.kind === 'quiet')) {
     const D = steps(R.floor, doorstep(doorIn(R, R.doors[0])));
     const L = shuffle(r, walked(D).filter(([x, y]) => {
       return !R.floor.h[y][x] && x > 1 && y > 1 && x < GW - 2 && y < GH - 2 && R.doors.every(d => far(d.at, [x, y]) > 2.5);
     }));
-    const camp = things.some(t => t.k === 'camp');
-    if (L[0]) add(camp ? 'chest' : 'camp', R.x + L[0][0], R.y + L[0][1], camp ? chest() : {}); const p = L.find(q => far(q, L[0]) > 2.5);
-    if (p && !camp) add('chest', R.x + p[0], R.y + p[1], chest());
+    if (L[0]) add('chest', R.x + L[0][0], R.y + L[0][1], chest());
   }
   const q = rng(mixed(seed, 300 + depth)); let door = null;
   for (const m of dug.marks) {
@@ -762,6 +761,19 @@ function furnish(b, end, depth, tales, papers) {
 
 // ---- helpers for whoever walks or draws ------------------------------------------------------------------------------
 
+/**
+ * Puts a lantern into a level that was made before there were any. It takes the place of the campfire. A level without one gets it in the halls
+ * that can be reached without a fight, by a wall and away from the stairs. Whether it is lit is kept as `lit`, and `used` stays false.
+ */
+export function addLantern(level) {
+  const T = level.things || [], old = T.filter(t => t.k === 'camp'); for (const t of old) Object.assign(t, { k: 'lantern', used: false });
+  if (!level.start || T.some(t => t.k === 'lantern')) return;
+  const at = (x, y) => level.cells[y]?.[x] || '#', s = [Math.floor(level.start.x), Math.floor(level.start.y), 0], seen = new Set([s[0] + ',' + s[1]]), Q = [s];
+  for (const [x, y, n] of Q) for (const [i, j] of N4) { const k = (x + i) + ',' + (y + j); if (at(x + i, y + j) === '.' && !seen.has(k)) { seen.add(k); Q.push([x + i, y + j, n + 1]); } }
+  const free = Q.filter(([x, y]) => N4.some(([i, j]) => at(x + i, y + j) === '#') && !N4.some(([i, j]) => at(x + i, y + j) === '+') && T.every(t => far([t.x, t.y], [x, y]) > 1.5));
+  const p = free.find(q => q[2] >= 8) || free.at(-1); if (p) T.push({ id: 'lantern', k: 'lantern', x: p[0], y: p[1], used: false });
+}
+
 export const cellAt = (level, x, y) => level.cells[Math.floor(y)]?.[Math.floor(x)] || '#';
 export const roomAt = (level, x, y) => level.rooms.find(R => x >= R.x && y >= R.y && x < R.x + GW && y < R.y + GH) || null;
 /** The room that a door square belongs to, and the door. */
@@ -782,6 +794,6 @@ export function mapOf(level) {
     M[R.y + y][R.x + x] = LOOK[R.floor.props[[x, y]]] || { 0: ' ', 8: '-', 16: '=' }[R.floor.h[y][x]];
   }
   for (const R of level.rooms) M[R.y + (R.floor.props['1,1'] ? 2 : 1)][R.x + 1] = R.id.slice(1);
-  for (const t of level.things) M[t.y][t.x] = { up: '<', down: '>', chest: '$', note: '?', event: '!', camp: '*', trap: '^', secret: '%' }[t.k];
+  for (const t of level.things) M[t.y][t.x] = { up: '<', down: '>', chest: '$', note: '?', event: '!', lantern: '*', trap: '^', secret: '%' }[t.k];
   M[level.start.y][level.start.x] = '@'; return M.map(L => L.join('')).join('\n');
 }

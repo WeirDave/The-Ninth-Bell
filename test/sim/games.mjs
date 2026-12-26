@@ -27,9 +27,9 @@ function work(S) {
 /** What the party would have found before it comes to a thing on foot: one roll for each of the last squares. */
 export const lookFor = (S, t, r) => { for (let i = 0; i < 4 && !t.found; i++) Thief.search(S, [t.id]); settle(S, r); };
 export const settle = (S, r) => {
-  for (let i = 0; i < 60 && ['talk', 'note', 'camp', 'spells', 'found', 'lock'].includes(S.stage); i++) {
+  for (let i = 0; i < 60 && ['talk', 'note', 'spells', 'found', 'lock'].includes(S.stage); i++) {
     if (S.stage === 'found' || S.stage === 'lock') { work(S); continue; }
-    if (S.stage === 'camp') { Saga.camp(S, 'rest'); continue; } if (S.stage === 'spells') { Saga.wake(S); continue; } if (S.stage === 'note' || !S.talk) { Saga.goOn(S, 'walk'); continue; }
+    if (S.stage === 'spells') { Saga.wake(S); continue; } if (S.stage === 'note' || !S.talk) { Saga.goOn(S, 'walk'); continue; }
     if (S.talk.said !== null) { Market.goOn(S); continue; }
     const O = optionsOf(talkOf(S.talk.id).nodes[S.talk.node], S).filter(q => q.live); assert.ok(O.length, S.talk.id + ' has no way out'); Market.answer(S, O[Math.floor(r() * O.length)]);
   }
@@ -37,17 +37,18 @@ export const settle = (S, r) => {
 export function town(S) {
   Market.settle(S); Market.tend(S); if (Saga.sleep(S) && S.stage === 'spells') Saga.wake(S); if (S.gold >= Market.healAllCost(S)) Market.healAll(S); while (S.gold >= 100 && S.potions < 5) Market.buyPotion(S);
   for (const s of ['w', 'a', 'w', 'a']) for (const m of S.party) if (S.gold > 100) Market.forge(S, m.id, s);
+  if (S.gold >= 400) Market.buyCamp(S);
 }
 /** Plays a whole game with a fixed order of walking: every thing, then every room, then down. */
 function campaign(seed, classes, tries = 8) {
-  const r = rnd(seed * 7 + 1), S = game(seed, classes, -110), log = { talked: 0, low: 0, fights: 0, lost: 0, chests: 0, hoards: 0, hard: {} };
+  const r = rnd(seed * 7 + 1), S = game(seed, classes, -110), log = { talked: 0, low: 0, fights: 0, lost: 0, chests: 0, hoards: 0, camps: 0, hard: {} };
   for (let d = 1; d <= Saga.DEEPEST; d++) {
     town(S);
     Saga.descend(S, d); const L = S.levels[d];
     for (const t of L.things.filter(q => !['up', 'down'].includes(q.k))) {
       if (t.behind && !L.things.find(q => q.id === t.behind).used) continue; lookFor(S, t, r); if (t.behind) log.hoards++; if (!t.used) Saga.meet(S, t.id); settle(S, r); assert.equal(S.stage, 'walk', t.k); }
     for (const R of [...L.rooms].sort((a, b) => (a.kind === 'boss') - (b.kind === 'boss'))) {
-      if (R.cleared) continue; if (S.party.reduce((n, m) => n + m.hp / Saga.maxOf(m), 0) < S.party.length * .6) { Saga.toTown(S); town(S); Saga.descend(S, d); }
+      if (R.cleared) continue; if (S.camps && (Saga.wearyOf(S).length > 1 || Saga.shortOf(S).length)) { assert.ok(Saga.pitch(S)); assert.ok(Saga.camp(S)); settle(S, r); assert.equal(S.stage, 'walk'); log.camps++; } if (S.party.reduce((n, m) => n + m.hp / Saga.maxOf(m), 0) < S.party.length * .6) { Saga.toTown(S); town(S); Saga.descend(S, d); }
       Saga.meetRoom(S, R.id, 0); settle(S, r); assert.equal(S.stage, 'prep');
       if (r() < .5) { Skills.ponder(S); const O = Skills.optionsAt(S).filter(o => !o.why); if (O.length) assert.ok(Skills.attempt(S, O[Math.floor(r() * O.length)].k)); Skills.leaveSkills(S); if (R.cleared) { log.talked++; assert.equal(S.stage, 'walk'); continue; } }
       for (const m of S.party) if (isA(m, 'mage')) m.spells = ['missile', 'fireball', 'web', 'mirror', 'haste'].filter(k => SPELLBOOK.includes(k)).slice(0, Saga.slots(m));
@@ -71,7 +72,7 @@ export const playGames = part => test(`whole games can be finished by any party,
   for (const [i, p] of P.entries()) { if (i % 3 !== part - 1) continue;
     const N = 2, out = Array.from({ length: N }, (_, k) => campaign(SEED * 100 + i * 10 + k, p)), done = out.filter(o => o.end === 7), sum = k => out.reduce((n, o) => n + (typeof k === 'function' ? k(o) : o.log[k]), 0), hard = {};
     for (const o of out) { for (const d in o.log.hard) hard[d] = (hard[d] || 0) + o.log.hard[d]; } for (const o of done) { const e = endingOf(o.S); assert.ok(ENDINGS[e]); ends[e] = (ends[e] || 0) + 1; assert.ok(Saga.load(JSON.stringify(o.S))); }
-    t.diagnostic(`${p.join(' ')}: finished ${done.length} of ${N}, ${sum('fights')} fights, ${sum('lost')} lost, ${sum('talked')} rooms talked round, ${sum('low')} times low on shots, ${sum('chests')} chests, ${sum('hoards')} behind hidden doors, by level ${JSON.stringify(hard)}, levels ${done.map(o => o.S.party[0].level)}, gold ${done.map(o => o.S.gold)}`);
+    t.diagnostic(`${p.join(' ')}: finished ${done.length} of ${N}, ${sum('fights')} fights, ${sum('lost')} lost, ${sum('talked')} rooms talked round, ${sum('low')} times low on shots, ${sum('chests')} chests, ${sum('hoards')} behind hidden doors, ${sum('camps')} camps, by level ${JSON.stringify(hard)}, levels ${done.map(o => o.S.party[0].level)}, gold ${done.map(o => o.S.gold)}`);
   }
   t.diagnostic('endings ' + JSON.stringify(ends)); assert.ok(Object.values(ends).reduce((n, k) => n + k, 0) >= 5, 'most games can be finished');
 });

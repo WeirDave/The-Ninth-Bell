@@ -66,7 +66,7 @@ test('a prayer always leaves somebody to fight', () => {
 test('there is one attempt for a room, and each skill comes back with a rest', () => {
   const { S, r } = until(false, 'door', ['fighter', 'thief'], { pack: DEAD }); assert.equal(Skills.attempt(S, 'sneak'), false, 'one roll at a time'); Skills.leaveSkills(S); Skills.ponder(S); assert.equal(Skills.attempt(S, 'sneak'), false, 'one attempt for the room'); Skills.leaveSkills(S);
   delete r.tried; Skills.ponder(S); assert.equal(Skills.attempt(S, 'door'), false, 'used up'); assert.ok(Skills.optionsAt(S).find(o => o.k === 'door').why.includes('rest')); assert.ok(Skills.optionsAt(S).find(o => o.k === 'sneak').why === '');
-  Skills.leaveSkills(S); S.stage = 'camp'; assert.ok(Saga.camp(S, 'rest')); assert.deepEqual(S.party[0].did, {}); S.stage = 'prep'; Skills.ponder(S); assert.ok(Skills.attempt(S, 'door'));
+  Skills.leaveSkills(S); S.stage = 'camp'; S.camps = 1; assert.ok(Saga.camp(S)); assert.deepEqual(S.party[0].did, {}); S.stage = 'prep'; Skills.ponder(S); assert.ok(Skills.attempt(S, 'door'));
 });
 
 test('two of one class have two attempts between them, but only the best talker talks', () => {
@@ -114,7 +114,7 @@ test('two darts leave the hand at once, and the last one goes alone', () => {
 
 test('half of what was used is found again after a fight, and a rest brings back the remainder', () => {
   const { S, F, u } = duel('ranger', 'bow'), n = u.shots; u.shots = n - 5; Saga.won(S, F); assert.equal(Saga.stockOf(S.party[0]).left, n - 3); S.party[0].shot = n; assert.equal(Saga.shortOf(S).length, 1);
-  const T = copy(S); T.stage = 'camp'; Saga.camp(T, 'rest'); assert.equal(Saga.stockOf(T.party[0]).left, n); S.stage = 'town'; assert.ok(Saga.sleep(S)); assert.equal(Saga.stockOf(S.party[0]).left, n);
+  const T = copy(S); T.stage = 'camp'; T.camps = 1; Saga.camp(T); assert.equal(Saga.stockOf(T.party[0]).left, n); S.stage = 'town'; assert.ok(Saga.sleep(S)); assert.equal(Saga.stockOf(S.party[0]).left, n);
 });
 
 test('games and fights from before supplies were counted go on without running out', () => {

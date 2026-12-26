@@ -26,7 +26,7 @@ const texts = t => typeof t === 'string' ? [t] : t.flatMap(q => q.b ? [q.t, q.b]
 const conditions = [...nodes.flatMap(({ N }) => typeof N.t === 'string' ? [] : N.t.map(q => q.if)), ...answers.flatMap(({ o }) => [o.if, o.need]), ...AFTER.map(a => a.if),
   ...Object.values(ENDINGS).flatMap(e => [e.if, ...e.pages.flatMap(p => typeof p === 'string' ? [] : p.map(q => q.if))])].filter(Boolean);
 const effects = answers.flatMap(({ at, o }) => [o.fx, o.ok?.fx, o.bad?.fx].filter(Boolean).map(fx => ({ at, fx })));
-const given = new Set([...effects.map(e => e.fx.flag), ...Object.values(NOTES).map(n => n.fx?.flag)].filter(Boolean));
+const given = new Set([...effects.map(e => e.fx.flag), ...Object.values(NOTES).map(n => n.fx?.flag), 'lantern'].filter(Boolean)); // 'lantern' is set in saga.js
 const asked = new Set(conditions.flatMap(c => [c.flag, c.not]).filter(Boolean));
 const T_QUESTION = (at, o) => TALK[at.split('/')[0]] && o.n.endsWith('?');
 const who = cls => ({ id: cls, name: 'Ash', cls, race: 'human', hp: 20 });

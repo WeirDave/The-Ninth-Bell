@@ -10,12 +10,15 @@
 //   The abbot's list names the living who have died since then. Mrs Pell on it is the mother of Pell, and wanted him to be a cleric. She went
 //   out on the third night to see who was knocking, and since then she comes home and looks for the child under the counter.
 //   It is the middle of winter, and it stays winter until the story ends: the eight fell silent with the first snow.
+//   Every level has an old lantern. A lit one carries people to the door of the inn, and the abbey gate leads back to it. Only Pell knows how
+//   they are lit, because it is written on the back of the recipe for his potions, and he does not tell just anybody.
+//   The flag `lantern` is set in saga.js when the party looks at a dark one. `pellno` and `lesson` last until the next room is won.
 //   The fifth letter went out with a purse of 160 gold pieces and two healing potions, which is what a new game begins with.
 //   Halvard's tenth bell, which is nearly finished, will be loud enough to call the living as well.
 //
 // A conversation: { n, who, area, start, nodes: { id: { t, o: [option] } } }. TALK, EVENTS and BOSS all use this format.
 //   t       text, or a list of { if, t, b } of which the first that fits is used. `b` is what is said instead of `t` once that has been
-//           heard, where the answers would make no sense without a reminder.
+//           heard, where the answers would make no sense without a reminder. Past the first words it is only for parts that are asked for again.
 //   again, back  beside `nodes`: short lines for coming back to the first words, within one visit and on a later one. They are used in
 //           turn, so that nobody gives the same greeting twice. They have to be true at any time in the story.
 //           An event has them if the party can come back to it, and then they say enough for the answers to make sense.
@@ -227,12 +230,22 @@ export const TALK = {
       o: [
         { n: 'Who is the Mrs Pell on the abbot\'s list?', to: 'mrs', if: { flag: 'list' }, fx: { flag: 'mrspell' } },
         { n: 'Your mother is looking for a lost child.', to: 'child', if: { flag: 'corvane', not: 'childtold' }, need: { flag: 'mrspell' }, fx: { flag: 'childtold' } },
+        { n: 'Tell us about the old lanterns in the abbey.', to: 'lamp', if: { flag: 'lantern', not: 'lanterns' } },
         { n: 'Who moves the jars?', to: 'jars', if: { not: 'mrspell' } },
         { n: 'Where do the potions come from?', to: 'brew' },
         { n: 'Why do you pay only half?', to: 'half' },
         { n: 'Good evening, Pell.', to: null, later: 1 }] },
     jars: { t: `He looks at the shelf for a while. "Somebody who comes in after dark, when the bell rings," he says. "She does no harm. She never did." Then he finds that he has some corks to count.`,
       o: [{ n: 'We will leave him to his corks.', to: 'a' }] },
+    lamp: { t: [
+      { if: { flag: 'pellno' }, t: `"I have said no," says Pell, and he goes on wrapping a bottle. "Win another fight down there, so that I can see what sort of people I am dealing with. Then ask me again."`,
+        b: `"It is still no," says Pell. "One more fight, and then we can talk about lanterns."` },
+      { t: `He puts down his cork. "So you have found one," he says. "They have been dark since before I was born. How they are lit is written on the back of Brother Anselm's recipe, and I had to promise not to read it out to everybody who walks in." He looks at the door. "Why do you want to know?"`,
+        b: `"The lanterns again," says Pell. He looks at the door, and then he looks at his recipe. "And why should I tell you?"` }],
+      o: [
+        { n: '"So that people come home from there."', if: { not: 'pellno' }, p: 40, check: 'cha', ok: { say: `Pell looks at {who} for a long time. "One drop of potion on the wick," he says quietly, "and then you tell it about home. It will bring you to the door of the inn. The abbey gate leads back to every lantern that is lit." He picks up his cork again. "I have told you nothing."`, fx: { flag: 'lanterns' } }, bad: { say: `It sounds like something that {who} has practised. "That was very nice," says Pell, and he goes back to his corks. "No. Win another fight down there, and then ask me again."`, fx: { flag: 'pellno' } } },
+        { n: '{who} reads the recipe over his shoulder', if: { not: 'pellno' }, need: { cls: 'thief' }, p: 45, check: 'dex', ok: { say: `{who} admires a jar on the top shelf, and reads the back of the recipe on the way past. One drop of potion on the wick, and a word about home. It leads to the door of the inn, and the abbey gate leads back to every lantern that is lit.`, fx: { flag: 'lanterns' } }, bad: { say: `Pell turns the recipe over without looking up. "My mother had eyes like yours," he says. "I could never keep a birthday from her. Win another fight down there, and then ask me again."`, fx: { flag: 'pellno' } } },
+        { n: 'Then we will walk.', to: 'a' }] },
     brew: { t: `I make them in the back room. The recipe is Brother Anselm's, and I had to promise that I would never change it. He gives his away, and I sell mine. He has eleven bandages, and I have a roof that does not leak. We have agreed not to talk about it.`,
       o: [{ n: 'What is in them?', to: 'root' }, { n: 'That sounds wise.', to: 'a' }] },
     root: { t: `Honey, willow bark, and a red root that has to be dug up at night. There is one more thing, and I only tell people what it is after they have swallowed it. You look so much better for not knowing.`,
@@ -326,6 +339,7 @@ export const TALK = {
         { n: 'What do the old books say about a bell?', to: 'rec', if: { not: 'name' } },
         { n: 'What do the dead want from us?', to: 'want', if: { not: 'corvane' } },
         { n: 'How can we learn the child\'s name?', to: 'how', if: { flag: 'corvane', not: 'name' } },
+        { n: 'Pay 30 gold for a lesson in magic.', need: { gold: 30 }, if: { cls: 'mage', not: 'lesson' }, ok: { say: `She wipes the blackboard and makes everybody say the hard words again, slowly, until nobody mumbles. It takes an hour. Every spell can be cast one more time in the next fight.`, fx: { gold: -30, casts: 1, flag: 'lesson' } } },
         { n: 'Good evening, Perpetua.', to: null, later: 1 }] },
     rec: { t: `There was a bell foundry on that hill before there was an abbey. The master was one Halvard Morrow. One winter a girl went through the ice at the river gate. The clerk did not trouble to ask who she was. He wrote, "Girl, about nine. Number 41." A year later the abbey was built, in a great hurry.`,
       o: [{ n: 'Whose child was she?', to: 'whose', if: { not: 'corvane' } }, { n: 'We will keep our eyes open.', to: 'a' }] },
@@ -993,7 +1007,7 @@ export function arrive(S, talk, k, first = false) {
     const n = `${talk.id}*${first ? 'back' : 'again'}`;
     brief = (typeof node.t !== 'string' && node.t.find(q => check(q.if, S))?.b) || L[(H[n] || 0) % L.length];
     if (L.includes(brief)) H[n] = (H[n] || 0) + 1;
-  } else H[at] = 1;
+  } else { if (H[at] && typeof node.t !== 'string') brief = node.t.find(q => check(q.if, S))?.b || null; H[at] = 1; }
   return { node: k, said: null, to: null, ok: true, brief };
 }
 

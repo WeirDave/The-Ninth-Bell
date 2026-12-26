@@ -328,8 +328,10 @@ Object.assign(ICON, {
   event: '....VVVV...../..VVvvvvVV.../..Vv....vV.../..Vv....vV.../........vV.../.......vV..../.....VvV...../.....Vv....../.....Vv....../............./.....VV....../.....VV....../.............',
   boss: '.y....y....y./.yy..yyy..yy./.yyyyyYyyyyy./.yYyyrrryyYy./.YYYYYYYYYYY./..uuuuuuuuu../..ueeuuueeu../..ueeuuueeu../..uuuuuuuuU../...uxxxxxU.../...uwxwxwU.../....UUUUU..../.............',
 });
-// The marks on the large map, which has the campfire, the question mark and the rooms from the list above.
+// The marks on the large map, which has the question mark and the rooms from the list above.
 Object.assign(ICON, {
+  map_lit: '......y....../.....yyy...../....yyyyy..../...yyyyyyy.../..yFFFFFFFy../..yFFfffFFy../..yFfwwwfFy../..yFfwwwfFy../..yFFfffFFy../..yFFFFFFFy../..yyyyyyyyy../...yyyyyyy.../.............',
+  map_lantern: '......T....../.....TTT...../....TTTTT..../...TTTTTTT.../..TxxxxxxxT../..TxxxxxxxT../..TxxxTxxxT../..TxxxTxxxT../..TxxxxxxxT../..TxxxxxxxT../..TTTTTTTTT../...TTTTTTT.../.............',
   map_up: '...g........./..ggg....www./.ggggg...nnn./...g.....nnn./...g..wwwnnn./...g..nnnnnn./......nnnnnn./...wwwnnnnnn./...nnnnnnnnn./...nnnnnnnnn./wwwnnnnnnnnn./nnnnnnnnnnnn./nnnnnnnnnnnn.',
   map_down: '.........a.../.www.....a.../.nnn.....a.../.nnn...aaaaa./.nnnwww.aaa../.nnnnnn..a.../.nnnnnn....../.nnnnnnwww.../.nnnnnnnnn.../.nnnnnnnnn.../.nnnnnnnnnwww/.nnnnnnnnnnnn/.nnnnnnnnnnnn',
   map_note: '............./..oooooooo.../.oOooooooOo../.oOoooooooo../..ooLLLLLoo../..ooooooooo../..ooLLLLLoo../..ooooooooo../..ooLLLoooo../..ooooooooo../.oooooooooOo./.OOOOOOOOOOo./.............',

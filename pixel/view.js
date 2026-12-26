@@ -172,8 +172,8 @@ const game = {
   /** Deletes the saved game, or with `run` the older run, from the title. */
   erase(run = false) { if (run) R = null; else S = null; F = null; old = false; outfit(); store(); },
   fight() { const G = old ? Run : Saga, q = now_(); q.stage = 'fight'; open(G.battle(q), ''); banner.s = F.goal === 'prior' ? `${bossName()} must fall` : AIM[F.goal]; keepFight(); },
-  go(stage) { act(q => Saga.goOn(q, stage)); if (S.stage === 'walk') this.halls(); }, halls() { enterWalk(S.levels[S.depth], S.pos, { lairs: (r, door) => Saga.placesIn(S, r, door).lairs, thief: !!thiefOf(S) }); },
-  descend(d) { act(q => Saga.descend(q, d)); this.halls(); }, talk(id) { act(q => Saga.speak(q, id)); }, party(on = true) { walkStop(); tree(on); }, store,
+  go(stage) { act(q => Saga.goOn(q, stage)); if (S.stage === 'walk') this.halls(); }, halls() { enterWalk(S.levels[S.depth], S.pos, { lairs: (r, door) => Saga.placesIn(S, r, door).lairs, thief: !!thiefOf(S), kindles: !!S.flags.lanterns }); },
+  descend(d, from) { act(q => Saga.descend(q, d, from)); this.halls(); }, talk(id) { act(q => Saga.speak(q, id)); }, party(on = true) { walkStop(); tree(on); }, store,
   /** Opens the page about somebody, if this is a moment for it. */
   character(id) { if (old || making || title || !S || busy || ['intro', 'lost', 'done'].includes(S.stage)) return; walkStop(); openSheet(id); },
   /** Hit points now: during a fight the party's own are still those from before it. */

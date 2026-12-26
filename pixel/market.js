@@ -135,6 +135,10 @@ export function buy(S, id, to) {
 }
 export function buyPotion(S) { if (S.gold < POTION) return false; pay(S, POTION); S.potions++; return true; }
 
+/** Camping gear costs more with every new level reached, or it would be nothing to a party that comes back from the Foundry. */
+export const campCost = S => 100 + 30 * (S.deepest || 0);
+export function buyCamp(S) { const c = campCost(S); if (S.gold < c) return false; pay(S, c); S.camps = (S.camps || 0) + 1; return true; }
+
 /** Takes a find out of the bag, or from whoever has it. */
 function lift(S, id, from) {
   const L = from ? member(S, from)?.finds : S.bag, i = L ? L.indexOf(id) : -1;

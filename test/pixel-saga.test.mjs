@@ -3,6 +3,7 @@ import { Fight, ABIL, GEAR, KIT, SPELLBOOK } from '../pixel/rules.js';
 import { COST } from '../pixel/foes.js';
 import * as Saga from '../pixel/saga.js';
 import * as Run from '../pixel/run.js';
+import * as Market from '../pixel/market.js'; import { optionsOf, talkOf } from '../pixel/story.js';
 import { wears, xpFor } from '../pixel/party.js';
 import { PAIRS, isPair, partsOf } from '../pixel/classes.js';
 import { TREE } from '../pixel/talents.js';
@@ -42,13 +43,43 @@ test('running away, trying again and being carried home', () => {
   Saga.meetRoom(S, R.id, 0); S.stage = 'fight'; Saga.lose(S); assert.ok(Saga.again(S)); assert.equal(S.stage, 'prep'); S.stage = 'fight'; Saga.lose(S); S.gold = 81; assert.ok(Saga.carried(S)); assert.equal(S.stage, 'town'); assert.equal(S.gold, 40); assert.ok(Object.values(S.levels).some(L => L.rooms.some(r => r.worn === 1 && Saga.wornOf(r) < 1)), 'the enemies stay wounded'); assert.equal(Saga.wornOf({ worn: 9 }), .5); for (const m of S.party) assert.equal(m.hp, Saga.maxOf(m)); assert.equal(S.enc, null);
   S.grim = true; S.stage = 'lost'; assert.equal(Saga.again(S), false); assert.equal(Saga.carried(S), false);
 });
-test('a fire can be used again and again, also in a game saved after its one use, and does not pile up what it gives', () => {
-  const S = game(SEED, ['fighter', 'mage']); Saga.descend(S, 1); const L = S.levels[1]; let t = L.things.find(q => q.k === 'camp'); if (!t) L.things.push(t = { id: 'fire', k: 'camp', x: 1, y: 1, used: false });
-  const rest = (Q, k) => { assert.ok(Saga.meet(Q, t.id, true)); assert.equal(Q.stage, 'camp'); assert.ok(Saga.camp(Q, k)); assert.equal(Q.stage, 'spells', 'a mage chooses spells after every rest'); assert.ok(Saga.wake(Q)); assert.equal(Q.stage, 'walk'); };
-  for (let i = 0; i < 4; i++) { S.party[0].hp = 1; rest(S, 'rest'); assert.ok(S.party[0].hp > 1); }
-  S.next.casts = 1; for (let i = 0; i < 3; i++) { rest(S, 'study'); rest(S, 'pray'); } assert.equal(S.next.casts, 2, 'once, and added to what was there'); assert.equal(S.next.blessed, 1);
-  t.used = true; const T = Saga.load(JSON.stringify(S)); rest(T, 'study'); assert.equal(T.next.casts, 2);
-  const N = game(SEED, ['fighter']); Saga.descend(N, 1); N.stage = 'camp'; Saga.camp(N, 'rest'); assert.equal(N.stage, 'walk', 'nobody to choose any');
+test('every level has one lantern, which only a party that knows the secret can light, and a lit one leads home and back', () => {
+  const S = game(SEED, ['fighter', 'mage']); for (let d = 1; d <= Saga.DEEPEST; d++) assert.equal(Saga.levelAt(S, d).things.filter(t => t.k === 'lantern').length, 1, 'level ' + d);
+  Saga.descend(S, 2); const L = S.levels[2], t = L.things.find(q => q.k === 'lantern'); assert.equal(S.flags.lantern, undefined);
+  assert.ok(Saga.meet(S, t.id, true)); assert.ok(!t.lit); assert.equal(S.stage, 'walk'); assert.match(S.says, /Pell/); assert.equal(S.flags.lantern, 1); assert.equal(Saga.byLantern(S, true), false);
+  S.flags.lanterns = 1; assert.ok(Saga.meet(S, t.id, true)); assert.ok(t.lit); assert.equal(S.stage, 'walk', 'it is lit first, and used after that'); assert.equal(Saga.litOn(S, 2), t); assert.equal(Saga.litOn(S, 1), null); assert.equal(Saga.litOn(S, 7), null);
+  assert.ok(Saga.meet(S, t.id, true)); assert.equal(S.stage, 'lantern'); assert.ok(Saga.byLantern(S, false)); assert.equal(S.stage, 'walk'); assert.equal(S.depth, 2);
+  Saga.meet(S, t.id, true); const T = Saga.load(JSON.stringify(S)); assert.equal(T.stage, 'lantern'); assert.ok(Saga.byLantern(T, true)); assert.equal(T.stage, 'town'); assert.equal(T.depth, 0);
+  Saga.descend(T, 2, 'lantern'); assert.ok(Math.hypot(T.pos.x - t.x - .5, T.pos.y - t.y - .5) <= 1.01, 'beside the lantern'); assert.equal(L.cells[Math.floor(T.pos.y)][Math.floor(T.pos.x)], '.');
+  Saga.descend(T, 1, 'lantern'); assert.deepEqual(T.pos, { ...T.levels[1].start }, 'by the stairs where nothing is lit');
+});
+test('a game saved when there were campfires has lanterns in their place, and one on a level without a fire', () => {
+  for (let i = 0; i < 12; i++) {
+    const S = game(SEED + i, ['mage', 'cleric']), d = 1 + i % 6; Saga.descend(S, d); const L = S.levels[d], t = L.things.find(q => q.k === 'lantern'), n = L.things.length; delete S.camps; S.talk = { thing: t.id }; S.stage = 'camp';
+    if (i < 6) Object.assign(t, { k: 'camp', used: true }); else L.things.splice(L.things.indexOf(t), 1);
+    const T = Saga.load(JSON.stringify(S)), M = T.levels[d], P = M.things.filter(q => q.k === 'lantern'), [q] = P; assert.equal(T.stage, 'walk'); assert.equal(T.camps, 0); assert.equal(P.length, 1); assert.equal(M.things.length, n); assert.ok(!q.used && !q.lit); assert.equal(M.cells[q.y][q.x], '.');
+    if (i < 6) assert.deepEqual([q.id, q.x, q.y], [t.id, t.x, t.y]); else { assert.equal(M.things.filter(o => o.x === q.x && o.y === q.y).length, 1); assert.equal(new Set(M.things.map(o => o.id)).size, n); }
+    assert.equal(JSON.stringify(Saga.load(JSON.stringify(T)).levels), JSON.stringify(T.levels), 'and only once');
+  }
+});
+test('camping gear is bought for a lot of gold, and gives one full rest anywhere in the halls', () => {
+  const S = game(SEED, ['fighter', 'mage', 'cleric'], 100); assert.ok(Market.buyCamp(S)); assert.equal(S.camps, 1); assert.equal(S.gold, 160); S.deepest = 6; assert.equal(Market.campCost(S), 280); S.gold = 279; assert.equal(Market.buyCamp(S), false); S.deepest = 0;
+  assert.equal(Saga.pitch(S), false, 'not in town'); Saga.descend(S, 1); for (const m of S.party) m.hp = 1; S.party[2].spent = { cure: 1 }; assert.ok(Saga.pitch(S)); assert.ok(Saga.strike(S)); assert.equal(S.stage, 'walk'); assert.equal(S.camps, 1, 'nothing is used up by looking');
+  assert.ok(Saga.pitch(S)); assert.equal(Saga.load(JSON.stringify(S)).stage, 'camp'); assert.ok(Saga.camp(S)); assert.equal(S.stage, 'spells'); assert.ok(Saga.wake(S)); assert.equal(S.stage, 'walk'); assert.equal(S.camps, 0);
+  for (const m of S.party) assert.equal(m.hp, Saga.maxOf(m)); assert.deepEqual(Saga.wearyOf(S), []); assert.equal(Saga.pitch(S), false); S.stage = 'camp'; assert.equal(Saga.camp(S), false); assert.equal(Saga.load(JSON.stringify(S)).stage, 'walk');
+});
+test('what Pell refuses and what Perpetua teaches lasts until the next room is won', () => {
+  const S = game(SEED, ['fighter', 'mage', 'thief']), ask = (id, n) => { S.stage = 'town'; Saga.speak(S, id); const T = talkOf(id), pick = q => { const o = optionsOf(T.nodes[S.talk.node], S).find(z => q.test(z.n)); return o && (Market.answer(S, o, () => .999), true); }; const ok = n.every(pick); S.talk = null; return ok; };
+  assert.equal(ask('pell', [/lanterns/]), false, 'nobody asks before one has been seen'); S.flags.lantern = 1;
+  assert.ok(ask('pell', [/lanterns/, /come home/])); assert.equal(S.flags.pellno, 1); assert.ok(!S.flags.lanterns); assert.equal(ask('pell', [/lanterns/, /come home|recipe/]), false);
+  S.gold = 100; assert.ok(ask('perpetua', [/lesson/])); assert.equal(S.gold, 70); assert.equal(S.next.casts, 1); assert.equal(ask('perpetua', [/lesson/]), false);
+  Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; Saga.won(S, Saga.battle(S)); assert.ok(!S.flags.pellno && !S.flags.lesson);
+  S.stage = 'town'; Saga.speak(S, 'pell'); const at = () => optionsOf(talkOf('pell').nodes[S.talk.node], S); Market.answer(S, at().find(o => /lanterns/.test(o.n))); Market.answer(S, at().find(o => /come home/.test(o.n)), () => 0); assert.equal(S.flags.lanterns, 1);
+  S.talk = null; assert.equal(ask('pell', [/lanterns/]), false, 'there is nothing left to ask');
+});
+test('a night at the inn costs a little gold for each person, and nothing for a party that cannot pay it', () => {
+  const S = game(SEED, ['fighter', 'cleric', 'thief']); S.gold = 20; assert.equal(Saga.nightCost(S), 9); assert.ok(Saga.sleep(S)); assert.equal(S.gold, 11); Saga.sleep(S); assert.equal(S.gold, 2); S.party[1].spent = { cure: 1 };
+  assert.equal(Saga.nightCost(S), 0); assert.ok(Saga.sleep(S)); assert.equal(S.gold, 2); assert.deepEqual(Saga.wearyOf(S), []);
 });
 test('spells and prayers that were used stay used up in the next fight, until a rest', () => {
   const S = game(SEED, ['mage', 'cleric', 'paladin', 'fighter']), [m, c, p] = S.party; m.spells = ['missile', 'missile', 'web', 'fireball']; Saga.descend(S, 1); const R = S.levels[1].rooms.filter(q => q.pack.length && q.kind !== 'boss');
@@ -59,7 +90,7 @@ test('spells and prayers that were used stay used up in the next fight, until a 
   // One more cast for one fight is used before the spell's own.
   S.next.casts = 1; F = enter(1); assert.deepEqual([of(F, m).missile, of(F, m).web, of(F, m).fireball, of(F, c).cure, of(F, c).bless, of(F, p).lay], [2, 1, 2, 1, 1, 0]); of(F, m).web--; of(F, m).fireball--; win(F);
   F = enter(2); assert.deepEqual([of(F, m).missile, of(F, m).web, of(F, m).fireball], [1, 0, 1]); assert.ok(F.blocked({ ...F.heroes[0], acted: false }, 'web')); S.enc = null;
-  S.stage = 'camp'; Saga.camp(S, 'rest'); assert.deepEqual(Saga.wearyOf(S), []); Saga.wake(S); F = enter(2); assert.deepEqual([of(F, m).missile, of(F, m).web, of(F, c).cure, of(F, p).lay], [4, 1, 2, 1]);
+  S.stage = 'camp'; S.camps = 1; Saga.camp(S); assert.deepEqual(Saga.wearyOf(S), []); Saga.wake(S); F = enter(2); assert.deepEqual([of(F, m).missile, of(F, m).web, of(F, c).cure, of(F, p).lay], [4, 1, 2, 1]);
   // A fight that was saved by an older version does not say what it began with.
   for (const h of F.heroes) { delete h.had; h.uses = {}; } win(F); assert.deepEqual(Saga.wearyOf(S), []);
   const N = game(SEED, ['cleric']); N.party[0].spent = { bless: 1 }; assert.ok(Saga.sleep(N)); assert.equal(N.stage, 'town', 'a cleric has nothing to choose'); assert.deepEqual(Saga.wearyOf(N), []);

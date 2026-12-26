@@ -2,7 +2,7 @@
 import { GEAR } from './rules.js';
 import { ABILITIES, ABILITY_NAME, CLASSES, RACES, traitsOf, leaningOf } from './party.js';
 import { TALENTS } from './talents.js';
-import { full, handles, called, kindOf, wearyOf, shortOf, sleep } from './saga.js';
+import { full, handles, called, kindOf, wearyOf, shortOf, sleep, nightCost, litOn } from './saga.js';
 import { person as picture } from './art-people.js';
 import { WEAPONS, weaponOf } from './weapons.js';
 import { LEVELS, GOALS } from './story.js';
@@ -21,7 +21,7 @@ const once = (k, w, h, fn) => { if (!kept[k]) { const c = kept[k] = canvas(w, h)
 const INK = '#0f0b18';
 
 /** A soft round light. Drawn once for each size and colour, then added to the picture. */
-function glow(x, y, r, col, a) {
+export function glow(x, y, r, col, a) {
   const c = once(`glow${r}${col}`, r * 2, r * 2, p => {
     for (let j = 0; j < r * 2; j++) for (let i = 0; i < r * 2; i++) {
       const d = Math.hypot(i + .5 - r, j + .5 - r) / r, v = Math.floor(((1 - d) + dither(i, j) * .22) * 6) / 6;
@@ -284,9 +284,9 @@ const PERSONS = {
 };
 const PLACES = {
   forge: { n: "Bastien's forge", d: 'Improve weapons and armour, or get another weapon.' },
-  inn: { n: 'The inn', d: 'Hire people to come along, or sleep, to have all spells, prayers and arrows again.' },
-  shop: { n: "Pell's shop", d: 'Healing potions, and things that others brought back. Pell also buys.' },
-  school: { n: 'The schoolhouse', d: 'Perpetua Lisle keeps the burial book, and knows the old stories.' },
+  inn: { n: 'The inn', d: 'Hire people to come along, or sleep for a little gold, to have all spells, prayers and arrows again.' },
+  shop: { n: "Pell's shop", d: 'Healing potions, camping gear, and things that others brought back. Pell also buys.' },
+  school: { n: 'The schoolhouse', d: 'Perpetua Lisle keeps the burial book, knows the old stories, and teaches magic.' },
   chapel: { n: 'The chapel', d: 'Brother Anselm heals the wounded, and gives a blessing for the next fight.' },
   gate: { n: 'The abbey gate', d: 'The way up to the abbey, and down into the halls beneath it.' },
 };
@@ -590,6 +590,8 @@ export function drawTown(G) {
     else if (next.place === k) edge(k, C, h.x, y, GOLD, .5 + .4 * Math.sin(t / 260)); drawHouse(k); atDoor(k);
   }
   frontLife(t, S);
+  // The lantern by the door of the inn burns as soon as one in the abbey does, and it is where the party arrives.
+  if (Shop.levelsOpen(S).some(d => litOn(S, d))) { rect(101, 144, 3, 24, INK); rect(102, 145, 1, 22, '#8a6a40'); rect(99, 167, 7, 2, INK); icon('map_lit', 96, 133); glow(102, 140, 34, '#ff9a30', .55 + .08 * Math.sin(t / 170)); }
   for (const k in HOUSES) { const h = HOUSES[k]; button(h.x, BASE - h.h, h.w, h.h + 3, () => enter(G, k), { place: k }); }
   // everybody in the street, from the back to the front
   const L = walkers(t); for (const k in PERSONS) { const o = PERSONS[k]; L.push({ y: o.y, draw: () => person(G, k, o, hot === k, next.place === k) }); }
@@ -662,7 +664,7 @@ function innkeeper(G) {
   if (hasNews(G.S, 'innkeeper')) newsSign(x, 44);
   button(2, 34, 66, 98, () => speak(G, 'innkeeper'), { talk: 'innkeeper' });
   talkButton(G, 0, 96, 70, 'innkeeper', 'Talk to Joss');
-  wideButton(0, 115, 70, 'Sleep here', () => { SFX.heal(); G.act(sleep); slept = ui.now; }, true, 18); ui.hot.at(-1).tipKey = { sleep: 1 };
+  const c = nightCost(G.S); wideButton(0, 115, 70, c ? `Sleep: ${c} gold` : 'Sleep: free', () => { SFX.heal(); G.act(sleep); slept = ui.now; }, true, 18); ui.hot.at(-1).tipKey = { sleep: 1 };
 }
 /** A row of boards for a floor or a wall. */
 const boards = (p, x, y, w, h, base, size = 9) => {
@@ -941,7 +943,7 @@ const INSIDE = {
     drawParty(G);
   },
   shop(G) {
-    const S = G.S, own = Shop.ownedBy(S), rows = [{ k: 'potion' }, ...(S.stock || []).map(id => ({ k: 'buy', id })), ...own.map(o => ({ k: 'own', ...o }))],
+    const S = G.S, own = Shop.ownedBy(S), rows = [{ k: 'potion' }, { k: 'camp' }, ...(S.stock || []).map(id => ({ k: 'buy', id })), ...own.map(o => ({ k: 'own', ...o }))],
       key = r => [r.k, r.id, r.from].join();
     if (!rows.some(r => key(r) === picked)) picked = 'potion,,';
     const r = rows.find(q => key(q) === picked) || rows[0];
@@ -950,25 +952,25 @@ const INSIDE = {
     stand(folk('pell'), 110, 94 - Math.floor(ui.now / 600) % 2, 2); talkButton(G, 134, 74, 84, 'pell', 'Talk to Pell');
     if (hasNews(S, 'pell')) newsSign(103, 35);
     const forSale = rows.filter(q => q.k !== 'own'), mine = rows.filter(q => q.k === 'own');
-    panel(8, 94, 230, 63, '#5c4a46'); text(15, 98, 'For sale', GOLD); panel(242, 94, 230, 63, '#5c4a46');
+    panel(8, 94, 230, 65, '#5c4a46'); text(15, 98, 'For sale', GOLD); panel(242, 94, 230, 65, '#5c4a46');
     text(249, 98, 'What the party has', GOLD);
     // The potions the party has are the same row as the ones for sale, so that choosing either lights up both.
-    const have = S.potions ? [rows[0], ...mine] : mine;
+    const have = [...(S.potions ? [rows[0]] : []), ...(S.camps ? [rows[1]] : []), ...mine];
     if (!mine.length) wrap(`${have.length ? '' : 'Nothing yet. '}Finds from the abbey are shown here, and Pell pays half their price.`, 214).forEach((l, i) => text(249,
-      (have.length ? 124 : 112) + i * 10, l, DIM));
+      110 + have.length * 10 + i * 10, l, DIM));
     const row = (q, x, y, count) => {
-      const on = key(q) === picked, h = inBox({ x, y, w: 224, h: 12 });
-      if (on || h) rect(x, y, 224, 12, on ? '#5a2430' : '#322a3c');
-      const n = q.k === 'potion' ? 'Healing Potion' : GEAR[q.id].n;
-      text(x + 4, y + 3, fit(n, 150), on ? '#ffffff' : CR);
-      if (count) right(x + 220, y + 3, count, DIM);
-      else right(x + 220, y + 3, q.k === 'potion' ? `${Shop.POTION} gold` : q.k === 'buy' ? `${Shop.priceOf(q.id)} gold` : q.from ? Shop.member(S,
-        q.from).name : 'In the bag', q.k === 'own' ? DIM : (q.k === 'potion' ? Shop.POTION : Shop.priceOf(q.id)) > S.gold ? '#a06858' : OR);
-      button(x, y, 224, 12, () => { SFX.tick(); picked = key(q); });
+      const on = key(q) === picked, h = inBox({ x, y, w: 224, h: 10 }), c = { potion: Shop.POTION, camp: Shop.campCost(S) }[q.k];
+      if (on || h) rect(x, y, 224, 10, on ? '#5a2430' : '#322a3c');
+      const n = q.k === 'potion' ? 'Healing Potion' : q.k === 'camp' ? 'Camping gear' : GEAR[q.id].n;
+      text(x + 4, y + 2, fit(n, 150), on ? '#ffffff' : CR);
+      if (count) right(x + 220, y + 2, count, DIM);
+      else right(x + 220, y + 2, c ? `${c} gold` : q.k === 'buy' ? `${Shop.priceOf(q.id)} gold` : q.from ? Shop.member(S,
+        q.from).name : 'In the bag', q.k === 'own' ? DIM : (c || Shop.priceOf(q.id)) > S.gold ? '#a06858' : OR);
+      button(x, y, 224, 10, () => { SFX.tick(); picked = key(q); });
     };
-    forSale.forEach((q, i) => row(q, 11, 107 + i * 12));
+    forSale.forEach((q, i) => row(q, 11, 106 + i * 10));
     const pages = Math.ceil(have.length / 4), pg = pages ? Math.min(pages - 1, sent || 0) : 0;
-    have.slice(pg * 4, pg * 4 + 4).forEach((q, i) => row(q, 245, 107 + i * 12, q.k === 'potion' && S.potions));
+    have.slice(pg * 4, pg * 4 + 4).forEach((q, i) => row(q, 245, 106 + i * 10, q.k === 'potion' ? S.potions : q.k === 'camp' && S.camps));
     if (pages > 1) {
       const o = { x: 392, y: 95, w: 76, h: 11 }; right(466, 98, `More (${pg + 1} of ${pages})`, inBox(o) ? GOLD : OR);
       button(o.x, o.y, o.w, o.h, () => { SFX.tick(); sent = (pg + 1) % pages; });
@@ -997,14 +999,18 @@ const INSIDE = {
       text(38, y + 3, can ? LEVELS[d]?.n || `Level ${d}` : 'Not reached yet', can ? CR : '#6c6078');
       text(38, y + 13, ['The Undercroft', 'The Ossuary', 'The Foundry'][(d - 1) >> 1] + (d % 2 ? '' : can && S.flags['boss' + d] ? ', cleared' : ''),
         can ? DIM : '#4a4056');
+      if (litOn(S, d)) { glow(232, y + 12, 14, '#ff9a30', .5); icon('map_lit', 226, y + 5); }
       if (can) button(10, y, 236, 24, () => { SFX.tick(); picked = d; });
     }
-    wideButton(10, 193, 236, `Go down to level ${picked}`, () => { SFX.bell(); const d = picked; openPlace(); G.descend(d); },
-      S.party.some(m => !Shop.isDead(m)), 28);
+    const alive = S.party.some(m => !Shop.isDead(m)), lit = litOn(S, picked);
+    if (lit) { wideButton(10, 193, 150, `To the lantern on level ${picked}`, () => goDown(G), alive, 28); wideButton(164, 193, 82, 'Use the stairs', () => goDown(G, true), alive, 28); }
+    else wideButton(10, 193, 236, `Go down to level ${picked}`, () => goDown(G), alive, 28);
     drawParty(G);
     keys = d => { const i = open.indexOf(picked); picked = open[Math.max(0, Math.min(open.length - 1, i + d))]; };
   },
 };
+/** Down to the chosen level: to its lantern if that is lit, because it is nearer to whatever is left there, or else by the stairs. */
+function goDown(G, stairs = false) { const d = picked, lit = !stairs && litOn(G.S, d); (lit ? SFX.kindle : SFX.bell)(); openPlace(); G.descend(d, lit ? 'lantern' : 'up'); }
 /** Gives somebody the weapon that is being looked at, for nothing or for gold. */
 const take = G => { const { id, k } = arming; return G.act(S => WEAPONS[k].cost ? Shop.buyWeapon(S, id, k) : Shop.trade(S, id, k)); };
 /** The wall of Bastien's forge: every ordinary weapon that somebody could have instead of their own, and the rarer ones that he has for sale. */
@@ -1088,6 +1094,13 @@ function goods(G, r) {
     wideButton(346, y + 36, 118, `${S.gold < Shop.POTION ? 'Needs' : 'Buy:'} ${Shop.POTION} gold`, () => { if (G.act(Shop.buyPotion)) SFX.heal(); }, S.gold >= Shop.POTION);
     return;
   }
+  if (r.k === 'camp') {
+    icon('camp', 20, y + 12, 3); text(70, y + 10, 'Camping gear', GOLD);
+    text(70, y + 23, 'One rest, anywhere in the halls. It heals everybody and brings back all spells.');
+    text(70, y + 34, S.camps ? `The party has ${S.camps}. "Set up camp" is at the upper left in the halls.` : 'It costs more with every new level that is reached.', DIM);
+    wideButton(346, y + 36, 118, `${S.gold < Shop.campCost(S) ? 'Needs' : 'Buy:'} ${Shop.campCost(S)} gold`, () => { if (G.act(Shop.buyCamp)) SFX.heal(); }, S.gold >= Shop.campCost(S));
+    return;
+  }
   text(18, y + 8, o.n, GOLD); text(18, y + 20, fit(o.d, 440));
   const c = Shop.priceOf(r.id), can = S.party.filter(m => !Shop.whyGive(r.id, m) && m.id !== r.from), L = o.cls.map(k => CLASSES[k].name.toLowerCase()),
     who = L.length > 1 ? L.slice(0, -1).join(', ') + ' or ' + L.at(-1) : L[0];
@@ -1146,6 +1159,6 @@ export function townKey(G, e) {
   if (comparing) { SFX.tick(); comparing = false; return true; }
   if (wall) { const m = Shop.member(G.S, arming.id), k = arming.k; if (WEAPONS[k].cost > G.S.gold && k !== weaponOf(m)) return true; if (take(G)) SFX.hit(); arming = null; return true; }
   if (place === 'inn' && G.S.recruits.some(m => m.id === picked)) { if (G.act(q => Shop.hire(q, picked))) SFX.heal(); return true; }
-  if (place === 'gate') { const n = picked; SFX.bell(); openPlace(); G.descend(n); return true; }
+  if (place === 'gate') { goDown(G); return true; }
   return false;
 }

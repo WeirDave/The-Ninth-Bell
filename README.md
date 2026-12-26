@@ -12,13 +12,13 @@ The 3D version, which was the whole game up to version 1.5.0, is still included.
 
 **Get ready in Vessen.** It is the middle of winter, and it snows on every visit. The party begins with 160 gold pieces and two healing potions, which the town sent along with its letter. The line at the top of the screen says what to do next.
 
-- **The inn.** Joss Tully, the innkeeper, explains hiring on the first visit, and stands behind his counter afterwards. Hire up to three others, of any class and in any mix. Eight people wait there after every trip, and at least one of them has two classes. Everybody for hire leans one way, such as a cleric who heals or one who fights, and it shows in their scores, their weapon and, past the first level, a talent. The button "Compare everybody" puts them all in one list. New people come each time the party returns. The button "Sleep here" brings back every spell, prayer, arrow and skill, and mages can choose their spells again. It costs nothing and heals nobody.
+- **The inn.** Joss Tully, the innkeeper, explains hiring on the first visit, and stands behind his counter afterwards. Hire up to three others, of any class and in any mix. Eight people wait there after every trip, and at least one of them has two classes. Everybody for hire leans one way, such as a cleric who heals or one who fights, and it shows in their scores, their weapon and, past the first level, a talent. The button "Compare everybody" puts them all in one list. New people come each time the party returns. The button "Sleep" brings back every spell, prayer, arrow and skill, and mages can choose their spells again. A night costs 3 gold for each person, and nothing for a party that cannot pay it. It heals nobody.
 - **Bastien's forge.** Improves weapons and armour for gold, up to three times each. Before their first trip down, everybody can exchange the weapon they arrived with once, for nothing, with the button "Another weapon". Each class chooses from the ordinary weapons that the classic rules allow it, and every weapon has its own damage, reach and character. The same button leads to a few rarer weapons, which Bastien sells for gold on any visit, and which are different after every trip.
 - **The chapel.** Healing and blessings.
-- **Pell's shop.** Healing potions, and finds to buy and sell.
-- **The schoolhouse.** Perpetua Lisle, the schoolmistress, knows the old stories and can find a name in the old books. She stands in the open door, and a click on the school starts the conversation.
+- **Pell's shop.** Healing potions, camping gear, and finds to buy and sell.
+- **The schoolhouse.** Perpetua Lisle, the schoolmistress, knows the old stories and can find a name in the old books. For 30 gold she gives a party with a mage a lesson, once before each fight, and every spell can then be cast one more time in that fight. She stands in the open door, and a click on the school starts the conversation.
 - **On the green.** Odile Marrick, the reeve, stands by the notice board and the well. Edda Harrow, the gravedigger, works beside the graves.
-- **The abbey gate.** Leads down, to any level that has been reached before.
+- **The abbey gate.** Leads down, to any level that has been reached before, by the stairs or to a lantern that is lit.
 
 Joss, Bastien, Pell and Brother Anselm can be spoken to inside, and Odile Marrick and Edda Harrow in the street. Each conversation shows the place where it is held.
 
@@ -26,7 +26,7 @@ What the party comes across below offers choices, and some of them can go well o
 
 **Walk the halls.** There are six levels: two in the Undercroft, two in the Ossuary and two in the Foundry. A level is made when it is first entered. It stays the same for that game, and a new game has a different one.
 
-**Rest.** Every spell and every prayer, with Lay on Hands, "Miracle" and "Pillar of Light", can be used only so often before the party has to rest. The same goes for arrows, bolts, stones, darts, knives and javelins, and for the skills that are used at a door. A rest at a fire or at the inn brings all of them back. "Spells used up", "Prayers used up" or, for example, "Low on arrows" at the lower right says that something is missing, and the page about a person says how much is left. Some halls have a fire. F in front of it offers "Rest", "Pray" or "Study", as often as the party comes back, but what "Pray" and "Study" give for the next fight is given only once before each fight. Mages choose their spells after every rest, at a fire or at the inn, and at no other time. There are eight spells. A click on a spell takes it, and another click takes it again, which adds its normal number of casts. "-" on the spell puts one back. "Done" ends the rest, also with fewer spells than there is room for.
+**Rest.** Every spell and every prayer, with Lay on Hands, "Miracle" and "Pillar of Light", can be used only so often before the party has to rest. The same goes for arrows, bolts, stones, darts, knives and javelins, and for the skills that are used at a door. A night at the inn, or a camp in the halls, brings all of them back. "Spells used up", "Prayers used up" or, for example, "Low on arrows" at the lower right says that something is missing, and the page about a person says how much is left. Mages choose their spells after every rest, and at no other time. There are eight spells. A click on a spell takes it, and another click takes it again, which adds its normal number of casts. "-" on the spell puts one back. "Done" ends the rest, also with fewer spells than there is room for.
 
 | | |
 |---|---|
@@ -36,9 +36,14 @@ What the party comes across below offers choices, and some of them can go well o
 | Shift | Run |
 | F or Enter | Use what is in front, put a note away, go on in a conversation, disarm a trap, try a lock |
 | Space | Jump, also over the wire of a trap |
+| R | Set up camp, with camping gear |
 | Tab, or a click on the small map | Open the map, which keeps everything found so far |
 | Dragging | Look round |
 | Clicking | Walk there, and jump any wire on the way that a thief has found |
+
+**Lanterns.** Every level has one old bronze lantern, which is dark when the party finds it. Pell knows how they are lit. He can be asked once the party has looked at one (F), and he does not tell just anybody: it takes a Charisma check, or a thief with a Dexterity check. If it fails, he can be asked again after another room has been won. After that, F lights a lantern for the rest of the game. F in front of a lit one offers "Go to Vessen", which leads to the door of the inn, and the abbey gate then has the button "To the lantern on level 1", and so on. Without the secret the way home is on foot.
+
+**Camping gear.** Pell sells it for 100 gold, and for 30 more with each level that has been reached. "Set up camp" at the upper left in the halls, or the R key, uses one set for a rest on the spot. It asks first. A camp heals everybody and brings back every spell, prayer, arrow and skill.
 
 **Traps and locks.** Traps in the halls are thin wires just above the floor. Anybody can see one from close by, faintly, and jump over it. A thief in the party, also as one of two classes, looks for them while everybody walks, with a chance that grows with every level. A thief has three rolls for each trap, and three more after gaining a level. When one is found, the party stops and a screen opens. "Disarm it" is a roll of the twenty-sided die: it pays a little gold, or the trap goes off. "Leave it" goes back to the halls, where the wire now shines from far away and is marked on the map. F in front of it opens the screen again.
 

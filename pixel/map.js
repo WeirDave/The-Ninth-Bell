@@ -9,17 +9,17 @@ export const SHEET = { x: 14, y: 27, w: W - 28, h: 195 }, ASIDE = 114;
 const INK = '#3e2818', PAPER = '#c4a878', TONE = { hall: ['#ecdfb8', '#e4d5aa'], safe: ['#dccfa4', '#d3c497'], risk: ['#d89c80', '#cd8f74'] };
 const DOOR = '#8a4a24', RAISED = '#b99a68', STEPS = '#cbb07c', SHADOW = '#a48658';
 
-const MARK = { up: 'map_up', down: 'map_down', camp: 'camp', note: 'map_note', chest: 'map_chest', event: 'event', trap: 'map_trap', secret: 'map_secret' };
-/** Things whose picture changes once they are used. The others only fade, except for a fire, which is never used up. */
+const MARK = { up: 'map_up', down: 'map_down', lantern: 'map_lantern', note: 'map_note', chest: 'map_chest', event: 'event', trap: 'map_trap', secret: 'map_secret' };
+/** Things whose picture changes once they are used. The others only fade, except for a lantern, which is never used up. */
 const SPENT = { chest: 'map_opened' };
-export const markOf = t => t.used && SPENT[t.k] || MARK[t.k];
+export const markOf = t => t.lit ? 'map_lit' : t.used && SPENT[t.k] || MARK[t.k];
 /** Stairs and a hidden door still lead somewhere after they have been used. */
 const faded = t => !!t.used && !SPENT[t.k] && !['up', 'down', 'secret'].includes(t.k);
 const ROOM = { crypt: 'fight', vault: 'map_vault', boss: 'boss' };
 /** What a room is marked with: who holds it, or that it has been won. A quiet room never had anybody in it. */
 export const roomMark = r => !r.pack?.length ? null : r.cleared ? 'map_won' : ROOM[r.kind] || null;
 /** The key, in the order it is written in. */
-const KEY = [['map_up', 'Stairs up'], ['map_down', 'Stairs down'], ['camp', 'Campfire'], ['map_chest', 'Chest'],
+const KEY = [['map_up', 'Stairs up'], ['map_down', 'Stairs down'], ['map_lit', 'Lit lantern'], ['map_lantern', 'Dark lantern'], ['map_chest', 'Chest'],
   ['map_opened', 'Opened chest'], ['map_note', 'To read'], ['event', 'Something odd'], ['map_trap', 'Trap'], ['map_secret', 'Hidden door'], ['faded', 'Already used'],
   ['fight', 'Enemies'], ['map_vault', 'Guarded vault'], ['boss', 'Boss'], ['map_won', 'Cleared room']];
 /** What the key says, line by line: only what is on the map. */

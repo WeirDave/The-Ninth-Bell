@@ -6,7 +6,6 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 
 ## The game
 
-- **P2 — Torches that lead back to town, in place of the campfires.** An idea that is not decided yet. Each level has one torch, which the party lights when it finds it. A lit torch takes the party to Vessen, beside the inn, and the abbey gate leads back to any torch that is lit. The fires in the halls go away, so that resting, healing and selling all happen in town. To settle: what becomes of "Pray" and "Study", and whether a night at the inn costs gold.
 - **P2 — A layout for phones.** The game fits a phone held sideways, but the buttons are small and nothing zooms. It has not been tried on a real phone.
 - **P3 — A small die for attacks in fights.** Choices in scenes roll a large d20 that can be seen (`pixel/die.js`). Attacks could use a smaller and quicker one, so that fights do not slow down.
 - **P3 — Rooms built around height.** Balconies along a wall, pits, and a third level. Bridges that can be walked under are left out, because two people could then stand on one square of the screen, which the pointer, the saved fights and the enemies do not allow for.

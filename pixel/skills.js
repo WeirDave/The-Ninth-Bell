@@ -1,7 +1,7 @@
 // The attempt that a party has at the door of a room, as steps of a saved game. No drawing. What can be tried is in approach.js.
 // One roll of the twenty-sided die for each room, whoever makes it, or everybody would simply try until it worked. A skill is then used up until the
 // next rest, so that a fighter has as good a reason to go back to a fire as a mage.
-import { dice, learnt, roomOf, packWorth } from './saga.js';
+import { dice, learnt, moveOn, roomOf, packWorth } from './saga.js';
 import { SKILLS } from './approach.js';
 import { isA } from './classes.js';
 import { needFor, natural20 } from './market.js';
@@ -29,6 +29,6 @@ export function attempt(S, k) {
   const q = S.stage === 'skills' && !S.talk.said && optionsAt(S).find(o => o.k === k); if (!q || q.why) return false;
   const r = roomOf(S), Q = SKILLS[k], m = q.who, roll = { n: 20 - Math.floor(dice(S) * 20), ...needFor(Q, m) }, ok = roll.n >= roll.need, gains = [];
   (m.did ||= {})[k] = 1; r.tried = { k, ok }; if (roll.n === 20) roll.bonus = natural20(S, m);
-  if (k === 'talk' && ok) { const xp = packWorth(r) * 4; r.cleared = true; S.tally.talked = (S.tally.talked || 0) + 1; gains.push(`+${xp} experience`, ...learnt(S, xp)); }
+  if (k === 'talk' && ok) { const xp = packWorth(r) * 4; r.cleared = true; moveOn(S); S.tally.talked = (S.tally.talked || 0) + 1; gains.push(`+${xp} experience`, ...learnt(S, xp)); }
   Object.assign(S.talk, { who: m.id, roll, ok, gains, said: Q[ok ? 'ok' : 'bad'].replaceAll('{who}', m.name), ...(r.cleared ? { free: 1 } : {}) }); return true;
 }
