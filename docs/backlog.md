@@ -7,6 +7,7 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 ## The game
 
 - **P2 — A layout for phones.** The game fits a phone held sideways, but the buttons are small and nothing zooms. It has not been tried on a real phone.
+- **P2 — Classic rules that are still missing.** Saving throws are a percentage without a die that can be seen, and one number covers every kind of danger, where the classic rules have five. Enemies never lose their nerve: a morale roll with two six-sided dice, when half of them have fallen, would let some of them flee. Who moves first is rolled once for each fight and not for each round. Decide which of these make the game better before building them.
 - **P3 — Rooms built around height.** Balconies along a wall, pits, and a third level. Bridges that can be walked under are left out, because two people could then stand on one square of the screen, which the pointer, the saved fights and the enemies do not allow for.
 - **P3 — More spells, enemies and events.** Bring over the rest of the spells of the 3D version. Clerics could then choose their prayers as mages choose their spells.
 - **P3 — Something that lasts between games.** At present only the number of games begun and finished is kept.
