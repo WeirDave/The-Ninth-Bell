@@ -6,10 +6,18 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 
 ## The game
 
+These six were asked for in the 3D version and were not carried over when the pixel game replaced it. Remove each one when it is released.
+
+- **P1 — A journal.** An open book with the quests that have been taken on, what has been done, and the notes that were found, which can be read only once at present.
+- **P1 — More spells to choose from, and prayers that clerics choose.** A mage has eight spells and always the same cantrip. The 3D version has many more, and lets mages and clerics choose their spells, prayers and cantrips.
+- **P1 — Defend.** Somebody with an action left can spend it on being harder to hit until their next turn, also after moving. "Ready" is not the same.
+- **P1 — Damp, misty air in the halls,** different in each area, with a setting to turn it off.
+- **P1 — Gear that can be seen on the figure.** Helms, cloaks, armour, greaves and shields change nothing in the picture of whoever wears them.
+- **P1 — The sound of coins when something is sold.**
+
 - **P2 — A layout for phones.** The game fits a phone held sideways, but the buttons are small and nothing zooms. It has not been tried on a real phone.
 - **P2 — Classic rules that are still missing.** Saving throws are a percentage without a die that can be seen, and one number covers every kind of danger, where the classic rules have five. Enemies never lose their nerve: a morale roll with two six-sided dice, when half of them have fallen, would let some of them flee. Who moves first is rolled once for each fight and not for each round. Decide which of these make the game better before building them.
-- **P3 — Rooms built around height.** Balconies along a wall, pits, and a third level. Bridges that can be walked under are left out, because two people could then stand on one square of the screen, which the pointer, the saved fights and the enemies do not allow for.
-- **P3 — More spells, enemies and events.** Bring over the rest of the spells of the 3D version. Clerics could then choose their prayers as mages choose their spells.
+- **P3 — More enemies and events.**
 - **P3 — Something that lasts between games.** At present only the number of games begun and finished is kept.
 - **P3 — Companions with stories of their own.** People for hire have a line about themselves and short remarks on the way, but no quests.
 
