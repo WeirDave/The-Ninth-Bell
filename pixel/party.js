@@ -279,9 +279,9 @@ export const raisesBy = level => Math.floor(level / RAISE_EVERY);
 export function gains(m, k, to = m.ab[k] + 1) {
   const a = stats(m), n = { ...m, ab: { ...m.ab, [k]: to } }, b = stats(n), d = q => (b[q] || 0) - (a[q] || 0), out = [], add = (v, s) => { if (v) out.push(s); };
   add(d('max'), `${signed(d('max'))} hit points`); add(d('hit'), `${signed(5 * d('hit'))}% to hit`); add(d('dmg'), `${signed(d('dmg'))} damage`);
-  if (a.arc && b.arc.plus !== a.arc.plus) out.push(`${signed(b.arc.plus - a.arc.plus)} damage with Firefinger`);
-  add(d('ac'), `${-5 * d('ac')}% harder to hit`); add(d('sv'), `${signed(d('sv'))}% saves`); add(d('pow'), `spells resisted ${5 * d('pow')}% less`); add(d('heal'), `${signed(d('heal'))} to all healing`);
-  if (k === 'cha' && mod(to) !== mod(m.ab.cha)) out.push(`${7 * (mod(to) - mod(m.ab.cha))}% off the fees at the inn`);
+  if (a.arc && b.arc.plus !== a.arc.plus) out.push(`${signed(b.arc.plus - a.arc.plus)} Firefinger damage`);
+  add(d('ac'), `${-5 * d('ac')}% harder to hit`); add(d('sv'), `${signed(d('sv'))}% saves`); add(d('pow'), `foes resist ${5 * d('pow')}% less`); add(d('heal'), `${signed(d('heal'))} to all healing`);
+  if (k === 'cha' && mod(to) !== mod(m.ab.cha)) out.push(`${7 * (mod(to) - mod(m.ab.cha))}% off hiring fees`);
   const c = checkMod(to) - checkMod(m.ab[k]); add(c, `checks ${c} easier`); return out;
 }
 /** The next score that changes anything for somebody, as { to, gains }, or null if none does. */

@@ -126,7 +126,7 @@ function drawScores(G, m, k) {
     const y = 64 + i * 27, b = { x: 5, y, w: 299, h: 25 }, hot = inBox(b), up = m.raise > 0 && m.ab[q] < RAISE_TO, mine = m.raised?.filter(o => o === q).length, next = nextGain(m, q), soon = next?.to === m.ab[q] + 1, now = effectOf(q, m.ab[q]);
     panel(5, y, 299, 25, q === k ? '#ffffff' : hot || up ? '#a88654' : '#3c3448', q === k ? '#3a2438' : '#1c1728'); text(13, y + 5, ABILITY_NAME[q], CLASSES[m.cls].prime.includes(q) ? OR : CR); text(13, y + 14, CLASSES[m.cls].prime.includes(q) ? 'Main score' : '', DIM);
     big(112, y + 6, String(m.ab[q]), mine ? '#6ad46a' : '#ffd860', 2); if (mine) text(127, y + 5, '+' + mine, GREEN);
-    text(146, y + 5, now ? now[0].toUpperCase() + now.slice(1) : 'No effect in fights', now ? CR : DIM); if (next) text(146, y + 14, `At ${next.to}: ${next.gains[0]}`, soon && up ? GREEN : DIM);
+    text(142, y + 5, now ? now[0].toUpperCase() + now.slice(1) : 'No effect in fights', now ? CR : DIM); if (next) text(142, y + 14, `At ${next.to}: ${next.gains[0]}`, soon && up ? GREEN : DIM);
     if (up) { rect(281, y + 5, 16, 15, GOLD); rect(282, y + 6, 14, 13, '#5a2430'); rect(288, y + 9, 2, 7, GOLD); rect(286, y + 11, 7, 2, GOLD); }
     button(5, y, 299, 25, press(G, m, q), { score: q, who: m.id });
   });

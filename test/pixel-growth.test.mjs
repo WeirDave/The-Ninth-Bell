@@ -38,7 +38,7 @@ test('an ability point raises one score, can be taken back until a fight is won,
 test('what a point is said to do is what it does', () => {
   for (const c of ALL) for (const k of ABILITIES) for (let v = 8; v < RAISE_TO; v++) {
     const { S } = inTown([c]), m = S.party[0]; m.ab[k] = v; const L = gains(m, k), a = stats(m), hp = L.find(s => s.endsWith('hit points')), next = nextGain(m, k); m.ab[k]++; const b = stats(m);
-    assert.equal(hp ? parseInt(hp) : 0, b.max - a.max); assert.equal(L.some(s => s.endsWith('% to hit')), b.hit !== a.hit); for (const q of L) assert.ok(tw(`At 18: ${q}`) <= 133, `${q} is too long for its row`); if (L.length) assert.equal(next.to, v + 1); else assert.ok(!next || next.to > v + 1);
+    assert.equal(hp ? parseInt(hp) : 0, b.max - a.max); assert.equal(L.some(s => s.endsWith('% to hit')), b.hit !== a.hit); for (const q of L) assert.ok(tw(`At 18: ${q}`) <= 138, `${q} is too long for its row`); if (L.length) assert.equal(next.to, v + 1); else assert.ok(!next || next.to > v + 1);
   }
 });
 test('a game from before there were ability points gets those of every level that was reached', () => {
