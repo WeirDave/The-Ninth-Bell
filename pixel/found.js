@@ -27,8 +27,8 @@ function hall(x, y, w, h, floor) {
 }
 export function drawFound(G) {
   if (isRolling(G)) { drawRolling(G, drawFound); return; }
-  const S = G.S, T = S.talk, m = S.party.find(q => q.id === T.who) || Thief.thiefOf(S) || S.party[0], x = 178, y = 42, w = 200, h = 84; wash(); top(G, 'A trap');
-  hall(x, y, w, h, 28); stands(m, 128, 124);
+  const S = G.S, T = S.talk, t = Thief.subject(S), m = S.party.find(q => q.id === T.who) || Thief.thiefOf(S) || S.party[0], x = 178, y = 42, w = 200, h = 84; wash(); top(G, t.k === 'trap' ? 'A trap' : 'A hidden door');
+  hall(x, y, w, h, 28); stands(m, 128, 124); if (t.k !== 'trap') { drawHidden(G, t, m, x, y, w, h); return; }
   const slack = T.said && T.ok; for (let i = 0; i < w; i++) { const k = i / w, glint = !T.said && Math.abs(k - ui.now / 1400 % 1.6) < .04; if (!T.said || T.ok || i < 60 || i > 120) rect(x + i, y + h - 13 + (slack ? Math.round(Math.sin(k * Math.PI) * 9) : 0), 1, 1, glint ? '#ffffff' : '#ffd890'); }
   for (const i of [0, w - 5]) { rect(x + i, y + h - 18, 5, 9, '#2a2430'); rect(x + i + 1, y + h - 15, 3, 3, '#a8a0a8'); }
   if (T.said) { outcome(G, 134, 40); if (T.roll) drawResult(T.roll, 178); drawParty(G); return; }
@@ -36,6 +36,21 @@ export function drawFound(G) {
   mid(W / 2, 156, 'A thin wire runs from wall to wall, a hand above the floor.'); mid(W / 2, 170, `It can be disarmed, or left where it is and jumped${touch ? '' : ' with Space'}.`, DIM);
   wideButton(W / 2 - 132, 194, 128, keyed('Disarm it'), () => disarm(G)); wideButton(W / 2 + 4, 194, 128, by('Esc', 'Leave it'), () => close(G)); drawParty(G);
 }
+/** A door made to look like the wall round it, with light along its edges. One that has been opened shows the dark behind it. */
+function slab(X, Y, H, locked, open) {
+  rect(X - 1, Y - 1, 46, H + 1, '#16121e'); rect(X, Y, 44, H, '#6a647a'); for (let j = 0; j < 5; j++) { rect(X, Y + j * 11, 44, 1, '#4a4456'); rect(X + (j % 2 ? 14 : 29), Y + j * 11, 1, 11, '#4a4456'); }
+  if (open) rect(X, Y, 30, H, '#07060a');
+  const glow = .35 + .2 * Math.sin(ui.now / 420); for (const [a, b, c, d] of [[X - 2, Y - 2, 48, 1], [X - 2, Y - 2, 1, H + 2], [X + 45, Y - 2, 1, H + 2]]) rect(a, b, c, d, '#ffd890', glow);
+  if (locked) { rect(X + 35, Y + 25, 5, 8, '#c89a48'); rect(X + 37, Y + 27, 1, 3, '#16121e'); } else rect(X + 36, Y + 26, 3, 5, '#16121e');
+}
+/** A hidden door, just found. */
+function drawHidden(G, t, m, x, y, w, h) {
+  slab(x + w / 2 - 22, y + 4, h - 32, !!t.lock, false);
+  mid(W / 2, 142, `${m.name} runs a hand along the wall, and stops.`, OR); mid(W / 2, 156, 'There is a door here that somebody took great care to hide.'); mid(W / 2, 170, t.lock ? 'It is locked.' : 'It is not locked, and opens for whoever walks up to it.', DIM);
+  if (t.lock) { wideButton(W / 2 - 132, 194, 128, keyed('Look at the lock'), () => toLock(G)); wideButton(W / 2 + 4, 194, 128, by('Esc', 'Leave it'), () => close(G)); } else wideButton(W / 2 - 60, 194, 120, keyed('Go on'), () => close(G));
+  drawParty(G);
+}
+function toLock(G) { SFX.tick(); G.act(Thief.toLock); }
 function disarm(G) { const before = beforeRoll(G); if (G.act(Thief.disarm) !== false) showRoll(G, before); }
 
 // ---------- a lock
@@ -51,9 +66,9 @@ function tryIt(G) {
 function forceIt(G) { if (!G.S.talk.said && G.act(Thief.force) !== false) SFX.crash(); }
 
 export function drawLock(G) {
-  const S = G.S, T = S.talk, t = Thief.subject(S), K = t.lock, m = Thief.thiefOf(S), n = K.code.length, F = feltIn(K), D = dialsOf(G), live = canPick(S), x0 = 142 - n * 20; wash();
-  top(G, 'A locked chest', T.said ? '' : !m ? 'Nobody in the party knows how to pick a lock.' : K.left ? `${m.name} works on the lock. ${K.left} ${K.left > 1 ? 'tries' : 'try'} left before it jams.` : 'The lock has jammed.');
-  if (T.said) { icon('vault', W / 2 - 26, 52, 4); outcome(G, 124, 62); drawParty(G); return; }
+  const S = G.S, T = S.talk, t = Thief.subject(S), K = t.lock, m = Thief.thiefOf(S), chest = t.k === 'chest', n = K.code.length, F = feltIn(K), D = dialsOf(G), live = canPick(S), x0 = 142 - n * 20; wash();
+  top(G, chest ? 'A locked chest' : 'A locked door', T.said ? '' : !m ? 'Nobody in the party knows how to pick a lock.' : K.left ? `${m.name} works on the lock. ${K.left} ${K.left > 1 ? 'tries' : 'try'} left before it jams.` : 'The lock has jammed.');
+  if (T.said) { if (chest) icon('vault', W / 2 - 26, 52, 4); else slab(W / 2 - 22, 50, 52, true, t.used); outcome(G, 124, 62); drawParty(G); return; }
   for (let i = 0; i < n; i++) {
     const x = x0 + i * 40, on = live && D.at === i, known = F[i].right === D.set[i], bad = F[i].wrong.includes(D.set[i]);
     if (live) for (const [d, y] of [[1, 38], [-1, 98]]) { const b = { x, y, w: 36, h: 14 }, h = inBox(b); panel(x, y, 36, 14, h ? GOLD : '#a88654', h ? '#7a3040' : '#2a2030'); for (let q = 0; q < 5; q++) rect(x + 18 - q, y + (d > 0 ? 5 + q : 9 - q), q * 2 + 1, 1, CR); button(x, y, 36, 14, () => turn(G, i, d)); }
@@ -68,7 +83,7 @@ export function drawLock(G) {
   const note = T.note || (live ? K.log.length ? 'Green is right, and red is wrong. Where nothing was felt, the number is grey.' : `${m.name} feels whether a number is right about ${Thief.chanceOf(m)} times in 100.` : K.left ? '' : 'It can still be broken open.');
   wrap(note, 262).slice(0, 2).forEach((l, i) => text(16, 134 + i * 11, l, T.note ? '#ffc0b0' : DIM));
   if (m && K.trap && live) mid(W / 2, 161, 'There is a needle in this lock. It strikes if the lock jams or is broken.', '#ff9a7a');
-  mid(W / 2, 173, 'Breaking it open always works, but half of the gold and every potion inside is lost.', DIM);
+  mid(W / 2, 173, chest ? 'Breaking it open always works, but half of the gold and every potion inside is lost.' : `Breaking it open always works, but costs whoever does it ${Thief.bruise(S)} hit points.`, DIM);
   const L = [...(live ? [[keyed('Try these numbers'), () => tryIt(G)]] : []), [by('X', 'Break it open'), () => forceIt(G)], [by('Esc', 'Leave it'), () => close(G)]], w = 140, x1 = (W - L.length * (w + 8) + 8) / 2;
   L.forEach(([s, f], i) => wideButton(x1 + i * (w + 8), 194, w, s, f)); drawParty(G);
 }
@@ -80,7 +95,7 @@ export function foundKey(G, e) {
   if (isRolling(G)) { if (!go && !(+e.key > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
   if (!go && !esc && !x && !dial) return false; if (e.repeat) return true;
   if (esc) close(G); else if (S.talk.said) { if (go) close(G); } else if (x) forceIt(G);
-  else if (go) { if (lock) tryIt(G); else disarm(G); }
+  else if (go) { const t = Thief.subject(S); if (lock) tryIt(G); else if (t.k === 'trap') disarm(G); else if (t.lock) toLock(G); else close(G); }
   else { const D = dialsOf(G), n = D.set.length; if (TURN[e.key]) turn(G, D.at, TURN[e.key]); else { if (!STEP[e.key]) D.set[D.at] = +e.key; D.at = (D.at + (STEP[e.key] || 1) + n) % n; SFX.tick(); } }
   return true;
 }

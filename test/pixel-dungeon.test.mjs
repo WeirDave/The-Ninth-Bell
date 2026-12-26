@@ -14,6 +14,9 @@ const each = f => {
   for (const q of all) { try { f(q.L, q); } catch (e) { e.message += `\nseed ${q.seed}, depth ${q.d}, plan ${q.L.plan}\n${mapOf(q.L)}`; throw e; } }
 };
 
+/** The level once every hidden door has been found. */
+const bare = L => ({ ...L, cells: L.cells.map((r, y) => [...r].map((c, x) => L.things.some(t => t.k === 'secret' && t.x === x && t.y === y) ? '+' : c).join('')) });
+
 /** The fewest occupied rooms on the way from one square to every other. Rooms are walked by their floor, so props and platforms count. */
 function crossing(L, from, solid = () => false) {
   const D = new Map([[from.join(), 0]]), later = [], owner = (x, y) => roomAt(L, x, y);
@@ -55,13 +58,15 @@ test('levels have the agreed format: walls all round, rooms of 11 x 10, and door
 }));
 
 test('everything can be reached, and the way down leads through at least two occupied rooms, on boss levels through the boss', () => each((L, { d }) => {
-  const from = [L.start.x, L.start.y], D = crossing(L, from); assert.equal(cellAt(L, ...from), '.');
+  const from = [L.start.x, L.start.y], D = crossing(bare(L), from), hid = crossing(L, from); assert.equal(cellAt(L, ...from), '.');
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if ('.+'.includes(L.cells[y][x])) assert.ok(D.has(x + ',' + y), `${x},${y} is shut off`);
+  // While they stay hidden, only what lies behind them is missing.
+  for (const t of L.things) if (t.k !== 'secret') assert.equal(hid.has([t.x, t.y].join()), !t.behind, t.k);
   for (const R of L.rooms) for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
-    if (!R.floor.props[[x, y]]) assert.ok(D.has([R.x + x, R.y + y].join()), 'a shut-off corner in ' + R.id);
+    if (!R.floor.props[[x, y]]) assert.ok(hid.has([R.x + x, R.y + y].join()), 'a shut-off corner in ' + R.id);
   }
   // Large things may be solid, so nothing may stand in the only way.
-  const S = crossing(L, from, (x, y) => L.things.some(t => t.x === x && t.y === y && !['note', 'trap'].includes(t.k)));
+  const S = crossing(bare(L), from, (x, y) => L.things.some(t => t.x === x && t.y === y && !['note', 'trap', 'secret'].includes(t.k)));
   for (const t of L.things) assert.ok(N4.some(([a, b]) => S.has([t.x + a, t.y + b].join())), t.k + ' cannot be reached');
   for (const R of L.rooms) assert.ok(R.doors.some(q => S.has([q.x, q.y].join())), R.id + ' stands behind something solid');
   const down = L.things.filter(t => t.k === 'down'), up = L.things.filter(t => t.k === 'up'), boss = L.rooms.filter(R => R.kind === 'boss');
@@ -102,12 +107,23 @@ test('rooms hold what their kind promises, and things are complete', () => each(
   }
   for (const t of L.things) {
     assert.equal(t.used, false); const R = roomAt(L, t.x, t.y);
-    assert.ok(R ? R.kind === 'quiet' && !R.floor.props[[t.x - R.x, t.y - R.y]] : cellAt(L, t.x, t.y) === '.', 'in a hall or a quiet room');
+    assert.ok(R ? R.kind === 'quiet' && !R.floor.props[[t.x - R.x, t.y - R.y]] : cellAt(L, t.x, t.y) === (t.k === 'secret' ? '#' : '.'), 'in a hall or a quiet room');
     if (t.k === 'chest') assert.ok(t.gold > 0 && t.potions >= 0); if (t.k === 'trap') assert.ok(t.hidden && t.dmg > 0 && t.dmg < 14);
     if (t.k === 'event') assert.ok(!EVENTS[t.event].area || EVENTS[t.event].area === areaOf(d));
     if (t.k === 'note') assert.ok(NOTES[t.note]); }
   assert.ok(L.things.some(t => t.k === 'chest') && L.things.some(t => t.k === 'event') && L.things.some(t => t.k === 'note'));
 }));
+
+test('nearly every level has a hidden door, and only a locked chest behind it', () => {
+  let doors = 0, locked = 0, without = 0; each(L => {
+    const H = L.things.filter(t => t.k === 'secret'), B = L.things.filter(t => t.behind); assert.ok(H.length <= 2); assert.equal(B.length, H.length); without += !H.length;
+    for (const t of H) {
+      doors++; locked += !!t.lock; assert.ok(t.hidden && !t.found); assert.equal(Math.abs(t.x - t.out[0]) + Math.abs(t.y - t.out[1]), 1); assert.equal(cellAt(L, ...t.out), '.');
+      assert.equal(cellAt(L, 2 * t.x - t.out[0], 2 * t.y - t.out[1]), '.', 'the chamber'); const q = B.filter(b => b.behind === t.id); assert.equal(q.length, 1); assert.ok(q[0].k === 'chest' && q[0].lock && q[0].gold > 0);
+    }
+  });
+  assert.ok(without < all.length * .05, without + ' levels without one'); assert.ok(locked / doors > .3 && locked / doors < .5, 'locked ' + locked / doors);
+});
 
 test('no event, note or find comes twice in one game', () => {
   for (let g = 0; g < GAMES; g++) {

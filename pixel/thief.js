@@ -1,5 +1,6 @@
 // What a thief does in the halls, as steps of a saved game: looking for hidden things, disarming traps and working on locks. No drawing.
-import { dice, mend } from './saga.js';
+import { dice, mend, give } from './saga.js';
+import { GEAR } from './rules.js';
 import { isA } from './classes.js';
 import { natural20 } from './market.js';
 import { noticeOf, feelOf, disarmOf, tryLock, ROLLS } from './locks.js';
@@ -21,10 +22,14 @@ export function search(S, ids) {
   for (const t of seeks(S, ids.map(id => thing(S, id)).filter(Boolean))) {
     if (m.level > (t.by || 0)) { t.by = m.level; t.sought = 0; }
     t.sought++; if (dice(S) * 100 >= noticeOf(m.level)) continue;
-    t.found = true; S.talk = { found: t.id, who: m.id }; S.stage = 'found'; return true;
+    t.found = true; if (t.k === 'secret') reveal(S.levels[S.depth], t); S.talk = { found: t.id, who: m.id }; S.stage = 'found'; return true;
   }
   return true;
 }
+/** A hidden door becomes one that anybody can see. Until then it is rock like the rest, so that neither the picture nor the map can give it away. */
+function reveal(L, t) { L.cells[t.y] = L.cells[t.y].slice(0, t.x) + '+' + L.cells[t.y].slice(t.x + 1); L.rev = (L.rev || 0) + 1; L.seen[t.x + ',' + t.y] = 1; if (!t.lock) t.used = true; }
+/** From the screen of a door that was found to its lock. */
+export function toLock(S) { const t = subject(S); if (S.stage !== 'found' || !t?.lock || t.used) return false; S.talk = { lock: t.id }; S.stage = 'lock'; return true; }
 /** Closes the screen. Whatever was left alone stays where it is. */
 export function leaveIt(S) { S.talk = null; S.stage = 'walk'; return true; }
 
@@ -39,22 +44,26 @@ export function disarm(S) {
 
 /** Whoever has their hands on a lock with a needle in it is hurt once. */
 function prick(S, lock, m) { const n = lock.trap; if (!n) return ''; lock.trap = 0; mend(m, -n); return ` A needle springs out of it, and ${m.name} loses ${n} hit points.`; }
-/** Hands out what is in a chest. One that was forced has lost half of its gold and every potion. */
+/** Hands out what is in a chest. One that was forced has lost half of its gold and every potion. A find is never lost. */
 function empty(S, t, forced) {
   const g = forced ? Math.ceil((t.gold || 0) / 2) : t.gold || 0, p = forced ? 0 : t.potions || 0; S.gold += g; S.potions += p;
-  return `${g} gold pieces${p ? ` and ${p > 1 ? p + ' healing potions' : 'a healing potion'}` : ''}`;
+  const L = [`${g} gold pieces`, p && (p > 1 ? p + ' healing potions' : 'a healing potion')].filter(Boolean), k = S.party.some(m => m.finds.includes(t.find)) || S.bag.includes(t.find) ? null : t.find; if (!k) return L.join(' and ');
+  const m = give(S, k); return `${[...L, GEAR[k].n].join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${m ? `${m.name} puts on what was found` : 'What was found goes into the bag'}`;
 }
 /** Tries these numbers on the lock. */
 export function pick(S, guess) {
   const t = subject(S), m = thiefOf(S), lock = t?.lock; if (S.stage !== 'lock' || !lock || t.used || !m) return false;
   const how = tryLock(lock, guess, feelOf(m.level), () => dice(S)); if (!how) return false; S.talk.note = '';
-  if (how === 'open') { t.used = true; Object.assign(S.talk, { ok: true, said: `The lock opens. The chest holds ${empty(S, t)}.` }); }
+  if (how === 'open') { t.used = true; Object.assign(S.talk, { ok: true, said: `The lock opens. ${t.k === 'chest' ? `The chest holds ${empty(S, t)}.` : 'Behind the door it smells of dust and old wax.'}` }); }
   if (how === 'jam') S.talk.note = `The lock has jammed. No pick will open it now.${prick(S, lock, m)}`;
   return true;
 }
-/** Breaks a lock open. Anybody can, and it always works, but it does no good to what is behind it. */
+/** What a door does to the shoulder of whoever breaks it in. */
+export const bruise = S => 3 + S.depth;
+/** Breaks a lock open. Anybody can, and it always works, but a chest loses some of what is in it, and a door hurts. */
 export function force(S) {
   const t = subject(S), m = strongest(S); if (S.stage !== 'lock' || !t?.lock || t.used) return false; t.used = true;
+  if (t.k === 'secret') { const pain = prick(S, t.lock, m), n = bruise(S); mend(m, -n); Object.assign(S.talk, { who: m.id, ok: true, said: `${m.name} breaks the door in, and loses ${n} hit points doing it.${pain}` }); return true; }
   const broken = t.potions ? ' The potions are broken, and half' : ' Half', hurt = prick(S, t.lock, m);
   Object.assign(S.talk, { who: m.id, ok: !hurt, said: `${m.name} breaks the lid.${hurt}${broken} of the gold is lost between the stones. That leaves ${empty(S, t, true)}.` }); return true;
 }

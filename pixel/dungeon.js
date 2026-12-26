@@ -1,6 +1,7 @@
 // The halls under the abbey: the plan of each level, the floor of each room, and who waits where. Plain data and no drawing.
 import * as Foes from './foes.js';
 import { GW, GH, GEAR, rng } from './rules.js';
+import { makeLock } from './locks.js';
 
 const N4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], N8 = [...N4, [1, 1], [1, -1], [-1, 1], [-1, -1]], SIDE = 'eswn';
 const inRoom = (x, y) => x >= 0 && y >= 0 && x < GW && y < GH, far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -622,6 +623,24 @@ function prune(b) {
   }
 }
 
+/**
+ * Digs one or two small chambers beside the halls, each behind a door that nobody can see. The door is still rock when the level is made, and nothing
+ * but treasure lies behind it, so a party that never finds it misses nothing it needs. Each chamber is a zone of its own, which keeps every other hall
+ * away from it. `r` are dice of their own, so that the rest of the level does not depend on where a chamber finds room.
+ */
+function conceal(b, r) {
+  const int = intOf(r), halls = b.cells(), xs = [...halls.map(p => p[0]), ...b.rooms.flatMap(R => [R.x, R.x + b.w - 1])], ys = [...halls.map(p => p[1]), ...b.rooms.flatMap(R => [R.y, R.y + b.h - 1])];
+  // Inside the rock that the level has anyway, or it could grow too large to be saved.
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  for (let left = 1 + int(2), z = 15, t = 0; left && t < 600; t++) {
+    const [x, y] = halls[int(halls.length)], [dx, dy] = N4[int(4)], X = x + dx, Y = y + dy, wide = 2 + int(2), deep = 2 + int(2), slip = int(wide), room = [];
+    for (let i = 0; i < wide; i++) for (let j = 1; j <= deep; j++) room.push([X + dx * j + dy * (i - slip), Y + dy * j + dx * (i - slip)]);
+    if (b.taken(x, y, 1) || b.nearDoor(x, y, 1) || b.shut[b.i(X, Y)] || [[X, Y], [X + dy, Y + dx], [X - dy, Y - dx]].some(p => b.zone(...p) >= 0)) continue;
+    if (!room.every(p => p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1 && b.can(...p, z))) continue;
+    for (const p of room) b.dig(...p, z); b.mark('secret', X, Y, { next: [x, y] }); b.mark('hoard', ...room[deep * int(wide) + deep - 1]); z--; left--;
+  }
+}
+
 /** The level as rows of text, turned and mirrored by chance, with only as much rock round it as it needs. */
 function frame(b) {
   const int = b.int, all = b.cells(), xs = [...all.map(p => p[0]), ...b.rooms.flatMap(R => [R.x - 1, R.x + b.w])];
@@ -665,7 +684,7 @@ export function makeLevel(seed, depth, {
     if (t === 400) plan = LEVEL_PLANS[int(LEVEL_PLANS.length)]; if (t > 3000) throw new Error('No level could be dug for ' + seed + '/' + depth);
     try {
       const { b, end } = carve(r, plan, depth, want), tales = deal(events, seed, depth, EVENTS_AT), papers = deal(notes, seed, depth, NOTES_AT);
-      furnish(b, end, depth, tales, papers); prune(b); dug = { ...frame(b), last: b.last.n, end, tales };
+      furnish(b, end, depth, tales, papers); prune(b); conceal(b, rng(mixed(seed, 200 + depth))); dug = { ...frame(b), last: b.last.n, end, tales };
       if (Math.max(dug.w, dug.h) > 72) dug = null;
     } catch (e) { if (!(e instanceof Stuck)) throw e; }
   }
@@ -694,7 +713,7 @@ export function makeLevel(seed, depth, {
   });
   const things = [], add = (k, x, y, o = {}) => things.push({ id: 't' + (things.length + 1), k, x, y, used: false, ...o });
   const gold = () => 12 + depth * 6 + int(16), chest = () => ({ gold: gold(), potions: r() < .4 ? 1 : 0 });
-  let start = null; for (const m of dug.marks) {
+  let start = null; for (const m of dug.marks.filter(q => !['secret', 'hoard'].includes(q.k))) {
     if (m.k === 'up') { const [nx, ny] = m.next; start = { x: nx, y: ny, a: Math.atan2(ny - m.y, nx - m.x) }; }
     const more = { chest, event: () => ({ event: m.id }), note: () => ({ note: m.id }), trap: () => ({ hidden: true, dmg: 3 + depth + int(4) }) }[m.k];
     add(m.k, m.x, m.y, more?.());
@@ -708,6 +727,11 @@ export function makeLevel(seed, depth, {
     const camp = things.some(t => t.k === 'camp');
     if (L[0]) add(camp ? 'chest' : 'camp', R.x + L[0][0], R.y + L[0][1], camp ? chest() : {}); const p = L.find(q => far(q, L[0]) > 2.5);
     if (p && !camp) add('chest', R.x + p[0], R.y + p[1], chest());
+  }
+  const q = rng(mixed(seed, 300 + depth)); let door = null;
+  for (const m of dug.marks) {
+    if (m.k === 'secret') { add('secret', m.x, m.y, { hidden: true, out: m.next, ...(q() < .4 ? { lock: makeLock(q, area, depth) } : {}) }); door = things.at(-1).id; }
+    if (m.k === 'hoard') add('chest', m.x, m.y, { behind: door, gold: 20 + depth * 8 + Math.floor(q() * 20), potions: 1, lock: makeLock(q, area, depth) });
   }
   return { depth, area, name, plan, w, h, cells, start, rooms: floors, things, seen: {} };
 }
@@ -756,6 +780,6 @@ export function mapOf(level) {
     M[R.y + y][R.x + x] = LOOK[R.floor.props[[x, y]]] || { 0: ' ', 8: '-', 16: '=' }[R.floor.h[y][x]];
   }
   for (const R of level.rooms) M[R.y + (R.floor.props['1,1'] ? 2 : 1)][R.x + 1] = R.id.slice(1);
-  for (const t of level.things) M[t.y][t.x] = { up: '<', down: '>', chest: '$', note: '?', event: '!', camp: '*', trap: '^' }[t.k];
+  for (const t of level.things) M[t.y][t.x] = { up: '<', down: '>', chest: '$', note: '?', event: '!', camp: '*', trap: '^', secret: '%' }[t.k];
   M[level.start.y][level.start.x] = '@'; return M.map(L => L.join('')).join('\n');
 }

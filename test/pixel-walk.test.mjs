@@ -134,9 +134,11 @@ test('dragging looks round, and a tap walks there', () => {
   assert.equal(K.walkPointer('down', 200, 240), false, 'the row of the party is not part of the halls');
 });
 
+/** The level with every hidden door found and open. */
+const unhide = L => { for (const t of L.things) if (t.k === 'secret') { t.found = t.used = true; L.cells[t.y] = L.cells[t.y].slice(0, t.x) + '+' + L.cells[t.y].slice(t.x + 1); } return L; };
 test('things to find never shut a hall, in any generated level', () => {
   for (let s = 0; s < 6; s++) for (let d = 1; d <= 6; d++) {
-    const L = makeLevel(base + s, d), D = K.dress(L); for (const o of D.doors) o.open = 1;
+    const L = unhide(makeLevel(base + s, d)), D = K.dress(L); for (const o of D.doors) o.open = 1;
     assert.equal(D.spots.length, L.things.length);
     for (const S of D.spots.filter(q => q.t.k === 'down' || q.t.k === 'up')) assert.ok(S.deep !== undefined, 'stairs have a wall to be cut into');
     // Walks the whole way on foot, from the start to every thing.

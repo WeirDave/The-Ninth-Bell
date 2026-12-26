@@ -86,8 +86,9 @@ export function usable(S) { return Object.keys(GEAR).filter(k => !owned(S, k) &&
 export const canWear = (m, k) => fits(k, m) && !m.finds.some(g => placeOf(g) === placeOf(k));
 /** Puts a find on somebody. Whatever was in its place goes into the bag. */
 export function wear(S, k, m) { const old = m.finds.filter(q => placeOf(q) === placeOf(k)); m.finds = [...m.finds.filter(q => !old.includes(q)), k]; S.bag.push(...old); }
-/** The vaults promise something that this party can use. */
-function giveFinds(S, L) { const pool = usable(S); for (const r of L.rooms) if (r.kind === 'vault') r.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null; }
+/** The vaults promise something that this party can use, and so do some of the chests behind hidden doors. */
+function giveFinds(S, L) { const pool = usable(S); for (const r of L.rooms) if (r.kind === 'vault') r.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null;
+  for (const t of L.things) if (t.behind && dice(S) < .5) t.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null; }
 export function descend(S, d, from = 'up') {
   const L = levelAt(S, d); for (const m of S.party) m.trod = 1; S.depth = d; S.deepest = Math.max(S.deepest, d); S.stage = 'walk'; if (from === 'up') S.pos = { ...L.start };
   else { const t = L.things.find(q => q.k === 'down') || L.start; S.pos = { ...beside(L, t) }; }
@@ -107,7 +108,8 @@ export function meet(S, id, byHand = false) {
   if (t.k === 'up') return S.depth === 1 ? toTown(S) : descend(S, S.depth - 1, 'down'); if (t.k === 'down') return S.depth < DEEPEST && descend(S, S.depth + 1);
   if (t.k === 'event') return speak(S, t.event, t.id);
   if (t.k === 'camp') { if (t.used) return false; S.talk = { thing: t.id }; S.stage = 'camp'; return true; }
-  if (t.k === 'chest' && t.lock) { S.talk = { lock: t.id }; S.stage = 'lock'; return true; }
+  if (t.k === 'secret' && !(t.found && t.lock)) return false;
+  if (t.lock) { S.talk = { lock: t.id }; S.stage = 'lock'; return true; }
   if (t.k === 'trap' && byHand) { if (!t.found) return false; S.talk = { found: t.id }; S.stage = 'found'; return true; }
   t.used = true;
   if (t.k === 'chest') {
