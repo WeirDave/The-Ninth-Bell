@@ -43,6 +43,7 @@ export const ABIL = {
   // Everybody
   potion: { n: 'Healing Potion', t: 'ally', range: 1.5, d: 'Heal yourself or someone beside you for 2d4+6. It gets the fallen up.' },
   ready: { n: 'Ready', t: 'self', d: 'Wait, and attack the first enemy that moves into reach.' },
+  kick: { n: 'Kick the Barrel', t: 'kick', d: 'Roll a barrel away in a straight line. It bursts against whatever is in its way.' },
   seal: { n: 'Break the Seal', t: 'seal', d: 'Strike the bell. Three strikes break the seal, and no more of the dead rise. Then whoever is left must fall.' },
 };
 // The weapons that people can choose. Each is an action with the name of the weapon, and the four above are among them.
@@ -86,7 +87,7 @@ export const written = ([n, s, p]) => `${n}d${s}${p > 0 ? '+' + p : p < 0 ? p : 
 /** The name of an action. Without a shield, a Shield Bash is only a shove. */
 export const nameOf = (u, ab) => ab === 'bash' && u.arms && (isA(u, 'mage', 'thief') || armed(u.arms.lead).both || armed(u.arms.lead).range) ? 'Shove' : ABIL[ab].n;
 /** What a barrel is for, and which of these people could light it, the first by preference. Without this, it looks like something that is only in the way. */
-export const aboutBarrel = L => { const u = L.find(h => !h.down && h.bar.includes('ember')); return `Fire makes it explode and burns everybody beside it.${u ? ` ${u.name} can light it with ${nameOf(u, 'ember')}.` : ''}`; };
+export const aboutBarrel = L => { const u = L.find(h => !h.down && h.bar.includes('ember')); return `A kick rolls it away from whoever kicks it, until it bursts and leaves oil. Fire makes it explode.${u ? ` ${u.name} can light it with ${nameOf(u, 'ember')}.` : ''}`; };
 /** The words for an action, as whoever is using it has learned it, with the harm that it does in their hands. */
 export function about(u, ab) {
   const own = (u.tal || []).map(t => TALENTS[t].says).filter(Boolean), W = weaponIn(u, ab), D = ABIL[ab].d.includes('{dmg}') || own.length ? diceOf(u, ab) : null;
@@ -260,6 +261,12 @@ export class Fight {
     const burst = L => { F.tiles = L; for (const [i, j] of L) { const q = this.at(i, j); if (q && !q.down && !(q.side === u.side && this.knows(u, 'sculpt'))) F.hits.push({ id: q.id, p: 100 - this.save(q, u), lo: 5, hi: 30, avg: 17, ally: q.side === u.side }); } };
     if (A.t === 'self') { F.ok = true; if (ab === 'turn') for (const f of this.foes) if (f.undead && far(f, me) <= 4.3) F.hits.push({ id: f.id, p: f.turn }); if (ab === 'turn') F.tiles = this.area(me, 4.3); if (ab === 'challenge') F.tiles = this.area(me, 5.3); if (ab === 'whirl') { F.tiles = this.area(me, 1.5); for (const f of this.reachable(me)) F.hits.push({ ...swing(f), p: this.odds(u, f, ab, { from: me }).p }); if (!F.hits.length) { F.ok = false; F.why = 'Nobody within reach'; } } if (ab === 'miracle' && this.heroes.every(h => h.hp >= h.max)) { F.ok = false; F.why = 'Nobody is hurt'; } return F; }
     if (A.t === 'seal') { if (this.props[[x, y]] !== 'bell') return no(''); if (this.goal !== 'seal') return no('The Prior holds it'); if (!this.seal) return no('The seal is broken'); if (cheb(me, c) > 1 || Math.abs(this.h[me.y][me.x] - 16) > 8) return no('Stand beside it'); F.ok = true; return F; }
+    if (A.t === 'kick') {
+      if (this.props[[x, y]] !== 'barrel') return no('Pick a barrel'); if (cheb(me, c) > 1 || Math.abs(this.h[me.y][me.x] - this.h[y][x]) > 8) return no('Stand beside it'); const K = this.rolling(u, me, c); if (!K) return no('No space to roll');
+      Object.assign(F, { ok: true, roll: K.path, struck: K.struck?.id, fiery: K.fire, tiles: K.tiles });
+      for (const [i, j] of K.tiles) { const q = this.at(i, j); if (!q || q.down || q === u) continue; const ally = q.side === u.side; F.hits.push(K.fire ? { id: q.id, p: 100 - q.sv, lo: 3, hi: 18, avg: 10, ally } : q === K.struck ? { id: q.id, p: 100, lo: 3, hi: 8, ally } : { id: q.id, p: 100 - q.sv, ally }); }
+      F.hits.sort((a, b) => (b.id === F.struck) - (a.id === F.struck)); return F;
+    }
     if (A.melee) { if (!t || t.side === u.side) return no('Pick an enemy'); if (!this.within(me, t, reachOf(u, ab))) return no('Too far away'); const o = this.odds(u, t, ab, { from: me }), k = this.stab(u, t, o.flank, ab); F.ok = true; F.notes = o.notes; F.hits.push({ ...swing(t, k), p: o.p, k }); return F; }
     if (far(me, c) > rangeOf(u, ab) + .3) return no('Out of range'); if (!this.sees(me, c)) return no('Cannot see it');
     if (A.t === 'enemy' || A.t === 'burn') {
@@ -270,6 +277,25 @@ export class Fight {
     if (A.t === 'line') { const L = this.ray(me, c); if (!L.length) return no('Pick a direction'); burst(L); F.ok = true; return F; }
     if (A.t === 'tile') { if (this.props[[x, y]] === 'pillar') return no('Blocked'); if (ab === 'volley' || ab === 'light') { F.tiles = this.area(c, A.rad); for (const p of F.tiles) { const q = this.at(...p); if (q && q.side !== u.side) F.hits.push(ab === 'light' ? { id: q.id, p: 100 - this.save(q, u), lo: 5, hi: 30, avg: 17 } : { ...swing(q), p: this.odds(u, q, ab, { from: me }).p }); } if (!F.hits.length) return no('No enemies there'); } else if (A.rad > 2) burst(this.area(c, A.rad)); else { F.tiles = this.area(c, A.rad); for (const [i, j] of F.tiles) { const q = this.at(i, j); if (q && !q.down && (ab !== 'sleep' || (q.side === 'foe' && !q.undead))) F.hits.push({ id: q.id, p: ab === 'web' ? 100 : ab === 'sleep' ? 100 : 100 - q.sv, ally: q.side === u.side }); } } F.ok = true; return F; }
     return no('?');
+  }
+  /**
+   * Where a barrel at `c` goes when `u` kicks it from `me`, or null if it cannot move at all. It rolls on over drops but not up a step. `struck` is whoever stops it,
+   * and `tiles` is what the oil covers: the square where it bursts and the four beside it, but nothing higher up. A burning square on the way sets it off there.
+   */
+  rolling(u, me, c) {
+    const dx = c.x - me.x, dy = c.y - me.y, path = [[c.x, c.y]]; let [x, y] = path[0], struck = null; if (!dx && !dy) return null;
+    for (;;) {
+      const X = x + dx, Y = y + dy; if (!inside(X, Y) || this.props[[X, Y]] || this.h[Y][X] > this.h[y][x]) break;
+      const q = this.at(X, Y); if (q && q !== u) { struck = q; break; }
+      x = X; y = Y; path.push([x, y]); if (this.surf[[x, y]]?.k === 'fire') return { path, struck: null, fire: true, tiles: this.area({ x, y }, 1.5) };
+    }
+    if (path.length < 2 && !struck) return null; const o = struck || { x, y };
+    return { path, struck, fire: false, tiles: this.area(o, 1).filter(([i, j]) => (!this.props[[i, j]] || (i === c.x && j === c.y)) && this.h[j][i] <= this.h[o.y][o.x]) };
+  }
+  /** Lays grease or a web, and lights it if there is fire beside it. */
+  soak(L, k) {
+    for (const p of L) if (!this.props[p] && this.surf[p]?.k !== 'fire') this.surf[p] = { k, t: 5 }; this.emit('surf'); for (const p of L) { const q = this.at(...p); if (q && !q.down) this.touch(q); }
+    if (L.some(([i, j]) => N8.some(([a, b]) => this.surf[[i + a, j + b]]?.k === 'fire'))) this.ignite(L);
   }
   // ---- harm ----
   hurt(t, n, kind = 'hit') {
@@ -335,7 +361,7 @@ export class Fight {
   // ---- orders from the player ----
   move(u, x, y) { if (this.side !== 'hero' || this.over || u.down || u.held || u.stuck) return false; const R = this.reach(u); if (!R.ok(x, y) || (x === u.x && y === u.y)) return false; u.passed = false; this.walk(u, R.path(x, y)); u.left = Math.max(0, u.left); return true; }
   /** The best square from which `u` can strike `t` this turn. */
-  approach(u, t, ab) { if (u.stuck) return null; const R = this.reach(u); let b = null, bs = -1e9; for (const k of Object.keys(R.D)) { const [x, y] = k.split(',').map(Number); if (!R.ok(x, y)) continue; const F = this.forecast(u, ab, t.x, t.y, { x, y }); if (!F.ok) continue; const s = (F.hits[0]?.p || 0) * (F.hits[0]?.k || 1) - R.D[k] * 1.5 - (this.surf[k] ? 60 : 0); if (s > bs) { bs = s; b = { x, y, F, path: R.path(x, y) }; } } return b; }
+  approach(u, t, ab) { if (u.stuck) return null; const R = this.reach(u); let b = null, bs = -1e9; for (const k of Object.keys(R.D)) { const [x, y] = k.split(',').map(Number); if (!R.ok(x, y)) continue; const F = this.forecast(u, ab, t.x, t.y, { x, y }); if (!F.ok) continue; const s = (ab === 'kick' ? F.hits.reduce((n, h) => n + (h.lo ? 60 : h.p * .4) * (h.ally ? -2 : 1), 0) : (F.hits[0]?.p || 0) * (F.hits[0]?.k || 1)) - R.D[k] * 1.5 - (this.surf[k] ? 60 : 0); if (s > bs) { bs = s; b = { x, y, F, path: R.path(x, y) }; } } return b; }
   use(u, ab, x = u.x, y = u.y) {
     if (this.side !== 'hero' || this.over) return false; const F = this.forecast(u, ab, x, y); if (!F.ok) return false; u.passed = false; const A = ABIL[ab], t = this.at(x, y), say = (q, s, c = 'good') => this.emit('txt', { t: q.id, s, c });
     const free = A.sp && this.knows(u, 'twin') && !u.twin; if (free) u.twin = 1; else if (u.uses[ab]) u.uses[ab]--; if (A.cd) u.cd[ab] = A.cd; u.acted = true; const own = !!armed(ab); if (!own && !['dagger', 'ember', 'hide', 'pin', 'volley', 'mark'].includes(ab)) u.hidden = 0;
@@ -363,7 +389,11 @@ export class Fight {
     else if (ab === 'fireball') { this.emit('shot', { u: u.id, to: [x, y], hit: 1, kind: 'fireball' }); this.emit('boom', { x, y, rad: A.rad }); this.blast(F.tiles, u); this.ignite(F.tiles); }
     else if (ab === 'bolt') { this.emit('zap', { u: u.id, tiles: F.tiles }); this.blast(F.tiles, u); this.ignite(F.tiles); }
     else if (ab === 'sleep') { this.emit('shot', { u: u.id, to: [x, y], hit: 1, kind: 'dust' }); for (const h of F.hits) { const f = this.unit(h.id); f.asleep = 3; say(f, 'Asleep'); } }
-    else if (ab === 'grease' || ab === 'web') { this.emit('shot', { u: u.id, to: [x, y], hit: 1, kind: ab }); for (const p of F.tiles) if (!this.props[p] && this.surf[p]?.k !== 'fire') this.surf[p] = { k: ab, t: 5 }; this.emit('surf'); for (const p of F.tiles) { const q = this.at(...p); if (q && !q.down) this.touch(q); } const hot = F.tiles.some(([i, j]) => N8.some(([a, b]) => this.surf[[i + a, j + b]]?.k === 'fire')); if (hot) this.ignite(F.tiles); }
+    else if (ab === 'grease' || ab === 'web') { this.emit('shot', { u: u.id, to: [x, y], hit: 1, kind: ab }); this.soak(F.tiles, ab); }
+    else if (ab === 'kick') {
+      const [i, j] = F.roll.at(-1), s = F.struck && this.unit(F.struck); this.emit('melee', { u: u.id, to: [x, y], hit: 1 }); delete this.props[[x, y]]; this.emit('roll', { path: F.roll, into: s ? [s.x, s.y] : null });
+      if (F.fiery) { this.props[[i, j]] = 'barrel'; this.explode(i, j); } else { this.emit('crash', { x: s ? s.x : i, y: s ? s.y : j }); if (s) this.hurt(s, this.roll(1, 6, 2)); if (!this.over) this.soak(F.tiles, 'grease'); }
+    }
     else if (ab === 'ready') { u.ready = 1; say(u, 'Ready'); }
     else if (ab === 'seal') { this.seal--; this.emit('seal', { u: u.id }); if (this.settled) { this.over = 'won'; this.emit('won'); } else if (!this.seal) this.emit('banner', { s: 'No more will rise. Finish those who are left.', c: 'good' }); }
     if (!this.over && this.goal === 'seal' && !this.foes.length && !this.quiet) { this.quiet = true; this.emit('banner', { s: 'The crypt is still. Break the seal.', c: 'good' }); }

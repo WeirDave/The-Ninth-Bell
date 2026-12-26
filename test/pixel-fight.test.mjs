@@ -1,6 +1,6 @@
 // Fights and whole runs. The rules draw nothing, so everything can be played here.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { play as autoplay } from './pixel-bot.mjs'; import { Fight, ABIL, aboutBarrel, SPELLBOOK, GEAR, basicOf } from '../pixel/rules.js'; import * as Run from '../pixel/run.js'; import { TREE, TALENTS, CLASS, whose, cost, before } from '../pixel/talents.js'; import { ICON } from '../pixel/art.js';
+import { play as autoplay, check } from './pixel-bot.mjs'; import { Fight, ABIL, aboutBarrel, SPELLBOOK, GEAR, GW, basicOf } from '../pixel/rules.js'; import * as Run from '../pixel/run.js'; import { TREE, TALENTS, CLASS, whose, cost, before } from '../pixel/talents.js'; import { ICON } from '../pixel/art.js';
 const base = +(process.env.SEED || 1) * 1000;
 
 /** An empty floor with exactly these people on it. */
@@ -105,3 +105,31 @@ test('a lost fight can be tried again unless the run is grim, and a broken save 
   const R = Run.newRun(3); Run.go(R, Run.ways(R)[0]); const hp = { ...R.hp }; Run.lose(R); assert.ok(Run.again(R)); assert.equal(R.stage, 'prep'); assert.deepEqual(R.hp, hp); const G = Run.newRun(3, true); Run.go(G, Run.ways(G)[0]); Run.lose(G); assert.ok(!Run.again(G)); assert.equal(Run.load('{'), null); assert.equal(Run.load('{"v":9}'), null); assert.equal(Run.load(null), null);
 });
 test('every choice met on the way does something and can be read', () => { for (const [id, T] of Object.entries(Run.TALES)) T.o.forEach((o, i) => { for (const luck of [0, 1]) { const R = Run.newRun(5); R.stage = 'event'; R.tale = { id, said: null }; R.gold = 100; R.s = luck ? 77 : 1234; assert.ok(Run.choose(R, i), `${id} ${i}`); assert.ok(R.tale.said.length > 20 && !R.tale.said.includes('undefined')); } }); });
+/** A floor with a barrel at (3, 5) and Brannoc on its left. */
+const cask = (...foes) => { const [f, H, ...L] = floor(...foes); f.props['3,5'] = 'barrel'; H.brannoc.x = 2; H.brannoc.y = 5; return [f, H, ...L]; };
+test('anybody can kick a barrel into somebody, who is hurt and stands in oil', () => {
+  for (const k of ['brannoc', 'corvin', 'wren', 'isaude']) {
+    const [f, H, a] = cask(['guard', 6, 5]); H.brannoc.x = 0; H[k].x = 2; H[k].y = 5; const F = f.forecast(H[k], 'kick', 3, 5); assert.ok(F.ok, k); assert.deepEqual(F.roll.at(-1), [5, 5]); assert.equal(F.struck, a.id);
+    const was = a.hp; assert.ok(f.use(H[k], 'kick', 3, 5)); assert.ok(H[k].acted); assert.ok(was - a.hp >= 3 && was - a.hp <= 8, 'as was foretold'); assert.ok(!f.props['3,5']); assert.equal(f.surf['6,5'].k, 'grease'); assert.equal(Object.keys(f.surf).length, 5);
+  }
+});
+test('a barrel rolls to the wall or to the foot of a step, and over a drop', () => {
+  const [f, H] = cask(['guard', 0, 9]); assert.deepEqual(f.forecast(H.brannoc, 'kick', 3, 5).roll.at(-1), [GW - 1, 5]);
+  f.h[5][7] = 8; assert.deepEqual(f.forecast(H.brannoc, 'kick', 3, 5).roll.at(-1), [6, 5]); assert.ok(!f.forecast(H.brannoc, 'kick', 3, 5).tiles.some(p => p.join() === '7,5'), 'oil does not run uphill');
+  f.h[5][7] = 0; f.h[5][2] = f.h[5][3] = f.h[5][4] = 16; assert.deepEqual(f.forecast(H.brannoc, 'kick', 3, 5).roll.at(-1), [GW - 1, 5]);
+});
+test('a barrel that is stuck or too far away cannot be kicked', () => {
+  const [f, H] = cask(['guard', 0, 9]); f.props['4,5'] = 'pillar'; assert.equal(f.forecast(H.brannoc, 'kick', 3, 5).why, 'No space to roll'); assert.ok(!f.use(H.brannoc, 'kick', 3, 5)); assert.ok(!H.brannoc.acted);
+  assert.equal(f.forecast(H.corvin, 'kick', 3, 5).why, 'Stand beside it');
+});
+test('a barrel kicked into fire explodes there, and oil beside fire burns', () => {
+  const [f, H, a] = cask(['guard', 7, 6]); f.surf['6,5'] = { k: 'fire', t: 3 }; const F = f.forecast(H.brannoc, 'kick', 3, 5), was = a.hp; assert.ok(F.fiery); assert.ok(F.hits.some(h => h.id === a.id)); f.use(H.brannoc, 'kick', 3, 5); assert.ok(a.hp < was); assert.ok(!Object.values(f.props).includes('barrel'));
+  const [q, K] = cask(['guard', 6, 5]); q.surf['7,6'] = { k: 'fire', t: 3 }; q.use(K.brannoc, 'kick', 3, 5); assert.equal(q.surf['6,5'].k, 'fire');
+});
+test('a friend in the way is named before the kick', () => {
+  const [f, H] = cask(['guard', 0, 9]); H.wren.x = 6; H.wren.y = 5; assert.ok(f.forecast(H.brannoc, 'kick', 3, 5).hits.some(h => h.id === H.wren.id && h.ally));
+});
+test('every barrel of many rooms can be kicked from every side without breaking anything', () => {
+  let n = 0; for (let i = 0; i < 60; i++) { const start = new Fight({ seed: base + i }); for (const k in start.props) if (start.props[k] === 'barrel') { const [x, y] = k.split(',').map(Number); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]]) { const f = Fight.from(start.toJSON()), u = f.heroes[1]; if (!f.h[y + b] || f.h[y + b][x + a] === undefined || f.props[[x + a, y + b]] || f.at(x + a, y + b)) continue; u.x = x + a; u.y = y + b; if (f.use(u, 'kick', x, y)) n++; check(f); } } }
+  assert.ok(n > 200, String(n));
+});

@@ -46,3 +46,7 @@ test('whoever has ended the turn can be chosen again and act after all', () => {
 test('"Move" has its own place in front of every row of buttons', () => {
   for (let n = 4; n <= 12; n++) for (const b of barAt(n)) { assert.ok(b.x >= MOVE_AT.x + MOVE_AT.w && b.x + b.w <= 416, String(n)); assert.notEqual(b.key, MOVE_AT.key); assert.ok(b.w >= 21, 'wide enough for a picture'); }
 });
+test('a click on a barrel walks up to it and kicks it, and ends the turn like any action', async () => {
+  await begin(); B.F.props['3,4'] = 'barrel'; await pick('wren'); const w = who('wren'); w.y = 4; for (const h of B.F.heroes) if (h !== w && h.y === 4) h.y = 8; await frame(2);
+  await tile(3, 4); assert.ok(!B.F.props['3,4'], 'the barrel is gone'); assert.ok(who('wren').acted); assert.ok(Object.values(B.F.surf).some(s => s.k === 'grease')); assert.equal(B.F.round, 1);
+});
