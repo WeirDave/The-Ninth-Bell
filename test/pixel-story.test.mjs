@@ -289,3 +289,21 @@ test('a boss is the way on: every conversation after the fight records it, whate
     assert.ok(L.length && L.every(o => o.fx?.flag === id), id); assert.ok(outs(BOSS[id].before).length, id);
   }
 });
+
+test('the little shoe is only taken by an answer that says so, and what is said about it later fits what is known', () => {
+  const T = EVENTS.shoe, go = (S, k, n) => { const o = optionsOf(T.nodes[k], S).find(q => n.test(q.n)); assert.ok(o?.live, `${k}: ${n}`); Saga.apply(S, o.fx); Saga.apply(S, o.ok?.fx); return o; };
+  for (const { at, o } of answers.filter(a => [a.o.fx, a.o.ok?.fx, a.o.bad?.fx].some(fx => fx?.flag === 'shoe'))) assert.match(o.n, /\b(take|takes)\b/i, at);
+  const S = Saga.newGame(base, makeMember({ name: 'Ash', cls: 'cleric', race: 'human', ab: rollFor('cleric', 'human', dice(base)).ab }));
+  const prayer = go(S, 'a', /prayer/); assert.ok(!S.flags.shoe && S.next.blessed === 1);
+  assert.ok(!optionsOf(T.nodes.a, S).some(o => /prayer/.test(o.n)), 'the same shoe blesses the party only once');
+  assert.ok(go(S, prayer.to, /^Leave/).later && !S.flags.shoe, 'the shoe can still be left, and taken later');
+  assert.ok(!optionsOf(TALK.perpetua.nodes.a, S).some(o => /shoe/.test(o.n)), 'there is no shoe to show');
+  assert.equal(go(S, prayer.to, /^Take/).to, 'b'); assert.ok(S.flags.shoe); assert.match(textOf(T.nodes.b, S), /takes the shoe.*Perpetua/);
+  assert.ok(optionsOf(TALK.perpetua.nodes.a, S).some(o => /shoe/.test(o.n)));
+  // Before the abbot has told of the girl, Perpetua cannot send anybody to her.
+  const W = TALK.perpetua.nodes, early = state({ flags: { shoe: 1, name: 1 } }), late = state({ flags: { shoe: 1, name: 1, corvane: 1 } });
+  assert.doesNotMatch(textOf(W.write, early), /the girl/); assert.match(textOf(W.write, late), /Tell it to the girl/);
+  for (const s of [early, late]) { const L = optionsOf(W.write, s); assert.equal(L.length, 1); assert.equal(L[0].ok.fx.flag, 'written'); }
+  // Halvard can be told with his slate alone, and then nobody has a shoe to put on her.
+  const end = f => endingPages(state({ flags: { end_home: 1, knew: 1, ...f } }))[0]; assert.doesNotMatch(end({}), /shoe/); assert.match(end({ shoe: 1 }), /shoe/);
+});

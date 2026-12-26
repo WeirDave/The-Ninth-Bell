@@ -300,6 +300,8 @@ export const TALK = {
       `Wipe your feet, please. Now, what is the question?`,
     ], nodes: {
     a: { t: [
+      // The shoe can be read long before anybody knows who is ringing the bell. Until then nobody may speak as if the girl could be met.
+      { if: { flag: 'written', not: 'corvane' }, t: `She has a name in the book now, and not a number. I keep wondering what became of her father. If you find any of Halvard Morrow's papers down there, I should like to hear about them.` },
       { if: { flag: 'written' }, t: `Her name is in the book. I have looked at it four times today, to be sure that it was still there. Go and use it, before she has to wait another night.` },
       { if: { flag: 'name' }, t: `You have found something. I taught children for fifty years, and I know the look of somebody who has the answer. Well? Do not make me guess.`,
         b: `I am still waiting for that answer. What was she called?` },
@@ -308,7 +310,7 @@ export const TALK = {
       { t: `Come in out of the cold, and mind the globe. Half of the countries on it are in the wrong place, but it is the only one we have.` }],
       o: [
         { n: 'She was called Ysolde Morrow.', to: 'write', if: { flag: 'name', not: 'written' } },
-        { n: 'Look at the letters in this little shoe.', to: 'shoe', if: { flag: 'shoe', not: 'name' }, fx: { flag: 'name' } },
+        { n: 'We found this shoe in the abbey. Look at the letters.', to: 'shoe', if: { flag: 'shoe', not: 'name' }, fx: { flag: 'name' } },
         { n: 'What do the old books say about a bell?', to: 'rec', if: { not: 'name' } },
         { n: 'What do the dead want from us?', to: 'want', if: { not: 'corvane' } },
         { n: 'How can we learn the child\'s name?', to: 'how', if: { flag: 'corvane', not: 'name' } },
@@ -322,11 +324,15 @@ export const TALK = {
     quest: { t: `If I knew that, my dear, I would go outside and answer it.`, o: [{ n: 'We will try to find out.', to: 'a' }] },
     how: { t: `Morrow must have written it somewhere. Look for his daybook on the fifth level, where he cast his bells. Look for anything of hers as well. A shoe, a toy, a spoon. Mothers mark things. Bring me a letter or two, and I will do the rest.`,
       o: [{ n: 'We will look for it.', to: 'a' }] },
-    shoe: { t: `Y and M, in very small stitches. Give me the christening book, no, the other one. Here. "Ysolde, daughter of Halvard Morrow, founder of bells, and of Agnes, who died of it." Oh, my dear. He lost both of them. And all this time we have been calling her Number 41.`,
-      o: [{ n: 'Then write that in the book instead.', to: 'write' }] },
-    write: { t: `She opens the burial book, strikes out a number that is three hundred years old, and writes the name above it in a steady hand. "There," she says. "Tell it to the girl. She will have been taught not to go with strangers. But somebody who knows your name is not quite a stranger."`,
-      o: [{ n: 'We will tell her.', to: null,
-        ok: { say: `She blots the page. "And do up her coat, if she has one," says Perpetua.`, fx: { flag: 'written', casts: 1 } } }] },
+    shoe: { t: `Y and M. Give me the christening book. "Ysolde, daughter of Halvard Morrow, founder of bells, and of Agnes, who died of it." And here is the burial book, nine years later. "Girl, about nine, drowned at the river gate. Number 41." Nobody asked who she was. Oh, my dear. He lost both of them.`,
+      o: [{ n: 'Then write her name in the burial book.', to: 'write' }] },
+    write: { t: [
+      { if: { not: 'corvane' }, t: `She opens the burial book, strikes out a number that is three hundred years old, and writes the name above it in a steady hand. "There," she says. "Remember it when you go back down. Her father was the bellfounder on that hill, and it is a bell that keeps us all awake. I do not think that is chance."` },
+      { t: `She opens the burial book, strikes out a number that is three hundred years old, and writes the name above it in a steady hand. "There," she says. "Tell it to the girl. She will have been taught not to go with strangers. But somebody who knows your name is not quite a stranger."` }],
+      o: [{ n: 'We will tell her.', to: null, if: { flag: 'corvane' },
+        ok: { say: `She blots the page. "And do up her coat, if she has one," says Perpetua.`, fx: { flag: 'written', casts: 1 } } },
+      { n: 'We will remember it.', to: null, if: { not: 'corvane' },
+        ok: { say: `She blots the page. "Ysolde Morrow," says Perpetua, to hear how it sounds.`, fx: { flag: 'written', casts: 1 } } }] },
   } },
 
   edda: { n: 'Edda Harrow', role: 'Gravedigger', who: 'edda', start: 'a',
@@ -498,10 +504,13 @@ export const EVENTS = {
     a: { t: `One niche in a wall of urns holds no urn. It holds a child's shoe, black with age, with a brass buckle that somebody has kept polished. A card beside it says, "Found at the river gate. Keep it safe for her father."`,
       o: [
         { n: 'Take the shoe along.', to: 'b', fx: { flag: 'shoe' } },
-        { n: '{who} feels under the lining', need: { cls: 'thief' }, ok: { say: `There are two letters stitched there, a Y and an M, and an old silver coin for luck. Perpetua Lisle at the schoolhouse might know whose letters they are. The party takes the shoe.`, fx: { flag: 'shoe', gold: 25 } } },
-        { n: '{who} says a prayer for the owner', need: { cls: 'cleric' }, ok: { say: `It is a short prayer, as nobody knows what name to put in it. The buckle grows warm. The party takes the shoe, and the next fight begins with Bless.`, fx: { flag: 'shoe', blessed: 1 } } },
+        { n: '{who} takes it, and feels under the lining', need: { cls: 'thief' }, ok: { say: `There are two letters stitched there, a Y and an M, and an old silver coin for luck. Perpetua Lisle at the schoolhouse might know whose letters they are. {who} wraps the shoe up, and the party takes it along.`, fx: { flag: 'shoe', gold: 25 } } },
+        { n: '{who} says a prayer for the owner', need: { cls: 'cleric' }, if: { not: 'prayed' }, to: 'c', fx: { flag: 'prayed', blessed: 1 } },
         { n: 'Leave it where it is.', to: null, later: 1 }] },
-    b: { t: `Two letters are stitched inside it, a Y and an M. Perpetua Lisle at the schoolhouse might know whose they are. Three hundred years of monks have dusted this shoe, and not one of them wrote down why.`,
+    // A prayer is not a decision about the shoe, so that is still asked afterwards.
+    c: { t: `It is a short prayer, as nobody knows what name to put in it. The buckle grows warm. The next fight begins with Bless. The shoe is still in its niche, and the card still says to keep it safe for her father.`,
+      o: [{ n: 'Take the shoe along.', to: 'b', fx: { flag: 'shoe' } }, { n: 'Leave it where it is.', to: null, later: 1 }] },
+    b: { t: `The party takes the shoe. Two letters are stitched inside it, a Y and an M. Perpetua Lisle at the schoolhouse might know whose they are. Three hundred years of monks have dusted this shoe, and not one of them wrote down why.`,
       o: [{ n: 'Wrap it up carefully.', to: null }] } } },
 
   tam: { n: 'The Straight Row', who: 'tam', area: 'undercroft', depth: 1, start: 'a', nodes: {
@@ -877,7 +886,8 @@ export const LINES = {
 // ---- the endings ----
 export const ENDINGS = {
   home: { n: 'Gone Home', if: { flag: 'end_home' }, pages: [
-    [{ if: { flag: 'knew' }, t: `Halvard Morrow does up the buckle of a small black shoe. Then he takes his daughter's hand, and the two of them walk out past the furnaces. She is telling him about the ice. He cannot hear a word of it. He nods in all the right places, because he has not taken his eyes off her face.` },
+    [{ if: { flag: 'knew', not: 'shoe' }, t: `Halvard Morrow takes his daughter's hand, and the two of them walk out past the furnaces. She is telling him about the ice. He cannot hear a word of it. He nods in all the right places, because he has not taken his eyes off her face.` },
+      { if: { flag: 'knew' }, t: `Halvard Morrow does up the buckle of a small black shoe. Then he takes his daughter's hand, and the two of them walk out past the furnaces. She is telling him about the ice. He cannot hear a word of it. He nods in all the right places, because he has not taken his eyes off her face.` },
       { t: `{hero} and the girl walk out past the furnaces, up through the bones, and past the long table. She has a great many questions. At the river gate it is just getting light. She says that she can see her house from here. Nobody else can see a house. When {hero} looks down, there is nobody there.` }],
     `Behind them, the news goes from one to the next, up every stair and along every street. The dead are not good at talking, but they can manage one word. "Found," they say. "She is found." A dead man on Odile Marrick's doorstep raises his hat, and turns, and goes back to bed.`,
     `By sunrise there is nobody left to bury. Every grave in Vessen has been filled in from the inside, and somebody has even smoothed the earth. The ninth bell hangs perfectly still. When Bastien Orr strikes it with his hammer, to see, it makes no sound at all.`,
