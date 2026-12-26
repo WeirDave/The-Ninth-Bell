@@ -1,5 +1,5 @@
 // The page about one person: who they are, and what they wear and carry. Opened with a click on a portrait.
-import { ABIL, GEAR, picOf, placeOf } from './rules.js';
+import { ABIL, GEAR, SAVES, saveOf, picOf, placeOf } from './rules.js';
 import { ABILITIES, ABILITY_NAME, ABILITY_USE, CLASSES } from './party.js';
 import { full, handles, called, calledWhole, fits, plusAt, numberOf, handsFull, hasShield, castsLeft, stockOf } from './saga.js';
 import { WEAPONS, weaponOf } from './weapons.js';
@@ -118,6 +118,7 @@ function drawChoices(G, S, m, tip) {
 /** What the line at the bottom says about the thing under the pointer: a name, what it does, a colour, and what a click would do. */
 function about(S, m, tip, fight) {
   const click = touch ? 'Tap' : 'Click';
+  if (tip?.number === 'sv') return ['Saves', `The chance to escape the worst: ${Object.keys(SAVES).map(k => `${SAVES[k].n.toLowerCase()} ${saveOf(full(m).sv, m.cls, k)}%`).join(', ')}.`];
   if (tip?.number) return [ABILITY_NAME[tip.number] || { hp: 'Hit points', ac: 'Armour class', hit: 'To hit', dmg: 'Damage', sv: 'Saves', mv: 'Moves' }[tip.number], (ABILITY_USE[tip.number] && `${ABILITY_USE[tip.number]}. Also ${ABILITY_NAME[tip.number]} checks with the die.`) || NUMBERS[tip.number]];
   if (tip?.thing) {
     const G = GEAR[tip.thing], no = Shop.whyGive(tip.thing, m), old = choosing !== null && at(m, SPOTS[choosing]).id;

@@ -1,5 +1,5 @@
 // The fight on the screen, the pointer and keys, and the clock. The rules are in rules.js; this file only plays back what they report.
-import { drawThrow, drawFirst, READ, FIRST } from './die.js';
+import { drawThrow, drawFirst, drawNerve, READ, FIRST } from './die.js';
 import { Fight, needOf, ABIL, about, basicOf, aboutBarrel, nameOf, rangeOf, shotsOf, GW, GH } from './rules.js';
 import * as Run from './run.js';
 import * as Saga from './saga.js';
@@ -25,7 +25,7 @@ let room = null; const hAt = (x, y) => { const X = clamp(Math.round(x), 0, GW - 
 
 // ---------- playback
 let F = null, V = {}, now = 0, busy = false, parts = [], floats = [], shots = [], auras = [], shake = 0, banner = null, snap = null, zap = null, tweens = [], fast = 1;
-/** The dice of attacks that can still be read, and the two that decided who moves first. */
+/** The dice of attacks and saves that can still be read, and the two that wait to be read: who moves first, or whether the enemies lose their nerve. */
 let thrown = [], opened = null;
 /** Whose turn is being played back: the id of an enemy, null between two turns, or undefined while the party has its turn. */
 let mover;
@@ -57,6 +57,16 @@ async function show(e) {
       if (!opt.rolls) banner = { s: e.sure ? 'Surprise! The party moves first' : e.first ? 'The party moves first' : 'The enemies move first', c: e.first ? '#ffe9a0' : '#ff9a7a', t: now, ms: 1500 };
       else { banner = null; const q = opened = { e, t: 0 }; if (!e.sure) SFX.knock(.6); let n = 0; await tween(FIRST, k => { q.t = k * FIRST; while (!e.sure && n < 2 && q.t >= [FIRST * .5, FIRST][n]) SFX.knock(.5 - n++ * .2); }); await new Promise(ok => { q.go = ok; }); SFX.tick(); opened = null; aim(); return; }
       await wait(1100); aim(); return;
+    case 'nerve': {
+      sync(e.snap); if (!opt.rolls) { banner = { s: e.run ? `${e.run} of them run${e.run > 1 ? '' : 's'} away` : 'They stand their ground', c: e.run ? '#ffe9a0' : '#ff9a7a', t: now, ms: 1700 }; await wait(1300); return; }
+      banner = null; const q = opened = { e, t: 0, draw: drawNerve }; SFX.knock(.6); let n = 0; await tween(FIRST, k => { q.t = k * FIRST; while (n < 2 && q.t >= [FIRST * .5, FIRST][n]) SFX.knock(.5 - n++ * .2); }); await new Promise(ok => { q.go = ok; }); SFX.tick(); opened = null; return;
+    }
+    case 'gone': { SFX.step(); const [x, y] = foot(v); say(v, 'Gone', '#c8c0d0'); await tween(260, k => { v.fade = 1 - k; }); spray(x, y - 2, 8, ['#8a7c90', '#5c5468'], { v: 18, life: .5 }); sync(e.snap); v.fade = 0; return; }
+    case 'saves': {
+      // Everybody who has to save rolls at the same time.
+      sync(e.snap); if (!opt.rolls) return; const L = e.L.map(({ t, n, need }) => ({ v: V[t], R: { n, need, save: 1, many: e.L.length > 2 }, left: 1, at: 0 })); thrown = [...thrown.filter(o => !L.some(q => q.v === o.v)), ...L]; SFX.knock(.35);
+      await tween(420, k => { for (const q of L) { q.left = k < 1 ? (1 - k) ** 2 : 0; if (k >= 1) q.at = now; } }); SFX.knock(.2); await wait(e.L.length > 1 ? 420 : 260); return;
+    }
     case 'melee': { face(a, ...e.to); await cast(a, e); const [x, y] = foot(a), k = Math.hypot(to[0] - x, to[1] - y) || 1, X = (to[0] - x) / k, Y = (to[1] + 12 - y) / k; await tween(90, q => { a.dx = -X * 3 * q; a.dy = -Y * 2 * q; }); await tween(70, q => { a.dx = X * (13 * q - 3); a.dy = Y * (9 * q - 2); }); if (e.hit) SFX.hit(); else SFX.miss(); tween(130, q => { a.dx = X * 10 * (1 - q); a.dy = Y * 7 * (1 - q); }); sync(e.snap); return; }
     case 'shot': { face(a, ...e.to); await cast(a, e); const [x, y] = foot(a), s = { x, y: y - 14, kind: e.kind }, big = ['fireball', 'web', 'grease', 'dust'].includes(e.kind), d = Math.hypot(to[0] - s.x, to[1] - s.y), miss = e.hit ? 0 : 9; if (['arrow', 'dart', 'knife', 'stone'].includes(e.kind)) SFX.miss(); else if (e.kind === 'ember' || e.kind === 'fireball') SFX.fire(); else SFX.magic(); shots.push(s); const x0 = s.x, y0 = s.y, arc = e.kind === 'missile' ? [30, -26, 14, -14, 40][e.n] : big ? Math.min(60, d * .45) : 3; const T = tween(clamp(d * (big ? 4 : 2.6), 130, 560), k => { const px = s.x, py = s.y; s.x = x0 + (to[0] + miss - x0) * k; s.y = y0 + (to[1] - miss - y0) * k - Math.sin(k * 3.14) * arc; s.a = Math.atan2(s.y - py, s.x - px); if (e.kind === 'fireball' || e.kind === 'ember') spray(s.x, s.y, 2, HOT, { v: 14, life: .3, g: -20 }); if (e.kind === 'missile') spray(s.x, s.y, 1, ['#8fb4ff', '#dce8ff'], { v: 6, life: .25, g: 0 }); }).then(() => { shots.splice(shots.indexOf(s), 1); if (e.kind === 'missile') { SFX.hit(); spray(to[0], to[1], 8, ['#8fb4ff', '#fff'], { v: 50 }); } if (e.kind === 'dust') { SFX.magic(); spray(to[0], to[1], 60, ['#c8b8ff', '#fff', '#8878d0'], { v: 60, life: 1.2, g: 5 }); } }); if (e.quick) await wait(110); else await T; sync(e.snap); return; }
     case 'roll': {
@@ -164,6 +174,8 @@ const rooted = u => u.down ? 'Down' : u.held ? 'Paralysed' : u.stuck ? 'Stuck fa
 const walkMode = () => { if (busy || !sel) return; const why = rooted(sel); ab = null; armed = ''; if (why) { SFX.no(); say(V[sel.id], why, '#c8c0d0'); } else SFX.tick(); };
 /** `atOnce` is for a click with the mouse: what needs no target is done at once, as pointing at it has shown what it does. A key or a finger shows it first. */
 const choose = (k, atOnce = false) => { if (busy || !sel) return; const why = F.blocked(sel, k); if (why) { SFX.no(); say(V[sel.id], why, '#c8c0d0'); return; } if (ABIL[k].t === 'self' && (atOnce || ab === k)) { const p = consider(sel.x, sel.y, k); if (!p.D.ok) say(V[sel.id], p.D.why, '#c8c0d0'); commit(p); return; } SFX.tick(); ab = ab === k ? null : k; armed = ''; };
+/** Defending has the same key for everybody, however many other things they can do. */
+const keyAt = (u, i) => u.bar[i] === 'defend' ? 'g' : barAt(u.bar.length, u.top)[i].key;
 const pickHero = h => { if (!h.down) { sel = h; ab = null; armed = ''; SFX.tick(); } };
 
 // ---------- drawing a fight
@@ -235,7 +247,7 @@ function drawFight(dt) {
   if (ready && P?.walk?.length) { const [x, y] = P.walk.at(-1), c = F.shelter(x, y); if (c) { const [a, b] = spot(x, y, F.h[y][x]); shieldAt(a - 2, b - 14, c === 2); } }
   for (const f of floats) { const k = (now - f.t) / 1100; if (k < 0 || k > 1) continue; const [x, y] = foot(f.v); g.globalAlpha = 1; mid(x, y - tall(f.v.u.kind) - 12 - k * 14, f.s, f.c); } floats = floats.filter(f => now - f.t < 1100);
   thrown = thrown.filter(q => q.left || now - q.at < READ); for (const q of thrown) { const [x, y] = foot(q.v); drawThrow(q.R, x, y - tall(q.v.u.kind) - 22, q.left, now - q.at, q.v.u.side === 'foe'); }
-  g.restore(); drawHud(ready, P); if (opened) drawFirst(opened.e, opened.t, goOn);
+  g.restore(); drawHud(ready, P); if (opened) (opened.draw || drawFirst)(opened.e, opened.t, goOn);
 }
 function drawHud(ready, P) {
   const s = snap, tip = ui.tip; text(8, 6, `Round ${s.round}`); text(8, 17, old ? Run.STOPS[Run.here(R).k].n : Saga.roomOf(S).name, DIM); const m = inBox({ x: 4, y: 26, w: 40, h: 14 }); text(8, 29, 'Menu', m ? GOLD : '#7a6c80'); button(4, 26, 40, 14, game.menu);
@@ -263,12 +275,12 @@ function drawHud(ready, P) {
   } else if (ready && P?.why) { right(W - 6, 216, P.why, DIM); }
   tray(); F.heroes.forEach((live, i) => { const kind = live.kind, u = s.units.find(q => q.id === live.id), x = card(i, kind, live.name, u.hp, u.max, { on: sel?.id === u.id, down: u.down, dim: done(live) && ready }); if (ready && !u.down) { rect(x + 43, 234, 3, 3, done(live) ? '#3a3048' : GOLD); rect(x + 43, 239, 3, 3, live.left >= 1 && !live.stuck ? BLUE : '#3a3048'); } button(x, 232, 49, 35, () => { if (!old && (live.down || sel === live)) { SFX.tick(); game.character(live.kind); } else pickHero(live); }, { hero: u.id }); });
   if (sel) { const { x, w, key } = MOVE_AT, no = rooted(sel), on = ready && !ab && !no; panel(x, 233, 23, 23, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon('move', x + 3, 236); if (no || !ready) rect(x + 2, 235, 19, 19, '#14101d', .62); else { const n = Math.floor(sel.left); text(x + 21 - tw(n), 247, n, '#8ab0e0'); } mid(x + 12, 259, key.toUpperCase(), on ? GOLD : DIM); button(x, 231, w, 38, walkMode, { move: 1 }); }
-  const B = sel && barAt(sel.bar.length, sel.top); if (B?.[0].h < 38) sel.bar.forEach((a, i) => { const { x, y, w, h, key } = B[i], why = F.blocked(sel, a), on = ab === a; panel(x, y, w - 1, h - 1, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon(a, x + 2, y + 3); if (why || !ready) rect(x + 2, y + 2, w - 5, h - 5, '#14101d', .62); right(x + w - 3, y + 2, key, on ? GOLD : DIM); const n = a === 'potion' ? F.potions : sel.uses[a] ?? (sel.cd[a] || shotsOf(sel, a)); if (n !== null && n !== undefined) right(x + w - 3, y + 10, n, sel.cd[a] ? '#8ab0e0' : '#fff'); button(x, y, w, h, () => choose(a, !finger), { ab: a }); });
-  else if (sel) sel.bar.forEach((a, i) => { const { x, w, key } = B[i], why = F.blocked(sel, a), on = ab === a; panel(x, 233, Math.min(23, w + 1), 23, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon(a, x + 5, 238); if (why || !ready) rect(x + 2, 235, Math.min(19, w - 3), 19, '#14101d', .62); mid(x + 12, 259, key, on ? GOLD : DIM); const n = a === 'potion' ? F.potions : sel.uses[a] ?? (sel.cd[a] || shotsOf(sel, a)); if (n !== null && n !== undefined) text(x + 21 - tw(n), 247, n, sel.cd[a] ? '#8ab0e0' : '#fff'); button(x, 231, w, 38, () => choose(a, !finger), { ab: a }); });
+  const B = sel && barAt(sel.bar.length, sel.top); if (B?.[0].h < 38) sel.bar.forEach((a, i) => { const { x, y, w, h } = B[i], key = keyAt(sel, i).toUpperCase(), why = F.blocked(sel, a), on = ab === a; panel(x, y, w - 1, h - 1, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon(a, x + 2, y + 3); if (why || !ready) rect(x + 2, y + 2, w - 5, h - 5, '#14101d', .62); right(x + w - 3, y + 2, key, on ? GOLD : DIM); const n = a === 'potion' ? F.potions : sel.uses[a] ?? (sel.cd[a] || shotsOf(sel, a)); if (n !== null && n !== undefined) right(x + w - 3, y + 10, n, sel.cd[a] ? '#8ab0e0' : '#fff'); button(x, y, w, h, () => choose(a, !finger), { ab: a }); });
+  else if (sel) sel.bar.forEach((a, i) => { const { x, w } = B[i], key = keyAt(sel, i).toUpperCase(), why = F.blocked(sel, a), on = ab === a; panel(x, 233, Math.min(23, w + 1), 23, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon(a, x + 5, 238); if (why || !ready) rect(x + 2, 235, Math.min(19, w - 3), 19, '#14101d', .62); mid(x + 12, 259, key, on ? GOLD : DIM); const n = a === 'potion' ? F.potions : sel.uses[a] ?? (sel.cd[a] || shotsOf(sel, a)); if (n !== null && n !== undefined) text(x + 21 - tw(n), 247, n, sel.cd[a] ? '#8ab0e0' : '#fff'); button(x, 231, w, 38, () => choose(a, !finger), { ab: a }); });
   const all = ready && !waiting().length, p = all && Math.floor(now / 350) % 2; panel(416, 233, 60, 23, p ? GOLD : '#a88654', ready ? '#5a2430' : '#2a2030'); mid(446, 241, all ? 'End round' : 'End turn', ready ? CR : DIM); mid(446, 259, touch ? '' : 'Space', DIM); button(416, 231, 60, 38, endTurn, { end: 1 });
   if (banner && now - banner.t < banner.ms) { const k = clamp(Math.min((now - banner.t) / 120, (banner.t + banner.ms - now) / 200), 0, 1), w = tw(banner.s) + 40; g.globalAlpha = k; rect(W / 2 - w / 2, 34, w, 17, '#0a080e', .82 * k); g.globalAlpha = k; g.fillStyle = '#a88654'; g.fillRect(W / 2 - w / 2, 34, w, 1); g.fillRect(W / 2 - w / 2, 50, w, 1); g.globalAlpha = 1; mid(W / 2, 39, banner.s, banner.c); }
 }
-/** Closes the dice for who moves first, once they have come to rest. */
+/** Closes the dice that wait to be read, once they have come to rest. */
 const goOn = () => opened?.go?.();
 const endTurn = () => { if (!busy && inFight() && !F.over && sel) { ab = null; SFX.tick(); order(() => waiting().length ? F.pass(sel, opt.hold) : F.endTurn()); } };
 
@@ -288,7 +300,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keyup', e => { if (!old && !title && !making && S?.stage === 'walk') walkKey(e, false); });
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; wake(); const k = e.key.toLowerCase(); if (journal.open && k !== 'm') { if (journalKey(e)) e.preventDefault(); return; } if (sheet.id && k !== 'm') { if (sheetKey(game, k)) e.preventDefault(); return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); return; } if (opened && inFight() && (uses(e) || k === ' ')) { e.preventDefault(); if (!e.repeat) goOn(); return; } if (k === 'm') { sound.mute = opt.mute = !opt.mute; keepOpt(); } if (k === 'j' && !e.repeat && !inFight()) { game.journal(); return; } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { if (k === 'escape') settings(false); return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab) ab = null; else game.menu(); } if (busy) return;
-  if (k === 'tab' || k === 'arrowright' || k === 'arrowdown') { e.preventDefault(); turnTo(1); } if (k === 'arrowleft' || k === 'arrowup') { e.preventDefault(); turnTo(-1); } const at = sel ? barAt(sel.bar.length, sel.top).findIndex(b => b.key === k) : -1; if (at >= 0) { finger = false; choose(sel.bar[at]); } if (k === MOVE_AT.key) walkMode();
+  if (k === 'tab' || k === 'arrowright' || k === 'arrowdown') { e.preventDefault(); turnTo(1); } if (k === 'arrowleft' || k === 'arrowup') { e.preventDefault(); turnTo(-1); } const at = sel ? sel.bar.findIndex((_, i) => keyAt(sel, i) === k) : -1; if (at >= 0) { finger = false; choose(sel.bar[at]); } if (k === MOVE_AT.key) walkMode();
 });
 /** Every dot of the picture covers a whole number of dots of the screen where that nearly fills the window. Anywhere else dots of uneven size would show, so the picture is made larger smoothly. */
 export const sizeOf = (w, h, d) => { const k = Math.min(w / W, h / H) * d / FINE, n = Math.floor(k), whole = n > 0 && n / k > .92; return { k: (whole ? n : k) * FINE / d, whole }; };

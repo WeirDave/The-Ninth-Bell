@@ -165,8 +165,8 @@ function skillKey(G, e) {
 // ---------- after a fight
 const BETTER = (m, s) => s === 'w' && m.cls === 'mage' ? '+1 with Firefinger, and spells are 5% harder to resist.' : betterBy(m, s);
 function drawReward(G) {
-  const S = G.S, r = Saga.roomOf(S), Q = S.haul || {}, n = Q.slain || r.pack.length, foes = `You vanquished ${n} ${n > 1 ? 'enemies' : 'enemy'}`;
-  wash(); head(G, 'This room is clear', S.paid ? `${foes} and received ${S.paid} gold pieces.` : `${foes}, but found no gold on ${n > 1 ? 'them' : 'it'}.`);
+  const S = G.S, r = Saga.roomOf(S), Q = S.haul || {}, n = Q.slain || r.pack.length, foes = `You vanquished ${n} ${n > 1 ? 'enemies' : 'enemy'}${Q.fled ? `, ${Q.fled} ran away,` : ''}`;
+  wash(); head(G, 'This room is clear', S.paid ? `${foes} and received ${S.paid} gold pieces.` : `${foes.replace(/,$/, '')}, but found no gold on ${n > 1 ? 'them' : 'it'}.`);
   if (Q.healed > 0) mid(W / 2, 33, `The party rests for a moment and recovers ${Q.healed} hit point${Q.healed > 1 ? 's' : ''}.`, DIM);
   // The room for new levels is always kept free, so that the cards stand in the same place after every fight.
   const L = wrap((S.rose || []).join(' '), 460).slice(0, 2); L.forEach((l, i) => mid(W / 2, (L.length > 1 ? 44 : 48) + i * 10, l, GOLD));

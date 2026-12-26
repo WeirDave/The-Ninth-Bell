@@ -110,7 +110,8 @@ export function drawThrow(R, x, y, left, age, foe) {
   const r = 13, ok = R.n >= R.need, X = max(r + 2, min(W - r - 42, x)), Y = max(38, y) - left * 12, best = R.n === 20, worst = R.n === 1; if (age > READ) return;
   if (!left && best && age < 400) for (let i = 0; i < 14; i++) { const a = i / 14 * 2 * PI, d = r + 3 + age / 40; rect(X + cos(a) * d, Y + sin(a) * d, 2, 2, '#ffd860', 1 - age / 400); }
   drawDie(X, Y, r, R.n, left, left ? foe ? THEIRS : OURS : best ? '#b07c1c' : worst ? '#5c0c1c' : ok ? '#2c7048' : '#5c5468');
-  if (!left) text(X + r + 2, Y - 3, best ? 'Double!' : `needs ${R.need}`, best ? GOLD : ok ? '#8af08a' : '#c8c0d0');
+  // In a crowd the colour of the die has to be enough, or the words would cover the next one.
+  if (!left && !R.many) text(X + r + 2, Y - 3, R.save ? ok ? 'Saved!' : `needs ${R.need}` : best ? 'Double!' : `needs ${R.need}`, best ? GOLD : ok ? '#8af08a' : '#c8c0d0');
 }
 /**
  * Who moves first, `t` milliseconds after the dice were thrown, and what that means. It stays until `go` is called, because nobody can know beforehand that there will be
@@ -128,4 +129,13 @@ export function drawFirst(e, t, go) {
   mid(W / 2, 144, `${e.first ? 'The party moves first' : 'The enemies move first'}${!e.sure && e.first && e.we + e.quick === e.they ? ', as in every tie' : ''}`, e.first ? '#8af08a' : '#ff9a7a');
   mid(W / 2, 156, e.first ? 'Everybody in the party has a turn before the enemies do.' : 'Each enemy has a turn now, and then it is the party\'s turn.', CR);
   wideButton(W / 2 - 55, 168, 110, keyed('Go on'), go, true, 20);
+}
+/** The two dice for the nerve of the enemies, shown in the same place and closed in the same way. */
+export function drawNerve(e, t, go) {
+  const left = (1 - min(1, t / FIRST)) ** 2, a = min(1, t / 120), Y = 106, w = 330, x0 = (W - w) / 2; rect(x0, 48, w, 146, '#0a080e', .92 * a); if (a < 1) return;
+  rect(x0, 48, w, 1, '#a88654'); rect(x0, 193, w, 1, '#a88654'); mid(W / 2, 55, 'Half of them have fallen', OR); mid(W / 2, 67, 'Two dice are rolled for the nerve of the rest.', DIM);
+  for (const [n, X] of [[e.a, W / 2 - 26], [e.b, W / 2 + 26]]) drawDie(X + left * (X < W / 2 ? -60 : 60), Y - left * 14, 17, n, left, THEIRS, 6); if (left) return;
+  mid(W / 2, 128, `Together ${e.a + e.b}`, DIM); const all = !e.stay;
+  mid(W / 2, 142, !e.run ? 'They stand their ground' : all ? e.run > 1 ? 'All of them lose their nerve' : 'The last one runs' : `${e.run} of them run${e.run > 1 ? '' : 's'} away, and ${e.stay} stay${e.stay > 1 ? '' : 's'}`, e.run ? '#8af08a' : '#ff9a7a');
+  mid(W / 2, 154, e.run ? 'Whoever runs makes for a door, and does not fight.' : 'Nobody runs. This is rolled only once in a fight.', CR); wideButton(W / 2 - 55, 168, 110, keyed('Go on'), go, true, 20);
 }

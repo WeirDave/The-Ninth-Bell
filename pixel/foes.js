@@ -9,26 +9,27 @@
 // leap (crosses up to 5 squares over people and heights), call (brings another through the door every third round),
 // drain (heals by the harm it does), shove (a hit pushes one square), sing (friends within 4 hit 5% x n more often),
 // shot (what it shoots), ignites (lights what burns under whoever it hits), slow (a hit halves the next move),
-// split (two of these where it falls), boss, doom (how it marks the floor).
+// split (two of these where it falls), boss, doom (how it marks the floor), nerve (runs away when two six-sided dice show more than this, once half of
+// a pack has fallen. Without it nothing frightens them: most of the dead have forgotten how).
 export const FOES = {
   // The Undercroft
   skel: { name: 'Skeleton', bones: 1, hp: 9, ac: 7, thac0: 17, mv: 4, sv: 30, dmg: [1, 6, 2], undead: 1, turn: 85 },
   archer: { name: 'Skeleton Bowman', bones: 1, hp: 8, ac: 7, thac0: 17, mv: 4, sv: 30, dmg: [1, 6, 1], range: 9, undead: 1, turn: 85, shot: 'arrow' },
   guard: { name: 'Abbey Guard', bones: 1, hp: 24, ac: 3, thac0: 15, mv: 4, sv: 45, dmg: [1, 8, 3], undead: 1, turn: 45 },
-  ghoul: { name: 'Ghoul', hp: 17, ac: 6, thac0: 16, mv: 6, sv: 40, dmg: [1, 6, 2], undead: 1, turn: 60, para: 1 },
-  sworn: { name: 'Bell-Sworn', hp: 14, ac: 6, thac0: 16, mv: 5, sv: 35, dmg: [1, 6, 2] },
+  ghoul: { name: 'Ghoul', hp: 17, ac: 6, thac0: 16, mv: 6, sv: 40, dmg: [1, 6, 2], undead: 1, turn: 60, para: 1, nerve: 8 },
+  sworn: { name: 'Bell-Sworn', hp: 14, ac: 6, thac0: 16, mv: 5, sv: 35, dmg: [1, 6, 2], nerve: 6 },
   // The Ossuary
-  hound: { name: 'Grave Hound', hp: 12, ac: 6, thac0: 16, mv: 7, sv: 40, dmg: [1, 6, 1], undead: 1, turn: 65, leap: 1 },
-  chorister: { name: 'Pale Chorister', hp: 12, ac: 7, thac0: 18, mv: 4, sv: 45, dmg: [1, 4, 1], undead: 1, turn: 60, sing: 2 },
+  hound: { name: 'Grave Hound', hp: 12, ac: 6, thac0: 16, mv: 7, sv: 40, dmg: [1, 6, 1], undead: 1, turn: 65, leap: 1, nerve: 7 },
+  chorister: { name: 'Pale Chorister', hp: 12, ac: 7, thac0: 18, mv: 4, sv: 45, dmg: [1, 4, 1], undead: 1, turn: 60, sing: 2, nerve: 6 },
   frost: { name: 'Frozen Brother', hp: 15, ac: 6, thac0: 16, mv: 4, sv: 45, dmg: [1, 6, 2], range: 7, undead: 1, turn: 55, shot: 'frost', slow: 1 },
   tallow: { name: 'Tallow Man', hp: 24, ac: 7, thac0: 16, mv: 4, sv: 40, dmg: [1, 8, 2], undead: 1, turn: 45, mend: 7 },
-  sexton: { name: 'Sexton', hp: 16, ac: 6, thac0: 17, mv: 5, sv: 45, dmg: [1, 6, 1], call: 'skel' },
-  wight: { name: 'Barrow Wight', hp: 26, ac: 4, thac0: 14, mv: 5, sv: 50, dmg: [1, 8, 3], undead: 1, turn: 30, drain: 1 },
+  sexton: { name: 'Sexton', hp: 16, ac: 6, thac0: 17, mv: 5, sv: 45, dmg: [1, 6, 1], call: 'skel', nerve: 7 },
+  wight: { name: 'Barrow Wight', hp: 26, ac: 4, thac0: 14, mv: 5, sv: 50, dmg: [1, 8, 3], undead: 1, turn: 30, drain: 1, nerve: 10 },
   heap: { name: 'Bone Giant', bones: 1, hp: 36, ac: 6, thac0: 15, mv: 4, sv: 40, dmg: [1, 10, 3], undead: 1, turn: 30, split: 'skel' },
   // The Foundry
   cinder: { name: 'Cinder', hp: 8, ac: 6, thac0: 17, mv: 7, sv: 40, dmg: [1, 4, 1], fireproof: 1, burst: 8, ignites: 1 },
-  stoker: { name: 'Stoker', hp: 22, ac: 5, thac0: 15, mv: 4, sv: 45, dmg: [1, 8, 2], range: 6, shot: 'ember', ignites: 1 },
-  miner: { name: 'Drowned Miner', hp: 26, ac: 6, thac0: 15, mv: 4, sv: 45, dmg: [1, 8, 3], undead: 1, turn: 40, slow: 1 },
+  stoker: { name: 'Stoker', hp: 22, ac: 5, thac0: 15, mv: 4, sv: 45, dmg: [1, 8, 2], range: 6, shot: 'ember', ignites: 1, nerve: 7 },
+  miner: { name: 'Drowned Miner', hp: 26, ac: 6, thac0: 15, mv: 4, sv: 45, dmg: [1, 8, 3], undead: 1, turn: 40, slow: 1, nerve: 9 },
   iron: { name: 'Iron Man', hp: 40, ac: 1, thac0: 13, mv: 3, sv: 55, dmg: [1, 10, 4], undead: 1, turn: 15, fireproof: 1, shove: 1 },
   slag: { name: 'Slag Hulk', hp: 34, ac: 4, thac0: 15, mv: 3, sv: 50, dmg: [1, 10, 2], fireproof: 1, split: 'cinder' },
   // The three who rang the bell. All count as undead, or a single Sleep would settle the fight.

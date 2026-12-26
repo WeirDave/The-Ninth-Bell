@@ -112,7 +112,7 @@ test('enemies do what is said about them', () => {
   { const [F, a] = field(['cinder', 3, 1], ['skel', 9, 9]), h = F.heroes[0], hp = h.hp; F.hurt(a, 5, 'fire'); assert.equal(a.hp, a.max); F.hurt(a, 99, 'hit'); assert.ok(a.dead); assert.ok(h.hp < hp, 'a Cinder bursts'); }
   { const [F, a] = field(['heap', 7, 5]); F.goal = 'slay'; F.hurt(a, 999, 'hit'); assert.equal(F.foes.filter(f => f.kind === 'skel').length, 2); assert.ok(!F.over, 'the pieces still have to be fought'); }
   { const [F, a] = field(['wight', 3, 1]); a.hp = 5; F.strike(a, F.heroes[0]); assert.ok(a.hp > 5); }
-  { const [F, a] = field(['frost', 6, 1], ['skel', 9, 9]), h = F.heroes[0]; F.strike(a, h); assert.ok(h.chill); }
+  { const [F, a] = field(['frost', 6, 1], ['skel', 9, 9]), h = F.heroes[0]; F.saves = () => new Set(); F.strike(a, h); assert.ok(h.chill); }
   { const [F, a] = field(['iron', 3, 1]), h = F.heroes[0]; F.strike(a, h); assert.equal(h.x, 1); }
   { const [F, a] = field(['skel', 3, 1], ['skel', 9, 9]), t = F.heroes[1], p = F.odds(a, t).p; F.foe('chorister', 4, 2); assert.equal(F.odds(a, t).p, Math.min(95, p + 10)); }
   { const [F, a] = field(['tallow', 9, 9]); a.hp = 5; F.foeTurn(a); assert.equal(a.hp, 12); a.hp = 5; a.x = 9; a.y = 9; F.hurt(a, 1, 'fire'); F.foeTurn(a); assert.equal(a.hp, 4); }

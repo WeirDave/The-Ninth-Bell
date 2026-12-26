@@ -211,7 +211,8 @@ export function battle(S, begin = true) {
     party, potions: S.potions, blessed: S.next.blessed, casts: S.next.casts || 0,
   });
   // Only for the picture: which stone, and where there are doorways.
-  F.where = S.levels[S.depth].area; F.ways = r.doors.map(d => [d.x - r.x, d.y - r.y]); F.nat = 1;
+  // In a vault or beside a master nobody runs. They will not leave their post at the door either.
+  if (r.kind === 'crypt') F.meek = 1; F.where = S.levels[S.depth].area; F.ways = r.doors.map(d => [d.x - r.x, d.y - r.y]); F.nat = 1;
   // Whatever worked at the door, except listening, has also taken the enemies by surprise.
   prepare(F, r); return begin ? F.begin(quickest(S.party), surprised(r)) : F;
 }
@@ -232,7 +233,7 @@ function foundAt(S, r) {
 /** After a room has been won, Pell can be asked again and Perpetua gives another lesson. */
 export const moveOn = S => { delete S.flags.pellno; delete S.flags.lesson; };
 export function won(S, F) {
-  const r = roomOf(S), had = F.heroes.reduce((n, h) => n + (h.down ? 0 : h.hp), 0), slain = F.units.filter(u => u.side === 'foe' && u.dead).length; for (const h of F.heroes) {
+  const r = roomOf(S), had = F.heroes.reduce((n, h) => n + (h.down ? 0 : h.hp), 0), slain = F.units.filter(u => u.side === 'foe' && u.dead && !u.fled).length, fled = F.units.filter(u => u.fled).length; for (const h of F.heroes) {
     const m = member(S, h.kind); m.hp = h.down ? Math.ceil(h.max * .3) : h.hp; if (h.down) S.tally.fell++; else mend(m, Math.ceil(h.max * .2)); m.fresh = []; m.raised = [];
     // What the next fight was given on top goes first. A fight saved before version 3.38.0 has no `had`, and costs nothing.
     for (const k in h.had || {}) { const n = h.had[k] - h.uses[k] - (ABIL[k].sp ? S.next.casts || 0 : 0); if (n > 0) (m.spent ||= {})[k] = (m.spent[k] || 0) + n; }
@@ -244,7 +245,7 @@ export function won(S, F) {
   // Some enemies carry nothing, and the others carry more for it, so that the average stays what the prices in Vessen were set for.
   const poor = crypt && S.paid !== 0 && dice(S) < .2, pay = poor ? 0 : Math.round((worth * 1.1 + S.depth * 4) * ((crypt ? .7 : .75) + dice(S) * (crypt ? 1 : .5))); S.gold += pay; if (r.kind === 'vault') hoard(S, r, worth);
   // Now and then there is less to find, but the party keeps all of it.
-  const all = crypt && !S.haul?.all && dice(S) < .35; S.haul = { all, where: foundAt(S, r), slain, healed };
+  const all = crypt && !S.haul?.all && dice(S) < .35; S.haul = { all, where: foundAt(S, r), slain, fled, healed };
   S.paid = pay; S.rose = learnt(S, worth * 4); S.stage = 'reward'; if (r.kind === 'boss') S.flags['boss' + S.depth] = 1;
   const pool = usable(S), o = [];
   // What the room was said to guard is there even if everybody who can use it has something in its place already.
