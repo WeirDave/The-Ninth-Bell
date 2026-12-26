@@ -1,5 +1,5 @@
 // The screen, letters, pictures and buttons that every other drawing file shares.
-import { GEAR } from './rules.js';
+import { GEAR, placeOf } from './rules.js';
 import { PAL, PAL_FOES, FONT, FLAME, FIRE } from './art.js';
 import { PAL_PEOPLE, LOOKS } from './art-people.js';
 import { edgeOf } from './arms.js';
@@ -8,6 +8,7 @@ import { finer } from './shade.js';
 import { FINE } from './model.js';
 import { usual } from './weapons.js';
 import { build, isBody } from './figures.js';
+import { toneOf } from './worn.js';
 import { monster, isMonster } from './monsters.js';
 export const W = 480, H = 270, cv = document.getElementById('game'), g = cv.getContext('2d'); cv.width = W * FINE; cv.height = H * FINE; g.imageSmoothingEnabled = false;
 export const hex = s => [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)], css = c => typeof c === 'string' ? (c[0] === '#' || c.startsWith('rgb') ? c : '#' + c) : `rgb(${c.map(Math.round)})`;
@@ -77,11 +78,11 @@ export const looks = {};
 const OLD_ARMS = { brannoc: 'sword', wren: 'longbow', isaude: 'mace', corvin: 'staff' };
 /** A picture with its outline. `mode` is 'white' for the flash of a wound. */
 export function sprite(kind, pal = '', flip = false, mode = '') {
-  const key = kind + pal + flip + mode; if (looks[key]) return looks[key]; const P = { ...PAL };
+  const key = kind + pal + flip + mode; if (looks[key]) return looks[key]; const P = { ...PAL }; let worn;
   if (isMonster(kind)) return looks[key] = monster(kind, P, { flip, mode });
   const { spr, race, wep } = cast[kind] || { spr: kind, race: 'human', wep: OLD_ARMS[kind] }; if (!isBody(spr)) throw new Error(`There is no picture of ${kind}`);
-  for (const k of pal ? pal.split(',') : []) if (bodyPal[k]) Object.assign(P, bodyPal[k]); else if (TINT[k] || GEAR[k].slot) Object.assign(P, edged(wep, Object.values(TINT[k] || GEAR[k].pal))); else Object.assign(P, GEAR[k].pal);
-  return looks[key] = build(spr, race, wep, P, { flip, mode });
+  for (const k of pal ? pal.split(',') : []) if (bodyPal[k]) { Object.assign(P, bodyPal[k].pal); worn = bodyPal[k].worn; } else if (TINT[k] || GEAR[k].slot) Object.assign(P, edged(wep, Object.values(TINT[k] || GEAR[k].pal))); else Object.assign(P, GEAR[k].pal);
+  return looks[key] = build(spr, race, wep, P, { flip, mode, worn });
 }
 /** How tall somebody is on the screen, for what floats over their head. */
 export const tall = k => sprite(k, palOf(k)).height;
@@ -95,14 +96,23 @@ export const worn = { gear: [], plus: {} };
 const SHINE = [, ['b8d8f0', 'ffffff'], ['58c8f8', 'e8fcff'], ['ffc840', 'fff8c0']], TINT = {}; for (const k in OLD_ARMS) for (let i = 1; i < 4; i++) TINT[k + i] = SHINE[i];
 /** Colours for the letters that a weapon is painted with. */
 const edged = (wep, [a, b = a]) => { const [p, q] = edgeOf(wep); return a ? { [p]: b, [q]: a } : {}; };
-/** Members of a party are drawn from their class, their build and what they carry. `dress` keeps that under their id. */
-const cast = {}, bodyPal = {}; export const dressed = id => !!cast[id];
-export function dress(m) {
-  const look = LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length], wep = m.wep || usual(m.cls), pal = { ...look.pal }, G = m.finds.map(k => GEAR[k]), arm = G.find(q => q.slot), n = Math.min(3, m.plus.w);
-  if (arm) Object.assign(pal, edged(wep, Object.values(arm.pal))); else if (n) Object.assign(pal, edged(wep, SHINE[n]));
-  for (const q of G) if (!q.slot) Object.assign(pal, q.pal);
-  const key = '@' + [m.cls, look.spr, m.race, m.wep, JSON.stringify(pal).replaceAll(',', ';')].join('/'); cast[m.id] = { key, spr: look.spr, race: m.race, wep }; bodyPal[key] = pal;
+/** Members of a party are drawn from their class, their build and what they wear and carry. `dress` keeps that under their id. */
+const cast = {}, bodyPal = {};
+/** Everything about somebody that can be seen. */
+const signOf = m => [m.cls, m.look || 0, m.race, m.wep, m.plus.w, m.plus.a, ...m.finds].join('/');
+/** Whether the picture that is kept of somebody still shows what they wear. */
+export const dressed = m => cast[m.id]?.sign === signOf(m);
+/** The name under which the colours and the finds of somebody are kept. Every change in what they wear gives another one, so that no old picture is shown. */
+export function lookOf(m) {
+  const key = '@' + signOf(m); if (bodyPal[key]) return key;
+  const wep = m.wep || usual(m.cls), pal = { ...LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length].pal }, arm = m.finds.find(k => GEAR[k].slot), { w = 0, a = 0 } = m.plus, worn = { w, a, tone: {} };
+  if (arm) Object.assign(pal, edged(wep, Object.values(GEAR[arm].pal))); else if (w) Object.assign(pal, edged(wep, SHINE[Math.min(3, w)]));
+  for (const k of m.finds) { const p = placeOf(k), n = +(GEAR[k].n.match(/\+(\d)$/)?.[1] || 0); worn[p] = k; worn.tone[p] = toneOf(n + (n && p === 'weapon' ? w : 0)); }
+  if (!arm && w > 1) worn.tone.weapon = toneOf(w); bodyPal[key] = { pal, worn }; return key;
 }
+/** How somebody would look with something that is offered: a find, which goes in the place of what is there, or one more step of the smith's work. */
+export const lookWith = (m, { id, slot }) => lookOf(id ? { ...m, finds: [...m.finds.filter(k => placeOf(k) !== placeOf(id)), id] } : { ...m, plus: { ...m.plus, [slot]: m.plus[slot] + 1 } });
+export function dress(m) { cast[m.id] = { key: lookOf(m), sign: signOf(m), spr: LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length].spr, race: m.race, wep: m.wep || usual(m.cls) }; }
 export const palOf = (k, w = worn) => { if (cast[k]) return cast[k].key; const L = w.gear.filter(q => GEAR[q].who === k), n = w.plus[k]?.w; if (n && !L.some(q => GEAR[q].slot)) L.push(k + n); return L.join(); };
 const fires = {}; export function flame(q, x, y, flip, cut = 0) {
   const S = fires[!!flip + '' + cut] ||= (() => { const L = FLAME.slice(cut), S = fine(9, L.length), z = S.getContext('2d'); finer(flip ? L.map(r => [...r].reverse().join('')) : L, 2).forEach((r, j) => [...r].forEach((c, i) => { if (FIRE[c]) { z.fillStyle = '#' + FIRE[c]; z.fillRect(i / 2, j / 2, .5, .5); } })); return S; })();

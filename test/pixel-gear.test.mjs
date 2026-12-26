@@ -1,0 +1,63 @@
+// What people wear can be seen on them: every find, on everybody who may wear it, and the smith's work.
+import test from 'node:test'; import assert from 'node:assert/strict';
+
+/** A canvas that remembers what was painted on it, as one line of text. */
+const sheet = () => { const c = { width: 1, height: 1, style: {}, ops: [], addEventListener() {} }, q = { fillStyle: '', setTransform() {}, scale() {}, drawImage() {}, fillRect(x, y, w, h) { c.ops.push(x, y, w, h, q.fillStyle); } }; c.getContext = () => q; return c; };
+const main = sheet(); globalThis.document = { getElementById: () => main, createElement: sheet }; globalThis.matchMedia = () => ({ matches: false });
+const { GEAR, placeOf } = await import('../pixel/rules.js'), Saga = await import('../pixel/saga.js'), Market = await import('../pixel/market.js'), { LOOKS, PAL_PEOPLE } = await import('../pixel/art-people.js'), { PAL } = await import('../pixel/art.js'), { ramp } = await import('../pixel/model.js'), { RACES } = await import('../pixel/party.js'), { CHOICE, WEAPONS } = await import('../pixel/weapons.js');
+const { sprite, palOf, dress, lookWith, looks } = await import('../pixel/draw.js'), { figure } = await import('../pixel/talk.js'), { game } = await import('./sim/games.mjs');
+
+const seen = S => S.hi.ops.join(), UNSEEN = Object.keys(GEAR).filter(k => placeOf(k) === 'ring'), SHOWN = Object.keys(GEAR).filter(k => !UNSEEN.includes(k));
+/** A weapon for one hand, so that everything can be worn beside it. */
+const single = cls => CHOICE[cls].find(k => WEAPONS[k].near && !WEAPONS[k].both), clear = () => { for (const k in looks) delete looks[k]; };
+const who = (cls, look, race, finds = [], plus = { w: 0, a: 0 }, wep = single(cls)) => ({ id: 'm1', cls, look, race, wep, finds, plus });
+/** What is wrong with a picture: too large, cut off, hanging in the air, or painted in something that is not a colour. */
+const sound = (S, what) => {
+  assert.ok(S.width < 40 && S.height <= 42 && S.height >= 20, `${what} is ${S.width} x ${S.height}`); const O = S.hi.ops; let foot = false;
+  for (let i = 0; i < O.length; i += 5) { assert.ok(/^#[0-9a-f]{6}$/.test(O[i + 4]), `${what}: ${O[i + 4]}`); assert.ok(O[i] >= 0 && O[i] + O[i + 2] <= S.hi.width, what); if (O[i + 1] === S.hi.height - 1) foot = true; } assert.ok(foot, `${what} does not stand on the ground`);
+};
+const peoples = cls => Object.keys(RACES).filter(r => RACES[r].classes.includes(cls) || cls.includes('+'));
+
+for (const part of [0, 1, 2, 3]) test(`every find but a ring can be seen on everybody who may wear it, part ${part + 1} of 4`, () => {
+  Object.keys(LOOKS).filter((_, i) => i % 4 === part).forEach(cls => LOOKS[cls].forEach((l, look) => peoples(cls).forEach((race, n) => {
+    const m = who(cls, look, race), bare = figure(m), had = new Set([seen(bare)]), what = `${cls} ${l.name} ${race}`; let count = 1;
+    for (const k of SHOWN) if (Saga.canWear(m, k)) { m.finds = [k]; const S = figure(m); sound(S, `${what} with ${k}`); had.add(seen(S)); count++; m.finds = []; assert.equal(figure(m), bare, `${what} without ${k}`); }
+    assert.equal(had.size, count, `${what} looks the same with two of them`); assert.ok(count > 5);
+    // Everything at once, in both directions.
+    for (const k of n % 2 ? SHOWN : [...SHOWN].reverse()) if (Saga.canWear(m, k)) m.finds.push(k); m.plus = { w: 4, a: 4 }; const a = figure(m), b = figure(m, true); sound(a, `${what} with everything`); sound(b, what); assert.equal(a.width, b.width); clear();
+  })));
+});
+
+test('what everybody can still see of themselves: a dwarf keeps the beard under a helm and a hood, and an elf the ears', () => {
+  // How many dots have the colours of the hair or of the skin.
+  const dots = (cls, race, finds, a, b) => { const P = { ...PAL, ...PAL_PEOPLE, ...LOOKS[cls][1].pal }, R = ramp(P[a], P[b]).slice(2), O = figure(who(cls, 1, race, finds)).hi.ops; let n = 0; for (let i = 0; i < O.length; i += 5) if (R.includes(O[i + 4])) n += O[i + 2]; return n; };
+  for (const [cls, k] of [['fighter', 'helm'], ['thief', 'hood']]) { assert.ok(dots(cls, 'dwarf', [k], 'd', 'D') > 60, `${k} on a dwarf`); assert.ok(dots(cls, 'elf', [k], 's', 'S') > dots(cls, 'human', [k], 's', 'S') + 5, `${k} on an elf`); }
+  // The gnome's cap makes room for a helm and a hood, and stays on below a circlet.
+  const high = (cls, finds) => figure(who(cls, 1, 'gnome', finds)).height; assert.ok(high('fighter', ['helm']) < high('fighter', [])); assert.equal(high('mage', ['circlet']), high('mage', []));
+});
+
+test('the smith\'s work shows at +1, +2 and +3 on every look, with a magic weapon and magic armour too', () => {
+  for (const cls in LOOKS) LOOKS[cls].forEach((l, look) => {
+    for (const s of ['w', 'a']) for (const finds of [[], SHOWN.filter(k => placeOf(k) === (s === 'w' ? 'weapon' : 'armour') && Saga.canWear(who(cls, look, 'human'), k)).slice(0, 1)]) {
+      // A weapon with a light of its own begins to shine more at +2.
+      const steps = (s === 'w' && finds.length ? [0, 2, 3] : [0, 1, 2, 3]).map(n => seen(figure(who(cls, look, 'human', finds, { w: 0, a: 0, [s]: n })))); assert.equal(new Set(steps).size, steps.length, `${cls} ${l.name} ${s} ${finds}`);
+    } clear();
+  });
+});
+
+test('putting something on, taking it off and a visit to the smith change every picture at once', () => {
+  const S = game(1, ['fighter', 'mage'], 500), m = S.party[0], was = figure(m), id = m.id; S.bag.push('helm'); assert.ok(Market.give(S, 'helm', id) !== false); assert.deepEqual(m.finds, ['helm']);
+  const on = figure(m); assert.notEqual(seen(on), seen(was)); assert.equal(sprite(id, palOf(id)), on, 'the row at the bottom shows it too'); assert.ok(Market.takeOff(S, 'helm', id)); assert.equal(figure(m), was);
+  S.bag.push('lowgate'); if (Market.give(S, 'lowgate', id) !== false) assert.notEqual(seen(figure(m)), seen(was)); const before = seen(figure(m)); assert.ok(Market.forge(S, id, 'a')); assert.notEqual(seen(figure(m)), before);
+  // What is offered after a fight is shown on whoever would wear it, and changes nothing yet.
+  const now = palOf(id); assert.notEqual(seen(sprite(id, lookWith(m, { id: 'plate' }))), seen(sprite(id, now))); assert.notEqual(lookWith(m, { slot: 'w' }), now); assert.equal(palOf(id), now); assert.ok(!m.finds.includes('plate'));
+});
+
+test('two people with the same clothes share a picture, and rings change nothing that could be seen', () => {
+  const a = who('fighter', 0, 'human', ['helm']), b = { ...a, id: 'm2' }; dress(a); dress(b); assert.equal(seen(figure(a)), seen(figure(b))); for (const k of UNSEEN) assert.equal(seen(figure({ ...a, finds: ['helm', k] })), seen(figure(a)), k);
+});
+
+test('the four of the older runs keep the way their finds are shown', () => {
+  for (const [k, id] of [['plate', 'brannoc'], ['boots', 'wren'], ['pilgrim', 'isaude'], ['cloak', 'corvin'], ['hedge', 'wren']]) { const pal = palOf(id, { gear: [k], plus: {} }); assert.equal(pal, k); const A = sprite(id, k), B = sprite(id); assert.equal(A.height, B.height); assert.equal(A.width, B.width); assert.notEqual(seen(A), seen(B), k); }
+  assert.equal(palOf('wren', { gear: [], plus: { wren: { w: 2 } } }), 'wren2');
+});

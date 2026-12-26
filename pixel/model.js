@@ -15,7 +15,7 @@ export function ramp(a, b, m) {
 }
 
 export class Model {
-  constructor(w = 72, h = 72) { this.w = w; this.h = h; this.c = new Array(w * h).fill(''); }
+  constructor(w = 72, h = 72) { this.w = w; this.h = h; this.c = new Array(w * h).fill(''); /* The light of magical things: for a dot, the colour of the line beside it, and what has to be painted there still. */ this.halo = {}; }
   /** Puts down a part. `at` gives the surface at a dot as [x, y, z] of what sticks out of it, or null outside. `b` makes it lighter or darker, and `line` draws round it. */
   part(x0, y0, x1, y1, at, R, { b = 0, line = true, top = 5 } = {}) {
     const { w, h, c } = this, S = []; x0 = max(0, floor(x0)); y0 = max(0, floor(y0)); x1 = min(w - 1, ceil(x1)); y1 = min(h - 1, ceil(y1));
@@ -55,7 +55,7 @@ export class Model {
    */
   done({ flip = false, mode = '', face = null, neck = 0 } = {}) {
     const { w, h, c } = this, full = [...c]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const o = y * w + x; if (c[o]) continue; const n = (y + 1 < h && c[o + w]) || (x + 1 < w && c[o + 1]) || (x && c[o - 1]) || (y && c[o - w]); if (n) full[o] = blend(INK, n, .14);
+      const o = y * w + x; if (c[o]) continue; const p = y + 1 < h && c[o + w] ? o + w : x + 1 < w && c[o + 1] ? o + 1 : x && c[o - 1] ? o - 1 : y && c[o - w] ? o - w : -1; if (p < 0) continue; const [t, own] = this.halo[p] || []; full[o] = blend(INK, c[p], .14); if (t && own === c[p]) full[o] = blend(full[o], t, .5);
     }
     let top = h, bot = 0, side = 0; full.forEach((q, o) => { if (q) { const y = o / w | 0, x = o % w; top = min(top, y); bot = max(bot, y); side = max(side, abs(x + .5 - w / 2) + .5); } });
     side = ceil(side / FINE) * FINE; const H = ceil((bot + 1 - top) / FINE) * FINE; top = bot + 1 - H; const x0 = w / 2 - side, W = side * 2;

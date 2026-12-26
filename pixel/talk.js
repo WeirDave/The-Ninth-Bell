@@ -19,7 +19,7 @@ export { blend, portrait, hasFace };
 const made = {};
 /** The picture of a member of the party, or of somebody for hire, with what they carry. */
 export function figure(m, flip = false) {
-  if (!dressed(m.id)) dress(m);
+  if (!dressed(m)) dress(m);
   return sprite(m.id, palOf(m.id), flip);
 }
 /** Draws a picture standing on (x, y), `k` times its size. */

@@ -1,7 +1,9 @@
 // The people of the party and for hire, built from parts (see model.js), so that every look goes with every people and every weapon.
-// Everybody faces a little to the right. The weapon is in the hand on the right, and what the other hand holds belongs to the look.
+// Everybody faces a little to the right. The weapon is in the hand on the right, and what the other hand holds belongs to the look, unless a find is there.
+// What the finds look like on somebody is in worn.js.
 import { Model, ramp } from './model.js';
 import { hold, DANGLES } from './arms.js';
+import { amulet, armour, cape, gauntlet, gleam, headwear, ironFist, legwear, locks, mantle, offhand, reach, roomFor, shoulders, sleeves } from './worn.js';
 
 const { round } = Math, MID = 40, GROUND = 82;
 /** Legs, body and breadth of each people. */
@@ -47,7 +49,7 @@ export function gown(f, A, R, { wide = 13, hem = null, folds = 2.1, trim = null 
 export function trunk(f, A, R, { wide = 8.4, folds = 0, b = 0 } = {}) { const { x, sh, hip } = A; f.poly([[x(-wide + 1.4), sh - 1], [x(wide - 1.4), sh - 1], [x(wide), sh + 3], [x(wide - 1.4), hip], [x(-wide + 1.4), hip], [x(-wide), sh + 3]], R, { round: .8, folds, tilt: -.06, b }); }
 export function belt(f, A, R, G, w = 7.6) { const { x, hip } = A; f.poly([[x(-w), hip - 4.4], [x(w), hip - 4.4], [x(w), hip - 1.4], [x(-w), hip - 1.4]], R); f.dots(x(1) - 2, hip - 5, ['hhhhg', 'hkkkg', 'hkkkg', 'ggggd'], { h: G[5], g: G[4], k: G[0], d: G[2] }); }
 export function skirt(f, A, R, { wide = 9.6, long = 7, folds = 2, b = 0, rag = 0 } = {}) {
-  const { x, hip } = A, y = hip - 2, P = [[x(-7.2), y], [x(7.2), y], [x(wide), y + long]]; if (rag) for (let i = 1; i < 6; i++) P.push([x(wide - i * wide / 3), y + long + (i % 2 ? rag : -rag * .4)]); P.push([x(-wide), y + long]); f.poly(P, R, { folds, tilt: .08, b });
+  const { x, hip } = A, y = hip - 2; long *= A.tuck || 1; rag *= A.tuck || 1; const P = [[x(-7.2), y], [x(7.2), y], [x(wide), y + long]]; if (rag) for (let i = 1; i < 6; i++) P.push([x(wide - i * wide / 3), y + long + (i % 2 ? rag : -rag * .4)]); P.push([x(-wide), y + long]); f.poly(P, R, { folds, tilt: .08, b });
 }
 export function cloak(f, A, R, { wide = 12, end = 5, b = -.28, rag = 0 } = {}) {
   const { x, sh, foot } = A, y = foot - end, P = [[x(-9), sh - 1], [x(9), sh - 1], [x(wide - 1), sh + 14], [x(wide), y]]; for (let i = 1; i < 6; i++) P.push([x(wide - i * wide / 3), y + (i % 2 ? 1.6 + rag : -.6)]); P.push([x(-wide), y], [x(-wide + 1), sh + 14]); f.poly(P, R, { folds: 2.4, b });
@@ -149,7 +151,7 @@ const BODY = {
   corvin: {
     legs: (f, A, C, o) => legs(f, A, C, { cloth: C.blue, ...o }), sleeve: 'blue', glove: 'skin', fire: 1,
     body(f, A, C) { gown(f, A, C.blue, { hem: C.gold }); trunk(f, A, C.blue, { folds: 1.2 }); belt(f, A, C.gold, C.gold); stars(f, A, C.gold); },
-    head(f, x, y, C, o) { face(f, x, y, C, { ...o, old: 1, brow: C.beard }); beard(f, x, y, o.beard || C.beard, { long: 11, wide: 6.4 }); const R = o.gnome ? C.cap : C.blue; f.poly([[x - 7.6, y - 4], [x + 7.6, y - 4], [x + 4, y - 13], [x - 1.4, y - 20], [x - 9, y - 23], [x - 5, y - 16]], R, { round: .85 }); brim(f, x, y - 3.8, R, { wide: 13, up: .06 }); f.poly([[x - 7.6, y - 8], [x + 6.6, y - 8], [x + 7.4, y - 5], [x - 8, y - 5]], C.gold); f.dots(x, y - 14, ['.g.', 'ggg', '.g.'], { g: C.gold[5] }); },
+    head(f, x, y, C, o) { face(f, x, y, C, { ...o, old: 1, brow: C.beard }); beard(f, x, y, o.beard || C.beard, { long: 11, wide: 6.4 }); if (o.covered) return; const R = o.gnome ? C.cap : C.blue; f.poly([[x - 7.6, y - 4], [x + 7.6, y - 4], [x + 4, y - 13], [x - 1.4, y - 20], [x - 9, y - 23], [x - 5, y - 16]], R, { round: .85 }); brim(f, x, y - 3.8, R, { wide: 13, up: .06 }); f.poly([[x - 7.6, y - 8], [x + 6.6, y - 8], [x + 7.4, y - 5], [x - 8, y - 5]], C.gold); f.dots(x, y - 14, ['.g.', 'ggg', '.g.'], { g: C.gold[5] }); },
   },
   orb: {
     legs: (f, A, C, o) => legs(f, A, C, { cloth: C.blue, ...o }), sleeve: 'blue', cuff: 'gold', glove: 'skin', orb: 1,
@@ -172,25 +174,35 @@ const BODY = {
     hairBack(f, x, y, C) { hairBack(f, x, y, C.hair, { long: 9 }); }, head(f, x, y, C, o) { face(f, x, y, C, o); if (!o.beard) f.dots(x - 3, y + 3, ['h..hh..h', '.hh..hh.', '........', '...hh...'], { h: C.hair[1] }); if (o.gnome) return; f.ell(x - .6, y - 6.4, 7.4, 6, C.dark, { b: .1, clip: (X, Y) => Y < y - 4 }); brim(f, x - .4, y - 4.6, C.dark, { wide: 13.4, up: .16 }); f.poly([[x - 7.4, y - 8], [x + 6.6, y - 8], [x + 6.8, y - 5.6], [x - 7.8, y - 5.6]], C.red); f.cap(x + 4, y - 8, x + 12, y - 13, 2.4, 2, C.white); f.cap(x + 12, y - 13, x + 14, y - 8, 2, .9, C.white, { line: false }); },
   },
 };
-function quiver(f, A, C) { const { x, sh } = A; f.cap(x(-10), sh - 4, x(-6), sh + 10, 3, 2.6, C.leather); for (const [a, b] of [[-13, -9], [-11, -11], [-9, -9]]) { f.box(x(a), sh + b, 1, 5, C.leather[4]); f.box(x(a) - 1, sh + b, 3, 3, C.white[4]); f.box(x(a) + 1, sh + b, 1, 3, C.red[3]); } }
-function strap(f, A, C) { const { x, sh, hip } = A; f.poly([[x(-7), sh], [x(-3.8), sh], [x(7.4), hip - 5], [x(4.6), hip - 4]], C.leather, { round: .5, b: .1 }); }
+export function quiver(f, A, C) { const { x, sh } = A; f.cap(x(-10), sh - 4, x(-6), sh + 10, 3, 2.6, C.leather); for (const [a, b] of [[-13, -9], [-11, -11], [-9, -9]]) { f.box(x(a), sh + b, 1, 5, C.leather[4]); f.box(x(a) - 1, sh + b, 3, 3, C.white[4]); f.box(x(a) + 1, sh + b, 1, 3, C.red[3]); } }
+export function strap(f, A, C) { const { x, sh, hip } = A; f.poly([[x(-7), sh], [x(-3.8), sh], [x(7.4), hip - 5], [x(4.6), hip - 4]], C.leather, { round: .5, b: .1 }); }
 function cross(f, A, R, d = 3) { const { x, sh } = A; f.dots(x(.6) - 2, sh + d, ['..g..', '..g..', 'ggggg', '..g..', '..d..', '..d..'], { g: R[4], d: R[2] }); }
 function stars(f, A, R) { const { x, hip, foot } = A; for (const [a, b] of [[-7, 6], [5, 4], [8, 10], [-3, 11]]) if (hip + b < foot - 5) f.dots(x(a) - 1, hip + b, ['.g.', 'ghg', '.g.'], { g: R[3], h: R[5] }); }
 export function flameAt(f, x, y, s = 1) { const O = ramp('ff8a28', 'c83218'), Y = ramp('ffd860', 'f08020'); f.poly([[x - 4 * s, y], [x - 4.6 * s, y - 5 * s], [x - 2 * s, y - 7 * s], [x, y - 13 * s], [x + 2 * s, y - 8 * s], [x + 4.6 * s, y - 6 * s], [x + 4 * s, y]], O, { round: .3, b: .1 }); f.ell(x, y, 4 * s, 2.4 * s, O, { b: .1, line: false }); f.poly([[x - 2 * s, y], [x - 2 * s, y - 4 * s], [x + .4 * s, y - 8 * s], [x + 2.4 * s, y - 4 * s], [x + 2 * s, y]], Y, { round: .2, b: .4, line: false }); f.ell(x + .2, y - 1.4 * s, 1.2 * s, 1.8 * s, ramp('ffffff', 'fff0a0'), { line: false, b: .5 }); }
 
 /** What a look is usually painted with: the letters of the colours, for whatever the smith and the finds change. */
 export const isBody = k => !!BODY[k];
-/** Paints somebody. `spr` is how they are dressed, `P` the colour of every letter, and `wep` what they hold. */
-export function build(spr, race, wep, P, o = {}) {
+/** Somebody who wears no finds, and has had nothing improved. */
+const PLAIN = { w: 0, a: 0, tone: {} };
+/**
+ * Paints somebody. `spr` is how they are dressed, `P` the colour of every letter, and `wep` what they hold. `worn` names the find in each place,
+ * with the smith's work on the weapon as `w` and on the armour as `a`, and the light of each find in `tone`.
+ */
+export function build(spr, race, wep, P, { worn: W = PLAIN, ...o } = {}) {
   const B = BODY[spr], A = stance(race), C = colours(P), f = new Model(80, 88), g = race === 'gnome', hx = MID, hy = A.head, bare = race === 'halfling', robe = ['isaude', 'sunstaff', 'corvin', 'orb'].includes(spr);
-  const ear = race === 'elf' ? 2 : race === 'halfelf' ? 1 : 0, H = { gnome: g, beard: race === 'dwarf' ? C.hair : null }, swing = DANGLES.includes(wep), hand = swing ? [A.hand[0], A.sh + 2] : A.hand;
-  if (B.back) B.back(f, A, C); if (B.hairBack && !g) B.hairBack(f, hx, hy, C); B.legs(f, A, C, bare ? { bare: true } : {});
-  const sleeve = C[B.sleeve], cuff = B.cuff && C[B.cuff], glove = C[B.glove]; arm(f, A, 1, [hand[0] - 2, hand[1]], sleeve, { cuff, b: -.12, r: robe ? 3.4 : 2.8 });
-  if (robe && race === 'halfling') { /* the feet show below the robe */ } B.body(f, A, C);
-  if (robe && bare) for (const s of [-4.4, 5]) f.ell(A.x(s) + 1, GROUND - 1, 4, 2, C.skin, { clip: (X, Y) => Y < GROUND });
-  const up = B.fire || B.orb; const off = up ? [A.x(-13), A.sh + 6] : near(A); if (!B.front) arm(f, A, -1, off, sleeve, { cuff, hand: glove, r: robe ? 3.4 : 2.8 });
-  if (B.orb) { f.ell(off[0] - 1, off[1] - 5, 3.8, 3.8, C.glow, { b: .12 }); f.box(off[0] - 3, off[1] - 7, 2, 2, '#ffffff'); } if (B.fire) flameAt(f, off[0] - .6, off[1] - 3, .82);
-  f.cap(hx, A.sh - 4, hx, A.sh, 3.4, 3.8, spr === 'brannoc' || spr === 'vigil' ? C.steel : C.skin, { b: -.3 }); B.head(f, hx, hy, C, H); if (H.beard && spr !== 'corvin') beard(f, hx, hy, C.hair, { long: 10, wide: 6.6 }); if (g && spr !== 'corvin') gnomeCap(f, hx, hy, C.cap); if (ear) ears(f, hx, hy, C, ear); if (B.over) B.over(f, A, C);
-  hold(f, wep, ...hand, P); f.cut(0, GROUND + 1, 80, 6); fist(f, hand, glove); if (B.front) B.front(f, A, C);
+  const ear = race === 'elf' ? 2 : race === 'halfelf' ? 1 : 0, H = { gnome: g, beard: race === 'dwarf' ? C.hair : null }, swing = DANGLES.includes(wep), hand = swing ? [A.hand[0], A.sh + 2] : A.hand, AA = roomFor(A, W, robe), r = robe ? 3.4 : 2.8;
+  if (W.armour === 'cloak') mantle(f, A, C, spr); else if (B.back) B.back(f, A, C); if (B.hairBack && !g) B.hairBack(f, hx, hy, C); if (W.head && !g) locks(f, hx, hy, C, spr); B.legs(f, A, C, bare ? { bare: true } : {}); legwear(f, A, C, W, bare);
+  const { sleeve, cuff, glove } = sleeves(W, { sleeve: C[B.sleeve], cuff: B.cuff && C[B.cuff], glove: C[B.glove] }); arm(f, A, 1, [hand[0] - 2, hand[1]], sleeve, { cuff, b: -.12, r }); gauntlet(f, W, [hand[0] - 2, hand[1]], 1, r);
+  B.body(f, AA, C); armour(f, AA, C, W, spr);
+  // The feet of a halfling show below a robe.
+  if (robe && bare && !W.feet && !W.legs) for (const s of [-4.4, 5]) f.ell(A.x(s) + 1, GROUND - 1, 4, 2, C.skin, { clip: (X, Y) => Y < GROUND });
+  const up = B.fire || B.orb, off = W.offhand ? reach(A, W) : B.front ? null : up ? [A.x(-13), A.sh + 6] : near(A);
+  if (off) { arm(f, A, -1, off, sleeve, { cuff, hand: glove, r }); gauntlet(f, W, off, -1, r, off[1] < A.sh + 8); }
+  if (B.orb && !W.offhand) { f.ell(off[0] - 1, off[1] - 5, 3.8, 3.8, C.glow, { b: .12 }); f.box(off[0] - 3, off[1] - 7, 2, 2, '#ffffff'); } if (B.fire && !W.offhand) flameAt(f, off[0] - .6, off[1] - 3, .82);
+  shoulders(f, A, W); cape(f, A, W);
+  const own = q => { B.head(f, hx, hy, C, { ...H, ...q }); if (H.beard && spr !== 'corvin') beard(f, hx, hy, C.hair, { long: 10, wide: 6.6 }); };
+  f.cap(hx, A.sh - 4, hx, A.sh, 3.4, 3.8, spr === 'brannoc' || spr === 'vigil' ? C.steel : C.skin, { b: -.3 }); if (W.head) headwear(f, hx, hy, C, W, { gnome: g, spr, beard: H.beard, plume: { brannoc: C.red, vigil: C.second }[spr], head: own }); else { own(); if (g && spr !== 'corvin') gnomeCap(f, hx, hy, C.cap); }
+  if (ear) ears(f, hx, hy, C, ear); if (B.over && W.head !== 'hood' && W.armour !== 'cloak') B.over(f, A, C); amulet(f, A, W, H.beard || spr === 'corvin' || spr === 'sunstaff');
+  gleam(f, W, () => hold(f, wep, ...hand, P)); f.cut(0, GROUND + 1, 80, 6); if (W.hands) ironFist(f, hand, W); else fist(f, hand, glove); if (W.offhand) offhand(f, A, W, glove); else if (B.front) B.front(f, A, C);
   return f.done({ ...o, face: [hx - 20, hy - 14], neck: A.sh - 1 });
 }

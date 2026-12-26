@@ -16,7 +16,7 @@ import { drawFound, drawLock, foundKey } from './found.js';
 import { drawTalk, talkKey, drawParty as people, bust, isRolling, beforeRoll, showRoll, endRoll, drawRolling } from './talk.js';
 import { drawCreate, createKey } from './create.js';
 import { drawOpening, openingKey, telling, drawArrival, arrivalKey } from './opening.js';
-import { g, W, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, panel, sprite, icon, enlarged, headOf, palOf, ui, inBox, button, wideButton, big, wash, touch, short, uses, keyed } from './draw.js';
+import { g, W, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, panel, sprite, icon, enlarged, headOf, palOf, lookWith, ui, inBox, button, wideButton, big, wash, touch, short, uses, keyed } from './draw.js';
 import { SFX } from './sound.js';
 import { tree, cards, forWhom, spellCards, spellHint, opt, keepOpt } from './screens.js';
 import { sheet, drawCharacter } from './character.js';
@@ -173,8 +173,8 @@ function drawReward(G) {
   const get = i => { SFX.heal(); G.act(q => { q.pos = inside(q, r); return Saga.take(q, i); }); if (S.stage === 'walk') { G.halls(); if (Saga.canGrow(S) && !Saga.riseOf(S)) openGrowth(S); } };
   cards(S.offers.map((o, i) => {
     const m = o.who && Saga.member(S, o.who), f = () => get(i);
-    if (o.k === 'find') { const F = GEAR[o.id]; return { t: F.n, sub: forWhom(o, m.name, S.offers.length), d: F.d, who: m.id, look: palOf(m.id), glow: '#' + (Object.values(F.pal)[0] || 'ffd860'), f }; }
-    if (o.k === 'plus') return { t: Saga.called({ ...m, plus: { ...m.plus, [o.slot]: m.plus[o.slot] + 1 } }, o.slot), sub: forWhom(o, m.name, S.offers.length), d: BETTER(m, o.slot), who: m.id, look: palOf(m.id), glow: '#58c8f8', f };
+    if (o.k === 'find') { const F = GEAR[o.id]; return { t: F.n, sub: forWhom(o, m.name, S.offers.length), d: F.d, who: m.id, look: lookWith(m, o), glow: '#' + (Object.values(F.pal)[0] || 'ffd860'), f }; }
+    if (o.k === 'plus') return { t: Saga.called({ ...m, plus: { ...m.plus, [o.slot]: m.plus[o.slot] + 1 } }, o.slot), sub: forWhom(o, m.name, S.offers.length), d: BETTER(m, o.slot), who: m.id, look: lookWith(m, o), glow: '#58c8f8', f };
     return o.k === 'potion' ? { t: o.n > 1 ? `${o.n} Healing Potions` : 'Healing Potion', d: o.n > 1 ? 'Anybody can drink one, or give it to somebody beside them.' : 'Anybody can drink it, or give it to somebody beside them.', icon: 'potion', glow: '#c83a3a', f } : o.k === 'gold' ? { t: `${o.n} more gold`, d: 'For the smith, the inn, or whatever else Vessen sells.', icon: 'gold', f } : { t: "The Monks' Salve", d: 'Everybody heals about a third of their hit points now.', icon: 'salve', glow: '#6ad46a', f };
   }), 75, 128); if (Q.all) wideButton(W / 2 - 55, 205, 110, 'Take it all', () => get(0), true, 20); party(G);
 }
