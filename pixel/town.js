@@ -132,6 +132,12 @@ function crate(p, x, y, fill) {
   p(x, y, 1, 9, '#a87850'); p(x + 12, y, 1, 9, '#3a2420');
   if (fill) for (let i = 0; i < 6; i++) { p(x + 1 + i * 2, y - 1 - (i % 2), 2, 2, fill); p(x + 1 + i * 2, y - 1 - (i % 2), 1, 1, '#ffe0a0'); }
 }
+/** Bottles standing in the snow-light on a crate, for whoever sells potions. */
+function bottles(p, x, y) {
+  crate(p, x, y); ['#d84840', '#6ab85a', '#7a68d0', '#d84840'].forEach((c, i) => {
+    p(x + 1 + i * 3, y - 3, 2, 3, c); p(x + 1 + i * 3, y - 3, 1, 1, '#ffe8d8'); p(x + 1 + i * 3, y - 4, 1, 1, '#d8c8a8');
+  });
+}
 /** A board hanging from an iron arm, with a small picture on it. */
 function sign(p, x, y, pic) {
   cap(p, x - 2, y - 3, 16); p(x - 2, y - 3, 16, 1, '#2c2834'); p(x + 1, y - 2, 1, 2, '#2c2834'); p(x + 10, y - 2, 1, 2, '#2c2834');
@@ -143,48 +149,48 @@ function sign(p, x, y, pic) {
 const SIGNS = {
   bell: ['....yy....', '...yyyY...', '..yyyyyY..', '..ywyyyY..', '..ywyyyY..', '.yyyyyyyY.', '.YYYYYYYY.', '....yY....'],
   anvil: ['..........', 'mmmmmmmm..', '.mmmmmmmm.', '...mmmM...', '....mM....', '...mmMM...', '..mmmMMM..', '..........'],
-  apple: ['.....g....', '....gg....', '..rrrrrr..', '.rwrrrrrr.', '.rwrrrrrr.', '.rrrrrrrr.', '..rrrrrr..', '...rr.rr..'],
+  flask: ['....YY....', '....mm....', '....mm....', '...mrrm...', '..mrrrrm..', '.mrwrrrrm.', '.mrrrrrrm.', '..mmmmmm..'],
+  book: ['..........', '.www..www.', 'wwwwwwwwww', 'wMMwMwMMww', 'wwwwMwwwww', 'wMMwMwMMww', 'wwwwMwwwww', '.rrrrrrrr.'],
 };
 
-// ---------- the five buildings. Each is painted on a canvas of its own, so that it can be given a bright edge.
+// ---------- the six buildings, from left to right, and they fill the street. The gap after the school shows the way up to the abbey. Each is painted on a canvas of its own, so that it can be given a bright edge.
 const BASE = 160;
 const HOUSES = {
-  forge: { x: 4, w: 78, h: 78, paint(p) {
-    chimney(p, 52, 2, 14, 32);
-    stone(p, 4, 40, 70, 38, '#5e5064');
-    roof(p, 0, 20, 78, 20, 13, '#5a4a60', 1);
+  forge: { x: 1, w: 70, h: 78, tip: 90, paint(p) {
+    chimney(p, 46, 2, 14, 32);
+    stone(p, 4, 40, 62, 38, '#5e5064');
+    roof(p, 0, 20, 70, 20, 12, '#5a4a60', 1);
     // the open front, with the hearth inside
-    for (let j = 0; j < 27; j++) for (let i = 0; i < 44; i++) {
-      const d = Math.hypot((i - 31) / 26, (j - 17) / 20) + dither(i, j) * .18;
+    for (let j = 0; j < 27; j++) for (let i = 0; i < 38; i++) {
+      const d = Math.hypot((i - 26) / 24, (j - 17) / 20) + dither(i, j) * .18;
       p(9 + i, 51 + j, 1, 1, d < .3 ? '#ffb048' : d < .5 ? '#d86428' : d < .75 ? '#8a3420' : d < 1.05 ? '#4a1e24' : '#241424');
     }
-    beam(p, 7, 48, 48, 4); beam(p, 7, 48, 3, 30); beam(p, 52, 48, 3, 30);
-    stone(p, 32, 66, 18, 12, '#6a4a48', 6); p(34, 64, 14, 2, '#fff0a0'); p(33, 65, 16, 1, '#ff8a28');
+    beam(p, 7, 48, 42, 4); beam(p, 7, 48, 3, 30); beam(p, 46, 48, 3, 30);
+    stone(p, 28, 66, 17, 12, '#6a4a48', 6); p(30, 64, 13, 2, '#fff0a0'); p(29, 65, 15, 1, '#ff8a28');
     // tools on the wall
     for (const [i, h] of [[13, 8], [17, 10], [21, 7]]) { p(i, 55, 1, h, '#8a90a8'); p(i - 1, 55 + h, 3, 2, '#b8c0d0'); }
     // the anvil
     p(14, 69, 13, 3, '#8890a8'); p(12, 69, 3, 1, '#8890a8'); p(14, 69, 13, 1, '#d6dce6'); p(17, 72, 7, 2, '#565c74');
     p(15, 74, 11, 4, '#5c3a28'); p(15, 74, 11, 1, '#8a5c40');
-    pane(p, 60, 54, 9, 9, 1); cap(p, 59, 64, 11); sign(p, 59, 36, SIGNS.anvil); barrel(p, 60, 67); cap(p, 60, 67, 8);
+    pane(p, 53, 54, 9, 9, 1); cap(p, 52, 64, 11); sign(p, 52, 36, SIGNS.anvil); barrel(p, 54, 67); cap(p, 54, 67, 8);
   } },
-  inn: { x: 84, w: 108, h: 104, paint(p) {
-    chimney(p, 12, 4, 10, 26); chimney(p, 86, 7, 9, 22);
-    roof(p, 0, 16, 108, 32, 17, '#8a4448', 2);
-    plaster(p, 3, 48, 102, 24, '#c8a888'); stone(p, 5, 74, 98, 30, '#7a6474');
-    beam(p, 2, 47, 104, 3); beam(p, 2, 71, 104, 4);
-    for (const x of [2, 17, 35, 70, 88, 103]) beam(p, x, 48, 3, 24);
-    for (const [a, s] of [[5, 1], [20, -1], [73, 1], [91, -1]]) for (let i = 0; i < 12; i++) p(a + (s > 0 ? i : 12 - i), 60 + i, 2, 1, '#4a2e2c');
+  inn: { x: 73, w: 90, h: 104, tip: 74, paint(p) {
+    chimney(p, 10, 4, 10, 26); chimney(p, 71, 7, 9, 22);
+    roof(p, 0, 16, 90, 32, 15, '#8a4448', 2);
+    plaster(p, 3, 48, 84, 24, '#c8a888'); stone(p, 5, 74, 80, 30, '#7a6474');
+    beam(p, 2, 47, 86, 3); beam(p, 2, 71, 86, 4);
+    for (const x of [2, 9, 23, 64, 78, 85]) beam(p, x, 48, 3, 24);
     // the bay over the door
-    plaster(p, 39, 44, 30, 28, '#d8b898'); gable(p, 36, 23, 36, 22, u => blend('#c8a888', '#3a2840', u * .7), '#8a4448');
-    beam(p, 38, 44, 32, 3); beam(p, 38, 44, 3, 28); beam(p, 67, 44, 3, 28); beam(p, 53, 28, 2, 16);
-    pane(p, 45, 51, 7, 14, 1); pane(p, 56, 51, 7, 14, 1); pane(p, 23, 54, 9, 11, 1); pane(p, 77, 54, 9, 11, 0);
-    pane(p, 10, 81, 11, 12, 1); pane(p, 25, 81, 11, 12, 1); pane(p, 72, 81, 11, 12, 1); pane(p, 87, 81, 11, 12, 1);
-    p(43, 78, 22, 26, '#4a3a48'); p(43, 78, 22, 1, '#a88478'); door(p, 46, 81, 16, 23, '#8a3a30');
-    p(40, 83, 2, 4, '#ffd860'); p(39, 82, 4, 1, '#2c2834'); p(66, 83, 2, 4, '#ffd860'); p(65, 82, 4, 1, '#2c2834');
-    for (const [x, y, w] of [[22, 66, 11], [76, 66, 11], [9, 94, 13], [24, 94, 13], [71, 94, 13], [86, 94, 13], [2, 71, 34], [72, 71, 34], [42, 78, 24]]) cap(p, x, y, w);
-    sign(p, 91, 60, SIGNS.bell); barrel(p, 1, 93); barrel(p, 98, 93); cap(p, 1, 93, 8); cap(p, 98, 93, 8);
+    plaster(p, 30, 44, 30, 28, '#d8b898'); gable(p, 27, 23, 36, 22, u => blend('#c8a888', '#3a2840', u * .7), '#8a4448');
+    beam(p, 29, 44, 32, 3); beam(p, 29, 44, 3, 28); beam(p, 58, 44, 3, 28); beam(p, 44, 28, 2, 16);
+    pane(p, 36, 51, 7, 14, 1); pane(p, 47, 51, 7, 14, 1); pane(p, 14, 54, 7, 11, 1); pane(p, 69, 54, 7, 11, 0);
+    for (const x of [10, 21, 60, 71]) pane(p, x, 81, 9, 12, 1);
+    p(34, 78, 22, 26, '#4a3a48'); p(34, 78, 22, 1, '#a88478'); door(p, 37, 81, 16, 23, '#8a3a30');
+    p(32, 83, 1, 4, '#ffd860'); p(31, 82, 3, 1, '#2c2834'); p(57, 83, 1, 4, '#ffd860'); p(56, 82, 3, 1, '#2c2834');
+    for (const [x, y, w] of [[13, 66, 9], [68, 66, 9], [9, 94, 11], [20, 94, 11], [59, 94, 11], [70, 94, 11], [2, 71, 27], [61, 71, 27], [33, 78, 24]]) cap(p, x, y, w);
+    sign(p, 76, 60, SIGNS.bell); barrel(p, 1, 93); barrel(p, 81, 93); cap(p, 1, 93, 8); cap(p, 81, 93, 8);
   } },
-  shop: { x: 196, w: 66, h: 74, paint(p) {
+  shop: { x: 165, w: 66, h: 74, tip: 90, paint(p) {
     chimney(p, 44, 1, 8, 18); roof(p, 0, 11, 66, 21, 11, '#4a5a68', 1);
     plaster(p, 3, 32, 60, 42, '#b8a890'); beam(p, 2, 32, 62, 3); beam(p, 2, 32, 3, 42); beam(p, 61, 32, 3, 42); stone(p, 5, 66, 56, 8, '#6a5a6c');
     pane(p, 9, 51, 26, 12, 1); door(p, 43, 49, 14, 25, '#3a6a58');
@@ -197,9 +203,31 @@ const HOUSES = {
     }
     for (let i = 0; i < 36; i += 4) p(3 + i, 50, 4, 2, blend((i >> 2) % 2 ? '#e8dcc0' : '#b83a40', INK, .3));
     for (let i = 0; i < 36; i++) { const h = 2 + Math.round(drift(i / 5, 3) * 3); p(4 + i, 39, 1, h, i < 12 ? SNOW_LIT : SNOW); p(4 + i, 39 + h, 1, 1, SNOW_DARK); }
-    crate(p, 6, 65, '#d84840'); crate(p, 21, 65, '#8ab84a'); sign(p, 44, 33, SIGNS.apple);
+    bottles(p, 6, 65); crate(p, 21, 65, '#8ab84a'); sign(p, 44, 33, SIGNS.flask);
   } },
-  chapel: { x: 330, w: 62, h: 104, paint(p) {
+  school: { x: 233, w: 62, h: 80, tip: 76, who: 'perpetua', paint(p) {
+    // a small open turret with the bell that calls the children in
+    roof(p, 0, 24, 62, 20, 9, '#4a5478', 0);
+    p(25, 12, 12, 13, '#6a4636'); p(27, 13, 8, 9, '#120c1c'); p(25, 12, 2, 13, '#a06c50'); p(35, 12, 2, 13, '#3a2428'); p(24, 23, 14, 2, '#7a5444');
+    p(30, 14, 2, 1, '#e8c880'); p(29, 15, 4, 4, '#d0983c'); p(28, 19, 6, 1, '#f0c050'); p(30, 20, 2, 1, '#6a4a28');
+    for (let j = 0; j < 9; j++) { p(31 - j, 3 + j, 1 + j * 2, 1, j > 6 ? '#4a5478' : SNOW); p(31, 3 + j, 1 + j, 1, j > 6 ? '#2c2c4a' : SNOW_DARK); p(31 - j, 3 + j, 1, 1, SNOW_LIT); }
+    p(31, 0, 1, 3, '#f0c050');
+    // red brick with pale corners, so that it is unlike every house beside it
+    stone(p, 3, 46, 56, 34, '#94483e', 5); stone(p, 2, 73, 58, 7, '#7a6a7c', 7);
+    for (const x of [2, 56]) for (let y = 46; y < 73; y += 6) { p(x, y, 4, 3, '#c0a8a0'); p(x + (x < 9 ? 0 : 1), y + 3, 3, 3, '#a08c94'); }
+    for (const x of [9, 44]) {
+      p(x - 2, 49, 12, 19, '#c0a8a0'); pane(p, x, 51, 8, 15, 1); p(x, 51, 1, 1, '#c0a8a0'); p(x + 7, 51, 1, 1, '#c0a8a0'); cap(p, x - 2, 68, 12);
+    }
+    // the door stands open, and the light of the room falls out
+    p(20, 49, 22, 31, '#c0a8a0'); p(22, 47, 18, 2, '#c0a8a0'); cap(p, 21, 47, 20);
+    for (let j = 0; j < 29; j++) for (let i = 0; i < 18; i++) {
+      if (j < 3 && (i < 3 - j || i > 14 + j)) continue;
+      const d = Math.hypot((i - 9) / 13, (j - 12) / 20) + dither(i, j) * .2; p(22 + i, 51 + j, 1, 1, d < .45 ? '#ffd070' : d < .8 ? '#e09040' : '#a05c34');
+    }
+    for (const y of [58, 66]) { p(23, y, 16, 1, '#6a3c2c'); for (let i = 0; i < 8; i++) p(23 + i * 2, y - 4 - (i % 3 === 0 ? 1 : 0), 2, 4 + (i % 3 === 0 ? 1 : 0), ['#8a3a40', '#3a6a58', '#4a4a80', '#a8743c'][(i + y) % 4]); }
+    sign(p, 45, 35, SIGNS.book);
+  } },
+  chapel: { x: 345, w: 62, h: 104, tip: 62, paint(p) {
     // the bell-cote, then the front
     stone(p, 24, 12, 14, 18, '#7c7088', 5); p(28, 17, 6, 10, '#120c1c'); p(29, 19, 4, 5, '#c08c38'); p(30, 18, 2, 1, '#f0c050'); p(29, 23, 4, 1, '#f0d080');
     for (let j = 0; j < 12; j++) p(31 - j * .72, j, Math.max(1, j * 1.44), 1, blend('#4a3e60', '#d08068', j % 3 ? 0 : .25));
@@ -225,48 +253,49 @@ const HOUSES = {
     p(21, 74, 20, 30, '#a08c98'); p(23, 72, 16, 2, '#a08c98'); door(p, 23, 75, 16, 29, '#5a3a4c');
     p(30, 80, 2, 9, '#f0c050'); p(28, 83, 6, 2, '#f0c050');
   } },
-  gate: { x: 394, w: 84, h: 88, paint(p, q) {
-    for (const x of [2, 60]) {
-      stone(p, x, 18, 22, 70, '#6e6078', 7);
-      for (let i = 0; i < 4; i++) { stone(p, x - 1 + i * 6, 10, 5, 8, '#7a6a82', 6); cap(p, x - 1 + i * 6, 11, 5, 3); }
-      p(x - 1, 17, 24, 2, '#a88878'); icicles(p, x - 1, 19, 24); p(x + 9, 32, 4, 11, '#120c1c'); p(x + 9, 31, 4, 1, '#a88878');
-      p(x - 1, 82, 24, 6, '#564a62'); cap(p, x - 1, 83, 24);
+  gate: { x: 408, w: 71, h: 88, tip: 78, paint(p, q) {
+    for (const x of [2, 50]) {
+      stone(p, x, 18, 19, 70, '#6e6078', 7);
+      for (let i = 0; i < 4; i++) { stone(p, x - 1 + i * 5, 10, 4, 8, '#7a6a82', 6); cap(p, x - 1 + i * 5, 11, 4, 3); }
+      p(x - 1, 17, 21, 2, '#a88878'); icicles(p, x - 1, 19, 21); p(x + 8, 32, 4, 11, '#120c1c'); p(x + 8, 31, 4, 1, '#a88878');
+      p(x - 1, 82, 21, 6, '#564a62'); cap(p, x - 1, 83, 21);
     }
-    stone(p, 24, 26, 36, 62, '#64566e', 7); for (let i = 0; i < 5; i++) { stone(p, 25 + i * 8, 20, 5, 6, '#7a6a82', 6); cap(p, 25 + i * 8, 21, 5, 3); }
+    stone(p, 21, 26, 29, 62, '#64566e', 7); for (let i = 0; i < 4; i++) { stone(p, 21 + i * 8, 20, 5, 6, '#7a6a82', 6); cap(p, 21 + i * 8, 21, 5, 3); }
     // the way through, cut out so that the path behind it can be seen
-    for (let j = 0; j < 46; j++) for (let i = -15; i < 15; i++) if (j > 14 || Math.hypot(i + .5, j - 14.5) < 14.5) {
-      const rim = Math.abs(i + .5) > 12.4 || (j < 15 && Math.hypot(i + .5, j - 14.5) > 12);
-      if (rim) p(42 + i, 42 + j, 1, 1, j % 5 && (i + j) % 4 ? '#9a8494' : '#6a5a70');
-      else q.clearRect(42 + i, 42 + j, 1, 1);
+    for (let j = 0; j < 46; j++) for (let i = -13; i < 13; i++) if (j > 12 || Math.hypot(i + .5, j - 12.5) < 12.5) {
+      const rim = Math.abs(i + .5) > 10.4 || (j < 13 && Math.hypot(i + .5, j - 12.5) > 10);
+      if (rim) p(36 + i, 42 + j, 1, 1, j % 5 && (i + j) % 4 ? '#9a8494' : '#6a5a70');
+      else q.clearRect(36 + i, 42 + j, 1, 1);
     }
-    for (let i = -10; i < 12; i += 5) {
-      p(42 + i, 44 + Math.abs(i) * .5, 1, 7 - Math.abs(i) * .2, '#2c2834'); p(42 + i, 51 + Math.abs(i) * .3, 1, 2, '#8088a0');
+    for (let i = -8; i < 9; i += 4) {
+      p(36 + i, 44 + Math.abs(i) * .5, 1, 7 - Math.abs(i) * .2, '#2c2834'); p(36 + i, 51 + Math.abs(i) * .3, 1, 2, '#8088a0');
     }
     // a stone bell over the arch
-    p(39, 30, 6, 6, '#c8a060'); p(38, 34, 8, 3, '#a07c40'); p(40, 29, 4, 1, '#e8c880'); p(41, 37, 2, 2, '#6a4a28');
-    for (const x of [21, 60]) { p(x, 58, 3, 2, '#2c2834'); p(x + 1, 58, 1, 8, '#5c3a28'); }
+    p(33, 30, 6, 6, '#c8a060'); p(32, 34, 8, 3, '#a07c40'); p(34, 29, 4, 1, '#e8c880'); p(35, 37, 2, 2, '#6a4a28');
+    for (const x of [18, 51]) { p(x, 58, 3, 2, '#2c2834'); p(x + 1, 58, 1, 8, '#5c3a28'); }
   } },
 };
 
-/** The people who stand in the street and can be spoken to. */
+/** The people whose work is out of doors. Everybody else is found in a building. */
 const PERSONS = {
-  perpetua: { x: 222, y: 198, n: 'Perpetua Lisle', d: 'The schoolmistress. She keeps the burial book, and knows the old stories.' },
-  odile: { x: 304, y: 196, n: 'Odile Marrick', d: 'The reeve of Vessen. She sent for help, and can say what has happened.' },
-  edda: { x: 386, y: 198, n: 'Edda Harrow', d: 'The gravedigger. She has had to fill in the same graves four times.' },
+  odile: { x: 270, y: 197, n: 'Odile Marrick', d: 'The reeve of Vessen. She sent for help, and can say what has happened.' },
+  edda: { x: 352, y: 198, n: 'Edda Harrow', d: 'The gravedigger. She has had to fill in the same graves four times.' },
 };
 const PLACES = {
   forge: { n: "Bastien's forge", d: 'Improve weapons and armour, or get another weapon.' },
   inn: { n: 'The inn', d: 'Hire people to come along, or send somebody away.' },
   shop: { n: "Pell's shop", d: 'Healing potions, and things that others brought back. Pell also buys.' },
+  school: { n: 'The schoolhouse', d: 'Perpetua Lisle, the schoolmistress, keeps the burial book, and knows the old stories.' },
   chapel: { n: 'The chapel', d: 'Brother Anselm heals the wounded, and gives a blessing for the next fight.' },
   gate: { n: 'The abbey gate', d: 'The way up to the abbey, and down into the halls beneath it.' },
 };
 
 // ---------- the view of the town
-const LOW = 13, hill = x => 132 + LOW - 62 * Math.exp(-(((x - 292) / 58) ** 2)) - 14 * Math.exp(-(((x - 420) / 60) ** 2));
+/** The abbey is drawn as if it stood at 290, and `EAST` moves it over the gap between the school and the chapel. `LOW` moves it down. */
+const EAST = 30, LOW = 13, hill = x => 132 + LOW - 62 * Math.exp(-(((x - 292 - EAST) / 58) ** 2)) - 14 * Math.exp(-(((x - 420) / 60) ** 2));
 /** The way from the gate up to the abbey door, back and forth over the hill. */
 const PATH = (() => {
-  const L = [[436, 158], [330, 154], [276, 146], [268, 141], [280, 134], [318, 126], [322, 121], [306, 115], [282, 108], [281, 103], [292, 98], [291, 90]],
+  const L = [[444, 158], [360, 154], [309, 146], [301, 141], [311, 134], [338, 126], [342, 121], [332, 115], [313, 108], [312, 103], [322, 98], [321, 90]],
     out = [];
   for (let i = 0; i < L.length - 1; i++) {
     const [a, b] = L[i], [c, d] = L[i + 1], n = Math.ceil(Math.hypot(c - a, d - b));
@@ -292,22 +321,23 @@ function paintSky(p) {
   }
 }
 function paintAbbey(p0) {
-  const p = (x, y, w, h, c) => p0(x, y + LOW, w, h, c), ground = x => hill(x) - LOW;
+  let p = (x, y, w, h, c) => p0(x, y + LOW, w, h, c); const ground = x => hill(x) - LOW;
   for (let x = 170; x < W; x++) {
     const y = Math.round(ground(x));
     for (let j = y; j < BASE; j++) {
-      const n = noise(x, j), v = Math.max(0, 1 - Math.hypot((x - 290) / 60, (j - 76) / 50) + dither(x, j) * .3);
-      const deep = drift(x / 11, j / 5), west = Math.max(0, Math.min(1, (330 - x) / 120));
+      const n = noise(x, j), v = Math.max(0, 1 - Math.hypot((x - 290 - EAST) / 60, (j - 76) / 50) + dither(x, j) * .3);
+      const deep = drift(x / 11, j / 5), west = Math.max(0, Math.min(1, (330 + EAST - x) / 120));
       const c = deep > .3 ? blend('#5c5490', blend('#8c80b4', '#c8a4b8', west * .8), Math.round(Math.min(1, deep * 1.25 + dither(x, j) * .3) * 6) / 6) : n > .5 ? '#40345e' : '#352b54';
       p(x, j, 1, 1, n > .97 ? '#2a2046' : blend(c, '#8a58d8', Math.round(v * 5) / 9));
     }
-    p(x, y, 1, 1, x < 292 ? '#f4c4b8' : '#a89ccc');
+    p(x, y, 1, 1, x < 292 + EAST ? '#f4c4b8' : '#a89ccc');
   }
   // the path from the gate to the abbey door
   for (const [i, [x, y]] of PATH.entries()) {
     const w = 7 - Math.round(i / PATH.length * 4), h = i < PATH.length * .7 ? 2 : 1;
     p0(x - w / 2, y + h, w, 1, '#1a1230'); p0(x - w / 2, y, w, h, noise(i) > .4 ? '#4c3c5e' : '#645070');
   }
+  p = (x, y, w, h, c) => p0(x + EAST, y + LOW, w, h, c);
   const wall = '#4c3e62', lit = '#a86a6c', shade = '#2a2042', y0 = 73;
   // the tower with its eight bells
   p(250, 23, 20, 1, SNOW_DARK); p(252, 24, 17, y0 - 20, wall); p(252, 24, 3, y0 - 20, lit); p(264, 24, 5, y0 - 20, shade);
@@ -330,9 +360,9 @@ function paintAbbey(p0) {
   p(278, 48, 24, y0 - 43, wall); p(278, 48, 3, y0 - 43, lit); p(298, 48, 4, y0 - 43, shade);
   p(286, 48, 8, 8, '#241838'); p(285, 50, 10, 4, '#241838'); p(286, 62, 9, 16, '#7a6078'); p(287, 63, 7, 15, '#1a0e30');
   for (const [x, h] of [[232, 7], [240, 5], [330, 6], [337, 4], [343, 6], [224, 5]]) {
-    const y = ground(x); p(x, y - h + 1, 3, h, '#6a587c'); p(x, y - h + 1, 1, h, '#a87078'); p(x, y - h, 3, 1, SNOW);
+    const y = ground(x + EAST); p(x, y - h + 1, 3, h, '#6a587c'); p(x, y - h + 1, 1, h, '#a87078'); p(x, y - h, 3, 1, SNOW);
   }
-  for (const [x, s] of [[214, 1], [352, 1.2], [364, .8]]) tree(p, x, ground(x) + 2, s, '#1c1430');
+  for (const [x, s] of [[214, 1], [352, 1.2], [364, .8]]) tree(p, x, ground(x + EAST) + 2, s, '#1c1430');
 }
 /** A tree without leaves. */
 function tree(p, x, y, s, col) {
@@ -344,16 +374,16 @@ function tree(p, x, y, s, col) {
 }
 /** Small houses between the hills and the street. */
 function paintRow(p) {
-  for (const [x, w, h, c] of [[-8, 26, 30, '#3a2844'], [66, 30, 40, '#40294a'], [178, 26, 38, '#3c2846'], [250, 22, 27, '#38264a'], [318, 20, 28, '#38264a'],
-    [386, 20, 26, '#34244a']]) {
+  for (const [x, w, h, c] of [[-8, 26, 30, '#3a2844'], [66, 30, 40, '#40294a'], [178, 26, 38, '#3c2846'], [284, 20, 27, '#38264a'], [338, 20, 28, '#38264a'],
+    [398, 20, 26, '#34244a']]) {
     p(x, BASE - h + 10, w, h, c);
     for (let j = 0; j < 12; j++) p(x - 2 + (12 - j) * .8, BASE - h + j - 1, w + 4 - (12 - j) * 1.6, 1,
       j < 5 + noise(x, 6) * 4 ? j < 2 ? '#d8bccc' : j % 3 === 2 ? '#7e74a8' : '#a094c4' : j % 3 === 2 ? '#1e1432' : '#2c1e3c');
     p(x + 5, BASE - h + 15, 4, 5, '#ffb84c'); p(x + w - 9, BASE - h + 15, 4, 5, x % 4 ? '#ffb84c' : '#1c1430'); p(x + w - 7, BASE - h - 5, 4, 8, '#2c1e3c'); p(x + w - 7, BASE - h - 6, 4, 1, '#c4b8dc');
   }
 }
-const LAMPS = [[84, 176], [262, 176], [396, 178]], POOLS = [[38, 168, 46, '#ff7a30'], [138, 168, 58, '#ffb050'], [218, 168, 32, '#ffc060'],
-  [360, 168, 30, '#c090d0'], ...LAMPS.map(([x, y]) => [x, y + 6, 32, '#ffc060'])];
+const LAMPS = [[71, 176], [231, 176], [407, 178]], POOLS = [[34, 168, 46, '#ff7a30'], [118, 168, 54, '#ffb050'], [187, 168, 32, '#ffc060'],
+  [264, 168, 34, '#ffc868'], [376, 168, 30, '#c090d0'], ...LAMPS.map(([x, y]) => [x, y + 6, 32, '#ffc060'])];
 function paintStreet(p) {
   for (let y = BASE; y < 228; y++) {
     const t = (y - BASE) / 68, rh = 4 + t * 5; let acc = 0, row = 0; while (acc + 4 + acc / 13 < y - BASE) { acc += 4 + acc / 13; row++; }
@@ -383,7 +413,7 @@ function paintStreet(p) {
   }
   for (let x = 0; x < W; x++) { const h = Math.round(drift(x / 13, 21) * 5); if (h) { p(x, BASE + 2 - h, 1, h + 1, '#a89ccc'); p(x, BASE + 2 - h, 1, 1, '#ded4ec'); } }
   // where somebody has walked from door to door
-  for (const [a, b, c, d] of [[40, 166, 90, 192], [138, 166, 150, 190], [240, 166, 222, 190], [361, 166, 350, 190], [436, 166, 400, 190], [130, 212, 30, 222], [330, 210, 470, 220]]) {
+  for (const [a, b, c, d] of [[36, 166, 90, 192], [118, 166, 140, 190], [215, 166, 200, 190], [264, 166, 256, 190], [376, 166, 350, 190], [444, 166, 444, 212], [130, 212, 30, 222], [330, 210, 470, 220]]) {
     const n = Math.floor(Math.hypot(c - a, d - b) / 7);
     for (let i = 0; i < n; i++) { const x = a + (c - a) * i / n, y = b + (d - b) * i / n + (i % 2) * 2; p(x, y, 2, 1, '#4a4272'); p(x, y + 1, 2, 1, '#cfc4e4'); }
   }
@@ -414,7 +444,7 @@ function board(p, x, y) {
   }
 }
 function graves(p) {
-  for (const [x, y] of [[398, 192], [414, 197], [430, 191], [446, 198], [462, 192]]) {
+  for (const [x, y] of [[372, 192], [387, 198], [402, 192], [417, 198], [463, 193]]) {
     p(x - 2, y, 12, 2, '#1a1428'); p(x, y - 9, 8, 10, '#6c6078'); p(x + 1, y - 10, 6, 1, '#a08c98');
     p(x, y - 9, 1, 10, '#a88088'); p(x + 3, y - 7, 2, 5, '#3a304a'); p(x + 2, y - 6, 4, 1, '#3a304a');
     cap(p, x, y - 10, 8, 3); p(x - 3, y, 14, 2, '#c4b8dc'); p(x - 1, y - 1, 5, 1, SNOW);
@@ -422,7 +452,7 @@ function graves(p) {
 }
 
 const scene = () => once('scene', W, 228, p => {
-  paintSky(p); paintAbbey(p); paintRow(p); paintStreet(p); graves(p); well(p, 278, 199); board(p, 190, 199); for (const [x, y] of LAMPS) lampPost(p, x, y);
+  paintSky(p); paintAbbey(p); paintRow(p); paintStreet(p); graves(p); well(p, 316, 199); board(p, 230, 200); for (const [x, y] of LAMPS) lampPost(p, x, y);
 });
 const houseOf = k => once('house' + k, HOUSES[k].w, HOUSES[k].h, HOUSES[k].paint);
 /** The same shape in one colour, for the bright edge around a place. */
@@ -442,14 +472,14 @@ function backLife(t) {
     for (let j = 0; j < 3; j++) rect(x + j * 9, y + j * 2, w - j * 16, 2, i > 3 ? '#e08860' : '#7a4470', .22);
   }
   const ring = Math.max(0, Math.sin(t / 1500)), beat = .35 + .4 * ring;
-  glow(290, 66 + LOW, 58, '#8040e0', beat); glow(290, 72 + LOW, 20, '#c080ff', beat + .2);
-  rect(288, 64 + LOW, 5, 13, '#c090ff', .5 + .4 * ring); rect(289, 66 + LOW, 3, 11, '#f0d8ff', .4 + .5 * ring);
-  for (const [x, y] of [[287, 50], [290, 49], [292, 52], [288, 53], [290, 52]]) rect(x, y + LOW, 2, 2, '#b880ff', .4 + .5 * ring);
+  glow(290 + EAST, 66 + LOW, 58, '#8040e0', beat); glow(290 + EAST, 72 + LOW, 20, '#c080ff', beat + .2);
+  rect(288 + EAST, 64 + LOW, 5, 13, '#c090ff', .5 + .4 * ring); rect(289 + EAST, 66 + LOW, 3, 11, '#f0d8ff', .4 + .5 * ring);
+  for (const [x, y] of [[287, 50], [290, 49], [292, 52], [288, 53], [290, 52]]) rect(x + EAST, y + LOW, 2, 2, '#b880ff', .4 + .5 * ring);
   // rings of sound going out from under the hill
   for (let i = 0; i < 3; i++) {
     const k = (t / 3200 + i / 3) % 1, r = 14 + k * 70;
     for (let a = 0; a < 40; a++) {
-      const q = Math.PI + a / 39 * Math.PI, x = 290 + Math.cos(q) * r, y = 82 + LOW + Math.sin(q) * r * .8;
+      const q = Math.PI + a / 39 * Math.PI, x = 290 + EAST + Math.cos(q) * r, y = 82 + LOW + Math.sin(q) * r * .8;
       if ((a + i) % 2) rect(x, y, 1, 1, '#c090ff', (1 - k) * .45);
     }
   }
@@ -482,14 +512,14 @@ export function snowfall(t, k = 1, wind = 0, bottom = 228) {
 }
 /** Everything that moves in front of the houses. It snows on every visit: gently, thickly, or with a wind. */
 function frontLife(t, S) {
-  smoke(101, 59, t); smoke(175, 62, t + 900); smoke(63, 82, t, 9); smoke(244, 86, t + 500);
-  const f = .7 + .15 * Math.sin(t / 90) + .1 * Math.sin(t / 37); glow(40, 150, 30, '#ff7020', f * .75);
-  glow(138, 146, 40, '#ff9030', .35); glow(361, 118, 26, '#8060ff', .3);
+  smoke(88, 59, t); smoke(149, 62, t + 900); smoke(54, 82, t, 9); smoke(213, 86, t + 500);
+  const f = .7 + .15 * Math.sin(t / 90) + .1 * Math.sin(t / 37); glow(35, 150, 30, '#ff7020', f * .75);
+  glow(118, 146, 40, '#ff9030', .35); glow(264, 146, 24, '#ffa040', .3); glow(376, 118, 26, '#8060ff', .3);
   for (let i = 0; i < 6; i++) {
-    const k = (t / 900 + i / 6 + noise(i)) % 1; rect(42 + Math.sin(i * 9) * 8 + k * 6, 146 - k * 22, 1, 1, i % 2 ? '#ffd060' : '#ff8a28', 1 - k);
+    const k = (t / 900 + i / 6 + noise(i)) % 1; rect(37 + Math.sin(i * 9) * 8 + k * 6, 146 - k * 22, 1, 1, i % 2 ? '#ffd060' : '#ff8a28', 1 - k);
   }
   for (const [x, y] of LAMPS) glow(x + 1, y - 36, 20, '#ffa840', .55 + .06 * Math.sin(t / 160 + x));
-  for (const x of [416, 455]) { flame(g, x + 1, 133, Math.floor(t / 130 + x) % 2, 3); glow(x + 1, 128, 18, '#ff8a28', f * .6); }
+  for (const x of [427, 460]) { flame(g, x + 1, 133, Math.floor(t / 130 + x) % 2, 3); glow(x + 1, 128, 18, '#ff8a28', f * .6); }
   const kind = (S?.tally?.fights || 0) % 3;
   if (kind === 1) snowfall(t, 1.7, .3); else if (kind === 2) snowfall(t, 1.3, 1.5); else snowfall(t, .8, 0);
   for (let i = 0; i < 5; i++) {
@@ -537,6 +567,9 @@ let comparing = false;
 export const inPlace = () => place;
 export function openPlace(k = null) { place = k; picked = null; sent = null; arming = null; comparing = false; }
 
+/** Whoever is at the door of a house. Perpetua can be seen in hers, so that nobody has to guess where to find her. */
+function atDoor(k) { const h = HOUSES[k]; if (h.who) stand(folk(h.who), h.x + h.w / 2, BASE - (Math.sin(ui.now / 900) > .3 ? 1 : 0)); }
+
 /** The town with nobody to speak to, for the title and the opening. */
 export function drawView(t = ui.now) {
   g.drawImage(scene(), 0, 0); backLife(t); for (const k in HOUSES) g.drawImage(houseOf(k), HOUSES[k].x, BASE - HOUSES[k].h); frontLife(t);
@@ -551,7 +584,7 @@ export function drawTown(G) {
   for (const k in HOUSES) {
     const h = HOUSES[k], y = BASE - h.h, C = houseOf(k);
     if (hot === k) edge(k, C, h.x, y, '#ffffff', 1);
-    else if (next.place === k) edge(k, C, h.x, y, GOLD, .5 + .4 * Math.sin(t / 260)); g.drawImage(C, h.x, y);
+    else if (next.place === k) edge(k, C, h.x, y, GOLD, .5 + .4 * Math.sin(t / 260)); g.drawImage(C, h.x, y); atDoor(k);
   }
   frontLife(t, S);
   for (const k in HOUSES) { const h = HOUSES[k]; button(h.x, BASE - h.h, h.w, h.h + 15, () => enter(G, k), { place: k }); }
@@ -562,9 +595,10 @@ export function drawTown(G) {
     L.push({ y, draw: () => { shadow(x, y); stand(figure(m), x, y - (Math.floor(t / 620 + i * .7) % 2), 1, Shop.isDead(m) ? .6 : 0); if (!Shop.isDead(m)) breath(x, y - figure(m).height + 7, i); } });
   });
   for (const o of L.sort((a, b) => a.y - b.y)) o.draw();
-  for (const k in PLACES) { const h = HOUSES[k]; plate(h.x + h.w / 2, BASE + 2, PLACES[k].n, next.place === k, hot === k); }
+  for (const k in PLACES) plate(PLATES[k], BASE + 2, PLACES[k].n, next.place === k, hot === k);
+  for (const k in HOUSES) { const h = HOUSES[k]; if (h.who && next.place !== k && hasNews(S, h.who)) newsSign(h.x + h.w / 2, h.tip - 11); }
   for (const k in PERSONS) plate(PERSONS[k].x, PERSONS[k].y + 3, PERSONS[k].n, next.place === k, hot === k);
-  if (HOUSES[next.place]) { const h = HOUSES[next.place]; arrow(h.x + h.w / 2, { inn: 74, chapel: 62, gate: 78, forge: 90, shop: 90 }[next.place]); }
+  if (HOUSES[next.place]) { const h = HOUSES[next.place]; arrow(h.x + h.w / 2, h.tip); }
   header(G, 'The town of Vessen, in the middle of winter', next.t);
   const o = PLACES[hot] || PERSONS[hot];
   if (o) footer(o.d);
@@ -577,9 +611,9 @@ function person(G, k, o, hot, mark) {
   if (hot) edge(k, S, Math.round(o.x - S.width / 2), o.y - S.height + 1, '#ffffff', 1);
   else if (mark) edge(k, S, Math.round(o.x - S.width / 2), o.y - S.height + 1, GOLD, .6 + .4 * Math.sin(ui.now / 260));
   stand(S, o.x, o.y - (Math.sin(ui.now / 900 + o.x) > .3 ? 1 : 0)); breath(o.x, o.y - 17, o.x, k === 'edda');
-  // Somebody who may have something new to say has a small sign overhead.
-  if (mark) arrow(o.x, o.y - 25);
-  else if (hasNews(G.S, k)) newsSign(o.x, o.y - 34);
+  // Somebody who may have something new to say has a small sign. It is beside them, as the names of the houses would cover it overhead.
+  if (mark) arrow(o.x - 15, o.y - 1);
+  else if (hasNews(G.S, k)) newsSign(o.x - 15, o.y - 18);
   button(o.x - 24, o.y - 28, 48, 44, () => speak(G, k), { place: k });
 }
 const hasNews = (S, k) => S.flags['spoke_' + k] !== 1 + S.deepest;
@@ -589,9 +623,16 @@ function newsSign(x, y) {
   rect(x - 1, y + 10, 4, 2, INK); rect(x - 4, y - 1, 9, 10, '#f0e6d0'); rect(x, y + 9, 2, 2, '#f0e6d0');
   rect(x, y + 1, 1, 4, '#b83a40'); rect(x, y + 6, 1, 1, '#b83a40');
 }
+/** The middle of the name of each place: under its house, but moved aside where two names would touch. */
+const PLATES = (() => {
+  const L = Object.keys(PLACES).map(k => { const h = HOUSES[k], w = tw(PLACES[k].n) + 10; return { k, w, x: h.x + h.w / 2 - w / 2 }; });
+  let end = 2; for (const q of L) { q.x = Math.max(q.x, end); end = q.x + q.w + 2; }
+  end = W - 2; for (const q of L.toReversed()) { q.x = Math.min(q.x, end - q.w); end = q.x - 2; }
+  return Object.fromEntries(L.map(q => [q.k, q.x + q.w / 2]));
+})();
 /** Goes into a place from the street. The first time at the inn, Joss explains hiring before the people for hire are shown.
- *  The inn stays open behind the conversation, so leaving it leads there and not back to the street. */
-function enter(G, k) { SFX.bell(); openPlace(k); if (k === 'inn' && !G.S.flags.spoke_innkeeper) speak(G, 'innkeeper'); }
+ *  At the school there is nothing to do but talk, so its door leads straight to Perpetua. The inn stays open behind the conversation, so leaving it leads there and not back to the street. */
+function enter(G, k) { if (HOUSES[k].who) { speak(G, HOUSES[k].who); return; } SFX.bell(); openPlace(k); if (k === 'inn' && !G.S.flags.spoke_innkeeper) speak(G, 'innkeeper'); }
 function speak(G, k) { SFX.tick(); G.act(S => { S.flags['spoke_' + k] = 1 + S.deepest; }); G.talk(k); }
 function header(G, title, line) {
   rect(0, 0, W, 28, '#0a080e', .72); rect(0, 28, W, 1, '#0a080e', .4); mid(W / 2, 4, title, GOLD); mid(W / 2, 16, line, CR);
@@ -614,7 +655,7 @@ const COUNTER = 72;
 function innkeeper(G) {
   const x = 32, y = 107, S = folk('keeper'), hot = ui.tip?.talk === 'innkeeper';
   glow(x, 80, 34, '#ffb050', .35);
-  if (hot) { const T = shapeOf('keeper', S.large(2), '#ffffff'); for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(T, x - S.width + 1 + a, y - S.height * 2 + 3 + b); }
+  if (hot) { const T = shapeOf('keeper', S, '#ffffff'); for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(T, x - S.width + a, y - S.height * 2 + 2 + b, S.width * 2, S.height * 2); }
   stand(S, x, y - Math.floor(ui.now / 700) % 2, 2); g.drawImage(once('counter', COUNTER, 38, p => {
     p(1, 6, 68, 31, INK); p(2, 11, 66, 25, '#5a3830'); for (let i = 2; i < 68; i += 11) { p(i, 11, 1, 25, '#2a1820'); p(i + 1, 11, 1, 25, '#7a4c38'); }
     p(0, 5, 70, 7, INK); p(1, 6, 68, 5, '#8a5844'); p(1, 6, 68, 1, '#c89060'); p(1, 11, 68, 1, '#2a1820');
@@ -725,7 +766,7 @@ const ROOM = {
       } else if (n < .8) { p(x, y - 11, 3, 11, c); p(x + 3, y - 9, 3, 9, blend(c, INK, .4));
       } else p(x + 1, y - 4, 5, 4, '#d8b070');
     }
-    for (const x of [20, 74, 116]) crate(p, x, 82, ['#d84840', '#8ab84a', '#e0a040'][x % 3]);
+    for (const x of [20, 116]) bottles(p, x, 82); crate(p, 74, 82, '#8ab84a');
     shade(p, q, W, 228, [[300, 60, 260], [60, 70, 140]]);
   },
 };
@@ -748,8 +789,9 @@ const INSIDE = {
       const x = Math.round(middle + (i - (n - 1) / 2) * gap), on = picked === q.id, h = ui.tip?.hire === q.id, F = figure(q, x > middle);
       if (on) glow(x, 78, 34, '#ffb050', .5); shadow(x, 98, 26);
       if (on || h) {
-        const T = shapeOf('large' + palOf(q.id) + (x > middle), F.large(2), on ? GOLD : '#ffffff');
-        for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(T, Math.round(x - F.width) + 1 + a, 98 - F.height * 2 + 3 + b);
+        const T = shapeOf('fig' + palOf(q.id) + (x > middle), F, on ? GOLD : '#ffffff');
+        for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(T, Math.round(x - F.width) + a, 98 - F.height * 2 + 2 + b, F.width * 2,
+          F.height * 2);
       }
       stand(F, x, 98 - (on ? Math.floor(t / 400) % 2 : 0), 2);
     

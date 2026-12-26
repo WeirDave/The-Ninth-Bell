@@ -139,6 +139,22 @@ test('somebody whom the story sends the party to comes first, and has the arrow'
   S.flags.ringback = 1; S.flags.prior = 1; assert.deepEqual(M.advice(S), { place: 'odile', t: GOALS(S) });
 });
 
+test('Perpetua is found at the schoolhouse, which has the arrow when the story sends the party to her', () => {
+  const S = game(), G = stageOf(S), at = k => ui.hot.findLast(b => b.tipKey?.place === k); openPlace(); frame(G, () => drawTown(G));
+  assert.equal(at('perpetua'), undefined, 'she does not stand in the street'); at('school').fn();
+  assert.deepEqual(G.went, ['perpetua']); assert.equal(inPlace(), null, 'leaving the conversation leads to the street'); assert.equal(S.flags.spoke_perpetua, 1 + S.deepest);
+  Object.assign(S, { deepest: 4 }); Object.assign(S.flags, { odile: 1, prior: 1, paid1: 1, corvane: 1, paid2: 1, shoe: 1 });
+  assert.match(GOALS(S), /Perpetua/); assert.equal(M.advice(S).place, 'school'); words.length = 0; frame(G, () => drawTown(G));
+});
+
+test('the houses of the town stand side by side, inside the screen, and no name touches another', () => {
+  const S = game(), G = stageOf(S), L = ['forge', 'inn', 'shop', 'school', 'chapel', 'gate']; openPlace(); words.length = 0; frame(G, () => drawTown(G));
+  const B = L.map(k => ui.hot.find(b => b.tipKey?.place === k)); assert.ok(B[0].x >= 0 && B.at(-1).x + B.at(-1).w <= 480);
+  for (let i = 1; i < B.length; i++) assert.ok(B[i].x >= B[i - 1].x + B[i - 1].w, L[i]);
+  const names = words.filter(q => q[1] === 165).sort((a, b) => a[0] - b[0]); assert.equal(names.length, L.length); assert.ok(names[0][0] >= 7);
+  for (let i = 1; i < names.length; i++) assert.ok(names[i][0] - names[i - 1][0] - names[i - 1][2] >= 8, L[i]); assertApart();
+});
+
 test('the people who run a place can be spoken to inside it', () => {
   for (const [k, who] of [['inn', 'innkeeper'], ['forge', 'bastien'], ['chapel', 'anselm']]) {
     const G = stageOf(game()); openPlace(k); frame(G, () => drawTown(G));

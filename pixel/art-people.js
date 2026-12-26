@@ -244,7 +244,7 @@ const cloth = (a, b, x, y) => ({ [a]: x, [b]: y });
 export const LOOKS = {
   fighter: [
     { spr: 'brannoc', pal: {}, name: 'Red shield' },
-    { spr: 'axe', pal: {}, name: 'Red tabard' },
+    { spr: 'axe', pal: {}, name: 'Long axe' },
     { spr: 'brannoc', pal: { ...SKIN.brown, r: '3f78cc', R: '234a86', m: 'c8b48c', n: '94805c', M: '564630' }, name: 'Blue and bronze' },
     { spr: 'axe', pal: { ...SKIN.dark, ...HAIR.black, r: 'd8a038', R: '946420' }, name: 'Gold tabard' },
     { spr: 'brannoc', pal: { ...SKIN.pale, r: '4f9a54', R: '2a5a3c', m: '8c90a4', n: '5c6078', M: '363a50' }, name: 'Dark plate' },
@@ -260,7 +260,7 @@ export const LOOKS = {
   ],
   ranger: [
     { spr: 'longbow', pal: {}, name: 'Feathered hat' },
-    { spr: 'blades', pal: { ...HAIR.brown }, name: 'Green furs' },
+    { spr: 'blades', pal: { ...HAIR.brown }, name: 'Two blades' },
     { spr: 'longbow', pal: { ...SKIN.dark, ...HAIR.black, g: 'b8743c', G: '744420', l: '7c8a58', L: '4c5838', r: 'f0ece4' }, name: 'Autumn cloak' },
     { spr: 'blades', pal: { ...SKIN.brown, ...HAIR.black, g: 'b84838', G: '702824', t: '8a6a50', T: '564030' }, name: 'Red headband' },
     { spr: 'longbow', pal: { ...SKIN.pale, ...HAIR.white, g: '7c8ca8', G: '4a5670', r: '58c8f8' }, name: 'Grey cloak' },
@@ -268,7 +268,7 @@ export const LOOKS = {
   ],
   cleric: [
     { spr: 'isaude', pal: {}, name: 'White habit' },
-    { spr: 'sunstaff', pal: { ...HAIR.grey }, name: 'Red robe' },
+    { spr: 'sunstaff', pal: { ...HAIR.grey }, name: 'Sun staff' },
     { spr: 'isaude', pal: { ...SKIN.dark, w: '7c90c8', t: '4c5c90', T: '2e3858' }, name: 'Blue habit' },
     { spr: 'sunstaff', pal: { ...SKIN.dark, ...HAIR.white, r: '3f8a7c', R: '20544e' }, name: 'Green robe' },
     { spr: 'isaude', pal: { ...SKIN.tan, w: 'b05048', t: '782c34', T: '4c1a24' }, name: 'Red habit' },
@@ -357,8 +357,9 @@ const BEARD = ['ddDd', 'dddD', 'dDdD', '.dD.'];
     a pointed red cap for gnomes, and bare feet for halflings. Elves are the tallest, dwarves are broad, and halflings are the smallest. */
 export function rowsFor(cls, look = 0, race = 'human', wep = null) {
   const L = LOOKS[cls][look % LOOKS[cls].length], R = (PEOPLE[L.spr] || SPR[L.spr]).split('\n').slice(1), chin = CHIN[L.spr];
-  wep ||= usual(cls);
-  if (redrawn(L.spr, wep)) rearm(R, L.spr, wep);
+  // The pictures of two classes are borrowed from both, so what they arrive with is not always in them already.
+  if (isPair(cls)) wep ||= usual(cls);
+  if (redrawn(L.spr, wep, isPair(cls) ? null : usual(cls))) rearm(R, L.spr, wep);
   if (race === 'dwarf' && chin) {
     BEARD.forEach((b, j) => {
       const row = [...R[chin[1] + j].padEnd(18, '.')];

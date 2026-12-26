@@ -23,9 +23,9 @@ function close(x, y, extra) {
 const ease = p => { const q = Math.min(1, Math.max(0, p)); return q * q * (3 - 2 * q); };
 const walks = (k, x, y, n = 0) => stand(sprite(k), x, y - (Math.floor(ui.now / 420 + n) % 2));
 const PICTURES = [
-  t => close(272, 62 - 6 * ease(t / 9000)),
-  t => close(290, 66 + 34 * ease(t / 9000)),
-  () => close(150, 128, () => { walks('skel', 128, 164); walks('sworn', 150, 166, 1); walks('ghoul', 236, 165, 2); walks('skel', 44, 167, 3); }),
+  t => close(302, 62 - 6 * ease(t / 9000)),
+  t => close(320, 66 + 34 * ease(t / 9000)),
+  () => close(124, 128, () => { walks('skel', 104, 164); walks('sworn', 126, 166, 1); walks('ghoul', 206, 165, 2); walks('skel', 34, 167, 3); }),
   // Nobody has decided yet who this is, so there is only a shape in the snow.
   t => close(358, 146, () => stand(person({ cls: 'mage' }, { mode: 'dark', flip: true }), 432 - 44 * ease(t / 6000), 178 + 8 * ease(t / 6000) - (t < 6000 ? Math.floor(t / 260) % 2 : 0))),
 ];
@@ -44,7 +44,7 @@ export function openingKey(e) { if (e.key !== 'Enter' && e.key !== ' ') return f
 
 /** The new character comes in through the snow with the letter, and with what was sent along with it. */
 export function drawArrival(G) {
-  const S = G.S, m = S.party[0], F = figure(m); close(190, 168, () => { rect(183, 205, 14, 3, '#0f0b18', .4); stand(F, 190, 207 - Math.floor(ui.now / 620) % 2); });
+  const S = G.S, m = S.party[0], F = figure(m); close(172, 168, () => { rect(183, 205, 14, 3, '#0f0b18', .4); stand(F, 190, 207 - Math.floor(ui.now / 620) % 2); });
   words(say(ARRIVAL, S), 340); const x = 376; panel(x, LOW + 8, 90, 58, '#5c4a46', '#14101d'); mid(x + 45, LOW + 13, 'In the parcel', DIM);
   icon('gold', x + 10, LOW + 26); text(x + 28, LOW + 29, `${S.gold} gold`, OR); icon('potion', x + 10, LOW + 45); text(x + 28, LOW + 48, `${S.potions} potions`, OR);
   wideButton(W / 2 - 55, 242, 110, 'Enter Vessen', () => enter(G));

@@ -2,7 +2,7 @@
 import { SPR, PAL } from './art.js';
 import { RACES, CLASSES } from './party.js';
 import { optionsOf, textOf } from './story.js';
-import { g, W, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, tray, wash, canvas, touch, dress, palOf, sprite, short } from './draw.js';
+import { g, W, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, ui, inBox, button, wideButton, tray, wash, canvas, touch, dress, palOf, sprite, short } from './draw.js';
 import { SFX } from './sound.js';
 import { opt } from './screens.js';
 import { blend, picture } from './shade.js';
@@ -21,7 +21,7 @@ export function figure(m, flip = false) {
 /** Draws a picture standing on (x, y), `k` times its size. */
 export function stand(S, x, y, k = 1, dark = 0) {
   g.globalAlpha = 1 - dark;
-  enlarged(S, Math.round(x - S.width * k / 2), Math.round(y - S.height * k + k), k);
+  g.drawImage(S, Math.round(x - S.width * k / 2), Math.round(y - S.height * k + k), S.width * k, S.height * k);
   g.globalAlpha = 1;
 }
 /** Head and shoulders, cut from the picture. */
@@ -199,7 +199,7 @@ export const FOLK = {
 ....LLL..LLL....`,
     p: { H: 'd8803c', h: '964a26', A: 'f0e8d6', B: 'bcb0a2', W: 'e0d0b0', r: 'b04438', R: '742a32', y: 'd89838', Y: '96602a' },
   },
-  // The grocer: a straw hat, a green apron and a basket of apples.
+  // The shopkeeper: a straw hat, a green apron and a basket of potions.
   pell: {
     s: `
 ......yyyY......
@@ -214,9 +214,9 @@ export const FOLK = {
 ...WWAWWWAtt....
 ..WWWAWWWBttt...
 ..WW.AAAAB.tt...
-..ss.AAAAB.ss...
-..sS.AAAABrsrr..
-..sS.llllLrrrRr.
+..ss.AAAABWssW..
+..sS.AAAABrsSrW.
+..sS.llllLrRrRr.
 ..ss.AAAABlLlLl.
 .....AAAABLlLlL.
 .....AABAB.LlL..

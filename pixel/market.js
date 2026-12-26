@@ -196,9 +196,10 @@ export function buyWeapon(S, id, k) {
 export const levelsOpen = S => Array.from({ length: Math.max(1, S.deepest || 0) }, (_, i) => i + 1);
 
 const list = L => L.length < 3 ? L.join(' and ') : L.slice(0, -1).join(', ') + ' and ' + L.at(-1);
-const PEOPLE = ['odile', 'perpetua', 'edda'];
-/** The place that a sentence from GOALS() in story.js sends the party to: a person if it names one, or else the inn or the gate. */
-export const goalPlace = t => PEOPLE.find(k => t.toLowerCase().includes(k)) || (/ at the inn/.test(t) ? 'inn' : 'gate');
+/** Who the story sends the party to, and the place in town where each of them is. */
+const PEOPLE = { odile: 'odile', perpetua: 'school', edda: 'edda' };
+/** The place that a sentence from GOALS() in story.js sends the party to: where the person is that it names, or else the inn or the gate. */
+export const goalPlace = t => PEOPLE[Object.keys(PEOPLE).find(k => t.toLowerCase().includes(k))] || (/ at the inn/.test(t) ? 'inn' : 'gate');
 /** One sentence that says what would be sensible now, and the place it speaks of. */
 export function advice(S) {
   const dead = S.party.filter(isDead), room = MOST - S.party.length, cheap = S.recruits.some(m => m.fee <= S.gold);
@@ -208,7 +209,7 @@ export function advice(S) {
     if (room && cheap) return { place: 'inn', t: `${who} ${is} dead, and there is too little gold to change that. Hire somebody at the inn.` };
   }
   const goal = GOALS({ ...S, depth: 0 }), at = goalPlace(goal);
-  if (PEOPLE.includes(at)) return { place: at, t: goal };
+  if (Object.values(PEOPLE).includes(at)) return { place: at, t: goal };
   if (S.party.length === 1 && cheap) return { place: 'inn', t: 'Hire some help at the inn, then go to the abbey gate.' };
   if (living(S).some(m => m.hp < maxOf(m) / 2)) return { place: 'chapel', t: 'Somebody is badly hurt. Brother Anselm at the chapel can help.' };
   if (room > 0 && cheap) {

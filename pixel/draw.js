@@ -42,8 +42,6 @@ export function sprite(kind, pal = '', flip = false, mode = '') {
   const key = kind + pal + flip + mode; if (looks[key]) return looks[key]; const P = { ...PAL }; for (const k of pal ? pal.split(',') : []) Object.assign(P, bodyPal[k] || TINT[k] || GEAR[k].pal);
   return looks[key] = picture(rowsOf(kind), P, { flip, mode });
 }
-/** Draws a picture `k` times its size with its upper left corner at (x, y), from the version of it with finer detail. Its outline is one dot wide instead of `k`. */
-export function enlarged(S, x, y, k) { if (S.large) g.drawImage(S.large(k), x + k - 1, y + k - 1); else g.drawImage(S, x, y, S.width * k, S.height * k); }
 export const CX = { brannoc: 9, prior: 10, ...CX_FOES }, icons = {};
 export function icon(k, x, y, size = 1) { if (!icons[k]) { const c = icons[k] = canvas(13, 13), q = c.getContext('2d'); ICON[k].split('/').forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') { q.fillStyle = '#' + PAL[ch]; q.fillRect(i, j, 1, 1); } })); } g.drawImage(icons[k], x, y, 13 * size, 13 * size); }
 /** What the party wears, which decides how they look. Set from the run whenever it changes. */
@@ -52,7 +50,7 @@ export const worn = { gear: [], plus: {} }; const ARM = { brannoc: ['c', 'w'], w
 const EDGE = { brannoc: ['c', 'w'], axe: ['m', 'n'], vigil: ['c', 'c'], shield: ['w', 'm'], longbow: ['y', 'T'], blades: ['c', 'w'], isaude: ['n', 'm'], sunstaff: ['y', 'F'], corvin: ['l', 'l'], orb: ['v', 'V'], wren: ['m', 'm'], knives: ['w', 'm'], rapier: ['w', 'm'] };
 /** Members of a party have no picture of their own in art.js. `dress` puts their looks, their build and what they carry together under their id. */
 const bodies = {}, bodyPal = {}; export function dress(m) {
-  const look = LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length], wep = m.wep || usual(m.cls), [a, b] = redrawn(look.spr, wep) ? edgeOf(wep) : EDGE[look.spr], pal = { ...look.pal }, G = m.finds.map(k => GEAR[k]), arm = G.find(q => q.slot), n = Math.min(3, m.plus.w);
+  const look = LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length], [a, b] = redrawn(look.spr, m.wep || usual(m.cls), isPair(m.cls) ? null : usual(m.cls)) ? edgeOf(m.wep) : EDGE[look.spr], pal = { ...look.pal }, G = m.finds.map(k => GEAR[k]), arm = G.find(q => q.slot), n = Math.min(3, m.plus.w);
   if (arm) { const V = Object.values(arm.pal); if (V.length) Object.assign(pal, { [a]: V[0], [b]: V[1] || V[0] }); } else if (n) Object.assign(pal, { [a]: SHINE[n][0], [b]: SHINE[n][a === b ? 0 : 1] });
   for (const q of G) if (!q.slot) Object.assign(pal, q.pal); const rows = rowsFor(m.cls, m.look || 0, m.race, m.wep), key = '@' + [m.cls, look.spr, m.race, m.wep, JSON.stringify(pal).replaceAll(',', ';')].join('/');
   SPR[m.id] = '\n' + rows.join('\n'); CX[m.id] = (CX[look.spr] || 8) + (m.race === 'dwarf' ? 1 : 0); bodies[m.id] = key; bodyPal[key] = pal;

@@ -16,6 +16,8 @@ The 3D version, which was the whole game up to version 1.5.0, is still included.
 - **Bastien's forge.** Improves weapons and armour for gold, up to three times each. Before their first trip down, everybody can exchange the weapon they arrived with once, for nothing, with the button "Another weapon". Each class chooses from the ordinary weapons that the classic rules allow it, and every weapon has its own damage, reach and character. The same button leads to a few rarer weapons, which Bastien sells for gold on any visit, and which are different after every trip.
 - **The chapel.** Healing and blessings.
 - **Pell's shop.** Healing potions, and finds to buy and sell.
+- **The schoolhouse.** Perpetua Lisle, the schoolmistress, knows the old stories and can find a name in the old books. She stands in the open door, and a click on the school starts the conversation.
+- **On the green.** Odile Marrick, the reeve, stands by the notice board and the well. Edda Harrow, the gravedigger, works beside the graves.
 - **The abbey gate.** Leads down, to any level that has been reached before.
 
 **Walk the halls.** There are six levels: two in the Undercroft, two in the Ossuary and two in the Foundry. A level is made when it is first entered. It stays the same for that game, and a new game has a different one.

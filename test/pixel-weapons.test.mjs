@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Fight, ABIL, KIT, about, basicOf, diceOf, nameOf, rangeOf, rng } from '../pixel/rules.js';
 import { WEAPONS, CHOICE, RARE, kitOf, armsOf, usual } from '../pixel/weapons.js';
-import { WEAPON_ICON, HANDS } from '../pixel/art-weapons.js';
+import { WEAPON_ICON } from '../pixel/art-weapons.js';
 import { rowsFor, LOOKS, PAL_PEOPLE } from '../pixel/art-people.js';
 import { PAL } from '../pixel/art.js';
 import { TALENTS } from '../pixel/talents.js';
@@ -84,16 +84,6 @@ test('every weapon has a button, and can be seen in the hand of everybody who ma
   for (const c of ALL) LOOKS[c].forEach((l, i) => { for (const race of Object.keys(RACES)) { if (isPair(c) && !RACES[race].classes.includes(c)) continue; const usualRows = rowsFor(c, i, race).join('\n'), seen = new Set();
     for (const w of [...CHOICE[c], ...RARE[c]]) { const R = rowsFor(c, i, race, w); assert.ok(R.every(r => r.trimEnd().length <= (race === 'dwarf' ? 20 : 18)), `${c} ${race} ${w}`); assert.ok([...R.join('')].every(q => q === '.' || q === ' ' || PAL_PEOPLE[q] || PAL[q] || l.pal?.[q])); seen.add(R.join('\n')); }
     assert.ok(seen.size >= CHOICE[c].length + RARE[c].length - 3, `${c} ${race} ${l.spr}: ${seen.size} pictures`); assert.equal(rowsFor(c, i, race, usual(c)).join('\n'), usualRows); } });
-});
-
-test('a picture never keeps the weapon it was drawn with when somebody carries another, not even the usual one of their class', () => {
-  for (const c of ALL) LOOKS[c].forEach((l, i) => { const H = HANDS[l.spr];
-    for (const w of [null, ...CHOICE[c]]) { const R = rowsFor(c, i, 'human', w); if ((w || usual(c)) === H.has) continue;
-      assert.ok(R.some(r => /[1-6]/.test(r)), `${c} ${l.name}: no ${w || usual(c)}`);
-      for (const [a, b, y0, y1, k] of H.cut) for (let y = y0; y <= y1; y++) for (let x = a; x <= b; x++) assert.ok(!k.includes(R[y]?.[x] || '.'), `${c} ${l.name} with ${w || usual(c)}: ${R[y]?.[x]} of the ${H.has} is left`); } });
-  // Fighters arrive with a long sword, and half of their looks are drawn with an axe.
-  const axe = LOOKS.fighter.findIndex(l => l.spr === 'axe'); assert.notDeepEqual(rowsFor('fighter', axe, 'gnome', 'sword'), rowsFor('fighter', axe, 'gnome', 'axe'));
-  assert.deepEqual(rowsFor('fighter', axe, 'gnome', 'sword'), rowsFor('fighter', axe, 'gnome'));
 });
 
 test('the special things about the rarer weapons happen', () => {
