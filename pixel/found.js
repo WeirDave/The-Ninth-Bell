@@ -1,9 +1,11 @@
 // Two screens that open over the halls: what the thief has found, and a lock that is worked by hand.
 import * as Thief from './thief.js';
 import { TOP, feltIn, nextGuess } from './locks.js';
+import { TRAPS, trapKind } from './traps.js';
+import { behind, front, thrown, quake, blow, COMES, HITS, WORDS } from './sprung.js';
 import { drawResult } from './die.js';
 import { figure, drawParty, isRolling, beforeRoll, showRoll, endRoll, drawRolling } from './talk.js';
-import { W, CR, DIM, GOLD, OR, GREEN, RED, rect, text, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, big, wash, touch, uses, keyed } from './draw.js';
+import { W, CR, DIM, GOLD, OR, GREEN, RED, rect, text, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, big, wash, touch, uses, keyed, g, sprite, palOf } from './draw.js';
 import { SFX } from './sound.js';
 
 const by = (key, s) => touch ? s : `${key}   ${s}`;
@@ -25,15 +27,34 @@ function hall(x, y, w, h, floor) {
   rect(x, y + h - floor, w, floor, '#383242'); for (let j = 0; j < 3; j++) rect(x, y + h - floor + [0, 6, 16][j], w, 1, '#262030');
   for (let i = 0; i < 9; i++) for (let k = 0; k < floor; k++) rect(x + Math.max(0, Math.min(w - 1, w / 2 + (i - 4) * (26 + k * .7))), y + h - floor + k, 1, 1, '#262030');
 }
+/** The trap that is going off, since when, and which of its sounds have been heard. It belongs to one find, so that opening
+ *  the menu and coming back does not set the trap off again. */
+let going = { T: null, from: 0, heard: 0 };
+/** How long ago the trap of this screen went off. */
+function since(T) { if (going.T !== T) going = { T, from: ui.now, heard: 0 }; return ui.now - going.from; }
+/** Whether the words are still to come. Until then a key or a click only shows the end. */
+const goingOff = T => !!T.hurt && (going.T !== T || ui.now - going.from < WORDS);
+const skip = T => { going = { T, from: ui.now - WORDS, heard: 2 }; };
+/** The trap goes off under whoever set it off. The hit points at the bottom fall when it hits, and not before. */
+function goesOff(G, t, m, x, y, w, h) {
+  const S = G.S, T = S.talk, kind = trapKind(S, t), at = since(T), [sx, sy] = quake(kind, at), [dx, dy] = thrown(kind, at), F = at >= HITS && at < HITS + 90 ? sprite(m.id, palOf(m.id), false, 'white') : figure(m), X = x + w / 2 + dx, Y = y + h - 4 + dy;
+  if (going.heard < 1 && at >= COMES - 60) { going.heard = 1; SFX.spring(kind); } if (going.heard < 2 && at >= HITS) { going.heard = 2; if (kind === 'stones') SFX.crash(); else SFX.hit(); }
+  g.save(); g.translate(sx, sy); hall(x, y, w, h, 28); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  behind(kind, at, x, y, w, h); const broken = Math.min(80, at / 2); for (const [a, n] of [[0, 100 - broken], [100 + broken, 100 - broken]]) rect(x + a, y + h - 13, Math.round(n), 1, '#ffd890');
+  enlarged(F, Math.round(X - F.width), Math.round(Y - F.height * 2 + 2), 2); front(kind, at, x, y, w, h); blow(at, T.hurt, X, Y - F.height * 2 - 6, x, y, w, h); g.restore();
+  if (at >= WORDS) { outcome(G, 134, 40); if (T.roll) drawResult(T.roll, 178); drawParty(G); return; }
+  drawParty(at >= HITS ? G : Object.create(G, { S: { value: { ...S, party: S.party.map(q => q === m ? { ...q, hp: T.was } : q) } } })); ui.hot = []; button(0, 0, W, 270, () => skip(T));
+}
 export function drawFound(G) {
   if (isRolling(G)) { drawRolling(G, drawFound); return; }
   const S = G.S, T = S.talk, t = Thief.subject(S), m = S.party.find(q => q.id === T.who) || Thief.thiefOf(S) || S.party[0], x = 178, y = 42, w = 200, h = 84; wash(); top(G, t.k === 'trap' ? 'A trap' : 'A hidden door');
+  if (t.k === 'trap' && T.hurt) { goesOff(G, t, m, x, y, w, h); return; }
   hall(x, y, w, h, 28); stands(m, 128, 124); if (t.k !== 'trap') { drawHidden(G, t, m, x, y, w, h); return; }
-  const slack = T.said && T.ok; for (let i = 0; i < w; i++) { const k = i / w, glint = !T.said && Math.abs(k - ui.now / 1400 % 1.6) < .04; if (!T.said || T.ok || i < 60 || i > 120) rect(x + i, y + h - 13 + (slack ? Math.round(Math.sin(k * Math.PI) * 9) : 0), 1, 1, glint ? '#ffffff' : '#ffd890'); }
+  behind(trapKind(S, t), -1, x, y, w, h); const slack = T.said && T.ok; for (let i = 0; i < w; i++) { const k = i / w, glint = !T.said && Math.abs(k - ui.now / 1400 % 1.6) < .04; if (!T.said || T.ok || i < 60 || i > 120) rect(x + i, y + h - 13 + (slack ? Math.round(Math.sin(k * Math.PI) * 9) : 0), 1, 1, glint ? '#ffffff' : '#ffd890'); }
   for (const i of [0, w - 5]) { rect(x + i, y + h - 18, 5, 9, '#2a2430'); rect(x + i + 1, y + h - 15, 3, 3, '#a8a0a8'); }
   if (T.said) { outcome(G, 134, 40); if (T.roll) drawResult(T.roll, 178); drawParty(G); return; }
   mid(W / 2, 142, T.who ? `${m.name} holds up a hand, and everybody stops.` : 'The wire is where it was.', OR);
-  mid(W / 2, 156, 'A thin wire runs from wall to wall, a hand above the floor.'); mid(W / 2, 170, `It can be disarmed, or left where it is and jumped${touch ? '' : ' with Space'}.`, DIM);
+  mid(W / 2, 156, TRAPS[trapKind(S, t)].sign); mid(W / 2, 170, `It can be disarmed, or left where it is and jumped${touch ? '' : ' with Space'}.`, DIM);
   wideButton(W / 2 - 132, 194, 128, keyed('Disarm it'), () => disarm(G)); wideButton(W / 2 + 4, 194, 128, by('Esc', 'Leave it'), () => close(G)); drawParty(G);
 }
 /** A door made to look like the wall round it, with light along its edges. One that has been opened shows the dark behind it. */
@@ -94,6 +115,7 @@ export function foundKey(G, e) {
   const S = G.S, lock = S.stage === 'lock', go = uses(e), esc = e.key === 'Escape', x = lock && /^x$/i.test(e.key), dial = lock && canPick(S) && (TURN[e.key] || STEP[e.key] || (+e.key >= 1 && +e.key <= TOP));
   if (isRolling(G)) { if (!go && !(+e.key > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
   if (!go && !esc && !x && !dial) return false; if (e.repeat) return true;
+  if (S.stage === 'found' && goingOff(S.talk)) { skip(S.talk); return true; }
   if (esc) close(G); else if (S.talk.said) { if (go) close(G); } else if (x) forceIt(G);
   else if (go) { const t = Thief.subject(S); if (lock) tryIt(G); else if (t.k === 'trap') disarm(G); else if (t.lock) toLock(G); else close(G); }
   else { const D = dialsOf(G), n = D.set.length; if (TURN[e.key]) turn(G, D.at, TURN[e.key]); else { if (!STEP[e.key]) D.set[D.at] = +e.key; D.at = (D.at + (STEP[e.key] || 1) + n) % n; SFX.tick(); } }

@@ -1,6 +1,7 @@
 // The work of a thief: looking for hidden things, traps, locks, and the two screens that open for them.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as Saga from '../pixel/saga.js'; import * as Thief from '../pixel/thief.js';
+import { TRAPS, trapKind } from '../pixel/traps.js';
 import { makeLock, tryLock, feltIn, nextGuess, feelOf, noticeOf, disarmOf, TUMBLERS, TOP, TRIES, ROLLS } from '../pixel/locks.js';
 import { SEED, rnd, game } from './sim/games.mjs';
 
@@ -70,7 +71,24 @@ test('disarming a trap is one roll of the die: it pays, or it goes off in the ha
     assert.equal(S.gold > gold, ok); assert.equal(S.party[1].hp < hp, !ok); assert.ok(S.party[1].hp >= 1); Thief.leaveIt(S); assert.equal(S.stage, 'walk');
   }
   assert.ok(seen.true && seen.false && seen.best);
-  const { S, L } = below(['thief']), t = trapOf(L); t.found = true; Saga.meet(S, t.id); assert.ok(t.used); assert.equal(S.stage, 'walk', 'walking into a wire that is known still sets it off');
+  const { S, L } = below(['thief']), t = trapOf(L); t.found = true; Saga.meet(S, t.id); assert.ok(t.used); assert.equal(S.stage, 'found', 'walking into a wire that is known still sets it off'); assert.match(S.talk.said, /walks into a wire/); Thief.leaveIt(S); assert.equal(S.stage, 'walk');
+});
+
+/** A trap of this kind, found by moving it about until its place gives it that kind. */
+const ofKind = (S, t, kind) => { for (t.x = 1; trapKind(S, t) !== kind; t.x++) assert.ok(t.x < 200); return t; };
+
+test('there are four kinds of trap, all about as common, and each says what it did', () => {
+  const n = {}; for (let i = 0; i < 2000; i++) { const k = trapKind({ seed: SEED * 31 + i, depth: 1 + i % 9 }, { x: 5 + i % 37, y: 3 + i % 23 }); n[k] = (n[k] || 0) + 1; }
+  assert.deepEqual(Object.keys(n).sort(), Object.keys(TRAPS).sort()); for (const k in n) assert.ok(n[k] > 400 && n[k] < 600, k + ' ' + n[k]);
+  for (const kind of Object.keys(TRAPS)) {
+    const { S, G, L } = below(['fighter', 'thief', 'mage', 'cleric']), t = ofKind(S, trapOf(L), kind); t.dmg = 7; const hp = S.party.map(m => m.hp); S.party.forEach(m => { m.name = 'Andromolighto'; });
+    Saga.meet(S, t.id); assert.ok(S.talk.said.includes(TRAPS[kind].hit('Andromolighto', 7))); assert.equal(hp.reduce((a, b) => a + b) - S.party.reduce((a, m) => a + m.hp, 0), 7, 'one person, as much as the trap does');
+    const who = S.party.findIndex(m => m.id === S.talk.who), step = ms => { ui.now += ms; ui.hot = []; words.length = over.length = 0; texts.clear(); drawSaga(G, 0); apart(); return [...texts.keys()].join('\n'); };
+    const T = step(0); assert.doesNotMatch(T, /Go on|loses/); assert.ok(T.includes(`${hp[who]}/`), 'nobody is hurt before it hits');
+    step(300); assert.ok(step(200).includes(`${hp[who] - 7}/`)); assert.ok(key(G, 'f')); assert.equal(S.stage, 'found', 'a key while it goes off only shows the end'); assert.match(step(10), /Go on/);
+    S.party.forEach(m => { m.hp = 1; }); assert.equal(Saga.load(JSON.stringify(S)).talk.said, S.talk.said); assert.ok(key(G, 'f')); assert.equal(S.stage, 'walk');
+    t.used = false; t.found = true; Saga.meet(S, t.id, true); assert.ok(draw(G).includes(TRAPS[kind].sign), 'a thief sees what it is'); apart();
+  }
 });
 
 test('the chest of a vault is locked, holds what the fight no longer pays, and can be broken by anybody', () => {
@@ -104,11 +122,11 @@ test('the screen of a find: F disarms, Esc leaves, and neither Space nor a held 
     opt.dice = false; const open = () => { const q = below(['fighter', 'thief']), t = trapOf(q.L); t.found = true; q.S.talk = { found: t.id, who: q.S.party[1].id }; q.S.stage = 'found'; q.t = t; draw(q.G); apart(); return q; };
     let q = open(); assert.ok(!key(q.G, ' ')); assert.ok(key(q.G, 'f', { repeat: true })); assert.ok(!key(q.G, 'w')); assert.equal(q.S.stage, 'found'); assert.ok(!q.t.used);
     assert.ok(key(q.G, 'Escape')); assert.equal(q.S.stage, 'walk'); assert.ok(!q.t.used); assert.equal(q.G.back, 1);
-    for (const k of ['f', 'Enter']) { q = open(); assert.ok(key(q.G, k)); assert.ok(q.t.used); assert.match(draw(q.G), /Go on/); apart(); assert.ok(key(q.G, k, { repeat: true })); assert.equal(q.S.stage, 'found'); assert.ok(key(q.G, k)); assert.equal(q.S.stage, 'walk'); }
+    for (const k of ['f', 'Enter']) { q = open(); assert.ok(key(q.G, k)); assert.ok(q.t.used); draw(q.G); assert.match(draw(q.G), /Go on/); apart(); assert.ok(key(q.G, k, { repeat: true })); assert.equal(q.S.stage, 'found'); assert.ok(key(q.G, k)); assert.equal(q.S.stage, 'walk'); }
     q = open(); const [go, no] = ui.hot.filter(b => b.w === 128); no.fn(); assert.equal(q.S.stage, 'walk'); q = open(); ui.hot.filter(b => b.w === 128)[0].fn(); assert.ok(q.t.used); void go;
     q = open(); q.t.used = true; Object.assign(q.S.talk, { ok: true, said: 'The wire goes slack, and nothing happens, which is the point. The spring and the hooks are worth 18 gold pieces.', roll: { n: 20, need: 5, bonus: ['The next fight begins with Bless.', '+100 experience', 'Andromolight reaches level 4.', 'Corvinian reaches level 4.'] } }); draw(q.G); apart();
     opt.dice = true; q = open(); const gold = q.S.gold; key(q.G, 'f'); assert.ok(q.S.talk.roll); ui.hot = []; texts.clear(); ui.now += 100; drawSaga(q.G, 0); const T = [...texts.keys()].join(); assert.match(T, /rolls/); assert.doesNotMatch(T, /enough|needed|goes slack|snaps/); void gold;
-    assert.ok(key(q.G, 'f')); assert.match(draw(q.G), /Go on/); apart(); assert.equal(q.S.stage, 'found', 'the key that ends the roll does not leave as well');
+    assert.ok(key(q.G, 'f')); draw(q.G); assert.match(draw(q.G), /Go on/); apart(); assert.equal(q.S.stage, 'found', 'the key that ends the roll does not leave as well');
   } finally { opt.dice = was; }
 });
 

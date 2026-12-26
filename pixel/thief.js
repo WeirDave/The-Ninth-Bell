@@ -3,6 +3,7 @@ import { dice, mend, give } from './saga.js';
 import { GEAR } from './rules.js';
 import { isA } from './classes.js';
 import { natural20 } from './market.js';
+import { TRAPS, trapKind, hurtBy } from './traps.js';
 import { noticeOf, feelOf, disarmOf, tryLock, ROLLS } from './locks.js';
 
 /** The most experienced thief who is on their feet, or undefined. */
@@ -36,9 +37,9 @@ export function leaveIt(S) { S.talk = null; S.stage = 'walk'; return true; }
 /** Disarms a trap that was found, with one roll of a twenty-sided die. It is settled at once, so leaving the game does not roll again. */
 export function disarm(S) {
   const t = subject(S), m = thiefOf(S); if (S.stage !== 'found' || t?.k !== 'trap' || t.used || !m) return false;
-  const roll = { n: 20 - Math.floor(dice(S) * 20), need: 21 - disarmOf(m.level) / 5 }, ok = roll.n >= roll.need, pay = 6 + S.depth * 2, n = t.dmg || 5 + S.depth * 2; t.used = true;
+  const roll = { n: 20 - Math.floor(dice(S) * 20), need: 21 - disarmOf(m.level) / 5 }, ok = roll.n >= roll.need, pay = 6 + S.depth * 2, n = hurtBy(S, t), K = TRAPS[trapKind(S, t)], was = m.hp; t.used = true;
   if (ok) S.gold += pay; else mend(m, -n); if (roll.n === 20) roll.bonus = natural20(S, m);
-  Object.assign(S.talk, { who: m.id, roll, ok, said: ok ? `The wire goes slack, and nothing happens, which is the point. The spring and the hooks are worth ${pay} gold pieces.` : `The wire snaps, and the trap goes off. ${m.name} loses ${n} hit points.` });
+  Object.assign(S.talk, { who: m.id, roll, ok, ...(!ok && { hurt: n, was }), said: ok ? `The wire goes slack, and nothing happens, which is the point. ${K.loot} are worth ${pay} gold pieces.` : `The wire snaps. ${K.hit(m.name, n)}` });
   return true;
 }
 

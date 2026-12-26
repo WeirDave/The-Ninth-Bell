@@ -7,6 +7,7 @@ import { stats, grant, recruits, guessLeaning, leaningOf, slots, wears, raisesBy
 import { isA } from './classes.js';
 import { makeLevel, addLantern, place, doorIn } from './dungeon.js';
 import { makeLock } from './locks.js';
+import { TRAPS, trapKind, hurtBy } from './traps.js';
 import { prepare } from './approach.js';
 import { NOTES, LEVELS, deal, bossAt, talkOf, arrive, endingOf } from './story.js';
 
@@ -125,7 +126,8 @@ export function meet(S, id, byHand = false) {
     const g = t.gold ?? 20, p = t.potions || 0; S.gold += g; S.potions += p; return line(S, `The chest holds ${g} gold pieces${p ? ` and ${p > 1 ? p + ' healing potions' : 'a healing potion'}` : ''}.`);
   }
   if (t.k === 'trap') {
-    const n = t.dmg || 5 + S.depth * 2, m = pick(S, S.party); mend(m, -n); return line(S, `A trap! ${m.name} loses ${n} hit points.`);
+    const n = hurtBy(S, t), m = pick(S, S.party), was = m.hp; mend(m, -n);
+    S.talk = { found: t.id, who: m.id, ok: false, hurt: n, was, said: `${m.name} walks into a wire. ${TRAPS[trapKind(S, t)].hit(m.name, n)}` }; S.stage = 'found'; return true;
   }
   if (t.k === 'note') { S.talk = { note: t.note }; S.stage = 'note'; apply(S, NOTES[t.note].fx); return true; }
   return false;

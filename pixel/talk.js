@@ -173,8 +173,8 @@ export function drawTalk(G, talk, behind = () => false) {
 function pickAnswer(G, o) {
   const before = beforeRoll(G, o.o.p !== undefined); leave(G, S => answer(S, o)); showRoll(G, before);
 }
-/** The sound of how it went. */
-function sayHow(G) { const T = G.S?.talk; if (T && T.said !== null) (T.ok ? SFX.heal : SFX.die)(); else SFX.tick(); }
+/** The sound of how it went. A trap that goes off has its own. */
+function sayHow(G) { const T = G.S?.talk; if (T?.hurt) return; if (T && T.said !== null) (T.ok ? SFX.heal : SFX.die)(); else SFX.tick(); }
 
 /** The die that is on its way. By then the answer has been settled and saved, so until it lies still the game is drawn as it was before: otherwise
  *  the gold and the hit points at the bottom would give the end away. */
