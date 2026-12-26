@@ -414,6 +414,8 @@ const KEYS = {
 const jump = () => { if (!me.up) me.vu = LEAP; };
 /** A key goes down or up. Returns whether it means anything here. */
 export function walkKey(e, down = true) {
+  // With the map open, Escape closes it instead of opening the menu.
+  if (D && showMap && down && e.code === 'Escape') { showMap = false; return true; }
   const k = KEYS[e.code]; if (!D || !k) return false;
   if (k === 'use') { if (down && !e.repeat) wantUse = true; } else if (k === 'jump') { if (down && !e.repeat) jump(); } else if (k === 'map') { if (down && !e.repeat) showMap = !showMap; } else held[k] = down;
   return true;
@@ -426,7 +428,10 @@ const padAt = (x, y) => Object.keys(PADS).find(k => inside(x, y, [...PADS[k], PA
 export function walkPointer(type, x, y) {
   if (!D) return false; type = type.replace('pointer', '');
   if (type === 'down') {
-    if (y >= VH) return false; pad = touch ? padAt(x, y) || null : null; if (pad === 'jump') jump(); if (!pad) drag = { x, y, px: x, py: y, far: 0, t: clock }; return true;
+    if (y >= VH) return false;
+    // The map closes as soon as it is pressed: a slow click or one that slips would otherwise turn the party behind it.
+    if (showMap) { showMap = false; drag = pad = null; return true; }
+    pad = touch ? padAt(x, y) || null : null; if (pad === 'jump') jump(); if (!pad) drag = { x, y, px: x, py: y, far: 0, t: clock }; return true;
   }
   if (type === 'move') {
     if (pad) { pad = padAt(x, y) || pad; return true; } if (!drag) return false; drag.far = Math.max(drag.far, Math.hypot(x - drag.x, y - drag.y));
@@ -435,7 +440,7 @@ export function walkPointer(type, x, y) {
   }
   if (pad) { pad = null; return true; } if (!drag) return false; const d = drag; drag = null;
   if (type !== 'up' || d.far > 4 || clock - d.t > 700) return true;
-  if (showMap || inside(x, y, MINI)) { showMap = !showMap; return true; } if (near && inside(x, y, PROMPT)) { wantUse = true; return true; }
+  if (inside(x, y, MINI)) { showMap = true; return true; } if (near && inside(x, y, PROMPT)) { wantUse = true; return true; }
   const p = pointAt(x, y), S = D.spots.find(q => (q.t.k !== 'secret' || (q.t.found && !q.t.used)) && (Math.hypot(q.x - p[0], q.y - p[1]) < .6 || (q.wire && q.t.found && !q.t.used && q.i === cellOf(D, ...p)))); if (S && S === near) { wantUse = true; return true; }
   const wire = S?.wire && S.t.found && !S.t.used, L = S?.t.room ? beside(S) : route(D, me.x, me.y, ...(S ? (S.t.out || [S.t.x, S.t.y]).map(v => v + .5) : p));
   // Nobody walks onto a wire on purpose.

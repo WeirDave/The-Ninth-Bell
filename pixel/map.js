@@ -1,10 +1,12 @@
 // The large map: a sheet of parchment with the part of the level that has been seen drawn on it in ink.
-import { g, W, canvas, clamp, rect, text } from './draw.js';
+import { CR, DIM, GOLD, g, W, canvas, clamp, inBox, panel, rect, right, text, touch } from './draw.js';
 import { GW, GH } from './rules.js';
 import { emblem } from './icons.js';
 
 /** Where the sheet lies, below the name of the level. The key takes the left of it, and the level is drawn in what remains. */
 export const SHEET = { x: 14, y: 27, w: W - 28, h: 195 }, ASIDE = 114;
+/** The cross on the upper right corner of the sheet, outside of where a level can be drawn. */
+export const CROSS = { x: SHEET.x + SHEET.w - 10, y: 19, w: 19, h: 19 };
 const INK = '#3e2818', PAPER = '#c4a878', TONE = { hall: ['#ecdfb8', '#e4d5aa'], safe: ['#dccfa4', '#d3c497'], risk: ['#d89c80', '#cd8f74'] };
 const DOOR = '#8a4a24', RAISED = '#b99a68', STEPS = '#cbb07c', SHADOW = '#a48658';
 
@@ -80,9 +82,14 @@ function draught(L, M, { k, ox, oy }) {
   }
   return c;
 }
+function cross() {
+  const { x, y, w, h } = CROSS, on = inBox(CROSS); panel(x, y, w, h, on ? GOLD : '#a88654', on ? '#7a3040' : '#5a2430');
+  for (let i = 0; i < 9; i++) { rect(x + 5 + i, y + 5 + i, i < 8 ? 2 : 1, 1, on ? GOLD : CR); rect(x + 13 - i, y + 5 + i, i ? 2 : 1, 1, on ? GOLD : CR); }
+  right(x - 5, 16, touch ? 'Tap anywhere to close' : 'Click anywhere to close', DIM);
+}
 /** Draws the map over the picture. `M` is what has been seen, and `arrow` draws the party. */
 export function drawMap(L, M, me, arrow) {
-  rect(0, 0, W, 227, '#0d0a14', .88); if (!M.cells.length) return; const at = fit(M.cells), { k, ox, oy } = at;
+  rect(0, 0, W, 227, '#0d0a14', .88); if (!M.cells.length) { cross(); return; } const at = fit(M.cells), { k, ox, oy } = at;
   const key = [M.cells.length, L.rooms.map(r => +!!r.cleared).join(''), k, ox, oy].join('/');
   if (!plan || planKey !== key || plan.level !== L) { plan = draught(L, M, at); plan.level = L; planKey = key; }
   g.drawImage(plan, SHEET.x, SHEET.y);
@@ -91,4 +98,5 @@ export function drawMap(L, M, me, arrow) {
   for (const old of [true, false]) for (const t of M.things) if (faded(t) === old) (old ? faint : mark)(markOf(t), ox + (t.x + .5) * k, oy + (t.y + .5) * k);
   const x = ox + me.x * k, y = oy + me.y * k; arrow(x, y, 7, '#2a1410'); arrow(x, y, 4.6, '#e02c2c');
   for (const { mark: m, s, y } of keyOf(M)) { if (m === 'faded') faint('map_note', SHEET.x + 19, y); else mark(m, SHEET.x + 19, y); text(SHEET.x + 32, y - 3, s, '#2a1810', false); }
+  cross();
 }

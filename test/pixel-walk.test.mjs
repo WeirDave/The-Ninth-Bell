@@ -8,7 +8,7 @@ const sheet = () => { const q = pen(); return { width: 1, height: 1, style: {}, 
 globalThis.document = { getElementById: sheet, createElement: sheet }; globalThis.matchMedia = () => ({ matches: false });
 globalThis.ImageData = class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
 const K = await import('../pixel/walk.js'), { makeLevel } = await import('../pixel/dungeon.js');
-const { keyOf, roomMark, fit, SHEET, ASIDE } = await import('../pixel/map.js'), { ICON } = await import('../pixel/icons.js'), { tw } = await import('../pixel/draw.js');
+const { keyOf, roomMark, fit, SHEET, ASIDE, CROSS } = await import('../pixel/map.js'), { ICON } = await import('../pixel/icons.js'), { tw } = await import('../pixel/draw.js');
 const base = +(process.env.SEED || 1) * 100;
 
 /** A hall in the shape of an L with one room above it: a platform with steps, a bell, and things to bump into. */
@@ -149,6 +149,18 @@ test('the key of the large map names every mark on it', () => {
   assert.equal(says({ k: 'up', used: true }), 'Stairs up'); assert.deepEqual(keyOf({ things: [], rooms: [] }), []);
   // The largest level there is still fits beside the key.
   const at = fit([{ x: 0, y: 0 }, { x: 71, y: 71 }]); assert.ok(at.k >= 2 && at.ox >= x + ASIDE && at.ox + 72 * at.k <= x + w && at.oy >= y && at.oy + 72 * at.k <= y + h);
+});
+
+test('the large map closes with a click anywhere, also on the cross, and with Escape or Tab, and nobody moves', () => {
+  K.enterWalk(small()); K.drawWalk(); const was = K.walkPos(), open = () => { K.walkKey({ code: 'Tab' }); K.drawWalk(); assert.ok(K.mapShown()); };
+  const click = (x, y, x2 = x, wait = 1) => { assert.ok(K.walkPointer('down', x, y)); go(wait); K.walkPointer('move', x2, y); K.walkPointer('up', x2, y); go(30); };
+  // A click that slips, or that is held for a second, closes it too.
+  for (const c of [[CROSS.x + 9, CROSS.y + 9], [240, 120], [240, 120, 260], [240, 120, 240, 60]]) { open(); click(...c); assert.ok(!K.mapShown(), c.join()); assert.deepEqual(K.walkPos(), was); }
+  for (const code of ['Escape', 'Tab']) { open(); assert.ok(K.walkKey({ code })); assert.ok(!K.mapShown(), code); }
+  assert.equal(K.walkKey({ code: 'Escape' }), false, 'without the map it is left to the menu');
+  click(450, 30); assert.ok(K.mapShown(), 'the small map opens it'); K.walkKey({ code: 'Tab' });
+  // The level is never drawn under the cross.
+  const at = fit([{ x: 0, y: 0 }, { x: 71, y: 20 }]); assert.ok(at.ox + 72 * at.k < CROSS.x && CROSS.x + CROSS.w <= 480);
 });
 
 test('the bell is felt more strongly nearby, on the side where the way to it lies, and not once it is silent', () => {

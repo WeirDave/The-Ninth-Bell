@@ -38,6 +38,7 @@ What the party comes across below offers choices, and some of them can go well o
 | Space | Jump, also over the wire of a trap |
 | R | Set up camp, with camping gear |
 | Tab, or a click on the small map | Open the map, which keeps everything found so far |
+| Tab, Esc, or a click anywhere on the map | Close the map |
 | Dragging | Look round |
 | Clicking | Walk there, and jump any wire on the way that a thief has found |
 
