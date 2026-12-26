@@ -6,10 +6,6 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 
 ## The game
 
-These were asked for in the 3D version and were not carried over when the pixel game replaced it. Remove each one when it is released.
-
-- **P1 — More spells to choose from, and prayers that clerics choose.** A mage has eight spells and always the same cantrip. The 3D version has many more, and lets mages and clerics choose their spells, prayers and cantrips.
-
 - **P2 — A layout for phones.** The game fits a phone held sideways, but the buttons are small and nothing zooms. It has not been tried on a real phone.
 - **P3 — More enemies and events.**
 - **P3 — Something that lasts between games.** At present only the number of games begun and finished is kept.
