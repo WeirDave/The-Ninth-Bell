@@ -21,7 +21,7 @@
 //           An event has them if the party can come back to it, and then they say enough for the answers to make sense.
 //   option  { n, to, if, need, p, ok, bad, fx, later }
 //           if: hidden unless it holds. need: { cls | gold | potion | flag }; a missing flag hides the answer, the others only bar it.
-//           p: chance of `ok`, or else `bad`, which the game never shows; `ok` without p always happens. Both close the conversation after what they say.
+//           p: chance of `ok`, or else `bad`, always a multiple of 5, so that it is a roll on a twenty-sided die; `ok` without p always happens. Both close the conversation after what they say.
 //           fx: happens when the answer is chosen, without a word, so what it leads to must tell it. A price is a negative number in
 //           an effect, never taken by `need` itself.
 //           later: 1 on a way out means that the party can come back, so the thing in the hall is not used up.

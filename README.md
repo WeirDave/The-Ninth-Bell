@@ -22,6 +22,8 @@ The 3D version, which was the whole game up to version 1.5.0, is still included.
 
 Joss, Bastien, Pell and Brother Anselm can be spoken to inside, and Odile Marrick and Edda Harrow in the street. Each conversation shows the place where it is held.
 
+What the party comes across below offers choices, and some of them can go well or badly. A twenty-sided die is rolled for those, and only then is it told which number was needed. A click or a key passes over the roll. "Dice for choices" on the title screen turns it off, and the result is then shown at once.
+
 **Walk the halls.** There are six levels: two in the Undercroft, two in the Ossuary and two in the Foundry. A level is made when it is first entered. It stays the same for that game, and a new game has a different one.
 
 | | |
@@ -94,7 +96,7 @@ The game is in `pixel/`. These files hold the rules and draw nothing:
 - `dungeon.js`: makes the levels and rooms. `story.js`: every conversation, event, note and ending.
 - `saga.js`: the saved game, and what each step does to it. `run.js`: the runs of versions 2.0.0 and 2.1.0, so that they can be finished.
 
-These draw: `view.js` the fight, with input and saving, `ground.js` where its squares lie on the screen and which of them can be seen, `walk.js` the halls in first person, `town.js` and `talk.js` the town and conversations, `character.js` the page about one person and what they wear, `opening.js` the story before the game, `create.js` the new character, `campaign.js` the screens between them, and `screens.js` the title and the older runs. They share the tools in `draw.js`, the sounds in `sound.js`, and the pictures in `art.js`, `art-people.js`, `art-weapons.js` and `art-foes.js`, which `shade.js` lights. `faces.js` paints the large faces in conversations, and `scenes.js` the pictures of what the party comes across.
+These draw: `view.js` the fight, with input and saving, `ground.js` where its squares lie on the screen and which of them can be seen, `walk.js` the halls in first person, `town.js` and `talk.js` the town and conversations, `character.js` the page about one person and what they wear, `opening.js` the story before the game, `create.js` the new character, `campaign.js` the screens between them, and `screens.js` the title and the older runs. They share the tools in `draw.js`, the sounds in `sound.js`, and the pictures in `art.js`, `art-people.js`, `art-weapons.js` and `art-foes.js`, which `shade.js` lights. `faces.js` paints the large faces in conversations, and `scenes.js` the pictures of what the party comes across. `die.js` rolls the die for a choice.
 
 The 3D version is in `src/`. Its encounters are written in `src/scenes.js` and `src/deep.js`. Turn-based fights are in `src/turns.js`. Boss fights and enemy tactics are in `src/tactics.js`, named enemies, lamp oil and the smith's improvements in `src/champions.js`, the standing in Vessen and the bounties in `src/renown.js`, lore in `src/learned.js`, the short greetings and the questions already asked in `src/speech.js`, talents in `src/talents.js`, camps and the epilogue in `src/camp.js`, the look of spells in `src/magic.js`, and the mist, dust and heat of each level in `src/mist.js`. People, armour and clothes are modelled in `src/figure.js` and `src/face.js`, monsters in `src/beast.js`, and the way they stand and strike is in `src/stance.js`. `src/builder.js` holds the tools that every model and piece of scenery is made with.
 

@@ -2,12 +2,13 @@
 import { SPR, PAL } from './art.js';
 import { RACES, CLASSES } from './party.js';
 import { optionsOf, textOf } from './story.js';
-import { g, W, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, tray, wash, canvas, touch, dress, palOf, sprite, short, uses, keyed } from './draw.js';
+import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, tray, wash, canvas, touch, dress, palOf, sprite, short, uses, keyed } from './draw.js';
 import { SFX } from './sound.js';
 import { opt } from './screens.js';
 import { blend, picture } from './shade.js';
 import { portrait, faceOf, hasFace } from './faces.js';
 import { scenery, hasScene } from './scenes.js';
+import { drawRoll, needed, ROLL, TUMBLE, KNOCKS } from './die.js';
 import { openTalk, answer, goOn, maxOf, isDead } from './market.js';
 
 // ---------- small people
@@ -334,6 +335,8 @@ const BOX = { x: 118, y: 24, w: 346, h: 108 };
 /** One conversation or event. `talk` is its data from story.js; where the party has got to is in the saved game.
  *  `behind` draws the place where it happens, and returns false if there is none. The box is then only as high as its words need, so that the place can be seen. */
 export function drawTalk(G, talk, behind = () => false) {
+  if (rolling && !isRolling(G)) rolling = null;
+  if (rolling) { drawRolling(G, talk, behind); return; }
   const S = G.S, placed = behind(); if (placed) { rect(0, 0, W, 227, '#0a080e', .12); rect(0, 0, W, 20, '#0a080e', .72); } else wash();
   if (S.talk?.id !== talk.id || !S.talk.node) openTalk(S, talk);
   const T = S.talk, node = talk.nodes[T.node], said = T.said !== null, words = said ? T.said || 'So it is settled.' : textOf(node, S),
@@ -357,6 +360,7 @@ export function drawTalk(G, talk, behind = () => false) {
     T.gains.slice(0, 3).forEach((s, i) => text(BOX.x + 12, BOX.y + 94 - (Math.min(3, T.gains.length) - 1 - i) * 11, s, s.includes('-') ||
       /harder/.test(s) ? '#ff9a7a' : '#ffe9a0'));
     if (who && T.ok !== undefined) stand(figure(who), W / 2 - 86, 176, 1);
+    if (T.roll) mid(W / 2, 184, needed(T.roll), DIM);
     wideButton(W / 2 - 60, 152, 120, keyed('Go on'), () => { SFX.tick(); leave(G, goOn); });
   } else {
     if (T.gains.length) mid(BOX.x + BOX.w / 2, BOX.y + 95, T.gains.join(', '), '#ffe9a0');
@@ -377,8 +381,27 @@ export function drawTalk(G, talk, behind = () => false) {
   drawParty(G);
 }
 function pickAnswer(G, o) {
+  const before = opt.dice && o.o.p !== undefined ? JSON.parse(JSON.stringify(G.S)) : null;
   leave(G, S => answer(S, o));
-  const T = G.S?.talk; if (T && T.said !== null) (T.ok ? SFX.heal : SFX.die)(); else SFX.tick();
+  const T = G.S?.talk; if (before && T?.roll) { rolling = { roll: T.roll, before, from: ui.now, heard: 0 }; SFX.tick(); return; }
+  sayHow(G);
+}
+/** The sound of how it went. */
+function sayHow(G) { const T = G.S?.talk; if (T && T.said !== null) (T.ok ? SFX.heal : SFX.die)(); else SFX.tick(); }
+
+/** The die that is on its way. By then the answer has been settled and saved, so until it lies still the game is drawn as it was before: otherwise
+ *  the gold and the hit points at the bottom would give the end away. */
+let rolling = null;
+const isRolling = G => !!rolling && G.S?.talk?.roll === rolling.roll;
+function endRoll(G) { rolling = null; sayHow(G); }
+function drawRolling(G, talk, behind) {
+  const { roll, before, from } = rolling, t = ui.now - from, R = rolling, was = Object.create(G, { S: { value: before } }), T = G.S.talk, m = before.party.find(q => q.id === T.who);
+  if (t >= ROLL) { endRoll(G); drawTalk(G, talk, behind); return; }
+  while (R.heard < KNOCKS.length && t >= KNOCKS[R.heard]) SFX.knock(1 - R.heard++ * .2);
+  if (R.heard === KNOCKS.length && t >= TUMBLE) { R.heard++; if (roll.n === 20) SFX.bell(); else SFX.knock(.5); }
+  rolling = null; drawTalk(was, talk, behind); rolling = R;
+  ui.hot = []; drawRoll(roll, m.name, t, (x, y) => { const F = figure(m); enlarged(F, Math.round(x - F.width), y - F.height * 2 + 2, 2); });
+  button(0, 0, W, H, () => endRoll(G));
 }
 /** Does something that may end the conversation, and then goes back to where the party was. */
 function leave(G, fn) {
@@ -389,6 +412,7 @@ function leave(G, fn) {
 export function talkKey(G, talk, e) {
   const S = G.S, T = S.talk; if (!T) return false;
   const go = uses(e); if (go && e.repeat) return true;
+  if (isRolling(G)) { if (!go && !(+e.key > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
   if (go && ui.now - since < full) { since = -1e9; return true; }
   if (T.said !== null) { if (go) leave(G, goOn); return go; }
   const O = optionsOf(talk.nodes[T.node], S), o = O[+e.key - 1] || (go && O.length === 1 ? O[0] : null);

@@ -223,6 +223,37 @@ test('an answer rolls its chance, does what it says, and ends or leads on', () =
   start(); M.answer(S, at()[3]); assert.deepEqual(S.left, { thing: 't1', later: 1 });
 });
 
+test('a chance is one roll of a die with twenty sides, and as likely as it was written', async () => {
+  const { FACES } = await import('../pixel/die.js'); assert.equal(FACES.length, 20); assert.deepEqual(FACES.map(f => f.n).sort((a, b) => a - b), Array.from({ length: 20 }, (_, i) => i + 1));
+  for (const f of FACES) assert.equal(FACES.find(q => q.look.every((v, i) => Math.abs(v + f.look[i]) < .01)).n, 21 - f.n, 'opposite faces add up to 21');
+  let seen = 0;
+  for (const [id, T] of Object.entries(EVENTS)) for (const N of Object.values(T.nodes)) for (const o of N.o) if (o.p !== undefined) {
+    let good = 0; seen++; for (let i = 0; i < 20; i++) {
+      const S = game('mage', 100); S.depth = 1; S.talk = { id }; M.openTalk(S, { ...T, id }); M.answer(S, { o, who: S.party[0], live: true }, () => (i + .5) / 20);
+      const { n, need } = S.talk.roll; assert.equal(n, 20 - i); assert.ok(Number.isInteger(need) && need > 1 && need <= 20, `${id}: ${o.n}`); assert.equal(S.talk.ok, n >= need); if (S.talk.ok) good++;
+    }
+    assert.equal(good * 5, o.p, `${id}: ${o.n}`);
+  }
+  assert.ok(seen > 20);
+});
+
+test('a die is seen to roll before anything tells how it went, and a click, a key or the setting passes over it', async () => {
+  const { opt } = await import('../pixel/screens.js'), { ROLL, TUMBLE } = await import('../pixel/die.js'), was = opt.dice, talk = { ...talkOf('dice'), id: 'dice' };
+  const draw = (G, ms) => { ui.now += ms; ui.hot = []; texts.clear(); drawTalk(G, talk); return [...texts.keys()].join(' '); };
+  const begin = () => { const S = game('mage', 100); S.depth = 1; S.stage = 'talk'; S.talk = { id: 'dice' }; const G = stageOf(S); draw(G, 0); talkKey(G, talk, { key: '1' }); return G; };
+  const told = G => new RegExp(`Rolled ${G.S.talk.roll.n}, needed 11 or more`);
+  try {
+    opt.dice = true; let G = begin(); assert.notEqual(G.S.gold, 100, 'it is settled at once');
+    for (const ms of [0, 200, 300, 300, 200]) { const T = draw(G, ms); assert.match(T, /Corvin rolls/); assert.doesNotMatch(T, /enough|needed/); assert.ok(texts.has('100#f0e6d0true'), 'the gold is still what it was'); assert.equal(ui.hot.length, 1); }
+    let T = draw(G, TUMBLE - 1000); assert.match(T, told(G)); assert.match(T, /rolls/); T = draw(G, ROLL - TUMBLE); assert.doesNotMatch(T, /rolls/); assert.match(T, told(G)); assert.match(T, /Go on/);
+    G = begin(); draw(G, 50); ui.hot[0].fn(); assert.match(draw(G, 0), /Go on/, 'a click');
+    G = begin(); draw(G, 50); assert.ok(talkKey(G, talk, { key: 'Enter' })); assert.notEqual(G.S.talk, null, 'the key does not leave as well'); assert.match(draw(G, 0), /Go on/, 'a key');
+    opt.dice = false; G = begin(); T = draw(G, 0); assert.match(T, /Go on/, 'the setting'); assert.match(T, told(G));
+    // A game that was saved before there was a die, while the result was on the screen
+    opt.dice = true; delete G.S.talk.roll; assert.match(draw(G, 0), /Go on/);
+  } finally { opt.dice = was; }
+});
+
 test('every place in town can be drawn, pointed at and clicked, and no words leave the screen', () => {
   for (const n of [0, 1, 3]) {
     const S = game('mage', 400), G = stageOf(S);
@@ -381,13 +412,13 @@ test('no words lie over others on the title, whatever is saved and whatever was 
     words.splice(0, words.length, ...words.filter(q => q[1] > 9)); // The name of the game lies on its own shadow.
     words.forEach(([x, y, w], i) => words.slice(i + 1).forEach(([a, b, v]) => assert.ok(Math.abs(y - b) >= 9 || x + w <= a + 1 || a + v <= x + 1, `${what}: words overlap at ${x},${y} and ${a},${b}`)));
   };
-  check('at first'); for (let n = 0; n < 7; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 260); assert.equal(rows.length, 7); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
+  check('at first'); for (let n = 0; n < 8; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 260); assert.equal(rows.length, 8); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
   ui.now += 5000; ui.hot.findLast(b => b.w === 108 && b.x > 240).fn(); check('New game'); ui.now += 5000;
 });
 
 test('a saved game can be deleted from the title, after asking once more', async () => {
   const { drawTitle } = await import('../pixel/screens.js'), S = game('mage', 100), gone = [];
-  const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = () => ui.hot.filter(b => b.w === 260)[5];
+  const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = () => ui.hot.filter(b => b.w === 260)[6];
   const draw = () => { ui.now += 100; ui.hot = []; drawTitle(G); };
   draw(); row().fn(); draw(); assert.deepEqual(gone, [], 'one click deletes nothing');
   ui.now += 5000; draw(); row().fn(); draw(); assert.deepEqual(gone, [], 'and it forgets that it was asked'); row().fn(); assert.deepEqual(gone, [false]);

@@ -249,13 +249,14 @@ function effect(S, fx, who) {
   return [...out, ...said];
 }
 
-/** Gives an answer. `q` is one of what optionsOf() in story.js returns: the answer itself is `q.o`, and `q.who` is the one who acts. */
+/** Gives an answer. `q` is one of what optionsOf() in story.js returns: the answer itself is `q.o`, and `q.who` is the one who acts.
+ *  A chance is one roll of a twenty-sided die, kept as `S.talk.roll`. It is settled and saved before anybody sees the die, so leaving the game does not roll again. */
 export function answer(S, q, r = () => dice(S)) {
   if (!S.talk || S.talk.said !== null || !q.live) return false;
-  const { o } = q, who = q.who || S.party[0], ok = o.p === undefined || r() * 100 < o.p, end = ok ? o.ok : o.bad;
+  const { o } = q, who = q.who || S.party[0], roll = o.p === undefined ? null : { n: 20 - Math.floor(r() * 20), need: 21 - o.p / 5 }, ok = !roll || roll.n >= roll.need, end = ok ? o.ok : o.bad;
   const gains = [...effect(S, o.fx, who), ...effect(S, end?.fx, who)];
   // What somebody says about how it went is the end of it. Otherwise the answer leads on, or out.
-  Object.assign(S.talk, { ok, who: who.id, gains, to: end ? null : o.to ?? null, later: o.later || 0 });
+  Object.assign(S.talk, { ok, roll, who: who.id, gains, to: end ? null : o.to ?? null, later: o.later || 0 });
   if (end?.say || (gains.length && !S.talk.to)) { S.talk.said = end?.say ? say(end.say, S, o) : ''; return true; }
   return goOn(S);
 }
