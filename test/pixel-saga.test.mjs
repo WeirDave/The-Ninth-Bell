@@ -41,6 +41,18 @@ test('running away, trying again and being carried home', () => {
   Saga.meetRoom(S, R.id, 0); S.stage = 'fight'; Saga.lose(S); assert.ok(Saga.again(S)); assert.equal(S.stage, 'prep'); S.stage = 'fight'; Saga.lose(S); S.gold = 81; assert.ok(Saga.carried(S)); assert.equal(S.stage, 'town'); assert.equal(S.gold, 40); assert.ok(Object.values(S.levels).some(L => L.rooms.some(r => r.worn === 1 && Saga.wornOf(r) < 1)), 'the enemies stay wounded'); assert.equal(Saga.wornOf({ worn: 9 }), .5); for (const m of S.party) assert.equal(m.hp, Saga.maxOf(m)); assert.equal(S.enc, null);
   S.grim = true; S.stage = 'lost'; assert.equal(Saga.again(S), false); assert.equal(Saga.carried(S), false);
 });
+test('a fire can be used again and again, also in a game saved after its one use, and does not pile up what it gives', () => {
+  const S = game(SEED, ['fighter', 'mage']); Saga.descend(S, 1); const L = S.levels[1]; let t = L.things.find(q => q.k === 'camp'); if (!t) L.things.push(t = { id: 'fire', k: 'camp', x: 1, y: 1, used: false });
+  const rest = (Q, k) => { assert.ok(Saga.meet(Q, t.id, true)); assert.equal(Q.stage, 'camp'); assert.ok(Saga.camp(Q, k)); assert.equal(Q.stage, 'spells', 'a mage chooses spells after every rest'); assert.ok(Saga.wake(Q)); assert.equal(Q.stage, 'walk'); };
+  for (let i = 0; i < 4; i++) { S.party[0].hp = 1; rest(S, 'rest'); assert.ok(S.party[0].hp > 1); }
+  S.next.casts = 1; for (let i = 0; i < 3; i++) { rest(S, 'study'); rest(S, 'pray'); } assert.equal(S.next.casts, 2, 'once, and added to what was there'); assert.equal(S.next.blessed, 1);
+  t.used = true; const T = Saga.load(JSON.stringify(S)); rest(T, 'study'); assert.equal(T.next.casts, 2);
+  const N = game(SEED, ['fighter']); Saga.descend(N, 1); N.stage = 'camp'; Saga.camp(N, 'rest'); assert.equal(N.stage, 'walk', 'nobody to choose any');
+});
+test('a night at the inn lets mages choose spells, and heals nobody', () => {
+  const S = game(SEED, ['fighter', 'thief+mage']); S.party[0].hp = 3; assert.ok(Saga.sleep(S)); assert.equal(S.stage, 'spells'); assert.equal(S.party[0].hp, 3); assert.ok(Saga.wake(S)); assert.equal(S.stage, 'town');
+  assert.equal(Saga.wake(S), false); assert.equal(Saga.sleep(game(SEED, ['fighter'])), false); Saga.descend(S, 1); assert.equal(Saga.sleep(S), false, 'not in the halls');
+});
 test('a thing in the halls is used once, unless the party may come back to it', () => {
   const S = game(SEED, ['mage', 'thief']); Saga.descend(S, 1); const L = S.levels[1], c = L.things.find(t => t.k === 'chest'), g = S.gold; Saga.meet(S, c.id); assert.ok(S.gold > g); assert.equal(Saga.meet(S, c.id), false);
   const e = L.things.find(t => t.k === 'event'); Saga.meet(S, e.id); assert.equal(S.stage, 'talk'); settle(S, rnd(2)); assert.equal(S.stage, 'walk');

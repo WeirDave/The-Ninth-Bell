@@ -97,11 +97,12 @@ let picked = null;
 export function foes(pack, x, y, small, depth) { const n = {}; for (const k of pack) n[k] = (n[k] || 0) + 1; for (const k in n) { const w = small ? 32 : 39; panel(x, y, w, small ? 20 : 27, RED, '#2c263a'); headOf(k, x + 1, y + (small ? 2 : 3), '', small ? 16 : 20); if (n[k] > 1) text(x + w - 14, y + (small ? 7 : 9), 'x' + n[k]); if (!small) button(x, y, w, 27, null, { kind: k, depth }); x += w + 3; } }
 const ABOUT = { ghoul: 'Fast, and its touch paralyses.', archer: 'Shoots from high ground, and dies easily up close.', guard: 'Well armoured. Push it, burn it, or use spells it must save against.', sworn: 'The only ones that Sleep works on.', skel: 'Weak alone. Dangerous in numbers.', prior: 'Strikes twice a turn, and marks a piece of floor that bursts a turn later. Do not stand there.' };
 let warned = '';
-/** The eight spells before a fight. A click takes one, as often as there is room, and "-" puts one back. `own` gives whoever is choosing. */
-export function spellCards(G, own, max, extra) {
-  const L = own().spells; SPELLBOOK.forEach((k, i) => {
-    const x = 24 + (i % 4) * 109, y = 99 + (i >> 2) * 30, n = L.filter(q => q === k).length, less = { x: x + 83, y: y + 12, w: 22, h: 15 }, out = n && inBox(less), h = !out && inBox({ x, y, w: 105, h: 27 }), c = castsOf(L, k, extra);
+/** The eight spells to choose from. A click takes one, as often as there is room, and "-" puts one back. `own` gives whoever is choosing. With `fixed`, only the chosen ones, to read. */
+export function spellCards(G, own, max, extra, fixed = false) {
+  const L = own().spells; SPELLBOOK.filter(k => !fixed || L.includes(k)).forEach((k, i) => {
+    const x = 24 + (i % 4) * 109, y = 99 + (i >> 2) * 30, n = L.filter(q => q === k).length, less = { x: x + 83, y: y + 12, w: 22, h: 15 }, out = !fixed && n && inBox(less), h = !out && inBox({ x, y, w: 105, h: 27 }), c = castsOf(L, k, extra);
     panel(x, y, 105, 27, n ? GOLD : h ? '#a88654' : '#5c4a46', n ? '#3a2430' : '#1a1524'); icon(k, x + 6, y + 7); text(x + 24, y + 6, ABIL[k].n, n ? CR : DIM); text(x + 24, y + 16, ['', 'Once', 'Twice', 'Three times', 'Four times'][c] || c + ' times', n ? OR : '#6c6078');
+    if (fixed) { button(x, y, 105, 27, null, { known: k }); return; }
     button(x, y, 105, 27, () => { if (G.act(() => own().spells.length < max && !!own().spells.push(k))) SFX.tick(); }, { spell: k });
     if (!n) return; panel(x + 89, y + 14, 13, 11, out ? GOLD : '#a88654', out ? '#7a3040' : '#5a2430'); rect(x + 93, y + 19, 5, 1, CR);
     button(less.x, less.y, less.w, less.h, () => { if (G.act(() => { const S = own().spells, at = S.lastIndexOf(k); if (at < 0) return false; S.splice(at, 1); })) SFX.tick(); }, { less: k });

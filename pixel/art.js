@@ -339,7 +339,6 @@ Object.assign(ICON, {
   map_vault: '............./....mmmmm..../...mm...mm.../...mm...mm.../...mm...mm.../..yyyyyyyyy../..yyyyyyyyy../..yyyyxyyyy../..yyyxxxyyy../..yyyyxyyyy../..yyyyxyyyy../..YYYYYYYYY../.............',
   map_won: '............./...........g./..........gg./.........ggg./........ggg../.g.....ggg.../.gg...ggg..../.ggg.ggg...../..ggggg....../...ggg......./....g......../............./.............',
   map_secret: '....VVVVV..../...VvvvvvV.../..VvlLlLlvV../..VvlLlLlvV../..VvlLlLlvV../..VvnnnnnvV../..VvlLlLlvV../..VvlLlylvV../..VvlLlLlvV../..VvnnnnnvV../..VvlLlLlvV../..VvlLlLlvV../.............',
-  map_ashes: '.....t......./......t....../......t....../.....t......./....t......../....t......../.....t......./............./....TTTTT..../.kkTTtTtTkkk./..kkkkkkkkk../..MMkkkkkMM../.kM.......Mk.',
 });
 // Talents and the actions they bring. The others borrow the picture of the action they improve.
 Object.assign(ICON, {

@@ -850,7 +850,7 @@ function colourOf(L) {
         M.lamp[2] * d.open * .36 + VIOLET[2] * b] : null;
     }
     case 'up': return k(M.dusk, .8); case 'down': return k(COLD, .6); case 'furnace': return k([1.3, .5, .14], f); case 'grate': return k([.9, .32, .1], f);
-    case 'fire': return k([1.1, .6, .24], L.own.used ? .15 : f * 1.1); case 'event': return L.own.used ? null : k([.7, .48, .7], f * .6);
+    case 'fire': return k([1.1, .6, .24], f * 1.1); case 'event': return L.own.used ? null : k([.7, .48, .7], f * .6);
     default: return null;
   }
 }
@@ -1093,7 +1093,7 @@ function people() {
   }
   for (const S of D.spots) {
     if (!seen(S.i)) continue; const u = S.t.used;
-    if (S.t.k === 'camp') board(FIRES[Math.floor(now / 100) % 4], S.x, S.y, .03, u ? .012 : .036, { bias: .16 });
+    if (S.t.k === 'camp') board(FIRES[Math.floor(now / 100) % 4], S.x, S.y, .03, .036, { bias: .16 });
     if (S.t.k === 'event') for (const q of [-.14, 0, .14]) {
       const a = S.dx ? 0 : q, b = S.dx ? q : 0; board(u ? STUB : CANDLE, S.x + a, S.y + b, .31, q ? .022 : .028, { bias: .1, bright: .75 });
     }
@@ -1111,7 +1111,7 @@ function air() {
   for (const t of D.torches) if (vis[t.i] === visNow) halo(t.x, t.y, .8, .75, D.mood.lamp, .3 * flick(t.ph));
   for (const L of D.lamps) if (vis[cellOf(D, L.x, L.y)] === visNow) {
     const c = L.kind === 'bell' && colourOf(L); if (c) halo(L.x, L.y, (D.floor[cellOf(D, L.x, L.y)] || 0) + .65, 1.5, VIOLET, .5 * throb());
-    if (L.kind === 'fire' && !L.own.used) halo(L.x, L.y, .2, .8, D.mood.lamp, .35 * flick(1));
+    if (L.kind === 'fire') halo(L.x, L.y, .2, .8, D.mood.lamp, .35 * flick(1));
     if (L.kind === 'event' && !L.own.used) halo(L.x, L.y, .45, .4, [.9, .7, .6], .3);
     if (L.kind === 'down') halo(L.x, L.y, -.15, .9, COLD, .3 + .05 * Math.sin(clock / 900));
     if (L.kind === 'furnace') halo(L.x, L.y, .5, .9, [1, .4, .1], .32 * flick(L.ph));

@@ -107,7 +107,7 @@ export function meet(S, id, byHand = false) {
   const L = S.levels[S.depth], t = L.things.find(q => q.id === id); if (!t || (t.used && !['up', 'down'].includes(t.k))) return false;
   if (t.k === 'up') return S.depth === 1 ? toTown(S) : descend(S, S.depth - 1, 'down'); if (t.k === 'down') return S.depth < DEEPEST && descend(S, S.depth + 1);
   if (t.k === 'event') return speak(S, t.event, t.id);
-  if (t.k === 'camp') { if (t.used) return false; S.talk = { thing: t.id }; S.stage = 'camp'; return true; }
+  if (t.k === 'camp') { S.talk = { thing: t.id }; S.stage = 'camp'; return true; }
   if (t.k === 'secret' && !(t.found && t.lock)) return false;
   if (t.lock) { S.talk = { lock: t.id }; S.stage = 'lock'; return true; }
   if (t.k === 'trap' && byHand) { if (!t.found) return false; S.talk = { found: t.id }; S.stage = 'found'; return true; }
@@ -240,12 +240,20 @@ export const lose = S => { S.fight = null; S.stage = 'lost'; };
 export const again = S => { if (S.stage !== 'lost' || S.grim) return false; S.stage = 'prep'; return true; };
 /** Carried home: nothing found is lost, but half of the gold is. Everybody is healed for it, or a beaten party without gold could never recover, and the enemies keep some of their wounds. */
 export function carried(S) { if (S.stage !== 'lost' || S.grim) return false; S.gold = S.gold >> 1; const r = roomOf(S); if (r) r.worn = (r.worn || 0) + 1; for (const m of S.party) m.hp = maxOf(m); S.enc = null; return toTown(S); }
+/** A fire never burns out, so that nobody walks back to one for nothing. What it gives for the next fight is given once, or it could be piled up. */
+const once = (S, k, f) => { const L = S.next.camped ||= {}; if (!L[k]) { L[k] = 1; f(); } };
 export const CAMP = {
   rest: { n: 'Rest', d: 'Everybody heals half of their hit points.', f: S => { for (const m of S.party) mend(m, Math.ceil(maxOf(m) / 2)); } },
   pray: { n: 'Pray', d: 'Everybody heals a little, and the next fight begins with Bless.', f: S => { for (const m of S.party) mend(m, Math.ceil(maxOf(m) * .15)); S.next.blessed = 1; } },
-  study: { n: 'Study', d: 'Every spell can be cast one more time in the next fight.', f: S => { S.next.casts = (S.next.casts || 0) + 1; } },
+  study: { n: 'Study', d: 'Every spell can be cast one more time in the next fight.', f: S => once(S, 'study', () => { S.next.casts = (S.next.casts || 0) + 1; }) },
 };
-export function camp(S, k) { if (S.stage !== 'camp' || !CAMP[k]) return false; CAMP[k].f(S); const t = S.levels[S.depth].things.find(q => q.id === S.talk?.thing); if (t) t.used = true; S.talk = null; S.stage = 'walk'; return true; }
+export function camp(S, k) { if (S.stage !== 'camp' || !CAMP[k]) return false; CAMP[k].f(S); S.talk = null; S.stage = 'walk'; rested(S); return true; }
+/** Mages choose their spells when the party has rested, at a fire or at the inn, and at no other time. */
+export const magesOf = S => S.party.filter(m => isA(m, 'mage'));
+function rested(S) { if (!magesOf(S).length) return false; S.stage = 'spells'; return true; }
+/** A night at the inn. Wounds are left to the chapel. */
+export const sleep = S => S.stage === 'town' && rested(S);
+export function wake(S) { if (S.stage !== 'spells') return false; S.stage = S.depth ? 'walk' : 'town'; return true; }
 
 // ---------- talents
 export const why = (m, id) => bar(id, m.talents, m.points, m.cls);
@@ -270,6 +278,8 @@ export function load(text) {
     for (const m of [...S.recruits, ...(S.friends || [])]) if (m.fee === 0) m.trod ??= 1;
     // Before version 3.19.0 it was not written down that the abbot's list had been read.
     if (Object.values(S.levels).some(L => L?.things?.some(t => t.note === 'list' && t.used))) S.flags.list = 1;
+    // Before version 3.37.0 a fire could be used only once.
+    for (const L of Object.values(S.levels)) for (const t of L?.things || []) if (t.k === 'camp') t.used = false;
     if (S.stage === 'fight' && !S.fight) S.stage = 'prep'; if (['prep', 'reward', 'lost'].includes(S.stage) && !S.enc) S.stage = S.depth ? 'walk' : 'town';
     if (['found', 'lock'].includes(S.stage) && !S.levels[S.depth]?.things.some(t => t.id === (S.talk?.found ?? S.talk?.lock))) { S.stage = S.depth ? 'walk' : 'town'; S.talk = null; } return S;
   } catch { return null; }

@@ -27,9 +27,9 @@ function work(S) {
 /** What the party would have found before it comes to a thing on foot: one roll for each of the last squares. */
 export const lookFor = (S, t, r) => { for (let i = 0; i < 4 && !t.found; i++) Thief.search(S, [t.id]); settle(S, r); };
 export const settle = (S, r) => {
-  for (let i = 0; i < 60 && ['talk', 'note', 'camp', 'found', 'lock'].includes(S.stage); i++) {
+  for (let i = 0; i < 60 && ['talk', 'note', 'camp', 'spells', 'found', 'lock'].includes(S.stage); i++) {
     if (S.stage === 'found' || S.stage === 'lock') { work(S); continue; }
-    if (S.stage === 'camp') { Saga.camp(S, 'rest'); continue; } if (S.stage === 'note' || !S.talk) { Saga.goOn(S, 'walk'); continue; }
+    if (S.stage === 'camp') { Saga.camp(S, 'rest'); continue; } if (S.stage === 'spells') { Saga.wake(S); continue; } if (S.stage === 'note' || !S.talk) { Saga.goOn(S, 'walk'); continue; }
     if (S.talk.said !== null) { Market.goOn(S); continue; }
     const O = optionsOf(talkOf(S.talk.id).nodes[S.talk.node], S).filter(q => q.live); assert.ok(O.length, S.talk.id + ' has no way out'); Market.answer(S, O[Math.floor(r() * O.length)]);
   }

@@ -588,27 +588,29 @@ test('people of two classes fit everywhere in town, on their page, before a figh
     ui.hot.findLast(b => b.w === 118 && b.h === 17).fn(); draw(() => drawTown(G)); assert.equal(ui.hot.filter(b => b.tipKey?.row).length, 8 + n); openPlace();
     tree(true); for (const m of S.party) { m.points = 3; m.talents = []; } saga(); for (const m of S.party) { m.talents = [TREE[m.cls][0][0]]; } saga();
     for (const m of S.party) { const [a, b] = partsOf(m.cls), shown = () => ui.hot.filter(q => q.tipKey?.talent?.id === m.id).map(q => q.tipKey.talent.t); for (const c of [b, a, b]) { ui.hot.find(q => q.tipKey?.tree === c && q.tipKey.who === m.id).fn(); saga(); assert.deepEqual(shown(), TREE[c].flat(), 'the talents of the half that was clicked'); } } tree(false);
-    Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; saga(); for (const m of S.party) if (partsOf(m.cls).includes('mage')) { m.spells = []; saga(); const c = ui.hot.filter(b => b.tipKey?.spell); for (const b of c) b.fn(); assert.equal(m.spells.length, 2); }
+    Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; saga(); S.stage = 'spells'; saga(); for (const m of S.party) if (partsOf(m.cls).includes('mage')) { m.spells = []; saga(); const c = ui.hot.filter(b => b.tipKey?.spell); for (const b of c) b.fn(); assert.equal(m.spells.length, 2); }
     S.offers = S.party.slice(0, 2).flatMap(m => ['w', 'a'].map(s => ({ who: m.id, k: 'plus', s }))).slice(0, 3); S.stage = 'done'; S.flags.end_home = 1; let shut = 0; G.forget = () => { shut = 1; }; while (!shut) { saga(); ui.hot.find(q => q.w === 110 && q.y === 222).fn(); }
   }
   assert.deepEqual(over, []);
 });
 
-test('the way into a fight is open to a mage with a spell too few, after one warning', async () => {
-  const { drawSaga } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'), names = L => L.map(b => b.tipKey?.spell).filter(Boolean); over.length = 0;
+test('spells are chosen after a rest, with one warning for a mage with a spell too few, and only shown before a fight', async () => {
+  const { drawSaga, sagaKey } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
   for (const two of [false, true]) {
-    const S = game('mage'), G = stageOf(S), draw = () => { words.length = 0; frame(G, () => drawSaga(G, 0)); assertApart(); }, go = () => { draw(); ui.hot.find(b => b.w === 110 && b.y === 202 && b.x > 240).fn(); draw(); };
-    let began = 0; G.fight = () => { began++; }; if (two) S.party.push({ ...copy(S.party[0]), id: 'second', name: 'Andromolight' });
-    const enter = () => { Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; }; enter();
-    go(); assert.equal(began, 1, 'with every spell chosen it begins at once');
-    const m = S.party.at(-1); assert.ok(Saga.learn(S, m.id, 'memory')); assert.equal(m.spells.length, Saga.slots(m) - 1);
-    enter(); go(); assert.equal(began, 1, 'a warning first'); go(); assert.equal(began, 2, 'and then the fight');
-    const F = Saga.battle(S); assert.ok(m.spells.every(k => F.heroes.at(-1).bar.includes(k)));
-    enter(); go(); assert.equal(began, 2); const free = ui.hot.find(b => b.tipKey?.spell && !m.spells.includes(b.tipKey.spell)); free.fn(); assert.equal(m.spells.length, Saga.slots(m), 'the spells on show are those of the mage who is short');
-    assert.equal(names(ui.hot).length, 8); go(); assert.equal(began, 3, 'no warning once it is chosen');
-    m.spells = []; enter(); go(); go(); assert.equal(began, 4); assert.ok(Saga.battle(S).heroes.length);
+    const S = game('mage'), G = stageOf(S), draw = (x, y) => { words.length = 0; frame(G, () => drawSaga(G, 0), x, y); assertApart(); }, spells = () => ui.hot.filter(b => b.tipKey?.spell || b.tipKey?.less), known = () => ui.hot.filter(b => b.tipKey?.known);
+    let began = 0; G.fight = () => { began++; }; G.halls = () => {}; if (two) S.party.push({ ...copy(S.party[0]), id: 'second', name: 'Andromolight' });
+    const done = () => { draw(); ui.hot.find(b => b.w === 110 && b.y === 202).fn(); };
+    openPlace('inn'); draw(); ui.hot.find(b => b.tipKey?.sleep).fn(); assert.equal(S.stage, 'spells'); done(); assert.equal(S.stage, 'town', 'with every spell chosen there is no warning');
+    const m = S.party.at(-1); assert.ok(Saga.learn(S, m.id, 'memory'));
+    Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; const was = copy(S.party.map(q => q.spells));
+    for (const n of [0, 1]) { draw(); if (n && two) { ui.hot.find(b => b.w === 130 && b.y === 84).fn(); draw(); } assert.equal(spells().length, 0, 'nothing to choose before a fight'); assert.equal(known().length, 4); for (const b of ui.hot.filter(q => q.tipKey?.known)) { assert.equal(b.fn, null); draw(b.x + 2, b.y + 2); } }
+    ui.hot.find(b => b.w === 110 && b.y === 202 && b.x > 240).fn(); assert.equal(began, 1, 'and nothing holds the party up'); assert.deepEqual(S.party.map(q => q.spells), was);
+    for (const L of [[], ['web', 'web'], ['web', 'sleep', 'bolt', 'haste', 'missile']]) { m.spells = L; draw(); }
+    m.spells = was.at(-1); S.enc = null; S.stage = 'camp'; draw(); ui.hot.find(b => b.h === 124).fn(); assert.equal(S.stage, 'spells');
+    done(); assert.equal(S.stage, 'spells', 'a warning first'); draw(); assert.equal(ui.hot.filter(b => b.tipKey?.spell).length, 8); const free = ui.hot.find(b => b.tipKey?.spell && !m.spells.includes(b.tipKey.spell)); free.fn(); assert.equal(m.spells.length, Saga.slots(m), 'the spells on show are those of the mage who is short');
+    done(); assert.equal(S.stage, 'walk'); m.spells = []; S.stage = 'spells'; draw(); assert.ok(sagaKey(G, { key: 'f' }, true)); assert.equal(S.stage, 'spells'); draw(); sagaKey(G, { key: 'f' }, true); assert.equal(S.stage, 'walk');
   }
-  assert.deepEqual(over, []);
+  openPlace(); assert.deepEqual(over, []);
 });
 
 test('the older game lets Corvin in with a spell too few, after one warning', async () => {
@@ -619,7 +621,7 @@ test('the older game lets Corvin in with a spell too few, after one warning', as
 
 test('a click takes a spell again while there is room, and "-" puts one back', async () => {
   const { drawSaga } = await import('../pixel/campaign.js'), { drawScreen } = await import('../pixel/screens.js'), Saga = await import('../pixel/saga.js'), Run = await import('../pixel/run.js'); over.length = 0;
-  const S = game('mage'); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep';
+  const S = game('mage'); Saga.descend(S, 1); S.stage = 'spells';
   const R = Run.newRun(SEED); Run.go(R, Run.ways(R)[0]); R.stage = 'prep'; const O = { R, act: fn => fn(R) !== false, menu() {}, fight() {} };
   for (const [who, G, f] of [[S.party[0], stageOf(S), g => drawSaga(g, 0)], [R, O, g => drawScreen(g)]]) {
     who.spells = ['web']; const draw = (x, y) => { words.length = 0; frame(G, () => f(G), x, y); assertApart(); }, find = (t, k) => ui.hot.findLast(b => b.tipKey?.[t] === k), click = (t, k) => { draw(); const b = find(t, k); draw(b.x + 2, b.y + 2); find(t, k).fn(); draw(b.x + 2, b.y + 2); };

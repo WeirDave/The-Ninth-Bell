@@ -2,7 +2,7 @@
 import { GEAR } from './rules.js';
 import { ABILITIES, ABILITY_NAME, CLASSES, RACES, traitsOf, leaningOf } from './party.js';
 import { TALENTS } from './talents.js';
-import { full, handles, called, kindOf } from './saga.js';
+import { full, handles, called, kindOf, magesOf, sleep } from './saga.js';
 import { person as picture } from './art-people.js';
 import { WEAPONS, weaponOf } from './weapons.js';
 import { LEVELS, GOALS } from './story.js';
@@ -284,7 +284,7 @@ const PERSONS = {
 };
 const PLACES = {
   forge: { n: "Bastien's forge", d: 'Improve weapons and armour, or get another weapon.' },
-  inn: { n: 'The inn', d: 'Hire people to come along, or send somebody away.' },
+  inn: { n: 'The inn', d: 'Hire people to come along, or sleep, so that a mage can choose other spells.' },
   shop: { n: "Pell's shop", d: 'Healing potions, and things that others brought back. Pell also buys.' },
   school: { n: 'The schoolhouse', d: 'Perpetua Lisle keeps the burial book, and knows the old stories.' },
   chapel: { n: 'The chapel', d: 'Brother Anselm heals the wounded, and gives a blessing for the next fight.' },
@@ -660,7 +660,9 @@ function innkeeper(G) {
   rect(bx - 5, by - 1, 11, 1, '#96602a'); rect(bx - 4, by - 6, 9, 4, '#e0a840'); rect(bx - 2, by - 8, 5, 2, '#e0a840'); rect(bx, by - 10, 1, 2, '#f0d080');
   rect(bx - 3, by - 6, 2, 3, '#fff0b0'); rect(bx + 3, by - 6, 2, 4, '#96602a');
   if (hasNews(G.S, 'innkeeper')) newsSign(x, 44);
-  button(2, 34, 66, 98, () => speak(G, 'innkeeper'), { talk: 'innkeeper' }); talkButton(G, 0, 110, 70, 'innkeeper', 'Talk to Joss');
+  button(2, 34, 66, 98, () => speak(G, 'innkeeper'), { talk: 'innkeeper' }); const bed = magesOf(G.S).length;
+  talkButton(G, 0, bed ? 96 : 110, 70, 'innkeeper', 'Talk to Joss');
+  if (bed) { wideButton(0, 115, 70, 'Sleep here', () => { SFX.tick(); G.act(sleep); }, true, 18); ui.hot.at(-1).tipKey = { sleep: 1 }; }
 }
 /** A row of boards for a floor or a wall. */
 const boards = (p, x, y, w, h, base, size = 9) => {

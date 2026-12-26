@@ -51,18 +51,31 @@ function drawHalls(G) {
   party(G);
 }
 
-// ---------- getting ready
-function mages(G) {
-  const S = G.S, L = S.party; if (!L.some(m => m.id === whose)) whose = (L.find(m => isA(m, 'mage')) || L[0]).id;
-  const M = L.filter(m => isA(m, 'mage')); if (M.length && !M.some(m => m.id === whose)) whose = M[0].id; return { S, m: M.find(m => m.id === whose), M };
+// ---------- getting ready, and the spells after a rest
+/** Everybody who knows spells, and the one whose spells are shown. */
+function mages(G) { const S = G.S, M = Saga.magesOf(S), m = M.find(q => q.id === whose) || M[0]; return { S, m, M }; }
+const told = (m, k) => [ABIL[k].n, about({ tal: m.talents, name: m.name }, k)];
+/** The spells of one mage below a line that says whose they are. With `fixed` they can only be read. */
+function choosing(G, S, M, m, title, fixed) {
+  const max = Saga.slots(m); text(24, 88, title); right(W - 24, 88, `${m.spells.length} of ${max}`, m.spells.length === max ? GREEN : OR);
+  if (M.length > 1) { const h = inBox({ x: 230, y: 84, w: 130, h: 14 }); mid(295, 88, `Next mage (${M.indexOf(m) + 1} of ${M.length})`, h ? CR : '#8fb4ff'); button(230, 84, 130, 14, () => { whose = M[(M.indexOf(m) + 1) % M.length].id; SFX.tick(); }); }
+  spellCards(G, () => m, max, (S.next.casts || 0) + m.finds.reduce((a, f) => a + (GEAR[f].all || 0), 0), fixed);
 }
-/** Who could take more spells into the fight. The way in is never shut because of them, as a new talent can leave a mage short without a word. */
-const lacking = M => M.filter(m => m.spells.length < Saga.slots(m)), stateOf = (S, L) => [S.enc.seed, ...L.map(m => m.id + m.spells.length)].join();
+/** Who could take more spells. Nobody is held up because of them for more than one click. */
+const lacking = M => M.filter(m => m.spells.length < Saga.slots(m)), stateOf = L => L.map(m => m.id + m.spells.length).join();
 let warned = '';
-/** The first click names whoever is short and shows their spells. The next one goes in without. */
-function begin(G, M) {
-  const L = lacking(M), k = stateOf(G.S, L); if (L.length && warned !== k) { warned = k; whose = L[0].id; SFX.no(); return; }
-  SFX.meet(); G.fight();
+/** The first click names whoever is short and shows their spells. The next one goes on without. */
+function rise(G) {
+  const L = lacking(Saga.magesOf(G.S)), k = stateOf(L); if (L.length && warned !== k) { warned = k; whose = L[0].id; SFX.no(); return; }
+  warned = ''; SFX.tick(); G.act(Saga.wake); if (G.S.stage === 'walk') G.halls();
+}
+function drawSpells(G) {
+  const { S, m, M } = mages(G), max = Saga.slots(m), L = lacking(M), few = L.length && warned === stateOf(L), tip = ui.tip, pick = tip?.spell || tip?.less; wash();
+  head(G, S.depth ? 'By the fire' : 'A night at the inn', 'The party has rested, and spells can be chosen again.'); mid(W / 2, 48, 'They stay the same until the next rest, and all of them are ready again for every fight.', DIM);
+  choosing(G, S, M, m, `Choose ${['', 'one', 'two', 'three', 'four', 'five'][max]} spells for ${m.name}`); panel(24, 163, 432, 36, '#5c4a46');
+  const t = pick ? told(m, pick) : few ? [L.length > 1 ? `${L.slice(0, -1).map(q => q.name).join(', ')} and ${L.at(-1).name} can take more spells.` : `${L[0].name} can take ${Saga.slots(L[0]) - L[0].spells.length > 1 ? 'more spells' : 'one more spell'}.`, `Choose above, or ${touch ? 'tap' : 'click'} "Done" again to go on without.`] : ['Which spells?', 'Point at a spell to read about it. The same spell can be taken more than once.'];
+  text(32, 168, t[0], pick || few ? OR : CR); if (pick) right(448, 168, spellHint(tip, m.spells, max), DIM); wrap(t[1], 416).slice(0, 2).forEach((l, i) => text(32, 179 + i * 9, l, DIM));
+  wideButton(W / 2 - 55, 202, 110, keyed('Done'), () => rise(G), true, 22); party(G);
 }
 function drawPrep(G) {
   const { S, m, M } = mages(G), r = Saga.roomOf(S), depth = Math.max(0, S.depth - 1) + (S.next.dread ? 1 : 0), tip = ui.tip; wash();
@@ -70,15 +83,14 @@ function drawPrep(G) {
   const n = {}; for (const k of r.pack) n[k] = (n[k] || 0) + 1; const K = Object.keys(n), sw = Math.min(41, Math.floor((r.find ? 280 : 420) / K.length)); text(24, 42, 'Waiting inside');
   K.forEach((k, i) => { const x = 24 + i * sw; panel(x, 52, sw - 3, 28, tip?.kind === k ? '#ffffff' : RED, '#2c263a'); headOf(k, x + 1, 55, '', 21); if (n[k] > 1) { rect(x + sw - 17, 68, 12, 10, '#0a080e', .7); text(x + sw - 15, 70, 'x' + n[k]); } button(x, 52, sw - 3, 28, null, { kind: k }); });
   if (r.find) { right(W - 24, 42, 'They guard', DIM); right(W - 24, 54, GEAR[r.find].n, GOLD); right(W - 24, 66, 'for a ' + GEAR[r.find].cls.map(c => CLASSES[c].name.toLowerCase()).slice(0, 2).join(' or '), DIM); }
-  const max = m ? Saga.slots(m) : 0, L = lacking(M), told = L.length && warned === stateOf(S, L), extra = (S.next.casts || 0) + (m ? m.finds.reduce((a, f) => a + (GEAR[f].all || 0), 0) : 0);
+  const max = m ? Saga.slots(m) : 0;
   if (m) {
-    text(24, 88, `Choose ${['', 'one', 'two', 'three', 'four', 'five'][max]} spells for ${m.name}`); right(W - 24, 88, `${m.spells.length} of ${max}`, m.spells.length === max ? GREEN : OR);
-    if (M.length > 1) { const h = inBox({ x: 230, y: 84, w: 130, h: 14 }); mid(295, 88, `Next mage (${M.indexOf(m) + 1} of ${M.length})`, h ? CR : '#8fb4ff'); button(230, 84, 130, 14, () => { whose = M[(M.indexOf(m) + 1) % M.length].id; SFX.tick(); }); }
-    spellCards(G, () => m, max, extra);
+    choosing(G, S, M, m, `Spells of ${m.name}`, true);
+    const n = max - m.spells.length; if (n > 0) right(W - 24, 134, `There is room for ${n > 1 ? 'more spells' : 'one more spell'}.`, OR); right(W - 24, 145, 'Spells are chosen after a rest, at a fire or at the inn.', DIM);
   } else S.party.forEach((q, i) => { const x = 24 + i * 109; panel(x, 90, 105, 66, '#5c4a46'); const s = sprite(q.id, palOf(q.id)); g.drawImage(s, x + 6, 96); text(x + 34, 96, short(q.name, 68), OR); text(x + 34, 107, short(CLASSES[q.cls].name, 68), DIM); text(x + 34, 118, `Level ${q.level}`, DIM); wrap(Saga.called(q, 'w'), 94).slice(0, 2).forEach((l, j) => text(x + 7, 132 + j * 10, l)); });
-  panel(24, 163, 432, 36, '#5c4a46'); const F = tip?.kind && FOES[tip.kind], pick = tip?.spell || tip?.less, t = pick ? [ABIL[pick].n, about({ tal: m.talents, name: m.name }, pick)] : F ? [`${F.name}: ${F.undead ? 'undead' : 'living'}, ${foeHp(tip.kind, depth, Saga.growOf(S))} hit points`, ABOUT[tip.kind] || ''] : told ? [L.length > 1 ? `${L.slice(0, -1).map(q => q.name).join(', ')} and ${L.at(-1).name} can take more spells.` : `${L[0].name} can take ${Saga.slots(L[0]) - L[0].spells.length > 1 ? 'more spells' : 'one more spell'}.`, `Choose above, or ${touch ? 'tap' : 'click'} "Begin the fight" again to go in without.`] : S.tally.fights ? ['Ready?', 'Point at an enemy or a spell to read about it.'] : ['Everybody can move and take one action each turn, one after another.', 'Stand beside pillars, tombs and barrels for cover. Barrels explode.'];
-  text(32, 168, t[0], pick || F || told ? OR : CR); if (pick) right(448, 168, spellHint(tip, m.spells, max), DIM); wrap(t[1], 416).slice(0, 2).forEach((l, i) => text(32, 179 + i * 9, l, DIM));
-  wideButton(W / 2 - 122, 202, 110, 'Step back', () => { SFX.tick(); G.act(q => Saga.stepBack(q, outside(S.levels[S.depth], r.doors[S.enc.door]))); G.halls(); }, true, 22); wideButton(W / 2 + 12, 202, 110, 'Begin the fight', () => begin(G, M), true, 22); party(G);
+  panel(24, 163, 432, 36, '#5c4a46'); const F = tip?.kind && FOES[tip.kind], pick = tip?.known, t = pick ? told(m, pick) : F ? [`${F.name}: ${F.undead ? 'undead' : 'living'}, ${foeHp(tip.kind, depth, Saga.growOf(S))} hit points`, ABOUT[tip.kind] || ''] : S.tally.fights ? ['Ready?', 'Point at an enemy or a spell to read about it.'] : ['Everybody can move and take one action each turn, one after another.', 'Stand beside pillars, tombs and barrels for cover. Barrels explode.'];
+  text(32, 168, t[0], pick || F ? OR : CR); wrap(t[1], 416).slice(0, 2).forEach((l, i) => text(32, 179 + i * 9, l, DIM));
+  wideButton(W / 2 - 122, 202, 110, 'Step back', () => { SFX.tick(); G.act(q => Saga.stepBack(q, outside(S.levels[S.depth], r.doors[S.enc.door]))); G.halls(); }, true, 22); wideButton(W / 2 + 12, 202, 110, 'Begin the fight', () => { SFX.meet(); G.fight(); }, true, 22); party(G);
 }
 
 // ---------- after a fight
@@ -112,7 +124,7 @@ function drawDone(G) {
   S.party.forEach((m, i) => { const x = W / 2 + (i - (S.party.length - 1) / 2) * 104, q = sprite(m.id, palOf(m.id)); enlarged(q, Math.round(x - q.width * 1.5), 150 - q.height * 3, 3); mid(x, 156, m.name, OR); mid(x, 167, `${CLASSES[m.cls].name}${isPair(m.cls) ? '' : ', level'} ${m.level}`, DIM); });
   mid(W / 2, 190, `Fights won: ${S.tally.fights}   Enemies destroyed: ${S.tally.foes}   Times somebody fell: ${S.tally.fell}`, DIM); mid(W / 2, 204, 'Every new game has a different abbey under it, and there is more than one way to end it.', DIM); wideButton(W / 2 - 55, 222, 110, 'Back to the title', () => { page = 0; G.forget(); });
 }
-function drawCamp(G) { wash(); head(G, 'A place to rest', 'A dry corner, and enough wood for one fire. Choose one.'); const L = { rest: ['camp', '#ff8a28'], pray: ['bless', '#ffe9a0'], study: ['ember', '#8fb4ff'] }; cards(Object.entries(Saga.CAMP).map(([k, o]) => ({ t: o.n, d: o.d, icon: L[k][0], glow: L[k][1], f: () => { SFX.heal(); G.act(q => Saga.camp(q, k)); G.halls(); } })), 52, 124); party(G); }
+function drawCamp(G) { wash(); head(G, 'A place to rest', Saga.magesOf(G.S).length ? 'Choose one. Mages can choose other spells afterwards.' : 'A dry corner, and a fire that is always lit. Choose one.'); const L = { rest: ['camp', '#ff8a28'], pray: ['bless', '#ffe9a0'], study: ['ember', '#8fb4ff'] }; cards(Object.entries(Saga.CAMP).map(([k, o]) => ({ t: o.n, d: o.d, icon: L[k][0], glow: L[k][1], f: () => { SFX.heal(); G.act(q => Saga.camp(q, k)); if (G.S.stage === 'walk') G.halls(); } })), 52, 124); party(G); }
 function putAway(G) { SFX.tick(); G.act(q => { q.talk = null; q.stage = 'walk'; }); G.halls(); }
 function drawNote(G) {
   const S = G.S, N = NOTES[S.talk.note]; wash(); panel(90, 24, 300, 176, '#a8895a', '#2a2218'); rect(94, 28, 292, 168, '#d8c69a'); rect(94, 28, 292, 3, '#e8d8b0'); rect(94, 192, 292, 4, '#b8a272'); g.globalAlpha = 1; const w = tw(N.n); text(240 - (w >> 1), 40, N.n, '#5c2430', false); rect(240 - (w >> 1), 51, w, 1, '#8a5a50');
@@ -172,7 +184,7 @@ function drawParty(G) {
   party(G);
 }
 
-const ALL = { intro: drawArrival, town: drawTown, walk: drawHalls, prep: drawPrep, reward: drawReward, lost: drawLost, done: drawDone, camp: drawCamp, note: drawNote, found: drawFound, lock: drawLock, talk: G => G.S.talk ? drawTalk(G, { ...talkOf(G.S.talk.id), id: G.S.talk.id }, () => !G.S.depth && drawBehind(G.S, G.S.talk.id)) : G.go(G.S.depth ? 'walk' : 'town') };
+const ALL = { intro: drawArrival, town: drawTown, walk: drawHalls, prep: drawPrep, spells: drawSpells, reward: drawReward, lost: drawLost, done: drawDone, camp: drawCamp, note: drawNote, found: drawFound, lock: drawLock, talk: G => G.S.talk ? drawTalk(G, { ...talkOf(G.S.talk.id), id: G.S.talk.id }, () => !G.S.depth && drawBehind(G.S, G.S.talk.id)) : G.go(G.S.depth ? 'walk' : 'town') };
 export function drawSaga(G, dt) {
   if (G.making) { (telling() ? drawOpening : drawCreate)(G); return; } const S = G.S; if (sheet.id) { if (Saga.member(S, sheet.id)) { drawCharacter(G); return; } sheet.id = null; } if (tree.open && !['lost', 'done', 'intro'].includes(S.stage)) { drawParty(G); return; }
   if (S.stage === 'walk') { walkOn(G, dt); if (G.S?.stage !== 'walk') return drawSaga(G, 0); } ALL[S.stage](G);
@@ -183,6 +195,7 @@ export function sagaKey(G, e, down) {
   if (S.stage === 'intro') return !!down && arrivalKey(G, e); if (tree.open || sheet.id) return false;
   if (S.stage === 'town') return !!down && !!townKey(G, e);
   if (S.stage === 'note' && down && uses(e)) { if (!e.repeat) putAway(G); return true; }
+  if (S.stage === 'spells' && down && uses(e)) { if (!e.repeat) rise(G); return true; }
   if (S.stage === 'found' || S.stage === 'lock') return !!down && foundKey(G, e);
   // The last page is left out, because its button ends the game.
   if (S.stage === 'done' && down && uses(e) && page < endingPages(S).length) { if (!e.repeat) { SFX.tick(); page++; } return true; }

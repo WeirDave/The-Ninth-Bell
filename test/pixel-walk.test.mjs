@@ -139,13 +139,13 @@ test('a chest at the far end of a long hall is on the map as soon as it is in pl
   assert.deepEqual(K.mapOf(L).things.map(t => t.id), ['c']);
 });
 
-test('the key of the large map names every mark on it, a fire that still burns apart from one that does not', () => {
-  const pack = ['skel'], things = ['up', 'down', 'camp', 'note', 'chest', 'event', 'trap', 'secret'].flatMap(k => [{ k, used: false }, { k, used: true }]);
+test('the key of the large map names every mark on it', () => {
+  const pack = ['skel'], things = ['up', 'down', 'camp', 'note', 'chest', 'event', 'trap', 'secret'].flatMap(k => [{ k, used: false }, ...(k === 'camp' ? [] : [{ k, used: true }])]);
   const rooms = [...['crypt', 'vault', 'boss'].map(kind => ({ kind, pack })), { kind: 'crypt', pack, cleared: true }, { kind: 'quiet', pack: [], cleared: true }];
-  const all = keyOf({ things, rooms }), { x, y, w, h } = SHEET; assert.equal(all.length, 15); assert.equal(roomMark(rooms[4]), null);
+  const all = keyOf({ things, rooms }), { x, y, w, h } = SHEET; assert.equal(all.length, 14); assert.equal(roomMark(rooms[4]), null);
   for (const q of all) { assert.ok(q.mark === 'faded' || ICON[q.mark], q.mark); assert.ok(32 + tw(q.s) < ASIDE, q.s + ' is too wide'); assert.ok(q.y - 7 >= y && q.y + 7 <= y + h, q.s + ' is off the sheet'); }
   for (let i = 1; i < all.length; i++) assert.ok(all[i].y - all[i - 1].y >= 12, 'the lines stand apart');
-  const says = t => keyOf({ things: [t], rooms: [] }).map(q => q.s).join(); assert.equal(says({ k: 'camp' }), 'Campfire'); assert.equal(says({ k: 'camp', used: true }), 'Burnt-out fire');
+  const says = t => keyOf({ things: [t], rooms: [] }).map(q => q.s).join(); assert.equal(says({ k: 'camp' }), 'Campfire');
   assert.equal(says({ k: 'up', used: true }), 'Stairs up'); assert.deepEqual(keyOf({ things: [], rooms: [] }), []);
   // The largest level there is still fits beside the key.
   const at = fit([{ x: 0, y: 0 }, { x: 71, y: 71 }]); assert.ok(at.k >= 2 && at.ox >= x + ASIDE && at.ox + 72 * at.k <= x + w && at.oy >= y && at.oy + 72 * at.k <= y + h);
