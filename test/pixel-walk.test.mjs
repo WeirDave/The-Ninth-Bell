@@ -31,8 +31,18 @@ const press = (code, n, hooks) => { assert.ok(K.walkKey({ code }, true)); go(n, 
 test('the keys walk, turn and sidestep, and walls stop the party', () => {
   K.enterWalk(small()); assert.deepEqual(K.walkPos(), { x: 3.5, y: 14.5, a: 0 });
   press('KeyW', 60); const a = K.walkPos(); assert.ok(a.x > 5 && Math.abs(a.y - 14.5) < .01, JSON.stringify(a));
-  press('KeyD', 60); const b = K.walkPos(); assert.ok(b.y > a.y + .2 && b.y <= 14.79, 'the wall on the right is a body away: ' + b.y);
+  press('KeyE', 60); const b = K.walkPos(); assert.ok(b.y > a.y + .2 && b.y <= 14.79, 'the wall on the right is a body away: ' + b.y);
   press('ArrowRight', 30); assert.ok(K.walkPos().a > .5 && K.walkPos().a < 2); press('ShiftLeft', 1); assert.equal(K.walkKey({ code: 'KeyZ' }, true), false);
+});
+
+test('W, A, S and D are enough to walk the halls: A and D turn on the spot, and Q and E sidestep', () => {
+  const at = { x: 8.5, y: 14.5, a: 1 }, after = k => { K.enterWalk(small(), at); press(k, 20); return K.walkPos(); };
+  for (const [k, way] of [['KeyA', -1], ['ArrowLeft', -1], ['KeyD', 1], ['ArrowRight', 1]]) {
+    const p = after(k); assert.ok((p.a - at.a) * way > .3, `${k} turns: ${p.a}`); assert.ok(Math.hypot(p.x - at.x, p.y - at.y) < .01, `${k} stays on the spot`);
+  }
+  for (const [k, way] of [['KeyQ', 1], ['KeyE', -1]]) {
+    const p = after(k); assert.ok((p.x - at.x) * way > .1, `${k} sidesteps: ${p.x}`); assert.equal(p.a, at.a);
+  }
 });
 
 test('walking at a slant slides along the wall', () => {
@@ -65,7 +75,7 @@ test('notes, events and traps happen when they are reached, and the rest waits f
   const t = (k, x) => ({ id: k, k, x, y: 14, used: false }),
     L = small({ things: [t('up', 2), t('chest', 5), t('note', 11), t('trap', 14), t('event', 17)] }), got = [],
     hooks = { thing: q => { got.push(q.k); if (q.k !== 'up') q.used = true; } };
-  K.enterWalk(L, { x: 4.4, y: 14.5, a: 0 }); go(10, hooks); assert.deepEqual(got, []); K.walkKey({ code: 'KeyE' }, true); go(2, hooks);
+  K.enterWalk(L, { x: 4.4, y: 14.5, a: 0 }); go(10, hooks); assert.deepEqual(got, []); K.walkKey({ code: 'Enter' }, true); go(2, hooks);
   assert.deepEqual(got, ['chest']);
   for (const [k, n] of [['note', 2], ['trap', 3], ['event', 4]]) {
     press('KeyW', 170, hooks); assert.equal(got.length, n, k); assert.equal(got.at(-1), k); K.walkStop();
