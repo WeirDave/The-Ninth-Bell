@@ -7,7 +7,7 @@ import { isA, isPair, partsOf } from './classes.js';
 import { NOTES, ENDINGS, GOALS, talkOf, endingOf, endingPages, remark } from './story.js';
 import { ABOUT } from './foes.js';
 import { drawWalk, mapShown, updateWalk, walkKey, walkPos, outside } from './walk.js';
-import { drawTown, townKey } from './town.js';
+import { drawTown, townKey, drawBehind } from './town.js';
 import { betterBy } from './market.js';
 import { drawTalk, talkKey, drawParty as people } from './talk.js';
 import { drawCreate, createKey } from './create.js';
@@ -160,7 +160,7 @@ function drawParty(G) {
   party(G);
 }
 
-const ALL = { intro: drawArrival, town: drawTown, walk: drawHalls, prep: drawPrep, reward: drawReward, lost: drawLost, done: drawDone, camp: drawCamp, note: drawNote, talk: G => G.S.talk ? drawTalk(G, { ...talkOf(G.S.talk.id), id: G.S.talk.id }) : G.go(G.S.depth ? 'walk' : 'town') };
+const ALL = { intro: drawArrival, town: drawTown, walk: drawHalls, prep: drawPrep, reward: drawReward, lost: drawLost, done: drawDone, camp: drawCamp, note: drawNote, talk: G => G.S.talk ? drawTalk(G, { ...talkOf(G.S.talk.id), id: G.S.talk.id }, () => !G.S.depth && drawBehind(G.S, G.S.talk.id)) : G.go(G.S.depth ? 'walk' : 'town') };
 export function drawSaga(G, dt) {
   if (G.making) { (telling() ? drawOpening : drawCreate)(G); return; } const S = G.S; if (sheet.id) { if (Saga.member(S, sheet.id)) { drawCharacter(G); return; } sheet.id = null; } if (tree.open && !['lost', 'done', 'intro'].includes(S.stage)) { drawParty(G); return; }
   if (S.stage === 'walk') { walkOn(G, dt); if (G.S?.stage !== 'walk') return drawSaga(G, 0); } ALL[S.stage](G);

@@ -33,7 +33,7 @@ const canvasLike = main => {
 const main = canvasLike(true);
 globalThis.document = { getElementById: () => main, createElement: () => canvasLike(false) };
 globalThis.matchMedia = () => ({ matches: false });
-const { ui, wrap } = await import('../pixel/draw.js'), { drawTown, openPlace, inPlace, townKey } = await import('../pixel/town.js'),
+const { ui, wrap, tw } = await import('../pixel/draw.js'), { drawTown, openPlace, inPlace, townKey, drawBehind } = await import('../pixel/town.js'),
   { drawTalk, talkKey, hasFace } = await import('../pixel/talk.js'), { sheet, openSheet, sheetKey, others, forClasses, NUMBERS } = await import('../pixel/character.js');
 function stageOf(S) {
   const G = { S, went: [], act: fn => fn(G.S) !== false, go: s => { S.stage = s; }, menu() {}, party() {}, character: id => openSheet(id), talk: id => G.went.push(id),
@@ -162,6 +162,26 @@ test('the people who run a place can be spoken to inside it', () => {
   }
 });
 
+test('a conversation in Vessen shows the place where it is held', () => {
+  const S = game(); for (const k of ['innkeeper', 'bastien', 'anselm', 'odile', 'perpetua', 'edda']) assert.equal(drawBehind(S, k), true, k);
+  assert.equal(drawBehind(S, 'nobody'), false);
+});
+
+test('nothing that looks like snow drifts through the chapel', () => {
+  const G = stageOf(game()), q = main.getContext(), specks = []; let at = 0; openPlace('chapel'); frame(G, () => drawTown(G));
+  q.fillRect = (x, y, w, h) => { if (w < 2 && h < 2 && y > 30 && y < 100) specks.push([x, y]); };
+  try { for (; at < 12; at++) { ui.now += 777; ui.hot = []; drawTown(G); } } finally { delete q.fillRect; openPlace(); }
+  assert.deepEqual(specks, []);
+});
+
+test('the chapel says when there is not enough gold, and blesses before the first trip', () => {
+  const S = game('mage', 20), G = stageOf(S), says = s => words.some(q => q[2] === tw(s) + 1 && q[1] === 126 + 59 + 15), blessing = () => ui.hot.filter(b => b.x === 285 && b.y === 185);
+  const look = () => { words.length = 0; openPlace('chapel'); frame(G, () => drawTown(G)); };
+  look(); assert.ok(says('Not enough gold. You have 20.')); assert.equal(blessing().length, 0);
+  S.gold = 30; look(); assert.ok(says('Bless in the next fight.')); assert.equal(S.deepest, 0); blessing()[0].fn(); assert.equal(S.next.blessed, 1); assert.equal(S.gold, 0);
+  look(); assert.ok(says('Blessed already.')); openPlace();
+});
+
 test('the first visit to the inn begins with Joss, and later ones with the people for hire', () => {
   const ways = [b => b.tipKey?.place === 'inn', b => b.y === 232 && b.w === 61 && !b.tipKey];
   for (const way of ways) {
@@ -278,7 +298,7 @@ test('every conversation in the story can be shown whole, answered and left', ()
       322).length <= 8, `${id} ${node} is too long for the box`);
     S.stage = 'talk'; S.talk = { id };
     for (let i = 0; i < 40 && S.talk; i++) {
-      frame(G, () => drawTalk(G, talk)); frame(G, () => drawTalk(G, talk));
+      frame(G, () => drawTalk(G, talk)); words.length = 0; frame(G, () => drawTalk(G, talk, () => true)); assertApart();
       if (S.talk.said !== null) {
         const L = S.talk.gains.length; assert.ok(wrap(S.talk.said, 322).length * 11 + Math.min(3, L) * 11 <= 104, `${id}: ${S.talk.said}`);
       }

@@ -330,9 +330,10 @@ export function speech(lines) {
 /** Milliseconds between one answer and the next, when they follow spoken words. */
 const NEXT = 400;
 const BOX = { x: 118, y: 24, w: 346, h: 108 };
-/** One conversation or event. `talk` is its data from story.js; where the party has got to is in the saved game. */
-export function drawTalk(G, talk) {
-  const S = G.S; wash();
+/** One conversation or event. `talk` is its data from story.js; where the party has got to is in the saved game.
+ *  `behind` draws the place where it happens, and returns false if there is none. The box is then only as high as its words need, so that the place can be seen. */
+export function drawTalk(G, talk, behind = () => false) {
+  const S = G.S, placed = behind(); if (placed) { rect(0, 0, W, 227, '#0a080e', .12); rect(0, 0, W, 20, '#0a080e', .72); } else wash();
   if (S.talk?.id !== talk.id || !S.talk.node) openTalk(S, talk);
   const T = S.talk, node = talk.nodes[T.node], said = T.said !== null, words = said ? T.said || 'So it is settled.' : textOf(node, S),
     key = [talk.id, T.node, said].join();
@@ -340,12 +341,14 @@ export function drawTalk(G, talk) {
   mid(W / 2, 8, talk.n, GOLD);
   portrait(talk.who, 24, 26, 2);
   const face = faceOf(talk.who), who = said && S.party.find(m => m.id === T.who);
-  if (face && talk.role) mid(64, 128, talk.role, DIM);
-  panel(BOX.x, BOX.y, BOX.w, BOX.h, said ? T.ok ? '#6a9a58' : '#a04848' : '#5c4a6a', '#17121f');
-  const L = wrap(words, BOX.w - 24).slice(0, 8), heard = speech(L), age = opt.spoken ? ui.now - since : Infinity, done = age >= heard.end,
+  if (face && talk.role) { if (placed) rect(64 - (tw(talk.role) >> 1) - 4, 126, tw(talk.role) + 8, 11, '#0a080e', .8); mid(64, 128, talk.role, DIM); }
+  const L = wrap(words, BOX.w - 24).slice(0, 8), gains = Math.min(said ? 3 : 1, T.gains.length),
+    top = placed ? BOX.y + BOX.h - Math.min(BOX.h, Math.max(40, L.length * 11 + 18 + gains * 11)) : BOX.y;
+  panel(BOX.x, top, BOX.w, BOX.y + BOX.h - top, said ? T.ok ? '#6a9a58' : '#a04848' : '#5c4a6a', '#17121f');
+  const heard = speech(L), age = opt.spoken ? ui.now - since : Infinity, done = age >= heard.end,
     O = said ? [] : optionsOf(node, S), col = said ? T.ok ? '#d8f0c8' : '#ffc0b0' : CR;
   full = opt.spoken ? heard.end + Math.max(0, O.length - 1) * NEXT : 0;
-  heard.L.forEach((l, i) => { const s = l.filter(q => q[1] <= age).map(q => q[0]).join(''); if (s) text(BOX.x + 12, BOX.y + 10 + i * 11, s, col); });
+  heard.L.forEach((l, i) => { const s = l.filter(q => q[1] <= age).map(q => q[0]).join(''); if (s) text(BOX.x + 12, top + 10 + i * 11, s, col); });
   // A click anywhere shows the rest. The answers that are there already lie over it.
   if (age < full) button(0, 0, W, 227, () => { since = -1e9; });
   if (!done) { drawParty(G); return; }

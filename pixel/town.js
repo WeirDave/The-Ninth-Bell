@@ -571,8 +571,8 @@ export function openPlace(k = null) { place = k; picked = null; sent = null; arm
 function atDoor(k) { const h = HOUSES[k]; if (h.who) stand(folk(h.who), h.x + h.w / 2, BASE - (Math.sin(ui.now / 900) > .3 ? 1 : 0)); }
 
 /** The town with nobody to speak to, for the title and the opening. */
-export function drawView(t = ui.now) {
-  g.drawImage(scene(), 0, 0); backLife(t); for (const k in HOUSES) g.drawImage(houseOf(k), HOUSES[k].x, BASE - HOUSES[k].h); frontLife(t);
+export function drawView(t = ui.now, S = null) {
+  g.drawImage(scene(), 0, 0); backLife(t); for (const k in HOUSES) g.drawImage(houseOf(k), HOUSES[k].x, BASE - HOUSES[k].h); frontLife(t, S);
 }
 
 /** The town, or the place in it that is open. */
@@ -685,11 +685,26 @@ function shade(p, q, w, h, lights, dark = '#0c0818') {
   q.globalAlpha = 1;
 }
 
+/** A window with the evening behind it, 22 by 28, with its frame around it. */
+function evening(p, x, y) {
+  p(x - 2, y - 2, 26, 30, '#3a2428');
+  for (let j = 0; j < 26; j++) for (let i = 0; i < 22; i++) p(x + i, y + j, 1, 1, i === 10 || i === 11 ||
+    j === 12 ? '#3a2428' : blend('#3a2a64', '#d87858', Math.max(0, Math.min(1, (j - 6) / 26 + dither(i, j) * .15))));
+  // Snow has settled in the corners of the glass.
+  for (let i = 0; i < 22; i++) if (i !== 10 && i !== 11) for (const [low, n] of [[26, 4], [12, 2]]) { const h = Math.round(1 + drift(i / 4, x) * n); p(x + i, y + low - h, 1, h, i % 11 < 4 ? '#c8bce0' : '#a498c8'); }
+  p(x - 3, y + 28, 28, 2, '#a87850');
+}
+/** The snow outside a window. It stays behind the glass: nothing white may drift through a room, where it looks like snow indoors. */
+function outsideOf(t, x, y) {
+  for (let i = 0; i < 5; i++) { const b = (t * .012 + noise(i, x) * 90) % 22, a = Math.floor((noise(x, i) * 20 + Math.sin(t / 1300 + i) * 2 + 20) % 20); rect(x + a + (a > 9 ? 2 : 0), y + b, 1, 1, '#ffffff', .8); }
+}
+const INN_WINDOWS = [146, 186, 384, 424], SCHOOL_WINDOWS = [332, 88];
+
 const ROOM = {
   inn: (p, q) => {
     boards(p, 0, 0, W, 86, '#5c3a30', 12);
     for (let x = 0; x < W; x++) for (let y = 64; y < 84; y++) p(x, y, 1, 1, x % 12 === 0 ? '#2a1820' : x % 12 === 1 ? '#7a4c38' : '#583630');
-    p(0, 63, W, 2, '#8a5844'); boards(p, 0, 86, W, 44, '#6e4634', 6);
+    p(0, 63, W, 2, '#8a5844'); boards(p, 0, 86, W, 142, '#6e4634', 6);
     for (const x of [0, 118, 238, 358, 472]) beam(p, x, 24, 8, 64); beam(p, 0, 24, W, 7); beam(p, 0, 82, W, 5);
     // the bar with its shelves
     p(10, 61, 100, 2, '#a87850');
@@ -704,16 +719,9 @@ const ROOM = {
     for (let i = 0; i < 3; i++) p(279 + i * 4, 82 - i * 2, 24 - i * 4, 2, '#5c3a28');
     for (const [x, h] of [[262, 6], [270, 8], [312, 5], [320, 9]]) { p(x, 46 - h, 4, h, '#c8b898'); p(x, 46 - h, 1, h, '#fff0d0'); }
     // windows with the evening behind them, and a barrel or two
-    for (const x of [146, 186, 384, 424]) {
-      p(x - 2, 42, 26, 30, '#3a2428');
-      for (let j = 0; j < 26; j++) for (let i = 0; i < 22; i++) p(x + i, 44 + j, 1, 1, i === 10 || i === 11 ||
-        j === 12 ? '#3a2428' : blend('#3a2a64', '#d87858', Math.max(0, Math.min(1, (j - 6) / 26 + dither(i, j) * .15))));
-      // Snow has settled in the corners of the glass.
-      for (let i = 0; i < 22; i++) if (i !== 10 && i !== 11) for (const [low, n] of [[70, 4], [56, 2]]) { const h = Math.round(1 + drift(i / 4, x) * n); p(x + i, low - h, 1, h, i % 11 < 4 ? '#c8bce0' : '#a498c8'); }
-      p(x - 3, 72, 28, 2, '#a87850');
-    }
+    for (const x of INN_WINDOWS) evening(p, x, 44);
     for (const [x, y] of [[128, 78], [139, 78], [462, 78], [348, 78]]) barrel(p, x, y);
-    shade(p, q, W, 130, [[293, 74, 210], [60, 50, 120], [425, 60, 90]]);
+    shade(p, q, W, 228, [[293, 74, 230], [60, 50, 120], [425, 60, 90]]);
   },
   forge: (p, q) => {
     stone(p, 0, 0, W, 92, '#54465a', 13); boards(p, 0, 92, W, 136, '#3e323e', 10); beam(p, 0, 26, W, 7);
@@ -731,7 +739,25 @@ const ROOM = {
       p(312 + i * 26, 42, 16, 1, '#f0e8e0'); p(319 + i * 26, 42, 2, 18, '#d6dce6');
       p(314 + i * 26, 60, 12, 2, '#5c5468');
     }
-    shade(p, q, W, 228, [[241, 86, 260], [420, 60, 90], [60, 60, 100]]);
+    // the hood of the chimney, and coals along the front of the hearth
+    for (let j = 0; j < 14; j++) p(204 - j * .9, 38 + j, 74 + j * 1.8, 1, blend('#7a5860', INK, j % 5 === 0 ? .4 : .08));
+    for (let i = 0; i < 28; i++) { const h = 2 + Math.floor(noise(i, 5) * 4); p(213 + i * 2, 92 - h, 2, h, ['#ff8a28', '#c83a20', '#5a2020', '#ffd060'][Math.floor(noise(i, 6) * 4)]); }
+    // the workbench under the blades, with tongs and hammers
+    p(12, 78, 92, 4, '#a06c44'); p(12, 78, 92, 1, '#d09a64'); p(12, 82, 92, 2, '#2a1a22');
+    for (const x of [15, 96]) { p(x, 84, 5, 20, '#6a4030'); p(x, 84, 1, 20, '#96603c'); }
+    for (const x of [24, 40]) { p(x, 76, 11, 2, '#8a5c40'); p(x + 8, 73, 5, 5, '#8890a8'); p(x + 8, 73, 5, 1, '#d6dce6'); }
+    p(60, 77, 16, 1, '#7a8298'); p(60, 75, 14, 1, '#a8b0c4'); p(70, 75, 2, 3, '#4a4a5c'); p(82, 71, 10, 7, '#5a3a2c'); p(82, 71, 10, 1, '#a87850'); for (let i = 0; i < 4; i++) p(83 + i * 2, 68 + (i % 2), 1, 3, '#c0c8d8');
+    crate(p, 36, 94, '#4a4454'); crate(p, 54, 94, '#8a6a58');
+    // the anvil on its block, with a blade still hot from the fire
+    p(122, 92, 26, 12, '#6a4030'); p(122, 92, 26, 1, '#a06a40'); for (let i = 0; i < 26; i += 5) p(122 + i, 93, 1, 11, '#472a26');
+    p(127, 86, 16, 3, '#4a5068'); p(123, 89, 24, 3, '#5c647c'); p(118, 79, 34, 7, '#788098'); p(112, 80, 6, 4, '#788098'); p(109, 80, 3, 2, '#788098');
+    p(109, 79, 43, 1, '#e0e8f4'); p(118, 85, 34, 1, '#3a4058'); p(116, 77, 30, 2, '#ff9a30'); p(118, 77, 22, 1, '#fff0a0'); p(146, 77, 8, 2, '#5c3a28');
+    // the bellows beside the hearth, and the water that the blades are cooled in
+    for (let i = 0; i < 26; i++) { const h = 2 + i * .55; p(288 + i, 84 - h / 2, 1, Math.ceil(h), i % 5 === 4 ? '#4a2424' : '#94503c'); p(288 + i, 84 - h / 2, 1, 2, '#c08c58'); p(288 + i, 84 + h / 2 - 1, 1, 2, '#7a4c38'); }
+    p(283, 83, 6, 2, '#a8b0c4'); p(298, 92, 4, 12, '#5a3428');
+    for (const x of [424, 442]) { barrel(p, x, 80); barrel(p, x, 91); } p(425, 80, 6, 2, '#58a0c8'); p(425, 80, 3, 1, '#c0e8ff');
+    p(454, 70, 2, 34, '#6a4030'); p(472, 70, 2, 34, '#6a4030'); for (let j = -11; j <= 11; j++) { const r = Math.sqrt(121 - j * j); p(464 - r, 82 + j, r * 2, 1, '#8c8494'); p(464 - r, 82 + j, 2, 1, '#c4bccc'); } p(462, 80, 4, 4, '#3a2a34');
+    shade(p, q, W, 228, [[241, 86, 300], [420, 66, 130], [60, 66, 140]]);
   },
   chapel: (p, q) => {
     stone(p, 0, 0, W, 100, '#6a607c', 15);
@@ -766,20 +792,84 @@ const ROOM = {
       } else if (n < .8) { p(x, y - 11, 3, 11, c); p(x + 3, y - 9, 3, 9, blend(c, INK, .4));
       } else p(x + 1, y - 4, 5, 4, '#d8b070');
     }
-    for (const x of [20, 116]) bottles(p, x, 82); crate(p, 74, 82, '#8ab84a');
-    shade(p, q, W, 228, [[300, 60, 260], [60, 70, 140]]);
+    for (const x of [148, 308, 470]) beam(p, x, 32, 4, 62);
+    evening(p, 14, 42);
+    // bunches of herbs hung up to dry, and a lamp
+    for (const [x, c, d] of [[48, '#5a8a48', '#3a6438'], [60, '#a878c0', '#5c4478'], [72, '#c8a050', '#7a6438'], [84, '#5a8a48', '#3a6438'], [134, '#c86a58', '#74403c']]) {
+      p(x + 3, 32, 1, 4, '#2c2834'); p(x + 2, 36, 3, 2, '#d8c090');
+      for (let i = 0; i < 12; i++) for (let j = -(i >> 2) - 1; j <= (i >> 2) + 1; j++) p(x + 3 + j, 38 + i, 1, 1, noise(x + j, i) > .45 ? c : d);
+    }
+    p(121, 32, 1, 7, '#2c2834'); p(117, 39, 9, 2, '#8a5c3c'); p(118, 41, 7, 8, '#ffd870'); p(119, 42, 3, 5, '#fff8d8'); p(117, 49, 9, 1, '#8a5c3c');
+    // the counter with the scales, and what the potions are made of
+    p(4, 81, 60, 4, '#b07c50'); p(4, 81, 60, 1, '#e0ac74'); p(4, 85, 60, 10, '#5a3830'); for (let i = 4; i < 64; i += 10) p(i, 85, 1, 10, '#2a1820');
+    p(24, 65, 2, 15, '#e0a840'); p(20, 79, 10, 2, '#96602a'); p(13, 66, 24, 1, '#f0d080'); for (const x of [13, 36]) { p(x, 67, 1, 6, '#96602a'); p(x - 4, 73, 9, 2, '#e0a840'); } p(33, 71, 6, 2, '#5a8a48');
+    p(48, 74, 9, 7, '#c8b088'); p(50, 72, 5, 2, '#a08858'); p(48, 74, 2, 7, '#e8d8b0');
+    bottles(p, 70, 85); crate(p, 84, 85, '#8ab84a'); bottles(p, 77, 75); barrel(p, 134, 83);
+    shade(p, q, W, 228, [[310, 62, 300], [121, 50, 150], [30, 70, 120]]);
   },
+  school: (p, q) => {
+    boards(p, 0, 0, W, 90, '#6a5a50', 12); beam(p, 0, 22, W, 6); boards(p, 0, 88, W, 140, '#6e4e3c', 7);
+    for (let x = 0; x < W; x++) p(x, 70, 1, 18, x % 10 === 0 ? '#2a1c24' : x % 10 === 1 ? '#6a5a64' : '#4a4050'); p(0, 68, W, 2, '#9a7a5c'); p(0, 86, W, 2, '#2a1a22');
+    // the blackboard: rows of letters, a bell, and tallies
+    p(196, 28, 118, 38, '#a07048'); p(196, 28, 118, 1, '#d8a068'); p(199, 31, 112, 32, '#22382f');
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) { const x = 204 + i * 7, y = 35 + r * 9, n = noise(i, r); p(x, y, 1, 5, '#c8d8c8'); if (n > .3) p(x, y, 4, 1, '#c8d8c8'); if (n > .55) p(x + 3, y, 1, 5, '#a8bcac'); if (n < .7) p(x, y + 2, 3, 1, '#a8bcac'); }
+    for (let i = 0; i < 12; i++) { const r = i < 3 ? 2 + i : i < 9 ? 5 : 5 + (i - 8); p(287 - r, 37 + i, 1, 1, '#f0f0e0'); p(287 + r, 37 + i, 1, 1, '#f0f0e0'); } p(279, 49, 17, 1, '#f0f0e0'); p(286, 51, 3, 2, '#f0f0e0'); p(285, 36, 5, 1, '#f0f0e0');
+    p(204, 64, 5, 2, '#ffffff'); p(212, 64, 3, 2, '#f0a0a0'); p(290, 63, 10, 3, '#c0a890');
+    // bookshelves
+    for (const x0 of [120, 408]) {
+      p(x0, 28, 64, 58, '#3a2428'); p(x0, 28, 64, 2, '#a87850'); p(x0, 28, 2, 58, '#8a5c40'); p(x0 + 62, 28, 2, 58, '#5a3830');
+      for (let r = 0; r < 4; r++) {
+        const y = 43 + r * 14; p(x0 + 2, y, 60, 2, '#8a5c40');
+        for (let x = x0 + 3, i = 0; x < x0 + 58; i++) { const v = noise(i + x0, r), w = 2 + Math.floor(v * 3), h = 7 + Math.floor(noise(i, r + x0) * 5), c = ['#a04840', '#4a6a90', '#6a8a50', '#c09848', '#75548c', '#8a6a50'][Math.floor(noise(i + 9, r + x0) * 6)]; if (v > .1) { p(x, y - h, w, h, c); p(x, y - h, 1, h, blend(c, '#ffffff', .3)); p(x, y - h + 2, w, 1, '#e0c080'); } x += w + (v > .85 ? 3 : 0); }
+      }
+    }
+    for (const x of SCHOOL_WINDOWS) evening(p, x, 36);
+    // the globe, the desk of the schoolmistress and the benches
+    p(384, 78, 8, 2, '#a87840'); p(387, 72, 2, 8, '#a87840'); for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++) if (i * i + j * j < 68) p(388 + i, 64 + j, 1, 1, blend(drift((i + 20) / 4, (j + 20) / 4) > .52 ? '#7a9a58' : '#4a80a8', i + j < -5 ? '#ffffff' : INK, i + j < -5 ? .25 : Math.max(0, (i + j) / 28)));
+    p(218, 80, 76, 4, '#b07c50'); p(218, 80, 76, 1, '#e0ac74'); p(222, 84, 68, 18, '#6a4434'); p(222, 84, 68, 1, '#2a1a22'); p(226, 76, 14, 4, '#a04840'); p(228, 73, 12, 3, '#4a6a90'); p(272, 72, 3, 8, '#f0e8d0'); p(269, 79, 9, 2, '#c08c38');
+    for (const [y, w] of [[134, 96], [172, 116], [206, 136]]) for (const x of [240 - w - 24, 264]) { p(x, y, w, 4, '#a87850'); p(x, y, w, 1, '#d8a068'); p(x + 5, y + 4, 4, 14, '#5a3830'); p(x + w - 9, y + 4, 4, 14, '#5a3830'); p(x + w / 2, y - 2, 10, 2, '#e8dcc0'); }
+    shade(p, q, W, 228, [[273, 66, 260], [100, 50, 130], [430, 50, 130]]);
+  },
+};const indoors = (k, fn) => once('room' + k, W, 228, (p, q) => { sunset = false; fn(p, q); sunset = true; }), room = k => indoors(k, ROOM[k]);
+
+/** What moves in each room. */
+const LIFE = {
+  inn(t) {
+    for (const x of INN_WINDOWS) outsideOf(t, x, 44);
+    glow(293, 72, 70, '#ff8a30', .55 + .1 * Math.sin(t / 110)); flame(g, 287, 83, Math.floor(t / 120) % 2);
+    flame(g, 298, 83, Math.floor(t / 140) % 2 === 0, 2); glow(40, 50, 40, '#ffb050', .25);
+  },
+  forge(t) {
+    glow(241, 82, 60, '#ff7020', .6 + .12 * Math.sin(t / 90)); glow(130, 78, 22, '#ff8a28', .5 + .1 * Math.sin(t / 300));
+    for (let i = 0; i < 9; i++) {
+      const k = (t / 1100 + i / 9) % 1; rect(228 + noise(i) * 26 + Math.sin(k * 6 + i) * 5, 86 - k * 50, 1, 1, i % 2 ? '#ffd060' : '#ff8a28', 1 - k);
+    }
+  },
+  chapel(t) {
+    for (const x of [205, 277]) {
+      glow(x + 1, 89, 18, '#ffb050', .7 + .1 * Math.sin(t / 130 + x)); rect(x, 88 + (Math.floor(t / 150 + x) % 2), 2, 4, '#ffe98a');
+    }
+  },
+  shop(t) { outsideOf(t, 14, 42); glow(121, 45, 40, '#ffb050', .5 + .05 * Math.sin(t / 170)); },
+  school(t) { for (const x of SCHOOL_WINDOWS) outsideOf(t, x, 36); glow(273, 71, 34, '#ffb050', .6 + .08 * Math.sin(t / 130)); rect(273, 69 + (Math.floor(t / 150) % 2), 2, 3, '#ffe98a'); },
 };
-const indoors = (k, fn) => once('room' + k, W, 228, (p, q) => { sunset = false; fn(p, q); sunset = true; }), room = k => indoors(k, ROOM[k]);
+const drawRoom = k => { g.drawImage(room(k), 0, 0); LIFE[k](ui.now); };
+
+/** The room that somebody is spoken to in, and for the people in the street, the part of it where they stand, twice as large: its left and its top. */
+const AT_HOME = { innkeeper: 'inn', bastien: 'forge', anselm: 'chapel', perpetua: 'school' }, OUTSIDE = { odile: [195, 12], edda: [240, 62] };
+/** What is behind a conversation in Vessen. False if that person has no place there. */
+export function drawBehind(S, id) {
+  if (AT_HOME[id]) drawRoom(AT_HOME[id]);
+  else if (OUTSIDE[id]) { const [x, y] = OUTSIDE[id]; g.save(); g.translate(-x * 2, -y * 2); g.scale(2, 2); drawView(ui.now, S); g.restore(); }
+  else return false;
+  return true;
+}
 
 /** Moves the choice in a list with the arrow keys. */
 let keys = null;
 const INSIDE = {
   inn(G) {
-    const S = G.S, L = S.recruits, t = ui.now; if (comparing) { compare(G); return; } rect(0, 0, W, 228, '#120c18'); g.drawImage(room('inn'), 0, 0);
-    for (const x of [146, 186, 384, 424]) for (let i = 0; i < 5; i++) { const y = (t * .012 + noise(i, x) * 90) % 22, a = Math.floor((noise(x, i) * 20 + Math.sin(t / 1300 + i) * 2 + 20) % 20); rect(x + a + (a > 9 ? 2 : 0), 44 + y, 1, 1, '#ffffff', .8); }
-    glow(293, 72, 70, '#ff8a30', .55 + .1 * Math.sin(t / 110)); flame(g, 287, 83, Math.floor(t / 120) % 2);
-    flame(g, 298, 83, Math.floor(t / 140) % 2 === 0, 2); glow(40, 50, 40, '#ffb050', .25);
+    const S = G.S, L = S.recruits, t = ui.now; if (comparing) { compare(G); return; } drawRoom('inn');
     const all = [...L, ...S.party]; if (!all.some(m => m.id === picked)) picked = (L.find(m => !Shop.whyHire(S, m.id)) || L[0] || S.party[0]).id;
     const free = Shop.MOST - S.party.length, m = all.find(q => q.id === picked), mine = S.party.includes(m), n = L.length,
       gap = Math.min(78, (W - 4 - COUNTER) / Math.max(1, n)), middle = (W - 4 + COUNTER) / 2;
@@ -805,15 +895,11 @@ const INSIDE = {
   },
   forge(G) {
     const S = G.S, t = ui.now, who = arming && Shop.member(S, arming.id); if (who && who.hp > 0) { armoury(G, who); return; } arming = null;
-    g.drawImage(room('forge'), 0, 0);
-    glow(241, 82, 60, '#ff7020', .6 + .12 * Math.sin(t / 90));
-    for (let i = 0; i < 9; i++) {
-      const k = (t / 1100 + i / 9) % 1; rect(228 + noise(i) * 26 + Math.sin(k * 6 + i) * 5, 86 - k * 50, 1, 1, i % 2 ? '#ffd060' : '#ff8a28', 1 - k);
-    }
+    drawRoom('forge');
     const free = S.party.some(Shop.mayTrade), h = 25;
     top(G, "Bastien's forge", free ? 'Improve something for gold, or exchange a weapon for nothing.' : 'Improve something up to three times, or buy a rarer weapon.');
     stand(folk('bastien'), 180, 95 + 5 - Math.floor(t / 500) % 2, 2);
-    talkButton(G, 316, 76, 96, 'bastien', 'Talk to Bastien'); const w = 113, x0 = Math.round((W - S.party.length * w + 4) / 2);
+    talkButton(G, 321, 76, 96, 'bastien', 'Talk to Bastien'); const w = 113, x0 = Math.round((W - S.party.length * w + 4) / 2);
     S.party.forEach((m, i) => {
       const x = x0 + i * w; panel(x, 104, 109, 97, '#5c4a46'); bust(m, x + 5, 107, 16); text(x + 29, 110, short(m.name, 76), OR); text(x + 29, 119, short(className(m), 76), DIM);
     
@@ -833,13 +919,7 @@ const INSIDE = {
     drawParty(G);
   },
   chapel(G) {
-    const S = G.S, t = ui.now; g.drawImage(room('chapel'), 0, 0);
-    for (const x of [205, 277]) {
-      glow(x + 1, 89, 18, '#ffb050', .7 + .1 * Math.sin(t / 130 + x)); rect(x, 88 + (Math.floor(t / 150 + x) % 2), 2, 4, '#ffe98a');
-    }
-    for (let i = 0; i < 16; i++) {
-      const k = (t / 9000 + noise(i)) % 1; rect(190 + noise(i, 2) * 100 + k * 20, 34 + k * 74, 1, 1, '#fff0c0', .5 * Math.sin(k * 3.14));
-    }
+    const S = G.S, t = ui.now; drawRoom('chapel');
     top(G, 'The chapel', S.party.some(m => m.hp < Shop.maxOf(m)) ? 'Brother Anselm can heal the wounded. Choose who.'
       : 'Nobody is hurt. A blessing would still help in the next fight.');
     stand(folk('anselm'), 180, 121 - Math.floor(t / 700) % 2, 2);
@@ -850,15 +930,15 @@ const INSIDE = {
       rect(38, y + 13, Math.round(100 * f), 3, f < .5 ? '#f0c050' : GREEN);
       right(138, y + 2, how, dead ? '#ff7a6a' : DIM);
     
-      if (c) wideButton(150, y, 120, dead ? `Bring back: ${c} gold` : `Heal: ${c} gold`, () => {
+      if (c) wideButton(150, y, 120, S.gold < c ? `Needs ${c} gold` : dead ? `Bring back: ${c} gold` : `Heal: ${c} gold`, () => {
         if (G.act(q => (dead ? Shop.raise : Shop.heal)(q, m.id))) SFX.heal();
       }, S.gold >= c, 19);
       else text(158, y + 6, 'Not hurt', DIM); });
-    const c = Shop.healAllCost(S), y = 126; panel(282, y, 190, 88, '#5c4a6a', '#17121f');
-    offer(G, y + 3, 'cure', c ? `Heal everybody: ${c} gold` : 'Heal everybody', c ? 'All hit points, for all.' : 'Nobody needs it now.', c > 0 && S.gold >= c,
+    const c = Shop.healAllCost(S), y = 126, poor = `Not enough gold. You have ${S.gold}.`; panel(282, y, 190, 88, '#5c4a6a', '#17121f');
+    offer(G, y + 3, 'cure', c ? `Heal everybody: ${c} gold` : 'Heal everybody', !c ? 'Nobody needs it now.' : S.gold < c ? poor : 'All hit points, for all.', c > 0 && S.gold >= c,
       Shop.healAll);
     offer(G, y + 31, 'salve', 'Bandages: free', Shop.canTend(S) ? 'Heals everybody up to half.' : 'Only for the badly hurt.', Shop.canTend(S), Shop.tend);
-    offer(G, y + 59, 'bless', `Blessing: ${Shop.BLESSING} gold`, S.next?.blessed ? 'Blessed already.' : 'Bless in the next fight.', !S.next?.blessed &&
+    offer(G, y + 59, 'bless', `Blessing: ${Shop.BLESSING} gold`, S.next?.blessed ? 'Blessed already.' : S.gold < Shop.BLESSING ? poor : 'Bless in the next fight.', !S.next?.blessed &&
       S.gold >= Shop.BLESSING, Shop.bless);
     drawParty(G);
   },
@@ -867,7 +947,7 @@ const INSIDE = {
       key = r => [r.k, r.id, r.from].join();
     if (!rows.some(r => key(r) === picked)) picked = 'potion,,';
     const r = rows.find(q => key(q) === picked) || rows[0];
-    if (r === rows[0]) picked = key(r); g.drawImage(room('shop'), 0, 0);
+    if (r === rows[0]) picked = key(r); drawRoom('shop');
     top(G, "Pell's shop", 'Choose a thing in one of the lists to buy, sell or hand it over.');
     stand(folk('pell'), 110, 94 - Math.floor(ui.now / 600) % 2, 2); const forSale = rows.filter(q => q.k !== 'own'), mine = rows.filter(q => q.k === 'own');
     panel(8, 94, 230, 63, '#5c4a46'); text(15, 98, 'For sale', GOLD); panel(242, 94, 230, 63, '#5c4a46');
@@ -1005,7 +1085,7 @@ function goods(G, r) {
     icon('potion', 20, y + 12, 3); text(70, y + 10, 'Healing Potion', GOLD);
     text(70, y + 23, 'Anybody can drink one in a fight, or give it to somebody beside them.');
     text(70, y + 34, `The party has ${S.potions}.`, DIM);
-    wideButton(346, y + 36, 118, `Buy: ${Shop.POTION} gold`, () => { if (G.act(Shop.buyPotion)) SFX.heal(); }, S.gold >= Shop.POTION);
+    wideButton(346, y + 36, 118, `${S.gold < Shop.POTION ? 'Needs' : 'Buy:'} ${Shop.POTION} gold`, () => { if (G.act(Shop.buyPotion)) SFX.heal(); }, S.gold >= Shop.POTION);
     return;
   }
   text(18, y + 8, o.n, GOLD); text(18, y + 20, fit(o.d, 440));
