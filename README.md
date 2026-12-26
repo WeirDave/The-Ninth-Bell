@@ -48,9 +48,9 @@ Everybody can move and take one action each turn. The first button, "Move" with 
 
 **Learn.** Everybody starts with one talent point. Won fights give experience, and every level up to 8 gives another point. "Talents" at the bottom of the screen, or the T key, opens a tree of seven talents for each person. Somebody who has not learned any yet is shown only the first two, with their descriptions, and the rest of the tree after that. A talent needs one of those above it that lead to it. The bottom row costs two points, and each person can learn only one of the two there. Somebody of two classes has both trees and one set of points for them, and a click on the name of a class shows its tree. Whatever has been learned can be taken back until the next fight is won.
 
-The game is saved after every action, including in the middle of a fight. There is one saved game at a time. A run saved in version 2.0.0 or 2.1.0 can be finished with "A run from an earlier version" on the title screen.
+The game is saved after every action, including in the middle of a fight. There is one saved game at a time. A run saved in version 2.0.0 or 2.1.0 can be finished with "A run from an earlier version" under "Settings" on the title screen.
 
-The title screen has five settings: "When everybody falls" ("Try again, or go home" by default, or "The game is over"), "Speed of the fights" ("Normal" by default), "End of the round" ("Waits for "End round"" by default, or "By itself"), "Words in conversations" ("All at once" by default, or "At the pace of speech"), and "Sound" ("On" by default). "Saved game" on the same screen has "Delete", which asks once more before it deletes anything.
+"Settings" on the title screen has six settings: "When everybody falls" ("Try again, or go home" by default, or "The game is over"), "Speed of the fights" ("Normal" by default), "End of the round" ("Waits for "End round"" by default, or "By itself"), "Words in conversations" ("All at once" by default, or "At the pace of speech"), "Dice for choices" ("Seen to roll" by default, or "Only the result"), and "Sound" ("On" by default). "Saved game" on the same screen has "Delete", which asks once more before it deletes anything. "Done" or Esc leads back to the title.
 
 ## The 3D version
 

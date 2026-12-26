@@ -421,35 +421,36 @@ test('a new character has no class until one is chosen, and no words leave the s
   assert.deepEqual(over, []);
 });
 
-test('no words lie over others on the title, whatever is saved and whatever was clicked', async () => {
-  const { drawTitle } = await import('../pixel/screens.js'), G = { S: game('mage', 100), R: { stage: 'map' }, resume() {}, create() {}, erase() {} };
+test('no words lie over others on the title and in its settings, whatever is saved and whatever was clicked', async () => {
+  const { drawTitle, settings } = await import('../pixel/screens.js'), G = { S: game('mage', 100), R: { stage: 'map' }, resume() {}, create() {}, erase() {} };
   const check = what => {
-    ui.now += 100; ui.hot = []; words.length = 0; drawTitle(G); assert.ok(words.length > 8);
+    ui.now += 100; ui.hot = []; words.length = 0; drawTitle(G); assert.ok(words.length > 5);
     words.splice(0, words.length, ...words.filter(q => q[1] > 9)); // The name of the game lies on its own shadow.
     words.forEach(([x, y, w], i) => words.slice(i + 1).forEach(([a, b, v]) => assert.ok(Math.abs(y - b) >= 9 || x + w <= a + 1 || a + v <= x + 1, `${what}: words overlap at ${x},${y} and ${a},${b}`)));
   };
-  check('at first'); for (let n = 0; n < 8; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 260); assert.equal(rows.length, 8); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
-  ui.now += 5000; ui.hot.findLast(b => b.w === 108 && b.x > 240).fn(); check('New game'); ui.now += 5000;
+  settings(false); check('at first'); assert.equal(ui.hot.filter(b => b.w === 300).length, 0, 'the title itself has no settings on it');
+  ui.hot.find(b => b.w === 78).fn(); check('Settings'); for (let n = 0; n < 8; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 300); assert.equal(rows.length, 8); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
+  ui.hot.find(b => b.w === 110).fn(); check('Done'); assert.equal(ui.hot.filter(b => b.w === 300).length, 0, '"Done" leads back to the title');
+  ui.now += 5000; ui.hot.filter(b => b.w === 108)[1].fn(); check('New game'); assert.ok(words.some(q => q[2] === tw('The saved game is lost') + 1 || q[2] === tw('The saved game is lost')), 'the warning is shown'); ui.now += 5000;
 });
 
 test('"Quit" on the title closes the game at one click, and names another way if the browser refuses', async () => {
-  const { drawTitle } = await import('../pixel/screens.js'), { touch } = await import('../pixel/draw.js'); assert.ok(!touch);
+  const { drawTitle, settings } = await import('../pixel/screens.js'), { touch } = await import('../pixel/draw.js'); assert.ok(!touch); settings(false);
   for (const S of [null, game('mage', 100)]) {
-    let n = 0; const G = { S, R: null, resume() {}, create() {}, erase() {}, quit: () => n++ }, draw = ms => { ui.now += ms; ui.hot = []; words.length = 0; drawTitle(G); return Math.max(...words.filter(q => q[1] === 262).map(q => q[2])); };
-    assert.ok(tw('The saved game is lost') < 118, 'the warning fits to the left of the buttons');
-    const was = draw(10000), b = ui.hot.filter(q => q.w === 60 && q.y < 170); assert.equal(b.length, 1); b[0].fn(); assert.equal(n, 1);
+    let n = 0; const G = { S, R: null, resume() {}, create() {}, erase() {}, quit: () => n++ }, draw = ms => { ui.now += ms; ui.hot = []; words.length = 0; drawTitle(G); return Math.max(0, ...words.filter(q => q[1] === 256).map(q => q[2])); };
+    const was = draw(10000), b = ui.hot.filter(q => q.w === 60); assert.equal(b.length, 1); b[0].fn(); assert.equal(n, 1);
     assert.equal(draw(100), was, 'nothing is said while the window closes'); assert.equal(draw(900), tw('The browser keeps the game open. Ctrl+W closes the tab, and Alt+F4 the window.') + 1); assert.equal(draw(10000), was);
   }
   assert.deepEqual(over, []);
 });
 
 test('a saved game can be deleted from the title, after asking once more', async () => {
-  const { drawTitle } = await import('../pixel/screens.js'), S = game('mage', 100), gone = [];
-  const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = () => ui.hot.filter(b => b.w === 260)[6];
+  const { drawTitle, settings } = await import('../pixel/screens.js'), S = game('mage', 100), gone = [];
+  const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = () => ui.hot.filter(b => b.w === 300)[6];
   const draw = () => { ui.now += 100; ui.hot = []; drawTitle(G); };
-  draw(); row().fn(); draw(); assert.deepEqual(gone, [], 'one click deletes nothing');
+  settings(true); draw(); row().fn(); draw(); assert.deepEqual(gone, [], 'one click deletes nothing');
   ui.now += 5000; draw(); row().fn(); draw(); assert.deepEqual(gone, [], 'and it forgets that it was asked'); row().fn(); assert.deepEqual(gone, [false]);
-  draw(); assert.equal(row(), undefined, 'nothing is left to delete'); assert.deepEqual(over, []);
+  draw(); assert.equal(row(), undefined, 'nothing is left to delete'); settings(false); assert.deepEqual(over, []);
 });
 
 test('every race and class is described in full, whatever the dice, and fits its panel', async () => {
