@@ -7,6 +7,7 @@ import { drawMap } from './map.js';
 import { rng, GW, GH } from './rules.js';
 import { PAL, FLAME, FIRE } from './art.js';
 import { finer } from './shade.js';
+import { NOTES } from './story.js';
 
 export const VW = W, VH = 227;
 const FOC = 300, NEAR = .04, FAR = 24, EYE = .62, STEP = .24, RADIUS = .22, HALLTOP = 1.25, ROOMTOP = 2.1, DOORTOP = 1.05;
@@ -163,13 +164,37 @@ function place(D) {
         const p = a ? .1 : .22, q = a ? .22 : .1; box(D, S.x - p, S.y - q, S.x + p, S.y + q, 0, .26, 'tomb');
         box(D, S.x - p - .03, S.y - q - .03, S.x + p + .03, S.y + q + .03, .26, .31, 'slab');
       }
-    } else if (t.k === 'note') { S.x = cx + a * .25; S.y = cy + b * .25; }
+    } else if (t.k === 'note') writing(D, S, wall);
     // The wire runs from wall to wall, and at a bend from the inner corner to the outer one, so that nobody can walk round it.
     if (t.k === 'trap') { const [p, q] = near.length === 2 && near[0][0] !== -near[1][0] ? [near[0][0] + near[1][0], near[0][1] + near[1][1]] : [a, b || +!a], n = Math.hypot(p, q); S.wire = [p / n, q / n, n / 2]; }
     D.spots.push(S);
   }
   /** How many sides of the wall square next to a thing touch nothing but wall. */
   function backed([a, b], t) { return DIRS.filter(([p, q]) => wall(t.x + a + p, t.y + b + q)).length; }
+}
+
+/**
+ * What there is to read stands at the height of the eyes. Lying on the floor, it would be below the picture from the place where it can be read.
+ * A paper lies on a table with a candle. Words that somebody left on a pillar or a wall are on one.
+ */
+function writing(D, S, wall) {
+  const { t, i } = S; let { dx: a, dy: b } = S, far = .34; S.on = NOTES[t.note]?.on || 'table';
+  if (S.on === 'wall' && !a && !b) S.on = 'table';
+  // Where four halls meet there is no wall to stand at, but there is a corner. The middle has to stay free.
+  if (!a && !b) { [a, b] = [[1, 1], [1, -1], [-1, 1], [-1, -1]].find(([p, q]) => wall(t.x + p, t.y + q)) || [0, 0]; far = .32; }
+  S.x = t.x + .5 + a * far; S.y = t.y + .5 + b * far;
+  D.lamps.push({ x: S.x - a * .15, y: S.y - b * .15, R: 3.2, kind: 'note', ph: 6, own: t });
+  if (S.on === 'wall') {
+    S.x = t.x + .5 + a * .45; S.y = t.y + .5 + b * .45; const X = t.x + .5 + a * .485, Y = t.y + .5 + b * .485, p = a ? 0 : .5, q = a ? .5 : 0;
+    D.frames.push({ ax: X - p, ay: Y - q, bx: X + p, by: Y + q, tex: 'chalk', i }); return;
+  }
+  if (a || b) shape(D, t.x, t.y, { x: S.x, y: S.y, r: .11 });
+  if (S.on === 'pillar') { drum(D, S.x, S.y, .16, 0, .06, 'slab'); drum(D, S.x, S.y, .13, .06, .6, 'scratched'); return; }
+  const p = a && b ? .13 : a ? .11 : .2, q = a && b ? .13 : a ? .2 : .11; S.side = p < q ? [0, 1] : [1, 0];
+  for (const m of [-1, 1]) for (const n of [-1, 1]) {
+    const x = S.x + m * (p - .025), y = S.y + n * (q - .025); box(D, x - .02, y - .02, x + .02, y + .02, 0, .38, 'board', 'board');
+  }
+  box(D, S.x - p, S.y - q, S.x + p, S.y + q, .38, .42, 'board', 'board');
 }
 
 /** Torches in the halls stand far enough apart for the dark to lie between them. */
@@ -206,6 +231,8 @@ function torches(D) {
 function faces(D) {
   const { w, h, level } = D,
     lit = new Set(D.torches.map(t => (Math.floor(t.y + t.dy * .5) * w + Math.floor(t.x + t.dx * .5)) + '/' + DIRS.findIndex(d => d[0] === t.dx && d[1] === t.dy)));
+  // Behind something to read the wall is plain: chalk does not hold on a hole, and a paper is hard to see in front of bones.
+  for (const S of D.spots) if (S.on && (S.dx || S.dy)) lit.add((S.t.y + S.dy) * w + S.t.x + S.dx + '/' + DIRS.findIndex(d => d[0] === S.dx && d[1] === S.dy));
   const glow = [];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (D.wall[y * w + x]) for (let k = 0; k < 4; k++) {
     const a = x - DIRS[k][0], b = y - DIRS[k][1], i = (y * w + x) * 4 + k, q = hash(x, y, 40 + k);
@@ -331,7 +358,7 @@ function look() {
   }
 }
 
-const WORDS = { up: 'Go up the stairs', down: 'Go down the stairs', chest: 'Open the chest', note: 'Read it', event: 'Look closer',
+const WORDS = { up: 'Go up the stairs', down: 'Go down the stairs', chest: 'Open the chest', event: 'Look closer',
   lantern: 'Look at the lantern', trap: 'Look at the trap', secret: 'Look at the lock' };
 /** What a thing does by itself when somebody comes near. Anything else waits for F. */
 const REACH = { note: .55, event: .72, trap: .75 };
@@ -424,6 +451,9 @@ let drag = null, pad = null;
 const PADS = { f: [35, 148], b: [35, 200], tl: [7, 174], tr: [63, 174], jump: [W - 40, 174] }, PAD = 25,
   inside = (x, y, b) => x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3];
 const padAt = (x, y) => Object.keys(PADS).find(k => inside(x, y, [...PADS[k], PAD, PAD])), MINI = [W - 66, 5, 61, 61], PROMPT = [W / 2 - 80, 196, 160, 22];
+/** What the button over the row of the party says about a thing. */
+export const promptOf = t => t.k === 'up' && D.level.depth === 1 ? 'Go up to the town' : t.lit ? 'Go home by the lantern' : t.k === 'lantern' && kindles ? 'Light the lantern'
+  : t.k === 'note' ? 'Read: ' + (NOTES[t.note]?.n || 'A Paper') : WORDS[t.k] || 'Look closer';
 /** `type` is down, move or up, and x and y are points of the picture. Dragging looks round, a tap walks there or uses what is tapped. */
 export function walkPointer(type, x, y) {
   if (!D) return false; type = type.replace('pointer', '');
@@ -752,6 +782,15 @@ function goods(area) {
   const lid = turn => P => P.each((u, v) => { const a = turn ? u : v, l = turn ? v : u, e = Math.min(u, v, 63 - u, 63 - v), q = Math.abs(a - 31.5);
     P.px(u, v, rgb('a89c8c'), e < 2 ? 1.25 : e < 6 ? .95 : (q < 3 && l > 10 && l < 54) || (Math.abs(l - 22) < 2 && q < 14) ? .5 : 1.02); });
   make('lidx', 64, lid(false)); make('lidy', 64, lid(true));
+  make('board', 64, P => P.each((u, v) => P.px(u, v, WOOD, v % 8 < .5 ? .42 : .72 + Math.sin(u * .5 + v) * .1 + r() * .08)));
+  // Rows of strokes that look like writing from where the party stands. `v` goes up from the floor.
+  const scrawl = (P, u0, u1, rows, step, ink) => P.small(() => {
+    for (const v0 of rows) for (let u = u0 + r() * 3; u < u1 - 3; u += r() < .2 ? 5 : 3) {
+      const h = 2.5 + r() * 2, lean = r() * 2 - 1; for (let k = 0; k <= h; k += .5) ink(u + lean * k / h, v0 + k); if (r() < .6) { const y = v0 + (r() * h | 0); for (let k = 0; k < step; k += .5) ink(u + k, y); }
+    }
+  });
+  make('scratched', TH, P => { P.each((u, v) => P.px(u, v, c, .8 + r() * .1)); scrawl(P, 0, 64, [12, 18, 24, 30], 2, (u, v) => { P.px(u, v, c, .3); P.px(u + .5, v - .5, c, 1.35); }); });
+  make('chalk', TH, P => { P.each((u, v) => P.cut(u, v)); scrawl(P, 8, 56, [16, 22, 28, 34], 2, (u, v) => { P.px(u, v, rgb('f0ece0'), 1.1); P.px(u + .5, v, rgb('d8d4c8')); }); });
   make('barrel', TH,
     P => P.each((u, v) => { const hoop = v < 4 || (v > 7 && v < 10);
       P.px(u, v, hoop && v < 4 ? rgb('9a3a2c') : rgb('8a5a34'), hoop ? 1.05 : u % 8 === 0 ? .55 : .85 + (Math.floor(u / 8) % 3) * .1); }));
@@ -813,6 +852,8 @@ const LANTERNS = [0, 1, 2, 3, 4].map(k => {
   return flat(L, k ? { y: 'f0c060', Y: 'a8702c', G: 'b8641c', g: 'c87828', f: 'ffa038', F: 'ffe07a', w: 'fffbe8', x: '3a2418' } : { y: '8c9070', Y: '565c44', G: '222c38', g: '4a5c68', x: '1a1420' }, 'GgfFw');
 });
 const PAPER = flat(['..wwwwww.', '.wTTTTw..', '.wwwwww..', 'wTTTww...', 'wwwwww...'], PAL);
+/** The same paper before anybody has read it, propped up so that it is seen from far off. */
+const PAGE = flat(['.wwwwwww.', 'wwwwwwwww', 'wTTTTwwww', 'wwwwwwwww', 'wTTTTTTTw', 'wwwwwwwww', 'wTTTTTTww', 'wwwwwwwww', 'wTTTTTTTw', 'wwwwwwwww', 'wwwwwTTww', 'ottttttto'], PAL);
 const STICK = flat(['MMMM', 'llLL', '.lL.', '.lL.', '.lL.', '.MM.', '..MM'], PAL),
   CANDLE = flat(['.F.', '.f.', '.w.', '.wt', '.wt', '.wt'], PAL, 'Ff'), STUB = flat(['.x.', '.wt', '.wt'], PAL),
   GAZE = flat(['e....e', 'e....e'], { e: 'ff5030' }, 'e'), foes = {};
@@ -874,7 +915,7 @@ function colourOf(L) {
         M.lamp[2] * d.open * .36 + VIOLET[2] * b] : null;
     }
     case 'up': return k(M.dusk, .8); case 'down': return k(COLD, .6); case 'furnace': return k([1.3, .5, .14], f); case 'grate': return k([.9, .32, .1], f);
-    case 'lantern': return L.own.lit ? k([1.15, .82, .36], (.94 + f * .06) * 1.25 * kindled(L.spot)) : null; case 'event': return L.own.used ? null : k([.7, .48, .7], f * .6);
+    case 'lantern': return L.own.lit ? k([1.15, .82, .36], (.94 + f * .06) * 1.25 * kindled(L.spot)) : null; case 'event': return L.own.used ? null : k([.7, .48, .7], f * .6); case 'note': return L.own.used ? null : k([.95, .7, .4], f * .6);
     default: return null;
   }
 }
@@ -1132,7 +1173,10 @@ function people() {
       const a = S.dx ? 0 : q, b = S.dx ? q : 0; board(u ? STUB : CANDLE, S.x + a, S.y + b, .31, q ? .022 : .028, { bias: .1, bright: .75 });
     }
     if (S.wire && !u) wire(S);
-    if (S.t.k === 'note' && !u) board(PAPER, S.x, S.y, .02 + .015 * Math.sin(now / 500), .024, { bright: 1.5 });
+    if (S.on === 'table') {
+      const [p, q] = S.side, m = -.055, n = .13; board(u ? PAPER : PAGE, S.x + p * m, S.y + q * m, .42, u ? .02 : .022, { bias: .08, bright: u ? 1 : 1.4 });
+      board(u ? STUB : CANDLE, S.x + p * n, S.y + q * n, .42, .02, { bias: .08, bright: .75 });
+    }
   }
   D.level.rooms.forEach((R, n) => {
     if (!R.pack?.length || R.cleared) return; const L = lairOf(R, n);
@@ -1261,8 +1305,8 @@ export function drawWalk() {
   g.translate(hx, hy); const f = Math.floor(clock / 100); g.save(); g.scale(3, 3); flame(g, 6, 2, f & 1, f % 3 === 1 ? 1 : 0); g.restore(); g.drawImage(hand, 0, 0); g.restore();
   const M = mapOf(D.level); drawChart(M); if (showMap) { drawMap(D.level, M, me, arrow); return; } small(M);
   if (near) {
-    const s = near.t.k === 'up' && D.level.depth === 1 ? 'Go up to the town' : near.t.lit ? 'Go home by the lantern' : near.t.k === 'lantern' && kindles ? 'Light the lantern' : WORDS[near.t.k] || 'Look closer', b = keyed(s),
-      w = tw(b) + 20, on = inside(ui.ptr.x, ui.ptr.y, PROMPT);
+    const b = keyed(promptOf(near.t)), w = tw(b) + 20; PROMPT[2] = Math.max(160, w); PROMPT[0] = W / 2 - PROMPT[2] / 2;
+    const on = inside(ui.ptr.x, ui.ptr.y, PROMPT);
     panel(Math.round(W / 2 - w / 2), PROMPT[1], w, 21, on ? GOLD : '#a88654', on ? '#7a3040' : '#1a1524'); mid(W / 2, PROMPT[1] + 7, b, CR);
   }
   if (touch) for (const k in PADS) {

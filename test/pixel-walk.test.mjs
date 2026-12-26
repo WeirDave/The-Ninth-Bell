@@ -8,7 +8,7 @@ const sheet = () => { const q = pen(); return { width: 1, height: 1, style: {}, 
 globalThis.document = { getElementById: sheet, createElement: sheet }; globalThis.matchMedia = () => ({ matches: false });
 globalThis.ImageData = class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
 const K = await import('../pixel/walk.js'), { makeLevel } = await import('../pixel/dungeon.js');
-const { keyOf, roomMark, fit, SHEET, ASIDE, CROSS } = await import('../pixel/map.js'), { ICON } = await import('../pixel/icons.js'), { tw } = await import('../pixel/draw.js');
+const { keyOf, roomMark, fit, SHEET, ASIDE, CROSS } = await import('../pixel/map.js'), { ICON } = await import('../pixel/icons.js'), { tw } = await import('../pixel/draw.js'), { NOTES } = await import('../pixel/story.js');
 const base = +(process.env.SEED || 1) * 100;
 
 /** A hall in the shape of an L with one room above it: a platform with steps, a bell, and things to bump into. */
@@ -255,4 +255,19 @@ test('the halls are painted with fewer points where all of them would take too l
   const L = small(), wide = () => { K.enterWalk(L, { x: 7.5, y: 14.5, a: 0 }); return K.paint().data.length; };
   try { K.sharpness(2); const all = wide(); for (let i = 0; i < 300; i++) K.pace(6); assert.equal(wide(), all, 'fast enough'); for (let i = 0; i < 12; i++) K.pace(400); K.sharpness(2); for (let i = 0; i < 12; i++) K.pace(400); for (let i = 0; i < 300; i++) K.pace(6); assert.equal(wide(), all, 'the first pictures do not count');
     for (let i = 0; i < 300; i++) K.pace(40); assert.equal(wide(), all / 4); } finally { K.sharpness(2); }
+});
+
+test('what can be read is in the picture from where it is offered, and the button names it', () => {
+  // A crossing without a wall beside it, and a plain hall.
+  const at = (id, x, y = 14) => ({ id: 't', k: 'note', note: id, x, y, used: false });
+  for (const id of ['roll', 'pillar', 'wall']) for (const far of [.65, 1, 1.25]) {
+    const L = small({ things: [at(id, 12)] }), S = K.dress(L).spots[0]; assert.equal(S.on, { roll: 'table' }[id] || id);
+    const show = things => { const M = small({ things }); K.enterWalk(M, { x: S.x, y: S.y - S.dy * far, a: Math.atan2(S.dy, S.dx) }); return Uint32Array.from(new Uint32Array(K.paint().data.buffer)); };
+    if (S.dx) continue; const a = show([at(id, 12)]), b = show([{ ...at(id, 12), k: 'secret', hidden: true, out: [12, 14] }]); let n = 0; for (let i = 0; i < a.length; i++) if ([0, 8, 16].some(k => Math.abs((a[i] >>> k & 255) - (b[i] >>> k & 255)) > 40)) n++; // more than the light of the candle does
+    assert.ok(n > a.length * .004, `${id} from ${far}: ${n}`);
+  }
+  for (const [id, N] of Object.entries(NOTES)) { const s = K.promptOf(at(id, 12)); assert.ok(s.includes(N.n)); assert.ok(tw('F   ' + s) + 20 < 300, s); }
+  const X = small({ things: [at('roll', 12)] }); for (const y of [13, 15]) X.cells[y] = X.cells[y].slice(0, 12) + '.' + X.cells[y].slice(13);
+  const D = K.dress(X), S = D.spots[0]; assert.ok(Math.hypot(S.x - 12.5, S.y - 14.5) > .4, 'it stands in a corner'); assert.ok(K.route(D, 10.5, 14.5, 15.5, 14.5), 'and the crossing stays open');
+  let x = 11; for (let i = 0; i < 40; i++) [x] = K.slide(D, x, 14.5, .06, 0); assert.ok(x > 13);
 });
