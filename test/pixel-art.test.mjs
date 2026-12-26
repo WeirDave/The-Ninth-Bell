@@ -9,7 +9,7 @@ const sheet = () => {
 };
 const main = sheet();
 globalThis.document = { getElementById: () => main, createElement: sheet }; globalThis.matchMedia = () => ({ matches: false });
-const { lit, picture } = await import('../pixel/shade.js'), { FOLK, folk, portrait, hasFace } = await import('../pixel/talk.js'), { PAL } = await import('../pixel/art.js');
+const { lit, picture } = await import('../pixel/shade.js'), { FOLK, folk, portrait, hasFace } = await import('../pixel/talk.js'), { PAL, SPR } = await import('../pixel/art.js'), { PEOPLE } = await import('../pixel/art-people.js'), { HANDS } = await import('../pixel/art-weapons.js');
 
 test('a patch of one colour is lighter towards the upper left than towards the lower right, and eyes stay as they are', () => {
   const { out } = lit(['rrrr', 'rxrr', 'rrrr', 'rrrr'], { r: '808080', x: '1a1420' }), at = (i, j) => out.find(q => q[0] === i && q[1] === j)?.[2], v = c => parseInt(c.slice(3, 5), 16);
@@ -39,4 +39,13 @@ test('every face is painted to its edges in proper colours, at the size it is sh
     for (const col of c.dots.values()) assert.match(col, /^#[0-9a-f]{6}$/, id); seen.add([...c.dots.values()].join()); assert.equal(hasFace(id), id !== 'nobody');
   }
   assert.equal(seen.size, ids.length + 1);
+});
+
+test('whatever somebody carries is in a hand, and nothing is left behind of what they put down', () => {
+  for (const [k, { cut, at: [x, y] }] of Object.entries(HANDS)) {
+    const R = (PEOPLE[k] || SPR[k]).split('\n').slice(1), near = [-1, 0, 1].flatMap(j => [-1, 0, 1].map(i => R[y + j]?.[x + i]));
+    assert.ok(near.some(c => c === 's' || c === 'S'), `${k}: no hand at ${x},${y}`);
+    // Beyond the hand there is nothing but the weapon, so all of that has to be named in `cut`.
+    R.forEach((r, j) => [...r].forEach((c, i) => { if (i <= x || 'sS.'.includes(c) || k === 'corvin' || k === 'orb') return; assert.ok(cut.some(([a, b, t, u, L]) => i >= a && i <= b && j >= t && j <= u && L.includes(c)), `${k}: ${c} is left at ${i},${j}`); }));
+  }
 });

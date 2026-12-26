@@ -316,7 +316,7 @@ function look() {
 
 const WORDS = { up: 'Go up the stairs', down: 'Go down the stairs', chest: 'Open the chest', note: 'Read it', event: 'Look closer',
   camp: 'Rest by the fire' };
-/** What a thing does by itself when somebody comes near. Anything else waits for Space. */
+/** What a thing does by itself when somebody comes near. Anything else waits for E. */
 const REACH = { note: .55, event: .72, trap: .45 };
 
 /** `dt` is in milliseconds. `hooks`: room(room, door), thing(thing), and if wanted step(), door(door), drip(), toll(near, side). */
@@ -374,8 +374,9 @@ function follow() {
 }
 
 const KEYS = {
-  KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'tl', KeyD: 'tr', ArrowLeft: 'tl', ArrowRight: 'tr', KeyQ: 'l', KeyE: 'r',
-  ShiftLeft: 'run', ShiftRight: 'run', Space: 'use', Enter: 'use', Tab: 'map',
+  KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', KeyQ: 'tl', ShiftLeft: 'run',
+    ShiftRight: 'run',
+  KeyE: 'use', Space: 'use', Enter: 'use', Tab: 'map',
 };
 /** A key goes down or up. Returns whether it means anything here. */
 export function walkKey(e, down = true) {
@@ -1200,7 +1201,7 @@ export function drawWalk() {
   g.translate(hx, hy); g.scale(3, 3); const f = Math.floor(clock / 100); flame(g, 7, 2, f & 1, f % 3 === 1 ? 1 : 0); g.drawImage(hand, 0, 0); g.restore();
   const M = mapOf(D.level); drawChart(M); if (showMap) { large(M); return; } small(M);
   if (near) {
-    const s = near.t.k === 'up' && D.level.depth === 1 ? 'Go up to the town' : WORDS[near.t.k] || 'Look closer', b = touch ? s : 'Space   ' + s,
+    const s = near.t.k === 'up' && D.level.depth === 1 ? 'Go up to the town' : WORDS[near.t.k] || 'Look closer', b = touch ? s : 'E   ' + s,
       w = tw(b) + 20, on = inside(ui.ptr.x, ui.ptr.y, PROMPT);
     panel(Math.round(W / 2 - w / 2), PROMPT[1], w, 21, on ? GOLD : '#a88654', on ? '#7a3040' : '#1a1524'); mid(W / 2, PROMPT[1] + 7, b, CR);
   }

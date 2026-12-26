@@ -72,19 +72,19 @@ const HELD = {
 };
 const HANGS = ['sling', 'whip'];
 /** What each picture shows already, which part of it that is (from column a to b, from row c to d, only these letters), and where the hand is. `down` is for an arm that hangs. */
-const HANDS = {
-  brannoc: { has: 'sword', cut: [[14, 17, 1, 14, 'cwyYl']], at: [15, 12] },
-  axe: { has: 'axe', cut: [[12, 17, 1, 17, 'lmwnM']], at: [14, 9] },
-  vigil: { has: 'sword', cut: [[12, 16, 9, 22, 'cwy']], at: [14, 11] },
-  shield: { has: 'hammer', cut: [[12, 17, 0, 9, 'nmwMl']], at: [14, 7] },
-  longbow: { has: 'longbow', cut: [[12, 17, 1, 17, 'lt']], at: [15, 9] },
+export const HANDS = {
+  brannoc: { has: 'sword', cut: [[14, 17, 0, 14, 'cwyYl']], at: [14, 12] },
+  axe: { has: 'axe', cut: [[11, 17, 1, 17, 'lLmwnM']], at: [14, 9] },
+  vigil: { has: 'sword', cut: [[12, 16, 10, 22, 'cwy']], at: [14, 11] },
+  shield: { has: 'hammer', cut: [[12, 17, 0, 6, 'nmwMl'], [14, 14, 8, 9, 'l']], at: [14, 7] },
+  longbow: { has: 'longbow', cut: [[10, 17, 1, 17, 'lt'], [9, 17, 9, 9, 'wm']], at: [15, 9] },
   blades: { has: 'sword', cut: [[13, 17, 0, 6, 'wcyY']], at: [14, 7] },
-  isaude: { has: 'mace', cut: [[13, 17, 4, 13, 'nmMl']], at: [14, 9] },
+  isaude: { has: 'mace', cut: [[13, 17, 2, 13, 'nmwMlL']], at: [14, 9] },
   sunstaff: { has: 'staff', cut: [[12, 17, 0, 21, 'yFl']], at: [14, 9] },
-  corvin: { has: 'staff', cut: [[0, 2, 15, 22, 'l']], at: [2, 14], down: 1 },
+  corvin: { has: 'staff', cut: [[2, 2, 15, 22, 'l']], at: [2, 14], down: 1 },
   orb: { has: '', cut: [], at: [15, 9], down: 1 },
-  wren: { has: 'dirk', cut: [[13, 17, 10, 15, 'm']], at: [13, 11] },
-  knives: { has: 'knives', cut: [[13, 17, 4, 8, 'wmy']], at: [13, 9] },
+  wren: { has: 'dirk', cut: [[13, 17, 10, 12, 'mw']], at: [13, 11] },
+  knives: { has: 'knives', cut: [[13, 17, 3, 8, 'wmy']], at: [14, 9] },
   rapier: { has: 'short', cut: [[13, 17, 4, 11, 'wmy']], at: [13, 10] },
 };
 /** Whether a picture has to be changed for a weapon. What people arrive with is how they have always been drawn. */

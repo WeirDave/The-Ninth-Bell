@@ -23,10 +23,10 @@ The 3D version, which was the whole game up to version 1.5.0, is still included.
 | | |
 |---|---|
 | W, S or up and down | Walk |
-| A, D or left and right | Turn |
-| Q and E | Step aside |
+| Left and right | Turn |
+| A and D | Step aside |
 | Shift | Run |
-| Space or Enter | Use what is in front |
+| E, Space or Enter | Use what is in front |
 | Tab, or a click on the small map | Open the map |
 | Dragging | Look round |
 | Clicking | Walk there |

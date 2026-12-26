@@ -42,7 +42,7 @@ export function sprite(kind, pal = '', flip = false, mode = '') {
   const key = kind + pal + flip + mode; if (looks[key]) return looks[key]; const P = { ...PAL }; for (const k of pal ? pal.split(',') : []) Object.assign(P, bodyPal[k] || TINT[k] || GEAR[k].pal);
   return looks[key] = picture(rowsOf(kind), P, { flip, mode });
 }
-export const CX = { brannoc: 9, prior: 9, ...CX_FOES }, icons = {};
+export const CX = { brannoc: 9, prior: 10, ...CX_FOES }, icons = {};
 export function icon(k, x, y, size = 1) { if (!icons[k]) { const c = icons[k] = canvas(13, 13), q = c.getContext('2d'); ICON[k].split('/').forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') { q.fillStyle = '#' + PAL[ch]; q.fillRect(i, j, 1, 1); } })); } g.drawImage(icons[k], x, y, 13 * size, 13 * size); }
 /** What the party wears, which decides how they look. Set from the run whenever it changes. */
 export const worn = { gear: [], plus: {} }; const ARM = { brannoc: ['c', 'w'], wren: ['m', 'm'], isaude: ['n', 'm'], corvin: ['l', 'l'] }, SHINE = [, ['b8d8f0', 'ffffff'], ['58c8f8', 'e8fcff'], ['ffc840', 'fff8c0']], TINT = {}; for (const k in ARM) for (let i = 1; i < 4; i++) TINT[k + i] = { [ARM[k][0]]: SHINE[i][0], [ARM[k][1]]: SHINE[i][k === 'wren' || k === 'corvin' ? 0 : 1] };
