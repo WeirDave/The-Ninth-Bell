@@ -1,9 +1,16 @@
 // Every sound is made on the spot. There are no recordings.
 import { doorWave } from './creak.js';
 let AC = null; export const sound = { mute: false }; export const wake = () => { try { AC ||= new AudioContext(); AC.resume(); } catch { /* no sound */ } }; export const audio = () => AC;
+/** Where every sound ends. A fireball, a mark and four deaths at the same moment together are louder than a speaker can play, and would crackle. Only what is that loud is turned down. */
+const ends = new WeakMap(); export function outlet(A) {
+  if (!A.createDynamicsCompressor) return A.destination; let c = ends.get(A); if (c) return c;
+  c = A.createDynamicsCompressor(); for (const [k, v] of [['threshold', -6], ['knee', 0], ['ratio', 12], ['attack', .002], ['release', .12]]) c[k].value = v;
+  // The browser makes everything louder to make up for what is turned down. This takes it back, so that a quiet sound comes out as it went in.
+  const back = A.createGain(); back.gain.value = 10 ** (-(6 - 6 / 12) * .6 / 20); c.connect(back).connect(A.destination); ends.set(A, c); return c;
+}
 /* A new gain lets everything through until its first value counts, which can be one sample late and is heard as a click. So each begins at 0. */
-function tone(f, t, o = {}) { if (!AC || sound.mute) return; const n = AC.currentTime + (o.at || 0), v = AC.createGain(); v.gain.value = 0; v.gain.setValueAtTime(o.v || .12, n); v.gain.exponentialRampToValueAtTime(.0005, n + t); v.connect(AC.destination); const s = AC.createOscillator(); s.type = o.w || 'square'; s.frequency.setValueAtTime(f, n); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, n + t); s.connect(v); s.start(n); s.stop(n + t); }
-let hiss = null; function noise(t, f, v = .2, to) { if (!AC || sound.mute) return; if (!hiss) { hiss = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const n = AC.currentTime, s = AC.createBufferSource(), q = AC.createBiquadFilter(), a = AC.createGain(); a.gain.value = 0; s.buffer = hiss; q.type = 'lowpass'; q.frequency.setValueAtTime(f, n); if (to) q.frequency.exponentialRampToValueAtTime(to, n + t); a.gain.setValueAtTime(v, n); a.gain.exponentialRampToValueAtTime(.0005, n + t); s.connect(q).connect(a).connect(AC.destination); s.start(n); s.stop(n + t); }
+function tone(f, t, o = {}) { if (!AC || sound.mute) return; const n = AC.currentTime + (o.at || 0), v = AC.createGain(); v.gain.value = 0; v.gain.setValueAtTime(o.v || .12, n); v.gain.exponentialRampToValueAtTime(.0005, n + t); v.connect(outlet(AC)); const s = AC.createOscillator(); s.type = o.w || 'square'; s.frequency.setValueAtTime(f, n); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, n + t); s.connect(v); s.start(n); s.stop(n + t); }
+let hiss = null; function noise(t, f, v = .2, to) { if (!AC || sound.mute) return; if (!hiss) { hiss = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const n = AC.currentTime, s = AC.createBufferSource(), q = AC.createBiquadFilter(), a = AC.createGain(); a.gain.value = 0; s.buffer = hiss; q.type = 'lowpass'; q.frequency.setValueAtTime(f, n); if (to) q.frequency.exponentialRampToValueAtTime(to, n + t); a.gain.setValueAtTime(v, n); a.gain.exponentialRampToValueAtTime(.0005, n + t); s.connect(q).connect(a).connect(outlet(AC)); s.start(n); s.stop(n + t); }
 /**
  * The parts of a church bell, as [times the pitch, loudness, share of the ring]. The third is a minor one and the upper parts are not whole
  * multiples: that is what tells a bell from an organ or a gong. The low hum rings longest.
@@ -13,7 +20,7 @@ const BELL = [[.5, .5, 1], [1, .6, .75], [1.19, .55, .6], [1.5, .2, .45], [2, .7
 function toll(near = 1, side = 0) {
   if (!AC || sound.mute) return; const n = AC.currentTime, end = AC.createGain(), dull = AC.createBiquadFilter(), pan = AC.createStereoPanner(), ring = 5 + near * 2;
   end.gain.value = .035 + .165 * near; dull.type = 'lowpass'; dull.frequency.value = 450 + 4500 * near; pan.pan.value = side * .6;
-  end.connect(dull).connect(pan).connect(AC.destination);
+  end.connect(dull).connect(pan).connect(outlet(AC));
   // Each part is a pair slightly apart, which makes the slow throb of a heavy bell.
   for (const [r, v, d] of BELL) for (const off of [-.35, .35]) {
     const s = AC.createOscillator(), a = AC.createGain(), t = ring * d; s.type = 'sine'; s.frequency.value = 140 * r + off;
@@ -26,7 +33,7 @@ const DOORS = { wood: [], great: [] }, opened = { wood: 0, great: 0 };
 function door(great = false, speed = 1) {
   if (!AC || sound.mute) return; const k = great ? 'great' : 'wood', i = opened[k]++ % 3;
   if (!DOORS[k][i]) { const w = doorWave(AC.sampleRate, great), b = AC.createBuffer(1, w.length, AC.sampleRate); b.getChannelData(0).set(w); DOORS[k][i] = b; }
-  const s = AC.createBufferSource(), a = AC.createGain(); s.buffer = DOORS[k][i]; s.playbackRate.value = (.95 + Math.random() * .1) * speed; a.gain.value = great ? .42 : .3; s.connect(a).connect(AC.destination); s.start();
+  const s = AC.createBufferSource(), a = AC.createGain(); s.buffer = DOORS[k][i]; s.playbackRate.value = (.95 + Math.random() * .1) * speed; a.gain.value = great ? .42 : .3; s.connect(a).connect(outlet(AC)); s.start();
 }
 /** Coins one after the other: each is a high note with a higher one that does not fit it, as thin metal rings. */
 function coins() { for (let i = 0; i < 12; i++) { const f = 2300 + Math.random() * 1500, at = i * .055 + Math.random() * .03; tone(f, .16, { at, w: 'sine', v: .05 }); tone(f * 1.52, .09, { at, w: 'triangle', v: .025 }); } }

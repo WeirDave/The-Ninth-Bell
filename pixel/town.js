@@ -5,6 +5,7 @@ import { TALENTS } from './talents.js';
 import { full, handles, called, kindOf, wearyOf, shortOf, sleep, tired, nightCost, litOn, numberOf } from './saga.js';
 import { person as picture } from './art-people.js';
 import { WEAPONS, weaponOf } from './weapons.js';
+import { noticesFor, remark } from './notices.js';
 import { LEVELS, GOALS, hasNews as tells } from './story.js';
 import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, palOf, icon, flame, ui, inBox, button, wideButton, fine, enlarged, short, uses, keyed } from './draw.js';
 import { SFX } from './sound.js';
@@ -311,6 +312,7 @@ export const PLACES = {
   chapel: { n: 'The chapel', d: 'Brother Anselm heals the wounded, and gives a blessing for the next fight.' },
   gate: { n: 'The abbey gate', d: 'The way up to the abbey, and down into the halls beneath it.' },
   abbey: { n: 'The Abbey of Saint Orrin', d: 'The ringing comes from below it. Use the gate on the right.' },
+  board: { n: 'The notice board', d: 'What Vessen has to say. It changes with what happens below.' },
   yard: { n: 'The churchyard', d: 'Vessen buries its dead here. Edda Harrow looks after it.' },
 };
 
@@ -571,14 +573,20 @@ function frontLife(t, S) {
     for (let j = 0; j < 3; j++) rect(x + j * 14, 163 + i * 11 + j * 2, 150 - j * 30, 2, '#b0a0d0', kind ? .06 : .035);
   }
 }
-/** People who go about their evening. */
-function walkers(t) {
+/** What F does in the shop: the first button about the thing that is chosen. */
+let main = null;
+/** What somebody who walks by has just said, and until when it can be read. */
+let said = { i: -1, n: 0, s: '', end: 0 };
+/** People who go about their evening. With a game they can be spoken to. */
+function walkers(t, G) {
   const L = [];
-  for (const [who, y, speed, from] of [['villager', 194, 13, 0], ['watchman', 191, 17, 260], ['villager', 189, -10, 420]]) {
+  for (const [i, [who, y, speed, from]] of [['villager', 194, 13, 0], ['watchman', 191, 17, 260], ['villager', 189, -10, 420]].entries()) {
     const span = W + 60, x = ((t / 1000 * speed + from) % span + span) % span - 30, step = Math.floor(t / 210) % 2;
     L.push({ y, draw: () => {
       shadow(x, y); const S = folk(who, speed < 0); stand(S, x, y - step); breath(x, y - 17, from, speed < 0); if (who === 'watchman') glow(x + (speed < 0 ? 5 : -5), y - 6, 11, '#ffb050', .6);
-    } });
+      if (!G) return;
+      button(x - 8, y - 24, 16, 26, () => { SFX.tick(); said = { i, n: said.n + 1, s: remark(G.S, who, said.n + i), end: ui.now + 5000 }; }, { walker: i });
+    }, late: () => { if (said.i === i && ui.now < said.end && G) plate(x, y - 40, said.s, false, false); else if (G && ui.tip?.walker === i) plate(x, y - 40, who === 'watchman' ? 'The watchman' : 'Somebody from Vessen', false, true); } });
   }
   return L;
 }
@@ -639,13 +647,15 @@ export function drawTown(G) {
   button(280, 29, 88, 100, () => enter(G, 'gate'), { place: 'abbey' }); button(296, 132, 49, 29, () => speak(G, 'edda'), { place: 'yard' });
   for (const k in HOUSES) { const h = HOUSES[k]; button(h.x, BASE - h.h, h.w, h.h + 3, () => enter(G, k), { place: k }); }
   // everybody in the street, from the back to the front
-  const L = walkers(t); for (const k in PERSONS) { const o = PERSONS[k]; L.push({ y: o.y, draw: () => person(G, k, o, hot === k, next.place === k) }); }
+  button(228, 171, 26, 30, () => { SFX.tick(); openPlace('board'); }, { place: 'board' }); if (hot === 'board') { rect(227, 172, 28, 1, '#ffffff'); rect(227, 190, 28, 1, '#ffffff'); rect(227, 172, 1, 19, '#ffffff'); rect(254, 172, 1, 19, '#ffffff'); }
+  const L = walkers(t, G); for (const k in PERSONS) { const o = PERSONS[k]; L.push({ y: o.y, draw: () => person(G, k, o, hot === k, next.place === k) }); }
   S.party.forEach((m, i) => {
     const x = 134 - i * 26, y = 207 - (i % 2) * 7;
     L.push({ y, draw: () => { shadow(x, y); stand(figure(m), x, y - (Math.floor(t / 620 + i * .7) % 2), 1, Shop.isDead(m) ? .6 : 0); if (!Shop.isDead(m)) breath(x, y - figure(m).height + 7, i); } });
   });
   for (const o of L.sort((a, b) => a.y - b.y)) o.draw();
   for (const k in HOUSES) { const h = HOUSES[k]; if (next.place !== k && hasNews(S, KEEPER[k])) newsSign(h.x + h.w / 2, h.tip - 11); }
+  for (const o of L) o.late?.();
   // People have no board to write on, so a name is shown while they are pointed at, or while the arrow is over them.
   for (const k in PERSONS) if (hot === k || next.place === k) plate(PERSONS[k].x, PERSONS[k].y + 3, PERSONS[k].n, next.place === k, hot === k);
   if (HOUSES[next.place]) { const h = HOUSES[next.place]; arrow(h.x + h.w / 2, h.tip); }
@@ -914,6 +924,17 @@ export function drawBehind(S, id) {
 /** Moves the choice in a list with the arrow keys. */
 let keys = null, slept = -1e9;
 const INSIDE = {
+  /** The notice board, close enough to read. */
+  board(G) {
+    const S = G.S; drawView(); rect(0, 0, W, 228, '#0a0818', .6); top(G, 'The notice board', 'What Vessen has to say. It changes with what happens below.');
+    rect(8, 33, 464, 192, '#2c1a18'); rect(10, 35, 460, 188, '#6a4636'); for (let y = 58; y < 222; y += 24) rect(10, y, 460, 1, '#4a2e28');
+    noticesFor(S).forEach((q, i) => {
+      const x = 18 + i % 2 * 226 + (i === 2 ? 4 : 0), y = 41 + (i >> 1) * 90 + (i === 1 ? 3 : 0), w = 214, h = 84;
+      rect(x + 2, y + 3, w, h, '#2c1a18', .6); rect(x, y, w, h, i % 3 ? '#e0d0aa' : '#eadcba'); rect(x, y + h - 1, w, 1, '#b8a47c'); rect(x + w / 2 - 1, y + 2, 3, 3, '#a03038'); rect(x + w / 2 - 1, y + 2, 1, 1, '#ff9a8a');
+      text(x + 7, y + 8, q.n, '#7a2430', false); wrap(q.t, w - 14).forEach((l, j) => text(x + 7, y + 21 + j * 10, l, '#2a1810', false)); right(x + w - 7, y + h - 11, q.by, '#6a4a38', false);
+    });
+    drawParty(G);
+  },
   inn(G) {
     const S = G.S, L = S.recruits, t = ui.now; if (comparing) { compare(G); return; } drawRoom('inn');
     const all = [...L, ...S.party]; if (!all.some(m => m.id === picked)) picked = (L.find(m => !Shop.whyHire(S, m.id)) || L[0] || S.party[0]).id;
@@ -981,7 +1002,7 @@ const INSIDE = {
     offer(G, y + 3, 'cure', c ? `Heal everybody: ${c} gold` : 'Heal everybody', !c ? 'Nobody needs it now.' : S.gold < c ? poor : 'All hit points, for all.', c > 0 && S.gold >= c,
       Shop.healAll);
     offer(G, y + 31, 'salve', 'Bandages: free', Shop.canTend(S) ? 'Heals everybody up to half.' : 'Only for the badly hurt.', Shop.canTend(S), Shop.tend);
-    offer(G, y + 59, 'bless', `Blessing: ${Shop.BLESSING} gold`, S.next?.blessed ? 'Blessed already.' : S.gold < Shop.BLESSING ? poor : 'Bless in the next fight.', !S.next?.blessed &&
+    offer(G, y + 59, 'bless', `Blessing: ${Shop.BLESSING} gold`, S.next?.blessed ? 'Blessed already.' : S.gold < Shop.BLESSING ? poor : '+10% to hit for three rounds.', !S.next?.blessed &&
       S.gold >= Shop.BLESSING, Shop.bless);
     drawParty(G);
   },
@@ -1019,7 +1040,7 @@ const INSIDE = {
       const o = { x: 392, y: 95, w: 76, h: 11 }; right(466, 98, `More (${pg + 1} of ${pages})`, inBox(o) ? GOLD : OR);
       button(o.x, o.y, o.w, o.h, () => { SFX.tick(); sent = (pg + 1) % pages; });
     }
-    goods(G, r); drawParty(G); keys = d => { const q = rows[(rows.indexOf(r) + d + rows.length) % rows.length], n = have.indexOf(q); picked = key(q); if (n >= 0) sent = n >> 2; };
+    const from = ui.hot.length; main = null; goods(G, r); main = ui.hot[from]?.fn || null; drawParty(G); keys = d => { const q = rows[(rows.indexOf(r) + d + rows.length) % rows.length], n = have.indexOf(q); picked = key(q); if (n >= 0) sent = n >> 2; };
   },
   gate(G) {
     const S = G.S, t = ui.now, open = Shop.levelsOpen(S);
@@ -1162,7 +1183,7 @@ function goods(G, r) {
     wideButton(346, y + 36, 118, `${S.gold < Shop.campCost(S) ? 'Needs' : 'Buy:'} ${Shop.campCost(S)} gold`, () => { if (G.act(Shop.buyCamp)) SFX.coins(); }, S.gold >= Shop.campCost(S));
     return;
   }
-  const plus = numberOf(r.id), [edge = '#5c4a46', bg = '#221c2e'] = shadeOf(plus, true); panel(13, y + 4, 32, 31, edge, bg); icon(picOf(r.id), 16, y + 6, 2);
+  const plus = numberOf(r.id), [edge = '#5c4a46', bg = '#221c2e'] = shadeOf(plus, true); panel(13, y + 4, 32, 31, edge, bg); icon(picOf(r.id, S.party.find(m => m.id === r.from) || S.party.find(m => !Shop.whyGive(r.id, m))), 16, y + 6, 2);
   text(52, y + 8, o.n, GOLD); text(52, y + 20, fit(o.d, 406));
   const c = Shop.priceOf(r.id), can = S.party.filter(m => !Shop.whyGive(r.id, m) && m.id !== r.from), L = o.cls.map(k => CLASSES[k].name.toLowerCase()),
     who = L.length > 1 ? L.slice(0, -1).join(', ') + ' or ' + L.at(-1) : L[0];
@@ -1229,6 +1250,7 @@ export function townKey(G, e) {
   if (comparing) { SFX.tick(); comparing = false; return true; }
   if (wall) { const m = Shop.member(G.S, arming.id), k = arming.k; if (WEAPONS[k].cost > G.S.gold && k !== weaponOf(m)) return true; if (take(G)) SFX.hit(); arming = null; return true; }
   if (place === 'inn' && G.S.recruits.some(m => m.id === picked)) { if (G.act(q => Shop.hire(q, picked))) SFX.heal(); return true; }
+  if (place === 'shop') { if (main) main(); else SFX.no(); return true; }
   if (place === 'gate') { if (G.S.party.some(m => !Shop.isDead(m))) goDown(G); return true; }
   return false;
 }

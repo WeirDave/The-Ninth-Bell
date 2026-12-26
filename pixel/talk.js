@@ -96,7 +96,7 @@ export function drawParty(G, o = {}) {
     if (m.points > 0 || m.raise > 0) { rect(x + 53, 243, 1, 5, GOLD); rect(x + 51, 245, 5, 1, GOLD); }
     button(x, 232, w, 35, () => { SFX.tick(); (o.pick || (q => G.character(q.id)))(m); }, { member: m.id });
   }
-  const over = !o.quiet && S.party.find(m => m.id === ui.tip?.member);
+  const over = !o.quiet && !ui.typed && S.party.find(m => m.id === ui.tip?.member);
   if (over) {
     const a = `${over.name}: ${whoIs(over)}`, b = `${CLASSES[over.cls].role}. ${touch ? 'Tap' : 'Click'} ${o.pick && !o.opens ? 'to choose' : 'to see everything'}.`, w = Math.max(tw(a), tw(b)) + 14, x = 5 + S.party.indexOf(over) * 63;
     panel(x, 202, w, 26, '#a88654'); text(x + 7, 206, a, OR); text(x + 7, 216, b);

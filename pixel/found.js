@@ -5,7 +5,7 @@ import { TRAPS, trapKind } from './traps.js';
 import { behind, front, thrown, quake, blow, COMES, HITS, WORDS } from './sprung.js';
 import { drawResult } from './die.js';
 import { figure, drawParty, isRolling, beforeRoll, showRoll, endRoll, drawRolling } from './talk.js';
-import { W, CR, DIM, GOLD, OR, GREEN, RED, rect, text, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, big, wash, touch, uses, keyed, g, sprite, palOf } from './draw.js';
+import { W, CR, DIM, GOLD, OR, GREEN, RED, rect, text, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, big, wash, touch, uses, keyed, g, sprite, palOf, short } from './draw.js';
 import { SFX } from './sound.js';
 
 const by = (key, s) => touch ? s : `${key}   ${s}`;
@@ -77,13 +77,16 @@ function disarm(G) { const before = beforeRoll(G); if (G.act(Thief.disarm) !== f
 // ---------- a lock
 /** What the dials show. It belongs to one lock, and starts again from what is known whenever another is opened or a try has been made. */
 let dials = { key: '', at: 0, set: [], sure: false };
-function dialsOf(G) { const t = Thief.subject(G.S), key = [G.S.seed, G.S.depth, t.id, t.lock.log.length].join('/'); if (dials.key !== key) { const F = feltIn(t.lock), set = nextGuess(t.lock); dials = { key, set, at: Math.max(0, F.findIndex(q => !q.right)), sure: false }; } return dials; }
+function dialsOf(G) { const t = Thief.subject(G.S), key = [G.S.seed, G.S.depth, t.id, t.lock.log.length].join('/'); if (dials.key !== key) { const F = feltIn(t.lock), last = t.lock.log.at(-1)?.guess, set = t.lock.left ? F.map((q, i) => q.right || last?.[i] || 1) : nextGuess(t.lock); dials = { key, set, at: Math.max(0, F.findIndex(q => !q.right)), sure: false }; } return dials; }
 const canPick = S => { const t = Thief.subject(S); return !S.talk.said && !t.used && t.lock.left > 0 && !!Thief.thiefOf(S); };
-function turn(G, i, d) { const D = dialsOf(G); D.at = i; D.sure = false; D.set[i] = (D.set[i] - 1 + d + TOP) % TOP + 1; SFX.tick(); }
+function turn(G, i, d) { const D = dialsOf(G); D.at = i; D.sure = D.again = false; D.set[i] = (D.set[i] - 1 + d + TOP) % TOP + 1; SFX.tick(); }
 function tryIt(G) {
-  if (!canPick(G.S)) return; const set = [...dialsOf(G).set]; if (G.act(S => Thief.pick(S, set)) === false) return;
+  if (!canPick(G.S)) return; const set = [...dialsOf(G).set]; if (Thief.subject(G.S).lock.log.some(q => String(q.guess) === String(set))) { dials.again = true; SFX.no(); return; }
+  if (G.act(S => Thief.pick(S, set)) === false) return;
   const t = Thief.subject(G.S); if (t.used) SFX.heal(); else if (!t.lock.left) SFX.die(); else SFX.knock(.7);
 }
+/** One try with the numbers that the thief would take: what is known, and otherwise the next that is not known to be wrong. */
+function letTry(G) { if (!canPick(G.S)) return; dialsOf(G).set = nextGuess(Thief.subject(G.S).lock); tryIt(G); }
 /** While the lock can still be picked, breaking it has to be asked for twice: X lies next to the keys that turn the numbers, and what breaks is gone. */
 function forceIt(G) {
   if (G.S.talk.said) return; const D = dialsOf(G); if (canPick(G.S) && !D.sure) { D.sure = true; SFX.tick(); return; }
@@ -102,29 +105,30 @@ export function drawLock(G) {
     // Which numbers are still possible on this tumbler, in two rows: in one they stand so close that they read as one long number.
     if (m) for (let q = 1; q <= TOP; q++) { const X = x + (q - 1) % 3 * 12 + 4, Y = q > 3 ? 126 : 116, no = F[i].wrong.includes(q) || (F[i].right && F[i].right !== q); text(X, Y, q, F[i].right === q ? GREEN : no ? '#5a4650' : CR); if (no) rect(X - 1, Y + 3, 7, 1, RED); }
   }
-  panel(286, 36, 170, 120, '#5c4a46', '#15111d'); text(294, 41, 'Tries so far', OR); if (K.log.length) right(448, 41, `${K.log.length}`, DIM);
+  panel(286, 36, 170, 120, '#5c4a46', '#15111d'); text(294, 41, 'Tries so far', OR); if (K.log.length) right(452, 41, 'Right', DIM);
   if (!K.log.length) (m ? ['A lock opens when every number is right.', touch ? 'The arrows turn the numbers.' : 'The arrow keys turn the numbers, and the keys 1 to 6 set them.'] : ['Somebody without the skill can only break it.']).flatMap(s => [...wrap(s, 154), '']).forEach((l, i) => text(294, 55 + i * 11, l, DIM));
   // The newest try stands out, since the numbers on the left have moved on by then.
   if (K.log.length) rect(290, 52 + (K.log.length - 1) * 11, 162, 11, '#ffffff', .08);
-  K.log.forEach((q, j) => q.guess.forEach((v, i) => { const X = 300 + i * 30, y = 54 + j * 11, f = q.felt[i]; text(X, y, v, f ? GREEN : f === false ? '#ff7a6a' : '#7a7084'); if (f) { rect(X + 9, y + 3, 1, 2, GREEN); rect(X + 10, y + 4, 1, 2, GREEN); rect(X + 11, y + 2, 1, 2, GREEN); rect(X + 12, y + 1, 1, 2, GREEN); } else if (f === false) for (let c = 0; c < 4; c++) { rect(X + 9 + c, y + 1 + c, 1, 1, '#ff7a6a'); rect(X + 12 - c, y + 1 + c, 1, 1, '#ff7a6a'); } else rect(X + 10, y + 3, 2, 2, '#7a7084'); }));
-  const note = T.note || (live ? K.log.length ? 'Green is right, and red is wrong. Where nothing was felt, the number is grey.' : `${m.name} feels whether a number is right about ${Thief.chanceOf(m)} times in 100.` : K.left ? '' : 'It can still be broken open.');
+  K.log.forEach((q, j) => right(452, 54 + j * 11, q.guess.filter((v, i) => v === K.code[i]).length, CR));
+  K.log.forEach((q, j) => q.guess.forEach((v, i) => { const X = 296 + i * 27, y = 54 + j * 11, f = q.felt[i]; text(X, y, v, f ? GREEN : f === false ? '#ff7a6a' : '#7a7084'); if (f) { rect(X + 9, y + 3, 1, 2, GREEN); rect(X + 10, y + 4, 1, 2, GREEN); rect(X + 11, y + 2, 1, 2, GREEN); rect(X + 12, y + 1, 1, 2, GREEN); } else if (f === false) for (let c = 0; c < 4; c++) { rect(X + 9 + c, y + 1 + c, 1, 1, '#ff7a6a'); rect(X + 12 - c, y + 1 + c, 1, 1, '#ff7a6a'); } else rect(X + 10, y + 3, 2, 2, '#7a7084'); }));
+  const note = T.note || (live ? D.again ? 'These numbers have been tried. Another number has to be turned first.' : K.log.length ? 'Green is right, red is wrong, and grey was not felt. "Right" counts how many numbers of a try are right.' : `${m.name} feels whether a number is right about ${Thief.chanceOf(m)} times in 100.` : K.left ? '' : 'It can still be broken open.');
   wrap(note, 262).slice(0, 3).forEach((l, i) => text(16, 139 + i * 11, l, T.note ? '#ffc0b0' : DIM));
   if (m && K.trap && live) mid(W / 2, 164, 'There is a needle in this lock. It strikes if the lock jams or is broken.', '#ff9a7a');
   const sure = live && D.sure, cost = chest ? 'half of the gold and every potion inside' : `${Thief.bruise(S)} hit points`;
   if (sure) mid(W / 2, 176, `Break it open, and lose ${cost}?`, OR); else mid(W / 2, 176, chest ? 'Breaking it open always works, but half of the gold and every potion inside is lost.' : `Breaking it open always works, but costs whoever does it ${Thief.bruise(S)} hit points.`, DIM);
-  const L = [...(live ? [[keyed('Try these numbers'), () => tryIt(G)]] : []), [by('X', sure ? 'Yes, break it' : 'Break it open'), () => forceIt(G)], [by('Esc', 'Leave it'), () => close(G)]], w = 140, x1 = (W - L.length * (w + 8) + 8) / 2;
-  L.forEach(([s, f], i) => wideButton(x1 + i * (w + 8), 194, w, s, f)); drawParty(G);
+  const w = live ? 108 : 140, L = [...(live ? [[keyed('Try these numbers'), () => tryIt(G), 140], [by('L', `Let ${short(m.name, 56)} try`), () => letTry(G), w]] : []), [by('X', sure ? 'Yes, break it' : 'Break it open'), () => forceIt(G), w], [by('Esc', 'Leave it'), () => close(G), live ? 86 : w]];
+  let x1 = (W - L.reduce((n, q) => n + q[2] + 8, -8)) / 2; for (const [s, f, w] of L) { wideButton(x1, 194, w, s, f); x1 += w + 8; } drawParty(G);
 }
 
 const TURN = { ArrowUp: 1, w: 1, W: 1, ArrowDown: -1, s: -1, S: -1 }, STEP = { ArrowRight: 1, d: 1, D: 1, ArrowLeft: -1, a: -1, A: -1 };
 /** Keys on both screens. A key that is still held down from walking does nothing here. Returns true if the key was used. */
 export function foundKey(G, e) {
-  const S = G.S, lock = S.stage === 'lock', go = uses(e), esc = e.key === 'Escape', x = lock && /^x$/i.test(e.key), dial = lock && canPick(S) && (TURN[e.key] || STEP[e.key] || (+e.key >= 1 && +e.key <= TOP));
+  const S = G.S, lock = S.stage === 'lock', go = uses(e), esc = e.key === 'Escape', x = lock && /^x$/i.test(e.key), let_ = lock && canPick(S) && /^l$/i.test(e.key), dial = lock && canPick(S) && (TURN[e.key] || STEP[e.key] || (+e.key >= 1 && +e.key <= TOP));
   if (isRolling(G)) { if (!go && !(+e.key > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
-  if (!go && !esc && !x && !dial) return false; if (e.repeat) return true;
+  if (!go && !esc && !x && !let_ && !dial) return false; if (e.repeat) return true;
   if (S.stage === 'found' && goingOff(S.talk)) { skip(S.talk); return true; }
-  if (esc) close(G); else if (S.talk.said) { if (go) close(G); } else if (x) forceIt(G);
+  if (esc) close(G); else if (S.talk.said) { if (go) close(G); } else if (x) forceIt(G); else if (let_) letTry(G);
   else if (go) { const t = Thief.subject(S); if (lock) tryIt(G); else if (t.k === 'trap') disarm(G); else if (t.lock) toLock(G); else close(G); }
-  else { const D = dialsOf(G), n = D.set.length; if (TURN[e.key]) turn(G, D.at, TURN[e.key]); else { if (!STEP[e.key]) D.set[D.at] = +e.key; D.at = (D.at + (STEP[e.key] || 1) + n) % n; D.sure = false; SFX.tick(); } }
+  else { const D = dialsOf(G), n = D.set.length; if (TURN[e.key]) turn(G, D.at, TURN[e.key]); else { if (!STEP[e.key]) D.set[D.at] = +e.key; D.at = (D.at + (STEP[e.key] || 1) + n) % n; D.sure = D.again = false; SFX.tick(); } }
   return true;
 }

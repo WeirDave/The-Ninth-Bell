@@ -55,7 +55,7 @@ function blank() {
 /** The size of a square, and where the upper left corner of the level comes to lie. */
 export function fit(cells) {
   const X = cells.map(c => c.x), Y = cells.map(c => c.y), x0 = Math.min(...X), y0 = Math.min(...Y), cw = Math.max(...X) + 1 - x0, ch = Math.max(...Y) + 1 - y0;
-  const k = clamp(Math.floor(Math.min((SHEET.w - ASIDE - 24) / cw, (SHEET.h - 22) / ch)), 2, 6);
+  const k = clamp(Math.floor(Math.min((SHEET.w - ASIDE - 24) / cw, (SHEET.h - 22) / ch)), 2, 9);
   return { k, ox: Math.round(SHEET.x + ASIDE + (SHEET.w - ASIDE - cw * k) / 2 - x0 * k), oy: Math.round(SHEET.y + (SHEET.h - ch * k) / 2 - y0 * k) };
 }
 function draught(L, M, { k, ox, oy }) {

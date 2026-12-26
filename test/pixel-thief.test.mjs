@@ -194,7 +194,13 @@ test('the screens of a hidden door, with keys and with the pointer alone', () =>
   for (const mouse of [false, true]) {
     const a = hiding(['fighter', 'thief'], false); find(a.S, a.t); assert.match(draw(a.G), /A hidden door/); apart(); assert.ok(!key(a.G, ' ')); key(a.G, 'f', { repeat: true }); assert.equal(a.S.stage, 'found'); draw(a.G); if (mouse) ui.hot.find(b => b.w === 120).fn(); else key(a.G, 'f'); assert.equal(a.S.stage, 'walk');
     const b = hiding(['fighter', 'thief'], true, 5); find(b.S, b.t); assert.match(draw(b.G), /It is locked/); apart(); if (mouse) ui.hot.filter(q => q.w === 128)[0].fn(); else key(b.G, 'f'); assert.equal(b.S.stage, 'lock'); assert.match(draw(b.G), /A locked door/); apart(); assert.doesNotMatch(draw(b.G), /chest|gold/);
-    for (let i = 0; i < 2; i++) { assert.ok(!b.t.used, 'asked first'); if (mouse) { draw(b.G); ui.hot.filter(q => q.w === 140)[1].fn(); } else key(b.G, 'x'); if (!i) { assert.match(draw(b.G), /Yes, break it/); apart(); } } assert.ok(b.t.used); assert.match(draw(b.G), /breaks the door in/); apart(); key(b.G, 'f'); assert.equal(b.S.stage, 'walk');
+    for (let i = 0; i < 2; i++) { assert.ok(!b.t.used, 'asked first'); if (mouse) { draw(b.G); ui.hot.filter(q => q.w === 108)[1].fn(); } else key(b.G, 'x'); if (!i) { assert.match(draw(b.G), /Yes, break it/); apart(); } } assert.ok(b.t.used); assert.match(draw(b.G), /breaks the door in/); apart(); key(b.G, 'f'); assert.equal(b.S.stage, 'walk');
     const c = hiding(['fighter', 'thief'], true); find(c.S, c.t); draw(c.G); if (mouse) ui.hot.filter(q => q.w === 128)[1].fn(); else key(c.G, 'Escape'); assert.equal(c.S.stage, 'walk'); assert.ok(!c.t.used);
   }
+});
+
+test('the thief can be left to try alone, the same numbers are not tried twice, and every try tells how many numbers are right', () => {
+  const { S, G, t } = vault(['fighter', 'thief'], 3); Saga.meet(S, t.id, true); t.lock.code = [1, 1, 5, 6]; draw(G); assert.ok(key(G, 'f')); assert.equal(t.lock.log.length, 1); assert.deepEqual(t.lock.log[0].guess, [1, 1, 1, 1]);
+  assert.match(draw(G), /^2/m); apart(); assert.ok(key(G, 'f')); assert.equal(t.lock.log.length, 1, 'nothing is wasted'); assert.match(draw(G).replace(/#\w+\n/g, ' '), /have been tried/); apart();
+  assert.ok(key(G, 'l')); assert.equal(t.lock.log.length, 2); assert.notDeepEqual(t.lock.log[1].guess, [1, 1, 1, 1]); for (let i = 0; i < 20 && S.stage === 'lock' && !t.used && t.lock.left; i++) { draw(G); apart(); key(G, 'l'); } assert.ok(t.used || !t.lock.left);
 });

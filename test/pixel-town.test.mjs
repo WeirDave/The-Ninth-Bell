@@ -183,7 +183,7 @@ test('the chapel says when there is not enough gold, and blesses before the firs
   const S = game('mage', 20), G = stageOf(S), says = s => words.some(q => q[2] === tw(s) + 1 && q[1] === 126 + 59 + 15), blessing = () => ui.hot.filter(b => b.x === 285 && b.y === 185);
   const look = () => { words.length = 0; openPlace('chapel'); frame(G, () => drawTown(G)); };
   look(); assert.ok(says('Not enough gold. You have 20.')); assert.equal(blessing().length, 0);
-  S.gold = 30; look(); assert.ok(says('Bless in the next fight.')); assert.equal(S.deepest, 0); blessing()[0].fn(); assert.equal(S.next.blessed, 1); assert.equal(S.gold, 0);
+  S.gold = 30; look(); assert.ok(says('+10% to hit for three rounds.')); assert.equal(S.deepest, 0); blessing()[0].fn(); assert.equal(S.next.blessed, 1); assert.equal(S.gold, 0);
   look(); assert.ok(says('Blessed already.')); openPlace();
 });
 

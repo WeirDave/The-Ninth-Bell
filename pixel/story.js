@@ -351,7 +351,7 @@ export const TALK = {
         { n: 'Who would take the tongues out of eight bells?', to: 'loud', if: { flag: 'prior', not: 'corvane' } },
         { n: 'What do the dead want from us?', to: 'want', if: { not: 'corvane' } },
         { n: 'How can we learn the child\'s name?', to: 'how', if: { flag: 'corvane', not: 'name' } },
-        { n: 'Pay 30 gold for a lesson in magic.', need: { gold: 30 }, if: { cls: 'mage', not: 'lesson' }, ok: { say: `She wipes the blackboard and makes everybody say the hard words again, slowly, until nobody mumbles. It takes an hour. Every spell can be cast one more time in the next fight.`, fx: { gold: -30, casts: 1, flag: 'lesson' } } },
+        { n: 'Pay 30 gold for a lesson: one more cast of every spell.', need: { gold: 30 }, if: { cls: 'mage', not: 'lesson' }, ok: { say: `She wipes the blackboard and makes everybody say the hard words again, slowly, until nobody mumbles. It takes an hour. Every spell can be cast one more time in the next fight.`, fx: { gold: -30, casts: 1, flag: 'lesson' } } },
         { n: 'Good evening, Perpetua.', to: null, later: 1 }] },
     rec: { t: `There was a bell foundry on that hill before there was an abbey. The master was one Halvard Morrow. One winter a girl went through the ice at the river gate. The clerk did not trouble to ask who she was. He wrote, "Girl, about nine. Number 41." A year later the abbey was built, in a great hurry.`,
       o: [{ n: 'Whose child was she?', to: 'whose', if: { not: 'corvane' } }, { n: 'We will keep our eyes open.', to: 'a' }] },

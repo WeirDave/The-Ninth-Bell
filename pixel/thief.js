@@ -53,7 +53,7 @@ function empty(S, t, forced) {
   const L = [`${g} gold pieces`, p && (p > 1 ? p + ' healing potions' : 'a healing potion')].filter(Boolean), k = S.party.some(m => m.finds.includes(t.find)) || S.bag.includes(t.find) ? null : t.find;
   // What came out is kept for the picture of the open chest.
   t.got = { gold: g, potions: p }; if (!k) return L.join(' and ');
-  const m = give(S, k); t.got.find = k; t.got.pic = picOf(k, m); return `${[...L, GEAR[k].n].join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${m ? `${m.name} puts on what was found` : 'What was found goes into the bag'}`;
+  const m = give(S, k); t.got.find = k; t.got.pic = picOf(k, m); return `${[...L, GEAR[k].n].join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${m ? `${m.name} ${GEAR[k].slot ? 'takes up' : 'puts on'} what was found` : 'What was found goes into the bag'}`;
 }
 /** Tries these numbers on the lock. */
 export function pick(S, guess) {

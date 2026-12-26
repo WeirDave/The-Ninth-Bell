@@ -156,7 +156,7 @@ const ROLL = 900, STEP = 380;
 /** Everything that a level brought, as { n, a, b, d }: what it is, before, after, and a few words. */
 export function brought(m, q) {
   const { from, to } = q, L = [], levels = to.level - from.level, hd = CLASSES[m.cls].hd, dice = m.rolls.slice(from.level, to.level);
-  L.push({ n: 'Hit points', a: from.max, b: to.max, dice, d: `${dice.length > 2 ? `Hit dice: ${dice.reduce((a, b) => a + b, 0)} on ${dice.length}d${hd}` : `${dice.length > 1 ? 'Hit dice' : 'Hit die'}: ${dice.join(' and ')} on a d${hd}`}. Half counts, +1${m.ab.con >= 17 ? ', Constitution +1' : ''}.` });
+  L.push({ n: 'Hit points', a: from.max, b: to.max, dice, d: `${levels > 1 ? '' : `+${to.max - from.max}. `}${dice.length > 2 ? `Hit dice: ${dice.reduce((a, b) => a + b, 0)} on ${dice.length}d${hd}` : `${dice.length > 1 ? 'Hit dice' : 'Hit die'}: ${dice.join(' and ')} on a d${hd}`}. Half counts, +1${m.ab.con >= 17 ? ', Constitution +1' : ''}.` });
   if (to.thac0 !== from.thac0) L.push({ n: 'THAC0', a: from.thac0, b: to.thac0, d: `Hits ${5 * (from.thac0 - to.thac0)}% more often.` });
   if (to.sv !== from.sv) L.push({ n: 'Saves', a: from.sv + '%', b: to.sv + '%', d: 'Escapes spells and blasts more often.' });
   if (isA(m, 'thief')) L.push({ n: 'Thieving', d: 'Finds more traps and doors, and feels more in a lock.' });
@@ -165,6 +165,14 @@ export function brought(m, q) {
   if (open.length) { const K = open.flatMap(q => q[1]), all = `${K.map(k => ABIL[k].n).join(', ')}.`; L.push({ n: open.map(([q, l]) => plural(l.length, q === 'sp' ? 'new spell' : 'new prayer')).join(', '), d: tw(all) <= 270 ? all : 'To be chosen after a rest.' }); }
   if (levels) L.push({ n: plural(levels, 'talent point'), d: 'Something new to learn.', get: 1 });
   if (to.raise > from.raise) L.push({ n: plural(to.raise - from.raise, 'ability point'), d: 'Raises Strength, Charisma or any other score by 1.', get: 1 }); return L;
+}
+/** The next level that brings more than hit points and a talent point, and what: [level, words], or null. */
+export function ahead(m) {
+  for (let l = m.level + 1; l <= TOP_LEVEL; l++) {
+    const a = Saga.full({ ...m, level: l - 1, rolls: m.rolls }), b = Saga.full({ ...m, level: l, rolls: m.rolls }), L = [b.thac0 < a.thac0 && 'better aim', b.sv > a.sv && 'better saves', l % RAISE_EVERY === 0 && 'a raised score',
+      isA(m, 'mage') && SPELLBOOK.some(k => opensAt(k) === l) && 'new spells', isA(m, 'cleric') && PRAYERBOOK.some(k => opensAt(k) === l) && 'new prayers'].filter(Boolean);
+    if (L.length) return [l, L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L.at(-1)}` : L[0]];
+  } return null;
 }
 function next(G) { began = null; G.act(Saga.seen); }
 /** Straight to the choices, with the person who has them. What they gained counts as seen. */
@@ -185,6 +193,7 @@ export function drawRise(G) {
     panel(184, y, 288, gap - 2, o.get ? GOLD : '#5c4a46', o.get ? '#3a2438' : '#1a1524'); text(192, y + (gap < 24 ? 1 : 3), o.n, o.get ? GOLD : OR); text(192, y + (gap < 24 ? 10 : 12), o.d === undefined || (!i && t < ROLL) ? '' : o.d, DIM);
     if (o.a !== undefined && (i || t >= ROLL)) { const s = String(o.b), x = 464 - tw(s), z = y + (gap < 24 ? 1 : 4); text(x, z, s, GREEN); text(x - 14, z, '>', DIM); right(x - 18, z, String(o.a), DIM); }
   });
+  const more = L.length < 6 && t > ROLL + L.length * STEP && ahead(m); if (more) wrap(`Level ${more[0]} brings ${more[1]}.`, 276).forEach((l, i) => text(192, 60 + L.length * gap + i * 10, l, DIM));
   if (die) drawDie(X + 48, 78, 17, roll, max(0, 1 - t / ROLL) ** 2, '#8a3444', die);
   const y = 205, live = t > 250; if (waits(m)) { wideButton(184, y, 150, keyed('Choose now'), () => choose(G), live, 20); wideButton(342, y, 130, others ? 'Later, next person' : 'Later', () => { SFX.tick(); next(G); }, live, 20); }
   else wideButton(253, y, 150, keyed(others ? 'Next person' : 'Go on'), () => { SFX.tick(); next(G); }, live, 20);

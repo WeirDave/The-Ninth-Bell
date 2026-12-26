@@ -1,0 +1,29 @@
+// The notice board, the people who walk by, the numbers of a lock, and what the next level brings.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { SEED, game } from './sim/games.mjs';
+const words = [], over = [];
+const context = c => new Proxy({ canvas: c }, {
+  get: (o, k) => k in o ? o[k] : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'drawImage' ? (s, x, y, w) => {
+    if (c.main && s.height === 18) { words.push([x, y, w]); if (x < 0 || x + w > 481) over.push([x, y, w]); } } : () => {},
+  set: (o, k, v) => { o[k] = v; return true; },
+});
+const canvasLike = main => { const c = { main, width: 0, height: 0, addEventListener() {}, style: {} }, q = context(c); c.getContext = () => q; return c; };
+const main = canvasLike(true);
+globalThis.document = { getElementById: () => main, createElement: () => canvasLike(false) }; globalThis.matchMedia = () => ({ matches: false });
+globalThis.ImageData = class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
+const { ui, texts, wrap, tw } = await import('../pixel/draw.js'), { NOTICES, noticesFor, remark } = await import('../pixel/notices.js'), { drawTown, openPlace, inPlace, townKey } = await import('../pixel/town.js'), Shop = await import('../pixel/market.js'), { ahead } = await import('../pixel/growth.js');
+
+const FLAGS = [{}, { prior: 1 }, { prior: 1, corvane: 1 }, { prior: 1, corvane: 1, founder: 1 }];
+const town = classes => { const S = game(SEED, classes); S.stage = 'town'; Shop.settle(S); S.visit = S.made; const G = { S, act: f => f(S) !== false, menu() {}, party() {}, character() {}, talk() {} }; return { S, G, draw: () => { ui.now += 100; ui.hot = []; words.length = over.length = 0; texts.clear(); drawTown(G); assert.deepEqual(over, []); return [...texts.keys()].join('\n'); } }; };
+
+test('the board always has four notices, each fits on its paper, and they follow the story', () => {
+  for (const q of NOTICES) { assert.ok(wrap(q.t, 200).length <= 5, q.t); assert.ok(tw(q.n) < 200); }
+  const seen = new Set(); for (const [i, flags] of FLAGS.entries()) for (const deepest of [0, 2, 3, 5, 6]) { if (deepest < i * 2) continue; for (let visit = 0; visit < 6; visit++) { const L = noticesFor({ flags, deepest, visit: visit * 8 }); assert.equal(new Set(L).size, 4, `${i} ${deepest}`); L.forEach(q => seen.add(q)); } }
+  assert.equal(seen.size, NOTICES.length, 'every notice hangs there at some time');
+  const { G, draw } = town(['fighter', 'mage']); openPlace(); draw(); ui.hot.findLast(b => b.tipKey?.place === 'board').fn(); assert.equal(inPlace(), 'board'); assert.match(draw(), /By order of the reeve/); assert.ok(townKey(G, { key: 'Escape' })); assert.equal(inPlace(), null);
+});
+test('whoever walks by has something to say, and it fits on the screen', () => {
+  for (const who of ['villager', 'watchman']) for (const flags of FLAGS) for (let i = 0; i < 9; i++) assert.ok(tw(remark({ flags, deepest: 6, party: [{ hp: 0 }] }, who, i)) < 440);
+  const { draw } = town(['fighter']); openPlace(); draw(); const b = ui.hot.find(q => q.tipKey?.walker !== undefined); assert.ok(b); const n = words.length; b.fn(); draw(); assert.ok(words.length > n);
+});
+test('F in the shop does what the first button about the chosen thing does', () => { const { S, G, draw } = town(['fighter']); S.gold = 200; openPlace('shop'); draw(); const n = S.potions; assert.ok(townKey(G, { key: 'f' })); assert.equal(S.potions, n + 1); openPlace(); });
+test('the screen of a new level says what a later one brings', () => { const [m] = game(SEED, ['mage']).party; m.level = 1; const [l, s] = ahead(m); assert.equal(l, 3); assert.match(s, /new spells/); m.level = 8; assert.equal(ahead(m), null); });

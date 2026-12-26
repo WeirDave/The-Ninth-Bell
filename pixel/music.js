@@ -1,5 +1,5 @@
 // The music: six tunes, written out below and played on the spot by four voices, as on an old console. There are no recordings.
-import { sound, audio } from './sound.js';
+import { sound, audio, outlet } from './sound.js';
 
 /**
  * A tune is sections of bars, played in the order that `order` gives, and then again from the start. A bar is its chord, a colon, and one entry
@@ -131,7 +131,7 @@ export function updateMusic(want, level) {
   const A = audio(); if (!A) return; const v = sound.mute ? 0 : GAIN[level] ?? GAIN[1];
   if (!want || !v) { silence(A); return; }
   const [k, up] = want, T = TUNES[k], L = scores[k] ||= score(T), bar = T.bass.length;
-  if (on !== k) { silence(A); waves ||= [pulse(A, .25), pulse(A, .125)]; bus = A.createGain(); bus.gain.value = v; bus.connect(A.destination); bus.v = v; on = k; next = A.currentTime + .25; place[k] = Math.floor((place[k] || 0) / bar) * bar % L.length; }
+  if (on !== k) { silence(A); waves ||= [pulse(A, .25), pulse(A, .125)]; bus = A.createGain(); bus.gain.value = v; bus.connect(outlet(A)); bus.v = v; on = k; next = A.currentTime + .25; place[k] = Math.floor((place[k] || 0) / bar) * bar % L.length; }
   if (bus.v !== v) { bus.v = v; bus.gain.setTargetAtTime(v, A.currentTime, .03); }
   if (next < A.currentTime) next = A.currentTime + .05;
   while (next < A.currentTime + AHEAD) { for (const q of L[place[k]]) play(A, T, q, next, up); next += T.step; place[k] = (place[k] + 1) % L.length; }
