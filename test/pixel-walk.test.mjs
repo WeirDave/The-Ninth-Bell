@@ -141,3 +141,24 @@ test('every generated level can be drawn, from every room, without a hole in the
     }
   }
 });
+
+test('the bell tolls about every 24 seconds, and tells how near it is and on which side', () => {
+  K.enterWalk(small(), { x: 20.5, y: 14.5, a: 0 }); const heard = []; let ms = 0;
+  for (; ms < 120000; ms += 50) K.updateWalk(50, { toll: (near, side) => heard.push([ms, near, side]) });
+  assert.equal(heard.length, 5); assert.ok(heard[1][0] - heard[0][0] > 23000); const far = heard[0][1];
+  K.enterWalk(small(), { x: 9.5, y: 14.5, a: 0 }); let near = 0; for (let i = 0; i < 600; i++) K.updateWalk(50, { toll: n => { near = n; } });
+  assert.ok(near > far && far > 0, `${near} ${far}`);
+});
+
+test('a toll nearby is louder and brighter than a distant one, and comes from the side of the bell', async () => {
+  const made = [], node = kind => { const p = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
+    const n = { kind, gain: p(), frequency: p(), pan: p(), connect: m => m, start() {}, stop() {} }; made.push(n); return n; };
+  const old = globalThis.AudioContext; globalThis.AudioContext = class { currentTime = 0; destination = {}; resume() {}
+    createGain() { return node('gain'); } createOscillator() { return node('osc'); } createBiquadFilter() { return node('filter'); } createStereoPanner() { return node('pan'); } };
+  try {
+    const { SFX, wake, sound } = await import('../pixel/sound.js'); wake();
+    const hear = (...a) => { made.length = 0; SFX.toll(...a); return { v: made.find(n => n.kind === 'gain')?.gain.value, f: made.find(n => n.kind === 'filter')?.frequency.value, p: made.find(n => n.kind === 'pan')?.pan.value }; };
+    const a = hear(.1, -1), b = hear(1, 1); assert.ok(b.v > a.v * 3 && b.f > a.f * 3 && a.p < 0 && b.p > 0, JSON.stringify([a, b]));
+    sound.mute = true; hear(1); assert.equal(made.length, 0); sound.mute = false;
+  } finally { globalThis.AudioContext = old; }
+});

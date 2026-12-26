@@ -1213,10 +1213,10 @@ export function drawWalk() {
     }
   }
 }
-/** Every few seconds the bell is felt: a violet light swells at the edge of the picture on the side where the way to it lies. */
-const TOLL = 6500; let edge = null;
+/** Each time the bell tolls it is felt: a violet light swells at the edge of the picture on the side where the way to it lies. */
+const TOLL = 24000, GLOW = 3000; let edge = null;
 function toll() {
-  const n = bellNear(); if (!n) return; const t = clock % TOLL / 1500; if (t > 1) return; const k = Math.sin(t * Math.PI) * (.12 + .4 * n), s = bellSide();
+  const n = bellNear(); if (!n) return; const t = clock % TOLL / GLOW; if (t > 1) return; const k = Math.sin(t * Math.PI) * (.12 + .4 * n), s = bellSide();
   if (!edge) {
     edge = canvas(110, VH); const q = edge.getContext('2d'); q.fillStyle = '#a060f0';
     for (let y = 0; y < VH; y++) for (let x = 0; x < 110;

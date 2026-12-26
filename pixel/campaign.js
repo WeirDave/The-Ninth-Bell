@@ -31,12 +31,12 @@ const say = s => { if (s) toast = { L: wrap(s, 330).slice(0, 3), t: ui.now }; };
 function walkOn(G, dt) {
   const S = G.S; if (tree.open || sheet.id) return;
   updateWalk(dt * 1000, {
-    room: (r, door) => { const i = Math.max(0, r.doors.findIndex(d => d === door || (d.x === door?.x && d.y === door?.y))); SFX.bell(); G.act(q => { q.pos = walkPos(); Saga.meetRoom(q, r.id, i); }); },
+    room: (r, door) => { const i = Math.max(0, r.doors.findIndex(d => d === door || (d.x === door?.x && d.y === door?.y))); SFX.meet(); G.act(q => { q.pos = walkPos(); Saga.meetRoom(q, r.id, i); }); },
     thing: t => {
       const was = S.depth; if (t.used && !['up', 'down'].includes(t.k)) return; if (t.k === 'down' && S.depth === Saga.DEEPEST) return;
       if (G.act(q => { q.pos = walkPos(); return Saga.meet(q, t.id); }) === false) return; (t.k === 'trap' ? SFX.die : t.k === 'chest' ? SFX.heal : SFX.tick)(); if (S.stage === 'walk' && S.depth !== was) G.halls();
     },
-    step: () => SFX.step(), door: () => SFX.tick(), toll: near => SFX.bell(near),
+    step: () => SFX.step(), door: () => SFX.tick(), toll: (near, side) => SFX.toll(near, side),
   });
 }
 function drawHalls(G) {
@@ -56,7 +56,7 @@ let warned = '';
 /** The first click names whoever is short and shows their spells. The next one goes in without. */
 function begin(G, M) {
   const L = lacking(M), k = stateOf(G.S, L); if (L.length && warned !== k) { warned = k; whose = L[0].id; SFX.no(); return; }
-  SFX.bell(); G.fight();
+  SFX.meet(); G.fight();
 }
 function drawPrep(G) {
   const { S, m, M } = mages(G), r = Saga.roomOf(S), depth = Math.max(0, S.depth - 1) + (S.next.dread ? 1 : 0), tip = ui.tip; wash();

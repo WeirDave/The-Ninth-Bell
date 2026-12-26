@@ -2,5 +2,22 @@
 let AC = null; export const sound = { mute: false }; export const wake = () => { try { AC ||= new AudioContext(); AC.resume(); } catch { /* no sound */ } };
 function tone(f, t, o = {}) { if (!AC || sound.mute) return; const n = AC.currentTime + (o.at || 0), v = AC.createGain(); v.gain.setValueAtTime(o.v || .12, n); v.gain.exponentialRampToValueAtTime(.0005, n + t); v.connect(AC.destination); const s = AC.createOscillator(); s.type = o.w || 'square'; s.frequency.setValueAtTime(f, n); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, n + t); s.connect(v); s.start(n); s.stop(n + t); }
 let hiss = null; function noise(t, f, v = .2, to) { if (!AC || sound.mute) return; if (!hiss) { hiss = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const n = AC.currentTime, s = AC.createBufferSource(), q = AC.createBiquadFilter(), a = AC.createGain(); s.buffer = hiss; q.type = 'lowpass'; q.frequency.setValueAtTime(f, n); if (to) q.frequency.exponentialRampToValueAtTime(to, n + t); a.gain.setValueAtTime(v, n); a.gain.exponentialRampToValueAtTime(.0005, n + t); s.connect(q).connect(a).connect(AC.destination); s.start(n); s.stop(n + t); }
-export const SFX = { step: () => noise(.05, 700, .06), hit: () => { noise(.12, 1800, .25, 200); tone(170, .12, { to: 60 }); }, miss: () => noise(.12, 3000, .07, 600), fire: () => noise(.5, 1400, .22, 120), boom: () => { noise(.8, 1600, .45, 60); tone(110, .5, { to: 30, w: 'triangle', v: .4 }); }, zap: () => { tone(1800, .22, { to: 120, w: 'sawtooth' }); noise(.25, 6000, .2, 400); }, heal: () => { for (let i = 0; i < 4; i++) tone([523, 659, 784, 1046][i], .22, { at: i * .06, w: 'triangle', v: .1 }); }, magic: () => { tone(420, .25, { to: 900, w: 'triangle' }); }, bell: () => { for (const [f, v] of [[98, .3], [196, .16], [247, .1], [392, .06]]) tone(f, 2.4, { w: 'sine', v }); }, die: () => tone(240, .4, { to: 50, w: 'sawtooth', v: .1 }), tick: () => tone(660, .03, { v: .04 }), no: () => tone(140, .09, { v: .07 }) };
+/**
+ * The parts of a church bell, as [times the pitch, loudness, share of the ring]. The third is a minor one and the upper parts are not whole
+ * multiples: that is what tells a bell from an organ or a gong. The low hum rings longest.
+ */
+const BELL = [[.5, .5, 1], [1, .6, .75], [1.19, .55, .6], [1.5, .2, .45], [2, .7, .4], [2.52, .25, .25], [3.01, .25, .2], [4.1, .2, .12], [5.4, .12, .07]];
+/** `near` runs from 0 to 1. Far away it is quiet and dull, because stone swallows the high parts first. `side` is -1 left to 1 right. */
+function toll(near = 1, side = 0) {
+  if (!AC || sound.mute) return; const n = AC.currentTime, end = AC.createGain(), dull = AC.createBiquadFilter(), pan = AC.createStereoPanner(), ring = 5 + near * 2;
+  end.gain.value = .035 + .165 * near; dull.type = 'lowpass'; dull.frequency.value = 450 + 4500 * near; pan.pan.value = side * .6;
+  end.connect(dull).connect(pan).connect(AC.destination);
+  // Each part is a pair slightly apart, which makes the slow throb of a heavy bell.
+  for (const [r, v, d] of BELL) for (const off of [-.35, .35]) {
+    const s = AC.createOscillator(), a = AC.createGain(), t = ring * d; s.type = 'sine'; s.frequency.value = 140 * r + off;
+    a.gain.setValueAtTime(.0001, n); a.gain.linearRampToValueAtTime(v / 2, n + .006); a.gain.exponentialRampToValueAtTime(.0005, n + t);
+    s.connect(a).connect(end); s.start(n); s.stop(n + t);
+  }
+}
+export const SFX = { toll, meet: () => { noise(.4, 600, .25, 80); tone(95, .5, { to: 45, w: 'triangle', v: .3 }); },  step: () => noise(.05, 700, .06), hit: () => { noise(.12, 1800, .25, 200); tone(170, .12, { to: 60 }); }, miss: () => noise(.12, 3000, .07, 600), fire: () => noise(.5, 1400, .22, 120), boom: () => { noise(.8, 1600, .45, 60); tone(110, .5, { to: 30, w: 'triangle', v: .4 }); }, zap: () => { tone(1800, .22, { to: 120, w: 'sawtooth' }); noise(.25, 6000, .2, 400); }, heal: () => { for (let i = 0; i < 4; i++) tone([523, 659, 784, 1046][i], .22, { at: i * .06, w: 'triangle', v: .1 }); }, magic: () => { tone(420, .25, { to: 900, w: 'triangle' }); }, bell: () => { for (const [f, v] of [[98, .3], [196, .16], [247, .1], [392, .06]]) tone(f, 2.4, { w: 'sine', v }); }, die: () => tone(240, .4, { to: 50, w: 'sawtooth', v: .1 }), tick: () => tone(660, .03, { v: .04 }), no: () => tone(140, .09, { v: .07 }) };
 
