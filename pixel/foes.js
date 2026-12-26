@@ -56,7 +56,7 @@ export const COST = {
 /** Advice for the screen before a fight: two lines of 416 pixels at most. */
 export const ABOUT = {
   skel: 'Weak alone. Dangerous in numbers.',
-  archer: 'Shoots from high ground, and dies easily up close.',
+  archer: 'Shoots from a distance, and dies easily up close.',
   guard: 'Well armoured. Push it, burn it, or use spells it must save against.',
   ghoul: 'Fast, and its touch paralyses.',
   sworn: 'Alive, so Sleep works on it, and Turn Undead does not.',
@@ -70,7 +70,7 @@ export const ABOUT = {
   cinder: 'Fire cannot hurt it, and it bursts when it dies. Shoot it while it stands among its friends.',
   stoker: 'Its embers set the floor alight under whoever they hit. Keep away from oil, grease and webs. It is alive: Sleep works.',
   miner: 'Its cold grip halves the next move of whoever it hits. Do not be held where something is about to burst.',
-  iron: 'Armour and fire are nothing to it, and its blows push. It is slow: keep away, and keep off ledges.',
+  iron: 'Armour and fire are nothing to it, and its blows push. It is slow: keep away from it.',
   slag: 'Fireproof. When it breaks, two Cinders climb out of it. Break it from a distance.',
   prior: 'Strikes twice a turn, and marks a piece of floor that bursts a turn later. Do not stand there.',
   corvane: 'His frost slows, his bell calls the dead, and the line he marks on the floor bursts a turn later. Do not queue up.',

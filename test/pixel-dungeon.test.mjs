@@ -166,18 +166,23 @@ function standing(floor, door, pack, P) {
   assert.equal(floor.h[P.door[1]][P.door[0]], 0);
 }
 
-test('at every door of every room there is space for the party and for eleven enemies, and bowmen go up', () => {
-  let high = 0, low = 0; each((L, { seed, d }) => {
+test('at every door of every room there is space for the party and for eleven enemies', () => {
+  each((L, { seed, d }) => {
   const r = rng(seed + d), eleven = ['skel', 'archer', 'guard', 'skel', 'skel', 'archer', 'ghoul', 'sworn', 'skel', 'guard', 'skel'];
   for (const R of L.rooms) for (const q of R.doors) for (const pack of [R.pack, eleven]) {
     const P = place(R.floor, q, pack, r, R.doors); standing(R.floor, q, pack, P);
-    if (pack !== eleven) continue; const up = p => R.floor.h[p[1]][p[0]] === 16, [bow, blade] = [P.lairs[1], P.lairs[0]];
-    if (up(bow)) high++; else { low++; assert.ok(!up(blade), 'high ground is left to the bowmen'); }
   }
   const R = L.rooms[0];
   const [p, q] = [R.doors[0], doorIn(R, R.doors[0])].map(door => place(R.floor, door, R.pack, rng(3)));
   assert.deepEqual(p, q, 'a door of the level and the same place in room coordinates mean the same');
-  }); assert.ok(high > low * 3, `${high} high, ${low} low`); });
+  }); });
+
+test('the floor of every room is flat, and the bell is not right beside a door', () => each(L => {
+  for (const R of L.rooms) {
+    assert.ok(R.floor.h.flat().every(h => h === 0), R.floor.plan);
+    if (R.floor.bell) for (const d of R.doors) assert.ok(Math.hypot(d.at[0] - R.floor.bell.x, d.at[1] - R.floor.bell.y) >= 3, R.floor.plan);
+  }
+}));
 
 test('a room can be laid for any one door in any area, and for doors on all four sides', () => {
   const r = rng(base);
@@ -187,7 +192,7 @@ test('a room can be laid for any one door in any area, and for doors on all four
   const pack = ['skel', 'archer', 'ghoul', 'skel', 'skel'];
 ;
   for (const area of ['undercroft', 'ossuary', 'foundry']) for (const goal of ['seal', 'slay', 'prior']) for (const door of doors) {
-    const f = layRoom(r, { area, goal, doors: [door] }); assert.ok(f.h.flat().every(h => [0, 8, 16].includes(h)));
+    const f = layRoom(r, { area, goal, doors: [door] }); assert.ok(f.h.flat().every(h => h === 0));
     standing(f, door, pack, place(f, door, pack, r));
   }
   for (let i = 0; i < 200; i++) {

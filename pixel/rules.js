@@ -8,7 +8,7 @@ export const GW = 11, GH = 10;
 export const ABIL = {
   // Brannoc
   sword: { n: 'Long Sword', t: 'enemy', melee: 1, d: 'Strike an enemy beside you for {dmg}.' },
-  bash: { n: 'Shield Bash', t: 'enemy', melee: 1, cd: 2, d: 'Knock an enemy back two squares: into fire, a wall, or off a ledge.' },
+  bash: { n: 'Shield Bash', t: 'enemy', melee: 1, cd: 2, d: 'Knock an enemy back two squares: into fire, or against a wall.' },
   challenge: { n: 'Challenge', t: 'self', cd: 3, d: 'Enemies within five squares must go for {name}. They also hit less often.' },
   // Wren
   bow: { n: 'Short Bow', t: 'enemy', range: 9, d: 'Shoot for {dmg}. Cover makes the shot harder, height makes it easier.' },
@@ -143,6 +143,14 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inside = (x, y) => x >= 0 && y >= 0 && x < GW && y < GH;
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
+/**
+ * Whether rooms have platforms and steps. They are switched off because they made fights harder to read. The rules, the drawing and the walk still
+ * understand heights, so `true` brings them back to every room that is made from then on.
+ */
+export const RAISED = false;
+/** Takes the heights out of something saved before version 3.39.0: the floor of a room, or a fight. */
+export const flatten = o => { if (!RAISED && o?.h) o.h = o.h.map(r => r.map(() => 0)); };
+
 export class Fight {
   /** `goal` is 'seal' (strike the bell three times, and nobody left standing), 'slay' (nobody left standing) or 'prior' (he must fall). `plus` holds the smith's work: { brannoc: { w: 1, a: 2 } }. */
   constructor({ seed = 1, depth = 0, pack = null, goal = 'seal', spells = DEFAULT_SPELLS, gear = [], plus = {}, hp = {}, potions = 0, blessed = 0, casts = 0, talents = [], room = null, party = null, risen = 'skel', grow = 1 } = {}) {
@@ -190,10 +198,10 @@ export class Fight {
   /** One attempt at a room. Returns false if somebody would be shut in. */
   lay() {
     const pick = a => a[this.int(a.length)], W = 3 + this.int(2), v = this.int(3), D = this.dais = v === 0 ? [GW - W, 0, GW - 1, 2] : v === 1 ? [0, 0, W - 1, 2] : [0, GH - W, 2, GH - 1];
-    this.h = Array.from({ length: GH }, (_, y) => Array.from({ length: GW }, (_, x) => x >= D[0] && x <= D[2] && y >= D[1] && y <= D[3] ? 16 : 0)); this.props = {}; this.surf = {};
-    const cx = [D[0] - 1, D[2] + 1].filter(x => x >= 0 && x < GW), cy = [D[1] - 1, D[3] + 1].filter(y => y >= 0 && y < GH), steps = [[pick(cx), D[1] + this.int(D[3] - D[1] + 1)], [D[0] + this.int(D[2] - D[0] + 1), pick(cy)]]; for (const [x, y] of steps) this.h[y][x] = 8;
-    const corner = v === 0 ? [0, GH - 1] : v === 1 ? [GW - 1, GH - 1] : [GW - 1, 0], used = new Set(steps.map(String)), near = (x, y) => Math.hypot(x - corner[0], y - corner[1]);
-    // The bell stands in the middle of the platform.
+    this.h = Array.from({ length: GH }, (_, y) => Array.from({ length: GW }, (_, x) => x >= D[0] && x <= D[2] && RAISED && y >= D[1] && y <= D[3] ? 16 : 0)); this.props = {}; this.surf = {};
+    const cx = [D[0] - 1, D[2] + 1].filter(x => x >= 0 && x < GW), cy = [D[1] - 1, D[3] + 1].filter(y => y >= 0 && y < GH), steps = [[pick(cx), D[1] + this.int(D[3] - D[1] + 1)], [D[0] + this.int(D[2] - D[0] + 1), pick(cy)]]; if (RAISED) for (const [x, y] of steps) this.h[y][x] = 8;
+    const corner = v === 0 ? [0, GH - 1] : v === 1 ? [GW - 1, GH - 1] : [GW - 1, 0], used = new Set(RAISED ? steps.map(String) : []), near = (x, y) => Math.hypot(x - corner[0], y - corner[1]);
+    // The bell stands in the middle of the platform, or where it would be.
     const bell = this.bell = { x: (D[0] + D[2]) >> 1, y: (D[1] + D[3]) >> 1 }; this.props[[bell.x, bell.y]] = this.goal === 'slay' ? 'chest' : 'bell';
     const doors = []; for (let y = 1; y < GH - 1; y++) if (!this.h[y][0] && near(0, y) > 4) doors.push([0, y]); for (let x = 1; x < GW - 1; x++) if (!this.h[0][x] && near(x, 0) > 4) doors.push([x, 0]); if (!doors.length) return false; this.door = pick(doors); used.add(String(this.door));
     const free = (x, y, pad) => inside(x, y) && !this.h[y][x] && !this.props[[x, y]] && !used.has([x, y].join()) && near(x, y) > 1.6 && (!pad || !N8.some(([a, b]) => this.props[[x + a, y + b]] && !['bell', 'chest'].includes(this.props[[x + a, y + b]])));
@@ -204,7 +212,7 @@ export class Fight {
     const open = []; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (!this.props[[x, y]]) open.push([x, y]);
     const seen = new Set([open[0].join()]), q = [open[0]]; while (q.length) { const [x, y] = q.pop(); for (const [a, b] of N8.slice(0, 4)) { const k = [x + a, y + b]; if (inside(...k) && !this.props[k] && !seen.has(k.join()) && Math.abs(this.h[k[1]][k[0]] - this.h[y][x]) <= 8) { seen.add(k.join()); q.push(k); } } } if (seen.size !== open.length) return false;
     this.home = []; for (const p of open.filter(([x, y]) => !this.h[y][x]).sort((a, b) => near(...a) - near(...b))) if (this.home.length < 4 && this.home.every(q => cheb({ x: p[0], y: p[1] }, { x: q[0], y: q[1] }) > 1)) this.home.push(p); if (this.home.length < 4) return false; const homes = this.home.map(String); if (this.home.some(p => near(...p) > 4.5)) return false;
-    // Bowmen take the high ground. The rest wait across the middle of the room.
+    // Bowmen take the high ground, if there is any. The rest wait across the middle of the room.
     const lairs = open.filter(([x, y]) => near(x, y) > 5.2 && !homes.includes([x, y].join()) && [x, y].join() !== this.door.join()), mix = lairs.map(p => [this.r(), p]).sort((a, b) => a[0] - b[0]).map(p => p[1]); if (mix.length < this.pack.length) return false;
     this.lairs = this.pack.map(k => { const i = k === 'archer' ? mix.findIndex(([x, y]) => this.h[y][x] === 16) : mix.findIndex(([x, y]) => this.h[y][x] < 16); return mix.splice(i < 0 ? 0 : i, 1)[0]; }); return true;
   }
@@ -266,7 +274,7 @@ export class Fight {
     const t = this.at(x, y), swing = (q, k = 1) => { const [n, s, p] = this.dice(u, ab, q); return { id: q.id, lo: (n + p) * k, hi: (n * s + p) * k, ally: q.side === u.side }; };
     const burst = L => { F.tiles = L; for (const [i, j] of L) { const q = this.at(i, j); if (q && !q.down && !(q.side === u.side && this.knows(u, 'sculpt'))) F.hits.push({ id: q.id, p: 100 - this.save(q, u), lo: 5, hi: 30, avg: 17, ally: q.side === u.side }); } };
     if (A.t === 'self') { F.ok = true; if (ab === 'turn') for (const f of this.foes) if (f.undead && far(f, me) <= 4.3) F.hits.push({ id: f.id, p: f.turn }); if (ab === 'turn') F.tiles = this.area(me, 4.3); if (ab === 'challenge') F.tiles = this.area(me, 5.3); if (ab === 'whirl') { F.tiles = this.area(me, 1.5); for (const f of this.reachable(me)) F.hits.push({ ...swing(f), p: this.odds(u, f, ab, { from: me }).p }); if (!F.hits.length) { F.ok = false; F.why = 'Nobody within reach'; } } if (ab === 'miracle' && this.heroes.every(h => h.hp >= h.max)) { F.ok = false; F.why = 'Nobody is hurt'; } return F; }
-    if (A.t === 'seal') { if (this.props[[x, y]] !== 'bell') return no(''); if (this.goal !== 'seal') return no('The Prior holds it'); if (!this.seal) return no('The seal is broken'); if (cheb(me, c) > 1 || Math.abs(this.h[me.y][me.x] - 16) > 8) return no('Stand beside it'); F.ok = true; return F; }
+    if (A.t === 'seal') { if (this.props[[x, y]] !== 'bell') return no(''); if (this.goal !== 'seal') return no('The Prior holds it'); if (!this.seal) return no('The seal is broken'); if (cheb(me, c) > 1 || Math.abs(this.h[me.y][me.x] - this.h[y][x]) > 8) return no('Stand beside it'); F.ok = true; return F; }
     if (A.t === 'kick') {
       if (this.props[[x, y]] !== 'barrel') return no('Pick a barrel'); if (cheb(me, c) > 1 || Math.abs(this.h[me.y][me.x] - this.h[y][x]) > 8) return no('Stand beside it'); const K = this.rolling(u, me, c); if (!K) return no('No space to roll');
       Object.assign(F, { ok: true, roll: K.path, struck: K.struck?.id, fiery: K.fire, tiles: K.tiles });

@@ -1,6 +1,6 @@
 // The halls under the abbey: the plan of each level, the floor of each room, and who waits where. Plain data and no drawing.
 import * as Foes from './foes.js';
-import { GW, GH, GEAR, rng } from './rules.js';
+import { GW, GH, GEAR, RAISED, rng } from './rules.js';
 import { makeLock } from './locks.js';
 
 const N4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], N8 = [...N4, [1, 1], [1, -1], [-1, 1], [-1, -1]], SIDE = 'eswn';
@@ -46,7 +46,7 @@ const doorstep = d => d.at || [Math.max(0, Math.min(GW - 1, d.x)), Math.max(0, M
 export const doorIn = (room, door) => ({ x: door.x - room.x, y: door.y - room.y, side: door.side });
 
 /**
- * Each room plan raises the floor and stands the large things in it. It is drawn once, facing one way, and mirrored by chance.
+ * Each room plan stands the large things in a room, and raises its floor where RAISED allows it. It is drawn once, facing one way, and mirrored by chance.
  * `c.up` raises squares, `c.put` stands something on a free square (never in a doorway), `c.long` lays a tomb. It returns the square of the bell.
  */
 const ROOMS = {
@@ -179,6 +179,7 @@ function sketch(r, plan, { area, goal, doors }) {
   const c = {
     r, int,
     up(x0, y0, x1, y1, v) {
+      if (!RAISED) return;
       for (let y = y0; y <= Math.max(y0, y1); y++) for (let x = x0; x <= Math.max(x0, x1); x++) if (inRoom(x, y)) h[Y(y)][X(x)] = v;
     },
     put(x, y, k) { x = X(x); y = Y(y); if (free(x, y) && !h[y][x]) props[[x, y]] = k; },
@@ -206,8 +207,9 @@ function sound(floor, doors) {
   const solid = solidOf(floor), open = []; solid.forEach((n, i) => { if (!n) open.push([i % GW, Math.floor(i / GW)]); });
   if (open.length < 78) return false;
   if (walked(steps(floor, open[0], solid)).length !== open.length) return false;
-  if (bell && (h[bell.y][bell.x] !== 16 || !N8.some(([a, b]) => (h[bell.y + b]?.[bell.x + a] ?? 0) >= 8 && !props[[bell.x + a, bell.y + b]]))) return false;
-  if (open.filter(([x, y]) => h[y][x] === 16).length < 3) return false;
+  if (bell && !N8.some(([a, b]) => inRoom(bell.x + a, bell.y + b) && h[bell.y + b][bell.x + a] >= (RAISED ? 8 : 0) && !props[[bell.x + a, bell.y + b]])) return false;
+  // On a flat floor nothing else keeps the bell away from the doors.
+  if (RAISED ? (bell && h[bell.y][bell.x] !== 16) || open.filter(([x, y]) => h[y][x] === 16).length < 3 : bell && doors.some(d => far(doorstep(d), [bell.x, bell.y]) < 3)) return false;
   return doors.every(d => { const S = spots(floor, d); return S.home.length === 4 && S.rise.length && S.lairs.length >= 12; });
 }
 

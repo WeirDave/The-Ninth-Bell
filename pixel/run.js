@@ -1,5 +1,5 @@
 // A run: the map, what happens at each stop, and what the party carries. Plain data and no drawing, so all of it can be saved and tested.
-import { GEAR, DEFAULT_SPELLS, Fight } from './rules.js';
+import { GEAR, DEFAULT_SPELLS, Fight, flatten } from './rules.js';
 import { TALENTS, TREE, CLASS, whose, cost, before, bar, renew } from './talents.js';
 export const WHO = ['corvin', 'brannoc', 'wren', 'isaude'], NAME = { corvin: 'Corvin', brannoc: 'Brannoc', wren: 'Wren', isaude: 'Isaude' }, MAXHP = { corvin: 20, brannoc: 44, wren: 27, isaude: 31 };
 const OLD_GEAR = Object.keys(GEAR).filter(k => GEAR[k].who); // what the four of a run can find
@@ -124,4 +124,4 @@ export const TALES = {
 export function choose(R, i) { const o = R.stage === 'event' && !R.tale.said && TALES[R.tale.id].o[i]; if (!o || o.no?.(R)) return false; const ok = o.p === undefined || dice(R) * 100 < o.p; R.tale.said = (ok ? o.y : o.x)(R); R.tale.ok = ok; return true; }
 
 /** A run read back from a save, or null if it cannot be used. Anything a later version adds must get its default here. */
-export function load(text) { try { const R = JSON.parse(text); if (!R || R.v !== 1 || !R.map || !R.hp) return null; R.next ||= {}; R.offers ||= []; R.tally ||= { fights: 0, foes: 0, rounds: 0, fell: 0 }; R.gear = R.gear.filter(k => GEAR[k]); if (!R.talents) { /* begun before version 2.1.0 */ R.talents = []; R.fresh = []; R.points = 2 * R.tally.fights + (R.stage === 'done' ? -2 : 0); } Object.assign(R, renew(R.talents, R.fresh)); for (const u of R.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents; if (R.stage === 'fight' && !R.fight) R.stage = 'prep'; return R; } catch { return null; } }
+export function load(text) { try { const R = JSON.parse(text); if (!R || R.v !== 1 || !R.map || !R.hp) return null; R.next ||= {}; R.offers ||= []; R.tally ||= { fights: 0, foes: 0, rounds: 0, fell: 0 }; R.gear = R.gear.filter(k => GEAR[k]); if (!R.talents) { /* begun before version 2.1.0 */ R.talents = []; R.fresh = []; R.points = 2 * R.tally.fights + (R.stage === 'done' ? -2 : 0); } Object.assign(R, renew(R.talents, R.fresh)); for (const u of R.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents; flatten(R.fight); if (R.stage === 'fight' && !R.fight) R.stage = 'prep'; return R; } catch { return null; } }

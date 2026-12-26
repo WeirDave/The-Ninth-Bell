@@ -1,5 +1,5 @@
 // A game: the party, the town, the levels made so far, and what every step of it does to them. Plain data and no drawing.
-import { Fight, ABIL, GEAR, placeOf, SPELLBOOK, rng, diceOf, written, usesOf } from './rules.js';
+import { Fight, ABIL, GEAR, placeOf, SPELLBOOK, rng, diceOf, written, usesOf, flatten } from './rules.js';
 import { WEAPONS, armed, armsOf, kitOf, weaponOf } from './weapons.js';
 import { COST, FOES, RISEN } from './foes.js';
 import { TALENTS, TREE, cost, before, bar, renew } from './talents.js';
@@ -286,6 +286,8 @@ export function load(text) {
     for (const m of [...S.recruits, ...(S.friends || [])]) if (m.fee === 0) m.trod ??= 1;
     // Before version 3.19.0 it was not written down that the abbot's list had been read.
     if (Object.values(S.levels).some(L => L?.things?.some(t => t.note === 'list' && t.used))) S.flags.list = 1;
+    // Before version 3.39.0 rooms had raised floors.
+    flatten(S.fight); for (const L of Object.values(S.levels)) for (const r of L?.rooms || []) flatten(r.floor);
     // Before version 3.37.0 a fire could be used only once.
     for (const L of Object.values(S.levels)) for (const t of L?.things || []) if (t.k === 'camp') t.used = false;
     if (S.stage === 'fight' && !S.fight) S.stage = 'prep'; if (['prep', 'reward', 'lost'].includes(S.stage) && !S.enc) S.stage = S.depth ? 'walk' : 'town';

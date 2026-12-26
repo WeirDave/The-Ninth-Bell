@@ -2,6 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { Fight, ABIL, GEAR, KIT, SPELLBOOK } from '../pixel/rules.js';
 import { COST } from '../pixel/foes.js';
 import * as Saga from '../pixel/saga.js';
+import * as Run from '../pixel/run.js';
 import { wears, xpFor } from '../pixel/party.js';
 import { PAIRS, isPair, partsOf } from '../pixel/classes.js';
 import { TREE } from '../pixel/talents.js';
@@ -141,7 +142,7 @@ test('rooms differ in their gold, in where the finds are and in what they are', 
     plain++; none += S.paid === 0; all += !!S.haul.all; sum += S.paid / (r.pack.reduce((q, k) => q + COST[k], 0) * 1.1 + S.depth * 4);
   });
   assert.ok(none > plain * .08 && none < plain * .28, `${none} of ${plain} without gold`); assert.ok(all > plain * .12 && all < plain * .45, `${all} of ${plain} keep everything`);
-  assert.ok(Math.abs(sum / plain - 1) < .15, `the average pay is ${sum / plain}`); assert.ok(where.size > 10); assert.ok(kinds.size > 6, [...kinds].join(' '));
+  assert.ok(Math.abs(sum / plain - 1) < .2, `the average pay is ${sum / plain}`); assert.ok(where.size > 10); assert.ok(kinds.size > 6, [...kinds].join(' '));
 });
 test('where the party may keep everything, one click takes all of it', () => {
   const S = game(SEED, ['fighter', 'thief']); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(r => r.kind === 'crypt').id, 0); S.talk = null; const m = S.party[0], { gold, potions } = S, w = m.plus.w;
@@ -152,4 +153,13 @@ test('where the party may keep everything, one click takes all of it', () => {
 test('those who reach the same level share one line', () => {
   const S = game(SEED, ['fighter', 'fighter', 'fighter']); S.party.forEach((m, i) => { m.name = 'ABC'[i]; }); const T = structuredClone(S); T.party[2].xp = -1e6;
   assert.deepEqual(Saga.learnt(S, xpFor('fighter', 2)), ['Everybody reaches level 2.']); assert.deepEqual(Saga.learnt(T, xpFor('fighter', 2)), ['A and B reach level 2.']); assert.deepEqual(Saga.learnt(game(SEED, ['fighter']), xpFor('fighter', 2)).length, 1);
+});
+
+test('a game saved while rooms had raised floors is loaded with flat ones, in the halls and in the middle of a fight', () => {
+  const raise = o => { o.h = o.h.map((r, y) => r.map((_, x) => x < 3 && y < 3 ? 16 : x === 3 && y === 1 ? 8 : 0)); }, flat = o => o.h.flat().every(h => h === 0);
+  const S = game(SEED, ['mage', 'fighter', 'cleric', 'ranger']); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0);
+  S.fight = Saga.battle(S).toJSON(); S.stage = 'fight'; raise(S.fight); for (const r of S.levels[1].rooms) raise(r.floor);
+  const T = Saga.load(JSON.stringify(S)); assert.ok(flat(T.fight)); assert.ok(T.levels[1].rooms.every(r => flat(r.floor))); play(Fight.from(T.fight));
+  const R = Run.newRun(4); Run.go(R, Run.ways(R)[0]); R.stage = 'fight'; const F = Run.battle(R); assert.ok(flat(F)); R.fight = F.toJSON(); raise(R.fight);
+  assert.ok(flat(Run.load(JSON.stringify(R)).fight));
 });

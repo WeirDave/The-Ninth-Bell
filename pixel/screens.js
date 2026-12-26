@@ -95,7 +95,7 @@ function drawMap(G) {
 }
 let picked = null;
 export function foes(pack, x, y, small, depth) { const n = {}; for (const k of pack) n[k] = (n[k] || 0) + 1; for (const k in n) { const w = small ? 32 : 39; panel(x, y, w, small ? 20 : 27, RED, '#2c263a'); headOf(k, x + 1, y + (small ? 2 : 3), '', small ? 16 : 20); if (n[k] > 1) text(x + w - 14, y + (small ? 7 : 9), 'x' + n[k]); if (!small) button(x, y, w, 27, null, { kind: k, depth }); x += w + 3; } }
-const ABOUT = { ghoul: 'Fast, and its touch paralyses.', archer: 'Shoots from high ground, and dies easily up close.', guard: 'Well armoured. Push it, burn it, or use spells it must save against.', sworn: 'The only ones that Sleep works on.', skel: 'Weak alone. Dangerous in numbers.', prior: 'Strikes twice a turn, and marks a piece of floor that bursts a turn later. Do not stand there.' };
+const ABOUT = { ghoul: 'Fast, and its touch paralyses.', archer: 'Shoots from a distance, and dies easily up close.', guard: 'Well armoured. Push it, burn it, or use spells it must save against.', sworn: 'The only ones that Sleep works on.', skel: 'Weak alone. Dangerous in numbers.', prior: 'Strikes twice a turn, and marks a piece of floor that bursts a turn later. Do not stand there.' };
 let warned = '';
 /** The eight spells to choose from. A click takes one, as often as there is room, and "-" puts one back. `own` gives whoever is choosing. `fixed` shows only the chosen ones, to read, and gives how many casts of each are left. */
 export function spellCards(G, own, max, extra, fixed) {
