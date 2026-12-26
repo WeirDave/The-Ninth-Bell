@@ -36,7 +36,7 @@ const state = (o = {}) => ({ party: CLASSES.slice(0, 4).map(who), gold: 100, pot
 const words = [
   ...INTRO.map((t, i) => ['intro ' + i, t]), ['arrival', ARRIVAL], ...[AREAS, LEVELS].flatMap(T => Object.entries(T).flatMap(([k, v]) => [[k, v.n], [k, v.d]])),
   ...nodes.flatMap(({ at, T, N }) => [[at, T.n], ...texts(N.t).map(t => [at, t])]), ...answers.flatMap(({ at, o }) => [[at, o.n], ...[o.ok, o.bad].filter(Boolean).map(q => [at, q.say])]),
-  ...Object.entries(TALK).flatMap(([id, T]) => [...T.again, ...T.back].map(t => [id, t])),
+  ...Object.entries(talks).flatMap(([id, T]) => [...T.again || [], ...T.back || []].map(t => [id, t])),
   ...Object.entries(NOTES).flatMap(([k, v]) => [[k, v.n], [k, v.t]]),
   ...Object.entries(ENDINGS).flatMap(([k, e]) => e.pages.flatMap(texts).map(t => [k, t])), ...AFTER.map(a => ['after', a.t]),
   ...['hire', 'hall'].flatMap(k => Object.values(LINES[k]).flatMap(T => Object.entries(T).flatMap(([q, L]) => L.map(t => [k + ' ' + q, t])))), ...LINES.low.map(t => ['low', t]),
@@ -169,6 +169,18 @@ test('nobody in town says the same thing twice, unless the same question is aske
       S.talk = null; trail = 0;
     }
   }
+});
+
+test('an encounter that can be left is told in full only once', () => {
+  for (const [id, T] of Object.entries(EVENTS)) {
+    const N = Object.entries(T.nodes), stays = N.some(([, q]) => q.o.some(o => o.later)), loops = N.some(([, q]) => q.o.some(o => o.to === T.start));
+    assert.equal(!!T.back, stays, `${id}: lines for coming back`); assert.equal(!!T.again, loops, `${id}: lines for stepping back`);
+    for (const L of [T.back, T.again]) if (L) for (const t of L) assert.ok(wrap(long(t), 322).length <= 8, `${id}: ${t}`);
+    if (!stays) continue;
+    const S = state(), seen = []; for (let i = 0; i < 3; i++) { Saga.speak(S, id, 't1'); const node = T.nodes[S.talk.node]; seen.push(textOf(node, S)); Market.answer(S, optionsOf(node, S).at(-1)); assert.equal(S.talk, null, id); }
+    assert.deepEqual(seen, [St.say(T.nodes.a.t, S), ...T.back]);
+  }
+  const S = Saga.newGame(base, makeMember({ id: 'm1', name: 'Ash', cls: 'thief', race: 'human', look: 0, ab: rollFor('thief', 'human', dice(base)).ab })), at = () => EVENTS.tomb.nodes[S.talk.node]; Saga.speak(S, 'tomb'); Market.answer(S, optionsOf(at(), S)[1]); Market.answer(S, optionsOf(at(), S)[0]); assert.equal(textOf(at(), S), EVENTS.tomb.again[0]);
 });
 
 test('a greeting is given once, and then a short line in its place', () => {

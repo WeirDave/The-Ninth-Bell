@@ -1,4 +1,5 @@
-// Short lines for people who have already said their greeting, and what the party has already asked them.
+// Short lines for people who have already said their greeting, and what the party has already asked them. The encounters in scenes.js and
+// deep.js carry their own `again` and `back`, and a single part of a conversation can have a `back` for whenever it is read once more.
 // What has been read is kept in `flags.heard`. A game saved before that existed has none, so everybody greets the party in full once more.
 
 /**
@@ -38,13 +39,15 @@ const pick = (L, g) => typeof L === 'function' ? L(g) : L;
 const mark = t => { let h = 0; for (const c of t) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return (h >>> 0).toString(36); };
 /** What the saved game calls a text. Some functions pay, heal or post a bounty when they are called, so only those marked `pure` are. */
 const nameOf = (id, k, N, g) => typeof N.t === 'string' ? `${id}.${k}` : N.pure ? `${id}.${k}.${mark(N.t(g))}` : null;
+const linesOf = (id, C) => LINES[id] || (C.back ? C : null);
 
 /** Mixed into Game. */
 export const Speech = {
   /** What is said at a point of a conversation. `inside` is true when the party is already talking to this person. */
-  words(id, k, N, inside) {
-    const t = typeof N.t === 'function' ? N.t(this) : N.t, P = LINES[id]; if (!P) return t;
+  words(id, k, C, inside) {
+    const N = C.d[k], t = typeof N.t === 'function' ? N.t(this) : N.t, P = linesOf(id, C); if (!P) return t;
     const H = this.flags.heard ||= {}, name = k === 'start' ? `${id}.start.${mark(t)}` : nameOf(id, k, N, this);
+    if (N.back && H[name]) { const n = `${id}.${k}*`; H[n] = (H[n] || 0) + 1; return N.back[(H[n] - 1) % N.back.length]; }
     if (k === 'start' && (inside || H[name])) {
       const kind = inside && P.again ? 'again' : 'back', L = pick(P[kind], this), n = `${id}*${kind}`, r = P.remind?.(this); if (r) return r;
       H[n] = (H[n] || 0) + 1; return L[(H[n] - 1) % L.length];
@@ -52,8 +55,8 @@ export const Speech = {
     if (name) H[name] = 1; return t;
   },
   /** The answers that can be given, as { op, asked }. Questions that have been asked come after the new ones, and the way out stays last. */
-  answers(id, N, D) {
-    const asked = ([t, nx, o = {}]) => { const n = LINES[id] && D[nx] && t.endsWith('?') && !o.tag && !o.chk && nx !== 'start' && nameOf(id, nx, D[nx], this); return !!(n && this.flags.heard?.[n]); };
+  answers(id, N, C) {
+    const D = C.d, asked = ([t, nx, o = {}]) => { const n = linesOf(id, C) && D[nx] && t.endsWith('?') && !o.tag && !o.chk && nx !== 'start' && nameOf(id, nx, D[nx], this); return !!(n && this.flags.heard?.[n]); };
     const L = N.o.filter(([, , o]) => !o?.if || o.if(this)).map(op => ({ op, asked: asked(op) })), out = L.length > 1 ? [L.pop()] : [];
     return [...L.filter(q => !q.asked), ...L.filter(q => q.asked), ...out];
   },

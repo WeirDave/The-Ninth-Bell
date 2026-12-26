@@ -4,7 +4,7 @@ const M = await load(), { R, NPCS } = M, TOWN = ['odile', 'edda', 'bastien', 'an
 /** A game whose window shows what the real one would. */
 function setup() {
   const ui = fakeUI(), g = new M.Game(ui); g.lights = () => {}; ui.g = g;
-  ui.dialog = (id, k) => { if (!k) { ui.at = null; return; } const D = NPCS[id].d, N = D[k], t = g.words(id, k, N, ui.at?.id === id); N.do?.(g); ui.at = { id, k, t, o: g.answers(id, N, D) }; };
+  ui.dialog = (id, k) => { if (!k) { ui.at = null; return; } const D = NPCS[id], N = D.d[k], t = g.words(id, k, D, ui.at?.id === id); N.do?.(g); ui.at = { id, k, t, o: g.answers(id, N, D) }; };
   g.start(R.makeCharacter({ name: 'Ada', race: 'human', cls: 'fighter', sex: 'f', align: 'Lawful Good', spec: null, ab: { str: 15, dex: 13, con: 14, int: 12, wis: 13, cha: 12 }, exStr: 50, look: { hair: '#222222', cloth: '#333333', cloak: '#444444' } }), 'standard'); return g;
 }
 const open = (g, id) => { g.ui.at = null; const D = NPCS[id]; g.ui.dialog(id, D.entry ? D.entry(g) : 'start'); return g.ui.at; };
@@ -45,4 +45,20 @@ test('Isaude waits for an answer about the others, and asks no more once she has
 });
 test('Bastien does not joke with somebody who has told him that his nephew is dead', () => {
   const g = setup(); g.set('tobinTold', 1); g.quests.main = 5; assert.match(open(g, 'bastien').t, /does not look up/); for (let i = 0; i < 4; i++) assert.match(open(g, 'bastien').t, /hammering|does not turn/);
+});
+
+test('an encounter is told in full only once, however often the party steps back or returns', () => {
+  const away = /^(Leave|Walk|Goodbye|Go back the|I will come back|Stay hidden|Step away|Go around|There is nothing)/;
+  for (const id of ['choir', 'wick', 'cistern', 'odo', 'tomb', 'watch', 'paybook', 'parley', 'hermit', 'glass', 'choirloft']) {
+    assert.ok(NPCS[id].back, id); const g = setup(), seen = new Set();
+    for (let i = 0; i < 3; i++) { const { t, o } = open(g, id); assert.ok(!seen.has(t) || t.length < 200, `${id} repeats: ${t}`); seen.add(t); const q = o.find(q => away.test(q.op[0])); assert.ok(q, `${id} cannot be left`); choose(g, q); assert.equal(g.ui.at, null); }
+  }
+  // Every encounter that leads back to its first words has something short to say there.
+  for (const [id, C] of Object.entries(NPCS)) if (id !== 'camp' && Object.values(C.d).some(N => N.o.some(o => o[1] === 'start'))) assert.ok(C.again || C.back || TOWN.includes(id) || id === 'ysolde', id);
+});
+test('stepping back within an encounter gives a short line that fits what has happened', () => {
+  const g = setup(); open(g, 'choir'); take(g, /Listen/); assert.match(take(g, /Go closer/).t, /this time you know/); assert.match(open(g, 'choir').t, /you could tell them/);
+  open(g, 'wick'); assert.match(take(g, /Who are you/).t, /I'm Jem Wick/); take(g, /come back for you/); assert.match(open(g, 'wick').t, /Jem has heard/); assert.match(take(g, /me again/).t, /You came back/); assert.ok(g.ui.at.o.some(q => /late, and that/.test(q.op[0])));
+  open(g, 'paybook'); take(g, /Ask who/); const p = take(g, /Go back/); assert.match(p.t, /gone back to his list/);
+  g.sceneSet('watch', 'ready'); g.ui.at = null; g.ui.dialog('watch', 'orders'); assert.match(g.ui.at.t, /What are our orders/); take(g, /Wait here/); g.ui.dialog('watch', 'orders'); assert.match(g.ui.at.t, /await our orders/);
 });
