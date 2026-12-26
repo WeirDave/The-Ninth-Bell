@@ -71,7 +71,7 @@ const HELD = {
   staffsling: ['.33.', '4..3', '.4.3', '.4..', ...x('.4..', 5), '.+..', ...x('.5..', 6)],
 };
 const HANGS = ['sling', 'whip'];
-/** What each picture shows already, which part of it that is (from column a to b, from row c to d, only these letters), and where the hand is. `down` is for an arm that hangs. */
+/** What each picture shows already, which part of it that is (from column a to b, from row c to d, only these letters), and where the hand is. `down` is for an arm that hangs, and `front` for a hand so close to the body that a bow would be hidden behind it. */
 export const HANDS = {
   brannoc: { has: 'sword', cut: [[14, 17, 0, 14, 'cwyYl']], at: [14, 12] },
   axe: { has: 'axe', cut: [[11, 17, 1, 17, 'lLmwnM']], at: [14, 9] },
@@ -83,23 +83,23 @@ export const HANDS = {
   sunstaff: { has: 'staff', cut: [[12, 17, 0, 21, 'yFl']], at: [14, 9] },
   corvin: { has: 'staff', cut: [[2, 2, 15, 22, 'l']], at: [2, 14], down: 1 },
   orb: { has: '', cut: [], at: [15, 9], down: 1 },
-  wren: { has: 'dirk', cut: [[13, 17, 10, 12, 'mw']], at: [13, 11] },
+  wren: { has: 'dirk', cut: [[13, 17, 10, 12, 'mw']], at: [13, 11], front: 1 },
   knives: { has: 'knives', cut: [[13, 17, 3, 8, 'wmy']], at: [14, 9] },
-  rapier: { has: 'short', cut: [[13, 17, 4, 11, 'wmy']], at: [13, 10] },
+  rapier: { has: 'short', cut: [[13, 17, 4, 11, 'wmy']], at: [13, 10], front: 1 },
 };
-/** Whether a picture has to be changed for a weapon. What people arrive with is how they have always been drawn. */
-export const redrawn = (spr, wep, usual) => !!wep && wep !== usual && wep !== HANDS[spr].has;
+/** Whether a picture has to be changed for a weapon. The usual weapon of a class is no exception: half the looks of a fighter are drawn with an axe, and fighters arrive with a long sword. */
+export const redrawn = (spr, wep) => wep !== HANDS[spr].has;
 /** The letters that a weapon in somebody's hand is mostly drawn with, for the colours of what the smith and the finds do to it. */
 export const edgeOf = wep => ['bow', 'longbow', 'club', 'staff', 'sling', 'bo', 'whip', 'composite', 'handbow', 'blowgun', 'staffsling'].includes(wep) ? ['4', '5'] : ['1', '2'];
 /** Takes the weapon out of a picture and puts another in its hand. Changes `R`, which is rows of letters. */
 export function rearm(R, spr, wep) {
-  const { cut, at: [hx, hy], down } = HANDS[spr], row = y => [...R[y].padEnd(18, '.')];
+  const { cut, at: [hx, hy], down, front } = HANDS[spr], row = y => [...R[y].padEnd(18, '.')];
   for (const [a, b, c, d, k] of cut) for (let y = c; y <= d; y++) { const L = row(y); for (let i = a; i <= b; i++) if (k.includes(L[i])) L[i] = '.'; R[y] = L.join(''); }
   const P = down && !HANGS.includes(wep) ? [...HELD[wep]].reverse() : [...HELD[wep]]; let gy = P.findIndex(r => r.includes('+'));
   // Where there is too little room above the hand, the shaft is shorter, so that a point or a blade is never cut off.
   while (gy > hy && P[gy - 1] === P[gy - 2]) { P.splice(gy - 1, 1); gy--; } const gx = P[gy].indexOf('+');
   P.forEach((r, j) => {
     const y = hy + j - gy; if (y < 0 || y >= R.length) return;
-    const L = row(y); [...r].forEach((c, i) => { const X = hx + i - gx; if (c !== '.' && X >= 0 && X < 18 && L[X] === '.') L[X] = c === '+' ? 's' : c; }); R[y] = L.join('');
+    const L = row(y); [...r].forEach((c, i) => { const X = hx + i - gx; if (c !== '.' && X >= 0 && X < 18 && (L[X] === '.' || (front && !'xsS'.includes(L[X])))) L[X] = c === '+' ? 's' : c; }); R[y] = L.join('');
   });
 }

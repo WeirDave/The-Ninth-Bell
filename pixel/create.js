@@ -1,5 +1,5 @@
 // The first screen of a new game: roll the dice, choose what they make, and give it a name and a face.
-import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, canvas, ui, inBox, button, wideButton, big, wash, touch } from './draw.js';
+import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, enlarged, canvas, ui, inBox, button, wideButton, big, wash, touch } from './draw.js';
 import { ABIL, KIT, nameOf, about as words } from './rules.js';
 import { PAIRS, isPair, partsOf } from './classes.js';
 import { armsOf } from './weapons.js';
@@ -146,8 +146,8 @@ function drawFigure() {
   if (C.step === 1) {
     // As large as at the inn, beside the shadow of a human, because the races differ most in height.
     const O = person({ cls: C.cls, look: C.look, race: 'human' }, { mode: 'dark' }), foot = 108, both = C.race !== 'human'; rect(X + 10, foot - 1, w - 20, 1, '#3c3448');
-    if (both) { g.globalAlpha = .7; g.drawImage(O, m + 31 - O.width, foot - O.height * 2, O.width * 2, O.height * 2); g.globalAlpha = 1; text(m + 31 - (tw('A human') >> 1), 113 - O.height * 2 - 14, 'A human', FAINT); }
-    g.drawImage(S, (both ? m - 31 : m) - S.width, foot - S.height * 2, S.width * 2, S.height * 2);
+    if (both) { g.globalAlpha = .7; enlarged(O, m + 31 - O.width, foot - O.height * 2, 2); g.globalAlpha = 1; text(m + 31 - (tw('A human') >> 1), 113 - O.height * 2 - 14, 'A human', FAINT); }
+    enlarged(S, (both ? m - 31 : m) - S.width, foot - S.height * 2, 2);
   } else {
     g.drawImage(ground(), m - 48, 56); rect(m - 9, 80, 18, 3, '#08060c', .4);
     g.drawImage(S, Math.round(m - S.width / 2), 83 - S.height + (Math.floor(ui.now / 560) % 2));
@@ -291,7 +291,7 @@ function drawLook() {
   L.forEach((l, i) => {
     const x = X0 + i * (w + 2), on = C.look === i, h = inBox({ x, y: 36, w, h: 60 }), S = person({ cls: C.cls, look: i, race: C.race });
     panel(x, 36, w, 60, on ? GOLD : h ? '#a88654' : '#5c4a46', on ? '#3a2430' : '#1a1524');
-    g.drawImage(S, Math.round(x + w / 2 - S.width), 92 - S.height * 2, S.width * 2, S.height * 2); button(x, 36, w, 60, () => { C.look = i; SFX.tick(); });
+    enlarged(S, Math.round(x + w / 2 - S.width), 92 - S.height * 2, 2); button(x, 36, w, 60, () => { C.look = i; SFX.tick(); });
   });
   mid(X0 + WIDE / 2, 101, L[C.look].name, DIM);
   const nx = X0 + 38; text(X0 + 2, 121, 'Name', DIM); panel(nx, 114, 150, 22, inBox({ x: nx, y: 114, w: 150, h: 22 }) ? GOLD : '#a88654', '#0f0b16'); text(nx + 8, 121, C.name, CR);

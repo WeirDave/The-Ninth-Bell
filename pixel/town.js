@@ -614,7 +614,7 @@ const COUNTER = 72;
 function innkeeper(G) {
   const x = 32, y = 107, S = folk('keeper'), hot = ui.tip?.talk === 'innkeeper';
   glow(x, 80, 34, '#ffb050', .35);
-  if (hot) { const T = shapeOf('keeper', S, '#ffffff'); for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(T, x - S.width + a, y - S.height * 2 + 2 + b, S.width * 2, S.height * 2); }
+  if (hot) { const T = shapeOf('keeper', S.large(2), '#ffffff'); for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(T, x - S.width + 1 + a, y - S.height * 2 + 3 + b); }
   stand(S, x, y - Math.floor(ui.now / 700) % 2, 2); g.drawImage(once('counter', COUNTER, 38, p => {
     p(1, 6, 68, 31, INK); p(2, 11, 66, 25, '#5a3830'); for (let i = 2; i < 68; i += 11) { p(i, 11, 1, 25, '#2a1820'); p(i + 1, 11, 1, 25, '#7a4c38'); }
     p(0, 5, 70, 7, INK); p(1, 6, 68, 5, '#8a5844'); p(1, 6, 68, 1, '#c89060'); p(1, 11, 68, 1, '#2a1820');
@@ -748,9 +748,8 @@ const INSIDE = {
       const x = Math.round(middle + (i - (n - 1) / 2) * gap), on = picked === q.id, h = ui.tip?.hire === q.id, F = figure(q, x > middle);
       if (on) glow(x, 78, 34, '#ffb050', .5); shadow(x, 98, 26);
       if (on || h) {
-        const T = shapeOf('fig' + palOf(q.id) + (x > middle), F, on ? GOLD : '#ffffff');
-        for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(T, Math.round(x - F.width) + a, 98 - F.height * 2 + 2 + b, F.width * 2,
-          F.height * 2);
+        const T = shapeOf('large' + palOf(q.id) + (x > middle), F.large(2), on ? GOLD : '#ffffff');
+        for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(T, Math.round(x - F.width) + 1 + a, 98 - F.height * 2 + 3 + b);
       }
       stand(F, x, 98 - (on ? Math.floor(t / 400) % 2 : 0), 2);
     
