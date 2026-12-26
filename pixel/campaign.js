@@ -5,7 +5,7 @@ import { CLASSES, ABILITY_NAME } from './party.js';
 import { isPair } from './classes.js';
 import { NOTES, ENDINGS, talkOf, endingOf, endingPages, remark } from './story.js';
 import { ABOUT } from './foes.js';
-import { drawWalk, lanternOn, mapShown, updateWalk, walkKey, walkPos, walkStop, outside } from './walk.js';
+import { drawWalk, lanternOn, mapShown, updateWalk, walkKey, walkPos, walkStop, outside, lidMoving } from './walk.js';
 import { drawTown, townKey, drawBehind, glow } from './town.js';
 import { betterBy } from './market.js';
 import * as Thief from './thief.js';
@@ -39,17 +39,17 @@ function walkOn(G, dt) {
     room: (r, door) => { const i = Math.max(0, r.doors.findIndex(d => d === door || (d.x === door?.x && d.y === door?.y))); SFX.meet(); G.act(q => { q.pos = walkPos(); Saga.meetRoom(q, r.id, i); }); },
     thing: (t, byHand) => {
       const was = S.depth, dark = !t.lit; if (t.used && !['up', 'down'].includes(t.k)) return; if (t.k === 'down' && S.depth === Saga.DEEPEST) return;
-      if (G.act(q => { q.pos = walkPos(); return Saga.meet(q, t.id, byHand); }) === false) return; if (t.k !== 'trap' || !S.talk?.hurt) (t.lit && dark ? SFX.kindle : S.stage !== 'walk' ? SFX.tick : t.k === 'chest' ? SFX.heal : SFX.tick)(); if (S.stage === 'walk' && S.depth !== was) G.halls();
+      if (G.act(q => { q.pos = walkPos(); return Saga.meet(q, t.id, byHand); }) === false) return; if (t.k !== 'trap' || !S.talk?.hurt) (t.lit && dark ? SFX.kindle : S.stage !== 'walk' ? SFX.tick : t.k === 'chest' ? () => {} : SFX.tick)(); if (S.stage === 'walk' && S.depth !== was) G.halls();
     },
     search: L => {
       const ids = Thief.seeks(S, L).map(t => t.id); if (!ids.length) return false;
       G.act(q => { q.pos = walkPos(); return Thief.search(q, ids); }); if (S.stage === 'walk') return false; SFX.knock(); return true;
     },
-    step: () => SFX.step(), door: d => SFX.door(d.boss), toll: (near, side) => SFX.toll(near, side),
+    step: () => SFX.step(), lid: () => SFX.lid(), loot: () => SFX.coins(), door: d => SFX.door(d.boss), toll: (near, side) => SFX.toll(near, side),
   });
 }
 function drawHalls(G) {
-  const S = G.S; drawWalk(G); if (S.says) { say(S.says); S.says = ''; quiet = ui.now; } else if (ui.now - quiet > 55000) { quiet = ui.now; const m = S.party[Math.floor(Math.random() * S.party.length)]; say(`${m.name}: ${remark(Math.random, m, m.hp < Saga.maxOf(m) * .35 ? 'low' : 'hall', S.levels[S.depth].area)}`); } menu(G); const T = `${S.levels[S.depth].name}`; rect(W / 2 - tw(T) / 2 - 5, 2, tw(T) + 10, 11, '#0a080e', .6); mid(W / 2, 4, T, GOLD);
+  const S = G.S; drawWalk(G); if (S.says && !lidMoving()) { say(S.says); S.says = ''; quiet = ui.now; } else if (ui.now - quiet > 55000) { quiet = ui.now; const m = S.party[Math.floor(Math.random() * S.party.length)]; say(`${m.name}: ${remark(Math.random, m, m.hp < Saga.maxOf(m) * .35 ? 'low' : 'hall', S.levels[S.depth].area)}`); } menu(G); const T = `${S.levels[S.depth].name}`; rect(W / 2 - tw(T) / 2 - 5, 2, tw(T) + 10, 11, '#0a080e', .6); mid(W / 2, 4, T, GOLD);
   if (toast && !mapShown()) { const k = (ui.now - toast.t) / (2600 + toast.L.join('').length * 45); if (k < 1) { const h = toast.L.length * 11 + 9, w = Math.max(...toast.L.map(tw)) + 24; g.globalAlpha = k > .9 ? (1 - k) * 10 : 1; const a = g.globalAlpha; rect(W / 2 - w / 2, 176 - h / 2, w, h, '#0a080e', .82 * a); g.globalAlpha = a; toast.L.forEach((l, i) => mid(W / 2, 181 - h / 2 + i * 11, l, '#ffe9a0')); g.globalAlpha = 1; } else toast = null; }
   if (S.camps > 0 && !mapShown()) wideButton(4, 19, 92, `${touch ? '' : 'R   '}Set up camp: ${S.camps}`, () => pitch(G), true, 17);
   party(G);

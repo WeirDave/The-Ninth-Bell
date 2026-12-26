@@ -8,6 +8,7 @@ import { rng, GW, GH } from './rules.js';
 import { PAL, FLAME, FIRE } from './art.js';
 import { finer } from './shade.js';
 import { NOTES } from './story.js';
+import { BEHIND, DEPTH, BODY, TIMES, facesOf, stateAt } from './chest.js';
 
 export const VW = W, VH = 227;
 const FOC = 300, NEAR = .04, FAR = 24, EYE = .62, STEP = .24, RADIUS = .22, HALLTOP = 1.25, ROOMTOP = 2.1, DOORTOP = 1.05;
@@ -48,7 +49,7 @@ export function dress(level) {
   const D = {
     level, w, h, mood, wall: new Uint8Array(n), block: new Uint8Array(n), mask: new Uint8Array(n).fill(15), floor: new Float32Array(n),
     ceil: new Float32Array(n), roomAt: new Int16Array(n).fill(-1), doorAt: new Int16Array(n).fill(-1), face: new Uint8Array(n * 4),
-    ground: new Uint8Array(n), lamps: [], solids: [], boards: [], frames: [], doors: [], shapes: {}, spots: [], torches: [],
+    ground: new Uint8Array(n), lamps: [], solids: [], chests: [], boards: [], frames: [], doors: [], shapes: {}, spots: [], torches: [],
     rev: level.rev || 0, count: (level.things || []).length,
   };
   const id = (x, y) => y * w + x;
@@ -109,18 +110,21 @@ function furnish(D, R, r) {
       for (const s of [-1, 1]) box(D, x + s * .36 - .05, y - .06, x + s * .36 + .05, y + .06, z + .12, z + .98, 'iron', 'iron');
       box(D, x - .46, y - .08, x + .46, y + .08, z + .98, z + 1.08, 'iron', 'iron'); D.boards.push({ k: 'bell', x, y, z: z + .4, room: r, i: Y * D.w + X });
       lamp = { x, y, R: 9, kind: 'bell', room: r, ph: 0 }; shape(D, X, Y, { x, y, r: .42 });
-    } else if (p === 'chest') { crate(D, x, y, z, 1, 0, { room: r }); shape(D, X, Y, { x, y, r: .32 }); }
+    } else if (p === 'chest') {
+      // It looks towards the nearest door, where the party comes from.
+      const d = R.doors.map(d => [d.x + .5 - x, d.y + .5 - y]).sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0] || [0, 1], wide = Math.abs(d[0]) > Math.abs(d[1]);
+      crate(D, x, y, z, wide ? Math.sign(d[0]) : 0, wide ? 0 : Math.sign(d[1]) || 1, { room: r }); shape(D, X, Y, { x, y, r: .32 }); }
   }
   if (lamp) D.lamps.push(lamp);
 }
-/** A chest whose front looks along (dx, dy). `own` says whose it is, so that its lid can stand open later. */
+/** A chest whose front looks along (dx, dy). `own` says whose it is: a thing in the halls, or a room. One that was open before the party came stays open. */
 function crate(D, x, y, z, dx, dy, own) {
-  const a = dx ? .15 : .24, b = dx ? .24 : .15;
-  box(D, x - a, y - b, x + a, y + b, z, z + .2, 'chest', 'hollow', { ...own, part: 'body' });
-  box(D, x - a - .01, y - b - .01, x + a + .01, y + b + .01, z + .2, z + .3, 'chestlid', 'chesttop', { ...own, part: 'lid' });
-  box(D, x - a - (dx > 0 ? .06 : 0), y - b - (dy > 0 ? .06 : 0), x + a + (dx < 0 ? .06 : 0) - (dx > 0 ? 2 * a : 0),
-    y + b + (dy < 0 ? .06 : 0) - (dy > 0 ? 2 * b : 0), z + .2, z + .44, 'chestlid', 'chesttop', { ...own, part: 'open' });
+  const C = { x, y, z, dx, dy, ...own, i: Math.floor(y) * D.w + Math.floor(x), since: null }; if (isOpen(D, C)) C.since = -1e9;
+  D.chests.push(C); D.lamps.push({ x: x + dx * .12, y: y + dy * .12, R: 2.4, kind: 'chest', ph: 0, chest: C });
 }
+/** What lies in a chest. The chest of a vault has nothing of its own until its guards have fallen. */
+const holds = (D, C) => C.thing || D.level.things?.find(t => t.k === 'chest' && t.room && t.room === D.level.rooms[C.room]?.id);
+const isOpen = (D, C) => { const t = holds(D, C); return t ? !!t.used : !!D.level.rooms[C.room]?.cleared; };
 
 /** Things to find stand at the side of a hall, so that nobody is shut in by them. Stairs are cut into the wall. */
 function place(D) {
@@ -130,6 +134,8 @@ function place(D) {
     const near = DIRS.filter(([a, b]) => wall(t.x + a, t.y + b)),
       inside = near.filter(([a, b]) => t.x + a >= 0 && t.y + b >= 0 && t.x + a < w && t.y + b < h);
     const i = t.y * w + t.x, cx = t.x + .5, cy = t.y + .5; let [a, b] = near[Math.floor(hash(t.x, t.y, 9) * near.length)] || [0, 0];
+    // At the end of a hall a thing stands against the far wall and looks at whoever comes. Only a wire has to run between the two side walls.
+    if (near.length === 3) { const [p, q] = DIRS.find(d => !near.includes(d)); [a, b] = t.k === 'trap' ? [q, p] : [-p, -q]; }
     const S = { t, x: cx, y: cy, i, dx: a, dy: b };
     // The chest of a vault is part of its room already.
     if (t.room || t.k === 'secret') { D.spots.push({ ...S, dx: 0, dy: 0, out: t.out ? t.out[1] * w + t.out[0] : i }); continue; }
@@ -153,8 +159,8 @@ function place(D) {
         shape(D, t.x, t.y, { x: cx, y: cy, r: .3 }); D.lamps.push({ x: cx, y: cy, R: 3, kind: up ? 'up' : 'down', ph: 0 });
       }
     } else if (t.k === 'chest' || t.k === 'event' || t.k === 'lantern') {
-      S.x = cx + a * .34; S.y = cy + b * .34; shape(D, t.x, t.y, { x: S.x, y: S.y, r: .11 });
-      if (t.k === 'chest') crate(D, S.x, S.y, 0, a ? -a : 0, a ? 0 : -b || 1, { thing: t });
+      const far = t.k === 'chest' ? .5 - DEPTH - BEHIND : .34; S.x = cx + a * far; S.y = cy + b * far; shape(D, t.x, t.y, { x: S.x, y: S.y, r: t.k === 'chest' ? .13 : .11 });
+      if (t.k === 'chest') crate(D, S.x, S.y, D.floor[i], a ? -a : 0, a ? 0 : -b || 1, { thing: t });
       if (t.k === 'lantern') {
         D.lamps.push({ x: S.x - a * .2, y: S.y - b * .2, R: 7.5, kind: 'lantern', ph: 2, own: t, spot: S });
         S.since = t.lit ? -1e9 : null; drum(D, S.x, S.y, .15, 0, .07, 'slab'); drum(D, S.x, S.y, .075, .07, .36, 'slab'); drum(D, S.x, S.y, .13, .36, .41, 'slab');
@@ -252,7 +258,7 @@ function faces(D) {
 
 // ---------- walking
 
-let D = null, me = { x: 1.5, y: 1.5, a: 0, z: 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0, up: 0, vu: 0 }, clock = 0, held = {}, wantUse = false, path = null, stuck = 0;
+let D = null, me = { x: 1.5, y: 1.5, a: 0, z: 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0, gaze: 0, up: 0, vu: 0 }, watch = null, clock = 0, held = {}, wantUse = false, path = null, stuck = 0;
 let near = null, inRoom = -1, field = null, fieldKey = '', lastLook = -1, showMap = false, foot = 0, touching = {}, lairs = new Map(), lairsOf = standing, thief = false, kindles = false, square = -1;
 
 /**
@@ -262,7 +268,7 @@ let near = null, inRoom = -1, field = null, fieldKey = '', lastLook = -1, showMa
  */
 export function enterWalk(level, pos, o = {}) {
   if (D?.level !== level || D.count !== (level.things || []).length || D.rev !== (level.rev || 0)) D = dress(level); thief = !!o.thief; kindles = !!o.kindles; square = -1;
-  const p = pos || level.start; Object.assign(me, { x: p.x, y: p.y, a: p.a || 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0, up: 0, vu: 0 });
+  const p = pos || level.start; Object.assign(me, { x: p.x, y: p.y, a: p.a || 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0, gaze: 0, up: 0, vu: 0 }); watch = null;
   // Whole numbers mean a square, and people stand in the middle of squares.
   if (Number.isInteger(me.x) && Number.isInteger(me.y)) { me.x += .5; me.y += .5; }
   me.z = groundAt(D, me.x, me.y); inRoom = D.roomAt[cellOf(D, me.x, me.y)] ?? -1; field = null; lastLook = -1; near = null;
@@ -380,13 +386,16 @@ export function updateWalk(dt, hooks = {}) {
   if (!D) return; const s = Math.min(dt, 60) / 1000, was = clock; clock += s * 1000; const H = held, P = pad ? { [pad]: 1 } : {};
   let f = (H.f || P.f ? 1 : 0) - (H.b || P.b ? 1 : 0), r = (H.r ? 1 : 0) - (H.l ? 1 : 0), t = (H.tr || P.tr ? 1 : 0) - (H.tl || P.tl ? 1 : 0),
     pace = H.run ? 4.5 : 2.7;
+  lids(hooks);
+  // Nobody walks off before the lid is up. After that the first step ends the look into the chest.
+  if (watch && clock - watch.since < TIMES.lid[1]) f = r = t = 0; else if (watch && (f || r || t || path || drag || clock - watch.since > TIMES.end)) watch = null;
   if (f || r || t) path = null;
   if (path) [f, t] = follow();
   const m = Math.hypot(f, r) || 1, ca = Math.cos(me.a), sa = Math.sin(me.a), k = 1 - Math.exp(-s * 11);
   me.vx += ((ca * f - sa * r) / m * pace * (f < 0 ? .75 : 1) - me.vx) * k; me.vy += ((sa * f + ca * r) / m * pace * (f < 0 ? .75 : 1) - me.vy) * k;
   me.va += (t * (H.run ? 3.4 : 2.7) - me.va) * (1 - Math.exp(-s * 16)); me.a = ((me.a + me.va * s) % TAU + TAU) % TAU;
   if (f || r) me.tilt *= Math.exp(-s * 3);
-  const [x, y] = slide(D, me.x, me.y, me.vx * s, me.vy * s), gone = Math.hypot(x - me.x, y - me.y);
+  const by = attend(s), [x, y] = slide(D, me.x, me.y, me.vx * s + by[0], me.vy * s + by[1]), gone = Math.hypot(x - me.x, y - me.y);
   if (path) { stuck = gone < s * .4 && f ? stuck + s : 0; if (stuck > .7) path = null; }
   me.x = x; me.y = y; me.z += (groundAt(D, x, y) - me.z) * (1 - Math.exp(-s * 12));
   if (me.up > 0 || me.vu > 0) { me.vu -= FALL * s; me.up += me.vu * s; if (me.up <= 0) { me.up = me.vu = 0; foot = 0; hooks.step?.(); } } else { me.bob += gone; foot += gone; }
@@ -421,9 +430,28 @@ export function updateWalk(dt, hooks = {}) {
       const a = ((S.x + S.dx * .4 - x) * ca + (S.y + S.dy * .4 - y) * sa) / (q || 1); if (a > .25 || q < .5) { best = q; near = S; }
     }
   }
-  if (wantUse && !path) { wantUse = false; if (near) { const T = near.t; touching[T.id] = true; walkStop(); hooks.thing?.(T, true); return; } }
+  if (wantUse && !path) { wantUse = false; if (near) { const T = near.t; touching[T.id] = true; walkStop(); hooks.thing?.(T, true); lids(hooks); return; } }
   if (clock % TOLL < was % TOLL && bellNear() > 0) hooks.toll?.(bellNear(), bellSide());
   haunt(s, hooks);
+}
+/** Chests that have been opened since the last look begin to open. If the party stands at one, it watches. */
+function lids(hooks) {
+  for (const C of D.chests) {
+    if (C.since === null) { if (!isOpen(D, C)) continue; C.since = clock; const q = Math.hypot(C.x - me.x, C.y - me.y); if (q < 6) hooks.lid?.(); if (q < 2) watch = C; }
+    if (!C.taken && clock - C.since > TIMES.loot[0]) { C.taken = true; if (watch === C && holds(D, C)) hooks.loot?.(); }
+  }
+}
+/** Whether the party is still waiting to see what is in a chest. */
+export const lidMoving = () => !!watch && clock - watch.since < TIMES.lid[1];
+/** One moment of standing at a chest that opens: the party steps in front of it, turns to it and looks down into it. Returns the step. */
+function attend(s) {
+  const C = watch, k = 1 - Math.exp(-s * 6); if (!C) { me.gaze *= Math.exp(-s * 5); return [0, 0]; }
+  // Across a narrow hall there is no room to stand back, so the party stands a little to the side.
+  const tight = !!D.block[cellOf(D, C.x + C.dx * .95, C.y + C.dy * .95)], p = tight ? .5 : .85, side = (me.x - C.x) * C.dy - (me.y - C.y) * C.dx < 0 ? -1 : 1, q = tight ? side * .5 : 0;
+  const X = C.x + C.dx * p + C.dy * q - me.x, Y = C.y + C.dy * p - C.dx * q - me.y, n = Math.hypot(X, Y) || 1, step = Math.min(n * k, 2.2 * s);
+  const off = Math.atan2(C.y - me.y, C.x - me.x) - me.a; me.a = ((me.a + Math.atan2(Math.sin(off), Math.cos(off)) * k) % TAU + TAU) % TAU; me.tilt *= 1 - k;
+  const down = (me.z + EYE - C.z - BODY - .06) / Math.max(.45, Math.hypot(C.x - me.x, C.y - me.y)) * FOC; me.gaze += (clamp(4 - down, -190, 0) - me.gaze) * k;
+  return [X / n * step, Y / n * step];
 }
 /** One moment of walking towards the place that was tapped. */
 function follow() {
@@ -818,16 +846,6 @@ function goods(area) {
     P => P.each((u, v) => { const d = Math.hypot(u - 31.5, v - 31.5);
       P.px(u, v, rgb(d > 25 ? '9a3a2c' : 'a87444'), d > 25 ? 1 : u % 12 === 0 ? .55 : .95); }));
   make('iron', TH, P => P.each((u, v) => P.px(u, v, rgb('4c4458'), u % 16 === 0 ? .7 : 1 + r() * .1)));
-  make('chest', TH,
-    P => P.each((u, v) => { const a = u % 32, strap = a < 3 || a > 28 || a === 9 || a === 22;
-      P.px(u, v, strap || v < 2 ? GILT : WOOD, strap ? .9 : v % 5 === 0 ? .6 : 1);
-      if (a > 12 && a < 19 && v > 6) P.px(u, v, a > 14 && a < 17 && v < 11 ? HOLE : GILT, 1.1); }));
-  make('chestlid', TH,
-    P => P.each((u, v) => { const a = u % 32, strap = a < 3 || a > 28 || a === 9 || a === 22;
-      P.px(u, v, strap || v < 1 ? GILT : WOOD, strap ? 1 : v > 4 ? 1.25 : 1); }));
-  make('chesttop', 64,
-    P => P.each((u, v) => { const e = Math.min(u, v, 63 - u, 63 - v);
-      P.px(u, v, e < 5 ? GILT : WOOD, e < 5 ? 1 : u % 12 === 0 || v % 12 === 0 ? .8 : 1.2); }));
   make('hollow', 64, P => P.each((u, v) => { const e = Math.min(u, v, 63 - u, 63 - v); P.px(u, v, e < 6 ? WOOD : HOLE, 1); }));
   const leaf = boss => P => P.each((u, v) => { const a = u % 32; let col = boss ? rgb('6a2430') : WOOD,
     m = u % 11 < .5 ? .36 : u % 11 < 1 ? 1.15 : u % 11 > 10 ? .7 : .85 + (Math.floor(u / 11) % 3) * .09 + Math.sin(u * 2.6 + Math.sin(v * .13 + Math.floor(u / 11) * 2) * 2.2) * .1 + (r() < .05 ? -.1 : 0);
@@ -936,6 +954,7 @@ function colourOf(L) {
     }
     case 'up': return k(M.dusk, .8); case 'down': return k(COLD, .6); case 'furnace': return k([1.3, .5, .14], f); case 'grate': return k([.9, .32, .1], f);
     case 'lantern': return L.own.lit ? k([1.15, .82, .36], (.94 + f * .06) * 1.25 * kindled(L.spot)) : null; case 'event': return L.own.used ? null : k([.7, .48, .7], f * .6); case 'note': return L.own.used ? null : k([.95, .7, .4], f * .6);
+    case 'chest': { const v = holds(D, L.chest) ? stateAt(L.chest.since === null ? null : clock - L.chest.since).glow : 0; return v ? k([1.1, .8, .3], v) : null; }
     default: return null;
   }
 }
@@ -1107,6 +1126,42 @@ function block(S, T) {
     }
   }
 }
+/** A chest, face by face, and the gold that rises out of it. */
+function chest(C) {
+  const z = depthOf(C.x, C.y); if (z < -.5 || z > 17 || Math.abs(sideOf(C.x, C.y)) > z * .82 + .9) return; const q = Math.hypot(ex - C.x, ey - C.y) || 1, age = C.since === null ? null : clock - C.since, S = stateAt(age), full = !!holds(D, C);
+  lightAt(C.x + (ex - C.x) / q * .25, C.y + (ey - C.y) / q * .25); const light = [SR, SG, SB];
+  for (const F of facesOf(S, full)) facet(F, C, light);
+  if (!full || age === null || age > TIMES.end) return; const [from, to] = TIMES.loot, N = 16;
+  // The coins fly one after the other to the hands of the party, just below the picture.
+  for (let i = 0; i < N; i++) {
+    const k = (age - from - i / N * (to - from - 420)) / 420; if (k <= 0 || k >= 1) continue; const s = (hash(i, 1) - .5) * .4, m = k * k * (3 - 2 * k), hx = ex + ca * .3, hy = ey + sa * .3;
+    const x = C.x + C.dy * s, y = C.y - C.dx * s; board(COINS[Math.floor(clock / 60 + i) % 4], x + (hx - x) * m, y + (hy - y) * m, C.z + .16 + (ez - .32 - C.z - .16) * m + Math.sin(Math.PI * k) * .16, .007, { bright: 1.5, bias: .02 });
+  }
+  if (S.glow > .5) for (let i = 0; i < 5; i++) { const k = (clock / 700 + hash(i, 2)) % 1, n = Math.floor(clock / 700 + hash(i, 2)), s = (hash(i, n) - .5) * .44, d = (hash(i, n, 7) - .5) * .16; if (k < .4) speck(C.x + C.dy * s + C.dx * d, C.y - C.dx * s + C.dy * d, C.z + .17, 0xffd0ffff, 2); }
+  halo(C.x, C.y, C.z + .26, .5, [1, .75, .25], .55 * S.glow);
+}
+const COINS = [['.yyy.', 'ywYYo', 'yYyYo', 'yYYYo', '.ooo.'], ['.yy.', 'ywYo', 'yYYo', 'yYYo', '.oo.'], ['yo', 'wo', 'yo', 'yo', 'yo'], ['.yy.', 'yYwo', 'yYYo', 'yYYo', '.oo.']].map(L => flat(L, { y: 'ffe07a', w: 'fffbe0', Y: 'e8b040', o: 'a06820' }));
+/** One flat face of a chest, cut off where it would reach behind the eyes. Its picture and depth are worked out point by point from the plane it lies in. */
+function facet(F, C, light) {
+  const { dx, dy } = C, turn = ([s, d, z]) => { const x = dy * s + dx * d, y = dy * d - dx * s; return [y * ca - x * sa, x * ca + y * sa, z]; }, mx = sideOf(C.x, C.y), mz = depthOf(C.x, C.y), mh = C.z - ez, at = p => { const q = turn(p); return [q[0] + mx, q[1] + mz, q[2] + mh]; };
+  const O = at(F.o), U = turn(F.u), V = turn(F.v), n = turn(F.n), nl = Math.hypot(...n), dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], facing = -dot3(n, O), tex = facing > 0 ? F.tex : F.back; if (!tex || Math.abs(facing) < 1e-9) return;
+  const P = F.p.map(at), L = []; for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length]; if (a[1] >= NEAR) L.push(a);
+    if ((a[1] >= NEAR) !== (b[1] >= NEAR)) { const k = (NEAR - a[1]) / (b[1] - a[1]); L.push([a[0] + (b[0] - a[0]) * k, NEAR, a[2] + (b[2] - a[2]) * k]); }
+  }
+  if (L.length < 3) return; const E = L.map(([x, t, z]) => [PW / 2 + x / t * PF, hor - z / t * PF]), NO = dot3(n, O), uu = dot3(U, U), vv = dot3(V, V), T = tex[mz > 5 ? 2 : mz > 2.5 / (3 - detail) ? 1 : 0], from = F.from || 0, share = F.share || 1;
+  // The party carries the light, so a face is brightest when it looks at the party.
+  const dim = .5 + .5 * Math.abs(facing) / nl / (Math.hypot(...O) || 1) + .16 * n[2] / nl, w = F.warm || 0, k = Math.min(FN - 1, Math.max(0, mz) * FT | 0), r = (light[0] * fogL[k] + fogR[k]) * dim + w * .5, G = (light[1] * fogL[k] + fogG[k]) * dim + w * .36, B = (light[2] * fogL[k] + fogB[k]) * dim + w * .12;
+  const y0 = Math.max(0, Math.ceil(Math.min(...E.map(p => p[1])) - .5)), y1 = Math.min(PH, Math.ceil(Math.max(...E.map(p => p[1])) - .5));
+  for (let y = y0; y < y1; y++) {
+    let a = 1e9, b = -1e9; const Y = y + .5; for (let i = 0; i < E.length; i++) { const p = E[i], q = E[(i + 1) % E.length]; if ((p[1] <= Y) === (q[1] <= Y)) continue; const x = p[0] + (q[0] - p[0]) * (Y - p[1]) / (q[1] - p[1]); if (x < a) a = x; if (x > b) b = x; }
+    const h = (hor - Y) / PF, c1 = Math.min(PW, Math.ceil(b - .5)); for (let c = Math.max(0, Math.ceil(a - .5)), o = y * PW + c; c < c1; c++, o++) {
+      const s = (c + .5 - PW / 2) / PF, t = NO / (n[0] * s + n[1] + n[2] * h); if (!(t > 0) || t >= zb[o]) continue;
+      const px = s * t - O[0], py = t - O[1], pz = h * t - O[2], u = clamp((px * U[0] + py * U[1] + pz * U[2]) / uu, 0, .9999), v = clamp(from + (px * V[0] + py * V[1] + pz * V[2]) / vv * share, 0, .9999);
+      out[o] = lit(T.d[(v * T.h | 0) * T.w + (u * T.w | 0)], r, G, B, pay[(y & 3) << 2 | c & 3]); zb[o] = t;
+    }
+  }
+}
 /** The burning lantern as a picture for a screen, with the point at its middle. */
 export function lanternOn(x, y, size, on = true) {
   const P = LANTERNS[on ? 1 + Math.floor(ui.now / 170) % 4 : 0]; size /= 2; for (let j = 0; j < P.h; j++) for (let i = 0; i < P.w; i++) { const c = P.d[j * P.w + i]; if (c) dot(Math.round(x - P.w * size / 2) + i * size, Math.round(y - P.h * size / 2) + j * size, size, size, '#' + (c >>> 0 & 255).toString(16).padStart(2, 0) + (c >>> 8 & 255).toString(16).padStart(2, 0) + (c >>> 16 & 255).toString(16).padStart(2, 0)); }
@@ -1269,7 +1324,7 @@ export function paint() {
     LW = D.w * LT + 3; LH = D.h * LT + 3; [LR, LG, LB] = [0, 0, 0].map(() => new Float32Array(LW * LH)); vis = new Uint32Array(D.w * D.h); visNow = 0;
   }
   const T = texOf(MOOD[D.level.area] ? D.level.area : 'undercroft'), sway = me.sway || 0; ex = me.x; ey = me.y; ca = Math.cos(me.a);
-  sa = Math.sin(me.a); ez = me.z + me.up + EYE + Math.sin(me.bob * 7.4) * .018 * sway; hor = PH / 2 + (me.tilt - 4) * detail; visNow++;
+  sa = Math.sin(me.a); ez = me.z + me.up + EYE + Math.sin(me.bob * 7.4) * .018 * sway; hor = PH / 2 + (me.tilt + me.gaze - 4) * detail; visNow++;
   shine(); halls(T); const seen = i => vis[i] === visNow;
   for (const F of D.frames) if (seen(F.i) || seen(F.i - 1) || seen(F.i - D.w)) sheet(F, T[F.tex], F.tex === 'arch' ? DOORTOP + .02 : HALLTOP);
   for (const d of D.doors) if (seen(d.y * D.w + d.x)) {
@@ -1283,9 +1338,9 @@ export function paint() {
   }
   for (const S of D.solids) {
     if (!seen(S.i)) continue;
-    if (S.part) { const open = S.thing ? S.thing.used : D.level.rooms[S.room].cleared && !D.level.things.some(t => t.room === D.level.rooms[S.room].id && !t.used); if (S.part === 'open' ? !open : S.part === 'lid' && open) continue; }
     block(S, T);
   }
+  for (const C of D.chests) if (seen(C.i)) chest(C);
   people(); air(); const [x, y] = handAt(); bloom((x + 22) * detail, (y - 10) * detail, 64 * detail, [1, .55, .22], .3 * flick(7), 0); return img;
 }
 /** What was painted at a point of the picture, as a place in the level. */

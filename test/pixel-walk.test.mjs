@@ -8,6 +8,7 @@ const sheet = () => { const q = pen(); return { width: 1, height: 1, style: {}, 
 globalThis.document = { getElementById: sheet, createElement: sheet }; globalThis.matchMedia = () => ({ matches: false });
 globalThis.ImageData = class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
 const K = await import('../pixel/walk.js'), { makeLevel } = await import('../pixel/dungeon.js');
+const Chest = await import('../pixel/chest.js');
 const { keyOf, roomMark, fit, SHEET, ASIDE, CROSS } = await import('../pixel/map.js'), { ICON } = await import('../pixel/icons.js'), { tw } = await import('../pixel/draw.js'), { NOTES } = await import('../pixel/story.js');
 const base = +(process.env.SEED || 1) * 100;
 
@@ -78,6 +79,8 @@ test('notes, events and traps happen when they are reached, and the rest waits f
     hooks = { thing: q => { got.push(q.k); if (q.k !== 'up') q.used = true; } };
   K.enterWalk(L, { x: 4.4, y: 14.5, a: 0 }); go(10, hooks); assert.deepEqual(got, []); K.walkKey({ code: 'Enter' }, true); go(2, hooks);
   assert.deepEqual(got, ['chest']);
+  // The party has turned to the chest, and goes on along the hall.
+  K.enterWalk(L, { x: 5.6, y: 14.5, a: 0 });
   for (const [k, n] of [['note', 2], ['trap', 3], ['event', 4]]) {
     press('KeyW', 170, hooks); assert.equal(got.length, n, k); assert.equal(got.at(-1), k); K.walkStop();
   }
@@ -283,4 +286,46 @@ test('niches go into the wall: the same place in one shows its side from the lef
     for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) { const o = ((Y + j) * w + X + i) * 4; sum += d[o] + d[o + 1] + d[o + 2]; } return sum;
   };
   const x = X[0], left = seen(x, -.6), right = seen(x, .6); assert.ok(left > right * 1.25, `${left} from the left, ${right} from the right`);
+});
+
+/** A hall from (1, 1) to (10, 1), or the same one from north to south, with a chest on one of its squares. */
+const chestHall = (n, tall) => {
+  const C = tall ? ['###', ...Array(10).fill('#.#'), '###'] : ['############', '#..........#', '############'];
+  return { depth: 1, area: 'undercroft', name: 'A hall', w: C[0].length, h: C.length, cells: C, start: { x: 1, y: 1, a: 0 }, seen: {}, rooms: [],
+    things: [{ id: 'c', k: 'chest', x: tall ? 1 : n, y: tall ? n : 1, used: false, gold: 20 }] };
+};
+test('a chest at the end of a hall stands against the far wall and looks at whoever comes', () => {
+  for (const [n, tall, front] of [[10, 0, [-1, 0]], [1, 0, [1, 0]], [10, 1, [0, -1]], [1, 1, [0, 1]]]) {
+    const D = K.dress(chestHall(n, tall)), C = D.chests[0]; assert.deepEqual([C.dx + 0, C.dy + 0], front, `${n}, ${tall}`);
+    assert.ok((C.x - n - .5) * (tall ? 0 : -front[0]) + (C.y - n - .5) * (tall ? -front[1] : 0) > .2, 'near the far wall');
+  }
+  // The wire of a trap in the same place still runs from side to side.
+  const L = chestHall(10); L.things[0].k = 'trap'; assert.equal(Math.abs(K.dress(L).spots[0].wire[1]), 1);
+  for (let d = 1; d <= 6; d++) for (const C of K.dress(makeLevel(base, d)).chests) assert.equal(Math.abs(C.dx) + Math.abs(C.dy), 1);
+});
+
+test('the lid of a chest rises behind it, whichever way it looks, and never through the wall', () => {
+  for (const t of [0, 200, 500, 780, 5000]) {
+    const S = Chest.stateAt(t), P = Chest.facesOf(S).flatMap(F => F.p); assert.ok(Math.min(...P.map(p => p[1])) > -Chest.DEPTH - Chest.BEHIND, 'clear of the wall at ' + t);
+    if (t >= 780) for (const F of Chest.facesOf(S).filter(F => F.back)) for (const p of F.p) assert.ok(p[1] < 0 && p[2] >= Chest.BODY - .05, 'nothing of the lid is left over the opening');
+  }
+  assert.equal(Chest.stateAt(null).lid, 0); assert.deepEqual(Chest.stateAt(1e9), { lid: 1, gold: 0, glow: 0 });
+  assert.ok(Chest.stateAt(850).gold === 1 && Chest.stateAt(850).glow === 1, 'the gold is seen before it is taken');
+});
+
+test('the party turns to a chest that it opens, looks in until the lid is up, and can then walk on', () => {
+  for (const [n, tall, x, y, a] of [[10, 0, 9.6, 1.5, .4], [6, 0, 5.6, 1.5, 0], [1, 1, 1.5, 2.4, -1.2]]) {
+    const L = chestHall(n, tall), said = [], hooks = { thing: t => { t.used = true; }, lid: () => said.push('lid'), loot: () => said.push('loot') }; K.enterWalk(L, { x, y, a }); go(2, hooks);
+    K.walkKey({ code: 'KeyF' }, true); go(1, hooks); assert.ok(L.things[0].used && K.lidMoving()); K.walkKey({ code: 'KeyS' }, true); go(20, hooks); assert.ok(K.lidMoving(), 'a key held down does not end it at once'); K.walkKey({ code: 'KeyS' }, false);
+    go(70, hooks); assert.ok(!K.lidMoving()); assert.deepEqual(said, ['lid', 'loot']); const C = K.dress(L).chests[0], p = K.walkPos(), off = Math.atan2(C.y - p.y, C.x - p.x) - p.a;
+    assert.ok(Math.cos(off) > .98, `faces it: ${off}`); assert.ok((p.x - C.x) * C.dx + (p.y - C.y) * C.dy > .3, 'and stands in front of it');
+    press('KeyS', 30, hooks); assert.ok(Math.hypot(K.walkPos().x - p.x, K.walkPos().y - p.y) > .2 || !tall, 'the way back is free');
+    said.length = 0; K.enterWalk(L, { x, y, a }); go(30, hooks); assert.deepEqual(said, [], 'it opens only once');
+  }
+});
+
+test('a chest that was opened at its lock opens when the party is back in the hall, and one from a saved game is open already', () => {
+  const L = chestHall(10); let n = 0; const hooks = { lid: () => n++ }; K.enterWalk(L, { x: 9.6, y: 1.5, a: 0 }); go(3, hooks); assert.equal(n, 0);
+  L.things[0].used = true; K.enterWalk(L, { x: 9.6, y: 1.5, a: 0 }); go(3, hooks); assert.equal(n, 1); assert.ok(K.lidMoving());
+  K.enterWalk(structuredClone(L), { x: 9.6, y: 1.5, a: 0 }); go(3, hooks); assert.equal(n, 1); assert.ok(!K.lidMoving());
 });
