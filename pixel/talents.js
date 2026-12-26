@@ -2,12 +2,12 @@
 import { PAIRS, partsOf } from './classes.js';
 /** Three rows for each person. The last row costs two points, and only one of its two can be learned. */
 export const TREE = {
-  mage: [['kindle', 'memory'], ['sculpt', 'bolts', 'veil'], ['inferno', 'twin']],
+  mage: [['kindle', 'memory'], ['sculpt', 'bolts', 'extend'], ['inferno', 'twin']],
   fighter: [['wall', 'cleave'], ['tough', 'ram', 'riposte'], ['unbroken', 'whirl']],
-  thief: [['dusk', 'steady'], ['poison', 'fleet', 'pin'], ['deathblow', 'volley']],
+  thief: [['dusk', 'steady'], ['triple', 'fleet', 'pin'], ['deathblow', 'volley']],
   cleric: [['balm', 'scour'], ['circle', 'ward', 'smite'], ['miracle', 'light']],
   paladin: [['wall', 'grace'], ['tough', 'riposte', 'smite'], ['unbroken', 'light']],
-  ranger: [['steady', 'blades'], ['fleet', 'pin', 'ambush'], ['volley', 'hunt']],
+  ranger: [['steady', 'blades'], ['pin', 'fleet', 'ambush'], ['volley', 'hunt']],
 };
 // Somebody of two classes has both trees. Everything that asks about one talent looks in the tree it belongs to: see treeOf.
 for (const c of PAIRS) { const [a, b] = partsOf(c); TREE[c] = TREE[a].map((r, i) => [...r, ...TREE[b][i]]); }
@@ -17,30 +17,30 @@ export const CLASS = { corvin: 'mage', brannoc: 'fighter', wren: 'thief', isaude
 export const TALENTS = {
   kindle: { n: 'Leaping Flame', icon: 'ember', d: 'Firefinger leaps to another enemy within two squares for 1d6+2.', says: { ember: '{dmg}, and it leaps to another enemy close by. It lights what burns.' } },
   memory: { n: 'A Good Memory', d: '{name} can take one more spell into every fight.' },
-  sculpt: { n: 'Careful Fire', icon: 'fireball', d: 'Fireball and Lightning Bolt pass over friends without harming them.', says: { fireball: '5d6 to every enemy in a wide burst. Friends are spared.', bolt: '5d6 to every enemy in a straight line. Friends are spared.' } },
+  sculpt: { n: 'Sculpt Spell', icon: 'fireball', d: 'Fireball and Lightning Bolt pass over friends without harming them.', says: { fireball: '5d6 to every enemy in a wide burst. Friends are spared.', bolt: '5d6 to every enemy in a straight line. Friends are spared.' } },
   bolts: { n: 'Five Bolts', icon: 'missile', d: 'Magic Missile sends out five bolts instead of three.', says: { missile: 'Five bolts of 1d4+1 each. They never miss. Any left over fly on to the nearest enemy.' } },
-  veil: { n: 'False Images', icon: 'mirror', d: 'Every fight begins with two false images. Each one takes a hit instead.' },
-  inferno: { n: 'Master of Fire', d: 'Burning floor does not hurt the party, and hurts enemies twice as much.' },
-  twin: { n: 'The First Word', d: 'The first spell of every fight takes no action and is not used up.' },
+  extend: { n: 'Extend Spell', icon: 'web', d: 'Sleep, Grease and Web last twice as long.', says: { sleep: 'Living enemies in the area fall asleep for twice as long. The undead do not.', grease: 'A slick floor that trips anyone who crosses it. Lasts twice as long. It burns.', web: 'Sticky strands hold anyone inside. Lasts twice as long. It burns.' } },
+  inferno: { n: 'Master of Fire', d: 'While {name} is standing, burning floor does not hurt the party, and hurts enemies twice as much.' },
+  twin: { n: 'Quicken Spell', d: 'The first spell of every fight takes no action.' },
 
-  wall: { n: 'Shield Wall', d: 'Enemies hit anybody beside {name} 10% less often.' },
+  wall: { n: 'Bodyguard', d: 'Enemies hit anybody beside {name} 10% less often.' },
   cleave: { n: 'Cleave', d: 'When a blow fells an enemy, it strikes the next one within reach.', says: { sword: '{dmg} to an enemy {where}. If it falls, strike another at once.' } },
-  tough: { n: 'Old Soldier', hp: 12, d: '{name} has 12 more hit points.' },
-  ram: { n: 'Battering Ram', icon: 'bash', d: 'Shield Bash knocks an enemy back four squares, and anybody it is thrown against is hurt as well.', says: { bash: 'Knock an enemy back four squares: into fire, a wall, or its friends.' } },
+  tough: { n: 'Toughness', hp: 12, d: '{name} has 12 more hit points.' },
+  ram: { n: 'Bull Rush', icon: 'bash', d: 'Shield Bash, or Shove without a shield, knocks an enemy back four squares. Another enemy in the way is hurt as well.', says: { bash: 'Knock an enemy back four squares: into fire, a wall, or its friends.' } },
   riposte: { n: 'Riposte', d: 'Once a round, when an enemy strikes at {name} and misses, {name} strikes back.' },
-  unbroken: { n: 'Unbroken', d: 'The first time in every fight that {name} would fall, {name} stays standing with 12 hit points.' },
+  unbroken: { n: 'Unbroken', d: 'The first blow in every fight that would bring {name} down does no damage.' },
   whirl: { n: 'Whirlwind', ab: 'whirl', d: 'A new action: strike every enemy within reach. Ready again after three rounds.' },
 
-  dusk: { n: 'One with the Dark', icon: 'hide', d: '{name} can hide anywhere, even out in the open.', says: { hide: 'Vanish anywhere. Enemies pick somebody else until the next attack.' } },
+  dusk: { n: 'Hide in Shadows', icon: 'hide', d: 'The dark is enough for {name} to hide in. No cover is needed.', says: { hide: 'Vanish without cover. Enemies pick somebody else until the next attack.' } },
   steady: { n: 'Steady Hand', icon: 'bow', d: 'Half cover is no help against shots, and full cover helps less.' },
-  poison: { n: 'Nightshade', d: 'Backstab poisons. The enemy loses 4 hit points at the start of each of its next three turns.' },
+  triple: { n: 'Improved Backstab', icon: 'dagger', d: 'From hiding, or if the enemy is flanked, a Backstab does triple damage instead of double.' },
   fleet: { n: 'Hit and Run', d: 'After an attack, {name} can move three squares more.' },
-  pin: { n: 'Pinning Shot', ab: 'pin', d: 'A new action: a shot or a throw that also pins the enemy to the floor. Ready again after three rounds.' },
+  pin: { n: 'Crippling Shot', ab: 'pin', d: 'A new action: a shot or a throw at the legs, so that the enemy cannot walk until it recovers. Ready again after three rounds.' },
   deathblow: { n: 'Deathblow', d: 'Once a round, when a Backstab fells an enemy, {name} can act again.' },
-  volley: { n: 'Rain of Arrows', ab: 'volley', d: 'A new action: shoot or throw at every enemy in an area. Ready again after four rounds.' },
+  volley: { n: 'Volley', ab: 'volley', d: 'A new action: shoot or throw at every enemy in an area. Ready again after four rounds.' },
 
   balm: { n: 'Healing Hands', icon: 'cure', more: { cure: 1 }, d: 'Cure Wounds heals 4 more, and can be cast one more time in every fight.', says: { cure: 'Heal an ally for 1d8+9. It also gets a fallen ally back up.' } },
-  scour: { n: 'Scouring Light', icon: 'turn', d: 'Turn Undead also burns every undead within reach for 2d6.', says: { turn: 'Undead within four squares burn for 2d6, and may flee for two rounds.' } },
+  scour: { n: 'Scouring Light', icon: 'turn', d: 'Turn Undead also burns every undead within four squares for 2d6.', says: { turn: 'Undead within four squares burn for 2d6, and may flee for two rounds.' } },
   circle: { n: 'Shared Mercy', d: 'Cure Wounds also heals everybody beside whoever it is cast on, for half as much.' },
   ward: { n: 'Warding Prayer', icon: 'bless', d: 'Bless lasts two rounds longer, and enemies hit whoever is blessed 10% less often.', says: { bless: 'Five rounds: +10% to hit, and enemies hit the party 10% less often.' } },
   smite: { n: 'Smite', ab: 'smite', d: 'A new action: a heavy blow for 3d6+4. Ready again after three rounds.' },
@@ -48,7 +48,7 @@ export const TALENTS = {
   light: { n: 'Pillar of Light', ab: 'light', d: 'A new action, once in every fight: 5d6 to every enemy in an area. Friends are spared.' },
 
   grace: { n: 'Healing Grace', icon: 'lay', more: { lay: 1 }, d: 'Lay on Hands heals 6 more, and can be used one more time in every fight.', says: { lay: 'Heal yourself or somebody beside you for 2d6+12. It gets the fallen up.' } },
-  blades: { n: 'Two Blades', icon: 'blade', d: 'After every blow up close, the Hunting Blade strikes as well.', says: { blade: '{dmg} {where}. Up close, the Hunting Blade follows.' } },
+  blades: { n: 'Two Blades', icon: 'blade', d: 'After a blow up close, the other hand strikes as well, if it is free.', says: { blade: '{dmg} {where}. Up close, the other hand strikes as well.' } },
   ambush: { n: 'First Blood', d: 'The first attack in every fight cannot miss, and does double damage.' },
   hunt: { n: 'The Hunt', d: 'Once a round, when a marked enemy falls to {name}, {name} can act again.' },
 };
@@ -66,6 +66,13 @@ export function bar(id, known, points, cls) {
   if (T[2].includes(id) && T[2].some(q => known.includes(q))) return 'Only one of these two';
   if (B.length && !B.some(q => known.includes(q))) return `Needs ${B.map(q => TALENTS[q].n).join(' or ')}`;
   return points < cost(id, cls) ? 'Not enough points' : '';
+}
+/** Talents that are gone, and what stands in their place. */
+const REPLACED = { veil: 'extend', poison: 'triple' };
+/** Brings what somebody has learned up to date after loading. A replaced talent counts as just learned, so that it can be exchanged for another. */
+export function renew(talents, fresh = []) {
+  const swap = L => L.map(t => REPLACED[t] || t).filter(t => TALENTS[t]);
+  return { talents: swap(talents), fresh: [...new Set(swap([...fresh, ...talents.filter(t => REPLACED[t])]))] };
 }
 /** Words with the name of whoever they are about. */
 export const named = (d, name) => d.replaceAll('{name}', name);

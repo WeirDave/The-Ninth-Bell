@@ -1,6 +1,6 @@
 // Fights and whole runs. The rules draw nothing, so everything can be played here.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { play as autoplay, check } from './pixel-bot.mjs'; import { Fight, ABIL, aboutBarrel, SPELLBOOK, GEAR, GW, basicOf } from '../pixel/rules.js'; import * as Run from '../pixel/run.js'; import { TREE, TALENTS, CLASS, whose, cost, before } from '../pixel/talents.js'; import { ICON } from '../pixel/art.js';
+import { play as autoplay, check } from './pixel-bot.mjs'; import { Fight, about, ABIL, aboutBarrel, SPELLBOOK, GEAR, GW, basicOf } from '../pixel/rules.js'; import * as Run from '../pixel/run.js'; import { TREE, TALENTS, CLASS, whose, cost, before } from '../pixel/talents.js'; import { ICON } from '../pixel/art.js';
 const base = +(process.env.SEED || 1) * 1000;
 
 /** An empty floor with exactly these people on it. */
@@ -68,20 +68,22 @@ test("Corvin's talents", () => {
   [f, H, a] = wise(['sculpt'], ['guard', 5, 5]); H.wren.x = 5; H.wren.y = 4; f.pct = () => false; assert.ok(!f.forecast(H.corvin, 'fireball', 5, 5).hits.some(h => h.ally)); f.use(H.corvin, 'fireball', 5, 5); assert.ok(H.wren.hp === H.wren.max && a.hp < a.max);
   [f, H, a] = wise(['bolts'], ['prior', 5, 0]); assert.equal(f.forecast(H.corvin, 'missile', 5, 0).hits[0].lo, 10); f.use(H.corvin, 'missile', 5, 0); assert.ok(a.max - a.hp >= 10);
   [f, H, a] = wise(['inferno'], ['guard', 5, 5]); H.wren.x = 4; H.wren.y = 5; f.surf['4,5'] = f.surf['5,5'] = { k: 'grease', t: 5 }; f.ignite([[5, 5]]); assert.ok(H.wren.hp === H.wren.max && a.max - a.hp >= 4);
-  [f, H, a] = wise(['twin'], ['prior', 5, 0]); const n = H.corvin.uses.missile; f.use(H.corvin, 'missile', 5, 0); assert.ok(!H.corvin.acted && H.corvin.uses.missile === n); f.use(H.corvin, 'missile', 5, 0); assert.ok(H.corvin.acted && H.corvin.uses.missile === n - 1);
-  assert.equal(new Fight({ seed: 3, talents: ['veil'] }).heroes[0].images, 2); const R = Run.newRun(1); R.points = 1; Run.learn(R, 'memory'); assert.equal(Run.slots(R), 5); R.spells.push('sleep'); Run.unlearn(R, 'memory'); assert.equal(R.spells.length, 4);
+  [f, H, a] = wise(['twin'], ['prior', 5, 0]); const n = H.corvin.uses.missile; f.use(H.corvin, 'missile', 5, 0); assert.ok(!H.corvin.acted && H.corvin.uses.missile === n - 1, 'a spell that is cast is gone'); f.use(H.corvin, 'missile', 5, 0); assert.ok(H.corvin.acted && H.corvin.uses.missile === n - 2);
+  for (const [T, sleep, web] of [[[], 3, 5], [['extend'], 6, 10]]) { [f, H, a] = wise(T, ['sworn', 5, 5]); H.corvin.uses.sleep = 1; f.use(H.corvin, 'sleep', 5, 5); assert.equal(a.asleep, sleep); H.corvin.acted = false; f.use(H.corvin, 'web', 5, 5); assert.equal(f.surf['5,5'].t, web); }
+  [f, H, a] = wise(['inferno'], ['guard', 9, 9]); f.scorch(H.wren, 3); assert.equal(H.wren.hp, H.wren.max); f.hurt(H.corvin, 99); f.scorch(H.wren, 3); assert.equal(H.wren.hp, H.wren.max - 3, 'nobody holds the fire back any more');
+  const R = Run.newRun(1); R.points = 1; Run.learn(R, 'memory'); assert.equal(Run.slots(R), 5); R.spells.push('sleep'); Run.unlearn(R, 'memory'); assert.equal(R.spells.length, 4);
 });
 test("Brannoc's talents", () => {
   let [f, H, a, b] = wise(['wall'], ['skel', 5, 5]); H.brannoc.x = 4; H.brannoc.y = 4; H.wren.x = 4; H.wren.y = 5; const p = f.odds(a, H.wren, null).p; H.brannoc.tal = []; assert.equal(f.odds(a, H.wren, null).p, p + 10);
   [f, H, a, b] = wise(['cleave'], ['skel', 5, 5], ['skel', 4, 6]); H.brannoc.x = 4; H.brannoc.y = 5; a.hp = b.hp = 1; f.use(H.brannoc, 'sword', 5, 5); assert.ok(a.dead && b.dead);
   [f, H, a, b] = wise(['ram'], ['guard', 5, 5], ['guard', 8, 5]); H.brannoc.x = 4; H.brannoc.y = 5; f.use(H.brannoc, 'bash', 5, 5); assert.equal(a.x, 7); assert.ok(b.hp < b.max);
   [f, H, a] = wise(['riposte'], ['guard', 1, 1]); f.pct = x => x !== f.odds(a, H.brannoc, null).p; f.strike(a, H.brannoc, null); assert.ok(a.hp < a.max); const hp = a.hp; f.strike(a, H.brannoc, null); assert.equal(a.hp, hp, 'only once a round');
-  [f, H] = wise(['unbroken'], ['guard', 5, 5]); f.hurt(H.brannoc, 99); assert.deepEqual([H.brannoc.hp, H.brannoc.down], [12, false]); f.hurt(H.brannoc, 99); assert.ok(H.brannoc.down);
+  [f, H] = wise(['unbroken'], ['guard', 5, 5]); H.brannoc.hp = 5; f.hurt(H.brannoc, 99); assert.deepEqual([H.brannoc.hp, H.brannoc.down], [5, false], 'a blow never heals'); f.hurt(H.brannoc, 99); assert.ok(H.brannoc.down);
   [f, H, a, b] = wise(['whirl'], ['guard', 5, 5], ['guard', 3, 4]); H.brannoc.x = 4; H.brannoc.y = 5; f.use(H.brannoc, 'whirl'); assert.ok(a.hp < a.max && b.hp < b.max); assert.ok(f.blocked(H.brannoc, 'whirl')); assert.equal(new Fight({ seed: 3, talents: ['tough'] }).heroes[1].max, 56);
 });
 test("Wren's talents", () => {
   let [f, H, a, b] = wise(['dusk'], ['guard', 9, 9]); assert.ok(f.use(H.wren, 'hide')); [f, H, a] = wise(['steady'], ['skel', 6, 2]); H.wren.x = 1; H.wren.y = 2; const p = f.odds(H.wren, a, 'bow').p; f.props['5,2'] = 'tombx'; assert.equal(f.odds(H.wren, a, 'bow').p, p); f.props['5,2'] = 'pillar'; assert.equal(f.odds(H.wren, a, 'bow').p, p - 20);
-  [f, H, a] = wise(['poison'], ['prior', 5, 5]); H.wren.x = 4; H.wren.y = 5; f.use(H.wren, 'dagger', 5, 5); assert.equal(a.poison, 3); const hp = a.hp; f.foeTurn(a); assert.equal(a.hp, hp - 4);
+  [f, H, a] = wise(['triple'], ['prior', 5, 5]); H.wren.x = 4; H.wren.y = 5; assert.equal(f.stab(H.wren, a, true), 3); assert.equal(f.stab(H.wren, a, false), 1, 'only from hiding or a flank'); assert.match(about(H.wren, 'dagger'), /Triple/); H.wren.triple = 1; assert.equal(f.stab(H.wren, a, true), 4); assert.match(about(H.wren, 'dagger'), /Four times/); H.wren.tal = []; assert.equal(f.stab(H.wren, a, true), 3); H.wren.triple = 0; assert.match(about(H.wren, 'dagger'), /Double/);
   [f, H, a] = wise(['fleet'], ['prior', 5, 2]); H.wren.left = 0; f.use(H.wren, 'bow', 5, 2); assert.equal(H.wren.left, 3); assert.ok(f.move(H.wren, 2, 2)); [f, H, a] = wise(['pin'], ['guard', 5, 2]); f.use(H.wren, 'pin', 5, 2); assert.ok(a.stuck);
   [f, H, a, b] = wise(['deathblow'], ['skel', 5, 5], ['skel', 4, 6]); H.wren.x = 4; H.wren.y = 5; a.hp = b.hp = 1; f.use(H.wren, 'dagger', 5, 5); assert.ok(!H.wren.acted); f.use(H.wren, 'dagger', 4, 6); assert.ok(H.wren.acted, 'once a round');
   [f, H, a, b] = wise(['volley'], ['guard', 5, 3], ['guard', 6, 3]); H.brannoc.x = 5; H.brannoc.y = 4; f.use(H.wren, 'volley', 5, 3); assert.ok(a.hp < a.max && b.hp < b.max && H.brannoc.hp === H.brannoc.max);

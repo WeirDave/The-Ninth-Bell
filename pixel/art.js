@@ -344,7 +344,6 @@ Object.assign(ICON, {
   tough: '............./..nnn...nnn../.nmmmn.nmmmn./nmrrrmnmrrrmn/nmrwrrmrrrrmn/nmrwrrrrrrrmn/nmrrrrrrrrRmn/.nmrrrrrrRmn./..nmrrrrRmn../...nmrrRmn.../....nmRmn..../.....nmn...../......n......',
   riposte: 'm...........m/wm.........mw/.wm.......mw./..wm.....mw../...wm...mw.../....wm.mw..../.....wyw...../....mwywm..../.y.mw...wm.y./.yyw.....wyy./..yy.....yy../.lL.y...y.Ll./lL.........Ll',
   unbroken: '......y....../..y...y...y../...y.....y.../....nnnnn..../...nmmmmmn.../.y.nmmmmmn.y./...nxxmxxn.../...nmmmmmn.../y..nmmxmmn..y/...nmmxmmn.../....nmxmn..../..rrrnnnrrr../.rrrrrrrrrrr.',
-  poison: '.........mm../........mwm../.......mwQ.../......mwQ..../.....mwQQ..../.y..mwQ....../..ymwQ..Q..../..Yym...Q..../.lLYy..QQQ.../lL..Y..QwQ.../L......QQq.../........q..../.............',
   fleet: '....lll....../....lll....../....lll...w../yy..lll..ww../....llL.www../yyy.lllwwww../....lllwww.../yy..llllw..../....lllllll../yyy.lllllllL./....LLLLLLLL./............./.............',
   deathblow: '...ooooooo.../..ooooooooo../.ooooooooooo./.oxxxoooxxxo./.oxrxoooxrxo./.oxxxoooxxxo./.oooooxooooo./..ooooxoooo../...ooooooo.../..moxoxoxom../.mw.ooooo.wm./mw...OOO...wm/w...........w',
   circle: '......r....../.....rrr...../.rr...r...rr./rrrr.ggg.rrrr/.rr.g...g.rr./...g.rrr.g.../...g.rwr.g.../...g.rrr.g.../.rr.g...g.rr./rrrr.ggg.rrrr/.rr...r...rr./.....rrr...../......r......',

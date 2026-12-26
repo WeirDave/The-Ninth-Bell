@@ -2,7 +2,7 @@
 import { Fight, GEAR, placeOf, SPELLBOOK, rng, diceOf, written } from './rules.js';
 import { WEAPONS, armed, armsOf, kitOf, weaponOf } from './weapons.js';
 import { COST, FOES, RISEN } from './foes.js';
-import { TALENTS, TREE, cost, before, bar } from './talents.js';
+import { TALENTS, TREE, cost, before, bar, renew } from './talents.js';
 import { stats, grant, recruits, guessLeaning, leaningOf, slots, wears } from './party.js';
 import { isA } from './classes.js';
 import { makeLevel, place, doorIn } from './dungeon.js';
@@ -258,8 +258,9 @@ export const canLearn = S => S.party.some(m => TREE[m.cls].flat().some(t => !why
 export function load(text) {
   try {
     const S = JSON.parse(text); if (!S || S.v !== 3 || !S.party?.length || !S.levels) return null;
-    S.next ||= {}; S.flags ||= {}; S.heard ||= {}; S.offers ||= []; S.told ||= []; for (const m of S.party) { m.finds = m.finds.filter(k => GEAR[k]); m.talents = m.talents.filter(t => TALENTS[t]); }
-    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { m.wep = weaponOf(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
+    S.next ||= {}; S.flags ||= {}; S.heard ||= {}; S.offers ||= []; S.told ||= []; for (const m of S.party) { m.finds = m.finds.filter(k => GEAR[k]); }
+    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { Object.assign(m, renew(m.talents, m.fresh)); m.wep = weaponOf(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
+    for (const u of S.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents;
     // Before version 3.11.0 boots and slippers could be worn together. The second pair goes into the bag.
     S.bag = (S.bag || []).filter(k => GEAR[k]); for (const m of S.party) for (const k of m.finds.filter((q, i, L) => L.findIndex(z => placeOf(z) === placeOf(q)) < i)) { m.finds.splice(m.finds.lastIndexOf(k), 1); S.bag.push(k); }
     // Before version 3.4.0 nobody could exchange a weapon, and it was not written down who had been to the abbey.
