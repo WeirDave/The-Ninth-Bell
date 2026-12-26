@@ -70,7 +70,7 @@ The chest in a vault is locked, and can be opened once its guards have fallen. T
 
 When everybody falls, the same fight can be tried again, or the party can be carried home. That costs half of the gold. Everybody is healed, and the enemies in that room stay wounded.
 
-**Who moves first.** Each side rolls a six-sided die at the start of a fight, and the higher number moves first. The quickest of the party adds what Dexterity gives, and a tie goes to the party. After a skill that worked at the door nobody rolls, because the enemies are taken by surprise.
+**Who moves first.** Each side rolls a six-sided die at the start of a fight, and the higher number moves first. The quickest of the party adds what Dexterity gives, and a tie goes to the party. After a skill that worked at the door nobody rolls, because the enemies are taken by surprise. The result stays on the screen until "Go on" is pressed (F, Enter or Space).
 
 **Attacks.** Every attack rolls a twenty-sided die, which can be seen over whoever attacks, with the number that was needed beside it. A natural 20 does double damage, for the party and for the enemies. "Dice in fights" on the title screen turns the picture of the dice off, and changes nothing about the rules.
 

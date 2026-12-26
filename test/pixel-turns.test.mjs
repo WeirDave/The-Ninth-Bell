@@ -8,10 +8,12 @@ Object.assign(globalThis, { document: { getElementById: sheet, createElement: sh
 const { Fight } = await import('../pixel/rules.js'), Run = await import('../pixel/run.js'), { ui, MOVE_AT, barAt } = await import('../pixel/draw.js'), { opt } = await import('../pixel/screens.js');
 { const R = Run.newRun(5), f = new Fight({ seed: 5 }); f.units = f.units.filter(u => u.side === 'hero'); f.props = {}; f.surf = {}; f.h = f.h.map(r => r.map(() => 0)); f.bell = { x: 10, y: 0 }; f.goal = 'slay'; f.heroes.forEach((h, i) => { h.x = 0; h.y = i * 2; }); f.foe('skel', 10, 9).asleep = 99; f.take(); R.at = Object.keys(R.map)[0]; R.stage = 'fight'; R.fight = f.toJSON(); saved['ninthbell.pixel.run'] = JSON.stringify(R); }
 await import('../pixel/view.js'); const B = globalThis.bell, start = saved['ninthbell.pixel.run'];
+const Saga = await import('../pixel/saga.js'), Skills = await import('../pixel/skills.js'), { game: party } = await import('./sim/games.mjs');
 const frame = async (n = 1) => { for (let i = 0; i < n; i++) { const f = next; f(t += 50); await new Promise(r => setImmediate(r)); } };
 const rest = async () => { await frame(2); for (let i = 0; i < 600 && B.busy; i++) await frame(); assert.ok(!B.busy); await frame(2); };
 const click = async (find, type = 'mouse') => { const b = ui.hot.findLast(q => q.tipKey && find(q.tipKey)); assert.ok(b, 'there is such a button'); const e = { clientX: b.x + 5, clientY: b.y + 5, pointerType: type, button: 0, pointerId: 1, preventDefault() {} }; on.pointerdown.forEach(f => f(e)); await rest(); };
 const press = async k => { on.keydown.forEach(f => f({ key: k, preventDefault() {} })); await rest(); };
+const press_ = async (k, repeat = false) => { on.keydown.forEach(f => f({ key: k, repeat, preventDefault() {} })); await frame(2); };
 const tile = async (x, y) => { const [a, b] = B.spot(x, y); on.pointerdown.forEach(f => f({ clientX: a, clientY: b, pointerType: 'mouse', button: 0, pointerId: 1, preventDefault() {} })); await rest(); };
 const begin = async () => { B.game.act(q => { const R = JSON.parse(start); Object.assign(q, R); }); B.game.resume(true); ui.ptr = { x: -1, y: -1 }; await frame(3); };
 const who = k => B.F.heroes.find(h => h.kind === k), pick = async k => { if (B.sel.kind !== k) await click(q => q.hero === who(k).id); };
@@ -55,3 +57,24 @@ test('the picture fills the window, and its dots are only kept square where they
   const { sizeOf } = await import('../pixel/view.js'); assert.deepEqual(sizeOf(1920, 1080, 1), { k: 4, whole: true }); assert.deepEqual(sizeOf(1000, 700, 1), { k: 2, whole: true }); assert.deepEqual(sizeOf(1680, 945, 1), { k: 3.5, whole: false });
   for (const [w, h, d] of [[812, 375, 3], [1366, 640, 1], [300, 200, 1], [2560, 1300, 1.5]]) { const { k, whole } = sizeOf(w, h, d); assert.ok(480 * k <= w + 1e-9 && 270 * k <= h + 1e-9); if (whole) assert.ok(Number.isInteger(+(k * d / 2).toFixed(9))); else assert.ok(Math.abs(480 * k - w) < 1e-6 || Math.abs(270 * k - h) < 1e-6); }
 });
+
+/** Begins a real fight on the first level, in which the side asked for moves first, and lets the dice come to rest. */
+const meet = async want => {
+  for (let i = 0; i < 200; i++) {
+    const S = party(1 + i % 10, ['fighter', 'thief', 'cleric', 'mage']); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.kind === 'crypt' && q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; S.enc.seed = i * 7919;
+    if (want === 'sure') { Skills.ponder(S); if (!Skills.attempt(S, 'door') || !Saga.roomOf(S).tries[0].ok) continue; S.talk = null; S.stage = 'prep'; }
+    const e = Saga.battle(S).take()[0]; if (want === 'sure' ? !e.sure : e.first !== (want === 'we')) continue;
+    B.game.start(S.party[0]); B.game.act(q => { Object.assign(q, S); }); ui.ptr = { x: -1, y: -1 }; B.game.fight(); await frame(); return;
+  }
+  assert.fail('no such fight');
+};
+const goOn = () => ui.hot.find(b => b.w === 110 && b.y === 168);
+test('who moves first stays on the screen until "Go on", however long that takes', async () => {
+  for (const want of ['we', 'they', 'sure']) {
+    await meet(want); assert.ok(!goOn(), 'not while the dice still roll'); await press_(' '); await frame(20); assert.ok(goOn(), 'a key pressed too early does not close it');
+    await frame(400); assert.ok(goOn() && B.busy, want + ': it is still there after 20 seconds'); assert.equal(B.F.round, 1);
+    await press_(' ', true); assert.ok(goOn(), 'a key that is only held does nothing'); await press_(want === 'we' ? 'f' : want === 'they' ? ' ' : 'Enter'); assert.ok(!goOn()); await rest(); assert.ok(!B.sel.passed, 'the same key does not end a turn');
+  }
+  await meet('we'); await frame(20); const b = goOn(); on.pointerdown.forEach(f => f({ clientX: b.x + 5, clientY: b.y + 5, pointerType: 'touch', button: 0, pointerId: 1, preventDefault() {} })); await rest(); assert.ok(!goOn());
+});
+test('with "Dice in fights" on "Only the result" nothing has to be closed', async () => { try { opt.rolls = false; await meet('we'); await rest(); assert.ok(!goOn()); } finally { opt.rolls = true; } });

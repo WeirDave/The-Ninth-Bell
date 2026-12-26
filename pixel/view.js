@@ -1,5 +1,5 @@
 // The fight on the screen, the pointer and keys, and the clock. The rules are in rules.js; this file only plays back what they report.
-import { drawThrow, drawFirst, READ, FIRST, STAY } from './die.js';
+import { drawThrow, drawFirst, READ, FIRST } from './die.js';
 import { Fight, needOf, ABIL, about, basicOf, aboutBarrel, nameOf, rangeOf, shotsOf, GW, GH } from './rules.js';
 import * as Run from './run.js';
 import * as Saga from './saga.js';
@@ -8,7 +8,7 @@ import { newOpening } from './opening.js';
 import { drawSaga, sagaKey } from './campaign.js';
 import { thiefOf } from './thief.js';
 import { enterWalk, walkKey, walkPointer, walkPos, walkStop } from './walk.js';
-import { cv, g, W, H, clamp, CR, DIM, GOLD, RED, BLUE, GREEN, OR, rect, dot, fine, touch, text, tw, mid, right, wrap, panel, sprite, tall, atRest, icon, flame, headOf, dress, palOf, worn, ui, inBox, button, card, tray, short, barAt, MOVE_AT } from './draw.js';
+import { cv, g, W, H, clamp, CR, DIM, GOLD, RED, BLUE, GREEN, OR, rect, dot, fine, touch, text, tw, mid, right, wrap, panel, sprite, tall, atRest, icon, flame, headOf, dress, palOf, worn, ui, inBox, button, card, tray, short, barAt, MOVE_AT, uses } from './draw.js';
 import { SHOT } from './art.js';
 import { CLASSES } from './party.js';
 import { sheet, openSheet, sheetKey } from './character.js';
@@ -48,8 +48,8 @@ async function show(e) {
     case 'move': await glide(a, e.path, a.u.side === 'foe' ? 95 : 105, true); sync(e.snap); return;
     case 'push': await glide(v, e.path, 80, false); sync(e.snap); return;
     case 'first':
-      if (e.sure) banner = { s: 'Surprise! The party moves first', c: '#ffe9a0', t: now, ms: 1500 }; else if (!opt.rolls) banner = { s: e.first ? 'The party moves first' : 'The enemies move first', c: e.first ? '#ffe9a0' : '#ff9a7a', t: now, ms: 1500 };
-      else { banner = null; const q = opened = { e, t: 0 }; SFX.knock(.6); let n = 0; await tween(FIRST + STAY, k => { q.t = k * (FIRST + STAY); while (n < 2 && q.t > [FIRST * .5, FIRST][n]) SFX.knock(.5 - n++ * .2); }); opened = null; aim(); return; }
+      if (!opt.rolls) banner = { s: e.sure ? 'Surprise! The party moves first' : e.first ? 'The party moves first' : 'The enemies move first', c: e.first ? '#ffe9a0' : '#ff9a7a', t: now, ms: 1500 };
+      else { banner = null; const q = opened = { e, t: 0 }; if (!e.sure) SFX.knock(.6); let n = 0; await tween(FIRST, k => { q.t = k * FIRST; while (!e.sure && n < 2 && q.t >= [FIRST * .5, FIRST][n]) SFX.knock(.5 - n++ * .2); }); await new Promise(ok => { q.go = ok; }); SFX.tick(); opened = null; aim(); return; }
       await wait(1100); aim(); return;
     case 'melee': { face(a, ...e.to); await cast(a, e); const [x, y] = foot(a), k = Math.hypot(to[0] - x, to[1] - y) || 1, X = (to[0] - x) / k, Y = (to[1] + 12 - y) / k; await tween(90, q => { a.dx = -X * 3 * q; a.dy = -Y * 2 * q; }); await tween(70, q => { a.dx = X * (13 * q - 3); a.dy = Y * (9 * q - 2); }); if (e.hit) SFX.hit(); else SFX.miss(); tween(130, q => { a.dx = X * 10 * (1 - q); a.dy = Y * 7 * (1 - q); }); sync(e.snap); return; }
     case 'shot': { face(a, ...e.to); await cast(a, e); const [x, y] = foot(a), s = { x, y: y - 14, kind: e.kind }, big = ['fireball', 'web', 'grease', 'dust'].includes(e.kind), d = Math.hypot(to[0] - s.x, to[1] - s.y), miss = e.hit ? 0 : 9; if (['arrow', 'dart', 'knife', 'stone'].includes(e.kind)) SFX.miss(); else if (e.kind === 'ember' || e.kind === 'fireball') SFX.fire(); else SFX.magic(); shots.push(s); const x0 = s.x, y0 = s.y, arc = e.kind === 'missile' ? [30, -26, 14, -14, 40][e.n] : big ? Math.min(60, d * .45) : 3; const T = tween(clamp(d * (big ? 4 : 2.6), 130, 560), k => { const px = s.x, py = s.y; s.x = x0 + (to[0] + miss - x0) * k; s.y = y0 + (to[1] - miss - y0) * k - Math.sin(k * 3.14) * arc; s.a = Math.atan2(s.y - py, s.x - px); if (e.kind === 'fireball' || e.kind === 'ember') spray(s.x, s.y, 2, HOT, { v: 14, life: .3, g: -20 }); if (e.kind === 'missile') spray(s.x, s.y, 1, ['#8fb4ff', '#dce8ff'], { v: 6, life: .25, g: 0 }); }).then(() => { shots.splice(shots.indexOf(s), 1); if (e.kind === 'missile') { SFX.hit(); spray(to[0], to[1], 8, ['#8fb4ff', '#fff'], { v: 50 }); } if (e.kind === 'dust') { SFX.magic(); spray(to[0], to[1], 60, ['#c8b8ff', '#fff', '#8878d0'], { v: 60, life: 1.2, g: 5 }); } }); if (e.quick) await wait(110); else await T; sync(e.snap); return; }
@@ -227,7 +227,7 @@ function drawFight(dt) {
   if (ready && P?.walk?.length) { const [x, y] = P.walk.at(-1), c = F.shelter(x, y); if (c) { const [a, b] = spot(x, y, F.h[y][x]); shieldAt(a - 2, b - 14, c === 2); } }
   for (const f of floats) { const k = (now - f.t) / 1100; if (k < 0 || k > 1) continue; const [x, y] = foot(f.v); g.globalAlpha = 1; mid(x, y - tall(f.v.u.kind) - 12 - k * 14, f.s, f.c); } floats = floats.filter(f => now - f.t < 1100);
   thrown = thrown.filter(q => q.left || now - q.at < READ); for (const q of thrown) { const [x, y] = foot(q.v); drawThrow(q.R, x, y - tall(q.v.u.kind) - 22, q.left, now - q.at, q.v.u.side === 'foe'); }
-  g.restore(); drawHud(ready, P); if (opened) drawFirst(opened.e, opened.t);
+  g.restore(); drawHud(ready, P); if (opened) drawFirst(opened.e, opened.t, goOn);
 }
 function drawHud(ready, P) {
   const s = snap, tip = ui.tip; text(8, 6, `Round ${s.round}`); text(8, 17, old ? Run.STOPS[Run.here(R).k].n : Saga.roomOf(S).name, DIM); const m = inBox({ x: 4, y: 26, w: 40, h: 14 }); text(8, 29, 'Menu', m ? GOLD : '#7a6c80'); button(4, 26, 40, 14, game.menu);
@@ -260,6 +260,8 @@ function drawHud(ready, P) {
   const all = ready && !waiting().length, p = all && Math.floor(now / 350) % 2; panel(416, 233, 60, 23, p ? GOLD : '#a88654', ready ? '#5a2430' : '#2a2030'); mid(446, 241, all ? 'End round' : 'End turn', ready ? CR : DIM); mid(446, 259, touch ? '' : 'Space', DIM); button(416, 231, 60, 38, endTurn, { end: 1 });
   if (banner && now - banner.t < banner.ms) { const k = clamp(Math.min((now - banner.t) / 120, (banner.t + banner.ms - now) / 200), 0, 1), w = tw(banner.s) + 40; g.globalAlpha = k; rect(W / 2 - w / 2, 34, w, 17, '#0a080e', .82 * k); g.globalAlpha = k; g.fillStyle = '#a88654'; g.fillRect(W / 2 - w / 2, 34, w, 1); g.fillRect(W / 2 - w / 2, 50, w, 1); g.globalAlpha = 1; mid(W / 2, 39, banner.s, banner.c); }
 }
+/** Closes the dice for who moves first, once they have come to rest. */
+const goOn = () => opened?.go?.();
 const endTurn = () => { if (!busy && inFight() && !F.over && sel) { ab = null; SFX.tick(); order(() => waiting().length ? F.pass(sel, opt.hold) : F.endTurn()); } };
 
 // ---------- pointer, keys and the clock
@@ -277,7 +279,7 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keyup', e => { if (!old && !title && !making && S?.stage === 'walk') walkKey(e, false); });
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return; wake(); const k = e.key.toLowerCase(); if (sheet.id && k !== 'm') { if (sheetKey(game, k)) e.preventDefault(); return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); return; } if (k === 'm') { sound.mute = opt.mute = !opt.mute; keepOpt(); } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { if (k === 'escape') settings(false); return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab) ab = null; else game.menu(); } if (busy) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return; wake(); const k = e.key.toLowerCase(); if (sheet.id && k !== 'm') { if (sheetKey(game, k)) e.preventDefault(); return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); return; } if (opened && inFight() && (uses(e) || k === ' ')) { e.preventDefault(); if (!e.repeat) goOn(); return; } if (k === 'm') { sound.mute = opt.mute = !opt.mute; keepOpt(); } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { if (k === 'escape') settings(false); return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab) ab = null; else game.menu(); } if (busy) return;
   if (k === 'tab' || k === 'arrowright' || k === 'arrowdown') { e.preventDefault(); turnTo(1); } if (k === 'arrowleft' || k === 'arrowup') { e.preventDefault(); turnTo(-1); } const at = sel ? barAt(sel.bar.length, sel.top).findIndex(b => b.key === k) : -1; if (at >= 0) { finger = false; choose(sel.bar[at]); } if (k === MOVE_AT.key) walkMode();
 });
 /** Every dot of the picture covers a whole number of dots of the screen where that nearly fills the window. Anywhere else dots of uneven size would show, so the picture is made larger smoothly. */

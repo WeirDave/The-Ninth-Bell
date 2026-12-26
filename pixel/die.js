@@ -1,6 +1,6 @@
 // The twenty-sided die that is rolled when a choice can go well or badly. It is a real solid: twenty faces that turn in space, with the
 // number that was rolled on the one that ends up in front.
-import { g, W, CR, DIM, GOLD, OR, rect, text, tw, mid, wrap, big } from './draw.js';
+import { g, W, CR, DIM, GOLD, OR, rect, text, tw, mid, wrap, big, wideButton, keyed } from './draw.js';
 import { blend } from './shade.js';
 import { ABILITY_NAME } from './party.js';
 
@@ -102,8 +102,8 @@ function bonus(R, y) { wrap('Bonus: ' + R.bonus.join(', ').replace(/\.,/g, ','),
 export function drawResult(R, y) { const best = R.n === 20; mid(W / 2, y, needed(R), best ? GOLD : DIM); if (best && R.bonus) bonus(R, y + 12); }
 
 // ---------- the dice of a fight
-/** How long a small die stays to be read after it has come to rest, and how long the two dice at the start of a fight roll and lie there. */
-export const READ = 900, FIRST = 750, STAY = 1150;
+/** How long a small die stays to be read after it has come to rest, and how long the two dice at the start of a fight roll. */
+export const READ = 900, FIRST = 750;
 const OURS = '#3c62a8', THEIRS = '#8a2c3c';
 /** The die of one attack, over whoever attacks: `R` is { n, need }, `left` how much of the tumbling is still to come, and `age` how long it has been at rest. */
 export function drawThrow(R, x, y, left, age, foe) {
@@ -112,11 +112,20 @@ export function drawThrow(R, x, y, left, age, foe) {
   drawDie(X, Y, r, R.n, left, left ? foe ? THEIRS : OURS : best ? '#b07c1c' : worst ? '#5c0c1c' : ok ? '#2c7048' : '#5c5468');
   if (!left) text(X + r + 2, Y - 3, best ? 'Double!' : `needs ${R.need}`, best ? GOLD : ok ? '#8af08a' : '#c8c0d0');
 }
-/** Who moves first, `t` milliseconds after the dice were thrown. */
-export function drawFirst(e, t) {
-  const left = (1 - min(1, t / FIRST)) ** 2, a = min(1, t / 120, max(0, FIRST + STAY - t) / 160), Y = 104, w = 210, x0 = (W - w) / 2; if (a <= 0) return;
-  rect(x0, 62, w, 94, '#0a080e', .88 * a); if (a < 1) return; rect(x0, 62, w, 1, '#a88654'); rect(x0, 155, w, 1, '#a88654'); mid(W / 2, 69, 'Who moves first?', OR);
-  for (const [n, X, c, s] of [[e.we, W / 2 - 52, OURS, 'The party'], [e.they, W / 2 + 62, THEIRS, 'The enemies']]) { drawDie(X + left * (X < W / 2 ? -60 : 60), Y - left * 14, 17, n, left, c, 6); mid(X, 129, s, DIM); }
-  if (left) return; if (e.quick) text(W / 2 - 24, Y - 3, `${e.quick > 0 ? '+' : ''}${e.quick} Dexterity`, e.quick > 0 ? '#8af08a' : '#ff9a7a');
-  mid(W / 2, 142, `${e.first ? 'The party moves first' : 'The enemies move first'}${e.first && e.we + e.quick === e.they ? ', as in every tie' : ''}`, e.first ? '#8af08a' : '#ff9a7a');
+/**
+ * Who moves first, `t` milliseconds after the dice were thrown, and what that means. It stays until `go` is called, because nobody can know beforehand that there will be
+ * something to read here. After a surprise there are no dice.
+ */
+export function drawFirst(e, t, go) {
+  const left = e.sure ? 0 : (1 - min(1, t / FIRST)) ** 2, a = min(1, t / 120), Y = 104, w = 330, x0 = (W - w) / 2; rect(x0, 48, w, 146, '#0a080e', .92 * a); if (a < 1) return;
+  rect(x0, 48, w, 1, '#a88654'); rect(x0, 193, w, 1, '#a88654'); mid(W / 2, 55, e.sure ? 'Surprise!' : 'Who moves first?', OR);
+  if (e.sure) wrap('Something tried at the door worked. The enemies did not expect anybody, so no dice are rolled.', w - 40).forEach((l, i) => mid(W / 2, 88 + i * 11, l, CR));
+  else {
+    mid(W / 2, 67, 'Each side rolls a die. The higher number moves first.', DIM);
+    for (const [n, X, c, s] of [[e.we, W / 2 - 52, OURS, 'The party'], [e.they, W / 2 + 62, THEIRS, 'The enemies']]) { drawDie(X + left * (X < W / 2 ? -60 : 60), Y - left * 14, 17, n, left, c, 6); mid(X, 129, s, DIM); }
+    if (left) return; if (e.quick) text(W / 2 - 24, Y - 3, `${e.quick > 0 ? '+' : ''}${e.quick} Dexterity`, e.quick > 0 ? '#8af08a' : '#ff9a7a');
+  }
+  mid(W / 2, 144, `${e.first ? 'The party moves first' : 'The enemies move first'}${!e.sure && e.first && e.we + e.quick === e.they ? ', as in every tie' : ''}`, e.first ? '#8af08a' : '#ff9a7a');
+  mid(W / 2, 156, e.first ? 'Everybody in the party has a turn before the enemies do.' : 'Each enemy has a turn now, and then it is the party\'s turn.', CR);
+  wideButton(W / 2 - 55, 168, 110, keyed('Go on'), go, true, 20);
 }
