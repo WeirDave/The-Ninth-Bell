@@ -133,7 +133,9 @@ function drawScores(G, m, k) {
 }
 /** What the panel is about, and what the key does: whatever is pointed at, or else what was chosen. After an arrow key the pointer has to move before it counts again. */
 let still = null;
-function meant(m) { const { x, y } = ui.ptr || {}, tip = still && still[0] === x && still[1] === y ? null : ui.tip; if (tip) still = null; return tip?.talent?.t || tip?.score || chosen(m); }
+function meant(m) { const { x, y } = ui.ptr || {}, tip = still && still[0] === x && still[1] === y ? null : ui.tip; if (tip) still = null;
+  // After a key has turned the page, the pointer still belongs to what lay there before, which the next person may not even have.
+  const t = at.tab === 'scores' ? tip?.score : tip?.talent?.t; return t && (at.tab === 'scores' || rowsFor(m).flat().includes(t)) ? t : chosen(m); }
 /** Everybody's talents and scores, one person at a time. */
 export function drawGrowth(G) {
   const S = G.S, m = person(S), k = meant(m); wash(); text(8, 5, 'Menu', inBox({ x: 4, y: 1, w: 40, h: 14 }) ? GOLD : '#7a6c80'); button(4, 1, 40, 14, () => G.menu());

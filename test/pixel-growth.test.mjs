@@ -93,3 +93,7 @@ test('no corner of a letter is cut, so that a D does not look like an O', async 
 test('the page about a person can be opened with a key while a house is pointed at', async () => {
   const { openSheet, sheet } = await import('../pixel/character.js'), { S, G } = inTown(['mage']); openSheet(S.party[0].id); ui.tip = { place: 'inn' }; ui.hot = []; drawSaga(G, 0); assert.ok(ui.hot.length > 5); sheet.id = null;
 });
+test('Tab turns to somebody of another class while the pointer rests on a talent', () => {
+  const { S, G } = inTown(['fighter', 'mage'], 3); for (const m of S.party) { m.points = 3; Saga.learn(S, m.id, m.cls === 'fighter' ? 'wall' : 'kindle'); } Growth.openGrowth(S, S.party[0].id); draw(G);
+  const b = ui.hot.find(q => q.tipKey?.talent?.t === 'cleave'); assert.ok(b); draw(G, b.x + 2, b.y + 2); draw(G, b.x + 2, b.y + 2); const tip = ui.tip; assert.equal(tip.talent.t, 'cleave'); key(G, 'Tab'); ui.tip = tip; ui.hot = []; assert.doesNotThrow(() => drawSaga(G, 0)); assert.doesNotThrow(() => key(G, 'ArrowDown')); tree(false);
+});
