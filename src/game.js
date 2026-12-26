@@ -26,6 +26,7 @@ import { Turns, WAITS } from './turns.js';
 import { Champions } from './champions.js';
 import { Renown } from './renown.js';
 import { Learned } from './learned.js';
+import { Speech } from './speech.js';
 import { Camp, epilogue } from './camp.js';
 import { TALENTS, talentsFor, owed, like } from './talents.js';
 import { S, music, setDanger, bell } from './audio.js';
@@ -339,4 +340,4 @@ export class Game {
   }
   render() { if (this.world) this.comp.render(); }
 }
-for (const M of [Combat, Turns, Orders, Scenes, Battle, Tactics, Camp, Champions, Renown, Learned]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));
+for (const M of [Combat, Turns, Orders, Scenes, Battle, Tactics, Camp, Champions, Renown, Learned, Speech]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));
