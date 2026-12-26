@@ -8,7 +8,7 @@ import { isA } from './classes.js';
 import { makeLevel, addLantern, place, doorIn } from './dungeon.js';
 import { makeLock } from './locks.js';
 import { TRAPS, trapKind, hurtBy } from './traps.js';
-import { prepare } from './approach.js';
+import { prepare, triesOf, angry } from './approach.js';
 import { NOTES, LEVELS, deal, bossAt, talkOf, arrive, endingOf } from './story.js';
 
 /** How many events and notes each level has room for. dungeon.js counts the same way. */
@@ -194,7 +194,7 @@ export const placesIn = (S, r, door) => place(r.floor, doorIn(r, door), r.pack, 
 /** What is left of the enemies of a room that has beaten the party before. Without it a weak party without gold could be stuck for good. */
 export const wornOf = r => Math.max(.5, 1 - .15 * (r.worn || 0));
 /** How deep the enemies of the open room count as. Somebody may have warned them, or made them angry. */
-export const hardness = S => { const r = roomOf(S); return Math.max(0, S.depth - 1) + (S.next.dread || (r.tried?.k === 'talk' && !r.tried.ok) ? 1 : 0); };
+export const hardness = S => { const r = roomOf(S); return Math.max(0, S.depth - 1) + (S.next.dread || angry(r) ? 1 : 0); };
 /** What a room full of enemies is worth, which decides gold and experience. */
 export const packWorth = r => r.pack.reduce((n, k) => n + (COST[k] || 12), 0);
 /** The fight in the open room. With `begin` off it is only laid out, and nobody has rolled for who moves first. */
@@ -213,7 +213,7 @@ export function battle(S, begin = true) {
   // Only for the picture: which stone, and where there are doorways.
   F.where = S.levels[S.depth].area; F.ways = r.doors.map(d => [d.x - r.x, d.y - r.y]); F.nat = 1;
   // Whatever worked at the door has also taken the enemies by surprise.
-  prepare(F, r); return begin ? F.begin(quickest(S.party), !!r.tried?.ok) : F;
+  prepare(F, r); return begin ? F.begin(quickest(S.party), triesOf(r).some(t => t.ok)) : F;
 }
 /** Enemies that have nothing to carry things in. */
 const BARE = ['hound', 'heap', 'cinder', 'slag'];
@@ -304,7 +304,7 @@ export const shortOf = S => S.party.filter(m => { const Q = stockOf(m); return Q
 export const wearyOf = S => S.party.filter(m => castsLeft(m).some(q => q.left < q.n));
 /** Mages choose their spells when the party has rested, in a camp or at the inn, and at no other time. */
 export const magesOf = S => S.party.filter(m => isA(m, 'mage'));
-function rested(S) { for (const m of S.party) { m.spent = {}; m.shot = 0; m.did = {}; } if (magesOf(S).length) S.stage = 'spells'; }
+function rested(S) { for (const m of S.party) { m.spent = {}; m.shot = 0; } if (magesOf(S).length) S.stage = 'spells'; }
 /** What a bed at the inn costs each person. */
 export const BED = 3;
 /** The price of a night for everybody. A party that cannot pay it sleeps for nothing, or it could be left without spells and without a way to earn. */
@@ -345,6 +345,8 @@ export function load(text) {
     flatten(S.fight); for (const L of Object.values(S.levels)) for (const r of L?.rooms || []) flatten(r.floor);
     // Before version 3.41.0 there were campfires in place of the lanterns, and no camping gear.
     if (S.camps === undefined) { S.camps = 0; if (S.stage === 'camp') { S.stage = 'walk'; S.talk = null; } } for (const L of Object.values(S.levels)) if (L) addLantern(L);
+    // Before version 4.8.0 a room had one attempt for the whole party, and each skill was used up until the next rest.
+    for (const L of Object.values(S.levels)) for (const r of L?.rooms || []) if (r.tried) { r.tries ||= [{ ...r.tried, who: S.party.find(m => m.did?.[r.tried.k])?.id }]; delete r.tried; } for (const m of S.party) delete m.did;
     if (S.stage === 'camp' && !S.camps) S.stage = 'walk'; if (S.stage === 'lantern' && !litOn(S, S.depth)) { S.stage = S.depth ? 'walk' : 'town'; S.talk = null; }
     if (S.stage === 'fight' && !S.fight) S.stage = 'prep'; if (['prep', 'skills', 'reward', 'lost'].includes(S.stage) && !S.enc) S.stage = S.depth ? 'walk' : 'town';
     if (['found', 'lock'].includes(S.stage) && !S.levels[S.depth]?.things.some(t => t.id === (S.talk?.found ?? S.talk?.lock))) { S.stage = S.depth ? 'walk' : 'town'; S.talk = null; } return S;

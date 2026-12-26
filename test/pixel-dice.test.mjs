@@ -27,5 +27,5 @@ test('the side with the higher die moves first, Dexterity helps, and the party w
   assert.ok(we > they && they > 5, `${we} to ${they}`);
 });
 test('a skill that worked at the door takes the enemies by surprise', () => {
-  let n = 0; for (let i = 0; i < 60; i++) { const S = atDoor(SEED + i); Skills.ponder(S); if (!Skills.attempt(S, 'door') || !Saga.roomOf(S).tried.ok) continue; n++; const F = Saga.battle(S), e = F.take()[0]; assert.ok(e.sure && e.first); assert.ok(F.foes.some(f => f.prone), 'and those on the floor are still there'); } assert.ok(n > 10);
+  let n = 0; for (let i = 0; i < 60; i++) { const S = atDoor(SEED + i); Skills.ponder(S); if (!Skills.attempt(S, 'door') || !Saga.roomOf(S).tries[0].ok) continue; n++; const F = Saga.battle(S), e = F.take()[0]; assert.ok(e.sure && e.first); assert.ok(F.foes.some(f => f.prone), 'and those on the floor are still there'); } assert.ok(n > 10);
 });

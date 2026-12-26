@@ -916,7 +916,7 @@ const INSIDE = {
     const all = [...L, ...S.party]; if (!all.some(m => m.id === picked)) picked = (L.find(m => !Shop.whyHire(S, m.id)) || L[0] || S.party[0]).id;
     const free = Shop.MOST - S.party.length, m = all.find(q => q.id === picked), mine = S.party.includes(m), n = L.length,
       gap = Math.min(78, (W - 4 - COUNTER) / Math.max(1, n)), middle = (W - 4 + COUNTER) / 2;
-    top(G, 'The inn', t - slept < 6000 ? 'Everybody has slept. Spells, prayers, skills and quivers are ready again.' : free ? `Choose somebody, then "Hire". There is room for ${['', 'one', 'two', 'three'][free]} more.`
+    top(G, 'The inn', t - slept < 6000 ? 'Everybody has slept. Spells, prayers and quivers are ready again.' : free ? `Choose somebody, then "Hire". There is room for ${['', 'one', 'two', 'three'][free]} more.`
       : 'The party is full. Choose somebody below to let them go.');
     L.forEach((q, i) => {
       const x = Math.round(middle + (i - (n - 1) / 2) * gap), on = picked === q.id, h = ui.tip?.hire === q.id, F = figure(q, x > middle);

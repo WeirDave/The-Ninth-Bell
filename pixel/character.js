@@ -2,7 +2,6 @@
 import { ABIL, GEAR, placeOf } from './rules.js';
 import { ABILITIES, ABILITY_NAME, ABILITY_USE, CLASSES } from './party.js';
 import { full, handles, called, calledWhole, fits, plusAt, numberOf, handsFull, hasShield, castsLeft, stockOf } from './saga.js';
-import { SKILLS } from './approach.js';
 import { WEAPONS, weaponOf } from './weapons.js';
 import { g, W, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, ui, inBox, button, wash, touch, short } from './draw.js';
 import { figure, stand, drawParty, whoIs, blend } from './talk.js';
@@ -132,8 +131,8 @@ function about(S, m, tip, fight) {
     return [o.name, act ? 'Nothing is worn here, but the party has something that fits.' : `Nothing is worn here, and the party has nothing for it that ${m.name} can use.`, DIM, act];
   }
   if (fight) return ['Nothing can be exchanged during a fight.', touch ? 'Tap anything to read what it is.' : 'Point at anything to read what it is.'];
-  const Q = stockOf(m), A = [...castsLeft(m).map(q => ({ ...q, s: ABIL[q.k].n })), ...(Q ? [{ ...Q, s: Q.ammo[0].toUpperCase() + Q.ammo.slice(1) }] : [])].map(q => [q.left < q.n, `${q.s} ${q.left} of ${q.n}`]), D = Object.keys(m.did || {}).map(k => [true, `${SKILLS[k].s} used`]);
-  if ([...A, ...D].some(q => q[0])) return ['What is left until the next rest', [...A, ...D].map(q => q[1]).join(', ') + '.', OR];
+  const Q = stockOf(m), A = [...castsLeft(m).map(q => ({ ...q, s: ABIL[q.k].n })), ...(Q ? [{ ...Q, s: Q.ammo[0].toUpperCase() + Q.ammo.slice(1) }] : [])].map(q => [q.left < q.n, `${q.s} ${q.left} of ${q.n}`]);
+  if (A.some(q => q[0])) return ['What is left until the next rest', A.map(q => q[1]).join(', ') + '.', OR];
   return [touch ? 'Tap anything to read what it is.' : 'Point at anything to read what it is.', choosing !== null ? `${click} something in the list to put it on.` : `${click} a place to change what is worn there. Green numbers count what is in the bag.`];
 }
 /** Escape goes back from a list to the page. Escape and C close the page, and the arrows turn to the next person. True if the key was used. */
