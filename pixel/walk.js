@@ -2,6 +2,7 @@
 // The first half (dress, moving, seeing, the map) needs no screen. draw.js does touch the document when it is imported,
 // so a test has to put a stand-in document in place before it loads this file.
 import { g, W, canvas, clamp, rect, text, mid, panel, sprite, icon, flame, tw, touch, ui, CR, DIM, GOLD, keyed } from './draw.js';
+import { drawMap } from './map.js';
 import { rng, GW, GH } from './rules.js';
 import { SPR, PAL, FLAME, FIRE } from './art.js';
 
@@ -321,7 +322,8 @@ function look() {
   for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (D.roomAt[(y + j) * D.w + x + i] === D.roomAt[y * D.w + x]) mark(x + i, y + j);
   for (let k = -24; k <= 24; k++) {
     const a = me.a + k * .03, dx = Math.cos(a) * .24, dy = Math.sin(a) * .24; let px = me.x, py = me.y;
-    for (let s = 0; s < 40; s++) {
+    // Sixteen squares ahead. A chest at the end of a long hall is plain to see from there, and further off the lines of sight stand too far apart.
+    for (let s = 0; s < 67; s++) {
       px += dx; py += dy; const c = cellOf(D, px, py); if (px < 0 || py < 0 || px >= D.w || py >= D.h || D.block[c]) break;
       mark(Math.floor(px), Math.floor(py)); const o = D.doors[D.doorAt[c]]; if (o && o.open < .5) break;
     }
@@ -444,15 +446,15 @@ const beside = S => DIRS.map(([a, b]) => D.block[S.i + b * D.w + a] ? null : rou
 
 // ---------- the map
 
-/** What the map shows: only squares that somebody has seen. */
+/** What the map shows: only squares that somebody has seen, and what was found on them. */
 export function mapOf(level) {
   const L = []; for (const k in level.seen || {}) {
     const [x, y] = k.split(',').map(Number), c = level.cells[y]?.[x]; if (!c || c === '#') continue;
     const R = c === 'r' && level.rooms.find(r => x >= r.x && y >= r.y && x < r.x + GW && y < r.y + GH);
     L.push({ x, y, k: c === '+' ? 'door' : R ? !R.pack?.length || R.cleared ? 'safe' : 'risk' : 'hall' });
   }
-  const T = (level.things || []).filter(t => level.seen?.[t.x + ',' + t.y] && !(t.hidden && !t.found && !t.used) && t.k !== 'secret' && (!t.used || ['up', 'down',
-    'camp'].includes(t.k)));
+  // What has been opened, read or used stays, so that the map still says what was found where.
+  const T = (level.things || []).filter(t => level.seen?.[t.x + ',' + t.y] && !(t.hidden && !t.found && !t.used));
   const M = level.rooms.filter(r => { let n = 0;
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) n += level.seen?.[(r.x + x) + ',' + (r.y + y)] ? 1 : 0; return n > 6; });
   return { cells: L, things: T, rooms: M };
@@ -1193,40 +1195,18 @@ function drawChart(M) {
   q.fillStyle = '#0c0912'; for (const c of M.cells) q.fillRect(c.x * 3 - 1, c.y * 3 - 1, 5, 5);
   for (const c of M.cells) { q.fillStyle = SHADES[c.k]; q.fillRect(c.x * 3, c.y * 3, 3, 3); }
 }
-const arrow = (x, y, s) => {
+const arrow = (x, y, s, c = GOLD) => {
   const a = me.a,
     L = [[1.2, 0], [-1, -.8], [-.5, 0], [-1, .8]].map(([p, q]) => [x + (Math.cos(a) * p - Math.sin(a) * q) * s, y + (Math.sin(a) * p + Math.cos(a) * q) * s]);
-  g.beginPath(); L.forEach(([p, q], i) => i ? g.lineTo(p, q) : g.moveTo(p, q)); g.closePath(); g.fillStyle = GOLD; g.fill();
+  g.beginPath(); L.forEach(([p, q], i) => i ? g.lineTo(p, q) : g.moveTo(p, q)); g.closePath(); g.fillStyle = c; g.fill();
 };
 const PINS = { up: '#f6f2e6', down: '#58b8ff', chest: '#ffd860', note: '#f6f2e6', event: '#c090ff', camp: '#ff8a28', trap: '#ff5a4a' };
 function small(M) {
   const [x, y, w] = MINI, cx = x + (w >> 1), cy = y + (w >> 1); panel(x, y, w, w, '#5c4a46', '#0d0a14'); g.save(); g.beginPath();
   g.rect(x + 2, y + 2, w - 4, w - 4); g.clip();
   const X = Math.round(cx - me.x * 3), Y = Math.round(cy - me.y * 3); g.drawImage(chart, X, Y);
-  for (const t of M.things) rect(X + t.x * 3, Y + t.y * 3, 3, 3, PINS[t.k] || CR); arrow(cx, cy, 3); g.restore();
-}
-const SIGN = { chest: 'gold', camp: 'camp', event: 'event' }, KIND = { crypt: 'fight', vault: 'vault', boss: 'boss' };
-const LEGEND = [['up', 'Up'], ['down', 'Down'], ['note', 'To read'], ['chest', 'Chest'], ['event', 'Something odd'], ['camp', 'Fire'], ['trap', 'Trap']];
-/** The large map shows the part of the level that has been seen, as large as it fits. */
-function large(M) {
-  const L = D.level, X = M.cells.map(c => c.x), Y = M.cells.map(c => c.y), x0 = Math.min(...X) - 2, y0 = Math.min(...Y) - 2,
-    cw = Math.max(...X) + 3 - x0, ch = Math.max(...Y) + 3 - y0;
-  const k = clamp(Math.floor(Math.min(440 / cw, 178 / ch)), 2, 6), ox = Math.round((W - cw * k) / 2 - x0 * k),
-    oy = Math.round(22 + (180 - ch * k) / 2 - y0 * k);
-  rect(0, 0, VW, VH, '#0d0a14', .88); g.drawImage(chart, ox, oy, L.w * k, L.h * k);
-  for (const r of M.rooms) if (KIND[r.kind] && !r.cleared && r.pack?.length) icon(KIND[r.kind], Math.round(ox + (r.x + GW / 2) * k - 6),
-    Math.round(oy + (r.y + GH / 2) * k - 6));
-  const pin = (x, y, q) => {
-    rect(x - 3, y - 3, 7, 7, '#0c0912'); rect(x - 2, y - 2, 5, 5, PINS[q] || CR);
-    if (q === 'up' || q === 'down') for (let i = 0; i < 3; i++) rect(x - i, y + (q === 'up' ? i - 1 : 1 - i), i * 2 + 1, 1, '#1a1420');
-  };
-  for (const t of M.things) {
-    const x = Math.round(ox + (t.x + .5) * k), y = Math.round(oy + (t.y + .5) * k); if (SIGN[t.k] && k > 3) icon(SIGN[t.k], x - 6, y - 6);
-    else pin(x, y, t.k);
-  }
-  arrow(ox + me.x * k, oy + me.y * k, 5);
-  const key = LEGEND.filter(q => M.things.some(t => t.k === q[0])); let x = Math.round(W / 2 - key.reduce((n, q) => n + tw(q[1]) + 24, -12) / 2);
-  for (const [q, s] of key) { if (SIGN[q] && k > 3) icon(SIGN[q], x - 4, 209); else pin(x + 2, 216, q); text(x + 11, 212, s, DIM); x += tw(s) + 24; }
+  // The small map has room only for what is still of use.
+  for (const t of M.things) if (t.k !== 'secret' && (!t.used || t.k === 'up' || t.k === 'down')) rect(X + t.x * 3, Y + t.y * 3, 3, 3, PINS[t.k] || CR); arrow(cx, cy, 3); g.restore();
 }
 /** The whole screen above the row of the party. */
 /** Whether the large map is open: nothing else should be written over it. */
@@ -1246,7 +1226,7 @@ export function drawWalk() {
   }
   const [hx, hy] = handAt(); g.save(); g.beginPath(); g.rect(0, 0, VW, VH); g.clip();
   g.translate(hx, hy); g.scale(3, 3); const f = Math.floor(clock / 100); flame(g, 7, 2, f & 1, f % 3 === 1 ? 1 : 0); g.drawImage(hand, 0, 0); g.restore();
-  const M = mapOf(D.level); drawChart(M); if (showMap) { large(M); return; } small(M);
+  const M = mapOf(D.level); drawChart(M); if (showMap) { drawMap(D.level, M, me, arrow); return; } small(M);
   if (near) {
     const s = near.t.k === 'up' && D.level.depth === 1 ? 'Go up to the town' : WORDS[near.t.k] || 'Look closer', b = keyed(s),
       w = tw(b) + 20, on = inside(ui.ptr.x, ui.ptr.y, PROMPT);

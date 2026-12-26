@@ -328,6 +328,19 @@ Object.assign(ICON, {
   event: '....VVVV...../..VVvvvvVV.../..Vv....vV.../..Vv....vV.../........vV.../.......vV..../.....VvV...../.....Vv....../.....Vv....../............./.....VV....../.....VV....../.............',
   boss: '.y....y....y./.yy..yyy..yy./.yyyyyYyyyyy./.yYyyrrryyYy./.YYYYYYYYYYY./..uuuuuuuuu../..ueeuuueeu../..ueeuuueeu../..uuuuuuuuU../...uxxxxxU.../...uwxwxwU.../....UUUUU..../.............',
 });
+// The marks on the large map, which has the campfire, the question mark and the rooms from the list above.
+Object.assign(ICON, {
+  map_up: '...g........./..ggg....www./.ggggg...nnn./...g.....nnn./...g..wwwnnn./...g..nnnnnn./......nnnnnn./...wwwnnnnnn./...nnnnnnnnn./...nnnnnnnnn./wwwnnnnnnnnn./nnnnnnnnnnnn./nnnnnnnnnnnn.',
+  map_down: '.........a.../.www.....a.../.nnn.....a.../.nnn...aaaaa./.nnnwww.aaa../.nnnnnn..a.../.nnnnnn....../.nnnnnnwww.../.nnnnnnnnn.../.nnnnnnnnn.../.nnnnnnnnnwww/.nnnnnnnnnnnn/.nnnnnnnnnnnn',
+  map_note: '............./..oooooooo.../.oOooooooOo../.oOoooooooo../..ooLLLLLoo../..ooooooooo../..ooLLLLLoo../..ooooooooo../..ooLLLoooo../..ooooooooo../.oooooooooOo./.OOOOOOOOOOo./.............',
+  map_chest: '............./..lllllllll../.lylllllllyl./.lylllllllyl./.lylllllllyl./.yyyyywyyyyy./.LyLLyxyLLyL./.lyllyyyllyl./.lylllllllyl./.lylllllllyl./.LyLLLLLLLyL./............./.............',
+  map_trap: '............./............./..w...w...w../..m...m...m../..m...m...m../.mmn.mmn.mmn./.mmn.mmn.mmn./.mmn.mmn.mmn./rrrrrrrrrrrrr/RRRRRRRRRRRRR/............./............./.............',
+  map_opened: '.lllllllllll./.lyLLLLLLLyl./.lyLLLLLLLyl./.yyyyyyyyyyy./.xxxxxxxxxxx./.xxxxxxxxxxx./.xxxxxxxxxxx./.yyyyyyyyyyy./.lylllllllyl./.lylllllllyl./.LyLLLLLLLyL./............./.............',
+  map_vault: '............./....mmmmm..../...mm...mm.../...mm...mm.../...mm...mm.../..yyyyyyyyy../..yyyyyyyyy../..yyyyxyyyy../..yyyxxxyyy../..yyyyxyyyy../..yyyyxyyyy../..YYYYYYYYY../.............',
+  map_won: '............./...........g./..........gg./.........ggg./........ggg../.g.....ggg.../.gg...ggg..../.ggg.ggg...../..ggggg....../...ggg......./....g......../............./.............',
+  map_secret: '....VVVVV..../...VvvvvvV.../..VvlLlLlvV../..VvlLlLlvV../..VvlLlLlvV../..VvnnnnnvV../..VvlLlLlvV../..VvlLlylvV../..VvlLlLlvV../..VvnnnnnvV../..VvlLlLlvV../..VvlLlLlvV../.............',
+  map_ashes: '.....t......./......t....../......t....../.....t......./....t......../....t......../.....t......./............./....TTTTT..../.kkTTtTtTkkk./..kkkkkkkkk../..MMkkkkkMM../.kM.......Mk.',
+});
 // Talents and the actions they bring. The others borrow the picture of the action they improve.
 Object.assign(ICON, {
   whirl: '.....mmmm..../...mm....mm../..m........w./.m....yy..ww./.m...yyyy.www/m....yyyy..../m.....yy....m/....yyyy....m/www.yyyy...m./.ww..yy....m./.w........m../..mm....mm.../....mmmm.....',

@@ -34,7 +34,7 @@ What the party comes across below offers choices, and some of them can go well o
 | Shift | Run |
 | F or Enter | Use what is in front, put a note away, go on in a conversation, disarm a trap, try a lock |
 | Space | Jump, also over the wire of a trap |
-| Tab, or a click on the small map | Open the map |
+| Tab, or a click on the small map | Open the map, which keeps everything found so far |
 | Dragging | Look round |
 | Clicking | Walk there, and jump any wire on the way that a thief has found |
 
@@ -102,7 +102,7 @@ The game is in `pixel/`. These files hold the rules and draw nothing:
 - `dungeon.js`: makes the levels and rooms. `story.js`: every conversation, event, note and ending.
 - `saga.js`: the saved game, and what each step does to it. `thief.js`: finding things, traps and locks as steps of it. `locks.js`: the numbers of a lock, and a thief's chances. `run.js`: the runs of versions 2.0.0 and 2.1.0, so that they can be finished.
 
-These draw: `view.js` the fight, with input and saving, `ground.js` where its squares lie on the screen and which of them can be seen, `walk.js` the halls in first person, `town.js` and `talk.js` the town and conversations, `character.js` the page about one person and what they wear, `opening.js` the story before the game, `create.js` the new character, `campaign.js` the screens between them, `found.js` the screens for a find and for a lock, and `screens.js` the title and the older runs. They share the tools in `draw.js`, the sounds in `sound.js`, with the doors in `creak.js`, and the pictures in `art.js`, `art-people.js`, `art-weapons.js` and `art-foes.js`, which `shade.js` lights. `faces.js` paints the large faces in conversations, and `scenes.js` the pictures of what the party comes across. `die.js` rolls the die for a choice.
+These draw: `view.js` the fight, with input and saving, `ground.js` where its squares lie on the screen and which of them can be seen, `walk.js` the halls in first person, `map.js` the large map, `town.js` and `talk.js` the town and conversations, `character.js` the page about one person and what they wear, `opening.js` the story before the game, `create.js` the new character, `campaign.js` the screens between them, `found.js` the screens for a find and for a lock, and `screens.js` the title and the older runs. They share the tools in `draw.js`, the sounds in `sound.js`, with the doors in `creak.js`, and the pictures in `art.js`, `art-people.js`, `art-weapons.js` and `art-foes.js`, which `shade.js` lights. `faces.js` paints the large faces in conversations, and `scenes.js` the pictures of what the party comes across. `die.js` rolls the die for a choice.
 
 The 3D version is in `src/`. Its encounters are written in `src/scenes.js` and `src/deep.js`. Turn-based fights are in `src/turns.js`. Boss fights and enemy tactics are in `src/tactics.js`, named enemies, lamp oil and the smith's improvements in `src/champions.js`, the standing in Vessen and the bounties in `src/renown.js`, lore in `src/learned.js`, the short greetings and the questions already asked in `src/speech.js`, talents in `src/talents.js`, camps and the epilogue in `src/camp.js`, the look of spells in `src/magic.js`, and the mist, dust and heat of each level in `src/mist.js`. People, armour and clothes are modelled in `src/figure.js` and `src/face.js`, monsters in `src/beast.js`, and the way they stand and strike is in `src/stance.js`. `src/builder.js` holds the tools that every model and piece of scenery is made with.
 

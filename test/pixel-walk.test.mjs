@@ -8,6 +8,7 @@ const sheet = () => { const q = pen(); return { width: 1, height: 1, style: {}, 
 globalThis.document = { getElementById: sheet, createElement: sheet }; globalThis.matchMedia = () => ({ matches: false });
 globalThis.ImageData = class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
 const K = await import('../pixel/walk.js'), { makeLevel } = await import('../pixel/dungeon.js');
+const { keyOf, roomMark, fit, SHEET, ASIDE } = await import('../pixel/map.js'), { ICON } = await import('../pixel/art.js'), { tw } = await import('../pixel/draw.js');
 const base = +(process.env.SEED || 1) * 100;
 
 /** A hall in the shape of an L with one room above it: a platform with steps, a bell, and things to bump into. */
@@ -116,6 +117,38 @@ test('the map shows only what has been seen, and never a hidden trap', () => {
   assert.ok(M.cells.length > 5 && M.cells.every(c => L.seen[c.x + ',' + c.y] && L.cells[c.y][c.x] !== '#'));
   assert.ok(!M.cells.some(c => c.y > 15), 'not round the corner'); assert.deepEqual(M.things, []); assert.deepEqual(M.rooms, []);
   K.enterWalk(L, { x: 26, y: 18, a: Math.PI / 2 }); go(5); M = K.mapOf(L); assert.deepEqual(M.things.map(t => t.k), ['chest']);
+});
+
+test('what was found stays on the map after it is used, and what was not found does not get there', () => {
+  const T = [['chest', 5], ['note', 7], ['event', 10], ['camp', 12], ['trap', 14]].map(([k, x]) => ({ id: k, k, x, y: 14, used: true, hidden: k === 'trap' }));
+  const L = small({ things: [...T, { id: 'far', k: 'chest', x: 26, y: 20, used: false }, { id: 'wire', k: 'trap', x: 9, y: 14, used: false, hidden: true }] });
+  K.enterWalk(L); go(5); assert.deepEqual(K.mapOf(L).things.map(t => t.id), T.map(t => t.id));
+});
+
+test('a hidden door gets onto the map when it is found, and not before', () => {
+  let n = 0; for (let i = 0; i < 12; i++) {
+    const L = makeLevel(base + i * 7, 2, { events: {}, notes: {} }), all = () => { L.cells.forEach((r, y) => [...r].forEach((_, x) => { L.seen[x + ',' + y] = 1; })); return K.mapOf(L); };
+    const T = L.things.filter(t => t.k === 'secret'); assert.ok(!all().things.some(t => t.k === 'secret')); for (const t of T) assert.ok(!all().cells.some(c => c.x === t.x && c.y === t.y));
+    unhide(L); assert.equal(all().things.filter(t => t.k === 'secret').length, T.length); n += T.length;
+  }
+  assert.ok(n > 5);
+});
+
+test('a chest at the far end of a long hall is on the map as soon as it is in plain sight', () => {
+  const L = small({ things: [{ id: 'c', k: 'chest', x: 18, y: 14, used: false }] }); K.enterWalk(L, { x: 3.5, y: 14.5, a: 0 }); go(2);
+  assert.deepEqual(K.mapOf(L).things.map(t => t.id), ['c']);
+});
+
+test('the key of the large map names every mark on it, a fire that still burns apart from one that does not', () => {
+  const pack = ['skel'], things = ['up', 'down', 'camp', 'note', 'chest', 'event', 'trap', 'secret'].flatMap(k => [{ k, used: false }, { k, used: true }]);
+  const rooms = [...['crypt', 'vault', 'boss'].map(kind => ({ kind, pack })), { kind: 'crypt', pack, cleared: true }, { kind: 'quiet', pack: [], cleared: true }];
+  const all = keyOf({ things, rooms }), { x, y, w, h } = SHEET; assert.equal(all.length, 15); assert.equal(roomMark(rooms[4]), null);
+  for (const q of all) { assert.ok(q.mark === 'faded' || ICON[q.mark], q.mark); assert.ok(32 + tw(q.s) < ASIDE, q.s + ' is too wide'); assert.ok(q.y - 7 >= y && q.y + 7 <= y + h, q.s + ' is off the sheet'); }
+  for (let i = 1; i < all.length; i++) assert.ok(all[i].y - all[i - 1].y >= 12, 'the lines stand apart');
+  const says = t => keyOf({ things: [t], rooms: [] }).map(q => q.s).join(); assert.equal(says({ k: 'camp' }), 'Campfire'); assert.equal(says({ k: 'camp', used: true }), 'Burnt-out fire');
+  assert.equal(says({ k: 'up', used: true }), 'Stairs up'); assert.deepEqual(keyOf({ things: [], rooms: [] }), []);
+  // The largest level there is still fits beside the key.
+  const at = fit([{ x: 0, y: 0 }, { x: 71, y: 71 }]); assert.ok(at.k >= 2 && at.ox >= x + ASIDE && at.ox + 72 * at.k <= x + w && at.oy >= y && at.oy + 72 * at.k <= y + h);
 });
 
 test('the bell is felt more strongly nearby, on the side where the way to it lies, and not once it is silent', () => {
