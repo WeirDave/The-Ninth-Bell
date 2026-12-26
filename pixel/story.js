@@ -28,7 +28,7 @@ import { isA, partsOf } from './classes.js';
 
 export const INTRO = [
   `For three hundred years, the eight bells of the Abbey of Saint Orrin told the town of Vessen when to get up, when to pray and when to go to bed. Nobody ever asked why there were so many of them, or why they were so loud.`,
-  `Forty nights ago, on the night of the first snow, the eight fell silent, and a ninth bell began to ring. There is no ninth bell in the tower. The sound came from deep under the ground.`,
+  `Forty nights ago, on the night of the first snow, the eight bells fell silent, and a ninth bell began to ring. There is no ninth bell in the tower. The sound came from deep under the ground.`,
   `The abbot and his monks went down to look for it, and hardly any came back. Then the dead got up. They walked to the houses where they used to live, and they knocked. On the second night they knocked harder.`,
   `Odile Marrick, the reeve of Vessen, wrote five letters. Four of them asked for soldiers, and no soldiers came. The fifth asked for anybody at all. Now it is the middle of winter, and the river is frozen from bank to bank. This evening, one person came in through the gate, out of the snow, with that letter. Who was it?`,
 ];
@@ -83,8 +83,8 @@ export const TALK = {
         { n: 'We should go.', to: null, later: 1 }] },
     what: { t: `When that bell rings, everybody who is buried within the sound of it gets up. They go home and knock. My uncle sat down in his old chair and looked at me as if I ought to say something. On the second night he broke the chair. The sound carries further every time, and there are other towns.`,
       o: [{ n: 'What should we do?', to: 'task', if: { not: 'odile' } }, { n: 'What happened to the monks?', to: 'monks' }, { n: 'We have heard enough.', to: null, later: 1 }] },
-    monks: { t: `Abbot Corvane took fifty-two of them down with him, the first night. Nine came back, and Brother Anselm at the chapel is one. The odd thing is that nobody has rung the eight since then. You would think that somebody would. But we were all listening to the other one.`,
-      o: [{ n: 'What should we do?', to: 'task', if: { not: 'odile' } }, { n: 'We will ask him about it.', to: 'a' }] },
+    monks: { t: `Abbot Corvane took fifty-two of them down with him on the first night, to look for the ninth bell. Nine came back, and Brother Anselm at the chapel is one. And here is an odd thing. The eight bells in the abbey tower rang every day of my life. They stopped on the night when the ninth began, and nobody has rung them since.`,
+      o: [{ n: 'What should we do?', to: 'task', if: { not: 'odile' } }, { n: 'We will ask Brother Anselm about it.', to: 'a' }] },
     task: { t: `Silence the ninth bell. The way down starts at the abbey gate. Prior Aldous has the key to the lower stairs, and he is on the second level. Abbot Corvane is somewhere below him. Small bells hang in the rooms and pass the sound up to us. Strike one three times, and it stops.`,
       o: [{ n: 'We will do it.', to: 'go', if: { not: 'odile' } },
         { n: 'What does it pay?', to: 'pay', if: { not: 'odile' } }] },
@@ -383,7 +383,7 @@ export const BOSS = {
     after: { n: 'Prior Aldous', who: 'aldous', start: 'a', nodes: {
       a: { t: `He looks smaller, and a good deal more like a monk. "It was the tongues," he says. "The eight bells. Father Abbot had me take out their tongues, so that he could hear the other one. I did it with a spanner. I thought it was a strange thing to want. I thought, well, he is grieving."`,
         o: [{ n: 'Take the key to the Ossuary.', to: 'b' }] },
-      b: { t: `So the ninth bell did not begin forty nights ago. That was only when the eight stopped covering it. Somebody has been ringing it for a very long time. The abbot will know more. He is in the Ossuary, on the fourth level, and the key turns easily.`,
+      b: { t: `So the ninth bell did not begin forty nights ago. That was only when the eight bells stopped covering it. Somebody has been ringing it for a very long time. The abbot will know more. He is in the Ossuary, on the fourth level, and the key turns easily.`,
         o: [{ n: 'Go on.', to: null, fx: { flag: 'prior' } }] },
     } } },
 
@@ -404,7 +404,7 @@ export const BOSS = {
         o: [{ n: 'Fight.', to: null, ok: { say: `"Thank you for telling me," says Abbot Corvane.`, fx: { blessed: 1, casts: 1 } } }] },
     } },
     after: { n: 'Abbot Corvane', who: 'corvane', start: 'a', nodes: {
-      a: { t: `The small bells stop, one after another. The great one does not. Two short strokes, and a rest. "You thought that it was me," says the abbot. "I never touched the ninth. I only took away the eight, so that I could hear it. Listen. Those are very small hands."`,
+      a: { t: `The small bells stop, one after another. The great one does not. Two short strokes, and a rest. "You thought that it was me," says the abbot. "I never touched the ninth. I only silenced the eight bells, so that I could hear it. Listen. Those are very small hands."`,
         o: [{ n: 'Who is ringing it?', to: 'b' }] },
       b: { t: `"A child. She is lost, and she is ringing for somebody to come. The dead heard her, and they did what neighbours do. They got up and went from door to door to ask for help. They were never coming home. They were out looking for her. And I wrote down that they were mine."`,
         o: [{ n: 'Whose child is she?', to: 'c' }] },
@@ -572,7 +572,7 @@ export const EVENTS = {
         { n: '{who} carries them to the hoist in one go', need: { cls: 'fighter' }, ok: { say: `It is a foolish thing to do, and it is very impressive. Behind the last one there is a purse with 30 gold pieces. Anselm can hang the eight bells again now, whenever the party sends him word.`, fx: { flag: 'clappers', gold: 30, xp: 40 } } },
         { n: '{who} listens to one of them', need: { cls: 'mage' }, ok: { say: `They hum all the time, one note, like a hand held over a mouth. They were made to hide a sound. {who} writes that down, and sends them up to Anselm. Every spell can be cast one more time in the next fight.`, fx: { flag: 'clappers', casts: 1, xp: 40 } } },
         { n: 'Leave them on the altar.', to: null, later: 1 }] },
-    b: { t: `The hoist complains, and goes. So it was the abbot who silenced the eight, and he labelled them neatly, as if he meant to put them back. Anselm can hang them again now, whenever the party sends him word. Eight bells would cover the ninth. They would not stop it.`,
+    b: { t: `The hoist complains, and goes. So it was the abbot who silenced the eight bells, and he labelled them neatly, as if he meant to put them back. Anselm can hang them again now, whenever the party sends him word. Eight bells would cover the ninth. They would not stop it.`,
       o: [{ n: 'Go on.', to: null, ok: { say: `Far above, somebody opens the hatch, and says a word that monks are not supposed to know.`, fx: { flag: 'clappers', xp: 40 } } }] } } },
 
   odo: { n: 'Brother Odo Is Folding', who: 'odo', area: 'ossuary', depth: 3, start: 'a',

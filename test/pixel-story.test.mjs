@@ -106,6 +106,14 @@ test('all words fit on the screen and can be drawn with its letters', () => {
   for (const [at, t] of words.filter(w => /^(hire|hall|low)/.test(w[0]))) assert.ok(tw(t) <= 460, `${at}: ${t}`);
 });
 
+test("\"the eight\" always says eight of what, because alone it reads like \"the eighth\"", () => {
+  const texts = [];
+  const walk = v => { if (typeof v === 'string') texts.push(v); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
+  walk({ ...St });
+  assert.ok(texts.some(t => t.includes('the eight bells')));
+  assert.deepEqual(texts.filter(t => /\bthe eight\b(?! (bells|ropes|tongues|iron tongues))/i.test(t)), []);
+});
+
 test('the texts do not guess the sex of a player character', () => {
   // A pronoun after a name is only right if the text is about somebody else as well.
   const other = /dead (man|woman)|abbot|priest|monk|skull|clerk|captain|boy|girl|Odo|Isaude|Tobin|Halvard|Morrow|Bastien|Captain|He shakes his head|It takes an hour|He has paid|the bear|believes/;
