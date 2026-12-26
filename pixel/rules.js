@@ -54,6 +54,8 @@ for (const k of [...Object.keys(WEAPONS), 'knife']) {
 export const SPELLBOOK = Object.keys(ABIL).filter(k => ABIL[k].sp);
 /** How often a spell can be cast when it has been chosen as often as it is in `L`. `extra` comes once, however often that is. */
 export const castsOf = (L, k, extra = 0) => ABIL[k].uses * Math.max(1, L.filter(q => q === k).length) + extra;
+/** How often somebody can use a spell or a prayer between two rests: as often as it was chosen, and more with some finds and talents. */
+export const usesOf = (k, spells, finds, tal) => (ABIL[k].sp ? castsOf(spells, k, finds.reduce((n, f) => n + (GEAR[f].all || 0), 0)) : ABIL[k].uses) + [...finds.map(f => GEAR[f]), ...tal.map(t => TALENTS[t])].reduce((n, g) => n + (g.more?.[k] || 0), 0);
 export const DEFAULT_SPELLS = ['missile', 'grease', 'web', 'fireball'];
 const BASIC = { brannoc: 'sword', wren: 'bow', isaude: 'mace', corvin: 'ember' };
 /** What a click on an enemy does. While a crossbow is being loaded, that is the weapon beside it. */
@@ -156,7 +158,7 @@ export class Fight {
     });
     this.pack.forEach((k, i) => { const [x, y] = this.lairs[i]; this.foe(k, x, y); });
   }
-  /** Fills the bar of somebody from a party: `kit`, spells, what has been learned, and what everybody has. */
+  /** Fills the bar of somebody from a party: `kit`, spells, what has been learned, and what everybody has. What was `spent` since the last rest is missing, and `casts` comes on top for this fight only. `had` is what the fight began with, so that saga.js can tell what it took. */
   arm(u, casts) {
     const own = [...new Set(u.spells)], G = u.finds.map(g => GEAR[g]), T = u.tal.map(t => TALENTS[t]), sum = k => G.reduce((n, g) => n + (g[k] || 0), 0); Object.assign(u, { fire: sum('fire'), triple: sum('triple'), regen: sum('regen'), uses: {}, cd: {} });
     if (isPair(u.cls)) {
@@ -164,7 +166,7 @@ export class Fight {
       const [A, B] = halvesOf(u.cls, u.arms.lead), learned = c => u.tal.filter(t => TREE[c].flat().includes(t)).map(t => TALENTS[t].ab).filter(Boolean), [a, b] = partsOf(u.cls);
       const top = [...A, ...learned(a)]; u.top = top.length; u.bar = [...top, ...B, ...own, ...learned(b), 'potion', 'ready'];
     } else u.bar = [...u.kit, ...own, ...T.map(t => t.ab).filter(Boolean), 'potion', 'ready'];
-    for (const a of u.bar) if (ABIL[a].uses) u.uses[a] = (ABIL[a].sp ? castsOf(u.spells, a, sum('all') + casts) : ABIL[a].uses) + [...G, ...T].reduce((n, g) => n + (g.more?.[a] || 0), 0); this.fresh(u);
+    for (const a of u.bar) if (ABIL[a].uses) u.uses[a] = Math.max(0, usesOf(a, u.spells, u.finds, u.tal) - (u.spent?.[a] || 0)) + (ABIL[a].sp ? casts : 0); u.had = { ...u.uses }; this.fresh(u);
   }
   /** A saved fight, as it was. */
   static from(o) { return Object.assign(Object.create(Fight.prototype), structuredClone(o), { events: [] }); }

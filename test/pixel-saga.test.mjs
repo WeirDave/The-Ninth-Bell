@@ -49,6 +49,20 @@ test('a fire can be used again and again, also in a game saved after its one use
   t.used = true; const T = Saga.load(JSON.stringify(S)); rest(T, 'study'); assert.equal(T.next.casts, 2);
   const N = game(SEED, ['fighter']); Saga.descend(N, 1); N.stage = 'camp'; Saga.camp(N, 'rest'); assert.equal(N.stage, 'walk', 'nobody to choose any');
 });
+test('spells and prayers that were used stay used up in the next fight, until a rest', () => {
+  const S = game(SEED, ['mage', 'cleric', 'paladin', 'fighter']), [m, c, p] = S.party; m.spells = ['missile', 'missile', 'web', 'fireball']; Saga.descend(S, 1); const R = S.levels[1].rooms.filter(q => q.pack.length && q.kind !== 'boss');
+  const enter = i => { Saga.meetRoom(S, R[i].id, 0); S.talk = null; return Saga.battle(S); }, of = (F, u) => F.heroes.find(h => h.kind === u.id).uses, win = F => { Saga.won(S, F); S.offers = []; S.enc = null; S.stage = 'walk'; };
+  let F = enter(0); assert.deepEqual(Saga.wearyOf(S), []); of(F, m).missile -= 3; of(F, m).web--; of(F, c).cure--; of(F, p).lay--; Saga.lose(S); assert.ok(Saga.again(S));
+  F = Saga.battle(S); assert.equal(of(F, m).missile, 4, 'trying again starts with everything as it was'); of(F, m).missile -= 3; of(F, m).web--; of(F, c).cure--; of(F, p).lay--; win(F);
+  assert.deepEqual(Saga.wearyOf(S), [m, c, p]); assert.equal(JSON.stringify(Saga.load(JSON.stringify(S)).party.map(q => q.spent)), JSON.stringify(S.party.map(q => q.spent)));
+  // One more cast for one fight is used before the spell's own.
+  S.next.casts = 1; F = enter(1); assert.deepEqual([of(F, m).missile, of(F, m).web, of(F, m).fireball, of(F, c).cure, of(F, c).bless, of(F, p).lay], [2, 1, 2, 1, 1, 0]); of(F, m).web--; of(F, m).fireball--; win(F);
+  F = enter(2); assert.deepEqual([of(F, m).missile, of(F, m).web, of(F, m).fireball], [1, 0, 1]); assert.ok(F.blocked({ ...F.heroes[0], acted: false }, 'web')); S.enc = null;
+  S.stage = 'camp'; Saga.camp(S, 'rest'); assert.deepEqual(Saga.wearyOf(S), []); Saga.wake(S); F = enter(2); assert.deepEqual([of(F, m).missile, of(F, m).web, of(F, c).cure, of(F, p).lay], [4, 1, 2, 1]);
+  // A fight that was saved by an older version does not say what it began with.
+  for (const h of F.heroes) { delete h.had; h.uses = {}; } win(F); assert.deepEqual(Saga.wearyOf(S), []);
+  const N = game(SEED, ['cleric']); N.party[0].spent = { bless: 1 }; assert.ok(Saga.sleep(N)); assert.equal(N.stage, 'town', 'a cleric has nothing to choose'); assert.deepEqual(Saga.wearyOf(N), []);
+});
 test('a night at the inn lets mages choose spells, and heals nobody', () => {
   const S = game(SEED, ['fighter', 'thief+mage']); S.party[0].hp = 3; assert.ok(Saga.sleep(S)); assert.equal(S.stage, 'spells'); assert.equal(S.party[0].hp, 3); assert.ok(Saga.wake(S)); assert.equal(S.stage, 'town');
   assert.equal(Saga.wake(S), false); assert.equal(Saga.sleep(game(SEED, ['fighter'])), false); Saga.descend(S, 1); assert.equal(Saga.sleep(S), false, 'not in the halls');

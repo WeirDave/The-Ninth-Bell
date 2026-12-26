@@ -1,5 +1,5 @@
 // A game: the party, the town, the levels made so far, and what every step of it does to them. Plain data and no drawing.
-import { Fight, GEAR, placeOf, SPELLBOOK, rng, diceOf, written } from './rules.js';
+import { Fight, ABIL, GEAR, placeOf, SPELLBOOK, rng, diceOf, written, usesOf } from './rules.js';
 import { WEAPONS, armed, armsOf, kitOf, weaponOf } from './weapons.js';
 import { COST, FOES, RISEN } from './foes.js';
 import { TALENTS, TREE, cost, before, bar, renew } from './talents.js';
@@ -166,7 +166,7 @@ export function battle(S) {
   const party = S.party.map(m => {
     const F = full(m); return {
       kind: m.id, name: m.name, cls: m.cls, race: m.race, hp: Math.min(m.hp, F.max), max: F.max, ac: F.ac, thac0: F.thac0, sv: F.sv, mv: F.mv, hit: F.hit, plus: F.dmg, arc: F.arc, pow: F.pow,
-      pray: F.heal || 0, kit: kitOf(m.cls, m.wep), arms: armsOf(m.cls, m.wep), spells: m.spells.filter(k => SPELLBOOK.includes(k)).slice(0, slots(m)), tal: m.talents, finds: m.finds,
+      pray: F.heal || 0, kit: kitOf(m.cls, m.wep), arms: armsOf(m.cls, m.wep), spells: m.spells.filter(k => SPELLBOOK.includes(k)).slice(0, slots(m)), tal: m.talents, finds: m.finds, spent: { ...m.spent },
     };
   });
   const F = new Fight({
@@ -193,6 +193,8 @@ function foundAt(S, r) {
 export function won(S, F) {
   const r = roomOf(S), had = F.heroes.reduce((n, h) => n + (h.down ? 0 : h.hp), 0), slain = F.units.filter(u => u.side === 'foe' && u.dead).length; for (const h of F.heroes) {
     const m = member(S, h.kind); m.hp = h.down ? Math.ceil(h.max * .3) : h.hp; if (h.down) S.tally.fell++; else mend(m, Math.ceil(h.max * .2)); m.fresh = [];
+    // What the next fight was given on top goes first. A fight saved before version 3.38.0 has no `had`, and costs nothing.
+    for (const k in h.had || {}) { const n = h.had[k] - h.uses[k] - (ABIL[k].sp ? S.next.casts || 0 : 0); if (n > 0) (m.spent ||= {})[k] = (m.spent[k] || 0) + n; }
   }
   S.potions = F.potions; S.next = {}; S.fight = null; S.tally.fights++; S.tally.rounds += F.round; S.tally.foes += slain; const healed = S.party.reduce((n, m) => n + m.hp, 0) - had;
   r.cleared = true; const worth = r.pack.reduce((n, k) => n + (COST[k] || 12), 0), crypt = r.kind === 'crypt';
@@ -248,11 +250,17 @@ export const CAMP = {
   study: { n: 'Study', d: 'Every spell can be cast one more time in the next fight.', f: S => once(S, 'study', () => { S.next.casts = (S.next.casts || 0) + 1; }) },
 };
 export function camp(S, k) { if (S.stage !== 'camp' || !CAMP[k]) return false; CAMP[k].f(S); S.talk = null; S.stage = 'walk'; rested(S); return true; }
+/** Everything that somebody can use only so often between two rests: { k, n, left }. */
+export const castsLeft = m => [...new Set([...kitOf(m.cls, m.wep), ...m.spells.filter(k => SPELLBOOK.includes(k)).slice(0, slots(m)), ...m.talents.map(t => TALENTS[t].ab)])].filter(k => ABIL[k]?.uses)
+  .map(k => { const n = usesOf(k, m.spells, m.finds, m.talents); return { k, n, left: Math.max(0, n - (m.spent?.[k] || 0)) }; });
+export const castersOf = S => S.party.filter(m => castsLeft(m).length);
+/** Whoever has used up something that only a rest brings back. */
+export const wearyOf = S => S.party.filter(m => castsLeft(m).some(q => q.left < q.n));
 /** Mages choose their spells when the party has rested, at a fire or at the inn, and at no other time. */
 export const magesOf = S => S.party.filter(m => isA(m, 'mage'));
-function rested(S) { if (!magesOf(S).length) return false; S.stage = 'spells'; return true; }
+function rested(S) { for (const m of S.party) m.spent = {}; if (magesOf(S).length) S.stage = 'spells'; }
 /** A night at the inn. Wounds are left to the chapel. */
-export const sleep = S => S.stage === 'town' && rested(S);
+export function sleep(S) { if (S.stage !== 'town' || !castersOf(S).length) return false; rested(S); return true; }
 export function wake(S) { if (S.stage !== 'spells') return false; S.stage = S.depth ? 'walk' : 'town'; return true; }
 
 // ---------- talents

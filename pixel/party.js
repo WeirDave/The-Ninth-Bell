@@ -72,7 +72,7 @@ export const CLASSES = {
     blurb: 'Stands in front, in plate. Hits hard, knocks enemies into fire, and draws them away from the others.',
   },
   paladin: {
-    role: 'Holy knight', about: "A knight with an oath, in armour as heavy as a fighter's. Holds the front line, and once in every fight heals somebody with a touch, even somebody who has fallen.",
+    role: 'Holy knight', about: "A knight with an oath, in armour as heavy as a fighter's. Holds the front line, and once before each rest heals somebody with a touch, even somebody who has fallen.",
     name: 'Paladin', prime: ['str', 'cha'], min: { str: 12, con: 9, wis: 13, cha: 17 }, hd: 10, hp: 27, ac: 2, thac0: 16, sv: 60, mv: 5, step: 2,
     blurb: 'A holy knight in plate, who can hold a line and heal with a touch. Few people ever qualify.',
   },

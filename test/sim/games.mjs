@@ -35,7 +35,7 @@ export const settle = (S, r) => {
   }
 };
 export function town(S) {
-  Market.settle(S); Market.tend(S); if (S.gold >= Market.healAllCost(S)) Market.healAll(S); while (S.gold >= 100 && S.potions < 5) Market.buyPotion(S);
+  Market.settle(S); Market.tend(S); if (Saga.sleep(S) && S.stage === 'spells') Saga.wake(S); if (S.gold >= Market.healAllCost(S)) Market.healAll(S); while (S.gold >= 100 && S.potions < 5) Market.buyPotion(S);
   for (const s of ['w', 'a', 'w', 'a']) for (const m of S.party) if (S.gold > 100) Market.forge(S, m.id, s);
 }
 /** Plays a whole game with a fixed order of walking: every thing, then every room, then down. */

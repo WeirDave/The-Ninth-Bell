@@ -16,7 +16,7 @@ export const CLASS = { corvin: 'mage', brannoc: 'fighter', wren: 'thief', isaude
 /** `ab` is an action that it adds to the bar, `hp` adds hit points, `more` adds uses, and `says` replaces the words of an action that it changes. `icon` borrows the picture of the action it improves. */
 export const TALENTS = {
   kindle: { n: 'Leaping Flame', icon: 'ember', d: 'Firefinger leaps to another enemy within two squares for 1d6+2.', says: { ember: '{dmg}, and it leaps to another enemy close by. It lights what burns.' } },
-  memory: { n: 'A Good Memory', d: '{name} can take one more spell into every fight.' },
+  memory: { n: 'A Good Memory', d: '{name} can keep one more spell ready.' },
   sculpt: { n: 'Sculpt Spell', icon: 'fireball', d: 'Fireball and Lightning Bolt pass over friends without harming them.', says: { fireball: '5d6 to every enemy in a wide burst. Friends are spared.', bolt: '5d6 to every enemy in a straight line. Friends are spared.' } },
   bolts: { n: 'Five Bolts', icon: 'missile', d: 'Magic Missile sends out five bolts instead of three.', says: { missile: 'Five bolts of 1d4+1 each. They never miss. Any left over fly on to the nearest enemy.' } },
   extend: { n: 'Extend Spell', icon: 'web', d: 'Sleep, Grease and Web last twice as long.', says: { sleep: 'Living enemies in the area fall asleep for twice as long. The undead do not.', grease: 'A slick floor that trips anyone who crosses it. Lasts twice as long. It burns.', web: 'Sticky strands hold anyone inside. Lasts twice as long. It burns.' } },
@@ -39,15 +39,15 @@ export const TALENTS = {
   deathblow: { n: 'Deathblow', d: 'Once a round, when a Backstab fells an enemy, {name} can act again.' },
   volley: { n: 'Volley', ab: 'volley', d: 'A new action: shoot or throw at every enemy in an area. Ready again after four rounds.' },
 
-  balm: { n: 'Healing Hands', icon: 'cure', more: { cure: 1 }, d: 'Cure Wounds heals 4 more, and can be cast one more time in every fight.', says: { cure: 'Heal an ally for 1d8+9. It also gets a fallen ally back up.' } },
+  balm: { n: 'Healing Hands', icon: 'cure', more: { cure: 1 }, d: 'Cure Wounds heals 4 more, and can be cast one more time.', says: { cure: 'Heal an ally for 1d8+9. It also gets a fallen ally back up.' } },
   scour: { n: 'Scouring Light', icon: 'turn', d: 'Turn Undead also burns every undead within four squares for 2d6.', says: { turn: 'Undead within four squares burn for 2d6, and may flee for two rounds.' } },
   circle: { n: 'Shared Mercy', d: 'Cure Wounds also heals everybody beside whoever it is cast on, for half as much.' },
   ward: { n: 'Warding Prayer', icon: 'bless', d: 'Bless lasts two rounds longer, and enemies hit whoever is blessed 10% less often.', says: { bless: 'Five rounds: +10% to hit, and enemies hit the party 10% less often.' } },
   smite: { n: 'Smite', ab: 'smite', d: 'A new action: a heavy blow for 3d6+4. Ready again after three rounds.' },
-  miracle: { n: 'Miracle', ab: 'miracle', d: 'A new action, once in every fight: the whole party heals 15 hit points, and the fallen get up.' },
-  light: { n: 'Pillar of Light', ab: 'light', d: 'A new action, once in every fight: 5d6 to every enemy in an area. Friends are spared.' },
+  miracle: { n: 'Miracle', ab: 'miracle', d: 'A new action, once before a rest: the whole party heals 15 hit points, and the fallen get up.' },
+  light: { n: 'Pillar of Light', ab: 'light', d: 'A new action, once before a rest: 5d6 to every enemy in an area. Friends are spared.' },
 
-  grace: { n: 'Healing Grace', icon: 'lay', more: { lay: 1 }, d: 'Lay on Hands heals 6 more, and can be used one more time in every fight.', says: { lay: 'Heal yourself or somebody beside you for 2d6+12. It gets the fallen up.' } },
+  grace: { n: 'Healing Grace', icon: 'lay', more: { lay: 1 }, d: 'Lay on Hands heals 6 more, and can be used one more time.', says: { lay: 'Heal yourself or somebody beside you for 2d6+12. It gets the fallen up.' } },
   blades: { n: 'Two Blades', icon: 'blade', d: 'After a blow up close, the other hand strikes as well, if it is free.', says: { blade: '{dmg} {where}. Up close, the other hand strikes as well.' } },
   ambush: { n: 'First Blood', d: 'The first attack in every fight cannot miss, and does double damage.' },
   hunt: { n: 'The Hunt', d: 'Once a round, when a marked enemy falls to {name}, {name} can act again.' },

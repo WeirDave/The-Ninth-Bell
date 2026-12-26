@@ -594,6 +594,20 @@ test('people of two classes fit everywhere in town, on their page, before a figh
   assert.deepEqual(over, []);
 });
 
+test('what is used up is told before a fight, at the gate, at the inn and on the page of a person', async () => {
+  const { drawSaga } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
+  for (const L of [['mage', 'cleric', 'cleric+mage', 'paladin'], ['cleric', 'paladin', 'cleric', 'fighter']]) {
+    const S = game(L[0]), G = stageOf(S), draw = (x, y) => { words.length = 0; frame(G, () => drawSaga(G, 0), x, y); assertApart(); };
+    S.party = L.map((cls, i) => { const race = cls.includes('+') ? 'halfelf' : 'human'; return { ...makeMember({ id: 'q' + i, name: 'Bartholomew', cls, race, ab: rollFor(cls, race, rng(SEED + i)).ab }) }; });
+    for (const m of S.party) m.spent = Object.fromEntries(Saga.castsLeft(m).map(q => [q.k, 1])); S.next = { blessed: 1, casts: 1, dread: 1 };
+    for (const k of ['gate', 'inn']) { openPlace(k); draw(); } for (const m of S.party) { openSheet(m.id); draw(); } sheet.id = null;
+    openPlace('inn'); draw(); ui.hot.find(b => b.tipKey?.sleep).fn(); assert.deepEqual(Saga.wearyOf(S), []); if (S.stage === 'spells') Saga.wake(S); draw(); openPlace();
+    for (const m of S.party) m.spent = Object.fromEntries(Saga.castsLeft(m).map(q => [q.k, 1])); S.next = {};
+    Saga.descend(S, 1); S.stage = 'camp'; draw(); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; draw();
+  }
+  assert.deepEqual(over, []);
+});
+
 test('spells are chosen after a rest, with one warning for a mage with a spell too few, and only shown before a fight', async () => {
   const { drawSaga, sagaKey } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
   for (const two of [false, true]) {
