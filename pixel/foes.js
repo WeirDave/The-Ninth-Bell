@@ -78,7 +78,7 @@ export const ABOUT = {
 };
 
 export const areaOf = depth => depth < 3 ? 'undercroft' : depth < 5 ? 'ossuary' : 'foundry';
-/** Who comes through the door when the bell tolls. */
+/** Who rises beside the bell when it tolls. */
 export const RISEN = { undercroft: 'skel', ossuary: 'skel', foundry: 'cinder' };
 
 /** The first and the last level where each is met, and how many of it one pack may hold. */

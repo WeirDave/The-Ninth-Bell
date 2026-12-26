@@ -23,7 +23,22 @@ test('cover makes a shot harder, and a flank or height makes a blow easier', () 
 test('a shield bash pushes an enemy off a ledge', () => { const [f, H, a] = floor(['guard', 5, 5]); H.brannoc.x = 4; H.brannoc.y = 5; f.h[5][4] = f.h[5][5] = 16; f.pct = () => true; f.use(H.brannoc, 'bash', 5, 5); assert.deepEqual([a.x, a.y], [7, 5]); assert.ok(a.hp < a.max - 3 && a.prone); });
 test('somebody who is ready strikes the first enemy that comes close', () => { const [f, H, a] = floor(['skel', 5, 1]); for (const h of f.heroes) if (h !== H.brannoc) h.hidden = 1; H.brannoc.x = 1; f.pct = () => true; f.use(H.brannoc, 'ready'); f.endTurn(); assert.ok(a.hp < a.max || a.dead); });
 test('haste gives a whole second turn, whether or not the first has been used', () => { const [f, H] = floor(['skel', 9, 9]); f.move(H.wren, 3, 2); f.use(H.wren, 'ready'); f.use(H.corvin, 'haste', 3, 2); assert.ok(!H.wren.acted && H.wren.left === H.wren.mv); H.corvin.acted = false; H.corvin.uses.haste = 1; f.use(H.corvin, 'haste', H.brannoc.x, H.brannoc.y); f.use(H.brannoc, 'ready'); assert.ok(!H.brannoc.acted); });
-test('three strikes on the bell win, and everybody down loses', () => { const [f, H] = floor(['skel', 0, 9]); f.props['10,0'] = 'bell'; f.h[0][10] = f.h[0][9] = 16; H.brannoc.x = 9; H.brannoc.y = 0; for (let i = 0; i < 3; i++) { H.brannoc.acted = false; assert.ok(f.use(H.brannoc, 'seal', 10, 0)); } assert.equal(f.over, 'won'); const [g] = floor(['skel', 5, 5]); for (const h of g.heroes) g.hurt(h, 99); assert.equal(g.over, 'lost'); });
+/** Brannoc beside the bell, on its platform. */
+const atBell = (...foes) => { const L = floor(...foes), [f, H] = L; f.props['10,0'] = 'bell'; f.h[0][10] = f.h[0][9] = 16; H.brannoc.x = 9; H.brannoc.y = 0; return L; };
+const strikeBell = (f, H) => { H.brannoc.acted = false; return f.use(H.brannoc, 'seal', 10, 0); };
+test('three strikes on the bell win an empty room, and everybody down loses', () => { const [f, H] = atBell(); for (let i = 0; i < 3; i++) { assert.equal(f.over, null); assert.ok(strikeBell(f, H)); } assert.equal(f.over, 'won'); const [g] = floor(['skel', 5, 5]); for (const h of g.heroes) g.hurt(h, 99); assert.equal(g.over, 'lost'); });
+test('with the seal broken, whoever is left still has to fall, and nobody else rises', () => {
+  const [f, H, a, b] = atBell(['skel', 0, 9], ['skel', 1, 9]); for (let i = 0; i < 3; i++) assert.ok(strikeBell(f, H)); assert.equal(f.over, null); assert.equal(f.seal, 0); assert.ok(!strikeBell(f, H), 'there is nothing left to strike');
+  a.asleep = b.asleep = 99; const n = f.units.length; f.take(); for (let i = 0; i < 6; i++) f.endTurn(); assert.equal(f.units.length, n); assert.ok(!f.take().some(e => e.e === 'toll'));
+  const g = Fight.from(JSON.parse(JSON.stringify(f))); g.hurt(g.foes[0], 99); assert.equal(g.over, null); g.hurt(g.foes[0], 99); assert.equal(g.over, 'won');
+});
+test('an empty room is not won while the seal holds', () => { const [f, , a] = atBell(['skel', 0, 9]); f.hurt(a, 99); assert.equal(f.over, null); });
+test('the dead rise beside the bell, or as near to it as there is space', () => {
+  const rise = f => { f.toll = 1; f.take(); f.newRound(); const e = f.take().find(q => q.e === 'rise'); return e && f.unit(e.t); }, off = (f, u) => Math.max(Math.abs(u.x - f.bell.x), Math.abs(u.y - f.bell.y)), where = new Set();
+  for (const goal of ['seal', 'prior']) for (let i = 0; i < 30; i++) { const f = new Fight({ seed: base + i, goal, pack: goal === 'prior' ? ['prior'] : ['skel'] }), u = rise(f); assert.equal(off(f, u), 1); where.add([u.x - f.bell.x, u.y - f.bell.y].join()); }
+  assert.ok(where.size > 3, 'not always on the same side');
+  const [f, H] = atBell(); [[9, 0], [9, 1], [10, 1]].forEach(([x, y], i) => { f.heroes[i].x = x; f.heroes[i].y = y; }); void H; const u = rise(f); assert.equal(off(f, u), 2); assert.equal(f.units.filter(q => q.x === u.x && q.y === u.y).length, 1);
+});
 test('every find belongs to somebody and changes something', () => { for (const [k, G] of Object.entries(GEAR).filter(q => q[1].who)) { const a = new Fight({ seed: 3 }), b = new Fight({ seed: 3, gear: [k] }), pick = f => { const u = f.heroes.find(h => h.kind === G.who); return JSON.stringify([u.ac, u.mv, u.hit, u.plus, u.fire, u.triple, u.regen, u.uses]); }; assert.notEqual(pick(a), pick(b), k); assert.ok(basicOf({ kind: G.who })); } });
 
 // ---------- runs

@@ -60,7 +60,7 @@ function begin(G, M) {
 }
 function drawPrep(G) {
   const { S, m, M } = mages(G), r = Saga.roomOf(S), depth = Math.max(0, S.depth - 1) + (S.next.dread ? 1 : 0), tip = ui.tip; wash();
-  head(G, r.name, { seal: 'Strike the bell three times to break its seal. More of the dead come while it rings.', slay: 'Everybody guarding this room must fall.', prior: `${FOES[r.pack.find(k => FOES[k].boss)]?.name} must fall. More enemies come while the bell rings.` }[r.goal]);
+  head(G, r.name, { seal: 'Strike the bell three times, then finish whoever is left. The dead rise beside it.', slay: 'Everybody guarding this room must fall.', prior: `${FOES[r.pack.find(k => FOES[k].boss)]?.name} must fall. More enemies come while the bell rings.` }[r.goal]);
   const n = {}; for (const k of r.pack) n[k] = (n[k] || 0) + 1; const K = Object.keys(n), sw = Math.min(41, Math.floor((r.find ? 280 : 420) / K.length)); text(24, 42, 'Waiting inside');
   K.forEach((k, i) => { const x = 24 + i * sw; panel(x, 52, sw - 3, 28, tip?.kind === k ? '#ffffff' : RED, '#2c263a'); headOf(k, x + 1, 55, '', 21); if (n[k] > 1) { rect(x + sw - 17, 68, 12, 10, '#0a080e', .7); text(x + sw - 15, 70, 'x' + n[k]); } button(x, 52, sw - 3, 28, null, { kind: k }); });
   if (r.find) { right(W - 24, 42, 'They guard', DIM); right(W - 24, 54, GEAR[r.find].n, GOLD); right(W - 24, 66, 'for a ' + GEAR[r.find].cls.map(c => CLASSES[c].name.toLowerCase()).slice(0, 2).join(' or '), DIM); }

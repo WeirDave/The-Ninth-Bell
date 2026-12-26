@@ -127,7 +127,7 @@ function outfit() {
   for (const m of [...(S?.party || []), ...(S?.recruits || [])]) dress(m);
 }
 function open(f, words) { F = f; V = {}; room = null; parts = []; floats = []; auras = []; shots = []; snap = null; sync(F.snap()); for (const v of Object.values(V)) { const t = v.u.side === 'hero' ? F.bell : F.heroes[0]; face(v, t.x, t.y); } turnOf = F.round; sel = waiting()[0] || F.up[0]; ab = null; hover = null; busy = false; banner = { s: words, c: '#ffe9a0', t: now, ms: 1900 }; }
-const AIM = { seal: 'Break the seal on the bell', slay: 'Nobody may be left standing', prior: 'must fall' };
+const AIM = { seal: 'Break the seal, and leave nobody standing', slay: 'Nobody may be left standing', prior: 'must fall' };
 const act = f => { const ok = f(now_()); if (ok === false) { SFX.no(); return false; } outfit(); store(); return true; };
 /** Everything the other screens can ask for. */
 const game = {
@@ -160,7 +160,7 @@ function under(px, py) {
 }
 /** Works out what a click on a square would do, for the picture and for the click itself. */
 function consider(x, y, what = ab) {
-  if (!sel || busy || sel.down) return null; const t = F.at(x, y), bell = F.goal === 'seal' && F.bell.x === x && F.bell.y === y; let k = what;
+  if (!sel || busy || sel.down) return null; const t = F.at(x, y), bell = F.goal === 'seal' && F.seal > 0 && F.bell.x === x && F.bell.y === y; let k = what;
   if (!k) { if (bell) k = 'seal'; else if (t && t.side === 'foe') k = basicOf(sel); else if (t && t.side === 'hero') return t === sel ? null : { pick: t }; else { if (sel.stuck || sel.held) return { why: sel.stuck ? 'Stuck fast' : 'Paralysed' }; const R = F.reach(sel); return R.ok(x, y) ? { walk: R.path(x, y), x, y } : { why: F.props[[x, y]] ? '' : 'Too far to walk' }; } }
   const A = ABIL[k], c = A.t === 'self' ? sel : { x, y }, D = F.forecast(sel, k, c.x, c.y); if (D.ok || !(A.melee || A.t === 'seal') || F.blocked(sel, k) || !(bell || t?.side === 'foe')) return { ab: k, x: c.x, y: c.y, D };
   const w = F.approach(sel, { x, y }, k); return w ? { ab: k, x, y, D: w.F, walk: w.path } : { ab: k, x, y, D };
@@ -234,7 +234,7 @@ function drawFight(dt) {
 }
 function drawHud(ready, P) {
   const s = snap, tip = ui.tip; text(8, 6, `Round ${s.round}`); text(8, 17, old ? Run.STOPS[Run.here(R).k].n : Saga.roomOf(S).name, DIM); const m = inBox({ x: 4, y: 26, w: 40, h: 14 }); text(8, 29, 'Menu', m ? GOLD : '#7a6c80'); button(4, 26, 40, 14, game.menu);
-  const left = s.units.filter(u => u.side === 'foe' && !u.dead).length; right(W - 8, 6, F.goal === 'seal' ? s.seal ? `Break the seal: ${s.seal} left` : 'The seal is broken' : F.goal === 'slay' ? `Still standing: ${left}` : `${bossName()} must fall`); right(W - 8, 17, F.goal === 'slay' ? 'Everybody here must fall' : s.toll > 1 ? `Bell tolls in ${s.toll} rounds` : 'Bell tolls this round', OR); if (s.doom) right(W - 8, 28, 'The marked floor will burst', '#d8a0ff');
+  const left = s.units.filter(u => u.side === 'foe' && !u.dead).length; right(W - 8, 6, F.goal === 'seal' ? s.seal ? `Break the seal: ${s.seal} left` : `Still standing: ${left}` : F.goal === 'slay' ? `Still standing: ${left}` : `${bossName()} must fall`); right(W - 8, 17, F.goal === 'slay' ? 'Everybody here must fall' : !s.seal ? 'The seal is broken' : s.toll > 1 ? `Bell tolls in ${s.toll} rounds` : 'Bell tolls this round', OR); if (s.doom) right(W - 8, 28, 'The marked floor will burst', '#d8a0ff');
   const foes = s.units.filter(u => u.side === 'foe' && !u.dead), w0 = 20; let X = W / 2 - foes.length * 11; for (const u of foes) { const on = hover && F.at(...hover)?.id === u.id; panel(X, 2, w0, 18, on ? GOLD : RED, '#2c263a'); headOf(u.kind, X + 1, 4, '', 13); rect(X + 2, 21, 16, 2, '#3a2a34'); rect(X + 2, 21, Math.max(1, Math.round(16 * u.hp / u.max)), 2, '#e85050'); button(X, 0, 20, 22, null, { foe: u.id }); X += 22; }
   // Who or what is under the pointer, on the left; what the order would do, on the right.
   const at = tip?.foe ? F.unit(tip.foe) : tip?.hero !== undefined ? F.unit(tip.hero) : hover && F.at(...hover); if (at && !tip?.ab) { const hero = at.side === 'hero'; panel(4, 158, 114, 47, hero ? BLUE : RED); text(10, 163, short(at.name, 98 - tw(`${at.hp}/${at.max}`))); right(112, 163, `${at.hp}/${at.max}`, hero ? GREEN : '#ff9a8a'); const N = F.tags(at); text(10, 174, N[0] || (hero ? `Moves ${at.mv}` : at.undead ? 'Undead' : 'Living'), N[0] ? OR : DIM); if (!hero) { right(112, 174, `Moves ${at.mv}`, DIM); text(10, 184, at.range ? 'Shoots' : 'Strikes', DIM); right(112, 184, `${at.dmg[0] + at.dmg[2]} to ${at.dmg[0] * at.dmg[1] + at.dmg[2]}`); text(10, 194, at.para ? 'Its touch paralyses' : `Saves ${at.sv}%`, DIM); } else { if (tip?.hero !== undefined && !old) text(10, 184, `${touch ? 'Tap' : 'Click'} ${at.id === sel?.id || at.down ? 'to read more' : 'to choose'}`, OR); else text(10, 184, F.shelter(at.x, at.y) === 2 ? 'Beside full cover' : F.shelter(at.x, at.y) ? 'Beside half cover' : 'In the open', DIM); text(10, 194, F.surf[[at.x, at.y]]?.k === 'fire' ? 'Standing in fire!' : at.down ? 'Down' : '', OR); if (!at.down && F.surf[[at.x, at.y]]?.k !== 'fire' && at.cls) text(10, 194, short(CLASSES[at.cls].name, 102), DIM); } }

@@ -43,7 +43,7 @@ export const ABIL = {
   // Everybody
   potion: { n: 'Healing Potion', t: 'ally', range: 1.5, d: 'Heal yourself or someone beside you for 2d4+6. It gets the fallen up.' },
   ready: { n: 'Ready', t: 'self', d: 'Wait, and attack the first enemy that moves into reach.' },
-  seal: { n: 'Break the Seal', t: 'seal', d: 'Strike the bell. Three strikes break the seal and win the fight.' },
+  seal: { n: 'Break the Seal', t: 'seal', d: 'Strike the bell. Three strikes break the seal, and no more of the dead rise. Then whoever is left must fall.' },
 };
 // The weapons that people can choose. Each is an action with the name of the weapon, and the four above are among them.
 for (const k of [...Object.keys(WEAPONS), 'knife']) {
@@ -139,7 +139,7 @@ const inside = (x, y) => x >= 0 && y >= 0 && x < GW && y < GH;
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 export class Fight {
-  /** `goal` is 'seal' (strike the bell three times), 'slay' (nobody left standing) or 'prior' (he must fall). `plus` holds the smith's work: { brannoc: { w: 1, a: 2 } }. */
+  /** `goal` is 'seal' (strike the bell three times, and nobody left standing), 'slay' (nobody left standing) or 'prior' (he must fall). `plus` holds the smith's work: { brannoc: { w: 1, a: 2 } }. */
   constructor({ seed = 1, depth = 0, pack = null, goal = 'seal', spells = DEFAULT_SPELLS, gear = [], plus = {}, hp = {}, potions = 0, blessed = 0, casts = 0, talents = [], room = null, party = null, risen = 'skel', grow = 1 } = {}) {
     Object.assign(this, { seed, s: seed >>> 0, depth, goal, potions, events: [], units: [], surf: {}, round: 1, over: null, seal: 3, toll: goal === 'slay' ? 0 : 2, doom: null, next: 1, side: 'hero' });
     this.pack = [...(pack || PACKS[Math.floor(this.r() * PACKS.length)])]; if (!pack) for (let i = 0; i < depth; i++) this.pack.push(['skel', 'sworn', 'archer', 'ghoul', 'guard'][Math.floor(this.r() * 5)]); this.pack = this.pack.slice(0, 11); this.risen = risen; this.grow = grow;
@@ -259,7 +259,7 @@ export class Fight {
     const t = this.at(x, y), swing = (q, k = 1) => { const [n, s, p] = this.dice(u, ab, q); return { id: q.id, lo: (n + p) * k, hi: (n * s + p) * k, ally: q.side === u.side }; };
     const burst = L => { F.tiles = L; for (const [i, j] of L) { const q = this.at(i, j); if (q && !q.down && !(q.side === u.side && this.knows(u, 'sculpt'))) F.hits.push({ id: q.id, p: 100 - this.save(q, u), lo: 5, hi: 30, avg: 17, ally: q.side === u.side }); } };
     if (A.t === 'self') { F.ok = true; if (ab === 'turn') for (const f of this.foes) if (f.undead && far(f, me) <= 4.3) F.hits.push({ id: f.id, p: f.turn }); if (ab === 'turn') F.tiles = this.area(me, 4.3); if (ab === 'challenge') F.tiles = this.area(me, 5.3); if (ab === 'whirl') { F.tiles = this.area(me, 1.5); for (const f of this.reachable(me)) F.hits.push({ ...swing(f), p: this.odds(u, f, ab, { from: me }).p }); if (!F.hits.length) { F.ok = false; F.why = 'Nobody within reach'; } } if (ab === 'miracle' && this.heroes.every(h => h.hp >= h.max)) { F.ok = false; F.why = 'Nobody is hurt'; } return F; }
-    if (A.t === 'seal') { if (this.props[[x, y]] !== 'bell') return no(''); if (this.goal !== 'seal') return no('The Prior holds it'); if (cheb(me, c) > 1 || Math.abs(this.h[me.y][me.x] - 16) > 8) return no('Stand beside it'); F.ok = true; return F; }
+    if (A.t === 'seal') { if (this.props[[x, y]] !== 'bell') return no(''); if (this.goal !== 'seal') return no('The Prior holds it'); if (!this.seal) return no('The seal is broken'); if (cheb(me, c) > 1 || Math.abs(this.h[me.y][me.x] - 16) > 8) return no('Stand beside it'); F.ok = true; return F; }
     if (A.melee) { if (!t || t.side === u.side) return no('Pick an enemy'); if (!this.within(me, t, reachOf(u, ab))) return no('Too far away'); const o = this.odds(u, t, ab, { from: me }), k = this.stab(u, t, o.flank, ab); F.ok = true; F.notes = o.notes; F.hits.push({ ...swing(t, k), p: o.p, k }); return F; }
     if (far(me, c) > rangeOf(u, ab) + .3) return no('Out of range'); if (!this.sees(me, c)) return no('Cannot see it');
     if (A.t === 'enemy' || A.t === 'burn') {
@@ -274,8 +274,10 @@ export class Fight {
   // ---- harm ----
   hurt(t, n, kind = 'hit') {
     if (t.dead || t.down || this.over === 'won') return; if (kind === 'fire') { if (t.fireproof) { this.emit('txt', { t: t.id, s: 'Fireproof', c: 'dim' }); return; } t.burned = 1; } t.hp = Math.max(0, t.hp - n); t.asleep = 0; const stay = !t.hp && !t.saved && this.knows(t, 'unbroken'); if (stay) { t.saved = 1; t.hp = 12; } this.emit('dmg', { t: t.id, n, kind }); if (stay) this.emit('txt', { t: t.id, s: 'Unbroken!', c: 'good' }); if (t.hp > 0) return;
-    for (const k of ['asleep', 'held', 'stuck', 'prone', 'turned', 'hidden', 'ready', 'challenge', 'images', 'extra', 'poison', 'chill']) t[k] = 0; if (t.side === 'hero') { t.down = true; this.emit('die', { t: t.id }); if (!this.up.length) this.over = 'lost'; } else { t.dead = true; this.emit('die', { t: t.id }); this.remains(t); if (!this.over && ((this.goal === 'slay' && !this.foes.length) || t.boss)) { this.over = 'won'; this.emit('won'); } }
+    for (const k of ['asleep', 'held', 'stuck', 'prone', 'turned', 'hidden', 'ready', 'challenge', 'images', 'extra', 'poison', 'chill']) t[k] = 0; if (t.side === 'hero') { t.down = true; this.emit('die', { t: t.id }); if (!this.up.length) this.over = 'lost'; } else { t.dead = true; this.emit('die', { t: t.id }); this.remains(t); if (!this.over && (this.settled || t.boss)) { this.over = 'won'; this.emit('won'); } }
   }
+  /** Whether nothing is left to do here. A room with a bell needs both: the seal broken, and nobody left standing. */
+  get settled() { return !this.foes.length && (this.goal === 'slay' || (this.goal === 'seal' && !this.seal)); }
   /** What some enemies leave behind when they fall. */
   remains(t) {
     if (t.split && !t.boss) for (const [a, b] of N8.filter(([a, b]) => this.canStep(t.x, t.y, t.x + a, t.y + b) && !this.at(t.x + a, t.y + b)).slice(0, 2)) this.emit('rise', { t: this.foe(t.split, t.x + a, t.y + b).id });
@@ -363,7 +365,7 @@ export class Fight {
     else if (ab === 'sleep') { this.emit('shot', { u: u.id, to: [x, y], hit: 1, kind: 'dust' }); for (const h of F.hits) { const f = this.unit(h.id); f.asleep = 3; say(f, 'Asleep'); } }
     else if (ab === 'grease' || ab === 'web') { this.emit('shot', { u: u.id, to: [x, y], hit: 1, kind: ab }); for (const p of F.tiles) if (!this.props[p] && this.surf[p]?.k !== 'fire') this.surf[p] = { k: ab, t: 5 }; this.emit('surf'); for (const p of F.tiles) { const q = this.at(...p); if (q && !q.down) this.touch(q); } const hot = F.tiles.some(([i, j]) => N8.some(([a, b]) => this.surf[[i + a, j + b]]?.k === 'fire')); if (hot) this.ignite(F.tiles); }
     else if (ab === 'ready') { u.ready = 1; say(u, 'Ready'); }
-    else if (ab === 'seal') { this.seal--; this.emit('seal', { u: u.id }); if (!this.seal) { this.over = 'won'; this.emit('won'); } }
+    else if (ab === 'seal') { this.seal--; this.emit('seal', { u: u.id }); if (this.settled) { this.over = 'won'; this.emit('won'); } else if (!this.seal) this.emit('banner', { s: 'No more will rise. Finish those who are left.', c: 'good' }); }
     if (!this.over && this.goal === 'seal' && !this.foes.length && !this.quiet) { this.quiet = true; this.emit('banner', { s: 'The crypt is still. Break the seal.', c: 'good' }); }
     if (this.knows(u, 'hunt') && u.acted && !u.down && u.chain !== this.round && ab !== 'mark' && this.units.some(f => f.dead && f.marked === 1) && !this.over) { u.chain = this.round; u.acted = false; say(u, 'The Hunt!'); } for (const f of this.units) if (f.dead && f.marked) f.marked = 2;
     if (free && !u.down) { u.acted = false; say(u, 'The First Word'); } if (this.knows(u, 'fleet') && (own || ['dagger', 'pin', 'volley'].includes(ab)) && !u.stuck) u.left = Math.min(u.mv, u.left + 3);
@@ -402,9 +404,16 @@ export class Fight {
     // Nobody can be reached, so close in along the shortest way.
     const G = this.reach(f, 60, true); let go = null, gd = 1e9; for (const t of aims) for (const [a, b] of N8) { const d = G.D[[t.x + a, t.y + b]]; if (d !== undefined && d < gd) { gd = d; go = [t.x + a, t.y + b]; } } if (!go || !f.left) return; const path = G.path(...go); let n = 0; path.forEach(([x, y], i) => { if (R.ok(x, y) && !this.surf[[x, y]]) n = i + 1; }); if (n) { const [x, y] = path[n - 1]; this.walk(f, R.path(x, y)); }
   }
+  /** Whether the bell still calls the dead. */
+  get rings() { return this.goal !== 'slay' && this.seal > 0; }
+  /** A free square for somebody who rises: beside the bell, or as near to it as there is space when people stand all round it. */
+  grave() {
+    const free = []; let near = 1e9; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const d = cheb({ x, y }, this.bell); if (d > near || this.props[[x, y]] || this.at(x, y)) continue; if (d < near) { near = d; free.length = 0; } free.push([x, y]); }
+    return free.length ? free[this.int(free.length)] : null;
+  }
   newRound() {
     this.round++; for (const k in this.surf) if (--this.surf[k].t <= 0) delete this.surf[k]; this.emit('surf');
-    if (this.goal !== 'slay' && --this.toll <= 0) { this.toll = 2; const [x, y] = this.door; this.emit('toll'); if (this.foes.length < 11 && !this.at(x, y)) { const f = this.foe(this.risen || 'skel', x, y); this.emit('rise', { t: f.id }); if (this.surf[[x, y]]) this.touch(f); } }
+    if (this.rings && --this.toll <= 0) { this.toll = 2; this.emit('toll'); const p = this.foes.length < 11 && this.grave(); if (p) { const f = this.foe(this.risen || 'skel', ...p); this.emit('rise', { t: f.id }); if (this.surf[p]) this.touch(f); } }
     for (const f of this.foes) f.marked = 0;
     this.side = 'hero'; for (const u of this.up) {
       this.fresh(u); if (u.chill) { u.chill = 0; u.left = Math.ceil(u.left / 2); } u.challenge = u.ready = 0; for (const k in u.cd) if (u.cd[k]) u.cd[k]--; if (u.blessed) u.blessed--; if (u.regen && u.hp < u.max) { const n = Math.min(u.regen, u.max - u.hp); u.hp += n; this.emit('heal', { t: u.id, n }); } if (this.surf[[u.x, u.y]]?.k === 'fire') this.scorch(u, this.roll(1, 6)); if (u.down) continue; if (u.prone) { u.prone = 0; u.left = Math.ceil(u.left / 2); }
