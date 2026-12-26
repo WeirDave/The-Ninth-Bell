@@ -6,7 +6,7 @@ import { full, handles, called, kindOf, wearyOf, shortOf, sleep, nightCost, litO
 import { person as picture } from './art-people.js';
 import { WEAPONS, weaponOf } from './weapons.js';
 import { LEVELS, GOALS } from './story.js';
-import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, palOf, icon, flame, ui, inBox, button, wideButton, fine, enlarged, short, uses } from './draw.js';
+import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, palOf, icon, flame, ui, inBox, button, wideButton, fine, enlarged, short, uses, keyed } from './draw.js';
 import { SFX } from './sound.js';
 import * as Shop from './market.js';
 import { finer } from './shade.js';
@@ -1015,7 +1015,7 @@ const INSIDE = {
     goods(G, r); drawParty(G); keys = d => { const i = rows.indexOf(r); picked = key(rows[(i + d + rows.length) % rows.length]); };
   },
   gate(G) {
-    const S = G.S, t = ui.now, open = Shop.levelsOpen(S), free = Shop.MOST - S.party.length;
+    const S = G.S, t = ui.now, open = Shop.levelsOpen(S);
     g.drawImage(indoors('gate', paintGate), 0, 0);
     const b = .5 + .4 * Math.sin(t / 700); glow(366, 104, 70, '#8040e0', b * .7);
     glow(366, 116, 34, '#c080ff', b * .6);
@@ -1025,23 +1025,39 @@ const INSIDE = {
       const x = 408 + (i % 2) * 34 - (i > 1 ? 16 : 0), y = 196 + (i > 1 ? 18 : 0); shadow(x, y, 18);
       stand(figure(m, true), x, y - Math.floor(t / 600 + i) % 2, 1);
     });
-    top(G, 'The abbey gate', wearyOf(S).length ? 'Some spells or prayers are used up. A night at the inn brings them back.' : shortOf(S).length ? 'Somebody has little left to shoot or throw. A night at the inn changes that.' : open.length > 1 ? 'Choose how far down to begin. Every level reached before is open.' : free
-      ? `There is room for ${['', 'one', 'two', 'three'][free]} more, and the inn is open. Go down anyway?`
-        : 'The door is open. Go down when everybody is ready.');
+    const goal = GOALS(S), next = Shop.advice(S), alive = S.party.some(m => !Shop.isDead(m));
+    // The advice of the street, without its way to the gate, because the party stands there already.
+    const tip = next.t.replace(/,? (then|or) go (to|down through) the abbey gate/, ''), task = goal.replace(/, then go down through the abbey gate/, '');
+    top(G, 'The abbey gate', wearyOf(S).length ? 'Some spells or prayers are used up. A night at the inn brings them back.' : shortOf(S).length ? 'Somebody has little left to shoot or throw. A night at the inn changes that.'
+      : next.place !== 'gate' && tip !== task ? tw(tip) < 380 ? tip : 'Not everybody is alive. See Brother Anselm, or hire at the inn.'
+        : open.length > 1 ? 'Choose a level on the left, then go down.' : 'This is the way down into the halls beneath the abbey.');
     if (!open.includes(picked)) picked = open.at(-1);
-    for (let d = 1; d <= 6; d++) {
-      const y = 33 + (d - 1) * 26, can = open.includes(d), on = picked === d, h = can && inBox({ x: 10, y, w: 236, h: 24 });
-      panel(10, y, 236, 24, on ? GOLD : h ? '#ffffff' : can ? '#a88654' : '#322a3c', on ? '#4a281e' : can ? '#241c30' : '#14101d');
-      mid(24, y + 9, d, on ? GOLD : can ? OR : '#5a5066');
-      text(38, y + 3, can ? LEVELS[d]?.n || `Level ${d}` : 'Not reached yet', can ? CR : '#6c6078');
-      text(38, y + 13, ['The Undercroft', 'The Ossuary', 'The Foundry'][(d - 1) >> 1] + (d % 2 ? '' : can && S.flags['boss' + d] ? ', cleared' : ''),
-        can ? DIM : '#4a4056');
-      if (litOn(S, d)) { glow(232, y + 12, 14, '#ff9a30', .5); icon('map_lit', 226, y + 5); }
-      if (can) button(10, y, 236, 24, () => { SFX.tick(); picked = d; });
+    panel(10, 33, 236, 39, '#a88654', '#17121f'); text(17, 38, 'What to do next', GOLD);
+    wrap(task, 222).forEach((l, i) => text(17, 49 + i * 10, l));
+    const L = LEVELS[picked], lit = litOn(S, picked), areaOf = d => ['The Undercroft', 'The Ossuary', 'The Foundry'][(d - 1) >> 1];
+    // Only levels that can be chosen are listed. Rows for the others looked like empty places for saved games.
+    if (open.length > 1) {
+      panel(10, 76, 236, 114, '#5c4a46', '#17121f'); text(17, 80, 'Where to start', GOLD);
+      for (const d of open) {
+        const y = 90 + (d - 1) * 16, on = picked === d, h = inBox({ x: 13, y, w: 230, h: 15 }), done = S.flags['boss' + d];
+        panel(13, y, 230, 15, on ? GOLD : h ? '#ffffff' : '#5c4a46', on ? '#4a281e' : '#241c30');
+        mid(23, y + 4, d, on ? GOLD : OR); text(34, y + 4, LEVELS[d].n, on ? '#ffffff' : CR); right(222, y + 4, done ? 'Cleared' : areaOf(d), done ? GREEN : DIM);
+        if (litOn(S, d)) { glow(232, y + 7, 10, '#ff9a30', .5); icon('map_lit', 225, y); }
+        button(13, y, 230, 15, () => { SFX.tick(); picked = d; });
+      }
+    } else {
+      panel(10, 76, 236, 114, '#5c4a46', '#17121f'); text(17, 81, `Level 1: ${L.n}`, GOLD); text(17, 92, areaOf(1), DIM);
+      wrap(L.d, 222).forEach((l, i) => text(17, 108 + i * 10, l));
     }
-    const alive = S.party.some(m => !Shop.isDead(m)), lit = litOn(S, picked);
-    if (lit) { wideButton(10, 193, 150, `To the lantern on level ${picked}`, () => goDown(G), alive, 28); wideButton(164, 193, 82, 'Use the stairs', () => goDown(G, true), alive, 28); }
-    else wideButton(10, 193, 236, `Go down to level ${picked}`, () => goDown(G), alive, 28);
+    const n = open.length, note = lit ? 'The lantern on this level is lit, so the party can start there or at the stairs.' : n < 6 ? `The stairs on level ${n} lead down to level ${n + 1}. Once reached, it can be chosen here too.` : '';
+    if (n < 6) wrap(note, 222).slice(0, 2).forEach((l, i) => text(17, (n > 4 ? 171 : 168) + i * 9, l, DIM));
+    // The door does the same as the large button.
+    if (alive) {
+      const door = { x: 334, y: 72, w: 64, h: 92 }; if (inBox(door)) glow(366, 118, 52, '#e0b0ff', .7);
+      button(door.x, door.y, door.w, door.h, () => goDown(G)); arrow(366, 68);
+    }
+    if (lit) { wideButton(10, 193, 136, keyed('Go to the lantern'), () => goDown(G), alive, 28); wideButton(150, 193, 96, 'Use the stairs', () => goDown(G, true), alive, 28); }
+    else wideButton(10, 193, 236, keyed(`Go down to level ${picked}`), () => goDown(G), alive, 28);
     drawParty(G);
     keys = d => { const i = open.indexOf(picked); picked = open[Math.max(0, Math.min(open.length - 1, i + d))]; };
   },
@@ -1196,6 +1212,6 @@ export function townKey(G, e) {
   if (comparing) { SFX.tick(); comparing = false; return true; }
   if (wall) { const m = Shop.member(G.S, arming.id), k = arming.k; if (WEAPONS[k].cost > G.S.gold && k !== weaponOf(m)) return true; if (take(G)) SFX.hit(); arming = null; return true; }
   if (place === 'inn' && G.S.recruits.some(m => m.id === picked)) { if (G.act(q => Shop.hire(q, picked))) SFX.heal(); return true; }
-  if (place === 'gate') { goDown(G); return true; }
+  if (place === 'gate') { if (G.S.party.some(m => !Shop.isDead(m))) goDown(G); return true; }
   return false;
 }

@@ -735,6 +735,17 @@ test('a lit lantern is used from its screen and from the gate, which still has t
   const { drawSaga, sagaKey } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
   const S = game('fighter'), went = [], G = { ...stageOf(S), halls: () => {}, descend: (...a) => went.push(a) }, draw = () => { words.length = 0; frame(G, () => drawSaga(G, 0)); assertApart(); }, press = key => sagaKey(G, { key }, true);
   Saga.descend(S, 1); const t = S.levels[1].things.find(q => q.k === 'lantern'); t.lit = true; Saga.meet(S, t.id, true); draw(); press('Escape'); assert.equal(S.stage, 'walk'); Saga.meet(S, t.id, true); draw(); press('f'); assert.equal(S.stage, 'town');
-  draw(); openPlace('gate'); draw(); ui.hot.find(b => b.w === 82 && b.h === 28).fn(); openPlace('gate'); draw(); press('Enter'); assert.deepEqual(went, [[1, 'up'], [1, 'lantern']]);
-  S.deepest = 2; openPlace('gate'); draw(); assert.ok(!ui.hot.some(b => b.w === 82 && b.h === 28), 'nothing is lit on level 2'); openPlace(); assert.deepEqual(over, []);
+  draw(); openPlace('gate'); draw(); ui.hot.find(b => b.w === 96 && b.h === 28).fn(); openPlace('gate'); draw(); press('Enter'); assert.deepEqual(went, [[1, 'up'], [1, 'lantern']]);
+  S.deepest = 2; openPlace('gate'); draw(); assert.ok(!ui.hot.some(b => b.w === 96 && b.h === 28), 'nothing is lit on level 2'); openPlace(); assert.deepEqual(over, []);
+});
+test('the gate says what to do next, lists only levels that can be chosen, and its door leads down', () => {
+  over.length = 0; const rows = () => ui.hot.filter(b => b.w === 230 && b.h === 15), door = () => ui.hot.find(b => b.x === 334 && b.w === 64);
+  for (let n = 0; n <= 6; n++) for (const flags of [{}, { odile: 1 }, { odile: 1, prior: 1, paid1: 1 }, { odile: 1, prior: 1, corvane: 1, paid2: 1, founder: 1 }]) for (const size of [1, 4]) {
+    const S = game('mage', 2000), G = stageOf(S), draw = () => { words.length = 0; frame(G, () => drawTown(G)); assertApart(); }; Object.assign(S.flags, flags); S.deepest = n;
+    while (S.party.length < size) M.hire(S, S.recruits[0].id); openPlace('gate'); draw();
+    assert.ok(wrap(GOALS(S), 222).length <= 2, GOALS(S)); assert.equal(rows().length, n > 1 ? n : 0);
+    if (n > 1) { rows()[0].fn(); draw(); } door().fn(); assert.deepEqual(G.went, [1]);
+    S.party.forEach(m => { m.hp = 0; }); openPlace('gate'); draw(); assert.equal(door(), undefined); townKey(G, { key: 'f' }); assert.deepEqual(G.went, [1], 'nobody is left to go down'); openPlace();
+  }
+  assert.deepEqual(over, []);
 });
