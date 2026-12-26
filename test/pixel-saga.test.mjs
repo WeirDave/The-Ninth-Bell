@@ -139,3 +139,13 @@ test('Firefinger goes by Intelligence in the hand of two classes, and the weapon
   const S = game(SEED, ['fighter+mage']), m = S.party[0]; m.ab = { str: 18, dex: 10, con: 10, int: 9, wis: 10, cha: 10 }; const f = () => { Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); const F = Saga.battle(S), u = F.heroes[0]; S.stage = 'walk'; S.enc = null; S.talk = null; return [F.odds(u, F.foes[0], u.arms.lead).p, F.odds(u, F.foes[0], 'ember').p, u.arc.plus]; };
   const [w, e, n] = f(); m.ab.str = 10; m.ab.int = 18; const [w2, e2, n2] = f(); assert.ok(w > w2); assert.ok(e < e2); assert.ok(n < n2);
 });
+test('a spell taken more than once has one place on the bar, and its normal casts for each time', () => {
+  for (const c of ['mage', 'cleric+mage']) {
+    const S = game(SEED, [c]), [m] = S.party; m.talents = ['memory']; const n = Saga.slots(m), fight = () => { S.stage = 'prep'; return Saga.battle(S).heroes[0]; };
+    Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0);
+    m.spells = Array(n).fill('missile'); let u = fight(); assert.equal(u.bar.filter(k => k === 'missile').length, 1); assert.equal(u.uses.missile, 2 * n);
+    S.next.casts = 1; assert.equal(fight().uses.missile, 2 * n + 1, 'a bonus counts once'); S.next.casts = 0;
+    m.spells = ['fireball', 'missile', 'fireball']; u = fight(); assert.deepEqual([u.uses.fireball, u.uses.missile], [2, 2]); assert.equal(new Set(u.bar).size, u.bar.length);
+    const T = Saga.load(JSON.stringify(S)); assert.deepEqual(T.party[0].spells, m.spells, 'a saved game keeps them');
+  }
+});

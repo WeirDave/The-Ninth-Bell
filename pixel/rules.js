@@ -51,6 +51,8 @@ for (const k of [...Object.keys(WEAPONS), 'knife']) {
     : { n: W.n, t: 'enemy', range: W.range, ...(W.cd ? { cd: W.cd } : {}), d: `${W.verb || (W.shot ? 'Throw' : 'Shoot')} for {dmg}. {more}` };
 }
 export const SPELLBOOK = Object.keys(ABIL).filter(k => ABIL[k].sp);
+/** How often a spell can be cast when it has been chosen as often as it is in `L`. `extra` comes once, however often that is. */
+export const castsOf = (L, k, extra = 0) => ABIL[k].uses * Math.max(1, L.filter(q => q === k).length) + extra;
 export const DEFAULT_SPELLS = ['missile', 'grease', 'web', 'fireball'];
 const BASIC = { brannoc: 'sword', wren: 'bow', isaude: 'mace', corvin: 'ember' };
 /** What a click on an enemy does. While a crossbow is being loaded, that is the weapon beside it. */
@@ -145,19 +147,19 @@ export class Fight {
  this.home.slice(0, 4).forEach(([x, y], i) => {
       const kind = ['corvin', 'brannoc', 'wren', 'isaude'][i], H = HEROES[kind], G = gear.map(g => GEAR[g]).filter(g => g.who === kind), sum = k => G.reduce((n, g) => n + (g[k] || 0), 0), S = plus[kind] || {}, w = S.w || 0, tal = talents.filter(t => whose(t) === kind), top = H.hp + tal.reduce((n, t) => n + (TALENTS[t].hp || 0), 0);
       const u = this.put(kind, 'hero', x, y, { ...H, hp: Math.min(top, hp[kind] ?? top), max: top, tal, images: tal.includes('veil') ? 2 : 0, ac: H.ac - sum('ac') - (S.a || 0), mv: H.mv + sum('mv'), hit: sum('hit') + w, plus: sum('dmg') + w, pow: kind === 'corvin' ? w : 0, blessed: blessed ? talents.includes('ward') ? 5 : 3 : 0, fire: sum('fire'), triple: sum('triple'), regen: sum('regen') });
-      u.bar = [...H.bar, ...(kind === 'corvin' ? spells : []), ...tal.map(t => TALENTS[t].ab).filter(Boolean), 'potion', 'ready']; u.uses = {}; u.cd = {}; for (const a of u.bar) if (ABIL[a].uses) u.uses[a] = ABIL[a].uses + (ABIL[a].sp ? sum('all') + casts : 0) + [...G, ...tal.map(t => TALENTS[t])].reduce((n, g) => n + (g.more?.[a] || 0), 0); this.fresh(u);
+      u.bar = [...H.bar, ...(kind === 'corvin' ? new Set(spells) : []), ...tal.map(t => TALENTS[t].ab).filter(Boolean), 'potion', 'ready']; u.uses = {}; u.cd = {}; for (const a of u.bar) if (ABIL[a].uses) u.uses[a] = (ABIL[a].sp ? castsOf(spells, a, sum('all') + casts) : ABIL[a].uses) + [...G, ...tal.map(t => TALENTS[t])].reduce((n, g) => n + (g.more?.[a] || 0), 0); this.fresh(u);
     });
     this.pack.forEach((k, i) => { const [x, y] = this.lairs[i]; this.foe(k, x, y); });
   }
   /** Fills the bar of somebody from a party: `kit`, spells, what has been learned, and what everybody has. */
   arm(u, casts) {
-    const G = u.finds.map(g => GEAR[g]), T = u.tal.map(t => TALENTS[t]), sum = k => G.reduce((n, g) => n + (g[k] || 0), 0); Object.assign(u, { fire: sum('fire'), triple: sum('triple'), regen: sum('regen'), uses: {}, cd: {} });
+    const own = [...new Set(u.spells)], G = u.finds.map(g => GEAR[g]), T = u.tal.map(t => TALENTS[t]), sum = k => G.reduce((n, g) => n + (g[k] || 0), 0); Object.assign(u, { fire: sum('fire'), triple: sum('triple'), regen: sum('regen'), uses: {}, cd: {} });
     if (isPair(u.cls)) {
       // Two rows: the first class with what it has learned, and then the second with the spells and what everybody has. `top` is how many are in the first.
       const [A, B] = halvesOf(u.cls, u.arms.lead), learned = c => u.tal.filter(t => TREE[c].flat().includes(t)).map(t => TALENTS[t].ab).filter(Boolean), [a, b] = partsOf(u.cls);
-      const top = [...A, ...learned(a)]; u.top = top.length; u.bar = [...top, ...B, ...u.spells, ...learned(b), 'potion', 'ready'];
-    } else u.bar = [...u.kit, ...u.spells, ...T.map(t => t.ab).filter(Boolean), 'potion', 'ready'];
-    for (const a of u.bar) if (ABIL[a].uses) u.uses[a] = ABIL[a].uses + (ABIL[a].sp ? sum('all') + casts : 0) + [...G, ...T].reduce((n, g) => n + (g.more?.[a] || 0), 0); this.fresh(u);
+      const top = [...A, ...learned(a)]; u.top = top.length; u.bar = [...top, ...B, ...own, ...learned(b), 'potion', 'ready'];
+    } else u.bar = [...u.kit, ...own, ...T.map(t => t.ab).filter(Boolean), 'potion', 'ready'];
+    for (const a of u.bar) if (ABIL[a].uses) u.uses[a] = (ABIL[a].sp ? castsOf(u.spells, a, sum('all') + casts) : ABIL[a].uses) + [...G, ...T].reduce((n, g) => n + (g.more?.[a] || 0), 0); this.fresh(u);
   }
   /** A saved fight, as it was. */
   static from(o) { return Object.assign(Object.create(Fight.prototype), structuredClone(o), { events: [] }); }

@@ -473,6 +473,20 @@ test('the older game lets Corvin in with a spell too few, after one warning', as
   go(); assert.equal(began, 0); go(); assert.equal(began, 1); assert.ok(Run.battle(R));
 });
 
+test('a click takes a spell again while there is room, and "-" puts one back', async () => {
+  const { drawSaga } = await import('../pixel/campaign.js'), { drawScreen } = await import('../pixel/screens.js'), Saga = await import('../pixel/saga.js'), Run = await import('../pixel/run.js'); over.length = 0;
+  const S = game('mage'); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep';
+  const R = Run.newRun(SEED); Run.go(R, Run.ways(R)[0]); R.stage = 'prep'; const O = { R, act: fn => fn(R) !== false, menu() {}, fight() {} };
+  for (const [who, G, f] of [[S.party[0], stageOf(S), g => drawSaga(g, 0)], [R, O, g => drawScreen(g)]]) {
+    who.spells = ['web']; const draw = (x, y) => { words.length = 0; frame(G, () => f(G), x, y); assertApart(); }, find = (t, k) => ui.hot.findLast(b => b.tipKey?.[t] === k), click = (t, k) => { draw(); const b = find(t, k); draw(b.x + 2, b.y + 2); find(t, k).fn(); draw(b.x + 2, b.y + 2); };
+    draw(); assert.equal(ui.hot.filter(b => b.tipKey?.less).length, 1, 'only a spell that was taken can be put back');
+    for (let i = 0; i < 5; i++) click('spell', 'missile'); assert.deepEqual(who.spells, ['web', 'missile', 'missile', 'missile'], 'no more than there is room for');
+    click('less', 'missile'); assert.deepEqual(who.spells, ['web', 'missile', 'missile']); click('less', 'web'); assert.deepEqual(who.spells, ['missile', 'missile']);
+    who.spells = Array(4).fill('bolt'); click('spell', 'bolt'); click('spell', 'web'); assert.deepEqual(who.spells, Array(4).fill('bolt'));
+  }
+  assert.deepEqual(over, []);
+});
+
 test('the buttons of a fight never touch, have a key each, and stay in their panel', async () => {
   const { barAt } = await import('../pixel/draw.js');
   for (let n = 4; n <= 12; n++) for (const top of n < 9 ? [0, 4] : [0, n - 5, 8].filter(t => n - t <= 8)) {

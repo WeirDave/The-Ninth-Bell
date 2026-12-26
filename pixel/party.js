@@ -92,7 +92,7 @@ export const CLASSES = {
     blurb: 'Quick, with a bow and knives. Hides beside cover, and does double damage from hiding.',
   },
   mage: {
-    role: 'Spells', about: "The weakest body and the strongest magic. A mage burns, traps and blasts whole groups of enemies, but has to stand well back. Takes four of eight spells into a fight.",
+    role: 'Spells', about: "The weakest body and the strongest magic. A mage burns, traps and blasts whole groups of enemies, but has to stand well back. Chooses four spells for every fight.",
     name: 'Mage', prime: ['int'], min: { int: 9 }, hd: 4, hp: 13, ac: 6, thac0: 18, sv: 50, mv: 5, step: 4, spells: DEFAULT_SPELLS,
     blurb: 'Frail, but nobody is more dangerous. Sets webs alight, and fills whole rooms with fire.',
   },

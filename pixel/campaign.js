@@ -1,5 +1,5 @@
 // The screens of a game outside the fight, and what passes between them: the opening, the halls, getting ready, rewards, camp, talents and the end.
-import { ABIL, about, SPELLBOOK, GEAR, FOES, foeHp } from './rules.js';
+import { ABIL, about, GEAR, FOES, foeHp } from './rules.js';
 import * as Saga from './saga.js';
 import { TREE, TALENTS, named, cost, before } from './talents.js';
 import { CLASSES, RACES, xpFor } from './party.js';
@@ -14,7 +14,7 @@ import { drawCreate, createKey } from './create.js';
 import { drawOpening, openingKey, telling, drawArrival, arrivalKey } from './opening.js';
 import { g, W, H, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, panel, sprite, icon, headOf, palOf, ui, inBox, button, wideButton, big, wash, touch, short } from './draw.js';
 import { SFX } from './sound.js';
-import { tree, cards, forWhom, opt, keepOpt } from './screens.js';
+import { tree, cards, forWhom, spellCards, spellHint, opt, keepOpt } from './screens.js';
 import { sheet, drawCharacter } from './character.js';
 
 let page = 0, toast = null, held = null, whose = null, counted = null, quiet = 0;
@@ -68,10 +68,10 @@ function drawPrep(G) {
   if (m) {
     text(24, 88, `Choose ${['', 'one', 'two', 'three', 'four', 'five'][max]} spells for ${m.name}`); right(W - 24, 88, `${m.spells.length} of ${max}`, m.spells.length === max ? GREEN : OR);
     if (M.length > 1) { const h = inBox({ x: 230, y: 84, w: 130, h: 14 }); mid(295, 88, `Next mage (${M.indexOf(m) + 1} of ${M.length})`, h ? CR : '#8fb4ff'); button(230, 84, 130, 14, () => { whose = M[(M.indexOf(m) + 1) % M.length].id; SFX.tick(); }); }
-    SPELLBOOK.forEach((k, i) => { const x = 24 + (i % 4) * 109, y = 99 + (i >> 2) * 30, on = m.spells.includes(k), h = inBox({ x, y, w: 105, h: 27 }), c = ABIL[k].uses + extra; panel(x, y, 105, 27, on ? GOLD : h ? '#a88654' : '#5c4a46', on ? '#3a2430' : '#1a1524'); icon(k, x + 6, y + 7); text(x + 24, y + 6, ABIL[k].n, on ? CR : DIM); text(x + 24, y + 16, ['', 'Once', 'Twice', 'Three times', 'Four times'][c] || c + ' times', on ? OR : '#6c6078'); button(x, y, 105, 27, () => G.act(() => { if (on) m.spells = m.spells.filter(z => z !== k); else if (m.spells.length < max) m.spells.push(k); else return false; SFX.tick(); }), { spell: k }); });
+    spellCards(G, () => m, max, extra);
   } else S.party.forEach((q, i) => { const x = 24 + i * 109; panel(x, 90, 105, 66, '#5c4a46'); const s = sprite(q.id, palOf(q.id)); g.drawImage(s, x + 6, 96); text(x + 34, 96, short(q.name, 68), OR); text(x + 34, 107, short(CLASSES[q.cls].name, 68), DIM); text(x + 34, 118, `Level ${q.level}`, DIM); wrap(Saga.called(q, 'w'), 94).slice(0, 2).forEach((l, j) => text(x + 7, 132 + j * 10, l)); });
-  panel(24, 163, 432, 36, '#5c4a46'); const F = tip?.kind && FOES[tip.kind], t = tip?.spell ? [ABIL[tip.spell].n, about({ tal: m.talents, name: m.name }, tip.spell)] : F ? [`${F.name}: ${F.undead ? 'undead' : 'living'}, ${foeHp(tip.kind, depth, Saga.growOf(S))} hit points`, ABOUT[tip.kind] || ''] : told ? [L.length > 1 ? `${L.slice(0, -1).map(q => q.name).join(', ')} and ${L.at(-1).name} can take more spells.` : `${L[0].name} can take ${Saga.slots(L[0]) - L[0].spells.length > 1 ? 'more spells' : 'one more spell'}.`, `Choose above, or ${touch ? 'tap' : 'click'} "Begin the fight" again to go in without.`] : S.tally.fights ? ['Ready?', 'Point at an enemy or a spell to read about it.'] : ['Everybody can move and take one action each turn, one after another.', 'Stand beside pillars, tombs and barrels for cover. Barrels explode.'];
-  text(32, 168, t[0], tip?.spell || F || told ? OR : CR); wrap(t[1], 416).slice(0, 2).forEach((l, i) => text(32, 179 + i * 9, l, DIM));
+  panel(24, 163, 432, 36, '#5c4a46'); const F = tip?.kind && FOES[tip.kind], pick = tip?.spell || tip?.less, t = pick ? [ABIL[pick].n, about({ tal: m.talents, name: m.name }, pick)] : F ? [`${F.name}: ${F.undead ? 'undead' : 'living'}, ${foeHp(tip.kind, depth, Saga.growOf(S))} hit points`, ABOUT[tip.kind] || ''] : told ? [L.length > 1 ? `${L.slice(0, -1).map(q => q.name).join(', ')} and ${L.at(-1).name} can take more spells.` : `${L[0].name} can take ${Saga.slots(L[0]) - L[0].spells.length > 1 ? 'more spells' : 'one more spell'}.`, `Choose above, or ${touch ? 'tap' : 'click'} "Begin the fight" again to go in without.`] : S.tally.fights ? ['Ready?', 'Point at an enemy or a spell to read about it.'] : ['Everybody can move and take one action each turn, one after another.', 'Stand beside pillars, tombs and barrels for cover. Barrels explode.'];
+  text(32, 168, t[0], pick || F || told ? OR : CR); if (pick) right(448, 168, spellHint(tip, m.spells, max), DIM); wrap(t[1], 416).slice(0, 2).forEach((l, i) => text(32, 179 + i * 9, l, DIM));
   wideButton(W / 2 - 122, 202, 110, 'Step back', () => { SFX.tick(); G.act(q => Saga.stepBack(q, outside(S.levels[S.depth], r.doors[S.enc.door]))); G.halls(); }, true, 22); wideButton(W / 2 + 12, 202, 110, 'Begin the fight', () => begin(G, M), true, 22); party(G);
 }
 
