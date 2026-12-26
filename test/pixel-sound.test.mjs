@@ -1,0 +1,24 @@
+// Measures the sounds that are worked out sample by sample, since nobody can listen to them here.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { doorWave } from '../pixel/creak.js';
+const SR = 22050; let seed = 1; const rnd = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+const loud = (w, a, b) => { let e = 0; const L = w.subarray(a * SR | 0, b * SR | 0); for (const x of L) e += x * x; return Math.sqrt(e / L.length); };
+
+test('a door has a latch, a creak that can be heard under it, and dies away', () => {
+  for (let i = 0; i < 12; i++) for (const great of [false, true]) {
+    const w = doorWave(SR, great, rnd), end = w.length / SR, [a, b] = great ? [.4, 1.5] : [.2, .8], m = JSON.stringify([great, loud(w, 0, .1), loud(w, a, b), loud(w, end - .1, end)]);
+    let peak = 0; for (const x of w) { assert.ok(Number.isFinite(x)); peak = Math.max(peak, Math.abs(x)); } assert.ok(Math.abs(peak - 1) < 1e-6);
+    assert.ok(loud(w, 0, .1) > .03 && loud(w, a, b) > .06 && loud(w, end - .1, end) < .005, m);
+  }
+});
+
+test('the door of a guardian takes longer than any other', () => { assert.ok(doorWave(SR, true, rnd).length > doorWave(SR, false, rnd).length * 1.4); });
+
+test('a door in the halls plays its own sound, and none when the sound is off', async () => {
+  const played = [], old = globalThis.AudioContext, node = () => ({ gain: {}, playbackRate: {}, connect: n => n, start() { played.push(this.buffer.n); } });
+  globalThis.AudioContext = class { currentTime = 0; sampleRate = SR; destination = {}; resume() {} createGain() { return node(); } createBufferSource() { return node(); }
+    createBuffer(c, n) { const d = new Float32Array(n); return { n, getChannelData: () => d }; } };
+  try {
+    const { SFX, wake, sound } = await import('../pixel/sound.js'); wake(); SFX.door(false); SFX.door(true); assert.equal(played.length, 2); assert.ok(played[1] > played[0]);
+    sound.mute = true; SFX.door(); assert.equal(played.length, 2); sound.mute = false;
+  } finally { globalThis.AudioContext = old; }
+});

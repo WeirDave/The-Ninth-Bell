@@ -36,7 +36,7 @@ function walkOn(G, dt) {
       const was = S.depth; if (t.used && !['up', 'down'].includes(t.k)) return; if (t.k === 'down' && S.depth === Saga.DEEPEST) return;
       if (G.act(q => { q.pos = walkPos(); return Saga.meet(q, t.id); }) === false) return; (t.k === 'trap' ? SFX.die : t.k === 'chest' ? SFX.heal : SFX.tick)(); if (S.stage === 'walk' && S.depth !== was) G.halls();
     },
-    step: () => SFX.step(), door: () => SFX.tick(), toll: (near, side) => SFX.toll(near, side),
+    step: () => SFX.step(), door: d => SFX.door(d.boss), toll: (near, side) => SFX.toll(near, side),
   });
 }
 function drawHalls(G) {
