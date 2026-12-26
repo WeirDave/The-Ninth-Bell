@@ -416,6 +416,17 @@ test('no words lie over others on the title, whatever is saved and whatever was 
   ui.now += 5000; ui.hot.findLast(b => b.w === 108 && b.x > 240).fn(); check('New game'); ui.now += 5000;
 });
 
+test('"Quit" on the title closes the game at one click, and names another way if the browser refuses', async () => {
+  const { drawTitle } = await import('../pixel/screens.js'), { touch } = await import('../pixel/draw.js'); assert.ok(!touch);
+  for (const S of [null, game('mage', 100)]) {
+    let n = 0; const G = { S, R: null, resume() {}, create() {}, erase() {}, quit: () => n++ }, draw = ms => { ui.now += ms; ui.hot = []; words.length = 0; drawTitle(G); return Math.max(...words.filter(q => q[1] === 262).map(q => q[2])); };
+    assert.ok(tw('The saved game is lost') < 118, 'the warning fits to the left of the buttons');
+    const was = draw(10000), b = ui.hot.filter(q => q.w === 60 && q.y < 170); assert.equal(b.length, 1); b[0].fn(); assert.equal(n, 1);
+    assert.equal(draw(100), was, 'nothing is said while the window closes'); assert.equal(draw(900), tw('The browser keeps the game open. Ctrl+W closes the tab, and Alt+F4 the window.') + 1); assert.equal(draw(10000), was);
+  }
+  assert.deepEqual(over, []);
+});
+
 test('a saved game can be deleted from the title, after asking once more', async () => {
   const { drawTitle } = await import('../pixel/screens.js'), S = game('mage', 100), gone = [];
   const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = () => ui.hot.filter(b => b.w === 260)[6];

@@ -9,7 +9,7 @@ import { drawView } from './town.js';
 const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, speed: 0, spoken: false, dice: true, hold: true, grim: false, runs: 0, done: 0 };
 try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.spoken = opt.spoken === true; opt.dice = opt.dice !== false; opt.hold = opt.hold !== false; } catch { /* defaults */ } sound.mute = opt.mute;
 export const keepOpt = () => { try { localStorage.setItem(KEY, JSON.stringify(opt)); } catch { /* private window */ } };
-let sure = 0, drop = null, counted = null;
+let sure = 0, drop = null, counted = null, quitting = null;
 
 /** Whether the talent trees cover the screen. Called without a value, it switches them. */
 let growing = false; export const tree = (v = !growing) => { const was = growing; tree.open = growing = v; if (was !== v) SFX.tick(); return was; };
@@ -27,9 +27,10 @@ export function drawTitle(G) {
   const L = live ? S.party.map(m => m.id) : ['brannoc', 'corvin', 'isaude', 'wren'];
   L.forEach((k, i) => { const q = sprite(k, live ? palOf(k) : '', i > 1), m = W / 2 + [-30, 30, -90, 90][live ? i : [2, 0, 1, 3][i]]; rect(m - 13, MENU - 7, 26, 4, '#0a0814', .4); enlarged(q, m - q.width, MENU - 3 - q.height * 2 + (Math.floor(ui.now / 520 + i * 2) % 2 ? 1 : 0), 2); });
   rect(0, MENU, W, H - MENU, '#0d0a14'); rect(0, MENU, W, 1, '#a88654');
-  const x = live ? W / 2 + 4 : W / 2 - 54, y = MENU + 6, on = sure && ui.now - sure < 4000;
-  if (live) { wideButton(W / 2 - 112, y, 108, 'Continue', () => { SFX.bell(); sure = 0; G.resume(); }); right(W / 2 - 120, y + 8, S.depth ? `${S.levels[S.depth]?.name || 'Below'}` : 'In Vessen', DIM); }
-  wideButton(x, y, 108, live && on ? 'Yes, start again' : 'New game', () => { if (live && !on) { sure = ui.now; SFX.no(); return; } sure = 0; SFX.bell(); G.create(); }); if (live && on) text(x + 116, y + 8, 'The saved game is lost', '#ff9a7a');
+  const x = live ? W / 2 + 4 : W / 2 - 88, y = MENU + 6, on = sure && ui.now - sure < 4000;
+  if (live) { wideButton(W / 2 - 112, y, 108, 'Continue', () => { SFX.bell(); sure = 0; G.resume(); }); right(W / 2 - 120, y + 8, on ? 'The saved game is lost' : S.depth ? `${S.levels[S.depth]?.name || 'Below'}` : 'In Vessen', on ? '#ff9a7a' : DIM); }
+  wideButton(x, y, 108, live && on ? 'Yes, start again' : 'New game', () => { if (live && !on) { sure = ui.now; SFX.no(); return; } sure = 0; SFX.bell(); G.create(); });
+  wideButton(x + 116, y, 60, 'Quit', () => { sure = 0; quitting = ui.now; SFX.tick(); G.quit(); });
   const row = (i, n, v, f) => { const y = MENU + 31 + i * 10, h = inBox({ x: 110, y: y - 2, w: 260, h: 10 }); text(116, y, n, h ? CR : DIM); right(364, y, v, h ? GOLD : OR); button(110, y - 2, 260, 10, () => { SFX.tick(); f(); keepOpt(); }); };
   row(0, 'When everybody falls', opt.grim ? 'The game is over' : 'Try again, or go home', () => { opt.grim = !opt.grim; }); row(1, 'Speed of the fights', ['Normal', 'Fast', 'Very fast'][opt.speed], () => { opt.speed = (opt.speed + 1) % 3; }); row(2, 'End of the round', opt.hold ? 'Waits for "End round"' : 'By itself', () => { opt.hold = !opt.hold; }); row(3, 'Words in conversations', opt.spoken ? 'At the pace of speech' : 'All at once', () => { opt.spoken = !opt.spoken; });
   row(4, 'Dice for choices', opt.dice ? 'Seen to roll' : 'Only the result', () => { opt.dice = !opt.dice; });
@@ -41,7 +42,10 @@ export function drawTitle(G) {
     row(7, 'A run from an earlier version', asked('run') ? 'Really delete?' : 'Delete', () => erase('run'));
     if (!asked('run')) { const b = { x: 260, y: MENU + 99, w: 60, h: 10 }; right(318, MENU + 101, 'Finish it', inBox(b) ? GOLD : OR); button(b.x, b.y, b.w, b.h, () => { SFX.tick(); G.resume(true); }); }
   }
-  mid(W / 2, 262, live && S.grim !== opt.grim ? '"When everybody falls" counts from the next new game.' : `Games begun: ${opt.runs}   Finished: ${opt.done}`, '#6c6078');
+  // Still here a moment after "Quit": a browser does not let every tab close itself, so the way out is named.
+  const stuck = quitting !== null && ui.now - quitting > 600 && ui.now - quitting < 9000;
+  if (stuck) mid(W / 2, 262, touch ? 'The browser keeps the game open. Close the tab to quit.' : 'The browser keeps the game open. Ctrl+W closes the tab, and Alt+F4 the window.', '#ff9a7a');
+  else mid(W / 2, 262, live && S.grim !== opt.grim ? '"When everybody falls" counts from the next new game.' : `Games begun: ${opt.runs}   Finished: ${opt.done}`, '#6c6078');
 }
 const X = n => 34 + n.l * 51.5, Y = n => 50 + n.lane * 34;
 const BRIEF = { fight: 'Crypt', vault: 'Vault', camp: 'Camp', smith: 'Smith', event: 'Unknown', boss: 'Prior Aldous' }, GAIN = { fight: 'Win: choose 1 of 3 rewards', vault: '', camp: 'Heal, pray or study', smith: 'Buy better gear and potions', event: 'Decide what to do, and take a chance', boss: 'Defeat him to end the ringing' };

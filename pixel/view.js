@@ -166,6 +166,8 @@ const game = {
   },
   menu() { if (busy) return; walkStop(); if (!old && S?.stage === 'walk' && !making) { S.pos = walkPos(); store(); } title = true; making = false; SFX.tick(); },
   forget() { if (old) R = null; else S = null; F = null; title = true; store(); },
+  /** Closes the window. Everything is saved by the time the title is shown. */
+  quit() { store(); window.close(); },
   /** Deletes the saved game, or with `run` the older run, from the title. */
   erase(run = false) { if (run) R = null; else S = null; F = null; old = false; outfit(); store(); },
   fight() { const G = old ? Run : Saga, q = now_(); q.stage = 'fight'; open(G.battle(q), ''); banner.s = F.goal === 'prior' ? `${bossName()} must fall` : AIM[F.goal]; keepFight(); },

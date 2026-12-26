@@ -2,7 +2,7 @@
 
 A dungeon game in pixel art. Create a character, hire a party in the town of Vessen, and walk the halls under an abbey where a bell is ringing that should not be. The dungeon is different in every new game, and the fights are turn-based, played by classic tabletop rules.
 
-**To play:** double-click `Play The Ninth Bell.bat`. It opens full screen in its own window. Alt+F4 closes it. No internet connection is needed. Opening `The Ninth Bell.html` directly in a browser also works, but that browser keeps its own separate saves.
+**To play:** double-click `Play The Ninth Bell.bat`. It opens full screen in its own window. "Quit" on the title screen closes it, and "Menu" or Esc leads there from the game. No internet connection is needed. Opening `The Ninth Bell.html` directly in a browser also works, but that browser keeps its own separate saves.
 
 The 3D version, which was the whole game up to version 1.5.0, is still included. See "The 3D version" below.
 
