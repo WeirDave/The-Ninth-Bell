@@ -6,7 +6,7 @@ import { TALENTS, TREE } from '../pixel/talents.js';
 import { CHOICE, armsOf, kitOf } from '../pixel/weapons.js';
 import { makeMember, rollFor, CLASSES, LEANINGS, leaningOf } from '../pixel/party.js';
 import { newGame, restock, toTown, load } from '../pixel/saga.js';
-import { TALK, EVENTS, BOSS, talkOf, optionsOf, GOALS } from '../pixel/story.js';
+import { TALK, EVENTS, BOSS, talkOf, optionsOf, textOf, GOALS } from '../pixel/story.js';
 import * as M from '../pixel/market.js';
 import { PAIRS, partsOf, isPair } from '../pixel/classes.js';
 
@@ -248,6 +248,26 @@ test('every conversation in the story can be shown whole, answered and left', ()
   assert.deepEqual(over, []);
 });
 
+test('the words of a conversation come at once with the answers, or at the pace of speech', async () => {
+  const { opt } = await import('../pixel/screens.js'), { speech } = await import('../pixel/talk.js'), was = opt.spoken;
+  const id = Object.keys(TALK).find(k => { const S = game('mage', 300); S.talk = { id: k }; M.openTalk(S, { ...talkOf(k), id: k }); return optionsOf(talkOf(k).nodes[S.talk.node], S).length > 1; });
+  const talk = { ...talkOf(id), id };
+  const look = (G, ms) => { ui.now += ms; ui.hot = []; words.length = 0; drawTalk(G, talk); return { said: words.filter(q => q[0] === 130 && q[1] < 130).length, answers: ui.hot.filter(b => b.w === 440).length }; };
+  const start = () => { const S = game('mage', 300); S.stage = 'talk'; S.talk = { id }; const G = stageOf(S); return G; };
+  // Another conversation in between, so that this one begins anew.
+  const other = () => { const k = Object.keys(TALK).find(q => q !== id), S = game('mage', 300); S.talk = { id: k }; drawTalk(stageOf(S), { ...talkOf(k), id: k }); };
+  try {
+    opt.spoken = false; other(); let G = start(); const whole = look(G, 0); assert.ok(whole.said > 0); assert.ok(whole.answers > 1, 'the answers are there in the first picture');
+    opt.spoken = true; other(); G = start(); assert.equal(look(G, 0).answers, 0);
+    const { end } = speech(wrap(textOf(talk.nodes[G.S.talk.node], G.S), 322)); assert.ok(end > 2000);
+    assert.equal(look(G, end - 1).answers, 0, 'no answer while somebody speaks'); assert.equal(look(G, 1).answers, 1); assert.equal(look(G, 400).answers, 2, 'the answers follow one by one');
+    other(); G = start(); look(G, 0); assert.ok(talkKey(G, talk, { key: 'Enter' })); assert.deepEqual(look(G, 0), whole, 'Enter shows the rest');
+    other(); G = start(); look(G, 0); ui.hot.find(b => b.w === 480 && b.h === 227).fn(); assert.deepEqual(look(G, 0), whole, 'and so does a click');
+  } finally { opt.spoken = was; }
+  const { L, end } = speech(['One, two. ', 'Three']); assert.deepEqual(L.flat().map(q => q[0]), ['One, ', 'two. ', 'Three']);
+  const [a, b, c] = L.flat().map(q => q[1]); assert.ok(a === 0 && c - b > b - a && end > c, 'a full stop takes longer than a comma');
+});
+
 test('every race is described in full, and its line of strengths and weaknesses fits', async () => {
   const { RACES, traitsOf } = await import('../pixel/party.js'), { tw } = await import('../pixel/draw.js');
   for (const k in RACES) {
@@ -294,13 +314,13 @@ test('no words lie over others on the title, whatever is saved and whatever was 
     words.splice(0, words.length, ...words.filter(q => q[1] > 9)); // The name of the game lies on its own shadow.
     words.forEach(([x, y, w], i) => words.slice(i + 1).forEach(([a, b, v]) => assert.ok(Math.abs(y - b) >= 9 || x + w <= a + 1 || a + v <= x + 1, `${what}: words overlap at ${x},${y} and ${a},${b}`)));
   };
-  check('at first'); for (let n = 0; n < 5; n++) for (let i = 0; i < 3; i++) { const rows = ui.hot.filter(b => b.w === 260); assert.equal(rows.length, 5); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
+  check('at first'); for (let n = 0; n < 6; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 260); assert.equal(rows.length, 6); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
   ui.now += 5000; ui.hot.findLast(b => b.w === 108 && b.x > 240).fn(); check('New game'); ui.now += 5000;
 });
 
 test('a saved game can be deleted from the title, after asking once more', async () => {
   const { drawTitle } = await import('../pixel/screens.js'), S = game('mage', 100), gone = [];
-  const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = () => ui.hot.filter(b => b.w === 260)[3];
+  const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = () => ui.hot.filter(b => b.w === 260)[4];
   const draw = () => { ui.now += 100; ui.hot = []; drawTitle(G); };
   draw(); row().fn(); draw(); assert.deepEqual(gone, [], 'one click deletes nothing');
   ui.now += 5000; draw(); row().fn(); draw(); assert.deepEqual(gone, [], 'and it forgets that it was asked'); row().fn(); assert.deepEqual(gone, [false]);

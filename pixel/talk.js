@@ -4,6 +4,7 @@ import { RACES, CLASSES } from './party.js';
 import { optionsOf, textOf } from './story.js';
 import { g, W, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, ui, inBox, button, wideButton, tray, wash, canvas, touch, dress, palOf, sprite, short } from './draw.js';
 import { SFX } from './sound.js';
+import { opt } from './screens.js';
 import { openTalk, answer, goOn, maxOf, isDead } from './market.js';
 
 // ---------- small people
@@ -441,7 +442,17 @@ export function drawParty(G, o = {}) {
 
 // ---------- the conversation itself
 
-let shown = '', since = 0;
+let shown = '', since = 0, full = 0;
+/** When each word of these lines is heard, in milliseconds, at the pace of somebody speaking. `end` is when the last one is over. */
+export function speech(lines) {
+  let t = 0;
+  const L = lines.map(l => l.split(/(?<= )/).map(w => {
+    const at = t; t += (w.trim().length + 1) * 60 + (/[.?!]["')]*\s*$/.test(w) ? 350 : /[,;:]["')]*\s*$/.test(w) ? 150 : 0); return [w, at];
+  }));
+  return { L, end: t };
+}
+/** Milliseconds between one answer and the next, when they follow spoken words. */
+const NEXT = 400;
 const BOX = { x: 118, y: 24, w: 346, h: 108 };
 /** One conversation or event. `talk` is its data from story.js; where the party has got to is in the saved game. */
 export function drawTalk(G, talk) {
@@ -455,11 +466,13 @@ export function drawTalk(G, talk) {
   const face = faceOf(talk.who), who = said && S.party.find(m => m.id === T.who);
   if (face && talk.role) mid(64, 128, talk.role, DIM);
   panel(BOX.x, BOX.y, BOX.w, BOX.h, said ? T.ok ? '#6a9a58' : '#a04848' : '#5c4a6a', '#17121f');
-  const L = wrap(words, BOX.w - 24).slice(0, 8), all = L.join('').length;
-  let left = Math.floor((ui.now - since) / 7);
-  const done = left >= all, col = said ? T.ok ? '#d8f0c8' : '#ffc0b0' : CR;
-  L.forEach((l, i) => { if (left > 0) text(BOX.x + 12, BOX.y + 10 + i * 11, l.slice(0, left), col); left -= l.length; });
-  if (!done) { button(0, 0, W, 227, () => { since = -1e9; }); drawParty(G); return; }
+  const L = wrap(words, BOX.w - 24).slice(0, 8), heard = speech(L), age = opt.spoken ? ui.now - since : Infinity, done = age >= heard.end,
+    O = said ? [] : optionsOf(node, S), col = said ? T.ok ? '#d8f0c8' : '#ffc0b0' : CR;
+  full = opt.spoken ? heard.end + Math.max(0, O.length - 1) * NEXT : 0;
+  heard.L.forEach((l, i) => { const s = l.filter(q => q[1] <= age).map(q => q[0]).join(''); if (s) text(BOX.x + 12, BOX.y + 10 + i * 11, s, col); });
+  // A click anywhere shows the rest. The answers that are there already lie over it.
+  if (age < full) button(0, 0, W, 227, () => { since = -1e9; });
+  if (!done) { drawParty(G); return; }
   if (said) {
     T.gains.slice(0, 3).forEach((s, i) => text(BOX.x + 12, BOX.y + 94 - (Math.min(3, T.gains.length) - 1 - i) * 11, s, s.includes('-') ||
       /harder/.test(s) ? '#ff9a7a' : '#ffe9a0'));
@@ -467,8 +480,8 @@ export function drawTalk(G, talk) {
     wideButton(W / 2 - 60, 152, 120, 'Go on', () => { SFX.tick(); leave(G, goOn); });
   } else {
     if (T.gains.length) mid(BOX.x + BOX.w / 2, BOX.y + 95, T.gains.join(', '), '#ffe9a0');
-    const O = optionsOf(node, S);
     O.forEach((o, i) => {
+      if (age < heard.end + i * NEXT) return;
       const y = 138 + i * 22, no = o.why, on = o.live && inBox({ x: 24, y, w: 440, h: 20 }), N = o.o.need || {}, act = N.cls && o.live;
       panel(24, y, 440, 20, on ? GOLD : no ? '#4a4050' : '#a88654', no ? '#1c1826' : on ? '#4a281e' : '#2a2030');
       text(34, y + 7, touch ? '' : i + 1, no ? '#5a5066' : OR); if (act) bust(o.who, 44, y + 2, 16);
@@ -494,8 +507,8 @@ function leave(G, fn) {
 /** The number keys choose an answer, and Enter or Space goes on. Returns true if the key was used. */
 export function talkKey(G, talk, e) {
   const S = G.S, T = S.talk; if (!T) return false;
-  const go = ['Enter', ' '].includes(e.key), words = T.said ?? textOf(talk.nodes[T.node], S);
-  if (go && (ui.now - since) / 7 < words.length) { since = -1e9; return true; }
+  const go = ['Enter', ' '].includes(e.key);
+  if (go && ui.now - since < full) { since = -1e9; return true; }
   if (T.said !== null) { if (go) leave(G, goOn); return go; }
   const O = optionsOf(talk.nodes[T.node], S), o = O[+e.key - 1] || (go && O.length === 1 ? O[0] : null);
   if (!o) return false;
