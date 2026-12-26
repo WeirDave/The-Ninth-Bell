@@ -2,7 +2,7 @@
 import { GEAR, rng } from './rules.js';
 import { CHOICE, RARE, WEAPONS, weaponOf } from './weapons.js';
 import { isA, isPair } from './classes.js';
-import { dice, maxOf, member, called, apply, fits, TOP } from './saga.js';
+import { dice, maxOf, member, called, apply, fits, wear, TOP } from './saga.js';
 import { say, GOALS, arrive, talkOf } from './story.js';
 
 export { maxOf, member, called, fits, TOP };
@@ -124,11 +124,6 @@ export function whyGive(id, m) {
   if (!fits(id, m)) return 'Cannot use it';
   if (m.finds.includes(id)) return 'Has one already';
   return isDead(m) ? 'Dead' : '';
-}
-function wear(S, id, m) {
-  const old = m.finds.filter(q => (GEAR[id].slot && GEAR[q].slot) || (GEAR[id].ac && GEAR[q].ac));
-  m.finds = m.finds.filter(q => !old.includes(q)); S.bag.push(...old);
-  m.finds.push(id); m.hp = Math.min(m.hp, maxOf(m));
 }
 /** Buys a find from the shop for one person, who puts it on at once. */
 export function buy(S, id, to) {

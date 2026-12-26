@@ -103,9 +103,9 @@ export const GEAR = {
   plate: { n: "The Reeve's Plate +2", who: 'brannoc', cls: ['fighter', 'paladin', 'cleric'], d: 'Enemies hit 10% less often.', ac: 2, pal: { m: 'ffe9a8', n: 'd8a84c', M: '8a5a28' } },
   hedge: { n: 'Hedge Watch +2', who: 'wren', cls: ['thief', 'ranger'], d: '+10% to hit and +2 damage with every attack.', hit: 2, dmg: 2, pal: { m: '9cf07a' }, slot: 'arm' },
   widow: { n: "The Widow's Answer +2", who: 'wren', cls: ['thief'], d: '+5% to hit. Backstab triples instead of doubling.', hit: 1, triple: 1, pal: { m: 'f07ad8' }, slot: 'arm' },
-  boots: { n: 'Boots of Striding', who: 'wren', cls: ['thief', 'ranger', 'mage'], d: 'Moves two squares further.', mv: 2, pal: { l: 'e0a040', L: 'c07828' } },
+  boots: { n: 'Boots of Striding', who: 'wren', cls: ['thief', 'ranger', 'mage'], d: 'Moves two squares further.', mv: 2, pal: { l: 'e0a040', L: 'c07828' }, at: 'feet' },
   vespers: { n: 'Vespers +2', who: 'isaude', cls: ['cleric'], d: '+10% to hit, +2 damage, and Turn Undead twice.', hit: 2, dmg: 2, more: { turn: 1 }, pal: { n: 'ffd860', m: 'fff4c0', M: 'c08830' }, slot: 'arm' },
-  pilgrim: { n: "Pilgrim's Rest", who: 'isaude', cls: ['cleric', 'paladin', 'ranger'], d: 'Heals 3 hit points every round.', regen: 3, pal: { y: '6ad4a0', Y: '2f8a68' } },
+  pilgrim: { n: "Pilgrim's Rest", who: 'isaude', cls: ['cleric', 'paladin', 'ranger'], d: 'Heals 3 hit points every round.', regen: 3, pal: { y: '6ad4a0', Y: '2f8a68' }, at: 'neck' },
   reader: { n: 'The Grey Reader', who: 'corvin', cls: ['mage'], d: 'Every spell can be cast one more time.', all: 1, pal: { l: 'b8d0ff' }, slot: 'arm' },
   cloak: { n: 'Cloak of Protection +2', who: 'corvin', cls: ['mage', 'thief', 'ranger'], d: 'Enemies hit 10% less often.', ac: 2, pal: { b: 'a848b8', B: '5c2478' } },
   // These came with the dungeon, and belong to a class instead of one of the four.
@@ -117,13 +117,15 @@ export const GEAR = {
   ashstaff: { n: 'Cold Ash +2', cls: ['mage'], d: '+10% to hit, +2 damage, and spells are 10% harder to resist.', hit: 2, dmg: 2, pow: 2, pal: { l: 'e87a3a' }, slot: 'arm' },
   shadow: { n: 'Coat of Nine Pockets +2', cls: ['thief', 'ranger'], d: 'Enemies hit 10% less often.', ac: 2, pal: { l: '4a4a6a', L: '2c2c44' } },
   chain: { n: "The Bellringer's Mail +2", cls: ['cleric', 'fighter', 'paladin', 'ranger'], d: 'Enemies hit 10% less often.', ac: 2, pal: { M: '3a6a8a' } },
-  slippers: { n: 'Quiet Slippers', cls: ['mage', 'cleric', 'thief'], d: 'Moves one square further, and enemies hit 5% less often.', mv: 1, ac: 1, pal: {} },
-  ring: { n: 'Ring of the Drowned', cls: ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'], d: 'Heals 2 hit points every round.', regen: 2, pal: {} },
-  gauntlets: { n: 'Gauntlets of the Quarry', cls: ['fighter', 'paladin', 'cleric'], d: '+3 damage with every blow.', dmg: 3, pal: {} },
-  lantern: { n: 'Lantern of Small Hours', cls: ['mage', 'cleric'], d: 'Every spell and prayer can be used one more time.', all: 1, more: { cure: 1, bless: 1, turn: 1 }, pal: {} },
+  slippers: { n: 'Quiet Slippers', cls: ['mage', 'cleric', 'thief'], d: 'Moves one square further, and enemies hit 5% less often.', mv: 1, ac: 1, pal: {}, at: 'feet' },
+  ring: { n: 'Ring of the Drowned', cls: ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'], d: 'Heals 2 hit points every round.', regen: 2, pal: {}, at: 'ring' },
+  gauntlets: { n: 'Gauntlets of the Quarry', cls: ['fighter', 'paladin', 'cleric'], d: '+3 damage with every blow.', dmg: 3, pal: {}, at: 'hands' },
+  lantern: { n: 'Lantern of Small Hours', cls: ['mage', 'cleric'], d: 'Every spell and prayer can be used one more time.', all: 1, more: { cure: 1, bless: 1, turn: 1 }, pal: {}, at: 'carried' },
 };
 /** What a find is, for somebody who has only its name to go by. Slippers turn blows aside a little, but nobody would call them armour. */
 export const sortOf = k => GEAR[k].slot ? 'Magic weapon' : GEAR[k].ac && !GEAR[k].mv ? 'Magic armour' : 'Magic item';
+/** Where a find is worn. Nobody has two in the same place. */
+export const PLACES = ['weapon', 'armour', 'hands', 'feet', 'neck', 'ring', 'carried'], placeOf = k => GEAR[k].slot ? 'weapon' : GEAR[k].at || 'armour';
 /** `grow` multiplies the hit points: more on deep levels, fewer against a small party. */
 export const foeHp = (k, depth, grow = 1) => Math.max(1, Math.round((FOES[k].hp + 2 + depth) * grow));
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

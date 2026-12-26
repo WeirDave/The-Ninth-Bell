@@ -285,20 +285,26 @@ export const raceName = m => nameOf(RACES, m.race), className = m => nameOf(CLAS
 export const whoIs = m => `Level ${m.level} ${raceName(m)} ${className(m)}`;
 
 /** Everybody in the party, the gold, the potions and the talents. `o.pick` is called with a member that is clicked,
- *  `o.empty` with a free place, and `o.button` = { n, f } takes the place of "Talents". */
+ *  `o.empty` with a free place, and `o.button` = { n, f } takes the place of "Talents". Without `o.pick` a click opens the page about that person,
+ *  and `o.opens` says that `o.pick` does so too. `o.quiet` leaves out the words over a portrait that is pointed at. */
 export function drawParty(G, o = {}) {
   const S = G.S; tray();
   for (let i = 0; i < 4; i++) {
     const x = 5 + i * 63, m = S.party[i], w = 61;
     if (!m) { panel(x, 232, w, 35, '#322a3c', '#14101d'); mid(x + w / 2, 246, 'Nobody', '#5a5066'); if (o.empty) button(x, 232, w, 35, o.empty); continue; }
-    const max = maxOf(m), out = isDead(m), c = out ? '#ff7a6a' : m.hp / max < .5 ? '#f0c050' : GREEN, h = inBox({ x, y: 232, w, h: 35 });
+    const max = maxOf(m), hp = G.hpOf?.(m) ?? m.hp, out = isDead(m), c = out ? '#ff7a6a' : hp / max < .5 ? '#f0c050' : GREEN, h = inBox({ x, y: 232, w, h: 35 });
     panel(x, 232, w, 35, o.on === m.id ? GOLD : h ? '#a88654' : '#5c4a46', o.on === m.id ? '#262034' : '#1a1524');
-    g.globalAlpha = out ? .35 : 1; bust(m, x + 3, 234, 17); g.globalAlpha = 1;
-    text(x + 27, 236, out ? 'Dead' : m.hp, c); text(x + 27, 244, 'of ' + max, DIM);
-    rect(x + 4, 253, w - 8, 2, '#3a2a34'); rect(x + 4, 253, Math.round((w - 8) * Math.max(0, m.hp) / max), 2, c);
-    mid(x + w / 2, 257, short(m.name, w - 6), o.on === m.id || h ? CR : DIM);
-    if (m.points > 0) { rect(x + w - 9, 235, 5, 5, '#14101d'); rect(x + w - 7, 235, 1, 5, GOLD); rect(x + w - 9, 237, 5, 1, GOLD); }
-    button(x, 232, w, 35, () => { SFX.tick(); (o.pick || (() => G.party(true)))(m); }, { member: m.id });
+    g.globalAlpha = out ? .35 : 1; bust(m, x + 3, 234, 15); g.globalAlpha = 1;
+    const both = `${hp}/${max}`; text(x + 25, 235, out ? 'Dead' : tw(both) > 33 ? hp : both, c);
+    rect(x + 25, 244, 24, 2, '#3a2a34'); rect(x + 25, 244, Math.round(24 * Math.max(0, hp) / max), 2, c);
+    mid(x + w / 2, 249, short(m.name, w - 6), o.on === m.id || h ? CR : OR); mid(x + w / 2, 257, short(className(m), w - 6), DIM);
+    if (m.points > 0) { rect(x + 53, 243, 1, 5, GOLD); rect(x + 51, 245, 5, 1, GOLD); }
+    button(x, 232, w, 35, () => { SFX.tick(); (o.pick || (q => G.character(q.id)))(m); }, { member: m.id });
+  }
+  const over = !o.quiet && S.party.find(m => m.id === ui.tip?.member);
+  if (over) {
+    const a = `${over.name}: ${whoIs(over)}`, b = `${CLASSES[over.cls].role}. ${touch ? 'Tap' : 'Click'} ${o.pick && !o.opens ? 'to choose' : 'to see everything'}.`, w = Math.max(tw(a), tw(b)) + 14, x = 5 + S.party.indexOf(over) * 63;
+    panel(x, 202, w, 26, '#a88654'); text(x + 7, 206, a, OR); text(x + 7, 216, b);
   }
   icon('gold', 262, 235); text(279, 238, S.gold); icon('potion', 262, 251); text(279, 254, S.potions);
   const p = S.party.reduce((n, m) => n + (m.points || 0), 0);

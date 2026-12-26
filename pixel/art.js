@@ -258,6 +258,14 @@ export const ICON = {
   // The oil is as dark as the button, so the pale outline is what makes the drop visible.
   grease: '......n....../......n....../.....nxn...../.....nxn...../....nxxxn..../...nxxxxxn.../..nxxxxxxxn../..nxwxxxxxn../..nxwxxxxxn../..nxwwxxxkn../..nxxxxxkkn../...nxxxxxn.../....nnnnn....',
   web: 'wwwwwwwwwwwww/ww.n...n...n./w.wn..n...n../wnnw.n...n.../w...wn..n..../w..nnwn.n..../w.n..nw.n..../wn.....wn..../w...nnnnwn.../w..n....nw.../w.n.......w../wn.........../w............',
+  // What a find is, on the page about somebody.
+  worn_weapon: '............./..m.......m../..mm.....mm../...mw...wm.../....mw.wm..../.....mwm...../....wm.mw..../..y.m...m.y../...yy...yy.../...Yy...yY.../..L..Y.Y..L../.L.........L./.............',
+  worn_armour: '............./..mm.....mm../.mwmm...mmnM./.mwmmmmmmmnM./.mm.mwmmn.nM./....mwmmn..../....mwmmn..../....mmmnM..../....yYyYy..../....mwmnM..../...mwmmnnM.../...mm...nM.../.............',
+  worn_hands: '............./....m.m.m..../...mwmwmwm.../...mwmwmwm.../...mnmnmnm.m./...mmmmmmmmw./...mwmmmmnmm./...mmmmmnmn../....mmmmnn.../....yyyyyY.../...mwmmmmnM../...mmmmmnnM../.............',
+  worn_feet: '............./...lll......./...llL..lll../...llL..llL../...llL..llL../...llL..llL../...llL..llL../..lllL..llL../.llllL.lllL../.llllLllllL../.LLLLLllllL../......LLLLL../.............',
+  worn_neck: '............./...yy.yyy..../..y.......y../..y.......y../..y.......y../...y.....y.../....y...y..../.....y.y...../.....yyy...../....yaaay..../....yawaY..../.....yaY...../......Y......',
+  worn_ring: '............./.....aaa...../....aawaa..../....aaaaa..../.....yyy...../...yyYYYyy.../..yy.....yY../..y.......Y../..y.......Y../..yy.....yY../...yyyyyYY.../.....YYY...../.............',
+  worn_carried: '.....yyy...../....y...y..../....y...y..../...yyyyyyy.../....kfffk..../...kfFFFfk.../...kfFwFfk.../...kfFwFfk.../...kfFFFfk.../....kfffk..../...yyyyyyy.../...YYYYYYY.../.............',
   mirror: '............./.....VV....../.aa..VV..aa../.aa.....aa.../....VVVV...../aaa.VVVV.aaa./aaa.VVVV.aaa./aaa.VVVV.aaa./aaa.VVVV.aaa./....VVVV...../............./............./.............',
   haste: '............./..y...y...y../..yy..yy..yy./...yy..yy..yy/....yy..yy..y/....yy..yy..y/...yy..yy..yy/..yy..yy..yy./..y...y...y../............./............./............./.............',
   bolt: '.......aaaw../......aaw..../.....aaw...../....aaw....../...aaaaaaw.../......aaw..../.....aaw...../....aaw....../...aaw......./...aw......../..aw........./..w........../.............',

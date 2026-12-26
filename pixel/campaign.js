@@ -15,6 +15,7 @@ import { drawOpening, openingKey, telling, drawArrival, arrivalKey } from './ope
 import { g, W, H, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, panel, sprite, icon, headOf, palOf, ui, inBox, button, wideButton, big, wash, touch, short } from './draw.js';
 import { SFX } from './sound.js';
 import { tree, cards, forWhom, opt, keepOpt } from './screens.js';
+import { sheet, drawCharacter } from './character.js';
 
 let page = 0, toast = null, held = null, whose = null, counted = null, quiet = 0;
 const menu = (G, y = 4) => { text(8, y + 2, 'Menu', inBox({ x: 4, y, w: 40, h: 14 }) ? GOLD : '#7a6c80'); button(4, y - 2, 40, 16, () => G.menu()); };
@@ -22,13 +23,13 @@ const head = (G, s, sub) => { mid(W / 2, 10, s, GOLD); if (sub) mid(W / 2, 22, s
 
 /** The row at the bottom: everybody, what the party has, and the way to the talents. */
 function party(G) {
-  people(G, { pick: m => { whose = m.id; tree(true); }, button: tree.open ? { n: 'Done', f: () => tree(false) } : undefined });
+  people(G, { pick: m => { whose = m.id; G.character(m.id); }, opens: 1, quiet: tree.open, button: tree.open ? { n: 'Done', f: () => tree(false) } : undefined });
 }
 
 // ---------- the halls
 const say = s => { if (s) toast = { L: wrap(s, 330).slice(0, 3), t: ui.now }; };
 function walkOn(G, dt) {
-  const S = G.S; if (tree.open) return;
+  const S = G.S; if (tree.open || sheet.id) return;
   updateWalk(dt * 1000, {
     room: (r, door) => { const i = Math.max(0, r.doors.findIndex(d => d === door || (d.x === door?.x && d.y === door?.y))); SFX.bell(); G.act(q => { q.pos = walkPos(); Saga.meetRoom(q, r.id, i); }); },
     thing: t => {
@@ -155,19 +156,19 @@ function drawParty(G) {
   panel(5, 169, 469, 55, '#5c4a46'); const m = who && Saga.member(S, who);
   if (tip) { const q = Saga.member(S, tip.id), T = TALENTS[tip.t], got = q.talents.includes(tip.t), no = Saga.why(q, tip.t), c = cost(tip.t, q.cls); text(14, 175, T.n, OR); right(466, 175, `${c} point${c > 1 ? 's' : ''}, ${q.name}`, DIM); wrap(named(T.d, q.name), 446).slice(0, 2).forEach((l, i) => text(14, 187 + i * 10, l)); text(14, 210, got ? q.fresh.includes(tip.t) ? `Learned. ${touch ? 'Tap' : 'Click'} to take it back. This is possible until the next fight is won.` : 'Learned' : no || `${touch ? 'Tap again' : 'Click'} to learn it`, got ? GOLD : no ? '#ff9a7a' : GREEN); }
   else if (m) { const F = Saga.full(m); text(14, 175, `${m.name}, ${RACES[m.race].name.toLowerCase()} ${CLASSES[m.cls].name.toLowerCase()}`, OR); right(466, 175, `Armour class ${F.ac}   Saves ${F.sv}%   Moves ${F.mv}`, DIM); text(14, 187, `${Saga.called(m, 'w')}, ${Saga.called(m, 'a')}`); right(466, 187, Object.entries(m.ab).map(([k, v]) => `${k[0].toUpperCase() + k.slice(1)} ${v}`).join('  '), DIM); m.finds.slice(0, 2).forEach((k, i) => text(14, 199 + i * 11, `${GEAR[k].slot ? `${GEAR[k].n} (${Saga.kindOf(m)})` : GEAR[k].n}: ${GEAR[k].d}`, GOLD)); if (!m.finds.length) text(14, 199, 'No finds yet', DIM); }
-  else { text(14, 174, touch ? 'Tap a talent to read about it, and tap again to learn it.' : 'Point at a talent to read about it, and click to learn it.', DIM); text(14, 187, `Each costs 1 point. The bottom row costs 2, and only one ${S.party.some(m => isPair(m.cls)) ? 'in each class' : 'of those'} can be learned.`, DIM); text(14, 200, 'Point at somebody to see what they carry.', DIM); text(14, 213, GOALS(S), OR); }
+  else { text(14, 174, touch ? 'Tap a talent to read about it, and tap again to learn it.' : 'Point at a talent to read about it, and click to learn it.', DIM); text(14, 187, `Each costs 1 point. The bottom row costs 2, and only one ${S.party.some(m => isPair(m.cls)) ? 'in each class' : 'of those'} can be learned.`, DIM); text(14, 200, touch ? 'Tap a portrait below to see who somebody is and what they wear.' : 'Click a portrait below to see who somebody is and what they wear.', DIM); text(14, 213, GOALS(S), OR); }
   party(G);
 }
 
 const ALL = { intro: drawArrival, town: drawTown, walk: drawHalls, prep: drawPrep, reward: drawReward, lost: drawLost, done: drawDone, camp: drawCamp, note: drawNote, talk: G => G.S.talk ? drawTalk(G, { ...talkOf(G.S.talk.id), id: G.S.talk.id }) : G.go(G.S.depth ? 'walk' : 'town') };
 export function drawSaga(G, dt) {
-  if (G.making) { (telling() ? drawOpening : drawCreate)(G); return; } const S = G.S; if (tree.open && !['lost', 'done', 'intro'].includes(S.stage)) { drawParty(G); return; }
+  if (G.making) { (telling() ? drawOpening : drawCreate)(G); return; } const S = G.S; if (sheet.id) { if (Saga.member(S, sheet.id)) { drawCharacter(G); return; } sheet.id = null; } if (tree.open && !['lost', 'done', 'intro'].includes(S.stage)) { drawParty(G); return; }
   if (S.stage === 'walk') { walkOn(G, dt); if (G.S?.stage !== 'walk') return drawSaga(G, 0); } ALL[S.stage](G);
 }
 /** Keys outside a fight. Returns true if one was used. */
 export function sagaKey(G, e, down) {
   if (G.making) return !!down && (telling() ? openingKey : createKey)(e); if (G.old || !G.S) return false; const S = G.S;
-  if (S.stage === 'intro') return !!down && arrivalKey(G, e); if (tree.open) return false;
+  if (S.stage === 'intro') return !!down && arrivalKey(G, e); if (tree.open || sheet.id) return false;
   if (S.stage === 'town') return !!down && !!townKey(G, e);
   return S.stage === 'walk' ? walkKey(e, down) : S.stage === 'talk' && !!S.talk && talkKey(G, { ...talkOf(S.talk.id), id: S.talk.id }, e);
 }

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GEAR, about, nameOf, rng } from '../pixel/rules.js';
 import { TALENTS, TREE } from '../pixel/talents.js';
-import { CHOICE, RARE, armsOf, kitOf } from '../pixel/weapons.js';
+import { CHOICE, RARE, WEAPONS, armsOf, kitOf } from '../pixel/weapons.js';
 import { makeMember, rollFor, CLASSES, LEANINGS, leaningOf } from '../pixel/party.js';
 import { newGame, restock, toTown, load, levelAt } from '../pixel/saga.js';
 import { TALK, EVENTS, BOSS, talkOf, optionsOf, textOf, GOALS } from '../pixel/story.js';
@@ -149,9 +149,9 @@ const main = canvasLike(true);
 globalThis.document = { getElementById: () => main, createElement: () => canvasLike(false) };
 globalThis.matchMedia = () => ({ matches: false });
 const { ui, wrap } = await import('../pixel/draw.js'), { drawTown, openPlace, townKey } = await import('../pixel/town.js'),
-  { drawTalk, talkKey, hasFace } = await import('../pixel/talk.js');
+  { drawTalk, talkKey, hasFace } = await import('../pixel/talk.js'), { sheet, openSheet, sheetKey, others, forClasses, NUMBERS } = await import('../pixel/character.js');
 function stageOf(S) {
-  const G = { S, went: [], act: fn => fn(G.S) !== false, go: s => { S.stage = s; }, menu() {}, party() {}, talk: id => G.went.push(id),
+  const G = { S, went: [], act: fn => fn(G.S) !== false, go: s => { S.stage = s; }, menu() {}, party() {}, character: id => openSheet(id), talk: id => G.went.push(id),
     descend: d => G.went.push(d) };
   return G;
 }
@@ -497,4 +497,39 @@ test('a reward card says whether it is a weapon, armour or something else, and w
   S.enc = { room: r.id, door: 0 }; S.paid = 5; S.stage = 'reward'; S.offers = [{ ...find('sword2'), who }, { k: 'plus', slot: 'a', who }, { k: 'potion', n: 2 }];
   words.length = 0; over.length = 0; frame(G, () => drawSaga(G, 0)); assert.deepEqual(over, []);
   for (const o of S.offers.slice(0, 2)) assert.ok(words.some(q => q[2] === tw(forWhom(o, S.party[0].name, 3)) + 1), 'the line is on the card');
+});
+
+test('a find goes to its place, and what was there goes into the bag, wherever it comes from', async () => {
+  const Saga = await import('../pixel/saga.js'), { placeOf, PLACES } = await import('../pixel/rules.js');
+  for (const k in GEAR) assert.ok(PLACES.includes(placeOf(k)), k);
+  const S = game('fighter'), m = S.party[0]; m.finds = ['sword2', 'ring']; S.stage = 'reward'; S.depth = 1; Saga.descend(S, 1); S.enc = { room: S.levels[1].rooms.find(r => r.kind !== 'boss' && r.pack.length).id }; S.stage = 'reward';
+  S.offers = [{ k: 'find', id: 'cinder', who: m.id }]; assert.ok(Saga.take(S, 0)); assert.deepEqual(m.finds, ['ring', 'cinder']); assert.deepEqual(S.bag, ['sword2']); assert.match(S.says, /Cinderlight/);
+  const ac = Saga.full(m).ac; assert.ok(M.give(S, 'sword2', m.id)); assert.ok(M.takeOff(S, 'sword2', m.id)); assert.deepEqual(m.finds, ['ring']); assert.equal(Saga.called(m, 'w'), 'Long Sword'); assert.equal(Saga.full(m).ac, ac);
+  const T = game('thief'); T.party[0].finds = ['boots', 'slippers', 'cloak']; delete T.bag; const back = load(JSON.stringify(T)); assert.deepEqual(back.party[0].finds, ['boots', 'cloak']); assert.deepEqual(back.bag, ['slippers']);
+});
+
+test('the page about somebody says who they are, and puts on and takes off whatever was found', async () => {
+  const { drawSaga } = await import('../pixel/campaign.js'), { tree } = await import('../pixel/screens.js'), Saga = await import('../pixel/saga.js'), { ICON } = await import('../pixel/art.js'), { placeOf } = await import('../pixel/rules.js'); over.length = 0; tree(false);
+  for (const c of Object.keys(CLASSES)) { assert.ok(wrap(CLASSES[c].about, 164).length <= 7, c); for (const w of [...CHOICE[c], ...RARE[c]]) assert.ok(ICON[w], w); }
+  for (const k in GEAR) assert.ok(wrap(GEAR[k].d, 458).length === 1 && forClasses(k), k);
+  for (const s of [...Object.values(NUMBERS), ...[...new Set(Object.keys(CLASSES).flatMap(c => [...CHOICE[c], ...RARE[c]]))].map(w => WEAPONS[w].d)]) assert.ok(wrap(s, 458).length <= 2, s);
+  for (const k of Object.keys(ICON).filter(q => q.startsWith('worn_'))) assert.ok(ICON[k].split('/').length === 13 && ICON[k].split('/').every(r => r.length === 13), k);
+  for (const cls of Object.keys(CLASSES)) {
+    const S = game(cls), G = stageOf(S), m = S.party[0], draw = (x, y) => { words.length = 0; frame(G, () => drawSaga(G, 0), x, y); if (sheet.id) assertApart(); }, find = f => ui.hot.find(b => b.tipKey && f(b.tipKey)); G.party = () => tree(true);
+    m.name = 'Andromolight'; m.level = 8; M.hire(S, S.recruits[0].id); S.party[1].name = 'Bartholomew'; openPlace(); S.stage = 'camp'; draw();
+    find(t => t.member === 'm1').fn(); assert.equal(sheet.id, 'm1', 'a click on a portrait opens the page'); draw();
+    S.bag = Object.keys(GEAR); let seen = 0;
+    for (let p = 0; p < 4; p++) { draw(); for (const b of ui.hot.filter(q => q.tipKey?.thing || q.tipKey?.place || q.tipKey?.number)) { draw(b.x + 3, b.y + 3); if (b.tipKey.thing) seen++; } ui.hot.find(b => b.y === 172 && b.w === 82).fn(); }
+    assert.equal(seen, Object.keys(GEAR).length, 'everything in the bag can be looked at');
+    for (const k of Object.keys(GEAR)) {
+      S.bag = [k]; m.finds = []; draw(); find(t => t.thing === k).fn(); assert.deepEqual(m.finds, M.fits(k, m) ? [k] : []); if (!m.finds.length) continue;
+      draw(); assert.ok(!find(t => t.thing === k)); find(t => t.place === placeOf(k)).fn(); assert.deepEqual([m.finds, S.bag], [[], [k]], 'and off again');
+    }
+    const k = Object.keys(GEAR).find(q => M.fits(q, m)); S.bag = []; S.party[1].finds = [k]; draw(); assert.equal(others(S, m)[0].from, S.party[1].id); find(t => t.thing === k).fn(); assert.deepEqual([m.finds, S.party[1].finds], [[k], []], 'from one to the other');
+    assert.ok(sheetKey(G, 'arrowright')); assert.equal(sheet.id, S.party[1].id); draw(); find(t => t.member === 'm1').fn(); assert.equal(sheet.id, 'm1');
+    S.stage = 'fight'; draw(); find(t => t.place === placeOf(k)).fn(); assert.deepEqual(m.finds, [k], 'nothing changes hands in a fight'); S.stage = 'camp';
+    assert.ok(sheetKey(G, 'escape')); assert.equal(sheet.id, null); draw(); assert.ok(!find(t => t.place)); openSheet('nobody'); draw(); assert.equal(sheet.id, null);
+    tree(true); draw(); find(t => t.member === 'm1').fn(); assert.equal(sheet.id, 'm1', 'from the talents as well'); sheetKey(G, 'c'); tree(false);
+  }
+  assert.deepEqual(over, []);
 });

@@ -1,5 +1,5 @@
 // A game: the party, the town, the levels made so far, and what every step of it does to them. Plain data and no drawing.
-import { Fight, GEAR, SPELLBOOK, rng, diceOf, written } from './rules.js';
+import { Fight, GEAR, placeOf, SPELLBOOK, rng, diceOf, written } from './rules.js';
 import { WEAPONS, armed, armsOf, kitOf, weaponOf } from './weapons.js';
 import { COST, RISEN } from './foes.js';
 import { TALENTS, TREE, cost, before, bar } from './talents.js';
@@ -36,7 +36,7 @@ export const maxOf = m => full(m).max;
 export const mend = (m, n) => { m.hp = Math.max(1, Math.min(maxOf(m), m.hp + n)); };
 /** What somebody's weapon or armour is called. A find has a name of its own, whatever kind of weapon it is: see `kindOf`. */
 export function called(m, s) {
-  const f = m.finds.map(k => GEAR[k]).find(g => s === 'w' ? g.slot : g.ac), base = f ? f.n.replace(/ \+\d$/, '') : s === 'w' ? WEAPONS[weaponOf(m)].n : WORN[wears(m.cls)];
+  const f = GEAR[m.finds.find(k => placeOf(k) === (s === 'w' ? 'weapon' : 'armour'))], base = f ? f.n.replace(/ \+\d$/, '') : s === 'w' ? WEAPONS[weaponOf(m)].n : WORN[wears(m.cls)];
   const n = m.plus[s] + (f ? +(f.n.match(/\+(\d)$/)?.[1] || 0) : 0); return base + (n ? ' +' + n : '');
 }
 
@@ -78,7 +78,9 @@ export const fits = (k, m) => GEAR[k].ac ? GEAR[k].cls.includes(wears(m.cls)) : 
 const owned = (S, k) => S.party.some(m => m.finds.includes(k)) || S.bag.includes(k);
 /** Finds that somebody in the party could use now. */
 export function usable(S) { return Object.keys(GEAR).filter(k => !owned(S, k) && S.party.some(m => canWear(m, k))); }
-export const canWear = (m, k) => fits(k, m) && !m.finds.includes(k) && !(GEAR[k].slot && m.finds.some(g => GEAR[g].slot)) && !(GEAR[k].ac && m.finds.some(g => GEAR[g].ac));
+export const canWear = (m, k) => fits(k, m) && !m.finds.some(g => placeOf(g) === placeOf(k));
+/** Puts a find on somebody. Whatever was in its place goes into the bag. */
+export function wear(S, k, m) { const old = m.finds.filter(q => placeOf(q) === placeOf(k)); m.finds = [...m.finds.filter(q => !old.includes(q)), k]; S.bag.push(...old); }
 /** The vaults promise something that this party can use. */
 function giveFinds(S, L) { const pool = usable(S); for (const r of L.rooms) if (r.kind === 'vault') r.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null; }
 export function descend(S, d, from = 'up') {
@@ -130,7 +132,7 @@ export function apply(S, fx, who = S.party[0]) {
   if (fx.xp) out.push(...learnt(S, fx.xp)); return out;
 }
 const room = S => S.party.flatMap(m => ['w', 'a'].filter(s => m.plus[s] < TOP).map(s => [m.id, s]));
-export function give(S, k, id) { const m = id ? member(S, id) : pick(S, S.party.filter(q => canWear(q, k))); if (!m) { S.bag.push(k); return null; } m.finds.push(k); return m; }
+export function give(S, k, id) { const m = id ? member(S, id) : pick(S, S.party.filter(q => canWear(q, k))); if (!m) { S.bag.push(k); return null; } wear(S, k, m); return m; }
 /** Experience for everybody. Returns a line for each who gained a level. */
 export function learnt(S, xp) { return S.party.filter(m => { return grant(m, xp, () => dice(S)); }).map(m => `${m.name} reaches level ${m.level}.`); }
 
@@ -178,7 +180,7 @@ export function won(S, F) {
 }
 export function take(S, i) {
   const o = S.offers[i]; if (S.stage !== 'reward' || !o) return false; const m = o.who && member(S, o.who);
-  if (o.k === 'find') m.finds.push(o.id); else if (o.k === 'plus') m.plus[o.slot]++; else if (o.k === 'potion') S.potions += o.n; else if (o.k === 'gold') S.gold += o.n; else for (const q of S.party) mend(q, Math.ceil(maxOf(q) * .35));
+  if (o.k === 'find') { wear(S, o.id, m); S.says = `${m.name} puts on ${GEAR[o.id].n}. Choose the portrait of ${m.name} below to see it, or to exchange it.`; } else if (o.k === 'plus') m.plus[o.slot]++; else if (o.k === 'potion') S.potions += o.n; else if (o.k === 'gold') S.gold += o.n; else for (const q of S.party) mend(q, Math.ceil(maxOf(q) * .35));
   const b = roomOf(S).kind === 'boss' && bossAt(S.depth); S.offers = []; S.stage = 'walk'; if (b === 'founder') seat(S); S.enc = null; if (b) speak(S, b + ':after'); return true;
 }
 /** When the bellfounder has fallen, the girl can be seen at her rope. */
@@ -212,6 +214,8 @@ export function load(text) {
     const S = JSON.parse(text); if (!S || S.v !== 3 || !S.party?.length || !S.levels) return null;
     S.next ||= {}; S.flags ||= {}; S.heard ||= {}; S.offers ||= []; S.told ||= []; for (const m of S.party) { m.finds = m.finds.filter(k => GEAR[k]); m.talents = m.talents.filter(t => TALENTS[t]); }
     for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { m.wep = weaponOf(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
+    // Before version 3.11.0 boots and slippers could be worn together. The second pair goes into the bag.
+    S.bag = (S.bag || []).filter(k => GEAR[k]); for (const m of S.party) for (const k of m.finds.filter((q, i, L) => L.findIndex(z => placeOf(z) === placeOf(q)) < i)) { m.finds.splice(m.finds.lastIndexOf(k), 1); S.bag.push(k); }
     // Before version 3.4.0 nobody could exchange a weapon, and it was not written down who had been to the abbey.
     if (S.deepest) for (const m of S.party) m.trod ??= S.stage === 'town' && S.visit === S.made && m.since === S.visit ? 0 : 1;
     for (const m of [...S.recruits, ...(S.friends || [])]) if (m.fee === 0) m.trod ??= 1;
