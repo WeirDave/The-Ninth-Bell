@@ -29,10 +29,11 @@ export const TUNES = {
     B: ['Gm: g4 . a#4 . d5 . . .', 'Dm: a4 . f4 . d4 . . .', 'D#: d#4 . g4 . a#4 . . .', 'A: a4 . . . c#4 . . -', 'Gm: a#4 . d5 . g5 . . .', 'Dm: f5 . d5 . a4 . . .', 'A: c#5 . a4 . g4 . e4 .', 'Dm: d4 . . . - - - -'],
     C: ['Dm: - - - - - - - -', 'A#: - - - - - - - -', 'Gm: - - - - - - - -', 'A: - - - - - - - -'],
   },
+  // Low and heavy, over war drums. Most chords are minor, and F and B flat pull against E. A run of major chords with high, quick notes makes a fight sound merry.
   fight: {
-    step: .165, order: 'AABB', lead: .09, bass: '11811181', arp: '0120120120120120', drum: 'khshkksh',
-    A: ['Em: e5 e5 - e5 g5 . e5 .', 'Em: b4 . d5 . e5 . . -', 'C: e5 e5 - e5 g5 . c5 .', 'D: d5 . f#5 . a5 . f#5 .', 'Em: e5 e5 - e5 b5 . g5 .', 'C: a5 . g5 . e5 . c5 .', 'Am: c5 . e5 . a5 . g5 e5', 'B: f#5 . . . d#5 . b4 .'],
-    B: ['G: b4 . d5 . g5 . . d5', 'D: a4 . d5 . f#5 . . -', 'Am: c5 . e5 . a5 . . e5', 'Em: b4 . e5 . g5 . . -', 'C: g5 . e5 . c5 . e5 .', 'D: a5 . f#5 . d5 . f#5 .', 'B: b5 . a5 . f#5 . d#5 .', 'B: b4 . d#5 . f#5 . a5 .'],
+    step: .205, order: 'AABB', lead: .095, bass: '11-111-5', arp: '0---1---0---2---', drum: 'k-kks-k-', toll: [0],
+    A: ['Em: e4 . . f4 e4 . - -', 'Em: g4 . . f4 e4 . b3 .', 'F: c4 . . . a3 . - -', 'Em: b3 . . . . . - -', 'Em: e4 . . f4 e4 . g4 .', 'A#: a#4 . . . f4 . d4 .', 'F: a4 . . g4 f4 . c4 .', 'B: d#4 . . . f#4 . b3 .'],
+    B: ['Am: c5 . . b4 a4 . e4 .', 'Fm: g#4 . . . f4 . - -', 'Em: g4 . . f#4 e4 . b3 .', 'Em: e4 . . . - - - -', 'Cm: d#5 . . d5 c5 . g4 .', 'Gm: a#4 . . . g4 . d4 .', 'F: a4 . g4 . f4 . c4 .', 'B: b3 . . . d#4 . f#4 .'],
   },
   // Two short strokes and a rest, as the ninth bell rings in the story.
   bell: {

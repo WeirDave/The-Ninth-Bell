@@ -20,6 +20,11 @@ test('a long note of the melody belongs to the chord under it', () => {
   }
 });
 
+test('a fight sounds graver than the town: slower, lower, and mostly in minor chords', () => {
+  const of = k => { const T = TUNES[k], bars = [...T.order].flatMap(p => T[p]), lead = score(T).flat().filter(q => q[0] === 'lead'), time = bars.length * T.bass.length * T.step; return { minor: bars.filter(b => b.split(':')[0].endsWith('m')).length / bars.length, high: lead.reduce((n, q) => n + q[1], 0) / lead.length, quick: lead.length / time }; };
+  const F = of('fight'), V = of('town'); assert.ok(F.minor > .6, 'minor'); assert.ok(F.high < V.high - 6, 'half an octave lower'); assert.ok(F.quick < V.quick * .7, 'fewer notes');
+});
+
 test('each part of the game has its tune', () => {
   const at = (stage, depth, o = {}) => tuneFor({ S: { stage, depth }, ...o })?.join();
   assert.equal(at('walk', 1, { title: true }), 'title,0'); assert.equal(at('town', 0), 'town,0'); assert.equal(at('talk', 0), 'town,0'); assert.equal(at('walk', 1), 'halls,0'); assert.equal(at('note', 3), 'halls,-2');
