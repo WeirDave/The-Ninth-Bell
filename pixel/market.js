@@ -250,11 +250,14 @@ function effect(S, fx, who) {
 }
 
 /** Gives an answer. `q` is one of what optionsOf() in story.js returns: the answer itself is `q.o`, and `q.who` is the one who acts.
- *  A chance is one roll of a twenty-sided die, kept as `S.talk.roll`. It is settled and saved before anybody sees the die, so leaving the game does not roll again. */
+ *  A chance is one roll of a twenty-sided die, kept as `S.talk.roll`. It is settled and saved before anybody sees the die, so leaving the game does not roll again.
+ *  A natural 20 always brings something on top of what the answer itself gives. It is listed by itself in `roll.bonus`, because the words of the
+ *  story name their own sums. Bless does not count twice, so whoever has it already gets a potion. */
 export function answer(S, q, r = () => dice(S)) {
   if (!S.talk || S.talk.said !== null || !q.live) return false;
   const { o } = q, who = q.who || S.party[0], roll = o.p === undefined ? null : { n: 20 - Math.floor(r() * 20), need: 21 - o.p / 5 }, ok = !roll || roll.n >= roll.need, end = ok ? o.ok : o.bad;
   const gains = [...effect(S, o.fx, who), ...effect(S, end?.fx, who)];
+  if (roll?.n === 20) roll.bonus = effect(S, { xp: 100, ...(S.next.blessed ? { potion: 1 } : { blessed: 1 }) }, who);
   // What somebody says about how it went is the end of it. Otherwise the answer leads on, or out.
   Object.assign(S.talk, { ok, roll, who: who.id, gains, to: end ? null : o.to ?? null, later: o.later || 0 });
   if (end?.say || (gains.length && !S.talk.to)) { S.talk.said = end?.say ? say(end.say, S, o) : ''; return true; }

@@ -8,7 +8,7 @@ import { opt } from './screens.js';
 import { blend, picture } from './shade.js';
 import { portrait, faceOf, hasFace } from './faces.js';
 import { scenery, hasScene } from './scenes.js';
-import { drawRoll, needed, ROLL, TUMBLE, KNOCKS } from './die.js';
+import { drawRoll, drawResult, lasts, TUMBLE, KNOCKS } from './die.js';
 import { openTalk, answer, goOn, maxOf, isDead } from './market.js';
 
 // ---------- small people
@@ -360,7 +360,7 @@ export function drawTalk(G, talk, behind = () => false) {
     T.gains.slice(0, 3).forEach((s, i) => text(BOX.x + 12, BOX.y + 94 - (Math.min(3, T.gains.length) - 1 - i) * 11, s, s.includes('-') ||
       /harder/.test(s) ? '#ff9a7a' : '#ffe9a0'));
     if (who && T.ok !== undefined) stand(figure(who), W / 2 - 86, 176, 1);
-    if (T.roll) mid(W / 2, 184, needed(T.roll), DIM);
+    if (T.roll) drawResult(T.roll, 182);
     wideButton(W / 2 - 60, 152, 120, keyed('Go on'), () => { SFX.tick(); leave(G, goOn); });
   } else {
     if (T.gains.length) mid(BOX.x + BOX.w / 2, BOX.y + 95, T.gains.join(', '), '#ffe9a0');
@@ -396,7 +396,7 @@ const isRolling = G => !!rolling && G.S?.talk?.roll === rolling.roll;
 function endRoll(G) { rolling = null; sayHow(G); }
 function drawRolling(G, talk, behind) {
   const { roll, before, from } = rolling, t = ui.now - from, R = rolling, was = Object.create(G, { S: { value: before } }), T = G.S.talk, m = before.party.find(q => q.id === T.who);
-  if (t >= ROLL) { endRoll(G); drawTalk(G, talk, behind); return; }
+  if (t >= lasts(roll)) { endRoll(G); drawTalk(G, talk, behind); return; }
   while (R.heard < KNOCKS.length && t >= KNOCKS[R.heard]) SFX.knock(1 - R.heard++ * .2);
   if (R.heard === KNOCKS.length && t >= TUMBLE) { R.heard++; if (roll.n === 20) SFX.bell(); else SFX.knock(.5); }
   rolling = null; drawTalk(was, talk, behind); rolling = R;

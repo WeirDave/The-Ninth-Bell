@@ -237,11 +237,27 @@ test('a chance is one roll of a die with twenty sides, and as likely as it was w
   assert.ok(seen > 20);
 });
 
+test('a natural 20 is called one and always brings a bonus, whatever the choice, and a natural 1 only has the name', () => {
+  for (const [id, T] of Object.entries(EVENTS)) for (const N of Object.values(T.nodes)) for (const o of N.o) if (o.p !== undefined) {
+    const roll = (luck, blessed) => {
+      const S = game('mage', 100); S.depth = 1; S.stage = 'talk'; S.talk = { id }; if (blessed) S.next.blessed = 1; M.openTalk(S, { ...T, id }); M.answer(S, { o, who: S.party[0], live: true }, () => luck); return S;
+    };
+    const plain = roll(.06), best = roll(0), again = roll(0, true), worst = roll(.99), at = `${id}: ${o.n}`;
+    assert.equal(best.party[0].xp, plain.party[0].xp + 100, at); assert.ok(best.next.blessed); assert.deepEqual(best.talk.gains, plain.talk.gains, 'the bonus is listed by itself');
+    assert.equal(again.potions, plain.potions + 1, 'a potion for those who have Bless already'); assert.ok(best.talk.roll.bonus.length >= 2); for (const S of [plain, worst]) assert.equal(S.talk.roll.bonus, undefined);
+    for (const S of [best, again, worst]) {
+      const G = stageOf(S); texts.clear(); words.length = 0; frame(G, () => drawTalk(G, { ...T, id })); const L = [...texts.keys()].join(' ');
+      if (S === worst) { assert.match(L, /Natural 1, needed/); assert.doesNotMatch(L, /Bonus/); } else assert.match(L, /Natural 20, needed.*Bonus: /); assertApart(); assert.ok(words.filter(q => q[1] < 228).every(q => q[1] <= 218), at);
+    }
+  }
+  assert.deepEqual(over, []);
+});
+
 test('a die is seen to roll before anything tells how it went, and a click, a key or the setting passes over it', async () => {
   const { opt } = await import('../pixel/screens.js'), { ROLL, TUMBLE } = await import('../pixel/die.js'), was = opt.dice, talk = { ...talkOf('dice'), id: 'dice' };
   const draw = (G, ms) => { ui.now += ms; ui.hot = []; texts.clear(); drawTalk(G, talk); return [...texts.keys()].join(' '); };
   const begin = () => { const S = game('mage', 100); S.depth = 1; S.stage = 'talk'; S.talk = { id: 'dice' }; const G = stageOf(S); draw(G, 0); talkKey(G, talk, { key: '1' }); return G; };
-  const told = G => new RegExp(`Rolled ${G.S.talk.roll.n}, needed 11 or more`);
+  const told = G => new RegExp(`(Rolled|Natural) ${G.S.talk.roll.n}, needed 11 or more|Needed 11 or more|Bonus: `);
   try {
     opt.dice = true; let G = begin(); assert.notEqual(G.S.gold, 100, 'it is settled at once');
     for (const ms of [0, 200, 300, 300, 200]) { const T = draw(G, ms); assert.match(T, /Corvin rolls/); assert.doesNotMatch(T, /enough|needed/); assert.ok(texts.has('100#f0e6d0true'), 'the gold is still what it was'); assert.equal(ui.hot.length, 1); }

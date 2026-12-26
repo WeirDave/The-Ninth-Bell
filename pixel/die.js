@@ -1,11 +1,13 @@
 // The twenty-sided die that is rolled when a choice can go well or badly. It is a real solid: twenty faces that turn in space, with the
 // number that was rolled on the one that ends up in front.
-import { g, W, CR, GOLD, OR, rect, text, tw, mid, big } from './draw.js';
+import { g, W, CR, DIM, GOLD, OR, rect, text, tw, mid, wrap, big } from './draw.js';
 import { blend } from './shade.js';
 
 const { abs, min, max, floor, round, hypot, sin, cos, PI } = Math, PHI = (1 + 5 ** .5) / 2;
 /** How long it tumbles, how long it lies there to be read, and when it strikes the table, in milliseconds. */
 export const TUMBLE = 1100, ROLL = TUMBLE + 900, KNOCKS = [260, 560, 800, 960];
+/** How long the whole roll is on the screen. A 20 and a 1 are looked at a little longer. */
+export const lasts = R => ROLL + (R.n === 20 || R.n === 1 ? 900 : 0);
 
 // ---------- the solid
 const scale = (a, k) => a.map(v => v * k), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = a => scale(a, 1 / hypot(...a));
@@ -67,7 +69,13 @@ export function drawRoll(R, name, t, who) {
     for (let a = 5; a > 0; a--) for (let y = -r - a * 3; y <= r + a * 3; y++) { const w = round(((r + a * 3) ** 2 - y * y) ** .5); rect(X - w, Y + y, w * 2, 1, c, .06); }
   }
   drawDie(x, Y - h, r, R.n, down ? 0 : left, down ? best ? '#b07c1c' : worst ? '#5c0c1c' : ok ? '#2c7048' : '#a83244' : '#5c4aa4');
-  if (down) { mid(X, 172, ok ? 'It is enough' : 'It is not enough', ok ? '#8af08a' : '#ff9a7a'); mid(X, 184, needed(R), CR); if (best || worst) mid(X, 196, best ? 'The highest there is' : 'The lowest there is', best ? GOLD : '#ff7a6a'); }
+  if (!down) return;
+  if (best || worst) big(X, 170, best ? 'Natural 20!' : 'Natural 1', best ? GOLD : '#ff7a6a', 2); else mid(X, 172, ok ? 'It is enough' : 'It is not enough', ok ? '#8af08a' : '#ff9a7a');
+  if (best && R.bonus) bonus(R, 192); else mid(X, best || worst ? 192 : 184, best || worst ? `Needed ${R.need} or more` : needed(R), CR);
 }
 /** What was rolled and what it took, in words. */
-export const needed = R => `Rolled ${R.n}, needed ${R.need} or more`;
+export const needed = R => `${R.n === 20 || R.n === 1 ? `Natural ${R.n}` : `Rolled ${R.n}`}, needed ${R.need} or more`;
+/** What a natural 20 brought on top of the rest. */
+function bonus(R, y) { wrap('Bonus: ' + R.bonus.join(', ').replace(/\.,/g, ','), 400).slice(0, 3).forEach((l, i) => mid(W / 2, y + i * 11, l, '#ffe9a0')); }
+/** The same under the result, where it can be read for as long as anybody likes. */
+export function drawResult(R, y) { const best = R.n === 20; mid(W / 2, y, needed(R), best ? GOLD : DIM); if (best && R.bonus) bonus(R, y + 12); }
