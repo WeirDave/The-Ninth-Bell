@@ -486,7 +486,7 @@ There are four endings. "Earlier games" on the title screen shows which have bee
 
 **The pack of a fallen party.** If a game is over because everybody fell, their pack lies on the level where it happened, in the next games, until somebody takes what is in it.
 
-"Finds from earlier games" in the settings turns both off. Deleting the saved game does not touch the list.
+"Items from earlier games" under "Settings" is "On" by default. "Off" turns both off. Deleting the saved game does not touch the list.
 
 ---
 
@@ -494,22 +494,22 @@ There are four endings. "Earlier games" on the title screen shows which have bee
 
 <p align="center"><img src="images/settings.png" width="720" alt="The settings screen"></p>
 
-"Settings" is on the title screen. A click on a line changes it.
+"Settings" is on the title screen. Every setting has a description below it of what the chosen value does. A click on a setting changes it.
 
 | Setting | Choices (the default is in bold) | What it does |
 |---|---|---|
-| **When everybody falls** | **Try again, or go home** · The game is over | Counts from the next new game |
+| **When everybody falls** | **Retry, or go home** · The game is over | Whether a lost fight can be tried again. Counts from the next new game. |
 | **Enemies** | **Ordinary** · Stronger | Stronger ones have more hit points and better aim the deeper the party goes |
-| **Speed of the fights** | **Normal** · Fast · Very fast | How quickly fights are shown |
-| **End of the round** | **Waits for "End round"** · By itself | Whether the enemies wait for a button |
-| **Words in conversations** | **All at once** · At the pace of speech | How text appears |
-| **Dice for choices** | **Visible dice roll** · Only the result | Changes nothing about the rules |
-| **Dice in fights** | **Visible dice roll** · Only the result | Changes nothing about the rules |
+| **Fight speed** | **Normal** · Fast · Very fast | How quickly moves and attacks are shown |
+| **End of the round** | **With the button** · Automatic | Whether the enemies wait for "End round", or take their turn as soon as nobody in the party can do more |
+| **Dice in fights** | **Visible dice roll** · Only the result | Whether a rolling die is shown for attacks and saving throws |
+| **Dice in conversations** | **Visible dice roll** · Only the result | Whether the die is shown when an answer depends on luck or skill |
+| **Text in conversations** | **All at once** · Word by word | Whether words appear at the pace of speech |
+| **Items from earlier games** | **On** · Off | Whether a new game can hold what earlier parties left behind. See [Endings and Earlier Games](#endings-and-earlier-games). Counts from the next new game. |
 | **Sound** | **On** · Off | "Off" silences the music too |
-| **Music** | **Quiet** · Medium · Loud · Off | |
+| **Music** | **Quiet** · Medium · Loud · Off | How loud the music is |
 | **Mist in the halls** | **Light** · Heavy · Off | Only for looks. "Off" also takes away the water on the floors. |
-| **Finds from earlier games** | **Can turn up** · Never | Counts from the next new game |
-| **Look for new versions** | **When the game starts** · Never | See [Updating](#updating). Not shown on the web page. |
+| **Look for new versions** | **On** · Off | Whether the game looks for a newer version when it starts. See [Updating](#updating). Not shown on the web page. |
 | **Full screen** | **On** · Off | Shown only on a screen that is touched |
 
 "Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it.

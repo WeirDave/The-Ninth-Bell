@@ -304,7 +304,7 @@ function drawLook() {
   const row = [['Hit points', s.max], ['Armour class', s.ac], ['THAC0', s.thac0 - s.hit], ['Saves', s.sv + '%'], ['Squares a turn', s.mv]]; const room = ([n, v]) => Math.max(tw(n), 2 * tw(v));
   let x = X0 + 10; const free = (WIDE - 20 - row.reduce((n, q) => n + room(q), 0)) / (row.length - 1);
   for (const [n, v] of row) { const w = room([n, v]); mid(x + w / 2, 181, n, DIM); big(x + w / 2, 191, String(v), OR); x += w + free; }
-  const h = inBox({ x: X0, y: 215, w: WIDE, h: 15 }); text(X0 + 2, 219, 'When everybody falls', h ? CR : DIM); right(X1 - 2, 219, opt.grim ? 'The game is over' : 'Try again, or go home', h ? GOLD : OR);
+  const h = inBox({ x: X0, y: 215, w: WIDE, h: 15 }); text(X0 + 2, 219, 'When everybody falls', h ? CR : DIM); right(X1 - 2, 219, opt.grim ? 'The game is over' : 'Retry, or go home', h ? GOLD : OR);
   button(X0, 215, WIDE, 15, () => { opt.grim = !opt.grim; keepOpt(); SFX.tick(); });
   wideButton(X0, 238, 70, 'Back', () => goTo(2)); if (Math.floor(ui.now / 420) % 2) rect(X1 - 118, 236, 120, 27, GOLD, .5); wideButton(X1 - 116, 238, 116, 'Begin', begin);
 }

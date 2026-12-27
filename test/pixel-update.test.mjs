@@ -39,7 +39,7 @@ test('the title leads to the screen about the new version, and back', () => {
 
 test('switched off, or on the web, GitHub is never asked', async () => {
   const n = asked.length; delete saved[KEY]; await U.check(false); assert.deepEqual(U.newer(), []); location.protocol = 'https:'; await U.check(true); assert.equal(asked.length, n); settings(true); frame(); const web = ui.hot.length;
-  location.protocol = 'file:'; frame(); assert.equal(ui.hot.length, web + 1, 'the web page has no setting for it'); const b = ui.hot.filter(q => q.w === 300).at(-1); assert.ok(b.y + b.h <= 221); b.fn(); assert.equal(opt.updates, false); assert.equal(asked.length, n); assert.equal(JSON.parse(saved['ninthbell.pixel.opt']).updates, false); settings(false);
+  location.protocol = 'file:'; frame(); assert.equal(ui.hot.length, web + 1, 'the web page has no setting for it'); const b = ui.hot.filter(q => q.w === 228).at(-1); assert.ok(b.y + b.h <= 228); b.fn(); assert.equal(opt.updates, false); assert.equal(asked.length, n); assert.equal(JSON.parse(saved['ninthbell.pixel.opt']).updates, false); settings(false);
 });
 
 test('the release holds the updater, and the built game says its version where the updater looks', () => {

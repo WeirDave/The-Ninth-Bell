@@ -65,37 +65,39 @@ function drawDelete(G) {
   wideButton(W / 2 - 114, 160, 110, 'Yes, delete it', () => { asking = null; sure = 0; SFX.tick(); G.erase(run); gone = { s: `${what} is deleted.`, t: ui.now }; });
   wideButton(W / 2 + 4, 160, 110, 'No, keep it', () => settings(false));
 }
-/** The settings, opened from the title. */
+/** The settings, opened from the title: two columns, each setting with its value and what that value does. A description has room for two lines. */
 function drawSettings(G) {
-  const S = G.S, live = S && S.stage !== 'done', run = G.R && G.R.stage !== 'done', wide = touch && !!document.fullscreenEnabled, X0 = 90, WIDE = 300, STEP = Math.min(15, Math.floor(184 / (11 + wide + !!run + onDisk()))); let y = 36;
-  wash(); big(W / 2, 12, 'Settings', '#ffd860', 2);
-  const row = (n, v, f) => { const h = inBox({ x: X0, y, w: WIDE, h: STEP }); if (h) rect(X0, y, WIDE, STEP, '#2a1e30'); text(X0 + 8, y + 5, n, h ? CR : DIM); right(X0 + WIDE - 8, y + 5, v, h ? GOLD : OR); button(X0, y, WIDE, STEP, f); y += STEP; };
-  const set = (n, v, f) => row(n, v, () => { SFX.tick(); f(); keepOpt(); });
-  set('When everybody falls', opt.grim ? 'The game is over' : 'Try again, or go home', () => { opt.grim = !opt.grim; });
-  set('Enemies', opt.tough ? 'Stronger' : 'Ordinary', () => { opt.tough = !opt.tough; });
-  set('Speed of the fights', ['Normal', 'Fast', 'Very fast'][opt.speed], () => { opt.speed = (opt.speed + 1) % 3; });
-  set('End of the round', opt.hold ? 'Waits for "End round"' : 'By itself', () => { opt.hold = !opt.hold; });
-  set('Words in conversations', opt.spoken ? 'At the pace of speech' : 'All at once', () => { opt.spoken = !opt.spoken; });
-  set('Dice for choices', opt.dice ? 'Visible dice roll' : 'Only the result', () => { opt.dice = !opt.dice; });
-  set('Dice in fights', opt.rolls ? 'Visible dice roll' : 'Only the result', () => { opt.rolls = !opt.rolls; });
-  set('Sound', opt.mute ? 'Off' : 'On', () => { sound.mute = opt.mute = !opt.mute; });
-  set('Music', LEVELS[opt.music], () => { opt.music = (opt.music + 1) % LEVELS.length; });
-  set('Mist in the halls', AMOUNTS[opt.mist], () => { mist.amount = opt.mist = nextAmount(opt.mist); mist.tired = false; });
-  set('Finds from earlier games', opt.past ? 'Can turn up' : 'Never', () => { opt.past = !opt.past; });
-  if (onDisk()) set('Look for new versions', opt.updates ? 'When the game starts' : 'Never', () => { opt.updates = !opt.updates; check(opt.updates); });
-  if (wide) set('Full screen', opt.full ? 'On' : 'Off', () => { opt.full = !opt.full; G.widen(); });
+  const S = G.S, live = S && S.stage !== 'done', run = G.R && G.R.stage !== 'done', wide = touch && !!document.fullscreenEnabled, disk = onDisk(), WIDE = 228, ROWS = 11 + wide + disk > 12 ? 7 : 6, STEP = ROWS > 6 ? 27 : run ? 30 : 33, TOP = ROWS > 6 ? 26 : 30; let n = 0;
+  wash(); big(W / 2, 8, 'Settings', '#ffd860', 2);
+  const set = (name, v, about, f) => {
+    const x = n < ROWS ? 8 : 244, y = TOP + n++ % ROWS * STEP, h = inBox({ x, y, w: WIDE, h: STEP }); if (h) rect(x, y, WIDE, STEP, '#2a1e30');
+    text(x + 6, y + 2, name, CR); right(x + WIDE - 6, y + 2, v, h ? GOLD : OR); wrap(about, WIDE - 12).forEach((l, i) => text(x + 6, y + 11 + i * 9, l, DIM));
+    button(x, y, WIDE, STEP, () => { SFX.tick(); f(); keepOpt(); });
+  };
+  set('When everybody falls', opt.grim ? 'The game is over' : 'Retry, or go home', live && !!S.grim !== opt.grim ? 'Starts with the next new game. The current game keeps its rule.' : opt.grim ? 'If the whole party falls in a fight, the game ends for good.' : 'Fight the same fight again, or return to Vessen for half of the gold.', () => { opt.grim = !opt.grim; });
+  set('Enemies', opt.tough ? 'Stronger' : 'Ordinary', opt.tough ? 'More hit points and better aim, and more so on every deeper level.' : 'The normal difficulty. Enemies still get tougher on deeper levels.', () => { opt.tough = !opt.tough; });
+  set('Fight speed', ['Normal', 'Fast', 'Very fast'][opt.speed], 'How quickly moves and attacks are shown. It does not change the rules.', () => { opt.speed = (opt.speed + 1) % 3; });
+  set('End of the round', opt.hold ? 'With the button' : 'Automatic', opt.hold ? 'The enemies wait for their turn until "End round" is pressed.' : 'The enemies take their turn as soon as nobody in the party can do more.', () => { opt.hold = !opt.hold; });
+  set('Dice in fights', opt.rolls ? 'Visible dice roll' : 'Only the result', opt.rolls ? 'A rolling die is shown for attacks and saving throws.' : 'Attacks and saving throws show no die, only what comes of them.', () => { opt.rolls = !opt.rolls; });
+  set('Dice in conversations', opt.dice ? 'Visible dice roll' : 'Only the result', opt.dice ? 'When an answer depends on luck or skill, the die is seen rolling.' : 'When an answer depends on luck or skill, the result is shown at once.', () => { opt.dice = !opt.dice; });
+  set('Text in conversations', opt.spoken ? 'Word by word' : 'All at once', opt.spoken ? 'Words appear at the pace of speech. A click shows the rest.' : 'Everything that somebody says is there to read immediately.', () => { opt.spoken = !opt.spoken; });
+  set('Items from earlier games', opt.past ? 'On' : 'Off', opt.past ? 'In a new game you can find items that your earlier parties left behind.' : 'New games hold nothing from the games that were played before.', () => { opt.past = !opt.past; });
+  set('Sound', opt.mute ? 'Off' : 'On', opt.mute ? 'Everything is silent, the music too.' : 'Sound effects are heard. "Off" silences the music too.', () => { sound.mute = opt.mute = !opt.mute; });
+  set('Music', LEVELS[opt.music], opt.mute && opt.music ? 'Not heard while "Sound" is off.' : 'How loud the music is.', () => { opt.music = (opt.music + 1) % LEVELS.length; });
+  set('Mist in the halls', AMOUNTS[opt.mist], opt.mist ? 'Drifting mist, dust and smoke, and water on the floors. Only for looks.' : 'No mist, and no water on the floors. This can help a slow computer.', () => { mist.amount = opt.mist = nextAmount(opt.mist); mist.tired = false; });
+  if (disk) set('Look for new versions', opt.updates ? 'On' : 'Off', opt.updates ? 'Checked when the game starts. The title screen says when one is out.' : 'The game never asks the internet for a newer version.', () => { opt.updates = !opt.updates; check(opt.updates); });
+  if (wide) set('Full screen', opt.full ? 'On' : 'Off', opt.full ? 'The game fills the screen when it is begun or continued.' : 'The game stays inside the browser window.', () => { opt.full = !opt.full; G.widen(); });
   // What can be done to a saved game stands apart from the options and looks like a button, as a click on it does more than choose.
   if (run) {
-    text(X0 + 8, y + 5, 'A run from an earlier version', DIM);
-    wideButton(X0 + WIDE - 124, y + 1, 60, 'Finish it', () => { settings(false); G.resume(true); }, true, STEP);
-    wideButton(X0 + WIDE - 60, y + 1, 60, 'Delete', () => { asking = 'run'; SFX.tick(); }, true, STEP);
+    text(14, 218, 'A run from an earlier version', DIM);
+    wideButton(172, 215, 60, 'Finish it', () => { settings(false); G.resume(true); }, true, 14);
+    wideButton(244, 215, 60, 'Delete', () => { asking = 'run'; SFX.tick(); }, true, 14);
   }
-  if (S) wideButton(30, 234, 130, 'Delete saved game', () => { asking = 'saga'; SFX.tick(); });
-  wideButton(W - 114, 234, 84, 'Backup', () => backup(true));
-  if (gone && ui.now - gone.t < 4000) mid(W / 2, 221, gone.s, GREEN);
-  else if (live && !!S.grim !== opt.grim) mid(W / 2, 221, '"When everybody falls" counts from the next new game.', DIM);
+  if (S) wideButton(30, 236, 130, 'Delete saved game', () => { asking = 'saga'; SFX.tick(); });
+  wideButton(W - 114, 236, 84, 'Backup', () => backup(true));
+  if (gone && ui.now - gone.t < 4000) mid(run ? 392 : W / 2, run ? 218 : 226, gone.s, GREEN);
   if (VERSION_NOW) right(W - 8, 260, 'Version ' + VERSION_NOW, DIM);
-  wideButton(W / 2 - 55, 234, 110, 'Done', () => settings(false));
+  wideButton(W / 2 - 55, 236, 110, 'Done', () => settings(false));
 }
 const X = n => 34 + n.l * 51.5, Y = n => 50 + n.lane * 34;
 const BRIEF = { fight: 'Crypt', vault: 'Vault', camp: 'Camp', smith: 'Smith', event: 'Unknown', boss: 'Prior Aldous' }, GAIN = { fight: 'Win: choose 1 of 3 rewards', vault: '', camp: 'Heal, pray or study', smith: 'Buy better gear and potions', event: 'Decide what to do, and take a chance', boss: 'Defeat him to end the ringing' };

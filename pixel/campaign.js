@@ -242,7 +242,7 @@ const lastOf = S => endingPages(S).length + (mayLeave(S).length ? 1 : 0);
 let kept = null;
 function drawLeave(G) {
   const S = G.S, L = mayLeave(S), h = S.party[0], q = sprite(h.id, palOf(h.id)); mid(W / 2, 54, `What does ${h.name} leave behind for whoever comes next?`, CR);
-  mid(W / 2, 66, opt.past ? 'In the next game it will be waiting at the inn, once the party has been down far enough.' : 'The setting "Finds from earlier games" is on "Never", so the next game will not have it.', DIM); enlarged(q, 60 - q.width, 188 - q.height * 2, 2);
+  mid(W / 2, 66, opt.past ? 'In the next game it will be waiting at the inn, once the party has been down far enough.' : 'The setting "Items from earlier games" is "Off", so the next game will not have it.', DIM); enlarged(q, 60 - q.width, 188 - q.height * 2, 2);
   L.forEach((k, i) => {
     const x = 104 + (i % 2) * 182, y = 80 + (i >> 1) * 22, on = kept === k, b = { x, y, w: 178, h: 21 }, over = inBox(b); panel(x, y, b.w, b.h, on ? GOLD : over ? '#a88654' : '#5c4a46', on ? '#3a2430' : '#1a1524'); icon(picOf(k, h), x + 5, y + 4); text(x + 24, y + 7, GEAR[k].n, on ? CR : OR);
     button(x, y, b.w, b.h, () => { kept = k; G.leaveBehind(k); SFX.heal(); }, { leave: k });

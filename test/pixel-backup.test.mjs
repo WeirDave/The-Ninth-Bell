@@ -29,7 +29,7 @@ test('a saved game that cannot be read is put aside, and read again by a version
 
 test('a file takes a game to another browser, and asks before it replaces one', async () => {
   other(gold(120)); const b = []; Past.write(b, { ...gold(1), seed: 9, stage: 'done' }, 'home'); saved[BOOK] = Past.save(b); const text = G.toFile();
-  delete saved[BOOK]; other(gold(5)); settings(true); press(366, 234); assert.ok(backup()); press(116, 182); assert.equal(files.length, 1); assert.match(files[0], /^The Ninth Bell - .+ - \d{4}-\d\d-\d\d\.json$/);
+  delete saved[BOOK]; other(gold(5)); settings(true); press(366, 236); assert.ok(backup()); press(116, 182); assert.equal(files.length, 1); assert.match(files[0], /^The Ninth Bell - .+ - \d{4}-\d\d-\d\d\.json$/);
   press(244, 182); await give(text); assert.equal(G.S.gold, 5, 'nothing happens before the answer'); press(244, 172); assert.equal(G.S.gold, 5); assert.ok(backup(), '"No" leads back to the screen');
   press(244, 182); await give(text); press(126, 172); assert.equal(G.S.gold, 120); assert.equal(JSON.parse(saved[KEY]).gold, 120); assert.deepEqual(Past.load(saved[BOOK]).map(e => e.id), [9]); assert.ok(held, 'the browser is asked to keep it');
   press(244, 182); await give('a holiday picture'); assert.equal(G.S.gold, 120); settings(false); settings(false); assert.ok(!settings.open());
