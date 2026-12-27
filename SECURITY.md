@@ -28,4 +28,4 @@ The Ninth Bell is a **single-player game in one HTML file** that runs from disk:
 
 ## Dependency tracking
 
-three.js and the fonts are bundled into `The Ninth Bell.html` at build time. Their versions are in `package-lock.json`, and their licenses are in `THIRD-PARTY-NOTICES.txt`.
+three.js and the fonts are bundled into `The Ninth Bell 3D.html` at build time. Their versions are in `package-lock.json`, and their licenses are in `THIRD-PARTY-NOTICES.txt`.

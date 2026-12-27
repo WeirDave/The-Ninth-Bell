@@ -1,0 +1,797 @@
+# The Ninth Bell User Manual
+
+Everything the game can do, by subject. It gives away nothing of the story beyond its first minutes.
+
+New to the game? Begin with [Getting Started](getting-started.md). For the older 3D version, see [The 3D Version](3d-version.md).
+
+---
+
+## Table of Contents
+
+**Playing**
+
+1. [Starting the Game](#starting-the-game)
+2. [Keys and Controls](#keys-and-controls)
+3. [Creating a Character](#creating-a-character)
+4. [Vessen](#vessen)
+5. [The Halls](#the-halls)
+6. [Traps, Locks and Hidden Doors](#traps-locks-and-hidden-doors)
+7. [At the Door](#at-the-door)
+8. [Fights](#fights)
+9. [Resting](#resting)
+10. [Growing Stronger](#growing-stronger)
+11. [Companions and Their Stories](#companions-and-their-stories)
+12. [The Journal](#the-journal)
+13. [Endings and Earlier Games](#endings-and-earlier-games)
+
+**Reference**
+
+14. [Settings](#settings)
+15. [Saved Games](#saved-games)
+16. [Phones and Tablets](#phones-and-tablets)
+17. [Races](#races)
+18. [Classes](#classes)
+19. [Spells, Cantrips and Prayers](#spells-cantrips-and-prayers)
+20. [Talents](#talents)
+21. [Weapons](#weapons)
+22. [Problems and Solutions](#problems-and-solutions)
+
+---
+
+## Starting the Game
+
+| Way to play | What to do | Good to know |
+|---|---|---|
+| **Web page** | Open [weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-Bell/) | Always the latest release. Needs the internet to load. |
+| **Windows start file** | Extract the ZIP and double-click `Play The Ninth Bell.bat` | Full screen in its own window. Uses Microsoft Edge, or Google Chrome if there is no Edge. |
+| **HTML file** | Extract the ZIP and open `The Ninth Bell.html` | Works in a browser on any computer, without the internet. |
+
+The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/releases/latest). Each way keeps [its own saved games](#saved-games).
+
+**The title screen**
+
+<p align="center"><img src="images/title.png" width="720" alt="The title screen"></p>
+
+| Button | What it does |
+|---|---|
+| **Continue** | Goes on with the saved game. Shown only if there is one. |
+| **New game** | Begins again. If there is a saved game, it asks first, because there is room for only one. |
+| **Settings** | See [Settings](#settings). |
+| **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). Shown after the first game that has come to an end. |
+| **Quit** | Closes the window. On the web page, "3D version" stands here instead. |
+
+"Menu" or `Esc` leads back to the title from the game.
+
+---
+
+## Keys and Controls
+
+Everything can be done with the mouse alone. The keys are quicker.
+
+### In the halls
+
+| Key | What it does |
+|---|---|
+| `W` `S`, or up and down | Walk |
+| `A` `D`, or left and right | Turn |
+| `Q` `E` | Step aside |
+| `Shift` | Run |
+| `Space` | Jump, also over the wire of a trap |
+| `F` or `Enter` | Use what is in front, put a note away, open a door, look at a lock or a trap |
+| `Tab` | Open or close the map |
+| `P` | Drink a healing potion, when somebody is hurt |
+| `H` | Cast Cure Wounds, when somebody is hurt |
+| `R` | Set up camp, with camping gear |
+| Click | Walk there, jumping any wire on the way that a thief has found |
+| Drag | Look round |
+
+### In a fight
+
+| Key | What it does |
+|---|---|
+| `1` to `9`, then `0` `-` `=` `Q` `E` | Choose an action |
+| `W` | Move: put the chosen action away and show where to walk |
+| `G` | Defend |
+| `Space` | End the turn, or the round |
+| `Tab`, or the arrow keys | Choose somebody else |
+| `Esc` | Go back |
+
+### Anywhere
+
+| Key | What it does |
+|---|---|
+| `F` or `Enter` | Go on |
+| `J` | Journal, in Vessen and in the halls |
+| `C` | The page about a person |
+| `T` | Talents. While a companion is waiting to talk, it opens that conversation instead. |
+| `M` | Sound on or off |
+| `Esc` | Close, go back, or open the menu |
+
+---
+
+## Creating a Character
+
+<p align="center"><img src="images/new-character.png" width="720" alt="Rolling the dice for a new character"></p>
+
+A new game begins with the story in four pictures. "Skip" passes over them. Then there are four steps. "Choose for me" does all of them in one click.
+
+**1. The dice.** Each of the six ability scores is the sum of four six-sided dice without the lowest. They can be rolled as often as wanted, and two scores can be exchanged.
+
+| Ability | What it is good for |
+|---|---|
+| **Strength** | Blows up close |
+| **Dexterity** | Bows, and dodging |
+| **Constitution** | Hit points |
+| **Intelligence** | A mage's spells |
+| **Wisdom** | Saving throws and healing |
+| **Charisma** | Cheaper help at the inn, and talking to people |
+
+**2. The race.** See [Races](#races).
+
+**3. The class.** See [Classes](#classes). The button "Two classes" shows the pairs. Which of them are open depends on the race, and humans have none.
+
+**4. The name and the look.** "When everybody falls" can also be chosen here. It decides whether a lost fight ends the game.
+
+---
+
+## Vessen
+
+<p align="center"><img src="images/town.png" width="720" alt="The street of Vessen"></p>
+
+The town is where the party hires, buys, heals and rests. The line at the top of the screen says what to do next. An exclamation mark over a house or a person means that somebody there has something new to say.
+
+A game begins with 160 gold pieces and two healing potions.
+
+### The inn
+
+- **Hire** up to three others, of any class and in any mix. Eight people wait there after every trip, and at least one of them has two classes. New people come each time the party returns.
+- **"Compare everybody"** puts all of them in one list. Everybody leans one way, such as a cleric who heals or one who fights. It shows in their scores, their weapon and, past the first level, a talent.
+- **"Let go"** sends somebody away. Until the party has gone down, the whole fee comes back.
+- **"Sleep"** brings back every spell, prayer, arrow and skill, and lets mages and clerics choose again. It costs 3 gold for each person, and nothing for a party that cannot pay. **It heals nobody.** The button says "Not tired" when there is nothing to bring back.
+
+### The forge
+
+Bastien improves weapons and armour. Each step costs more than the last.
+
+| Step | Cost | How far |
+|---|---|---|
+| +1 | 40 gold | Always |
+| +2 | 70 gold | Always |
+| +3 | 100 gold | Always |
+| +4 | 130 gold | From the third level of the halls |
+| +5 | 160 gold | From the fifth level of the halls |
+
+**"Another weapon"** does two things. Before their first trip, everybody can exchange the weapon they arrived with once, for nothing. On any visit, Bastien also sells a few rarer weapons, which are different after every trip. See [Weapons](#weapons).
+
+### The chapel
+
+| Service | Cost |
+|---|---|
+| **Heal** | 1 gold for every 3 hit points |
+| **Bandages** | Free, but only up to half of the hit points |
+| **Blessing** | 30 gold. The next fight begins with +10% to hit for three rounds. |
+
+### Pell's shop
+
+- **Healing potions** for 25 gold each.
+- **Camping gear** for 75 gold, and 20 more with each level that has been reached. See [Resting](#resting).
+- **Finds** to buy and sell. What was sold last can be bought back for the same gold until the party goes down again.
+
+### The schoolhouse
+
+Perpetua Lisle knows the old stories and can look up names. For 30 gold she gives a party with a mage a lesson, once before each fight. Every spell can then be cast one more time in that fight.
+
+### In the street
+
+Odile Marrick, the reeve, stands by the notice board, and Edda Harrow, the gravedigger, in front of the churchyard. The notices change with the story. People who walk by answer a click with a line.
+
+### The abbey gate
+
+The arch at the right-hand end of the street leads down. Once a second level has been reached, "Where to start" lists every level reached so far. A level can be entered by the stairs, or at its lantern if that is lit.
+
+---
+
+## The Halls
+
+<p align="center"><img src="images/halls.png" width="720" alt="A hall in the Undercroft"></p>
+
+There are six levels: two in the **Undercroft**, two in the **Ossuary** and two in the **Foundry**. A level is made when it is first entered. It then stays the same for that game, and a new game has different ones.
+
+### The map
+
+<p align="center"><img src="images/map.png" width="720" alt="The map of a level, with its signs explained at the left"></p>
+
+`Tab`, or a click on the small map, opens the large one. It keeps everything found so far and explains its own signs.
+
+### Things to find
+
+- **Notes** tell the story. Each one that has been read is kept in the journal.
+- **Chests** hold gold, potions and finds.
+- **Something odd** is a meeting or a discovery with choices to make.
+- **Lanterns** are the short way home. See below.
+
+### Choices and checks
+
+Some choices can go well or badly. The ability that decides is named on the choice, such as "Charisma check". Whoever in the party has the best score makes the check, and their face stands beside it.
+
+A twenty-sided die is rolled. Every two points of the score above 10 make the number that is needed one lower, and every two below make it one higher. A 1 always fails. A natural 20 always brings a bonus: 100 experience for everybody, and Bless in the next fight, or a healing potion if the party already has that.
+
+### Lanterns
+
+Every level has one old bronze lantern, which is dark when the party finds it.
+
+1. Look at one, with `F`.
+2. Ask Pell about it in Vessen. He does not tell just anybody: it takes a Charisma check, or a thief with a Dexterity check. If it fails, he can be asked again after another room has been won.
+3. From then on, `F` lights a lantern for the rest of the game.
+
+`F` in front of a lit lantern offers "Go to Vessen". The abbey gate then leads straight back to it. Without the secret, the way home is on foot.
+
+---
+
+## Traps, Locks and Hidden Doors
+
+A thief in the party, also as one of two classes, makes all of these easier. Thieves look for traps and hidden doors while everybody walks. They have three rolls for each, and three more after gaining a level.
+
+### Traps
+
+Traps are thin wires just above the floor. Anybody can see one faintly from close by, and **jump over it**.
+
+When a thief finds one, the party stops and a screen opens:
+
+- **"Disarm it"** rolls the die. It pays a little gold, or the trap goes off.
+- **"Leave it"** goes back. The wire now shines from far away and is marked on the map. `F` in front of it opens the screen again.
+
+There are four kinds: darts, a blade, falling stones and hooks.
+
+### Hidden doors
+
+Nearly every level has one or two. Until a thief finds one, it looks like the rest of the wall and is not on the map. Behind each lies a small room with a locked chest. Nothing there is needed to finish the game.
+
+Some hidden doors are locked. "Look at the lock" opens the lock, and breaking the door in always works, but costs hit points.
+
+### Locks
+
+The chest in a vault can be opened once its guards have fallen. Its lock is a puzzle: each tumbler hides a number from 1 to 6.
+
+| | Undercroft | Ossuary | Foundry |
+|---|---|---|---|
+| **Tumblers** | 3 | 4 | 5 |
+
+1. Set the numbers with the arrow keys, the number keys or the arrows on the screen.
+2. "Try these numbers" tries them. The list of tries counts how many of each number were right.
+3. A thief may feel, for each tumbler, whether its number is right. How often is shown on the screen and grows with every level.
+4. "Let … try" (`L`), with the name of the thief, leaves one try to the thief.
+
+**After nine tries the lock jams.** Some locks hold a needle, which strikes when the lock jams or is broken.
+
+**"Break it open"** (`X`) always works and needs no thief, but half of the gold and every potion inside is lost. Anything to wear or carry is never lost.
+
+---
+
+## At the Door
+
+<p align="center"><img src="images/at-the-door.png" width="720" alt="The screen At the door"></p>
+
+The door of a room with enemies stays shut, and the party stops in front of it. "Open the door" (`F`) opens it, so that the party can look in. "Step back" (`Esc`) leaves it closed. Doors of empty rooms, and of rooms that have been won, open by themselves.
+
+Before it is opened:
+
+- **Everybody can listen once**, for free.
+- **Everybody can try one thing.** Four people have four attempts, and everything that works counts in the same fight. Only one person can talk to the enemies in each room.
+
+| Who | What they try | If it works | If it fails |
+|---|---|---|---|
+| **Anybody**, best a thief | Listens at the door (Wisdom) | The party knows who is inside | Nothing |
+| **Anybody** | Talks to them (Charisma) | No fight, full experience, no gold | The fight is harder |
+| **Fighter** | Breaks the door in (Strength) | The party moves first, and the four closest enemies are knocked down | The enemies move first |
+| **Paladin** | Says the oath aloud (Charisma) | The four weakest enemies flee for two rounds | Nothing |
+| **Ranger** | Lays snares (Wisdom) | Four enemies are caught where they stand | Nothing |
+| **Cleric** | Prays for the dead (Wisdom) | One in four of the undead lies down for good, and at least one | Nothing |
+| **Mage** | Reads the marks on the door (Intelligence) | Enemies are hit 10% more often, and resist spells 10% less | Nothing |
+| **Thief** | Opens the door without a sound (Dexterity) | The party moves first and is unseen | The enemies move first |
+
+Talking never works on the guards of a vault, on a boss, or on enemies that understand no words. The prayer needs undead. Whether an attempt can work at all is known only once it has been made, so listen first.
+
+---
+
+## Fights
+
+<p align="center"><img src="images/fight.png" width="720" alt="A fight in a crypt"></p>
+
+Walking into an occupied room shows who is there, and which spells and prayers are ready. "Begin the fight" starts it, and "Step back" returns to the hall.
+
+### How a fight is won
+
+The upper right of the screen says what has to be done.
+
+- **Break the seal.** The bell must be struck three times. Until then, more of the dead rise around it. Then whoever is still standing has to fall.
+- **Defeat everybody.** Nobody may be left standing.
+- **Defeat a boss.** When the boss falls, nobody else rises, but whoever is still standing has to fall as well.
+
+### Who moves first
+
+Each side rolls a six-sided die, and the higher number moves first. The quickest of the party adds what Dexterity gives, and a tie goes to the party. Nobody rolls if a door was broken in or opened without a sound, or if that has failed.
+
+### A turn
+
+Everybody can **move and take one action** each turn, in either order.
+
+- Blue squares show where the chosen character can walk.
+- Pointing at a target shows the chance to hit, and who would be caught, before anything is decided.
+- An action that needs no target, such as "Challenge", happens with one click on its button, or when its key is pressed twice.
+- The game goes from one character to the next. A gold circle marks who is chosen, and a red one the enemy that moves.
+- **"End turn"** ends the turn of one character. When nobody is left, it becomes **"End round"**, and only then do the enemies move. Until then, everybody can be chosen again and use what they have left.
+
+### Actions that everybody has
+
+| Action | What it does |
+|---|---|
+| **Healing Potion** | Heals you or somebody beside you for 2d4+6. It gets the fallen up. |
+| **Ready** | Waits, and attacks the first enemy that moves into reach. |
+| **Defend** (`G`) | Enemies hit you 20% less often until your next turn. Also after moving. |
+| **Kick the Barrel** | Rolls a barrel away in a straight line until it bursts. |
+| **Break the Seal** | Strikes the bell. |
+
+### The room
+
+- **Pillars, tombs and barrels** give cover from arrows.
+- **Striking from the far side** of an enemy, with a friend opposite, hits more often.
+- **Fire** spreads, and burns friends as well as enemies. Grease, webs and oil all burn.
+- **Barrels** hold oil. A kicked barrel hurts the first person it meets, bursts, and leaves oil that people slip on. Fire makes it explode. Pointing at one shows where it would go.
+
+### Attacks
+
+Every attack rolls a twenty-sided die, shown over whoever attacks, with the number that was needed beside it. A natural 20 does double damage, for the party and for the enemies.
+
+### Saving throws
+
+Whoever is caught in a spell, an explosion or a paralysing claw rolls to escape the worst of it. There are five kinds, and each class is better at some than at others. Pointing at "Saves" on the page about a person tells the chance of each.
+
+| Kind | Against, for example |
+|---|---|
+| **Paralysis** | The touch of a ghoul |
+| **Wands** | Rays of frost |
+| **Turning to stone** | A cold grip that stiffens |
+| **Blasts** | Explosions, traps underfoot and slippery floors |
+| **Spells** | Fireball, Lightning Bolt and other magic |
+
+### Nerve
+
+When half of the enemies in a crypt have fallen, two six-sided dice are rolled for the rest. Each kind has a nerve from 5 to 10, and runs if the dice show more. The mindless dead never run. Whoever ran away counts as beaten.
+
+### After the fight
+
+- The party heals a little, and whoever fell gets up again.
+- Half of the arrows, stones and knives that were used are found again.
+- Usually **one of two or three finds** can be taken. Now and then "Take it all" keeps everything. Each card says who the find is for.
+
+### When everybody falls
+
+The same fight can be tried again, or the party can be carried home. That costs half of the gold, heals everybody, and leaves the enemies in that room wounded. With "When everybody falls" on "The game is over", the game ends instead.
+
+---
+
+## Resting
+
+Spells, prayers, "Lay on Hands", "Miracle", "Pillar of Light", and everything that is shot or thrown can be used only so often before the party has to rest. The lower right of the screen says when something runs low, for example "Fewer spells" or "Low on arrows".
+
+| | A night at the inn | A camp in the halls |
+|---|---|---|
+| **Cost** | 3 gold for each person | One set of camping gear |
+| **Spells, prayers, arrows, skills** | All back | All back |
+| **Hit points** | **Not healed** | All healed |
+| **How** | "Sleep" at the inn | "Set up camp", or `R` |
+
+### Choosing spells and prayers
+
+Mages and clerics choose after every rest, and before their first step into the abbey.
+
+- A **mage** has four spells ready and one cantrip. A mage with a second class has two spells.
+- A **cleric** has three prayers, and Turn Undead besides.
+- A click takes a spell or prayer. **Another click takes it again**, which adds its normal number of casts. "-" puts one back.
+- "Done" ends the rest, also with fewer than there is room for.
+
+---
+
+## Growing Stronger
+
+### The page about a person
+
+<p align="center"><img src="images/character.png" width="720" alt="The page about a person, with places for what they wear"></p>
+
+A click on a portrait, or `C`, opens it. It shows what the class does, the scores, and what every number means when it is pointed at.
+
+- A click on a **place** lists what can go there, from the bag or from somebody else in the party.
+- A **green number** on a place counts what is in the bag that this person could wear there.
+- A **weapon for both hands** leaves no hand for a shield.
+- The arrow keys turn to the next person.
+
+During a fight the page can be read, but nothing can be exchanged.
+
+The colour behind a thing shows how good it is:
+
+| Colour | Meaning |
+|---|---|
+| Blue | +1 |
+| Purple | +2 |
+| Orange | +3 and more |
+| Green | A find without a number |
+
+### Levels
+
+Everybody begins at level 1 and can reach level 8. A new level rolls the hit die for more hit points and gives a talent point. Levels 4 and 8 also give a point for an ability score.
+
+| Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Experience** | 0 | 200 | 500 | 900 | 1,400 | 2,000 | 2,700 | 3,500 |
+
+Somebody of two classes needs half as much again for each level.
+
+### Talents
+
+<p align="center"><img src="images/talents.png" width="720" alt="The tree of seven talents of a fighter"></p>
+
+"Talents" at the bottom of the screen, or `T`, opens a tree of seven talents for each person.
+
+- A talent needs one of those above it that lead to it.
+- The bottom row costs two points, and each person can learn only one of the two there.
+- Somebody of two classes has both trees, and one set of points for them.
+- Whatever has been learned can be taken back until the next fight is won.
+
+See [the list of talents](#talents).
+
+### Ability scores
+
+"Ability scores", beside "Talents" on the same page, spends the points of levels 4 and 8. A point raises one score by 1, up to 18. The page says what the next step would bring. It can be taken back until the next fight is won.
+
+---
+
+## Companions and Their Stories
+
+Everybody who is hired has a story, and there are two for each class.
+
+1. After some fights together, somebody asks for a word. "Talk to" and the name appears at the upper left in the halls, and in Vessen there is a sign over whoever it is.
+2. What the story is about then lies on one of the next levels. The journal says on which.
+3. It can end in two ways. Afterwards that person can raise an ability score, and is remembered when the game is over.
+
+---
+
+## The Journal
+
+<p align="center"><img src="images/journal.png" width="720" alt="The journal, open at Quests"></p>
+
+"Journal" at the upper right, or `J`, opens it in Vessen and in the halls.
+
+| Tab | What is in it |
+|---|---|
+| **Quests** | What to do next, what the party has taken on, and what was left for later. Whatever is finished is struck through. |
+| **What we have done** | The story so far, through Vessen and every level. |
+| **Notes we found** | Every note that has been read. |
+
+A click on a page or the arrow keys turn it. `Tab`, or `1` to `3`, leads to its parts. `J`, `F` or `Esc` closes it.
+
+---
+
+## Endings and Earlier Games
+
+There are four endings. "Earlier games" on the title screen shows which have been seen, how many stories of companions have been heard to the end, and who was in each party.
+
+**A find for the next game.** At the end of a game, the hero chooses one find to leave behind. In the next game Joss Tully has it at the inn. He hands it over once the party has been down to level 1, or to level 2 or 3 for a find of +2 or +3.
+
+**The pack of a fallen party.** If a game is over because everybody fell, their pack lies on the level where it happened, in the next games, until somebody takes what is in it.
+
+"Finds from earlier games" in the settings turns both off. Deleting the saved game does not touch the list.
+
+---
+
+## Settings
+
+<p align="center"><img src="images/settings.png" width="720" alt="The settings screen"></p>
+
+"Settings" is on the title screen. A click on a line changes it.
+
+| Setting | Choices (the default is in bold) | What it does |
+|---|---|---|
+| **When everybody falls** | **Try again, or go home** · The game is over | Counts from the next new game |
+| **Enemies** | **Ordinary** · Stronger | Stronger ones have more hit points and better aim the deeper the party goes |
+| **Speed of the fights** | **Normal** · Fast · Very fast | How quickly fights are shown |
+| **End of the round** | **Waits for "End round"** · By itself | Whether the enemies wait for a button |
+| **Words in conversations** | **All at once** · At the pace of speech | How text appears |
+| **Dice for choices** | **Visible dice roll** · Only the result | Changes nothing about the rules |
+| **Dice in fights** | **Visible dice roll** · Only the result | Changes nothing about the rules |
+| **Sound** | **On** · Off | "Off" silences the music too |
+| **Music** | **Quiet** · Medium · Loud · Off | |
+| **Mist in the halls** | **Light** · Heavy · Off | Only for looks. "Off" also takes away the water on the floors. |
+| **Finds from earlier games** | **Can turn up** · Never | Counts from the next new game |
+| **Full screen** | **On** · Off | Shown only on a screen that is touched |
+
+"Delete saved game", at the lower left, asks first and shows who is in it. The version of the game is at the lower right.
+
+---
+
+## Saved Games
+
+- The game saves **after every action**, including in the middle of a fight.
+- There is **one saved game** at a time.
+- Saved games from earlier versions keep working.
+
+| Played with | Where the saved game is |
+|---|---|
+| **Web page** | In that browser, on that device |
+| **Windows start file** | `%LOCALAPPDATA%\TheNinthBell` |
+| **HTML file** | In the browser that opened it |
+
+They are separate, so a game begun on the web page does not appear in the downloaded game. Clearing the data of a browser deletes the games that were saved in it.
+
+A run saved in version 2.0.0 or 2.1.0 can be finished with "A run from an earlier version" under "Settings".
+
+**To update a downloaded copy,** extract the new ZIP over the old folder. With the Windows start file, saved games are kept outside that folder and carry on.
+
+---
+
+## Phones and Tablets
+
+Open the web page and hold the device sideways.
+
+| Where | What to do |
+|---|---|
+| **Everywhere** | A tap counts when the finger is lifted. One that only just misses a button still counts. Two fingers enlarge every screen except the halls. |
+| **In a fight** | The first tap on a square or an enemy shows what would happen. The second one does it. "Zoom", at the upper left, makes the room larger, and one finger then drags it. |
+| **In the halls** | The arrows at the lower left walk and turn. The button at the lower right jumps. A finger anywhere else looks round. |
+
+---
+
+## Races
+
+| Race | Known for | What everybody of them has | Classes | Two classes |
+| --- | --- | --- | --- | --- |
+| **Human** | Any one class | +4 hit points | All | None |
+| **Elf** | Sure aim | Dexterity +1, Constitution -1, +5% to hit | Fighter, Ranger, Cleric, Thief, Mage | Fighter/Mage, Fighter/Thief, Thief/Mage, Ranger/Mage |
+| **Half-elf** | No weakness | +2 hit points, +5% saves | Fighter, Ranger, Cleric, Thief, Mage | Fighter/Mage, Fighter/Thief, Fighter/Cleric, Cleric/Mage, Thief/Mage, Ranger/Mage, Ranger/Cleric |
+| **Dwarf** | Hard to kill | Constitution +1, Charisma -1, +2 hit points, +5% saves | Fighter, Cleric, Thief | Fighter/Cleric, Fighter/Thief |
+| **Gnome** | Sharp mind | Intelligence +1, Wisdom -1, +10% saves | Fighter, Cleric, Thief, Mage | Fighter/Mage, Fighter/Thief, Fighter/Cleric, Cleric/Mage, Cleric/Thief, Thief/Mage |
+| **Halfling** | Hard to hit | Dexterity +1, Strength -1, hit 5% less often | Fighter, Cleric, Thief | Fighter/Thief |
+
+---
+
+## Classes
+
+The scores are the lowest that each class accepts. Fighters, clerics, thieves and mages are easy to qualify for. Paladins and rangers need very good dice.
+
+| Class | Role | Needs at least | Armour class | Steps | In short |
+| --- | --- | --- | --- | --- | --- |
+| **Fighter** | Front line | Strength 9 | 2 | 5 | Stands in front, in plate. Hits hard, knocks enemies into fire, and draws them away from the others. |
+| **Paladin** | Holy knight | Strength 12, Constitution 9, Wisdom 13, Charisma 17 | 2 | 5 | A holy knight in plate, who can hold a line and heal with a touch. Few people ever qualify. |
+| **Ranger** | Hunter | Strength 13, Dexterity 13, Constitution 14, Wisdom 14 | 4 | 6 | A hunter who marks one enemy, so that everybody hits it harder. Few people ever qualify. |
+| **Cleric** | Healer | Wisdom 9 | 4 | 5 | A priest in chain mail. Heals the wounded, gets the fallen back up, and makes the undead run. |
+| **Thief** | Sneak attacks | Dexterity 9 | 5 | 6 | Quick, with a bow and knives. Hides beside cover, and does double damage from hiding. |
+| **Mage** | Spells | Intelligence 9 | 6 | 5 | Frail, but nobody is more dangerous. Sets webs alight, and fills whole rooms with fire. |
+
+### Two classes
+
+Somebody of two classes has the skills of both, the mean of their hit points, the better chance to hit, and the lighter armour. They need half as much experience again for each level.
+
+| Classes | Role | Races | In short |
+| --- | --- | --- | --- |
+| **Fighter/Mage** | Sword and spell | Elf, Half-elf, Gnome | A fighter in a robe. Strikes hard, stands in front, and knows a few spells. |
+| **Fighter/Thief** | Dirty fighter | Elf, Half-elf, Dwarf, Gnome, Halfling | Fights in leather. Knocks enemies down in front, and stabs them from behind. |
+| **Fighter/Cleric** | Battle priest | Half-elf, Dwarf, Gnome | Holds the front line in chain mail, and heals whoever stands beside it. |
+| **Cleric/Mage** | All magic | Half-elf, Gnome | Heals, blesses and throws fire, all from the back row and in a robe. |
+| **Cleric/Thief** | Quiet healer | Gnome | Closes wounds, then steps into the dark and opens some. |
+| **Thief/Mage** | Unseen caster | Elf, Half-elf, Gnome | Quick and sly. Shoots and stabs from hiding, and knows a few spells. |
+| **Ranger/Mage** | Spell hunter | Elf, Half-elf | Marks one enemy, and hunts it with a bow and a few spells. |
+| **Ranger/Cleric** | Holy hunter | Half-elf | Marks an enemy so that everybody hits it harder, and heals them afterwards. |
+
+---
+
+## Spells, Cantrips and Prayers
+
+"Casts" is how often one choice can be used before a rest. Pointing at a spell in the game explains it in full.
+
+### Spells of a mage
+
+| Page | Spell | From level | Casts | What it does |
+| --- | --- | --- | --- | --- |
+| Harm | **Magic Missile** | 1 | 2 | Three bolts of 1d4+1 each that never miss, four from level 4 and five from level 7. Any left over fly on to the nearest enemy. |
+| Harm | **Burning Hands** | 1 | 2 | A fan of fire, two squares long. 3d6 to everybody in it, your own people too. |
+| Harm | **Chromatic Orb** | 1 | 1 | Up to 9 squares, for 3d6. An enemy that is hit may be blinded for two rounds. |
+| Harm | **Lightning Bolt** | 1 | 1 | 4d6 damage to everybody in a straight line, your own people too. It grows to 7d6 by level 7. |
+| Harm | **Fireball** | 1 | 1 | 4d6 damage to everybody in a wide circle, your own people too. It grows to 7d6 by level 7. |
+| Harm | **Acid Arrow** | 3 | 1 | Never misses. 2d6 damage now, and 2d6 in each of its next three turns. |
+| Harm | **Ice Storm** | 5 | 1 | 3d8 to everybody in a wide circle, and nobody can resist. It puts out fire. |
+| Harm | **Cone of Cold** | 7 | 1 | 6d6 to everybody in a cone five squares long. It slows whoever is left. |
+| Hinder | **Sleep** | 1 | 2 | Living enemies in the area fall asleep. The undead do not. |
+| Hinder | **Grease** | 1 | 2 | A slick floor that trips anyone who crosses it. It burns. |
+| Hinder | **Web** | 1 | 1 | Sticky strands hold anyone inside. Good for doorways. It burns. |
+| Hinder | **Charm Person** | 1 | 1 | A living enemy may fight for you for three rounds. Not the undead. |
+| Hinder | **Slow** | 3 | 1 | Three rounds: enemies in the area walk half as far, and hit 20% less often. |
+| Protect | **Mirror Image** | 1 | 1 | Three false images. Each one takes a hit instead. |
+| Protect | **Haste** | 1 | 1 | One ally gets a whole extra turn, right now and again in the next round. |
+| Protect | **Shield** | 1 | 1 | For the whole fight, shots hit the mage 40% less often, and blows 10%. |
+| Protect | **Invisibility** | 3 | 1 | Nobody can see you or an ally until they act. That attack hits 20% more often. |
+| Protect | **Stoneskin** | 5 | 1 | For this whole fight, all harm to you or an ally is 4 points less. |
+
+### Cantrips of a mage
+
+A cantrip never runs out. One of them is ready at a time.
+
+| Cantrip | What it does |
+| --- | --- |
+| **Firefinger** | A jet of flame, up to 6 squares. It lights grease, webs and oil barrels. |
+| **Spark** | Lightning, up to 9 squares. It hits more often than the others, and lights nothing. |
+| **Chill** | Frost, up to 6 squares. The enemy walks only half as far in its next turn. |
+| **Colored Lights** | Lights, up to 7 squares. In its next turn the enemy hits 20% less often. |
+
+### Prayers of a cleric
+
+Paladins do not choose prayers. **Turn Undead** is always ready, and does not take one of the three places.
+
+| Page | Prayer | From level | Casts | What it does |
+| --- | --- | --- | --- | --- |
+| Heal and bless | **Cure Wounds** | 1 | 1 | Heal an ally for 1d8+5. It also gets a fallen ally back up. |
+| Heal and bless | **Bless** | 1 | 1 | The whole party gains +10% to hit for three rounds. |
+| Heal and bless | **Protection from Evil** | 1 | 1 | For this whole fight, enemies hit you or an ally 20% less often. |
+| Heal and bless | **Aid** | 3 | 1 | For this fight, you or an ally have 12 more hit points and +5% to hit. |
+| Heal and bless | **Cure Serious Wounds** | 5 | 1 | Heal an ally for 3d8+8. It also gets a fallen ally back up. |
+| Heal and bless | **Prayer** | 5 | 1 | Three rounds: the party hits 10% more often. Enemies hit and resist 10% less. |
+| Strike and stop | **Command** | 1 | 2 | "Kneel!" The enemy may lose its next turn, and is easier to hit. |
+| Strike and stop | **Hold Person** | 3 | 1 | Enemies in the area may stand still for two rounds. Every attack on them hits. |
+| Strike and stop | **Spiritual Hammer** | 3 | 1 | For four rounds a hammer strikes the nearest enemy by itself. |
+| Strike and stop | **Flame Strike** | 7 | 1 | A column of holy fire: 6d6 to everybody in a small area, your own people too. |
+
+---
+
+## Talents
+
+The rows are those of the tree. Talents in the first and second rows cost one point. Those in the third cost two, and only one of them can be learned.
+
+### Fighter
+
+| Row | Talent | What it does |
+| --- | --- | --- |
+| 1 | **Bodyguard** | Enemies hit anybody beside the fighter 10% less often. |
+| 1 | **Cleave** | When a blow fells an enemy, it strikes the next one within reach. |
+| 2 | **Toughness** | The fighter has 12 more hit points. |
+| 2 | **Bull Rush** | Shield Bash, or Shove without a shield, knocks an enemy back four squares. Another enemy in the way is hurt as well. |
+| 2 | **Unbroken** | The first blow in every fight that would bring the fighter down does no damage. |
+| 3 | **Riposte** | Once a round, when an enemy strikes at the fighter and misses, the fighter strikes back. |
+| 3 | **Whirlwind** | A new action: strike every enemy within reach. Ready again after three rounds. |
+
+### Paladin
+
+| Row | Talent | What it does |
+| --- | --- | --- |
+| 1 | **Bodyguard** | Enemies hit anybody beside the paladin 10% less often. |
+| 1 | **Healing Grace** | Lay on Hands heals 6 more, and can be used one more time. |
+| 2 | **Toughness** | The paladin has 12 more hit points. |
+| 2 | **Unbroken** | The first blow in every fight that would bring the paladin down does no damage. |
+| 2 | **Smite** | A new action: a heavy blow for 3d6+4. Ready again after three rounds. |
+| 3 | **Riposte** | Once a round, when an enemy strikes at the paladin and misses, the paladin strikes back. |
+| 3 | **Pillar of Light** | A new action, once before a rest: 5d6 to every enemy in an area. Friends are spared. |
+
+### Ranger
+
+| Row | Talent | What it does |
+| --- | --- | --- |
+| 1 | **Steady Hand** | Half cover is no help against shots, and full cover helps less. |
+| 1 | **Two Blades** | After a blow up close, the other hand strikes as well, if it is free. |
+| 2 | **Crippling Shot** | A new action: a shot or a throw at the legs, so that the enemy cannot walk until it recovers. Ready again after three rounds. |
+| 2 | **Hit and Run** | After an attack, the ranger can move three squares more. |
+| 2 | **First Blood** | The first attack in every fight cannot miss, and does double damage. |
+| 3 | **Volley** | A new action: shoot or throw at every enemy in an area. Ready again after four rounds. |
+| 3 | **The Hunt** | Once a round, when a marked enemy falls to the ranger, the ranger can act again. |
+
+### Cleric
+
+| Row | Talent | What it does |
+| --- | --- | --- |
+| 1 | **Healing Hands** | Cure Wounds heals 4 more, and can be cast one more time. |
+| 1 | **Scouring Light** | Turn Undead also burns every undead within four squares for 2d6. |
+| 2 | **Shared Mercy** | Cure Wounds also heals everybody beside whoever it is cast on, for half as much. |
+| 2 | **Warding Prayer** | Bless lasts two rounds longer, and enemies hit whoever is blessed 10% less often. |
+| 2 | **Smite** | A new action: a heavy blow for 3d6+4. Ready again after three rounds. |
+| 3 | **Miracle** | A new action, once before a rest: the whole party heals 15 hit points, and the fallen get up. |
+| 3 | **Pillar of Light** | A new action, once before a rest: 5d6 to every enemy in an area. Friends are spared. |
+
+### Thief
+
+| Row | Talent | What it does |
+| --- | --- | --- |
+| 1 | **Hide in Shadows** | The dark is enough for the thief to hide in. No cover is needed. |
+| 1 | **Steady Hand** | Half cover is no help against shots, and full cover helps less. |
+| 2 | **Improved Backstab** | From hiding, or if the enemy is flanked, a Backstab does triple damage instead of double. |
+| 2 | **Hit and Run** | After an attack, the thief can move three squares more. |
+| 2 | **Crippling Shot** | A new action: a shot or a throw at the legs, so that the enemy cannot walk until it recovers. Ready again after three rounds. |
+| 3 | **Deathblow** | Once a round, when a Backstab fells an enemy, the thief can act again. |
+| 3 | **Volley** | A new action: shoot or throw at every enemy in an area. Ready again after four rounds. |
+
+### Mage
+
+| Row | Talent | What it does |
+| --- | --- | --- |
+| 1 | **Leaping Flame** | Firefinger leaps to another enemy within two squares for 1d6+2. |
+| 1 | **A Good Memory** | The mage can keep one more spell ready. |
+| 2 | **Sculpt Spell** | Fireball, Lightning Bolt and every other spell that strikes an area pass over friends without harming them. |
+| 2 | **More Bolts** | Magic Missile sends out two more bolts. |
+| 2 | **Extend Spell** | Sleep, Grease and Web last twice as long. |
+| 3 | **Master of Fire** | While the mage is standing, burning floor does not hurt the party, and hurts enemies twice as much. |
+| 3 | **Quicken Spell** | The first spell of every fight takes no action. |
+
+---
+
+## Weapons
+
+"Damage" is before skill, Strength and improvements. "Shots" is how many somebody has between two rests. Somebody with none left fights with the weapon at their side.
+
+### Ordinary weapons
+
+| Weapon | Damage | Reach | Shots | Who can use it | Good to know |
+| --- | --- | --- | --- | --- | --- |
+| **Long Sword** | 1d8 | Beside you | – | Fighter, Paladin, Ranger, Thief | Good at everything, and seldom misses. |
+| **Broad Sword** | 2d4+1 | Beside you | – | Fighter, Paladin, Ranger, Thief | A heavy blade that never strikes a weak blow. |
+| **Short Sword** | 1d6 | Beside you | – | Fighter, Paladin, Ranger, Thief | Quick and sure. Uses Dexterity if that is better than Strength. |
+| **Two-Handed Sword** | 1d10+2 | Beside you | – | Fighter, Paladin, Ranger | The hardest blows of all. Leaves no hand for a shield, so enemies hit more often. |
+| **Battle Axe** | 1d8+3 | Beside you | – | Fighter, Paladin, Ranger | Bites deep, but misses more often than a sword. |
+| **Spear** | 1d6 | 2 squares | – | Fighter, Paladin, Ranger | Strikes two squares away, past a friend or before an enemy is close. |
+| **Halberd** | 1d10 | 2 squares | – | Fighter, Paladin, Ranger | Strikes hard from two squares away. No shield, so enemies hit more often. |
+| **Mace** | 1d8 | Beside you | – | Fighter, Paladin, Ranger, Cleric | Breaks bones: 2 more damage to skeletons. |
+| **Flail** | 1d6+1 | Beside you | – | Fighter, Paladin, Ranger, Cleric | Goes round shields: hits 15% more often against heavy armour. |
+| **War Hammer** | 1d6+1 | Beside you | – | Fighter, Paladin, Ranger, Cleric | One hit in four knocks the enemy down. |
+| **Club** | 1d6 | Beside you | – | Fighter, Paladin, Ranger, Cleric, Thief | Slows: whoever is hit walks only half as far in its next turn. |
+| **Staff** | 1d6 | Beside you | – | Everybody | Turns blows aside: enemies hit 5% less often. |
+| **Dagger** | 1d4 | Beside you | – | Fighter, Paladin, Ranger, Thief, Mage | Sure and light. Whoever carries nothing heavier walks one square further. |
+| **Short Bow** | 1d8 | 9 squares | 12 | Fighter, Paladin, Ranger, Thief | Shoots nine squares, and is ready every round. |
+| **Long Bow** | 1d10 | 14 squares | 12 | Fighter, Paladin, Ranger | Shoots across any room. Hard to use with an enemy close by. |
+| **Crossbow** | 2d8+2 | 10 squares | 8 | Fighter, Paladin, Ranger | One terrible bolt, and then a round to load the next. |
+| **Sling** | 1d6 | 9 squares | 14 | Everybody | Throws stones nine squares. They break bones: 2 more damage to skeletons. |
+| **Darts** | 1d4 | 5 squares | 16 | Fighter, Paladin, Ranger, Thief, Mage | Two throws in every attack. Skill, Strength and improvements help only the first. |
+| **Throwing Knives** | 2d4 | 5 squares | 8 | Thief | Thrown up to five squares. Double damage when thrown from hiding. |
+
+### Rarer weapons
+
+Bastien sells these at the forge. Which ones he has changes after every trip.
+
+| Weapon | Gold | Damage | Reach | Shots | Who can use it | Good to know |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Bastard Sword** | 110 | 1d10+1 | Beside you | – | Fighter, Paladin, Ranger | Nearly as heavy as a two-handed sword, but it leaves a hand for the shield. |
+| **Scimitar** | 110 | 1d8 | Beside you | – | Fighter, Paladin, Ranger, Thief | So sharp that about one hit in seven does double damage. Uses Dexterity if that is better. |
+| **Morning Star** | 100 | 2d4+1 | Beside you | – | Fighter, Paladin, Ranger, Cleric | Hits 10% more often against heavy armour, and does 1 more damage to skeletons. |
+| **Trident** | 110 | 1d6+1 | 2 squares | – | Fighter, Paladin, Ranger | Strikes two squares away. One hit in four holds the enemy where it stands. |
+| **Pike** | 120 | 1d10 | 3 squares | – | Fighter, Paladin, Ranger | Strikes three squares away, over two friends if need be. Leaves no hand for a shield. |
+| **Lucerne Hammer** | 110 | 2d4 | 2 squares | – | Fighter, Paladin, Ranger, Cleric | A hammer on a pole: two squares, and now and then the enemy goes down. No shield. |
+| **Bo Stick** | 90 | 1d6 | Beside you | – | Everybody | Light and fast. Enemies hit 10% less often, and it seldom misses. |
+| **Whip** | 90 | 1d4 | 2 squares | – | Fighter, Ranger, Thief | Hardly hurts, but every second hit holds an enemy two squares away where it stands. |
+| **Stiletto** | 90 | 1d4+1 | Beside you | – | Fighter, Paladin, Ranger, Thief, Mage | Finds the gaps: hits 25% more often against heavy armour. One square further in every move. |
+| **Composite Bow** | 130 | 1d8+2 | 11 squares | 12 | Fighter, Paladin, Ranger, Thief | Horn, wood and sinew. Hits harder than a short bow, and eleven squares away. |
+| **Hand Crossbow** | 110 | 1d6 | 6 squares | 12 | Fighter, Paladin, Ranger, Thief | Small, quick and precise. About one hit in seven does double damage. |
+| **Javelins** | 100 | 1d8+1 | 7 squares | 8 | Fighter, Paladin, Ranger | Heavy enough to go through armour: they hit it 10% more often. |
+| **Blowgun** | 90 | 1d2 | 6 squares | 12 | Ranger, Thief, Mage | The dart hardly hurts. The holy water on it burns the undead for three rounds. |
+| **Staff Sling** | 100 | 1d8+1 | 12 squares | 12 | Fighter, Paladin, Ranger, Cleric, Mage | Throws big stones across any room, and breaks bones. Awkward beside an enemy. |
+
+---
+
+## Problems and Solutions
+
+**The start file opens an ordinary browser window, or nothing at all.**
+Extract the whole ZIP first. The start file needs `The Ninth Bell.html` beside it. Without Edge or Chrome, it opens the game in the usual browser, which works too.
+
+**"Quit" does not close the game.**
+A browser does not let every tab close itself. Close the tab, or press `Alt`+`F4`.
+
+**My saved game is gone.**
+Open the game the same way as before. The web page, the start file and the HTML file [each keep their own](#saved-games). A private window forgets its games when it is closed.
+
+**There is no sound.**
+Press `M`, or look at "Sound" and "Music" under "Settings". Browsers allow sound only after the first click or key.
+
+**The halls are slow.**
+Set "Mist in the halls" to "Off". A computer that is too slow for the mist also leaves it out by itself.
+
+**The bell's seal is broken, but the fight goes on.**
+Whoever is still standing has to fall as well. The upper right of the screen counts them.
+
+**I cannot find a hidden door.**
+Only a party with a thief can. Three more rolls come with the thief's next level. Nothing behind these doors is needed to finish the game.
+
+**Something else?**
+[Open an issue](https://github.com/WeirDave/The-Ninth-Bell/issues) with the version number, which is at the lower right of the "Settings" screen.

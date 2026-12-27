@@ -1,0 +1,134 @@
+# The 3D Version
+
+Up to version 1.5.0, The Ninth Bell was a single-player campaign with an isometric 3D view. That game is still included. Games saved with version 1.5.0 or earlier continue here.
+
+The pixel game is a different game with its own characters and saves. Its guides are [Getting Started](getting-started.md) and the [User Manual](user-manual.md).
+
+---
+
+## Contents
+
+- [Starting it](#starting-it)
+- [Controls](#controls)
+- [Two ways to fight](#two-ways-to-fight)
+- [The party](#the-party)
+- [Below the abbey](#below-the-abbey)
+- [Vessen](#vessen)
+- [Settings](#settings)
+- [Saved games](#saved-games)
+
+---
+
+## Starting it
+
+| Where | How |
+|---|---|
+| **Windows** | Double-click `Play The Ninth Bell 3D.bat` in the extracted ZIP. |
+| **Any computer** | Open `The Ninth Bell 3D.html` in a browser. |
+| **Web page** | Open [weirdave.github.io/The-Ninth-Bell/3d](https://weirdave.github.io/The-Ninth-Bell/3d/), or choose "3D version" on the title screen of the pixel game there. |
+
+The first arrival in Vessen opens with a view of the whole town. Any key or click skips it.
+
+---
+
+## Controls
+
+The same list is in the game, under "How to play".
+
+| Key | What it does |
+|---|---|
+| Left click | Move, attack, talk, open, pick up |
+| Right click | Use the chosen skill or spell at the pointer |
+| `F1` `F2` `F3`, or a portrait | Choose which character to command |
+| `1` to `9` | Use a skill or spell from the bar |
+| `W` `A` `S` `D` | Walk |
+| `E` | Pick up everything nearby |
+| `Q` | Drink a healing potion |
+| `F` | Defend, in a turn-based fight |
+| `X` | Change to the weapon in reserve |
+| `Z` | Change the attack style |
+| `G` | Tell the companions to wait or follow |
+| `R` | Make camp |
+| `Space` | End the turn. In free-flowing fights and outside fights, pause or carry on. |
+| `Space` + drag | Move the view |
+| `Shift` + click | Turn or attack without moving |
+| `I` `B` `M` `J` | Inventory, spells, map, journal |
+| `L` | Show or hide item names |
+| `Alt` | Hold to name everything nearby that can be used |
+| Mouse wheel | Zoom. Over the log at the lower left, look back through it. |
+| `F5` | Quick save |
+
+---
+
+## Two ways to fight
+
+The choice is made with "Fights" when a new game begins. It can be changed under "Settings" whenever no fight is going on.
+
+### Turn-based (the default)
+
+- Everybody rolls a ten-sided die for initiative at the start of each round, and the lowest total goes first.
+- A turn is **one move and one action**, and one potion can be drunk as well.
+- The outline on the floor shows how far a character can go.
+- **"Defend"** (`F`) uses the action and ends the turn. It improves armour class by 4 until that character's next turn.
+- **"Decide for me"** lets the character choose.
+
+### Free-flowing
+
+- The fight runs without stopping. One character is commanded directly.
+- The others follow the rules in the row above the bar: "Attacks", "Position", "Spells" and "Potions".
+- `Space` pauses the game, and orders can then be given one by one. Hold `Shift` to add another order after the first.
+- "Settings" has four optional pauses, all off by default: when enemies attack, when somebody is badly hurt, when somebody is waiting for an order, and when an enemy prepares a dangerous attack.
+
+**When the floor turns red,** a dangerous attack is about to land there. Get everybody out of it.
+
+---
+
+## The party
+
+- **Skills and spells** of whoever is being commanded are in the bar at the bottom. Anything taken off the bar can be put back in "Spells and skills".
+- **Mages** have two cantrips that never run out.
+- **Thieves** have "Hide in Shadows", "Move Silently", "Open Locks" and "Find and Remove Traps". **Rangers** have "Track".
+- **Talents** are chosen at levels 3, 5, 7 and 9, with "Choose a talent" beside the portrait.
+- **Camp.** Resting in a dungeon makes a camp, where companions tell their stories. What is said there changes the ending.
+- **Lore** grows with each level, fastest for mages and thieves. A magical item is identified as it is picked up if somebody has enough of it.
+
+---
+
+## Below the abbey
+
+- **Encounters.** The Undercroft and the Ossuary each hold three hand-made encounters, and the mines and the Foundry two each. Where a choice needs an ability check, the number needed on a d20 is shown beside it. Outcomes are listed in the Journal under "What you have done".
+- **Named enemies.** Each level from the Undercroft to the Foundry holds one to three. Each has one or two marks that change how it fights, listed on its card. It leaves a magical item and a splinter of bell iron.
+- **Lamp oil.** Barrels with red hoops can be set alight by clicking them.
+- **Traps.** A marked trap is safe to step on, and everybody walks round it unless the way round is much longer.
+- **Notices.** When a character notices something, a mark appears over their head and a notice near the middle of the screen. Click the notice to dismiss it.
+
+---
+
+## Vessen
+
+- **The smith.** Bastien Orr improves worn weapons, armour and shields up to +4, for gold and splinters. Click something that is being worn in his shop.
+- **Bounties.** Odile Marrick, the reeve, pays for each named enemy, and names those that were missed on levels already visited.
+- **Standing.** What the party does for the town, and to it, changes its standing, from 1 to 20. It begins at 10. Each point above 10 takes 1.5% off every price, and each point below adds as much. "My name in Vessen" in the Journal lists what counts.
+
+---
+
+## Settings
+
+| Setting | Choices (the default is in bold) | What it does |
+|---|---|---|
+| **Graphics** | **Ultra** · High | Ultra draws at a higher resolution than the screen, with sharper shadows. High runs faster. |
+| **Fights** | **Turn-based** · Free-flowing | See [above](#two-ways-to-fight) |
+| **Text size** | **Normal** by default | |
+| **Dungeon mist** | **Light** · Heavy · Off | Only for looks |
+| **Camera shake** | **On** · Off | |
+| **Floor squares** | **Clear** · Faint · Off | Draws the edges of the squares on dungeon floors |
+
+---
+
+## Saved games
+
+The game saves by itself when a level is entered, when the party rests, every three minutes outside a fight, and when the window is closed outside a fight. `F5` saves at any other time.
+
+With the Windows start file, saves are kept in `%LOCALAPPDATA%\TheNinthBell`, beside those of the pixel game.
+
+Encounters, named enemies and barrels of lamp oil appear only on levels that a saved game had not visited before they were added. Levels visited earlier keep the layout they had.

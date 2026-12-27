@@ -1,0 +1,166 @@
+# Development
+
+How to build, test and change The Ninth Bell, and what each source file does.
+
+---
+
+## Contents
+
+- [Quick start](#quick-start)
+- [Commands](#commands)
+- [How it is put together](#how-it-is-put-together)
+- [The pixel game](#the-pixel-game)
+- [The 3D version](#the-3d-version)
+- [The web page](#the-web-page)
+- [Releases](#releases)
+
+---
+
+## Quick start
+
+[Node.js](https://nodejs.org/) is needed. The game itself has no other requirements.
+
+```bash
+git clone https://github.com/WeirDave/The-Ninth-Bell.git
+cd The-Ninth-Bell
+npm ci
+npm run serve
+```
+
+Then open <http://localhost:5190>. The 3D version is at <http://localhost:5190/3d>. Both are built again each time the page is loaded.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run build` | Writes `The Ninth Bell.html`, `The Ninth Bell 3D.html` and `THIRD-PARTY-NOTICES.txt` |
+| `npm run serve` | Starts the development server |
+| `npm test` | Runs all tests of both versions |
+| `node --test test/pixel-town.test.mjs` | Runs one test file |
+| `npm run site` | Writes the web page to `site/` from the two built files |
+| `node build/quests.mjs page.html` | Writes every conversation of the pixel game to one page, each text with exactly the answers that can stand under it. **It gives the whole story away.** |
+
+The tests play the same generated levels every time. The environment variable `SEED` makes them play others, for example `SEED=7 npm test`.
+
+## How it is put together
+
+```text
+The-Ninth-Bell/
+├── pixel/                      The game: pixel art on one canvas, no packages
+├── src/                        The 3D version: JavaScript modules, three.js, one stylesheet
+├── build/                      Build script, development server, web page
+├── test/                       Tests, run with Node's test runner
+│   └── sim/                    Simulated play, for the tests and for balance
+├── docs/                       Guides, and one release note per version
+├── character pictures/         Reference pictures of the characters
+├── The Ninth Bell.html         Built file: the whole game
+└── The Ninth Bell 3D.html      Built file: the whole 3D version
+```
+
+- **Each version runs offline from one HTML file**, opened from disk. There are no network requests.
+- **The built files are committed.** Do not edit them by hand. Run `npm run build` after a change and commit the result with it.
+- **Saved games from every released version keep loading.**
+
+## The pixel game
+
+The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so half a step is the finest detail.
+
+### Rules, without any drawing
+
+| File | What it holds |
+|---|---|
+| `rules.js` | A fight, the actions and the finds |
+| `foes.js` | The enemies, and who waits together |
+| `weapons.js` | The ordinary and the rarer weapons, who can use them, and what each class does with them |
+| `talents.js` | The talent trees |
+| `magic.js` | The later spells, the cantrips and the prayers, with the pages they are chosen from |
+| `approach.js` | What can be tried at the door of a room, and what it does to the fight |
+| `party.js` | Races, classes, dice, levels and people for hire |
+| `classes.js` | Which two classes can go together |
+| `market.js` | What can be done in Vessen |
+| `dungeon.js` | Makes the levels and rooms |
+| `story.js` | Every conversation, event, note and ending |
+| `tales.js` | The stories of the people for hire |
+| `past.js` | What lasts between games |
+| `saga.js` | The saved game, and what each step does to it |
+| `thief.js` | Finding things, traps and locks, as steps of the saved game |
+| `skills.js` | The attempt at a door, as steps of the saved game |
+| `locks.js` | The numbers of a lock, and a thief's chances |
+| `traps.js` | The four kinds of trap |
+| `run.js` | The runs of versions 2.0.0 and 2.1.0, so that they can be finished |
+
+### Screens
+
+| File | What it draws |
+|---|---|
+| `view.js` | The fight, with input and saving |
+| `ground.js` | Where the squares of a fight lie on the screen, and which can be seen |
+| `room.js` | The room of a fight |
+| `walk.js` | The halls in first person |
+| `mist.js` | Mist, smoke and water in the halls |
+| `chest.js` | The shape of a chest and how it opens |
+| `omens.js` | What stands for each event in the halls |
+| `map.js` | The large map |
+| `journal.js` | The journal and what is written in it |
+| `town.js`, `talk.js` | The town, and conversations |
+| `notices.js` | The words on the notice board and of people who walk by |
+| `character.js` | The page about one person and what they wear |
+| `growth.js` | A new level, and the page with the talents and ability scores |
+| `opening.js` | The story before the game |
+| `create.js` | The new character |
+| `campaign.js` | The screens between the others |
+| `found.js`, `sprung.js` | The screens for a find and for a lock, and the traps going off |
+| `screens.js` | The title, the settings and the older runs |
+| `shelf.js` | "Earlier games" |
+
+### Pictures, sound and tools
+
+| File | What it does |
+|---|---|
+| `draw.js` | Tools shared by every screen |
+| `touch.js` | What fingers need |
+| `sound.js`, `creak.js`, `music.js` | Sounds, doors and tunes |
+| `art.js`, `art-people.js` | Colours |
+| `icons.js` | The pictures on buttons, on the large map and in lists |
+| `shade.js` | Lights the pictures that are kept as letters |
+| `model.js` | The tools that figures are painted with |
+| `figures.js`, `arms.js`, `worn.js` | The party, what they hold, and what finds look like on them |
+| `townsfolk.js`, `monsters.js` | The people of Vessen, and the enemies |
+| `faces.js` | The large faces in conversations |
+| `scenes.js` | The pictures of what the party comes across |
+| `die.js` | Every die |
+
+## The 3D version
+
+| File in `src/` | What it holds |
+|---|---|
+| `scenes.js`, `deep.js` | The encounters |
+| `turns.js` | Turn-based fights |
+| `tactics.js` | Boss fights and enemy tactics |
+| `champions.js` | Named enemies, lamp oil and the smith's improvements |
+| `renown.js` | The standing in Vessen, and the bounties |
+| `learned.js` | Lore |
+| `speech.js` | The short greetings, and the questions already asked |
+| `talents.js` | Talents |
+| `camp.js` | Camps and the epilogue |
+| `magic.js` | The look of spells |
+| `mist.js` | The mist, dust and heat of each level |
+| `town.js` | The layout and buildings of Vessen |
+| `crypt.js`, `ossuary.js` | The furnishing of the Undercroft and the Ossuary |
+| `mine.js`, `forge.js` | The furnishing of the mines, the Foundry and the bell |
+| `figure.js`, `face.js` | People, armour and clothes |
+| `beast.js` | Monsters |
+| `stance.js` | The way people and monsters stand and strike |
+| `builder.js` | The tools that every model and piece of scenery is made with |
+
+`npm run build` also writes `THIRD-PARTY-NOTICES.txt` from the licenses of the installed packages, and puts the same text at the end of the 3D version.
+
+## The web page
+
+`npm run site` puts the game at the address itself and the 3D version under `3d/`. In that copy the title screen has "3D version" in place of "Quit", because a web page cannot close its own tab.
+
+The `Release` workflow publishes the page at <https://weirdave.github.io/The-Ninth-Bell/> with every release.
+
+## Releases
+
+The `Release` workflow runs the tests on every push to `main` that touches the game. When `package.json` has a version without a tag, it also tags the commit and publishes the ZIP, its `.sha256` and the note from `docs/releases/`.

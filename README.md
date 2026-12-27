@@ -1,172 +1,146 @@
+<div align="center">
+
 # The Ninth Bell
 
-A dungeon game in pixel art. Create a character, hire a party in the town of Vessen, and walk the halls under an abbey where a bell is ringing that should not be. The dungeon is different in every new game, and the fights are turn-based, played by classic tabletop rules.
+**Something is ringing under the abbey, and the dead are walking home.**
 
-**To play in the browser:** open <https://weirdave.github.io/The-Ninth-Bell/>. It is always the latest release, and the saved games stay in that browser.
+A pixel-art dungeon game for one player. Create a character, hire a party in a snowbound town,<br>
+and go down to silence a bell that should not be there.
 
-**To play from the download:** double-click `Play The Ninth Bell.bat`. It opens full screen in its own window. "Quit" on the title screen closes it, and "Menu" or Esc leads there from the game. No internet connection is needed. Opening `The Ninth Bell.html` directly in a browser also works, but that browser keeps its own separate saves.
+[![Latest Release](https://img.shields.io/github/v/release/WeirDave/The-Ninth-Bell?style=for-the-badge&color=7a4fb5)](https://github.com/WeirDave/The-Ninth-Bell/releases/latest)
+[![Tests](https://img.shields.io/github/actions/workflow/status/WeirDave/The-Ninth-Bell/release.yml?branch=main&style=for-the-badge&label=Tests)](https://github.com/WeirDave/The-Ninth-Bell/actions/workflows/release.yml)
+[![License](https://img.shields.io/github/license/WeirDave/The-Ninth-Bell?style=for-the-badge)](LICENSE)
+[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ea4aaa?style=for-the-badge)](https://github.com/sponsors/WeirDave)
 
-The 3D version, which was the whole game up to version 1.5.0, is still included. See "The 3D version" below.
+![Runs offline](https://img.shields.io/badge/runs-offline-5fa970?style=flat-square)
+![No account](https://img.shields.io/badge/account-none-5fa970?style=flat-square)
+![No telemetry](https://img.shields.io/badge/telemetry-none-5fa970?style=flat-square)
+![One HTML file](https://img.shields.io/badge/size-one%20HTML%20file-6b7280?style=flat-square)
 
-## How a game goes
+### [▶ Play it in your browser](https://weirdave.github.io/The-Ninth-Bell/)
 
-**Create a character.** A new game begins with the story in four pictures, which "Skip" passes over. Then there are four steps: the dice, the race, the class, and the name and look. The dice for the six ability scores can be rolled as often as wanted. The races are human, elf, half-elf, dwarf, gnome and halfling, and the classes are fighter, paladin, ranger, cleric, thief and mage. Each has a page that says what it is good at, what it can and cannot do, and what it learns later. In the step "3. Class", the button "Two classes" shows eight pairs, such as fighter and mage. Which of them are open depends on the race, and humans have none. Somebody of two classes has the skills of both, the mean of their hit points, the better chance to hit and the lighter armour, and needs half as much experience again for each level. "Choose for me" does all of it in one click.
+[Getting Started](docs/getting-started.md) · [User Manual](docs/user-manual.md) · [Download](https://github.com/WeirDave/The-Ninth-Bell/releases/latest) · [Report a Bug](https://github.com/WeirDave/The-Ninth-Bell/issues)
 
-**Get ready in Vessen.** It is the middle of winter, and it snows on every visit. The party begins with 160 gold pieces and two healing potions, which the town sent along with its letter. The line at the top of the screen says what to do next.
+<img src="docs/images/title.png" width="820" alt="The title screen: the snowy town of Vessen at night, with the abbey glowing on the hill">
 
-- **The inn.** Joss Tully, the innkeeper, explains hiring on the first visit, and stands behind his counter afterwards. Hire up to three others, of any class and in any mix. Eight people wait there after every trip, and at least one of them has two classes. Everybody for hire leans one way, such as a cleric who heals or one who fights, and it shows in their scores, their weapon and, past the first level, a talent. The button "Compare everybody" puts them all in one list. New people come each time the party returns. The button "Sleep" brings back every spell, prayer, arrow and skill, and mages and clerics can choose their spells and prayers again. A night costs 3 gold for each person, and nothing for a party that cannot pay it. It heals nobody. The button says "Not tired" while nothing has been used up and nobody has anything to choose.
-- **Bastien's forge.** Improves weapons and armour for gold, up to three times each, four times from the third level of the halls and five times from the fifth. Before their first trip down, everybody can exchange the weapon they arrived with once, for nothing, with the button "Another weapon". Each class chooses from the ordinary weapons that the classic rules allow it, and every weapon has its own damage, reach and character. The same button leads to a few rarer weapons, which Bastien sells for gold on any visit, and which are different after every trip.
-- **The chapel.** Healing and blessings.
-- **Pell's shop.** Healing potions, camping gear, and finds to buy and sell. What was sold last can be bought back for the same gold until the party goes down again.
-- **The schoolhouse.** Perpetua Lisle, the schoolmistress, knows the old stories and can find a name in the old books. For 30 gold she gives a party with a mage a lesson, once before each fight, and every spell can then be cast one more time in that fight. She stands in the open door, and a click on the school starts the conversation.
-- **In the street.** Odile Marrick, the reeve, stands by the notice board. Edda Harrow, the gravedigger, stands in front of the churchyard, between the school and the chapel. The abbey is the large building on the hill behind it. A click on the notice board shows four notices, which change with the story and from visit to visit. People who walk by answer a click with a line.
-- **The abbey gate.** The arch at the right-hand end of the street, with "Abbey Gate" on its board. Its screen says what to do next, and the door or the large button leads down. Once a second level has been reached, "Where to start" lists every level reached so far. A level can be entered by the stairs, or at its lantern if that is lit.
+</div>
 
-Joss, Bastien, Pell and Brother Anselm can be spoken to inside, and Odile Marrick and Edda Harrow in the street. Each conversation shows the place where it is held. A sign with an exclamation mark over a house or a person means that somebody there has something new to say. In the street, F goes where the arrow points, and Esc ends a conversation.
+---
 
-What the party comes across below offers choices, and some of them can go well or badly. Those are checks of an ability, such as "Charisma check", which is named on the choice. Whoever in the party has the best score makes the check, or the best of the class that the choice needs, and their face stands beside it. A twenty-sided die is rolled, and only then is it told which number was needed. Every two points of the score above 10 make that number one lower, and every two below make it one higher. A 1 always fails. A natural 20 always brings a bonus: 100 experience for everybody, and Bless in the next fight, or a healing potion if the party has that already. A click or a key passes over the roll. "Dice for choices" on the title screen turns it off, and the result is then shown at once.
+## The Story
 
-**Walk the halls.** There are six levels: two in the Undercroft, two in the Ossuary and two in the Foundry. A level is made when it is first entered. It stays the same for that game, and a new game has a different one.
+For three hundred years, the eight bells of the abbey told the town of Vessen when to get up, when to pray and when to go to bed. Now a ninth one is ringing, somewhere underneath, and the graves are opening. The town has sent for help. You are the help.
 
-**Rest.** Every spell and every prayer, with Lay on Hands, "Miracle" and "Pillar of Light", can be used only so often before the party has to rest. The same goes for arrows, bolts, stones, darts, knives and javelins. A night at the inn, or a camp in the halls, brings all of them back. "Fewer spells", "Fewer prayers" or, for example, "Low on arrows" at the lower right says that something is missing, and the page about a person says how much is left. Healing potions and Cure Wounds can also be used in the halls: the buttons "Potion" (P) and "Cure Wounds" (H) at the upper left appear when somebody is hurt, and help whoever has lost the most hit points. Mages and clerics choose after every rest, and before their first step into the abbey. The choice is divided into pages, which the arrow keys turn as well. A click on a spell or prayer takes it, and another click takes it again, which adds its normal number of casts. "-" puts one back. "Done" ends the rest, also with fewer than there is room for.
+## What You Do
 
-- **Spells.** There are 18, on the pages "Harm", "Hinder" and "Protect". Twelve are open from the first level. Acid Arrow, Invisibility and Slow open at level 3, Ice Storm and Stoneskin at level 5, and Cone of Cold at level 7. A spell that is not open yet can be read and shows its level.
-- **Cantrips.** A mage has one ready, and it never runs out. Firefinger burns, Spark reaches farthest and hits most often, Chill slows, and Colored Lights spoil the aim of an enemy.
-- **Prayers.** A cleric has room for three of ten, and Turn Undead besides. Without a choice they are Cure Wounds twice and Bless. Protection from Evil and Command are open from the first level, Hold Person, Spiritual Hammer and Aid from level 3, Cure Serious Wounds and Prayer from level 5, and Flame Strike from level 7. Paladins do not choose.
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/town.png" alt="The street of Vessen, with the forge, the inn, the shop, the school, the chapel and the abbey gate"><br>
+<b>Gather a party in Vessen</b><br>
+Hire up to three companions at the inn, improve your weapons at the forge, and hear what the townspeople know.
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/halls.png" alt="A torchlit hall under the abbey, seen in first person"><br>
+<b>Walk the halls by torchlight</b><br>
+Six levels in first person, with traps, locked chests, hidden doors and notes from people who did not get out.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/fight.png" alt="A turn-based fight in a crypt, with pillars, barrels and a bell"><br>
+<b>Fight turn by turn</b><br>
+Take cover behind tombs, kick oil barrels, set webs alight, and break the bell's seal before more of the dead rise.
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/conversation.png" alt="A conversation with Joss Tully, the innkeeper"><br>
+<b>Talk your way through</b><br>
+Your choices are decided by a roll of the dice, and they shape which of the four endings you see.
+</td>
+</tr>
+</table>
 
-| | |
+## Highlights
+
+- **A new dungeon in every game.** The levels are made fresh each time.
+- **Six races, six classes, and eight pairs of classes** for characters who want to be two things at once.
+- **Classic tabletop rules**, with the dice rolling where you can see them.
+- **18 spells, 4 cantrips and 10 prayers** to choose from, and a tree of seven talents for every class.
+- **33 weapons**, each with its own reach, damage and character.
+- **Companions with stories of their own**, which are found on the levels below and can end in two ways.
+- **Something carries over.** A finished game leaves a find behind for the next one.
+- **Mouse, keyboard or touch.** It plays on a phone held sideways, too.
+
+## Quick Start
+
+### In the browser
+
+Open **[weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-Bell/)** and choose "New game". Nothing is installed. It is always the latest release.
+
+### On Windows, without internet
+
+1. Download the ZIP from the [latest release](https://github.com/WeirDave/The-Ninth-Bell/releases/latest).
+2. Extract it to any folder.
+3. Double-click **Play The Ninth Bell.bat**. The game opens full screen in its own window.
+
+### On any other computer
+
+Download and extract the same ZIP, then open **The Ninth Bell.html** in a browser.
+
+> **Saved games stay where they were made.** The web page, the Windows start file and an opened HTML file each keep their own. The game saves by itself after every action.
+
+New to games like this? The **[Getting Started guide](docs/getting-started.md)** goes from the title screen to the first won fight.
+
+## Controls
+
+| In the halls | | In a fight | |
+|---|---|---|---|
+| `W` `A` `S` `D`, arrows, or click | Walk and turn | Click | Move, or attack |
+| `F` | Use what is in front | `1` to `9` | Choose an action |
+| `Space` | Jump | `G` | Defend |
+| `Tab` | Map | `Space` | End the turn |
+| `J` | Journal | `Esc` | Go back |
+
+Every key is listed in the [User Manual](docs/user-manual.md#keys-and-controls).
+
+## Documentation
+
+| Document | What is in it |
 |---|---|
-| W, S or up and down | Walk |
-| A, D or left and right | Turn |
-| Q and E | Step aside |
-| Shift | Run |
-| F or Enter | Use what is in front, put a note away, go on in a conversation, disarm a trap, try a lock |
-| L | Leave one try at a lock to the thief |
-| Space | Jump, also over the wire of a trap |
-| R | Set up camp, with camping gear |
-| J, or a click on "Journal" | Open the journal, also in Vessen |
-| T, or a click on "Talk to" and the name | Hear somebody of the party who has something to say, also in Vessen |
-| J, F, Esc, or a click on the cross | Close the journal |
-| Tab, or a click on the small map | Open the map, which keeps everything found so far |
-| Tab, Esc, or a click anywhere on the map | Close the map |
-| Dragging | Look round |
-| Clicking | Walk there, and jump any wire on the way that a thief has found |
+| **[Getting Started](docs/getting-started.md)** | Your first hour: a character, a party and the first fight |
+| **[User Manual](docs/user-manual.md)** | Everything the game can do, with tables of classes, weapons, spells and talents |
+| **[The 3D Version](docs/3d-version.md)** | How to play the older 3D version, which is still included |
+| **[Development](docs/development.md)** | How to build and test the game, and what each source file does |
+| **[Releases](https://github.com/WeirDave/The-Ninth-Bell/releases)** | What changed in each version |
 
-**The people you hire.** Everybody who is hired has a story, and there are two for each class. After some fights together, one after the other asks for a word: "Talk to" and the name is at the upper left in the halls, and in Vessen there is a sign over whoever it is. What the story is about then lies on one of the next levels, in the halls or behind the guards of a room, and the journal says on which. It can end in two ways. Afterwards that person can raise an ability score, and is remembered when the game is over.
+## The 3D Version
 
-**Earlier games.** Every game that comes to an end is written down, and the button "Earlier games" on the title shows them: which of the four endings have been seen, how many stories of companions have been heard to the end, and who was in each party. At the end of a game the hero chooses one find to leave behind. In the next game Joss Tully has it at the inn, in a parcel. He hands it over once the party has been down to level 1, or to level 2 or 3 for a find of +2 or +3. If a game is over because everybody fell, the pack of that party lies on the level where it happened, in the next games, until somebody takes what is in it. "Finds from earlier games" in the settings, "Can turn up" at first, can be put on "Never". Deleting the saved game does not touch the list.
+Up to version 1.5.0 the game was an isometric 3D campaign. It is still included, still works, and still loads its old saves. Double-click **Play The Ninth Bell 3D.bat**, or [play it in the browser](https://weirdave.github.io/The-Ninth-Bell/3d/). See [The 3D Version](docs/3d-version.md).
 
-**The journal.** "Journal" at the upper right in Vessen, and below the small map in the halls, opens a book with everything the party has come across. The J key does the same. The tab "Quests" says what to do next, then lists what the party has taken on, with what is known and where to go, and what was left for later in the halls. Whatever is finished is struck through. "What we have done" goes through Vessen and every level. "Notes we found" holds every note that has been read, so that it can be read again. A click on a page or the arrow keys turn it, and Tab or the keys 1 to 3 lead to its three parts. A saved game from an earlier version has a journal too.
+## Privacy
 
-**Lanterns.** Every level has one old bronze lantern, which is dark when the party finds it. Pell knows how they are lit. He can be asked once the party has looked at one (F), and he does not tell just anybody: it takes a Charisma check, or a thief with a Dexterity check. If it fails, he can be asked again after another room has been won. After that, F lights a lantern for the rest of the game. F in front of a lit one offers "Go to Vessen", which leads to the door of the inn, and the abbey gate then has the button "To the lantern on level 1", and so on. Without the secret the way home is on foot.
+There is no account, no telemetry and no server. The downloaded game never uses the internet, and saved games stay on your own device.
 
-**Camping gear.** Pell sells it for 75 gold, and for 20 more with each level that has been reached. "Set up camp" at the upper left in the halls, or the R key, uses one set for a rest on the spot. It asks first. A camp heals everybody and brings back every spell, prayer and arrow.
+## Help and Support
 
-**Traps and locks.** Traps in the halls are thin wires just above the floor. Anybody can see one from close by, faintly, and jump over it. A thief in the party, also as one of two classes, looks for them while everybody walks, with a chance that grows with every level. A thief has three rolls for each trap, and three more after gaining a level. When one is found, the party stops and a screen opens. There are four kinds of trap: darts, a blade, falling stones and hooks. The screen says which one it is. "Disarm it" is a roll of the twenty-sided die: it pays a little gold, or the trap goes off. The same screen shows a trap that goes off because somebody walked into its wire. "Leave it" goes back to the halls, where the wire now shines from far away and is marked on the map. F in front of it opens the screen again.
-
-**Hidden doors.** A thief finds these in the same way, and with the same three rolls. Nearly every level has one or two. Until one is found it looks like the rest of the wall, and is not on the map. Some are locked, with the same lock as a chest, and "Look at the lock" (F) opens it. Breaking such a door in always works, but costs hit points. Behind each lies a small room with a locked chest, which holds gold, a healing potion and sometimes something to wear or carry. Nothing there is needed to finish the game, and a party without a thief never sees these doors. In a saved game they appear only on levels that had not been entered before.
-
-The chest in a vault is locked, and can be opened once its guards have fallen. The lock has three tumblers in the Undercroft, four in the Ossuary and five in the Foundry, and each hides a number from 1 to 6. The arrow keys, the number keys or the arrows on the screen set the numbers, and "Try these numbers" tries them. After each try the thief may feel, for each tumbler, whether its number is right. How often is shown on the screen, and grows with every level. The list of tries also counts how many numbers of each were right, so the rest can be worked out. "Let … try" (L), with the name of the thief, leaves one try to the thief, who goes by what was felt and does not count. After nine tries the lock jams. A tune of its own plays until the lock is open or broken. Some locks hold a needle, which strikes when the lock jams or is broken. "Break it open" (X) always works and needs no thief. While the lock can still be picked, it asks once more: "Yes, break it" (X). Half of the gold and every potion inside is then lost. Anything to wear or carry is never lost.
-
-**See who everybody is.** The row at the bottom shows the name and the class of everybody in the party. Pointing at a portrait adds their people and what they are good at. A click on it, or the C key, opens a page about that person: what their class does, their scores, and what every number means when it is pointed at. The person stands in the middle, with a place for everything round them: head, body, hands, legs and feet on the left, and weapon, off hand, two rings and neck on the right. A weapon for both hands leaves no hand for a shield. Everything that is worn or held can be seen on the person as well, here, in a fight and in Vessen: only rings are too small. The work of the smith shows as a brighter edge on the weapon and brighter rims on the armour, and grows with every step up to +3. The colour behind a thing shows how good it is, and its number stands on it: blue for +1, purple for +2, orange for +3 and more, and green for a find without a number. A green number on a place counts what is in the bag that this person could wear there. A click on a place lists what can go there, from the bag or from somebody else in the party, with what each thing does. A click in that list puts a thing on, or takes off what is worn. Whoever is given a find puts it on at once. The arrow keys turn to the next person, and "Back" or Esc closes the page. In a fight, a click on the portrait of whoever is chosen already opens the same page, but nothing can be exchanged then. At the inn, a click on a portrait shows that person there, and the C key opens the page.
-
-**Closed doors.** The door of a room with enemies stays shut, and the party stops in front of it. The screen "At the door" lists what can be tried before anybody has seen the inside. "Open the door" (F or Enter) returns to the hall and opens it, so that the party can look in. "Step back" (Esc) leaves it closed. An opened door falls shut again when the party walks away. Doors of empty rooms, and of rooms that have been won, open by themselves.
-
-**Fight.** Walking into an occupied room opens a screen that shows who is there. A mage has four spells ready, or two if they have another class as well, and a cleric has three prayers. The screen shows which. Spells and prayers that have been used stay used up in the next fight, and the screen says which. "Step back" returns to the hall. The fight takes place in the same room that was seen from the door. Everything that is shot or thrown is counted, and its button shows how much is left. Half of what was used is found again after a won fight. Somebody with nothing left fights with the weapon at their side. In most rooms the bell must be struck three times to break its seal, and more of the dead rise around it until then. Whoever is still standing after that has to fall as well. In others, everybody has to fall. When a boss falls, his bell goes silent and nobody else rises, but whoever is still standing has to fall as well. Afterwards the party heals a little, and a screen tells how many enemies fell, how much gold they carried and where something else was found. Usually one of two or three finds can be taken. Now and then the party keeps all of them, with "Take it all". Each card says whether it is a weapon, armour or another item, and who it is for.
-
-**Skills at the door.** The screen "At the door" shows what the party can try before the door is opened. Each is one roll of a twenty-sided die with an ability score. Everybody in the party can try one thing at each door, so four people have four attempts, and everything that works counts in the same fight. Only one person can talk to the enemies in each room. The list does not tell what waits inside, and only "listens at the door" finds out. Everybody can listen once, apart from the one attempt: a success names everybody behind the door, for as long as the party stands there or comes back. Talking never works on the guards of a vault, on a boss or on enemies that understand no words, and a prayer needs undead. An attempt that cannot work is known only once it has been made, and uses up that person's turn at the door without a roll. When nobody has an attempt left, the door opens by itself. A rest is never needed to use a skill again.
-
-| Who | What | If it works |
-|---|---|---|
-| Anybody (the highest Charisma among those who have not tried anything yet) | Talks to them | No fight, with full experience and no gold. If it fails, the fight is harder. Not possible in vaults, against a boss or with enemies that do not understand words. |
-| Anybody (a thief first, and then the highest Wisdom) | Listens at the door | The party knows who is inside. A thief has a far better chance than anybody else. It surprises nobody, and is free: everybody can listen once and still try something else. |
-| Fighter | Breaks the door in (Strength) | The party moves first, and the four closest enemies are knocked down. If it fails, the enemies move first |
-| Paladin | Says the oath aloud (Charisma) | The four weakest enemies flee for two rounds |
-| Ranger | Lays snares (Wisdom) | Four enemies are caught where they stand |
-| Cleric | Prays for the dead (Wisdom) | One in four of the undead lies down for good, and at least one |
-| Mage | Reads the marks on the door (Intelligence) | Enemies are hit 10% more often, and resist spells 10% less |
-| Thief | Opens the door without a sound (Dexterity) | The party moves first and is unseen. If it fails, the enemies move first |
-
-When everybody falls, the same fight can be tried again, or the party can be carried home. That costs half of the gold. Everybody is healed, and the enemies in that room stay wounded.
-
-**Who moves first.** Each side rolls a six-sided die at the start of a fight, and the higher number moves first. The quickest of the party adds what Dexterity gives, and a tie goes to the party. Nobody rolls after the door has been broken in or opened without a sound, because the enemies are taken by surprise and the party moves first. If that attempt fails, the enemies have heard it and move first. The result of the dice stays on the screen until "Go on" is pressed (F, Enter or Space).
-
-**Attacks.** Every attack rolls a twenty-sided die, which can be seen over whoever attacks, with the number that was needed beside it. A natural 20 does double damage, for the party and for the enemies. "Dice in fights" on the title screen turns the picture of the dice off, and changes nothing about the rules.
-
-**Saving throws.** Whoever is caught in a spell, an explosion or a paralysing claw rolls a twenty-sided die to escape the worst of it. There are five kinds, and each class is better at some than at others: paralysis, wands, turning to stone, blasts and spells. The later spells and the prayers ask for a die as well. Pointing at "Saves" on the page about a person tells the chance of each.
-
-**Nerve.** When half of the enemies in a crypt have fallen, two six-sided dice are rolled for the rest. Each kind of enemy has a nerve from 5 to 10, which is shown beside the dice, and runs if the dice show more than that. The living, and a few of the dead, may lose their nerve: they run for a door and do not fight on, except when they cannot get out. The mindless dead never run, and somebody charmed does not either. Whoever ran away counts as beaten.
-
-Everybody can move and take one action each turn. The first button, "Move" with the footprints, or the W key, puts a chosen action away and shows in blue where the character can walk. An action that needs no target, such as Challenge, happens with one click on its button, or when its key is pressed twice. The game goes from one character to the next as each of them acts. Only whoever has the turn stands in a circle: gold for the character who is chosen, red for the enemy that moves. "End turn", or Space, ends the turn of one character who has nothing more to do. When nobody is left, the button becomes "End round", and the enemies move only after it is pressed. Until then, everybody can be chosen again and use whatever steps or action they have left. The arrow keys, Tab, the arrows beside the name at the lower left, or a click on a portrait choose somebody else first. With the setting "End of the round" on "By itself", the enemies move without "End round". Pillars, tombs and barrels give cover from arrows, striking from the far side is easier, and fire spreads and burns friends as well as enemies. Whoever has nothing better to do with their action can defend themselves, with "Defend" or the G key, also after moving: enemies hit them 20% less often until their next turn. Barrels hold oil. Anybody can kick one as their action, with a click on it: it rolls away from whoever kicks it, hurts the first person it meets, bursts, and leaves oil that people slip on and that burns. Fire makes it explode. Pointing at a barrel shows where it would go. Pointing at a target shows the chance to hit and who would be caught before anything is decided. The number keys choose an action, and after 9 come 0, -, =, Q and E. Somebody of two classes has the actions of the first in the upper row, and those of the second in the lower. M switches the sound and the music, and Esc goes back.
-
-**Learn.** Everybody starts with one talent point. Won fights give experience, and every level up to 8 gives another point. A new level has a screen of its own, which rolls the hit die and lists what was gained: hit points, THAC0, saves, and the points to spend. Its button "Choose now" leads to the choices, and "Later" leaves them for another time.
-
-"Talents" at the bottom of the screen, or the T key, opens a page about one person at a time, with a tree of seven talents. The names across the top, or Tab, turn to somebody else. A click on a talent describes it on the right, and a second click, the button there, or F learns it. Somebody who has not learned any yet is shown only the first two, with their descriptions, and the rest of the tree after that. A talent needs one of those above it that lead to it. The bottom row costs two points, and each person can learn only one of the two there. Somebody of two classes has both trees and one set of points for them, and the name of each class above the tree shows its talents. Whatever has been learned can be taken back until the next fight is won.
-
-**Raise an ability score.** Levels 4 and 8 also give one ability point each. "Ability scores", beside "Talents" on the same page, lists the six scores with what each does now and what the next step would bring. A point raises one of them by 1, up to 18. It can be taken back until the next fight is won. In games from before version 3.42.0, everybody gets the points of the levels they have already reached.
-
-**On a phone or a tablet.** The game is played with the phone held sideways. A tap counts when the finger is lifted, and one that only just misses a button still counts. In a fight, the first tap on a square or an enemy shows what would happen, and the second one does it. "Zoom", at the upper left of a fight, or two fingers moved apart, make the room larger. One finger then drags it, and it follows whoever has the turn. Two fingers also enlarge every other screen except the halls. In the halls, the arrows at the lower left walk and turn, the button at the lower right jumps, and a finger anywhere else looks round, all at the same time if need be. "Full screen" under "Settings" ("On" by default) fills the screen when a game is begun or continued, in browsers that can do it. It is shown only on a screen that is touched.
-
-The game is saved after every action, including in the middle of a fight. There is one saved game at a time. A run saved in version 2.0.0 or 2.1.0 can be finished with "A run from an earlier version" under "Settings" on the title screen.
-
-"Settings" on the title screen has eleven settings: "When everybody falls" ("Try again, or go home" by default, or "The game is over"), "Enemies" ("Ordinary" by default, or "Stronger", with more hit points and better aim the deeper the party goes), "Speed of the fights" ("Normal" by default), "End of the round" ("Waits for "End round"" by default, or "By itself"), "Words in conversations" ("All at once" by default, or "At the pace of speech"), "Dice for choices" and "Dice in fights" (both "Visible dice roll" by default, or "Only the result"), "Sound" ("On" by default), "Music" ("Quiet" by default, or "Medium", "Loud" or "Off"), "Mist in the halls" ("Light" by default, or "Heavy" or "Off"), and "Finds from earlier games" ("Can turn up" by default, or "Never"), which counts from the next new game. "Sound" on "Off" silences the music too. The mist is only for looks and changes no rule. It is thickest near the floor and drifts in wisps up to the ceiling. It is cold and wet in the Undercroft, pale dust in the Ossuary, smoke and steam in the Foundry, and violet on the last level, where it creeps toward the bell. It stays thin around wires that have been found, notes, chests, lanterns, stairs and doors. "Off" also takes away the water on the floors. A computer that is too slow for it leaves it out by itself. "Delete saved game", a button at the lower left of the same screen, is there when there is a saved game. It shows who is in it and asks "Delete the saved game?", and only "Yes, delete it" deletes it. "Done" or Esc leads back to the title. The version of the game is at the lower right.
-
-## The 3D version
-
-Double-click `Play The Ninth Bell 3D.bat`. It is a single-player campaign with turn-based or free-flowing fights and an isometric 3D view. Games saved with version 1.5.0 or earlier continue here. Both launchers keep their saves in `%LOCALAPPDATA%\TheNinthBell`.
-
-"Graphics" under "Settings" offers High and Ultra. The default is Ultra, which draws at a higher resolution than the screen and uses sharper shadows. High matches the resolution of the screen and runs faster.
-
-Fights can be played in two ways. The choice is made with "Fights" when a new game begins, and can be changed under "Settings" whenever no fight is going on. Turn-based is the default, and games saved before the choice existed load as turn-based.
-
-- **Turn-based.** Everybody rolls a ten-sided die for initiative at the start of each round, and the lowest total goes first. A turn is one move and one action, and one potion can be drunk as well. The outline on the floor shows how far a character can go. "Defend" (F) uses the action and ends the turn, and improves armour class by 4 until that character's next turn. Space ends the turn, and "Decide for me" lets the character choose.
-- **Free-flowing.** The fight runs without stopping. One character is commanded directly, and the others follow the rules in the row above the bar: "Attacks", "Position", "Spells" and "Potions". Space pauses the game, and orders can then be given one by one. Hold Shift to add another order after the first. "Settings" has four optional pauses, for when enemies attack, someone is badly hurt, someone is waiting for an order, or an enemy prepares a dangerous attack. All four are off by default.
-
-Press F1, F2 or F3, or click a portrait, to choose who to command. After a fight, press E to pick up everything nearby. Mages have two cantrips that never run out. The bar at the bottom of the screen holds the skills and spells of whoever is being commanded. A thief has "Hide in Shadows", "Move Silently", "Open Locks" and "Find and Remove Traps", and a ranger has "Track". Anything taken off the bar can be put back in "Spells and skills".
-
-The Undercroft and the Ossuary each contain three hand-made encounters, and the mines and the Foundry contain two each. Some choices need an ability check; the number needed on a d20 is shown beside the choice, and the most able member of the party makes the roll. Outcomes are listed in the Journal under "What you have done". In games saved before these encounters were added, they appear only on levels that have not been visited yet.
-
-Each level from the Undercroft to the Foundry holds one to three enemies with names of their own. Each has one or two marks that change how it fights, listed on its card when it is pointed at. It leaves a magical item and a splinter of bell iron. Bastien Orr, the smith in Vessen, improves worn weapons, armour and shields up to +4 for gold and splinters: click something that is being worn in his shop. Odile Marrick, the reeve, pays a bounty for each one, and names those that were missed on levels already visited. Barrels with red hoops hold lamp oil and can be set alight by clicking them. Levels that a saved game has already visited have neither.
-
-What the party does for the town, and to it, changes its standing in Vessen, which runs from 1 to 20 and begins at 10. Each point above 10 takes 1.5% off every price, and each point below adds as much. "My name in Vessen" in the Journal lists what counts. A magical item is identified as it is picked up if somebody in the party has enough lore, a score shown in the inventory that grows with each level, fastest for mages and thieves.
-
-The first arrival in Vessen opens with a view of the whole town. Any key or click skips it. The town itself is laid out and modelled in `src/town.js`.
-
-The Undercroft is furnished and modelled in `src/crypt.js`: burial walls, shelves of urns, and rooms that each had a use. In a saved game that has already visited the Undercroft, the walls, stone and light are the new ones, but the rooms keep the layout they had.
-
-The Ossuary is furnished and modelled in `src/ossuary.js`, with the same tools: bone walls, pillars and chandeliers, and rooms where the monks cleaned, sorted, recorded and prayed over the dead. The same rule holds for a saved game that has already visited it.
-
-The mines, the Foundry and the bell are furnished in `src/mine.js` and `src/forge.js`. A level that a saved game has already visited keeps its layout.
-
-The floor turns red where a dangerous attack is about to land. Characters choose a talent at levels 3, 5, 7 and 9, with the "Choose a talent" button beside the portrait. Resting in a dungeon makes a camp, where companions tell their stories, and what is said there changes the ending. "Settings" also has "Text size" (Normal by default), "Dungeon mist" (Off, Light or Heavy; Light by default), "Camera shake" (On by default), and "Floor squares" (Clear by default, or Faint or Off), which draws the edges of the squares on dungeon floors. The mist is only for looks and changes no rule.
-
-A marked trap is safe to step on, and its outline shows through walls. Everybody walks round it, unless the way round is more than about twelve squares longer.
-
-When a character notices something, a mark appears over their head and a notice appears near the middle of the screen. Click the notice to dismiss it. Hold Space and drag with the left mouse button to move the view. A tap of Space still ends the turn, or pauses. The log at the lower left shows the latest messages. Turn the mouse wheel over it to look back.
-
-## Changing the game
-
-With Node installed: `npm install`, then `npm run build` writes both `The Ninth Bell.html` and `The Ninth Bell 3D.html`, `npm run serve` starts a development server with the 3D version at `/3d`, and `npm test` checks both.
-
-The game is in `pixel/`. These files hold the rules and draw nothing:
-
-- `rules.js`: a fight, the actions and the finds. `foes.js`: the enemies and who waits together. `weapons.js`: the ordinary and the rarer weapons, who can use them and what each class does with them. `talents.js`: the talent trees. `magic.js`: the later spells, the cantrips and the prayers, with the pages they are chosen from. `approach.js`: what can be tried at the door of a room, and what it does to the fight.
-- `party.js`: races, classes, dice, levels and people for hire. `classes.js`: which two classes can go together. `market.js`: what can be done in Vessen.
-- `dungeon.js`: makes the levels and rooms. `story.js`: every conversation, event, note and ending. `tales.js`: the stories of the people for hire. `past.js`: what lasts between games, and `shelf.js`: the screen that shows it.
-- `saga.js`: the saved game, and what each step does to it. `thief.js`: finding things, traps and locks as steps of it. `skills.js`: the attempt at a door as steps of it. `locks.js`: the numbers of a lock, and a thief's chances. `traps.js`: the four kinds of trap. `run.js`: the runs of versions 2.0.0 and 2.1.0, so that they can be finished.
-
-These draw: `view.js` the fight, with input and saving, `ground.js` where its squares lie on the screen and which of them can be seen, `walk.js` the halls in first person, `mist.js` the mist, smoke and water in them, `chest.js` the shape of a chest and how it opens, `map.js` the large map, `journal.js` the journal and what is written in it, `omens.js` what stands for each event in the halls, `town.js` and `talk.js` the town and conversations, `notices.js` the words on the notice board and of people who walk by, `character.js` the page about one person and what they wear, `opening.js` the story before the game, `create.js` the new character, `campaign.js` the screens between them, `found.js` the screens for a find and for a lock, `sprung.js` the traps going off, and `screens.js` the title and the older runs. They share the tools in `draw.js`, what fingers need in `touch.js`, the sounds in `sound.js`, with the doors in `creak.js` and the tunes in `music.js`, and the colours in `art.js` and `art-people.js`. `icons.js` paints the pictures on buttons, on the large map and in lists, and `shade.js` lights the pictures that are kept as letters. The canvas is 960 by 540 dots, and everything is placed in steps of 480 by 270, so half a step is the finest detail. `model.js` holds the tools that figures are painted with, `figures.js` paints the party and the people for hire, `arms.js` what they hold, `worn.js` what the finds and the smith's work look like on them, `townsfolk.js` the people of Vessen, `monsters.js` the enemies, and `room.js` the room of a fight. `faces.js` paints the large faces in conversations, and `scenes.js` the pictures of what the party comes across. `growth.js` draws a new level, and the page with the talents and ability scores. `die.js` draws every die.
-
-The 3D version is in `src/`. Its encounters are written in `src/scenes.js` and `src/deep.js`. Turn-based fights are in `src/turns.js`. Boss fights and enemy tactics are in `src/tactics.js`, named enemies, lamp oil and the smith's improvements in `src/champions.js`, the standing in Vessen and the bounties in `src/renown.js`, lore in `src/learned.js`, the short greetings and the questions already asked in `src/speech.js`, talents in `src/talents.js`, camps and the epilogue in `src/camp.js`, the look of spells in `src/magic.js`, and the mist, dust and heat of each level in `src/mist.js`. People, armour and clothes are modelled in `src/figure.js` and `src/face.js`, monsters in `src/beast.js`, and the way they stand and strike is in `src/stance.js`. `src/builder.js` holds the tools that every model and piece of scenery is made with.
-
-`node build/quests.mjs page.html` writes every conversation of the pixel game to one page, each text with exactly the answers that can stand under it. It gives the whole story away.
-
-`npm run build` also writes `THIRD-PARTY-NOTICES.txt` from the licenses of the installed packages, and puts the same text at the end of the 3D version.
-
-`npm run site` writes the web page to `site/` from the two built files: the game at the address itself and the 3D version under `3d/`. In that copy the title screen has "3D version" in place of "Quit", because a web page cannot close its own tab. The `Release` workflow publishes the page at <https://weirdave.github.io/The-Ninth-Bell/> with every release.
+- Start with the [User Manual](docs/user-manual.md), and its section on [problems and solutions](docs/user-manual.md#problems-and-solutions).
+- Found something broken? [Open an issue](https://github.com/WeirDave/The-Ninth-Bell/issues) with the version number, which is at the lower right of the "Settings" screen.
+- For a security problem, see the [Security Policy](SECURITY.md).
 
 ## License
 
-The game is released under the MIT License; see `LICENSE`. The 3D version includes three.js and five fonts, which keep their own licenses; see `THIRD-PARTY-NOTICES.txt`.
+Released under the [MIT License](LICENSE). © R David Paine III.
+
+The 3D version includes three.js and five fonts, which keep their own licenses. See [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
 This is an independent project. It is not affiliated with, or endorsed by, the publisher of any tabletop game.
+
+---
+
+<div align="center">
+
+**The bell is still ringing. [Go and stop it.](https://weirdave.github.io/The-Ninth-Bell/)**
+
+Made by [WeirDave](https://github.com/WeirDave).
+
+</div>
