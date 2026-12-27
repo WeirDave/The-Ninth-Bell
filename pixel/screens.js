@@ -1,6 +1,7 @@
 // Every screen but the fight: the title, the map and its stops, rewards, and the end of a run.
 import { ABIL, explain, castsOf, opensAt, FIRST_BOOK, GEAR, FOES, foeHp, sortOf } from './rules.js';
 import * as Run from './run.js';
+import { canUndo } from './saga.js';
 import { TREE, TALENTS, CLASS, named, whose, cost, before } from './talents.js';
 import { g, W, H, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, panel, sprite, icon, enlarged, headOf, palOf, worn, ui, inBox, button, wideButton, big, card, tray, wash, touch, short } from './draw.js';
 import { SFX, sound, LOUD } from './sound.js';
@@ -47,7 +48,8 @@ export function drawTitle(G) {
   if (shelf()) { drawShelf(G); return; }
   if (news()) { drawUpdate(); return; }
   if (setting) { if (asking && !(asking === 'run' ? G.R : G.S)) asking = null; /* another window has deleted it */ if (backup()) drawBackup(G); else if (asking) drawDelete(G); else drawSettings(G); return; }
-  const S = G.S, live = S && S.stage !== 'done';
+  // A game that is over can still be gone back to, as long as its last page leads anywhere.
+  const S = G.S, live = S && S.stage !== 'done', over = !!S && canUndo(S);
   rect(0, 0, W, 16, '#0e0c26'); g.save(); g.translate(0, 14); drawView(); g.restore(); rect(0, 0, W, 60, '#0a0818', .3);
   for (const [d, c] of [[2, '#0a0814'], [0, '#ffd860']]) big(W / 2 + d, 6 + d, 'The Ninth Bell', c, 4); mid(W / 2, 46, 'Something is ringing under the abbey, and the dead are walking home.', CR);
   // On a phone the game fills the screen by itself when it is begun.
@@ -55,10 +57,11 @@ export function drawTitle(G) {
   const L = live ? S.party.map(m => m.id) : ['brannoc', 'corvin', 'isaude', 'wren'];
   L.forEach((k, i) => { const q = sprite(k, live ? palOf(k) : '', i > 1), m = W / 2 + [-30, 30, -90, 90][live ? i : [2, 0, 1, 3][i]]; rect(m - 13, MENU - 7, 26, 4, '#0a0814', .4); enlarged(q, m - q.width, MENU - 3 - q.height * 2 + (Math.floor(ui.now / 520 + i * 2) % 2 ? 1 : 0), 2); });
   rect(0, MENU, W, H - MENU, '#0d0a14'); rect(0, MENU, W, 1, '#a88654');
-  const other = beside(), quits = !other || onDisk(), book = !!G.book?.length, full = book && other && quits, wide = full ? 94 : book ? 96 : 108, set = full ? 62 : 78, first = full ? 70 : wide, sizes = [live && first, wide, set, book && 84, other && 74, quits && (full ? 44 : 60)].filter(Boolean);
+  const other = beside(), quits = !other || onDisk(), book = !!G.book?.length, full = book && other && quits, wide = full ? over ? 72 : 94 : book ? 96 : 108, set = full ? 62 : 78, first = full ? over ? 86 : 70 : wide, sizes = [(live || over) && first, wide, set, book && 84, other && 74, quits && (full ? 44 : 60)].filter(Boolean);
   const y = MENU + 15, on = live && sure && ui.now - sure < 4000; let x = (W - sizes.reduce((a, b) => a + b + 8, -8)) / 2;
   const next = (w, s, f) => { wideButton(x, y, w, s, f); x += w + 8; };
   if (live) next(first, 'Continue', () => { SFX.bell(); sure = 0; G.resume(); });
+  else if (over) next(first, 'The last page', () => { SFX.bell(); G.resume(); });
   next(wide, on ? 'Yes, start again' : 'New game', () => { if (live && !on) { sure = ui.now; SFX.no(); return; } sure = 0; SFX.bell(); G.create(); });
   next(set, 'Settings', () => { sure = 0; settings(true); });
   if (book) next(84, 'Earlier games', () => { sure = 0; shelf(true); });

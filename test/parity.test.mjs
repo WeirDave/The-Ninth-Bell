@@ -77,3 +77,8 @@ test('a game that an older version saved goes on, with the things it has found u
   const g = setup(); g.quest('main', 1); g.enter('l1'); g.enter('town'); g.levels.l1 = { seed: g.levels.l1.seed, props: {}, v: 6 }; g.enter('l1'); assert.ok(g.foes.some(f => f.unique === 'tam')); assert.ok(!g.npcs.some(n => n.npc.startsWith('x_')));
   g.addItem({ ...M.I.named('letter2'), name: "The Founder's Daybook", desc: 'old', look: 'book' }); delete g.flags.trips; delete g.flags.inn; clear(g); assert.ok(g.save('2')); assert.ok(g.load('2')); assert.equal(g.q('ysolde'), 2); assert.equal(g.pack.find(i => i.key === 'letter2').name, 'A Christening Spoon'); g.enter('town'); assert.equal(g.atInn().length, 6); talk(g, 'perpetua'); pick(g, /Ysolde Morrow/);
 });
+
+test('the oils cost half for a party that left half of its pay for seed, and the goal does not choose the ending', () => {
+  const g = setup(); g.join('brannoc'); g.die(g.party[1]); g.goldN = 200; assert.equal(g.oils(), 300); assert.ok(!g.raise()); g.set('kind', 1); assert.equal(g.oils(), 300, 'Odile has paid nothing yet'); g.note_('paid1'); assert.equal(g.oils(), 150); assert.ok(g.raise()); assert.equal(g.goldN, 50);
+  g.set('founderDead', 1); g.set('corvaneDead', 1); g.note_('paid2'); for (const known of [0, 1]) { if (known) g.set('name', 1); assert.doesNotMatch(SG.goalOf(g), /call|only leave/); }
+});

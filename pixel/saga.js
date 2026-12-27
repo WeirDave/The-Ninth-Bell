@@ -9,7 +9,7 @@ import { isA } from './classes.js';
 import { makeLevel, addLantern, addTale, houseBeds, place, doorIn, arrival } from './dungeon.js';
 import { makeLock } from './locks.js';
 import { TRAPS, trapKind, hurtBy } from './traps.js';
-import { LATE_FROM, CORES } from './late.js';
+import { LATE_FROM, CORES, CHIME, coresOf } from './late.js';
 import { rulesIn, ruled } from './extra-rules.js';
 import { prepare, surprised, warned, angry } from './approach.js';
 import { NOTES, LEVELS, ENDINGS, deal, bossAt, talkOf, arrive, endingOf } from './story.js';
@@ -230,8 +230,8 @@ export function learnt(S, xp) {
 
 // ---------- fights
 export const roomOf = S => S.levels[S.depth].rooms.find(r => r.id === S.enc?.room);
-/** Somebody who goes down alone meets half as many, but what the room is worth stays the same. */
-export function thin(S, id) { const r = S.levels[S.depth].rooms.find(q => q.id === id); if (S.party.length > 1 || r.worth || r.pack.length < 2) return; r.worth = packWorth(r); r.pack = r.pack.slice(0, Math.ceil(r.pack.length / 2)); }
+/** Somebody who goes down alone meets half as many, and a boss with only one beside him, but what the room is worth stays the same. */
+export function thin(S, id) { const r = S.levels[S.depth].rooms.find(q => q.id === id); if (S.party.length > 1 || r.worth || r.pack.length < 2) return; r.worth = packWorth(r); r.pack = r.pack.slice(0, r.kind === 'boss' ? 2 : Math.ceil(r.pack.length / 2)); }
 export function meetRoom(S, id, door) { thin(S, id); S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } }; S.stage = 'prep'; const b = roomOf(S).kind === 'boss' && bossAt(S.depth); if (b && !S.told.includes(b)) { S.told.push(b); return speak(S, b + ':before'); } return true; }
 /** Leaves without fighting, back where the party stood. */
 export function stepBack(S, at) { S.enc = null; S.stage = 'walk'; if (at) S.pos = at; return true; }
@@ -256,11 +256,11 @@ export function battle(S, begin = true) {
   const party = S.party.map(m => {
     const F = full(m); return {
       kind: m.id, name: m.name, cls: m.cls, lv: m.level, race: m.race, hp: Math.min(m.hp, F.max), max: F.max, ac: F.ac, thac0: F.thac0, sv: F.sv, mv: F.mv, hit: F.hit, plus: F.dmg, arc: F.arc, pow: F.pow,
-      pray: F.heal || 0, ...(m.core && { core: m.core }), kit: kitOf(m.cls, m.wep, m), cantrip: m.cantrip, prayers: prayersOf(m), arms: armsOf(m.cls, m.wep), spells: spellsOf(m), tal: m.talents, finds: m.finds, spent: { ...m.spent }, ...(stockOf(m) ? { shots: stockOf(m).left, quiver: stockOf(m).left } : {}),
+      pray: (F.heal || 0) + CHIME * coresOf(m).length, ...(m.core && { core: m.core }), ...(m.core2 && { core2: m.core2 }), kit: kitOf(m.cls, m.wep, m), cantrip: m.cantrip, prayers: prayersOf(m), arms: armsOf(m.cls, m.wep), spells: spellsOf(m), tal: m.talents, finds: m.finds, spent: { ...m.spent }, ...(stockOf(m) ? { shots: stockOf(m).left, quiver: stockOf(m).left } : {}),
     };
   });
   const F = new Fight({
-    seed: S.enc.seed, depth: hardness(S), fierce: S.tough === STRONGER, edge: edgeIn(S), pack: r.pack, goal: r.goal, room: { ...r.floor, ...placesIn(S, r, door) }, risen: RISEN[S.levels[S.depth].area], grow: growOf(S) * wornOf(r),
+    seed: S.enc.seed, depth: hardness(S), fierce: S.tough === STRONGER, edge: edgeIn(S), pack: r.pack, goal: r.goal, kit: r.kit, room: { ...r.floor, ...placesIn(S, r, door) }, risen: RISEN[S.levels[S.depth].area], grow: growOf(S) * wornOf(r),
     party, potions: S.potions, blessed: S.next.blessed, casts: S.next.casts || 0,
   });
   // Only for the picture: which stone, and where there are doorways.
@@ -413,7 +413,7 @@ export function load(text) {
     const S = JSON.parse(text); if (!S || S.v !== 3 || !S.party?.length || !S.levels) return null;
     for (const k in S.past || {}) if (S.past[k]?.k && !GEAR[S.past[k].k]) S.past[k].k = null; if (S.past?.gift && !S.past.gift.k) delete S.past.gift;
     S.next ||= {}; S.flags ||= {}; S.heard ||= {}; S.offers ||= []; S.told ||= []; for (const m of S.party) { m.finds = m.finds.filter(k => GEAR[k]); }
-    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { Object.assign(m, renew(m.talents, m.fresh)); if (m.tale && !TALES[m.tale.id]) delete m.tale; if (!S.trees) Object.assign(m, exchanged(m)); if (m.core && !CORES[m.core]) delete m.core; m.raise ??= raisesBy(m.level); m.raised ||= []; m.wep = weaponOf(m); if (!CANTRIPS.includes(m.cantrip)) delete m.cantrip; if (m.prayers) m.prayers = m.prayers.filter(k => PRAYERBOOK.includes(k)); /* before there was a choice, everybody had the same */ chooses(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
+    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { Object.assign(m, renew(m.talents, m.fresh)); if (m.tale && !TALES[m.tale.id]) delete m.tale; if (!S.trees) Object.assign(m, exchanged(m)); if (m.core && !CORES[m.core]) delete m.core; if (m.core2 && (!CORES[m.core2] || !m.core)) delete m.core2; m.raise ??= raisesBy(m.level); m.raised ||= []; m.wep = weaponOf(m); if (!CANTRIPS.includes(m.cantrip)) delete m.cantrip; if (m.prayers) m.prayers = m.prayers.filter(k => PRAYERBOOK.includes(k)); /* before there was a choice, everybody had the same */ chooses(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
     S.trees = 1; for (const u of S.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents;
     // Before version 3.11.0 boots and slippers could be worn together. The second pair goes into the bag.
     S.bag = (S.bag || []).filter(k => GEAR[k]); for (const m of S.party) for (const k of m.finds.filter((q, i, L) => L.slice(0, i).filter(z => placeOf(z) === placeOf(q)).length >= roomIn(placeOf(q)))) { m.finds.splice(m.finds.lastIndexOf(k), 1); S.bag.push(k); }

@@ -143,9 +143,10 @@ export function goalOf(g) {
     if (f.corvane && !f.paid2) return 'Tell Odile Marrick who is ringing the bell.';
     if (f.prior && !f.corvane && !f.paid1) return 'Tell Odile Marrick that Prior Aldous has fallen, and be paid.';
     if (f.shoe && !f.name && f.corvane) return 'Show the little shoe to Perpetua Lisle. She can find out whose it was.';
-    if (f.founder) return f.name ? 'Go back down to the ninth bell, and call Ysolde by her name.' : 'Find out the girl\'s name, or go back to the ninth bell and decide without it.';
+    if (f.founder) return f.name ? 'Go back down to the ninth bell, to the girl at the rope.' : 'Find out the girl\'s name, or go back to the ninth bell and decide without it.';
   }
-  if (f.founder) return f.name ? 'Go to the girl at the rope, and call her by her name.' : 'Go to the girl at the rope. She will only leave with somebody who knows her name.';
+  // What to do there is the last choice of the game, and the party has not made it yet.
+  if (f.founder) return at === 6 ? 'Go to the girl at the rope. What becomes of the bell is for the party to decide.' : f.name ? 'Go down to the ninth bell, to the girl at the rope.' : 'Find out the girl\'s name, then go to her at the rope beside the ninth bell.';
   if (f.corvane) return f.name ? 'Stop Halvard Morrow, below the Foundry, before he casts the tenth bell.' : 'Stop Halvard Morrow, below the Foundry, and look for the name of his daughter.';
   if (at === 5) return 'Find Abbot Corvane, and ask him why the ninth bell rings.';
   if (f.prior) return at === 4 ? 'Find the way down to the Foundry. Something very large lives in front of it.' : 'Go through the bronze door under the Ossuary, and down through the old mine to Abbot Corvane.';

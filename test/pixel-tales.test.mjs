@@ -17,7 +17,7 @@ const listen = (k, f) => { (on[k] ||= []).push(f); }, sheetOf = main => {
 const main = sheetOf(true); let next = null;
 Object.assign(globalThis, { document: { getElementById: () => main, createElement: () => sheetOf(false) }, matchMedia: () => ({ matches: false }), window: globalThis, innerWidth: 960, innerHeight: 540, devicePixelRatio: 1, addEventListener: listen, requestAnimationFrame: f => { next = f; },
   localStorage: { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; }, removeItem: k => { delete saved[k]; } }, ImageData: class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } } });
-{ const S = game(SEED, ['fighter', 'thief', 'mage']); Saga.descend(S, 1); S.told.push('level1'); S.says = ''; S.tally.fights = WAIT; saved['ninthbell.pixel.saga'] = JSON.stringify(S); }
+{ const S = game(SEED, ['fighter', 'thief', 'mage']); Saga.descend(S, 1); S.levels[1].things = S.levels[1].things.filter(t => !t.hidden && !t.behind); /* or the thief stops for a trap */ S.told.push('level1'); S.says = ''; S.tally.fights = WAIT; saved['ninthbell.pixel.saga'] = JSON.stringify(S); }
 const { questsOf } = await import('../pixel/journal.js'), { ui, tw } = await import('../pixel/draw.js'); await import('../pixel/view.js'); const B = globalThis.bell;
 let clock = 1e6; const frame = () => { clock += 40; next(clock); }, press = (key, code = key) => { for (const f of on.keydown) f({ key, code, preventDefault() {} }); };
 

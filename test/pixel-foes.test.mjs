@@ -1,7 +1,7 @@
 // Who waits below: the enemies, their pictures, and the packs they come in.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FOES, COST, ABOUT, BUDGET, THEMES, RISEN, areaOf, packFor, worth } from '../pixel/foes.js';
+import { FOES, COST, ABOUT, OTHER, bossPack, BUDGET, THEMES, RISEN, areaOf, packFor, worth } from '../pixel/foes.js';
 import { END_ROOMS } from '../pixel/endrooms.js';
 import { PAL, PAL_FOES, FONT, SHOT } from '../pixel/art.js';
 import { Fight, basicOf, rng } from '../pixel/rules.js';
@@ -35,10 +35,13 @@ test('every enemy has numbers that a fight can use, a cost and some advice', () 
   assert.equal(new Set(kinds.map(k => FOES[k].name)).size, kinds.length);
 });
 
+test('each leader has two groups that are worth the same, and marks of his own for each', () => {
+  for (const d of [2, 4, 6]) { const [a, b] = [0, 1].map(k => bossPack(d, k)); assert.equal(a[0], b[0]); assert.equal(worth(a), worth(b)); assert.notDeepEqual(a, b); assert.notEqual(OTHER[a[0]].doom, FOES[a[0]].doom); }
+});
 test('advice fits in two lines', () => {
-  for (const k of kinds) {
+  for (const k of [...kinds, ...Object.keys(OTHER)].map((q, i) => i < kinds.length ? q : '+' + q)) {
     const L = [''];
-    for (const w of ABOUT[k].split(' ')) { const l = L.at(-1) ? L.at(-1) + ' ' + w : w; if (width(l) > 416) L.push(w); else L[L.length - 1] = l; }
+    for (const w of (ABOUT[k] || OTHER[k.slice(1)].d).split(' ')) { const l = L.at(-1) ? L.at(-1) + ' ' + w : w; if (width(l) > 416) L.push(w); else L[L.length - 1] = l; }
     assert.ok(L.length <= 2, `${k}: ${L.join(' / ')}`);
   }
 });

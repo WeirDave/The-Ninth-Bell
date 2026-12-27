@@ -2,7 +2,7 @@
 import { GEAR, picOf } from './rules.js';
 import { ABILITIES, ABILITY_NAME, CLASSES, RACES, traitsOf, leaningOf } from './party.js';
 import { TALENTS } from './talents.js';
-import { CORES, CORE_COST } from './late.js';
+import { CORES, CORE_COST, CHIME, coresOf } from './late.js';
 import { full, handles, called, kindOf, wearyOf, shortOf, sleep, choose, mayChoose, tired, nightCost, litOn, numberOf, mayLearn } from './saga.js';
 import { person as picture } from './art-people.js';
 import { WEAPONS, weaponOf } from './weapons.js';
@@ -976,7 +976,7 @@ const INSIDE = {
     top(G, "Bastien's forge", free ? 'Improve something for gold, or exchange a weapon for nothing.' : `Improve something up to ${['three', 'four', 'five'][Shop.topOf(S) - 3]} times, or buy a rarer weapon.`);
     stand(folk('bastien'), 180, 95 + 5 - Math.floor(t / 500) % 2, 2);
     talkButton(G, 321, 76, 96, 'bastien', 'Talk to Bastien'); if (hasNews(S, 'bastien')) newsSign(180, 39);
-    if (Shop.hasBronze(S)) { wideButton(6, 76, 134, 'Work with bell bronze', () => { SFX.tick(); pouring = { id: (S.party.find(m => !Shop.isDead(m) && !m.core) || S.party[0]).id, k: 'ember' }; }, true, 18); ui.hot.at(-1).tipKey = { bronze: 1 }; } const w = 113, x0 = Math.round((W - S.party.length * w + 4) / 2);
+    if (Shop.hasBronze(S)) { wideButton(6, 76, 134, 'Work with bell bronze', () => { SFX.tick(); pouring = { id: (S.party.find(m => !Shop.isDead(m) && !m.core) || S.party.find(m => !Shop.isDead(m) && !m.core2) || S.party[0]).id, k: 'ember' }; }, true, 18); ui.hot.at(-1).tipKey = { bronze: 1 }; } const w = 113, x0 = Math.round((W - S.party.length * w + 4) / 2);
     S.party.forEach((m, i) => {
       const x = x0 + i * w; panel(x, 104, 109, 97, '#5c4a46'); bust(m, x + 5, 107, 16); text(x + 29, 110, short(m.name, 76), OR); text(x + 29, 119, briefly(className(m), 76), DIM);
     
@@ -1132,24 +1132,26 @@ function armoury(G, m) {
 }
 /** The bench beside the furnace, where bronze from the lower foundry goes into the weapon of one person. On the left whose, and on the right what it does. */
 function bronze(G) {
-  const S = G.S, m = Shop.member(S, pouring.id) || S.party[0], k = m.core || pouring.k, no = Shop.whyTemper(S, m), X = 170; g.drawImage(room('forge'), 0, 0); rect(0, 28, W, 200, '#0a080e', .45);
-  top(G, 'Bell bronze', 'Once for each person, whatever weapon they take up later.', 'To the forge', () => { SFX.tick(); pouring = null; });
+  const S = G.S, m = Shop.member(S, pouring.id) || S.party[0], own = coresOf(m), open = own.length > 1 ? [] : Object.keys(CORES).filter(c => !own.includes(c)), k = open.includes(pouring.k) ? pouring.k : open[0], no = Shop.whyTemper(S, m), X = 170; if (k) pouring.k = k; /* the key buys what is shown */ g.drawImage(room('forge'), 0, 0); rect(0, 28, W, 200, '#0a080e', .45);
+  top(G, 'Bell bronze', `Spells carry it as well. Prayers heal ${CHIME} more for each kind.`, 'To the forge', () => { SFX.tick(); pouring = null; });
   panel(6, 32, 158, 190, '#5c4a46', '#17121f');
   S.party.forEach((q, i) => {
     const y = 36 + i * 46, on = q === m, h = inBox({ x: 10, y, w: 150, h: 44 }); panel(10, y, 150, 44, on || h ? GOLD : '#5c4a46', on ? '#4a281e' : h ? '#2a2234' : '#1a1524');
-    bust(q, 14, y + 6, 20); text(46, y + 6, short(q.name, 110), on ? CR : OR); text(46, y + 17, short(called(q, 'w'), 110), CR); text(46, y + 28, Shop.isDead(q) ? 'Dead' : q.core ? CORES[q.core].n : 'No bronze yet', q.core ? GREEN : DIM);
+    bust(q, 14, y + 6, 20); text(46, y + 6, short(q.name, 110), on ? CR : OR); text(46, y + 17, short(called(q, 'w'), 110), CR); text(46, y + 28, Shop.isDead(q) ? 'Dead' : q.core2 ? coresOf(q).map(c => CORES[c].n.split(' ')[0]).join(' and ') : q.core ? CORES[q.core].n : 'No bronze yet', q.core ? GREEN : DIM);
     button(10, y, 150, 44, () => { SFX.tick(); pouring.id = q.id; }, { pour: q.id });
   });
   panel(X, 32, 304, 190, '#a88654', '#17121f');
   Object.keys(CORES).forEach((c, i) => {
-    const y = 36 + i * 50, on = c === k, off = m.core && !on, h = !m.core && inBox({ x: X + 4, y, w: 296, h: 48 }); panel(X + 4, y, 296, 48, on || h ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e');
-    g.globalAlpha = off ? .35 : 1; icon('core_' + c, X + 12, y + 11, 2); g.globalAlpha = 1; text(X + 46, y + 7, CORES[c].n, on ? GOLD : off ? DIM : OR); wrap(CORES[c].d, 246).slice(0, 2).forEach((l, j) => text(X + 46, y + 20 + j * 10, l, off ? '#6c6078' : CR));
-    if (!m.core) button(X + 4, y, 296, 48, () => { SFX.tick(); pouring.k = c; }, { core: c });
+    const y = 36 + i * 50, had = own.includes(c), on = c === k || had, off = !on && !open.length, h = !had && !off && inBox({ x: X + 4, y, w: 296, h: 48 }); panel(X + 4, y, 296, 48, on || h ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e');
+    g.globalAlpha = off ? .35 : 1; icon('core_' + c, X + 12, y + 11, 2); g.globalAlpha = 1; text(X + 46, y + 7, CORES[c].n, on ? GOLD : off ? DIM : OR); if (had) right(X + 292, y + 7, 'In the weapon', GREEN); wrap(CORES[c].d, 246).slice(0, 2).forEach((l, j) => text(X + 46, y + 20 + j * 10, l, off ? '#6c6078' : CR));
+    if (!had && !off) button(X + 4, y, 296, 48, () => { SFX.tick(); pouring.k = c; }, { core: c });
   });
-  wideButton(X + 44, 194, 216, no || `Give it to ${short(m.name, 80)}: ${CORE_COST} gold`, () => pour(G, m, k), !no);
-  drawParty(G); keys = d => { const L = Object.keys(CORES); if (!m.core) pouring.k = L[(L.indexOf(k) + d + L.length) % L.length]; };
+  wideButton(X + 44, 194, 216, no || `Give it to ${short(m.name, 80)}: ${Shop.temperCost(m)} gold`, () => pour(G, m, k), !no);
+  drawParty(G); keys = d => { if (open.length) pouring.k = open[(open.indexOf(k) + d + open.length) % open.length]; };
 }
-const pour = (G, m, k) => { if (G.act(q => Shop.temper(q, m.id, k))) SFX.hit(); };
+/** A second press straight after the first would buy the second kind as well, so it does not count. */
+let poured = -1e9;
+const pour = (G, m, k) => { if (ui.now - poured < 800) return; if (G.act(q => Shop.temper(q, m.id, k))) { SFX.hit(); poured = ui.now; } };
 const fit = (s, w) => { if (tw(s) <= w) return s; while (tw(s + '...') > w) s = s.slice(0, -1); return s.trimEnd() + '...'; };
 const footer2 = (s, c) => { rect(0, 205, W, 14, '#0a080e', .72); mid(W / 2, 209, s, c); };
 function offer(G, y, pic, n, d, ok, fn) {

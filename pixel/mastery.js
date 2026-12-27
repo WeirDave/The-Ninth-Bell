@@ -19,7 +19,7 @@ export const MASTERIES = {
   dawn: { n: 'First Light', d: '{name} has two turns in the first round of every fight.' },
   notyet: { n: 'Not Yet', d: 'Once in every fight, when a companion falls while {name} is standing, they get up again at once with a third of their hit points.' },
   swift: { n: 'Unbidden Prayer', d: 'Once a round, {name} can still do something else after a prayer. It cannot be another prayer.' },
-  ghost: { n: 'Nobody Was Here', d: 'Whenever an enemy falls to {name}, {name} is hidden again at once, without any cover.' },
+  ghost: { n: 'Nobody Was Here', d: 'Whenever an enemy falls to {name}, {name} is hidden again at once, without any cover, and can walk on.' },
   numb: { n: 'Cold Fingers', d: 'An enemy that {name} strikes from hiding cannot do anything in its next two turns. Bosses only slow down.' },
   after: { n: 'Loose Spark', d: 'Once a round, {name} can still use a cantrip after casting a spell.' },
   rekindle: { n: 'Rekindling', d: 'Twice in every fight, a spell that brings an enemy down is not used up.' },

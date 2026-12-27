@@ -1,7 +1,7 @@
 // The masteries of the last level, the finds of the last two levels and the bronze of the forge: each of them does in a fight what its words say.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { ABIL, GEAR, about } from '../pixel/rules.js'; import * as Saga from '../pixel/saga.js'; import { ICON } from '../pixel/icons.js';
-import { MASTERY, MASTERIES, MASTER_LEVEL } from '../pixel/mastery.js'; import { LATE_GEAR, LATE_FROM, CORES } from '../pixel/late.js'; import { TREE, TALENTS, choicesOf } from '../pixel/talents.js';
+import { MASTERY, MASTERIES, MASTER_LEVEL } from '../pixel/mastery.js'; import { LATE_GEAR, LATE_FROM, CORES, CHIME } from '../pixel/late.js'; import { TREE, TALENTS, choicesOf } from '../pixel/talents.js';
 import { SINGLE, TOP_LEVEL, XP, xpFor } from '../pixel/party.js'; import { PAIRS } from '../pixel/classes.js';
 import { check, play } from './pixel-bot.mjs'; import { game, SEED } from './sim/games.mjs';
 
@@ -73,8 +73,8 @@ test('Unbidden Prayer leaves something else to do after a prayer, and Loose Spar
 
 test('Rekindling keeps two spells in every fight, and the Ring of Two Voices one', () => {
   const [F, m, a] = field(['mage'], [['sworn', 4, 2, 1], ['sworn', 9, 8, 1], ['sworn', 9, 9]], { tal: { 0: ['rekindle'] } }), n = m.uses.missile; assert.ok(F.use(m, 'missile', 4, 2)); assert.ok(a.dead); assert.equal(m.uses.missile, n);
-  for (const [x, left] of [[4, n], [5, n - 1]]) { const f = F.foe('sworn', x, 3); f.hp = 1; m.acted = false; assert.ok(F.use(m, 'missile', x, 3)); assert.ok(f.dead); assert.equal(m.uses.missile, left); }
-  const [G, w, b] = field(['mage'], [['sworn', 4, 2]], { finds: { 0: ['voices'] } }), k = w.uses.missile; assert.ok(G.use(w, 'missile', 4, 2)); assert.equal(w.uses.missile, k); w.acted = false; w.uses.web = 1; assert.ok(G.use(w, 'web', 4, 2)); assert.equal(w.uses.web, 0, 'only the first'); assert.ok(b.hp < b.max);
+  for (const [x, left] of [[4, n], [5, n - 1]]) { const f = F.foe('sworn', x, 3); f.hp = 1; m.acted = false; m.only = ''; assert.ok(F.use(m, 'missile', x, 3)); assert.ok(f.dead); assert.equal(m.uses.missile, left); }
+  const [G, w, b] = field(['mage'], [['sworn', 4, 2]], { finds: { 0: ['voices'] } }), k = w.uses.missile; assert.ok(G.use(w, 'missile', 4, 2)); assert.equal(w.uses.missile, k); w.acted = false; w.only = ''; w.uses.web = 1; assert.ok(G.use(w, 'web', 4, 2)); assert.equal(w.uses.web, 0, 'only the first'); assert.ok(b.hp < b.max);
 });
 
 test('Nobody Was Here hides a thief again, and Cold Fingers takes the next two turns from whoever was struck', () => {
@@ -124,4 +124,19 @@ test('whole fights with all of it come to an end, are saved in the middle, and g
     S.deepest = 5; Saga.descend(S, 6); Saga.meetRoom(S, S.levels[6].rooms.find(q => q.kind === 'crypt' && q.pack.length).id, 0); S.talk = null; S.stage = 'fight'; let F = Saga.battle(S); play(F, 1); F = F.constructor.from(JSON.parse(JSON.stringify(F.toJSON()))); play(F); assert.ok(F.over); won += F.over === 'won'; check(F);
   }
   assert.ok(won >= 6, `${won} of 12`);
+});
+
+test('a second kind of bronze works beside the first, and a spell carries bronze as a blow does', () => {
+  const [F, h, a] = field(['fighter'], [['sworn', 1, 2]], { core: 'ember' }); a.fireproof = 0; h.core2 = 'toll'; assert.ok(strike(F, h, a, 'sword')); assert.equal(a.dazed, 2); assert.ok(F.take().filter(e => e.e === 'dmg' && e.t === a.id).length >= 2);
+  const [G, m, b, c] = field(['mage'], [['sworn', 4, 2], ['sworn', 9, 9]], { core: 'toll' }); assert.ok(G.use(m, 'missile', 4, 2)); assert.equal(b.dazed, 2); assert.ok(!c.dazed); b.dazed = 0; m.acted = false; m.only = ''; assert.ok(G.use(m, 'missile', 4, 2)); assert.ok(!b.dazed, 'once a round');
+  const heal = n => { const S = game(SEED, ['cleric']); Object.assign(S.party[0], n > 0 && { core: 'ember' }, n > 1 && { core2: 'toll' }); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.kind === 'crypt').id, 0); return Saga.battle(S, false).heroes[0].pray; };
+  assert.deepEqual([heal(1) - heal(0), heal(2) - heal(0)], [CHIME, 2 * CHIME]);
+});
+test('somebody alone has something left to do after a prayer and after a spell, and nobody in company has', () => {
+  for (const [L, free] of [[['cleric'], true], [['cleric', 'fighter'], false]]) { const [F, c] = field(L, [['sworn', 1, 2]]); c.uses.bless = 2; assert.ok(F.use(c, 'bless', c.x, c.y)); assert.equal(!c.acted, free); if (free) { assert.equal(F.blocked(c, 'bless'), 'No second prayer'); assert.ok(strike(F, c, F.foes[0])); assert.ok(c.acted); } }
+  const [G, m] = field(['mage'], [['sworn', 4, 2]]); assert.ok(G.use(m, 'missile', 4, 2)); assert.ok(!m.acted); assert.equal(G.blocked(m, 'missile'), 'Only a cantrip now');
+  const S = game(SEED, ['cleric']); Saga.descend(S, 2); const r = S.levels[2].rooms.find(q => q.kind === 'boss'); Saga.meetRoom(S, r.id, 0); assert.equal(r.pack.length, 2); assert.equal(r.pack[0], 'prior'); assert.ok(Saga.packWorth(r) > 20, 'worth what it was');
+});
+test('a thief with Nobody Was Here can walk on after an enemy has fallen', () => {
+  const [F, t, a] = field(['thief'], [['sworn', 1, 2, 1], ['sworn', 9, 9]], { tal: { 0: ['ghost'] } }); t.left = 0; assert.ok(strike(F, t, a)); assert.equal(t.left, t.mv); assert.ok(F.move(t, 0, 4)); assert.ok(t.hidden && t.acted);
 });

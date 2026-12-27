@@ -60,6 +60,7 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 | Button | What it does |
 |---|---|
 | **Continue** | Goes on with the saved game. Shown only if there is one. |
+| **The last page** | Takes the place of "Continue" once a game has reached its ending. |
 | **New game** | Begins again. If there is a saved game, it asks first, and says what becomes of that one. See [Saved Games](#saved-games). |
 | **Settings** | See [Settings](#settings). |
 | **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). Shown after the first game that has come to an end. |
@@ -209,7 +210,9 @@ Bastien improves weapons and armour. Each step costs more than the last.
 
 **"Another weapon"** does two things. Before their first trip, everybody can exchange the weapon they arrived with once, for nothing. On any visit, Bastien also sells a few rarer weapons, which are different after every trip. See [Weapons](#weapons).
 
-**"Work with bell bronze"** appears once the party has reached the fifth level of the halls. For 400 gold, Bastien gives somebody's weapon a power of its own. This can be done once for each person and cannot be changed. It goes over to every other weapon that they take up.
+**"Work with bell bronze"** appears once the party has reached the fifth level of the halls. For 400 gold, Bastien gives somebody's weapon a power of its own. A second kind for the same person costs 600 gold. Neither can be changed later. They go over to every other weapon that the person takes up.
+
+Spells carry the bronze as well: it works on the enemy that a spell hurts most. The healing prayers of somebody with bronze heal 6 more for each kind.
 
 | Bronze | What it does |
 |---|---|
@@ -328,7 +331,7 @@ The chest in a vault can be opened once its guards have fallen. Its lock is a pu
 1. Set the numbers with the arrow keys, the number keys or the arrows on the screen.
 2. "Try these numbers" tries them. The list of tries counts how many of each number were right.
 3. A thief may feel, for each tumbler, whether its number is right. How often is shown on the screen and grows with every level.
-4. "Let … try" (`L`), with the name of the thief, leaves one try to the thief.
+4. "Let … try" (`L`), with the name of the thief, leaves one try to the thief, who never takes numbers that have been tried before.
 
 **After nine tries the lock jams.** Some locks hold a needle, which strikes when the lock jams or is broken.
 
@@ -382,7 +385,7 @@ The upper right of the screen says what has to be done.
 - **Light the candles.** From the third level. Three tall candles stand far apart. Anybody beside one can light it, and so can Firefinger and every other fire from afar. When all three burn, the fight is won. Once a round an enemy may blow out a candle that nobody of the party stands beside, but each candle goes out only once.
 - **Guard the hourglass.** From the second level. At the end of a round, a quarter of the sand has run if somebody of the party stands beside it. When it has all run out, the fight is won.
 - **Defeat everybody.** Nobody may be left standing.
-- **Defeat a boss.** When the boss falls, those who rose from his bell fall with him, but whoever else is still standing has to fall as well. At half strength a boss begins to fight in another way, and a line across the screen says how.
+- **Defeat a boss.** When the boss falls, those who rose from his bell fall with him, but whoever else is still standing has to fall as well. At half strength a boss begins to fight in another way, and a line across the screen says how. In about half of all games a boss has other helpers and marks the floor in another way. Pointing at the boss before the fight says what to expect.
 
 A room is always won when nobody is left in it, whatever has to be done there. When the candles burn or the sand has run out, the dead lie down and the living run away.
 
@@ -428,6 +431,10 @@ Holding `Space`, a finger or the mouse button makes the enemies move three times
 | **Kick the Barrel** | Rolls a barrel away in a straight line until it bursts. |
 | **Break the Seal** | Strikes the bell. |
 | **Light the Candle** | Lights a candle beside whoever does it. Click on the candle. |
+
+### Somebody alone
+
+Whoever goes down without companions has more to do in each turn. After a prayer, they can still use their weapon. After a spell, they can still use a cantrip. They also meet fewer enemies in each room, and a boss has one helper.
 
 ### The room
 
@@ -579,6 +586,8 @@ A click on a page or the arrow keys turn it. `Tab`, or `1` to `3`, leads to its 
 There are four endings. "Earlier games" on the title screen shows which have been seen, how many stories of companions have been heard to the end, and who was in each party.
 
 **"Go back to the rope"** on the last page undoes the last choice and nothing else, so another ending can be seen, or the party can still settle what it has left open. "Earlier games" counts every ending that was seen this way, but it is still one game and leaves one find behind. The button is missing in a game with "The game is over" under "When everybody falls".
+
+The game can be closed on the last page. **"The last page"** on the title screen leads back to it until a new game begins.
 
 **A find for the next game.** At the end of a game, the hero chooses one find to leave behind. In the next game Joss Tully has it at the inn. He hands it over once the party has been down to level 1, or to level 2 or 3 for a find of +2 or +3.
 
@@ -876,7 +885,7 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 | 2 | **Crippling Shot** | A new action: a shot or a throw at the legs, so that the enemy cannot walk until it recovers. Ready again after three rounds. |
 | 3 | **Deathblow** | Once a round, when a Backstab fells an enemy, the thief can act again. |
 | 3 | **Volley** | A new action: shoot or throw at every enemy in an area. Ready again after four rounds. |
-| 4 | **Nobody Was Here** | Whenever an enemy falls to the thief, the thief is hidden again at once, without any cover. |
+| 4 | **Nobody Was Here** | Whenever an enemy falls to the thief, the thief is hidden again at once, without any cover, and can walk on. |
 | 4 | **Cold Fingers** | An enemy that the thief strikes from hiding cannot do anything in its next two turns. Bosses only slow down. |
 
 ### Mage

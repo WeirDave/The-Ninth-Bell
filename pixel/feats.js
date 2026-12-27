@@ -1,16 +1,18 @@
 // What the masteries, the finds of the last levels and the bronze of the forge do in a fight. Each function is asked at one place in rules.js, with the
 // fight as `F`. The words for all of them are in mastery.js and late.js.
 import { MASTERIES } from './mastery.js';
-import { LATE_GEAR } from './late.js';
+import { LATE_GEAR, coresOf } from './late.js';
 
 const { abs, ceil, hypot, max } = Math;
 /** The actions that they add, in the form of ABIL. A `spot` is a free square in sight. */
 export const FEATS = {
   surge: { n: 'Second Breath', t: 'self', cd: 3, d: 'Takes no action. {name} can move and act twice in this turn.' },
-  step: { n: 'The Short Way', t: 'spot', range: 5, cd: 3, d: 'Takes no action. Step to a free square in sight, past everything in between.' },
+  step: { n: 'The Short Way', t: 'spot', range: 5, cd: 2, d: 'Takes no action. Step to a free square in sight, past everything in between.' },
 };
 const knows = (u, t) => !!MASTERIES[t] && !!u.tal?.includes(t), wears = (u, k) => !!LATE_GEAR[k] && !!u.finds?.includes(k);
 const apart = (a, b) => max(abs(a.x - b.x), abs(a.y - b.y)), far = (a, b) => hypot(a.x - b.x, a.y - b.y);
+/** Somebody who came alone. There is nobody to fight on while they pray, so a prayer leaves them the rest of their turn, and a spell leaves them a cantrip. */
+export const lone = F => F.heroes.length === 1;
 const say = (F, u, s, c = 'good') => F.emit('txt', { t: u.id, s, c });
 
 /** The actions that somebody's finds add to the bar. */
@@ -71,21 +73,28 @@ export function struck(F, a, t, n, o) {
   if (o.melee && o.arm && !o.react && wears(a, 'founder') && first && live()) F.push(a, t, 2);
   if (o.arm || o.spark) a.rang = F.round;
   if (t.dead && !F.over) {
-    if (knows(a, 'ghost') && !a.down) { a.hidden = 1; say(F, a, 'Gone!'); }
+    if (knows(a, 'ghost') && !a.down) { a.hidden = 1; if (!o.react) a.left = a.stuck ? 0 : a.mv; say(F, a, 'Gone!'); }
     if (knows(a, 'triumph')) for (const h of F.up) if (far(h, a) <= 3.3) F.mend(h, 5);
   }
 }
 /** What bell bronze in a weapon does. `core` came into a fight with the party: see saga.js. */
 function bronze(F, a, t, first, live) {
-  if (a.core === 'weight' && live() && !t.prone && F.pct(50)) { t.prone = 1; say(F, t, 'Knocked down!'); }
+  const has = k => coresOf(a).includes(k);
+  if (has('weight') && live() && !t.prone && F.pct(50)) { t.prone = 1; say(F, t, 'Knocked down!'); }
   if (!first || !live()) return;
-  if (a.core === 'ember') { F.hurt(t, F.roll(2, 6), 'fire'); F.ignite([[t.x, t.y]]); }
-  if (a.core === 'toll') { t.dazed = 2; say(F, t, 'Deafened!'); }
+  if (has('ember')) { F.hurt(t, F.roll(2, 6), 'fire'); F.ignite([[t.x, t.y]]); }
+  if (has('toll') && live()) { t.dazed = 2; say(F, t, 'Deafened!'); }
 }
 /** An enemy has hit somebody up close. */
 export function burned(F, a, t) { if (wears(t, 'casting') && !a.dead && !F.over) { say(F, t, 'Burns back!'); F.hurt(a, F.roll(2, 6), 'fire'); } }
 /** Before a spell is taken off the list of what is left: whether it stays there. */
 export function kept(F, u, A) { if (!A.sp || !wears(u, 'voices') || u.echoed) return false; u.echoed = 1; say(F, u, 'Two voices'); return true; }
+/** After a spell: bronze does its work on the enemy whom the spell hurt most, unless a cantrip or a blow has done it in this round. `was` holds the hit points from before. */
+export function rung(F, u, A, was) {
+  if (!A.sp || !u.core || F.over || u.rang === F.round) return;
+  const lost = f => (was[f.id] ?? f.hp) - f.hp, t = F.foes.filter(f => lost(f) > 0).sort((a, b) => lost(b) - lost(a))[0];
+  if (!t) return; bronze(F, u, t, true, () => !t.dead && !F.over); u.rang = F.round;
+}
 /** After an action. `dead` is how many enemies had fallen before it, and `free` is true if Quicken Spell has given the turn back already. */
 export function done(F, u, ab, A, t, dead, free) {
   if (['cure', 'serious', 'lay'].includes(ab) && wears(u, 'beads') && t && !t.safe) { t.safe = 1; F.emit('aura', { t: t.id, c: 'fff0b0', s: 'ward' }); }
@@ -93,8 +102,8 @@ export function done(F, u, ab, A, t, dead, free) {
   // What takes no action leaves the rest of the turn as it was.
   if (u.only) { if (u.acted) u.only = ''; return; }
   if (F.over || u.down || !u.acted || free || u.spare === F.round) return;
-  if (A.sp && knows(u, 'after')) { u.spare = F.round; u.only = 'can'; u.acted = false; }
-  if (A.pr && knows(u, 'swift')) { u.spare = F.round; u.only = 'deed'; u.acted = false; }
+  if (A.sp && (knows(u, 'after') || lone(F))) { u.spare = F.round; u.only = 'can'; u.acted = false; }
+  if (A.pr && (knows(u, 'swift') || lone(F))) { u.spare = F.round; u.only = 'deed'; u.acted = false; }
 }
 /** Does one of the actions above. */
 export function deed(F, u, ab, x, y) {

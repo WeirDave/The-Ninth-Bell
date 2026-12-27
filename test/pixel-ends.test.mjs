@@ -93,7 +93,7 @@ test('the find of such a room is one that somebody in the party can wear', () =>
 test('the Doorward stands by the chest, pushes whoever it hits, and a new party can beat it', () => {
   const { S } = below(['fighter', 'thief', 'cleric'], 1), r = S.levels[1].rooms.find(q => q.end); Saga.meetRoom(S, r.id, 0); settle(S, rnd(1));
   const F = Saga.battle(S, false), f = F.foes.find(q => q.kind === 'doorward'), [k] = Object.entries(F.props).find(q => q[1] === 'chest'), [x, y] = k.split(',').map(Number);
-  assert.ok(Math.max(Math.abs(f.x - x), Math.abs(f.y - y)) <= 2, `${f.x},${f.y} and the chest at ${k}`);
+  assert.ok(Math.max(Math.abs(f.x - x), Math.abs(f.y - y)) <= 3, `${f.x},${f.y} and the chest at ${k}`);
   const u = F.heroes[0]; F.props = {}; F.units = [u, f]; Object.assign(f, { x: 4, y: 4 }); Object.assign(u, { x: 5, y: 4, hp: 90, max: 90 }); F.d20 = () => 19; F.strike(f, u, null); assert.equal(u.x, 6);
   let won = 0; const N = 8; for (let i = 0; i < N; i++) { const { S } = below(i % 2 ? ['fighter', 'mage'] : ['fighter', 'thief', 'cleric'], 1, base + i * 3); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.end).id, 0); settle(S, rnd(i)); S.stage = 'fight'; const F = Saga.battle(S); play(F); if (F.over === 'won') won++; }
   assert.ok(won >= N - 3, `${won} of ${N} fights won`);

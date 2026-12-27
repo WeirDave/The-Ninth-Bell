@@ -14,6 +14,7 @@ import { play } from './pixel-bot.mjs';
 const SEED = +(process.env.SEED || 3), ALL = Object.keys(CLASSES);
 const each = f => { for (const c of ALL) for (const w of [...CHOICE[c], ...RARE[c]]) f(c, w); };
 const mk = (cls, wep, id = 'm1') => makeMember({ id, name: 'Wren', cls, race: 'human', wep, ab: rollFor(cls, 'human', rng(SEED)).ab });
+const even = c => { const m = mk(c); m.ab = { ...m.ab, str: 13, dex: 13 }; return m; };
 function fight(cls, wep) { const S = Saga.newGame(SEED, mk(cls, wep)); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); return Saga.battle(S); }
 /** A fight with one enemy at a given distance on an empty, level floor. */
 function duel(cls, wep, away = 1) {
@@ -33,8 +34,9 @@ test('every class arrives with what it always had, and can choose from everythin
 });
 
 test('no two weapons of a class are the same, and none is better than another in everything', () => {
+  // For somebody as strong as they are quick. Whoever is much quicker is meant to be better off with a light weapon.
   for (const c of ALL) {
-    const L = [...CHOICE[c], ...RARE[c]].map(k => ({ k, W: WEAPONS[k], h: Saga.handles(mk(c), k) })), good = ({ k, W, h }) => [h.mean / (W.cd ? 2 : 1), -h.thac0, -h.ac, h.mv, W.range || W.reach || 1, W.bones || 0, W.plated || 0, W.fells || 0, W.slows || 0, -(W.cd || 0), W.crowded || 0, k === 'knives' ? 1 : 0, W.throws || 0, W.keen || 0, W.snares || 0, W.holy || 0, h.side ? 1 : 0];
+    const L = [...CHOICE[c], ...RARE[c]].map(k => ({ k, W: WEAPONS[k], h: Saga.handles(even(c), k) })), good = ({ k, W, h }) => [h.mean / (W.cd ? 2 : 1), -h.thac0, -h.ac, h.mv, W.range || W.reach || 1, W.bones || 0, W.plated || 0, W.fells || 0, W.slows || 0, -(W.cd || 0), W.crowded || 0, k === 'knives' ? 1 : 0, W.throws || 0, W.keen || 0, W.snares || 0, W.holy || 0, h.side ? 1 : 0];
     for (const a of L) for (const b of L) if (a !== b && !(b.W.cost && !a.W.cost)) { const A = good(a), B = good(b); assert.ok(A.some((v, i) => v > B[i]), `${c}: ${b.k} beats ${a.k} in everything`); }
   }
 });

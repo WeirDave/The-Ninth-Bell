@@ -9,7 +9,7 @@ import { newGame, restock, toTown, load, levelAt, handles } from '../pixel/saga.
 import { TALK, EVENTS, BOSS, talkOf, optionsOf, textOf, GOALS } from '../pixel/story.js';
 import * as M from '../pixel/market.js';
 import { PAIRS, partsOf, isPair } from '../pixel/classes.js';
-import { CORES, CORE_COST } from '../pixel/late.js';
+import { CORES, CORE_COST, SECOND_COST } from '../pixel/late.js';
 
 const SEED = +(process.env.SEED || 3), copy = q => JSON.parse(JSON.stringify(q));
 function game(cls = 'mage', gold = 1000, seed = SEED) {
@@ -168,11 +168,12 @@ test('nobody pays for a night that brings nothing back, and other spells can be 
   const F = game('fighter', 100), H = stageOf(F); openPlace('inn'); frame(H, () => drawTown(H)); assert.ok(!find('choose'), 'nobody here has spells');
 });
 
-test('bell bronze is worked into a weapon once, from the fifth level on, and is seen and kept', () => {
+test('bell bronze is worked into a weapon twice, from the fifth level on, and is seen and kept', () => {
   const S = game('fighter', 900), G = stageOf(S), m = S.party[0]; S.deepest = 4; assert.equal(M.temper(S, m.id, 'ember'), false); openPlace('forge'); frame(G, () => drawTown(G)); assert.ok(!ui.hot.some(b => b.tipKey?.bronze));
   S.deepest = 5; m.name = 'Bartholomew'; frame(G, () => drawTown(G)); ui.hot.find(b => b.tipKey?.bronze).fn(); over.length = 0;
   for (const c of Object.keys(CORES)) { frame(G, () => drawTown(G)); ui.hot.find(b => b.tipKey?.core === c).fn(); words.length = 0; frame(G, () => drawTown(G)); assertApart(); }
-  const plain = lookOf(m); assert.ok(townKey(G, { key: 'Enter', code: 'Enter' })); assert.equal(m.core, 'weight'); assert.equal(S.gold, 900 - CORE_COST); assert.notEqual(lookOf(m), plain); assert.equal(M.temper(S, m.id, 'ember'), false, 'once and for good');
+  const plain = lookOf(m); assert.ok(townKey(G, { key: 'Enter', code: 'Enter' })); assert.equal(m.core, 'weight'); assert.equal(S.gold, 900 - CORE_COST); assert.notEqual(lookOf(m), plain); assert.equal(M.temper(S, m.id, 'ember'), false, 'too little gold for a second kind'); S.gold = 5000; assert.equal(M.temper(S, m.id, 'weight'), false, 'not the same again'); townKey(G, { key: 'Enter', code: 'Enter' }); assert.ok(!m.core2, 'a double press buys only one'); ui.now += 2000;
+  words.length = 0; frame(G, () => drawTown(G)); assertApart(); assert.ok(townKey(G, { key: 'Enter', code: 'Enter' })); assert.ok(m.core2 && m.core2 !== 'weight'); assert.equal(S.gold, 5000 - SECOND_COST); assert.equal(M.temper(S, m.id, 'toll'), false, 'and no third'); ui.now -= 2000;
   words.length = 0; frame(G, () => drawTown(G)); assertApart(); assert.deepEqual(over, []); assert.equal(load(JSON.stringify(S)).party[0].core, 'weight'); m.wep = 'axe'; assert.equal(m.core, 'weight', 'it stays with the person');
   for (const k in GEAR) if (GEAR[k].slot) for (const c in CORES) assert.ok(wrap(`${GEAR[k].d} ${CORES[c].s}`, 458).length <= 2, `${k} with ${c}`);
 });
@@ -547,10 +548,11 @@ test('the copy played on the web has "3D version" on the title in place of "Quit
 test('a downloaded copy has "3D version" beside "Quit", and room for every button and for what is said below them', async () => {
   const { drawTitle, notThere, settings } = await import('../pixel/screens.js'); settings(false); const was = globalThis.location; globalThis.location = { protocol: 'file:' };
   try {
-    for (const S of [null, game('mage', 100)]) for (const book of [[], [{}]]) {
+    const done = game('mage', 100); done.stage = 'done'; done.depth = 6; done.levels = { ...done.levels, 6: { things: [{ id: 'girl', k: 'event', event: 'ysolde', used: true }], rooms: [] } };
+    for (const S of [null, game('mage', 100), done]) for (const book of [[], [{}]]) {
       const G = { S, R: null, book, resume() {}, create() {}, erase() {}, quit() {}, leave() {} }; ui.now += 10000; ui.hot = []; words.length = 0; drawTitle(G);
       const row = ui.hot.filter(b => b.y > 220).sort((a, b) => a.x - b.x); assert.equal(row.length, 4 + !!S + book.length); assert.ok(row[0].x >= 4 && row.at(-1).x + row.at(-1).w <= 476); row.slice(1).forEach((b, i) => assert.equal(b.x - row[i].x - row[i].w, 8));
-      const fits = ['New game', 'Settings', ...(book.length ? ['Earlier games'] : []), '3D version', 'Quit']; row.slice(-fits.length).forEach((b, i) => assert.ok(tw(fits[i]) + 6 <= b.w, fits[i])); assert.ok(!S || tw('Continue') + 6 <= row[0].w && tw('Yes, start again') + 4 <= row[1].w, 'the question fits');
+      const fits = ['New game', 'Settings', ...(book.length ? ['Earlier games'] : []), '3D version', 'Quit']; row.slice(-fits.length).forEach((b, i) => assert.ok(tw(fits[i]) + 6 <= b.w, fits[i])); if (S === done) { let n = 0; G.resume = () => n++; assert.ok(tw('The last page') + 6 <= row[0].w); row[0].fn(); assert.equal(n, 1, 'the way back to the last page'); } else assert.ok(!S || tw('Continue') + 6 <= row[0].w && tw('Yes, start again') + 4 <= row[1].w, 'the question fits');
       notThere(); words.length = 0; drawTitle(G); assert.ok(words.some(q => q[1] === 258));
     }
   } finally { globalThis.location = was; }

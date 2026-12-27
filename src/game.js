@@ -302,7 +302,9 @@ export class Game {
   forge(b) { this.takeQuest('belliron'); const i = enchant(mk(b), 2); Object.assign(i, { name: { longsword: 'Unrung', greatsword: 'The Quiet', battleaxe: 'Eighth Hour', mace: 'Clapper', dagger: 'Undertone', longbow: 'Curfew', staff: 'Compline' }[b], uniq: true, known: true, props: { fire: '1d6', vsUndead: 1, ...(b === 'staff' ? { slots: 1 } : {}) }, glow: '#7fb0ff', value: 6000, desc: 'Bastien Orr forged this weapon from bell iron. It hums softly, as though it still wants to ring. It burns whatever it strikes, although it is cool to the touch.' }); this.addItem(i); this.quest('iron', 3); this.party_xp(2500); S.clang(); }
   templeHeal() { for (const a of this.party) if (!a.dead) { a.ch.drained = 0; a.buffs = {}; a.refresh(); a.hp = a.maxhp; } S.heal(); this.ui.dirty = true; }
   deadCompanion() { return this.party.find(p => p.dead) || Object.values(this.companions).find(c => c.dead); }
-  raise() { if (this.goldN < 300 || !this.deadCompanion()) return false; this.goldN -= 300; const p = this.party.find(q => q.dead); if (!p) { const [id, c] = Object.entries(this.companions).find(q => q[1].dead); c.dead = false; c.ch.ab.con = Math.max(3, c.ch.ab.con - 1); this.toTown(id); } else { p.dead = p.down = false; p.deadT = 0; p.ch.ab.con = Math.max(3, p.ch.ab.con - 1); p.refresh(); p.hp = p.maxhp; const f = this.freeNear(this.hero.x + 1, this.hero.z); f && Object.assign(p, f); } S.heal(); return true; }
+  /** What the oils cost: half for a party that left half of its pay for seed, once Odile has paid for the first time. */
+  oils() { return this.flag('kind') && this.flags.px?.paid1 ? 150 : 300; }
+  raise() { if (this.goldN < this.oils() || !this.deadCompanion()) return false; this.goldN -= this.oils(); const p = this.party.find(q => q.dead); if (!p) { const [id, c] = Object.entries(this.companions).find(q => q[1].dead); c.dead = false; c.ch.ab.con = Math.max(3, c.ch.ab.con - 1); this.toTown(id); } else { p.dead = p.down = false; p.deadT = 0; p.ch.ab.con = Math.max(3, p.ch.ab.con - 1); p.refresh(); p.hp = p.maxhp; const f = this.freeNear(this.hero.x + 1, this.hero.z); f && Object.assign(p, f); } S.heal(); return true; }
   /** Everything the party owns: in the pack, worn, and in each second weapon set. */
   owned() { return [...this.pack, ...this.party.flatMap(p => [...Object.values(p.ch.equip), ...Object.values(p.ch.alt || {})])].filter(Boolean); }
   unknowns() { return this.owned().filter(i => !i.known).length; }
@@ -348,7 +350,10 @@ export class Game {
   static toFile() { return pack(DEEP, Object.fromEntries(SLOTS.map(([k]) => [k, Game.peek(k)]).filter(q => q[1]).map(([k, s]) => [k, JSON.stringify(s)]))); }
   static fromFile(text) {
     const { saves, why } = unpack(DEEP, text), games = {}; if (why) return { why };
-    for (const [k] of SLOTS) try { const s = plain(JSON.parse(saves[k])); if (s?.v === 1 && Array.isArray(s.party) && s.party.length && s.party.every(p => CLASSES[p?.ch?.cls]) && CLASSES[s.cls] && LEVELS[s.levelId] && s.levels && s.pos) games[k] = s; } catch { /* this slot is empty or broken */ }
+    for (const [k] of SLOTS) try { const raw = JSON.parse(saves[k]), s = plain(raw);
+      // The explored part of a map is written in signs from 0 to o, two of which `plain` takes out. Nothing shows this text on a page.
+      for (const id in s?.levels) { const t = raw.levels[id]?.known; if (typeof t === 'string' && /^[0-o]*$/.test(t)) s.levels[id].known = t; }
+      if (s?.v === 1 && Array.isArray(s.party) && s.party.length && s.party.every(p => CLASSES[p?.ch?.cls]) && CLASSES[s.cls] && LEVELS[s.levelId] && s.levels && s.pos) games[k] = s; } catch { /* this slot is empty or broken */ }
     return Object.keys(games).length ? { games } : { why: 'The saved games in this file cannot be read.' };
   }
   /** Saves them in their slots. Slots that the file does not have stay as they are. */

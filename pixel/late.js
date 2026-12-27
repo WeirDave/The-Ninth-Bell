@@ -6,8 +6,8 @@ const ALL = ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'];
 /** Finds, in the form that GEAR in rules.js describes. `late` keeps them for the last levels, and `ab` is an action that they add. */
 export const LATE_GEAR = {
   shortway: {
-    n: 'Boots of the Short Way', cls: ALL, late: 1, at: 'feet', mv: 1, ab: 'step', price: 260, pal: { a: 'a872f0' }, pic: 'late_boots',
-    d: 'One square further. Takes no time: step to any free square in sight, up to five away.',
+    n: 'Boots of the Short Way', cls: ALL, late: 1, at: 'feet', mv: 2, ab: 'step', price: 260, pal: { a: 'a872f0' }, pic: 'late_boots',
+    d: 'Two squares further. Every second round, a free step to any square in sight, up to five away.',
   },
   casting: {
     n: "Morrow's Own Casting +2", cls: ['fighter', 'paladin', 'cleric'], late: 1, ac: 2, price: 260, pal: { M: 'b8703a' }, pic: 'late_plate',
@@ -46,8 +46,12 @@ export const LATE_GEAR = {
     d: '+2 damage. Shots and throws are never used up, and a crossbow is ready in every round.',
   },
 };
-/** What Bastien can do for somebody's weapon, once and for good. It goes over to every other weapon that they take up. `c` is the light round the weapon, and `s` says it in a few words. */
-export const CORE_COST = 400;
+/** What Bastien can do for somebody's weapon, for good. A second kind can be added later, for more gold. It goes over to every other weapon that they take up. `c` is the light round the weapon, and `s` says it in a few words. */
+export const CORE_COST = 400, SECOND_COST = 600;
+/** The kinds of bronze that somebody has in their weapon. */
+export const coresOf = m => [m.core, m.core2].filter(k => CORES[k]);
+/** With bronze in what a cleric carries, each prayer that heals gives this much more for every kind. */
+export const CHIME = 6;
 export const CORES = {
   ember: { n: 'Ember Bronze', d: 'The first hit in every round burns for 2d6 more, and lights what burns.', c: '#ff8a30', s: 'The first hit of a round burns, 2d6.' },
   toll: { n: 'Tolling Bronze', d: 'The first hit in every round deafens the enemy: it hits 20% less often in its next two turns.', c: '#ffe070', s: 'The first hit of a round deafens.' },

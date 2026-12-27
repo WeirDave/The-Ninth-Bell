@@ -47,6 +47,10 @@ test('a lock opens when every number is right, and tells only what the thief fee
   const J = makeLock(r, 'undercroft', 1); J.code = [6, 6, 6]; for (let i = 1; i < TRIES; i++) assert.equal(tryLock(J, [1, 1, 1], 0, r), 'go on'); assert.equal(tryLock(J, [1, 1, 1], 0, r), 'jam'); assert.equal(tryLock(J, [6, 6, 6], 0, r), null, 'a jammed lock stays shut');
 });
 
+test('the numbers that the thief takes next have never been tried, whatever has been felt', () => {
+  for (let i = 0; i < 400; i++) { const r = rnd(SEED * 1000 + i), L = makeLock(r, ['undercroft', 'ossuary', 'foundry'][i % 3], 1); L.left = 40; let how = 'go on'; while (how === 'go on') { const g = nextGuess(L); assert.ok(!L.log.some(q => String(q.guess) === String(g)), JSON.stringify(L)); how = tryLock(L, g, i % 40, r); } }
+});
+
 test('locks have more tumblers further down, and a thief who grows with them opens most', () => {
   const r = rnd(SEED + 5), odds = (area, level) => { let n = 0; for (let i = 0; i < 1500; i++) { const L = makeLock(r, area, 1); assert.equal(L.code.length, TUMBLERS[area]); assert.ok(L.code.every(q => q >= 1 && q <= TOP)); let how; do how = tryLock(L, nextGuess(L), feelOf(level), r); while (how === 'go on'); n += how === 'open'; } return n / 1500; };
   assert.deepEqual(TUMBLERS, { undercroft: 3, ossuary: 4, foundry: 5 });
@@ -200,7 +204,7 @@ test('the screens of a hidden door, with keys and with the pointer alone', () =>
 });
 
 test('the thief can be left to try alone, the same numbers are not tried twice, and every try tells how many numbers are right', () => {
-  const { S, G, t } = vault(['fighter', 'thief'], 3); Saga.meet(S, t.id, true); t.lock.code = [1, 1, 5, 6]; draw(G); assert.ok(key(G, 'f')); assert.equal(t.lock.log.length, 1); assert.deepEqual(t.lock.log[0].guess, [1, 1, 1, 1]);
+  const { S, G, t } = vault(['fighter', 'thief'], 3); Saga.meet(S, t.id, true); t.lock.code = [1, 1, 5, 6]; t.lock.left = 9; draw(G); assert.ok(key(G, 'f')); assert.equal(t.lock.log.length, 1); assert.deepEqual(t.lock.log[0].guess, [1, 1, 1, 1]);
   assert.match(draw(G), /^2/m); apart(); assert.ok(!words.some(q => q[0] >= 15 && q[0] <= 17 && q[1] >= 160 && q[1] < 185), 'two lines, clear of what stands below them'); assert.ok(key(G, 'f')); assert.equal(t.lock.log.length, 1, 'nothing is wasted'); assert.match(draw(G).replace(/#\w+\n/g, ' '), /have been tried/); apart();
   assert.ok(key(G, 'l')); assert.equal(t.lock.log.length, 2); assert.notDeepEqual(t.lock.log[1].guess, [1, 1, 1, 1]); for (let i = 0; i < 20 && S.stage === 'lock' && !t.used && t.lock.left; i++) { draw(G); apart(); key(G, 'l'); } assert.ok(t.used || !t.lock.left);
 });

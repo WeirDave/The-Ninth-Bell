@@ -1,6 +1,6 @@
 // Rules of a fight. Nothing here draws or waits: every change is written to `events`, which view.js plays back.
 // A Fight holds only plain data, so that it can be saved in the middle and loaded again (see toJSON and Fight.from).
-import { FOES, ROUSED } from './foes.js';
+import { FOES, ROUSED, OTHER } from './foes.js';
 import { TALENTS, TREE, whose } from './talents.js';
 import { WEAPONS, armed, skill, kitOf, halvesOf, CHOICE, usual, weaponOf } from './weapons.js';
 import { isA, isPair, partsOf } from './classes.js';
@@ -224,8 +224,8 @@ export const saveOf = (sv, cls, kind) => cls ? Math.max(5, Math.min(95, sv + Mat
 
 export class Fight {
   /** `goal` is what has to be done here: see goals.js. `plus` holds the smith's work: { brannoc: { w: 1, a: 2 } }. */
-  constructor({ seed = 1, depth = 0, pack = null, goal = 'seal', spells = DEFAULT_SPELLS, gear = [], plus = {}, hp = {}, potions = 0, blessed = 0, casts = 0, talents = [], room = null, party = null, risen = 'skel', grow = 1, fierce = 0, edge = null } = {}) {
-    this.fierce = fierce ? 1 : 0; if (edge) this.edge = edge;
+  constructor({ seed = 1, depth = 0, pack = null, goal = 'seal', spells = DEFAULT_SPELLS, gear = [], plus = {}, hp = {}, potions = 0, blessed = 0, casts = 0, talents = [], room = null, party = null, risen = 'skel', grow = 1, fierce = 0, edge = null, kit = 0 } = {}) {
+    this.fierce = fierce ? 1 : 0; if (edge) this.edge = edge; if (kit) this.kit = kit;
     Object.assign(this, { seed, s: seed >>> 0, depth, goal, potions, events: [], units: [], surf: {}, round: 1, over: null, seal: NEED[goal] || 3, toll: goal === 'slay' ? 0 : 2, doom: null, next: 1, side: 'hero' });
     this.pack = [...(pack || PACKS[Math.floor(this.r() * PACKS.length)])]; if (!pack) for (let i = 0; i < depth; i++) this.pack.push(['skel', 'sworn', 'archer', 'ghoul', 'guard'][Math.floor(this.r() * 5)]); this.pack = this.pack.slice(0, 11); this.risen = risen; this.grow = grow;
     if (room) { Object.assign(this, structuredClone({ h: room.h, props: room.props, bell: room.bell, home: room.home, lairs: room.lairs, door: room.door })); this.pack.length = Math.min(this.pack.length, this.lairs.length); } else for (let k = 0; k < 400; k++) if (this.lay()) break;
@@ -261,7 +261,7 @@ export class Fight {
   /** `edge` is what the setting "Enemies" adds: see danger.js. A fight saved before version 4.32.0 has none. */
   foe(kind, x, y) {
     const F = FOES[kind], E = (F.boss ? this.edge?.boss : this.edge) || {}, hp = foeHp(kind, this.depth, this.grow * (E.hp || 1)), [n, s, p] = F.dmg;
-    return this.put(kind, 'foe', x, y, { ...F, dmg: [n, s, p + (E.dmg || 0)], hp, max: hp, hit: 1 + (this.fierce ? this.depth : Math.floor(this.depth / 2)) + (E.hit || 0), left: 0 });
+    return this.put(kind, 'foe', x, y, { ...F, ...(this.kit && OTHER[kind] && { doom: OTHER[kind].doom }), dmg: [n, s, p + (E.dmg || 0)], hp, max: hp, hit: 1 + (this.fierce ? this.depth : Math.floor(this.depth / 2)) + (E.hit || 0), left: 0 });
   }
   knows(u, t) { return !!u.tal?.includes(t); }
   /** Whether fire obeys the party, which takes somebody who is still standing. */
@@ -557,7 +557,7 @@ export class Fight {
   approach(u, t, ab) { if (u.stuck) return null; const R = this.reach(u); let b = null, bs = -1e9; for (const k of Object.keys(R.D)) { const [x, y] = k.split(',').map(Number); if (!R.ok(x, y)) continue; const F = this.forecast(u, ab, t.x, t.y, { x, y }); if (!F.ok) continue; const s = (ab === 'kick' ? F.hits.reduce((n, h) => n + (h.lo ? 60 : h.p * .4) * (h.ally ? -2 : 1), 0) : (F.hits[0]?.p || 0) * (F.hits[0]?.k || 1)) - R.D[k] * 1.5 - (this.surf[k] ? 60 : 0); if (s > bs) { bs = s; b = { x, y, F, path: R.path(x, y) }; } } return b; }
   use(u, ab, x = u.x, y = u.y) {
     if (this.side !== 'hero' || this.over) return false; const F = this.forecast(u, ab, x, y); if (!F.ok) return false; u.passed = false; const A = ABIL[ab], t = this.at(x, y), say = (q, s, c = 'good') => this.emit('txt', { t: q.id, s, c });
-    const free = A.sp && this.knows(u, 'twin') && !u.twin, gone = this.units.filter(q => q.side === 'foe' && q.dead).length; if (free) u.twin = 1; if (u.uses[ab] && !Feats.kept(this, u, A)) u.uses[ab]--; if (A.cd && !(Feats.endless(u) && armed(ab))) u.cd[ab] = A.cd; u.acted = true; const own = !!armed(ab); if (!own && !byMind(ab) && !['dagger', 'hide', 'pin', 'volley', 'mark'].includes(ab) && !Feats.FEATS[ab]) u.hidden = 0;
+    const free = A.sp && this.knows(u, 'twin') && !u.twin, gone = this.units.filter(q => q.side === 'foe' && q.dead).length, was = u.core && A.sp ? Object.fromEntries(this.foes.map(f => [f.id, f.hp])) : {}; if (free) u.twin = 1; if (u.uses[ab] && !Feats.kept(this, u, A)) u.uses[ab]--; if (A.cd && !(Feats.endless(u) && armed(ab))) u.cd[ab] = A.cd; u.acted = true; const own = !!armed(ab); if (!own && !byMind(ab) && !['dagger', 'hide', 'pin', 'volley', 'mark'].includes(ab) && !Feats.FEATS[ab]) u.hidden = 0;
     if (own || ['dagger', 'pin', 'smite', 'spark', 'rime', 'dazzle', 'orb'].includes(ab)) {
       this.strike(u, t, ab); if (armed(ab)?.throws && !t.dead && !this.over) this.strike(u, t, ab, { light: 1 });
       // A cleric's vows forbid an edge in the other hand as well.
@@ -613,7 +613,7 @@ export class Fight {
     else if (ab === 'wick') this.kindle(x, y, u);
     else if (ab === 'seal') { this.seal--; this.emit('seal', { u: u.id }); if (!this.seal) this.rest(this.foes.filter(f => f.risen)); if (this.settled) this.win(); else if (!this.seal) this.emit('banner', { s: 'No more will rise. Finish those who are left.', c: 'good' }); }
     if (this.knows(u, 'hunt') && u.acted && !u.down && u.chain !== this.round && ab !== 'mark' && this.units.some(f => f.dead && f.marked === 1) && !this.over) { u.chain = this.round; u.acted = false; say(u, 'The Hunt!'); } for (const f of this.units) if (f.dead && f.marked) f.marked = 2;
-    Feats.done(this, u, ab, A, t, gone, free);
+    Feats.rung(this, u, A, was); Feats.done(this, u, ab, A, t, gone, free);
     if (free && !u.down) { u.acted = false; say(u, 'Quicken Spell'); } if (this.knows(u, 'fleet') && (own || ['dagger', 'pin', 'volley'].includes(ab)) && !u.stuck) u.left = Math.min(u.mv, u.left + 3);
     if (u.acted && u.extra && !u.down) { u.extra = 0; this.fresh(u); } return true;
   }
@@ -683,19 +683,32 @@ export class Fight {
   markOf(f, c, D) {
     const kind = f.doom || 'burst', wide = L => L.flatMap(([x, y]) => [[x, y], [x + 1, y], [x, y + 1]]);
     if (kind === 'line') return [[...wide(this.ray(f, c)), ...(f.roused ? [...this.ray(c, { x: c.x - (c.y - f.y), y: c.y + (c.x - f.x) }), ...this.ray(c, { x: c.x + (c.y - f.y), y: c.y - (c.x - f.x) })] : [])], c];
+    if (kind === 'cross') {
+      const arms = p => [-3, -2, -1, 0, 1, 2, 3].flatMap(i => [[p.x + i, p.y], [p.x, p.y + i]]), o = f.roused && D.find(h => cheb(h, c) > 2);
+      return [[...arms(c), ...(o ? arms(o) : [])], c, o ? [{ x: o.x, y: o.y }] : []];
+    }
+    if (kind === 'steps') {
+      const L = D.slice(0, 3), under = h => f.roused ? this.area(h, 1.5) : this.area(h, 1);
+      return [L.flatMap(under), c, L.slice(1).map(h => ({ x: h.x, y: h.y }))];
+    }
+    if (kind === 'front') {
+      // Towards whoever is closest, or the marks could reach nobody at all.
+      const t = [...D].sort((a, b) => far(a, f) - far(b, f))[0]; f.inward = f.roused && !f.inward; const s = f.inward ? -1 : 1;
+      return [this.area(f, 4.3).filter(([x, y]) => ((x - f.x) * (t.x - f.x) + (y - f.y) * (t.y - f.y)) * s > 0), f];
+    }
     if (kind === 'ring') { f.inward = f.roused && !f.inward; return [f.inward ? this.area(f, 2.5) : this.area(f, 3.7).filter(([x, y]) => far(f, { x, y }) > 1.6), f]; }
     const o = f.roused && D.find(h => cheb(h, c) > 2); return [[...this.area(c, 1.5), ...(o ? this.area(o, 1.5) : [])], c, o ? [{ x: o.x, y: o.y }] : []];
   }
   /** At half of his strength a boss fights in another way: see ROUSED in foes.js. Only in fights that have an `edge`, so that older ones end as they began. Returns whether he has vanished. */
   rouse(f) {
-    if (!this.edge || f.roused || f.hp * 2 > f.max || this.helpless(f)) return false; f.roused = 1; Object.assign(f, ROUSED[f.kind]?.set); this.emit('rouse', { u: f.id, t: f.id, s: ROUSED[f.kind]?.s || '' });
+    if (!this.edge || f.roused || f.hp * 2 > f.max || this.helpless(f)) return false; f.roused = 1; Object.assign(f, ROUSED[f.kind]?.set); this.emit('rouse', { u: f.id, t: f.id, s: (OTHER[f.kind]?.doom === f.doom ? OTHER : ROUSED)[f.kind]?.s || '' });
     if (!ROUSED[f.kind]?.away) return false;
     const L = []; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (!this.props[[x, y]] && !this.at(x, y) && !this.surf[[x, y]]) L.push([Math.min(...this.up.map(h => far(h, { x, y }))) + this.r() * .5, x, y]);
     const to = L.sort((a, b) => b[0] - a[0])[0]; if (!to) return false; const from = [f.x, f.y]; f.stuck = 0; f.x = to[1]; f.y = to[2]; this.emit('vanish', { u: f.id, t: f.id, from, to: [f.x, f.y] }); return true;
   }
   foeTurn(f) {
     this.emit('turn', { t: f.id });
-    let still = false; if (f.boss) { const gone = this.rouse(f); still = this.doomTurn(f) && f.doom === 'ring' || gone; if (this.over) return; } if (f.mend && !f.burned && !f.acid) this.mend(f, f.mend); f.burned = 0; if (f.knit && !this.helpless(f) && !f.charmed && !f.broken && !f.turned) { const o = this.foes.filter(q => q !== f && !q.boss && !q.charmed && q.hp < q.max && far(q, f) <= 4.3).sort((p, q) => (q.max - q.hp) - (p.max - p.hp))[0]; if (o) this.mend(o, f.knit); }
+    let still = false; if (f.boss) { const gone = this.rouse(f); still = this.doomTurn(f) && ['ring', 'front'].includes(f.doom) || gone; if (this.over) return; } if (f.mend && !f.burned && !f.acid) this.mend(f, f.mend); f.burned = 0; if (f.knit && !this.helpless(f) && !f.charmed && !f.broken && !f.turned) { const o = this.foes.filter(q => q !== f && !q.boss && !q.charmed && q.hp < q.max && far(q, f) <= 4.3).sort((p, q) => (q.max - q.hp) - (p.max - p.hp))[0]; if (o) this.mend(o, f.knit); }
     if (f.call && this.round <= LAST_TOLL && !this.helpless(f) && this.round % 3 === 0 && this.foes.length < 11 && !this.at(...this.door)) this.emit('rise', { t: this.foe(f.call, ...this.door).id });
     if (this.surf[[f.x, f.y]]?.k === 'fire') { this.scorch(f, this.roll(1, 6)); if (f.dead) return; } if (f.holy) { f.holy--; this.hurt(f, 4); if (f.dead) return; } if (f.acid) { f.acid--; this.hurt(f, this.roll(2, 6), 'acid'); if (f.dead) return; } if (f.held) { f.held--; return; } if (f.kneel) { f.kneel = f.prone = 0; this.emit('txt', { t: f.id, s: 'Gets up', c: 'dim' }); return; } if (f.asleep) { f.asleep--; return; } f.left = f.mv; if (f.chill) { f.chill = 0; f.left /= 2; } if (f.prone) { f.prone = 0; f.left /= 2; } if (f.slowed) f.left /= 2; if (still) f.left = 0; // or the ring would not be round him any more, and the Abbot would walk back at once
     if (f.stuck) { if (this.pct(50)) { f.stuck = 0; delete this.surf[[f.x, f.y]]; this.emit('txt', { t: f.id, s: 'Breaks free', c: 'dim' }); } else { this.emit('txt', { t: f.id, s: 'Stuck', c: 'dim' }); f.left = 0; } }

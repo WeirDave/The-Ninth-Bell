@@ -1,5 +1,5 @@
 // The box about whoever is pointed at in a fight: what everybody can see, and for an enemy also what it does, in the words of foes.js.
-import { ABOUT } from './foes.js';
+import { aboutOf } from './foes.js';
 import { CLASSES } from './party.js';
 import { CR, DIM, OR, RED, BLUE, GREEN, W, text, tw, right, wrap, panel, short } from './draw.js';
 import { blowsOf } from './threat.js';
@@ -16,7 +16,7 @@ export function linesOf(F, u, { hp, tags, hint = '', wide }) {
   }
   out.push([u.undead ? 'Undead' : 'Living', DIM, `Moves ${u.mv}`, DIM], [u.range ? 'Shoots' : 'Strikes', DIM, blowsOf(u), CR], [`Saves ${u.sv}%`, DIM]);
   // An enemy that nobody has written about has at least its numbers.
-  for (const l of wrap(ABOUT[u.kind] || '', wide)) out.push([l, '#e0c8b8']); return out;
+  for (const l of wrap(aboutOf(u.kind, u.doom), wide)) out.push([l, '#e0c8b8']); return out;
 }
 /** The size of the box, and its place: at the lower left, or at the upper right if that would cover the enemy itself. `at` is where that one stands on the screen. */
 export function placeOf(u, lines, at) {

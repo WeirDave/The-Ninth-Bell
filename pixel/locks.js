@@ -31,5 +31,9 @@ export function tryLock(lock, guess, chance, r) {
  *  matters, because the same numbers again could not open the lock. A lock that has jammed keeps those of the last try. */
 export function nextGuess(lock) {
   const last = lock.log.at(-1)?.guess; if (last && !lock.left) return [...last];
-  return feltIn(lock).map(({ right, wrong }, i) => { let n = last ? last[i] % TOP + 1 : 1; if (right) return right; while (wrong.includes(n) && wrong.length < TOP) n = n % TOP + 1; return n; });
+  const F = feltIn(lock), on = (n, { wrong }) => { do n = n % TOP + 1; while (wrong.includes(n) && wrong.length < TOP); return n; }, G = F.map((q, i) => q.right || on(last ? last[i] : 0, q));
+  // All dials moving on together can come back to numbers that have been tried. Then they move on one at a time, like a counter.
+  const tried = () => lock.log.some(q => String(q.guess) === String(G)), open = G.map((_, i) => i).filter(i => !F[i].right), from = [...G];
+  for (let k = 0; tried() && k < TOP ** open.length; k++) for (const i of open) { G[i] = on(G[i], F[i]); if (G[i] !== from[i]) break; }
+  return G;
 }

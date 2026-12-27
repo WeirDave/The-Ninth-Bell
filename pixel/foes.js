@@ -102,6 +102,24 @@ export const ROUSED = {
   halvard: { s: 'Halvard rings from within: now the ring, now the middle', set: {} },
 };
 
+/** How the same three mark the floor in the other half of all abbeys, with the advice about it and what is said at half of their strength. */
+export const OTHER = {
+  prior: {
+    doom: 'cross', s: 'The Prior throws down his mace: he marks two crosses now',
+    d: 'Strikes twice a turn, and marks a cross on the floor that bursts a turn later. Step out of both its arms. At half strength he fights in another way.',
+  },
+  corvane: {
+    doom: 'steps', s: 'The Abbot lets his handbell fall, and marks more of the floor now',
+    d: 'His frost slows, his bell calls the dead, and he marks the floor under three people. Keep moving, and apart. At half strength he fights in another way.',
+  },
+  halvard: {
+    doom: 'front', s: 'Halvard swings right round: now before him, now behind him',
+    d: 'Two blows a turn, and each one pushes. The floor that he marks in front of him bursts a turn later: get behind him. At half strength he fights in another way.',
+  },
+};
+/** What is said about an enemy that marks the floor in this way, or in no way. */
+export const aboutOf = (kind, doom) => doom && OTHER[kind]?.doom === doom ? OTHER[kind].d : ABOUT[kind] || '';
+
 export const areaOf = depth => depth < 3 ? 'undercroft' : depth < 5 ? 'ossuary' : 'foundry';
 /** Who rises beside the bell when it tolls. */
 export const RISEN = { undercroft: 'skel', ossuary: 'skel', foundry: 'cinder' };
@@ -146,11 +164,13 @@ export const THEMES = {
     ['chainman', 'chainman', 'cinder', 'cinder'], // pulled in among those that burst
   ],
 };
+/** Two groups for each, worth the same. The abbey decides which of them waits, and the second one comes with the marks in OTHER. */
 const BOSSES = {
-  undercroft: ['prior', 'ghoul', 'skel', 'skel', 'archer'],
-  ossuary: ['corvane', 'wight', 'chorister', 'tallow', 'hound'],
-  foundry: ['halvard', 'iron', 'stoker', 'cinder', 'cinder'],
+  undercroft: [['prior', 'ghoul', 'skel', 'skel', 'archer'], ['prior', 'guard', 'sworn', 'sworn']],
+  ossuary: [['corvane', 'wight', 'chorister', 'tallow', 'hound'], ['corvane', 'heap', 'mender', 'frost', 'hound']],
+  foundry: [['halvard', 'iron', 'stoker', 'cinder', 'cinder'], ['halvard', 'hammerman', 'chainman', 'miner', 'cinder']],
 };
+export const bossPack = (depth, kit = 0) => [...BOSSES[areaOf(depth)][kit]];
 /** The strength of an ordinary room on each level. */
 export const BUDGET = [0, 10, 18, 28, 34, 38, 41];
 export const worth = pack => pack.reduce((n, k) => n + COST[k], 0);
@@ -158,7 +178,7 @@ export const worth = pack => pack.reduce((n, k) => n + COST[k], 0);
 /** Who waits in a room. `met` keeps the groups that this level has had, so that each comes once before any comes again. `kind` is crypt, vault (a little stronger, as it guards a find) or boss. */
 export function packFor(r, depth, kind = 'crypt', met = []) {
   const D = Math.max(1, Math.min(6, Math.floor(depth) || 1)), area = areaOf(D), pick = L => L[Math.floor(r() * L.length)];
-  if (kind === 'boss') return [...BOSSES[area]];
+  if (kind === 'boss') return bossPack(D);
   const top = BUDGET[D] + (kind === 'vault' ? 3 : 0) + Math.floor(r() * 3) - 1, here = k => D >= WHERE[k][0] && D <= WHERE[k][1];
   const fit = THEMES[area].filter(T => T.every(here) && worth(T) <= top), fresh = fit.filter(T => !met.includes(T)); if (!fresh.length) met.length = 0; const theme = pick(fresh.length ? fresh : fit); met.push(theme);
   const pack = [...theme], cast = Object.keys(WHERE).filter(here);

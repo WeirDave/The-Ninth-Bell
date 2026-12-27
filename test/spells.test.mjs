@@ -25,7 +25,7 @@ test('a charmed creature follows its friend, and is still charmed after saving o
   const g = setup(), a = near(g, 'gnoll'); charm(g, a); g.save('1'); assert.ok(g.load('1')); assert.equal(g.thralls.length, 1); assert.equal(g.foes.filter(f => f.mk === 'gnoll').length, 0); g.enter('town'); assert.equal(g.thralls.length, 0); g.enter('l1'); assert.equal(g.thralls.length, 1); assert.equal(g.thralls[0].side, 'ally');
 });
 test('a charmed creature that dies gives no more experience and leaves the party', () => { const g = setup(), a = near(g, 'gnoll'), b = near(g, 'gnoll'); charm(g, a); const xp = g.hero.ch.xp; g.damage(a, 9999, { src: b }); assert.equal(g.thralls.length, 0); assert.ok(a.dead); assert.equal(g.hero.ch.xp, xp); run(g, 1); });
-test('an enemy the party has just hurt resists charm more easily', () => { const g = setup(), a = near(g, 'gnoll'); g.damage(a, 30, { src: g.hero }); cast(g, 'charmPerson', a); assert.ok(g.foes.includes(a)); });
+test('an enemy the party has just hurt resists charm more easily', () => { const g = setup(), a = near(g, 'gnoll'), L = []; g.svt = (t, i, bonus) => { L.push(bonus); return true; }; cast(g, 'charmPerson', a); a.harm = null; g.damage(a, 30, { src: g.hero }); const { n } = a.harm; cast(g, 'charmPerson', a); assert.ok(n > 0); assert.equal(L.length, 2); assert.equal(L[1] - L[0], n); assert.ok(g.foes.includes(a)); });
 test('grease trips enemies, never the party, and then dries up', () => {
   const g = setup(), a = near(g, 'zombie', 3, 5); g.svt = () => false; g.party[1].x = a.x; g.party[1].z = a.z + .1; cast(g, 'grease', a); g.tickZones(.05); assert.ok(a.buffs.prone); assert.equal(a.immobile, true); assert.ok(!g.party.some(p => p.buffs.prone)); run(g, 8); assert.equal(g.zones.length, 0);
 });

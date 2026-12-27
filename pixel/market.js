@@ -3,7 +3,7 @@ import { GEAR, rng } from './rules.js';
 import { CHOICE, RARE, WEAPONS, weaponOf } from './weapons.js';
 import { isA, isPair } from './classes.js';
 import { checkMod } from './party.js';
-import { LATE_FROM, CORES, CORE_COST } from './late.js';
+import { LATE_FROM, CORES, CORE_COST, SECOND_COST, coresOf } from './late.js';
 import { ruled } from './extra-rules.js';
 import { dice, maxOf, member, called, apply, fits, wear, letGo, topOf, forget, wearyOf, shortOf, mayLearn, canRaise, early } from './saga.js';
 import { say, GOALS, arrive, talkOf } from './story.js';
@@ -182,11 +182,13 @@ export function forge(S, id, slot) {
 }
 /** Bastien can work bronze from the lower foundry into a weapon, once the party has been there. See CORES in late.js. */
 export const hasBronze = S => (S.deepest || 0) >= LATE_FROM;
+/** What the next kind of bronze costs somebody. */
+export const temperCost = m => m.core ? SECOND_COST : CORE_COST;
 /** Why somebody cannot have it done, or ''. */
-export const whyTemper = (S, m) => !m || isDead(m) || !hasBronze(S) ? 'Not now' : m.core ? 'Done for good' : S.gold < CORE_COST ? `Needs ${CORE_COST} gold` : '';
+export const whyTemper = (S, m) => !m || isDead(m) || !hasBronze(S) ? 'Not now' : coresOf(m).length > 1 ? 'Done for good' : S.gold < temperCost(m) ? `Needs ${temperCost(m)} gold` : '';
 export function temper(S, id, k) {
-  const m = member(S, id); if (!CORES[k] || whyTemper(S, m)) return false;
-  pay(S, CORE_COST); m.core = k; return true;
+  const m = member(S, id); if (!CORES[k] || whyTemper(S, m) || m.core === k) return false;
+  pay(S, temperCost(m)); m[m.core ? 'core2' : 'core'] = k; return true;
 }
 export const betterBy = (m, slot) => slot === 'a' ? 'Enemies hit 5% less often.'
   : isPair(m.cls) && isA(m, 'mage') ? `+5% to hit, +1 damage${isA(m, 'cleric') ? ', +1 healing' : ''}, and spells are 5% harder to resist.`

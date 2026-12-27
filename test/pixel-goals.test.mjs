@@ -1,7 +1,7 @@
 // What has to be done in the rooms with enemies: the bell, the candles, the hourglass, and how a boss changes at half of his strength.
 import test from 'node:test'; import assert from 'node:assert/strict'; import './sim/screen.mjs';
 import { play as autoplay } from './pixel-bot.mjs'; import { SEED, game } from './sim/games.mjs';
-import { Fight, ABIL } from '../pixel/rules.js'; import { FOES, ROUSED } from '../pixel/foes.js';
+import { Fight, ABIL } from '../pixel/rules.js'; import { FOES, ROUSED, OTHER, aboutOf } from '../pixel/foes.js';
 import * as Saga from '../pixel/saga.js'; import { makeLevel } from '../pixel/dungeon.js'; import { tw, wrap } from '../pixel/draw.js';
 import { AIM, LAST_TOLL, LESSON, NEED, STAND, TASK, taskOf, deckOf, status } from '../pixel/goals.js'; import { edgeOf, ORDINARY } from '../pixel/danger.js';
 import { isStand, stand } from '../pixel/stands.js'; import { ICON } from '../pixel/icons.js';
@@ -69,7 +69,7 @@ test('every goal has its words and its picture, and they fit', () => {
   for (const [a, b] of Object.values(LESSON)) { assert.ok(tw(a) <= 416); assert.ok(wrap(b, 416).length <= 2, b); }
   for (const s of [{ toll: 2, round: 1 }, { toll: 2, round: LAST_TOLL }]) for (const goal of Object.keys(STAND)) for (const seal of [0, 1, 4]) for (const kept of [true, false]) for (const q of status(goal, { ...s, seal }, 12, 'Halvard Ninefinger', kept)) assert.ok(tw(q) <= (goal === 'prior' ? 190 : 147), `${q}: ${tw(q)}`); // the row of enemies begins there
   for (const k of ['candle', 'lit', 'glass', 'sandy', 'spent']) { assert.ok(isStand(k)); const S = stand(k); assert.ok(S.width > 8 && S.height > 18 && S.height < 40, `${k} ${S.width} by ${S.height}`); }
-  assert.ok(ICON.wick && ABIL.wick); assert.ok(wrap(ABIL.wick.d, 103).length <= 5); for (const k in ROUSED) assert.ok(tw(ROUSED[k].s) + 40 <= 480, k);
+  assert.ok(ICON.wick && ABIL.wick); assert.ok(wrap(ABIL.wick.d, 103).length <= 5); for (const k in ROUSED) for (const s of [ROUSED[k].s, OTHER[k].s]) assert.ok(tw(s) + 40 <= 480, k);
 });
 
 // ---------- enemies and bosses
@@ -92,6 +92,21 @@ test('at half of his strength a boss fights in another way, but not in a fight f
     if (kind === 'halvard') { assert.ok(f.doom.tiles.every(([x, y]) => Math.hypot(x - a.x, y - a.y) <= 2.6), 'the middle'); f.foeTurn(a); f.foeTurn(a); assert.ok(f.doom.tiles.every(([x, y]) => Math.hypot(x - a.x, y - a.y) > 1.6), 'and then the ring'); }
     f.foeTurn(a); assert.equal(f.take().filter(q => q.e === 'rouse').length, 0, 'only once');
   }
+});
+
+test('in half of all abbeys the leaders mark the floor in another way, and there is always a square to go to', () => {
+  const kits = {}; for (let s = 0; s < 40; s++) for (const d of [2, 4, 6]) { const S = game(SEED * 100 + s, ['fighter', 'cleric']); Saga.descend(S, d); const r = S.levels[d].rooms.find(q => q.kind === 'boss'); (kits[d] ||= new Set()).add(r.kit || 0); if (!r.kit) continue; Saga.meetRoom(S, r.id, 0); S.talk = null; const b = Saga.battle(S, false).units.find(u => u.boss); assert.equal(b.doom, OTHER[b.kind].doom); assert.equal(aboutOf(b.kind, b.doom), OTHER[b.kind].d); }
+  for (const d in kits) assert.equal(kits[d].size, 2, 'both are met on level ' + d);
+  for (const kind in OTHER) for (const roused of kind === 'halvard' ? [0] : [0, 1]) {
+    const [f, H, a] = floor('prior', [[kind, 6, 5]], { edge: edgeOf(ORDINARY, 4, 4) }); Object.assign(a, { doom: OTHER[kind].doom, roused }); for (const h of f.heroes) h.hp = h.max = 900; put(H.brannoc, 2, 5); put(H.wren, 9, 1); put(H.isaude, 10, 9); put(H.corvin, 0, 0);
+    f.foeTurn(a); assert.ok(f.doom?.tiles.length > 3, kind); const T = new Set(f.doom.tiles.map(String)); assert.ok(f.up.some(h => T.has([h.x, h.y].join())), kind + ' marks somebody');
+    // Nobody is caught without a way out: a few steps lead to a square that is not marked.
+    for (const h of f.up) assert.ok([...Array(11 * 10).keys()].some(i => { const x = i % 11, y = i / 11 | 0; return Math.hypot(x - h.x, y - h.y) <= 5 && !T.has([x, y].join()); }), kind);
+    if (kind === 'halvard') assert.deepEqual([a.x, a.y], [6, 5], 'or the marks would not be in front of him');
+    const n = f.heroes.map(h => h.hp); f.foeTurn(a); assert.ok(f.heroes.some((h, i) => h.hp < n[i]), kind + ' bursts');
+  }
+  const [f, H, a] = floor('prior', [['halvard', 6, 5]], { edge: edgeOf(ORDINARY, 4, 4) }); a.doom = 'front'; a.hp = 1; a.max = 200; for (const h of f.heroes) { h.hp = h.max = 900; put(h, 2, 5); } put(H.wren, 2, 4); put(H.isaude, 2, 6); put(H.corvin, 1, 5); f.take();
+  f.foeTurn(a); assert.equal(f.take().find(q => q.e === 'rouse').s, OTHER.halvard.s); assert.ok(f.doom.tiles.every(p => p[0] > 5), 'behind him'); f.foeTurn(a); f.foeTurn(a); assert.ok(f.doom.tiles.every(p => p[0] < 7), 'and before him');
 });
 
 // ---------- no fight without an end

@@ -763,9 +763,11 @@ export function makeLevel(seed, depth, {
     const floor = layRoom(r, { area, goal, doors: doors.map(d => doorIn(R, d)), avoid: used, only: own?.plan });
     used.push(floor.plan);
     const n = own ? 0 : taken[kind] = (taken[kind] || 0) + 1, foes = own && pack === Foes.packFor ? [...own.pack] : goal ? [...(typeof pack === 'function' ? pack(r, depth, kind, met) : pack || [])].slice(0, 11) : [];
+    // Dice of their own, so that everything else in a level stays where it was.
+    const kit = kind === 'boss' && pack === Foes.packFor && rng(mixed(seed, 700 + depth))() < .5 ? 1 : 0; if (kit) foes.splice(0, 11, ...Foes.bossPack(depth, kit));
     const find = kind === 'vault' && prizes.pop() || null;
     const name = own ? own.n : N[kind][(n - 1) % N[kind].length];
-    return { id, x, y, kind, name, doors, floor, pack: foes, goal, find, cleared: !goal, ...(own && { end: depth }) };
+    return { id, x, y, kind, name, doors, floor, pack: foes, goal, find, cleared: !goal, ...(own && { end: depth }), ...(kit && { kit }) };
   });
   const things = [], add = (k, x, y, o = {}) => things.push({ id: 't' + (things.length + 1), k, x, y, used: false, ...o });
   const gold = () => 12 + depth * 6 + int(16), chest = () => ({ gold: gold(), potions: r() < .4 ? 1 : 0 });

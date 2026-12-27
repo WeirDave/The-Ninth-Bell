@@ -8,6 +8,8 @@ g.start(R.makeCharacter({ name: 'Ada', race: 'human', cls: 'mage', sex: 'f', ali
 test('a file holds every slot, and puts each back where it was without touching the others', () => {
   for (let i = 0; i < 60; i++) g.pack.push(I.genItem(1 + i % 6, i % 3, M.D.SPELLS, new Set())); assert.ok(g.save('auto') && g.save('2')); const a = at('auto'), text = M.Game.toFile(), { games } = M.Game.fromFile(text); assert.deepEqual(Object.keys(games).sort(), ['2', 'auto']);
   assert.deepEqual(games.auto, a, 'nothing in a saved game of its own is changed by reading it from a file');
+  // Two of the signs that a map is written in are also signs of HTML, and are only taken out of everything else.
+  const m = structuredClone(a), id = Object.keys(m.levels)[0]; m.levels[id].known = '0<=>?o'; m.levels[id].name = '<b>'; put('auto', m); let q = M.Game.fromFile(M.Game.toFile()).games.auto.levels[id]; assert.deepEqual([q.known, q.name], ['0<=>?o', 'b']); m.levels[id].known = '<img src=x>'; put('auto', m); assert.doesNotMatch(M.Game.fromFile(M.Game.toFile()).games.auto.levels[id].known, /[<>]/); put('auto', a);
   put('auto', { ...a, gold: 1 }); put('3', { ...a, gold: 3 }); assert.ok(M.Game.restore(games)); assert.equal(at('auto').gold, a.gold); assert.equal(at('3').gold, 3);
   const h = new M.Game(fakeUI()); h.lights = () => {}; h.load('2'); assert.equal(h.hero.name, 'Ada'); assert.equal(h.pack.length, g.pack.length);
 });

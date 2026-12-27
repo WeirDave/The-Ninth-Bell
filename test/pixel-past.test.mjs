@@ -99,6 +99,8 @@ test('the last page leads back to the rope, and the choice can be made again wit
   G.act(S => { Market.answer(S, show(S).O.at(-1)); return Saga.goOn(S, 'walk'); }); assert.equal(B.S.stage, 'walk'); assert.ok(!B.S.levels[6].things.find(t => t.id === 'girl').used); G.act(S => Saga.meet(S, 'girl')); toEnd('home');
   let e = book(); assert.equal(e.length, 1); assert.deepEqual([e[0].id, e[0].end, e[0].ends, e[0].keep], [id, 'home', ['break', 'home'], 'ring']); assert.deepEqual(Past.seen(e).ends, { break: 1, home: 1 }); assert.equal(opt.done, done + 1, 'one game');
   last(); click(rope, 'and once more'); toEnd('break'); e = book(); assert.deepEqual([e.length, e[0].end, e[0].ends.length], [1, 'break', 2]); last(); click(b => b.w === 110 && b.y === 222, 'Back to the title');
+  // The title leads to the last page again, also after the window has been closed, and nothing has to be read twice.
+  assert.ok(G.title); assert.equal(Saga.load(saved[KEY.saga]).stage, 'done'); words.length = 0; frame(); assert.ok(words.length); G.resume(); frame(); click(rope, 'on the last page at once'); assert.equal(B.S.stage, 'talk'); toEnd('rope'); assert.ok(!ui.hot.some(rope), 'another ending is read from its beginning'); G.toTitle(); frame();
   G.start(hero(21), false); assert.equal(kept().past.gift.k, 'ring'); assert.equal(kept().past.grave, undefined);
 });
 test('a game that ends when everybody falls keeps its last choice, and so does one that is not over', () => {
