@@ -5,7 +5,7 @@ import { COST, FOES, RISEN } from './foes.js';
 import { TALENTS, TREE, cost, holds, bar, renew, exchanged } from './talents.js';
 import { stats, grant, recruits, guessLeaning, leaningOf, slots, praying, chooses, wears, raisesBy, quickest, RAISE_TO } from './party.js';
 import { isA } from './classes.js';
-import { makeLevel, addLantern, place, doorIn } from './dungeon.js';
+import { makeLevel, addLantern, houseBeds, place, doorIn } from './dungeon.js';
 import { makeLock } from './locks.js';
 import { TRAPS, trapKind, hurtBy } from './traps.js';
 import { prepare, surprised, warned, angry } from './approach.js';
@@ -374,6 +374,8 @@ export function load(text) {
     flatten(S.fight); for (const L of Object.values(S.levels)) for (const r of L?.rooms || []) flatten(r.floor);
     // Before version 3.41.0 there were campfires in place of the lanterns, and no camping gear.
     if (S.camps === undefined) { S.camps = 0; if (S.stage === 'camp') { S.stage = 'walk'; S.talk = null; } } for (const L of Object.values(S.levels)) if (L) addLantern(L);
+    // Before version 4.24.2 the thirty-one beds were a single one at the end of a hall.
+    for (const d in S.levels) if (S.levels[d]) houseBeds(S.levels[d], +d === S.depth ? S.enc?.room : null, +d === S.depth ? S.pos : null);
     // Before version 4.8.0 a room had one attempt for the whole party, and each skill was used up until the next rest.
     for (const L of Object.values(S.levels)) for (const r of L?.rooms || []) if (r.tried) { r.tries ||= [{ ...r.tried, who: S.party.find(m => m.did?.[r.tried.k])?.id }]; delete r.tried; } for (const m of S.party) delete m.did;
     if (S.stage === 'camp' && !S.camps) S.stage = 'walk'; if (S.stage === 'lantern' && !litOn(S, S.depth)) { S.stage = S.depth ? 'walk' : 'town'; S.talk = null; }

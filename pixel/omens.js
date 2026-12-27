@@ -5,7 +5,8 @@ export const OMENS = {
   tam: { table: false, who: ['miner'] },
   poorbox: { table: false, size: .032, up: .2, art: ['.MMMMMMMM.', 'MnnnxxnnnM', 'MnmmmmmmnM', 'MMMMMMMMMM', 'MnnnnnnnnM', 'MnnnYYnnnM', 'MnnnYxnnnM', 'MnnnnnnnnM', 'MnnnnnnnnM', 'MMMMMMMMMM'] },
   choir: { table: false, who: ['chorister', 'chorister', 'chorister'], wide: .26 },
-  beds: { table: false, size: .036, art: ['l..............l', 'l.oo...........l', 'lowwobbbbbbbbbbl', 'lwwwbbBbbbBbbbbl', 'lbbbbbbbbbbbbbbl', 'llllllllllllllll', 'L..............L', 'L..............L'] },
+  // The beds and the children are part of their room. Between them stands a night-light.
+  beds: { size: .026, glow: 'fF', art: ['...F...', '..fFf..', '..fFf..', '...x...', '..www..', '..wwt..', '..wwt..', 'y.wwt.y', 'yyyyyyY', '.YYYYY.'] },
   coffin: { table: false, size: .04, art: ['..LLLLLLLLLLLLL..', '.LlllllllllllllL.', 'LlllllYlllllllllL', 'LllllYYYllllllllL', 'LlllllYlllllllllL', '.LLLLLLLLLLLLLLL.', '.LhhhhhhhhhhhhhL.', '..LLLLLLLLLLLLL..'] },
   ropes: { table: false, size: .04, up: .1, art: ['o..o..o..o..o', 'O..O..O..O..O', 'o..o..o..o..o', 'O..O..O..O..O', 'o..o..o..o..o', 'O..O..O..O..O', 'o..o..o..o..o', 'O..O..O..O..O', 'o..r..o..r..o', 'r..r..r..r..r', 'r..o..r..o..r', 'o.....o.....o'] },
   bread: { size: .028, art: ['..hhhh....hhhh..', '.hYYYYh..hYYYYh.', 'hYxYYxYhhYxYYxYh', 'hYYYYYYhhYYYYYYh', 'hYxxxxYhhYxxxxYh', '.hhhhhh..hhhhhh.'] },

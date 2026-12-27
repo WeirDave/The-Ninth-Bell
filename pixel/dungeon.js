@@ -237,6 +237,33 @@ export function layRoom(r, { area = 'undercroft', goal = 'seal', doors = [], avo
   throw new Error('No floor fits these doors: ' + JSON.stringify(doors));
 }
 
+/** Events that have a room of their own, with its name. All others stand at the end of a hall, where there is only space for one small thing. */
+const HOMES = { beds: 'The Choir School' };
+/**
+ * The dormitory of the choir school. Two small beds go on one square, so 31 take fifteen squares and a half. They stand in four rows with the head to the
+ * nearer wall, and leave the middle, both sides and every doorway free. `avoid` lists more squares that have to stay free.
+ */
+function dormitory(doors, avoid = []) {
+  const props = {}, kept = new Set(avoid.map(String));
+  for (const d of doors) { const [x, y] = doorstep(d), i = Math.sign(x - d.x), j = Math.sign(y - d.y); for (const [a, b] of [[0, 0], [i, j], [2 * i, 2 * j], [j, i], [-j, -i]]) kept.add([x + a, y + b].join()); }
+  let left = 31; for (const x of [2, 8, 3, 7, 1, 9, 4, 6]) for (const y of [0, 3, 6, 9]) if (left && !kept.has([x, y].join())) { props[[x, y]] = (left > 1 ? 'beds' : 'bed') + (y < 5 ? 'n' : 's'); left -= Math.min(2, left); }
+  return { h: Array.from({ length: GH }, () => Array(GW).fill(0)), props, bell: null, plan: 'dormitory' };
+}
+/** Where the party comes upon the event of a room: the free square nearest to the middle. */
+const midst = (floor, avoid = []) => { let best = null; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (!floor.props[[x, y]] && !avoid.some(p => p[0] === x && p[1] === y) && (!best || far([x, y], [5, 4]) < far(best, [5, 4]))) best = [x, y]; return best; };
+/**
+ * Gives the children of the choir school their room in a level that was made when they were one bed at the end of a hall. It takes the place of a quiet
+ * room, or else of an ordinary one, at best one that nobody has fought in. `busy` is the id of a room that must stay as it is, and `pos` where the party stands.
+ */
+export function houseBeds(level, busy, pos) {
+  const T = level.things || [], t = T.find(q => q.event === 'beds'); if (!t || t.used || roomAt(level, t.x, t.y)) return;
+  const rank = R => R.kind === 'quiet' ? 0 : R.cleared || R.tries?.length ? 2 : 1;
+  const R = level.rooms.filter(q => ['quiet', 'crypt'].includes(q.kind) && q.id !== busy && !T.some(o => o.room === q.id)).sort((a, b) => rank(a) - rank(b))[0]; if (!R) return;
+  const inside = [...T, ...(pos ? [{ x: Math.floor(pos.x), y: Math.floor(pos.y) }] : [])].filter(q => roomAt(level, q.x, q.y) === R).map(q => [q.x - R.x, q.y - R.y]);
+  const floor = dormitory(R.doors.map(d => doorIn(R, d)), inside), [x, y] = midst(floor, inside);
+  Object.assign(R, { kind: 'quiet', name: HOMES.beds, floor, pack: [], goal: null, find: null, cleared: true }); delete R.tries; delete R.worn; Object.assign(t, { x: R.x + x, y: R.y + y });
+}
+
 /**
  * Who stands where when the party comes in by `door`, which is one of the room's own doors, or a place in room coordinates.
  * `doors` may name all doors of the room, so that the risen come through a real one if they can.
@@ -582,11 +609,13 @@ export function deal(list, seed, depth, counts) {
 }
 
 /** Digs one level: the plan, then the dead ends and what lies in them. */
-function carve(r, plan, depth, want) {
+function carve(r, plan, depth, want, tales) {
   const b = new Dig(r), int = b.int; PLANS[plan](b); const L = b.last, end = Math.max(...L.doors.map(d => d.z)) + 1, inner = () => int(end);
   for (let t = 0; b.rooms.length < want && t < 3; t++) b.extra(inner());
   if (b.rooms.length > (isBoss(depth) ? 6 : 7) || b.rooms.length < 5) throw new Stuck();
   if (L.doors.some(d => d.z !== end - 1)) throw new Stuck();
+  // It comes on top of the others, so that a level does not lose a fight to it.
+  for (const id of tales) if (HOMES[id]) b.extra(inner()).home = id;
   if (depth < DEPTHS) { // The stairs lie behind the last room.
     const g = shuffle(r, b.gaps(L, end)).sort((p, q) => p.cost - q.cost); let done = false;
     for (const gap of g) { const path = [[gap.X, gap.Y]], len = 3 + int(5), bend = 1 + int(4); let d = gap.d; while (path.length < len) {
@@ -660,7 +689,7 @@ function frame(b) {
     const doors = R.doors.map(d => {
       set(d.x, d.y, '+'); const [X, Y] = to(d.x, d.y); return { x: X, y: Y, side: X < x ? 'w' : X >= x + GW ? 'e' : Y < y ? 'n' : 's', z: d.z };
     });
-    return { x, y, doors };
+    return { x, y, doors, home: R.home };
   });
   return { cells: C2.map(L => L.join('')), w, h, rooms, marks: b.marks.map(m => {
     const [x, y] = to(m.x, m.y); return { ...m, x, y, next: m.next && to(...m.next) };
@@ -686,19 +715,19 @@ export function makeLevel(seed, depth, {
   for (let t = 0; !dug; t++) {
     if (t === 400) plan = LEVEL_PLANS[int(LEVEL_PLANS.length)]; if (t > 3000) throw new Error('No level could be dug for ' + seed + '/' + depth);
     try {
-      const { b, end } = carve(r, plan, depth, want), tales = deal(events, seed, depth, EVENTS_AT), papers = deal(notes, seed, depth, NOTES_AT);
+      const tales = deal(events, seed, depth, EVENTS_AT), { b, end } = carve(r, plan, depth, want, tales), papers = deal(notes, seed, depth, NOTES_AT);
       furnish(b, end, depth, tales, papers); prune(b); conceal(b, rng(mixed(seed, 200 + depth))); dug = { ...frame(b), last: b.last.n, end, tales };
       if (Math.max(dug.w, dug.h) > 72) dug = null;
     } catch (e) { if (!(e instanceof Stuck)) throw e; }
   }
   const { cells, w, h, last, end } = dug, used = [];
   const rooms = dug.rooms.map((R, i) => ({
-    id: 'r' + (i + 1), x: R.x, y: R.y, kind: 'crypt', zones: new Set(R.doors.map(d => d.z)),
+    id: 'r' + (i + 1), x: R.x, y: R.y, kind: R.home ? 'quiet' : 'crypt', home: R.home, zones: new Set(R.doors.map(d => d.z)),
     doors: R.doors.map(({ x, y, side }) => ({ x, y, side, at: doorstep({ x: x - R.x, y: y - R.y }) })),
   }));
   // Rooms that nobody has to go through are the ones worth guarding, or the ones that are quiet.
-  const aside = shuffle(r, rooms.filter((R, i) => i !== last && R.zones.size === 1));
-  const others = shuffle(r, rooms.filter((R, i) => i !== last && R.zones.size > 1));
+  const aside = shuffle(r, rooms.filter((R, i) => i !== last && !R.home && R.zones.size === 1));
+  const others = shuffle(r, rooms.filter((R, i) => i !== last && !R.home && R.zones.size > 1));
   if (boss) rooms[last].kind = 'boss';
   if (aside.length > 1 && r() < .5) aside.pop().kind = 'quiet'; const vaults = boss ? 1 : 1 + int(2);
   for (const R of [...aside, ...(boss ? [] : [rooms[last]]), ...others].slice(0, vaults)) R.kind = 'vault';
@@ -707,7 +736,8 @@ export function makeLevel(seed, depth, {
   const taken = { ...second };
   const prizes = deal(Object.fromEntries(finds.map(k => [k, {}])), seed, depth, [2, 1, 2, 1, 2, 1]);
   const met = [], floors = rooms.map(R => {
-    const { id, x, y, kind, doors } = R, goal = kind === 'quiet' ? null : kind === 'boss' ? 'prior' : kind === 'vault' || r() < .25 ? 'slay' : 'seal';
+    const { id, x, y, kind, doors, home } = R; if (home) return { id, x, y, kind, name: HOMES[home], doors, floor: dormitory(doors.map(d => doorIn(R, d))), pack: [], goal: null, find: null, cleared: true };
+    const goal = kind === 'quiet' ? null : kind === 'boss' ? 'prior' : kind === 'vault' || r() < .25 ? 'slay' : 'seal';
     const floor = layRoom(r, { area, goal, doors: doors.map(d => doorIn(R, d)), avoid: used });
     used.push(floor.plan);
     const n = taken[kind] = (taken[kind] || 0) + 1, foes = goal ? [...(typeof pack === 'function' ? pack(r, depth, kind, met) : pack || [])].slice(0, 11) : [];
@@ -721,8 +751,9 @@ export function makeLevel(seed, depth, {
     const more = { chest, event: () => ({ event: m.id }), note: () => ({ note: m.id }), trap: () => ({ hidden: true, dmg: 3 + depth + int(4) }) }[m.k];
     add(m.k, m.x, m.y, more?.());
   }
-  // A quiet room has a chest in the middle of it.
-  for (const R of floors.filter(q => q.kind === 'quiet')) {
+  rooms.forEach((R, i) => { if (R.home) { const [x, y] = midst(floors[i].floor); add('event', R.x + x, R.y + y, { event: R.home }); } });
+  // A quiet room has a chest in the middle of it, unless an event has it.
+  for (const R of floors.filter((q, i) => q.kind === 'quiet' && !rooms[i].home)) {
     const D = steps(R.floor, doorstep(doorIn(R, R.doors[0])));
     const L = shuffle(r, walked(D).filter(([x, y]) => {
       return !R.floor.h[y][x] && x > 1 && y > 1 && x < GW - 2 && y < GH - 2 && R.doors.every(d => far(d.at, [x, y]) > 2.5);
@@ -747,7 +778,7 @@ function outlook(cells, x, y, m) {
 /** Puts events, notes and traps into the halls. */
 function furnish(b, end, depth, tales, papers) {
   const int = b.int;
-  for (const id of tales) {
+  for (const id of tales.filter(k => !HOMES[k])) {
     let ok = false; for (let t = 0; !ok && t < 12; t++) ok = b.nook(int(end), 1 + int(3), 'event'); if (!ok) throw new Stuck();
     b.marks.at(-1).id = id;
   }

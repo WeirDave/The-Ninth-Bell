@@ -356,3 +356,10 @@ test('a click on the chest in the middle of a quiet room leads to it, and it can
   }
   assert.ok(n > 1);
 });
+
+test('there is a child in each of the thirty-one beds, and the party can walk from the door to the middle of the room', () => {
+  const L = makeLevel(base, 2, { events: ['beds'], notes: [] }), t = L.things.find(t => t.event === 'beds'), R = L.rooms.find(R => R.name === 'The Choir School'), D = K.dress(L), d = R.doors[0]; assert.equal(D.kids.length, 31);
+  assert.equal(new Set(D.kids.map(q => [q.x, q.y].join())).size, 31); assert.ok(K.route(D, R.x + d.at[0] + .5, R.y + d.at[1] + .5, t.x + .5, t.y + .5)); assert.ok(D.kids.every(q => D.shapes[q.i]?.length), 'nobody walks through a bed');
+  const got = [], hooks = { thing: q => got.push(q.id) }, side = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => !D.shapes[(t.y + b) * D.w + t.x + a]);
+  K.enterWalk(L, { x: t.x + side[0] * 1.4 + .5, y: t.y + side[1] * 1.4 + .5, a: Math.atan2(-side[1], -side[0]) }); K.drawWalk(); press('KeyW', 60, hooks); assert.equal(got[0], t.id); t.used = true; K.drawWalk();
+});

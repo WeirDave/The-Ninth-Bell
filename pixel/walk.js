@@ -53,7 +53,7 @@ export function dress(level) {
   const D = {
     level, w, h, mood, wall: new Uint8Array(n), block: new Uint8Array(n), mask: new Uint8Array(n).fill(15), floor: new Float32Array(n),
     ceil: new Float32Array(n), roomAt: new Int16Array(n).fill(-1), doorAt: new Int16Array(n).fill(-1), face: new Uint8Array(n * 4),
-    ground: new Uint8Array(n), lamps: [], solids: [], chests: [], boards: [], frames: [], doors: [], shapes: {}, spots: [], torches: [],
+    ground: new Uint8Array(n), lamps: [], solids: [], chests: [], boards: [], kids: [], frames: [], doors: [], shapes: {}, spots: [], torches: [],
     rev: level.rev || 0, count: (level.things || []).length,
   };
   const id = (x, y) => y * w + x;
@@ -114,6 +114,16 @@ function furnish(D, R, r) {
       for (const s of [-1, 1]) box(D, x + s * .36 - .05, y - .06, x + s * .36 + .05, y + .06, z + .12, z + .98, 'iron', 'iron');
       box(D, x - .46, y - .08, x + .46, y + .08, z + .98, z + 1.08, 'iron', 'iron'); D.boards.push({ k: 'bell', x, y, z: z + .4, room: r, i: Y * D.w + X });
       lamp = { x, y, R: 9, kind: 'bell', room: r, ph: 0 }; shape(D, X, Y, { x, y, r: .42 });
+    } else if (p.startsWith('bed')) {
+      // Small beds, one or two to a square, with the head to the north or to the south.
+      const s = p.endsWith('n') ? -1 : 1, two = p.startsWith('beds'), from = t => y + s * t, wide = (X0, X1, a, b, z0, z1, tex, top) => box(D, X0, Math.min(from(a), from(b)), X1, Math.max(from(a), from(b)), z + z0, z + z1, tex, top);
+      for (const m of two ? [-.24, .24] : [0]) {
+        const c = x + m, n = D.kids.length, wool = 'wool' + (n * 3 + (n >> 2)) % 4;
+        wide(c - .2, c + .2, -.44, .4, .04, .17, 'board', 'board'); wide(c - .2, c + .2, .4, .45, 0, .54, 'board', 'board'); wide(c - .2, c + .2, -.47, -.43, 0, .2, 'board', 'board');
+        wide(c - .17, c + .17, .15, .39, .17, .27, 'linen', 'linen'); wide(c - .185, c + .185, -.42, .13, .17, .27, wool, wool); wide(c - .185, c + .185, .07, .14, .17, .285, 'linen', 'linen');
+        D.kids.push({ x: c, y: from(.24), z: z + .25, i: Y * D.w + X, n });
+      }
+      shape(D, X, Y, { x0: x - (two ? .44 : .2), y0: y - .47, x1: x + (two ? .44 : .2), y1: y + .47 });
     } else if (p === 'chest') {
       // It looks towards the nearest door, where the party comes from.
       const d = R.doors.map(d => [d.x + .5 - x, d.y + .5 - y]).sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0] || [0, 1], wide = Math.abs(d[0]) > Math.abs(d[1]);
@@ -889,6 +899,8 @@ function goods(area) {
   make('lid', 64,
     P => P.each((u, v) => { const d = Math.hypot(u - 31.5, v - 31.5);
       P.px(u, v, rgb(d > 25 ? '9a3a2c' : 'a87444'), d > 25 ? 1 : u % 12 === 0 ? .55 : .95); }));
+  make('linen', 64, P => P.each((u, v) => P.px(u, v, rgb('d8d0c4'), .92 + r() * .1)));
+  ['8a4e58', '56688c', '667a5a', '86704a'].forEach((k, i) => make('wool' + i, 64, P => P.each((u, v) => P.px(u, v, rgb(k), (v % 16 < 3 ? .74 : 1) + r() * .1))));
   make('iron', TH, P => P.each((u, v) => P.px(u, v, rgb('4c4458'), u % 16 === 0 ? .7 : 1 + r() * .1)));
   make('hollow', 64, P => P.each((u, v) => { const e = Math.min(u, v, 63 - u, 63 - v); P.px(u, v, e < 6 ? WOOD : HOLE, 1); }));
   const leaf = boss => P => P.each((u, v) => { const a = u % 32; let col = boss ? rgb('6a2430') : WOOD,
@@ -938,6 +950,8 @@ const PAPER = flat(['..wwwwww.', '.wTTTTw..', '.wwwwww..', 'wTTTww...', 'wwwwww.
 const PAGE = flat(['.wwwwwww.', 'wwwwwwwww', 'wTTTTwwww', 'wwwwwwwww', 'wTTTTTTTw', 'wwwwwwwww', 'wTTTTTTww', 'wwwwwwwww', 'wTTTTTTTw', 'wwwwwwwww', 'wwwwwTTww', 'ottttttto'], PAL);
 const STICK = flat(['MMMM', 'llLL', '.lL.', '.lL.', '.lL.', '.MM.', '..MM'], PAL),
   CANDLE = flat(['.F.', '.f.', '.w.', '.wt', '.wt', '.wt'], PAL, 'Ff'), STUB = flat(['.x.', '.wt', '.wt'], PAL),
+  // A child in bed, with three colours of hair: awake, and asleep.
+  CHILD = [['uwxuuwxu', 'uwwuuwwu'], ['uuuuuuuu', 'ueeuueeu']].map(E => ['54403a', '7a5a34', '2e2830'].map(h => flat(['..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'huuuuuuh', ...E, 'uuuuuuuu', '.uuUUuu.', '..uuuu..'], { h, u: 'b4c0a4', U: '7c8870', e: '5a644e', w: 'fbfae8', x: '1a1420' }))),
   GAZE = flat(['e....e', 'e....e'], { e: 'ff5030' }, 'e'), foes = {};
 /** An enemy, or a bell on its beam, as points. Eyes that glow are the only thing in an enemy that shines, so they are seen before the rest. */
 const SHINES = [0x3c6aff, 0xffe88a, 0xff80c0];
@@ -1333,6 +1347,9 @@ function people() {
     const dead = D.level.rooms[b.room].cleared, sway = dead ? 0 : Math.sin(now / 620) * .025;
     board(foeOf(dead ? 'dullbell' : 'chime', false), b.x - sa * sway, b.y + ca * sway, b.z - .02, .046, { bias: .2, bright: 1.2 });
   }
+  // The children of the choir school lie awake until somebody has said good night.
+  const asleep = D.kids.length && D.level.things.some(t => t.event === 'beds' && t.used);
+  for (const q of D.kids) if (seen(q.i)) board(CHILD[asleep ? 1 : 0][q.n % 3], q.x, q.y, q.z, .025, { bias: .03, bright: 1.12, least: .5 });
   for (const S of D.spots) {
     if (!seen(S.i)) continue; const u = S.t.used;
     if (S.t.k === 'lantern') {

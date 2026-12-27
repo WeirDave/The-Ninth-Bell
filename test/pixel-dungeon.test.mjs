@@ -1,6 +1,6 @@
 // The levels under the abbey: many games' worth of them are made here and walked through as squares.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { makeLevel, layRoom, place, doorIn, mapOf, planOf, areaOf, deal, cellAt, roomAt, doorAt, ROOM_PLANS, LEVEL_PLANS, DEPTHS } from '../pixel/dungeon.js';
+import { makeLevel, layRoom, place, doorIn, mapOf, planOf, areaOf, deal, cellAt, roomAt, houseBeds, doorAt, ROOM_PLANS, LEVEL_PLANS, DEPTHS } from '../pixel/dungeon.js';
 import { Fight, FOES as RULES_FOES, GW, GH, rng } from '../pixel/rules.js'; import { FOES } from '../pixel/foes.js';
 
 const base = +(process.env.SEED || 1) * 100000, GAMES = 60, N4 = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -215,4 +215,33 @@ test('fights take place on these floors: everybody is within reach, and the bell
     }), 'the bell');
   }
   assert.ok(n > 500);
+});
+
+/** Beds in a room, and whether everything between them can be walked to from every door. */
+function school(L, seed) {
+  const R = L.rooms.find(R => R.name === 'The Choir School'), t = L.things.filter(t => t.event === 'beds'); assert.ok(R, 'no room, seed ' + seed); assert.equal(t.length, 1);
+  const P = Object.values(R.floor.props), n = P.filter(p => /^beds[ns]$/.test(p)).length * 2 + P.filter(p => /^bed[ns]$/.test(p)).length; assert.equal(n, 31, 'seed ' + seed);
+  assert.equal(roomAt(L, t[0].x, t[0].y), R); assert.ok(!R.pack.length && !R.goal && R.cleared && R.kind === 'quiet'); assert.ok(R.doors.every(d => !R.floor.props[d.at]));
+  const D = crossing(bare(L), [L.start.x, L.start.y]); for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (!R.floor.props[[x, y]]) assert.ok(D.has([R.x + x, R.y + y].join()), 'a shut-off corner, seed ' + seed);
+  for (const t of L.things) { const q = roomAt(L, t.x, t.y); assert.ok(!q?.floor.props[[t.x - q.x, t.y - q.y]], 'nothing stands in a bed'); }
+  assert.equal(new Set(L.things.map(t => t.x + ',' + t.y)).size, L.things.length); return R;
+}
+const TALES = ['beds', 'shoe', 'coffin', 'ropes'];
+test('the thirty-one small beds stand in a room of their own, and no fight is lost to it', () => {
+  for (let i = 0; i < 40; i++) for (const d of [1, 2]) {
+    const L = makeLevel(base + i, d, { events: TALES, notes: [] }); school(L, base + i); assert.ok(L.rooms.length >= 6 && L.rooms.length <= 8 && L.w <= 72 && L.h <= 72);
+    assert.equal(L.things.filter(t => t.k === 'event').length, 4); assert.ok(L.rooms.filter(R => R.pack.length).length >= 4);
+  }
+});
+
+test('in a saved level the single bed at the end of a hall becomes the room', () => {
+  for (let i = 0; i < 40; i++) {
+    const L = makeLevel(base + i, 2, { events: TALES.map(k => k === 'beds' ? 'old' : k), notes: [] }), t = L.things.find(t => t.event === 'old'); t.event = 'beds';
+    const used = structuredClone(L); used.things.find(q => q.id === t.id).used = true; const was = JSON.stringify(used); houseBeds(used); assert.equal(JSON.stringify(used), was, 'whoever has said good night keeps the level');
+    const busy = L.rooms.find(R => R.kind === 'crypt').id, before = L.rooms.length; houseBeds(L, busy, L.start); const R = school(L, base + i); assert.notEqual(R.id, busy); assert.equal(L.rooms.length, before);
+    assert.ok(L.rooms.some(R => R.kind === 'boss' && R.pack.length) && L.rooms.some(R => R.kind === 'vault')); const now = JSON.stringify(L); houseBeds(L); assert.equal(JSON.stringify(L), now, 'only once');
+  }
+  // The party may stand in the only room there is for it.
+  const L = makeLevel(base, 2, { events: ['old'], notes: [] }); L.things.find(t => t.event === 'old').event = 'beds'; const C = L.rooms.filter(R => ['crypt', 'quiet'].includes(R.kind)); L.rooms = L.rooms.filter(R => !C.includes(R) || R === C[0]);
+  const at = C[0].doors[0].at, pos = { x: C[0].x + (at[0] < 5 ? 3 : 7) + .5, y: C[0].y + 3.5 }; houseBeds(L, null, pos); assert.equal(C[0].name, 'The Choir School'); assert.ok(!C[0].floor.props[[Math.floor(pos.x) - C[0].x, 3]], 'nobody wakes up inside a bed');
 });
