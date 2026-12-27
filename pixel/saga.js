@@ -116,6 +116,8 @@ export function letGo(S, m) { for (const k of m.finds.filter(q => GEAR[q].hand &
 /** The vaults promise something that this party can use, and so do some of the chests behind hidden doors. */
 function giveFinds(S, L, d) { const pool = usable(S, d); for (const r of L.rooms) if (r.kind === 'vault') r.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null;
   for (const t of L.things) if (t.behind && dice(S) < .5) t.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null; }
+/** Whether nobody is left at the leader's side. Whoever is dead does not count. Nobody goes down, or up to a boss, like that. */
+export const alone = S => S.party.filter(m => m.hp > 0).length < 2;
 export function descend(S, d, from = 'up') {
   const L = levelAt(S, d); for (const m of S.party) { m.trod = 1; begin(S, m); lay(S, m); } delete S.sold; S.depth = d; S.deepest = Math.max(S.deepest, d); S.stage = 'walk';
   const t = from === 'lantern' ? litOn(S, d) : from === 'down' && L.things.find(q => q.k === 'down'); S.pos = t ? arrival(L, t) : { ...L.start };
@@ -148,7 +150,7 @@ const line = (S, s) => { S.says = s; return true; };
 /** What happens when the party reaches something. `byHand` means that somebody chose to use it, and did not only walk into it. */
 export function meet(S, id, byHand = false) {
   const L = S.levels[S.depth], t = L.things.find(q => q.id === id); if (!t || (t.used && !['up', 'down'].includes(t.k))) return false;
-  if (t.k === 'up') return S.depth === 1 ? toTown(S) : descend(S, S.depth - 1, 'down'); if (t.k === 'down') return S.depth < DEEPEST && descend(S, S.depth + 1);
+  if (t.k === 'up') return S.depth === 1 ? toTown(S) : descend(S, S.depth - 1, 'down'); if (t.k === 'down') return S.depth < DEEPEST && (alone(S) ? line(S, 'Nobody goes further down alone. There are people for hire at the inn in Vessen.') : descend(S, S.depth + 1));
   if (t.k === 'event') {
     const own = taleIn(t.event); if (own && !isHere(S, own)) return line(S, named('This is something for {own}, who is not here.', ownerOf(S, own)));
     return speak(S, t.event, t.id);
@@ -230,16 +232,18 @@ export function learnt(S, xp) {
 
 // ---------- fights
 export const roomOf = S => S.levels[S.depth].rooms.find(r => r.id === S.enc?.room);
-/** Somebody who goes down alone meets half as many, and a boss with only one beside him, but what the room is worth stays the same. */
-export function thin(S, id) { const r = S.levels[S.depth].rooms.find(q => q.id === id); if (S.party.length > 1 || r.worth || r.pack.length < 2) return; r.worth = packWorth(r); r.pack = r.pack.slice(0, r.kind === 'boss' ? 2 : Math.ceil(r.pack.length / 2)); }
-export function meetRoom(S, id, door) { thin(S, id); S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } }; S.stage = 'prep'; const b = roomOf(S).kind === 'boss' && bossAt(S.depth); if (b && !S.told.includes(b)) { S.told.push(b); return speak(S, b + ':before'); } return true; }
+export function meetRoom(S, id, door) { S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } }; S.stage = 'prep'; const b = roomOf(S).kind === 'boss' && bossAt(S.depth); if (b && !S.told.includes(b)) { S.told.push(b); return speak(S, b + ':before'); } return true; }
+/** Somebody alone turns back at the door of a boss, and stands at `at` again. */
+export function turnBack(S, r, at) { if (r.kind !== 'boss' || !alone(S)) return false; S.pos = at; return line(S, 'Nobody goes in there alone. There are people for hire at the inn in Vessen.'); }
 /** Leaves without fighting, back where the party stood. */
 export function stepBack(S, at) { S.enc = null; S.stage = 'walk'; if (at) S.pos = at; return true; }
 export { slots, praying };
+/** How many the enemies are ready for. The game is made for a party, so nobody has it easier alone: they meet what four would meet. */
+export const sizeOf = S => alone(S) ? 4 : Math.min(4, S.party.length);
 /** `S.tough` is the setting "Enemies": see danger.js. All of them give enemies more hit points on every level further down. */
-export const growOf = S => (1 + (S.tough === STRONGER ? .15 * Math.max(0, S.depth - 1) : .09 * Math.max(0, S.depth - 2))) * (.55 + .15 * Math.min(3, S.party.length - 1));
+export const growOf = S => (1 + (S.tough === STRONGER ? .15 * Math.max(0, S.depth - 1) : .09 * Math.max(0, S.depth - 2))) * (.55 + .15 * (sizeOf(S) - 1));
 /** What the setting adds to the enemies of this level. */
-const edgeIn = S => edgeOf(S.tough, S.depth, S.party.length);
+const edgeIn = S => edgeOf(S.tough, S.depth, sizeOf(S));
 /** The hit points of an enemy in the open room, before anybody has hurt it. */
 export const foeHpIn = (S, k) => { const E = edgeIn(S); return foeHp(k, hardness(S), growOf(S) * (FOES[k].boss ? E.boss.hp : E.hp) * wornOf(roomOf(S))); };
 /** Where everybody stands in a room, coming in by one of its doors. The same from the hall and in the fight, so that what was seen is what is met. */

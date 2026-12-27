@@ -1068,11 +1068,11 @@ const INSIDE = {
       const x = 408 + (i % 2) * 34 - (i > 1 ? 16 : 0), y = 196 + (i > 1 ? 18 : 0); shadow(x, y, 18);
       stand(figure(m, true), x, y - Math.floor(t / 600 + i) % 2, 1);
     });
-    const goal = GOALS(S), next = Shop.advice(S), alive = S.party.some(m => !Shop.isDead(m));
+    const goal = GOALS(S), next = Shop.advice(S), alone = Shop.alone(S);
     // The advice of the street, without its way to the gate, because the party stands there already.
     const tip = next.t.replace(/,? (then|or) go (to|down through) the abbey gate/, ''), task = goal.replace(/, then go down through the abbey gate/, '');
     top(G, 'The abbey gate', wearyOf(S).length ? 'Some spells or prayers are used up. A night at the inn brings them back.' : shortOf(S).length ? 'Somebody has little left to shoot or throw. A night at the inn changes that.'
-      : S.party.length === 1 && alive ? 'Going down alone is very hard. Joss Tully at the inn knows people for hire.'
+      : alone ? 'Nobody goes down alone. Joss Tully at the inn knows people for hire.'
       : next.place !== 'gate' && tip !== task ? tw(tip) < 380 ? tip : 'Not everybody is alive. See Brother Anselm, or hire at the inn.'
         : open.length > 1 ? 'Choose a level on the left, then go down.' : 'This is the way down into the halls beneath the abbey.');
     if (!open.includes(picked)) picked = open.at(-1);
@@ -1096,12 +1096,12 @@ const INSIDE = {
     const n = open.length, note = lit ? 'The lantern on this level is lit, so the party can start there or at the stairs.' : n < 6 ? `The stairs on level ${n} lead down to level ${n + 1}. Once reached, it can be chosen here too.` : '';
     if (n < 6) wrap(note, 222).slice(0, 2).forEach((l, i) => text(17, (n > 4 ? 171 : 168) + i * 9, l, DIM));
     // The door does the same as the large button.
-    if (alive) {
+    if (!alone) {
       const door = { x: 334, y: 72, w: 64, h: 92 }; if (inBox(door)) glow(366, 118, 52, '#e0b0ff', .7);
       button(door.x, door.y, door.w, door.h, () => goDown(G)); arrow(366, 68);
     }
-    if (lit) { wideButton(10, 193, 136, keyed('Go to the lantern'), () => goDown(G), alive, 28); wideButton(150, 193, 96, 'Use the stairs', () => goDown(G, true), alive, 28); }
-    else wideButton(10, 193, 236, keyed(`Go down to level ${picked}`), () => goDown(G), alive, 28);
+    if (lit) { wideButton(10, 193, 136, keyed('Go to the lantern'), () => goDown(G), !alone, 28); wideButton(150, 193, 96, 'Use the stairs', () => goDown(G, true), !alone, 28); }
+    else wideButton(10, 193, 236, keyed(`Go down to level ${picked}`), () => goDown(G), !alone, 28);
     drawParty(G);
     keys = d => { const i = open.indexOf(picked); picked = open[Math.max(0, Math.min(open.length - 1, i + d))]; };
   },
@@ -1184,7 +1184,7 @@ function sheet(G, m, mine, y) {
     text(350, y + 6 + i * 10, a, DIM); right(464, y + 6 + i * 10, b, CR);
   });
   const no = !mine && Shop.whyHire(S, m.id);
-  if (!mine) wideButton(346, y + 47, 118, no === 'Not enough gold' ? `Needs ${m.fee} gold` : no || (m.fee ? `Hire: ${m.fee} gold` : 'Hire: no fee'),
+  if (!mine) wideButton(346, y + 47, 118, no === 'Not enough gold' ? `Needs ${m.fee} gold` : no || (Shop.askingOf(S, m) ? `Hire: ${m.fee} gold` : 'Hire: no fee'),
     () => { if (G.act(q => Shop.hire(q, m.id))) SFX.heal(); }, !no, 19);
   else if (m === S.party[0]) mid(405, y + 53, "The party's leader", DIM);
   else if (ask) {
@@ -1203,7 +1203,7 @@ function compare(G) {
     const mine = i >= L.length, y = 49 + i * step + (mine ? 4 : 0), h = inBox({ x: 6, y, w: 468, h: step }), on = m.id === picked, F = full(m), c = mine ? DIM : CR, ty = y + ((step - 7) >> 1);
     if (on || h) rect(6, y, 468, step, on ? '#4a281e' : '#2a2234'); if (mine && i === L.length) rect(10, y - 3, 460, 1, '#5c4a46');
     text(10, ty, short(m.name, 54), mine ? DIM : GOLD); right(76, ty, m.level, DIM); text(80, ty, briefly(className(m), 71), c); text(152, ty, leaningOf(m)?.n || '', mine ? DIM : '#d8b0ff'); text(202, ty, short(kindOf(m), 84), c);
-    ABILITIES.forEach((k, j) => right(X[j], ty, m.ab[k], !mine && m.ab[k] === Math.max(...L.map(q => q.ab[k])) ? GREEN : c)); right(424, ty, F.max, c); right(442, ty, F.ac, c); right(471, ty, mine ? '' : m.fee || 'none', !mine && Shop.whyHire(S, m.id) ? '#ff9a7a' : c);
+    ABILITIES.forEach((k, j) => right(X[j], ty, m.ab[k], !mine && m.ab[k] === Math.max(...L.map(q => q.ab[k])) ? GREEN : c)); right(424, ty, F.max, c); right(442, ty, F.ac, c); right(471, ty, mine ? '' : Shop.askingOf(S, m) || 'none', !mine && Shop.whyHire(S, m.id) ? '#ff9a7a' : c);
     button(6, y, 468, step, () => { SFX.tick(); picked = m.id; comparing = false; }, { row: m.id });
   });
   drawParty(G); keys = d => { const i = all.findIndex(q => q.id === picked); picked = all[(i + d + all.length) % all.length].id; };
@@ -1296,6 +1296,6 @@ export function townKey(G, e) {
   if (wall) { const m = Shop.member(G.S, arming.id), k = arming.k; if (WEAPONS[k].cost > G.S.gold && k !== weaponOf(m)) return true; if (take(G)) SFX.hit(); arming = null; return true; }
   if (place === 'inn' && G.S.recruits.some(m => m.id === picked)) { if (G.act(q => Shop.hire(q, picked))) SFX.heal(); return true; }
   if (place === 'shop') { if (main) main(); else SFX.no(); return true; }
-  if (place === 'gate') { if (G.S.party.some(m => !Shop.isDead(m))) goDown(G); return true; }
+  if (place === 'gate') { if (Shop.alone(G.S)) SFX.no(); else goDown(G); return true; }
   return false;
 }

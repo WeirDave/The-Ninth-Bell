@@ -1349,6 +1349,7 @@ export function GOALS(S) {
     if (C && !f('paid2')) return 'Tell Odile Marrick who is ringing the bell.';
     if (P && !C && !f('paid1')) return 'Tell Odile Marrick that Prior Aldous has fallen, and be paid.';
     if (C && f('shoe') && !f('name')) return 'Show the little shoe to Perpetua Lisle. She can find the girl\'s name.';
+    if (S.party.filter(m => m.hp > 0).length < 2) return 'Hire some help at the inn, then go down through the abbey gate.';
     if (H) return f('name') ? 'Go back to level 6, to the girl at the rope.' : 'Find out the girl\'s name, or go back to level 6 and decide without it.';
     if (C) return 'Go down to level 6, and stop Halvard Morrow before he casts the tenth bell.';
     if (P) return 'Go down to the Ossuary, and find Abbot Corvane on level 4.';
