@@ -118,12 +118,13 @@ jobs:
             --notes-file "docs/releases/v$VERSION.md"
 
   # Puts the released version on the web, where it is played in the browser.
-  # Nothing happens while the repository is private. Running the workflow by hand
+  # Nothing happens until GitHub Pages is turned on for the repository, because
+  # the job would fail and mark every release as failed. Running the workflow by hand
   # publishes the page again without a new release.
   page:
     needs: [decide, tests, publish]
     if: >-
-      !cancelled() && !github.event.repository.private && needs.tests.result == 'success' &&
+      !cancelled() && github.event.repository.has_pages && needs.tests.result == 'success' &&
       (needs.publish.result == 'success' || (needs.publish.result == 'skipped' && github.event_name == 'workflow_dispatch'))
     runs-on: ubuntu-latest
     timeout-minutes: 10

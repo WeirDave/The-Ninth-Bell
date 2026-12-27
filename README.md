@@ -161,7 +161,7 @@ The 3D version is in `src/`. Its encounters are written in `src/scenes.js` and `
 
 `npm run build` also writes `THIRD-PARTY-NOTICES.txt` from the licenses of the installed packages, and puts the same text at the end of the 3D version.
 
-`npm run site` writes the web page to `site/` from the two built files: the game at the address itself and the 3D version under `3d/`. In that copy the title screen has "3D version" in place of "Quit", because a web page cannot close its own tab. The `Release` workflow publishes the page with every release, once the repository is public and GitHub Pages is turned on.
+`npm run site` writes the web page to `site/` from the two built files: the game at the address itself and the 3D version under `3d/`. In that copy the title screen has "3D version" in place of "Quit", because a web page cannot close its own tab. The `Release` workflow publishes the page with every release, once GitHub Pages is turned on.
 
 ## License
 
