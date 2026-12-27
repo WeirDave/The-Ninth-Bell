@@ -206,6 +206,29 @@ test('a greeting is given once, and then a short line in its place', () => {
   delete S.heard; S.talk = null; Saga.speak(S, 'anselm'); assert.match(textOf(at(), S), /kitchen hoist/);
 });
 
+test('whatever somebody in town says first, one of the answers belongs to it', () => {
+  for (const [id, T] of Object.entries(TALK)) {
+    if (id === 'ysolde') continue;
+    const { t, o } = T.nodes[T.start], keys = t.map(q => q.re).filter(Boolean);
+    assert.deepEqual(o.filter(q => q.re).map(q => q.re).sort(), [...keys].sort(), id);
+    // The last one is for strangers, and every question fits it.
+    for (const q of t.slice(0, -1)) {
+      const flags = Object.fromEntries([q.if.flag].filter(Boolean).map(f => [f, 1])), S = state({ flags, deepest: q.if.depth || 0 });
+      const O = optionsOf({ ...T.nodes[T.start], t: [q] }, S);
+      assert.ok(q.re ? O[0].re === q.re && O.filter(a => a.re).length === 1 : O.some(a => a.o.if?.flag && a.o.if.flag === q.if.flag), `${id}: nothing answers "${q.t}"`);
+    }
+  }
+});
+
+test('Pell can be told who was fond of his supper, and asks until he has been', () => {
+  const S = state({ flags: { prior: 1 }, deepest: 2 }), at = () => TALK.pell.nodes[S.talk.node], names = () => optionsOf(at(), S).map(o => o.n), pick = n => Market.answer(S, optionsOf(at(), S).find(o => o.n.startsWith(n)));
+  Saga.speak(S, 'pell'); assert.match(textOf(at(), S), /laid it on the counter/); assert.match(names()[0], /Prior Aldous/);
+  pick('Good evening'); Saga.speak(S, 'pell'); assert.match(textOf(at(), S), /I still have that napkin/); assert.match(names()[0], /Prior Aldous/);
+  pick('Prior Aldous'); assert.match(textOf(at(), S), /supper is over/); pick('Perhaps');
+  assert.equal(textOf(at(), S), TALK.pell.again[0]); assert.ok(!names().some(n => /Aldous/.test(n)), 'he has been told');
+  pick('Good evening'); Saga.speak(S, 'pell'); assert.equal(textOf(at(), S), TALK.pell.back[0]);
+});
+
 test('Pell speaks of his mother once the list has been read, and is told what she is looking for once the abbot has explained it', () => {
   const S = Saga.newGame(base, makeMember({ id: 'm1', name: 'Ash', cls: 'thief', race: 'human', look: 0, ab: rollFor('thief', 'human', dice(base)).ab })), at = () => TALK.pell.nodes[S.talk.node];
   const has = n => optionsOf(at(), S).some(o => o.n.startsWith(n)), pick = n => Market.answer(S, optionsOf(at(), S).find(o => o.n.startsWith(n)));

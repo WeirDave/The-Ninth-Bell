@@ -23,6 +23,8 @@
 //           turn, so that nobody gives the same greeting twice. They have to be true at any time in the story.
 //           An event has them if the party can come back to it, and then they say enough for the answers to make sense.
 //   since   beside `nodes`: the event came with a later version, so games that began before it leave it out. See `deal`.
+//   re      on one of the first words in town and on an option: the option answers those words. It is shown only while they are, and it comes
+//           first. Without it the party would be asked something and could only change the subject. With a `b` they are asked until they answer.
 //   option  { n, to, if, need, p, check, ok, bad, fx, later }
 //           if: hidden unless it holds. need: { cls | gold | potion | flag }; a missing flag hides the answer, the others only bar it.
 //           p: chance of `ok`, or else `bad`, always a multiple of 5, so that it is a roll on a twenty-sided die; `ok` without p always happens. Both close the conversation after what they say.
@@ -76,12 +78,16 @@ export const TALK = {
         b: `You still have not told me who is ringing it.` },
       { if: { flag: 'prior', not: 'paid1' }, t: `Sit down, all of you. There is soup. I can see by your faces that somebody has died who was dead already, and I would like to know who.`,
         b: `You were going to tell me who has died down there.` },
-      { k: 'f', if: { flag: 'founder' }, t: `The hammer has stopped. I had never noticed it until it did. But the bell has not. Two short strokes and a rest. She is still waiting for somebody, then, and I do not think that it is me.` },
-      { if: { depth: 5 }, t: `Nobody has ever come back from as deep as that. I would ask what it is like, but I have to stand on this green every evening and look calm.` },
-      { if: { depth: 1 }, t: `You came back up. I count the living every morning now, and I was hoping to count you.` },
-      { if: { flag: 'odile' }, t: `You have not gone yet, and I am not hurrying you. The gate is not locked, by the way. We did try locking it.` },
+      { re: 'father', k: 'f', if: { flag: 'founder' }, t: `The hammer has stopped. I had never noticed it until it did. But the bell has not. Two short strokes and a rest. She is still waiting for somebody, then, and I do not think that it is me.` },
+      { re: 'deep', if: { depth: 5 }, t: `Nobody has ever come back from as deep as that. I would ask what it is like, but I have to stand on this green every evening and look calm.` },
+      { re: 'count', if: { depth: 1 }, t: `You came back up. I count the living every morning now, and I was hoping to count you.` },
+      { re: 'gate', if: { flag: 'odile' }, t: `You have not gone yet, and I am not hurrying you. The gate is not locked, by the way. We did try locking it.` },
       { t: `So somebody did answer the fifth letter, and brought the money along with it. I had hoped there would be more of you. Forgive me, that was unkind. I have not slept through a night since the bell began, and I no longer notice when I am being rude.` }],
       o: [
+        { re: 'father', n: 'It is her father she is waiting for.', to: 'father' },
+        { re: 'deep', n: 'It is hot down there, and very loud.', to: 'deep' },
+        { re: 'count', n: 'Count us again tomorrow.', to: 'count' },
+        { re: 'gate', n: 'Why did locking the gate not help?', to: 'gate' },
         { n: 'Prior Aldous has fallen. We have his key.', to: 'key', if: { flag: 'prior', not: 'paid1' } },
         { n: 'It is a child who is ringing the bell.', to: 'child', if: { flag: 'corvane', not: 'paid2' } },
         { n: 'We found your soldiers.', to: 'soldiers', if: { flag: 'soldiers', not: 'toldsoldiers' }, fx: { flag: 'toldsoldiers' } },
@@ -89,6 +95,14 @@ export const TALK = {
         { n: 'What is happening here?', to: 'what', if: { not: 'corvane' } },
         { n: 'How is the town?', to: 'town', if: { flag: 'odile' } },
         { n: 'We should go.', to: null, later: 1 }] },
+    gate: { t: `They knocked on it until the hinges gave way. It took them one night. The carpenter hung it again in the morning, and he asked me, very politely, whether I would mind not locking it any more.`,
+      o: [{ n: 'That sounds sensible.', to: 'a' }] },
+    count: { t: `"I intend to," says Odile. She takes out her list, finds the right place, and makes a small neat tick beside every name. "That is the best thing I have written all week," she says.`,
+      o: [{ n: 'We will try to keep it that way.', to: 'a' }] },
+    deep: { t: `She holds out her hands, as if some of the heat might have come up with the party. "I have been cold since the first snow," she says. "Do not tell anybody else that it is warm down there. Some of them would go."`,
+      o: [{ n: 'We will keep it to ourselves.', to: 'a' }] },
+    father: { t: `Odile looks out towards the abbey. "I have had a knock at my door every night for forty nights, and I was afraid of every one," she says. "She has been listening for one all this time, and it never came. Go back down to her. Nobody should have to wait like that."`,
+      o: [{ n: 'We will go to her.', to: 'a' }] },
     what: { t: `When that bell rings, everybody who is buried within the sound of it gets up. They go home and knock. My uncle sat down in his old chair and looked at me as if I ought to say something. On the second night he broke the chair. The sound carries further every time, and there are other towns.`,
       o: [{ n: 'What should we do?', to: 'task', if: { not: 'odile' } }, { n: 'What happened to the monks?', to: 'monks' }, { n: 'We have heard enough.', to: null, later: 1 }] },
     monks: { t: `Abbot Corvane took fifty-two of them down with him on the first night, to look for the ninth bell. Nine came back, and Brother Anselm at the chapel is one. And here is an odd thing. The eight bells in the abbey tower rang every day of my life. They stopped on the night when the ninth began, and nobody has rung them since.`,
@@ -145,14 +159,21 @@ export const TALK = {
     ], nodes: {
     a: { t: [
       { if: { flag: 'paid2' }, t: `So it is a little girl. My gran always said so, you know. She said a great many things, and most of them were about my cooking, so we did not listen.` },
-      { k: 'p', if: { flag: 'prior', not: 'corvane' }, t: `Two families came down from the hills this morning, because they had heard that somebody went into the abbey and walked out again. I have had to find the other tablecloth. If this goes on, I shall have to start cleaning the rooms.` },
-      { if: { depth: 1 }, t: `You are back! I have kept your rooms. I had not cleaned them, mind. I did not want to look as if I was certain.` },
+      { re: 'hills', k: 'p', if: { flag: 'prior', not: 'corvane' }, t: `Two families came down from the hills this morning, because they had heard that somebody went into the abbey and walked out again. I have had to find the other tablecloth. If this goes on, I shall have to start cleaning the rooms.` },
+      { re: 'rooms', if: { depth: 1 }, t: `You are back! I have kept your rooms. I had not cleaned them, mind. I did not want to look as if I was certain.` },
       { t: `Welcome to the Eighth Bell. Shut the door, you are letting the snow in. Have a look round and pay whoever you like their fee. There can be four of you in all, and you get your gold back if you change your mind before you set out. Once you have your party, go back into town and talk to people. Some of them know about that abbey.` }],
       o: [
+        { re: 'hills', n: 'What did they hear about us?', to: 'hills' },
+        { re: 'rooms', n: 'We were not certain either.', to: 'rooms' },
+        { n: 'What did your gran say about the girl?', to: 'her', if: { flag: 'paid2' } },
         { n: 'What sort of help should we hire?', to: 'who' },
         { n: 'A boy called Jem ran home. Is he well?', to: 'jem', if: { flag: 'jem', not: 'jemtold' } },
-        { n: 'Does anybody here know about a ninth bell?', to: 'gran' },
+        { n: 'Does anybody here know about a ninth bell?', to: 'gran', if: { not: 'paid2' } },
         { n: 'Nothing more, thank you.', to: null, later: 1 }] },
+    rooms: { t: `"Then that makes all of us," says Joss. "I will go up and sweep now. There is a clean sheet somewhere in this house, and I have been saving it for somebody who was going to need it twice."`,
+      o: [{ n: 'We look forward to it.', to: 'a' }] },
+    hills: { t: `That there are twelve of you, that you are all seven feet tall, and that one of you breathes fire. I did not like to correct them. They had already paid for two nights.`,
+      o: [{ n: 'We will try to look taller.', to: 'a' }] },
     who: { t: `Somebody large to stand in front. Somebody holy to put the large one back together. After that it is a matter of taste. I had four thieves go down together last month, and three came up again with candlesticks. They said that the fourth was still thinking about a door.`,
       o: [{ n: 'And if we cannot pay for all that?', to: 'poor' }, { n: 'That is good advice.', to: 'a' }] },
     poor: { t: `Then take one friend and bring back some gold. There is always somebody new in here after a bad night. Go down, come back, look again. The stairs you have opened stay open, and nobody will think less of you. I will sell you a pie.`,
@@ -161,6 +182,8 @@ export const TALK = {
       o: [{ n: 'We will take his word for it.', to: 'a' }] },
     gran: { t: `My gran did. She put a pair of shoes by the river gate every winter, and so did her gran. Small ones. It was for a girl who went under the ice before the abbey was built. Nobody knew what she was called. Gran said that the bells were there to cover up the crying, and then she would ask for more gravy.`,
       o: [{ n: 'Who would know the girl\'s name?', to: 'girl', if: { not: 'name' } }, { n: 'She sounds like a wise woman.', to: 'a' }] },
+    her: { t: `That she went under the ice at the river gate, before there was an abbey. Gran put a pair of small shoes out there every winter, and so did her gran. "In case she comes back with cold feet," she used to say. I let it drop when Gran died. I think that I had better start again.`,
+      o: [{ n: 'Who would know the girl\'s name?', to: 'girl', if: { not: 'name' } }, { n: 'It is not too late for that.', to: 'a' }] },
     girl: { t: `If it was ever written down, Perpetua Lisle has it, at the schoolhouse. She has read every book in this town, including mine, and mine is only sums.`,
       o: [{ n: 'We will ask her.', to: 'a' }] },
     jem: { t: `He sleeps in my loft. He eats like a horse, and he sweeps like one too. He says that he would still be in that box if it were not for you. He found this in the abbey and wants you to have it. I did not ask where.`,
@@ -183,19 +206,32 @@ export const TALK = {
     a: { t: [
       { if: { flag: 'tobin', not: 'tobintold' }, t: `There is a boy asleep in my coal shed. He walked in at dawn, black from head to foot, and he said "Hello, uncle," and then he fell over. I have been standing here ever since, holding this hammer. I do not think I have hit anything.`,
         b: `The boy is still asleep in there. He talks in his sleep, and it is all about bellows.` },
-      { k: 'f', if: { flag: 'founder' }, t: `The smoke has stopped coming up through the rock. I went out and stood on the spot. It was only a cold bit of ground. Halvard Morrow was the best there ever was at this trade, and I would not have changed places with him for a day.` },
-      { if: { depth: 5 }, t: `You smell of furnace smoke, and it is not from any furnace of mine. Who is working metal down there?` },
-      { k: 'p', if: { flag: 'prior' }, t: `I heard you, you know. The small bells carry up here. There was a crack, and then there was a hole in the noise, about the size of a room. I have made things all my life. I never knew that breaking one could sound so good.` },
-      { if: { depth: 1 }, t: `Let me see that edge. What have you been hitting, bones? Yes. I can see that it was bones.` },
+      { re: 'place', k: 'f', if: { flag: 'founder' }, t: `The smoke has stopped coming up through the rock. I went out and stood on the spot. It was only a cold bit of ground. Halvard Morrow was the best there ever was at this trade, and I would not have changed places with him for a day.` },
+      { re: 'metal', if: { depth: 5 }, t: `You smell of furnace smoke, and it is not from any furnace of mine. Who is working metal down there?`,
+        b: `That smoke is still in your coats, and I still want to know. Who is working metal down there?` },
+      { re: 'crack', k: 'p', if: { flag: 'prior' }, t: `I heard you, you know. The small bells carry up here. There was a crack, and then there was a hole in the noise, about the size of a room. I have made things all my life. I never knew that breaking one could sound so good.` },
+      { re: 'bones', if: { depth: 1 }, t: `Let me see that edge. What have you been hitting, bones? Yes. I can see that it was bones.` },
       { t: `This is the forge. I name a price, you call it robbery, and then we can all get on with the evening.` }],
       o: [
+        { re: 'place', n: 'He never heard her ringing.', to: 'place' },
+        { re: 'metal', n: 'Halvard Morrow, the old bellfounder.', to: 'metal' },
+        { re: 'crack', n: 'What did you do when you heard it?', to: 'crack' },
+        { re: 'bones', n: 'Bones, mostly. They hit back.', to: 'bones' },
         { n: 'He pumped the bellows for a month. He is brave.', to: 'tobin', if: { flag: 'tobin', not: 'tobintold' } },
         { n: 'Could we have other weapons?', to: 'arms', if: { first: 1 } },
-        { n: 'Do you have anything unusual?', to: 'odd' },
-        { n: 'What do you make of the bell?', to: 'bell' },
         { n: 'What do you know about the tenth bell?', to: 'tenth', if: { flag: 'corvane', not: 'founder' } },
+        { n: 'Do you have anything unusual?', to: 'odd' },
         { n: 'Is something troubling you?', to: 'boy', if: { not: 'tobin' } },
+        { n: 'What do you make of the bell?', to: 'bell' },
         { n: 'Good evening, Bastien.', to: null, later: 1 }] },
+    bones: { t: `"They do that," says Bastien. He runs his thumb along the edge, and sighs. "It will do. I have seen worse come back from cutting cheese. Bring it home in one piece, and bring yourselves home the same way."`,
+      o: [{ n: 'We will do our best.', to: 'a' }] },
+    crack: { t: `I stood here like a fool. I could hear my own fire, and I had forgotten that it crackles. I listened to it until the iron was cold, and then I had to start the whole horseshoe again. It was worth it.`,
+      o: [{ n: 'We are glad to hear it.', to: 'a' }] },
+    metal: { t: `Bastien puts his tongs down slowly. "Morrow was dead long before my grandfather was born," he says, "and my grandfather swore by him. So it is his smoke that comes up through the rock. I have wondered about that for weeks, and I was hoping for a duller answer."`,
+      o: [{ n: 'So were we.', to: 'a' }] },
+    place: { t: `He turns the hammer over in his hands. "Three hundred years at the bench, and the one sound that he wanted was right behind him," says Bastien. "I am going to put the fire out early tonight. I think I will go and sit with people, and listen to them."`,
+      o: [{ n: 'That is a good idea.', to: 'a' }] },
     arms: { t: `For people who are going in there to stop that noise? Put down what you brought, take what you like from the wall, and keep your purse shut. Once for each of you, mind, and before you go down. I am a smith, not a wardrobe.`,
       o: [{ n: 'That is generous.', to: 'a' }] },
     odd: { t: `On the back wall. People leave things with me instead of paying, so there is always something new. Those I sell. A blade that has been to three wars and come home is worth more than an apology.`,
@@ -228,12 +264,17 @@ export const TALK = {
       `Mind the step, it is icy. What is it today?`,
     ], nodes: {
     a: { t: [
-      { if: { flag: 'corvane' }, t: `One of them came in this evening. He looked behind the counter, shook his head, and held the door for the next customer. I have started leaving a lamp in the window for them. It seems rude not to.` },
-      { if: { depth: 3 }, t: `You have been down among the bones. I can tell, because you came in and did not touch anything. Everybody touches things in here, until they have been down there.` },
-      { k: 'p', if: { flag: 'prior' }, t: `One of the dead came in last night with a napkin. He folded it very small, laid it on the counter, bowed to me and went home. I have had worse customers. Has something happened to somebody who was fond of his supper?` },
-      { if: { depth: 1 }, t: `You walked in on your own feet! Forgive me for sounding surprised. Most of what I buy from the abbey is brought in by somebody else.` },
+      { re: 'window', if: { flag: 'corvane' }, t: `One of them came in this evening. He looked behind the counter, shook his head, and held the door for the next customer. I have started leaving a lamp in the window for them. It seems rude not to.` },
+      { re: 'shelves', if: { depth: 3 }, t: `You have been down among the bones. I can tell, because you came in and did not touch anything. Everybody touches things in here, until they have been down there.` },
+      { re: 'napkin', k: 'p', if: { flag: 'prior' }, t: `One of the dead came in last night with a napkin. He folded it very small, laid it on the counter, bowed to me and went home. I have had worse customers. Has something happened to somebody who was fond of his supper?`,
+        b: `I still have that napkin here, folded very small. Has something happened to somebody who was fond of his supper?` },
+      { re: 'feet', if: { depth: 1 }, t: `You walked in on your own feet! Forgive me for sounding surprised. Most of what I buy from the abbey is brought in by somebody else.` },
       { t: `Come in, and welcome. The potions are mine, and everything else came out of the abbey. Please do not lean on that shelf. I put the jars straight every evening, and every morning somebody has done it better.` }],
       o: [
+        { re: 'window', n: 'Do they come to the light?', to: 'window' },
+        { re: 'shelves', n: 'We have seen enough full shelves for now.', to: 'shelves' },
+        { re: 'napkin', n: 'Prior Aldous has died. He is at rest now.', to: 'napkin' },
+        { re: 'feet', n: 'Who brings in what the others leave?', to: 'feet' },
         { n: 'Who is the Mrs Pell on the abbot\'s list?', to: 'mrs', if: { flag: 'list' }, fx: { flag: 'mrspell' } },
         { n: 'Your mother is looking for a lost child.', to: 'child', if: { flag: 'corvane', not: 'childtold' }, need: { flag: 'mrspell' }, fx: { flag: 'childtold' } },
         { n: 'Tell us about the old lanterns in the abbey.', to: 'lamp', if: { flag: 'lantern', not: 'lanterns' } },
@@ -241,6 +282,14 @@ export const TALK = {
         { n: 'Where do the potions come from?', to: 'brew' },
         { n: 'Why do you pay only half?', to: 'half' },
         { n: 'Good evening, Pell.', to: null, later: 1 }] },
+    feet: { t: `Whoever is left. They put a sword on the counter, and they do not haggle. I always say that it is a good sword. Then I count out the money, and they look at it as if I had handed them a fish.`,
+      o: [{ n: 'We will carry in our own things.', to: 'a' }] },
+    napkin: { t: `Pell unfolds the napkin, and folds it again along the same lines. "He used to buy honey here, and he always said that it was for his guests," he says. "Then that was one of them, and supper is over. He came to say thank you, and he got the wrong door."`,
+      o: [{ n: 'Perhaps it was the right door.', to: 'a' }] },
+    shelves: { t: `"No, do not tell me what was on them," says Pell. "I have to look at mine all day." He moves a jar of buttons a little further from the edge. "Touch whatever you like. It would do me good to see it."`,
+      o: [{ n: 'Perhaps one button.', to: 'a' }] },
+    window: { t: `They stop in front of it, and look at it for a while, and then they go on down the street. Nobody has knocked hard since I put it there. Two of the neighbours have bought lamps as well. I gave them away, really, but please do not tell anybody.`,
+      o: [{ n: 'Your secret is safe.', to: 'a' }] },
     jars: { t: `He looks at the shelf for a while. "Somebody who comes in after dark, when the bell rings," he says. "She does no harm. She never did." Then he finds that he has some corks to count.`,
       o: [{ n: 'We will leave him to his corks.', to: 'a' }] },
     lamp: { t: [
@@ -289,10 +338,12 @@ export const TALK = {
         b: `Listen. She is counting my bandages now, out loud. How did she ever live through it?` },
       { if: { flag: 'clappers', not: 'clapperstold' }, t: `Something came up on the kitchen hoist last night, wrapped in an altar cloth. I thought that it was bodies. It is bell tongues. Eight of them. Would somebody please tell me what is going on?`,
         b: `Those eight bell tongues are still lying on my kitchen table. Whose are they?` },
-      { k: 'p', if: { flag: 'prior', not: 'corvane' }, t: `You have met the Prior. I can tell, because not one of you will look at my soup. He was a hungry boy, and he grew into a kind man, and he always saved his crusts for the ducks. I have put a bowl out for him tonight. Somebody should.` },
-      { if: { depth: 1 }, t: `Let me look at you. Two arms each, and nobody is being carried. You would be surprised how seldom I can say that.` },
+      { re: 'bowl', k: 'p', if: { flag: 'prior', not: 'corvane' }, t: `You have met the Prior. I can tell, because not one of you will look at my soup. He was a hungry boy, and he grew into a kind man, and he always saved his crusts for the ducks. I have put a bowl out for him tonight. Somebody should.` },
+      { re: 'arms', if: { depth: 1 }, t: `Let me look at you. Two arms each, and nobody is being carried. You would be surprised how seldom I can say that.` },
       { t: `Peace be with you. Sit down if you are bleeding. I have eleven bandages left, and a great deal of vinegar.` }],
       o: [
+        { re: 'bowl', n: 'Did you know him well?', to: 'bowl' },
+        { re: 'arms', n: 'We counted them on the way up.', to: 'arms' },
         { n: 'Sister Isaude held out for thirty-six days.', to: 'isaude', if: { flag: 'isaude', not: 'isaudetold' } },
         { n: 'They belong to the eight bells in the tower.', to: 'eight', if: { flag: 'clappers', not: 'clapperstold' } },
         { n: 'Did you go down there with the abbot?', to: 'down', if: { not: 'isaude' } },
@@ -300,6 +351,10 @@ export const TALK = {
         { n: 'The children of the choir school are asleep.', to: 'small', if: { flag: 'beds', not: 'bedstold' }, fx: { flag: 'bedstold' } },
         { n: 'The abbot is at rest now.', to: 'rest', if: { flag: 'corvane', not: 'resttold' }, fx: { flag: 'resttold' } },
         { n: 'Peace be with you, brother.', to: null, later: 1 }] },
+    arms: { t: `"Good. Do that every time," says Brother Anselm. "It is the ones who do not count that come home with a surprise. Last week a man asked me for his boot back, and I had to tell him what was in it."`,
+      o: [{ n: 'We will keep counting.', to: 'a' }] },
+    bowl: { t: `We came here in the same winter, two boys with one blanket. He gave me the larger half of it, and then he talked about dinner until it was light. I used to tell him to be quiet. I would not say it now.`,
+      o: [{ n: 'It was kind of you to put out the bowl.', to: 'a' }] },
     down: { t: `I did, and on the third night I ran. Nine of us got out, because Sister Isaude stood on the Ossuary stairs with a lamp and a mace and told us to stop dithering. I have never gone back for her. I have thought of many good reasons, and I am ashamed of every one.`,
       o: [{ n: 'We will look for her.', to: 'look' }, { n: 'What did you see down there?', to: 'saw' }] },
     look: { t: `If there is anything left of her, it will be on the third level, where the cells are. She will be cross. Please tell her that I kept the lamp lit.`,
@@ -338,14 +393,17 @@ export const TALK = {
     ], nodes: {
     a: { t: [
       // The shoe can be read long before anybody knows who is ringing the bell. Until then nobody may speak as if the girl could be met.
-      { if: { flag: 'written', not: 'corvane' }, t: `She has a name in the book now, and not a number. I keep wondering what became of her father. If you find any of Halvard Morrow's papers down there, I should like to hear about them.` },
-      { if: { flag: 'written' }, t: `Her name is in the book. I have looked at it four times today, to be sure that it was still there. Go and use it, before she has to wait another night.` },
+      { re: 'father', if: { flag: 'written', not: 'corvane' }, t: `She has a name in the book now, and not a number. I keep wondering what became of her father. If you find any of Halvard Morrow's papers down there, I should like to hear about them.` },
+      { re: 'use', if: { flag: 'written' }, t: `Her name is in the book. I have looked at it four times today, to be sure that it was still there. Go and use it, before she has to wait another night.` },
       { if: { flag: 'name' }, t: `You have found something. I taught children for fifty years, and I know the look of somebody who has the answer. Well? Do not make me guess.`,
         b: `I am still waiting for that answer. What was she called?` },
       { if: { flag: 'corvane' }, t: `A lost child. Of course. Have you ever known a monster to knock? People knock when they want to tell you something, and they knock harder when you do not listen.` },
-      { if: { depth: 1 }, t: `You are back, and you have all your fingers. If you have found any papers, I will read them to you. If you have found any bones, please leave them on the step.` },
+      { re: 'step', if: { depth: 1 }, t: `You are back, and you have all your fingers. If you have found any papers, I will read them to you. If you have found any bones, please leave them on the step.` },
       { t: `Come in out of the cold, and mind the globe. Half of the countries on it are in the wrong place, but it is the only one we have.` }],
       o: [
+        { re: 'father', n: 'What do the old books say about him?', to: 'father' },
+        { re: 'use', n: 'We are going down to her now.', to: 'use' },
+        { re: 'step', n: 'No bones this time.', to: 'step' },
         { n: 'She was called Ysolde Morrow.', to: 'write', if: { flag: 'name', not: 'written' } },
         { n: 'We found this shoe in the abbey. Look at the letters.', to: 'shoe', if: { flag: 'shoe', not: 'name' }, fx: { flag: 'name' } },
         { n: 'What do the old books say about a bell?', to: 'rec', if: { not: 'name' } },
@@ -354,6 +412,12 @@ export const TALK = {
         { n: 'How can we learn the child\'s name?', to: 'how', if: { flag: 'corvane', not: 'name' } },
         { n: 'Pay 30 gold for a lesson: one more cast of every spell.', need: { gold: 30 }, if: { cls: 'mage', not: 'lesson' }, ok: { say: `She wipes the blackboard and makes everybody say the hard words again, slowly, until nobody mumbles. It takes an hour. Every spell can be cast one more time in the next fight.`, fx: { gold: -30, casts: 1, flag: 'lesson' } } },
         { n: 'Good evening, Perpetua.', to: null, later: 1 }] },
+    step: { t: `"I am glad to hear it," says Perpetua. "The last party left me a jaw. I wrote 'see me' on a label, tied it on, and put it back on the step. In the morning it was gone." She seems quite pleased about this.`,
+      o: [{ n: 'We will wipe our feet as well.', to: 'a' }] },
+    use: { t: `"Then go slowly when you get there," says Perpetua. "Children who have waited for a long time do not like to be hurried. And stand where she can see you. I learned that in my first week, and nobody had told me."`,
+      o: [{ n: 'We will remember that.', to: 'a' }] },
+    father: { t: `That he cast the finest bells in the valley, and that his wife was called Agnes. After the winter when the girl died there is not one line about him. No grave, no debts, and no new master at the foundry. A man does not simply stop, my dear. Somebody stopped writing.`,
+      o: [{ n: 'We will look for his papers.', to: 'a' }] },
     rec: { t: `There was a bell foundry on that hill before there was an abbey. The master was one Halvard Morrow. One winter a girl went through the ice at the river gate. The clerk did not trouble to ask who she was. He wrote, "Girl, about nine. Number 41." A year later the abbey was built, in a great hurry.`,
       o: [{ n: 'Whose child was she?', to: 'whose', if: { not: 'corvane' } }, { n: 'We will keep our eyes open.', to: 'a' }] },
     whose: { t: `I do not know, and it has annoyed me for fifty years. A child is not a number. If you find anything of hers down there, or any of Morrow's own papers, bring me word. I have the old christening book, but it is no use without a letter or two to begin from.`,
@@ -389,17 +453,26 @@ export const TALK = {
       `Mind the edge there. What is it?`,
     ], nodes: {
     a: { t: [
-      { if: { flag: 'ringback', not: 'paid2' }, t: `I have started a new row on the east side, where the sun comes in. For once I am in no hurry to fill it.` },
-      { if: { flag: 'ringback' }, t: `They told me about the little girl. So that is what he was doing. He was not digging graves at all. Everybody else went and knocked on doors, and my Tam got his spade and started looking.` },
+      { re: 'row', if: { flag: 'ringback', not: 'paid2' }, t: `I have started a new row on the east side, where the sun comes in. For once I am in no hurry to fill it.` },
+      { re: 'spade', if: { flag: 'ringback' }, t: `They told me about the little girl. So that is what he was doing. He was not digging graves at all. Everybody else went and knocked on doors, and my Tam got his spade and started looking.` },
       { if: { flag: 'tam' }, t: `You have something in your hand. You have been holding it tightly ever since you came through the gate, and not one of you will look at me.`,
         b: `Open your hand, please. I would rather know.` },
-      { if: { flag: 'edda', depth: 1 }, t: `You have not found him yet. It is all right, you do not need to say it.` },
+      { re: 'yet', if: { flag: 'edda', depth: 1 }, t: `You have not found him yet. It is all right, you do not need to say it.` },
       { t: `Watch your step by the third row. Everywhere else the ground is frozen hard, but there it is soft. I have filled in those same graves four times now, and I have stopped saying goodbye to them.` }],
       o: [
+        { re: 'row', n: 'We hope that it stays empty.', to: 'row' },
+        { re: 'spade', n: 'He looked harder than anybody.', to: 'spade' },
+        { re: 'yet', n: 'We are still looking for him.', to: 'yet' },
         { n: 'Give her the ring.', to: 'ring', if: { flag: 'tam', not: 'ringback' } },
         { n: 'Is somebody of yours down there?', to: 'tam', if: { not: 'tam' } },
         { n: 'What do the dead do when they come up?', to: 'dead' },
         { n: 'We will let you work.', to: null, later: 1 }] },
+    yet: { t: `She nods. "Listen for a spade," she says. "If you hear somebody digging, and then stopping, and then sighing, that is him. He sighed over every single one, and for twenty-six years I told him about it."`,
+      o: [{ n: 'We will listen for it.', to: 'a' }] },
+    spade: { t: `"He will have gone about it in rows," says Edda. "Everybody else ran from door to door, and my Tam began in one corner." She wipes her nose on her glove. "When you see that child, tell her that somebody was looking for her properly."`,
+      o: [{ n: 'We will tell her.', to: 'a' }] },
+    row: { t: `"So do I," says Edda. "But I have dug it straight, in case. He would have come up and told me if it was crooked." She looks along the row, and moves one stone by the width of a finger.`,
+      o: [{ n: 'It is a very straight row.', to: 'a' }] },
     tam: { t: `My husband, Tam. We dug the graves here together for twenty-six years. His heart gave out in the spring, and the monks put him in the Undercroft, as a kindness to me. All the others got up and came home. I left the door open, and he never came. He will be on the first level, if he is anywhere.`,
       o: [{ n: 'We will look for him.', to: 'ask', fx: { flag: 'edda' } }, { n: 'We cannot promise anything.', to: 'ask', fx: { flag: 'edda' } }] },
     ask: { t: `He wears a wedding ring. I would like it back. And if he is still on his feet, please tell him that Edda says to come in now, it is late. He never would listen to anybody else.`,
@@ -1087,6 +1160,9 @@ const pickText = (t, S) => typeof t === 'string' ? t : t.find(q => check(q.if, S
 /** What is said here now. The first words of a conversation are cut short when they have been heard, which arrive() decides. */
 export const textOf = (node, S) => say(S.talk?.brief && node.at === `${S.talk.id}/${S.talk.node}` ? S.talk.brief : pickText(node.t, S), S);
 
+/** The greeting that is being said here now, or undefined if a line for coming back has taken its place. */
+const greeting = (node, S) => { const q = typeof node.t !== 'string' && node.t.find(t => check(t.if, S)); return q && (!S.talk?.brief || S.talk.brief === q.b) ? q : undefined; };
+
 /** What the saved game calls the text that is shown here now. One place can have several, and each is new until it has been read. */
 const heardAs = (node, S) => { const L = typeof node.t === 'string' ? [{}] : node.t, i = L.findIndex(q => check(q.if, S)); return `${node.at}:${L[i]?.k ?? L.slice(0, i).filter(q => !q.k).length}`; };
 /** Whether somebody in town has something to say that has not been heard: a new greeting, or an answer that only what the party has done has opened. */
@@ -1096,13 +1172,15 @@ export const hasNews = (S, id) => { const N = TALK[id].nodes, a = N[TALK[id].sta
  * Without it everybody would greet the party in full after every single question, and again on every visit.
  */
 export function arrive(S, talk, k, first = false) {
+  // A greeting that has been answered needs no reminder.
+  const remind = () => { const q = typeof node.t !== 'string' && node.t.find(t => check(t.if, S)); return q && !(q.re && H[heardAs(talk.nodes[q.re], S)]) && q.b || null; };
   const node = talk?.nodes[k]; if (!node?.at) return { node: k, said: null, to: null, ok: true, brief: null };
   const H = S.heard ||= {}, at = heardAs(node, S), L = first ? talk.back : talk.again; let brief = null;
   if (k === talk.start && L && (!first || H[at])) {
     const n = `${talk.id}*${first ? 'back' : 'again'}`;
-    brief = (typeof node.t !== 'string' && node.t.find(q => check(q.if, S))?.b) || L[(H[n] || 0) % L.length];
+    brief = remind() || L[(H[n] || 0) % L.length];
     if (L.includes(brief)) H[n] = (H[n] || 0) + 1;
-  } else { if (H[at] && typeof node.t !== 'string') brief = node.t.find(q => check(q.if, S))?.b || null; H[at] = 1; }
+  } else { if (H[at]) brief = remind(); H[at] = 1; }
   return { node: k, said: null, to: null, ok: true, brief };
 }
 
@@ -1122,7 +1200,7 @@ export function barred(o, S) {
  * are the most urgent, and the others have their turn once those have been said.
  */
 export function optionsOf(node, S) {
-  const L = node.o.map((o, i) => ({ o, i })).filter(({ o }) => check(o.if, S) && (!o.need?.flag || has(S, o.need.flag)));
+  const L = node.o.map((o, i) => ({ o, i })).filter(({ o }) => check(o.if, S) && (!o.re || o.re === greeting(node, S)?.re) && (!o.need?.flag || has(S, o.need.flag)));
   const [id] = node.at?.split('/') || [], N = TALK[id]?.nodes, asked = ({ o }) => !!(N?.[o.to] && o.n.endsWith('?') && S?.heard?.[heardAs(N[o.to], S)]);
   // The way out stays last.
   const out = L.length > 1 ? L.pop() : null; L.sort((a, b) => asked(a) - asked(b)); if (out) L.push(out);
