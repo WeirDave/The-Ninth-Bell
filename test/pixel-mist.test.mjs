@@ -99,8 +99,8 @@ test('"Mist in the halls" is Light at first, is kept, and no row of the settings
   const { drawTitle, settings, opt } = await import('../pixel/screens.js'), { ui } = await import('../pixel/draw.js'), G = { S: null, R: null, resume() {}, create() {}, erase() {} };
   assert.equal(AMOUNTS[opt.mist], 'Light'); settings(true); const draw = () => { ui.now = (ui.now || 0) + 100; ui.hot = []; drawTitle(G); return ui.hot.filter(b => b.w === 300); };
   for (const want of ['Heavy', 'Off', 'Light']) { mist.tired = true; draw()[9].fn(); assert.equal(AMOUNTS[mist.amount], want); assert.equal(JSON.parse(kept['ninthbell.pixel.opt']).mist, mist.amount); assert.ok(!mist.tired, 'a choice counts again on a slow computer'); }
-  for (const [S, R, n] of [[null, null, 10], [{ stage: 'walk', party: [] }, null, 11], [null, { stage: 'map' }, 11], [{ stage: 'walk', party: [], grim: true }, { stage: 'map' }, 12]]) {
-    G.S = S; G.R = R; const rows = draw(), done = ui.hot.find(b => b.w === 110); assert.ok(rows.length === n || !S && rows.length === 10, `${rows.length} rows`); assert.ok(rows[0].y >= 30, 'below the heading');
+  for (const [S, R] of [[null, null], [{ stage: 'walk', party: [] }, null], [null, { stage: 'map' }], [{ stage: 'walk', party: [], grim: true }, { stage: 'map' }]]) {
+    G.S = S; G.R = R; const rows = draw(), done = ui.hot.find(b => b.w === 110); assert.equal(rows.length, 10); assert.ok(rows[0].y >= 30, 'below the heading');
     for (let i = 1; i < rows.length; i++) assert.ok(rows[i].y >= rows[i - 1].y + rows[i - 1].h, `row ${i + 1}`); assert.ok(rows.at(-1).y + rows.at(-1).h <= 217, 'the line about the next new game fits below'); assert.ok(done.y >= 217 + 9 && done.y + done.h <= 270);
   }
   settings(false);

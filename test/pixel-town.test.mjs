@@ -438,12 +438,13 @@ test('a new character has no class until one is chosen, and no words leave the s
 test('no words lie over others on the title and in its settings, whatever is saved and whatever was clicked', async () => {
   const { drawTitle, settings } = await import('../pixel/screens.js'), G = { S: game('mage', 100), R: { stage: 'map' }, resume() {}, create() {}, erase() {} };
   const check = what => {
-    ui.now += 100; ui.hot = []; words.length = 0; drawTitle(G); assert.ok(words.length > 5);
+    ui.now += 100; ui.hot = []; words.length = 0; drawTitle(G); assert.ok(words.length > 4);
     words.splice(0, words.length, ...words.filter(q => q[1] > 9)); // The name of the game lies on its own shadow.
     words.forEach(([x, y, w], i) => words.slice(i + 1).forEach(([a, b, v]) => assert.ok(Math.abs(y - b) >= 9 || x + w <= a + 1 || a + v <= x + 1, `${what}: words overlap at ${x},${y} and ${a},${b}`)));
   };
   settings(false); check('at first'); assert.equal(ui.hot.filter(b => b.w === 300).length, 0, 'the title itself has no settings on it');
-  ui.hot.find(b => b.w === 78).fn(); check('Settings'); for (let n = 0; n < 12; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 300); assert.equal(rows.length, 12); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
+  ui.hot.find(b => b.w === 78).fn(); check('Settings'); for (let n = 0; n < 10; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 300); assert.equal(rows.length, 10); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
+  ui.hot.find(b => b.w === 130).fn(); check('Delete saved game'); settings(false); check('back in the settings');
   ui.hot.find(b => b.w === 110).fn(); check('Done'); assert.equal(ui.hot.filter(b => b.w === 300).length, 0, '"Done" leads back to the title');
   ui.now += 5000; ui.hot.filter(b => b.w === 108)[1].fn(); check('New game'); assert.ok(words.some(q => q[2] === tw('The saved game is lost') + 1 || q[2] === tw('The saved game is lost')), 'the warning is shown'); ui.now += 5000;
 });
@@ -470,13 +471,23 @@ test('the copy played on the web has "3D version" on the title in place of "Quit
   assert.deepEqual(over, []);
 });
 
-test('a saved game can be deleted from the title, after asking once more', async () => {
+test('a saved game is deleted with a button of its own, after a question that can be refused', async () => {
   const { drawTitle, settings } = await import('../pixel/screens.js'), S = game('mage', 100), gone = [];
-  const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = () => ui.hot.filter(b => b.w === 300)[10];
-  const draw = () => { ui.now += 100; ui.hot = []; drawTitle(G); };
-  settings(true); draw(); row().fn(); draw(); assert.deepEqual(gone, [], 'one click deletes nothing');
-  ui.now += 5000; draw(); row().fn(); draw(); assert.deepEqual(gone, [], 'and it forgets that it was asked'); row().fn(); assert.deepEqual(gone, [false]);
-  draw(); assert.equal(row(), undefined, 'nothing is left to delete'); settings(false); assert.deepEqual(over, []);
+  const G = { S, R: { stage: 'map' }, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } };
+  const draw = () => { ui.now += 100; ui.hot = []; words.length = 0; drawTitle(G); }, at = (w, y) => ui.hot.filter(b => b.w === w && (!y || b.y === y)), rows = () => at(300).length;
+  const says = s => words.some(q => q[2] === tw(s) || q[2] === tw(s) + 1);
+  settings(true); draw(); assert.equal(rows(), 10, 'every row is an option'); assert.equal(at(130).length, 1);
+  const opener = at(130)[0], older = at(60)[1];
+  for (const b of [opener, older]) {
+    b.fn(); draw(); assert.equal(rows(), 0, 'the question stands alone'); assert.equal(ui.hot.length, 2);
+    for (const q of ui.hot) assert.ok(q.y >= b.y + b.h || q.y + q.h <= b.y || q.x >= b.x + b.w || q.x + q.w <= b.x, 'a double click answers nothing');
+    ui.hot[1].fn(); draw(); assert.equal(rows(), 10, '"No, keep it" leads back to the settings');
+    b.fn(); assert.equal(settings(false), true); assert.ok(settings.open(), 'Esc leaves only the question'); draw(); assert.equal(rows(), 10);
+  }
+  assert.deepEqual(gone, [], 'nothing has been deleted so far');
+  opener.fn(); draw(); assert.ok(says('The party is in Vessen.')); ui.hot[0].fn(); assert.deepEqual(gone, [false]); draw(); assert.ok(says('The saved game is deleted.')); assert.equal(at(130).length, 0, 'nothing is left to delete');
+  at(60)[1].fn(); draw(); ui.hot[0].fn(); assert.deepEqual(gone, [false, true]); draw(); assert.equal(at(60).length, 0);
+  settings(false); assert.ok(!settings.open()); assert.deepEqual(over, []);
 });
 
 test('every race and class is described in full, whatever the dice, and fits its panel', async () => {

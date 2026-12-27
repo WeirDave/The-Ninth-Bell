@@ -11,7 +11,7 @@ import { drawView } from './town.js';
 const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, music: 1, speed: 0, spoken: false, dice: true, rolls: true, hold: true, mist: 1, full: true, grim: false, runs: 0, done: 0 };
 try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.music = LEVELS[opt.music] ? opt.music : 1; opt.spoken = opt.spoken === true; opt.dice = opt.dice !== false; opt.rolls = opt.rolls !== false; opt.hold = opt.hold !== false; opt.mist = amountOf(opt.mist); } catch { /* defaults */ } sound.mute = opt.mute; mist.amount = opt.mist;
 export const keepOpt = () => { try { localStorage.setItem(KEY, JSON.stringify(opt)); } catch { /* private window */ } };
-let sure = 0, drop = null, counted = null, quitting = null;
+let sure = 0, asking = null, gone = null, counted = null, quitting = null;
 
 /** Whether the talent trees cover the screen. Called without a value, it switches them. */
 let growing = false; export const tree = (v = !growing) => { const was = growing; tree.open = growing = v; if (was !== v) SFX.tick(); return was; };
@@ -22,10 +22,10 @@ const top = (R, s, sub) => { mid(W / 2, 12, s, GOLD); if (sub) mid(W / 2, 25, su
 
 /** Where the picture ends and the buttons begin. The town is drawn a little lower than it lies in the game, so that the abbey has room under the name, and the people stand in the street, below the boards of the shops. */
 const MENU = 216;
-/** Whether the settings cover the title. Called without a value, it switches them. */
-let setting = false; export const settings = (v = !setting) => { const was = setting; setting = v; drop = null; if (was !== v) SFX.tick(); return was; }; settings.open = () => setting;
+/** Whether the settings cover the title. Called without a value, it switches them. Closing them during the question about deleting only leaves the question. */
+let setting = false; export const settings = (v = !setting) => { if (asking && !v) { asking = null; SFX.tick(); return true; } const was = setting; setting = v; gone = null; if (was !== v) SFX.tick(); return was; }; settings.open = () => asking || setting;
 export function drawTitle(G) {
-  if (setting) { drawSettings(G); return; }
+  if (setting) { if (asking) drawDelete(G); else drawSettings(G); return; }
   const S = G.S, live = S && S.stage !== 'done';
   rect(0, 0, W, 16, '#0e0c26'); g.save(); g.translate(0, 14); drawView(); g.restore(); rect(0, 0, W, 60, '#0a0818', .3);
   for (const [d, c] of [[2, '#0a0814'], [0, '#ffd860']]) big(W / 2 + d, 6 + d, 'The Ninth Bell', c, 4); mid(W / 2, 46, 'Something is ringing under the abbey, and the dead are walking home.', CR);
@@ -46,9 +46,19 @@ export function drawTitle(G) {
   if (stuck) mid(W / 2, line, touch ? 'The browser keeps the game open. Close the tab to quit.' : 'The browser keeps the game open. Ctrl+W closes the tab, and Alt+F4 the window.', '#ff9a7a');
   else if (on) mid(W / 2, line, 'The saved game is lost', '#ff9a7a');
 }
+/** The question before a saved game is deleted, with who is in it. Its buttons lie away from the one that led here, so that a double click deletes nothing. */
+function drawDelete(G) {
+  const run = asking === 'run', S = G.S, what = run ? 'The run from an earlier version' : 'The saved game', L = run ? [] : S.party; wash();
+  big(W / 2, 28, run ? 'Delete the old run?' : 'Delete the saved game?', '#ffd860', 2);
+  L.forEach((m, i) => { const x = W / 2 + (i - (L.length - 1) / 2) * 76, q = sprite(m.id, palOf(m.id)); enlarged(q, Math.round(x - q.width), 112 - q.height * 2, 2); mid(x, 118, short(m.name, 72), OR); });
+  mid(W / 2, 130, run ? 'It was begun in version 2.0.0 or 2.1.0.' : S.stage === 'done' ? 'This game is finished.' : `The party is in ${S.depth && S.levels[S.depth]?.name || 'Vessen'}.`, DIM);
+  mid(W / 2, 143, `${what} cannot be brought back. The settings stay as they are.`);
+  wideButton(W / 2 - 114, 160, 110, 'Yes, delete it', () => { asking = null; sure = 0; SFX.tick(); G.erase(run); gone = { s: `${what} is deleted.`, t: ui.now }; });
+  wideButton(W / 2 + 4, 160, 110, 'No, keep it', () => settings(false));
+}
 /** The settings, opened from the title. */
 function drawSettings(G) {
-  const S = G.S, live = S && S.stage !== 'done', run = G.R && G.R.stage !== 'done', wide = touch && !!document.fullscreenEnabled, X0 = 90, WIDE = 300, STEP = wide && S && run ? 14 : 15; let y = 36;
+  const S = G.S, live = S && S.stage !== 'done', run = G.R && G.R.stage !== 'done', wide = touch && !!document.fullscreenEnabled, X0 = 90, WIDE = 300, STEP = 15; let y = 36;
   wash(); big(W / 2, 12, 'Settings', '#ffd860', 2);
   const row = (n, v, f) => { const h = inBox({ x: X0, y, w: WIDE, h: STEP }); if (h) rect(X0, y, WIDE, STEP, '#2a1e30'); text(X0 + 8, y + 5, n, h ? CR : DIM); right(X0 + WIDE - 8, y + 5, v, h ? GOLD : OR); button(X0, y, WIDE, STEP, f); y += STEP; };
   const set = (n, v, f) => row(n, v, () => { SFX.tick(); f(); keepOpt(); });
@@ -63,14 +73,15 @@ function drawSettings(G) {
   set('Music', LEVELS[opt.music], () => { opt.music = (opt.music + 1) % LEVELS.length; });
   set('Mist in the halls', AMOUNTS[opt.mist], () => { mist.amount = opt.mist = nextAmount(opt.mist); mist.tired = false; });
   if (wide) set('Full screen', opt.full ? 'On' : 'Off', () => { opt.full = !opt.full; G.widen(); });
-  // Deleting asks once more, in the same place, and forgets that it was asked after four seconds.
-  const asked = k => drop?.k === k && ui.now - drop.t < 4000, erase = k => { if (!asked(k)) { drop = { k, t: ui.now }; SFX.no(); return; } drop = null; sure = 0; SFX.tick(); G.erase(k === 'run'); };
-  if (S) row('Saved game', asked('saga') ? 'Really delete?' : 'Delete', () => erase('saga'));
+  // What can be done to a saved game stands apart from the options and looks like a button, as a click on it does more than choose.
   if (run) {
-    const at = y; row('A run from an earlier version', asked('run') ? 'Really delete?' : 'Delete', () => erase('run'));
-    if (!asked('run')) { const b = { x: X0 + WIDE - 106, y: at, w: 60, h: STEP }; right(b.x + 58, at + 5, 'Finish it', inBox(b) ? GOLD : OR); button(b.x, b.y, b.w, b.h, () => { settings(false); G.resume(true); }); }
+    text(X0 + 8, y + 5, 'A run from an earlier version', DIM);
+    wideButton(X0 + WIDE - 124, y + 1, 60, 'Finish it', () => { settings(false); G.resume(true); }, true, 15);
+    wideButton(X0 + WIDE - 60, y + 1, 60, 'Delete', () => { asking = 'run'; SFX.tick(); }, true, 15);
   }
-  if (live && !!S.grim !== opt.grim) mid(W / 2, wide ? 221 : 217, '"When everybody falls" counts from the next new game.', DIM);
+  if (S) wideButton(30, 234, 130, 'Delete saved game', () => { asking = 'saga'; SFX.tick(); });
+  if (gone && ui.now - gone.t < 4000) mid(W / 2, 221, gone.s, GREEN);
+  else if (live && !!S.grim !== opt.grim) mid(W / 2, 221, '"When everybody falls" counts from the next new game.', DIM);
   // Put in by build.mjs. The tests read the source files, which have no version.
   if (typeof VERSION === 'string') right(W - 8, 256, 'Version ' + VERSION, DIM);
   wideButton(W / 2 - 55, 234, 110, 'Done', () => settings(false));
