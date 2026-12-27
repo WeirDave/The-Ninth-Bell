@@ -1,16 +1,26 @@
 // The tunes are read as notes, and the player is given a false sound card, since nobody can listen here.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { TUNES, score, tuneFor, updateMusic, pitch } from '../pixel/music.js'; import { wake, sound } from '../pixel/sound.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { TUNES, score, tuneFor, updateMusic, pitch } from '../pixel/music.js'; import { wake, sound } from '../pixel/sound.js'; import { bandWave, TUNED, BEATEN, RATE } from '../pixel/band.js';
 
 test('every tune is written out in full bars and stays in a range that can be heard', () => {
   assert.deepEqual(Object.keys(TUNES), ['title', 'town', 'halls', 'bones', 'works', 'lock', 'fight', 'bell']); const seen = new Set();
   for (const [k, T] of Object.entries(TUNES)) {
-    const n = T.bass.length; assert.equal(T.drum.length, n, k); assert.equal(T.arp.length, n * 2, k);
+    const n = T.bass.length; assert.equal(T.drum.length, n, k); assert.equal(T.arp.length, n * 2, k); assert.equal(T.band[0].length, T.order.length, k); for (const who of T.band.flat()) assert.ok(TUNED.includes(who), who);
     for (const part of new Set(T.order)) for (const bar of T[part]) assert.equal(bar.split(': ')[1].split(' ').length, n, `${k}: ${bar}`);
     const L = score(T), all = L.flat(), lead = all.filter(q => q[0] === 'lead'); assert.ok(L.length * T.step > 25, `${k} comes round too soon`);
-    for (const q of all) assert.ok(q.slice(1).every(Number.isFinite), `${k}: ${q}`); for (const q of lead) assert.ok(q[1] >= pitch('a3') && q[1] <= pitch('c6'), `${k}: ${q}`);
+    for (const q of all) assert.ok(q.slice(1, 5).every(Number.isFinite), `${k}: ${q}`); for (const q of lead) assert.ok(q[1] >= pitch('a3') && q[1] <= pitch('c6'), `${k}: ${q}`);
     seen.add(lead.slice(0, 12).map(q => q[1]).join());
   }
   assert.equal(seen.size, 8);
+});
+
+test('every instrument is in tune, starts and ends in silence, and is made of clean samples', () => {
+  let seed = 1; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const part = (w, f) => { let a = 0, b = 0; for (let i = 2000; i < 24000; i++) { a += w[i] * Math.cos(2 * Math.PI * f * i / RATE); b += w[i] * Math.sin(2 * Math.PI * f * i / RATE); } return Math.hypot(a, b); };
+  for (const what of [...TUNED, ...BEATEN]) for (const f of [98, 330, 988]) {
+    const w = bandWave(what, f, rnd); let top = 0; for (const x of w) { assert.ok(Number.isFinite(x)); top = Math.max(top, Math.abs(x)); }
+    assert.ok(Math.abs(top - 1) < 1e-6, what); assert.ok(Math.abs(w[0]) < .01 && Math.abs(w.at(-1)) < .001, `${what} clicks`);
+    if (TUNED.includes(what)) for (const off of [.97, 1.03]) assert.ok(part(w, f) > 2 * part(w, f * off), `${what} ${f}`);
+  }
 });
 
 test('a long note of the melody belongs to the chord under it', () => {
@@ -37,7 +47,7 @@ test('each part of the game has its tune', () => {
 test('the player keeps time, follows the setting, and falls silent with the sound', () => {
   const made = [], buses = [], old = globalThis.AudioContext; let ac;
   const node = kind => { const p = () => ({ value: 0, setValueAtTime(v) { assert.ok(Number.isFinite(v)); this.value = v; }, linearRampToValueAtTime() {}, exponentialRampToValueAtTime(v) { assert.ok(v > 0); }, cancelScheduledValues() {}, setTargetAtTime(v) { this.value = v; } });
-    return { kind, gain: p(), frequency: p(), connect(m) { if (m === ac.destination) buses.push(this); return m; }, disconnect() {}, setPeriodicWave() {}, start(t) { assert.ok(t >= ac.currentTime, 'never in the past'); made.push([t, kind, this.frequency.value]); }, stop(t) { assert.ok(t > made.at(-1)[0]); } }; };
+    return { kind, gain: p(), frequency: p(), playbackRate: p(), connect(m) { if (m === ac.destination) buses.push(this); return m; }, disconnect() {}, setPeriodicWave() {}, start(t) { assert.ok(t >= ac.currentTime, 'never in the past'); made.push([t, kind, this.frequency.value]); }, stop(t) { assert.ok(t > made.at(-1)[0]); } }; };
   globalThis.AudioContext = class { constructor() { ac = this; } currentTime = 0; sampleRate = 8000; destination = {}; resume() {} createGain() { return node('gain'); } createOscillator() { return node('osc'); } createBiquadFilter() { return node('filter'); } createBufferSource() { return node('noise'); } createPeriodicWave() { return {}; } createBuffer(c, n) { return { getChannelData: () => new Float32Array(n) }; } };
   const run = (want, level, secs) => { made.length = 0; for (let i = 0; i < secs * 60; i++) { ac.currentTime += 1 / 60; updateMusic(want, level); } return made.length; };
   try {

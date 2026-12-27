@@ -125,7 +125,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 |---|---|
 | `draw.js` | Tools shared by every screen |
 | `touch.js` | What fingers need |
-| `sound.js`, `creak.js`, `music.js` | Sounds, doors and tunes |
+| `sound.js`, `creak.js`, `music.js`, `band.js` | Sounds, doors, tunes, and the instruments that play them |
 | `art.js`, `art-people.js` | Colours |
 | `icons.js` | The pictures on buttons, on the large map and in lists |
 | `shade.js` | Lights the pictures that are kept as letters |
