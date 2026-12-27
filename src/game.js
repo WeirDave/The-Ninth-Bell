@@ -11,6 +11,7 @@ import { generate, DOOR } from './dungeon.js';
 import { World } from './world.js';
 import { FX } from './fx.js';
 import { Mist } from './mist.js';
+import { DEEP, holdOn, pack, plain, unpack } from '../pixel/keep.js';
 import { outfit, addPoints, LEVEL_POINTS } from './classes.js';
 import { Actor, Combat, SKILLS, skillsOf, ROUND } from './combat.js';
 import { LEVELS, SPELLS, CANTRIPS, CANTS, DIFF, START_SPELLS, MONSTERS, ORDER } from './data.js';
@@ -48,6 +49,8 @@ const LEARN = ['magicMissile', 'sleep', 'mirrorImage', 'web', 'acidArrow', 'fire
 const QUIET = 5;
 const PREP = { mage: ['magicMissile', 'sleep', 'magicMissile', 'burningHands', 'shield', 'chromaticOrb', 'charmPerson', 'grease', 'chillTouch', 'web', 'mirrorImage', 'acidArrow', 'fireball', 'haste', 'fireball', 'lightningBolt', 'iceStorm', 'stoneskin', 'coneOfCold'], cleric: ['cureLight', 'bless', 'cureLight', 'command', 'cureLight', 'holdPerson', 'spiritualHammer', 'aid', 'prayer', 'prayer', 'cureSerious', 'cureSerious', 'flameStrike', 'cureCritical'] };
 
+/** Where games are saved, with the names on the screen. */
+export const SLOTS = [['auto', 'Autosave'], ['1', 'Slot 1'], ['2', 'Slot 2'], ['3', 'Slot 3']];
 export class Game {
   constructor(ui) {
     Object.assign(this, { ui, flags: {}, quests: {}, pack: [], goldN: 0, party: [], foes: [], thralls: [], npcs: [], items: [], zones: [], live: [], levels: {}, companions: {}, found: new Set(), tasks: [], savedT: 0, time: 0, paused: false, playing: false, hold: false, keys: {}, mouse: { x: 0, y: 0, down: false }, zoom: 17.5, hover: null, stats: { kills: 0, start: 0 }, slow: 0, hints: {}, sel: null, lore: {}, fight: null, tally: {}, aim: null, pan: null, turns: null, mode: 'free', resumedT: -99, diffId: 'standard', opt: { gfx: 'ultra', labels: true, speed: 1, text: 1, shake: 1, auto: { fight: true, hurt: true, done: true, danger: true } } }); ui.g = this; this.initGL(); this.initInput();
@@ -320,7 +323,16 @@ export class Game {
   // ---- saving ----
   /** A save the player asked for, which says so if it cannot be done. */
   trySave(slot) { if (!this.hero?.up || this.over) { this.warn(`The game cannot be saved while ${this.hero.name} is down`); return false; } return this.save(slot); }
-  save(slot = 'auto') { if (!this.hero?.up || this.over || !this.world) return false; this.capture(); const P = a => ({ cid: a.cid, ch: a.ch, hp: a.hp, dead: a.dead }); const s = { v: 1, when: Date.now(), name: this.hero.name, cls: this.hero.ch.cls, level: this.hero.ch.level, place: LEVELS[this.levelId].n, party: this.party.map(P), companions: this.companions, flags: this.flags, quests: this.quests, levels: this.levels, pack: this.pack, gold: this.goldN, levelId: this.levelId, pos: { x: this.hero.x, z: this.hero.z }, seed: this.seed, diffId: this.diffId, found: [...this.found], stats: this.stats, hints: this.hints, shops: this.shops, time: this.time, lore: this.lore, mode: this.mode }; try { localStorage.setItem('ninthbell.' + slot, JSON.stringify(s)); if (slot === 'auto') this.savedT = this.time; return true; } catch (e) { this.warn('The game could not be saved'); return false; } }
+  save(slot = 'auto') { if (!this.hero?.up || this.over || !this.world) return false; this.capture(); const P = a => ({ cid: a.cid, ch: a.ch, hp: a.hp, dead: a.dead }); const s = { v: 1, when: Date.now(), name: this.hero.name, cls: this.hero.ch.cls, level: this.hero.ch.level, place: LEVELS[this.levelId].n, party: this.party.map(P), companions: this.companions, flags: this.flags, quests: this.quests, levels: this.levels, pack: this.pack, gold: this.goldN, levelId: this.levelId, pos: { x: this.hero.x, z: this.hero.z }, seed: this.seed, diffId: this.diffId, found: [...this.found], stats: this.stats, hints: this.hints, shops: this.shops, time: this.time, lore: this.lore, mode: this.mode }; try { localStorage.setItem('ninthbell.' + slot, JSON.stringify(s)); holdOn(); if (slot === 'auto') this.savedT = this.time; return true; } catch (e) { this.warn('The game could not be saved'); return false; } }
+  /** Every saved game as the text of a file, and what is in such a text: { games } by slot, or { why } if it is of no use. */
+  static toFile() { return pack(DEEP, Object.fromEntries(SLOTS.map(([k]) => [k, Game.peek(k)]).filter(q => q[1]).map(([k, s]) => [k, JSON.stringify(s)]))); }
+  static fromFile(text) {
+    const { saves, why } = unpack(DEEP, text), games = {}; if (why) return { why };
+    for (const [k] of SLOTS) try { const s = plain(JSON.parse(saves[k])); if (s?.v === 1 && Array.isArray(s.party) && s.party.length && s.party.every(p => CLASSES[p?.ch?.cls]) && CLASSES[s.cls] && LEVELS[s.levelId] && s.levels && s.pos) games[k] = s; } catch { /* this slot is empty or broken */ }
+    return Object.keys(games).length ? { games } : { why: 'The saved games in this file cannot be read.' };
+  }
+  /** Saves them in their slots. Slots that the file does not have stay as they are. */
+  static restore(games) { holdOn(); try { for (const k in games) localStorage.setItem('ninthbell.' + k, JSON.stringify(games[k])); return true; } catch { return false; } }
   static peek(slot) { try { return JSON.parse(localStorage.getItem('ninthbell.' + slot)); } catch { return null; } }
   load(slot = 'auto') { const s = Game.peek(slot); if (!s) return false; refreshText(s, SPELLS); this.ui.closeAll(true); this.over = false; this.playing = false; this.reset(); Object.assign(this, { flags: s.flags, quests: s.quests, levels: s.levels, companions: s.companions, pack: s.pack, goldN: s.gold, seed: s.seed, diffId: s.diffId, found: new Set(s.found), stats: s.stats, hints: s.hints, shops: s.shops || {}, time: s.time || 0, lore: s.lore || {}, mode: s.mode || 'turns' }); this.party = s.party.map(p => { const a = new Actor(this, 'party', { ch: p.ch, cid: p.cid, x: 0, z: 0, hp: p.dead ? p.hp : Math.max(1, p.hp) }); if (p.dead) { a.dead = true; a.deadT = 1; } if (p.cid) this.companions[p.cid] = { ch: p.ch }; return a; }); if (s.bar) this.hero.ch.bar ||= s.bar; for (const a of this.party) { this.addCantrips(a); this.addTrade(a); if (a.ch.bar && !a.ch.off) a.ch.off = [...skillsOf(a.ch), ...Object.keys(a.ch.memo || {})].filter(k => !a.ch.bar.some(b => b.id === k)); if (a.cid) this.ownTalents(a); } this.oweSpells(this.hero); this.enter(s.levelId, s.pos); this.play(); this.ponder(); this.markers(); return true; }
   // ---- frame ----

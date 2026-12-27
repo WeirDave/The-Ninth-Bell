@@ -26,6 +26,11 @@ export function load(text) {
     }));
   } catch { return []; }
 }
+/** Adds the games of another book, which comes from a file. A game that is in both stays where it is here. */
+export function join(book, more) {
+  for (const e of more) { const o = book.find(q => q.id === e.id); if (!o) book.push(e); else if (e.found) o.found = 1; }
+  if (book.length > MOST) book.splice(0, book.length - MOST); return book;
+}
 export const save = book => JSON.stringify({ v: 1, games: book });
 
 /** How good a find is, for the choice of what is left behind. */

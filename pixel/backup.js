@@ -1,0 +1,32 @@
+// The screen "Backup", which the settings lead to: the saved game as a file, and back again.
+import { W, CR, DIM, GOLD, GREEN, OR, big, dress, enlarged, mid, palOf, short, sprite, ui, wash, wideButton } from './draw.js';
+import { SFX } from './sound.js';
+import { download, fileName, pick } from './keep.js';
+
+let open = false, found = null, says = null;
+const BAD = '#ff9a7a', say = (s, c = GREEN) => { says = { s, c }; };
+/** Whether the screen is shown. Called without a value, it only says so. Closing it during the question about a file only leaves the question. */
+export const backup = v => { const was = open; if (v === undefined || v === was) return was; SFX.tick(); says = null; if (!v && found) { found = null; return true; } open = v; return was; };
+
+function people(L, y) { L.forEach((m, i) => { const id = `file:${i}`; dress({ ...m, id }); const x = W / 2 + (i - (L.length - 1) / 2) * 76, q = sprite(id, palOf(id)); enlarged(q, Math.round(x - q.width), y - q.height * 2, 2); mid(x, y + 6, short(m.name, 72), OR); }); }
+const whereIs = S => S.stage === 'done' ? 'This game is finished.' : `The party is in ${S.depth && S.levels[S.depth]?.name || 'Vessen'}.`;
+
+export function drawBackup(G) {
+  if (found) { drawQuestion(G); return; }
+  const S = G.S, any = !!(S || G.R || G.book.length); wash(); big(W / 2, 12, 'Backup', '#ffd860', 2);
+  ['The game is saved in this browser, on this device, and is sent nowhere.', 'It is lost if the data of the browser is cleared. A file keeps a copy of it,', 'and can take the game to another browser or another computer.'].forEach((l, i) => mid(W / 2, 42 + i * 12, l, i ? DIM : CR));
+  if (S) { people(S.party, 142); mid(W / 2, 162, whereIs(S), DIM); } else mid(W / 2, 120, any ? 'There is no saved game now, only earlier ones.' : 'There is no saved game yet.', DIM);
+  wideButton(W / 2 - 124, 182, 120, 'Save to a file', () => { SFX.tick(); try { download(fileName(S?.party[0].name), G.toFile()); say('The file is with the downloads of the browser.'); } catch { say('The browser could not save the file.', BAD); } }, any);
+  wideButton(W / 2 + 4, 182, 120, 'Load from a file', () => { SFX.tick(); says = null; pick(t => { if (!open) return; const q = G.fromFile(t); if (q.why) { SFX.no(); say(q.why, BAD); } else found = q; }); });
+  if (says) mid(W / 2, 216, says.s, says.c);
+  wideButton(W / 2 - 55, 234, 110, 'Done', () => backup(false));
+}
+/** What is in the file, before anything here is replaced. */
+function drawQuestion(G) {
+  const { S, R, book } = found, n = book.length; wash(); big(W / 2, 28, S || R ? 'Load this game?' : 'Load the earlier games?', '#ffd860', 2);
+  if (S) { people(S.party, 112); mid(W / 2, 130, whereIs(S), DIM); } else if (R) mid(W / 2, 100, 'A run that was begun in version 2.0.0 or 2.1.0.', OR);
+  if (n) mid(W / 2, 142, `The file also lists ${n} earlier game${n > 1 ? 's' : ''}.`, DIM);
+  const lost = S && G.S ? 'The saved game that is here now is lost.' : R && G.R ? 'The old run that is here now is lost.' : ''; mid(W / 2, 156, lost || 'Nothing that is saved here is lost.', lost ? BAD : CR);
+  wideButton(W / 2 - 114, 172, 110, 'Yes, load it', () => { const q = found; found = null; SFX.bell(); if (G.restore(q)) say(q.S && q.S.stage !== 'done' ? 'It is loaded. "Continue" on the title goes on with it.' : 'It is loaded.', GOLD); else say(G.trouble, BAD); });
+  wideButton(W / 2 + 4, 172, 110, 'No', () => backup(false));
+}

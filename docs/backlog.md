@@ -15,6 +15,7 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 
 ## The 3D version
 
+- **P3 — Two windows of the 3D version can save over each other.** Both write the same autosave, and the last one wins. The pixel game stops in the older window: see `elsewhere` in `pixel/view.js`.
 - **P3 — The test of the automatic pauses fails with `SEED=8`.** "each automatic pause obeys its own setting" in the tests of the 3D version passes with the usual seed and with 5, 11 and 21. It is not known whether the test or a pause is at fault.
 - **P3 — Shorten the very long lines in `src/`.** About a third of the lines are longer than 200 characters and one in `src/ui.js` has over 6,000. Two sessions that touch the same line always conflict, and an error message points at a whole screenful. Do it one file at a time, only when no other session has unfinished work in that file, in a commit that changes nothing but line breaks. Start with `src/game.js`, `src/combat.js` and `src/ui.js`.
 - **P3 — Move the inventory and shop out of `src/game.js`, and spells out of `src/combat.js`.** `src/game.js` holds the camera, input, saving, loot, the shop and quests; `src/combat.js` holds blows, enemy behaviour and every spell effect. Both can be cut the way `src/turns.js` and `src/tactics.js` already are. Remove the unused imports in `src/game.js`, `src/ui.js` and `src/tips.js` in the same pass.

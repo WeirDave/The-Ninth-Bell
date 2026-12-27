@@ -129,6 +129,13 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 
 The game saves by itself when a level is entered, when the party rests, every three minutes outside a fight, and when the window is closed outside a fight. `F5` saves at any other time.
 
-With the Windows start file, saves are kept in `%LOCALAPPDATA%\TheNinthBell`, beside those of the pixel game.
+With the Windows start file, saves are kept in `%LOCALAPPDATA%\TheNinthBell`, beside those of the pixel game. On the web page and in an opened HTML file, they are kept in that browser, on that device.
+
+"Load" on the title screen has two buttons below the saved games:
+
+- **Save to a file** writes all saved games to one file. It is also under "Save" and "Load" in the pause menu.
+- **Load from a file** puts them back in their slots, and asks first. Slots that the file does not have stay as they are.
+
+A file of the 3D version cannot be loaded in the pixel game, or the other way round.
 
 Encounters, named enemies and barrels of lamp oil appear only on levels that a saved game had not visited before they were added. Levels visited earlier keep the layout they had.

@@ -87,7 +87,7 @@ Open **[weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-
 
 Download and extract the same ZIP, then open **The Ninth Bell.html** in a browser.
 
-> **Saved games stay where they were made.** The web page, the Windows start file and an opened HTML file each keep their own. The game saves by itself after every action.
+> **Saved games stay where they were made.** The web page, the Windows start file and an opened HTML file each keep their own. The game saves by itself after every action. "Backup", under "Settings", [keeps a copy in a file](docs/user-manual.md#backup) and moves a game from one to another.
 
 New to games like this? The **[Getting Started guide](docs/getting-started.md)** goes from the title screen to the first won fight.
 

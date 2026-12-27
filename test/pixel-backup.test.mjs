@@ -1,0 +1,59 @@
+// Saved games: copies in a file, a second window, a browser that does not save, and a saved game that cannot be read.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { game, SEED } from './sim/games.mjs';
+import * as Past from '../pixel/past.js'; import * as Saga from '../pixel/saga.js'; import { DEEP, PIXEL, fileName, pack, plain, unpack } from '../pixel/keep.js';
+
+// The whole game runs here on a canvas that only takes notes, with the listeners that the browser would call.
+const saved = {}, on = {}, files = []; let full = false, picker = null, reloaded = 0, held = 0, next = null;
+const listen = (k, f) => { (on[k] ||= []).push(f); }, sheetOf = () => {
+  const c = { width: 0, height: 0, style: {}, addEventListener: listen, getBoundingClientRect: () => ({ left: 0, top: 0, width: 480, height: 270 }), setPointerCapture() {} };
+  const q = new Proxy({ canvas: c }, { get: (o, k) => k in o ? o[k] : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
+  c.getContext = () => q; return c;
+}, main = sheetOf();
+const make = t => t === 'a' ? { click() { files.push(this.download); } } : t === 'input' ? picker = { click() {} } : sheetOf();
+Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { storage: { persist: async () => { held++; return true; } } } });
+Object.assign(globalThis, { document: { getElementById: () => main, createElement: make }, matchMedia: () => ({ matches: false }), window: globalThis, location: { reload() { reloaded++; } }, innerWidth: 960, innerHeight: 540, devicePixelRatio: 1, addEventListener: listen, requestAnimationFrame: f => { next = f; },
+  localStorage: { getItem: k => saved[k] ?? null, setItem: (k, v) => { if (full) throw new Error('full'); saved[k] = v; }, removeItem: k => { delete saved[k]; } }, ImageData: class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } } });
+const KEY = 'ninthbell.pixel.saga', BOOK = 'ninthbell.pixel.book', later = '{"v":99}'; saved[KEY] = later;
+const { ui } = await import('../pixel/draw.js'), { settings } = await import('../pixel/screens.js'), { backup } = await import('../pixel/backup.js'); await import('../pixel/view.js');
+const G = globalThis.bell.game; let clock = 1e6; const frame = () => { clock += 40; next(clock); };
+const press = (x, y, w) => { frame(); const b = ui.hot.findLast(q => q.x === x && q.y === y && (!w || q.w === w)); assert.ok(b?.fn, `a button at ${x}, ${y}`); b.fn(); frame(); };
+const event = (k, e) => { for (const f of on[k]) f(e); frame(); }, other = S => { saved[KEY] = JSON.stringify(S); event('storage', { key: KEY, newValue: saved[KEY] }); };
+const gold = n => { const S = game(SEED, ['fighter', 'thief']); S.gold = n; return S; };
+const give = async text => { await picker.onchange({ target: { files: [{ size: text.length, text: async () => text }] } }); frame(); };
+
+test('a saved game that cannot be read is put aside, and read again by a version that can', () => {
+  assert.equal(G.S, null); assert.equal(saved[KEY + '.aside'], later); assert.match(G.trouble, /could not be read/); G.store(); assert.equal(saved[KEY], undefined); assert.equal(saved[KEY + '.aside'], later);
+  saved[KEY + '.aside'] = JSON.stringify(gold(77)); event('storage', { key: KEY, newValue: null }); assert.equal(G.S.gold, 77); assert.equal(JSON.parse(saved[KEY]).gold, 77); assert.equal(saved[KEY + '.aside'], undefined);
+});
+
+test('a file takes a game to another browser, and asks before it replaces one', async () => {
+  other(gold(120)); const b = []; Past.write(b, { ...gold(1), seed: 9, stage: 'done' }, 'home'); saved[BOOK] = Past.save(b); const text = G.toFile();
+  delete saved[BOOK]; other(gold(5)); settings(true); press(366, 234); assert.ok(backup()); press(116, 182); assert.equal(files.length, 1); assert.match(files[0], /^The Ninth Bell - .+ - \d{4}-\d\d-\d\d\.json$/);
+  press(244, 182); await give(text); assert.equal(G.S.gold, 5, 'nothing happens before the answer'); press(244, 172); assert.equal(G.S.gold, 5); assert.ok(backup(), '"No" leads back to the screen');
+  press(244, 182); await give(text); press(126, 172); assert.equal(G.S.gold, 120); assert.equal(JSON.parse(saved[KEY]).gold, 120); assert.deepEqual(Past.load(saved[BOOK]).map(e => e.id), [9]); assert.ok(held, 'the browser is asked to keep it');
+  press(244, 182); await give('a holiday picture'); assert.equal(G.S.gold, 120); settings(false); settings(false); assert.ok(!settings.open());
+});
+
+test('a file that is of no use is refused, with the reason', () => {
+  for (const t of [null, '', '{', 'null', '[]', '{"game":"Another"}', '{"game":"The Ninth Bell"}']) assert.match(unpack(PIXEL, t).why, /no saved game/);
+  assert.match(unpack(PIXEL, pack(DEEP, {})).why, /3D version/); assert.match(G.fromFile(pack(PIXEL, { saga: later })).why, /cannot be read/);
+  assert.equal(fileName('A/b:<c>*', new Date(2026, 0, 5)), 'The Ninth Bell - Abc - 2026-01-05.json'); assert.equal(fileName('', new Date(2026, 0, 5)), 'The Ninth Bell - 2026-01-05.json');
+  assert.deepEqual(plain({ a: ['<img src="x">', 3, null] }), { a: ['img src=”x”', 3, null] });
+});
+
+test('games of a file are added to the list once, and none is lost', () => {
+  const e = id => ({ id, end: 'home', party: [] }), L = Past.join([e(1), e(2)], [{ ...e(2), found: 1 }, e(3)]); assert.deepEqual(L.map(q => q.id), [1, 2, 3]); assert.equal(L[1].found, 1);
+});
+
+test('a browser that does not save says so, and the game goes on', () => {
+  G.resume(); full = true; G.act(S => { S.gold = 60; }); frame(); assert.equal(G.S.gold, 60); assert.match(G.trouble, /does not save/); assert.equal(Saga.load(JSON.parse(G.toFile()).saves.saga).gold, 60, 'a file still can');
+  full = false; G.act(S => { S.gold = 61; }); assert.equal(G.trouble, ''); assert.equal(JSON.parse(saved[KEY]).gold, 61);
+});
+
+test('two windows do not save over each other', () => {
+  G.menu(); other(gold(200)); assert.equal(G.S.gold, 200, 'the title takes over what the other one saved'); G.resume();
+  delete saved[KEY]; G.act(S => { S.gold = 201; }); assert.equal(JSON.parse(saved[KEY]).gold, 201, 'cleared data is written again');
+  saved[KEY] = JSON.stringify(gold(300)); G.act(S => { S.gold = 1; }); assert.equal(JSON.parse(saved[KEY]).gold, 300, 'seen without being told'); frame();
+  assert.equal(ui.hot.length, 1); press(180, 146); assert.equal(reloaded, 1); G.store(); assert.equal(JSON.parse(saved[KEY]).gold, 300);
+});

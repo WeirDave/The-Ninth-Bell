@@ -505,7 +505,7 @@ There are four endings. "Earlier games" on the title screen shows which have bee
 | **Finds from earlier games** | **Can turn up** · Never | Counts from the next new game |
 | **Full screen** | **On** · Off | Shown only on a screen that is touched |
 
-"Delete saved game", at the lower left, asks first and shows who is in it. The version of the game is at the lower right.
+"Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it.
 
 ---
 
@@ -522,6 +522,24 @@ There are four endings. "Earlier games" on the title screen shows which have bee
 | **HTML file** | In the browser that opened it |
 
 They are separate, so a game begun on the web page does not appear in the downloaded game. Clearing the data of a browser deletes the games that were saved in it.
+
+### Backup
+
+"Settings" on the title screen has the button "Backup" at the lower right.
+
+| Button | What it does |
+|---|---|
+| **Save to a file** | Writes the saved game and the list "Earlier games" to a file, which goes to the downloads of the browser. |
+| **Load from a file** | Reads such a file. It shows who is in it, and asks before the saved game is replaced. |
+
+This also moves a game to another browser or computer, or from the web page to the downloaded game. The settings are not in the file.
+
+### Keeping a game safe
+
+- Nothing is sent anywhere. Other players on the web page cannot see or change a saved game.
+- The game asks the browser not to clear its saves when space runs low. Some browsers show a question about this, and some refuse.
+- If the browser cannot save, the game says so. "Save to a file" still works then.
+- If the game goes on in a second window or tab, the first one stops, so that it cannot save over it. "Go on here" takes the game back.
 
 A run saved in version 2.0.0 or 2.1.0 can be finished with "A run from an earlier version" under "Settings".
 
@@ -779,7 +797,7 @@ Extract the whole ZIP first. The start file needs `The Ninth Bell.html` beside i
 A browser does not let every tab close itself. Close the tab, or press `Alt`+`F4`.
 
 **My saved game is gone.**
-Open the game the same way as before. The web page, the start file and the HTML file [each keep their own](#saved-games). A private window forgets its games when it is closed.
+Open the game the same way as before. The web page, the start file and the HTML file [each keep their own](#saved-games). A private window forgets its games when it is closed. A file made with ["Backup"](#backup) brings a game back.
 
 **There is no sound.**
 Press `M`, or look at "Sound" and "Music" under "Settings". Browsers allow sound only after the first click or key.

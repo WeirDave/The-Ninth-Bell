@@ -82,6 +82,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `story.js` | Every conversation, event, note and ending |
 | `tales.js` | The stories of the people for hire |
 | `past.js` | What lasts between games |
+| `keep.js` | Saved games as files, for both versions |
 | `saga.js` | The saved game, and what each step does to it |
 | `thief.js` | Finding things, traps and locks, as steps of the saved game |
 | `skills.js` | The attempt at a door, as steps of the saved game |
@@ -112,6 +113,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `found.js`, `sprung.js` | The screens for a find and for a lock, and the traps going off |
 | `screens.js` | The title, the settings and the older runs |
 | `shelf.js` | "Earlier games" |
+| `backup.js` | "Backup" |
 
 ### Pictures, sound and tools
 

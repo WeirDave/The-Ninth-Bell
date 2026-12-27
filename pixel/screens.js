@@ -8,6 +8,7 @@ import { LEVELS } from './music.js';
 import { AMOUNTS, amountOf, mist, nextAmount } from './mist.js';
 import { drawView } from './town.js';
 import { drawShelf, shelf } from './shelf.js';
+import { backup, drawBackup } from './backup.js';
 
 const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, music: 1, speed: 0, spoken: false, dice: true, rolls: true, hold: true, mist: 1, full: true, grim: false, past: true, runs: 0, done: 0 };
 try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.music = LEVELS[opt.music] ? opt.music : 1; opt.spoken = opt.spoken === true; opt.dice = opt.dice !== false; opt.rolls = opt.rolls !== false; opt.hold = opt.hold !== false; opt.mist = amountOf(opt.mist); opt.past = opt.past !== false; } catch { /* defaults */ } sound.mute = opt.mute; mist.amount = opt.mist;
@@ -23,11 +24,11 @@ const top = (R, s, sub) => { mid(W / 2, 12, s, GOLD); if (sub) mid(W / 2, 25, su
 
 /** Where the picture ends and the buttons begin. The town is drawn a little lower than it lies in the game, so that the abbey has room under the name, and the people stand in the street, below the boards of the shops. */
 const MENU = 216;
-/** Whether the settings cover the title. Called without a value, it switches them. The screen "Earlier games" is closed in the same way. Closing them during the question about deleting only leaves the question. */
-let setting = false; export const settings = (v = !setting) => { if (!v && shelf(false)) return true; if (asking && !v) { asking = null; SFX.tick(); return true; } const was = setting; setting = v; gone = null; if (was !== v) SFX.tick(); return was; }; settings.open = () => asking || setting || shelf();
+/** Whether the settings cover the title. Called without a value, it switches them. The screens "Earlier games" and "Backup" are closed in the same way. Closing them during the question about deleting only leaves the question. */
+let setting = false; export const settings = (v = !setting) => { if (!v && (shelf(false) || backup(false))) return true; if (asking && !v) { asking = null; SFX.tick(); return true; } const was = setting; setting = v; gone = null; if (was !== v) SFX.tick(); return was; }; settings.open = () => asking || setting || shelf();
 export function drawTitle(G) {
   if (shelf()) { drawShelf(G); return; }
-  if (setting) { if (asking) drawDelete(G); else drawSettings(G); return; }
+  if (setting) { if (asking && !(asking === 'run' ? G.R : G.S)) asking = null; /* another window has deleted it */ if (backup()) drawBackup(G); else if (asking) drawDelete(G); else drawSettings(G); return; }
   const S = G.S, live = S && S.stage !== 'done';
   rect(0, 0, W, 16, '#0e0c26'); g.save(); g.translate(0, 14); drawView(); g.restore(); rect(0, 0, W, 60, '#0a0818', .3);
   for (const [d, c] of [[2, '#0a0814'], [0, '#ffd860']]) big(W / 2 + d, 6 + d, 'The Ninth Bell', c, 4); mid(W / 2, 46, 'Something is ringing under the abbey, and the dead are walking home.', CR);
@@ -48,6 +49,7 @@ export function drawTitle(G) {
   const stuck = quitting !== null && ui.now - quitting > 600 && ui.now - quitting < 9000, line = MENU + 42;
   if (stuck) mid(W / 2, line, touch ? 'The browser keeps the game open. Close the tab to quit.' : 'The browser keeps the game open. Ctrl+W closes the tab, and Alt+F4 the window.', '#ff9a7a');
   else if (on) mid(W / 2, line, 'The saved game is lost', '#ff9a7a');
+  else if (G.trouble) mid(W / 2, line, G.trouble, '#ff9a7a');
 }
 /** The question before a saved game is deleted, with who is in it. Its buttons lie away from the one that led here, so that a double click deletes nothing. */
 function drawDelete(G) {
@@ -84,10 +86,11 @@ function drawSettings(G) {
     wideButton(X0 + WIDE - 60, y + 1, 60, 'Delete', () => { asking = 'run'; SFX.tick(); }, true, STEP);
   }
   if (S) wideButton(30, 234, 130, 'Delete saved game', () => { asking = 'saga'; SFX.tick(); });
+  wideButton(W - 114, 234, 84, 'Backup', () => backup(true));
   if (gone && ui.now - gone.t < 4000) mid(W / 2, 221, gone.s, GREEN);
   else if (live && !!S.grim !== opt.grim) mid(W / 2, 221, '"When everybody falls" counts from the next new game.', DIM);
   // Put in by build.mjs. The tests read the source files, which have no version.
-  if (typeof VERSION === 'string') right(W - 8, 256, 'Version ' + VERSION, DIM);
+  if (typeof VERSION === 'string') right(W - 8, 260, 'Version ' + VERSION, DIM);
   wideButton(W / 2 - 55, 234, 110, 'Done', () => settings(false));
 }
 const X = n => 34 + n.l * 51.5, Y = n => 50 + n.lane * 34;
