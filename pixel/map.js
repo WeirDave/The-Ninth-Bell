@@ -85,7 +85,7 @@ function draught(L, M, { k, ox, oy }) {
 function cross() {
   const { x, y, w, h } = CROSS, on = inBox(CROSS); panel(x, y, w, h, on ? GOLD : '#a88654', on ? '#7a3040' : '#5a2430');
   for (let i = 0; i < 9; i++) { rect(x + 5 + i, y + 5 + i, i < 8 ? 2 : 1, 1, on ? GOLD : CR); rect(x + 13 - i, y + 5 + i, i ? 2 : 1, 1, on ? GOLD : CR); }
-  right(x - 5, 16, touch ? 'Tap anywhere to close' : 'Click anywhere to close', DIM);
+  right(W - 8, 4, touch ? 'Tap anywhere to close' : 'Click anywhere to close', DIM);
 }
 /** Draws the map over the picture. `M` is what has been seen, and `arrow` draws the party. */
 export function drawMap(L, M, me, arrow) {

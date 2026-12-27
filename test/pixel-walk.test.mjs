@@ -357,7 +357,12 @@ test('a click on the chest in the middle of a quiet room leads to it, and it can
   assert.ok(n > 1);
 });
 
+test('the thirty-one children stay thirty-one, also when the last bed stands at the other wall', () => {
+  for (let i = 0; i < 12; i++) assert.equal(K.dress(makeLevel(i, 2, { events: ['beds'], notes: [] })).kids.length, 31, `level ${i}`);
+});
+
 test('there is a child in each of the thirty-one beds, and the party can walk from the door to the middle of the room', () => {
+  for (let i = 0; i < 12; i++) assert.equal(K.dress(makeLevel(base + i, 2, { events: ['beds'], notes: [] })).kids.length, 31, 'whichever way the last bed stands');
   const L = makeLevel(base, 2, { events: ['beds'], notes: [] }), t = L.things.find(t => t.event === 'beds'), R = L.rooms.find(R => R.name === 'The Choir School'), D = K.dress(L), d = R.doors[0]; assert.equal(D.kids.length, 31);
   assert.equal(new Set(D.kids.map(q => [q.x, q.y].join())).size, 31); assert.ok(K.route(D, R.x + d.at[0] + .5, R.y + d.at[1] + .5, t.x + .5, t.y + .5)); assert.ok(D.kids.every(q => D.shapes[q.i]?.length), 'nobody walks through a bed');
   const got = [], hooks = { thing: q => got.push(q.id) }, side = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => !D.shapes[(t.y + b) * D.w + t.x + a]);

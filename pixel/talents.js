@@ -1,5 +1,6 @@
 // The talent trees. This file holds the words and the shape; what a talent does is in rules.js, wherever `knows` or `party` is asked for it.
 import { PAIRS, partsOf } from './classes.js';
+import { MASTERY, MASTERIES, MASTER_LEVEL, isMastery } from './mastery.js';
 /** Three rows for each person. The last row costs two points, and only one of its two can be learned. */
 export const TREE = {
   mage: [['kindle', 'memory'], ['sculpt', 'bolts', 'extend'], ['inferno', 'twin']],
@@ -17,7 +18,7 @@ export const CLASS = { corvin: 'mage', brannoc: 'fighter', wren: 'thief', isaude
 export const TALENTS = {
   kindle: { n: 'Leaping Flame', icon: 'ember', d: 'Firefinger leaps to another enemy within two squares for 1d6+2.', says: { ember: '{dmg}, and it leaps to another enemy close by. It lights what burns.' } },
   memory: { n: 'A Good Memory', d: '{name} can keep one more spell ready.' },
-  sculpt: { n: 'Sculpt Spell', icon: 'fireball', d: 'Fireball, Lightning Bolt and every other spell that strikes an area pass over friends without harming them.', says: { hands: 'A fan of fire, two squares long. 3d6 to every enemy in it. Friends are spared.', ice: '3d8 to every enemy in a wide circle. Nobody can resist. Friends are spared.', cone: '6d6 to every enemy in a cone five squares long. It slows them. Friends are spared.', fireball: '5d6 damage to every enemy in a wide circle. Friends are spared.', bolt: '5d6 damage to every enemy in a straight line. Friends are spared.' } },
+  sculpt: { n: 'Sculpt Spell', icon: 'fireball', d: 'Fireball, Lightning Bolt and every other spell that strikes an area pass over friends without harming them.', says: { hands: 'A fan of fire, two squares long. 3d6 to every enemy in it. Friends are spared.', ice: '3d8 to every enemy in a wide circle. Nobody can resist. Friends are spared.', cone: '6d6 to every enemy in a cone five squares long. It slows them. Friends are spared.', fireball: '{blast} damage to every enemy in a wide circle. Friends are spared.', bolt: '{blast} damage to every enemy in a straight line. Friends are spared.' } },
   bolts: { n: 'More Bolts', icon: 'missile', d: 'Magic Missile sends out two more bolts.', says: { missile: 'Bolts of 1d4+1 each, and two more of them. None misses. Any left over fly on.' } },
   extend: { n: 'Extend Spell', icon: 'web', d: 'Sleep, Grease and Web last twice as long.', says: { sleep: 'Living enemies in the area fall asleep for twice as long. The undead do not.', grease: 'A slick floor that trips anyone who crosses it. Lasts twice as long. It burns.', web: 'Sticky strands hold anyone inside. Lasts twice as long. It burns.' } },
   inferno: { n: 'Master of Fire', d: 'While {name} is standing, burning floor does not hurt the party, and hurts enemies twice as much.' },
@@ -51,17 +52,22 @@ export const TALENTS = {
   blades: { n: 'Two Blades', icon: 'blade', d: 'After a blow up close, the other hand strikes as well, if it is free.', says: { blade: '{dmg} {where}. Up close, the other hand strikes as well.' } },
   ambush: { n: 'First Blood', d: 'The first attack in every fight cannot miss, and does double damage.' },
   hunt: { n: 'The Hunt', d: 'Once a round, when a marked enemy falls to {name}, {name} can act again.' },
+  ...MASTERIES,
 };
+/** Everything that somebody of a class can ever learn: the tree, and the masteries of the last level. */
+export const choicesOf = cls => [...TREE[cls].flat(), ...(MASTERY[cls] || [])];
 export const whose = id => Object.keys(CLASS).find(k => TREE[CLASS[k]].some(r => r.includes(id)));
 const treeOf = (id, cls) => TREE[partsOf(cls || CLASS[whose(id)]).find(c => TREE[c].some(r => r.includes(id)))];
-export const cost = (id, cls) => treeOf(id, cls)[2].includes(id) ? 2 : 1;
+export const cost = (id, cls) => !isMastery(id) && treeOf(id, cls)[2].includes(id) ? 2 : 1;
 /** What leads to a talent. Any one of these is enough, and none are needed in the first row. */
 export function before(id, cls) {
+  if (isMastery(id)) return [];
   const T = treeOf(id, cls), r = T.findIndex(q => q.includes(id)), i = T[r].indexOf(id);
   return !r ? [] : r === 1 ? T[0].filter((_, j) => i === 1 || j === (i >> 1)) : [T[1][i], T[1][i + 1]];
 }
-/** Why a talent cannot be learned with these already known, or ''. */
-export function bar(id, known, points, cls) {
+/** Why a talent cannot be learned with these already known, or ''. Only a mastery asks for the `level`. */
+export function bar(id, known, points, cls, level = 0) {
+  if (isMastery(id)) return known.includes(id) ? 'Learned' : known.some(isMastery) ? 'Only one of these two' : level < MASTER_LEVEL ? `Opens at level ${MASTER_LEVEL}` : points < 1 ? 'Not enough points' : '';
   const T = treeOf(id, cls), B = before(id, cls); if (known.includes(id)) return 'Learned';
   if (T[2].includes(id) && T[2].some(q => known.includes(q))) return 'Only one of these two';
   if (B.length && !B.some(q => known.includes(q))) return `Needs ${B.map(q => TALENTS[q].n).join(' or ')}`;

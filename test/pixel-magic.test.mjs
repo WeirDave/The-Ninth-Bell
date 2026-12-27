@@ -11,7 +11,7 @@ globalThis.document = { getElementById: sheet, createElement: sheet, addEventLis
 /** An empty floor with a mage, a cleric and a fighter at the left edge, and these enemies. `saves` tells whether the enemies make their saving throws. */
 function field(foes, { saves = false, die = 15, real = false } = {}) {
   const S = game(SEED, ['mage', 'cleric', 'fighter']); for (const m of S.party) m.level = 8; S.party[0].spells = []; Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); const F = Saga.battle(S);
-  F.units = F.units.filter(u => u.side === 'hero'); F.props = {}; F.surf = {}; F.h = F.h.map(r => r.map(() => 0)); F.goal = 'slay'; F.side = 'hero'; F.heroes.forEach((h, i) => { h.x = 0; h.y = 2 + i * 2; F.fresh(h); });
+  F.units = F.units.filter(u => u.side === 'hero'); F.props = {}; F.surf = {}; F.h = F.h.map(r => r.map(() => 0)); F.goal = 'slay'; F.side = 'hero'; F.heroes.forEach((h, i) => { h.x = 0; h.y = 2 + i * 2; h.hp = h.max; F.fresh(h); });
   const L = foes.map(([k, x, y]) => F.foe(k, x, y)); if (!real) F.saves = L => new Set(saves ? L.map(q => q.id) : []); F.d20 = () => die; F.take(); return [F, ...F.heroes, ...L];
 }
 /** Uses something as if it had been chosen. */

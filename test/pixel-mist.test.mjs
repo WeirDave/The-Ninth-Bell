@@ -100,7 +100,7 @@ test('"Mist in the halls" is Light at first, is kept, and no row of the settings
   assert.equal(AMOUNTS[opt.mist], 'Light'); settings(true); const draw = () => { ui.now = (ui.now || 0) + 100; ui.hot = []; drawTitle(G); return ui.hot.filter(b => b.w === 228); };
   for (const want of ['Heavy', 'Off', 'Light']) { mist.tired = true; draw()[10].fn(); assert.equal(AMOUNTS[mist.amount], want); assert.equal(JSON.parse(kept['ninthbell.pixel.opt']).mist, mist.amount); assert.ok(!mist.tired, 'a choice counts again on a slow computer'); }
   for (const [S, R] of [[null, null], [{ stage: 'walk', party: [] }, null], [null, { stage: 'map' }], [{ stage: 'walk', party: [], grim: true }, { stage: 'map' }]]) {
-    G.S = S; G.R = R; const rows = draw(), done = ui.hot.find(b => b.w === 110); assert.equal(rows.length, 11); assert.ok(rows.every(r => r.y >= 30), 'below the heading');
+    G.S = S; G.R = R; const rows = draw(), done = ui.hot.find(b => b.w === 110); assert.equal(rows.length, 12); assert.ok(rows.every(r => r.y >= 30), 'below the heading');
     rows.forEach((a, i) => rows.slice(i + 1).forEach((b, j) => assert.ok(b.y >= a.y + a.h || b.x >= a.x + a.w, `rows ${i + 1} and ${i + j + 2}`))); assert.ok(rows.every(r => r.y + r.h <= (R ? 210 : 228) && r.x + r.w <= 480), 'the old run and the line about what was deleted fit below'); assert.ok(done.y >= 226 + 9 && done.y + done.h <= 270);
   }
   settings(false);

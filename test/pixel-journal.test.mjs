@@ -143,5 +143,5 @@ test('mages and clerics choose before the first step into the abbey, and only th
   S.party = [makeMember({ name: 'Ada', cls: 'cleric', race: 'human', ab: rollFor('cleric', 'human', rng(4)).ab })]; B.game.descend(1); assert.equal(S.stage, 'spells', 'a cleric chooses prayers'); frame(); press('Enter'); if (S.stage === 'spells') press('Enter'); assert.equal(S.stage, 'walk'); S.party = was;
 });
 test('Enter goes on from the title, and Escape leads back to the game', () => {
-  B.game.menu(); frame(); assert.ok(B.game.title); press('Enter'); assert.equal(B.game.title, false); B.game.menu(); press('Escape'); assert.equal(B.game.title, false);
+  B.game.toTitle(); frame(); assert.ok(B.game.title); press('Enter'); assert.equal(B.game.title, false); B.game.toTitle(); press('Escape'); assert.equal(B.game.title, false);
 });

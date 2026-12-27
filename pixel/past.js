@@ -2,35 +2,52 @@
 //
 // The book is kept apart from the saved game, so that deleting a game does not touch it. A new game gets what was left once, in `S.past`,
 // and from then on it is part of that game, so that a saved game is the same whatever is added to the book later.
-//   an entry: { id, end, d, party: [{ name, cls, race, look, level, wep, plus, finds }], fights, foes, fell, tales, keep?, left?, found? }
+//   an entry: { id, end, d, party: [{ name, cls, race, look, level, wep, plus, finds }], fights, foes, fell, tales, keep?, left?, found?, seen?, extra? }
 //     id     the seed of the game, which no two games share. A game that is shown twice is written down once.
-//     end    how it ended, as in ENDINGS in story.js, or 'fallen'. `d` is the deepest level, or the one where the party fell.
+//     ends   every ending that this game has seen, if there is more than one: the last page leads back to the rope. It is still one entry,
+//            so whatever it leaves for the next game is left once.
+//     end    how it ended the last time, as in ENDINGS in story.js, or 'fallen'. `d` is the deepest level, or the one where the party fell.
 //     tales  the stories of companions that were brought to an end, as 'reed:a'.
 //     keep   the find that the hero left behind. `left` is what lies in the pack of a fallen party, and `found` says that a later one has taken it.
+//     seen   the events and notes that the party came across, so that the next game can begin with others. `extra` holds its added rules.
 //   S.past: { gift: { k, by }, grave: { k, by, d, others, id } }, each with `had` once the party has it. Either can be missing.
 import { GEAR, numberOf } from './rules.js';
 import { CLASSES, RACES } from './party.js';
+import { rulesIn } from './extra-rules.js';
+import { LATE_FROM } from './late.js';
 
 /** More games than anybody plays, so that the book cannot fill the storage that the saved game needs as well. */
 const MOST = 200;
 export const FELL = 'fallen';
 
+/** Every ending of a game in the book. */
+export const endsOf = e => e.ends || [e.end];
+/** The entry with these endings added to the one it has. A list is only kept if there is more than one. */
+function withEnds(e, more) {
+  const L = [...new Set([...(Array.isArray(more) ? more.filter(k => typeof k === 'string' && k !== FELL) : []), e.end])];
+  delete e.ends; if (L.length > 1 && e.end !== FELL) e.ends = L; return e;
+}
 const sound = m => m && CLASSES[m.cls] && RACES[m.race] && typeof m.name === 'string';
 /** The book read back from storage. An entry that cannot be used is left out, and whatever is broken gives an empty book. */
 export function load(text) {
   try {
     const L = JSON.parse(text)?.games; if (!Array.isArray(L)) return [];
     return L.filter(e => e && typeof e.end === 'string' && Array.isArray(e.party) && e.party.length && e.party.every(sound)).map(e => ({
-      ...e, tales: Array.isArray(e.tales) ? e.tales : [], keep: GEAR[e.keep] ? e.keep : null, left: GEAR[e.left] ? e.left : null,
+      ...e, ...(e.seen && { seen: ids(e.seen) }), ...(e.extra && { extra: rulesIn(e.extra) }), tales: Array.isArray(e.tales) ? e.tales : [], keep: GEAR[e.keep] ? e.keep : null, left: GEAR[e.left] ? e.left : null,
       party: e.party.map(m => ({ ...m, look: m.look || 0, plus: { w: 0, a: 0, ...m.plus }, finds: (m.finds || []).filter(k => GEAR[k]) })),
-    }));
+    })).map(e => withEnds(e, e.ends));
   } catch { return []; }
 }
 /** Adds the games of another book, which comes from a file. A game that is in both stays where it is here. */
 export function join(book, more) {
-  for (const e of more) { const o = book.find(q => q.id === e.id); if (!o) book.push(e); else if (e.found) o.found = 1; }
+  for (const e of more) { const o = book.find(q => q.id === e.id); if (!o) { book.push(e); continue; } if (e.found) o.found = 1; if (e.end !== FELL) withEnds(o, [...endsOf(o), ...endsOf(e)]); }
   if (book.length > MOST) book.splice(0, book.length - MOST); return book;
 }
+const ids = L => Array.isArray(L) ? L.filter(q => typeof q === 'string') : [];
+/** Every event and note that any of these games has shown. */
+export const met = book => [...new Set(book.flatMap(e => e.seen || []))];
+/** Those that this game has shown so far. What somebody opened and left lying counts as well. */
+const shown = S => [...new Set(Object.values(S.levels).flatMap(L => (L?.things || []).filter(t => t.used || (t.event && Object.keys(S.heard || {}).some(k => k.startsWith(t.event + '/')))).map(t => t.event || t.note)).filter(Boolean))];
 export const save = book => JSON.stringify({ v: 1, games: book });
 
 /** How good a find is, for the choice of what is left behind. */
@@ -39,15 +56,19 @@ const best = L => [...L].sort((a, b) => worth(b) - worth(a));
 /** What the hero can leave behind: whatever they wear, the best first. */
 export const mayLeave = S => best(S.party[0].finds);
 
-/** Writes a game that is over into the book, unless it is there. `end` is the ending, or FELL. Returns the entry. */
+/**
+ * Writes a game that is over into the book. `end` is the ending, or FELL. Returns the entry. A game that is there already, because it went
+ * back to the rope, is brought up to date in its place. What the hero chose to leave behind stays chosen for as long as they still have it.
+ */
 export function write(book, S, end) {
-  const old = book.find(e => e.id === S.seed); if (old) return old;
+  const old = book.find(e => e.id === S.seed); if (old && (end === FELL || old.end === FELL)) return old;
   const all = best(S.party.flatMap(m => m.finds)), T = S.tally, known = [...S.party, ...(S.friends || []), ...(S.recruits || [])];
   const e = {
     id: S.seed, end, d: end === FELL ? S.depth : S.deepest, fights: T.fights, foes: T.foes, fell: T.fell, tales: known.filter(m => m.tale?.at === 3).map(m => `${m.tale.id}:${m.tale.end}`),
-    party: S.party.map(({ name, cls, race, look, level, wep, plus, finds }) => ({ name, cls, race, look, level, wep, plus: { ...plus }, finds: [...finds] })), keep: null, left: null,
+    party: S.party.map(({ name, cls, race, look, level, wep, plus, finds }) => ({ name, cls, race, look, level, wep, plus: { ...plus }, finds: [...finds] })), keep: null, left: null, seen: shown(S), ...(S.extra && { extra: [...S.extra] }),
   };
   if (end === FELL) e.left = all[0] || null; else e.keep = mayLeave(S)[0] || null;
+  if (old) { if (mayLeave(S).includes(old.keep)) e.keep = old.keep; const had = endsOf(old); return withEnds(Object.assign(old, e), had); }
   book.push(e); if (book.length > MOST) book.splice(0, book.length - MOST); return e;
 }
 
@@ -63,12 +84,12 @@ export function bequest(book) {
 export function cross(book, S) { const G = S?.past?.grave, e = G?.had && book.find(q => q.id === G.id); if (!e || e.found) return false; e.found = 1; return true; }
 
 /** Whether Joss has something for the party. The better it is, the deeper they must have been, or the first levels would be no trouble at all. */
-export const waiting = S => !!S?.past?.gift && !S.past.gift.had && S.deepest >= Math.max(1, numberOf(S.past.gift.k));
+export const waiting = S => !!S?.past?.gift && !S.past.gift.had && S.deepest >= Math.max(1, numberOf(S.past.gift.k), GEAR[S.past.gift.k].late ? LATE_FROM : 0);
 /** Finds that are still on their way to this party, so that they do not turn up anywhere else. */
 export const promised = S => [S.past?.gift, S.past?.grave].filter(q => q && !q.had).map(q => q.k);
 
 /** How often each ending has been seen, and which stories have been brought to an end. */
-export const seen = book => ({ ends: book.reduce((o, e) => { o[e.end] = (o[e.end] || 0) + 1; return o; }, {}), tales: new Set(book.flatMap(e => e.tales.map(t => t.split(':')[0]))) });
+export const seen = book => ({ ends: book.flatMap(endsOf).reduce((o, k) => { o[k] = (o[k] || 0) + 1; return o; }, {}), tales: new Set(book.flatMap(e => e.tales.map(t => t.split(':')[0]))) });
 
 // ---------- the words. The same format as in story.js.
 export const PAST = {

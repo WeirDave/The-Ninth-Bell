@@ -60,13 +60,23 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 | Button | What it does |
 |---|---|
 | **Continue** | Goes on with the saved game. Shown only if there is one. |
-| **New game** | Begins again. If there is a saved game, it asks first, because there is room for only one. |
+| **New game** | Begins again. If there is a saved game, it asks first, and says what becomes of that one. See [Saved Games](#saved-games). |
 | **Settings** | See [Settings](#settings). |
 | **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). Shown after the first game that has come to an end. |
 | **Version … is out** | See [Updating](#updating). Shown below the buttons of a downloaded copy when there is a newer version. |
+| **Full screen** | At the upper right, with a mouse. Fills the screen, and keeps that as the [setting](#settings). "In a window" leads back. Shown only where the browser allows it. |
 | **Quit** | Closes the window. On the web page, "3D version" stands here instead. |
 
-"Menu" or `Esc` leads back to the title from the game.
+"Menu" at the upper left, or `Esc`, stops the game and opens the menu:
+
+| Button | What it does |
+|---|---|
+| **Go on** | Closes the menu |
+| **How to fight** | A page with the rules of a fight and its keys. "Help during a fight" on it brings the [help](#help-in-the-first-fight) back, or turns it off. |
+| **Settings** | See [Settings](#settings) |
+| **What has happened** | In a fight only: [the record](#the-record-of-the-fight) |
+| **Give up the fight** | In a fight only: see [When everybody falls](#when-everybody-falls) |
+| **Title screen** | Back to the title. The game is saved. |
 
 ---
 
@@ -98,9 +108,13 @@ Everything can be done with the mouse alone. The keys are quicker.
 | `1` to `9`, then `0` `-` `=` `Q` `E` | Choose an action |
 | `W` | Move: put the chosen action away and show where to walk |
 | `G` | Defend |
-| `Space` | End the turn, or the round |
-| `Tab`, or the arrow keys | Choose somebody else |
-| `Esc` | Go back |
+| Arrow keys | Choose a square, or a target for the chosen action |
+| `Enter` or `F` | Do what is shown there |
+| `Z` | Take back the last step |
+| `Space` | End the turn, or the round. Held: the enemies move faster |
+| `Tab`, `Shift`+`Tab` | Choose somebody else |
+| `L` | What has happened in this fight |
+| `Esc` | Put the choice away, or open the menu |
 
 ### Anywhere
 
@@ -119,7 +133,7 @@ Everything can be done with the mouse alone. The keys are quicker.
 
 <p align="center"><img src="images/new-character.png" width="720" alt="Rolling the dice for a new character"></p>
 
-A new game begins with the story in four pictures. "Skip" passes over them. Then there are four steps. "Choose for me" does all of them in one click.
+A new game begins with the story in four pictures. "Skip" passes over them. Then there are four steps. "Choose for me", on the first step, does all of them in one click.
 
 **1. The dice.** Each of the six ability scores is the sum of four six-sided dice without the lowest. They can be rolled as often as wanted, and two scores can be exchanged.
 
@@ -138,6 +152,8 @@ A new game begins with the story in four pictures. "Skip" passes over them. Then
 
 **4. The name and the look.** "When everybody falls" can also be chosen here. It decides whether a lost fight ends the game.
 
+Once an ending has been seen, this step also has the button "Extra rules". See [Extra rules](#extra-rules).
+
 ---
 
 ## Vessen
@@ -152,8 +168,10 @@ A game begins with 160 gold pieces and two healing potions.
 
 - **Hire** up to three others, of any class and in any mix. Eight people wait there after every trip, and at least one of them has two classes. New people come each time the party returns.
 - **"Compare everybody"** puts all of them in one list. Everybody leans one way, such as a cleric who heals or one who fights. It shows in their scores, their weapon and, past the first level, a talent.
-- **"Let go"** sends somebody away. Until the party has gone down, the whole fee comes back.
-- **"Sleep"** brings back every spell, prayer, arrow and skill, and lets mages and clerics choose again. It costs 3 gold for each person, and nothing for a party that cannot pay. **It heals nobody.** The button says "Not tired" when there is nothing to bring back.
+- **"Let go"** sends somebody away, and asks first. Until the party has gone down, the whole fee comes back.
+- **Old companions** wait at the inn from then on, with everything they have learned. They gain no experience while they wait, and come back for no fee. What they wore stays with the party.
+- **"Sleep"** brings back every spell, prayer, arrow and skill, and lets mages and clerics choose again. It costs 3 gold for each person, and nothing for a party that cannot pay. **It heals nobody.**
+- **"New spells"** takes the place of "Sleep" when nothing has been used, if there is a mage or a cleric. They choose again, for nothing. Without either, the button says "Not tired".
 
 ### The forge
 
@@ -169,19 +187,27 @@ Bastien improves weapons and armour. Each step costs more than the last.
 
 **"Another weapon"** does two things. Before their first trip, everybody can exchange the weapon they arrived with once, for nothing. On any visit, Bastien also sells a few rarer weapons, which are different after every trip. See [Weapons](#weapons).
 
+**"Work with bell bronze"** appears once the party has reached the fifth level of the halls. For 400 gold, Bastien gives somebody's weapon a power of its own. This can be done once for each person and cannot be changed. It goes over to every other weapon that they take up.
+
+| Bronze | What it does |
+|---|---|
+| **Ember Bronze** | The first hit in every round burns for 2d6 more, and lights what burns. |
+| **Tolling Bronze** | The first hit in every round deafens the enemy: it hits 20% less often in its next two turns. |
+| **Heavy Bronze** | One hit in two knocks the enemy down. |
+
 ### The chapel
 
 | Service | Cost |
 |---|---|
 | **Heal** | 1 gold for every 3 hit points |
 | **Bandages** | Free, but only up to half of the hit points |
-| **Blessing** | 30 gold. The next fight begins with +10% to hit for three rounds. |
+| **Blessing** | 30 gold. The next fight begins with +10% to hit for three rounds. It is free for a party that has told Odile to keep half of the pay, once she has paid for the first time. |
 
 ### Pell's shop
 
 - **Healing potions** for 25 gold each.
 - **Camping gear** for 75 gold, and 20 more with each level that has been reached. See [Resting](#resting).
-- **Finds** to buy and sell. What was sold last can be bought back for the same gold until the party goes down again.
+- **Finds** to buy and sell. What was sold last can be bought back for the same gold until the party goes down again. The rarest finds are for sale only from the fifth level of the halls.
 
 ### The schoolhouse
 
@@ -203,11 +229,25 @@ The arch at the right-hand end of the street leads down. Once a second level has
 
 There are six levels: two in the **Undercroft**, two in the **Ossuary** and two in the **Foundry**. A level is made when it is first entered. It then stays the same for that game, and a new game has different ones.
 
+A line at the bottom says what to do next, a few seconds after the party arrives on a level.
+
+### The last room
+
+The stairs down lie behind the last room of a level, which is harder than the others. On levels 2, 4 and 6 a boss is in it. On levels 1, 3 and 5 it is a room with a name of its own, and its enemies always guard something to wear:
+
+| Level | Room | Who leads there |
+|---|---|---|
+| **1** | The Doorward's Post | The **Doorward**, who is slow, and pushes back whoever is hit |
+| **3** | The Bonesetters' Workshop | A Bone Giant, with two Bonesetters to mend it |
+| **5** | The Lamp Oil Cellar | A Slag Hulk, among barrels |
+
+Levels that were made by a version before these rooms stay as they are.
+
 ### The map
 
 <p align="center"><img src="images/map.png" width="720" alt="The map of a level, with its signs explained at the left"></p>
 
-`Tab`, or a click on the small map, opens the large one. It keeps everything found so far and explains its own signs.
+`Tab`, or a click on the small map, opens the large one. It keeps everything found so far and explains its own signs. The line above it says what to do next.
 
 ### Things to find
 
@@ -298,6 +338,8 @@ Before it is opened:
 
 Talking never works on the guards of a vault, on a boss, or on enemies that understand no words. The prayer needs undead. Whether an attempt can work at all is known only once it has been made, so listen first.
 
+After Abbot Corvane has fallen, most of the dead are easier to talk to: the chance is 20% higher. It stays the same for the Bell-Sworn, who are alive.
+
 ---
 
 ## Fights
@@ -306,13 +348,23 @@ Talking never works on the guards of a vault, on a boss, or on enemies that unde
 
 Walking into an occupied room shows who is there, and which spells and prayers are ready. "Begin the fight" starts it, and "Step back" returns to the hall.
 
+### Help in the first fight
+
+Until a first fight has been won, a line at the top says what can be done at the moment, and goes on once it has been done. Clicks and taps go through it. "Hide help" beside it turns it off. "Menu", then "How to fight", then "Help during a fight" turns it on again.
+
 ### How a fight is won
 
 The upper right of the screen says what has to be done.
 
-- **Break the seal.** The bell must be struck three times. Until then, more of the dead rise around it. Then whoever is still standing has to fall.
+- **Break the seal.** The bell must be struck three times. Until then, more of the dead rise around it. With the third strike those who rose from it fall, and then whoever is still standing has to fall.
+- **Light the candles.** From the third level. Three tall candles stand far apart. Anybody beside one can light it, and so can Firefinger and every other fire from afar. When all three burn, the fight is won. Once a round an enemy may blow out a candle that nobody of the party stands beside, but each candle goes out only once.
+- **Guard the hourglass.** From the second level. At the end of a round, a quarter of the sand has run if somebody of the party stands beside it. When it has all run out, the fight is won.
 - **Defeat everybody.** Nobody may be left standing.
-- **Defeat a boss.** When the boss falls, nobody else rises, but whoever is still standing has to fall as well.
+- **Defeat a boss.** When the boss falls, those who rose from his bell fall with him, but whoever else is still standing has to fall as well. At half strength a boss begins to fight in another way, and a line across the screen says how.
+
+A room is always won when nobody is left in it, whatever has to be done there. When the candles burn or the sand has run out, the dead lie down and the living run away.
+
+After the thirtieth round nobody else comes to help the enemies, neither from the bell nor through a door. If somebody is shut in behind the fallen, so that neither side can reach the other, and nobody has been hurt for three rounds, the enemies drag one of the fallen out of the way.
 
 ### Who moves first
 
@@ -328,6 +380,22 @@ Everybody can **move and take one action** each turn, in either order.
 - The game goes from one character to the next. A gold circle marks who is chosen, and a red one the enemy that moves.
 - **"End turn"** ends the turn of one character. When nobody is left, it becomes **"End round"**, and only then do the enemies move. Until then, everybody can be chosen again and use what they have left.
 
+### Taking back a step
+
+"Take back" at the lower right, or `Z`, puts whoever has just walked back where they stood. It is there only until the next order, and only if nothing came of the step: nobody was hurt or slipped, and no die was rolled.
+
+### What an enemy can do
+
+Pointing at an enemy, in the room or at the top, shows a box with its hit points, the damage of a blow and how many it has in a turn, everything that affects it, and what is special about it. **Red squares** are where it can walk in its next turn. The **pale line** goes round all that it can strike from there.
+
+### The enemies' turn
+
+Holding `Space`, a finger or the mouse button makes the enemies move three times as fast. "Fight speed" under "Settings" does the same for good, for everybody.
+
+### The record of the fight
+
+"Log" beside "Menu", or `L`, shows who hit whom in the last six rounds, one round to a page. It begins anew when a saved fight is opened again.
+
 ### Actions that everybody has
 
 | Action | What it does |
@@ -337,6 +405,7 @@ Everybody can **move and take one action** each turn, in either order.
 | **Defend** (`G`) | Enemies hit you 20% less often until your next turn. Also after moving. |
 | **Kick the Barrel** | Rolls a barrel away in a straight line until it bursts. |
 | **Break the Seal** | Strikes the bell. |
+| **Light the Candle** | Lights a candle beside whoever does it. Click on the candle. |
 
 ### The room
 
@@ -370,8 +439,11 @@ When half of the enemies in a crypt have fallen, two six-sided dice are rolled f
 - The party heals a little, and whoever fell gets up again.
 - Half of the arrows, stones and knives that were used are found again.
 - Usually **one of two or three finds** can be taken. Now and then "Take it all" keeps everything. Each card says who the find is for.
+- From the fifth level of the halls, there are finds that change how somebody fights. One pair of boots steps past everything in between, for example, and one ring keeps the first spell of every fight.
 
 ### When everybody falls
+
+A fight that cannot be won any more can be given up: "Menu", then "Give up the fight", which asks first. It counts as lost.
 
 The same fight can be tried again, or the party can be carried home. That costs half of the gold, heals everybody, and leaves the enemies in that room wounded. With "When everybody falls" on "The game is over", the game ends instead.
 
@@ -429,9 +501,9 @@ Everybody begins at level 1 and can reach level 8. A new level rolls the hit die
 
 | Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Experience** | 0 | 200 | 500 | 900 | 1,400 | 2,000 | 2,700 | 3,500 |
+| **Experience** | 0 | 100 | 500 | 900 | 1,400 | 2,000 | 2,800 | 4,000 |
 
-Somebody of two classes needs half as much again for each level.
+Somebody of two classes needs half as much again for each level. Nobody in a game from an earlier version loses a level.
 
 ### Talents
 
@@ -441,7 +513,9 @@ Somebody of two classes needs half as much again for each level.
 
 - A talent needs one of those above it that lead to it.
 - The bottom row costs two points, and each person can learn only one of the two there.
-- Somebody of two classes has both trees, and one set of points for them.
+- At level 8, somebody of one class can learn a **mastery**, in a fourth row. It costs one point, and only one of the two can be learned.
+- Somebody of two classes has both trees, and one set of points for them. They have no masteries.
+- `F` learns what is chosen, and pressed again goes on to the next choice and the next person. The button takes something back.
 - Whatever has been learned can be taken back until the next fight is won.
 
 See [the list of talents](#talents).
@@ -482,11 +556,25 @@ A click on a page or the arrow keys turn it. `Tab`, or `1` to `3`, leads to its 
 
 There are four endings. "Earlier games" on the title screen shows which have been seen, how many stories of companions have been heard to the end, and who was in each party.
 
+**"Go back to the rope"** on the last page undoes the last choice and nothing else, so another ending can be seen, or the party can still settle what it has left open. "Earlier games" counts every ending that was seen this way, but it is still one game and leaves one find behind. The button is missing in a game with "The game is over" under "When everybody falls".
+
 **A find for the next game.** At the end of a game, the hero chooses one find to leave behind. In the next game Joss Tully has it at the inn. He hands it over once the party has been down to level 1, or to level 2 or 3 for a find of +2 or +3.
 
 **The pack of a fallen party.** If a game is over because everybody fell, their pack lies on the level where it happened, in the next games, until somebody takes what is in it.
 
 "Items from earlier games" under "Settings" is "On" by default. "Off" turns both off. Deleting the saved game does not touch the list.
+
+**New meetings come first.** A new game chooses the odd things and the notes in the halls from those that no earlier game has shown, as far as the story allows. This counts games finished with this version or a later one.
+
+### Extra rules
+
+Once an ending has been seen, the button "Extra rules" stands at the lower left of the last step of a new character. All of them are off by default. They hold for that game only and cannot be changed later, and "Earlier games" remembers them.
+
+| Rule | What it does |
+|---|---|
+| **No camping gear** | Pell sells none. The only rest is a night at the inn. |
+| **No potions for sale** | Pell sells none. Those that are found in the halls still work. |
+| **The dead are stronger** | All enemies are as strong as they would be one level further down. |
 
 ---
 
@@ -494,32 +582,33 @@ There are four endings. "Earlier games" on the title screen shows which have bee
 
 <p align="center"><img src="images/settings.png" width="720" alt="The settings screen"></p>
 
-"Settings" is on the title screen. Every setting has a description below it of what the chosen value does. A click on a setting changes it.
+"Settings" is on the title screen, and in the menu during a game. Every setting has a description below it of what the chosen value does. A click on a setting changes it.
 
 | Setting | Choices (the default is in bold) | What it does |
 |---|---|---|
 | **When everybody falls** | **Retry, or go home** · The game is over | Whether a lost fight can be tried again. Counts from the next new game. |
-| **Enemies** | **Ordinary** · Stronger | Stronger ones have more hit points and better aim the deeper the party goes |
+| **Enemies** | Gentle · **Ordinary** · Stronger | How hard enemies hit, how often, and how many hit points they have. "Gentle" is what "Ordinary" was before version 4.32.0, and a game from that time keeps it. One or two people meet the same on "Gentle" and "Ordinary". A click also changes the current game, from its next fight on |
 | **Fight speed** | **Normal** · Fast · Very fast | How quickly moves and attacks are shown |
 | **End of the round** | **With the button** · Automatic | Whether the enemies wait for "End round", or take their turn as soon as nobody in the party can do more |
 | **Dice in fights** | **Visible dice roll** · Only the result | Whether a rolling die is shown for attacks and saving throws |
 | **Dice in conversations** | **Visible dice roll** · Only the result | Whether the die is shown when an answer depends on luck or skill |
 | **Text in conversations** | **All at once** · Word by word | Whether words appear at the pace of speech |
 | **Items from earlier games** | **On** · Off | Whether a new game can hold what earlier parties left behind. See [Endings and Earlier Games](#endings-and-earlier-games). Counts from the next new game. |
-| **Sound** | **On** · Off | "Off" silences the music too |
+| **Sound** | **Loud** · Off · Quiet · Medium | How loud the sound effects are. "Off" silences the music too |
 | **Music** | **Quiet** · Medium · Loud · Off | How loud the music is |
 | **Mist in the halls** | **Light** · Heavy · Off | Only for looks. "Off" also takes away the water on the floors. |
+| **Shaking and swaying** | **On** · Off | Whether heavy blows shake the picture and it sways with every step. "Off" from the start if the system is set to reduce motion. |
 | **Look for new versions** | **On** · Off | Whether the game looks for a newer version when it starts. See [Updating](#updating). Not shown on the web page. |
-| **Full screen** | **On** · Off | Shown only on a screen that is touched |
+| **Full screen** | On · Off | Whether the game fills the screen when it is begun or continued. **On** by default on a screen that is touched, and **Off** with a mouse. Shown only where the browser allows it. |
 
-"Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it.
+On the title screen, "Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it. "Bring back the earlier game" stands above "Backup" when there is one. See [Saved Games](#saved-games).
 
 ---
 
 ## Saved Games
 
 - The game saves **after every action**, including in the middle of a fight.
-- There is **one saved game** at a time.
+- There is **one saved game** at a time. When a new one begins, the game before it is kept as well, unless it was over. "Bring back the earlier game" under "Settings", above "Backup", exchanges the two. Only the last one is kept.
 - Saved games from earlier versions keep working.
 
 | Played with | Where the saved game is |
@@ -581,6 +670,7 @@ Open the web page and hold the device sideways.
 | Where | What to do |
 |---|---|
 | **Everywhere** | A tap counts when the finger is lifted. One that only just misses a button still counts. Two fingers enlarge every screen except the halls. |
+| **Home screen** | "Add to Home Screen" in the menu of the browser puts the web page there. Opened from there, it has no bars of the browser. |
 | **In a fight** | The first tap on a square or an enemy shows what would happen. The second one does it. "Zoom", at the upper left, makes the room larger, and one finger then drags it. |
 | **In the halls** | The arrows at the lower left walk and turn. The button at the lower right jumps. A finger anywhere else looks round. |
 
@@ -688,7 +778,7 @@ Paladins do not choose prayers. **Turn Undead** is always ready, and does not ta
 
 ## Talents
 
-The rows are those of the tree. Talents in the first and second rows cost one point. Those in the third cost two, and only one of them can be learned.
+The rows are those of the tree. Talents in the first and second rows cost one point. Those in the third cost two, and only one of them can be learned. Those in the fourth are the masteries of level 8. They cost one point, and only one of them can be learned.
 
 ### Fighter
 
@@ -701,6 +791,8 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 | 2 | **Unbroken** | The first blow in every fight that would bring the fighter down does no damage. |
 | 3 | **Riposte** | Once a round, when an enemy strikes at the fighter and misses, the fighter strikes back. |
 | 3 | **Whirlwind** | A new action: strike every enemy within reach. Ready again after three rounds. |
+| 4 | **Gatekeeper** | Every second round, the fighter strikes the first enemy that walks within reach. It takes no action, and Ready is not needed for it. |
+| 4 | **Second Breath** | A new action that takes no time, every third round: the fighter can move and act twice in this turn. |
 
 ### Paladin
 
@@ -713,6 +805,8 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 | 2 | **Smite** | A new action: a heavy blow for 3d6+4. Ready again after three rounds. |
 | 3 | **Riposte** | Once a round, when an enemy strikes at the paladin and misses, the paladin strikes back. |
 | 3 | **Pillar of Light** | A new action, once before a rest: 5d6 to every enemy in an area. Friends are spared. |
+| 4 | **Under My Shield** | Whoever stands beside the paladin takes 4 less damage from every blow and every arrow. |
+| 4 | **Give Thanks** | When an enemy falls to the paladin, everybody within three squares heals 5 hit points. |
 
 ### Ranger
 
@@ -725,6 +819,8 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 | 2 | **First Blood** | The first attack in every fight cannot miss, and does double damage. |
 | 3 | **Volley** | A new action: shoot or throw at every enemy in an area. Ready again after four rounds. |
 | 3 | **The Hunt** | Once a round, when a marked enemy falls to the ranger, the ranger can act again. |
+| 4 | **Split Arrow** | A shot or a throw that hits also strikes the closest enemy within two squares of the first, for the same damage. |
+| 4 | **First Light** | The ranger has two turns in the first round of every fight. |
 
 ### Cleric
 
@@ -737,6 +833,8 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 | 2 | **Smite** | A new action: a heavy blow for 3d6+4. Ready again after three rounds. |
 | 3 | **Miracle** | A new action, once before a rest: the whole party heals 15 hit points, and the fallen get up. |
 | 3 | **Pillar of Light** | A new action, once before a rest: 5d6 to every enemy in an area. Friends are spared. |
+| 4 | **Not Yet** | Once in every fight, when a companion falls while the cleric is standing, they get up again at once with a third of their hit points. |
+| 4 | **Unbidden Prayer** | Once a round, the cleric can still do something else after a prayer. It cannot be another prayer. |
 
 ### Thief
 
@@ -749,6 +847,8 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 | 2 | **Crippling Shot** | A new action: a shot or a throw at the legs, so that the enemy cannot walk until it recovers. Ready again after three rounds. |
 | 3 | **Deathblow** | Once a round, when a Backstab fells an enemy, the thief can act again. |
 | 3 | **Volley** | A new action: shoot or throw at every enemy in an area. Ready again after four rounds. |
+| 4 | **Nobody Was Here** | Whenever an enemy falls to the thief, the thief is hidden again at once, without any cover. |
+| 4 | **Cold Fingers** | An enemy that the thief strikes from hiding cannot do anything in its next two turns. Bosses only slow down. |
 
 ### Mage
 
@@ -761,6 +861,8 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 | 2 | **Extend Spell** | Sleep, Grease and Web last twice as long. |
 | 3 | **Master of Fire** | While the mage is standing, burning floor does not hurt the party, and hurts enemies twice as much. |
 | 3 | **Quicken Spell** | The first spell of every fight takes no action. |
+| 4 | **Loose Spark** | Once a round, the mage can still use a cantrip after casting a spell. |
+| 4 | **Rekindling** | Twice in every fight, a spell that brings an enemy down is not used up. |
 
 ---
 

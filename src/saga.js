@@ -142,7 +142,7 @@ export function goalOf(g) {
     if (f.tam && !f.ringback) return 'Give Tam\'s wedding ring to Edda Harrow, the gravedigger.';
     if (f.corvane && !f.paid2) return 'Tell Odile Marrick who is ringing the bell.';
     if (f.prior && !f.corvane && !f.paid1) return 'Tell Odile Marrick that Prior Aldous has fallen, and be paid.';
-    if (f.shoe && !f.name) return 'Show the little shoe to Perpetua Lisle. She can find out whose it was.';
+    if (f.shoe && !f.name && f.corvane) return 'Show the little shoe to Perpetua Lisle. She can find out whose it was.';
     if (f.founder) return f.name ? 'Go back down to the ninth bell, and call Ysolde by her name.' : 'Find out the girl\'s name, or go back to the ninth bell and decide without it.';
   }
   if (f.founder) return f.name ? 'Go to the girl at the rope, and call her by her name.' : 'Go to the girl at the rope. She will only leave with somebody who knows her name.';

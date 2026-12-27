@@ -2,8 +2,9 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { game, person, rnd, SEED } from './sim/games.mjs';
 import * as Saga from '../pixel/saga.js'; import * as Market from '../pixel/market.js'; import * as Past from '../pixel/past.js';
-import { GEAR } from '../pixel/rules.js'; import { ENDINGS, optionsOf, textOf, talkOf, hasNews } from '../pixel/story.js';
+import { GEAR, rng } from '../pixel/rules.js'; import { ENDINGS, optionsOf, textOf, talkOf, hasNews } from '../pixel/story.js';
 import { roomAt } from '../pixel/dungeon.js';
+import { deal, FIRST, EVENTS } from '../pixel/story.js'; import { RULES } from '../pixel/extra-rules.js';
 
 // The whole game runs here on a canvas that only takes notes, with the listeners that the browser would call.
 const saved = {}, on = {}, words = [];
@@ -19,6 +20,7 @@ const KEY = { saga: 'ninthbell.pixel.saga', book: 'ninthbell.pixel.book' };
 /** A game that is over, whose hero wears these. */
 const over = (seed, end, finds = [], classes = ['fighter', 'thief']) => { const S = game(seed, classes); Saga.descend(S, 1); S.party[0].finds = finds; if (end === Past.FELL) { S.grim = true; S.stage = 'lost'; } else { S.flags[ENDINGS[end].if.flag] = 1; S.deepest = 6; S.stage = 'done'; } return S; };
 saved[KEY.saga] = JSON.stringify(over(SEED, 'home', ['helm', 'ring', 'sword2']));
+const { newCreate } = await import('../pixel/create.js'), { chosenExtras, extrasOpen } = await import('../pixel/extras.js'), { openPlace } = await import('../pixel/town.js');
 const { ui } = await import('../pixel/draw.js'), { opt } = await import('../pixel/screens.js'), { shelf } = await import('../pixel/shelf.js'), { deedsOf, leftOf } = await import('../pixel/journal.js'); await import('../pixel/view.js');
 let clock = 1e6; const frame = () => { clock += 40; next(clock); }, press = (key, code = key) => { for (const f of on.keydown) f({ key, code, preventDefault() {} }); }, book = () => Past.load(saved[KEY.book]);
 const show = S => { const N = talkOf(S.talk.id).nodes[S.talk.node]; return { t: textOf(N, S), O: optionsOf(N, S) }; }, start = (seed, past, classes = ['fighter', 'cleric']) => { const S = game(seed, classes); S.past = past; return S; };
@@ -84,4 +86,57 @@ test('a party whose game is over is written down, and its pack is crossed off on
 
 test('a game that may be tried again is not over, and nothing is written down', () => {
   const n = book().length; G.start(hero(6), false); G.act(S => { Saga.descend(S, 1); S.enc = { room: S.levels[1].rooms[0].id, door: 0, seed: 1 }; Saga.lose(S); }); frame(); assert.equal(book().length, n);
+});
+
+test('the last page leads back to the rope, and the choice can be made again without being paid for twice', () => {
+  delete saved[KEY.book]; G.start(hero(20, ['helm', 'ring']), false); const toEnd = end => { G.act(S => { const O = show(S).O; Market.answer(S, O.find(o => /Decide/.test(o.n))); Market.answer(S, show(S).O.find(o => o.to === end)); Market.answer(S, show(S).O.find(o => o.to === null)); return Saga.goOn(S, 'walk'); }); frame(); };
+  const last = () => { for (let i = 0; i < 25 && !ui.hot.some(b => b.w === 110 && b.y === 222 && b.x === 253); i++) { press('f'); frame(); } }, rope = b => b.w === 128 && b.y === 222;
+  G.act(S => { S.deepest = 6; Saga.descend(S, 6); S.flags = { prior: 1, corvane: 1, founder: 1, name: 1 }; S.levels[6].things.push({ id: 'girl', k: 'event', event: 'ysolde', x: 3, y: 3, used: false }); return Saga.meet(S, 'girl'); });
+  const before = JSON.stringify([B.S.party, B.S.gold, B.S.flags, B.S.tally]), done = opt.done; toEnd('break'); assert.equal(B.S.stage, 'done'); assert.equal(book().length, 1); const id = book()[0].id;
+  for (let i = 0; i < 20 && !ui.hot.some(b => b.tipKey?.leave); i++) { press('f'); frame(); } click(b => b.tipKey?.leave === 'ring', 'a find'); last(); words.length = 0; frame(); for (const [x, y, w] of words) assert.ok(x >= 4 && x + w <= 476, `a line on the last page is too long: ${[x, y, w]}`); click(rope, 'Go back to the rope');
+  assert.equal(B.S.stage, 'talk'); assert.equal(B.S.talk.id, 'ysolde'); assert.equal(JSON.stringify([B.S.party, B.S.gold, B.S.flags, B.S.tally]), before); assert.ok(Saga.load(saved[KEY.saga]));
+  // The party can also walk away from her, and come back.
+  G.act(S => { Market.answer(S, show(S).O.at(-1)); return Saga.goOn(S, 'walk'); }); assert.equal(B.S.stage, 'walk'); assert.ok(!B.S.levels[6].things.find(t => t.id === 'girl').used); G.act(S => Saga.meet(S, 'girl')); toEnd('home');
+  let e = book(); assert.equal(e.length, 1); assert.deepEqual([e[0].id, e[0].end, e[0].ends, e[0].keep], [id, 'home', ['break', 'home'], 'ring']); assert.deepEqual(Past.seen(e).ends, { break: 1, home: 1 }); assert.equal(opt.done, done + 1, 'one game');
+  last(); click(rope, 'and once more'); toEnd('break'); e = book(); assert.deepEqual([e.length, e[0].end, e[0].ends.length], [1, 'break', 2]); last(); click(b => b.w === 110 && b.y === 222, 'Back to the title');
+  G.start(hero(21), false); assert.equal(kept().past.gift.k, 'ring'); assert.equal(kept().past.grave, undefined);
+});
+test('a game that ends when everybody falls keeps its last choice, and so does one that is not over', () => {
+  const S = over(30, 'home'); S.depth = 6; S.levels[6] = { things: [{ id: 'girl', k: 'event', event: 'ysolde', used: true }], rooms: [] }; const T = JSON.parse(JSON.stringify(S)); T.grim = true; assert.ok(!Saga.toRope(T) && T.flags.end_home); T.grim = false; T.stage = 'walk'; assert.ok(!Saga.toRope(T));
+  assert.ok(Saga.toRope(S), 'also in a game that was saved on its last page by an older version'); assert.equal(S.flags.end_home, undefined); assert.equal(S.levels[6].things[0].used, false);
+});
+test('several endings of one game survive saving, joining and a broken list', async () => {
+  const { sayHow } = await import('../pixel/shelf.js'), { tw } = await import('../pixel/draw.js'), L = [], S = over(40, 'home', ['ring']); Past.write(L, S, 'home'); assert.equal(L[0].ends, undefined); for (const k of ['eight', 'rope', 'break']) Past.write(L, S, k); assert.equal(L.length, 1); assert.deepEqual(Past.load(Past.save(L)), L); assert.equal(sayHow(L[0]), 'The Broken Bell, and 3 more');
+  for (const end in ENDINGS) assert.ok(tw(sayHow({ end, ends: [1, 2, 3, 4] })) < 460 - 122 - 130, 'beside the longest name'); const one = [{ ...structuredClone(L[0]), end: 'home' }]; delete one[0].ends; Past.join(one, L); assert.equal(one.length, 1); assert.deepEqual([...one[0].ends].sort(), ['break', 'eight', 'home', 'rope']); assert.equal(one[0].end, 'home');
+  const bad = JSON.parse(Past.save(L)); bad.games[0].ends = [4, null, 'fallen']; assert.equal(Past.load(JSON.stringify(bad))[0].ends, undefined); bad.games[0].ends = 'home'; assert.equal(Past.load(JSON.stringify(bad))[0].ends, undefined);
+  S.party[0].finds = ['helm']; assert.equal(Past.write(L, S, 'home').keep, 'helm', 'what the hero does not have any more cannot be left behind');
+});
+
+test('what an earlier game has shown comes last in the next one, what the story needs still comes first, and without it nothing is dealt differently', () => {
+  const fresh = deal(rnd(SEED)), top = D => Object.values(D).flatMap(d => d.events.slice(0, 4)); assert.deepEqual(deal(rnd(SEED), 1, []), fresh); let old = 0;
+  for (let s = 0; s < 60; s++) {
+    const seen = top(deal(rnd(s))), D = deal(rnd(s + 999), 1, seen), T = top(D); assert.equal(new Set(T).size, 24); assert.ok(Object.keys(EVENTS).every(k => seen.includes(k) || T.includes(k)), 'everything new is in the next game');
+    for (const k of FIRST) if (EVENTS[k]) assert.ok(T.includes(k), k); assert.equal(Object.values(D).flatMap(d => d.events).length, Object.keys(EVENTS).length); old += top(deal(rnd(s + 999))).filter(k => !seen.includes(k)).length;
+  }
+  assert.ok(old < 60 * 5, 'without the list some of it is missed');
+  // From the end of one game, through the book, into the levels of the next.
+  const S = Saga.newGame(100 + SEED, person('fighter', rnd(1))), L = []; for (let d = 1; d <= 3; d++) { Saga.descend(S, d); for (const t of S.levels[d].things) if (t.event || t.note) t.used = 1; } const e = Past.write(L, S, 'home'), seen = Past.met(Past.load(Past.save(L))); assert.ok(seen.length >= 15); assert.deepEqual(e.seen, seen);
+  const T = Saga.newGame(900 + SEED, person('fighter', rnd(1)), false, null, { seen }), had = T.levels, N = Saga.load(JSON.stringify(T)); assert.deepEqual(N.seen, seen); Saga.levelAt(N, 1); assert.ok(Object.keys(had).length === 0); const shown = N.levels[1].things.filter(t => t.event).map(t => t.event), want = deal(rng(T.seed ^ 0x5EED), 1, seen)[1].events.slice(0, 4); assert.deepEqual([...shown].sort(), [...want].sort());
+  assert.deepEqual(Past.met([{ id: 1 }]), [], 'a game from before this was written down');
+});
+
+test('extra rules are offered after an ending, hold for one game, and are remembered in "Earlier games"', () => {
+  const steps = () => { newCreate(); G.create(); while (G.making && !ui.hot.some(b => b.w === 124)) { press('Enter'); frame(); } click(b => b.w === 124 && b.y === 238, 'Choose for me'); };
+  delete saved[KEY.book]; for (const f of on.storage || []) f({ key: KEY.book }); steps(); assert.ok(!ui.hot.some(b => b.x === 14 && b.y === 238), 'neither "Choose for me" nor the rules on the last step');
+  const L = []; Past.write(L, over(5, 'home', ['ring']), 'home'); saved[KEY.book] = Past.save(L); for (const f of on.storage || []) f({ key: KEY.book }); steps(); click(b => b.x === 14 && b.y === 238, 'Extra rules'); words.length = 0; frame(); fits();
+  press('1'); press('3'); frame(); assert.deepEqual(chosenExtras(), ['camp', 'deep']); press('1'); press('2'); press('Escape'); frame(); assert.ok(!extrasOpen()); press('Enter'); frame(); const S = B.S; assert.deepEqual(S.extra, ['potion', 'deep']); S.stage = 'town'; S.gold = 500; Market.settle(S);
+  assert.equal(Market.buyPotion(S), false); assert.ok(Market.buyCamp(S)); assert.equal(Market.advice(S).place !== 'shop', true); openPlace('shop'); for (const y of [111, 121]) { ui.hot.find(b => b.x < 20 && Math.abs(b.y - y) < 6)?.fn(); words.length = 0; frame(); fits(); for (const [x, , w] of words.filter(q => q[1] > 162 && q[1] < 222)) assert.ok(x + w <= 477, `${x} ${w} in the panel`); } openPlace(); Saga.descend(S, 1); S.enc = { room: S.levels[1].rooms.find(r => r.pack.length).id, door: 0, seed: 1 }; assert.equal(Saga.hardness(S), 1); assert.deepEqual(Saga.load(JSON.stringify(S)).extra, ['potion', 'deep']);
+  // The longest line of rules, beside the longest names.
+  const T = over(77, Past.FELL, ['ring']); T.extra = Object.keys(RULES); T.party[0].name = 'Andromolight'; Past.write(L, T, Past.FELL); saved[KEY.book] = Past.save(L); assert.deepEqual(book().at(-1).extra, Object.keys(RULES)); G.toTitle(); for (const f of on.storage || []) f({ key: KEY.book }); shelf(true); words.length = 0; frame(); fits(); shelf(false);
+  assert.deepEqual(Saga.newGame(1, person('fighter', rnd(1)), false, null, { extra: ['camp', 'nonsense'] }).extra, ['camp']); assert.equal(Saga.newGame(1, person('fighter', rnd(1))).extra, undefined);
+});
+const fits = () => { for (const [x, , w] of words) assert.ok(x >= 0 && x + w <= 481, `${x} ${w}`); for (const [i, a] of words.entries()) for (const b of words.slice(i + 1)) if (Math.abs(a[1] - b[1]) < 7 && String(a) !== String(b)) assert.ok(a[0] + a[2] <= b[0] + 1 || b[0] + b[2] <= a[0] + 1, `${a} | ${b}`); };
+
+test('a find of the last levels that an earlier hero left is not handed over before the party has been that deep', () => {
+  const S = start(SEED, { gift: { k: 'shortway', by: 'Marigold' } }); S.deepest = 4; assert.ok(!Past.waiting(S)); S.deepest = 5; assert.ok(Past.waiting(S));
 });

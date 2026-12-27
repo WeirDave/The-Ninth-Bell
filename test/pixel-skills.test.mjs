@@ -137,7 +137,7 @@ test('the screen of the skills can be read, clicked and played with the keys', (
     const { S, G, r } = atDoor(p, { pack: DEAD }); assert.ok(draw(G).includes('Talk') || draw(G).includes('talks')); apart(); const n = Skills.optionsAt(S).length; assert.ok(ui.hot.filter(b => b.tipKey?.skill).length === n);
     assert.ok(key(G, '3')); assert.ok(r.tries); for (let i = 0; i < 40 && !draw(G).includes('Go on'); i++); assert.ok(S.talk.said); draw(G); apart(); for (let i = 0; i < 2 && S.stage === 'skills'; i++) { key(G, 'Escape'); draw(G); apart(); } assert.equal(S.stage, 'walk');
   }
-  for (const k in SKILLS) assert.ok(tw(SKILLS[k].d) <= 382, `${k} runs out of its row`);
+  for (const k in SKILLS) for (const d of [SKILLS[k].d, SKILLS[k].news || '']) assert.ok(tw(d) <= 382, `${k} runs out of its row`);
   for (const k in SKILLS) for (const ok of [true, false]) { const q = until(ok, k, [SKILLS[k].cls || 'fighter'], { pack: DEAD }); draw(q.G); draw(q.G); apart(); Skills.leaveResult(q.S); if (q.S.stage === 'skills') { draw(q.G); apart(); q.S.stage = 'prep'; q.S.talk = null; assert.ok(!draw(q.G).includes('Use a skill')); apart(); } }
 });
 
@@ -190,4 +190,18 @@ test('half of what was used is found again after a fight, and a rest brings back
 test('games and fights from before supplies were counted go on without running out', () => {
   const S = game(SEED, ['ranger']); delete S.party[0].shot; const T = Saga.load(JSON.stringify(S)); assert.equal(Saga.stockOf(T.party[0]).left, WEAPONS[T.party[0].wep || 'bow'].carry); T.party[0].hp = 1; Market.settle(T);
   const { S: Q, F, u, t } = duel('ranger', 'bow'), b = basicOf(u); delete u.shots; delete u.quiver; for (let i = 0; i < 30; i++) { again(u); assert.ok(F.use(u, b, t.x, t.y)); } Saga.won(Q, F); assert.ok(!Q.party[0].shot);
+});
+
+test('no result at a door is told in the same words again until all the others have been used, and every text fits', async () => {
+  const { TOLD, textsOf, tell } = await import('../pixel/doorstep.js'), won = { ok: 'won', living: 'won', girl: 'won' }, long = 'Andromolights', { SKILLS } = await import('../pixel/approach.js');
+  for (const k in SKILLS) for (const how of Object.keys(TOLD[k])) { const L = textsOf(k, how); assert.ok(L.length >= 3, k + how); assert.equal(new Set(L).size, L.length); for (const t of k === 'talk' && how === 'ok' ? [SKILLS.talk.ok, ...L] : L) { assert.match(t, /^[ -~]+$/); const n = wrap(SKILLS[k][won[how] || 'lost'], 316).length + wrap(t.replaceAll('{who}', long), 316).length; assert.ok(n <= 6, `${n} lines: ${t}`); } }
+  for (const [k, pack, flags, re] of [['talk', DEAD, {}, null], ['talk', DEAD, { corvane: 1 }, /girl|fetch her|where she is/], ['talk', ['sworn', 'sworn'], { corvane: 1 }, null], ['door', DEAD, {}, null]]) {
+    const { S, r } = atDoor(['fighter'], { pack }); S.flags = flags; const dice = S.s, L = Array.from({ length: 9 }, () => tell(S, r, k, true, 'Ash', !!flags.corvane)); assert.equal(S.s, dice, 'no dice are used');
+    for (let i = 1; i + 3 <= 9; i++) assert.equal(new Set(L.slice(i, i + 3)).size, 3); if (re) assert.ok(L.slice(0, 3).some(t => re.test(t)) && !L.some(t => /what they want/.test(t))); else if (k === 'talk') assert.ok(L.filter(t => /Nobody has ever asked/.test(t)).length <= 1);
+  }
+});
+test('once the abbot has said whom they are looking for, the dead can be told, and are easier to talk to', () => {
+  const need = (pack, corvane, kind) => { const { S } = atDoor(['fighter'], { pack, ...(kind && { kind }) }); S.party[0].ab.cha = 10; if (corvane) S.flags.corvane = 1; const d = Skills.optionsAt(S).find(o => o.k === 'talk').d; assert.equal(/News of the girl/.test(d), !!corvane); assert.ok(Skills.attempt(S, 'talk')); assert.doesNotMatch(S.talk.said, corvane ? /what they want/ : /girl of nine|child/); return S.talk.roll.need; };
+  assert.equal(need(DEAD, false) - need(DEAD, true), 4); assert.equal(need(['sworn', 'sworn'], false), need(['sworn', 'sworn'], true), 'the living know what they are doing');
+  const { S } = atDoor(['fighter'], { pack: DEAD }); delete S.heard; assert.ok(Skills.attempt(S, 'talk'), 'also in a game from before anything was written down');
 });

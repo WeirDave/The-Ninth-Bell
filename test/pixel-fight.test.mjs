@@ -26,13 +26,13 @@ test('haste gives a whole second turn, whether or not the first has been used', 
 /** Brannoc beside the bell, on its platform. */
 const atBell = (...foes) => { const L = floor(...foes), [f, H] = L; f.props['10,0'] = 'bell'; f.h[0][10] = f.h[0][9] = 16; H.brannoc.x = 9; H.brannoc.y = 0; return L; };
 const strikeBell = (f, H) => { H.brannoc.acted = false; return f.use(H.brannoc, 'seal', 10, 0); };
-test('three strikes on the bell win an empty room, and everybody down loses', () => { const [f, H] = atBell(); for (let i = 0; i < 3; i++) { assert.equal(f.over, null); assert.ok(strikeBell(f, H)); } assert.equal(f.over, 'won'); const [g] = floor(['skel', 5, 5]); for (const h of g.heroes) g.hurt(h, 99); assert.equal(g.over, 'lost'); });
+test('three strikes on the bell break its seal, and everybody down loses', () => { const [f, H] = atBell(['skel', 0, 9]); for (let i = 0; i < 3; i++) { assert.equal(f.seal, 3 - i); assert.ok(strikeBell(f, H)); } assert.equal(f.seal, 0); assert.equal(f.over, null); const [g] = floor(['skel', 5, 5]); for (const h of g.heroes) g.hurt(h, 99); assert.equal(g.over, 'lost'); });
 test('with the seal broken, whoever is left still has to fall, and nobody else rises', () => {
   const [f, H, a, b] = atBell(['skel', 0, 9], ['skel', 1, 9]); for (let i = 0; i < 3; i++) assert.ok(strikeBell(f, H)); assert.equal(f.over, null); assert.equal(f.seal, 0); assert.ok(!strikeBell(f, H), 'there is nothing left to strike');
   a.asleep = b.asleep = 99; const n = f.units.length; f.take(); for (let i = 0; i < 6; i++) f.endTurn(); assert.equal(f.units.length, n); assert.ok(!f.take().some(e => e.e === 'toll'));
   const g = Fight.from(JSON.parse(JSON.stringify(f))); g.hurt(g.foes[0], 99); assert.equal(g.over, null); g.hurt(g.foes[0], 99); assert.equal(g.over, 'won');
 });
-test('an empty room is not won while the seal holds', () => { const [f, , a] = atBell(['skel', 0, 9]); f.hurt(a, 99); assert.equal(f.over, null); });
+test('an empty room is won at once, and its seal breaks by itself', () => { const [f, , a] = atBell(['skel', 0, 9]); f.hurt(a, 99); assert.equal(f.over, 'won'); assert.equal(f.seal, 0); const L = f.take(); assert.ok(L.some(e => e.e === 'banner' && /breaks by itself/.test(e.s)) && L.at(-1).e === 'won'); });
 test('the dead rise beside the bell, or as near to it as there is space', () => {
   const rise = f => { f.toll = 1; f.take(); f.newRound(); const e = f.take().find(q => q.e === 'rise'); return e && f.unit(e.t); }, off = (f, u) => Math.max(Math.abs(u.x - f.bell.x), Math.abs(u.y - f.bell.y)), where = new Set();
   for (const goal of ['seal', 'prior']) for (let i = 0; i < 30; i++) { const f = new Fight({ seed: base + i, goal, pack: goal === 'prior' ? ['prior'] : ['skel'] }), u = rise(f); assert.equal(off(f, u), 1); where.add([u.x - f.bell.x, u.y - f.bell.y].join()); }
@@ -109,10 +109,10 @@ test('a vault is won when everybody in it has fallen, and the Prior ends his fig
   const v = new Fight({ seed: 4, goal: 'slay', pack: ['skel', 'skel'] }); assert.ok(Object.values(v.props).includes('chest')); assert.ok(!v.forecast(v.heroes[0], 'seal', v.bell.x, v.bell.y).ok); for (const e of [...v.foes]) v.hurt(e, 99); assert.equal(v.over, 'won');
   const p = new Fight({ seed: 4, goal: 'prior', pack: ['prior', 'skel'] }), b = p.foes.find(e => e.boss); p.hurt(p.foes.find(e => !e.boss), 99); assert.equal(p.over, null); p.foeTurn(b); assert.ok(p.doom.tiles.length, 'the floor is marked a turn before it bursts'); assert.ok(p.snap().doom); p.hurt(b, 999); assert.equal(p.over, 'won');
 });
-test('whoever still stands when a boss falls has to be beaten, and nobody else rises', () => {
+test('when a boss falls, those who rose from his bell fall with him, and only the others have to be beaten', () => {
   for (const boss of ['prior', 'corvane', 'halvard']) {
     const f = new Fight({ seed: 4, goal: 'prior', pack: [boss, 'skel'] }), b = f.foes.find(e => e.boss); f.toll = 1; f.newRound(); f.foeTurn(b); assert.ok(f.doom); const n = f.foes.length; assert.ok(n > 2); f.take();
-    f.hurt(b, 999); const L = f.take(); assert.equal(f.over, null); assert.equal(f.foes.length, n - 1); assert.equal(f.doom, null, 'the marked floor goes with him'); assert.ok(L.some(e => e.e === 'banner' && /Finish those/.test(e.s)) && !L.some(e => e.e === 'won'));
+    f.hurt(b, 999); const L = f.take(); assert.equal(f.over, null); const up = f.units.filter(u => u.risen); assert.ok(up.length && up.every(u => u.dead)); assert.equal(f.foes.length, n - 1 - up.length); assert.deepEqual(L.find(e => e.e === 'rest').L, up.map(u => u.id)); assert.equal(f.doom, null, 'the marked floor goes with him'); assert.ok(L.some(e => e.e === 'banner' && /Finish those/.test(e.s)) && !L.some(e => e.e === 'won'));
     for (const h of f.heroes) h.hp = h.max = 999; const g = Fight.from(JSON.parse(JSON.stringify(f))); for (let i = 0; i < 6; i++) g.endTurn(); assert.ok(!g.take().some(e => e.e === 'rise' || e.e === 'toll')); assert.equal(g.over, null);
     for (const e of [...g.foes]) g.hurt(e, 999); assert.equal(g.over, 'won');
   }

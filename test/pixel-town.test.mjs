@@ -9,6 +9,7 @@ import { newGame, restock, toTown, load, levelAt } from '../pixel/saga.js';
 import { TALK, EVENTS, BOSS, talkOf, optionsOf, textOf, GOALS } from '../pixel/story.js';
 import * as M from '../pixel/market.js';
 import { PAIRS, partsOf, isPair } from '../pixel/classes.js';
+import { CORES, CORE_COST } from '../pixel/late.js';
 
 const SEED = +(process.env.SEED || 3), copy = q => JSON.parse(JSON.stringify(q));
 function game(cls = 'mage', gold = 1000, seed = SEED) {
@@ -36,7 +37,7 @@ const main = canvasLike(true);
 globalThis.document = { getElementById: () => main, createElement: () => canvasLike(false) };
 globalThis.matchMedia = () => ({ matches: false });
 globalThis.ImageData = class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
-const { ui, wrap, tw, texts } = await import('../pixel/draw.js'), { drawTown, openPlace, inPlace, townKey, drawBehind } = await import('../pixel/town.js'),
+const { ui, wrap, tw, texts, lookOf } = await import('../pixel/draw.js'), { drawTown, openPlace, inPlace, townKey, drawBehind } = await import('../pixel/town.js'),
   { drawTalk, talkKey, hasFace } = await import('../pixel/talk.js'), { sheet, openSheet, sheetKey, choices, SPOTS, NUMBERS } = await import('../pixel/character.js');
 function stageOf(S) {
   const G = { S, went: [], act: fn => fn(G.S) !== false, go: s => { S.stage = s; }, menu() {}, party() {}, character: id => openSheet(id), talk: id => G.went.push(id),
@@ -75,7 +76,7 @@ test('somebody hired by mistake can be sent back for the whole fee, and what the
   assert.equal(M.dismiss(S, S.party[0].id), false, 'the first of the party cannot be sent away'); assert.equal(S.party.length, 1);
 });
 
-test('an old companion waits at the inn for nothing, once, and the inn and the shop are new after a trip', () => {
+test('an old companion waits at the inn for nothing, and the inn and the shop are new after a trip', () => {
   const S = game(), id = S.recruits[0].id; M.hire(S, id);
   const faces = S.recruits.map(m => m.id).join(); assert.equal(M.settle(S), false, 'nothing changes during one visit');
   toTown(S); assert.equal(M.settle(S), true); assert.notEqual(S.recruits.map(m => m.id).join(), faces);
@@ -132,9 +133,54 @@ test('the line at the top always says what to do next', () => {
   while (S.party.length < 4) { S.gold = 200; M.hire(S, S.recruits[0].id); } assert.equal(at(), 'talents'); for (const m of S.party) m.points = 0; assert.equal(at(), 'gate');
   S.party[2].hp = 1; assert.equal(at(), 'chapel'); M.tend(S); S.party[1].points = 1; assert.equal(at(), 'talents');
   S.party[1].points = 0; S.party[3].hp = 0; S.gold = 500; assert.equal(at(), 'chapel');
-  M.raise(S, S.party[3].id); S.deepest = 2; assert.equal(at(), 'forge'); S.gold = 0; assert.equal(at(), 'gate');
+  M.raise(S, S.party[3].id); S.deepest = 2; assert.equal(at(), 'chapel', 'half of the hit points are not "ready"'); assert.ok(M.healAll(S)); assert.equal(at(), 'forge'); S.gold = 0; assert.equal(at(), 'gate');
   const P = game('thief', 0); P.flags.odile = 1; P.party[0].points = 0; assert.equal(M.advice(P).place, 'gate', 'nobody is sent to the inn without gold');
   assert.deepEqual(M.levelsOpen(P), [1]); P.deepest = 4; assert.deepEqual(M.levelsOpen(P), [1, 2, 3, 4]);
+});
+
+test('the line at the top never calls a party ready that has wounds or used spells, and an errand does not hide a wound', () => {
+  const S = game('mage', 0), m = S.party[0], at = () => M.advice(S).place; S.flags.odile = 1; m.points = 0; m.traded = 1; assert.equal(at(), 'gate');
+  m.spent = { [m.spells[0]]: 1 }; assert.equal(at(), 'inn'); assert.match(M.advice(S).t, /Sleep at the inn/); m.spent = {}; assert.equal(at(), 'gate');
+  m.hp = Math.floor(M.maxOf(m) * .7); assert.equal(at(), 'gate', 'without gold the chapel can do nothing more'); S.gold = 20; assert.equal(at(), 'chapel'); m.hp = M.maxOf(m); S.gold = 0;
+  Object.assign(S.flags, { tam: 1 }); S.deepest = 2; assert.equal(at(), 'edda'); m.hp = 1; assert.equal(at(), 'chapel'); m.hp = M.maxOf(m);
+  // A point that has to wait for a second one is no reason to open the talents.
+  S.flags = { odile: 1 }; S.deepest = 0; m.level = 6; m.points = 1; m.talents = TREE.mage.slice(0, 2).flat(); assert.equal(at(), 'gate'); m.points = 2; assert.equal(at(), 'talents');
+});
+
+test('an old companion waits at the inn until the game ends, and the page asks before letting one go', () => {
+  const S = game('fighter', 400), G = stageOf(S), id = S.recruits[0].id, look = () => { words.length = 0; frame(G, () => drawTown(G)); }, small = f => ui.hot.findLast(b => b.x === 346 && b.y === f); M.hire(S, id); const m = S.party[1]; m.trod = 1;
+  for (let trip = 0; trip < 4; trip++) {
+    S.made++; restock(S); M.settle(S); if (!trip) {
+      openPlace('inn'); frame(G, () => drawTown(G)); ui.hot.findLast(b => b.tipKey?.member === id).fn(); words.length = 0; frame(G, () => drawTown(G)); assertApart(); small(181).fn(); assert.equal(S.party.length, 2, 'the first click only asks');
+      look(); assertApart(); small(202).fn(); look(); small(181).fn(); look(); small(181).fn(); assert.equal(S.party.length, 1); look(); assertApart();
+    }
+    const T = load(JSON.stringify(S)), q = T.recruits.find(o => o.id === id); assert.ok(q, `still there after ${trip} trips`); assert.equal(q.fee, 0); assert.ok(M.isFriend(T, q)); assert.ok(S.recruits.length < 10); assert.equal(new Set(S.recruits.map(o => o.id)).size, S.recruits.length);
+  }
+  // Hired and let go again on the same visit, a friend stays a friend.
+  assert.ok(M.hire(S, id)); assert.ok(M.dismiss(S, id)); S.made++; restock(S); M.settle(S); assert.ok(S.recruits.some(o => o.id === id));
+  // However many wait, everybody can be seen and chosen.
+  for (let i = 0; i < 9; i++) S.friends.push({ ...copy(S.friends[0]), id: 'old' + i, name: 'Bartholomew' }); S.made++; restock(S); M.settle(S); assert.equal(S.recruits.length, 12); openPlace('inn'); words.length = 0; over.length = 0; look(); assert.deepEqual(over, []);
+});
+
+test('nobody pays for a night that brings nothing back, and other spells can be chosen without one', () => {
+  const S = game('mage', 100), G = stageOf(S), find = k => ui.hot.find(b => b.tipKey?.[k]); openPlace('inn'); frame(G, () => drawTown(G)); assert.ok(!find('sleep')); find('choose').fn(); assert.equal(S.stage, 'spells'); assert.equal(S.gold, 100); assert.ok(S.anew, 'the page does not say that a night has passed');
+  S.stage = 'town'; S.party[0].spent = { [S.party[0].spells[0]]: 1 }; frame(G, () => drawTown(G)); assert.ok(!find('choose')); find('sleep').fn(); assert.equal(S.gold, 100 - 3); assert.equal(S.stage, 'spells');
+  const F = game('fighter', 100), H = stageOf(F); openPlace('inn'); frame(H, () => drawTown(H)); assert.ok(!find('choose'), 'nobody here has spells');
+});
+
+test('bell bronze is worked into a weapon once, from the fifth level on, and is seen and kept', () => {
+  const S = game('fighter', 900), G = stageOf(S), m = S.party[0]; S.deepest = 4; assert.equal(M.temper(S, m.id, 'ember'), false); openPlace('forge'); frame(G, () => drawTown(G)); assert.ok(!ui.hot.some(b => b.tipKey?.bronze));
+  S.deepest = 5; m.name = 'Bartholomew'; frame(G, () => drawTown(G)); ui.hot.find(b => b.tipKey?.bronze).fn(); over.length = 0;
+  for (const c of Object.keys(CORES)) { frame(G, () => drawTown(G)); ui.hot.find(b => b.tipKey?.core === c).fn(); words.length = 0; frame(G, () => drawTown(G)); assertApart(); }
+  const plain = lookOf(m); assert.ok(townKey(G, { key: 'Enter', code: 'Enter' })); assert.equal(m.core, 'weight'); assert.equal(S.gold, 900 - CORE_COST); assert.notEqual(lookOf(m), plain); assert.equal(M.temper(S, m.id, 'ember'), false, 'once and for good');
+  words.length = 0; frame(G, () => drawTown(G)); assertApart(); assert.deepEqual(over, []); assert.equal(load(JSON.stringify(S)).party[0].core, 'weight'); m.wep = 'axe'; assert.equal(m.core, 'weight', 'it stays with the person');
+  for (const k in GEAR) if (GEAR[k].slot) for (const c in CORES) assert.ok(wrap(`${GEAR[k].d} ${CORES[c].s}`, 458).length <= 2, `${k} with ${c}`);
+});
+
+test('what the last levels hold is not found or sold before the party has reached them', () => {
+  const late = Object.keys(GEAR).filter(k => GEAR[k].late); assert.ok(late.length >= 8);
+  for (let s = 0; s < 40; s++) { const S = game('fighter', 0, SEED + s); S.deepest = s % 5; S.made++; M.settle(S); assert.ok(!S.stock.some(k => late.includes(k))); }
+  const seen = new Set(); for (let s = 0; s < 60; s++) { const S = game('ranger', 0, SEED + s); S.deepest = 5; S.made++; M.settle(S); S.stock.forEach(k => seen.add(k)); } assert.ok(late.some(k => seen.has(k)));
 });
 
 test('somebody whom the story sends the party to comes first, and has the arrow', () => {
@@ -443,10 +489,15 @@ test('no words lie over others on the title and in its settings, whatever is sav
     words.forEach(([x, y, w], i) => words.slice(i + 1).forEach(([a, b, v]) => assert.ok(Math.abs(y - b) >= 9 || x + w <= a + 1 || a + v <= x + 1, `${what}: words overlap at ${x},${y} and ${a},${b}`)));
   };
   settings(false); check('at first'); assert.equal(ui.hot.filter(b => b.w === 228).length, 0, 'the title itself has no settings on it');
-  ui.hot.find(b => b.w === 78).fn(); check('Settings'); for (let n = 0; n < 11; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 228); assert.equal(rows.length, 11); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
+  ui.hot.find(b => b.w === 78).fn(); check('Settings'); for (let n = 0; n < 12; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 228); assert.equal(rows.length, 12); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
   ui.hot.find(b => b.w === 130).fn(); check('Delete saved game'); settings(false); check('back in the settings');
   ui.hot.find(b => b.w === 110).fn(); check('Done'); assert.equal(ui.hot.filter(b => b.w === 228).length, 0, '"Done" leads back to the title');
-  ui.now += 5000; ui.hot.filter(b => b.w === 108)[1].fn(); check('New game'); assert.ok(words.some(q => q[2] === tw('The saved game is lost') + 1 || q[2] === tw('The saved game is lost')), 'the warning is shown'); ui.now += 5000;
+  ui.now += 5000; ui.hot.filter(b => b.w === 108)[1].fn(); check('New game'); const told = s => words.some(q => q[2] === tw(s) + 1 || q[2] === tw(s)); assert.ok(told('The saved game is kept, and can be brought back under "Settings"'), 'what happens to it is said'); ui.now += 5000;
+});
+
+test('a message at the top of the halls stands between the buttons and the map', async () => {
+  const { sayBox } = await import('../pixel/campaign.js'), L = wrap('Next: Find the stairs to level 2. Prior Aldous has the key to the stairs, and he does not mean to give it to anybody who asks.', 330).slice(0, 3);
+  const b = sayBox(L, true); assert.ok(b.x - b.w / 2 >= 106 && b.x + b.w / 2 <= 412, `${b.x} ${b.w}`); assert.equal(b.L.join(' '), L.join(' ')); assert.deepEqual(sayBox(L, false).L, L);
 });
 
 test('"Earlier games" is on the title once a game has ended, and its pages fit whatever is in the book', async () => {
@@ -455,6 +506,7 @@ test('"Earlier games" is on the title once a game has ended, and its pages fit w
   const G = { S: null, book: [], resume() {}, create() {}, erase() {} }, draw = (x, y) => { words.length = 0; frame(G, () => drawTitle(G), x, y); }, opener = () => ui.hot.find(b => b.w === 84);
   for (const S of [null, game('mage', 100)]) {
     G.S = S; G.book = []; draw(); assert.equal(opener(), undefined); G.book = book; draw(); const L = ui.hot; for (const [i, b] of L.entries()) { assert.ok(b.x >= 0 && b.x + b.w <= 480); if (i) assert.ok(b.x >= L[i - 1].x + L[i - 1].w); }
+    if (S) { ui.hot[1].fn(); draw(); assert.ok(tw('Yes, start again') <= ui.hot[1].w - 6, 'the question fits the button'); assertApart(); }
     opener().fn(); assert.ok(settings.open()); draw(); assertApart(); const seen = [ui.hot.length]; for (let n = 0; n < 2; n++) { ui.hot.find(b => b.x === 398).fn(); draw(); assertApart(); seen.push(ui.hot.length); } assert.deepEqual(seen, [2, 3, 2], 'three pages, without a way past either end');
     assert.equal(settings(false), true, 'Esc closes it'); assert.ok(!settings.open());
   }
@@ -489,13 +541,13 @@ test('a saved game is deleted with a button of its own, after a question that ca
   const G = { S, R: { stage: 'map' }, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } };
   const draw = () => { ui.now += 100; ui.hot = []; words.length = 0; drawTitle(G); }, at = (w, y) => ui.hot.filter(b => b.w === w && (!y || b.y === y)), rows = () => at(228).length;
   const says = s => words.some(q => q[2] === tw(s) || q[2] === tw(s) + 1);
-  settings(true); draw(); assert.equal(rows(), 11, 'every row is an option'); assert.equal(at(130).length, 1);
+  settings(true); draw(); assert.equal(rows(), 12, 'every row is an option'); assert.equal(at(130).length, 1);
   const opener = at(130)[0], older = at(60)[1];
   for (const b of [opener, older]) {
     b.fn(); draw(); assert.equal(rows(), 0, 'the question stands alone'); assert.equal(ui.hot.length, 2);
     for (const q of ui.hot) assert.ok(q.y >= b.y + b.h || q.y + q.h <= b.y || q.x >= b.x + b.w || q.x + q.w <= b.x, 'a double click answers nothing');
-    ui.hot[1].fn(); draw(); assert.equal(rows(), 11, '"No, keep it" leads back to the settings');
-    b.fn(); assert.equal(settings(false), true); assert.ok(settings.open(), 'Esc leaves only the question'); draw(); assert.equal(rows(), 11);
+    ui.hot[1].fn(); draw(); assert.equal(rows(), 12, '"No, keep it" leads back to the settings');
+    b.fn(); assert.equal(settings(false), true); assert.ok(settings.open(), 'Esc leaves only the question'); draw(); assert.equal(rows(), 12);
   }
   assert.deepEqual(gone, [], 'nothing has been deleted so far');
   opener.fn(); draw(); assert.ok(says('The party is in Vessen.')); ui.hot[0].fn(); assert.deepEqual(gone, [false]); draw(); assert.ok(says('The saved game is deleted.')); assert.equal(at(130).length, 0, 'nothing is left to delete');
@@ -647,7 +699,7 @@ test('spells are chosen after a rest, with one warning for a mage with a spell t
     const S = game('mage'), G = stageOf(S), draw = (x, y) => { words.length = 0; frame(G, () => drawSaga(G, 0), x, y); assertApart(); }, spells = () => ui.hot.filter(b => b.tipKey?.spell || b.tipKey?.less), known = () => ui.hot.filter(b => b.tipKey?.known);
     let began = 0; G.fight = () => { began++; }; G.halls = () => {}; if (two) S.party.push({ ...copy(S.party[0]), id: 'second', name: 'Andromolight' });
     const done = () => { draw(); ui.hot.find(b => b.w === 110 && b.y === 202).fn(); };
-    openPlace('inn'); draw(); ui.hot.find(b => b.tipKey?.sleep).fn(); assert.equal(S.stage, 'spells'); done(); assert.equal(S.stage, 'town', 'with every spell chosen there is no warning');
+    openPlace('inn'); draw(); ui.hot.find(b => b.tipKey?.choose).fn(); assert.equal(S.stage, 'spells'); done(); assert.equal(S.stage, 'town', 'with every spell chosen there is no warning');
     const m = S.party.at(-1); assert.ok(Saga.learn(S, m.id, 'memory'));
     Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; const was = copy(S.party.map(q => q.spells));
     for (const n of [0, 1]) { draw(); if (n && two) { ui.hot.find(b => b.w === 110 && b.y === 36).fn(); draw(); } assert.equal(spells().length, 0, 'nothing to choose before a fight'); assert.equal(known().length, 5, 'four spells and the cantrip'); for (const b of ui.hot.filter(q => q.tipKey?.known)) { assert.equal(b.fn, null); draw(b.x + 2, b.y + 2); } }
@@ -742,6 +794,8 @@ test('the cards after a fight stand in the same place with and without new level
   const draw = more => { Object.assign(S, { paid: 13, rose: [], haul: { slain: 3, healed: 12, where: 'An Abbey Guard was carrying something.' }, offers: [{ k: 'plus', slot: 'w', who }, { k: 'potion', n: 1 }, { k: 'gold', n: 50 }] }, more); words.length = 0; over.length = 0; frame(G, () => drawSaga(G, 0)); assert.deepEqual(over, []); assertApart(); return ui.hot.filter(q => q.h === 128).map(q => [q.x, q.y]); };
   const at = draw({}); assert.equal(at.length, 3); const N = ['Bartholomew', 'Andromolight', 'Maximiliana', 'Wilhelmina'];
   for (const rose of [['Everybody reaches level 2.'], [`${N[0]} reaches level 2.`, `${N.slice(1).join(' and ')} reach level 3.`], N.map(q => `${q} reaches level 2.`)]) assert.deepEqual(draw({ rose }), at);
+  // A crowd, some of whom ran away, and what the next fight brings beside the party.
+  draw({ paid: 1200, gain: 1640, haul: { slain: 7, fled: 2, healed: 12 }, next: { blessed: 1, casts: 1 } }); assert.ok(words.every(([x, , w]) => x >= 6 && x + w <= 476), 'every line keeps clear of the edges'); delete S.gain; delete S.next;
   draw({ paid: 0 }); draw({ haul: undefined }); draw({ haul: { slain: 1, healed: 0, where: 'Something is hidden behind the skulls on a shelf.', all: true }, rose: ['Everybody reaches level 2.'] }); const b = ui.hot.find(q => q.w === 110); assert.ok(b.y >= 203 && b.y + b.h <= 227); b.fn(); assert.equal(S.gold, 1050); assert.equal(S.stage, 'walk');
 });
 
@@ -845,4 +899,8 @@ test('the gate says what to do next, lists only levels that can be chosen, and i
     S.party.forEach(m => { m.hp = 0; }); openPlace('gate'); draw(); assert.equal(door(), undefined); townKey(G, { key: 'f' }); assert.deepEqual(G.went, [1], 'nobody is left to go down'); openPlace();
   }
   assert.deepEqual(over, []);
+});
+
+test('a blessing costs nothing once Brother Anselm knows who left half of the pay for seed', () => {
+  const S = { gold: 0, flags: {}, next: {} }; assert.equal(M.bless(S), false); S.flags.kind = 1; assert.equal(M.blessCost(S), M.BLESSING, 'nobody has told him yet'); S.flags.paid1 = 1; assert.equal(M.blessCost(S), 0); assert.ok(M.bless(S)); assert.equal(S.gold, 0); assert.equal(S.next.blessed, 1); assert.equal(M.bless(S), false);
 });

@@ -3,7 +3,7 @@
 // What the finds look like on somebody is in worn.js.
 import { Model, ramp } from './model.js';
 import { hold, DANGLES } from './arms.js';
-import { amulet, armour, cape, gauntlet, gleam, headwear, ironFist, legwear, locks, mantle, offhand, reach, roomFor, shoulders, sleeves } from './worn.js';
+import { amulet, armour, cape, cloaked, gauntlet, gleam, headwear, ironFist, legwear, locks, mantle, offhand, reach, roomFor, shoulders, sleeves } from './worn.js';
 
 const { round } = Math, MID = 40, GROUND = 82;
 /** Legs, body and breadth of each people. */
@@ -191,7 +191,7 @@ const PLAIN = { w: 0, a: 0, tone: {} };
 export function build(spr, race, wep, P, { worn: W = PLAIN, ...o } = {}) {
   const B = BODY[spr], A = stance(race), C = colours(P), f = new Model(80, 88), g = race === 'gnome', hx = MID, hy = A.head, bare = race === 'halfling', robe = ['isaude', 'sunstaff', 'corvin', 'orb'].includes(spr);
   const ear = race === 'elf' ? 2 : race === 'halfelf' ? 1 : 0, H = { gnome: g, beard: race === 'dwarf' ? C.hair : null }, swing = DANGLES.includes(wep), hand = swing ? [A.hand[0], A.sh + 2] : A.hand, AA = roomFor(A, W, robe), r = robe ? 3.4 : 2.8;
-  if (W.armour === 'cloak') mantle(f, A, C, spr); else if (B.back) B.back(f, A, C); if (B.hairBack && !g) B.hairBack(f, hx, hy, C); if (W.head && !g) locks(f, hx, hy, C, spr); B.legs(f, A, C, bare ? { bare: true } : {}); legwear(f, A, C, W, bare);
+  if (cloaked(W)) mantle(f, A, C, spr, W); else if (B.back) B.back(f, A, C); if (B.hairBack && !g) B.hairBack(f, hx, hy, C); if (W.head && !g) locks(f, hx, hy, C, spr); B.legs(f, A, C, bare ? { bare: true } : {}); legwear(f, A, C, W, bare);
   const { sleeve, cuff, glove } = sleeves(W, { sleeve: C[B.sleeve], cuff: B.cuff && C[B.cuff], glove: C[B.glove] }); arm(f, A, 1, [hand[0] - 2, hand[1]], sleeve, { cuff, b: -.12, r }); gauntlet(f, W, [hand[0] - 2, hand[1]], 1, r);
   B.body(f, AA, C); armour(f, AA, C, W, spr);
   // The feet of a halfling show below a robe.
@@ -202,7 +202,7 @@ export function build(spr, race, wep, P, { worn: W = PLAIN, ...o } = {}) {
   shoulders(f, A, W); cape(f, A, W);
   const own = q => { B.head(f, hx, hy, C, { ...H, ...q }); if (H.beard && spr !== 'corvin') beard(f, hx, hy, C.hair, { long: 10, wide: 6.6 }); };
   f.cap(hx, A.sh - 4, hx, A.sh, 3.4, 3.8, spr === 'brannoc' || spr === 'vigil' ? C.steel : C.skin, { b: -.3 }); if (W.head) headwear(f, hx, hy, C, W, { gnome: g, spr, beard: H.beard, plume: { brannoc: C.red, vigil: C.second }[spr], head: own }); else { own(); if (g && spr !== 'corvin') gnomeCap(f, hx, hy, C.cap); }
-  if (ear) ears(f, hx, hy, C, ear); if (B.over && W.head !== 'hood' && W.armour !== 'cloak') B.over(f, A, C); amulet(f, A, W, H.beard || spr === 'corvin' || spr === 'sunstaff');
+  if (ear) ears(f, hx, hy, C, ear); if (B.over && W.head !== 'hood' && !cloaked(W)) B.over(f, A, C); amulet(f, A, W, H.beard || spr === 'corvin' || spr === 'sunstaff');
   gleam(f, W, () => hold(f, wep, ...hand, P)); f.cut(0, GROUND + 1, 80, 6); if (W.hands) ironFist(f, hand, W); else fist(f, hand, glove); if (W.offhand) offhand(f, A, W, glove); else if (B.front) B.front(f, A, C);
   return f.done({ ...o, face: [hx - 20, hy - 14], neck: A.sh - 1 });
 }

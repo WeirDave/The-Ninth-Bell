@@ -3,17 +3,27 @@ import { ABIL, explain, castsOf, opensAt, FIRST_BOOK, GEAR, FOES, foeHp, sortOf 
 import * as Run from './run.js';
 import { TREE, TALENTS, CLASS, named, whose, cost, before } from './talents.js';
 import { g, W, H, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, panel, sprite, icon, enlarged, headOf, palOf, worn, ui, inBox, button, wideButton, big, card, tray, wash, touch, short } from './draw.js';
-import { SFX, sound } from './sound.js';
+import { SFX, sound, LOUD } from './sound.js';
+import { motion } from './motion.js';
 import { LEVELS } from './music.js';
 import { AMOUNTS, amountOf, mist, nextAmount } from './mist.js';
 import { drawView } from './town.js';
 import { drawShelf, shelf } from './shelf.js';
 import { backup, drawBackup } from './backup.js';
+import { canFill, filled, filledAlready } from './window.js';
+import { ORDINARY, GENTLE, STRONGER, strength, harder, readStrength } from './danger.js';
 import { check, drawNews, drawUpdate, news, onDisk, VERSION_NOW } from './update.js';
 
-const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, music: 1, speed: 0, spoken: false, dice: true, rolls: true, hold: true, mist: 1, full: true, grim: false, past: true, updates: true, runs: 0, done: 0 };
-try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.music = LEVELS[opt.music] ? opt.music : 1; opt.spoken = opt.spoken === true; opt.dice = opt.dice !== false; opt.rolls = opt.rolls !== false; opt.hold = opt.hold !== false; opt.mist = amountOf(opt.mist); opt.past = opt.past !== false; opt.updates = opt.updates !== false; } catch { /* defaults */ } sound.mute = opt.mute; mist.amount = opt.mist; check(opt.updates);
+const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, music: 1, speed: 0, spoken: false, dice: true, rolls: true, hold: true, mist: 1, full: true, wide: false, grim: false, tough: ORDINARY, past: true, updates: true, runs: 0, done: 0,
+  loud: 3, help: true, helped: false, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.music = LEVELS[opt.music] ? opt.music : 1; opt.spoken = opt.spoken === true; opt.dice = opt.dice !== false; opt.rolls = opt.rolls !== false; opt.hold = opt.hold !== false; opt.mist = amountOf(opt.mist); opt.past = opt.past !== false; opt.updates = opt.updates !== false; opt.tough = readStrength(opt.tough); opt.wide = opt.wide === true; } catch { /* defaults */ } sound.mute = opt.mute; mist.amount = opt.mist; check(opt.updates);
+opt.loud = [1, 2, 3].includes(opt.loud) ? opt.loud : 3; opt.shake = opt.shake !== false; opt.help = opt.help !== false; sound.loud = LOUD[opt.loud]; motion.on = opt.shake;
 export const keepOpt = () => { try { localStorage.setItem(KEY, JSON.stringify(opt)); } catch { /* private window */ } };
+/** How strong the enemies of a saved game are. One from before version 4.32.0 may not say so: then it was the weaker of the two there were, unless the option says otherwise. */
+export const toughOf = S => S.tough ?? (opt.tough === STRONGER ? STRONGER : GENTLE);
+/** Whether the game is to fill the screen. A phone does so from the start, and with a mouse it has to be asked for, so they are kept apart. */
+export const filling = () => touch ? opt.full : opt.wide;
+function setFilling(v, G) { opt[touch ? 'full' : 'wide'] = v; keepOpt(); G.widen(); }
 const mac = () => /^Mac/.test(globalThis.navigator?.platform || '');
 let sure = 0, asking = null, gone = null, counted = null, quitting = null;
 
@@ -22,7 +32,7 @@ let growing = false; export const tree = (v = !growing) => { const was = growing
 function party(R) { tray(); const can = !growing && Run.canLearn(R); if (can && Math.floor(ui.now / 350) % 2) rect(261, 231, 72, 25, GOLD); wideButton(262, 232, 70, growing ? 'Done' : 'Talents', () => tree()); mid(297, 258, R.points ? `${R.points} point${R.points > 1 ? 's' : ''}` : 'No points', R.points ? GOLD : DIM); Run.WHO.forEach((k, i) => { const x = card(i, k, Run.NAME[k], R.hp[k], Run.maxOf(R, k), { on: ui.tip?.who === k }); button(x, 232, 49, 35, null, { who: k }); }); icon('gold', 216, 235); text(233, 238, R.gold); icon('potion', 216, 251); text(233, 254, R.potions); const N = [R.next.blessed && 'Bless next fight', R.next.casts && 'Spells +1 next fight', R.next.dread && 'Harder next fight'].filter(Boolean); N.forEach((n, i) => text(344, 233 + i * 12, n, R.next.dread && i === N.length - 1 ? '#ff9a7a' : '#ffe9a0')); }
 /** What somebody carries, in the wide panel. */
 function gearOf(R, k, y) { panel(8, y, 464, 50, '#5c4a46'); text(16, y + 7, Run.NAME[k], OR); text(16, y + 19, Run.called(R, k, 'w')); text(16, y + 31, Run.called(R, k, 'a')); const L = R.gear.filter(q => GEAR[q].who === k); if (!L.length) text(170, y + 19, 'No finds yet', DIM); L.slice(0, 3).forEach((q, i) => { text(170, y + 7 + i * 12, GEAR[q].n, GOLD); text(312, y + 7 + i * 12, wrap(GEAR[q].d, 156)[0], DIM); }); }
-const top = (R, s, sub) => { mid(W / 2, 12, s, GOLD); if (sub) mid(W / 2, 25, sub, DIM); const m = inBox({ x: 4, y: 4, w: 40, h: 14 }); text(8, 6, 'Menu', m ? GOLD : '#7a6c80'); };
+const top = (R, s, sub) => { mid(W / 2, 12, s, GOLD); if (sub) mid(W / 2, 25, sub, DIM); const m = inBox({ x: 4, y: 4, w: 40, h: 14 }); text(8, 6, 'Menu', m ? GOLD : '#b4a6ba'); };
 
 /** Where the picture ends and the buttons begin. The town is drawn a little lower than it lies in the game, so that the abbey has room under the name, and the people stand in the street, below the boards of the shops. */
 const MENU = 216;
@@ -35,11 +45,13 @@ export function drawTitle(G) {
   const S = G.S, live = S && S.stage !== 'done';
   rect(0, 0, W, 16, '#0e0c26'); g.save(); g.translate(0, 14); drawView(); g.restore(); rect(0, 0, W, 60, '#0a0818', .3);
   for (const [d, c] of [[2, '#0a0814'], [0, '#ffd860']]) big(W / 2 + d, 6 + d, 'The Ninth Bell', c, 4); mid(W / 2, 46, 'Something is ringing under the abbey, and the dead are walking home.', CR);
+  // On a phone the game fills the screen by itself when it is begun.
+  if (canFill() && !touch && !filledAlready()) wideButton(W - 80, 8, 74, filled() ? 'In a window' : 'Full screen', () => { SFX.tick(); setFilling(!filled(), G); }, true, 14);
   const L = live ? S.party.map(m => m.id) : ['brannoc', 'corvin', 'isaude', 'wren'];
   L.forEach((k, i) => { const q = sprite(k, live ? palOf(k) : '', i > 1), m = W / 2 + [-30, 30, -90, 90][live ? i : [2, 0, 1, 3][i]]; rect(m - 13, MENU - 7, 26, 4, '#0a0814', .4); enlarged(q, m - q.width, MENU - 3 - q.height * 2 + (Math.floor(ui.now / 520 + i * 2) % 2 ? 1 : 0), 2); });
   rect(0, MENU, W, H - MENU, '#0d0a14'); rect(0, MENU, W, 1, '#a88654');
   // Set by build/site.mjs in the copy that is played on the web, where a page cannot close its own tab.
-  const beside = document.documentElement?.dataset.beside, last = beside ? 74 : 60, book = !!G.book?.length, wide = book ? 88 : 108;
+  const beside = document.documentElement?.dataset.beside, last = beside ? 74 : 60, book = !!G.book?.length, wide = book ? 96 : 108;
   const y = MENU + 15, on = live && sure && ui.now - sure < 4000; let x = (W - (live ? wide + 8 : 0) - wide - 8 - 78 - 8 - (book ? 92 : 0) - last) / 2;
   const next = (w, s, f) => { wideButton(x, y, w, s, f); x += w + 8; };
   if (live) next(wide, 'Continue', () => { SFX.bell(); sure = 0; G.resume(); });
@@ -51,10 +63,13 @@ export function drawTitle(G) {
   // Still here a moment after "Quit": a browser does not let every tab close itself, so the way out is named.
   const stuck = quitting !== null && ui.now - quitting > 600 && ui.now - quitting < 9000, line = MENU + 42;
   if (stuck) mid(W / 2, line, touch ? 'The browser keeps the game open. Close the tab to quit.' : mac() ? 'The browser keeps the game open. Cmd+W closes the tab, and Cmd+Q the browser.' : 'The browser keeps the game open. Ctrl+W closes the tab, and Alt+F4 the window.', '#ff9a7a');
-  else if (on) mid(W / 2, line, 'The saved game is lost', '#ff9a7a');
+  else if (on) { const [s, bad] = replaced(G); mid(W / 2, line, s, bad ? '#ff9a7a' : '#ffe9a0'); }
   else if (G.trouble) mid(W / 2, line, G.trouble, '#ff9a7a');
   else drawNews(line);
 }
+/** What becomes of the saved game when a new one begins, and whether anything is lost: one earlier game is kept, unless it was over. */
+const replaced = G => G.S.grim && G.S.stage === 'lost' ? ['The saved game is lost', true] : G.before
+  ? ['The saved game is kept under "Settings", but the one kept there now is lost', true] : ['The saved game is kept, and can be brought back under "Settings"', false];
 /** The question before a saved game is deleted, with who is in it. Its buttons lie away from the one that led here, so that a double click deletes nothing. */
 function drawDelete(G) {
   const run = asking === 'run', S = G.S, what = run ? 'The run from an earlier version' : 'The saved game', L = run ? [] : S.party; wash();
@@ -65,9 +80,9 @@ function drawDelete(G) {
   wideButton(W / 2 - 114, 160, 110, 'Yes, delete it', () => { asking = null; sure = 0; SFX.tick(); G.erase(run); gone = { s: `${what} is deleted.`, t: ui.now }; });
   wideButton(W / 2 + 4, 160, 110, 'No, keep it', () => settings(false));
 }
-/** The settings, opened from the title: two columns, each setting with its value and what that value does. A description has room for two lines. */
-function drawSettings(G) {
-  const S = G.S, live = S && S.stage !== 'done', run = G.R && G.R.stage !== 'done', wide = touch && !!document.fullscreenEnabled, disk = onDisk(), WIDE = 228, ROWS = 11 + wide + disk > 12 ? 7 : 6, STEP = ROWS > 6 ? 27 : run ? 30 : 33, TOP = ROWS > 6 ? 26 : 30; let n = 0;
+/** The settings, opened from the title: two columns, each setting with its value and what that value does. A description has room for two lines. With `during` they lie over a game, where nothing can be done to the saved one. */
+export function drawSettings(G, during = false) {
+  const S = G.S, live = S && S.stage !== 'done', run = !during && G.R && G.R.stage !== 'done', prior = !during && G.before, low = run || prior, wide = canFill(), disk = onDisk(), WIDE = 228, ROWS = 12 + wide + disk > 12 ? 7 : 6, STEP = ROWS > 6 ? 27 : low ? 30 : 33, TOP = ROWS > 6 ? 26 : 30; let n = 0;
   wash(); big(W / 2, 8, 'Settings', '#ffd860', 2);
   const set = (name, v, about, f) => {
     const x = n < ROWS ? 8 : 244, y = TOP + n++ % ROWS * STEP, h = inBox({ x, y, w: WIDE, h: STEP }); if (h) rect(x, y, WIDE, STEP, '#2a1e30');
@@ -75,30 +90,36 @@ function drawSettings(G) {
     button(x, y, WIDE, STEP, () => { SFX.tick(); f(); keepOpt(); });
   };
   set('When everybody falls', opt.grim ? 'The game is over' : 'Retry, or go home', live && !!S.grim !== opt.grim ? 'Starts with the next new game. The current game keeps its rule.' : opt.grim ? 'If the whole party falls in a fight, the game ends for good.' : 'Fight the same fight again, or return to Vessen for half of the gold.', () => { opt.grim = !opt.grim; });
-  set('Enemies', opt.tough ? 'Stronger' : 'Ordinary', opt.tough ? 'More hit points and better aim, and more so on every deeper level.' : 'The normal difficulty. Enemies still get tougher on deeper levels.', () => { opt.tough = !opt.tough; });
+  // The current game has its own strength, because one from an older version goes on as it was. A click changes it, and new games as well.
+  const foes = strength(live ? toughOf(S) : opt.tough); set('Enemies', foes.n, foes.d, () => { opt.tough = harder(foes.k); if (live) { S.tough = opt.tough; G.store?.(); } });
   set('Fight speed', ['Normal', 'Fast', 'Very fast'][opt.speed], 'How quickly moves and attacks are shown. It does not change the rules.', () => { opt.speed = (opt.speed + 1) % 3; });
   set('End of the round', opt.hold ? 'With the button' : 'Automatic', opt.hold ? 'The enemies wait for their turn until "End round" is pressed.' : 'The enemies take their turn as soon as nobody in the party can do more.', () => { opt.hold = !opt.hold; });
   set('Dice in fights', opt.rolls ? 'Visible dice roll' : 'Only the result', opt.rolls ? 'A rolling die is shown for attacks and saving throws.' : 'Attacks and saving throws show no die, only what comes of them.', () => { opt.rolls = !opt.rolls; });
   set('Dice in conversations', opt.dice ? 'Visible dice roll' : 'Only the result', opt.dice ? 'When an answer depends on luck or skill, the die is seen rolling.' : 'When an answer depends on luck or skill, the result is shown at once.', () => { opt.dice = !opt.dice; });
   set('Text in conversations', opt.spoken ? 'Word by word' : 'All at once', opt.spoken ? 'Words appear at the pace of speech. A click shows the rest.' : 'Everything that somebody says is there to read immediately.', () => { opt.spoken = !opt.spoken; });
   set('Items from earlier games', opt.past ? 'On' : 'Off', opt.past ? 'In a new game you can find items that your earlier parties left behind.' : 'New games hold nothing from the games that were played before.', () => { opt.past = !opt.past; });
-  set('Sound', opt.mute ? 'Off' : 'On', opt.mute ? 'Everything is silent, the music too.' : 'Sound effects are heard. "Off" silences the music too.', () => { sound.mute = opt.mute = !opt.mute; });
+  set('Sound', LEVELS[opt.mute ? 0 : opt.loud], opt.mute ? 'Everything is silent, the music too.' : 'How loud the sound effects are. "Off" silences the music too.', louder);
   set('Music', LEVELS[opt.music], opt.mute && opt.music ? 'Not heard while "Sound" is off.' : 'How loud the music is.', () => { opt.music = (opt.music + 1) % LEVELS.length; });
   set('Mist in the halls', AMOUNTS[opt.mist], opt.mist ? 'Drifting mist, dust and smoke, and water on the floors. Only for looks.' : 'No mist, and no water on the floors. This can help a slow computer.', () => { mist.amount = opt.mist = nextAmount(opt.mist); mist.tired = false; });
+  set('Shaking and swaying', opt.shake ? 'On' : 'Off', opt.shake ? 'Heavy blows shake the picture, and it sways with every step.' : 'The picture stays still, in fights and in the halls.', () => { motion.on = opt.shake = !opt.shake; });
   if (disk) set('Look for new versions', opt.updates ? 'On' : 'Off', opt.updates ? 'Checked when the game starts. The title screen says when one is out.' : 'The game never asks the internet for a newer version.', () => { opt.updates = !opt.updates; check(opt.updates); });
-  if (wide) set('Full screen', opt.full ? 'On' : 'Off', opt.full ? 'The game fills the screen when it is begun or continued.' : 'The game stays inside the browser window.', () => { opt.full = !opt.full; G.widen(); });
+  if (wide) set('Full screen', filling() ? 'On' : 'Off', filling() ? 'The game fills the screen when it is begun or continued.' : 'The game stays inside the browser window.', () => setFilling(!filling(), G));
   // What can be done to a saved game stands apart from the options and looks like a button, as a click on it does more than choose.
   if (run) {
     text(14, 218, 'A run from an earlier version', DIM);
     wideButton(172, 215, 60, 'Finish it', () => { settings(false); G.resume(true); }, true, 14);
     wideButton(244, 215, 60, 'Delete', () => { asking = 'run'; SFX.tick(); }, true, 14);
   }
-  if (S) wideButton(30, 236, 130, 'Delete saved game', () => { asking = 'saga'; SFX.tick(); });
-  wideButton(W - 114, 236, 84, 'Backup', () => backup(true));
-  if (gone && ui.now - gone.t < 4000) mid(run ? 392 : W / 2, run ? 218 : 226, gone.s, GREEN);
+  const fresh = gone && ui.now - gone.t < 4000;
+  if (prior && !fresh) wideButton(312, 215, 158, 'Bring back the earlier game', () => { const both = S && S.stage !== 'done', ok = G.bringBack(); (ok ? SFX.heal : SFX.no)(); gone = { s: !ok ? 'It could not be brought back.' : both ? 'It is back. The other one is kept.' : 'The earlier game is back.', t: ui.now }; }, true, 14);
+  if (S && !during) wideButton(30, 236, 130, 'Delete saved game', () => { asking = 'saga'; SFX.tick(); });
+  if (!during) wideButton(W - 114, 236, 84, 'Backup', () => backup(true));
+  if (fresh) mid(run ? 391 : W / 2, 218, gone.s, GREEN);
   if (VERSION_NOW) right(W - 8, 260, 'Version ' + VERSION_NOW, DIM);
   wideButton(W / 2 - 55, 236, 110, 'Done', () => settings(false));
 }
+/** "Sound" goes from loud to off, and then up again. What it is now can be heard at once. */
+function louder() { if (opt.mute) { opt.mute = false; opt.loud = 1; } else if (opt.loud < 3) opt.loud++; else opt.mute = true; sound.mute = opt.mute; sound.loud = LOUD[opt.loud]; SFX.bell(); }
 const X = n => 34 + n.l * 51.5, Y = n => 50 + n.lane * 34;
 const BRIEF = { fight: 'Crypt', vault: 'Vault', camp: 'Camp', smith: 'Smith', event: 'Unknown', boss: 'Prior Aldous' }, GAIN = { fight: 'Win: choose 1 of 3 rewards', vault: '', camp: 'Heal, pray or study', smith: 'Buy better gear and potions', event: 'Decide what to do, and take a chance', boss: 'Defeat him to end the ringing' };
 /** Why anybody is down here, shown once before the first choice. */
@@ -118,7 +139,7 @@ function drawChoices(G, L) {
 function drawMap(G) {
   if (!G.R.at && !G.R.told) { drawIntro(G); return; }
   const R = G.R, M = R.map, W1 = Run.ways(R), tip = ui.tip?.stop && M[ui.tip.stop]; rect(0, 0, W, H, '#110e19'); for (let y = 0; y < 28; y++) for (let x = 0; x < 30; x++) if ((x * 7 + y * 13) % 11 === 0) rect(x * 16 + (y % 2) * 8, y * 8, 15, 7, '#17131f'); for (let l = 0; l < 9; l += 2) rect(X({ l }) - 25, 34, 51, 136, '#1a1626', .6);
-  const st = Run.step(R); mid(W / 2, 4, `Step ${st + 1} of 9: ${Run.STEPS[st][0]}`, GOLD); mid(W / 2, 15, Run.STEPS[st][1], DIM); mid(W / 2, 26, W1.length > 1 ? `Where next? ${touch ? 'Tap' : 'Click'} one of the ${['', '', 'two', 'three', 'four'][W1.length] || W1.length} cards below, or its place on the map.` : `Only one way leads on. ${touch ? 'Tap' : 'Click'} the card below.`, CR); text(8, 6, 'Menu', inBox({ x: 4, y: 4, w: 40, h: 14 }) ? GOLD : '#7a6c80'); button(4, 2, 40, 16, G.menu);
+  const st = Run.step(R); mid(W / 2, 4, `Step ${st + 1} of 9: ${Run.STEPS[st][0]}`, GOLD); mid(W / 2, 15, Run.STEPS[st][1], DIM); mid(W / 2, 26, W1.length > 1 ? `Where next? ${touch ? 'Tap' : 'Click'} one of the ${['', '', 'two', 'three', 'four'][W1.length] || W1.length} cards below, or its place on the map.` : `Only one way leads on. ${touch ? 'Tap' : 'Click'} the card below.`, CR); text(8, 6, 'Menu', inBox({ x: 4, y: 4, w: 40, h: 14 }) ? GOLD : '#b4a6ba'); button(4, 2, 40, 16, G.menu);
   const near = new Set(); if (tip) { const q = [tip.id]; while (q.length) { const i = q.pop(); if (near.has(i)) continue; near.add(i); q.push(...M[i].to); } }
   for (const n of Object.values(M)) for (const t of n.to) { const m = M[t], i = R.been.indexOf(n.id), walked = i >= 0 && R.been[i + 1] === t, open = R.at === n.id, lit = near.has(n.id), c = walked ? '#ffd860' : open ? '#d8c8e8' : lit ? '#a888c8' : '#4a4058', a = X(n) + 12, b = Y(n), e = X(m) - 12, f = Y(m), k = Math.round(Math.hypot(e - a, f - b) / 5); for (let j = 0; j <= k; j++) rect(a + (e - a) * j / k, b + (f - b) * j / k, 2, 2, c, open && !walked ? .6 + .4 * Math.sin(ui.now / 200 - j) : 1); }
   for (const n of Object.values(M)) { const x = Math.round(X(n)), y = Math.round(Y(n)), can = W1.includes(n.id), been = R.been.includes(n.id), h = tip === n, r = n.k === 'boss' ? 14 : 11, up = can ? Math.round(Math.sin(ui.now / 260 + n.lane) * 1.4) : 0; panel(x - r, y - r + up, r * 2 + 1, r * 2 + 1, h ? '#ffffff' : can ? GOLD : been ? '#a88654' : n.k === 'boss' ? RED : '#5c4a6a', can ? '#3a2430' : been ? '#2a2420' : '#1c1728'); icon(n.k, x - 6, y - 6 + up); if (!can && !been && !near.has(n.id)) rect(x - r + 2, y - r + 2, r * 2 - 3, r * 2 - 3, '#1c1728', n.k === 'boss' ? .2 : .6); if (been && n.id !== R.at) rect(x - r + 2, y - r + 2, r * 2 - 3, r * 2 - 3, '#1a1420', .6); if (n.id === R.at) { const q = 14 + Math.floor(ui.now / 300) % 2; for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { rect(x + i * q, y + j * q, 2, 1, GOLD); rect(x + i * q, y + j * q, 1, 2, GOLD); } } button(x - r - 3, y - r - 3, r * 2 + 7, r * 2 + 7, () => { if (touch && picked !== n.id) { picked = n.id; SFX.tick(); return; } picked = null; if (!can) { SFX.no(); return; } SFX.bell(); G.act(q => Run.go(q, n.id)); }, { stop: n.id }); }

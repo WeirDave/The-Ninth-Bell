@@ -5,6 +5,7 @@ import { isPair } from './classes.js';
 import { ENDINGS, LEVELS } from './story.js';
 import { TALES } from './tales.js';
 import { FELL, seen } from './past.js';
+import { RULES } from './extra-rules.js';
 import { W, CR, DIM, GOLD, OR, big, dress, headOf, mid, palOf, panel, right, short, text, wash, wideButton } from './draw.js';
 import { SFX } from './sound.js';
 
@@ -14,7 +15,7 @@ let at = 0;
 let open = false; export const shelf = v => { const was = open; if (v !== undefined && v !== was) { open = v; at = 0; SFX.tick(); } return was; };
 export const pagesOf = book => Math.max(1, Math.ceil(book.length / ROWS));
 export function turn(book, d) { const n = Math.max(0, Math.min(pagesOf(book) - 1, at + d)); if (n !== at) { at = n; SFX.tick(); } }
-export const sayHow = e => e.end === FELL ? `Fell on level ${e.d}, ${LEVELS[e.d]?.n || 'under the abbey'}` : ENDINGS[e.end]?.n || 'Finished';
+export const sayHow = e => e.end === FELL ? `Fell on level ${e.d}, ${LEVELS[e.d]?.n || 'under the abbey'}` : (ENDINGS[e.end]?.n || 'Finished') + (e.ends ? `, and ${e.ends.length - 1} more` : '');
 /** What came of what the game left behind, or ''. */
 export const sayLeft = e => e.end === FELL ? e.found ? 'Their pack was found' : 'Their pack is still down there' : e.keep ? `Left behind: ${GEAR[e.keep].n}` : '';
 
@@ -27,8 +28,10 @@ export function drawShelf(G) {
   [...book].reverse().slice(at * ROWS, (at + 1) * ROWS).forEach((e, i) => {
     const y = TOP + i * STEP, h = e.party[0]; panel(12, y, 456, STEP - 3, e.end === FELL ? '#6a4048' : '#5c4a46', '#1a1524');
     e.party.forEach((m, j) => { const id = `past:${e.id}:${j}`; dress({ ...m, id }); headOf(id, 18 + j * 25, y + 6, palOf(id), 19); });
-    text(122, y + 6, short(h.name, 150), OR); text(122, y + 17, `${CLASSES[h.cls].name}${isPair(h.cls) ? '' : ', level'} ${h.level}`, DIM);
-    right(460, y + 6, sayHow(e), e.end === FELL ? '#ff9a7a' : GOLD); right(460, y + 17, sayLeft(e) || `Fights won: ${e.fights}`, DIM);
+    // The added rules of a game take a third line.
+    const up = e.extra?.length ? 3 : 0; if (up) text(122, y + 20, `Extra rules: ${e.extra.map(k => RULES[k].short).join(', ')}`, '#d8b0ff');
+    text(122, y + 6 - up, short(h.name, 130), OR); text(122, y + 17 - up * 2, `${CLASSES[h.cls].name}${isPair(h.cls) ? '' : ', level'} ${h.level}`, DIM);
+    right(460, y + 6 - up, sayHow(e), e.end === FELL ? '#ff9a7a' : GOLD); right(460, y + 17 - up * 2, sayLeft(e) || `Fights won: ${e.fights}`, DIM);
   });
   if (n > 1) { wideButton(12, 234, 70, 'Newer', () => turn(book, -1), at > 0); wideButton(398, 234, 70, 'Older', () => turn(book, 1), at < n - 1); mid(W / 2, 223, `Page ${at + 1} of ${n}`, DIM); }
   wideButton(W / 2 - 55, 234, 110, 'Done', () => shelf(false));

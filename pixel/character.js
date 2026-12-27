@@ -9,6 +9,7 @@ import { figure, stand, drawParty, whoIs, blend } from './talk.js';
 import { indoors, stone, dither, glow } from './town.js';
 import { SFX } from './sound.js';
 import * as Shop from './market.js';
+import { CORES } from './late.js';
 
 /** Whose page is open, by id. Everything else on the screen waits for as long as there is one. */
 export const sheet = { id: null };
@@ -132,6 +133,8 @@ function about(S, m, tip, fight) {
   }
   if (tip?.place && tip.spot !== undefined) {
     const o = SPOTS[tip.spot], p = o.place, w = at(m, o), act = fight ? '' : choosing !== null ? w.id ? `${click} to put it in the bag` : '' : canChange(S, m, o) ? `${click} to change it` : '';
+    // Bell bronze is a part of the weapon, and there is one line for both.
+    if (p === 'weapon' && m.core) return [`${w.id ? calledWhole(m) : w.n}, with ${CORES[m.core].n}`, w.id ? `${GEAR[w.id].d} ${CORES[m.core].s}` : CORES[m.core].d, GOLD, act];
     if (w.id) return [p === 'weapon' ? calledWhole(m) : GEAR[w.id].n, GEAR[w.id].d, GOLD, act];
     if (p === 'weapon') return [w.n, WEAPONS[weaponOf(m)].d, OR, act]; if (p === 'armour') return [w.n, 'What this class always wears. Finds and the smith make it better.', OR, act];
     if (w.own) return [w.n, 'What this class always carries beside a weapon for one hand.', OR, act]; if (w.both) return [o.name, `The ${WEAPONS[weaponOf(m)].n} needs both hands, so there is none for a shield.`, DIM, act];

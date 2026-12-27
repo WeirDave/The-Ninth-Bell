@@ -11,16 +11,33 @@ Object.assign(globalThis, { location: { protocol: 'file:', host: '', pathname: '
   localStorage: { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; }, removeItem: k => { delete saved[k]; } }, ImageData: class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } } });
 const { ui, touch } = await import('../pixel/draw.js'), { drawTitle, settings } = await import('../pixel/screens.js');
 
-test('all thirteen settings fit with their descriptions, whatever is chosen and whatever is saved', () => {
+test('all fourteen settings fit with their descriptions, whatever is chosen and whatever is saved', () => {
   assert.ok(touch); settings(true);
-  for (const [S, R] of [[null, null], [{ stage: 'walk', party: [], grim: true }, { stage: 'map' }]]) {
-    const G = { S, R, resume() {}, create() {}, erase() {}, widen() {} }, draw = what => {
+  for (const [S, R, before] of [[null, null], [null, null, {}], [{ stage: 'walk', party: [], grim: true }, { stage: 'map' }], [{ stage: 'walk', party: [], grim: true }, { stage: 'map' }, {}]]) {
+    const G = { S, R, before, bringBack: () => true, resume() {}, create() {}, erase() {}, widen() {} }, draw = what => {
       ui.now = (ui.now || 0) + 100; ui.hot = []; words.length = 0; drawTitle(G); const L = words.filter(q => q[1] > 24);
       L.forEach(([x, y, w], i) => { assert.ok(x >= 0 && x + w <= 481 && y <= 261, what); L.slice(i + 1).forEach(([a, b, v]) => assert.ok(Math.abs(y - b) >= 9 || x + w <= a + 1 || a + v <= x + 1, `${what}: words overlap at ${x},${y} and ${a},${b}`)); });
       ui.hot.forEach((a, i) => ui.hot.slice(i + 1).forEach(b => assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${what}: a button at ${a.x},${a.y} lies on one at ${b.x},${b.y}`)));
       return ui.hot.filter(b => b.w === 228);
     };
-    assert.equal(draw('at first').length, 13); for (let n = 0; n < 13; n++) for (let i = 0; i < 4; i++) { ui.hot.filter(b => b.w === 228)[n].fn(); draw(`setting ${n + 1}, click ${i + 1}`); }
+    assert.equal(draw('at first').length, 14); for (let n = 0; n < 14; n++) for (let i = 0; i < 4; i++) { ui.hot.filter(b => b.w === 228)[n].fn(); draw(`setting ${n + 1}, click ${i + 1}`); }
+    if (before) { ui.hot.find(b => b.w === 158).fn(); draw('what is said once the earlier game is back'); ui.now += 5000; }
   }
   settings(false);
+});
+test('during a game the settings offer the same rows, but nothing that is about the saved game', async () => {
+  const { drawSettings } = await import('../pixel/screens.js'), G = { S: { stage: 'fight', party: [], grim: true }, R: null }; settings(true); ui.hot = []; drawSettings(G, true);
+  assert.equal(ui.hot.filter(b => b.w === 228).length, 14); assert.deepEqual(ui.hot.filter(b => b.w !== 228).map(b => b.w), [110], 'only "Done"'); settings(false);
+});
+test('"Sound" goes through every volume to "Off", and old settings are as loud as before', async () => {
+  const { opt } = await import('../pixel/screens.js'), { sound, LOUD } = await import('../pixel/sound.js'), G = { S: null, R: null, resume() {}, create() {}, erase() {}, widen() {} }; assert.equal(sound.loud, 1); settings(true);
+  const next = () => { ui.now += 100; ui.hot = []; words.length = 0; drawTitle(G); ui.hot.filter(b => b.w === 228).find((b, i) => row(i)).fn(); return [opt.mute, opt.loud, sound.loud]; };
+  // Which row it is may change with new settings, so it is found by what it does.
+  let at = -1; const row = i => i === at; for (at = 0; at < 14; at++) { const was = opt.mute; next(); if (opt.mute !== was) break; }
+  assert.ok(sound.mute); assert.deepEqual(next(), [false, 1, LOUD[1]]); assert.deepEqual(next(), [false, 2, LOUD[2]]); assert.deepEqual(next(), [false, 3, 1]); assert.equal(next()[0], true); next(); next(); next(); settings(false);
+});
+test('"Enemies" shows what the current game has, and a click changes that game and those after it', async () => {
+  const { opt } = await import('../pixel/screens.js'); settings(true); let kept = 0; const S = { stage: 'walk', party: [], tough: 0 }, G = { S, R: null, store() { kept++; } };
+  opt.tough = 2; const click = () => { ui.hot = []; drawTitle(G); ui.hot.filter(b => b.w === 228)[1].fn(); }; click(); assert.deepEqual([S.tough, opt.tough, kept], [2, 2, 1]); click(); assert.deepEqual([S.tough, opt.tough], [1, 1]); click(); assert.deepEqual([S.tough, opt.tough], [0, 0]);
+  delete S.tough; opt.tough = 2; click(); assert.equal(S.tough, 2, 'a game from an older version was "Gentle"'); G.S = null; click(); assert.equal(opt.tough, 1); settings(false);
 });

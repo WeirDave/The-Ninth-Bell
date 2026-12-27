@@ -4,6 +4,7 @@ import { ABIL, KIT, nameOf, about as words } from './rules.js';
 import { PAIRS, isPair, partsOf } from './classes.js';
 import { armsOf } from './weapons.js';
 import { ICON } from './icons.js';
+import { mayAdd, extrasButton, extrasOpen, drawExtras, extrasKey, newExtras, chosenExtras } from './extras.js';
 import { SFX } from './sound.js';
 import { TREE, TALENTS, named } from './talents.js';
 import { opt, keepOpt } from './screens.js';
@@ -19,7 +20,7 @@ const X0 = 152, X1 = 474, WIDE = X1 - X0;
     `mine` is set once the player has picked the class: before that it is only a guess from the dice, and must not be shown as a choice. */
 const blank = () => ({ step: 0, race: 'human', cls: null, mine: false, look: 0, name: '', own: false, ab: null, dice: null, at: 0, heard: 0, pick: null, swap: null, spun: [] });
 let C = blank(), last = null;
-export function newCreate() { C = blank(); }
+export function newCreate() { C = blank(); newExtras(); }
 
 // ---------- dice
 const PIPS = { 1: [[8, 8]], 2: [[4, 4], [12, 12]], 3: [[4, 4], [8, 8], [12, 12]], 4: [[4, 4], [12, 4], [4, 12], [12, 12]] };
@@ -106,7 +107,7 @@ function chooseForMe() {
 function begin() {
   if (!chosen()) return SFX.no();
   if (!C.name.trim()) C.name = nameFor(C.race, r);
-  const m = asMember(); SFX.bell(); C = blank(); last.start(m, opt.grim);
+  const m = asMember(); SFX.bell(); C = blank(); last.start(m, opt.grim, chosenExtras());
 }
 const another = () => { let n; do n = nameFor(C.race, r); while (n === C.name); C.name = n; C.own = false; SFX.tick(); };
 function askName() {
@@ -310,19 +311,20 @@ function drawLook() {
 }
 
 export function drawCreate(G) {
-  last = G; wash();
-  text(8, 6, 'Menu', inBox({ x: 4, y: 2, w: 40, h: 16 }) ? GOLD : '#7a6c80'); button(4, 2, 40, 16, G.menu); mid(98, 6, 'A new character', GOLD);
+  last = G; if (extrasOpen()) { drawExtras(); return; } wash();
+  text(8, 6, 'Menu', inBox({ x: 4, y: 2, w: 40, h: 16 }) ? GOLD : '#b4a6ba'); button(4, 2, 40, 16, G.menu); mid(98, 6, 'A new character', GOLD);
   let x = X0; STEPS.forEach((s, i) => {
     const n = `${i + 1}. ${s}`, w = tw(n), can = i < C.step, h = can && inBox({ x, y: 14, w, h: 16 }); text(x, 19, n, i === C.step ? GOLD : h ? CR : can ? DIM : FAINT);
     if (i === C.step) rect(x, 29, w, 1, GOLD); if (can) button(x, 14, w, 16, () => goTo(i)); x += w + 22;
   });
-  drawFigure(); wideButton(14, 238, 124, 'Choose for me', chooseForMe);
+  // Later it would wipe out what was chosen by hand, without a question.
+  drawFigure(); if (!C.step) wideButton(14, 238, 124, 'Choose for me', chooseForMe); if (C.step === 3 && mayAdd(G.book || [])) extrasButton(14, 238, 124);
   [drawDice, drawRace, drawClass, drawLook][C.step]();
 }
 
 /** Keys for this screen. True if the key was used, so that M in a name does not turn off the sound. */
 export function createKey(e) {
-  if (e.ctrlKey || e.metaKey || e.altKey) return false;
+  if (e.ctrlKey || e.metaKey || e.altKey) return false; if (extrasOpen()) return extrasKey(e);
   const k = e.key, enter = k === 'Enter', arrow = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[k];
   if (k === 'Escape') { if (!C.step) return false; goTo(C.step - 1); return true; }
   if (enter && e.repeat) return true;

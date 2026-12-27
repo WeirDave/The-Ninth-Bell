@@ -1,5 +1,5 @@
 // The levels under the abbey: many games' worth of them are made here and walked through as squares.
-import test from 'node:test'; import assert from 'node:assert/strict';
+import { STAND } from '../pixel/goals.js'; import test from 'node:test'; import assert from 'node:assert/strict';
 import { makeLevel, layRoom, place, doorIn, mapOf, planOf, areaOf, deal, cellAt, roomAt, houseBeds, doorAt, ROOM_PLANS, LEVEL_PLANS, DEPTHS } from '../pixel/dungeon.js';
 import { Fight, FOES as RULES_FOES, GW, GH, rng } from '../pixel/rules.js'; import { FOES } from '../pixel/foes.js';
 
@@ -101,8 +101,8 @@ test('rooms hold what their kind promises, and things are complete', () => each(
     assert.equal(R.goal, { quiet: null, boss: 'prior', vault: 'slay' }[R.kind] !== undefined ? { quiet: null, boss: 'prior', vault: 'slay' }[R.kind] : R.goal);
     assert.equal(R.cleared, R.kind === 'quiet'); assert.equal(!R.pack.length, R.kind === 'quiet');
     if (!R.goal) {
-      assert.equal(R.floor.bell, null); assert.ok(!has.includes('bell') && !has.includes('chest'));
-    } else assert.equal(R.floor.props[[R.floor.bell.x, R.floor.bell.y]], R.goal === 'slay' ? 'chest' : 'bell');
+      assert.equal(R.floor.bell, null); assert.ok(!has.some(k => Object.values(STAND).includes(k)));
+    } else assert.equal(R.floor.props[[R.floor.bell.x, R.floor.bell.y]], STAND[R.goal]);
     if (R.kind === 'vault') assert.ok(R.find); assert.ok(R.pack.every(k => FOES[k])); assert.ok(R.pack.length < 12);
   }
   for (const t of L.things) {

@@ -12,14 +12,18 @@ globalThis.document = { getElementById: () => main, createElement: () => canvasL
 globalThis.ImageData = class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
 const { ui, texts, wrap, tw } = await import('../pixel/draw.js'), { NOTICES, noticesFor, remark } = await import('../pixel/notices.js'), { drawTown, openPlace, inPlace, townKey } = await import('../pixel/town.js'), Shop = await import('../pixel/market.js'), { ahead } = await import('../pixel/growth.js');
 
-const FLAGS = [{}, { prior: 1 }, { prior: 1, corvane: 1 }, { prior: 1, corvane: 1, founder: 1 }];
+const FLAGS = [{}, { prior: 1 }, { prior: 1, corvane: 1 }, { prior: 1, corvane: 1, founder: 1 }], TOLD = FLAGS.slice(2).map(f => ({ ...f, paid2: 1 }));
 const town = classes => { const S = game(SEED, classes); S.stage = 'town'; Shop.settle(S); S.visit = S.made; const G = { S, act: f => f(S) !== false, menu() {}, party() {}, character() {}, talk() {} }; return { S, G, draw: () => { ui.now += 100; ui.hot = []; words.length = over.length = 0; texts.clear(); drawTown(G); assert.deepEqual(over, []); return [...texts.keys()].join('\n'); } }; };
 
 test('the board always has four notices, each fits on its paper, and they follow the story', () => {
   for (const q of NOTICES) { assert.ok(wrap(q.t, 200).length <= 5, q.t); assert.ok(tw(q.n) < 200); }
-  const seen = new Set(); for (const [i, flags] of FLAGS.entries()) for (const deepest of [0, 2, 3, 5, 6]) { if (deepest < i * 2) continue; for (let visit = 0; visit < 6; visit++) { const L = noticesFor({ flags, deepest, visit: visit * 8 }); assert.equal(new Set(L).size, 4, `${i} ${deepest}`); L.forEach(q => seen.add(q)); } }
+  const seen = new Set(); for (const [i, flags] of [...FLAGS.entries(), ...TOLD.map((f, i) => [i + 2, f])]) for (const deepest of [0, 2, 3, 5, 6]) { if (deepest < i * 2) continue; for (let visit = 0; visit < 6; visit++) { const L = noticesFor({ flags, deepest, visit: visit * 8 }); assert.equal(new Set(L).size, 4, `${i} ${deepest}`); L.forEach(q => seen.add(q)); } }
   assert.equal(seen.size, NOTICES.length, 'every notice hangs there at some time');
   const { G, draw } = town(['fighter', 'mage']); openPlace(); draw(); ui.hot.findLast(b => b.tipKey?.place === 'board').fn(); assert.equal(inPlace(), 'board'); assert.match(draw(), /By order of the reeve/); assert.ok(townKey(G, { key: 'Escape' })); assert.equal(inPlace(), null);
+});
+test('while the bell still rings, no notice and nobody in the street says that it is over', () => {
+  for (const flags of [...FLAGS, ...TOLD]) { const S = { flags, deepest: 6, party: [{ hp: 9 }] }, said = [...NOTICES.filter(q => q.if(S)).map(q => q.t), ...['villager', 'watchman'].flatMap(w => Array.from({ length: 9 }, (_, i) => remark(S, w, i)))].join('\n');
+    assert.doesNotMatch(said, /slept through|All present|without anybody getting up|ask him to leave/); if (flags.founder) assert.doesNotMatch(said, /feel the hammer|smoke from the hill/); }
 });
 test('whoever walks by has something to say, and it fits on the screen', () => {
   for (const who of ['villager', 'watchman']) for (const flags of FLAGS) for (let i = 0; i < 9; i++) assert.ok(tw(remark({ flags, deepest: 6, party: [{ hp: 0 }] }, who, i)) < 440);

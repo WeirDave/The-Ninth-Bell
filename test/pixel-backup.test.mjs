@@ -51,8 +51,26 @@ test('a browser that does not save says so, and the game goes on', () => {
   full = false; G.act(S => { S.gold = 61; }); assert.equal(G.trouble, ''); assert.equal(JSON.parse(saved[KEY]).gold, 61);
 });
 
+test('a new game puts the one it replaces aside, and the settings bring it back without losing the new one', () => {
+  const wait = () => { for (let i = 0; i < 140; i++) frame(); }, had = KEY + '.before', hero = game(SEED, ['mage']).party[0], back = () => ui.hot.findLast(b => b.x === 312 && b.y === 215); delete saved[had]; G.toTitle(); other(gold(111)); G.resume(); G.act(S => { S.gold = 112; }); const one = G.S.seed; G.start(hero, false); G.act(S => { S.gold = 7; }); const two = G.S.seed; assert.notEqual(one, two); assert.equal(JSON.parse(saved[had]).gold, 112);
+  G.toTitle(); settings(true); frame(); assert.ok(back()); press(312, 215); assert.equal(G.S.gold, 112); assert.equal(G.S.seed, one); assert.equal(JSON.parse(saved[KEY]).gold, 112); assert.equal(JSON.parse(saved[had]).gold, 7, 'and the other one is kept in its place'); assert.ok(!back(), 'the answer stands there for a while'); wait(); press(312, 215); assert.equal(G.S.gold, 7);
+  // Deleted, the game that is played now leaves the other one where it was. A game that is over is not kept.
+  G.erase(); wait(); press(312, 215); assert.equal(G.S.gold, 112); assert.equal(saved[had], undefined); assert.equal(G.before, null); wait(); assert.ok(!back()); G.S.stage = 'done'; G.start(hero, false); assert.equal(saved[had], undefined);
+  for (const bad of ['{', later]) { saved[had] = bad; assert.equal(G.bringBack(), false); assert.ok(G.S); } delete saved[had]; settings(false); G.toTitle();
+});
+
+test('before a file is loaded it says whether the game that is here is kept, and that is what happens', async () => {
+  const { tw, g } = await import('../pixel/draw.js'), lines = [];
+  other(gold(33)); const mine = G.S.seed, file = JSON.parse(G.toFile()), S = JSON.parse(file.saves.saga); S.seed = mine + 1; S.gold = 44; file.saves.saga = JSON.stringify(S);
+  const was = g.drawImage; g.drawImage = (s, x, y) => { if (s.height === 9) lines.push([x, y, s.width - 1]); };
+  const seen = async t => { settings(true); press(366, 236); press(244, 182); await give(t); lines.length = 0; frame(); return lines.filter(q => q[1] === 156); };
+  const kept = tw('The saved game that is here now is kept. "Bring back the earlier game" leads back to it.'), gone = tw('The saved game that is here now is lost.');
+  let L = await seen(JSON.stringify(file)); assert.deepEqual(L.map(q => q[2]), [kept]); assert.ok(L[0][0] >= 4 && L[0][0] + kept <= 476);
+  press(126, 172); assert.equal(G.S.gold, 44); assert.equal(G.before.gold, 33); settings(false); settings(false);
+  L = await seen(G.toFile()); assert.deepEqual(L.map(q => q[2]), [gone]); press(244, 172); settings(false); settings(false); g.drawImage = was; assert.ok(!settings.open());
+});
 test('two windows do not save over each other', () => {
-  G.menu(); other(gold(200)); assert.equal(G.S.gold, 200, 'the title takes over what the other one saved'); G.resume();
+  G.toTitle(); other(gold(200)); assert.equal(G.S.gold, 200, 'the title takes over what the other one saved'); G.resume();
   delete saved[KEY]; G.act(S => { S.gold = 201; }); assert.equal(JSON.parse(saved[KEY]).gold, 201, 'cleared data is written again');
   saved[KEY] = JSON.stringify(gold(300)); G.act(S => { S.gold = 1; }); assert.equal(JSON.parse(saved[KEY]).gold, 300, 'seen without being told'); frame();
   assert.equal(ui.hot.length, 1); press(180, 146); assert.equal(reloaded, 1); G.store(); assert.equal(JSON.parse(saved[KEY]).gold, 300);

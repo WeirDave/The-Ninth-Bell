@@ -1,7 +1,7 @@
 // What a new level brings, the ability points, and the two screens where people see that and choose.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as Saga from '../pixel/saga.js'; import { CLASSES, ABILITIES, RAISE_TO, TOP_LEVEL, xpFor, stats, gains, nextGain, raisesBy } from '../pixel/party.js';
-import { TREE } from '../pixel/talents.js'; import { partsOf, PAIRS } from '../pixel/classes.js';
+import { TREE } from '../pixel/talents.js'; import { MASTERY, MASTERIES } from '../pixel/mastery.js'; import { partsOf, PAIRS } from '../pixel/classes.js';
 import { SEED, ALL, game } from './sim/games.mjs';
 
 const words = [], over = [];
@@ -14,6 +14,7 @@ const canvasLike = main => { const c = { main, width: 0, height: 0, addEventList
 const main = canvasLike(true);
 globalThis.document = { getElementById: () => main, createElement: () => canvasLike(false) }; globalThis.matchMedia = () => ({ matches: false });
 globalThis.ImageData = class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
+const { TALENTS } = await import('../pixel/talents.js');
 const { ui, dress, texts, tw } = await import('../pixel/draw.js'), { drawSaga, sagaKey } = await import('../pixel/campaign.js'), { tree } = await import('../pixel/screens.js'), Growth = await import('../pixel/growth.js'), { SOLIDS } = await import('../pixel/die.js');
 
 const LONG = ['Bartholomew', 'Andromolight', 'Maximiliana', 'Wilhelmina'], xpTo = (m, n) => xpFor(m.cls, n) - m.xp;
@@ -62,17 +63,31 @@ test('somebody without a talent sees only the first two, and the whole tree afte
     const { S, G } = inTown([c, 'mage', 'thief', 'cleric'].slice(0, n)), m = S.party[0], first = partsOf(c)[0]; m.points = 1; m.talents = []; m.fresh = []; Growth.openGrowth(S, m.id); draw(G); apart(); assert.deepEqual(talents(), TREE[first][0]);
     for (const b of ui.hot.filter(q => q.tipKey?.talent)) { draw(G, b.x + 3, b.y + 3); apart(); } draw(G);
     const t = TREE[first][0][1], click = () => { find(q => q.talent?.t === t).fn(); draw(G); }; click(); assert.deepEqual(m.talents, [], 'the first click chooses'); click(); assert.deepEqual(m.talents, [t], 'the second learns'); click(); assert.deepEqual(m.talents, [t], 'a third does not undo it');
-    for (const h of partsOf(c)) { find(q => q.tree === h).fn(); draw(G); apart(); assert.deepEqual(talents(), TREE[h].flat()); for (const b of ui.hot.filter(q => q.tipKey?.talent)) { draw(G, b.x + 3, b.y + 3); apart(); } draw(G); }
+    for (const h of partsOf(c)) { find(q => q.tree === h).fn(); draw(G); apart(); assert.deepEqual(talents(), [...TREE[h].flat(), ...(MASTERY[c] || [])]); for (const b of ui.hot.filter(q => q.tipKey?.talent)) { draw(G, b.x + 3, b.y + 3); apart(); } draw(G); }
     find(q => q.tree === first).fn(); draw(G); click(); ui.hot.find(b => b.x === 314 && b.w === 154).fn(); draw(G); assert.deepEqual(m.talents, [], 'the button takes it back');
   }
   tree(false);
+});
+test('F learns, and pressed again goes on to what is still open and to the next person, and takes nothing back', () => {
+  const { S, G } = inTown(['fighter', 'mage', 'thief'], 8), [a, b, c] = S.party, who = () => find(q => q.tree)?.tipKey.who; b.points = b.raise = 0; for (const m of [a, c]) { m.points = 1; m.raise = 1; } a.talents = ['wall']; a.fresh = []; Growth.openGrowth(S, a.id); draw(G);
+  assert.ok(key(G, 'f')); draw(G); assert.equal(a.talents.length, 2); assert.equal(a.points, 0); assert.equal(who(), a.id); key(G, 'f'); draw(G); assert.equal(a.talents.length, 2, 'not taken back'); assert.ok(find(q => q.score), 'the ability point comes next'); key(G, 'f'); draw(G); assert.equal(a.raise, 0); const had = JSON.stringify(a.ab);
+  key(G, 'f'); draw(G); assert.equal(who(), c.id, 'past the one who has nothing to choose'); assert.equal(JSON.stringify(a.ab), had); for (let i = 0; i < 6; i++) { key(G, 'f'); draw(G); } assert.equal(c.points + c.raise, 0); assert.equal(JSON.stringify(a.ab), had); assert.equal(a.talents.length, 2);
+  const T = c.fresh[0]; find(q => q.tree && q.tree !== 'scores')?.fn(); draw(G); find(q => q.talent?.t === T).fn(); draw(G); ui.hot.find(b => b.x === 314 && b.w === 154).fn(); assert.ok(!c.talents.includes(T), 'the button still takes it back'); tree(false);
+});
+test('a tree with its masteries fits, open and closed, for the longest names, and a saved point says what it waits for', () => {
+  for (const c of Object.keys(MASTERY)) for (const lv of [5, 8]) {
+    const { S, G } = inTown([c, 'fighter'], lv), m = S.party[0], look = () => { draw(G); apart(); for (const b of ui.hot.filter(q => q.tipKey?.talent)) { draw(G, b.x + 3, b.y + 3); apart(); } draw(G); }; m.name = 'Andromolight'; for (const t of TREE[c].flat()) Saga.learn(S, m.id, t); Growth.openGrowth(S, m.id); find(q => q.tree === c)?.fn(); draw(G); find(q => q.tree === c)?.fn(); look();
+    if (lv === 8) { find(q => q.talent?.t === MASTERY[c][1]).fn(); draw(G); key(G, 'f'); assert.ok(m.talents.includes(MASTERY[c][1])); look(); m.fresh = []; look(); }
+  }
+  for (const t in TALENTS) for (const w of TALENTS[t].n.split(' ')) assert.ok(tw(w) <= 58, `${w} is wider than a card`);
+  const { S, G } = inTown(['mage'], 6), m = S.party[0]; for (const t of TREE.mage.slice(0, 2).flat()) Saga.learn(S, m.id, t); m.raise = 0; assert.equal(m.points, 1); Growth.openGrowth(S, m.id); assert.match(draw(G), /One more opens the last row/); apart(); assert.ok(Object.keys(MASTERIES).length);
 });
 test('the ability scores fit for every class and every score, and are raised by click and by key', () => {
   for (const c of ALL) {
     const { S, G } = inTown([c, 'fighter'], 8), m = S.party[0]; assert.equal(m.raise, 2); Growth.openGrowth(S, m.id); draw(G); find(q => q.tree === 'scores').fn();
     for (let v = 3; v <= 19; v += 1) { for (const k of ABILITIES) m.ab[k] = v; draw(G); apart(); for (const b of ui.hot.filter(q => q.tipKey?.score)) { draw(G, b.x + 3, b.y + 3); apart(); } }
     for (const k of ABILITIES) m.ab[k] = 12; draw(G); find(q => q.score === 'cha').fn(); draw(G); find(q => q.score === 'cha').fn(); assert.equal(m.ab.cha, 13); draw(G); key(G, 'ArrowUp'); draw(G); key(G, 'f'); assert.equal(m.ab.wis, 13); assert.equal(m.raise, 0); draw(G); apart();
-    key(G, 'f'); assert.equal(m.ab.wis, 12, 'the same key takes it back'); key(G, 'Tab'); draw(G); assert.ok(find(q => q.tree)?.tipKey.who === S.party[1].id);
+    key(G, 'f'); assert.equal(m.ab.wis, 13, 'the same key does not take it back'); m.points = 0; Growth.openGrowth(S, m.id); key(G, 'Tab'); draw(G); assert.ok(find(q => q.tree)?.tipKey.who === S.party[1].id);
   }
   tree(false); assert.ok(PAIRS.length);
 });

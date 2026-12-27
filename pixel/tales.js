@@ -61,7 +61,7 @@ export const TALES = {
     last: { nodes: { a: { t: [
       { if: { end: 'a' }, t: `"I have been thinking about a house," says {own}. "Nothing large. Two beds and a stove. With what we earn down here, I could do it by the summer." {own} unfolds the letter, and looks at the smiling bell. "He really cannot draw, you know."` },
       { t: `"He is nineteen," says {own}. "At nineteen I walked behind whoever had the flag. And he has gone back in there, without so much as a stick, to talk to people." {own} shakes a proud and very worried head. "I do not know where he gets it from."` }],
-      o: [{ n: 'I think that he gets it from you.', to: null, fx: done }] } } } },
+      o: [{ n: 'Leave room on the wall for his drawings.', to: null, if: { end: 'a' }, fx: done }, { n: 'I think that he gets it from you.', to: null, if: { end: 'b' }, fx: done }] } } } },
 
   fenn: { cls: 'paladin', n: 'The lamp at Holm', where: 'The place where Brother Fenn is looking for a light',
     seek: '{own} once let a lamp go out, and never told Brother Fenn, who is buried in the abbey.',
@@ -115,7 +115,7 @@ export const TALES = {
     after: { a: `Bracken sleeps on the feet of {own}, wherever {own} sleeps. The dog has grown fat on what the inn gives away. Every night, at the hour when the bell used to ring, one ear goes up, and then it goes down again.`,
       b: `In the spring a dog comes out of the abbey gate, a little stiff, and lies down across the boots of {own} as if nothing had happened. It smells of sheep. There has not been a sheep in that abbey for a hundred years.` },
     tell: { back: ['{own} is whistling again, and listening. "It is about Bracken," says {own}.'], nodes: {
-      a: { t: `Whenever the party stops, {own} whistles, two notes, very quietly, and listens. "It is for my dog," says {own}, when it can no longer be helped. "I said that I hunted alone for years. I did not count Bracken. Bracken would have been offended."`,
+      a: { t: `Whenever the party stops, {own} whistles, two notes, very quietly, and listens. "It is for my dog," says {own}, when it can no longer be helped. "I always say that I hunted alone for years. I never count Bracken. Bracken would be offended."`,
         o: [{ n: 'Where is Bracken now?', to: 'b' }, LATER] },
       b: { t: `"In here. We followed the tracks to the gate, and I stopped to think about it, and Bracken did not." {own} looks along the hall. "That was twelve nights ago. There are paw prints on the stairs. They go down, and they are not running. That is a dog who has found some work to do."`,
         o: [{ n: 'We will follow the paw prints.', to: null, fx: go }, { n: 'Whistle again. We will wait.', to: null, fx: go }] } } },
@@ -137,7 +137,7 @@ export const TALES = {
     after: { a: `There is smoke from the chimney of the Aske farm again. {own} was asked in to supper there, and has been back twice since, to look at the roof. There is nothing wrong with the roof.`,
       b: `Marit Aske comes up on the first day of the thaw with her knitting under her arm. {own} is sitting on the wall by the gate. "He dropped off in the middle of a sentence," she says. "It was one of mine."` },
     tell: { back: ['"I was going to tell you about those tracks," says {own}.'], nodes: {
-      a: { t: `"I told you that I followed the tracks back to the abbey," says {own}. "There were hundreds, and all of them were cold. The dead do not melt the snow. But one set did. Small boots, new heels. Somebody alive walked in here in the middle of them."`,
+      a: { t: `"I followed the tracks back to this abbey, before we met," says {own}. "There were hundreds, and all of them were cold. The dead do not melt the snow. But one set did. Small boots, new heels. Somebody alive walked in here in the middle of them."`,
         o: [{ n: 'Was somebody taken?', to: 'b' }, LATER] },
       b: { t: `"No. Nobody was pulling. There was a pair of big bare feet beside the boots, and the two of them kept in step. They even stopped to look at the river." {own} shrugs. "I can read anything that walks. But I cannot make sense of that, and I do not like to leave it."`,
         o: [{ n: 'We will see where the tracks end.', to: null, fx: go }, { n: 'I think that I can make sense of it.', to: 'c' }] },
@@ -152,7 +152,7 @@ export const TALES = {
     last: { nodes: { a: { t: [
       { if: { end: 'a' }, t: `"She walked in front the whole way to the stairs," says {own}, "and told me about my posture. At the gate she stopped, and I looked somewhere else for a bit." {own} coughs. "I have lived in woods for years because nobody there asks how you are. She asked. Three times."` },
       { t: `"I went back to look at the chalk," says {own}. "Somebody has drawn a small heart after the last arrow. It is on the inside of the wall, so it was one of them." {own} thinks. "I can read anything that walks. I should have known that one straight away."` }],
-      o: [{ n: 'You can read them now.', to: null, fx: done }] } } } },
+      o: [{ n: 'You could go and ask her how she is.', to: null, if: { end: 'a' }, fx: done }, { n: 'You can read them now.', to: null, if: { end: 'b' }, fx: done }] } } } },
 
   boards: { cls: 'cleric', n: 'The wrong board', where: 'The place where two men are quarrelling about a grave',
     seek: 'In the week of the fever {own} buried two men, and is no longer sure which of them was which.',
@@ -160,7 +160,7 @@ export const TALES = {
     after: { a: `Two boards in the churchyard have changed places. {own} painted both of them again by hand, and has asked Edda Harrow to check the spelling.`,
       b: `{own} has painted one board with two names, and a line drawn down the middle. Edda Harrow says that she can hear them on quiet evenings. They are getting on much better, now that there is something to complain about.` },
     tell: { back: ['"It is about two graves," says {own}. "I shall say it quickly."'], nodes: {
-      a: { t: `"I said that I had buried some of these people," says {own}. "What I did not say is that I made a mess of it. There was a week of fever. I had not slept, and I had two men, and two boards with names on them. And I had put both boards down to blow my nose."`,
+      a: { t: `"I buried some of these people myself," says {own}. "And I made a mess of it. There was a week of fever. I had not slept, and I had two men, and two boards with names on them. And I had put both boards down to blow my nose."`,
         o: [{ n: 'You do not know which was which.', to: 'b' }, LATER] },
       b: { t: `"Harl and Dunstan. I have prayed for Harl over Dunstan for six years. Or not. They were neighbours, and they could not stand each other. I have not had a peaceful night since those graves came open. They will have read the boards on the way out."`,
         o: [{ n: 'We will find them, and you will ask.', to: null, fx: go }, { n: 'They may have forgotten all about it.', to: 'c' }] },
@@ -220,7 +220,7 @@ export const TALES = {
     last: { nodes: { a: { t: [
       { if: { end: 'a' }, t: `"Kit is not even angry," says {own}. "I was ready for angry. I had three excuses, and one of them had a limp in it." {own} sits down with a wall behind, and then moves, and sits with a friend behind instead. "I heard something on the stairs just now. I whistled. Did you notice?"` },
       { t: `"I ought to thank you," says {own}. "You lie very well, for amateurs." A coin goes over the knuckles, and back. "I shall tell Kit myself, one day. When we are old, and I am sitting nearer to the door." The coin stops. "No. Sooner than that."` }],
-      o: [{ n: 'We noticed.', to: null, fx: done }] } } } },
+      o: [{ n: 'We noticed.', to: null, if: { end: 'a' }, fx: done }, { n: 'Sooner would be better.', to: null, if: { end: 'b' }, fx: done }] } } } },
 
   crane: { cls: 'thief', n: 'The first thing I stole', where: 'The place where Widow Crane is going through the drawers',
     seek: 'As a child {own} stole a music box from Widow Crane, who has got up again and is looking for it.',
@@ -250,8 +250,8 @@ export const TALES = {
     late: { a: 'Tinder has come back to {own}.', b: 'Tinder has stayed to keep the dead warm.' },
     after: { a: `The college has {own} back, on trial. There is a bucket of sand outside the door. Inside, a small flame sits on the edge of the desk, and has to be told not to read over people's shoulders.`,
       b: `When the dead lie down, a small flame goes from grave to grave and looks in on every one. Then it goes to find {own}. The snow in the churchyard melted three weeks early that year.` },
-    tell: { back: ['"You were asking about the college," says {own}. "And the fire."'], nodes: {
-      a: { t: `"I told you that I was asked to leave the college, and that it has been rebuilt," says {own}. "You will have drawn your own conclusions. It was not a fireball. I made a flame. A very small one, that could think. I called it Tinder. I know. I was tired."`,
+    tell: { back: ['"It is about the college," says {own}. "And the fire."'], nodes: {
+      a: { t: `"I was asked to leave the college," says {own}. "It has been rebuilt since. You will draw your own conclusions. It was not a fireball. I made a flame. A very small one, that could think. I called it Tinder. I know. I was tired."`,
         o: [{ n: 'What went wrong?', to: 'b' }, LATER] },
       b: { t: `"Nothing! It was perfect. It was curious about curtains." {own} looks away. "Everybody shouted. I shouted as well, and it had never been shouted at. It went out through the keyhole, and that was six years ago. I am told that the dead down here warm their hands at something. Dead men do not light fires."`,
         o: [{ n: 'We will look for a small, clever light.', to: null, fx: go }, { n: 'And if it is still curious about curtains?', to: 'c' }] },
@@ -273,8 +273,8 @@ export const TALES = {
     late: { a: 'Magister Quill has got to the end of his joke.', b: '{own} told Magister Quill a better ending.' },
     after: { a: `{own} tells the joke at the inn, on the first warm evening of the year. Nobody laughs. {own} waits, with great confidence. At a quarter past three in the morning, all over Vessen, people sit up in bed.`,
       b: `{own} gives lessons at the inn now, on Tuesdays. The pupils learn one spell and one joke in every lesson. It is the jokes that they practise at home, and it is the jokes that people complain about.` },
-    tell: { back: ['"A bishop, a ferryman and a goose," says {own}. "You did ask."'], nodes: {
-      a: { t: `"I said that I know one good joke," says {own}. "That is not quite true. I know the first half of one. My teacher, Magister Quill, never made a joke in his life. And then, on his last evening, he sat up in bed, and said, 'A bishop, a ferryman and a goose come to a river.'"`,
+    tell: { back: ['"A bishop, a ferryman and a goose," says {own}. "You will want to know."'], nodes: {
+      a: { t: `"I know a great many spells, and the first half of one joke," says {own}. "My teacher, Magister Quill, never made a joke in his life. And then, on his last evening, he sat up in bed, and said, 'A bishop, a ferryman and a goose come to a river.'"`,
         o: [{ n: 'And then?', to: 'b' }, LATER] },
       b: { t: `"And then he told it, very well, for ten minutes. The bishop had just got into the boat. He held up one finger, like that, and he died." {own} is still holding up the finger. "He left his books to the abbey, and he is buried beside them. I have tried four hundred endings. None of them has the goose in it."`,
         o: [{ n: 'We have to know this as well.', to: null, fx: go }, { n: 'We will find out about the goose.', to: null, fx: go }] } } },
@@ -288,7 +288,7 @@ export const TALES = {
     last: { nodes: { a: { t: [
       { if: { end: 'a' }, t: `"'I thought that he was with you,'" says {own}, and has to stop walking for a moment. "It is not even clever. He taught me for nine years, and I was afraid of him for eight of them. He just wanted to make me laugh before he went. I could have laughed at the bishop."` },
       { t: `"He never once said that my work was good," says {own}. "He used to write 'adequate' at the bottom, in red." {own} unrolls a sheet of paper with a joke on it. At the bottom, in fresh red ink, in a hand that is not very steady, it says, "Good."` }],
-      o: [{ n: 'Tell us the one with the goose again.', to: null, fx: done }] } } } },
+      o: [{ n: 'Tell us the one with the goose again.', to: null, if: { end: 'a' }, fx: done }, { n: 'Read us the one with the two bishops.', to: null, if: { end: 'b' }, fx: done }] } } } },
 };
 
 const PARTS = ['tell', 'place', 'last'];

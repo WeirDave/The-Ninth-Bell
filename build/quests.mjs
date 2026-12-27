@@ -10,7 +10,7 @@ import { TALK, EVENTS, BOSS, AREAS, optionsOf, check } from '../pixel/story.js';
 const AFTER = {
   corvane: ['prior'], founder: ['corvane'], paid1: ['prior'], paid2: ['corvane'], ringback: ['tam'], called: ['edda'], written: ['name'], knew: ['corvane'], met: ['founder'],
   mrspell: ['list'], childtold: ['corvane', 'mrspell'], lanterns: ['lantern'], pellno: ['lantern'], jemtold: ['jem'], tobintold: ['tobin'], toldsoldiers: ['soldiers'], isaudetold: ['isaude'],
-  clapperstold: ['clappers'], bedstold: ['beds'], resttold: ['corvane'],
+  clapperstold: ['clappers'], bedstold: ['beds'], resttold: ['corvane'], kind: ['odile'], stillkind: ['founder', 'kind'],
 };
 const DEEP = { prior: 2, corvane: 4, founder: 6, tobin: 5, isaude: 3, clappers: 3, beds: 2, list: 3 };
 const PARTY = ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'].map(cls => ({ id: cls, name: `The ${cls}`, cls, race: 'human', hp: 20 }));
@@ -22,7 +22,7 @@ export function conversations() {
 }
 /** Every text that one part of a conversation can show, each with every list of answers that can stand under it: [{ text, reminder, ways: [{ when, options }] }]. */
 export function shown(node) {
-  const texts = typeof node.t === 'string' ? [{ t: node.t }] : node.t, asked = [...texts, ...node.o].flatMap(q => [q.if?.flag, q.if?.not, q.need?.flag]).filter(Boolean), flags = [...new Set(asked)];
+  const texts = typeof node.t === 'string' ? [{ t: node.t }] : node.t, asked = [...texts, ...node.o].flatMap(q => [q.if?.flag, q.if?.not, q.need?.flag]).flat().filter(Boolean), flags = [...new Set(asked)];
   const out = texts.map(q => ({ text: q.t, reminder: q.b, ways: new Map() })), depths = [0, 1, 2, 3, 4, 5, 6];
   const needs = (F, f) => (AFTER[f] || []).every(q => F.has(q) && needs(F, q));
   for (let bits = 0; bits < 2 ** flags.length; bits++) {

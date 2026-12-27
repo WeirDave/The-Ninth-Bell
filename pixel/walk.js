@@ -11,8 +11,10 @@ import { NOTES } from './story.js';
 import { BEHIND, DEPTH, BODY, TIMES, endOf, facesOf, heapOf, liftAt, stateAt } from './chest.js';
 import { emblem } from './icons.js';
 import { airOn, drawMist, mist } from './mist.js';
+import { motion } from './motion.js';
 import { OMENS } from './omens.js';
 import { lives, townsman } from './townsfolk.js';
+import { COATS, SHAPES, nobody, seen as vermin, stir } from './vermin.js';
 
 export const VW = W, VH = 227;
 const FOC = 300, NEAR = .04, FAR = 24, EYE = .62, STEP = .24, RADIUS = .22, HALLTOP = 1.25, ROOMTOP = 2.1, DOORTOP = 1.05;
@@ -77,7 +79,7 @@ export function dress(level) {
     }
     for (const d of R.doors) {
       if (D.doorAt[id(d.x, d.y)] >= 0) continue;
-      hang(d.x, d.y, { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }[d.side], { room: r, boss: R.kind === 'boss' });
+      hang(d.x, d.y, { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }[d.side], { room: r, boss: R.kind === 'boss' || !!R.end });
     }
     furnish(D, R, r);
   });
@@ -114,9 +116,13 @@ function furnish(D, R, r) {
       for (const s of [-1, 1]) box(D, x + s * .36 - .05, y - .06, x + s * .36 + .05, y + .06, z + .12, z + .98, 'iron', 'iron');
       box(D, x - .46, y - .08, x + .46, y + .08, z + .98, z + 1.08, 'iron', 'iron'); D.boards.push({ k: 'bell', x, y, z: z + .4, room: r, i: Y * D.w + X });
       lamp = { x, y, R: 9, kind: 'bell', room: r, ph: 0 }; shape(D, X, Y, { x, y, r: .42 });
+    } else if (p === 'candle' || p === 'glass') {
+      // A fight does not change the room in the halls, so whether they burn is told by whether the room has been won.
+      box(D, x - .3, y - .3, x + .3, y + .3, z, z + .1, 'slab'); D.boards.push({ k: p, x, y, z: z + .1, room: r, i: Y * D.w + X });
+      D.lamps.push({ x, y, R: 5, kind: p, room: r, ph: X + Y }); shape(D, X, Y, { x, y, r: .32 });
     } else if (p.startsWith('bed')) {
-      // Small beds, one or two to a square, with the head to the north or to the south.
-      const s = p.endsWith('n') ? -1 : 1, two = p.startsWith('beds'), from = t => y + s * t, wide = (X0, X1, a, b, z0, z1, tex, top) => box(D, X0, Math.min(from(a), from(b)), X1, Math.max(from(a), from(b)), z + z0, z + z1, tex, top);
+      // Small beds, one or two to a square, with the head to the north or to the south: 'bedn' and 'beds' are one, 'bedsn' and 'bedss' are two.
+      const s = p.endsWith('n') ? -1 : 1, two = p.length > 4, from = t => y + s * t, wide = (X0, X1, a, b, z0, z1, tex, top) => box(D, X0, Math.min(from(a), from(b)), X1, Math.max(from(a), from(b)), z + z0, z + z1, tex, top);
       for (const m of two ? [-.24, .24] : [0]) {
         const c = x + m, n = D.kids.length, wool = 'wool' + (n * 3 + (n >> 2)) % 4;
         wide(c - .2, c + .2, -.44, .4, .04, .17, 'board', 'board'); wide(c - .2, c + .2, .4, .45, 0, .54, 'board', 'board'); wide(c - .2, c + .2, -.47, -.43, 0, .2, 'board', 'board');
@@ -288,7 +294,7 @@ export function enterWalk(level, pos, o = {}) {
   // Whole numbers mean a square, and people stand in the middle of squares.
   if (Number.isInteger(me.x) && Number.isInteger(me.y)) { me.x += .5; me.y += .5; }
   me.z = groundAt(D, me.x, me.y); inRoom = D.roomAt[cellOf(D, me.x, me.y)] ?? -1; field = null; lastLook = -1; near = null;
-  lairsOf = o.lairs || standing; lairs = new Map();
+  lairsOf = o.lairs || standing; lairs = new Map(); nobody();
   for (const s of D.spots) { const q = Math.hypot(s.x - me.x, s.y - me.y); touching[s.t.id] = s.wire ? reached(s, q) : q < 1; } walkStop(); level.seen ||= {}; look();
 }
 /** Lets go of every key, as when another screen covers this one. */
@@ -432,7 +438,7 @@ export function updateWalk(dt, hooks = {}) {
   if (path) { stuck = gone < s * .4 && f ? stuck + s : 0; if (stuck > .7) path = null; }
   me.x = x; me.y = y; me.z += (groundAt(D, x, y) - me.z) * (1 - Math.exp(-s * 12));
   if (me.up > 0 || me.vu > 0) { me.vu -= FALL * s; me.up += me.vu * s; if (me.up <= 0) { me.up = me.vu = 0; foot = 0; hooks.step?.(); } } else { me.bob += gone; foot += gone; }
-  me.sway = (me.sway || 0) + ((gone > s * .5 ? 1 : 0) - (me.sway || 0)) * (1 - Math.exp(-s * 8));
+  me.sway = (me.sway || 0) + ((gone > s * .5 && motion.on ? 1 : 0) - (me.sway || 0)) * (1 - Math.exp(-s * 8));
   if (foot > .78) { foot = 0; hooks.step?.(); }
   let stop = null;
   for (const d of D.doors) {
@@ -953,6 +959,12 @@ const STICK = flat(['MMMM', 'llLL', '.lL.', '.lL.', '.lL.', '.MM.', '..MM'], PAL
   // A child in bed, with three colours of hair: awake, and asleep.
   CHILD = [['uwxuuwxu', 'uwwuuwwu'], ['uuuuuuuu', 'ueeuueeu']].map(E => ['54403a', '7a5a34', '2e2830'].map(h => flat(['..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'huuuuuuh', ...E, 'uuuuuuuu', '.uuUUuu.', '..uuuu..'], { h, u: 'b4c0a4', U: '7c8870', e: '5a644e', w: 'fbfae8', x: '1a1420' }))),
   GAZE = flat(['e....e', 'e....e'], { e: 'ff5030' }, 'e'), foes = {};
+const tiny = {};
+/** A picture of the small animal of this area. */
+function smallOf({ k, n, flip }) {
+  const area = COATS[D.level.area] ? D.level.area : 'undercroft', { map, glow } = COATS[area];
+  return tiny[[area, k, n, flip]] ||= flat(SHAPES[k][n].map(r => flip ? [...r].reverse().join('') : r), map, glow);
+}
 /** An enemy, or a bell on its beam, as points. Eyes that glow are the only thing in an enemy that shines, so they are seen before the rest. */
 const SHINES = [0x3c6aff, 0xffe88a, 0xff80c0];
 function foeOf(kind, flip) {
@@ -1005,6 +1017,7 @@ function colourOf(L) {
   const M = D.mood, f = flick(L.ph), k = (c, m) => [c[0] * m, c[1] * m, c[2] * m];
   switch (L.kind) {
     case 'torch': return k(M.lamp, f * .95); case 'bell': return D.level.rooms[L.room].cleared ? null : k(VIOLET, 1.1 * throb());
+    case 'candle': return D.level.rooms[L.room].cleared ? k(M.lamp, f * .8) : null; case 'glass': return D.level.rooms[L.room].cleared ? null : k([.7, .56, .3], .8);
     case 'door': {
       const d = D.doors[L.door], b = d.room >= 0 && hasBell(D.level.rooms[d.room]) ? .45 * throb() : 0;
       return d.open || b ? [M.lamp[0] * d.open * .36 + VIOLET[0] * b, M.lamp[1] * d.open * .36 + VIOLET[1] * b,
@@ -1286,6 +1299,7 @@ function speck(x, y, z, c, size = 1, thin = 1) {
 // ---------- small life: dust, drops from the ceiling, sparks, and eyes that are gone when somebody comes nearer
 const dust = [], drops = []; let eyes = null, nextEyes = 5, nextDrop = 2;
 function haunt(s, hooks) {
+  stir(s, D.level, me);
   if (dust.length < 70) dust.push({ x: 0, y: 0, z: 0, t: 0 });
   for (const p of dust) {
     p.t -= s;
@@ -1344,6 +1358,7 @@ function people() {
     board(FIRES[k], t.x, t.y, .68, .026, { bias: .06 });
   }
   for (const b of D.boards) if (seen(b.i)) {
+    if (b.k !== 'bell') { const won = D.level.rooms[b.room].cleared; board(foeOf(b.k === 'candle' ? won ? 'lit' : 'candle' : won ? 'spent' : 'sandy', false), b.x, b.y, b.z - .02, .036, { bias: .2, bright: 1.2, least: .4 }); continue; }
     const dead = D.level.rooms[b.room].cleared, sway = dead ? 0 : Math.sin(now / 620) * .025;
     board(foeOf(dead ? 'dullbell' : 'chime', false), b.x - sa * sway, b.y + ca * sway, b.z - .02, .046, { bias: .2, bright: 1.2 });
   }
@@ -1371,6 +1386,8 @@ function people() {
     R.pack.forEach((kind, i) => { const p = L[i]; if (!p) return; const x = R.x + p[0] + .5, y = R.y + p[1] + .5, c = cellOf(D, x, y);
       if (!seen(c)) return; const P = foeOf(kind, hash(i, n, 3) < .5); board(P, x, y, D.floor[c] - .03, .033, { bias: .3, bright: 1.25, least: .42 }); });
   });
+  const v = vermin(me.a), at = v && cellOf(D, v.x, v.y);
+  if (v && seen(at)) board(smallOf(v), v.x, v.y, D.floor[at] - .01, .019, { bias: .05, bright: D.level.area === 'undercroft' ? .85 : 1.15, least: .16, fade: v.fade });
   if (eyes && (eyes.t % 1.7) > .14) board(GAZE, eyes.x, eyes.y, .52, .022);
 }
 function air() {

@@ -1,4 +1,5 @@
 // The four kinds of trap as pictures: what can be seen of each before it goes off, the moment it does, and what is left afterwards.
+import { motion } from './motion.js';
 import { rect, dot, big } from './draw.js';
 
 /** The moment, in milliseconds: when it comes, when it hits, when the words follow, and when everything lies still. */
@@ -52,7 +53,7 @@ export function front(kind, t, x, y, w, h) {
 const THROWN = { darts: 26, blade: -62, stones: -66, hooks: -68 };
 export const thrown = (kind, t) => { const k = part(t, HITS, HITS + 280); return [THROWN[kind] * ease(k), -Math.sin(k * Math.PI) * 9]; };
 /** How far the picture shakes. */
-export const quake = (kind, t) => { const k = t - HITS; return k < 0 || k > 500 ? [0, 0] : [Math.sin(k / 13) * (kind === 'stones' ? 5 : 3) * (1 - k / 500), Math.cos(k / 17) * 2 * (1 - k / 500)].map(Math.round); };
+export const quake = (kind, t) => { const k = t - HITS; return k < 0 || k > 500 || !motion.on ? [0, 0] : [Math.sin(k / 13) * (kind === 'stones' ? 5 : 3) * (1 - k / 500), Math.cos(k / 17) * 2 * (1 - k / 500)].map(Math.round); };
 /** The red of the blow over the hall, and the hit points that were lost over whoever lost them. */
 export function blow(t, n, X, Y, x, y, w, h) {
   const k = part(t, HITS, HITS + 320); if (k > 0 && k < 1) rect(x, y, w, h, '#e02c2c', .38 * (1 - k));

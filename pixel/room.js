@@ -196,7 +196,8 @@ export function paintRoom(fight, props, surf) {
   const ways = (F.ways || [F.door]).map(([x, y]) => x <= 0 ? ['l', y * 32 - 2] : y <= 0 ? ['r', x * 32 - 2] : null).filter(Boolean), busy = (s, u) => ways.some(q => q[0] === s && abs(u - q[1] - 16) < 44), spots = [];
   for (const s of ['l', 'r']) for (let u = 36; u < (s === 'l' ? GH : GW) * 32 - 16; u += 54) if (!busy(s, u)) spots.push([s, u, R()]); const torches = spots.filter((p, i) => i % 2 === 0), decor = spots.filter((p, i) => i % 2);
   lamps = [[W / 2, 215, 95, .4, .32, .34]]; for (const [s, u] of torches) { const [x, y] = wp(s, u, 40); lamps.push([x / 2 + (s === 'r' ? -6 : 6), y / 2 + 26, 78, ...L.torch]); }
-  for (const k in surf) if (surf[k].k === 'fire') { const [x, y] = spot(...k.split(',').map(Number)); lamps.push([x, y, 34, .55, .26, .08]); } { const [x, y] = spot(F.bell.x, F.bell.y, 16); lamps.push([x, y, 34, .4, .15, .7]); }
+  for (const k in surf) if (surf[k].k === 'fire') { const [x, y] = spot(...k.split(',').map(Number)); lamps.push([x, y, 34, .55, .26, .08]); } { const [x, y] = spot(F.bell.x, F.bell.y, 16); if (props[[F.bell.x, F.bell.y]] !== 'candle' && props[[F.bell.x, F.bell.y]] !== 'lit') lamps.push([x, y, 34, .4, .15, .7]); }
+  for (const k in props) if (props[k] === 'lit') { const [x, y] = spot(...k.split(',').map(Number), 16); lamps.push([x, y, 58, .7, .46, .16]); }
   masonry(B, 'l', GH, R); masonry(B, 'r', GW, R); for (const [s, u] of ways) arch(B, s, u, 36, 70, 0, true);
   decor.forEach(([s, u, r]) => {
     if (r < .4) { arch(B, s, u - 11, 24, 54, 24, false); const [x, y] = wp(s, u + 1, 24); if (r < .27) B.stamp(head(), x - 11, y - 21); else candles(B, s, u + 1, 24); } else if (r < .75) banner(B, s, u); else if (F.where === 'foundry') wheel(B, s, u); else chains(B, s, u);
@@ -206,4 +207,4 @@ export function paintRoom(fight, props, surf) {
   const P = []; for (const k in props) { const [x, y] = k.split(',').map(Number), p = prop(props[k], x, y); if (p) { P.push({ ...p, x, y, k: props[k] }); shade(B, props[k], x, y); } }
   return { floor: B.done(), props: P, torches: torches.map(([s, u]) => wp(s, u, 36).map(v => v / 2)), surf, seen: survey(F.h, W, H), veils: {}, key: roomKey(props, surf) };
 }
-export const roomKey = (p, s) => Object.keys(p).join('|') + '/' + Object.entries(s).map(([k, v]) => k + v.k).join('|');
+export const roomKey = (p, s) => Object.keys(p).map(k => p[k] === 'lit' ? k + '*' : k).join('|') + '/' + Object.entries(s).map(([k, v]) => k + v.k).join('|');

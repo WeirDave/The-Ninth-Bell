@@ -23,6 +23,8 @@ export const SKILLS = {
   },
   talk: {
     n: '{who} talks to them', check: 'cha', p: 40, d: 'If they listen: no fight, and no gold. If not: a harder fight.',
+    // Once the abbot has said whom the dead are looking for, there is something to tell them. This says nothing about who is inside.
+    told: 60, news: 'News of the girl may stop the dead: no fight, no gold. Or a harder fight.',
     no: r => r.kind !== 'crypt' ? 'They will not leave their post' : r.pack.filter(k => DUMB.includes(k)).length * 2 >= r.pack.length ? 'They do not understand words' : '',
     vain: '{who} talks to the closed door for a while. The door is a good listener. Nobody else is.',
     ok: '{who} asks them what they want. Nobody has ever asked. They have no words for it, but they put down what they are holding, stand aside, and let the party through.',
@@ -33,7 +35,7 @@ export const SKILLS = {
     lost: 'It failed. The enemies are now stronger in this fight.',
   },
   door: {
-    n: '{who} breaks the door in', cls: 'fighter', check: 'str', p: 60, d: 'Four enemies fall, and the party moves first. If it fails, the enemies do.',
+    n: '{who} breaks the door in', cls: 'fighter', check: 'str', p: 60, d: 'Knocks four down, and the party moves first. If it fails, the enemies do.',
     ok: 'The door goes in, and takes everybody behind it along. The closest enemies are on the floor when the fight begins.',
     bad: 'It is a very good door. {who} gets it open in the end, but by then everybody inside is on their feet.',
     won: 'It worked. The enemies are surprised. The party moves first, and the four closest enemies start the fight knocked down.',

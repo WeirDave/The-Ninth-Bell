@@ -274,7 +274,7 @@ export function stats(m) {
 }
 
 /** What each level needs, at about 100 for an ordinary fight. */
-export const XP = [0, 200, 500, 900, 1400, 2000, 2700, 3500];
+export const XP = [0, 100, 500, 900, 1400, 2000, 2800, 4000];
 export const TOP_LEVEL = XP.length;
 /** What the quickest of these people adds to the die for who moves first. */
 export const quickest = party => Math.max(...party.map(m => mod(m.ab.dex)));
@@ -320,9 +320,9 @@ export function raceFor(cls, r) {
   const L = Object.keys(RACES).filter(k => RACES[k].classes.includes(cls));
   return L.includes('human') && r() < .45 ? 'human' : pick(r, L);
 }
-/** A whole character for somebody who does not want to choose. */
+/** A whole character for somebody who does not want to choose: one of the four basic classes, because everything else assumes that a player knows them. */
 export function anybody(r) {
-  const n = r(), cls = pick(r, n < .2 ? ['paladin', 'ranger'] : n < .45 ? PAIRS : CORE), race = raceFor(cls, r);
+  const cls = pick(r, CORE), race = raceFor(cls, r);
   return { cls, race, look: Math.floor(r() * LOOKS[cls].length), name: nameFor(race, r), ...rollFor(cls, race, r) };
 }
 
@@ -432,7 +432,7 @@ export function recruits(r, { party = [], depth = 0, n = 6 } = {}) {
   if (order.length < n) order.push(pick(r, PAIRS.filter(c => c !== lead?.cls)));
   while (order.length < n) order.push(r() < .4 ? pick(r, ['paladin', 'ranger']) : pick(r, CORE));
   // Counted in experience, so that somebody of two classes, who is a level or two behind on the same road, does not make it look shorter.
-  const level = party.length ? Math.round(party.reduce((s, m) => s + XP.filter(x => x <= m.xp).length, 0) / party.length) : Math.max(1, depth);
+  const level = party.length ? Math.round(party.reduce((s, m) => s + Math.max(m.level, XP.filter(x => x <= m.xp).length), 0) / party.length) : Math.max(1, depth);
   for (const cls of order.slice(0, n)) {
     const all = [...party, ...out], same = all.filter(m => m.cls === cls), race = raceFor(cls, r);
     const looks = LOOKS[cls].map((_, i) => i).filter(i => !same.some(m => m.look === i));

@@ -2,6 +2,7 @@
 // 26 by 26 half steps. The parts are painted again for every size that a picture is shown at, so a large one gets finer and not coarser.
 import { Model, FINE, ramp } from './model.js';
 import { blend } from './shade.js';
+import { LATE_ICONS } from './icons-late.js';
 
 const { cos, sin, round, floor, ceil, max } = Math, INK = '#0a070e';
 const M = ramp('dfe5ee', '6c7689', 'a9b2c2'), IRON = ramp('9aa4b6', '3c4456', '6a7488'), GO = ramp('ffd766', '8e5a1c', 'dca23a'), WO = ramp('b47c48', '5c3a28'), DW = ramp('865432', '3e271e'), LE = ramp('a8744a', '5a3626');
@@ -131,6 +132,7 @@ const ACTIONS = {
   bolt: p => zig(p),
   fireball: p => { p.poly([[0, 1], [12, 5], [21, 11], [12, 21], [5, 12]], FIRE[0], { line: false }).poly([[4, .6], [15, 7], [9, 17]], FIRE[1], { line: false }).poly([[1, 8], [10, 11], [8, 16]], FIRE[1], { line: false }); p.ell(16.4, 16.4, 8.8, 8.8, FIRE[0]).ell(16.8, 16.8, 7.2, 7.2, FIRE[1], { line: false }).ell(17.4, 17.4, 5.2, 5.2, FIRE[2], { line: false }).ell(18, 18, 2.8, 2.8, FIRE[3], { line: false }); },
   seal: p => { bell(p, 13, 13.6, 9.6); p.line([[14, 6], [11.6, 10], [14.6, 13], [12, 17], [14, 21]], .55, '#5a2a8c').ell(13, 13, 1.7, 1.7, VI); },
+  wick: p => { flame(p, 13, 13.4, 5, 12); p.box(9.4, 14.6, 7.2, 10.4, '#f6ead0').box(9.4, 14.6, 2.2, 10.4, '#ffffff', { line: false }).box(12.4, 12.6, 1.2, 2.4, DARK, { line: false }); },
   lay: p => { p.poly([[3, 14.4], [6, 12.6], [9, 15.4], [9, 6.6], [10, 5.8], [11.2, 6.6], [11.6, 5], [13, 4.4], [14.2, 5.4], [15, 5.2], [16.4, 6], [16.8, 7.6], [18.6, 7.6], [19.4, 9], [19.4, 16], [17, 20.4], [9, 20.4]], SK); for (const x of [11.4, 14.2, 16.8]) p.line([[x, 7], [x, 12.6]], .35, SK[1]); p.box(7.6, 20, 11.2, 5.6, BL).box(7.6, 20, 11.2, 1.6, GO); rays(p, 14, 10, 10.6, 13, 9, GOLD, .7, 3.3); },
   mark: p => { p.arc(13, 13, 9, 9, 0, TAU, 1.2, RE).arc(13, 13, 4.8, 4.8, 0, TAU, .8, RE); for (let i = 0; i < 4; i++) { const c = round(cos(i * TAU / 4)), s = round(sin(i * TAU / 4)); p.line([[13 + 12.4 * c, 13 + 12.4 * s], [13 + 6.4 * c, 13 + 6.4 * s]], 1, '#ff8a78', .5); } p.ell(13, 13, 1.6, 1.6, WH); },
 };
@@ -220,7 +222,7 @@ const MAP = {
   map_secret: p => { p.poly([[3.6, 25], [3.6, 10], [6.4, 4], [13, 1], [19.6, 4], [22.4, 10], [22.4, 25]], VI).poly([[6.4, 25], [6.4, 10.6], [8.6, 6], [13, 3.8], [17.4, 6], [19.6, 10.6], [19.6, 25]], WO); for (const x of [10.6, 15.2]) p.line([[x, 5.4], [x, 24.6]], .4, WO[1]); for (const y of [10.4, 20]) p.box(6.4, y, 13.2, 1.9, IRON); p.ell(17, 16, 1.2, 1.2, GO); },
 };
 /** Every picture by the name of its action, talent, weapon or thing. The value paints it. */
-export const ICON = { ...ACTIONS, ...CHOSEN, ...TREE, ...THINGS, ...MAP, ...WEAPONS };
+export const ICON = { ...LATE_ICONS, ...ACTIONS, ...CHOSEN, ...TREE, ...THINGS, ...MAP, ...WEAPONS };
 const made = {};
 /** The picture `k`, `size` times as large as on a button. With `line` there is an outline round it, and it is one step larger on every side. */
 export function emblem(k, line = false, size = 1) {

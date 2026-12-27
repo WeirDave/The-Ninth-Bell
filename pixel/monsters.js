@@ -91,6 +91,27 @@ const FOES = {
     f.poly([[x(-8), sh - 1], [x(8), sh - 1], [x(9), hip - 1], [x(-9), hip - 1]], C.dark, { folds: 1.4, b: .1 }); for (const s of [1, -1]) { arm(f, A, s, [x(s * 15.4), sh - 5], C.dark, { r: 3, b: .1 }); f.ell(x(s * 15.6), sh - 6, 2.8, 2.8, BONE); }
     skull(f, MID, y, OLD, { crack: 1 }); f.ell(MID, y - 6, 7.6, 7, C.dark, { clip: (X, Y) => Y < y - 5, b: .12 }); f.ell(MID, y - 5, 12, 2.4, C.dark, { b: .16 }); f.poly([[x(10), y - 7], [x(14), y - 4], [x(13), y + 8], [x(10), y + 5]], C.dark, { b: .1 }); return A;
   },
+  doorward(f, P) {
+    const A = stance('human', { leg: 17, body: 20, w: 1.42 }), C = colours(P), K = ramp('7c6650', '3c2e2a'), H = ramp('54484c', '2a2228'), { x, sh, hip, foot } = A, y = A.head - 1, h = [x(14), sh + 9];
+    cloak(f, A, H, { wide: 12, end: 2, rag: 2 }); arm(f, A, 1, [h[0] - 2, h[1]], K, { r: 4.6, b: -.12 });
+    gown(f, A, K, { wide: 11.6, folds: 2.6 }); trunk(f, A, K, { wide: 9, folds: 1.2 });
+    // An apron of leather, a rope belt, and a ring with every key of the abbey.
+    f.poly([[x(-5), sh + 5], [x(5), sh + 5], [x(6.4), foot - 8], [x(-6.4), foot - 8]], C.leather, { b: -.08 });
+    f.poly([[x(-8), hip - 4], [x(8), hip - 4], [x(8), hip - 1], [x(-8), hip - 1]], C.white, { folds: 5, b: -.1 });
+    f.ell(x(-3), hip + 4, 4.4, 4.4, GOLD); f.ell(x(-3), hip + 4, 2.4, 2.4, C.leather, { line: false, b: -.4 });
+    for (const [a, l] of [[-6, 8], [-3.4, 11], [-.8, 9]]) { f.cap(x(a), hip + 7, x(a), hip + 7 + l, 1, 1, IRON); f.box(x(a) + 1, hip + 5 + l, 3, 1, IRON[4]); f.box(x(a) + 1, hip + 7 + l, 2, 1, IRON[3]); }
+    hood(f, MID, y, H, { tip: 1, deep: .2 }); skull(f, MID + 1, y + 1, OLD, { crack: 0 });
+    f.poly([[MID - 9.4, y + 1], [MID - 9.8, y - 6], [MID - 5, y - 12], [MID + 2, y - 12.6], [MID + 8.6, y - 8], [MID + 9.6, y - 3], [MID + 5, y - 6], [MID - 3.6, y - 5.6], [MID - 6.4, y + 1]], H, { round: .85 });
+    collar(f, A, H, 9, 6, { folds: 1.5 });
+    // The bar of a door, as long as he is, with its iron bands.
+    f.poly([[h[0] - 4, sh - 25], [h[0] + 4, sh - 25], [h[0] + 4, foot - 1], [h[0] - 4, foot - 1]], WOOD, { round: .7 });
+    for (const [a, b] of [[-1, 9], [1, 21], [-2, 38]]) f.box(h[0] + a, sh - 25 + b, 1, 7, WOOD[1]);
+    for (const b of [sh - 21, sh - 5, foot - 9]) f.poly([[h[0] - 5, b], [h[0] + 5, b], [h[0] + 5, b + 4], [h[0] - 5, b + 4]], IRON, { b: .05 });
+    f.ell(h[0], h[1], 4.6, 3.8, OLD, { b: .06 }); for (const d of [-2, 0, 2]) f.box(h[0] + d, h[1] - 1, 1, 3, OLD[1]);
+    // The other hand is held up flat: nobody goes through here.
+    arm(f, A, -1, [x(-12.6), sh + 4], K, { r: 4.4 }); const X = x(-13), Y = sh - 1; f.ell(X, Y, 3.6, 3.6, OLD);
+    for (const [a, l] of [[-3, 6], [-1, 8], [1, 8], [3, 6]]) f.cap(X + a, Y - 2, X + a * 1.1, Y - 2 - l, 1.1, .9, OLD); f.cap(X + 3, Y + 1, X + 6, Y - 3, 1.1, .9, OLD); return A;
+  },
   mender(f, P) {
     const A = stance(), C = colours(P), { x, sh, hip } = A, y = A.head, L = ramp('d8d0c0', '80747c'); legs(f, A, C, { cloth: C.dark }); arm(f, A, 1, [x(14), sh + 6], L, { r: 3.2, b: -.1 }); trunk(f, A, L, { folds: 1.3 }); f.poly([[x(-7), hip - 6], [x(7), hip - 6], [x(10), hip + 11], [x(-10), hip + 11]], L, { folds: 2.4 }); for (const [a, b] of [[-3, 6], [4, 3], [1, 9]]) f.dots(x(a), hip + b, ['rr', '.r'], { r: C.red[3] });
     belt(f, A, C.leather, GOLD); f.cap(x(-9), sh, x(6), hip - 3, 1.5, 1.5, C.leather); for (const [a, b] of [[-5, 4], [-1, 8], [3, 12]]) bone(f, x(a) - 2, sh + b + 3, x(a) + 2, sh + b - 3, 1.1, BONE);

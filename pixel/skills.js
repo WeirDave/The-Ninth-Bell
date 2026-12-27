@@ -4,6 +4,13 @@ import { dice, learnt, moveOn, roomOf, packWorth, thin } from './saga.js';
 import { SKILLS, heard, triesOf, worked } from './approach.js';
 import { isA } from './classes.js';
 import { needFor, natural20 } from './market.js';
+import { check } from './story.js';
+import { areDead, tell } from './doorstep.js';
+
+/** Whether the party can tell the dead whom they are looking for. */
+const knows = S => check({ flag: 'corvane' }, S);
+/** The chance for an average score: a thief's ears are better, and so is the news about the girl for those who are looking for her. */
+const chance = (S, k, m) => { const Q = SKILLS[k]; return Q.keen && isA(m, 'thief') ? Q.keen : Q.told && knows(S) && areDead(roomOf(S)) ? Q.told : Q.p; };
 
 /** Whoever would do it: the best score among those who can and have not tried anything at this door. `spent` says that somebody could, but has had their turn. */
 function whoFor(S, k) {
@@ -14,7 +21,7 @@ function whoFor(S, k) {
 export function optionsAt(S) {
   // One person speaks for the party. With four attempts to talk, hardly any room would have to be fought for.
   const r = roomOf(S);
-  return Object.entries(SKILLS).map(([k, Q]) => { const w = whoFor(S, k); return w && { k, who: w.who, n: Q.n.replaceAll('{who}', w.who.name), d: Q.d, check: Q.check, why: worked(r, k) ? 'It worked' : (heard(r) && Q.no?.(r)) || (w.spent || triesOf(r).some(t => t.k === k && (k === 'talk' || t.vain)) ? triesOf(r).some(t => t.k === k) ? 'Tried already' : 'Had a turn' : '') }; }).filter(Boolean);
+  return Object.entries(SKILLS).map(([k, Q]) => { const w = whoFor(S, k); return w && { k, who: w.who, n: Q.n.replaceAll('{who}', w.who.name), d: Q.news && knows(S) ? Q.news : Q.d, check: Q.check, why: worked(r, k) ? 'It worked' : (heard(r) && Q.no?.(r)) || (w.spent || triesOf(r).some(t => t.k === k && (k === 'talk' || t.vain)) ? triesOf(r).some(t => t.k === k) ? 'Tried already' : 'Had a turn' : '') }; }).filter(Boolean);
 }
 /** Whether anybody can still try something here. */
 export const canTry = S => optionsAt(S).some(o => !o.why);
@@ -32,9 +39,9 @@ export function attempt(S, k) {
   const r = roomOf(S), Q = SKILLS[k], m = q.who, no = Q.no?.(r);
   // Nothing is rolled for what cannot work, or a 20 could fail. It still is this person's attempt.
   if (no) { r.tries = [...triesOf(r), { k, ok: false, who: m.id, vain: 1 }]; Object.assign(S.talk, { who: m.id, ok: false, gains: [], plain: `It failed. ${no}. Nothing else changes.`, said: Q.vain.replaceAll('{who}', m.name) }); return true; }
-  const roll = { n: 20 - Math.floor(dice(S) * 20), ...needFor(Q.keen && isA(m, 'thief') ? { ...Q, p: Q.keen } : Q, m) }, ok = roll.n >= roll.need, gains = [];
+  const roll = { n: 20 - Math.floor(dice(S) * 20), ...needFor({ ...Q, p: chance(S, k, m) }, m) }, ok = roll.n >= roll.need, gains = [];
   r.tries = [...triesOf(r), { k, ok, who: m.id }]; if (roll.n === 20) roll.bonus = natural20(S, m);
   if (k === 'talk' && ok) { const xp = packWorth(r) * 4; r.cleared = true; moveOn(S); S.tally.talked = (S.tally.talked || 0) + 1; gains.push(`+${xp} experience`, ...learnt(S, xp)); }
   if (k === 'listen' && ok) S.talk.plain = `It worked. Behind the door: ${heard(r)}.`;
-  Object.assign(S.talk, { who: m.id, roll, ok, gains, said: (ok && Q.living && r.pack.filter(q => q === 'sworn').length * 2 >= r.pack.length ? Q.living : Q[ok ? 'ok' : 'bad']).replaceAll('{who}', m.name), ...(r.cleared ? { free: 1 } : {}) }); return true;
+  Object.assign(S.talk, { who: m.id, roll, ok, gains, said: tell(S, r, k, ok, m.name, knows(S)), ...(r.cleared ? { free: 1 } : {}) }); return true;
 }

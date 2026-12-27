@@ -43,7 +43,7 @@ test('the answers follow what the party knows', () => {
   assert.doesNotMatch(can(pell.home, 'mrspell'), /child/); assert.match(can(pell.home, 'mrspell corvane'), /lost child/);
   assert.doesNotMatch(can(pell.home, 'mrspell corvane childtold'), /child/); assert.doesNotMatch(textOf(pell.home, state('mrspell corvane childtold')), /I wish I knew/);
   for (const [N, before] of [[bastien.bell, /Who would ring/], [anselm.saw, /strange thing/], [edda.dead, /What are they looking for/]]) { assert.match(can(N, ''), before); assert.doesNotMatch(can(N, 'corvane'), before); }
-  for (const N of [perpetua.how, perpetua.whose]) { assert.doesNotMatch(can(N, 'corvane'), /shoe/); assert.match(can(N, 'corvane shoe'), /shoe/); }
+  for (const [N, f] of [[perpetua.how, 'corvane'], [perpetua.whose, '']]) { assert.doesNotMatch(can(N, f), /shoe/); assert.match(can(N, f + ' shoe'), /shoe/); }
   assert.match(can(anselm.small, 'beds'), /We will tell him/); assert.doesNotMatch(can(anselm.small, 'beds corvane'), /tell him/);
   assert.match(can(ysolde.home, 'name'), /not far/); assert.doesNotMatch(can(ysolde.home, 'name knew'), /not far/);
   assert.match(can(BOSS.corvane.before.nodes.cost, 'beds'), /The children did come/); assert.match(textOf(EVENTS.search.nodes.b, state('corvane')), /looking for her/);

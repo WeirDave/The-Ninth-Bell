@@ -9,7 +9,7 @@ import { W, CR, DIM, GOLD, OR, GREEN, RED, rect, text, mid, right, wrap, panel, 
 import { SFX } from './sound.js';
 
 const by = (key, s) => touch ? s : `${key}   ${s}`;
-const top = (G, s, sub, c = DIM) => { mid(W / 2, 10, s, GOLD); if (sub) mid(W / 2, 22, sub, c); text(8, 6, 'Menu', inBox({ x: 4, y: 4, w: 40, h: 14 }) ? GOLD : '#7a6c80'); button(4, 2, 40, 16, () => G.menu()); };
+const top = (G, s, sub, c = DIM) => { mid(W / 2, 10, s, GOLD); if (sub) mid(W / 2, 22, sub, c); text(8, 6, 'Menu', inBox({ x: 4, y: 4, w: 40, h: 14 }) ? GOLD : '#b4a6ba'); button(4, 2, 40, 16, () => G.menu()); };
 /** Somebody of the party, twice their size, with their feet on the point. */
 const stands = (m, x, y) => { const F = figure(m); enlarged(F, Math.round(x - F.width), y - F.height * 2 + 2, 2); };
 /** The words of an outcome in a frame, and the way back to the halls. */
@@ -111,7 +111,7 @@ export function drawLock(G) {
   if (K.log.length) rect(290, 52 + (K.log.length - 1) * 11, 162, 11, '#ffffff', .08);
   K.log.forEach((q, j) => right(452, 54 + j * 11, q.guess.filter((v, i) => v === K.code[i]).length, CR));
   K.log.forEach((q, j) => q.guess.forEach((v, i) => { const X = 296 + i * 27, y = 54 + j * 11, f = q.felt[i]; text(X, y, v, f ? GREEN : f === false ? '#ff7a6a' : '#7a7084'); if (f) { rect(X + 9, y + 3, 1, 2, GREEN); rect(X + 10, y + 4, 1, 2, GREEN); rect(X + 11, y + 2, 1, 2, GREEN); rect(X + 12, y + 1, 1, 2, GREEN); } else if (f === false) for (let c = 0; c < 4; c++) { rect(X + 9 + c, y + 1 + c, 1, 1, '#ff7a6a'); rect(X + 12 - c, y + 1 + c, 1, 1, '#ff7a6a'); } else rect(X + 10, y + 3, 2, 2, '#7a7084'); }));
-  const note = T.note || (live ? D.again ? 'These numbers have been tried. Another number has to be turned first.' : K.log.length ? 'Green is right, red is wrong, and grey was not felt. "Right" counts how many numbers of a try are right.' : `${m.name} feels whether a number is right about ${Thief.chanceOf(m)} times in 100.` : K.left ? '' : 'It can still be broken open.');
+  const note = T.note || (live ? D.again ? 'These numbers have been tried. Another number has to be turned first.' : K.log.length ? 'Green is right, red is wrong, grey was not felt. "Right" says how many are right.' : `${m.name} feels whether a number is right about ${Thief.chanceOf(m)} times in 100.` : K.left ? '' : 'It can still be broken open.');
   wrap(note, 262).slice(0, 3).forEach((l, i) => text(16, 139 + i * 11, l, T.note ? '#ffc0b0' : DIM));
   if (m && K.trap && live) mid(W / 2, 164, 'There is a needle in this lock. It strikes if the lock jams or is broken.', '#ff9a7a');
   const sure = live && D.sure, cost = chest ? 'half of the gold and every potion inside' : `${Thief.bruise(S)} hit points`;

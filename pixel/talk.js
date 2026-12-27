@@ -14,7 +14,7 @@ import { OMENS } from './omens.js';
 import { taleIn, ownerOf, named } from './tales.js';
 import { drawRoll, drawResult, lasts, TUMBLE, KNOCKS } from './die.js';
 import { openTalk, answer, goOn, untold, maxOf, isDead } from './market.js';
-import { magesOf, wearyOf, shortOf, stockOf } from './saga.js';
+import { magesOf, wearyOf, shortOf, stockOf, pointsOf } from './saga.js';
 
 // ---------- small people
 
@@ -96,7 +96,7 @@ export function drawParty(G, o = {}) {
     const both = `${hp}/${max}`; text(x + 25, 235, out ? 'Dead' : tw(both) > 33 ? hp : both, c);
     rect(x + 25, 244, 24, 2, '#3a2a34'); rect(x + 25, 244, Math.round(24 * Math.max(0, hp) / max), 2, c);
     mid(x + w / 2, 249, short(m.name, w - 6), o.on === m.id || h ? CR : OR); mid(x + w / 2, 257, briefly(className(m), w - 6), DIM);
-    if (m.points > 0 || m.raise > 0) { rect(x + 53, 243, 1, 5, GOLD); rect(x + 51, 245, 5, 1, GOLD); }
+    if (pointsOf(m)) { rect(x + 53, 243, 1, 5, GOLD); rect(x + 51, 245, 5, 1, GOLD); }
     button(x, 232, w, 35, () => { SFX.tick(); (o.pick || (q => G.character(q.id)))(m); }, { member: m.id });
   }
   const over = !o.quiet && !ui.typed && S.party.find(m => m.id === ui.tip?.member);
@@ -105,12 +105,13 @@ export function drawParty(G, o = {}) {
     panel(x, 202, w, 26, '#a88654'); text(x + 7, 206, a, OR); text(x + 7, 216, b);
   }
   icon('gold', 262, 235); text(279, 238, S.gold); icon('potion', 262, 251); text(279, 254, S.potions);
-  const p = S.party.reduce((n, m) => n + (m.points || 0) + (m.raise || 0), 0);
+  const p = S.party.reduce((n, m) => n + pointsOf(m), 0);
   if (p && !o.button && Math.floor(ui.now / 350) % 2) rect(315, 231, 72, 25, GOLD);
   const B = o.button || { n: 'Talents', f: () => { SFX.tick(); G.party(true); } };
   wideButton(316, 232, 70, B.n, B.f);
   mid(351, 258, p ? `${p} point${p > 1 ? 's' : ''}` : 'No points', p ? GOLD : DIM);
-  const N = [S.next?.blessed && 'Bless next fight', S.next?.casts && 'Spells +1 next', S.next?.dread && 'A harder fight', S.stage !== 'fight' && shortOf(S).length && `Low on ${stockOf(shortOf(S)[0]).ammo}`, S.stage !== 'fight' && wearyOf(S).length && (magesOf(S).length ? 'Fewer spells' : 'Fewer prayers')].filter(Boolean).slice(-3);
+  // None of this is for later while a fight is on.
+  const N = S.stage === 'fight' ? [] : [S.next?.blessed && 'Bless is ready', S.next?.casts && 'Spells +1 each', S.next?.dread && 'A harder fight', shortOf(S).length && `Low on ${stockOf(shortOf(S)[0]).ammo}`, wearyOf(S).length && (magesOf(S).length ? 'Fewer spells' : 'Fewer prayers')].filter(Boolean).slice(-3);
   N.forEach((n, i) => text(393, 234 + i * 11, n, n[0] === 'A' ? '#ff9a7a' : '#ffe9a0'));
 }
 

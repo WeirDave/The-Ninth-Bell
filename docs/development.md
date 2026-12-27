@@ -74,20 +74,31 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 |---|---|
 | `rules.js` | A fight, the actions and the finds |
 | `foes.js` | The enemies, and who waits together |
+| `danger.js` | The setting "Enemies", and what it adds to them on each level |
+| `goals.js` | What has to be done in the rooms with enemies, and the words for it |
 | `weapons.js` | The ordinary and the rarer weapons, who can use them, and what each class does with them |
 | `talents.js` | The talent trees |
+| `mastery.js` | The masteries of level 8 |
+| `late.js` | The finds of the last two levels, and the bell bronze of the forge |
+| `feats.js` | What the masteries, the late finds and the bronze do in a fight. `rules.js` calls it |
+| `extra-rules.js` | The extra rules of a new game |
 | `magic.js` | The later spells, the cantrips and the prayers, with the pages they are chosen from |
 | `approach.js` | What can be tried at the door of a room, and what it does to the fight |
+| `doorstep.js` | How each result at a door is told, so that forty doors do not all tell it in the same words |
 | `party.js` | Races, classes, dice, levels and people for hire |
 | `classes.js` | Which two classes can go together |
 | `market.js` | What can be done in Vessen |
 | `dungeon.js` | Makes the levels and rooms |
+| `endrooms.js` | The named rooms at the end of levels 1, 3 and 5 |
 | `story.js` | Every conversation, event, note and ending |
 | `tales.js` | The stories of the people for hire |
 | `past.js` | What lasts between games |
 | `keep.js` | Saved games as files, for both versions |
 | `saga.js` | The saved game, and what each step does to it |
 | `thief.js` | Finding things, traps and locks, as steps of the saved game |
+| `undo.js` | Taking back a step |
+| `threat.js` | Where an enemy could walk and strike in its next turn |
+| `log.js` | The record of a fight, written from its events |
 | `skills.js` | The attempt at a door, as steps of the saved game |
 | `locks.js` | The numbers of a lock, and a thief's chances |
 | `traps.js` | The four kinds of trap |
@@ -98,12 +109,16 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | File | What it draws |
 |---|---|
 | `view.js` | The fight, with input and saving |
+| `help.js` | The help in the first fight, and "How to fight". A goal without a line in `GOALS` gets a general one. |
+| `whois.js` | The box about whoever is pointed at in a fight |
+| `pause.js` | The menu over the game, "Give up" and the record of the fight |
 | `ground.js` | Where the squares of a fight lie on the screen, and which can be seen |
 | `room.js` | The room of a fight |
 | `walk.js` | The halls in first person |
 | `mist.js` | Mist, smoke and water in the halls |
 | `chest.js` | The shape of a chest and how it opens |
 | `omens.js` | What stands for each event in the halls |
+| `vermin.js` | The small animal that runs from the torch in the halls |
 | `map.js` | The large map |
 | `journal.js` | The journal and what is written in it |
 | `town.js`, `talk.js` | The town, and conversations |
@@ -116,6 +131,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `found.js`, `sprung.js` | The screens for a find and for a lock, and the traps going off |
 | `screens.js` | The title, the settings and the older runs |
 | `shelf.js` | "Earlier games" |
+| `extras.js` | "Extra rules" |
 | `update.js` | The look for a newer version, and the screen that says how to update |
 | `backup.js` | "Backup" |
 
@@ -124,14 +140,18 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | File | What it does |
 |---|---|
 | `draw.js` | Tools shared by every screen |
+| `window.js` | An even picture in windows of any size, and the full screen |
 | `touch.js` | What fingers need |
+| `motion.js` | Whether the picture may shake and sway |
 | `sound.js`, `creak.js`, `music.js`, `band.js` | Sounds, doors, tunes, and the instruments that play them |
 | `art.js`, `art-people.js` | Colours |
 | `icons.js` | The pictures on buttons, on the large map and in lists |
+| `icons-late.js` | The pictures of the masteries, the late finds and the bronze |
 | `shade.js` | Lights the pictures that are kept as letters |
 | `model.js` | The tools that figures are painted with |
 | `figures.js`, `arms.js`, `worn.js` | The party, what they hold, and what finds look like on them |
 | `townsfolk.js`, `monsters.js` | The people of Vessen, and the enemies |
+| `stands.js` | The candles and the hourglass |
 | `faces.js` | The large faces in conversations |
 | `scenes.js` | The pictures of what the party comes across |
 | `die.js` | Every die |
@@ -168,6 +188,8 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 ## The web page
 
 `npm run site` puts the game at the address itself and the 3D version under `3d/`. In that copy the title screen has "3D version" in place of "Quit", because a web page cannot close its own tab.
+
+It also adds what only a web page needs: the lines in the head for a link that is shared, and a manifest for the home screen of a phone. `build/pictures.mjs` makes the pictures for both, without any package: `cover.png` from `docs/images/title.png`, without its buttons, and the two icons from the bell in that file. The bell in the tab, in `pixel/page.html`, has to be the same one, and a test compares them. The downloaded game stays one file.
 
 The `Release` workflow publishes the page at <https://weirdave.github.io/The-Ninth-Bell/> with every release.
 

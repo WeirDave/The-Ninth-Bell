@@ -30,7 +30,7 @@ const conditions = [...nodes.flatMap(({ N }) => typeof N.t === 'string' ? [] : N
   ...Object.values(ENDINGS).flatMap(e => [e.if, ...e.pages.flatMap(p => typeof p === 'string' ? [] : p.map(q => q.if))])].filter(Boolean);
 const effects = answers.flatMap(({ at, o }) => [o.fx, o.ok?.fx, o.bad?.fx].filter(Boolean).map(fx => ({ at, fx })));
 const given = new Set([...effects.map(e => e.fx.flag), ...Object.values(NOTES).map(n => n.fx?.flag), 'lantern'].filter(Boolean)); // 'lantern' is set in saga.js
-const asked = new Set(conditions.flatMap(c => [c.flag, c.not]).filter(Boolean));
+const asked = new Set(conditions.flatMap(c => [c.flag, c.not].flat()).filter(Boolean));
 const T_QUESTION = (at, o) => TALK[at.split('/')[0]] && o.n.endsWith('?');
 const who = cls => ({ id: cls, name: 'Ash', cls, race: 'human', hp: 20 });
 const state = (o = {}) => ({ party: CLASSES.slice(0, 4).map(who), gold: 100, potions: 2, depth: 0, deepest: 0, flags: {}, levels: {}, ...o });
@@ -42,7 +42,7 @@ const words = [
   ...Object.entries(talks).flatMap(([id, T]) => [...T.again || [], ...T.back || []].map(t => [id, t])),
   ...Object.entries(NOTES).flatMap(([k, v]) => [[k, v.n], [k, v.t]]),
   ...Object.entries(ENDINGS).flatMap(([k, e]) => e.pages.flatMap(texts).map(t => [k, t])), ...AFTER.map(a => ['after', a.t]),
-  ...['hire', 'hall'].flatMap(k => Object.values(LINES[k]).flatMap(T => Object.entries(T).flatMap(([q, L]) => L.map(t => [k + ' ' + q, t])))), ...LINES.low.map(t => ['low', t]),
+  ...['hire', 'hall'].flatMap(k => Object.values(LINES[k]).flatMap(T => Object.entries(T).flatMap(([q, L]) => L.map(t => [k + ' ' + q, t.t || t])))), ...LINES.low.map(t => ['low', t]),
 ];
 
 test('every conversation holds together: each part can be reached, each answer leads somewhere, and there is always a way out', () => {
@@ -134,7 +134,9 @@ test('at most four answers are ever shown, one of them can always be chosen, and
     const odds = r(), n = 1 + Math.floor(r() * 4), S = state({
       party: Array.from({ length: n }, () => who(CLASSES[Math.floor(r() * 6)])), gold: r() < .4 ? 0 : 60, potions: 0, deepest: Math.floor(r() * 7), flags: Object.fromEntries(flags.filter(() => r() < odds).map(f => [f, 1])),
     });
-    for (const { at, N } of nodes) {
+    for (const { at, T, N } of nodes) {
+      // Somebody's own story is told by its owner, and may have ended either way.
+      const [tale, part] = T.id.split(':'); S.talk = TALES[tale]?.[part] ? { id: T.id } : null; if (S.talk) S.party[0].tale = { id: tale, end: i % 2 ? 'a' : 'b' };
       const O = optionsOf(N, S), t = textOf(N, S); assert.ok(t && !/[{}]/.test(t), at);
       // An answer that has been given for good is not offered again, so a part that only it leads to may be left with nothing.
       if (!N.o.some(o => St.check(o.if, S))) continue;
@@ -217,7 +219,7 @@ test('whatever somebody in town says first, one of the answers belongs to it', (
     assert.deepEqual(o.filter(q => q.re).map(q => q.re).sort(), [...keys].sort(), id);
     // The last one is for strangers, and every question fits it.
     for (const q of t.slice(0, -1)) {
-      const flags = Object.fromEntries([q.if.flag].filter(Boolean).map(f => [f, 1])), S = state({ flags, deepest: q.if.depth || 0 });
+      const flags = Object.fromEntries([q.if.flag].flat().filter(Boolean).map(f => [f, 1])), S = state({ flags, deepest: q.if.depth || 0 });
       const O = optionsOf({ ...T.nodes[T.start], t: [q] }, S);
       assert.ok(q.re ? O[0].re === q.re && O.filter(a => a.re).length === 1 : O.some(a => a.o.if?.flag && a.o.if.flag === q.if.flag), `${id}: nothing answers "${q.t}"`);
     }
@@ -386,4 +388,56 @@ test('what the words of an event have told is not told again below them', () => 
   assert.ok(n > 60, n + ' results');
   assert.deepEqual(Market.untold(['Wren: -3 hit points', '+60 experience'], 'Wren loses 8 hit points.'), ['Wren: -3 hit points', '+60 experience'], 'a different sum is told');
   assert.deepEqual(Market.untold(['-30 gold', 'Every spell can be cast one more time in the next fight.'], 'Every spell can be cast one more time in the next fight.'), ['-30 gold'], 'and so is a price');
+});
+
+test('the line at the top never names the last choice, and nobody is sent to the rope before the hammer has stopped', () => {
+  for (let i = 0; i < 64; i++) for (const depth of [0, 1, 5, 6]) {
+    const flags = Object.fromEntries(['founder', 'corvane', 'prior', 'name', 'paid1', 'paid2'].filter((_, k) => i >> k & 1).map(f => [f, 1])), t = GOALS(state({ depth, deepest: 6, flags }));
+    assert.doesNotMatch(t, /Ysolde|by her name|only leave with/); if (flags.founder && depth === 6) assert.match(t, /for the party to decide/); if (!flags.founder) assert.doesNotMatch(t, /at the rope/);
+  }
+});
+
+test('Halvard can still be shown the name after the fight, once, and only by a party that knows it', () => {
+  const N = BOSS.founder.after.nodes, can = f => optionsOf(N.b, state({ flags: f })).map(o => o.to); assert.deepEqual(can({}), [null]); assert.deepEqual(can({ name: 1, knew: 1 }), [null]); assert.deepEqual(can({ name: 1 }), ['c', null]);
+  const S = state({ flags: { name: 1, corvane: 1 }, heard: {} }); Saga.speak(S, 'founder:after'); const at = () => optionsOf(N[S.talk.node], S); Market.answer(S, at()[0]); Market.answer(S, at()[0]); assert.ok(!S.flags.founder); Market.answer(S, at()[0]); assert.ok(S.flags.knew && S.flags.founder);
+  assert.match(textOf(TALK.ysolde.nodes.home, S), /crawled/); const last = f => endingPages(state({ flags: { end_home: 1, ...f } }))[3];
+  for (const f of [{}, { clappers: 1 }]) { assert.match(last(f), /a child laughs\.$/, 'nobody is with her who could laugh too'); assert.match(last({ ...f, knew: 1 }), /somebody much older laughs too/); }
+});
+
+test('the girl expects somebody because the hammer has stopped, and can be told that Tam was digging', () => {
+  assert.match(textOf(TALK.ysolde.nodes.a, state()), /hammer stopped/); const told = f => optionsOf(TALK.ysolde.nodes.why, state({ flags: f })).some(o => o.to === 'tam'); assert.ok(told({ ringback: 1 })); assert.ok(!told({ tam: 1 }));
+});
+
+test('nobody in the halls hears a hammer or a prayer after it has stopped', () => {
+  const m = { cls: 'fighter', race: 'human' }, all = (area, flags) => { const S = flags && state({ flags }), r = dice(5); return new Set(Array.from({ length: 300 }, () => St.remark(r, m, 'hall', area, S))); }, some = (L, re) => [...L].some(t => re.test(t));
+  for (const f of [undefined, {}, { corvane: 1 }]) { assert.ok(some(all('foundry', f), /That hammer never stops/)); assert.ok(!some(all('foundry', f), /without the hammer|going out/)); }
+  const L = all('foundry', { corvane: 1, founder: 1 }); assert.ok(!some(L, /never stops|miss a beat/)); assert.ok(some(L, /without the hammer/) && some(L, /going out/));
+  assert.ok(some(all('ossuary', {}), /Somebody is praying/)); const C = all('ossuary', { corvane: 1 }); assert.ok(!some(C, /Somebody is praying|for somebody\?/) && some(C, /Nobody is praying/));
+});
+
+test('whoever tells Odile to keep half is paid half, hears where it goes, and can say so again at the end', () => {
+  const O = TALK.odile.nodes, pays = (k, flags) => optionsOf(O[k], state({ flags })).map(o => o.ok.fx.gold), at = f => optionsOf(O.a, state({ flags: { odile: 1, paid1: 1, paid2: 1, ...f } })).some(o => o.to === 'still');
+  for (const more of [{}, { corvane: 1 }]) { assert.deepEqual(pays('key', { prior: 1, ...more }), [80]); assert.deepEqual(pays('key', { prior: 1, kind: 1, ...more }), [40]); }
+  for (const more of [{}, { name: 1 }]) { assert.deepEqual(pays('child', { corvane: 1, ...more }), [120]); assert.deepEqual(pays('child', { corvane: 1, kind: 1, ...more }), [60]); }
+  for (const o of optionsOf(O.child, state({ flags: { corvane: 1, kind: 1 } }))) assert.match(o.ok.say, /back into the chest/);
+  assert.ok(at({ kind: 1, founder: 1 })); assert.ok(!at({ founder: 1 }) && !at({ kind: 1 }) && !at({ kind: 1, founder: 1, stillkind: 1 }));
+});
+
+test('a condition can ask for several flags, and all of them count', () => {
+  const c = (q, ...f) => St.check(q, state({ flags: Object.fromEntries(f.map(k => [k, 1])) }));
+  assert.ok(c({ flag: ['tam', 'edda'] }, 'tam', 'edda') && !c({ flag: ['tam', 'edda'] }, 'tam')); assert.ok(c({ not: ['tam', 'edda'] }) && !c({ not: ['tam', 'edda'] }, 'edda'));
+});
+
+test('the prior has let the soldiers by, and still says what the abbot is looking for', () => { const t = textOf(BOSS.prior.before.nodes.key, state()); assert.match(t, /soldiers/); assert.match(t, /found the children/); assert.match(t, /cord/); });
+
+test('whose child she is comes from the abbot, and before that the clues only point to it', () => {
+  const P = TALK.perpetua.nodes, to = (k, f) => optionsOf(P[k], state({ flags: f })).map(o => o.to), early = { shoe: 1 }, late = { shoe: 1, corvane: 1 };
+  assert.ok(to('a', early).includes('letters') && !to('a', early).includes('shoe')); assert.ok(to('a', late).includes('shoe') && !to('a', late).includes('letters')); assert.ok(to('how', late).includes('shoe')); assert.ok(to('whose', early).includes('letters'));
+  // What can be heard and read before the abbot has fallen: the first four levels, and everybody in town.
+  const free = c => ![c?.flag].flat().some(f => ['corvane', 'founder', 'written', 'name', 'paid2', 'ringback'].includes(f)) && !(c?.depth > 4), told = [];
+  for (const [id, T] of Object.entries(TALK)) if (id !== 'ysolde') for (const seen = new Set(['a']), Q = ['a']; Q.length;) { const N = T.nodes[Q.pop()]; for (const q of typeof N.t === 'string' ? [{ t: N.t }] : N.t) if (free(q.if)) told.push(q.t); for (const o of N.o) if (free(o.if) && free(o.need) && o.to && !seen.has(o.to) && !(o.re && !N.t.some(q => q.re === o.re && free(q.if)))) { seen.add(o.to); Q.push(o.to); } }
+  for (const N of Object.values(NOTES)) if (N.area !== 'foundry') told.push(N.t); const all = told.join('\n'); assert.doesNotMatch(all, /Morrow|Halvard|Ysolde|cover up the crying/);
+  assert.match(all, /a bellfounder's/); assert.match(all, /bell foundry on that hill/); assert.match(all, /never talk about her near the bells/); assert.match(all, /Two short pulls and then a rest/);
+  // A game in which she has her name already goes on with it.
+  const old = state({ flags: { shoe: 1, name: 1, written: 1 } }); assert.match(textOf(P.a, old), /She has a name/); assert.ok(!optionsOf(P.a, old).some(o => o.to === 'letters'));
 });

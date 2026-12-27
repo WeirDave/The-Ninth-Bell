@@ -26,7 +26,10 @@ function drawQuestion(G) {
   const { S, R, book } = found, n = book.length; wash(); big(W / 2, 28, S || R ? 'Load this game?' : 'Load the earlier games?', '#ffd860', 2);
   if (S) { people(S.party, 112); mid(W / 2, 130, whereIs(S), DIM); } else if (R) mid(W / 2, 100, 'A run that was begun in version 2.0.0 or 2.1.0.', OR);
   if (n) mid(W / 2, 142, `The file also lists ${n} earlier game${n > 1 ? 's' : ''}.`, DIM);
-  const lost = S && G.S ? 'The saved game that is here now is lost.' : R && G.R ? 'The old run that is here now is lost.' : ''; mid(W / 2, 156, lost || 'Nothing that is saved here is lost.', lost ? BAD : CR);
+  // The same as when a new game begins: another game is kept, and one that is the same or over is not.
+  const stays = S && G.S && S.seed !== G.S.seed && G.S.stage !== 'done' && !(G.S.grim && G.S.stage === 'lost');
+  if (stays) mid(W / 2, 156, 'The saved game that is here now is kept. "Bring back the earlier game" leads back to it.');
+  const lost = S && G.S ? stays ? '' : 'The saved game that is here now is lost.' : R && G.R ? 'The old run that is here now is lost.' : ''; if (!stays) mid(W / 2, 156, lost || 'Nothing that is saved here is lost.', lost ? BAD : CR);
   wideButton(W / 2 - 114, 172, 110, 'Yes, load it', () => { const q = found; found = null; SFX.bell(); if (G.restore(q)) say(q.S && q.S.stage !== 'done' ? 'It is loaded. "Continue" on the title goes on with it.' : 'It is loaded.', GOLD); else say(G.trouble, BAD); });
   wideButton(W / 2 + 4, 172, 110, 'No', () => backup(false));
 }

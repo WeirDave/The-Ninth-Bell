@@ -2,6 +2,7 @@
 import { ABIL, SPELLBOOK, PRAYERBOOK, opensAt } from './rules.js';
 import * as Saga from './saga.js';
 import { TREE, TALENTS, named, cost, before } from './talents.js';
+import { MASTERY, MASTER_LEVEL, isMastery } from './mastery.js';
 import { ABILITIES, ABILITY_NAME, ABILITY_USE, CLASSES, RAISE_EVERY, RAISE_TO, TOP_LEVEL, xpFor, nextGain, effectOf } from './party.js';
 import { armed } from './weapons.js';
 import { isA, isPair, partsOf } from './classes.js';
@@ -18,7 +19,9 @@ const { min, max, floor, round, sin, cos, PI } = Math, WARN = '#ff9a7a', plural 
 const at = { id: null, tab: null, pick: null };
 /** Somebody who has not learned anything yet has only the first choices to look at. The rest of the tree has no use before that. */
 export const beginner = m => !m.talents.length;
-const busy = m => m.points > 0 && TREE[m.cls].flat().some(t => !Saga.why(m, t));
+const busy = Saga.mayLearn;
+/** What a point is good for that cannot be spent yet: at the sixth level only the last row is left, and it costs two. */
+const saved = m => !busy(m) && m.points === 1 && !TREE[m.cls][2].some(t => m.talents.includes(t)) ? 'One more opens the last row' : '';
 /** Opens the page at somebody who has something to choose, or at `id`. */
 export function openGrowth(S, id = null) { const m = Saga.member(S, id) || S.party.find(q => busy(q) || Saga.canRaise(q)) || S.party[0]; show(m); tree(true); }
 function show(m, tab = null) { at.id = m.id; at.tab = tab || (Saga.canRaise(m) && !busy(m) ? 'scores' : partsOf(m.cls)[0]); at.pick = null; }
@@ -27,12 +30,12 @@ function person(S) {
   let m = Saga.member(S, at.id); if (!m) { m = S.party.find(q => busy(q) || Saga.canRaise(q)) || S.party[0]; show(m); }
   if (at.tab !== 'scores' && !partsOf(m.cls).includes(at.tab)) show(m); return m;
 }
-/** Rows of a tree as they are shown: all three, or only the first for a beginner. */
-const rowsFor = m => beginner(m) ? [TREE[at.tab][0]] : TREE[at.tab];
+/** Rows of a tree as they are shown: all three with the masteries below them, or only the first for a beginner. */
+const rowsFor = m => beginner(m) ? [TREE[at.tab][0]] : MASTERY[m.cls] ? [...TREE[at.tab], MASTERY[m.cls]] : TREE[at.tab];
 /** What is chosen, or the first thing that could be. */
 function chosen(m) {
   const L = at.tab === 'scores' ? ABILITIES : rowsFor(m).flat(); if (L.includes(at.pick)) return at.pick;
-  return at.tab === 'scores' ? CLASSES[m.cls].prime.find(k => m.ab[k] < RAISE_TO) || L[0] : L.find(t => !Saga.why(m, t)) || L[0];
+  return at.tab === 'scores' ? [...CLASSES[m.cls].prime, ...L].find(k => m.ab[k] < RAISE_TO) || L[0] : L.find(t => !Saga.why(m, t)) || L[0];
 }
 /** What the button on the right does, as [words, what it does], or [why not]. */
 function deed(G, m, k) {
@@ -55,7 +58,7 @@ function badge(x, y, n) { const s = '+' + n, w = tw(s) + 6; if (floor(ui.now / 4
 /** The people of the party across the top. */
 function people(G, m0) {
   const S = G.S; S.party.forEach((m, i) => {
-    const x = 5 + i * 118, y = 16, on = m.id === m0.id, hot = inBox({ x, y, w: 116, h: 27 }), prev = xpFor(m.cls, m.level), next = xpFor(m.cls, m.level + 1), k = next ? min(1, (m.xp - prev) / (next - prev)) : 1, n = m.points + (m.raise || 0);
+    const x = 5 + i * 118, y = 16, on = m.id === m0.id, hot = inBox({ x, y, w: 116, h: 27 }), prev = xpFor(m.cls, m.level), next = xpFor(m.cls, m.level + 1), k = next ? max(0, min(1, (m.xp - prev) / (next - prev))) : 1, n = Saga.pointsOf(m);
     panel(x, y, 116, 27, on ? GOLD : hot ? '#a88654' : '#4a4058', on ? '#3a2438' : hot ? '#262034' : '#17121f'); headOf(m.id, x + 3, y + 5, palOf(m.id), 16, 0);
     text(x + 27, y + 5, short(m.name, n ? 62 : 84), on ? GOLD : CR); text(x + 27, y + 14, short(`${CLASSES[m.cls].name} ${m.level}`, 85), DIM); rect(x + 4, y + 23, 108, 2, '#0a080e'); rect(x + 4, y + 23, round(108 * k), 2, '#7a6ad0');
     if (n) badge(x + 112, y + 4, n); button(x, y, 116, 27, () => { if (!on) { show(m); SFX.tick(); } }, { who: m.id });
@@ -71,22 +74,24 @@ function tabs(m) {
   rect(5, 59, 469, 1, '#a88654'); const next = xpFor(m.cls, m.level + 1); right(473, 49, next ? `${next - m.xp} experience to level ${m.level + 1}` : 'The highest level', DIM);
 }
 
-const CARD = { w: 94, h: 45 }, ROW = [64, 121, 178], COL = { 2: [48, 164], 3: [8, 106, 204] };
+/** A tree with masteries has a fourth row, and its cards are lower. `step` is how far a line goes down before it turns. */
+const THREE = { w: 94, h: 45, row: [64, 121, 178], step: 6 }, FOUR = { w: 94, h: 35, row: [63, 103, 143, 185], step: 2 }, COL = { 2: [48, 164], 3: [8, 106, 204] };
 /** Lines from a talent to those that follow from it: down, across, and down again. */
-function wire([a, b], [c, d], col) { const x0 = a + CARD.w / 2, y0 = b + CARD.h, x1 = c + CARD.w / 2, y = y0 + 6; rect(x0, y0, 2, 6, col); rect(min(x0, x1), y, Math.abs(x1 - x0) + 2, 2, col); rect(x1, y + 1, 2, d - y - 1, col); }
+function wire(C, [a, b], [c, d], col) { const x0 = a + C.w / 2, y0 = b + C.h, x1 = c + C.w / 2, y = y0 + C.step; rect(x0, y0, 2, C.step, col); rect(min(x0, x1), y, Math.abs(x1 - x0) + 2, 2, col); rect(x1, y + 1, 2, d - y - 1, col); }
 function drawTalents(G, m, k) {
-  const T = TREE[at.tab], on = t => m.talents.includes(t), P = {}; T.forEach((r, j) => r.forEach((t, i) => { P[t] = [COL[r.length][i], ROW[j]]; }));
+  const T = rowsFor(m), CARD = T.length > 3 ? FOUR : THREE, ROW = CARD.row, low = CARD === FOUR, on = t => m.talents.includes(t), P = {}; T.forEach((r, j) => r.forEach((t, i) => { P[t] = [COL[r.length][i], ROW[j]]; }));
   // Learned ways are drawn last, so that a grey one never crosses them.
-  const L = T.flat().flatMap(t => before(t, m.cls).map(q => [q, t, on(q) && on(t) ? 2 : on(q) ? 1 : 0])).sort((a, b) => a[2] - b[2]); for (const [q, t, v] of L) wire(P[q], P[t], [ '#3a3248', '#8a74b0', GOLD][v]);
+  const L = T.flat().flatMap(t => before(t, m.cls).map(q => [q, t, on(q) && on(t) ? 2 : on(q) ? 1 : 0])).sort((a, b) => a[2] - b[2]); for (const [q, t, v] of L) wire(CARD, P[q], P[t], [ '#3a3248', '#8a74b0', GOLD][v]);
   for (const t of T.flat()) {
     const [x, y] = P[t], got = on(t), no = Saga.why(m, t), can = !no, c = cost(t, m.cls), hot = inBox({ x, y, w: CARD.w, h: CARD.h });
     if (can) rect(x - 2, y - 2, CARD.w + 4, CARD.h + 4, GOLD, .16 + .12 * sin(ui.now / 300)); if (t === k) rect(x - 1, y - 1, CARD.w + 2, CARD.h + 2, '#ffffff');
     panel(x, y, CARD.w, CARD.h, hot ? '#ffffff' : got ? GOLD : can ? '#c8a0ff' : '#3c3448', got ? '#4a2c18' : can ? '#2e2444' : '#16121e'); picture(t, x + 4, y + 4, got || can);
-    wrap(TALENTS[t].n, CARD.w - 36).slice(0, 2).forEach((l, i) => text(x + 33, y + 6 + i * 10, l, got ? GOLD : can ? CR : '#8a7e90')); rect(x + 4, y + 32, CARD.w - 8, 1, got ? '#7a5228' : '#2c263a');
-    text(x + 6, y + 35, got ? 'Learned' : no && T[2].includes(t) && T[2].some(on) ? 'Closed' : plural(c, 'point'), got ? GREEN : can ? GOLD : '#6c6078'); if (got && m.fresh.includes(t)) right(x + CARD.w - 6, y + 35, 'new', GREEN);
+    const [X, Y, gap] = low ? [x + 33, y + 24, 9] : [x + 6, y + 35, 10], far = isMastery(t) && m.level < MASTER_LEVEL, or = T.slice(2).find(r => r.includes(t));
+    wrap(TALENTS[t].n, CARD.w - 36).slice(0, 2).forEach((l, i) => text(x + 33, y + (low ? 4 : 6) + i * gap, l, got ? GOLD : can ? CR : '#8a7e90')); if (!low) rect(x + 4, y + 32, CARD.w - 8, 1, got ? '#7a5228' : '#2c263a');
+    text(X, Y, got ? low && m.fresh.includes(t) ? 'New' : 'Learned' : no && or?.some(on) ? 'Closed' : far ? `Level ${MASTER_LEVEL}` : plural(c, 'point'), got ? GREEN : can ? GOLD : '#6c6078'); if (got && !low && m.fresh.includes(t)) right(x + CARD.w - 6, Y, 'new', GREEN);
     button(x, y, CARD.w, CARD.h, press(G, m, t), { talent: { id: m.id, t } });
   }
-  mid(153, ROW[2] + 19, 'or', DIM);
+  for (const y of ROW.slice(2)) mid(153, y + (CARD.h >> 1) - 3, 'or', DIM); if (low) { rect(8, 180, 290, 1, '#4a4058'); text(3, 199, 'Mastery', m.level < MASTER_LEVEL ? '#6c6078' : OR); }
 }
 /** The picture of a talent, twice its size. One that improves an action has the picture of that action, with a green cross. */
 function picture(t, x, y, live = true) {
@@ -115,10 +120,10 @@ function detail(G, m, k) {
     put(Y + 111, wrap(`Everybody gets an ability point at levels ${RAISE_EVERY} and ${RAISE_EVERY * 2}.`, w - 18), DIM);
   } else {
     const T = TALENTS[k], no = Saga.why(m, k), c = cost(k, m.cls); put(Y + 9, [T.n], OR); put(Y + 20, [kindOf(k)], DIM); y = put(Y + 36, wrap(named(T.d, m.name), w - 18).slice(0, 6), CR);
-    if (m.talents.includes(k)) put(Y + 111, m.fresh.includes(k) ? wrap('It can be taken back until the next fight is won.', w - 18) : [''], DIM); else put(Y + 111, wrap(c > 1 ? `Costs ${c} points. Only one of the two in the last row can be learned.` : no ? `Costs ${plural(c, 'point')}.` : '', w - 18).slice(0, 2), DIM);
+    if (m.talents.includes(k)) put(Y + 111, m.fresh.includes(k) ? wrap('It can be taken back until the next fight is won.', w - 18) : [''], DIM); else put(Y + 111, wrap(c > 1 ? `Costs ${c} points. Only one of the two in the last row can be learned.` : isMastery(k) ? 'Costs 1 point. Only one of the two can be learned.' : no ? `Costs ${plural(c, 'point')}.` : '', w - 18).slice(0, 2), DIM);
   }
   const [s, f] = deed(G, m, k);
-  if (f) wideButton(X + 6, Y + 133, w - 12, keyed(s), f, true, 20); else wrap(s, w - 18).slice(0, 2).forEach((l, i, L) => mid(X + w / 2, Y + (L.length > 1 ? 134 : 139) + i * 10, l, s === 'Learned' ? GREEN : WARN));
+  if (f) wideButton(X + 6, Y + 133, w - 12, / back$/.test(s) ? s : keyed(s), f, true, 20); else wrap(s, w - 18).slice(0, 2).forEach((l, i, L) => mid(X + w / 2, Y + (L.length > 1 ? 134 : 139) + i * 10, l, s === 'Learned' ? GREEN : WARN));
 }
 /** The six scores, each with what it does now and what the next point would do. */
 function drawScores(G, m, k) {
@@ -138,15 +143,23 @@ function meant(m) { const { x, y } = ui.ptr || {}, tip = still && still[0] === x
   const t = at.tab === 'scores' ? tip?.score : tip?.talent?.t; return t && (at.tab === 'scores' || rowsFor(m).flat().includes(t)) ? t : chosen(m); }
 /** Everybody's talents and scores, one person at a time. */
 export function drawGrowth(G) {
-  const S = G.S, m = person(S), k = meant(m); wash(); text(8, 5, 'Menu', inBox({ x: 4, y: 1, w: 40, h: 14 }) ? GOLD : '#7a6c80'); button(4, 1, 40, 14, () => G.menu());
-  const p = m.points, r = m.raise || 0, L = [p && plural(p, 'talent point'), r && plural(r, 'ability point')].filter(Boolean); mid(W / 2, 5, L.length ? `${m.name} has ${L.join(' and ')} to spend` : 'Talents and ability scores', GOLD);
+  const S = G.S, m = person(S), k = meant(m); wash(); text(8, 5, 'Menu', inBox({ x: 4, y: 1, w: 40, h: 14 }) ? GOLD : '#b4a6ba'); button(4, 1, 40, 14, () => G.menu());
+  const p = busy(m) ? m.points : 0, r = Saga.canRaise(m) ? m.raise : 0, L = [p && plural(p, 'talent point'), r && plural(r, 'ability point')].filter(Boolean); mid(W / 2, 5, L.length ? `${m.name} has ${L.join(' and ')} to spend` : saved(m) ? `${m.name} has a talent point. ${saved(m)}.` : 'Talents and ability scores', GOLD);
   people(G, m); tabs(m); if (at.tab === 'scores') drawScores(G, m, k); else if (beginner(m)) drawFirst(G, m, k); else drawTalents(G, m, k); detail(G, m, k);
 }
-/** Arrows choose, Tab turns to the next person, and F or Enter presses the button. True if the key was used. */
+/** The key pressed a second time goes on to what can still be chosen, first here and then for the next person. Only the button takes something back. */
+function onward(S, m, k) {
+  if (at.tab === 'scores' && Saga.canRaise(m) && m.ab[k] < RAISE_TO) return false;
+  const i = S.party.indexOf(m), q = [...S.party.slice(i), ...S.party.slice(0, i)].find(Saga.pointsOf); if (q) { show(q); SFX.tick(); } else SFX.no(); return true;
+}
+/** Arrows choose, Tab turns to the next person, and F or Enter learns, and then goes on. True if the key was used. */
 export function growthKey(G, e) {
   const S = G.S, m = person(S), k = meant(m), step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (e.key === 'Tab') { const i = S.party.indexOf(m); show(S.party[(i + (e.shiftKey ? S.party.length - 1 : 1)) % S.party.length]); SFX.tick(); return true; }
-  if (uses(e)) { if (!e.repeat) { const [, f] = deed(G, m, k); at.pick = k; if (f) f(); else SFX.no(); } return true; }
+  if (uses(e)) {
+    if (e.repeat) return true; const scores = at.tab === 'scores', own = scores ? m.raised?.includes(k) : m.talents.includes(k); at.pick = k; if (own && onward(S, m, k)) return true;
+    const f = own ? () => G.act(q => Saga.raise(q, m.id, k)) && SFX.heal() : deed(G, m, k)[1]; if (f) f(); else if (!onward(S, m, k)) SFX.no(); return true;
+  }
   if (!step) return false; still = [ui.ptr?.x, ui.ptr?.y]; const R = at.tab === 'scores' ? ABILITIES.map(q => [q]) : rowsFor(m), j = R.findIndex(r => r.includes(k)), i = R[j].indexOf(k), row = R[max(0, min(R.length - 1, j + step[1]))];
   // Two talents stand between three, so going down from the last of a row must not lead past the end of the next.
   at.pick = row[max(0, min(row.length - 1, step[1] ? i : i + step[0]))]; SFX.tick(); return true;
@@ -165,13 +178,13 @@ export function brought(m, q) {
   // The new ones are chosen after the next rest, on the same page as the others.
   const open = ['sp', 'pr'].filter(q => isA(m, q === 'sp' ? 'mage' : 'cleric')).map(q => [q, (q === 'sp' ? SPELLBOOK : PRAYERBOOK).filter(k => opensAt(k) > from.level && opensAt(k) <= to.level)]).filter(q => q[1].length);
   if (open.length) { const K = open.flatMap(q => q[1]), all = `${K.map(k => ABIL[k].n).join(', ')}.`; L.push({ n: open.map(([q, l]) => plural(l.length, q === 'sp' ? 'new spell' : 'new prayer')).join(', '), d: tw(all) <= 270 ? all : 'To be chosen after a rest.' }); }
-  if (levels) L.push({ n: plural(levels, 'talent point'), d: 'Something new to learn.', get: 1 });
+  if (levels) L.push({ n: plural(levels, 'talent point'), d: saved(m) ? `${saved(m)}.` : MASTERY[m.cls] && to.level >= MASTER_LEVEL ? 'A mastery can be learned now.' : 'Something new to learn.', get: 1 });
   if (to.raise > from.raise) L.push({ n: plural(to.raise - from.raise, 'ability point'), d: 'Raises Strength, Charisma or any other score by 1.', get: 1 }); return L;
 }
 /** The next level that brings more than hit points and a talent point, and what: [level, words], or null. */
 export function ahead(m) {
   for (let l = m.level + 1; l <= TOP_LEVEL; l++) {
-    const a = Saga.full({ ...m, level: l - 1, rolls: m.rolls }), b = Saga.full({ ...m, level: l, rolls: m.rolls }), L = [b.thac0 < a.thac0 && 'better aim', b.sv > a.sv && 'better saves', l % RAISE_EVERY === 0 && 'a raised score',
+    const a = Saga.full({ ...m, level: l - 1, rolls: m.rolls }), b = Saga.full({ ...m, level: l, rolls: m.rolls }), L = [b.thac0 < a.thac0 && 'better aim', b.sv > a.sv && 'better saves', l % RAISE_EVERY === 0 && 'a raised score', l === MASTER_LEVEL && MASTERY[m.cls] && 'a mastery',
       isA(m, 'mage') && SPELLBOOK.some(k => opensAt(k) === l) && 'new spells', isA(m, 'cleric') && PRAYERBOOK.some(k => opensAt(k) === l) && 'new prayers'].filter(Boolean);
     if (L.length) return [l, L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L.at(-1)}` : L[0]];
   } return null;

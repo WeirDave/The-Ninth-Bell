@@ -50,7 +50,7 @@ test('every level has one lantern, which only a party that knows the secret can 
   S.flags.lanterns = 1; assert.ok(Saga.meet(S, t.id, true)); assert.ok(t.lit); assert.equal(S.stage, 'walk', 'it is lit first, and used after that'); assert.equal(Saga.litOn(S, 2), t); assert.equal(Saga.litOn(S, 1), null); assert.equal(Saga.litOn(S, 7), null);
   assert.ok(Saga.meet(S, t.id, true)); assert.equal(S.stage, 'lantern'); assert.ok(Saga.byLantern(S, false)); assert.equal(S.stage, 'walk'); assert.equal(S.depth, 2);
   Saga.meet(S, t.id, true); const T = Saga.load(JSON.stringify(S)); assert.equal(T.stage, 'lantern'); assert.ok(Saga.byLantern(T, true)); assert.equal(T.stage, 'town'); assert.equal(T.depth, 0);
-  Saga.descend(T, 2, 'lantern'); assert.ok(Math.hypot(T.pos.x - t.x - .5, T.pos.y - t.y - .5) <= 1.01, 'beside the lantern'); assert.equal(L.cells[Math.floor(T.pos.y)][Math.floor(T.pos.x)], '.');
+  Saga.descend(T, 2, 'lantern'); assert.ok(Math.abs(T.pos.x - t.x - .5) + Math.abs(T.pos.y - t.y - .5) <= 4.01, 'beside the lantern, or at the first corner with a view'); assert.equal(L.cells[Math.floor(T.pos.y)][Math.floor(T.pos.x)], '.');
   Saga.descend(T, 1, 'lantern'); assert.deepEqual(T.pos, { ...T.levels[1].start }, 'by the stairs where nothing is lit');
 });
 test('a game saved when there were campfires has lanterns in their place, and one on a level without a fire', () => {

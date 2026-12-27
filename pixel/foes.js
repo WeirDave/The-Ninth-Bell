@@ -13,7 +13,7 @@
 // a pack has fallen. Without it nothing frightens them: most of the dead have forgotten how), swarm (hits 5% x n more often for each other
 // enemy beside its target, two at most), pall (others beside it are hit 5% x n less often), knit (heals the worst hurt of the others within
 // 4 squares by n at the start of its turn, but no boss), thin (what is shot or thrown does half damage), fells (a hit may knock down),
-// haul (a hit pulls n squares towards it).
+// haul (a hit pulls n squares towards it), post (waits beside the chest that it guards).
 export const FOES = {
   // The Undercroft
   skel: { name: 'Skeleton', bones: 1, hp: 9, ac: 7, thac0: 17, mv: 4, sv: 30, dmg: [1, 6, 2], undead: 1, turn: 85 },
@@ -23,6 +23,7 @@ export const FOES = {
   sworn: { name: 'Bell-Sworn', hp: 14, ac: 6, thac0: 16, mv: 5, sv: 35, dmg: [1, 6, 2], nerve: 6 },
   rat: { name: 'Grave Rat', hp: 7, ac: 6, thac0: 17, mv: 7, sv: 25, dmg: [1, 4, 0], swarm: 2, nerve: 5 },
   pall: { name: 'Pallbearer', hp: 26, ac: 6, thac0: 16, mv: 4, sv: 40, dmg: [1, 8, 1], undead: 1, turn: 50, pall: 3 },
+  doorward: { name: 'Doorward', hp: 34, ac: 5, thac0: 15, mv: 3, sv: 45, dmg: [1, 8, 2], undead: 1, turn: 25, shove: 1, post: 1, nerve: 10 },
   // The Ossuary
   hound: { name: 'Grave Hound', hp: 12, ac: 6, thac0: 16, mv: 7, sv: 40, dmg: [1, 6, 1], undead: 1, turn: 65, leap: 1, nerve: 7 },
   chorister: { name: 'Pale Chorister', hp: 12, ac: 7, thac0: 18, mv: 4, sv: 45, dmg: [1, 4, 1], undead: 1, turn: 60, sing: 3, nerve: 6 },
@@ -58,6 +59,7 @@ export const FOES = {
 /** What each is worth when a pack is put together. A skeleton is 2. */
 export const COST = {
   skel: 2, archer: 2, sworn: 3, ghoul: 4, guard: 4, rat: 2, pall: 5,
+  doorward: 8,
   hound: 3, chorister: 3, frost: 4, tallow: 6, sexton: 4, wight: 7, heap: 8, mender: 4, shroud: 5,
   cinder: 4, stoker: 5, miner: 5, iron: 8, slag: 10, hammerman: 6, chainman: 6,
   prior: 18, corvane: 24, halvard: 30,
@@ -72,6 +74,7 @@ export const ABOUT = {
   sworn: 'Alive, so Sleep works on it, and Turn Undead does not.',
   rat: 'Bites harder to dodge the more of them stand round somebody. Alive, so Sleep works on it. Keep your back to a wall.',
   pall: 'Its great black cloth hides whoever stands beside it, and they are hit 15% less often. Fell it first, or push it away.',
+  doorward: 'It lets nobody pass, and every hit pushes back whoever it finds. It is slow: shoot it, or keep a wall behind you.',
   hound: 'It leaps over the front line at whoever is weakest. Leave it no free square beside them.',
   chorister: 'Hardly fights, but its song guides the blows of everyone within four squares. Silence it first.',
   frost: 'Its frost halves the next move of whoever it hits. Break its line of sight, or reach it quickly.',
@@ -88,9 +91,15 @@ export const ABOUT = {
   slag: 'Fireproof. When it breaks, two Cinders climb out of it. Break it from a distance.',
   hammerman: 'A blow from it can knock anybody down, and the next one finds them more easily. It is alive: Sleep works.',
   chainman: 'Its hook pulls whoever it hits two squares closer, out of the back row and through any fire. Fight it up close, or from far away.',
-  prior: 'Strikes twice a turn, and marks a piece of floor that bursts a turn later. Do not stand there.',
-  corvane: 'His frost slows, his bell calls the dead, and the line he marks on the floor bursts a turn later. Do not queue up.',
-  halvard: 'Two blows a turn, and each one pushes. The ring he marks bursts a turn later: stand close to him, or far away.',
+  prior: 'Strikes twice a turn, and marks a piece of floor that bursts a turn later. Do not stand there. At half strength he fights in another way.',
+  corvane: 'His frost slows, his bell calls the dead, and the line he marks bursts a turn later. Do not queue up. At half strength he fights in another way.',
+  halvard: 'Two blows a turn, and each one pushes. The ring he marks bursts a turn later: stand close to him, or far away. At half strength he fights in another way.',
+};
+/** What changes about a boss at half of his strength: `s` is said across the screen, `set` replaces his traits, and with `away` he vanishes to the far side of the room. */
+export const ROUSED = {
+  prior: { s: 'The Prior throws down his mace: he marks two places now', set: { swings: 1 } },
+  corvane: { s: 'The Abbot lets his handbell fall, and marks a cross now', set: { call: '' }, away: 1 },
+  halvard: { s: 'Halvard rings from within: now the ring, now the middle', set: {} },
 };
 
 export const areaOf = depth => depth < 3 ? 'undercroft' : depth < 5 ? 'ossuary' : 'foundry';

@@ -71,7 +71,8 @@ test('the place can be reached on every level, a room for it still has its guard
 test('without the one whose story it is, the place waits; when that person is gone for good, so is the place', () => {
   const { S, m } = told('fenn'); Saga.descend(S, 2); const t = thingOf(S, m); m.hp = 0; assert.ok(!isHere(S, 'fenn')); S.stage = 'walk'; Saga.meet(S, t.id); assert.equal(S.stage, 'walk'); assert.ok(!t.used); assert.match(S.says, new RegExp(m.name + ', who is not here')); assert.match(talesOf(S)[0].t, /is dead/);
   Saga.toTown(S); Market.settle(S); m.hp = 5; Market.dismiss(S, m.id); assert.match(talesOf(S)[0].t, /not with us/); assert.ok(thingOf(S, m));
-  Saga.descend(S, 1); Saga.toTown(S); Market.settle(S); assert.ok(S.recruits.includes(m), 'back at the inn'); assert.ok(thingOf(S, m)); Saga.descend(S, 1); Saga.toTown(S); Market.settle(S); assert.ok(!S.recruits.includes(m)); assert.ok(!thingOf(S, m)); assert.deepEqual(talesOf(S), []);
+  Saga.descend(S, 1); Saga.toTown(S); Market.settle(S); assert.ok(S.recruits.includes(m), 'back at the inn'); assert.ok(thingOf(S, m)); Saga.descend(S, 1); Saga.toTown(S); Market.settle(S); assert.ok(S.recruits.includes(m), 'and stays there'); assert.ok(thingOf(S, m));
+  assert.ok(Market.hire(S, m.id)); m.hp = 0; Market.dismiss(S, m.id); Saga.descend(S, 1); Saga.toTown(S); Market.settle(S); assert.ok(!S.recruits.includes(m)); assert.ok(!thingOf(S, m)); assert.deepEqual(talesOf(S), []);
 });
 
 test('a game from before there were stories gets them the next time that the party goes down, and one that is under way is kept', () => {

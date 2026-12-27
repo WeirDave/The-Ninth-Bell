@@ -51,7 +51,7 @@ test('whoever cannot get out turns round and fights', () => {
 });
 test('fights with enemies that run are still finished', () => { let ran = 0; for (let i = 0; i < 24; i++) { const { F } = room('crypt', ['fighter', 'cleric', 'thief', 'mage'], SEED + i); F.begin(0, true); play(F); assert.ok(F.over, `fight ${i}`); ran += F.units.filter(u => u.fled).length; } assert.ok(ran > 0); });
 test('the dice for the nerve show what they are rolled against, kind by kind', () => {
-  const { F } = room(), [a, b, c] = F.foes; F.begin(0, true); assert.ok(F.foes.length >= 3); for (const f of F.foes) if (![a, b, c].includes(f)) f.dead = true;
+  const { F } = room(), [a, b, c] = F.foes; F.foe('skel', 10, 9); F.begin(0, true); assert.ok(F.foes.length > 3); for (const f of F.foes) if (![a, b, c].includes(f)) f.dead = true;
   Object.assign(a, { name: 'Ghoul', nerve: 8 }); Object.assign(b, { name: 'Grave Rat', nerve: 5 }); Object.assign(c, { name: 'Skeleton', nerve: undefined }); F.band = 1; F.take(); const dice = [1, 3]; F.int = () => dice.shift(); F.falter();
   const e = F.take().find(q => q.e === 'nerve'); assert.deepEqual(e.who, [{ name: 'Ghoul', nerve: 8, of: 1, run: false }, { name: 'Grave Rat', nerve: 5, of: 1, run: true }, { name: 'Skeleton', nerve: 0, of: 1, run: false }]);
 });

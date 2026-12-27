@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FOES, COST, ABOUT, BUDGET, THEMES, RISEN, areaOf, packFor, worth } from '../pixel/foes.js';
+import { END_ROOMS } from '../pixel/endrooms.js';
 import { PAL, PAL_FOES, FONT, SHOT } from '../pixel/art.js';
 import { Fight, basicOf, rng } from '../pixel/rules.js';
 
@@ -67,9 +68,9 @@ test('packs are never too large, too strong or out of place', () => {
     assert.ok(THEMES[areaOf(d)].some(T => T.every(k => count(P, k) >= count(T, k))), `${what} has no theme`);
     for (const k of ['chorister', 'sexton', 'heap', 'iron', 'slag']) assert.ok(count(P, k) <= 1, what);
   }
-  for (const k of kinds) assert.ok(met[k], `${k} is never met`);
+  for (const k of kinds) assert.ok(met[k] || Object.values(END_ROOMS).some(E => E.pack.includes(k)), `${k} is never met`);
   assert.ok(seen.size > 400, `only ${seen.size} different packs`);
-  for (const area of ['ossuary', 'foundry']) assert.ok(kinds.filter(k => met[k].size === 1 && met[k].has(area)).length >= 5, `${area} has no cast of its own`);
+  for (const area of ['ossuary', 'foundry']) assert.ok(kinds.filter(k => met[k]?.size === 1 && met[k].has(area)).length >= 5, `${area} has no cast of its own`);
   for (const area in THEMES) assert.ok(FOES[RISEN[area]]);
 });
 
