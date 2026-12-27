@@ -1,9 +1,9 @@
 # Dependencies (restored with npm install)
 node_modules/
 
-# Local Claude Code settings
-.claude/*
-!.claude/launch.json
+# Claude Code instructions, settings and worktrees (local only)
+.claude/
+CLAUDE.md
 
 # The web page, written by npm run site
 /site/
