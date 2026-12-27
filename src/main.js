@@ -59,7 +59,8 @@ ui.preview = ch => {
   T.stand.add(T.rig.group); T.ps = { guard: false, two: BASES[E[0]].hands === 2 && !BASES[E[0]].range, bow: BASES[E[0]].grp === 'bow' };
 };
 ui.endTitle = () => { T.on = false; pass.scene = g.scene; pass.camera = g.cam; };
-ui.open('title'); ui.lookForNews();
+ui.open('title'); ui.lookForNews(); const boot = document.getElementById('boot'), shown = () => requestAnimationFrame(() => setTimeout(() => { boot.hidden = true; }));
+g.warm(T.scene, T.cam).finally(shown);
 let last = performance.now(); function loop(n) {
   requestAnimationFrame(loop); const dt = Math.min(.05, (n - last) / 1000); last = n;
   if (T.on) {
@@ -69,8 +70,8 @@ let last = performance.now(); function loop(n) {
     if (T.rig && cr) { T.rig.group.rotation.y = -.25 + Math.sin(T.t * .5) * .5; T.rig.update(dt, { move: 0, act: null, ...T.ps }); }
     T.dust.rotation.y = T.t * .014; T.dust.position.y = Math.sin(T.t * .1) * .3; T.cam.aspect = innerWidth / innerHeight;
     T.cam.position.set(cr ? 0 : Math.sin(T.t * .09) * .3, cr ? .1 : -.35, cr ? 7.2 : 8.2); T.cam.lookAt(0, cr ? -.25 : -.35, 0); T.cam.updateProjectionMatrix();
-    g.grade.uniforms.t.value = T.t % 10; g.comp.render(); return;
+    g.grade.uniforms.t.value = T.t % 10; if (!g.held) g.comp.render(); return;
   }
-  g.tick(dt); g.render();
+  if (!g.held) { g.tick(dt); g.render(); }
 }
 requestAnimationFrame(loop);
