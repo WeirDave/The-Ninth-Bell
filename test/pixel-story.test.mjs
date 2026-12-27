@@ -220,6 +220,13 @@ test('whatever somebody in town says first, one of the answers belongs to it', (
   }
 });
 
+test('Joss is asked about the bell until the abbot has explained it, and about the girl from then on', () => {
+  const asks = flags => optionsOf(TALK.innkeeper.nodes.a, state({ flags, deepest: 4 })).map(o => o.n).filter(n => /bell|girl/.test(n));
+  assert.deepEqual(asks({ prior: 1 }), ['Does anybody here know about a ninth bell?']);
+  assert.deepEqual(asks({ prior: 1, corvane: 1 }), ['Did you ever hear of a girl who was lost here?']);
+  assert.deepEqual(asks({ prior: 1, corvane: 1, paid2: 1 }), ['What did your gran say about the girl?']);
+});
+
 test('Pell can be told who was fond of his supper, and asks until he has been', () => {
   const S = state({ flags: { prior: 1 }, deepest: 2 }), at = () => TALK.pell.nodes[S.talk.node], names = () => optionsOf(at(), S).map(o => o.n), pick = n => Market.answer(S, optionsOf(at(), S).find(o => o.n.startsWith(n)));
   Saga.speak(S, 'pell'); assert.match(textOf(at(), S), /laid it on the counter/); assert.match(names()[0], /Prior Aldous/);
