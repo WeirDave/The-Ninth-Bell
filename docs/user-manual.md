@@ -28,13 +28,14 @@ New to the game? Begin with [Getting Started](getting-started.md). For the older
 
 14. [Settings](#settings)
 15. [Saved Games](#saved-games)
-16. [Phones and Tablets](#phones-and-tablets)
-17. [Races](#races)
-18. [Classes](#classes)
-19. [Spells, Cantrips and Prayers](#spells-cantrips-and-prayers)
-20. [Talents](#talents)
-21. [Weapons](#weapons)
-22. [Problems and Solutions](#problems-and-solutions)
+16. [Updating](#updating)
+17. [Phones and Tablets](#phones-and-tablets)
+18. [Races](#races)
+19. [Classes](#classes)
+20. [Spells, Cantrips and Prayers](#spells-cantrips-and-prayers)
+21. [Talents](#talents)
+22. [Weapons](#weapons)
+23. [Problems and Solutions](#problems-and-solutions)
 
 ---
 
@@ -62,6 +63,7 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 | **New game** | Begins again. If there is a saved game, it asks first, because there is room for only one. |
 | **Settings** | See [Settings](#settings). |
 | **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). Shown after the first game that has come to an end. |
+| **Version … is out** | See [Updating](#updating). Shown below the buttons of a downloaded copy when there is a newer version. |
 | **Quit** | Closes the window. On the web page, "3D version" stands here instead. |
 
 "Menu" or `Esc` leads back to the title from the game.
@@ -507,6 +509,7 @@ There are four endings. "Earlier games" on the title screen shows which have bee
 | **Music** | **Quiet** · Medium · Loud · Off | |
 | **Mist in the halls** | **Light** · Heavy · Off | Only for looks. "Off" also takes away the water on the floors. |
 | **Finds from earlier games** | **Can turn up** · Never | Counts from the next new game |
+| **Look for new versions** | **When the game starts** · Never | See [Updating](#updating). Not shown on the web page. |
 | **Full screen** | **On** · Off | Shown only on a screen that is touched |
 
 "Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it.
@@ -549,7 +552,25 @@ This also moves a game to another browser or computer, or from the web page to t
 
 A run saved in version 2.0.0 or 2.1.0 can be finished with "A run from an earlier version" under "Settings".
 
-**To update a downloaded copy,** extract the new ZIP over the old folder. With a start file, saved games are kept outside that folder and carry on.
+---
+
+## Updating
+
+The web page is always the latest version. A downloaded copy says below the buttons of the title screen when a newer one is out. A click on that line shows what is new and how to update.
+
+**On Windows**
+
+1. Close the game.
+2. Double-click `Update The Ninth Bell.bat` in the folder of the game. It can be started at any time, and says so if there is nothing newer.
+3. Start the game the same way as before.
+
+The updater downloads the latest release, checks it, and replaces the files of the game. The files that were replaced are kept in the folder `Previous version`, until the next update. If something goes wrong, the old files are put back.
+
+**On another computer, or from a version before 4.29.0,** which have no updater: download the ZIP from the [latest release](https://github.com/WeirDave/The-Ninth-Bell/releases/latest), and put its files in place of the old ones.
+
+Saved games are kept by the browser and not in the folder, so they carry on. Leave the folder where it is, and open the game the same way as before.
+
+**What is sent:** when the game starts, at most once an hour, it asks GitHub for the list of versions. Nothing about the player or the game is sent with the question. Without the internet the game plays as usual. "Look for new versions", under "Settings", turns it off.
 
 ---
 
@@ -804,6 +825,9 @@ A browser does not let every tab close itself. Close the tab, or press `Alt`+`F4
 
 **My saved game is gone.**
 Open the game the same way as before. The web page, the start file and the HTML file [each keep their own](#saved-games). A private window forgets its games when it is closed. A file made with ["Backup"](#backup) brings a game back.
+
+**The update does not work.**
+The window of the updater says why, and the game stays as it was. If Windows asks whether to run the file, choose "More info" and "Run anyway", or "Run". The new version can always be [put in by hand](#updating).
 
 **There is no sound.**
 Press `M`, or look at "Sound" and "Music" under "Settings". Browsers allow sound only after the first click or key.

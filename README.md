@@ -88,6 +88,8 @@ Open **[weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-
 
 On any other device, open **The Ninth Bell.html** in a browser.
 
+A downloaded copy says on its title screen when a newer version is out. On Windows, double-click **Update The Ninth Bell.bat** to install it. On macOS and Linux, [put the new files in by hand](docs/user-manual.md#updating).
+
 > **Saved games stay where they were made.** The web page, the start file and an opened HTML file each keep their own. The game saves by itself after every action. "Backup", under "Settings", [keeps a copy in a file](docs/user-manual.md#backup) and moves a game from one to another.
 
 New to games like this? The **[Getting Started guide](docs/getting-started.md)** goes from the title screen to the first won fight.
@@ -120,7 +122,9 @@ Up to version 1.5.0 the game was an isometric 3D campaign. It is still included,
 
 ## Privacy
 
-There is no account, no telemetry and no server. The downloaded game never uses the internet, and saved games stay on your own device.
+There is no account, no telemetry and no server. Saved games stay on your own device.
+
+The downloaded game works without the internet. It uses it for one thing: when it starts, at most once an hour, it asks GitHub whether there is a newer version. No information about the player or the game is sent with the question. "Look for new versions", under "Settings", turns it off.
 
 ## Help and Support
 

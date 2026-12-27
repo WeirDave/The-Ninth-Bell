@@ -23,8 +23,10 @@ Only the **latest released version** is supported for security fixes. If you're 
 The Ninth Bell is a **single-player game in one HTML file** that runs from disk:
 
 - It has no account, no server and no telemetry. It needs no internet connection.
+- A copy opened from disk asks the GitHub API for the list of releases when it starts, at most once an hour. It only reads version numbers and the first line of each release note, and draws them on a canvas. "Look for new versions", under "Settings", turns this off. The web page never asks.
+- `Update The Ninth Bell.bat` starts `updater.ps1`, which downloads the latest release from GitHub over HTTPS, compares it with its published SHA-256, refuses unsafe paths and links in the ZIP, and only then replaces the files. The checksum lies beside the ZIP, so it shows a damaged download, not a compromised release.
 - Saved games are kept in the browser's local storage. The start files give the game its own browser profile in a folder named `TheNinthBell`: in `%LOCALAPPDATA%` on Windows, `~/Library/Application Support` on macOS and `~/.local/share` on Linux.
-- The most relevant classes of vulnerability are script injection through text the player types or through a saved game, and anything in the start files that runs a program other than the browser.
+- The most relevant classes of vulnerability are script injection through text the player types or through a saved game, and anything in the start files that runs a program other than the browser, and anything that makes the updater install something other than a release of this repository.
 
 ## Dependency tracking
 

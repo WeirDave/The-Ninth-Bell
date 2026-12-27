@@ -12,6 +12,7 @@ How to build, test and change The Ninth Bell, and what each source file does.
 - [The pixel game](#the-pixel-game)
 - [The 3D version](#the-3d-version)
 - [The web page](#the-web-page)
+- [The updater](#the-updater)
 - [Releases](#releases)
 
 ---
@@ -54,10 +55,12 @@ The-Ninth-Bell/
 ├── docs/                       Guides, and one release note per version
 ├── character pictures/         Reference pictures of the characters
 ├── The Ninth Bell.html         Built file: the whole game
-└── The Ninth Bell 3D.html      Built file: the whole 3D version
+├── The Ninth Bell 3D.html      Built file: the whole 3D version
+├── Update The Ninth Bell.bat   Starts the updater of a downloaded copy
+└── updater.ps1                 The updater
 ```
 
-- **Each version runs offline from one HTML file**, opened from disk. There are no network requests.
+- **Each version runs offline from one HTML file**, opened from disk. The only network request is the look for a newer version in `pixel/update.js`, which a copy opened from disk makes when it starts. The game has to work the same without an answer.
 - **The built files are committed.** Do not edit them by hand. Run `npm run build` after a change and commit the result with it.
 - **Saved games from every released version keep loading.**
 
@@ -113,6 +116,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `found.js`, `sprung.js` | The screens for a find and for a lock, and the traps going off |
 | `screens.js` | The title, the settings and the older runs |
 | `shelf.js` | "Earlier games" |
+| `update.js` | The look for a newer version, and the screen that says how to update |
 | `backup.js` | "Backup" |
 
 ### Pictures, sound and tools
@@ -162,6 +166,17 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 `npm run site` puts the game at the address itself and the 3D version under `3d/`. In that copy the title screen has "3D version" in place of "Quit", because a web page cannot close its own tab.
 
 The `Release` workflow publishes the page at <https://weirdave.github.io/The-Ninth-Bell/> with every release.
+
+## The updater
+
+A page cannot replace its own file, so the title screen only says that there is a newer version. `Update The Ninth Bell.bat` starts `updater.ps1`, which installs it:
+
+1. It reads the version of the copy from `<meta name="version">`, which `build.mjs` writes into `The Ninth Bell.html`. A copy without it is older than every release.
+2. It takes the ZIP and its `.sha256` from the latest release, by the names that the `Release` workflow gives them.
+3. It checks the checksum, the paths, the files listed in `$Needed`, and the version inside.
+4. It copies the old files to `Previous version`, replaces them one by one, and puts them back if that fails. Other files in the folder are left alone.
+
+In a git clone it runs `git pull --ff-only` instead. **A file that players need must be in the `cp` line of `release.yml`**, or an update will not bring it. `test/updater.test.mjs` runs the updater against a small local server. It needs PowerShell, and is skipped without it.
 
 ## Releases
 
