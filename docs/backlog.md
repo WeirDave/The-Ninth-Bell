@@ -12,7 +12,7 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 
 ## Both versions
 
-- **P2 — Turn on the web page.** Everything is prepared in `build/site.mjs` and the `page` job of `.github/workflows/release.yml`. What is left needs approval: make the repository public, turn on GitHub Pages with "GitHub Actions" as the source, run the `Release` workflow by hand once, check the page, and add its address to the README and to the repository.
+- **P3 — Turn on the web page.** On hold until David says the game is solid enough to be public; do not offer it before that. Everything is prepared in `build/site.mjs` and the `page` job of `.github/workflows/release.yml`. What is left: make the repository public, turn on GitHub Pages with "GitHub Actions" as the source, run the `Release` workflow by hand once, check the page, and add its address to the README and to the repository.
 - **P2 — A start file for macOS.** The other projects have a double-click start file for Windows and one for macOS. This one has only `Play The Ninth Bell.bat`. Add `Play The Ninth Bell.command` (LF line endings, executable, full screen, its own browser profile) and one for the 3D version, include them in the release ZIP in `.github/workflows/release.yml`, and describe them in the README. They need a try on a Mac.
 - **P3 — A release is lost if the workflow files change while it is being tested.** The `Release` workflow then gets "403 Resource not accessible by integration", and running it again does not help. It happened to v3.19.0, whose changes went out with v3.20.0. Make the workflow say so plainly, and let the next version carry the missing note.
 
