@@ -2,7 +2,7 @@
 import { Fight, ABIL, GEAR, placeOf, roomIn, SPELLBOOK, PRAYERBOOK, CANTRIPS, rng, diceOf, written, usesOf, flatten } from './rules.js';
 import { WEAPONS, armed, armsOf, kitOf, weaponOf } from './weapons.js';
 import { COST, FOES, RISEN } from './foes.js';
-import { TALENTS, TREE, cost, before, bar, renew } from './talents.js';
+import { TALENTS, TREE, cost, holds, bar, renew, exchanged } from './talents.js';
 import { stats, grant, recruits, guessLeaning, leaningOf, slots, praying, chooses, wears, raisesBy, quickest, RAISE_TO } from './party.js';
 import { isA } from './classes.js';
 import { makeLevel, addLantern, place, doorIn } from './dungeon.js';
@@ -64,7 +64,7 @@ export const calledWhole = m => m.finds.some(k => GEAR[k].slot) ? `${called(m, '
 
 export function newGame(seed, hero, grim = false) {
   const S = {
-    v: 3, tales: 1, seed, s: seed >>> 0, grim, stage: 'intro', party: [{ ...hero, id: 'm1' }], recruits: [], gold: 160, potions: 2, camps: 0, bag: [], made: 1,
+    v: 3, tales: 1, trees: 1, seed, s: seed >>> 0, grim, stage: 'intro', party: [{ ...hero, id: 'm1' }], recruits: [], gold: 160, potions: 2, camps: 0, bag: [], made: 1,
     depth: 0, deepest: 0, levels: {}, pos: null, next: {}, flags: {}, heard: {}, enc: null, offers: [], talk: null, fight: null, says: '',
     told: [], tally: { fights: 0, foes: 0, rounds: 0, fell: 0, steps: 0 },
   };
@@ -346,7 +346,7 @@ export function wake(S) { if (S.stage !== 'spells') return false; S.stage = S.de
 export const why = (m, id) => bar(id, m.talents, m.points, m.cls);
 export function learn(S, id, t) { const m = member(S, id); if (!m || why(m, t)) return false; m.points -= cost(t, m.cls); m.talents.push(t); m.fresh.push(t); m.hp += TALENTS[t].hp || 0; return true; }
 export function unlearn(S, id, t) {
-  const m = member(S, id); if (!m?.fresh.includes(t)) return false; const L = m.talents.filter(q => q !== t); if (L.some(q => before(q, m.cls).length && !before(q, m.cls).some(b => L.includes(b)))) return false;
+  const m = member(S, id); if (!m?.fresh.includes(t)) return false; const L = m.talents.filter(q => q !== t); if (holds(t, m.talents, m.cls)) return false;
   m.talents = L; m.fresh = m.fresh.filter(q => q !== t); m.points += cost(t, m.cls); mend(m, 0); m.spells = m.spells.slice(0, slots(m) || m.spells.length); return true;
 }
 /** Spends an ability point. Like a talent, it can be taken back until the next fight is won. */
@@ -361,8 +361,8 @@ export function load(text) {
   try {
     const S = JSON.parse(text); if (!S || S.v !== 3 || !S.party?.length || !S.levels) return null;
     S.next ||= {}; S.flags ||= {}; S.heard ||= {}; S.offers ||= []; S.told ||= []; for (const m of S.party) { m.finds = m.finds.filter(k => GEAR[k]); }
-    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { Object.assign(m, renew(m.talents, m.fresh)); m.raise ??= raisesBy(m.level); m.raised ||= []; m.wep = weaponOf(m); if (!CANTRIPS.includes(m.cantrip)) delete m.cantrip; if (m.prayers) m.prayers = m.prayers.filter(k => PRAYERBOOK.includes(k)); /* before there was a choice, everybody had the same */ chooses(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
-    for (const u of S.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents;
+    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { Object.assign(m, renew(m.talents, m.fresh)); if (!S.trees) Object.assign(m, exchanged(m)); m.raise ??= raisesBy(m.level); m.raised ||= []; m.wep = weaponOf(m); if (!CANTRIPS.includes(m.cantrip)) delete m.cantrip; if (m.prayers) m.prayers = m.prayers.filter(k => PRAYERBOOK.includes(k)); /* before there was a choice, everybody had the same */ chooses(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
+    S.trees = 1; for (const u of S.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents;
     // Before version 3.11.0 boots and slippers could be worn together. The second pair goes into the bag.
     S.bag = (S.bag || []).filter(k => GEAR[k]); for (const m of S.party) for (const k of m.finds.filter((q, i, L) => L.slice(0, i).filter(z => placeOf(z) === placeOf(q)).length >= roomIn(placeOf(q)))) { m.finds.splice(m.finds.lastIndexOf(k), 1); S.bag.push(k); }
     // Before version 3.4.0 nobody could exchange a weapon, and it was not written down who had been to the abbey.

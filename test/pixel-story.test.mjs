@@ -340,3 +340,16 @@ test('the town never says that everybody is ready while somebody is dead', () =>
   const S = Saga.newGame(base, makeMember({ name: 'Ada', cls: 'fighter', race: 'human', ab: rollFor('fighter', 'human', dice(3)).ab })); S.stage = 'town'; S.gold = 900; while (S.party.length < 4) Market.hire(S, S.recruits[0].id); S.gold = 0; S.party[2].hp = S.party[3].hp = 0; S.party[2].name = S.party[3].name = 'Bartholomew';
   const a = Market.advice(S); assert.equal(a.place, 'inn'); assert.match(a.t, /are dead/); assert.ok(tw(a.t) < 470, tw(a.t)); S.party[2].hp = S.party[3].hp = 9; S.party[0].hp = 0; assert.equal(Market.advice(S).place, 'gate');
 });
+
+test('what the words of an event have told is not told again below them', () => {
+  const S = Saga.newGame(base + 9, makeMember({ name: 'Wren', cls: 'mage', race: 'human', ab: rollFor('mage', 'human', dice(3)).ab })); let n = 0;
+  for (const [id, T] of Object.entries(EVENTS)) for (const [k, N] of Object.entries(T.nodes)) for (const o of N.o) for (const good of [true, false]) {
+    const end = good ? o.ok : o.bad; if (!end?.fx) continue; const m = S.party[0]; m.hp = Saga.maxOf(m) - (end.fx.all > 0 ? 12 : 0); S.gold = 500; S.potions = 5; S.next = {}; S.stage = 'talk'; Market.openTalk(S, { ...T, id }); S.talk.node = k;
+    // The die is chosen, so that both ends are seen: 19 always succeeds and 1 never does.
+    if (o.p === undefined && !good) continue; Market.answer(S, { o, who: m, live: true }, () => good ? .05 : .999); if (!S.talk?.said) continue; const L = Market.untold(S.talk.gains, S.talk.said); n++;
+    for (const g of L) if (!/experience|now has|takes|level/i.test(g)) { const key = /\d+|Bless|harder|one more time|potion/.exec(g)[0]; assert.ok(!S.talk.said.includes(key), `${id}: ${g} / ${S.talk.said}`); }
+  }
+  assert.ok(n > 60, n + ' results');
+  assert.deepEqual(Market.untold(['Wren: -3 hit points', '+60 experience'], 'Wren loses 8 hit points.'), ['Wren: -3 hit points', '+60 experience'], 'a different sum is told');
+  assert.deepEqual(Market.untold(['-30 gold', 'Every spell can be cast one more time in the next fight.'], 'Every spell can be cast one more time in the next fight.'), ['-30 gold'], 'and so is a price');
+});

@@ -87,7 +87,7 @@ export function armsOf(cls, wep) {
   return { lead, near: near ? lead : CLOSE[side] || null, far: near ? is('thief') || is('ranger') ? is('cleric') ? 'sling' : 'knife' : null : lead };
 }
 /** Damage that comes from training: with their own weapon up close, with the one beside it, and with everything that is shot or thrown. */
-const SKILL = { fighter: [4, 2, 2], paladin: [4, 2, 2], ranger: [4, 3, 2], cleric: [2, 1, 1], thief: [5, 3, 2], mage: [1, 1, 1] };
+const SKILL = { fighter: [4, 2, 2], paladin: [4, 2, 2], ranger: [4, 4, 2], cleric: [2, 1, 1], thief: [5, 3, 2], mage: [1, 1, 1] };
 export const skill = (cls, arms, k) => Math.max(...partsOf(cls).map(c => SKILL[c][!armed(k).near ? 2 : k === arms.lead ? 0 : 1]));
 
 /** The prayers of a cleric, each once, and Turn Undead, which nobody has to choose. */

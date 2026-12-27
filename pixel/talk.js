@@ -10,7 +10,7 @@ import { townsman } from './townsfolk.js';
 import { portrait, faceOf, hasFace } from './faces.js';
 import { scenery, hasScene } from './scenes.js';
 import { drawRoll, drawResult, lasts, TUMBLE, KNOCKS } from './die.js';
-import { openTalk, answer, goOn, maxOf, isDead } from './market.js';
+import { openTalk, answer, goOn, untold, maxOf, isDead } from './market.js';
 import { magesOf, wearyOf, shortOf, stockOf } from './saga.js';
 
 // ---------- small people
@@ -139,7 +139,7 @@ export function drawTalk(G, talk, behind = () => false) {
   if (hasScene(talk.id)) scenery(talk.id, 24, 26); else portrait(talk.who, 24, 26, 2);
   const face = faceOf(talk.who), who = said && S.party.find(m => m.id === T.who);
   if (face && talk.role) { if (placed) rect(64 - (tw(talk.role) >> 1) - 4, 126, tw(talk.role) + 8, 11, '#0a080e', .8); mid(64, 128, talk.role, DIM); }
-  const L = wrap(words, BOX.w - 24).slice(0, 8), told = said ? T.gains.filter(s => !words.includes(s)) : T.gains, gains = Math.min(said ? 3 : 1, told.length),
+  const L = wrap(words, BOX.w - 24).slice(0, 8), told = said ? untold(T.gains, words) : T.gains, gains = Math.min(said ? 3 : 1, told.length),
     top = placed ? BOX.y + BOX.h - Math.min(BOX.h, Math.max(40, L.length * 11 + 18 + gains * 11)) : BOX.y;
   panel(BOX.x, top, BOX.w, BOX.y + BOX.h - top, said ? T.ok ? '#6a9a58' : '#a04848' : '#5c4a6a', '#17121f');
   const heard = speech(L), age = opt.spoken ? ui.now - since : Infinity, done = age >= heard.end,

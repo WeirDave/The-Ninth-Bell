@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Fight, about } from '../pixel/rules.js';
-import { TREE, TALENTS, renew, before } from '../pixel/talents.js';
+import { newRun, load as loadRun } from '../pixel/run.js';
+import { TREE, TALENTS, cost, renew, before } from '../pixel/talents.js';
 import * as P from '../pixel/party.js';
 import * as Saga from '../pixel/saga.js';
 import { kitOf, armsOf } from '../pixel/weapons.js';
@@ -39,4 +40,14 @@ test('a talent that was replaced becomes the new one, and can be exchanged', () 
 test('every class has seven different talents, and no shot rests on a blade', () => {
   for (const c of P.SINGLE) { const L = TREE[c].flat(); assert.equal(new Set(L).size, 7); assert.ok(L.every(t => TALENTS[t])); }
   assert.deepEqual(before('pin', 'ranger'), ['steady']); assert.deepEqual(before('volley', 'ranger'), ['pin', 'fleet']);
+});
+
+test('Riposte costs two points and Unbroken one, and a game saved before that keeps what was learned', () => {
+  for (const c of ['fighter', 'paladin', 'fighter+mage']) { assert.equal(cost('riposte', c), 2); assert.equal(cost('unbroken', c), 1); }
+  const old = (cls, talents, fresh = [], race) => { const S = game(cls, 'sword', talents, race); S.party[0].points = 1; S.party[0].fresh = fresh; const q = JSON.parse(JSON.stringify(S)); delete q.trees; return Saga.load(JSON.stringify(q)); };
+  let S = old('fighter', ['wall', 'tough', 'unbroken']); assert.deepEqual(S.party[0].talents, ['wall', 'tough', 'unbroken']); assert.equal(S.party[0].points, 2, 'one point back');
+  S = Saga.load(JSON.stringify(S)); assert.equal(S.party[0].points, 2, 'only once'); assert.equal(Saga.load(JSON.stringify(game('fighter', 'sword', ['wall', 'tough', 'unbroken']))).party[0].points, game('fighter', 'sword', []).party[0].points, 'nothing back in a new game');
+  S = old('fighter', ['cleave', 'riposte', 'whirl'], ['riposte']); assert.deepEqual(S.party[0].talents, ['cleave', 'riposte', 'whirl']); assert.equal(S.party[0].points, 1); assert.ok(!Saga.unlearn(S, 'm1', 'riposte'), 'no more back than was paid');
+  S = old('paladin', ['grace', 'riposte', 'light'], [], 'human'); const m = S.party[0]; m.points = 1; assert.ok(Saga.learn(S, 'm1', 'wall')); assert.ok(Saga.unlearn(S, 'm1', 'wall'), 'a talent whose support has moved does not hold up the others'); assert.deepEqual(m.talents, ['grace', 'riposte', 'light']);
+  const R = newRun(3); R.talents = ['wall', 'tough', 'unbroken']; R.points = 0; delete R.trees; const Q = loadRun(JSON.stringify(R)); assert.equal(Q.points, 1); assert.equal(loadRun(JSON.stringify(Q)).points, 1);
 });

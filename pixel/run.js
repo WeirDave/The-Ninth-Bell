@@ -1,6 +1,6 @@
 // A run: the map, what happens at each stop, and what the party carries. Plain data and no drawing, so all of it can be saved and tested.
 import { GEAR, DEFAULT_SPELLS, Fight, flatten } from './rules.js';
-import { TALENTS, TREE, CLASS, whose, cost, before, bar, renew } from './talents.js';
+import { TALENTS, TREE, CLASS, whose, cost, holds, bar, renew, exchanged } from './talents.js';
 export const WHO = ['corvin', 'brannoc', 'wren', 'isaude'], NAME = { corvin: 'Corvin', brannoc: 'Brannoc', wren: 'Wren', isaude: 'Isaude' }, MAXHP = { corvin: 20, brannoc: 44, wren: 27, isaude: 31 };
 const OLD_GEAR = Object.keys(GEAR).filter(k => GEAR[k].who); // what the four of a run can find
 export const ARMS = { corvin: 'Staff', brannoc: 'Long Sword', wren: 'Bow and Daggers', isaude: 'Mace' }, WORN = { corvin: 'Robe', brannoc: 'Plate Mail', wren: 'Leather Armour', isaude: 'Chain Mail' };
@@ -45,7 +45,7 @@ export function chart(R) {
   for (const n of Object.values(N).sort((a, b) => a.l - b.l)) { n.seed = Math.floor(dice(R) * 1e9); n.depth = Math.floor(n.l / 3); if (n.k === 'fight') n.pack = band(R, 13 + n.l * 2.4, n.l); if (n.k === 'vault') { n.pack = band(R, 15 + n.l * 2.4, n.l); n.find = finds.length ? finds.splice(Math.floor(dice(R) * finds.length), 1)[0] : null; } if (n.k === 'boss') n.pack = ['prior', 'ghoul', 'skel', 'skel', 'archer']; if (n.k === 'event') n.tale = deck.length ? deck.splice(Math.floor(dice(R) * deck.length), 1)[0] : pick(R, Object.keys(TALES)); }
   return N;
 }
-export function newRun(seed, grim = false) { const R = { v: 1, seed, s: seed >>> 0, grim, stage: 'map', at: null, been: [], gold: 40, potions: 1, hp: { ...MAXHP }, gear: [], plus: {}, spells: [...DEFAULT_SPELLS], talents: [], fresh: [], points: 0, next: {}, offers: [], tale: null, fight: null, tally: { fights: 0, foes: 0, rounds: 0, fell: 0 } }; R.map = chart(R); return R; }
+export function newRun(seed, grim = false) { const R = { v: 1, trees: 1, seed, s: seed >>> 0, grim, stage: 'map', at: null, been: [], gold: 40, potions: 1, hp: { ...MAXHP }, gear: [], plus: {}, spells: [...DEFAULT_SPELLS], talents: [], fresh: [], points: 0, next: {}, offers: [], tale: null, fight: null, tally: { fights: 0, foes: 0, rounds: 0, fell: 0 } }; R.map = chart(R); return R; }
 /** Hit points with everything that has been learned. */
 export const maxOf = (R, k) => MAXHP[k] + R.talents.reduce((n, t) => n + (whose(t) === k && TALENTS[t].hp || 0), 0);
 /** How many spells Corvin takes into a fight. */
@@ -55,7 +55,7 @@ export const points = k => k === 'vault' ? 3 : 2;
 export const why = (R, id) => bar(id, R.talents, R.points);
 export function learn(R, id) { if (why(R, id)) return false; R.points -= cost(id); R.talents.push(id); R.fresh.push(id); R.hp[whose(id)] += TALENTS[id].hp || 0; return true; }
 /** Something learned since the last fight that was won can be taken back, unless another talent rests on it. */
-export function unlearn(R, id) { if (!R.fresh.includes(id)) return false; const L = R.talents.filter(t => t !== id); if (L.some(t => before(t).length && !before(t).some(q => L.includes(q)))) return false; R.talents = L; R.fresh = R.fresh.filter(t => t !== id); R.points += cost(id); const k = whose(id); R.hp[k] = Math.max(1, Math.min(maxOf(R, k), R.hp[k] - (TALENTS[id].hp || 0))); R.spells = R.spells.slice(0, slots(R)); return true; }
+export function unlearn(R, id) { if (!R.fresh.includes(id)) return false; const L = R.talents.filter(t => t !== id); if (holds(id, R.talents)) return false; R.talents = L; R.fresh = R.fresh.filter(t => t !== id); R.points += cost(id); const k = whose(id); R.hp[k] = Math.max(1, Math.min(maxOf(R, k), R.hp[k] - (TALENTS[id].hp || 0))); R.spells = R.spells.slice(0, slots(R)); return true; }
 /** Whether anything at all can be learned now. */
 export const canLearn = R => Object.values(CLASS).some(c => TREE[c].flat().some(id => !why(R, id)));
 /** The stops that can be walked to now. */
@@ -124,4 +124,4 @@ export const TALES = {
 export function choose(R, i) { const o = R.stage === 'event' && !R.tale.said && TALES[R.tale.id].o[i]; if (!o || o.no?.(R)) return false; const ok = o.p === undefined || dice(R) * 100 < o.p; R.tale.said = (ok ? o.y : o.x)(R); R.tale.ok = ok; return true; }
 
 /** A run read back from a save, or null if it cannot be used. Anything a later version adds must get its default here. */
-export function load(text) { try { const R = JSON.parse(text); if (!R || R.v !== 1 || !R.map || !R.hp) return null; R.next ||= {}; R.offers ||= []; R.tally ||= { fights: 0, foes: 0, rounds: 0, fell: 0 }; R.gear = R.gear.filter(k => GEAR[k]); if (!R.talents) { /* begun before version 2.1.0 */ R.talents = []; R.fresh = []; R.points = 2 * R.tally.fights + (R.stage === 'done' ? -2 : 0); } Object.assign(R, renew(R.talents, R.fresh)); for (const u of R.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents; flatten(R.fight); if (R.stage === 'fight' && !R.fight) R.stage = 'prep'; return R; } catch { return null; } }
+export function load(text) { try { const R = JSON.parse(text); if (!R || R.v !== 1 || !R.map || !R.hp) return null; R.next ||= {}; R.offers ||= []; R.tally ||= { fights: 0, foes: 0, rounds: 0, fell: 0 }; R.gear = R.gear.filter(k => GEAR[k]); if (!R.talents) { /* begun before version 2.1.0 */ R.talents = []; R.fresh = []; R.points = 2 * R.tally.fights + (R.stage === 'done' ? -2 : 0); } Object.assign(R, renew(R.talents, R.fresh)); if (!R.trees) Object.assign(R, exchanged(R), { trees: 1 }); for (const u of R.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents; flatten(R.fight); if (R.stage === 'fight' && !R.fight) R.stage = 'prep'; return R; } catch { return null; } }

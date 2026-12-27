@@ -78,7 +78,7 @@ export const CLASSES = {
   },
   ranger: {
     role: 'Hunter', about: "A hunter who is as good with a bow as with a blade, and quick on foot. Marks one enemy at a time, and then the whole party hits it more often and harder.",
-    name: 'Ranger', prime: ['str', 'dex', 'wis'], min: { str: 13, dex: 13, con: 14, wis: 14 }, hd: 10, hp: 24, ac: 4, thac0: 16, sv: 55, mv: 6, step: 2,
+    name: 'Ranger', prime: ['str', 'dex', 'wis'], min: { str: 13, dex: 13, con: 14, wis: 14 }, hd: 10, hp: 28, ac: 4, thac0: 16, sv: 55, mv: 6, step: 2,
     blurb: 'A hunter who marks one enemy, so that everybody hits it harder. Few people ever qualify.',
   },
   cleric: {

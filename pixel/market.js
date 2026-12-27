@@ -256,10 +256,18 @@ function effect(S, fx, who) {
   const i = S.party.indexOf(who);
   if (fx.hp && who.hp !== hp[i]) out.push(`${who.name}: ${points(who.hp - hp[i])}`);
   if (fx.blessed) out.push('The next fight begins with Bless.');
-  if (fx.casts) out.push('Every spell has one more use in the next fight.');
+  if (fx.casts) out.push('Every spell can be cast one more time in the next fight.');
   if (fx.dread) out.push('The next fight will be harder.');
   if (fx.xp) out.push(`+${fx.xp} experience`);
   return [...out, ...said];
+}
+/** What the words of the story have not told already. A sum that differs from theirs is kept, for example when somebody could not lose as much. */
+export function untold(gains, words) {
+  const w = words.toLowerCase(), said = { gold: n => new RegExp(`\\b${n} gold\\b`), potion: n => n > 1 ? /two healing potions/ : /healing potion\b/, 'hit point': (n, sign, all) => new RegExp(`${all ? 'everybody[^.]*' : ''}${sign === '+' ? 'heals' : 'loses'} ${n} hit points?\\b`) };
+  return gains.filter(g => {
+    const m = /^(?:(.+): )?([+-])(\d+) (gold|potion|hit point)s?$/.exec(g); if (!m) return !w.includes(g.toLowerCase().replace(/\.$/, ''));
+    return !said[m[4]](+m[3], m[2], m[1] === 'Everybody').test(w);
+  });
 }
 /** What a natural 20 brings, as a list of words. Everything that is rolled on the large die uses this. */
 export const natural20 = (S, who) => effect(S, { xp: 100, ...(S.next.blessed ? { potion: 1 } : { blessed: 1 }) }, who);

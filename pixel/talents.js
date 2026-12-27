@@ -3,10 +3,10 @@ import { PAIRS, partsOf } from './classes.js';
 /** Three rows for each person. The last row costs two points, and only one of its two can be learned. */
 export const TREE = {
   mage: [['kindle', 'memory'], ['sculpt', 'bolts', 'extend'], ['inferno', 'twin']],
-  fighter: [['wall', 'cleave'], ['tough', 'ram', 'riposte'], ['unbroken', 'whirl']],
+  fighter: [['wall', 'cleave'], ['tough', 'ram', 'unbroken'], ['riposte', 'whirl']],
   thief: [['dusk', 'steady'], ['triple', 'fleet', 'pin'], ['deathblow', 'volley']],
   cleric: [['balm', 'scour'], ['circle', 'ward', 'smite'], ['miracle', 'light']],
-  paladin: [['wall', 'grace'], ['tough', 'riposte', 'smite'], ['unbroken', 'light']],
+  paladin: [['wall', 'grace'], ['tough', 'unbroken', 'smite'], ['riposte', 'light']],
   ranger: [['steady', 'blades'], ['pin', 'fleet', 'ambush'], ['volley', 'hunt']],
 };
 // Somebody of two classes has both trees. Everything that asks about one talent looks in the tree it belongs to: see treeOf.
@@ -74,5 +74,9 @@ export function renew(talents, fresh = []) {
   const swap = L => L.map(t => REPLACED[t] || t).filter(t => TALENTS[t]);
   return { talents: swap(talents), fresh: [...new Set(swap([...fresh, ...talents.filter(t => REPLACED[t])]))] };
 }
+/** Before version 4.22.1 Riposte cost one point and Unbroken two. Whoever has them keeps both. Unbroken gives a point back, and Riposte cannot be taken back, because that would return more than was paid. */
+export const exchanged = q => ({ points: q.points + (q.talents.includes('unbroken') ? 1 : 0), fresh: q.fresh.filter(t => t !== 'riposte') });
+/** Whether something else that has been learned rests on this talent alone. Only then it cannot be taken back. */
+export const holds = (id, known, cls) => known.some(q => { const B = before(q, cls); return B.includes(id) && !B.some(b => b !== id && known.includes(b)); });
 /** Words with the name of whoever they are about. */
 export const named = (d, name) => d.replaceAll('{name}', name);
