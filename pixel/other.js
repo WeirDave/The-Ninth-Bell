@@ -6,8 +6,9 @@ export const otherAt = file => document.documentElement?.dataset?.beside || (glo
  * Opens it in place of this page. A single HTML file may have been copied without the other one, and the browser would then show an error page in a
  * window that may have no "Back". A page on disk may not ask whether a file is there, but it is told whether one could be loaded as a script. The
  * other version is no script, so nothing in it runs: the browser gives up at its first character.
+ * On disk it takes the place of this page in the history as well, because a window may only close itself while its history holds a single page, and "Quit" would do nothing any more.
  */
 export function openOther(to, missing) {
-  const go = () => { location.href = to; }; if (location.protocol !== 'file:') { go(); return; }
-  const s = document.createElement('script'); s.onload = () => { s.remove(); go(); }; s.onerror = () => { s.remove(); missing(); }; s.src = to; document.head.append(s);
+  if (location.protocol !== 'file:') { location.href = to; return; }
+  const s = document.createElement('script'); s.onload = () => { s.remove(); location.replace(to); }; s.onerror = () => { s.remove(); missing(); }; s.src = to; document.head.append(s);
 }
