@@ -1,7 +1,7 @@
 // Characters: the dice, the classes and what they need, levels, and the strangers at the inn.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rng, KIT } from '../pixel/rules.js';
+import { rng, KIT, PRAYERBOOK } from '../pixel/rules.js';
 import { LOOKS } from '../pixel/art-people.js';
 import * as P from '../pixel/party.js';
 import { SPELLBOOK, openTo } from '../pixel/rules.js';
@@ -144,4 +144,18 @@ test('mages for hire bring stronger spells once Ice Storm is open to them, and n
     }
   }
   assert.ok(high.has('magefire') && high.has('magebinder'), [...high].join());
+});
+
+test('clerics for hire bring prayers that are open to them, and those who heal bring more healing than those who fight', () => {
+  const seen = {}, cures = m => m.prayers.filter(k => k === 'cure' || k === 'serious').length;
+  for (const cls of ['cleric', 'fighter+cleric', 'cleric+mage']) for (const xp of P.XP) for (let s = 1; s < 25; s++) {
+    const lead = make({ cls }); P.grant(lead, xp);
+    for (const m of P.recruits(rng(s), { party: [lead], n: 8 })) {
+      if (!P.praying(m)) continue; const open = openTo(PRAYERBOOK, m.level), heals = m.lean === 'healer', who = `${m.cls} ${m.lean} ${m.level}: ${m.prayers}`;
+      assert.equal(m.prayers.length, P.praying(m), who); assert.ok(m.prayers.every(k => open.includes(k)), who); assert.ok(m.prayers.includes('cure'), who);
+      assert.equal(m.prayers.includes('serious'), m.level >= 5, who); assert.equal(m.prayers.includes('spirit'), m.level >= 3 && (!heals || m.level < 5), who); assert.ok(heals ? cures(m) >= 2 : cures(m) <= 2, who);
+      if (m.cls === 'cleric') ((seen[m.level] ||= {})[heals ? 'healer' : 'fighter'] ||= []).push(cures(m));
+    }
+  }
+  for (const l in seen) assert.ok(Math.min(...seen[l].healer) > Math.max(...seen[l].fighter), `level ${l}`); assert.equal(Object.keys(seen).length, P.TOP_LEVEL);
 });

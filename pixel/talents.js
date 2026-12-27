@@ -39,9 +39,9 @@ export const TALENTS = {
   deathblow: { n: 'Deathblow', d: 'Once a round, when a Backstab fells an enemy, {name} can act again.' },
   volley: { n: 'Volley', ab: 'volley', d: 'A new action: shoot or throw at every enemy in an area. Ready again after four rounds.' },
 
-  balm: { n: 'Healing Hands', icon: 'cure', more: { cure: 1 }, d: 'Cure Wounds heals 4 more, and can be cast one more time.', says: { cure: 'Heal an ally for 1d8+9. It also gets a fallen ally back up.' } },
+  balm: { n: 'Healing Hands', icon: 'cure', more: { cure: 1 }, d: 'Cure Wounds and Cure Serious Wounds heal 4 more. Cure Wounds can be cast one more time.', says: { cure: 'Heal an ally for 1d8+9. It also gets a fallen ally back up.', serious: 'Heal an ally for 3d8+12. It also gets a fallen ally back up.' } },
   scour: { n: 'Scouring Light', icon: 'turn', d: 'Turn Undead also burns every undead within four squares for 2d6.', says: { turn: 'Undead within four squares burn for 2d6, and may flee for two rounds.' } },
-  circle: { n: 'Shared Mercy', d: 'Cure Wounds also heals everybody beside whoever it is cast on, for half as much.' },
+  circle: { n: 'Shared Mercy', d: 'Cure Wounds and Cure Serious Wounds also heal everybody beside whoever they are cast on, for half as much.' },
   ward: { n: 'Warding Prayer', icon: 'bless', d: 'Bless lasts two rounds longer, and enemies hit whoever is blessed 10% less often.', says: { bless: 'Five rounds: +10% to hit, and enemies hit the party 10% less often.' } },
   smite: { n: 'Smite', ab: 'smite', d: 'A new action: a heavy blow for 3d6+4. Ready again after three rounds.' },
   miracle: { n: 'Miracle', ab: 'miracle', d: 'A new action, once before a rest: the whole party heals 15 hit points, and the fallen get up.' },

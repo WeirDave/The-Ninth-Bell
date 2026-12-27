@@ -9,8 +9,13 @@ const key = (g, k) => sagaKey(g, { key: k, code: k }, true);
 test('a potion or a prayer heals whoever has lost the most between fights, and is used up', () => {
   const S = down(['fighter', 'cleric']), [f, c] = S.party; S.potions = 1; assert.equal(Saga.drink(S), false, 'nobody is hurt'); assert.equal(S.potions, 1);
   f.hp = 1; c.hp = Saga.maxOf(c) - 1; assert.ok(Saga.drink(S)); assert.ok(f.hp >= 9 && f.hp <= 15); assert.equal(S.potions, 0); assert.equal(Saga.drink(S), false);
-  f.hp = 1; const n = Saga.curesLeft(S); assert.ok(n > 0); assert.ok(Saga.tend(S)); assert.ok(f.hp > 6); assert.equal(Saga.curesLeft(S), n - 1); assert.ok(S.says.includes(c.name) && S.says.includes(f.name)); for (let i = 1; i < n; i++) { f.hp = 1; Saga.tend(S); } f.hp = 1; assert.equal(Saga.tend(S), false);
+  f.hp = 1; const n = Saga.nextCure(S).left; assert.ok(n > 0); assert.ok(Saga.tend(S)); assert.ok(f.hp > 6); assert.equal(Saga.nextCure(S).left, n - 1); assert.ok(S.says.includes(c.name) && S.says.includes(f.name)); for (let i = 1; i < n; i++) { f.hp = 1; Saga.tend(S); } f.hp = 1; assert.equal(Saga.tend(S), false);
   f.hp = 0; c.hp = Saga.maxOf(c); S.potions = 1; assert.equal(Saga.drink(S), false, 'not for the dead');
+});
+
+test('Cure Serious Wounds works in the halls as well, after the last Cure Wounds', () => {
+  const S = down(['fighter', 'cleric']), [f, c] = S.party; c.prayers = ['serious', 'cure', 'bless']; f.hp = 1; assert.deepEqual(Saga.nextCure(S), { k: 'cure', left: 1 }); assert.ok(Saga.tend(S)); assert.equal(c.spent.cure, 1); assert.ok(S.says.includes('Cure Wounds'));
+  f.hp = 1; assert.deepEqual(Saga.nextCure(S), { k: 'serious', left: 1 }); assert.ok(Saga.tend(S)); assert.equal(c.spent.serious, 1); assert.ok(f.hp >= 12); assert.ok(S.says.includes('Cure Serious Wounds')); f.hp = 1; assert.equal(Saga.nextCure(S), undefined); assert.equal(Saga.tend(S), false);
 });
 
 test('F begins the fight and Escape steps back, and a reward can be taken with its number', () => {

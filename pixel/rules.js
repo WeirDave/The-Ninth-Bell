@@ -66,6 +66,8 @@ export const openTo = (book, level) => book.filter(k => opensAt(k) <= level);
 export const castsOf = (L, k, extra = 0) => (ABIL[k].each ?? ABIL[k].uses) * Math.max(1, L.filter(q => q === k).length) + extra;
 /** How often somebody can use a spell or a prayer between two rests: as often as it was chosen, and more with some finds and talents. `chosen` holds the spells and the prayers together. */
 export const usesOf = (k, chosen, finds, tal) => (ABIL[k].sp || ABIL[k].pr ? castsOf(chosen, k, finds.reduce((n, f) => n + (GEAR[f][ABIL[k].sp ? 'all' : 'pray'] || 0), 0)) : ABIL[k].uses) + [...finds.map(f => GEAR[f]), ...tal.map(t => TALENTS[t])].reduce((n, g) => n + (g.more?.[k] || 0), 0);
+/** What a healing prayer gives back, as [dice, sides, more], in a fight and in the halls. Whatever improves one of the two improves the other, or the later one would be the weaker for a cleric who has learned to heal. */
+export const cureOf = (k, plus, pray, tal) => { const [n, s, p] = k === 'serious' ? [3, 8, 8] : [1, 8, 5]; return [n, s, p + (plus || 0) + (pray || 0) + (tal?.includes('balm') ? 4 : 0)]; };
 export const DEFAULT_SPELLS = ['missile', 'grease', 'web', 'fireball'];
 const BASIC = { brannoc: 'sword', wren: 'bow', isaude: 'mace', corvin: 'ember' };
 /** What a click on an enemy does. While a crossbow is being loaded, or when there is nothing left to shoot, that is the weapon beside it. */
@@ -529,9 +531,8 @@ export class Fight {
     else if (ab === 'challenge') { u.challenge = 1; this.emit('aura', { t: u.id, c: 'f0c050' }); say(u, 'Face me!'); }
     else if (ab === 'hide') { u.hidden ||= 1; u.acted = false; this.emit('aura', { t: u.id, c: '6c6480' }); say(u, 'Hidden'); }
     else if (ab === 'lay') this.mend(t, this.roll(2, 6, 6 + (this.knows(u, 'grace') ? 6 : 0) + (u.pray || 0)));
-    else if (ab === 'cure' || ab === 'potion') { if (ab === 'potion') this.potions--; const n = ab === 'potion' ? this.roll(2, 4, 6) : this.roll(1, 8, 5 + u.plus + (this.knows(u, 'balm') ? 4 : 0) + (u.pray || 0)); this.mend(t, n); if (ab === 'cure' && this.knows(u, 'circle')) for (const h of this.heroes) if (h !== t && cheb(h, t) <= 1) this.mend(h, n >> 1); }
+    else if (ab === 'cure' || ab === 'serious' || ab === 'potion') { if (ab === 'potion') this.potions--; const n = ab === 'potion' ? this.roll(2, 4, 6) : this.roll(...cureOf(ab, u.plus, u.pray, u.tal)); this.mend(t, n); if (ab !== 'potion' && this.knows(u, 'circle')) for (const h of this.heroes) if (h !== t && cheb(h, t) <= 1) this.mend(h, n >> 1); }
     else if (ab === 'bless') { for (const h of this.up) h.blessed = this.knows(u, 'ward') ? 5 : 3; this.emit('aura', { t: u.id, c: 'ffe9a0', wide: 1 }); for (const h of this.up) say(h, 'Blessed'); }
-    else if (ab === 'serious') this.mend(t, this.roll(3, 8, 8 + (u.pray || 0)));
     else if (ab === 'hands' || ab === 'cone') { const cold = ab === 'cone'; this.emit('cone', { u: u.id, to: [x, y], tiles: F.tiles, cold }); this.blast(F.tiles, u, A, cold ? 'cold' : 'fire'); if (!cold) this.ignite(F.tiles); }
     else if (ab === 'ice') { for (const p of F.tiles) if (this.surf[p]?.k === 'fire') delete this.surf[p]; this.emit('hail', { x, y, rad: A.rad, tiles: F.tiles }); this.blast(F.tiles, u, A, 'cold'); }
     else if (ab === 'flames') { this.emit('pillar', { x, y, rad: 1.4 }); this.blast(F.tiles, u, A); this.ignite(F.tiles); }

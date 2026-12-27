@@ -61,9 +61,9 @@ function drawHalls(G) {
   if (toast && !mapShown()) { const k = (ui.now - toast.t) / (2600 + toast.L.join('').length * 45); if (k < 1) { const h = toast.L.length * 11 + 9, w = Math.max(...toast.L.map(tw)) + 24; g.globalAlpha = k > .9 ? (1 - k) * 10 : 1; const a = g.globalAlpha, y = peering() ? 18 + h / 2 : touch ? 120 : 176; /* above the buttons for walking */ rect(W / 2 - w / 2, y - h / 2, w, h, '#0a080e', .82 * a); g.globalAlpha = a; toast.L.forEach((l, i) => mid(W / 2, y + 5 - h / 2 + i * 11, l, '#ffe9a0')); g.globalAlpha = 1; } else toast = null; }
   if (!mapShown()) {
     // Whatever can be done for the party on the way, one below the other.
-    const cures = Saga.worst(S) ? Saga.curesLeft(S) : 0, key = k => touch ? '' : `${k}   `; let y = 19; const add = (s, f) => { wideButton(4, y, 100, s, f, true, 17); y += 19; };
+    const cure = Saga.worst(S) && Saga.nextCure(S), key = k => touch ? '' : `${k}   `; let y = 19; const add = (s, f) => { wideButton(4, y, 100, s, f, true, 17); y += 19; };
     if (ready) add(`${key('T')}Talk to ${short(ready.m.name, touch ? 62 : 46)}`, () => hear(G));
-    if (S.camps > 0) add(`${key('R')}Set up camp: ${S.camps}`, () => pitch(G)); if (Saga.worst(S) && S.potions > 0) add(`${key('P')}Potion: ${S.potions}`, () => soothe(G, Saga.drink)); if (cures) add(`${key('H')}Cure Wounds: ${cures}`, () => soothe(G, Saga.tend));
+    if (S.camps > 0) add(`${key('R')}Set up camp: ${S.camps}`, () => pitch(G)); if (Saga.worst(S) && S.potions > 0) add(`${key('P')}Potion: ${S.potions}`, () => soothe(G, Saga.drink)); if (cure) add(`${key('H')}${ABIL[cure.k].brief || ABIL[cure.k].n}: ${cure.left}`, () => soothe(G, Saga.tend));
     hints(S);
   }
   party(G);

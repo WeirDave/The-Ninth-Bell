@@ -80,7 +80,7 @@ Everything can be done with the mouse alone. The keys are quicker.
 | `F` or `Enter` | Use what is in front, put a note away, open a door, look at a lock or a trap |
 | `Tab` | Open or close the map |
 | `P` | Drink a healing potion, when somebody is hurt |
-| `H` | Cast Cure Wounds, when somebody is hurt |
+| `H` | Cast Cure Wounds, when somebody is hurt. After the last one, Cure Serious Wounds |
 | `R` | Set up camp, with camping gear |
 | Click | Walk there, jumping any wire on the way that a thief has found |
 | Drag | Look round |
@@ -703,9 +703,9 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 
 | Row | Talent | What it does |
 | --- | --- | --- |
-| 1 | **Healing Hands** | Cure Wounds heals 4 more, and can be cast one more time. |
+| 1 | **Healing Hands** | Cure Wounds and Cure Serious Wounds heal 4 more. Cure Wounds can be cast one more time. |
 | 1 | **Scouring Light** | Turn Undead also burns every undead within four squares for 2d6. |
-| 2 | **Shared Mercy** | Cure Wounds also heals everybody beside whoever it is cast on, for half as much. |
+| 2 | **Shared Mercy** | Cure Wounds and Cure Serious Wounds also heal everybody beside whoever they are cast on, for half as much. |
 | 2 | **Warding Prayer** | Bless lasts two rounds longer, and enemies hit whoever is blessed 10% less often. |
 | 2 | **Smite** | A new action: a heavy blow for 3d6+4. Ready again after three rounds. |
 | 3 | **Miracle** | A new action, once before a rest: the whole party heals 15 hit points, and the fallen get up. |

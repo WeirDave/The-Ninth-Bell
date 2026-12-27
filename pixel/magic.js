@@ -66,7 +66,7 @@ export const MAGIC_TEXT = {
   hold: () => 'Enemies with the shape of a person, in an area of five squares, stand frozen for two rounds unless they resist. Every attack on them hits, and does not free them. It does not work on beasts or leaders.',
   spirit: u => `A glowing hammer appears beside ${u.name}. At the end of each of the next four rounds it attacks the nearest enemy within 8 squares by itself. ${u.name} is free to do other things meanwhile.`,
   aid: () => 'Gives you or a companion 12 more hit points until the end of the fight, even above their full number, and +5% to hit. Best before somebody is hurt. It cannot be given twice to the same person.',
-  serious: () => 'A stronger prayer than Cure Wounds. It heals you or a companion for 11 to 32 hit points, or more with high Wisdom, and gets somebody who has fallen back on their feet. It works up to 5 squares away.',
+  serious: (u, has) => `A stronger prayer than Cure Wounds. It heals you or a companion for ${has('balm') ? '15 to 36' : '11 to 32'} hit points, or more with high Wisdom, and gets somebody who has fallen back on their feet. It works up to 5 squares away.`,
   prayer: () => 'For three rounds the whole party hits 10% more often, every enemy hits 10% less often, and enemies resist spells and prayers 10% less. It adds to Bless. Best before the strongest spells.',
   flames: () => `A column of fire falls from above on an area of five squares. Everybody in it, your own people too, ${half(6, 36, '6d6')}. Enemies that fire cannot hurt still take half of it.`,
 };

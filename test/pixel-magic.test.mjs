@@ -1,6 +1,6 @@
 // The spells, cantrips and prayers that can be chosen after a rest, and the saving throws. How they look on the screen is in pixel-town and pixel-turns.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Fight, ABIL, SAVES, SPELLBOOK, CANTRIPS, PRAYERBOOK, FIRST_BOOK, GEAR, KIT, basicOf, about, explain, opensAt, openTo, usesOf } from '../pixel/rules.js';
+import { cureOf, Fight, ABIL, SAVES, SPELLBOOK, CANTRIPS, PRAYERBOOK, FIRST_BOOK, GEAR, KIT, basicOf, about, explain, opensAt, openTo, usesOf } from '../pixel/rules.js';
 import { MAGIC, MAGIC_TEXT, PAGES } from '../pixel/magic.js'; import * as Saga from '../pixel/saga.js'; import { ICON } from '../pixel/icons.js'; import { SHOT } from '../pixel/art.js';
 import { slots, praying, TOP_LEVEL, CLASSES } from '../pixel/party.js'; import { TALENTS, TREE } from '../pixel/talents.js'; import { PAIRS, isPair } from '../pixel/classes.js'; import { WEAPONS, mayUse } from '../pixel/weapons.js'; 
 import { play, check } from './pixel-bot.mjs'; import { game, SEED } from './sim/games.mjs';
@@ -105,6 +105,12 @@ test('Aid gives hit points above the full number, which are gone after the fight
 
 test('Cure Serious Wounds heals more than Cure Wounds, and gets the fallen up', () => {
   const [F, , c, f] = field([['skel', 9, 9]]); F.hurt(f, 999, 'hit'); assert.ok(f.down); assert.ok(cast(F, c, 'serious', f.x, f.y)); assert.ok(!f.down && f.hp >= 11);
+});
+
+test('whatever improves Cure Wounds improves Cure Serious Wounds as much', () => {
+  const L = [[0, 0, []], [3, 0, []], [0, 2, []], [0, 0, ['balm']], [3, 2, ['balm']]].map(q => ['cure', 'serious'].map(k => cureOf(k, ...q)[2])), [a, b] = L[0]; assert.deepEqual([a, b], [5, 8]); for (const [x, y] of L) assert.equal(x - a, y - b); assert.equal(L.at(-1)[1], 17);
+  const least = (tal, plus) => { const [F, m, c, f] = field([['skel', 9, 9]]); c.tal = tal; c.plus = plus; c.pray = 0; f.max = m.max = 99; f.hp = m.hp = 1; m.x = f.x; m.y = f.y + 1; assert.ok(cast(F, c, 'serious', f.x, f.y)); return [f.hp - 1, m.hp - 1]; };
+  assert.ok(least(['balm'], 4)[0] >= 19); assert.equal(least([], 0)[1], 0); const [n, side] = least(['circle'], 0); assert.equal(side, n >> 1, 'Shared Mercy');
 });
 
 test('Prayer helps the party and hinders every enemy for three rounds', () => {
