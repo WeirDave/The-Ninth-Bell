@@ -622,7 +622,7 @@ test('it is winter in Vessen, and snow falls on every visit', async () => {
 test('the setting on the title screen decides what happens when everybody falls in a new game', async () => {
   const { drawCreate, newCreate, createKey } = await import('../pixel/create.js'), { opt } = await import('../pixel/screens.js'), was = opt.grim;
   const G = { menu() {}, start(m, grim) { G.grim = grim; } }, draw = () => frame(G, () => drawCreate(G));
-  try { for (const v of [true, false]) { opt.grim = v; newCreate(); draw(); ui.hot.find(b => b.x === 14 && b.y === 238).fn(); draw(); createKey({ key: 'Enter' }); assert.equal(G.grim, v); } } finally { opt.grim = was; }
+  try { for (const v of [true, false]) { opt.grim = v; newCreate(); draw(); ui.hot.find(b => b.x === 14 && b.y === 238).fn(); draw(); ui.hot.find(b => b.x === 14 && b.h === 17).fn(); draw(); createKey({ key: 'Enter' }); assert.equal(G.grim, v); } } finally { opt.grim = was; }
 });
 
 test('looking through the races changes the class in the pictures only when a race cannot have it', async () => {

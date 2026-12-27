@@ -42,7 +42,7 @@ The game saves by itself after every action, so it can be closed at any time. "C
 
 There are four steps: the dice, the race, the class, and the name and look.
 
-**In a hurry?** "Choose for me", on the first step, does all of it in one click.
+**In a hurry?** "Choose for me", on the first step, does all of it. "Follow the dice" rolls first, and picks the basic class that suits the scores best. "Totally random" picks any basic class.
 
 **The dice.** Click "Roll the dice". Roll again as often as you like. The game says which classes the result suits. To exchange two scores, click one and then the other.
 

@@ -133,7 +133,12 @@ Everything can be done with the mouse alone. The keys are quicker.
 
 <p align="center"><img src="images/new-character.png" width="720" alt="Rolling the dice for a new character"></p>
 
-A new game begins with the story in four pictures. "Skip" passes over them. Then there are four steps. "Choose for me", on the first step, does all of them in one click.
+A new game begins with the story in four pictures. "Skip" passes over them. Then there are four steps. "Choose for me", on the first step, does all of them at once, in one of two ways:
+
+| Choice | What it does |
+|---|---|
+| **Follow the dice** | Rolls first, and takes whichever of the fighter, cleric, thief and mage suits the scores best |
+| **Totally random** | Takes any of those four classes, and then rolls until the scores are good enough for it. The highest score can be one that the class has little use for |
 
 **1. The dice.** Each of the six ability scores is the sum of four six-sided dice without the lowest. They can be rolled as often as wanted, and two scores can be exchanged.
 

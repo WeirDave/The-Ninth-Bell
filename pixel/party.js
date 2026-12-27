@@ -320,10 +320,29 @@ export function raceFor(cls, r) {
   const L = Object.keys(RACES).filter(k => RACES[k].classes.includes(cls));
   return L.includes('human') && r() < .45 ? 'human' : pick(r, L);
 }
+/** Whether no other basic class that this race may be would suit the scores better. */
+const isBest = (cls, race, ab) => {
+  const A = adjusted(race, ab);
+  return qualifies(cls, race, ab) && CORE.every(c => !qualifies(c, race, ab) || suit(c, A) <= suit(cls, A));
+};
 /** A whole character for somebody who does not want to choose: one of the four basic classes, because everything else assumes that a player knows them. */
 export function anybody(r) {
   const cls = pick(r, CORE), race = raceFor(cls, r);
   return { cls, race, look: Math.floor(r() * LOOKS[cls].length), name: nameFor(race, r), ...rollFor(cls, race, r) };
+}
+/** The same, but the dice come first and decide which basic class it is. The race comes last, and never makes another class the better one. */
+export function byTheDice(r) {
+  const good = (cls, race, ab) => isBest(cls, race, ab) && CLASSES[cls].prime.some(k => adjusted(race, ab)[k] >= 14);
+  let q, cls, race = 'human';
+  for (let i = 0; i < 500 && !cls; i++) {
+    q = rollAbilities(r);
+    if (ABILITIES.reduce((n, k) => n + q.ab[k], 0) < 70) continue;
+    const L = CORE.filter(c => good(c, 'human', q.ab)); if (L.length) cls = pick(r, L);
+  }
+  // Only a broken `r` gets here without a class.
+  if (!cls) q = rollFor(cls = 'fighter', race, r);
+  else { const people = raceFor(cls, r); if (good(cls, people, q.ab)) race = people; }
+  return { cls, race, look: Math.floor(r() * LOOKS[cls].length), name: nameFor(race, r), ...q };
 }
 
 /** What clerics for hire pray for, the best first: those who heal, and those who fight. */

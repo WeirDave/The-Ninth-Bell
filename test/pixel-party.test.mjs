@@ -98,10 +98,18 @@ test('a leaning shows in the scores, the weapon, the spells and the first talent
 });
 
 test('a whole character for somebody who does not want to choose is always a proper one', () => {
-  for (let s = 0; s < 300; s++) {
-    const q = P.anybody(rng(s)), m = P.makeMember(q); assert.ok(P.qualifies(q.cls, q.race, q.ab)); assert.ok(LOOKS[m.cls][m.look]); assert.equal(m.hp, P.stats(m).max);
+  for (const how of [P.anybody, P.byTheDice]) for (let s = 0; s < 300; s++) {
+    const q = how(rng(s)), m = P.makeMember(q); assert.ok(P.qualifies(q.cls, q.race, q.ab)); assert.ok(LOOKS[m.cls][m.look]); assert.equal(m.hp, P.stats(m).max);
     assert.ok(P.CLASSES[q.cls].prime.some(k => m.ab[k] >= 14)); assert.ok(P.CORE.includes(q.cls), 'one of the four classes that everything else explains itself by');
   }
+  // The dice come first: the class is the basic one that they suit best, before and after the race changes them.
+  const met = {}; for (let s = 0; s < 2000; s++) {
+    const q = P.byTheDice(rng(s)), main = c => P.CLASSES[c].prime[0], A = P.adjusted(q.race, q.ab); met[q.cls] = (met[q.cls] || 0) + 1;
+    for (const c of P.CORE) { assert.ok(q.ab[main(q.cls)] >= q.ab[main(c)], `${s}: ${q.cls}, not ${c}`); if (P.qualifies(c, q.race, q.ab)) assert.ok(A[main(q.cls)] >= A[main(c)], `${s}: ${q.race} ${q.cls}, not ${c}`); }
+    for (const k of P.ABILITIES) assert.equal(q.ab[k], q.dice[k].reduce((n, d) => n + d, 0) - Math.min(...q.dice[k]), 'the dice on the screen are the ones that count');
+  }
+  for (const c of P.CORE) assert.ok(met[c] > 400, `${c} is as likely as the others: ${met[c]} of 2000`);
+  assert.ok(P.qualifies('fighter', 'human', P.byTheDice(() => 0).ab), 'even with dice that only show ones');
   for (const race in P.NAMES) for (const n of P.NAMES[race]) assert.ok(n.length <= 8 && /^[A-Z][a-z]+$/.test(n), n);
 });
 

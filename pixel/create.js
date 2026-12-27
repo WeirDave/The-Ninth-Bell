@@ -10,7 +10,7 @@ import { TREE, TALENTS, named } from './talents.js';
 import { opt, keepOpt } from './screens.js';
 import { LOOKS, person } from './art-people.js';
 import {
-  ABILITIES, ABILITY_NAME, ABILITY_USE, RACES, CLASSES, SINGLE, traitsOf, adjusted, effectOf, rollAbilities, rollFor, lacks, qualifies, suits, makeMember, stats, nameFor, anybody,
+  ABILITIES, ABILITY_NAME, ABILITY_USE, RACES, CLASSES, SINGLE, traitsOf, adjusted, effectOf, rollAbilities, rollFor, lacks, qualifies, suits, makeMember, stats, nameFor, anybody, byTheDice,
 } from './party.js';
 
 const r = Math.random, BAD = '#ff9a7a', FAINT = '#857a92';
@@ -18,7 +18,7 @@ const STEPS = ['The dice', 'Race', 'Class', 'Name and look'];
 const X0 = 152, X1 = 474, WIDE = X1 - X0;
 /** Everything chosen so far. `at` is when the dice were thrown, and `cls` is null until there are scores.
     `mine` is set once the player has picked the class: before that it is only a guess from the dice, and must not be shown as a choice. */
-const blank = () => ({ step: 0, race: 'human', cls: null, mine: false, look: 0, name: '', own: false, ab: null, dice: null, at: 0, heard: 0, pick: null, swap: null, spun: [] });
+const blank = () => ({ step: 0, race: 'human', cls: null, mine: false, look: 0, name: '', own: false, ab: null, dice: null, at: 0, heard: 0, pick: null, swap: null, spun: [], ways: false });
 let C = blank(), last = null;
 export function newCreate() { C = blank(); newExtras(); }
 
@@ -38,7 +38,7 @@ const lands = (row, i) => row * ROW + i * GAP + FLY;
 const settled = () => C.dice && ui.now - C.at > ALL;
 function throwDice(q) {
   SFX.magic();
-  Object.assign(C, { ab: q.ab, dice: q.dice, at: ui.now, heard: 0, pick: null, swap: null, spun: Array.from({ length: 24 }, () => [r(), r()]) });
+  Object.assign(C, { ab: q.ab, dice: q.dice, at: ui.now, heard: 0, pick: null, swap: null, ways: false, spun: Array.from({ length: 24 }, () => [r(), r()]) });
 }
 /** One die on its way from the right-hand edge to its place, bouncing lower each time. */
 function drawDie(n, x, y, row, i, lost) {
@@ -81,7 +81,7 @@ function goTo(n) {
   if (n === 3) C.mine = true;
   if (n === 3 && !C.name) C.name = nameFor(C.race, r);
   if (n === 2 && !C.mine) { const best = suits(C.race, C.ab)[0]; if (best) setClass(best); }
-  C.step = n; C.pick = null; SFX.tick();
+  C.step = n; C.pick = null; C.ways = false; SFX.tick();
 }
 /** From one class to two, or back: whatever these scores suit best, or else the first that this race may be, so that there is always one to read about. */
 function showPairs(on) { const L = on ? PAIRS : SINGLE; setClass(suits(C.race, C.ab, L)[0] || L.find(k => RACES[C.race].classes.includes(k)) || L[0]); C.mine = true; }
@@ -100,8 +100,8 @@ function swap(a, b) {
   if (!C.mine || !qualifies(C.cls, C.race, C.ab)) { C.mine = false; setClass(suits(C.race, C.ab)[0] || null); }
 }
 /** Everything at once, for somebody who would rather play. */
-function chooseForMe() {
-  const q = anybody(r); throwDice(q); C.at = ui.now - ALL - 400; C.heard = 24;
+function chooseForMe(how) {
+  const q = how(r); throwDice(q); C.at = ui.now - ALL - 400; C.heard = 24;
   Object.assign(C, { cls: q.cls, race: q.race, look: q.look, name: q.name, own: false, mine: true, step: 3 }); SFX.heal();
 }
 function begin() {
@@ -116,6 +116,8 @@ function askName() {
   let s = n; while (s && !fits(s)) s = s.slice(0, -1);
   if (s) { C.name = s; C.own = true; }
 }
+
+const showWays = on => { C.ways = on; SFX.tick(); };
 
 // ---------- the figure on the left
 /** Nine squares of the floor that fights are played on, so that the figure is seen as it will be in the game. */
@@ -138,6 +140,8 @@ export function caption() {
   if (C.step === 3 && C.name) return [C.name, `${RACES[C.race].name} ${CLASSES[C.cls].name.toLowerCase()}`];
   return [CLASSES[C.cls].name, C.mine ? RACES[C.race].name : `Or ${touch ? 'tap' : 'click'} any class`];
 }
+/** The two ways in which "Choose for me" can go about it. */
+const WAYS = [['Follow the dice', 'The class suits the roll', byTheDice], ['Totally random', 'Any of the basic classes', anybody]];
 /** Which of the faces of its class the figure has. */
 export const shownLook = () => C.look, shownClass = () => C.cls;
 function drawFigure() {
@@ -158,7 +162,10 @@ function drawFigure() {
   if (C.step === 1 || C.step === 2) {
     const A = adjusted(C.race, C.ab);
     ABILITIES.forEach((k, i) => { const y = 156 + i * 11, d = A[k] - C.ab[k]; text(X + 10, y, ABILITY_NAME[k], DIM); right(X + w - 10, y, A[k], d > 0 ? GREEN : d < 0 ? BAD : CR); });
-  } else wrap(known ? CLASSES[C.cls].blurb : 'The dice will show who they suit.', w - 18).slice(0, 7).forEach((l, i) => text(X + 9, 156 + i * 10, l, '#c8bcc4'));
+  } else if (C.ways) WAYS.forEach(([n, about, how], i) => {
+    const y = 153 + i * 37; wideButton(X + 6, y, w - 12, n, () => chooseForMe(how), true, 17); mid(m, y + 22, about, DIM);
+  });
+  else wrap(known ? CLASSES[C.cls].blurb : 'The dice will show who they suit.', w - 18).slice(0, 7).forEach((l, i) => text(X + 9, 156 + i * 10, l, '#c8bcc4'));
 }
 
 // ---------- the four steps
@@ -318,7 +325,7 @@ export function drawCreate(G) {
     if (i === C.step) rect(x, 29, w, 1, GOLD); if (can) button(x, 14, w, 16, () => goTo(i)); x += w + 22;
   });
   // Later it would wipe out what was chosen by hand, without a question.
-  drawFigure(); if (!C.step) wideButton(14, 238, 124, 'Choose for me', chooseForMe); if (C.step === 3 && mayAdd(G.book || [])) extrasButton(14, 238, 124);
+  drawFigure(); if (!C.step) wideButton(14, 238, 124, C.ways ? 'Never mind' : 'Choose for me', () => showWays(!C.ways)); if (C.step === 3 && mayAdd(G.book || [])) extrasButton(14, 238, 124);
   [drawDice, drawRace, drawClass, drawLook][C.step]();
 }
 
@@ -326,7 +333,7 @@ export function drawCreate(G) {
 export function createKey(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return false; if (extrasOpen()) return extrasKey(e);
   const k = e.key, enter = k === 'Enter', arrow = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[k];
-  if (k === 'Escape') { if (!C.step) return false; goTo(C.step - 1); return true; }
+  if (k === 'Escape') { if (C.ways) { showWays(false); return true; } if (!C.step) return false; goTo(C.step - 1); return true; }
   if (enter && e.repeat) return true;
   if (C.step === 0) {
     if (enter) { if (settled()) goTo(1); else roll(); return true; }
