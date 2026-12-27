@@ -159,7 +159,7 @@ const KEYS = { run: 'ninthbell.pixel.run', saga: 'ninthbell.pixel.saga', book: '
 /** What lay in the browser when this window last read or wrote it. Anything else there was put there by another window. */
 const stored = {};
 /** `elsewhere`: the game went on in another window, so this one must not save over it. `trouble`: why the game is not safe, in words, or ''. */
-let elsewhere = false, trouble = '', since = -1e9;
+let elsewhere = false, trouble = '', since = -1e9, warned = false;
 const UNSAVED = 'This browser does not save the game. "Backup" in the settings can.';
 export function store() {
   if (elsewhere) return false;
@@ -234,8 +234,8 @@ const game = {
   forget() { if (old) R = null; else S = null; F = null; title = true; store(); },
   /** Closes the window. Everything is saved by the time the title is shown. */
   quit() { store(); window.close(); },
-  /** Opens another page in place of this one: on the web, the 3D version. */
-  leave(to) { store(); location.href = to; },
+  /** Opens another page in place of this one: on the web, the 3D version. The title comes first, so that "Back" leads to it and not into the middle of a game. A game that could not be saved would be lost with the page, so the title says so, and only a second click leaves. */
+  leave(to) { if (busy) return; if (!title) game.toTitle(); if (!store() && (S || R) && !warned) { warned = true; return; } location.href = to; },
   /** The whole screen or a page, whichever is set. */
   widen() { fill(filling()); },
   /** Deletes the saved game, or with `run` the older run, from the title. */

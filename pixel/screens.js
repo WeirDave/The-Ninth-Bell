@@ -38,6 +38,8 @@ const top = (R, s, sub) => { mid(W / 2, 12, s, GOLD); if (sub) mid(W / 2, 25, su
 const MENU = 216;
 /** Whether the settings cover the title. Called without a value, it switches them. The screens "Earlier games", "Backup" and the one about a new version are closed in the same way. Closing them during the question about deleting only leaves the question. */
 let setting = false; export const settings = (v = !setting) => { if (!v && (shelf(false) || backup(false) || news(false))) return true; if (asking && !v) { asking = null; SFX.tick(); return true; } const was = setting; setting = v; gone = null; if (was !== v) SFX.tick(); return was; }; settings.open = () => asking || setting || shelf() || news();
+/** Where the 3D version is, or nothing. Set by build/site.mjs in the copy that is played on the web, where a page cannot close its own tab. */
+export const beside = () => document.documentElement?.dataset?.beside;
 export function drawTitle(G) {
   if (shelf()) { drawShelf(G); return; }
   if (news()) { drawUpdate(); return; }
@@ -50,15 +52,14 @@ export function drawTitle(G) {
   const L = live ? S.party.map(m => m.id) : ['brannoc', 'corvin', 'isaude', 'wren'];
   L.forEach((k, i) => { const q = sprite(k, live ? palOf(k) : '', i > 1), m = W / 2 + [-30, 30, -90, 90][live ? i : [2, 0, 1, 3][i]]; rect(m - 13, MENU - 7, 26, 4, '#0a0814', .4); enlarged(q, m - q.width, MENU - 3 - q.height * 2 + (Math.floor(ui.now / 520 + i * 2) % 2 ? 1 : 0), 2); });
   rect(0, MENU, W, H - MENU, '#0d0a14'); rect(0, MENU, W, 1, '#a88654');
-  // Set by build/site.mjs in the copy that is played on the web, where a page cannot close its own tab.
-  const beside = document.documentElement?.dataset.beside, last = beside ? 74 : 60, book = !!G.book?.length, wide = book ? 96 : 108;
+  const other = beside(), last = other ? 74 : 60, book = !!G.book?.length, wide = book ? 96 : 108;
   const y = MENU + 15, on = live && sure && ui.now - sure < 4000; let x = (W - (live ? wide + 8 : 0) - wide - 8 - 78 - 8 - (book ? 92 : 0) - last) / 2;
   const next = (w, s, f) => { wideButton(x, y, w, s, f); x += w + 8; };
   if (live) next(wide, 'Continue', () => { SFX.bell(); sure = 0; G.resume(); });
   next(wide, on ? 'Yes, start again' : 'New game', () => { if (live && !on) { sure = ui.now; SFX.no(); return; } sure = 0; SFX.bell(); G.create(); });
   next(78, 'Settings', () => { sure = 0; settings(true); });
   if (book) next(84, 'Earlier games', () => { sure = 0; shelf(true); });
-  if (beside) next(last, '3D version', () => { sure = 0; SFX.tick(); G.leave(beside); });
+  if (other) next(last, '3D version', () => { sure = 0; SFX.tick(); G.leave(other); });
   else next(last, 'Quit', () => { sure = 0; quitting = ui.now; SFX.tick(); G.quit(); });
   // Still here a moment after "Quit": a browser does not let every tab close itself, so the way out is named.
   const stuck = quitting !== null && ui.now - quitting > 600 && ui.now - quitting < 9000, line = MENU + 42;

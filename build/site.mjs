@@ -1,4 +1,4 @@
-// Writes the web page from the built files: the game at the address itself, the 3D version under 3d/.
+// Writes the web page from the built files: a choice of version at the address itself, the game under pixel/, the 3D version under 3d/.
 // It needs no packages, so the release workflow can run it without installing any.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,28 +19,37 @@ const manifest = () => ({
   icons: ICONS.flatMap(n => ['any', 'maskable'].map(purpose => ({ src: `icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose }))),
 });
 /** What only the web page has in its head. The downloaded file stays one file that asks for nothing. */
-const head = ({ w, h }) => [
+const head = ({ w, h }, up = '') => [
   ...Object.entries({
     'og:type': 'website', 'og:title': NAME, 'og:description': ABOUT, 'og:url': ADDRESS, 'og:image': ADDRESS + 'cover.png', 'og:image:width': w, 'og:image:height': h,
     'og:image:alt': 'The snowy town of Vessen at night, with the abbey glowing on the hill',
   }).map(([k, v]) => `<meta property="${k}" content="${v}">`),
   ...Object.entries({ 'twitter:card': 'summary_large_image', 'theme-color': DARK, 'mobile-web-app-capable': 'yes', 'apple-mobile-web-app-capable': 'yes', 'apple-mobile-web-app-status-bar-style': 'black-translucent', 'apple-mobile-web-app-title': 'Ninth Bell' })
     .map(([k, v]) => `<meta name="${k}" content="${v}">`),
-  `<link rel="canonical" href="${ADDRESS}">`, '<link rel="manifest" href="game.webmanifest">', '<link rel="apple-touch-icon" href="icon-192.png">', '',
+  `<link rel="canonical" href="${ADDRESS}">`, `<link rel="manifest" href="${up}game.webmanifest">`, `<link rel="apple-touch-icon" href="${up}icon-192.png">`, '',
 ].join('\n');
 
+const file = (...p) => path.join(root, ...p), picture = () => cover(readPng(fs.readFileSync(file('docs', 'images', 'title.png'))));
+/** A built game as it is on the web. The mark says where the other version is, and each game then offers a way there in place of "Quit". */
+export function marked(game, other) {
+  const tag = '<html lang="en">', style = '<style>'; for (const t of [tag, style]) if (!game.includes(t)) throw new Error(`The game has no ${t} to mark`);
+  return game.replace(tag, `<html lang="en" data-beside="../${other}/">`).replace(style, () => head(picture(), '../') + style);
+}
+/** The page on which a version is chosen. Its font is taken from the built 3D version, which also carries the license of it, because no packages are installed here. */
+export function choice(solid) {
+  const font = solid.match(/@font-face\{font-family:"IM Fell English SC"[^}]*\}/)?.[0]; if (!font) throw new Error('The 3D version has no font for the headings');
+  return fs.readFileSync(file('build', 'choose.html'), 'utf8').replace('/*ABOUT*/', ABOUT).replace('<!--HEAD-->', () => head(picture()).trimEnd()).replace('/*FONT*/', () => font);
+}
+/** Every other file of the web page, by name. */
+export const extras = () => ({
+  'pixel.png': fs.readFileSync(file('docs', 'images', 'town.png')), '3d.jpg': fs.readFileSync(file('docs', 'images', '3d-town.jpg')), 'cover.png': writePng(picture()),
+  ...Object.fromEntries(ICONS.map(n => [`icon-${n}.png`, writePng(icon(n))])), 'game.webmanifest': JSON.stringify(manifest(), null, 2) + '\n',
+});
+
 export function site(out = path.join(root, 'site')) {
-  const game = fs.readFileSync(path.join(root, 'The Ninth Bell.html'), 'utf8');
-  const tag = '<html lang="en">', style = '<style>';
-  for (const t of [tag, style]) if (!game.includes(t)) throw new Error(`The game has no ${t} to mark`);
-  const picture = cover(readPng(fs.readFileSync(path.join(root, 'docs', 'images', 'title.png'))));
-  fs.mkdirSync(path.join(out, '3d'), { recursive: true });
-  // The mark makes the title screen offer "3D version" in place of "Quit".
-  fs.writeFileSync(path.join(out, 'index.html'), game.replace(tag, '<html lang="en" data-beside="3d/">').replace(style, () => head(picture) + style));
-  fs.writeFileSync(path.join(out, 'cover.png'), writePng(picture));
-  for (const n of ICONS) fs.writeFileSync(path.join(out, `icon-${n}.png`), writePng(icon(n)));
-  fs.writeFileSync(path.join(out, 'game.webmanifest'), JSON.stringify(manifest(), null, 2) + '\n');
-  fs.copyFileSync(path.join(root, 'The Ninth Bell 3D.html'), path.join(out, '3d', 'index.html'));
+  const solid = fs.readFileSync(file('The Ninth Bell 3D.html'), 'utf8'), pages = { '.': choice(solid), pixel: marked(fs.readFileSync(file('The Ninth Bell.html'), 'utf8'), '3d'), '3d': marked(solid, 'pixel') };
+  for (const [k, page] of Object.entries(pages)) { fs.mkdirSync(path.join(out, k), { recursive: true }); fs.writeFileSync(path.join(out, k, 'index.html'), page); }
+  for (const [name, data] of Object.entries(extras())) fs.writeFileSync(path.join(out, name), data);
   return out;
 }
 

@@ -1,7 +1,7 @@
 // What lies over a game while it stands still: the menu, and what it leads to. The game underneath is seen, but neither moves nor hears a click.
 import { g, W, H, CR, DIM, GOLD, OR, rect, text, tw, mid, right, wrap, panel, ui, inBox, button, wideButton, wash, touch, big, uses } from './draw.js';
 import { SFX } from './sound.js';
-import { drawSettings, settings } from './screens.js';
+import { beside, drawSettings, settings } from './screens.js';
 import { drawHowTo } from './help.js';
 import { rounds } from './log.js';
 
@@ -16,7 +16,7 @@ function rows(G) {
   const wait = G.busy ? 'Not while somebody moves' : '';
   return [['Go on', goOn], ['How to fight', () => pause('how')], ['Settings', () => pause('settings')],
     ...(G.fighting ? [['What has happened', () => pause('log')], ['Give up the fight', () => pause('yield'), wait]] : []),
-    ['Title screen', () => { goOn(); G.toTitle(); }, wait]];
+    ['Title screen', () => { goOn(); G.toTitle(); }, wait], ...(beside() ? [['3D version', () => { goOn(); G.leave(beside()); }, wait]] : [])];
 }
 function drawMenu(G) {
   const L = rows(G), w = 150, h = L.length * 24 + 26, x = (W - w) / 2, y = Math.round((227 - h) / 2); rect(0, 0, W, H, '#07050c', .6);

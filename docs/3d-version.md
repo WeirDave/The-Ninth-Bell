@@ -27,7 +27,9 @@ It tells the same story as the pixel game, with one main character and companion
 | **macOS** | Double-click `Play The Ninth Bell 3D.command` in the extracted ZIP. The [first time](user-manual.md#starting-the-game), macOS has to be told to open it. |
 | **Linux** | Run `Play The Ninth Bell 3D.sh` in the extracted ZIP. |
 | **Any computer** | Open `The Ninth Bell 3D.html` in a browser. |
-| **Web page** | Open [weirdave.github.io/The-Ninth-Bell/3d](https://weirdave.github.io/The-Ninth-Bell/3d/), or choose "3D version" on the title screen of the pixel game there. |
+| **Web page** | Open [weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-Bell/) and choose "3D version". |
+
+On the web page, "Pixel version" on the title screen and "Save and change to the pixel version" in the pause menu lead to the other version. In a downloaded copy, "Quit" and "Save and quit" stand there instead. See [Changing between the versions](user-manual.md#changing-between-the-versions).
 
 The first arrival in Vessen opens with a view of the whole town. Any key or click skips it.
 

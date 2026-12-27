@@ -75,7 +75,7 @@ Your choices are decided by a roll of the dice, and they shape which of the four
 
 ### In the browser
 
-Open **[weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-Bell/)** and choose "New game". Nothing is installed. It is always the latest release.
+Open **[weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-Bell/)**, choose "Pixel version" or "3D version", and then "New game". Nothing is installed. It is always the latest release.
 
 ### From the download, without internet
 
@@ -118,7 +118,7 @@ Every key is listed in the [User Manual](docs/user-manual.md#keys-and-controls).
 
 ## The 3D Version
 
-Up to version 1.5.0 the game was an isometric 3D campaign. It is still included, still works, and still loads its old saves. Use the start file with "3D" in its name, or [play it in the browser](https://weirdave.github.io/The-Ninth-Bell/3d/). See [The 3D Version](docs/3d-version.md).
+Up to version 1.5.0 the game was an isometric 3D campaign. It is still included, still works, and still loads its old saves. Use the start file with "3D" in its name, or choose "3D version" [in the browser](https://weirdave.github.io/The-Ninth-Bell/). See [The 3D Version](docs/3d-version.md).
 
 ## Privacy
 

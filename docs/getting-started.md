@@ -24,7 +24,7 @@ For the details of anything here, see the [User Manual](user-manual.md).
 
 | Where | How |
 |---|---|
-| **In a browser** | Open [weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-Bell/). |
+| **In a browser** | Open [weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-Bell/) and choose **Pixel version**. This guide is about that one. |
 | **On Windows, offline** | Download the ZIP from the [latest release](https://github.com/WeirDave/The-Ninth-Bell/releases/latest), extract it, and double-click **Play The Ninth Bell.bat**. |
 | **On macOS, offline** | Extract the same ZIP and double-click **Play The Ninth Bell.command**. The [first time](user-manual.md#starting-the-game), macOS has to be told to open it. |
 | **On Linux, offline** | Extract the same ZIP, right-click **Play The Ninth Bell.sh** and choose "Run as a Program". |

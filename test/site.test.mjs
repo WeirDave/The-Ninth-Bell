@@ -4,20 +4,29 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { descend, newGame } from '../pixel/saga.js';
+import { makeMember, rollFor } from '../pixel/party.js';
+import { rng } from '../pixel/rules.js';
 import { site } from '../build/site.mjs';
 import { cover, iconText, readPng, writePng } from '../build/pictures.mjs';
 
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
 
-test('the web page is the built game, marked so that its title leads to the 3D version', t => {
+test('the web page offers both built games, each marked so that it leads to the other one', t => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'ninthbell-site-')); t.after(() => fs.rmSync(out, { recursive: true, force: true }));
   site(out);
-  const page = read(out, 'index.html'), mark = ' data-beside="3d/"', game = read('The Ninth Bell.html');
-  assert.equal(page.split(mark).length, 2); const at = page.indexOf('<meta property="og:type"'), end = page.indexOf('<style>');
-  assert.ok(at > 0 && end > at); const head = page.slice(at, end); assert.equal(page.replace(mark, '').replace(head, () => ''), game);
-  assert.ok(page.includes('dataset.beside'), 'the built game reads the mark');
-  assert.equal(read(out, '3d', 'index.html'), read('The Ninth Bell 3D.html'));
-  assert.deepEqual(fs.readdirSync(out).sort(), ['3d', 'cover.png', 'game.webmanifest', 'icon-192.png', 'icon-512.png', 'index.html']);
+  const headOf = page => { const at = page.indexOf('<meta property="og:type"'), end = page.indexOf('<style>'); assert.ok(at > 0 && end > at); return page.slice(at, end); };
+  for (const [dir, other, file] of [['pixel', '3d', 'The Ninth Bell.html'], ['3d', 'pixel', 'The Ninth Bell 3D.html']]) {
+    const page = read(out, dir, 'index.html'), mark = ` data-beside="../${other}/"`; assert.equal(page.split(mark).length, 2); const head = headOf(page);
+    assert.equal(page.replace(mark, '').replace(head, () => ''), read(file), 'nothing else is changed'); assert.match(page, /dataset\??\.beside/, 'the built game reads the mark');
+    for (const [, to] of head.matchAll(/href="([^":]*)"/g)) assert.ok(fs.existsSync(path.join(out, dir, to)), to);
+  }
+  assert.deepEqual(fs.readdirSync(out).sort(), ['3d', '3d.jpg', 'cover.png', 'game.webmanifest', 'icon-192.png', 'icon-512.png', 'index.html', 'pixel', 'pixel.png']);
+
+  // The address itself is the choice between them, and everything that it leads to or shows is there.
+  const choice = read(out, 'index.html'), head = headOf(choice); assert.ok(!/\/\*[A-Z]+\*\/|<!--HEAD-->/.test(choice), 'nothing is left to fill in'); assert.ok(choice.includes('@font-face'));
+  const links = [...choice.matchAll(/<a [^>]*href="([^"]*)"/g)].map(q => q[1]); assert.deepEqual(links, ['pixel/', '3d/']);
+  for (const [, to] of choice.slice(choice.indexOf('<body>')).matchAll(/(?:href|src)="([^"]*)"/g)) assert.ok(fs.existsSync(path.join(out, to)), to);
 
   // What a link to the page shows, and what a phone needs for its home screen, is all there and is what it is said to be.
   const has = k => head.match(new RegExp(`(?:property|name)="${k}" content="([^"]*)"`))?.[1], size = f => { const { w, h } = readPng(fs.readFileSync(path.join(out, f))); return `${w}x${h}`; };
@@ -25,6 +34,16 @@ test('the web page is the built game, marked so that its title leads to the 3D v
   assert.match(has('og:image'), /^https:.*\/cover\.png$/); assert.equal(size('cover.png'), `${has('og:image:width')}x${has('og:image:height')}`);
   const M = JSON.parse(read(out, 'game.webmanifest')); assert.equal(M.display, 'fullscreen'); assert.equal(M.orientation, 'landscape'); for (const i of M.icons) assert.equal(size(i.src), i.sizes);
   assert.ok(M.start_url === './' && head.includes('href="game.webmanifest"') && head.includes('href="icon-192.png"'));
+});
+
+test('the choice of version names who is waiting in each saved game, and keeps quiet about one that cannot be read', () => {
+  const code = read('build', 'choose.html').match(/<script>([\s\S]*)<\/script>/)[1];
+  const says = saves => { const E = { pixel: {}, solid: {} }; new Function('localStorage', 'document', 'addEventListener', code)({ getItem: k => saves[k] ?? null }, { getElementById: k => E[k] }, () => {}); return [E.pixel.textContent, E.solid.textContent]; };
+  const hero = makeMember({ name: 'Corvin', cls: 'mage', race: 'human', ab: rollFor('mage', 'human', rng(3)).ab }), S = newGame(3, hero), K = 'ninthbell.pixel.saga', put = q => ({ [K]: JSON.stringify(q) });
+  assert.deepEqual(says({}), ['', '']); assert.deepEqual(says({ [K]: '{', 'ninthbell.auto': '[' }), ['', '']);
+  assert.equal(says(put(S))[0], 'Saved game: Corvin, Vessen'); assert.equal(says(put({ ...S, stage: 'done' }))[0], '');
+  descend(S, 1); assert.equal(says(put(S))[0], `Saved game: Corvin, ${S.levels[1].name}`); assert.ok(S.levels[1].name);
+  assert.equal(says({ 'ninthbell.auto': JSON.stringify({ name: 'Ada', place: 'Vessen' }) })[1], 'Saved game: Ada, Vessen');
 });
 
 test('the game itself has an icon and a description, and asks for no other file', () => {

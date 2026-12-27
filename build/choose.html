@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Ninth Bell</title>
+<meta name="description" content="/*ABOUT*/">
+<!--HEAD-->
+<style>
+/*FONT*/
+*{box-sizing:border-box}
+html{background:#09080e;color:#e9dfcc;font:18px/1.5 Georgia,"Times New Roman",serif}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:clamp(14px,3.5vh,36px);padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+h1,h2{font-family:"IM Fell English SC",Georgia,serif;font-weight:400;margin:0;line-height:1.1}
+header{text-align:center}
+h1{font-size:clamp(34px,min(6vw,9vh),68px);color:#ffd860}
+header p{margin:6px 0 0;color:#c9bca4}
+main{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2.5vw,36px);width:100%;max-width:1240px;margin:0 auto}
+a{display:flex;flex-direction:column;color:inherit;text-decoration:none;background:#14101a;border:1px solid #6d5638;border-radius:4px;overflow:hidden}
+a:hover,a:focus-visible{border-color:#ffd860;outline:2px solid #ffd860;outline-offset:0}
+img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;max-height:48vh;border-bottom:1px solid #6d5638}
+.pixel img{object-position:50% 15%}
+.about{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:clamp(12px,2vw,22px)}
+h2{font-size:clamp(24px,2.6vw,34px)}
+.about p{margin:0;text-wrap:pretty}
+.saved{color:#ffe9a0}
+.saved:empty{display:none}
+.go{margin-top:auto;padding:8px 22px;background:#5c2430;border:1px solid #a88654;border-radius:3px;color:#fff3da}
+a:hover .go,a:focus-visible .go{background:#7a3040}
+footer{text-align:center;color:#a89cac;font-size:16px}
+@media (max-width:640px) and (orientation:portrait){html{font-size:16px;line-height:1.35}main{grid-template-columns:1fr;max-width:480px}img{max-height:17vh}.about{gap:5px;padding:10px 14px}.go{padding:6px 20px}footer{font-size:14px}}
+@media (max-height:800px) and (orientation:landscape){img{max-height:38vh}}
+@media (max-height:480px){html{font-size:15px;line-height:1.35}body{gap:8px;padding-top:8px;padding-bottom:8px}img{max-height:28vh}.pixel img{object-position:50% 50%}.about{gap:3px;padding:8px 14px}.go{padding:4px 18px}footer{font-size:14px}}
+</style></head><body>
+<header><h1>The Ninth Bell</h1><p>Choose a version. You can change to the other one at any time.</p></header>
+<main>
+<a class="pixel" href="pixel/"><img src="pixel.png" width="960" height="540" alt="The snowy street of Vessen at dusk, drawn in pixel art">
+<div class="about"><h2>Pixel version</h2><p>8-bit style. Make a character, hire a party at the inn, and walk the halls in first person.</p><p class="saved" id="pixel"></p><span class="go">Play in pixels</span></div></a>
+<a class="solid" href="3d/"><img src="3d.jpg" width="960" height="540" alt="The town of Vessen seen from above, in 3D">
+<div class="about"><h2>3D version</h2><p>Seen from above. Lead one hero and up to three companions, in turns or in free-flowing fights.</p><p class="saved" id="solid"></p><span class="go">Play in 3D</span></div></a>
+</main>
+<footer>Each version keeps its own characters and saved games.</footer>
+<script>
+// Who is waiting in each version. A save that cannot be read is left to the game itself, which says what is wrong with it.
+const saved = {
+  pixel() { const S = JSON.parse(localStorage.getItem('ninthbell.pixel.saga')); return S && S.stage !== 'done' && [S.party[0].name, S.depth && S.levels[S.depth]?.name || 'Vessen']; },
+  solid() { const s = JSON.parse(localStorage.getItem('ninthbell.auto')); return s && [s.name, s.place]; },
+};
+function show() {
+  for (const k in saved) { let s = ''; try { const q = saved[k](); if (q && q[0]) s = `Saved game: ${q[0]}${q[1] ? ', ' + q[1] : ''}`; } catch { /* none that can be read */ } document.getElementById(k).textContent = s; }
+}
+// Also when "Back" leads here, because the browser then shows the page as it was left.
+show(); addEventListener('pageshow', show);
+</script></body></html>

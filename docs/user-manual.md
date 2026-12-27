@@ -43,7 +43,7 @@ New to the game? Begin with [Getting Started](getting-started.md). For the older
 
 | Way to play | What to do | Good to know |
 |---|---|---|
-| **Web page** | Open [weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-Bell/) | Always the latest release. Needs the internet to load. |
+| **Web page** | Open [weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-Bell/) and choose "Pixel version" | Always the latest release. Needs the internet to load. |
 | **Windows start file** | Extract the ZIP and double-click `Play The Ninth Bell.bat` | Full screen in its own window. Uses Microsoft Edge, or Google Chrome if there is no Edge. |
 | **macOS start file** | Extract the ZIP and double-click `Play The Ninth Bell.command` | Full screen in its own window. Uses Google Chrome, Microsoft Edge, Brave or Chromium, whichever is found first. |
 | **Linux start file** | Extract the ZIP, right-click `Play The Ninth Bell.sh` and choose "Run as a Program", or run it in a terminal | Full screen in its own window. Uses Google Chrome, Microsoft Edge, Brave or Chromium, whichever is found first. |
@@ -65,7 +65,7 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 | **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). Shown after the first game that has come to an end. |
 | **Version … is out** | See [Updating](#updating). Shown below the buttons of a downloaded copy when there is a newer version. |
 | **Full screen** | At the upper right, with a mouse. Fills the screen, and keeps that as the [setting](#settings). "In a window" leads back. Shown only where the browser allows it. |
-| **Quit** | Closes the window. On the web page, "3D version" stands here instead. |
+| **Quit** | Closes the window. On the web page, "3D version" stands here instead. See [Changing between the versions](#changing-between-the-versions). |
 
 "Menu" at the upper left, or `Esc`, stops the game and opens the menu:
 
@@ -77,6 +77,20 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 | **What has happened** | In a fight only: [the record](#the-record-of-the-fight) |
 | **Give up the fight** | In a fight only: see [When everybody falls](#when-everybody-falls) |
 | **Title screen** | Back to the title. The game is saved. |
+| **3D version** | On the web page only: saves the game and opens the 3D version |
+
+### Changing between the versions
+
+The web page opens with a choice between the pixel version and the [3D version](3d-version.md). Below each one stands who is in its saved game, and where.
+
+| From | How |
+|---|---|
+| **Pixel version** | "3D version" on the title screen, or in "Menu" during a game |
+| **3D version** | "Pixel version" on the title screen, or "Save and change to the pixel version" in the pause menu |
+
+The game that is left is saved first, and "Continue" on its title screen goes on with it later. If the browser cannot save it, the game says so, and only a second click leaves.
+
+Each version keeps its own characters and saved games, so a party does not come along to the other version. The downloaded versions have a start file each instead of these buttons.
 
 ---
 

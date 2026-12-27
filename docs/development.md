@@ -28,7 +28,7 @@ npm ci
 npm run serve
 ```
 
-Then open <http://localhost:5190>. The 3D version is at <http://localhost:5190/3d>. Both are built again each time the page is loaded.
+Then open <http://localhost:5190>. It shows the web page: the choice of version, with the pixel game at <http://localhost:5190/pixel/> and the 3D version at <http://localhost:5190/3d/>. Each game is built again when its page is loaded.
 
 ## Commands
 
@@ -188,7 +188,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 
 ## The web page
 
-`npm run site` puts the game at the address itself and the 3D version under `3d/`. In that copy the title screen has "3D version" in place of "Quit", because a web page cannot close its own tab.
+`npm run site` puts the choice of version, `build/choose.html`, at the address itself, the pixel game under `pixel/` and the 3D version under `3d/`. Each game is marked with `data-beside`, the way to the other one. With that mark, each offers the other version in place of "Quit", because a web page cannot close its own tab. All three pages have the same origin, so they see the same saved games.
 
 It also adds what only a web page needs: the lines in the head for a link that is shared, and a manifest for the home screen of a phone. `build/pictures.mjs` makes the pictures for both, without any package: `cover.png` from `docs/images/title.png`, without its buttons, and the two icons from the bell in that file. The bell in the tab, in `pixel/page.html`, has to be the same one, and a test compares them. The downloaded game stays one file.
 
