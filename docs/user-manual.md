@@ -83,7 +83,7 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 
 ### Changing between the versions
 
-The web page opens with a choice between the pixel version and the [3D version](3d-version.md). Below each one stands who is in its saved game, and where.
+The web page opens with a short introduction to the game and a choice between the pixel version and the [3D version](3d-version.md), with a description of each. Below each one stands who is in its saved game, and where.
 
 | From | How |
 |---|---|

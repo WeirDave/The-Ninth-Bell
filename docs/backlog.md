@@ -11,3 +11,5 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 ## Both versions
 
 - **P3 — The start files on a real Mac and on Linux.** They were tried on test machines only. The steps for the first start on macOS follow the guide that Apple publishes, but nobody has seen them on a Mac. The 3D version has not been tried on a Linux computer with a graphics card.
+- **P2 — The same content in both versions.** The two should differ only in how they are presented, and both follow the rules of the pixel version. Classes, talents, items, enemies and levels still differ.
+- **P3 — One party for both versions.** A party that was made in one version can go on in the other. It needs the same content in both first, at least for everything a character can be, know or carry.
