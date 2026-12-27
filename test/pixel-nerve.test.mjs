@@ -50,3 +50,8 @@ test('whoever cannot get out turns round and fights', () => {
   Object.assign(f, { x: 5, y: 0, broken: 1, range: 0, swings: 3, mv: 4, left: 4 }); for (const p of [[4, 0], [4, 1], [5, 1], [6, 1]]) F.props[p] = 'tombx'; Object.assign(u, { x: 6, y: 0 }); assert.equal(F.runaway(f), false); F.foeTurn(f); assert.ok(F.take().some(q => q.e === 'melee'));
 });
 test('fights with enemies that run are still finished', () => { let ran = 0; for (let i = 0; i < 24; i++) { const { F } = room('crypt', ['fighter', 'cleric', 'thief', 'mage'], SEED + i); F.begin(0, true); play(F); assert.ok(F.over, `fight ${i}`); ran += F.units.filter(u => u.fled).length; } assert.ok(ran > 0); });
+test('the dice for the nerve show what they are rolled against, kind by kind', () => {
+  const { F } = room(), [a, b, c] = F.foes; F.begin(0, true); assert.ok(F.foes.length >= 3); for (const f of F.foes) if (![a, b, c].includes(f)) f.dead = true;
+  Object.assign(a, { name: 'Ghoul', nerve: 8 }); Object.assign(b, { name: 'Grave Rat', nerve: 5 }); Object.assign(c, { name: 'Skeleton', nerve: undefined }); F.band = 1; F.take(); const dice = [1, 3]; F.int = () => dice.shift(); F.falter();
+  const e = F.take().find(q => q.e === 'nerve'); assert.deepEqual(e.who, [{ name: 'Ghoul', nerve: 8, of: 1, run: false }, { name: 'Grave Rat', nerve: 5, of: 1, run: true }, { name: 'Skeleton', nerve: 0, of: 1, run: false }]);
+});

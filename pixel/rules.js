@@ -597,7 +597,8 @@ export class Fight {
     if (!this.meek || this.shaken || !this.band || this.units.filter(u => u.side === 'foe' && u.dead).length * 2 < this.band) return;
     const F = this.foes.filter(f => !f.charmed), L = F.filter(f => !f.boss && f.nerve); if (!L.length && F.length < this.foes.length) return; this.shaken = 1; if (!L.length) return;
     const a = 1 + this.int(6), b = 1 + this.int(6), run = L.filter(f => a + b > f.nerve); for (const f of run) { f.broken = 1; f.turned = 0; }
-    this.emit('nerve', { a, b, run: run.length, stay: F.length - run.length });
+    const who = []; for (const f of F) { const nerve = f.boss ? 0 : f.nerve || 0, o = who.find(q => q.name === f.name && q.nerve === nerve); if (o) o.of++; else who.push({ name: f.name, nerve, of: 1, run: !!f.broken }); }
+    this.emit('nerve', { a, b, run: run.length, stay: F.length - run.length, who });
   }
   /** The squares beside the doors of the room, where somebody can get out. */
   get exits() { return (this.ways || [this.door]).map(([x, y]) => [Math.max(0, Math.min(GW - 1, x)), Math.max(0, Math.min(GH - 1, y))]); }

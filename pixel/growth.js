@@ -196,7 +196,7 @@ export function drawRise(G) {
     if (o.a !== undefined && (i || t >= ROLL)) { const s = String(o.b), x = 464 - tw(s), z = y + (gap < 24 ? 1 : 4); text(x, z, s, GREEN); text(x - 14, z, '>', DIM); right(x - 18, z, String(o.a), DIM); }
   });
   const more = L.length < 6 && t > ROLL + L.length * STEP && ahead(m); if (more) wrap(`Level ${more[0]} brings ${more[1]}.`, 276).forEach((l, i) => text(192, 60 + L.length * gap + i * 10, l, DIM));
-  if (die) drawDie(X + 48, 78, 17, roll, max(0, 1 - t / ROLL) ** 2, '#8a3444', die);
+  if (die) drawDie(X + 48, 78, die === 6 ? 20 : 17, roll, max(0, 1 - t / ROLL) ** 2, '#8a3444', die);
   const y = 205, live = t > 250; if (waits(m)) { wideButton(184, y, 150, keyed('Choose now'), () => choose(G), live, 20); wideButton(342, y, 130, others ? 'Later, next person' : 'Later', () => { SFX.tick(); next(G); }, live, 20); }
   else wideButton(253, y, 150, keyed(others ? 'Next person' : 'Go on'), () => { SFX.tick(); next(G); }, live, 20);
 }

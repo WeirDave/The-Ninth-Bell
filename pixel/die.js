@@ -45,8 +45,7 @@ function resting(n, sides) { const f = SOLIDS[sides].find(q => q.n === n), t = f
 /** Turns a point round `axis`, which has a length of 1. */
 const turned = (p, axis, a) => { const c = cos(a), s = sin(a), k = dot(axis, p) * (1 - c), q = cross(axis, p); return p.map((v, i) => v * c + q[i] * s + axis[i] * k); };
 
-/** A six-sided die seen straight from the front is only a square, so it lies a little on its side. */
-const LIGHT = unit([-.5, .75, .8]), TILT = unit([.75, 1, 0]);
+const LIGHT = unit([-.5, .75, .8]);
 /** Fills a face row by row, in whole dots. No face of a die is hollow anywhere. */
 function fill(P, c) {
   const top = floor(min(...P.map(p => p[1]))), low = floor(max(...P.map(p => p[1])));
@@ -58,9 +57,34 @@ function fill(P, c) {
 }
 function edge([x0, y0], [x1, y1], c) { const n = max(abs(x1 - x0), abs(y1 - y0), 1); g.fillStyle = c; for (let i = 0; i <= n; i++) g.fillRect(floor(x0 + (x1 - x0) * i / n), floor(y0 + (y1 - y0) * i / n), 1, 1); }
 
+/** Where the spots of each number lie on a face, in thirds of it from the middle. */
+export const SPOTS = { 1: [[0, 0]], 2: [[-1, 1], [1, -1]], 3: [[-1, 1], [0, 0], [1, -1]], 4: [[-1, 1], [1, 1], [-1, -1], [1, -1]], 5: [[-1, 1], [1, 1], [0, 0], [-1, -1], [1, -1]], 6: [[-1, 1], [-1, 0], [-1, -1], [1, 1], [1, 0], [1, -1]] };
+/**
+ * A six-sided die, with spots. It is seen a little from above and from the right, but the face in front is kept a true square: turned in space, a square this
+ * small has crooked edges, and its spots cannot be told apart.
+ */
+function drawCube(x, y, r, n, left, c) {
+  const M = resting(n, 6), axis = unit([.55, 1, .25]), at = p => turned(M.map(m => dot(p, m)), axis, -left * 15), S = .36, EYE = unit([S, S, 1]), mx = x - r * S * .29, my = y + r * S * .29;
+  const put = p => [round(mx + (p[0] - (p[2] - .577) * S) * r), round(my - (p[1] - (p[2] - .577) * S) * r)];
+  const L = SOLIDS[6].map(f => { const A = f.at.map(at), m = at(f.look).map(v => v * .577), half = (a, b) => minus(A[a], A[b]).map(v => v / 2); return { n: f.n, look: at(f.look), m, u: half(1, 0), v: half(1, 2), P: A.map(put) }; }).filter(f => dot(f.look, EYE) > .02).sort((a, b) => dot(a.look, EYE) - dot(b.look, EYE));
+  for (const f of L) for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const P = f.P.map(p => [p[0] + i, p[1] + j]); fill(P, '#0c0912'); P.forEach((p, k) => edge(p, P[(k + 1) % 4], '#0c0912')); }
+  for (const f of L) { const l = dot(f.look, LIGHT); fill(f.P, l > .55 ? blend(c, '#fff0c8', (l - .55) * .7) : blend(c, '#1c1034', (.55 - l) * .8)); }
+  for (const f of L) f.P.forEach((p, k) => edge(p, f.P[(k + 1) % 4], blend(c, '#fff0c8', .4)));
+  for (const f of L) {
+    const flat = !left && f.n === n, [cx, cy] = put(f.m), step = round(r * .3), D = r * .1;
+    for (const [a, b] of SPOTS[f.n]) {
+      if (flat) { const X = cx + a * step, Y = cy - b * step; g.fillStyle = '#fff4d8'; g.fillRect(X - 1, Y - 2, 3, 5); g.fillRect(X - 2, Y - 1, 5, 3); continue; }
+      const o = f.m.map((v, i) => v + (f.u[i] * a + f.v[i] * b) * .54), k = D / r / .577;
+      // At rest the top and the side are only a few dots deep, and a spot there is a short line along the edge.
+      if (!left) { const [X, Y] = put(o), top = f.look[1] > .5; g.fillStyle = blend(c, '#fff4d8', .6); g.fillRect(top ? X - 1 : X, top ? Y : Y - 1, top ? 3 : 1, top ? 1 : 3); continue; }
+      fill([[-1, 0], [0, 1], [1, 0], [0, -1]].map(([p, q]) => { const z = o.map((v, i) => v + (f.u[i] * p + f.v[i] * q) * k * 1.3); return [mx + (z[0] - (z[2] - .577) * S) * r, my - (z[1] - (z[2] - .577) * S) * r]; }), blend(c, '#fff4d8', .75));
+    }
+  }
+}
 /** The die with its middle on (x, y) and `n` coming to the front. `left` is how much of the tumbling is still to come, from 1 to 0. A small one has only the number in front, in small letters. */
 export function drawDie(x, y, r, n, left = 0, c = '#5c4aa4', sides = 20) {
-  const M = resting(n, sides), axis = unit([.55, 1, .25]), tip = sides === 6 ? .5 : 0, at = p => { const q = turned(M.map(m => dot(p, m)), axis, -left * 15); return tip ? turned(q, TILT, tip) : q; }, small = r < 24;
+  if (sides === 6) return drawCube(x, y, r, n, left, c);
+  const M = resting(n, sides), axis = unit([.55, 1, .25]), at = p => turned(M.map(m => dot(p, m)), axis, -left * 15), small = r < 24;
   const L = SOLIDS[sides].map(f => ({ n: f.n, look: at(f.look), P: f.at.map(at).map(p => [x + p[0] * r, y - p[1] * r]) })).filter(f => f.look[2] > .02).sort((a, b) => a.look[2] - b.look[2]);
   for (const f of L) for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) fill(f.P.map(p => [p[0] + i, p[1] + j]), '#0c0912');
   for (const f of L) { const l = dot(f.look, LIGHT); fill(f.P, l > .55 ? blend(c, '#fff0c8', (l - .55) * .7) : blend(c, '#1c1034', (.55 - l) * .8)); }
@@ -122,19 +146,26 @@ export function drawFirst(e, t, go) {
   rect(x0, 48, w, 1, '#a88654'); rect(x0, 193, w, 1, '#a88654'); mid(W / 2, 55, 'Who moves first?', OR);
   {
     mid(W / 2, 67, 'Each side rolls a die. The higher number moves first.', DIM);
-    for (const [n, X, c, s] of [[e.we, W / 2 - 52, OURS, 'The party'], [e.they, W / 2 + 62, THEIRS, 'The enemies']]) { drawDie(X + left * (X < W / 2 ? -60 : 60), Y - left * 14, 17, n, left, c, 6); mid(X, 129, s, DIM); }
+    for (const [n, X, c, s] of [[e.we, W / 2 - 56, OURS, 'The party'], [e.they, W / 2 + 62, THEIRS, 'The enemies']]) { drawDie(X + left * (X < W / 2 ? -60 : 60), Y - left * 14, 20, n, left, c, 6); mid(X, 129, s, DIM); }
     if (left) return; if (e.quick) text(W / 2 - 24, Y - 3, `${e.quick > 0 ? '+' : ''}${e.quick} Dexterity`, e.quick > 0 ? '#8af08a' : '#ff9a7a');
   }
   mid(W / 2, 144, `${e.first ? 'The party moves first' : 'The enemies move first'}${e.first && e.we + e.quick === e.they ? ', as in every tie' : ''}`, e.first ? '#8af08a' : '#ff9a7a');
   mid(W / 2, 156, e.first ? 'Everybody in the party has a turn before the enemies do.' : 'Each enemy has a turn now, and then it is the party\'s turn.', CR);
   wideButton(W / 2 - 55, 168, 110, keyed('Go on'), go, true, 20);
 }
-/** The two dice for the nerve of the enemies, shown in the same place and closed in the same way. */
+/** The two dice for the nerve of the enemies, closed in the same way. What the dice have to beat is there before they come to rest. */
 export function drawNerve(e, t, go) {
-  const left = (1 - min(1, t / FIRST)) ** 2, a = min(1, t / 120), Y = 106, w = 330, x0 = (W - w) / 2; rect(x0, 48, w, 146, '#0a080e', .92 * a); if (a < 1) return;
-  rect(x0, 48, w, 1, '#a88654'); rect(x0, 193, w, 1, '#a88654'); mid(W / 2, 55, 'Half of them have fallen', OR); mid(W / 2, 67, 'Two dice are rolled for the nerve of the rest.', DIM);
-  for (const [n, X] of [[e.a, W / 2 - 26], [e.b, W / 2 + 26]]) drawDie(X + left * (X < W / 2 ? -60 : 60), Y - left * 14, 17, n, left, THEIRS, 6); if (left) return;
-  mid(W / 2, 128, `Together ${e.a + e.b}`, DIM); const all = !e.stay;
-  mid(W / 2, 142, !e.run ? 'They stand their ground' : all ? e.run > 1 ? 'All of them lose their nerve' : 'The last one runs' : `${e.run} of them run${e.run > 1 ? '' : 's'} away, and ${e.stay} stay${e.stay > 1 ? '' : 's'}`, e.run ? '#8af08a' : '#ff9a7a');
-  mid(W / 2, 154, e.run ? 'Whoever runs makes for a door, and does not fight.' : 'Nobody runs. This is rolled only once in a fight.', CR); wideButton(W / 2 - 55, 168, 110, keyed('Go on'), go, true, 20);
+  const left = (1 - min(1, t / FIRST)) ** 2, a = min(1, t / 120), w = 400, x0 = (W - w) / 2; rect(x0, 36, w, 170, '#0a080e', .92 * a); if (a < 1) return;
+  rect(x0, 36, w, 1, '#a88654'); rect(x0, 205, w, 1, '#a88654'); mid(W / 2, 42, 'Half of them have fallen', OR); mid(W / 2, 54, 'An enemy runs if two dice show more than its nerve.', DIM);
+  for (const [n, X] of [[e.a, W / 2 - 28], [e.b, W / 2 + 28]]) drawDie(X + left * (X < W / 2 ? -60 : 60), 89 - left * 14, 20, n, left, THEIRS, 6);
+  if (!left) mid(W / 2, 112, `The dice show ${e.a + e.b}`, GOLD);
+  const rows = [[]], gap = 16, wide = R => R.reduce((n, q) => n + tw(q.s + q.end) + gap, -gap);
+  for (const q of e.who) {
+    const o = { s: `${q.name}${q.of > 1 ? ` (${q.of})` : ''}: ${q.nerve ? `nerve ${q.nerve}` : 'never runs'}`, end: q.nerve ? q.run ? ', runs' : ', stays' : '', c: left || !q.nerve ? DIM : q.run ? '#8af08a' : '#ff9a7a' };
+    if (rows.at(-1).length && wide([...rows.at(-1), o]) > w - 16) rows.push([]); rows.at(-1).push(o);
+  }
+  rows.forEach((R, i) => { let x = round(W / 2 - wide(R) / 2); for (const q of R) { text(x, 126 + i * 10, left ? q.s : q.s + q.end, q.c); x += tw(q.s + q.end) + gap; } });
+  if (left) return; const all = !e.stay;
+  mid(W / 2, 158, !e.run ? 'They stand their ground' : all ? e.run > 1 ? 'All of them lose their nerve' : 'The last one runs' : `${e.run} of them run${e.run > 1 ? '' : 's'} away, and ${e.stay} stay${e.stay > 1 ? '' : 's'}`, e.run ? '#8af08a' : '#ff9a7a');
+  mid(W / 2, 169, e.run ? 'Whoever runs makes for a door, and does not fight.' : 'Nobody runs. This is rolled only once in a fight.', CR); wideButton(W / 2 - 55, 181, 110, keyed('Go on'), go, true, 20);
 }

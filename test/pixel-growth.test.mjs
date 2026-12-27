@@ -97,3 +97,9 @@ test('Tab turns to somebody of another class while the pointer rests on a talent
   const { S, G } = inTown(['fighter', 'mage'], 3); for (const m of S.party) { m.points = 3; Saga.learn(S, m.id, m.cls === 'fighter' ? 'wall' : 'kindle'); } Growth.openGrowth(S, S.party[0].id); draw(G);
   const b = ui.hot.find(q => q.tipKey?.talent?.t === 'cleave'); assert.ok(b); draw(G, b.x + 2, b.y + 2); draw(G, b.x + 2, b.y + 2); const tip = ui.tip; assert.equal(tip.talent.t, 'cleave'); key(G, 'Tab'); ui.tip = tip; ui.hot = []; assert.doesNotThrow(() => drawSaga(G, 0)); assert.doesNotThrow(() => key(G, 'ArrowDown')); tree(false);
 });
+test('a six-sided die has as many spots as it counts, and the dice for the nerve tell what they have to beat before they lie still', async () => {
+  const { SPOTS, FIRST, drawNerve } = await import('../pixel/die.js'); for (let n = 1; n < 7; n++) assert.equal(new Set(SPOTS[n].map(String)).size, n);
+  const who = ['Drowned Miner', 'Pale Chorister', 'Barrow Wight', 'Bonesetter', 'Grave Hound', 'Skeleton'].map((name, i) => ({ name, nerve: i < 5 ? 5 + i : 0, of: 2, run: i < 1 })), e = { a: 2, b: 4, run: 2, stay: 10, who };
+  const show = t => { words.length = over.length = 0; texts.clear(); drawNerve(e, t, () => {}); apart(); return [...texts.keys()].join('\n'); };
+  const early = show(FIRST / 2), late = show(FIRST); assert.match(early, /Drowned Miner \(2\): nerve 5#/); assert.doesNotMatch(early, /The dice show|, runs|, stays/); assert.match(late, /The dice show 6/); assert.match(late, /nerve 5, runs/); assert.match(late, /nerve 6, stays/); assert.match(late, /Skeleton \(2\): never runs/);
+});
