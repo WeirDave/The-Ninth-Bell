@@ -1,5 +1,7 @@
 * text=auto eol=lf
 *.bat text eol=crlf
+*.command text eol=lf
+*.sh text eol=lf
 *.png binary
 # Built files: keep byte for byte and leave out of diffs
 /The[[:space:]]Ninth[[:space:]]Bell.html -text -diff linguist-generated

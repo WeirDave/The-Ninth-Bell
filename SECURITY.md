@@ -23,8 +23,8 @@ Only the **latest released version** is supported for security fixes. If you're 
 The Ninth Bell is a **single-player game in one HTML file** that runs from disk:
 
 - It has no account, no server and no telemetry. It needs no internet connection.
-- Saved games are kept in the browser's local storage. `Play The Ninth Bell.bat` gives the game its own browser profile in `%LOCALAPPDATA%\TheNinthBell`.
-- The most relevant classes of vulnerability are script injection through text the player types or through a saved game, and anything in the launcher that runs a program other than the browser.
+- Saved games are kept in the browser's local storage. The start files give the game its own browser profile in a folder named `TheNinthBell`: in `%LOCALAPPDATA%` on Windows, `~/Library/Application Support` on macOS and `~/.local/share` on Linux.
+- The most relevant classes of vulnerability are script injection through text the player types or through a saved game, and anything in the start files that runs a program other than the browser.
 
 ## Dependency tracking
 

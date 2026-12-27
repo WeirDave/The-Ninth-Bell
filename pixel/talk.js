@@ -120,7 +120,8 @@ let shown = '', since = 0, full = 0;
 /** When each word of these lines is heard, in milliseconds, at the pace of somebody speaking. `end` is when the last one is over. */
 export function speech(lines) {
   let t = 0;
-  const L = lines.map(l => l.split(/(?<= )/).map(w => {
+  // Each word with the space after it. Not split with a lookbehind, which keeps the whole game from starting in Safari before 16.4.
+  const L = lines.map(l => (l.match(/[^ ]* |[^ ]+$/g) || ['']).map(w => {
     const at = t; t += (w.trim().length + 1) * 60 + (/[.?!]["')]*\s*$/.test(w) ? 350 : /[,;:]["')]*\s*$/.test(w) ? 150 : 0); return [w, at];
   }));
   return { L, end: t };

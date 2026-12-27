@@ -26,7 +26,8 @@ For the details of anything here, see the [User Manual](user-manual.md).
 |---|---|
 | **In a browser** | Open [weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-Bell/). |
 | **On Windows, offline** | Download the ZIP from the [latest release](https://github.com/WeirDave/The-Ninth-Bell/releases/latest), extract it, and double-click **Play The Ninth Bell.bat**. |
-| **On another computer, offline** | Extract the same ZIP and open **The Ninth Bell.html** in a browser. |
+| **On macOS, offline** | Extract the same ZIP and double-click **Play The Ninth Bell.command**. The [first time](user-manual.md#starting-the-game), macOS has to be told to open it. |
+| **On Linux, offline** | Extract the same ZIP, right-click **Play The Ninth Bell.sh** and choose "Run as a Program". |
 | **On a phone or tablet** | Open the web page and hold the device sideways. |
 
 Choose **New game**. The story is told in four pictures. "Go on" turns to the next one, and "Skip" passes over them.

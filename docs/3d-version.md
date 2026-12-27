@@ -24,6 +24,8 @@ The pixel game is a different game with its own characters and saves. Its guides
 | Where | How |
 |---|---|
 | **Windows** | Double-click `Play The Ninth Bell 3D.bat` in the extracted ZIP. |
+| **macOS** | Double-click `Play The Ninth Bell 3D.command` in the extracted ZIP. The [first time](user-manual.md#starting-the-game), macOS has to be told to open it. |
+| **Linux** | Run `Play The Ninth Bell 3D.sh` in the extracted ZIP. |
 | **Any computer** | Open `The Ninth Bell 3D.html` in a browser. |
 | **Web page** | Open [weirdave.github.io/The-Ninth-Bell/3d](https://weirdave.github.io/The-Ninth-Bell/3d/), or choose "3D version" on the title screen of the pixel game there. |
 
@@ -129,7 +131,7 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 
 The game saves by itself when a level is entered, when the party rests, every three minutes outside a fight, and when the window is closed outside a fight. `F5` saves at any other time.
 
-With the Windows start file, saves are kept in `%LOCALAPPDATA%\TheNinthBell`, beside those of the pixel game. On the web page and in an opened HTML file, they are kept in that browser, on that device.
+With a start file, saves are kept [in the folder `TheNinthBell`](user-manual.md#saved-games), beside those of the pixel game. On the web page and in an opened HTML file, they are kept in that browser, on that device.
 
 "Load" on the title screen has two buttons below the saved games:
 

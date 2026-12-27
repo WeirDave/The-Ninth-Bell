@@ -59,6 +59,8 @@ export class UI {
   // ---- panel plumbing ----
   /** The pointer while Space is held: 1 for an open hand, 2 for a closed one, 0 for the usual pointer. */
   grab(n) { document.body.classList.toggle('grab', n === 1); document.body.classList.toggle('grabbing', n === 2); }
+  /** In place of the whole page: without this, a browser that has no 3D graphics shows nothing but black. */
+  no3D() { document.body.replaceChildren(el('div', 'no3d', '<h1>The Ninth Bell</h1><p>The 3D version cannot be shown, because this browser has no 3D graphics (WebGL 2).</p><p>Turning on "graphics acceleration" or "hardware acceleration" in the settings of the browser often helps, and so does another browser. The pixel version of the game does not need it.</p>')); }
   modal() { return !!(this.panel || this.dlg || this.fading); } lock() { return !!(this.dlg || this.fading || ['death', 'level', 'ending', 'create', 'choose', 'title', 'intro'].includes(this.panel)); }
   toggle(p) { if (this.panel === p) return this.closeAll(); if (['inv', 'spells'].includes(p)) this.who = Math.max(0, this.g.party.indexOf(this.g.lead)); this.open(p); }
   open(p, arg) { if (!['title', 'create', 'choose', 'intro', 'ending', 'help', 'settings', 'saves'].includes(p) && !this.g.world) return; S.page(); this.panel = p; this.arg = arg; if (p === 'shop') { this.who = Math.max(0, this.g.party.indexOf(this.g.lead)); this.sh = {}; this.g.sold = []; } this.sel = this.shown = null; this.draw(); }

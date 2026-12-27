@@ -48,3 +48,8 @@ test('a tap of Space pauses, and holding it to drag moves the view instead', () 
 test('the view can be dragged while paused, and a click without Space does not take hold of it', () => {
   const g = quiet(setup()); run(g, 1); on.mousedown(at(800, 450)); assert.equal(g.space ?? null, null); g.setPause(true); key(' '); on.mousedown(at(800, 450)); on.mousemove(at(700, 450)); up(' '); on.mousemove(at(600, 450)); on.mouseup(at(600, 450)); run(g, 1); assert.ok(g.paused); assert.ok(g.pan); g.setPause(false); run(g, .1); assert.equal(g.pan, null);
 });
+test('a browser without 3D graphics is told so, where the page would only be black', () => {
+  const get = document.getElementById; let said = 0; const ui = fakeUI(); ui.no3D = () => said++;
+  // The stand-in for the 3D library refuses in the same way as the real one when the page gives it nothing to draw on.
+  document.getElementById = id => id === 'view' ? { refuse: true } : get(id); try { assert.throws(() => new M.Game(ui)); } finally { document.getElementById = get; } assert.equal(said, 1);
+});

@@ -13,6 +13,7 @@ import { backup, drawBackup } from './backup.js';
 const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, music: 1, speed: 0, spoken: false, dice: true, rolls: true, hold: true, mist: 1, full: true, grim: false, past: true, runs: 0, done: 0 };
 try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.music = LEVELS[opt.music] ? opt.music : 1; opt.spoken = opt.spoken === true; opt.dice = opt.dice !== false; opt.rolls = opt.rolls !== false; opt.hold = opt.hold !== false; opt.mist = amountOf(opt.mist); opt.past = opt.past !== false; } catch { /* defaults */ } sound.mute = opt.mute; mist.amount = opt.mist;
 export const keepOpt = () => { try { localStorage.setItem(KEY, JSON.stringify(opt)); } catch { /* private window */ } };
+const mac = () => /^Mac/.test(globalThis.navigator?.platform || '');
 let sure = 0, asking = null, gone = null, counted = null, quitting = null;
 
 /** Whether the talent trees cover the screen. Called without a value, it switches them. */
@@ -47,7 +48,7 @@ export function drawTitle(G) {
   else next(last, 'Quit', () => { sure = 0; quitting = ui.now; SFX.tick(); G.quit(); });
   // Still here a moment after "Quit": a browser does not let every tab close itself, so the way out is named.
   const stuck = quitting !== null && ui.now - quitting > 600 && ui.now - quitting < 9000, line = MENU + 42;
-  if (stuck) mid(W / 2, line, touch ? 'The browser keeps the game open. Close the tab to quit.' : 'The browser keeps the game open. Ctrl+W closes the tab, and Alt+F4 the window.', '#ff9a7a');
+  if (stuck) mid(W / 2, line, touch ? 'The browser keeps the game open. Close the tab to quit.' : mac() ? 'The browser keeps the game open. Cmd+W closes the tab, and Cmd+Q the browser.' : 'The browser keeps the game open. Ctrl+W closes the tab, and Alt+F4 the window.', '#ff9a7a');
   else if (on) mid(W / 2, line, 'The saved game is lost', '#ff9a7a');
   else if (G.trouble) mid(W / 2, line, G.trouble, '#ff9a7a');
 }

@@ -64,7 +64,7 @@ export class Game {
   get modal() { return this.ui.modal(); }
   // ---- rendering ----
   initGL() {
-    const c = document.getElementById('view'), r = this.renderer = new THREE.WebGLRenderer({ canvas: c, antialias: false, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; r.info.autoReset = true;
+    const c = document.getElementById('view'); let r; try { r = this.renderer = new THREE.WebGLRenderer({ canvas: c, antialias: false, powerPreference: 'high-performance' }); } catch (e) { this.ui.no3D(); throw e; } r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; r.info.autoReset = true;
     this.scene = new THREE.Scene(); this.scene.environment = makeEnv(r); this.scene.environmentIntensity = .3; this.cam = new THREE.PerspectiveCamera(31, 1, .5, 130); this.focus = new THREE.Vector3();
     this.hemi = new THREE.HemisphereLight('#fff', '#000', .5); this.moon = new THREE.DirectionalLight('#9db4e8', 0); this.moon.shadow.mapSize.set(4096, 4096); Object.assign(this.moon.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 90 }); this.moon.shadow.bias = -.0006; this.moon.shadow.normalBias = .05;
     this.torch = new THREE.PointLight('#ffb070', 30, 14, 1.7); this.torch.castShadow = true; this.torch.shadow.mapSize.set(1024, 1024); this.torch.shadow.bias = -.003; this.torch.shadow.normalBias = .045; this.torch.shadow.camera.near = .12; this.torch.shadow.radius = 3; this.scene.add(this.hemi, this.moon, this.moon.target, this.torch);

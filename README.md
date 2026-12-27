@@ -77,17 +77,18 @@ Your choices are decided by a roll of the dice, and they shape which of the four
 
 Open **[weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-Bell/)** and choose "New game". Nothing is installed. It is always the latest release.
 
-### On Windows, without internet
+### From the download, without internet
 
 1. Download the ZIP from the [latest release](https://github.com/WeirDave/The-Ninth-Bell/releases/latest).
 2. Extract it to any folder.
-3. Double-click **Play The Ninth Bell.bat**. The game opens full screen in its own window.
+3. Open the start file for the system. The game opens full screen in its own window.
+   - **Windows:** double-click **Play The Ninth Bell.bat**.
+   - **macOS:** double-click **Play The Ninth Bell.command**. The first time, macOS refuses to open it, because Apple has not checked it. Close the message, open "System Settings", then "Privacy & Security", and click "Open Anyway" near the bottom.
+   - **Linux:** right-click **Play The Ninth Bell.sh** and choose "Run as a Program", or run it in a terminal.
 
-### On any other computer
+On any other device, open **The Ninth Bell.html** in a browser.
 
-Download and extract the same ZIP, then open **The Ninth Bell.html** in a browser.
-
-> **Saved games stay where they were made.** The web page, the Windows start file and an opened HTML file each keep their own. The game saves by itself after every action. "Backup", under "Settings", [keeps a copy in a file](docs/user-manual.md#backup) and moves a game from one to another.
+> **Saved games stay where they were made.** The web page, the start file and an opened HTML file each keep their own. The game saves by itself after every action. "Backup", under "Settings", [keeps a copy in a file](docs/user-manual.md#backup) and moves a game from one to another.
 
 New to games like this? The **[Getting Started guide](docs/getting-started.md)** goes from the title screen to the first won fight.
 
@@ -115,7 +116,7 @@ Every key is listed in the [User Manual](docs/user-manual.md#keys-and-controls).
 
 ## The 3D Version
 
-Up to version 1.5.0 the game was an isometric 3D campaign. It is still included, still works, and still loads its old saves. Double-click **Play The Ninth Bell 3D.bat**, or [play it in the browser](https://weirdave.github.io/The-Ninth-Bell/3d/). See [The 3D Version](docs/3d-version.md).
+Up to version 1.5.0 the game was an isometric 3D campaign. It is still included, still works, and still loads its old saves. Use the start file with "3D" in its name, or [play it in the browser](https://weirdave.github.io/The-Ninth-Bell/3d/). See [The 3D Version](docs/3d-version.md).
 
 ## Privacy
 

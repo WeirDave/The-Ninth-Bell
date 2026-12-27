@@ -44,9 +44,13 @@ New to the game? Begin with [Getting Started](getting-started.md). For the older
 |---|---|---|
 | **Web page** | Open [weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-Bell/) | Always the latest release. Needs the internet to load. |
 | **Windows start file** | Extract the ZIP and double-click `Play The Ninth Bell.bat` | Full screen in its own window. Uses Microsoft Edge, or Google Chrome if there is no Edge. |
+| **macOS start file** | Extract the ZIP and double-click `Play The Ninth Bell.command` | Full screen in its own window. Uses Google Chrome, Microsoft Edge, Brave or Chromium, whichever is found first. |
+| **Linux start file** | Extract the ZIP, right-click `Play The Ninth Bell.sh` and choose "Run as a Program", or run it in a terminal | Full screen in its own window. Uses Google Chrome, Microsoft Edge, Brave or Chromium, whichever is found first. |
 | **HTML file** | Extract the ZIP and open `The Ninth Bell.html` | Works in a browser on any computer, without the internet. |
 
-The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/releases/latest). Each way keeps [its own saved games](#saved-games).
+The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/releases/latest). Each way keeps [its own saved games](#saved-games). If a start file finds none of the browsers named above, it opens the game in the usual browser.
+
+**The first time on macOS,** a message says that the start file cannot be opened, because Apple has not checked it. Close the message, open "System Settings", then "Privacy & Security", and click "Open Anyway" near the bottom. The start file is a short text, which can be read in any text editor.
 
 **The title screen**
 
@@ -519,6 +523,8 @@ There are four endings. "Earlier games" on the title screen shows which have bee
 |---|---|
 | **Web page** | In that browser, on that device |
 | **Windows start file** | `%LOCALAPPDATA%\TheNinthBell` |
+| **macOS start file** | `~/Library/Application Support/TheNinthBell` |
+| **Linux start file** | `~/.local/share/TheNinthBell`, or `~/snap/chromium/common/TheNinthBell` if Chromium is installed as a snap |
 | **HTML file** | In the browser that opened it |
 
 They are separate, so a game begun on the web page does not appear in the downloaded game. Clearing the data of a browser deletes the games that were saved in it.
@@ -543,7 +549,7 @@ This also moves a game to another browser or computer, or from the web page to t
 
 A run saved in version 2.0.0 or 2.1.0 can be finished with "A run from an earlier version" under "Settings".
 
-**To update a downloaded copy,** extract the new ZIP over the old folder. With the Windows start file, saved games are kept outside that folder and carry on.
+**To update a downloaded copy,** extract the new ZIP over the old folder. With a start file, saved games are kept outside that folder and carry on.
 
 ---
 
