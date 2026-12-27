@@ -37,7 +37,7 @@ test('every race can roll for every class that is open to it, the rare ones too'
 test('ordinary scores give the numbers that the fights are balanced for', () => {
   const of = cls => P.stats(make({ cls }));
   assert.deepEqual([of('fighter').max, of('fighter').ac, of('fighter').thac0], [44, 2, 16]);
-  for (const [cls, hp, ac, thac0] of [['thief', 27, 5, 16], ['cleric', 31, 4, 17], ['mage', 20, 6, 18]]) {
+  for (const [cls, hp, ac, thac0] of [['thief', 31, 5, 16], ['cleric', 31, 4, 17], ['mage', 20, 6, 18]]) {
     const s = of(cls); assert.ok(Math.abs(s.max - hp) <= 1, `${cls} ${s.max}`); assert.equal(s.ac, ac); assert.equal(s.thac0, thac0);
   }
   for (const cls in P.CLASSES) { const s = of(cls); assert.ok(s.sv >= 50 && s.sv <= 60 && [5, 6].includes(s.mv)); assert.ok(KIT[cls].length); }

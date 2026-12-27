@@ -31,7 +31,7 @@ export const TALENTS = {
   unbroken: { n: 'Unbroken', d: 'The first blow in every fight that would bring {name} down does no damage.' },
   whirl: { n: 'Whirlwind', ab: 'whirl', d: 'A new action: strike every enemy within reach. Ready again after three rounds.' },
 
-  dusk: { n: 'Hide in Shadows', icon: 'hide', d: 'The dark is enough for {name} to hide in. No cover is needed.', says: { hide: 'Vanish without cover. Enemies pick somebody else until the next attack.' } },
+  dusk: { n: 'Hide in Shadows', icon: 'hide', d: 'The dark is enough for {name} to hide in. No cover is needed.', says: { hide: 'Takes no action. Vanish from enemies anywhere until you attack.' } },
   steady: { n: 'Steady Hand', icon: 'bow', d: 'Half cover is no help against shots, and full cover helps less.' },
   triple: { n: 'Improved Backstab', icon: 'dagger', d: 'From hiding, or if the enemy is flanked, a Backstab does triple damage instead of double.' },
   fleet: { n: 'Hit and Run', d: 'After an attack, {name} can move three squares more.' },

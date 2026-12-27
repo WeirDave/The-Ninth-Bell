@@ -14,7 +14,7 @@ export const ABIL = {
   // Wren
   bow: { n: 'Short Bow', t: 'enemy', range: 9, d: 'Shoot for {dmg}. Cover makes the shot harder, height makes it easier.' },
   dagger: { n: 'Backstab', t: 'enemy', melee: 1, d: 'Stab for {dmg}. {times} from hiding, or if the enemy is flanked.' },
-  hide: { n: 'Hide', t: 'self', cd: 3, d: 'Vanish beside any cover. Enemies pick somebody else until the next attack.' },
+  hide: { n: 'Hide', t: 'self', cd: 3, d: 'Takes no action. Beside cover, vanish from enemies until you attack.' },
   // Isaude
   mace: { n: 'Mace', t: 'enemy', melee: 1, d: 'Strike an enemy beside you for {dmg}. {more}' },
   cure: { n: 'Cure Wounds', t: 'ally', range: 5, uses: 2, each: 1, pr: 1, d: 'Heal an ally for 1d8+5. It also gets a fallen ally back up.' },
@@ -525,7 +525,7 @@ export class Fight {
     else if (ab === 'mark') { for (const f of this.foes) f.marked = 0; t.marked = 1; u.acted = false; this.emit('aura', { t: t.id, c: 'ff7a5a' }); say(t, 'Marked'); }
     else if (ab === 'bash') { if (this.strike(u, t, ab) && !t.dead) this.push(u, t); }
     else if (ab === 'challenge') { u.challenge = 1; this.emit('aura', { t: u.id, c: 'f0c050' }); say(u, 'Face me!'); }
-    else if (ab === 'hide') { u.hidden = 1; this.emit('aura', { t: u.id, c: '6c6480' }); say(u, 'Hidden'); }
+    else if (ab === 'hide') { u.hidden ||= 1; u.acted = false; this.emit('aura', { t: u.id, c: '6c6480' }); say(u, 'Hidden'); }
     else if (ab === 'lay') this.mend(t, this.roll(2, 6, 6 + (this.knows(u, 'grace') ? 6 : 0) + (u.pray || 0)));
     else if (ab === 'cure' || ab === 'potion') { if (ab === 'potion') this.potions--; const n = ab === 'potion' ? this.roll(2, 4, 6) : this.roll(1, 8, 5 + u.plus + (this.knows(u, 'balm') ? 4 : 0) + (u.pray || 0)); this.mend(t, n); if (ab === 'cure' && this.knows(u, 'circle')) for (const h of this.heroes) if (h !== t && cheb(h, t) <= 1) this.mend(h, n >> 1); }
     else if (ab === 'bless') { for (const h of this.up) h.blessed = this.knows(u, 'ward') ? 5 : 3; this.emit('aura', { t: u.id, c: 'ffe9a0', wide: 1 }); for (const h of this.up) say(h, 'Blessed'); }

@@ -88,7 +88,7 @@ export const CLASSES = {
   },
   thief: {
     role: 'Sneak attacks', about: "A shadow with a bow and two knives. Easily hurt out in the open, and deadly from hiding or with a friend on the other side: a Backstab then does double damage.",
-    name: 'Thief', prime: ['dex'], min: { dex: 9 }, hd: 6, hp: 18, ac: 5, thac0: 16, sv: 55, mv: 6, step: 3,
+    name: 'Thief', prime: ['dex'], min: { dex: 9 }, hd: 6, hp: 22, ac: 5, thac0: 16, sv: 55, mv: 6, step: 3,
     blurb: 'Quick, with a bow and knives. Hides beside cover, and does double damage from hiding.',
   },
   mage: {

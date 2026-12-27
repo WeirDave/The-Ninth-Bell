@@ -51,3 +51,10 @@ test('Riposte costs two points and Unbroken one, and a game saved before that ke
   S = old('paladin', ['grace', 'riposte', 'light'], [], 'human'); const m = S.party[0]; m.points = 1; assert.ok(Saga.learn(S, 'm1', 'wall')); assert.ok(Saga.unlearn(S, 'm1', 'wall'), 'a talent whose support has moved does not hold up the others'); assert.deepEqual(m.talents, ['grace', 'riposte', 'light']);
   const R = newRun(3); R.talents = ['wall', 'tough', 'unbroken']; R.points = 0; delete R.trees; const Q = loadRun(JSON.stringify(R)); assert.equal(Q.points, 1); assert.equal(loadRun(JSON.stringify(Q)).points, 1);
 });
+
+test('Hide takes no action, so a Backstab from hiding can follow at once, and an invisible thief stays invisible', () => {
+  const S = game('thief', 'bow', ['dusk']); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); const F = Saga.battle(S, false), [u] = F.heroes; F.units = F.heroes; F.props = {}; F.h = F.h.map(r => r.map(() => 0)); const t = F.foe('guard', 5, 4); t.hp = t.max = 90; Object.assign(u, { x: 4, y: 4 });
+  assert.match(about(u, 'hide'), /^Takes no action/); assert.ok(F.use(u, 'hide')); assert.ok(u.hidden && !u.acted); assert.match(F.blocked(u, 'hide'), /^Ready in/, 'but not every round');
+  assert.equal(F.stab(u, t, false), 2); assert.ok(F.use(u, 'dagger', 5, 4)); assert.ok(u.acted && !u.hidden); assert.ok(F.blocked(u, 'dagger'));
+  Object.assign(u, { hidden: 2, acted: false, cd: {} }); assert.ok(F.use(u, 'hide')); assert.equal(u.hidden, 2);
+});
