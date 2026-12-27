@@ -87,6 +87,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `approach.js` | What can be tried at the door of a room, and what it does to the fight |
 | `doorstep.js` | How each result at a door is told, so that forty doors do not all tell it in the same words |
 | `party.js` | Races, classes, dice, levels and people for hire |
+| `sheet.js` | The numbers of a person with finds and improvements. The 3D version reads them through `src/sheet.js` |
 | `classes.js` | Which two classes can go together |
 | `market.js` | What can be done in Vessen |
 | `dungeon.js` | Makes the levels and rooms |
@@ -172,6 +173,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `combat.js` | People and monsters, blows, conditions, and what enemies and companions decide |
 | `casting.js` | Aiming a spell, paying for it, and what each one does |
 | `goods.js` | Things on the floor, the inventory and the shops |
+| `sheet.js` | The numbers of a person by the rules of the pixel game. No fight uses it yet: `rules.js` still gives them |
 | `turns.js` | Turn-based fights |
 | `tactics.js` | Boss fights and enemy tactics |
 | `champions.js` | Named enemies, lamp oil and the smith's improvements |
