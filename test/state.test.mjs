@@ -12,8 +12,8 @@ test('F5 never reloads the page, whether it is held down, pressed on the title s
 test('the game only says that it has saved when it has', () => {
   const g = setup(); g.join('brannoc'); const said = [], warned = []; g.toast = s => said.push(s); g.ui.warn = s => warned.push(s); key('F5'); assert.deepEqual(said, ['Saved']); g.hero.hp = -1; g.fall(g.hero); said.length = 0; key('F5'); assert.ok(!said.includes('Saved')); assert.match(warned[0], /cannot be saved while Ada is down/);
 });
-test('losing the window pauses the game, and closing it outside a fight saves', () => {
-  const g = quiet(setup()); on.blur(); assert.equal(g.paused, true); let n = 0; g.save = () => { n++; }; on.pagehide(); assert.equal(n, 1); g.inFight = true; on.pagehide(); assert.equal(n, 1);
+test('losing the window pauses the game, and leaving or closing it outside a fight saves', () => {
+  const g = quiet(setup()); on.blur(); assert.equal(g.paused, true); let n = 0; g.save = () => { n++; }; on.pagehide(); assert.equal(n, 1); on.blur(); assert.equal(n, 2); g.inFight = true; on.pagehide(); on.blur(); assert.equal(n, 2);
 });
 test('the game saves by itself every three minutes, but not during a fight', () => {
   const g = quiet(setup()); let n = 0; const s = g.save; g.save = function (k) { n++; return s.call(this, k); }; g.savedT = g.time - 181; run(g, .5); assert.equal(n, 1); run(g, 1); assert.equal(n, 1); const h = g.hero, p = g.freeNear(h.x, h.z), f = g.spawnFoe({ m: 'skeleton', ...p, alert: true }); f.hp = 500; g.opt.auto.fight = g.opt.auto.hurt = false; run(g, .3); g.savedT = g.time - 181; run(g, .5); assert.equal(n, 1);

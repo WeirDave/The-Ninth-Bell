@@ -129,7 +129,7 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 
 ## Saved games
 
-The game saves by itself when a level is entered, when the party rests, every three minutes outside a fight, and when the window is closed outside a fight. `F5` saves at any other time.
+The game saves by itself when a level is entered, when the party rests, every three minutes outside a fight, and when the window is left or closed outside a fight. `F5` saves at any other time.
 
 With a start file, saves are kept [in the folder `TheNinthBell`](user-manual.md#saved-games), beside those of the pixel game. On the web page and in an opened HTML file, they are kept in that browser, on that device.
 
@@ -139,5 +139,7 @@ With a start file, saves are kept [in the folder `TheNinthBell`](user-manual.md#
 - **Load from a file** puts them back in their slots, and asks first. Slots that the file does not have stay as they are.
 
 A file of the 3D version cannot be loaded in the pixel game, or the other way round.
+
+If the game goes on in a second window or tab, the first one stops and shows "Open in another window", so that it cannot save over it. "Go on here" returns to the title screen, where "Continue" loads the latest autosave. A fight that was under way in the first window is not in it.
 
 Encounters, named enemies and barrels of lamp oil appear only on levels that a saved game had not visited before they were added. Levels visited earlier keep the layout they had.

@@ -16,3 +16,16 @@ test('a file cannot bring markup into the pages, and a broken or foreign one is 
   assert.deepEqual(Object.keys(games), ['auto']); assert.doesNotMatch(JSON.stringify([games.auto.name, games.auto.party[0].ch.name]).replace(/^\["|","|"\]$/g, ''), /[<>"]/); assert.deepEqual(plain({ '<b>': 1 }), { b: 1 });
   assert.match(M.Game.fromFile(pack(PIXEL, {})).why, /does not belong/); assert.match(M.Game.fromFile(pack(DEEP, { 1: 'null' })).why, /cannot be read/); assert.match(M.Game.fromFile(null).why, /no saved game/);
 });
+/** A window of its own, which hears what the browser tells it. */
+function another() { const on = {}, was = globalThis.addEventListener; globalThis.addEventListener = (k, f) => (on[k] ||= []).push(f); const w = new M.Game(fakeUI()); globalThis.addEventListener = was; w.lights = () => {}; w.hears = k => on[k]?.forEach(f => f({})); return w; }
+test('a window in which the game has gone on elsewhere stops and saves nothing more', () => {
+  const a = another(), b = another(); a.load('2'); a.goldN = 700; a.hears('blur'); assert.equal(at('auto').gold, 700, 'it saves as it is left, so that the other one goes on from there');
+  a.hears('storage'); assert.ok(a.playing, 'its own saves do not stop it'); b.load('auto'); assert.equal(b.goldN, 700); a.goldN = 1;
+  a.hears('storage'); assert.equal(a.playing, false); assert.equal(a.ui.last, 'elsewhere'); a.hears('pagehide'); a.playing = true; assert.equal(a.save(), false); assert.equal(a.trySave('2'), false); assert.equal(a.playing, false); assert.equal(at('auto').gold, 700); assert.notEqual(at('2').gold, 1);
+  b.goldN = 800; assert.ok(b.save()); assert.equal(at('auto').gold, 800);
+});
+test('a window finds out by itself, a file stops the others too, and cleared data stops nobody', () => {
+  const a = another(), b = another(); a.load('auto'); b.load('auto'); a.goldN = 1; assert.equal(a.save(), false, 'seen without being told'); assert.equal(at('auto').gold, 800);
+  assert.ok(b.save()); const { games } = M.Game.fromFile(M.Game.toFile()); M.Game.restore(games); b.goldN = 1; assert.equal(b.save(), false); assert.equal(at('auto').gold, 800);
+  const c = another(), get = localStorage.getItem; c.load('auto'); localStorage.getItem = k => k === 'ninthbell.window' ? null : get(k); try { assert.ok(c.save()); } finally { localStorage.getItem = get; }
+});
