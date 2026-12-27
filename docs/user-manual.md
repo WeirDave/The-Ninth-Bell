@@ -65,7 +65,8 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 | **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). Shown after the first game that has come to an end. |
 | **Version … is out** | See [Updating](#updating). Shown below the buttons of a downloaded copy when there is a newer version. |
 | **Full screen** | At the upper right, with a mouse. Fills the screen at once. "New game" and "Continue" do so as well, unless the [setting](#settings) is off. "In a window" leads back, and turns the setting off. Shown only where the browser allows it. |
-| **Quit** | Closes the window. On the web page, "3D version" stands here instead. See [Changing between the versions](#changing-between-the-versions). |
+| **3D version** | Opens the other version. See [Changing between the versions](#changing-between-the-versions). |
+| **Quit** | Closes the window. Not shown on the web page. |
 
 "Menu" at the upper left, or `Esc`, stops the game and opens the menu:
 
@@ -77,7 +78,7 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 | **What has happened** | In a fight only: [the record](#the-record-of-the-fight) |
 | **Give up the fight** | In a fight only: see [When everybody falls](#when-everybody-falls) |
 | **Title screen** | Back to the title. The game is saved. |
-| **3D version** | On the web page only: saves the game and opens the 3D version |
+| **3D version** | Saves the game and opens the [3D version](#changing-between-the-versions) |
 
 ### Changing between the versions
 
@@ -90,7 +91,9 @@ The web page opens with a choice between the pixel version and the [3D version](
 
 The game that is left is saved first, and "Continue" on its title screen goes on with it later. If the browser cannot save it, the game says so, and only a second click leaves.
 
-Each version keeps its own characters and saved games, so a party does not come along to the other version. The downloaded versions have a start file each instead of these buttons.
+Each version keeps its own characters and saved games, so a party does not come along to the other version.
+
+A downloaded copy has the same buttons, and also a start file for each version. `The Ninth Bell.html` and `The Ninth Bell 3D.html` have to be in the same folder, as they are in the ZIP. If the other file is not there, the game says so and stays open.
 
 ---
 

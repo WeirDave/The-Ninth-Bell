@@ -112,6 +112,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `view.js` | The fight, with input and saving |
 | `help.js` | The help in the first fight, and "How to fight". A goal without a line in `GOALS` gets a general one. |
 | `whois.js` | The box about whoever is pointed at in a fight |
+| `other.js` | The way to the other version. The 3D version uses it as well |
 | `pause.js` | The menu over the game, "Give up" and the record of the fight |
 | `ground.js` | Where the squares of a fight lie on the screen, and which can be seen |
 | `room.js` | The room of a fight |
@@ -189,7 +190,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 
 ## The web page
 
-`npm run site` puts the choice of version, `build/choose.html`, at the address itself, the pixel game under `pixel/` and the 3D version under `3d/`. Each game is marked with `data-beside`, the way to the other one. With that mark, each offers the other version in place of "Quit", because a web page cannot close its own tab. All three pages have the same origin, so they see the same saved games.
+`npm run site` puts the choice of version, `build/choose.html`, at the address itself, the pixel game under `pixel/` and the 3D version under `3d/`. Each game is marked with `data-beside`, the way to the other one. With that mark, each offers the other version in place of "Quit", because a web page cannot close its own tab. A copy on disk has no mark and offers the file beside it as well as "Quit": see `pixel/other.js`. All three pages have the same origin, so they see the same saved games.
 
 It also adds what only a web page needs: the lines in the head for a link that is shared, and a manifest for the home screen of a phone. `build/pictures.mjs` makes the pictures for both, without any package: `cover.png` from `docs/images/title.png`, without its buttons, and the two icons from the bell in that file. The bell in the tab, in `pixel/page.html`, has to be the same one, and a test compares them. The downloaded game stays one file.
 

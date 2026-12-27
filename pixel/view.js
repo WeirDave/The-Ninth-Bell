@@ -27,7 +27,8 @@ import { newLog, begins, write } from './log.js';
 import { helping, learnt, graduate, lineFor, lineBox, turnEnds, drawLine, helpOn } from './help.js';
 import { paused, pause, goOn as unpause, drawPause, pauseKey } from './pause.js';
 import { tuneFor, updateMusic } from './music.js';
-import { drawScreen, drawTitle, settings, tree, opt, keepOpt, filling, silence, drawSpeaker } from './screens.js';
+import { drawScreen, drawTitle, settings, tree, opt, keepOpt, filling, silence, drawSpeaker, notThere } from './screens.js';
+import { openOther } from './other.js';
 import { evenAt, fill, filledAlready, overlay } from './window.js';
 import { spot, diamond } from './ground.js';
 import { FINE } from './model.js';
@@ -234,8 +235,8 @@ const game = {
   forget() { if (old) R = null; else S = null; F = null; title = true; store(); },
   /** Closes the window. Everything is saved by the time the title is shown. */
   quit() { store(); window.close(); },
-  /** Opens another page in place of this one: on the web, the 3D version. The title comes first, so that "Back" leads to it and not into the middle of a game. A game that could not be saved would be lost with the page, so the title says so, and only a second click leaves. */
-  leave(to) { if (busy) return; if (!title) game.toTitle(); if (!store() && (S || R) && !warned) { warned = true; return; } location.href = to; },
+  /** Opens the 3D version in place of this one. The title comes first, so that "Back" leads to it and not into the middle of a game. A game that could not be saved would be lost with the page, so the title says so, and only a second click leaves. */
+  leave(to) { if (busy) return; if (!title) game.toTitle(); if (!store() && (S || R) && !warned) { warned = true; return; } openOther(to, notThere); },
   /** With a mouse, a game that is begun or continued fills the screen, unless the window does so by itself. A finger is dealt with in `hit`. */
   begun() { if (!touch && filling() && !filledAlready()) this.widen(); },
   /** The whole screen or a page, whichever is set. */

@@ -544,6 +544,19 @@ test('the copy played on the web has "3D version" on the title in place of "Quit
   assert.deepEqual(over, []);
 });
 
+test('a downloaded copy has "3D version" beside "Quit", and room for every button and for what is said below them', async () => {
+  const { drawTitle, notThere, settings } = await import('../pixel/screens.js'); settings(false); const was = globalThis.location; globalThis.location = { protocol: 'file:' };
+  try {
+    for (const S of [null, game('mage', 100)]) for (const book of [[], [{}]]) {
+      const G = { S, R: null, book, resume() {}, create() {}, erase() {}, quit() {}, leave() {} }; ui.now += 10000; ui.hot = []; words.length = 0; drawTitle(G);
+      const row = ui.hot.filter(b => b.y > 220).sort((a, b) => a.x - b.x); assert.equal(row.length, 4 + !!S + book.length); assert.ok(row[0].x >= 4 && row.at(-1).x + row.at(-1).w <= 476); row.slice(1).forEach((b, i) => assert.equal(b.x - row[i].x - row[i].w, 8));
+      const fits = ['New game', 'Settings', ...(book.length ? ['Earlier games'] : []), '3D version', 'Quit']; row.slice(-fits.length).forEach((b, i) => assert.ok(tw(fits[i]) + 6 <= b.w, fits[i])); assert.ok(!S || tw('Continue') + 6 <= row[0].w && tw('Yes, start again') + 4 <= row[1].w, 'the question fits');
+      notThere(); words.length = 0; drawTitle(G); assert.ok(words.some(q => q[1] === 258));
+    }
+  } finally { globalThis.location = was; }
+  assert.deepEqual(over, []);
+});
+
 test('a saved game is deleted with a button of its own, after a question that can be refused', async () => {
   const { drawTitle, settings } = await import('../pixel/screens.js'), S = game('mage', 100), gone = [];
   const G = { S, R: { stage: 'map' }, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } };

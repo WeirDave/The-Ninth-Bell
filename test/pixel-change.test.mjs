@@ -26,6 +26,13 @@ test('a game that cannot be saved is not left at the first click', () => {
   page.href = ''; goOn(); full = true; change(); assert.equal(page.href, '', 'the title says what is wrong first'); title().fn(); assert.equal(page.href, '../3d/', 'a second click leaves all the same'); full = false;
 });
 
-test('a downloaded copy has no such row, because the other version may not be there', () => {
-  delete mark.dataset.beside; frame(); assert.ok(!title()); goOn(); press('Escape'); assert.equal(rows(), 4);
+test('a downloaded copy leads to the file beside it, and says so on the title if it is not there', () => {
+  const asked = [], head = { append: q => asked.push(q) }, make = document.createElement; document.head = head; document.createElement = k => k === 'script' ? { remove() {} } : make(k); Object.assign(page, { protocol: 'file:', href: '' }); delete mark.dataset.beside;
+  frame(); assert.ok(title()); assert.ok(ui.hot.some(b => b.w === 60), '"Quit" is there as well'); goOn(); change(); assert.equal(asked.length, 1); assert.equal(asked[0].src, 'The%20Ninth%20Bell%203D.html');
+  assert.equal(page.href, '', 'it waits until it knows that the file is there'); asked[0].onerror(); frame(); assert.equal(page.href, ''); assert.ok(title(), 'the game stays on its title');
+  title().fn(); asked[1].onload(); assert.equal(page.href, 'The%20Ninth%20Bell%203D.html');
+});
+
+test('a copy in any other place has no such row, because nothing is known about its surroundings', () => {
+  page.protocol = 'https:'; frame(); assert.ok(!title()); goOn(); press('Escape'); assert.equal(rows(), 4);
 });
