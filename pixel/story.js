@@ -165,7 +165,7 @@ export const TALK = {
       o: [{ n: 'We will ask her.', to: 'a' }] },
     jem: { t: `He sleeps in my loft. He eats like a horse, and he sweeps like one too. He says that he would still be in that box if it were not for you. He found this in the abbey and wants you to have it. I did not ask where.`,
       o: [{ n: 'Give him our thanks.', to: null,
-        ok: { say: `It is a healing potion, only slightly chewed.`, fx: { flag: 'jemtold', potion: 1 } } }] },
+        ok: { say: `It is a healing potion. There are small teeth marks in the cork.`, fx: { flag: 'jemtold', potion: 1 } } }] },
   } },
 
   bastien: { n: 'Bastien Orr', role: 'Smith', who: 'bastien', start: 'a',
