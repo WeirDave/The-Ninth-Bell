@@ -3,7 +3,7 @@ import { Fight, ABIL, GEAR, KIT, SPELLBOOK, PRAYERBOOK } from '../pixel/rules.js
 import { COST } from '../pixel/foes.js';
 import * as Saga from '../pixel/saga.js';
 import * as Run from '../pixel/run.js';
-import * as Market from '../pixel/market.js'; import { optionsOf, talkOf } from '../pixel/story.js';
+import * as Market from '../pixel/market.js'; import { EVENTS, optionsOf, talkOf } from '../pixel/story.js';
 import { wears, xpFor } from '../pixel/party.js';
 import { PAIRS, isPair, partsOf } from '../pixel/classes.js';
 import { TREE } from '../pixel/talents.js';
@@ -117,6 +117,18 @@ test('enemies do what is said about them', () => {
   { const [F, a] = field(['skel', 3, 1], ['skel', 9, 9]), t = F.heroes[1], p = F.odds(a, t).p; F.foe('chorister', 4, 2); assert.equal(F.odds(a, t).p, Math.min(95, p + 15)); }
   { const [F, a] = field(['tallow', 9, 9]); a.hp = 5; F.foeTurn(a); assert.equal(a.hp, 12); a.hp = 5; a.x = 9; a.y = 9; F.hurt(a, 1, 'fire'); F.foeTurn(a); assert.equal(a.hp, 4); }
   { const [F, a] = field(['hound', 9, 5]); assert.ok(F.reach(a, a.mv).ok(5, 5)); }
+  { const [F, a] = field(['rat', 3, 1], ['skel', 9, 9]), t = F.heroes[0], p = F.odds(a, t).p; F.foe('rat', 3, 2); assert.equal(F.odds(a, t).p, p + 10); F.foe('rat', 2, 0); F.foe('rat', 1, 1); const L = F.odds(a, t).notes; assert.deepEqual(L.find(q => q[0] === 'Swarm'), ['Swarm', 20], 'no more than two count'); }
+  { const [F, a, b] = field(['skel', 3, 1], ['pall', 4, 1]), h = F.heroes[0], p = F.odds(h, a, 'sword').p; b.asleep = 2; assert.equal(F.odds(h, a, 'sword').p, p + 15); b.asleep = 0; b.x = 6; assert.equal(F.odds(h, a, 'sword').p, p + 15); assert.ok(!F.odds(h, b, 'bow').notes.some(q => q[0] === 'Behind a pall'), 'it does not hide itself'); }
+  { const [F, a, b, c] = field(['mender', 6, 5], ['guard', 8, 5], ['skel', 9, 9]); b.hp = 5; c.hp = 1; F.foeTurn(a); assert.deepEqual([b.hp, c.hp], [12, 1], 'the worst hurt within reach'); b.hp = 5; a.asleep = 2; F.foeTurn(a); assert.equal(b.hp, 5); }
+  { const [F, a, b] = field(['shroud', 6, 3], ['skel', 6, 3]), t = F.heroes[1], full = F.foresee(t, 'bow', 6, 3).hits[0]; b.x = 9; assert.ok(full.hi > 1); const plain = F.foresee(t, 'bow', 9, 3).hits[0], half = F.foresee(t, 'bow', 6, 3); assert.equal(half.hits[0].hi, Math.ceil(plain.hi / 2)); assert.ok(half.notes.some(q => q[0] === 'Half damage'));
+    const was = a.hp; F.roll = () => 8; F.nat = 0; F.strike(t, a, 'bow'); assert.equal(was - a.hp, 4); a.hp = was; F.strike(F.heroes[0], a, 'sword'); assert.equal(was - a.hp, 8, 'a blade does all of its damage'); }
+  { const [F, a] = field(['hammerman', 3, 1]), h = F.heroes[0]; F.saves = L => new Set(L.map(q => q.id)); F.strike(a, h); assert.ok(!h.prone); F.saves = () => new Set(); h.hp = h.max; F.strike(a, h); assert.ok(h.prone); }
+  { const [F, a] = field(['chainman', 7, 1]), h = F.heroes[0]; h.hp = h.max = 99; F.surf['4,1'] = { k: 'fire', t: 3 }; F.strike(a, h); assert.deepEqual([h.x, h.y], [4, 1]); assert.ok(h.burned, 'the fire on the floor catches whoever is pulled into it'); F.strike(a, h); assert.deepEqual([h.x, h.y], [6, 1], 'never past whoever pulls'); F.strike(a, h); assert.deepEqual([h.x, h.y], [6, 1]); }
+});
+test('a game that began before there were more events keeps the ones it was dealt', () => {
+  const S = game(SEED, ['fighter', 'thief']), O = structuredClone(S); delete O.tales; S.levels = {}; O.levels = {}; const L = JSON.stringify(O), old = Saga.load(L), seen = [], ids = (S, d) => { Saga.levelAt(S, d); return S.levels[d].things.filter(t => t.k === 'event').map(t => t.event); };
+  for (let d = 1; d <= 6; d++) { const E = ids(old, d); assert.equal(E.length, 3); assert.ok(E.every(k => !EVENTS[k].since), String(E)); assert.equal(ids(S, d).length, 4); seen.push(...ids(S, d)); }
+  assert.equal(new Set(seen).size, 24); assert.ok(seen.some(k => EVENTS[k].since));
 });
 test('paladins and rangers', () => {
   const S = game(SEED, ['paladin', 'ranger', 'mage']); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); const F = Saga.battle(S), [p, a] = F.heroes, e = F.foes[0];
@@ -172,7 +184,7 @@ test('rooms differ in their gold, in where the finds are and in what they are', 
     if (last?.S === S) { assert.ok(S.haul.where !== last.where || r.kind !== 'crypt', 'the same place twice in a row'); assert.ok(!(last.paid === 0 && S.paid === 0)); assert.ok(!(last.all && S.haul.all)); }
     last = { S, where: S.haul.where, paid: S.paid, all: S.haul.all }; where.add(S.haul.where); kinds.add(S.offers.map(o => o.k).sort().join());
     if (r.kind !== 'crypt') { assert.ok(S.paid > 0); assert.ok(!S.haul.all); if (r.find && !was.had) assert.equal(S.offers[0].id, r.find); return; }
-    plain++; none += S.paid === 0; all += !!S.haul.all; sum += S.paid / (r.pack.reduce((q, k) => q + COST[k], 0) * 1.1 + S.depth * 4);
+    plain++; none += S.paid === 0; all += !!S.haul.all; sum += S.paid / (r.pack.reduce((q, k) => q + COST[k], 0) * 1.1 + 8 + S.depth * 4);
   });
   assert.ok(none > plain * .08 && none < plain * .28, `${none} of ${plain} without gold`); assert.ok(all > plain * .12 && all < plain * .45, `${all} of ${plain} keep everything`);
   assert.ok(Math.abs(sum / plain - 1) < .2, `the average pay is ${sum / plain}`); assert.ok(where.size > 10); assert.ok(kinds.size > 6, [...kinds].join(' '));

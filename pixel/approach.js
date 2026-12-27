@@ -3,7 +3,7 @@
 import { FOES } from './foes.js';
 
 /** Those with nothing left in them that could follow a sentence. */
-const DUMB = ['hound', 'heap', 'cinder', 'slag', 'iron'];
+const DUMB = ['hound', 'heap', 'cinder', 'slag', 'iron', 'rat'];
 const undead = r => r.pack.filter(k => FOES[k].undead && !FOES[k].boss);
 /** How many of the dead a prayer lays to rest. Somebody always stays, because a fight against nobody would never end. */
 export const restless = r => Math.min(r.pack.length - 1, undead(r).length, Math.max(1, Math.floor(undead(r).length / 4)));

@@ -10,7 +10,10 @@
 // drain (heals by the harm it does), shove (a hit pushes one square), sing (friends within 4 hit 5% x n more often),
 // shot (what it shoots), ignites (lights what burns under whoever it hits), slow (a hit halves the next move),
 // split (two of these where it falls), boss, doom (how it marks the floor), nerve (runs away when two six-sided dice show more than this, once half of
-// a pack has fallen. Without it nothing frightens them: most of the dead have forgotten how).
+// a pack has fallen. Without it nothing frightens them: most of the dead have forgotten how), swarm (hits 5% x n more often for each other
+// enemy beside its target, two at most), pall (others beside it are hit 5% x n less often), knit (heals the worst hurt of the others within
+// 4 squares by n at the start of its turn, but no boss), thin (what is shot or thrown does half damage), fells (a hit may knock down),
+// haul (a hit pulls n squares towards it).
 export const FOES = {
   // The Undercroft
   skel: { name: 'Skeleton', bones: 1, hp: 9, ac: 7, thac0: 17, mv: 4, sv: 30, dmg: [1, 6, 2], undead: 1, turn: 85 },
@@ -18,6 +21,8 @@ export const FOES = {
   guard: { name: 'Abbey Guard', bones: 1, hp: 24, ac: 3, thac0: 15, mv: 4, sv: 45, dmg: [1, 8, 3], undead: 1, turn: 45 },
   ghoul: { name: 'Ghoul', hp: 17, ac: 6, thac0: 16, mv: 6, sv: 40, dmg: [1, 6, 2], undead: 1, turn: 60, para: 1, nerve: 8 },
   sworn: { name: 'Bell-Sworn', hp: 14, ac: 6, thac0: 16, mv: 5, sv: 35, dmg: [1, 6, 2], nerve: 6 },
+  rat: { name: 'Grave Rat', hp: 7, ac: 6, thac0: 17, mv: 7, sv: 25, dmg: [1, 4, 0], swarm: 2, nerve: 5 },
+  pall: { name: 'Pallbearer', hp: 26, ac: 6, thac0: 16, mv: 4, sv: 40, dmg: [1, 8, 1], undead: 1, turn: 50, pall: 3 },
   // The Ossuary
   hound: { name: 'Grave Hound', hp: 12, ac: 6, thac0: 16, mv: 7, sv: 40, dmg: [1, 6, 1], undead: 1, turn: 65, leap: 1, nerve: 7 },
   chorister: { name: 'Pale Chorister', hp: 12, ac: 7, thac0: 18, mv: 4, sv: 45, dmg: [1, 4, 1], undead: 1, turn: 60, sing: 3, nerve: 6 },
@@ -26,12 +31,16 @@ export const FOES = {
   sexton: { name: 'Sexton', hp: 16, ac: 6, thac0: 17, mv: 5, sv: 45, dmg: [1, 6, 1], call: 'skel', nerve: 7 },
   wight: { name: 'Barrow Wight', hp: 26, ac: 4, thac0: 14, mv: 5, sv: 50, dmg: [1, 8, 3], undead: 1, turn: 30, drain: 1, nerve: 10 },
   heap: { name: 'Bone Giant', bones: 1, hp: 36, ac: 6, thac0: 15, mv: 4, sv: 40, dmg: [1, 10, 3], undead: 1, turn: 30, split: 'skel' },
+  mender: { name: 'Bonesetter', hp: 14, ac: 7, thac0: 18, mv: 5, sv: 45, dmg: [1, 4, 1], undead: 1, turn: 55, knit: 7, nerve: 7 },
+  shroud: { name: 'Shroud', hp: 23, ac: 5, thac0: 15, mv: 6, sv: 45, dmg: [1, 8, 2], undead: 1, turn: 45, thin: 1 },
   // The Foundry
   cinder: { name: 'Cinder', hp: 8, ac: 6, thac0: 17, mv: 7, sv: 40, dmg: [1, 4, 1], fireproof: 1, burst: 8, ignites: 1 },
   stoker: { name: 'Stoker', hp: 22, ac: 5, thac0: 15, mv: 4, sv: 45, dmg: [1, 8, 2], range: 6, shot: 'ember', ignites: 1, nerve: 7 },
   miner: { name: 'Drowned Miner', hp: 26, ac: 6, thac0: 15, mv: 4, sv: 45, dmg: [1, 8, 3], undead: 1, turn: 40, slow: 1, nerve: 9 },
   iron: { name: 'Iron Man', hp: 40, ac: 1, thac0: 13, mv: 3, sv: 55, dmg: [1, 10, 4], undead: 1, turn: 15, fireproof: 1, shove: 1 },
   slag: { name: 'Slag Hulk', hp: 34, ac: 4, thac0: 15, mv: 3, sv: 50, dmg: [1, 10, 2], fireproof: 1, split: 'cinder' },
+  hammerman: { name: 'Hammerman', hp: 34, ac: 4, thac0: 14, mv: 4, sv: 50, dmg: [1, 10, 4], fells: 1, nerve: 8 },
+  chainman: { name: 'Chainman', hp: 30, ac: 4, thac0: 14, mv: 4, sv: 50, dmg: [1, 8, 4], range: 6, undead: 1, turn: 35, shot: 'chain', haul: 2 },
   // The three who rang the bell. All count as undead, or a single Sleep would settle the fight.
   prior: {
     name: 'Prior Aldous', hp: 105, ac: 5, thac0: 15, mv: 5, sv: 60, dmg: [1, 8, 2], undead: 1, turn: 0, swings: 2, boss: 1, doom: 'burst',
@@ -48,9 +57,9 @@ export const FOES = {
 
 /** What each is worth when a pack is put together. A skeleton is 2. */
 export const COST = {
-  skel: 2, archer: 2, sworn: 3, ghoul: 4, guard: 4,
-  hound: 3, chorister: 3, frost: 4, tallow: 6, sexton: 4, wight: 7, heap: 8,
-  cinder: 4, stoker: 5, miner: 5, iron: 8, slag: 10,
+  skel: 2, archer: 2, sworn: 3, ghoul: 4, guard: 4, rat: 2, pall: 5,
+  hound: 3, chorister: 3, frost: 4, tallow: 6, sexton: 4, wight: 7, heap: 8, mender: 4, shroud: 5,
+  cinder: 4, stoker: 5, miner: 5, iron: 8, slag: 10, hammerman: 6, chainman: 6,
   prior: 18, corvane: 24, halvard: 30,
 };
 
@@ -61,6 +70,8 @@ export const ABOUT = {
   guard: 'Well armoured. Push it, burn it, or use spells it must save against.',
   ghoul: 'Fast, and its touch paralyses.',
   sworn: 'Alive, so Sleep works on it, and Turn Undead does not.',
+  rat: 'Bites harder to dodge the more of them stand round somebody. Alive, so Sleep works on it. Keep your back to a wall.',
+  pall: 'Its great black cloth hides whoever stands beside it, and they are hit 15% less often. Fell it first, or push it away.',
   hound: 'It leaps over the front line at whoever is weakest. Leave it no free square beside them.',
   chorister: 'Hardly fights, but its song guides the blows of everyone within four squares. Silence it first.',
   frost: 'Its frost halves the next move of whoever it hits. Break its line of sight, or reach it quickly.',
@@ -68,11 +79,15 @@ export const ABOUT = {
   sexton: 'Every third round its handbell brings another skeleton through the door. It is alive: Sleep stops the ringing.',
   wight: 'Every wound it deals heals it. Kill it from afar, or let it meet only the best armour.',
   heap: 'Slow to fall, and when it does, two skeletons get up from the pieces. Fell it far from the weak.',
+  mender: 'Puts the worst hurt of the others together again, every turn, from up to four squares away. Reach it early.',
+  shroud: 'Arrows and stones go half through it and do half damage. Blades, fire and spells do not.',
   cinder: 'Fire cannot hurt it, and it bursts when it dies. Shoot it while it stands among its friends.',
   stoker: 'Its embers set the floor alight under whoever they hit. Keep away from oil, grease and webs. It is alive: Sleep works.',
   miner: 'Its cold grip halves the next move of whoever it hits. Do not be held where something is about to burst.',
   iron: 'Armour and fire are nothing to it, and its blows push. It is slow: keep away from it.',
   slag: 'Fireproof. When it breaks, two Cinders climb out of it. Break it from a distance.',
+  hammerman: 'A blow from it can knock anybody down, and the next one finds them more easily. It is alive: Sleep works.',
+  chainman: 'Its hook pulls whoever it hits two squares closer, out of the back row and through any fire. Fight it up close, or from far away.',
   prior: 'Strikes twice a turn, and marks a piece of floor that bursts a turn later. Do not stand there.',
   corvane: 'His frost slows, his bell calls the dead, and the line he marks on the floor bursts a turn later. Do not queue up.',
   halvard: 'Two blows a turn, and each one pushes. The ring he marks bursts a turn later: stand close to him, or far away.',
@@ -84,9 +99,9 @@ export const RISEN = { undercroft: 'skel', ossuary: 'skel', foundry: 'cinder' };
 
 /** The first and the last level where each is met, and how many of it one pack may hold. */
 const WHERE = {
-  skel: [1, 4, 4], archer: [1, 4, 3], sworn: [1, 6, 3], ghoul: [1, 3, 3], guard: [1, 5, 2],
-  hound: [3, 4, 3], chorister: [3, 4, 1], frost: [3, 4, 2], tallow: [3, 4, 2], sexton: [3, 4, 1], wight: [4, 4, 2], heap: [4, 4, 1],
-  cinder: [5, 6, 4], stoker: [5, 6, 2], miner: [5, 6, 3], iron: [5, 6, 1], slag: [6, 6, 1],
+  skel: [1, 4, 4], archer: [1, 4, 3], sworn: [1, 6, 3], ghoul: [1, 3, 3], guard: [1, 5, 2], rat: [1, 3, 4], pall: [2, 5, 1],
+  hound: [3, 4, 3], chorister: [3, 4, 1], frost: [3, 4, 2], tallow: [3, 4, 2], sexton: [3, 4, 1], wight: [4, 4, 2], heap: [4, 4, 1], mender: [3, 4, 1], shroud: [3, 5, 2],
+  cinder: [5, 6, 4], stoker: [5, 6, 2], miner: [5, 6, 3], iron: [5, 6, 1], slag: [6, 6, 1], hammerman: [5, 6, 2], chainman: [5, 6, 2],
 };
 /** Those who belong together. Every pack starts from one of these, and the rest of its strength is filled at random. */
 export const THEMES = {
@@ -96,6 +111,8 @@ export const THEMES = {
     ['ghoul', 'ghoul', 'skel'], // quick ones that paralyse whoever is caught
     ['sworn', 'sworn', 'archer'], // half of them sleep
     ['guard', 'ghoul', 'skel'],
+    ['rat', 'rat', 'rat', 'archer'], // whoever is surrounded is in trouble
+    ['pall', 'archer', 'archer', 'skel'], // the bowmen stand behind the cloth
   ],
   ossuary: [
     ['chorister', 'hound', 'hound', 'skel'], // the singer is far off, and the hounds are already here
@@ -105,6 +122,9 @@ export const THEMES = {
     ['wight', 'frost', 'hound'], // stand together against the hound and the frost and the wight feast
     ['heap', 'chorister', 'archer'],
     ['heap', 'sexton', 'hound'], // more and more of them
+    ['mender', 'guard', 'guard', 'archer'], // two shields that do not wear out
+    ['shroud', 'shroud', 'chorister', 'skel'], // nothing for a bow to do
+    ['mender', 'tallow', 'tallow'],
   ],
   foundry: [
     ['cinder', 'cinder', 'miner', 'miner'], // held fast beside something that bursts
@@ -113,6 +133,8 @@ export const THEMES = {
     ['slag', 'miner', 'stoker'],
     ['iron', 'miner', 'miner'], // held, then hammered
     ['slag', 'iron', 'cinder'],
+    ['chainman', 'hammerman', 'hammerman'], // pulled out of the row, and then knocked down
+    ['chainman', 'chainman', 'cinder', 'cinder'], // pulled in among those that burst
   ],
 };
 const BOSSES = {

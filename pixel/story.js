@@ -22,6 +22,7 @@
 //   again, back  beside `nodes`: short lines for coming back to the first words, within one visit and on a later one. They are used in
 //           turn, so that nobody gives the same greeting twice. They have to be true at any time in the story.
 //           An event has them if the party can come back to it, and then they say enough for the answers to make sense.
+//   since   beside `nodes`: the event came with a later version, so games that began before it leave it out. See `deal`.
 //   option  { n, to, if, need, p, check, ok, bad, fx, later }
 //           if: hidden unless it holds. need: { cls | gold | potion | flag }; a missing flag hides the answer, the others only bar it.
 //           p: chance of `ok`, or else `bad`, always a multiple of 5, so that it is a roll on a twenty-sided die; `ok` without p always happens. Both close the conversation after what they say.
@@ -645,6 +646,32 @@ export const EVENTS = {
         { n: 'Turn the wheel, and let the water out.', p: 45, check: 'str', ok: { say: `The water goes down with a rude noise. There are 50 gold pieces in the chest, and a great many very clean bones round it.`, fx: { gold: 50 } }, bad: { say: `The water goes down, and what lived in it comes out to see who did that. Everybody loses 5 hit points, and the next fight will be harder.`, fx: { all: -5, dread: 1 } } },
         { n: 'Keep it full.', to: null, later: 1 }] } } },
 
+  bread: { n: 'Brother Pim Is Baking', who: null, area: 'undercroft', since: 1, start: 'a',
+    back: [
+      `Brother Pim has shaped another small loaf. He gives it a smile with the back of a spoon, and puts it on the sill.`,
+      `The oven is still lit. The row of little loaves has grown by one, and there is still nobody to eat them.`,
+    ], nodes: {
+    a: { t: `An oven is lit, and a dead monk is kneading dough. The flour ran out long ago, so he is using dust. He makes very small loaves with faces on them, the sort that is baked for a child. A dozen stand on the sill, as hard as bricks. After each one he looks down the passage, and listens.`,
+      o: [
+        { n: '{who} kneads the next one properly', need: { cls: 'fighter' }, p: 75, check: 'str', ok: { say: `The dead monk watches with his arms folded, and at last he nods. From behind the flour bin he brings out what he has been saving for a good pair of hands.`, fx: { potion: 1, xp: 40 } }, bad: { say: `The dough wins. So does the rolling pin. The dead monk is sorry afterwards, and makes a face on the next loaf that looks a good deal like {who}.`, fx: { hp: -6 } } },
+        { n: '{who} says grace over the loaves', need: { cls: 'cleric' }, ok: { say: `Nobody has said grace in this kitchen for a very long time. For a moment there is a smell of real bread, and everybody remembers somebody who used to bake it.`, fx: { blessed: 1, xp: 40 } } },
+        { n: 'Taste one of them.', p: 60, check: 'con', ok: { say: `It is dust. But there is honey in it, very faintly, and somebody took great care over the smile. It does more good than it should.`, fx: { all: 5 } }, bad: { say: `There is a crack, and it was not the loaf. {who} thanks the baker with one hand over the mouth.`, fx: { hp: -4 } } },
+        { n: 'Leave him to his baking.', to: null, later: 1 }] } } },
+
+  porter: { n: 'Lost and Found', who: null, area: 'undercroft', since: 1, start: 'a',
+    back: [
+      `The dead porter is still at his counter, behind the gloves and the umbrellas. He dips his pen as the party comes in.`,
+      `"Next," says the dead porter, though there is no queue. The ledger is still open in front of him.`,
+    ], nodes: {
+    a: { t: `A dead porter sits behind a counter. The shelves at his back hold three hundred years of gloves, umbrellas and single boots, each with a label and a date. He opens a thick ledger and dips his pen. "What have you lost?" he says. "Describe it. Everybody says that it is brown."`,
+      o: [
+        { n: '{who} describes a purse', need: { cls: 'thief' }, p: 70, check: 'cha', ok: { say: `"Leather, heavy, with a drawstring," says {who}, reading the label upside down. "Brown." The porter slides it across the counter. He seems glad to be rid of it.`, fx: { gold: 45 } }, bad: { say: `"That," says the porter, "is my purse." He keeps a long ruler under the counter for such occasions.`, fx: { hp: -7 } } },
+        { n: '{who} finds the owner of a sword', need: { cls: 'paladin' }, ok: { say: `The label has a name on it, and {who} saw the same name on a grave two rooms back. They carry the sword there and lay it down. When they turn to go, somebody underneath knocks twice, politely.`, fx: { blessed: 1, xp: 60 } } },
+        { n: 'Ask what has been missing the longest.', to: 'b' },
+        { n: 'Say that nothing is missing.', to: null, later: 1 }] },
+    b: { t: `He does not have to look it up. He turns back to the very first page, where the ink has gone brown. "One daughter," it says. "Aged nine. Not handed in." Somebody has asked again every winter, and every time a porter has written the same three words under it.`,
+      o: [{ n: 'Tell him to keep the page open.', to: null, ok: { say: `"I always do," says the dead porter. He blots the page, although it has been dry for three hundred years.`, fx: { xp: 40 } } }] } } },
+
   // the Ossuary
   isaude: { n: 'The Sister Who Stayed', who: 'isaude', area: 'ossuary', depth: 3, start: 'a',
     back: [
@@ -754,6 +781,30 @@ export const EVENTS = {
         { n: 'Turn him round.', p: 50, check: 'dex', ok: { say: `"Ah," says the skull. "That is a much better view." Everybody feels oddly cheered, and heals 5 hit points.`, fx: { all: 5 } }, bad: { say: `He loses count. Four thousand skulls groan together, and it is not a sound that stays in one room. The next fight will be harder.`, fx: { dread: 1 } } },
         { n: 'Do not interrupt him.', to: null, later: 1 }] } } },
 
+  book: { n: 'The Book on the Chain', who: null, area: 'ossuary', since: 1, start: 'a',
+    back: [
+      `The book hears footsteps, and pulls its chain tight. It has torn up a little more of the carpet.`,
+      `The chained book is lying quite still on its desk. One corner of the cover is lifted, just enough to see out.`,
+    ], nodes: {
+    a: { t: `A large book is chained to a reading desk. When the light falls on it, it growls. It has scratched the wood all round it, as far as the chain will reach, and the remains of a pair of spectacles are lying on the floor. The label on the desk says, "Reference only."`,
+      o: [
+        { n: '{who} reads to it, not from it', need: { cls: 'mage' }, p: 75, check: 'int', ok: { say: `It is a shopping list, but {who} does all the voices. By the turnips, the book has fallen open. The page is a good one, and it sticks in the mind.`, fx: { casts: 1, xp: 40 } }, bad: { say: `It has heard that one. The covers close with a snap, and {who} was still holding the place with a finger.`, fx: { hp: -6 } } },
+        { n: '{who} lets it sniff a hand first', need: { cls: 'ranger' }, ok: { say: `It sniffs. Then it leans, as heavy as a dog, and turns over so that somebody can scratch its spine. Fifty gold pieces fall out from between the pages, where a monk was hiding them.`, fx: { gold: 50 } } },
+        { n: 'Undo the chain, and stand well back.', p: 55, check: 'dex', ok: { say: `It flaps twice round the ceiling, shedding dust, and out by the door. It has left behind a bookmark. It is a good one, with gold thread.`, fx: { gold: 35 } }, bad: { say: `There was not enough room to stand well back in. It was a heavy book, with metal corners.`, fx: { all: -4 } } },
+        { n: 'Let sleeping books lie.', to: null, later: 1 }] } } },
+
+  barber: { n: 'The Barber Is In', who: null, area: 'ossuary', since: 1, start: 'a',
+    back: [
+      `"Next, please," says the dead barber. He shakes out the cloth. The chair is still empty.`,
+      `The dead barber has sharpened the razor again. It is very bright by now, and there is not much of it left.`,
+    ], nodes: {
+    a: { t: `A chair, a basin, and a shelf of small bottles. A dead monk in a clean apron is sharpening a razor. He was the barber of the abbey, and its surgeon as well, as was usual. He turns the chair round and flicks a crumb off the seat. "Next, please," he says. His hands are perfectly steady.`,
+      o: [
+        { n: '{who} sits down without blinking', need: { cls: 'fighter' }, ok: { say: `A shave, a stitch, and a hot towel from somewhere. He sees to the others as well, since they are here. Nobody has cut themselves on anything by the end, and {who} smells of lavender.`, fx: { all: 9 } } },
+        { n: '{who} asks to see his instruments', need: { cls: 'cleric' }, ok: { say: `They talk about bandages for half an hour, as only two people in the trade can. He would like his best medicine to go to somebody who still has patients.`, fx: { potion: 1, xp: 40 } } },
+        { n: 'Somebody has to be next.', p: 60, check: 'wis', ok: { say: `It is the best haircut that {who} has ever had. In the towel there are 30 gold pieces, which the last customer must have dropped.`, fx: { gold: 30 } }, bad: { say: `"Hold still," says the barber. {who} does not hold still. It is nobody's fault, really, but it is mostly on one side.`, fx: { hp: -7 } } },
+        { n: 'Say that it is still quite short.', to: null, later: 1 }] } } },
+
   // the Foundry
   moulds: { n: 'Nine Broken Moulds', who: null, area: 'foundry', depth: 5, start: 'a',
     back: [
@@ -825,6 +876,28 @@ export const EVENTS = {
         { n: 'Leave a light burning for her.', to: 'b' }] },
     b: { t: `{hero} sets a candle on the floor beside the last print. When the party looks back from the corner, somebody has moved it a little closer to the wall, out of the draught.`,
       o: [{ n: 'Go on.', to: null, ok: { say: `The next fight begins with Bless.`, fx: { blessed: 1 } } }] } } },
+
+  canary: { n: 'Still Singing', who: null, area: 'foundry', since: 1, start: 'a',
+    back: [
+      `The little skeleton in the cage has begun its song again from the beginning. The air must still be good.`,
+      `The bird stops, looks at the party with its head on one side, and goes on singing where it had left off.`,
+    ], nodes: {
+    a: { t: `A small cage hangs from a hook in the rock, as they do in mines. The bird inside it is a skeleton no longer than a thumb, and it is singing. A board under it says, "While she sings, dig. If she stops, run." It has a very good voice. There is nobody left to hear it, and it has not stopped.`,
+      o: [
+        { n: '{who} whistles the song back', need: { cls: 'ranger' }, p: 80, check: 'cha', ok: { say: `It is delighted. It hops along its perch and taps on the rock, just there, three times. The miners had a hiding place behind it, and a rule that the bird was never to tell.`, fx: { gold: 55 } }, bad: { say: `One note is wrong. In bird, it is a very rude one. It is surprising how hard something of that size can peck.`, fx: { hp: -5 } } },
+        { n: '{who} opens the little lock', need: { cls: 'thief' }, ok: { say: `It sits in the open door for a while, to make sure. Then it flies up the shaft, singing, towards wherever it thinks the sky is. It feels like the best lock that {who} has ever opened.`, fx: { blessed: 1, xp: 60 } } },
+        { n: 'Sit down and listen for a while.', p: 75, check: 'wis', ok: { say: `It sings the one about the river, and then the one about the summer. Nobody has thought about the summer for weeks.`, fx: { all: 7 } }, bad: { say: `It is so pretty that nobody notices at once when it stops. Everybody runs. Not everybody runs fast enough.`, fx: { all: -5 } } },
+        { n: 'Go on while it is still singing.', to: null, later: 1 }] } } },
+
+  journeyman: { n: 'The Masterpiece', who: null, area: 'foundry', since: 1, start: 'a', nodes: {
+    a: { t: `A dead man in a scorched apron stands at a bench, as straight as a poker. He is holding out a piece of finished work on both hands. An apprentice makes one masterpiece, and when a master has passed it, he may go home. The master has never come. The bench is worn where his elbows have been.`,
+      o: [
+        { n: '{who} tries it, and says what it is worth', need: { cls: 'fighter' }, p: 75, check: 'wis', ok: { say: `"The balance is right," says {who}, "and the edge will hold." It is what he has waited to hear, and it is also true. He gives it to the first person who has asked to use it.`, fx: { better: 'w', xp: 40 } }, bad: { say: `{who} swings it once and takes a piece out of the bench, the wall, and one knee. "It is sharp," says {who}. The dead man writes that down.`, fx: { hp: -8, xp: 40 } } },
+        { n: '{who} passes it, and shakes his hand', need: { cls: 'paladin' }, ok: { say: `It is done as it should be, with the right words and a firm grip. The dead man takes off his apron and folds it. He walks out like somebody who has been told that he may go home.`, fx: { blessed: 1, xp: 80 } } },
+        { n: 'Tell him that it is very good work.', p: 60, check: 'cha', ok: { say: `"Which part?" he says at once. There is a short silence. "All of it," says {who}. He breathes out, for the first time in three hundred years, and holds it out a little further.`, fx: { better: 'any' } }, bad: { say: `"Which part?" he says at once. There is a long silence. He puts the work down on the bench, rather hard, and there were fingers there.`, fx: { hp: -6 } } },
+        { n: 'Say that the master is on his way.', to: 'b' }] },
+    b: { t: `He nods, and stands up a little straighter, though it did not seem possible. As the party goes, he is polishing the piece once more with his sleeve. Behind the next corner, nobody quite likes to look at anybody else.`,
+      o: [{ n: 'Go on.', to: null, ok: { say: `On the way there is a bench with a clean cloth on it, and his dinner money, which he will not need now.`, fx: { gold: 20 } } }] } } },
 
   // anywhere
   cat: { n: 'The Abbey Cat', who: null, area: null, start: 'a',
@@ -1093,13 +1166,13 @@ export function remark(r, m, where = 'hall', area = null) {
 export const FIRST = ['shoe', 'tam', 'beds', 'clappers', 'isaude', 'odo', 'guard', 'moulds', 'tobin', 'prints', 'order', 'aldous', 'daybook', 'spoon'];
 /**
  * Deals every event and note out to the six levels, each of them once: { 1: { events: [id], notes: [id] }, ... }.
- * Those in FIRST lead, and the rest follow in an order that is different in every game.
+ * Those in FIRST lead, and the rest follow in an order that is different in every game. Without `fresh` those marked `since` are left out.
  */
-export function deal(r) {
+export function deal(r, fresh = 1) {
   const D = {};
   for (let d = 1; d <= 6; d++) D[d] = { events: [], notes: [] };
   const lay = (kind, all) => {
-    const ids = Object.keys(all);
+    const ids = Object.keys(all).filter(id => fresh || !all[id].since);
     for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
     // What fits in the fewest places is laid first, and the rest fills up the levels that have least.
     const free = id => all[id].depth ? 0 : all[id].area ? 1 : 2, first = id => FIRST.includes(id) ? FIRST.indexOf(id) : 99;

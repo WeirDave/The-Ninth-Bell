@@ -12,7 +12,7 @@ import { prepare, surprised, warned, angry } from './approach.js';
 import { NOTES, LEVELS, deal, bossAt, talkOf, arrive, endingOf } from './story.js';
 
 /** How many events and notes each level has room for. dungeon.js counts the same way. */
-const EVENTS_AT = [3, 3, 3, 3, 3, 3], NOTES_AT = [3, 3, 3, 3, 3, 3];
+const EVENTS_AT = [4, 4, 4, 4, 4, 4], NOTES_AT = [3, 3, 3, 3, 3, 3];
 /** How far one thing can be improved: once more when the third level has been reached, and again on the fifth. */
 export const topOf = S => 3 + (S.deepest >= 3 ? 1 : 0) + (S.deepest >= 5 ? 1 : 0);
 export const DEEPEST = 6, AREA = d => ['undercroft', 'ossuary', 'foundry'][(d - 1) >> 1];
@@ -64,7 +64,7 @@ export const calledWhole = m => m.finds.some(k => GEAR[k].slot) ? `${called(m, '
 
 export function newGame(seed, hero, grim = false) {
   const S = {
-    v: 3, seed, s: seed >>> 0, grim, stage: 'intro', party: [{ ...hero, id: 'm1' }], recruits: [], gold: 160, potions: 2, camps: 0, bag: [], made: 1,
+    v: 3, tales: 1, seed, s: seed >>> 0, grim, stage: 'intro', party: [{ ...hero, id: 'm1' }], recruits: [], gold: 160, potions: 2, camps: 0, bag: [], made: 1,
     depth: 0, deepest: 0, levels: {}, pos: null, next: {}, flags: {}, heard: {}, enc: null, offers: [], talk: null, fight: null, says: '',
     told: [], tally: { fights: 0, foes: 0, rounds: 0, fell: 0, steps: 0 },
   };
@@ -77,7 +77,8 @@ export function restock(S) { S.recruits = recruits(() => dice(S), { party: S.par
 /** The level at a depth, made the first time that anybody goes there. */
 export function levelAt(S, d) {
   if (!S.levels[d]) {
-    const { events, notes } = deal(rng(S.seed ^ 0x5EED))[d], L = makeLevel(S.seed, d, { events: events.slice(0, EVENTS_AT[d - 1]), notes: notes.slice(0, NOTES_AT[d - 1]) });
+    // A game that began before version 4.22.0 keeps the events it was dealt then, or it could meet one twice and miss one that the story needs.
+    const { events, notes } = deal(rng(S.seed ^ 0x5EED), !!S.tales)[d], L = makeLevel(S.seed, d, { events: events.slice(0, S.tales ? EVENTS_AT[d - 1] : 3), notes: notes.slice(0, NOTES_AT[d - 1]) });
     L.name = LEVELS[d].n; giveFinds(S, L); S.levels[d] = L;
   }
   return S.levels[d];
@@ -227,7 +228,7 @@ export function battle(S, begin = true) {
   prepare(F, r); return begin ? F.begin(quickest(S.party), surprised(r), warned(r)) : F;
 }
 /** Enemies that have nothing to carry things in. */
-const BARE = ['hound', 'heap', 'cinder', 'slag'];
+const BARE = ['hound', 'heap', 'cinder', 'slag', 'rat', 'shroud'];
 const PLACES = {
   any: ['A chest stands against the wall.', 'A sack lies in the corner.', 'Something is hidden behind a loose stone.'],
   undercroft: ['Something glints in an open grave.', 'A box lies under a rotten shroud.'],

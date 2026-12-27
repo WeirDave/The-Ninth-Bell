@@ -562,7 +562,7 @@ const PLANS = {
 export const LEVEL_PLANS = Object.keys(PLANS);
 
 /** Things to be found on each level, so that the whole game uses about as many as the story has. */
-const EVENTS_AT = [3, 3, 3, 3, 3, 3], NOTES_AT = [3, 3, 4, 3, 3, 3];
+const EVENTS_AT = [4, 4, 4, 4, 4, 4], NOTES_AT = [3, 3, 4, 3, 3, 3];
 /**
  * What a level gets out of a list that lasts for the whole game: the list is shuffled once for each seed and dealt from the first level down, so
  * nothing comes up twice.

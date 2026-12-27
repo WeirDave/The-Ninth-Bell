@@ -329,6 +329,41 @@ const PAINT = {
     for (const x of [14, 18]) e.set(x, 82, '#c8ff90');
     e.light(38, 38, 64, '#a8d0ff'); for (const x of [14, 19]) { e.set(x, 83, '#c8ff90'); e.set(x + 1, 83, '#c8ff90'); }
   },
+  bread(e) {
+    e.room(...VAULT, 60); e.fill((x, y) => x > 3 && x < 41 && y > 6 && y < 58 && (y > 26 || hypot(x - 22, y - 26) < 20), '#6a4a44'); e.fill((x, y) => x > 9 && x < 35 && y < 46 && (y > 28 || hypot(x - 22, y - 28) < 13), (x, y) => ['#5c1c14', '#c8401c', '#ff8a28', '#ffd060'][clamp(floor((y - 16) / 9 + dither(x, y)), 0, 3)]);
+    e.shade(58, 76, 14, 3); e.put(MONK, 58, 76, { pal: HABIT, flip: true }); e.box(0, 70, 80, 26, '#8a5c3a'); for (const y of [78, 87]) e.line(0, y, 79, y, '#4c2e20'); e.oval(58, 71, 9, 4, '#b8b0a8');
+    for (let i = 0; i < 4; i++) { const x = 9 + i * 11, y = 71 + i % 2; e.oval(x, y, 5, 4.4, '#d8a060'); e.set(x - 2, y - 1, INK); e.set(x + 1, y - 1, INK); e.line(x - 2, y + 1, x + 1, y + 1, INK); }
+    e.light(34, 50, 60); e.glow(22, 40, 26, '#ff8a28', .4);
+  },
+  porter(e) {
+    e.room(...VAULT, 96); for (const y of [20, 40]) { for (let i = 0; i < 6; i++) { const x = 3 + i * 13, c = ['#8a5a44', '#5c6a80', '#6c7a50', '#8c6a8c', '#a08050'][(i * 2 + y) % 5]; if (i % 3 === 0) e.box(x, y - 9, 9, 9, c); else if (i % 3 === 1) { e.box(x, y - 13, 4, 13, c); e.box(x + 4, y - 4, 5, 4, c); } else { e.line(x + 4, y - 14, x + 4, y - 1, c, 3); e.line(x + 6, y - 15, x + 8, y - 13, '#c8a868'); } e.box(x + 1, y + 2, 7, 4, '#ece2c4'); } e.box(-1, y, 82, 3, '#7a5438'); }
+    e.put(BONES, 40, 76, {}); e.fill((x, y) => x > 28 && x < 50 && y > 33 && y < 39, '#3c4c78'); e.fill((x, y) => x > 40 && x < 55 && y > 38 && y < 41, '#1c2440'); e.box(0, 70, 80, 26, '#8a5c3a'); e.box(0, 70, 80, 4, '#b07c50'); e.fill((x, y) => x > 24 && x < 58 && y > 62 && y < 72, (x, y) => abs(x - 41) < 1 ? '#a89a7c' : y % 2 && x % 11 ? '#8c8078' : '#f4ecd4'); e.line(60, 68, 65, 54, '#f4f4f4', 2); e.box(6, 64, 8, 6, '#e0b050');
+    e.candle(70, 70, 11); e.light(46, 52, 62); e.glow(70, 57, 13, '#ffb050', .6);
+  },
+  book(e) {
+    e.room(...BONE, 62); e.shade(40, 90, 26, 5); e.box(34, 66, 12, 26, '#6a4630'); e.box(24, 89, 32, 5, '#6a4630'); e.fill((x, y) => y > 58 && y < 68 && x > 14 - (y - 58) * .4 && x < 65 + (y - 58) * .4, '#8a5c3a'); for (const [x, y] of [[18, 63], [24, 65], [58, 62], [61, 65]]) e.line(x, y, x + 5, y - 3, '#3c2018');
+    e.fill((x, y) => x > 17 && x < 62 && y > 44 && y < 60, (x, y) => y % 3 ? '#e8dcb8' : '#a8946c'); e.fill((x, y) => x > 14 && x < 65 && y > 55 && y < 62, '#6c2838'); e.fill((x, y) => { const t = 40 - (x - 15) * .32; return x > 14 && x < 65 && y > t - 14 + abs(x - 40) * .06 && y < t + 5; }, (x, y) => blend('#a03c4c', '#4c1826', clamp((y - 14) / 34, 0, 1)));
+    for (const x of [30, 44]) { e.oval(x, 31 - (x - 30) * .3, 5, 4, '#f0e070'); e.box(x, 28 - (x - 30) * .3, 2, 6, '#1a1420', null); } for (let i = 0; i < 8; i++) { e.fill((x, y) => y > 44 && y < 50 - abs(x - 21 - i * 5) * 2 + 1 && abs(x - 21 - i * 5) < 3, '#fbf6e0'); }
+    for (let i = 0; i < 9; i++) e.oval(66 + sin(i) * 2, 58 + i * 4, i % 2 ? 1.6 : 2.4, 2.4, '#a0a8b8'); e.light(40, 44, 58); e.glow(38, 30, 16, '#f0e070', .3);
+  },
+  barber(e) {
+    e.room(...BONE, 60); e.box(4, 24, 28, 3, '#7a5438'); for (const [x, c] of [[6, '#5c9a74'], [13, '#a84c4c'], [20, '#5a78b0'], [27, '#c8a050']]) { e.box(x, 15, 4, 9, c); e.box(x + 1, 12, 2, 3, '#ece2c4'); }
+    e.shade(56, 82, 15, 3); e.put(MONK, 56, 80, { pal: { ...HABIT, W: '#f4f0e4'.slice(1) }, flip: true }); e.fill((x, y) => x > 47 && x < 66 && y > 58 && y < 78, '#f0ece0'); e.line(40, 44, 45, 56, '#eef4fa', 2); e.line(45, 56, 47, 61, '#5c3a28', 2);
+    e.shade(22, 91, 19, 4); e.box(8, 48, 6, 42, '#7c4a34'); e.box(8, 70, 28, 7, '#a83c44'); e.box(31, 77, 5, 14, '#7c4a34'); e.box(8, 48, 6, 22, '#a83c44'); e.box(12, 63, 22, 3, '#7c4a34'); e.oval(70, 88, 8, 4, '#c8ccd8'); e.oval(70, 87, 6, 2, '#6a9cc0');
+    e.light(42, 52, 60, '#ffe0a8', .22);
+  },
+  canary(e) {
+    e.room(...FORGE, 82); e.box(8, 0, 6, 96, '#6a4630'); e.box(66, 0, 6, 96, '#6a4630'); e.box(0, 2, 80, 7, '#7a5438'); e.line(40, 9, 40, 16, '#a89868', 2);
+    e.fill((x, y) => x > 21 && x < 60 && y < 63 && (y > 34 || hypot(x - 40.5, y - 34) < 19), '#1c1420', '#d8a440'); e.oval(38, 50, 7, 6, '#ece2c4'); e.oval(44, 41, 5, 4.6, '#f4ecd4'); e.box(45, 39, 2, 2, INK, null); e.fill((x, y) => x > 48 && x < 54 && abs(y - 41) < (54 - x) * .45, '#e0a040'); for (const d of [-4, -1, 2]) e.line(38 + d, 46, 37 + d, 54, '#5c4c50'); e.line(31, 50, 24, 55, '#d8ccb0', 2); for (const x of [36, 40]) e.line(x, 55, x, 58, '#d8ccb0'); e.box(23, 58, 35, 2, '#8a5c3a', null);
+    for (const x of [25, 32, 49, 56]) e.line(x, 20 + abs(x - 40) * .5, x, 62, '#f0c050'); e.box(20, 62, 41, 4, '#d8a440'); for (const [x, y] of [[59, 30], [66, 22]]) { e.oval(x, y + 5, 2, 1.6, '#ffe9a0', null); e.line(x + 2, y, x + 2, y + 5, '#ffe9a0'); }
+    e.box(18, 70, 45, 15, '#a87c50'); for (const [y, w] of [[74, 34], [77, 28], [80, 32]]) for (let i = 0; i < w; i++) if (hash(i * 3 + y) > .3) e.set(23 + i, y, '#3c2018'); e.light(40, 46, 56); e.glow(40, 44, 20, '#ffd070', .25);
+  },
+  journeyman(e) {
+    e.room(...FORGE, 58); e.fill((x, y) => x > 54 && y > 14 && y < 56 && (y > 28 || hypot(x - 68, y - 28) < 14), (x, y) => blend('#ffb040', '#7c2014', clamp((abs(x - 68) + abs(y - 44)) / 22, 0, 1)));
+    e.shade(34, 78, 15, 3); e.put(MAN, 34, 76, { pal: { ...DEAD, C: '8a7a6c', D: '5c5048', A: '7a4c30', B: '4c2e20', l: '3a2418' } }); e.box(0, 72, 80, 24, '#7a4e34'); e.box(0, 72, 80, 4, '#a87048'); for (const x of [18, 50]) e.oval(x, 74, 5, 1.6, '#5c3826', null); e.box(8, 62, 11, 10, '#5c6070'); e.box(4, 60, 19, 4, '#7c8294');
+    e.fill((x, y) => x > 10 && x < 64 && abs(y - 56) < min(3, (64 - x) * .5), (x, y) => y < 56 ? '#f4f8fc' : y > 56 ? '#8490a8' : '#c0cad8'); e.box(8, 52, 3, 10, '#e0b050'); e.box(2, 55, 6, 4, '#6a4028'); e.oval(20, 58, 3.4, 3, '#a4b48c'); e.oval(48, 58, 3.4, 3, '#a4b48c');
+    e.light(40, 52, 60); e.glow(68, 44, 20, '#ff8a28', .4); for (const x of [18, 38, 58]) e.glow(x, 55, 4, '#ffffff', .6);
+  },
   clappers(e) {
     e.room(...BONE, 40); e.candle(6, 32, 12); e.candle(74, 32, 12); e.box(0, 32, 80, 64, '#e8e0d0'); e.fill((x, y) => y > 33 && y < 37, '#b03c3c', null); e.fill((x, y) => y > 89 && y < 93, '#b03c3c', null);
     for (let i = 0; i < 8; i++) {

@@ -10,7 +10,6 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 - **P3 — Riposte and Unbroken should change places.** In simulated fights on level 3 a fighter with Riposte (one point) won 80 of 100, and one with Unbroken (two points) 63, hardly more than without a talent. The exchange is in the trees of the fighter and the paladin in `pixel/talents.js`. Saved games must keep the talents they have.
 - **P3 — The ranger is the weakest class on levels 2 to 4.** Four rangers win 85 to 94 of 100 simulated fights there, and four fighters win all. One more damage with the bow has not been tried.
 - **P3 — Some results of events say the same thing twice.** The story and the line below it both name the effect, for example "Every spell can be cast one more time in the next fight."
-- **P3 — More enemies and events.**
 - **P3 — Something that lasts between games.** At present only the number of games begun and finished is kept.
 - **P3 — Companions with stories of their own.** People for hire have a line about themselves and short remarks on the way, but no quests.
 

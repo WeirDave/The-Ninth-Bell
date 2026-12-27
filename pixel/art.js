@@ -12,4 +12,4 @@ export const PAL_FOES = {
 export const FLAME = ['....y....', '...yy....', '...yYy...', '..yYYy.y.', '.yYwYYyy.', '.yYwwYYy.', 'yYYwwwYy.', 'yYwwwwYYy', '.yYwwwYy.', '..yYYYy..'];
 export const FIRE = { y: 'f0641e', Y: 'ffa62e', w: 'ffe98a' };
 /** Colour and size of everything that flies, except arrows. */
-export const SHOT = { fireball: ['#ffa62e', 5], ember: ['#ff8a28', 3], missile: ['#8fb4ff', 2], web: ['#dfe4ee', 4], grease: ['#8a9a3a', 4], stone: ['#a8a0a0', 3], dust: ['#c8b8ff', 3], frost: ['#a8e0ff', 4], spark: ['#8adcff', 2], dazzle: ['#ff9ae0', 4], orb: ['#c890ff', 5], acid: ['#98dc3c', 4], charm: ['#ff80b8', 4], command: ['#ffe07a', 3], slow: ['#b888ff', 5], hold: ['#ffdc78', 4], spirit: ['#b4d8ff', 5] };
+export const SHOT = { fireball: ['#ffa62e', 5], ember: ['#ff8a28', 3], missile: ['#8fb4ff', 2], web: ['#dfe4ee', 4], grease: ['#8a9a3a', 4], stone: ['#a8a0a0', 3], dust: ['#c8b8ff', 3], frost: ['#a8e0ff', 4], spark: ['#8adcff', 2], dazzle: ['#ff9ae0', 4], orb: ['#c890ff', 5], acid: ['#98dc3c', 4], charm: ['#ff80b8', 4], command: ['#ffe07a', 3], slow: ['#b888ff', 5], hold: ['#ffdc78', 4], spirit: ['#b4d8ff', 5], chain: ['#b4bcc8', 3] };
