@@ -175,6 +175,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `talents.js` | Talents |
 | `camp.js` | Camps and the epilogue |
 | `magic.js` | The look of spells |
+| `map.js` | The large map and the small round one: the parchment, the town and the levels drawn on it, the signs and the key |
 | `mist.js` | The mist, dust and heat of each level |
 | `town.js` | The layout and buildings of Vessen |
 | `crypt.js`, `ossuary.js` | The furnishing of the Undercroft and the Ossuary |

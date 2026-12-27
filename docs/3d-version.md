@@ -115,6 +115,8 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 
 ## Vessen
 
+- **Finding the way.** A board with its name hangs over the door of each important building. While the inn, the forge, the school, the infirmary or the abbey is out of the picture, a signpost at the edge of the screen points to it.
+- **The map.** `M`, or a click on the small round map, opens the large map. It names the buildings and the people. The key under it explains the signs, and the red arrow is the main character.
 - **What to do now.** The first lines of the Journal say what the party should do next.
 - **The smith.** Bastien Orr improves worn weapons, armour and shields up to +4, for gold and splinters. Click something that is being worn in his shop.
 - **Bounties.** Odile Marrick, the reeve, pays for each named enemy, and names those that were missed on levels already visited.
