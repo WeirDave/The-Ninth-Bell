@@ -213,7 +213,7 @@ KNACK.paladin = KNACK.ranger = KNACK.fighter;
 export const saveOf = (sv, cls, kind) => cls ? Math.max(5, Math.min(95, sv + Math.max(...partsOf(cls).map(c => KNACK[c][kind])))) : sv;
 
 export class Fight {
-  /** `goal` is 'seal' (strike the bell three times, and nobody left standing), 'slay' (nobody left standing) or 'prior' (he must fall). `plus` holds the smith's work: { brannoc: { w: 1, a: 2 } }. */
+  /** `goal` is 'seal' (strike the bell three times, and nobody left standing), 'slay' (nobody left standing) or 'prior' (he must fall, which silences the bell, and nobody left standing). `plus` holds the smith's work: { brannoc: { w: 1, a: 2 } }. */
   constructor({ seed = 1, depth = 0, pack = null, goal = 'seal', spells = DEFAULT_SPELLS, gear = [], plus = {}, hp = {}, potions = 0, blessed = 0, casts = 0, talents = [], room = null, party = null, risen = 'skel', grow = 1, fierce = 0 } = {}) {
     this.fierce = fierce ? 1 : 0;
     Object.assign(this, { seed, s: seed >>> 0, depth, goal, potions, events: [], units: [], surf: {}, round: 1, over: null, seal: 3, toll: goal === 'slay' ? 0 : 2, doom: null, next: 1, side: 'hero' });
@@ -422,10 +422,10 @@ export class Fight {
     if (t.dead || t.down || this.over === 'won') return; if (kind === 'fire') { if (t.fireproof) { this.emit('txt', { t: t.id, s: 'Fireproof', c: 'dim' }); return; } t.burned = 1; }
     if (t.stone) n = Math.max(1, n - 4);
     if (n >= t.hp && !t.saved && this.knows(t, 'unbroken')) { t.saved = 1; this.emit('txt', { t: t.id, s: 'Unbroken!', c: 'good' }); return; } t.hp = Math.max(0, t.hp - n); t.asleep = 0; this.emit('dmg', { t: t.id, n, kind }); if (t.hp > 0) return;
-    for (const k of ['asleep', 'held', 'stuck', 'prone', 'turned', 'hidden', 'ready', 'guard', 'broken', 'challenge', 'images', 'extra', 'holy', 'chill', 'kneel', 'charmed', 'blind', 'slowed', 'dazed', 'acid', 'hammer', 'safe', 'disc', 'stone']) t[k] = 0; if (t.side === 'hero') { t.down = true; this.emit('die', { t: t.id }); if (!this.up.length) this.over = 'lost'; } else { t.dead = true; this.emit('die', { t: t.id }); this.remains(t); if (!this.over && (this.settled || t.boss)) { this.over = 'won'; this.emit('won'); } }
+    for (const k of ['asleep', 'held', 'stuck', 'prone', 'turned', 'hidden', 'ready', 'guard', 'broken', 'challenge', 'images', 'extra', 'holy', 'chill', 'kneel', 'charmed', 'blind', 'slowed', 'dazed', 'acid', 'hammer', 'safe', 'disc', 'stone']) t[k] = 0; if (t.side === 'hero') { t.down = true; this.emit('die', { t: t.id }); if (!this.up.length) this.over = 'lost'; } else { t.dead = true; if (t.boss) { this.seal = 0; this.doom = null; } this.emit('die', { t: t.id }); this.remains(t); if (!this.over && this.settled) { this.over = 'won'; this.emit('won'); } else if (!this.over && t.boss) this.emit('banner', { s: 'The bell is silent. Finish those who are left.', c: 'good' }); }
   }
-  /** Whether nothing is left to do here. A room with a bell needs both: the seal broken, and nobody left standing. */
-  get settled() { return !this.foes.length && (this.goal === 'slay' || (this.goal === 'seal' && !this.seal)); }
+  /** Whether nothing is left to do here. A room with a bell needs both: the bell silent, and nobody left standing. A boss takes the sound of his bell with him, but not those who have already risen. */
+  get settled() { return !this.foes.length && (this.goal === 'slay' || !this.seal); }
   /** What some enemies leave behind when they fall. */
   remains(t) {
     if (t.split && !t.boss) for (const [a, b] of N8.filter(([a, b]) => this.canStep(t.x, t.y, t.x + a, t.y + b) && !this.at(t.x + a, t.y + b)).slice(0, 2)) this.emit('rise', { t: this.foe(t.split, t.x + a, t.y + b).id });
@@ -475,7 +475,7 @@ export class Fight {
     const L = Array.from({ length: boltsOf(u) }, () => this.roll(1, 4, 1));
     for (let i = 0; i < L.length && t && !this.over;) {
       const from = t, next = () => this.foes.filter(f => f !== from && far(u, f) <= rangeOf(u, 'missile') + .3 && this.sees(u, f)).sort((p, q) => far(p, from) - far(q, from))[0];
-      let end = i, n = 0; const on = !t.boss && (t.split || next()); // what splits as it falls leaves somebody to strike
+      let end = i, n = 0; const on = t.split || next(); // what splits as it falls leaves somebody to strike
       while (end < L.length && (!on || n < t.hp)) n += L[end++];
       for (; i < end; i++) this.emit('shot', { u: u.id, t: t.id, to: [t.x, t.y], hit: 1, kind: 'missile', n: i, quick: i < end - 1 });
       this.hurt(t, n); t = next();

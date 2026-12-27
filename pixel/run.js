@@ -7,7 +7,7 @@ export const ARMS = { corvin: 'Staff', brannoc: 'Long Sword', wren: 'Bow and Dag
 export const LAST = 8, LANES = 4, TOP = 3; // The boss waits on layer LAST. TOP is as far as the smith can improve one thing.
 export const STOPS = {
   fight: { n: 'Crypt', d: 'Break the seal of the bell, and leave nobody standing. Choose one of three rewards.' }, vault: { n: 'Guarded Vault', d: 'A hard fight. Everybody guarding it must fall.' }, camp: { n: 'Camp', d: 'A dry corner. Rest, or get ready for what comes next.' },
-  smith: { n: 'Smith', d: 'Improve weapons and armour for gold.' }, event: { n: 'Something in the Dark', d: 'It could go either way.' }, boss: { n: 'Prior Aldous', d: 'The end of the Undercroft. He must fall.' },
+  smith: { n: 'Smith', d: 'Improve weapons and armour for gold.' }, event: { n: 'Something in the Dark', d: 'It could go either way.' }, boss: { n: 'Prior Aldous', d: 'The end of the Undercroft. He must fall, and then whoever is left.' },
 };
 /** What each step is called, and what is found on arriving at the choice before it. */
 export const STEPS = [

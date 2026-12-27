@@ -105,9 +105,17 @@ test('a fight saved half way goes on exactly as it would have', () => {
   const f = new Fight({ seed: base + 9, depth: 1, potions: 2 }); autoplay(f, 2); if (f.over) return; const g = Fight.from(JSON.parse(JSON.stringify(f))); autoplay(f, 40); autoplay(g, 40); assert.equal(JSON.stringify(f), JSON.stringify(g));
 });
 test('a fight that was decided when the game was closed is still decided after loading', () => { const R = Run.newRun(4); Run.go(R, Run.ways(R)[0]); R.stage = 'fight'; const F = Run.battle(R); F.over = 'won'; F.events.push({ k: 'won' }); R.fight = F.toJSON(); const Q = Run.load(JSON.stringify(R)), G = Fight.from(Q.fight); assert.equal(G.over, 'won'); assert.equal(G.take().length, 0); Run.won(Q, G); assert.equal(Q.stage, 'reward'); assert.equal(Q.offers.length, 3); });
-test('a vault is won when everybody in it has fallen, and the Prior ends his fight when he falls', () => {
+test('a vault is won when everybody in it has fallen, and the Prior ends his fight when he falls last', () => {
   const v = new Fight({ seed: 4, goal: 'slay', pack: ['skel', 'skel'] }); assert.ok(Object.values(v.props).includes('chest')); assert.ok(!v.forecast(v.heroes[0], 'seal', v.bell.x, v.bell.y).ok); for (const e of [...v.foes]) v.hurt(e, 99); assert.equal(v.over, 'won');
   const p = new Fight({ seed: 4, goal: 'prior', pack: ['prior', 'skel'] }), b = p.foes.find(e => e.boss); p.hurt(p.foes.find(e => !e.boss), 99); assert.equal(p.over, null); p.foeTurn(b); assert.ok(p.doom.tiles.length, 'the floor is marked a turn before it bursts'); assert.ok(p.snap().doom); p.hurt(b, 999); assert.equal(p.over, 'won');
+});
+test('whoever still stands when a boss falls has to be beaten, and nobody else rises', () => {
+  for (const boss of ['prior', 'corvane', 'halvard']) {
+    const f = new Fight({ seed: 4, goal: 'prior', pack: [boss, 'skel'] }), b = f.foes.find(e => e.boss); f.toll = 1; f.newRound(); f.foeTurn(b); assert.ok(f.doom); const n = f.foes.length; assert.ok(n > 2); f.take();
+    f.hurt(b, 999); const L = f.take(); assert.equal(f.over, null); assert.equal(f.foes.length, n - 1); assert.equal(f.doom, null, 'the marked floor goes with him'); assert.ok(L.some(e => e.e === 'banner' && /Finish those/.test(e.s)) && !L.some(e => e.e === 'won'));
+    for (const h of f.heroes) h.hp = h.max = 999; const g = Fight.from(JSON.parse(JSON.stringify(f))); for (let i = 0; i < 6; i++) g.endTurn(); assert.ok(!g.take().some(e => e.e === 'rise' || e.e === 'toll')); assert.equal(g.over, null);
+    for (const e of [...g.foes]) g.hurt(e, 999); assert.equal(g.over, 'won');
+  }
 });
 test('improvements and finds add up in the name and in the fight', () => {
   const R = Run.newRun(3); assert.equal(Run.called(R, 'brannoc', 'w'), 'Long Sword'); Run.improve(R, 'brannoc', 'w'); assert.equal(Run.called(R, 'brannoc', 'w'), 'Long Sword +1'); R.gear.push('sword2'); assert.equal(Run.called(R, 'brannoc', 'w'), 'The Old Guard +3'); Run.improve(R, 'corvin', 'w'); Run.go(R, Run.ways(R)[0]); const f = Run.battle(R), b = f.heroes.find(h => h.kind === 'brannoc'), c = f.heroes.find(h => h.kind === 'corvin'); assert.deepEqual([b.hit, b.plus], [3, 3]); assert.equal(f.save(f.foes[0], c), f.foes[0].sv - 5);

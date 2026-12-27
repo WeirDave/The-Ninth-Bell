@@ -479,9 +479,9 @@ export const BOSS = {
         o: [{ n: 'Be quick.', to: null, ok: { say: `He shuts his eyes. When he opens them again, they are not his.`, fx: { blessed: 1 } } }] },
     } },
     after: { n: 'Prior Aldous', who: 'aldous', start: 'a', nodes: {
-      a: { t: `He looks smaller, and a good deal more like a monk. "It was the tongues," he says. "The eight bells. Father Abbot had me take out their tongues, so that he could hear the other one. I did it with a spanner. I thought it was a strange thing to want. I thought, well, he is grieving."`,
+      a: { t: `Prior Aldous lies where he fell. He is dying, and this time he will not get up again. The hunger has gone out of his face. "It was the tongues," he whispers. "Father Abbot had me take them out of the eight bells, so that he could hear the other one. I thought, well, he is grieving."`,
         o: [{ n: 'Take the key to the Ossuary.', to: 'b' }] },
-      b: { t: `So the ninth bell did not begin forty nights ago. That was only when the eight bells stopped covering it. Somebody has been ringing it for a very long time. The abbot will know more. He is in the Ossuary, on the fourth level, and the key turns easily.`,
+      b: { t: `He lets go of the key, and then he is dead. So the ninth bell did not begin forty nights ago. That was only when the eight bells stopped covering it. Somebody has been ringing it for a very long time. The abbot will know more. He is in the Ossuary, on the fourth level.`,
         o: [{ n: 'Go on.', to: null, fx: { flag: 'prior' } }] },
     } } },
 
@@ -502,11 +502,11 @@ export const BOSS = {
         o: [{ n: 'Fight.', to: null, ok: { say: `"Thank you for telling me," says Abbot Corvane.`, fx: { blessed: 1, casts: 1 } } }] },
     } },
     after: { n: 'Abbot Corvane', who: 'corvane', start: 'a', nodes: {
-      a: { t: `The small bells stop, one after another. The great one does not. Two short strokes, and a rest. "You thought that it was me," says the abbot. "I never touched the ninth. I only silenced the eight bells, so that I could hear it. Listen. Those are very small hands."`,
+      a: { t: `The small bells stop, one after another. The great one does not. Two short strokes, and a rest. Abbot Corvane lies where he fell, and he is dying. "You thought that it was me," he says. "I only silenced the eight bells, so that I could hear the ninth. Listen. Those are very small hands."`,
         o: [{ n: 'Who is ringing it?', to: 'b' }] },
       b: { t: `"A child. She is lost, and she is ringing for somebody to come. The dead heard her, and they did what neighbours do. They got up and went from door to door to ask for help. They were never coming home. They were out looking for her. And I wrote down that they were mine."`,
         o: [{ n: 'Whose child is she?', to: 'c' }] },
-      c: { t: `"Halvard Morrow's. He is below, on the sixth level, and he is casting a tenth bell. It will call the living as well as the dead. Stop him. Then go to the girl. But find out what she is called first. She will not go with a stranger." He closes his eyes. "I ought to have asked," he says.`,
+      c: { t: `"Halvard Morrow's. He is below, on the sixth level, and he is casting a tenth bell. It will call the living as well as the dead. Stop him. Then go to the girl. But find out what she is called first. She will not go with a stranger." "I ought to have asked," he says, and then he is dead.`,
         o: [{ n: 'Go down to the Foundry.', to: null, fx: { flag: 'corvane' } }] },
     } } },
 
