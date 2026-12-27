@@ -56,8 +56,9 @@ The-Ninth-Bell/
 ├── character pictures/         Reference pictures of the characters
 ├── The Ninth Bell.html         Built file: the whole game
 ├── The Ninth Bell 3D.html      Built file: the whole 3D version
-├── Update The Ninth Bell.bat   Starts the updater of a downloaded copy
-└── updater.ps1                 The updater
+├── Update The Ninth Bell.*     Start the updater of a downloaded copy
+├── updater.ps1                 The updater for Windows
+└── updater.sh                  The updater for macOS and Linux
 ```
 
 - **Each version runs offline from one HTML file**, opened from disk. The only network request is the look for a newer version in `pixel/update.js`, which a copy opened from disk makes when it starts. The game has to work the same without an answer.
@@ -195,14 +196,16 @@ The `Release` workflow publishes the page at <https://weirdave.github.io/The-Nin
 
 ## The updater
 
-A page cannot replace its own file, so the title screen only says that there is a newer version. `Update The Ninth Bell.bat` starts `updater.ps1`, which installs it:
+A page cannot replace its own file, so the title screen only says that there is a newer version. `Update The Ninth Bell.bat` starts `updater.ps1`, and the `.command` file for macOS and the `.sh` file for Linux start `updater.sh`. Both updaters do the same:
 
 1. It reads the version of the copy from `<meta name="version">`, which `build.mjs` writes into `The Ninth Bell.html`. A copy without it is older than every release.
 2. It takes the ZIP and its `.sha256` from the latest release, by the names that the `Release` workflow gives them.
-3. It checks the checksum, the paths, the files listed in `$Needed`, and the version inside.
+3. It checks the checksum, the paths, the files listed in `$Needed` or `needed`, and the version inside.
 4. It copies the old files to `Previous version`, replaces them one by one, and puts them back if that fails. Other files in the folder are left alone.
 
-In a git clone it runs `git pull --ff-only` instead. **A file that players need must be in the `cp` line of `release.yml`**, or an update will not bring it. `test/updater.test.mjs` runs the updater against a small local server. It needs PowerShell, and is skipped without it.
+In a git clone it runs `git pull --ff-only` instead. **A file that players need must be in the `cp` line of `release.yml`**, or an update will not bring it. `updater.sh` may use nothing newer than bash 3.2, which macOS comes with.
+
+`test/updater.test.mjs` runs both updaters against a small local server. `updater.ps1` needs PowerShell, `updater.sh` needs bash and `unzip`, and its tests are skipped on Windows. The `Tests` workflow runs them on Linux and macOS.
 
 ## Releases
 

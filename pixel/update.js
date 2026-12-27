@@ -1,5 +1,5 @@
 // News of a newer version, for copies that are opened from disk: the check, the line on the title, and the screen that says how to update.
-// The page cannot replace its own file, so the installing is done by "Update The Ninth Bell.bat", which lies beside it.
+// The page cannot replace its own file, so the installing is done by "Update The Ninth Bell", which lies beside it.
 import { W, H, CR, DIM, GOLD, OR, big, inBox, mid, panel, button, rect, short, text, touch, tw, wash, wideButton, wrap } from './draw.js';
 import { SFX } from './sound.js';
 
@@ -47,9 +47,15 @@ export function drawNews(y) {
 export function folder() {
   try { const p = decodeURIComponent(location.pathname).replace(/\/[^/]*$/, ''); return /^\/[A-Za-z]:/.test(p) ? p.slice(1).replace(/\//g, '\\') : location.host ? `\\\\${location.host}${p.replace(/\//g, '\\')}` : p; } catch { return ''; }
 }
-const windows = () => /win/i.test(navigator.userAgent || '');
-const steps = () => windows()
-  ? ['Close the game. It is already saved.', `Open its folder${folder() ? `: ${folder()}` : '.'}`, 'Double-click "Update The Ninth Bell". It downloads and checks the new version.', 'Start the game the same way as before.']
+/** How the updater is started on this computer, or '' where there is none, as on a phone. */
+function starter() {
+  const s = navigator.userAgent || '';
+  if (/windows/i.test(s)) return 'Double-click "Update The Ninth Bell". It downloads and checks the new version.';
+  if (/macintosh/i.test(s)) return 'Double-click "Update The Ninth Bell.command". If macOS refuses to open it, go to "System Settings", then "Privacy & Security", and click "Open Anyway".';
+  return /linux/i.test(s) && !/android/i.test(s) ? 'Right-click "Update The Ninth Bell.sh" and choose "Run as a Program", or run it in a terminal.' : '';
+}
+export const steps = () => starter()
+  ? ['Close the game. It is already saved.', `Open its folder${folder() ? `: ${folder()}` : '.'}`, starter(), 'Start the game the same way as before.']
   : ['Download the ZIP from the release page and extract it.', `Put the new files in place of the old ones${folder() ? ` in ${folder()}` : '.'}`, 'Open the game the same way as before.'];
 /** A path has no spaces to break at where it is too long, so it is cut wherever the line ends. */
 function lines(s, w) { return wrap(s, w).flatMap(l => { const L = []; while (tw(l) > w) { let n = l.length; while (tw(l.slice(0, n)) > w) n--; L.push(l.slice(0, n)); l = l.slice(n); } return [...L, l]; }); }

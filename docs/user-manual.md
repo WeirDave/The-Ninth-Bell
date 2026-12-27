@@ -647,15 +647,22 @@ A run saved in version 2.0.0 or 2.1.0 can be finished with "A run from an earlie
 
 The web page is always the latest version. A downloaded copy says below the buttons of the title screen when a newer one is out. A click on that line shows what is new and how to update.
 
-**On Windows**
-
 1. Close the game.
-2. Double-click `Update The Ninth Bell.bat` in the folder of the game. It can be started at any time, and says so if there is nothing newer.
+2. Start the updater in the folder of the game:
+
+   | Computer | What to do |
+   |---|---|
+   | **Windows** | Double-click `Update The Ninth Bell.bat`. |
+   | **macOS** | Double-click `Update The Ninth Bell.command`. If macOS refuses to open it, close the message, open "System Settings", then "Privacy & Security", and click "Open Anyway" near the bottom. |
+   | **Linux** | Right-click `Update The Ninth Bell.sh` and choose "Run as a Program", or run it in a terminal. It needs `unzip`, and `curl` or `wget`. |
+
 3. Start the game the same way as before.
+
+The updater can be started at any time, and says so if there is nothing newer.
 
 The updater downloads the latest release, checks it, and replaces the files of the game. The files that were replaced are kept in the folder `Previous version`, until the next update. If something goes wrong, the old files are put back.
 
-**On another computer, or from a version before 4.29.0,** which have no updater: download the ZIP from the [latest release](https://github.com/WeirDave/The-Ninth-Bell/releases/latest), and put its files in place of the old ones.
+**By hand:** versions before 4.29.0 have no updater, and on macOS and Linux versions before 4.33.0 have none. In that case, download the ZIP from the [latest release](https://github.com/WeirDave/The-Ninth-Bell/releases/latest), and put its files in place of the old ones.
 
 Saved games are kept by the browser and not in the folder, so they carry on. Leave the folder where it is, and open the game the same way as before.
 

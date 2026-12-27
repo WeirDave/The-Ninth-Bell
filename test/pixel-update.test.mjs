@@ -37,6 +37,11 @@ test('the title leads to the screen about the new version, and back', () => {
   for (const f of on.keydown) f({ key: 'Escape', code: 'Escape', preventDefault() {} }); frame(); assert.ok(!U.news()); assert.equal(U.folder(), 'C:\\Games\\The Ninth Bell');
 });
 
+test('the screen names the way to update that the computer has', () => {
+  const was = navigator.userAgent, said = ['Macintosh; Intel Mac OS X 10_15_7', 'X11; Linux x86_64', 'Linux; Android 15'].map(s => { navigator.userAgent = `Mozilla/5.0 (${s})`; return U.steps().join(' '); });
+  navigator.userAgent = was; assert.match(said[0], /Bell\.command.*Open Anyway/); assert.match(said[1], /Bell\.sh.*Run as a Program/); assert.match(said[2], /Download the ZIP/); assert.match(U.steps().join(' '), /Double-click "Update The Ninth Bell"/);
+});
+
 test('switched off, or on the web, GitHub is never asked', async () => {
   const n = asked.length; delete saved[KEY]; await U.check(false); assert.deepEqual(U.newer(), []); location.protocol = 'https:'; await U.check(true); assert.equal(asked.length, n); settings(true); frame(); const web = ui.hot.length;
   location.protocol = 'file:'; frame(); assert.equal(ui.hot.length, web + 1, 'the web page has no setting for it'); const b = ui.hot.filter(q => q.w === 228).at(-1); assert.ok(b.y + b.h <= 228); b.fn(); assert.equal(opt.updates, false); assert.equal(asked.length, n); assert.equal(JSON.parse(saved['ninthbell.pixel.opt']).updates, false); settings(false);
@@ -45,5 +50,6 @@ test('switched off, or on the web, GitHub is never asked', async () => {
 test('the release holds the updater, and the built game says its version where the updater looks', () => {
   const yml = fs.readFileSync('.github/workflows/release.yml', 'utf8'), copied = /cp (.*)\n/.exec(yml)[1], ps = fs.readFileSync('updater.ps1', 'utf8');
   for (const [, f] of /\$Needed = (.*)/.exec(ps)[1].matchAll(/'([^']+)'/g)) assert.ok(copied.includes(f), f); assert.ok(copied.includes('"The Ninth Bell.html"'));
+  const names = [.../needed=\((.*)\)/.exec(fs.readFileSync('updater.sh', 'utf8'))[1].matchAll(/'([^']+)'/g)].map(m => m[1]); assert.equal(names.length, 6); for (const f of names) assert.ok(copied.includes(f), f);
   assert.ok(fs.readFileSync('The Ninth Bell.html', 'utf8').includes(`<meta name="version" content="${JSON.parse(fs.readFileSync('package.json', 'utf8')).version}">`)); assert.ok(tw('Version 4.10.0'));
 });

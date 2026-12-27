@@ -16,8 +16,7 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 
 ## Both versions
 
-- **P3 — The start files on ordinary computers.** They were tried on test machines only. Still to be seen: the question macOS asks when a downloaded `.command` file is opened for the first time, against the wording in the README and the manual, and the 3D version on a Linux computer with a graphics card.
-- **P2 — An updater for macOS and Linux.** `updater.ps1` is for Windows. On other computers the game says how to put the new files in by hand. WaxFrame-Professional has `Update-WaxFrame.command` to start from. The steps on the screen are in `pixel/update.js`.
+- **P3 — The start files on ordinary computers.** They were tried on test machines only. Still to be seen: the question macOS asks when a downloaded `.command` file is opened for the first time, for the game and for the updater, against the wording in the README and the manual, and the 3D version on a Linux computer with a graphics card.
 - **P3 — The 3D version does not say when there is a newer version.** The updater replaces it together with the pixel game, but only the title of the pixel game tells.
 
 ## The 3D version

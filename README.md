@@ -88,7 +88,7 @@ Open **[weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-
 
 On any other device, open **The Ninth Bell.html** in a browser.
 
-A downloaded copy says on its title screen when a newer version is out. On Windows, double-click **Update The Ninth Bell.bat** to install it. On macOS and Linux, [put the new files in by hand](docs/user-manual.md#updating).
+A downloaded copy says on its title screen when a newer version is out. **Update The Ninth Bell**, in the same folder, installs it: the `.bat` file on Windows, `.command` on macOS and `.sh` on Linux. More about it is [in the manual](docs/user-manual.md#updating).
 
 > **Saved games stay where they were made.** The web page, the start file and an opened HTML file each keep their own. The game saves by itself after every action. "Backup", under "Settings", [keeps a copy in a file](docs/user-manual.md#backup) and moves a game from one to another.
 

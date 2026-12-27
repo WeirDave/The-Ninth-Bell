@@ -23,8 +23,8 @@ test('each version has a start file for Windows, macOS and Linux, which open it 
 });
 
 test('the start files for macOS and Linux are marked as programs, and the ZIP holds all of them', () => {
-  const list = execFileSync('git', ['ls-files', '-s', 'Play*.command', 'Play*.sh'], { encoding: 'utf8' }).trim().split('\n');
-  assert.equal(list.length, 4); for (const line of list) assert.match(line, /^100755 /);
+  const list = execFileSync('git', ['ls-files', '-s', 'Play*.command', 'Play*.sh', 'Update*.command', 'Update*.sh', 'updater.sh'], { encoding: 'utf8' }).trim().split('\n');
+  assert.equal(list.length, 7); for (const line of list) assert.match(line, /^100755 /);
   const copy = read('.github/workflows/release.yml').split('\n').find(l => l.includes('cp "Play'));
   for (const n of NAMES) for (const f of [`Play ${n}.bat`, `Play ${n}.command`, `Play ${n}.sh`, `${n}.html`]) assert.ok(copy.includes(`"${f}"`), f);
 });
