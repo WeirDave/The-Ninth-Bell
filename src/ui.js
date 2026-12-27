@@ -219,10 +219,13 @@ export class UI {
     e.innerHTML = `<small>Stage ${Math.min(L, this.g.stageOf(b))} of ${L}</small><b>${esc(what)}</b><p>${esc(hint)}</p>`; e.hidden = false;
     e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; this.turnEnd = this.g.turns ? Infinity : this.g.time + secs;
   }
-  fade(t, f, sub = '') {
-    const e = $('#fade'); this.fading = true; e.innerHTML = `<div><h1>${esc(t)}</h1><p>${esc(sub)}</p></div>`; e.classList.add('on');
-    setTimeout(() => { try { f(); } finally { setTimeout(() => { e.classList.remove('on'); this.fading = false; }, sub ? 1500 : 900); } }, 600);
+  /** Covers the screen while `f` changes what is behind it, and until that can be drawn. A long wait shows the swinging bell, and `load` shows it at once. */
+  fade(t, f, sub = '', load = false) {
+    const e = $('#fade'); this.fading = true; e.innerHTML = `<div><h1>${esc(t)}</h1><p>${esc(sub)}</p>${$('#boot .wait').outerHTML}</div>`; e.classList.add('on'); e.classList.toggle('load', load);
+    setTimeout(async () => { try { f(); await this.g.warm(); } finally { setTimeout(() => { e.classList.remove('on'); this.fading = false; }, sub && !load ? 1500 : 900); } }, 600);
   }
+  /** Loads the game saved in `slot` behind the loading screen. */
+  loading(slot) { const s = Game.peek(slot); this.fade('Loading', () => { if (!this.g.playing) this.endTitle?.(); this.g.load(slot); }, s ? `${s.name}, ${s.place}` : '', true); }
   // ---- per frame ----
   frame(dt) {
     const g = this.g;
@@ -1101,7 +1104,7 @@ export class UI {
   p_death(m) {
     const g = this.g, p = el('section', 'end'); m.append(p);
     p.innerHTML = `<h1>${esc(g.hero.name)} has fallen</h1><p>The ninth bell has claimed another soul.</p>`;
-    if (Game.peek('auto')) p.append(this.btn('Load the last autosave', () => { this.closeAll(true); this.fade('', () => g.load('auto')); }, 'pri'));
+    if (Game.peek('auto')) p.append(this.btn('Load the last autosave', () => { this.closeAll(true); this.loading('auto'); }, 'pri'));
     p.append(this.btn('Load another save', () => { this.panel = null; this.open('saves', 'load'); }), this.btn('Be carried back to Vessen', () => {
       this.closeAll(true); this.fade('Vessen', () => g.carried(), 'Brother Anselm washes his hands and sets to work.');
     }));
@@ -1120,7 +1123,7 @@ export class UI {
     w.innerHTML = '<h1>The Ninth Bell</h1><p>An adventure for one hero and up to three companions, played by classic tabletop rules</p>'; const n = el('nav');
     const s = Game.peek('auto');
     if (s) n.append(this.btn(`Continue <span>${esc(s.name)}, ${s.place}</span>`, () => {
-      this.whole(); this.closeAll(true); this.fade('', () => { this.endTitle?.(); this.g.load('auto'); });
+      this.whole(); this.closeAll(true); this.loading('auto');
     }, 'pri'));
     n.append(this.btn('New game', () => { this.whole(); this.open('create'); }, s ? '' : 'pri'), this.btn('Load', () => this.open('saves', 'load')),
         this.btn('How to play', () => this.open('help')), this.btn('Settings', () => this.open('settings')),

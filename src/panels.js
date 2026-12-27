@@ -87,7 +87,7 @@ export const Panels = {
       b.onclick = () => {
         S.click();
         if (mode === 'save') { if (g.trySave(k)) { this.toast('Saved', n); this.closeAll(); } } else {
-          if (!g.playing) this.whole(); this.closeAll(true); this.fade('', () => { this.endTitle?.(); g.load(k); });
+          if (!g.playing) this.whole(); this.closeAll(true); this.loading(k);
         }
       };
       p.append(b);

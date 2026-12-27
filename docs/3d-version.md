@@ -31,6 +31,8 @@ It tells the same story as the pixel game, with one main character and companion
 
 "Pixel version" on the title screen and "Save and change to the pixel version" in the pause menu lead to the other version. A downloaded copy also has "Quit" and "Save and quit". See [Changing between the versions](user-manual.md#changing-between-the-versions).
 
+While the game loads, a bell swings on the screen. On some computers loading takes a few minutes.
+
 The first arrival in Vessen opens with a view of the whole town. Any key or click skips it.
 
 ---

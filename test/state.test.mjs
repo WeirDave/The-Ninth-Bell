@@ -1,5 +1,5 @@
 // Saving, loading and everything that has to survive a change of level, equipment or experience.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { load, fakeUI, clock } from './sim/load.mjs';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { load, fakeUI, clock } from './sim/load.mjs'; import fs from 'node:fs';
 const M = await load(), { R, I } = M, on = {}; globalThis.addEventListener = (k, f) => { on[k] = f; };
 function setup(cls = 'fighter', diff = 'standard') { const g = new M.Game(fakeUI()); g.lights = () => {}; g.start(R.makeCharacter({ name: 'Ada', race: 'human', cls, sex: 'f', align: 'Lawful Good', spec: cls === 'fighter' ? 'sword' : null, ab: { str: 15, dex: 13, con: 14, int: 17, wis: 13, cha: 12 }, exStr: 50, look: { hair: '#222', cloth: '#333', cloak: '#444' } }), diff); return g; }
 const run = (g, s) => { for (let t = 0; t < s; t += .05) { g.tick(.05); clock.run(.05); } };
@@ -52,4 +52,13 @@ test('a browser without 3D graphics is told so, where the page would only be bla
   const get = document.getElementById; let said = 0; const ui = fakeUI(); ui.no3D = () => said++;
   // The stand-in for the 3D library refuses in the same way as the real one when the page gives it nothing to draw on.
   document.getElementById = id => id === 'view' ? { refuse: true } : get(id); try { assert.throws(() => new M.Game(ui)); } finally { document.getElementById = get; } assert.equal(said, 1);
+});
+test('nothing is drawn until the shaders are ready, and a failure does not keep the screen covered', async () => {
+  const g = setup(); let drawn = 0, ready; g.comp.render = () => { drawn++; }; Object.assign(g.renderer, { setRenderTarget() {}, compileAsync: () => new Promise(r => { ready = r; }) });
+  const see = g.hero.rig.mat.transparent, done = g.warm(); g.render(); assert.equal(drawn, 0); ready(); await new Promise(setImmediate); g.render(); assert.equal(drawn, 0, 'the see-through people are still to come');
+  ready(); await done; g.render(); assert.equal(drawn, 1); assert.equal(g.hero.rig.mat.transparent, see);
+  g.renderer.compileAsync = () => Promise.reject(new Error('lost')); await assert.rejects(g.warm()); g.render(); assert.equal(drawn, 2);
+});
+test('the 3D page shows that it is loading before its script begins', () => {
+  const page = fs.readFileSync(new URL('../src/index.html', import.meta.url), 'utf8'); assert.ok(page.indexOf('id="boot"') > 0 && page.indexOf('id="boot"') < page.indexOf('<script>')); assert.match(page, /<script>requestAnimationFrame\(/);
 });

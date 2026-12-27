@@ -1154,7 +1154,16 @@ export class Game {
       if (!this.inFight && this.time - this.savedT > 180) { this.savedT = this.time; this.save(); }
     }
   }
-  render() { if (this.world) this.comp.render(); }
+  render() { if (this.world && !this.held) this.comp.render(); }
+  /** Prepares the shaders of a scene before it is first drawn. Drawing it at once would stop the page until they are ready, which takes minutes on some computers. */
+  async warm(scene = this.scene, cam = this.cam) {
+    const r = this.renderer, m = scene === this.scene && this.hero?.rig.mat; this.held = true;
+    // The shaders depend on what is drawn into, so this has to be what the first pass draws into.
+    const ready = o => { r.setRenderTarget(this.comp.readBuffer); try { return r.compileAsync(o, cam, scene); } finally { r.setRenderTarget(null); } };
+    // People fade in and out of sight, and see-through people have a shader of their own, the same one for everybody.
+    const see = v => { m.transparent = v; m.needsUpdate = true; };
+    try { await ready(scene); if (m) { const v = m.transparent; see(!v); await ready(this.hero.rig.group); see(v); } } finally { this.held = false; }
+  }
 }
 const PARTS = [Combat, Casting, Goods, Turns, Orders, Scenes, Battle, Tactics, Camp, Champions, Renown, Learned, Speech, Saga, Inn, Bells];
 for (const M of PARTS) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));
