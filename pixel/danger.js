@@ -3,11 +3,11 @@
 // The setting is kept as a number, in the options and as `S.tough` in the saved game. Before version 4.32.0 there were two: 0, which was
 // called "Ordinary", and 1. A game from that time goes on exactly as it was, and its 0 is now called "Gentle".
 export const GENTLE = 0, STRONGER = 1, ORDINARY = 2;
-/** In the order in which a click goes through them. A description has room for two lines of the settings. */
+/** In the order in which a click goes through them. A description has room for one line of the settings. */
 export const STRENGTHS = [
-  { k: GENTLE, n: 'Gentle', d: 'Three or four people seldom lose. For one or two it is the same as "Ordinary".' },
-  { k: ORDINARY, n: 'Ordinary', d: 'From the third level on, a party of three or four has to watch out.' },
-  { k: STRONGER, n: 'Stronger', d: 'Tougher enemies, who hit harder and more often from the first level on.' },
+  { k: GENTLE, n: 'Gentle', d: 'Three or four people seldom lose.' },
+  { k: ORDINARY, n: 'Ordinary', d: 'Dangerous from the third level on.' },
+  { k: STRONGER, n: 'Stronger', d: 'Dangerous from the first level on.' },
 ];
 export const strength = k => STRENGTHS.find(q => q.k === k) || STRENGTHS[1];
 export const harder = k => STRENGTHS[(STRENGTHS.indexOf(strength(k)) + 1) % STRENGTHS.length].k;

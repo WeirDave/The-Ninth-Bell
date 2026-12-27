@@ -80,30 +80,30 @@ function drawDelete(G) {
   wideButton(W / 2 - 114, 160, 110, 'Yes, delete it', () => { asking = null; sure = 0; SFX.tick(); G.erase(run); gone = { s: `${what} is deleted.`, t: ui.now }; });
   wideButton(W / 2 + 4, 160, 110, 'No, keep it', () => settings(false));
 }
-/** The settings, opened from the title: two columns, each setting with its value and what that value does. A description has room for two lines. With `during` they lie over a game, where nothing can be done to the saved one. */
+/** The settings, opened from the title: two columns, each setting with its value and what that value does. A description is one line, so that an empty line stays between two settings. With `during` they lie over a game, where nothing can be done to the saved one. */
 export function drawSettings(G, during = false) {
   const S = G.S, live = S && S.stage !== 'done', run = !during && G.R && G.R.stage !== 'done', prior = !during && G.before, low = run || prior, wide = canFill(), disk = onDisk(), WIDE = 228, ROWS = 12 + wide + disk > 12 ? 7 : 6, STEP = ROWS > 6 ? 27 : low ? 30 : 33, TOP = ROWS > 6 ? 26 : 30; let n = 0;
   wash(); big(W / 2, 8, 'Settings', '#ffd860', 2);
   const set = (name, v, about, f) => {
     const x = n < ROWS ? 8 : 244, y = TOP + n++ % ROWS * STEP, h = inBox({ x, y, w: WIDE, h: STEP }); if (h) rect(x, y, WIDE, STEP, '#2a1e30');
-    text(x + 6, y + 2, name, CR); right(x + WIDE - 6, y + 2, v, h ? GOLD : OR); wrap(about, WIDE - 12).forEach((l, i) => text(x + 6, y + 11 + i * 9, l, DIM));
+    const t = y + (STEP - 18 >> 1); text(x + 6, t, name, CR); right(x + WIDE - 6, t, v, h ? GOLD : OR); text(x + 6, t + 9, about, DIM);
     button(x, y, WIDE, STEP, () => { SFX.tick(); f(); keepOpt(); });
   };
-  set('When everybody falls', opt.grim ? 'The game is over' : 'Retry, or go home', live && !!S.grim !== opt.grim ? 'Starts with the next new game. The current game keeps its rule.' : opt.grim ? 'If the whole party falls in a fight, the game ends for good.' : 'Fight the same fight again, or return to Vessen for half of the gold.', () => { opt.grim = !opt.grim; });
+  set('When everybody falls', opt.grim ? 'The game is over' : 'Retry, or go home', live && !!S.grim !== opt.grim ? 'Starts with the next new game.' : opt.grim ? 'A lost fight ends the game for good.' : 'Going home costs half of the gold.', () => { opt.grim = !opt.grim; });
   // The current game has its own strength, because one from an older version goes on as it was. A click changes it, and new games as well.
   const foes = strength(live ? toughOf(S) : opt.tough); set('Enemies', foes.n, foes.d, () => { opt.tough = harder(foes.k); if (live) { S.tough = opt.tough; G.store?.(); } });
-  set('Fight speed', ['Normal', 'Fast', 'Very fast'][opt.speed], 'How quickly moves and attacks are shown. It does not change the rules.', () => { opt.speed = (opt.speed + 1) % 3; });
-  set('End of the round', opt.hold ? 'With the button' : 'Automatic', opt.hold ? 'The enemies wait for their turn until "End round" is pressed.' : 'The enemies take their turn as soon as nobody in the party can do more.', () => { opt.hold = !opt.hold; });
-  set('Dice in fights', opt.rolls ? 'Visible dice roll' : 'Only the result', opt.rolls ? 'A rolling die is shown for attacks and saving throws.' : 'Attacks and saving throws show no die, only what comes of them.', () => { opt.rolls = !opt.rolls; });
-  set('Dice in conversations', opt.dice ? 'Visible dice roll' : 'Only the result', opt.dice ? 'When an answer depends on luck or skill, the die is seen rolling.' : 'When an answer depends on luck or skill, the result is shown at once.', () => { opt.dice = !opt.dice; });
-  set('Text in conversations', opt.spoken ? 'Word by word' : 'All at once', opt.spoken ? 'Words appear at the pace of speech. A click shows the rest.' : 'Everything that somebody says is there to read immediately.', () => { opt.spoken = !opt.spoken; });
-  set('Items from earlier games', opt.past ? 'On' : 'Off', opt.past ? 'In a new game you can find items that your earlier parties left behind.' : 'New games hold nothing from the games that were played before.', () => { opt.past = !opt.past; });
-  set('Sound', LEVELS[opt.mute ? 0 : opt.loud], opt.mute ? 'Everything is silent, the music too.' : 'How loud the sound effects are. "Off" silences the music too.', louder);
+  set('Fight speed', ['Normal', 'Fast', 'Very fast'][opt.speed], 'How quickly moves and attacks are shown.', () => { opt.speed = (opt.speed + 1) % 3; });
+  set('End of the round', opt.hold ? 'With the button' : 'Automatic', opt.hold ? 'The enemies wait for "End round".' : 'It ends when nobody can do more.', () => { opt.hold = !opt.hold; });
+  set('Dice in fights', opt.rolls ? 'Visible dice roll' : 'Only the result', opt.rolls ? 'For attacks and saving throws.' : 'Attacks and saving throws show no die.', () => { opt.rolls = !opt.rolls; });
+  set('Dice in conversations', opt.dice ? 'Visible dice roll' : 'Only the result', opt.dice ? 'For answers that need luck or skill.' : 'Answers that need luck show no die.', () => { opt.dice = !opt.dice; });
+  set('Text in conversations', opt.spoken ? 'Word by word' : 'All at once', opt.spoken ? 'A click shows the rest.' : 'Everything said is there immediately.', () => { opt.spoken = !opt.spoken; });
+  set('Items from earlier games', opt.past ? 'On' : 'Off', opt.past ? 'You can find what earlier parties left.' : 'New games hold nothing from before.', () => { opt.past = !opt.past; });
+  set('Sound', LEVELS[opt.mute ? 0 : opt.loud], opt.mute ? 'Everything is silent, the music too.' : '"Off" silences the music too.', louder);
   set('Music', LEVELS[opt.music], opt.mute && opt.music ? 'Not heard while "Sound" is off.' : 'How loud the music is.', () => { opt.music = (opt.music + 1) % LEVELS.length; });
-  set('Mist in the halls', AMOUNTS[opt.mist], opt.mist ? 'Drifting mist, dust and smoke, and water on the floors. Only for looks.' : 'No mist, and no water on the floors. This can help a slow computer.', () => { mist.amount = opt.mist = nextAmount(opt.mist); mist.tired = false; });
-  set('Shaking and swaying', opt.shake ? 'On' : 'Off', opt.shake ? 'Heavy blows shake the picture, and it sways with every step.' : 'The picture stays still, in fights and in the halls.', () => { motion.on = opt.shake = !opt.shake; });
-  if (disk) set('Look for new versions', opt.updates ? 'On' : 'Off', opt.updates ? 'Checked when the game starts. The title screen says when one is out.' : 'The game never asks the internet for a newer version.', () => { opt.updates = !opt.updates; check(opt.updates); });
-  if (wide) set('Full screen', filling() ? 'On' : 'Off', filling() ? 'The game fills the screen when it is begun or continued.' : 'The game stays inside the browser window.', () => setFilling(!filling(), G));
+  set('Mist in the halls', AMOUNTS[opt.mist], opt.mist ? 'Mist, smoke and water, only for looks.' : 'This can help a slow computer.', () => { mist.amount = opt.mist = nextAmount(opt.mist); mist.tired = false; });
+  set('Shaking and swaying', opt.shake ? 'On' : 'Off', opt.shake ? 'The picture moves with blows and steps.' : 'The picture stays still.', () => { motion.on = opt.shake = !opt.shake; });
+  if (disk) set('Look for new versions', opt.updates ? 'On' : 'Off', opt.updates ? 'Checked when the game starts.' : 'The game never looks for a new version.', () => { opt.updates = !opt.updates; check(opt.updates); });
+  if (wide) set('Full screen', filling() ? 'On' : 'Off', filling() ? 'The game fills the screen.' : 'The game stays in the browser window.', () => setFilling(!filling(), G));
   // What can be done to a saved game stands apart from the options and looks like a button, as a click on it does more than choose.
   if (run) {
     text(14, 218, 'A run from an earlier version', DIM);

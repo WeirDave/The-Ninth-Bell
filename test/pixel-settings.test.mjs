@@ -18,7 +18,9 @@ test('all fourteen settings fit with their descriptions, whatever is chosen and 
       ui.now = (ui.now || 0) + 100; ui.hot = []; words.length = 0; drawTitle(G); const L = words.filter(q => q[1] > 24);
       L.forEach(([x, y, w], i) => { assert.ok(x >= 0 && x + w <= 481 && y <= 261, what); L.slice(i + 1).forEach(([a, b, v]) => assert.ok(Math.abs(y - b) >= 9 || x + w <= a + 1 || a + v <= x + 1, `${what}: words overlap at ${x},${y} and ${a},${b}`)); });
       ui.hot.forEach((a, i) => ui.hot.slice(i + 1).forEach(b => assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${what}: a button at ${a.x},${a.y} lies on one at ${b.x},${b.y}`)));
-      return ui.hot.filter(b => b.w === 228);
+      const rows = ui.hot.filter(b => b.w === 228);
+      rows.forEach(b => { const own = L.filter(q => q[0] >= b.x && q[0] < b.x + b.w && q[1] >= b.y - 1 && q[1] < b.y + b.h - 1), Y = own.map(q => q[1]); assert.equal(own.length, 3, `${what}: a name, a value and one line about it`); assert.ok(own.every(q => q[0] + q[2] <= b.x + b.w), `${what}: a line is too long`); assert.ok(b.h - (Math.max(...Y) - Math.min(...Y)) >= 18, `${what}: no empty line below a setting`); });
+      return rows;
     };
     assert.equal(draw('at first').length, 14); for (let n = 0; n < 14; n++) for (let i = 0; i < 4; i++) { ui.hot.filter(b => b.w === 228)[n].fn(); draw(`setting ${n + 1}, click ${i + 1}`); }
     if (before) { ui.hot.find(b => b.w === 158).fn(); draw('what is said once the earlier game is back'); ui.now += 5000; }
