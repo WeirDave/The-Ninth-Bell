@@ -2,7 +2,9 @@
 
 A dungeon game in pixel art. Create a character, hire a party in the town of Vessen, and walk the halls under an abbey where a bell is ringing that should not be. The dungeon is different in every new game, and the fights are turn-based, played by classic tabletop rules.
 
-**To play:** double-click `Play The Ninth Bell.bat`. It opens full screen in its own window. "Quit" on the title screen closes it, and "Menu" or Esc leads there from the game. No internet connection is needed. Opening `The Ninth Bell.html` directly in a browser also works, but that browser keeps its own separate saves.
+**To play in the browser:** open <https://weirdave.github.io/The-Ninth-Bell/>. It is always the latest release, and the saved games stay in that browser.
+
+**To play from the download:** double-click `Play The Ninth Bell.bat`. It opens full screen in its own window. "Quit" on the title screen closes it, and "Menu" or Esc leads there from the game. No internet connection is needed. Opening `The Ninth Bell.html` directly in a browser also works, but that browser keeps its own separate saves.
 
 The 3D version, which was the whole game up to version 1.5.0, is still included. See "The 3D version" below.
 
@@ -161,7 +163,7 @@ The 3D version is in `src/`. Its encounters are written in `src/scenes.js` and `
 
 `npm run build` also writes `THIRD-PARTY-NOTICES.txt` from the licenses of the installed packages, and puts the same text at the end of the 3D version.
 
-`npm run site` writes the web page to `site/` from the two built files: the game at the address itself and the 3D version under `3d/`. In that copy the title screen has "3D version" in place of "Quit", because a web page cannot close its own tab. The `Release` workflow publishes the page with every release, once GitHub Pages is turned on.
+`npm run site` writes the web page to `site/` from the two built files: the game at the address itself and the 3D version under `3d/`. In that copy the title screen has "3D version" in place of "Quit", because a web page cannot close its own tab. The `Release` workflow publishes the page at <https://weirdave.github.io/The-Ninth-Bell/> with every release.
 
 ## License
 
