@@ -1123,8 +1123,8 @@ function armoury(G, m) {
   });
   const A = handles(m), B = handles(m, k), pic = picture({ ...m, wep: k }), better = (a, b, low) => a === b ? CR : (low ? b < a : b > a) ? GREEN : '#ff9a7a';
   panel(X, 32, 228, 190, '#a88654', '#17121f'); glow(X + 36, 84, 38, '#ffb050', .35); stand(pic, X + 36, 114, 3); text(X + 76, 39, B.n, GOLD); if (k === own) text(X + 76, 50, `What ${short(m.name, 80)} has now`, GREEN); else if (B.every) text(X + 76, 50, B.every, OR);
-  [['Damage', B.dmg, better(A.mean, B.mean)], ['To hit', `THAC0 ${B.thac0}`, better(A.thac0, B.thac0, 1)], ['Armour class', B.ac, better(A.ac, B.ac, 1)], ['Moves', B.mv, better(A.mv, B.mv)]].forEach(([a, b, c], i) => { text(X + 76, 64 + i * 12, a, DIM); right(X + 220, 64 + i * 12, b, c); });
-  text(X + 10, 119, B.where, OR); if (B.side) { text(X + 10, 130, `Also has: ${B.side.n}, ${B.side.dmg}`, DIM); }
+  [['Damage', B.dmg, better(A.mean, B.mean)], ['To hit', `THAC0 ${B.thac0}`, better(A.thac0, B.thac0, 1)], ['Armour class', B.ac, better(A.ac, B.ac, 1)], ['Moves', B.mv, better(A.mv, B.mv)], ['Range', B.where, better(A.far, B.far)]].forEach(([a, b, c], i) => { text(X + 76, 64 + i * 12, a, DIM); right(X + 220, 64 + i * 12, b, c); });
+  if (B.side) text(X + 10, 130, `Also has: ${B.side.n}, ${B.side.dmg}`, DIM);
   wrap(B.d, 208).slice(0, 3).forEach((l, i) => text(X + 10, 145 + i * 11, l)); mid(X + 114, 182, k === own ? 'Others are compared with this one.' : rare ? `The ${WEAPONS[own].n} stays here.` : 'This cannot be exchanged again.', DIM);
   wideButton(X + 34, 194, 160, k === own ? `Keep the ${B.n}` : poor ? `Needs ${cost} gold` : cost ? `Buy: ${cost} gold` : `Take the ${B.n}`, () => { if (k !== own && take(G)) SFX.hit(); else SFX.tick(); arming = null; }, !poor);
   drawParty(G); keys = d => { const i = L.indexOf(k); arming.k = L[(i + d + L.length) % L.length]; };

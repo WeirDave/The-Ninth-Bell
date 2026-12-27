@@ -872,7 +872,7 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 
 ### Ordinary weapons
 
-| Weapon | Damage | Reach | Shots | Who can use it | Good to know |
+| Weapon | Damage | Range | Shots | Who can use it | Good to know |
 | --- | --- | --- | --- | --- | --- |
 | **Long Sword** | 1d8 | Beside you | – | Fighter, Paladin, Ranger, Thief | Good at everything, and seldom misses. |
 | **Broad Sword** | 2d4+1 | Beside you | – | Fighter, Paladin, Ranger, Thief | A heavy blade that never strikes a weak blow. |
@@ -898,7 +898,7 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 
 Bastien sells these at the forge. Which ones he has changes after every trip.
 
-| Weapon | Gold | Damage | Reach | Shots | Who can use it | Good to know |
+| Weapon | Gold | Damage | Range | Shots | Who can use it | Good to know |
 | --- | --- | --- | --- | --- | --- | --- |
 | **Bastard Sword** | 110 | 1d10+1 | Beside you | – | Fighter, Paladin, Ranger | Nearly as heavy as a two-handed sword, but it leaves a hand for the shield. |
 | **Scimitar** | 110 | 1d8 | Beside you | – | Fighter, Paladin, Ranger, Thief | So sharp that about one hit in seven does double damage. Uses Dexterity if that is better. |

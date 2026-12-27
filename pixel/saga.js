@@ -60,7 +60,7 @@ export function handles(m, k = weaponOf(m)) {
   const [n, q, p] = diceOf(u, k), again = W.throws ? diceOf(u, k, null, true) : null, half = ([a, b, c]) => a * (b + 1) / 2 + c;
   return {
     n: W.n, d: W.d, dmg: written([n, q, p]) + (again ? `, ${written(again)}` : ''), mean: half([n, q, p]) + (again ? half(again) : 0), thac0: F.thac0 - F.hit - (W.hit || 0), ac: F.ac, mv: F.mv,
-    where: W.near ? W.reach ? `Up to ${W.reach > 2 ? 'three' : 'two'} squares away` : 'Beside you' : `Up to ${W.range} squares away`, every: [W.cd && 'Every second round', W.carry && `${W.carry} ${W.ammo}`].filter(Boolean).join(', '), side: side && { n: armed(side).n, dmg: written(diceOf(u, side)) },
+    far: W.range || W.reach || 1, where: W.near && !W.reach ? 'Beside you' : `Up to ${W.range || W.reach} squares`, every: [W.cd && 'Every second round', W.carry && `${W.carry} ${W.ammo}`].filter(Boolean).join(', '), side: side && { n: armed(side).n, dmg: written(diceOf(u, side)) },
   };
 }
 /** The name of a weapon, and what kind it is if the name does not say so. */

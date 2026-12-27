@@ -5,7 +5,7 @@ import { GEAR, SPELLBOOK, PRAYERBOOK, CANTRIPS, FOES, about, explain, nameOf, rn
 import { TALENTS, TREE } from '../pixel/talents.js';
 import { CHOICE, RARE, WEAPONS, armsOf, kitOf } from '../pixel/weapons.js';
 import { makeMember, rollFor, CLASSES, LEANINGS, leaningOf } from '../pixel/party.js';
-import { newGame, restock, toTown, load, levelAt } from '../pixel/saga.js';
+import { newGame, restock, toTown, load, levelAt, handles } from '../pixel/saga.js';
 import { TALK, EVENTS, BOSS, talkOf, optionsOf, textOf, GOALS } from '../pixel/story.js';
 import * as M from '../pixel/market.js';
 import { PAIRS, partsOf, isPair } from '../pixel/classes.js';
@@ -367,6 +367,14 @@ test('what every weapon does fits the panel in a fight and the wall of the forge
     for (let i = 0; i < rows().length; i++) { rows()[i].fn(); words.length = 0; frame(G, () => drawTown(G)); assertApart(); } const k = rows().at(-1).tipKey.wep; townKey(G, { key: 'Enter' }); assert.equal(S.party[0].wep, v ? k : own); assert.equal(S.gold < 400, true);
   }
   assert.deepEqual(over, []);
+});
+
+test('the forge names the range of a weapon, beside the other numbers', () => {
+  const far = (cls, k) => { const h = handles(game(cls).party[0], k); return [h.where, h.far]; };
+  assert.deepEqual(far('fighter', 'sword'), ['Beside you', 1]); assert.deepEqual(far('fighter', 'spear'), ['Up to 2 squares', 2]); assert.deepEqual(far('fighter', 'pike'), ['Up to 3 squares', 3]); assert.deepEqual(far('thief', 'bow'), ['Up to 9 squares', 9]);
+  const S = game('thief'), G = stageOf(S), own = S.party[0].wep; assert.equal(own, 'bow'); openPlace('forge'); frame(G, () => drawTown(G)); ui.hot.findLast(b => b.tipKey?.swap === 'm1').fn();
+  const look = k => { frame(G, () => drawTown(G)); ui.hot.find(b => b.tipKey?.wep === k).fn(); texts.clear(); frame(G, () => drawTown(G)); return [...texts.keys()]; };
+  for (const [k, says] of [['bow', 'Up to 9 squares'], ['sword', 'Beside you']]) { const L = look(k); for (const s of ['Range', says]) assert.ok(L.some(q => q.startsWith(s)), `${k}: ${s}`); }
 });
 
 test('people for hire can be compared in one list, however many there are, and nothing lies over anything', () => {
