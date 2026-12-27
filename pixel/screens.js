@@ -70,8 +70,8 @@ function drawSettings(G) {
   set('Speed of the fights', ['Normal', 'Fast', 'Very fast'][opt.speed], () => { opt.speed = (opt.speed + 1) % 3; });
   set('End of the round', opt.hold ? 'Waits for "End round"' : 'By itself', () => { opt.hold = !opt.hold; });
   set('Words in conversations', opt.spoken ? 'At the pace of speech' : 'All at once', () => { opt.spoken = !opt.spoken; });
-  set('Dice for choices', opt.dice ? 'Seen to roll' : 'Only the result', () => { opt.dice = !opt.dice; });
-  set('Dice in fights', opt.rolls ? 'Seen to roll' : 'Only the result', () => { opt.rolls = !opt.rolls; });
+  set('Dice for choices', opt.dice ? 'Visible dice roll' : 'Only the result', () => { opt.dice = !opt.dice; });
+  set('Dice in fights', opt.rolls ? 'Visible dice roll' : 'Only the result', () => { opt.rolls = !opt.rolls; });
   set('Sound', opt.mute ? 'Off' : 'On', () => { sound.mute = opt.mute = !opt.mute; });
   set('Music', LEVELS[opt.music], () => { opt.music = (opt.music + 1) % LEVELS.length; });
   set('Mist in the halls', AMOUNTS[opt.mist], () => { mist.amount = opt.mist = nextAmount(opt.mist); mist.tired = false; });
