@@ -20,6 +20,7 @@ import { an } from './lore.js';
 import { makeCharacter, levelUp, canLevel, xpNext, primeBonus, canUse, SV, CLASSES } from './rules.js';
 import { Casting } from './casting.js';
 import { Goods } from './goods.js';
+import { Measure, STRENGTH } from './measure.js';
 import { Orders } from './orders.js';
 import { Battle } from './battle.js';
 import { NPCS, QUESTS, LORE, BANTER, TIPS } from './story.js';
@@ -101,7 +102,7 @@ export class Game {
     });
     ui.g = this; this.initGL(); this.initInput();
   }
-  get diff() { return DIFF[this.diffId]; }
+  get diff() { return STRENGTH[this.diffId] || DIFF[this.diffId]; }
   get hero() { return this.party[0]; }
   /** Whoever the player is commanding: the selected character, or the next one still standing. */
   get lead() { const s = this.sel; return s && s.up && this.party.includes(s) ? s : this.hero?.up ? this.hero : this.party.find(p => p.up) || this.hero; }
@@ -796,11 +797,11 @@ export class Game {
     }
     for (const i of [...this.items]) if (i.gold && Math.hypot(i.x - this.lead.x, i.z - this.lead.z) < 1.5 && this.lead.up) this.take(i);
   }
-  gold(n) { this.goldN += n; if (n > 0) { S.gold(n); this.gainXP(n, true); } this.ui.dirty = true; }
+  gold(n) { this.goldN += n; if (n > 0) { S.gold(n); if (!this.px) this.gainXP(n, true); } this.ui.dirty = true; }
   refreshAll() { for (const a of this.party) a.rebuild(); this.ui.dirty = true; }
   // ---- progress ----
   gainXP(n, quiet) {
-    n = Math.round(n); if (!(n > 0)) return;
+    n = this.award(n); if (!(n > 0)) return 0;
     for (const a of this.party) {
       if (a.dead) continue; a.ch.xp += Math.round(n * primeBonus(a.ch)); if (a !== this.hero) while (canLevel(a.ch)) this.levelCompanion(a);
     }
@@ -862,7 +863,9 @@ export class Game {
   }
   bossFight() { return this.foes.some(f => f.boss && !f.dead && f.alert); }
   endFight() {
+    const won = this.fight?.dead.length > 0;
     this.stopTurns(); this.closeFight(); this.inFight = false; this.wantPause = false; this.calmT = this.time; setDanger(0);
+    if (this.px && this.party.some(q => q.up)) this.breathe(won);
     for (const p of this.party) if (p.down && !p.dead) {
       if (this.party.some(q => q.up)) {
         p.down = false; p.hp = Math.max(1, Math.ceil(p.maxhp * (this.diff.maxHP ? .25 : .05))); p.deadT = 0; this.log(`${p.name} gets back up`, 'good');
@@ -875,7 +878,7 @@ export class Game {
   }
   gameOver() { if (this.over) return; this.over = true; if (this.paused) this.setPause(false); setTimeout(() => { if (!this.over) return; this.ui.closeAll(); this.ui.open('death'); }, 1800); }
   carried() {
-    const h = this.hero, H = h.ch; this.over = false; const lose = (H.conLost || 0) < 2 && !this.diff.maxHP && H.ab.con > 6;
+    const h = this.hero, H = h.ch; this.over = false; const lose = (H.conLost || 0) < 2 && !this.safe && H.ab.con > 6;
     if (lose) { H.ab.con--; H.conLost = (H.conLost || 0) + 1; } this.goldN = Math.floor(this.goldN / 2); this.flags.streak = 0;
     for (const p of this.party) { p.dead = p.down = false; p.deadT = 0; p.buffs = {}; p.refresh(); p.hp = p.maxhp; }
     this.foes = this.foes.filter(f => { if (f.called || f.risen) f.dispose(); return !f.called && !f.risen; });
@@ -943,7 +946,7 @@ export class Game {
     this.toast(QUESTS[id].n, s === 1 ? 'There is a new entry in your journal' : 'Your journal has been updated'); this.gainXP(QXP[id]?.[s] || 0);
     this.ui.dirty = true; this.markers();
   }
-  party_xp(n) { this.gainXP(n); this.log(`The party gains ${n} experience`, 'xp'); }
+  party_xp(n) { this.gainXP(n); this.log(`The party gains ${this.award(n)} experience`, 'xp'); }
   potion(k, n = 1) { this.addItem(potion(k, n)); } named(k) { this.found.add(k); this.addItem(named(k)); }
   inParty(id) { return this.party.some(p => p.cid === id && !p.dead); }
   join(id) {
@@ -1183,5 +1186,5 @@ export class Game {
 }
 /** Lets the page show what has changed. */
 const breath = () => new Promise(f => requestAnimationFrame(() => setTimeout(f)));
-const PARTS = [Combat, Casting, Goods, Turns, Orders, Scenes, Battle, Tactics, Camp, Champions, Renown, Learned, Speech, Saga, Inn, Bells];
+const PARTS = [Combat, Casting, Goods, Turns, Orders, Scenes, Battle, Tactics, Camp, Champions, Renown, Learned, Speech, Saga, Inn, Bells, Measure];
 for (const M of PARTS) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));

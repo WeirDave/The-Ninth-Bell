@@ -480,7 +480,7 @@ export const Scenes = {
   scathe(a, n) { a.hp = Math.max(1, a.hp - n); a.hurt = 1; S.hurt(a.ch.sex === 'f'); this.log(`${a.name} loses ${n} hit points`, 'bad'); this.ui.dirty = true; },
   wither() {
     const a = this.lead;
-    if (a.st.lv > 1) {
+    if (this.px) this.scathe(a, Math.ceil(a.maxhp / 3)); else if (a.st.lv > 1) {
       a.ch.drained++; a.refresh(); this.log(`${a.name} has been drained of a level. Rest may restore it, and so can Brother Anselm`, 'bad');
     } else this.scathe(a, 99);
     this.ui.dirty = true;

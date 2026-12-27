@@ -151,11 +151,11 @@ export const BattleUI = {
   /** What the party knows about one enemy. */
   loreCard(f) {
     const g = this.g, E = $('#lore'); E.hidden = !f || !(g.paused || g.hover === f); if (E.hidden) return;
-    const K = g.know(f.mk), M = f.M, k = K.kills, q = '<i>not known yet</i>', m = g.diff.dmg * (1 + g.vet() * .12),
-        dmg = [...new Set(M.at)].map(a => range(a).split(' to ').map(n => Math.max(1, Math.round(n * m))).join(' to ')),
+    const K = g.know(f.mk), M = f.M, k = K.kills, q = '<i>not known yet</i>', m = g.px ? 1 : g.diff.dmg * (1 + g.vet() * .12), extra = g.px ? g.toughness(f).dmg : 0,
+        dmg = [...new Set(M.at)].map(a => range(a).split(' to ').map(n => Math.max(1, Math.round(n * m) + extra)).join(' to ')),
         row = (n, v) => `<dt>${n}</dt><dd>${v}</dd>`, T = traitsOf(f.mk).filter(t => K.t[t]);
     const hp = f.boss ? '<i>more than you have ever seen</i>' : k > 2 ? `${Math.max(0, Math.ceil(f.hp))} of ${f.maxhp}` : k > 0 ? f.champ
-        ? 'far more than others of its kind' : `usually ${range(M.hd)}` : q,
+        ? 'far more than others of its kind' : `usually ${g.px ? g.heartiness(f) : range(M.hd)}` : q,
       more = f.boss ? '' : k < 1 ? 'Kill one to learn how much damage it can take.' : k < 3
           ? `Kill ${3 - k === 1 ? 'one' : 'two'} more to learn its armour class and exact hit points.` : '';
     const html = `<h3>${esc(f.shown)}</h3>${f.boss && M.title ? `<h5>${esc(M.title)}</h5>` : ''}<p>${esc(LORE[f.mk].d)}</p><dl>${row('Hit points', hp)}${row('Damage', k > 0 ? `${dmg.join(', ')} a hit` : q)}${row('Armour class', k > 2 ? f.ac() : q)}${(o => o ? row(`${esc(g.lead.name)}'s chance to hit`, `${o.pct}%, needs ${o.need}`) : '')(g.lead ? g.hitChance(g.lead, f) : null)}</dl>${(f.champ || []).map(k => `<p class="tr"><b>${MARKS[k].n}.</b> ${MARKS[k].d}</p>`).join('')}${T.map(t => `<p class="tr">${TRAITS[t]}</p>`).join('')}${more ? `<p class="more">${more}</p>` : ''}`;

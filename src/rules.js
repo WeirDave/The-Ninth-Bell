@@ -3,6 +3,7 @@
 import { d, d20, clamp, rnd } from './util.js';
 import { has } from './talents.js';
 import { BASES } from './items.js';
+import { measured, nextAt } from './measure.js';
 
 export const ABIL = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 export const ABIL_NAME = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
@@ -163,7 +164,7 @@ export function makeCharacter({ name, race, cls, sex = 'f', align = 'Neutral Goo
   while (ch.level < level) { ch.xp = CLASSES[cls].xp[ch.level]; levelUp(ch); }
   return ch;
 }
-export const xpNext = ch => CLASSES[ch.cls].xp[ch.level] ?? Infinity;
+export const xpNext = ch => ch.measured ? nextAt(ch) : CLASSES[ch.cls].xp[ch.level] ?? Infinity;
 export const canLevel = ch => ch.level < 10 && ch.xp >= xpNext(ch);
 /** Levels that still roll a hit die. After that, hit points rise by a fixed amount with no Constitution bonus. */
 const HIT_DICE = { warrior: 9, priest: 9, rogue: 10, wizard: 10 };
@@ -172,7 +173,7 @@ export function levelUp(ch) {
   const r = ch.level > HIT_DICE[g] ? (g === 'warrior' ? 3 : 2) : ch.maxHP ? hd : Math.max(Math.ceil(hd / 2), d(hd)); // never below half a die
   ch.rolls.push(r); return r;
 }
-export const primeBonus = ch => CLASSES[ch.cls].prime.every(p => ch.ab[p] >= 16) ? 1.1 : 1;
+export const primeBonus = ch => !ch.measured && CLASSES[ch.cls].prime.every(p => ch.ab[p] >= 16) ? 1.1 : 1;
 
 export function propSum(ch, key) { let t = 0; for (const it of Object.values(ch.equip)) if (it && it.props && it.props[key]) t += it.props[key]; return t; }
 export function abilities(ch, buffs = {}) {
@@ -186,6 +187,11 @@ export function abilities(ch, buffs = {}) {
 }
 /** Everything combat and the character sheet need, computed from scratch. */
 export function derive(ch, buffs = {}) {
+  const was = older(ch, buffs); if (!ch.measured) return was;
+  const quick = has(ch, 'quick'); return measured(ch, { ...was, quick }, older({ ...ch, tal: [] }), k => propSum(ch, k), i => BASES[i.base], buffs);
+}
+/** The same by the older rules, which every game still has. See measure.js for the others. */
+function older(ch, buffs = {}) {
   const T = k => has(ch, k);
   const C = CLASSES[ch.cls], { ab, ex } = abilities(ch, buffs), E = ch.equip;
   const lv = Math.max(1, ch.level - (ch.drained || 0));

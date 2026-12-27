@@ -96,7 +96,7 @@ export const Goods = {
   usePotion(k, a = this.lead) {
     const it = this.pack.find(i => i.base === 'potion' && i.sub === k); if (!it || !a.up || !this.mayDrink(a)) return false;
     if (this.turns) this.turns.drank = 1; if (--it.qty <= 0) this.pack.splice(this.pack.indexOf(it), 1); S.drink();
-    if (k === 'heal') this.heal(a, roll('2d4+2')); if (k === 'xheal') this.heal(a, roll('6d4+6')); if (k === 'giant') a.buff('giant', 120);
+    if (k === 'heal') this.heal(a, roll(this.px ? '2d4+6' : '2d4+2')); if (k === 'xheal') this.heal(a, roll('6d4+6')); if (k === 'giant') a.buff('giant', 120);
     if (k === 'speed') a.buff('haste', 30); if (k === 'invis') a.buff('invis', 60); if (k === 'fire') a.buff('fireres', 120);
     if (k === 'antidote') for (const b of ['poison', 'held', 'weak', 'slow']) a.unbuff(b); this.log(`${a.name} drinks ${an(it.name)}`, 'good');
     this.ui.dirty = true; return true;
