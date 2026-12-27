@@ -5,7 +5,8 @@ import { isA, isPair } from './classes.js';
 import { checkMod } from './party.js';
 import { LATE_FROM, CORES, CORE_COST, SECOND_COST, coresOf } from './late.js';
 import { ruled } from './extra-rules.js';
-import { dice, maxOf, member, called, apply, fits, wear, letGo, topOf, forget, wearyOf, shortOf, mayLearn, canRaise, early } from './saga.js';
+import { dice, maxOf, member, called, apply, fits, wear, letGo, topOf, forget, wearyOf, shortOf, mayLearn, canRaise, early, alone } from './saga.js';
+export { alone };
 import { say, GOALS, arrive, talkOf } from './story.js';
 
 export { maxOf, member, called, fits, topOf };
@@ -34,18 +35,23 @@ export function settle(S, r = () => dice(S)) {
 
 // ---------- the inn
 
+/** What somebody asks for now. Joss pays the cheapest of them himself if nobody could go down otherwise, so that a party without gold is never stuck. */
+export function askingOf(S, m) {
+  if (!alone(S) || S.recruits.some(q => q.fee <= S.gold)) return m.fee;
+  return m === S.recruits.reduce((a, b) => b.fee < a.fee ? b : a) ? 0 : m.fee;
+}
 /** Why somebody cannot be hired, or '' if nothing is in the way. */
 export function whyHire(S, id) {
   const m = S.recruits.find(q => q.id === id);
   if (!m) return 'Not here any more';
   if (S.party.length >= MOST) return 'The party is full';
-  return S.gold < m.fee ? 'Not enough gold' : '';
+  return S.gold < askingOf(S, m) ? 'Not enough gold' : '';
 }
 export function hire(S, id) {
   if (whyHire(S, id)) return false;
-  const i = S.recruits.findIndex(q => q.id === id), [m] = S.recruits.splice(i, 1);
-  pay(S, m.fee);
-  m.paid = m.fee; m.since = S.visit; delete m.fee;
+  const i = S.recruits.findIndex(q => q.id === id), fee = askingOf(S, S.recruits[i]), [m] = S.recruits.splice(i, 1);
+  pay(S, fee);
+  m.paid = fee; m.since = S.visit; delete m.fee;
   S.friends = (S.friends || []).filter(q => q.id !== id);
   S.party.push(m);
   return true;
@@ -232,14 +238,14 @@ const PEOPLE = { odile: 'odile', perpetua: 'school', edda: 'edda' };
 export const goalPlace = t => PEOPLE[Object.keys(PEOPLE).find(k => t.toLowerCase().includes(k))] || (/ at the inn/.test(t) ? 'inn' : 'gate');
 /** One sentence that says what would be sensible now, and the place it speaks of. */
 export function advice(S) {
-  const dead = S.party.filter(isDead), room = MOST - S.party.length, cheap = S.recruits.some(m => m.fee <= S.gold);
+  const dead = S.party.filter(isDead), room = MOST - S.party.length, cheap = S.recruits.some(m => askingOf(S, m) <= S.gold);
   if (dead.length) {
     const can = dead.some(m => S.gold >= raiseCost(m)), who = list(dead.map(m => m.name)), is = dead.length > 1 ? 'are' : 'is';
     if (can) return { place: 'chapel', t: `${who} ${is} dead. Brother Anselm at the chapel can call the dead back.` };
     if (room && cheap) return { place: 'inn', t: `${who} ${is} dead, and there is too little gold. Hire somebody at the inn.` };
     if (!can && who.length) {
       const rest = dead.filter(m => m !== S.party[0]);
-      return rest.length && !room ? { place: 'inn', t: `${list(rest.map(m => m.name))} ${rest.length > 1 ? 'are' : 'is'} dead. Let them go at the inn, or go on without them.` } : { place: 'gate', t: `${who} ${is} dead, and there is too little gold. Go on without them.` };
+      return rest.length && !room ? { place: 'inn', t: `${list(rest.map(m => m.name))} ${rest.length > 1 ? 'are' : 'is'} dead. Let them go at the inn, or go on without them.` } : alone(S) ? { place: 'inn', t: `${who} ${is} dead. Let them go at the inn, and hire somebody else.` } : { place: 'gate', t: `${who} ${is} dead, and there is too little gold. Go on without them.` };
     }
   }
   // A wound comes before any errand, or a ring for Edda would hide that somebody can hardly stand.
@@ -247,7 +253,7 @@ export function advice(S) {
   if (hurt(.5)) return { place: 'chapel', t: 'Somebody is badly hurt. Brother Anselm at the chapel can help.' };
   const goal = GOALS({ ...S, depth: 0 }), at = goalPlace(goal);
   if (Object.values(PEOPLE).includes(at)) return { place: at, t: goal };
-  if (S.party.length === 1 && cheap) return { place: 'inn', t: 'Hire some help at the inn, then go to the abbey gate.' };
+  if (alone(S)) return { place: 'inn', t: 'Hire some help at the inn, then go to the abbey gate.' };
   if (wearyOf(S).length || shortOf(S).length) return { place: 'inn', t: 'Spells, prayers or arrows are used up. Sleep at the inn to get them back.' };
 
   if (room > 0 && cheap) {

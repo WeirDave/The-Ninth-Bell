@@ -64,8 +64,8 @@ test('people are hired for their fee, up to a party of four, in any mix of class
   const T = game('thief'); T.recruits.forEach(m => { m.cls = 'thief'; });
   for (let i = 0; i < 3; i++) assert.ok(M.hire(T, T.recruits[0].id));
   assert.ok(T.party.every(m => m.cls === 'thief'));
-  const P = game('mage', 0), same = copy(P);
-  assert.equal(M.hire(P, P.recruits[0].id), false); assert.equal(M.hire(P, 'nobody'), false); assert.deepEqual(copy(P), same, 'a refusal changes nothing');
+  const P = game('mage', 0), same = copy(P), dear = P.recruits.reduce((a, b) => b.fee > a.fee ? b : a);
+  assert.equal(M.hire(P, dear.id), false); assert.equal(M.hire(P, 'nobody'), false); assert.deepEqual(copy(P), same, 'a refusal changes nothing');
 });
 
 test('somebody hired by mistake can be sent back for the whole fee, and what they carry stays', () => {
@@ -134,12 +134,12 @@ test('the line at the top always says what to do next', () => {
   S.party[2].hp = 1; assert.equal(at(), 'chapel'); M.tend(S); S.party[1].points = 1; assert.equal(at(), 'talents');
   S.party[1].points = 0; S.party[3].hp = 0; S.gold = 500; assert.equal(at(), 'chapel');
   M.raise(S, S.party[3].id); S.deepest = 2; assert.equal(at(), 'chapel', 'half of the hit points are not "ready"'); assert.ok(M.healAll(S)); assert.equal(at(), 'forge'); S.gold = 0; assert.equal(at(), 'gate');
-  const P = game('thief', 0); P.flags.odile = 1; P.party[0].points = 0; assert.equal(M.advice(P).place, 'gate', 'nobody is sent to the inn without gold');
+  const P = game('thief', 0); P.flags.odile = 1; P.party[0].points = 0; assert.equal(M.advice(P).place, 'inn', 'nobody goes down alone, with gold or without');
   assert.deepEqual(M.levelsOpen(P), [1]); P.deepest = 4; assert.deepEqual(M.levelsOpen(P), [1, 2, 3, 4]);
 });
 
 test('the line at the top never calls a party ready that has wounds or used spells, and an errand does not hide a wound', () => {
-  const S = game('mage', 0), m = S.party[0], at = () => M.advice(S).place; S.flags.odile = 1; m.points = 0; m.traded = 1; assert.equal(at(), 'gate');
+  const S = game('mage', 0), m = S.party[0], at = () => M.advice(S).place; S.party.push({ ...copy(m), id: 'q', points: 0, traded: 1 }); S.flags.odile = 1; m.points = 0; m.traded = 1; assert.equal(at(), 'gate');
   m.spent = { [m.spells[0]]: 1 }; assert.equal(at(), 'inn'); assert.match(M.advice(S).t, /Sleep at the inn/); m.spent = {}; assert.equal(at(), 'gate');
   m.hp = Math.floor(M.maxOf(m) * .7); assert.equal(at(), 'gate', 'without gold the chapel can do nothing more'); S.gold = 20; assert.equal(at(), 'chapel'); m.hp = M.maxOf(m); S.gold = 0;
   Object.assign(S.flags, { tam: 1 }); S.deepest = 2; assert.equal(at(), 'edda'); m.hp = 1; assert.equal(at(), 'chapel'); m.hp = M.maxOf(m);
@@ -913,14 +913,14 @@ test("camping gear is sold in Pell's shop, and used with a button in the halls t
 });
 test('a lit lantern is used from its screen and from the gate, which still has the stairs', async () => {
   const { drawSaga, sagaKey } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
-  const S = game('fighter'), went = [], G = { ...stageOf(S), halls: () => {}, descend: (...a) => went.push(a) }, draw = () => { words.length = 0; frame(G, () => drawSaga(G, 0)); assertApart(); }, press = key => sagaKey(G, { key }, true);
+  const S = game('fighter'), went = []; M.hire(S, S.recruits[0].id); const G = { ...stageOf(S), halls: () => {}, descend: (...a) => went.push(a) }, draw = () => { words.length = 0; frame(G, () => drawSaga(G, 0)); assertApart(); }, press = key => sagaKey(G, { key }, true);
   Saga.descend(S, 1); const t = S.levels[1].things.find(q => q.k === 'lantern'); t.lit = true; Saga.meet(S, t.id, true); draw(); press('Escape'); assert.equal(S.stage, 'walk'); Saga.meet(S, t.id, true); draw(); press('f'); assert.equal(S.stage, 'town');
   draw(); openPlace('gate'); draw(); ui.hot.find(b => b.w === 96 && b.h === 28).fn(); openPlace('gate'); draw(); press('Enter'); assert.deepEqual(went, [[1, 'up'], [1, 'lantern']]);
   S.deepest = 2; openPlace('gate'); draw(); assert.ok(!ui.hot.some(b => b.w === 96 && b.h === 28), 'nothing is lit on level 2'); openPlace(); assert.deepEqual(over, []);
 });
 test('the gate says what to do next, lists only levels that can be chosen, and its door leads down', () => {
   over.length = 0; const rows = () => ui.hot.filter(b => b.w === 230 && b.h === 15), door = () => ui.hot.find(b => b.x === 334 && b.w === 64);
-  for (let n = 0; n <= 6; n++) for (const flags of [{}, { odile: 1 }, { odile: 1, prior: 1, paid1: 1 }, { odile: 1, prior: 1, corvane: 1, paid2: 1, founder: 1 }]) for (const size of [1, 4]) {
+  for (let n = 0; n <= 6; n++) for (const flags of [{}, { odile: 1 }, { odile: 1, prior: 1, paid1: 1 }, { odile: 1, prior: 1, corvane: 1, paid2: 1, founder: 1 }]) for (const size of [2, 4]) {
     const S = game('mage', 2000), G = stageOf(S), draw = () => { words.length = 0; frame(G, () => drawTown(G)); assertApart(); }; Object.assign(S.flags, flags); S.deepest = n;
     while (S.party.length < size) M.hire(S, S.recruits[0].id); openPlace('gate'); draw();
     assert.ok(wrap(GOALS(S), 222).length <= 2, GOALS(S)); assert.equal(rows().length, n > 1 ? n : 0);
@@ -930,6 +930,13 @@ test('the gate says what to do next, lists only levels that can be chosen, and i
   assert.deepEqual(over, []);
 });
 
+test('nobody goes down alone, and somebody without gold is never stuck', () => {
+  over.length = 0; const S = game('fighter', 0), G = stageOf(S), door = () => ui.hot.find(b => b.x === 334 && b.w === 64), draw = () => { words.length = 0; frame(G, () => drawTown(G)); assertApart(); };
+  for (const d of [0, 3]) { S.flags.odile = 1; S.deepest = d; openPlace('gate'); draw(); assert.equal(door(), undefined); for (const b of ui.hot.filter(b => b.h === 28)) b.fn?.(); townKey(G, { key: 'f' }); assert.deepEqual(G.went, []); }
+  const L = S.recruits, low = Math.min(...L.map(m => m.fee)), free = L.filter(m => !M.whyHire(S, m.id)); assert.equal(free.length, 1, 'Joss pays for one of them'); assert.equal(free[0].fee, low); assert.ok(M.hire(S, free[0].id)); assert.equal(S.gold, 0); assert.equal(M.refundOf(S, S.party[1]), 0, 'which is no way to earn gold');
+  assert.ok(L.every(m => M.whyHire(S, m.id)), 'and for nobody else'); openPlace('gate'); draw(); door().fn(); assert.equal(G.went.length, 1);
+  S.party[1].hp = 0; assert.ok(M.alone(S), 'the dead are no company'); openPlace('gate'); draw(); assert.equal(door(), undefined); openPlace(); assert.deepEqual(over, []);
+});
 test('a blessing costs nothing once Brother Anselm knows who left half of the pay for seed', () => {
   const S = { gold: 0, flags: {}, next: {} }; assert.equal(M.bless(S), false); S.flags.kind = 1; assert.equal(M.blessCost(S), M.BLESSING, 'nobody has told him yet'); S.flags.paid1 = 1; assert.equal(M.blessCost(S), 0); assert.ok(M.bless(S)); assert.equal(S.gold, 0); assert.equal(S.next.blessed, 1); assert.equal(M.bless(S), false);
 });

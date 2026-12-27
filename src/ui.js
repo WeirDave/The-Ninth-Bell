@@ -543,7 +543,7 @@ export class UI {
       }
       G.append(e);
     }
-    bag.append(G); if (a.cid) bag.append(this.btn(`Send ${esc(a.name)} back to Vessen`, () => { g.dismiss(a); this.who = 0; this.draw(); }, 'sm'));
+    bag.append(G); if (a.cid && g.canPart(a)) bag.append(this.btn(`Send ${esc(a.name)} back to Vessen`, () => { g.dismiss(a); this.who = 0; this.draw(); }, 'sm'));
     body.append(bag);
   }
   doId(it) { if (it.known) { this.warn('You already know what that is'); return; } const f = this.idf; this.idf = null; f(it); this.dirty = true; this.draw(); }
@@ -688,7 +688,7 @@ export class UI {
     }
     const r = g.flags.recall;
     if (r && g.levelId === 'town') p.append(this.btn(`<b>Return by the scroll</b><span>Back to where you read it, in ${LEVELS[r.id].n}</span>`, () => {
-      g.flags.recall = null; g.travel(r.id, { x: r.x, z: r.z });
+      if (!g.alone()) g.flags.recall = null; g.travel(r.id, { x: r.x, z: r.z });
     }, 'wide'));
   }
   /** The inn: who can be hired, who is in the party, and a bed. */
@@ -700,7 +700,7 @@ export class UI {
     const C = el('div', 'cols'), A = el('div'), B = el('div'); p.append(C); C.append(A, B); A.append(el('h3', '', 'For hire'));
     for (const q of [...g.waiting(), ...g.atInn()]) {
       const e = who(q.ch, q.lv, q.line), no = g.whyHire(q),
-          b = this.btn(no === 'Not enough gold' ? `Needs ${q.fee} gold` : no || (q.fee ? `Hire: ${q.fee} gold` : 'Hire: no fee'), () => { if (g.hire(q.id)) this.draw(); }, 'sm');
+          b = this.btn(no === 'Not enough gold' ? `Needs ${q.fee} gold` : no || (g.asking(q) ? `Hire: ${q.fee} gold` : 'Hire: no fee'), () => { if (g.hire(q.id)) this.draw(); }, 'sm');
       b.disabled = !!no; e.append(b); A.append(e);
     }
     B.append(el('h3', '', `Your party <span>${g.party.length} of ${MOST}</span>`));

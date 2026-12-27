@@ -78,7 +78,7 @@ Begin with Odile Marrick, the reeve, who stands by the notice board. She sent th
 
 ## 4. Hire a party
 
-You begin with 160 gold pieces and two healing potions. Go to the **Inn** and hire up to three people. At this point, each costs between 45 and 70 gold, so compare before you pay. If the gold does not reach for three, begin with two and hire the third after your first trip.
+You begin with 160 gold pieces and two healing potions. Go to the **Inn** and hire up to three people. At this point, each costs between 45 and 70 gold, so compare before you pay. If the gold does not reach for three, begin with two and hire the third after your first trip. Nobody goes down alone: the gate opens only for two people or more.
 
 A party that works well has one of each:
 

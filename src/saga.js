@@ -151,12 +151,13 @@ export function goalOf(g) {
       : 'Go to Odile Marrick by the well, and tell her that it is over.';
   if (!at) {
     if (!f.odile) return 'Speak to Odile Marrick, the reeve who sent for help. She is standing by the well.';
-    if (!V.deepest && g.party.length === 1) return 'Hire some help at the inn, then go down through the abbey door.';
+    if (!V.deepest && g.alone()) return 'Hire some help at the inn, then go down through the abbey door.';
     if (f.tam && !f.ringback) return 'Give Tam\'s wedding ring to Edda Harrow, the gravedigger.';
     if (f.corvane && !f.paid2) return 'Tell Odile Marrick who is ringing the bell.';
     if (f.prior && !f.corvane && !f.paid1) return 'Tell Odile Marrick that Prior Aldous has fallen, and be paid.';
     if (f.shoe && !f.name && f.corvane) return 'Show the little shoe to Perpetua Lisle. She can find out whose it was.';
     if (f.founder) return f.name ? 'Go back down to the ninth bell, to the girl at the rope.' : 'Find out the girl\'s name, or go back to the ninth bell and decide without it.';
+    if (g.alone()) return 'Hire some help at the inn, then go down through the abbey door.';
   }
   // What to do there is the last choice of the game, and the party has not made it yet.
   if (f.founder) return at === 6 ? 'Go to the girl at the rope. What becomes of the bell is for the party to decide.' : f.name

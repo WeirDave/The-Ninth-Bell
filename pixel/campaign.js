@@ -43,8 +43,8 @@ const say = s => { if (s) toast = { L: wrap(s, 330).slice(0, 3), t: ui.now }; };
 function walkOn(G, dt) {
   const S = G.S; S.tough = toughOf(S); if (tree.open || sheet.id || rising(S)) return;
   updateWalk(dt * 1000, {
-    stop: (r, door) => { SFX.knock(); G.act(q => { q.pos = walkPos(); return Skills.stopAt(q, r.id, r.doors.indexOf(door)); }); },
-    room: (r, door) => { const i = Math.max(0, r.doors.findIndex(d => d === door || (d.x === door?.x && d.y === door?.y))); SFX.meet(); G.act(q => { q.pos = walkPos(); Saga.meetRoom(q, r.id, i); }); },
+    stop: (r, door) => { if (turned(G, r, door)) return; SFX.knock(); G.act(q => { q.pos = walkPos(); return Skills.stopAt(q, r.id, r.doors.indexOf(door)); }); },
+    room: (r, door) => { if (turned(G, r, door)) return; const i = Math.max(0, r.doors.findIndex(d => d === door || (d.x === door?.x && d.y === door?.y))); SFX.meet(); G.act(q => { q.pos = walkPos(); Saga.meetRoom(q, r.id, i); }); },
     thing: (t, byHand) => {
       const was = S.depth, dark = !t.lit; if (t.used && !['up', 'down'].includes(t.k)) return; if (t.k === 'down' && S.depth === Saga.DEEPEST) return;
       if (G.act(q => { q.pos = walkPos(); return Saga.meet(q, t.id, byHand); }) === false) return; if (t.k !== 'trap' || !S.talk?.hurt) (t.lit && dark ? SFX.kindle : S.stage === 'note' ? SFX.page : S.depth !== was ? SFX.stairs : S.stage !== 'walk' ? SFX.tick : t.k === 'chest' ? () => {} : SFX.tick)(); if (S.stage === 'walk' && S.depth !== was) G.halls();
@@ -56,6 +56,8 @@ function walkOn(G, dt) {
     step: () => SFX.step(), drip: () => SFX.drip(), lid: () => SFX.lid(), loot: k => ({ gold: SFX.coins, potion: SFX.glass, find: SFX.heal })[k](), door: d => SFX.door(d.boss), toll: (near, side) => SFX.toll(near, side),
   });
 }
+/** Somebody alone who comes to the door of a boss is back outside, and is told why. */
+function turned(G, r, door) { if (!G.act(q => Saga.turnBack(q, r, outside(q.levels[q.depth], door || r.doors[0])))) return false; SFX.no(); G.halls(); return true; }
 let asked = null;
 /** Somebody who has something to say about themselves is heard, in the halls or in the street. */
 function hear(G) { const w = wish(G.S); if (!w) return false; SFX.tick(); walkStop(); G.act(q => { if (q.depth) q.pos = walkPos(); return Saga.speak(q, w.id); }); return true; }

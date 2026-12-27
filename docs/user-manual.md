@@ -246,6 +246,10 @@ Odile Marrick, the reeve, stands by the notice board, and Edda Harrow, the grave
 
 The arch at the right-hand end of the street leads down. Once a second level has been reached, "Where to start" lists every level reached so far. A level can be entered by the stairs, or at its lantern if that is lit.
 
+**Nobody goes down alone.** At least two people of the party have to be alive, or the gate stays shut. Joss Tully at the inn knows people for hire. If the gold does not reach for any of them, the cheapest comes along for no fee.
+
+If only one person is left alive in the halls, the stairs down and the room of a boss are closed to them until they have company again. The way up is always open. In every other room they meet enemies as strong as for a party of four.
+
 ---
 
 ## The Halls
@@ -431,10 +435,6 @@ Holding `Space`, a finger or the mouse button makes the enemies move three times
 | **Kick the Barrel** | Rolls a barrel away in a straight line until it bursts. |
 | **Break the Seal** | Strikes the bell. |
 | **Light the Candle** | Lights a candle beside whoever does it. Click on the candle. |
-
-### Somebody alone
-
-Whoever goes down without companions has more to do in each turn. After a prayer, they can still use their weapon. After a spell, they can still use a cantrip. They also meet fewer enemies in each room, and a boss has one helper.
 
 ### The room
 

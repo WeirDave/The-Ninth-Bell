@@ -56,14 +56,29 @@ export const Inn = {
       id, ch: c.ch, lv: c.ch.level, fee: 0, line: 'They have been down there with you before, and they are ready to go again.'
     }));
   },
-  whyHire(q) { return this.party.length >= MOST ? 'The party is full' : this.goldN < q.fee ? 'Not enough gold' : ''; },
+  /** Nobody goes down under the abbey alone. Whoever is dead does not count. */
+  alone() { return this.party.filter(p => !p.dead).length < 2; },
+  /** Somebody alone cannot begin a fight with a boss: he takes no notice of them, and nothing hurts him. Says so, but not at every step. */
+  tooFew() {
+    if (!this.alone()) return false;
+    if (!(this.time < this.fewT)) { this.fewT = this.time + 6; this.warn('Nobody can win this fight alone. There are people for hire at the inn in Vessen'); }
+    return true;
+  },
+  /** What somebody asks for now. Joss pays the cheapest of them himself if nobody could go down otherwise. */
+  asking(q) {
+    const L = [...this.waiting(), ...this.atInn()]; if (!this.alone() || L.some(e => e.fee <= this.goldN)) return q.fee;
+    return q.id === L.reduce((a, b) => b.fee < a.fee ? b : a).id ? 0 : q.fee;
+  },
+  whyHire(q) { return this.party.length >= MOST ? 'The party is full' : this.goldN < this.asking(q) ? 'Not enough gold' : ''; },
   hire(id) {
-    const list = this.atInn(), q = [...this.waiting(), ...list].find(e => e.id === id); if (!q || this.whyHire(q)) return false; const old = !!this.companions[id];
+    const list = this.atInn(), q = [...this.waiting(), ...list].find(e => e.id === id); if (!q || this.whyHire(q)) return false; const old = !!this.companions[id], fee = this.asking(q);
     if (!old) this.companions[id] = { ch: q.ch, lv: q.lv }; if (!this.join(id)) { if (!old) delete this.companions[id]; return false; }
-    this.goldN -= q.fee; this.flags.inn.list = list.filter(e => e !== q); if (!old) { q.ch.paid = q.fee; q.ch.since = this.flags.trips || 0; q.ch.says = q.line; } this.save(); return true;
+    this.goldN -= fee; this.flags.inn.list = list.filter(e => e !== q); if (!old) { q.ch.paid = fee; q.ch.since = this.flags.trips || 0; q.ch.says = q.line; } this.save(); return true;
   },
   /** The whole fee comes back until the party has left the town, so that a wrong click costs nothing. */
   refundOf(a) { return a.ch.hired && !a.dead && a.ch.since === (this.flags.trips || 0) ? a.ch.paid || 0 : 0; },
+  /** Below the abbey, nobody sends away the last companion. */
+  canPart(a) { return a.dead || this.levelId === 'town' || this.party.filter(p => !p.dead).length > 2; },
   partWith(a) {
     const fresh = a.ch.since === (this.flags.trips || 0) && !a.dead, back = this.refundOf(a), c = a.ch; this.dismiss(a); if (!fresh) return;
     delete this.companions[a.cid]; this.atInn().push({ id: a.cid, ch: c, lv: c.level, fee: back, line: c.says }); this.goldN += back; this.ui.dirty = true;

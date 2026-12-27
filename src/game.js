@@ -931,6 +931,9 @@ export class Game {
     if (this.inFight && this.foes.some(f => !f.dead && f.alert && dist(f, this.hero) < 7)) {
       this.warn('You cannot leave while enemies are chasing you'); return;
     }
+    if (this.alone() && ORDER.indexOf(id) > ORDER.indexOf(this.levelId)) {
+      this.warn(this.levelId === 'town' ? 'Nobody goes down alone. Joss Tully at the inn knows people for hire' : 'Nobody goes further down alone. There are people for hire at the inn in Vessen'); return;
+    }
     this.ui.closeAll(); this.ui.fade(LEVELS[id].n, () => this.enter(id, at), TIPS[rnd.i(0, TIPS.length - 1)]);
   }
   // ---- story API used by dialogue ----
@@ -991,6 +994,7 @@ export class Game {
     this.playing = false; this.vista = 9; this.finale = 1; this.ui.ending(L, () => { this.finale = 0; this.endArrive(); this.playing = true; this.save(); });
   }
   talk(n) {
+    if (['corvane', 'founder'].includes(n.npc) && this.tooFew()) return;
     if (n.sit !== 2) n.rotT = Math.atan2(this.lead.x - n.x, this.lead.z - n.z);
     if (n.npc === 'ysolde' && !this.flag('founderDead')) { this.log('She does not look away from the bell', 'dim'); return; } const D = NPCS[n.npc];
     if (this.deed(n.npc) === 'ready') return this.ui.dialog(n.npc, 'orders'); this.ui.dialog(n.npc, D.entry ? D.entry(this) : 'start');

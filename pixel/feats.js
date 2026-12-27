@@ -11,8 +11,6 @@ export const FEATS = {
 };
 const knows = (u, t) => !!MASTERIES[t] && !!u.tal?.includes(t), wears = (u, k) => !!LATE_GEAR[k] && !!u.finds?.includes(k);
 const apart = (a, b) => max(abs(a.x - b.x), abs(a.y - b.y)), far = (a, b) => hypot(a.x - b.x, a.y - b.y);
-/** Somebody who came alone. There is nobody to fight on while they pray, so a prayer leaves them the rest of their turn, and a spell leaves them a cantrip. */
-export const lone = F => F.heroes.length === 1;
 const say = (F, u, s, c = 'good') => F.emit('txt', { t: u.id, s, c });
 
 /** The actions that somebody's finds add to the bar. */
@@ -102,8 +100,8 @@ export function done(F, u, ab, A, t, dead, free) {
   // What takes no action leaves the rest of the turn as it was.
   if (u.only) { if (u.acted) u.only = ''; return; }
   if (F.over || u.down || !u.acted || free || u.spare === F.round) return;
-  if (A.sp && (knows(u, 'after') || lone(F))) { u.spare = F.round; u.only = 'can'; u.acted = false; }
-  if (A.pr && (knows(u, 'swift') || lone(F))) { u.spare = F.round; u.only = 'deed'; u.acted = false; }
+  if (A.sp && knows(u, 'after')) { u.spare = F.round; u.only = 'can'; u.acted = false; }
+  if (A.pr && knows(u, 'swift')) { u.spare = F.round; u.only = 'deed'; u.acted = false; }
 }
 /** Does one of the actions above. */
 export function deed(F, u, ab, x, y) {

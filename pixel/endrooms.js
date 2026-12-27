@@ -4,7 +4,7 @@
 
 /**
  * `n` is the name of the room. `told` is what the party sees as it comes in, for the screen before the fight, and has room for two lines there.
- * `pack` is who waits, the most important first: somebody who comes alone meets only the first half. `plan` is the floor, one of PLANS.
+ * `pack` is who waits, the most important first. `plan` is the floor, one of PLANS.
  */
 export const END_ROOMS = {
   1: {

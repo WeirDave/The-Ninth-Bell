@@ -15,8 +15,15 @@ test('Fireball and Magic Missile grow with the level, and an old saved fight kee
   for (let l = 2; l < 9; l++) { assert.ok(blastDice({ lv: l }) >= blastDice({ lv: l - 1 })); assert.ok(boltsOf({ lv: l }) >= boltsOf({ lv: l - 1 })); } assert.ok(blastDice({ lv: 8 }) > blastDice({ lv: 1 })); assert.equal(blastDice({}), 5); assert.equal(boltsOf({}), 3); assert.equal(boltsOf({ lv: 8, tal: ['bolts'] }), 7);
   assert.match(about({ name: 'A', lv: 8, tal: ['sculpt'] }, 'fireball'), /^7d6/);   assert.match(explain({ name: 'A', lv: 8 }, 'fireball'), /7 to 42 damage \(7d6\)/); assert.match(explain({ name: 'A', lv: 4 }, 'missile'), /^Four/);
 });
-test('somebody who goes alone meets half as many enemies, for the same reward', () => {
-  for (const [L, half] of [[['fighter'], true], [['fighter', 'thief'], false]]) { const S = game(SEED, L); Saga.descend(S, 1); S.stage = 'walk'; const r = S.levels[1].rooms.find(q => q.pack.length > 2), n = r.pack.length, w = Saga.packWorth(r); Skills.stopAt(S, r.id, 0); Skills.leaveDoor(S); Saga.meetRoom(S, r.id, 0); assert.equal(r.pack.length, half ? Math.ceil(n / 2) : n, 'and only once'); assert.equal(Saga.packWorth(r), w); }
+test('somebody alone has it no easier: they meet every enemy of a room, as strong as for four people', () => {
+  const meet = L => { const S = game(SEED, L); S.tough = STRONGER; Saga.descend(S, 2); S.stage = 'walk'; const r = S.levels[2].rooms.find(q => q.kind === 'boss'), n = r.pack.length; Skills.stopAt(S, r.id, 0); Skills.leaveDoor(S); Saga.meetRoom(S, r.id, 0); S.talk = null; assert.equal(r.pack.length, n); return Saga.battle(S, false).foes.map(f => [f.max, f.hit, f.dmg]); };
+  const one = meet(['fighter']); assert.deepEqual(one, meet(['fighter', 'thief', 'cleric', 'mage'])); assert.ok(one[0][0] > meet(['fighter', 'thief'])[0][0]);
+});
+test('the last one alive is stopped at the stairs down and at the door of a boss, and can always go home', () => {
+  const S = game(SEED, ['fighter', 'thief']); Saga.descend(S, 2); S.stage = 'walk'; const L = S.levels[2], boss = L.rooms.find(r => r.kind === 'boss'), other = L.rooms.find(r => r.kind === 'crypt'), down = L.things.find(t => t.k === 'down'), at = { x: 3, y: 3, a: 0 };
+  assert.ok(!Saga.turnBack(S, boss, at)); S.party[1].hp = 0; assert.ok(Saga.alone(S)); assert.ok(!Saga.turnBack(S, other, at)); assert.ok(Saga.turnBack(S, boss, at)); assert.equal(S.pos, at); assert.match(S.says, /alone/); assert.equal(Saga.sizeOf(S), 4, 'and the enemies are as strong as for four');
+  Saga.meet(S, down.id, true); assert.deepEqual([S.depth, S.stage], [2, 'walk']); S.party[1].hp = 5; Saga.meet(S, down.id, true); assert.equal(S.depth, 3);
+  S.party[1].hp = 0; Saga.meet(S, S.levels[3].things.find(t => t.k === 'up').id, true); assert.equal(S.depth, 2, 'up is always open');
 });
 test('"Enemies: Stronger" gives them more hit points and better aim', () => {
   const S = game(SEED, ['fighter', 'thief', 'cleric', 'mage']); Saga.descend(S, 4); const r = S.levels[4].rooms.find(q => q.kind === 'crypt'); Saga.meetRoom(S, r.id, 0); S.talk = null; const a = Saga.battle(S, false); S.tough = 1; const b = Saga.battle(S, false);

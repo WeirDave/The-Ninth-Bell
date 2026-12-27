@@ -206,7 +206,7 @@ export const Combat = {
     }
   },
   damage(t, n, o = {}) {
-    if (t.dead) return 0; const g = this; const ty = o.type; if (t.champ && !(n = g.marked(t, n, o))) return 0;
+    if (t.dead || (t.boss && !t.alert && this.tooFew())) return 0; const g = this; const ty = o.type; if (t.champ && !(n = g.marked(t, n, o))) return 0;
     if (ty === 'fire') {
       if (t.M?.fireImm) { g.discover(t, 'fireImm'); g.fx.text('immune', t.x, t.rig.height, t.z, 'miss'); return 0; }
       if (t.ch && (t.st.fire || t.buffs.fireres)) n = Math.ceil(n / 2);
@@ -278,7 +278,7 @@ export const Combat = {
     }
   },
   alertPack(t) {
-    if (t.alert) return; t.alert = true; t.buffs.sleep || S.voice(t.M.snd);
+    if (t.alert || (t.boss && this.tooFew())) return; t.alert = true; t.buffs.sleep || S.voice(t.M.snd);
     if (t.boss) {
       this.ui.boss(t); S.roar(); this.introduce(t);
       if (t.mk === 'prior') { this.omens(t); if (!this.flag('priorMet')) { this.set('priorMet', 1); this.soon('prior_before'); } }
@@ -512,7 +512,7 @@ export const Combat = {
         if (!(a.mk === 'founder' && g.flag('founderShaken') && a.phase === 2)) {
           g.begin(a, 'raise', 1.2, .5, () => {
             S.toll(.6);
-            for (let i = 0; i < 2 + (a.mk === 'corvane' && g.party.length > 2 ? 1 : 0); i++) {
+            for (let i = 0; i < 2 + (a.mk === 'corvane' && g.party.length !== 2 ? 1 : 0); i++) {
               const q = rnd.f(0, 6.28), p = g.freeNear(a.x + Math.cos(q) * 2.6, a.z + Math.sin(q) * 2.6);
               if (p) {
                 const m = g.spawnFoe({ m: M.summon, ...p, alert: true, grit: a.mk === 'corvane' ? 1.7 : 1 }); m.op = 0; m.called = 1;

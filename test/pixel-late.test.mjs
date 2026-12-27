@@ -132,10 +132,9 @@ test('a second kind of bronze works beside the first, and a spell carries bronze
   const heal = n => { const S = game(SEED, ['cleric']); Object.assign(S.party[0], n > 0 && { core: 'ember' }, n > 1 && { core2: 'toll' }); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.kind === 'crypt').id, 0); return Saga.battle(S, false).heroes[0].pray; };
   assert.deepEqual([heal(1) - heal(0), heal(2) - heal(0)], [CHIME, 2 * CHIME]);
 });
-test('somebody alone has something left to do after a prayer and after a spell, and nobody in company has', () => {
-  for (const [L, free] of [[['cleric'], true], [['cleric', 'fighter'], false]]) { const [F, c] = field(L, [['sworn', 1, 2]]); c.uses.bless = 2; assert.ok(F.use(c, 'bless', c.x, c.y)); assert.equal(!c.acted, free); if (free) { assert.equal(F.blocked(c, 'bless'), 'No second prayer'); assert.ok(strike(F, c, F.foes[0])); assert.ok(c.acted); } }
-  const [G, m] = field(['mage'], [['sworn', 4, 2]]); assert.ok(G.use(m, 'missile', 4, 2)); assert.ok(!m.acted); assert.equal(G.blocked(m, 'missile'), 'Only a cantrip now');
-  const S = game(SEED, ['cleric']); Saga.descend(S, 2); const r = S.levels[2].rooms.find(q => q.kind === 'boss'); Saga.meetRoom(S, r.id, 0); assert.equal(r.pack.length, 2); assert.equal(r.pack[0], 'prior'); assert.ok(Saga.packWorth(r) > 20, 'worth what it was');
+test('a prayer and a spell use up the turn of somebody alone, as they do in company', () => {
+  for (const L of [['cleric'], ['cleric', 'fighter']]) { const [F, c] = field(L, [['sworn', 1, 2]]); c.uses.bless = 2; assert.ok(F.use(c, 'bless', c.x, c.y)); assert.ok(c.acted); }
+  const [G, m] = field(['mage'], [['sworn', 4, 2]]); assert.ok(G.use(m, 'missile', 4, 2)); assert.ok(m.acted);
 });
 test('a thief with Nobody Was Here can walk on after an enemy has fallen', () => {
   const [F, t, a] = field(['thief'], [['sworn', 1, 2, 1], ['sworn', 9, 9]], { tal: { 0: ['ghost'] } }); t.left = 0; assert.ok(strike(F, t, a)); assert.equal(t.left, t.mv); assert.ok(F.move(t, 0, 4)); assert.ok(t.hidden && t.acted);
