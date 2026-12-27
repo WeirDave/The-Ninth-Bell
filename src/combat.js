@@ -11,6 +11,7 @@ import { S } from './audio.js';
 import { has } from './talents.js';
 import { swornTo } from './classes.js';
 import { METHODS, methodOf } from './methods.js';
+import { adopt, countAs, foeSave } from './measure.js';
 // How a creature is named mid-sentence: "the Skeleton", but "Prior Aldous" and "Wren".
 export const the = a => a.foe ? (!a.boss && a.name === a.M.n && !a.many ? 'the ' + a.shown : a.shown) : a.name, The = a => { const n = the(a); return n[0].toUpperCase() + n.slice(1); };
 
@@ -26,13 +27,13 @@ export class Actor {
   constructor(g, side, o) {
     this.g = g; this.side = side; this.x = o.x; this.z = o.z; this.rot = o.rot || 0; this.r = .32; this.buffs = {}; this.cd = 0; this.act = null;
     this.path = null; this.hurt = 0; this.vel = 0; this.deadT = 0; this.think = Math.random() * .4; this.id = uid(); this.op = 1; this.swing = 0;
-    if (o.ch) { this.ch = o.ch; this.cid = o.cid; this.name = o.ch.name; this.rig = new Rig(charSpec(o.ch)); this.refresh(); this.hp = Math.min(o.hp ?? this.maxhp, this.maxhp); this.snd = null; }
+    if (o.ch) { this.ch = g.px ? adopt(o.ch) : o.ch; this.cid = o.cid; this.name = o.ch.name; this.rig = new Rig(charSpec(o.ch)); this.refresh(); this.hp = Math.min(o.hp ?? this.maxhp, this.maxhp); this.snd = null; }
     else if (o.m) {
-      const M = this.M = o.champ ? crowned(MONSTERS[o.m], o.champ) : MONSTERS[o.m]; this.mk = o.m; this.champ = o.champ; this.name = o.name || M.n;
+      const K = g.px ? countAs(o.m, MONSTERS[o.m]) : MONSTERS[o.m], M = this.M = o.champ ? crowned(K, o.champ) : K; this.mk = o.m; this.champ = o.champ; this.name = o.name || M.n;
       const D = g.diff;
       this.maxhp = Math.max(1,
           Math.round((typeof M.hd === 'number' ? M.hd : o.hp0 || roll(M.hd)) * (M.boss ? D.hp : 1) * (M.boss && M.summon !== 'ghoul' && g.party?.length > 3 ? 1.1 : 1) * (o.grit || 1)));
-      if (o.champ) this.maxhp = tougher(this.maxhp); if (o.maxhp) this.maxhp = o.maxhp; this.hp = o.hp ?? this.maxhp; this.r = M.r || .34; this.drop = o.drop;
+      this.boss = M.boss; if (g.px) this.maxhp = g.heartiness(this); if (o.champ) this.maxhp = tougher(this.maxhp); if (o.maxhp) this.maxhp = o.maxhp; this.hp = o.hp ?? this.maxhp; this.r = M.r || .34; this.drop = o.drop;
       this.unique = o.unique; this.pack = o.pack; this.hold = o.hold; this.idle = o.idle;
       this.rig = new Rig(M.model.kind === 'zombie' ? { ...M.model, v: rnd.i(0, 5) } : M.model); this.alert = !!o.alert; this.boss = M.boss;
       this.phase = o.phase || 0; this.called = o.called; this.spec = 0; this.hx = o.hx ?? this.x; this.hz = o.hz ?? this.z;
@@ -57,7 +58,7 @@ export class Actor {
   rebuild() { this.rig.build(charSpec(this.ch)); const hp = this.hp, m = this.maxhp; this.refresh(); if (hp > 0) this.hp = clamp(hp + this.maxhp - m, 1, this.maxhp); }
   ac() { if (this.ch) return this.st.ac; const b = this.buffs; return this.M.ac + (b.slow?.full ? 4 : 0) + (b.orb?.ac || 0) + (b.held || b.prone || b.sleep || b.web || b.stun ? 4 : 0); }
   saveT(i) {
-    if (this.ch) return this.st.saves[i];
+    if (this.ch) return this.st.saves[i]; if (this.M.sv) return foeSave(this.M);
     const hd = this.hdn(), L = hd <= 2 ? [14, 16, 15, 17, 17] : hd <= 4 ? [13, 15, 14, 16, 16] : hd <= 6 ? [11, 13, 12, 13, 14] : hd <= 8 ? [10, 12, 11, 12, 13]
         : [8, 10, 9, 9, 11];
     return L[i];
@@ -98,14 +99,19 @@ export const Combat = {
     } else {
       th = M.thac0; bonus = g.vet() + g.led(a) + g.keen(a, t); dmgS = M.at[a.swing % M.at.length]; dmgB = 0; if (a.buffs.curse) { bonus--; dmgB--; }
       if (a.buffs.dazzle) bonus -= 4; bonus += (a.buffs.orb?.hit || 0) - Math.ceil((a.buffs.chilled?.n || 0) / 2); if (t.buffs.protection) bonus -= 2;
-      if (g.party.some(p => p.up && p.ch.cls === 'paladin' && dist(p, t) < 5)) bonus--; if (SMALL[t.ch?.race]?.includes(a.mk)) bonus -= 4;
+      if (g.party.some(p => p.up && p.ch.cls === 'paladin' && dist(p, t) < 5)) bonus--; if (!g.px && SMALL[t.ch?.race]?.includes(a.mk)) bonus -= 4;
+      if (g.px) { const T = g.toughness(a); bonus += T.hit - g.vet(); dmgB += T.dmg; }
+    }
+    if (a.ch && g.px) {
+      if (t.M?.bony) dmgB += w.bones || 0; if (w.plated && t.ac() <= 4) bonus += w.plated; if (a.swing % 2) dmgB += st.again;
+      if (w.crowded && g.foes.some(f => !f.dead && !f.immobile && dist(f, a) < 1.6)) bonus += w.crowded;
     }
     if (a.buffs.slow?.full) bonus -= 4; if (a.ch && st.spec && w.grp === 'bow' && dist(a, t) <= 5) bonus += 2; // point-blank range is thirty feet
     const H = o.how && METHODS[o.how] || {}, plain = a.unseen && a.ch?.cls === 'thief' && !ranged; if (!plain) { bonus += H.hit || 0; dmgB += H.dmg || 0; } // a backstab is its own kind of blow
     a.swing++; bonus += o.hit || 0; const helpless = t.buffs.held || t.buffs.sleep; let back = false;
     a.unbuff('quiet');
     if (a.unseen) {
-      bonus += 4; if (a.ch?.cls === 'thief' && !ranged && !t.boss2) { back = true; mult = backstabMult(a.st.lv) + (it?.props?.backstab ? 1 : 0); }
+      bonus += 4; if (a.ch?.cls === 'thief' && !ranged && !t.boss2) { back = true; mult = (g.px ? 2 : backstabMult(a.st.lv)) + (it?.props?.backstab ? 1 : 0); }
       a.unbuff('stealth'); a.unbuff('invis');
     }
     if (!ranged && !a.foe && t.target && t.target !== a && t.up) bonus += 1; // flanking a distracted foe
@@ -138,10 +144,11 @@ export const Combat = {
       }
       g.provoke(t, a); return;
     }
-    const crit = r.crit && !(t.ch && t.st.helm); let n = Math.max(1, roll(dmgS) * mult + dmgB + (crit ? roll(dmgS) : 0) + (H.dice && !back ? roll(dmgS) : 0));
+    const crit = (r.crit && !(t.ch && t.st.helm)) || (!!w?.keen && g.px && !back && rnd.chance(w.keen / 100));
+    let n = Math.max(1, g.px ? (roll(dmgS) + dmgB) * (back || crit ? 2 : 1) + (H.dice && !back ? roll(dmgS) : 0) : roll(dmgS) * mult + dmgB + (crit ? roll(dmgS) : 0) + (H.dice && !back ? roll(dmgS) : 0));
     if (H.half && !back) n = Math.max(1, Math.floor(n / 2));
-    if (t.M?.bony && w && w.type !== 'B') { n = Math.max(1, Math.floor(n / 2)); g.discover(t, 'bony'); }
-    if (a.foe) n = Math.max(1, Math.round(n * g.diff.dmg * (1 + g.vet() * .12))); if (o.mult) n = Math.round(n * o.mult);
+    if (!g.px && t.M?.bony && w && w.type !== 'B') { n = Math.max(1, Math.floor(n / 2)); g.discover(t, 'bony'); }
+    if (a.foe && !g.px) n = Math.max(1, Math.round(n * g.diff.dmg * (1 + g.vet() * .12))); if (o.mult) n = Math.round(n * o.mult);
     g.log(`${The(a)} ${back ? 'backstabs' : crit ? 'critically hits' : a.ch ? H.v || 'hits' : M.verb} ${the(t)} for ${n} damage|rolled ${r.n}, needed ${need}`, a.foe ? 'bad' : 'good');
     if (crit || back) { S.crit(); g.fx.shake = Math.max(g.fx.shake, .16); } t.M?.bony ? S.boneHit() : S.hit(w?.type || 'S');
     const ty = t.M?.bony ? 'bone' : null;
@@ -156,6 +163,10 @@ export const Combat = {
     }
     if (it?.props?.drain && a.hp > 0) g.heal(a, it.props.drain, true);
     if (a.ch && t.M && !t.dead && !back) g.afterHit(a, t, H);
+    if (g.px && a.ch && t.M && !t.dead && !t.boss) {
+      if (w.fells && rnd.chance(w.fells / 100)) { t.buff('prone', ROUND); t.act = null; g.fx.text('knocked down', t.x, t.rig.height + .2, t.z, 'warn'); }
+      if (w.slows && !t.buffs.lame) t.buff('lame', ROUND);
+    }
     if (back && !t.dead && !t.M?.rank && has(a.ch, 'venom')) t.buff('poison', ROUND * 4, { dps: 3 / ROUND, acc: 0 });
     if (a.ch && t.dead && !ranged && !o.chain && has(a.ch, 'follow')) {
       const q = g.foes.find(f => !f.dead && f.alert && dist(a, f) < g.reach(a, f) + .5 && g.world.los(a, f));
@@ -196,7 +207,8 @@ export const Combat = {
       }
     }
     if (M.strdrain) { const c = t.buffs.weak?.n || 0; if (c < 6) { t.buff('weak', 90, { n: c + 1 }); g.discover(a, 'strdrain'); g.log(`${t.name} loses a point of Strength`, 'warn'); S.cold(); } }
-    if (M.drain && !t.buffs.drainImm && t.ch.level - t.ch.drained > 1) {
+    if (M.drain && g.px) { g.heal(a, n); g.discover(a, 'drain'); }
+    if (M.drain && !g.px && !t.buffs.drainImm && t.ch.level - t.ch.drained > 1) {
       if (!g.svt(t, SV.DEATH, 3, 'the cold')) {
         t.ch.drained++; t.refresh(); g.discover(a, 'drain'); S.cold();
         g.log(`${t.name} has been drained of a level. Rest may restore it, and so can Brother Anselm`, 'warn');
@@ -252,15 +264,15 @@ export const Combat = {
     if (t.M.bony) { S.boneHit(); g.fx.bone(t.x, .8, t.z); g.fx.bone(t.x, .4, t.z); } else if (t.mk === 'shadow') g.fx.spray(40, {
       smoke: 1, x: t.x, y: .9, z: t.z, sp: .3, v: .8, c: '#0a0c14', c1: '#04050a', b1: 1, s: .5, s1: 1.2, life: 1.2, a: .6
     }); else if (t.mk !== 'cube') g.fx.decal(t.x, t.z, rnd.f(1, 1.7), { spider: '#1d2410', spiderling: '#1d2410', troll: '#1a2a0c' }[t.mk] || '#3d0806');
-    const xp = t.paid ? 0 : Math.round(t.M.xp * (LEVELS[g.levelId].depth === 1 ? 1.7 : 1) * g.diff.xp * (1 + g.unrested()));
+    const raw = t.paid ? 0 : Math.round(t.M.xp * (LEVELS[g.levelId].depth === 1 ? 1.7 : 1) * g.diff.xp * (1 + g.unrested())), xp = g.award(raw);
     if (t.M.boss) { S.roar(); g.fx.shake = .6; g.ui.boss(null); g.slow = .9; } g.fx.text('dead', t.x, t.rig.height + .55, t.z, 'slain');
     if (t.paid) { g.log(`${The(t)}, who was charmed, has died fighting for the party`, 'bad'); g.dropLoot(t); return; }
-    g.log(`${The(t)} is ${t.M.rank ? 'destroyed' : 'dead'}, and the party gains ${xp} experience`, 'xp'); g.gainXP(xp); g.fell(t, xp); g.stats.kills++;
+    g.log(`${The(t)} is ${t.M.rank ? 'destroyed' : 'dead'}, and the party gains ${xp} experience`, 'xp'); g.gainXP(raw); g.fell(t, xp); g.stats.kills++;
     g.dropLoot(t); if (t.champ) g.uncrown(t); g.onKill(t); if (t.act) t.act = null; g.callOff(t); g.nerve(t);
     if (!g.foes.some(f => !f.dead && f.alert && !f.boss) && !g.bossFight()) g.endFight();
   },
   fall(t) {
-    const g = this; if (t.down) { if (t.hp <= -10 && !g.diff.maxHP) g.die(t); return; } t.down = true; t.act = null; t.path = null; t.order = null; t.deadT = 0;
+    const g = this; if (t.down) { if (t.hp <= -10 && !g.safe) g.die(t); return; } t.down = true; t.act = null; t.path = null; t.order = null; t.deadT = 0;
     t.deadDir = rnd.chance(.5) ? 1 : -1; for (const k of ['stealth', 'quiet', 'invis', 'held', 'mirror', 'poison', 'haste', 'chill']) t.unbuff(k);
     S.down(t.ch.sex === 'f'); g.log(`${t.name} falls`, 'bad'); g.fx.decal(t.x, t.z, 1.2, '#3d0806'); t.pend = null; t.kb = 0; g.ui.dirty = true;
     if (t !== g.hero) g.say(t, BANTER[t.cid]?.down); else g.toast('You have fallen', 'Your companions can still win this fight');
@@ -278,7 +290,10 @@ export const Combat = {
     }
   },
   alertPack(t) {
-    if (t.alert || (t.boss && this.tooFew())) return; t.alert = true; t.buffs.sleep || S.voice(t.M.snd);
+    if (t.alert || (t.boss && this.tooFew())) return; t.alert = true;
+    // Somebody may have joined or left since this one was made.
+    if (this.px && !t.champ && t.hp === t.maxhp) t.hp = t.maxhp = this.heartiness(t);
+    t.buffs.sleep || S.voice(t.M.snd);
     if (t.boss) {
       this.ui.boss(t); S.roar(); this.introduce(t);
       if (t.mk === 'prior') { this.omens(t); if (!this.flag('priorMet')) { this.set('priorMet', 1); this.soon('prior_before'); } }
@@ -323,7 +338,7 @@ export const Combat = {
   // ---- movement ----
   goto(a, p, near = 0) { a.path = this.world.path(a, p, a.side === 'party' || a.M?.model.kind !== 'quad'); a.near = near; return !!a.path?.length; },
   speed(a) {
-    const b = a.buffs; let s = a.ch ? 4.7 * a.st.speed * (b.stealth ? .62 : b.quiet ? .8 : 1) : (a.M?.mv || 3) * (b.haste ? 1.35 : 1) * (b.slow ? .55 : 1);
+    const b = a.buffs; let s = a.ch ? 4.7 * (this.px && this.inFight ? a.st.pace : a.st.speed) * (b.stealth ? .62 : b.quiet ? .8 : 1) : (a.M?.mv || 3) * (b.haste ? 1.35 : 1) * (b.slow ? .55 : 1) * (b.lame ? .5 : 1);
     if (this.world.map.g(Math.floor(a.x), Math.floor(a.z)) === 2) s *= .78; if (a.mag) s *= a.mag; return s;
   },
   move(a, dt) {
@@ -400,7 +415,7 @@ export const Combat = {
       }
       if (a.burnt > 0) a.burnt -= dt;
     }
-    if (a.down && !this.diff.maxHP && !a.dead) { a.bleed = (a.bleed || 0) + dt; if (a.bleed > 3.2) { a.bleed = 0; if (this.inFight) { a.hp--; if (a.hp <= -10) this.die(a); } } }
+    if (a.down && !this.safe && !a.dead) { a.bleed = (a.bleed || 0) + dt; if (a.bleed > 3.2) { a.bleed = 0; if (this.inFight) { a.hp--; if (a.hp <= -10) this.die(a); } } }
     dt = frame; a.cd -= dt; if (a.immobile) { a.path = null; if (a.act && !a.act.done) a.act = null; }
     if (a.act?.stop > 0) a.act.stop -= dt; else if (a.act) {
       a.act.t = Math.min(a.act.t + dt / a.act.dur, a.act.cap ?? 9); if (!a.act.done && a.act.t >= a.act.at) { a.act.done = true; a.act.fn?.(); }

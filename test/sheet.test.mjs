@@ -52,6 +52,6 @@ test('the saving throws are in the order that the 3D version counts them in', ()
   assert.deepEqual(Object.keys(SAVES), ['death', 'rod', 'stone', 'breath', 'spell']); assert.deepEqual(R.SV, { DEATH: 0, ROD: 1, PETRI: 2, BREATH: 3, SPELL: 4 });
 });
 test('a round and a step are as long as in the fights of the 3D version', () => {
-  const src = fs.readFileSync('src/combat.js', 'utf8'); assert.equal(+src.match(/export const ROUND = ([\d.]+)/)[1], ROUND); assert.equal(+src.match(/a\.ch \? ([\d.]+) \* a\.st\.speed/)[1], WALK);
+  const src = fs.readFileSync('src/combat.js', 'utf8'); assert.equal(+src.match(/export const ROUND = ([\d.]+)/)[1], ROUND); assert.equal(+src.match(/a\.ch \? ([\d.]+) \* \(this\.px && this\.inFight \? a\.st\.pace : a\.st\.speed\)/)[1], WALK);
   const st = sheet(someone('fighter', 'human')); assert.ok(Math.abs(st.speed * WALK * ROUND - st.squares) < 1e-9);
 });

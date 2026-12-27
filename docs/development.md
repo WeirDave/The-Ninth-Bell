@@ -51,7 +51,7 @@ The-Ninth-Bell/
 ├── src/                        The 3D version: JavaScript modules, three.js, one stylesheet
 ├── build/                      Build script, development server, web page
 ├── test/                       Tests, run with Node's test runner
-│   └── sim/                    Simulated play, for the tests and for balance
+│   └── sim/                    Simulated play, for the tests and for balance (`table.mjs` plays many campaigns)
 ├── docs/                       Guides, and one release note per version
 ├── character pictures/         Reference pictures of the characters
 ├── The Ninth Bell.html         Built file: the whole game
@@ -173,7 +173,8 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `combat.js` | People and monsters, blows, conditions, and what enemies and companions decide |
 | `casting.js` | Aiming a spell, paying for it, and what each one does |
 | `goods.js` | Things on the floor, the inventory and the shops |
-| `sheet.js` | The numbers of a person by the rules of the pixel game. No fight uses it yet: `rules.js` still gives them |
+| `sheet.js` | The numbers of a person by the rules of the pixel game |
+| `measure.js` | Fights by the rules of the pixel game: people, enemies, difficulty and experience. No screen offers it yet, so every game still has the numbers of `rules.js` and `data.js`. It is on when `diffId` is `gentle`, `ordinary` or `stronger` |
 | `turns.js` | Turn-based fights |
 | `tactics.js` | Boss fights and enemy tactics |
 | `champions.js` | Named enemies, lamp oil and the smith's improvements |

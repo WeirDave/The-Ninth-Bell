@@ -200,7 +200,7 @@ export const Casting = {
         const by = a.cid || 'hero', name = The(T), sc = T.unique, old = g.thralls.find(t => t.by === by); g.gainXP(T.M.xp * g.diff.xp);
         if (T.drop || T.loot2) { g.dropLoot(T); T.drop = T.loot2 = null; } g.befriend(T, by); T.unique = null;
         F.text('charmed', T.x, T.rig.height + .2, T.z, 'heal');
-        g.log(`${name} is charmed, and will now fight for the party. You gain ${Math.round(T.M.xp * g.diff.xp)} experience`, 'good');
+        g.log(`${name} is charmed, and will now fight for the party. You gain ${g.award(T.M.xp * g.diff.xp)} experience`, 'good');
         if (old) { g.log(`${The(old)} is no longer charmed`, 'warn'); g.release(old, a); } if (sc) g.sceneKill({ unique: sc });
         g.hint('charm',
             'A charmed creature stands in a circle of pink light. It follows you and fights for you, and your spells cannot harm it. It stays behind if you leave this level.');

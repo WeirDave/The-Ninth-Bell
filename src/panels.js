@@ -2,6 +2,7 @@
 import { TALENTS, AT, talentsFor, owed } from './talents.js';
 import { CLASSES, RACES } from './rules.js';
 import { DIFF } from './data.js';
+import { STRENGTH } from './measure.js';
 import { SCENES } from './scenes.js';
 import { portrait } from './icons.js';
 import { Game, SLOTS } from './game.js';
@@ -81,7 +82,7 @@ export const Panels = {
     const g = this.g; for (const [k, n] of SLOTS) {
       if (mode === 'save' && k === 'auto') continue; const s = Game.peek(k), mn = s ? Math.floor((s.time || 0) / 60) : 0;
       const b = el('button', 'save' + (s ? '' : ' empty'), s
-          ? `<span class="faces">${s.party.map(q => `<img src="${portrait(q.ch)}" alt=""${q.dead ? ' class="dead"' : ''}>`).join('')}</span><span><b>${esc(s.name)}</b><i>${CLASSES[s.cls].name}, level ${s.level}. ${esc(s.place)}</i><small>${n}. ${new Date(s.when).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. Played for ${mn < 60 ? `${mn} minute${mn === 1 ? '' : 's'}` : `${Math.floor(mn / 60)} h ${mn % 60} min`}${DIFF[s.diffId]?.n ? `. ${DIFF[s.diffId].n}` : ''}</small></span>`
+          ? `<span class="faces">${s.party.map(q => `<img src="${portrait(q.ch)}" alt=""${q.dead ? ' class="dead"' : ''}>`).join('')}</span><span><b>${esc(s.name)}</b><i>${CLASSES[s.cls].name}, level ${s.level}. ${esc(s.place)}</i><small>${n}. ${new Date(s.when).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. Played for ${mn < 60 ? `${mn} minute${mn === 1 ? '' : 's'}` : `${Math.floor(mn / 60)} h ${mn % 60} min`}${(STRENGTH[s.diffId] || DIFF[s.diffId])?.n ? `. ${(STRENGTH[s.diffId] || DIFF[s.diffId]).n}` : ''}</small></span>`
           : `<span><b>${n}</b><i>Empty</i></span>`);
       b.disabled = mode === 'load' && !s;
       b.onclick = () => {
