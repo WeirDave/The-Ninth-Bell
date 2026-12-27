@@ -62,10 +62,11 @@ export const mid = (x, y, s, c, sh) => text(x - (tw(s) >> 1), y, s, c, sh), righ
 export const wrap = (s, w) => { const L = []; let l = ''; for (const q of s.split(' ')) { if (l && tw(l + ' ' + q) > w) { L.push(l); l = q; } else l = l ? l + ' ' + q : q; } if (l) L.push(l); return L; };
 export function panel(x, y, w, h, ed = '#a88654', bg = '#1a1524') { rect(x + 1, y, w - 2, h, '#0a080e'); rect(x, y + 1, w, h - 2, '#0a080e'); rect(x + 1, y + 1, w - 2, h - 2, ed); rect(x + 2, y + 2, w - 4, h - 4, bg); for (const [a, b] of [[1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2]]) rect(x + a, y + b, 1, 1, '#0a080e'); }
 
-/** Where the buttons for what somebody can do in a fight stand, and the key for each. With `top` there are two rows, and that many are in the first. "Move" stands in front of them, at MOVE_AT. */
-export function barAt(n, top = 0) {
+/** Where the buttons for what somebody can do in a fight stand, and the key for each. With `top` there are two rows, and that many are in the first. "Move" stands in front of them, at MOVE_AT. `big` is for fingers: two rows are then higher, and the first stands above the tray. */
+export function barAt(n, top = 0, big = touch) {
   // More than eight in one row would overlap.
   if (!top && n > 8) top = Math.ceil(n / 2); const gap = Math.min(25, Math.floor(180 / n));
+  if (top && big) { const w = Math.min(25, Math.floor(179 / Math.max(top, n - top))); return Array.from({ length: n }, (_, i) => ({ x: 237 + (i < top ? i : i - top) * w, y: i < top ? 212 : 241, w, h: 28, key: KEYS_FOR[i] || '' })); }
   return Array.from({ length: n }, (_, i) => ({ ...(top ? { x: 237 + (i < top ? i : i - top) * 22, y: i < top ? 231 : 250, w: 22, h: 19 } : { x: 237 + i * gap, y: 231, w: gap - 1, h: 38 }), key: KEYS_FOR[i] || '' }));
 }
 const KEYS_FOR = '1234567890-=qer';

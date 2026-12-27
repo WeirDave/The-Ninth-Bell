@@ -11,7 +11,8 @@ await import('../pixel/view.js'); const B = globalThis.bell, start = saved['nint
 const Saga = await import('../pixel/saga.js'), Skills = await import('../pixel/skills.js'), { game: party } = await import('./sim/games.mjs');
 const frame = async (n = 1) => { for (let i = 0; i < n; i++) { const f = next; f(t += 50); await new Promise(r => setImmediate(r)); } };
 const rest = async () => { await frame(2); for (let i = 0; i < 600 && B.busy; i++) await frame(); assert.ok(!B.busy); await frame(2); };
-const click = async (find, type = 'mouse') => { const b = ui.hot.findLast(q => q.tipKey && find(q.tipKey)); assert.ok(b, 'there is such a button'); const e = { clientX: b.x + 5, clientY: b.y + 5, pointerType: type, button: 0, pointerId: 1, preventDefault() {} }; on.pointerdown.forEach(f => f(e)); await rest(); };
+const click = async (find, type = 'mouse') => { const b = ui.hot.findLast(q => q.tipKey && find(q.tipKey)); assert.ok(b, 'there is such a button'); const e = { clientX: b.x + 5, clientY: b.y + 5, pointerType: type, button: 0, pointerId: 1, preventDefault() {} }; on.pointerdown.forEach(f => f(e)); if (type === 'touch') on.pointerup.forEach(f => f({ ...e, type: 'pointerup' })); await rest(); };
+const finger = (type, x, y, id = 1) => on[type].forEach(f => f({ type, clientX: x, clientY: y, pointerType: 'touch', button: 0, pointerId: id, isPrimary: id === 1, preventDefault() {} }));
 const press = async k => { on.keydown.forEach(f => f({ key: k, preventDefault() {} })); await rest(); };
 const press_ = async (k, repeat = false) => { on.keydown.forEach(f => f({ key: k, repeat, preventDefault() {} })); await frame(2); };
 const tile = async (x, y) => { const [a, b] = B.spot(x, y); on.pointerdown.forEach(f => f({ clientX: a, clientY: b, pointerType: 'mouse', button: 0, pointerId: 1, preventDefault() {} })); await rest(); };
@@ -75,7 +76,7 @@ test('who moves first stays on the screen until "Go on", however long that takes
     await frame(400); assert.ok(goOn() && B.busy, want + ': it is still there after 20 seconds'); assert.equal(B.F.round, 1);
     await press_(' ', true); assert.ok(goOn(), 'a key that is only held does nothing'); await press_(want === 'we' ? 'f' : 'Enter'); assert.ok(!goOn()); await rest(); assert.ok(!B.sel.passed, 'the same key does not end a turn');
   }
-  await meet('we'); await frame(20); const b = goOn(); on.pointerdown.forEach(f => f({ clientX: b.x + 5, clientY: b.y + 5, pointerType: 'touch', button: 0, pointerId: 1, preventDefault() {} })); await rest(); assert.ok(!goOn());
+  await meet('we'); await frame(20); const b = goOn(); finger('pointerdown', b.x + 5, b.y + 5); finger('pointerup', b.x + 5, b.y + 5); await rest(); assert.ok(!goOn());
 });
 test('a surprise is told in passing, and nothing has to be closed', async () => { await meet('sure'); await rest(); assert.ok(!goOn()); assert.equal(B.F.side, 'hero'); });
 test('with "Dice in fights" on "Only the result" nothing has to be closed', async () => { try { opt.rolls = false; await meet('we'); await rest(); assert.ok(!goOn()); } finally { opt.rolls = true; } });
@@ -92,4 +93,19 @@ test('only whoever has the turn stands in a circle, and so does each enemy while
     for (let i = 0; i < 600 && B.busy; i++) { const L = await circled(); assert.ok(L.length <= 1, 'never two circles'); for (const [id, c] of L) if (id !== B.sel.id) { assert.equal(c, RED); seen.add(id); } }
     assert.deepEqual([...seen], near.map(f => f.id), 'each of them in turn'); await rest(); assert.deepEqual(await circled(), [[B.sel.id, GOLD]]);
   } finally { delete ctx.fillRect; }
+});
+test('two fingers make the room larger and do nothing else, and a finger that drags moves it', async () => {
+  await begin(); await pick('wren'); const h = who('wren'), at = () => [h.x, h.y, B.sel.kind].join(), was = at(), [x, y] = B.spot(2, h.y);
+  finger('pointerdown', x, y); finger('pointerup', x, y); await rest(); assert.equal(at(), was, 'the first tap only shows the way');
+  // The same square again would be the second tap, but another finger follows.
+  finger('pointerdown', x, y, 1); finger('pointerdown', x + 40, y, 2); finger('pointermove', x + 80, y, 2); finger('pointerup', x + 80, y, 2); finger('pointerup', x, y, 1); await rest(); assert.equal(at(), was);
+  finger('pointerdown', x, y); finger('pointermove', x + 30, y); finger('pointerup', x + 30, y); finger('pointerdown', x + 30, y); finger('pointermove', x, y); finger('pointerup', x, y); await rest(); assert.equal(at(), was, 'a drag is no tap');
+  // The room is twice as large now, and that square is where it was, so the next one is twice as far away.
+  const [p, q] = B.spot(3, h.y), tap = () => { finger('pointerdown', x + (p - x) * 2, y + (q - y) * 2); finger('pointerup', x + (p - x) * 2, y + (q - y) * 2); }; tap(); await rest(); tap(); await rest(); assert.equal(h.x, 3);
+  await begin();
+});
+test('a finger does something when it is lifted, and not when the browser takes it away', async () => {
+  await begin(); await pick('brannoc'); const b = ui.hot.findLast(q => q.tipKey?.end), turn = B.sel.kind;
+  finger('pointerdown', b.x + 5, b.y + 5); await rest(); assert.equal(B.sel.kind, turn); finger('pointercancel', b.x + 5, b.y + 5); await rest(); assert.equal(B.sel.kind, turn);
+  finger('pointerdown', b.x + 5, b.y - 2 + b.h + 4); finger('pointerup', b.x + 5, b.y + b.h + 2); await rest(); assert.notEqual(B.sel.kind, turn, 'a near miss counts');
 });

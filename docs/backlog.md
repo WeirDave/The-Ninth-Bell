@@ -6,7 +6,7 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 
 ## The game
 
-- **P2 — A layout for phones.** The game fits a phone held sideways, but the buttons are small and nothing zooms. It has not been tried on a real phone.
+- **P3 — The game on a real phone.** The layout for phones has only been tried in a browser that imitates one. Still to be seen: full screen and turning sideways on Android, and the edges of the picture on an iPhone.
 - **P3 — Something that lasts between games.** At present only the number of games begun and finished is kept.
 - **P3 — Companions with stories of their own.** People for hire have a line about themselves and short remarks on the way, but no quests.
 

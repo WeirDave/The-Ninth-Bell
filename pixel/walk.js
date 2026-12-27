@@ -282,7 +282,7 @@ export function enterWalk(level, pos, o = {}) {
   for (const s of D.spots) { const q = Math.hypot(s.x - me.x, s.y - me.y); touching[s.t.id] = s.wire ? reached(s, q) : q < 1; } walkStop(); level.seen ||= {}; look();
 }
 /** Lets go of every key, as when another screen covers this one. */
-export function walkStop() { aim = null; held = {}; wantUse = false; path = null; drag = null; pad = null; Object.assign(me, { vx: 0, vy: 0, va: 0 }); }
+export function walkStop() { aim = null; held = {}; wantUse = false; path = null; drag = null; pads.clear(); Object.assign(me, { vx: 0, vy: 0, va: 0 }); }
 /** The room that the party stands in, or undefined in the halls. */
 export const roomNow = () => D?.level.rooms[inRoom];
 /** Whether the party is looking into a chest. */
@@ -406,7 +406,7 @@ function ahead() {
  *  room with enemies and without which such a door opens like any other, step(), door(door), drip(), toll(near, side), and search(things), which is
  *  asked once on every new square with something hidden ahead, and returns whether it was found. */
 export function updateWalk(dt, hooks = {}) {
-  if (!D) return; const s = Math.min(dt, 60) / 1000, was = clock; clock += s * 1000; const H = held, P = pad ? { [pad]: 1 } : {};
+  if (!D) return; const s = Math.min(dt, 60) / 1000, was = clock; clock += s * 1000; const H = held, P = Object.fromEntries([...pads.values()].map(k => [k, 1]));
   let f = (H.f || P.f ? 1 : 0) - (H.b || P.b ? 1 : 0), r = (H.r ? 1 : 0) - (H.l ? 1 : 0), t = (H.tr || P.tr ? 1 : 0) - (H.tl || P.tl ? 1 : 0),
     pace = H.run ? 4.5 : 2.7;
   lids(hooks);
@@ -508,29 +508,33 @@ export function walkKey(e, down = true) {
   if (k === 'use') { if (down && !e.repeat) wantUse = true; } else if (k === 'jump') { if (down && !e.repeat) jump(); } else if (k === 'map') { if (down && !e.repeat) showMap = !showMap; } else held[k] = down;
   return true;
 }
-let drag = null, pad = null, aim = null;
-const PADS = { f: [35, 148], b: [35, 200], tl: [7, 174], tr: [63, 174], jump: [W - 40, 174] }, PAD = 25,
+let drag = null, aim = null;
+/** The button that each finger holds, by the number of the finger, so that one thumb can walk while the other turns, looks round or jumps. */
+const pads = new Map();
+/** How far a pointer may slip and still mean a place to walk to. */
+const SLIPS = touch ? 8 : 4;
+const PADS = { f: [44, 145], b: [44, 186], tl: [4, 165], tr: [84, 165], jump: [W - 44, 166] }, PAD = 37,
   inside = (x, y, b) => x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3];
 const padAt = (x, y) => Object.keys(PADS).find(k => inside(x, y, [...PADS[k], PAD, PAD])), MINI = [W - 66, 5, 61, 61], PROMPT = [W / 2 - 80, 196, 160, 22];
 /** What the button over the row of the party says about a thing. */
 export const promptOf = t => t.k === 'up' && D.level.depth === 1 ? 'Go up to the town' : t.lit ? 'Go home by the lantern' : t.k === 'lantern' && kindles ? 'Light the lantern'
   : t.k === 'note' ? 'Read: ' + (NOTES[t.note]?.n || 'A Paper') : WORDS[t.k] || 'Look closer';
-/** `type` is down, move or up, and x and y are points of the picture. Dragging looks round, a tap walks there or uses what is tapped. */
-export function walkPointer(type, x, y) {
+/** `type` is down, move or up, and x and y are points of the picture. Dragging looks round, a tap walks there or uses what is tapped. `id` tells fingers apart. */
+export function walkPointer(type, x, y, id = 0) {
   if (!D) return false; type = type.replace('pointer', '');
   if (type === 'down') {
     if (y >= VH) return false;
     // The map closes as soon as it is pressed: a slow click or one that slips would otherwise turn the party behind it.
-    if (showMap) { showMap = false; drag = pad = null; return true; }
-    pad = touch ? padAt(x, y) || null : null; if (pad === 'jump') jump(); if (!pad) drag = { x, y, px: x, py: y, far: 0, t: clock }; return true;
+    if (showMap) { showMap = false; drag = null; pads.clear(); return true; }
+    const pad = touch && padAt(x, y); if (pad) { pads.set(id, pad); if (pad === 'jump') jump(); } else if (!drag) drag = { id, x, y, px: x, py: y, far: 0, t: clock }; return true;
   }
   if (type === 'move') {
-    if (pad) { pad = padAt(x, y) || pad; return true; } if (!drag) return false; drag.far = Math.max(drag.far, Math.hypot(x - drag.x, y - drag.y));
-    if (drag.far > 4) { path = null; me.a = ((me.a + (x - drag.px) * .0065) % TAU + TAU) % TAU; me.tilt = clamp(me.tilt - (y - drag.py) * .5, -46, 46); }
+    if (pads.has(id)) { pads.set(id, padAt(x, y) || pads.get(id)); return true; } if (drag?.id !== id) return false; drag.far = Math.max(drag.far, Math.hypot(x - drag.x, y - drag.y));
+    if (drag.far > SLIPS) { path = null; me.a = ((me.a + (x - drag.px) * .0065) % TAU + TAU) % TAU; me.tilt = clamp(me.tilt - (y - drag.py) * .5, -46, 46); }
     drag.px = x; drag.py = y; return true;
   }
-  if (pad) { pad = null; return true; } if (!drag) return false; const d = drag; drag = null;
-  if (type !== 'up' || d.far > 4 || clock - d.t > 700) return true;
+  if (pads.delete(id)) return true; if (drag?.id !== id) return false; const d = drag; drag = null;
+  if (type !== 'up' || d.far > SLIPS || clock - d.t > 700) return true;
   if (inside(x, y, MINI)) { showMap = true; return true; } if (near && inside(x, y, PROMPT)) { wantUse = true; return true; }
   const p = pointAt(x, y), S = D.spots.find(q => (q.t.k !== 'secret' || (q.t.found && !q.t.used)) && (Math.hypot(q.x - p[0], q.y - p[1]) < .6 || (q.wire && q.t.found && !q.t.used && q.i === cellOf(D, ...p)))); if (S && S === near) { wantUse = true; return true; }
   const wire = S?.wire && S.t.found && !S.t.used, L = S && (S.t.room || (!S.dx && !S.dy && S.t.k === 'chest')) ? beside(S) : route(D, me.x, me.y, ...(S ? (S.t.out || [S.t.x, S.t.y]).map(v => v + .5) : p));
@@ -1491,12 +1495,12 @@ export function drawWalk() {
     panel(Math.round(W / 2 - w / 2), PROMPT[1], w, 21, on ? GOLD : '#a88654', on ? '#7a3040' : '#1a1524'); mid(W / 2, PROMPT[1] + 7, b, CR);
   }
   if (touch) for (const k in PADS) {
-    const [x, y] = PADS[k], on = pad === k; g.globalAlpha = on ? .95 : .6; panel(x, y, PAD, PAD, on ? GOLD : '#a88654', '#1a1524'); g.fillStyle = CR;
-    const c = x + 12, d = y + 12;
-    for (let i = 0; i < 6; i++) {
-      g.globalAlpha = 1; if (k === 'f') g.fillRect(c - i, d - 3 + i, i * 2 + 1, 1); if (k === 'b') g.fillRect(c - i, d + 3 - i, i * 2 + 1, 1);
-      if (k === 'tl') g.fillRect(c - 3 + i, d - i, 1, i * 2 + 1); if (k === 'tr') g.fillRect(c + 3 - i, d - i, 1, i * 2 + 1);
-      if (k === 'jump') { g.fillRect(c - i, d - 5 + i, i * 2 + 1, 1); if (i > 2) g.fillRect(c - 5, d + i, 11, 1); }
+    const [x, y] = PADS[k], on = [...pads.values()].includes(k); g.globalAlpha = on ? .95 : .6; panel(x, y, PAD, PAD, on ? GOLD : '#a88654', '#1a1524'); g.fillStyle = CR;
+    const c = x + 18, d = y + 18;
+    for (let i = 0; i < 9; i++) {
+      g.globalAlpha = 1; if (k === 'f') g.fillRect(c - i, d - 4 + i, i * 2 + 1, 1); if (k === 'b') g.fillRect(c - i, d + 4 - i, i * 2 + 1, 1);
+      if (k === 'tl') g.fillRect(c - 4 + i, d - i, 1, i * 2 + 1); if (k === 'tr') g.fillRect(c + 4 - i, d - i, 1, i * 2 + 1);
+      if (k === 'jump') { g.fillRect(c - i, d - 8 + i, i * 2 + 1, 1); if (i > 4) g.fillRect(c - 8, d - 1 + i, 17, 1); }
     }
   }
 }
