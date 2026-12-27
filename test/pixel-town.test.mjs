@@ -458,6 +458,18 @@ test('"Quit" on the title closes the game at one click, and names another way if
   assert.deepEqual(over, []);
 });
 
+test('the copy played on the web has "3D version" on the title in place of "Quit"', async () => {
+  const { drawTitle, settings } = await import('../pixel/screens.js'); settings(false); const was = document.documentElement;
+  try {
+    document.documentElement = { dataset: { beside: '3d/' } };
+    for (const S of [null, game('mage', 100)]) {
+      const to = [], G = { S, R: null, resume() {}, create() {}, erase() {}, quit: () => assert.fail('nothing quits'), leave: p => to.push(p) }; ui.now += 10000; ui.hot = []; words.length = 0; drawTitle(G);
+      assert.equal(ui.hot.filter(b => b.w === 60).length, 0); const b = ui.hot.filter(q => q.w === 74); assert.equal(b.length, 1); assert.ok(tw('3D version') < 74); b[0].fn(); assert.deepEqual(to, ['3d/']);
+    }
+  } finally { document.documentElement = was; }
+  assert.deepEqual(over, []);
+});
+
 test('a saved game can be deleted from the title, after asking once more', async () => {
   const { drawTitle, settings } = await import('../pixel/screens.js'), S = game('mage', 100), gone = [];
   const G = { S, R: null, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } }, row = () => ui.hot.filter(b => b.w === 300)[10];

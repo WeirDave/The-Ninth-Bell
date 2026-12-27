@@ -5,6 +5,9 @@ node_modules/
 .claude/*
 !.claude/launch.json
 
+# The web page, written by npm run site
+/site/
+
 # Logs and temporary files
 *.log
 *.tmp

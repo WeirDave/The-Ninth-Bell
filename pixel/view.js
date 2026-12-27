@@ -157,6 +157,8 @@ const game = {
   forget() { if (old) R = null; else S = null; F = null; title = true; store(); },
   /** Closes the window. Everything is saved by the time the title is shown. */
   quit() { store(); window.close(); },
+  /** Opens another page in place of this one: on the web, the 3D version. */
+  leave(to) { store(); location.href = to; },
   /** Deletes the saved game, or with `run` the older run, from the title. */
   erase(run = false) { if (run) R = null; else S = null; F = null; old = false; outfit(); store(); },
   fight() { const G = old ? Run : Saga, q = now_(); q.stage = 'fight'; open(G.battle(q), ''); aim(); if (F.events.length) play(); else keepFight(); },
