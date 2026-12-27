@@ -84,7 +84,7 @@ export const Camp = {
   /** How deep the party has ever been. */
   deepest() { return Math.max(0, ...Object.keys(this.levels).map(l => LEVELS[l].depth)); },
   /** The next thing that a companion would like to talk about, if there is one. Nobody opens up twice in one night. */
-  chapter(id) { const B = this.flags.told?.[id] || 0, c = STORIES[id]?.[B]; return this.inParty(id) && this.party.some(p => p.cid === id && p.up) && c && this.deepest() >= c.at && !this.camping?.told?.has(id) ? { i: B, c } : null; },
+  chapter(id) { const B = this.flags.told?.[id] || 0, c = STORIES[id]?.[B]; if (id === 'brannoc' && B === 2 && this.flag('ended')) return null; return this.inParty(id) && this.party.some(p => p.cid === id && p.up) && c && this.deepest() >= c.at && !this.camping?.told?.has(id) ? { i: B, c } : null; },
   heard(id, i) { this.flags.told = { ...this.flags.told, [id]: i + 1 }; this.camping?.told?.add(id); },
   bondSet(id, v) { this.flags.bond = { ...this.flags.bond, [id]: [...(this.flags.bond?.[id] || []), v] }; },
   bond(id, v) { return !!this.flags.bond?.[id]?.includes(v); },
