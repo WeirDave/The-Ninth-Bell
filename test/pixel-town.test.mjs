@@ -443,10 +443,22 @@ test('no words lie over others on the title and in its settings, whatever is sav
     words.forEach(([x, y, w], i) => words.slice(i + 1).forEach(([a, b, v]) => assert.ok(Math.abs(y - b) >= 9 || x + w <= a + 1 || a + v <= x + 1, `${what}: words overlap at ${x},${y} and ${a},${b}`)));
   };
   settings(false); check('at first'); assert.equal(ui.hot.filter(b => b.w === 300).length, 0, 'the title itself has no settings on it');
-  ui.hot.find(b => b.w === 78).fn(); check('Settings'); for (let n = 0; n < 10; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 300); assert.equal(rows.length, 10); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
+  ui.hot.find(b => b.w === 78).fn(); check('Settings'); for (let n = 0; n < 11; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 300); assert.equal(rows.length, 11); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
   ui.hot.find(b => b.w === 130).fn(); check('Delete saved game'); settings(false); check('back in the settings');
   ui.hot.find(b => b.w === 110).fn(); check('Done'); assert.equal(ui.hot.filter(b => b.w === 300).length, 0, '"Done" leads back to the title');
   ui.now += 5000; ui.hot.filter(b => b.w === 108)[1].fn(); check('New game'); assert.ok(words.some(q => q[2] === tw('The saved game is lost') + 1 || q[2] === tw('The saved game is lost')), 'the warning is shown'); ui.now += 5000;
+});
+
+test('"Earlier games" is on the title once a game has ended, and its pages fit whatever is in the book', async () => {
+  const { drawTitle, settings } = await import('../pixel/screens.js'), { ENDINGS } = await import('../pixel/story.js'), { FELL } = await import('../pixel/past.js'); over.length = 0; settings(false);
+  const { party } = pairGame(), ends = [...Object.keys(ENDINGS), FELL], book = Array.from({ length: 10 }, (_, i) => ({ id: i, end: ends[i % 5], d: 6, fights: 120, foes: 400, fell: 20, tales: ['kit:a'], keep: i % 5 < 4 && i % 2 ? 'gauntlets' : null, left: null, found: i > 5, party: party.slice(0, 1 + i % 4) }));
+  const G = { S: null, book: [], resume() {}, create() {}, erase() {} }, draw = (x, y) => { words.length = 0; frame(G, () => drawTitle(G), x, y); }, opener = () => ui.hot.find(b => b.w === 84);
+  for (const S of [null, game('mage', 100)]) {
+    G.S = S; G.book = []; draw(); assert.equal(opener(), undefined); G.book = book; draw(); const L = ui.hot; for (const [i, b] of L.entries()) { assert.ok(b.x >= 0 && b.x + b.w <= 480); if (i) assert.ok(b.x >= L[i - 1].x + L[i - 1].w); }
+    opener().fn(); assert.ok(settings.open()); draw(); assertApart(); const seen = [ui.hot.length]; for (let n = 0; n < 2; n++) { ui.hot.find(b => b.x === 398).fn(); draw(); assertApart(); seen.push(ui.hot.length); } assert.deepEqual(seen, [2, 3, 2], 'three pages, without a way past either end');
+    assert.equal(settings(false), true, 'Esc closes it'); assert.ok(!settings.open());
+  }
+  assert.deepEqual(over, []);
 });
 
 test('"Quit" on the title closes the game at one click, and names another way if the browser refuses', async () => {
@@ -476,13 +488,13 @@ test('a saved game is deleted with a button of its own, after a question that ca
   const G = { S, R: { stage: 'map' }, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } };
   const draw = () => { ui.now += 100; ui.hot = []; words.length = 0; drawTitle(G); }, at = (w, y) => ui.hot.filter(b => b.w === w && (!y || b.y === y)), rows = () => at(300).length;
   const says = s => words.some(q => q[2] === tw(s) || q[2] === tw(s) + 1);
-  settings(true); draw(); assert.equal(rows(), 10, 'every row is an option'); assert.equal(at(130).length, 1);
+  settings(true); draw(); assert.equal(rows(), 11, 'every row is an option'); assert.equal(at(130).length, 1);
   const opener = at(130)[0], older = at(60)[1];
   for (const b of [opener, older]) {
     b.fn(); draw(); assert.equal(rows(), 0, 'the question stands alone'); assert.equal(ui.hot.length, 2);
     for (const q of ui.hot) assert.ok(q.y >= b.y + b.h || q.y + q.h <= b.y || q.x >= b.x + b.w || q.x + q.w <= b.x, 'a double click answers nothing');
-    ui.hot[1].fn(); draw(); assert.equal(rows(), 10, '"No, keep it" leads back to the settings');
-    b.fn(); assert.equal(settings(false), true); assert.ok(settings.open(), 'Esc leaves only the question'); draw(); assert.equal(rows(), 10);
+    ui.hot[1].fn(); draw(); assert.equal(rows(), 11, '"No, keep it" leads back to the settings');
+    b.fn(); assert.equal(settings(false), true); assert.ok(settings.open(), 'Esc leaves only the question'); draw(); assert.equal(rows(), 11);
   }
   assert.deepEqual(gone, [], 'nothing has been deleted so far');
   opener.fn(); draw(); assert.ok(says('The party is in Vessen.')); ui.hot[0].fn(); assert.deepEqual(gone, [false]); draw(); assert.ok(says('The saved game is deleted.')); assert.equal(at(130).length, 0, 'nothing is left to delete');
@@ -597,7 +609,7 @@ test('people of two classes fit everywhere in town, on their page, before a figh
     openPlace('inn'); draw(() => drawTown(G)); for (const m of S.recruits) { ui.hot.findLast(b => b.tipKey?.hire === m.id).fn(); draw(() => drawTown(G)); }
     ui.hot.findLast(b => b.w === 118 && b.h === 17).fn(); draw(() => drawTown(G)); assert.equal(ui.hot.filter(b => b.tipKey?.row).length, 8 + n); openPlace();
     Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; saga(); S.stage = 'spells'; saga(); for (const m of S.party) if (partsOf(m.cls).includes('mage')) { m.spells = []; saga(); const c = ui.hot.filter(b => b.tipKey?.spell); for (const b of c) b.fn(); assert.equal(m.spells.length, 2); }
-    S.offers = S.party.slice(0, 2).flatMap(m => ['w', 'a'].map(s => ({ who: m.id, k: 'plus', s }))).slice(0, 3); S.stage = 'done'; S.flags.end_home = 1; let shut = 0; G.forget = () => { shut = 1; }; while (!shut) { saga(); ui.hot.find(q => q.w === 110 && q.y === 222).fn(); }
+    S.offers = S.party.slice(0, 2).flatMap(m => ['w', 'a'].map(s => ({ who: m.id, k: 'plus', s }))).slice(0, 3); S.stage = 'done'; S.flags.end_home = 1; let shut = 0; G.forget = () => { shut = 1; }; G.record = () => ({ keep: 'chain' }); S.party[0].finds = ['chain', 'helm', 'greaves', 'gauntlets', 'slippers', 'pilgrim', 'lowgate', 'warding', 'steady', 'bellhammer']; while (!shut) { saga(); ui.hot.find(q => q.w === 110 && q.y === 222).fn(); }
   }
   assert.deepEqual(over, []);
 });

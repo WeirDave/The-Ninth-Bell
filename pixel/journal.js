@@ -1,6 +1,6 @@
 // The journal: an open book with the quests that the party has taken on, what it has done, and every note that it has read.
 // Nothing of it is saved. All of it follows from what the saved game holds anyway, so a game from any version has one.
-import { AREAS, EVENTS, GOALS, LEVELS, NOTES, check } from './story.js';
+import { AREAS, EVENTS, GOALS, LEVELS, NOTES, check, talkOf } from './story.js';
 import { talesOf } from './tales.js';
 import { g, W, H, CR, DIM, GOLD, big, button, dot, fine, glyph, inBox, panel, rect, right, text, touch, tw, ui, wrap, wideButton } from './draw.js';
 import { finer } from './shade.js';
@@ -83,7 +83,7 @@ export function questsOf(S) {
 }
 /** What was looked at in the halls and left, and is not part of a quest: [name, level]. */
 const OWN = ['isaude', 'tobin', 'coffin', 'clappers', 'beds', 'soldiers'];
-export const leftOf = S => Object.keys(EVENTS).filter(id => left(S, id) && !OWN.includes(id)).map(id => [EVENTS[id].n, thing(S, id).d]).sort((a, b) => a[1] - b[1]);
+export const leftOf = S => [...Object.keys(EVENTS), 'past:place'].filter(id => left(S, id) && !OWN.includes(id)).map(id => [talkOf(id).n, thing(S, id).d]).sort((a, b) => a[1] - b[1]);
 
 const readNote = (S, id) => things(S).some(t => t.k === 'note' && t.note === id && t.used);
 /** The notes that have been read, from the first level to the last: { id, n, t, d }. */
@@ -96,7 +96,7 @@ const MET = {
   isaude: 'Let Sister Isaude out of her cell.', clappers: 'Sent the eight bell tongues up to the chapel.', odo: 'Met Brother Odo, who folds shrouds.', guard: 'Stood before the captain of the old guard.',
   tomb: 'Answered the riddle of the first abbot.', soldiers: 'Found the camp of the soldiers.', skull: 'Disturbed Brother Leofric at his counting.', moulds: 'Read a name in the clay of nine broken moulds.',
   tobin: 'Got Tobin Orr away from the bellows.', paymaster: 'Met a clerk with forty names in his book.', slag: 'Came to a stream of molten iron.', scales: 'Stood at a pair of scales as tall as a door.',
-  prints: 'Found small wet footprints on a hot floor.', cat: 'Met the abbey cat.', dice: 'Joined two dead men at their dice.', search: 'Met seven of the dead with dark lanterns.',
+  prints: 'Found small wet footprints on a hot floor.', cat: 'Met the abbey cat.', dice: 'Joined two dead men at their dice.', 'past:place': 'Took over the pack of somebody who had come this far before us.', search: 'Met seven of the dead with dark lanterns.',
 };
 const IN_TOWN = [['odile', 'Promised Odile Marrick to silence the ninth bell.'], ['kind', 'Told her to keep half of the money for seed.'], ['ringback', 'Brought Edda Harrow the ring of her husband.'], ['jemtold', 'Heard from Joss Tully that Jem Wick is well.'],
   ['toldsoldiers', 'Told Odile what became of the soldiers.'], ['lanterns', 'Learned how the old lanterns are lit.'], ['paid1', 'Told Odile about the end of Prior Aldous.'], ['isaudetold', 'Told Brother Anselm how long Sister Isaude held out.'],
@@ -106,7 +106,7 @@ const BOSSES = { 2: ['prior', 'Prior Aldous fell, and we have the key to the Oss
 const many = (n, one, more) => n > 1 ? more.replace('#', n) : one;
 /** What the party has done, place by place: { n, L: [sentence] }. */
 export function deedsOf(S) {
-  const T = S.tally || {}, out = [{ n: 'Vessen', L: [`${S.party[0].name} came through the snow with the fifth letter.`, ...IN_TOWN.filter(([k]) => flag(S, k)).map(q => q[1])] }];
+  const T = S.tally || {}, out = [{ n: 'Vessen', L: [`${S.party[0].name} came through the snow with the fifth letter.`, ...IN_TOWN.filter(([k]) => flag(S, k)).map(q => q[1]), ...(S.past?.gift?.had ? [`Opened a parcel at the inn. It was from ${S.past.gift.by}.`] : [])] }];
   for (const d of Object.keys(S.levels || {}).map(Number).sort((a, b) => a - b)) {
     const X = S.levels[d]; if (!X || !LEVELS[d]) continue; const O = (X.things || []).filter(t => t.used), n = (X.rooms || []).filter(r => r.cleared && r.pack?.length).length, c = O.filter(t => t.k === 'chest').length, b = BOSSES[d];
     const L = [...O.filter(t => t.k === 'event' && MET[t.event]).map(t => MET[t.event]), (X.things || []).some(t => t.k === 'lantern' && t.lit) && 'Lit the old lantern.', n && many(n, 'Cleared one room.', 'Cleared # rooms.'), c && many(c, 'Opened one chest.', 'Opened # chests.'), b && flag(S, b[0]) && b[1]].filter(Boolean);

@@ -7,7 +7,6 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 ## The game
 
 - **P3 — The game on a real phone.** The layout for phones has only been tried in a browser that imitates one. Still to be seen: full screen and turning sideways on Android, and the edges of the picture on an iPhone.
-- **P3 — Something that lasts between games.** At present only the number of games begun and finished is kept.
 
 ## Both versions
 

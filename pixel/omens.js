@@ -33,6 +33,8 @@ export const OMENS = {
   dice: { who: ['skel', 'skel'], wide: .62, size: .02, art: ['....ww....', '.wwwxw.www', '.wxwww.wxw', '.www...www'] },
   search: { table: false, who: ['skel', 'skel', 'skel'], wide: .28, goes: 1 },
   // What the stories of the people for hire lead to: see tales.js. The same pictures stand beside the words, so each has to be plain at twice this size.
+  // The pack of a party from an earlier game: see past.js.
+  'past:place': { table: false, size: .036, goes: 1, art: ['....LLLLLLL....', '...LqqqqqqqL...', '...QqqqqqqqQ...', '....LLLLLLL....', '..LllllllllllL.', '.LlllllllllllL.', '.LlhhhhhhhhhlL.', '.LlhhhyyyhhhlL.', '.LlhhhyyyhhhlL.', '.LlllllxllllllL', 'LLllllllllllllL', 'LhLlllllllllLhL', 'LhLlllllllllLhL', '.LLLLLLLLLLLLL.'], pal: { q: '6a7898', Q: '465272' } },
   'reed:place': { table: false, size: .044, goes: 1, pal: { u: 'a4b48c', U: '74845e', c: '4a5a8a', C: '323e66' }, art: ['...........m.', '..nnnn.....m.', '.nmmmmn...mmm', '.nMMMMM....l.', '..uxux.....l.', '..uuuu.....l.', '...uU......l.', '.ccccccc...l.', 'cccccccccuul.', 'cCccYcccCuul.', 'cC.cccc....l.', 'uu.LLyL....l.', 'uu.cccc....l.', '...cCcC....l.', '...cC.cC...l.', '...uU.uU...l.', '...hh..hh..l.', '..hhh..hhh.l.'] },
   'wil:place': { table: false, size: .036, pal: { q: '5a6ea8', Q: '3e4e80', t: 'd8b868', T: 'a8883c', k: '2a2228', K: '4a3a3a' }, art: ['....................', '.....qqq............', '...qqqqqqq...qq.....', '..qqqqqqqqqqqqqqq...', '..qQqqqqqqQqqqqqqqkk', '.qqqQqqqqqqQqqqqqqKk', '.qqqqqQqqqqqqqQqqkkk', 'qqqqqqqqQQqqqqqqkkkk', 'tttttttttttttttttttt', 'TttTtttTttTtttTttTtt', 'tTttTttTtttTttTtttTt', '.T..t..T...t..T..t..'] },
   'fenn:place': { table: false, who: ['chorister'], goes: 1 },

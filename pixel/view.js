@@ -3,6 +3,8 @@ import { drawThrow, drawFirst, drawNerve, READ, FIRST } from './die.js';
 import { Fight, needOf, ABIL, about, basicOf, aboutBarrel, nameOf, rangeOf, shotsOf, GW, GH } from './rules.js';
 import * as Run from './run.js';
 import * as Saga from './saga.js';
+import * as Past from './past.js';
+import { shelf, turn as turnShelf } from './shelf.js';
 import { newCreate } from './create.js';
 import { newOpening } from './opening.js';
 import { drawSaga, sagaKey } from './campaign.js';
@@ -131,10 +133,14 @@ async function play() {
 }
 const order = f => { if (busy || F.over) return; if (f() !== false) play(); else SFX.no(); };
 // ---------- the run, and keeping it
-const KEYS = { run: 'ninthbell.pixel.run', saga: 'ninthbell.pixel.saga' };
+const KEYS = { run: 'ninthbell.pixel.run', saga: 'ninthbell.pixel.saga', book: 'ninthbell.pixel.book' };
 export function store() {
   try { for (const [k, q] of [['run', R], ['saga', S]]) if (q) localStorage.setItem(KEYS[k], JSON.stringify(q)); else localStorage.removeItem(KEYS[k]); } catch { /* private window, or full */ }
 }
+/** Every game that came to an end: see past.js. It is read again before each change, because the game may be open in a second window as well. */
+let book = [];
+const readBook = () => { try { book = Past.load(localStorage.getItem(KEYS.book)); } catch { /* a private window has none */ } return book; };
+function inBook(f) { const out = f(readBook()); try { localStorage.setItem(KEYS.book, Past.save(book)); } catch { /* private window, or full */ } return out; }
 /** Everybody's looks follow from what they carry. */
 function outfit() {
   if (old || !S) { worn.gear = R?.gear || []; worn.plus = R?.plus || {}; }
@@ -142,15 +148,19 @@ function outfit() {
 }
 function open(f, words) { F = f; mover = undefined; V = {}; room = null; parts = []; floats = []; auras = []; falls = []; shots = []; thrown = []; opened = null; snap = null; sync(F.events[0]?.snap || F.snap()); for (const v of Object.values(V)) { const t = v.u.side === 'hero' ? F.bell : F.heroes[0]; face(v, t.x, t.y); } turnOf = F.round; sel = waiting()[0] || F.up[0]; ab = null; hover = null; busy = false; banner = { s: words, c: '#ffe9a0', t: now, ms: 1900 }; }
 const AIM = { seal: 'Break the seal, and leave nobody standing', slay: 'Nobody may be left standing', prior: 'must fall' };
-const act = f => { const ok = f(now_()); if (ok === false) { SFX.no(); return false; } if (!old && S?.stage === 'town') dealt = now; outfit(); store(); return true; };
+const act = f => { const ok = f(now_()); if (ok === false) { SFX.no(); return false; } if (!old && S?.stage === 'town') dealt = now; outfit(); store(); if (S?.past?.grave?.had && Past.cross(readBook(), S)) inBook(L => Past.cross(L, S)); return true; };
 /** When something was last bought, sold or hired. The button for it may have turned into the one that undoes it, so a second click straight after the first does not count. */
 let dealt = -1e9, hush = -1e9;
 /** Everything the other screens can ask for. */
 const game = {
-  get R() { return R; }, get S() { return S; }, get old() { return old; }, get title() { return title; }, get making() { return making; }, act,
+  get R() { return R; }, get S() { return S; }, get old() { return old; }, get title() { return title; }, get making() { return making; }, get book() { return book; }, act,
+  /** Writes the game down when it is over, and returns what is written there. */
+  record: end => inBook(L => Past.write(L, S, end)),
+  /** Changes what the hero leaves behind. */
+  leaveBehind: k => inBook(L => { const e = L.find(q => q.id === S.seed); if (e) e.keep = k; }),
   /** From the title to the story, the making of a character, and from there into the game. */
   create() { newOpening(); newCreate(); making = true; title = false; old = false; tree(false); },
-  start(hero, grim) { title = false; S = Saga.newGame((Math.random() * 1e9) | 0, hero, grim); opt.runs++; keepOpt(); making = false; old = false; outfit(); store(); },
+  start(hero, grim) { title = false; S = Saga.newGame((Math.random() * 1e9) | 0, hero, grim, opt.past ? Past.bequest(readBook()) : null); opt.runs++; keepOpt(); making = false; old = false; outfit(); store(); },
   resume(run = false) {
     old = run; title = false; making = false; outfit(); const q = now_(); if (q.stage === 'fight') { open(Fight.from(q.fight), 'Your turn'); if (F.over) settle(); } else if (q.stage === 'walk') this.halls();
   },
@@ -176,6 +186,7 @@ const game = {
   hpOf: m => S?.stage === 'fight' && F?.heroes.find(h => h.kind === m.id)?.hp || (S?.stage === 'fight' && F ? 0 : m.hp),
 };
 const bossName = () => F.units.find(u => u.boss)?.name || 'The master of this place';
+readBook();
 try { R = Run.load(localStorage.getItem(KEYS.run)); S = Saga.load(localStorage.getItem(KEYS.saga)); outfit(); } catch (e) { console.error(e); /* a private window has no saves */ }
 
 // ---------- what is under the pointer
@@ -402,7 +413,7 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keyup', e => { if (!old && !title && !making && S?.stage === 'walk') walkKey(e, false); });
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return; wake(); ui.typed = true; /* The box about a person closes until the pointer moves again. */ const k = e.key.toLowerCase(); if (journal.open && k !== 'm') { if (journalKey(e)) e.preventDefault(); return; } if (sheet.id && k !== 'm') { if (sheetKey(game, k)) e.preventDefault(); return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); return; } if (opened && inFight() && (uses(e) || k === ' ')) { e.preventDefault(); if (!e.repeat) goOn(); return; } if (k === 'm') { sound.mute = opt.mute = !opt.mute; keepOpt(); hush = now; } if (k === 'j' && !e.repeat && !inFight()) { game.journal(); return; } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { const live = S && S.stage !== 'done'; if (k === 'escape') { if (!settings(false) && live) game.resume(); } else if (k === 'enter' && !e.repeat && !settings.open()) { SFX.bell(); if (live) game.resume(); else game.create(); } return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab) ab = null; else game.menu(); } if (busy) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return; wake(); ui.typed = true; /* The box about a person closes until the pointer moves again. */ const k = e.key.toLowerCase(); if (journal.open && k !== 'm') { if (journalKey(e)) e.preventDefault(); return; } if (sheet.id && k !== 'm') { if (sheetKey(game, k)) e.preventDefault(); return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); return; } if (opened && inFight() && (uses(e) || k === ' ')) { e.preventDefault(); if (!e.repeat) goOn(); return; } if (k === 'm') { sound.mute = opt.mute = !opt.mute; keepOpt(); hush = now; } if (k === 'j' && !e.repeat && !inFight()) { game.journal(); return; } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { const live = S && S.stage !== 'done', leaf = { arrowleft: -1, arrowright: 1 }[k]; if (shelf() && leaf) { turnShelf(book, leaf); return; } if (k === 'escape') { if (!settings(false) && live) game.resume(); } else if (k === 'enter' && !e.repeat && !settings.open()) { SFX.bell(); if (live) game.resume(); else game.create(); } return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab) ab = null; else game.menu(); } if (busy) return;
   if (k === 'tab' || k === 'arrowright' || k === 'arrowdown') { e.preventDefault(); turnTo(1); } if (k === 'arrowleft' || k === 'arrowup') { e.preventDefault(); turnTo(-1); } const at = sel ? sel.bar.findIndex((_, i) => keyAt(sel, i) === k) : -1; if (at >= 0) { finger = false; choose(sel.bar[at]); } if (k === MOVE_AT.key) walkMode();
 });
 /** Every dot of the picture covers a whole number of dots of the screen where that nearly fills the window. Anywhere else dots of uneven size would show, so the picture is made larger smoothly. */

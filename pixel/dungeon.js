@@ -813,7 +813,7 @@ export function addLantern(level) {
 }
 
 /**
- * Puts the place that somebody's own story leads to into a level, unless it is there. With `room` it is behind the guards of an ordinary room, which gets that name, or
+ * Puts the place that somebody's own story leads to, or with 'past' the pack of a party from an earlier game, into a level, unless it is there. With `room` it is behind the guards of an ordinary room, which gets that name, or
  * else in the halls that can be reached without a fight, at best at the end of one. `pos` is where the party stands, because it would be odd to find it right there.
  */
 export function addTale(level, id, room, pos) {

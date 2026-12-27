@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FONT } from '../pixel/art.js';
 import * as St from '../pixel/story.js';
-import { TALES } from '../pixel/tales.js';
+import { PAST } from '../pixel/past.js'; import { TALES } from '../pixel/tales.js';
 import * as Market from '../pixel/market.js';
 import * as Saga from '../pixel/saga.js';
 import { makeMember, rollFor, ABILITIES, ABILITY_NAME } from '../pixel/party.js';
@@ -17,11 +17,12 @@ const dice = seed => { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664
 const wide = {}, glyph = c => { const L = (FONT[c.charCodeAt(0) - 32].match(/../g) || []).map(q => parseInt(q, 16)); while (L.length && !L[0]) L.shift(); while (L.length && !L.at(-1)) L.pop(); return L.length || 2; };
 const tw = s => [...s].reduce((n, c) => n + (wide[c] ??= glyph(c)) + 1, -1);
 const wrap = (s, w) => { const L = []; let l = ''; for (const q of s.split(' ')) if (l && tw(l + ' ' + q) > w) { L.push(l); l = q; } else l = l ? l + ' ' + q : q; return [...L, l]; };
-const long = s => s.replaceAll('{who}', 'Bartholomew').replaceAll('{hero}', 'Bartholomew').replaceAll('{own}', 'Bartholomew');
+const long = s => s.replaceAll('{who}', 'Bartholomew').replaceAll('{hero}', 'Bartholomew').replaceAll('{own}', 'Bartholomew').replaceAll('{past}', 'Bartholomew').replaceAll('{others}', ' Below it are the names of Bartholomew, Bartholomew and Bartholomew.').replaceAll('{thing}', 'Coat of Nine Pockets +2');
 
 const talks = { ...TALK, ...EVENTS };
 for (const id in BOSS) for (const k of ['before', 'after']) talks[`${id}:${k}`] = BOSS[id][k];
 for (const id in TALES) for (const k of ['tell', 'place', 'last']) talks[`${id}:${k}`] = TALES[id][k];
+for (const k in PAST) talks['past:' + k] = PAST[k];
 const nodes = Object.entries(talks).flatMap(([id, T]) => Object.entries(T.nodes).map(([k, N]) => ({ at: `${id}/${k}`, T, k, N })));
 const answers = nodes.flatMap(({ at, T, N }) => N.o.map((o, i) => ({ at: `${at}#${i}`, T, o })));
 const texts = t => typeof t === 'string' ? [t] : t.flatMap(q => q.b ? [q.t, q.b] : [q.t]);
@@ -70,7 +71,7 @@ test('effects are known ones of a sensible size, prices are taken, and what the 
   const size = { gold: [-30, 120], potion: [-1, 2], all: [-6, 10], hp: [-12, 0], xp: [10, 100], blessed: [1, 1], casts: [1, 1], dread: [1, 1], find: [1, 1] };
   for (const { at, fx } of effects) for (const [k, v] of Object.entries(fx)) {
     if (k === 'flag' || k === 'unflag') { assert.match(v, /^\w+$/); continue; }
-    if (k === 'tale') { assert.ok(['go', 'a', 'b', 'done'].includes(v)); continue; }
+    if (k === 'tale') { assert.ok(['go', 'a', 'b', 'done'].includes(v)); continue; } if (k === 'past') { assert.ok(['gift', 'grave'].includes(v)); continue; }
     if (k === 'better') { assert.ok(['w', 'a', 'any'].includes(v)); continue; }
     assert.ok(size[k] && v >= size[k][0] && v <= size[k][1] && v !== 0, `${at}: ${k} ${v}`);
   }

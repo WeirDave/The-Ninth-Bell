@@ -171,6 +171,8 @@ export const GEAR = {
   steady: { n: 'Ring of the Steady Hand', cls: ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'], d: '+5% to hit with every attack.', hit: 1, pal: {}, at: 'ring' },
   warding: { n: 'Ring of the Ninth Hour +1', cls: ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'], d: 'Enemies hit 5% less often.', ac: 1, pal: {}, at: 'ring' },
 };
+/** The number in the name of a find, or 0. */
+export const numberOf = k => +(GEAR[k].n.match(/\+(\d)$/)?.[1] || 0);
 /** What a find is, for somebody who has only its name to go by. Slippers turn blows aside a little, but nobody would call them armour. */
 export const sortOf = k => GEAR[k].slot ? 'Magic weapon' : GEAR[k].ac && !GEAR[k].mv ? 'Magic armour' : 'Magic item';
 /** Where a find is worn. `roomIn` is how many somebody can have in a place: a ring on each hand, and one of everything else. */

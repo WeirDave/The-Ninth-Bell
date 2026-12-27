@@ -7,9 +7,10 @@ import { SFX, sound } from './sound.js';
 import { LEVELS } from './music.js';
 import { AMOUNTS, amountOf, mist, nextAmount } from './mist.js';
 import { drawView } from './town.js';
+import { drawShelf, shelf } from './shelf.js';
 
-const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, music: 1, speed: 0, spoken: false, dice: true, rolls: true, hold: true, mist: 1, full: true, grim: false, runs: 0, done: 0 };
-try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.music = LEVELS[opt.music] ? opt.music : 1; opt.spoken = opt.spoken === true; opt.dice = opt.dice !== false; opt.rolls = opt.rolls !== false; opt.hold = opt.hold !== false; opt.mist = amountOf(opt.mist); } catch { /* defaults */ } sound.mute = opt.mute; mist.amount = opt.mist;
+const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, music: 1, speed: 0, spoken: false, dice: true, rolls: true, hold: true, mist: 1, full: true, grim: false, past: true, runs: 0, done: 0 };
+try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.music = LEVELS[opt.music] ? opt.music : 1; opt.spoken = opt.spoken === true; opt.dice = opt.dice !== false; opt.rolls = opt.rolls !== false; opt.hold = opt.hold !== false; opt.mist = amountOf(opt.mist); opt.past = opt.past !== false; } catch { /* defaults */ } sound.mute = opt.mute; mist.amount = opt.mist;
 export const keepOpt = () => { try { localStorage.setItem(KEY, JSON.stringify(opt)); } catch { /* private window */ } };
 let sure = 0, asking = null, gone = null, counted = null, quitting = null;
 
@@ -22,9 +23,10 @@ const top = (R, s, sub) => { mid(W / 2, 12, s, GOLD); if (sub) mid(W / 2, 25, su
 
 /** Where the picture ends and the buttons begin. The town is drawn a little lower than it lies in the game, so that the abbey has room under the name, and the people stand in the street, below the boards of the shops. */
 const MENU = 216;
-/** Whether the settings cover the title. Called without a value, it switches them. Closing them during the question about deleting only leaves the question. */
-let setting = false; export const settings = (v = !setting) => { if (asking && !v) { asking = null; SFX.tick(); return true; } const was = setting; setting = v; gone = null; if (was !== v) SFX.tick(); return was; }; settings.open = () => asking || setting;
+/** Whether the settings cover the title. Called without a value, it switches them. The screen "Earlier games" is closed in the same way. Closing them during the question about deleting only leaves the question. */
+let setting = false; export const settings = (v = !setting) => { if (!v && shelf(false)) return true; if (asking && !v) { asking = null; SFX.tick(); return true; } const was = setting; setting = v; gone = null; if (was !== v) SFX.tick(); return was; }; settings.open = () => asking || setting || shelf();
 export function drawTitle(G) {
+  if (shelf()) { drawShelf(G); return; }
   if (setting) { if (asking) drawDelete(G); else drawSettings(G); return; }
   const S = G.S, live = S && S.stage !== 'done';
   rect(0, 0, W, 16, '#0e0c26'); g.save(); g.translate(0, 14); drawView(); g.restore(); rect(0, 0, W, 60, '#0a0818', .3);
@@ -33,12 +35,13 @@ export function drawTitle(G) {
   L.forEach((k, i) => { const q = sprite(k, live ? palOf(k) : '', i > 1), m = W / 2 + [-30, 30, -90, 90][live ? i : [2, 0, 1, 3][i]]; rect(m - 13, MENU - 7, 26, 4, '#0a0814', .4); enlarged(q, m - q.width, MENU - 3 - q.height * 2 + (Math.floor(ui.now / 520 + i * 2) % 2 ? 1 : 0), 2); });
   rect(0, MENU, W, H - MENU, '#0d0a14'); rect(0, MENU, W, 1, '#a88654');
   // Set by build/site.mjs in the copy that is played on the web, where a page cannot close its own tab.
-  const beside = document.documentElement?.dataset.beside, last = beside ? 74 : 60;
-  const y = MENU + 15, on = live && sure && ui.now - sure < 4000; let x = (W - (live ? 116 : 0) - 108 - 8 - 78 - 8 - last) / 2;
+  const beside = document.documentElement?.dataset.beside, last = beside ? 74 : 60, book = !!G.book?.length, wide = book ? 88 : 108;
+  const y = MENU + 15, on = live && sure && ui.now - sure < 4000; let x = (W - (live ? wide + 8 : 0) - wide - 8 - 78 - 8 - (book ? 92 : 0) - last) / 2;
   const next = (w, s, f) => { wideButton(x, y, w, s, f); x += w + 8; };
-  if (live) next(108, 'Continue', () => { SFX.bell(); sure = 0; G.resume(); });
-  next(108, on ? 'Yes, start again' : 'New game', () => { if (live && !on) { sure = ui.now; SFX.no(); return; } sure = 0; SFX.bell(); G.create(); });
+  if (live) next(wide, 'Continue', () => { SFX.bell(); sure = 0; G.resume(); });
+  next(wide, on ? 'Yes, start again' : 'New game', () => { if (live && !on) { sure = ui.now; SFX.no(); return; } sure = 0; SFX.bell(); G.create(); });
   next(78, 'Settings', () => { sure = 0; settings(true); });
+  if (book) next(84, 'Earlier games', () => { sure = 0; shelf(true); });
   if (beside) next(last, '3D version', () => { sure = 0; SFX.tick(); G.leave(beside); });
   else next(last, 'Quit', () => { sure = 0; quitting = ui.now; SFX.tick(); G.quit(); });
   // Still here a moment after "Quit": a browser does not let every tab close itself, so the way out is named.
@@ -58,7 +61,7 @@ function drawDelete(G) {
 }
 /** The settings, opened from the title. */
 function drawSettings(G) {
-  const S = G.S, live = S && S.stage !== 'done', run = G.R && G.R.stage !== 'done', wide = touch && !!document.fullscreenEnabled, X0 = 90, WIDE = 300, STEP = 15; let y = 36;
+  const S = G.S, live = S && S.stage !== 'done', run = G.R && G.R.stage !== 'done', wide = touch && !!document.fullscreenEnabled, X0 = 90, WIDE = 300, STEP = wide && run ? 14 : 15; let y = 36;
   wash(); big(W / 2, 12, 'Settings', '#ffd860', 2);
   const row = (n, v, f) => { const h = inBox({ x: X0, y, w: WIDE, h: STEP }); if (h) rect(X0, y, WIDE, STEP, '#2a1e30'); text(X0 + 8, y + 5, n, h ? CR : DIM); right(X0 + WIDE - 8, y + 5, v, h ? GOLD : OR); button(X0, y, WIDE, STEP, f); y += STEP; };
   const set = (n, v, f) => row(n, v, () => { SFX.tick(); f(); keepOpt(); });
@@ -72,12 +75,13 @@ function drawSettings(G) {
   set('Sound', opt.mute ? 'Off' : 'On', () => { sound.mute = opt.mute = !opt.mute; });
   set('Music', LEVELS[opt.music], () => { opt.music = (opt.music + 1) % LEVELS.length; });
   set('Mist in the halls', AMOUNTS[opt.mist], () => { mist.amount = opt.mist = nextAmount(opt.mist); mist.tired = false; });
+  set('Finds from earlier games', opt.past ? 'Can turn up' : 'Never', () => { opt.past = !opt.past; });
   if (wide) set('Full screen', opt.full ? 'On' : 'Off', () => { opt.full = !opt.full; G.widen(); });
   // What can be done to a saved game stands apart from the options and looks like a button, as a click on it does more than choose.
   if (run) {
     text(X0 + 8, y + 5, 'A run from an earlier version', DIM);
-    wideButton(X0 + WIDE - 124, y + 1, 60, 'Finish it', () => { settings(false); G.resume(true); }, true, 15);
-    wideButton(X0 + WIDE - 60, y + 1, 60, 'Delete', () => { asking = 'run'; SFX.tick(); }, true, 15);
+    wideButton(X0 + WIDE - 124, y + 1, 60, 'Finish it', () => { settings(false); G.resume(true); }, true, STEP);
+    wideButton(X0 + WIDE - 60, y + 1, 60, 'Delete', () => { asking = 'run'; SFX.tick(); }, true, STEP);
   }
   if (S) wideButton(30, 234, 130, 'Delete saved game', () => { asking = 'saga'; SFX.tick(); });
   if (gone && ui.now - gone.t < 4000) mid(W / 2, 221, gone.s, GREEN);

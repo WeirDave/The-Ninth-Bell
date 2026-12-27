@@ -134,7 +134,7 @@ function drawTale(id, m, x = 24, y = 26) {
   glow(x + 40, y + 52, 52, '#ff9a40', .34 + .05 * Math.sin(t / 210));
   if (!O) { if (m) { rect(x + 18, floor + 6, 44, 4, '#000000', .35); stand(figure(m), x + 40, floor + 9, 3.5); } g.restore(); return; }
   if (m) { rect(x + 5, floor + 9, 22, 3, '#000000', .35); stand(figure(m), x + 16, floor + 12, 1.5); }
-  const who = O.who || [], a = O.art, k = a ? Math.max(1, Math.floor(Math.min((who.length ? 14 : 54) / a[0].length, 60 / a.length))) : 0, c = x + 54;
+  const who = O.who || [], a = O.art, k = a ? Math.max(1, Math.floor(Math.min((who.length ? 14 : 54) / a[0].length, 60 / a.length))) : 0, c = x + (m ? 54 : 40);
   who.forEach((f, i) => { const q = c + (i - (who.length - 1) / 2) * 30; rect(q - 11, floor - 1, 22, 3, '#000000', .35); stand(sprite(f, '', i % 2 > 0), q, floor, 2); });
   if (a) { const C = { ...PAL, ...PAL_FOES, ...O.pal }, w = a[0].length * k, X = Math.round(c - w / 2), Y = floor - a.length * k; rect(X, floor - 1, w, 3, '#000000', .35); a.forEach((r, j) => [...r].forEach((q, i) => { if (C[q]) rect(X + i * k, Y + j * k, k, k, C[q]); })); if (O.glow) glow(c, floor - 24, 40, '#ffb050', .4 + .1 * Math.sin(t / 130)); }
   g.restore();
@@ -151,7 +151,7 @@ export function drawTalk(G, talk, behind = () => false) {
     key = [talk.id, T.node, said].join();
   if (shown !== key) { shown = key; since = ui.now; }
   const own = taleIn(talk.id), m = ownerOf(S, own); mid(W / 2, 8, named(talk.n, m), GOLD);
-  if (own) drawTale(talk.id, m); else if (hasScene(talk.id)) scenery(talk.id, 24, 26); else portrait(talk.who, 24, 26, 2);
+  if (own || talk.id === 'past:place') drawTale(talk.id, m); else if (hasScene(talk.id)) scenery(talk.id, 24, 26); else portrait(talk.who, 24, 26, 2);
   const face = faceOf(talk.who), who = said && S.party.find(m => m.id === T.who);
   if (face && talk.role) { if (placed) rect(64 - (tw(talk.role) >> 1) - 4, 126, tw(talk.role) + 8, 11, '#0a080e', .8); mid(64, 128, talk.role, DIM); }
   const L = wrap(words, BOX.w - 24).slice(0, 8), told = said ? untold(T.gains, words) : T.gains, gains = Math.min(said ? 3 : 1, told.length),

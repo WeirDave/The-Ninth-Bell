@@ -1,5 +1,5 @@
 // A game: the party, the town, the levels made so far, and what every step of it does to them. Plain data and no drawing.
-import { Fight, ABIL, GEAR, placeOf, roomIn, SPELLBOOK, PRAYERBOOK, CANTRIPS, rng, diceOf, written, usesOf, flatten } from './rules.js';
+import { Fight, ABIL, GEAR, placeOf, roomIn, SPELLBOOK, PRAYERBOOK, CANTRIPS, rng, diceOf, written, usesOf, flatten, numberOf } from './rules.js';
 import { WEAPONS, armed, armsOf, kitOf, weaponOf } from './weapons.js';
 import { COST, FOES, RISEN } from './foes.js';
 import { TALENTS, TREE, cost, holds, bar, renew, exchanged } from './talents.js';
@@ -11,6 +11,7 @@ import { TRAPS, trapKind, hurtBy } from './traps.js';
 import { prepare, surprised, warned, angry } from './approach.js';
 import { NOTES, LEVELS, deal, bossAt, talkOf, arrive, endingOf } from './story.js';
 import { TALES, taleIn, ownerOf, isHere, named, begin } from './tales.js';
+import { waiting, promised } from './past.js';
 
 /** How many events and notes each level has room for. dungeon.js counts the same way. */
 const EVENTS_AT = [4, 4, 4, 4, 4, 4], NOTES_AT = [3, 3, 3, 3, 3, 3];
@@ -40,8 +41,7 @@ export function full(m) {
 }
 export const maxOf = m => full(m).max;
 export const mend = (m, n) => { m.hp = Math.max(1, Math.min(maxOf(m), m.hp + n)); };
-/** The number in the name of a find, or 0. */
-export const numberOf = k => +(GEAR[k].n.match(/\+(\d)$/)?.[1] || 0);
+export { numberOf };
 /** The number of what somebody has in a place, with the smith's work counted. */
 export function plusAt(m, place) { const f = m.finds.find(k => placeOf(k) === place); return (f ? numberOf(f) : 0) + (place === 'weapon' ? m.plus.w : place === 'armour' ? m.plus.a : 0); }
 /** What somebody's weapon or armour is called. A find has a name of its own, whatever kind of weapon it is: see `kindOf`. */
@@ -63,11 +63,12 @@ export function handles(m, k = weaponOf(m)) {
 /** The name of a weapon, and what kind it is if the name does not say so. */
 export const calledWhole = m => m.finds.some(k => GEAR[k].slot) ? `${called(m, 'w')} (${kindOf(m)})` : called(m, 'w');
 
-export function newGame(seed, hero, grim = false) {
+/** `past` is what an earlier game has left for this one: see past.js. */
+export function newGame(seed, hero, grim = false, past = null) {
   const S = {
     v: 3, tales: 1, trees: 1, seed, s: seed >>> 0, grim, stage: 'intro', party: [{ ...hero, id: 'm1' }], recruits: [], gold: 160, potions: 2, camps: 0, bag: [], made: 1,
     depth: 0, deepest: 0, levels: {}, pos: null, next: {}, flags: {}, heard: {}, enc: null, offers: [], talk: null, fight: null, says: '',
-    told: [], tally: { fights: 0, foes: 0, rounds: 0, fell: 0, steps: 0 },
+    told: [], tally: { fights: 0, foes: 0, rounds: 0, fell: 0, steps: 0 }, ...(past && { past: JSON.parse(JSON.stringify(past)) }),
   };
   S.party[0].hp = maxOf(S.party[0]); restock(S); return S;
 }
@@ -80,7 +81,7 @@ export function levelAt(S, d) {
   if (!S.levels[d]) {
     // A game that began before version 4.22.0 keeps the events it was dealt then, or it could meet one twice and miss one that the story needs.
     const { events, notes } = deal(rng(S.seed ^ 0x5EED), !!S.tales)[d], L = makeLevel(S.seed, d, { events: events.slice(0, S.tales ? EVENTS_AT[d - 1] : 3), notes: notes.slice(0, NOTES_AT[d - 1]) });
-    L.name = LEVELS[d].n; giveFinds(S, L); S.levels[d] = L; for (const m of S.party) if (m.tale?.at === 1 && m.tale.d === d) lay(S, m);
+    L.name = LEVELS[d].n; giveFinds(S, L); S.levels[d] = L; if (S.past?.grave?.d === d) addTale(L, 'past'); for (const m of S.party) if (m.tale?.at === 1 && m.tale.d === d) lay(S, m);
   }
   return S.levels[d];
 }
@@ -90,7 +91,7 @@ export const fits = (k, m) => (GEAR[k].ac ? GEAR[k].cls.includes(wears(m.cls)) :
 export const handsFull = m => { const W = WEAPONS[weaponOf(m)]; return !!(W.both || W.range); };
 /** Whether somebody carries the ordinary shield of their class, which a Shield Bash is done with: see `nameOf`. */
 export const hasShield = m => !isA(m, 'mage', 'thief') && !handsFull(m);
-const owned = (S, k) => S.party.some(m => m.finds.includes(k)) || S.bag.includes(k);
+const owned = (S, k) => S.party.some(m => m.finds.includes(k)) || S.bag.includes(k) || promised(S).includes(k);
 /** Finds that somebody in the party could use now. */
 /** How good a find is, only for comparing two that go in the same place. */
 const rate = k => { const g = GEAR[k]; return (g.hit || 0) + (g.dmg || 0) + (g.ac || 0) + (g.fire || 0) * 3 + (g.triple || 0) * 3 + (g.mv || 0) + (g.regen || 0) + (g.all || 0) * 3 + (g.pow || 0) + (g.more ? 1 : 0); };
@@ -172,7 +173,7 @@ export function meet(S, id, byHand = false) {
   return false;
 }
 /** Opens a conversation: somebody in town, something in the halls (`thing`), or a boss as 'prior:before'. */
-export function speak(S, id, thing = null) { const T = talkOf(id); if (!T) return false; S.talk = { id }; S.talk = { ...arrive(S, T, T.start, true), id, gains: [], thing }; S.stage = 'talk'; return true; }
+export function speak(S, id, thing = null) { if (id === 'innkeeper' && waiting(S)) id = 'past:gift'; const T = talkOf(id); if (!T) return false; S.talk = { id }; S.talk = { ...arrive(S, T, T.start, true), id, gains: [], thing }; S.stage = 'talk'; return true; }
 /** After the last words of a conversation. `S.left` says what was talked to, and whether the party can come back to it. */
 export function goOn(S, stage) {
   const { thing, later } = S.left || {}, t = thing && S.levels[S.depth]?.things.find(q => q.id === thing); if (t && !later) t.used = true; S.left = null; S.talk = null;
@@ -181,13 +182,18 @@ export function goOn(S, stage) {
 /** Things that go wrong or right, as story.js writes them down. Returns what else there is to say. */
 export function apply(S, fx, who = S.party[0]) {
   const out = []; if (!fx) return out; if (fx.gold) S.gold = Math.max(0, S.gold + fx.gold); if (fx.potion) S.potions = Math.max(0, S.potions + fx.potion);
-  if (fx.all) for (const m of S.party) mend(m, fx.all); if (fx.hp) mend(who, fx.hp); if (fx.flag) S.flags[fx.flag] = 1; if (fx.unflag) delete S.flags[fx.unflag]; if (fx.tale) out.push(...follow(S, fx.tale));
+  if (fx.all) for (const m of S.party) mend(m, fx.all); if (fx.hp) mend(who, fx.hp); if (fx.flag) S.flags[fx.flag] = 1; if (fx.unflag) delete S.flags[fx.unflag]; if (fx.tale) out.push(...follow(S, fx.tale)); if (fx.past) out.push(...inherit(S, fx.past));
   for (const k of ['blessed', 'casts', 'dread']) if (fx[k]) S.next[k] = (S.next[k] || 0) + fx[k];
   if (fx.better) {
     const W = room(S).filter(q => fx.better === 'any' || q[1] === fx.better); if (W.length) { const [id, s] = pick(S, W), m = member(S, id); m.plus[s]++; out.push(`${m.name} now has: ${called(m, s)}.`); } else { S.gold += 40; out.push('The party gains 40 gold.'); }
   }
   if (fx.find) { const L = usable(S); if (L.length) { const k = pick(S, L), m = give(S, k); out.push(`${m.name} takes ${GEAR[k].n}.`); } else { S.gold += 60; out.push('The party gains 60 gold.'); } }
   if (fx.xp) out.push(...learnt(S, fx.xp)); return out;
+}
+/** The party gets what an earlier game has left. A fallen party that had found nothing still had two potions. */
+function inherit(S, from) {
+  const q = S.past?.[from]; if (!q || q.had) return []; q.had = 1; if (!q.k) { S.potions += 2; return []; }
+  const m = give(S, q.k); return [m ? `${m.name} takes ${GEAR[q.k].n}.` : 'Nobody needs it now, so it goes into the bag.'];
 }
 const room = S => S.party.flatMap(m => ['w', 'a'].filter(s => m.plus[s] < topOf(S)).map(s => [m.id, s]));
 export function give(S, k, id) { const m = id ? member(S, id) : pick(S, S.party.filter(q => lifts(q, k))); if (!m) { S.bag.push(k); return null; } wear(S, k, m); return m; }
@@ -379,6 +385,7 @@ export const canLearn = S => S.party.some(m => TREE[m.cls].flat().some(t => !why
 export function load(text) {
   try {
     const S = JSON.parse(text); if (!S || S.v !== 3 || !S.party?.length || !S.levels) return null;
+    for (const k in S.past || {}) if (S.past[k]?.k && !GEAR[S.past[k].k]) S.past[k].k = null; if (S.past?.gift && !S.past.gift.k) delete S.past.gift;
     S.next ||= {}; S.flags ||= {}; S.heard ||= {}; S.offers ||= []; S.told ||= []; for (const m of S.party) { m.finds = m.finds.filter(k => GEAR[k]); }
     for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { Object.assign(m, renew(m.talents, m.fresh)); if (m.tale && !TALES[m.tale.id]) delete m.tale; if (!S.trees) Object.assign(m, exchanged(m)); m.raise ??= raisesBy(m.level); m.raised ||= []; m.wep = weaponOf(m); if (!CANTRIPS.includes(m.cantrip)) delete m.cantrip; if (m.prayers) m.prayers = m.prayers.filter(k => PRAYERBOOK.includes(k)); /* before there was a choice, everybody had the same */ chooses(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
     S.trees = 1; for (const u of S.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents;

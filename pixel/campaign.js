@@ -1,9 +1,10 @@
 // The screens of a game outside the fight, and what passes between them: the opening, the halls, getting ready, rewards, camp, talents and the end.
-import { ABIL, SPELLBOOK, PRAYERBOOK, usesOf, explain, GEAR, FOES, foeHp } from './rules.js';
+import { ABIL, SPELLBOOK, PRAYERBOOK, usesOf, explain, GEAR, FOES, foeHp, picOf } from './rules.js';
 import * as Saga from './saga.js';
 import { CLASSES, ABILITY_NAME } from './party.js';
 import { isA, isPair } from './classes.js';
 import { wish } from './tales.js';
+import { FELL, mayLeave } from './past.js';
 import { NOTES, ENDINGS, talkOf, endingOf, endingPages, remark } from './story.js';
 import { ABOUT } from './foes.js';
 import { drawWalk, roomNow, peering, lanternOn, mapShown, updateWalk, walkKey, walkPos, walkStop, outside, lidMoving, letOpen } from './walk.js';
@@ -232,13 +233,27 @@ function collect(G, i) { const S = G.S, r = Saga.roomOf(S); SFX.heal(); G.act(q 
 function inside(S, r) { const D = { n: [0, 1], s: [0, -1], e: [-1, 0], w: [1, 0] }, d = r.doors[S.enc?.door ?? 0] || r.doors[0], [a, b] = D[d.side]; return { x: d.x + a + .5, y: d.y + b + .5, a: Math.atan2(b, a) }; }
 function drawLost(G) {
   const S = G.S, r = Saga.roomOf(S); wash(); big(W / 2, 50, 'Everybody is down', '#ff7a6a', 3); mid(W / 2, 86, `${S.levels[S.depth].name}${r?.name ? ': ' + r.name : ''}`, DIM);
-  if (S.grim) { mid(W / 2, 118, 'The bell goes on ringing. This is where it ends.'); wideButton(W / 2 - 55, 148, 110, 'Back to the title', () => G.forget()); return; }
+  if (S.grim) { if (counted !== S) { counted = S; G.record(FELL); } mid(W / 2, 118, 'The bell goes on ringing. This is where it ends.'); if (opt.past) mid(W / 2, 130, 'But whoever comes next may find what the party has left here.', DIM); wideButton(W / 2 - 55, 148, 110, 'Back to the title', () => G.forget()); return; }
   mid(W / 2, 112, 'The bell goes on ringing. But it does not have to end like this.'); wideButton(W / 2 - 132, 138, 128, 'Try the fight again', () => { SFX.bell(); G.act(Saga.again); }); wideButton(W / 2 + 4, 138, 128, 'Be carried to Vessen', () => { SFX.tick(); G.act(Saga.carried); });
   mid(W / 2, 174, 'Trying again starts the same fight, with everything as it was before.', DIM); mid(W / 2, 186, `Being carried home costs ${S.gold - (S.gold >> 1)} gold, and Brother Anselm heals everybody. The enemies here stay wounded.`, DIM);
 }
+/** The page of the ending on which nothing is left but the numbers. Before it, a hero with finds chooses what to leave behind. */
+const lastOf = S => endingPages(S).length + (mayLeave(S).length ? 1 : 0);
+let kept = null;
+function drawLeave(G) {
+  const S = G.S, L = mayLeave(S), h = S.party[0], q = sprite(h.id, palOf(h.id)); mid(W / 2, 54, `What does ${h.name} leave behind for whoever comes next?`, CR);
+  mid(W / 2, 66, opt.past ? 'In the next game it will be waiting at the inn, once the party has been down far enough.' : 'The setting "Finds from earlier games" is on "Never", so the next game will not have it.', DIM); enlarged(q, 60 - q.width, 188 - q.height * 2, 2);
+  L.forEach((k, i) => {
+    const x = 104 + (i % 2) * 182, y = 80 + (i >> 1) * 22, on = kept === k, b = { x, y, w: 178, h: 21 }, over = inBox(b); panel(x, y, b.w, b.h, on ? GOLD : over ? '#a88654' : '#5c4a46', on ? '#3a2430' : '#1a1524'); icon(picOf(k, h), x + 5, y + 4); text(x + 24, y + 7, GEAR[k].n, on ? CR : OR);
+    button(x, y, b.w, b.h, () => { kept = k; G.leaveBehind(k); SFX.heal(); }, { leave: k });
+  });
+  const tip = ui.tip?.leave || kept; if (tip) mid(W / 2, 194, GEAR[tip].d, '#ffe9a0');
+}
 function drawDone(G) {
-  const S = G.S, L = endingPages(S), last = page >= L.length; if (counted !== S) { counted = S; page = 0; if (!S.counted) { G.act(q => { q.counted = 1; }); opt.done++; keepOpt(); } } wash(); big(W / 2, 20, ENDINGS[endingOf(S)].n, '#ffd860', 3);
-  if (!last) { wrap(L[page], 380).forEach((l, i) => mid(W / 2, 76 + i * 13, l)); for (let i = 0; i <= L.length; i++) rect(W / 2 - L.length * 5 + i * 10, 208, 4, 4, i === page ? GOLD : '#4a4058'); wideButton(W / 2 - 55, 222, 110, keyed('Go on'), () => { SFX.tick(); page++; }); return; }
+  const S = G.S, L = endingPages(S), n = lastOf(S), last = page >= n; if (counted !== S) { counted = S; page = 0; kept = G.record(endingOf(S)).keep; if (!S.counted) { G.act(q => { q.counted = 1; }); opt.done++; keepOpt(); } } wash(); big(W / 2, 20, ENDINGS[endingOf(S)].n, '#ffd860', 3);
+  const go = () => { for (let i = 0; i <= n; i++) rect(W / 2 - n * 5 + i * 10, 208, 4, 4, i === page ? GOLD : '#4a4058'); wideButton(W / 2 - 55, 222, 110, keyed('Go on'), () => { SFX.tick(); page++; }); };
+  if (!last && page >= L.length) { drawLeave(G); go(); return; }
+  if (!last) { wrap(L[page], 380).forEach((l, i) => mid(W / 2, 76 + i * 13, l)); go(); return; }
   S.party.forEach((m, i) => { const x = W / 2 + (i - (S.party.length - 1) / 2) * 104, q = sprite(m.id, palOf(m.id)); enlarged(q, Math.round(x - q.width * 1.5), 150 - q.height * 3, 3); mid(x, 156, m.name, OR); mid(x, 167, `${CLASSES[m.cls].name}${isPair(m.cls) ? '' : ', level'} ${m.level}`, DIM); });
   mid(W / 2, 190, `Fights won: ${S.tally.fights}   Enemies destroyed: ${S.tally.foes}   Times somebody fell: ${S.tally.fell}`, DIM); mid(W / 2, 204, 'Every new game has a different abbey under it, and there is more than one way to end it.', DIM); wideButton(W / 2 - 55, 222, 110, 'Back to the title', () => { page = 0; G.forget(); });
 }
@@ -280,7 +295,7 @@ export function sagaKey(G, e, down) {
   if (S.stage === 'reward' && down) { const i = uses(e) && (S.haul?.all || S.offers.length === 1) ? 0 : +e.key - 1; if (S.offers[i]) { if (!e.repeat) collect(G, i); return true; } }
   if (S.stage === 'found' || S.stage === 'lock') return !!down && foundKey(G, e);
   // The last page is left out, because its button ends the game.
-  if (S.stage === 'done' && down && uses(e) && page < endingPages(S).length) { if (!e.repeat) { SFX.tick(); page++; } return true; }
+  if (S.stage === 'done' && down && uses(e) && page < lastOf(S)) { if (!e.repeat) { SFX.tick(); page++; } return true; }
   if (S.stage === 'camp' && down) { if (uses(e)) { if (!e.repeat) rest(G); return true; } if (e.key === 'Escape') { onward(G); return true; } }
   if (S.stage === 'lantern' && down) { if (uses(e)) { if (!e.repeat) homeward(G); return true; } if (e.key === 'Escape') { onward(G); return true; } }
   if (S.stage === 'walk' && down && !mapShown() && e.code === 'KeyT' && wish(S)) { if (!e.repeat) hear(G); return true; }

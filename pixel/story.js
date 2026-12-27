@@ -32,10 +32,12 @@
 //           fx: happens when the answer is chosen, without a word, so what it leads to must tell it. A price is a negative number in
 //           an effect, never taken by `need` itself.
 //           later: 1 on a way out means that the party can come back, so the thing in the hall is not used up.
+//           fx.past, only in past.js: the party gets what an earlier game has left.
 //           own: 1, only in tales.js: the one whose story it is acts, and nobody else.
 //   a condition { flag, not, depth, cls } holds when all of its parts do. depth is the deepest level reached.
 import { isA, partsOf } from './classes.js';
 import { TALES, taleIn, ownerOf, named, talesAfter } from './tales.js';
+import { PAST, waiting, named as withPast } from './past.js';
 
 export const INTRO = [
   `For three hundred years, the eight bells of the Abbey of Saint Orrin told the town of Vessen when to get up, when to pray and when to go to bed. Nobody ever asked why there were so many of them, or why they were so loud.`,
@@ -1176,7 +1178,7 @@ export const actor = (o, S) => {
 /** Puts the names into a text. */
 export function say(t, S, o = null) {
   const m = actor(o, S), who = m ? m.name : o?.need?.cls ? `A ${o.need.cls}` : hero(S);
-  return named(t.replaceAll('{who}', who).replaceAll('{hero}', hero(S)), owner(S));
+  return withPast(named(t.replaceAll('{who}', who).replaceAll('{hero}', hero(S)), owner(S)), S);
 }
 
 /** The first text of a list that fits, or the text itself. */
@@ -1190,7 +1192,7 @@ const greeting = (node, S) => { const q = typeof node.t !== 'string' && node.t.f
 /** What the saved game calls the text that is shown here now. One place can have several, and each is new until it has been read. */
 const heardAs = (node, S) => { const L = typeof node.t === 'string' ? [{}] : node.t, i = L.findIndex(q => check(q.if, S)); return `${node.at}:${L[i]?.k ?? L.slice(0, i).filter(q => !q.k).length}`; };
 /** Whether somebody in town has something to say that has not been heard: a new greeting, or an answer that only what the party has done has opened. */
-export const hasNews = (S, id) => { const N = TALK[id].nodes, a = N[TALK[id].start], H = S.heard || {}; return !H[heardAs(a, S)] || a.o.some(o => (o.if?.flag || o.need?.flag) && o.to && check(o.if, S) && (!o.need?.flag || has(S, o.need.flag)) && !H[heardAs(N[o.to], S)]); };
+export const hasNews = (S, id) => { if (id === 'innkeeper' && waiting(S)) return true; const N = TALK[id].nodes, a = N[TALK[id].start], H = S.heard || {}; return !H[heardAs(a, S)] || a.o.some(o => (o.if?.flag || o.need?.flag) && o.to && check(o.if, S) && (!o.need?.flag || has(S, o.need.flag)) && !H[heardAs(N[o.to], S)]); };
 /**
  * Goes to one part of a conversation, and returns what S.talk has to remember about it. `S.heard` holds what has been read in this game.
  * Without it everybody would greet the party in full after every single question, and again on every visit.
@@ -1243,7 +1245,7 @@ for (const T of [...Object.values(TALK), ...Object.values(EVENTS), ...Object.val
 /** Finds a conversation by its id: a person, an event, a boss as 'prior:before' and 'prior:after', or part of somebody's own story as 'reed:tell'. */
 export function talkOf(id) {
   const [a, b] = id.split(':');
-  return b ? BOSS[a]?.[b] || TALES[a]?.[b] || null : TALK[a] || EVENTS[a] || null;
+  return b ? a === 'past' ? PAST[b] || null : BOSS[a]?.[b] || TALES[a]?.[b] || null : TALK[a] || EVENTS[a] || null;
 }
 
 export const bossAt = depth => Object.keys(BOSS).find(k => BOSS[k].depth === depth) || null;

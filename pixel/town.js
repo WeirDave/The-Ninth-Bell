@@ -916,7 +916,7 @@ const LIFE = {
 const drawRoom = k => { g.drawImage(room(k), 0, 0); LIFE[k](ui.now); };
 
 /** The room that somebody is spoken to in, and for the people in the street, the part of it where they stand, twice as large: its left and its top. */
-const AT_HOME = { innkeeper: 'inn', bastien: 'forge', anselm: 'chapel', perpetua: 'school', pell: 'shop' }, OUTSIDE = { odile: [195, 12], edda: [240, 62] };
+const AT_HOME = { innkeeper: 'inn', 'past:gift': 'inn', bastien: 'forge', anselm: 'chapel', perpetua: 'school', pell: 'shop' }, OUTSIDE = { odile: [195, 12], edda: [240, 62] };
 /** What is behind a conversation in Vessen. False if that person has no place there. */
 export function drawBehind(S, id) {
   if (AT_HOME[id]) drawRoom(AT_HOME[id]);
