@@ -85,7 +85,7 @@ export const Tactics = {
 
   // ---- bosses ----
   /** How many stages a fight with this boss has, and the parts of its health at which they change. */
-  stages(a) { return { founder: [.8, .55, .28], grummoch: [.35] }[a.mk] || [.66, .33]; },
+  stages(a) { return { founder: [.8, .55, .28], corvane: [.8, .55, .3], grummoch: [.35] }[a.mk] || [.66, .33]; },
   stageOf(a) { return a.mk === 'grummoch' ? (a.frenzy ? 2 : 1) : (a.phase || 0) + 1; },
   /** True if the boss has begun something. */
   bossTactic(a, t, D, los, dt) {

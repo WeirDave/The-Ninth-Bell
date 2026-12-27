@@ -54,10 +54,16 @@ export const Battle = {
     const T = this.tally || {}, L = [], hp = n => n === 1 ? '1 hit point' : `${n} hit points`; if (T.dead?.length) L.push(`${cap(list(T.dead))} ${T.dead.length > 1 ? 'are' : 'is'} dead.`);
     if (T.did) L.push(`${list([...T.did].map(([a, n], i) => `${a.name} did ${n}${i ? '' : ' damage'}`))}.`); if (T.lost) L.push(`${list([...T.lost].map(([a, n], i) => `${a.name} lost ${i ? n : hp(n)}`))}.`); return L.join(' ');
   },
+  /** What a party earns on top by going on without resting, as a part of the experience for each enemy: more with every fight, and nothing again after a night's sleep. */
+  unrested() { return Math.min(5, this.flags.streak || 0) * .05; },
+  goOn() {
+    const was = this.unrested(); this.flags.streak = Math.min(5, (this.flags.streak || 0) + 1); const n = Math.round(this.unrested() * 100); if (this.unrested() > was) this.log(`Until the party rests, enemies are worth ${n}% more experience`, 'xp');
+    this.hint('streak', 'Every fight that the party wins without resting makes the next enemies worth 5% more experience, up to 25%. Making camp or sleeping at the inn takes this bonus away.');
+  },
   closeFight() {
     const F = this.fight; if (!F) return; this.fight = null; this.pan = null; for (const p of this.party) { p.queue = []; p.due = 0; } this.aim = null; this.ui.dirty = true; if (!F.dead.length || this.over) return; for (const p of this.party) if (p.up && p.ch.hired) { p.ch.fights = (p.ch.fights || 0) + 1; this.confide(p); }
     const lost = [...F.hp].map(([p, h]) => [p, Math.round(h - Math.max(0, p.hp))]).filter(([p, n]) => n > 0 && this.party.includes(p)), tail = lost.length ? `${list(lost.map(([p, n], i) => `${p.name} lost ${n}${i ? '' : n === 1 ? ' hit point' : ' hit points'}`))}.` : 'Nobody was hurt.';
-    const s = `${cap(F.dead.length === 1 ? F.dead[0] : F.words || `${count(F.dead.length)} enemies`)} ${F.dead.length > 1 ? 'are' : 'is'} dead.`; this.log(`The fight is over. ${s} ${tail}`, 'after'); this.ui.after(`${s} ${tail}`, F.xp);
+    const s = `${cap(F.dead.length === 1 ? F.dead[0] : F.words || `${count(F.dead.length)} enemies`)} ${F.dead.length > 1 ? 'are' : 'is'} dead.`; this.log(`The fight is over. ${s} ${tail}`, 'after'); this.goOn(); this.ui.after(`${s} ${tail}`, F.xp);
   },
   fell(t, xp) { const F = this.fight, n = t.many ? t.shown : this.nameOf(t), art = t.many || t.boss || t.name !== t.M.n ? n : 'the ' + n; (this.tally ||= {}).dead = [...(this.tally.dead || []), art]; t.deadAt = this.time; if (F) { F.dead.push(art); F.xp += xp; (F.gone ||= []).push(t); } this.study(t); if (F) F.words = this.foeWords(F.gone); },
 

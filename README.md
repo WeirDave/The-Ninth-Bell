@@ -83,7 +83,7 @@ Open **[weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-
 2. Extract it to any folder.
 3. Open the start file for the system. The game opens full screen in its own window.
    - **Windows:** double-click **Play The Ninth Bell.bat**.
-   - **macOS:** double-click **Play The Ninth Bell.command**. The first time, macOS refuses to open it, because Apple has not checked it. Close the message, open "System Settings", then "Privacy & Security", and click "Open Anyway" near the bottom.
+   - **macOS:** double-click **Play The Ninth Bell.command**. The first time, macOS refuses to open it, because Apple has not checked it. Close the message with "Done", open "System Settings", then "Privacy & Security", and click "Open Anyway" near the bottom. The button is there for about an hour after the first try. macOS may then ask for the password of the Mac, and once more whether to open it.
    - **Linux:** right-click **Play The Ninth Bell.sh** and choose "Run as a Program", or run it in a terminal.
 
 On any other device, open **The Ninth Bell.html** in a browser.
@@ -124,7 +124,7 @@ Up to version 1.5.0 the game was an isometric 3D campaign. It is still included,
 
 There is no account, no telemetry and no server. Saved games stay on your own device.
 
-The downloaded game works without the internet. It uses it for one thing: when it starts, at most once an hour, it asks GitHub whether there is a newer version. No information about the player or the game is sent with the question. "Look for new versions", under "Settings", turns it off.
+The downloaded game works without the internet. It uses it for one thing: when it starts, at most once an hour, it asks GitHub whether there is a newer version. No information about the player or the game is sent with the question. "Look for new versions", under "Settings" in each version, turns it off.
 
 ## Help and Support
 

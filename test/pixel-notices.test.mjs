@@ -12,12 +12,12 @@ globalThis.document = { getElementById: () => main, createElement: () => canvasL
 globalThis.ImageData = class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
 const { ui, texts, wrap, tw } = await import('../pixel/draw.js'), { NOTICES, noticesFor, remark } = await import('../pixel/notices.js'), { drawTown, openPlace, inPlace, townKey } = await import('../pixel/town.js'), Shop = await import('../pixel/market.js'), { ahead } = await import('../pixel/growth.js');
 
-const FLAGS = [{}, { prior: 1 }, { prior: 1, corvane: 1 }, { prior: 1, corvane: 1, founder: 1 }], TOLD = FLAGS.slice(2).map(f => ({ ...f, paid2: 1 }));
+const FLAGS = [{}, { prior: 1 }, { prior: 1, corvane: 1 }, { prior: 1, corvane: 1, founder: 1 }], GIVEN = { giftdoors: 1, giftgrain: 1, giftschool: 1 }, TOLD = FLAGS.slice(2).flatMap(f => [{ ...f, paid2: 1 }, { ...f, paid2: 1, ...GIVEN }]);
 const town = classes => { const S = game(SEED, classes); S.stage = 'town'; Shop.settle(S); S.visit = S.made; const G = { S, act: f => f(S) !== false, menu() {}, party() {}, character() {}, talk() {} }; return { S, G, draw: () => { ui.now += 100; ui.hot = []; words.length = over.length = 0; texts.clear(); drawTown(G); assert.deepEqual(over, []); return [...texts.keys()].join('\n'); } }; };
 
 test('the board always has four notices, each fits on its paper, and they follow the story', () => {
   for (const q of NOTICES) { assert.ok(wrap(q.t, 200).length <= 5, q.t); assert.ok(tw(q.n) < 200); }
-  const seen = new Set(); for (const [i, flags] of [...FLAGS.entries(), ...TOLD.map((f, i) => [i + 2, f])]) for (const deepest of [0, 2, 3, 5, 6]) { if (deepest < i * 2) continue; for (let visit = 0; visit < 6; visit++) { const L = noticesFor({ flags, deepest, visit: visit * 8 }); assert.equal(new Set(L).size, 4, `${i} ${deepest}`); L.forEach(q => seen.add(q)); } }
+  const seen = new Set(); for (const [i, flags] of [...FLAGS.entries(), ...TOLD.map((f, i) => [(i >> 1) + 2, f])]) for (const deepest of [0, 2, 3, 5, 6]) { if (deepest < i * 2) continue; for (let visit = 0; visit < 12; visit++) { const L = noticesFor({ flags, deepest, visit: visit * 8 }); assert.equal(new Set(L).size, 4, `${i} ${deepest}`); L.forEach(q => seen.add(q)); } }
   assert.equal(seen.size, NOTICES.length, 'every notice hangs there at some time');
   const { G, draw } = town(['fighter', 'mage']); openPlace(); draw(); ui.hot.findLast(b => b.tipKey?.place === 'board').fn(); assert.equal(inPlace(), 'board'); assert.match(draw(), /By order of the reeve/); assert.ok(townKey(G, { key: 'Escape' })); assert.equal(inPlace(), null);
 });
@@ -31,3 +31,13 @@ test('whoever walks by has something to say, and it fits on the screen', () => {
 });
 test('F in the shop does what the first button about the chosen thing does', () => { const { S, G, draw } = town(['fighter']); S.gold = 200; openPlace('shop'); draw(); const n = S.potions; assert.ok(townKey(G, { key: 'f' })); assert.equal(S.potions, n + 1); openPlace(); });
 test('the screen of a new level says what a later one brings', () => { const [m] = game(SEED, ['mage']).party; m.level = 1; const [l, s] = ahead(m); assert.equal(l, 3); assert.match(s, /new spells/); m.level = 8; assert.equal(ahead(m), null); });
+test('gold that is left over can be given to the town once the abbot has fallen, and the last pages tell what became of it', async () => {
+  const { optionsOf, talkOf, endingPages } = await import('../pixel/story.js'), Saga = await import('../pixel/saga.js'), S = town(['fighter']).S; S.gold = 1200; S.deepest = 5; S.flags = { odile: 1, prior: 1, corvane: 1, paid1: 1, paid2: 1 };
+  Object.assign(S.party[0], { talents: [], points: 0, raise: 0, raised: [], core: 'ember', core2: 'toll', plus: { w: 9, a: 9 } }); S.party.push(...['a', 'b', 'c'].map(id => ({ ...structuredClone(S.party[0]), id }))); for (const m of S.party) m.hp = Saga.maxOf(m);
+  const say = pred => { const q = optionsOf(talkOf('odile').nodes[S.talk.node], S).find(pred); assert.ok(q, S.talk.node); assert.ok(Shop.answer(S, q)); }, given = [];
+  for (const [flag, cost] of [['giftdoors', 250], ['giftgrain', 350], ['giftschool', 500]]) {
+    if (S.gold >= 600) assert.equal(Shop.advice(S).place, 'odile', Shop.advice(S).t); const before = S.gold; Saga.speak(S, 'odile'); say(o => o.to === 'needs'); say(o => o.o.need?.gold === cost); assert.equal(S.gold, before - cost); assert.ok(S.flags[flag]); given.push(flag); S.talk = null;
+  }
+  Saga.speak(S, 'odile'); say(o => o.to === 'needs'); assert.equal(optionsOf(talkOf('odile').nodes.needs, S).length, 1, 'nothing is given twice'); S.talk = null; S.gold = 5000; assert.notEqual(Shop.advice(S).place, 'odile');
+  S.flags.end_home = 1; const all = endingPages(S).join(' '); for (const w of [/brass knocker/, /Three carts/, /eleven new pupils/]) assert.match(all, w);
+});

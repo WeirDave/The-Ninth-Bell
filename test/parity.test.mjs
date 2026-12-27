@@ -20,7 +20,7 @@ test('every change of wording for the 3D version still finds its text', () => {
 test('nothing that is said in the 3D version speaks of what only the pixel version has', () => {
   const g = setup(), bad = []; const T = Object.entries(NPCS).flatMap(([id, D]) => Object.entries(D.d).filter(([, N]) => N.pure || typeof N.t === 'string').map(([k, N]) => [id + '.' + k, typeof N.t === 'string' ? N.t : N.t(g)]));
   for (const flags of [{}, { corvaneDead: 1 }, { corvaneDead: 1, founderDead: 1, name: 1 }]) { Object.assign(g.flags, flags); for (const [id, D] of Object.entries(NPCS)) for (const [k, N] of Object.entries(D.d)) if (N.pure) T.push([id + '.' + k, N.t(g)]); }
-  for (const [k, t] of T) if (!k.startsWith('hermit') && /small bells|fourth level|third level|lower stairs|jars?\b.*Pell|two companions|undefined/i.test(t)) bad.push(`${k}: ${t}`); assert.deepEqual([...new Set(bad)], []);
+  for (const [k, t] of T) if (!k.startsWith('hermit') && /fourth level|third level|lower stairs|jars?\b.*Pell|two companions|undefined/i.test(t)) bad.push(`${k}: ${t}`); assert.deepEqual([...new Set(bad)], []);
 });
 test('the reeve hires the party, and pays in parts for what it finds out', () => {
   const g = setup(); assert.equal(g.goldN, 160); talk(g, 'odile'); pick(g, /What should we do/); pick(g, /What does it pay/); pick(g, /Keep half/); pick(g, /hear it again/); const p = SG.view(g).potions; pick(g, /come back/); assert.equal(g.goldN, 200); assert.equal(SG.view(g).potions, p + 1); assert.equal(g.q('main'), 1); assert.ok(g.flag('kind'));

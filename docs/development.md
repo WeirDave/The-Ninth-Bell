@@ -61,7 +61,7 @@ The-Ninth-Bell/
 └── updater.sh                  The updater for macOS and Linux
 ```
 
-- **Each version runs offline from one HTML file**, opened from disk. The only network request is the look for a newer version in `pixel/update.js`, which a copy opened from disk makes when it starts. The game has to work the same without an answer.
+- **Each version runs offline from one HTML file**, opened from disk. The only network request is the look for a newer version in `pixel/versions.js`, which a copy opened from disk makes when it starts. The game has to work the same without an answer.
 - **The built files are committed.** Do not edit them by hand. Run `npm run build` after a change and commit the result with it.
 - **Saved games from every released version keep loading.**
 
@@ -134,7 +134,8 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `screens.js` | The title, the settings and the older runs |
 | `shelf.js` | "Earlier games" |
 | `extras.js` | "Extra rules" |
-| `update.js` | The look for a newer version, and the screen that says how to update |
+| `versions.js` | The look for a newer version, and the steps to update. Both versions of the game use it |
+| `update.js` | The line on the title and the screen about a newer version |
 | `backup.js` | "Backup" |
 
 ### Pictures, sound and tools
@@ -175,6 +176,8 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `speech.js` | The short greetings, and the questions already asked |
 | `talents.js` | Talents |
 | `camp.js` | Camps and the epilogue |
+| `bells.js` | The small bells that call the dead in a fight |
+| `news.js` | The line on the title and the panel about a newer version |
 | `magic.js` | The look of spells |
 | `map.js` | The large map and the small round one: the parchment, the town and the levels drawn on it, the signs and the key |
 | `mist.js` | The mist, dust and heat of each level |

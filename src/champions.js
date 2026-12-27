@@ -47,7 +47,9 @@ export const Champions = {
   /** Bonus to hit for enemies that fight beside a commanding champion. */
   led(a) { return this.foes.some(f => f !== a && !f.dead && f.champ?.includes('commanding') && dist(f, a) < 7) ? 2 : 0; },
   /** Bonus to hit for the packs of the deeper levels, which keeps pace with armour that the smith has improved. Levels made before there were champions do not have it. */
-  keen(a) { const L = this.levels[this.levelId]; return L?.v > 5 && !a.boss ? Math.max(0, LEVELS[this.levelId].depth - 3) : 0; },
+  keen(a, t) { const L = this.levels[this.levelId], D = LEVELS[this.levelId].depth; return !(L?.v > 5) ? 0 : (a.boss ? 0 : Math.max(0, D - 3)) + (D > 4 && t?.ch ? this.pierce(t) : 0); },
+  /** In the Foundry and beside the ninth bell, armour better than -2 helps only half as much. Otherwise nothing there could hit a party that the smith has served well. */
+  pierce(t) { return Math.max(0, Math.floor((-2 - t.ac()) / 2)); },
   /** What a champion's marks make of a wound that it is about to take. Returns the damage. */
   marked(t, n, o) {
     const D = LEVELS[this.levelId].depth; if (t.champ.includes('burning')) { if (o.type === 'fire') { this.fx.text('immune', t.x, t.rig.height, t.z, 'miss'); return 0; } if (o.type === 'cold') n *= 1.5; }

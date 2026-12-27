@@ -102,6 +102,7 @@ export const TALK = {
         { n: 'What should we do?', to: 'task', if: { not: 'odile' } },
         { n: 'What is happening here?', to: 'what', if: { not: 'corvane' } },
         { n: 'How is the town?', to: 'town', if: { flag: 'odile' } },
+        { n: 'We have gold to spare. What does the town need?', to: 'needs', if: { flag: 'corvane' } },
         { n: 'We should go.', to: null, later: 1 }] },
     gate: { t: `They knocked on it until the hinges gave way. It took them one night. The carpenter hung it again in the morning, and he asked me, very politely, whether I would mind not locking it any more.`,
       o: [{ n: 'That sounds sensible.', to: 'a' }] },
@@ -163,6 +164,18 @@ export const TALK = {
       { t: `We are fewer every week, and in the middle of winter there is nowhere for them to go. I used to keep a count of the dead as well, but I gave it up when I found that I was counting some of them twice.` }],
       o: [{ n: 'Hold on a little longer.', to: 'a', if: { not: 'prior' } }, { n: 'We will be careful with it.', to: 'a', if: { flag: 'prior', not: 'paid2' } },
         { n: 'That is good to hear.', to: 'a', if: { flag: 'paid2' } }] },
+    // Something to do with the gold of the last levels. It makes nobody stronger, and AFTER tells what became of it.
+    needs: { t: [
+      { if: { flag: ['giftdoors', 'giftgrain', 'giftschool'] }, t: `Nothing. I have gone through the list twice, and there is nothing left on it. I had it framed. Go and spend the rest on yourselves, and that is an order from the reeve.` },
+      { t: `She stares, and then she opens a drawer and takes out a very long list. "I wrote this in the first week, and then I stopped looking at it," she says. "Doors, grain, and the school. In that order, if I may choose. I do not think that I have ever been allowed to choose."` }],
+      o: [
+        { n: 'A sound door for every house: 250 gold.', to: null, if: { not: 'giftdoors' }, need: { gold: 250 },
+          ok: { say: `She signs for the 250 gold and sends for the carpenter, who has to sit down. "Oak," he says. "With a knocker?" Odile thinks about it. "Yes," she says. "With a knocker. Let them knock."`, fx: { gold: -250, flag: 'giftdoors' } } },
+        { n: 'Grain until the harvest: 350 gold.', to: null, if: { not: 'giftgrain' }, need: { gold: 350 },
+          ok: { say: `Odile counts the 350 gold into three bags, for three carts from Carrow. "I had worked out who could go without," she says. She takes a second list out of the drawer, a short one, and puts it into the fire.`, fx: { gold: -350, flag: 'giftgrain' } } },
+        { n: 'A roof and a stove for the school: 500 gold.', to: null, if: { not: 'giftschool' }, need: { gold: 500 },
+          ok: { say: `"500 gold," says Odile. "Perpetua has been teaching in her hat since the first snow." She writes a note and sends a boy across the green with it. A moment later, somebody over there can be heard dropping a slate.`, fx: { gold: -500, flag: 'giftschool' } } },
+        { n: 'We will think about it.', to: 'a' }] },
   } },
 
   innkeeper: { n: 'Joss Tully', role: 'Innkeeper', who: 'innkeeper', start: 'a',
@@ -434,7 +447,7 @@ export const TALK = {
         { re: 'step', n: 'No bones this time.', to: 'step' },
         { n: 'She was called Ysolde Morrow.', to: 'write', if: { flag: 'name', not: 'written' } },
         { n: 'Her father was Halvard Morrow. And here is her shoe.', to: 'shoe', if: { flag: ['shoe', 'corvane'], not: 'name' }, fx: { flag: 'name' } },
-        { n: 'Whose letters are these, in this shoe from the abbey?', to: 'letters', if: { flag: 'shoe', not: ['name', 'corvane'] } },
+        { n: 'Whose letters are these, in this shoe from the abbey?', to: 'letters', if: { flag: 'shoe', not: ['name', 'corvane', 'letters'] }, fx: { flag: 'letters' } },
         { n: 'What do the old books say about a bell?', to: 'rec', if: { not: 'name' } },
         { n: 'Who would take the tongues out of eight bells?', to: 'loud', if: { flag: 'prior', not: 'corvane' } },
         { n: 'What do the dead want from us?', to: 'want', if: { not: 'corvane' } },
@@ -450,7 +463,7 @@ export const TALK = {
     rec: { t: `There was a bell foundry on that hill before there was an abbey, and it was the best in the valley. One winter a girl went through the ice at the river gate. The clerk did not trouble to ask who she was. He wrote, "Girl, about nine. Number 41." A year later the abbey was built, in a great hurry.`,
       o: [{ n: 'Whose child was she?', to: 'whose', if: { not: 'corvane' } }, { n: 'She was Halvard Morrow\'s. How do we find her name?', to: 'how', if: { flag: 'corvane', not: 'name' } }, { n: 'We will keep our eyes open.', to: 'a' }] },
     whose: { t: `I do not know, and it has annoyed me for fifty years. A child is not a number. If you find anything of hers down there, or any of the old bellfounder's papers, bring me word. I have the old christening book, but it is no use without a letter or two to begin from.`,
-      o: [{ n: 'We have this shoe. There are letters in it.', to: 'letters', if: { flag: 'shoe', not: ['name', 'corvane'] } }, { n: 'We will bring you what we find.', to: 'a' }] },
+      o: [{ n: 'We have this shoe. There are letters in it.', to: 'letters', if: { flag: 'shoe', not: ['name', 'corvane', 'letters'] }, fx: { flag: 'letters' } }, { n: 'We will bring you what we find.', to: 'a' }] },
     // Two letters are not enough until the abbot has said whose child she is.
     letters: { t: `She runs one finger down the christening book. "Y and M," she says. "Five girls had those letters. There was a baker's, a smith's, two shepherds' and a bellfounder's." She closes the book. "I could guess. But I will not write a guess in a burial book. Find out whose child she was, and I will do the rest."`,
       o: [{ n: 'We will find out whose child she was.', to: 'a' }] },
@@ -1166,6 +1179,9 @@ export const AFTER = [
   { if: { flag: 'toldsoldiers' }, t: `Four letters hang in a frame in the reeve's hall. Under them is a list of nine names, and Odile Marrick reads it aloud on the first night of every winter, before anybody is allowed to eat.` },
   { if: { flag: 'knew', not: 'end_home' }, t: `Halvard Morrow is found a few steps from the rope, face down, with one bronze hand held out in front of him. He had crawled the whole way from the furnace.` },
   { if: { flag: 'childtold' }, t: `Nobody straightens the jars in Pell's shop any more. He does it himself now, every evening, until each label faces the front. Then he says good night, and puts a lamp in the window all the same.` },
+  { if: { flag: 'giftdoors' }, t: `Every house in Vessen has a new oak door with a brass knocker. For a long time nobody can hear one without holding their breath. Then, one evening in May, it is only a neighbour who wants to borrow an egg.` },
+  { if: { flag: 'giftgrain' }, t: `Three carts come over the hill from Carrow before the snow has melted. Nobody in Vessen goes hungry that spring. The families from the hills hear of it, and bring their beds.` },
+  { if: { flag: 'giftschool' }, t: `The school has a roof, a stove, and eleven new pupils. The first thing that Perpetua Lisle teaches every one of them is what to do if they are ever lost. Stay where you are, she says, and make a noise, and somebody will come.` },
   { if: { flag: 'kind' }, t: `Odile only ever counted out half of the money. The rest had been put aside for seed since the first evening. "You had the look of somebody who meant it," she says.` },
 ];
 

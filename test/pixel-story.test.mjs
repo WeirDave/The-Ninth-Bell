@@ -68,7 +68,7 @@ test('every flag that is asked for is set somewhere, and none is set for nothing
 });
 
 test('effects are known ones of a sensible size, prices are taken, and what the party gains or loses is always told', () => {
-  const size = { gold: [-30, 120], potion: [-1, 2], all: [-6, 10], hp: [-12, 0], xp: [10, 100], blessed: [1, 1], casts: [1, 1], dread: [1, 1], find: [1, 1] };
+  const size = { gold: [-500, 120] /* what the town is given */, potion: [-1, 2], all: [-6, 10], hp: [-12, 0], xp: [10, 100], blessed: [1, 1], casts: [1, 1], dread: [1, 1], find: [1, 1] };
   for (const { at, fx } of effects) for (const [k, v] of Object.entries(fx)) {
     if (k === 'flag' || k === 'unflag') { assert.match(v, /^\w+$/); continue; }
     if (k === 'tale') { assert.ok(['go', 'a', 'b', 'done'].includes(v)); continue; } if (k === 'past') { assert.ok(['gift', 'grave'].includes(v)); continue; }

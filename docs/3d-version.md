@@ -85,6 +85,11 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 - `Space` pauses the game, and orders can then be given one by one. Hold `Shift` to add another order after the first.
 - "Settings" has four optional pauses, all off by default: when enemies attack, when somebody is badly hurt, when somebody is waiting for an order, and when an enemy prepares a dangerous attack.
 
+### In both
+
+- **Experience for going on.** Each fight that the party wins without resting makes later enemies worth 5% more experience, up to 25%. Resting takes the bonus away. Point at "Rest", at the lower right, to see how much it is.
+- **Barrels, crates and urns.** Smashing one uses the action of a turn in a turn-based fight, and so does setting fire to lamp oil.
+
 **When the floor turns red,** a dangerous attack is about to land there. Get everybody out of it.
 
 ---
@@ -109,6 +114,7 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 - **Encounters.** Each level from the Undercroft to the Foundry holds several hand-made encounters, 20 of them the same as in the pixel game. Levels visited with version 4.30.2 or earlier stay as they were, without those 20. Where a choice needs an ability check, the number needed on a d20 is shown beside it. Outcomes are listed in the Journal under "What you have done".
 - **Notes.** Books and papers on lecterns tell what happened in the abbey. Some of them open new answers in conversations, and one of the four endings.
 - **Named enemies.** Each level from the Undercroft to the Foundry holds one to three. Each has one or two marks that change how it fights, listed on its card. It leaves a magical item and a splinter of bell iron.
+- **Small bells.** In the Ossuary and the Foundry, a small bell hangs beside some of the enemies. During a fight near it, it tolls every other round, and each time one more of the dead gets up beside it. They leave nothing behind. Click the bell to strike it, which uses the action of a turn. The third strike silences it for good, and those who rose from it fall. Levels visited with an earlier version have no small bells.
 - **Lamp oil.** Barrels with red hoops can be set alight by clicking them.
 - **Traps.** A marked trap is safe to step on, and everybody walks round it unless the way round is much longer.
 - **Notices.** When a character notices something, a mark appears over their head and a notice near the middle of the screen. Click the notice to dismiss it.
@@ -137,6 +143,7 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 | **Dungeon mist** | **Light** · Heavy · Off | Only for looks |
 | **Camera shake** | **On** · Off | |
 | **Floor squares** | **Clear** · Faint · Off | Draws the edges of the squares on dungeon floors |
+| **Look for new versions** | **On** · Off | A copy opened from disk asks when it starts, at most once an hour, whether there is a newer version. The title then says so, and a click on the line shows what is new and how to update. The web page has no such setting. |
 
 ---
 

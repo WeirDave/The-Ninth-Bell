@@ -9,14 +9,9 @@ import { LEVELS, SPELLS } from './data.js';
 import { BASES, enchant, genItem, isMagic, named, displayName } from './items.js';
 import { FINDS } from './finds.js';
 
-/** Where the two versions are not built alike: the Foundry lies below a mine here, and no small bells can be broken. */
+/** Where the two versions are not built alike: the Foundry lies below a mine here. */
 export const ELSEWHERE = [
-  [' Small bells hang in the rooms and pass the sound up to us. Strike one three times, and it stops.', ''],
-  ['The small bells stopped last night, and the big one did not.', 'The singing under the hill stopped last night, and the bell did not.'],
   ['He is in the Ossuary, on the fourth level.', 'He is in the Foundry, on the fifth level.'],
-  ['"I hung the small bells so that the sound would reach every grave.', '"I had every door between here and the green propped open, so that the sound would reach every grave.'],
-  ['The small bells stop, one after another. The great one does not.', 'The singing stops, and the hammers stop. The great bell does not.'],
-  ['we swear to keep the small bells ringing for the abbot', 'we swear to keep everybody away from the abbot'],
   ['We need the key to the Ossuary stairs.', 'We need the key to the bronze door.'],
   ['the key to the lower stairs', 'the key to the bronze door'],
   ['Take the key to the Ossuary.', 'Take the key to the bronze door.'],

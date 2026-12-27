@@ -27,7 +27,7 @@ export const MONSTERS = {
   // Named foes
   prior: M('Prior Aldous', 170, 4, 15, ['1d6+1', '1d6+1', '1d8+1'], 1800, 4.3, { kind: 'ghoul', robe: 1, scale: 1.28 }, { rank: 6, warm: 1, apr: 1.6, verb: 'claws', paralyse: 1, boss: 1, summon: 'ghoul', snd: 'ghoul', title: 'Forty-first Prior of Saint Orrin' }),
   grummoch: M('Old Marrow', 330, 3, 12, ['1d8+2', '1d8+2', '2d6+2'], 4000, 4.2, { kind: 'troll', scale: 1.95 }, { apr: 1.5, verb: 'rends', size: 'L', regen: 3, boss: 1, r: .8, snd: 'troll', title: 'The Thing in the Deep Cut' }),
-  corvane: M('Abbot Corvane', 480, 3, 13, ['1d8+2'], 6000, 3.8, { kind: 'cultist', wpn: 'staff', hood: 1, abbot: 1, scale: 1.12 }, { ai: 'caster', range: 10, boss: 1, spells: ['mm5', 'fireball', 'hold', 'causewounds'], summon: 'wight', human: 1, snd: 'human', verb: 'strikes', title: 'Abbot of Saint Orrin' }),
+  corvane: M('Abbot Corvane', 620, 3, 13, ['1d8+2'], 6000, 3.8, { kind: 'cultist', wpn: 'staff', hood: 1, abbot: 1, scale: 1.12 }, { ai: 'caster', range: 10, boss: 1, spells: ['mm5', 'fireball', 'hold', 'causewounds'], summon: 'wight', human: 1, snd: 'human', verb: 'strikes', title: 'Abbot of Saint Orrin' }),
   founder: M('Halvard Morrow', 950, 0, 10, ['1d12+4', '1d10+4'], 15000, 3.6, { kind: 'founder', wpn: 'maul', scale: 1.6 }, { rank: 9, apr: 1.2, verb: 'crushes', magicOnly: 1, boss: 1, size: 'L', toll: 1, summon: 'revenant', r: .8, snd: 'founder', title: 'The Bellfounder' }),
 };
 

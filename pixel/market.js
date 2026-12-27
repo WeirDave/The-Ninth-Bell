@@ -223,6 +223,8 @@ export function buyWeapon(S, id, k) {
 /** The levels that the party can go to: every one it has reached, and always the first. */
 export const levelsOpen = S => Array.from({ length: Math.max(1, S.deepest || 0) }, (_, i) => i + 1);
 
+/** What the party can pay for at the reeve's, and the gold from which the advice speaks of it: a night, potions and camping gear come first. */
+const GIFTS = ['giftdoors', 'giftgrain', 'giftschool'], SPARE = 600;
 const list = L => L.length < 3 ? L.join(' and ') : L.slice(0, -1).join(', ') + ' and ' + L.at(-1);
 /** Who the story sends the party to, and the place in town where each of them is. */
 const PEOPLE = { odile: 'odile', perpetua: 'school', edda: 'edda' };
@@ -261,6 +263,7 @@ export function advice(S) {
     return { place: 'forge', t: 'There is gold to spend. Bastien can improve weapons and armour.' };
   }
   if (living(S).some(m => !whyTemper(S, m))) return { place: 'forge', t: 'There is gold to spend. Bastien can work bell bronze into a weapon.' };
+  if (S.gold >= SPARE && S.flags?.corvane && GIFTS.some(k => !S.flags[k])) return { place: 'odile', t: 'There is more gold than the party needs. Odile Marrick knows what the town is short of.' };
   if (!S.deepest && living(S).some(mayTrade)) return { place: 'gate', t: 'Everybody is ready. Go to the abbey gate, or see Bastien first about another weapon.' };
   return { place: 'gate', t: 'Everybody is ready. Go to the abbey gate.' };
 }

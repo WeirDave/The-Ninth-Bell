@@ -51,7 +51,7 @@ New to the game? Begin with [Getting Started](getting-started.md). For the older
 
 The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/releases/latest). Each way keeps [its own saved games](#saved-games). If a start file finds none of the browsers named above, it opens the game in the usual browser.
 
-**The first time on macOS,** a message says that the start file cannot be opened, because Apple has not checked it. Close the message, open "System Settings", then "Privacy & Security", and click "Open Anyway" near the bottom. The start file is a short text, which can be read in any text editor.
+**The first time on macOS,** a message says that the start file cannot be opened, because Apple has not checked it. Close the message with "Done", open "System Settings", then "Privacy & Security", and click "Open Anyway" near the bottom. The button is there for about an hour after the first try. macOS may then ask for the password of the Mac, and once more whether to open it. The start file is a short text, which can be read in any text editor.
 
 **The title screen**
 
@@ -240,7 +240,7 @@ Perpetua Lisle knows the old stories and can look up names. For 30 gold she give
 
 ### In the street
 
-Odile Marrick, the reeve, stands by the notice board, and Edda Harrow, the gravedigger, in front of the churchyard. The notices change with the story. People who walk by answer a click with a line.
+Odile Marrick, the reeve, stands by the notice board, and Edda Harrow, the gravedigger, in front of the churchyard. The notices change with the story. Once the abbot has fallen, Odile answers "We have gold to spare. What does the town need?" with three gifts: a sound door for every house (250 gold), grain until the harvest (350) and a roof and a stove for the school (500). They make nobody stronger, and the end of the story tells what became of each. People who walk by answer a click with a line.
 
 ### The abbey gate
 
@@ -684,7 +684,7 @@ The web page is always the latest version. A downloaded copy says below the butt
    | Computer | What to do |
    |---|---|
    | **Windows** | Double-click `Update The Ninth Bell.bat`. |
-   | **macOS** | Double-click `Update The Ninth Bell.command`. If macOS refuses to open it, close the message, open "System Settings", then "Privacy & Security", and click "Open Anyway" near the bottom. |
+   | **macOS** | Double-click `Update The Ninth Bell.command`. If macOS refuses to open it, close the message with "Done", open "System Settings", then "Privacy & Security", and click "Open Anyway" near the bottom. |
    | **Linux** | Right-click `Update The Ninth Bell.sh` and choose "Run as a Program", or run it in a terminal. It needs `unzip`, and `curl` or `wget`. |
 
 3. Start the game the same way as before.

@@ -17,6 +17,9 @@ export const NOTICES = [
   { n: 'Good steel', by: 'Bastien Orr', if: S => S.deepest < 3, t: 'I improve a blade three times and no more. Bring me proof of the third level, and we will see about a fourth.' },
   { n: 'Good steel', by: 'Bastien Orr', if: S => S.deepest >= 3 && S.deepest < 5, t: 'Four times, for those who have been to the Ossuary. For a fifth I would need to know what they burn in that Foundry.' },
   { n: 'Good steel', by: 'Bastien Orr', if: S => S.deepest >= 5, t: 'Five times. So that is how he does it. I have not slept, and I have never been so happy.' },
+  { n: 'Doors', by: 'the carpenter', if: S => has(S, 'giftdoors'), t: 'Oak, with a knocker. Every house gets one, and it has been paid for. Please stop asking me who paid. I promised, and I am bad at it.' },
+  { n: 'Bread', by: 'the baker', if: S => has(S, 'giftgrain'), t: 'There is flour. There is so much flour. One loaf for every head, every morning, and that is until the harvest.' },
+  { n: 'School', by: 'P. Lisle', if: S => has(S, 'giftschool'), t: 'Lessons are held indoors again. There is a stove. Anybody who only comes for the stove will be taught something by accident.' },
   { n: 'Lost', by: 'the baker', if: S => S.deepest < 5, t: 'One ladder, borrowed from the bakery at night by somebody with very cold hands. No questions, but please wash it.' },
   { n: 'Found', by: 'the baker', if: S => S.deepest >= 5, t: 'One ladder. It was leaning on the churchyard wall, on the inside.' },
 ];
@@ -29,6 +32,7 @@ const LINES = {
     [() => true, 'Is it true that you go down there on purpose?'], [() => true, 'The soup at the inn is safe. The stew has opinions.'], [S => !has(S, 'prior'), 'My aunt came home last week. We buried her in May.'],
     [S => !has(S, 'prior'), 'I count the bells every night. There should be eight.'], [S => has(S, 'prior') && !has(S, 'corvane'), 'They say the prior is lying down again. Well done.'],
     [S => has(S, 'corvane') && !has(S, 'founder'), 'You can feel the hammer through the floor. My cups walk.'], [S => has(S, 'founder'), 'My cups have stopped walking. I almost miss it.'],
+    [S => has(S, 'giftdoors'), 'I have knocked on my own door all morning. Listen to it!'], [S => has(S, 'giftgrain'), 'Bread, two days running. Was that you?'], [S => has(S, 'giftschool'), 'My boy came home and corrected me. Lovely, that stove.'],
     [S => S.party.length === 1, 'All alone? Joss at the inn knows people.'], [S => S.party.some(m => m.hp <= 0), 'You look one short. Brother Anselm may still help.'],
   ],
   watchman: [
