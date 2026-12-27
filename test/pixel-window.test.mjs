@@ -22,9 +22,9 @@ Object.assign(globalThis, {
   localStorage: { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; }, removeItem: k => { delete saved[k]; } },
   ImageData: class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } },
 });
-saved['ninthbell.pixel.opt'] = JSON.stringify({ full: true, music: 2 });
-const { evenAt, fill, overlay } = await import('../pixel/window.js'), { ui } = await import('../pixel/draw.js');
-const { drawTitle, settings, opt, filling } = await import('../pixel/screens.js');
+saved['ninthbell.pixel.opt'] = JSON.stringify({ full: true, wide: false, music: 2 });
+const { canFill, evenAt, fill, filled, overlay } = await import('../pixel/window.js'), { ui } = await import('../pixel/draw.js');
+const { drawTitle, settings, opt, filling, silence, drawSpeaker } = await import('../pixel/screens.js'), { sound } = await import('../pixel/sound.js');
 
 const G = { S: null, R: null, resume() {}, create() {}, erase() {}, widen() { fill(filling()); } };
 const draw = () => { ui.now = (ui.now || 0) + 100; ui.ptr = { x: -1, y: -1 }; ui.hot = []; drawTitle(G); return ui.hot; };
@@ -45,13 +45,13 @@ test('the second picture lies on the first, takes no clicks, and is gone where i
   const old = overlay(sheet()); old.fit(2, '1px', '1px'); old.copy(); // A browser without `after` keeps the one picture.
 });
 
-test('with a mouse the game stays in its window until it is asked, also for somebody whose settings are older', () => {
-  assert.equal(opt.full, true); assert.equal(opt.wide, false); assert.equal(filling(), false); assert.deepEqual(asked, []);
+test('with a mouse the game is to fill the screen, also for somebody whose settings are older, but the title asks for nothing', () => {
+  assert.equal(opt.full, true); assert.equal(opt.whole, true); assert.equal(opt.wide, undefined); assert.equal(filling(), true); assert.deepEqual(asked, []);
   settings(true); assert.equal(draw().filter(b => b.w === 228).length, 13, '"Full screen" is among the settings'); settings(false);
 });
 
 test('the button on the title fills the screen and leads back, and is kept as the setting', () => {
-  const b = corner(); assert.ok(b && b.x + b.w <= 480); b.fn(); assert.deepEqual(asked, ['in']); assert.equal(JSON.parse(saved['ninthbell.pixel.opt']).wide, true); assert.equal(opt.full, true, 'that of a phone is another');
+  const b = corner(); assert.ok(b && b.x + b.w <= 480); b.fn(); assert.deepEqual(asked, ['in']); assert.equal(JSON.parse(saved['ninthbell.pixel.opt']).whole, true); assert.equal(opt.full, true, 'that of a phone is another');
   corner().fn(); assert.deepEqual(asked, ['in', 'out']); assert.equal(filling(), false);
   page.fullscreenEnabled = false; assert.equal(corner(), undefined, 'not where the browser refuses'); page.fullscreenEnabled = true;
   globalThis.innerWidth = 1920; globalThis.innerHeight = 1080; assert.equal(corner(), undefined, 'not where the window fills the screen already'); globalThis.innerWidth = 1000; assert.ok(corner());
@@ -61,4 +61,16 @@ test('a browser that cannot fill the screen, or refuses, changes nothing', async
   const D = page.documentElement, f = D.requestFullscreen; page.fullscreenElement = null;
   D.requestFullscreen = undefined; fill(true); D.requestFullscreen = () => { throw new Error('no'); }; fill(true); D.requestFullscreen = () => Promise.reject(new Error('no')); fill(true);
   await new Promise(r => setTimeout(r, 5)); D.requestFullscreen = f; assert.equal(page.fullscreenElement, null);
+});
+
+test('Safari before version 16.4 fills the screen under its own names, which answer nothing', () => {
+  const D = page.documentElement, { requestFullscreen: a } = D, { exitFullscreen: b } = page, did = []; Object.assign(page, { fullscreenEnabled: undefined, exitFullscreen: undefined, webkitFullscreenEnabled: true }); D.requestFullscreen = undefined;
+  D.webkitRequestFullscreen = function () { assert.equal(this, D); did.push('in'); page.webkitFullscreenElement = D; }; page.webkitExitFullscreen = function () { assert.equal(this, page); did.push('out'); page.webkitFullscreenElement = null; };
+  assert.ok(canFill()); fill(true); assert.ok(filled()); fill(true); fill(false); assert.ok(!filled()); assert.deepEqual(did, ['in', 'out']);
+  Object.assign(page, { fullscreenEnabled: true, exitFullscreen: b, webkitFullscreenEnabled: undefined }); D.requestFullscreen = a;
+});
+
+test('the speaker silences the game, is kept, and brings back the loudness that was set', () => {
+  opt.loud = 2; ui.hot = []; drawSpeaker(5, 5, silence); const b = ui.hot[0]; assert.deepEqual([b.x, b.y, b.w, b.h], [5, 5, 14, 14]);
+  b.fn(); assert.ok(opt.mute && sound.mute); assert.equal(JSON.parse(saved['ninthbell.pixel.opt']).mute, true); drawSpeaker(5, 5, silence); b.fn(); assert.ok(!opt.mute && !sound.mute); assert.equal(opt.loud, 2);
 });

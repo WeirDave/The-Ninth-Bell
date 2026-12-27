@@ -1,6 +1,6 @@
 // All sound is synthesised: a reverberant bus, one-shot effects, ambience and a slow generative score.
 import { clamp } from './util.js';
-let ac, master, sfx, mus, amb, verb, verbM, noiseB, on = false; const vol = { master: .8, sfx: .9, music: .6 };
+let ac, master, sfx, mus, amb, verb, verbM, noiseB, on = false; let silent = false; const vol = { master: .8, sfx: .9, music: .6 };
 const R = (a, b) => a + Math.random() * (b - a), now = () => ac.currentTime;
 export function initAudio() {
   // volume comes last, so the compressor cannot undo it
@@ -10,8 +10,10 @@ export function initAudio() {
   noiseB = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; setVol({}); tick();
 }
 // squared, because hearing is not linear
-export function setVol(v) { Object.assign(vol, v); if (!on) return; const k = x => x * x; master.gain.value = k(vol.master) * 1.1; sfx.gain.value = k(vol.sfx) * 1.1; mus.gain.value = k(vol.music) * .92; amb.gain.value = k(vol.sfx) * .55; }
+export function setVol(v) { Object.assign(vol, v); if (!on) return; const k = x => x * x; master.gain.value = silent ? 0 : k(vol.master) * 1.1; sfx.gain.value = k(vol.sfx) * 1.1; mus.gain.value = k(vol.music) * .92; amb.gain.value = k(vol.sfx) * .55; }
 export const getVol = () => ({ ...vol });
+/** Everything silent, whatever the volumes say. They come back as they were. */
+export function mute(v) { silent = !!v; setVol({}); }
 function out(g, wet = .25, bus = sfx) { g.connect(bus); if (wet) { const w = ac.createGain(); w.gain.value = wet; g.connect(w); w.connect(bus === mus ? verbM : verb); } }
 function env(a, d, peak, t = now(), hold = 0) { const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(.0001, t + a + hold + d); return g; }
 function tone(type, f0, f1, a, d, peak, o = {}) { const t = now() + (o.at || 0), s = ac.createOscillator(); s.type = type; s.frequency.setValueAtTime(f0, t); if (f1 !== f0) s.frequency.exponentialRampToValueAtTime(Math.max(10, f1), t + a + d); const g = env(a, d, peak, t); let n = s; if (o.lp) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; f.Q.value = o.q || 1; s.connect(f); n = f; } n.connect(g); out(g, o.wet ?? .25, o.bus); s.start(t); s.stop(t + a + d + .1); }

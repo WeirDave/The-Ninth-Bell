@@ -14,16 +14,16 @@ import { canFill, filled, filledAlready } from './window.js';
 import { ORDINARY, GENTLE, STRONGER, strength, harder, readStrength } from './danger.js';
 import { check, drawNews, drawUpdate, news, onDisk, VERSION_NOW } from './update.js';
 
-const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, music: 1, speed: 0, spoken: false, dice: true, rolls: true, hold: true, mist: 1, full: true, wide: false, grim: false, tough: ORDINARY, past: true, updates: true, runs: 0, done: 0,
+const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, music: 1, speed: 0, spoken: false, dice: true, rolls: true, hold: true, mist: 1, full: true, whole: true, grim: false, tough: ORDINARY, past: true, updates: true, runs: 0, done: 0,
   loud: 3, help: true, helped: false, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches };
-try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.music = LEVELS[opt.music] ? opt.music : 1; opt.spoken = opt.spoken === true; opt.dice = opt.dice !== false; opt.rolls = opt.rolls !== false; opt.hold = opt.hold !== false; opt.mist = amountOf(opt.mist); opt.past = opt.past !== false; opt.updates = opt.updates !== false; opt.tough = readStrength(opt.tough); opt.wide = opt.wide === true; } catch { /* defaults */ } sound.mute = opt.mute; mist.amount = opt.mist; check(opt.updates);
+try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.music = LEVELS[opt.music] ? opt.music : 1; opt.spoken = opt.spoken === true; opt.dice = opt.dice !== false; opt.rolls = opt.rolls !== false; opt.hold = opt.hold !== false; opt.mist = amountOf(opt.mist); opt.past = opt.past !== false; opt.updates = opt.updates !== false; opt.tough = readStrength(opt.tough); opt.whole = opt.whole !== false; delete opt.wide; /* what it was called while it was off by default: a value from then was seldom chosen */ } catch { /* defaults */ } sound.mute = opt.mute; mist.amount = opt.mist; check(opt.updates);
 opt.loud = [1, 2, 3].includes(opt.loud) ? opt.loud : 3; opt.shake = opt.shake !== false; opt.help = opt.help !== false; sound.loud = LOUD[opt.loud]; motion.on = opt.shake;
 export const keepOpt = () => { try { localStorage.setItem(KEY, JSON.stringify(opt)); } catch { /* private window */ } };
 /** How strong the enemies of a saved game are. One from before version 4.32.0 may not say so: then it was the weaker of the two there were, unless the option says otherwise. */
 export const toughOf = S => S.tough ?? (opt.tough === STRONGER ? STRONGER : GENTLE);
-/** Whether the game is to fill the screen. A phone does so from the start, and with a mouse it has to be asked for, so they are kept apart. */
-export const filling = () => touch ? opt.full : opt.wide;
-function setFilling(v, G) { opt[touch ? 'full' : 'wide'] = v; keepOpt(); G.widen(); }
+/** Whether the game is to fill the screen. It does unless that is turned off, for a phone and for a mouse apart. */
+export const filling = () => touch ? opt.full : opt.whole;
+function setFilling(v, G) { opt[touch ? 'full' : 'whole'] = v; keepOpt(); G.widen(); }
 const mac = () => /^Mac/.test(globalThis.navigator?.platform || '');
 let sure = 0, asking = null, gone = null, counted = null, quitting = null;
 
@@ -118,6 +118,16 @@ export function drawSettings(G, during = false) {
   if (fresh) mid(run ? 391 : W / 2, 218, gone.s, GREEN);
   if (VERSION_NOW) right(W - 8, 260, 'Version ' + VERSION_NOW, DIM);
   wideButton(W / 2 - 55, 236, 110, 'Done', () => settings(false));
+}
+/** Everything silent, or as loud again as it was: the key M and the speaker. */
+export function silence() { sound.mute = opt.mute = !opt.mute; keepOpt(); SFX.tick(); }
+/** The speaker, 14 by 14, which every screen has. It is crossed out in red while everything is silent. */
+export function drawSpeaker(x, y, f) {
+  const c = inBox({ x, y, w: 14, h: 14 }) ? GOLD : opt.mute ? DIM : '#b4a6ba'; rect(x, y, 14, 14, '#0d0a14', .6);
+  rect(x + 2, y + 5, 2, 4, c); for (let i = 0; i < 3; i++) rect(x + 4 + i, y + 4 - i, 1, 6 + i * 2, c);
+  if (opt.mute) for (let i = 0; i < 5; i++) { rect(x + 8 + i, y + 5 + i, 1, 1, '#ff7a6a'); rect(x + 12 - i, y + 5 + i, 1, 1, '#ff7a6a'); }
+  else { rect(x + 8, y + 5, 1, 4, c); rect(x + 10, y + 4, 1, 6, c); rect(x + 9, y + 3, 1, 1, c); rect(x + 9, y + 10, 1, 1, c); }
+  button(x, y, 14, 14, f);
 }
 /** "Sound" goes from loud to off, and then up again. What it is now can be heard at once. */
 function louder() { if (opt.mute) { opt.mute = false; opt.loud = 1; } else if (opt.loud < 3) opt.loud++; else opt.mute = true; sound.mute = opt.mute; sound.loud = LOUD[opt.loud]; SFX.bell(); }

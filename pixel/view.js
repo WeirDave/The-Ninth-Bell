@@ -18,7 +18,7 @@ import { sheet, openSheet, sheetKey } from './character.js';
 import { inPlace, arrow } from './town.js';
 import { openGrowth, rising } from './growth.js';
 import { journal, openJournal, journalKey } from './journal.js';
-import { SFX, sound, wake } from './sound.js';
+import { SFX, wake } from './sound.js';
 import { motion } from './motion.js';
 import { drawWho } from './whois.js';
 import { dangerOf } from './threat.js';
@@ -27,8 +27,8 @@ import { newLog, begins, write } from './log.js';
 import { helping, learnt, graduate, lineFor, lineBox, turnEnds, drawLine, helpOn } from './help.js';
 import { paused, pause, goOn as unpause, drawPause, pauseKey } from './pause.js';
 import { tuneFor, updateMusic } from './music.js';
-import { drawScreen, drawTitle, settings, tree, opt, keepOpt, filling } from './screens.js';
-import { evenAt, fill, overlay } from './window.js';
+import { drawScreen, drawTitle, settings, tree, opt, keepOpt, filling, silence, drawSpeaker } from './screens.js';
+import { evenAt, fill, filledAlready, overlay } from './window.js';
 import { spot, diamond } from './ground.js';
 import { FINE } from './model.js';
 import { paintRoom, roomKey } from './room.js';
@@ -213,10 +213,10 @@ const game = {
   /** Puts them in the place of the ones that are here. What the file does not have stays as it is. Returns whether they are saved. */
   restore(L) { if (L.S) { if (L.S.seed !== S?.seed) setAside(); S = L.S; } if (L.R) R = L.R; F = null; old = false; outfit(); inBook(B => Past.join(B, L.book)); holdOn(); return store(); },
   /** From the title to the story, the making of a character, and from there into the game. */
-  create() { if (!touch && filling()) this.widen(); newOpening(); newCreate(); making = true; title = false; old = false; tree(false); },
+  create() { this.begun(); newOpening(); newCreate(); making = true; title = false; old = false; tree(false); },
   start(hero, grim, extra = []) { title = false; setAside(); S = Saga.newGame((Math.random() * 1e9) | 0, hero, grim, opt.past ? Past.bequest(readBook()) : null, { extra, seen: Past.met(readBook()) }); S.tough = opt.tough; opt.runs++; keepOpt(); making = false; old = false; outfit(); store(); holdOn(); },
   resume(run = false) {
-    if (!touch && filling()) this.widen(); unpause(); holdOn(); old = run; title = false; making = false; outfit(); const q = now_(); if (q.stage === 'fight') { open(Fight.from(q.fight), 'Your turn'); if (F.over) settle(); } else if (q.stage === 'walk') this.halls();
+    this.begun(); unpause(); holdOn(); old = run; title = false; making = false; outfit(); const q = now_(); if (q.stage === 'fight') { open(Fight.from(q.fight), 'Your turn'); if (F.over) settle(); } else if (q.stage === 'walk') this.halls();
   },
   /** The menu over the game, which stands still under it. A character that is only being made has nothing to stop. */
   menu() { if (title) return; if (making) { game.toTitle(); return; } walkStop(); if (!old && S?.stage === 'walk') { S.pos = walkPos(); store(); } pause(); },
@@ -236,6 +236,8 @@ const game = {
   quit() { store(); window.close(); },
   /** Opens another page in place of this one: on the web, the 3D version. The title comes first, so that "Back" leads to it and not into the middle of a game. A game that could not be saved would be lost with the page, so the title says so, and only a second click leaves. */
   leave(to) { if (busy) return; if (!title) game.toTitle(); if (!store() && (S || R) && !warned) { warned = true; return; } location.href = to; },
+  /** With a mouse, a game that is begun or continued fills the screen, unless the window does so by itself. A finger is dealt with in `hit`. */
+  begun() { if (!touch && filling() && !filledAlready()) this.widen(); },
   /** The whole screen or a page, whichever is set. */
   widen() { fill(filling()); },
   /** Deletes the saved game, or with `run` the older run, from the title. */
@@ -567,7 +569,7 @@ const HOLDS = [' ', 'enter', 'f'];
 addEventListener('keyup', e => { if (HOLDS.includes(e.key.toLowerCase())) heldAt = null; if (!old && !title && !making && S?.stage === 'walk') walkKey(e, false); });
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; if (elsewhere) { if (uses(e) && !e.repeat) location.reload(); return; } wake(); ui.typed = true; /* The box about a person closes until the pointer moves again. */ const k = e.key.toLowerCase(); if (HOLDS.includes(k) && !e.repeat) heldAt = clock;
-  if (paused() && k !== 'm') { if (k === 'tab' || k === ' ' || STEER[k]) e.preventDefault(); pauseKey(game, e); return; } if (journal.open && k !== 'm') { if (journalKey(e)) e.preventDefault(); return; } if (sheet.id && k !== 'm') { if (sheetKey(game, k)) e.preventDefault(); return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); return; } if (opened && inFight() && (uses(e) || k === ' ')) { e.preventDefault(); if (!e.repeat) goOn(); return; } if (k === 'm') { sound.mute = opt.mute = !opt.mute; keepOpt(); hush = clock; } if (k === 'j' && !e.repeat && !inFight()) { game.journal(); return; } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { const live = S && S.stage !== 'done', leaf = { arrowleft: -1, arrowright: 1 }[k]; if (shelf() && leaf) { turnShelf(book, leaf); return; } if (k === 'escape') { if (!settings(false) && live) game.resume(); } else if (k === 'enter' && !e.repeat && !settings.open()) { SFX.bell(); if (live) game.resume(); else game.create(); } return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab || cursor) ab = cursor = null; else game.menu(); return; } if (k === 'l' && !e.repeat) pause('log'); if (busy) return;
+  if (paused() && k !== 'm') { if (k === 'tab' || k === ' ' || STEER[k]) e.preventDefault(); pauseKey(game, e); return; } if (journal.open && k !== 'm') { if (journalKey(e)) e.preventDefault(); return; } if (sheet.id && k !== 'm') { if (sheetKey(game, k)) e.preventDefault(); return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); return; } if (opened && inFight() && (uses(e) || k === ' ')) { e.preventDefault(); if (!e.repeat) goOn(); return; } if (k === 'm' && !e.repeat) quiet(); if (k === 'j' && !e.repeat && !inFight()) { game.journal(); return; } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { const live = S && S.stage !== 'done', leaf = { arrowleft: -1, arrowright: 1 }[k]; if (shelf() && leaf) { turnShelf(book, leaf); return; } if (k === 'escape') { if (!settings(false) && live) game.resume(); } else if (k === 'enter' && !e.repeat && !settings.open()) { SFX.bell(); if (live) game.resume(); else game.create(); } return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab || cursor) ab = cursor = null; else game.menu(); return; } if (k === 'l' && !e.repeat) pause('log'); if (busy) return;
   if (k === 'tab') { e.preventDefault(); cursor = null; turnTo(e.shiftKey ? -1 : 1); return; } if (STEER[k]) { e.preventDefault(); steer(k); return; } if (uses(e)) { e.preventDefault(); if (!e.repeat) confirm(); return; } if (k === 'z') { if (!e.repeat) takeBack(); return; }
   const at = sel ? sel.bar.findIndex((_, i) => keyAt(sel, i) === k) : -1; if (at >= 0) { finger = false; choose(sel.bar[at]); if (cursor && ab) cursor = ABIL[ab].t === 'self' ? null : begin(); } if (k === MOVE_AT.key) walkMode();
 });
@@ -575,6 +577,9 @@ addEventListener('keydown', e => {
 const even = overlay(cv);
 export const sizeOf = (w, h, d) => { const k = Math.min(w / W, h / H) * d / FINE, n = Math.floor(k), whole = n > 0 && n / k > .92; return { k: (whole ? n : k) * FINE / d, whole }; };
 function fit() { const { k, whole } = sizeOf(innerWidth, innerHeight, devicePixelRatio || 1); cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px'; cv.style.imageRendering = whole ? 'pixelated' : 'auto'; even.fit(evenAt(k * (devicePixelRatio || 1) / FINE, whole), cv.style.width, cv.style.height); } addEventListener('resize', fit); fit();
+const quiet = () => { silence(); hush = clock; };
+/** Where the speaker lies: beside "Menu", or in a corner that the screen leaves free. */
+const speakerAt = () => title || ['settings', 'how', 'log'].includes(paused()) ? [5, 5] : inFight() ? [78, 26] : journal.open ? [8, 3] : !making && !old && S?.stage === 'town' && inPlace() && !S.talk && !tree.open && !sheet.id ? [90, 6] : [44, 2];
 let last = performance.now(); function frame(t) {
   // Asked for first: an error while drawing one frame must not stop the ones after it, or the fight would hang.
   requestAnimationFrame(frame);
@@ -583,6 +588,7 @@ let last = performance.now(); function frame(t) {
   const dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t; atRest(); clock += dt * 1000; const still = paused(), flow = still ? 0 : dt * 1000 * (hurried() ? QUICK : 1); if (!still) now += dt * 1000; for (const w of [...tweens]) { w.t += flow; const k = Math.min(1, w.t / w.ms); w.f(k); if (k >= 1) { tweens.splice(tweens.indexOf(w), 1); w.ok(); } }
   ui.now = now; look(); ui.hot = []; g.clearRect(0, 0, W, H); rect(0, 0, W, H, '#09080e'); if (page.k > 1) { g.translate(page.x, page.y); g.scale(page.k, page.k); } if (elsewhere) drawElsewhere(); else if (scene()) drawFight(still ? 0 : dt); else if (title) drawTitle(game); else if (old) drawScreen(game); else drawSaga(game, still ? 0 : dt);
   if (still && !elsewhere) { ui.hot = []; drawPause(game); }
+  if (!elsewhere) drawSpeaker(...speakerAt(), quiet);
   if (clock - hush < 1600) { const s = opt.mute ? 'Sound off' : 'Sound on', w = tw(s) + 24; rect(W / 2 - w / 2, 30, w, 15, '#0a080e', .88); mid(W / 2, 34, s, CR); }
   if (!title && trouble && now - since < 9000) { const w = tw(trouble) + 24; rect(W / 2 - w / 2, 30, w, 15, '#0a080e', .92); mid(W / 2, 34, trouble, '#ff9a7a'); }
   even.copy(); updateMusic(tuneFor({ title, making, old, S, R, F }), opt.music);

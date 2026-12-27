@@ -319,7 +319,7 @@ function drawLook() {
 
 export function drawCreate(G) {
   last = G; if (extrasOpen()) { drawExtras(); return; } wash();
-  text(8, 6, 'Menu', inBox({ x: 4, y: 2, w: 40, h: 16 }) ? GOLD : '#b4a6ba'); button(4, 2, 40, 16, G.menu); mid(98, 6, 'A new character', GOLD);
+  text(8, 6, 'Menu', inBox({ x: 4, y: 2, w: 40, h: 16 }) ? GOLD : '#b4a6ba'); button(4, 2, 40, 16, G.menu); mid(105, 6, 'A new character', GOLD);
   let x = X0; STEPS.forEach((s, i) => {
     const n = `${i + 1}. ${s}`, w = tw(n), can = i < C.step, h = can && inBox({ x, y: 14, w, h: 16 }); text(x, 19, n, i === C.step ? GOLD : h ? CR : can ? DIM : FAINT);
     if (i === C.step) rect(x, 29, w, 1, GOLD); if (can) button(x, 14, w, 16, () => goTo(i)); x += w + 22;

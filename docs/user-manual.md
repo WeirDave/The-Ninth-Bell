@@ -64,7 +64,7 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 | **Settings** | See [Settings](#settings). |
 | **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). Shown after the first game that has come to an end. |
 | **Version … is out** | See [Updating](#updating). Shown below the buttons of a downloaded copy when there is a newer version. |
-| **Full screen** | At the upper right, with a mouse. Fills the screen, and keeps that as the [setting](#settings). "In a window" leads back. Shown only where the browser allows it. |
+| **Full screen** | At the upper right, with a mouse. Fills the screen at once. "New game" and "Continue" do so as well, unless the [setting](#settings) is off. "In a window" leads back, and turns the setting off. Shown only where the browser allows it. |
 | **Quit** | Closes the window. On the web page, "3D version" stands here instead. See [Changing between the versions](#changing-between-the-versions). |
 
 "Menu" at the upper left, or `Esc`, stops the game and opens the menu:
@@ -138,7 +138,7 @@ Everything can be done with the mouse alone. The keys are quicker.
 | `J` | Journal, in Vessen and in the halls |
 | `C` | The page about a person |
 | `T` | Talents. While a companion is waiting to talk, it opens that conversation instead. |
-| `M` | Sound on or off |
+| `M` | Sound on or off, like the speaker at the upper left |
 | `Esc` | Close, go back, or open the menu |
 
 ---
@@ -618,7 +618,7 @@ Once an ending has been seen, the button "Extra rules" stands at the lower left 
 | **Mist in the halls** | **Light** · Heavy · Off | Only for looks. "Off" also takes away the water on the floors. |
 | **Shaking and swaying** | **On** · Off | Whether heavy blows shake the picture and it sways with every step. "Off" from the start if the system is set to reduce motion. |
 | **Look for new versions** | **On** · Off | Whether the game looks for a newer version when it starts. See [Updating](#updating). Not shown on the web page. |
-| **Full screen** | On · Off | Whether the game fills the screen when it is begun or continued. **On** by default on a screen that is touched, and **Off** with a mouse. Shown only where the browser allows it. |
+| **Full screen** | **On** · Off | Whether the game fills the screen when it is begun or continued. Shown only where the browser allows it. An iPhone does not: ["Add to Home Screen"](#phones-and-tablets) takes its place there. |
 
 On the title screen, "Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it. "Bring back the earlier game" stands above "Backup" when there is one. See [Saved Games](#saved-games).
 
@@ -958,7 +958,7 @@ Open the game the same way as before. The web page, the start file and the HTML 
 The window of the updater says why, and the game stays as it was. If Windows asks whether to run the file, choose "More info" and "Run anyway", or "Run". The new version can always be [put in by hand](#updating).
 
 **There is no sound.**
-Press `M`, or look at "Sound" and "Music" under "Settings". Browsers allow sound only after the first click or key.
+Click the speaker at the upper left if it is crossed out, or press `M`. Look at "Sound" and "Music" under "Settings". Browsers allow sound only after the first click or key.
 
 **The halls are slow.**
 Set "Mist in the halls" to "Off". A computer that is too slow for the mist also leaves it out by itself.

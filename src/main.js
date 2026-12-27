@@ -9,7 +9,7 @@ import { initAudio, setVol, music, bell } from './audio.js';
 import { BASES, mk } from './items.js';
 const ui = new UI(), g = new Game(ui); if (location.hostname === 'localhost') window.G = g;
 g.opt.auto = { fight: false, hurt: false, done: false, danger: false }; g.opt.autoV = 2;
-try { const o = JSON.parse(localStorage.getItem('ninthbell.opt')); if (o) { setVol(o.vol || {}); delete o.vol; delete o.quality; if (o.autoV !== 2) delete o.auto; Object.assign(g.opt, o); } } catch { /* defaults */ } g.setQuality(g.opt.gfx); g.ui.applyOpt();
+try { const o = JSON.parse(localStorage.getItem('ninthbell.opt')); if (o) { setVol(o.vol || {}); delete o.vol; delete o.quality; if (o.autoV !== 2) delete o.auto; Object.assign(g.opt, o); } } catch { /* defaults */ } g.setQuality(g.opt.gfx); g.ui.applyOpt(); g.ui.speaker();
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => initAudio(), { capture: true }); music('title');
 
 // ---- title: the bell, slowly turning over in the dark ----

@@ -13,3 +13,4 @@ test('Music at zero silences the music, echo included, and leaves effects alone'
 test('Effects at zero silences the effects and leaves music alone', () => { const [m0] = at({}), [m, e] = at({ sfx: 0 }); assert.equal(e, 0); assert.equal(m, m0); });
 test('Volume at zero silences everything', () => assert.deepEqual(at({ master: 0 }), [0, 0]));
 test('every slider gets steadily louder', () => { for (const [k, i] of [['music', 0], ['sfx', 1], ['master', 0], ['master', 1]]) for (let x = .05; x <= 1; x += .05) assert.ok(at({ [k]: x })[i] > at({ [k]: x - .05 })[i]); });
+test('the speaker silences everything, and brings back what was set', () => { const L = at({}); A.mute(true); assert.deepEqual([total(music), total(effects)], [0, 0]); assert.deepEqual(at({ master: 1 }), [0, 0], 'a slider does not undo it'); assert.equal(A.getVol().master, 1); A.mute(false); assert.deepEqual(at({}), L); });

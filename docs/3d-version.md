@@ -62,6 +62,8 @@ The same list is in the game, under "How to play".
 | Mouse wheel | Zoom. Over the log at the lower left, look back through it. |
 | `F5` | Quick save |
 
+The speaker at the upper right turns all sound off and on.
+
 ---
 
 ## Two ways to fight
@@ -128,6 +130,7 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 
 | Setting | Choices (the default is in bold) | What it does |
 |---|---|---|
+| **Full screen** | **On** · Off | Whether the game fills the screen when it is begun, continued or loaded from the title. Shown only where the browser allows it. |
 | **Graphics** | **Ultra** · High | Ultra draws at a higher resolution than the screen, with sharper shadows. High runs faster. |
 | **Fights** | **Turn-based** · Free-flowing | See [above](#two-ways-to-fight) |
 | **Text size** | **Normal** by default | |

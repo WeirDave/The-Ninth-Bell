@@ -7,6 +7,7 @@ import { portrait } from './icons.js';
 import { Game, SLOTS } from './game.js';
 import { download, fileName, pick } from '../pixel/keep.js';
 import { S, bell } from './audio.js';
+import { canFill, fill } from '../pixel/window.js';
 import { dice, words } from './tips.js';
 import { MODES } from './turns.js';
 
@@ -38,7 +39,7 @@ export const Panels = {
   slots(p, mode) {
     const g = this.g; for (const [k, n] of SLOTS) {
       if (mode === 'save' && k === 'auto') continue; const s = Game.peek(k), mn = s ? Math.floor((s.time || 0) / 60) : 0; const b = el('button', 'save' + (s ? '' : ' empty'), s ? `<span class="faces">${s.party.map(q => `<img src="${portrait(q.ch)}" alt=""${q.dead ? ' class="dead"' : ''}>`).join('')}</span><span><b>${esc(s.name)}</b><i>${CLASSES[s.cls].name}, level ${s.level}. ${esc(s.place)}</i><small>${n}. ${new Date(s.when).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. Played for ${mn < 60 ? `${mn} minute${mn === 1 ? '' : 's'}` : `${Math.floor(mn / 60)} h ${mn % 60} min`}${DIFF[s.diffId]?.n ? `. ${DIFF[s.diffId].n}` : ''}</small></span>` : `<span><b>${n}</b><i>Empty</i></span>`);
-      b.disabled = mode === 'load' && !s; b.onclick = () => { S.click(); if (mode === 'save') { if (g.trySave(k)) { this.toast('Saved', n); this.closeAll(); } } else { this.closeAll(true); this.fade('', () => { this.endTitle?.(); g.load(k); }); } }; p.append(b);
+      b.disabled = mode === 'load' && !s; b.onclick = () => { S.click(); if (mode === 'save') { if (g.trySave(k)) { this.toast('Saved', n); this.closeAll(); } } else { if (!g.playing) this.whole(); this.closeAll(true); this.fade('', () => { this.endTitle?.(); g.load(k); }); } }; p.append(b);
     }
     this.files(p);
   },
@@ -69,5 +70,5 @@ export const Panels = {
   /** A row of choices. */
   seg(p, name, L, now, set) { const r = el('div', 'set', `<span>${name}</span>`), z = el('div', 'seg'); for (const [n, x] of L) { const b = el('button', now() === x ? 'on' : '', n); b.ariaLabel = `${name}: ${n}`; b.onclick = () => { set(x); S.click(); this.saveOpt(); for (const c of z.children) c.className = c === b ? 'on' : ''; }; z.append(b); } r.append(z); p.append(r); },
   modeRow(p) { const g = this.g; if (g.inFight) { p.append(el('p', 'note', 'You can change how fights work when this one is over.')); return; } this.seg(p, 'Fights', Object.entries(MODES).map(([k, m]) => [m.n, k]), () => g.mode, k => { g.setMode(k); setTimeout(() => this.draw()); }); p.append(el('p', 'note', MODES[g.mode].d)); },
-  moreSettings(p) { const o = this.g.opt; this.seg(p, 'Text size', [['Normal', 1], ['Large', 1.12], ['Largest', 1.25]], () => o.text || 1, x => { o.text = x; this.applyOpt(); }); this.seg(p, 'Dungeon mist', [['Off', 'off'], ['Light', 'light'], ['Heavy', 'heavy']], () => o.mist || 'light', x => { o.mist = x; }); this.seg(p, 'Camera shake', [['On', 1], ['Off', 0]], () => o.shake ?? 1, x => { o.shake = x; }); this.seg(p, 'Floor squares', [['Clear', 1], ['Faint', .4], ['Off', 0]], () => o.grid ?? 1, x => { o.grid = x; }); },
+  moreSettings(p) { const o = this.g.opt; if (canFill()) this.seg(p, 'Full screen', [['On', true], ['Off', false]], () => o.full !== false, x => { o.full = x; if (!x || this.g.playing) fill(x); }); this.seg(p, 'Text size', [['Normal', 1], ['Large', 1.12], ['Largest', 1.25]], () => o.text || 1, x => { o.text = x; this.applyOpt(); }); this.seg(p, 'Dungeon mist', [['Off', 'off'], ['Light', 'light'], ['Heavy', 'heavy']], () => o.mist || 'light', x => { o.mist = x; }); this.seg(p, 'Camera shake', [['On', 1], ['Off', 0]], () => o.shake ?? 1, x => { o.shake = x; }); this.seg(p, 'Floor squares', [['Clear', 1], ['Faint', .4], ['Off', 0]], () => o.grid ?? 1, x => { o.grid = x; }); },
 };

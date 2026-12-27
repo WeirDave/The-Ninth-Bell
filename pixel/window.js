@@ -34,17 +34,18 @@ export function overlay(cv) {
 }
 
 /** Whether the browser lets this page fill the screen. An iPhone does not. */
-export const canFill = () => !!document.fullscreenEnabled;
+export const canFill = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 /** Whether the page fills it now because of the game. */
-export const filled = () => !!document.fullscreenElement;
+export const filled = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 /** Whether the window fills the screen by itself: opened by a start file, or with F11. There is nothing to offer then. */
 export const filledAlready = () => { const s = globalThis.screen; return !filled() && !!s && innerWidth >= s.width && innerHeight >= s.height; };
 /** Fills the screen or goes back to a window. A phone is held sideways as well. A refusal changes nothing. */
 export function fill(on) {
   try {
-    if (!on) { if (filled()) document.exitFullscreen?.()?.catch(() => {}); return; }
+    if (!on) { if (filled()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch(() => {}); return; }
     if (filled()) return;
-    document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.then(() => {
+    // Safari before version 16.4 knows it only by its own name, and answers nothing.
+    const page = document.documentElement; (page.requestFullscreen || page.webkitRequestFullscreen)?.call(page, { navigationUI: 'hide' })?.then(() => {
       // Escape closes a page of the game and should not end the full screen. Where this works, holding it down still does.
       globalThis.navigator?.keyboard?.lock?.(['Escape'])?.catch(() => {}); return screen.orientation?.lock?.('landscape');
     })?.catch(() => {});
