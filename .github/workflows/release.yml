@@ -118,12 +118,21 @@ jobs:
             echo "::notice::v$VERSION was released by another run."
             exit 0
           fi
-          gh release create "v$VERSION" \
+          # A version before this one may have been lost, and its note goes out with this one.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/tags" --jq '.[].name' > dist/tags.txt
+          node build/note.mjs "v$VERSION" < dist/tags.txt > dist/note.md
+          if ! gh release create "v$VERSION" \
             "dist/The-Ninth-Bell-$VERSION.zip" \
             "dist/The-Ninth-Bell-$VERSION.zip.sha256" \
             --target "$GITHUB_SHA" \
             --title "The Ninth Bell v$VERSION" \
-            --notes-file "docs/releases/v$VERSION.md"
+            --notes-file dist/note.md 2> dist/error.txt; then
+            cat dist/error.txt
+            if grep -q "Resource not accessible by integration" dist/error.txt; then
+              echo "::error::v$VERSION cannot be published. The files in .github/workflows changed on main while it was being tested, and GitHub refuses a tag on the older commit. Running this again does not help. Release the next version: it holds these changes, and this note is added to its own."
+            fi
+            exit 1
+          fi
 
   # Puts the released version on the web, where it is played in the browser.
   # Nothing happens until GitHub Pages is turned on for the repository, because

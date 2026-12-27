@@ -78,7 +78,10 @@ export const Orders = {
     const end = () => { a.order = null; a.path = null; g.orderDone(a, o); };
     // Walk towards something. Gives up if it cannot be reached.
     const T = g.turns, chase = t => { if (T && T.left <= 0) return g.fallShort(a, o); if (a.repath > 0 || a.act) return; a.repath = .22; if (W.los(a, t) && W.direct(a.x, a.z, t.x, t.z)) { a.path = [{ x: t.x, z: t.z }]; return; } g.goto(a, t); const e = a.path?.at(-1); if (!e || (Math.hypot(e.x - t.x, e.z - t.z) > 2.5 && Math.hypot(e.x - a.x, e.z - a.z) < .4)) end(); };
-    if (o.k === 'move') { if (o.cut) { o.cut = 0; g.goto(a, o.p0); } if (!a.path?.length) { a.holdT = 4; end(); } return; }
+    if (o.k === 'move') { if (o.cut) { o.cut = 0; g.goto(a, o.p0); } 
+      // Somebody who stands on the spot, or right beside it, pushes the walker back at every step. Without this the walk would never end.
+      const s = o.at ||= { x: a.x, z: a.z, t: 0 }; if (T || a.act || Math.hypot(a.x - s.x, a.z - s.z) > .15) o.at = null; else s.t += dt;
+      if (!a.path?.length || s.t > 1.5) { a.holdT = 4; end(); } return; }
     if (o.k === 'attack') {
       const t = o.t; if (t.dead || (T && !g.mayStrike(a))) { if (!a.act) end(); return; } const w = a.st.w, D = dist(a, t);
       if (W.los(a, t) && (w.range ? D < w.range : D < g.reach(a, t))) { a.path = null; a.rotT = Math.atan2(t.x - a.x, t.z - a.z); a.target = t; g.tryAttack(a, t); } else if (!o.shift) chase(t); return;

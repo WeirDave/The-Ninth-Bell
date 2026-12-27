@@ -79,3 +79,9 @@ test('a walk goes round a bystander, and ends beside one who stands on the spot'
 test('everyone arrives on open floor when the party enters a level', () => {
   for (let n = 0; n < 25; n++) { const g = quiet(setup()); for (const p of g.party) { assert.ok(g.world.walkable(p.x, p.z), p.name); assert.ok(dist(p, g.hero) < 6, p.name); } }
 });
+test('a walk to a spot where an enemy stands ends beside it', () => {
+  const g = quiet(setup()), f = foe(g), w = g.party[2]; f.buffs.held = { t: 99, max: 99 }; g.setStance(w, 'wait'); g.setPause(true); g.select(w); g.orderMove({ x: f.x, z: f.z }); g.setPause(false);
+  // Every step is undone, as it is by somebody who does not make room.
+  run(g, 3); const at = { x: w.x, z: w.z }, tick = g.tick; w.order ||= { k: 'move', p: 1, p0: { x: at.x + .3, z: at.z } }; w.due = 0; w.path = [{ x: at.x + .3, z: at.z }]; g.tick = function (dt) { tick.call(this, dt); if (w.order) { w.x = at.x; w.z = at.z; w.path = [{ x: at.x + .3, z: at.z }]; } };
+  run(g, 1); assert.ok(w.order, 'somebody in the way may still move'); run(g, 1.5); assert.equal(w.order, null); assert.equal(w.due, 1);
+});
