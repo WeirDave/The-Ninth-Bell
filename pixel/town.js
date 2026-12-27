@@ -8,6 +8,7 @@ import { WEAPONS, weaponOf } from './weapons.js';
 import { noticesFor, remark } from './notices.js';
 import { LEVELS, GOALS, hasNews as tells } from './story.js';
 import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, palOf, icon, flame, ui, inBox, button, wideButton, fine, enlarged, short, uses, keyed } from './draw.js';
+import { wish } from './tales.js';
 import { SFX } from './sound.js';
 import * as Shop from './market.js';
 import { finer } from './shade.js';
@@ -648,10 +649,11 @@ export function drawTown(G) {
   for (const k in HOUSES) { const h = HOUSES[k]; button(h.x, BASE - h.h, h.w, h.h + 3, () => enter(G, k), { place: k }); }
   // everybody in the street, from the back to the front
   button(228, 171, 26, 30, () => { SFX.tick(); openPlace('board'); }, { place: 'board' }); if (hot === 'board') { rect(227, 172, 28, 1, '#ffffff'); rect(227, 190, 28, 1, '#ffffff'); rect(227, 172, 1, 19, '#ffffff'); rect(254, 172, 1, 19, '#ffffff'); }
-  const L = walkers(t, G); for (const k in PERSONS) { const o = PERSONS[k]; L.push({ y: o.y, draw: () => person(G, k, o, hot === k, next.place === k) }); }
+  const ready = wish(S), L = walkers(t, G); for (const k in PERSONS) { const o = PERSONS[k]; L.push({ y: o.y, draw: () => person(G, k, o, hot === k, next.place === k) }); }
   S.party.forEach((m, i) => {
     const x = 134 - i * 26, y = 207 - (i % 2) * 7;
-    L.push({ y, draw: () => { shadow(x, y); stand(figure(m), x, y - (Math.floor(t / 620 + i * .7) % 2), 1, Shop.isDead(m) ? .6 : 0); if (!Shop.isDead(m)) breath(x, y - figure(m).height + 7, i); } });
+    const word = ready?.m === m, on = word && hot === 'word'; if (word) button(x - 13, y - 36, 26, 40, () => hear(G, ready.id), { place: 'word' });
+    L.push({ y, draw: () => { shadow(x, y); if (on) edge(m.id, figure(m), Math.round(x - figure(m).width / 2), y - figure(m).height + 1, '#ffffff', 1); stand(figure(m), x, y - (Math.floor(t / 620 + i * .7) % 2), 1, Shop.isDead(m) ? .6 : 0); if (!Shop.isDead(m)) breath(x, y - figure(m).height + 7, i); }, late: () => word && newsSign(x, y - 34) });
   });
   for (const o of L.sort((a, b) => a.y - b.y)) o.draw();
   for (const k in HOUSES) { const h = HOUSES[k]; if (next.place !== k && hasNews(S, KEEPER[k])) newsSign(h.x + h.w / 2, h.tip - 11); }
@@ -661,7 +663,7 @@ export function drawTown(G) {
   if (HOUSES[next.place]) { const h = HOUSES[next.place]; arrow(h.x + h.w / 2, h.tip); }
   header(G, 'The town of Vessen, in the middle of winter', next.t);
   const o = PLACES[hot] || PERSONS[hot];
-  if (o) footer(`${o.n}: ${o.d}`);
+  if (hot === 'word' && ready) footer(`${ready.m.name} would like a word with you.`); else if (o) footer(`${o.n}: ${o.d}`);
   else { const goal = GOALS(S); if (goal !== next.t && Shop.goalPlace(goal) === next.place) footer(goal, '#ffe9a0'); }
   drawParty(G, { empty: () => enter(G, 'inn') });
 }
@@ -689,6 +691,8 @@ function newsSign(x, y) {
  *  At the school there is nothing to do but talk, so its door leads straight to Perpetua. The inn stays open behind the conversation, so leaving it leads there and not back to the street. */
 function enter(G, k) { if (HOUSES[k].who) { speak(G, HOUSES[k].who); return; } SFX.shop(); openPlace(k); if (k === 'inn' && !G.S.flags.spoke_innkeeper) speak(G, 'innkeeper'); }
 function speak(G, k) { SFX.tick(); G.act(S => { S.flags['spoke_' + k] = 1 + S.deepest; }); G.talk(k); }
+/** Somebody of the party who has something to say about themselves. */
+function hear(G, id) { SFX.tick(); G.talk(id); }
 function header(G, title, line) {
   rect(0, 0, W, 28, '#0a080e', .72); rect(0, 28, W, 1, '#0a080e', .4); mid(W / 2, 4, title, GOLD); mid(W / 2, 16, line, CR);
   text(8, 5, 'Menu', inBox({ x: 4, y: 2, w: 40, h: 14 }) ? GOLD : '#a89cac'); button(4, 2, 40, 14, G.menu);
@@ -1240,6 +1244,7 @@ function paintGate(p, q) {
 export function townKey(G, e) {
   // In the street the key goes where the arrow points.
   if (!place) {
+    const ready = e.code === 'KeyT' && wish(G.S); if (ready) { if (!e.repeat) hear(G, ready.id); return true; }
     if (!uses(e)) return false; if (e.repeat) return true; const k = Shop.advice(G.S).place;
     if (k === 'talents') { SFX.tick(); G.party(true); } else if (PERSONS[k]) speak(G, k); else if (HOUSES[k]) enter(G, k); else { SFX.tick(); openPlace(k); } return true;
   }

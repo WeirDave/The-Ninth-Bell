@@ -1,6 +1,6 @@
 // What the party can do between two fights, and which enemies and people it finds in the halls.
 import test from 'node:test'; import assert from 'node:assert/strict'; import './sim/screen.mjs';
-import * as Saga from '../pixel/saga.js'; import * as Skills from '../pixel/skills.js'; import { makeLevel } from '../pixel/dungeon.js'; import { THEMES, areaOf, packFor } from '../pixel/foes.js'; import { FOES, rng } from '../pixel/rules.js'; import { EVENTS, remark } from '../pixel/story.js'; import { OMENS } from '../pixel/omens.js'; import { stillUp, restless } from '../pixel/approach.js'; import { sagaKey } from '../pixel/campaign.js';
+import * as Saga from '../pixel/saga.js'; import * as Skills from '../pixel/skills.js'; import { makeLevel } from '../pixel/dungeon.js'; import { THEMES, areaOf, packFor } from '../pixel/foes.js'; import { FOES, rng } from '../pixel/rules.js'; import { EVENTS, remark, talkOf } from '../pixel/story.js'; import { OMENS } from '../pixel/omens.js'; import { stillUp, restless } from '../pixel/approach.js'; import { sagaKey } from '../pixel/campaign.js';
 import { SEED, game } from './sim/games.mjs';
 const down = (classes, d = 1) => { const S = game(SEED, classes); Saga.descend(S, d); S.stage = 'walk'; S.talk = null; return S; };
 const G = S => ({ S, went: [], act: f => f(S) !== false, menu() { this.went.push('menu'); }, party() {}, character() {}, fight() { this.went.push('fight'); }, go(s) { S.stage = s; }, halls() { this.went.push('halls'); } });
@@ -34,6 +34,6 @@ test('after a prayer that worked, only those who still stand are waiting', () =>
 });
 
 test('every event can be told apart in the halls, and nobody repeats a remark', () => {
-  for (const k in EVENTS) if (EVENTS[k].area !== undefined) assert.ok(OMENS[k], k); for (const k in OMENS) assert.ok(EVENTS[k], k);
+  for (const k in EVENTS) if (EVENTS[k].area !== undefined) assert.ok(OMENS[k], k); for (const k in OMENS) assert.ok(talkOf(k), k);
   const S = down(['fighter', 'mage']), L = []; for (let i = 0; i < 40; i++) L.push(remark(Math.random, S.party[i % 2], 'hall', 'undercroft')); for (let i = 6; i < 40; i++) assert.ok(!L.slice(i - 6, i).includes(L[i]));
 });

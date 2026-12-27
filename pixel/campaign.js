@@ -3,6 +3,7 @@ import { ABIL, SPELLBOOK, PRAYERBOOK, usesOf, explain, GEAR, FOES, foeHp } from 
 import * as Saga from './saga.js';
 import { CLASSES, ABILITY_NAME } from './party.js';
 import { isA, isPair } from './classes.js';
+import { wish } from './tales.js';
 import { NOTES, ENDINGS, talkOf, endingOf, endingPages, remark } from './story.js';
 import { ABOUT } from './foes.js';
 import { drawWalk, roomNow, peering, lanternOn, mapShown, updateWalk, walkKey, walkPos, walkStop, outside, lidMoving, letOpen } from './walk.js';
@@ -51,12 +52,16 @@ function walkOn(G, dt) {
     step: () => SFX.step(), drip: () => SFX.drip(), lid: () => SFX.lid(), loot: k => ({ gold: SFX.coins, potion: SFX.glass, find: SFX.heal })[k](), door: d => SFX.door(d.boss), toll: (near, side) => SFX.toll(near, side),
   });
 }
+let asked = null;
+/** Somebody who has something to say about themselves is heard, in the halls or in the street. */
+function hear(G) { const w = wish(G.S); if (!w) return false; SFX.tick(); walkStop(); G.act(q => { if (q.depth) q.pos = walkPos(); return Saga.speak(q, w.id); }); return true; }
 function drawHalls(G) {
-  const S = G.S; drawWalk(); if (S.says && !lidMoving()) { say(S.says); S.says = ''; quiet = ui.now; } else if (ui.now - quiet > 100000) { quiet = ui.now; const m = S.party[Math.floor(Math.random() * S.party.length)]; say(`${m.name}: ${remark(Math.random, m, m.hp < Saga.maxOf(m) * .35 ? 'low' : 'hall', S.levels[S.depth].area)}`); } menu(G); const T = roomNow()?.name || S.levels[S.depth].name; rect(W / 2 - tw(T) / 2 - 5, 2, tw(T) + 10, 11, '#0a080e', .6); mid(W / 2, 4, T, GOLD);
+  const S = G.S, ready = wish(S); drawWalk(); if (ready && asked !== ready.id && !toast && !S.says && !lidMoving()) { asked = ready.id; say(`${ready.m.name}: ${ready.m.tale.at ? 'I have been thinking about what happened.' : 'Can I have a word, when there is a moment?'}`); quiet = ui.now; } if (S.says && !lidMoving()) { say(S.says); S.says = ''; quiet = ui.now; } else if (ui.now - quiet > 100000) { quiet = ui.now; const m = S.party[Math.floor(Math.random() * S.party.length)]; say(`${m.name}: ${remark(Math.random, m, m.hp < Saga.maxOf(m) * .35 ? 'low' : 'hall', S.levels[S.depth].area)}`); } menu(G); const T = roomNow()?.name || S.levels[S.depth].name; rect(W / 2 - tw(T) / 2 - 5, 2, tw(T) + 10, 11, '#0a080e', .6); mid(W / 2, 4, T, GOLD);
   if (toast && !mapShown()) { const k = (ui.now - toast.t) / (2600 + toast.L.join('').length * 45); if (k < 1) { const h = toast.L.length * 11 + 9, w = Math.max(...toast.L.map(tw)) + 24; g.globalAlpha = k > .9 ? (1 - k) * 10 : 1; const a = g.globalAlpha, y = peering() ? 18 + h / 2 : touch ? 120 : 176; /* above the buttons for walking */ rect(W / 2 - w / 2, y - h / 2, w, h, '#0a080e', .82 * a); g.globalAlpha = a; toast.L.forEach((l, i) => mid(W / 2, y + 5 - h / 2 + i * 11, l, '#ffe9a0')); g.globalAlpha = 1; } else toast = null; }
   if (!mapShown()) {
     // Whatever can be done for the party on the way, one below the other.
     const cures = Saga.worst(S) ? Saga.curesLeft(S) : 0, key = k => touch ? '' : `${k}   `; let y = 19; const add = (s, f) => { wideButton(4, y, 100, s, f, true, 17); y += 19; };
+    if (ready) add(`${key('T')}Talk to ${short(ready.m.name, touch ? 62 : 46)}`, () => hear(G));
     if (S.camps > 0) add(`${key('R')}Set up camp: ${S.camps}`, () => pitch(G)); if (Saga.worst(S) && S.potions > 0) add(`${key('P')}Potion: ${S.potions}`, () => soothe(G, Saga.drink)); if (cures) add(`${key('H')}Cure Wounds: ${cures}`, () => soothe(G, Saga.tend));
     hints(S);
   }
@@ -278,6 +283,7 @@ export function sagaKey(G, e, down) {
   if (S.stage === 'done' && down && uses(e) && page < endingPages(S).length) { if (!e.repeat) { SFX.tick(); page++; } return true; }
   if (S.stage === 'camp' && down) { if (uses(e)) { if (!e.repeat) rest(G); return true; } if (e.key === 'Escape') { onward(G); return true; } }
   if (S.stage === 'lantern' && down) { if (uses(e)) { if (!e.repeat) homeward(G); return true; } if (e.key === 'Escape') { onward(G); return true; } }
+  if (S.stage === 'walk' && down && !mapShown() && e.code === 'KeyT' && wish(S)) { if (!e.repeat) hear(G); return true; }
   if (S.stage === 'walk' && down && e.code === 'KeyR' && S.camps > 0) { if (!e.repeat) pitch(G); return true; }
   if (S.stage === 'walk' && down && !mapShown() && ['KeyP', 'KeyH'].includes(e.code)) { if (!e.repeat) soothe(G, e.code === 'KeyP' ? Saga.drink : Saga.tend); return true; }
   return S.stage === 'walk' ? walkKey(e, down) : S.stage === 'talk' && !!S.talk && talkKey(G, { ...talkOf(S.talk.id), id: S.talk.id }, e);

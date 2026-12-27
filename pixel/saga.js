@@ -5,11 +5,12 @@ import { COST, FOES, RISEN } from './foes.js';
 import { TALENTS, TREE, cost, holds, bar, renew, exchanged } from './talents.js';
 import { stats, grant, recruits, guessLeaning, leaningOf, slots, praying, chooses, wears, raisesBy, quickest, RAISE_TO } from './party.js';
 import { isA } from './classes.js';
-import { makeLevel, addLantern, houseBeds, place, doorIn } from './dungeon.js';
+import { makeLevel, addLantern, addTale, houseBeds, place, doorIn } from './dungeon.js';
 import { makeLock } from './locks.js';
 import { TRAPS, trapKind, hurtBy } from './traps.js';
 import { prepare, surprised, warned, angry } from './approach.js';
 import { NOTES, LEVELS, deal, bossAt, talkOf, arrive, endingOf } from './story.js';
+import { TALES, taleIn, ownerOf, isHere, named, begin } from './tales.js';
 
 /** How many events and notes each level has room for. dungeon.js counts the same way. */
 const EVENTS_AT = [4, 4, 4, 4, 4, 4], NOTES_AT = [3, 3, 3, 3, 3, 3];
@@ -79,7 +80,7 @@ export function levelAt(S, d) {
   if (!S.levels[d]) {
     // A game that began before version 4.22.0 keeps the events it was dealt then, or it could meet one twice and miss one that the story needs.
     const { events, notes } = deal(rng(S.seed ^ 0x5EED), !!S.tales)[d], L = makeLevel(S.seed, d, { events: events.slice(0, S.tales ? EVENTS_AT[d - 1] : 3), notes: notes.slice(0, NOTES_AT[d - 1]) });
-    L.name = LEVELS[d].n; giveFinds(S, L); S.levels[d] = L;
+    L.name = LEVELS[d].n; giveFinds(S, L); S.levels[d] = L; for (const m of S.party) if (m.tale?.at === 1 && m.tale.d === d) lay(S, m);
   }
   return S.levels[d];
 }
@@ -112,10 +113,25 @@ export function letGo(S, m) { for (const k of m.finds.filter(q => GEAR[q].hand &
 function giveFinds(S, L) { const pool = usable(S); for (const r of L.rooms) if (r.kind === 'vault') r.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null;
   for (const t of L.things) if (t.behind && dice(S) < .5) t.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null; }
 export function descend(S, d, from = 'up') {
-  const L = levelAt(S, d); for (const m of S.party) m.trod = 1; delete S.sold; S.depth = d; S.deepest = Math.max(S.deepest, d); S.stage = 'walk';
+  const L = levelAt(S, d); for (const m of S.party) { m.trod = 1; begin(S, m); lay(S, m); } delete S.sold; S.depth = d; S.deepest = Math.max(S.deepest, d); S.stage = 'walk';
   const t = from === 'lantern' ? litOn(S, d) : from === 'down' && L.things.find(q => q.k === 'down'); S.pos = t ? beside(L, t) : { ...L.start };
   S.says = S.told.includes('level' + d) ? L.name : `${L.name}. ${LEVELS[d].d}`; if (!S.told.includes('level' + d)) S.told.push('level' + d); return true;
 }
+/** Puts what somebody's own story is about where it belongs, as soon as there is such a level. */
+function lay(S, m) { const T = m.tale, L = S.levels[T?.d]; if (T?.at === 1 && L) addTale(L, T.id, TALES[T.id].room, T.d === S.depth ? S.pos : null); }
+/** Which level that is: the next one if it can be, so that it is new and still ahead, and not the one where somebody else has to look already. */
+function levelFor(S) {
+  const c = Math.max(1, S.depth || S.deepest), many = d => S.party.filter(m => m.tale?.at === 1 && m.tale.d === d).length; return [c + 1, c + 2, c + 3].filter(d => d <= DEEPEST).sort((a, b) => many(a) - many(b))[0] || c;
+}
+/** One step on in the story that is being told: see tales.js. Returns what there is to say about it. */
+function follow(S, how) {
+  const m = ownerOf(S, taleIn(S.talk?.id)), T = m?.tale; if (!T) return [];
+  if (how === 'go') { T.d = levelFor(S); T.at = 1; lay(S, m); return [`It should be somewhere on level ${T.d}.`]; }
+  if (how === 'done') { T.at = 3; m.raise = (m.raise || 0) + 1; return [`${m.name} can raise an ability score.`]; }
+  T.at = 2; T.end = how; T.due = S.tally.fights + 1; return [];
+}
+/** Takes away what belongs to the story of somebody who will not come back. */
+export function forget(S) { for (const L of Object.values(S.levels)) if (L?.things) L.things = L.things.filter(t => t.used || !taleIn(t.event) || ownerOf(S, taleIn(t.event))); }
 /** A free square next to a thing, looking away from it. */
 function beside(L, t) {
   for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if ('.r'.includes(L.cells[t.y + b]?.[t.x + a] || '#') && !L.things.some(q => q.x === t.x + a && q.y === t.y + b)) return { x: t.x + a + .5, y: t.y + b + .5, a: Math.atan2(b, a) };
@@ -132,7 +148,10 @@ const line = (S, s) => { S.says = s; return true; };
 export function meet(S, id, byHand = false) {
   const L = S.levels[S.depth], t = L.things.find(q => q.id === id); if (!t || (t.used && !['up', 'down'].includes(t.k))) return false;
   if (t.k === 'up') return S.depth === 1 ? toTown(S) : descend(S, S.depth - 1, 'down'); if (t.k === 'down') return S.depth < DEEPEST && descend(S, S.depth + 1);
-  if (t.k === 'event') return speak(S, t.event, t.id);
+  if (t.k === 'event') {
+    const own = taleIn(t.event); if (own && !isHere(S, own)) return line(S, named('This is something for {own}, who is not here.', ownerOf(S, own)));
+    return speak(S, t.event, t.id);
+  }
   if (t.k === 'lantern') {
     if (t.lit) { S.talk = { thing: t.id }; S.stage = 'lantern'; return true; }
     if (!S.flags.lanterns) { S.flags.lantern = 1; return line(S, 'An old bronze lantern, cold, with a dry wick that no spark will light. The sign scratched into its base is the one on the bottles in Pell\'s shop.'); }
@@ -153,7 +172,7 @@ export function meet(S, id, byHand = false) {
   return false;
 }
 /** Opens a conversation: somebody in town, something in the halls (`thing`), or a boss as 'prior:before'. */
-export function speak(S, id, thing = null) { const T = talkOf(id); if (!T) return false; S.talk = { ...arrive(S, T, T.start, true), id, gains: [], thing }; S.stage = 'talk'; return true; }
+export function speak(S, id, thing = null) { const T = talkOf(id); if (!T) return false; S.talk = { id }; S.talk = { ...arrive(S, T, T.start, true), id, gains: [], thing }; S.stage = 'talk'; return true; }
 /** After the last words of a conversation. `S.left` says what was talked to, and whether the party can come back to it. */
 export function goOn(S, stage) {
   const { thing, later } = S.left || {}, t = thing && S.levels[S.depth]?.things.find(q => q.id === thing); if (t && !later) t.used = true; S.left = null; S.talk = null;
@@ -162,7 +181,7 @@ export function goOn(S, stage) {
 /** Things that go wrong or right, as story.js writes them down. Returns what else there is to say. */
 export function apply(S, fx, who = S.party[0]) {
   const out = []; if (!fx) return out; if (fx.gold) S.gold = Math.max(0, S.gold + fx.gold); if (fx.potion) S.potions = Math.max(0, S.potions + fx.potion);
-  if (fx.all) for (const m of S.party) mend(m, fx.all); if (fx.hp) mend(who, fx.hp); if (fx.flag) S.flags[fx.flag] = 1; if (fx.unflag) delete S.flags[fx.unflag];
+  if (fx.all) for (const m of S.party) mend(m, fx.all); if (fx.hp) mend(who, fx.hp); if (fx.flag) S.flags[fx.flag] = 1; if (fx.unflag) delete S.flags[fx.unflag]; if (fx.tale) out.push(...follow(S, fx.tale));
   for (const k of ['blessed', 'casts', 'dread']) if (fx[k]) S.next[k] = (S.next[k] || 0) + fx[k];
   if (fx.better) {
     const W = room(S).filter(q => fx.better === 'any' || q[1] === fx.better); if (W.length) { const [id, s] = pick(S, W), m = member(S, id); m.plus[s]++; out.push(`${m.name} now has: ${called(m, s)}.`); } else { S.gold += 40; out.push('The party gains 40 gold.'); }
@@ -361,7 +380,7 @@ export function load(text) {
   try {
     const S = JSON.parse(text); if (!S || S.v !== 3 || !S.party?.length || !S.levels) return null;
     S.next ||= {}; S.flags ||= {}; S.heard ||= {}; S.offers ||= []; S.told ||= []; for (const m of S.party) { m.finds = m.finds.filter(k => GEAR[k]); }
-    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { Object.assign(m, renew(m.talents, m.fresh)); if (!S.trees) Object.assign(m, exchanged(m)); m.raise ??= raisesBy(m.level); m.raised ||= []; m.wep = weaponOf(m); if (!CANTRIPS.includes(m.cantrip)) delete m.cantrip; if (m.prayers) m.prayers = m.prayers.filter(k => PRAYERBOOK.includes(k)); /* before there was a choice, everybody had the same */ chooses(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
+    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { Object.assign(m, renew(m.talents, m.fresh)); if (m.tale && !TALES[m.tale.id]) delete m.tale; if (!S.trees) Object.assign(m, exchanged(m)); m.raise ??= raisesBy(m.level); m.raised ||= []; m.wep = weaponOf(m); if (!CANTRIPS.includes(m.cantrip)) delete m.cantrip; if (m.prayers) m.prayers = m.prayers.filter(k => PRAYERBOOK.includes(k)); /* before there was a choice, everybody had the same */ chooses(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
     S.trees = 1; for (const u of S.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents;
     // Before version 3.11.0 boots and slippers could be worn together. The second pair goes into the bag.
     S.bag = (S.bag || []).filter(k => GEAR[k]); for (const m of S.party) for (const k of m.finds.filter((q, i, L) => L.slice(0, i).filter(z => placeOf(z) === placeOf(q)).length >= roomIn(placeOf(q)))) { m.finds.splice(m.finds.lastIndexOf(k), 1); S.bag.push(k); }

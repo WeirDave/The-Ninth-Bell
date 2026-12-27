@@ -1,6 +1,7 @@
 // The journal: an open book with the quests that the party has taken on, what it has done, and every note that it has read.
 // Nothing of it is saved. All of it follows from what the saved game holds anyway, so a game from any version has one.
 import { AREAS, EVENTS, GOALS, LEVELS, NOTES, check } from './story.js';
+import { talesOf } from './tales.js';
 import { g, W, H, CR, DIM, GOLD, big, button, dot, fine, glyph, inBox, panel, rect, right, text, touch, tw, ui, wrap, wideButton } from './draw.js';
 import { finer } from './shade.js';
 import { SFX } from './sound.js';
@@ -77,7 +78,7 @@ const QUESTS = [
 ];
 /** The quests that the party knows of, as { id, n, t, done }: the open ones first, each in the order of the story. */
 export function questsOf(S) {
-  const L = QUESTS.map(q => { const done = q.done(S) || ''; return { id: q.id, n: typeof q.n === 'string' ? q.n : q.n(S), t: done || q.t(S), done: !!done }; }).filter(q => q.t);
+  const L = QUESTS.map(q => { const done = q.done(S) || ''; return { id: q.id, n: typeof q.n === 'string' ? q.n : q.n(S), t: done || q.t(S), done: !!done }; }).filter(q => q.t).concat(talesOf(S));
   return [...L.filter(q => !q.done), ...L.filter(q => q.done)];
 }
 /** What was looked at in the halls and left, and is not part of a quest: [name, level]. */

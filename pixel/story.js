@@ -32,8 +32,10 @@
 //           fx: happens when the answer is chosen, without a word, so what it leads to must tell it. A price is a negative number in
 //           an effect, never taken by `need` itself.
 //           later: 1 on a way out means that the party can come back, so the thing in the hall is not used up.
+//           own: 1, only in tales.js: the one whose story it is acts, and nobody else.
 //   a condition { flag, not, depth, cls } holds when all of its parts do. depth is the deepest level reached.
 import { isA, partsOf } from './classes.js';
+import { TALES, taleIn, ownerOf, named, talesAfter } from './tales.js';
 
 export const INTRO = [
   `For three hundred years, the eight bells of the Abbey of Saint Orrin told the town of Vessen when to get up, when to pray and when to go to bed. Nobody ever asked why there were so many of them, or why they were so loud.`,
@@ -1147,6 +1149,8 @@ export function fallen(S, id) {
 const has = (S, f) => BOSS[f] ? fallen(S, f) : !!S?.flags?.[f];
 const hero = S => S?.party?.[0]?.name || 'The stranger';
 const alive = m => !(m.hp <= 0);
+/** The one whose own story is being told now, or undefined. */
+const owner = S => ownerOf(S, taleIn(S?.talk?.id));
 
 /** Whether a condition holds. Every part of it must. No condition always holds. */
 export function check(c, S) {
@@ -1155,6 +1159,7 @@ export function check(c, S) {
   if (c.not && has(S, c.not)) return false;
   if (c.depth && (S?.deepest || 0) < c.depth) return false;
   if (c.first && S?.deepest) return false;
+  if (c.end && owner(S)?.tale.end !== c.end) return false;
   if (c.cls && !S?.party?.some(m => isA(m, c.cls) && alive(m))) return false;
   return true;
 }
@@ -1162,6 +1167,7 @@ export function check(c, S) {
 /** The one who acts: a living member of the class that the answer needs, or the player's own character. For a check it is whoever has the best score,
  *  within that class if there is one, and the first of them if two are equal. Null if nobody fits. */
 export const actor = (o, S) => {
+  if (o?.own) return owner(S) || null;
   const L = (S?.party || []).filter(m => alive(m) && (!o?.need?.cls || isA(m, o.need.cls))), score = m => m.ab?.[o.check] ?? 10;
   if (o?.check && L.length) return L.reduce((a, b) => score(b) > score(a) ? b : a);
   return (o?.need?.cls ? L[0] : S?.party?.[0]) || null;
@@ -1170,7 +1176,7 @@ export const actor = (o, S) => {
 /** Puts the names into a text. */
 export function say(t, S, o = null) {
   const m = actor(o, S), who = m ? m.name : o?.need?.cls ? `A ${o.need.cls}` : hero(S);
-  return t.replaceAll('{who}', who).replaceAll('{hero}', hero(S));
+  return named(t.replaceAll('{who}', who).replaceAll('{hero}', hero(S)), owner(S));
 }
 
 /** The first text of a list that fits, or the text itself. */
@@ -1234,20 +1240,20 @@ export function optionsOf(node, S) {
 for (const T of [TALK, EVENTS]) for (const id in T) T[id].id = id;
 for (const id in BOSS) for (const k of ['before', 'after']) BOSS[id][k].id = `${id}:${k}`;
 for (const T of [...Object.values(TALK), ...Object.values(EVENTS), ...Object.values(BOSS).flatMap(b => [b.before, b.after])]) for (const k in T.nodes) T.nodes[k].at = `${T.id}/${k}`;
-/** Finds a conversation by its id: a person, an event, or a boss as 'prior:before' and 'prior:after'. */
+/** Finds a conversation by its id: a person, an event, a boss as 'prior:before' and 'prior:after', or part of somebody's own story as 'reed:tell'. */
 export function talkOf(id) {
   const [a, b] = id.split(':');
-  return b ? BOSS[a]?.[b] || null : TALK[a] || EVENTS[a] || null;
+  return b ? BOSS[a]?.[b] || TALES[a]?.[b] || null : TALK[a] || EVENTS[a] || null;
 }
 
 export const bossAt = depth => Object.keys(BOSS).find(k => BOSS[k].depth === depth) || null;
 
 /** The ending that has been chosen at the rope, or null. */
 export const endingOf = S => Object.keys(ENDINGS).find(k => check(ENDINGS[k].if, S)) || null;
-/** The pages to show for it, and after them what became of the others, one paragraph each. */
+/** The pages to show for it, and after them what became of the others, one paragraph each: first the people of the party, and then those of Vessen. */
 export function endingPages(S) {
   const k = endingOf(S);
-  return k ? [...ENDINGS[k].pages.map(t => say(pickText(t, S), S)), ...AFTER.filter(a => check(a.if, S)).map(a => say(a.t, S))] : [];
+  return k ? [...ENDINGS[k].pages.map(t => say(pickText(t, S), S)), ...talesAfter(S), ...AFTER.filter(a => check(a.if, S)).map(a => say(a.t, S))] : [];
 }
 
 /** Something for this member to say. `where` is 'hire', 'hall' or 'low'. `r` is a function that returns 0..1. */

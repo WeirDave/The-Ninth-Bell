@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FONT } from '../pixel/art.js';
 import * as St from '../pixel/story.js';
+import { TALES } from '../pixel/tales.js';
 import * as Market from '../pixel/market.js';
 import * as Saga from '../pixel/saga.js';
 import { makeMember, rollFor, ABILITIES, ABILITY_NAME } from '../pixel/party.js';
@@ -16,10 +17,11 @@ const dice = seed => { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664
 const wide = {}, glyph = c => { const L = (FONT[c.charCodeAt(0) - 32].match(/../g) || []).map(q => parseInt(q, 16)); while (L.length && !L[0]) L.shift(); while (L.length && !L.at(-1)) L.pop(); return L.length || 2; };
 const tw = s => [...s].reduce((n, c) => n + (wide[c] ??= glyph(c)) + 1, -1);
 const wrap = (s, w) => { const L = []; let l = ''; for (const q of s.split(' ')) if (l && tw(l + ' ' + q) > w) { L.push(l); l = q; } else l = l ? l + ' ' + q : q; return [...L, l]; };
-const long = s => s.replaceAll('{who}', 'Bartholomew').replaceAll('{hero}', 'Bartholomew');
+const long = s => s.replaceAll('{who}', 'Bartholomew').replaceAll('{hero}', 'Bartholomew').replaceAll('{own}', 'Bartholomew');
 
 const talks = { ...TALK, ...EVENTS };
 for (const id in BOSS) for (const k of ['before', 'after']) talks[`${id}:${k}`] = BOSS[id][k];
+for (const id in TALES) for (const k of ['tell', 'place', 'last']) talks[`${id}:${k}`] = TALES[id][k];
 const nodes = Object.entries(talks).flatMap(([id, T]) => Object.entries(T.nodes).map(([k, N]) => ({ at: `${id}/${k}`, T, k, N })));
 const answers = nodes.flatMap(({ at, T, N }) => N.o.map((o, i) => ({ at: `${at}#${i}`, T, o })));
 const texts = t => typeof t === 'string' ? [t] : t.flatMap(q => q.b ? [q.t, q.b] : [q.t]);
@@ -61,13 +63,14 @@ test('every flag that is asked for is set somewhere, and none is set for nothing
   const inGoals = ['odile', 'tam', 'ringback', 'paid1', 'paid2', 'shoe', 'name', 'founder'];
   assert.deepEqual([...asked].filter(f => !given.has(f)), []);
   assert.deepEqual([...given].filter(f => !asked.has(f) && !inGoals.includes(f)), []);
-  for (const c of conditions) for (const k in c) assert.ok(['flag', 'not', 'depth', 'cls', 'gold', 'potion', 'first'].includes(k), k);
+  for (const c of conditions) for (const k in c) assert.ok(['flag', 'not', 'depth', 'cls', 'gold', 'potion', 'first', 'end'].includes(k), k);
 });
 
 test('effects are known ones of a sensible size, prices are taken, and what the party gains or loses is always told', () => {
   const size = { gold: [-30, 120], potion: [-1, 2], all: [-6, 10], hp: [-12, 0], xp: [10, 100], blessed: [1, 1], casts: [1, 1], dread: [1, 1], find: [1, 1] };
   for (const { at, fx } of effects) for (const [k, v] of Object.entries(fx)) {
     if (k === 'flag' || k === 'unflag') { assert.match(v, /^\w+$/); continue; }
+    if (k === 'tale') { assert.ok(['go', 'a', 'b', 'done'].includes(v)); continue; }
     if (k === 'better') { assert.ok(['w', 'a', 'any'].includes(v)); continue; }
     assert.ok(size[k] && v >= size[k][0] && v <= size[k][1] && v !== 0, `${at}: ${k} ${v}`);
   }
@@ -77,7 +80,7 @@ test('effects are known ones of a sensible size, prices are taken, and what the 
     // Words after an answer end the conversation, and effects without words are only told by what comes next.
     if (o.ok) assert.ok(!o.to, `${at} would never get to ${o.to}`);
     const told = { blessed: /Bless/, casts: /one more time/, all: /loses \d+ hit points/, flag: / / };
-    if (o.fx) for (const k in o.fx) assert.ok(k === 'flag' || (o.to && told[k] && [T.nodes[o.to], ...Object.values(T.nodes).filter(N => N.o.includes(o))].some(N => texts(N.t).some(t => told[k].test(t)))), `${at}: ${k} is not told`);
+    if (o.fx) for (const k in o.fx) assert.ok(k === 'flag' || k === 'tale' /* saga.js says what comes of it */ || (o.to && told[k] && [T.nodes[o.to], ...Object.values(T.nodes).filter(N => N.o.includes(o))].some(N => texts(N.t).some(t => told[k].test(t)))), `${at}: ${k} is not told`);
     if (o.need?.cls) assert.ok(CLASSES.includes(o.need.cls), at);
     if (o.need?.gold) { const all = [o.ok, o.bad, ...(o.to ? T.nodes[o.to].o.map(q => q.ok) : [])]; assert.ok(all.some(q => q?.fx?.gold === -o.need.gold), at + ' takes no gold'); }
   }
@@ -86,7 +89,7 @@ test('effects are known ones of a sensible size, prices are taken, and what the 
 test('all words fit on the screen and can be drawn with its letters', () => {
   for (const [at, t] of words) { assert.ok(t, at); assert.match(t, /^[ -~]+$/, `${at}: ${t}`); assert.doesNotMatch(t, /\s\s|\b(TODO|undefined)\b/, at); }
   for (const { at, T, N } of nodes) {
-    assert.ok(tw(T.n) < 300 && tw(T.role || '') < 110, at);
+    assert.ok(tw(long(T.n)) < 300 && tw(T.role || '') < 110, at);
     for (const t of texts(N.t)) { assert.ok(t.length <= 330, `${at}: ${t.length} letters`); assert.ok(wrap(long(t), 322).length <= 8, at); }
     assert.ok(N.o.length > 0, at);
   }
@@ -96,7 +99,7 @@ test('all words fit on the screen and can be drawn with its letters', () => {
     const name = o.check && ABILITY_NAME[o.check] + ' check', note = [o.need?.gold && `Costs ${o.need.gold} gold`, name].filter(Boolean).join(', ');
     if (o.need?.cls) assert.ok(tw(long(o.n)) + tw(`Needs a ${o.need.cls}`) < 372, at); assert.ok(tw(long(o.n)) + tw(note) < 372, `${at} is too wide: ${o.n}`);
     for (const q of [o.ok, o.bad]) if (q) {
-      const rows = Object.keys(q.fx || {}).filter(k => k !== 'flag').length;
+      const rows = Object.keys(q.fx || {}).filter(k => k !== 'flag' && k !== 'tale').length;
       assert.ok(wrap(long(q.say), 322).length <= 8 - Math.min(3, rows), `${at} runs into its effects: ${q.say}`);
     }
   }
@@ -117,7 +120,7 @@ test("\"the eight\" always says eight of what, because alone it reads like \"the
 
 test('the texts do not guess the sex of a player character', () => {
   // A pronoun after a name is only right if the text is about somebody else as well.
-  const other = /dead (man|woman)|abbot|priest|monk|skull|clerk|captain|boy|girl|Odo|Isaude|Tobin|Halvard|Morrow|Bastien|Captain|He shakes his head|It takes an hour|He has paid|the bear|believes/;
+  const other = /dead (man|woman)|Wil|Dunn|Fenn|Aumery|Marit|Crane|Quill|abbot|priest|monk|skull|clerk|captain|boy|girl|Odo|Isaude|Tobin|Halvard|Morrow|Bastien|Captain|He shakes his head|It takes an hour|He has paid|the bear|believes/;
   for (const [at, t] of words) {
     if (/\{(who|hero)\}[^.!?"]{0,60}\b(he|she|his|her|him|himself|herself)\b/i.test(t) && t.length > 60) assert.match(t, other, `${at}: ${t}`);
     assert.doesNotMatch(t, /\{(who|hero)\} (loses|has|picks up|puts|gets|squares|writes|smells)[^.]{0,50}\b(his|her) own\b/, at);

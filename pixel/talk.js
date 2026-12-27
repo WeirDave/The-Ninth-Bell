@@ -1,5 +1,5 @@
 // Conversations and events, the faces of the people in them, and the row at the bottom that shows the party.
-import { PAL } from './art.js';
+import { PAL, PAL_FOES } from './art.js';
 import { RACES, CLASSES, ABILITY_NAME } from './party.js';
 import { optionsOf, textOf } from './story.js';
 import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, tray, wash, touch, dress, dressed, headFrom, palOf, sprite, short, uses, keyed } from './draw.js';
@@ -7,8 +7,11 @@ import { SFX } from './sound.js';
 import { opt } from './screens.js';
 import { blend } from './shade.js';
 import { townsman } from './townsfolk.js';
+import { glow } from './town.js';
 import { portrait, faceOf, hasFace } from './faces.js';
 import { scenery, hasScene } from './scenes.js';
+import { OMENS } from './omens.js';
+import { taleIn, ownerOf, named } from './tales.js';
 import { drawRoll, drawResult, lasts, TUMBLE, KNOCKS } from './die.js';
 import { openTalk, answer, goOn, untold, maxOf, isDead } from './market.js';
 import { magesOf, wearyOf, shortOf, stockOf } from './saga.js';
@@ -124,6 +127,18 @@ export function speech(lines) {
 }
 /** Milliseconds between one answer and the next, when they follow spoken words. */
 const NEXT = 400;
+/** The picture beside the words of somebody's own story: the one who tells it, or what the two of them have come to. It has the same frame as the faces. */
+function drawTale(id, m, x = 24, y = 26) {
+  const t = ui.now, O = OMENS[id], floor = y + 82; panel(x - 2, y - 2, 84, 100, '#a88654', '#0a080e');
+  g.save(); g.beginPath(); g.rect(x, y, 80, 96); g.clip(); rect(x, y, 80, 96, '#1a1426'); for (let i = 0; i < 6; i++) for (let j = 0; j < 9; j++) rect(x + j * 18 - (i % 2) * 9, y + i * 12, 17, 11, '#211a30'); rect(x, y + 70, 80, 26, '#2c2438'); rect(x, y + 70, 80, 1, '#443a54');
+  glow(x + 40, y + 52, 52, '#ff9a40', .34 + .05 * Math.sin(t / 210));
+  if (!O) { if (m) { rect(x + 18, floor + 6, 44, 4, '#000000', .35); stand(figure(m), x + 40, floor + 9, 3.5); } g.restore(); return; }
+  if (m) { rect(x + 5, floor + 9, 22, 3, '#000000', .35); stand(figure(m), x + 16, floor + 12, 1.5); }
+  const who = O.who || [], a = O.art, k = a ? Math.max(1, Math.floor(Math.min((who.length ? 14 : 54) / a[0].length, 60 / a.length))) : 0, c = x + 54;
+  who.forEach((f, i) => { const q = c + (i - (who.length - 1) / 2) * 30; rect(q - 11, floor - 1, 22, 3, '#000000', .35); stand(sprite(f, '', i % 2 > 0), q, floor, 2); });
+  if (a) { const C = { ...PAL, ...PAL_FOES, ...O.pal }, w = a[0].length * k, X = Math.round(c - w / 2), Y = floor - a.length * k; rect(X, floor - 1, w, 3, '#000000', .35); a.forEach((r, j) => [...r].forEach((q, i) => { if (C[q]) rect(X + i * k, Y + j * k, k, k, C[q]); })); if (O.glow) glow(c, floor - 24, 40, '#ffb050', .4 + .1 * Math.sin(t / 130)); }
+  g.restore();
+}
 const BOX = { x: 118, y: 24, w: 346, h: 108 };
 /** One conversation or event. `talk` is its data from story.js; where the party has got to is in the saved game.
  *  `behind` draws the place where it happens, and returns false if there is none. The box is then only as high as its words need, so that the place can be seen. */
@@ -135,8 +150,8 @@ export function drawTalk(G, talk, behind = () => false) {
   const T = S.talk, node = talk.nodes[T.node], said = T.said !== null, words = said ? T.said || 'So it is settled.' : textOf(node, S),
     key = [talk.id, T.node, said].join();
   if (shown !== key) { shown = key; since = ui.now; }
-  mid(W / 2, 8, talk.n, GOLD);
-  if (hasScene(talk.id)) scenery(talk.id, 24, 26); else portrait(talk.who, 24, 26, 2);
+  const own = taleIn(talk.id), m = ownerOf(S, own); mid(W / 2, 8, named(talk.n, m), GOLD);
+  if (own) drawTale(talk.id, m); else if (hasScene(talk.id)) scenery(talk.id, 24, 26); else portrait(talk.who, 24, 26, 2);
   const face = faceOf(talk.who), who = said && S.party.find(m => m.id === T.who);
   if (face && talk.role) { if (placed) rect(64 - (tw(talk.role) >> 1) - 4, 126, tw(talk.role) + 8, 11, '#0a080e', .8); mid(64, 128, talk.role, DIM); }
   const L = wrap(words, BOX.w - 24).slice(0, 8), told = said ? untold(T.gains, words) : T.gains, gains = Math.min(said ? 3 : 1, told.length),

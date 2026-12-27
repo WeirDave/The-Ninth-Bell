@@ -7,6 +7,7 @@ import * as Thief from '../../pixel/thief.js'; import * as Skills from '../../pi
 import { makeMember, rollFor, CLASSES, RACES } from '../../pixel/party.js';
 import { isA } from '../../pixel/classes.js';
 import { optionsOf, talkOf, endingOf, ENDINGS } from '../../pixel/story.js';
+import { wish } from '../../pixel/tales.js';
 import { TREE } from '../../pixel/talents.js';
 import { play } from '../pixel-bot.mjs';
 
@@ -34,6 +35,8 @@ export const settle = (S, r) => {
     const O = optionsOf(talkOf(S.talk.id).nodes[S.talk.node], S).filter(q => q.live); assert.ok(O.length, S.talk.id + ' has no way out'); Market.answer(S, O[Math.floor(r() * O.length)]);
   }
 };
+/** Hears whoever has something to say about themselves, for as long as anybody does. */
+export function hear(S, r) { for (let i = 0, w; (w = wish(S)) && i < 9; i++) { assert.ok(Saga.speak(S, w.id)); const at = S.depth ? 'walk' : 'town'; for (let n = 0; S.talk && n < 20; n++) if (S.talk.said !== null) Market.goOn(S); else { const O = optionsOf(talkOf(S.talk.id).nodes[S.talk.node], S).filter(q => q.live); Market.answer(S, O[Math.floor(r() * O.length)]); } Saga.goOn(S, at); assert.equal(S.stage, at); } }
 export function town(S) {
   Market.settle(S); Market.tend(S); if (Saga.sleep(S) && S.stage === 'spells') Saga.wake(S); if (S.gold >= Market.healAllCost(S)) Market.healAll(S); while (S.gold >= 100 && S.potions < 5) Market.buyPotion(S);
   for (const s of ['w', 'a', 'w', 'a']) for (const m of S.party) if (S.gold > 100) Market.forge(S, m.id, s);
@@ -49,7 +52,7 @@ function choose(m, newer) {
 function campaign(seed, classes, tries = 8) {
   const r = rnd(seed * 7 + 1), S = game(seed, classes, -110), log = { talked: 0, low: 0, fights: 0, lost: 0, chests: 0, hoards: 0, camps: 0, hard: {} };
   for (let d = 1; d <= Saga.DEEPEST; d++) {
-    town(S);
+    town(S); hear(S, r);
     Saga.descend(S, d); const L = S.levels[d];
     for (const t of L.things.filter(q => !['up', 'down'].includes(q.k))) {
       if (t.behind && !L.things.find(q => q.id === t.behind).used) continue; lookFor(S, t, r); if (t.behind) log.hoards++; if (!t.used) Saga.meet(S, t.id); settle(S, r); assert.equal(S.stage, 'walk', t.k); }
@@ -66,6 +69,7 @@ function campaign(seed, classes, tries = 8) {
         assert.ok(Saga.carried(S)); town(S); Saga.descend(S, d); Saga.meetRoom(S, R.id, 0); settle(S, r); assert.equal(S.stage, 'prep');
       }
       Saga.take(S, 0); settle(S, r); for (const t of L.things.filter(q => q.room && !q.used)) { Saga.meet(S, t.id, true); settle(S, r); assert.ok(t.used, 'the chest of a vault can always be opened'); log.chests++; }
+      hear(S, r); for (const t of L.things.filter(q => /:place$/.test(q.event) && !q.used)) { Saga.meet(S, t.id); settle(S, r); }
       for (const m of S.party) for (const t of TREE[m.cls].flat()) if (r() < .7) Saga.learn(S, m.id, t);
     }
     if (d === 6) { while (S.stage === 'walk') { Saga.meet(S, 'girl'); settle(S, r); } return { S, log, end: 7 }; }

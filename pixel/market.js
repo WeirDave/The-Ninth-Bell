@@ -3,7 +3,7 @@ import { GEAR, rng } from './rules.js';
 import { CHOICE, RARE, WEAPONS, weaponOf } from './weapons.js';
 import { isA, isPair } from './classes.js';
 import { checkMod } from './party.js';
-import { dice, maxOf, member, called, apply, fits, wear, letGo, topOf } from './saga.js';
+import { dice, maxOf, member, called, apply, fits, wear, letGo, topOf, forget } from './saga.js';
 import { say, GOALS, arrive, talkOf } from './story.js';
 
 export { maxOf, member, called, fits, topOf };
@@ -22,7 +22,7 @@ const pay = (S, n) => { S.gold -= n; };
 export function settle(S, r = () => dice(S)) {
   if (S.visit === S.made) return false;
   S.visit = S.made;
-  S.recruits.unshift(...(S.friends || []).splice(0, 2)); S.friends = [];
+  S.recruits.unshift(...(S.friends || []).splice(0, 2)); S.friends = []; forget(S);
   S.stock = stockFor(S, r);
   return true;
 }
@@ -240,7 +240,7 @@ export function advice(S) {
 // ---------- conversations and events. `talk` is the data from story.js, and S.talk remembers where in it the party is.
 
 export function openTalk(S, talk, id = talk.id) {
-  S.talk = { ...S.talk, ...arrive(S, { ...talk, id }, talk.start, true), id, gains: [] };
+  S.talk = { ...S.talk, id }; S.talk = { ...S.talk, ...arrive(S, { ...talk, id }, talk.start, true), id, gains: [] };
   return true;
 }
 

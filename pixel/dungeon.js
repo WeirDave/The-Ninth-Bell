@@ -812,6 +812,24 @@ export function addLantern(level) {
   const p = free.find(q => q[2] >= 8) || free.at(-1); if (p) T.push({ id: 'lantern', k: 'lantern', x: p[0], y: p[1], used: false });
 }
 
+/**
+ * Puts the place that somebody's own story leads to into a level, unless it is there. With `room` it is behind the guards of an ordinary room, which gets that name, or
+ * else in the halls that can be reached without a fight, at best at the end of one. `pos` is where the party stands, because it would be odd to find it right there.
+ */
+export function addTale(level, id, room, pos) {
+  const T = level.things, event = id + ':place', at = (x, y) => level.cells[y]?.[x] || '#'; if (T.some(t => t.event === event)) return;
+  const put = (x, y) => T.push({ id: event, k: 'event', event, x, y, used: false }), free = ([x, y]) => T.every(t => far([t.x, t.y], [x, y]) > 1.5) && !(pos && far([pos.x, pos.y], [x, y]) < 5);
+  if (room) for (const R of level.rooms) {
+    if (R.kind !== 'crypt' || R.cleared || R.tries?.length || R.worn || R.home || T.some(t => t.room === R.id || roomAt(level, t.x, t.y) === R)) continue;
+    const D = steps(R.floor, doorstep(doorIn(R, R.doors[0]))), L = walked(D).filter(([x, y]) => !R.floor.h[y][x] && !R.floor.props[[x, y]] && x > 0 && y > 0 && x < GW - 1 && y < GH - 1);
+    const gap = p => Math.min(...R.doors.map(d => far(d.at, p))); L.sort((a, b) => gap(b) - gap(a)); if (L[0] && gap(L[0]) > 2) { R.name = room; put(R.x + L[0][0], R.y + L[0][1]); return; }
+  }
+  const s = [Math.floor(level.start.x), Math.floor(level.start.y), 0], seen = new Set([s[0] + ',' + s[1]]), Q = [s];
+  for (const [x, y, n] of Q) for (const [i, j] of N4) { const k = (x + i) + ',' + (y + j); if (at(x + i, y + j) === '.' && !seen.has(k)) { seen.add(k); Q.push([x + i, y + j, n + 1]); } }
+  const walls = ([x, y]) => N4.filter(([i, j]) => at(x + i, y + j) === '#').length, doors = ([x, y]) => N4.some(([i, j]) => at(x + i, y + j) === '+');
+  const L = Q.filter(p => p[2] > 3 && walls(p) && !doors(p)), ways = L.filter(free), p = ways.filter(q => walls(q) === 3).at(-1) || ways[Math.floor(ways.length * .7)] || L.at(-1) || Q.at(-1); put(p[0], p[1]);
+}
+
 export const cellAt = (level, x, y) => level.cells[Math.floor(y)]?.[Math.floor(x)] || '#';
 export const roomAt = (level, x, y) => level.rooms.find(R => x >= R.x && y >= R.y && x < R.x + GW && y < R.y + GH) || null;
 /** The room that a door square belongs to, and the door. */
