@@ -53,11 +53,21 @@ test('a browser without 3D graphics is told so, where the page would only be bla
   // The stand-in for the 3D library refuses in the same way as the real one when the page gives it nothing to draw on.
   document.getElementById = id => id === 'view' ? { refuse: true } : get(id); try { assert.throws(() => new M.Game(ui)); } finally { document.getElementById = get; } assert.equal(said, 1);
 });
-test('nothing is drawn until the shaders are ready, and a failure does not keep the screen covered', async () => {
-  const g = setup(); let drawn = 0, ready; g.comp.render = () => { drawn++; }; Object.assign(g.renderer, { setRenderTarget() {}, compileAsync: () => new Promise(r => { ready = r; }) });
-  const see = g.hero.rig.mat.transparent, done = g.warm(); g.render(); assert.equal(drawn, 0); ready(); await new Promise(setImmediate); g.render(); assert.equal(drawn, 0, 'the see-through people are still to come');
-  ready(); await done; g.render(); assert.equal(drawn, 1); assert.equal(g.hero.rig.mat.transparent, see);
-  g.renderer.compileAsync = () => Promise.reject(new Error('lost')); await assert.rejects(g.warm()); g.render(); assert.equal(drawn, 2);
+test('the loading screen counts the shaders, nothing is drawn before they are ready, and a failure does not keep it so', async () => {
+  const g = setup(), was = globalThis.requestAnimationFrame, later = globalThis.setTimeout; globalThis.requestAnimationFrame = f => setImmediate(f); globalThis.setTimeout = f => setImmediate(f);
+  try {
+    const linked = []; class GL { getExtension() { return this.all; } linkProgram(p) { linked.push(p); } } const gl = new GL(); gl.all = {};
+    let drawn = 0, open = false, extra = 0; const said = [], see = g.hero.rig.mat.transparent, prog = ready => ({ isReady: ready, getUniforms() {} }); g.comp.render = () => { drawn++; }; g.ui.progress = (n, all) => said.push(`${n}/${all}`);
+    Object.assign(g.renderer, { setRenderTarget() {}, compile() {}, getContext: () => gl, info: { programs: [prog(() => open), prog(() => true)] } });
+    const done = g.warm(undefined, undefined, [() => { extra++; }]); for (let k = 0; k < 20; k++) await new Promise(setImmediate); g.render(); assert.equal(drawn, 0); assert.deepEqual(said, ['0/3', '1/3']); assert.equal(extra, 0);
+    open = true; await done; g.render(); assert.equal(drawn, 1); assert.deepEqual(said, ['0/3', '1/3', '2/3', '3/3']); assert.equal(extra, 1); assert.equal(g.hero.rig.mat.transparent, see);
+    said.length = 0; await g.warm(); assert.deepEqual(said, ['0/0'], 'what is ready is not counted again');
+    // A browser that cannot say what is ready is given one shader at a time.
+    gl.all = null; said.length = 0; const two = ['a', 'b'].map(p => ({ program: p, isReady: () => true, getUniforms() { said.push(`${p} after ${linked}`); } }));
+    g.renderer.compile = () => { if (!g.renderer.info.programs.includes(two[0])) { g.renderer.info.programs.push(...two); for (const p of two) gl.linkProgram(p.program); } };
+    await g.warm(); assert.deepEqual(said, ['0/2', 'a after a', '1/2', 'b after a,b', '2/2']); assert.equal(Object.hasOwn(gl, 'linkProgram'), false);
+    g.renderer.compile = () => { throw new Error('lost'); }; await assert.rejects(g.warm()); g.render(); assert.equal(drawn, 2);
+  } finally { globalThis.requestAnimationFrame = was; globalThis.setTimeout = later; }
 });
 test('the 3D page shows that it is loading before its script begins', () => {
   const page = fs.readFileSync(new URL('../src/index.html', import.meta.url), 'utf8'); assert.ok(page.indexOf('id="boot"') > 0 && page.indexOf('id="boot"') < page.indexOf('<script>')); assert.match(page, /<script>requestAnimationFrame\(/);

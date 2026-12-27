@@ -195,13 +195,26 @@ export function tex(name, size = 512, bump = 3) {
   return (texCache[name] = { map: mk(A, true), normal: mk(B, false) });
 }
 
+/** The random numbers of `n3` in the shaders. A texel holds those of the four corners of its square, so that one look gets them all. */
+export function noiseCorners(N = 256) {
+  const R = new Uint8Array(N * N), A = new Uint8Array(N * N * 4), at = (x, y) => R[(y % N) * N + x % N]; let s = 20011;
+  for (let i = 0; i < N * N; i++) { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; R[i] = t ^ t >>> 14; }
+  for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++) { A[i++] = at(x, y); A[i++] = at(x + 1, y); A[i++] = at(x, y + 1); A[i++] = at(x + 1, y + 1); }
+  const t = new THREE.DataTexture(A, N, N, THREE.RGBAFormat); t.needsUpdate = true; return t;
+}
+
 // ---- shared uniforms ------------------------------------------------------------
 export const U = {
+  uNoise: { value: noiseCorners() },
   uVis: { value: null }, uMap: { value: new THREE.Vector2(1, 1) }, uFocus: { value: new THREE.Vector3() }, uTime: { value: 0 }, uCutR: { value: 4.2 },
     uSeenDim: { value: .2 }, uMoss: { value: 1 }, uGrid: { value: 1 }
 };
+// Every `n3` is copied into the shader wherever it is used, dozens of times. Working out its random numbers there made some browsers on Windows take half a minute over
+// the shaders, so they come from a texture. The blending stays here, because that of the graphics card is too coarse for the relief made from it.
 const NOISE = `float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
-float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
+uniform highp sampler2D uNoise;
+vec4 n4c(ivec3 i){return texelFetch(uNoise,(i.xy+i.z*ivec2(37,17))&255,0);}
+float n3(vec3 p){vec3 f=fract(p);ivec3 i=ivec3(floor(p));f=f*f*(3.-2.*f);vec4 c=mix(n4c(i),n4c(i+ivec3(0,0,1)),f.z);vec2 e=mix(c.xz,c.yw,f.x);return mix(e.x,e.y,f.y);}`;
 const VPARS = `varying vec3 vWPos;`;
 const WPOS = `#include <project_vertex>
 vec4 wp_=vec4(transformed,1.);
@@ -218,7 +231,7 @@ const VIS = `{vec2 vv=texture2D(uVis,vWPos.xz/uMap).rg;float seen=smoothstep(.15
 gl_FragColor.rgb=mix(mix(vec3(0.),g*uSeenDim+gl_FragColor.rgb*uSeenDim*.6,know),gl_FragColor.rgb,seen);}`;
 // Pale lines along the edges of the floor squares. One square is one unit wide.
 const GRID = `{vec2 ge=abs(fract(vWPos.xz+.5)-.5),gw=fwidth(vWPos.xz),gk=1.-smoothstep(vec2(.014),vec2(.014)+gw*1.3,ge);gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*1.35+vec3(.05,.043,.032),max(gk.x,gk.y)*uGrid);}`;
-const attach = s => { for (const k of ['uVis', 'uMap', 'uFocus', 'uTime', 'uCutR', 'uSeenDim', 'uMoss']) s.uniforms[k] = U[k]; };
+const attach = s => { for (const k of ['uVis', 'uMap', 'uFocus', 'uTime', 'uCutR', 'uSeenDim', 'uMoss', 'uNoise']) s.uniforms[k] = U[k]; };
 
 /** Tiled world surfaces. `a`/`b` are recipe names blended by the vertex attribute aMix plus noise. */
 // Snow on the ground lies deep beside the roads (vMix 0) and is trodden thin on them. On scenery it lies on whatever faces the sky: roofs, walls, crates. It has to come after the colour of the scenery, which would darken it.

@@ -221,8 +221,16 @@ export class UI {
   }
   /** Covers the screen while `f` changes what is behind it, and until that can be drawn. A long wait shows the swinging bell, and `load` shows it at once. */
   fade(t, f, sub = '', load = false) {
-    const e = $('#fade'); this.fading = true; e.innerHTML = `<div><h1>${esc(t)}</h1><p>${esc(sub)}</p>${$('#boot .wait').outerHTML}</div>`; e.classList.add('on'); e.classList.toggle('load', load);
-    setTimeout(async () => { try { f(); await this.g.warm(); } finally { setTimeout(() => { e.classList.remove('on'); this.fading = false; }, sub && !load ? 1500 : 900); } }, 600);
+    const e = $('#fade'); this.fading = true; e.innerHTML = `<div><h1>${esc(t)}</h1><p>${esc(sub)}</p>${$('#boot .wait').outerHTML}</div>`; e.classList.add('on'); e.classList.toggle('load', load); this.progress(0, 0);
+    setTimeout(async () => { try { f(); await this.g.warm(undefined, undefined, this.firstSight()); } finally { setTimeout(() => { e.classList.remove('on'); this.fading = false; }, sub && !load ? 1500 : 900); } }, 600);
+  }
+  /** What the first picture of a level needs besides its shaders. The portraits and the buttons are drawn apart from it, with shaders of their own. */
+  firstSight() { const g = this.g; return g.world ? [...g.party.map(p => () => portrait(p.ch)), () => g.tick(0), () => g.comp.render()] : []; }
+  /** Moves the bar of the loading screen. Without `all` nothing can be counted yet. */
+  progress(n, all) {
+    for (const w of document.querySelectorAll('#boot .wait, #fade .wait')) {
+      w.querySelector('.bar s').style.width = `${all ? n / all * 100 : 0}%`; w.querySelector('i').textContent = all ? `Preparing graphics: ${n} of ${all}` : 'Getting ready';
+    }
   }
   /** Loads the game saved in `slot` behind the loading screen. */
   loading(slot) { const s = Game.peek(slot); this.fade('Loading', () => { if (!this.g.playing) this.endTitle?.(); this.g.load(slot); }, s ? `${s.name}, ${s.place}` : '', true); }

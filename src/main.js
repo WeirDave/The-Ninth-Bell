@@ -72,6 +72,6 @@ let last = performance.now(); function loop(n) {
     T.cam.position.set(cr ? 0 : Math.sin(T.t * .09) * .3, cr ? .1 : -.35, cr ? 7.2 : 8.2); T.cam.lookAt(0, cr ? -.25 : -.35, 0); T.cam.updateProjectionMatrix();
     g.grade.uniforms.t.value = T.t % 10; if (!g.held) g.comp.render(); return;
   }
-  g.tick(dt); g.render();
+  if (!g.held) { g.tick(dt); g.render(); }
 }
 requestAnimationFrame(loop);

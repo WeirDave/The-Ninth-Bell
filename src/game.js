@@ -1155,15 +1155,33 @@ export class Game {
     }
   }
   render() { if (this.world && !this.held) this.comp.render(); }
-  /** Prepares the shaders of a scene before it is first drawn. Drawing it at once would stop the page until they are ready, which takes minutes on some computers. */
-  async warm(scene = this.scene, cam = this.cam) {
-    const r = this.renderer, m = scene === this.scene && this.hero?.rig.mat; this.held = true;
+  /**
+   * Prepares the shaders of a scene before it is first drawn, and counts them on the loading screen. Drawing it at once would stop the page until all of them are ready.
+   * `more` is other work that belongs to the first picture. Each piece of it counts as one.
+   */
+  async warm(scene = this.scene, cam = this.cam, more = []) {
+    const r = this.renderer, m = scene === this.scene && this.hero?.rig.mat, known = this.warmed ||= new WeakSet(), gl = r.getContext(); this.held = true;
+    // A browser that cannot say which are ready answers nothing until it has finished all that it was given. It is given them one by one, or the bar would stand still and then jump.
+    const single = !gl.getExtension('KHR_parallel_shader_compile'), late = new Set(), link = p => { if (late.delete(p)) gl.linkProgram(p); };
     // The shaders depend on what is drawn into, so this has to be what the first pass draws into.
-    const ready = o => { r.setRenderTarget(this.comp.readBuffer); try { return r.compileAsync(o, cam, scene); } finally { r.setRenderTarget(null); } };
-    // People fade in and out of sight, and see-through people have a shader of their own, the same one for everybody.
-    const see = v => { m.transparent = v; m.needsUpdate = true; };
-    try { await ready(scene); if (m) { const v = m.transparent; see(!v); await ready(this.hero.rig.group); see(v); } } finally { this.held = false; }
+    const start = o => { r.setRenderTarget(this.comp.readBuffer); if (single) gl.linkProgram = p => { late.add(p); }; try { r.compile(o, cam, scene); } finally { delete gl.linkProgram; r.setRenderTarget(null); } };
+    try {
+      start(scene);
+      // People fade in and out of sight, and see-through people have a shader of their own, the same one for everybody.
+      if (m) { const v = m.transparent, see = t => { m.transparent = t; m.needsUpdate = true; }; see(!v); start(this.hero.rig.group); see(v); }
+      let left = (r.info.programs || []).filter(p => !known.has(p)), n = 0, seen = performance.now(); const all = left.length + more.length;
+      // The page gets a turn in between, so that the bar moves.
+      const step = async () => { this.ui.progress?.(++n, all); if (performance.now() - seen > 30) { await breath(); seen = performance.now(); } };
+      this.ui.progress?.(0, all); if (all) await breath();
+      while (left.length) {
+        const done = single ? [left[0]] : left.filter(p => p.isReady()); if (!done.length) { await new Promise(f => setTimeout(f, 15)); continue; }
+        left = left.filter(p => !done.includes(p)); for (const p of done) { link(p.program); p.getUniforms(); known.add(p); await step(); }
+      }
+      for (const f of more) { f(); await step(); }
+    } finally { for (const p of [...late]) link(p); this.held = false; }
   }
 }
+/** Lets the page show what has changed. */
+const breath = () => new Promise(f => requestAnimationFrame(() => setTimeout(f)));
 const PARTS = [Combat, Casting, Goods, Turns, Orders, Scenes, Battle, Tactics, Camp, Champions, Renown, Learned, Speech, Saga, Inn, Bells];
 for (const M of PARTS) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));
