@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { rng, KIT } from '../pixel/rules.js';
 import { LOOKS } from '../pixel/art-people.js';
 import * as P from '../pixel/party.js';
-import { SPELLBOOK } from '../pixel/rules.js';
+import { SPELLBOOK, openTo } from '../pixel/rules.js';
 import { TREE } from '../pixel/talents.js';
 import { mayUse } from '../pixel/weapons.js';
 import { PAIRS, partsOf, isPair } from '../pixel/classes.js';
@@ -132,4 +132,16 @@ test('two classes need the scores of both, share the experience, and are worth t
 test('half a mage takes two spells, and one more with a good memory', () => {
   const m = make({ cls: 'cleric+mage', race: 'gnome' }); assert.equal(P.slots(m), 2); assert.equal(m.spells.length, 2); m.talents.push('memory'); assert.equal(P.slots(m), 3);
   assert.equal(P.slots(make({ cls: 'fighter+cleric', race: 'dwarf' })), 0); assert.equal(P.slots(make({ cls: 'mage' })), 4);
+});
+
+test('mages for hire bring stronger spells once Ice Storm is open to them, and never one that is not', () => {
+  const high = new Set();
+  for (const cls of ['mage', 'cleric+mage', 'fighter+mage']) for (const xp of P.XP) for (let s = 1; s < 25; s++) {
+    const lead = make({ cls }); P.grant(lead, xp);
+    for (const m of P.recruits(rng(s), { party: [lead], n: 8 })) {
+      if (!P.slots(m)) continue; const open = openTo(SPELLBOOK, m.level), way = P.leaningOf(m); assert.ok(m.spells.every(k => open.includes(k)), `${m.cls} ${m.level}: ${m.spells}`);
+      if (way.later) { assert.equal(m.spells.includes('ice'), m.level >= 5, `${m.cls} ${m.lean} ${m.level}`); if (m.level >= 5) high.add(m.cls + m.lean); }
+    }
+  }
+  assert.ok(high.has('magefire') && high.has('magebinder'), [...high].join());
 });

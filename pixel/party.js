@@ -2,7 +2,7 @@
 // Plain data and no drawing. Chance always comes from `r`, a function that returns 0 to 1.
 import { LOOKS } from './art-people.js';
 import { TALENTS } from './talents.js';
-import { DEFAULT_SPELLS } from './rules.js';
+import { DEFAULT_SPELLS, SPELLBOOK, openTo } from './rules.js';
 import { PAIRS, SHARED, partsOf, isPair, isA } from './classes.js';
 import { WEAPONS, usual, weaponOf } from './weapons.js';
 
@@ -326,7 +326,7 @@ export function anybody(r) {
 
 /**
  * What somebody is best at, so that a cleric who heals can be told from one who fights. It is real: their two highest scores are `best` as far as the class
- * allows, they carry one of `wep`, a mage has learned `spells`, and whoever is past the first level has learned the talent `tal`.
+ * allows, they carry one of `wep`, a mage has learned `spells`, or `later` once Ice Storm is open, and whoever is past the first level has learned the talent `tal`.
  */
 export const LEANINGS = {
   fighter: {
@@ -344,8 +344,8 @@ export const LEANINGS = {
     thrower: { n: 'Thrower', best: ['dex', 'str'], wep: ['knives'], tal: 'dusk', d: 'Hides, and throws knives for double damage.' },
   },
   mage: {
-    fire: { n: 'Fire mage', best: ['int', 'dex'], wep: ['darts', 'sling'], tal: 'kindle', spells: ['missile', 'fireball', 'bolt', 'grease'], d: 'Has learned the spells that do the most damage.' },
-    binder: { n: 'Binder', best: ['int', 'con'], wep: ['staff'], tal: 'memory', spells: ['web', 'sleep', 'grease', 'missile', 'haste'], d: 'Has learned the spells that hold enemies back.' },
+    fire: { n: 'Fire mage', best: ['int', 'dex'], wep: ['darts', 'sling'], tal: 'kindle', spells: ['missile', 'fireball', 'bolt', 'grease'], later: ['ice', 'fireball', 'missile', 'bolt'], d: 'Has learned the spells that do the most damage.' },
+    binder: { n: 'Binder', best: ['int', 'con'], wep: ['staff'], tal: 'memory', spells: ['web', 'grease', 'missile', 'fireball', 'sleep'], later: ['ice', 'slow', 'missile', 'fireball', 'web'], d: 'Holds enemies back with spells, and then burns them.' },
   },
   ranger: {
     archer: { n: 'Archer', best: ['dex', 'con'], wep: ['bow', 'longbow'], tal: 'steady', d: 'Shoots from far away, whatever is in between.' },
@@ -359,7 +359,7 @@ export const LEANINGS = {
 Object.assign(LEANINGS, {
   'fighter+mage': {
     sword: { n: 'Warrior', best: ['str', 'int'], wep: ['sword', 'broad'], tal: 'wall', spells: ['mirror', 'missile', 'haste'], d: 'Fights in front, behind a few false images.' },
-    fire: { n: 'Fire mage', best: ['int', 'str'], wep: ['spear', 'bow'], tal: 'kindle', spells: ['fireball', 'missile', 'bolt'], d: 'Burns them first, and strikes at what is left.' },
+    fire: { n: 'Fire mage', best: ['int', 'str'], wep: ['spear', 'bow'], tal: 'kindle', spells: ['fireball', 'missile', 'bolt'], later: ['fireball', 'ice', 'missile'], d: 'Burns them first, and strikes at what is left.' },
   },
   'fighter+thief': {
     duel: { n: 'Duellist', best: ['dex', 'str'], wep: ['short'], tal: 'cleave', d: 'Hard to hit, and never short of somebody to stab.' },
@@ -370,15 +370,15 @@ Object.assign(LEANINGS, {
     healer: { n: 'Healer', best: ['wis', 'str'], wep: ['mace', 'hammer'], tal: 'balm', d: 'High Wisdom makes every healing prayer stronger.' },
   },
   'cleric+mage': {
-    healer: { n: 'Healer', best: ['wis', 'int'], wep: ['mace', 'staff'], tal: 'balm', spells: ['web', 'sleep', 'haste'], d: 'Heals, and holds enemies back with spells.' },
-    fire: { n: 'Fire mage', best: ['int', 'wis'], wep: ['sling'], tal: 'kindle', spells: ['fireball', 'missile', 'bolt'], d: 'Burns them first, and prays for them later.' },
+    healer: { n: 'Healer', best: ['wis', 'int'], wep: ['mace', 'staff'], tal: 'balm', spells: ['web', 'sleep', 'haste'], later: ['ice', 'web', 'haste'], d: 'Heals, and holds enemies back with spells.' },
+    fire: { n: 'Fire mage', best: ['int', 'wis'], wep: ['sling'], tal: 'kindle', spells: ['fireball', 'missile', 'bolt'], later: ['fireball', 'ice', 'missile'], d: 'Burns them first, and prays for them later.' },
   },
   'cleric+thief': {
     healer: { n: 'Healer', best: ['wis', 'dex'], wep: ['sling', 'staff'], tal: 'balm', d: 'High Wisdom makes every healing prayer stronger.' },
     stabber: { n: 'Backstab', best: ['dex', 'wis'], wep: ['club', 'mace'], tal: 'dusk', d: 'Hides, and strikes from behind for double damage.' },
   },
   'thief+mage': {
-    fire: { n: 'Fire mage', best: ['int', 'dex'], wep: ['bow', 'darts'], tal: 'kindle', spells: ['fireball', 'missile', 'bolt'], d: 'Has learned the spells that do the most damage.' },
+    fire: { n: 'Fire mage', best: ['int', 'dex'], wep: ['bow', 'darts'], tal: 'kindle', spells: ['fireball', 'missile', 'bolt'], later: ['fireball', 'ice', 'missile'], d: 'Has learned the spells that do the most damage.' },
     stabber: { n: 'Backstab', best: ['dex', 'int'], wep: ['short', 'broad'], tal: 'dusk', spells: ['mirror', 'web', 'missile'], d: 'Hides, and stabs from behind for double damage.' },
   },
   'ranger+mage': {
@@ -442,7 +442,7 @@ export function recruits(r, { party = [], depth = 0, n = 6 } = {}) {
     grant(m, XP[at - 1], r);
     // At the first level the talent is left to the player, as it is for everybody in a new party.
     if (m.level > 1) { m.talents.push(way.tal); m.fresh.push(way.tal); m.points--; m.hp += TALENTS[way.tal].hp || 0; }
-    if (way.spells) m.spells = way.spells.slice(0, slots(m));
+    if (way.spells) m.spells = (way.later?.every(k => openTo(SPELLBOOK, m.level).includes(k)) ? way.later : way.spells).slice(0, slots(m));
     m.fee = feeOf(m, lead); m.line = pick(r, lines.length ? lines : says);
     out.push(m);
   }
