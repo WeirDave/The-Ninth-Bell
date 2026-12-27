@@ -152,6 +152,8 @@ These draw: `view.js` the fight, with input and saving, `ground.js` where its sq
 
 The 3D version is in `src/`. Its encounters are written in `src/scenes.js` and `src/deep.js`. Turn-based fights are in `src/turns.js`. Boss fights and enemy tactics are in `src/tactics.js`, named enemies, lamp oil and the smith's improvements in `src/champions.js`, the standing in Vessen and the bounties in `src/renown.js`, lore in `src/learned.js`, the short greetings and the questions already asked in `src/speech.js`, talents in `src/talents.js`, camps and the epilogue in `src/camp.js`, the look of spells in `src/magic.js`, and the mist, dust and heat of each level in `src/mist.js`. People, armour and clothes are modelled in `src/figure.js` and `src/face.js`, monsters in `src/beast.js`, and the way they stand and strike is in `src/stance.js`. `src/builder.js` holds the tools that every model and piece of scenery is made with.
 
+`node build/quests.mjs page.html` writes every conversation of the pixel game to one page, each text with exactly the answers that can stand under it. It gives the whole story away.
+
 `npm run build` also writes `THIRD-PARTY-NOTICES.txt` from the licenses of the installed packages, and puts the same text at the end of the 3D version.
 
 `npm run site` writes the web page to `site/` from the two built files: the game at the address itself and the 3D version under `3d/`. In that copy the title screen has "3D version" in place of "Quit", because a web page cannot close its own tab. The `Release` workflow publishes the page with every release, once the repository is public and GitHub Pages is turned on.
