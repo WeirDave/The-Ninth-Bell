@@ -205,7 +205,7 @@ A page cannot replace its own file, so the title screen only says that there is 
 
 In a git clone it runs `git pull --ff-only` instead. **A file that players need must be in the `cp` line of `release.yml`**, or an update will not bring it. `updater.sh` may use nothing newer than bash 3.2, which macOS comes with.
 
-`test/updater.test.mjs` runs both updaters against a small local server. `updater.ps1` needs PowerShell, `updater.sh` needs bash and `unzip`, and its tests are skipped on Windows. The `Tests` workflow runs them on Linux and macOS.
+`test/updater.test.mjs` runs both updaters against a small local server. `updater.ps1` needs PowerShell, `updater.sh` needs bash and `unzip`, and its tests are skipped on Windows. The `Tests` workflow runs them on Linux, and a release waits for it. The `macOS` workflow runs them and the tests of the start files on a Mac. No release waits for that one, because GitHub sometimes has no Mac free, so look at its result after a change to these files.
 
 ## Releases
 
