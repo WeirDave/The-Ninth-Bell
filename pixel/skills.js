@@ -1,5 +1,5 @@
 // What a party tries at the door of a room, as steps of a saved game. No drawing. What can be tried is in approach.js.
-// Everybody has one roll of the twenty-sided die at each door, or they would simply try until it worked. Listening is apart from that: everybody can also listen once. Nothing here is used up until a rest.
+// Everybody has one roll of the twenty-sided die at each door, or they would simply try until it worked. Listening is apart from that: it costs nobody their roll, but only one person listens at each door, or a party would always find out who is inside. Nothing here is used up until a rest.
 import { dice, learnt, moveOn, roomOf, packWorth, thin } from './saga.js';
 import { SKILLS, heard, triesOf, worked } from './approach.js';
 import { isA } from './classes.js';
@@ -14,14 +14,14 @@ const chance = (S, k, m) => { const Q = SKILLS[k]; return Q.keen && isA(m, 'thie
 
 /** Whoever would do it: the best score among those who can and have not tried anything at this door. `spent` says that somebody could, but has had their turn. */
 function whoFor(S, k) {
-  const Q = SKILLS[k], done = triesOf(roomOf(S)).filter(t => (t.k === 'listen') === (k === 'listen')).map(t => t.who), L = S.party.filter(m => m.hp > 0 && (!Q.cls || isA(m, Q.cls))), free = L.filter(m => !done.includes(m.id)), able = m => m.ab[Q.check] + (Q.keen && isA(m, 'thief') ? 100 : 0), best = A => A.reduce((a, b) => able(b) > able(a) ? b : a);
+  const Q = SKILLS[k], done = k === 'listen' ? [] : triesOf(roomOf(S)).filter(t => t.k !== 'listen').map(t => t.who), L = S.party.filter(m => m.hp > 0 && (!Q.cls || isA(m, Q.cls))), free = L.filter(m => !done.includes(m.id)), able = m => m.ab[Q.check] + (Q.keen && isA(m, 'thief') ? 100 : 0), best = A => A.reduce((a, b) => able(b) > able(a) ? b : a);
   return L.length ? { who: best(free.length ? free : L), spent: !free.length } : null;
 }
 /** Everything that somebody in the party could try at this door: { k, who, n, d, check, why }. `why` says what is in the way, or is ''. It tells what waits behind the door only to a party that has listened. */
 export function optionsAt(S) {
-  // One person speaks for the party. With four attempts to talk, hardly any room would have to be fought for.
+  // One person listens for the party, and one speaks for it. With four attempts to talk, hardly any room would have to be fought for.
   const r = roomOf(S);
-  return Object.entries(SKILLS).map(([k, Q]) => { const w = whoFor(S, k); return w && { k, who: w.who, n: Q.n.replaceAll('{who}', w.who.name), d: Q.news && knows(S) ? Q.news : Q.d, check: Q.check, why: worked(r, k) ? 'It worked' : (heard(r) && Q.no?.(r)) || (w.spent || triesOf(r).some(t => t.k === k && (k === 'talk' || t.vain)) ? triesOf(r).some(t => t.k === k) ? 'Tried already' : 'Had a turn' : '') }; }).filter(Boolean);
+  return Object.entries(SKILLS).map(([k, Q]) => { const w = whoFor(S, k); return w && { k, who: w.who, n: Q.n.replaceAll('{who}', w.who.name), d: Q.news && knows(S) ? Q.news : Q.d, check: Q.check, why: worked(r, k) ? 'It worked' : (heard(r) && Q.no?.(r)) || (w.spent || triesOf(r).some(t => t.k === k && (k === 'listen' || k === 'talk' || t.vain)) ? triesOf(r).some(t => t.k === k) ? 'Tried already' : 'Had a turn' : '') }; }).filter(Boolean);
 }
 /** Whether anybody can still try something here. */
 export const canTry = S => optionsAt(S).some(o => !o.why);

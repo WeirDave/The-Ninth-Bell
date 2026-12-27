@@ -322,7 +322,7 @@ The door of a room with enemies stays shut, and the party stops in front of it. 
 
 Before it is opened:
 
-- **Everybody can listen once**, for free.
+- **One person can listen** at each door, for free: whoever does can still try something else. A thief is asked first, and then whoever has the highest Wisdom. If nothing is heard, nobody else can listen there.
 - **Everybody can try one thing.** Four people have four attempts, and everything that works counts in the same fight. Only one person can talk to the enemies in each room.
 
 | Who | What they try | If it works | If it fails |

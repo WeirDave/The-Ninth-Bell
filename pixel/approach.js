@@ -15,7 +15,7 @@ export const restless = r => Math.min(r.pack.length - 1, undead(r).length, Math.
 export const SKILLS = {
   // The only way to know what is inside before the door opens. A thief's ears are `keen`, and one is asked first.
   listen: {
-    n: '{who} listens at the door', check: 'wis', p: 45, keen: 75, d: 'Tells who is inside. Free: whoever listens can still try something else.',
+    n: '{who} listens at the door', check: 'wis', p: 45, keen: 75, d: 'Tells who is inside. One person listens at each door, for free.',
     ok: '{who} puts an ear to the wood, and holds up a hand. Everybody stops breathing. Some of those inside stopped long ago.',
     bad: '{who} puts an ear to the wood, and hears a heart beating. It is the one that came along.',
     won: 'It worked. The party knows who is inside.',
