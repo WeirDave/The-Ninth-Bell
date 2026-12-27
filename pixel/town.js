@@ -511,8 +511,8 @@ function edge(key, S, x, y, col, a) {
   g.globalAlpha = a; const T = shapeOf(key, S, col); for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(T, x + i, y + j); g.globalAlpha = 1;
 }
 
-/** Everything in the view that moves behind the houses. */
-function backLife(t) {
+/** Everything in the view that moves behind the houses. With `eight`, the sound comes from the bells in the tower, and not from the ninth under the hill. */
+function backLife(t, eight = false) {
   for (let i = 0; i < 9; i++) if (Math.sin(t / 700 + i * 2.1) > .5) rect(noise(i * 5, 1) * W, noise(i * 5, 2) * 55, 1, 1, '#ffffff');
   // long thin clouds
   for (let i = 0; i < 6; i++) {
@@ -523,11 +523,12 @@ function backLife(t) {
   glow(290 + EAST, 66 + LOW, 58, '#8040e0', beat); glow(290 + EAST, 72 + LOW, 20, '#c080ff', beat + .2);
   rect(288 + EAST, 64 + LOW, 5, 13, '#c090ff', .5 + .4 * ring); rect(289 + EAST, 66 + LOW, 3, 11, '#f0d8ff', .4 + .5 * ring);
   for (const [x, y] of [[287, 50], [290, 49], [292, 52], [288, 53], [290, 52]]) rect(x + EAST, y + LOW, 2, 2, '#b880ff', .4 + .5 * ring);
-  // rings of sound going out from under the hill
+  // rings of sound: whole ones around the bells in the tower, or the upper half of those from under the hill
+  const [cx, cy, n, turn] = eight ? [260, 33, 80, Math.PI * 2 / 80] : [290, 82, 40, Math.PI / 39];
   for (let i = 0; i < 3; i++) {
     const k = (t / 3200 + i / 3) % 1, r = 14 + k * 70;
-    for (let a = 0; a < 40; a++) {
-      const q = Math.PI + a / 39 * Math.PI, x = 290 + EAST + Math.cos(q) * r, y = 82 + LOW + Math.sin(q) * r * .8;
+    for (let a = 0; a < n; a++) {
+      const q = Math.PI + a * turn, x = cx + EAST + Math.cos(q) * r, y = cy + LOW + Math.sin(q) * r * .8;
       if ((a + i) % 2) rect(x, y, 1, 1, '#c090ff', (1 - k) * .45);
     }
   }
@@ -631,8 +632,8 @@ function atDoor(k) { const h = HOUSES[k]; if (h.who) stand(folk(h.who), h.x + h.
 /** The town with nobody to speak to, for the title and the opening. */
 export /** The letters of the sign on the hill. The pictures hold no letters, as on the boards of the houses. */
 const signText = () => text(SIGN.x + boardOf(SIGN).text, SIGN.board + 3, SIGN.name, '#ffe9b8');
-export function drawView(t = ui.now, S = null) {
-  g.drawImage(scene(), 0, 0); backLife(t); signText(); for (const k in HOUSES) drawHouse(k); frontLife(t, S);
+export function drawView(t = ui.now, S = null, eight = false) {
+  g.drawImage(scene(), 0, 0); backLife(t, eight); signText(); for (const k in HOUSES) drawHouse(k); frontLife(t, S);
 }
 
 /** The town, or the place in it that is open. */

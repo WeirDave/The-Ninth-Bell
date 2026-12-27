@@ -613,6 +613,12 @@ test('the story is told before the dice, and the arrival accounts for the gold a
   assert.deepEqual(over, []);
 });
 
+test('the ninth bell is heard once in the opening, when its second page opens', async () => {
+  const O = await import('../pixel/opening.js'), { INTRO } = await import('../pixel/story.js'), { SFX } = await import('../pixel/sound.js'), real = SFX.toll, enter = { key: 'Enter' }, at = [];
+  let page = 0; SFX.toll = () => at.push(page);
+  try { O.newOpening(); for (page = 1; page <= INTRO.length; page++) O.openingKey(enter); assert.ok(!O.telling()); assert.deepEqual(at, [1]); } finally { SFX.toll = real; }
+});
+
 test('it is winter in Vessen, and snow falls on every visit', async () => {
   const { INTRO } = await import('../pixel/story.js'), { snowfall } = await import('../pixel/town.js'), { g } = await import('../pixel/draw.js');
   assert.match(INTRO.join(' '), /middle of winter/); let n = 0; const real = g.fillRect; g.fillRect = (x, y) => { n++; assert.ok(y <= 228); };
