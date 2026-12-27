@@ -2,7 +2,7 @@
 // Plain data and no drawing. Chance always comes from `r`, a function that returns 0 to 1.
 import { LOOKS } from './art-people.js';
 import { TALENTS } from './talents.js';
-import { DEFAULT_SPELLS, SPELLBOOK, openTo, opensAt } from './rules.js';
+import { DEFAULT_SPELLS, opensAt } from './rules.js';
 import { PAIRS, SHARED, partsOf, isPair, isA } from './classes.js';
 import { WEAPONS, usual, weaponOf } from './weapons.js';
 
@@ -111,11 +111,13 @@ const PAIR_WORDS = {
 };
 /** Whose armour somebody of two classes wears: the lighter of the two, because a mage cannot cast and a thief cannot hide in more. */
 export const wears = cls => partsOf(cls).reduce((a, b) => CLASSES[b].ac >= CLASSES[a].ac ? b : a);
+/** What somebody has on top of the mean of two classes if one of them is a mage, who is also a level or two behind. Without it, they fell in half of all fights on the lower levels. */
+export const ROBE = 6;
 for (const id of PAIRS) {
   const [a, b] = partsOf(id).map(c => CLASSES[c]), mean = k => (a[k] + b[k]) / 2, min = { ...a.min };
   for (const k in b.min) min[k] = Math.max(min[k] || 0, b.min[k]);
   CLASSES[id] = {
-    ...PAIR_WORDS[id], name: `${a.name}/${b.name}`, prime: [...new Set([...a.prime, ...b.prime])], min, hd: mean('hd'), hp: Math.floor(mean('hp')), ac: CLASSES[wears(id)].ac,
+    ...PAIR_WORDS[id], name: `${a.name}/${b.name}`, prime: [...new Set([...a.prime, ...b.prime])], min, hd: mean('hd'), hp: Math.floor(mean('hp')) + (b.spells ? ROBE : 0), ac: CLASSES[wears(id)].ac,
     thac0: Math.min(a.thac0, b.thac0), step: Math.min(a.step, b.step), sv: Math.max(a.sv, b.sv), mv: Math.max(a.mv, b.mv), ...(b.spells ? { spells: ['missile', 'fireball'] } : {}),
   };
 }
@@ -362,8 +364,8 @@ export const LEANINGS = {
 };
 Object.assign(LEANINGS, {
   'fighter+mage': {
-    sword: { n: 'Warrior', best: ['str', 'int'], wep: ['sword', 'broad'], tal: 'wall', spells: ['mirror', 'missile', 'haste'], d: 'Fights in front, behind a few false images.' },
-    fire: { n: 'Fire mage', best: ['int', 'str'], wep: ['spear', 'bow'], tal: 'kindle', spells: ['fireball', 'missile', 'bolt'], later: ['fireball', 'ice', 'missile'], d: 'Burns them first, and strikes at what is left.' },
+    sword: { n: 'Warrior', best: ['str', 'int'], wep: ['sword', 'broad'], tal: 'wall', spells: ['mirror', 'fireball', 'missile'], d: 'Fights in front, behind a few false images.' },
+    fire: { n: 'Fire mage', best: ['int', 'str'], wep: ['spear', 'bow'], tal: 'kindle', spells: ['fireball', 'acid', 'missile', 'bolt'], later: ['fireball', 'ice', 'missile'], d: 'Burns them first, and strikes at what is left.' },
   },
   'fighter+thief': {
     duel: { n: 'Duellist', best: ['dex', 'str'], wep: ['short'], tal: 'cleave', d: 'Hard to hit, and never short of somebody to stab.' },
@@ -374,20 +376,20 @@ Object.assign(LEANINGS, {
     healer: { n: 'Healer', best: ['wis', 'str'], wep: ['mace', 'hammer'], tal: 'balm', prayers: HEALING, d: 'High Wisdom makes every healing prayer stronger.' },
   },
   'cleric+mage': {
-    healer: { n: 'Healer', best: ['wis', 'int'], wep: ['mace', 'staff'], tal: 'balm', spells: ['web', 'sleep', 'haste'], later: ['ice', 'web', 'haste'], prayers: HEALING, d: 'Heals, and holds enemies back with spells.' },
-    fire: { n: 'Fire mage', best: ['int', 'wis'], wep: ['sling'], tal: 'kindle', spells: ['fireball', 'missile', 'bolt'], later: ['fireball', 'ice', 'missile'], prayers: FIGHTING, d: 'Burns them first, and prays for them later.' },
+    healer: { n: 'Healer', best: ['wis', 'int'], wep: ['mace', 'staff'], tal: 'balm', spells: ['web', 'fireball', 'missile'], later: ['ice', 'web', 'haste'], prayers: HEALING, d: 'Heals, and holds enemies back with spells.' },
+    fire: { n: 'Fire mage', best: ['int', 'wis'], wep: ['sling'], tal: 'kindle', spells: ['fireball', 'acid', 'missile', 'bolt'], later: ['fireball', 'ice', 'missile'], prayers: FIGHTING, d: 'Burns them first, and prays for them later.' },
   },
   'cleric+thief': {
     healer: { n: 'Healer', best: ['wis', 'dex'], wep: ['sling', 'staff'], tal: 'balm', prayers: HEALING, d: 'High Wisdom makes every healing prayer stronger.' },
     stabber: { n: 'Backstab', best: ['dex', 'wis'], wep: ['club', 'mace'], tal: 'dusk', prayers: FIGHTING, d: 'Hides, and strikes from behind for double damage.' },
   },
   'thief+mage': {
-    fire: { n: 'Fire mage', best: ['int', 'dex'], wep: ['bow', 'darts'], tal: 'kindle', spells: ['fireball', 'missile', 'bolt'], later: ['fireball', 'ice', 'missile'], d: 'Has learned the spells that do the most damage.' },
-    stabber: { n: 'Backstab', best: ['dex', 'int'], wep: ['short', 'broad'], tal: 'dusk', spells: ['mirror', 'web', 'missile'], d: 'Hides, and stabs from behind for double damage.' },
+    fire: { n: 'Fire mage', best: ['int', 'dex'], wep: ['bow', 'darts'], tal: 'kindle', spells: ['fireball', 'acid', 'missile', 'bolt'], later: ['fireball', 'ice', 'missile'], d: 'Has learned the spells that do the most damage.' },
+    stabber: { n: 'Backstab', best: ['dex', 'int'], wep: ['short', 'broad'], tal: 'dusk', spells: ['mirror', 'fireball', 'missile'], d: 'Hides, and stabs from behind for double damage.' },
   },
   'ranger+mage': {
-    archer: { n: 'Archer', best: ['dex', 'int'], wep: ['bow', 'longbow'], tal: 'steady', spells: ['missile', 'haste', 'web'], d: 'Shoots from far away, whatever is in between.' },
-    blades: { n: 'Brawler', best: ['str', 'int'], wep: ['sword', 'axe'], tal: 'blades', spells: ['mirror', 'missile', 'haste'], d: 'Fights up close with a weapon in each hand.' },
+    archer: { n: 'Archer', best: ['dex', 'int'], wep: ['bow', 'longbow'], tal: 'steady', spells: ['fireball', 'acid', 'missile', 'bolt'], later: ['fireball', 'ice', 'missile'], d: 'Shoots from far away, whatever is in between.' },
+    blades: { n: 'Brawler', best: ['str', 'int'], wep: ['sword', 'axe'], tal: 'blades', spells: ['mirror', 'fireball', 'missile'], d: 'Fights up close with a weapon in each hand.' },
   },
   'ranger+cleric': {
     healer: { n: 'Healer', best: ['wis', 'dex'], wep: ['sling', 'mace'], tal: 'balm', prayers: HEALING, d: 'High Wisdom makes every healing prayer stronger.' },
@@ -446,7 +448,7 @@ export function recruits(r, { party = [], depth = 0, n = 6 } = {}) {
     grant(m, XP[at - 1], r);
     // At the first level the talent is left to the player, as it is for everybody in a new party.
     if (m.level > 1) { m.talents.push(way.tal); m.fresh.push(way.tal); m.points--; m.hp += TALENTS[way.tal].hp || 0; }
-    if (way.spells) m.spells = (way.later?.every(k => openTo(SPELLBOOK, m.level).includes(k)) ? way.later : way.spells).slice(0, slots(m));
+    if (way.spells) m.spells = (way.later?.every(k => opensAt(k) <= m.level) ? way.later : way.spells.filter(k => opensAt(k) <= m.level)).slice(0, slots(m));
     if (way.prayers) m.prayers = way.prayers.filter(k => opensAt(k) <= m.level).slice(0, praying(m));
     m.fee = feeOf(m, lead); m.line = pick(r, lines.length ? lines : says);
     out.push(m);

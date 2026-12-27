@@ -122,7 +122,7 @@ test('two classes need the scores of both, share the experience, and are worth t
   for (const c of PAIRS) {
     const [a, b] = partsOf(c).map(h => P.CLASSES[h]), C = P.CLASSES[c];
     for (const h of [a, b]) for (const k in h.min) assert.ok(C.min[k] >= h.min[k], `${c} ${k}`);
-    assert.equal(C.hp, Math.floor((a.hp + b.hp) / 2)); assert.equal(C.hd, (a.hd + b.hd) / 2); assert.equal(C.thac0, Math.min(a.thac0, b.thac0)); assert.equal(C.sv, Math.max(a.sv, b.sv)); assert.equal(C.ac, Math.max(a.ac, b.ac), 'the lighter armour');
+    assert.equal(C.hp, Math.floor((a.hp + b.hp) / 2) + (partsOf(c).includes('mage') ? 6 : 0), 'the mean, and more for half a mage'); assert.equal(C.hd, (a.hd + b.hd) / 2); assert.equal(C.thac0, Math.min(a.thac0, b.thac0)); assert.equal(C.sv, Math.max(a.sv, b.sv)); assert.equal(C.ac, Math.max(a.ac, b.ac), 'the lighter armour');
     const race = Object.keys(P.RACES).find(k => P.RACES[k].classes.includes(c)), m = make({ cls: c, race }), one = make({ cls: partsOf(c)[0] });
     assert.equal(P.nextXp(m), P.XP[1] * 1.5); P.grant(m, P.XP[1]); P.grant(one, P.XP[1]); assert.equal(m.level, 1); assert.equal(one.level, 2); P.grant(m, P.XP[1] / 2); assert.equal(m.level, 2);
     P.grant(m, 1e6); assert.equal(m.level, 8); assert.equal(P.nextXp(m), null); assert.ok(m.rolls.every(Number.isInteger)); assert.ok(Number.isInteger(P.stats(m).max));
@@ -144,6 +144,15 @@ test('mages for hire bring stronger spells once Ice Storm is open to them, and n
     }
   }
   assert.ok(high.has('magefire') && high.has('magebinder'), [...high].join());
+});
+
+test('everybody for hire who is half a mage brings a spell that does damage, and as many as there is room for', () => {
+  const seen = new Set();
+  for (const cls of ['fighter+mage', 'cleric+mage', 'thief+mage', 'ranger+mage']) for (const xp of P.XP) for (let s = 1; s < 25; s++) {
+    const lead = make({ cls }); P.grant(lead, xp);
+    for (const m of P.recruits(rng(s), { party: [lead], n: 8 }).filter(q => q.cls === cls)) { const who = `${m.cls} ${m.lean} ${m.level}: ${m.spells}`; assert.equal(m.spells.length, P.slots(m), who); assert.equal(new Set(m.spells).size, m.spells.length, who); assert.ok(m.spells.includes('fireball') || m.spells.includes('ice'), who); assert.ok(!m.spells.includes('sleep'), who); seen.add(m.cls + m.lean); }
+  }
+  assert.equal(seen.size, 8, [...seen].join());
 });
 
 test('clerics for hire bring prayers that are open to them, and those who heal bring more healing than those who fight', () => {

@@ -1,6 +1,6 @@
 // What the party can do between two fights, and which enemies and people it finds in the halls.
 import test from 'node:test'; import assert from 'node:assert/strict'; import './sim/screen.mjs';
-import * as Saga from '../pixel/saga.js'; import * as Skills from '../pixel/skills.js'; import { makeLevel } from '../pixel/dungeon.js'; import { THEMES, areaOf, packFor } from '../pixel/foes.js'; import { FOES, rng } from '../pixel/rules.js'; import { EVENTS, remark, talkOf } from '../pixel/story.js'; import { OMENS } from '../pixel/omens.js'; import { stillUp, restless } from '../pixel/approach.js'; import { sagaKey } from '../pixel/campaign.js';
+import * as Saga from '../pixel/saga.js'; import * as Skills from '../pixel/skills.js'; import { makeLevel } from '../pixel/dungeon.js'; import { THEMES, areaOf, packFor } from '../pixel/foes.js'; import { FOES, rng, cureOf } from '../pixel/rules.js'; import { EVENTS, remark, talkOf } from '../pixel/story.js'; import { OMENS } from '../pixel/omens.js'; import { stillUp, restless } from '../pixel/approach.js'; import { sagaKey } from '../pixel/campaign.js';
 import { SEED, game } from './sim/games.mjs';
 const down = (classes, d = 1) => { const S = game(SEED, classes); Saga.descend(S, d); S.stage = 'walk'; S.talk = null; return S; };
 const G = S => ({ S, went: [], act: f => f(S) !== false, menu() { this.went.push('menu'); }, party() {}, character() {}, fight() { this.went.push('fight'); }, go(s) { S.stage = s; }, halls() { this.went.push('halls'); } });
@@ -11,6 +11,11 @@ test('a potion or a prayer heals whoever has lost the most between fights, and i
   f.hp = 1; c.hp = Saga.maxOf(c) - 1; assert.ok(Saga.drink(S)); assert.ok(f.hp >= 9 && f.hp <= 15); assert.equal(S.potions, 0); assert.equal(Saga.drink(S), false);
   f.hp = 1; const n = Saga.nextCure(S).left; assert.ok(n > 0); assert.ok(Saga.tend(S)); assert.ok(f.hp > 6); assert.equal(Saga.nextCure(S).left, n - 1); assert.ok(S.says.includes(c.name) && S.says.includes(f.name)); for (let i = 1; i < n; i++) { f.hp = 1; Saga.tend(S); } f.hp = 1; assert.equal(Saga.tend(S), false);
   f.hp = 0; c.hp = Saga.maxOf(c); S.potions = 1; assert.equal(Saga.drink(S), false, 'not for the dead');
+});
+
+test('Lay on Hands works in the halls as well, after every prayer', () => {
+  const S = down(['paladin', 'cleric']), [p, c] = S.party; c.prayers = ['cure', 'bless', 'bless']; c.hp = 1; assert.equal(Saga.nextCure(S).k, 'cure'); assert.ok(Saga.tend(S)); c.hp = 1; assert.deepEqual(Saga.nextCure(S), { k: 'lay', left: 1 }); assert.ok(Saga.tend(S)); assert.equal(p.spent.lay, 1); assert.ok(c.hp >= 9 && S.says.includes('uses Lay on Hands on')); c.hp = 1; assert.equal(Saga.tend(S), false);
+  assert.deepEqual([[], ['grace']].map(t => cureOf('lay', 5, 1, t)), [[2, 6, 7], [2, 6, 13]], 'no weapon improves it');
 });
 
 test('Cure Serious Wounds works in the halls as well, after the last Cure Wounds', () => {

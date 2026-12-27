@@ -326,15 +326,15 @@ export function carried(S) { if (S.stage !== 'lost' || S.grim) return false; S.g
 export const worst = S => S.party.filter(m => m.hp > 0 && m.hp < maxOf(m)).sort((a, b) => maxOf(b) - b.hp - maxOf(a) + a.hp)[0];
 /** Those who still have the healing prayer `k`, as [person, how often], the one with the most first. */
 const healers = (S, k) => S.party.filter(m => m.hp > 0).map(m => [m, castsLeft(m).find(q => q.k === k)?.left || 0]).filter(q => q[1] > 0).sort((a, b) => b[1] - a[1]);
-/** The healing prayer that would be used next in the halls, as { k, left }, or undefined. The stronger one is kept for last. */
-export const nextCure = S => ['cure', 'serious'].map(k => ({ k, left: healers(S, k).reduce((n, q) => n + q[1], 0) })).find(q => q.left);
+/** The healing prayer that would be used next in the halls, as { k, left }, or undefined. The stronger one is kept for later, and Lay on Hands, which no weapon improves, for last. */
+export const nextCure = S => ['cure', 'serious', 'lay'].map(k => ({ k, left: healers(S, k).reduce((n, q) => n + q[1], 0) })).find(q => q.left);
 /** Between fights a potion or a prayer goes to whoever needs it most, and heals as much as in a fight. */
 function healNow(S, n, how) { const m = worst(S), was = m.hp; mend(m, n); return line(S, `${how(m)}: +${m.hp - was} hit points.`); }
 export function drink(S) { if (S.stage !== 'walk' || !(S.potions > 0) || !worst(S)) return false; S.potions--; return healNow(S, 6 + 2 + Math.floor(dice(S) * 4) + Math.floor(dice(S) * 4), m => `${m.name} drinks a potion`); }
 export function tend(S) {
   const k = nextCure(S)?.k, [c] = k ? healers(S, k)[0] : []; if (S.stage !== 'walk' || !c || !worst(S)) return false; (c.spent ||= {})[k] = (c.spent[k] || 0) + 1;
   const F = full(c), [n, s, p] = cureOf(k, F.dmg, F.heal, c.talents); let sum = p; for (let i = 0; i < n; i++) sum += 1 + Math.floor(dice(S) * s);
-  return healNow(S, sum, m => `${c.name} casts ${ABIL[k].n}${m === c ? '' : ` on ${m.name}`}`);
+  return healNow(S, sum, m => `${c.name} ${k === 'lay' ? 'uses' : 'casts'} ${ABIL[k].n}${m === c ? '' : ` on ${m.name}`}`);
 }
 /** Camping gear is sold in Vessen for a lot of gold, and used up by one rest anywhere in the halls. `S.camps` is how many the party has. */
 export function pitch(S) { if (S.stage !== 'walk' || !(S.camps > 0)) return false; S.stage = 'camp'; return true; }

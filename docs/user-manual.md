@@ -86,7 +86,7 @@ Everything can be done with the mouse alone. The keys are quicker.
 | `F` or `Enter` | Use what is in front, put a note away, open a door, look at a lock or a trap |
 | `Tab` | Open or close the map |
 | `P` | Drink a healing potion, when somebody is hurt |
-| `H` | Cast Cure Wounds, when somebody is hurt. After the last one, Cure Serious Wounds |
+| `H` | Cast Cure Wounds, when somebody is hurt. After the last one, Cure Serious Wounds, and then a paladin's Lay on Hands |
 | `R` | Set up camp, with camping gear |
 | Click | Walk there, jumping any wire on the way that a thief has found |
 | Drag | Look round |
@@ -614,7 +614,7 @@ The scores are the lowest that each class accepts. Fighters, clerics, thieves an
 
 ### Two classes
 
-Somebody of two classes has the skills of both, the mean of their hit points, the better chance to hit, and the lighter armour. They need half as much experience again for each level.
+Somebody of two classes has the skills of both, the mean of their hit points, the better chance to hit, and the lighter armour. With half a mage, they have 6 more hit points than the mean. They need half as much experience again for each level.
 
 | Classes | Role | Races | In short |
 | --- | --- | --- | --- |
