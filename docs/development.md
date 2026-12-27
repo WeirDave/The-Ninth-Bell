@@ -168,6 +168,10 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `inn.js` | Hiring people, and the people who wait at the inn |
 | `scenes.js`, `deep.js` | The encounters that only this version has |
 | `finds.js`, `findprops.js` | Where the encounters of the pixel game are on the levels, and their scenery |
+| `game.js` | The camera, the input, the levels, the party, saving and the course of a game |
+| `combat.js` | People and monsters, blows, conditions, and what enemies and companions decide |
+| `casting.js` | Aiming a spell, paying for it, and what each one does |
+| `goods.js` | Things on the floor, the inventory and the shops |
 | `turns.js` | Turn-based fights |
 | `tactics.js` | Boss fights and enemy tactics |
 | `champions.js` | Named enemies, lamp oil and the smith's improvements |

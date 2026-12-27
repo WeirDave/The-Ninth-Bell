@@ -25,10 +25,13 @@ const SUIT = { fighter: ['scale', 'helm'], paladin: ['scale', 'helm'], ranger: [
 function stranger(cls, level, taken, lines, maxHP) {
   const L = Object.keys(RACES).filter(r => RACES[r].classes.includes(cls)), race = L.includes('human') && rnd.chance(.45) ? 'human' : rnd.pick(L), sex = rnd.pick(['f', 'm']);
   const all = NAMES[race][sex], free = all.filter(n => !taken.includes(n)), name = rnd.pick(free.length ? free : all);
-  const align = cls === 'paladin' ? 'Lawful Good' : rnd.pick(['Neutral Good', ...(cls === 'thief' ? ['Chaotic Good'] : ['Lawful Good'])]), spec = cls === 'fighter' ? rnd.pick(['sword', 'axe', 'blunt', ...(['halfling', 'gnome'].includes(race) ? [] : ['great'])]) : null;
-  const look = lookOf(cls, race, sex, { hair: rnd.pick(TOP), cloth: rnd.pick(TINT) }), ch = makeCharacter({ name, race, cls, sex, align, spec, look, maxHP, ab: rollFor(cls, race) }), k = suggest(ch), o = outfit(ch, k);
+  const align = cls === 'paladin' ? 'Lawful Good' : rnd.pick(['Neutral Good', ...(cls === 'thief' ? ['Chaotic Good'] : ['Lawful Good'])]),
+    spec = cls === 'fighter' ? rnd.pick(['sword', 'axe', 'blunt', ...(['halfling', 'gnome'].includes(race) ? [] : ['great'])]) : null;
+  const look = lookOf(cls, race, sex, { hair: rnd.pick(TOP), cloth: rnd.pick(TINT) }),
+    ch = makeCharacter({ name, race, cls, sex, align, spec, look, maxHP, ab: rollFor(cls, race) }), k = suggest(ch), o = outfit(ch, k);
   ch.equip = { ...o.one }; ch.alt = { ...o.two }; if (k.style) ch.style = k.style; if (k.sworn) ch.sworn = k.sworn; if (k.pts) ch.pts = k.pts; if (cls === 'mage') ch.known = [...START_SPELLS.mage];
-  for (const b of SUIT[cls]) { const i = mk(b); if (canUse(ch, i)) ch.equip[b === 'helm' ? 'helm' : 'armor'] = i; } for (const E of [ch.equip, ch.alt]) for (const s in E) if (E[s] && !canUse(ch, E[s])) delete E[s];
+  for (const b of SUIT[cls]) { const i = mk(b); if (canUse(ch, i)) ch.equip[b === 'helm' ? 'helm' : 'armor'] = i; }
+  for (const E of [ch.equip, ch.alt]) for (const s in E) if (E[s] && !canUse(ch, E[s])) delete E[s];
   ch.hired = 1; const says = [...LINES.hire.cls[cls], ...LINES.hire.race[race]].filter(s => !lines.includes(s));
   return { id: 'r' + Math.floor(rnd.f(1e9)).toString(36), ch, lv: Math.max(1, level - (rnd.chance(.3) ? 1 : 0)), line: rnd.pick(says) };
 }
@@ -38,12 +41,21 @@ export const Inn = {
   /** The people at the inn. There are new ones whenever the party has been away. */
   atInn() {
     const trip = this.flags.trips || 0; if (this.flags.inn?.trip === trip) return this.flags.inn.list;
-    const list = [], taken = [...this.party.map(p => p.name), ...Object.values(this.companions).map(c => c.ch.name)], own = this.hero.ch.cls, classes = rnd.shuffle(['fighter', 'cleric', 'thief', 'mage']); classes.push(rnd.pick(['paladin', 'ranger'].filter(c => c !== own)), rnd.pick(['fighter', 'cleric', 'thief', 'mage']));
-    for (const cls of classes) { const q = stranger(cls, this.hero.ch.level, taken, list.map(e => e.line), this.diff.maxHP); taken.push(q.ch.name); q.fee = feeOf({ cls, ab: q.ch.ab, level: q.lv }, { ab: this.hero.ch.ab }); list.push(q); }
+    const list = [], taken = [...this.party.map(p => p.name), ...Object.values(this.companions).map(c => c.ch.name)], own = this.hero.ch.cls,
+        classes = rnd.shuffle(['fighter', 'cleric', 'thief', 'mage']);
+    classes.push(rnd.pick(['paladin', 'ranger'].filter(c => c !== own)), rnd.pick(['fighter', 'cleric', 'thief', 'mage']));
+    for (const cls of classes) {
+      const q = stranger(cls, this.hero.ch.level, taken, list.map(e => e.line), this.diff.maxHP); taken.push(q.ch.name);
+      q.fee = feeOf({ cls, ab: q.ch.ab, level: q.lv }, { ab: this.hero.ch.ab }); list.push(q);
+    }
     this.flags.inn = { trip, list }; return list;
   },
   /** Those who have served already wait here, and come along again for nothing. */
-  waiting() { return Object.entries(this.companions).filter(([id, c]) => c.ch.hired && !c.dead && !this.party.some(p => p.cid === id)).map(([id, c]) => ({ id, ch: c.ch, lv: c.ch.level, fee: 0, line: 'They have been down there with you before, and they are ready to go again.' })); },
+  waiting() {
+    return Object.entries(this.companions).filter(([id, c]) => c.ch.hired && !c.dead && !this.party.some(p => p.cid === id)).map(([id, c]) => ({
+      id, ch: c.ch, lv: c.ch.level, fee: 0, line: 'They have been down there with you before, and they are ready to go again.'
+    }));
+  },
   whyHire(q) { return this.party.length >= MOST ? 'The party is full' : this.goldN < q.fee ? 'Not enough gold' : ''; },
   hire(id) {
     const list = this.atInn(), q = [...this.waiting(), ...list].find(e => e.id === id); if (!q || this.whyHire(q)) return false; const old = !!this.companions[id];

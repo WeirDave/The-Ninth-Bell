@@ -43,6 +43,6 @@ test('an item is recognised when it is picked up, or when somebody has learned e
 });
 test('the dead recognise nothing', () => { const g = setup('fighter'); g.join('wren'); const w = g.party[1]; w.st.lv = 9; const i = I.enchant(I.mk('mace'), 1); w.dead = true; assert.equal(g.appraise(i), null); w.dead = false; assert.equal(g.appraise(i), w); });
 test('no two parts of the game define the same function, because the later one would replace the other', () => {
-  const src = fs.readFileSync(new URL('../src/game.js', import.meta.url), 'utf8'), L = /for \(const M of \[([^\]]+)\]\)/.exec(src)[1].split(', '), own = {}; assert.deepEqual([...L].sort(), Object.keys(M.MIXINS).sort());
+  const src = fs.readFileSync(new URL('../src/game.js', import.meta.url), 'utf8'), L = /const PARTS = \[([^\]]+)\]/.exec(src)[1].split(', '), own = {}; assert.deepEqual([...L].sort(), Object.keys(M.MIXINS).sort());
   for (const m of L) for (const k of Object.keys(M.MIXINS[m])) { assert.ok(!own[k], `${k} is in both ${own[k]} and ${m}`); own[k] = m; }
 });

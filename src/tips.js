@@ -5,9 +5,17 @@ import { has } from './talents.js';
 const RX = /(\d+)d(\d+)([+−-]\d+)?/, span = (n, s, b = 0) => `${n + b} to ${n * s + b}`, secs = r => `${Math.round(r * ROUND)} seconds`;
 /** Turn-based fights are counted in rounds, and free-flowing ones in seconds. */
 const NUM = { eight: 8, ten: 10, thirty: 30 };
-export const inRounds = s => s.replace(/a little under two seconds of fighting/g, 'one turn for everybody in the fight').replace(/\b(\d+(?:\.\d+)?|eight|ten|thirty) seconds\b/g, (m, n) => { const r = Math.max(1, Math.round((NUM[n] || +n) / ROUND)); return `${r} round${r > 1 ? 's' : ''}`; }).replace(/\b(a few|several) seconds\b/g, '$1 rounds');
+export const inRounds = s => s.replace(/a little under two seconds of fighting/g, 'one turn for everybody in the fight').replace(/\b(\d+(?:\.\d+)?|eight|ten|thirty) seconds\b/g,
+    (m, n) => {
+  const r = Math.max(1, Math.round((NUM[n] || +n) / ROUND)); return `${r} round${r > 1 ? 's' : ''}`;
+}).replace(/\b(a few|several) seconds\b/g, '$1 rounds');
 /** Adds the range of results to every kind of dice, the first time that it is mentioned: "1d4" becomes "1d4 (1 to 4)". */
-export const dice = s => { const seen = new Set(); return s.replace(new RegExp(RX, 'g'), (m, n, k, b) => { if (seen.has(m)) return m; seen.add(m); return `${m} (${span(+n, +k, b ? +b.replace('−', '-') : 0)})`; }); };
+export const dice = s => {
+  const seen = new Set();
+  return s.replace(new RegExp(RX, 'g'), (m, n, k, b) => {
+    if (seen.has(m)) return m; seen.add(m); return `${m} (${span(+n, +k, b ? +b.replace('−', '-') : 0)})`;
+  });
+};
 /** Game distances in feet, to the nearest five. */
 export const feet = r => `${Math.round(r * 6 / 5) * 5} feet`;
 
@@ -59,19 +67,40 @@ export const SPELL = {
 };
 /** What a spell does for a caster of this level, in ordinary numbers. Null if there is nothing useful to add. */
 export function now(k, lv, ch) {
-  const m = has(ch, 'mercy') ? lv : 0, py = has(ch, 'pyre') ? Math.min(10, lv) : 0, c = Math.min(10, lv), n = Math.min(5, 1 + Math.floor((lv - 1) / 2)), O = [['white', 4, 'attacks badly, resists magic badly and is easier to hit for a moment'], ['red', 6, 'becomes a little weaker for a moment'], ['orange', 8, 'burns, because the damage is fire'], ['yellow', 10, `is blinded for ${secs(lv)}`], ['green', 12, 'chokes for a few seconds, and so may any others beside it'], ['green', 12, 'chokes for a few seconds, and so may any others beside it'], ['blue', 16, 'is paralysed for ten seconds']][Math.min(lv, 7) - 1];
+  const m = has(ch, 'mercy') ? lv : 0, py = has(ch, 'pyre') ? Math.min(10, lv) : 0, c = Math.min(10, lv), n = Math.min(5, 1 + Math.floor((lv - 1) / 2)),
+    O = [['white', 4, 'attacks badly, resists magic badly and is easier to hit for a moment'], ['red', 6, 'becomes a little weaker for a moment'],
+        ['orange', 8, 'burns, because the damage is fire'], ['yellow', 10, `is blinded for ${secs(lv)}`],
+        ['green', 12, 'chokes for a few seconds, and so may any others beside it'], ['green', 12, 'chokes for a few seconds, and so may any others beside it'],
+        ['blue', 16, 'is paralysed for ten seconds']][Math.min(lv, 7) - 1];
   switch (k) {
-    case 'spark': return `${span(lv >= 9 ? 3 : lv >= 5 ? 2 : 1, 4)} damage`; case 'ember': return `${span(lv >= 9 ? 3 : lv >= 5 ? 2 : 1, 6)} damage`; case 'holyLight': { const q = lv >= 9 ? 3 : lv >= 5 ? 2 : 1; return `${span(q, 4)} damage, or ${span(q, 6)} to the undead`; } case 'knell': { const q = lv >= 9 ? 3 : lv >= 5 ? 2 : 1; return `${span(q, 4)} damage, or ${span(q, 8)} to a wounded enemy`; } case 'rime': return `1 to 3 damage, and slows for about ${secs(2)}`; case 'mend': return 'heals 1 to 4 hit points'; case 'glimmer': case 'guidance': case 'shelter': return `lasts about ${secs(3)}`; case 'dazzle': return `lasts about ${secs(3)}`; case 'magicMissile': return `${n === 1 ? 'one bolt' : `${n} bolts`}, for ${span(n, 4, n)} damage in all`;
-    case 'burningHands': return `${span(1, 3, 2 * c + py)} damage`; case 'chromaticOrb': return `a${O[0] === 'orange' ? 'n' : ''} ${O[0]} orb, for ${lv >= 7 ? 2 : 1} to ${O[1]} damage. The target ${O[2]}`; case 'grease': case 'chillTouch': return `lasts about ${secs(3 + lv)}`;
-    case 'mirrorImage': return `${1 + Math.floor(lv / 3)} to ${Math.min(8, 4 + Math.floor(lv / 3))} images`; case 'acidArrow': return `2 to 8 damage at once${lv >= 3 ? `, and 2 to 8 more in each of the next ${Math.floor(lv / 3) === 1 ? 'round' : `${Math.floor(lv / 3)} rounds`}` : ''}`; case 'fireball': return `${span(c, 6, py)} damage`; case 'lightningBolt': return `${span(c, 6)} damage`;
-    case 'iceStorm': return '3 to 30 damage'; case 'stoneskin': return `stops ${1 + Math.floor(lv / 2)} to ${4 + Math.floor(lv / 2)} attacks`; case 'coneOfCold': return `${span(c, 4, c)} damage`; case 'cureLight': return `heals ${span(1, 8, m)} hit points`; case 'cureSerious': return `heals ${span(2, 8, 1 + m)} hit points`; case 'cureCritical': return `heals ${span(3, 8, 3 + m)} hit points`;
+    case 'spark': return `${span(lv >= 9 ? 3 : lv >= 5 ? 2 : 1, 4)} damage`; case 'ember': return `${span(lv >= 9 ? 3 : lv >= 5 ? 2 : 1, 6)} damage`;
+    case 'holyLight': { const q = lv >= 9 ? 3 : lv >= 5 ? 2 : 1; return `${span(q, 4)} damage, or ${span(q, 6)} to the undead`; }
+    case 'knell': { const q = lv >= 9 ? 3 : lv >= 5 ? 2 : 1; return `${span(q, 4)} damage, or ${span(q, 8)} to a wounded enemy`; }
+    case 'rime': return `1 to 3 damage, and slows for about ${secs(2)}`; case 'mend': return 'heals 1 to 4 hit points';
+    case 'glimmer': case 'guidance': case 'shelter': return `lasts about ${secs(3)}`; case 'dazzle': return `lasts about ${secs(3)}`;
+    case 'magicMissile': return `${n === 1 ? 'one bolt' : `${n} bolts`}, for ${span(n, 4, n)} damage in all`;
+    case 'burningHands': return `${span(1, 3, 2 * c + py)} damage`;
+    case 'chromaticOrb': return `a${O[0] === 'orange' ? 'n' : ''} ${O[0]} orb, for ${lv >= 7 ? 2 : 1} to ${O[1]} damage. The target ${O[2]}`;
+    case 'grease': case 'chillTouch': return `lasts about ${secs(3 + lv)}`;
+    case 'mirrorImage': return `${1 + Math.floor(lv / 3)} to ${Math.min(8, 4 + Math.floor(lv / 3))} images`;
+    case 'acidArrow': return `2 to 8 damage at once${lv >= 3 ? `, and 2 to 8 more in each of the next ${Math.floor(lv / 3) === 1 ? 'round' : `${Math.floor(lv / 3)} rounds`}` : ''}`;
+    case 'fireball': return `${span(c, 6, py)} damage`; case 'lightningBolt': return `${span(c, 6)} damage`;
+    case 'iceStorm': return '3 to 30 damage'; case 'stoneskin': return `stops ${1 + Math.floor(lv / 2)} to ${4 + Math.floor(lv / 2)} attacks`;
+    case 'coneOfCold': return `${span(c, 4, c)} damage`; case 'cureLight': return `heals ${span(1, 8, m)} hit points`;
+    case 'cureSerious': return `heals ${span(2, 8, 1 + m)} hit points`; case 'cureCritical': return `heals ${span(3, 8, 3 + m)} hit points`;
     case 'spiritualHammer': return `strikes for about ${secs(3 + lv)}`; case 'aid': return '1 to 8 extra hit points'; case 'flameStrike': return '6 to 48 damage'; default: return null;
   }
 }
 /** How to aim something. `key` is its number on the bar, if it has one. */
 export function how(target, key) {
   const K = key ? `press ${key}` : 'press its number', R = 'right-click';
-  return { enemy: `Point at an enemy and ${K}, or click the icon and then ${R} the enemy.`, ground: `Point at the place you want and ${K}, or click the icon and then ${R} the floor.`, ally: `Point at one of your own people and ${K}, or click the icon and then ${R} the person.`, dir: `Point in the direction you want and ${K}, or click the icon and then ${R} that way.`, self: `${K[0].toUpperCase() + K.slice(1)}, or click the icon and then ${R} anywhere.`, none: `${K[0].toUpperCase() + K.slice(1)}, or click the icon.` }[target];
+  return {
+    enemy: `Point at an enemy and ${K}, or click the icon and then ${R} the enemy.`,
+      ground: `Point at the place you want and ${K}, or click the icon and then ${R} the floor.`,
+      ally: `Point at one of your own people and ${K}, or click the icon and then ${R} the person.`,
+      dir: `Point in the direction you want and ${K}, or click the icon and then ${R} that way.`,
+      self: `${K[0].toUpperCase() + K.slice(1)}, or click the icon and then ${R} anywhere.`, none: `${K[0].toUpperCase() + K.slice(1)}, or click the icon.`
+  }[target];
 }
 /** For each skill: what it does, when it helps, and how it is aimed. */
 export const SKILL = {
@@ -80,7 +109,8 @@ export const SKILL = {
   locks: ['Picks the lock of a door or a chest.', 'Use it when something nearby is locked. If you fail, click the lock to break it open instead, which is noisy.', 'none'],
   traps: ['Disarms a trap that has been found, or looks for hidden ones.', 'Use it before you cross a room that you do not trust.', 'none'],
   track: ['Tells you how many enemies are near, and which way to look for the nearest.', 'Use it when you arrive somewhere new, or cannot find the last enemy.', 'none'],
-  turn: ['Holy power makes the undead around you run away, or destroys them.', 'Use it as soon as skeletons, zombies or ghouls come close. It costs nothing, and you can do it again after a short wait.', 'none'],
+  turn: ['Holy power makes the undead around you run away, or destroys them.',
+      'Use it as soon as skeletons, zombies or ghouls come close. It costs nothing, and you can do it again after a short wait.', 'none'],
   layhands: ['Heals whoever in the party is hurt the most.', 'It works once, and comes back when you rest.', 'none'],
   knock: ['A hard blow that may throw one enemy to the floor.', 'Use it on a dangerous enemy. While it is down it cannot attack, and it is easier to hit.', 'enemy'],
   sweep: ['Strikes every enemy around you at once.', 'Use it when two or more enemies are beside you.', 'none'],
@@ -101,30 +131,76 @@ const WORDS = [
   [/backstab/i, 'Backstab', 'a blow struck by a thief who is hidden.'],
   [/critical/i, 'Critical hit', 'an attack that rolls a 20. It does extra damage.'],
 ];
-export const words = (s, max = 3) => { const t = s.replace(/<[^>]*>/g, ' '), L = WORDS.filter(([r]) => r.test(t)).slice(0, max); return L.length ? `<p class="wd">${L.map(([, n, d]) => `<b>${n}:</b> ${d}`).join('<br>')}</p>` : ''; };
+export const words = (s, max = 3) => {
+  const t = s.replace(/<[^>]*>/g, ' '), L = WORDS.filter(([r]) => r.test(t)).slice(0, max);
+  return L.length ? `<p class="wd">${L.map(([, n, d]) => `<b>${n}:</b> ${d}`).join('<br>')}</p>` : '';
+};
 
 /** Lasting effects on your own people. */
 export const EFFECT = {
-  held: ['Held', 'Cannot move or act, and is easy to hit.'], web: ['Webbed', 'Stuck in a web, and cannot move.'], poison: ['Poisoned', 'Loses hit points until it wears off. An Elixir of Health cures it.'], weak: ['Weakened', 'Has lost some Strength, and so hits less often and less hard.'], slow: ['Slowed', 'Moves and attacks at about half speed.'],
-  bless: ['Blessed', 'Hits a little more often.'], cover: ['Sheltered', 'Is a little harder to hit for a moment.'], defend: ['Defending', 'Is much harder to hit until their next turn begins.'], guided: ['Courage', 'Hits more often for a moment.'], prayer: ['Prayer', 'Hits more often, does more damage and resists magic better.'], aid: ['Aid', 'Has extra hit points, and hits a little more often.'], haste: ['Hasted', 'Moves faster and attacks twice as often.'], shield: ['Shield', 'Is much harder to hit.'], mirror: ['Mirror image', 'Enemies strike false images instead.'], stone: ['Stoneskin', 'The next few attacks do no damage.'],
-  stealth: ['Hidden', 'Enemies do not notice this person until they attack or are found.'], quiet: ['Moving silently', 'Is harder to hear, but walks a little more slowly.'], invis: ['Invisible', 'Cannot be seen until they attack or cast a spell.'], giant: ['Giant strength', 'Hits much more often, and much harder.'], protection: ['Protected', 'Is harder to hit, and resists magic better.'], fireres: ['Fire resistance', 'Takes half damage from fire.'], freeact: ['Free action', 'Cannot be held, webbed or paralysed.'],
-  challenge: ['Challenge', 'Enemies attack this person first, but find them harder to hit.'], holy: ['Holy ground', 'Is harder to hit, and heals slowly.'], wall: ['Behind a shield', 'A friend\'s shield makes this person harder to hit.'], stun: ['Stunned', 'Cannot do anything for a moment.'], prone: ['Knocked down', 'Must get up before doing anything, and is easy to hit.'], chill: ['Chill Touch', 'Reaches out to touch an enemy beside them once a round.'],
+  held: ['Held', 'Cannot move or act, and is easy to hit.'], web: ['Webbed', 'Stuck in a web, and cannot move.'],
+    poison: ['Poisoned', 'Loses hit points until it wears off. An Elixir of Health cures it.'],
+    weak: ['Weakened', 'Has lost some Strength, and so hits less often and less hard.'], slow: ['Slowed', 'Moves and attacks at about half speed.'],
+  bless: ['Blessed', 'Hits a little more often.'], cover: ['Sheltered', 'Is a little harder to hit for a moment.'],
+    defend: ['Defending', 'Is much harder to hit until their next turn begins.'], guided: ['Courage', 'Hits more often for a moment.'],
+    prayer: ['Prayer', 'Hits more often, does more damage and resists magic better.'], aid: ['Aid', 'Has extra hit points, and hits a little more often.'],
+    haste: ['Hasted', 'Moves faster and attacks twice as often.'], shield: ['Shield', 'Is much harder to hit.'],
+    mirror: ['Mirror image', 'Enemies strike false images instead.'], stone: ['Stoneskin', 'The next few attacks do no damage.'],
+  stealth: ['Hidden', 'Enemies do not notice this person until they attack or are found.'],
+    quiet: ['Moving silently', 'Is harder to hear, but walks a little more slowly.'], invis: ['Invisible', 'Cannot be seen until they attack or cast a spell.'],
+    giant: ['Giant strength', 'Hits much more often, and much harder.'], protection: ['Protected', 'Is harder to hit, and resists magic better.'],
+    fireres: ['Fire resistance', 'Takes half damage from fire.'], freeact: ['Free action', 'Cannot be held, webbed or paralysed.'],
+  challenge: ['Challenge', 'Enemies attack this person first, but find them harder to hit.'], holy: ['Holy ground', 'Is harder to hit, and heals slowly.'],
+    wall: ['Behind a shield', 'A friend\'s shield makes this person harder to hit.'], stun: ['Stunned', 'Cannot do anything for a moment.'],
+    prone: ['Knocked down', 'Must get up before doing anything, and is easy to hit.'],
+    chill: ['Chill Touch', 'Reaches out to touch an enemy beside them once a round.'],
 };
 /** Lasting effects on enemies. */
 export const PLIGHT = {
-  sleep: ['Asleep', 'It cannot act, and every attack hits it. The first wound wakes it.'], held: ['Held', 'It cannot act, and every attack hits it.'], web: ['Stuck in a web', 'It cannot move or attack, and it is easier to hit.'], prone: ['Knocked down', 'It cannot act until it gets up, and it is easier to hit.'], stun: ['Stunned', 'It cannot act for a moment, and it is easier to hit.'], orb: ['', 'The orb has left it in trouble, and it fights badly and is easier to hit.'], dazzle: ['Dazzled', 'It cannot see well, so it misses more often.'],
-  slow: ['Slowed', 'It moves and attacks at about half speed.'], chilled: ['Chilled', 'The cold has made it worse at hitting.'], acid: ['Burning with acid', 'It goes on losing hit points.'], poison: ['Poisoned', 'It goes on losing hit points.'], wound: ['Bleeding', 'It goes on losing hit points.'], hammer: ['Spiritual Hammer', 'A magic hammer keeps striking it.'], curse: ['Hindered by Prayer', 'It is a little worse at everything.'], haste: ['Hasted', 'It moves faster and attacks twice as often.'],
+  sleep: ['Asleep', 'It cannot act, and every attack hits it. The first wound wakes it.'], held: ['Held', 'It cannot act, and every attack hits it.'],
+    web: ['Stuck in a web', 'It cannot move or attack, and it is easier to hit.'],
+    prone: ['Knocked down', 'It cannot act until it gets up, and it is easier to hit.'],
+    stun: ['Stunned', 'It cannot act for a moment, and it is easier to hit.'],
+    orb: ['', 'The orb has left it in trouble, and it fights badly and is easier to hit.'], dazzle: ['Dazzled', 'It cannot see well, so it misses more often.'],
+  slow: ['Slowed', 'It moves and attacks at about half speed.'], chilled: ['Chilled', 'The cold has made it worse at hitting.'],
+    acid: ['Burning with acid', 'It goes on losing hit points.'], poison: ['Poisoned', 'It goes on losing hit points.'],
+    wound: ['Bleeding', 'It goes on losing hit points.'], hammer: ['Spiritual Hammer', 'A magic hammer keeps striking it.'],
+    curse: ['Hindered by Prayer', 'It is a little worse at everything.'], haste: ['Hasted', 'It moves faster and attacks twice as often.'],
 };
 
 const SV = 'This is a saving throw. To escape this kind of harm, you must roll this number or higher on a twenty-sided die, so a lower number is better.';
 /** The numbers on the character sheet and on the level-up page. */
 export const STAT = {
   Lore: 'It is how much this character knows about magical items. Anything unidentified is recognised as soon as somebody in the party has enough lore for it. Mages and thieves gain 3 with each level, and everybody else gains 1. Intelligence and Wisdom of 15 or more add to it.',
-  Strength: 'How hard you hit, and how often, with swords, axes and other weapons held in the hand.', Dexterity: 'How quick you are. It makes you harder to hit, and better with bows and thrown weapons.', Constitution: 'How tough you are. It gives you more hit points at every level.', Intelligence: 'How learned you are. It helps a mage to copy spells into the spellbook, and helps to recognise strange creatures.', Wisdom: 'How strong your will is. It gives a cleric more spells, and helps everybody to resist magic.', Charisma: 'How well you deal with people. It helps in some conversations, and gets you better prices in town.',
-  'Armour class': 'How hard you are to hit. Lower is better: 10 means no armour at all, and 0 is as good as the finest plate. Armour, shields and Dexterity all help.', THAC0: 'How good you are at hitting. Lower is better. Take away the enemy\'s armour class, and the answer is what you must roll on a twenty-sided die.', 'Base THAC0': 'How good you are at hitting, before any bonuses. Lower is better. It improves as you gain levels.', 'Hit points': 'How much damage you can take. At 0 you fall, and your companions must win the fight or help you up.', 'Average hit': 'How much damage one successful attack usually does.', 'Damage a round': 'How much damage all of your attacks would do in one round, if every one of them hit.',
-  'Attacks a round': 'How often you attack. A round is a little under two seconds, and 3/2 means three attacks in every two rounds.', 'Paralysis, poison, death': SV + ' It is used against a ghoul\'s claws and a spider\'s bite.', 'Rod, staff, wand': SV + ' It is used against magic from rods and wands.', 'Petrification, polymorph': SV + ' It is used against webs, among other things.', 'Breath weapon': SV + ' It is used against fire, explosions and heavy blows that sweep the floor.', Spell: SV + ' It is used against most magic.',
-  'Open locks': 'The chance in 100 that you can open a locked door or chest.', 'Find and remove traps': 'The chance in 100 that you can find a trap, and that you can make it safe.', 'Move silently': 'How well you avoid being heard. The higher it is, the closer you can come to an enemy that has not noticed you.', 'Hide in shadows': 'The chance in 100 that you can hide when nobody is watching.', Experience: 'You gain this by winning fights, finding gold and finishing what people ask of you.', 'Next level': 'You gain a level when your experience reaches this number.', 'Spells by level': 'How many spells you can memorise at once. The first number is for level 1 spells, the next for level 2, and so on. All of them come back when you rest.',
+  Strength: 'How hard you hit, and how often, with swords, axes and other weapons held in the hand.',
+    Dexterity: 'How quick you are. It makes you harder to hit, and better with bows and thrown weapons.',
+    Constitution: 'How tough you are. It gives you more hit points at every level.',
+    Intelligence: 'How learned you are. It helps a mage to copy spells into the spellbook, and helps to recognise strange creatures.',
+    Wisdom: 'How strong your will is. It gives a cleric more spells, and helps everybody to resist magic.',
+    Charisma: 'How well you deal with people. It helps in some conversations, and gets you better prices in town.',
+  'Armour class': 'How hard you are to hit. Lower is better: 10 means no armour at all, and 0 is as good as the finest plate. Armour, shields and Dexterity all help.',
+    THAC0: 'How good you are at hitting. Lower is better. Take away the enemy\'s armour class, and the answer is what you must roll on a twenty-sided die.',
+    'Base THAC0': 'How good you are at hitting, before any bonuses. Lower is better. It improves as you gain levels.',
+    'Hit points': 'How much damage you can take. At 0 you fall, and your companions must win the fight or help you up.',
+    'Average hit': 'How much damage one successful attack usually does.',
+    'Damage a round': 'How much damage all of your attacks would do in one round, if every one of them hit.',
+  'Attacks a round': 'How often you attack. A round is a little under two seconds, and 3/2 means three attacks in every two rounds.',
+    'Paralysis, poison, death': SV + ' It is used against a ghoul\'s claws and a spider\'s bite.',
+    'Rod, staff, wand': SV + ' It is used against magic from rods and wands.', 'Petrification, polymorph': SV + ' It is used against webs, among other things.',
+    'Breath weapon': SV + ' It is used against fire, explosions and heavy blows that sweep the floor.', Spell: SV + ' It is used against most magic.',
+  'Open locks': 'The chance in 100 that you can open a locked door or chest.',
+    'Find and remove traps': 'The chance in 100 that you can find a trap, and that you can make it safe.',
+    'Move silently': 'How well you avoid being heard. The higher it is, the closer you can come to an enemy that has not noticed you.',
+    'Hide in shadows': 'The chance in 100 that you can hide when nobody is watching.',
+    Experience: 'You gain this by winning fights, finding gold and finishing what people ask of you.',
+    'Next level': 'You gain a level when your experience reaches this number.',
+    'Spells by level': 'How many spells you can memorise at once. The first number is for level 1 spells, the next for level 2, and so on. All of them come back when you rest.',
 };
 /** What a fighter's chosen weapon means. */
-export const SPEC = { sword: 'You begin with a longsword and a shield. More of the good weapons in the game are swords than anything else.', axe: 'You begin with a battle axe and a shield.', blunt: 'You begin with a mace and a shield. Blunt weapons are the best thing against skeletons.', great: 'You begin with a greatsword. It hits very hard, but you cannot carry a shield.', bow: 'You begin with a longbow, and with a sword and a shield in reserve. You fight best from a distance.' };
+export const SPEC = {
+  sword: 'You begin with a longsword and a shield. More of the good weapons in the game are swords than anything else.',
+    axe: 'You begin with a battle axe and a shield.', blunt: 'You begin with a mace and a shield. Blunt weapons are the best thing against skeletons.',
+    great: 'You begin with a greatsword. It hits very hard, but you cannot carry a shield.',
+    bow: 'You begin with a longbow, and with a sword and a shield in reserve. You fight best from a distance.'
+};
 export const spellHow = (k, key) => how(SPELLS[k].target, key);

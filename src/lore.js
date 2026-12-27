@@ -37,7 +37,9 @@ export const TRAITS = {
   magicOnly: 'Ordinary weapons cannot hurt it. Magic weapons and spells can.', silver: 'Silver weapons can hurt it.',
   paralyse: 'Its touch can paralyse.', poison: 'Its bite is poisonous.',
   strdrain: 'Its touch drains Strength.', drain: 'Its touch drains levels.', web: 'It throws webs.', breath: 'It breathes fire.',
-  spells: 'It casts spells.', regen: 'Its wounds close by themselves, except those made by fire or acid.', fireImm: 'Fire does not harm it.', coldImm: 'Cold does not harm it.', shockImm: 'Lightning does not harm it.', coldSlow: 'Cold can slow it down.', rank: 'It is undead. Clerics and paladins can turn it, and sleep spells do nothing.',
+  spells: 'It casts spells.', regen: 'Its wounds close by themselves, except those made by fire or acid.', fireImm: 'Fire does not harm it.',
+    coldImm: 'Cold does not harm it.', shockImm: 'Lightning does not harm it.', coldSlow: 'Cold can slow it down.',
+    rank: 'It is undead. Clerics and paladins can turn it, and sleep spells do nothing.',
 };
 export const traitsOf = mk => { const M = MONSTERS[mk]; return Object.keys(TRAITS).filter(k => (M[k] || (k === 'coldImm' && M.rank && !M.warm))); };
 
@@ -57,6 +59,12 @@ export function itemName(it, name, weapon) {
   return an(name);
 }
 export const an = s => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s;
-export const plural = (n, mk) => { const l = LORE[mk]; if (l?.pl && n === l.see) return l.pl; if (l?.known && n === MONSTERS[mk].n) return l.known; return /sworn$/i.test(n) ? n : /[^e]man$/.test(n) ? n.slice(0, -2) + 'en' : /y$/.test(n) ? n.slice(0, -1) + 'ies' : /s$/.test(n) ? n + 'es' : n + 's'; };
+export const plural = (n, mk) => {
+  const l = LORE[mk]; if (l?.pl && n === l.see) return l.pl; if (l?.known && n === MONSTERS[mk].n) return l.known;
+  return /sworn$/i.test(n) ? n : /[^e]man$/.test(n) ? n.slice(0, -2) + 'en' : /y$/.test(n) ? n.slice(0, -1) + 'ies' : /s$/.test(n) ? n + 'es' : n + 's';
+};
 /** The range of a dice expression such as 2d8+3. */
-export const range = s => { const m = /(\d+)d(\d+)([+-]\d+)?/.exec(s); if (!m) return String(s); const p = +(m[3] || 0), a = +m[1] + p, b = m[1] * m[2] + p; return a === b ? String(a) : `${a} to ${b}`; };
+export const range = s => {
+  const m = /(\d+)d(\d+)([+-]\d+)?/.exec(s); if (!m) return String(s); const p = +(m[3] || 0), a = +m[1] + p, b = m[1] * m[2] + p;
+  return a === b ? String(a) : `${a} to ${b}`;
+};

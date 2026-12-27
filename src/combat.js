@@ -1,4 +1,4 @@
-// Actors, the attack sequence, spells, conditions and AI.
+// Actors, the attack sequence, conditions and AI. What a spell does is in casting.js.
 import * as THREE from 'three';
 import { Rig, charSpec, drop } from './models.js';
 import { canUse, derive, attackRoll, save, SV, turnTarget, backstabMult, CLASSES } from './rules.js';
@@ -7,18 +7,13 @@ import { BASES } from './items.js';
 import { crowned, tougher, MARKS } from './champions.js';
 import { BANTER } from './story.js';
 import { roll, d, d20, clamp, dist, damp, angDamp, rnd, uid } from './util.js';
-import { S, bell } from './audio.js';
+import { S } from './audio.js';
 import { has } from './talents.js';
 import { swornTo } from './classes.js';
 import { METHODS, methodOf } from './methods.js';
 // How a creature is named mid-sentence: "the Skeleton", but "Prior Aldous" and "Wren".
 export const the = a => a.foe ? (!a.boss && a.name === a.M.n && !a.many ? 'the ' + a.shown : a.shown) : a.name, The = a => { const n = the(a); return n[0].toUpperCase() + n.slice(1); };
 
-/** What a Chromatic Orb does at each level of its caster. The seventh is the strongest. */
-const cantDice = (lv, dice) => { let n = 0; for (let i = lv >= 9 ? 3 : lv >= 5 ? 2 : 1; i > 0; i--) n += roll(dice); return n; };
-const ORB = [
-  { n: 'white', c: '#f4f0ff', d: '1d4', k: 'light', w: 'Dazzled', e: { hit: -4, ac: 4, save: -4 } }, { n: 'red', c: '#ff4a38', d: '1d6', k: 'heat', w: 'Weakened', e: { hit: -1, ac: 1 } }, { n: 'orange', c: '#ff8a2a', d: '1d8', k: 'fire' }, { n: 'yellow', c: '#ffe03a', d: '1d10', k: 'blind', w: 'Blinded', e: { hit: -4, ac: 4 } },
-  { n: 'green', c: '#6fe04a', d: '1d12', k: 'cloud' }, { n: 'green', c: '#6fe04a', d: '1d12', k: 'cloud' }, { n: 'blue', c: '#4a8aff', d: '2d8', k: 'hold' }];
 export const ROUND = 1.7; // seconds of real time per combat round
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const P0 = V3(0, 0, 0);
@@ -29,9 +24,20 @@ const GIANTS = ['ogre', 'troll', 'grummoch'], SMALL = { dwarf: GIANTS, gnome: [.
 
 export class Actor {
   constructor(g, side, o) {
-    this.g = g; this.side = side; this.x = o.x; this.z = o.z; this.rot = o.rot || 0; this.r = .32; this.buffs = {}; this.cd = 0; this.act = null; this.path = null; this.hurt = 0; this.vel = 0; this.deadT = 0; this.think = Math.random() * .4; this.id = uid(); this.op = 1; this.swing = 0;
+    this.g = g; this.side = side; this.x = o.x; this.z = o.z; this.rot = o.rot || 0; this.r = .32; this.buffs = {}; this.cd = 0; this.act = null;
+    this.path = null; this.hurt = 0; this.vel = 0; this.deadT = 0; this.think = Math.random() * .4; this.id = uid(); this.op = 1; this.swing = 0;
     if (o.ch) { this.ch = o.ch; this.cid = o.cid; this.name = o.ch.name; this.rig = new Rig(charSpec(o.ch)); this.refresh(); this.hp = Math.min(o.hp ?? this.maxhp, this.maxhp); this.snd = null; }
-    else if (o.m) { const M = this.M = o.champ ? crowned(MONSTERS[o.m], o.champ) : MONSTERS[o.m]; this.mk = o.m; this.champ = o.champ; this.name = o.name || M.n; const D = g.diff; this.maxhp = Math.max(1, Math.round((typeof M.hd === 'number' ? M.hd : o.hp0 || roll(M.hd)) * (M.boss ? D.hp : 1) * (M.boss && M.summon !== 'ghoul' && g.party?.length > 3 ? 1.1 : 1) * (o.grit || 1))); if (o.champ) this.maxhp = tougher(this.maxhp); if (o.maxhp) this.maxhp = o.maxhp; this.hp = o.hp ?? this.maxhp; this.r = M.r || .34; this.drop = o.drop; this.unique = o.unique; this.pack = o.pack; this.hold = o.hold; this.idle = o.idle; this.rig = new Rig(M.model.kind === 'zombie' ? { ...M.model, v: rnd.i(0, 5) } : M.model); this.alert = !!o.alert; this.boss = M.boss; this.phase = o.phase || 0; this.called = o.called; this.spec = 0; this.hx = o.hx ?? this.x; this.hz = o.hz ?? this.z; this.home = { x: this.hx, z: this.hz }; this.rot = o.rot ?? rnd.f(0, 6.28); }
+    else if (o.m) {
+      const M = this.M = o.champ ? crowned(MONSTERS[o.m], o.champ) : MONSTERS[o.m]; this.mk = o.m; this.champ = o.champ; this.name = o.name || M.n;
+      const D = g.diff;
+      this.maxhp = Math.max(1,
+          Math.round((typeof M.hd === 'number' ? M.hd : o.hp0 || roll(M.hd)) * (M.boss ? D.hp : 1) * (M.boss && M.summon !== 'ghoul' && g.party?.length > 3 ? 1.1 : 1) * (o.grit || 1)));
+      if (o.champ) this.maxhp = tougher(this.maxhp); if (o.maxhp) this.maxhp = o.maxhp; this.hp = o.hp ?? this.maxhp; this.r = M.r || .34; this.drop = o.drop;
+      this.unique = o.unique; this.pack = o.pack; this.hold = o.hold; this.idle = o.idle;
+      this.rig = new Rig(M.model.kind === 'zombie' ? { ...M.model, v: rnd.i(0, 5) } : M.model); this.alert = !!o.alert; this.boss = M.boss;
+      this.phase = o.phase || 0; this.called = o.called; this.spec = 0; this.hx = o.hx ?? this.x; this.hz = o.hz ?? this.z;
+      this.home = { x: this.hx, z: this.hz }; this.rot = o.rot ?? rnd.f(0, 6.28);
+    }
     else { this.name = o.name; this.npc = o.npc; this.rig = new Rig(o.spec); this.hp = this.maxhp = 1; }
     this.rig.group.position.set(this.x, 0, this.z); this.rig.group.rotation.y = this.rot; g.scene.add(this.rig.group);
   }
@@ -43,11 +49,19 @@ export class Actor {
   get up() { return !this.dead && !this.down; }
   get immobile() { const b = this.buffs; return !!(b.held || b.sleep || b.prone || b.stun || (b.web && !this.st?.free)); }
   get unseen() { return !!(this.buffs.stealth || this.buffs.invis); }
-  refresh() { if (!this.ch) return; const old = this.maxhp; this.st = derive(this.ch, this.buffs); this.maxhp = this.st.maxhp; if (old && this.maxhp > old && this.hp > 0) this.hp += this.maxhp - old; this.hp = Math.min(this.hp ?? this.maxhp, this.maxhp); }
+  refresh() {
+    if (!this.ch) return; const old = this.maxhp; this.st = derive(this.ch, this.buffs); this.maxhp = this.st.maxhp;
+    if (old && this.maxhp > old && this.hp > 0) this.hp += this.maxhp - old; this.hp = Math.min(this.hp ?? this.maxhp, this.maxhp);
+  }
   /** After a change of equipment. Hit points move with the maximum in both directions, so that taking something off and putting it on again heals nobody. */
   rebuild() { this.rig.build(charSpec(this.ch)); const hp = this.hp, m = this.maxhp; this.refresh(); if (hp > 0) this.hp = clamp(hp + this.maxhp - m, 1, this.maxhp); }
   ac() { if (this.ch) return this.st.ac; const b = this.buffs; return this.M.ac + (b.slow?.full ? 4 : 0) + (b.orb?.ac || 0) + (b.held || b.prone || b.sleep || b.web || b.stun ? 4 : 0); }
-  saveT(i) { if (this.ch) return this.st.saves[i]; const hd = this.hdn(), L = hd <= 2 ? [14, 16, 15, 17, 17] : hd <= 4 ? [13, 15, 14, 16, 16] : hd <= 6 ? [11, 13, 12, 13, 14] : hd <= 8 ? [10, 12, 11, 12, 13] : [8, 10, 9, 9, 11]; return L[i]; }
+  saveT(i) {
+    if (this.ch) return this.st.saves[i];
+    const hd = this.hdn(), L = hd <= 2 ? [14, 16, 15, 17, 17] : hd <= 4 ? [13, 15, 14, 16, 16] : hd <= 6 ? [11, 13, 12, 13, 14] : hd <= 8 ? [10, 12, 11, 12, 13]
+        : [8, 10, 9, 9, 11];
+    return L[i];
+  }
   /** Sleep has no effect on a creature of 4+3 hit dice or more. */
   get sleepy() { return !this.M.rank && !this.boss && !this.M.mindless && (this.hdn() < 4 || (this.hdn() === 4 && (+String(this.M.hd).split('+')[1] || 0) < 3)); }
   hdn() { return this.ch ? this.ch.level : typeof this.M.hd === 'number' ? 21 - this.M.thac0 : +this.M.hd.split('d')[0] || 1; }
@@ -60,307 +74,853 @@ export const Combat = {
   /** The deeper dead are veterans: +1 to hit and 12% damage per level below the Ossuary. */
   vet() { return Math.max(0, LEVELS[this.levelId].depth - 2); },
   /** The bonuses that depend on the moment and not on the character sheet. */
-  edge(a, t, ranged) { const c = a.ch, o = { hit: 0, dmg: 0 }; if (has(c, 'laststand') && a.hp < a.maxhp / 3) { o.hit += 3; o.dmg += 3; } if (has(c, 'opportune') && t.target && t.target !== a) o.dmg += 3; return o; },
+  edge(a, t, ranged) {
+    const c = a.ch, o = { hit: 0, dmg: 0 }; if (has(c, 'laststand') && a.hp < a.maxhp / 3) { o.hit += 3; o.dmg += 3; }
+    if (has(c, 'opportune') && t.target && t.target !== a) o.dmg += 3; return o;
+  },
   tag(a) { return a.side === 'party' ? 'p' : 'f'; },
-  svt(a, i, bonus = 0, what = '') { if (a.ch) bonus += (MIND.has(what) ? a.st.mind : POISON.has(what) ? a.st.poison : 0) + (a.ch.bond ? 1 : 0); else { if (a.buffs.curse) bonus--; bonus += a.buffs.orb?.save || 0; } const s = save(a.saveT(i), bonus); this.log(`${The(a)} ${s.ok ? 'makes' : 'fails'} a saving throw${what ? ' against ' + what : ''}|rolled ${s.n}, needed ${Math.max(2, s.target)}`, 'dim'); return s.ok; },
+  svt(a, i, bonus = 0, what = '') {
+    if (a.ch) bonus += (MIND.has(what) ? a.st.mind : POISON.has(what) ? a.st.poison : 0) + (a.ch.bond ? 1 : 0); else {
+      if (a.buffs.curse) bonus--; bonus += a.buffs.orb?.save || 0;
+    }
+    const s = save(a.saveT(i), bonus);
+    this.log(`${The(a)} ${s.ok ? 'makes' : 'fails'} a saving throw${what ? ' against ' + what : ''}|rolled ${s.n}, needed ${Math.max(2, s.target)}`, 'dim');
+    return s.ok;
+  },
   /** The whole attack sequence: roll, log, damage and riders. */
   strike(a, t, o = {}) {
     if (!t || t.dead || (t.down && a.foe)) return; const g = this, st = a.st, M = a.M; let th, bonus, dmgS, dmgB, ranged = o.ranged, mult = 1, w = null, it = null;
-    if (a.ch) { w = o.off ? st.offhand.base : st.w; it = o.off ? st.offhand.item : st.weaponItem; th = st.thac0; bonus = o.off ? st.offhand.hit : st.hit; dmgB = o.off ? st.offhand.dmg : st.dmg; const E = g.edge(a, t, ranged); bonus += E.hit; dmgB += E.dmg; const L = t.M?.size === 'L'; dmgS = L ? w.dl : w.d; if (t.M?.rank) { let v = 0; for (const e of Object.values(a.ch.equip)) v += (e?.props?.vsUndead || 0); bonus += v; dmgB += v; } if (swornTo(a.ch, t.M ? t : { M: {} })) bonus += 4; } else { th = M.thac0; bonus = g.vet() + g.led(a) + g.keen(a, t); dmgS = M.at[a.swing % M.at.length]; dmgB = 0; if (a.buffs.curse) { bonus--; dmgB--; } if (a.buffs.dazzle) bonus -= 4; bonus += (a.buffs.orb?.hit || 0) - Math.ceil((a.buffs.chilled?.n || 0) / 2); if (t.buffs.protection) bonus -= 2; if (g.party.some(p => p.up && p.ch.cls === 'paladin' && dist(p, t) < 5)) bonus--; if (SMALL[t.ch?.race]?.includes(a.mk)) bonus -= 4; }
+    if (a.ch) {
+      w = o.off ? st.offhand.base : st.w; it = o.off ? st.offhand.item : st.weaponItem; th = st.thac0; bonus = o.off ? st.offhand.hit : st.hit;
+      dmgB = o.off ? st.offhand.dmg : st.dmg; const E = g.edge(a, t, ranged); bonus += E.hit; dmgB += E.dmg; const L = t.M?.size === 'L'; dmgS = L ? w.dl : w.d;
+      if (t.M?.rank) { let v = 0; for (const e of Object.values(a.ch.equip)) v += (e?.props?.vsUndead || 0); bonus += v; dmgB += v; }
+      if (swornTo(a.ch, t.M ? t : { M: {} })) bonus += 4;
+    } else {
+      th = M.thac0; bonus = g.vet() + g.led(a) + g.keen(a, t); dmgS = M.at[a.swing % M.at.length]; dmgB = 0; if (a.buffs.curse) { bonus--; dmgB--; }
+      if (a.buffs.dazzle) bonus -= 4; bonus += (a.buffs.orb?.hit || 0) - Math.ceil((a.buffs.chilled?.n || 0) / 2); if (t.buffs.protection) bonus -= 2;
+      if (g.party.some(p => p.up && p.ch.cls === 'paladin' && dist(p, t) < 5)) bonus--; if (SMALL[t.ch?.race]?.includes(a.mk)) bonus -= 4;
+    }
     if (a.buffs.slow?.full) bonus -= 4; if (a.ch && st.spec && w.grp === 'bow' && dist(a, t) <= 5) bonus += 2; // point-blank range is thirty feet
     const H = o.how && METHODS[o.how] || {}, plain = a.unseen && a.ch?.cls === 'thief' && !ranged; if (!plain) { bonus += H.hit || 0; dmgB += H.dmg || 0; } // a backstab is its own kind of blow
     a.swing++; bonus += o.hit || 0; const helpless = t.buffs.held || t.buffs.sleep; let back = false;
-    a.unbuff('quiet'); if (a.unseen) { bonus += 4; if (a.ch?.cls === 'thief' && !ranged && !t.boss2) { back = true; mult = backstabMult(a.st.lv) + (it?.props?.backstab ? 1 : 0); } a.unbuff('stealth'); a.unbuff('invis'); }
+    a.unbuff('quiet');
+    if (a.unseen) {
+      bonus += 4; if (a.ch?.cls === 'thief' && !ranged && !t.boss2) { back = true; mult = backstabMult(a.st.lv) + (it?.props?.backstab ? 1 : 0); }
+      a.unbuff('stealth'); a.unbuff('invis');
+    }
     if (!ranged && !a.foe && t.target && t.target !== a && t.up) bonus += 1; // flanking a distracted foe
     const r = attackRoll(th, bonus, ranged && t.ch ? t.st.acShot : t.ac()); if (helpless) r.hit = true; const need = clamp(r.need, 2, 20);
     const P = t.aim(), dx = t.x - a.x, dz = t.z - a.z, dl = Math.hypot(dx, dz) || 1;
     if (r.hit && t.buffs.mirror) { t.buffs.mirror.n--; g.fx.spell(t.x, 1, t.z, '#cfd8ff', 14); g.fx.text('image', P.x, P.y + .7, P.z, 'miss'); if (t.buffs.mirror.n <= 0) t.unbuff('mirror'); return; }
     const stone = t.buffs.stone; if (stone && --stone.n <= 0) t.unbuff('stone'); // every attack uses one up, even a miss
-    if (!r.hit) { g.log(`${The(a)} misses ${the(t)}|rolled ${r.n}, needed ${need}`, 'dim'); S.swing(); if (t.ch && !ranged && t.up && !t.immobile && !o.back && has(t.ch, 'riposte') && !t.st.w.range && rnd.chance(.34)) { g.fx.text('riposte', t.x, 1.9, t.z, 'heal'); g.strike(t, a, { back: 1 }); } const near = r.n >= need - 3; if (near && (t.ch ? t.st.armorAC <= 6 || t.ch.equip.off : ['skelguard', 'revenant', 'founder', 'wight'].includes(t.mk))) { S.clang(); g.fx.sparks(P.x - dx / dl * .3, P.y + .15, P.z - dz / dl * .3); } g.fx.text('miss', P.x, P.y + .6, P.z, 'miss'); t.provoked?.(a); g.provoke(t, a); return; }
+    if (!r.hit) {
+      g.log(`${The(a)} misses ${the(t)}|rolled ${r.n}, needed ${need}`, 'dim'); S.swing();
+      if (t.ch && !ranged && t.up && !t.immobile && !o.back && has(t.ch, 'riposte') && !t.st.w.range && rnd.chance(.34)) {
+        g.fx.text('riposte', t.x, 1.9, t.z, 'heal'); g.strike(t, a, { back: 1 });
+      }
+      const near = r.n >= need - 3;
+      if (near && (t.ch ? t.st.armorAC <= 6 || t.ch.equip.off : ['skelguard', 'revenant', 'founder', 'wight'].includes(t.mk))) {
+        S.clang(); g.fx.sparks(P.x - dx / dl * .3, P.y + .15, P.z - dz / dl * .3);
+      }
+      g.fx.text('miss', P.x, P.y + .6, P.z, 'miss'); t.provoked?.(a); g.provoke(t, a); return;
+    }
     if (stone) { S.clang(); g.fx.text('stoneskin', P.x, P.y + .6, P.z, 'miss'); return; }
     let magic = !a.ch || !!(it && (it.plus > 0 || (it.props?.silver && t.M?.silver) || it.uniq || it.props?.fire || it.props?.cold || it.props?.vsUndead)) || o.magic;
-    if (t.M?.magicOnly && !magic) { g.log(`${The(a)} strikes ${the(t)}, but the weapon passes straight through`, 'warn'); g.discover(t, 'magicOnly'); g.fx.text('no effect', P.x, P.y + .6, P.z, 'miss'); g.hint('silver', 'Ordinary iron cannot harm shadows or wights. Use a magic weapon or spells, or have a cleric turn them. Silver also harms wights, but not shadows. If you have nothing that works, leave by the stairs.'); { const w = g.party.includes(a) && g.pack.find(i => BASES[i.base].t === 'weapon' && i.known && g.canHurt(a, t, i) && canUse(a.ch, i)); if (w) g.hint('packed', `The party is already carrying a weapon that can harm it: ${w.name || BASES[w.base].n}. Open the inventory to put it in ${a.name}'s hand.`); } g.provoke(t, a); return; }
-    const crit = r.crit && !(t.ch && t.st.helm); let n = Math.max(1, roll(dmgS) * mult + dmgB + (crit ? roll(dmgS) : 0) + (H.dice && !back ? roll(dmgS) : 0)); if (H.half && !back) n = Math.max(1, Math.floor(n / 2));
-    if (t.M?.bony && w && w.type !== 'B') { n = Math.max(1, Math.floor(n / 2)); g.discover(t, 'bony'); } if (a.foe) n = Math.max(1, Math.round(n * g.diff.dmg * (1 + g.vet() * .12))); if (o.mult) n = Math.round(n * o.mult);
+    if (t.M?.magicOnly && !magic) {
+      g.log(`${The(a)} strikes ${the(t)}, but the weapon passes straight through`, 'warn'); g.discover(t, 'magicOnly');
+      g.fx.text('no effect', P.x, P.y + .6, P.z, 'miss');
+      g.hint('silver',
+          'Ordinary iron cannot harm shadows or wights. Use a magic weapon or spells, or have a cleric turn them. Silver also harms wights, but not shadows. If you have nothing that works, leave by the stairs.');
+      {
+        const w = g.party.includes(a) && g.pack.find(i => BASES[i.base].t === 'weapon' && i.known && g.canHurt(a, t, i) && canUse(a.ch, i));
+        if (w) g.hint('packed',
+            `The party is already carrying a weapon that can harm it: ${w.name || BASES[w.base].n}. Open the inventory to put it in ${a.name}'s hand.`);
+      }
+      g.provoke(t, a); return;
+    }
+    const crit = r.crit && !(t.ch && t.st.helm); let n = Math.max(1, roll(dmgS) * mult + dmgB + (crit ? roll(dmgS) : 0) + (H.dice && !back ? roll(dmgS) : 0));
+    if (H.half && !back) n = Math.max(1, Math.floor(n / 2));
+    if (t.M?.bony && w && w.type !== 'B') { n = Math.max(1, Math.floor(n / 2)); g.discover(t, 'bony'); }
+    if (a.foe) n = Math.max(1, Math.round(n * g.diff.dmg * (1 + g.vet() * .12))); if (o.mult) n = Math.round(n * o.mult);
     g.log(`${The(a)} ${back ? 'backstabs' : crit ? 'critically hits' : a.ch ? H.v || 'hits' : M.verb} ${the(t)} for ${n} damage|rolled ${r.n}, needed ${need}`, a.foe ? 'bad' : 'good');
     if (crit || back) { S.crit(); g.fx.shake = Math.max(g.fx.shake, .16); } t.M?.bony ? S.boneHit() : S.hit(w?.type || 'S');
-    const ty = t.M?.bony ? 'bone' : null; ty ? g.fx.bone(P.x, P.y, P.z) : ['shadow', 'wight'].includes(t.mk) ? g.fx.spell(P.x, P.y, P.z, '#7fb0d8', 12) : t.mk === 'cube' ? g.fx.spell(P.x, P.y, P.z, '#7fd0a0', 8) : g.fx.blood(P.x, P.y, P.z, dx / dl, dz / dl, { spider: '#2f3a16', spiderling: '#2f3a16', troll: '#23380f', grummoch: '#23380f' }[t.mk]);
+    const ty = t.M?.bony ? 'bone' : null;
+    ty ? g.fx.bone(P.x, P.y, P.z) : ['shadow', 'wight'].includes(t.mk) ? g.fx.spell(P.x, P.y, P.z, '#7fb0d8', 12) : t.mk === 'cube'
+        ? g.fx.spell(P.x, P.y, P.z, '#7fd0a0', 8)
+        : g.fx.blood(P.x, P.y, P.z, dx / dl, dz / dl, { spider: '#2f3a16', spiderling: '#2f3a16', troll: '#23380f', grummoch: '#23380f' }[t.mk]);
     g.damage(t, n, { src: a, crit: crit || back, melee: !ranged });
-    if (a.ch && it?.props && !t.dead) { const pr = it.props; if (pr.fire) g.damage(t, roll(pr.fire), { src: a, type: 'fire' }); if (pr.cold) g.damage(t, roll(pr.cold), { src: a, type: 'cold' }); if (pr.venom && !t.M?.rank && !g.svt(t, SV.DEATH, 0, 'venom')) g.damage(t, d(8) + 2, { src: a, type: 'poison' }); if (pr.stun && rnd.chance(.25) && !g.svt(t, SV.DEATH, 0, 'the blow')) t.buff('stun', ROUND); } if (it?.props?.drain && a.hp > 0) g.heal(a, it.props.drain, true);
+    if (a.ch && it?.props && !t.dead) {
+      const pr = it.props; if (pr.fire) g.damage(t, roll(pr.fire), { src: a, type: 'fire' }); if (pr.cold) g.damage(t, roll(pr.cold), { src: a, type: 'cold' });
+      if (pr.venom && !t.M?.rank && !g.svt(t, SV.DEATH, 0, 'venom')) g.damage(t, d(8) + 2, { src: a, type: 'poison' });
+      if (pr.stun && rnd.chance(.25) && !g.svt(t, SV.DEATH, 0, 'the blow')) t.buff('stun', ROUND);
+    }
+    if (it?.props?.drain && a.hp > 0) g.heal(a, it.props.drain, true);
     if (a.ch && t.M && !t.dead && !back) g.afterHit(a, t, H);
-    if (back && !t.dead && !t.M?.rank && has(a.ch, 'venom')) t.buff('poison', ROUND * 4, { dps: 3 / ROUND, acc: 0 }); if (a.ch && t.dead && !ranged && !o.chain && has(a.ch, 'follow')) { const q = g.foes.find(f => !f.dead && f.alert && dist(a, f) < g.reach(a, f) + .5 && g.world.los(a, f)); if (q) { g.fx.text('follow through', a.x, 1.9, a.z, 'heal'); a.rotT = Math.atan2(q.x - a.x, q.z - a.z); g.strike(a, q, { chain: 1 }); } }
+    if (back && !t.dead && !t.M?.rank && has(a.ch, 'venom')) t.buff('poison', ROUND * 4, { dps: 3 / ROUND, acc: 0 });
+    if (a.ch && t.dead && !ranged && !o.chain && has(a.ch, 'follow')) {
+      const q = g.foes.find(f => !f.dead && f.alert && dist(a, f) < g.reach(a, f) + .5 && g.world.los(a, f));
+      if (q) { g.fx.text('follow through', a.x, 1.9, a.z, 'heal'); a.rotT = Math.atan2(q.x - a.x, q.z - a.z); g.strike(a, q, { chain: 1 }); }
+    }
     if (!a.ch && !t.dead && t.ch) g.riders(a, t, n);
-    if (a.ch && t.dead && !ranged && t.hdn() <= 1 && CLASSES[a.ch.cls].group === 'warrior') { a.cd = Math.min(a.cd, .25); const T = g.turns; if (T?.cur === a && T.phase === 'act' && T.cleave < a.ch.level - 1) { T.cleave++; T.swings++; } } // warriors carve through creatures of one hit die
+    // warriors carve through creatures of one hit die
+    if (a.ch && t.dead && !ranged && t.hdn() <= 1 && CLASSES[a.ch.cls].group === 'warrior') {
+      a.cd = Math.min(a.cd, .25); const T = g.turns; if (T?.cur === a && T.phase === 'act' && T.cleave < a.ch.level - 1) { T.cleave++; T.swings++; }
+    }
   },
   /** What a wound does besides the damage, for the ways of attacking that do more. */
   afterHit(a, t, H) {
     const g = this, say = s => g.fx.text(s, t.x, t.rig.height + .2, t.z, 'warn'), solid = !['shadow', 'cube'].includes(t.mk);
     if (H.bleed && solid && !t.M.rank && !t.M.bony) { if (!t.buffs.wound) say('bleeding'); t.buff('wound', ROUND * H.bleed, { dps: 1 / ROUND, acc: 0 }); }
     if (H.slow && solid && !t.boss && !t.M.boss) { if (!t.buffs.slow) say('slowed'); if (!(t.buffs.slow?.t > ROUND * H.slow)) t.buff('slow', ROUND * H.slow); }
-    if (H.trip && solid && !t.boss && !t.M.boss && t.M.size !== 'L' && !t.buffs.steady && !t.buffs.prone) { t.buff('steady', ROUND * 3); if (!g.svt(t, SV.DEATH, 0, 'being tripped')) { t.buff('prone', ROUND); t.act = null; say('knocked down'); } }
+    if (H.trip && solid && !t.boss && !t.M.boss && t.M.size !== 'L' && !t.buffs.steady && !t.buffs.prone) {
+      t.buff('steady', ROUND * 3); if (!g.svt(t, SV.DEATH, 0, 'being tripped')) { t.buff('prone', ROUND); t.act = null; say('knocked down'); }
+    }
   },
   /** The next enemy for somebody who throws at several. */
-  fan(a, t) { const L = this.foes.filter(f => !f.dead && f.alert && f !== t && dist(a, f) < a.st.w.range && this.world.los(a, f)).sort((p, q) => dist(a, p) - dist(a, q)); L.unshift(t); return L[(a.fanN = (a.fanN ?? -1) + 1) % L.length]; },
+  fan(a, t) {
+    const L = this.foes.filter(f => !f.dead && f.alert && f !== t && dist(a, f) < a.st.w.range && this.world.los(a, f)).sort((p, q) => dist(a, p) - dist(a, q));
+    L.unshift(t); return L[(a.fanN = (a.fanN ?? -1) + 1) % L.length];
+  },
   riders(a, t, n) {
-    const M = a.M, g = this; if (a.champ) { g.scar(a, t, n); if (!t.up) return; } if (M.paralyse && !t.buffs.held && !t.st.free && !t.buffs.freeact && !(t.ch.race === 'elf' && a.mk !== 'cube') && !t.buffs.palsyImm) { if (!g.svt(t, SV.DEATH, 2, 'paralysis')) { t.buff('held', 2.6); t.buff('palsyImm', 14); g.discover(a, 'paralyse'); g.log(`${t.name} is paralysed`, 'warn'); g.fx.text('paralysed', t.x, 1.9, t.z, 'warn'); } }
-    if (M.poison && !t.buffs.poison) { if (!g.svt(t, SV.DEATH, M.poison.bonus, 'poison')) { t.buff('poison', 8, { dps: M.poison.dmg / 8, acc: 0 }); g.discover(a, 'poison'); g.log(`${t.name} is poisoned`, 'warn'); g.fx.text('poisoned', t.x, 1.9, t.z, 'warn'); } }
+    const M = a.M, g = this; if (a.champ) { g.scar(a, t, n); if (!t.up) return; }
+    if (M.paralyse && !t.buffs.held && !t.st.free && !t.buffs.freeact && !(t.ch.race === 'elf' && a.mk !== 'cube') && !t.buffs.palsyImm) {
+      if (!g.svt(t, SV.DEATH, 2, 'paralysis')) {
+        t.buff('held', 2.6); t.buff('palsyImm', 14); g.discover(a, 'paralyse'); g.log(`${t.name} is paralysed`, 'warn');
+        g.fx.text('paralysed', t.x, 1.9, t.z, 'warn');
+      }
+    }
+    if (M.poison && !t.buffs.poison) {
+      if (!g.svt(t, SV.DEATH, M.poison.bonus, 'poison')) {
+        t.buff('poison', 8, { dps: M.poison.dmg / 8, acc: 0 }); g.discover(a, 'poison'); g.log(`${t.name} is poisoned`, 'warn');
+        g.fx.text('poisoned', t.x, 1.9, t.z, 'warn');
+      }
+    }
     if (M.strdrain) { const c = t.buffs.weak?.n || 0; if (c < 6) { t.buff('weak', 90, { n: c + 1 }); g.discover(a, 'strdrain'); g.log(`${t.name} loses a point of Strength`, 'warn'); S.cold(); } }
-    if (M.drain && !t.buffs.drainImm && t.ch.level - t.ch.drained > 1) { if (!g.svt(t, SV.DEATH, 3, 'the cold')) { t.ch.drained++; t.refresh(); g.discover(a, 'drain'); S.cold(); g.log(`${t.name} has been drained of a level. Rest may restore it, and so can Brother Anselm`, 'warn'); g.fx.text('level drained', t.x, 1.9, t.z, 'warn'); g.fx.aura(t.x, t.z, '#7fb8ff'); } t.buff('drainImm', 12); }
+    if (M.drain && !t.buffs.drainImm && t.ch.level - t.ch.drained > 1) {
+      if (!g.svt(t, SV.DEATH, 3, 'the cold')) {
+        t.ch.drained++; t.refresh(); g.discover(a, 'drain'); S.cold();
+        g.log(`${t.name} has been drained of a level. Rest may restore it, and so can Brother Anselm`, 'warn');
+        g.fx.text('level drained', t.x, 1.9, t.z, 'warn'); g.fx.aura(t.x, t.z, '#7fb8ff');
+      }
+      t.buff('drainImm', 12);
+    }
   },
   damage(t, n, o = {}) {
-    if (t.dead) return 0; const g = this; const ty = o.type; if (t.champ && !(n = g.marked(t, n, o))) return 0; if (ty === 'fire') { if (t.M?.fireImm) { g.discover(t, 'fireImm'); g.fx.text('immune', t.x, t.rig.height, t.z, 'miss'); return 0; } if (t.ch && (t.st.fire || t.buffs.fireres)) n = Math.ceil(n / 2); } if (ty === 'cold') { if ((t.M?.rank && !t.M.warm) || t.M?.coldImm) { g.discover(t, 'coldImm'); if (!o.quiet) g.fx.text('immune', t.x, t.rig.height, t.z, 'miss'); return 0; } }
+    if (t.dead) return 0; const g = this; const ty = o.type; if (t.champ && !(n = g.marked(t, n, o))) return 0;
+    if (ty === 'fire') {
+      if (t.M?.fireImm) { g.discover(t, 'fireImm'); g.fx.text('immune', t.x, t.rig.height, t.z, 'miss'); return 0; }
+      if (t.ch && (t.st.fire || t.buffs.fireres)) n = Math.ceil(n / 2);
+    }
+    if (ty === 'cold') {
+      if ((t.M?.rank && !t.M.warm) || t.M?.coldImm) { g.discover(t, 'coldImm'); if (!o.quiet) g.fx.text('immune', t.x, t.rig.height, t.z, 'miss'); return 0; }
+    }
     if (ty === 'shock' && t.M?.shockImm) { g.discover(t, 'shockImm'); g.fx.text('immune', t.x, t.rig.height, t.z, 'miss'); return 0; }
-    if (g.warded(t)) { n *= .5; if (!t.wardSaid) { t.wardSaid = 1; g.log('The dead that Corvane has called are shielding him. Destroy them first', 'warn'); } g.fx.text('warded', t.x, t.rig.height + .45, t.z, 'miss'); } if (ty === 'cold' && t.M?.coldSlow && !t.buffs.slow && !g.svt(t, SV.SPELL, 0, 'the cold')) { t.buff('slow', 18); g.discover(t, 'coldSlow'); }
-    if (t.M?.regen) t.blood ??= g.rt; if ((ty === 'fire' || ty === 'acid') && t.M?.regen) t.burnt = 9; n = Math.max(1, Math.round(n)); g.note(t, Math.min(n, Math.max(0, Math.ceil(t.hp))), o.src); t.hp -= n; if (t.foe && o.src?.side === 'party') t.harm = { n: n + (g.rt - (t.harm?.t ?? -9) < ROUND ? t.harm.n : 0), t: g.rt }; if (t.foe && t.hp > 0) { g.jolt(t, n); if (t.hp < t.maxhp * .25 && g.cowed(t) && !t.broke && !t.shaken && !g.foes.some(f => f !== t && !f.dead && f.alert && dist(f, t) < 10)) { t.shaken = 1; if (d(10) + d(10) > t.M.morale) g.rout([t]); } } if (t.ch && t.hp <= 0 && !t.down && has(t.ch, 'lucky') && !t.ch.abilUsed.lucky) { t.ch.abilUsed.lucky = 1; t.hp = 1; g.fx.text('nine lives', t.x, 2, t.z, 'heal'); g.log(`${t.name} ought to have fallen, but did not`, 'good'); } t.hurt = 1; t.unbuff('sleep'); if (t.buffs.stealth) t.unbuff('stealth');
-    g.fx.text(String(n), t.x, t.rig.height * .95 + .15, t.z, (t.side === 'party' ? 'pdmg' : 'dmg') + (o.crit ? ' crit' : '') + (ty === 'fire' ? ' fire' : ty === 'cold' ? ' cold' : ty === 'acid' ? ' acid' : '')); if (o.src) g.provoke(t, o.src); if (t.side === 'party' && o.src?.foe && !o.src.dead && !t.hunt) t.hunt = { t: o.src, until: g.time + 7 }; if (t.side === 'party') { if (t === g.hero) { S.hurt(t.ch.sex === 'f'); g.ui.hurt(n / t.maxhp); } if (t.hp > 0 && t.hp < t.maxhp * .3 && t !== g.hero) 0; if (t === g.hero && t.hp > 0 && t.hp < t.maxhp * .3) g.banter('low'); } else if (rnd.chance(.25)) S.voice(t.M.snd);
+    if (g.warded(t)) {
+      n *= .5; if (!t.wardSaid) { t.wardSaid = 1; g.log('The dead that Corvane has called are shielding him. Destroy them first', 'warn'); }
+      g.fx.text('warded', t.x, t.rig.height + .45, t.z, 'miss');
+    }
+    if (ty === 'cold' && t.M?.coldSlow && !t.buffs.slow && !g.svt(t, SV.SPELL, 0, 'the cold')) { t.buff('slow', 18); g.discover(t, 'coldSlow'); }
+    if (t.M?.regen) t.blood ??= g.rt; if ((ty === 'fire' || ty === 'acid') && t.M?.regen) t.burnt = 9; n = Math.max(1, Math.round(n));
+    g.note(t, Math.min(n, Math.max(0, Math.ceil(t.hp))), o.src); t.hp -= n;
+    if (t.foe && o.src?.side === 'party') t.harm = { n: n + (g.rt - (t.harm?.t ?? -9) < ROUND ? t.harm.n : 0), t: g.rt };
+    if (t.foe && t.hp > 0) {
+      g.jolt(t, n);
+      if (t.hp < t.maxhp * .25 && g.cowed(t) && !t.broke && !t.shaken && !g.foes.some(f => f !== t && !f.dead && f.alert && dist(f, t) < 10)) {
+        t.shaken = 1; if (d(10) + d(10) > t.M.morale) g.rout([t]);
+      }
+    }
+    if (t.ch && t.hp <= 0 && !t.down && has(t.ch, 'lucky') && !t.ch.abilUsed.lucky) {
+      t.ch.abilUsed.lucky = 1; t.hp = 1; g.fx.text('nine lives', t.x, 2, t.z, 'heal'); g.log(`${t.name} ought to have fallen, but did not`, 'good');
+    }
+    t.hurt = 1; t.unbuff('sleep'); if (t.buffs.stealth) t.unbuff('stealth');
+    g.fx.text(String(n), t.x, t.rig.height * .95 + .15, t.z,
+        (t.side === 'party' ? 'pdmg' : 'dmg') + (o.crit ? ' crit' : '') + (ty === 'fire' ? ' fire' : ty === 'cold' ? ' cold' : ty === 'acid' ? ' acid' : ''));
+    if (o.src) g.provoke(t, o.src); if (t.side === 'party' && o.src?.foe && !o.src.dead && !t.hunt) t.hunt = { t: o.src, until: g.time + 7 };
+    if (t.side === 'party') {
+      if (t === g.hero) { S.hurt(t.ch.sex === 'f'); g.ui.hurt(n / t.maxhp); } if (t.hp > 0 && t.hp < t.maxhp * .3 && t !== g.hero) 0;
+      if (t === g.hero && t.hp > 0 && t.hp < t.maxhp * .3) g.banter('low');
+    } else if (rnd.chance(.25)) S.voice(t.M.snd);
     if (t.hp <= 0) { if (t.side === 'ally') g.release(t, null); t.foe ? g.kill(t, o.src) : g.fall(t); } return n;
   },
-  heal(t, n, quiet) { if (t.dead) return; n = Math.round(n); const was = t.down; t.hp = Math.min(t.maxhp, (t.down ? Math.max(0, t.hp) : t.hp) + n); if (!quiet) { this.fx.text('+' + n, t.x, t.rig.height, t.z, 'heal'); this.fx.mend(t, '#ffe2a0', n > 14 ? 2 : n > 6 ? 1.3 : .8); } if (was && t.hp > 0) { t.down = false; t.deadT = 0; t.unbuff('bleed'); this.log(`${t.name} is back up`, 'good'); } },
+  heal(t, n, quiet) {
+    if (t.dead) return; n = Math.round(n); const was = t.down; t.hp = Math.min(t.maxhp, (t.down ? Math.max(0, t.hp) : t.hp) + n);
+    if (!quiet) { this.fx.text('+' + n, t.x, t.rig.height, t.z, 'heal'); this.fx.mend(t, '#ffe2a0', n > 14 ? 2 : n > 6 ? 1.3 : .8); }
+    if (was && t.hp > 0) { t.down = false; t.deadT = 0; t.unbuff('bleed'); this.log(`${t.name} is back up`, 'good'); }
+  },
   kill(t, src) {
     const g = this; t.dead = true; t.hp = 0; t.act = null; t.path = null; t.deadDir = rnd.chance(.6) ? 1 : -1; S.voice(t.M.snd, 1); const T = t.rig; T.rim('#000');
-    if (t.M.bony) { S.boneHit(); g.fx.bone(t.x, .8, t.z); g.fx.bone(t.x, .4, t.z); } else if (t.mk === 'shadow') g.fx.spray(40, { smoke: 1, x: t.x, y: .9, z: t.z, sp: .3, v: .8, c: '#0a0c14', c1: '#04050a', b1: 1, s: .5, s1: 1.2, life: 1.2, a: .6 }); else if (t.mk !== 'cube') g.fx.decal(t.x, t.z, rnd.f(1, 1.7), { spider: '#1d2410', spiderling: '#1d2410', troll: '#1a2a0c' }[t.mk] || '#3d0806');
-    const xp = t.paid ? 0 : Math.round(t.M.xp * (LEVELS[g.levelId].depth === 1 ? 1.7 : 1) * g.diff.xp * (1 + g.unrested())); if (t.M.boss) { S.roar(); g.fx.shake = .6; g.ui.boss(null); g.slow = .9; } g.fx.text('dead', t.x, t.rig.height + .55, t.z, 'slain'); if (t.paid) { g.log(`${The(t)}, who was charmed, has died fighting for the party`, 'bad'); g.dropLoot(t); return; } g.log(`${The(t)} is ${t.M.rank ? 'destroyed' : 'dead'}, and the party gains ${xp} experience`, 'xp'); g.gainXP(xp); g.fell(t, xp); g.stats.kills++; g.dropLoot(t); if (t.champ) g.uncrown(t); g.onKill(t); if (t.act) t.act = null; g.callOff(t); g.nerve(t);
+    if (t.M.bony) { S.boneHit(); g.fx.bone(t.x, .8, t.z); g.fx.bone(t.x, .4, t.z); } else if (t.mk === 'shadow') g.fx.spray(40, {
+      smoke: 1, x: t.x, y: .9, z: t.z, sp: .3, v: .8, c: '#0a0c14', c1: '#04050a', b1: 1, s: .5, s1: 1.2, life: 1.2, a: .6
+    }); else if (t.mk !== 'cube') g.fx.decal(t.x, t.z, rnd.f(1, 1.7), { spider: '#1d2410', spiderling: '#1d2410', troll: '#1a2a0c' }[t.mk] || '#3d0806');
+    const xp = t.paid ? 0 : Math.round(t.M.xp * (LEVELS[g.levelId].depth === 1 ? 1.7 : 1) * g.diff.xp * (1 + g.unrested()));
+    if (t.M.boss) { S.roar(); g.fx.shake = .6; g.ui.boss(null); g.slow = .9; } g.fx.text('dead', t.x, t.rig.height + .55, t.z, 'slain');
+    if (t.paid) { g.log(`${The(t)}, who was charmed, has died fighting for the party`, 'bad'); g.dropLoot(t); return; }
+    g.log(`${The(t)} is ${t.M.rank ? 'destroyed' : 'dead'}, and the party gains ${xp} experience`, 'xp'); g.gainXP(xp); g.fell(t, xp); g.stats.kills++;
+    g.dropLoot(t); if (t.champ) g.uncrown(t); g.onKill(t); if (t.act) t.act = null; g.callOff(t); g.nerve(t);
     if (!g.foes.some(f => !f.dead && f.alert && !f.boss) && !g.bossFight()) g.endFight();
   },
   fall(t) {
-    const g = this; if (t.down) { if (t.hp <= -10 && !g.diff.maxHP) g.die(t); return; } t.down = true; t.act = null; t.path = null; t.order = null; t.deadT = 0; t.deadDir = rnd.chance(.5) ? 1 : -1; for (const k of ['stealth', 'quiet', 'invis', 'held', 'mirror', 'poison', 'haste', 'chill']) t.unbuff(k); S.down(t.ch.sex === 'f'); g.log(`${t.name} falls`, 'bad'); g.fx.decal(t.x, t.z, 1.2, '#3d0806'); t.pend = null; t.kb = 0; g.ui.dirty = true; if (t !== g.hero) g.say(t, BANTER[t.cid]?.down); else g.toast('You have fallen', 'Your companions can still win this fight');
+    const g = this; if (t.down) { if (t.hp <= -10 && !g.diff.maxHP) g.die(t); return; } t.down = true; t.act = null; t.path = null; t.order = null; t.deadT = 0;
+    t.deadDir = rnd.chance(.5) ? 1 : -1; for (const k of ['stealth', 'quiet', 'invis', 'held', 'mirror', 'poison', 'haste', 'chill']) t.unbuff(k);
+    S.down(t.ch.sex === 'f'); g.log(`${t.name} falls`, 'bad'); g.fx.decal(t.x, t.z, 1.2, '#3d0806'); t.pend = null; t.kb = 0; g.ui.dirty = true;
+    if (t !== g.hero) g.say(t, BANTER[t.cid]?.down); else g.toast('You have fallen', 'Your companions can still win this fight');
     if (!g.party.some(p => p.up)) g.gameOver();
   },
-  die(t) { const g = this; if (t.dead) return; t.dead = true; g.log(`${t.name} is dead`, 'bad'); g.toast(`${t.name} is dead`, t === g.hero ? '' : 'Brother Anselm may be able to help'); if (t === g.hero || !g.party.some(p => p.up)) g.gameOver(); },
-  provoke(t, src) { if (t.foe && !t.dead) { if (!t.alert) { if (src?.side === 'party') this.struck = { a: src, t: this.time }; this.alertPack(t); } if (!t.target || t.target.dead || t.target.down || rnd.chance(.2)) t.target = src?.side === 'party' && src.up && !(t.target?.up && t.target.buffs.challenge) ? src : t.target; } },
-  alertPack(t) { if (t.alert) return; t.alert = true; t.buffs.sleep || S.voice(t.M.snd); if (t.boss) { this.ui.boss(t); S.roar(); this.introduce(t); if (t.mk === 'prior') { this.omens(t); if (!this.flag('priorMet')) { this.set('priorMet', 1); this.soon('prior_before'); } } } for (const f of this.foes) if (!f.dead && !f.alert && !f.boss && ((f.pack && f.pack === t.pack) || (dist(f, t) < 5.5 && this.world.los(f, t))) && !f.hold) this.alertPack(f); },
+  die(t) {
+    const g = this; if (t.dead) return; t.dead = true; g.log(`${t.name} is dead`, 'bad');
+    g.toast(`${t.name} is dead`, t === g.hero ? '' : 'Brother Anselm may be able to help'); if (t === g.hero || !g.party.some(p => p.up)) g.gameOver();
+  },
+  provoke(t, src) {
+    if (t.foe && !t.dead) {
+      if (!t.alert) { if (src?.side === 'party') this.struck = { a: src, t: this.time }; this.alertPack(t); }
+      if (!t.target || t.target.dead || t.target.down || rnd.chance(.2)) t.target = src?.side === 'party' && src.up
+          && !(t.target?.up && t.target.buffs.challenge) ? src : t.target;
+    }
+  },
+  alertPack(t) {
+    if (t.alert) return; t.alert = true; t.buffs.sleep || S.voice(t.M.snd);
+    if (t.boss) {
+      this.ui.boss(t); S.roar(); this.introduce(t);
+      if (t.mk === 'prior') { this.omens(t); if (!this.flag('priorMet')) { this.set('priorMet', 1); this.soon('prior_before'); } }
+    }
+    for (const f of this.foes) if (!f.dead && !f.alert && !f.boss && ((f.pack && f.pack === t.pack) || (dist(f, t) < 5.5 && this.world.los(f, t)))
+        && !f.hold) this.alertPack(f);
+  },
   // ---- acting ----
   begin(a, k, dur, at, fn, v) { if (k !== 'off' && this.turns?.cur === a && this.turns.phase === 'act') this.turns.acted = 1; a.act = { k, dur, at, fn, t: 0, v: v ?? rnd.i(0, 3), done: false }; },
   reach(a, t) { return a.r + t.r + (a.ch ? (a.st.w.reach || 0) + .55 : a.M.size === 'L' ? .95 : .62); },
   tryAttack(a, t) {
-    const T = this.turns; if (a.ch && !(T && T.acted)) a.how = methodOf(a.ch); const H = a.ch ? METHODS[a.how] : {}; if (a.act || (!T && a.cd > 0) || !this.mayStrike(a)) return false; if (T && !T.acted) { T.swings = this.swingsNow(a); a.first = 1; a.fanN = -1; } if (T && T.swings < 1) { T.acted = 1; return false; } if (T) { if (a.offT > 0) return false; T.swings--; }
+    const T = this.turns; if (a.ch && !(T && T.acted)) a.how = methodOf(a.ch); const H = a.ch ? METHODS[a.how] : {};
+    if (a.act || (!T && a.cd > 0) || !this.mayStrike(a)) return false; if (T && !T.acted) { T.swings = this.swingsNow(a); a.first = 1; a.fanN = -1; }
+    if (T && T.swings < 1) { T.acted = 1; return false; } if (T) { if (a.offT > 0) return false; T.swings--; }
     const g = this, how = a.how; if (H.fan) t = g.fan(a, t); a.rotT = Math.atan2(t.x - a.x, t.z - a.z); let apr, k, sf, w = null;
-    if (a.ch) { w = a.st.w; apr = a.st.apr * (H.rate || 1); sf = w.sf; k = w.range ? (w.grp === 'bow' ? 'shoot' : 'throw') : H.act !== 'slash' ? H.act || 'slash' : w.hands === 2 ? rnd.pick(['slash', 'swipe']) : rnd.pick(['slash', 'slash', 'swipe']); } else { const M = a.M, m = M.model; apr = (M.apr || 1) * (a.buffs.haste ? 2 : 1) * (a.buffs.slow ? .5 : 1); sf = 5; k = M.ai === 'archer' ? 'shoot' : ['ghoul', 'troll', 'zombie', 'shadow'].includes(m.kind) ? 'claw' : m.kind === 'founder' ? 'slam' : ['skeleton', 'cultist', 'gnoll', 'ogre', 'wight'].includes(m.kind) ? rnd.pick(['slash', 'swipe']) : 'bite'; }
+    if (a.ch) { w = a.st.w; apr = a.st.apr * (H.rate || 1); sf = w.sf; k = w.range ? (w.grp === 'bow' ? 'shoot' : 'throw') : H.act !== 'slash' ? H.act
+        || 'slash' : w.hands === 2 ? rnd.pick(['slash', 'swipe']) : rnd.pick(['slash', 'slash', 'swipe']); } else {
+      const M = a.M, m = M.model; apr = (M.apr || 1) * (a.buffs.haste ? 2 : 1) * (a.buffs.slow ? .5 : 1); sf = 5;
+      k = M.ai === 'archer' ? 'shoot' : ['ghoul', 'troll', 'zombie', 'shadow'].includes(m.kind) ? 'claw' : m.kind === 'founder' ? 'slam'
+          : ['skeleton', 'cultist', 'gnoll', 'ogre', 'wight'].includes(m.kind) ? rnd.pick(['slash', 'swipe']) : 'bite';
+    }
     const iv = ROUND / apr, dur = Math.min(iv * .92, a.rig.spec?.sculpt && !(w?.range) ? .68 + sf * .032 : .52 + sf * .028); a.cd = iv; const rng = a.ch ? w.range : a.M.range;
-    g.begin(a, k, dur, k === 'shoot' ? .56 : .46, () => { if (t.dead || a.dead) return; if (rng) { const from = a.rig.hand(k === 'shoot'); from.y = Math.max(from.y, .8); k === 'shoot' ? S.bow() : S.swing(); if (a.ch && a.unseen) a._bs = 1; const bl = p => this.world.blocksSight(Math.floor(p.x), Math.floor(p.z)); g.fx.shoot({ k: a.ch ? w.proj : a.M.proj || 'arrow', from, target: t, speed: a.ch && w.thrown ? 15 : 21, arc: dist(a, t) * .035, block: bl, hit: (p, miss) => { if (miss) return; S.arrow(); g.strike(a, t, { ranged: true, how }); } }); } else { S.swing(); if (dist(a, t) < g.reach(a, t) + .7) { const hp = t.hp; g.strike(a, t, { how }); if (a.act && a.rig.spec?.sculpt && (t.dead || t.hp < hp)) { a.act.stop = .07; g.fx.shake = Math.max(g.fx.shake, t.dead ? .22 : .13); } } } }, a.swing); 
+    g.begin(a, k, dur, k === 'shoot' ? .56 : .46, () => {
+      if (t.dead || a.dead) return;
+      if (rng) {
+        const from = a.rig.hand(k === 'shoot'); from.y = Math.max(from.y, .8); k === 'shoot' ? S.bow() : S.swing(); if (a.ch && a.unseen) a._bs = 1;
+        const bl = p => this.world.blocksSight(Math.floor(p.x), Math.floor(p.z));
+        g.fx.shoot({
+          k: a.ch ? w.proj : a.M.proj || 'arrow', from, target: t, speed: a.ch && w.thrown ? 15 : 21, arc: dist(a, t) * .035, block: bl,
+            hit: (p, miss) => { if (miss) return; S.arrow(); g.strike(a, t, { ranged: true, how }); }
+        });
+      } else {
+        S.swing();
+        if (dist(a, t) < g.reach(a, t) + .7) {
+          const hp = t.hp; g.strike(a, t, { how });
+          if (a.act && a.rig.spec?.sculpt && (t.dead || t.hp < hp)) { a.act.stop = .07; g.fx.shake = Math.max(g.fx.shake, t.dead ? .22 : .13); }
+        }
+      }
+    }, a.swing);
     if (a.ch && a.st.offhand && (!T || a.first)) { a.first = 0; a.offT = ROUND * .5; a.offTarget = t; } return true;
   },
   // ---- movement ----
   goto(a, p, near = 0) { a.path = this.world.path(a, p, a.side === 'party' || a.M?.model.kind !== 'quad'); a.near = near; return !!a.path?.length; },
-  speed(a) { const b = a.buffs; let s = a.ch ? 4.7 * a.st.speed * (b.stealth ? .62 : b.quiet ? .8 : 1) : (a.M?.mv || 3) * (b.haste ? 1.35 : 1) * (b.slow ? .55 : 1); if (this.world.map.g(Math.floor(a.x), Math.floor(a.z)) === 2) s *= .78; if (a.mag) s *= a.mag; return s; },
-  move(a, dt) {
-    let v = 0; if (!this.world.walkable(a.x, a.z, .22)) { const X = Math.floor(a.x), Z = Math.floor(a.z), c = this.world.blocked(X, Z) ? this.freeNear(a.x, a.z) : { x: X + .5, z: Z + .5 }; if (c) { a.x = damp(a.x, c.x, 10, dt); a.z = damp(a.z, c.z, 10, dt); if (Math.hypot(a.x - c.x, a.z - c.z) < .05) { a.x = c.x; a.z = c.z; } } }
-    if (a.path?.length && !a.act && !a.immobile) { const p = a.path[0], dx = p.x - a.x, dz = p.z - a.z, L = Math.hypot(dx, dz), s = this.speed(a), st = Math.min(L, s * dt); if (L < .08 || (a.path.length > 1 && L < .22)) { a.path.shift(); } else { const nx = a.x + dx / L * st, nz = a.z + dz / L * st, w = this.world, X = Math.floor(nx + dx / L * .35), Z = Math.floor(nz + dz / L * .35), door = w.doorAt.get(w.map.i(X, Z)); if (door && !door.isOpen && !door.hidden && !door.locked) this.openDoor(door, a); if (w.walkable(nx, nz, .22)) { a.x = nx; a.z = nz; } else if (w.walkable(nx, a.z, .22)) a.x = nx; else if (w.walkable(a.x, nz, .22)) a.z = nz; else { a.stuck = (a.stuck || 0) + dt; if (a.stuck > .35) { a.stuck = 0; const l = a.path.at(-1); a.path = null; if (l && Math.hypot(l.x - a.x, l.z - a.z) > .8) this.goto(a, l); } } a.rotT = Math.atan2(dx, dz); v = s; } }
-    a.vel = damp(a.vel, v, 14, dt); if (a.rotT !== undefined) a.rot = angDamp(a.rot, a.rotT, 13, dt);
-    if (v > 0) { a.stepD = (a.stepD || 0) + v * dt; if (a.stepD > 1.25) { a.stepD = 0; if (a === this.lead || (a.side === 'party' && Math.random() < .3)) { const wt = this.world.map.g(Math.floor(a.x), Math.floor(a.z)) === 2; if (!a.buffs.stealth && !a.buffs.quiet) S.step(wt ? 'water' : ''); if (wt) this.fx.spray(5, { x: a.x, y: 0, z: a.z, v: .6, dy: .8, c: '#5a7a88', b: .5, s: .04, g: 5, life: .35 }); } } }
+  speed(a) {
+    const b = a.buffs; let s = a.ch ? 4.7 * a.st.speed * (b.stealth ? .62 : b.quiet ? .8 : 1) : (a.M?.mv || 3) * (b.haste ? 1.35 : 1) * (b.slow ? .55 : 1);
+    if (this.world.map.g(Math.floor(a.x), Math.floor(a.z)) === 2) s *= .78; if (a.mag) s *= a.mag; return s;
   },
-  separate(dt) { const L = this.live; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], dx = b.x - a.x, dz = b.z - a.z, m = (a.r + b.r) * .92, q = dx * dx + dz * dz; if (q < m * m) { for (const [c, o] of [[a, b], [b, a]]) if (o.npc && c.path?.length === 1 && Math.hypot(c.path[0].x - o.x, c.path[0].z - o.z) < m) c.path = null; const l = Math.sqrt(q) || .01, p = (m - l) * Math.min(1, dt * 9), nx = dx / l || 1, nz = dz / l; const wa = a.npc || a.immobile || a.boss ? 0 : a === this.lead ? .25 : 1, wb = b.npc || b.immobile || b.boss ? 0 : b === this.lead ? .25 : 1, t = wa + wb || 1; const W = this.world, may = (c, x, z) => W.walkable(x, z, .22) && (!W.onTrap(x, z, x, z) || W.onTrap(c.x, c.z, c.x, c.z)), push = (c, k) => { const x = c.x + nx * k, z = c.z + nz * k; if (may(c, x, c.z)) c.x = x; if (may(c, c.x, z)) c.z = z; }; push(a, -p * wa / t); push(b, p * wb / t); } } },
+  move(a, dt) {
+    let v = 0;
+    if (!this.world.walkable(a.x, a.z, .22)) {
+      const X = Math.floor(a.x), Z = Math.floor(a.z), c = this.world.blocked(X, Z) ? this.freeNear(a.x, a.z) : { x: X + .5, z: Z + .5 };
+      if (c) { a.x = damp(a.x, c.x, 10, dt); a.z = damp(a.z, c.z, 10, dt); if (Math.hypot(a.x - c.x, a.z - c.z) < .05) { a.x = c.x; a.z = c.z; } }
+    }
+    if (a.path?.length && !a.act && !a.immobile) {
+      const p = a.path[0], dx = p.x - a.x, dz = p.z - a.z, L = Math.hypot(dx, dz), s = this.speed(a), st = Math.min(L, s * dt);
+      if (L < .08 || (a.path.length > 1 && L < .22)) { a.path.shift(); } else {
+        const nx = a.x + dx / L * st, nz = a.z + dz / L * st, w = this.world, X = Math.floor(nx + dx / L * .35), Z = Math.floor(nz + dz / L * .35),
+            door = w.doorAt.get(w.map.i(X, Z));
+        if (door && !door.isOpen && !door.hidden && !door.locked) this.openDoor(door, a);
+        if (w.walkable(nx, nz, .22)) { a.x = nx; a.z = nz; } else if (w.walkable(nx, a.z, .22)) a.x = nx; else if (w.walkable(a.x, nz, .22)) a.z = nz; else {
+          a.stuck = (a.stuck || 0) + dt;
+          if (a.stuck > .35) { a.stuck = 0; const l = a.path.at(-1); a.path = null; if (l && Math.hypot(l.x - a.x, l.z - a.z) > .8) this.goto(a, l); }
+        }
+        a.rotT = Math.atan2(dx, dz); v = s;
+      }
+    }
+    a.vel = damp(a.vel, v, 14, dt); if (a.rotT !== undefined) a.rot = angDamp(a.rot, a.rotT, 13, dt);
+    if (v > 0) {
+      a.stepD = (a.stepD || 0) + v * dt;
+      if (a.stepD > 1.25) {
+        a.stepD = 0;
+        if (a === this.lead || (a.side === 'party' && Math.random() < .3)) {
+          const wt = this.world.map.g(Math.floor(a.x), Math.floor(a.z)) === 2; if (!a.buffs.stealth && !a.buffs.quiet) S.step(wt ? 'water' : '');
+          if (wt) this.fx.spray(5, { x: a.x, y: 0, z: a.z, v: .6, dy: .8, c: '#5a7a88', b: .5, s: .04, g: 5, life: .35 });
+        }
+      }
+    }
+  },
+  separate(dt) {
+    const L = this.live;
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j], dx = b.x - a.x, dz = b.z - a.z, m = (a.r + b.r) * .92, q = dx * dx + dz * dz;
+      if (q < m * m) {
+        for (const [c, o] of [[a, b], [b, a]]) if (o.npc && c.path?.length === 1 && Math.hypot(c.path[0].x - o.x, c.path[0].z - o.z) < m) c.path = null;
+        const l = Math.sqrt(q) || .01, p = (m - l) * Math.min(1, dt * 9), nx = dx / l || 1, nz = dz / l;
+        const wa = a.npc || a.immobile || a.boss ? 0 : a === this.lead ? .25 : 1, wb = b.npc || b.immobile || b.boss ? 0 : b === this.lead ? .25 : 1,
+            t = wa + wb || 1;
+        const W = this.world, may = (c, x, z) => W.walkable(x, z, .22) && (!W.onTrap(x, z, x, z) || W.onTrap(c.x, c.z, c.x, c.z)), push = (c, k) => {
+          const x = c.x + nx * k, z = c.z + nz * k; if (may(c, x, c.z)) c.x = x; if (may(c, c.x, z)) c.z = z;
+        };
+        push(a, -p * wa / t); push(b, p * wb / t);
+      }
+    }
+  },
   // ---- per-frame actor update ----
   /** `turn` is how much time passes for effects, wounds and healing. It is the same as `dt`, except in a turn-based fight, where it is a whole round at the end of the character's own turn and nothing in between. */
   tickActor(a, dt, turn = dt) {
     const T = this.turns, frame = dt; dt = turn;
-    for (const k in a.buffs) { const b = a.buffs[k]; dt = T && (k === 'wall' || k === 'holy') ? frame : T && b.st === T.stamp ? 0 : turn; b.t -= dt; if (T && dt === ROUND && b.t < ROUND * .55) b.t = 0; if (k === 'poison' || k === 'wound') { b.acc += b.dps * dt; if (b.acc >= 1) { const n = Math.floor(b.acc + 1e-6); b.acc -= n; this.damage(a, n, { type: k === 'wound' ? 'bleed' : 'poison' }); } } if (k === 'acid') { b.acc += dt; if (b.acc >= ROUND) { b.acc = 0; this.fx.spell(a.x, .9, a.z, '#a7e04a', 8); this.damage(a, roll('2d4'), { src: b.src, type: 'acid' }); } } if (k === 'chill') { b.acc += dt; if (b.acc >= ROUND && a.up && !a.immobile) this.chillReach(a, b); } if (k === 'hammer') { b.acc += dt; if (b.acc >= ROUND && !a.dead) { b.acc = 0; this.hammerHit(b.src, a); } } if (b.t <= 0) { delete a.buffs[k]; a.refresh(); } if (a.dead) return; } dt = turn;
-    if (a.up) { const rg = (a.st?.regen || 0) + (a.M?.regen && !(a.burnt > 0) && !(this.rt < a.blood + ROUND * 3) ? a.M.regen * 2 : 0) * (a.buffs.held ? 0 : 1); if (rg && a.hp < a.maxhp) { a.rg = (a.rg || 0) + rg * dt * (a.ch ? .22 : .5); if (a.rg >= 1) { const n = Math.floor(a.rg); a.rg -= n; a.hp = Math.min(a.maxhp, a.hp + n); if (a.M?.regen) this.discover(a, 'regen'); } } if (a.burnt > 0) a.burnt -= dt; }
+    for (const k in a.buffs) {
+      const b = a.buffs[k]; dt = T && (k === 'wall' || k === 'holy') ? frame : T && b.st === T.stamp ? 0 : turn; b.t -= dt;
+      if (T && dt === ROUND && b.t < ROUND * .55) b.t = 0;
+      if (k === 'poison' || k === 'wound') {
+        b.acc += b.dps * dt;
+        if (b.acc >= 1) { const n = Math.floor(b.acc + 1e-6); b.acc -= n; this.damage(a, n, { type: k === 'wound' ? 'bleed' : 'poison' }); }
+      }
+      if (k === 'acid') {
+        b.acc += dt; if (b.acc >= ROUND) { b.acc = 0; this.fx.spell(a.x, .9, a.z, '#a7e04a', 8); this.damage(a, roll('2d4'), { src: b.src, type: 'acid' }); }
+      }
+      if (k === 'chill') { b.acc += dt; if (b.acc >= ROUND && a.up && !a.immobile) this.chillReach(a, b); }
+      if (k === 'hammer') { b.acc += dt; if (b.acc >= ROUND && !a.dead) { b.acc = 0; this.hammerHit(b.src, a); } }
+      if (b.t <= 0) { delete a.buffs[k]; a.refresh(); } if (a.dead) return;
+    }
+    dt = turn;
+    if (a.up) {
+      const rg = (a.st?.regen || 0) + (a.M?.regen && !(a.burnt > 0) && !(this.rt < a.blood + ROUND * 3) ? a.M.regen * 2 : 0) * (a.buffs.held ? 0 : 1);
+      if (rg && a.hp < a.maxhp) {
+        a.rg = (a.rg || 0) + rg * dt * (a.ch ? .22 : .5);
+        if (a.rg >= 1) { const n = Math.floor(a.rg); a.rg -= n; a.hp = Math.min(a.maxhp, a.hp + n); if (a.M?.regen) this.discover(a, 'regen'); }
+      }
+      if (a.burnt > 0) a.burnt -= dt;
+    }
     if (a.down && !this.diff.maxHP && !a.dead) { a.bleed = (a.bleed || 0) + dt; if (a.bleed > 3.2) { a.bleed = 0; if (this.inFight) { a.hp--; if (a.hp <= -10) this.die(a); } } }
     dt = frame; a.cd -= dt; if (a.immobile) { a.path = null; if (a.act && !a.act.done) a.act = null; }
-    if (a.act?.stop > 0) a.act.stop -= dt; else if (a.act) { a.act.t = Math.min(a.act.t + dt / a.act.dur, a.act.cap ?? 9); if (!a.act.done && a.act.t >= a.act.at) { a.act.done = true; a.act.fn?.(); } if (a.act && a.act.t >= 1) a.act = null; }
-    if (a.offT > 0) { a.offT -= dt; if (a.offT <= 0 && a.up && !a.immobile && !a.act && a.st?.offhand && a.offTarget && !a.offTarget.dead && dist(a, a.offTarget) < this.reach(a, a.offTarget) + .4) { const t = a.offTarget; this.begin(a, 'off', .5, .46, () => { S.swing(); this.strike(a, t, { off: true }); }); } }
+    if (a.act?.stop > 0) a.act.stop -= dt; else if (a.act) {
+      a.act.t = Math.min(a.act.t + dt / a.act.dur, a.act.cap ?? 9); if (!a.act.done && a.act.t >= a.act.at) { a.act.done = true; a.act.fn?.(); }
+      if (a.act && a.act.t >= 1) a.act = null;
+    }
+    if (a.offT > 0) {
+      a.offT -= dt;
+      if (a.offT <= 0 && a.up && !a.immobile && !a.act && a.st?.offhand && a.offTarget && !a.offTarget.dead
+          && dist(a, a.offTarget) < this.reach(a, a.offTarget) + .4) {
+        const t = a.offTarget; this.begin(a, 'off', .5, .46, () => { S.swing(); this.strike(a, t, { off: true }); });
+      }
+    }
   },
   poseActor(a, dt) {
     const R = a.rig, D = a.dead || a.down, w = this.world; if (D) a.deadT = Math.min(1, a.deadT + dt * 2.1); a.hurt = Math.max(0, a.hurt - dt * 4.5);
     const y = w.floorY(a.x, a.z); R.group.position.set(a.x, y, a.z); R.group.rotation.y = a.rot;
     const held = a.buffs.held || a.buffs.web, asleep = a.buffs.sleep || a.buffs.prone; const st = a.st; a.restT = damp(a.restT || 0, asleep && !D ? 1 : 0, 8, dt);
-    R.update(held && !D ? 0 : dt, { move: held ? 0 : a.vel, act: a.act, gone: D, dead: D ? a.deadT : a.restT > .02 ? a.restT : 0, deadDir: a.deadDir || 1, hurt: a.hurt, guard: (a.side === 'party' ? this.inFight : a.alert) && !a.npc, two: st ? st.w.hands === 2 && !st.w.range : !a.npc && ['greatsword', 'bastard', 'halberd', 'maul', 'staff'].includes(a.M?.model.wpn), bow: st ? st.w.grp === 'bow' : a.M?.ai === 'archer', stealth: !!a.buffs.stealth, held, sit: a.sit && !D });
-    let vis = a.side === 'party' || w.sees(a.x, a.z) ? 1 : 0; if (a.dead && a.sink !== undefined) { a.sink += dt; vis = Math.max(0, 1 - a.sink); R.group.position.y -= a.sink * .3; } if (a.npc === 'ysolde') vis *= .82; const tg = vis * (a.unseen ? .38 : 1); a.op = damp(a.op, tg, 9, dt || this.rdt || 0); R.group.visible = a.op > .02; R.setOpacity(a.op);
-    const h = a.hurt; const c = a.buffs; R.flash(h * h * .32, h * h * .1, h * h * .07); R.rim(this.hover === a ? (a.foe ? '#c0301c' : '#c8a860') : c.held ? '#c8b060' : c.web ? '#8a8a8a' : c.slow ? '#4a6a9a' : c.haste ? '#6a5a20' : c.poison ? '#3a6a20' : c.stone ? '#6a6050' : c.shield && a.side === 'party' ? '#1c2c50' : a.foe && !a.dead && this.fight?.foes.includes(a) ? (this.paused ? '#8a2413' : a.champ ? MARKS[a.champ[0]].c : '#3c0e07') : a.champ && !a.dead ? MARKS[a.champ[0]].c : '#000', this.hover === a ? .9 : .7);
+    R.update(held && !D ? 0 : dt, {
+      move: held ? 0 : a.vel, act: a.act, gone: D, dead: D ? a.deadT : a.restT > .02 ? a.restT : 0, deadDir: a.deadDir || 1, hurt: a.hurt,
+        guard: (a.side === 'party' ? this.inFight : a.alert) && !a.npc,
+        two: st ? st.w.hands === 2 && !st.w.range : !a.npc && ['greatsword', 'bastard', 'halberd', 'maul', 'staff'].includes(a.M?.model.wpn),
+        bow: st ? st.w.grp === 'bow' : a.M?.ai === 'archer', stealth: !!a.buffs.stealth, held, sit: a.sit && !D
+    });
+    let vis = a.side === 'party' || w.sees(a.x, a.z) ? 1 : 0;
+    if (a.dead && a.sink !== undefined) { a.sink += dt; vis = Math.max(0, 1 - a.sink); R.group.position.y -= a.sink * .3; } if (a.npc === 'ysolde') vis *= .82;
+    const tg = vis * (a.unseen ? .38 : 1); a.op = damp(a.op, tg, 9, dt || this.rdt || 0); R.group.visible = a.op > .02; R.setOpacity(a.op);
+    const h = a.hurt; const c = a.buffs; R.flash(h * h * .32, h * h * .1, h * h * .07);
+    R.rim(this.hover === a ? (a.foe ? '#c0301c' : '#c8a860') : c.held ? '#c8b060' : c.web ? '#8a8a8a' : c.slow ? '#4a6a9a' : c.haste ? '#6a5a20' : c.poison
+        ? '#3a6a20' : c.stone ? '#6a6050' : c.shield && a.side === 'party' ? '#1c2c50' : a.foe && !a.dead && this.fight?.foes.includes(a)
+        ? (this.paused ? '#8a2413' : a.champ ? MARKS[a.champ[0]].c : '#3c0e07') : a.champ && !a.dead ? MARKS[a.champ[0]].c : '#000', this.hover === a ? .9
+        : .7);
     if (a.buffs.mirror) this.images(a, dt); else if (a.img) { for (const m of a.img) this.scene.remove(m); a.img = null; }
   },
-  images(a) { const n = a.buffs.mirror.n; if (!a.img) a.img = []; while (a.img.length < n) { const m = a.rig.mesh.clone(); m.skeleton = a.rig.mesh.skeleton; m.bindMode = 'detached'; m.material = a.rig.mat.clone(); m.material.onBeforeCompile = a.rig.mat.onBeforeCompile; m.material.customProgramCacheKey = a.rig.mat.customProgramCacheKey; m.material.transparent = true; m.material.opacity = .4; m.children.length = 0; m.castShadow = false; m.frustumCulled = false; const gp = new THREE.Group(); gp.add(m); this.scene.add(gp); a.img.push(gp); } while (a.img.length > n) this.scene.remove(a.img.pop()); a.img.forEach((m, i) => { const q = this.time * .9 + i / n * 6.283; m.position.set(Math.cos(q) * .75, 0, Math.sin(q) * .75); }); },
+  images(a) {
+    const n = a.buffs.mirror.n; if (!a.img) a.img = [];
+    while (a.img.length < n) {
+      const m = a.rig.mesh.clone(); m.skeleton = a.rig.mesh.skeleton; m.bindMode = 'detached'; m.material = a.rig.mat.clone();
+      m.material.onBeforeCompile = a.rig.mat.onBeforeCompile; m.material.customProgramCacheKey = a.rig.mat.customProgramCacheKey; m.material.transparent = true;
+      m.material.opacity = .4; m.children.length = 0; m.castShadow = false; m.frustumCulled = false; const gp = new THREE.Group(); gp.add(m);
+      this.scene.add(gp); a.img.push(gp);
+    }
+    while (a.img.length > n) this.scene.remove(a.img.pop());
+    a.img.forEach((m, i) => { const q = this.time * .9 + i / n * 6.283; m.position.set(Math.cos(q) * .75, 0, Math.sin(q) * .75); });
+  },
   // ---- AI ----
   aiFoe(a, dt) {
-    a.think -= dt; if (a.immobile) { a.rush = null; return; } if (a.act) return; const g = this, W = g.world, M = a.M; if (a.rush) return g.rushTick(a, dt); if (a.fear > 0) { a.fear -= g.slowly(dt); if (a.fear <= 0) g.settleDown(a); if (!a.path?.length) { const h = g.hero, an = Math.atan2(a.z - h.z, a.x - h.x) + rnd.f(-.7, .7); for (const r of [8, 5, 3]) if (g.goto(a, { x: a.x + Math.cos(an) * r, z: a.z + Math.sin(an) * r })) break; } return; }
-    if (!a.alert) { if (a.think > 0) return; a.think = rnd.f(.25, .45); if (a.hold || a.buffs.sleep) return; for (const p of g.party) { const ms = p.st?.skills?.ms || 0; if (!p.up || (p.unseen && (dist(a, p) > 1.1 || rnd.chance(ms / 100)))) continue; const D = dist(a, p); if (D < M.sight * (p.buffs.stealth ? .5 : 1) * (1 - ms / (p.buffs.quiet ? 125 : 250)) && W.los(a, p)) { g.alertPack(a); p.unbuff('quiet'); a.target = p; return; } } if (a.idle || (rnd.chance(.05) && M.ai !== 'caster' && !a.boss)) { if (!a.path?.length && rnd.chance(.4)) { a.mag = .45; g.goto(a, { x: a.home.x + rnd.f(-2.5, 2.5), z: a.home.z + rnd.f(-2.5, 2.5) }); } } return; }
-    a.mag = 1; if (a.think <= 0 || !a.target || !a.target.up || a.target.unseen) { a.think = rnd.f(.35, .6); let b = null, bs = 1e9; for (const p of a.boss || M.web || M.spells || M.breath ? g.party : [...g.party, ...g.thralls]) { if (!p.up || (p.unseen && dist(a, p) > 1.6)) continue; const D = dist(a, p) + (p === a.target ? -1.6 : 0) + (p.buffs.held ? 1 : 0) + (W.los(a, p) ? 0 : 4) + (p.ch ? g.taste(a, p) : 0); if (D < bs) { bs = D; b = p; } } a.target = b; a.repath = 0; if (!b) { a.path = null; return; } }
-    const t = a.target; if (!t) return; const D = dist(a, t), los = W.los(a, t); if (a.boss || M.breath || M.web || M.spells) if (g.special(a, t, D, los, dt)) return; if (!a.boss && g.tactic(a, t, D, los, dt)) return;
+    a.think -= dt; if (a.immobile) { a.rush = null; return; } if (a.act) return; const g = this, W = g.world, M = a.M; if (a.rush) return g.rushTick(a, dt);
+    if (a.fear > 0) {
+      a.fear -= g.slowly(dt); if (a.fear <= 0) g.settleDown(a);
+      if (!a.path?.length) {
+        const h = g.hero, an = Math.atan2(a.z - h.z, a.x - h.x) + rnd.f(-.7, .7);
+        for (const r of [8, 5, 3]) if (g.goto(a, { x: a.x + Math.cos(an) * r, z: a.z + Math.sin(an) * r })) break;
+      }
+      return;
+    }
+    if (!a.alert) {
+      if (a.think > 0) return; a.think = rnd.f(.25, .45); if (a.hold || a.buffs.sleep) return;
+      for (const p of g.party) {
+        const ms = p.st?.skills?.ms || 0; if (!p.up || (p.unseen && (dist(a, p) > 1.1 || rnd.chance(ms / 100)))) continue; const D = dist(a, p);
+        if (D < M.sight * (p.buffs.stealth ? .5 : 1) * (1 - ms / (p.buffs.quiet ? 125 : 250))
+            && W.los(a, p)) { g.alertPack(a); p.unbuff('quiet'); a.target = p; return; }
+      }
+      if (a.idle || (rnd.chance(.05) && M.ai !== 'caster' && !a.boss)) {
+        if (!a.path?.length && rnd.chance(.4)) { a.mag = .45; g.goto(a, { x: a.home.x + rnd.f(-2.5, 2.5), z: a.home.z + rnd.f(-2.5, 2.5) }); }
+      }
+      return;
+    }
+    a.mag = 1;
+    if (a.think <= 0 || !a.target || !a.target.up || a.target.unseen) {
+      a.think = rnd.f(.35, .6); let b = null, bs = 1e9;
+      for (const p of a.boss || M.web || M.spells || M.breath ? g.party : [...g.party, ...g.thralls]) {
+        if (!p.up || (p.unseen && dist(a, p) > 1.6)) continue;
+        const D = dist(a, p) + (p === a.target ? -1.6 : 0) + (p.buffs.held ? 1 : 0) + (W.los(a, p) ? 0 : 4) + (p.ch ? g.taste(a, p) : 0);
+        if (D < bs) { bs = D; b = p; }
+      }
+      a.target = b; a.repath = 0; if (!b) { a.path = null; return; }
+    }
+    const t = a.target; if (!t) return; const D = dist(a, t), los = W.los(a, t);
+    if (a.boss || M.breath || M.web || M.spells) if (g.special(a, t, D, los, dt)) return; if (!a.boss && g.tactic(a, t, D, los, dt)) return;
     a.repath = (a.repath || 0) - dt; const rng = M.ai === 'archer' ? M.range : M.ai === 'caster' ? M.range : 0;
-    if (rng) { if (los && D <= rng) { if (M.ai === 'archer') { if (D < 2.8 && a.repath <= 0 && rnd.chance(.6)) { a.repath = 1.4; if (g.giveGround(a, t)) return; } if (a.path?.length && a.repath > .4) return; a.path = null; a.rotT = Math.atan2(t.x - a.x, t.z - a.z); g.tryAttack(a, t); return; } if (D < 3.4 && !a.boss && a.repath <= 0 && rnd.chance(.6)) { a.repath = 1.8; if (g.giveGround(a, t)) return; } if (a.path?.length && a.repath > .4) return; if (D > g.reach(a, t)) { a.path = null; a.rotT = Math.atan2(t.x - a.x, t.z - a.z); return; } } }
+    if (rng) {
+      if (los && D <= rng) {
+        if (M.ai === 'archer') {
+          if (D < 2.8 && a.repath <= 0 && rnd.chance(.6)) { a.repath = 1.4; if (g.giveGround(a, t)) return; } if (a.path?.length && a.repath > .4) return;
+          a.path = null; a.rotT = Math.atan2(t.x - a.x, t.z - a.z); g.tryAttack(a, t); return;
+        }
+        if (D < 3.4 && !a.boss && a.repath <= 0 && rnd.chance(.6)) { a.repath = 1.8; if (g.giveGround(a, t)) return; }
+        if (a.path?.length && a.repath > .4) return; if (D > g.reach(a, t)) { a.path = null; a.rotT = Math.atan2(t.x - a.x, t.z - a.z); return; }
+      }
+    }
     if (D <= g.reach(a, t) && los) { a.path = null; a.rotT = Math.atan2(t.x - a.x, t.z - a.z); g.tryAttack(a, t); return; }
     if (a.repath <= 0) { a.repath = D > 9 ? .9 : .38 + Math.random() * .15; if (los && W.direct(a.x, a.z, t.x, t.z)) { const q = g.flank(a, t, D); a.path = [{ x: q.x, z: q.z }]; } else g.goto(a, t); }
   },
   /** Archers and casters back away from a blade, but only twice, and never out of sight. After that they stand and fight. */
-  giveGround(a, t) { if ((a.backed || 0) >= 2) return false; for (const s of [0, .5, -.5, 1, -1]) { const an = Math.atan2(a.z - t.z, a.x - t.x) + s + rnd.f(-.2, .2), p = { x: a.x + Math.cos(an) * 4, z: a.z + Math.sin(an) * 4 }; if (this.world.walkable(p.x, p.z, .3) && this.world.los(p, t) && this.world.los(p, a) && this.goto(a, p)) { a.backed = (a.backed || 0) + 1; return true; } } return false; },
+  giveGround(a, t) {
+    if ((a.backed || 0) >= 2) return false;
+    for (const s of [0, .5, -.5, 1, -1]) {
+      const an = Math.atan2(a.z - t.z, a.x - t.x) + s + rnd.f(-.2, .2), p = { x: a.x + Math.cos(an) * 4, z: a.z + Math.sin(an) * 4 };
+      if (this.world.walkable(p.x, p.z, .3) && this.world.los(p, t) && this.world.los(p, a) && this.goto(a, p)) { a.backed = (a.backed || 0) + 1; return true; }
+    }
+    return false;
+  },
   special(a, t, D, los, dt) {
     const g = this, M = a.M; a.spec -= g.slowly(dt);
-    if (a.boss) { const f = a.hp / a.maxhp; const at = g.stages(a); if (M.summon && f < at[a.phase]) { a.phase++; if (!(a.mk === 'founder' && g.flag('founderShaken') && a.phase === 2)) { g.begin(a, 'raise', 1.2, .5, () => { S.toll(.6); for (let i = 0; i < 2 + (a.mk === 'corvane' && g.party.length > 2 ? 1 : 0); i++) { const q = rnd.f(0, 6.28), p = g.freeNear(a.x + Math.cos(q) * 2.6, a.z + Math.sin(q) * 2.6); if (p) { const m = g.spawnFoe({ m: M.summon, ...p, alert: true, grit: a.mk === 'corvane' ? 1.7 : 1 }); m.op = 0; m.called = 1; g.fx.aura(p.x, p.z, '#9fd0ff', 40, .6); g.fx.dust(p.x, .2, p.z, 10); } } g.log(`${The(a)} calls out, and something answers`, 'warn'); }); g.ui.turn?.(...{ prior: ['The Prior calls the dead', 'Two ghouls will answer him. Their claws can paralyse, so do not let them surround anybody.'], corvane: ['The Abbot calls the dead', 'He takes only half damage while any of the wights he has called is still standing. Destroy them first.'], founder: ['The Bellfounder calls his smiths', 'Two revenants will answer him. Deal with them first, and stay out of the marked circles.'] }[a.mk], 9); return true; } } }
+    if (a.boss) {
+      const f = a.hp / a.maxhp; const at = g.stages(a);
+      if (M.summon && f < at[a.phase]) {
+        a.phase++;
+        if (!(a.mk === 'founder' && g.flag('founderShaken') && a.phase === 2)) {
+          g.begin(a, 'raise', 1.2, .5, () => {
+            S.toll(.6);
+            for (let i = 0; i < 2 + (a.mk === 'corvane' && g.party.length > 2 ? 1 : 0); i++) {
+              const q = rnd.f(0, 6.28), p = g.freeNear(a.x + Math.cos(q) * 2.6, a.z + Math.sin(q) * 2.6);
+              if (p) {
+                const m = g.spawnFoe({ m: M.summon, ...p, alert: true, grit: a.mk === 'corvane' ? 1.7 : 1 }); m.op = 0; m.called = 1;
+                g.fx.aura(p.x, p.z, '#9fd0ff', 40, .6); g.fx.dust(p.x, .2, p.z, 10);
+              }
+            }
+            g.log(`${The(a)} calls out, and something answers`, 'warn');
+          });
+          g.ui.turn?.(...{
+            prior: ['The Prior calls the dead', 'Two ghouls will answer him. Their claws can paralyse, so do not let them surround anybody.'],
+              corvane: ['The Abbot calls the dead', 'He takes only half damage while any of the wights he has called is still standing. Destroy them first.'],
+              founder: ['The Bellfounder calls his smiths', 'Two revenants will answer him. Deal with them first, and stay out of the marked circles.']
+          }[a.mk], 9);
+          return true;
+        }
+      }
+    }
     if (a.boss && g.bossTactic(a, t, D, los, dt)) return true;
-    if (M.toll && a.spec <= 0 && D < 9) { a.spec = f1(a) ? 6 : 8.5; const spots = g.party.filter(p => p.up).map(p => ({ x: p.x, z: p.z })); g.begin(a, 'raise', 1.7, .84, () => { S.toll(1); g.world.toll?.(.2); g.fx.shake = .6; for (const s of spots) { g.fx.ring(s.x, s.z, 2.6, '#ffb060', .5); g.fx.explode(s.x, s.z, 2.0, '#ffb060'); for (const p of g.party) if (p.up && Math.hypot(p.x - s.x, p.z - s.z) < 2.35) g.scald(p, roll('3d6+1'), SV.BREATH, 'the toll', { src: a }); } }); for (const s of spots) g.telegraph(s.x, s.z, 2.35, 1.42, { by: a }); g.heed('toll', 'The Bellfounder raises his hammer', 'He is about to strike the bell. Get everybody out of the marked circles.'); g.log('The Bellfounder raises his hammer to strike the bell. Move!', 'warn'); g.ui.turn?.('He is about to strike the bell', 'Get everybody out of the marked circles.', 2.6); return true; }
+    if (M.toll && a.spec <= 0 && D < 9) {
+      a.spec = f1(a) ? 6 : 8.5; const spots = g.party.filter(p => p.up).map(p => ({ x: p.x, z: p.z }));
+      g.begin(a, 'raise', 1.7, .84, () => {
+        S.toll(1); g.world.toll?.(.2); g.fx.shake = .6;
+        for (const s of spots) {
+          g.fx.ring(s.x, s.z, 2.6, '#ffb060', .5); g.fx.explode(s.x, s.z, 2.0, '#ffb060');
+          for (const p of g.party) if (p.up && Math.hypot(p.x - s.x, p.z - s.z) < 2.35) g.scald(p, roll('3d6+1'), SV.BREATH, 'the toll', { src: a });
+        }
+      });
+      for (const s of spots) g.telegraph(s.x, s.z, 2.35, 1.42, { by: a });
+      g.heed('toll', 'The Bellfounder raises his hammer', 'He is about to strike the bell. Get everybody out of the marked circles.');
+      g.log('The Bellfounder raises his hammer to strike the bell. Move!', 'warn');
+      g.ui.turn?.('He is about to strike the bell', 'Get everybody out of the marked circles.', 2.6); return true;
+    }
     if (!los) return false;
-    if (M.breath && a.spec <= 0 && D < 4.5 && D > 1) { a.spec = rnd.f(5, 9); g.discover(a, 'breath'); a.rotT = Math.atan2(t.x - a.x, t.z - a.z); g.begin(a, 'cast', .8, .45, () => { S.fire(); g.cone(a, a.rot, 4.8, '#ff7a22'); for (const p of g.party) if (p.up && g.inCone(a, p, a.rot, 5, .55)) g.scald(p, roll(M.breath), SV.BREATH, 'fire', { src: a, type: 'fire' }); g.kindled(g.oil(p => g.inCone(a, { ...p, r: .3 }, a.rot, 5, .55))); }); return true; }
-    if (M.web && a.spec <= 0 && D > 2.5 && D < 8) { a.spec = rnd.f(8, 13); g.discover(a, 'web'); a.rotT = Math.atan2(t.x - a.x, t.z - a.z); g.begin(a, 'cast', .7, .5, () => { g.fx.shoot({ k: 'stone', from: a.aim(), target: t, speed: 12, trail: '#c8ccd0', lit: 0, hit: () => { S.web(); if (!t.up || t.st.free || t.buffs.freeact) return; if (!g.svt(t, SV.PETRI, 1, 'the web')) { t.buff('web', 2.6); g.fx.webZone(t.x, t.z, .8, 2.6, g.openFrom(t.x, t.z)); } } }); }); return true; }
-    if (M.spells && a.spec <= 0 && D < M.range + 1) { a.spec = a.boss ? 1.4 : rnd.f(3.2, 4.4); g.discover(a, 'spells'); const sp = rnd.pick(M.spells); a.rotT = Math.atan2(t.x - a.x, t.z - a.z); if (sp === 'causewounds' && D > 2.2) { return false; } const spot = sp === 'fireball' && g.turns ? { x: t.x, z: t.z } : null; if (spot) { g.telegraph(spot.x, spot.z, 2.6, 1.6, { by: a }); g.log(`${The(a)} begins to call up a ball of fire`, 'warn'); } S.cast(); g.fx.gather(a, sp === 'hold' ? '#ffd98a' : sp === 'causewounds' ? '#c02838' : '#ff6a2a', 1, a.boss ? 4 : 2, 2);
-      g.begin(a, 'cast', a.boss ? 1.05 : 1.35, a.boss ? .62 : .75, () => { if (!t.up && !spot) return; const h = a.rig.hand(true); if (sp.startsWith('mm')) { for (let i = 0; i < (sp === 'mm5' ? 5 : 2); i++) g.fx.shoot({ k: 'orb', from: h.clone(), target: t, speed: 9 + i, wob: i * 2, trail: '#ff9a5a', li: 6, hit: () => { if (t.buffs.shield) { g.fx.text('shielded', t.x, 1.7, t.z, 'miss'); return; } g.damage(t, Math.ceil((d(4) + (a.boss ? 2 : 1)) * g.diff.dmg), { src: a }); } }); S.missile(); } else if (sp === 'hold') { S.cold(); for (const p of g.party) if (p.up && dist(p, t) < 2) { g.fx.aura(p.x, p.z, '#ffd98a'); if (!p.st.free && !p.buffs.freeact && !g.svt(p, SV.SPELL, 1, 'hold')) { p.buff('held', 3.2); g.fx.text('held', p.x, 1.9, p.z, 'warn'); } } } else if (sp === 'causewounds') { if (dist(a, t) < 2.8) { g.fx.strike(t.x, 1.1, t.z, '#ff3040', 1.5); g.damage(t, d(8) + 2, { src: a }); } } else if (sp === 'fireball') { const q = spot || t, to = V3(q.x, .5, q.z); if (!spot) g.telegraph(q.x, q.z, 2.6, 1.0); g.fx.shoot({ k: 'fire', from: h, to, speed: spot ? 15 : Math.max(4, dist(a, t) / 1.0), trail: '#ff8a30', hit: () => { S.boom(); g.fx.explode(to.x, to.z, 2.6); for (const p of g.party) if (p.up && Math.hypot(p.x - to.x, p.z - to.z) < 2.6) g.scald(p, roll(a.boss ? '6d6' : '5d6'), SV.SPELL, 'fireball', { src: a, type: 'fire' }); g.kindle(to.x, to.z, 2.6); } }); } }); a.act.brk = a.boss ? 14 : 1; return true; }
+    if (M.breath && a.spec <= 0 && D < 4.5 && D > 1) {
+      a.spec = rnd.f(5, 9); g.discover(a, 'breath'); a.rotT = Math.atan2(t.x - a.x, t.z - a.z);
+      g.begin(a, 'cast', .8, .45, () => {
+        S.fire(); g.cone(a, a.rot, 4.8, '#ff7a22');
+        for (const p of g.party) if (p.up && g.inCone(a, p, a.rot, 5, .55)) g.scald(p, roll(M.breath), SV.BREATH, 'fire', { src: a, type: 'fire' });
+        g.kindled(g.oil(p => g.inCone(a, { ...p, r: .3 }, a.rot, 5, .55)));
+      });
+      return true;
+    }
+    if (M.web && a.spec <= 0 && D > 2.5 && D < 8) {
+      a.spec = rnd.f(8, 13); g.discover(a, 'web'); a.rotT = Math.atan2(t.x - a.x, t.z - a.z);
+      g.begin(a, 'cast', .7, .5, () => {
+        g.fx.shoot({
+          k: 'stone', from: a.aim(), target: t, speed: 12, trail: '#c8ccd0', lit: 0,
+            hit: () => {
+              S.web(); if (!t.up || t.st.free || t.buffs.freeact) return;
+              if (!g.svt(t, SV.PETRI, 1, 'the web')) { t.buff('web', 2.6); g.fx.webZone(t.x, t.z, .8, 2.6, g.openFrom(t.x, t.z)); }
+            }
+        });
+      });
+      return true;
+    }
+    if (M.spells && a.spec <= 0 && D < M.range + 1) {
+      a.spec = a.boss ? 1.4 : rnd.f(3.2, 4.4); g.discover(a, 'spells'); const sp = rnd.pick(M.spells); a.rotT = Math.atan2(t.x - a.x, t.z - a.z);
+      if (sp === 'causewounds' && D > 2.2) { return false; } const spot = sp === 'fireball' && g.turns ? { x: t.x, z: t.z } : null;
+      if (spot) { g.telegraph(spot.x, spot.z, 2.6, 1.6, { by: a }); g.log(`${The(a)} begins to call up a ball of fire`, 'warn'); } S.cast();
+      g.fx.gather(a, sp === 'hold' ? '#ffd98a' : sp === 'causewounds' ? '#c02838' : '#ff6a2a', 1, a.boss ? 4 : 2, 2);
+        g.begin(a, 'cast', a.boss ? 1.05 : 1.35, a.boss ? .62 : .75, () => {
+          if (!t.up && !spot) return; const h = a.rig.hand(true);
+          if (sp.startsWith('mm')) { for (let i = 0; i < (sp === 'mm5' ? 5 : 2); i++) g.fx.shoot({ k: 'orb', from: h.clone(), target: t, speed: 9 + i, wob: i * 2, trail: '#ff9a5a', li: 6, hit: () => { if (t.buffs.shield) { g.fx.text('shielded', t.x, 1.7, t.z, 'miss'); return; } g.damage(t, Math.ceil((d(4) + (a.boss ? 2 : 1)) * g.diff.dmg), { src: a }); } });
+              S.missile();
+              } else if (sp === 'hold') { S.cold(); for (const p of g.party) if (p.up && dist(p, t) < 2) { g.fx.aura(p.x, p.z, '#ffd98a'); if (!p.st.free && !p.buffs.freeact && !g.svt(p, SV.SPELL, 1, 'hold')) { p.buff('held', 3.2); g.fx.text('held', p.x, 1.9, p.z, 'warn'); } } } else if (sp === 'causewounds') { if (dist(a, t) < 2.8) { g.fx.strike(t.x, 1.1, t.z, '#ff3040', 1.5); g.damage(t, d(8) + 2, { src: a }); } } else if (sp === 'fireball') {
+            const q = spot || t, to = V3(q.x, .5, q.z); if (!spot) g.telegraph(q.x, q.z, 2.6, 1.0);
+            g.fx.shoot({
+              k: 'fire', from: h, to, speed: spot ? 15 : Math.max(4, dist(a, t) / 1.0), trail: '#ff8a30',
+                hit: () => {
+                  S.boom(); g.fx.explode(to.x, to.z, 2.6);
+                  for (const p of g.party) if (p.up && Math.hypot(p.x - to.x, p.z - to.z) < 2.6) g.scald(p, roll(a.boss ? '6d6' : '5d6'), SV.SPELL, 'fireball',
+                      { src: a, type: 'fire' });
+                  g.kindle(to.x, to.z, 2.6);
+                }
+            });
+          }
+        });
+        a.act.brk = a.boss ? 14 : 1; return true;
+      }
     return false; function f1(q) { return q.hp < q.maxhp * .4; }
   },
-  inCone(a, t, rot, len, half) { const dx = t.x - a.x, dz = t.z - a.z, L = Math.hypot(dx, dz); if (L > len + t.r) return false; let q = Math.atan2(dx, dz) - rot; while (q > Math.PI) q -= 6.2832; while (q < -Math.PI) q += 6.2832; return Math.abs(q) < half + t.r / Math.max(.5, L) && this.world.los(a, t); },
-  cone(a, rot, len, c, cold) { const h = a.aim(); this.fx.fan(a.x, a.z, rot, len * 1.12, .55, c, cold ? 1 : 0, cold ? .95 : .8); this.fx.flare(a.x + Math.sin(rot) * .6, 1.2, a.z + Math.cos(rot) * .6, .9, c, .3); for (let i = 1; i < len; i += 1.3) this.fx.embers(a.x + Math.sin(rot) * i, a.z + Math.cos(rot) * i, .35 + i * .34, cold ? '#5ab0ff' : '#ff5a14', cold ? 2.6 : 2); for (let i = 0; i < 40; i++) { const q = rot + rnd.f(-.45, .45), v = rnd.f(.4, 1) * len * 2.6; this.fx.A.add({ x: h.x, y: h.y, z: h.z, vx: Math.sin(q) * v, vy: rnd.f(-.6, .7), vz: Math.cos(q) * v, c0: new THREE.Color(c).multiplyScalar(.5), c1: new THREE.Color(cold ? '#4a90d8' : '#b02004'), s0: .15, s1: cold ? .35 : .55, life: rnd.f(.35, .55), drag: 2.4 }); } this.fx.light(a.x + Math.sin(rot) * 2, 1.2, a.z + Math.cos(rot) * 2, c, 13, 9, .6); },
+  inCone(a, t, rot, len, half) {
+    const dx = t.x - a.x, dz = t.z - a.z, L = Math.hypot(dx, dz); if (L > len + t.r) return false; let q = Math.atan2(dx, dz) - rot;
+    while (q > Math.PI) q -= 6.2832; while (q < -Math.PI) q += 6.2832; return Math.abs(q) < half + t.r / Math.max(.5, L) && this.world.los(a, t);
+  },
+  cone(a, rot, len, c, cold) {
+    const h = a.aim(); this.fx.fan(a.x, a.z, rot, len * 1.12, .55, c, cold ? 1 : 0, cold ? .95 : .8);
+    this.fx.flare(a.x + Math.sin(rot) * .6, 1.2, a.z + Math.cos(rot) * .6, .9, c, .3);
+    for (let i = 1; i < len; i += 1.3) this.fx.embers(a.x + Math.sin(rot) * i, a.z + Math.cos(rot) * i, .35 + i * .34, cold ? '#5ab0ff' : '#ff5a14', cold ? 2.6
+        : 2);
+    for (let i = 0; i < 40; i++) {
+      const q = rot + rnd.f(-.45, .45), v = rnd.f(.4, 1) * len * 2.6;
+      this.fx.A.add({
+        x: h.x, y: h.y, z: h.z, vx: Math.sin(q) * v, vy: rnd.f(-.6, .7), vz: Math.cos(q) * v, c0: new THREE.Color(c).multiplyScalar(.5),
+          c1: new THREE.Color(cold ? '#4a90d8' : '#b02004'), s0: .15, s1: cold ? .35 : .55, life: rnd.f(.35, .55), drag: 2.4
+      });
+    }
+    this.fx.light(a.x + Math.sin(rot) * 2, 1.2, a.z + Math.cos(rot) * 2, c, 13, 9, .6);
+  },
   // ---- charmed creatures ----
   /** Whether Charm Person can work on something: people, and humanlike creatures that think for themselves. */
   charmable(f) { return !!f?.M && !f.boss && !f.champ && !f.M.rank && !!(f.M.human || f.M.person); },
   /** Takes a creature out of the enemy's ranks. It is kept in a list of its own, so that nothing the party does can harm it. */
-  befriend(f, by) { this.foes = this.foes.filter(q => q !== f); if (this.fight) this.fight.foes = this.fight.foes.filter(q => q !== f); this.thralls.push(f); f.side = 'ally'; f.by = by; f.paid = 1; f.target = f.path = f.act = f.rush = null; f.fear = 0; f.hold = f.pack = undefined; f.alert = true; f.buffs = {}; f.buff('charm', 1e9); this.callOff(f); for (const p of this.party) { if (p.target === f) p.target = null; if (p.hunt?.t === f) p.hunt = null; if (p.order?.t === f || p.order?.at?.target === f) this.cancelOrder(p); p.queue = (p.queue || []).filter(o => o.t !== f && o.at?.target !== f); } if (this.hover === f) this.hover = null; this.ui.dirty = true; },
+  befriend(f, by) {
+    this.foes = this.foes.filter(q => q !== f); if (this.fight) this.fight.foes = this.fight.foes.filter(q => q !== f); this.thralls.push(f); f.side = 'ally';
+    f.by = by; f.paid = 1; f.target = f.path = f.act = f.rush = null; f.fear = 0; f.hold = f.pack = undefined; f.alert = true; f.buffs = {};
+    f.buff('charm', 1e9); this.callOff(f);
+    for (const p of this.party) {
+      if (p.target === f) p.target = null; if (p.hunt?.t === f) p.hunt = null; if (p.order?.t === f || p.order?.at?.target === f) this.cancelOrder(p);
+      p.queue = (p.queue || []).filter(o => o.t !== f && o.at?.target !== f);
+    }
+    if (this.hover === f) this.hover = null; this.ui.dirty = true;
+  },
   /** Ends the charm. The creature goes back to being an enemy, and remembers who did this to it. */
-  release(f, who) { this.thralls = this.thralls.filter(q => q !== f); f.side = 'foe'; f.unbuff('charm'); f.path = null; f.target = who; for (const q of this.foes) if (q.target === f) { q.target = null; q.think = 0; } this.foes.push(f); },
+  release(f, who) {
+    this.thralls = this.thralls.filter(q => q !== f); f.side = 'foe'; f.unbuff('charm'); f.path = null; f.target = who;
+    for (const q of this.foes) if (q.target === f) { q.target = null; q.think = 0; } this.foes.push(f);
+  },
   aiThrall(a, dt) {
-    a.think -= dt; if (a.immobile || a.act) return; const g = this, W = g.world, M = a.M, h = g.party.find(p => (p.cid || 'hero') === a.by && p.up) || g.lead; a.repath = (a.repath || 0) - dt; a.mag = 1;
-    if (a.think <= 0 || !a.target || a.target.dead) { a.think = .5; a.target = g.foes.filter(f => !f.dead && f.alert && !(f.fear > 0) && W.sees(f.x, f.z) && dist(f, h) < 12).sort((p, q) => dist(p, a) - dist(q, a))[0] || null; }
-    const t = a.target; if (t) { const D = dist(a, t), los = W.los(a, t); if (los && D < (M.ai === 'archer' ? M.range : g.reach(a, t))) { a.path = null; a.rotT = Math.atan2(t.x - a.x, t.z - a.z); g.tryAttack(a, t); return; } if (a.repath <= 0) { a.repath = .4; if (los && W.direct(a.x, a.z, t.x, t.z)) a.path = [{ x: t.x, z: t.z }]; else g.goto(a, t); } return; }
+    a.think -= dt; if (a.immobile || a.act) return; const g = this, W = g.world, M = a.M, h = g.party.find(p => (p.cid || 'hero') === a.by && p.up) || g.lead;
+    a.repath = (a.repath || 0) - dt; a.mag = 1;
+    if (a.think <= 0 || !a.target || a.target.dead) {
+      a.think = .5;
+      a.target = g.foes.filter(f => !f.dead && f.alert && !(f.fear > 0) && W.sees(f.x, f.z) && dist(f, h) < 12).sort((p, q) => dist(p, a) - dist(q, a))[0]
+          || null;
+    }
+    const t = a.target;
+    if (t) {
+      const D = dist(a, t), los = W.los(a, t);
+      if (los && D < (M.ai === 'archer' ? M.range : g.reach(a, t))) { a.path = null; a.rotT = Math.atan2(t.x - a.x, t.z - a.z); g.tryAttack(a, t); return; }
+      if (a.repath <= 0) { a.repath = .4; if (los && W.direct(a.x, a.z, t.x, t.z)) a.path = [{ x: t.x, z: t.z }]; else g.goto(a, t); } return;
+    }
     const D = dist(a, h); if (g.hold || D < 2.6) { a.path = null; return; } if (D > 3.6 && a.repath <= 0) { a.repath = .45; a.mag = D > 7 ? 1.3 : 1; g.goto(a, h); }
   },
   // ---- chill touch ----
   chillReach(a, b) {
-    const g = this, T = g.foes.filter(f => !f.dead && f.alert && !(f.fear > 0) && dist(a, f) < a.r + f.r + 1.1 && g.world.los(a, f)).sort((p, q) => dist(p, a) - dist(q, a))[0]; if (!T) return; b.acc = 0; const r = attackRoll(a.st.thac0, a.st.hit, T.ac()), q = `|rolled ${r.n}, needed ${clamp(r.need, 2, 20)}`, F = g.fx; a.unbuff('invis'); a.unbuff('stealth');
-    if (!a.act) { a.rotT = Math.atan2(T.x - a.x, T.z - a.z); g.begin(a, 'cast', .5, .5, null); } g.provoke(T, a); if (!r.hit) { g.log(`${a.name}'s cold hand misses ${the(T)}${q}`, 'dim'); F.text('miss', T.x, T.rig.height, T.z, 'miss'); return; }
-    S.cold(); F.strike(T.x, 1.1, T.z, '#8fe0ff', 1.2); F.wave(T.x, T.z, 1.2, '#8fe0ff', .9, .5); g.log(`${a.name}'s cold hand touches ${the(T)}${q}`, 'good'); if (T.boss && T.M.rank) { F.text('defies you', T.x, T.rig.height, T.z, 'miss'); return; } if (g.svt(T, SV.SPELL, has(a.ch, 'focus') ? -2 : 0, 'Chill Touch')) return;
-    if (T.M.rank) { T.fear = ROUND * (d(4) + b.lv); T.path = T.act = T.rush = null; g.callOff(T); F.text('flees', T.x, T.rig.height + .2, T.z, 'heal'); return; } T.buff('chilled', 999, { n: (T.buffs.chilled?.n || 0) + 1 }); g.damage(T, d(4), { src: a, magic: 1 });
+    const g = this,
+        T = g.foes.filter(f => !f.dead && f.alert && !(f.fear > 0) && dist(a, f) < a.r + f.r + 1.1 && g.world.los(a, f)).sort((p, q) => dist(p, a) - dist(q, a))[0];
+    if (!T) return; b.acc = 0; const r = attackRoll(a.st.thac0, a.st.hit, T.ac()), q = `|rolled ${r.n}, needed ${clamp(r.need, 2, 20)}`, F = g.fx;
+    a.unbuff('invis'); a.unbuff('stealth');
+    if (!a.act) { a.rotT = Math.atan2(T.x - a.x, T.z - a.z); g.begin(a, 'cast', .5, .5, null); } g.provoke(T, a);
+    if (!r.hit) { g.log(`${a.name}'s cold hand misses ${the(T)}${q}`, 'dim'); F.text('miss', T.x, T.rig.height, T.z, 'miss'); return; }
+    S.cold(); F.strike(T.x, 1.1, T.z, '#8fe0ff', 1.2); F.wave(T.x, T.z, 1.2, '#8fe0ff', .9, .5); g.log(`${a.name}'s cold hand touches ${the(T)}${q}`, 'good');
+    if (T.boss && T.M.rank) { F.text('defies you', T.x, T.rig.height, T.z, 'miss'); return; }
+    if (g.svt(T, SV.SPELL, has(a.ch, 'focus') ? -2 : 0, 'Chill Touch')) return;
+    if (T.M.rank) {
+      T.fear = ROUND * (d(4) + b.lv); T.path = T.act = T.rush = null; g.callOff(T); F.text('flees', T.x, T.rig.height + .2, T.z, 'heal'); return;
+    }
+    T.buff('chilled', 999, { n: (T.buffs.chilled?.n || 0) + 1 }); g.damage(T, d(4), { src: a, magic: 1 });
   },
   // ---- companions ----
   aiAlly(a, dt) {
     a.think -= dt; if (a.immobile) return; const g = this, h = g.lead, W = g.world, D = dist(a, h), hold = g.hold || a.holdT > 0;
-    if (a.act) return; const post = () => { const i = g.party.filter(p => p !== h).indexOf(a), s = i === 0 ? 1 : -1; let P; for (const k of [.75, 1.6, .1]) { const q = h.rot + Math.PI + k * s; P = { x: h.x + Math.sin(q) * 1.7, z: h.z + Math.cos(q) * 1.7 }; if (!g.world.onTrap(P.x, P.z, P.x, P.z)) break; } return P; };
+    if (a.act) return;
+    const post = () => {
+      const i = g.party.filter(p => p !== h).indexOf(a), s = i === 0 ? 1 : -1; let P;
+      for (const k of [.75, 1.6, .1]) {
+        const q = h.rot + Math.PI + k * s; P = { x: h.x + Math.sin(q) * 1.7, z: h.z + Math.cos(q) * 1.7 }; if (!g.world.onTrap(P.x, P.z, P.x, P.z)) break;
+      }
+      return P;
+    };
     if (D > 22 && !hold) { const p = g.freeNear(h.x, h.z); if (p) { a.x = p.x; a.z = p.z; a.path = null; } return; }
     let foes = g.foes.filter(f => !f.dead && f.alert && W.sees(f.x, f.z) && (g.turns || dist(f, h) < 13));
-    const rl = k => g.ruleOf(a, k), at = rl('where'), sip = +rl('drink'); if (sip && a.hp < a.maxhp * sip / 100 && foes.length && !(g.time < a.sipT) && g.pack.some(i => i.base === 'potion' && ['heal', 'xheal'].includes(i.sub)) && !g.turns) { a.sipT = g.time + ROUND * 2; g.quaff(a); }
+    const rl = k => g.ruleOf(a, k), at = rl('where'), sip = +rl('drink');
+    if (sip && a.hp < a.maxhp * sip / 100 && foes.length && !(g.time < a.sipT) && g.pack.some(i => i.base === 'potion' && ['heal', 'xheal'].includes(i.sub))
+        && !g.turns) { a.sipT = g.time + ROUND * 2; g.quaff(a); }
     if (at === 'near' && !g.turns) foes = foes.filter(f => dist(f, h) < 5 || dist(f, a) < g.reach(a, f)); if (at === 'back' && foes.length && !hold && g.keepBack(a, foes)) return;
-    if (foes.length && (D < 11 || hold)) { if (a.think <= 0) { a.think = .4; if (g.useOil(a, foes) || g.allyMagic(a, foes) || g.allySkill(a, foes)) return; if (!a.target || a.target.dead || !foes.includes(a.target) || rnd.chance(.1)) { a.target = foes.map(f => [f, dist(a, f) + (f.target === a ? -2 : 0) + (f === h.target ? -1.5 : 0) + (f.M.magicOnly && !g.canHurt(a, f) ? 30 : 0) + (f.fear > 0 ? 8 : 0) + ({ weak: f.hp * .3, strong: -Math.min(20, f.M.xp / 50), mine: f === (h.order?.t || h.target) ? -14 : 0 }[rl('who')] || 0)]).sort((p, q) => p[1] - q[1])[0][0]; } if (a.ch.cls === 'thief' && !a.buffs.stealth && !foes.some(f => f.target === a) && rnd.chance(.25) && D < 8) { g.skill(a, 'stealth'); } } const t = a.target; if (t && !t.dead) { a.hunt = { t, until: g.time + 7 }; const T = dist(a, t), w = a.st.w, los = W.los(a, t); if (w.range ? T < w.range && los : T < g.reach(a, t) && los) { if (w.range && T < 1.6 && a.cid && a !== h && at !== 'back' && a.ch.alt?.main) g.swap(a); a.path = null; a.rotT = Math.atan2(t.x - a.x, t.z - a.z); g.tryAttack(a, t); return; } if (hold && !w.range && T > 3) return; if ((hold && w.range) || (at === 'back' && !w.range && !g.turns)) return; a.repath = (a.repath || 0) - dt; if (a.repath <= 0) { a.repath = .4; if (los && W.direct(a.x, a.z, t.x, t.z)) a.path = [{ x: t.x, z: t.z }]; else g.goto(a, t); } return; } }
+    if (foes.length && (D < 11 || hold)) {
+      if (a.think <= 0) {
+        a.think = .4; if (g.useOil(a, foes) || g.allyMagic(a, foes) || g.allySkill(a, foes)) return;
+        if (!a.target || a.target.dead || !foes.includes(a.target) || rnd.chance(.1)) {
+          a.target = foes.map(f => [f,
+              dist(a, f) + (f.target === a ? -2 : 0) + (f === h.target ? -1.5 : 0) + (f.M.magicOnly && !g.canHurt(a, f) ? 30 : 0) + (f.fear > 0 ? 8 : 0) + ({
+            weak: f.hp * .3, strong: -Math.min(20, f.M.xp / 50), mine: f === (h.order?.t || h.target) ? -14 : 0
+          }[rl('who')] || 0)]).sort((p, q) => p[1] - q[1])[0][0];
+        }
+        if (a.ch.cls === 'thief' && !a.buffs.stealth && !foes.some(f => f.target === a) && rnd.chance(.25) && D < 8) { g.skill(a, 'stealth'); }
+      }
+      const t = a.target;
+      if (t && !t.dead) {
+        a.hunt = { t, until: g.time + 7 }; const T = dist(a, t), w = a.st.w, los = W.los(a, t);
+        if (w.range ? T < w.range && los : T < g.reach(a, t) && los) {
+          if (w.range && T < 1.6 && a.cid && a !== h && at !== 'back' && a.ch.alt?.main) g.swap(a); a.path = null; a.rotT = Math.atan2(t.x - a.x, t.z - a.z);
+          g.tryAttack(a, t); return;
+        }
+        if (hold && !w.range && T > 3) return; if ((hold && w.range) || (at === 'back' && !w.range && !g.turns)) return; a.repath = (a.repath || 0) - dt;
+        if (a.repath <= 0) { a.repath = .4; if (los && W.direct(a.x, a.z, t.x, t.z)) a.path = [{ x: t.x, z: t.z }]; else g.goto(a, t); } return;
+      }
+    }
     // Somebody who runs round a corner, or shoots from beyond the light, is still worth chasing for a while.
-    const q = a.hunt; if (q && !hold && !q.t.dead && g.time < q.until && dist(q.t, h) < 18 && D < 16) { a.target = q.t; const T = dist(a, q.t); if (W.los(a, q.t) && T < g.reach(a, q.t)) { a.path = null; g.tryAttack(a, q.t); return; } a.repath = (a.repath || 0) - dt; if (a.repath <= 0) { a.repath = .4; g.goto(a, q.t); } if (a.path?.length) return; } a.hunt = null;
-    a.target = null; if (hold || a === h) { a.path = null; return; } if (a.think <= 0 && !g.inFight) { const dn = g.party.find(p => p.up && p.hp < p.maxhp * .55); if (dn && a.ch.cls === 'cleric' && (a.ch.ready?.cureLight || 0) > 0) { a.think = 1.5; g.castFor(a, 'cureLight', dn); return; } }
-    a.repath = (a.repath || 0) - dt; if (D > 3.2 || (a.path?.length && D > 1.9)) { if (a.repath <= 0) { a.repath = .32; g.goto(a, post()); a.mag = D > 6 ? 1.25 : 1; } } else if (a.repath <= 0) a.path = null;
+    const q = a.hunt;
+    if (q && !hold && !q.t.dead && g.time < q.until && dist(q.t, h) < 18 && D < 16) {
+      a.target = q.t; const T = dist(a, q.t); if (W.los(a, q.t) && T < g.reach(a, q.t)) { a.path = null; g.tryAttack(a, q.t); return; }
+      a.repath = (a.repath || 0) - dt; if (a.repath <= 0) { a.repath = .4; g.goto(a, q.t); } if (a.path?.length) return;
+    }
+    a.hunt = null;
+    a.target = null; if (hold || a === h) { a.path = null; return; }
+    if (a.think <= 0 && !g.inFight) {
+      const dn = g.party.find(p => p.up && p.hp < p.maxhp * .55);
+      if (dn && a.ch.cls === 'cleric' && (a.ch.ready?.cureLight || 0) > 0) { a.think = 1.5; g.castFor(a, 'cureLight', dn); return; }
+    }
+    a.repath = (a.repath || 0) - dt;
+    if (D > 3.2 || (a.path?.length && D > 1.9)) {
+      if (a.repath <= 0) { a.repath = .32; g.goto(a, post()); a.mag = D > 6 ? 1.25 : 1; }
+    } else if (a.repath <= 0) a.path = null;
   },
   /** Moves somebody who would rather not be hit away from the nearest enemy, and puts a missile weapon in their hands. True while walking away. */
   keepBack(a, foes) {
-    const g = this, W = g.world, A = a.ch.alt?.main, h = g.lead; if (!a.st.w.range && A && BASES[A.base].range && !(g.time < a.swapT)) { a.swapT = g.time + 5; g.swap(a); } if (a.backT > g.time) return !!a.path?.length; const f = foes.filter(f => !f.immobile && !(f.fear > 0)).sort((p, q) => dist(p, a) - dist(q, a))[0]; if (!f || dist(f, a) > 3 || a.act) return false; a.backT = g.time + ROUND * 1.3;
-    let b = null, bs = dist(f, a) + 1; for (let i = 0; i < 16; i++) { const q = i * .3927, x = a.x + Math.cos(q) * 4, z = a.z + Math.sin(q) * 4; if (!W.walkable(x, z, .3) || !W.direct(a.x, a.z, x, z) || Math.hypot(x - h.x, z - h.z) > 10) continue; const s = Math.min(...foes.map(f => Math.hypot(f.x - x, f.z - z))); if (s > bs) { bs = s; b = { x, z }; } } if (!b) return false; a.path = [b]; return true;
+    const g = this, W = g.world, A = a.ch.alt?.main, h = g.lead;
+    if (!a.st.w.range && A && BASES[A.base].range && !(g.time < a.swapT)) { a.swapT = g.time + 5; g.swap(a); } if (a.backT > g.time) return !!a.path?.length;
+    const f = foes.filter(f => !f.immobile && !(f.fear > 0)).sort((p, q) => dist(p, a) - dist(q, a))[0]; if (!f || dist(f, a) > 3 || a.act) return false;
+    a.backT = g.time + ROUND * 1.3;
+    let b = null, bs = dist(f, a) + 1;
+    for (let i = 0; i < 16; i++) {
+      const q = i * .3927, x = a.x + Math.cos(q) * 4, z = a.z + Math.sin(q) * 4;
+      if (!W.walkable(x, z, .3) || !W.direct(a.x, a.z, x, z) || Math.hypot(x - h.x, z - h.z) > 10) continue;
+      const s = Math.min(...foes.map(f => Math.hypot(f.x - x, f.z - z))); if (s > bs) { bs = s; b = { x, z }; }
+    }
+    if (!b) return false; a.path = [b]; return true;
   },
   canHurt(a, t, i = a.st.weaponItem) { return !t.M.magicOnly || !!(i && (i.plus > 0 || i.uniq || (i.props?.silver && t.M.silver) || ['fire', 'cold', 'vsUndead'].some(k => i.props?.[k]))); },
   allyMagic(a, foes) {
-    const g = this, mg = g.ruleOf(a, 'magic'), hard = foes.length > 3 || foes.some(f => f.boss || f.M.xp > 350), R = mg === 'cant' ? {} : mg === 'save' && !hard ? Object.fromEntries(Object.entries(a.ch.ready || {}).filter(([k]) => k.startsWith('cure'))) : a.ch.ready || {}, has = k => (R[k] || 0) > 0, W = g.world; if (!['cleric', 'mage', 'paladin'].includes(a.ch.cls)) return false; const near = foes.filter(f => dist(a, f) < 11 && W.los(a, f)); if (!near.length && a.ch.cls !== 'cleric') return false;
-    if (a.ch.cls !== 'mage') { const hurt = g.party.filter(p => !p.dead && (p.down || p.hp < p.maxhp * .42)).sort((p, q) => p.hp / p.maxhp - q.hp / q.maxhp)[0]; if (hurt) { for (const k of ['cureCritical', 'cureSerious', 'cureLight']) if (has(k)) return g.castFor(a, k, hurt); if (a.ch.cls === 'paladin' && !a.ch.abilUsed.layhands) return g.skill(a, 'layhands', hurt); } if (a.ch.cls === 'cleric' && !(a.turnCd > 0) && near.filter(f => f.M.rank && !f.fear && !f.boss && turnTarget(a.st.lv, f.M.rank)).length > 1) return g.skill(a, 'turn'); if (has('prayer') && foes.length > 3 && !a.buffs.prayer) return g.castFor(a, 'prayer'); if (has('bless') && foes.length > 2 && !a.buffs.bless) return g.castFor(a, 'bless'); const liv = near.filter(f => !f.M.rank && f.M.size !== 'L' && f.M.human | 0); if (has('holdPerson') && liv.length > 1) return g.castFor(a, 'holdPerson', liv[0]); if (has('flameStrike') && near.length > 2) return g.castFor(a, 'flameStrike', near[0]); if (has('spiritualHammer') && near.some(f => f.M.xp > 300 && !f.buffs.hammer)) return g.castFor(a, 'spiritualHammer', near.find(f => f.M.xp > 300 && !f.buffs.hammer)); return g.allyCantrip(a, near); }
-    const cl = (f, r) => near.filter(o => dist(o, f) < r).length, best = r => near.map(f => [f, cl(f, r), g.party.some(p => p.up && dist(p, f) < r + .6)]).sort((p, q) => q[1] - p[1]); const big = near.some(f => f.M.xp > 350); if (a.hp < a.maxhp * .6 && has('mirrorImage') && !a.buffs.mirror) return g.castFor(a, 'mirrorImage'); if (big && has('stoneskin') && !a.buffs.stone) return g.castFor(a, 'stoneskin'); for (const k of ['iceStorm', 'fireball']) if (has(k)) { const b = best(3.2).find(q => !q[2] && (q[1] > 2 || (q[1] > 0 && big))); if (b) return g.castFor(a, k, b[0]); } if (has('haste') && (big || foes.length > 4) && !a.buffs.haste) return g.castFor(a, 'haste'); if (has('web')) { const b = best(2.6).find(q => !q[2] && q[1] > 2); if (b) return g.castFor(a, 'web', b[0]); } if (has('sleep')) { const s = near.filter(f => f.sleepy && !f.buffs.sleep); if (s.length > 1) return g.castFor(a, 'sleep', s[0]); } if (!a.buffs.chill && has('chillTouch') && near.some(f => f.target === a && dist(f, a) < 2.2 && !f.boss)) return g.castFor(a, 'chillTouch'); if (has('charmPerson') && near.length > 1 && !g.thralls.some(t => t.by === (a.cid || 'hero'))) { const c = near.find(f => g.charmable(f) && !(f.harm && g.rt - f.harm.t < ROUND)); if (c) return g.castFor(a, 'charmPerson', c); } if (has('grease')) { const b = best(2).find(q => !q[2] && q[1] > 1); if (b && !g.zones.some(z => Math.hypot(z.x - b[0].x, z.z - b[0].z) < 3)) return g.castFor(a, 'grease', b[0]); } if (has('acidArrow') && big) return g.castFor(a, 'acidArrow', near.find(f => f.M.xp > 350)); if (has('magicMissile')) return g.castFor(a, 'magicMissile', near.sort((p, q) => p.hp - q.hp)[0]); if (has('chromaticOrb')) return g.castFor(a, 'chromaticOrb', near.sort((p, q) => q.hp - p.hp)[0]); return g.allyCantrip(a, near);
+    const g = this, mg = g.ruleOf(a, 'magic'), hard = foes.length > 3 || foes.some(f => f.boss || f.M.xp > 350), R = mg === 'cant' ? {} : mg === 'save' && !hard
+        ? Object.fromEntries(Object.entries(a.ch.ready || {}).filter(([k]) => k.startsWith('cure'))) : a.ch.ready || {}, has = k => (R[k] || 0) > 0,
+        W = g.world;
+    if (!['cleric', 'mage', 'paladin'].includes(a.ch.cls)) return false; const near = foes.filter(f => dist(a, f) < 11 && W.los(a, f));
+    if (!near.length && a.ch.cls !== 'cleric') return false;
+    if (a.ch.cls !== 'mage') {
+      const hurt = g.party.filter(p => !p.dead && (p.down || p.hp < p.maxhp * .42)).sort((p, q) => p.hp / p.maxhp - q.hp / q.maxhp)[0];
+      if (hurt) {
+        for (const k of ['cureCritical', 'cureSerious', 'cureLight']) if (has(k)) return g.castFor(a, k, hurt);
+        if (a.ch.cls === 'paladin' && !a.ch.abilUsed.layhands) return g.skill(a, 'layhands', hurt);
+      }
+      if (a.ch.cls === 'cleric' && !(a.turnCd > 0)
+          && near.filter(f => f.M.rank && !f.fear && !f.boss && turnTarget(a.st.lv, f.M.rank)).length > 1) return g.skill(a, 'turn');
+      if (has('prayer') && foes.length > 3 && !a.buffs.prayer) return g.castFor(a, 'prayer');
+      if (has('bless') && foes.length > 2 && !a.buffs.bless) return g.castFor(a, 'bless');
+      const liv = near.filter(f => !f.M.rank && f.M.size !== 'L' && f.M.human | 0);
+      if (has('holdPerson') && liv.length > 1) return g.castFor(a, 'holdPerson', liv[0]);
+      if (has('flameStrike') && near.length > 2) return g.castFor(a, 'flameStrike', near[0]);
+      if (has('spiritualHammer')
+          && near.some(f => f.M.xp > 300 && !f.buffs.hammer)) return g.castFor(a, 'spiritualHammer', near.find(f => f.M.xp > 300 && !f.buffs.hammer));
+      return g.allyCantrip(a, near);
+    }
+    const cl = (f, r) => near.filter(o => dist(o, f) < r).length,
+        best = r => near.map(f => [f, cl(f, r), g.party.some(p => p.up && dist(p, f) < r + .6)]).sort((p, q) => q[1] - p[1]);
+    const big = near.some(f => f.M.xp > 350); if (a.hp < a.maxhp * .6 && has('mirrorImage') && !a.buffs.mirror) return g.castFor(a, 'mirrorImage');
+    if (big && has('stoneskin') && !a.buffs.stone) return g.castFor(a, 'stoneskin');
+    for (const k of ['iceStorm', 'fireball']) if (has(k)) {
+      const b = best(3.2).find(q => !q[2] && (q[1] > 2 || (q[1] > 0 && big))); if (b) return g.castFor(a, k, b[0]);
+    }
+    if (has('haste') && (big || foes.length > 4) && !a.buffs.haste) return g.castFor(a, 'haste');
+    if (has('web')) { const b = best(2.6).find(q => !q[2] && q[1] > 2); if (b) return g.castFor(a, 'web', b[0]); }
+    if (has('sleep')) { const s = near.filter(f => f.sleepy && !f.buffs.sleep); if (s.length > 1) return g.castFor(a, 'sleep', s[0]); }
+    if (!a.buffs.chill && has('chillTouch') && near.some(f => f.target === a && dist(f, a) < 2.2 && !f.boss)) return g.castFor(a, 'chillTouch');
+    if (has('charmPerson') && near.length > 1 && !g.thralls.some(t => t.by === (a.cid || 'hero'))) {
+      const c = near.find(f => g.charmable(f) && !(f.harm && g.rt - f.harm.t < ROUND)); if (c) return g.castFor(a, 'charmPerson', c);
+    }
+    if (has('grease')) {
+      const b = best(2).find(q => !q[2] && q[1] > 1);
+      if (b && !g.zones.some(z => Math.hypot(z.x - b[0].x, z.z - b[0].z) < 3)) return g.castFor(a, 'grease', b[0]);
+    }
+    if (has('acidArrow') && big) return g.castFor(a, 'acidArrow', near.find(f => f.M.xp > 350));
+    if (has('magicMissile')) return g.castFor(a, 'magicMissile', near.sort((p, q) => p.hp - q.hp)[0]);
+    if (has('chromaticOrb')) return g.castFor(a, 'chromaticOrb', near.sort((p, q) => q.hp - p.hp)[0]); return g.allyCantrip(a, near);
   },
   /** The cantrips that a companion casts when there is no better spell to use. */
   allyCantrip(a, near) {
-    const g = this, C = g.cantrips(a), ok = k => C.includes(k) && !(a[k + 'Cd'] > 0), low = L => L.sort((p, q) => p.hp - q.hp)[0], in_ = (p, r) => dist(p, a) < r && g.world.los(a, p), on = p => near.filter(f => f.target === p).length;
-    if (ok('mend')) { const p = low(g.party.filter(p => p.up && p.hp < p.maxhp * .42 && in_(p, 7))); if (p) return g.castFor(a, 'mend', p); } if (!near.length) return false; const beside = near.filter(f => f.target === a && dist(f, a) < 2.4), hard = near.filter(f => f.target?.up && !f.boss).sort((p, q) => q.M.xp - p.M.xp)[0];
-    if (ok('glimmer') && beside.length && !a.buffs.cover) return g.castFor(a, 'glimmer'); if (ok('shove')) { const f = beside.find(f => !f.boss && !f.immobile); if (f) return g.castFor(a, 'shove', f); } if (ok('shelter')) { const p = g.party.filter(p => p.up && on(p) && !p.buffs.cover && in_(p, 9)).sort((p, q) => on(q) - on(p))[0]; if (p) return g.castFor(a, 'shelter', p); } if (ok('guidance')) { const p = g.party.find(p => p.up && p !== a && CLASSES[p.ch.cls].group === 'warrior' && !p.buffs.guided && in_(p, 9)); if (p) return g.castFor(a, 'guidance', p); }
-    if (hard && !hard.immobile) { if (ok('dazzle') && !hard.buffs.dazzle) return g.castFor(a, 'dazzle', hard); if (ok('rime') && !hard.buffs.slow && dist(hard, hard.target) > 2) return g.castFor(a, 'rime', hard); }
-    if (a.ch.cls === 'cleric' && near.some(f => dist(f, a) < g.reach(a, f) + .5)) return false; for (const k of C) if (ok(k) && SPELLS[k].again) { const f = low(near.filter(f => in_(f, SPELLS[k].range - .2))); if (f) return g.castFor(a, k, f); } return ok('rime') && near[0] ? g.castFor(a, 'rime', near[0]) : false;
+    const g = this, C = g.cantrips(a), ok = k => C.includes(k) && !(a[k + 'Cd'] > 0), low = L => L.sort((p, q) => p.hp - q.hp)[0],
+      in_ = (p, r) => dist(p, a) < r && g.world.los(a, p), on = p => near.filter(f => f.target === p).length;
+    if (ok('mend')) { const p = low(g.party.filter(p => p.up && p.hp < p.maxhp * .42 && in_(p, 7))); if (p) return g.castFor(a, 'mend', p); }
+    if (!near.length) return false;
+    const beside = near.filter(f => f.target === a && dist(f, a) < 2.4), hard = near.filter(f => f.target?.up && !f.boss).sort((p, q) => q.M.xp - p.M.xp)[0];
+    if (ok('glimmer') && beside.length && !a.buffs.cover) return g.castFor(a, 'glimmer');
+    if (ok('shove')) { const f = beside.find(f => !f.boss && !f.immobile); if (f) return g.castFor(a, 'shove', f); }
+    if (ok('shelter')) {
+      const p = g.party.filter(p => p.up && on(p) && !p.buffs.cover && in_(p, 9)).sort((p, q) => on(q) - on(p))[0]; if (p) return g.castFor(a, 'shelter', p);
+    }
+    if (ok('guidance')) {
+      const p = g.party.find(p => p.up && p !== a && CLASSES[p.ch.cls].group === 'warrior' && !p.buffs.guided && in_(p, 9));
+      if (p) return g.castFor(a, 'guidance', p);
+    }
+    if (hard && !hard.immobile) {
+      if (ok('dazzle') && !hard.buffs.dazzle) return g.castFor(a, 'dazzle', hard);
+      if (ok('rime') && !hard.buffs.slow && dist(hard, hard.target) > 2) return g.castFor(a, 'rime', hard);
+    }
+    if (a.ch.cls === 'cleric' && near.some(f => dist(f, a) < g.reach(a, f) + .5)) return false;
+    for (const k of C) if (ok(k) && SPELLS[k].again) { const f = low(near.filter(f => in_(f, SPELLS[k].range - .2))); if (f) return g.castFor(a, k, f); }
+    return ok('rime') && near[0] ? g.castFor(a, 'rime', near[0]) : false;
   },
   /** The skills that companions have learned from talents. */
-  allySkill(a, foes) { const T = a.ch.tal; if (!T?.length) return false; const g = this, on = foes.filter(f => f.target === a).length, near = foes.filter(f => dist(f, a) < 6).length, can = k => T.includes(k) && !(a[k + 'Cd'] > 0); if (can('challenge') && a.hp > a.maxhp * .5 && near > 1 && foes.some(f => f.target && f.target !== a && dist(f, a) < 6)) return g.skill(a, 'challenge'); if (can('smoke') && a.hp < a.maxhp * .4 && on) return g.skill(a, 'smoke'); if (can('sanctuary') && near > 1 && g.party.some(p => p.up && p.hp < p.maxhp * .6 && dist(p, a) < 3)) return g.skill(a, 'sanctuary'); return false; },
-  castFor(a, id, t) { return this.cast(a, id, t ? { target: t, x: t.x, z: t.z } : { x: a.x, z: a.z }); },
-  // ---- spells ----
-  /** Settles who or what a spell is meant for: an enemy near the pointer, or for healing whoever needs it most. Null if there is nobody. */
-  aimSpell(a, id, at) {
-    const s = SPELLS[id], g = this;
-    if (s.target === 'enemy' && !(at.target?.foe && !at.target.dead)) { const c = g.foes.filter(f => !f.dead && Math.hypot(f.x - at.x, f.z - at.z) < 2.2 && g.world.sees(f.x, f.z)).sort((p, q) => Math.hypot(p.x - at.x, p.z - at.z) - Math.hypot(q.x - at.x, q.z - at.z))[0]; if (!c) { if (a === g.lead) g.warn('You must choose an enemy'); return null; } at = { target: c, x: c.x, z: c.z }; }
-    if (id === 'charmPerson' && !g.charmable(at.target)) { if (a === g.lead) g.warn(at.target.M.rank ? 'The dead cannot be charmed' : at.target.boss || at.target.champ ? 'This creature is too strong-willed to be charmed' : 'Only people and humanlike creatures can be charmed'); return null; }
-    if (s.target === 'ally' && !(at.target?.side === 'party')) { const c = g.party.filter(p => !p.dead && Math.hypot(p.x - at.x, p.z - at.z) < 1.4)[0] || (id === 'mend' ? g.party.filter(p => p.up).sort((p, q) => p.hp / p.maxhp - q.hp / q.maxhp)[0] : id.startsWith('cure') && id !== 'cureDisease' ? g.party.filter(p => !p.dead).sort((p, q) => p.hp / p.maxhp - q.hp / q.maxhp)[0] : a); at = { target: c, x: c.x, z: c.z }; }
-    if (id === 'mend' && (at.target.down || at.target.hp >= at.target.maxhp / 2)) { if (a === g.lead) g.warn(at.target.down ? 'This orison cannot help somebody who has fallen' : `${at.target.name} already has half of their hit points, so this orison can do no more`); return null; }
-    return at;
+  allySkill(a, foes) {
+    const T = a.ch.tal; if (!T?.length) return false;
+    const g = this, on = foes.filter(f => f.target === a).length, near = foes.filter(f => dist(f, a) < 6).length, can = k => T.includes(k)
+        && !(a[k + 'Cd'] > 0);
+    if (can('challenge') && a.hp > a.maxhp * .5 && near > 1 && foes.some(f => f.target && f.target !== a && dist(f, a) < 6)) return g.skill(a, 'challenge');
+    if (can('smoke') && a.hp < a.maxhp * .4 && on) return g.skill(a, 'smoke');
+    if (can('sanctuary') && near > 1 && g.party.some(p => p.up && p.hp < p.maxhp * .6 && dist(p, a) < 3)) return g.skill(a, 'sanctuary'); return false;
   },
-  /** at: {target?, x, z}. `scroll` skips memory. Returns false if it could not start. */
-  cast(a, id, at, scroll = false) {
-    const s = SPELLS[id], g = this, ch = a.ch; if (!s || a.act || a.immobile || !a.up || !g.mayAct(a, a === g.lead)) return false; const free = !s.lvl; if (free ? a[id + 'Cd'] > 0 : !scroll && !g.casts(a, id)) { if (a === g.lead && !free) g.warn(g.noSpell(a, id)); return false; }
-    at = g.aimSpell(a, id, at); if (!at) return false;
-    if (['enemy', 'ground', 'ally'].includes(s.target)) { const D = Math.hypot(at.x - a.x, at.z - a.z); if (D > s.range || !g.world.los(a, at)) { if (a === g.lead) { if (s.target === 'ground' && g.world.los(a, at)) { const k = s.range / D; at = { x: a.x + (at.x - a.x) * k, z: a.z + (at.z - a.z) * k }; } else { g.warn(D > s.range ? 'That is out of range' : 'You cannot see the target from here'); return false; } } else return false; } }
-    if (Math.hypot(at.x - a.x, at.z - a.z) > .3) a.rotT = Math.atan2(at.x - a.x, at.z - a.z); a.path = null; if (free) a[id + 'Cd'] = ROUND * s.cool; else { if (!scroll) ch.ready[id]--; S.cast(s.cls); g.fx.gather(a, s.col, .45 + s.ct, s.lvl, s.cls === 'cleric' ? 1 : 0); }
-    if (!s.again) g.log(`${a.name} casts ${s.n}`, 'spell'); if (!scroll && !free) g.spent(a, id); const lv = scroll ? Math.max(a.st.lv, s.lvl * 2) : a.st.lv, dir = a.rotT ?? a.rot; g.begin(a, 'cast', .45 + s.ct, .6, () => { if (!['invisibility'].includes(id)) a.unbuff('invis'); a.unbuff('stealth'); g.effect(a, id, at, lv, dir); }); if (!free) a.cd = Math.max(a.cd, ROUND * .75); g.ui.dirty = true; return true;
-  },
-  noSpell(a, id) { return `${a.name} has no ${SPELLS[id].n} left in memory. ${(k => k ? `Cast a cantrip such as ${SPELLS[k].n}, or rest` : 'Rest')(this.cantrips(a)[0])} to regain spells`; },
-  /** Explains what a caster can still do when a memorised spell has just been used for the last time, and makes a cantrip that attacks the chosen spell. */
-  spent(a, id) {
-    const c = a.ch, left = Object.keys(c.ready).filter(k => c.ready[k] > 0); if (c.ready[id] > 0) return; const B = c.bar ||= this.makeBar(a); const q = this.cantrips(a).find(k => SPELLS[k].again && B.some(b => b.id === k)); if (q && (c.pick || B[0]?.id) === id) c.pick = q;
-    if (a.cid && this.stance(a) === 'free') return; this.log(left.length ? `${a.name} has no ${SPELLS[id].n} left, but still has ${left.map(k => SPELLS[k].n).join(', ').replace(/, ([^,]*)$/, ' and $1')} in memory` : `${a.name} has no spells left in memory until the party rests.${(k => k ? ` Cantrips such as ${SPELLS[k].n} never run out` : '')(this.cantrips(a)[0])}`, 'spell');
-  },
-  /** Whether a point can be seen from (x, z), with no wall between. */
-  openFrom(x, z) { const W = this.world; return (p, q) => W.ray(x, z, p, q, (u, v) => W.blocksSight(u, v)); },
-  areaFoes(x, z, r) { return this.foes.filter(f => !f.dead && Math.hypot(f.x - x, f.z - z) < r + f.r * .6 && this.world.ray(x, z, f.x, f.z, (p, q) => this.world.blocksSight(p, q))); },
-  hammerHit(a, t) { this.fx.shoot({ k: 'hammer', from: V3(t.x + rnd.f(-1.5, 1.5), 2.6, t.z + rnd.f(-1.5, 1.5)), target: t, speed: 9, trail: '#ffe3a0', li: 6, hit: () => { if (t.dead) return; const b = 1 + Math.floor((a.st.lv - 1) / 6), r = attackRoll(a.st.thac0, b, t.ac()); if (r.hit) { S.hit('B'); this.fx.strike(t.x, 1.1, t.z, '#ffd890', 1.4); this.fx.wave(t.x, t.z, 1.3, '#ffd890', .5, .35); this.damage(t, d(4) + (t.M?.size === 'L' ? 0 : 1) + b, { src: a, magic: 1 }); } else this.fx.text('miss', t.x, t.rig.height, t.z, 'miss'); } }); },
-  /** A cantrip that must hit its target. `land` does the damage. */
-  zap(a, T, lv, s, from, plus, dice, land) {
-    const g = this, F = g.fx; if (s.n !== 'Holy Light') S.missile(); F.shoot({ k: 'orb', from: from.clone(), target: T, speed: 17, wob: .5, trail: s.col, li: 6, hit: () => { if (T.dead) return; const r = attackRoll(a.st.thac0, plus + Math.max(0, a.st.hit), T.ac()), q = `|rolled ${r.n}, needed ${clamp(r.need, 2, 20)}`; if (!r.hit) { g.log(`${a.name}'s ${s.n} misses ${the(T)}${q}`, 'dim'); F.text('miss', T.x, T.rig.height, T.z, 'miss'); g.provoke(T, a); return; } const n = cantDice(lv, dice); g.log(`${a.name}'s ${s.n} hits ${the(T)} for ${n} damage${q}`, 'good'); F.strike(T.x, 1, T.z, s.col, .8); land(n); g.fork(a, T, n, s.col); } });
-  },
-  /** The talent that lets a cantrip leap to a second enemy. */
-  fork(a, T, n, col) { if (!has(a.ch, 'fork')) return; const g = this, q = g.foes.filter(f => f !== T && !f.dead && f.alert && dist(f, T) < 4.5 && g.world.los(T, f)).sort((x, y) => dist(x, T) - dist(y, T))[0]; if (q) { g.fx.bolt(T.aim(), q.aim(), col, .25, .04); g.damage(q, Math.max(1, n >> 1), { src: a, magic: 1 }); } },
-  effect(a, id, at, lv, dir) {
-    const g = this, F = g.fx, T = at.target, s = SPELLS[id], hand = a.rig.hand(true), hv = V3(hand.x, Math.max(.9, hand.y), hand.z), will = has(a.ch, 'focus') ? -2 : 0, pyre = has(a.ch, 'pyre') ? Math.min(10, lv) : 0, mercy = has(a.ch, 'mercy') ? lv : 0, half = (t, i = SV.SPELL, w = s.n) => g.svt(t, i, will, w) ? .5 : 1; const all = f => g.party.filter(p => !p.dead && dist(p, a) < 14).forEach(f);
-    switch (id) {
-      case 'spark': g.zap(a, T, lv, s, hv, 4, '1d4', n => { F.bolt(V3(a.x, 1.2, a.z).lerp(T.aim(), .55), T.aim(), s.col, .16, .035); g.damage(T, n, { src: a, magic: 1 }); }); break;
-      case 'ember': S.fire(); g.zap(a, T, lv, s, hv, 2, '1d6', n => { F.embers(T.x, T.z, .5, s.col, 1.6); g.damage(T, n, { src: a, type: 'fire' }); }); break;
-      case 'holyLight': S.buff(); F.beam(T.x, T.z, .3, 3, s.col, .5, 0, T); g.zap(a, T, lv, s, hv, 4, T.M.rank ? '1d6' : '1d4', n => { F.flare(T.x, 1.1, T.z, 1.1, s.col, .3); g.damage(T, n, { src: a, magic: 1 }); }); break;
-      case 'knell': { S.toll(.18); F.wave(T.x, T.z, 1.2, s.col, 1.6, .6); F.wave(T.x, T.z, .8, s.col, 2.2, .8); if (g.svt(T, SV.SPELL, will, s.n)) { F.text('resists', T.x, T.rig.height, T.z, 'miss'); g.provoke(T, a); break; } const n = cantDice(lv, T.hp < T.maxhp ? '1d8' : '1d4'); g.log(`${a.name}'s Knell does ${n} damage to ${the(T)}`, 'good'); g.damage(T, n, { src: a, magic: 1 }); g.fork(a, T, n, s.col); break; }
-      case 'rime': { S.cold(); F.strike(T.x, 1, T.z, s.col, 1); F.aura(T.x, T.z, s.col, 20, .5); const n = d(3); g.damage(T, n, { src: a, type: 'cold' }); g.fork(a, T, n, s.col); if (!T.dead && !T.boss && !T.buffs.slow && !g.svt(T, SV.SPELL, will, s.n)) { T.buff('slow', ROUND * 2); F.text('slowed', T.x, T.rig.height + .2, T.z, 'warn'); } break; }
-      case 'shove': { S.magic(); F.wave(T.x, T.z, .8, s.col, .5, .4); F.spell(T.x, T.rig.height + .1, T.z, s.col, 16); g.provoke(T, a); if (T.boss) { F.text('not fooled', T.x, T.rig.height, T.z, 'miss'); break; } if (g.svt(T, SV.SPELL, will, s.n)) { F.text('resists', T.x, T.rig.height, T.z, 'miss'); break; } if (T.act) { T.act = null; g.callOff(T); } T.path = null; T.rotT = T.rot + 2.2; T.buff('stun', ROUND * .7); F.text('looks away', T.x, T.rig.height + .2, T.z, 'warn'); break; }
-      case 'glimmer': a.buff('cover', ROUND * 3); S.buff(); F.shell(a, .7, s.col, .8, 0, .9); F.aura(a.x, a.z, s.col, 18); break;
-      case 'shelter': T.buff('cover', ROUND * 3); S.buff(); F.shell(T, .75, s.col, .9, 0, 1); break;
-      case 'guidance': T.buff('guided', ROUND * 3); S.buff(); F.sigil(T.x, T.z, .8, s.col, 1.2, 1, T); F.aura(T.x, T.z, s.col, 20); break;
-      case 'mend': S.heal(); if (!T.dead && !T.down) g.heal(T, Math.min(d(4), Math.max(0, Math.ceil(T.maxhp / 2 - T.hp)))); F.mend(T, s.col, .6); break;
-      case 'dazzle': S.missile(); F.spell(T.x, T.rig.height * .85, T.z, s.col, 26); F.flare(T.x, T.rig.height * .85, T.z, 1.5, s.col, .5); F.light(T.x, T.rig.height, T.z, s.col, 24, 7, .4); g.provoke(T, a); if (!g.svt(T, SV.SPELL, will, s.n)) { T.buff('dazzle', ROUND * 3); F.text('dazzled', T.x, T.rig.height + .2, T.z, 'warn'); } break;
-      case 'magicMissile': { const n = Math.min(5, 1 + Math.floor((lv - 1) / 2)) + 0; S.missile(); for (let i = 0; i < n; i++) F.shoot({ k: 'orb', from: hv.clone(), target: T, speed: 10 + i * 1.2, wob: 1 + i * 1.7, trail: s.col, li: 8, hit: () => { if (!T.dead) { g.damage(T, d(4) + 1, { src: a, magic: 1 }); F.strike(T.x, 1, T.z, s.col, 1.1); } } }); break; }
-      case 'sleep': { S.buff(); F.sigil(at.x, at.z, 3, s.col, 2); F.wave(at.x, at.z, 3, s.col, .7, 1.1); F.light(at.x, 1.4, at.z, s.col, 15, 8, 1.2); F.spray(40, { x: at.x, y: .6, z: at.z, sp: 1.6, v: .4, c: s.col, b: 1, s: .12, life: 1 }); let hd = roll('2d4'); let n = 0; for (const f of g.areaFoes(at.x, at.z, 3).filter(f => f.sleepy).sort((p, q) => p.hdn() - q.hdn())) { if (hd < f.hdn()) break; hd -= f.hdn(); f.buff('sleep', 14); f.path = null; f.act = null; F.text('asleep', f.x, f.rig.height, f.z, 'warn'); n++; } g.log(n ? `${n === 1 ? 'One enemy falls' : n + ' enemies fall'} asleep` : 'Nothing here is affected by the spell', 'spell'); break; }
-      case 'burningHands': S.fire(); g.cone(a, dir, 4, s.col); for (const f of g.foes) if (!f.dead && g.inCone(a, f, dir, 4.2, .6)) g.damage(f, (d(3) + 2 * Math.min(10, lv) + pyre) * half(f), { src: a, type: 'fire' }); g.kindled(g.oil(p => g.inCone(a, { ...p, r: .3 }, dir, 4.2, .6))); break;
-      case 'shield': a.buff('shield', 300); S.buff(); F.shell(a, 1.15, s.col, .8, 1, 2.6); F.wave(a.x, a.z, 1.5, s.col, .9, .5); break;
-      case 'chromaticOrb': {
-        const O = ORB[Math.min(lv, 7) - 1], D = dist(a, T), near = D <= 5 ? 3 : D <= 10 ? 2 : 1; S.missile(); F.flare(hv.x, hv.y, hv.z, 1, O.c, .3); F.shoot({ k: 'orb', from: hv, target: T, speed: 13, trail: O.c, li: 12, hit: () => {
-          if (T.dead) return; const r = attackRoll(a.st.thac0, near + Math.max(0, a.st.hit), T.ac()), q = `|rolled ${r.n}, needed ${clamp(r.need, 2, 20)}`; if (!r.hit) { g.log(`${a.name}'s ${O.n} orb misses ${the(T)}${q}`, 'dim'); F.text('miss', T.x, T.rig.height, T.z, 'miss'); g.provoke(T, a); return; }
-          const n = roll(O.d), name = the(T); F.strike(T.x, 1.1, T.z, O.c, 1.7); F.wave(T.x, T.z, 1.7, O.c, .9, .5); F.light(T.x, 1.4, T.z, O.c, 26, 7, .5); if (O.k === 'fire') { S.fire(); F.embers(T.x, T.z, 1, '#ff5a14', 2.2); } g.log(`${a.name}'s ${O.n} orb hits ${name} for ${n} damage${q}`, 'good'); g.damage(T, n, { src: a, type: O.k === 'fire' ? 'fire' : undefined, magic: 1 }); if (O.k === 'cloud') F.spray(46, { smoke: 1, x: T.x, y: .7, z: T.z, sp: 1, v: .7, c: '#4f7a22', c1: '#20300c', b1: 1, s: .5, s1: 1.4, life: 1.8, a: .5, drag: 2 });
-          if (O.k === 'cloud') { for (const f of g.areaFoes(T.x, T.z, 1.2)) if (!f.boss && !f.M.rank && !f.M.mindless && !g.svt(f, SV.DEATH, will, 'the fumes')) { f.buff('stun', ROUND * 2); F.text('choking', f.x, f.rig.height + .2, f.z, 'warn'); } return; }
-          if (T.dead || O.k === 'fire' || g.svt(T, SV.SPELL, will, s.n)) return; if (O.k === 'hold') { if (T.boss) return; T.buff('held', 10); T.act = null; F.text('paralysed', T.x, T.rig.height + .2, T.z, 'warn'); return; } T.buff('orb', ROUND * (O.k === 'blind' ? lv : 1), { ...O.e, n: O.w }); F.text(O.w.toLowerCase(), T.x, T.rig.height + .2, T.z, 'warn');
-        } }); break;
-      }
-      case 'charmPerson': { S.magic(); F.sigil(T.x, T.z, 1.3, s.col, 1.8, 0, T); F.beam(T.x, T.z, .6, 3, s.col, 1.1, 0, T); F.aura(T.x, T.z, s.col, 34, 1); if (!g.charmable(T) || T.dead) break; const hurt = T.harm && g.rt - T.harm.t < ROUND ? T.harm.n : 0; if (g.svt(T, SV.SPELL, will + hurt, s.n)) { F.text('resists', T.x, T.rig.height, T.z, 'miss'); g.provoke(T, a); break; } const by = a.cid || 'hero', name = The(T), sc = T.unique, old = g.thralls.find(t => t.by === by); g.gainXP(T.M.xp * g.diff.xp); if (T.drop || T.loot2) { g.dropLoot(T); T.drop = T.loot2 = null; } g.befriend(T, by); T.unique = null; F.text('charmed', T.x, T.rig.height + .2, T.z, 'heal'); g.log(`${name} is charmed, and will now fight for the party. You gain ${Math.round(T.M.xp * g.diff.xp)} experience`, 'good'); if (old) { g.log(`${The(old)} is no longer charmed`, 'warn'); g.release(old, a); } if (sc) g.sceneKill({ unique: sc }); g.hint('charm', 'A charmed creature stands in a circle of pink light. It follows you and fights for you, and your spells cannot harm it. It stays behind if you leave this level.'); break; }
-      case 'grease': { const t = ROUND * (3 + lv); S.web(); F.wave(at.x, at.z, s.rad, s.col, .4, .5); F.flare(at.x, .5, at.z, 1.3, s.col, .3); const vis = F.grease(at.x, at.z, s.rad, t); g.zones.push({ vis, k: 'grease', x: at.x, z: at.z, r: s.rad, t }); break; }
-      case 'chillTouch': a.buff('chill', ROUND * (3 + lv), { lv, acc: ROUND }); S.cold(); F.shell(a, .62, s.col, .7, 0, .9); F.wave(a.x, a.z, 1.3, s.col, .8, .5); break;
-      case 'mirrorImage': a.buff('mirror', 90, { n: Math.min(8, d(4) + Math.floor(lv / 3)) }); S.buff(); F.sigil(a.x, a.z, 1.5, s.col, 1.3, 0, a); F.flare(a.x, 1.1, a.z, 1.6, s.col, .4); break;
-      case 'web': S.web(); F.flare(at.x, .8, at.z, 2.2, s.col, .4); F.wave(at.x, at.z, 3.1, '#c8d0e0', .8, .55); F.light(at.x, 1.5, at.z, '#cfdcf4', 14, 7, .7); const vis = F.webZone(at.x, at.z, 2.8, 14, g.openFrom(at.x, at.z)); g.zones.push({ vis, k: 'web', x: at.x, z: at.z, r: 2.8, t: 14 }); break;
-      case 'acidArrow': S.bow(); F.shoot({ k: 'orb', from: hv, target: T, speed: 15, trail: s.col, hit: () => { if (T.dead) return; const r = attackRoll(21 - lv, 0, T.ac()); if (r.hit) { F.strike(T.x, 1, T.z, s.col, 1.3); F.embers(T.x, T.z, .9, '#8fe020', 2.4); g.damage(T, roll('2d4'), { src: a, type: 'acid' }); if (!T.dead) T.buff('acid', ROUND * (.2 + Math.floor(lv / 3)), { src: a, acc: 0 }); } else { F.text('miss', T.x, T.rig.height, T.z, 'miss'); g.provoke(T, a); } } }); break;
-      case 'invisibility': a.buff('invis', 60); S.buff(); F.shell(a, .9, s.col, .8, 0, 2.4); F.wave(a.x, a.z, 1.4, s.col, 1.6, .6); break;
-      case 'fireball': { const to = V3(at.x, .5, at.z); S.fire(); F.shoot({ k: 'fire', from: hv, to, speed: 15, trail: '#ff8a30', li: 30, block: p => g.world.blocksSight(Math.floor(p.x), Math.floor(p.z)), hit: p => { S.boom(); F.explode(p.x, p.z, s.rad); const n = roll(`${Math.min(10, lv)}d6`) + pyre; g.log(`The fireball does ${n} damage, or half to anyone who makes a saving throw`, 'spell'); for (const f of g.areaFoes(p.x, p.z, s.rad)) g.damage(f, n * half(f), { src: a, type: 'fire' }); g.smashNear(p.x, p.z, s.rad * .8); g.kindle(p.x, p.z, s.rad); } }); break; }
-      case 'lightningBolt': { S.zap(); const e = V3(a.x, 1.1, a.z); let L = 0; while (L < 13 && !g.world.blocksSight(Math.floor(a.x + Math.sin(dir) * L), Math.floor(a.z + Math.cos(dir) * L))) L += .3; const to = V3(a.x + Math.sin(dir) * L, 1.1, a.z + Math.cos(dir) * L); F.bolt(hv, to, s.col, .5, .1); F.bolt(hv, to, '#dfe8ff', .3, .05); F.flare(hv.x, hv.y, hv.z, 1.3, s.col, .3); F.flare(to.x, 1, to.z, 1.5, s.col, .35); F.sparks(to.x, 1, to.z, '#a9c8ff', 26); for (let i = 1; i < L; i += 1.6) F.embers(a.x + Math.sin(dir) * i, a.z + Math.cos(dir) * i, .75, '#6a9cff', 1.6); F.shake = .45; const n = roll(`${Math.min(10, lv)}d6`); for (const f of g.foes) { if (f.dead) continue; const dx = f.x - a.x, dz = f.z - a.z, al = dx * Math.sin(dir) + dz * Math.cos(dir), of = Math.abs(dx * Math.cos(dir) - dz * Math.sin(dir)); if (al > 0 && al < L + .4 && of < .6 + f.r) { F.sparks(f.x, 1, f.z, '#a9c8ff', 14); F.strike(f.x, 1, f.z, s.col, 1.3); g.damage(f, n * half(f), { src: a, type: 'shock' }); } } break; }
-      case 'haste': S.buff(); F.wave(a.x, a.z, 5, s.col, .8, .7); all(p => { p.buff('haste', 30); F.aura(p.x, p.z, s.col); F.beam(p.x, p.z, .5, 2.8, s.col, .7, 0, p); }); break;
-      case 'slow': S.cold(); F.sigil(at.x, at.z, 4, '#7f8cff', 2.2); F.wave(at.x, at.z, 4, '#7f8cff', .7, 1.3); for (const f of g.areaFoes(at.x, at.z, 4)) if (!g.svt(f, SV.SPELL, -4 + will, 'slow')) f.buff('slow', 18, { full: 1 }); break;
-      case 'iceStorm': S.ice(); F.ice(at.x, at.z, s.rad); g.later(.33, () => { const n = roll('3d10'); for (const f of g.areaFoes(at.x, at.z, s.rad)) g.damage(f, n, { src: a }); }); break;
-      case 'stoneskin': a.buff('stone', 600, { n: d(4) + Math.floor(lv / 2) }); S.stone(); F.aura(a.x, a.z, s.col); F.sigil(a.x, a.z, 1.2, s.col, 1.4, 2, a); F.shell(a, .85, s.col, .9, 1, 2.2); F.dust(a.x, .3, a.z, 14); break;
-      case 'coneOfCold': S.ice(); g.cone(a, dir, 8, s.col, 1); F.crystals(Array.from({ length: 30 }, () => { const q = dir + rnd.f(-.42, .42), L = rnd.f(1.6, 7.6); return [a.x + Math.sin(q) * L, a.z + Math.cos(q) * L, .3 + L * rnd.f(.06, .15), L * .05]; }).filter(p => g.world.walkable(p[0], p[1], .1)), 2.6); { let n = 0; for (let i = 0; i < Math.min(10, lv); i++) n += d(4) + 1; for (const f of g.foes) if (!f.dead && g.inCone(a, f, dir, 8, .5)) g.damage(f, n * half(f), { src: a, type: 'cold' }); } break;
-      case 'cureLight': S.heal(); g.heal(T, roll('1d8') + mercy); break; case 'cureSerious': S.heal(); g.heal(T, roll('2d8+1') + mercy); break; case 'cureCritical': S.heal(); g.heal(T, roll('3d8+3') + mercy); break;
-      case 'bless': S.buff(); all(p => { p.buff('bless', 60, { ac: has(a.ch, 'aegis') ? 1 : 0 }); F.mend(p, s.col, .6); }); F.wave(a.x, a.z, 5, s.col, .8, .8); break; case 'protectionEvil': S.buff(); T.buff('protection', 60); F.shell(T, .95, s.col, 1, 0, 2.2); F.beam(T.x, T.z, .6, 3, s.col, 1, 0, T); break;
-      case 'prayer': S.turn(); all(p => p.buff('prayer', 45)); F.sigil(a.x, a.z, 5, s.col, 2.6, 1); F.wave(a.x, a.z, 8, s.col, 1.4, 1); F.light(a.x, 2.4, a.z, s.col, 34, 15, 1.4); all(p => F.beam(p.x, p.z, .5, 3.2, s.col, 1.4, 0, p)); for (const f of g.areaFoes(a.x, a.z, 8)) f.buff('curse', 45); break;
-      case 'aid': S.buff(); T.buff('aid', 120, { n: d(8) }); F.mend(T, s.col, 1); break;
-      case 'command': S.buff(); F.wave(a.x, a.z, Math.max(2, dist(a, T)), s.col, .5, .5); F.beam(T.x, T.z, .7, 3.4, s.col, .8, 0, T); if (T.M.rank || T.M.mindless) { g.log('The dead do not obey your command', 'spell'); break; } if (T.hdn() >= 6 && g.svt(T, SV.SPELL, 0, 'command')) break; if (T.boss) break; T.buff('prone', ROUND); T.act = null; F.text('kneels', T.x, T.rig.height, T.z, 'warn'); break;
-      case 'holdPerson': { S.cold(); F.sigil(at.x, at.z, 3, s.col, 2, 1); const L = g.areaFoes(at.x, at.z, 3).filter(f => !f.M.rank && !f.boss && (f.M.size !== 'L' || f.M.person) && !['spider', 'quad', 'cube', 'mimic'].includes(f.M.model.kind)).slice(0, d(4)), n = L.length; for (const f of L) { F.aura(f.x, f.z, s.col); F.flare(f.x, 1, f.z, 1, s.col, .35); if (!g.svt(f, SV.SPELL, (n === 1 ? -2 : n === 2 ? -1 : 0) + will, 'hold')) { f.buff('held', 10); f.act = null; F.text('held', f.x, f.rig.height, f.z, 'warn'); } g.provoke(f, a); } if (!n) g.log('There is nobody here that the spell can hold', 'spell'); break; }
-      case 'spiritualHammer': T.buff('hammer', ROUND * (2.2 + lv), { src: a, acc: ROUND }); S.buff(); F.beam(T.x, T.z, .7, 4, s.col, .7, 0, T); break;
-      case 'cureDisease': S.heal(); for (const k of ['poison', 'held', 'weak', 'slow', 'web']) T.unbuff(k); T.ch.drained = 0; T.refresh(); F.mend(T, s.col, 2); break;
-      case 'freeAction': S.buff(); T.buff('freeact', 300); T.unbuff('held'); T.unbuff('web'); F.mend(T, s.col, 1.5); break;
-      case 'flameStrike': { S.boom(); const r = s.rad; F.sigil(at.x, at.z, r * 1.3, s.col, 1.6, 1); F.beam(at.x, at.z, r * .8, 9, s.col, 1, 1); F.beam(at.x, at.z, r * .45, 9, s.col, .85, 1); F.beam(at.x, at.z, r * 1.15, 6, '#ff7a20', 1.1); F.light(at.x, 3, at.z, '#ff7a28', 34, 14, .9); for (let i = 0; i < 40; i++) F.A.add({ x: at.x + rnd.f(-r, r) * .5, y: rnd.f(3, 7), z: at.z + rnd.f(-r, r) * .5, vx: 0, vy: -13, vz: 0, c0: new THREE.Color('#ffb050').multiplyScalar(.7), c1: new THREE.Color('#c02804'), s0: .5, s1: .3, life: rnd.f(.3, .55) }); F.explode(at.x, at.z, r); const n = roll('6d8'); for (const f of g.areaFoes(at.x, at.z, r)) g.damage(f, n * half(f), { src: a, type: 'fire' }); g.kindle(at.x, at.z, r); break; }
-    }
-  },
-  tickZones(dt) { for (let i = this.zones.length - 1; i >= 0; i--) { const z = this.zones[i]; z.t -= this.slowly(dt); if (this.turns && z.vis) z.vis.l = Math.max(z.t, .6); if (z.t <= 0) { this.zones.splice(i, 1); continue; } if (z.k === 'holy') { z.acc = this.turns ? (z.rd === this.turns.n ? 0 : (z.rd = this.turns.n, 9)) : z.acc + dt; if ((z.fx = (z.fx || 0) - dt) <= 0) { z.fx = 2; this.fx.sigil(z.x, z.z, z.r, '#ffe9b0', 3, 1); this.fx.aura(z.x, z.z, '#ffe9b0', 30, z.r); } for (const p of this.party) if (p.up && dist(p, z) < z.r) { if (!p.buffs.holy) p.buff('holy', .6); else p.buffs.holy.t = .6; } if (z.acc > ROUND) { z.acc = 0; for (const p of this.party) if (p.up && dist(p, z) < z.r && p.hp < p.maxhp) this.heal(p, 2); } } if (z.k === 'grease') for (const f of this.foes) { if (f.dead || f.boss || f.rush?.leap || ['cube', 'shadow'].includes(f.mk) || this.rt < (f.slipT || 0) || Math.hypot(f.x - z.x, f.z - z.z) > z.r) continue; f.slipT = this.rt + ROUND * 1.7; this.provoke(f, this.hero); if (!this.svt(f, SV.SPELL, 0, 'the grease')) { f.buff('prone', ROUND); f.path = f.act = f.rush = null; this.callOff(f); this.fx.text('slips', f.x, f.rig.height, f.z, 'warn'); } } if (z.k === 'web') for (const f of this.foes) if (!f.dead && !f.boss && Math.hypot(f.x - z.x, f.z - z.z) < z.r && !f.buffs.web && !(f.webbed === z) && !['spider', 'spiderling', 'cube', 'shadow'].includes(f.mk)) { f.webbed = z; if (this.svt(f, SV.SPELL, f.M.size === 'L' ? 2 : -2, 'web')) { f.buff('slow', 4); this.fx.text('slowed', f.x, f.rig.height, f.z, 'warn'); } else { f.buff('web', Math.min(z.t, 9)); f.path = null; this.fx.text('stuck', f.x, f.rig.height, f.z, 'warn'); } this.provoke(f, this.hero); } } },
   // ---- class skills ----
   skill(a, id, at) {
-    const g = this, ch = a.ch, F = g.fx; if (a.immobile || !a.up || a.act) return false; if (id === 'stealth' && a.buffs.stealth) { a.unbuff('stealth'); return true; } if (id === 'silent' && a.buffs.quiet) { a.unbuff('quiet'); return true; } if (!g.mayAct(a, a === g.lead)) return false; const T = g.turns, cd = (k, t) => { if ((a[k + 'Cd'] || 0) > 0) { if (a === g.lead) g.warn('That is not ready yet'); return false; } a[k + 'Cd'] = t; if (T) T.acted = 1; return true; };
-    if (id === 'stealth') { const watchers = g.foes.some(f => !f.dead && f.alert && f.target === a && g.world.los(f, a)); if (watchers) { if (a === g.lead) g.warn('Something is watching you'); return false; } if (!cd('stealth', 3)) return false; const bon = [...Object.values(ch.equip)].reduce((s, i) => s + (i?.props?.stealth || 0), 0), p = Math.min(97, a.st.skills.hs + bon + (g.inFight ? 0 : 25)), r = d(100); if (r <= p) { a.buff('stealth', 45); g.log(`${a.name} hides in the shadows, rolling ${r} against ${p}%`, 'dim'); } else { g.log(`${a.name} fails to hide, rolling ${r} against ${p}%`, 'dim'); if (a === g.lead) F.text('not hidden', a.x, 1.9, a.z, 'miss'); } return true; }
+    const g = this, ch = a.ch, F = g.fx; if (a.immobile || !a.up || a.act) return false;
+    if (id === 'stealth' && a.buffs.stealth) { a.unbuff('stealth'); return true; } if (id === 'silent' && a.buffs.quiet) { a.unbuff('quiet'); return true; }
+    if (!g.mayAct(a, a === g.lead)) return false;
+    const T = g.turns, cd = (k, t) => {
+      if ((a[k + 'Cd'] || 0) > 0) { if (a === g.lead) g.warn('That is not ready yet'); return false; } a[k + 'Cd'] = t; if (T) T.acted = 1; return true;
+    };
+    if (id === 'stealth') {
+      const watchers = g.foes.some(f => !f.dead && f.alert && f.target === a && g.world.los(f, a));
+      if (watchers) { if (a === g.lead) g.warn('Something is watching you'); return false; } if (!cd('stealth', 3)) return false;
+      const bon = [...Object.values(ch.equip)].reduce((s, i) => s + (i?.props?.stealth || 0), 0), p = Math.min(97, a.st.skills.hs + bon + (g.inFight ? 0 : 25)),
+          r = d(100);
+      if (r <= p) { a.buff('stealth', 45); g.log(`${a.name} hides in the shadows, rolling ${r} against ${p}%`, 'dim'); } else {
+        g.log(`${a.name} fails to hide, rolling ${r} against ${p}%`, 'dim'); if (a === g.lead) F.text('not hidden', a.x, 1.9, a.z, 'miss');
+      }
+      return true;
+    }
     if (id === 'silent') { a.buff('quiet', 9999); if (T) T.acted = 1; g.log(`${a.name} begins to move silently`, 'dim'); return true; }
     if (id === 'traps') { if (!cd('traps', 5)) return false; g.begin(a, 'use', .9, .6, () => g.searchTraps(a)); return true; }
     if (id === 'track') { if (!cd('track', 8)) return false; g.begin(a, 'use', .9, .6, () => g.track(a)); return true; }
-    if (id === 'turn') { if (!cd('turn', 14)) return false; let lv = ch.cls === 'paladin' ? a.st.lv - 2 : a.st.lv; if (lv < 1) return false; for (const i of Object.values(ch.equip)) lv += i?.props?.turn || 0; if (has(ch, 'radiance')) lv += 2; g.begin(a, 'raise', 1.1, .4, () => { S.turn(); F.sigil(a.x, a.z, 4.5, '#ffe9b0', 2.4, 1); F.wave(a.x, a.z, 9.5, '#ffe9b0', 2, 1.1); F.beam(a.x, a.z, 1.1, 5, '#ffe9b0', 1.4); F.flare(a.x, 2, a.z, 2.6, '#ffe9b0', .7); F.light(a.x, 2, a.z, '#ffe2a0', 34, 14, .9); F.aura(a.x, a.z, '#ffe9b0', 40); const r = d20(); let left = roll('2d6'); const L = g.foes.filter(f => !f.dead && f.M.rank && dist(f, a) < 9.5 && g.world.los(a, f)).sort((p, q) => p.M.rank - q.M.rank); g.log(`${a.name} rolls ${r} to turn the undead, and can affect up to ${left} of them`, 'spell'); if (!L.length) { g.log('There are no undead near enough to turn', 'dim'); return; } for (const f of L) { if (left <= 0) break; const t = turnTarget(lv, f.M.rank); if (t === null || f.boss) { F.text('defies you', f.x, f.rig.height, f.z, 'miss'); g.provoke(f, a); continue; } if (t === 'D') { left--; F.beam(f.x, f.z, .7, 5, '#ffe9b0', 1); F.flare(f.x, 1, f.z, 1.6, '#ffe9b0', .5); F.spray(30, { x: f.x, y: .9, z: f.z, v: 2, dy: 1, c: '#ffe9b0', b: 2.4, s: .12, life: .8 }); f.hp = 0; g.kill(f, a); } else if (t === 'T' || r >= t) { left--; f.fear = 9; f.path = null; f.act = null; f.alert = true; F.text('turned', f.x, f.rig.height, f.z, 'heal'); } else { F.text(`needed ${t}`, f.x, f.rig.height, f.z, 'miss'); if (has(ch, 'radiance')) g.damage(f, d(8), { src: a }); g.provoke(f, a); } } }); return true; }
-    if (id === 'layhands') { if (ch.abilUsed.layhands) { if (a === g.lead) g.warn('You have already laid on hands, and must rest before you can do it again'); return false; } const t = at?.target?.side === 'party' ? at.target : at?.side === 'party' ? at : g.party.filter(p => !p.dead).sort((p, q) => p.hp / p.maxhp - q.hp / q.maxhp)[0]; if (dist(a, t) > 4) { g.warn('You are too far away'); return false; } ch.abilUsed.layhands = 1; g.begin(a, 'use', .8, .5, () => { S.heal(); g.heal(t, ch.level * 2 + 2); }); return true; }
-    if (id === 'knock') { const t = at?.target?.foe ? at.target : g.foes.filter(f => !f.dead && dist(f, a) < 2.6).sort((p, q) => dist(p, a) - dist(q, a))[0]; if (!t || dist(a, t) > g.reach(a, t) + .8) { if (a === g.lead) g.warn('There is no enemy within reach'); return false; } if (!cd('knock', 9)) return false; a.rotT = Math.atan2(t.x - a.x, t.z - a.z); g.begin(a, 'thrust', .6, .45, () => { const r = attackRoll(a.st.thac0, a.st.hit + 2, t.ac()); S.hit('B'); if (!r.hit) { F.text('miss', t.x, t.rig.height, t.z, 'miss'); g.provoke(t, a); return; } g.damage(t, d(4) + a.st.dmg, { src: a }); if (!t.dead && !t.boss && !g.svt(t, SV.DEATH, t.M.size === 'L' ? 4 : 0, 'knockdown')) { t.buff('prone', ROUND * 1.6); t.act = null; F.text('knocked down', t.x, t.rig.height, t.z, 'warn'); } }); return true; }
-    if (id === 'sweep') { if (a.st.w.range) { g.warn('You need a melee weapon'); return false; } if (!cd('sweep', 11)) return false; a.unbuff('stealth'); g.begin(a, 'swipe', .7, .46, () => { S.swing(); F.ring(a.x, a.z, 2.1, '#c8b890', .3, .9); for (const f of g.foes.filter(f => !f.dead && dist(f, a) < g.reach(a, f) + .75 && g.world.los(a, f))) g.strike(a, f, { chain: 1 }); }); a.cd = ROUND * .8; return true; }
+    if (id === 'turn') {
+      if (!cd('turn', 14)) return false; let lv = ch.cls === 'paladin' ? a.st.lv - 2 : a.st.lv; if (lv < 1) return false;
+      for (const i of Object.values(ch.equip)) lv += i?.props?.turn || 0; if (has(ch, 'radiance')) lv += 2;
+      g.begin(a, 'raise', 1.1, .4, () => {
+        S.turn(); F.sigil(a.x, a.z, 4.5, '#ffe9b0', 2.4, 1); F.wave(a.x, a.z, 9.5, '#ffe9b0', 2, 1.1); F.beam(a.x, a.z, 1.1, 5, '#ffe9b0', 1.4);
+        F.flare(a.x, 2, a.z, 2.6, '#ffe9b0', .7); F.light(a.x, 2, a.z, '#ffe2a0', 34, 14, .9); F.aura(a.x, a.z, '#ffe9b0', 40); const r = d20();
+        let left = roll('2d6'); const L = g.foes.filter(f => !f.dead && f.M.rank && dist(f, a) < 9.5 && g.world.los(a, f)).sort((p, q) => p.M.rank - q.M.rank);
+        g.log(`${a.name} rolls ${r} to turn the undead, and can affect up to ${left} of them`, 'spell');
+        if (!L.length) { g.log('There are no undead near enough to turn', 'dim'); return; }
+        for (const f of L) {
+          if (left <= 0) break; const t = turnTarget(lv, f.M.rank);
+          if (t === null || f.boss) { F.text('defies you', f.x, f.rig.height, f.z, 'miss'); g.provoke(f, a); continue; }
+          if (t === 'D') {
+            left--; F.beam(f.x, f.z, .7, 5, '#ffe9b0', 1); F.flare(f.x, 1, f.z, 1.6, '#ffe9b0', .5);
+            F.spray(30, { x: f.x, y: .9, z: f.z, v: 2, dy: 1, c: '#ffe9b0', b: 2.4, s: .12, life: .8 }); f.hp = 0; g.kill(f, a);
+          } else if (t === 'T' || r >= t) { left--; f.fear = 9; f.path = null; f.act = null; f.alert = true; F.text('turned', f.x, f.rig.height, f.z, 'heal');
+              } else {
+            F.text(`needed ${t}`, f.x, f.rig.height, f.z, 'miss'); if (has(ch, 'radiance')) g.damage(f, d(8), { src: a }); g.provoke(f, a);
+          }
+        }
+      });
+      return true;
+    }
+    if (id === 'layhands') {
+      if (ch.abilUsed.layhands) { if (a === g.lead) g.warn('You have already laid on hands, and must rest before you can do it again'); return false; }
+      const t = at?.target?.side === 'party' ? at.target : at?.side === 'party' ? at
+          : g.party.filter(p => !p.dead).sort((p, q) => p.hp / p.maxhp - q.hp / q.maxhp)[0];
+      if (dist(a, t) > 4) { g.warn('You are too far away'); return false; } ch.abilUsed.layhands = 1;
+      g.begin(a, 'use', .8, .5, () => { S.heal(); g.heal(t, ch.level * 2 + 2); }); return true;
+    }
+    if (id === 'knock') {
+      const t = at?.target?.foe ? at.target : g.foes.filter(f => !f.dead && dist(f, a) < 2.6).sort((p, q) => dist(p, a) - dist(q, a))[0];
+      if (!t || dist(a, t) > g.reach(a, t) + .8) { if (a === g.lead) g.warn('There is no enemy within reach'); return false; }
+      if (!cd('knock', 9)) return false; a.rotT = Math.atan2(t.x - a.x, t.z - a.z);
+      g.begin(a, 'thrust', .6, .45, () => {
+        const r = attackRoll(a.st.thac0, a.st.hit + 2, t.ac()); S.hit('B');
+        if (!r.hit) { F.text('miss', t.x, t.rig.height, t.z, 'miss'); g.provoke(t, a); return; } g.damage(t, d(4) + a.st.dmg, { src: a });
+        if (!t.dead && !t.boss && !g.svt(t, SV.DEATH, t.M.size === 'L' ? 4 : 0, 'knockdown')) {
+          t.buff('prone', ROUND * 1.6); t.act = null; F.text('knocked down', t.x, t.rig.height, t.z, 'warn');
+        }
+      });
+      return true;
+    }
+    if (id === 'sweep') {
+      if (a.st.w.range) { g.warn('You need a melee weapon'); return false; } if (!cd('sweep', 11)) return false; a.unbuff('stealth');
+      g.begin(a, 'swipe', .7, .46, () => {
+        S.swing(); F.ring(a.x, a.z, 2.1, '#c8b890', .3, .9);
+        for (const f of g.foes.filter(f => !f.dead && dist(f, a) < g.reach(a, f) + .75 && g.world.los(a, f))) g.strike(a, f, { chain: 1 });
+      });
+      a.cd = ROUND * .8; return true;
+    }
     return g.talentSkill(a, id, at, cd);
   },
 };
 export const SKILLS = {
-  stealth: { n: 'Hide in Shadows', desc: 'You move unseen until you attack or are discovered. Your first blow from hiding is a backstab, which gains +4 to hit and does at least double damage.', cd: 3 }, turn: { n: 'Turn Undead', desc: 'You call upon your faith to drive back the undead. The weak will flee from you, and the weakest will be destroyed.', cd: 14 }, layhands: { n: 'Lay on Hands', desc: 'You heal yourself or a companion by touch. You can do this once between rests.', cd: 0 }, knock: { n: 'Knockdown', desc: 'You strike at +2 to hit, for 1d4 damage plus your damage bonus. The target must make a saving throw or be knocked down.', cd: 9 }, sweep: { n: 'Sweep', desc: 'You make one attack against every enemy within reach.', cd: 11 },
-  silent: { n: 'Move Silently', desc: 'You walk a little more slowly, and enemies who have not noticed you must be closer before they hear you. It lasts until you attack, are discovered or use this skill again.', cd: 0, lim: 'Use it again to stop' },
-  locks: { n: 'Open Locks', desc: 'You walk to the nearest locked door or chest that you know of, or to the one you point at, and try to pick the lock.', cd: 0, lim: 'You can try each lock once at each level' },
+  stealth: {
+    n: 'Hide in Shadows',
+      desc: 'You move unseen until you attack or are discovered. Your first blow from hiding is a backstab, which gains +4 to hit and does at least double damage.',
+      cd: 3
+  },
+    turn: {
+      n: 'Turn Undead', desc: 'You call upon your faith to drive back the undead. The weak will flee from you, and the weakest will be destroyed.', cd: 14
+    },
+    layhands: { n: 'Lay on Hands', desc: 'You heal yourself or a companion by touch. You can do this once between rests.', cd: 0 },
+    knock: {
+      n: 'Knockdown', desc: 'You strike at +2 to hit, for 1d4 damage plus your damage bonus. The target must make a saving throw or be knocked down.', cd: 9
+    },
+    sweep: { n: 'Sweep', desc: 'You make one attack against every enemy within reach.', cd: 11 },
+  silent: {
+    n: 'Move Silently',
+      desc: 'You walk a little more slowly, and enemies who have not noticed you must be closer before they hear you. It lasts until you attack, are discovered or use this skill again.',
+      cd: 0, lim: 'Use it again to stop'
+  },
+  locks: {
+    n: 'Open Locks', desc: 'You walk to the nearest locked door or chest that you know of, or to the one you point at, and try to pick the lock.', cd: 0,
+      lim: 'You can try each lock once at each level'
+  },
   traps: { n: 'Find and Remove Traps', desc: 'You walk to the nearest marked trap and try to disarm it. If there is none, you search the floor within thirty-five feet for hidden traps.', cd: 5 },
   track: { n: 'Track', desc: 'You read the ground for signs of enemies, and learn how many are within two hundred feet, and where the nearest one is.', cd: 8 },
-  challenge: { n: 'Challenge', desc: 'Every enemy within thirty feet turns on you. For eight seconds, your armour class is 3 points better.', cd: 18 }, smoke: { n: 'Smoke Pellet', desc: 'You vanish at once, even if something is watching you. Your next attack is a backstab.', cd: 26 }, sanctuary: { n: 'Sanctuary', desc: 'For ten seconds, allies who stand within fifteen feet of this spot have a better armour class, by 3, and heal 2 hit points a round.', cd: 30 }, blink: { n: 'Blink', desc: 'You vanish, and appear at a place you can see, up to forty feet away.', cd: 14 },
+  challenge: { n: 'Challenge', desc: 'Every enemy within thirty feet turns on you. For eight seconds, your armour class is 3 points better.', cd: 18 },
+    smoke: { n: 'Smoke Pellet', desc: 'You vanish at once, even if something is watching you. Your next attack is a backstab.', cd: 26 },
+    sanctuary: {
+      n: 'Sanctuary',
+        desc: 'For ten seconds, allies who stand within fifteen feet of this spot have a better armour class, by 3, and heal 2 hit points a round.', cd: 30
+    },
+    blink: { n: 'Blink', desc: 'You vanish, and appear at a place you can see, up to forty feet away.', cd: 14 },
 };
-export const skillsOf = ch => [...({ fighter: ['knock', 'sweep'], ranger: ['knock', 'sweep', 'track'], paladin: ch.level >= 3 ? ['layhands', 'knock', 'turn'] : ['layhands', 'knock'], cleric: ['turn'], thief: ['stealth', 'silent', 'locks', 'traps'], mage: [] }[ch.cls]), ...(ch.tal || []).filter(k => SKILLS[k])];
+export const skillsOf = ch => [...({
+  fighter: ['knock', 'sweep'], ranger: ['knock', 'sweep', 'track'], paladin: ch.level >= 3 ? ['layhands', 'knock', 'turn'] : ['layhands', 'knock'],
+    cleric: ['turn'], thief: ['stealth', 'silent', 'locks', 'traps'], mage: []
+}[ch.cls]), ...(ch.tal || []).filter(k => SKILLS[k])];

@@ -15,9 +15,16 @@ const dim = (h, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i 
 export function lookOf(cls, race, sex, L = {}) {
   const D = DRESS[cls], cloth = L.cloth || D.cloth, own = cloth !== D.cloth; let cloak = D.cloak;
   if (own && (cls === 'mage' || cls === 'ranger')) cloak = dim(cloth, .66); if (cls === 'paladin' && cloth === '#24375f') cloak = '#4a1f1c';
-  return { ...L, hair: L.hair || (cls === 'mage' && sex === 'm' && race !== 'elf' ? '#a5a09a' : HAIR[race]) || '#3a2618', cloth, cloak, alwaysCloak: cloak ? 1 : 0, trim: D.trim, shield: cls === 'fighter' && own ? dim(cloth, .8) : D.shield, beard: sex === 'm' && race !== 'elf' && race !== 'halfling' ? +(L.beard ?? (race === 'gnome' || race === 'dwarf' || ['mage', 'fighter'].includes(cls))) : 0 };
+  return {
+    ...L, hair: L.hair || (cls === 'mage' && sex === 'm' && race !== 'elf' ? '#a5a09a' : HAIR[race]) || '#3a2618', cloth, cloak, alwaysCloak: cloak ? 1 : 0,
+      trim: D.trim, shield: cls === 'fighter' && own ? dim(cloth, .8) : D.shield,
+      beard: sex === 'm' && race !== 'elf' && race !== 'halfling' ? +(L.beard ?? (race === 'gnome' || race === 'dwarf' || ['mage', 'fighter'].includes(cls)))
+          : 0
+  };
 }
 /** Height, breadth, build and head size [across, up]. A head keeps its own proportions when the body is short. */
 export const BUILDS = {
-  dwarf: { tall: .76, wide: 1.1, bulk: 1.24, headS: [.98, 1.27] }, gnome: { tall: .6, wide: .72, bulk: .94, headS: [1.27, 1.42] }, halfling: { tall: .63, wide: .76, bulk: 1.12, headS: [1.16, 1.32] }, elf: { tall: .99, wide: .93, bulk: .9, headS: [1, 1] }, halfelf: { tall: .99, wide: .98 },
+  dwarf: { tall: .76, wide: 1.1, bulk: 1.24, headS: [.98, 1.27] }, gnome: { tall: .6, wide: .72, bulk: .94, headS: [1.27, 1.42] },
+    halfling: { tall: .63, wide: .76, bulk: 1.12, headS: [1.16, 1.32] }, elf: { tall: .99, wide: .93, bulk: .9, headS: [1, 1] },
+    halfelf: { tall: .99, wide: .98 },
 };

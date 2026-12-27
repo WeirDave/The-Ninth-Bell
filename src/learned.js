@@ -5,7 +5,8 @@ const EACH = { mage: 3, thief: 3 }, wits = x => x >= 18 ? 10 : x === 17 ? 5 : x 
 /** Mages and thieves learn the most with each level. Intelligence and Wisdom of 15 or more add to it. */
 export const loreOf = a => a.st.lv * (EACH[a.ch.cls] || 1) + wits(a.st.ab.int) + wits(a.st.ab.wis);
 /** The lore that it takes to recognise something. Items with names of their own go by their value. */
-export const loreFor = i => i.key ? Math.min(40, 15 + Math.floor(i.value / 300)) : Math.max(8, (i.plus || (i.base === 'robe' ? (i.props?.ac || 1) - 1 : 0)) * 10 + (i.base !== 'robe' && Object.keys(i.props || {}).length ? 5 : 0));
+export const loreFor = i => i.key ? Math.min(40, 15 + Math.floor(i.value / 300))
+    : Math.max(8, (i.plus || (i.base === 'robe' ? (i.props?.ac || 1) - 1 : 0)) * 10 + (i.base !== 'robe' && Object.keys(i.props || {}).length ? 5 : 0));
 
 /** Mixed into Game. */
 export const Learned = {

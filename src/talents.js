@@ -39,5 +39,8 @@ export const talentsFor = g => Object.keys(TALENTS).filter(k => TALENTS[k].g ===
 /** How many talents a character may still choose. */
 export const owed = ch => AT.filter(n => ch.level >= n).length - (ch.tal?.length || 0);
 /** What each companion chooses, in order. */
-const LIKES = { brannoc: ['shieldwall', 'challenge', 'tough', 'riposte'], wren: ['opportune', 'lucky', 'smoke', 'quick'], isaude: ['mercy', 'sanctuary', 'radiance', 'devotion'], corvin: ['memory', 'ward', 'pyre', 'focus'] };
+const LIKES = {
+  brannoc: ['shieldwall', 'challenge', 'tough', 'riposte'], wren: ['opportune', 'lucky', 'smoke', 'quick'],
+    isaude: ['mercy', 'sanctuary', 'radiance', 'devotion'], corvin: ['memory', 'ward', 'pyre', 'focus']
+};
 export const like = cid => LIKES[cid] || [];

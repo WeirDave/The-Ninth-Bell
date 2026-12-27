@@ -51,27 +51,57 @@ export const Renown = {
   /** Says so when the town has changed its mind. */
   gossip() {
     if (this.levelId !== 'town') return; const now = this.standing(), was = this.flags.standing; this.flags.standing = now; if (was === undefined || was === now) return;
-    this.log(`Your standing in Vessen has ${now > was ? 'risen' : 'fallen'} to ${now} out of 20: ${this.regard()}`, now > was ? 'good' : 'bad'); this.hint('standing', 'The people of Vessen remember what you do. When they think well of you, the merchants lower their prices, and when they do not, they raise them. Your journal lists what they have heard.');
+    this.log(`Your standing in Vessen has ${now > was ? 'risen' : 'fallen'} to ${now} out of 20: ${this.regard()}`, now > was ? 'good' : 'bad');
+    this.hint('standing',
+        'The people of Vessen remember what you do. When they think well of you, the merchants lower their prices, and when they do not, they raise them. Your journal lists what they have heard.');
   },
 
   // ---- bounties ----
   /** Enemies with names that are still alive on a level the party has visited, but that the party has never met. */
-  unheard() { const known = new Set((this.flags.champs || []).map(c => c.name)); return Object.entries(this.levels).filter(([id]) => id !== this.levelId).flatMap(([id, L]) => (L.foes || []).filter(f => f.champ && !known.has(f.name)).map(f => ({ name: f.name, m: f.m, at: id, marks: [...f.champ], told: 1 }))); },
+  unheard() {
+    const known = new Set((this.flags.champs || []).map(c => c.name));
+    return Object.entries(this.levels).filter(([id]) => id !== this.levelId).flatMap(([id, L]) => (L.foes || []).filter(f => f.champ && !known.has(f.name)).map(f => ({
+      name: f.name, m: f.m, at: id, marks: [...f.champ], told: 1
+    })));
+  },
   wanted() { return (this.flags.champs || []).filter(c => !c.dead); },
   earned() { return (this.flags.champs || []).filter(c => c.dead && !c.paid); },
   /** The reeve passes on what she has heard, and it goes into the journal. */
   postBounties() { const L = this.unheard(); if (L.length) this.flags.champs = [...(this.flags.champs || []), ...L]; return this.wanted(); },
-  claimBounties() { const L = this.earned(), n = sum(L); if (!L.length) return 0; for (const c of L) c.paid = 1; this.gold(n); this.log(`The reeve pays you ${n} gold in bounties`, 'loot'); return n; },
+  claimBounties() {
+    const L = this.earned(), n = sum(L); if (!L.length) return 0; for (const c of L) c.paid = 1; this.gold(n);
+    this.log(`The reeve pays you ${n} gold in bounties`, 'loot'); return n;
+  },
 };
 
 /** What the reeve has to say about all this. */
 export function extendRenown(N) {
-  N.odile.d.start.o.splice(-1, 0, ['I have come for a bounty.', 'claim', { if: g => g.earned().length > 0 }], ['Are there bounties to be had?', 'bounty', { if: g => g.q('main') > 0 && !g.flag('ended') }], ['What do people say about me?', 'opinion', { if: g => g.q('main') > 0 }]);
+  N.odile.d.start.o.splice(-1, 0, ['I have come for a bounty.', 'claim', { if: g => g.earned().length > 0 }],
+      ['Are there bounties to be had?', 'bounty', { if: g => g.q('main') > 0 && !g.flag('ended') }],
+      ['What do people say about me?', 'opinion', { if: g => g.q('main') > 0 }]);
   Object.assign(N.odile.d, {
-    opinion: { pure: 1, t: g => OPINION[g.flag('ending') === 'rope' ? 'Feared' : g.regard()].replace(g.flag('ended') ? ' for as long as you go on fighting that bell' : '', ''), o: [['I see.', 'start']] },
+    opinion: {
+      pure: 1,
+        t: g => OPINION[g.flag('ending') === 'rope' ? 'Feared' : g.regard()].replace(g.flag('ended') ? ' for as long as you go on fighting that bell' : '', ''),
+        o: [['I see.', 'start']]
+    },
     // The text is worked out before `do` runs, so posting here is what lets it name them.
-    bounty: { t: g => { const L = g.postBounties(); return L.length ? `There are. Some of the things below have names of their own, and the people who got away from them remember those names very well.\n\n${L.slice(0, SHOWN).map(c => `${c.name} is ${an(MONSTERS[c.m].n.toLowerCase())} in ${LEVELS[c.at].n.replace(/^The /, 'the ')}, and I will pay ${wage(c)} gold for it. ${c.marks.map(k => MARKS[k].d).join(' ')}`).join('\n\n')}${L.length > SHOWN ? `\n\nThere are ${L.length - SHOWN} more besides. You will find them all in your journal.` : ''}\n\nBring me your word that it's done. That will be enough for me.` : `I pay for the ones that have names, because those are the ones that lead the others. A hundred gold for the first level, and more for every level below it.\n\nNobody has told me of one that is still alive, except perhaps in places where you haven't been yet. Ask me again when you have gone deeper.`; }, o: [['I will see what I can do.', null], ['I have another question.', 'start']] },
-    claim: { t: g => { const L = g.earned(), n = g.claimBounties(); return `She takes out a small book, and asks you to tell her how it happened. She writes down ${L.length > 1 ? 'every name' : 'the name'}: ${list(L.map(c => c.name))}. Then she draws a line through ${L.length > 1 ? 'each of them' : 'it'}, and presses quite hard.\n\n"That's ${n} gold," she says. "I'll have it read out on the green this evening. People ought to hear some good news before they go to bed."`; }, o: [['Thank you, Odile.', 'start'], ['Good night.', null]] },
+    bounty: {
+      t: g => {
+        const L = g.postBounties();
+        return L.length
+            ? `There are. Some of the things below have names of their own, and the people who got away from them remember those names very well.\n\n${L.slice(0, SHOWN).map(c => `${c.name} is ${an(MONSTERS[c.m].n.toLowerCase())} in ${LEVELS[c.at].n.replace(/^The /, 'the ')}, and I will pay ${wage(c)} gold for it. ${c.marks.map(k => MARKS[k].d).join(' ')}`).join('\n\n')}${L.length > SHOWN ? `\n\nThere are ${L.length - SHOWN} more besides. You will find them all in your journal.` : ''}\n\nBring me your word that it's done. That will be enough for me.`
+            : `I pay for the ones that have names, because those are the ones that lead the others. A hundred gold for the first level, and more for every level below it.\n\nNobody has told me of one that is still alive, except perhaps in places where you haven't been yet. Ask me again when you have gone deeper.`;
+      },
+        o: [['I will see what I can do.', null], ['I have another question.', 'start']]
+    },
+    claim: {
+      t: g => {
+        const L = g.earned(), n = g.claimBounties();
+        return `She takes out a small book, and asks you to tell her how it happened. She writes down ${L.length > 1 ? 'every name' : 'the name'}: ${list(L.map(c => c.name))}. Then she draws a line through ${L.length > 1 ? 'each of them' : 'it'}, and presses quite hard.\n\n"That's ${n} gold," she says. "I'll have it read out on the green this evening. People ought to hear some good news before they go to bed."`;
+      },
+        o: [['Thank you, Odile.', 'start'], ['Good night.', null]]
+    },
   });
 }
 /** The journal's note on the bounty for one enemy. */

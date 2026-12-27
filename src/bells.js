@@ -23,7 +23,8 @@ export const Bells = {
     for (const L of rnd.shuffle([...packs.values()])) {
       if (out.length >= Q.n) break; const c = L[0], spots = [];
       for (let i = -5; i < 6; i++) for (let j = -5; j < 6; j++) {
-        const x = Math.floor(c.x) + i + .5, z = Math.floor(c.z) + j + .5; if (Math.hypot(i, j) > 5 || Math.hypot(x - start[0], z - start[1]) < 9 || out.some(b => Math.hypot(b.x - x, b.z - z) < 12)) continue;
+        const x = Math.floor(c.x) + i + .5, z = Math.floor(c.z) + j + .5;
+        if (Math.hypot(i, j) > 5 || Math.hypot(x - start[0], z - start[1]) < 9 || out.some(b => Math.hypot(b.x - x, b.z - z) < 12)) continue;
         if (open(x, z) && !taken(x, z) && W.los(c, { x, z })) spots.push({ x, z });
       }
       if (spots.length) out.push({ ...rnd.pick(spots), n: STRIKES, k: 0 });
@@ -35,14 +36,26 @@ export const Bells = {
     const L = this.levels[this.levelId], W = this.world; if (first && L.v > 5) L.bells = this.hangBells(this.levelId, spawns); this.bells = [];
     for (const b of L.bells || []) {
       if (this.flag('corvaneDead')) b.n = 0; W.map.block[W.map.i(Math.floor(b.x), Math.floor(b.z))] = 1; const o = this.hangBell(b), q = { b, o, x: b.x, z: b.z, at: 0 }; this.bells.push(q);
-      this.uses.push({ x: b.x, z: b.z, h: 1.5, r: .6, range: 1.75, bell: q, verb: 'Strike the bell', get label() { return `Small bell (${b.n > 1 ? `${b.n} more strikes` : 'one more strike'} to silence it)`; }, gone: () => !(b.n > 0), act: (u, a) => this.strikeBell(a || this.lead, q) });
+      this.uses.push({
+        x: b.x, z: b.z, h: 1.5, r: .6, range: 1.75, bell: q, verb: 'Strike the bell',
+          get label() { return `Small bell (${b.n > 1 ? `${b.n} more strikes` : 'one more strike'} to silence it)`; }, gone: () => !(b.n > 0),
+          act: (u, a) => this.strikeBell(a || this.lead, q)
+      });
     }
   },
   hangBell(b) {
     const G = new THREE.Group(), f = new Builder(), c = new Builder(), wood = [0, .85, 0, 2];
-    for (const s of [-1, 1]) { f.add(box(), mat(s * .46, .75, 0, 0, 0, 0, .09, 1.5, .09), WOOD, wood); f.add(box(), mat(s * .46, .05, 0, 0, 0, 0, .11, .1, .6), WOOD, wood); } f.add(box(), mat(0, 1.5, 0, 0, 0, 0, 1.12, .1, .11), WOOD, wood);
-    c.add(cyl(1, 1, 7), mat(0, -.1, 0, 0, 0, 0, .025, .2, .025), '#3a3a40', [.9, .5, 0, 0]); c.add(loft([[-.62, .27, .27], [-.56, .25, .25], [-.42, .19, .19], [-.27, .16, .16], [-.2, .1, .1], [-.17, .02, .02]], 16), mat(), BRASS, [1, .32, b.n > 0 ? .25 : 0, 0]); c.add(cyl(1, 1, 7), mat(0, -.62, 0, 0, 0, 0, .04, .09, .04), '#3a3a40', [.9, .5, 0, 0]);
-    const frame = new THREE.Mesh(f.geometry(), this.fx.pmat), cup = new THREE.Mesh(c.geometry(), this.fx.pmat); frame.castShadow = cup.castShadow = true; cup.position.y = 1.46; if (!(b.n > 0)) cup.rotation.z = .5; G.add(frame, cup); G.position.set(b.x, this.world.floorY(b.x, b.z), b.z); this.world.group.add(G); return cup;
+    for (const s of [-1, 1]) {
+      f.add(box(), mat(s * .46, .75, 0, 0, 0, 0, .09, 1.5, .09), WOOD, wood); f.add(box(), mat(s * .46, .05, 0, 0, 0, 0, .11, .1, .6), WOOD, wood);
+    }
+    f.add(box(), mat(0, 1.5, 0, 0, 0, 0, 1.12, .1, .11), WOOD, wood);
+    c.add(cyl(1, 1, 7), mat(0, -.1, 0, 0, 0, 0, .025, .2, .025), '#3a3a40', [.9, .5, 0, 0]);
+    c.add(loft([[-.62, .27, .27], [-.56, .25, .25], [-.42, .19, .19], [-.27, .16, .16], [-.2, .1, .1], [-.17, .02, .02]], 16), mat(), BRASS,
+        [1, .32, b.n > 0 ? .25 : 0, 0]);
+    c.add(cyl(1, 1, 7), mat(0, -.62, 0, 0, 0, 0, .04, .09, .04), '#3a3a40', [.9, .5, 0, 0]);
+    const frame = new THREE.Mesh(f.geometry(), this.fx.pmat), cup = new THREE.Mesh(c.geometry(), this.fx.pmat); frame.castShadow = cup.castShadow = true;
+    cup.position.y = 1.46; if (!(b.n > 0)) cup.rotation.z = .5; G.add(frame, cup); G.position.set(b.x, this.world.floorY(b.x, b.z), b.z);
+    this.world.group.add(G); return cup;
   },
   /** The cup swings for a moment. */
   sway(q, k = .5) { this.fx.temp.push({ obj: new THREE.Object3D(), keep: 1, l: 1.6, life: 1.6, up: t => { q.o.rotation.z = q.b.n > 0 ? Math.sin(t * 22) * k * (1 - t) : .5; } }); },
@@ -54,22 +67,36 @@ export const Bells = {
     for (const q of this.bells) {
       const { b } = q; if (!(b.n > 0)) continue; if (!this.inFight) { q.at = 0; continue; }
       const here = p => p.up && dist(p, q) < NEAR && this.world.los(p, q); if (!this.party.some(here) || !this.foes.some(f => !f.dead && f.alert && !f.lost && dist(f, q) < NEAR + 3)) continue;
-      if (!q.at) { q.at = this.rt + ROUND * EVERY; this.hint('bell', 'The small bell nearby will toll every other round, and each time one more of the dead gets up beside it. Click the bell to strike it. The third strike silences it, and those who rose from it fall.'); continue; }
+      if (!q.at) {
+        q.at = this.rt + ROUND * EVERY;
+        this.hint('bell',
+            'The small bell nearby will toll every other round, and each time one more of the dead gets up beside it. Click the bell to strike it. The third strike silences it, and those who rose from it fall.');
+        continue;
+      }
       if (this.rt < q.at - .01) continue; q.at = this.rt + ROUND * EVERY; if ((b.tolls || 0) < TOLLS) this.tollBell(q);
     }
   },
   tollBell(q) {
-    const { b } = q; b.k ||= 1 + this.bells.indexOf(q); b.tolls = (b.tolls || 0) + 1; S.toll(.4); this.sway(q); this.fx.ring(b.x, b.z, 2.2, '#9fd0ff', .7); this.fx.light(b.x, 1.3, b.z, '#9fd0ff', 16, 7, .8);
+    const { b } = q; b.k ||= 1 + this.bells.indexOf(q); b.tolls = (b.tolls || 0) + 1; S.toll(.4); this.sway(q); this.fx.ring(b.x, b.z, 2.2, '#9fd0ff', .7);
+    this.fx.light(b.x, 1.3, b.z, '#9fd0ff', 16, 7, .8);
     const an = rnd.f(0, 6.28), p = this.risen(q).length < STANDING && this.freeNear(b.x + Math.cos(an) * 1.3, b.z + Math.sin(an) * 1.3); if (!p) { this.log('The small bell tolls', 'warn'); return; }
-    const f = this.spawnFoe({ m: BELLS[this.levelId].m, ...p, alert: true, risen: b.k }); f.op = 0; this.fx.aura(p.x, p.z, '#9fd0ff', 36, .6); this.fx.dust(p.x, .2, p.z, 10); this.log(`The small bell tolls, and another of the dead gets up. ${b.n > 1 ? `${b.n} strikes` : 'One strike'} would silence it`, 'warn'); this.ui.dirty = true;
+    const f = this.spawnFoe({ m: BELLS[this.levelId].m, ...p, alert: true, risen: b.k }); f.op = 0; this.fx.aura(p.x, p.z, '#9fd0ff', 36, .6);
+    this.fx.dust(p.x, .2, p.z, 10);
+    this.log(`The small bell tolls, and another of the dead gets up. ${b.n > 1 ? `${b.n} strikes` : 'One strike'} would silence it`, 'warn');
+    this.ui.dirty = true;
   },
   /** One strike. It takes the action of a turn, and whoever is asleep nearby hears it. */
   strikeBell(a, q) {
     const { b } = q; if (!(b.n > 0) || a.act || !this.mayAct(a, 1)) return false; a.path = null; a.rotT = Math.atan2(q.x - a.x, q.z - a.z);
     this.begin(a, 'swipe', .9, .45, () => {
-      if (!(b.n > 0)) return; b.n--; S.clang(); S.toll(.15); this.fx.shake = Math.max(this.fx.shake, .2); this.fx.spray(14, { x: b.x, y: 1.1, z: b.z, v: 2.4, dy: 1, c: '#ffd27a', b: 2, s: .05, g: 6, life: .4 });
+      if (!(b.n > 0)) return; b.n--; S.clang(); S.toll(.15); this.fx.shake = Math.max(this.fx.shake, .2);
+      this.fx.spray(14, { x: b.x, y: 1.1, z: b.z, v: 2.4, dy: 1, c: '#ffd27a', b: 2, s: .05, g: 6, life: .4 });
       for (const f of [...this.foes]) if (!f.dead && !f.alert && !f.hold && !f.boss && dist(f, q) < 9 && this.world.los(f, q)) this.alertPack(f);
-      this.sway(q, .8); if (b.n) { this.log(`${a.name} strikes the small bell. ${b.n > 1 ? `${b.n} more strikes` : 'One more strike'} will silence it`, 'good'); if (!this.turns && a.up && !a.order && !a.queue?.length) this.give(a, { k: 'use', o: this.uses.find(u => u.bell === q) }); return; }
+      this.sway(q, .8);
+      if (b.n) {
+        this.log(`${a.name} strikes the small bell. ${b.n > 1 ? `${b.n} more strikes` : 'One more strike'} will silence it`, 'good');
+        if (!this.turns && a.up && !a.order && !a.queue?.length) this.give(a, { k: 'use', o: this.uses.find(u => u.bell === q) }); return;
+      }
       this.quiet(q); this.log(`${a.name} strikes the small bell, and it cracks. It will not call anybody again`, 'good'); this.gainXP(60 * LEVELS[this.levelId].depth);
     }); return true;
   },

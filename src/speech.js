@@ -8,16 +8,35 @@
  * remind: said instead of both while an answer is waiting that would make no sense without it.
  */
 const LINES = {
-  brannoc: { back: [`He moves his feet, so that you can get past the chair. "Well?" he says.`, `Still here. So is the chair. What do you need?`, `He looks at your boots, and then at the abbey door. "Going back in, are you?" he says.`] },
-  wren: { back: [`It wasn't me. Oh, it's you! What is it?`, `She steps out from behind something that didn't look big enough to hide her. "Yes?" she says.`, `You walk very loudly, you know. What are we doing?`] },
+  brannoc: {
+    back: [`He moves his feet, so that you can get past the chair. "Well?" he says.`, `Still here. So is the chair. What do you need?`,
+        `He looks at your boots, and then at the abbey door. "Going back in, are you?" he says.`]
+  },
+  wren: {
+    back: [`It wasn't me. Oh, it's you! What is it?`, `She steps out from behind something that didn't look big enough to hide her. "Yes?" she says.`,
+        `You walk very loudly, you know. What are we doing?`]
+  },
   isaude: { again: [`She folds her hands and waits.`], back: [`Yes? I'm listening.`, `She puts down what she is mending. "What do you need?" she says.`, `Good, you're on your feet. What is it?`],
     remind: g => !g.flag('isaudeIn') && !g.flag('isaudeNine') && `You haven't answered me about Brother Anselm. Did he get the others out?` },
-  corvin: { back: [`One moment, I'm in the middle of a sentence. There. Yes?`, `He looks up, with ink on his nose. "Is something on fire?" he asks.`, `Do come in. Mind the third page, it's still wet.`] },
+  corvin: {
+    back: [`One moment, I'm in the middle of a sentence. There. Yes?`, `He looks up, with ink on his nose. "Is something on fire?" he asks.`,
+        `Do come in. Mind the third page, it's still wet.`]
+  },
   hob: { back: [`Evening. Nothing to report.`, `He nods to you, and goes back to watching the road.`, `Oh, it's you. I heard steps, and I've learned to count them.`] },
   dorrit: { back: [`Mind the smoke.`, `She moves over, so that you can stand by the fire. "Cold night," she says.`, `Back again? There's room on this side.`] },
-  nan: { back: [`She shields a candle with her hand until it has stopped flickering. "Good evening," she says.`, `Watch the little flames, my dear.`, `There you are again. It's good to have some company.`] },
+  nan: {
+    back: [`She shields a candle with her hand until it has stopped flickering. "Good evening," she says.`, `Watch the little flames, my dear.`,
+        `There you are again. It's good to have some company.`]
+  },
   pell: { back: [`Still counting. What can I do for you?`, `He straightens an apple that was already straight. "Yes?" he says.`, `Good to see you. Mind the turnips, they're in order.`] },
-  jem: { back: g => g.flag('ended') && g.deed('wick') === 'sent' ? [`I swept the house this morning. I did it the way that Mum does it.`, `Hello. I'm all right today, I think.`] : ({ rest: [`Hello again! Everybody on the green says good evening to me now.`, `Edda is teaching me how to dig in a straight line.`], sent: [`They're still sitting by the fire. They haven't said anything.`], slain: [`He looks at your hands, and then away.`, `I still hear it, when it's quiet.`], later: [`I swept the house this morning. I did it the way that Mum does it.`, `Hello. I'm all right today, I think.`] })[g.deed('wick')] || [`Hello again.`],
+  jem: {
+    back: g => g.flag('ended') && g.deed('wick') === 'sent'
+        ? [`I swept the house this morning. I did it the way that Mum does it.`, `Hello. I'm all right today, I think.`] : ({
+      rest: [`Hello again! Everybody on the green says good evening to me now.`, `Edda is teaching me how to dig in a straight line.`],
+        sent: [`They're still sitting by the fire. They haven't said anything.`],
+        slain: [`He looks at your hands, and then away.`, `I still hear it, when it's quiet.`],
+        later: [`I swept the house this morning. I did it the way that Mum does it.`, `Hello. I'm all right today, I think.`]
+    })[g.deed('wick')] || [`Hello again.`],
     remind: g => g.deed('wick') === 'rest' && !g.flag('jemGift') && `Do you want them or not? I've already undone the laces.` },
 };
 const pick = (L, g) => typeof L === 'function' ? L(g) : L;
@@ -43,7 +62,12 @@ export const Speech = {
   },
   /** The answers that can be given, as { op, asked }. Questions that have been asked come after the new ones, and the way out stays last. */
   answers(id, N, C) {
-    const D = C.d, asked = ([l, nx, o = {}]) => { const t = typeof l === 'function' ? l(this) : l, n = linesOf(id, C) && D[nx] && t.endsWith('?') && !o.tag && !o.chk && nx !== 'start' && nameOf(id, nx, D[nx], this); return !!(n && this.flags.heard?.[n]); };
+    const D = C.d,
+      asked = ([l, nx, o = {}]) => {
+        const t = typeof l === 'function' ? l(this) : l, n = linesOf(id, C) && D[nx] && t.endsWith('?') && !o.tag && !o.chk && nx !== 'start'
+            && nameOf(id, nx, D[nx], this);
+        return !!(n && this.flags.heard?.[n]);
+      };
     const L = N.o.filter(([, , o]) => !o?.if || o.if(this)).map(op => ({ op, asked: asked(op) })), out = L.length > 1 ? [L.pop()] : [];
     return [...L.filter(q => !q.asked), ...L.filter(q => q.asked), ...out];
   },

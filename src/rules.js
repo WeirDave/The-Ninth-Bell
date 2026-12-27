@@ -10,20 +10,58 @@ export const SAVE_NAME = ['Paralysis, poison, death', 'Rod, staff, wand', 'Petri
 export const SV = { DEATH: 0, ROD: 1, PETRI: 2, BREATH: 3, SPELL: 4 };
 
 export const RACES = {
-  human: { name: 'Human', adj: {}, classes: ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'], blurb: 'Humans can belong to any class. The human families of this valley have been buried in the abbey grounds for generations, and now all of their ancestors are awake.' },
-  elf: { name: 'Elf', adj: { dex: 1, con: -1 }, classes: ['fighter', 'ranger', 'cleric', 'thief', 'mage'], blurb: 'Elves gain +1 to hit with swords and bows, and often notice secret doors as they pass. They have a 90% resistance to sleep and charm spells, and the touch of a ghoul cannot paralyse them.' },
-  halfelf: { name: 'Half-elf', adj: {}, classes: ['fighter', 'ranger', 'cleric', 'thief', 'mage'], blurb: 'Half-elves have a 30% resistance to sleep and charm spells, and they sometimes notice secret doors as they pass.' },
-  dwarf: { name: 'Dwarf', adj: { con: 1, cha: -1 }, classes: ['fighter', 'cleric', 'thief'], blurb: 'A dwarf with a high Constitution is better at resisting poison and spells. Dwarves know stonework, and are good at finding traps and hidden doors. Ogres and trolls suffer −4 to hit them.' },
-  gnome: { name: 'Gnome', adj: { int: 1, wis: -1 }, classes: ['fighter', 'cleric', 'thief', 'mage'], blurb: 'A gnome with a high Constitution is better at resisting spells. Gnomes are good with locks and machinery, and gnolls, ogres and trolls suffer −4 to hit them.' },
-  halfling: { name: 'Halfling', adj: { dex: 1, str: -1 }, classes: ['fighter', 'cleric', 'thief'], blurb: 'Halflings gain +1 to hit with slings and thrown weapons, and they move very quietly. A halfling with a high Constitution is better at resisting poison and spells.' },
+  human: {
+    name: 'Human', adj: {}, classes: ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'],
+      blurb: 'Humans can belong to any class. The human families of this valley have been buried in the abbey grounds for generations, and now all of their ancestors are awake.'
+  },
+  elf: {
+    name: 'Elf', adj: { dex: 1, con: -1 }, classes: ['fighter', 'ranger', 'cleric', 'thief', 'mage'],
+      blurb: 'Elves gain +1 to hit with swords and bows, and often notice secret doors as they pass. They have a 90% resistance to sleep and charm spells, and the touch of a ghoul cannot paralyse them.'
+  },
+  halfelf: {
+    name: 'Half-elf', adj: {}, classes: ['fighter', 'ranger', 'cleric', 'thief', 'mage'],
+      blurb: 'Half-elves have a 30% resistance to sleep and charm spells, and they sometimes notice secret doors as they pass.'
+  },
+  dwarf: {
+    name: 'Dwarf', adj: { con: 1, cha: -1 }, classes: ['fighter', 'cleric', 'thief'],
+      blurb: 'A dwarf with a high Constitution is better at resisting poison and spells. Dwarves know stonework, and are good at finding traps and hidden doors. Ogres and trolls suffer −4 to hit them.'
+  },
+  gnome: {
+    name: 'Gnome', adj: { int: 1, wis: -1 }, classes: ['fighter', 'cleric', 'thief', 'mage'],
+      blurb: 'A gnome with a high Constitution is better at resisting spells. Gnomes are good with locks and machinery, and gnolls, ogres and trolls suffer −4 to hit them.'
+  },
+  halfling: {
+    name: 'Halfling', adj: { dex: 1, str: -1 }, classes: ['fighter', 'cleric', 'thief'],
+      blurb: 'Halflings gain +1 to hit with slings and thrown weapons, and they move very quietly. A halfling with a high Constitution is better at resisting poison and spells.'
+  },
 };
 export const CLASSES = {
-  fighter: { name: 'Fighter', group: 'warrior', hd: 10, prime: ['str'], min: { str: 9 }, xp: [0, 2000, 4000, 8000, 16000, 32000, 64000, 125000, 250000, 500000], blurb: 'Fighters have the best THAC0 and can wear the heaviest armour. They are the only class that can specialise in a weapon, which gives them +1 to hit, +2 damage and three attacks every two rounds. A fighter who specialises in bows gains +2 to hit at close range instead.' },
-  paladin: { name: 'Paladin', group: 'warrior', hd: 10, prime: ['str', 'cha'], min: { str: 12, con: 9, wis: 13, cha: 17 }, xp: [0, 2250, 4500, 9000, 18000, 36000, 75000, 150000, 300000, 600000], blurb: 'Paladins gain +2 on every saving throw, and they can heal by laying on hands. Evil creatures suffer −1 to hit when they are near a paladin. From third level, a paladin can also turn the undead.' },
-  ranger: { name: 'Ranger', group: 'warrior', hd: 10, prime: ['str', 'dex', 'wis'], min: { str: 13, dex: 13, con: 14, wis: 14 }, xp: [0, 2250, 4500, 9000, 18000, 36000, 75000, 150000, 300000, 600000], blurb: 'Rangers in light armour can fight with two weapons without any penalty. Each ranger has a sworn enemy, and gains +4 to hit it. Rangers can also track nearby enemies, which appear on the map.' },
-  cleric: { name: 'Cleric', group: 'priest', hd: 8, prime: ['wis'], min: { wis: 9 }, xp: [0, 1500, 3000, 6000, 13000, 27500, 55000, 110000, 225000, 450000], blurb: 'A cleric is a priest who goes into battle. Clerics can heal the wounded, turn the undead and wear any armour, but they may only use blunt weapons. A cleric with a high Wisdom receives extra spells.' },
-  thief: { name: 'Thief', group: 'rogue', hd: 6, prime: ['dex'], min: { dex: 9 }, xp: [0, 1250, 2500, 5000, 10000, 20000, 40000, 70000, 110000, 160000], blurb: 'Thieves can open locks, remove traps and hide in shadows. A backstab from hiding gains +4 to hit and does at least double damage.' },
-  mage: { name: 'Mage', group: 'wizard', hd: 4, prime: ['int'], min: { int: 9 }, xp: [0, 2500, 5000, 10000, 20000, 40000, 60000, 90000, 135000, 250000], blurb: 'Mages wear no armour and have very few hit points, but in time they will command the most powerful magic of all. Every mage here is a specialist, with one extra spell of each level. They can also throw three darts in a round.' },
+  fighter: {
+    name: 'Fighter', group: 'warrior', hd: 10, prime: ['str'], min: { str: 9 }, xp: [0, 2000, 4000, 8000, 16000, 32000, 64000, 125000, 250000, 500000],
+      blurb: 'Fighters have the best THAC0 and can wear the heaviest armour. They are the only class that can specialise in a weapon, which gives them +1 to hit, +2 damage and three attacks every two rounds. A fighter who specialises in bows gains +2 to hit at close range instead.'
+  },
+  paladin: {
+    name: 'Paladin', group: 'warrior', hd: 10, prime: ['str', 'cha'], min: { str: 12, con: 9, wis: 13, cha: 17 },
+      xp: [0, 2250, 4500, 9000, 18000, 36000, 75000, 150000, 300000, 600000],
+      blurb: 'Paladins gain +2 on every saving throw, and they can heal by laying on hands. Evil creatures suffer −1 to hit when they are near a paladin. From third level, a paladin can also turn the undead.'
+  },
+  ranger: {
+    name: 'Ranger', group: 'warrior', hd: 10, prime: ['str', 'dex', 'wis'], min: { str: 13, dex: 13, con: 14, wis: 14 },
+      xp: [0, 2250, 4500, 9000, 18000, 36000, 75000, 150000, 300000, 600000],
+      blurb: 'Rangers in light armour can fight with two weapons without any penalty. Each ranger has a sworn enemy, and gains +4 to hit it. Rangers can also track nearby enemies, which appear on the map.'
+  },
+  cleric: {
+    name: 'Cleric', group: 'priest', hd: 8, prime: ['wis'], min: { wis: 9 }, xp: [0, 1500, 3000, 6000, 13000, 27500, 55000, 110000, 225000, 450000],
+      blurb: 'A cleric is a priest who goes into battle. Clerics can heal the wounded, turn the undead and wear any armour, but they may only use blunt weapons. A cleric with a high Wisdom receives extra spells.'
+  },
+  thief: {
+    name: 'Thief', group: 'rogue', hd: 6, prime: ['dex'], min: { dex: 9 }, xp: [0, 1250, 2500, 5000, 10000, 20000, 40000, 70000, 110000, 160000],
+      blurb: 'Thieves can open locks, remove traps and hide in shadows. A backstab from hiding gains +4 to hit and does at least double damage.'
+  },
+  mage: {
+    name: 'Mage', group: 'wizard', hd: 4, prime: ['int'], min: { int: 9 }, xp: [0, 2500, 5000, 10000, 20000, 40000, 60000, 90000, 135000, 250000],
+      blurb: 'Mages wear no armour and have very few hit points, but in time they will command the most powerful magic of all. Every mage here is a specialist, with one extra spell of each level. They can also throw three darts in a round.'
+  },
 };
 export const ALIGN = ['Lawful Good', 'Neutral Good', 'Chaotic Good', 'Lawful Neutral', 'True Neutral', 'Chaotic Neutral'];
 export const SPECS = { sword: 'Swords', axe: 'Axes', blunt: 'Maces and hammers', great: 'Two-handed weapons', bow: 'Bows' };
@@ -33,7 +71,10 @@ export function strRow(s, ex = 0) { // [hit, dmg, open doors, bend bars]
   if (s <= 3) return [-3, -1, 2, 0]; if (s <= 5) return [-2, -1, 3, 0]; if (s <= 7) return [-1, 0, 4, 0];
   if (s <= 9) return [0, 0, 5, 1]; if (s <= 11) return [0, 0, 6, 2]; if (s <= 13) return [0, 0, 7, 4]; if (s <= 15) return [0, 0, 8, 7];
   if (s === 16) return [0, 1, 9, 10]; if (s === 17) return [1, 1, 10, 13];
-  if (s === 18) { if (!ex) return [1, 2, 11, 16]; if (ex <= 50) return [1, 3, 12, 20]; if (ex <= 75) return [2, 3, 13, 25]; if (ex <= 90) return [2, 4, 14, 30]; if (ex <= 99) return [2, 5, 15, 35]; return [3, 6, 16, 40]; }
+  if (s === 18) {
+    if (!ex) return [1, 2, 11, 16]; if (ex <= 50) return [1, 3, 12, 20]; if (ex <= 75) return [2, 3, 13, 25]; if (ex <= 90) return [2, 4, 14, 30];
+    if (ex <= 99) return [2, 5, 15, 35]; return [3, 6, 16, 40];
+  }
   if (s === 19) return [3, 7, 16, 50]; if (s === 20) return [3, 8, 17, 60]; if (s === 21) return [4, 9, 17, 70]; return [4, 10, 18, 80];
 }
 export const dexMissile = x => x <= 3 ? -3 : x === 4 ? -2 : x === 5 ? -1 : x < 16 ? 0 : x === 16 ? 1 : x < 19 ? 2 : 3;
@@ -86,7 +127,10 @@ export function thiefSkills(ch, ab, armorAC) {
   const [am, as, al] = armorAC <= 7 ? [-20, -20, -10] : armorAC === 8 ? [0, 0, 0] : [10, 5, 0]; // studded leather, leather, no armour
   const c = v => clamp(Math.round(v), 5, 95), P = ch.pts || { ol: 18 + k * 8, ft: 18 + k * 8, ms: 12 + k * 7, hs: 12 + k * 7 };
   // 60 points at first level and 30 more at each level after it. The player shares them out, except in older saves.
-  return { ol: c(10 + P.ol + (r.ol || 0) + ol + al), ft: c(5 + P.ft + (r.ft || 0) + ft + al), ms: c(10 + P.ms + (r.ms || 0) + ms + am), hs: c(5 + P.hs + (r.hs || 0) + hs + as), dn: c(15 + (r.dn || 0) + al) };
+  return {
+    ol: c(10 + P.ol + (r.ol || 0) + ol + al), ft: c(5 + P.ft + (r.ft || 0) + ft + al), ms: c(10 + P.ms + (r.ms || 0) + ms + am),
+      hs: c(5 + P.hs + (r.hs || 0) + hs + as), dn: c(15 + (r.dn || 0) + al)
+  };
 }
 
 // ---- characters ------------------------------------------------------------
@@ -111,7 +155,11 @@ export function rollFor(cls, race, r = rnd) {
 export function makeCharacter({ name, race, cls, sex = 'f', align = 'Neutral Good', ab, exStr, spec = null, look = {}, level = 1, maxHP = false }) {
   const a = { ...ab }; for (const [k, v] of Object.entries(RACES[race].adj)) a[k] = clamp(a[k] + v, 3, 19);
   const warrior = CLASSES[cls].group === 'warrior';
-  const ch = { name, race, cls, sex, align, ab: a, exStr: warrior && a.str === 18 && race !== 'halfling' ? (exStr || d(100)) : 0, spec: cls === 'fighter' ? (spec || 'sword') : null, look, level: 1, xp: 0, rolls: [CLASSES[cls].hd], drained: 0, maxHP, equip: {}, alt: {}, known: [], memo: {}, used: {}, abilUsed: {} };
+  const ch = {
+    name, race, cls, sex, align, ab: a, exStr: warrior && a.str === 18 && race !== 'halfling' ? (exStr || d(100)) : 0,
+      spec: cls === 'fighter' ? (spec || 'sword') : null, look, level: 1, xp: 0, rolls: [CLASSES[cls].hd], drained: 0, maxHP, equip: {}, alt: {}, known: [],
+      memo: {}, used: {}, abilUsed: {}
+  };
   while (ch.level < level) { ch.xp = CLASSES[cls].xp[ch.level]; levelUp(ch); }
   return ch;
 }
@@ -149,7 +197,8 @@ export function derive(ch, buffs = {}) {
   if (E.helm) ac -= E.helm.plus || 0;
   if (ch.style === 'shield' && off?.t === 'shield' && main?.hands !== 2) ac--; if (ch.style === 'single' && main && main.hands === 1 && !main.range && !off) ac -= 2;
   if (buffs.shield) ac = Math.min(ac, 4 + dexAC(ab.dex)); if (buffs.blur) ac -= 2;
-  if (T('ward')) ac = Math.min(ac, 6 + dexAC(ab.dex) - propSum(ch, 'ac')); if (T('shieldwall') && off?.t === 'shield') ac--; if (buffs.bless?.ac) ac--; if (buffs.wall) ac--; if (buffs.challenge) ac -= 3; if (buffs.holy) ac -= 3;
+  if (T('ward')) ac = Math.min(ac, 6 + dexAC(ab.dex) - propSum(ch, 'ac')); if (T('shieldwall') && off?.t === 'shield') ac--; if (buffs.bless?.ac) ac--;
+  if (buffs.wall) ac--; if (buffs.challenge) ac -= 3; if (buffs.holy) ac -= 3;
   if (buffs.cover) ac -= 2; if (buffs.defend) ac -= 4; if (buffs.slow?.full) ac += 4; if (buffs.prone || buffs.held) ac += 4;
   const w = main || { n: 'Fists', d: '1d2', dl: '1d2', sf: 1, type: 'B', hands: 1, grp: 'fist', range: 0 };
   const plus = E.main?.plus || 0;
@@ -179,10 +228,16 @@ export function derive(ch, buffs = {}) {
   const saves = baseSaves(C.group, lv).map((s, i) => Math.max(2, s - sb - (i === 1 || i === 4 ? conb : 0) + (i === 3 ? Math.min(0, dexAC(ab.dex)) : 0)));
   const slow = arm?.slow || 0;
   return {
-    ab, ex, lv, ac, armorAC, thac0: thac0(C.group, lv), hit, dmg, apr, w, weaponItem: E.main || null, offhand, maxhp: Math.max(1, Math.round(hp)), saves, open, bars, spec, acShot: buffs.shield ? Math.min(ac, 3 + dexAC(ab.dex)) : ac,
+    ab, ex, lv, ac, armorAC, thac0: thac0(C.group, lv), hit, dmg, apr, w, weaponItem: E.main || null, offhand, maxhp: Math.max(1, Math.round(hp)), saves, open,
+      bars, spec, acShot: buffs.shield ? Math.min(ac, 3 + dexAC(ab.dex)) : ac,
     mind: wisSave(ab.wis), poison: ch.race === 'gnome' ? 0 : conb, // extra bonuses against spells that attack the mind, and against poison
-    slots: spellSlots(ch.cls, lv, ab, propSum(ch, 'slots')).map((n, i) => n + (i < 3 && (T('memory') || T('devotion')) ? 1 : 0)), speed: (1 + propSum(ch, 'speed')) * (1 - slow) * (buffs.haste ? 1.35 : 1) * (buffs.slow ? 0.55 : 1),
-    skills: ch.cls === 'thief' ? (s => { if (T('deft')) for (const k of ['ol', 'ft', 'hs']) s[k] = Math.min(95, s[k] + 15); return s; })(thiefSkills(ch, ab, armorAC)) : null, helm: !!E.helm, regen: propSum(ch, 'regen'), fire: propSum(ch, 'fireRes'), cold: propSum(ch, 'coldRes'), mr: propSum(ch, 'mr'), free: propSum(ch, 'free') > 0,
+    slots: spellSlots(ch.cls, lv, ab, propSum(ch, 'slots')).map((n, i) => n + (i < 3 && (T('memory') || T('devotion')) ? 1 : 0)),
+      speed: (1 + propSum(ch, 'speed')) * (1 - slow) * (buffs.haste ? 1.35 : 1) * (buffs.slow ? 0.55 : 1),
+    skills: ch.cls === 'thief' ? (s => {
+      if (T('deft')) for (const k of ['ol', 'ft', 'hs']) s[k] = Math.min(95, s[k] + 15); return s;
+    })(thiefSkills(ch, ab, armorAC)) : null,
+      helm: !!E.helm, regen: propSum(ch, 'regen'), fire: propSum(ch, 'fireRes'), cold: propSum(ch, 'coldRes'), mr: propSum(ch, 'mr'),
+      free: propSum(ch, 'free') > 0,
   };
 }
 /** One attack roll. Descending AC; natural 1 always misses and natural 20 always hits. */
@@ -194,8 +249,10 @@ export function save(target, bonus = 0, r = rnd) { const n = d20(r); return { n,
 
 /** What a character would be wearing after putting something on, and what would have to come off. */
 export function putOn(ch, it, slot) {
-  const B = BASES[it.base], E = { ...ch.equip }, back = []; let s = slot || B.slot; if (B.t === 'ring') s = slot || (E.ring1 && !E.ring2 ? 'ring2' : 'ring1'); if (s === 'off' && B.t === 'weapon' && (B.hands === 2 || B.range || !['warrior', 'rogue'].includes(CLASSES[ch.cls].group))) s = 'main';
-  if (E[s]) back.push(E[s]); if (s === 'main' && B.hands === 2 && E.off) { back.push(E.off); E.off = null; } if (s === 'off' && E.main && BASES[E.main.base].hands === 2) { back.push(E.main); E.main = null; } E[s] = it; return { E, back };
+  const B = BASES[it.base], E = { ...ch.equip }, back = []; let s = slot || B.slot; if (B.t === 'ring') s = slot || (E.ring1 && !E.ring2 ? 'ring2' : 'ring1');
+  if (s === 'off' && B.t === 'weapon' && (B.hands === 2 || B.range || !['warrior', 'rogue'].includes(CLASSES[ch.cls].group))) s = 'main';
+  if (E[s]) back.push(E[s]); if (s === 'main' && B.hands === 2 && E.off) { back.push(E.off); E.off = null; }
+  if (s === 'off' && E.main && BASES[E.main.base].hands === 2) { back.push(E.main); E.main = null; } E[s] = it; return { E, back };
 }
 export function canUse(ch, it) {
   const b = BASES[it.base]; if (!b) return true; const c = ch.cls, g = CLASSES[c].group;
