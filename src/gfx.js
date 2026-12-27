@@ -87,7 +87,10 @@ const GRID = `{vec2 ge=abs(fract(vWPos.xz+.5)-.5),gw=fwidth(vWPos.xz),gk=1.-smoo
 const attach = s => { for (const k of ['uVis', 'uMap', 'uFocus', 'uTime', 'uCutR', 'uSeenDim', 'uMoss']) s.uniforms[k] = U[k]; };
 
 /** Tiled world surfaces. `a`/`b` are recipe names blended by the vertex attribute aMix plus noise. */
-export function worldMaterial(a, b, { cut = false, tint = '#ffffff', wet = 0, dank = 0, grid = false } = {}) {
+// Snow on the ground lies deep beside the roads (vMix 0) and is trodden thin on them. On scenery it lies on whatever faces the sky: roofs, walls, crates. It has to come after the colour of the scenery, which would darken it.
+const SNOWFALL = `{float sn=n3(vWPos*.8+5.)*.55+n3(vWPos*3.1)*.3+n3(vWPos*14.)*.15;float lie=mix(smoothstep(.2,.36,sn),smoothstep(.55,.72,sn+(.45-ha)*.5)*.7,gSm);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.47,.55)*(.72+.4*sn),lie);gR=mix(gR,.85,lie);gPud*=1.-lie;}`;
+const SNOWCAP = `{vec3 up=normalize(cross(dFdx(vWPos),dFdy(vWPos))+1e-9);float lie=smoothstep(.42,.66,abs(up.y)+(n3(vWPos*2.3)-.5)*.35+(nn-.5)*.2)*(1.-step(.05,vMR.z));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.47,.55)*(.75+.35*nn),lie*.92);}`;
+export function worldMaterial(a, b, { cut = false, tint = '#ffffff', wet = 0, dank = 0, grid = false, snow = false } = {}) {
   const T_ = n => /^(crypt[wf]|oss[wf]|mine|deep|forge|bellf)/.test(n) ? tex(n, 1024, 6) : tex(n), A = T_(a), B = T_(b || a); const m = new THREE.MeshStandardMaterial({ map: A.map, normalMap: A.normal, color: tint, roughness: 1, metalness: 0, vertexColors: true, normalScale: new THREE.Vector2(1.1, 1.1) });
   m.onBeforeCompile = s => {
     attach(s); s.uniforms.uGrid = U.uGrid; s.uniforms.mapB = { value: B.map }; s.uniforms.nrmB = { value: B.normal }; s.uniforms.uWet = { value: wet }; s.uniforms.uDank = { value: dank };
@@ -102,15 +105,16 @@ if(uDank>0.){vec3 wn=normalize(cross(dFdx(vWPos),dFdy(vWPos))+1e-9);float fl=smo
 float run=n3(vec3(vWPos.x*4.5,y*.28,vWPos.z*4.5))*.75+n3(vWPos*vec3(15.,.6,15.))*.25;float seep=(1.-fl)*smoothstep(.5,.68,run+(n1-.5)*.25)*min(1.,uDank*2.2);diffuseColor.rgb*=1.-seep*.62;gR=mix(gR,.2,seep*.8);
 float salt=(1.-fl)*smoothstep(.7,.8,n3(vWPos*vec3(2.1,1.2,2.1)+31.)+(n4-.5)*.22);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.2,.17)*(.4+n4),salt*.45);
 float slime=smoothstep(.62,.82,n1*.8+(n2-.5)*.35+(1.-fl)*(1.-smoothstep(0.,1.1,y))*.34+.12)*uDank;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.028,.010)*(.45+n4*1.3),slime*.82);gR=mix(gR,.34,slime*.7);
-float mud=fl*smoothstep(.5,.78,n3(vWPos*.6+3.)*.55+n2*.22+(1.-vColor.r)*1.3+(.5-ha)*.3)*mix(.45,1.,uDank);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.019,.0175,.012)*(.45+n4*1.1),mud*.82*(1.-gPud));gR=mix(gR,.6,mud*(1.-gPud));}`)
+float mud=fl*smoothstep(.5,.78,n3(vWPos*.6+3.)*.55+n2*.22+(1.-vColor.r)*1.3+(.5-ha)*.3)*mix(.45,1.,uDank);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.019,.0175,.012)*(.45+n4*1.1),mud*.82*(1.-gPud));gR=mix(gR,.6,mud*(1.-gPud));}
+${snow ? SNOWFALL : ''}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gR,.05,1.);')
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/texture2D\( normalMap, vNormalMapUv \)/g, 'mix(mix(texture2D(normalMap,vNormalMapUv),texture2D(nrmB,vNormalMapUv),gSm),vec4(.5,.5,1.,1.),gPud*.9)'))
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${grid ? GRID : ''}${VIS}`);
   };
-  m.customProgramCacheKey = () => 'world' + cut + grid; return m;
+  m.customProgramCacheKey = () => 'world' + cut + grid + snow; return m;
 }
 /** Vertex-coloured material for actors, items and props. aMR = metal, roughness, emission, pattern. */
-export function propMaterial({ cut = false, transparent = false, opacity = 1, vis = true, ghost = false } = {}) {
+export function propMaterial({ cut = false, transparent = false, opacity = 1, vis = true, ghost = false, snow = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, transparent, opacity, depthWrite: !ghost });
   m.userData.u = { uFlash: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(0, 0, 0) }, uTint: { value: new THREE.Color(1, 1, 1) } };
   m.onBeforeCompile = s => {
@@ -138,13 +142,15 @@ else if(pt>8.5){vec2 c=fuv/vec2(.145,.098);float rw=floor(c.y);c.x+=.5*mod(rw,2.
 else if(pt>7.5){float s=n3(vBind*2.3+2.)*.6+n3(vBind*7.)*.4;float cr=abs(n3(vBind*2.6+5.)-.5);dt=(.34+.8*s+.24*nn)*mix(.4,1.,smoothstep(0.,.022,cr));bh=nn*.4+s*.7+smoothstep(0.,.03,cr)*.4;dt*=mix(.45,1.,smoothstep(0.,.8,vBind.y+s*.5));mo=smoothstep(.57,.76,n3(vBind*1.5+8.)+(nn-.5)*.25)*.72;}
 else if(pt>6.5){float s=n3(vBind*1.1)*.6+n3(vBind*vec3(3.,.5,3.))*.4;dt=.62+.5*s+.16*nn;dt*=mix(.45,1.,smoothstep(.3,1.6,vBind.y+n3(vBind*2.)*.9));ex=smoothstep(.71,.74,n3(vBind*.8+4.)+nn*.08);vec2 c=fuv/vec2(.3,.12);c.x+=.5*mod(floor(c.y),2.);vec2 f=fract(c);float k=smoothstep(.05,.16,min(f.x*2.,min((1.-f.x)*2.,min(f.y,1.-f.y))));bh=mix(1.+nn*.12,k*.6,ex);}
 diffuseColor.rgb*=dt*uTint;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.055,.035)*(.5+nn),ex);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.034,.011)*(.5+nn*1.2),mo*uMoss);`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+${snow ? SNOWCAP : ''}`)
       .replace('#include <normal_fragment_maps>', `{vec3 sX=dFdx(-vViewPosition),sY=dFdy(-vViewPosition),R1=cross(sY,normal),R2=cross(normal,sX);float de=dot(sX,R1);vec3 g=sign(de)*(dFdx(bh)*R1+dFdy(bh)*R2);if(vMR.w>4.5)normal=normalize(abs(de)*normal-(vMR.w>10.5?.0022:.03)*g+1e-9);}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMR.y*(.82+nn*.36),.06,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMR.x;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vMR.z;')
       .replace('#include <opaque_fragment>', `float rimF=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.2);outgoingLight+=uRim*(rimF*1.4+.05)+uFlash;\n{vec3 nl=outgoingLight-totalEmissiveRadiance;float pk=max(nl.r,max(nl.g,nl.b));nl*=pk>.55?(.55+(1.-exp(-(pk-.55)*.7))*.75)/pk:1.;outgoingLight=totalEmissiveRadiance+nl;}\n#include <opaque_fragment>\n${vis ? VIS : ''}`);
   };
-  m.customProgramCacheKey = () => 'prop' + cut + vis; return m;
+  m.customProgramCacheKey = () => 'prop' + cut + vis + snow; return m;
 }
 export function waterMaterial(col = '#0b1c22', opacity = .8, rough = .08, ripple = 2.4, glare = 99) {
   const m = new THREE.MeshStandardMaterial({ color: col, roughness: rough, metalness: 0, transparent: true, opacity });

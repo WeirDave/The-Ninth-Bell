@@ -1,6 +1,6 @@
 // What people in the 3D version say when they are spoken to more than once.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { load, fakeUI } from './sim/load.mjs';
-const M = await load(), { R, NPCS } = M, TOWN = ['odile', 'edda', 'bastien', 'anselm', 'perpetua', 'brannoc', 'wren', 'isaude', 'corvin', 'hob', 'dorrit', 'nan', 'pell', 'jem'];
+const M = await load(), { R, NPCS } = M, TOWN = ['odile', 'edda', 'bastien', 'anselm', 'perpetua', 'brannoc', 'wren', 'isaude', 'corvin', 'hob', 'dorrit', 'nan', 'pell', 'jem', 'joss'];
 /** A game whose window shows what the real one would. */
 function setup() {
   const ui = fakeUI(), g = new M.Game(ui); g.lights = () => {}; ui.g = g;
@@ -28,12 +28,12 @@ test('nobody in Vessen says the same thing twice, unless the same question is as
   }
 });
 test('a greeting is given once, then a short line, and in full again when the story has moved on', () => {
-  const g = setup(), first = open(g, 'anselm').t; assert.match(first, /eleven bandages/); take(g, /What sort of man/); const again = take(g, /I see/); assert.match(again.t, /anything else/);
+  const g = setup(), first = open(g, 'anselm').t; assert.match(first, /eleven bandages/); take(g, /What sort of man/); const again = take(g, /remember that/); assert.ok(NPCS.anselm.again.includes(again.t));
   assert.equal(again.o.find(q => /What sort/.test(q.op[0])).asked, true); assert.equal(again.o.find(q => /Did you go down/.test(q.op[0])).asked, false); assert.match(again.o.at(-1).op[0], /Peace/);
-  assert.match(open(g, 'anselm').t, /Come in/); g.quests.isaude = 2; assert.match(open(g, 'anselm').t, /Is it true/); assert.match(open(g, 'anselm').t, /Which of our sisters/, 'a reminder while the answer is waiting');
+  assert.ok(NPCS.anselm.back.includes(open(g, 'anselm').t)); g.quests.isaude = 2; assert.match(open(g, 'anselm').t, /Is it true/); assert.match(open(g, 'anselm').t, /Which of our sisters/, 'a reminder while the answer is waiting');
 });
 test('what has been asked is kept in the saved game, and an older save simply starts again', () => {
-  const g = setup(); open(g, 'odile'); take(g, /How many/); assert.ok(g.save('3')); const q = setup(); assert.ok(q.load('3')); assert.ok(!/fifth letter/.test(open(q, 'odile').t)); assert.ok(q.ui.at.o.find(o => /How many/.test(o.op[0])).asked);
+  const g = setup(); open(g, 'odile'); take(g, /What is happening/); assert.ok(g.save('3')); const q = setup(); assert.ok(q.load('3')); assert.ok(!/fifth letter/.test(open(q, 'odile').t)); assert.ok(q.ui.at.o.find(o => /What is happening/.test(o.op[0])).asked);
   delete q.flags.heard; assert.match(open(q, 'odile').t, /fifth letter/);
 });
 test('looking at the answers never pays, heals or posts anything', () => {

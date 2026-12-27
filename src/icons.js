@@ -24,6 +24,7 @@ function itemParts(b, it) {
   else if (T === 'gem') b.add(sph(6, 4), mat(0, 0, 0, .3, .3, .2, .3), { Garnet: '#a02038', Jet: '#1a1a20', Amber: '#d88a2a', Moonstone: '#b8c8e0', Bloodstone: '#2c5a3c' }[it.name] || '#7a6a70', [.1, .06, .25, 0]);
   else if (it.look === 'key') { b.add(torus(.18), mat(0, .28, 0, 0, 0, 0, .15), '#4a4a52', [.9, .4, 0, 0]); b.add(cyl(1, 1, 8), mat(0, -.1, 0, 0, 0, 0, .035, .6, .035), '#4a4a52', [.9, .4, 0, 0]); for (const y of [-.36, -.25]) b.add(box(), mat(.09, y, 0, 0, 0, 0, .15, .06, .04), '#4a4a52', [.9, .4, 0, 0]); }
   else if (it.look === 'book') { b.add(box(), mat(0, 0, 0, .2, -.5, 0, .5, .66, .14), '#5a2a22', L); b.add(box(), mat(.02, 0, 0, .2, -.5, 0, .49, .61, .1), '#d8c89a', L); }
+  else if (it.look === 'spoon') { b.add(cyl(1, 1.3, 8), mat(0, -.12, 0, 0, 0, -.6, .03, .62, .03), '#c4c8d0', [.9, .35, 0, 0]); b.add(sph(12, 8), mat(.24, .24, 0, 0, 0, -.6, .12, .17, .045), '#c4c8d0', [.9, .35, 0, 0]); }
   else if (it.look === 'shoe') { b.add(loft([[-.1, .11, .12], [.15, .13, .14]], 14, false), mat(0, 0, -.1, 0, -.9, 0), '#7a5538', L); b.add(sph(12, 8), mat(.08, -.13, .05, 0, .7, 0, .13, .1, .28), '#7a5538', L); }
   else b.add(new THREE.IcosahedronGeometry(1, 0), mat(0, 0, 0, .4, .4, 0, .3, .2, .24), '#6a86ac', [.9, .3, .35, 0]);
 }

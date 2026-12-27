@@ -140,7 +140,11 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 
 | File in `src/` | What it holds |
 |---|---|
-| `scenes.js`, `deep.js` | The encounters |
+| `story.js` | The people of Vessen, the quests and the texts that only this version has |
+| `saga.js` | Turns the conversations, notes, bosses, tales and endings of `pixel/story.js` into the form this version uses. A change to that file changes both versions |
+| `inn.js` | Hiring people, and the people who wait at the inn |
+| `scenes.js`, `deep.js` | The encounters that only this version has |
+| `finds.js`, `findprops.js` | Where the encounters of the pixel game are on the levels, and their scenery |
 | `turns.js` | Turn-based fights |
 | `tactics.js` | Boss fights and enemy tactics |
 | `champions.js` | Named enemies, lamp oil and the smith's improvements |

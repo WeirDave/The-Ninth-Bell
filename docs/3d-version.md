@@ -2,7 +2,7 @@
 
 Up to version 1.5.0, The Ninth Bell was a single-player campaign with an isometric 3D view. That game is still included. Games saved with version 1.5.0 or earlier continue here.
 
-The pixel game is a different game with its own characters and saves. Its guides are [Getting Started](getting-started.md) and the [User Manual](user-manual.md).
+It tells the same story as the pixel game, with one main character and companions instead of a party that is made at the start. The two games keep separate characters and saves. Its guides are [Getting Started](getting-started.md) and the [User Manual](user-manual.md).
 
 ---
 
@@ -41,7 +41,7 @@ The same list is in the game, under "How to play".
 |---|---|
 | Left click | Move, attack, talk, open, pick up |
 | Right click | Use the chosen skill or spell at the pointer |
-| `F1` `F2` `F3`, or a portrait | Choose which character to command |
+| `F1` to `F4`, or a portrait | Choose which character to command |
 | `1` to `9` | Use a skill or spell from the bar |
 | `W` `A` `S` `D` | Walk |
 | `E` | Pick up everything nearby |
@@ -87,18 +87,23 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 
 ## The party
 
+- **Four people.** The party is the main character and up to three others, hired or companions.
+- **Hiring.** The game begins with 160 gold. Joss Tully stands outside the inn, the Eighth Bell: choose "Who is looking for work?", or click the inn. Six people wait there, and others take their place after each trip into the abbey. "Hire" shows the fee.
+- **Letting somebody go.** "Let go" is in the same window, under "Your party". The whole fee comes back until the party leaves the town. Somebody who has served waits at the inn afterwards and comes along again for nothing.
+- **Companions** ask for no fee. Two of them are in Vessen from the start, and others are found on the way.
 - **Skills and spells** of whoever is being commanded are in the bar at the bottom. Anything taken off the bar can be put back in "Spells and skills".
 - **Mages** have two cantrips that never run out.
 - **Thieves** have "Hide in Shadows", "Move Silently", "Open Locks" and "Find and Remove Traps". **Rangers** have "Track".
 - **Talents** are chosen at levels 3, 5, 7 and 9, with "Choose a talent" beside the portrait.
-- **Camp.** Resting in a dungeon makes a camp, where companions tell their stories. What is said there changes the ending.
+- **Camp.** Resting in a dungeon makes a camp, where companions tell their stories. What is said there changes the ending. Somebody who was hired begins to talk after a few fights, and their story leads to a place on one of the levels.
 - **Lore** grows with each level, fastest for mages and thieves. A magical item is identified as it is picked up if somebody has enough of it.
 
 ---
 
 ## Below the abbey
 
-- **Encounters.** The Undercroft and the Ossuary each hold three hand-made encounters, and the mines and the Foundry two each. Where a choice needs an ability check, the number needed on a d20 is shown beside it. Outcomes are listed in the Journal under "What you have done".
+- **Encounters.** Each level from the Undercroft to the Foundry holds several hand-made encounters, 20 of them the same as in the pixel game. Levels visited with version 4.30.2 or earlier stay as they were, without those 20. Where a choice needs an ability check, the number needed on a d20 is shown beside it. Outcomes are listed in the Journal under "What you have done".
+- **Notes.** Books and papers on lecterns tell what happened in the abbey. Some of them open new answers in conversations, and one of the four endings.
 - **Named enemies.** Each level from the Undercroft to the Foundry holds one to three. Each has one or two marks that change how it fights, listed on its card. It leaves a magical item and a splinter of bell iron.
 - **Lamp oil.** Barrels with red hoops can be set alight by clicking them.
 - **Traps.** A marked trap is safe to step on, and everybody walks round it unless the way round is much longer.
@@ -108,6 +113,7 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 
 ## Vessen
 
+- **What to do now.** The first lines of the Journal say what the party should do next.
 - **The smith.** Bastien Orr improves worn weapons, armour and shields up to +4, for gold and splinters. Click something that is being worn in his shop.
 - **Bounties.** Odile Marrick, the reeve, pays for each named enemy, and names those that were missed on levels already visited.
 - **Standing.** What the party does for the town, and to it, changes its standing, from 1 to 20. It begins at 10. Each point above 10 takes 1.5% off every price, and each point below adds as much. "My name in Vessen" in the Journal lists what counts.

@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import { BUILD } from './town.js';
 import { mat, box, sph, cyl, cone, torus, rock, loft, chestParts, weaponParts } from './models.js';
+import { FINDPROPS } from './findprops.js';
 const ST = [0, .9, 0, 3], WD = [0, .85, 0, 2], IR = [.9, .5, 0, 0], BR = [1, .32, 0, 0], CL = [0, .95, 0, 4], BN = [0, .75, 0, 0], GL = k => [0, .5, k, 0];
 const stone = { crypt: '#77716a', ossuary: '#80766a', cave: '#5e5852', deep: '#524b48', foundry: '#3c383c', bell: '#34323c', town: '#7a766f' };
 const skull = (A, m) => { A(sph(9, 7), m.clone().multiply(mat(0, .09, 0, 0, 0, 0, .08, .085, .098)), '#bfae88', BN); A(box(), m.clone().multiply(mat(0, .035, .055, 0, 0, 0, .075, .05, .07)), '#b09f7a', BN); for (const s of [-1, 1]) A(sph(6, 5), m.clone().multiply(mat(s * .032, .085, .083, 0, 0, 0, .02)), '#0a0806', BN); };
 export const PROPS = {
-  ...BUILD,
+  ...BUILD, ...FINDPROPS,
   pillar(A, p, th) { const c = stone[th], r = p.big ? .55 : .36, H = p.big ? 5 : 2.75; A(box(), mat(0, .11, 0, 0, 0, 0, r * 2.5, .22, r * 2.5), c, ST); A(cyl(1, 1.12, 10), mat(0, .3, 0, 0, 0, 0, r * 1.1, .16, r * 1.1), c, ST); for (let i = 0; i < 4; i++) A(cyl(1, 1, 10), mat(0, .38 + (i + .5) * (H - .8) / 4, 0, 0, i * .4, 0, r, (H - .8) / 4 - .015, r), c, ST); A(cyl(1.3, 1, 10), mat(0, H - .33, 0, 0, 0, 0, r, .2, r), c, ST); A(box(), mat(0, H - .12, 0, 0, 0, 0, r * 2.6, .24, r * 2.6), c, ST); },
   torch(A) { A(box(), mat(0, 1.45, -.46, 0, 0, 0, .1, .22, .06), '#3a3a3e', IR); A(cyl(1, 1, 6), mat(0, 1.55, -.34, .55, 0, 0, .014, .3, .014), '#3a3a3e', IR); A(cyl(1.2, .8, 8), mat(0, 1.66, -.27, .25, 0, 0, .045, .26, .045), '#4a3220', WD); A(torus(.2), mat(0, 1.7, -.26, 1.8, 0, 0, .055), '#3a3a3e', IR); A(sph(7, 5), mat(0, 1.8, -.235, 0, 0, 0, .05), '#ffb060', GL(4)); },
   brazier(A) { for (let i = 0; i < 3; i++) { const a = i * 2.094; A(cyl(1, 1, 6), mat(Math.sin(a) * .2, .38, Math.cos(a) * .2, Math.cos(a) * -.28, 0, Math.sin(a) * .28, .022, .8, .022), '#35343a', IR); } A(cyl(1.3, .7, 12), mat(0, .82, 0, 0, 0, 0, .27, .22, .27), '#35343a', IR); A(torus(.09), mat(0, .93, 0, 1.57, 0, 0, .34), '#4b4a50', IR); for (let i = 0; i < 9; i++) A(rock(i % 4), mat(Math.sin(i * 2.4) * .17, .92, Math.cos(i * 2.4) * .17, i, i, 0, .075), i % 2 ? '#ff7a2a' : '#3a1a10', GL(i % 2 ? 2.5 : .5)); },

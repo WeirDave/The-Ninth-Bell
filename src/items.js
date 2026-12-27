@@ -1,4 +1,5 @@
 // Item bases, enchantment, named artefacts and treasure generation.
+import { NOTES } from '../pixel/story.js';
 import { uid, rnd } from './util.js';
 const W = (n, d, dl, sf, type, grp, price, o = {}) => ({ t: 'weapon', n, d, dl, sf, type, grp, price, hands: 1, range: 0, slot: 'main', ...o });
 const A = (n, ac, price, o = {}) => ({ t: 'armor', n, ac, price, slot: 'armor', ...o });
@@ -49,9 +50,9 @@ export const NAMED = {
   aldouskey: { base: 'quest', name: "The Prior's Key", desc: 'This black iron key is as long as your hand. It opens the bronze door at the bottom of the Ossuary.', quest: 1, look: 'key' },
   ringq: { base: 'quest', name: "Tam Harrow's Wedding Band", desc: 'These words are engraved inside the ring: "To Edda, for the whole of my life."', quest: 1, look: 'ring' },
   belliron: { base: 'quest', name: 'Bell Iron', desc: 'This lump of metal is the colour of a storm cloud, and it hums when it touches stone.', quest: 1, look: 'ingot' },
-  letter1: { base: 'quest', name: 'A Folded Letter', desc: '"Dear Father, please don\'t worry about me. The ice is quite thick enough to walk on, and I will be home before the eighth bell. Your loving Y."', quest: 1, look: 'letter' },
-  letter2: { base: 'quest', name: "The Founder's Daybook", desc: '"The clerk could not spell the name Ysolde, and so he has written a number for her in the burial book. I begged him to try again. He told me that I was being unreasonable."', quest: 1, look: 'book' },
-  letter3: { base: 'quest', name: "A Child's Shoe", desc: 'This small leather shoe is stiff with old river mud. Inside it, someone has stitched the words: "THIS SHOE BELONGS TO YSOLDE MORROW. PLEASE GIVE IT BACK."', quest: 1, look: 'shoe' },
+  letter1: { base: 'quest', name: "A Child's Shoe", desc: 'This small black shoe is stiff with old river mud. It has a buckle, and it is the left one of a pair. Two letters are stitched inside it: a Y and an M.', quest: 1, look: 'shoe' },
+  letter2: { base: 'quest', name: NOTES.spoon.n, desc: NOTES.spoon.t, quest: 1, look: 'spoon' },
+  letter3: { base: 'quest', name: NOTES.daybook.n, desc: NOTES.daybook.t, quest: 1, look: 'book' },
 };
 export const isMagic = i => !!(i.plus || i.uniq || (i.props && Object.keys(i.props).length));
 const EGO = [ // [prefix/suffix, props, value, applies]
@@ -101,5 +102,5 @@ export const displayName = i => BASES[i.base].t === 'gem' ? `${i.name} (gem)` : 
 
 /** Items are saved with their text, so a save from an older version is given the current wording when it loads. */
 export function refreshText(o, SPELLS) {
-  if (!o || typeof o !== 'object') return; if (o.base && o.name) { const n = NAMED[o.key], sc = o.base === 'scroll' && (['identify', 'recall'].includes(o.sub) || SPELLS[o.sub]) ? scroll(o.sub, SPELLS).desc : null; const t = n?.desc || (o.base === 'potion' && POTIONS[o.sub]?.desc) || sc; if (t) o.desc = t; } for (const v of Object.values(o)) refreshText(v, SPELLS);
+  if (!o || typeof o !== 'object') return; if (o.base && o.name) { const n = NAMED[o.key], sc = o.base === 'scroll' && (['identify', 'recall'].includes(o.sub) || SPELLS[o.sub]) ? scroll(o.sub, SPELLS).desc : null; const t = n?.desc || (o.base === 'potion' && POTIONS[o.sub]?.desc) || sc; if (t) o.desc = t; if (n?.quest) Object.assign(o, { name: n.name, look: n.look }); } for (const v of Object.values(o)) refreshText(v, SPELLS);
 }

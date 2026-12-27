@@ -128,7 +128,7 @@ export const Combat = {
   },
   die(t) { const g = this; if (t.dead) return; t.dead = true; g.log(`${t.name} is dead`, 'bad'); g.toast(`${t.name} is dead`, t === g.hero ? '' : 'Brother Anselm may be able to help'); if (t === g.hero || !g.party.some(p => p.up)) g.gameOver(); },
   provoke(t, src) { if (t.foe && !t.dead) { if (!t.alert) { if (src?.side === 'party') this.struck = { a: src, t: this.time }; this.alertPack(t); } if (!t.target || t.target.dead || t.target.down || rnd.chance(.2)) t.target = src?.side === 'party' && src.up ? src : t.target; } },
-  alertPack(t) { if (t.alert) return; t.alert = true; t.buffs.sleep || S.voice(t.M.snd); if (t.boss) { this.ui.boss(t); S.roar(); this.introduce(t); if (t.mk === 'prior') this.omens(t); } for (const f of this.foes) if (!f.dead && !f.alert && !f.boss && ((f.pack && f.pack === t.pack) || (dist(f, t) < 5.5 && this.world.los(f, t))) && !f.hold) this.alertPack(f); },
+  alertPack(t) { if (t.alert) return; t.alert = true; t.buffs.sleep || S.voice(t.M.snd); if (t.boss) { this.ui.boss(t); S.roar(); this.introduce(t); if (t.mk === 'prior') { this.omens(t); if (!this.flag('priorMet')) { this.set('priorMet', 1); this.soon('prior_before'); } } } for (const f of this.foes) if (!f.dead && !f.alert && !f.boss && ((f.pack && f.pack === t.pack) || (dist(f, t) < 5.5 && this.world.los(f, t))) && !f.hold) this.alertPack(f); },
   // ---- acting ----
   begin(a, k, dur, at, fn, v) { if (k !== 'off' && this.turns?.cur === a && this.turns.phase === 'act') this.turns.acted = 1; a.act = { k, dur, at, fn, t: 0, v: v ?? rnd.i(0, 3), done: false }; },
   reach(a, t) { return a.r + t.r + (a.ch ? (a.st.w.reach || 0) + .55 : a.M.size === 'L' ? .95 : .62); },

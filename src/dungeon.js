@@ -6,6 +6,7 @@ import { furnish } from './crypt.js';
 import { ossuary } from './ossuary.js';
 import { mine, scatterMine, lines } from './mine.js';
 import { foundry } from './forge.js';
+import { FINDS, PAGES } from './finds.js';
 export const ROCK = 0, FLOOR = 1, WATER = 2, VOID = 3, DOOR = 4;
 
 class Map2 {
@@ -28,27 +29,48 @@ export function bfs(m, sx, sz, doors = true) {
 }
 const nearFree = (m, x, z, R = 8) => { let b = null, bd = 1e9; for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) { const d = dx * dx + dz * dz; if (d < bd && m.free(x + dx, z + dz)) { bd = d; b = [x + dx, z + dz]; } } return b; };
 
-/** `v` 1 is the layout used by saves from before the hand-made encounters, 2 from before the Undercroft was furnished, 3 from before the Ossuary was, 4 from before the mines and the Foundry were, and 5 from before there was lamp oil. `drained` empties the cistern. */
-export function generate(id, seed, diff = {}, v = 6, drained = false) {
+/** `v` 1 is the layout used by saves from before the hand-made encounters, 2 from before the Undercroft was furnished, 3 from before the Ossuary was, 4 from before the mines and the Foundry were, 5 from before there was lamp oil, and 6 from before the smaller encounters in finds.js. `drained` empties the cistern. */
+export function generate(id, seed, diff = {}, v = 7, drained = false) {
   const L = LEVELS[id];
   if (id === 'town') return layout(Map2, RNG, { ROCK, FLOOR, WATER });
   // Try seeds until the level validates: stairs, set pieces and spawns all reachable.
-  for (let k = 0; k < 60; k++) { const r = new RNG(seed + k * 7919); const m = L.gen === 'rooms' ? rooms(L, r) : L.gen === 'cave' ? cave(L, r) : bell(L, r); if (m && finish(m, L, r, diff, v)) { m.id = id; if (v > 5) oil(m, new RNG(seed + 40503)); seat(m); if (drained) for (const [x, z] of m.pool || []) { m.set(x, z, FLOOR); if (!m.props.some(p => p.deep && Math.floor(p.x) === x && Math.floor(p.z) === z)) m.block[m.i(x, z)] = 0; } return m; } }
+  for (let k = 0; k < 60; k++) { const r = new RNG(seed + k * 7919); const m = L.gen === 'rooms' ? rooms(L, r) : L.gen === 'cave' ? cave(L, r) : bell(L, r); if (m && finish(m, L, r, diff, v)) { m.id = id; if (v > 5) oil(m, new RNG(seed + 40503)); seat(m); if (v > 6) finds(m, id, new RNG(seed + 61211)); if (drained) for (const [x, z] of m.pool || []) { m.set(x, z, FLOOR); if (!m.props.some(p => p.deep && Math.floor(p.x) === x && Math.floor(p.z) === z)) m.block[m.i(x, z)] = 0; } return m; } }
   throw new Error('Level generation failed: ' + id);
 }
 
+/** Whether something may stand here. The floor around it has to stay in one piece, so that it never cuts anything off. */
+const RING = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+const fits = (m, x, z) => {
+  if (!m.free(x, z) || m.g(x, z) !== FLOOR || RING.some(([a, b]) => m.g(x + a, z + b) === DOOR)) return false; const o = RING.map(([a, b]) => m.walk(x + a, z + b)); if (o.every(Boolean)) return true;
+  let n = 0; for (let i = 0; i < 8; i++) if (o[i] && !o[(i + 7) % 8]) { let side = 0; for (let k = 0; k < 8 && o[(i + k) % 8]; k++) if ((i + k) % 2 === 0) side = 1; n += side; } return n === 1;
+};
+
 /** Barrels of lamp oil, put down close to where enemies wait. They have dice of their own and come last, so that the rest of a level is the same as it was without them. */
 function oil(m, r) {
-  // A barrel may stand only where the floor around it stays in one piece, so that it never cuts anything off.
-  const ring = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]], fits = (x, z) => {
-    if (!m.free(x, z) || m.g(x, z) !== FLOOR || ring.some(([a, b]) => m.g(x + a, z + b) === DOOR)) return false; const o = ring.map(([a, b]) => m.walk(x + a, z + b)); if (o.every(Boolean)) return true;
-    let n = 0; for (let i = 0; i < 8; i++) if (o[i] && !o[(i + 7) % 8]) { let side = 0; for (let k = 0; k < 8 && o[(i + k) % 8]; k++) if ((i + k) % 2 === 0) side = 1; n += side; } return n === 1;
-  };
   const seen = new Set(), packs = r.shuffle(m.spawns.filter(s => s.pack && !seen.has(s.pack) && seen.add(s.pack))); let n = 0;
   for (const s of packs) {
-    if (n > 7) break; const L = [], X = Math.floor(s.x), Z = Math.floor(s.z); for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const x = X + a, z = Z + b, D = Math.hypot(a, b); if (D > 1.4 && D < 3.6 && m.rooms[m.rm[m.i(x, z)]]?.type !== 'scene' && !m.npcs.some(q => Math.hypot(q.x - x - .5, q.z - z - .5) < 3) && !m.spawns.some(q => Math.hypot(q.x - x - .5, q.z - z - .5) < 1) && fits(x, z)) L.push([x, z]); }
+    if (n > 7) break; const L = [], X = Math.floor(s.x), Z = Math.floor(s.z); for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const x = X + a, z = Z + b, D = Math.hypot(a, b); if (D > 1.4 && D < 3.6 && m.rooms[m.rm[m.i(x, z)]]?.type !== 'scene' && !m.npcs.some(q => Math.hypot(q.x - x - .5, q.z - z - .5) < 3) && !m.spawns.some(q => Math.hypot(q.x - x - .5, q.z - z - .5) < 1) && fits(m, x, z)) L.push([x, z]); }
     if (!L.length) continue; const [x, z] = r.pick(L); m.take(x, z); m.add('oil', x, z, { rot: r.f(0, 6.28) }); n++;
   }
+}
+
+/** The encounters of finds.js, each in open floor of its own, away from the stairs, the big scenes and one another. Like the oil they come last and have their own dice. The dead gravedigger is one of them now, and nobody has to fight him. */
+function finds(m, id, r) {
+  const D = bfs(m, ...m.start), far = (L, x, z, d) => L.every(q => Math.hypot(q.x - x - .5, q.z - z - .5) > d), put = []; m.spawns = m.spawns.filter(s => s.unique !== 'tam');
+  const cells = r.shuffle([...D.keys()].filter(i => D[i] > 8 && m.c[i] === FLOOR && !['scene', 'cell', 'end', 'start'].includes(m.rooms[m.rm[i]]?.type)).map(i => [i % m.w, i / m.w | 0]));
+  for (const [k, F] of Object.entries(FINDS)) {
+    if (F.lv !== id) continue; const clear = (x, z) => RING.every(([a, b]) => m.walk(x + a, z + b)) && m.walk(x, z);
+    // Some levels are fuller than others, so it asks for less room each time it finds none.
+    for (const [apart, foes, wide] of [[10, 4, 1], [7, 3, 1], [5, 2.5, 1], [4, 2, 1], [3, 1.5, 0]]) {
+      const c = cells.find(([x, z]) => fits(m, x, z) && (!wide || clear(x, z)) && far(put, x, z, apart) && far(m.npcs, x, z, 3) && far(m.spawns, x, z, foes) && far(m.traps, x, z, 2) && far(m.props.filter(p => !['torch', 'support'].includes(p.k)), x, z, 1.6)); if (!c) continue;
+      const [x, z] = c; m.take(x, z); put.push({ id: k, x: x + .5, z: z + .5 }); if (F.prop) m.add(F.prop, x, z, { find: k, block: F.prop !== 'prints', v: 0 });
+      else { const at = [[0, 0], [1, 0], [0, 1]].slice(0, F.many || 1).filter(([a, b]) => m.walk(x + a, z + b)); for (const [a, b] of at) { m.take(x + a, z + b); m.npcs.push({ id: 'x_' + k, x: x + a + .5, z: z + b + .5, mon: F.mon, rot: .75 }); } (F.more || []).forEach((p, i) => { const [a, b] = [[-1, -1], [1, -1]][i]; if (m.free(x + a, z + b) && (p === 'graveopen' || fits(m, x + a, z + b))) { m.take(x + a, z + b); m.add(p, x + a, z + b, { block: p !== 'graveopen', v: 1, set: 1 }); } }); }
+      break;
+    }
+  }
+  for (let k = 0; k < (PAGES[id] || 0); k++) { const c = cells.find(([x, z]) => fits(m, x, z) && far(put, x, z, 4) && far(m.npcs, x, z, 3) && far(m.traps, x, z, 2) && far(m.props.filter(p => p.lore !== undefined), x, z, 9)); if (c) { m.take(...c); m.add('lectern', ...c, { lore: 3 + k }); } }
+  if (id === 'l6') { const c = nearFree(m, 30, 13); if (c) { m.take(...c); m.add('chalk', ...c, { lore: 0, block: false }); } }
+  m.finds = put;
 }
 
 /** Sister Isaude sits against a wall that the camera can see, with her tally scratched into it. No dice are rolled here, so every saved layout stays as it was. She is moved after the oil is placed, because the oil keeps its distance from where she first stood. */

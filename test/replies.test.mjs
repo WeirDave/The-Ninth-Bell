@@ -9,8 +9,8 @@ function setup(flags = {}, quests = {}) {
 /** What stands on the screen at one point of a conversation. */
 const at = (g, id, k = 'start') => { const N = NPCS[id].d[k], t = typeof N.t === 'function' ? N.t(g) : N.t; N.do?.(g); assert.doesNotMatch(t, /undefined|\[object|\$\{/); const o = g.answers(id, N, NPCS[id]).map(q => q.op); assert.ok(o.length, `${id}.${k} has no answer`); return { t, o: o.map(q => q[0]), to: s => o.find(q => q[0] === s)?.[1] }; };
 
-test('Edda does not answer "at rest" as if she had been told that he was digging', () => {
-  const g = setup({}, { tam: 2 }), k = at(g, 'edda', 'ring').to('He is at rest now.'), n = at(g, 'edda', k); assert.match(n.t, /At rest/); assert.doesNotMatch(n.t, /Of course he was/); assert.equal(g.q('tam'), 3); assert.ok(g.found.has('stout'));
+test('Edda is not told what Tam did when he heard her name by somebody who never said it to him', () => {
+  const said = 'He stopped when we said your name.', g = setup({}, { tam: 2 }); assert.ok(!at(g, 'edda', 'ring').o.includes(said)); g.note_('called'); assert.ok(at(g, 'edda', 'ring').o.includes(said)); const y = at(g, 'edda', 'yes'); assert.equal(g.q('tam'), 2); at(g, 'edda', y.to('Good night, Edda.')); assert.equal(g.q('tam'), 3); assert.ok(g.found.has('stout'));
 });
 test('nobody is thanked for a service that was refused for want of gold', () => {
   const g = setup(); g.goldN = 0; g.companions.wren = { dead: true, ch: { ab: { con: 10 } } }; g.unknowns = () => 1; g.identifyAll = () => 0;
@@ -21,9 +21,9 @@ test('a companion who is turned down by a full party gets an answer to that', ()
   const g = setup(); g.join = () => false; assert.deepEqual(at(g, 'wren', 'join').o, ['Another time, then.']); assert.deepEqual(at(g, 'isaude', 'join').o, ['Then I know where to find you.']);
   assert.equal(g.levelId, 'town'); assert.doesNotMatch(at(g, 'corvin', 'join').t, /go up to the town/); assert.doesNotMatch(at(g, 'isaude', 'join').t, /wait for you in town/);
 });
-test('Bastien gets an answer to his question about the furnace, once, and only while it burns', () => {
-  const q = 'The abbot has lit a foundry under the mine.', g = setup({}, { main: 5 }); assert.match(at(g, 'bastien').t, /metal down there/); assert.ok(at(g, 'bastien').o.includes(q)); at(g, 'bastien', 'foundry'); assert.ok(!at(g, 'bastien').o.includes(q));
-  const e = setup({ ended: 1, founderDead: 1, ending: 'home' }, { main: 8 }); assert.doesNotMatch(at(e, 'bastien').t, /down there/); assert.ok(!at(e, 'bastien').o.includes(q)); assert.doesNotMatch(at(e, 'bastien', 'owe').t, /break that bell/);
+test('Bastien asks about the smoke of the furnace, and only while it burns', () => {
+  const q = 'Halvard Morrow, the old bellfounder.', deep = g => { g.levels.l5 = {}; return g; }, g = deep(setup({}, { main: 5 })); assert.match(at(g, 'bastien').t, /metal down there/); assert.ok(at(g, 'bastien').o.includes(q));
+  const e = deep(setup({ ended: 1, founderDead: 1, ending: 'home' }, { main: 8 })); assert.doesNotMatch(at(e, 'bastien').t, /down there/); assert.ok(!at(e, 'bastien').o.includes(q)); assert.doesNotMatch(at(e, 'bastien', 'owe').t, /stop to that noise/);
   const w = setup({}, { iron: 3 }); assert.match(at(w, 'bastien').t, /How is that weapon/); assert.ok(at(w, 'bastien').o.includes('The weapon you made is perfect.')); assert.equal(at(w, 'bastien', 'forge').o.at(-1), 'Let me think about it first.');
 });
 test('Anselm is not told that Isaude is alive when she has fallen since', () => {
@@ -31,9 +31,9 @@ test('Anselm is not told that Isaude is alive when she has fallen since', () => 
   const n = at(g, 'anselm'); assert.ok(!n.o.includes('Sister Isaude is alive.')); assert.match(at(g, 'anselm', n.to('It was Sister Isaude. She was alive when I found her, but she has fallen since.')).t, /call her back/);
 });
 test('people speak of the dead and of the bell in the right tense', () => {
-  const g = setup({ corvaneDead: 1, founderDead: 1, name: 1 }, { main: 7 }); assert.ok(at(g, 'anselm').o.includes('What sort of man was the abbot?')); assert.ok(!at(g, 'anselm').o.includes('What sort of man is the abbot?'));
-  assert.doesNotMatch(at(g, 'perpetua', 'look').t, /mad with grief/); assert.doesNotMatch(at(g, 'perpetua', 'name').t, /listen to you/); assert.doesNotMatch(at(g, 'apprentice', 'home').t, /calls up the dead/);
-  for (const ending of ['home', 'break', 'rope']) { const e = setup({ ended: 1, founderDead: 1, corvaneDead: 1, ending, paid: 1 }, { main: 8 }); e.sceneSet('wick', 'sent'); assert.doesNotMatch(at(e, 'jem').t, /second night/); assert.ok(at(e, 'jem').o.includes('I am sorry, Jem.')); assert.equal(/whole night through/.test(at(e, 'odile').t), ending !== 'rope'); assert.doesNotMatch(at(e, 'odile', 'opinion').t, /fighting that bell/); assert.ok(!at(e, 'perpetua', 'name').o.includes('I will remember.')); }
+  const g = setup({ corvaneDead: 1, founderDead: 1, name: 1 }, { main: 7 }); assert.ok(at(g, 'anselm').o.includes('The abbot is at rest now.')); assert.ok(!at(g, 'anselm').o.includes('What sort of man is the abbot?'));
+  assert.doesNotMatch(at(g, 'apprentice', 'home').t, /calls up the dead/);
+  for (const ending of ['home', 'break', 'rope']) { const e = setup({ ended: 1, founderDead: 1, corvaneDead: 1, ending, paid: 1 }, { main: 8 }); e.sceneSet('wick', 'sent'); assert.doesNotMatch(at(e, 'jem').t, /second night/); assert.ok(at(e, 'jem').o.includes('I am sorry, Jem.')); assert.equal(/whole night through/.test(at(e, 'odile').t), ending !== 'rope'); assert.doesNotMatch(at(e, 'odile', 'opinion').t, /fighting that bell/); assert.ok(!at(e, 'perpetua').o.includes('We are going down to her now.')); assert.ok(at(e, 'odile').o.every(o => !/What should we do|a child/.test(o))); }
 });
 test('Nan can be told whose candles she lights', () => {
   const q = 'The child was called Ysolde Morrow.', g = setup(); assert.ok(!at(g, 'nan').o.includes(q)); g.set('name', 1); assert.ok(at(g, 'nan').o.includes(q)); at(g, 'nan', 'named'); assert.ok(!at(g, 'nan').o.includes(q)); assert.match(at(g, 'nan').t, /^Ysolde/);

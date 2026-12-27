@@ -27,7 +27,7 @@ export const LORE = {
   revenant: { see: 'Burning Knight', d: 'A dead knight in plate armour. The fire of the Foundry still burns inside it.' },
   prior: { d: 'The forty-first Prior of Saint Orrin. He has been dead for a long time, and he is still hungry.' },
   grummoch: { d: 'The miners would not dig past this point, and Old Marrow is the reason.' },
-  corvane: { d: 'The abbot who first rang the ninth bell. He is a priest and a sorcerer, and he will not fight alone.' },
+  corvane: { d: 'The Abbot of Saint Orrin, who went down to look for the ninth bell. He is a priest and a sorcerer, and he will not fight alone.' },
   founder: { d: 'The man who cast the bell. He is as tall as a doorway, and he carries the hammer that made it.' },
 };
 
