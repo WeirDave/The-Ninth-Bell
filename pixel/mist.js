@@ -12,20 +12,20 @@ const FORCE = [0, 1, 1.9], MOST = [0, .5, .66];
 export const airOn = () => mist.amount > 0 && !mist.tired;
 
 /**
- * c: the colour in white light. a: how much the banks near the floor hide. gap: how much clear floor lies between them. flow: squares in a second.
+ * c: the colour in white light. a: how much the banks hide near the floor, where they are thickest. gap: how much clear floor lies between them. flow: squares in a second.
  * hang: the banks are smoke, which gathers under the ceiling.
  * haze: what hangs between the eye and the far end of a hall, and `up` how high it stands, as a part of the picture. wet: how much of the floor is under water, `film` how much of the rest shines.
  */
 export const AIRS = {
-  undercroft: { c: [138, 180, 206], a: .8, gap: .42, flow: .1, haze: .04, up: .16, wet: .3, film: .22, own: .17 },
+  undercroft: { c: [138, 180, 206], a: .8, gap: .42, flow: .1, haze: .04, up: .5, wet: .3, film: .22, own: .17 },
   ossuary: { c: [206, 190, 156], a: .34, gap: .3, flow: .035, haze: .15, up: .5, wet: 0, film: 0, own: .12, motes: 90, mote: [235, 220, 180] },
   foundry: { c: [74, 70, 80], a: .8, gap: .36, flow: .16, haze: .05, up: .5, hang: true, wet: .12, film: .1, own: .1, motes: 34, mote: [16, 12, 14], heat: true },
-  bell: { c: [132, 108, 246], a: .74, gap: .34, flow: .07, haze: .045, up: .2, wet: .12, film: .14, own: .17, heat: true },
+  bell: { c: [132, 108, 246], a: .74, gap: .34, flow: .07, haze: .045, up: .5, wet: .12, film: .14, own: .17, heat: true },
 };
-/** Two sheets lie close to the floor, each with its height and its share. */
-const SHEETS = [[.05, .8], [.16, .6]];
-/** Banks that stand across the view, one behind the other: how many, how far apart, and how high they reach. They are what makes it mist and not a grey floor, and far cheaper than following every ray through a cloud. */
-const ROWS = 5, APART = 1.7, FIRST = 1.1, HIGH = .8, CEILING = 1.25;
+/** Two sheets lie close to the floor and two drift overhead, each with its height and its share. The highest is above the ceiling of a corridor, so only rooms show it. */
+const SHEETS = [[.05, .8], [.16, .6], [1.05, .5], [1.6, .5]];
+/** Banks that stand across the view, one behind the other: how many, how far apart, and how high they reach, which is the ceiling of a room. They are what makes it mist and not a grey floor, and far cheaper than following every ray through a cloud. */
+const ROWS = 5, APART = 1.7, FIRST = 1.1, HIGH = 2.1, CEILING = 1.25;
 const N = 512, TILE = 10, FARTHEST = 11, SOFT = .5, SPAN = 16, LEVELS = 22, TAU = Math.PI * 2;
 
 let banks = null;
@@ -94,7 +94,7 @@ function veil(V, T, P, force, clear) {
   if (acc?.[0].length !== W) acc = Array.from({ length: 7 }, () => new Float32Array(W)); const [aA, aR, aG, aB, keep, deep, far] = acc, Q = N / TILE, a1 = P.a, a2 = P.b, angle = Math.atan2(sa, ca) + TAU;
   // The haze is worked out once for each step of distance. It takes the light that is everywhere.
   const F = FARTHEST * 2 * FT | 0, hz = new Float32Array(F + 1); for (let i = 0; i <= F; i++) hz[i] = 1 - Math.exp(-Math.max(0, i / FT - 1.2) * T.haze * force);
-  const rise = Math.max(1, T.up * PH), y0 = T.hang ? 0 : Math.max(0, Math.ceil((hor - rise) / B) * B), gain = 1.5 / (1 - T.gap), hr = cr * (V.D.mood.amb[0] * .75 + own), hg = cg * (V.D.mood.amb[1] * .75 + own), hb = cb * (V.D.mood.amb[2] * .75 + own);
+  const rise = Math.max(1, T.up * PH), gain = 1.5 / (1 - T.gap), hr = cr * (V.D.mood.amb[0] * .75 + own), hg = cg * (V.D.mood.amb[1] * .75 + own), hb = cb * (V.D.mood.amb[2] * .75 + own);
   // The light on the banks, at every SPAN points across each of them.
   const Z = [], first = Math.floor(gone / APART), edge = gone / APART - first;
   for (let n = 0; n < ROWS; n++) {
@@ -105,14 +105,14 @@ function veil(V, T, P, force, clear) {
     Z.push({ t, g, a: T.a * 1.15 * force * Math.min(1, (t - .35) / 1.1) * Math.min(1, (FIRST + ROWS * APART - .9 - t) / APART + .25), u: (angle + hash(id) * TAU + clock / 1000 * T.flow * (id & 1 ? .5 : -.35) / t) * k, du: B / PF * k, half: PW / 2 / PF * k, v: hash(id + 77) * N });
   }
   // The mist is soft, so it is worked out for every other row of dots, and each result serves two of them.
-  for (let y = y0; y + B <= PH; y += B * 2) {
+  for (let y = 0; y + B <= PH; y += B * 2) {
     const dy = y + B - hor, row = y * PW, high = dy >= 0 ? 1 : dy > -rise ? (1 + dy / rise) ** 1.5 : 0;
     // The farthest point of every stretch, so that whatever stands wholly behind a wall is left out at once.
     let top = 0; for (let i = 0, o = row; i < W; i++, o += B) { const d = deep[i] = zb[o], z = d * FT | 0, h = hz[z < F ? z : F] * high; aA[i] = h; aR[i] = h * hr; aG[i] = h * hg; aB[i] = h * hb; if (d > top) top = d; if ((i & SPAN - 1) === SPAN - 1 || i === W - 1) { far[i / SPAN | 0] = top; top = 0; } }
     for (let n = 0; n < ROWS; n++) {
       const { t, g, a, u: U, du, half, v: V0 } = Z[n]; let z = ez - dy * t / PF; if (T.hang) z = Math.max(0, CEILING - z); if (z < 0 || z > HIGH || a <= 0) continue;
-      // The higher, the more of the pattern falls away, which leaves torn upper edges.
-      const cut = T.gap - .06 + z * z * .8, thick = a * Math.min(1, (HIGH - z) * 4), v = (V0 + z * Q * 1.9 & 511) << 9, w2 = (V0 * 3 + z * Q * 2.6 - clock / 1000 * T.flow * Q * .5 & 511) << 9; let u = U - half + 1048576, p = u * 1.31 + V0;
+      // Up to the eyes more and more of the pattern falls away. From there to the ceiling it stays in torn wisps, or the party would look over the mist instead of standing in it.
+      const cut = T.gap - .06 + Math.min(.2, z * z * .8), thick = a * Math.max(.6, 1 - z * .5) * Math.min(1, (HIGH - z) * 4), v = (V0 + z * Q * 1.9 & 511) << 9, w2 = (V0 * 3 + z * Q * 2.6 - clock / 1000 * T.flow * Q * .5 & 511) << 9; let u = U - half + 1048576, p = u * 1.31 + V0;
       const dp = du * 1.31;
       for (let i = 0, k = 0; i < W; k += 3) {
         const e = Math.min(W, i + SPAN), m = 1 / SPAN; if (far[i / SPAN | 0] <= t) { u += du * (e - i); p += dp * (e - i); i = e; continue; } let r = g[k], gg = g[k + 1], b = g[k + 2]; const dr = (g[k + 3] - r) * m, dg = (g[k + 4] - gg) * m, db = (g[k + 5] - b) * m;
@@ -122,7 +122,7 @@ function veil(V, T, P, force, clear) {
         }
       }
     }
-    if (dy > 1) for (let n = 0; n < SHEETS.length; n++) {
+    if (dy > 1 || dy < -1) for (let n = 0; n < SHEETS.length; n++) {
       const t = (ez - SHEETS[n][0]) * PF / dy; if (t > FARTHEST || t < .1) continue;
       // A ray that comes in flat goes a long way through the mist, and one straight down hardly any.
       const f = t * FT | 0, L = fogL[f], hR = fogR[f] + own, hG = fogG[f] + own, hB = fogB[f] + own, thick = T.a * force * SHEETS[n][1] * Math.min(1, .3 + t * .17) * Math.min(1, (FARTHEST - t) / 5);

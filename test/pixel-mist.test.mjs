@@ -33,6 +33,15 @@ test('mist is painted in every area, more of it with "Heavy" and none with "Off"
   assert.ok(changed(off[2], off[3]) > off[2].length * .05, 'the last level has an air of its own');
 }));
 
+test('the mist also hangs above the eyes, in corridors and in rooms, and is thickest near the floor', () => last(() => {
+  // The share of the points in some rows of the picture that the mist changes clearly.
+  const part = (a, b, from, to) => { const w = K.VW * 2; let n = 0; for (let i = from * w; i < to * w; i++) if (Math.abs(light(a[i]) - light(b[i])) > 3) n++; return n / (to - from) / w; };
+  for (const [area, d] of AIR.filter(q => q[0] !== 'ossuary')) for (const at of [{ x: 3.5, y: 12.5, a: 0 }, { x: 6.5, y: 9.5, a: -1.2 }]) {
+    const L = hall(area, d), a = look(L, at, 0), b = look(L, at, 1), up = part(a, b, 0, 180), low = part(a, b, 270, 450); if (process.env.SHOW) console.log(area, d, at.y, up.toFixed(2), low.toFixed(2));
+    assert.ok(up > .12, `${area} ${d}, y ${at.y}: ${up.toFixed(2)} of the upper third`); if (area === 'undercroft') assert.ok(low > up, `${low.toFixed(2)} below, ${up.toFixed(2)} above`);
+  }
+}));
+
 test('the mist moves, but slowly', () => last(() => {
   const L = hall('undercroft', 1), at = { x: 3.5, y: 12.5, a: 0 }; const diff = n => { look(L, at, 0); const a0 = look(L, at, 0), a = look(L, at, 1); for (let i = 0; i < n; i++) K.updateWalk(50); const p = K.walkPos(), b0 = look(L, p, 0), b = look(L, p, 1); return a.reduce((s, v, i) => s + Math.abs(light(v) - light(a0[i]) - light(b[i]) + light(b0[i])), 0) / a.length; };
   const soon = diff(1), later = diff(120); assert.ok(later > soon * 1.5, `${soon} ${later}`);
