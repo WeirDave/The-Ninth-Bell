@@ -551,7 +551,7 @@ test('Pell can be told who was fond of his supper, and asks until he has been', 
   assert.match(names()[0], /Prior Aldous/);
   pick('Prior Aldous');
   assert.match(textOf(at(), S), /supper is over/);
-  pick('Perhaps');
+  pick('It must have been');
   assert.equal(textOf(at(), S), TALK.pell.again[0]);
   assert.ok(!names().some(n => /Aldous/.test(n)), 'he has been told');
   pick('Good evening');

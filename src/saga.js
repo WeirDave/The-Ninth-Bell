@@ -27,12 +27,12 @@ export const ELSEWHERE = [
   ['We need the key to the Ossuary stairs.', 'We need the key to the bronze door.'],
   ['the key to the lower stairs', 'the key to the bronze door'],
   ['Take the key to the Ossuary.', 'Take the key to the bronze door.'],
-  ['it will be on the third level, where the cells are', 'it will be in the Ossuary, where the cells are'],
+  ['she will be on the third level, where the cells are', 'she will be in the Ossuary, where the cells are'],
   ['Go down to the Foundry.', 'Go down to the ninth bell.'],
   // Old Nan Tully keeps the custom here, and she is still alive.
   [
-    'I let it drop when Gran died. I think that I had better start again.',
-    'I let it drop when Gran died, and her sister Nan has done it alone ever since. I think that I had better go and help her.',
+    'I stopped doing it when Gran died. I think that I had better start again.',
+    'I stopped doing it when Gran died, and her sister Nan has done it alone ever since. I think that I had better go and help her.',
   ],
   // Tobin Orr is older here, and he swore himself to the bell.
   [
@@ -40,8 +40,7 @@ export const ELSEWHERE = [
     'My nephew Tobin. He is eighteen. He heard that they were giving away red robes down there, and something to believe in. I told him that anything which is given away for nothing is worth exactly that. It was true, and I wish that I had not said it.',
   ],
   // Pell keeps a stall on the green here, and sells apples.
-  ['She had the room upstairs. On the third night', 'She had the room next to mine. On the third night'],
-  ['He turns a jar to the left.', 'He turns an apple to the left.'],
+  ['She lived upstairs. On the third night', 'She lived in the room next to mine. On the third night'],
   [
     '"Brother Anselm makes potions, and people kneel to him," she used to say. "You make potions, and people ask you for change."',
     '"Brother Anselm mends people, and they kneel to him," she used to say. "You sell turnips, and they ask you for change."',
