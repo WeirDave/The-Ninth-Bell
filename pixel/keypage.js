@@ -13,7 +13,7 @@ export function takeKey(e) {
   waits = null; SFX.bell(); says = [`"${name}" is now ${labelOf(c)}.`, GREEN]; return true;
 }
 export function drawKeys() {
-  wash(); big(W / 2, 8, 'Keys', '#ffd860', 2); mid(W / 2, 28, 'Click a row, and then press the new key for it. If that key had another use, the two change places.', DIM);
+  wash(); big(W / 2, 8, 'Keys', '#ffd860', 2); mid(W / 2, 28, 'Click a row, and press the new key for it. A key that had another use changes places.', DIM);
   USES.forEach(([c, n], i) => {
     const x = i < 10 ? 8 : 244, y = 41 + i % 10 * 17, b = { x, y, w: 228, h: 17 }, on = waits === c; if (on || inBox(b)) rect(x, y, 228, 17, on ? '#4a281e' : '#2a1e30');
     text(x + 6, y + 5, n, CR); right(x + 222, y + 5, on ? 'Press a key' : labelOf(c), on ? GOLD : OR); button(x, y, 228, 17, () => { SFX.tick(); says = null; waits = on ? null : c; });

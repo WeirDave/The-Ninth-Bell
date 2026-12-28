@@ -170,7 +170,7 @@ function hand(x, y, s, c, bold, z = 1) {
     for (const ch of s) { for (const b of glyph(ch)) R = R.map((r, j) => r + (b >> j & 1 ? 'o' : '.')); R = R.map(r => r + '.'); }
     finer(R, 2).forEach((r, j) => { for (const m of r.matchAll(/o+/g)) q.fillRect(m.index / 2 + (15 - j >> 2) / 2, j / 2, m[0].length / 2 + (bold ? .5 : 0), .5); }); letters.set(k, t);
   }
-  ui.words?.push({ x, y, w: tw(s) * z, h: 9 * z, s, c }); if (z === 1) g.drawImage(t, x, y); else { g.imageSmoothingEnabled = true; g.drawImage(t, x, y, t.width * z, t.height * z); g.imageSmoothingEnabled = false; }
+  ui.words?.push({ x, y, w: tw(s) * z, h: 9 * z, s, c, bold: !!bold }); if (z === 1) g.drawImage(t, x, y); else { g.imageSmoothingEnabled = true; g.drawImage(t, x, y, t.width * z, t.height * z); g.imageSmoothingEnabled = false; }
 }
 
 const noise = (x, y) => { let t = Math.imul(x + 71, 374761393) + Math.imul(y + 13, 668265263) | 0; t = Math.imul(t ^ t >>> 13, 1274126177); return ((t ^ t >>> 16) >>> 0) / 4294967296; };

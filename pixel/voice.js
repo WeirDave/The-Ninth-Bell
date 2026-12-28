@@ -1,15 +1,16 @@
 // What a screen reader is told. The game is one painted picture, which it cannot read, so the words also go into a list beside the picture that nobody sees.
 // Conversations, notes, messages and the record of a fight are told as they come. Any other screen is read out when it opens, and after that only what is new on it.
 
-const region = document.getElementById('say'), KEPT = 30, LONG = 700;
+const region = document.getElementById('say'), KEPT = 30, LONG = 1600;
 /** Adds one message. Older ones are taken away, as nobody goes back to them. */
 export function tell(s) {
   s = String(s ?? '').trim(); if (!s || typeof region?.append !== 'function') return; const q = document.createElement('div'); q.textContent = s; region.append(q);
   while (region.children?.length > KEPT) region.children[0].remove();
 }
-/** Words as they stand on the screen, as { x, y, s }, joined to sentences: a line right below another one goes on with it. */
+/** Words as they stand on the screen, as { x, y, s }, joined to sentences: a line right below another one in the same colour goes on with it. */
 export function sentences(L) {
-  let out = '', last = null; for (const q of L) { const s = q.s.replace(/ {2,}/g, ', ').trim(); if (!s || last && s === last.t) continue; out += !out ? s : q.y - last.y > 7 && q.y - last.y < 13 && Math.abs(q.x - last.x) < 2 ? ' ' + s : (/[.?!:,]$/.test(out) ? ' ' : '. ') + s; last = { ...q, t: s }; if (out.length > LONG) break; } return out;
+  let out = '', last = null; const goesOn = q => { const d = q.y - last.y, k = (q.h || 9) / 9; return d > 7 && d < 13 * k && Math.abs(q.x - last.x) < 2 && q.c === last.c && q.bold === last.bold; };
+  for (const q of L) { const s = q.s.replace(/ {2,}/g, ', ').trim(); if (!s || last && s === last.t) continue; out += !out ? s : goesOn(q) ? ' ' + s : (/[.?!:,]$/.test(out) ? ' ' : '. ') + s; last = { ...q, t: s }; if (out.length > LONG) break; } return out;
 }
 let want = null, known = new Set(), was = '', calm = 0;
 /** Asks for what is new on the screen, or for all of it if the screen itself is `fresh`. It is told once the picture has come to rest, so that rolling dice are not read out. */

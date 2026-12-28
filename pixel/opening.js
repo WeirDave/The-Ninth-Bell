@@ -2,7 +2,7 @@
 import { INTRO, ARRIVAL, say } from './story.js';
 import { g, W, H, CR, DIM, GOLD, OR, rect, text, mid, wrap, panel, icon, sprite, ui, inBox, button, wideButton, uses, keyed } from './draw.js';
 import { SFX } from './sound.js';
-import { drawView } from './town.js';
+import { drawFar } from './town.js';
 import { figure, folk, stand } from './talk.js';
 
 const LOW = 158;
@@ -18,7 +18,7 @@ function finish() { SFX.bell(); page = null; }
 /** The town at twice its size, with (x, y) of the ordinary view in the middle. `extra` draws in the same places, and with `eight` the bells in the tower are the ones that ring. */
 function close(x, y, extra, eight = false) {
   g.save(); g.beginPath(); g.rect(0, 0, W, LOW); g.clip(); g.translate(W / 2 - Math.round(x) * 2, LOW / 2 - Math.round(y) * 2); g.scale(2, 2);
-  drawView(ui.now, null, eight); extra?.(); g.restore();
+  drawFar(ui.now, null, eight); extra?.(); g.restore();
 }
 const ease = p => { const q = Math.min(1, Math.max(0, p)); return q * q * (3 - 2 * q); };
 const walks = (k, x, y, n = 0) => stand(sprite(k), x, y - (Math.floor(ui.now / 420 + n) % 2));

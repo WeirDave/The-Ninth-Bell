@@ -1,6 +1,6 @@
 // What a screen reader is told: conversations, notes, messages, the record of a fight and how it ends, the screens that open, and the button with the ring.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { begin, frame, key, playOn, rest, spoken } from './pixel-screen.mjs';
-const B = await begin(), Saga = await import('../pixel/saga.js'), Story = await import('../pixel/story.js'), { sentences } = await import('../pixel/voice.js'), { ui } = await import('../pixel/draw.js'), { opt } = await import('../pixel/screens.js'), { game } = await import('./sim/games.mjs');
+const B = await begin(), Saga = await import('../pixel/saga.js'), Story = await import('../pixel/story.js'), { sentences } = await import('../pixel/voice.js'), { large } = await import('../pixel/large.js'), { ui } = await import('../pixel/draw.js'), { opt } = await import('../pixel/screens.js'), { game } = await import('./sim/games.mjs');
 const heard = async f => { spoken.length = 0; await f(); await frame(8); return spoken.join('\n'); };
 
 test('the title is read out, and the ring tells which button it is on', async () => {
@@ -26,5 +26,9 @@ test('a whole fight: whose turn it is, what is chosen, what happens, and how it 
 test('notes and messages in the halls', async () => {
   const S = game(1, ['fighter', 'thief'], 100); Saga.descend(S, 1); S.talk = null; S.stage = 'walk'; S.says = 'Something moves behind the wall.'; await playOn(S); assert.ok((await heard(async () => { B.S.says = 'A door falls shut.'; })).includes('A door falls shut.'));
   const k = Object.keys(Story.NOTES)[0], N = Story.NOTES[k]; assert.ok((await heard(async () => { B.S.talk = { note: k }; B.S.stage = 'note'; })).includes(N.t)); assert.equal(spoken.filter(q => q.includes(N.t)).length, 1);
+});
+test('the pages of the journal, in both sizes of the text', async () => {
+  await key('f'); assert.equal(B.S.stage, 'walk');
+  for (const on of [false, true]) { large.on = on; const s = await heard(async () => { B.game.journal(); }); assert.match(s, /What to do next\. /); assert.match(s, /starts at the abbey gate\. Prior Aldous has the key to the lower stairs\./); await key('Escape'); } large.on = false;
 });
 test('lines below each other are one sentence, and others are not', () => { assert.equal(sentences([{ x: 5, y: 10, s: 'It is a long' }, { x: 5, y: 20, s: 'way down.' }, { x: 90, y: 20, s: 'F   Go on' }, { x: 5, y: 60, s: 'Done' }]), 'It is a long way down. F, Go on. Done'); });

@@ -633,6 +633,8 @@ function atDoor(k) { const h = HOUSES[k]; if (h.who) stand(folk(h.who), h.x + h.
 /** The town with nobody to speak to, for the title and the opening. */
 export /** The letters of the sign on the hill. The pictures hold no letters, as on the boards of the houses. */
 const signText = () => text(SIGN.x + boardOf(SIGN).text, SIGN.board + 3, SIGN.name, '#ffe9b8');
+/** The town as a picture behind something else. Its signs are not read out then. */
+export function drawFar(...a) { const words = ui.words; ui.words = null; drawView(...a); ui.words = words; }
 export function drawView(t = ui.now, S = null, eight = false) {
   g.drawImage(scene(), 0, 0); backLife(t, eight); signText(); for (const k in HOUSES) drawHouse(k); frontLife(t, S);
 }
@@ -929,7 +931,7 @@ const AT_HOME = { innkeeper: 'inn', 'past:gift': 'inn', bastien: 'forge', anselm
 /** What is behind a conversation in Vessen. False if that person has no place there. */
 export function drawBehind(S, id) {
   if (AT_HOME[id]) drawRoom(AT_HOME[id]);
-  else if (OUTSIDE[id]) { const [x, y] = OUTSIDE[id]; g.save(); g.translate(-x * 2, -y * 2); g.scale(2, 2); drawView(ui.now, S); g.restore(); }
+  else if (OUTSIDE[id]) { const [x, y] = OUTSIDE[id]; g.save(); g.translate(-x * 2, -y * 2); g.scale(2, 2); drawFar(ui.now, S); g.restore(); }
   else return false;
   return true;
 }
@@ -939,7 +941,7 @@ let keys = null, slept = -1e9;
 const INSIDE = {
   /** The notice board, close enough to read. */
   board(G) {
-    const S = G.S; drawView(); rect(0, 0, W, 228, '#0a0818', .6); top(G, 'The notice board', 'What Vessen has to say. It changes with what happens below.');
+    const S = G.S; drawFar(); rect(0, 0, W, 228, '#0a0818', .6); top(G, 'The notice board', 'What Vessen has to say. It changes with what happens below.');
     rect(8, 33, 464, 192, '#2c1a18'); rect(10, 35, 460, 188, '#6a4636'); for (let y = 58; y < 222; y += 24) rect(10, y, 460, 1, '#4a2e28');
     noticesFor(S).forEach((q, i) => {
       const x = 18 + i % 2 * 226 + (i === 2 ? 4 : 0), y = 41 + (i >> 1) * 90 + (i === 1 ? 3 : 0), w = 214, h = 84;

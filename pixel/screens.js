@@ -8,7 +8,7 @@ import { SFX, sound, LOUD } from './sound.js';
 import { blink, motion, pulse } from './motion.js';
 import { LEVELS } from './music.js';
 import { AMOUNTS, amountOf, mist, nextAmount } from './mist.js';
-import { drawView } from './town.js';
+import { drawFar } from './town.js';
 import { drawShelf, shelf } from './shelf.js';
 import { backup, drawBackup } from './backup.js';
 import { canFill, filled, filledAlready } from './window.js';
@@ -56,11 +56,11 @@ export function drawTitle(G) {
   if (setting) { if (asking && !(asking === 'run' ? G.R : G.S)) asking = null; /* another window has deleted it */ if (backup()) drawBackup(G); else if (asking) drawDelete(G); else drawSettings(G); return; }
   // A game that is over can still be gone back to, as long as its last page leads anywhere.
   const S = G.S, live = S && S.stage !== 'done', over = !!S && canUndo(S);
-  rect(0, 0, W, 16, '#0e0c26'); g.save(); g.translate(0, 14); drawView(); g.restore(); rect(0, 0, W, 60, '#0a0818', .3);
+  rect(0, 0, W, 16, '#0e0c26'); g.save(); g.translate(0, 14); drawFar(); g.restore(); rect(0, 0, W, 60, '#0a0818', .3);
   for (const [d, c] of [[2, '#0a0814'], [0, '#ffd860']]) big(W / 2 + d, 6 + d, 'The Ninth Bell', c, 4); mid(W / 2, 46, 'Something is ringing under the abbey, and the dead are walking home.', CR);
   // On a phone the game fills the screen by itself when it is begun.
   if (canFill() && !touch && !filledAlready()) wideButton(W - 80, 8, 74, filled() ? 'In a window' : 'Full screen', () => { SFX.tick(); setFilling(!filled(), G); }, true, 14);
-  if (G.slots) wideButton(24, 5, 88, `Saved games: ${G.slot}`, () => { sure = 0; slots(true, G.slots); }, true, 14);
+  if (G.slots) wideButton(5, 22, 88, `Saved games: ${G.slot}`, () => { sure = 0; slots(true, G.slots); }, true, 14);
   const L = live ? S.party.map(m => m.id) : ['brannoc', 'corvin', 'isaude', 'wren'];
   L.forEach((k, i) => { const q = sprite(k, live ? palOf(k) : '', i > 1), m = W / 2 + [-30, 30, -90, 90][live ? i : [2, 0, 1, 3][i]]; rect(m - 13, MENU - 7, 26, 4, '#0a0814', .4); enlarged(q, m - q.width, MENU - 3 - q.height * 2 + (Math.floor(ui.now / 520 + i * 2) % 2 ? 1 : 0), 2); });
   rect(0, MENU, W, H - MENU, '#0d0a14'); rect(0, MENU, W, 1, '#a88654');
@@ -130,13 +130,13 @@ export function drawSettings(G, during = false) {
   const fresh = gone && ui.now - gone.t < 4000;
   if (prior && !fresh) wideButton(312, 215, 158, 'Bring back the earlier game', () => { const both = S && S.stage !== 'done', ok = G.bringBack(); (ok ? SFX.heal : SFX.no)(); gone = { s: !ok ? 'It could not be brought back.' : both ? 'It is back. The other one is kept.' : 'The earlier game is back.', t: ui.now }; }, true, 14);
   if (S && !during) wideButton(8, 236, 107, 'Delete saved game', () => { asking = 'saga'; SFX.tick(); });
-  if (!touch) wideButton(122, 236, 57, 'Keys', () => keyPage(true));
-  wideButton(300, 236, 61, `Text: ${opt.large ? 'Large' : 'Normal'}`, () => { SFX.tick(); large.on = opt.large = !opt.large; sized = ui.now; keepOpt(); });
-  if (sized !== null && ui.now - sized < 5000 || inBox({ x: 300, y: 236, w: 61, h: 23 })) text(8, 261, 'For conversations, notes, the journal, messages and the help in a fight.', DIM);
+  if (!touch) wideButton(119, 236, 44, 'Keys', () => keyPage(true));
+  wideButton(281, 236, 81, `Text: ${opt.large ? 'Large' : 'Normal'}`, () => { SFX.tick(); large.on = opt.large = !opt.large; sized = ui.now; keepOpt(); });
+  if (sized !== null && ui.now - sized < 5000 || inBox({ x: 281, y: 236, w: 81, h: 23 })) text(8, 261, 'For conversations, notes, the journal, messages and the help in a fight.', DIM);
   if (!during) wideButton(W - 114, 236, 84, 'Backup', () => backup(true));
   if (fresh) mid(run ? 391 : W / 2, 218, gone.s, GREEN);
   if (VERSION_NOW) right(W - 8, 260, 'Version ' + VERSION_NOW, DIM);
-  wideButton(W / 2 - 55, 236, 110, 'Done', () => settings(false));
+  wideButton(167, 236, 110, 'Done', () => settings(false));
 }
 /** Everything silent, or as loud again as it was: the key M and the speaker. */
 export function silence() { sound.mute = opt.mute = !opt.mute; keepOpt(); SFX.tick(); }
