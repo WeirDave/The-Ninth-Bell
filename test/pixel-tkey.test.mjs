@@ -4,12 +4,14 @@ import assert from 'node:assert/strict';
 import { begin, button, frame, key, see, tour } from './pixel-screen.mjs';
 const B = await begin();
 test('T opens the talents on every screen whose button says so', async () => {
-  const seen = [], bad = [];
+  const seen = [],
+    bad = [];
   await tour(async name => {
     await frame(2);
     if (!button('(T)alents')) return;
     seen.push(name);
-    const S = JSON.stringify(B.S), n = B.S.stage;
+    const S = JSON.stringify(B.S),
+      n = B.S.stage;
     await key('t');
     if (!see(/to spend|experience to level|No points/) || button('(T)alents')) bad.push(name);
     else await key('Escape');
