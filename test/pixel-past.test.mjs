@@ -4,7 +4,7 @@ import { game, person, rnd, SEED } from './sim/games.mjs';
 import * as Saga from '../pixel/saga.js'; import * as Market from '../pixel/market.js'; import * as Past from '../pixel/past.js';
 import { GEAR, rng } from '../pixel/rules.js'; import { ENDINGS, optionsOf, textOf, talkOf, hasNews } from '../pixel/story.js';
 import { roomAt } from '../pixel/dungeon.js';
-import { deal, FIRST, EVENTS } from '../pixel/story.js'; import { RULES } from '../pixel/extra-rules.js';
+import { deal, FIRST, EVENTS, NOTES, TALES_NOW } from '../pixel/story.js'; import { RULES } from '../pixel/extra-rules.js';
 
 // The whole game runs here on a canvas that only takes notes, with the listeners that the browser would call.
 const saved = {}, on = {}, words = [];
@@ -114,16 +114,22 @@ test('several endings of one game survive saving, joining and a broken list', as
   S.party[0].finds = ['helm']; assert.equal(Past.write(L, S, 'home').keep, 'helm', 'what the hero does not have any more cannot be left behind');
 });
 
+test('no more than sixty in a hundred of the events and notes of a second game were in the first', () => {
+  const shown = D => Object.values(D).flatMap((d, i) => [...d.events.slice(0, 4), ...d.notes.slice(0, i === 2 ? 4 : 3)]); let again = 0, all = 0, worst = 0;
+  for (let i = 0; i < 200; i++) { const one = shown(deal(rng(SEED * 7919 + i))), two = shown(deal(rng(SEED * 104729 + i), TALES_NOW, one)), n = two.filter(k => one.includes(k)).length; again += n; all += two.length; worst = Math.max(worst, n / two.length); }
+  if (process.env.SAY) console.log('again', again / all, 'worst', worst);
+  assert.ok(worst <= .6, `${worst}`); assert.ok(again / all <= .5, `${again / all}`);
+});
 test('what an earlier game has shown comes last in the next one, what the story needs still comes first, and without it nothing is dealt differently', () => {
-  const fresh = deal(rnd(SEED)), top = D => Object.values(D).flatMap(d => d.events.slice(0, 4)); assert.deepEqual(deal(rnd(SEED), 1, []), fresh); let old = 0;
+  const fresh = deal(rnd(SEED)), top = D => Object.values(D).flatMap(d => d.events.slice(0, 4)); assert.deepEqual(deal(rnd(SEED), TALES_NOW, []), fresh); let old = 0;
   for (let s = 0; s < 60; s++) {
-    const seen = top(deal(rnd(s))), D = deal(rnd(s + 999), 1, seen), T = top(D); assert.equal(new Set(T).size, 24); assert.ok(Object.keys(EVENTS).every(k => seen.includes(k) || T.includes(k)), 'everything new is in the next game');
+    const seen = top(deal(rnd(s))), D = deal(rnd(s + 999), TALES_NOW, seen), T = top(D); assert.equal(new Set(T).size, 24); assert.ok(T.every(k => !seen.includes(k) || FIRST.includes(k) || EVENTS[k].depth || !D[Object.keys(D).find(d => D[d].events.includes(k))].events.slice(4).some(q => !seen.includes(q))), 'nothing comes again while something new is left over on that level');
     for (const k of FIRST) if (EVENTS[k]) assert.ok(T.includes(k), k); assert.equal(Object.values(D).flatMap(d => d.events).length, Object.keys(EVENTS).length); old += top(deal(rnd(s + 999))).filter(k => !seen.includes(k)).length;
   }
-  assert.ok(old < 60 * 5, 'without the list some of it is missed');
+  assert.ok(old < 60 * 12, 'without the list more of it comes again');
   // From the end of one game, through the book, into the levels of the next.
   const S = Saga.newGame(100 + SEED, person('fighter', rnd(1))), L = []; for (let d = 1; d <= 3; d++) { Saga.descend(S, d); for (const t of S.levels[d].things) if (t.event || t.note) t.used = 1; } const e = Past.write(L, S, 'home'), seen = Past.met(Past.load(Past.save(L))); assert.ok(seen.length >= 15); assert.deepEqual(e.seen, seen);
-  const T = Saga.newGame(900 + SEED, person('fighter', rnd(1)), false, null, { seen }), had = T.levels, N = Saga.load(JSON.stringify(T)); assert.deepEqual(N.seen, seen); Saga.levelAt(N, 1); assert.ok(Object.keys(had).length === 0); const shown = N.levels[1].things.filter(t => t.event).map(t => t.event), want = deal(rng(T.seed ^ 0x5EED), 1, seen)[1].events.slice(0, 4); assert.deepEqual([...shown].sort(), [...want].sort());
+  const T = Saga.newGame(900 + SEED, person('fighter', rnd(1)), false, null, { seen }), had = T.levels, N = Saga.load(JSON.stringify(T)); assert.deepEqual(N.seen, seen); Saga.levelAt(N, 1); assert.ok(Object.keys(had).length === 0); const shown = N.levels[1].things.filter(t => t.event).map(t => t.event), want = deal(rng(T.seed ^ 0x5EED), TALES_NOW, seen)[1].events.slice(0, 4); assert.deepEqual([...shown].sort(), [...want].sort());
   assert.deepEqual(Past.met([{ id: 1 }]), [], 'a game from before this was written down');
 });
 

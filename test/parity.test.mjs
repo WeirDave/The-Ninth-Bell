@@ -1,5 +1,6 @@
 // The story of the pixel version as the 3D version tells it, the encounters that came with it, and hiring people at the inn.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { load, fakeUI, clock } from './sim/load.mjs';
+import * as Story from '../pixel/story.js';
 const M = await load(), { R, NPCS, SG, FINDS } = M;
 /** A game whose conversations are really held: every text is read, and an answer is chosen by its words. */
 function setup(cls = 'fighter') {
@@ -26,6 +27,10 @@ test('the reeve hires the party, and pays in parts for what it finds out', () =>
   const g = setup(); assert.equal(g.goldN, 160); talk(g, 'odile'); pick(g, /What should we do/); pick(g, /What does it pay/); pick(g, /Keep half/); pick(g, /hear it again/); const p = SG.view(g).potions; pick(g, /come back/); assert.equal(g.goldN, 200); assert.equal(SG.view(g).potions, p + 1); assert.equal(g.q('main'), 1); assert.ok(g.flag('kind'));
   assert.match(SG.goalOf(g), /inn/); g.quest('main', 3); talk(g, 'odile'); pick(g, /Aldous has fallen/); pick(g, /find the abbot/); assert.equal(g.goldN, 240); talk(g, 'odile'); assert.ok(!g.ui.at.o.some(o => /Aldous has fallen/.test(label(g, o))));
   g.set('corvaneDead', 1); g.quest('main', 6); talk(g, 'odile'); pick(g, /a child/); pick(g, /find out her name/); assert.equal(g.goldN, 300);
+});
+test('the reeve does not send a party of two to look for company, and still tells somebody alone to', () => {
+  const heard = g => { talk(g, 'odile'); const L = [g.ui.at.t]; pick(g, /What should we do/); pick(g, /We will do it/); L.push(g.ui.at.t); return L.join('\n'); }, ALONE = /hoped there would be more of you|hire help|go down alone/;
+  const g = setup(); assert.match(heard(g), ALONE); const h = setup(); h.goldN = 1000; assert.ok(h.hire(h.atInn()[0].id)); assert.equal(h.party.length, 2); assert.doesNotMatch(heard(h), ALONE);
 });
 test('the shoe, the christening book and the burial book give the girl her name', () => {
   const g = setup(); g.quest('main', 1); talk(g, 'perpetua'); assert.ok(!g.ui.at.o.some(o => /shoe/.test(label(g, o)))); g.addItem(M.I.named('letter1')); g.onQuestItem('letter1'); assert.equal(g.q('ysolde'), 1); talk(g, 'perpetua'); pick(g, /this shoe/); assert.equal(g.q('ysolde'), 1, 'two letters are not a name'); assert.doesNotMatch(SG.goalOf(g), /shoe/);
@@ -91,4 +96,9 @@ test('a game that an older version saved goes on, with the things it has found u
 test('the oils cost half for a party that left half of its pay for seed, and the goal does not choose the ending', () => {
   const g = setup(); g.join('brannoc'); g.die(g.party[1]); g.goldN = 200; assert.equal(g.oils(), 300); assert.ok(!g.raise()); g.set('kind', 1); assert.equal(g.oils(), 300, 'Odile has paid nothing yet'); g.note_('paid1'); assert.equal(g.oils(), 150); assert.ok(g.raise()); assert.equal(g.goldN, 50);
   g.set('founderDead', 1); g.set('corvaneDead', 1); g.note_('paid2'); for (const known of [0, 1]) { if (known) g.set('name', 1); assert.doesNotMatch(SG.goalOf(g), /call|only leave/); }
+});
+
+test('the newest events and notes are left out of the 3D halls as a whole, and not half there', () => {
+  const late = L => Object.keys(L).filter(k => L[k].since > 1), E = late(Story.EVENTS), N = late(Story.NOTES); assert.ok(E.length >= 12 && N.length >= 8);
+  for (const k of E) assert.ok(!FINDS[k] && !NPCS['x_' + k], k); const src = fs.readFileSync(new URL('../src/story.js', import.meta.url), 'utf8'); assert.match(src, /P\('roll'\)/); for (const k of N) assert.ok(!src.includes(`P('${k}')`), k);
 });

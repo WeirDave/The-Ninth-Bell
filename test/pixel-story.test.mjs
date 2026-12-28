@@ -64,7 +64,7 @@ test('every flag that is asked for is set somewhere, and none is set for nothing
   const inGoals = ['odile', 'tam', 'ringback', 'paid1', 'paid2', 'shoe', 'name', 'founder'];
   assert.deepEqual([...asked].filter(f => !given.has(f)), []);
   assert.deepEqual([...given].filter(f => !asked.has(f) && !inGoals.includes(f)), []);
-  for (const c of conditions) for (const k in c) assert.ok(['flag', 'not', 'depth', 'cls', 'gold', 'potion', 'first', 'end'].includes(k), k);
+  for (const c of conditions) for (const k in c) assert.ok(['flag', 'not', 'depth', 'cls', 'gold', 'potion', 'first', 'end', 'many'].includes(k), k);
 });
 
 test('effects are known ones of a sensible size, prices are taken, and what the party gains or loses is always told', () => {
@@ -218,7 +218,7 @@ test('whatever somebody in town says first, one of the answers belongs to it', (
     const { t, o } = T.nodes[T.start], keys = t.map(q => q.re).filter(Boolean);
     assert.deepEqual(o.filter(q => q.re).map(q => q.re).sort(), [...keys].sort(), id);
     // The last one is for strangers, and every question fits it.
-    for (const q of t.slice(0, -1)) {
+    for (const q of t.slice(0, -1).filter(q => !q.if.many)) {
       const flags = Object.fromEntries([q.if.flag].flat().filter(Boolean).map(f => [f, 1])), S = state({ flags, deepest: q.if.depth || 0 });
       const O = optionsOf({ ...T.nodes[T.start], t: [q] }, S);
       assert.ok(q.re ? O[0].re === q.re && O.filter(a => a.re).length === 1 : O.some(a => a.o.if?.flag && a.o.if.flag === q.if.flag), `${id}: nothing answers "${q.t}"`);
@@ -440,4 +440,9 @@ test('whose child she is comes from the abbot, and before that the clues only po
   assert.match(all, /a bellfounder's/); assert.match(all, /bell foundry on that hill/); assert.match(all, /never talk about her near the bells/); assert.match(all, /Two short pulls and then a rest/);
   // A game in which she has her name already goes on with it.
   const old = state({ flags: { shoe: 1, name: 1, written: 1 } }); assert.match(textOf(P.a, old), /She has a name/); assert.ok(!optionsOf(P.a, old).some(o => o.to === 'letters'));
+});
+
+test('no elf has seen the abbey being built, three hundred years ago', () => {
+  for (const L of Object.values(LINES)) for (const s of [L].flatMap(function all(q) { return typeof q === 'string' ? [q] : q && typeof q === 'object' ? Object.values(q).flatMap(all) : []; })) assert.doesNotMatch(s, /\bI (still )?(remember|saw|watched|was there)\b.*\babbey\b.*\bbuilt\b/, s);
+  assert.ok(LINES.hire.race.elf.some(s => /My mother remembers/.test(s)));
 });

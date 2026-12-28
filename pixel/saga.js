@@ -13,7 +13,7 @@ import { TRAPS, trapKind, hurtBy } from './traps.js';
 import { LATE_FROM, CORES, CHIME, coresOf } from './late.js';
 import { rulesIn, ruled } from './extra-rules.js';
 import { prepare, surprised, warned, angry } from './approach.js';
-import { NOTES, LEVELS, ENDINGS, deal, bossAt, talkOf, arrive, endingOf } from './story.js';
+import { NOTES, LEVELS, ENDINGS, deal, TALES_NOW, bossAt, talkOf, arrive, endingOf } from './story.js';
 import { TALES, taleIn, ownerOf, isHere, named, begin } from './tales.js';
 import { waiting, promised } from './past.js';
 import { check, mended } from './check.js';
@@ -39,7 +39,7 @@ export { full, maxOf, mend, plusAt, called, kindOf, handles, calledWhole, number
 /** `past` is what an earlier game has left for this one: see past.js. `extra` are the added rules of extra-rules.js, and `seen` what earlier games have shown already. */
 export function newGame(seed, hero, grim = false, past = null, { extra = [], seen = [] } = {}) {
   const S = {
-    v: 3, tales: 1, trees: 1, seed, s: seed >>> 0, grim, tough: ORDINARY, stage: 'intro', party: [{ ...hero, id: 'm1' }], recruits: [], gold: 160, potions: 2, camps: 0, bag: [], made: 1,
+    v: 3, tales: TALES_NOW, trees: 1, seed, s: seed >>> 0, grim, tough: ORDINARY, stage: 'intro', party: [{ ...hero, id: 'm1' }], recruits: [], gold: 160, potions: 2, camps: 0, bag: [], made: 1,
     depth: 0, deepest: 0, levels: {}, pos: null, next: {}, flags: {}, heard: {}, enc: null, offers: [], talk: null, fight: null, says: '',
     told: [], tally: { fights: 0, foes: 0, rounds: 0, fell: 0, steps: 0 }, ...(past && { past: JSON.parse(JSON.stringify(past)) }), ...(rulesIn(extra).length && { extra: rulesIn(extra) }), ...(seen.length && { seen: [...seen] }),
   };
@@ -53,7 +53,7 @@ export function restock(S) { S.recruits = recruits(() => dice(S), { party: S.par
 export function levelAt(S, d) {
   if (!S.levels[d]) {
     // A game that began before version 4.22.0 keeps the events it was dealt then, or it could meet one twice and miss one that the story needs.
-    const { events, notes } = deal(rng(S.seed ^ 0x5EED), !!S.tales, S.seen)[d], L = makeLevel(S.seed, d, { events: events.slice(0, S.tales ? EVENTS_AT[d - 1] : 3), notes: notes.slice(0, NOTES_AT[d - 1]) });
+    const { events, notes } = deal(rng(S.seed ^ 0x5EED), +S.tales || 0, S.seen)[d], L = makeLevel(S.seed, d, { events: events.slice(0, S.tales ? EVENTS_AT[d - 1] : 3), notes: notes.slice(0, NOTES_AT[d - 1]) });
     L.name = LEVELS[d].n; giveFinds(S, L, d); S.levels[d] = L; if (S.past?.grave?.d === d) addTale(L, 'past'); for (const m of S.party) if (m.tale?.at === 1 && m.tale.d === d) lay(S, m);
   }
   return S.levels[d];

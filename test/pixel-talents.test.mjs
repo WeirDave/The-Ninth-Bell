@@ -58,3 +58,26 @@ test('Hide takes no action, so a Backstab from hiding can follow at once, and an
   assert.equal(F.stab(u, t, false), 2); assert.ok(F.use(u, 'dagger', 5, 4)); assert.ok(u.acted && !u.hidden); assert.ok(F.blocked(u, 'dagger'));
   Object.assign(u, { hidden: 2, acted: false, cd: {} }); assert.ok(F.use(u, 'hide')); assert.equal(u.hidden, 2);
 });
+
+/** A thief, hidden behind nothing on an empty floor, with one enemy six squares away. Anybody else stands far off. */
+function lurking(L = ['thief', 'cleric'], bow = 'bow') {
+  const S = game('thief', bow, ['dusk']); for (const c of L.slice(1)) S.party.push(recruit(c)); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; const F = Saga.battle(S, false), [u, o] = F.heroes;
+  F.units = [...F.heroes]; F.props = {}; F.surf = {}; F.h = F.h.map(r => r.map(() => 0)); Object.assign(u, { x: 2, y: 4 }); if (o) Object.assign(o, { x: 0, y: 0, hidden: 2 }); const t = F.foe('guard', 8, 4); t.hp = t.max = 90; F.potions = 3; assert.ok(F.use(u, 'hide')); assert.equal(u.hidden, 1); return { F, u, o, t };
+}
+const recruit = c => ({ ...game(c, { cleric: 'mace', mage: 'staff', fighter: 'sword' }[c], []).party[0], id: 'x' + c, name: c });
+
+test('hiding lasts through everything that Hide does not name, and ends with an attack or the use of something', () => {
+  const does = { ready: 1, defend: 1, potion: 0, kick: 0, wick: 0, bow: 0, dagger: 0 }, set = { kick: (F, u) => { F.props['3,4'] = 'barrel'; return [3, 4]; }, wick: (F, u) => { F.props['3,4'] = 'candle'; F.goal = 'candles'; return [3, 4]; }, potion: (F, u) => { u.hp = 1; return [u.x, u.y]; }, bow: (F, u, t) => [t.x, t.y], dagger: (F, u, t) => { t.x = 3; return [3, 4]; } };
+  for (const k in does) { const { F, u, t } = lurking(), at = set[k]?.(F, u, t) || [u.x, u.y]; assert.ok(F.use(u, k, ...at), `${k}: ${F.forecast(u, k, ...at).why}`); assert.equal(!!u.hidden, !!does[k], k); }
+  { const { F, u } = lurking(); assert.ok(F.move(u, 3, 6)); assert.ok(u.hidden, 'walking'); }
+  for (const tal of [[], ['dusk']]) assert.match(about({ name: 'A', tal }, 'hide'), /until you attack or use something\.$/);
+});
+test('the enemies leave a hidden defender alone, and one who comes close still sees them', () => {
+  { const { F, u, o } = lurking(); o.hidden = 0; Object.assign(o, { x: 8, y: 5 }); const hp = u.hp; assert.ok(F.use(u, 'defend')); F.endTurn(); assert.equal(u.hp, hp); assert.ok(u.hidden, 'the enemy is busy with somebody it can see'); }
+  { const { F, u, o, t } = lurking(); o.hidden = 0; Object.assign(o, { x: 8, y: 9 }); F.pct = () => true; F.d20 = () => 19; assert.ok(F.use(u, 'ready')); assert.ok(u.hidden, 'nobody sees somebody who only waits'); F.endTurn(); assert.ok(t.hp < t.max, 'the first enemy to move is shot'); assert.ok(!u.hidden, 'and that is an attack'); }
+  const { F, u, o, t } = lurking(); o.hidden = 0; t.x = 5; Object.assign(o, { x: 1, y: 4 }); assert.ok(F.use(u, 'defend')); F.take(); F.endTurn(); const L = F.take(); assert.ok(!u.hidden, 'the only way to the other one leads past them'); assert.ok(L.some(e => JSON.stringify(e).includes('Seen!')));
+});
+test('somebody alone gains nothing from hiding: nothing that brings the end of the fight closer can be done unseen', () => {
+  // Nobody looks for whoever cannot be seen, so a hidden Defend or Ready is no more than the pass that has always been possible.
+  for (const k of [null, 'ready', 'defend']) { const { F, u, t } = lurking(['thief']), was = [u.hp, t.hp, t.x, t.y]; if (k) assert.ok(F.use(u, k)); else F.pass?.(u); F.endTurn(); assert.deepEqual([u.hp, t.hp, t.x, t.y], was, k); assert.ok(u.hidden); }
+});
