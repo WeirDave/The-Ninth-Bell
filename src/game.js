@@ -1036,7 +1036,8 @@ export class Game {
   }
   // ---- messages ----
   log(s, c = '') { this.ui.log(s, c); } toast(a, b) { this.ui.toast(a, b); } warn(s) { S.deny(); this.ui.warn(s); }
-  hint(k, s) { if (this.hints[k]) return; this.hints[k] = 1; this.ui.hint(s); }
+  /** A hint is shown once. Its words are kept, so that "How to play" can show it again. A save from before that has only a 1 there, and learns the words when the hint comes up again. */
+  hint(k, s) { const was = this.hints[k]; if (was) { if (was === 1) this.hints[k] = s; return; } this.hints[k] = s; this.ui.hint(s); }
   /** A character sees or hears something: a mark over their head, and a notice in the middle of the screen. */
   spot(a, text, quote = '') { a.speech = { s: '!', mark: 1, t: 9 }; if (this.inFight) this.toast(text); else this.ui.notice(a, text, quote); }
   say(a, s) { if (s && a) { a.speech = { s, t: Math.max(7, 3 + s.length * .07) }; this.log(`${a.name}: “${s}”`, 'say'); } }

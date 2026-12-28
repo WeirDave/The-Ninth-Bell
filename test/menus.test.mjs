@@ -72,3 +72,17 @@ test('every choice has one that is recommended', () => {
   const { ui, $$ } = open(); ui.open('create'); for (const r of $$('.create .row')) if (/^(Race|Class|Specialised in|Difficulty|Fights)$/.test(r.ariaLabel)) assert.equal(r.querySelectorAll('.rec').length, 1, r.ariaLabel);
   ui.open('choose'); assert.equal($$('.choose .rec').length, 3); ui.cr.cls = 'mage'; ui.open('choose'); assert.equal($$('.choose .rec').length, 2 + 4 + 2);
 });
+
+test('before "Begin" the player reads everything that can be lost for good, and it is what the game does', async () => {
+  const said = d => { const U = open(); U.ui.open('create'); U.ui.cr.diff = d; U.ui.open('choose'); return U.$('.lost').textContent; };
+  for (const [d, dies] of [['merciful', false], ['standard', true], ['grim', true]]) {
+    const t = said(d), U = await playing('fighter'), { g } = U; g.diffId = d; const b = g.party[1], con = b.ch.ab.con; assert.match(t, /cannot be chosen again/); assert.match(t, /half of your gold/); assert.equal(/dies at −10/.test(t), dies); assert.equal(/Constitution/.test(t), dies);
+    g.fall(b); b.hp = -10; g.fall(b); assert.equal(!!b.dead, dies); g.goldN = 1000; if (dies) { g.raise(); assert.equal(b.ch.ab.con, con - 1); } const mine = g.hero.ch.ab.con; g.goldN = 1000; g.carried(); assert.equal(g.goldN, 500); assert.equal(g.hero.ch.ab.con, mine - (dies ? 1 : 0)); g.carried(); g.carried(); assert.equal(g.hero.ch.ab.con, mine - (dies ? 2 : 0));
+  }
+});
+test('"How to play" is in sections, and a hint that was missed can be read there again, also after loading', async () => {
+  const U = await playing('fighter'), { ui, g, $, M } = U; ui.open('help'); const L = U.$$('.parts button').map(U.named); assert.ok(L.length >= 8); assert.match($('.part').textContent, /Left click/);
+  for (const n of L) { go(U, n); assert.ok($('.part').textContent.length > 100, n); assert.doesNotMatch($('.part').innerHTML, /undefined|\$\{/); assert.deepEqual(audit(U.doc), []); } ui.closeAll(true);
+  g.hints = { turns: 1, pauses: 3 }; g.hint('ident', 'Something to know.'); g.hint('ident', 'Something else.'); g.hint('turns', 'About turns.'); assert.equal(g.save('1'), true); assert.ok(g.load('1')); await U.run(1); g.endArrive(); ui.open('help'); go(U, 'Hints so far');
+  const t = U.$$('.told li').map(e => e.textContent); assert.deepEqual(t.sort(), ['About turns.', 'Something to know.']); assert.equal(g.hints.pauses, 3);
+});

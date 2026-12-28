@@ -12,6 +12,7 @@ import { SCENES } from './scenes.js';
 import { STYLES, SWORN, THIEVING, POINTS, LEVEL_POINTS, WEAPON, mains, alts, stylesFor, suggest, outfit, addPoints, pointsAt } from './classes.js';
 import { SPELL, SKILL, EFFECT, STAT, SPEC, dice, feet, now, how, words, inRounds } from './tips.js';
 import { Game, SLOTS } from './game.js';
+import { losses } from './losses.js';
 import { VERSION_NOW } from '../pixel/versions.js';
 import { AUTO } from './orders.js';
 import { METHODS, methodsOf, methodOf } from './methods.js';
@@ -20,6 +21,8 @@ import { MODES } from './turns.js';
 import { Panels, TG } from './panels.js';
 import { News } from './news.js';
 import { Access, press } from './access.js';
+import { HELP } from './help.js';
+import { keyName, keysOf } from './keys.js';
 import { owed } from './talents.js';
 import { hunted } from './champions.js';
 import { bountyNote } from './renown.js';
@@ -1060,53 +1063,13 @@ export class UI {
   }
   p_saves(m) { const p = this.frameP(m, this.arg === 'save' ? 'Save' : 'Load', 'menu'); this.slots(p, this.arg); if (!this.g.playing) p.append(this.btn('Back', () => this.open('title'), 'sm')); }
   p_help(m) {
-    const p = this.frameP(m, 'How to play', 'help');
-    p.append(el('div', 'hc',
-        `<div><h3>Controls</h3><dl><dt>Left click</dt><dd>Move, attack, talk, open, pick up</dd>`
-          + `<dt>Right click</dt><dd>Use the chosen skill or spell at the pointer</dd><dt>F1 to F4</dt><dd>Choose which character to command</dd>`
-          + `<dt>1 to 9</dt><dd>Use a skill or spell from the bar</dd><dt>W A S D</dt><dd>Walk</dd><dt>E</dt><dd>Pick up everything nearby</dd>`
-          + `<dt>Q</dt><dd>Drink a healing potion</dd><dt>F</dt><dd>Defend, in a turn-based fight</dd><dt>X</dt><dd>Change to the weapon in reserve</dd>`
-          + `<dt>Z</dt><dd>Change the attack style</dd><dt>Space</dt><dd>End the turn. In free-flowing fights and outside fights, pause or carry on</dd>`
-          + `<dt>Space + drag</dt><dd>Hold Space and drag with the left button to move the view. It returns when the character moves</dd>`
-          + `<dt>Shift + click</dt><dd>Turn or attack without moving</dd><dt>G</dt><dd>Tell your companions to wait or follow</dd>`
-          + `<dt>R</dt><dd>Make camp, to heal wounds and regain spells</dd><dt>I, B, M, J</dt><dd>Inventory, spells, map, journal</dd>`
-          + `<dt>L</dt><dd>Show or hide item names</dd><dt>Alt</dt><dd>Hold to name everything nearby that you can use</dd><dt>Mouse wheel</dt><dd>Zoom</dd>`
-          + `<dt>F5</dt><dd>Quick save</dd></dl>`
-          + `<p>The game also saves by itself when you enter a level, when you rest, every three minutes outside a fight, and when you leave or close the window outside a fight.</p>`
-          + `<h3>Two ways to fight</h3>`
-          + `<p>You choose how fights work when you begin a game, and you can change it under "Fights" in "Settings" whenever you are not in one.</p>`
-          + `<h3>Turn-based</h3>`
-          + `<p>At the start of each round, everybody rolls a ten-sided die for initiative, and quick weapons help. The lowest number goes first. The pictures along the top of the screen show the order.</p>`
-          + `<p>A turn is one move and one action. The outline on the floor shows how far a character can go. Click inside it to move, or click an enemy to attack. A spell or a skill also uses the action: press its number, and then click a target. A character with an action left can also press F, or click "Defend", to be harder to hit until their next turn. That ends the turn, so move first. Drinking one potion takes no action. Press Space to end the turn, or click "Decide for me" to let the character choose.</p>`
-          + `<h3>Free-flowing</h3>`
-          + `<p>The fight runs without stopping. You command one character, and press F1, F2, F3 or F4 to change to another. The others follow the rules you give them in the row above the bar: whom to attack, where to stand, how freely to use spells and when to drink a potion. Press Space to pause and give orders one by one, and hold Shift to add another order after the first. Under "Settings", you can also make the game pause by itself at dangerous moments, or slow the battle down.</p>`
-          + `</div><div><h3>When the floor turns red</h3>`
-          + `<p>Some enemies need time to prepare a dangerous attack. The part of the floor that it will strike is marked in red until it lands, so get everybody out of it. In a turn-based fight, it lands at the start of that enemy's next turn. In a free-flowing fight, your companions step aside by themselves, unless they are held or knocked down. An enemy that charges into a wall is stunned. A spell or a ritual can be broken by hurting whoever is performing it. The living may lose their nerve and run when enough of their friends have fallen, or when their leader dies. The dead never do.</p>`
-          + `<h3>Knowing your enemy</h3>`
-          + `<p>A strange creature is described only by how it looks, unless somebody in the party recognises it with an Intelligence or Wisdom check. You learn its weaknesses and tricks by seeing them. After you have killed one, you know how much damage its kind can take. After three, you also know its armour class, and the game shows your chance to hit it.</p>`
-          + `<h3>Enemies with names</h3>`
-          + `<p>From the Undercroft down, a few enemies have names of their own. Each carries a splinter of bell iron, which makes it stronger and gives it one or two marks, such as Burning or Thorned. Point at it to read what they mean. It leaves behind something magical and the splinter. Bastien Orr, the smith in Vessen, can improve what you are wearing, up to +4. The first improvement costs only gold, and the later ones need splinters too.</p>`
-          + `<p>Odile Marrick, the reeve, pays a bounty for each of them. Ask her about bounties, and she will also tell you about any that you have missed on levels you have visited.</p>`
-          + `<h3>Your name in Vessen</h3>`
-          + `<p>The town remembers what you do for it, and what you do to it. Your standing begins at 10 and runs from 1 to 20. Each point above 10 takes 1.5% off every price in Vessen, and each point below adds as much. Your journal lists what people have heard.</p>`
-          + `<h3>Lore</h3>`
-          + `<p>Every character has a lore score, shown in the inventory. When somebody in the party has enough of it, a magical item is identified as soon as you pick it up. Mages and thieves know the most.</p>`
-          + `<h3>Lamp oil</h3>`
-          + `<p>Click a barrel with red hoops to set it alight from up to seven squares away. It uses the action of a turn. The explosion hurts everybody close to it, friends as well, and sets off other barrels. Fire spells and fire traps set it off too.</p>`
-          + `<p>Smashing an ordinary barrel, crate or urn also uses the action of a turn.</p><h3>Small bells</h3>`
-          + `<p>In the Ossuary and the Foundry, a small bell hangs beside some of the enemies. During a fight near it, it tolls every other round, and each time one more of the dead gets up beside it. Click the bell to strike it, which uses the action of a turn. The third strike silences it for good, and those who rose from it fall. You can also silence a bell before a fight, but every strike wakes the enemies who can hear it.</p>`
-          + `<h3>The dice</h3>`
-          + `<p>To hit an enemy, you roll a twenty-sided die. The number you need is your THAC0 minus the target's armour class. A natural 20 always hits, and a natural 1 always misses. You can see every roll in the log at the bottom left of the screen, and turn the mouse wheel over it to look back. The number it says you needed already includes all of your bonuses.</p>`
-          + `<p>Armour class goes down as it improves, so a low number is good. A saving throw is the number you must roll, or beat, to escape some harm, so a low number is good there too.</p>`
-          + `<p>Spells must be memorised in advance, and each one is used up when you cast it. Resting restores them, as long as nothing finds you while you sleep. A mage also knows two cantrips, and a cleric knows two orisons, which are small spells that never run out. In a free-flowing fight, they do not take the place of an attack. In a turn-based fight, they use the action. You choose them for a new character, and you can exchange them in "Spells and skills" whenever you are not in a fight.</p>`
-          + `<p>Click a marked trap, and a thief in the party will try to disarm it. The bar of a thief also has "Open Locks", "Find and Remove Traps", "Move Silently" and "Hide in Shadows". Thieves' skills use percentile dice, so the roll is from 1 to 100, and it must be no higher than the thief's skill. A roll of 96 or more sets the trap off. A thief who fails can try again after gaining a level.</p>`
-          + `<h3>Camp</h3>`
-          + `<p>Press R to make camp. Your companions will sometimes want to talk beside the fire, and what you say to them matters later. A companion who comes to trust you completely gains +1 to hit and +1 on every saving throw.</p>`
-          + `<p>Going on without resting pays. Every fight that the party wins makes later enemies worth 5% more experience, up to 25%. Resting takes this bonus away. Point at "Rest", at the lower right, to see how much it is.</p>`
-          + `<h3>House rules</h3>`
-          + `<p>You choose a talent at levels 3, 5, 7 and 9, and your companions choose their own. Bosses have far more hit points than the rules allow. A round of a free-flowing fight lasts a little under two seconds. When you gain a level, your hit die never counts for less than half its value. You never run out of arrows. Levels that have been drained can come back when you rest. Every mage is a specialist, and so has one extra spell of each level. In a turn-based fight, a turn is one move and one action, and one potion can be drunk as well. In the oldest tabletop rules, a mage's cantrips and a priest's orisons are used up like other spells, and they do no real harm. Here they never run out, and most of them were written for this game.</p></div>`));
-    if (!this.g.playing) p.append(this.btn('Back', () => this.open('title'), 'sm'));
+    const p = this.frameP(m, 'How to play', 'help'), at = this.page = Math.min(this.page || 0, HELP.length - 1), row = el('div', 'hc'), n = el('nav', 'parts'); n.ariaLabel = 'Sections';
+    HELP.forEach(([t], i) => { const b = press(el('button', '', t), i === at); b.onclick = () => { S.page(); this.page = i; this.draw(); }; n.append(b); });
+    const T = el('div', 'part', HELP[at][1](this.g, id => this.keyOf(id))); T.tabIndex = 0; T.role = 'region'; T.ariaLabel = HELP[at][0]; row.append(n, T); p.append(row);
+    p.append(this.btn('Back', () => this.open(this.g.playing ? 'menu' : 'title'), 'sm'));
   }
+  /** What is printed on the key that does something now. */
+  keyOf(id) { return esc(keyName(keysOf(this.g?.opt, id)[0])); }
   p_death(m) {
     const g = this.g, p = el('section', 'end'); m.append(p);
     p.innerHTML = `<h1>${esc(g.hero.name)} has fallen</h1><p>The ninth bell has claimed another soul.</p>`;
@@ -1364,6 +1327,7 @@ export class UI {
         || STYLES[Q.style].fits(BASES[Q.alt]);
     p.append(el('p', 'sumup' + (fit ? '' : ' odd'),
         `You will begin with: <b>${names(o.one)}</b>, and in reserve: <b>${names(o.two)}</b>.${fit ? '' : ` Neither of these suits ${STYLES[Q.style].n}, so your fighting style will not help you yet.`}`));
+    const L = losses(K.diff), W0 = el('div', 'lost', `<h3>What can be lost for good</h3><ul>${L.map(s => `<li>${s}</li>`).join('')}</ul>`); W0.role = 'note'; p.append(W0);
     const f = el('footer'), go = this.btn('Begin', () => {
       if (left.length) return this.warn(`You must still choose ${left.join(' and ')}`); this.begin();
     }, 'pri' + (left.length ? ' none' : ''));
