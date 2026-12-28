@@ -21,7 +21,7 @@ export const FINDS = {
   cat: { lv: 'l3', prop: 'cat', j: 'I met the abbey cat.' },
   canary: { lv: 'l3', prop: 'birdcage', j: 'I heard a small dead bird that is still singing.' },
   search: { lv: 'l3', mon: 'zombie', role: 'With a dark lantern', many: 3, j: 'I met seven of the dead with dark lanterns.' },
-  dice: { lv: 'l4', mon: 'skeleton', role: 'Playing for no stakes', many: 2, more: ['crate'], j: 'I met two dead men at their dice.' },
+  dice: { lv: 'l4', mon: 'skeleton', role: 'Playing for no stakes', many: 2, more: ['crate'], j: 'I met two skeletons playing dice.' },
   moulds: { lv: 'l5', prop: 'mouldrow', j: 'I read a name in the clay of nine broken moulds.' },
   slag: { lv: 'l5', prop: 'spill', j: 'I came to a stream of molten iron.' },
   scales: { lv: 'l5', prop: 'scales', j: 'I stood at a pair of scales as tall as a door.' },

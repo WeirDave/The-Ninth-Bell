@@ -296,7 +296,7 @@ const MET = {
   scales: 'Stood at a pair of scales as tall as a door.',
   prints: 'Found small wet footprints on a hot floor.',
   cat: 'Met the abbey cat.',
-  dice: 'Joined two dead men at their dice.',
+  dice: 'Joined two skeletons in a game of dice.',
   'past:place': 'Took over the pack of somebody who had come this far before us.',
   search: 'Met seven of the dead with dark lanterns.',
 };

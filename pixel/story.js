@@ -3726,52 +3726,55 @@ export const EVENTS = {
   },
 
   dice: {
-    n: 'Two Dead Men at Dice',
+    n: 'Two Skeletons Playing Dice',
     who: null,
     area: null,
     start: 'a',
     back: [
-      `"Nine," says one of the dead men. "Liar," says the other. The third stool is still standing a little way out from the table.`,
-      `The two dead men are still at their dice. One of them pats the empty stool.`,
+      `The two skeletons are still playing with their blank dice, and still arguing. "Nine," says one. "Liar," says the other. The third stool is still free.`,
+      `The two skeletons are still playing dice. One of them points at the empty stool.`,
     ],
     nodes: {
       a: {
-        t: `Two skeletons are playing dice on a coffin lid. They have been at it for so long that the spots have worn off. "Seven," says one. "Liar," says the other, without heat. They both look up. A third stool scrapes back from the table by itself.`,
+        t: `Two skeletons are playing dice on a coffin lid. The dice are so old that the spots have worn off, so nobody can tell what was thrown. "Seven," says one skeleton. "Liar," says the other. Then they notice the party. One of them pulls out a third stool and offers a seat in the game.`,
         o: [
           {
-            n: 'Sit down, and stake 20 gold',
+            n: 'Join the game and bet 20 gold',
             need: { gold: 20 },
             p: 50,
             check: 'cha',
             ok: {
-              say: `"Eleven," says {who}. The two of them study the blank dice for a long time. "Fair enough," says one. The party is 30 gold richer.`,
+              say: `{who} throws the blank dice and says, "Eleven." The skeletons look at the dice, then at {who}, and decide to believe it. The party wins 30 gold.`,
               fx: { gold: 30 },
             },
             bad: {
-              say: `"Three," says {who}, who is too honest for this game. The party is 20 gold poorer, and has made two friends.`,
+              say: `{who} throws the blank dice and says, "Eleven." Neither skeleton believes it. The party loses the 20 gold it bet.`,
               fx: { gold: -20 },
             },
           },
           {
-            n: '{who} brings a better pair of dice',
+            n: '{who} offers them a pair of loaded dice',
             need: { cls: 'thief' },
             p: 80,
             check: 'dex',
             ok: {
-              say: `Dice with spots on! The dead men are so delighted that they lose 50 gold pieces without minding at all.`,
+              say: `The skeletons are delighted to have dice with spots again. They do not notice that the dice are loaded, and {who} wins 50 gold from them.`,
               fx: { gold: 50 },
             },
-            bad: { say: `They may not have eyes, but they know the sound of a loaded die. {who} loses 7 hit points.`, fx: { hp: -7 } },
+            bad: {
+              say: `The skeletons notice that the dice are loaded, and they hit {who} for cheating. {who} loses 7 hit points.`,
+              fx: { hp: -7 },
+            },
           },
           {
             n: '{who} settles the argument',
             need: { cls: 'fighter' },
             ok: {
-              say: `"It was seven," says {who}, leaning on the lid until it creaks. Both of them agree at once. The grateful winner gives the party a healing potion, as he has no use for it.`,
+              say: `"It was seven," says {who}, and leans on the coffin lid until it creaks. Neither skeleton wants to argue with a fighter. The one who said seven is grateful and gives the party a healing potion.`,
               fx: { potion: 1 },
             },
           },
-          { n: 'Wish them both luck.', to: null, later: 1 },
+          { n: 'Wish them luck and move on.', to: null, later: 1 },
         ],
       },
     },
