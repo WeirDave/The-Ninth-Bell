@@ -281,7 +281,7 @@ export const BattleUI = {
     cue.hidden = !t || !!this.over;
     if (t) {
       const H = `<b>${esc(then + low(t))}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`; if (this.cueH !== H) { cue.innerHTML = H; this.cueH = H; }
-      const tz = g.opt?.text || 1; const at = g.marked ? g.proj(g.marked.x, 1.2, g.marked.z) : m; cue.style.transform = `translate(${clamp(at.x + 20, 0, w - 340 * tz) / tz | 0}px,${clamp(at.y + 18, 0, h - 80 * tz) / tz | 0}px)`;
+      const tz = g.opt?.text || 1; const at = g.keyMark ? g.proj(g.keyMark.x, 1.2, g.keyMark.z) : m; cue.style.transform = `translate(${clamp(at.x + 20, 0, w - 340 * tz) / tz | 0}px,${clamp(at.y + 18, 0, h - 80 * tz) / tz | 0}px)`;
     }
   },
 };
