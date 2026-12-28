@@ -25,8 +25,11 @@ test('the web page offers both built games, each marked so that it leads to the 
 
   // The address itself is the choice between them, and everything that it leads to or shows is there.
   const choice = read(out, 'index.html'), head = headOf(choice); assert.ok(!/\/\*[A-Z]+\*\/|<!--HEAD-->/.test(choice), 'nothing is left to fill in'); assert.ok(choice.includes('@font-face'));
-  const links = [...choice.matchAll(/<a [^>]*href="([^"]*)"/g)].map(q => q[1]); assert.deepEqual(links, ['pixel/', '3d/']);
-  for (const [, to] of choice.slice(choice.indexOf('<body>')).matchAll(/(?:href|src)="([^"]*)"/g)) assert.ok(fs.existsSync(path.join(out, to)), to);
+  const links = [...choice.matchAll(/<a [^>]*href="([^"]*)"/g)].map(q => q[1]); assert.deepEqual(links.slice(0, 2), ['pixel/', '3d/']); assert.ok(choice.includes('<!--\nIM Fell English SC (font)') && choice.includes('SIL OPEN FONT LICENSE Version 1.1'), 'the font travels with its notice');
+  // The other links lead to parts of the README and the manual that are really there.
+  const names = md => [...md.matchAll(/^#+ (.+)$/gm)].map(q => q[1].toLowerCase().replace(/[^\w -]/g, '').replaceAll(' ', '-')), HUB = 'https://github.com/WeirDave/The-Ninth-Bell'; assert.equal(links.length, 6);
+  for (const l of links.slice(2)) { assert.ok(l.startsWith(HUB), l); const rest = l.slice(HUB.length); if (rest[0] === '#') assert.ok(names(read('README.md')).includes(rest.slice(1)), l); else assert.ok(fs.existsSync(rest.replace('/blob/main/', '')), l); }
+  for (const [, to] of choice.slice(choice.indexOf('<body>')).matchAll(/(?:href|src)="([^":]*)"/g)) assert.ok(fs.existsSync(path.join(out, to)), to);
 
   // What a link to the page shows, and what a phone needs for its home screen, is all there and is what it is said to be.
   const has = k => head.match(new RegExp(`(?:property|name)="${k}" content="([^"]*)"`))?.[1], size = f => { const { w, h } = readPng(fs.readFileSync(path.join(out, f))); return `${w}x${h}`; };
@@ -44,6 +47,14 @@ test('the choice of version names who is waiting in each saved game, and keeps q
   assert.equal(says(put(S))[0], 'Saved game: Corvin, Vessen'); assert.equal(says(put({ ...S, stage: 'done' }))[0], '');
   descend(S, 1); assert.equal(says(put(S))[0], `Saved game: Corvin, ${S.levels[1].name}`); assert.ok(S.levels[1].name);
   assert.equal(says({ 'ninthbell.auto': JSON.stringify({ name: 'Ada', place: 'Vessen' }) })[1], 'Saved game: Ada, Vessen');
+});
+
+test('what the choice of version and the README say about each version is what the code has', async () => {
+  const { TALENTS } = await import('../pixel/talents.js'), { WEAPONS } = await import('../pixel/weapons.js'), { CLASSES, SINGLE } = await import('../pixel/party.js'), { BASES } = await import('../src/items.js'), S = await import('../src/talents.js');
+  const n = o => Object.keys(o).length, arms = Object.values(BASES).filter(b => b.grp && b.slot === 'main').length, page = read('build', 'choose.html'), me = read('README.md');
+  const pixel = [SINGLE.length, n(CLASSES) - SINGLE.length, n(WEAPONS), n(TALENTS)], solid = [arms, n(S.TALENTS)];
+  assert.ok(page.includes(`${pixel[0]} classes, ${pixel[1]} class pairs, ${pixel[2]} weapons, ${pixel[3]} talents`)); assert.ok(page.includes(`6 classes, ${solid[0]} weapons, ${solid[1]} talents`), solid.join());
+  assert.ok(me.includes(`| **Weapons** | ${pixel[2]} | ${solid[0]} |`)); assert.ok(me.includes(`| **Talents** | ${pixel[3]} | ${solid[1]} |`));
 });
 
 test('the game itself has an icon and a description, and asks for no other file', () => {

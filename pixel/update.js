@@ -11,9 +11,9 @@ export { check, compare, folder, LIST, newer, onDisk, PAGE, read, steps, VERSION
 let open = false; export const news = v => { const was = open; if (v !== undefined && v !== was) { open = v; SFX.tick(); } return was; };
 /** The line under the buttons of the title. */
 export function drawNews(y) {
-  const n = newer()[0]; if (!n) return;
+  const n = newer()[0]; if (!n) return false;
   const s = `Version ${n.v} is out. ${touch ? 'Tap' : 'Click'} here to update.`, w = tw(s) + 16, x = (W - w) >> 1, h = inBox({ x, y: y - 4, w, h: 16 });
-  if (h) rect(x, y - 4, w, 15, '#2a1e30'); mid(W / 2, y, s, h ? CR : GOLD); button(x, y - 4, w, 16, () => news(true));
+  if (h) rect(x, y - 4, w, 15, '#2a1e30'); mid(W / 2, y, s, h ? CR : GOLD); button(x, y - 4, w, 16, () => news(true)); return true;
 }
 /** A path has no spaces to break at where it is too long, so it is cut wherever the line ends. */
 function lines(s, w) { return wrap(s, w).flatMap(l => { const L = []; while (tw(l) > w) { let n = l.length; while (tw(l.slice(0, n)) > w) n--; L.push(l.slice(0, n)); l = l.slice(n); } return [...L, l]; }); }

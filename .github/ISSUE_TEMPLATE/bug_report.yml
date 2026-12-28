@@ -10,6 +10,17 @@ body:
 
         > Found a **security** problem? Don't open a public issue — use [private vulnerability reporting](https://github.com/WeirDave/The-Ninth-Bell/security/advisories/new) instead.
 
+  - type: dropdown
+    id: which
+    attributes:
+      label: Which version of the game
+      options:
+        - Pixel version
+        - 3D version
+        - Both, or the web page where a version is chosen
+    validations:
+      required: true
+
   - type: textarea
     id: what_happened
     attributes:
@@ -25,7 +36,7 @@ body:
       label: Steps to reproduce
       description: Numbered steps that get the problem to happen again.
       placeholder: |
-        1. Start a new game with a fighter and turn-based fights
+        1. Start a new game with a fighter
         2. Enter the Undercroft
         3. ...
     validations:
@@ -42,13 +53,11 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Game version (it is in the name of the downloaded ZIP), how the game was opened, "Fights" and "Graphics" settings, browser, and OS.
+      description: The version number is on the "Settings" screen of the title, at the lower right in the pixel version and at the end in the 3D version. If the game showed "Something went wrong", paste its details here. For the 3D version, add the "Fights" and "Graphics" settings.
       render: shell
       placeholder: |
-        Version  : 1.0.1
+        Version  : 4.42.0
         Opened   : Play The Ninth Bell.bat
-        Fights   : Turn-based
-        Graphics : Ultra
         Browser  : Microsoft Edge
         OS       : Windows 11
     validations:

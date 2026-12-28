@@ -527,7 +527,7 @@ test('"Quit" on the title closes the game at one click, and names another way if
   const { drawTitle, settings } = await import('../pixel/screens.js'), { touch } = await import('../pixel/draw.js'); assert.ok(!touch); settings(false);
   for (const [S, keys] of [[null, 'Ctrl+W closes the tab, and Alt+F4 the window.'], [game('mage', 100), 'Cmd+W closes the tab, and Cmd+Q the browser.']]) {
     on = keys.startsWith('Cmd') ? 'MacIntel' : 'Win32'; let n = 0; const G = { S, R: null, resume() {}, create() {}, erase() {}, quit: () => n++ }, draw = ms => { ui.now += ms; ui.hot = []; words.length = 0; drawTitle(G); return Math.max(0, ...words.filter(q => q[1] === 258).map(q => q[2])); };
-    const was = draw(10000); assert.equal(was, 0, 'nothing stands below the buttons until there is something to say'); const b = ui.hot.filter(q => q.w === 60); assert.equal(b.length, 1); b[0].fn(); assert.equal(n, 1);
+    const was = draw(10000), about = 'The story deals with the death of children, with grief, and with undead violence.'; assert.equal(was, S ? 0 : tw(about) + 1, 'below the buttons stands what the story is about before a first game, and nothing after that'); const b = ui.hot.filter(q => q.w === 60); assert.equal(b.length, 1); b[0].fn(); assert.equal(n, 1);
     assert.equal(draw(100), was, 'nothing is said while the window closes'); assert.equal(draw(900), tw(`The browser keeps the game open. ${keys}`) + 1); assert.equal(draw(10000), was);
   }
   assert.deepEqual(over, []);

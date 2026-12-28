@@ -53,7 +53,7 @@ h1,h2,h3{font-family:var(--head);font-weight:400;line-height:1.15}kbd{font:500 1
 @media (prefers-reduced-motion:reduce){.die,.story .st{animation:none}}
 body{font-variant-numeric:lining-nums}#vital .hpn b,.big b,.ab b,.die{font-family:var(--read);font-variant-numeric:lining-nums}#dialog,.panel{background:#110f11f8}.title>p{text-wrap:balance}
 #banner{top:13%}#toast{top:30%}
-.title{max-width:min(1100px,90vw)}.title nav{max-width:760px}#ui:has(.m-title.on) #warn{bottom:2.5vh}
+.title>p.note{font-size:17px;margin:8px 0 0;max-width:42em}.title{max-width:min(1100px,90vw)}.title nav{max-width:760px}#ui:has(.m-title.on) #warn{bottom:2.5vh}
 #dialog .rolled{font:500 16px/1.4 var(--body);margin-bottom:9px;padding-bottom:8px;border-bottom:1px solid var(--line)}#dialog .rolled.ok{color:var(--good)}#dialog .rolled.no{color:#e08a6a}
 #hud,#labels,#texts{transition:opacity .8s}.vista #hud,.vista #labels,.vista #texts{opacity:0;pointer-events:none}
 /* The journal: a leather cover, two ruled pages and a ribbon. Everything written sits on a 34px line. */

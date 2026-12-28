@@ -12,6 +12,7 @@ import { SCENES } from './scenes.js';
 import { STYLES, SWORN, THIEVING, POINTS, LEVEL_POINTS, WEAPON, mains, alts, stylesFor, suggest, outfit, addPoints, pointsAt } from './classes.js';
 import { SPELL, SKILL, EFFECT, STAT, SPEC, dice, feet, now, how, words, inRounds } from './tips.js';
 import { Game, SLOTS } from './game.js';
+import { VERSION_NOW } from '../pixel/versions.js';
 import { AUTO } from './orders.js';
 import { METHODS, methodsOf, methodOf } from './methods.js';
 import { lookOf } from './looks.js';
@@ -1144,7 +1145,11 @@ export class UI {
     n.append(this.btn('New game', () => { if (s) { this.open('again'); return; } this.whole(); this.open('create'); }, s ? '' : 'pri'), this.btn('Load', () => this.open('saves', 'load')),
         this.btn('How to play', () => this.open('help')), this.btn('Settings', () => this.open('settings')),
         ...(this.beside ? [this.btn('Pixel version', () => this.leave(this.beside))] : []), ...(this.quits ? [this.btn('Quit', () => this.quit())] : []));
-    w.append(n); if (says) w.append(el('p', 'note', esc(says) + '.')); this.newsLine(w);
+    w.append(n); const note = t => w.append(el('p', 'note', t)); if (says) note(esc(says) + '.');
+    // There is no way to play by touch alone. Somebody who came here straight from a link learns it before a game is begun.
+    if (matchMedia('not all and (any-pointer: fine)').matches) note(`This version needs a mouse and a keyboard.${this.beside ? ' The pixel version plays by touch.' : ''}`);
+    if (!SLOTS.some(([k]) => Game.raw(k))) note('The story deals with the death of children, with grief, and with violence by and against the undead. A little blood is shown.');
+    this.newsLine(w);
   }
   /** Before a new game is begun while another one has an autosave. */
   p_again(m) {
@@ -1158,7 +1163,7 @@ export class UI {
   leave(to) { openOther(to, () => this.warn('The pixel version was not found. "The Ninth Bell.html" has to be in the same folder')); }
   /** Closes the window. A game opened in an ordinary browser tab may not be allowed to, so then it says how. */
   quit(b = [...document.querySelectorAll('.title nav button')].pop()) { window.close(); setTimeout(() => { if (b) b.textContent = 'Press Alt + F4 to close the window'; }, 600); }
-  p_settings(m) { const p = this.frameP(m, 'Settings', 'menu prefs'); this.settings(p); p.append(this.btn('Back', () => this.open(this.g.playing ? 'menu' : 'title'), 'sm')); }
+  p_settings(m) { const p = this.frameP(m, 'Settings', 'menu prefs'); this.settings(p); p.append(this.btn('Back', () => this.open(this.g.playing ? 'menu' : 'title'), 'sm'), el('p', 'note', `Version ${VERSION_NOW}`)); }
   p_create(m) {
     const K = this.cr ||= {
       race: 'human', cls: 'fighter', sex: 'f', align: 'Neutral Good', spec: 'sword', diff: 'standard', mode: 'turns', name: '', swap: null, look: {}

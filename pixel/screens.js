@@ -73,7 +73,8 @@ export function drawTitle(G) {
   else if (absent !== null && ui.now - absent < 9000) mid(W / 2, line, 'The 3D version was not found. "The Ninth Bell 3D.html" has to be in the same folder.', '#ff9a7a');
   else if (on) { const [s, bad] = replaced(G); mid(W / 2, line, s, bad ? '#ff9a7a' : '#ffe9a0'); }
   else if (G.trouble) mid(W / 2, line, G.trouble, '#ff9a7a');
-  else drawNews(line);
+  // Before a first game, what the story is about. It makes room for the line that a newer version is out.
+  else { const told = drawNews(line); if (!S && !book) mid(W / 2, told ? 57 : line, 'The story deals with the death of children, with grief, and with undead violence.', '#b9adc4'); }
 }
 /** What becomes of the saved game when a new one begins, and whether anything is lost: one earlier game is kept, unless it was over. */
 const replaced = G => G.S.grim && G.S.stage === 'lost' ? ['The saved game is lost', true] : G.before

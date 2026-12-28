@@ -38,7 +38,12 @@ export function marked(game, other) {
 /** The page on which a version is chosen. Its font is taken from the built 3D version, which also carries the license of it, because no packages are installed here. */
 export function choice(solid) {
   const font = solid.match(/@font-face\{font-family:"IM Fell English SC"[^}]*\}/)?.[0]; if (!font) throw new Error('The 3D version has no font for the headings');
-  return fs.readFileSync(file('build', 'choose.html'), 'utf8').replace('/*ABOUT*/', ABOUT).replace('<!--HEAD-->', () => head(picture()).trimEnd()).replace('/*FONT*/', () => font);
+  return fs.readFileSync(file('build', 'choose.html'), 'utf8').replace('/*ABOUT*/', ABOUT).replace('<!--HEAD-->', () => head(picture()).trimEnd()).replace('/*FONT*/', () => font).trimEnd() + fontNotice();
+}
+/** The notice of the one font on that page, which has to go with every copy of it. */
+export function fontNotice() {
+  const name = 'IM Fell English SC (font)', L = fs.readFileSync(file('THIRD-PARTY-NOTICES.txt'), 'utf8').replace(/\r\n/g, '\n').split(/^={20,}\n/m), at = L.findIndex(s => s.trim() === name); if (at < 0) throw new Error('There is no notice for the font');
+  const text = `${name}\n\n${L[at + 1].trim()}\n`; if (/--!?>/.test(text)) throw new Error('The notice would end the HTML comment early'); return `\n<!--\n${text}-->\n`;
 }
 /** Every other file of the web page, by name. */
 export const extras = () => ({

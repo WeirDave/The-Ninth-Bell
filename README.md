@@ -55,7 +55,7 @@ Take cover behind tombs, kick oil barrels, set webs alight, and break the bell's
 <td width="50%" valign="top">
 <img src="docs/images/conversation.png" alt="A conversation with Joss Tully, the innkeeper"><br>
 <b>Talk your way through</b><br>
-Your choices are decided by a roll of the dice, and they shape which of the four endings you see.
+A roll of the dice decides whether it works. At the end there is a last choice, and the kinder ways out open only to those who found something on the way.
 </td>
 </tr>
 </table>
@@ -70,6 +70,10 @@ Your choices are decided by a roll of the dice, and they shape which of the four
 - **Companions with stories of their own**, which are found on the levels below and can end in two ways.
 - **Something carries over.** A finished game leaves a find behind for the next one.
 - **Mouse, keyboard or touch.** It plays on a phone held sideways, too.
+
+This list is about the pixel version. [The 3D version](#the-3d-version) differs.
+
+> **Content:** the story deals with the death of children, with grief, and with violence by and against the undead. The 3D version shows a little blood.
 
 ## Quick Start
 
@@ -112,13 +116,26 @@ Every key is listed in the [User Manual](docs/user-manual.md#keys-and-controls).
 |---|---|
 | **[Getting Started](docs/getting-started.md)** | Your first hour: a character, a party and the first fight |
 | **[User Manual](docs/user-manual.md)** | Everything the game can do, with tables of classes, weapons, spells and talents |
-| **[The 3D Version](docs/3d-version.md)** | How to play the older 3D version, which is still included |
+| **[The 3D Version](docs/3d-version.md)** | How to play the 3D version, which has its own controls and rules |
 | **[Development](docs/development.md)** | How to build and test the game, and what each source file does |
 | **[Releases](https://github.com/WeirDave/The-Ninth-Bell/releases)** | What changed in each version |
 
 ## The 3D Version
 
-Up to version 1.5.0 the game was an isometric 3D campaign. It is still included, still works, and still loads its old saves. Use the start file with "3D" in its name, or choose "3D version" [in the browser](https://weirdave.github.io/The-Ninth-Bell/). See [The 3D Version](docs/3d-version.md).
+The game exists a second time, in 3D and seen from above. It began as an isometric campaign, up to version 1.5.0, and still loads the saves from then. It tells the same story, but it is a game of its own:
+
+| | Pixel version | 3D version |
+|---|---|---|
+| **Played with** | Mouse, keyboard or touch | Mouse and keyboard |
+| **Fights** | Turn by turn | Turn by turn, or without stopping |
+| **Classes** | 6, and 8 pairs of classes | 6 |
+| **Weapons** | 33 | 20 |
+| **Talents** | 44 | 27 |
+| **Hit points and experience** | Higher hit points, quicker levels | As in the older tabletop rules |
+
+Characters and saved games stay in the version in which they were made.
+
+Use the start file with "3D" in its name, or choose "3D version" [in the browser](https://weirdave.github.io/The-Ninth-Bell/). See [The 3D Version](docs/3d-version.md).
 
 ## Privacy
 

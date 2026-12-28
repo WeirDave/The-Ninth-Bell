@@ -1,7 +1,7 @@
 // The files that are double-clicked to play, on Windows, macOS and Linux.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -61,4 +61,22 @@ test('the Linux start file finds a browser, and falls back to the usual one', { 
   let given = await run(); opens(given); assert.equal(given[0], 'chromium'); assert.ok(given.includes(`--user-data-dir=${home}/${at}/TheNinthBell`));
   fake('google-chrome', 1); assert.equal((await run())[0], 'chromium', 'a browser that cannot start is passed over');
   fake('google-chrome'); given = await run(); opens(given); assert.equal(given[0], 'google-chrome'); assert.ok(given.includes(`--user-data-dir=${home}/.local/share/TheNinthBell`));
+});
+
+// A stand-in for the browser writes down what it was given. Windows PowerShell can build one.
+test('the Windows start files open the right page from any folder, and say what to do if the game is not beside them', { skip: process.platform !== 'win32' && 'needs Windows' }, async t => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ninthbell-start-')); t.after(() => fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }));
+  const app = path.join(home, 'programs', 'Microsoft', 'Edge', 'Application'), exe = path.join(app, 'msedge.exe'), log = path.join(home, 'log'); fs.mkdirSync(app, { recursive: true });
+  const code = 'public class P { public static void Main(string[] a) { string f = System.Environment.GetEnvironmentVariable("LOG"); System.IO.File.WriteAllLines(f + ".new", a); System.IO.File.Move(f + ".new", f); } }';
+  execFileSync('powershell.exe', ['-NoProfile', '-Command', `Add-Type -TypeDefinition '${code}' -OutputType ConsoleApplication -OutputAssembly '${exe}'`]);
+  const env = { ...process.env, LOG: log, 'ProgramFiles(x86)': path.join(home, 'programs'), LOCALAPPDATA: home };
+  const start = (dir, n) => { const bat = path.join(dir, `Play ${n}.bat`); fs.copyFileSync(`Play ${n}.bat`, bat); return spawnSync('cmd.exe', ['/d', '/s', '/c', `""${bat}""`], { env, input: '\r\n', encoding: 'utf8', windowsVerbatimArguments: true }); };
+  for (const [i, name] of ['games #1', 'x%41y', 'a & b', '50% off', "it's !great! (1)", 'a^b', 'Glöckchen 鐘'].entries()) {
+    const dir = path.join(home, name), n = NAMES[i % 2]; fs.mkdirSync(dir);
+    const r = start(dir, n); assert.equal(r.status, 1, name); assert.match(r.stdout, /Unpack the whole ZIP first/); await new Promise(q => setTimeout(q, 100)); assert.ok(!fs.existsSync(log), 'no browser is started');
+    const page = path.join(dir, `${n}.html`); fs.writeFileSync(page, ''); assert.equal(start(dir, n).status, 0, name);
+    for (let k = 0; k < 250 && !fs.existsSync(log); k++) await new Promise(q => setTimeout(q, 20));
+    const given = read(log).trim().split(/\r?\n/), at = given.find(a => a.startsWith('--app=')).slice(6); assert.ok(!/[ #]/.test(at), at); assert.equal(fs.realpathSync(fileURLToPath(at)), fs.realpathSync(page), name);
+    assert.ok(given.includes(`--user-data-dir=${home}\\TheNinthBell`)); fs.rmSync(log);
+  }
 });

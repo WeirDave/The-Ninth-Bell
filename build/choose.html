@@ -6,7 +6,7 @@
 /*FONT*/
 *{box-sizing:border-box}
 html{background:#09080e;color:#e9dfcc;font:18px/1.5 Georgia,"Times New Roman",serif}
-body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,2.4vh,30px);padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:clamp(10px,1.7vh,26px);padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
 h1,h2,h3{font-family:"IM Fell English SC",Georgia,serif;font-weight:400;margin:0;line-height:1.1}
 header{text-align:center}
 h1{font-size:clamp(34px,min(6vw,9vh),68px);color:#ffd860}
@@ -14,33 +14,44 @@ header p{margin:10px auto 0;max-width:1000px;text-wrap:balance}
 .choose{text-align:center}
 .choose p{margin:4px 0 0;color:#c9bca4;text-wrap:balance}
 main{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2.5vw,36px);width:100%;max-width:1240px;margin:0 auto}
-a{display:flex;flex-direction:column;color:inherit;text-decoration:none;background:#14101a;border:1px solid #6d5638;border-radius:4px;overflow:hidden}
-a:hover,a:focus-visible{border-color:#ffd860;outline:2px solid #ffd860;outline-offset:0}
-img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;max-height:32vh;border-bottom:1px solid #6d5638}
+main a{display:flex;flex-direction:column;color:inherit;text-decoration:none;background:#14101a;border:1px solid #6d5638;border-radius:4px;overflow:hidden}
+main a:hover,main a:focus-visible{border-color:#ffd860;outline:2px solid #ffd860;outline-offset:0}
+/* The part of each picture between the bars of the game, so that no lettering is cut in half. A window with room for it shows the whole. */
+img{display:block;width:100%;height:auto;aspect-ratio:5/2;object-fit:cover;border-bottom:1px solid #6d5638}
 .pixel img{object-position:50% 45%}
+.solid img{object-position:50% 38%}
+@media (min-width:1200px) and (min-height:1070px){img{aspect-ratio:16/9}}
 .about{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:clamp(12px,2vw,22px)}
 h2{font-size:clamp(26px,3.2vw,42px);color:#ffd860}
 h3{font-size:clamp(24px,2.6vw,34px)}
 .about .era{color:#d9a066;font-style:italic}
 .about p{margin:0;text-wrap:pretty}
+.about ul{margin:0;padding-left:1.1em;color:#d8ccb6}
+.touch{display:none;color:#ffb48a}
+/* A phone or tablet without a mouse. The pixel version plays by touch, and the 3D version does not. */
+@media not all and (any-pointer:fine){.touch{display:block}}
 .saved{color:#ffe9a0}
 .saved:empty{display:none}
 .go{margin-top:auto;padding:8px 22px;background:#5c2430;border:1px solid #a88654;border-radius:3px;color:#fff3da}
 a:hover .go,a:focus-visible .go{background:#7a3040}
-footer{text-align:center;color:#a89cac;font-size:16px}
-@media (max-width:640px) and (orientation:portrait){html{font-size:16px;line-height:1.35}main{grid-template-columns:1fr;max-width:480px}img{max-height:17vh}.about{gap:5px;padding:10px 14px}.go{padding:6px 20px}footer{font-size:14px}}
-@media (max-height:800px) and (orientation:landscape){img{max-height:20vh}.pixel img,.solid img{object-position:50% 63%}}
-@media (max-height:480px){html{font-size:15px;line-height:1.35}body{gap:8px;padding-top:8px;padding-bottom:8px}img{max-height:28vh}.pixel img{object-position:50% 50%}.about{gap:3px;padding:8px 14px}.go{padding:4px 18px}footer{font-size:14px}}
+footer{text-align:center;color:#b3a7b7;font-size:16px}
+footer p{margin:0 auto 6px;max-width:1000px;text-wrap:balance}
+footer a{color:#e2c48e;margin:0 10px}
+footer a:hover,footer a:focus-visible{color:#ffd860}
+@media (max-width:640px) and (orientation:portrait){html{font-size:16px;line-height:1.35}main{grid-template-columns:1fr;max-width:480px}.about{gap:5px;padding:10px 14px}.go{padding:6px 20px}footer{font-size:14px}}
+@media (max-height:800px) and (orientation:landscape){html{font-size:16px;line-height:1.4}.about{gap:5px;padding:10px 16px}.go{padding:5px 20px}h1{font-size:44px}h2{font-size:28px}}
+@media (max-height:480px){html{font-size:15px;line-height:1.35}body{gap:8px;padding-top:8px;padding-bottom:8px}.about{gap:3px;padding:8px 14px}.go{padding:4px 18px}footer{font-size:14px}}
 </style></head><body>
 <header><h1>The Ninth Bell</h1><p>Something is ringing under the abbey, and the dead are walking home. Create a character, gather a party of two to four in the snowbound town of Vessen, and go down to silence a bell that should not be there.</p></header>
-<div class="choose"><h2>Choose a version</h2><p>Both tell the same story. They differ in how it looks and how it is played, and you can change to the other one at any time.</p></div>
+<div class="choose"><h2>Choose a version</h2><p>Both tell the same story. The levels, rules and numbers differ, and each version keeps its own characters and saved games.</p></div>
 <main>
 <a class="pixel" href="pixel/"><img src="pixel.png" width="960" height="540" alt="A party of four in the snowy street of Vessen, drawn in pixel art">
-<div class="about"><h3>Pixel version</h3><p class="era">In the style of about 1983 to 1995</p><p>A throwback to the 8-bit and 16-bit home consoles, for anyone who remembers a cartridge, a controller and a television. Everything is drawn in chunky pixels and bright colors.</p><p>The town is seen from the side, the halls through your own eyes, and fights go turn by turn.</p><p class="saved" id="pixel"></p><span class="go">Play in pixels</span></div></a>
+<div class="about"><h3>Pixel version</h3><p class="era">In the style of about 1983 to 1995</p><p>A throwback to the 8-bit and 16-bit home consoles, for anyone who remembers a cartridge, a controller and a television. Everything is drawn in chunky pixels and bright colors.</p><ul><li>Halls in first person, and fights turn by turn</li><li>6 classes, 8 class pairs, 33 weapons, 44 talents</li><li>Mouse, keyboard or touch</li></ul><p class="saved" id="pixel"></p><span class="go">Play in pixels</span></div></a>
 <a class="solid" href="3d/"><img src="3d.jpg" width="960" height="540" alt="A party of four in the snowy square of Vessen, seen from above in 3D">
-<div class="about"><h3>3D version</h3><p class="era">In the style of today</p><p>A more realistic picture of the same world. Buildings, people and monsters are solid models, with stone and timber, falling snow, lantern light and real shadows.</p><p>Everything is seen from above, and fights go turn by turn or run without stopping.</p><p class="saved" id="solid"></p><span class="go">Play in 3D</span></div></a>
+<div class="about"><h3>3D version</h3><p class="era">In the style of today</p><p>A more realistic picture of the same world. Buildings, people and monsters are solid models, with stone and timber, falling snow, lantern light and real shadows.</p><ul><li>Seen from above, with fights turn by turn or nonstop</li><li>6 classes, 20 weapons, 27 talents</li><li>Needs a mouse and a keyboard</li></ul><p class="touch">This device seems to have neither. The pixel version plays by touch.</p><p class="saved" id="solid"></p><span class="go">Play in 3D</span></div></a>
 </main>
-<footer>Each version keeps its own characters and saved games.</footer>
+<footer><p>The story deals with the death of children, with grief, and with violence by and against the undead. The 3D version shows a little blood.</p>
+<nav aria-label="More about the game"><a href="https://github.com/WeirDave/The-Ninth-Bell/blob/main/docs/user-manual.md">Manual</a> <a href="https://github.com/WeirDave/The-Ninth-Bell#privacy">Privacy</a> <a href="https://github.com/WeirDave/The-Ninth-Bell#license">Credits</a> <a href="https://github.com/WeirDave/The-Ninth-Bell#help-and-support">Support</a></nav></footer>
 <script>
 // Who is waiting in each version. A save that cannot be read is left to the game itself, which says what is wrong with it.
 const saved = {

@@ -718,7 +718,7 @@ Saved games are kept by the browser and not in the folder, so they carry on. Lea
 
 ## Phones and Tablets
 
-Open the web page and hold the device sideways.
+Open the web page, choose "Pixel version" and hold the device sideways. The 3D version cannot be played by touch: it needs a mouse and a keyboard.
 
 | Where | What to do |
 |---|---|

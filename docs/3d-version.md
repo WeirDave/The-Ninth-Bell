@@ -21,6 +21,8 @@ It tells the same story as the pixel game, with one main character and companion
 
 ## Starting it
 
+This version needs a mouse and a keyboard. It cannot be played by touch; the pixel version can.
+
 | Where | How |
 |---|---|
 | **Windows** | Double-click `Play The Ninth Bell 3D.bat` in the extracted ZIP. |
