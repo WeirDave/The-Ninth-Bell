@@ -1012,16 +1012,24 @@ function drawPrep(G) {
   if (tip?.who) gearOf(R, tip.who, 173);
   party(R);
 }
-/** Large cards side by side. Each is { t, sub, d, who, icon, look, f, no, p }. */
+/** Which of the rewards on the screen is chosen. Choosing only marks a card, and "Take it" takes it, so that a stray click cannot decide. A reward that stands alone is chosen from the start. */
+let marked = { L: null, i: -1 };
+export const chosen = L => (L.length === 1 ? 0 : marked.L === L ? marked.i : -1);
+export function choose(L, i) {
+  marked = { L, i };
+  SFX.tick();
+}
+/** Large cards side by side. Each is { t, sub, d, who, icon, look, f, no, p, on }. One without `f` cannot be clicked, and `on` marks the one that is chosen. */
 export function cards(L, y, h) {
   const w = L.length > 2 ? 146 : 194,
     gap = 10,
     x0 = (W - L.length * w - (L.length - 1) * gap) / 2;
   L.forEach((o, i) => {
     const x = x0 + i * (w + gap),
-      on = !o.no && inBox({ x, y, w, h }),
+      on = o.f && !o.no && inBox({ x, y, w, h }),
       m = x + w / 2;
-    panel(x, y, w, h, on ? GOLD : '#5c4a46', on ? '#2c2238' : '#1a1524');
+    if (o.on) rect(x - 1, y - 1, w + 2, h + 2, GOLD);
+    panel(x, y, w, h, o.on || on ? GOLD : '#5c4a46', o.on ? '#4a2436' : on ? '#2c2238' : '#1a1524');
     g.globalAlpha = 0.14 + 0.05 * pulse(ui.now / 300 + i);
     g.fillStyle = o.glow || '#ffb050';
     g.beginPath();
@@ -1037,7 +1045,7 @@ export function cards(L, y, h) {
     wrap(o.d, w - 14)
       .slice(0, 3)
       .forEach((l, j) => mid(m, y + (o.sub ? 97 : 87) + j * 10, l));
-    button(x, y, w, h, o.f);
+    if (o.f) button(x, y, w, h, o.f);
   });
 }
 /** The line under the name of a reward: what it is, and whose. Three cards leave less room than two, so beside a long name it says only "Weapon", and a name that is still too long is cut. */
@@ -1058,14 +1066,12 @@ function drawReward(G) {
     `You received ${R.paid} gold pieces and ${Run.points(Run.here(R).k)} talent points. Everybody heals a little.`,
   );
   menuButton(G.menu);
-  mid(W / 2, 44, 'Take one, and leave the rest');
+  mid(W / 2, 44, 'Choose one, and leave the rest');
+  const at = chosen(R.offers);
   cards(
     R.offers.map((o, i) => {
-      const f = () => {
-        SFX.heal();
-        G.act(q => Run.take(q, i));
-        growing = Run.canLearn(R);
-      };
+      const f = () => choose(R.offers, i),
+        on = at === i;
       if (o.k === 'find') {
         const F = GEAR[o.id];
         return {
@@ -1076,6 +1082,7 @@ function drawReward(G) {
           look: palOf(F.who, { gear: [...worn.gear, o.id], plus: worn.plus }),
           glow: '#' + Object.values(F.pal)[0],
           f,
+          on,
         };
       }
       if (o.k === 'plus') {
@@ -1088,6 +1095,7 @@ function drawReward(G) {
           look: palOf(o.who, { gear: R.gear, plus: up }),
           glow: '#58c8f8',
           f,
+          on,
         };
       }
       return o.k === 'potion'
@@ -1097,13 +1105,27 @@ function drawReward(G) {
             icon: 'potion',
             glow: '#c83a3a',
             f,
+            on,
           }
         : o.k === 'gold'
-          ? { t: `${o.n} more gold`, d: 'For the smith, or for whatever else can be bought down here.', icon: 'gold', f }
-          : { t: "The Monks' Salve", d: 'Everybody heals about a third of their hit points now.', icon: 'salve', glow: '#6ad46a', f };
+          ? { t: `${o.n} more gold`, d: 'For the smith, or for whatever else can be bought down here.', icon: 'gold', f, on }
+          : { t: "The Monks' Salve", d: 'Everybody heals about a third of their hit points now.', icon: 'salve', glow: '#6ad46a', f, on };
     }),
     60,
     128,
+  );
+  wideButton(
+    W / 2 - 55,
+    196,
+    110,
+    'Take it',
+    () => {
+      SFX.heal();
+      G.act(q => Run.take(q, at));
+      growing = Run.canLearn(R);
+    },
+    at >= 0,
+    20,
   );
   if (ui.tip?.who) gearOf(R, ui.tip.who, 173);
   party(R);

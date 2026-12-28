@@ -115,7 +115,7 @@ test('Mend Deep Wounds works in the halls as well, after the last Cure Wounds', 
   assert.equal(Saga.tend(S), false);
 });
 
-test('F begins the fight and Escape steps back, and a reward can be taken with its number', () => {
+test('F begins the fight and Escape steps back, and a reward is chosen with its number and taken with F', () => {
   const S = down(['fighter', 'thief']),
     g = G(S);
   Saga.meetRoom(S, S.levels[1].rooms.find(q => q.kind === 'crypt' && q.pack.length).id, 0);
@@ -137,7 +137,11 @@ test('F begins the fight and Escape steps back, and a reward can be taken with i
   const was = S.gold;
   assert.ok(!key(g, 'f'), 'a choice is not made by F');
   assert.equal(S.stage, 'reward');
+  assert.ok(key(g, '1'));
   assert.ok(key(g, '2'));
+  assert.equal(S.stage, 'reward', 'a number only marks a card');
+  assert.equal(S.gold, was);
+  assert.ok(key(g, 'f'));
   assert.equal(S.gold, was + 7);
 });
 

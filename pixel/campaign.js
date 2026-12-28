@@ -77,7 +77,7 @@ import { tell } from './voice.js';
 import { K, large, zoomed } from './large.js';
 import { drawBigNote, turnBig } from './bigtalk.js';
 import { PAGES } from './magic.js';
-import { tree, cards, forWhom, spellCards, spellHint, opt, keepOpt, toughOf } from './screens.js';
+import { tree, cards, chosen, choose, forWhom, spellCards, spellHint, opt, keepOpt, toughOf } from './screens.js';
 import { sheet, drawCharacter } from './character.js';
 import { journal, drawJournal, journalButton } from './journal.js';
 import { drawGrowth, growthKey, openGrowth, drawRise, riseKey, rising } from './growth.js';
@@ -911,13 +911,14 @@ function drawReward(G) {
   mid(
     W / 2,
     65,
-    `${Q.where ? Q.where + ' ' : ''}${Q.all ? 'The party can keep all of it.' : S.offers.length > 1 ? `Take one, and leave the rest.${touch ? '' : ` Keys 1 to ${S.offers.length}.`}` : ''}`,
+    `${Q.where ? Q.where + ' ' : ''}${Q.all ? 'The party can keep all of it.' : S.offers.length > 1 ? `Choose one, and leave the rest.${touch ? '' : ` Keys 1 to ${S.offers.length}.`}` : ''}`,
   );
-  const get = i => collect(G, i);
+  const at = chosen(S.offers);
   cards(
     S.offers.map((o, i) => {
       const m = o.who && Saga.member(S, o.who),
-        f = () => get(i);
+        f = Q.all ? null : () => choose(S.offers, i),
+        on = !Q.all && at === i;
       if (o.k === 'find') {
         const F = GEAR[o.id];
         return {
@@ -928,6 +929,7 @@ function drawReward(G) {
           look: lookWith(m, o),
           glow: '#' + (Object.values(F.pal)[0] || 'ffd860'),
           f,
+          on,
         };
       }
       if (o.k === 'plus')
@@ -939,6 +941,7 @@ function drawReward(G) {
           look: lookWith(m, o),
           glow: '#58c8f8',
           f,
+          on,
         };
       return o.k === 'potion'
         ? {
@@ -950,15 +953,17 @@ function drawReward(G) {
             icon: 'potion',
             glow: '#c83a3a',
             f,
+            on,
           }
         : o.k === 'gold'
-          ? { t: `${o.n} more gold`, d: 'For the smith, the inn, or whatever else Vessen sells.', icon: 'gold', f }
-          : { t: "The Monks' Salve", d: 'Everybody heals about a third of their hit points now.', icon: 'salve', glow: '#6ad46a', f };
+          ? { t: `${o.n} more gold`, d: 'For the smith, the inn, or whatever else Vessen sells.', icon: 'gold', f, on }
+          : { t: "The Monks' Salve", d: 'Everybody heals about a third of their hit points now.', icon: 'salve', glow: '#6ad46a', f, on };
     }),
     75,
     128,
   );
-  if (Q.all) wideButton(W / 2 - 55, 205, 110, keyed('Take it all'), () => get(0), true, 20);
+  if (Q.all) wideButton(W / 2 - 55, 206, 110, keyed('Take it all'), () => collect(G, 0), true, 20);
+  else wideButton(W / 2 - 55, 206, 110, keyed('Take it'), () => collect(G, at), at >= 0, 20);
   party(G);
 }
 function collect(G, i) {
@@ -1335,9 +1340,15 @@ export function sagaKey(G, e, down) {
     }
   }
   if (S.stage === 'reward' && down) {
-    const i = uses(e) && (S.haul?.all || S.offers.length === 1) ? 0 : digit(e) - 1;
-    if (S.offers[i]) {
-      if (!e.repeat) collect(G, i);
+    const all = S.haul?.all,
+      i = digit(e) - 1,
+      at = all ? 0 : chosen(S.offers);
+    if (uses(e) && S.offers[at]) {
+      if (!e.repeat) collect(G, at);
+      return true;
+    }
+    if (!all && S.offers[i]) {
+      if (!e.repeat) choose(S.offers, i);
       return true;
     }
   }

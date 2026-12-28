@@ -2597,6 +2597,17 @@ test('the cards after a fight stand in the same place with and without new level
   delete S.gain;
   delete S.next;
   draw({ paid: 0 });
+  // A click on a card only marks it, and the button takes it.
+  const take = () => ui.hot.find(q => q.w === 110),
+    was = S.gold;
+  assert.ok(!take(), 'nothing can be taken before a choice');
+  for (const i of [2, 1, 1]) ui.hot.filter(q => q.h === 128)[i].fn();
+  assert.equal(S.stage, 'reward');
+  assert.equal(S.gold, was);
+  frame(G, () => drawSaga(G, 0));
+  assert.ok(take());
+  draw({});
+  assert.ok(!take(), 'the next reward begins without a choice');
   draw({ haul: undefined });
   draw({
     haul: { slain: 1, healed: 0, where: 'Something is hidden behind the skulls on a shelf.', all: true },

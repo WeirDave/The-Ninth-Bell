@@ -519,7 +519,7 @@ When half of the enemies in a crypt have fallen, two six-sided dice are rolled f
 
 - The party heals a little, and whoever fell gets up again.
 - Half of the arrows, stones and knives that were used are found again.
-- Usually **one of two or three finds** can be taken. Now and then "Take it all" keeps everything. Each card says who the find is for.
+- Usually **one of two or three finds** can be taken. Now and then "Take it all" keeps everything. Each card says who the find is for. A click or its number marks a card, and "Take it" (F) takes it.
 - From the fifth level of the halls, there are finds that change how somebody fights. One pair of boots steps past everything in between, for example, and one ring keeps the first spell of every fight.
 
 ### When everybody falls

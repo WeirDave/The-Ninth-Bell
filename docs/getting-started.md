@@ -141,7 +141,7 @@ If somebody falls, a healing potion or "Cure Wounds" gets them back up. If every
 
 ## 7. After the fight
 
-The party heals a little and receives gold and experience. Usually one of two or three finds can be taken. Each card says who it is for.
+The party heals a little and receives gold and experience. Usually one of two or three finds can be taken. Each card says who it is for. A click marks a card, and "Take it" takes it.
 
 Somebody who reaches a new level gets another talent point.
 
