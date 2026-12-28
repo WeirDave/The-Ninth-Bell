@@ -1169,9 +1169,9 @@ export const EVENTS = {
   pails: { n: 'Forty Dinners', who: null, area: 'foundry', since: 2, start: 'a',
     back: [
       `Thirty-eight dinner pails are clean and empty. The last two are still full, and somebody has straightened the cloth over them.`,
-      `The two dinners are still on the shelf. The note on the cloth still says, "Keep warm. They are only late."`,
+      `The two dinners are still on the shelf. The note on the cloth still says, "Keep warm. The brothers are always late."`,
     ], nodes: {
-    a: { t: `Forty workmen left their dinner pails on this shelf, each with a name on the lid. Thirty-eight came back to eat. The pails of Davin and Col Pike are still full, because the two brothers drowned at their work. Somebody still lays a clean cloth over them, with a note: "Keep warm. They are only late."`,
+    a: { t: `Forty workmen left their dinner pails on this shelf, each with a name on the lid. Thirty-eight came back to eat. The pails of Davin and Col Pike are still full, because the two brothers drowned at their work. Somebody still lays a clean cloth over them, with a note: "Keep warm. The brothers are always late."`,
       o: [
         { n: '{who} takes a very careful bite', need: { cls: 'fighter' }, p: 70, check: 'con', ok: { say: `It is a pasty. It is three hundred years old, and it is still better than the ones at the inn. There is enough for everybody, if they are quick about it.`, fx: { all: 9 } }, bad: { say: `It was a pasty once.`, fx: { hp: -7 } } },
         { n: '{who} looks under the false bottom', need: { cls: 'thief' }, ok: { say: `Davin Pike did not trust the paymaster. Under his dinner there are 40 gold pieces, in small coin, and a list of what they were for. The first thing on it is "Boots for Col".`, fx: { gold: 40 } } },
