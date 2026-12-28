@@ -5,6 +5,7 @@ import { Game, SLOTS } from './game.js';
 import { Builder, Rig, charSpec, mat, box, cyl } from './models.js';
 import { bellShape } from './props.js';
 import { propMaterial, U } from './gfx.js';
+import { onWish } from './motion.js';
 import { initAudio, setVol, music } from './audio.js';
 import { BASES, mk } from './items.js';
 import { download, fileName } from '../pixel/keep.js';
@@ -16,7 +17,7 @@ try {
   const o = JSON.parse(localStorage.getItem('ninthbell.opt'));
   if (o) { setVol(o.vol || {}); delete o.vol; delete o.quality; if (o.autoV !== 2) delete o.auto; Object.assign(g.opt, o); }
 } catch { /* defaults */ }
-g.setQuality(g.opt.gfx); g.ui.applyOpt(); g.ui.speaker();
+g.setQuality(g.opt.gfx); g.ui.applyOpt(); onWish(() => ui.applyOpt()); g.ui.speaker();
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => initAudio(), { capture: true }); music('title');
 
 // ---- title: the bell, slowly turning over in the dark ----
@@ -91,11 +92,11 @@ function draw(n) {
   const dt = Math.min(.05, (n - last) / 1000); last = n;
   if (T.on) {
     T.t += dt; U.uTime.value += dt; g.fx.update(0, dt, { flames: [], T: {}, sees: () => false }, { x: 0, z: 0 }); const cr = ui.panel === 'create';
-    T.stand.visible = cr; T.piv.visible = T.beam.visible = !cr; const sw = Math.sin(T.t * .7) * .11; T.piv.rotation.z = sw;
-    T.piv.rotation.y = .3 + Math.sin(T.t * .13) * .3; T.rope.rotation.z = -sw * 1.5;
-    if (T.rig && cr) { T.rig.group.rotation.y = -.25 + Math.sin(T.t * .5) * .5; T.rig.update(dt, { move: 0, act: null, ...T.ps }); }
-    T.dust.rotation.y = T.t * .014; T.dust.position.y = Math.sin(T.t * .1) * .3; T.cam.aspect = innerWidth / innerHeight;
-    T.cam.position.set(cr ? 0 : Math.sin(T.t * .09) * .3, cr ? .1 : -.35, cr ? 7.2 : 8.2); T.cam.lookAt(0, cr ? -.25 : -.35, 0); T.cam.updateProjectionMatrix();
+    T.stand.visible = cr; T.piv.visible = T.beam.visible = !cr; const calm = g.still, sw = calm ? 0 : Math.sin(T.t * .7) * .11, tt = calm ? 0 : T.t; T.piv.rotation.z = sw;
+    T.piv.rotation.y = .3 + Math.sin(tt * .13) * .3; T.rope.rotation.z = -sw * 1.5;
+    if (T.rig && cr) { T.rig.group.rotation.y = -.25 + Math.sin(tt * .5) * .5; T.rig.update(dt, { move: 0, act: null, ...T.ps }); }
+    T.dust.rotation.y = tt * .014; T.dust.position.y = Math.sin(tt * .1) * .3; T.cam.aspect = innerWidth / innerHeight;
+    T.cam.position.set(cr ? 0 : Math.sin(tt * .09) * .3, cr ? .1 : -.35, cr ? 7.2 : 8.2); T.cam.lookAt(0, cr ? -.25 : -.35, 0); T.cam.updateProjectionMatrix();
     g.grade.uniforms.t.value = T.t % 10; if (!g.held) g.comp.render(); return;
   }
   if (!g.held) { g.tick(dt); g.render(); }

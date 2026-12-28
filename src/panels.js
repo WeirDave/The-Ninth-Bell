@@ -1,4 +1,5 @@
 // Panels for talents, saved games, the introduction of a boss, and the end of the story.
+import { still } from './motion.js';
 import { TALENTS, AT, talentsFor, owed } from './talents.js';
 import { CLASSES, RACES } from './rules.js';
 import { DIFF } from './data.js';
@@ -157,7 +158,7 @@ export const Panels = {
   },
 
   // ---- settings ----
-  applyOpt() { document.documentElement.style.setProperty('--tz', this.g.opt.text || 1); this.layout(); },
+  applyOpt() { document.documentElement.style.setProperty('--tz', this.g.opt.text || 1); if (this.g.fx) this.g.fx.tz = this.g.opt.text || 1; document.body.classList.toggle('still', still(this.g.opt)); this.layout(); },
   /** A row of choices. */
   seg(p, name, L, now, set) {
     const r = el('div', 'set', `<span>${name}</span>`), z = el('div', 'seg'); z.role = 'group'; z.ariaLabel = name;
@@ -177,6 +178,8 @@ export const Panels = {
     if (canFill()) this.seg(p, 'Full screen', [['On', true], ['Off', false]], () => o.full !== false, x => { o.full = x; if (!x || this.g.playing) fill(x); });
     this.seg(p, 'Text size', [['Normal', 1], ['Large', 1.12], ['Largest', 1.25]], () => o.text || 1, x => { o.text = x; this.applyOpt(); });
     this.seg(p, 'Dungeon mist', [['Off', 'off'], ['Light', 'light'], ['Heavy', 'heavy']], () => o.mist || 'light', x => { o.mist = x; });
+    this.seg(p, 'Motion', [['Full', 1], ['Reduced', 0]], () => still(o) ? 0 : 1, x => { o.motion = x; this.applyOpt(); });
+    p.append(el('p', 'note', 'Reduced: nothing blinks, shakes or sways, and the camera moves only when you move it. Until you choose, this follows the setting of your system.'));
     this.seg(p, 'Camera shake', [['On', 1], ['Off', 0]], () => o.shake ?? 1, x => { o.shake = x; });
     this.seg(p, 'Floor squares', [['Clear', 1], ['Faint', .4], ['Off', 0]], () => o.grid ?? 1, x => { o.grid = x; }); this.newsSetting(p);
   },

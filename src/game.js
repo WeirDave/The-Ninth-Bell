@@ -1,4 +1,5 @@
 // Game state, levels, input, interaction, treasure, saving and the frame loop.
+import { still } from './motion.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -169,6 +170,8 @@ export class Game {
     }
     this.resize();
   }
+  /** Whether the player, or the operating system, wants as little motion as possible. */
+  get still() { return still(this.opt); }
   /** The first sight of Vessen: the abbey over the rooftops, then down to the hero. Any key or click ends it. */
   /** The first sight of the bell: past the metal, and then down to the people who have come to stop it. */
   descend(dt) {
@@ -181,7 +184,7 @@ export class Game {
   }
   arrive(dt) {
     if (this.levelId === 'l6') return this.descend(dt);
-    if (this.finale) this.vista = Math.max(6.4, this.vista - dt * .03); else if (!this.modal) this.vista -= dt;
+    if (this.finale) this.vista = Math.max(6.4, this.vista - (this.still ? 0 : dt * .03)); else if (!this.modal) this.vista -= dt;
     const N = 9, t = clamp(1 - this.vista / N, 0, 1), k = 1 - smooth(clamp((t - .3) / .7, 0, 1)), c = this.cam, a = this._va ||= new THREE.Vector3(),
         b = this._vb ||= new THREE.Vector3(), f = this.scene.fog, T = this.world.T.fog;
     c.position.lerp(a.set(62 - t * 5, 30 - t * 2, 66 - t * 5), k); c.lookAt(b.set(lerp(this.focus.x, 32, k), lerp(2.7, 3, k), lerp(this.focus.z, 24, k)));
@@ -193,7 +196,7 @@ export class Game {
     if (f && T) { f.near = T[0]; f.far = T[1]; } this.ui.vista?.(false);
   }
   lights(dt) {
-    const f = this.focus, w = this.world, T = w.T, t = this.time; const h = this.lead; const fl = 1 + Math.sin(t * 9) * .025 + Math.sin(t * 23.7) * .025;
+    const f = this.focus, w = this.world, T = w.T, t = this.time; const h = this.lead; const calm = this.still, fl = calm ? 1 : 1 + Math.sin(t * 9) * .025 + Math.sin(t * 23.7) * .025;
     this.torch.color.set(T.hero[0]); const hat = h.rig?.spec.garb === 'mage' && !h.rig.spec.helm;
     /* the light must clear a wizard's hat */ this.torch.intensity = T.hero[1] * fl * (hat ? 1.45 : 1) * (h.buffs.stealth ? .45 : 1);
     this.torch.distance = T.hero[2];
@@ -202,7 +205,7 @@ export class Game {
     const s = L.filter(l => l.q < R0).sort((a, b) => a.q - b.q), N = this.pool.length, cut = s[N] ? s[N].q : R0;
     this.pool.forEach((p, i) => {
       const l = s[i]; if (!l) { p.intensity = 0; return; } p.position.set(l.x, l.y, l.z); p.color.copy(l.c); p.distance = l.r;
-      const fk = l.f ? 1 + l.f * (Math.sin(t * 11 + l.s) * .06 + Math.sin(t * 27 + l.s * 3) * .05 + Math.sin(t * 4.3 + l.s) * .05) : 1;
+      const fk = l.f && !calm ? 1 + l.f * (Math.sin(t * 11 + l.s) * .06 + Math.sin(t * 27 + l.s * 3) * .05 + Math.sin(t * 4.3 + l.s) * .05) : 1;
       p.intensity = l.i * fk * clamp((cut - l.q) / 2.5, 0, 1);
     });
     const F = this.fx.flash.sort((a, b) => b.i * b.l - a.i * a.l);
@@ -514,8 +517,8 @@ export class Game {
       a.rig.group.position.set(a.x, 0, a.z);
     }
     this.focus.set(h.x, 0, h.z); this.torch.position.set(h.x, 2.3, h.z); W.fov(this.party.filter(a => a.up)); this.fovT = 0; this.fx.warm(h.x, h.z);
-    if (this.vista > 0) this.endArrive(); if (id === 'town' && !this.flag('seenVessen')) { this.set('seenVessen', 1); this.vista = 9; this.ui.vista?.(true); }
-    if (id === 'l6' && !this.flag('seenBell')) { this.set('seenBell', 1); this.vista = 9; this.ui.vista?.(true); this.world.toll?.(.22); S.toll(.8); }
+    if (this.vista > 0) this.endArrive(); if (id === 'town' && !this.flag('seenVessen')) { this.set('seenVessen', 1); if (!this.still) { this.vista = 9; this.ui.vista?.(true); } }
+    if (id === 'l6' && !this.flag('seenBell')) { this.set('seenBell', 1); if (!this.still) { this.vista = 9; this.ui.vista?.(true); } this.world.toll?.(.22); S.toll(.8); }
     this.markers(); if (first) this.rumour(); music(D.music); if (!this.hush) this.ui.banner(D.n, D.sub); this.ui.mapDirty = true;
     if (id === 'l2' && this.q('main') < 2) this.quest('main', 2); if (id === 'l4' && this.q('main') < 4) this.quest('main', 4);
     if (id === 'l5' && this.q('main') < 5) this.quest('main', 5); if (id === 'l6' && this.q('main') < 6) this.quest('main', 6);
@@ -1137,8 +1140,8 @@ export class Game {
     }
     W.update(rdt); if (dt) this.fx.wards([...this.party, ...this.foes, ...this.thralls], dt, W); this.fx.update(this.camping ? rdt : dt, rdt, W, this.focus);
     const wide = this.frame(h, rdt), town = this.levelId === 'town', eye = town ? 2.7 : .6,
-        z = this.zc = damp(this.zc || wide, wide * (town ? 1.3 : this.levelId === 'l6' ? 1.25 : 1), this.fight ? 4 : 8, rdt),
-        sk = this.fx.shake * (this.opt.shake ?? 1), q = this.time * 40;
+        z = this.zc = damp(this.zc || wide, wide * (town ? 1.3 : this.levelId === 'l6' ? 1.25 : 1), this.still ? 1e3 : this.fight ? 4 : 8, rdt),
+        sk = this.still ? 0 : this.fx.shake * (this.opt.shake ?? 1), q = this.time * 40;
     const CAM = this.camV ||= CAM0.clone(); CAM.copy(town ? CAMT : CAM0); if (this.levelId === 'l6') CAM.copy(CAMB); U.uCutR.value = town ? 6.4 : 4.2;
     U.uGrid.value = this.opt.grid ?? 1;
     this.cam.position.set(this.focus.x + CAM.x * z + Math.sin(q) * sk * .25, eye + CAM.y * z + Math.sin(q * 1.3) * sk * .25, this.focus.z + CAM.z * z);
@@ -1148,7 +1151,7 @@ export class Game {
     this.rings(); this.lootRings(); this.outlines(); this.selRing.visible = (this.party.length > 1 || !!this.fight) && h.up;
     this.selRing.position.set(h.x, W.floorY(h.x, h.z) + .03, h.z); if (!this.modal && this.playing) this.pick();
     this.grade.uniforms.t.value = (U.uTime.value * 7) % 10; const low = h.hp / h.maxhp;
-    this.grade.uniforms.hurt.value = damp(this.grade.uniforms.hurt.value, h.down ? 1 : low < .3 ? .55 + Math.sin(this.time * 4) * .12 : 0, 5, rdt);
+    this.grade.uniforms.hurt.value = damp(this.grade.uniforms.hurt.value, h.down ? 1 : low < .3 ? .55 + (this.still ? 0 : Math.sin(this.time * 4) * .12) : 0, 5, rdt);
     this.ui.frame(rdt);
   }
   sim(dt) {

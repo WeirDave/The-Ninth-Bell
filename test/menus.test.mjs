@@ -86,3 +86,12 @@ test('"How to play" is in sections, and a hint that was missed can be read there
   g.hints = { turns: 1, pauses: 3 }; g.hint('ident', 'Something to know.'); g.hint('ident', 'Something else.'); g.hint('turns', 'About turns.'); assert.equal(g.save('1'), true); assert.ok(g.load('1')); await U.run(1); g.endArrive(); ui.open('help'); go(U, 'Hints so far');
   const t = U.$$('.told li').map(e => e.textContent); assert.deepEqual(t.sort(), ['About turns.', 'Something to know.']); assert.equal(g.hints.pauses, 3);
 });
+test('with "Motion" reduced nothing blinks or shakes and only the player moves the camera; at first it follows the system', async () => {
+  const was = globalThis.matchMedia; try {
+    const U = open(), { ui, g } = U; globalThis.matchMedia = q => ({ matches: /reduced-motion/.test(q), addEventListener() {} }); ui.applyOpt(); assert.ok(g.still); assert.ok(U.doc.body.classList.contains('still'));
+    ui.open('settings'); assert.equal(U.btn('Motion: Reduced').ariaPressed, 'true'); go(U, 'Motion: Full'); assert.ok(!g.still, 'a choice counts for more than the system'); assert.ok(!U.doc.body.classList.contains('still')); assert.equal(JSON.parse(localStorage.getItem('ninthbell.opt')).motion, 1); go(U, 'Motion: Reduced');
+  } finally { globalThis.matchMedia = was; }
+  const U = await playing('fighter'), { g } = U; g.opt.motion = 0; g.flags.seenVessen = 0; g.enter('town'); assert.ok(!(g.vista > 0), 'no flight over the town'); const h = g.hero, calm = (n = 30) => { const L = []; for (let i = 0; i < n; i++) { g.tick(.03); L.push([...g.cam.position.toArray(), g.grade.uniforms.hurt.value]); } return L; };
+  calm(); g.fx.shake = 1; h.hp = 1; g.grade.uniforms.hurt.value = .55; const L = calm(); for (const a of L) for (let i = 0; i < 4; i++) assert.ok(Math.abs(a[i] - L[0][i]) < 1e-6, `${i}: ${a[i]} ${L[0][i]}`);
+  const boss = g.party[1]; g.intro = { a: { ...boss, x: h.x + 9, z: h.z + 9, rig: boss.rig }, t: 0, n: 3 }; const at = g.cam.position.toArray(); g.frame(h, .03); assert.ok(Math.abs(g.focus.x - h.x) < .01); g.intro = null; g.opt.motion = 1; g.fx.shake = 1; const M = calm(); assert.ok(M.some(a => Math.abs(a[1] - M[0][1]) > .001), 'with motion it shakes'); assert.ok(at);
+});
