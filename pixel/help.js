@@ -58,7 +58,7 @@ const tap = () => (touch ? 'Tap' : 'Click');
 const GOALS = {
   seal: (F, keys, task) =>
     `The bell calls more of the dead. ${keys ? 'Choose it and press Enter' : task ? `${tap()} it to strike it` : `Walk up to it and ${tap().toLowerCase()} it`}. ${F.seal > 1 ? `${F.seal} strokes break its seal.` : 'One more stroke breaks its seal.'}`,
-  slay: () => 'Nobody may be left standing in this room. Two on one enemy, from both sides, hit more often.',
+  slay: () => 'Defeat every enemy in this room. Two of you on opposite sides of one hit it more often.',
   candles: (F, keys) =>
     `Stand beside a candle and ${keys ? 'choose it' : `${tap().toLowerCase()} it`} to light it. When all three burn, the fight is won.`,
   glass: () => 'Somebody has to stand beside the hourglass when the round ends, or its sand does not run.',

@@ -439,7 +439,7 @@ The upper right of the screen says what has to be done.
 - **Break the seal.** The bell must be struck three times. Until then, more of the dead rise around it. With the third strike those who rose from it fall, and then whoever is still standing has to fall.
 - **Light the candles.** From the third level. Three tall candles stand far apart. Anybody beside one can light it, and so can Firefinger and every other fire from afar. When all three burn, the fight is won. Once a round an enemy may blow out a candle that nobody of the party stands beside, but each candle goes out only once.
 - **Guard the hourglass.** From the second level. At the end of a round, a quarter of the sand has run if somebody of the party stands beside it. When it has all run out, the fight is won.
-- **Defeat everybody.** Nobody may be left standing.
+- **Defeat them all.** Defeat every enemy in the room.
 - **Defeat a boss.** When the boss falls, those who rose from his bell fall with him, but whoever else is still standing has to fall as well. At half strength a boss begins to fight in another way, and a line across the screen says how. In about half of all games a boss has other helpers and marks the floor in another way. Pointing at the boss before the fight says what to expect.
 
 A room is always won when nobody is left in it, whatever has to be done there. When the candles burn or the sand has run out, the dead lie down and the living run away.
