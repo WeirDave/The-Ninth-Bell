@@ -99,3 +99,35 @@ test('a drop of water is short and low, and comes back from the stone quieter ea
     assert.ok(n / 2 / 0.044 < 1100, `${n}`);
   }
 });
+
+test('a bell begins with a bright stroke, has the parts of a real bell, and ends in a low hum', async () => {
+  const { bellWave, GREAT, SMALL } = await import('../pixel/bronze.js');
+  for (const [f, long] of [
+    [GREAT, 10],
+    [SMALL, 4],
+  ]) {
+    const w = bellWave(SR, f, long),
+      // How much of one pitch there is in a fifth of a second.
+      part = (hz, at) => {
+        let a = 0,
+          b = 0;
+        const from = (at * SR) | 0,
+          n = SR / 5;
+        for (let i = 0; i < n; i++) {
+          const v = w[from + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
+          a += v * Math.cos((2 * Math.PI * hz * i) / SR);
+          b += v * Math.sin((2 * Math.PI * hz * i) / SR);
+        }
+        return Math.hypot(a, b);
+      };
+    assert.ok(w.every(x => Number.isFinite(x) && Math.abs(x) <= 1));
+    // The stroke: 2, 3 and 4.1 times the pitch are as strong as the pitch itself or nearly so, and stand out from what lies between them.
+    for (const r of [2, 3, 4.1]) assert.ok(part(f * r, 0) > part(f, 0) * 0.5 && part(f * r, 0) > part(f * (r + 0.55), 0) * 2, `${f} ${r}`);
+    // A minor third, not a major one.
+    assert.ok(part(f * 1.2, 0.3) > part(f * 1.26, 0.3) * 1.5);
+    // What is left at the end is the hum.
+    const late = long * 0.6;
+    assert.ok(part(f / 2, late) > part(f * 2, late) * 3 && part(f / 2, late) > part(f * 3, late) * 10);
+    assert.ok(loud(w, long - 0.05, long) < 0.002);
+  }
+});

@@ -575,6 +575,13 @@ test('a toll nearby is louder and brighter than a distant one, and comes from th
     createStereoPanner() {
       return node('pan');
     }
+    createBufferSource() {
+      return node('source');
+    }
+    createBuffer(c, n) {
+      const d = new Float32Array(n);
+      return { getChannelData: () => d };
+    }
   };
   try {
     const { SFX, wake, sound } = await import('../pixel/sound.js');

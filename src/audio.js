@@ -1,5 +1,6 @@
 // All sound is synthesised: a reverberant bus, one-shot effects, ambience and a slow generative score.
 import { clamp } from './util.js';
+import { bellWave, GREAT } from '../pixel/bronze.js';
 import { dropWave, DROPS } from '../pixel/drip.js';
 let ac,
   master,
@@ -133,22 +134,23 @@ function noise(type, f0, f1, q, a, d, peak, o = {}) {
   s.start(t, R(0, 1));
   s.stop(t + a + d + 0.1);
 }
+const bells = {};
+/** The same bell as in the pixel version, without its walls, because the halls here have an echo of their own. */
 export function bell(f = 110, peak = 0.3, dur = 7, at = 0) {
   if (!on) return;
-  for (const [r, a, d] of [
-    [0.5, 0.8, 1],
-    [1, 1, 0.8],
-    [1.19, 0.6, 0.62],
-    [1.5, 0.35, 0.5],
-    [2, 0.7, 0.45],
-    [2.52, 0.3, 0.3],
-    [2.67, 0.22, 0.28],
-    [3.01, 0.25, 0.22],
-    [4.1, 0.2, 0.14],
-    [5.4, 0.13, 0.09],
-  ])
-    tone('sine', f * r * R(0.998, 1.002), f * r, 0.004, dur * d, peak * a * 0.3, { wet: 0.7, at });
-  noise('bandpass', f * 9, f * 5, 2, 0.001, 0.08, peak * 0.5, { at });
+  const k = `${f} ${dur}`;
+  if (!bells[k]) {
+    const w = bellWave(22050, f, dur, 0);
+    bells[k] = ac.createBuffer(1, w.length, 22050);
+    bells[k].getChannelData(0).set(w);
+  }
+  const s = ac.createBufferSource(),
+    g = ac.createGain();
+  s.buffer = bells[k];
+  g.gain.value = peak;
+  s.connect(g);
+  out(g, 0.5);
+  s.start(now() + at);
 }
 /** Throats: pitch, length, share of breath, roughness, and the three resonances of the mouth. A pitch of 0 is breath alone. */
 const VO = {
@@ -566,9 +568,7 @@ const FN = {
     noise('lowpass', 160, 70, 1, 0.1, 1.5, 0.6, { wet: 0.6 });
   },
   toll(k = 1) {
-    bell(55, 0.95 * k, 12);
-    bell(58.2, 0.5 * k, 10, 0.02);
-    tone('sine', 27.5, 27, 0.01, 5, 0.6 * k, { wet: 0.4 });
+    bell(GREAT, 0.95 * k, 12);
   },
   web() {
     noise('highpass', 2400, 1100, 1, 0.02, 0.3, 0.25);

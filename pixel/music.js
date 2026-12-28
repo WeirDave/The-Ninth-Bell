@@ -1,6 +1,7 @@
 // The music: eight tunes in the manner of old dances and airs, written out below and played on the spot by the instruments of band.js. There are no recordings.
 import { sound, audio, outlet } from './sound.js';
 import { RATE, bandWave } from './band.js';
+import { bellWave } from './bronze.js';
 
 /**
  * A tune is sections of bars, played in the order that `order` gives, and then again from the start. A bar is its chord, a colon, and one entry
@@ -347,11 +348,11 @@ const PLAYERS = { harpsichord: [2.3, 0.16], harp: [1, 1.1], lute: [1.9, 0.3], fl
   notes = {};
 /** Every third half step is worked out, and the notes between are played from the nearest, a little faster or slower. */
 const third = n => Math.round(n / 3) * 3,
-  keyOf = ([what, n, , , , who], up) => (what === 'toll' ? '' : who ? `${who} ${third(n + up)}` : `${what} 0`);
+  keyOf = ([what, n, , , , who], up) => (who || what === 'toll' ? `${who || what} ${third(n + up)}` : `${what} 0`);
 /** Works out one note, which takes some thousandths of a second. */
 function prepare(A, k) {
   const [what, at] = k.split(' '),
-    w = bandWave(what, hz(+at)),
+    w = what === 'toll' ? bellWave(RATE, hz(+at), 3, 0.2) : bandWave(what, hz(+at)),
     b = (notes[k] = A.createBuffer(1, w.length, RATE));
   b.getChannelData(0).set(w);
 }
@@ -369,22 +370,10 @@ function play(A, T, [what, n, len, v, late = 0, who], t, up) {
   const a = A.createGain();
   a.gain.value = 0;
   if (what === 'toll') {
-    for (const [k, w, d] of [
-      [1, 1, 1.6],
-      [2.4, 0.5, 0.9],
-      [3.02, 0.3, 0.6],
-    ]) {
-      const s = A.createOscillator(),
-        g = A.createGain();
-      g.gain.value = 0;
-      s.frequency.value = hz(n + up) * k;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(v * w, t + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0002, t + d);
-      s.connect(g).connect(bus);
-      s.start(t);
-      s.stop(t + d);
-    }
+    const s = wave(A, what, n + up);
+    a.gain.setValueAtTime(v * 2.4, t);
+    s.connect(a).connect(bus);
+    s.start(t);
   } else if (!who) {
     const s = wave(A, what, 0);
     a.gain.setValueAtTime(v, t);

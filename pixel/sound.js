@@ -1,4 +1,5 @@
 // Every sound is made on the spot. There are no recordings.
+import { bellWave, GREAT, SMALL } from './bronze.js';
 import { doorWave } from './creak.js';
 import { dropWave, DROPS } from './drip.js';
 let AC = null;
@@ -89,49 +90,31 @@ function noise(t, f, v = 0.2, to, at = 0) {
   s.start(n);
   s.stop(n + t);
 }
-/**
- * The parts of a church bell, as [times the pitch, loudness, share of the ring]. The third is a minor one and the upper parts are not whole
- * multiples: that is what tells a bell from an organ or a gong. The low hum rings longest.
- */
-const BELL = [
-  [0.5, 0.5, 1],
-  [1, 0.6, 0.75],
-  [1.19, 0.55, 0.6],
-  [1.5, 0.2, 0.45],
-  [2, 0.7, 0.4],
-  [2.52, 0.25, 0.25],
-  [3.01, 0.25, 0.2],
-  [4.1, 0.2, 0.12],
-  [5.4, 0.12, 0.07],
-];
+const BELLS = {};
+/** A bell of this pitch, worked out when it first rings. Half the usual rate holds all that a bell has to say. */
+function bronze(f, long) {
+  if (!BELLS[f]) {
+    const w = bellWave(22050, f, long);
+    BELLS[f] = AC.createBuffer(1, w.length, 22050);
+    BELLS[f].getChannelData(0).set(w);
+  }
+  const s = AC.createBufferSource();
+  s.buffer = BELLS[f];
+  return s;
+}
 /** `near` runs from 0 to 1. Far away it is quiet and dull, because stone swallows the high parts first. `side` is -1 left to 1 right. */
 function toll(near = 1, side = 0) {
   if (!AC || sound.mute) return;
-  const n = AC.currentTime,
-    end = AC.createGain(),
+  const end = AC.createGain(),
     dull = AC.createBiquadFilter(),
     pan = AC.createStereoPanner(),
-    ring = 5 + near * 2;
-  end.gain.value = 0.035 + 0.165 * near;
+    s = bronze(GREAT, 10);
+  end.gain.value = 0.08 + 0.38 * near;
   dull.type = 'lowpass';
-  dull.frequency.value = 450 + 4500 * near;
+  dull.frequency.value = 500 + 7500 * near;
   pan.pan.value = side * 0.6;
-  end.connect(dull).connect(pan).connect(fx(AC));
-  // Each part is a pair slightly apart, which makes the slow throb of a heavy bell.
-  for (const [r, v, d] of BELL)
-    for (const off of [-0.35, 0.35]) {
-      const s = AC.createOscillator(),
-        a = AC.createGain(),
-        t = ring * d;
-      s.type = 'sine';
-      s.frequency.value = 140 * r + off;
-      a.gain.setValueAtTime(0.0001, n);
-      a.gain.linearRampToValueAtTime(v / 2, n + 0.006);
-      a.gain.exponentialRampToValueAtTime(0.0005, n + t);
-      s.connect(a).connect(end);
-      s.start(n);
-      s.stop(n + t);
-    }
+  s.connect(end).connect(dull).connect(pan).connect(fx(AC));
+  s.start();
 }
 /** A drop of water, now from one side and now from the other, nearer or further away. */
 const drops = [];
@@ -315,14 +298,14 @@ export const SFX = {
   magic: () => {
     tone(420, 0.25, { to: 900, w: 'triangle' });
   },
+  /** A small church bell, for whatever is done or decided. */
   bell: () => {
-    for (const [f, v] of [
-      [98, 0.3],
-      [196, 0.16],
-      [247, 0.1],
-      [392, 0.06],
-    ])
-      tone(f, 2.4, { w: 'sine', v });
+    if (!AC || sound.mute) return;
+    const s = bronze(SMALL, 4),
+      a = AC.createGain();
+    a.gain.value = 0.28;
+    s.connect(a).connect(fx(AC));
+    s.start();
   },
   die: () => tone(240, 0.4, { to: 50, w: 'sawtooth', v: 0.1 }),
   tick: () => tone(660, 0.03, { v: 0.04 }),
