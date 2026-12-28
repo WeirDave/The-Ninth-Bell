@@ -1,6 +1,7 @@
 // The making of a character, on the real screen.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { asked, begin, button, frame, key, push, see, words } from './pixel-screen.mjs';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { asked, begin, button, frame, key, playOn, push, saved, see, words } from './pixel-screen.mjs';
 const B = await begin(), { nameable, shape } = await import('../pixel/letters.js'), { fits } = await import('../pixel/create.js'), { tw } = await import('../pixel/draw.js');
+const Saga = await import('../pixel/saga.js'), { opt } = await import('../pixel/screens.js'), { GENTLE, ORDINARY, STRONGER } = await import('../pixel/danger.js'), { game } = await import('./sim/games.mjs');
 /** The numbers beside the six abilities. */
 const scores = () => words().filter(s => /^\d+$/.test(s)).join();
 const dice = async () => { B.game.create(); await frame(); while (!button('Roll the dice')) await key('Enter'); };
@@ -19,4 +20,14 @@ test('names keep their accents, typed or on a phone', async () => {
   await dice(); await push('Choose for me'); await push('Totally random'); for (const c of 'Jos') await key(c); await key('é', { code: 'Digit2' }); assert.ok(see('José')); await key('Backspace');
   // With AltGr, as on a Polish keyboard.
   await key('ó', { code: 'KeyO', ctrlKey: true, altKey: true }); assert.ok(see('Josó')); assert.equal(asked.answer, '');
+});
+test('the last step shows how strong the enemies are, and a click changes it for the new game', async () => {
+  opt.tough = ORDINARY; await dice(); await push('Choose for me'); await push('Totally random'); assert.ok(see('Enemies') && see('Ordinary')); await push('Enemies'); assert.ok(see('Stronger')); await push('Enemies'); assert.ok(see('Gentle')); assert.equal(JSON.parse(saved['ninthbell.pixel.opt']).tough, GENTLE);
+  await push('Begin'); assert.equal(B.S.tough, GENTLE); opt.tough = ORDINARY;
+});
+test('after a second lost fight "Enemies" can be changed on the spot', async () => {
+  const S = game(3, ['fighter', 'thief', 'cleric'], 50); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.kind === 'crypt' && q.pack.length).id, 0); S.talk = null; Saga.lose(S); await playOn(S);
+  assert.ok(see('Everybody is down')); assert.ok(!see('Enemies')); await key('e'); assert.equal(B.S.tough, ORDINARY, 'not after the first');
+  await frame(20); await key('Enter'); assert.equal(B.S.stage, 'prep'); B.game.act(Saga.lose); await frame(2); assert.ok(see('Enemies: Ordinary')); await push('Enemies:'); assert.deepEqual([B.S.tough, opt.tough], [STRONGER, STRONGER]); await frame(20); await key('e'); assert.deepEqual([B.S.tough, opt.tough], [GENTLE, GENTLE]); assert.ok(see('Enemies: Gentle'));
+  B.game.act(q => { q.grim = true; }); await frame(); assert.ok(!see('Enemies')); assert.ok(Saga.load(JSON.stringify(B.S)).losses === 2); opt.tough = ORDINARY;
 });

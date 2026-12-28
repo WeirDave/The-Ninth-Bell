@@ -38,3 +38,5 @@ export const button = s => typeof s === 'function' ? D.ui.hot.findLast(s) : D.ui
 export async function push(s) { const b = button(s); if (!b) throw new Error(`There is no button "${s}" among: ${words().join(' | ')}`); await click(b.x + 4, b.y + 4); }
 /** Plays until nobody moves any more. */
 export async function rest() { await frame(2); for (let i = 0; i < 900 && globalThis.bell.busy; i++) { await frame(); if (i % 40 === 39) await key('Enter'); } await frame(2); }
+/** Goes on with this game, as if it had been the saved one. */
+export async function playOn(S) { const B = globalThis.bell; B.game.start(S.party[0]); B.game.act(q => { for (const k in q) delete q[k]; Object.assign(q, S); }); B.game.resume(); await frame(2); return B.S; }

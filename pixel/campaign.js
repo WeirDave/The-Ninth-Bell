@@ -8,6 +8,7 @@ import { FELL, mayLeave } from './past.js';
 import { NOTES, ENDINGS, GOALS, talkOf, endingOf, endingPages, remark } from './story.js';
 import { aboutOf, OTHER } from './foes.js';
 import { taskOf, LESSON } from './goals.js';
+import { harder, strength } from './danger.js';
 import { END_ROOMS } from './endrooms.js';
 import { drawWalk, roomNow, peering, lanternOn, mapShown, updateWalk, walkKey, walkPos, walkStop, outside, lidMoving, letOpen } from './walk.js';
 import { CROSS, SHEET } from './map.js';
@@ -252,8 +253,10 @@ function inside(S, r) { const D = { n: [0, 1], s: [0, -1], e: [-1, 0], w: [1, 0]
 const tryAgain = G => { SFX.bell(); G.act(Saga.again); }, beCarried = G => { SFX.tick(); G.act(Saga.carried); };
 /** Since when the defeat has been on the screen. A key that was still meant for the fight must not answer it. */
 let fell = { S: null, t: 0 };
+/** After a second lost fight the setting "Enemies" is offered here as well. */
+const offersEase = S => !S.grim && S.losses > 1, ease = G => { SFX.tick(); opt.tough = harder(toughOf(G.S)); keepOpt(); G.act(q => { q.tough = opt.tough; }); };
 function lostKey(G, e) {
-  const S = G.S, k = e.key.toLowerCase(), f = uses(e) ? S.grim ? () => G.forget() : () => tryAgain(G) : k === 'h' && !S.grim ? () => beCarried(G) : null; if (!f) return false;
+  const S = G.S, k = e.key.toLowerCase(), f = uses(e) ? S.grim ? () => G.forget() : () => tryAgain(G) : k === 'h' && !S.grim ? () => beCarried(G) : k === 'e' && offersEase(S) ? () => ease(G) : null; if (!f) return false;
   if (!e.repeat && fell.S === S && ui.now - fell.t > 700) f(); return true;
 }
 function drawLost(G) {
@@ -262,6 +265,7 @@ function drawLost(G) {
   if (S.grim) { if (counted !== S) { counted = S; G.record(FELL); } mid(W / 2, 118, 'The bell goes on ringing. This is where it ends.'); if (opt.past) mid(W / 2, 130, 'But whoever comes next may find what the party has left here.', DIM); wideButton(W / 2 - 62, 148, 124, keyed('Back to the title'), () => G.forget()); return; }
   mid(W / 2, 112, 'The bell goes on ringing. But it does not have to end like this.'); wideButton(W / 2 - 146, 138, 142, keyed('Try the fight again'), () => tryAgain(G)); wideButton(W / 2 + 4, 138, 142, touch ? 'Be carried to Vessen' : 'H   Be carried to Vessen', () => beCarried(G));
   mid(W / 2, 174, 'Trying again starts the same fight, with everything as it was before.', DIM); wrap(`Being carried home costs ${S.gold > 1 ? `${S.gold - (S.gold >> 1)} gold` : 'nothing this time'}, and Brother Anselm heals everybody. The enemies here stay wounded.`, 440).forEach((l, i) => mid(W / 2, 190 + i * 11, l, DIM));
+  if (offersEase(S)) { const q = strength(toughOf(S)); wideButton(W / 2 - 100, 218, 200, `${touch ? '' : 'E   '}Enemies: ${q.n}`, () => ease(G), true, 20); mid(W / 2, 244, `${q.d} "Settings" has the same choice.`, DIM); }
 }
 /** The page of the ending on which nothing is left but the numbers. Before it, a hero with finds chooses what to leave behind. */
 const lastOf = S => endingPages(S).length + (mayLeave(S).length ? 1 : 0);

@@ -9,6 +9,7 @@ import { nameable } from './letters.js';
 import { SFX } from './sound.js';
 import { TREE, TALENTS, named } from './talents.js';
 import { opt, keepOpt } from './screens.js';
+import { harder, strength } from './danger.js';
 import { LOOKS, person } from './art-people.js';
 import {
   ABILITIES, ABILITY_NAME, ABILITY_USE, RACES, CLASSES, SINGLE, traitsOf, adjusted, effectOf, rollAbilities, rollFor, lacks, qualifies, suits, makeMember, stats, nameFor, anybody, byTheDice,
@@ -316,8 +317,9 @@ function drawLook() {
   const row = [['Hit points', s.max], ['Armour class', s.ac], ['THAC0', s.thac0 - s.hit], ['Saves', s.sv + '%'], ['Squares a turn', s.mv]]; const room = ([n, v]) => Math.max(tw(n), 2 * tw(v));
   let x = X0 + 10; const free = (WIDE - 20 - row.reduce((n, q) => n + room(q), 0)) / (row.length - 1);
   for (const [n, v] of row) { const w = room([n, v]); mid(x + w / 2, 181, n, DIM); big(x + w / 2, 191, String(v), OR); x += w + free; }
-  const h = inBox({ x: X0, y: 215, w: WIDE, h: 15 }); text(X0 + 2, 219, 'When everybody falls', h ? CR : DIM); right(X1 - 2, 219, opt.grim ? 'The game is over' : 'Retry, or go home', h ? GOLD : OR);
-  button(X0, 215, WIDE, 15, () => { opt.grim = !opt.grim; keepOpt(); SFX.tick(); });
+  const rule = (x, w, n, v, f) => { const h = inBox({ x, y: 213, w, h: 17 }); text(x + 2, 218, n, h ? CR : DIM); right(x + w - 2, 218, v, h ? GOLD : OR); button(x, 213, w, 17, () => { f(); keepOpt(); SFX.tick(); }); };
+  rule(X0, 210, 'When everybody falls', opt.grim ? 'The game is over' : 'Retry, or go home', () => { opt.grim = !opt.grim; });
+  rule(X0 + 222, WIDE - 222, 'Enemies', strength(opt.tough).n, () => { opt.tough = harder(opt.tough); });
   wideButton(X0, 238, 70, 'Back', () => goTo(2)); if (Math.floor(ui.now / 420) % 2) rect(X1 - 118, 236, 120, 27, GOLD, .5); wideButton(X1 - 116, 238, 116, 'Begin', begin);
 }
 
