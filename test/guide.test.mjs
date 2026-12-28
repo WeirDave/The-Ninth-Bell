@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { guide, html } from '../build/guide.mjs';
-import { credits } from '../pixel/credits.js';
+import { credits, SRD } from '../pixel/credits.js';
 
 const read = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 
@@ -62,4 +62,24 @@ test('"About" of the 3D version lists every font and package that it is built wi
     ].map(m => m[1].replace(' (font)', ''));
   assert.equal(names.length, 6);
   for (const n of names) assert.ok(own.includes(n), n);
+});
+
+test('the rules that some names come from are credited in the words of their license, in both versions and in the ZIP', () => {
+  for (const solid of [false, true]) assert.ok(credits(solid).some(q => q[1] === SRD));
+  for (const f of ['THIRD-PARTY-NOTICES.txt', 'README.md']) assert.ok(read(f).includes(SRD), f);
+});
+
+test('names that belong to older rule books are in neither game nor in the guides', () => {
+  const old =
+    /THAC0|Spiritual Hammer|Chromatic Orb|Protection from Evil|Cure (Light|Serious|Critical)|Ring of Free Action|Ring of Wizardry|Extra Healing|Elixir of Health|Footman|Petrification|Breath weapon/;
+  for (const f of [
+    ...['pixel', 'src'].flatMap(d => fs.readdirSync(d).map(n => `${d}/${n}`)),
+    'docs/getting-started.md',
+    'docs/user-manual.md',
+    'docs/3d-version.md',
+  ])
+    if (/\.(js|md)$/.test(f)) {
+      const s = read(f).replace(/const RENAMED = \[[\s\S]*?\n\];/, '');
+      assert.ok(!old.test(s), `${f}: ${s.match(old)?.[0]}`);
+    }
 });

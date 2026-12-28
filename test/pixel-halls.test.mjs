@@ -95,7 +95,7 @@ test('Lay on Hands works in the halls as well, after every prayer', () => {
   );
 });
 
-test('Cure Serious Wounds works in the halls as well, after the last Cure Wounds', () => {
+test('Mend Deep Wounds works in the halls as well, after the last Cure Wounds', () => {
   const S = down(['fighter', 'cleric']),
     [f, c] = S.party;
   c.prayers = ['serious', 'cure', 'bless'];
@@ -109,7 +109,7 @@ test('Cure Serious Wounds works in the halls as well, after the last Cure Wounds
   assert.ok(Saga.tend(S));
   assert.equal(c.spent.serious, 1);
   assert.ok(f.hp >= 12);
-  assert.ok(S.says.includes('Cure Serious Wounds'));
+  assert.ok(S.says.includes('Mend Deep Wounds'));
   f.hp = 1;
   assert.equal(Saga.nextCure(S), undefined);
   assert.equal(Saga.tend(S), false);

@@ -695,7 +695,7 @@ export class UI {
               `<b>${BUFF[k]}</b>${a.buffs[k].t < 900 ? ` <i>${g.turns ? `${Math.ceil(a.buffs[k].t / ROUND)} rounds` : `${Math.ceil(a.buffs[k].t)} s`}</i>` : ''}<br>${EFFECT[k][1]}`,
           );
         if (a.ch.drained) l.push(`Drained ${a.ch.drained} level${a.ch.drained > 1 ? 's' : ''}`);
-        return `<b>${esc(a.name)}</b><p>${Math.max(a.hp, -9) | 0} of ${a.maxhp} hit points. Armour class ${a.st.ac}, THAC0 ${a.st.thac0 - a.st.hit}.</p>${l.map(q => `<p class="ef">${q}</p>`).join('')}${words('armour class THAC0')}<p class="sub">Click to command, or double-click to open the inventory. <kbd>${this.keyOf('hero' + (i + 1))}</kbd></p>`;
+        return `<b>${esc(a.name)}</b><p>${Math.max(a.hp, -9) | 0} of ${a.maxhp} hit points. Armour class ${a.st.ac}, hit number ${a.st.thac0 - a.st.hit}.</p>${l.map(q => `<p class="ef">${q}</p>`).join('')}${words('armour class hit number')}<p class="sub">Click to command, or double-click to open the inventory. <kbd>${this.keyOf('hero' + (i + 1))}</kbd></p>`;
       };
       if (i === 0 && canLevel(a.ch)) {
         const c = el('button', 'crest', 'Level up');
@@ -1178,7 +1178,7 @@ export class UI {
         if (from !== to) rows.push({ n: n_, from: f(from), to: f(to), good: low ? to < from : to > from });
       };
     add('Armour class', c.ac, n.ac, true);
-    add('THAC0', th(c), th(n), true);
+    add('Hit number', th(c), th(n), true);
     add('Average hit', av(c), av(n), false, x => x.toFixed(1));
     add('Attacks a round', c.apr, n.apr, false, rate);
     if (av(c) !== av(n) && c.apr !== n.apr) add('Damage a round', av(c) * c.apr, av(n) * n.apr, false, x => x.toFixed(1));
@@ -1352,7 +1352,7 @@ export class UI {
     const st = el('div', 'stats');
     const ex = s.ab.str === 18 && s.ex ? `18/${s.ex === 100 ? '00' : String(s.ex).padStart(2, '0')}` : s.ab.str;
     const w = s.w;
-    st.innerHTML = `<h3>${esc(c.name)}</h3><p class="sub">${RACES[c.race].name} ${CLASSES[c.cls].name}, level ${c.level}. ${c.align}</p><dl class="abil">${ABIL.map(k => `<dt>${ABIL_NAME[k]}</dt><dd class="${s.ab[k] > c.ab[k] ? 'up' : s.ab[k] < c.ab[k] ? 'dn' : ''}">${k === 'str' ? ex : s.ab[k]}</dd>`).join('')}</dl><div class="big"><div><b>${s.ac}</b>Armour class</div><div><b>${s.thac0 - s.hit}</b>THAC0</div><div><b>${a.hp | 0}<small>/${a.maxhp}</small></b>Hit points</div></div><dl><dt>${w.n}</dt><dd>${w.d}${s.dmg ? sg(s.dmg) : ''}</dd><dt>Attacks a round</dt><dd>${rate(s.apr)}${s.offhand ? ' +1' : ''}</dd>${SAVE_NAME.map((n, i) => `<dt>${n}</dt><dd>${s.saves[i]}</dd>`).join('')}${s.skills ? `<dt>Open locks</dt><dd>${s.skills.ol}%</dd><dt>Find and remove traps</dt><dd>${s.skills.ft}%</dd><dt>Move silently</dt><dd>${s.skills.ms}%</dd><dt>Hide in shadows</dt><dd>${s.skills.hs}%</dd>` : ''}<dt>Lore</dt><dd>${loreOf(a)}</dd><dt>Experience</dt><dd>${c.xp.toLocaleString()}</dd><dt>Next level</dt><dd>${xpNext(c) === Infinity ? 'None' : xpNext(c).toLocaleString()}</dd></dl>`;
+    st.innerHTML = `<h3>${esc(c.name)}</h3><p class="sub">${RACES[c.race].name} ${CLASSES[c.cls].name}, level ${c.level}. ${c.align}</p><dl class="abil">${ABIL.map(k => `<dt>${ABIL_NAME[k]}</dt><dd class="${s.ab[k] > c.ab[k] ? 'up' : s.ab[k] < c.ab[k] ? 'dn' : ''}">${k === 'str' ? ex : s.ab[k]}</dd>`).join('')}</dl><div class="big"><div><b>${s.ac}</b>Armour class</div><div><b>${s.thac0 - s.hit}</b>Hit number</div><div><b>${a.hp | 0}<small>/${a.maxhp}</small></b>Hit points</div></div><dl><dt>${w.n}</dt><dd>${w.d}${s.dmg ? sg(s.dmg) : ''}</dd><dt>Attacks a round</dt><dd>${rate(s.apr)}${s.offhand ? ' +1' : ''}</dd>${SAVE_NAME.map((n, i) => `<dt>${n}</dt><dd>${s.saves[i]}</dd>`).join('')}${s.skills ? `<dt>Open locks</dt><dd>${s.skills.ol}%</dd><dt>Find and remove traps</dt><dd>${s.skills.ft}%</dd><dt>Move silently</dt><dd>${s.skills.ms}%</dd><dt>Hide in shadows</dt><dd>${s.skills.hs}%</dd>` : ''}<dt>Lore</dt><dd>${loreOf(a)}</dd><dt>Experience</dt><dd>${c.xp.toLocaleString()}</dd><dt>Next level</dt><dd>${xpNext(c) === Infinity ? 'None' : xpNext(c).toLocaleString()}</dd></dl>`;
     body.append(st);
     const bag = el('div', 'bag');
     bag.append(el('h3', '', `Pack <span class="gold">${g.goldN.toLocaleString()} gp</span>`));
@@ -2034,7 +2034,7 @@ export class UI {
       N = el('div', 'nums');
     for (const [n, v] of [
       ['Armour class', s.ac],
-      ['THAC0', s.thac0 - s.hit],
+      ['Hit number', s.thac0 - s.hit],
       ['Average hit', avg(s).toFixed(1)],
       ['Attacks a round', rate(s.apr)],
     ]) {
@@ -2461,7 +2461,7 @@ export class UI {
       c = h.ch,
       p = el('section', 'panel level');
     m.append(p);
-    p.innerHTML = `<h2>Level ${c.level}</h2><p class="sub">${esc(c.name)}, ${CLASSES[c.cls].name}</p><div class="die">${r}</div><p class="note">Hit die: d${CLASSES[c.cls].hd}</p><dl><dt>Hit points</dt><dd>${o.hp} → <b>${h.maxhp}</b></dd>${o.thac0 !== n.thac0 ? `<dt>Base THAC0</dt><dd>${o.thac0} → <b>${n.thac0}</b></dd>` : ''}${o.apr !== n.apr ? `<dt>Attacks a round</dt><dd>${o.apr} → <b>${n.apr}</b></dd>` : ''}${n.saves.map((v, i) => (v !== o.saves[i] ? `<dt>${SAVE_NAME[i]}</dt><dd>${o.saves[i]} → <b>${v}</b></dd>` : '')).join('')}${n.slots.length && String(n.slots) !== String(o.slots) ? `<dt>Spells by level</dt><dd>${o.slots.join(' / ')} → <b>${n.slots.join(' / ')}</b></dd>` : ''}${n.skills ? `<dt>Open locks</dt><dd>${o.skills.ol}% → <b>${n.skills.ol}%</b></dd><dt>Hide in shadows</dt><dd>${o.skills.hs}% → <b>${n.skills.hs}%</b></dd>` : ''}</dl>`;
+    p.innerHTML = `<h2>Level ${c.level}</h2><p class="sub">${esc(c.name)}, ${CLASSES[c.cls].name}</p><div class="die">${r}</div><p class="note">Hit die: d${CLASSES[c.cls].hd}</p><dl><dt>Hit points</dt><dd>${o.hp} → <b>${h.maxhp}</b></dd>${o.thac0 !== n.thac0 ? `<dt>Base hit number</dt><dd>${o.thac0} → <b>${n.thac0}</b></dd>` : ''}${o.apr !== n.apr ? `<dt>Attacks a round</dt><dd>${o.apr} → <b>${n.apr}</b></dd>` : ''}${n.saves.map((v, i) => (v !== o.saves[i] ? `<dt>${SAVE_NAME[i]}</dt><dd>${o.saves[i]} → <b>${v}</b></dd>` : '')).join('')}${n.slots.length && String(n.slots) !== String(o.slots) ? `<dt>Spells by level</dt><dd>${o.slots.join(' / ')} → <b>${n.slots.join(' / ')}</b></dd>` : ''}${n.skills ? `<dt>Open locks</dt><dd>${o.skills.ol}% → <b>${n.skills.ol}%</b></dd><dt>Hide in shadows</dt><dd>${o.skills.hs}% → <b>${n.skills.hs}%</b></dd>` : ''}</dl>`;
     const done = () => {
       this.panel = null;
       this.closeAll(true);

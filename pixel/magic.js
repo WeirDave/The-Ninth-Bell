@@ -44,7 +44,7 @@ export const MAGIC = {
   },
   shield: { n: 'Shield', t: 'self', uses: 1, sp: 1, d: 'For this whole fight, shots hit {name} 40% less often, and blows 10%.' },
   orb: {
-    n: 'Chromatic Orb',
+    n: 'Shining Orb',
     t: 'enemy',
     range: 9,
     uses: 1,
@@ -133,8 +133,7 @@ export const MAGIC = {
   },
   // Prayers of a cleric.
   protect: {
-    n: 'Protection from Evil',
-    brief: 'Protection',
+    n: 'Holy Circle',
     t: 'friend',
     range: 5,
     uses: 1,
@@ -167,8 +166,7 @@ export const MAGIC = {
     d: 'Enemies in the area may stand still for two rounds. Every attack on them hits.',
   },
   spirit: {
-    n: 'Spiritual Hammer',
-    brief: 'Spirit Hammer',
+    n: 'Ringing Hammer',
     t: 'self',
     range: 8,
     uses: 1,
@@ -188,8 +186,8 @@ export const MAGIC = {
     d: 'For this fight, you or an ally have 12 more hit points and +5% to hit.',
   },
   serious: {
-    n: 'Cure Serious Wounds',
-    brief: 'Cure Serious',
+    n: 'Mend Deep Wounds',
+    brief: 'Mend Wounds',
     t: 'ally',
     range: 5,
     uses: 1,

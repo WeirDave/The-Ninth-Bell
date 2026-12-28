@@ -28,10 +28,10 @@ export const BASES = {
   handaxe: W('Hand Axe', '1d6', '1d4', 4, 'S', 'axe', 1),
   battleaxe: W('Battle Axe', '1d8', '1d8', 7, 'S', 'axe', 5, { big: 1 }),
   club: W('Club', '1d6', '1d3', 4, 'B', 'blunt', 1, { sub: 'club' }),
-  mace: W("Footman's Mace", '1d6+1', '1d6', 7, 'B', 'blunt', 8),
+  mace: W('Mace', '1d6+1', '1d6', 7, 'B', 'blunt', 8),
   hammer: W('War Hammer', '1d4+1', '1d4', 4, 'B', 'blunt', 2),
   morningstar: W('Morning Star', '2d4', '1d6+1', 7, 'B', 'blunt', 10),
-  flail: W("Footman's Flail", '1d6+1', '2d4', 7, 'B', 'blunt', 15),
+  flail: W('Flail', '1d6+1', '2d4', 7, 'B', 'blunt', 15),
   staff: W('Quarterstaff', '1d6', '1d6', 4, 'B', 'staff', 1, { hands: 2 }),
   shortbow: W('Short Bow', '1d6', '1d6', 7, 'P', 'bow', 30, { hands: 2, range: 11, rof: 2, sub: 'shortbow', proj: 'arrow' }),
   longbow: W('Long Bow', '1d8', '1d8', 8, 'P', 'bow', 75, { hands: 2, range: 13, rof: 2, big: 1, proj: 'arrow' }),
@@ -64,9 +64,9 @@ export const BASES = {
 };
 export const POTIONS = {
   heal: { n: 'Potion of Healing', price: 60, color: '#b3202a', desc: 'This potion restores 2d4+2 hit points.' },
-  xheal: { n: 'Potion of Extra Healing', price: 180, color: '#e0444a', desc: 'This potion restores 6d4+6 hit points.' },
+  xheal: { n: 'Potion of Strong Healing', price: 180, color: '#e0444a', desc: 'This potion restores 6d4+6 hit points.' },
   giant: {
-    n: 'Potion of Giant Strength',
+    n: 'Potion of Great Strength',
     price: 220,
     color: '#a86a2c',
     desc: 'This potion gives you a Strength of 21 for two minutes, which means +4 to hit and +9 damage.',
@@ -83,7 +83,7 @@ export const POTIONS = {
     color: '#9fc4cf',
     desc: 'This potion makes you invisible for one minute, or until you attack.',
   },
-  antidote: { n: 'Elixir of Health', price: 70, color: '#5d9a4a', desc: 'This potion cures poison, paralysis, slowness and weakness.' },
+  antidote: { n: 'Antidote', price: 70, color: '#5d9a4a', desc: 'This potion cures poison, paralysis, slowness and weakness.' },
   fire: { n: 'Potion of Fire Resistance', price: 120, color: '#e07b2c', desc: 'You take only half damage from fire for two minutes.' },
 };
 const it = (base, plus, name, props, desc, value, o = {}) => ({ base, plus, name, props, desc, value, uniq: true, ...o });
@@ -217,7 +217,7 @@ export const NAMED = {
     0,
     'Gauntlets of Ogre Power',
     { setStr: 18, setEx: 100 },
-    'These gauntlets give you a Strength of 18/00. For the first few hours, your hands feel as though they belong to someone else.',
+    'These gauntlets give you the Strength of an ogre. For the first few hours, your hands feel as though they belong to someone else.',
     9000,
   ),
   dexg: it('gloves', 0, 'Gloves of the Fine Hand', { dex: 2 }, 'These gloves give you +2 to Dexterity.', 4000),
@@ -273,14 +273,22 @@ export const NAMED = {
   freering: it(
     'ringj',
     0,
-    'Ring of Free Action',
+    'Ring of Slipped Bonds',
     { free: 1 },
     'While you wear this ring, you cannot be held, caught in a web or paralysed.',
     3600,
   ),
-  wizring: it('ringj', 0, 'Ring of Wizardry', { slots: 1 }, 'You can memorise one more spell of every level that you can cast.', 6500, {
-    only: ['mage', 'cleric'],
-  }),
+  wizring: it(
+    'ringj',
+    0,
+    'Ring of the Open Book',
+    { slots: 1 },
+    'You can memorise one more spell of every level that you can cast.',
+    6500,
+    {
+      only: ['mage', 'cleric'],
+    },
+  ),
   regen: it(
     'ringj',
     0,
@@ -582,7 +590,16 @@ export const GEMS = {
 export const gemText = i => `${GEMS[i.name] || 'A gemstone.'} It is treasure, and its only use is to be sold.`;
 export const displayName = i => (BASES[i.base].t === 'gem' ? `${i.name} (gem)` : i.known ? i.name : `Unknown ${BASES[i.base].n}`);
 
-/** Items are saved with their text, so a save from an older version is given the current wording when it loads. */
+/** Names of items up to version 4.43.0, and what they are called now. */
+const RENAMED = [
+  ["Footman's ", ''],
+  ['Extra Healing', 'Strong Healing'],
+  ['Giant Strength', 'Great Strength'],
+  ['Elixir of Health', 'Antidote'],
+  ['Ring of Free Action', 'Ring of Slipped Bonds'],
+  ['Ring of Wizardry', 'Ring of the Open Book'],
+];
+/** Items are saved with their text, so a save from an older version is given the current names and wording when it loads. */
 export function refreshText(o, SPELLS) {
   if (!o || typeof o !== 'object') return;
   if (o.base && o.name) {
@@ -590,6 +607,8 @@ export function refreshText(o, SPELLS) {
       sc = o.base === 'scroll' && (['identify', 'recall'].includes(o.sub) || SPELLS[o.sub]) ? scroll(o.sub, SPELLS).desc : null;
     const t = n?.desc || (o.base === 'potion' && POTIONS[o.sub]?.desc) || sc;
     if (t) o.desc = t;
+    if (o.base === 'scroll' && sc) o.name = scroll(o.sub, SPELLS).name;
+    else for (const [was, now] of RENAMED) o.name = o.name.replace(was, now);
     if (n?.quest) Object.assign(o, { name: n.name, look: n.look });
   }
   for (const v of Object.values(o)) refreshText(v, SPELLS);

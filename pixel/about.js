@@ -24,14 +24,14 @@ export function drawAbout() {
   big(W / 2, 8, 'About The Ninth Bell', '#ffd860', 2);
   if (VERSION_NOW) mid(W / 2, 30, `Pixel version, ${VERSION_NOW}`, DIM);
   panel(16, 42, W - 32, 190, '#5c4a46');
-  let y = 50;
+  let y = 47;
   for (const [name, says] of credits(false)) {
     text(24, y, name, OR);
     for (const l of wrap(says, W - 134)) {
       text(100, y, l);
-      y += 11;
+      y += 10;
     }
-    y += 6;
+    y += 4;
   }
   wideButton(W / 2 - 172, H - 32, 110, 'Get help', () => go(HELP));
   wideButton(W / 2 - 55, H - 32, 110, 'Licenses', () => go(LICENSES));

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GAME, guarded } from './policy.mjs';
+import { SRD } from '../pixel/credits.js';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // License notices of everything bundled into the game. The licenses require them to travel with every copy.
 const PACKAGES = [
@@ -26,7 +27,8 @@ const PACKAGES = [
 export function notices() {
   const line = '='.repeat(72);
   return [
-    'The 3D version of The Ninth Bell includes the following third-party software and fonts.\nEach is distributed under its own license, given in full below.\n',
+    `Both versions of The Ninth Bell use names of spells, items, creatures and skills from the following rules. What they do has been changed.\n\n${line}\nSystem Reference Document 5.1\n${line}\n\n${SRD}\n`,
+    `${line}\n\nThe 3D version of The Ninth Bell includes the following third-party software and fonts.\nEach is distributed under its own license, given in full below.\n`,
     ...PACKAGES.map(
       ([n, dir, c]) =>
         `${line}\n${n}\n${line}\n\n${c ? c + '\n' : ''}${fs
@@ -38,7 +40,7 @@ export function notices() {
 }
 const license = () => fs.readFileSync(path.join(root, 'LICENSE'), 'utf8').replace(/\r\n/g, '\n'),
   script = s => s.replace(/<\/script/g, '<\\/script');
-/** The game. It contains nothing made by anybody else. */
+/** The game. It contains no software or fonts made by anybody else. */
 export async function build(out = 'The Ninth Bell.html') {
   const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
   const r = await esbuild.build({

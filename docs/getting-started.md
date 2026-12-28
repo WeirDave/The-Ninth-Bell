@@ -172,7 +172,7 @@ Somebody who reaches a new level gets another talent point.
 | **d6, d20** | A die with that many sides. "2d6+3" means to roll two six-sided dice and add 3. |
 | **Hit points** | How much harm somebody can take before they fall. |
 | **Armour class** | How hard somebody is to hit. **Lower is better.** |
-| **THAC0** | How well somebody hits. **Lower is better.** The game always shows the chance as a percentage, so there is nothing to work out. |
+| **Hit number** | How well somebody hits. **Lower is better.** The game always shows the chance as a percentage, so there is nothing to work out. |
 | **Saving throw** | A roll to escape the worst of a spell, a trap or an explosion. |
 | **Check** | A roll with an ability score that decides whether something you try goes well. |
 | **Undead** | Skeletons, ghouls and the like. Prayers work well on them, and sleep does not. |

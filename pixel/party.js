@@ -115,7 +115,7 @@ export function traitsOf(race) {
   ];
 }
 
-/** `role` and `about` are for whoever is choosing a class, and `blurb` is the short form for the inn. `hp` is before the first hit die, so a human fighter with ordinary scores begins with 30 + 10 + 4. `step` is how many levels make THAC0 better by one. */
+/** `role` and `about` are for whoever is choosing a class, and `blurb` is the short form for the inn. `hp` is before the first hit die, so a human fighter with ordinary scores begins with 30 + 10 + 4. `step` is how many levels make the hit number better by one. */
 export const CLASSES = {
   fighter: {
     role: 'Front line',

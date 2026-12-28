@@ -491,7 +491,7 @@ export const SPELLS = {
     { ct: 0.3, col: '#9fc8ff' },
   ),
   chromaticOrb: S(
-    'Chromatic Orb',
+    'Shining Orb',
     1,
     'mage',
     'enemy',
@@ -615,12 +615,12 @@ export const SPELLS = {
     'Freezes everything in a cone for 1d4+1 damage per level. A successful save halves the damage.',
     { ct: 0.7, col: '#aee4ff' },
   ),
-  cureLight: S('Cure Light Wounds', 1, 'cleric', 'ally', 9, 'Heals 1d8 hit points, and brings a fallen companion back to their feet.', {
+  cureLight: S('Cure Wounds', 1, 'cleric', 'ally', 9, 'Heals 1d8 hit points, and brings a fallen companion back to their feet.', {
     col: '#ffe9b0',
   }),
   bless: S('Bless', 1, 'cleric', 'self', 0, 'For one minute, the party gains +1 to hit.', { col: '#ffe9b0' }),
   protectionEvil: S(
-    'Protection from Evil',
+    'Holy Circle',
     1,
     'cleric',
     'ally',
@@ -647,7 +647,7 @@ export const SPELLS = {
     { col: '#ffd98a', rad: 3 },
   ),
   spiritualHammer: S(
-    'Spiritual Hammer',
+    'Ringing Hammer',
     2,
     'cleric',
     'enemy',
@@ -682,8 +682,8 @@ export const SPELLS = {
     'Cures poison, paralysis and weakness, and restores levels that have been drained.',
     { col: '#d8ffcf' },
   ),
-  cureSerious: S('Cure Serious Wounds', 4, 'cleric', 'ally', 9, 'Heals 2d8+1 hit points.', { col: '#ffe9b0' }),
-  freeAction: S('Free Action', 4, 'cleric', 'ally', 9, 'For five minutes, the target cannot be held, caught in a web or paralysed.', {
+  cureSerious: S('Mend Deep Wounds', 4, 'cleric', 'ally', 9, 'Heals 2d8+1 hit points.', { col: '#ffe9b0' }),
+  freeAction: S('Slip the Bonds', 4, 'cleric', 'ally', 9, 'For five minutes, the target cannot be held, caught in a web or paralysed.', {
     col: '#d8ffcf',
   }),
   flameStrike: S(
@@ -695,7 +695,7 @@ export const SPELLS = {
     'Calls down a column of fire that does 6d8 damage. A successful save halves the damage.',
     { ct: 0.7, col: '#ffb050', rad: 1.9 },
   ),
-  cureCritical: S('Cure Critical Wounds', 5, 'cleric', 'ally', 9, 'Heals 3d8+3 hit points.', { col: '#ffe9b0' }),
+  cureCritical: S('Mend Grave Wounds', 5, 'cleric', 'ally', 9, 'Heals 3d8+3 hit points.', { col: '#ffe9b0' }),
 };
 /** A mage or a cleric knows two cantrips at a time, and can exchange them outside a fight. These are the ones suggested at first. */
 export const CANTS = { mage: ['spark', 'dazzle'], cleric: ['holyLight', 'mend'] };

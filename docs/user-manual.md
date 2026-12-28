@@ -117,7 +117,7 @@ Everything can be done with the mouse alone, and everything can be done with the
 | `F` or `Enter` | Use what is in front, put a note away, open a door, look at a lock or a trap |
 | `Tab` | Open or close the map |
 | `P` | Drink a healing potion, when somebody is hurt |
-| `H` | Cast Cure Wounds, when somebody is hurt. After the last one, Cure Serious Wounds, and then a paladin's Lay on Hands |
+| `H` | Cast Cure Wounds, when somebody is hurt. After the last one, Mend Deep Wounds, and then a paladin's Lay on Hands |
 | `R` | Set up camp, with camping gear |
 | Click | Walk there, jumping any wire on the way that a thief has found |
 | Drag | Look round |
@@ -822,7 +822,7 @@ Somebody of two classes has the skills of both, the mean of their hit points, th
 | --- | --- | --- | --- | --- |
 | Harm | **Magic Missile** | 1 | 2 | Three bolts of 1d4+1 each that never miss, four from level 4 and five from level 7. Any left over fly on to the nearest enemy. |
 | Harm | **Burning Hands** | 1 | 2 | A fan of fire, two squares long. 3d6 to everybody in it, your own people too. |
-| Harm | **Chromatic Orb** | 1 | 1 | Up to 9 squares, for 3d6. An enemy that is hit may be blinded for two rounds. |
+| Harm | **Shining Orb** | 1 | 1 | Up to 9 squares, for 3d6. An enemy that is hit may be blinded for two rounds. |
 | Harm | **Lightning Bolt** | 1 | 1 | 4d6 damage to everybody in a straight line, your own people too. It grows to 7d6 by level 7. |
 | Harm | **Fireball** | 1 | 1 | 4d6 damage to everybody in a wide circle, your own people too. It grows to 7d6 by level 7. |
 | Harm | **Acid Arrow** | 3 | 1 | Never misses. 2d6 damage now, and 2d6 in each of its next three turns. |
@@ -858,13 +858,13 @@ Paladins do not choose prayers. **Turn Undead** is always ready, and does not ta
 | --- | --- | --- | --- | --- |
 | Heal and bless | **Cure Wounds** | 1 | 1 | Heal an ally for 1d8+5. It also gets a fallen ally back up. |
 | Heal and bless | **Bless** | 1 | 1 | The whole party gains +10% to hit for three rounds. |
-| Heal and bless | **Protection from Evil** | 1 | 1 | For this whole fight, enemies hit you or an ally 20% less often. |
+| Heal and bless | **Holy Circle** | 1 | 1 | For this whole fight, enemies hit you or an ally 20% less often. |
 | Heal and bless | **Aid** | 3 | 1 | For this fight, you or an ally have 12 more hit points and +5% to hit. |
-| Heal and bless | **Cure Serious Wounds** | 5 | 1 | Heal an ally for 3d8+8. It also gets a fallen ally back up. |
+| Heal and bless | **Mend Deep Wounds** | 5 | 1 | Heal an ally for 3d8+8. It also gets a fallen ally back up. |
 | Heal and bless | **Prayer** | 5 | 1 | Three rounds: the party hits 10% more often. Enemies hit and resist 10% less. |
 | Strike and stop | **Command** | 1 | 2 | "Kneel!" The enemy may lose its next turn, and is easier to hit. |
 | Strike and stop | **Hold Person** | 3 | 1 | Enemies in the area may stand still for two rounds. Every attack on them hits. |
-| Strike and stop | **Spiritual Hammer** | 3 | 1 | For four rounds a hammer strikes the nearest enemy by itself. |
+| Strike and stop | **Ringing Hammer** | 3 | 1 | For four rounds a hammer strikes the nearest enemy by itself. |
 | Strike and stop | **Flame Strike** | 7 | 1 | A column of holy fire: 6d6 to everybody in a small area, your own people too. |
 
 ---
@@ -919,9 +919,9 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 
 | Row | Talent | What it does |
 | --- | --- | --- |
-| 1 | **Healing Hands** | Cure Wounds and Cure Serious Wounds heal 4 more. Cure Wounds can be cast one more time. |
+| 1 | **Healing Hands** | Cure Wounds and Mend Deep Wounds heal 4 more. Cure Wounds can be cast one more time. |
 | 1 | **Scouring Light** | Turn Undead also burns every undead within four squares for 2d6. |
-| 2 | **Shared Mercy** | Cure Wounds and Cure Serious Wounds also heal everybody beside whoever they are cast on, for half as much. |
+| 2 | **Shared Mercy** | Cure Wounds and Mend Deep Wounds also heal everybody beside whoever they are cast on, for half as much. |
 | 2 | **Warding Prayer** | Bless lasts two rounds longer, and enemies hit whoever is blessed 10% less often. |
 | 2 | **Smite** | A new action: a heavy blow for 3d6+4. Ready again after three rounds. |
 | 3 | **Miracle** | A new action, once before a rest: the whole party heals 15 hit points, and the fallen get up. |

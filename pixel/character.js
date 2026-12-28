@@ -157,7 +157,7 @@ export function drawCharacter(G) {
   [
     ['Hit points', `${hp}/${F.max}`, 'hp'],
     ['Armour class', F.ac, 'ac'],
-    ['To hit', `THAC0 ${A.thac0}`, 'hit'],
+    ['Hit number', A.thac0, 'hit'],
     ['Damage', A.dmg.split(',')[0] + (WEAPONS[weaponOf(m)].throws ? ' x2' : ''), 'dmg'],
     ['Saves', F.sv + '%', 'sv'],
     ['Moves', F.mv, 'mv'],
@@ -385,7 +385,7 @@ function about(S, m, tip, fight) {
   if (tip?.number)
     return [
       ABILITY_NAME[tip.number] ||
-        { hp: 'Hit points', ac: 'Armour class', hit: 'To hit', dmg: 'Damage', sv: 'Saves', mv: 'Moves' }[tip.number],
+        { hp: 'Hit points', ac: 'Armour class', hit: 'Hit number', dmg: 'Damage', sv: 'Saves', mv: 'Moves' }[tip.number],
       (ABILITY_USE[tip.number] && `${ABILITY_USE[tip.number]}. Also ${ABILITY_NAME[tip.number]} checks with the die.`) ||
         NUMBERS[tip.number],
     ];

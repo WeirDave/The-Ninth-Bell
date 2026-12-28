@@ -3100,7 +3100,7 @@ function armoury(G, m) {
   else if (B.every) text(X + 76, 50, B.every, OR);
   [
     ['Damage', B.dmg, better(A.mean, B.mean)],
-    ['To hit', `THAC0 ${B.thac0}`, better(A.thac0, B.thac0, 1)],
+    ['Hit number', B.thac0, better(A.thac0, B.thac0, 1)],
     ['Armour class', B.ac, better(A.ac, B.ac, 1)],
     ['Moves', B.mv, better(A.mv, B.mv)],
     ['Range', B.where, better(A.far, B.far)],
@@ -3309,7 +3309,7 @@ function sheet(G, m, mine, y) {
     [
       ['Hit points', mine ? `${Math.max(0, m.hp)} of ${F.max}` : F.max],
       ['Armour class', F.ac],
-      ['To hit', `THAC0 ${A.thac0}`],
+      ['Hit number', A.thac0],
       ['Saves', F.sv + '%'],
     ].forEach(([a, b], i) => {
       text(350, y + 6 + i * 10, a, DIM);

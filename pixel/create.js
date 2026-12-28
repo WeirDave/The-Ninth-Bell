@@ -568,7 +568,7 @@ function drawRace() {
 const MEANS = {
   hp: 'Hit points: how much harm somebody can take before they fall.',
   ac: 'Armour class: how hard somebody is to hit. Lower is better.',
-  hit: 'THAC0: how well somebody hits. Lower is better.',
+  hit: 'Hit number: how well somebody hits. Lower is better.',
   sv: 'Saves: the chance to shrug off a spell, a trap or a paralysing touch.',
   mv: 'Moves: how many squares somebody can walk in one turn.',
 };
@@ -635,7 +635,7 @@ function drawClass() {
   const row = [
       ['hp', 'Hit points', s.max],
       ['ac', 'Armour class', s.ac],
-      ['hit', 'THAC0', s.thac0 - s.hit],
+      ['hit', 'To hit', s.thac0 - s.hit],
       ['sv', 'Saves', s.sv + '%'],
       ['mv', 'Moves', s.mv],
     ],
@@ -771,7 +771,7 @@ function drawLook() {
   const row = [
     ['Hit points', s.max],
     ['Armour class', s.ac],
-    ['THAC0', s.thac0 - s.hit],
+    ['Hit number', s.thac0 - s.hit],
     ['Saves', s.sv + '%'],
     ['Squares a turn', s.mv],
   ];

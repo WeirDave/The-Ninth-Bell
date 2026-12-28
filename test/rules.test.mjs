@@ -5,7 +5,7 @@ import * as R from '../src/rules.js';
 import * as I from '../src/items.js';
 import { SPELLS, MONSTERS, LEVELS } from '../src/data.js';
 const ab = (s, d, c, i, w, h) => ({ str: s, dex: d, con: c, int: i, wis: w, cha: h });
-test('THAC0 progressions', () => {
+test('hit number progressions', () => {
   assert.equal(R.thac0('warrior', 1), 20);
   assert.equal(R.thac0('warrior', 7), 14);
   assert.equal(R.thac0('priest', 4), 18);
@@ -39,7 +39,7 @@ test('specialist fighter attacks 3/2', () => {
   assert.equal(s.hit, 1);
   assert.equal(s.dmg, 3);
 });
-test('attack roll hit chance matches THAC0', () => {
+test('attack roll hit chance matches the hit number', () => {
   const r = new RNG(5);
   let h = 0;
   for (let i = 0; i < 40000; i++) h += R.attackRoll(20, 0, 5, r).hit;
@@ -72,4 +72,38 @@ test('level tables name real monsters', () => {
       assert.ok(MONSTERS[m], m);
       assert.ok(l.packs[m], m);
     }
+});
+
+test('items in an older saved game get their new names, whoever has them', () => {
+  const was = [
+      { base: 'mace', name: "Footman's Mace +1", props: {} },
+      { base: 'flail', name: "Silvered Footman's Flail", props: {} },
+      { base: 'potion', sub: 'antidote', name: 'Elixir of Health', desc: 'old' },
+      { base: 'potion', sub: 'giant', name: 'Potion of Giant Strength' },
+      { base: 'ringj', key: 'freering', name: 'Ring of Free Action' },
+      { base: 'ringj', key: 'wizring', name: 'Ring of Wizardry' },
+      { base: 'scroll', sub: 'chromaticOrb', name: 'Scroll of Chromatic Orb' },
+      { base: 'longsword', name: 'Unrung' },
+    ],
+    s = {
+      name: 'Elixir of Health',
+      pack: was.slice(0, 5),
+      party: [{ ch: { equip: { ring1: was[5] } } }],
+      levels: { l1: { items: [{ it: was[6] }, { it: was[7] }] } },
+    };
+  I.refreshText(s, SPELLS);
+  assert.deepEqual(
+    was.map(i => i.name),
+    [
+      'Mace +1',
+      'Silvered Flail',
+      'Antidote',
+      'Potion of Great Strength',
+      'Ring of Slipped Bonds',
+      'Ring of the Open Book',
+      'Scroll of Shining Orb',
+      'Unrung',
+    ],
+  );
+  assert.equal(s.name, 'Elixir of Health', 'the name of a person stays');
 });

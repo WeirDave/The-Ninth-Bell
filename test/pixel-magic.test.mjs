@@ -188,7 +188,7 @@ test('Burning Hands and Cone of Cold strike a fan, spare whoever stands beside i
   assert.ok(!F.forecast(m, 'hands', m.x, m.y).ok, 'it needs a direction');
 });
 
-test('Shield turns shots aside for the whole fight, and Protection from Evil every attack', () => {
+test('Shield turns shots aside for the whole fight, and Holy Circle every attack', () => {
   const [F, m, c, f, a, s] = field([
     ['archer', 8, 2],
     ['skel', 4, 9],
@@ -211,7 +211,7 @@ test('Shield turns shots aside for the whole fight, and Protection from Evil eve
   assert.ok(m.disc && f.safe);
 });
 
-test('Chromatic Orb harms and blinds, and a saving throw leaves only the harm', () => {
+test('Shining Orb harms and blinds, and a saving throw leaves only the harm', () => {
   for (const saves of [false, true]) {
     const [F, m, , , a] = field([['iron', 5, 2]], { saves });
     const was = F.odds(a, m, null, { from: { x: 1, y: 2 } }).p;
@@ -378,7 +378,7 @@ test('Hold Person holds people and not beasts, and every attack on them hits', (
   assert.equal(a.held, 0);
 });
 
-test('a Spiritual Hammer strikes by itself for four rounds, whatever the cleric does', () => {
+test('a Ringing Hammer strikes by itself for four rounds, whatever the cleric does', () => {
   const [F, , c, , a] = field([['iron', 6, 4]]);
   a.hp = a.max = 500;
   a.mv = 0;
@@ -430,7 +430,7 @@ test('Aid gives hit points above the full number, which are gone after the fight
   assert.equal(c.spent.aid, 1);
 });
 
-test('Cure Serious Wounds heals more than Cure Wounds, and gets the fallen up', () => {
+test('Mend Deep Wounds heals more than Cure Wounds, and gets the fallen up', () => {
   const [F, , c, f] = field([['skel', 9, 9]]);
   F.hurt(f, 999, 'hit');
   assert.ok(f.down);
@@ -438,7 +438,7 @@ test('Cure Serious Wounds heals more than Cure Wounds, and gets the fallen up', 
   assert.ok(!f.down && f.hp >= 11);
 });
 
-test('whatever improves Cure Wounds improves Cure Serious Wounds as much', () => {
+test('whatever improves Cure Wounds improves Mend Deep Wounds as much', () => {
   const L = [
       [0, 0, []],
       [3, 0, []],

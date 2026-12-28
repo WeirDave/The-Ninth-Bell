@@ -12,7 +12,7 @@ const cantDice = (lv, dice) => {
   for (let i = lv >= 9 ? 3 : lv >= 5 ? 2 : 1; i > 0; i--) n += roll(dice);
   return n;
 };
-/** What a Chromatic Orb does at each level of its caster. The seventh is the strongest. */
+/** What a Shining Orb does at each level of its caster. The seventh is the strongest. */
 const ORB = [
   { n: 'white', c: '#f4f0ff', d: '1d4', k: 'light', w: 'Dazzled', e: { hit: -4, ac: 4, save: -4 } },
   { n: 'red', c: '#ff4a38', d: '1d6', k: 'heat', w: 'Weakened', e: { hit: -1, ac: 1 } },

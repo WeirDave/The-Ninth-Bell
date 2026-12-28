@@ -155,6 +155,8 @@ Released under the [MIT License](LICENSE). © R David Paine III.
 
 The 3D version includes three.js and five fonts, which keep their own licenses. See [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
+This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
 This is an independent project. It is not affiliated with, or endorsed by, the publisher of any tabletop game.
 
 ---

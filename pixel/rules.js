@@ -2570,7 +2570,7 @@ export class Fight {
     if (this.walk(f, R.path(...path[n - 1])) && !f.dead && this.exits.some(out)) return gone();
     return true;
   }
-  /** A Spiritual Hammer strikes by itself. It takes nothing from whoever called it: not their hiding place, and not their first attack. */
+  /** A Ringing Hammer strikes by itself. It takes nothing from whoever called it: not their hiding place, and not their first attack. */
   hammers() {
     for (const h of this.up) {
       if (!h.hammer) continue;

@@ -26,7 +26,7 @@ test('every spell and skill says what it does, when it helps and how to use it',
 });
 test('every status and number on the character sheet is explained', () => {
   for (const L of [T.EFFECT, T.PLIGHT]) for (const k in L) ok(L[k][1], k);
-  for (const k of [...Object.values(R.ABIL_NAME), ...R.SAVE_NAME, 'Armour class', 'THAC0', 'Hit points', 'Spells by level'])
+  for (const k of [...Object.values(R.ABIL_NAME), ...R.SAVE_NAME, 'Armour class', 'Hit number', 'Hit points', 'Spells by level'])
     ok(T.STAT[k], k);
   for (const k in R.SPECS) ok(T.SPEC[k], k);
 });

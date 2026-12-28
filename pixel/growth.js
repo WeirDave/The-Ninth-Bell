@@ -502,7 +502,8 @@ export function brought(m, q) {
     dice,
     d: `${levels > 1 ? '' : `+${to.max - from.max}. `}${dice.length > 2 ? `Hit dice: ${dice.reduce((a, b) => a + b, 0)} on ${dice.length}d${hd}` : `${dice.length > 1 ? 'Hit dice' : 'Hit die'}: ${dice.join(' and ')} on a d${hd}`}. Half counts, +1${m.ab.con >= 17 ? ', Constitution +1' : ''}.`,
   });
-  if (to.thac0 !== from.thac0) L.push({ n: 'THAC0', a: from.thac0, b: to.thac0, d: `Hits ${5 * (from.thac0 - to.thac0)}% more often.` });
+  if (to.thac0 !== from.thac0)
+    L.push({ n: 'Hit number', a: from.thac0, b: to.thac0, d: `Hits ${5 * (from.thac0 - to.thac0)}% more often.` });
   if (to.sv !== from.sv) L.push({ n: 'Saves', a: from.sv + '%', b: to.sv + '%', d: 'Escapes spells and blasts more often.' });
   if (isA(m, 'thief')) L.push({ n: 'Thieving', d: 'Finds more traps and doors, and feels more in a lock.' });
   // The new ones are chosen after the next rest, on the same page as the others.

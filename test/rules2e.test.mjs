@@ -119,7 +119,7 @@ test('a backstab multiplies the weapon dice, and adds Strength afterwards', () =
   dice(19, () => g.strike(h, f), true);
   assert.equal(500 - f.hp, 8 * 2 + 2);
 });
-test('Protection from Evil covers one ally', () => {
+test('Holy Circle covers one ally', () => {
   const g = game('cleric'),
     h = g.hero,
     f = foe(g, 'ogre'),

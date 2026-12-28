@@ -1,4 +1,4 @@
-// The level 1 spells that change what an enemy does: Chromatic Orb, Charm Person, Grease and Chill Touch.
+// The level 1 spells that change what an enemy does: Shining Orb, Charm Person, Grease and Chill Touch.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, fakeUI, clock } from './sim/load.mjs';

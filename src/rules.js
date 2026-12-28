@@ -1,4 +1,4 @@
-// The rules engine: ability tables, THAC0, saves, turning, thief skills.
+// The rules engine: ability tables, hit numbers, saves, turning, thief skills.
 // Pure logic with no rendering, so test/ can run it under node.
 import { d, d20, clamp, rnd } from './util.js';
 import { has } from './talents.js';
@@ -7,7 +7,7 @@ import { measured, nextAt } from './measure.js';
 
 export const ABIL = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 export const ABIL_NAME = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
-export const SAVE_NAME = ['Paralysis, poison, death', 'Rod, staff, wand', 'Petrification, polymorph', 'Breath weapon', 'Spell'];
+export const SAVE_NAME = ['Paralysis', 'Wands', 'Turning to stone', 'Blasts', 'Spells'];
 export const SV = { DEATH: 0, ROD: 1, PETRI: 2, BREATH: 3, SPELL: 4 };
 
 export const RACES = {
@@ -62,7 +62,7 @@ export const CLASSES = {
     min: { str: 9 },
     xp: [0, 2000, 4000, 8000, 16000, 32000, 64000, 125000, 250000, 500000],
     blurb:
-      'Fighters have the best THAC0 and can wear the heaviest armour. They are the only class that can specialise in a weapon, which gives them +1 to hit, +2 damage and three attacks every two rounds. A fighter who specialises in bows gains +2 to hit at close range instead.',
+      'Fighters have the best hit number and can wear the heaviest armour. They are the only class that can specialise in a weapon, which gives them +1 to hit, +2 damage and three attacks every two rounds. A fighter who specialises in bows gains +2 to hit at close range instead.',
   },
   paladin: {
     name: 'Paladin',

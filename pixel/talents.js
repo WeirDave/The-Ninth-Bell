@@ -123,7 +123,7 @@ export const TALENTS = {
     n: 'Healing Hands',
     icon: 'cure',
     more: { cure: 1 },
-    d: 'Cure Wounds and Cure Serious Wounds heal 4 more. Cure Wounds can be cast one more time.',
+    d: 'Cure Wounds and Mend Deep Wounds heal 4 more. Cure Wounds can be cast one more time.',
     says: {
       cure: 'Heal an ally for 1d8+9. It also gets a fallen ally back up.',
       serious: 'Heal an ally for 3d8+12. It also gets a fallen ally back up.',
@@ -137,7 +137,7 @@ export const TALENTS = {
   },
   circle: {
     n: 'Shared Mercy',
-    d: 'Cure Wounds and Cure Serious Wounds also heal everybody beside whoever they are cast on, for half as much.',
+    d: 'Cure Wounds and Mend Deep Wounds also heal everybody beside whoever they are cast on, for half as much.',
   },
   ward: {
     n: 'Warding Prayer',

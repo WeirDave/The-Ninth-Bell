@@ -67,7 +67,7 @@ export const HELP = [
   [
     'The dice',
     () =>
-      `<p>To hit an enemy, you roll a twenty-sided die. The number you need is your THAC0 minus the target's armour class. A natural 20 always hits, and a natural 1 always misses. You can see every roll in the log at the bottom left of the screen, and turn the mouse wheel over it to look back. The number it says you needed already includes all of your bonuses.</p><p>Armour class goes down as it improves, so a low number is good. A saving throw is the number you must roll, or beat, to escape some harm, so a low number is good there too.</p>`,
+      `<p>To hit an enemy, you roll a twenty-sided die. The number you need is your hit number minus the target's armour class. A natural 20 always hits, and a natural 1 always misses. You can see every roll in the log at the bottom left of the screen, and turn the mouse wheel over it to look back. The number it says you needed already includes all of your bonuses.</p><p>Armour class goes down as it improves, so a low number is good. A saving throw is the number you must roll, or beat, to escape some harm, so a low number is good there too.</p>`,
   ],
   [
     'Magic',
