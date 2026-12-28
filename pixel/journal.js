@@ -292,7 +292,7 @@ const MET = {
   skull: 'Disturbed Brother Leofric at his counting.',
   moulds: 'Read a name in the clay of nine broken moulds.',
   tobin: 'Got Tobin Orr away from the bellows.',
-  paymaster: 'Met a clerk with forty names in his book.',
+  paymaster: 'Met a clerk who still had wages to pay.',
   slag: 'Came to a stream of molten iron.',
   scales: 'Stood at a pair of scales as tall as a door.',
   prints: 'Found small wet footprints on a hot floor.',
