@@ -37,6 +37,7 @@ import {
   wash,
   touch,
   short,
+  menuButton,
 } from './draw.js';
 import { SFX, sound, LOUD } from './sound.js';
 import { blink, motion, pulse } from './motion.js';
@@ -172,8 +173,6 @@ function gearOf(R, k, y) {
 const top = (R, s, sub) => {
   mid(W / 2, 12, s, GOLD);
   if (sub) mid(W / 2, 25, sub, DIM);
-  const m = inBox({ x: 4, y: 4, w: 40, h: 14 });
-  text(8, 6, 'Menu', m ? GOLD : '#b4a6ba');
 };
 
 /** Where the picture ends and the buttons begin. The town is drawn a little lower than it lies in the game, so that the abbey has room under the name, and the people stand in the street, below the boards of the shops. */
@@ -737,8 +736,7 @@ function drawMap(G) {
       : `Only one way leads on. ${touch ? 'Tap' : 'Click'} the card below.`,
     CR,
   );
-  text(8, 6, 'Menu', inBox({ x: 4, y: 4, w: 40, h: 14 }) ? GOLD : '#b4a6ba');
-  button(4, 2, 40, 16, G.menu);
+  menuButton(G.menu);
   const near = new Set();
   if (tip) {
     const q = [tip.id];
@@ -965,7 +963,7 @@ function drawPrep(G) {
     told = few && warned === state;
   wash();
   top(R, Run.STOPS[n.k].n, Run.STOPS[n.k].d);
-  button(4, 2, 40, 16, G.menu);
+  menuButton(G.menu);
   text(24, 34, 'Waiting inside');
   foes(n.pack, 24, 45, 0, depth);
   text(24, 78, `Choose ${n5} spells for Corvin`);
@@ -1059,7 +1057,7 @@ function drawReward(G) {
     'This room is clear',
     `You received ${R.paid} gold pieces and ${Run.points(Run.here(R).k)} talent points. Everybody heals a little.`,
   );
-  button(4, 2, 40, 16, G.menu);
+  menuButton(G.menu);
   mid(W / 2, 44, 'Take one, and leave the rest');
   cards(
     R.offers.map((o, i) => {
@@ -1122,7 +1120,7 @@ function drawCamp(G) {
   const R = G.R;
   wash();
   top(R, 'Camp', 'A dry corner, and enough wood for one night. Choose one.');
-  button(4, 2, 40, 16, G.menu);
+  menuButton(G.menu);
   const L = { rest: ['camp', '#ff8a28'], pray: ['bless', '#ffe9a0'], study: ['ember', '#8fb4ff'] };
   cards(
     Object.entries(Run.CAMP).map(([k, o]) => ({
@@ -1145,7 +1143,7 @@ function drawSmith(G) {
   const R = G.R;
   wash();
   top(R, 'Smith', 'A man with one good eye and a small forge. He does not ask what it is for.');
-  button(4, 2, 40, 16, G.menu);
+  menuButton(G.menu);
   Run.WHO.forEach((k, i) => {
     const x = 14 + i * 114;
     panel(x, 38, 110, 122, '#5c4a46');
@@ -1199,7 +1197,7 @@ function drawEvent(G) {
     T = Run.TALES[R.tale.id];
   wash();
   top(R, T.n);
-  button(4, 2, 40, 16, G.menu);
+  menuButton(G.menu);
   panel(50, 34, 380, 58, '#5c4a6a', '#17121f');
   icon('event', 60, 44, 2);
   wrap(T.d, 322)
@@ -1303,7 +1301,7 @@ function drawTree(G) {
       ? `${R.points} point${R.points > 1 ? 's' : ''} to spend. Then ${touch ? 'tap' : 'click'} "Done" to go on.`
       : 'Win a fight to earn more points.',
   );
-  button(4, 2, 40, 16, G.menu);
+  menuButton(G.menu);
   const tip = ui.tip?.talent;
   Run.WHO.forEach((k, c) => {
     const x0 = 5 + c * 118,

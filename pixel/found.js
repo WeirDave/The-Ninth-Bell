@@ -34,6 +34,7 @@ import {
   g,
   sprite,
   palOf,
+  menuButton,
 } from './draw.js';
 import { SFX } from './sound.js';
 import { cap } from './keys.js';
@@ -41,8 +42,7 @@ import { cap } from './keys.js';
 const top = (G, s, sub, c = DIM) => {
   mid(W / 2, 10, s, GOLD);
   if (sub) mid(W / 2, 22, sub, c);
-  text(8, 6, 'Menu', inBox({ x: 4, y: 4, w: 40, h: 14 }) ? GOLD : '#b4a6ba');
-  button(4, 2, 40, 16, () => G.menu());
+  menuButton(() => G.menu());
 };
 /** Somebody of the party, twice their size, with their feet on the point. */
 const stands = (m, x, y) => {

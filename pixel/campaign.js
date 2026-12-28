@@ -82,6 +82,7 @@ import {
   keyed,
   withKey,
   digit,
+  menuButton,
 } from './draw.js';
 import { cap } from './keys.js';
 import { SFX } from './sound.js';
@@ -100,11 +101,7 @@ let page = 0,
   whose = null,
   counted = null,
   quiet = 0;
-const menu = (G, y = 4) => {
-  rect(4, y, 34, 12, '#0d0a14', 0.6);
-  text(8, y + 2, 'Menu', inBox({ x: 4, y, w: 40, h: 14 }) ? GOLD : '#b4a6ba');
-  button(4, y - 2, 40, 16, () => G.menu());
-};
+const menu = G => menuButton(() => G.menu());
 const head = (G, s, sub) => {
   mid(W / 2, 10, s, GOLD);
   if (sub) mid(W / 2, 22, sub, DIM);

@@ -60,6 +60,7 @@ import {
   uses,
   withKey,
   written,
+  menuButton,
 } from './draw.js';
 import { SHOT } from './art.js';
 import { MISS, SLIP, meant, whole, keep, inside, pinch, upon, follow } from './touch.js';
@@ -1186,6 +1187,9 @@ const game = {
       S.pos = walkPos();
       store();
     }
+    // F1 opens the menu over these pages too, and they must not hear the keys of the title.
+    journal.open = false;
+    sheet.id = null;
     title = true;
     making = false;
     SFX.tick();
@@ -2225,13 +2229,11 @@ function drawHud(ready, P) {
   const place = old ? Run.STOPS[Run.here(R).k].n : Saga.roomOf(S).name;
   text(8, 6, `Round ${s.round}`);
   text(8, 17, place, DIM);
-  if (near.k > 1) rect(2, 26, 76, 14, '#0d0a14', 0.8);
-  const m = inBox({ x: 4, y: 26, w: 40, h: 14 });
-  text(8, 29, 'Menu', m ? GOLD : '#b4a6ba');
-  button(4, 26, 40, 14, game.menu);
+  if (near.k > 1) rect(46, 26, 32, 14, '#0d0a14', 0.8);
+  menuButton(game.menu, 26);
   if (!opened) {
-    const b = { x: 46, y: 26, w: 30, h: 14 };
-    text(50, 29, 'Log', inBox(b) ? GOLD : '#b4a6ba');
+    const b = { x: 47, y: 26, w: 30, h: 14 };
+    text(51, 29, 'Log', inBox(b) ? GOLD : '#b4a6ba');
     button(b.x, b.y, b.w, b.h, () => pause('log'));
   }
   if (touch && !opened) {
@@ -3027,6 +3029,14 @@ addEventListener('keydown', raw => {
   if (HOLDS.includes(k) && !e.repeat) heldAt = clock;
   if (ringKey(e, k)) {
     e.preventDefault();
+    return;
+  }
+  // F1 opens the menu from every page of a game, also where Esc only goes one step back, and closes it again. The browser's own help stays shut.
+  if (k === 'f1') {
+    e.preventDefault();
+    if (e.repeat || title) return;
+    if (paused()) unpause();
+    else game.menu();
     return;
   }
   if (paused() && k !== 'm') {

@@ -25,6 +25,7 @@ import {
   big,
   wash,
   touch,
+  menuButton,
 } from './draw.js';
 import { ABIL, KIT, nameOf, about as words } from './rules.js';
 import { PAIRS, isPair, partsOf } from './classes.js';
@@ -812,8 +813,7 @@ export function drawCreate(G) {
     return;
   }
   wash();
-  text(8, 6, 'Menu', inBox({ x: 4, y: 2, w: 40, h: 16 }) ? GOLD : '#b4a6ba');
-  button(4, 2, 40, 16, G.menu);
+  menuButton(G.menu);
   mid(105, 6, 'A new character', GOLD);
   let x = X0;
   STEPS.forEach((s, i) => {

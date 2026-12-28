@@ -206,6 +206,7 @@ const KEYS = [
   ['Space', 'End turn, hold: faster'],
   ['V', 'Attack side'],
   ['L', 'What has happened'],
+  ['F1', 'Menu'],
 ];
 export function drawHowTo(G, close) {
   wash();

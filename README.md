@@ -107,6 +107,7 @@ New to games like this? The **[Getting Started guide](docs/getting-started.md)**
 | `Space` | Jump | `G` | Defend |
 | `Tab` | Map | `Space` | End the turn |
 | `J` | Journal | `Esc` | Go back |
+| `F1` | Menu | `F1` | Menu |
 
 Every key is listed in the [User Manual](docs/user-manual.md#keys-and-controls).
 

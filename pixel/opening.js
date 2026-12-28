@@ -21,6 +21,7 @@ import {
   wideButton,
   uses,
   keyed,
+  menuButton,
 } from './draw.js';
 import { SFX } from './sound.js';
 import { drawFar } from './town.js';
@@ -103,8 +104,7 @@ export function drawOpening(G) {
     text(418, 250, 'Skip', h ? CR : DIM);
     button(400, 244, 60, 18, finish);
   }
-  text(20, 250, 'Menu', inBox({ x: 10, y: 244, w: 50, h: 18 }) ? GOLD : DIM);
-  button(10, 244, 50, 18, G.menu);
+  menuButton(G.menu, 246, 14);
 }
 /** Keys while the story is told. Escape is left to the menu. */
 export function openingKey(e) {

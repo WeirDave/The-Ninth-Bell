@@ -35,6 +35,7 @@ import {
   short,
   uses,
   keyed,
+  menuButton,
 } from './draw.js';
 import { figure, stand, wasHeard } from './talk.js';
 import { drawDie, SOLIDS } from './die.js';
@@ -429,8 +430,7 @@ export function drawGrowth(G) {
     m = person(S),
     k = meant(m);
   wash();
-  text(8, 5, 'Menu', inBox({ x: 4, y: 1, w: 40, h: 14 }) ? GOLD : '#b4a6ba');
-  button(4, 1, 40, 14, () => G.menu());
+  menuButton(() => G.menu());
   const p = busy(m) ? m.points : 0,
     r = Saga.canRaise(m) ? m.raise : 0,
     L = [p && plural(p, 'talent point'), r && plural(r, 'ability point')].filter(Boolean);

@@ -324,6 +324,14 @@ export const written = e => {
 };
 /** The words on a button with the key for it in front, given as the letter that the game knows it by. */
 export const withKey = (k, s) => (touch ? s : `${cap(k)}   ${s}`);
+/** The way to the menu, at the upper left of every page of a game. It names its key, because Esc often only goes one step back. */
+export function menuButton(fn, y = 3, x = 2) {
+  const b = { x, y, w: 44, h: 14 },
+    on = inBox(b);
+  panel(b.x, b.y, b.w, b.h, on ? GOLD : '#a88654', on ? '#7a3040' : '#2a1e30');
+  mid(b.x + b.w / 2, b.y + 4, touch ? 'Menu' : 'F1 Menu', on ? GOLD : CR);
+  button(b.x, b.y, b.w, b.h, fn);
+}
 /** The words on a button that F presses. */
 export const keyed = s => withKey('F', s);
 /** A key with a long name is left out where it has no room. */

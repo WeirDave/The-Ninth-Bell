@@ -53,6 +53,7 @@ import {
   short,
   uses,
   keyed,
+  menuButton,
 } from './draw.js';
 import { wish } from './tales.js';
 import { SFX } from './sound.js';
@@ -1871,8 +1872,7 @@ function header(G, title, line) {
   rect(0, 28, W, 1, '#0a080e', 0.4);
   mid(W / 2, 4, title, GOLD);
   mid(W / 2, 16, line, CR);
-  text(8, 5, 'Menu', inBox({ x: 4, y: 2, w: 40, h: 14 }) ? GOLD : '#b4a6ba');
-  button(4, 2, 40, 14, G.menu);
+  menuButton(G.menu);
 }
 const footer = (s, c = CR) => {
   if (!s) return;

@@ -74,7 +74,7 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 
 The speaker in the upper right corner of every screen turns the sound off and on.
 
-"Menu" at the upper left, or `Esc`, stops the game and opens the menu:
+"Menu" at the upper left, or `F1`, stops the game and opens the menu. `F1` does so everywhere in a game, also in a conversation, in the journal and on the page about a person, and closes the menu again. `Esc` opens it where there is nothing to close or to go back from.
 
 | Button | What it does |
 |---|---|
@@ -139,6 +139,7 @@ Everything can be done with the mouse alone, and everything can be done with the
 | `Tab`, `Shift`+`Tab` | Choose somebody else |
 | `L` | What has happened in this fight |
 | `Esc` | Put the choice away, or open the menu |
+| `F1` | Open or close the menu |
 
 ### Anywhere
 
@@ -149,6 +150,7 @@ Everything can be done with the mouse alone, and everything can be done with the
 | `C` | The page about a person |
 | `T` | Talents. While a companion is waiting to talk, it opens that conversation instead. |
 | `M` | Sound on or off, like the speaker at the upper right |
+| `F1` | Open or close the menu |
 | `Esc` | Close, go back, or open the menu |
 
 ### Every button by key
@@ -165,7 +167,7 @@ What the ring is on is described as if the mouse pointed at it. Moving the mouse
 
 ### Changing the keys
 
-"Keys", at the bottom of the [settings](#settings), lists what the keys do. Click a row, and press the new key for it. If that key already had a use, the two change places, so nothing is ever without a key. Letters, signs, `Space`, `Tab` and `Shift` can be used. The numbers, the arrows, `Enter` and `Esc` stay as they are.
+"Keys", at the bottom of the [settings](#settings), lists what the keys do. Click a row, and press the new key for it. If that key already had a use, the two change places, so nothing is ever without a key. Letters, signs, `Space`, `Tab` and `Shift` can be used. The numbers, the arrows, `Enter`, `Esc` and `F1` stay as they are.
 
 The game then names the new keys on its buttons and in its help. They are kept in this browser. "The usual keys" on the same page brings back the ones in the tables above. Screens that are touched do not have this page.
 

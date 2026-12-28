@@ -182,3 +182,42 @@ test('a copy in any other place has no such row, because nothing is known about 
     '"Quit" in the menu leads to the title',
   );
 });
+
+test('F1 opens and closes the menu over every page, and "Quit" closes the page under it', async () => {
+  const { journal } = await import('../pixel/journal.js'),
+    { sheet: person } = await import('../pixel/character.js'),
+    { game } = globalThis.bell;
+  press('F1');
+  assert.equal(paused(), '', 'not on the title');
+  goOn();
+  for (const [open, shown] of [
+    [() => {}, () => true],
+    [() => game.journal(), () => journal.open],
+    [() => game.character('m1'), () => !!person.id],
+    [() => game.talk('odile'), () => globalThis.bell.S.stage === 'talk'],
+  ]) {
+    open();
+    frame();
+    assert.ok(shown());
+    press('F1');
+    assert.equal(paused(), 'menu');
+    press('F1');
+    assert.equal(paused(), '');
+    assert.ok(shown(), 'the page is still there');
+    if (journal.open || person.id) press('Escape');
+  }
+  globalThis.bell.S.stage = 'town';
+  globalThis.bell.S.talk = null;
+  for (const open of [() => game.journal(), () => game.character('m1')]) {
+    open();
+    press('F1');
+    press('ArrowUp');
+    press('Enter');
+    assert.ok(
+      ui.hot.some(b => b.s === 'Continue'),
+      'the title',
+    );
+    assert.ok(!journal.open && !person.id);
+    goOn();
+  }
+});
