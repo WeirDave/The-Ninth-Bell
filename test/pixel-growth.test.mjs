@@ -430,7 +430,7 @@ test('opposite faces of every die add up to one more than its sides', () => {
 
 test('a die at rest shows the rolled number most clearly, and other sides with it', async () => {
   const { lying } = await import('../pixel/solids.js');
-  for (const sides of [4, 6, 8, 10, 20])
+  for (const sides of [4, 6, 8, 10, 12, 20])
     for (let n = 1; n <= sides; n++) {
       const { faces } = lying(n, sides),
         [first, second] = faces.toSorted((a, b) => b.look[2] - a.look[2]);

@@ -8,7 +8,7 @@ import { ABILITY_NAME } from './party.js';
 
 /** What is painted on: the screen, or a picture of a die that is kept. */
 let g = screen;
-const { abs, min, max, floor, round, sin, cos, PI } = Math;
+const { abs, min, max, floor, round, hypot, sin, cos, PI } = Math;
 /** How long it tumbles, and when it strikes the table, in milliseconds. After that it lies there until somebody goes on. */
 export const TUMBLE = 1100,
   KNOCKS = [260, 560, 800, 960];
@@ -96,50 +96,162 @@ function drawCube(x, y, r, n, left, c, ink) {
     }
   }
 }
+/** The rim of a glass die that has nothing to tell yet, and those for a roll that was enough, one that was not, and the two that count as more. */
+const CLEAR = '#2c7a60',
+  ENOUGH = '#8af08a',
+  FAILED = '#ff5a4a',
+  BEST = '#ffd040',
+  WORST = '#d01830';
 /** How large the number of each die is, for one with a radius of 1: a face of a die with few sides has more room. */
-const LETTER = { 4: 0.085, 8: 0.085, 10: 0.07, 20: 0.052 };
+const LETTER = { 4: 0.085, 8: 0.085, 10: 0.07, 12: 0.075, 20: 0.052 };
+/** Cuts the number of a face into it. `tone` is the colour of the face, and `front` is the one that counts. */
+function number(f, sides, r, [mx, my], front, tone) {
+  // A number that is only a few dots high cannot be read, so the sides of a small die stay bare.
+  const size = LETTER[sides] * r * (front ? 1 : 0.72);
+  if (!front && (size < 0.72 || f.look[2] < 0.35)) return;
+  const k = front ? max(1, size) : size,
+    u = [f.u[0] * k, -f.u[1] * k],
+    v = [-f.v[0] * k, f.v[1] * k];
+  // On a small die the number stands upright, because slanted letters of this size are crooked.
+  const flat = front && k < 1.3,
+    U = flat ? [1, 0] : u,
+    V = flat ? [0, 1] : v,
+    O = flat ? [round(mx * FINE) / FINE, round(my * FINE) / FINE] : [mx, my],
+    bright = front ? '#fffaf0' : blend(tone, '#fff4d8', 0.55);
+  engrave(f.n, [O[0] + 0.5, O[1] + 0.5], U, V, blend(tone, '#0c0912', 0.7));
+  engrave(f.n, O, U, V, bright);
+  if (!front && lined(f.n, sides))
+    fill(
+      [
+        [-2, 4.3],
+        [2, 4.3],
+        [2, 5.3],
+        [-2, 5.3],
+      ].map(([a, b]) => [O[0] + U[0] * a + V[0] * b, O[1] + U[1] * a + V[1] * b]),
+      bright,
+      FINE,
+    );
+}
+/** The green of old bottles: where the glass is thin, where it is thick, and where light comes through it. */
+const THIN = '#72c09e',
+  THICK = '#0d3a2d',
+  SHINE = '#dcfff0';
+const SPOTLIGHT = Array.from({ length: 24 }, (_, i) => [cos((i * PI) / 12), sin((i * PI) / 12)]);
+/** A straight line of `w` dots. */
+function line([x0, y0], [x1, y1], w, c) {
+  const d = hypot(x1 - x0, y1 - y0) || 1,
+    a = ((y1 - y0) / d) * (w / 2),
+    b = ((x1 - x0) / d) * (w / 2);
+  fill(
+    [
+      [x0 + a, y0 - b],
+      [x1 + a, y1 - b],
+      [x1 - a, y1 + b],
+      [x0 - a, y0 + b],
+    ],
+    c,
+    FINE,
+  );
+}
+/**
+ * The die with twenty sides, of thick bottle glass. The edges of its far side can be seen through it. The glass is always green, so `sign`, the
+ * colour of a thin rim, tells how the roll went.
+ */
+function drawGlass(x, y, r, n, left, sign) {
+  const put = p => [x + p[0] * r, y - p[1] * r],
+    { faces, back, body } = lying(n, 20, left),
+    B = body.map(put),
+    large = r >= 24,
+    thin = large ? 0.75 : 0.5,
+    edges = (L, w, c) => {
+      for (const f of L) {
+        const P = f.P.map(put);
+        P.forEach((q, i) => line(q, P[(i + 1) % 3], w, c));
+      }
+    };
+  for (const [d, c] of [
+    [2, '#06120e'],
+    [1, sign],
+  ])
+    for (const [i, j] of [
+      [-d, 0],
+      [d, 0],
+      [0, -d],
+      [0, d],
+    ])
+      fill(
+        B.map(p => [p[0] + i, p[1] + j]),
+        c,
+        FINE,
+      );
+  // Glass is darkest at its rim, where one looks through most of it.
+  fill(B, THICK, FINE);
+  g.globalAlpha = 0.55;
+  for (const f of back)
+    fill(
+      f.P.map(p => put(p.map(v => v * 0.93))),
+      blend(THICK, THIN, max(0.15, 0.5 - f.lit * 0.5)),
+      FINE,
+    );
+  // The light that went in above gathers near the bottom.
+  g.globalAlpha = 0.13;
+  for (const k of [0.48, 0.4, 0.32, 0.24, 0.16])
+    fill(
+      SPOTLIGHT.map(([a, b]) => [x + (0.1 + a * k) * r, y + (0.36 + b * k * 0.8) * r]),
+      SHINE,
+      FINE,
+    );
+  if (large) {
+    g.globalAlpha = 0.5;
+    edges(back, 0.5, SHINE);
+  }
+  for (const f of faces) {
+    const front = !left && f.n === n,
+      // Light is thrown back where it falls, and comes out again on the side away from it.
+      through = max(0, -f.look[1] * 0.7 + f.look[0] * 0.35),
+      tone = blend(blend(THICK, THIN, f.look[2] ** 2), SHINE, max(0, f.lit - 0.6) * 0.8 + through * 0.45);
+    g.globalAlpha = front ? 0.6 : 0.55;
+    fill(f.P.map(put), front ? blend(THIN, THICK, 0.5) : tone, FINE);
+  }
+  g.globalAlpha = large ? 0.75 : 0.4;
+  edges(faces, thin, '#b9ecd4');
+  // The lamp is mirrored in the face that is turned to it most, away from the number.
+  const lit = faces.filter(f => left || f.n !== n).sort((a, b) => b.lit - a.lit)[0],
+    on = (f, a, b, c) => put([0, 1].map(i => f.P[0][i] * a + f.P[1][i] * b + f.P[2][i] * c)),
+    high = [0, 1, 2].sort((a, b) => toLamp(lit.P[b]) - toLamp(lit.P[a])),
+    at = (a, b, c) => {
+      const q = [];
+      [a, b, c].forEach((v, i) => (q[high[i]] = v));
+      return on(lit, ...q);
+    };
+  g.globalAlpha = 0.85;
+  fill([at(0.88, 0.06, 0.06), at(0.4, 0.54, 0.06), at(0.42, 0.45, 0.13), at(0.8, 0.07, 0.13)], '#ffffff', FINE);
+  g.globalAlpha = 1;
+  for (const f of faces) {
+    const front = !left && f.n === n;
+    number(f, 20, r, put(f.m), front, front ? '#2f7059' : '#4f9478');
+  }
+}
+/** How far up and to the left a corner lies, where the light comes from. */
+const toLamp = p => p[1] - p[0] * 0.6;
 /**
  * The die with its middle on (x, y) and `n` coming to the front, or to the top of one with six sides. `left` is how much of the tumbling is still to come, from 1 to 0.
- * `ink` is the colour of the spots, for a six-sided die that is too pale for bright ones. Its 6 is red.
+ * `ink` is the colour of the spots, for a six-sided die that is too pale for bright ones. Its 6 is red. One with twenty sides is of glass, and `c` is only its rim.
  */
-export function drawDie(x, y, r, n, left = 0, c = '#5c4aa4', sides = 20, ink = null) {
+export function drawDie(x, y, r, n, left = 0, c = CLEAR, sides = 20, ink = null) {
   if (sides === 6) return drawCube(x, y, r, n, left, c, ink);
+  if (sides === 20) return drawGlass(x, y, r, n, left, c);
   const put = p => [x + p[0] * r, y - p[1] * r],
     { faces, body } = lying(n, sides, left);
   shell(body.map(put), blend(c, '#fff0c8', 0.42));
   for (const f of faces) {
     const l = f.lit,
       front = !left && f.n === n,
-      [mx, my] = put(f.m),
       P = inset(f.P.map(put), min(0.5, r / 40)),
       base = l > 0.55 ? blend(c, '#fff0c8', (l - 0.55) * 0.5) : blend(c, '#1c1034', (0.55 - l) * 0.8),
       tone = front ? blend(c, '#fff0c8', 0.16) : left ? base : blend(base, '#1c1034', 0.22);
     fill(P, tone, FINE);
-    // A number that is only a few dots high cannot be read, so the sides of a small die stay bare.
-    const size = LETTER[sides] * r * (front ? 1 : 0.72);
-    if (!front && (size < 0.72 || f.look[2] < 0.35)) continue;
-    const k = front ? max(1, size) : size,
-      u = [f.u[0] * k, -f.u[1] * k],
-      v = [-f.v[0] * k, f.v[1] * k];
-    // On a small die the number stands upright, because slanted letters of this size are crooked.
-    const flat = front && k < 1.3,
-      U = flat ? [1, 0] : u,
-      V = flat ? [0, 1] : v,
-      O = flat ? [round(mx * FINE) / FINE, round(my * FINE) / FINE] : [mx, my];
-    engrave(f.n, [O[0] + 0.5, O[1] + 0.5], U, V, blend(tone, '#0c0912', 0.7));
-    const bright = front ? '#fffaf0' : blend(tone, '#fff4d8', 0.55);
-    engrave(f.n, O, U, V, bright);
-    if (!front && lined(f.n, sides))
-      fill(
-        [
-          [-2, 4.3],
-          [2, 4.3],
-          [2, 5.3],
-          [-2, 5.3],
-        ].map(([a, b]) => [O[0] + U[0] * a + V[0] * b, O[1] + U[1] * a + V[1] * b]),
-        bright,
-        FINE,
-      );
+    number(f, sides, r, put(f.m), front, tone);
   }
 }
 const kept = new Map();
@@ -184,6 +296,11 @@ export function drawRoll(R, name, t, who, go) {
     const w = round(r * (0.95 - h / 200) * (1 - (j / 5) ** 2) ** 0.5);
     rect(x - w, Y + r + 2 + j, w * 2, 1, '#000000', 0.5 - h / 200);
   }
+  // Glass lets some light through onto the table.
+  for (let j = -2; j <= 2; j++) {
+    const w = round(r * 0.5 * (1 - (j / 3) ** 2) ** 0.5);
+    rect(x - w + 6, Y + r + 3 + j, w * 2, 1, '#6fd8a8', max(0, 0.3 - h / 200));
+  }
   const since = t - TUMBLE,
     best = R.n === 20,
     worst = R.n === 1;
@@ -201,7 +318,7 @@ export function drawRoll(R, name, t, who, go) {
         rect(X - w, Y + y, w * 2, 1, c, 0.06);
       }
   }
-  drawDie(x, Y - h, r, R.n, down ? 0 : left, down ? (best ? '#b07c1c' : worst ? '#5c0c1c' : ok ? '#2c7048' : '#a83244') : '#5c4aa4');
+  drawDie(x, Y - h, r, R.n, down ? 0 : left, down ? (best ? BEST : worst ? WORST : ok ? ENOUGH : FAILED) : CLEAR);
   if (!down) return;
   if (best || worst) big(X, 156, best ? 'Natural 20!' : 'Natural 1', best ? GOLD : '#ff7a6a', 2);
   else mid(X, 160, ok ? 'It is enough' : 'It is not enough', ok ? '#8af08a' : '#ff9a7a');
@@ -254,8 +371,8 @@ export function drawThrow(R, x, y, left, age, foe) {
         d = r + 3 + age / 40;
       rect(X + cos(a) * d, Y + sin(a) * d, 2, 2, '#ffd860', 1 - age / 400);
     }
-  drawDie(X, Y, r, R.n, left, left ? (foe ? THEIRS : OURS) : best ? '#b07c1c' : worst ? '#5c0c1c' : ok ? '#2c7048' : '#5c5468');
-  // In a crowd the colour of the die has to be enough, or the words would cover the next one.
+  drawDie(X, Y, r, R.n, left, left ? (foe ? THEIRS : OURS) : best ? BEST : worst ? WORST : ok ? ENOUGH : '#a89cac');
+  // In a crowd the rim of the die has to be enough, or the words would cover the next one.
   if (!left && !R.many)
     text(
       X + r + 2,

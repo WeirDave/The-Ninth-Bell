@@ -74,6 +74,20 @@ export const SOLIDS = (() => {
   const z = (1 - cos(PI / 5)) / (1 + cos(PI / 5)),
     R = i => [cos((i * PI) / 5) * 0.95, sin((i * PI) / 5) * 0.95, i % 2 ? z : -z],
     ten = [0, 1, 2, 3, 4];
+  // The twelve-sided die has a face where the one with twenty has a corner, and a corner where that one has a face.
+  const twelve = CORNERS.map(c => {
+    const near = FACES.filter(f => f.at.includes(c)).map(f => f.look),
+      u = unit(minus(near[0], scale(c, dot(near[0], c)))),
+      v = cross(c, u),
+      turn = p => Math.atan2(dot(p, v), dot(p, u));
+    return { at: near.sort((a, b) => turn(a) - turn(b)), look: c, n: 0 };
+  });
+  let k = 0;
+  for (const f of twelve)
+    if (!f.n) {
+      f.n = [5, 10, 9, 11, 7, 12][k++];
+      twelve.find(q => dot(q.look, f.look) < -0.99).n = 13 - f.n;
+    }
   return {
     4: solid(
       [
@@ -107,6 +121,7 @@ export const SOLIDS = (() => {
       ],
       [10, 7, 2, 5, 8, 6, 3, 1, 4, 9],
     ),
+    12: twelve,
     20: FACES,
   };
 })();
@@ -164,7 +179,7 @@ export const SPOTS = {
 const STEEP = 0.88,
   ASKEW = 0.5;
 /** How a die lies at rest, by its sides: how far its front leans back, how far it is turned away, and how far it is rolled over, in radians. The front stays the face that looks most at whoever reads it. */
-const LIES = { 4: [0.2, 0.88, 0.07], 8: [0.3, 0.26, 0.12], 10: [0.26, 0.24, 0.12], 20: [0.14, 0.13, 0.12] };
+const LIES = { 4: [0.2, 0.88, 0.07], 8: [0.3, 0.26, 0.12], 10: [0.26, 0.24, 0.12], 12: [0.2, 0.22, 0.12], 20: [0.14, 0.13, 0.12] };
 /** A square with round corners, in halves of its edge from the middle: `k` is its size, and `q` how round it is. */
 const rounded = (k, q) =>
   [0, 1, 2, 3].flatMap(i =>
@@ -211,7 +226,7 @@ export const lined = (n, sides) => sides > 8 && (n === 6 || n === 9);
 /**
  * What is seen of a die with `n` in front, or on top of one with six sides, for a radius of 1 and with y going up. `left` is how much of its tumbling is still to come, from
  * 1 to 0. `body` is its outline. Every face has its number `n`, the direction it looks in, its corners `P`, its middle `m`, the directions `u` and `v` that are right and up
- * for whoever reads its number, and how much light falls on it. A face of a six-sided die has its round `plate` and its `spots` instead, which are asked for by their size.
+ * for whoever reads its number, and how much light falls on it. `back` are the faces on the far side, for a die that can be seen through. A face of a six-sided die has its round `plate` and its `spots` instead, which are asked for by their size.
  */
 export function lying(n, sides, left = 0) {
   const M = resting(n, sides),
@@ -260,14 +275,13 @@ export function lying(n, sides, left = 0) {
   }
   const [lean, turn, tip] = LIES[sides],
     at = p => tumble(turned(turned(turned(basis(p), [0, 1, 0], turn), [1, 0, 0], -lean), [0, 0, 1], tip));
-  const faces = SOLIDS[sides]
-    .map(f => {
+  const all = SOLIDS[sides].map(f => {
       const mean = f.at.reduce((s, p) => s.map((v, i) => v + p[i] / f.at.length), [0, 0, 0]),
         up = f.top || minus(f.at[0], mean),
         v = unit(minus(up, scale(f.look, dot(up, f.look)))),
         look = at(f.look);
       return { n: f.n, look, lit: dot(look, LIGHT), P: f.at.map(at), m: at(mean), u: at(cross(v, f.look)), v: at(v) };
-    })
-    .filter(f => f.look[2] > 0.02);
-  return { faces, body: hull(faces.flatMap(f => f.P)) };
+    }),
+    faces = all.filter(f => f.look[2] > 0.02);
+  return { faces, back: all.filter(f => f.look[2] <= 0.02), body: hull(faces.flatMap(f => f.P)) };
 }
