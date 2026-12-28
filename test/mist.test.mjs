@@ -137,3 +137,22 @@ test('the Foundry has steam', () => {
   g.enter('l5');
   assert.ok(g.mist.vents.length > 3);
 });
+test('the air above a fire does not waver with "Motion" reduced', () => {
+  const g = start();
+  g.enter('l5');
+  g.vista = 0;
+  const o = g.world.flames.find(o => o.s >= 1);
+  assert.ok(o);
+  g.world.sees = () => true;
+  Object.assign(g.focus, { x: o.x, z: o.z });
+  const bent = () => {
+    g.mist.update(0.05, g, 0.05);
+    return g.mist.heat.some(h => h.w > 0);
+  };
+  g.opt.motion = 1;
+  assert.ok(bent());
+  g.opt.motion = 0;
+  assert.ok(!bent());
+  g.opt.motion = 1;
+  assert.ok(bent());
+});

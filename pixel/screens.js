@@ -257,7 +257,7 @@ export function drawTitle(G) {
       5,
       22,
       88,
-      `Saved games: ${G.slot}`,
+      'Saved games',
       () => {
         sure = 0;
         slots(true, G.slots);

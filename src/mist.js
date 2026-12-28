@@ -367,7 +367,7 @@ export class Mist {
         .filter(o => o.d < 13)
         .sort((a, b) => a.d - b.d);
     this.heat.forEach((h, i) => {
-      const s = F[i];
+      const s = !g.still && F[i];
       if (!s) {
         h.w = 0;
         return;

@@ -21,7 +21,7 @@ const to = async n => {
     B.game.toTitle();
     await frame(2);
   }
-  await push('Saved games: ');
+  await push('Saved games');
   await push(`Game ${n}`);
   await frame(2);
 };
@@ -41,7 +41,7 @@ test('an older game is the first of the three, with the one that was set aside',
   assert.equal(B.game.slot, 1);
   assert.ok(button('Continue'));
   assert.ok(B.game.before);
-  assert.ok(button('Saved games: 1'));
+  assert.ok(button('Saved games'));
 });
 test('three games lie side by side', async () => {
   await to(2);
@@ -81,7 +81,7 @@ test('the screen tells what is in each, and works with the keys', async () => {
   whole('the keys');
   await key('Escape');
   await key('Escape');
-  await push('Saved games: 2');
+  await push('Saved games');
   whole('the saved games');
   assert.ok(see('Chosen now'));
   for (const m of old.party) assert.ok(see(m.name), words().join(' | '));
@@ -89,7 +89,7 @@ test('the screen tells what is in each, and works with the keys', async () => {
   await key('Enter');
   assert.ok(!slots());
   assert.equal(B.game.slot, 3);
-  await push('Saved games: 3');
+  await push('Saved games');
   await key('Escape');
   assert.ok(!slots() && B.game.title);
 });
@@ -99,7 +99,7 @@ test('the choice is kept, a game that is deleted takes no other with it, and one
   assert.ok(!(KEY + '.3' in saved) && saved[KEY] && saved[KEY + '.2']);
   saved[KEY + '.3'] = '{"broken';
   await to(1);
-  await push('Saved games: 1');
+  await push('Saved games');
   assert.ok(see('cannot be read'));
   await push('Game 3');
   assert.equal(B.S, null);
@@ -112,7 +112,7 @@ test('a game that cannot be saved is not left', async () => {
   localStorage.setItem = () => {
     throw new Error('full');
   };
-  await push('Saved games: 1');
+  await push('Saved games');
   await push('Game 2');
   assert.equal(B.game.slot, 1);
   assert.ok(see('could not be saved'));
