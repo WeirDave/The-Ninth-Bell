@@ -9,5 +9,6 @@ export { Builder, mat } from '../../src/models.js'; export { hypot2, hypot3 } fr
 export * as CH from '../../src/champions.js'; export { generate, bfs } from '../../src/dungeon.js';
 export * as RN from '../../src/renown.js'; export * as LN from '../../src/learned.js';
 import { Combat } from '../../src/combat.js'; import { Casting } from '../../src/casting.js'; import { Goods } from '../../src/goods.js'; import { Turns } from '../../src/turns.js'; import { Orders } from '../../src/orders.js'; import { Scenes } from '../../src/scenes.js'; import { Battle } from '../../src/battle.js'; import { Bells } from '../../src/bells.js'; import { Tactics } from '../../src/tactics.js'; import { Camp } from '../../src/camp.js'; import { Champions } from '../../src/champions.js'; import { Renown } from '../../src/renown.js'; import { Learned } from '../../src/learned.js'; import { Speech } from '../../src/speech.js';
+import { ByKey } from '../../src/bykey.js';
 import { Measure } from '../../src/measure.js'; import { Saga } from '../../src/saga.js'; import { Inn } from '../../src/inn.js'; export * as SG from '../../src/saga.js'; export { FINDS } from '../../src/finds.js';
-export const MIXINS = { Combat, Casting, Goods, Turns, Orders, Scenes, Battle, Bells, Tactics, Camp, Champions, Renown, Learned, Speech, Saga, Inn, Measure };
+export const MIXINS = { Combat, Casting, Goods, Turns, Orders, Scenes, Battle, Bells, Tactics, Camp, Champions, Renown, Learned, Speech, Saga, Inn, Measure, ByKey };
