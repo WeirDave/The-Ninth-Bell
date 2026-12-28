@@ -1,17 +1,19 @@
 // Everything drawn in HTML: HUD, panels, dialogue, shops, title and character creation.
+import { LIMITS, QUALITY } from './graphics.js';
 import { itemIcon, portrait } from './icons.js';
 import { RACES, CLASSES, ALIGN, SPECS, ABIL, ABIL_NAME, SAVE_NAME, rollFor, qualifies, makeCharacter, putOn, derive, xpNext, canUse, canLevel, spellChoices, nextSpells } from './rules.js';
 import { mk, BASES, displayName, isMagic, VENDORS, buyerOf, gemText } from './items.js';
 import { SPELLS, CANTRIPS, CANTS, START_SPELLS, DIFF, LEVELS, ORDER } from './data.js';
 import { NPCS, QUESTS } from './story.js';
-import { INTRO, goalOf } from './saga.js';
+import { OPENING, ARRIVAL, goalOf } from './saga.js';
 import { FINDS } from './finds.js';
-import { MOST, trade } from './inn.js';
+import { MOST, nameFor, trade } from './inn.js';
 import { ROUND, SKILLS, skillsOf } from './combat.js';
 import { SCENES } from './scenes.js';
 import { STYLES, SWORN, THIEVING, POINTS, LEVEL_POINTS, WEAPON, mains, alts, stylesFor, suggest, outfit, addPoints, pointsAt } from './classes.js';
 import { SPELL, SKILL, EFFECT, STAT, SPEC, dice, feet, now, how, words, inRounds } from './tips.js';
 import { Game, SLOTS } from './game.js';
+import { losses } from './losses.js';
 import { VERSION_NOW } from '../pixel/versions.js';
 import { drawAbout } from './about.js';
 import { AUTO } from './orders.js';
@@ -20,15 +22,18 @@ import { lookOf } from './looks.js';
 import { MODES } from './turns.js';
 import { Panels, TG } from './panels.js';
 import { News } from './news.js';
+import { Access, press } from './access.js';
+import { HELP } from './help.js';
+import { ACTIONS, GROUPS, keyName, keysOf, mayUse, setKey } from './keys.js';
 import { owed } from './talents.js';
 import { hunted } from './champions.js';
 import { bountyNote } from './renown.js';
 import { loreOf } from './learned.js';
 import { BattleUI, cond } from './battleui.js';
-import { Small, sheet, sign, SIGNS, PLACES, board, waymarks } from './map.js';
+import { Small, sheet, sign, SIGNS, PLACES, board, apart, waymarks } from './map.js';
 import { S, setVol, getVol, mute } from './audio.js';
 import { canFill, fill, filled, filledAlready } from '../pixel/window.js';
-import { clamp, dist, d } from './util.js';
+import { clamp, dist, d, rnd } from './util.js';
 import { openOther, otherAt } from '../pixel/other.js';
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const stop = s => /[\w%)]$/.test(s) ? s + '.' : s;
@@ -91,6 +96,10 @@ const glyph = (k, c) => `<svg class="gly" style="color:${c}" viewBox="0 0 24 24"
 const BUFF = Object.fromEntries(Object.entries(EFFECT).map(([k, v]) => [k, v[0]]));
 
 export const NONE = {};
+/** The mark on a choice that suits somebody who plays for the first time. */
+const REC = '<i class="rec">Recommended</i>';
+const HAIR = [['#17120f', 'black'], ['#3a2618', 'dark brown'], ['#7a4a22', 'brown'], ['#b8863a', 'fair'], ['#a5a09a', 'grey'], ['#7a3a1c', 'red']],
+    CLOTH = [['#3e4a3a', 'green'], ['#24375f', 'blue'], ['#5a2a24', 'red'], ['#4a4238', 'brown'], ['#3a2f52', 'purple'], ['#26262a', 'black'], ['#b3aa98', 'pale']];
 /** The average damage of one hit. */
 const avg = s => { const m = /(\d+)d(\d+)([+-]\d+)?/.exec(s.w.d) || [0, 0, 0, 0]; return m[1] * (+m[2] + 1) / 2 + +(m[3] || 0) + s.dmg; };
 /** Attacks a round the way the rules write them, as 3/2 and not 1.5. */
@@ -100,17 +109,18 @@ export class UI {
     this.root = $('#ui'); this.panel = null; this.dirty = true; this.mapDirty = true; this.who = 0; this.lab = []; this.logs = []; this.k = 0; this.small = new Small();
     this.build(); this.buildBattle(); new ResizeObserver(() => this.layout()).observe($('#bottom')); addEventListener('resize', () => this.layout());
     document.addEventListener('mousemove', e => this.tipMove(e));
-    document.addEventListener('keydown', e => { if (this.dlg && /^[1-9]$/.test(e.key)) $('#dialog .opts')?.children[+e.key - 1]?.click(); });
+    document.addEventListener('keydown', e => this.onKey(e)); document.addEventListener('focusin', e => this.onFocus(e));
+    document.addEventListener('mousedown', () => { this.aboard = false; });
   }
   build() {
-    this.root.innerHTML = `<canvas id="plan"></canvas><div id="labels"></div><div id="hud" hidden><div id="party"></div><div id="boss" hidden><b></b><i></i><div class="bar"><s></s></div><div class="tactic" hidden></div></div><div id="mini"><canvas width="420" height="420" role="button" aria-label="Open the map"></canvas><span></span></div><div id="log"></div>
-      <div id="order" hidden></div><div id="bottom"><button id="face"><img alt=""><b></b></button><div id="vital"><div class="whn"></div><div class="bar hp"><s></s><span class="hpn"></span></div><div id="xp"><s></s><span></span></div></div><div id="mid"><div id="cmd"></div><div id="bar"></div></div><nav id="nav"></nav></div><div id="hold" hidden></div><div id="enemies"><div id="foes" hidden></div><div id="lore" hidden></div></div><div id="after"></div></div><div id="cue" hidden></div><div id="banner"></div><div id="toast"></div><div id="notice" role="status" hidden></div><div id="warn"></div><div id="hint"></div><div id="modal"></div><div id="dialog" hidden></div><div id="intro"></div><div id="fade"></div><button id="speaker"></button><div id="tip" hidden></div>`; $('#speaker').onclick = () => { this.g.opt.mute = !this.g.opt.mute; this.speaker(); this.saveOpt(); S.click(); };
-    const mc = $('#mini canvas'); mc.onclick = () => { S.click(); this.toggle('map'); }; mc._tip = () => '<b>Map</b> <kbd>M</kbd><p>Click to open the large map.</p>';
-    const nav = [['bag', 'Inventory', 'I', 'inv'], ['book', 'Spells and skills', 'B', 'spells'], ['map', 'Map', 'M', 'map'],
-        ['quill', 'Journal', 'J', 'journal'], ['camp', 'Rest', 'R', 'rest'], ['gear', 'Menu', 'Esc', 'menu']];
+    this.root.innerHTML = `<canvas id="plan" aria-hidden="true"></canvas><div id="labels" aria-hidden="true"></div><div id="hud" hidden><div id="party" role="group" aria-label="The party"></div><div id="boss" hidden><b></b><i></i><div class="bar"><s></s></div><div class="tactic" hidden></div></div><div id="mini"><canvas width="420" height="420" role="button" tabindex="0" aria-label="Open the map"></canvas><span></span></div><div id="log" role="log" aria-label="Messages"></div>
+      <div id="order" role="group" aria-label="Order of turns" hidden></div><div id="bottom"><button id="face"><img alt=""><b></b></button><div id="vital"><div class="whn"></div><div class="bar hp"><s></s><span class="hpn"></span></div><div id="xp"><s></s><span></span></div></div><div id="mid"><div id="cmd"></div><div id="bar"></div></div><nav id="nav" aria-label="Panels"></nav></div><div id="hold" role="status" hidden></div><div id="enemies"><div id="foes" hidden></div><div id="lore" hidden></div></div><div id="after" role="status"></div></div><div id="cue" aria-hidden="true" hidden></div><div id="banner" role="status"></div><div id="toast" role="status"></div><div id="notice" role="status" hidden></div><div id="warn" role="alert"></div><div id="hint" role="status"></div><div id="say" role="status"></div><div id="modal"></div><div id="dialog" hidden></div><div id="intro" role="status"></div><div id="fade" role="status"></div><button id="speaker"></button><div id="tip" role="tooltip" hidden></div>`; $('#speaker').onclick = () => { this.g.opt.mute = !this.g.opt.mute; this.speaker(); this.saveOpt(); S.click(); };
+    const mc = $('#mini canvas'); mc.onclick = () => { S.click(); this.toggle('map'); }; mc._tip = () => `<b>Map</b> <kbd>${this.keyOf('map')}</kbd><p>Click to open the large map.</p>`;
+    const nav = [['bag', 'Inventory', 'inv', 'inv'], ['book', 'Spells and skills', 'spells', 'spells'], ['map', 'Map', 'map', 'map'],
+        ['quill', 'Journal', 'journal', 'journal'], ['camp', 'Rest', 'rest', 'rest'], ['gear', 'Menu', 'Esc', 'menu']];
     for (const [i, n, k, p] of nav) {
       const b = el('button', '', ico(i)); b.ariaLabel = n;
-      b._tip = () => `<b>${n}</b> <kbd>${k}</kbd>${p === 'rest' && this.g.unrested?.() ? `<p>Enemies are worth ${Math.round(this.g.unrested() * 100)}% more experience until the party rests.</p>` : ''}`;
+      b._tip = () => `<b>${n}</b> <kbd>${k === 'Esc' ? k : this.keyOf(k)}</kbd>${p === 'rest' && this.g.unrested?.() ? `<p>Enemies are worth ${Math.round(this.g.unrested() * 100)}% more experience until the party rests.</p>` : ''}`;
       b.onclick = () => { S.click(); p === 'rest' ? this.g.rest() : this.toggle(p); }; $('#nav').append(b);
     }
   }
@@ -127,33 +137,36 @@ export class UI {
   toggle(p) { if (this.panel === p) return this.closeAll(); if (['inv', 'spells'].includes(p)) this.who = Math.max(0, this.g.party.indexOf(this.g.lead)); this.open(p); }
   open(p, arg) {
     if (this.panel === 'elsewhere') return;
-    if (!['title', 'again', 'create', 'choose', 'intro', 'ending', 'help', 'settings', 'saves', 'about', 'update'].includes(p) && !this.g.world) return; S.page(); this.panel = p;
+    if (!['title', 'again', 'create', 'choose', 'intro', 'ending', 'help', 'settings', 'keys', 'saves', 'about', 'update'].includes(p) && !this.g.world) return; S.page(); this.panel = p;
     this.arg = arg; if (p === 'shop') { this.who = Math.max(0, this.g.party.indexOf(this.g.lead)); this.sh = {}; this.g.sold = []; }
-    this.sel = this.shown = this.sure = null; this.draw();
+    this.sel = this.shown = this.sure = this.hear = null; this.draw();
   }
   closeAll(force) {
-    if (this.panel === 'elsewhere') return; if (!force && ['death', 'ending', 'create', 'choose', 'title', 'intro'].includes(this.panel)) return;
+    if (this.panel === 'elsewhere') return; if (!force && this.panel === 'intro' && this.g.playing) return this.storyOn();
+    if (!force && ['death', 'ending', 'create', 'choose', 'title', 'intro'].includes(this.panel)) return;
     const back = !force && this.panel && (!this.g.world ? 'title' : this.g.over && this.panel === 'saves' ? 'death' : null); if (back) return this.open(back);
-    this.panel = null; this.idf = null; this.dlg = null; $('#dialog').hidden = true; $('#modal').innerHTML = ''; $('#modal').className = '';
-    $('#tip').hidden = true; this.dirty = true;
+    this.panel = null; this.idf = null; this.dlg = null; this.hear = null; $('#dialog').hidden = true; $('#modal').innerHTML = ''; $('#modal').className = '';
+    $('#tip').hidden = true; this.dirty = true; this.handBack();
   }
   draw() {
-    const m = $('#modal'), sc = '.panel,.grid,.create,.goods', keep = this.shown === this.panel ? [...m.querySelectorAll(sc)].map(e => e.scrollTop) : [];
+    const m = $('#modal'), was = this.leaving(m), sc = '.panel,.grid,.create,.goods', keep = this.shown === this.panel ? [...m.querySelectorAll(sc)].map(e => e.scrollTop) : [];
     this.shown = this.panel; m.className = 'on m-' + this.panel; m.innerHTML = ''; this['p_' + this.panel]?.(m); this.gloss(m);
-    m.querySelectorAll(sc).forEach((e, i) => { if (keep[i]) e.scrollTop = keep[i]; }); $('#tip').hidden = true;
+    m.querySelectorAll(sc).forEach((e, i) => { if (keep[i]) e.scrollTop = keep[i]; }); this.settle(m, was, this.panel === 'title'); $('#tip').hidden = true;
   }
   frameP(m, title, cls = '') {
     const p = el('section', 'panel ' + cls), h = el('header', '', `<h2>${title}</h2>`), x = el('button', 'x', '×'); x.ariaLabel = 'Close';
     x.onclick = () => this.closeAll(); h.append(x); p.append(h); m.append(p); return p;
   }
   btn(t, f, c = '') { const b = el('button', 'btn ' + c, t); b.onclick = () => { S.click(); f(); }; return b; }
-  tipMove(e) {
-    const T = $('#tip'); let n = e.target; while (n && n !== document && !n._tip) n = n.parentNode;
+  tipMove(e) { this.tipFor(e.target, e.clientX, e.clientY); }
+  /** Explains what is at `n`, beside the place (x, y) of the screen. */
+  tipFor(n, x, y) {
+    const T = $('#tip'); while (n && n !== document && !n._tip) n = n.parentNode;
     if (n && n._tip) {
       let h = n._tip(); if (h && this.g.mode === 'turns' && this.g.playing) h = inRounds(h); if (!h) { T.hidden = true; return; }
-      if (this.tipH !== h) { T.innerHTML = h; this.tipH = h; } T.hidden = false; const r = T.getBoundingClientRect();
-      T.style.left = clamp(n._left ? n.getBoundingClientRect().left - r.width - 10 : e.clientX + 18, 6, innerWidth - r.width - 8) + 'px';
-      T.style.top = clamp(e.clientY + 14, 6, innerHeight - r.height - 8) + 'px';
+      if (this.tipH !== h) { T.innerHTML = h; this.tipH = h; } T.hidden = false; const r = T.getBoundingClientRect(), z = this.g.opt?.text || 1;
+      T.style.left = clamp(n._left ? n.getBoundingClientRect().left - r.width - 10 : x + 18, 6, innerWidth - r.width - 8) / z + 'px';
+      T.style.top = clamp(y + 14, 6, innerHeight - r.height - 8) / z + 'px';
     } else T.hidden = true;
   }
   // ---- messages ----
@@ -254,11 +267,12 @@ export class UI {
     this.noteTick(dt); if ($('#log').classList.contains('open') && performance.now() - this.readT > 8000) this.foldLog(); this.labels(); this.plan();
     const h = g.hover, c = $('#view'); c.style.cursor = this.modal() ? 'default' : h?.foe ? 'crosshair' : h ? 'pointer' : 'default';
   }
-  bars() {
+  bars() { this.keeping($('#hud'), () => this.buildBars()); }
+  buildBars() {
     const g = this.g, P = $('#party'); this.cmd(); this.faceIt(); P.innerHTML = '';
     g.party.forEach((a, i) => {
       const b = el('div', 'pf' + (a.dead ? ' dead' : a.down ? ' down' : ''));
-      b.innerHTML = `<span class="pic"><img src="${portrait(a.ch)}" alt="">${g.party.length > 1 ? `<kbd>F${i + 1}</kbd>` : ''}</span><div><b>${esc(a.name)}</b><small>${CLASSES[a.ch.cls].name} ${a.ch.level}</small><div class="bar hp"><s style="width:${clamp(a.hp / a.maxhp, 0, 1) * 100}%"></s></div><i class="ord"></i><em></em></div>`;
+      b.innerHTML = `<span class="pic"><img src="${portrait(a.ch)}" alt="">${g.party.length > 1 ? `<kbd>${this.keyOf('hero' + (i + 1))}</kbd>` : ''}</span><div><b>${esc(a.name)}</b><small>${CLASSES[a.ch.cls].name} ${a.ch.level}</small><div class="bar hp"><s style="width:${clamp(a.hp / a.maxhp, 0, 1) * 100}%"></s></div><i class="ord"></i><em></em></div><button class="hit"></button>`;
       b.onclick = () => {
         const n = performance.now(), again = this.pfAt?.i === i && n - this.pfAt.n < 350; this.pfAt = { i, n };
         if (again) { this.who = i; return this.open('inv'); } S.click(); if (a.dead) return; g.select(a);
@@ -266,7 +280,7 @@ export class UI {
       b._tip = () => {
         const l = Object.keys(a.buffs).filter(k => BUFF[k]).map(k => `<b>${BUFF[k]}</b>${a.buffs[k].t < 900 ? ` <i>${g.turns ? `${Math.ceil(a.buffs[k].t / ROUND)} rounds` : `${Math.ceil(a.buffs[k].t)} s`}</i>` : ''}<br>${EFFECT[k][1]}`);
         if (a.ch.drained) l.push(`Drained ${a.ch.drained} level${a.ch.drained > 1 ? 's' : ''}`);
-        return `<b>${esc(a.name)}</b><p>${Math.max(a.hp, -9) | 0} of ${a.maxhp} hit points. Armour class ${a.st.ac}, THAC0 ${a.st.thac0 - a.st.hit}.</p>${l.map(q => `<p class="ef">${q}</p>`).join('')}${words('armour class THAC0')}<p class="sub">Click to command, or double-click to open the inventory. <kbd>F${i + 1}</kbd></p>`;
+        return `<b>${esc(a.name)}</b><p>${Math.max(a.hp, -9) | 0} of ${a.maxhp} hit points. Armour class ${a.st.ac}, THAC0 ${a.st.thac0 - a.st.hit}.</p>${l.map(q => `<p class="ef">${q}</p>`).join('')}${words('armour class THAC0')}<p class="sub">Click to command, or double-click to open the inventory. <kbd>${this.keyOf('hero' + (i + 1))}</kbd></p>`;
       };
       if (i === 0 && canLevel(a.ch)) { const c = el('button', 'crest', 'Level up');
           c._tip = () => '<b>Level up</b><p>You have enough experience to become stronger. Click here to do it now.</p>';
@@ -284,15 +298,15 @@ export class UI {
     const slots = Math.min(9, Math.max(5, ...g.party.map(a => a.ch.bar?.length || 0), g.bar.length));
     /* as many for everyone, so that the panel keeps its size when somebody else is chosen */ for (let i = 0; i < slots; i++) {
       const s = g.bar[i], e = el('button', 'slot act'); e.ariaLabel = s ? (SPELLS[s.id]?.n || SKILLS[s.id]?.n || s.id) : 'Empty slot';
-      e.innerHTML = `<kbd>${i + 1}</kbd>`;
+      e.innerHTML = `<kbd>${this.keyOf(`slot${i + 1}`)}</kbd>`;
       if (s) {
         if (s.t === 'spell') {
           const n = g.casts(g.lead, s.id), can = n === Infinity;
           e.innerHTML += glyph(s.id, SPELLS[s.id].col) + `<u${can ? ' class="inf"' : ''}>${can ? '∞' : n}</u>${can ? '<div class="cd"></div>' : ''}`;
           if (!n) e.classList.add('off');
           e._tip = () => this.spellTip(s.id, can ? '' : n ? `You can cast it ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`} before you rest`
-              : 'You have none left. Choose spells in the spellbook, and then rest', g.lead, i + 1) + rmv;
-        } else if (s.t === 'skill') { e.innerHTML += glyph(s.id, '#d8c08a') + '<div class="cd"></div>'; e._tip = () => this.skillTip(s.id, '', i + 1) + rmv; }
+              : 'You have none left. Choose spells in the spellbook, and then rest', g.lead, this.keyOf(`slot${i + 1}`)) + rmv;
+        } else if (s.t === 'skill') { e.innerHTML += glyph(s.id, '#d8c08a') + '<div class="cd"></div>'; e._tip = () => this.skillTip(s.id, '', this.keyOf(`slot${i + 1}`)) + rmv; }
       } else e._tip = () => '<b>Empty slot</b><p>Open "Spells and skills" to put a spell or a skill here.</p>';
       e.onclick = () => {
         if (s) {
@@ -305,33 +319,33 @@ export class UI {
         }
       };
       const off = () => { if (!s) return; g.setBar(g.lead, s, false); $('#tip').hidden = true; S.click(); }; e.oncontextmenu = off;
-      if (s) { const x = el('i', 'rm', '×'); x.onclick = q => { q.stopPropagation(); off(); }; e.append(x); } G.append(e);
+      if (s) { const x = el('i', 'rm', '×'); x.ariaHidden = 'true'; e.onkeydown = q => { if (q.key === 'Delete') off(); }; x.onclick = q => { q.stopPropagation(); off(); }; e.append(x); } G.append(e);
     }
     const n = g.pack.filter(i => ['heal', 'xheal'].includes(i.sub)).reduce((s, i) => s + i.qty, 0),
-        q = el('button', 'slot potion' + (n ? '' : ' off'), `<kbd>Q</kbd><img src="${itemIcon({ base: 'potion', sub: 'heal' })}" alt=""><u>${n}</u>`);
+        q = el('button', 'slot potion' + (n ? '' : ' off'), `<kbd>${this.keyOf('quaff')}</kbd><img src="${itemIcon({ base: 'potion', sub: 'heal' })}" alt=""><u>${n}</u>`);
     q.ariaLabel = 'Healing potion'; q.onclick = () => g.quaff();
-    q._tip = () => `<b>Healing potion</b><p>The chosen character drinks a potion and gets hit points back. The one that best suits the wound is used.</p><p><i>How:</i> Press Q, or click here. You have ${n}.</p><p><i>When:</i> Drink before you fall, because somebody who is down cannot drink. You can buy more from Brother Anselm in Vessen.</p>`;
+    q._tip = () => `<b>Healing potion</b><p>The chosen character drinks a potion and gets hit points back. The one that best suits the wound is used.</p><p><i>How:</i> Press ${this.keyOf('quaff')}, or click here. You have ${n}.</p><p><i>When:</i> Drink before you fall, because somebody who is down cannot drink. You can buy more from Brother Anselm in Vessen.</p>`;
     B.append(q);
   }
   /** The two sets of weapons at the left end of the bar: the one in hand, and the one in reserve. */
   arms(B) {
     const g = this.g, a = g.lead; if (!a) return; for (const [k, set] of [['now', a.ch.equip], ['alt', a.ch.alt || {}]]) {
       const w = set.main, o = set.off, now = k === 'now',
-          e = el('button', 'slot arm ' + k, (w ? `<img src="${itemIcon(w)}" alt="">` : '<span>Bare hands</span>') + (o ? `<img class="two" src="${itemIcon(o)}" alt="">` : '') + (now ? '' : '<kbd>X</kbd>'));
+          e = el('button', 'slot arm ' + k, (w ? `<img src="${itemIcon(w)}" alt="">` : '<span>Bare hands</span>') + (o ? `<img class="two" src="${itemIcon(o)}" alt="">` : '') + (now ? '' : `<kbd>${this.keyOf('swap')}</kbd>`));
       const nm = [w && displayName(w), o && displayName(o)].filter(Boolean).join(' and ') || 'Bare hands';
       e.ariaLabel = (now ? 'In hand: ' : 'In reserve: ') + nm;
       e._tip = () => `<b>${esc(nm)}</b><p class="sub">${now ? 'In hand' : 'In reserve'}</p>` + (now
           ? `<p><i>How:</i> Click an enemy to ${w && BASES[w.base].range ? 'attack from a distance' : 'attack'}. Click here to open the inventory.</p>`
-          : `<p><i>How:</i> Press X, or click here, to change to ${w ? 'this' : 'bare hands'}.</p><p>To put a different weapon here, open the inventory, hold Shift and click the weapon.</p>`);
+          : `<p><i>How:</i> Press ${this.keyOf('swap')}, or click here, to change to ${w ? 'this' : 'bare hands'}.</p><p>To put a different weapon here, open the inventory, hold Shift and click the weapon.</p>`);
       e.onclick = () => { if (now) { S.click(); this.who = g.party.indexOf(a); this.toggle('inv'); } else g.swap(a); }; B.append(e);
     }
-    const cur = methodOf(a.ch), L = methodsOf(a.ch), G = el('div', 'grp ways', '<small>Attack style <kbd>Z</kbd></small>'); B.append(G);
+    const cur = methodOf(a.ch), L = methodsOf(a.ch), G = el('div', 'grp ways', `<small>Attack style <kbd>${this.keyOf('style')}</kbd></small>`); B.append(G);
     for (let i = 0; i < 3; i++) {
       const k = L[i], M = METHODS[k],
           e = el('button', 'slot how' + (k === cur ? ' on' : ''), k ? `${glyph('m_' + k, k === cur ? '#ffe3b0' : '#b9a98a')}<em>${M.n}</em>` : '');
       if (!k) e.disabled = true; else {
         e.ariaLabel = `Attack style: ${M.n}`; e.setAttribute('aria-pressed', k === cur);
-        e._tip = () => `<b>${M.n}</b><p class="sub">Attack style${M.hit ? `. ${sg(M.hit)} to hit` : ''}${M.dmg ? `, ${sg(M.dmg)} damage` : ''}</p><p class="wh">${M.d}</p><p><i>When:</i> ${M.w}</p><p><i>How:</i> Click here to choose it, or press Z to change to the next one. This takes no action. It only decides how ${esc(a.name)} attacks, until you choose another.</p>`;
+        e._tip = () => `<b>${M.n}</b><p class="sub">Attack style${M.hit ? `. ${sg(M.hit)} to hit` : ''}${M.dmg ? `, ${sg(M.dmg)} damage` : ''}</p><p class="wh">${M.d}</p><p><i>When:</i> ${M.w}</p><p><i>How:</i> Click here to choose it, or press ${this.keyOf('style')} to change to the next one. This takes no action. It only decides how ${esc(a.name)} attacks, until you choose another.</p>`;
         e.onclick = () => g.setMethod(a, k);
       }
       G.append(e);
@@ -350,7 +364,8 @@ export class UI {
     g.party.forEach((a, i) => {
       const e = P[i]; if (!e) { this.dirty = true; return; } const f = clamp(a.hp / a.maxhp, 0, 1); e.querySelector('s').style.width = f * 100 + '%';
       e.className = 'pf' + (a.dead ? ' dead' : a.down ? ' down' : f < .3 ? ' low' : '') + (a === h && g.party.length > 1 ? ' sel' : '');
-      const od = e.querySelector('.ord'), ot = g.planText(a); if (od.textContent !== ot) od.textContent = ot; od.classList.toggle('own', !a.order && !a.pend);
+      const od = e.querySelector('.ord'), ot = g.planText(a); if (od.textContent !== ot) od.textContent = ot;
+      const q = e.querySelector('.hit'), say = `${a.name}, ${CLASSES[a.ch.cls].name}, level ${a.ch.level}, ${a.dead ? 'dead' : a.down ? 'down' : `${Math.max(0, a.hp) | 0} of ${a.maxhp} hit points`}`; if (q.ariaLabel !== say) q.ariaLabel = say; q.ariaPressed = a === h; od.classList.toggle('own', !a.order && !a.pend);
       const b = Object.keys(a.buffs).filter(k => ['held', 'poison', 'web', 'weak', 'slow', 'stealth', 'quiet', 'invis', 'haste'].includes(k)).map(k => BUFF[k]);
       if (a.ch.drained) b.push('Drained'); e.querySelector('em').textContent = a.dead ? 'Dead' : a.down ? 'Down' : b.slice(0, 2).join(', ');
     });
@@ -392,7 +407,7 @@ export class UI {
     const g = this.g, L = g.inFight || g.paused || this.modal() || g.lead?.order?.loot || !g.lead?.up ? [] : g.loot(); if (!L.length) return '';
     const gold = L.reduce((s, i) => s + (i.gold || 0), 0), N = L.filter(i => i.item).map(i => displayName(i.item)),
         W = [...(gold ? [`${gold} gold`] : []), ...N.slice(0, 3), ...(N.length > 3 ? [`${N.length - 3} more`] : [])];
-    return `<b>Pick up everything</b> <kbd>E</kbd><span>${esc(W.join(', '))}</span>`;
+    return `<b>Pick up everything</b> <kbd>${this.keyOf('collect')}</kbd><span>${esc(W.join(', '))}</span>`;
   }
   labels() {
     const g = this.g, L = $('#labels'), W = g.world, out = []; if (!W || $('#hud').hidden) { L.innerHTML = ''; this.lab = []; return; }
@@ -404,10 +419,10 @@ export class UI {
     if (!g.fight && !g.modal && W.map.id !== 'town') for (const [u] of g.uses.filter(u => u !== hv && u.label && !u.gone?.()
         && W.known[W.map.i(Math.floor(u.x), Math.floor(u.z))]).map(u => [u, dist(u, g.lead)]).filter(([, D]) => D < (g.keys.alt ? 14 : 3.6)).sort((a, b) => a[1] - b[1]).slice(0, g.keys.alt ? 20 : 3)) add(u, u.x, (u.h || .8) + .3, u.z, u.label, 'near');
     // The names of the buildings hang over their doors. A building out of the picture has a signpost at the edge that points to it.
-    const boards = []; if (W.map.id === 'town' && !g.fight) for (const p of W.map.props) if (PLACES[p.k]) { const b = board(p); boards.push({ p, b, s: g.proj(b.x, b.y, b.z) }); }
+    const boards = []; if (W.map.id === 'town' && !g.fight && !this.dlg) for (const p of W.map.props) if (PLACES[p.k]) { const b = board(p); boards.push({ p, b, s: g.proj(b.x, b.y, b.z) }); }
     if (boards.length) {
       const box = e => { const q = $(e)?.getBoundingClientRect(); return q?.width ? q : null; },
-        out_ = waymarks(boards, g.lead, innerWidth, innerHeight, ['#party', '#mini', '#bottom', '#log'].map(box).filter(Boolean));
+        out_ = waymarks(boards, g.lead, innerWidth, innerHeight, ['#party', '#mini', '#bottom', '#log', '#speaker', ...(performance.now() < (this.topT || 0) ? ['#banner h1', '#banner p'] : [])].map(box).filter(Boolean), g.opt.text || 1);
       for (const o of out_) out.push({
         o: o.p, x: o.x, y: o.y, t: PLACES[o.p.k], c: o.turn === undefined ? 'place' : 'place far',
           sub: o.turn === undefined ? '' : `<i style="transform:rotate(${o.turn}deg)"></i>`
@@ -433,13 +448,17 @@ export class UI {
     const its = out.filter(o => /^(item|near|use)/.test(o.c)).sort((a, b) => a.y - b.y);
     for (let i = 1; i < its.length; i++) for (let j = 0; j < i; j++) if (Math.abs(its[i].x - its[j].x) < 130
         && Math.abs(its[i].y - its[j].y) < 31) its[i].y = its[j].y + 31;
-    while (L.children.length < out.length) {
+    // In Vessen the people stand under the boards, so their names make room for those.
+    const tz = g.opt?.text || 1; if (boards.length) apart(out.filter(o => /^(place|npc|use|item|near|speech)/.test(o.c)).sort((a, b) => /^place/.test(b.c) - /^place/.test(a.c)).map(o => {
+      const c = o.c, far = c.includes('far'), wide = c.startsWith('place') ? (far ? 8.4 : 11) : c.startsWith('speech') ? 0 : 8.6, sp = c.startsWith('speech');
+      return Object.assign(o, { fixed: c.startsWith('place'), w: (sp ? Math.min(310, String(o.t).length * 8.5 + 24) : String(o.t).length * wide + (c.startsWith('place') ? 50 : 10)) * tz, h: (sp ? Math.ceil(String(o.t).length / 34) * 25 + 24 : c.startsWith('place') ? 40 : c.includes('mark') ? 42 : 25) * tz });
+    })); while (L.children.length < out.length) {
       const e = el('div'); e.onmousedown = ev => { ev.stopPropagation(); if (e._o && !this.modal()) { g.hover = e._o; g.click(); } }; L.append(e);
     }
     while (L.children.length > out.length) L.lastChild.remove();
     out.forEach((o, i) => {
       const e = L.children[i]; e._o = o.o; if (e.className !== 'lb ' + o.c) e.className = 'lb ' + o.c; const h = esc(o.t) + (o.sub || '');
-      if (e._h !== h) { e.innerHTML = h; e._h = h; } e.style.transform = `translate(${o.x | 0}px,${o.y | 0}px) translate(-50%,-100%)`;
+      if (e._h !== h) { e.innerHTML = h; e._h = h; } e.style.transform = `translate(${(o.x | 0) / tz}px,${(o.y | 0) / tz}px) translate(-50%,-100%)`;
     });
   }
   ic(i) { return i.quest ? 'quest' : !i.known ? 'unk' : i.uniq ? 'uniq' : isMagic(i) ? 'magic' : ''; }
@@ -449,10 +468,10 @@ export class UI {
     $('#mini span').textContent = LEVELS[g.levelId].n;
   }
   p_map(m) {
-    const g = this.g, p = this.frameP(m, LEVELS[g.levelId].n, 'mapp'), c = el('canvas'), k = Math.min(2, Math.max(1, devicePixelRatio || 1)),
-        h = Math.max(320, innerHeight - 280), w = Math.min(innerWidth - 90, h * 1.5);
-    c.width = w * k; c.height = h * k; c.style.width = w + 'px'; c.style.height = h + 'px'; p.append(c);
-    const on = sheet(c, g, k * Math.min(1.6, Math.max(1, h / 620))), L = el('div', 'legend'); L.style.maxWidth = w + 'px';
+    const g = this.g, p = this.frameP(m, LEVELS[g.levelId].n, 'mapp'), c = el('canvas'), tz = g.opt?.text || 1, k = Math.min(2, Math.max(1, devicePixelRatio || 1)) * tz,
+        h = Math.max(320 / tz, innerHeight / tz - 230), w = Math.min(innerWidth / tz - 90, h * 1.5);
+    c.role = 'img'; c.ariaLabel = `Map: ${LEVELS[g.levelId].n}`; c.width = w * k; c.height = h * k; c.style.width = w + 'px'; c.style.height = h + 'px'; p.append(c);
+    const on = sheet(c, g, k * Math.min(1.6, Math.max(1, h * tz / 620))), L = el('div', 'legend'); L.style.maxWidth = w + 'px';
     for (const s in SIGNS) if (on.has(s)) {
       const e = el('span', '', SIGNS[s]), i = el('canvas'); i.width = i.height = 48; sign(i.getContext('2d'), s, 24, 24, 1.9); e.prepend(i); L.append(e);
     }
@@ -516,13 +535,13 @@ export class UI {
     if (it) {
       e.innerHTML = `<img src="${itemIcon(it)}" alt="">${it.qty > 1 ? `<u>×${it.qty}</u>` : ''}`; const a = this.g.party[this.who];
       if (BASES[it.base].slot && a && !canUse(a.ch, it)) e.classList.add('no'); e._tip = () => this.itemTip(it, o);
-    } else if (o.name) { e.innerHTML = `<span>${o.name}</span>`; }
+    } else { e.tabIndex = -1; if (o.name) { e.innerHTML = `<span>${o.name}</span>`; e.ariaLabel = `${o.name}: empty`; } }
     return e;
   }
   tabs(p) {
     const g = this.g; if (this.who >= g.party.length) this.who = 0; const t = el('div', 'tabs');
     g.party.forEach((a, i) => {
-      const b = el('button', i === this.who ? 'on' : '', `<img src="${portrait(a.ch)}" alt="">${esc(a.name)}`);
+      const b = el('button', i === this.who ? 'on' : '', `<img src="${portrait(a.ch)}" alt="">${esc(a.name)}`); b.ariaPressed = i === this.who;
       b.onclick = () => { this.who = i; if (this.panel === 'spells' && a.up) g.select(a); S.click(); this.draw(); }; t.append(b);
     });
     p.append(t); return g.party[this.who];
@@ -539,7 +558,7 @@ export class UI {
   p_inv(m) {
     const g = this.g, p = this.frameP(m, 'Inventory', 'inv'), a = this.tabs(p), c = a.ch, s = a.st, E = c.equip; const body = el('div', 'cols'); p.append(body);
     const doll = this.doll(a, { foot: 'Click to take off', on: k => this.idf ? this.doId(E[k]) : g.unequip(a, k) });
-    const sw = this.btn('Swap weapons <kbd>X</kbd>', () => g.swap(a), 'sm swap');
+    const sw = this.btn(`Swap weapons <kbd>${this.keyOf('swap')}</kbd>`, () => g.swap(a), 'sm swap');
     sw._tip = () => `<b>Second set</b><p>${c.alt.main ? esc(displayName(c.alt.main)) : 'Bare hands'}${c.alt.off ? ' and ' + esc(displayName(c.alt.off)) : ''}</p>`;
     doll.append(sw); body.append(doll);
     const st = el('div', 'stats'); const ex = s.ab.str === 18 && s.ex ? `18/${s.ex === 100 ? '00' : String(s.ex).padStart(2, '0')}` : s.ab.str; const w = s.w;
@@ -737,7 +756,7 @@ export class UI {
   }
   read(t, s) {
     this.panel = 'read'; const m = $('#modal'); m.className = 'on m-read'; m.innerHTML = '';
-    const p = el('section', 'page', `<h2>${esc(t)}</h2><p>${esc(s)}</p>`); p.append(this.btn('Put it down', () => this.closeAll(), 'ink')); m.append(p);
+    const p = el('section', 'page', `<h2>${esc(t)}</h2><p>${esc(s)}</p>`); p.append(this.btn('Put it down', () => this.closeAll(), 'ink')); m.append(p); this.settle(m, null, true);
   }
   // ---- dialogue and shops ----
   dialog(id, node) {
@@ -757,7 +776,7 @@ export class UI {
       };
       O.append(b);
     }
-    E.append(O); this.dirty = true;
+    E.append(O); this.settle(E); this.dirty = true;
   }
   /** One line about an item, for a list. */
   gist(it) {
@@ -781,8 +800,8 @@ export class UI {
     if (this.who >= g.party.length) this.who = 0;
     const a = g.party[this.who], E = a.ch.equip, ups = q => stock.filter(e => this.upgrade(q, e.i)),
         p = this.frameP(m, { smith: 'Bastien Orr\'s smithy', temple: 'Brother Anselm\'s infirmary', sage: 'Perpetua Lisle\'s study' }[k], 'shop'),
-        tz = g.opt?.text || 1, z = Math.min(1.45 * tz, (innerHeight - 36) / 862, innerWidth * .97 / 1130);
-    p.style.zoom = z; p.style.width = Math.min(1500, innerWidth * .97 / z) + 'px'; p.style.height = Math.min(960, (innerHeight - 36) / z) + 'px';
+        tz = g.opt?.text || 1, z = Math.min(1.45 * tz, tz * Math.min((innerHeight - 36) / 862, innerWidth * .97 / 1130), Math.max(innerWidth * .97 / 1000, Math.min((innerHeight - 36) / 862, innerWidth * .97 / 1130)));
+    p.style.zoom = z; p.style.width = Math.min(1500, innerWidth * .97 / z) + 'px'; p.style.height = Math.min(960, (innerHeight - 36) / z) + 'px'; p.style.maxWidth = p.style.maxHeight = 'none';
     const pk = el('div', 'forwho', '<span>Shopping for</span>');
     g.party.forEach((q, n) => {
       const u = ups(q).length,
@@ -834,7 +853,7 @@ export class UI {
       });
       if (i && !i.quest) {
         e.append(el('s', buyerOf(i) === k ? 'top' : '', `${g.offer(i, k)}<small> gp</small>`)); e.onclick = () => pick('sell', i);
-        if (sh.side === 'sell' && i === sh.sel) e.classList.add('on'); hover(e, i);
+        press(e, sh.side === 'sell' && i === sh.sel); hover(e, i);
       }
       G.append(e);
     }
@@ -857,7 +876,7 @@ export class UI {
         F = [...(kinds.length > 1 || better.length ? [[null, 'Everything']] : []), ...(better.length ? [['up', `▲ Upgrades (${better.length})`]] : []), ...(kinds.length > 1 ? kinds.map(n => [n, n]) : [])];
     for (const [id, n] of F) {
       const b = this.btn(n, () => { sh.kind = id; sh.at = 0; sh.sel = null; sh.side = 'buy'; this.draw(); }, 'sm' + (id === 'up' ? ' ups' : ''));
-      if (id === (sh.kind || null)) b.classList.add('on'); bar.append(b);
+      press(b, id === (sh.kind || null)); bar.append(b);
     }
     if (all.some(e => BASES[e.i.base].slot)) {
       const c = el('label', 'only', `<input type="checkbox"${sh.only ? ' checked' : ''}> Only what ${esc(a.name)} can use`);
@@ -872,7 +891,7 @@ export class UI {
       let tag = ''; if (B.slot) tag = !can ? '<em class="cant">Cannot use</em>' : i.known ? (v => `<em class="${v}">${V[v]}</em>`)(this.change(a, i).v) : '';
       if (own.length) tag += `<em class="own">${esc(own[0])}</em>`;
       b.innerHTML = `<img src="${itemIcon(i)}" alt=""><span><b class="${this.ic(i)}">${esc(displayName(i))}${i.qty > 1 ? ` <small>× ${i.qty}</small>` : ''}</b><i>${esc(this.gist(i))}</i></span><span class="tags">${tag}</span><span class="cost${e.p > g.goldN ? ' poor' : ''}">${gp(e.p)}</span>`;
-      b.onclick = () => pick('buy', i); hover(b, i); list.append(b);
+      b.ariaPressed = sh.side !== 'sell' && e === cur; b.onclick = () => pick('buy', i); hover(b, i); list.append(b);
     }
     const deal = el('div', 'deal'); p.append(deal); if (fresh) list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
     if (cur) this.deal(deal, cur, a, k, who, gp, C); else deal.append(el('p', 'note', 'Choose something from the wares or from your pack.'));
@@ -888,7 +907,7 @@ export class UI {
       };
     const dn = this.btn('−', () => set(sh.n - 1), 'sm'), up = this.btn('+', () => set(sh.n + 1), 'sm'), all = this.btn('Max', () => set(most), 'sm');
     dn.ariaLabel = 'One fewer'; up.ariaLabel = 'One more'; s.type = 'range'; s.min = 1; s.max = most; s.ariaLabel = 'How many'; s.oninput = () => set(+s.value);
-    s.onchange = () => s.blur(); w.append(dn, s, up, all, out); pay.append(w, b); set(sh.n || 1);
+    s.onpointerup = () => s.blur(); w.append(dn, s, up, all, out); pay.append(w, b); set(sh.n || 1);
   }
   /** The strip along the bottom of a shop: the chosen item, what it would replace, and the buttons that act on it. */
   deal(D, e, a, k, who, gp, C) {
@@ -1014,34 +1033,13 @@ export class UI {
     for (const [k, n] of [['master', 'Volume'], ['music', 'Music'], ['sfx', 'Effects']]) {
       const l = el('label', 'set'), t = el('span'), i = el('input'), show = x => t.textContent = `${n}: ${x > 0 ? Math.round(x * 100) + '%' : 'off'}`;
       l.append(t); show(v[k]); i.type = 'range'; i.min = 0; i.max = 1; i.step = .05; i.value = v[k];
-      i.oninput = () => { setVol({ [k]: +i.value }); show(+i.value); this.saveOpt(); }; i.onchange = () => i.blur(); l.append(i); p.append(l);
+      i.oninput = () => { setVol({ [k]: +i.value }); show(+i.value); this.saveOpt(); }; i.onpointerup = () => i.blur(); l.append(i); p.append(l);
     }
-    const l = el('div', 'set', '<span>Graphics</span>'), s = el('div', 'seg');
-    for (const q of ['high', 'ultra']) {
-      const b = el('button', g.opt.gfx === q ? 'on' : '', q[0].toUpperCase() + q.slice(1));
-      b.onclick = () => { g.setQuality(q); this.saveOpt(); for (const c of s.children) c.className = c === b ? 'on' : ''; }; s.append(b);
-    }
-    l.append(s); p.append(l);
-    {
-      const r = el('div', 'set', '<span>Battle speed</span>'), z = el('div', 'seg');
-      for (const [n, x] of [['Slow', .5], ['Steady', .75], ['Normal', 1]]) {
-        const b = el('button', (g.opt.speed || 1) === x ? 'on' : '', n);
-        b.onclick = () => { g.opt.speed = x; S.click(); this.saveOpt(); for (const c of z.children) c.className = c === b ? 'on' : ''; }; z.append(b);
-      }
-      r.append(z); p.append(r);
-    }
+    this.seg(p, 'Graphics', Object.entries(QUALITY).map(([k, q]) => [q.n, k]), () => g.opt.gfx, q => g.setQuality(q));
+    this.seg(p, 'Frame limit', LIMITS, () => g.opt.fps || 0, x => { g.opt.fps = x; }); p.append(el('p', 'note', 'If the picture stutters, try a lower setting for the graphics. A limit keeps a computer cooler and quieter.'));
+    this.seg(p, 'Battle speed', [['Slow', .5], ['Steady', .75], ['Normal', 1]], () => g.opt.speed || 1, x => { g.opt.speed = x; });
     if (g.playing) this.modeRow(p);
-    if (!g.playing || g.mode === 'free') for (const k in AUTO) {
-      const r = el('div', 'set', `<span>${AUTO[k]}</span>`), z = el('div', 'seg');
-      for (const on of [true, false]) {
-        const b = el('button', g.opt.auto[k] === on ? 'on' : '', on ? 'On' : 'Off'); b.ariaLabel = `${AUTO[k]}: ${on ? 'on' : 'off'}`;
-        b.onclick = () => {
-          g.opt.auto = { ...g.opt.auto, [k]: on }; S.click(); this.saveOpt(); for (const c of z.children) c.className = c === b ? 'on' : '';
-        };
-        z.append(b);
-      }
-      r.append(z); p.append(r);
-    }
+    if (!g.playing || g.mode === 'free') for (const k in AUTO) this.seg(p, AUTO[k], [['On', true], ['Off', false]], () => g.opt.auto[k], on => { g.opt.auto = { ...g.opt.auto, [k]: on }; });
     this.moreSettings(p);
   }
   /** A game that is begun, continued or loaded from the title fills the screen, unless that is turned off or the window does so by itself. */
@@ -1072,54 +1070,35 @@ export class UI {
   }
   p_about(m) { drawAbout(this, m); }
   p_saves(m) { const p = this.frameP(m, this.arg === 'save' ? 'Save' : 'Load', 'menu'); this.slots(p, this.arg); if (!this.g.playing) p.append(this.btn('Back', () => this.open('title'), 'sm')); }
-  p_help(m) {
-    const p = this.frameP(m, 'How to play', 'help');
-    p.append(el('div', 'hc',
-        `<div><h3>Controls</h3><dl><dt>Left click</dt><dd>Move, attack, talk, open, pick up</dd>`
-          + `<dt>Right click</dt><dd>Use the chosen skill or spell at the pointer</dd><dt>F1 to F4</dt><dd>Choose which character to command</dd>`
-          + `<dt>1 to 9</dt><dd>Use a skill or spell from the bar</dd><dt>W A S D</dt><dd>Walk</dd><dt>E</dt><dd>Pick up everything nearby</dd>`
-          + `<dt>Q</dt><dd>Drink a healing potion</dd><dt>F</dt><dd>Defend, in a turn-based fight</dd><dt>X</dt><dd>Change to the weapon in reserve</dd>`
-          + `<dt>Z</dt><dd>Change the attack style</dd><dt>Space</dt><dd>End the turn. In free-flowing fights and outside fights, pause or carry on</dd>`
-          + `<dt>Space + drag</dt><dd>Hold Space and drag with the left button to move the view. It returns when the character moves</dd>`
-          + `<dt>Shift + click</dt><dd>Turn or attack without moving</dd><dt>G</dt><dd>Tell your companions to wait or follow</dd>`
-          + `<dt>R</dt><dd>Make camp, to heal wounds and regain spells</dd><dt>I, B, M, J</dt><dd>Inventory, spells, map, journal</dd>`
-          + `<dt>L</dt><dd>Show or hide item names</dd><dt>Alt</dt><dd>Hold to name everything nearby that you can use</dd><dt>Mouse wheel</dt><dd>Zoom</dd>`
-          + `<dt>F5</dt><dd>Quick save</dd></dl>`
-          + `<p>The game also saves by itself when you enter a level, when you rest, every three minutes outside a fight, and when you leave or close the window outside a fight.</p>`
-          + `<h3>Two ways to fight</h3>`
-          + `<p>You choose how fights work when you begin a game, and you can change it under "Fights" in "Settings" whenever you are not in one.</p>`
-          + `<h3>Turn-based</h3>`
-          + `<p>At the start of each round, everybody rolls a ten-sided die for initiative, and quick weapons help. The lowest number goes first. The pictures along the top of the screen show the order.</p>`
-          + `<p>A turn is one move and one action. The outline on the floor shows how far a character can go. Click inside it to move, or click an enemy to attack. A spell or a skill also uses the action: press its number, and then click a target. A character with an action left can also press F, or click "Defend", to be harder to hit until their next turn. That ends the turn, so move first. Drinking one potion takes no action. Press Space to end the turn, or click "Decide for me" to let the character choose.</p>`
-          + `<h3>Free-flowing</h3>`
-          + `<p>The fight runs without stopping. You command one character, and press F1, F2, F3 or F4 to change to another. The others follow the rules you give them in the row above the bar: whom to attack, where to stand, how freely to use spells and when to drink a potion. Press Space to pause and give orders one by one, and hold Shift to add another order after the first. Under "Settings", you can also make the game pause by itself at dangerous moments, or slow the battle down.</p>`
-          + `</div><div><h3>When the floor turns red</h3>`
-          + `<p>Some enemies need time to prepare a dangerous attack. The part of the floor that it will strike is marked in red until it lands, so get everybody out of it. In a turn-based fight, it lands at the start of that enemy's next turn. In a free-flowing fight, your companions step aside by themselves, unless they are held or knocked down. An enemy that charges into a wall is stunned. A spell or a ritual can be broken by hurting whoever is performing it. The living may lose their nerve and run when enough of their friends have fallen, or when their leader dies. The dead never do.</p>`
-          + `<h3>Knowing your enemy</h3>`
-          + `<p>A strange creature is described only by how it looks, unless somebody in the party recognises it with an Intelligence or Wisdom check. You learn its weaknesses and tricks by seeing them. After you have killed one, you know how much damage its kind can take. After three, you also know its armour class, and the game shows your chance to hit it.</p>`
-          + `<h3>Enemies with names</h3>`
-          + `<p>From the Undercroft down, a few enemies have names of their own. Each carries a splinter of bell iron, which makes it stronger and gives it one or two marks, such as Burning or Thorned. Point at it to read what they mean. It leaves behind something magical and the splinter. Bastien Orr, the smith in Vessen, can improve what you are wearing, up to +4. The first improvement costs only gold, and the later ones need splinters too.</p>`
-          + `<p>Odile Marrick, the reeve, pays a bounty for each of them. Ask her about bounties, and she will also tell you about any that you have missed on levels you have visited.</p>`
-          + `<h3>Your name in Vessen</h3>`
-          + `<p>The town remembers what you do for it, and what you do to it. Your standing begins at 10 and runs from 1 to 20. Each point above 10 takes 1.5% off every price in Vessen, and each point below adds as much. Your journal lists what people have heard.</p>`
-          + `<h3>Lore</h3>`
-          + `<p>Every character has a lore score, shown in the inventory. When somebody in the party has enough of it, a magical item is identified as soon as you pick it up. Mages and thieves know the most.</p>`
-          + `<h3>Lamp oil</h3>`
-          + `<p>Click a barrel with red hoops to set it alight from up to seven squares away. It uses the action of a turn. The explosion hurts everybody close to it, friends as well, and sets off other barrels. Fire spells and fire traps set it off too.</p>`
-          + `<p>Smashing an ordinary barrel, crate or urn also uses the action of a turn.</p><h3>Small bells</h3>`
-          + `<p>In the Ossuary and the Foundry, a small bell hangs beside some of the enemies. During a fight near it, it tolls every other round, and each time one more of the dead gets up beside it. Click the bell to strike it, which uses the action of a turn. The third strike silences it for good, and those who rose from it fall. You can also silence a bell before a fight, but every strike wakes the enemies who can hear it.</p>`
-          + `<h3>The dice</h3>`
-          + `<p>To hit an enemy, you roll a twenty-sided die. The number you need is your THAC0 minus the target's armour class. A natural 20 always hits, and a natural 1 always misses. You can see every roll in the log at the bottom left of the screen, and turn the mouse wheel over it to look back. The number it says you needed already includes all of your bonuses.</p>`
-          + `<p>Armour class goes down as it improves, so a low number is good. A saving throw is the number you must roll, or beat, to escape some harm, so a low number is good there too.</p>`
-          + `<p>Spells must be memorised in advance, and each one is used up when you cast it. Resting restores them, as long as nothing finds you while you sleep. A mage also knows two cantrips, and a cleric knows two orisons, which are small spells that never run out. In a free-flowing fight, they do not take the place of an attack. In a turn-based fight, they use the action. You choose them for a new character, and you can exchange them in "Spells and skills" whenever you are not in a fight.</p>`
-          + `<p>Click a marked trap, and a thief in the party will try to disarm it. The bar of a thief also has "Open Locks", "Find and Remove Traps", "Move Silently" and "Hide in Shadows". Thieves' skills use percentile dice, so the roll is from 1 to 100, and it must be no higher than the thief's skill. A roll of 96 or more sets the trap off. A thief who fails can try again after gaining a level.</p>`
-          + `<h3>Camp</h3>`
-          + `<p>Press R to make camp. Your companions will sometimes want to talk beside the fire, and what you say to them matters later. A companion who comes to trust you completely gains +1 to hit and +1 on every saving throw.</p>`
-          + `<p>Going on without resting pays. Every fight that the party wins makes later enemies worth 5% more experience, up to 25%. Resting takes this bonus away. Point at "Rest", at the lower right, to see how much it is.</p>`
-          + `<h3>House rules</h3>`
-          + `<p>You choose a talent at levels 3, 5, 7 and 9, and your companions choose their own. Bosses have far more hit points than the rules allow. A round of a free-flowing fight lasts a little under two seconds. When you gain a level, your hit die never counts for less than half its value. You never run out of arrows. Levels that have been drained can come back when you rest. Every mage is a specialist, and so has one extra spell of each level. In a turn-based fight, a turn is one move and one action, and one potion can be drunk as well. In the oldest tabletop rules, a mage's cantrips and a priest's orisons are used up like other spells, and they do no real harm. Here they never run out, and most of them were written for this game.</p></div>`));
-    if (!this.g.playing) p.append(this.btn('Back', () => this.open('title'), 'sm'));
+  /** Which key does what. A click on a key waits for the new one. */
+  p_keys(m) {
+    const g = this.g, o = g.opt, p = this.frameP(m, 'Keys', 'menu keys'); p.append(el('p', 'note', 'Choose a key to change it, and then press the new one. If something else has that key already, the two change places. Escape, Alt, Shift and Ctrl always stay as they are.'));
+    for (const [t, L] of GROUPS) {
+      p.append(el('h3', '', t)); const G = el('div', 'keyl'); for (const [id, n] of L) {
+        const K = keysOf(o, id).map(keyName), b = el('button', this.hear === id ? 'on' : '', this.hear === id ? 'Press a key' : K.map(k => `<kbd>${esc(k)}</kbd>`).join(' ')); b.ariaLabel = `${n}: ${this.hear === id ? 'press a key now' : K.join(' or ')}`;
+        b.onclick = () => { S.click(); this.hear = id; this.draw(); }; G.append(el('span', '', n), b);
+      } p.append(G);
+    }
+    const f = el('footer'), all = this.btn('Use the original keys', () => { delete o.keys; this.saveOpt(); this.keyNote = 'All keys are as they were at first.'; this.newKeys(); }, 'sm'); all.disabled = !o.keys; const say = el('p', 'note', esc(this.keyNote || '')); say.role = 'status'; this.keyNote = '';
+    f.append(this.btn('Back', () => this.open('settings'), 'sm'), all, say); p.append(f);
   }
+  /** The key that was pressed for the action that is waiting for one. */
+  heard(e) {
+    e.preventDefault(); e.stopPropagation(); const k = e.key.toLowerCase(), id = this.hear, o = this.g.opt; if (e.repeat || ['shift', 'control', 'alt', 'meta', 'altgraph'].includes(k)) return;
+    this.hear = null; if (k !== 'escape') {
+      if (!mayUse(k) || e.ctrlKey || e.metaKey) this.keyNote = 'That key cannot be used. Choose another.'; else { const other = setKey(o, id, k); this.keyNote = `${keyName(k)}: ${ACTIONS[id].n}.${other ? ` ${ACTIONS[other].n} is on ${keysOf(o, other).map(keyName).join(' and ')} now.` : ''}`; this.saveOpt(); }
+    } this.newKeys();
+  }
+  /** Shows the keys as they are now, in the panel and around the picture. */
+  newKeys() { this.g.keys = {}; this.dirty = true; this.draw(); }
+  p_help(m) {
+    const p = this.frameP(m, 'How to play', 'help'), at = this.page = Math.min(this.page || 0, HELP.length - 1), row = el('div', 'hc'), n = el('nav', 'parts'); n.ariaLabel = 'Sections';
+    HELP.forEach(([t], i) => { const b = press(el('button', '', t), i === at); b.onclick = () => { S.page(); this.page = i; this.draw(); }; n.append(b); });
+    const T = el('div', 'part', HELP[at][1](this.g, id => this.keyOf(id))); T.tabIndex = 0; T.role = 'region'; T.ariaLabel = HELP[at][0]; row.append(n, T); p.append(row);
+    p.append(this.btn('Back', () => this.open(this.g.playing ? 'menu' : 'title'), 'sm'));
+  }
+  /** What is printed on the key that does something now. */
+  keyOf(id) { return esc(keyName(keysOf(this.g?.opt, id)[0])); }
   p_death(m) {
     const g = this.g, p = el('section', 'end'); m.append(p);
     p.innerHTML = `<h1>${esc(g.hero.name)} has fallen</h1><p>The ninth bell has claimed another soul.</p>`;
@@ -1144,7 +1123,7 @@ export class UI {
     if (s) n.append(this.btn(`Continue <span>${esc(s.name)}, ${esc(s.place)}</span>`, () => {
       this.whole(); this.closeAll(true); this.loading('auto');
     }, 'pri'));
-    n.append(this.btn('New game', () => { if (s) { this.open('again'); return; } this.whole(); this.open('create'); }, s ? '' : 'pri'), this.btn('Load', () => this.open('saves', 'load')),
+    n.append(this.btn('New game', () => { if (s) this.open('again'); else this.newGame(); }, s ? '' : 'pri'), this.btn('Load', () => this.open('saves', 'load')),
         this.btn('How to play', () => this.open('help')), this.btn('Settings', () => this.open('settings')), this.btn('About', () => this.open('about')),
         ...(this.beside ? [this.btn('Pixel version', () => this.leave(this.beside))] : []), ...(this.quits ? [this.btn('Quit', () => this.quit())] : []));
     w.append(n); const note = t => w.append(el('p', 'note', t)); if (says) note(esc(says) + '.');
@@ -1157,7 +1136,7 @@ export class UI {
   p_again(m) {
     const p = this.frameP(m, 'Start a new game?', 'menu'), who = s => `${esc(s.name)}, level ${esc(s.level)}`, s = Game.peek('auto'), old = Game.peek('before');
     p.append(el('p', '', `A new game takes over the autosave.${s ? ` The autosave of ${who(s)}, is kept as "Earlier autosave" under "Load".` : ''}${old ? ` The game that is kept there now, ${who(old)}, is lost.` : ''}`), el('p', '', 'Games in the slots 1 to 3 stay as they are.'),
-        this.btn('Yes, start a new game', () => { this.whole(); this.open('create'); }, 'wide1'), this.btn('No, go back', () => this.open('title'), 'wide1'));
+        this.btn('Yes, start a new game', () => this.newGame(), 'wide1'), this.btn('No, go back', () => this.open('title'), 'wide1'));
   }
   /** Where the pixel version is, or nothing. On the web it stands in place of "Quit", because a page there cannot close its own tab. */
   get beside() { return otherAt('The Ninth Bell.html'); }
@@ -1165,40 +1144,42 @@ export class UI {
   leave(to) { openOther(to, () => this.warn('The pixel version was not found. "The Ninth Bell.html" has to be in the same folder')); }
   /** Closes the window. A game opened in an ordinary browser tab may not be allowed to, so then it says how. */
   quit(b = [...document.querySelectorAll('.title nav button')].pop()) { window.close(); setTimeout(() => { if (b) b.textContent = 'Press Alt + F4 to close the window'; }, 600); }
-  p_settings(m) { const p = this.frameP(m, 'Settings', 'menu prefs'); this.settings(p); p.append(this.btn('Back', () => this.open(this.g.playing ? 'menu' : 'title'), 'sm'), el('p', 'note', `Version ${VERSION_NOW}`)); }
+  p_settings(m) { const p = this.frameP(m, 'Settings', 'menu prefs'); this.settings(p); p.append(this.btn('Keys', () => this.open('keys'), 'wide1'), this.btn('Back', () => this.open(this.g.playing ? 'menu' : 'title'), 'sm'), el('p', 'note', `Version ${VERSION_NOW}`)); }
   p_create(m) {
     const K = this.cr ||= {
       race: 'human', cls: 'fighter', sex: 'f', align: 'Neutral Good', spec: 'sword', diff: 'standard', mode: 'turns', name: '', swap: null, look: {}
     }, LK = lookOf(K.cls, K.race, K.sex, K.look);
     if (!K.ab) K.ab = rollFor(K.cls, K.race); const p = el('section', 'create'); m.append(p);
-    const seg = (L, cur, f) => {
+    const seg = (L, cur, f, rec) => {
       const s = el('div', 'seg');
       for (const [k, n, dis, t] of L) {
-        const b = el('button', k === cur ? 'on' : '', n); b.disabled = !!dis; if (t) b._tip = () => t; b.onclick = () => { S.click(); f(k); this.draw(); };
+        const b = press(el('button', '', n + (k === rec ? REC : '')), k === cur); b.disabled = !!dis; if (t) b._tip = () => t; b.onclick = () => { S.click(); f(k); this.draw(); };
         s.append(b);
       }
       return s;
     };
-    const row = (n, ...c) => { const r = el('div', 'row'); r.append(el('h3', '', n), ...c); p.append(r); return r; };
-    p.append(el('h2', '', 'Who answered the fifth letter?')); const nm = el('input', 'name'); nm.placeholder = 'Name'; nm.maxLength = 18; nm.value = K.name;
-    nm.ariaLabel = 'Name'; nm.oninput = () => K.name = nm.value; row('Name', nm, seg([['f', 'Female'], ['m', 'Male']], K.sex, v => K.sex = v));
+    const row = (n, ...c) => { const r = el('div', 'row'); r.role = 'group'; r.ariaLabel = n; r.append(el('h3', '', n), ...c); p.append(r); return r; };
+    const hd = el('div', 'ahead', '<h2>Who answered the fifth letter?</h2>'), any = this.btn('Choose for me', () => { this.chooseForMe(); this.draw(); }, 'sm');
+    any._tip = () => '<b>Choose for me</b><p>Chooses a race, a class, scores, a name and everything else at once. You can still change any of it, or go on with "Next".</p>'; hd.append(any);
+    p.append(hd, el('p', 'note recs', `${REC} suits a first game.`)); const nm = el('input', 'name'); nm.placeholder = 'Name'; nm.maxLength = 18; nm.value = K.name;
+    nm.ariaLabel = 'Name'; nm.oninput = () => { K.name = nm.value; K.own = !!nm.value.trim(); }; row('Name', nm, seg([['f', 'Female'], ['m', 'Male']], K.sex, v => K.sex = v));
     row('Race', seg(Object.entries(RACES).map(([k, r]) => [k, r.name, 0, `<b>${r.name}</b><p>${r.blurb}</p>${words(r.blurb)}`]), K.race, v => {
       K.race = v; if (K.spec === 'great' && ['halfling', 'gnome'].includes(v)) K.spec = 'sword'; if (!RACES[v].classes.includes(K.cls)) K.cls = 'fighter';
       if (!qualifies(K.cls, v, K.ab)) K.ab = rollFor(K.cls, v);
-    }), el('p', 'note', RACES[K.race].blurb));
+    }, 'human'), el('p', 'note', RACES[K.race].blurb));
     row('Class',
         seg(Object.entries(CLASSES).map(([k, r]) => [k, r.name, !RACES[K.race].classes.includes(k), !RACES[K.race].classes.includes(k) ? `<p>Not open to a ${RACES[K.race].name.toLowerCase()}</p>` : `<b>${r.name}</b><p>${r.blurb}</p>${words(r.blurb)}`]),
         K.cls, v => {
       K.cls = v; if (!qualifies(v, K.race, K.ab)) K.ab = rollFor(v, K.race); if (v === 'paladin') K.align = 'Lawful Good';
       if (v === 'ranger' && !K.align.endsWith('Good')) K.align = 'Neutral Good'; if (v === 'thief' && K.align === 'Lawful Good') K.align = 'Neutral Good';
-    }), el('p', 'note', CLASSES[K.cls].blurb));
+    }, 'fighter'), el('p', 'note', CLASSES[K.cls].blurb));
     if (K.cls === 'fighter') row('Specialised in',
-        seg(Object.entries(SPECS).filter(([k]) => !(k === 'great' && ['halfling', 'gnome'].includes(K.race))).map(([k, n]) => [k, n, 0, `<b>${n}</b><p>${SPEC[k]}</p>`]), K.spec, v => K.spec = v));
+        seg(Object.entries(SPECS).filter(([k]) => !(k === 'great' && ['halfling', 'gnome'].includes(K.race))).map(([k, n]) => [k, n, 0, `<b>${n}</b><p>${SPEC[k]}</p>`]), K.spec, v => K.spec = v, 'sword'));
     const A = el('div', 'ab');
     for (const a of ABIL) {
       const v = K.ab[a] + (RACES[K.race].adj[a] || 0), ok = CLASSES[K.cls].prime.includes(a);
       const b = el('button', (K.swap === a ? 'on' : '') + (ok ? ' prime' : ''),
-          `<b>${v}${a === 'str' && v === 18 && CLASSES[K.cls].group === 'warrior' && K.race !== 'halfling' ? '<small>/??</small>' : ''}</b>${ABIL_NAME[a]}`);
+          `<b>${v}${a === 'str' && v === 18 && CLASSES[K.cls].group === 'warrior' && K.race !== 'halfling' ? '<small>/??</small>' : ''}</b>${ABIL_NAME[a]}`); b.ariaLabel = `${ABIL_NAME[a]} ${v}`; b.ariaPressed = K.swap === a;
       b.onclick = () => {
         S.click();
         if (!K.swap) K.swap = a; else {
@@ -1220,19 +1201,19 @@ export class UI {
     row('Alignment', seg(al, K.align, v => K.align = v));
     const sw = (k, L) => {
       const s = el('div', 'sw');
-      for (const c of L) {
-        const b = el('button', LK[k] === c ? 'on' : ''); b.style.background = c; b.ariaLabel = `${k} colour ${c}`;
+      for (const [c, n] of L) {
+        const b = press(el('button'), LK[k] === c); b.style.background = c; b.ariaLabel = `${k === 'hair' ? 'Hair' : 'Cloth'}: ${n}`;
         b.onclick = () => { K.look[k] = c; this.draw(); }; s.append(b);
       }
       return s;
     };
-    const lr = row('Hair and cloth', sw('hair', ['#17120f', '#3a2618', '#7a4a22', '#b8863a', '#a5a09a', '#7a3a1c']),
-        sw('cloth', ['#3e4a3a', '#24375f', '#5a2a24', '#4a4238', '#3a2f52', '#26262a', '#b3aa98']));
+    const lr = row('Hair and cloth', sw('hair', HAIR),
+        sw('cloth', CLOTH));
     if (K.sex === 'm' && !['elf', 'halfling', 'dwarf'].includes(K.race)) {
       const b = this.btn(LK.beard ? 'Bearded' : 'Clean-shaven', () => { K.look.beard = LK.beard ? 0 : 1; this.draw(); }, 'sm'); lr.append(b);
     }
-    row('Difficulty', seg(Object.entries(DIFF).map(([k, v]) => [k, v.n]), K.diff, v => K.diff = v), el('p', 'note', DIFF[K.diff].d));
-    row('Fights', seg(Object.entries(MODES).map(([k, v]) => [k, v.n]), K.mode, v => K.mode = v), el('p', 'note', MODES[K.mode].d));
+    row('Difficulty', seg(Object.entries(DIFF).map(([k, v]) => [k, v.n]), K.diff, v => K.diff = v, 'standard'), el('p', 'note', DIFF[K.diff].d));
+    row('Fights', seg(Object.entries(MODES).map(([k, v]) => [k, v.n]), K.mode, v => K.mode = v, 'turns'), el('p', 'note', MODES[K.mode].d));
     const f = el('footer'), what = {
       fighter: 'weapons and style', paladin: 'weapons and style', ranger: 'weapons and enemy', cleric: 'prayers and weapons', thief: 'skills and weapons',
         mage: 'spells and weapons'
@@ -1240,18 +1221,25 @@ export class UI {
     f.append(this.btn('Back', () => this.open('title')), this.btn(`Next: ${what}`, () => this.open('choose'), 'pri')); p.append(f);
     this.preview?.(this.make(1));
   }
+  /** A whole character at once, for somebody who would rather play. A name that was typed stays, and so do the difficulty and the way of fighting. */
+  chooseForMe() {
+    const K = this.cr, cls = rnd.pick(Object.keys(CLASSES)), race = rnd.pick(Object.keys(RACES).filter(k => RACES[k].classes.includes(cls))), sex = rnd.pick(['f', 'm']), tint = L => rnd.pick(L)[0];
+    Object.assign(K, { race, cls, sex, align: cls === 'paladin' ? 'Lawful Good' : 'Neutral Good', ab: rollFor(cls, race), swap: null, pick: null, look: { hair: tint(HAIR), cloth: tint(CLOTH) },
+      spec: rnd.pick(Object.keys(SPECS).filter(k => k !== 'great' || !['halfling', 'gnome'].includes(race))) }); if (!K.own) K.name = nameFor(race, sex); S.dice();
+  }
   begin() {
     const K = this.cr, ch = this.make();
-    this.intro(() => {
-      this.closeAll(true); this.fade('Vessen', () => { this.endTitle?.(); this.g.start(ch, K.diff, K.mode); }, 'The village green, a little after dusk');
-    }, ch.name);
+    this.fade('Vessen', () => {
+      const g = this.g; this.closeAll(true); this.endTitle?.(); g.hush = true; try { g.start(ch, K.diff, K.mode); } finally { g.hush = false; }
+      this.tell([ARRIVAL.replaceAll('{hero}', ch.name)], 'Enter Vessen', () => { this.closeAll(true); this.banner(LEVELS.town.n, LEVELS.town.sub); });
+    }, 'The town green, a little after dusk');
   }
   /** Tiles to choose from. `sel` is the list of what has been chosen, and it is changed in place. */
-  tiles(p, L, sel, max, what, done) {
+  tiles(p, L, sel, max, what, done, rec = []) {
     const G = el('div', 'pickl');
     for (const k of L) {
       const on = sel.includes(k),
-          b = el('button', 'sp' + (on ? ' got' : ''), `${glyph(k, SPELLS[k].col)}<div><b>${SPELLS[k].n}</b><small>${SPELL[k][0]}</small></div><i class="tk">${on ? '✓' : ''}</i>`);
+          b = el('button', 'sp' + (on ? ' got' : ''), `${glyph(k, SPELLS[k].col)}<div><b>${SPELLS[k].n}</b>${rec.includes(k) ? REC : ''}<small>${SPELL[k][0]}</small></div><i class="tk">${on ? '✓' : ''}</i>`);
       b.ariaPressed = on; b._tip = () => this.spellTip(k, '', { st: { lv: 1 }, ch: { cls: SPELLS[k].cls } });
       b.onclick = () => {
         if (on) sel.splice(sel.indexOf(k), 1); else if (sel.length >= max) return this.warn(`You already have ${max} ${what}. Click one of them to give it up first`); else sel.push(k);
@@ -1262,11 +1250,11 @@ export class UI {
     p.append(G);
   }
   /** Tiles of which exactly one is chosen. Each entry is { k, i: picture, n: name, s: what it does, t: tooltip }. */
-  oneOf(p, L, cur, f) {
+  oneOf(p, L, cur, f, rec) {
     const G = el('div', 'pickl');
     for (const o of L) {
       const on = o.k === cur,
-          b = el('button', 'sp' + (on ? ' got' : ''), `${o.i || ''}<div><b>${o.n}</b><small>${o.s}</small></div><i class="tk">${on ? '✓' : ''}</i>`);
+          b = el('button', 'sp' + (on ? ' got' : ''), `${o.i || ''}<div><b>${o.n}</b>${o.k === rec ? REC : ''}<small>${o.s}</small></div><i class="tk">${on ? '✓' : ''}</i>`);
       b.ariaPressed = on; if (o.t) b._tip = () => o.t; b.onclick = () => { S.click(); f(o.k); }; G.append(b);
     }
     p.append(G);
@@ -1304,7 +1292,7 @@ export class UI {
     const K = this.cr, cls = K.cls, mage = cls === 'mage', cast = !!CANTS[cls], ch = this.make(1),
         one = Object.keys(SPELLS).filter(k => SPELLS[k].cls === cls && SPELLS[k].lvl === 1), Q = K.pick?.cls === cls ? K.pick
         : K.pick = { cls, ...(cast ? { cant: [...CANTS[cls]], book: mage ? [...START_SPELLS.mage] : one, memo: mage ? { magicMissile: 1, sleep: 1 } : { cureLight: 1, bless: 1 } } : {}) },
-        key = [ch.spec, ch.race].join();
+        key = [ch.spec, ch.race].join(), W = suggest(ch);
     if (Q.key !== key) Object.assign(Q, suggest(ch), { key });
     const p = el('section', 'panel choose'); m.append(p);
     const re = () => {
@@ -1314,6 +1302,7 @@ export class UI {
       fighter: 'How does your fighter fight?', paladin: 'How does your paladin fight?', ranger: 'What does your ranger hunt?',
         thief: 'What is your thief good at?', cleric: 'Choose your prayers', mage: 'Choose your spells'
     }[cls]));
+    const W0 = el('div', 'lost', `<h3>Before you begin: what can be lost for good</h3><ul>${losses(K.diff).map(s => `<li>${s}</li>`).join('')}</ul>`); W0.role = 'note'; p.append(W0);
     if (cast) {
       const n = derive(ch, {}).slots[0] || 1, first = Object.keys(Q.memo)[0]; for (const k in Q.memo) if (!Q.book.includes(k)) delete Q.memo[k];
       const sum = () => Object.values(Q.memo).reduce((a, b) => a + b, 0);
@@ -1321,10 +1310,10 @@ export class UI {
       if (!Q.seen) { Q.seen = 1; Q.memo[first] += n - sum(); }
       head(mage ? 'Cantrips' : 'Orisons', `${Q.cant.length} of 2`);
       note(`${mage ? 'A cantrip is' : 'An orison is a cleric\'s cantrip,'} a small spell that never runs out. You can exchange these later.`);
-      this.tiles(p, CANTRIPS.filter(k => SPELLS[k].cls === cls), Q.cant, 2, mage ? 'cantrips' : 'orisons', re);
+      this.tiles(p, CANTRIPS.filter(k => SPELLS[k].cls === cls), Q.cant, 2, mage ? 'cantrips' : 'orisons', re, CANTS[cls]);
       if (mage) {
         head('Your spellbook', `${Q.book.length} of 4`);
-        note('These are the spells you know. You add another at every level, and you can copy more from scrolls.'); this.tiles(p, one, Q.book, 4, 'spells', re);
+        note('These are the spells you know. You add another at every level, and you can copy more from scrolls.'); this.tiles(p, one, Q.book, 4, 'spells', re, START_SPELLS.mage);
       }
       head('Memorised for the first day', `${sum()} of ${n}`);
       note(`${mage ? '' : 'A cleric knows every cleric spell, and prays for whichever will be needed. '}Each of these can be cast once before you rest. You can memorise the same spell more than once, and choose again every time you rest.`);
@@ -1348,7 +1337,7 @@ export class UI {
     }
     if (Q.sworn) {
       head('Sworn enemy'); note('You have hunted one kind of creature for most of your life, and you gain +4 to hit it. You cannot change this later.');
-      this.oneOf(p, this.swornTiles(), Q.sworn, k => { Q.sworn = k; re(); });
+      this.oneOf(p, this.swornTiles(), Q.sworn, k => { Q.sworn = k; re(); }, W.sworn);
     }
     head('First weapon');
     note(cls === 'fighter' ? `You are specialised in ${SPECS[ch.spec].toLowerCase()}. To see other weapons, go back and change what you are specialised in.`
@@ -1356,14 +1345,14 @@ export class UI {
     this.oneOf(p, mains(ch).map(k => this.weaponTile(k)), Q.main, k => {
       Q.main = k; if (Q.alt === k) Q.alt = alts(ch, k)[0];
       if (Q.style && !STYLES[Q.style].fits(BASES[k])) Q.style = Object.keys(STYLES).find(q => STYLES[q].fits(BASES[k])); re();
-    });
+    }, W.main);
     if (Q.style) {
       head('Fighting style');
       note('This is how you have been trained to fight. You can carry other weapons, but the style helps only when you fight in this way. You cannot change it later.');
-      this.oneOf(p, this.styleTiles(ch), Q.style, k => { Q.style = k; re(); });
+      this.oneOf(p, this.styleTiles(ch), Q.style, k => { Q.style = k; re(); }, W.style);
     }
-    head('Weapon in reserve'); note('You carry this as well, and you can change to it at any time by pressing X.');
-    this.oneOf(p, alts(ch, Q.main).map(k => this.weaponTile(k)), Q.alt, k => { Q.alt = k; re(); });
+    head('Weapon in reserve'); note('You carry this as well, and you can change to it at any time by pressing ' + this.keyOf('swap') + '.');
+    this.oneOf(p, alts(ch, Q.main).map(k => this.weaponTile(k)), Q.alt, k => { Q.alt = k; re(); }, W.alt);
     const o = outfit(ch, Q), names = q => [q.main, q.off].filter(Boolean).map(i => i.name).join(' and '), fit = !Q.style || STYLES[Q.style].fits(BASES[Q.main])
         || STYLES[Q.style].fits(BASES[Q.alt]);
     p.append(el('p', 'sumup' + (fit ? '' : ' odd'),
@@ -1426,15 +1415,20 @@ export class UI {
     }
     if (Q?.cant && !pv) { ch.cant = [...Q.cant]; if (K.cls === 'mage') { ch.known = [...Q.book]; ch.chosen = 1; } ch.memo = { ...Q.memo }; } return ch;
   }
-  intro(done, name) {
-    let i = 0; this.panel = 'intro'; const m = $('#modal');
-    const st = () => {
-      m.className = 'on m-ending'; m.innerHTML = ''; if (i >= INTRO.length) return done(); const p = el('section', 'end story'); m.append(p);
-      p.append(el('p', 'st', esc(INTRO[i].replaceAll('{hero}', name)))); if (i === 1) S.toll(.5); i++; const r = el('div', 'two');
-      r.append(this.btn(i < INTRO.length ? 'Go on' : 'Go to Vessen', st, 'pri')); if (i < INTRO.length) r.append(this.btn('Skip', () => { i = 99; st(); }));
-      p.append(r);
-    };
-    st();
+  /** Text with nothing else on the screen but the town behind it, one page at a time. `last` is what the button on the last page says, and `out` is what Escape does on the first. */
+  tell(L, last, done, out = () => {}) {
+    let i = 0; const m = $('#modal'); this.panel = 'intro'; this.storyOn = () => { if (i + 1 < L.length) { i++; show(); if (i === 1) S.toll(.5); } else done(); }; this.storyBack = () => { if (i) { i--; show(); } else out(); };
+    const show = () => {
+      this.drew = null; this.spots = {}; m.className = 'on m-ending finale'; m.innerHTML = ''; const p = el('section', 'end story'), r = el('div', 'two'); m.append(p); p.append(el('p', 'st', esc(L[i])));
+      p.lastChild.id = 'modal-title'; p.setAttribute('aria-labelledby', 'modal-title'); r.append(this.btn(i + 1 < L.length ? 'Go on' : last, () => this.storyOn(), 'pri')); if (i + 1 < L.length) r.append(this.btn('Skip', done)); p.append(r); this.settle(m, null, true);
+    }; show();
+  }
+  /** A new game begins with the story, and only then asks who it is about. */
+  newGame() {
+    this.whole(); const clear = () => { this.g.reset(); this.startTitle?.(); }, create = () => { clear(); this.open('create'); };
+    this.fade('The Ninth Bell', () => {
+      this.endTitle?.(); this.g.prologue(); this.tell(OPENING, 'Create a character', create, () => { clear(); this.open('title'); });
+    }, '', true, e => { console.error(e); create(); });
   }
 }
-Object.assign(UI.prototype, BattleUI, Panels, News);
+Object.assign(UI.prototype, BattleUI, Panels, News, Access);

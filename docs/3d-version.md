@@ -35,13 +35,17 @@ This version needs a mouse and a keyboard. It cannot be played by touch; the pix
 
 While the game loads, a bell swings on the screen, and a bar counts how much of the graphics is ready. Some browsers prepare the graphics again on every visit, which can take longer on some computers.
 
+A new game tells the story first, and then asks for a character. "Choose for me" makes a whole character at once, and the choices that suit a first game are marked "Recommended". Before "Begin", the game lists everything that can be lost for good.
+
 The first arrival in Vessen opens with a view of the whole town. Any key or click skips it.
+
+A computer without a saved setting for "Graphics" gets one when the title first appears, from the time that a few pictures take. It can be changed at any time.
 
 ---
 
 ## Controls
 
-The same list is in the game, under "How to play".
+The same list is in the game, under "How to play". All of it but the mouse, `Escape`, `Alt` and `Shift` can be changed under "Settings", "Keys".
 
 | Key | What it does |
 |---|---|
@@ -49,10 +53,14 @@ The same list is in the game, under "How to play".
 | Right click | Use the chosen skill or spell at the pointer |
 | `F1` to `F4`, or a portrait | Choose which character to command |
 | `1` to `9` | Use a skill or spell from the bar |
-| `W` `A` `S` `D` | Walk |
+| `W` `A` `S` `D`, or the arrow keys | Walk |
+| `T`, with `Shift` for the one before | Mark the next enemy |
+| `Y`, with `Shift` for the one before | Mark the next person or object |
+| `Enter` | Act on what is marked: attack, talk, open or pick up |
 | `E` | Pick up everything nearby |
 | `Q` | Drink a healing potion |
 | `F` | Defend, in a turn-based fight |
+| `N` | Let the character choose the rest of a turn |
 | `X` | Change to the weapon in reserve |
 | `Z` | Change the attack style |
 | `G` | Tell the companions to wait or follow |
@@ -65,8 +73,15 @@ The same list is in the game, under "How to play".
 | `Alt` | Hold to name everything nearby that can be used |
 | Mouse wheel | Zoom. Over the log at the lower left, look back through it. |
 | `F5` | Quick save |
+| `F6` | Go to the buttons around the picture, and back |
+| `Tab` | Open the map. In a panel, go to the next button. |
+| `Escape` | Go back one step, or open the menu |
 
-The speaker at the upper right turns all sound off and on.
+**Without a mouse.** Press `T` until the enemy is marked, and `Enter` to attack it. The character walks up to it first if that is needed. For a spell, mark a target and press the number of the spell. If the number is pressed first, `T` and `Y` go through everybody it can be used on, and `Enter` casts it. A mark goes away when the mouse moves.
+
+"How to play" also keeps every hint that has been shown in the game, under "Hints so far".
+
+The speaker beside the round map turns all sound off and on.
 
 ---
 
@@ -142,12 +157,15 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 | Setting | Choices (the default is in bold) | What it does |
 |---|---|---|
 | **Full screen** | **On** · Off | Whether the game fills the screen when it is begun, continued or loaded from the title. Shown only where the browser allows it. |
-| **Graphics** | **Ultra** · High | Ultra draws at a higher resolution than the screen, with sharper shadows. High runs faster. |
+| **Graphics** | Low · Medium · High · Ultra | Ultra draws at a higher resolution than the screen, with sharper shadows. High matches the screen. Medium and Low draw fewer points, with simpler light and shadows, and run faster. The first choice depends on the computer. |
+| **Frame limit** | **None** · 60 a second · 30 a second | A limit keeps a computer cooler and quieter |
 | **Fights** | **Turn-based** · Free-flowing | See [above](#two-ways-to-fight) |
-| **Text size** | **Normal** by default | |
+| **Text size** | **Normal** · Large · Largest | Applies to every panel, the bar at the bottom and the names in the picture. What no longer fits can be scrolled to. |
 | **Dungeon mist** | **Light** · Heavy · Off | Only for looks |
-| **Camera shake** | **On** · Off | |
+| **Motion** | Full · Reduced | Reduced: nothing blinks, shakes or sways, and the camera goes only where the player takes it. Enemies outside the picture are not followed. Until one is chosen, this follows the setting of the operating system. |
+| **Camera shake** | **On** · Off | Has no effect while "Motion" is "Reduced" |
 | **Floor squares** | **Clear** · Faint · Off | Draws the edges of the squares on dungeon floors |
+| **Keys** | | Which key does what. If another action has the new key already, the two change places. "Use the original keys" brings all of them back. |
 | **Look for new versions** | **On** · Off | A copy opened from disk asks when it starts, at most once an hour, whether there is a newer version. The title then says so, and a click on the line shows what is new and how to update. The web page has no such setting. |
 
 ---

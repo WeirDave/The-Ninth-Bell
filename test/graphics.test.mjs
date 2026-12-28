@@ -10,3 +10,16 @@ test('the random numbers for surface detail are spread evenly, and join up from 
   }
   for (const n of tenths) assert.ok(Math.abs(n / N / N - .1) < .01, String(tenths));
 });
+test('Low and Medium draw fewer points than the screen has, and a very large screen does not make them slow', () => { for (const [w, h, d] of screens) { const [l, m, x] = ['low', 'medium', 'high'].map(q => r(q, d, w, h)); assert.ok(l < m && m < x); assert.ok(w * h * l * l <= 1.5e6 + 1); assert.ok(w * h * m * m <= 3.5e6 + 1); } });
+test('each setting costs no more than the next, a saved one stays, and an unknown one is Ultra', async () => {
+  const { QUALITY, quality } = await import('../src/graphics.js'), L = Object.values(QUALITY); assert.deepEqual(Object.keys(QUALITY), ['low', 'medium', 'high', 'ultra']);
+  for (let i = 1; i < L.length; i++) for (const k of ['map', 'moon', 'edges', 'lamps', 'glow']) assert.ok(+L[i][k] >= +L[i - 1][k], k); for (const q in QUALITY) assert.equal(quality(q), q); for (const q of [undefined, 'toString', '', 3]) assert.equal(quality(q), 'ultra');
+});
+test('the first choice depends on the time that a picture takes, and one hiccup does not count', async () => {
+  const { suits, timing } = await import('../src/graphics.js'); assert.deepEqual([.5, 3, 6, 40].map(suits), ['ultra', 'high', 'medium', 'low']);
+  let t = 0, n = 0; const ms = timing(() => { t += ++n === 5 ? 300 : 4; }, () => t); assert.equal(ms, 4); t = n = 0; assert.equal(timing(() => { t += ++n < 25 ? 21 : 2.5; }, () => t), 2.5, 'a card that has to wake up first'); t = 0; assert.ok(timing(() => { t += 900; }, () => t) > 100); assert.ok(t <= 2700, 'a slow computer is not kept waiting');
+});
+test('the limit gives as many pictures a second as it says, on a slow and on a fast screen', async () => {
+  const { Pace } = await import('../src/graphics.js'); for (const hz of [60, 75, 120, 144, 240]) for (const fps of [30, 60]) { const p = new Pace(); let n = 0; for (let i = 0; i < hz * 10; i++) if (p.due(5000 + i * 1000 / hz + (i % 3) * .2, fps)) n++; assert.ok(Math.abs(n / 10 - fps) < 1.5, `${fps} at ${hz}: ${n / 10}`); }
+  const p = new Pace(); for (let i = 0; i < 100; i++) assert.ok(p.due(i * 4, 0));
+});

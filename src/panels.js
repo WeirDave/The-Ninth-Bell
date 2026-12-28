@@ -1,4 +1,5 @@
 // Panels for talents, saved games, the introduction of a boss, and the end of the story.
+import { still } from './motion.js';
 import { TALENTS, AT, talentsFor, owed } from './talents.js';
 import { CLASSES, RACES } from './rules.js';
 import { DIFF } from './data.js';
@@ -11,6 +12,7 @@ import { S, bell } from './audio.js';
 import { canFill, fill } from '../pixel/window.js';
 import { dice, words } from './tips.js';
 import { MODES } from './turns.js';
+import { press } from './access.js';
 
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const el = (t, c = '', h = '') => { const e = document.createElement(t); if (c) e.className = c; if (h) e.innerHTML = h; return e; };
@@ -125,7 +127,7 @@ export const Panels = {
       const { games: L, why } = Game.fromFile(t); if (why) { says.textContent = why; return; }
       const name = k => SLOTS.find(q => q[0] === k)[1], ks = SLOTS.map(q => q[0]).filter(k => L[k]), lost = ks.filter(k => Game.raw(k));
       says.textContent = `The file holds: ${ks.map(k => `${name(k)} (${L[k].name}, level ${L[k].level})`).join(', ')}. ${lost.length ? `What is saved here in ${lost.map(name).join(', ')} is lost.` : 'Nothing that is saved here is lost.'}`;
-      row.replaceChildren(this.btn('Yes, load it', () => {
+      this.sure = 'file'; row.replaceChildren(this.btn('Yes, load it', () => {
         if (Game.restore(L)) this.open('saves', 'load'); else says.textContent = 'The browser could not save all of these games.';
       }, 'sm pri'), this.btn('No', () => this.open('saves', 'load'), 'sm'));
     }), 'sm'));
@@ -141,7 +143,7 @@ export const Panels = {
       m.className = 'on m-ending finale'; m.innerHTML = ''; const p = el('section', 'end story'); m.append(p);
       if (i < L.length) {
         const q = L[i], t = q.t || q; if (q.who) p.append(el('div', 'whom', face(q.who))); p.append(el('p', 'st', esc(t))); i++;
-        p.append(this.btn(i < L.length ? 'Go on' : 'The end', step)); if (i > 1) bell(110, .12, 5); return;
+        p.append(this.btn(i < L.length ? 'Go on' : 'The end', step)); this.settle(m, null, i > 1); if (i > 1) bell(110, .12, 5); return;
       }
       const mn = Math.round(g.time / 60), sc = Object.keys(SCENES).map(k => g.deed(k)).filter(Boolean),
         calm = sc.filter(v => v !== 'slain' && v !== 'fight').length,
@@ -151,18 +153,18 @@ export const Panels = {
             ['Companions who came home', home], ['Time', `${Math.floor(mn / 60)} h ${mn % 60} min`]];
       p.classList.add('tally');
       p.innerHTML = `<h1>The Ninth Bell</h1><div class="whom">${[g.hero.ch, ...g.party.filter(q => q.cid).map(q => q.ch)].map(c => `<img src="${portrait(c)}" alt="">`).join('')}</div><p>${esc(g.hero.name)}, ${RACES[g.hero.ch.race].name} ${CLASSES[g.hero.ch.cls].name}, level ${g.hero.ch.level}</p><dl>${T.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
-      p.append(this.btn('Return to Vessen', () => { this.closeAll(true); this.hud(true); done(); }, 'pri'));
+      p.append(this.btn('Return to Vessen', () => { this.closeAll(true); this.hud(true); done(); }, 'pri')); this.settle(m, null, true);
     }; step();
   },
 
   // ---- settings ----
-  applyOpt() { document.documentElement.style.setProperty('--tz', this.g.opt.text || 1); this.layout(); },
+  applyOpt() { document.documentElement.style.setProperty('--tz', this.g.opt.text || 1); if (this.g.fx) this.g.fx.tz = this.g.opt.text || 1; document.body.classList.toggle('still', still(this.g.opt)); this.layout(); },
   /** A row of choices. */
   seg(p, name, L, now, set) {
-    const r = el('div', 'set', `<span>${name}</span>`), z = el('div', 'seg');
+    const r = el('div', 'set', `<span>${name}</span>`), z = el('div', 'seg'); z.role = 'group'; z.ariaLabel = name;
     for (const [n, x] of L) {
-      const b = el('button', now() === x ? 'on' : '', n); b.ariaLabel = `${name}: ${n}`;
-      b.onclick = () => { set(x); S.click(); this.saveOpt(); for (const c of z.children) c.className = c === b ? 'on' : ''; }; z.append(b);
+      const b = press(el('button', '', n), now() === x); b.ariaLabel = `${name}: ${n}`;
+      b.onclick = () => { set(x); S.click(); this.saveOpt(); for (const c of z.children) press(c, c === b); }; z.append(b);
     }
     r.append(z); p.append(r);
   },
@@ -176,6 +178,8 @@ export const Panels = {
     if (canFill()) this.seg(p, 'Full screen', [['On', true], ['Off', false]], () => o.full !== false, x => { o.full = x; if (!x || this.g.playing) fill(x); });
     this.seg(p, 'Text size', [['Normal', 1], ['Large', 1.12], ['Largest', 1.25]], () => o.text || 1, x => { o.text = x; this.applyOpt(); });
     this.seg(p, 'Dungeon mist', [['Off', 'off'], ['Light', 'light'], ['Heavy', 'heavy']], () => o.mist || 'light', x => { o.mist = x; });
+    this.seg(p, 'Motion', [['Full', 1], ['Reduced', 0]], () => still(o) ? 0 : 1, x => { o.motion = x; this.applyOpt(); });
+    p.append(el('p', 'note', 'Reduced: nothing blinks, shakes or sways, and the camera moves only when you move it. Until you choose, this follows the setting of your system.'));
     this.seg(p, 'Camera shake', [['On', 1], ['Off', 0]], () => o.shake ?? 1, x => { o.shake = x; });
     this.seg(p, 'Floor squares', [['Clear', 1], ['Faint', .4], ['Off', 0]], () => o.grid ?? 1, x => { o.grid = x; }); this.newsSetting(p);
   },

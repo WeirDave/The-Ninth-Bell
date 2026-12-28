@@ -221,9 +221,29 @@ export const Battle = {
   hitChance(a, t) { if (t.boss || this.know(t.mk).kills < 3) return null; const n = clamp(a.st.thac0 - t.ac() - a.st.hit, 2, 20); return { need: n, pct: (21 - n) * 5 }; },
 
   // ---- the view ----
+  /** Moves the view while the player drags it or uses the walking keys in a pause. */
+  panned(h, rdt) {
+    const F = this.fight;
+    if (this.paused && !this.modal && this.playing) {
+      const { dx, dy } = this.way();
+      if (dx || dy) {
+        const P = this.pan ||= { x: 0, z: 0 }, s = 11 * rdt * .7071; P.x = clamp(P.x + (dx - dy) * s, -14, 14); P.z = clamp(P.z + (-dx - dy) * s, -14, 14);
+      }
+      if (this.pan) this.pan.at = null;
+    } else if (this.pan) {
+      /* a view moved with Space stays until the character in it moves or changes */ const P = this.pan;
+      if (this.modal) this.pan = null; else if (this.space) P.at = { h, F, x: h.x, z: h.z }; else if (!P.at || P.at.h !== h || P.at.F !== F
+          || Math.hypot(h.x - P.at.x, h.z - P.at.z) > .3) this.pan = null;
+    }
+  },
+  /** The same without motion: the camera stays with the character in command, as near as the player has set it. If it has to go elsewhere, it is there at once. */
+  steady(h, rdt) {
+    let { x, z } = this.camping ? { x: this.camping.x + 1.5, z: this.camping.z + 1.5 } : h; this.panned(h, rdt); if (this.pan && !this.camping) { x += this.pan.x; z += this.pan.z; }
+    const far = Math.hypot(x - this.focus.x, z - this.focus.z) > 1.5, k = far ? 1e3 : 12; this.focus.x = damp(this.focus.x, x, k, rdt || 1); this.focus.z = damp(this.focus.z, z, k, rdt || 1); return this.camping ? 11 : this.zoom;
+  },
   /** Where the camera should look, and from how far, so that everyone in the fight is on screen. */
   frame(h, rdt) {
-    const C0 = this.turns?.cur; if (C0 && !C0.dead && this.world.sees(C0.x, C0.z)) h = C0; let x = h.x, z = h.z, zoom = this.zoom; const F = this.fight;
+    if (this.still) return this.steady(h, rdt); const C0 = this.turns?.cur; if (C0 && !C0.dead && this.world.sees(C0.x, C0.z)) h = C0; let x = h.x, z = h.z, zoom = this.zoom; const F = this.fight;
     if (this.camping) {
       const C = this.camping; this.focus.x = damp(this.focus.x, C.x + 1.5, 5, rdt); this.focus.z = damp(this.focus.z, C.z + 1.5, 5, rdt); return 11;
     }
@@ -240,17 +260,7 @@ export const Battle = {
         if (!F.scrolled) zoom = Math.max(zoom, Math.min(23, Math.hypot(x1 - x0, z1 - z0) * 1.35 + 9));
       }
     }
-    if (this.paused && !this.modal && this.playing) {
-      const K = this.keys, dx = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), dy = (K.w || K.arrowup ? 1 : 0) - (K.s || K.arrowdown ? 1 : 0);
-      if (dx || dy) {
-        const P = this.pan ||= { x: 0, z: 0 }, s = 11 * rdt * .7071; P.x = clamp(P.x + (dx - dy) * s, -14, 14); P.z = clamp(P.z + (-dx - dy) * s, -14, 14);
-      }
-      if (this.pan) this.pan.at = null;
-    } else if (this.pan) {
-      /* a view moved with Space stays until the character in it moves or changes */ const P = this.pan;
-      if (this.modal) this.pan = null; else if (this.space) P.at = { h, F, x: h.x, z: h.z }; else if (!P.at || P.at.h !== h || P.at.F !== F
-          || Math.hypot(h.x - P.at.x, h.z - P.at.z) > .3) this.pan = null;
-    }
+    this.panned(h, rdt);
     if (F && this.paused) { x -= .7; z -= .7; } if (this.pan) { x += this.pan.x; z += this.pan.z; } const sp = F ? 4.5 : 8;
     this.focus.x = damp(this.focus.x, x, sp, rdt); this.focus.z = damp(this.focus.z, z, sp, rdt); return zoom;
   },
@@ -274,7 +284,7 @@ export const Battle = {
           new THREE.MeshBasicMaterial({ color: '#f0c566', transparent: true, depthWrite: false }));
       this.scene.add(m); P.push(m);
     }
-    const w = .5 + .5 * Math.sin(performance.now() / 380);
+    const w = this.still ? .7 : .5 + .5 * Math.sin(performance.now() / 380);
     P.forEach((m, k) => {
       const i = L[k]; m.visible = !!i; if (!i) return; const on = i === this.hover; m.position.set(i.x, this.world.floorY(i.x, i.z) + .03, i.z);
       m.scale.setScalar(on ? .42 : .28 + w * .04); m.material.opacity = on ? 1 : .3 + w * .35;

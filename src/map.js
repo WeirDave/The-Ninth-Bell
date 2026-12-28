@@ -195,21 +195,36 @@ const WAYS = new Set(['inn', 'forge', 'school', 'infirmary', 'abbey']);
  * Where each name board goes on a screen of w by h. `s` is where the picture shows the board, and `busy` holds the parts of the screen
  * that are taken by something else. A board out of sight comes to the edge, with the way to turn its arrow in degrees (0 is to the right).
  */
-export function waymarks(boards, from, w, h, busy = []) {
-  const L = [], big = w >= 2000 && h >= 1100 ? 1.32 : 1, TALL = 40 * big, m = 16, half = p => (PLACES[p.k].length * 5.5 + 24) * big,
+export function waymarks(boards, from, w, h, busy = [], text = 1) {
+  const L = [], big = (w >= 2000 && h >= 1100 ? 1.32 : 1) * text, TALL = 40 * big, m = 16, half = p => (PLACES[p.k].length * 5.5 + 24) * big,
     hits = (x, y, q, H) => x + H > q.left && x - H < q.right && y > q.top && y - TALL < q.bottom, cx = w / 2, cy = h / 2;
-  const free = (x, y, H) => x >= H + m && x <= w - H - m && y >= TALL + m && y <= h - m && !busy.some(q => hits(x, y, q, H));
-  for (const { p, b, s } of boards) {
-    const H = half(p);
-    const [dx, dy] = iso(b.x - from.x, b.z - from.z), l = Math.hypot(dx, dy) || 1, ahead = (s.x - cx) * dx + (s.y - cy) * dy > 0 || l < 6;
-    if (ahead && free(s.x, s.y, H)) { L.push({ p, x: s.x, y: s.y }); continue; }
-    if (!WAYS.has(p.k)) continue;
-    // Out from the middle until something is in the way, and then back a little for every signpost that is already there.
-    let r = 0; const X = q => cx + dx / l * q, Y = q => cy + dy / l * q; while (r < w && free(X(r + 8), Y(r + 8), H)) r += 8;
-    while (r > 0 && L.some(o => Math.abs(o.x - X(r)) < H + half(o.p) + 8 && Math.abs(o.y - Y(r)) < TALL + 8)) r -= 8;
-    L.push({ p, x: X(r), y: Y(r), turn: Math.round(Math.atan2(dy, dx) * 180 / Math.PI / 5) * 5 });
+  const free = (x, y, H) => x >= H + m && x <= w - H - m && y >= TALL + m && y <= h - m && !busy.some(q => hits(x, y, q, H)),
+    clear = (x, y, H) => !L.some(o => Math.abs(o.x - x) < H + half(o.p) + 8 && Math.abs(o.y - y) < TALL + 8), out = [];
+  const way = ({ b, s }) => { const [dx, dy] = iso(b.x - from.x, b.z - from.z), l = Math.hypot(dx, dy) || 1; return { dx: dx / l, dy: dy / l, ahead: (s.x - cx) * dx + (s.y - cy) * dy > 0 || l < 6, l }; };
+  // The boards in the picture come first, the nearest of them before the others. One that would lie on another moves up or down a little.
+  for (const o of boards.map(o => ({ ...o, ...way(o) })).sort((a, b) => a.l - b.l)) {
+    const H = half(o.p), { x, y } = o.s, up = o.ahead && free(x, y, H) ? [0, -.5, .5, -1, 1, -1.5, 1.5].map(k => k * (TALL + 8)).find(k => free(x, y + k, H) && clear(x, y + k, H)) : undefined;
+    if (up !== undefined) L.push({ p: o.p, x, y: y + up }); else if (WAYS.has(o.p.k)) out.push(o);
+  }
+  // A signpost goes out from the middle until something is in the way, and then back past every board that is already there. If that leaves no room, it tries a little to either side.
+  for (const { p, dx, dy } of out) {
+    const H = half(p); for (const a of [0, .2, -.2, .4, -.4, .6, -.6, .8, -.8]) {
+      const ex = dx * Math.cos(a) - dy * Math.sin(a), ey = dx * Math.sin(a) + dy * Math.cos(a), X = q => cx + ex * q, Y = q => cy + ey * q; let r = 0;
+      while (r < w && free(X(r + 8), Y(r + 8), H)) r += 8; while (r > 0 && !clear(X(r), Y(r), H)) r -= 8; if (r < 48 || !free(X(r), Y(r), H)) continue;
+      L.push({ p, x: X(r), y: Y(r), turn: Math.round(Math.atan2(dy, dx) * 180 / Math.PI / 5) * 5 }); break;
+    }
   }
   return L;
+}
+/** Moves names up or down until none of them lies on another. The first in the list stay where they are. Each has the middle of its lower edge at x and y, and is `w` by `h`. */
+export function apart(L) {
+  const done = []; for (const o of L) {
+    const over = y => done.find(q => Math.abs(q.x - o.x) < (q.w + o.w) / 2 && y > q.y - q.h && y - o.h < q.y); let best = o.y;
+    if (over(best) && !o.fixed) {
+      let up = best, down = best, q; for (let i = 0; i < 40 && (q = over(up)); i++) up = q.y - q.h - 2; for (let i = 0; i < 40 && (q = over(down)); i++) down = q.y + o.h + 2; best = o.y - up <= down - o.y ? up : down;
+    }
+    o.y = best; done.push(o);
+  } return L;
 }
 const PEAK = { abbey: 9, inn: 5, school: 4.6, forge: 4, infirmary: 4.4, mill: 4.6, mausoleum: 2.6 };
 
@@ -461,7 +476,7 @@ export function sheet(c, g, k = 1) {
   // A group whose members all go by the same name is named once.
   for (const o of L) if (o.n && !L.some((p, i) => p.n === o.n && i < L.indexOf(o) && dist(p, o) < 8)) {
     const [x, y] = at(o.x, o.z), a = 19 * r, b = 12 * r;
-    name(q, taken, o.n, x, y, [[b, 0], [-b, 0], [0, a], [0, -a], [b, a], [-b, a], [b, -a], [-b, -a], [0, a * 1.8], [0, -a * 1.8]], size, 'italic');
+    name(q, taken, o.n, x, y, [[b, 0], [-b, 0], [0, a], [0, -a], [b, a], [-b, a], [b, -a], [-b, -a], [0, a * 1.8], [0, -a * 1.8], ...[1.9, 2.8, 3.7].flatMap(k => [[b, a * k], [-b, a * k], [b, -a * k], [-b, -a * k]])], size, 'italic');
   }
   return new Set(L.map(o => o.k));
 }

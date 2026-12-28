@@ -18,13 +18,15 @@ const NAMES = {
   gnome: { f: ['Bimble', 'Nissa', 'Pip', 'Tansy'], m: ['Fizzwick', 'Nob', 'Quillon', 'Tock'] },
   halfling: { f: ['Clover', 'Marigold', 'Posy', 'Rosie'], m: ['Barley', 'Milo', 'Tobble', 'Wick'] },
 };
+/** A name that suits a race. */
+export const nameFor = (race, sex, taken = []) => { const all = NAMES[race][sex], free = all.filter(n => !taken.includes(n)); return rnd.pick(free.length ? free : all); };
 const TINT = ['#3a3f4a', '#4a3a30', '#34423a', '#52343a', '#3c3a52', '#5a4a30'], TOP = ['#6b6762', '#5a2f1c', '#2e2119', '#8a5a34', '#b8863a', '#7a3a1c'];
 const SUIT = { fighter: ['scale', 'helm'], paladin: ['scale', 'helm'], ranger: ['studded'], cleric: ['scale'], thief: ['leather'], mage: ['robe'] };
 
 /** Somebody who would like to be paid for this. They are made at the first level, and join() raises them to `lv`. */
 function stranger(cls, level, taken, lines, maxHP) {
   const L = Object.keys(RACES).filter(r => RACES[r].classes.includes(cls)), race = L.includes('human') && rnd.chance(.45) ? 'human' : rnd.pick(L), sex = rnd.pick(['f', 'm']);
-  const all = NAMES[race][sex], free = all.filter(n => !taken.includes(n)), name = rnd.pick(free.length ? free : all);
+  const name = nameFor(race, sex, taken);
   const align = cls === 'paladin' ? 'Lawful Good' : rnd.pick(['Neutral Good', ...(cls === 'thief' ? ['Chaotic Good'] : ['Lawful Good'])]),
     spec = cls === 'fighter' ? rnd.pick(['sword', 'axe', 'blunt', ...(['halfling', 'gnome'].includes(race) ? [] : ['great'])]) : null;
   const look = lookOf(cls, race, sex, { hair: rnd.pick(TOP), cloth: rnd.pick(TINT) }),

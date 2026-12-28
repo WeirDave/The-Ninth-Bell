@@ -119,7 +119,7 @@ export const Turns = {
     const T = this.turns, c = T.cur, x = c?.x, z = c?.z; for (const a of [...this.party, ...this.foes, ...this.thralls]) if (!a.dead) this.tickActor(a, dt, 0); if (this.turns !== T) return;
     if (this.danger.length) this.danger = this.danger.filter(q => q.until > this.time);
     for (const q of [...this.danger]) if (q.held) {
-      if (!q.by || q.by.dead || !q.by.act) this.callOff(q.by); else q.vis.l = q.vis.life * (.45 + .2 * Math.sin(this.time * 3.2));
+      if (!q.by || q.by.dead || !q.by.act) this.callOff(q.by); else q.vis.l = q.vis.life * (this.still ? .55 : .45 + .2 * Math.sin(this.time * 3.2));
     }
     this.turnStep(dt); if (this.turns !== T) return; for (const a of this.live) { if (a !== T.cur && !a.npc) a.path = null; this.move(a, dt); } this.separate(dt);
     if (c && c === T.cur && T.phase === 'act' && !c.rush && Math.hypot(c.x - x, c.z - z) > this.speed(c) * dt * .3 && c.path !== undefined) {

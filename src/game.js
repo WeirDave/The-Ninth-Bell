@@ -1,4 +1,8 @@
 // Game state, levels, input, interaction, treasure, saving and the frame loop.
+import { ByKey } from './bykey.js';
+import { actionOf } from './keys.js';
+import { QUALITY, quality } from './graphics.js';
+import { still } from './motion.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -123,7 +127,7 @@ export class Game {
     } catch (e) { this.ui.no3D(); throw e; }
     // The driver was restarted, or the computer slept. Nothing that was in the graphics memory is left. main.js says how to go on.
     c.addEventListener?.('webglcontextlost', e => { e.preventDefault(); this.onLost?.(); });
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
     r.info.autoReset = true;
     this.scene = new THREE.Scene(); this.scene.environment = makeEnv(r); this.scene.environmentIntensity = .3; this.cam = new THREE.PerspectiveCamera(31, 1, .5, 130); this.focus = new THREE.Vector3();
     this.hemi = new THREE.HemisphereLight('#fff', '#000', .5); this.moon = new THREE.DirectionalLight('#9db4e8', 0); this.moon.shadow.mapSize.set(4096, 4096);
@@ -163,12 +167,14 @@ export class Game {
     this.fx.S.mesh.material.uniforms.px.value = p;
   }
   setQuality(q) {
-    this.opt.gfx = q = q === 'high' ? 'high' : 'ultra';
-    for (const [l, n] of [[this.torch, 512], [this.moon, 2048]]) {
-      l.shadow.mapSize.setScalar(q === 'ultra' || l === this.torch ? n * 2 : n); l.shadow.map?.dispose(); l.shadow.map = null;
-    }
+    const Q = QUALITY[this.opt.gfx = quality(q)], T = this.torch, S = [[T, Q.map], [this.moon, Q.moon]]; T.castShadow = Q.map > 0; this.bloom.enabled = Q.glow;
+    for (const [l, n] of S) if (n) { l.shadow.mapSize.setScalar(n); l.shadow.map?.dispose(); l.shadow.map = null; }
+    this.pool.forEach((l, i) => { l.visible = i < Q.lamps; if (!l.visible) l.intensity = 0; });
+    for (const t of [this.comp.renderTarget1, this.comp.renderTarget2]) if (t && t.samples !== Q.edges) { t.samples = Q.edges; t.dispose(); }
     this.resize();
   }
+  /** Whether the player, or the operating system, wants as little motion as possible. */
+  get still() { return still(this.opt); }
   /** The first sight of Vessen: the abbey over the rooftops, then down to the hero. Any key or click ends it. */
   /** The first sight of the bell: past the metal, and then down to the people who have come to stop it. */
   descend(dt) {
@@ -181,7 +187,7 @@ export class Game {
   }
   arrive(dt) {
     if (this.levelId === 'l6') return this.descend(dt);
-    if (this.finale) this.vista = Math.max(6.4, this.vista - dt * .03); else if (!this.modal) this.vista -= dt;
+    if (this.finale) this.vista = Math.max(6.4, this.vista - (this.still ? 0 : dt * .03)); else if (!this.modal) this.vista -= dt;
     const N = 9, t = clamp(1 - this.vista / N, 0, 1), k = 1 - smooth(clamp((t - .3) / .7, 0, 1)), c = this.cam, a = this._va ||= new THREE.Vector3(),
         b = this._vb ||= new THREE.Vector3(), f = this.scene.fog, T = this.world.T.fog;
     c.position.lerp(a.set(62 - t * 5, 30 - t * 2, 66 - t * 5), k); c.lookAt(b.set(lerp(this.focus.x, 32, k), lerp(2.7, 3, k), lerp(this.focus.z, 24, k)));
@@ -193,16 +199,16 @@ export class Game {
     if (f && T) { f.near = T[0]; f.far = T[1]; } this.ui.vista?.(false);
   }
   lights(dt) {
-    const f = this.focus, w = this.world, T = w.T, t = this.time; const h = this.lead; const fl = 1 + Math.sin(t * 9) * .025 + Math.sin(t * 23.7) * .025;
+    const f = this.focus, w = this.world, T = w.T, t = this.time; const h = this.lead; const calm = this.still, fl = calm ? 1 : 1 + Math.sin(t * 9) * .025 + Math.sin(t * 23.7) * .025;
     this.torch.color.set(T.hero[0]); const hat = h.rig?.spec.garb === 'mage' && !h.rig.spec.helm;
     /* the light must clear a wizard's hat */ this.torch.intensity = T.hero[1] * fl * (hat ? 1.45 : 1) * (h.buffs.stealth ? .45 : 1);
     this.torch.distance = T.hero[2];
     this.torch.position.set(damp(this.torch.position.x, h.x + .3, 14, dt), hat ? 3.05 : 2.32, damp(this.torch.position.z, h.z + .05, 14, dt));
     const L = w.lights, R0 = this.levelId === 'town' ? 25 : 17; for (const l of L) l.q = l.on ? Math.hypot(l.x - f.x, l.z - f.z) - l.r * .4 : 99;
-    const s = L.filter(l => l.q < R0).sort((a, b) => a.q - b.q), N = this.pool.length, cut = s[N] ? s[N].q : R0;
+    const s = L.filter(l => l.q < R0).sort((a, b) => a.q - b.q), N = this.pool.filter(p => p.visible).length, cut = s[N] ? s[N].q : R0;
     this.pool.forEach((p, i) => {
-      const l = s[i]; if (!l) { p.intensity = 0; return; } p.position.set(l.x, l.y, l.z); p.color.copy(l.c); p.distance = l.r;
-      const fk = l.f ? 1 + l.f * (Math.sin(t * 11 + l.s) * .06 + Math.sin(t * 27 + l.s * 3) * .05 + Math.sin(t * 4.3 + l.s) * .05) : 1;
+      const l = i < N ? s[i] : null; if (!l) { p.intensity = 0; return; } p.position.set(l.x, l.y, l.z); p.color.copy(l.c); p.distance = l.r;
+      const fk = l.f && !calm ? 1 + l.f * (Math.sin(t * 11 + l.s) * .06 + Math.sin(t * 27 + l.s * 3) * .05 + Math.sin(t * 4.3 + l.s) * .05) : 1;
       p.intensity = l.i * fk * clamp((cut - l.q) / 2.5, 0, 1);
     });
     const F = this.fx.flash.sort((a, b) => b.i * b.l - a.i * a.l);
@@ -215,14 +221,14 @@ export class Game {
   // ---- input ----
   initInput() {
     const c = this.renderer.domElement; const M = this.mouse;
-    addEventListener('mousemove', e => { if (this.space?.grab) { this.drag(e); return; } M.x = e.clientX; M.y = e.clientY; M.over = e.target === c; });
+    addEventListener('mousemove', e => { if (this.space?.grab) { this.drag(e); return; } if (M.x !== e.clientX || M.y !== e.clientY) this.marked = null; M.x = e.clientX; M.y = e.clientY; M.over = e.target === c; });
     /* while Space is held, the button takes hold of the ground, even where an item's name lies over it */
     addEventListener('mousedown', e => {
       const s = this.space; if (!s?.down || e.button !== 0 || this.modal || !(e.target === c || e.target.closest?.('#labels'))) return; e.stopPropagation();
       e.preventDefault(); M.x = e.clientX; M.y = e.clientY; M.down = false; s.grab = s.used = true; this.ui.grab(2);
     }, { capture: true });
     c.addEventListener('mousedown', e => {
-      if (!this.playing) return; if (this.intro) return this.endIntro(); if (this.vista > 0) { this.endArrive(); return; }
+      if (!this.playing) return; if (this.intro) return this.endIntro(); if (this.vista > 0 && !this.modal) { this.endArrive(); return; }
       if (this.away && (!this.inFight || this.turns)) return this.back(); M.x = e.clientX; M.y = e.clientY;
       if (this.modal) { if (e.button === 0) this.ui.closeAll(); return; } if (e.button === 0) { M.down = true; this.pick(); this.click(e.shiftKey); }
       if (e.button === 2) { if (this.turns && this.aim) { this.aim = null; this.ui.dirty = true; return; } this.pick(); this.useReady(); M.rdown = true; }
@@ -245,29 +251,31 @@ export class Game {
       this.zoom = clamp(this.zoom + Math.sign(e.deltaY) * 1.3, 9.5, 25);
     }, { passive: true });
     addEventListener('keydown', e => {
-      const k = e.key.toLowerCase(); if (['f3', 'f5', 'f7'].includes(k) || (k === 'r' && (e.ctrlKey || e.metaKey))) e.preventDefault();
-      if (!this.playing) return; if (this.intro) { this.endIntro(); e.preventDefault(); return; }
-      if (this.vista > 0) { this.endArrive(); if (k !== 'f5') { e.preventDefault(); return; } }
-      if (/INPUT|TEXTAREA/.test(e.target.tagName) && k !== 'f5') return; this.keys[k] = true; if (e.repeat) return;
-      if (e.key === 'Tab' || e.key === 'Alt' || k === ' ') e.preventDefault(); if (e.ctrlKey || e.metaKey) return; const u = this.ui;
-      if (/^f[1-4]$/.test(k)) { e.preventDefault(); if (!u.lock() && this.select(this.party[+k[1] - 1]) && u.panel) u.draw(); return; }
-      if (k === 'escape' && this.aim) { this.aim = null; u.dirty = true; return; } if (k === 'escape') return u.modal() ? u.closeAll() : u.open('menu');
-      if (u.lock()) return; if (k === 'f5') { if (this.trySave()) this.toast('Saved'); return; }
-      if (k === ' ') {
+      const k = e.key.toLowerCase(), act = actionOf(this.opt, k); if (['f3', 'f5', 'f7'].includes(k) || (act && /^f\d+$/.test(k)) || (k === 'r' && (e.ctrlKey || e.metaKey))) e.preventDefault();
+      if (!this.playing) { if (k === 'escape' && !e.repeat && this.ui.back()) e.preventDefault(); return; }
+      if (this.intro) { this.endIntro(); e.preventDefault(); return; }
+      if (this.vista > 0 && !this.modal) { this.endArrive(); if (act !== 'save') { e.preventDefault(); return; } }
+      const u = this.ui; if (/INPUT|TEXTAREA/.test(e.target.tagName) && act !== 'save' && k !== 'escape') return; if (u.steers(e, act)) return; this.keys[k] = true; if (e.repeat) return;
+      /* In a panel, Tab goes to the next button and Space presses it. The map is the exception, because Tab opens and closes it. */ const own = u.modal() && u.panel !== 'map';
+      if (e.key === 'Alt' || (!own && (e.key === 'Tab' || k === ' ' || act))) if (!(e.ctrlKey || e.metaKey)) e.preventDefault(); if (e.ctrlKey || e.metaKey) return; if (own && e.key === 'Tab') return;
+      const num = +act?.at(-1); if (act?.startsWith('hero')) { e.preventDefault(); if (!u.lock() && this.select(this.party[num - 1]) && u.panel) u.draw(); return; }
+      if (k === 'escape' && this.aim) { this.aim = null; u.dirty = true; return; } if (k === 'escape') return u.panel === 'keys' ? u.open('settings') : u.modal() ? u.closeAll() : u.open('menu');
+      if (u.lock()) return; if (act === 'save') { if (this.trySave()) this.toast('Saved'); return; }
+      if (act === 'pause') {
         if (u.modal()) return;
         this.space = { down: true, grab: this.space?.grab, used: this.space?.grab, t: performance.now(), paused: this.paused, cur: this.turns?.cur };
         if (!this.space.grab) u.grab(1); return;
       }
-      const P = { i: 'inv', c: 'inv', b: 'spells', k: 'spells', j: 'journal', m: 'map', tab: 'map' }[k]; if (P) return u.toggle(P); if (u.modal()) return;
-      if (/^[1-9]$/.test(k)) { this.pick(); return this.useSlot(+k - 1); } if (k === 'e') return this.collect(); if (k === 'q') return this.quaff();
-      if (k === 'f') return this.defend(); if (k === 'x') return this.swap(this.lead); if (k === 'z') return this.nextMethod(this.lead);
-      if (k === 'r') return this.rest();
-      if (k === 'g') { this.hold = !this.hold; this.toast(this.hold ? 'Your companions will wait here' : 'Your companions will follow you'); u.dirty = true; }
-      if (k === 'l') { this.opt.labels = !this.opt.labels; this.toast(this.opt.labels ? 'Item names are shown' : 'Item names are hidden'); }
+      if (['inv', 'spells', 'journal', 'map'].includes(act)) return u.toggle(act); if (u.modal()) return;
+      if (act?.startsWith('slot')) return this.slotByKey(num - 1); if (act === 'foe' || act === 'thing') return this.markNext(act, e.shiftKey); if (act === 'act') return this.actOnMark();
+      if (act === 'collect') return this.collect(); if (act === 'quaff') return this.quaff(); if (act === 'defend') return this.defend(); if (act === 'auto') return this.handOver();
+      if (act === 'swap') return this.swap(this.lead); if (act === 'style') return this.nextMethod(this.lead); if (act === 'rest') return this.rest();
+      if (act === 'hold') { this.hold = !this.hold; this.toast(this.hold ? 'Your companions will wait here' : 'Your companions will follow you'); u.dirty = true; }
+      if (act === 'labels') { this.opt.labels = !this.opt.labels; this.toast(this.opt.labels ? 'Item names are shown' : 'Item names are hidden'); }
     });
     addEventListener('keyup', e => {
       this.keys[e.key.toLowerCase()] = false; if (e.key === 'Alt') e.preventDefault();
-      if (e.key === ' ' && this.space?.down) { e.preventDefault(); this.tapSpace(); }
+      if (this.space?.down && actionOf(this.opt, e.key.toLowerCase()) === 'pause') { e.preventDefault(); this.tapSpace(); }
     });
   }
   /** Space acts when it is let go, because holding it is for moving the view. It does nothing if the view was moved, if it was held for long, or if the game has moved on since. */
@@ -297,6 +305,7 @@ export class Game {
   }
   proj(x, y, z) { const v = new THREE.Vector3(x, y, z).project(this.cam); return { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }; }
   pick() {
+    if (this.marked) { if (this.markStands(this.marked)) return this.hover = this.marked; this.marked = null; }
     if (this.ui.over?.foe && !this.ui.over.dead) return this.hover = this.ui.over;
     const m = this.mouse, W = this.world; let b = null, bs = 1e9;
     const ppu = innerHeight / (2 * Math.tan(this.cam.fov * Math.PI / 360) * (this.zc || this.zoom));
@@ -358,6 +367,13 @@ export class Game {
     a.cd = Math.max(a.cd, .3); this.ui.dirty = true; if (a === this.lead) this.toast(E.main ? displayName(E.main) : 'Bare hands');
   }
   // ---- new game, levels ----
+  /** The town with nobody in it to command, behind the story that is told before a new game. Nothing of it is kept, and nothing is saved. */
+  prologue() {
+    this.reset(); this.mode = 'turns'; this.diffId = 'standard'; this.seed = (Math.random() * 1e9) | 0; this.goldN = 0; this.quests = { main: 0, tam: 0, isaude: 0, iron: 0, ysolde: 0 };
+    this.flags = { lit: { town: 1 }, seenVessen: 1 }; this.stats = { kills: 0, start: 0 };
+    const h = new Actor(this, 'party', { ch: makeCharacter({ name: 'Nobody', race: 'human', cls: 'thief', ab: { str: 12, dex: 12, con: 12, int: 12, wis: 12, cha: 12 } }), x: 0, z: 0 });
+    Object.assign(h, { dead: true, deadT: 1, sink: 9, op: 0 }); this.party = [h]; this.hush = true; try { this.enter('town'); } finally { this.hush = false; } this.finale = 1; this.vista = 9;
+  }
   start(ch, diffId, mode = 'free') {
     Game.setAside(); this.reset(); this.mode = mode; this.diffId = diffId; ch.maxHP = this.diff.maxHP; this.seed = (Math.random() * 1e9) | 0; this.goldN = 160;
     this.quests = { main: 0, tam: 0, isaude: 0, iron: 0, ysolde: 0 }; this.flags = { lit: { town: 1 } }; this.stats = { kills: 0, start: Date.now() };
@@ -436,7 +452,7 @@ export class Game {
     Object.assign(this, {
       tasks: [], party: [], foes: [], thralls: [], npcs: [], items: [], zones: [], uses: [], levels: {}, companions: {}, found: new Set(), pack: [], hints: {},
         hold: false, inFight: false, levelId: null, shops: {}, slow: 0, sel: null, wantPause: false, calmT: 0, lore: {}, fight: null, tally: {}, aim: null,
-        turns: null, danger: [], struck: null, doorBy: null, intro: null, camping: null, finale: 0
+        turns: null, danger: [], marked: null, struck: null, doorBy: null, intro: null, camping: null, finale: 0
     });
     this.ui.boss(null); setDanger(0);
   }
@@ -505,8 +521,8 @@ export class Game {
       a.rig.group.position.set(a.x, 0, a.z);
     }
     this.focus.set(h.x, 0, h.z); this.torch.position.set(h.x, 2.3, h.z); W.fov(this.party.filter(a => a.up)); this.fovT = 0; this.fx.warm(h.x, h.z);
-    if (this.vista > 0) this.endArrive(); if (id === 'town' && !this.flag('seenVessen')) { this.set('seenVessen', 1); this.vista = 9; this.ui.vista?.(true); }
-    if (id === 'l6' && !this.flag('seenBell')) { this.set('seenBell', 1); this.vista = 9; this.ui.vista?.(true); this.world.toll?.(.22); S.toll(.8); }
+    if (this.vista > 0) this.endArrive(); if (id === 'town' && !this.flag('seenVessen')) { this.set('seenVessen', 1); if (!this.still) { this.vista = 9; this.ui.vista?.(true); } }
+    if (id === 'l6' && !this.flag('seenBell')) { this.set('seenBell', 1); if (!this.still) { this.vista = 9; this.ui.vista?.(true); } this.world.toll?.(.22); S.toll(.8); }
     this.markers(); if (first) this.rumour(); music(D.music); if (!this.hush) this.ui.banner(D.n, D.sub); this.ui.mapDirty = true;
     if (id === 'l2' && this.q('main') < 2) this.quest('main', 2); if (id === 'l4' && this.q('main') < 4) this.quest('main', 4);
     if (id === 'l5' && this.q('main') < 5) this.quest('main', 5); if (id === 'l6' && this.q('main') < 6) this.quest('main', 6);
@@ -1027,7 +1043,8 @@ export class Game {
   }
   // ---- messages ----
   log(s, c = '') { this.ui.log(s, c); } toast(a, b) { this.ui.toast(a, b); } warn(s) { S.deny(); this.ui.warn(s); }
-  hint(k, s) { if (this.hints[k]) return; this.hints[k] = 1; this.ui.hint(s); }
+  /** A hint is shown once. Its words are kept, so that "How to play" can show it again. A save from before that has only a 1 there, and learns the words when the hint comes up again. */
+  hint(k, s) { const was = this.hints[k]; if (was) { if (was === 1) this.hints[k] = s; return; } this.hints[k] = s; this.ui.hint(s); }
   /** A character sees or hears something: a mark over their head, and a notice in the middle of the screen. */
   spot(a, text, quote = '') { a.speech = { s: '!', mark: 1, t: 9 }; if (this.inFight) this.toast(text); else this.ui.notice(a, text, quote); }
   say(a, s) { if (s && a) { a.speech = { s, t: Math.max(7, 3 + s.length * .07) }; this.log(`${a.name}: “${s}”`, 'say'); } }
@@ -1127,8 +1144,8 @@ export class Game {
     }
     W.update(rdt); if (dt) this.fx.wards([...this.party, ...this.foes, ...this.thralls], dt, W); this.fx.update(this.camping ? rdt : dt, rdt, W, this.focus);
     const wide = this.frame(h, rdt), town = this.levelId === 'town', eye = town ? 2.7 : .6,
-        z = this.zc = damp(this.zc || wide, wide * (town ? 1.3 : this.levelId === 'l6' ? 1.25 : 1), this.fight ? 4 : 8, rdt),
-        sk = this.fx.shake * (this.opt.shake ?? 1), q = this.time * 40;
+        z = this.zc = damp(this.zc || wide, wide * (town ? 1.3 : this.levelId === 'l6' ? 1.25 : 1), this.still ? 1e3 : this.fight ? 4 : 8, rdt),
+        sk = this.still ? 0 : this.fx.shake * (this.opt.shake ?? 1), q = this.time * 40;
     const CAM = this.camV ||= CAM0.clone(); CAM.copy(town ? CAMT : CAM0); if (this.levelId === 'l6') CAM.copy(CAMB); U.uCutR.value = town ? 6.4 : 4.2;
     U.uGrid.value = this.opt.grid ?? 1;
     this.cam.position.set(this.focus.x + CAM.x * z + Math.sin(q) * sk * .25, eye + CAM.y * z + Math.sin(q * 1.3) * sk * .25, this.focus.z + CAM.z * z);
@@ -1138,7 +1155,7 @@ export class Game {
     this.rings(); this.lootRings(); this.outlines(); this.selRing.visible = (this.party.length > 1 || !!this.fight) && h.up;
     this.selRing.position.set(h.x, W.floorY(h.x, h.z) + .03, h.z); if (!this.modal && this.playing) this.pick();
     this.grade.uniforms.t.value = (U.uTime.value * 7) % 10; const low = h.hp / h.maxhp;
-    this.grade.uniforms.hurt.value = damp(this.grade.uniforms.hurt.value, h.down ? 1 : low < .3 ? .55 + Math.sin(this.time * 4) * .12 : 0, 5, rdt);
+    this.grade.uniforms.hurt.value = damp(this.grade.uniforms.hurt.value, h.down ? 1 : low < .3 ? .55 + (this.still ? 0 : Math.sin(this.time * 4) * .12) : 0, 5, rdt);
     this.ui.frame(rdt);
   }
   sim(dt) {
@@ -1205,5 +1222,5 @@ export class Game {
 }
 /** Lets the page show what has changed. */
 const breath = () => new Promise(f => requestAnimationFrame(() => setTimeout(f)));
-const PARTS = [Combat, Casting, Goods, Turns, Orders, Scenes, Battle, Tactics, Camp, Champions, Renown, Learned, Speech, Saga, Inn, Bells, Measure];
+const PARTS = [Combat, Casting, Goods, Turns, Orders, Scenes, Battle, Tactics, Camp, Champions, Renown, Learned, Speech, Saga, Inn, Bells, Measure, ByKey];
 for (const M of PARTS) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));

@@ -38,7 +38,7 @@ export const BattleUI = {
   },
   pause(p, why, more, recap) {
     const h = $('#hold'), f = this.g.fight; h.hidden = !p; if (p && why) S.page();
-    h.innerHTML = `<b>${esc(why || 'Paused')}</b>${more || !f ? `<p>${esc(more || 'Press Space or click "Carry on" to continue.')}</p>` : ''}${recap ? `<p class="recap"><i>Since your last orders</i> ${esc(recap)}</p>` : ''}${p && why && this.g.hints.pauses < 4 ? `<p class="tip">Time has stopped. Choose a character with ${this.g.party.length > 1 ? `F1 to F${this.g.party.length}` : 'F1'} or a portrait, and then click an enemy to attack it or the floor to move there. Press Space when you are ready, and everyone will act at once.${this.g.lead?.ch.cls === 'mage' ? ` ${esc(this.g.lead.name)}'s cantrips can be cast as often as you like. Each memorised spell can be cast only once before you rest.` : ''}</p>` : ''}`;
+    h.innerHTML = `<b>${esc(why || 'Paused')}</b>${more || !f ? `<p>${esc(more || `Press ${this.keyOf('pause')} or click "Carry on" to continue.`)}</p>` : ''}${recap ? `<p class="recap"><i>Since your last orders</i> ${esc(recap)}</p>` : ''}${p && why && this.g.hints.pauses < 4 ? `<p class="tip">Time has stopped. Choose a character with ${this.g.party.length > 1 ? `${this.keyOf('hero1')} to ${this.keyOf('hero' + this.g.party.length)}` : this.keyOf('hero1')} or a portrait, and then click an enemy to attack it or the floor to move there. Press ${this.keyOf('pause')} when you are ready, and everyone will act at once.${this.g.lead?.ch.cls === 'mage' ? ` ${esc(this.g.lead.name)}'s cantrips can be cast as often as you like. Each memorised spell can be cast only once before you rest.` : ''}</p>` : ''}`;
     h.className = f ? 'fight' : ''; document.body.classList.toggle('held', !!p); if (p) $('#after').classList.remove('on'); this.cmd();
   },
   /** The top row of the panel at the bottom of the screen. It is always there and always the same height: what can be ordered in a turn, the rules that somebody follows in a free-flowing fight, and whatever there is to pick up. */
@@ -47,10 +47,13 @@ export const BattleUI = {
     const L = this.lootText(), way = METHODS[methodOf(a.ch)].n, m = g.mover, spells = !!a.st.slots?.length, free = g.mode === 'free', my = !!T && m === a;
     const key = [a.id, g.mode, g.aim, way, L, g.paused, !!g.fight, T && [T.cur?.id, T.phase, T.acted, T.swings, T.auto, !!a.act], !!a.order, a.queue?.length,
         g.hold, g.party.length, spells, ...(free ? Object.keys(RULES).map(k => g.ruleOf(a, k)) : [])].join('|');
-    if (this.cmdK === key) { this.steps(); return; } this.cmdK = key; C.innerHTML = '';
+    if (this.cmdK === key) { this.steps(); return; } this.cmdK = key; this.keeping($('#hud'), () => this.buildCmd(C, L, way)); },
+  buildCmd(C, L, way) {
+    const g = this.g, a = g.lead, T = g.turns, m = g.mover, spells = !!a.st.slots?.length, free = g.mode === 'free', my = !!T && m === a; C.innerHTML = '';
     const side = c => { const d = document.createElement('div'); d.className = c; C.append(d); return d; }, l = side('l'), r = side('r'),
       add = (to, h, f, c = '', tip = '') => {
-        const b = document.createElement('button'); b.className = c; b.innerHTML = h; b.onclick = () => { S.click(); b.blur(); f(); this.dirty = true; };
+        const b = document.createElement('button'); b.className = c; b.innerHTML = h; b.onclick = () => { S.click(); if (!this.aboard) b.blur(); f(); this.dirty = true; };
+        if (/\bon\b/.test(c)) b.ariaPressed = 'true';
         if (tip) b._tip = () => tip; to.append(b); return b;
       },
       say = (to, h) => { const e = document.createElement('p'); e.innerHTML = h; to.append(e); }, aim = k => () => { g.aim = g.aim === k ? null : k; };
@@ -59,31 +62,31 @@ export const BattleUI = {
         const left = !T.acted, hit = g.mayStrike(a), dis = (b, off) => { b.disabled = off; return b; };
         dis(add(l, 'Move', aim('move'), g.aim === 'move' ? 'on' : '', '<b>Move</b><p>The outline on the floor shows how far you can still go. Click anywhere inside it. You can move before you act, afterwards, or a little of each.</p>'),
             T.left <= 0).id = 'mv';
-        dis(add(l, `Attack: ${way}${T.acted && T.swings > 0 ? ` <u>${T.swings}</u>` : ''}`, aim('attack'), g.aim === 'attack' ? 'on' : '', `<b>Attack</b><p>Click this and then an enemy, or simply click the enemy. ${esc(a.name)} walks up to it first if that is needed.</p><p>The blow is the one chosen under "Attack style" in the bar below. Press Z to change it.</p><p>${T.acted && T.swings > 0 ? 'There are blows left this turn, and you can choose a new target for them.' : 'This uses the one action of the turn.'}</p>`),
+        dis(add(l, `Attack: ${way}${T.acted && T.swings > 0 ? ` <u>${T.swings}</u>` : ''}`, aim('attack'), g.aim === 'attack' ? 'on' : '', `<b>Attack</b><p>Click this and then an enemy, or simply click the enemy. ${esc(a.name)} walks up to it first if that is needed.</p><p>The blow is the one chosen under "Attack style" in the bar below. Press ${this.keyOf('style')} to change it.</p><p>${T.acted && T.swings > 0 ? 'There are blows left this turn, and you can choose a new target for them.' : 'This uses the one action of the turn.'}</p>`),
             !hit);
-        dis(add(l, 'Defend <kbd>F</kbd>', () => g.defend(), '', `<b>Defend</b><p>${esc(a.name)} stands on guard, and armour class is 4 better until their next turn begins.</p><p>This uses the one action and ends the turn, so move first.</p>`),
+        dis(add(l, `Defend <kbd>${this.keyOf('defend')}</kbd>`, () => g.defend(), '', `<b>Defend</b><p>${esc(a.name)} stands on guard, and armour class is 4 better until their next turn begins.</p><p>This uses the one action and ends the turn, so move first.</p>`),
             !left || !!a.act).id = 'df';
         const p = document.createElement('div'); p.className = 'left';
         p.innerHTML = `<span class="mv"><s></s><i></i></span><span class="ac${left || T.swings > 0 ? '' : ' no'}">${left ? 'Action ready' : T.swings > 0 ? 'Blows left' : 'Action used'}</span>`;
         p._tip = () => `<b>This turn</b><p>${esc(a.name)} has ${g.turnText(a)}.</p><p>A turn is one move and one action. An action is an attack, a spell, a skill or "Defend". Drinking one potion takes no action.</p>`;
         r.append(p);
-        add(r, 'Decide for me', () => g.handOver(), 'dim', `<b>Decide for me</b><p>${esc(a.name)} chooses what to do with the rest of this turn.</p>`);
-        add(r, 'End turn <kbd>Space</kbd>', () => g.endTurn(), 'go' + (!left && T.swings < 1 ? ' glow' : ''),
+        add(r, `Decide for me <kbd>${this.keyOf('auto')}</kbd>`, () => g.handOver(), 'dim', `<b>Decide for me</b><p>${esc(a.name)} chooses what to do with the rest of this turn.</p>`);
+        add(r, `End turn <kbd>${this.keyOf('pause')}</kbd>`, () => g.endTurn(), 'go' + (!left && T.swings < 1 ? ' glow' : ''),
             '<b>End turn</b><p>The next in line then takes their turn. Anything you have not used is lost.</p>');
-      } else if (m) { say(l, `It is <b>${esc(m.name)}'s</b> turn`); add(r, `Go to ${esc(m.name)}`, () => g.select(m), ''); add(r, 'End turn <kbd>Space</kbd>', () => g.endTurn(), 'go'); }
+      } else if (m) { say(l, `It is <b>${esc(m.name)}'s</b> turn`); add(r, `Go to ${esc(m.name)}`, () => g.select(m), ''); add(r, `End turn <kbd>${this.keyOf('pause')}</kbd>`, () => g.endTurn(), 'go'); }
       else {
         const c = T.cur;
         say(l, !c || T.phase === 'settle' ? 'Rolling initiative' : c.side === 'party'
             ? `<b>${esc(c.name)}</b> ${T.auto ? 'is deciding what to do' : c.up ? 'has finished' : 'has fallen'}`
             : `<b>${esc(c.shown)}</b> is taking its turn`.replace('is taking its', c.boss ? 'is taking his' : 'is taking its'));
-        add(r, 'End turn <kbd>Space</kbd>', () => {}, 'go').disabled = true;
+        add(r, `End turn <kbd>${this.keyOf('pause')}</kbd>`, () => {}, 'go').disabled = true;
       }
       this.steps(); return;
     }
     const loot = () => {
       const b = add(r, L, () => g.collect(), 'loot',
           '<b>Pick up everything</b><p>The character you command walks around and collects whatever is lying nearby.</p>');
-      b.onclick = () => { b.blur(); g.collect(); };
+      b.onclick = () => { if (!this.aboard) b.blur(); g.collect(); };
     },
       rule = (to, k) => {
       const R = RULES[k], cur = g.ruleOf(a, k), e = document.createElement('label'), q = document.createElement('select'); e.className = 'rule';
@@ -91,20 +94,20 @@ export const BattleUI = {
       for (const [v, [t]] of Object.entries(R.o)) {
         const o = document.createElement('option'); o.value = v; o.textContent = t; o.selected = v === cur; q.append(o);
       }
-      q.onchange = () => { S.click(); g.setRule(a, k, q.value); q.blur(); }; e.append(q); to.append(e);
+      q.onchange = () => { S.click(); g.setRule(a, k, q.value); if (!this.aboard) q.blur(); }; e.append(q); to.append(e);
       e._tip = () => `<b>${R.n}</b><p>${R.d} ${esc(a.name)} follows this rule when there is no order from you.</p>${Object.values(R.o).map(([t, d]) => `<p class="ef"><b>${t[0].toUpperCase() + t.slice(1)}</b><br>${d}</p>`).join('')}`;
     };
     if (free) {
       rule(l, 'who'); rule(l, 'where'); if (L) return loot(); if (spells) rule(r, 'magic'); rule(r, 'drink');
       if (g.paused && (a.order || a.queue?.length)) add(r, 'Cancel order', () => g.cancelOrder(a), 'dim');
-      if (g.fight) add(r, g.paused ? 'Carry on <kbd>Space</kbd>' : 'Pause <kbd>Space</kbd>', () => g.setPause(!g.paused), g.paused ? 'go' : ''); return;
+      if (g.fight) add(r, `${g.paused ? 'Carry on' : 'Pause'} <kbd>${this.keyOf('pause')}</kbd>`, () => g.setPause(!g.paused), g.paused ? 'go' : ''); return;
     }
     if (g.party.length > 1) {
       const q = document.createElement('div'); q.className = 'seg2'; l.append(q);
       for (const [v, t, d] of [[false, 'Follow me', 'Your companions stay close behind the character you command.'],
-          [true, 'Wait here', 'Your companions stay where they are.']]) add(q, t, () => { g.hold = v; }, g.hold === v ? 'on' : '', `<b>${t}</b><p>${d}</p><p class="sub">You can also press G.</p>`);
+          [true, 'Wait here', 'Your companions stay where they are.']]) add(q, t, () => { g.hold = v; }, g.hold === v ? 'on' : '', `<b>${t}</b><p>${d}</p><p class="sub">You can also press ${this.keyOf('hold')}.</p>`);
     }
-    if (L) loot(); else if (g.paused) add(r, 'Carry on <kbd>Space</kbd>', () => g.setPause(false), 'go');
+    if (L) loot(); else if (g.paused) add(r, `Carry on <kbd>${this.keyOf('pause')}</kbd>`, () => g.setPause(false), 'go');
   },
   /** How much of the move is left, without building the row again. */
   steps() {
@@ -119,7 +122,9 @@ export const BattleUI = {
     if (E.hidden === on) { E.hidden = !on; document.body.classList.toggle('turns', on); } if (!on) { this.stripK = ''; return; }
     const L = T.order.map((o, i) => [o, i]).filter(([o]) => !o.a.dead && (!o.a.foe || g.world.sees(o.a.x, o.a.z) || g.fight?.foes.includes(o.a))), hot = T.cur,
         key = [T.n, T.i, ...L.map(([o]) => `${o.a.id}${Math.ceil(o.a.hp)}${o.a.down}${o.a.shown}${!!o.a.act?.cap}${o.a.immobile}`), g.hover?.id].join('|');
-    if (this.stripK === key) return; this.stripK = key; E.innerHTML = `<h4>Round ${T.n}</h4>`;
+    if (this.stripK === key) return; this.stripK = key; this.keeping($('#hud'), () => this.buildStrip(E, T, L, hot)); },
+  buildStrip(E, T, L, hot) {
+    const g = this.g; E.innerHTML = `<h4>Round ${T.n}</h4>`;
     for (const [o, i] of L) {
       const a = o.a, f = clamp(a.hp / a.maxhp, 0, 1), b = document.createElement('button');
       b.className = (a.foe ? 'foe' : 'pal') + (a === hot ? ' now' : i < T.i ? ' done' : '') + (a === g.hover ? ' hov' : '') + (a.down ? ' down' : '');
@@ -276,7 +281,7 @@ export const BattleUI = {
     cue.hidden = !t || !!this.over;
     if (t) {
       const H = `<b>${esc(then + low(t))}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`; if (this.cueH !== H) { cue.innerHTML = H; this.cueH = H; }
-      cue.style.transform = `translate(${clamp(m.x + 20, 0, w - 340) | 0}px,${clamp(m.y + 18, 0, h - 80) | 0}px)`;
+      const tz = g.opt?.text || 1; const at = g.marked ? g.proj(g.marked.x, 1.2, g.marked.z) : m; cue.style.transform = `translate(${clamp(at.x + 20, 0, w - 340 * tz) / tz | 0}px,${clamp(at.y + 18, 0, h - 80 * tz) / tz | 0}px)`;
     }
   },
 };

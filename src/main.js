@@ -1,10 +1,12 @@
 // Entry point: title and character-creation scenes, options, and the animation loop.
+import { Pace, suits, timing } from './graphics.js';
 import * as THREE from 'three';
 import { UI } from './ui.js';
 import { Game, SLOTS } from './game.js';
 import { Builder, Rig, charSpec, mat, box, cyl } from './models.js';
 import { bellShape } from './props.js';
 import { propMaterial, U } from './gfx.js';
+import { onWish } from './motion.js';
 import { initAudio, setVol, music } from './audio.js';
 import { BASES, mk } from './items.js';
 import { download, fileName } from '../pixel/keep.js';
@@ -12,11 +14,12 @@ import { rescue, rescued, watcher } from '../pixel/rescue.js';
 import { VERSION_NOW } from '../pixel/versions.js';
 const ui = new UI(), g = new Game(ui); if (location.hostname === 'localhost') window.G = g;
 g.opt.auto = { fight: false, hurt: false, done: false, danger: false }; g.opt.autoV = 2;
+let chosen = false;
 try {
   const o = JSON.parse(localStorage.getItem('ninthbell.opt'));
-  if (o) { setVol(o.vol || {}); delete o.vol; delete o.quality; if (o.autoV !== 2) delete o.auto; Object.assign(g.opt, o); }
+  if (o) { setVol(o.vol || {}); delete o.vol; delete o.quality; if (o.autoV !== 2) delete o.auto; chosen = !!o.gfx; Object.assign(g.opt, o); }
 } catch { /* defaults */ }
-g.setQuality(g.opt.gfx); g.ui.applyOpt(); g.ui.speaker();
+g.setQuality(chosen ? g.opt.gfx : 'high'); g.ui.applyOpt(); onWish(() => ui.applyOpt()); g.ui.speaker();
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => initAudio(), { capture: true }); music('title');
 
 // ---- title: the bell, slowly turning over in the dark ----
@@ -62,7 +65,7 @@ ui.preview = ch => {
   T.stand.add(T.rig.group); T.ps = { guard: false, two: BASES[E[0]].hands === 2 && !BASES[E[0]].range, bow: BASES[E[0]].grp === 'bow' };
 };
 ui.endTitle = () => { T.on = false; pass.scene = g.scene; pass.camera = g.cam; };
-ui.startTitle = () => { T.on = true; pass.scene = T.scene; pass.camera = T.cam; g.bloom.strength = .5; };
+ui.startTitle = () => { T.on = true; pass.scene = T.scene; pass.camera = T.cam; g.bloom.strength = .5; g.grade.uniforms.sat.value = 1; g.grade.uniforms.hurt.value = 0; music('title'); };
 
 // ---- when the game itself fails ----
 /** Set for the page that is loaded next: it goes straight on from the autosave. */
@@ -81,9 +84,14 @@ g.onLost = () => {
   });
 };
 ui.open('title'); ui.lookForNews(); const boot = document.getElementById('boot'), shown = () => requestAnimationFrame(() => setTimeout(() => { boot.hidden = true; }));
-g.warm(T.scene, T.cam).finally(() => { shown(); if (next(false) && Game.peek('auto')) { ui.closeAll(true); ui.loading('auto'); } });
-let last = performance.now(); function loop(n) {
-  if (rescued()) return; requestAnimationFrame(loop);
+/** On a computer that has no setting yet, the title is drawn a few times to see how fast that goes. Reading a point of the picture waits until it is finished. */
+function firstChoice() {
+  if (chosen) return; const gl = g.renderer.getContext(), px = new Uint8Array(4);
+  try { g.setQuality(suits(timing(() => { g.comp.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }))); ui.saveOpt(); } catch (e) { console.error(e); }
+}
+g.warm(T.scene, T.cam).then(firstChoice).finally(() => { shown(); if (next(false) && Game.peek('auto')) { ui.closeAll(true); ui.loading('auto'); } });
+const pace = new Pace(); let last = performance.now(); function loop(n) {
+  if (rescued()) return; requestAnimationFrame(loop); if (!pace.due(n, g.opt.fps)) return;
   // The error goes on to the browser, which writes it down.
   try { draw(n); watch.fine(); } catch (e) { watch.failed(e); throw e; }
 }
@@ -91,11 +99,11 @@ function draw(n) {
   const dt = Math.min(.05, (n - last) / 1000); last = n;
   if (T.on) {
     T.t += dt; U.uTime.value += dt; g.fx.update(0, dt, { flames: [], T: {}, sees: () => false }, { x: 0, z: 0 }); const cr = ui.panel === 'create';
-    T.stand.visible = cr; T.piv.visible = T.beam.visible = !cr; const sw = Math.sin(T.t * .7) * .11; T.piv.rotation.z = sw;
-    T.piv.rotation.y = .3 + Math.sin(T.t * .13) * .3; T.rope.rotation.z = -sw * 1.5;
-    if (T.rig && cr) { T.rig.group.rotation.y = -.25 + Math.sin(T.t * .5) * .5; T.rig.update(dt, { move: 0, act: null, ...T.ps }); }
-    T.dust.rotation.y = T.t * .014; T.dust.position.y = Math.sin(T.t * .1) * .3; T.cam.aspect = innerWidth / innerHeight;
-    T.cam.position.set(cr ? 0 : Math.sin(T.t * .09) * .3, cr ? .1 : -.35, cr ? 7.2 : 8.2); T.cam.lookAt(0, cr ? -.25 : -.35, 0); T.cam.updateProjectionMatrix();
+    T.stand.visible = cr; T.piv.visible = T.beam.visible = !cr; const calm = g.still, sw = calm ? 0 : Math.sin(T.t * .7) * .11, tt = calm ? 0 : T.t; T.piv.rotation.z = sw;
+    T.piv.rotation.y = .3 + Math.sin(tt * .13) * .3; T.rope.rotation.z = -sw * 1.5;
+    if (T.rig && cr) { T.rig.group.rotation.y = -.25 + Math.sin(tt * .5) * .5; T.rig.update(dt, { move: 0, act: null, ...T.ps }); }
+    T.dust.rotation.y = tt * .014; T.dust.position.y = Math.sin(tt * .1) * .3; T.cam.aspect = innerWidth / innerHeight;
+    T.cam.position.set(cr ? 0 : Math.sin(tt * .09) * .3, cr ? .1 : -.35, cr ? 7.2 : 8.2); T.cam.lookAt(0, cr ? -.25 : -.35, 0); T.cam.updateProjectionMatrix();
     g.grade.uniforms.t.value = T.t % 10; if (!g.held) g.comp.render(); return;
   }
   if (!g.held) { g.tick(dt); g.render(); }
