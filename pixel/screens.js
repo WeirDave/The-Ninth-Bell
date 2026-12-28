@@ -17,6 +17,7 @@ import { check, drawNews, drawUpdate, news, onDisk, VERSION_NOW } from './update
 import { otherAt } from './other.js';
 import { drawKeys, keyPage } from './keypage.js';
 import { large } from './large.js';
+import { drawSlots, slots } from './slots.js';
 
 const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, music: 1, speed: 0, spoken: false, large: false, dice: true, rolls: true, hold: true, mist: 1, full: true, whole: true, grim: false, tough: ORDINARY, past: true, updates: true, runs: 0, done: 0,
   loud: 3, help: true, helped: false, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches };
@@ -43,7 +44,7 @@ const top = (R, s, sub) => { mid(W / 2, 12, s, GOLD); if (sub) mid(W / 2, 25, su
 /** Where the picture ends and the buttons begin. The town is drawn a little lower than it lies in the game, so that the abbey has room under the name, and the people stand in the street, below the boards of the shops. */
 const MENU = 216;
 /** Whether the settings cover the title. Called without a value, it switches them. The screens "Earlier games", "Backup" and the one about a new version are closed in the same way. Closing them during the question about deleting only leaves the question. */
-let setting = false; export const settings = (v = !setting) => { if (!v && (shelf(false) || backup(false) || news(false) || keyPage(false))) return true; if (asking && !v) { asking = null; SFX.tick(); return true; } const was = setting; setting = v; gone = null; if (was !== v) SFX.tick(); return was; }; settings.open = () => asking || setting || shelf() || news();
+let setting = false; export const settings = (v = !setting) => { if (!v && (shelf(false) || slots(false) || backup(false) || news(false) || keyPage(false))) return true; if (asking && !v) { asking = null; SFX.tick(); return true; } const was = setting; setting = v; gone = null; if (was !== v) SFX.tick(); return was; }; settings.open = () => asking || setting || shelf() || slots() || news();
 /** Where the 3D version is, or nothing. */
 export const beside = () => otherAt('The Ninth Bell 3D.html');
 /** Says on the title for a while that it is not there. */
@@ -51,6 +52,7 @@ let absent = null; export const notThere = () => { absent = ui.now; SFX.no(); };
 export function drawTitle(G) {
   if (shelf()) { drawShelf(G); return; }
   if (news()) { drawUpdate(); return; }
+  if (slots()) { drawSlots(G); return; }
   if (setting) { if (asking && !(asking === 'run' ? G.R : G.S)) asking = null; /* another window has deleted it */ if (backup()) drawBackup(G); else if (asking) drawDelete(G); else drawSettings(G); return; }
   // A game that is over can still be gone back to, as long as its last page leads anywhere.
   const S = G.S, live = S && S.stage !== 'done', over = !!S && canUndo(S);
@@ -58,6 +60,7 @@ export function drawTitle(G) {
   for (const [d, c] of [[2, '#0a0814'], [0, '#ffd860']]) big(W / 2 + d, 6 + d, 'The Ninth Bell', c, 4); mid(W / 2, 46, 'Something is ringing under the abbey, and the dead are walking home.', CR);
   // On a phone the game fills the screen by itself when it is begun.
   if (canFill() && !touch && !filledAlready()) wideButton(W - 80, 8, 74, filled() ? 'In a window' : 'Full screen', () => { SFX.tick(); setFilling(!filled(), G); }, true, 14);
+  if (G.slots) wideButton(24, 5, 88, `Saved games: ${G.slot}`, () => { sure = 0; slots(true, G.slots); }, true, 14);
   const L = live ? S.party.map(m => m.id) : ['brannoc', 'corvin', 'isaude', 'wren'];
   L.forEach((k, i) => { const q = sprite(k, live ? palOf(k) : '', i > 1), m = W / 2 + [-30, 30, -90, 90][live ? i : [2, 0, 1, 3][i]]; rect(m - 13, MENU - 7, 26, 4, '#0a0814', .4); enlarged(q, m - q.width, MENU - 3 - q.height * 2 + (Math.floor(ui.now / 520 + i * 2) % 2 ? 1 : 0), 2); });
   rect(0, MENU, W, H - MENU, '#0d0a14'); rect(0, MENU, W, 1, '#a88654');

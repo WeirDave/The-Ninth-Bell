@@ -7,6 +7,7 @@ import * as Past from './past.js';
 import { PIXEL, download, fileName, holdOn, pack, unpack } from './keep.js';
 import { rescue, rescued, closeRescue, watcher } from './rescue.js';
 import { shelf, turn as turnShelf } from './shelf.js';
+import { SLOTS, chosen, keepChosen, keyOf } from './slots.js';
 import { naming, newCreate } from './create.js';
 import { newOpening, telling } from './opening.js';
 import { drawSaga, sagaKey } from './campaign.js';
@@ -170,7 +171,9 @@ async function play() {
 }
 const order = f => { if (busy || F.over) return; back = null; cursor = null; if (f() !== false) return play(); SFX.no(); };
 // ---------- the run, and keeping it
-const KEYS = { run: 'ninthbell.pixel.run', saga: 'ninthbell.pixel.saga', book: 'ninthbell.pixel.book' };
+/** Which of the three games this window plays. Another window may play another one. */
+let slot = chosen();
+const KEYS = { run: 'ninthbell.pixel.run', saga: keyOf(slot), book: 'ninthbell.pixel.book' };
 /** What lay in the browser when this window last read or wrote it. Anything else there was put there by another window. */
 const stored = {};
 /** `elsewhere`: the game went on in another window, so this one must not save over it. `trouble`: why the game is not safe, in words, or ''. */
@@ -192,11 +195,11 @@ function recall(k, load) {
   const a = localStorage.getItem(aside), o = a && load(a); if (!o) return null; localStorage.setItem(KEYS[k], a); stored[k] = a; localStorage.removeItem(aside); return o;
 }
 /** The game that a new one took the place of, if it was not over. One is kept, and the settings can exchange it with the game that is played now. */
-const BEFORE = KEYS.saga + '.before';
-const setBy = () => { try { return Saga.load(localStorage.getItem(BEFORE)); } catch { return null; } };
+const beforeKey = () => KEYS.saga + '.before';
+const setBy = () => { try { return Saga.load(localStorage.getItem(beforeKey())); } catch { return null; } };
 /** Whether something of a game would be lost with it. */
 const worthKeeping = q => q && q.stage !== 'done' && !(q.grim && q.stage === 'lost');
-function setAside() { if (!worthKeeping(S)) return; try { localStorage.setItem(BEFORE, JSON.stringify(S)); } catch { /* private window, or full */ } kept = undefined; }
+function setAside() { if (!worthKeeping(S)) return; try { localStorage.setItem(beforeKey(), JSON.stringify(S)); } catch { /* private window, or full */ } kept = undefined; }
 /** What `setBy` found last, or undefined if it has to look again. The settings ask on every frame. */
 let kept;
 function readSaves() { try { R = recall('run', Run.load); S = recall('saga', Saga.load); outfit(); } catch (e) { console.error(e); trouble ||= UNSAVED; } }
@@ -244,10 +247,18 @@ const game = {
   toTitle() { if (busy) return; walkStop(); if (!old && S?.stage === 'walk' && !making) { S.pos = walkPos(); store(); } title = true; making = false; SFX.tick(); },
   /** The game that a new one took the place of, or null. */
   get before() { return kept === undefined ? kept = setBy() : kept; },
+  get slot() { return slot; },
+  /** What lies in each of the three places: { n, S, bad }. */
+  slots: () => SLOTS.map(n => { if (n === slot) return { n, S }; try { const t = localStorage.getItem(keyOf(n)), q = t && Saga.load(t); return { n, S: q || null, bad: !!t && !q }; } catch { return { n, S: null, bad: false }; } }),
+  /** Goes over to another of the three. One that could not be saved must not be left, because this window has the only copy. Returns whether it is done. */
+  choose(n) {
+    if (n === slot) return true; if (busy || !title || (S || R) && !store()) return false;
+    slot = n; KEYS.saga = keyOf(n); keepChosen(n); kept = undefined; S = null; F = null; old = false; trouble = ''; readSaves(); return true;
+  },
   /** Exchanges it with the one that is played now, so that neither is lost. Returns whether it is back. */
   bringBack() {
     const q = setBy(); kept = undefined; if (!q) return false; const now = worthKeeping(S) ? S : null; S = q; F = null; old = false; outfit(); if (!store()) { S = now; return false; }
-    try { if (now) localStorage.setItem(BEFORE, JSON.stringify(now)); else localStorage.removeItem(BEFORE); } catch { /* full: the older copy stays where it was */ } return true;
+    try { if (now) localStorage.setItem(beforeKey(), JSON.stringify(now)); else localStorage.removeItem(beforeKey()); } catch { /* full: the older copy stays where it was */ } return true;
   },
   forget() { if (old) R = null; else S = null; F = null; title = true; store(); },
   /** Closes the window. Everything is saved by the time the title is shown. */
@@ -277,9 +288,11 @@ readBook(); readSaves();
 addEventListener('storage', e => { if (e.key === KEYS.book) readBook(); if (![KEYS.run, KEYS.saga].includes(e.key)) return; if (title && !making) { F = null; readSaves(); } else if (e.newValue !== null) elsewhere = true; });
 // Coming back with the "Back" button shows the page as it was left, which may be long ago.
 addEventListener('pageshow', e => { if (e.persisted && title && !making) { F = null; elsewhere = false; readBook(); readSaves(); } });
+/** Loads the page again, with the same one of the three games. */
+function goHere() { keepChosen(slot); location.reload(); }
 function drawElsewhere() {
   ui.hot = []; wash(); big(W / 2, 60, 'Open in another window', '#ffd860', 2); mid(W / 2, 100, 'The game has gone on in another window or tab.', CR); mid(W / 2, 114, 'This one has stopped, so that it does not save over it.', DIM);
-  wideButton(W / 2 - 60, 146, 120, 'Go on here', () => location.reload());
+  wideButton(W / 2 - 60, 146, 120, 'Go on here', goHere);
 }
 
 // ---------- what is under the pointer
@@ -619,7 +632,7 @@ addEventListener('keyup', raw => { const e = heardAs(raw); if (HOLDS.includes(e.
 addEventListener('keydown', raw => {
   if (!raw.ctrlKey && !raw.metaKey && !raw.altKey && !elsewhere && takeKey(raw)) { raw.preventDefault(); ui.typed = true; return; } const e = heardAs(raw);
   // AltGr, and Option on a Mac, write letters with accents. A browser reports them like a shortcut.
-  const accent = making && !e.metaKey && e.key.length === 1 && e.key > '\x7f'; if (!accent && (e.ctrlKey || e.metaKey || e.altKey) || rescued()) return; if (elsewhere) { if (uses(e) && !e.repeat) location.reload(); return; } wake(); ui.typed = true; /* The box about a person closes until the pointer moves again. */ const k = e.key.toLowerCase(); if (HOLDS.includes(k) && !e.repeat) heldAt = clock; if (ringKey(e, k)) { e.preventDefault(); return; }
+  const accent = making && !e.metaKey && e.key.length === 1 && e.key > '\x7f'; if (!accent && (e.ctrlKey || e.metaKey || e.altKey) || rescued()) return; if (elsewhere) { if (uses(e) && !e.repeat) goHere(); return; } wake(); ui.typed = true; /* The box about a person closes until the pointer moves again. */ const k = e.key.toLowerCase(); if (HOLDS.includes(k) && !e.repeat) heldAt = clock; if (ringKey(e, k)) { e.preventDefault(); return; }
   if (paused() && k !== 'm') { if (['settings', 'how', 'yield'].includes(paused()) && ringArrow(k)) { e.preventDefault(); return; } if (k === 'tab' || k === ' ' || STEER[k]) e.preventDefault(); pauseKey(game, e); return; } if (journal.open && k !== 'm') { if (journalKey(e)) e.preventDefault(); return; } if (sheet.id && k !== 'm') { if (sheetKey(game, k)) { e.preventDefault(); dropRing(); } return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); if (STEER[k]) dropRing(); return; } if (opened && inFight() && (uses(e) || k === ' ')) { e.preventDefault(); if (!e.repeat) goOn(); return; } if (k === 'm' && !e.repeat) quiet(); if (k === 'j' && !e.repeat && !inFight()) { game.journal(); return; } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { const live = S && S.stage !== 'done', leaf = { arrowleft: -1, arrowright: 1 }[k]; if (shelf() && leaf) { turnShelf(book, leaf); return; } if (ringArrow(k)) { e.preventDefault(); return; } if (k === 'escape') { if (!settings(false) && live) game.resume(); } else if (k === 'enter' && !e.repeat && !settings.open()) { SFX.bell(); if (live || S && Saga.canUndo(S)) game.resume(); else game.create(); /* as the first button */ } return; } if (ringArrow(k)) { e.preventDefault(); return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab || cursor) ab = cursor = null; else game.menu(); return; } if (k === 'l' && !e.repeat) pause('log'); if (busy) return;
   if (k === 'tab') { e.preventDefault(); cursor = null; turnTo(e.shiftKey ? -1 : 1); return; } if (STEER[k]) { e.preventDefault(); steer(k); return; } if (uses(e)) { e.preventDefault(); if (!e.repeat) confirm(); return; } if (k === 'z') { if (!e.repeat) takeBack(); return; }
   const sign = written(e), at = sel ? sel.bar.findIndex((_, i) => keyAt(sel, i) === sign) : -1; if (at >= 0) { finger = false; choose(sel.bar[at]); if (cursor && ab) cursor = ABIL[ab].t === 'self' ? null : begin(); } if (k === MOVE_AT.key) walkMode();
@@ -636,7 +649,7 @@ const speakerAt = () => title || ['settings', 'how', 'log'].includes(paused()) ?
 /** The saved games as text. If the game cannot say what it holds, what lies in the browser is taken as it is. */
 function rawFile() { try { return game.toFile(); } catch { const q = {}; for (const k in KEYS) { const t = localStorage.getItem(KEYS[k]); if (t) q[k] = t; } return pack(PIXEL, q); } }
 /** Back to the title, from wherever the game failed. What is saved is read again, unless this window has the only copy. */
-function recover() { tweens.length = 0; F = null; busy = false; opened = null; thrown = []; making = false; title = true; walkStop(); unpause(); settings(false); settings(false); tree(false); journal.open = false; sheet.id = null; if (trouble !== UNSAVED) readSaves(); closeRescue(); requestAnimationFrame(frame); }
+function recover() { tweens.length = 0; F = null; busy = false; opened = null; thrown = []; making = false; title = true; walkStop(); unpause(); for (let i = 0; i < 4; i++) settings(false); tree(false); journal.open = false; sheet.id = null; if (trouble !== UNSAVED) readSaves(); closeRescue(); requestAnimationFrame(frame); }
 /** Takes the saved game out of the way when not even the title can be shown with it. Nothing reads it from there, but it is not deleted. */
 function without() { for (const [k, q] of [['saga', S], ['run', R]]) if (q) { const t = localStorage.getItem(KEYS[k]); if (t) localStorage.setItem(KEYS[k] + '.broken', t); localStorage.removeItem(KEYS[k]); stored[k] = null; } S = R = null; trouble = 'The saved game could not be shown. A copy of it is kept.'; recover(); }
 const watch = watcher(error => rescue({

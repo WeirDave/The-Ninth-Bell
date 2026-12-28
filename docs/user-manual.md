@@ -62,6 +62,7 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 | **Continue** | Goes on with the saved game. Shown only if there is one. |
 | **The last page** | Takes the place of "Continue" once a game has reached its ending. |
 | **New game** | Begins again. If there is a saved game, it asks first, and says what becomes of that one. See [Saved Games](#saved-games). |
+| **Saved games** | At the upper left. Chooses one of three games. See [Saved Games](#saved-games). |
 | **Settings** | See [Settings](#settings). |
 | **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). Shown after the first game that has come to an end. |
 | **Version … is out** | See [Updating](#updating). Shown below the buttons of a downloaded copy when there is a newer version. |
@@ -653,7 +654,7 @@ Once an ending has been seen, the button "Extra rules" stands at the lower left 
 | Setting | Choices (the default is in bold) | What it does |
 |---|---|---|
 | **When everybody falls** | **Retry, or go home** · The game is over | Whether a lost fight can be tried again. Counts from the next new game. |
-| **Enemies** | Gentle · **Ordinary** · Stronger | How hard enemies hit, how often, and how many hit points they have. "Gentle" is what "Ordinary" was before version 4.32.0, and a game from that time keeps it. One or two people meet the same on "Gentle" and "Ordinary". A click also changes the current game, from its next fight on |
+| **Enemies** | Gentle · **Ordinary** · Stronger | How hard enemies hit, how often, and how many hit points they have. "Gentle" is what "Ordinary" was before version 4.32.0, and a game from that time keeps it. One or two people meet the same on "Gentle" and "Ordinary". It can also be chosen in the last step of [creating a character](#creating-a-character), and after a second lost fight. A click also changes the current game, from its next fight on |
 | **Fight speed** | **Normal** · Fast · Very fast | How quickly moves and attacks are shown |
 | **End of the round** | **With the button** · Automatic | Whether the enemies wait for "End round", or take their turn as soon as nobody in the party can do more |
 | **Dice in fights** | **Visible dice roll** · Only the result | Whether a rolling die is shown for attacks and saving throws |
@@ -667,14 +668,16 @@ Once an ending has been seen, the button "Extra rules" stands at the lower left 
 | **Look for new versions** | **On** · Off | Whether the game looks for a newer version when it starts. See [Updating](#updating). Not shown on the web page. |
 | **Full screen** | **On** · Off | Whether the game fills the screen when it is begun or continued. Shown only where the browser allows it. An iPhone does not: ["Add to Home Screen"](#phones-and-tablets) takes its place there. |
 
-On the title screen, "Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it. "Bring back the earlier game" stands above "Backup" when there is one. See [Saved Games](#saved-games).
+"Keys" and "Text: Normal", at the bottom, lead to [other keys](#changing-the-keys) and [larger letters](#large-text). On the title screen, "Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it. "Bring back the earlier game" stands above "Backup" when there is one. See [Saved Games](#saved-games).
 
 ---
 
 ## Saved Games
 
 - The game saves **after every action**, including in the middle of a fight.
-- There is **one saved game** at a time. When a new one begins, the game before it is kept as well, unless it was over. "Bring back the earlier game" under "Settings", above "Backup", exchanges the two. Only the last one is kept.
+- **Three games** can lie side by side. "Saved games", at the upper left of the title screen, shows who is in each and chooses the one that "Continue" and "New game" are about. A game saved before there were three is "Game 1".
+- When a new game begins in the place of another, the one before it is kept as well, unless it was over. "Bring back the earlier game" under "Settings", above "Backup", exchanges the two. Only the last one is kept, for each of the three places.
+- The settings and "Earlier games" are the same for all three.
 - Saved games from earlier versions keep working.
 
 | Played with | Where the saved game is |
@@ -693,8 +696,8 @@ They are separate, so a game begun on the web page does not appear in the downlo
 
 | Button | What it does |
 |---|---|
-| **Save to a file** | Writes the saved game and the list "Earlier games" to a file, which goes to the downloads of the browser. |
-| **Load from a file** | Reads such a file. It shows who is in it, and asks before the saved game is replaced. |
+| **Save to a file** | Writes the saved game that is chosen now and the list "Earlier games" to a file, which goes to the downloads of the browser. |
+| **Load from a file** | Reads such a file. It shows who is in it, and asks before the saved game that is chosen now is replaced. |
 
 This also moves a game to another browser or computer, or from the web page to the downloaded game. The settings are not in the file.
 
