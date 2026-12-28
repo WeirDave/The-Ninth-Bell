@@ -17,7 +17,7 @@ export const ABIL = {
   // Wren
   bow: { n: 'Short Bow', t: 'enemy', range: 9, d: 'Shoot for {dmg}. Cover makes the shot harder, height makes it easier.' },
   dagger: { n: 'Backstab', t: 'enemy', melee: 1, d: 'Stab for {dmg}. {times} from hiding, or if the enemy is flanked.' },
-  hide: { n: 'Hide', t: 'self', cd: 3, d: 'Takes no action. Beside cover, vanish from enemies until you attack.' },
+  hide: { n: 'Hide', t: 'self', cd: 3, d: 'Takes no action. Vanish beside cover until you attack or use something.' },
   // Isaude
   mace: { n: 'Mace', t: 'enemy', melee: 1, d: 'Strike an enemy beside you for {dmg}. {more}' },
   cure: { n: 'Cure Wounds', t: 'ally', range: 5, uses: 2, each: 1, pr: 1, d: 'Heal an ally for 1d8+5. It also gets a fallen ally back up.' },
@@ -113,6 +113,8 @@ export const nameOf = (u, ab) => ab === 'bash' && u.arms && (isA(u, 'mage', 'thi
 export const aboutBarrel = L => { const u = L.find(h => !h.down && h.bar.includes('ember')); return `A kick rolls it away from whoever kicks it, until it bursts and leaves oil. Fire makes it explode.${u ? ` ${u.name} can light it with ${nameOf(u, 'ember')}.` : ''}`; };
 /** How many times its damage a Backstab does from hiding or against somebody who is flanked. */
 const backstab = u => 2 + (u.triple ? 1 : 0) + (u.tal?.includes('triple') ? 1 : 0);
+/** What somebody hidden can do without being seen, besides walking. An attack ends the hiding in `strike`, after it has counted for the blow. Everything else ends it at once: with nobody in sight the enemies stand still, and whoever could drink, cast or light candles unseen would do so in safety. */
+const QUIET = ['hide', 'mark', 'ready', 'defend', 'dagger', 'pin', 'volley'];
 /** The words for an action, as whoever is using it has learned it, with the harm that it does in their hands. */
 export function about(u, ab) {
   const own = (u.tal || []).filter(t => t !== 'blades' || !armed(ab)?.both).map(t => TALENTS[t].says).filter(Boolean), W = weaponIn(u, ab), D = ABIL[ab].d.includes('{dmg}') || own.length ? diceOf(u, ab) : null;
@@ -557,7 +559,7 @@ export class Fight {
   approach(u, t, ab) { if (u.stuck) return null; const R = this.reach(u); let b = null, bs = -1e9; for (const k of Object.keys(R.D)) { const [x, y] = k.split(',').map(Number); if (!R.ok(x, y)) continue; const F = this.forecast(u, ab, t.x, t.y, { x, y }); if (!F.ok) continue; const s = (ab === 'kick' ? F.hits.reduce((n, h) => n + (h.lo ? 60 : h.p * .4) * (h.ally ? -2 : 1), 0) : (F.hits[0]?.p || 0) * (F.hits[0]?.k || 1)) - R.D[k] * 1.5 - (this.surf[k] ? 60 : 0); if (s > bs) { bs = s; b = { x, y, F, path: R.path(x, y) }; } } return b; }
   use(u, ab, x = u.x, y = u.y) {
     if (this.side !== 'hero' || this.over) return false; const F = this.forecast(u, ab, x, y); if (!F.ok) return false; u.passed = false; const A = ABIL[ab], t = this.at(x, y), say = (q, s, c = 'good') => this.emit('txt', { t: q.id, s, c });
-    const free = A.sp && this.knows(u, 'twin') && !u.twin, gone = this.units.filter(q => q.side === 'foe' && q.dead).length, was = u.core && A.sp ? Object.fromEntries(this.foes.map(f => [f.id, f.hp])) : {}; if (free) u.twin = 1; if (u.uses[ab] && !Feats.kept(this, u, A)) u.uses[ab]--; if (A.cd && !(Feats.endless(u) && armed(ab))) u.cd[ab] = A.cd; u.acted = true; const own = !!armed(ab); if (!own && !byMind(ab) && !['dagger', 'hide', 'pin', 'volley', 'mark'].includes(ab) && !Feats.FEATS[ab]) u.hidden = 0;
+    const free = A.sp && this.knows(u, 'twin') && !u.twin, gone = this.units.filter(q => q.side === 'foe' && q.dead).length, was = u.core && A.sp ? Object.fromEntries(this.foes.map(f => [f.id, f.hp])) : {}; if (free) u.twin = 1; if (u.uses[ab] && !Feats.kept(this, u, A)) u.uses[ab]--; if (A.cd && !(Feats.endless(u) && armed(ab))) u.cd[ab] = A.cd; u.acted = true; const own = !!armed(ab); if (!own && !byMind(ab) && !QUIET.includes(ab) && !Feats.FEATS[ab]) u.hidden = 0;
     if (own || ['dagger', 'pin', 'smite', 'spark', 'rime', 'dazzle', 'orb'].includes(ab)) {
       this.strike(u, t, ab); if (armed(ab)?.throws && !t.dead && !this.over) this.strike(u, t, ab, { light: 1 });
       // A cleric's vows forbid an edge in the other hand as well.
