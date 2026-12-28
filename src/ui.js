@@ -4,9 +4,9 @@ import { RACES, CLASSES, ALIGN, SPECS, ABIL, ABIL_NAME, SAVE_NAME, rollFor, qual
 import { mk, BASES, displayName, isMagic, VENDORS, buyerOf, gemText } from './items.js';
 import { SPELLS, CANTRIPS, CANTS, START_SPELLS, DIFF, LEVELS, ORDER } from './data.js';
 import { NPCS, QUESTS } from './story.js';
-import { INTRO, goalOf } from './saga.js';
+import { OPENING, ARRIVAL, goalOf } from './saga.js';
 import { FINDS } from './finds.js';
-import { MOST, trade } from './inn.js';
+import { MOST, nameFor, trade } from './inn.js';
 import { ROUND, SKILLS, skillsOf } from './combat.js';
 import { SCENES } from './scenes.js';
 import { STYLES, SWORN, THIEVING, POINTS, LEVEL_POINTS, WEAPON, mains, alts, stylesFor, suggest, outfit, addPoints, pointsAt } from './classes.js';
@@ -28,7 +28,7 @@ import { BattleUI, cond } from './battleui.js';
 import { Small, sheet, sign, SIGNS, PLACES, board, waymarks } from './map.js';
 import { S, setVol, getVol, mute } from './audio.js';
 import { canFill, fill, filled, filledAlready } from '../pixel/window.js';
-import { clamp, dist, d } from './util.js';
+import { clamp, dist, d, rnd } from './util.js';
 import { openOther, otherAt } from '../pixel/other.js';
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const stop = s => /[\w%)]$/.test(s) ? s + '.' : s;
@@ -91,6 +91,10 @@ const glyph = (k, c) => `<svg class="gly" style="color:${c}" viewBox="0 0 24 24"
 const BUFF = Object.fromEntries(Object.entries(EFFECT).map(([k, v]) => [k, v[0]]));
 
 export const NONE = {};
+/** The mark on a choice that suits somebody who plays for the first time. */
+const REC = '<i class="rec">Recommended</i>';
+const HAIR = [['#17120f', 'black'], ['#3a2618', 'dark brown'], ['#7a4a22', 'brown'], ['#b8863a', 'fair'], ['#a5a09a', 'grey'], ['#7a3a1c', 'red']],
+    CLOTH = [['#3e4a3a', 'green'], ['#24375f', 'blue'], ['#5a2a24', 'red'], ['#4a4238', 'brown'], ['#3a2f52', 'purple'], ['#26262a', 'black'], ['#b3aa98', 'pale']];
 /** The average damage of one hit. */
 const avg = s => { const m = /(\d+)d(\d+)([+-]\d+)?/.exec(s.w.d) || [0, 0, 0, 0]; return m[1] * (+m[2] + 1) / 2 + +(m[3] || 0) + s.dmg; };
 /** Attacks a round the way the rules write them, as 3/2 and not 1.5. */
@@ -133,7 +137,8 @@ export class UI {
     this.sel = this.shown = this.sure = null; this.draw();
   }
   closeAll(force) {
-    if (this.panel === 'elsewhere') return; if (!force && ['death', 'ending', 'create', 'choose', 'title', 'intro'].includes(this.panel)) return;
+    if (this.panel === 'elsewhere') return; if (!force && this.panel === 'intro' && this.g.playing) return this.storyOn();
+    if (!force && ['death', 'ending', 'create', 'choose', 'title', 'intro'].includes(this.panel)) return;
     const back = !force && this.panel && (!this.g.world ? 'title' : this.g.over && this.panel === 'saves' ? 'death' : null); if (back) return this.open(back);
     this.panel = null; this.idf = null; this.dlg = null; $('#dialog').hidden = true; $('#modal').innerHTML = ''; $('#modal').className = '';
     $('#tip').hidden = true; this.dirty = true; this.handBack();
@@ -1126,7 +1131,7 @@ export class UI {
     if (s) n.append(this.btn(`Continue <span>${esc(s.name)}, ${esc(s.place)}</span>`, () => {
       this.whole(); this.closeAll(true); this.loading('auto');
     }, 'pri'));
-    n.append(this.btn('New game', () => { if (s) { this.open('again'); return; } this.whole(); this.open('create'); }, s ? '' : 'pri'), this.btn('Load', () => this.open('saves', 'load')),
+    n.append(this.btn('New game', () => { if (s) this.open('again'); else this.newGame(); }, s ? '' : 'pri'), this.btn('Load', () => this.open('saves', 'load')),
         this.btn('How to play', () => this.open('help')), this.btn('Settings', () => this.open('settings')),
         ...(this.beside ? [this.btn('Pixel version', () => this.leave(this.beside))] : []), ...(this.quits ? [this.btn('Quit', () => this.quit())] : []));
     w.append(n); const note = t => w.append(el('p', 'note', t)); if (says) note(esc(says) + '.');
@@ -1139,7 +1144,7 @@ export class UI {
   p_again(m) {
     const p = this.frameP(m, 'Start a new game?', 'menu'), who = s => `${esc(s.name)}, level ${esc(s.level)}`, s = Game.peek('auto'), old = Game.peek('before');
     p.append(el('p', '', `A new game takes over the autosave.${s ? ` The autosave of ${who(s)}, is kept as "Earlier autosave" under "Load".` : ''}${old ? ` The game that is kept there now, ${who(old)}, is lost.` : ''}`), el('p', '', 'Games in the slots 1 to 3 stay as they are.'),
-        this.btn('Yes, start a new game', () => { this.whole(); this.open('create'); }, 'wide1'), this.btn('No, go back', () => this.open('title'), 'wide1'));
+        this.btn('Yes, start a new game', () => this.newGame(), 'wide1'), this.btn('No, go back', () => this.open('title'), 'wide1'));
   }
   /** Where the pixel version is, or nothing. On the web it stands in place of "Quit", because a page there cannot close its own tab. */
   get beside() { return otherAt('The Ninth Bell.html'); }
@@ -1153,29 +1158,31 @@ export class UI {
       race: 'human', cls: 'fighter', sex: 'f', align: 'Neutral Good', spec: 'sword', diff: 'standard', mode: 'turns', name: '', swap: null, look: {}
     }, LK = lookOf(K.cls, K.race, K.sex, K.look);
     if (!K.ab) K.ab = rollFor(K.cls, K.race); const p = el('section', 'create'); m.append(p);
-    const seg = (L, cur, f) => {
+    const seg = (L, cur, f, rec) => {
       const s = el('div', 'seg');
       for (const [k, n, dis, t] of L) {
-        const b = press(el('button', '', n), k === cur); b.disabled = !!dis; if (t) b._tip = () => t; b.onclick = () => { S.click(); f(k); this.draw(); };
+        const b = press(el('button', '', n + (k === rec ? REC : '')), k === cur); b.disabled = !!dis; if (t) b._tip = () => t; b.onclick = () => { S.click(); f(k); this.draw(); };
         s.append(b);
       }
       return s;
     };
     const row = (n, ...c) => { const r = el('div', 'row'); r.role = 'group'; r.ariaLabel = n; r.append(el('h3', '', n), ...c); p.append(r); return r; };
-    p.append(el('h2', '', 'Who answered the fifth letter?')); const nm = el('input', 'name'); nm.placeholder = 'Name'; nm.maxLength = 18; nm.value = K.name;
-    nm.ariaLabel = 'Name'; nm.oninput = () => K.name = nm.value; row('Name', nm, seg([['f', 'Female'], ['m', 'Male']], K.sex, v => K.sex = v));
+    const hd = el('div', 'ahead', '<h2>Who answered the fifth letter?</h2>'), any = this.btn('Choose for me', () => { this.chooseForMe(); this.draw(); }, 'sm');
+    any._tip = () => '<b>Choose for me</b><p>Chooses a race, a class, scores, a name and everything else at once. You can still change any of it, or go on with "Next".</p>'; hd.append(any);
+    p.append(hd, el('p', 'note recs', `${REC} suits a first game.`)); const nm = el('input', 'name'); nm.placeholder = 'Name'; nm.maxLength = 18; nm.value = K.name;
+    nm.ariaLabel = 'Name'; nm.oninput = () => { K.name = nm.value; K.own = !!nm.value.trim(); }; row('Name', nm, seg([['f', 'Female'], ['m', 'Male']], K.sex, v => K.sex = v));
     row('Race', seg(Object.entries(RACES).map(([k, r]) => [k, r.name, 0, `<b>${r.name}</b><p>${r.blurb}</p>${words(r.blurb)}`]), K.race, v => {
       K.race = v; if (K.spec === 'great' && ['halfling', 'gnome'].includes(v)) K.spec = 'sword'; if (!RACES[v].classes.includes(K.cls)) K.cls = 'fighter';
       if (!qualifies(K.cls, v, K.ab)) K.ab = rollFor(K.cls, v);
-    }), el('p', 'note', RACES[K.race].blurb));
+    }, 'human'), el('p', 'note', RACES[K.race].blurb));
     row('Class',
         seg(Object.entries(CLASSES).map(([k, r]) => [k, r.name, !RACES[K.race].classes.includes(k), !RACES[K.race].classes.includes(k) ? `<p>Not open to a ${RACES[K.race].name.toLowerCase()}</p>` : `<b>${r.name}</b><p>${r.blurb}</p>${words(r.blurb)}`]),
         K.cls, v => {
       K.cls = v; if (!qualifies(v, K.race, K.ab)) K.ab = rollFor(v, K.race); if (v === 'paladin') K.align = 'Lawful Good';
       if (v === 'ranger' && !K.align.endsWith('Good')) K.align = 'Neutral Good'; if (v === 'thief' && K.align === 'Lawful Good') K.align = 'Neutral Good';
-    }), el('p', 'note', CLASSES[K.cls].blurb));
+    }, 'fighter'), el('p', 'note', CLASSES[K.cls].blurb));
     if (K.cls === 'fighter') row('Specialised in',
-        seg(Object.entries(SPECS).filter(([k]) => !(k === 'great' && ['halfling', 'gnome'].includes(K.race))).map(([k, n]) => [k, n, 0, `<b>${n}</b><p>${SPEC[k]}</p>`]), K.spec, v => K.spec = v));
+        seg(Object.entries(SPECS).filter(([k]) => !(k === 'great' && ['halfling', 'gnome'].includes(K.race))).map(([k, n]) => [k, n, 0, `<b>${n}</b><p>${SPEC[k]}</p>`]), K.spec, v => K.spec = v, 'sword'));
     const A = el('div', 'ab');
     for (const a of ABIL) {
       const v = K.ab[a] + (RACES[K.race].adj[a] || 0), ok = CLASSES[K.cls].prime.includes(a);
@@ -1208,13 +1215,13 @@ export class UI {
       }
       return s;
     };
-    const lr = row('Hair and cloth', sw('hair', [['#17120f', 'black'], ['#3a2618', 'dark brown'], ['#7a4a22', 'brown'], ['#b8863a', 'fair'], ['#a5a09a', 'grey'], ['#7a3a1c', 'red']]),
-        sw('cloth', [['#3e4a3a', 'green'], ['#24375f', 'blue'], ['#5a2a24', 'red'], ['#4a4238', 'brown'], ['#3a2f52', 'purple'], ['#26262a', 'black'], ['#b3aa98', 'pale']]));
+    const lr = row('Hair and cloth', sw('hair', HAIR),
+        sw('cloth', CLOTH));
     if (K.sex === 'm' && !['elf', 'halfling', 'dwarf'].includes(K.race)) {
       const b = this.btn(LK.beard ? 'Bearded' : 'Clean-shaven', () => { K.look.beard = LK.beard ? 0 : 1; this.draw(); }, 'sm'); lr.append(b);
     }
-    row('Difficulty', seg(Object.entries(DIFF).map(([k, v]) => [k, v.n]), K.diff, v => K.diff = v), el('p', 'note', DIFF[K.diff].d));
-    row('Fights', seg(Object.entries(MODES).map(([k, v]) => [k, v.n]), K.mode, v => K.mode = v), el('p', 'note', MODES[K.mode].d));
+    row('Difficulty', seg(Object.entries(DIFF).map(([k, v]) => [k, v.n]), K.diff, v => K.diff = v, 'standard'), el('p', 'note', DIFF[K.diff].d));
+    row('Fights', seg(Object.entries(MODES).map(([k, v]) => [k, v.n]), K.mode, v => K.mode = v, 'turns'), el('p', 'note', MODES[K.mode].d));
     const f = el('footer'), what = {
       fighter: 'weapons and style', paladin: 'weapons and style', ranger: 'weapons and enemy', cleric: 'prayers and weapons', thief: 'skills and weapons',
         mage: 'spells and weapons'
@@ -1222,18 +1229,25 @@ export class UI {
     f.append(this.btn('Back', () => this.open('title')), this.btn(`Next: ${what}`, () => this.open('choose'), 'pri')); p.append(f);
     this.preview?.(this.make(1));
   }
+  /** A whole character at once, for somebody who would rather play. A name that was typed stays, and so do the difficulty and the way of fighting. */
+  chooseForMe() {
+    const K = this.cr, cls = rnd.pick(Object.keys(CLASSES)), race = rnd.pick(Object.keys(RACES).filter(k => RACES[k].classes.includes(cls))), sex = rnd.pick(['f', 'm']), tint = L => rnd.pick(L)[0];
+    Object.assign(K, { race, cls, sex, align: cls === 'paladin' ? 'Lawful Good' : 'Neutral Good', ab: rollFor(cls, race), swap: null, pick: null, look: { hair: tint(HAIR), cloth: tint(CLOTH) },
+      spec: rnd.pick(Object.keys(SPECS).filter(k => k !== 'great' || !['halfling', 'gnome'].includes(race))) }); if (!K.own) K.name = nameFor(race, sex); S.dice();
+  }
   begin() {
     const K = this.cr, ch = this.make();
-    this.intro(() => {
-      this.closeAll(true); this.fade('Vessen', () => { this.endTitle?.(); this.g.start(ch, K.diff, K.mode); }, 'The town green, a little after dusk');
-    }, ch.name);
+    this.fade('Vessen', () => {
+      const g = this.g; this.closeAll(true); this.endTitle?.(); g.hush = true; try { g.start(ch, K.diff, K.mode); } finally { g.hush = false; }
+      this.tell([ARRIVAL.replaceAll('{hero}', ch.name)], 'Enter Vessen', () => { this.closeAll(true); this.banner(LEVELS.town.n, LEVELS.town.sub); });
+    }, 'The town green, a little after dusk');
   }
   /** Tiles to choose from. `sel` is the list of what has been chosen, and it is changed in place. */
-  tiles(p, L, sel, max, what, done) {
+  tiles(p, L, sel, max, what, done, rec = []) {
     const G = el('div', 'pickl');
     for (const k of L) {
       const on = sel.includes(k),
-          b = el('button', 'sp' + (on ? ' got' : ''), `${glyph(k, SPELLS[k].col)}<div><b>${SPELLS[k].n}</b><small>${SPELL[k][0]}</small></div><i class="tk">${on ? '✓' : ''}</i>`);
+          b = el('button', 'sp' + (on ? ' got' : ''), `${glyph(k, SPELLS[k].col)}<div><b>${SPELLS[k].n}</b>${rec.includes(k) ? REC : ''}<small>${SPELL[k][0]}</small></div><i class="tk">${on ? '✓' : ''}</i>`);
       b.ariaPressed = on; b._tip = () => this.spellTip(k, '', { st: { lv: 1 }, ch: { cls: SPELLS[k].cls } });
       b.onclick = () => {
         if (on) sel.splice(sel.indexOf(k), 1); else if (sel.length >= max) return this.warn(`You already have ${max} ${what}. Click one of them to give it up first`); else sel.push(k);
@@ -1244,11 +1258,11 @@ export class UI {
     p.append(G);
   }
   /** Tiles of which exactly one is chosen. Each entry is { k, i: picture, n: name, s: what it does, t: tooltip }. */
-  oneOf(p, L, cur, f) {
+  oneOf(p, L, cur, f, rec) {
     const G = el('div', 'pickl');
     for (const o of L) {
       const on = o.k === cur,
-          b = el('button', 'sp' + (on ? ' got' : ''), `${o.i || ''}<div><b>${o.n}</b><small>${o.s}</small></div><i class="tk">${on ? '✓' : ''}</i>`);
+          b = el('button', 'sp' + (on ? ' got' : ''), `${o.i || ''}<div><b>${o.n}</b>${o.k === rec ? REC : ''}<small>${o.s}</small></div><i class="tk">${on ? '✓' : ''}</i>`);
       b.ariaPressed = on; if (o.t) b._tip = () => o.t; b.onclick = () => { S.click(); f(o.k); }; G.append(b);
     }
     p.append(G);
@@ -1286,7 +1300,7 @@ export class UI {
     const K = this.cr, cls = K.cls, mage = cls === 'mage', cast = !!CANTS[cls], ch = this.make(1),
         one = Object.keys(SPELLS).filter(k => SPELLS[k].cls === cls && SPELLS[k].lvl === 1), Q = K.pick?.cls === cls ? K.pick
         : K.pick = { cls, ...(cast ? { cant: [...CANTS[cls]], book: mage ? [...START_SPELLS.mage] : one, memo: mage ? { magicMissile: 1, sleep: 1 } : { cureLight: 1, bless: 1 } } : {}) },
-        key = [ch.spec, ch.race].join();
+        key = [ch.spec, ch.race].join(), W = suggest(ch);
     if (Q.key !== key) Object.assign(Q, suggest(ch), { key });
     const p = el('section', 'panel choose'); m.append(p);
     const re = () => {
@@ -1303,10 +1317,10 @@ export class UI {
       if (!Q.seen) { Q.seen = 1; Q.memo[first] += n - sum(); }
       head(mage ? 'Cantrips' : 'Orisons', `${Q.cant.length} of 2`);
       note(`${mage ? 'A cantrip is' : 'An orison is a cleric\'s cantrip,'} a small spell that never runs out. You can exchange these later.`);
-      this.tiles(p, CANTRIPS.filter(k => SPELLS[k].cls === cls), Q.cant, 2, mage ? 'cantrips' : 'orisons', re);
+      this.tiles(p, CANTRIPS.filter(k => SPELLS[k].cls === cls), Q.cant, 2, mage ? 'cantrips' : 'orisons', re, CANTS[cls]);
       if (mage) {
         head('Your spellbook', `${Q.book.length} of 4`);
-        note('These are the spells you know. You add another at every level, and you can copy more from scrolls.'); this.tiles(p, one, Q.book, 4, 'spells', re);
+        note('These are the spells you know. You add another at every level, and you can copy more from scrolls.'); this.tiles(p, one, Q.book, 4, 'spells', re, START_SPELLS.mage);
       }
       head('Memorised for the first day', `${sum()} of ${n}`);
       note(`${mage ? '' : 'A cleric knows every cleric spell, and prays for whichever will be needed. '}Each of these can be cast once before you rest. You can memorise the same spell more than once, and choose again every time you rest.`);
@@ -1330,7 +1344,7 @@ export class UI {
     }
     if (Q.sworn) {
       head('Sworn enemy'); note('You have hunted one kind of creature for most of your life, and you gain +4 to hit it. You cannot change this later.');
-      this.oneOf(p, this.swornTiles(), Q.sworn, k => { Q.sworn = k; re(); });
+      this.oneOf(p, this.swornTiles(), Q.sworn, k => { Q.sworn = k; re(); }, W.sworn);
     }
     head('First weapon');
     note(cls === 'fighter' ? `You are specialised in ${SPECS[ch.spec].toLowerCase()}. To see other weapons, go back and change what you are specialised in.`
@@ -1338,14 +1352,14 @@ export class UI {
     this.oneOf(p, mains(ch).map(k => this.weaponTile(k)), Q.main, k => {
       Q.main = k; if (Q.alt === k) Q.alt = alts(ch, k)[0];
       if (Q.style && !STYLES[Q.style].fits(BASES[k])) Q.style = Object.keys(STYLES).find(q => STYLES[q].fits(BASES[k])); re();
-    });
+    }, W.main);
     if (Q.style) {
       head('Fighting style');
       note('This is how you have been trained to fight. You can carry other weapons, but the style helps only when you fight in this way. You cannot change it later.');
-      this.oneOf(p, this.styleTiles(ch), Q.style, k => { Q.style = k; re(); });
+      this.oneOf(p, this.styleTiles(ch), Q.style, k => { Q.style = k; re(); }, W.style);
     }
     head('Weapon in reserve'); note('You carry this as well, and you can change to it at any time by pressing X.');
-    this.oneOf(p, alts(ch, Q.main).map(k => this.weaponTile(k)), Q.alt, k => { Q.alt = k; re(); });
+    this.oneOf(p, alts(ch, Q.main).map(k => this.weaponTile(k)), Q.alt, k => { Q.alt = k; re(); }, W.alt);
     const o = outfit(ch, Q), names = q => [q.main, q.off].filter(Boolean).map(i => i.name).join(' and '), fit = !Q.style || STYLES[Q.style].fits(BASES[Q.main])
         || STYLES[Q.style].fits(BASES[Q.alt]);
     p.append(el('p', 'sumup' + (fit ? '' : ' odd'),
@@ -1408,15 +1422,20 @@ export class UI {
     }
     if (Q?.cant && !pv) { ch.cant = [...Q.cant]; if (K.cls === 'mage') { ch.known = [...Q.book]; ch.chosen = 1; } ch.memo = { ...Q.memo }; } return ch;
   }
-  intro(done, name) {
-    let i = 0; this.panel = 'intro'; const m = $('#modal');
-    const st = () => {
-      m.className = 'on m-ending'; m.innerHTML = ''; if (i >= INTRO.length) return done(); const p = el('section', 'end story'); m.append(p);
-      p.append(el('p', 'st', esc(INTRO[i].replaceAll('{hero}', name)))); if (i === 1) S.toll(.5); i++; const r = el('div', 'two');
-      r.append(this.btn(i < INTRO.length ? 'Go on' : 'Go to Vessen', st, 'pri')); if (i < INTRO.length) r.append(this.btn('Skip', () => { i = 99; st(); }));
-      p.append(r); this.settle(m, null, true);
-    };
-    /* Escape: the page before, or the choices again. */ this.storyBack = () => { if (i < 2) this.open('choose'); else { i -= 2; st(); } }; st();
+  /** Text with nothing else on the screen but the town behind it, one page at a time. `last` is what the button on the last page says, and `out` is what Escape does on the first. */
+  tell(L, last, done, out = () => {}) {
+    let i = 0; const m = $('#modal'); this.panel = 'intro'; this.storyOn = () => { if (i + 1 < L.length) { i++; show(); if (i === 1) S.toll(.5); } else done(); }; this.storyBack = () => { if (i) { i--; show(); } else out(); };
+    const show = () => {
+      this.drew = null; this.spots = {}; m.className = 'on m-ending finale'; m.innerHTML = ''; const p = el('section', 'end story'), r = el('div', 'two'); m.append(p); p.append(el('p', 'st', esc(L[i])));
+      p.lastChild.id = 'modal-title'; p.setAttribute('aria-labelledby', 'modal-title'); r.append(this.btn(i + 1 < L.length ? 'Go on' : last, () => this.storyOn(), 'pri')); if (i + 1 < L.length) r.append(this.btn('Skip', done)); p.append(r); this.settle(m, null, true);
+    }; show();
+  }
+  /** A new game begins with the story, and only then asks who it is about. */
+  newGame() {
+    this.whole(); const clear = () => { this.g.reset(); this.startTitle?.(); }, create = () => { clear(); this.open('create'); };
+    this.fade('The Ninth Bell', () => {
+      this.endTitle?.(); this.g.prologue(); this.tell(OPENING, 'Create a character', create, () => { clear(); this.open('title'); });
+    }, '', true, e => { console.error(e); create(); });
   }
 }
 Object.assign(UI.prototype, BattleUI, Panels, News, Access);

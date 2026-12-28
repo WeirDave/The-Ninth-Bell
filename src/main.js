@@ -62,7 +62,7 @@ ui.preview = ch => {
   T.stand.add(T.rig.group); T.ps = { guard: false, two: BASES[E[0]].hands === 2 && !BASES[E[0]].range, bow: BASES[E[0]].grp === 'bow' };
 };
 ui.endTitle = () => { T.on = false; pass.scene = g.scene; pass.camera = g.cam; };
-ui.startTitle = () => { T.on = true; pass.scene = T.scene; pass.camera = T.cam; g.bloom.strength = .5; };
+ui.startTitle = () => { T.on = true; pass.scene = T.scene; pass.camera = T.cam; g.bloom.strength = .5; g.grade.uniforms.sat.value = 1; g.grade.uniforms.hurt.value = 0; music('title'); };
 
 // ---- when the game itself fails ----
 /** Set for the page that is loaded next: it goes straight on from the autosave. */

@@ -112,7 +112,7 @@ export const with_ = (T, o, d) => { const C = tell(T, o); return { ...C, d: { ..
 export { TALK, BOSS, EVENTS, NOTES, TALES };
 
 /** What is said before a new game begins, and on the way in. */
-export const INTRO = [...OPENING.slice(0, -1), OPENING.at(-1).replace(' Who was it?', ''), ARRIVAL];
+export { OPENING, ARRIVAL };
 
 /** The last pages, and what became of the people of Vessen. epilogue() in camp.js speaks of everybody else. */
 export function pagesOf(g, kind) { const V = view(g); return PAGES[kind].pages.map(t => here(say(fit(t, V).t, V))); }

@@ -48,6 +48,8 @@ export const Access = {
   onKey(e) {
     const k = e.key, t = e.target, F = this.front(), go = k === 'Enter' || k === ' ';
     if (this.dlg && /^[1-9]$/.test(k)) { $('#dialog .opts')?.children[+k - 1]?.click(); return; }
+    if (go && this.fading && F) { e.preventDefault(); return; }
+    if (go && this.panel === 'intro' && !t.matches?.('button')) { e.preventDefault(); if (!e.repeat) F.querySelector('.btn.pri')?.click(); return; }
     if (go && e.repeat && t.matches?.('button,[role=button]')) { e.preventDefault(); return; }
     if (go && t.matches?.('[role=button]') && (F || this.aboard)) { e.preventDefault(); t.click(); return; }
     if (k === 'Tab' && F && !(this.panel === 'map' && this.g.playing)) this.around(e, [...stops(F), $('#speaker')]);

@@ -50,3 +50,25 @@ test('Settings, Inventory, a shop and Save without a mouse', async () => {
   const U = await playing('fighter'), { ui, g, key } = U; key('i'); go(U, /^Shortbow|^Long sword|^Longsword|^Scale/); const worn = Object.values(g.hero.ch.equip).filter(Boolean).length; assert.ok(worn < 5); key('Escape');
   ui.open('shop', 'temple'); const n = g.goldN; go(U, /Potion of Healing|Healing/); go(U, /^Buy/); assert.ok(g.goldN < n); assert.ok(U.$('#modal').contains(U.doc.activeElement)); key('Escape'); key('Escape'); go(U, 'Save'); go(U, /^Slot 1/); assert.ok(U.M.Game.peek('1'));
 });
+
+// ---- a new game ----
+test('the story comes before the character, and the whole way into Vessen needs only the keyboard', async () => {
+  const U = open(), { ui, g, key, $ } = U; assert.equal(at(U), 'New game'); key('Enter'); await U.run(3); assert.equal(ui.panel, 'intro'); assert.equal(g.levelId, 'town', 'the town is behind the words'); assert.ok(!g.playing); assert.equal(localStorage.getItem('ninthbell.auto'), null);
+  assert.match($('#modal').textContent, /three hundred years/); assert.deepEqual(audit(U.doc), []); key('Enter', { repeat: true }); assert.match($('#modal').textContent, /three hundred years/, 'a key held down turns no pages');
+  key('Enter'); assert.match($('#modal').textContent, /Forty nights/); key('Escape'); assert.match($('#modal').textContent, /three hundred years/); for (let i = 0; i < 3; i++) key('Enter'); assert.match($('#modal').textContent, /Who was it\?/); assert.equal(at(U), 'Create a character'); key('Enter');
+  assert.equal(ui.panel, 'create'); assert.equal(g.world, null, 'nothing of it is left'); go(U, 'Choose for me'); go(U, /^Next/); assert.equal(ui.panel, 'choose'); go(U, 'Begin'); await U.run(3); assert.ok(g.playing); assert.equal(ui.panel, 'intro'); assert.match($('#modal').textContent, new RegExp(`${g.hero.name} has carried the fifth letter`));
+  assert.ok(g.vista > 0, 'the first view waits'); key('Enter'); assert.equal(ui.panel, null); assert.ok(g.vista > 0); assert.equal(U.doc.activeElement, $('#view')); assert.equal(g.goldN, 160);
+});
+test('Escape on the first page of the story goes back to the title, and Skip goes on to the character', async () => {
+  const U = open(), { ui, g, key } = U; ui.newGame(); await U.run(3); key('Escape'); assert.equal(ui.panel, 'title'); assert.equal(g.world, null); ui.newGame(); await U.run(3); U.btn('Skip').click(); assert.equal(ui.panel, 'create');
+});
+test('"Choose for me" makes a character that the rules allow, and keeps a name that was typed', () => {
+  const U = open(), { ui, M } = U; const seen = new Set(); ui.open('create'); for (let i = 0; i < 60; i++) {
+    ui.cr.diff = 'grim'; U.btn('Choose for me').click(); const K = ui.cr; seen.add(K.cls); assert.ok(M.R.RACES[K.race].classes.includes(K.cls)); assert.ok(M.R.qualifies(K.cls, K.race, K.ab)); assert.ok(K.name); assert.equal(K.diff, 'grim');
+    ui.open('choose'); let begun = 0; ui.begin = () => { begun = 1; }; U.btn('Begin').click(); delete ui.begin; assert.ok(begun, `${K.race} ${K.cls} has nothing left to choose`); ui.open('create');
+  } assert.equal(seen.size, 6); ui.cr.name = 'Ada'; ui.cr.own = true; U.btn('Choose for me').click(); assert.equal(ui.cr.name, 'Ada');
+});
+test('every choice has one that is recommended', () => {
+  const { ui, $$ } = open(); ui.open('create'); for (const r of $$('.create .row')) if (/^(Race|Class|Specialised in|Difficulty|Fights)$/.test(r.ariaLabel)) assert.equal(r.querySelectorAll('.rec').length, 1, r.ariaLabel);
+  ui.open('choose'); assert.equal($$('.choose .rec').length, 3); ui.cr.cls = 'mage'; ui.open('choose'); assert.equal($$('.choose .rec').length, 2 + 4 + 2);
+});

@@ -222,7 +222,7 @@ export class Game {
       e.preventDefault(); M.x = e.clientX; M.y = e.clientY; M.down = false; s.grab = s.used = true; this.ui.grab(2);
     }, { capture: true });
     c.addEventListener('mousedown', e => {
-      if (!this.playing) return; if (this.intro) return this.endIntro(); if (this.vista > 0) { this.endArrive(); return; }
+      if (!this.playing) return; if (this.intro) return this.endIntro(); if (this.vista > 0 && !this.modal) { this.endArrive(); return; }
       if (this.away && (!this.inFight || this.turns)) return this.back(); M.x = e.clientX; M.y = e.clientY;
       if (this.modal) { if (e.button === 0) this.ui.closeAll(); return; } if (e.button === 0) { M.down = true; this.pick(); this.click(e.shiftKey); }
       if (e.button === 2) { if (this.turns && this.aim) { this.aim = null; this.ui.dirty = true; return; } this.pick(); this.useReady(); M.rdown = true; }
@@ -248,7 +248,7 @@ export class Game {
       const k = e.key.toLowerCase(); if (['f3', 'f5', 'f7'].includes(k) || (k === 'r' && (e.ctrlKey || e.metaKey))) e.preventDefault();
       if (!this.playing) { if (k === 'escape' && !e.repeat && this.ui.back()) e.preventDefault(); return; }
       if (this.intro) { this.endIntro(); e.preventDefault(); return; }
-      if (this.vista > 0) { this.endArrive(); if (k !== 'f5') { e.preventDefault(); return; } }
+      if (this.vista > 0 && !this.modal) { this.endArrive(); if (k !== 'f5') { e.preventDefault(); return; } }
       const u = this.ui; if (/INPUT|TEXTAREA/.test(e.target.tagName) && k !== 'f5' && k !== 'escape') return; if (u.steers(e)) return; this.keys[k] = true; if (e.repeat) return;
       /* In a panel, Tab goes to the next button and Space presses it. The map is the exception, because Tab opens and closes it. */ const own = u.modal() && u.panel !== 'map';
       if (e.key === 'Alt' || (!own && (e.key === 'Tab' || k === ' '))) e.preventDefault(); if (e.ctrlKey || e.metaKey) return; if (own && e.key === 'Tab') return;
@@ -360,6 +360,13 @@ export class Game {
     a.cd = Math.max(a.cd, .3); this.ui.dirty = true; if (a === this.lead) this.toast(E.main ? displayName(E.main) : 'Bare hands');
   }
   // ---- new game, levels ----
+  /** The town with nobody in it to command, behind the story that is told before a new game. Nothing of it is kept, and nothing is saved. */
+  prologue() {
+    this.reset(); this.mode = 'turns'; this.diffId = 'standard'; this.seed = (Math.random() * 1e9) | 0; this.goldN = 0; this.quests = { main: 0, tam: 0, isaude: 0, iron: 0, ysolde: 0 };
+    this.flags = { lit: { town: 1 }, seenVessen: 1 }; this.stats = { kills: 0, start: 0 };
+    const h = new Actor(this, 'party', { ch: makeCharacter({ name: 'Nobody', race: 'human', cls: 'thief', ab: { str: 12, dex: 12, con: 12, int: 12, wis: 12, cha: 12 } }), x: 0, z: 0 });
+    Object.assign(h, { dead: true, deadT: 1, sink: 9, op: 0 }); this.party = [h]; this.hush = true; try { this.enter('town'); } finally { this.hush = false; } this.finale = 1; this.vista = 9;
+  }
   start(ch, diffId, mode = 'free') {
     Game.setAside(); this.reset(); this.mode = mode; this.diffId = diffId; ch.maxHP = this.diff.maxHP; this.seed = (Math.random() * 1e9) | 0; this.goldN = 160;
     this.quests = { main: 0, tam: 0, isaude: 0, iron: 0, ysolde: 0 }; this.flags = { lit: { town: 1 } }; this.stats = { kills: 0, start: Date.now() };
