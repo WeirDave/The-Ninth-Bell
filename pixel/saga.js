@@ -503,13 +503,13 @@ export function stepBack(S, at) {
   return true;
 }
 export { slots, praying };
-/** How many the enemies are ready for. The game is made for a party, so nobody has it easier alone: they meet what four would meet. */
+/** How many the enemies are ready for. The game is made for a party, so nobody has it easier alone: they meet at least what four would meet. */
 export const sizeOf = S => (alone(S) ? 4 : Math.min(4, S.party.length));
 /** `S.tough` is the setting "Enemies": see danger.js. All of them give enemies more hit points on every level further down. */
 export const growOf = S =>
   (1 + (S.tough === STRONGER ? 0.15 * Math.max(0, S.depth - 1) : 0.09 * Math.max(0, S.depth - 2))) * (0.55 + 0.15 * (sizeOf(S) - 1));
 /** What the setting adds to the enemies of this level. */
-const edgeIn = S => edgeOf(S.tough, S.depth, sizeOf(S));
+const edgeIn = S => edgeOf(S.tough, S.depth, sizeOf(S), alone(S));
 /** The hit points of an enemy in the open room, before anybody has hurt it. */
 export const foeHpIn = (S, k) => {
   const E = edgeIn(S);

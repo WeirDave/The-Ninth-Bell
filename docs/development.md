@@ -53,7 +53,7 @@ The-Ninth-Bell/
 ├── src/                        The 3D version: JavaScript modules, three.js, one stylesheet
 ├── build/                      Build script, development server, web page
 ├── test/                       Tests, run with Node's test runner
-│   └── sim/                    Simulated play, for the tests and for balance (`table.mjs` plays many campaigns)
+│   └── sim/                    Simulated play, for the tests and for balance (`table.mjs` plays many campaigns, `pixel-table.mjs` whole pixel games)
 ├── docs/                       Guides, and one release note per version
 ├── character pictures/         Reference pictures of the characters
 ├── The Ninth Bell.html         Built file: the whole game

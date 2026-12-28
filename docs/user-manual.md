@@ -285,7 +285,7 @@ The arch at the right-hand end of the street leads down. Once a second level has
 
 **Nobody goes down alone.** At least two people of the party have to be alive, or the gate stays shut. Joss Tully at the inn knows people for hire. If the gold does not reach for any of them, the cheapest comes along for no fee.
 
-If only one person is left alive in the halls, the stairs down and the room of a boss are closed to them until they have company again. The way up is always open. In every other room they meet enemies as strong as for a party of four.
+If only one person is left alive in the halls, the stairs down and the room of a boss are closed to them until they have company again. The way up is always open. In every other room they meet enemies at least as strong as for a party of four.
 
 ---
 
@@ -656,7 +656,7 @@ Once an ending has been seen, the button "Extra rules" stands at the lower left 
 | Setting | Choices (the default is in bold) | What it does |
 |---|---|---|
 | **When everybody falls** | **Retry, or go home** · The game is over | Whether a lost fight can be tried again. Counts from the next new game. |
-| **Enemies** | Gentle · **Ordinary** · Stronger | How hard enemies hit, how often, and how many hit points they have. "Gentle" is what "Ordinary" was before version 4.32.0, and a game from that time keeps it. One or two people meet the same on "Gentle" and "Ordinary". It can also be chosen in the last step of [creating a character](#creating-a-character), and after a second lost fight. A click also changes the current game, from its next fight on |
+| **Enemies** | Gentle · **Ordinary** · Stronger | How hard enemies hit, how often, and how many hit points they have. "Gentle" is what "Ordinary" was before version 4.32.0, and a game from that time keeps it. Two people meet the same on "Gentle" and "Ordinary". Three people meet about half of what the setting adds, and four meet all of it, but a bigger party still loses fewer fights than two people. It can also be chosen in the last step of [creating a character](#creating-a-character), and after a second lost fight. A click also changes the current game, from its next fight on |
 | **Fight speed** | **Normal** · Fast · Very fast | How quickly moves and attacks are shown |
 | **End of the round** | **With the button** · Automatic | Whether the enemies wait for "End round", or take their turn as soon as nobody in the party can do more |
 | **Dice in fights** | **Visible dice roll** · Only the result | Whether a rolling die is shown for attacks and saving throws |

@@ -76,6 +76,28 @@ test('somebody alone has it no easier: they meet every enemy of a room, as stron
   assert.deepEqual(one, meet(['fighter', 'thief', 'cleric', 'mage']));
   assert.ok(one[0][0] > meet(['fighter', 'thief'])[0][0]);
 });
+test('no level is a wall for a full party, and somebody alone meets more than four people do', () => {
+  for (let d = 1; d < 7; d++) {
+    const four = edgeOf(ORDINARY, d, 4),
+      lone = edgeOf(ORDINARY, d, 4, true);
+    for (const [a, b] of [
+      [four, lone],
+      [four.boss, lone.boss],
+    ])
+      for (const k of ['hp', 'hit', 'dmg']) assert.ok(b[k] >= a[k], `${k} on level ${d}`);
+    if (d > 2) assert.ok(four.dmg - edgeOf(ORDINARY, d - 1, 4).dmg <= 1, `level ${d} is one step harder and not three`);
+    if (d > 2) assert.ok(lone.dmg > four.dmg);
+    assert.ok(edgeOf(ORDINARY, d, 3).boss.doom <= four.boss.doom);
+  }
+  const S = game(SEED, ['fighter', 'thief', 'cleric', 'mage']);
+  Saga.descend(S, 5);
+  Saga.meetRoom(S, S.levels[5].rooms.find(q => q.kind === 'crypt').id, 0);
+  S.talk = null;
+  const dmg = () => Saga.battle(S, false).foes[0].dmg[2],
+    all = dmg();
+  for (const m of S.party.slice(1)) m.hp = 0;
+  assert.ok(dmg() > all, 'the last one alive has it harder, not easier');
+});
 test('the last one alive is stopped at the stairs down and at the door of a boss, and can always go home', () => {
   const S = game(SEED, ['fighter', 'thief']);
   Saga.descend(S, 2);

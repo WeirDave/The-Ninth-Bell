@@ -114,10 +114,11 @@ function choose(m, newer) {
   if (isA(m, 'cleric') && newer) m.prayers = C.filter(k => openTo(PRAYERBOOK, m.level).includes(k)).slice(0, Saga.praying(m));
 }
 /** Plays a whole game with a fixed order of walking: every thing, then every room, then down. */
-function campaign(seed, classes, tries = 8) {
+export function campaign(seed, classes, tries = 8, tough) {
   const r = rnd(seed * 7 + 1),
     S = game(seed, classes, -110),
-    log = { talked: 0, low: 0, fights: 0, lost: 0, chests: 0, hoards: 0, camps: 0, hard: {} };
+    log = { talked: 0, low: 0, fights: 0, lost: 0, chests: 0, hoards: 0, camps: 0, hard: {}, first: [] };
+  if (tough !== undefined) S.tough = tough;
   for (let d = 1; d <= Saga.DEEPEST; d++) {
     town(S);
     hear(S, r);
@@ -171,6 +172,7 @@ function campaign(seed, classes, tries = 8) {
         const F = Saga.battle(S);
         play(F);
         log.fights++;
+        if (!t) log.first.push([d, R.kind === 'boss', F.over === 'won']);
         if (F.over === 'won') {
           Saga.won(S, F);
           break;
