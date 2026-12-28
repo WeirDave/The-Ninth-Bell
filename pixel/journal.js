@@ -4,6 +4,7 @@ import { AREAS, EVENTS, GOALS, LEVELS, NOTES, check, talkOf } from './story.js';
 import { talesOf } from './tales.js';
 import { g, W, H, CR, DIM, GOLD, big, button, digit, dot, fine, glyph, inBox, panel, rect, right, text, touch, tw, ui, wrap, wideButton } from './draw.js';
 import { finer } from './shade.js';
+import { cap } from './keys.js';
 import { SFX } from './sound.js';
 
 // ---------- what the party knows. An entry may only say what somebody has told the party, or what it has read or seen.
@@ -254,7 +255,7 @@ export function drawJournal(G) {
   const c = inBox({ x: CROSS.x - 5, y: 0, w: 38, h: 23 }); panel(CROSS.x, CROSS.y, 19, 19, c ? GOLD : '#a88654', c ? '#7a3040' : '#5a2430');
   for (let i = 0; i < 9; i++) { rect(CROSS.x + 5 + i, CROSS.y + 5 + i, i < 8 ? 2 : 1, 1, c ? GOLD : CR); rect(CROSS.x + 13 - i, CROSS.y + 5 + i, i ? 2 : 1, 1, c ? GOLD : CR); }
   button(CROSS.x - 5, 0, 38, 23, closeJournal, { back: 1 });
-  if (book.pages.length > 2) text(24, 260, touch ? 'Tap a page to turn it' : 'Click a page or use the arrows to turn it', DIM); right(W - 24, 260, touch ? 'Tap the cross to close' : 'J, F or Esc closes the journal', DIM);
+  if (book.pages.length > 2) text(24, 260, touch ? 'Tap a page to turn it' : 'Click a page or use the arrows to turn it', DIM); right(W - 24, 260, touch ? 'Tap the cross to close' : `${cap('J')}, ${cap('F')} or Esc closes the journal`, DIM);
 }
 /** Every key belongs to the journal while it is open. True if it means anything here. */
 export function journalKey(e) {
@@ -266,5 +267,5 @@ export function journalKey(e) {
 /** The way into the journal from the street and from the halls: at the upper right, and there below the small map. A finger may miss it by a little. */
 export function journalButton(G) {
   const halls = G.S.stage === 'walk', x = halls ? W - 66 : W - 65, y = halls ? 69 : 1, h = halls ? 17 : 14; if (touch) button(x - 6, y - 2, W - x + 6, h + 8, () => G.journal());
-  wideButton(x, y, 61, touch ? 'Journal' : 'J  Journal', () => G.journal(), true, h);
+  wideButton(x, y, 61, touch ? 'Journal' : `${cap('J')}  Journal`, () => G.journal(), true, h);
 }

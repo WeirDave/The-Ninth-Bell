@@ -13,6 +13,7 @@ import { toneOf } from './worn.js';
 import { CORES } from './late.js';
 import { monster, isMonster } from './monsters.js';
 import { stand, isStand } from './stands.js';
+import { cap } from './keys.js';
 export const W = 480, H = 270, cv = document.getElementById('game'), g = cv.getContext('2d'); cv.width = W * FINE; cv.height = H * FINE; g.imageSmoothingEnabled = false;
 export const hex = s => [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)], css = c => typeof c === 'string' ? (c[0] === '#' || c.startsWith('rgb') ? c : '#' + c) : `rgb(${c.map(Math.round)})`;
 export const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -136,9 +137,12 @@ export const uses = e => e.key === 'Enter' || e.key === 'f' || e.key === 'F';
 export const digit = e => { const m = /^Digit(\d)$/.exec(e.code || ''); return m ? +m[1] : /^\d$/.test(e.key) ? +e.key : NaN; };
 /** The same for the keys of a fight, which go on with - and = after the 0. Everything else is what the key writes. */
 export const written = e => { const n = digit(e); return n >= 0 ? String(n) : { Minus: '-', Equal: '=' }[e.code] || e.key.toLowerCase(); };
+/** The words on a button with the key for it in front, given as the letter that the game knows it by. */
+export const withKey = (k, s) => touch ? s : `${cap(k)}   ${s}`;
 /** The words on a button that F presses. */
-export const keyed = s => touch ? s : 'F   ' + s;
-export function wideButton(x, y, w, s, fn, live = true, h = 23) { const on = live && inBox({ x, y, w, h }); panel(x, y, w, h, on ? GOLD : '#a88654', live ? on ? '#7a3040' : '#5a2430' : '#2a2030'); mid(x + w / 2, y + (h >> 1) - 3, s, live ? CR : DIM); if (live) button(x, y, w, h, fn); }
+export const keyed = s => withKey('F', s);
+/** A key with a long name is left out where it has no room. */
+export function wideButton(x, y, w, s, fn, live = true, h = 23) { if (tw(s) > w - 4 && s.includes('   ')) s = s.slice(s.indexOf('   ') + 3); const on = live && inBox({ x, y, w, h }); panel(x, y, w, h, on ? GOLD : '#a88654', live ? on ? '#7a3040' : '#5a2430' : '#2a2030'); mid(x + w / 2, y + (h >> 1) - 3, s, live ? CR : DIM); if (live) button(x, y, w, h, fn); }
 const bigs = {}; export function big(x, y, s, c, k = 2) {
   ui.words?.push({ x: x - tw(s) * k / 2, y, w: tw(s) * k, h: 9 * k, s, c });
   const S = bigs[s + c] ||= (() => { const S = fine((tw(s) + 2) * 2, 18), q = S.getContext('2d'); q.fillStyle = css(c); for (const [X, Y, n] of strokes(s, 2)) q.fillRect(X / 2, Y / 2, n / 2, .5); return S; })(), w = S.width * k / 2;

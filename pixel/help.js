@@ -3,6 +3,7 @@
 import { ABIL } from './rules.js';
 import { g, W, CR, DIM, GOLD, OR, BLUE, rect, text, tw, mid, right, wrap, panel, icon, headOf, ui, inBox, button, wideButton, wash, touch, big } from './draw.js';
 import { SFX } from './sound.js';
+import { cap } from './keys.js';
 import { opt, keepOpt } from './screens.js';
 
 /** Whether this game shows the help: in the first fight that is won in this browser, or once more if somebody asks for it. */
@@ -94,7 +95,7 @@ export function drawHowTo(G, close) {
     const x = 10 + (i % 2) * 232, y = 32 + (i >> 1) * 49; panel(x, y, 228, 46, '#5c4a46'); icon(ABIL[k] || k === 'move' ? k : 'event', x + 6, y + 6);
     text(x + 26, y + 5, n, OR); wrap(t(), 196).slice(0, 3).forEach((l, j) => text(x + 26, y + 15 + j * 10, l));
   });
-  if (!touch) KEYS.forEach(([k, s], i) => { const x = 14 + (i % 3) * 152, y = 182 + Math.floor(i / 3) * 12; text(x, y, k, GOLD); text(x + 40, y, s, DIM); });
+  if (!touch) KEYS.forEach(([k, s], i) => { const x = 14 + (i % 3) * 152, y = 182 + Math.floor(i / 3) * 12; text(x, y, cap(k), GOLD); text(x + 40, y, s, DIM); });
   const S = !G.old && G.S, on = helping(S);
   if (S) wideButton(10, 238, 180, `Help during a fight: ${on ? 'On' : 'Off'}`, () => { SFX.tick(); helpOn(S, !on); });
   wideButton(W - 120, 238, 110, 'Done', close);

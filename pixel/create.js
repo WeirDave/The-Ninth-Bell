@@ -336,6 +336,8 @@ export function drawCreate(G) {
   [drawDice, drawRace, drawClass, drawLook][C.step]();
 }
 
+/** Whether what is typed now goes into the name. */
+export const naming = () => !extrasOpen() && C.step === 3;
 /** Keys for this screen. True if the key was used, so that M in a name does not turn off the sound. */
 export function createKey(e) {
   if (extrasOpen()) return extrasKey(e);

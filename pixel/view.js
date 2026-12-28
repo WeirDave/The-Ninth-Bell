@@ -7,12 +7,12 @@ import * as Past from './past.js';
 import { PIXEL, download, fileName, holdOn, pack, unpack } from './keep.js';
 import { rescue, rescued, closeRescue, watcher } from './rescue.js';
 import { shelf, turn as turnShelf } from './shelf.js';
-import { newCreate } from './create.js';
-import { newOpening } from './opening.js';
+import { naming, newCreate } from './create.js';
+import { newOpening, telling } from './opening.js';
 import { drawSaga, sagaKey } from './campaign.js';
 import { thiefOf } from './thief.js';
 import { enterWalk, walkKey, walkPointer, walkPos, walkStop } from './walk.js';
-import { cv, g, W, H, clamp, CR, DIM, GOLD, RED, BLUE, GREEN, OR, rect, dot, fine, touch, text, tw, mid, right, wrap, panel, sprite, tall, atRest, icon, flame, headOf, dress, palOf, worn, ui, inBox, button, wideButton, big, wash, card, tray, short, barAt, MOVE_AT, uses, written } from './draw.js';
+import { cv, g, W, H, clamp, CR, DIM, GOLD, RED, BLUE, GREEN, OR, rect, dot, fine, touch, text, tw, mid, right, wrap, panel, sprite, tall, atRest, icon, flame, headOf, dress, palOf, worn, ui, inBox, button, wideButton, big, wash, card, tray, short, barAt, MOVE_AT, uses, withKey, written } from './draw.js';
 import { SHOT } from './art.js';
 import { MISS, SLIP, meant, whole, keep, inside, pinch, upon, follow } from './touch.js';
 import { sheet, openSheet, sheetKey } from './character.js';
@@ -20,6 +20,8 @@ import { inPlace, arrow } from './town.js';
 import { openGrowth, rising } from './growth.js';
 import { journal, openJournal, journalKey } from './journal.js';
 import { SFX, wake } from './sound.js';
+import { cap, translate } from './keys.js';
+import { takeKey } from './keypage.js';
 import { blink, motion, pulse, tick } from './motion.js';
 import { drawRing, go as goRing, open as openAt, ring, ringed, step as stepRing } from './focus.js';
 import { drawWho } from './whois.js';
@@ -453,7 +455,7 @@ function drawHud(ready, P) {
   const cask = !tip && !ab && hover && F.props[hover] === 'barrel', high = !tip && !ab && hover && !at && !F.props[hover] ? F.h[hover[1]][hover[0]] : 0, k = tip?.ab || P?.ab || ab, px = 362, note = ready && sel && (tip?.move ? ['Move', `${touch ? 'Tap' : 'Click'} a blue square to walk there. ${rooted(sel) || `Steps left: ${Math.floor(sel.left)}`}.`] : tip?.end ? !waiting().length ? ['End round', 'Everybody is finished. The enemies move next.'] : ['End turn', (n => n ? `Ends only the turn of ${sel.name}. ${n.name} is next.` : opt.hold ? `${sel.name} is the last. The enemies wait for "End round".` : `${sel.name} is the last. The enemies move next.`)(after(sel, waiting().filter(h => h !== sel)))] : cask ? ['Oil barrel', aboutBarrel([sel, ...F.up])] : high ? [high > 8 ? 'High ground' : 'A step up', `+10% to hit anybody lower down, and they have -10% to hit back.${P?.why ? ` ${P.why}.` : ''}`] : null);
   // Two rows of buttons for fingers reach up beside this place, so that what is told about them stands higher.
   const two = touch && sel && barAt(sel.bar.length, sel.top)[0].h < 38, offer = back && ready, lift = Math.max(two ? 16 : 0, offer ? 19 : 0);
-  if (offer) { const [x, w] = two ? [418, 58] : [362, 114], b = { x, y: 208, w, h: 17 }, on = inBox(b); panel(x, 208, w, 17, on ? GOLD : '#a88654', on ? '#4a281e' : '#1a1524'); mid(x + w / 2, 213, touch ? 'Take back' : 'Z   Take back', on ? GOLD : CR); button(x, 208, w, 17, takeBack, { back: 1 }); }
+  if (offer) { const [x, w] = two ? [418, 58] : [362, 114], b = { x, y: 208, w, h: 17 }, on = inBox(b); panel(x, 208, w, 17, on ? GOLD : '#a88654', on ? '#4a281e' : '#1a1524'); mid(x + w / 2, 213, withKey('Z', 'Take back'), on ? GOLD : CR); button(x, 208, w, 17, takeBack, { back: 1 }); }
   g.save(); g.translate(0, -lift);
   if (note) {
     // What a kick would do comes first, and stands out from the description.
@@ -473,11 +475,11 @@ function drawHud(ready, P) {
   } else if (ready && P?.why) { right(W - 6, 216, P.why, DIM); }
   g.restore();
   tray(); F.heroes.forEach((live, i) => { const kind = live.kind, u = s.units.find(q => q.id === live.id), x = card(i, kind, live.name, u.hp, u.max, { on: sel?.id === u.id, down: u.down, dim: done(live) && ready }); if (ready && !u.down) { rect(x + 43, 234, 3, 3, done(live) ? '#3a3048' : GOLD); rect(x + 43, 239, 3, 3, live.left >= 1 && !live.stuck ? BLUE : '#3a3048'); } button(x, 232, 49, 35, () => { if (!old && (live.down || sel === live)) { SFX.tick(); game.character(live.kind); } else pickHero(live); }, { hero: u.id }); });
-  if (sel) { const { x, w, key } = MOVE_AT, no = rooted(sel), on = ready && !ab && !no; panel(x, 233, 23, 23 + TALL, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon('move', x + 3, 236 + TALL / 3); if (no || !ready) rect(x + 2, 235, 19, 19 + TALL, '#14101d', .62); else { const n = Math.floor(sel.left); text(x + 21 - tw(n), 247 + TALL, n, '#8ab0e0'); } if (!touch) mid(x + 12, 259, key.toUpperCase(), on ? GOLD : DIM); button(x, 231, w, 38, walkMode, { move: 1 }); }
+  if (sel) { const { x, w, key } = MOVE_AT, no = rooted(sel), on = ready && !ab && !no; panel(x, 233, 23, 23 + TALL, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon('move', x + 3, 236 + TALL / 3); if (no || !ready) rect(x + 2, 235, 19, 19 + TALL, '#14101d', .62); else { const n = Math.floor(sel.left); text(x + 21 - tw(n), 247 + TALL, n, '#8ab0e0'); } if (!touch) mid(x + 12, 259, short(cap(key), 23), on ? GOLD : DIM); button(x, 231, w, 38, walkMode, { move: 1 }); }
   const B = sel && barAt(sel.bar.length, sel.top); if (touch && B?.[0].h < 38) { const w = Math.max(...B.map(b => b.x + b.w)) - 237; panel(235, 209, w + 4, 32, '#5c4a46', '#14101d'); rect(237, 226, w, 16, '#14101d'); }
-  if (B?.[0].h < 38) sel.bar.forEach((a, i) => { const { x, y, w, h } = B[i], key = keyAt(sel, i).toUpperCase(), why = F.blocked(sel, a), on = ab === a; panel(x, y, w - 1, h - 1, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon(a, x + 2, y + 3); if (why || !ready) rect(x + 2, y + 2, w - 5, h - 5, '#14101d', .62); if (!touch) right(x + w - 3, y + 2, key, on ? GOLD : DIM); const n = a === 'potion' ? F.potions : sel.uses[a] ?? (sel.cd[a] || shotsOf(sel, a)); if (n !== null && n !== undefined) right(x + w - 3, y + h - 9, n, sel.cd[a] ? '#8ab0e0' : '#fff'); button(x, y, w, h, () => choose(a, !finger), { ab: a }); });
-  else if (sel) sel.bar.forEach((a, i) => { const { x, w } = B[i], key = keyAt(sel, i).toUpperCase(), why = F.blocked(sel, a), on = ab === a; panel(x, 233, Math.min(23, w + 1), 23 + TALL, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon(a, x + 5, 238 + TALL / 3); if (why || !ready) rect(x + 2, 235, Math.min(19, w - 3), 19 + TALL, '#14101d', .62); if (!touch) mid(x + 12, 259, key, on ? GOLD : DIM); const n = a === 'potion' ? F.potions : sel.uses[a] ?? (sel.cd[a] || shotsOf(sel, a)); if (n !== null && n !== undefined) text(x + 21 - tw(n), 247 + TALL, n, sel.cd[a] ? '#8ab0e0' : '#fff'); button(x, 231, w, 38, () => choose(a, !finger), { ab: a }); });
-  const all = ready && !waiting().length, p = all && blink(now, 350); panel(416, 233, 60, 23 + TALL, p ? GOLD : '#a88654', ready ? '#5a2430' : '#2a2030'); if (mover !== undefined) { const q = hurried() ? GOLD : CR; mid(446, 241, 'Faster', q); if (touch) mid(446, 252, 'Hold', DIM); else mid(446, 259, 'Hold Space', DIM); } else { mid(446, 241 + TALL / 2, all ? 'End round' : 'End turn', ready ? CR : DIM); mid(446, 259, touch ? '' : 'Space', DIM); } button(416, 231, 60, 38, endTurn, { end: 1 });
+  if (B?.[0].h < 38) sel.bar.forEach((a, i) => { const { x, y, w, h } = B[i], key = short(cap(keyAt(sel, i)), 21).toUpperCase(), why = F.blocked(sel, a), on = ab === a; panel(x, y, w - 1, h - 1, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon(a, x + 2, y + 3); if (why || !ready) rect(x + 2, y + 2, w - 5, h - 5, '#14101d', .62); if (!touch) right(x + w - 3, y + 2, key, on ? GOLD : DIM); const n = a === 'potion' ? F.potions : sel.uses[a] ?? (sel.cd[a] || shotsOf(sel, a)); if (n !== null && n !== undefined) right(x + w - 3, y + h - 9, n, sel.cd[a] ? '#8ab0e0' : '#fff'); button(x, y, w, h, () => choose(a, !finger), { ab: a }); });
+  else if (sel) sel.bar.forEach((a, i) => { const { x, w } = B[i], key = short(cap(keyAt(sel, i)), 21).toUpperCase(), why = F.blocked(sel, a), on = ab === a; panel(x, 233, Math.min(23, w + 1), 23 + TALL, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon(a, x + 5, 238 + TALL / 3); if (why || !ready) rect(x + 2, 235, Math.min(19, w - 3), 19 + TALL, '#14101d', .62); if (!touch) mid(x + 12, 259, key, on ? GOLD : DIM); const n = a === 'potion' ? F.potions : sel.uses[a] ?? (sel.cd[a] || shotsOf(sel, a)); if (n !== null && n !== undefined) text(x + 21 - tw(n), 247 + TALL, n, sel.cd[a] ? '#8ab0e0' : '#fff'); button(x, 231, w, 38, () => choose(a, !finger), { ab: a }); });
+  const all = ready && !waiting().length, p = all && blink(now, 350); panel(416, 233, 60, 23 + TALL, p ? GOLD : '#a88654', ready ? '#5a2430' : '#2a2030'); if (mover !== undefined) { const q = hurried() ? GOLD : CR; mid(446, 241, 'Faster', q); if (touch) mid(446, 252, 'Hold', DIM); else mid(446, 259, `Hold ${cap('Space')}`, DIM); } else { mid(446, 241 + TALL / 2, all ? 'End round' : 'End turn', ready ? CR : DIM); mid(446, 259, touch ? '' : cap('Space'), DIM); } button(416, 231, 60, 38, endTurn, { end: 1 });
   if (banner && now - banner.t < banner.ms) { const k = clamp(Math.min((now - banner.t) / 120, (banner.t + banner.ms - now) / 200), 0, 1), w = tw(banner.s) + 40; g.globalAlpha = k; rect(W / 2 - w / 2, 34, w, 17, '#0a080e', .82 * k); g.globalAlpha = k; g.fillStyle = '#a88654'; g.fillRect(W / 2 - w / 2, 34, w, 1); g.fillRect(W / 2 - w / 2, 50, w, 1); g.globalAlpha = 1; mid(W / 2, 39, banner.s, banner.c); }
   else drawHelp(ready, warn ? 12 : 0);
 }
@@ -498,7 +500,7 @@ function chore() {
 function drawHelp(ready, down) {
   if (!ready || old || opened || paused() || !helping(S)) { told = null; return; }
   if (toldOf.snap !== snap || toldOf.sel !== sel) toldOf = { snap, sel, near: sel && prey(), task: sel && chore(), room: !!sel && !sel.down && Object.keys(F.reach(sel).D).length > 1 };
-  told = lineFor(F, sel, { done: S.help, near: toldOf.near, task: toldOf.task, room: toldOf.room, ab, keys: byKeys, key: sel && keyAt(sel, Math.max(0, sel.bar.indexOf(basicOf(sel)))).toUpperCase() }); if (!told) return;
+  told = lineFor(F, sel, { done: S.help, near: toldOf.near, task: toldOf.task, room: toldOf.room, ab, keys: byKeys, key: sel && cap(keyAt(sel, Math.max(0, sel.bar.indexOf(basicOf(sel))))) }); if (!told) return;
   drawLine(told, () => { SFX.tick(); helpOn(S, false); }, down);
   // The arrow goes as soon as the thing itself is pointed at, because then the chance to hit stands there.
   const { at } = told, q = lineBox(told.t, down); if (!at) return; if (at === 'end') { arrow(446, 230); return; }
@@ -591,8 +593,11 @@ function ringKey(e, k) {
 /** The arrow keys move it as well, where the screen has no other use for them. */
 const ringArrow = k => { if (!rings() || !STEER[k]) return false; showRing(goRing(...STEER[k])); return true; };
 const HOLDS = [' ', 'enter', 'f'];
-addEventListener('keyup', e => { if (HOLDS.includes(e.key.toLowerCase())) heldAt = null; if (!old && !title && !making && S?.stage === 'walk') walkKey(e, false); });
-addEventListener('keydown', e => {
+/** A key as it is meant. While a name is typed, every letter is only a letter. */
+const heardAs = e => making && !telling() && naming() ? e : translate(e);
+addEventListener('keyup', raw => { const e = heardAs(raw); if (HOLDS.includes(e.key.toLowerCase())) heldAt = null; if (!old && !title && !making && S?.stage === 'walk') walkKey(e, false); });
+addEventListener('keydown', raw => {
+  if (!raw.ctrlKey && !raw.metaKey && !raw.altKey && !elsewhere && takeKey(raw)) { raw.preventDefault(); ui.typed = true; return; } const e = heardAs(raw);
   // AltGr, and Option on a Mac, write letters with accents. A browser reports them like a shortcut.
   const accent = making && !e.metaKey && e.key.length === 1 && e.key > '\x7f'; if (!accent && (e.ctrlKey || e.metaKey || e.altKey) || rescued()) return; if (elsewhere) { if (uses(e) && !e.repeat) location.reload(); return; } wake(); ui.typed = true; /* The box about a person closes until the pointer moves again. */ const k = e.key.toLowerCase(); if (HOLDS.includes(k) && !e.repeat) heldAt = clock; if (ringKey(e, k)) { e.preventDefault(); return; }
   if (paused() && k !== 'm') { if (['settings', 'how', 'yield'].includes(paused()) && ringArrow(k)) { e.preventDefault(); return; } if (k === 'tab' || k === ' ' || STEER[k]) e.preventDefault(); pauseKey(game, e); return; } if (journal.open && k !== 'm') { if (journalKey(e)) e.preventDefault(); return; } if (sheet.id && k !== 'm') { if (sheetKey(game, k)) { e.preventDefault(); dropRing(); } return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); if (STEER[k]) dropRing(); return; } if (opened && inFight() && (uses(e) || k === ' ')) { e.preventDefault(); if (!e.repeat) goOn(); return; } if (k === 'm' && !e.repeat) quiet(); if (k === 'j' && !e.repeat && !inFight()) { game.journal(); return; } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { const live = S && S.stage !== 'done', leaf = { arrowleft: -1, arrowright: 1 }[k]; if (shelf() && leaf) { turnShelf(book, leaf); return; } if (ringArrow(k)) { e.preventDefault(); return; } if (k === 'escape') { if (!settings(false) && live) game.resume(); } else if (k === 'enter' && !e.repeat && !settings.open()) { SFX.bell(); if (live || S && Saga.canUndo(S)) game.resume(); else game.create(); /* as the first button */ } return; } if (ringArrow(k)) { e.preventDefault(); return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab || cursor) ab = cursor = null; else game.menu(); return; } if (k === 'l' && !e.repeat) pause('log'); if (busy) return;

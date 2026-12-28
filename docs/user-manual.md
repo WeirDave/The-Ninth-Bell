@@ -157,6 +157,12 @@ Everything can be done with the mouse alone, and everything can be done with the
 
 What the ring is on is described as if the mouse pointed at it. Moving the mouse takes the ring away.
 
+### Changing the keys
+
+"Keys", at the bottom of the [settings](#settings), lists what the keys do. Click a row, and press the new key for it. If that key already had a use, the two change places, so nothing is ever without a key. Letters, signs, `Space`, `Tab` and `Shift` can be used. The numbers, the arrows, `Enter` and `Esc` stay as they are.
+
+The game then names the new keys on its buttons and in its help. They are kept in this browser. "The usual keys" on the same page brings back the ones in the tables above. Screens that are touched do not have this page.
+
 ---
 
 ## Creating a Character

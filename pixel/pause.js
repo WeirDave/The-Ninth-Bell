@@ -1,5 +1,6 @@
 // What lies over a game while it stands still: the menu, and what it leads to. The game underneath is seen, but neither moves nor hears a click.
-import { g, W, H, CR, DIM, GOLD, OR, rect, text, tw, mid, right, wrap, panel, ui, inBox, button, wideButton, wash, touch, big, uses } from './draw.js';
+import { g, W, H, CR, DIM, GOLD, OR, rect, text, tw, mid, right, wrap, panel, ui, inBox, button, wideButton, wash, touch, big, uses, withKey } from './draw.js';
+import { keyPage } from './keypage.js';
 import { SFX } from './sound.js';
 import { beside, drawSettings, settings } from './screens.js';
 import { drawHowTo } from './help.js';
@@ -9,7 +10,7 @@ import { rounds } from './log.js';
 let what = '', pick = 0, page = 0;
 export const paused = () => what;
 export function pause(k = 'menu') { if (what === k) return; what = k; pick = 0; page = -1; if (k === 'settings') settings(true); else SFX.tick(); }
-export function goOn() { if (!what) return; if (what === 'settings') settings(false); else SFX.tick(); what = ''; }
+export function goOn() { if (!what || what === 'settings' && keyPage(false)) return; if (what === 'settings') settings(false); else SFX.tick(); what = ''; }
 
 /** The rows of the menu, as [words, what it does, why not]. In the middle of the enemies' turn the game cannot be left. */
 function rows(G) {
@@ -33,7 +34,7 @@ function drawYield(G) {
   const t = grim ? 'The setting "When everybody falls" is "The game is over", so this ends the game for good.' : G.old ? 'It counts as a fight that is lost. After that it can be tried again, or the run can be given up.' : 'It counts as a fight that is lost. After that it can be tried again, or the party can be carried home for half of its gold.';
   wrap(t, 316).forEach((l, i) => mid(W / 2, 94 + i * 11, l, grim ? '#ff9a7a' : CR));
   // Not where the button that led here was, so that a double click gives nothing up.
-  wideButton(84, 134, 150, touch ? 'No, fight on' : 'Esc   No, fight on', goOn); wideButton(246, 134, 150, touch ? 'Yes, give up' : 'Y   Yes, give up', () => { what = ''; G.giveUp(); });
+  wideButton(84, 134, 150, withKey('Esc', 'No, fight on'), goOn); wideButton(246, 134, 150, withKey('Y', 'Yes, give up'), () => { what = ''; G.giveUp(); });
 }
 
 /** Lines of the record in a column, and columns on a page. */

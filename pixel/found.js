@@ -6,10 +6,10 @@ import { TRAPS, trapKind } from './traps.js';
 import { behind, front, thrown, quake, blow, COMES, HITS, WORDS } from './sprung.js';
 import { drawResult } from './die.js';
 import { figure, drawParty, isRolling, beforeRoll, showRoll, endRoll, drawRolling } from './talk.js';
-import { W, CR, DIM, GOLD, OR, GREEN, RED, rect, text, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, big, wash, touch, uses, keyed, digit, g, sprite, palOf, short } from './draw.js';
+import { W, CR, DIM, GOLD, OR, GREEN, RED, rect, text, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, big, wash, touch, uses, keyed, withKey as by, digit, g, sprite, palOf, short } from './draw.js';
 import { SFX } from './sound.js';
+import { cap } from './keys.js';
 
-const by = (key, s) => touch ? s : `${key}   ${s}`;
 const top = (G, s, sub, c = DIM) => { mid(W / 2, 10, s, GOLD); if (sub) mid(W / 2, 22, sub, c); text(8, 6, 'Menu', inBox({ x: 4, y: 4, w: 40, h: 14 }) ? GOLD : '#b4a6ba'); button(4, 2, 40, 16, () => G.menu()); };
 /** Somebody of the party, twice their size, with their feet on the point. */
 const stands = (m, x, y) => { const F = figure(m); enlarged(F, Math.round(x - F.width), y - F.height * 2 + 2, 2); };
@@ -55,7 +55,7 @@ export function drawFound(G) {
   for (const i of [0, w - 5]) { rect(x + i, y + h - 18, 5, 9, '#2a2430'); rect(x + i + 1, y + h - 15, 3, 3, '#a8a0a8'); }
   if (T.said) { outcome(G, 134, 40); if (T.roll) drawResult(T.roll, 178); drawParty(G); return; }
   mid(W / 2, 142, T.who ? `${m.name} holds up a hand, and everybody stops.` : 'The wire is where it was.', OR);
-  mid(W / 2, 156, TRAPS[trapKind(S, t)].sign); mid(W / 2, 170, `It can be disarmed, or left where it is and jumped${touch ? '' : ' with Space'}.`, DIM);
+  mid(W / 2, 156, TRAPS[trapKind(S, t)].sign); mid(W / 2, 170, `It can be disarmed, or left where it is and jumped${touch ? '' : ` with ${cap('Space')}`}.`, DIM);
   wideButton(W / 2 - 132, 194, 128, keyed('Disarm it'), () => disarm(G)); wideButton(W / 2 + 4, 194, 128, by('Esc', 'Leave it'), () => close(G)); drawParty(G);
 }
 /** A door made to look like the wall round it, with light along its edges. One that has been opened shows the dark behind it. */
