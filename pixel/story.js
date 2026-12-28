@@ -850,7 +850,7 @@ export const EVENTS = {
       `The snowman still has no face. The four of them have swept the floor round it while they were thinking.`,
       `A little more snow has come down the shaft. The dead are still looking at the place where a face should be.`,
     ], nodes: {
-    a: { t: `Snow has come down an old shaft, and it lies on the floor in a heap, as white as a tablecloth. Three dead men and a dead woman stand round it. They have rolled two balls out of it and put one on top of the other. Now they have stopped, and are looking at the place where a face should be.`,
+    a: { t: `Snow has come down an old shaft, and it lies on the floor in a heap, as white as teeth. Three dead men and a dead woman stand round it. They have rolled two balls out of it and put one on top of the other. Now they have stopped, and are looking at the place where a face should be.`,
       o: [
         { n: '{who} finds it a hat', need: { cls: 'fighter' }, ok: { say: `It is only an old pot from the kitchen, but {who} sets it on straight. The dead men step back to look, as people do. One of them shakes hands all round, and then he hunts through his pockets for something to give.`, fx: { gold: 30 } } },
         { n: '{who} makes sure that it will not melt', need: { cls: 'mage' }, p: 75, check: 'int', ok: { say: `It takes one word and a little frost. It will still be here in the summer, which is more than most people can say.`, fx: { casts: 1, xp: 40 } }, bad: { say: `It will not melt now. Nor will {who}'s left boot, which was standing too close.`, fx: { hp: -5 } } },
@@ -1009,7 +1009,7 @@ export const EVENTS = {
       `The novice has set down a candle in front of the first skull. He looks along the shelves, and picks it up again.`,
       `"Four thousand, one hundred and twelve," says the novice to his box. There are still twelve candles in it.`,
     ], nodes: {
-    a: { t: `A dead novice is standing in front of the shelves with a box under his arm. He has been told to light a candle for every skull. There are 4,112 skulls, and he has twelve candles. He has put the first one down and picked it up again so often that the wax has taken the shape of his fingers.`,
+    a: { t: `A dead novice clergyman is standing in front of the shelves with a box under his arm. He has been told to light a candle for every skull. There are 4,112 skulls, and he has twelve candles. He has put the first one down and picked it up again so often that the wax has taken the shape of his fingers.`,
       o: [
         { n: '{who} helps him to choose', need: { cls: 'paladin' }, ok: { say: `They take the twelve at the very back, where nobody ever walks past, and {who} reads the names aloud. The novice stands up straighter for each one. It takes most of an hour, and nobody minds.`, fx: { blessed: 1, xp: 60 } } },
         { n: '{who} lights all of them at once', need: { cls: 'mage' }, p: 70, check: 'int', ok: { say: `Four thousand small lights run along the shelves, like wind through barley. They last for about as long as a breath. The novice sits down on his box. He has forgotten to close his mouth.`, fx: { casts: 1, xp: 40 } }, bad: { say: `{who} lights the box.`, fx: { hp: -7 } } },
@@ -1023,7 +1023,7 @@ export const EVENTS = {
       `"Is he still well?" asks the dead mason at once. He has put the chisel behind his back.`,
       `The dead mason is polishing the stone with Brother Anselm's name on it. The space underneath is still empty.`,
     ], nodes: {
-    a: { t: `A dead mason has finished a gravestone, and he stands beside it with his chisel ready. "Brother Anselm," it says. "He was kind, and he was late for everything." There is an empty space underneath. "I only need the date," says the mason. "I have not liked to ask him. Is he well?"`,
+    a: { t: `A dead mason has carved a gravestone for Brother Anselm, who is alive, and up in the chapel at this moment. "He was kind," it says, "and he was late for everything." Only the day of his death is missing. "I have not liked to ask him when it will be," says the mason. "Is he well?"`,
       o: [
         { n: '"He is quite well. It will be years."', to: 'b' },
         { n: '{who} moves the stone right to the back', need: { cls: 'fighter' }, ok: { say: `It takes a good deal of strength, and some language. Behind the last row there is a gap of just the right size, where nobody will have to look at it for forty years. Somebody had left a bottle there.`, fx: { potion: 1, xp: 40 } } },
@@ -1169,21 +1169,21 @@ export const EVENTS = {
   pails: { n: 'Forty Dinners', who: null, area: 'foundry', since: 2, start: 'a',
     back: [
       `Thirty-eight dinner pails are clean and empty. The last two are still full, and somebody has straightened the cloth over them.`,
-      `The two dinners are still on the shelf. The note on the cloth still says, "Keep warm."`,
+      `The two dinners are still on the shelf. The note on the cloth still says, "Keep warm. The brothers are always late."`,
     ], nodes: {
-    a: { t: `Forty dinner pails stand on a long shelf, with a name on every lid. Thirty-eight of them are empty, and have been washed. The last two are full. "D. Pike", they say, and "C. Pike". Somebody has laid a clean cloth over them, and on the cloth there is a note: "Keep warm."`,
+    a: { t: `Forty workmen left their dinner pails on this shelf, each with a name on the lid. Thirty-eight came back to eat. The pails of Davin and Col Pike are still full, because the two brothers drowned at their work. Somebody still lays a clean cloth over them, with a note: "Keep warm. The brothers are always late."`,
       o: [
         { n: '{who} takes a very careful bite', need: { cls: 'fighter' }, p: 70, check: 'con', ok: { say: `It is a pasty. It is three hundred years old, and it is still better than the ones at the inn. There is enough for everybody, if they are quick about it.`, fx: { all: 9 } }, bad: { say: `It was a pasty once.`, fx: { hp: -7 } } },
         { n: '{who} looks under the false bottom', need: { cls: 'thief' }, ok: { say: `Davin Pike did not trust the paymaster. Under his dinner there are 40 gold pieces, in small coin, and a list of what they were for. The first thing on it is "Boots for Col".`, fx: { gold: 40 } } },
         { n: '{who} says grace for the two of them', need: { cls: 'cleric' }, ok: { say: `It is a short one, the sort that is said by hungry people. When {who} looks up, there is a little steam coming from under the cloth.`, fx: { blessed: 1, xp: 60 } } },
         { n: 'Leave their dinner on the shelf.', to: null, later: 1 }] } } },
 
-  tube: { n: 'The Lower Face', who: null, area: 'foundry', since: 2, start: 'a',
+  tube: { n: 'The Speaking Tube', who: null, area: 'foundry', since: 2, start: 'a',
     back: [
       `The whistle in the brass tube blows again, but not very loudly. "Only us," says the voice behind it. "Is it over yet?"`,
       `There is a sound of water in the brass tube, and of two people telling each other not to make a fuss.`,
     ], nodes: {
-    a: { t: `A brass speaking tube comes out of the wall, with a whistle in the end of it. The whistle blows. Behind it there is a sound of water, and somebody clears his throat. "Lower face," says a voice. "Davin Pike. Col says that I am not to bother you. Is the shift over? Only, nobody has said."`,
+    a: { t: `A brass speaking tube goes down through the floor, to a tunnel that was flooded long ago. The whistle in the end of it blows. Behind it there is a sound of water, and a dead man clears his throat. "Davin Pike here, at the bottom," he says. "Col and I were wondering. Is the shift over? Nobody has told us."`,
       o: [
         { n: '"It is over. Come up, both of you."', to: 'b' },
         { n: '{who} tells them the way out', need: { cls: 'ranger' }, ok: { say: `Left at the pump, and then towards the draught. After a while two very wet men come past. One of them has only one ear. They touch their caps, and the other one gives {who} what they had saved for the way home.`, fx: { gold: 35, xp: 60 } } },
