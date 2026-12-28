@@ -21,7 +21,7 @@ export const AMOUNT = { off: 0, light: 1, heavy: 1.75 };
 /** However thick the setting, a monster or a coin on the floor still has to show through. */
 export const MOST = .68;
 /** Fewer sheets at the High graphics setting. The whole stack hides the same amount either way. */
-export const sheets = gfx => gfx === 'high' ? 3 : 5;
+export const sheets = gfx => gfx === 'ultra' ? 5 : 3;
 export const amount = opt => AMOUNT[opt.mist] ?? AMOUNT.light;
 /** How much one sheet hides, so that `n` of them together hide `total`. */
 export const perSheet = (total, n) => 1 - (1 - Math.min(MOST, total)) ** (1 / n);

@@ -47,5 +47,5 @@ export function angDamp(a, b, k, dt) { let q = (b - a) % (Math.PI * 2); if (q > 
 let _uid = 1;
 export const uid = () => (Date.now().toString(36) + (_uid++).toString(36));
 
-/** Drawing pixels per CSS pixel. High matches the screen exactly; Ultra draws 1.5 times finer and scales down, up to 12 million pixels a frame, and never below High. */
-export const renderScale = (q, dpr, w, h) => q === 'high' ? dpr : Math.max(dpr, Math.min(dpr * 1.5, Math.sqrt(12e6 / (w * h))));
+/** Drawing pixels per CSS pixel. Low and Medium draw fewer than the screen has, up to 1.5 and 3.5 million a frame. High matches the screen exactly; Ultra draws 1.5 times finer and scales down, up to 12 million pixels a frame, and never below High. */
+export const renderScale = (q, dpr, w, h) => q === 'low' ? Math.min(dpr * .7, Math.sqrt(1.5e6 / (w * h))) : q === 'medium' ? Math.min(dpr * .85, Math.sqrt(3.5e6 / (w * h))) : q === 'high' ? dpr : Math.max(dpr, Math.min(dpr * 1.5, Math.sqrt(12e6 / (w * h))));

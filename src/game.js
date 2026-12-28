@@ -1,4 +1,5 @@
 // Game state, levels, input, interaction, treasure, saving and the frame loop.
+import { QUALITY, quality } from './graphics.js';
 import { still } from './motion.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -164,10 +165,10 @@ export class Game {
     this.fx.S.mesh.material.uniforms.px.value = p;
   }
   setQuality(q) {
-    this.opt.gfx = q = q === 'high' ? 'high' : 'ultra';
-    for (const [l, n] of [[this.torch, 512], [this.moon, 2048]]) {
-      l.shadow.mapSize.setScalar(q === 'ultra' || l === this.torch ? n * 2 : n); l.shadow.map?.dispose(); l.shadow.map = null;
-    }
+    const Q = QUALITY[this.opt.gfx = quality(q)], T = this.torch, S = [[T, Q.map], [this.moon, Q.moon]]; T.castShadow = Q.map > 0; this.bloom.enabled = Q.glow;
+    for (const [l, n] of S) if (n) { l.shadow.mapSize.setScalar(n); l.shadow.map?.dispose(); l.shadow.map = null; }
+    this.pool.forEach((l, i) => { l.visible = i < Q.lamps; if (!l.visible) l.intensity = 0; });
+    for (const t of [this.comp.renderTarget1, this.comp.renderTarget2]) if (t && t.samples !== Q.edges) { t.samples = Q.edges; t.dispose(); }
     this.resize();
   }
   /** Whether the player, or the operating system, wants as little motion as possible. */
@@ -202,9 +203,9 @@ export class Game {
     this.torch.distance = T.hero[2];
     this.torch.position.set(damp(this.torch.position.x, h.x + .3, 14, dt), hat ? 3.05 : 2.32, damp(this.torch.position.z, h.z + .05, 14, dt));
     const L = w.lights, R0 = this.levelId === 'town' ? 25 : 17; for (const l of L) l.q = l.on ? Math.hypot(l.x - f.x, l.z - f.z) - l.r * .4 : 99;
-    const s = L.filter(l => l.q < R0).sort((a, b) => a.q - b.q), N = this.pool.length, cut = s[N] ? s[N].q : R0;
+    const s = L.filter(l => l.q < R0).sort((a, b) => a.q - b.q), N = this.pool.filter(p => p.visible).length, cut = s[N] ? s[N].q : R0;
     this.pool.forEach((p, i) => {
-      const l = s[i]; if (!l) { p.intensity = 0; return; } p.position.set(l.x, l.y, l.z); p.color.copy(l.c); p.distance = l.r;
+      const l = i < N ? s[i] : null; if (!l) { p.intensity = 0; return; } p.position.set(l.x, l.y, l.z); p.color.copy(l.c); p.distance = l.r;
       const fk = l.f && !calm ? 1 + l.f * (Math.sin(t * 11 + l.s) * .06 + Math.sin(t * 27 + l.s * 3) * .05 + Math.sin(t * 4.3 + l.s) * .05) : 1;
       p.intensity = l.i * fk * clamp((cut - l.q) / 2.5, 0, 1);
     });

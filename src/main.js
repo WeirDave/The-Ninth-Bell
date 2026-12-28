@@ -1,4 +1,5 @@
 // Entry point: title and character-creation scenes, options, and the animation loop.
+import { Pace, suits, timing } from './graphics.js';
 import * as THREE from 'three';
 import { UI } from './ui.js';
 import { Game, SLOTS } from './game.js';
@@ -13,11 +14,12 @@ import { rescue, rescued, watcher } from '../pixel/rescue.js';
 import { VERSION_NOW } from '../pixel/versions.js';
 const ui = new UI(), g = new Game(ui); if (location.hostname === 'localhost') window.G = g;
 g.opt.auto = { fight: false, hurt: false, done: false, danger: false }; g.opt.autoV = 2;
+let chosen = false;
 try {
   const o = JSON.parse(localStorage.getItem('ninthbell.opt'));
-  if (o) { setVol(o.vol || {}); delete o.vol; delete o.quality; if (o.autoV !== 2) delete o.auto; Object.assign(g.opt, o); }
+  if (o) { setVol(o.vol || {}); delete o.vol; delete o.quality; if (o.autoV !== 2) delete o.auto; chosen = !!o.gfx; Object.assign(g.opt, o); }
 } catch { /* defaults */ }
-g.setQuality(g.opt.gfx); g.ui.applyOpt(); onWish(() => ui.applyOpt()); g.ui.speaker();
+g.setQuality(chosen ? g.opt.gfx : 'high'); g.ui.applyOpt(); onWish(() => ui.applyOpt()); g.ui.speaker();
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => initAudio(), { capture: true }); music('title');
 
 // ---- title: the bell, slowly turning over in the dark ----
@@ -82,9 +84,14 @@ g.onLost = () => {
   });
 };
 ui.open('title'); ui.lookForNews(); const boot = document.getElementById('boot'), shown = () => requestAnimationFrame(() => setTimeout(() => { boot.hidden = true; }));
-g.warm(T.scene, T.cam).finally(() => { shown(); if (next(false) && Game.peek('auto')) { ui.closeAll(true); ui.loading('auto'); } });
-let last = performance.now(); function loop(n) {
-  if (rescued()) return; requestAnimationFrame(loop);
+/** On a computer that has no setting yet, the title is drawn a few times to see how fast that goes. Reading a point of the picture waits until it is finished. */
+function firstChoice() {
+  if (chosen) return; const gl = g.renderer.getContext(), px = new Uint8Array(4);
+  try { g.setQuality(suits(timing(() => { g.comp.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }))); ui.saveOpt(); } catch (e) { console.error(e); }
+}
+g.warm(T.scene, T.cam).then(firstChoice).finally(() => { shown(); if (next(false) && Game.peek('auto')) { ui.closeAll(true); ui.loading('auto'); } });
+const pace = new Pace(); let last = performance.now(); function loop(n) {
+  if (rescued()) return; requestAnimationFrame(loop); if (!pace.due(n, g.opt.fps)) return;
   // The error goes on to the browser, which writes it down.
   try { draw(n); watch.fine(); } catch (e) { watch.failed(e); throw e; }
 }

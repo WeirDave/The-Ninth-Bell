@@ -1,4 +1,5 @@
 // Everything drawn in HTML: HUD, panels, dialogue, shops, title and character creation.
+import { LIMITS, QUALITY } from './graphics.js';
 import { itemIcon, portrait } from './icons.js';
 import { RACES, CLASSES, ALIGN, SPECS, ABIL, ABIL_NAME, SAVE_NAME, rollFor, qualifies, makeCharacter, putOn, derive, xpNext, canUse, canLevel, spellChoices, nextSpells } from './rules.js';
 import { mk, BASES, displayName, isMagic, VENDORS, buyerOf, gemText } from './items.js';
@@ -1033,7 +1034,8 @@ export class UI {
       l.append(t); show(v[k]); i.type = 'range'; i.min = 0; i.max = 1; i.step = .05; i.value = v[k];
       i.oninput = () => { setVol({ [k]: +i.value }); show(+i.value); this.saveOpt(); }; i.onpointerup = () => i.blur(); l.append(i); p.append(l);
     }
-    this.seg(p, 'Graphics', [['High', 'high'], ['Ultra', 'ultra']], () => g.opt.gfx, q => g.setQuality(q));
+    this.seg(p, 'Graphics', Object.entries(QUALITY).map(([k, q]) => [q.n, k]), () => g.opt.gfx, q => g.setQuality(q));
+    this.seg(p, 'Frame limit', LIMITS, () => g.opt.fps || 0, x => { g.opt.fps = x; }); p.append(el('p', 'note', 'If the picture stutters, try a lower setting for the graphics. A limit keeps a computer cooler and quieter.'));
     this.seg(p, 'Battle speed', [['Slow', .5], ['Steady', .75], ['Normal', 1]], () => g.opt.speed || 1, x => { g.opt.speed = x; });
     if (g.playing) this.modeRow(p);
     if (!g.playing || g.mode === 'free') for (const k in AUTO) this.seg(p, AUTO[k], [['On', true], ['Off', false]], () => g.opt.auto[k], on => { g.opt.auto = { ...g.opt.auto, [k]: on }; });
