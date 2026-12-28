@@ -251,11 +251,13 @@ function cube(b) {
 }
 
 // ---- the rig -------------------------------------------------------------------------
-const SHAPES = new Map(), KEEP = 60, gone = g => { if (g.userData.old && g.userData.users <= 0) g.dispose(); };
-/** Lets go of a figure's shape. Shapes are kept for the next figure that looks the same; the oldest are freed first. */
-export const drop = g => { g.userData.users--; gone(g); };
+/** Shapes are remembered for the next figure that looks the same; the oldest are forgotten first. */
+const SHAPES = new Map(), KEEP = 60;
+/** Lets go of a figure's shape and skeleton. A shape that no figure uses any more leaves graphics memory, and goes back when it is next drawn. */
+const release = ({ geometry: g, skeleton }) => { if (--g.userData.users <= 0) g.dispose(); skeleton.dispose(); };
 /** Makes a monster's shape ahead of time. */
-export const ready = model => { const R = new Rig(model); drop(R.mesh.geometry); R.mat.dispose(); };
+export const ready = model => { new Rig(model).dispose(); };
+let kept = null; // see dispose
 export class Rig {
   constructor(spec) {
     if (SCULPTED.has(spec.kind)) spec = { ...spec, sculpt: 1 };
@@ -264,7 +266,7 @@ export class Rig {
     this.mat = propMaterial({ transparent: this.ghost, opacity: this.ghost ? .72 : 1 }); this.build(spec);
   }
   build(spec) {
-    this.spec = spec; if (this.mesh) { this.group.remove(this.mesh); drop(this.mesh.geometry); this.mesh.skeleton.dispose(); }
+    this.spec = spec; const was = this.held && this.mesh; if (this.mesh) this.group.remove(this.mesh);
     // Figures that look the same share a single shape, which is made only once.
     const key = JSON.stringify({ ...spec, scale: 0, tall: 0, wide: 0 }), had = SHAPES.get(key), b = had ? { add() { return this; } } : new Builder(true); let bp;
     if (this.hum) {
@@ -277,8 +279,8 @@ export class Rig {
       if (p < 0) bones[i].position.set(x, y, z); else { bones[i].position.set(x - bp[p][1], y - bp[p][2], z - bp[p][3]); bones[p].add(bones[i]); }
     });
     this.bones = bones; this.rest = bones.map(q => q.position.clone()); const g = had || b.geometry(); g.userData.users = (g.userData.users || 0) + 1;
-    SHAPES.delete(key); SHAPES.set(key, g);
-    if (SHAPES.size > KEEP) { const [k, o] = SHAPES.entries().next().value; SHAPES.delete(k); o.userData.old = true; gone(o); }
+    SHAPES.delete(key); SHAPES.set(key, g); if (SHAPES.size > KEEP) SHAPES.delete(SHAPES.keys().next().value);
+    this.held = true; if (was) release(was); // only now, in case it is the same shape again
     const mesh = this.mesh = new THREE.SkinnedMesh(g, this.mat); mesh.add(bones[0]); mesh.bind(new THREE.Skeleton(bones)); mesh.castShadow = !this.ghost;
     mesh.receiveShadow = true; mesh.frustumCulled = false; this.group.add(mesh);
     const s = spec.scale || 1; mesh.scale.set(s * (spec.wide || 1), s * (spec.tall || 1), s * (spec.wide || 1));
@@ -290,6 +292,14 @@ export class Rig {
       }));
       this.jelly.position.y = .8; this.group.add(this.jelly);
     }
+  }
+  /** Uses a material that belongs to somebody else, and that outlives this figure. */
+  lend(m) { this.mat.dispose(); this.mat = this.mesh.material = m; this.lent = true; }
+  /** Releases everything this figure has in graphics memory. It may be called more than once. */
+  dispose() {
+    if (!this.held) return; this.held = false; const drawn = this.mesh.skeleton.boneTexture; release(this.mesh); for (const o of [this.jelly, this.trail]) if (o) { o.geometry.dispose(); o.material.dispose(); }
+    // Shaders are thrown away with the last material that uses them. One material is kept, so that they are still there when a whole game is closed and another is loaded.
+    if (this.lent) return; if (drawn && !this.ghost) { kept?.dispose(); kept = this.mat; } else this.mat.dispose();
   }
   /** World position of a hand bone, for spells and arrows. */
   hand(left, out = new THREE.Vector3()) { const b = this.hum ? this.bones[left ? 11 : 8] : this.bones[Math.min(3, this.bones.length - 1)]; return b.getWorldPosition(out); }

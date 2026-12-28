@@ -1,6 +1,6 @@
 // Actors, the attack sequence, conditions and AI. What a spell does is in casting.js.
 import * as THREE from 'three';
-import { Rig, charSpec, drop } from './models.js';
+import { Rig, charSpec } from './models.js';
 import { canUse, derive, attackRoll, save, SV, turnTarget, backstabMult, CLASSES } from './rules.js';
 import { MONSTERS, SPELLS, LEVELS } from './data.js';
 import { BASES } from './items.js';
@@ -55,7 +55,7 @@ export class Actor {
     if (old && this.maxhp > old && this.hp > 0) this.hp += this.maxhp - old; this.hp = Math.min(this.hp ?? this.maxhp, this.maxhp);
   }
   /** After a change of equipment. Hit points move with the maximum in both directions, so that taking something off and putting it on again heals nobody. */
-  rebuild() { this.rig.build(charSpec(this.ch)); const hp = this.hp, m = this.maxhp; this.refresh(); if (hp > 0) this.hp = clamp(hp + this.maxhp - m, 1, this.maxhp); }
+  rebuild() { this.images(0); this.rig.build(charSpec(this.ch)); const hp = this.hp, m = this.maxhp; this.refresh(); if (hp > 0) this.hp = clamp(hp + this.maxhp - m, 1, this.maxhp); }
   ac() { if (this.ch) return this.st.ac; const b = this.buffs; return this.M.ac + (b.slow?.full ? 4 : 0) + (b.orb?.ac || 0) + (b.held || b.prone || b.sleep || b.web || b.stun ? 4 : 0); }
   saveT(i) {
     if (this.ch) return this.st.saves[i]; if (this.M.sv) return foeSave(this.M);
@@ -68,7 +68,9 @@ export class Actor {
   hdn() { return this.ch ? this.ch.level : typeof this.M.hd === 'number' ? 21 - this.M.thac0 : +this.M.hd.split('d')[0] || 1; }
   buff(k, t, o = {}) { const T = this.g.turns; this.buffs[k] = { t, max: t, ...o }; if (T?.cur === this) this.buffs[k].st = T.stamp; this.refresh(); }
   unbuff(k) { if (this.buffs[k]) { delete this.buffs[k]; this.refresh(); } }
-  dispose() { for (const m of this.img || []) this.g.scene.remove(m); this.img = null; this.g.scene.remove(this.rig.group); drop(this.rig.mesh.geometry); }
+  /** Takes away mirror images until `n` are left. They share the shape and the skeleton of the figure, but each has a material of its own. */
+  images(n) { while (this.img?.length > n) { const m = this.img.pop(); this.g.scene.remove(m); m.children[0].material.dispose(); } if (!n) this.img = null; }
+  dispose() { this.images(0); this.g.scene.remove(this.rig.group); this.rig.dispose(); }
 }
 
 export const Combat = {
@@ -447,7 +449,7 @@ export const Combat = {
         ? '#3a6a20' : c.stone ? '#6a6050' : c.shield && a.side === 'party' ? '#1c2c50' : a.foe && !a.dead && this.fight?.foes.includes(a)
         ? (this.paused ? '#8a2413' : a.champ ? MARKS[a.champ[0]].c : '#3c0e07') : a.champ && !a.dead ? MARKS[a.champ[0]].c : '#000', this.hover === a ? .9
         : .7);
-    if (a.buffs.mirror) this.images(a, dt); else if (a.img) { for (const m of a.img) this.scene.remove(m); a.img = null; }
+    if (a.buffs.mirror) this.images(a, dt); else if (a.img) a.images(0);
   },
   images(a) {
     const n = a.buffs.mirror.n; if (!a.img) a.img = [];
@@ -457,7 +459,7 @@ export const Combat = {
       m.material.opacity = .4; m.children.length = 0; m.castShadow = false; m.frustumCulled = false; const gp = new THREE.Group(); gp.add(m);
       this.scene.add(gp); a.img.push(gp);
     }
-    while (a.img.length > n) this.scene.remove(a.img.pop());
+    a.images(n); if (!a.img) return;
     a.img.forEach((m, i) => { const q = this.time * .9 + i / n * 6.283; m.position.set(Math.cos(q) * .75, 0, Math.sin(q) * .75); });
   },
   // ---- AI ----
