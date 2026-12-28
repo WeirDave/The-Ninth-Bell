@@ -171,7 +171,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 
 ## Dev tools
 
-"Dev tools", under "Settings" and "About" on the title of the pixel game, asks for a password and then shows a strip over the game. It stays until "Exit", also after the page is loaded again, and is dragged by its name.
+"Dev tools" is at the upper right of "Settings" in a running pixel game, and under "Settings" and "About" on the title. It asks for a password and then shows a strip over the game. It stays until "Exit", also after the page is loaded again, and is dragged by its name.
 
 | Button | What it does |
 |---|---|

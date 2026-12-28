@@ -132,8 +132,8 @@ test('during a game the settings offer the same rows, but nothing that is about 
   assert.equal(ui.hot.filter(b => b.w === 228).length, 14);
   assert.deepEqual(
     ui.hot.filter(b => b.w !== 228).map(b => b.w),
-    [81, 110],
-    'only the size of the text and "Done"',
+    [81, 100, 110],
+    'only the size of the text, the dev tools and "Done"',
   );
   settings(false);
 });

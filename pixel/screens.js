@@ -52,6 +52,7 @@ import { ORDINARY, GENTLE, STRONGER, strength, harder, readStrength } from './da
 import { check, drawNews, drawUpdate, news, onDisk, VERSION_NOW } from './update.js';
 import { otherAt } from './other.js';
 import { about, drawAbout } from './about.js';
+import { devOn, devTools } from './dev.js';
 import { drawKeys, keyPage } from './keypage.js';
 import { large } from './large.js';
 import { drawSlots, slots } from './slots.js';
@@ -593,7 +594,7 @@ export function drawSettings(G, during = false) {
   if (!during) {
     wideButton(W - 114, 236, 84, 'Backup', () => backup(true));
     wideButton(W - 82, 6, 55, 'About', () => about(true), true, 14);
-  }
+  } else wideButton(W - 127, 6, 100, devOn() ? 'Exit dev tools' : 'Dev tools', devTools, true, 14);
   if (fresh) mid(run ? 391 : W / 2, 218, gone.s, GREEN);
   if (VERSION_NOW) right(W - 8, 260, 'Version ' + VERSION_NOW, DIM);
   wideButton(167, 236, 110, 'Done', () => settings(false));

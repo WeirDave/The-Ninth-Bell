@@ -139,3 +139,12 @@ test('"Quit" during a visit leads to the title with the real game', async () => 
   assert.equal(B.S.seed, real.seed);
   assert.ok(saved[KEY]);
 });
+test('the settings of a running game have the button as well', async () => {
+  await push('Continue');
+  await frame(3);
+  B.game.menu();
+  await frame(2);
+  await push('Settings');
+  await frame(2);
+  assert.ok(button('Dev tools') && !button('About'));
+});
