@@ -226,7 +226,7 @@ test('camping gear is bought for a lot of gold, and gives one full rest anywhere
   assert.equal(Saga.camp(S), false);
   assert.equal(Saga.load(JSON.stringify(S)).stage, 'walk');
 });
-test('what Pell refuses and what Perpetua teaches lasts until the next room is won', () => {
+test('what Pell refuses and what Miss CJ teaches lasts until the next room is won', () => {
   const S = game(SEED, ['fighter', 'mage', 'thief']),
     ask = (id, n) => {
       S.stage = 'town';

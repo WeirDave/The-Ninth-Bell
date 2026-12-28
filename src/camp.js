@@ -540,7 +540,7 @@ export function epilogue(g, kind) {
     );
   if (D('hermit') === 'home')
     L.push(
-      `Master Ferrin finishes his new map of the valley in the spring. It is perfect, except that there is a small extra island in the river, labelled "Aldwin". When Perpetua asks him about it, he says that it is where it ought to be.`,
+      `Master Ferrin finishes his new map of the valley in the spring. It is perfect, except that there is a small extra island in the river, labelled "Aldwin". When Miss CJ asks him about it, he says that it is where it ought to be.`,
     );
   else if (D('hermit') === 'bait')
     L.push(`Nobody in Vessen ever asks what happened to the old surveyor, because nobody in Vessen knows that he was there. You do.`);
@@ -619,7 +619,7 @@ export function epilogue(g, kind) {
   if (dead('corvin'))
     add(
       'corvin',
-      `The college sends a letter of regret, and a bill for the library. Perpetua Lisle pays it out of her own pocket, and she has one of its shelves named after him.`,
+      `The college sends a letter of regret, and a bill for the library. Miss CJ pays it out of her own pocket, and she has one of its shelves named after him.`,
     );
   else if (knew('corvin'))
     add(

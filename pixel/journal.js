@@ -83,27 +83,26 @@ const QUESTS = [
         : ['innkeeper/gran', 'perpetua/rec', 'perpetua/letters', 'perpetua/shoe'].some(k => heard(S, k)) || !flag(S, 'shoe')
           ? 'The girl from the river gate'
           : 'A small shoe',
-    done: S =>
-      flag(S, 'written') && 'She is Ysolde Morrow. Perpetua Lisle has written it in the burial book, where there was only a number.',
+    done: S => flag(S, 'written') && 'She is Ysolde Morrow. Miss CJ has written it in the burial book, where there was only a number.',
     t: S =>
       flag(S, 'name')
-        ? `She is called Ysolde${flag(S, 'corvane') ? ', and she will go with somebody who knows her name' : heard(S, 'perpetua/shoe') ? ' Morrow' : ''}. Perpetua Lisle at the schoolhouse can write it in the burial book of Vessen.`
+        ? `She is called Ysolde${flag(S, 'corvane') ? ', and she will go with somebody who knows her name' : heard(S, 'perpetua/shoe') ? ' Morrow' : ''}. Miss CJ at the schoolhouse can write it in the burial book of Vessen.`
         : flag(S, 'shoe') && flag(S, 'corvane')
-          ? "She is the daughter of Halvard Morrow, and we have a child's shoe with a Y and an M stitched inside. Perpetua Lisle at the schoolhouse can find both in the old christening book."
+          ? "She is the daughter of Halvard Morrow, and we have a child's shoe with a Y and an M stitched inside. Miss CJ at the schoolhouse can find both in the old christening book."
           : flag(S, 'shoe') && heard(S, 'perpetua/letters')
-            ? "We have a child's shoe with a Y and an M stitched inside. Five girls in the old christening book had those letters, and one of them was the daughter of a bellfounder. Perpetua Lisle will not guess. She wants to know whose child it was."
+            ? "We have a child's shoe with a Y and an M stitched inside. Five girls in the old christening book had those letters, and one of them was the daughter of a bellfounder. Miss CJ will not guess. She wants to know whose child it was."
             : flag(S, 'shoe')
-              ? "We have a child's shoe that was found at the river gate. A Y and an M are stitched inside. Perpetua Lisle at the schoolhouse might know whose letters they are."
+              ? "We have a child's shoe that was found at the river gate. A Y and an M are stitched inside. Miss CJ at the schoolhouse might know whose letters they are."
               : flag(S, 'corvane')
                 ? heard(S, 'perpetua/how')
-                  ? 'She will not go with a stranger. Halvard Morrow kept a daybook on level 5, where he cast his bells. Anything of hers with a letter or two on it would help Perpetua Lisle as well.'
-                  : 'She will not go with a stranger, so we have to find out what she is called. Perpetua Lisle at the schoolhouse knows the old books.'
+                  ? 'She will not go with a stranger. Halvard Morrow kept a daybook on level 5, where he cast his bells. Anything of hers with a letter or two on it would help Miss CJ as well.'
+                  : 'She will not go with a stranger, so we have to find out what she is called. Miss CJ at the schoolhouse knows the old books.'
                 : heard(S, 'perpetua/whose')
-                  ? 'She went under the ice before the abbey was built, and nobody wrote down who she was. Perpetua Lisle would like to see anything of hers, or any papers of the old bellfounder.'
+                  ? 'She went under the ice before the abbey was built, and nobody wrote down who she was. Miss CJ would like to see anything of hers, or any papers of the old bellfounder.'
                   : heard(S, 'perpetua/rec')
                     ? 'She was about nine, and she went through the ice in the year before the abbey was built. The clerk only gave her a number.'
                     : heard(S, 'innkeeper/gran')
-                      ? `She went under the ice before the abbey was built, and nobody knew what she was called.${heard(S, 'innkeeper/girl') ? ' If it was ever written down, Perpetua Lisle at the schoolhouse has it.' : ''}`
+                      ? `She went under the ice before the abbey was built, and nobody knew what she was called.${heard(S, 'innkeeper/girl') ? ' If it was ever written down, Miss CJ at the schoolhouse has it.' : ''}`
                       : '',
   },
   {

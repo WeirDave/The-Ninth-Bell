@@ -276,7 +276,7 @@ Spells carry the bronze as well: it works on the enemy that a spell hurts most. 
 
 ### The schoolhouse
 
-Perpetua Lisle knows the old stories and can look up names. For 30 gold she gives a party with a mage a lesson, once before each fight. Every spell can then be cast one more time in that fight.
+Miss CJ knows the old stories and can look up names. For 30 gold she gives a party with a mage a lesson, once before each fight. Every spell can then be cast one more time in that fight.
 
 ### In the street
 

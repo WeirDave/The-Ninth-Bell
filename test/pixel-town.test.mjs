@@ -516,7 +516,7 @@ test('somebody whom the story sends the party to comes first, and has the arrow'
   assert.deepEqual(M.advice(S), { place: 'odile', t: GOALS(S) });
 });
 
-test('Perpetua is found at the schoolhouse, which has the arrow when the story sends the party to her', () => {
+test('Miss CJ is found at the schoolhouse, which has the arrow when the story sends the party to her', () => {
   const S = game(),
     G = stageOf(S),
     at = k => ui.hot.findLast(b => b.tipKey?.place === k);
@@ -529,7 +529,7 @@ test('Perpetua is found at the schoolhouse, which has the arrow when the story s
   assert.equal(S.flags.spoke_perpetua, 1 + S.deepest);
   Object.assign(S, { deepest: 4 });
   Object.assign(S.flags, { odile: 1, prior: 1, paid1: 1, corvane: 1, paid2: 1, shoe: 1 });
-  assert.match(GOALS(S), /Perpetua/);
+  assert.match(GOALS(S), /Miss CJ/);
   assert.equal(M.advice(S).place, 'school');
   words.length = 0;
   frame(G, () => drawTown(G));

@@ -357,8 +357,8 @@ export const levelsOpen = S => Array.from({ length: Math.max(1, S.deepest || 0) 
 const GIFTS = ['giftdoors', 'giftgrain', 'giftschool'],
   SPARE = 600;
 const list = L => (L.length < 3 ? L.join(' and ') : L.slice(0, -1).join(', ') + ' and ' + L.at(-1));
-/** Who the story sends the party to, and the place in town where each of them is. */
-const PEOPLE = { odile: 'odile', perpetua: 'school', edda: 'edda' };
+/** Who the story sends the party to, by the name that it uses, and the place in town where each of them is. */
+const PEOPLE = { odile: 'odile', 'miss cj': 'school', edda: 'edda' };
 /** The place that a sentence from GOALS() in story.js sends the party to: where the person is that it names, or else the inn or the gate. */
 export const goalPlace = t =>
   PEOPLE[Object.keys(PEOPLE).find(k => t.toLowerCase().includes(k))] || (/ at the inn/.test(t) ? 'inn' : 'gate');

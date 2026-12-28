@@ -96,7 +96,7 @@ export const NOTICES = [
   },
   {
     n: 'School',
-    by: 'P. Lisle',
+    by: 'Miss CJ',
     if: S => has(S, 'giftschool'),
     t: 'Lessons are held indoors again. There is a stove. Anybody who only comes for the stove will be taught something by accident.',
   },

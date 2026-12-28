@@ -864,7 +864,7 @@ export const PLACES = {
   forge: { n: "Bastien's forge", d: 'Improve weapons and armour, or get another weapon.' },
   inn: { n: 'The inn', d: 'Hire companions, or sleep for a little gold to have spells and arrows again.' },
   shop: { n: "Pell's shop", d: 'Healing potions, camping gear, and curiosities. Pell also buys.' },
-  school: { n: 'The schoolhouse', d: 'Perpetua Lisle knows the old stories, and teaches magic.' },
+  school: { n: 'The schoolhouse', d: 'Miss CJ knows the old stories, and teaches magic.' },
   chapel: { n: 'The chapel', d: 'Brother Anselm heals the wounded, and gives a blessing for the next fight.' },
   gate: { n: 'The abbey gate', d: 'The way up to the abbey, and down into the halls beneath it.' },
   abbey: { n: 'The Abbey of Saint Orrin', d: 'The ringing comes from below it. Use the gate on the right.' },
@@ -1682,7 +1682,7 @@ export function openPlace(k = null) {
   comparing = false;
 }
 
-/** Whoever is at the door of a house. Perpetua can be seen in hers, so that nobody has to guess where to find her. */
+/** Whoever is at the door of a house. Miss CJ can be seen in hers, so that nobody has to guess where to find her. */
 function atDoor(k) {
   const h = HOUSES[k];
   if (h.who) stand(folk(h.who), h.x + h.w / 2, BASE - (Math.sin(ui.now / 900) > 0.3 ? 1 : 0));
@@ -1838,7 +1838,7 @@ function newsSign(x, y) {
   rect(x, y + 6, 1, 1, '#b83a40');
 }
 /** Goes into a place from the street. The first time at the inn, Joss explains hiring before the people for hire are shown.
- *  At the school there is nothing to do but talk, so its door leads straight to Perpetua. The inn stays open behind the conversation, so leaving it leads there and not back to the street. */
+ *  At the school there is nothing to do but talk, so its door leads straight to Miss CJ. The inn stays open behind the conversation, so leaving it leads there and not back to the street. */
 function enter(G, k) {
   if (HOUSES[k].who) {
     speak(G, HOUSES[k].who);

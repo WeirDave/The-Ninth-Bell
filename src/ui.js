@@ -1937,11 +1937,7 @@ export class UI {
     const a = g.party[this.who],
       E = a.ch.equip,
       ups = q => stock.filter(e => this.upgrade(q, e.i)),
-      p = this.frameP(
-        m,
-        { smith: "Bastien Orr's smithy", temple: "Brother Anselm's infirmary", sage: "Perpetua Lisle's study" }[k],
-        'shop',
-      ),
+      p = this.frameP(m, { smith: "Bastien Orr's smithy", temple: "Brother Anselm's infirmary", sage: "Miss CJ's study" }[k], 'shop'),
       tz = g.opt?.text || 1,
       z = Math.min(
         1.45 * tz,

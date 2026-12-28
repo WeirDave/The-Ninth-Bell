@@ -218,7 +218,7 @@ export const Goods = {
     if (!it.known && !this.appraise(it))
       this.hint(
         'ident',
-        'Some items must be identified before you can see what they do. Somebody with enough lore will recognise them. Otherwise, read a Scroll of Identify, or take them to Perpetua Lisle in Vessen.',
+        'Some items must be identified before you can see what they do. Somebody with enough lore will recognise them. Otherwise, read a Scroll of Identify, or take them to Miss CJ in Vessen.',
       );
     this.ui.dirty = true;
     return true;

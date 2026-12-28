@@ -564,7 +564,7 @@ export function genItem(depth, quality, SPELLS, found, r = rnd) {
 export const VENDORS = {
   smith: { n: 'Bastien Orr', deals: 'weapons and armour' },
   temple: { n: 'Brother Anselm', deals: 'potions, and weapons made to fight the undead' },
-  sage: { n: 'Perpetua Lisle', deals: 'scrolls, gems, jewellery and enchanted clothing' },
+  sage: { n: 'Miss CJ', deals: 'scrolls, gems, jewellery and enchanted clothing' },
 };
 /** The merchant who deals in this kind of thing. Nothing about an unidentified item is given away. */
 export const buyerOf = i => {

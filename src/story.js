@@ -49,9 +49,9 @@ export const QUESTS = {
   ysolde: {
     n: 'A Name in the Burial Book',
     s: {
-      1: `A girl of about nine went under the ice at the river gate, three hundred years ago. The clerk wrote down a number for her, and never asked who she was. Anything that belonged to her, or to Halvard Morrow the bellfounder, may give her name away. Perpetua Lisle can do the rest.`,
-      2: `The girl was called Ysolde Morrow. Perpetua Lisle keeps the burial book, and she will want to put it right.`,
-      3: `Perpetua has written Ysolde Morrow's name in the burial book at last. The girl will not go with a stranger, but somebody who knows her name is not quite a stranger.`,
+      1: `A girl of about nine went under the ice at the river gate, three hundred years ago. The clerk wrote down a number for her, and never asked who she was. Anything that belonged to her, or to Halvard Morrow the bellfounder, may give her name away. Miss CJ can do the rest.`,
+      2: `The girl was called Ysolde Morrow. Miss CJ keeps the burial book, and she will want to put it right.`,
+      3: `Miss CJ has written Ysolde Morrow's name in the burial book at last. The girl will not go with a stranger, but somebody who knows her name is not quite a stranger.`,
     },
   },
   clappers: {
@@ -119,7 +119,7 @@ export const NPCS = {
       },
       {
         help: {
-          t: `Bastien Orr will sell you weapons and armour at the forge. Brother Anselm looks after what's left of the infirmary, beside the chapel, and he can heal your wounds. Perpetua Lisle taught everyone in this town to read, and if you find something strange down there, she'll know what it is.\n\nAll three will buy what you bring back, but each of them pays best for the things they deal in. Take blades to Bastien, potions to Anselm, and gems and scrolls to Perpetua.\n\nYou should also speak to Edda Harrow, by the churchyard wall. She needs help more than any of us, and she's too proud to ask for it.`,
+          t: `Bastien Orr will sell you weapons and armour at the forge. Brother Anselm looks after what's left of the infirmary, beside the chapel, and he can heal your wounds. Miss CJ taught everyone in this town to read, and if you find something strange down there, she'll know what it is.\n\nAll three will buy what you bring back, but each of them pays best for the things they deal in. Take blades to Bastien, potions to Anselm, and gems and scrolls to Miss CJ.\n\nYou should also speak to Edda Harrow, by the churchyard wall. She needs help more than any of us, and she's too proud to ask for it.`,
           o: [['Thank you.', null]],
         },
         reward: {
@@ -340,7 +340,7 @@ export const NPCS = {
     ),
   },
   perpetua: {
-    n: 'Perpetua Lisle',
+    n: 'Miss CJ',
     role: 'Schoolmistress',
     look: {
       robe: '#2d3446',
@@ -769,7 +769,7 @@ Object.assign(NPCS, {
         ],
       },
       who: {
-        t: `The ones nobody came to claim. Edda buries everyone who still has family here to ask for it, and she is very good about it. But there are whole houses in this street with no family left, and if I don't do this, they'll be up again by midnight.\n\nI say their names first. Perpetua wrote them all down for me.`,
+        t: `The ones nobody came to claim. Edda buries everyone who still has family here to ask for it, and she is very good about it. But there are whole houses in this street with no family left, and if I don't do this, they'll be up again by midnight.\n\nI say their names first. Miss CJ wrote them all down for me.`,
         o: [
           ['That is a kind thing to do.', null],
           ['I will leave you to it.', null],

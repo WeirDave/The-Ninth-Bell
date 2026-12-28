@@ -710,7 +710,7 @@ test('there is always one short sentence that says what to do now, and it moves 
   assert.match(g(3, 3, { prior: 1 }), /Corvane on level 4/);
   assert.match(g(4, 4, { prior: 1 }), /Corvane/);
   assert.match(g(0, 4, { prior: 1, corvane: 1 }), /Tell Odile/);
-  assert.match(g(0, 4, { prior: 1, corvane: 1, paid2: 1, shoe: 1 }), /Perpetua/);
+  assert.match(g(0, 4, { prior: 1, corvane: 1, paid2: 1, shoe: 1 }), /Miss CJ/);
   assert.match(g(5, 5, { corvane: 1 }), /name/);
   assert.match(g(6, 6, { corvane: 1, name: 1 }), /Halvard/);
   assert.match(g(6, 6, { corvane: 1, founder: 1 }), /rope/);
@@ -752,9 +752,9 @@ test('the little shoe is only taken by an answer that says so, and what is said 
   assert.ok(!optionsOf(TALK.perpetua.nodes.a, S).some(o => /shoe/.test(o.n)), 'there is no shoe to show');
   assert.equal(go(S, prayer.to, /^Take/).to, 'b');
   assert.ok(S.flags.shoe);
-  assert.match(textOf(T.nodes.b, S), /takes the shoe.*Perpetua/);
+  assert.match(textOf(T.nodes.b, S), /takes the shoe.*Miss CJ/);
   assert.ok(optionsOf(TALK.perpetua.nodes.a, S).some(o => /shoe/.test(o.n)));
-  // Before the abbot has told of the girl, Perpetua cannot send anybody to her.
+  // Before the abbot has told of the girl, Miss CJ cannot send anybody to her.
   const W = TALK.perpetua.nodes,
     early = state({ flags: { shoe: 1, name: 1 } }),
     late = state({ flags: { shoe: 1, name: 1, corvane: 1 } });

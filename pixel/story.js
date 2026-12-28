@@ -389,7 +389,7 @@ export const TALK = {
             if: { not: 'giftschool' },
             need: { gold: 500 },
             ok: {
-              say: `"500 gold," says Odile. "Perpetua has been teaching in her hat since the first snow." She writes a note and sends a boy across the green with it. A moment later, somebody over there can be heard dropping a slate.`,
+              say: `"500 gold," says Odile. "Miss CJ has been teaching in her hat since the first snow." She writes a note and sends a boy across the green with it. A moment later, somebody over there can be heard dropping a slate.`,
               fx: { gold: -500, flag: 'giftschool' },
             },
           },
@@ -489,7 +489,7 @@ export const TALK = {
         ],
       },
       girl: {
-        t: `If it was ever written down, Perpetua Lisle has it, at the schoolhouse. She has read every book in this town. She has even read mine, and that one is only a list of who owes me for ale.`,
+        t: `If it was ever written down, Miss CJ has it, at the schoolhouse. She has read every book in this town. She has even read mine, and that one is only a list of who owes me for ale.`,
         o: [{ n: 'We will ask her.', to: 'a' }],
       },
       jem: {
@@ -974,7 +974,7 @@ export const TALK = {
   },
 
   perpetua: {
-    n: 'Perpetua Lisle',
+    n: 'Miss CJ',
     role: 'Schoolmistress',
     who: 'perpetua',
     start: 'a',
@@ -1051,15 +1051,15 @@ export const TALK = {
               fx: { gold: -30, casts: 1, flag: 'lesson' },
             },
           },
-          { n: 'Good evening, Perpetua.', to: null, later: 1 },
+          { n: 'Good evening, Miss CJ.', to: null, later: 1 },
         ],
       },
       step: {
-        t: `"I am glad to hear it," says Perpetua. "The last party left me a jaw. I wrote 'see me' on a label, tied it on, and put it back on the step. In the morning it was gone." She seems quite pleased about this.`,
+        t: `"I am glad to hear it," says Miss CJ. "The last party left me a jaw. I wrote 'see me' on a label, tied it on, and put it back on the step. In the morning it was gone." She seems quite pleased about this.`,
         o: [{ n: 'We will wipe our feet as well.', to: 'a' }],
       },
       use: {
-        t: `"Then go slowly when you get there," says Perpetua. "Children who have waited for a long time do not like to be hurried. And stand where she can see you. I learned that in my first week, and nobody had told me."`,
+        t: `"Then go slowly when you get there," says Miss CJ. "Children who have waited for a long time do not like to be hurried. And stand where she can see you. I learned that in my first week, and nobody had told me."`,
         o: [{ n: 'We will remember that.', to: 'a' }],
       },
       father: {
@@ -1129,13 +1129,13 @@ export const TALK = {
             n: 'We will tell her.',
             to: null,
             if: { flag: 'corvane' },
-            ok: { say: `She blots the page. "And do up her coat, if she has one," says Perpetua.`, fx: { flag: 'written', casts: 1 } },
+            ok: { say: `She blots the page. "And do up her coat, if she has one," says Miss CJ.`, fx: { flag: 'written', casts: 1 } },
           },
           {
             n: 'We will remember it.',
             to: null,
             if: { not: 'corvane' },
-            ok: { say: `She blots the page. "Ysolde Morrow," says Perpetua, to hear how it sounds.`, fx: { flag: 'written', casts: 1 } },
+            ok: { say: `She blots the page. "Ysolde Morrow," says Miss CJ, to hear how it sounds.`, fx: { flag: 'written', casts: 1 } },
           },
         ],
       },
@@ -1322,7 +1322,7 @@ export const TALK = {
         o: [{ n: 'Then we will find it out.', to: 'hint' }],
       },
       hint: {
-        t: `The name must be written down somewhere. Halvard Morrow worked on the floor above, and he kept a daybook. In Vessen, Perpetua Lisle has the old christening book, and one small thing of the girl's would be enough for her to begin from.`,
+        t: `The name must be written down somewhere. Halvard Morrow worked on the floor above, and he kept a daybook. In Vessen, Miss CJ has the old christening book, and one small thing of the girl's would be enough for her to begin from.`,
         o: [{ n: 'Go back to the girl.', to: 'a' }],
       },
       end: {
@@ -1584,7 +1584,7 @@ export const EVENTS = {
             n: '{who} takes it, and feels under the lining',
             need: { cls: 'thief' },
             ok: {
-              say: `There are two letters stitched there, a Y and an M, and an old silver coin for luck. Perpetua Lisle at the schoolhouse might know whose letters they are. {who} wraps the shoe up, and the party takes it along.`,
+              say: `There are two letters stitched there, a Y and an M, and an old silver coin for luck. Miss CJ at the schoolhouse might know whose letters they are. {who} wraps the shoe up, and the party takes it along.`,
               fx: { flag: 'shoe', gold: 25 },
             },
           },
@@ -1607,7 +1607,7 @@ export const EVENTS = {
         ],
       },
       b: {
-        t: `The party takes the shoe. Two letters are stitched inside it, a Y and an M. Perpetua Lisle at the schoolhouse might know whose they are. Three hundred years of monks have dusted this shoe, and not one of them wrote down why.`,
+        t: `The party takes the shoe. Two letters are stitched inside it, a Y and an M. Miss CJ at the schoolhouse might know whose they are. Three hundred years of monks have dusted this shoe, and not one of them wrote down why.`,
         o: [{ n: 'Wrap it up carefully.', to: null }],
       },
     },
@@ -4315,7 +4315,7 @@ export const ENDINGS = {
 export const AFTER = [
   {
     if: { flag: 'written' },
-    t: `In the burial book of Vessen, a number has been struck out. Above it, in Perpetua Lisle's handwriting, it says, "Ysolde Morrow, aged nine." Perpetua has begun to go through the rest of the book for other numbers. She has found six.`,
+    t: `In the burial book of Vessen, a number has been struck out. Above it, in Miss CJ's handwriting, it says, "Ysolde Morrow, aged nine." Miss CJ has begun to go through the rest of the book for other numbers. She has found six.`,
   },
   {
     if: { flag: 'ringback' },
@@ -4359,7 +4359,7 @@ export const AFTER = [
   },
   {
     if: { flag: 'giftschool' },
-    t: `The school has a roof, a stove, and eleven new pupils. The first thing that Perpetua Lisle teaches every one of them is what to do if they are ever lost. Stay where you are, she says, and make a noise, and somebody will come.`,
+    t: `The school has a roof, a stove, and eleven new pupils. The first thing that Miss CJ teaches every one of them is what to do if they are ever lost. Stay where you are, she says, and make a noise, and somebody will come.`,
   },
   {
     if: { flag: 'kind' },
@@ -4617,7 +4617,7 @@ export function GOALS(S) {
     if (f('tam') && !f('ringback')) return "Give Tam's wedding ring to Edda Harrow, the gravedigger.";
     if (C && !f('paid2')) return 'Tell Odile Marrick who is ringing the bell.';
     if (P && !C && !f('paid1')) return 'Tell Odile Marrick that Prior Aldous has fallen, and be paid.';
-    if (C && f('shoe') && !f('name')) return "Show the little shoe to Perpetua Lisle. She can find the girl's name.";
+    if (C && f('shoe') && !f('name')) return "Show the little shoe to Miss CJ. She can find the girl's name.";
     if (S.party.filter(m => m.hp > 0).length < 2) return 'Hire some help at the inn, then go down through the abbey gate.';
     if (H)
       return f('name')

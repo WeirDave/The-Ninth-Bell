@@ -635,7 +635,7 @@ function foundAt(S, r, F) {
     [...PLACES.any, ...PLACES[S.levels[S.depth].area], ...bodies].filter(s => s !== S.haul?.where),
   );
 }
-/** After a room has been won, Pell can be asked again and Perpetua gives another lesson. */
+/** After a room has been won, Pell can be asked again and Miss CJ gives another lesson. */
 export const moveOn = S => {
   delete S.flags.pellno;
   delete S.flags.lesson;
