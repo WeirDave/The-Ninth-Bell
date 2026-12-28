@@ -1,4 +1,6 @@
 // Game state, levels, input, interaction, treasure, saving and the frame loop.
+import { ByKey } from './bykey.js';
+import { actionOf } from './keys.js';
 import { QUALITY, quality } from './graphics.js';
 import { still } from './motion.js';
 import * as THREE from 'three';
@@ -219,7 +221,7 @@ export class Game {
   // ---- input ----
   initInput() {
     const c = this.renderer.domElement; const M = this.mouse;
-    addEventListener('mousemove', e => { if (this.space?.grab) { this.drag(e); return; } M.x = e.clientX; M.y = e.clientY; M.over = e.target === c; });
+    addEventListener('mousemove', e => { if (this.space?.grab) { this.drag(e); return; } if (M.x !== e.clientX || M.y !== e.clientY) this.marked = null; M.x = e.clientX; M.y = e.clientY; M.over = e.target === c; });
     /* while Space is held, the button takes hold of the ground, even where an item's name lies over it */
     addEventListener('mousedown', e => {
       const s = this.space; if (!s?.down || e.button !== 0 || this.modal || !(e.target === c || e.target.closest?.('#labels'))) return; e.stopPropagation();
@@ -249,31 +251,31 @@ export class Game {
       this.zoom = clamp(this.zoom + Math.sign(e.deltaY) * 1.3, 9.5, 25);
     }, { passive: true });
     addEventListener('keydown', e => {
-      const k = e.key.toLowerCase(); if (['f3', 'f5', 'f7'].includes(k) || (k === 'r' && (e.ctrlKey || e.metaKey))) e.preventDefault();
+      const k = e.key.toLowerCase(), act = actionOf(this.opt, k); if (['f3', 'f5', 'f7'].includes(k) || (act && /^f\d+$/.test(k)) || (k === 'r' && (e.ctrlKey || e.metaKey))) e.preventDefault();
       if (!this.playing) { if (k === 'escape' && !e.repeat && this.ui.back()) e.preventDefault(); return; }
       if (this.intro) { this.endIntro(); e.preventDefault(); return; }
-      if (this.vista > 0 && !this.modal) { this.endArrive(); if (k !== 'f5') { e.preventDefault(); return; } }
-      const u = this.ui; if (/INPUT|TEXTAREA/.test(e.target.tagName) && k !== 'f5' && k !== 'escape') return; if (u.steers(e)) return; this.keys[k] = true; if (e.repeat) return;
+      if (this.vista > 0 && !this.modal) { this.endArrive(); if (act !== 'save') { e.preventDefault(); return; } }
+      const u = this.ui; if (/INPUT|TEXTAREA/.test(e.target.tagName) && act !== 'save' && k !== 'escape') return; if (u.steers(e, act)) return; this.keys[k] = true; if (e.repeat) return;
       /* In a panel, Tab goes to the next button and Space presses it. The map is the exception, because Tab opens and closes it. */ const own = u.modal() && u.panel !== 'map';
-      if (e.key === 'Alt' || (!own && (e.key === 'Tab' || k === ' '))) e.preventDefault(); if (e.ctrlKey || e.metaKey) return; if (own && e.key === 'Tab') return;
-      if (/^f[1-4]$/.test(k)) { e.preventDefault(); if (!u.lock() && this.select(this.party[+k[1] - 1]) && u.panel) u.draw(); return; }
-      if (k === 'escape' && this.aim) { this.aim = null; u.dirty = true; return; } if (k === 'escape') return u.modal() ? u.closeAll() : u.open('menu');
-      if (u.lock()) return; if (k === 'f5') { if (this.trySave()) this.toast('Saved'); return; }
-      if (k === ' ') {
+      if (e.key === 'Alt' || (!own && (e.key === 'Tab' || k === ' ' || act))) if (!(e.ctrlKey || e.metaKey)) e.preventDefault(); if (e.ctrlKey || e.metaKey) return; if (own && e.key === 'Tab') return;
+      const num = +act?.at(-1); if (act?.startsWith('hero')) { e.preventDefault(); if (!u.lock() && this.select(this.party[num - 1]) && u.panel) u.draw(); return; }
+      if (k === 'escape' && this.aim) { this.aim = null; u.dirty = true; return; } if (k === 'escape') return u.panel === 'keys' ? u.open('settings') : u.modal() ? u.closeAll() : u.open('menu');
+      if (u.lock()) return; if (act === 'save') { if (this.trySave()) this.toast('Saved'); return; }
+      if (act === 'pause') {
         if (u.modal()) return;
         this.space = { down: true, grab: this.space?.grab, used: this.space?.grab, t: performance.now(), paused: this.paused, cur: this.turns?.cur };
         if (!this.space.grab) u.grab(1); return;
       }
-      const P = { i: 'inv', c: 'inv', b: 'spells', k: 'spells', j: 'journal', m: 'map', tab: 'map' }[k]; if (P) return u.toggle(P); if (u.modal()) return;
-      if (/^[1-9]$/.test(k)) { this.pick(); return this.useSlot(+k - 1); } if (k === 'e') return this.collect(); if (k === 'q') return this.quaff();
-      if (k === 'f') return this.defend(); if (k === 'x') return this.swap(this.lead); if (k === 'z') return this.nextMethod(this.lead);
-      if (k === 'r') return this.rest();
-      if (k === 'g') { this.hold = !this.hold; this.toast(this.hold ? 'Your companions will wait here' : 'Your companions will follow you'); u.dirty = true; }
-      if (k === 'l') { this.opt.labels = !this.opt.labels; this.toast(this.opt.labels ? 'Item names are shown' : 'Item names are hidden'); }
+      if (['inv', 'spells', 'journal', 'map'].includes(act)) return u.toggle(act); if (u.modal()) return;
+      if (act?.startsWith('slot')) return this.slotByKey(num - 1); if (act === 'foe' || act === 'thing') return this.markNext(act, e.shiftKey); if (act === 'act') return this.actOnMark();
+      if (act === 'collect') return this.collect(); if (act === 'quaff') return this.quaff(); if (act === 'defend') return this.defend(); if (act === 'auto') return this.handOver();
+      if (act === 'swap') return this.swap(this.lead); if (act === 'style') return this.nextMethod(this.lead); if (act === 'rest') return this.rest();
+      if (act === 'hold') { this.hold = !this.hold; this.toast(this.hold ? 'Your companions will wait here' : 'Your companions will follow you'); u.dirty = true; }
+      if (act === 'labels') { this.opt.labels = !this.opt.labels; this.toast(this.opt.labels ? 'Item names are shown' : 'Item names are hidden'); }
     });
     addEventListener('keyup', e => {
       this.keys[e.key.toLowerCase()] = false; if (e.key === 'Alt') e.preventDefault();
-      if (e.key === ' ' && this.space?.down) { e.preventDefault(); this.tapSpace(); }
+      if (this.space?.down && actionOf(this.opt, e.key.toLowerCase()) === 'pause') { e.preventDefault(); this.tapSpace(); }
     });
   }
   /** Space acts when it is let go, because holding it is for moving the view. It does nothing if the view was moved, if it was held for long, or if the game has moved on since. */
@@ -303,6 +305,7 @@ export class Game {
   }
   proj(x, y, z) { const v = new THREE.Vector3(x, y, z).project(this.cam); return { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }; }
   pick() {
+    if (this.marked) { if (this.markStands(this.marked)) return this.hover = this.marked; this.marked = null; }
     if (this.ui.over?.foe && !this.ui.over.dead) return this.hover = this.ui.over;
     const m = this.mouse, W = this.world; let b = null, bs = 1e9;
     const ppu = innerHeight / (2 * Math.tan(this.cam.fov * Math.PI / 360) * (this.zc || this.zoom));
@@ -449,7 +452,7 @@ export class Game {
     Object.assign(this, {
       tasks: [], party: [], foes: [], thralls: [], npcs: [], items: [], zones: [], uses: [], levels: {}, companions: {}, found: new Set(), pack: [], hints: {},
         hold: false, inFight: false, levelId: null, shops: {}, slow: 0, sel: null, wantPause: false, calmT: 0, lore: {}, fight: null, tally: {}, aim: null,
-        turns: null, danger: [], struck: null, doorBy: null, intro: null, camping: null, finale: 0
+        turns: null, danger: [], marked: null, struck: null, doorBy: null, intro: null, camping: null, finale: 0
     });
     this.ui.boss(null); setDanger(0);
   }
@@ -1219,5 +1222,5 @@ export class Game {
 }
 /** Lets the page show what has changed. */
 const breath = () => new Promise(f => requestAnimationFrame(() => setTimeout(f)));
-const PARTS = [Combat, Casting, Goods, Turns, Orders, Scenes, Battle, Tactics, Camp, Champions, Renown, Learned, Speech, Saga, Inn, Bells, Measure];
+const PARTS = [Combat, Casting, Goods, Turns, Orders, Scenes, Battle, Tactics, Camp, Champions, Renown, Learned, Speech, Saga, Inn, Bells, Measure, ByKey];
 for (const M of PARTS) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));

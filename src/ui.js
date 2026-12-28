@@ -23,7 +23,7 @@ import { Panels, TG } from './panels.js';
 import { News } from './news.js';
 import { Access, press } from './access.js';
 import { HELP } from './help.js';
-import { keyName, keysOf } from './keys.js';
+import { ACTIONS, GROUPS, keyName, keysOf, mayUse, setKey } from './keys.js';
 import { owed } from './talents.js';
 import { hunted } from './champions.js';
 import { bountyNote } from './renown.js';
@@ -113,13 +113,13 @@ export class UI {
   }
   build() {
     this.root.innerHTML = `<canvas id="plan" aria-hidden="true"></canvas><div id="labels" aria-hidden="true"></div><div id="hud" hidden><div id="party" role="group" aria-label="The party"></div><div id="boss" hidden><b></b><i></i><div class="bar"><s></s></div><div class="tactic" hidden></div></div><div id="mini"><canvas width="420" height="420" role="button" tabindex="0" aria-label="Open the map"></canvas><span></span></div><div id="log" role="log" aria-label="Messages"></div>
-      <div id="order" role="group" aria-label="Order of turns" hidden></div><div id="bottom"><button id="face"><img alt=""><b></b></button><div id="vital"><div class="whn"></div><div class="bar hp"><s></s><span class="hpn"></span></div><div id="xp"><s></s><span></span></div></div><div id="mid"><div id="cmd"></div><div id="bar"></div></div><nav id="nav" aria-label="Panels"></nav></div><div id="hold" role="status" hidden></div><div id="enemies"><div id="foes" hidden></div><div id="lore" hidden></div></div><div id="after" role="status"></div></div><div id="cue" aria-hidden="true" hidden></div><div id="banner" role="status"></div><div id="toast" role="status"></div><div id="notice" role="status" hidden></div><div id="warn" role="alert"></div><div id="hint" role="status"></div><div id="modal"></div><div id="dialog" hidden></div><div id="intro" role="status"></div><div id="fade" role="status"></div><button id="speaker"></button><div id="tip" role="tooltip" hidden></div>`; $('#speaker').onclick = () => { this.g.opt.mute = !this.g.opt.mute; this.speaker(); this.saveOpt(); S.click(); };
-    const mc = $('#mini canvas'); mc.onclick = () => { S.click(); this.toggle('map'); }; mc._tip = () => '<b>Map</b> <kbd>M</kbd><p>Click to open the large map.</p>';
-    const nav = [['bag', 'Inventory', 'I', 'inv'], ['book', 'Spells and skills', 'B', 'spells'], ['map', 'Map', 'M', 'map'],
-        ['quill', 'Journal', 'J', 'journal'], ['camp', 'Rest', 'R', 'rest'], ['gear', 'Menu', 'Esc', 'menu']];
+      <div id="order" role="group" aria-label="Order of turns" hidden></div><div id="bottom"><button id="face"><img alt=""><b></b></button><div id="vital"><div class="whn"></div><div class="bar hp"><s></s><span class="hpn"></span></div><div id="xp"><s></s><span></span></div></div><div id="mid"><div id="cmd"></div><div id="bar"></div></div><nav id="nav" aria-label="Panels"></nav></div><div id="hold" role="status" hidden></div><div id="enemies"><div id="foes" hidden></div><div id="lore" hidden></div></div><div id="after" role="status"></div></div><div id="cue" aria-hidden="true" hidden></div><div id="banner" role="status"></div><div id="toast" role="status"></div><div id="notice" role="status" hidden></div><div id="warn" role="alert"></div><div id="hint" role="status"></div><div id="say" role="status"></div><div id="modal"></div><div id="dialog" hidden></div><div id="intro" role="status"></div><div id="fade" role="status"></div><button id="speaker"></button><div id="tip" role="tooltip" hidden></div>`; $('#speaker').onclick = () => { this.g.opt.mute = !this.g.opt.mute; this.speaker(); this.saveOpt(); S.click(); };
+    const mc = $('#mini canvas'); mc.onclick = () => { S.click(); this.toggle('map'); }; mc._tip = () => `<b>Map</b> <kbd>${this.keyOf('map')}</kbd><p>Click to open the large map.</p>`;
+    const nav = [['bag', 'Inventory', 'inv', 'inv'], ['book', 'Spells and skills', 'spells', 'spells'], ['map', 'Map', 'map', 'map'],
+        ['quill', 'Journal', 'journal', 'journal'], ['camp', 'Rest', 'rest', 'rest'], ['gear', 'Menu', 'Esc', 'menu']];
     for (const [i, n, k, p] of nav) {
       const b = el('button', '', ico(i)); b.ariaLabel = n;
-      b._tip = () => `<b>${n}</b> <kbd>${k}</kbd>${p === 'rest' && this.g.unrested?.() ? `<p>Enemies are worth ${Math.round(this.g.unrested() * 100)}% more experience until the party rests.</p>` : ''}`;
+      b._tip = () => `<b>${n}</b> <kbd>${k === 'Esc' ? k : this.keyOf(k)}</kbd>${p === 'rest' && this.g.unrested?.() ? `<p>Enemies are worth ${Math.round(this.g.unrested() * 100)}% more experience until the party rests.</p>` : ''}`;
       b.onclick = () => { S.click(); p === 'rest' ? this.g.rest() : this.toggle(p); }; $('#nav').append(b);
     }
   }
@@ -136,15 +136,15 @@ export class UI {
   toggle(p) { if (this.panel === p) return this.closeAll(); if (['inv', 'spells'].includes(p)) this.who = Math.max(0, this.g.party.indexOf(this.g.lead)); this.open(p); }
   open(p, arg) {
     if (this.panel === 'elsewhere') return;
-    if (!['title', 'again', 'create', 'choose', 'intro', 'ending', 'help', 'settings', 'saves', 'update'].includes(p) && !this.g.world) return; S.page(); this.panel = p;
+    if (!['title', 'again', 'create', 'choose', 'intro', 'ending', 'help', 'settings', 'keys', 'saves', 'update'].includes(p) && !this.g.world) return; S.page(); this.panel = p;
     this.arg = arg; if (p === 'shop') { this.who = Math.max(0, this.g.party.indexOf(this.g.lead)); this.sh = {}; this.g.sold = []; }
-    this.sel = this.shown = this.sure = null; this.draw();
+    this.sel = this.shown = this.sure = this.hear = null; this.draw();
   }
   closeAll(force) {
     if (this.panel === 'elsewhere') return; if (!force && this.panel === 'intro' && this.g.playing) return this.storyOn();
     if (!force && ['death', 'ending', 'create', 'choose', 'title', 'intro'].includes(this.panel)) return;
     const back = !force && this.panel && (!this.g.world ? 'title' : this.g.over && this.panel === 'saves' ? 'death' : null); if (back) return this.open(back);
-    this.panel = null; this.idf = null; this.dlg = null; $('#dialog').hidden = true; $('#modal').innerHTML = ''; $('#modal').className = '';
+    this.panel = null; this.idf = null; this.dlg = null; this.hear = null; $('#dialog').hidden = true; $('#modal').innerHTML = ''; $('#modal').className = '';
     $('#tip').hidden = true; this.dirty = true; this.handBack();
   }
   draw() {
@@ -271,7 +271,7 @@ export class UI {
     const g = this.g, P = $('#party'); this.cmd(); this.faceIt(); P.innerHTML = '';
     g.party.forEach((a, i) => {
       const b = el('div', 'pf' + (a.dead ? ' dead' : a.down ? ' down' : ''));
-      b.innerHTML = `<span class="pic"><img src="${portrait(a.ch)}" alt="">${g.party.length > 1 ? `<kbd>F${i + 1}</kbd>` : ''}</span><div><b>${esc(a.name)}</b><small>${CLASSES[a.ch.cls].name} ${a.ch.level}</small><div class="bar hp"><s style="width:${clamp(a.hp / a.maxhp, 0, 1) * 100}%"></s></div><i class="ord"></i><em></em></div><button class="hit"></button>`;
+      b.innerHTML = `<span class="pic"><img src="${portrait(a.ch)}" alt="">${g.party.length > 1 ? `<kbd>${this.keyOf('hero' + (i + 1))}</kbd>` : ''}</span><div><b>${esc(a.name)}</b><small>${CLASSES[a.ch.cls].name} ${a.ch.level}</small><div class="bar hp"><s style="width:${clamp(a.hp / a.maxhp, 0, 1) * 100}%"></s></div><i class="ord"></i><em></em></div><button class="hit"></button>`;
       b.onclick = () => {
         const n = performance.now(), again = this.pfAt?.i === i && n - this.pfAt.n < 350; this.pfAt = { i, n };
         if (again) { this.who = i; return this.open('inv'); } S.click(); if (a.dead) return; g.select(a);
@@ -279,7 +279,7 @@ export class UI {
       b._tip = () => {
         const l = Object.keys(a.buffs).filter(k => BUFF[k]).map(k => `<b>${BUFF[k]}</b>${a.buffs[k].t < 900 ? ` <i>${g.turns ? `${Math.ceil(a.buffs[k].t / ROUND)} rounds` : `${Math.ceil(a.buffs[k].t)} s`}</i>` : ''}<br>${EFFECT[k][1]}`);
         if (a.ch.drained) l.push(`Drained ${a.ch.drained} level${a.ch.drained > 1 ? 's' : ''}`);
-        return `<b>${esc(a.name)}</b><p>${Math.max(a.hp, -9) | 0} of ${a.maxhp} hit points. Armour class ${a.st.ac}, THAC0 ${a.st.thac0 - a.st.hit}.</p>${l.map(q => `<p class="ef">${q}</p>`).join('')}${words('armour class THAC0')}<p class="sub">Click to command, or double-click to open the inventory. <kbd>F${i + 1}</kbd></p>`;
+        return `<b>${esc(a.name)}</b><p>${Math.max(a.hp, -9) | 0} of ${a.maxhp} hit points. Armour class ${a.st.ac}, THAC0 ${a.st.thac0 - a.st.hit}.</p>${l.map(q => `<p class="ef">${q}</p>`).join('')}${words('armour class THAC0')}<p class="sub">Click to command, or double-click to open the inventory. <kbd>${this.keyOf('hero' + (i + 1))}</kbd></p>`;
       };
       if (i === 0 && canLevel(a.ch)) { const c = el('button', 'crest', 'Level up');
           c._tip = () => '<b>Level up</b><p>You have enough experience to become stronger. Click here to do it now.</p>';
@@ -297,15 +297,15 @@ export class UI {
     const slots = Math.min(9, Math.max(5, ...g.party.map(a => a.ch.bar?.length || 0), g.bar.length));
     /* as many for everyone, so that the panel keeps its size when somebody else is chosen */ for (let i = 0; i < slots; i++) {
       const s = g.bar[i], e = el('button', 'slot act'); e.ariaLabel = s ? (SPELLS[s.id]?.n || SKILLS[s.id]?.n || s.id) : 'Empty slot';
-      e.innerHTML = `<kbd>${i + 1}</kbd>`;
+      e.innerHTML = `<kbd>${this.keyOf(`slot${i + 1}`)}</kbd>`;
       if (s) {
         if (s.t === 'spell') {
           const n = g.casts(g.lead, s.id), can = n === Infinity;
           e.innerHTML += glyph(s.id, SPELLS[s.id].col) + `<u${can ? ' class="inf"' : ''}>${can ? '∞' : n}</u>${can ? '<div class="cd"></div>' : ''}`;
           if (!n) e.classList.add('off');
           e._tip = () => this.spellTip(s.id, can ? '' : n ? `You can cast it ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`} before you rest`
-              : 'You have none left. Choose spells in the spellbook, and then rest', g.lead, i + 1) + rmv;
-        } else if (s.t === 'skill') { e.innerHTML += glyph(s.id, '#d8c08a') + '<div class="cd"></div>'; e._tip = () => this.skillTip(s.id, '', i + 1) + rmv; }
+              : 'You have none left. Choose spells in the spellbook, and then rest', g.lead, this.keyOf(`slot${i + 1}`)) + rmv;
+        } else if (s.t === 'skill') { e.innerHTML += glyph(s.id, '#d8c08a') + '<div class="cd"></div>'; e._tip = () => this.skillTip(s.id, '', this.keyOf(`slot${i + 1}`)) + rmv; }
       } else e._tip = () => '<b>Empty slot</b><p>Open "Spells and skills" to put a spell or a skill here.</p>';
       e.onclick = () => {
         if (s) {
@@ -321,30 +321,30 @@ export class UI {
       if (s) { const x = el('i', 'rm', '×'); x.ariaHidden = 'true'; e.onkeydown = q => { if (q.key === 'Delete') off(); }; x.onclick = q => { q.stopPropagation(); off(); }; e.append(x); } G.append(e);
     }
     const n = g.pack.filter(i => ['heal', 'xheal'].includes(i.sub)).reduce((s, i) => s + i.qty, 0),
-        q = el('button', 'slot potion' + (n ? '' : ' off'), `<kbd>Q</kbd><img src="${itemIcon({ base: 'potion', sub: 'heal' })}" alt=""><u>${n}</u>`);
+        q = el('button', 'slot potion' + (n ? '' : ' off'), `<kbd>${this.keyOf('quaff')}</kbd><img src="${itemIcon({ base: 'potion', sub: 'heal' })}" alt=""><u>${n}</u>`);
     q.ariaLabel = 'Healing potion'; q.onclick = () => g.quaff();
-    q._tip = () => `<b>Healing potion</b><p>The chosen character drinks a potion and gets hit points back. The one that best suits the wound is used.</p><p><i>How:</i> Press Q, or click here. You have ${n}.</p><p><i>When:</i> Drink before you fall, because somebody who is down cannot drink. You can buy more from Brother Anselm in Vessen.</p>`;
+    q._tip = () => `<b>Healing potion</b><p>The chosen character drinks a potion and gets hit points back. The one that best suits the wound is used.</p><p><i>How:</i> Press ${this.keyOf('quaff')}, or click here. You have ${n}.</p><p><i>When:</i> Drink before you fall, because somebody who is down cannot drink. You can buy more from Brother Anselm in Vessen.</p>`;
     B.append(q);
   }
   /** The two sets of weapons at the left end of the bar: the one in hand, and the one in reserve. */
   arms(B) {
     const g = this.g, a = g.lead; if (!a) return; for (const [k, set] of [['now', a.ch.equip], ['alt', a.ch.alt || {}]]) {
       const w = set.main, o = set.off, now = k === 'now',
-          e = el('button', 'slot arm ' + k, (w ? `<img src="${itemIcon(w)}" alt="">` : '<span>Bare hands</span>') + (o ? `<img class="two" src="${itemIcon(o)}" alt="">` : '') + (now ? '' : '<kbd>X</kbd>'));
+          e = el('button', 'slot arm ' + k, (w ? `<img src="${itemIcon(w)}" alt="">` : '<span>Bare hands</span>') + (o ? `<img class="two" src="${itemIcon(o)}" alt="">` : '') + (now ? '' : `<kbd>${this.keyOf('swap')}</kbd>`));
       const nm = [w && displayName(w), o && displayName(o)].filter(Boolean).join(' and ') || 'Bare hands';
       e.ariaLabel = (now ? 'In hand: ' : 'In reserve: ') + nm;
       e._tip = () => `<b>${esc(nm)}</b><p class="sub">${now ? 'In hand' : 'In reserve'}</p>` + (now
           ? `<p><i>How:</i> Click an enemy to ${w && BASES[w.base].range ? 'attack from a distance' : 'attack'}. Click here to open the inventory.</p>`
-          : `<p><i>How:</i> Press X, or click here, to change to ${w ? 'this' : 'bare hands'}.</p><p>To put a different weapon here, open the inventory, hold Shift and click the weapon.</p>`);
+          : `<p><i>How:</i> Press ${this.keyOf('swap')}, or click here, to change to ${w ? 'this' : 'bare hands'}.</p><p>To put a different weapon here, open the inventory, hold Shift and click the weapon.</p>`);
       e.onclick = () => { if (now) { S.click(); this.who = g.party.indexOf(a); this.toggle('inv'); } else g.swap(a); }; B.append(e);
     }
-    const cur = methodOf(a.ch), L = methodsOf(a.ch), G = el('div', 'grp ways', '<small>Attack style <kbd>Z</kbd></small>'); B.append(G);
+    const cur = methodOf(a.ch), L = methodsOf(a.ch), G = el('div', 'grp ways', `<small>Attack style <kbd>${this.keyOf('style')}</kbd></small>`); B.append(G);
     for (let i = 0; i < 3; i++) {
       const k = L[i], M = METHODS[k],
           e = el('button', 'slot how' + (k === cur ? ' on' : ''), k ? `${glyph('m_' + k, k === cur ? '#ffe3b0' : '#b9a98a')}<em>${M.n}</em>` : '');
       if (!k) e.disabled = true; else {
         e.ariaLabel = `Attack style: ${M.n}`; e.setAttribute('aria-pressed', k === cur);
-        e._tip = () => `<b>${M.n}</b><p class="sub">Attack style${M.hit ? `. ${sg(M.hit)} to hit` : ''}${M.dmg ? `, ${sg(M.dmg)} damage` : ''}</p><p class="wh">${M.d}</p><p><i>When:</i> ${M.w}</p><p><i>How:</i> Click here to choose it, or press Z to change to the next one. This takes no action. It only decides how ${esc(a.name)} attacks, until you choose another.</p>`;
+        e._tip = () => `<b>${M.n}</b><p class="sub">Attack style${M.hit ? `. ${sg(M.hit)} to hit` : ''}${M.dmg ? `, ${sg(M.dmg)} damage` : ''}</p><p class="wh">${M.d}</p><p><i>When:</i> ${M.w}</p><p><i>How:</i> Click here to choose it, or press ${this.keyOf('style')} to change to the next one. This takes no action. It only decides how ${esc(a.name)} attacks, until you choose another.</p>`;
         e.onclick = () => g.setMethod(a, k);
       }
       G.append(e);
@@ -406,7 +406,7 @@ export class UI {
     const g = this.g, L = g.inFight || g.paused || this.modal() || g.lead?.order?.loot || !g.lead?.up ? [] : g.loot(); if (!L.length) return '';
     const gold = L.reduce((s, i) => s + (i.gold || 0), 0), N = L.filter(i => i.item).map(i => displayName(i.item)),
         W = [...(gold ? [`${gold} gold`] : []), ...N.slice(0, 3), ...(N.length > 3 ? [`${N.length - 3} more`] : [])];
-    return `<b>Pick up everything</b> <kbd>E</kbd><span>${esc(W.join(', '))}</span>`;
+    return `<b>Pick up everything</b> <kbd>${this.keyOf('collect')}</kbd><span>${esc(W.join(', '))}</span>`;
   }
   labels() {
     const g = this.g, L = $('#labels'), W = g.world, out = []; if (!W || $('#hud').hidden) { L.innerHTML = ''; this.lab = []; return; }
@@ -557,7 +557,7 @@ export class UI {
   p_inv(m) {
     const g = this.g, p = this.frameP(m, 'Inventory', 'inv'), a = this.tabs(p), c = a.ch, s = a.st, E = c.equip; const body = el('div', 'cols'); p.append(body);
     const doll = this.doll(a, { foot: 'Click to take off', on: k => this.idf ? this.doId(E[k]) : g.unequip(a, k) });
-    const sw = this.btn('Swap weapons <kbd>X</kbd>', () => g.swap(a), 'sm swap');
+    const sw = this.btn(`Swap weapons <kbd>${this.keyOf('swap')}</kbd>`, () => g.swap(a), 'sm swap');
     sw._tip = () => `<b>Second set</b><p>${c.alt.main ? esc(displayName(c.alt.main)) : 'Bare hands'}${c.alt.off ? ' and ' + esc(displayName(c.alt.off)) : ''}</p>`;
     doll.append(sw); body.append(doll);
     const st = el('div', 'stats'); const ex = s.ab.str === 18 && s.ex ? `18/${s.ex === 100 ? '00' : String(s.ex).padStart(2, '0')}` : s.ab.str; const w = s.w;
@@ -1068,6 +1068,27 @@ export class UI {
     if (this.quits) way('Save and quit', 'Quit without saving', q => this.quit(q));
   }
   p_saves(m) { const p = this.frameP(m, this.arg === 'save' ? 'Save' : 'Load', 'menu'); this.slots(p, this.arg); if (!this.g.playing) p.append(this.btn('Back', () => this.open('title'), 'sm')); }
+  /** Which key does what. A click on a key waits for the new one. */
+  p_keys(m) {
+    const g = this.g, o = g.opt, p = this.frameP(m, 'Keys', 'menu keys'); p.append(el('p', 'note', 'Choose a key to change it, and then press the new one. If something else has that key already, the two change places. Escape, Alt, Shift and Ctrl always stay as they are.'));
+    for (const [t, L] of GROUPS) {
+      p.append(el('h3', '', t)); const G = el('div', 'keyl'); for (const [id, n] of L) {
+        const K = keysOf(o, id).map(keyName), b = el('button', this.hear === id ? 'on' : '', this.hear === id ? 'Press a key' : K.map(k => `<kbd>${esc(k)}</kbd>`).join(' ')); b.ariaLabel = `${n}: ${this.hear === id ? 'press a key now' : K.join(' or ')}`;
+        b.onclick = () => { S.click(); this.hear = id; this.draw(); }; G.append(el('span', '', n), b);
+      } p.append(G);
+    }
+    const f = el('footer'), all = this.btn('Use the original keys', () => { delete o.keys; this.saveOpt(); this.keyNote = 'All keys are as they were at first.'; this.newKeys(); }, 'sm'); all.disabled = !o.keys; const say = el('p', 'note', esc(this.keyNote || '')); say.role = 'status'; this.keyNote = '';
+    f.append(this.btn('Back', () => this.open('settings'), 'sm'), all, say); p.append(f);
+  }
+  /** The key that was pressed for the action that is waiting for one. */
+  heard(e) {
+    e.preventDefault(); e.stopPropagation(); const k = e.key.toLowerCase(), id = this.hear, o = this.g.opt; if (e.repeat || ['shift', 'control', 'alt', 'meta', 'altgraph'].includes(k)) return;
+    this.hear = null; if (k !== 'escape') {
+      if (!mayUse(k) || e.ctrlKey || e.metaKey) this.keyNote = 'That key cannot be used. Choose another.'; else { const other = setKey(o, id, k); this.keyNote = `${keyName(k)}: ${ACTIONS[id].n}.${other ? ` ${ACTIONS[other].n} is on ${keysOf(o, other).map(keyName).join(' and ')} now.` : ''}`; this.saveOpt(); }
+    } this.newKeys();
+  }
+  /** Shows the keys as they are now, in the panel and around the picture. */
+  newKeys() { this.g.keys = {}; this.dirty = true; this.draw(); }
   p_help(m) {
     const p = this.frameP(m, 'How to play', 'help'), at = this.page = Math.min(this.page || 0, HELP.length - 1), row = el('div', 'hc'), n = el('nav', 'parts'); n.ariaLabel = 'Sections';
     HELP.forEach(([t], i) => { const b = press(el('button', '', t), i === at); b.onclick = () => { S.page(); this.page = i; this.draw(); }; n.append(b); });
@@ -1121,7 +1142,7 @@ export class UI {
   leave(to) { openOther(to, () => this.warn('The pixel version was not found. "The Ninth Bell.html" has to be in the same folder')); }
   /** Closes the window. A game opened in an ordinary browser tab may not be allowed to, so then it says how. */
   quit(b = [...document.querySelectorAll('.title nav button')].pop()) { window.close(); setTimeout(() => { if (b) b.textContent = 'Press Alt + F4 to close the window'; }, 600); }
-  p_settings(m) { const p = this.frameP(m, 'Settings', 'menu prefs'); this.settings(p); p.append(this.btn('Back', () => this.open(this.g.playing ? 'menu' : 'title'), 'sm'), el('p', 'note', `Version ${VERSION_NOW}`)); }
+  p_settings(m) { const p = this.frameP(m, 'Settings', 'menu prefs'); this.settings(p); p.append(this.btn('Keys', () => this.open('keys'), 'wide1'), this.btn('Back', () => this.open(this.g.playing ? 'menu' : 'title'), 'sm'), el('p', 'note', `Version ${VERSION_NOW}`)); }
   p_create(m) {
     const K = this.cr ||= {
       race: 'human', cls: 'fighter', sex: 'f', align: 'Neutral Good', spec: 'sword', diff: 'standard', mode: 'turns', name: '', swap: null, look: {}
@@ -1328,7 +1349,7 @@ export class UI {
       note('This is how you have been trained to fight. You can carry other weapons, but the style helps only when you fight in this way. You cannot change it later.');
       this.oneOf(p, this.styleTiles(ch), Q.style, k => { Q.style = k; re(); }, W.style);
     }
-    head('Weapon in reserve'); note('You carry this as well, and you can change to it at any time by pressing X.');
+    head('Weapon in reserve'); note('You carry this as well, and you can change to it at any time by pressing ' + this.keyOf('swap') + '.');
     this.oneOf(p, alts(ch, Q.main).map(k => this.weaponTile(k)), Q.alt, k => { Q.alt = k; re(); }, W.alt);
     const o = outfit(ch, Q), names = q => [q.main, q.off].filter(Boolean).map(i => i.name).join(' and '), fit = !Q.style || STYLES[Q.style].fits(BASES[Q.main])
         || STYLES[Q.style].fits(BASES[Q.alt]);

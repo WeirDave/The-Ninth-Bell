@@ -1,7 +1,8 @@
 // The keyboard and the screen reader in the panels: where the focus goes, what Tab, Enter and Escape do, and what everything is called.
+import { actionOf } from './keys.js';
 const $ = s => document.querySelector(s), CAN = 'button,input,select,textarea,[tabindex]';
 /** The panel that each panel was opened from, while no game is being played. */
-const UP = { choose: 'create', create: 'title', again: 'title', help: 'title', settings: 'title', saves: 'title', update: 'title' };
+const UP = { choose: 'create', create: 'title', again: 'title', help: 'title', settings: 'title', keys: 'settings', saves: 'title', update: 'title' };
 /** Everything in `root` that Tab stops at, in order. */
 export const stops = root => [...root.querySelectorAll(CAN)].filter(e => !e.disabled && e.tabIndex >= 0 && e.getClientRects().length > 0);
 /** What a button or another control is called. */
@@ -46,23 +47,25 @@ export const Access = {
   keeping(root, f) { const s = this.aboard ? spot(root) : null; f(); if (s) focus(found(root, s)); },
   /** Keys that belong to the page and not to the game. It is asked before the game is. */
   onKey(e) {
-    const k = e.key, t = e.target, F = this.front(), go = k === 'Enter' || k === ' ';
+    if (this.hear) return this.heard(e); const k = e.key, t = e.target, F = this.front(), go = k === 'Enter' || k === ' ';
     if (this.dlg && /^[1-9]$/.test(k)) { $('#dialog .opts')?.children[+k - 1]?.click(); return; }
     if (go && this.fading && F) { e.preventDefault(); return; }
     if (go && this.panel === 'intro' && !t.matches?.('button')) { e.preventDefault(); if (!e.repeat) F.querySelector('.btn.pri')?.click(); return; }
     if (go && e.repeat && t.matches?.('button,[role=button]')) { e.preventDefault(); return; }
     if (go && t.matches?.('[role=button]') && (F || this.aboard)) { e.preventDefault(); t.click(); return; }
-    if (k === 'Tab' && F && !(this.panel === 'map' && this.g.playing)) this.around(e, [...stops(F), $('#speaker')]);
+    if (k === 'Tab' && F && !(this.panel === 'map' && this.g.playing && actionOf(this.g.opt, 'tab') === 'map')) this.around(e, [...stops(F), $('#speaker')]);
   },
+  /** What was marked with a key, for a screen reader. */
+  announce(s) { $('#say').textContent = s; },
   /** Tab goes round in what is open, and never out of it. */
   around(e, L) {
     const i = L.indexOf(document.activeElement), n = e.shiftKey ? i - 1 : i + 1;
     if (i >= 0 && n >= 0 && n < L.length) return; e.preventDefault(); if (i < 0 && document.activeElement?.closest?.('[role=dialog],[role=main]')) { focus(L.at(e.shiftKey ? -1 : 0)); return; } focus(L.at(n < 0 ? -1 : 0));
   },
   /** F6 steps to the buttons around the picture, and F6 or Escape goes back to the game. Returns whether the game should leave this key alone. */
-  steers(e) {
+  steers(e, act) {
     const k = e.key, H = $('#hud');
-    if (k === 'F6') { e.preventDefault(); if (e.repeat || this.modal() || H.hidden) return true; this.aboard = !this.aboard; focus(this.aboard ? stops(H)[0] : $('#view')); return true; }
+    if (act === 'hud') { e.preventDefault(); if (e.repeat || this.modal() || H.hidden) return true; this.aboard = !this.aboard; focus(this.aboard ? stops(H)[0] : $('#view')); return true; }
     if (!this.aboard || this.modal()) return false; if (!H.contains(document.activeElement)) { this.aboard = false; return false; }
     if (k === 'Escape') { this.aboard = false; focus($('#view')); return true; } this.hudSpot = spot(H);
     if (k === 'Tab') { this.around(e, stops(H)); return true; } return k === 'Enter' || k === ' ' || e.target.tagName === 'SELECT';

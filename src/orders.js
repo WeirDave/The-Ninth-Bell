@@ -191,7 +191,7 @@ export const Orders = {
     }
   },
   steer(h, dt) {
-    const K = this.keys; let dx = (K.d ? 1 : 0) - (K.a ? 1 : 0), dy = (K.w ? 1 : 0) - (K.s ? 1 : 0); this.steerT = (this.steerT || 0) - dt;
+    const { dx, dy } = this.way(); this.steerT = (this.steerT || 0) - dt;
     if (dx || dy) {
       const a = .7071, vx = dx * a - dy * a, vz = -dx * a - dy * a, l = Math.hypot(vx, vz); h.order = null; h.queue = [];
       h.path = [{ x: h.x + vx / l * .7, z: h.z + vz / l * .7 }]; h.kb = 1; return;

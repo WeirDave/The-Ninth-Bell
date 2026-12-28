@@ -149,3 +149,6 @@ body:has(#dialog:not([hidden])) #log{visibility:hidden}
 @media (min-width:2000px) and (min-height:1100px){body:has(#hud:not([hidden])) #speaker{right:316px}}
 /* Motion set to "Reduced": what appears is there at once, and nothing goes on moving. */
 .still *,.still *::before,.still *::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}.still .wait svg,.still #intro *,.still #notice,.still .lb.speech.mark{animation:none!important}
+/* The panel for the keys. */
+.panel.keys{width:640px}.keys h3{margin-top:14px}.keyl{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center}.keyl button{min-width:120px;padding:5px 10px;border:1px solid var(--line);border-radius:4px;background:#171315;text-align:center}.keyl button:hover{border-color:var(--line2)}.keyl .on{background:#3b2f20;border-color:var(--bronze);color:#f6e3bd}.keyl kbd{font-size:14px;color:var(--tx);padding:1px 8px}.keys footer{position:sticky;bottom:-22px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 -22px;padding:12px 0 16px;background:#110f11;border-top:1px solid var(--line)}
+#say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

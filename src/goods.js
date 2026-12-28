@@ -143,7 +143,7 @@ export const Goods = {
   reserve(it, a) {
     const B = BASES[it.base]; if (B.t !== 'weapon') return; if (!canUse(a.ch, it)) { S.deny(); this.warn(`${a.name} cannot use that`); return; }
     const A = a.ch.alt ||= {}, back = [A.main, B.hands === 2 && A.off].filter(Boolean); this.pack = this.pack.filter(i => i !== it).concat(back); A.main = it;
-    if (B.hands === 2) A.off = null; S.clang(); this.toast(`In reserve: ${displayName(it)}`, 'Press X to change to it'); this.ui.dirty = true;
+    if (B.hands === 2) A.off = null; S.clang(); this.toast(`In reserve: ${displayName(it)}`, `Press ${this.ui.keyOf?.('swap') || 'X'} to change to it`); this.ui.dirty = true;
   },
   unequip(a, s) {
     if (!a.ch.equip[s]) return; if (this.pack.length >= 48) return this.warn('Your packs are full'); this.pack.push(a.ch.equip[s]); a.ch.equip[s] = null;

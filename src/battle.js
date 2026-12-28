@@ -225,7 +225,7 @@ export const Battle = {
   panned(h, rdt) {
     const F = this.fight;
     if (this.paused && !this.modal && this.playing) {
-      const K = this.keys, dx = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), dy = (K.w || K.arrowup ? 1 : 0) - (K.s || K.arrowdown ? 1 : 0);
+      const { dx, dy } = this.way();
       if (dx || dy) {
         const P = this.pan ||= { x: 0, z: 0 }, s = 11 * rdt * .7071; P.x = clamp(P.x + (dx - dy) * s, -14, 14); P.z = clamp(P.z + (-dx - dy) * s, -14, 14);
       }
