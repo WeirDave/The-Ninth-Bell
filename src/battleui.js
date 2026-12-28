@@ -370,7 +370,7 @@ export const BattleUI = {
       b.innerHTML = `<img src="${a.ch ? portrait(a.ch) : foeFace(a.mk)}" alt="${esc(a.shown)}"><s style="width:${f * 100}%"></s>${a.many ? `<em>${a.num}</em>` : ''}${a.act?.cap ? '<i>!</i>' : ''}`;
       E.append(b);
       b._tip = () =>
-        `<b>${esc(a.shown)}</b><p>${o.init > 90 ? 'Joined the fight late, and so goes last.' : `Rolled ${o.roll} for initiative, and ${a.ch ? `${esc(a.st.weaponItem ? 'the weapon' : 'a bare hand')} adds ${g.quickness(a)}` : `its size adds ${g.quickness(a)}`}. The lowest total goes first.`}</p>${a.act?.cap ? '<p>It is about to strike the marked part of the floor. The blow lands at the start of its next turn.</p>' : ''}${a.immobile ? '<p>Unable to act at the moment.</p>' : ''}`;
+        `<b>${esc(a.shown)}</b><p>${o.init > 90 ? 'Joined the fight late, and so goes last.' : o.init < -20 ? (a.foe ? 'The enemies heard the party at the door, and move first.' : 'The party surprised them at the door, and moves first.') : `Rolled ${o.roll} for initiative, and ${a.ch ? `${esc(a.st.weaponItem ? 'the weapon' : 'a bare hand')} adds ${g.quickness(a)}` : `its size adds ${g.quickness(a)}`}. The lowest total goes first.`}</p>${a.act?.cap ? '<p>It is about to strike the marked part of the floor. The blow lands at the start of its next turn.</p>' : ''}${a.immobile ? '<p>Unable to act at the moment.</p>' : ''}`;
       if (a.foe) {
         b.onmouseenter = () => {
           this.over = a;

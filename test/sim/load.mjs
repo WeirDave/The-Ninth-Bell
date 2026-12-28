@@ -130,6 +130,8 @@ export function fakeUI() {
     },
     open(p) {
       this.last = p;
+      // Nobody is there to choose, so the party simply opens the door.
+      if (p === 'door') this.g.goIn();
     },
     ending(k, d) {
       this.ended = 1;

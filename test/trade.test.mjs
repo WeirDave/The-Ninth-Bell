@@ -69,7 +69,7 @@ test('an older save gains the new skills once, and what is taken off stays off',
   g.growBar(g.hero);
   assert.ok(!ids(g).includes('locks'));
 });
-test('Open Locks picks the nearest lock, and never breaks it open', () => {
+test('Open Locks opens the screen of the nearest lock, for whoever used it', () => {
   const g = begin('thief'),
     h = g.hero,
     W = g.world;
@@ -79,37 +79,15 @@ test('Open Locks picks the nearest lock, and never breaks it open', () => {
   const o = { locked: true, isOpen: false },
     p = free(g);
   W.known[W.map.i(Math.floor(p.x), Math.floor(p.z))] = 1;
-  g.uses.push({
-    ...p,
-    range: 1.9,
-    door: o,
-    act: () => {
-      if (g.tryLock(o, 15)) o.locked = false;
-    },
-  });
-  h.st.skills.ol = -99;
+  g.uses.push({ ...p, range: 1.9, door: o, act: () => g.workLock('d0', { door: 1, pen: 15 }, () => (o.locked = false)) });
   h.refresh = () => {};
-  let n = 0;
-  do {
-    o.tried = 0;
-    assert.ok(g.orderSkill(h, 'locks', {}));
-    run(g, 0.3);
-  } while (!o.locked && (o.locked = true) && ++n < 40);
-  assert.equal(o.tried, h.st.lv);
-  assert.ok(o.locked);
-  const logs = g.ui.logs.length;
-  g.orderSkill(h, 'locks', {});
+  assert.ok(g.orderSkill(h, 'locks', {}));
   run(g, 0.3);
-  assert.ok(o.locked);
-  assert.ok(!g.ui.logs.slice(logs).some(s => /break/.test(s)));
-  assert.ok(!g.picker);
-  h.st.skills.ol = 999;
-  for (let k = 0; k < 40 && o.locked; k++) {
-    o.tried = 0;
-    g.orderSkill(h, 'locks', {});
-    run(g, 0.3);
-  }
-  assert.ok(!o.locked);
+  assert.equal(g.ui.last, 'lock');
+  assert.equal(g.atLock.by, h);
+  assert.ok(!g.picker && o.locked);
+  g.tryNumbers([...g.atLock.lock.code]);
+  assert.ok(!o.locked && !g.atLock);
 });
 test('Find and Remove Traps searches first, and then disarms what it finds', () => {
   const g = begin('thief'),
@@ -190,7 +168,7 @@ test('in a turn, picking a lock uses the action', () => {
     W = g.world,
     o = { locked: true },
     p = free(g);
-  g.uses = [{ ...p, range: 1.9, door: o, act: () => g.tryLock(o, 15) }];
+  g.uses = [{ ...p, range: 1.9, door: o, act: () => g.workLock('d0', { door: 1 }, () => {}) }];
   W.known[W.map.i(Math.floor(p.x), Math.floor(p.z))] = 1;
   g.turns = { cur: h, phase: 'act', acted: 0, swings: 0, left: 1, stamp: 1, n: 1, t0: 0 };
   assert.ok(g.orderSkill(h, 'locks', {}));

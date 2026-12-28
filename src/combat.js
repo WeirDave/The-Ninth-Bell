@@ -82,6 +82,7 @@ export class Actor {
       this.unique = o.unique;
       this.pack = o.pack;
       this.hold = o.hold;
+      this.ward = o.ward; // the mark that protected them was rubbed out at the door
       this.idle = o.idle;
       this.rig = new Rig(M.model.kind === 'zombie' ? { ...M.model, v: rnd.i(0, 5) } : M.model);
       this.alert = !!o.alert;
@@ -146,7 +147,13 @@ export class Actor {
   ac() {
     if (this.ch) return this.st.ac;
     const b = this.buffs;
-    return this.M.ac + (b.slow?.full ? 4 : 0) + (b.orb?.ac || 0) + (b.held || b.prone || b.sleep || b.web || b.stun ? 4 : 0);
+    return (
+      this.M.ac +
+      (this.ward ? 2 : 0) +
+      (b.slow?.full ? 4 : 0) +
+      (b.orb?.ac || 0) +
+      (b.held || b.prone || b.sleep || b.web || b.stun ? 4 : 0)
+    );
   }
   saveT(i) {
     if (this.ch) return this.st.saves[i];
@@ -213,6 +220,10 @@ export const Combat = {
   edge(a, t, ranged) {
     const c = a.ch,
       o = { hit: 0, dmg: 0 };
+    if (a.crept) {
+      if (a.buffs.stealth) o.hit += 4;
+      a.crept = 0;
+    }
     if (has(c, 'laststand') && a.hp < a.maxhp / 3) {
       o.hit += 3;
       o.dmg += 3;
@@ -227,6 +238,7 @@ export const Combat = {
     if (a.ch) bonus += (MIND.has(what) ? a.st.mind : POISON.has(what) ? a.st.poison : 0) + (a.ch.bond ? 1 : 0);
     else {
       if (a.buffs.curse) bonus--;
+      if (a.ward) bonus -= 2;
       bonus += a.buffs.orb?.save || 0;
     }
     const s = save(a.saveT(i), bonus);
@@ -921,7 +933,10 @@ export const Combat = {
           X = Math.floor(nx + (dx / L) * 0.35),
           Z = Math.floor(nz + (dz / L) * 0.35),
           door = w.doorAt.get(w.map.i(X, Z));
-        if (door && !door.isOpen && !door.hidden && !door.locked) this.openDoor(door, a);
+        if (door && !door.isOpen && !door.hidden && !door.locked) {
+          if (this.stopAt(door, a)) return;
+          this.openDoor(door, a);
+        }
         if (w.walkable(nx, nz, 0.22)) {
           a.x = nx;
           a.z = nz;
@@ -2182,9 +2197,9 @@ export const SKILLS = {
   },
   locks: {
     n: 'Open Locks',
-    desc: 'You walk to the nearest locked door or chest that you know of, or to the one you point at, and try to pick the lock.',
+    desc: 'You walk to the nearest locked door or chest that you know of, or to the one you point at, and work on the lock.',
     cd: 0,
-    lim: 'You can try each lock once at each level',
+    lim: 'After three wrong tries a lock jams',
   },
   traps: {
     n: 'Find and Remove Traps',

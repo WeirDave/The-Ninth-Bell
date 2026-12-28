@@ -115,6 +115,7 @@ export const Access = {
       t = e.target,
       F = this.front(),
       go = k === 'Enter' || k === ' ';
+    if (this.doorKey(e)) return;
     if (this.dlg && /^[1-9]$/.test(k)) {
       $('#dialog .opts')?.children[+k - 1]?.click();
       return;

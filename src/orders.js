@@ -231,8 +231,7 @@ export const Orders = {
     const shut = u =>
         !u.gone?.() && (u.door ? u.door.locked && !u.door.isOpen : u.d?.kind === 'chest' && u.p.locked && !u.p.mimic && !P[u.p.i]),
       L = g.uses.filter(u => shut(u) && near(u) && W.known[W.map.i(Math.floor(u.x), Math.floor(u.z))]).sort(by);
-    const fresh = u => (u.door || u.p).tried !== a.st.lv,
-      u = L.find(u => u === over) || L.find(fresh) || L[0];
+    const u = L.find(u => u === over) || L[0];
     return u && job(u, u.range || 1.5, 'Pick the lock', () => u.act(u));
   },
   /** A deliberate search. Each thief has one chance at each level to find each trap. */

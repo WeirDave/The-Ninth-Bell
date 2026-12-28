@@ -61,6 +61,7 @@ import { owed } from './talents.js';
 import { hunted } from './champions.js';
 import { bountyNote } from './renown.js';
 import { loreOf } from './learned.js';
+import { DoorUI } from './doorui.js';
 import { BattleUI, cond } from './battleui.js';
 import { Small, sheet, sign, SIGNS, PLACES, board, apart, waymarks } from './map.js';
 import { S, setVol, getVol, mute } from './audio.js';
@@ -273,7 +274,7 @@ export class UI {
     return !!(
       this.dlg ||
       this.fading ||
-      ['death', 'level', 'ending', 'create', 'choose', 'title', 'intro', 'elsewhere'].includes(this.panel)
+      ['death', 'level', 'ending', 'create', 'choose', 'title', 'intro', 'elsewhere', 'door', 'lock'].includes(this.panel)
     );
   }
   toggle(p) {
@@ -305,6 +306,7 @@ export class UI {
     if (!force && ['death', 'ending', 'create', 'choose', 'title', 'intro'].includes(this.panel)) return;
     const back = !force && this.panel && (!this.g.world ? 'title' : this.g.over && this.panel === 'saves' ? 'death' : null);
     if (back) return this.open(back);
+    const was = this.panel;
     this.panel = null;
     this.idf = null;
     this.dlg = null;
@@ -315,6 +317,7 @@ export class UI {
     $('#tip').hidden = true;
     this.dirty = true;
     this.handBack();
+    this.leaveDoor(was);
   }
   draw() {
     const m = $('#modal'),
@@ -2636,15 +2639,6 @@ export class UI {
           ]
         : []),
     );
-    p.append(
-      this.btn(
-        'Save and leave for the title screen',
-        () => {
-          if (g.trySave()) location.reload();
-        },
-        'wide1',
-      ),
-    );
     // The second click leaves without saving, if the game could not be saved at the first.
     const way = (say, unsaved, go) => {
       let sure = false;
@@ -2661,7 +2655,8 @@ export class UI {
       p.append(q);
     };
     if (this.beside) way('Save and change to the pixel version', 'Change without saving', () => this.leave(this.beside));
-    if (this.quits) way('Save and quit', 'Quit without saving', q => this.quit(q));
+    // Back to the title, where a downloaded copy has the "Quit" that closes the window.
+    way('Quit', 'Quit without saving', () => location.reload());
   }
   p_about(m) {
     drawAbout(this, m);
@@ -3759,4 +3754,4 @@ export class UI {
     );
   }
 }
-Object.assign(UI.prototype, BattleUI, Panels, News, Access);
+Object.assign(UI.prototype, DoorUI, BattleUI, Panels, News, Access);

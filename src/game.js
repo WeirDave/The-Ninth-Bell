@@ -24,6 +24,7 @@ import { an } from './lore.js';
 import { makeCharacter, levelUp, canLevel, xpNext, primeBonus, canUse, SV, CLASSES } from './rules.js';
 import { Casting } from './casting.js';
 import { Goods } from './goods.js';
+import { Doorway } from './doorway.js';
 import { Measure, STRENGTH } from './measure.js';
 import { Orders } from './orders.js';
 import { Battle } from './battle.js';
@@ -1233,6 +1234,7 @@ export class Game {
         unique: f.unique,
         pack: f.pack,
         hold: f.hold,
+        ward: f.ward,
         idle: f.idle,
         phase: f.phase || 0,
         called: f.called,
@@ -1274,7 +1276,7 @@ export class Game {
     this.hover = null;
     this.inFight = false;
     this.fight = null;
-    this.struck = this.doorBy = null;
+    this.struck = this.doorBy = this.atDoor = this.atLock = this.ambush = null;
     setDanger(0);
     this.ui.boss(null);
     this.levelId = id;
@@ -1458,7 +1460,8 @@ export class Game {
     for (const d_ of W.dyn) {
       const p = d_.p,
         i = p.i;
-      const add = o => U_.push({ x: p.x, z: p.z, d: d_, p, ...o });
+      // Copied with their getters, so that a name goes on changing with the thing.
+      const add = o => U_.push(Object.defineProperties({ x: p.x, z: p.z, d: d_, p }, Object.getOwnPropertyDescriptors(o)));
       const lid = q => {
         if (d_.kind === 'chest') d_.parts[1].rotation.x = -1.75 * q;
         if (d_.kind === 'sarcophagus') {
@@ -1468,7 +1471,7 @@ export class Game {
         }
       };
       switch (d_.kind) {
-        case 'chest':
+        case 'chest': {
           if (p.deep && !g.drained()) break;
           if (p.mimic && !st(i)) {
             add({
@@ -1494,6 +1497,22 @@ export class Game {
             break;
           }
           if (st(i) === 1) lid(1);
+          const open = () => {
+            if (p.trap && !p.safe) {
+              p.safe = 1;
+              const th = g.thief();
+              if (th && d(100) <= th.st.skills.ft) {
+                g.log(`${th.name} finds a poisoned needle in the lock and removes it`, 'good');
+                g.gainXP(60 * LEVELS[g.levelId].depth ? 60 * LEVELS[g.levelId].depth : 0);
+              } else g.spring(rnd.pick(['dart', 'gas', 'fire']), p.x, p.z + 0.8, g.lead);
+            }
+            L.props[i] = 1;
+            S.unlock();
+            d_.anim = lid;
+            d_.t = 0;
+            g.lead.act || g.begin(g.lead, 'use', 0.7, 0.5);
+            g.later(0.35, () => g.chestLoot(p));
+          };
           add({
             get label() {
               return st(i) === 1
@@ -1503,26 +1522,20 @@ export class Game {
             act: () => {
               if (st(i) === 1) return;
               if (p.locked && st(i) !== 2) {
-                if (!g.tryLock(p, p.locked)) return;
-                L.props[i] = 2;
+                g.workLock('p' + i, { pen: p.locked, needle: p.trap }, broken => {
+                  L.props[i] = 2;
+                  // The needle in the lock is all that such a chest was protected by.
+                  p.safe = 1;
+                  p.broken = broken;
+                  open();
+                });
+                return;
               }
-              if (p.trap && !p.safe) {
-                p.safe = 1;
-                const th = g.thief();
-                if (th && d(100) <= th.st.skills.ft) {
-                  g.log(`${th.name} finds a poisoned needle in the lock and removes it`, 'good');
-                  g.gainXP(60 * LEVELS[g.levelId].depth ? 60 * LEVELS[g.levelId].depth : 0);
-                } else g.spring(rnd.pick(['dart', 'gas', 'fire']), p.x, p.z + 0.8, g.lead);
-              }
-              L.props[i] = 1;
-              S.unlock();
-              d_.anim = lid;
-              d_.t = 0;
-              g.lead.act || g.begin(g.lead, 'use', 0.7, 0.5);
-              g.later(0.35, () => g.chestLoot(p));
+              open();
             },
           });
           break;
+        }
         case 'oil':
           if (st(i)) {
             g.breakProp(d_, true);
@@ -1793,8 +1806,17 @@ export class Game {
         gone: () => o.hidden,
         act: () => {
           if (o.locked) {
-            if (!this.tryLock(o, 15 + LEVELS[this.levelId].depth * 5)) return;
-            o.locked = false;
+            this.workLock('d' + W.doors.indexOf(o), { door: 1, pen: 15 + LEVELS[this.levelId].depth * 5, needle: null }, broken => {
+              o.locked = false;
+              if (!broken) {
+                if (!this.stopAt(o, this.lead)) this.openDoor(o, this.lead);
+                return;
+              }
+              const B = this.behind(o, this.lead);
+              this.openDoor(o, this.lead);
+              for (const f of B?.L || []) this.alertPack(f);
+            });
+            return;
           }
           if (o.isOpen) {
             if ([...this.party, ...this.foes].some(a => !a.dead && Math.hypot(a.x - o.x, a.z - o.z) < 1.3)) {
@@ -1804,7 +1826,7 @@ export class Game {
             o.isOpen = false;
             S.door('shut');
             this.fovT = 0;
-          } else this.openDoor(o, this.lead);
+          } else if (!this.stopAt(o, this.lead)) this.openDoor(o, this.lead);
         },
       }),
     );
@@ -1873,39 +1895,6 @@ export class Game {
     return (
       this.picker || this.party.filter(p => p.up && p.ch.cls === 'thief' && dist(p, this.lead) < 12).sort((a, b) => b.st.lv - a.st.lv)[0]
     );
-  }
-  tryLock(o, pen) {
-    const th = this.thief();
-    if (th && o.tried !== th.st.lv) {
-      o.tried = th.st.lv;
-      const p = clamp(th.st.skills.ol - pen * 0.4 + 12, 5, 97),
-        r = d(100);
-      S.lock();
-      if (r <= p) {
-        this.log(`${th.name} opens the lock|rolled ${r} on d100, needed ${Math.round(p)} or less`, 'good');
-        this.gainXP(40 * LEVELS[this.levelId].depth);
-        return true;
-      }
-      this.log(`${th.name} cannot open the lock|rolled ${r} on d100, needed ${Math.round(p)} or less`, 'dim');
-      return false;
-    }
-    if (this.picker) {
-      this.warn('This lock has already defeated a thief of this level. Click it to break it open');
-      return false;
-    }
-    const b = this.party.filter(p => p.up).sort((a, c) => c.st.open - a.st.open)[0],
-      r = d20();
-    this.begin(this.lead, 'swipe', 0.55, 0.45);
-    S.smash();
-    for (const f of this.foes)
-      if (!f.dead && !f.alert && !f.hold && dist(f, this.lead) < 8 && this.world.los(f, this.lead)) this.alertPack(f);
-    const need = Math.max(3, b.st.open - 3);
-    if (r <= need) {
-      this.log(`${b.name} breaks it open, rolling ${r} and needing ${need} or less`, 'good');
-      return true;
-    }
-    this.log(`${b.name} tries to break it open and fails, rolling ${r} and needing ${need} or less`, 'dim');
-    return false;
   }
   showTrap(t) {
     const b = new Builder();
@@ -3119,6 +3108,7 @@ export class Game {
 /** Lets the page show what has changed. */
 const breath = () => new Promise(f => requestAnimationFrame(() => setTimeout(f)));
 const PARTS = [
+  Doorway,
   Combat,
   Casting,
   Goods,

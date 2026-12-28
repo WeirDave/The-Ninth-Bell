@@ -197,6 +197,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `crypt.js`, `ossuary.js` | The furnishing of the Undercroft and the Ossuary |
 | `mine.js`, `forge.js` | The furnishing of the mines, the Foundry and the bell |
 | `rooms.js` | The old storeroom, the workshops and the sleeping room of the smiths |
+| `doorway.js`, `doorui.js` | Locks, and what can be tried at a closed door: how it fits the levels and fights here, and the two screens. The rules are in `pixel/locks.js` and `pixel/approach.js` |
 | `figure.js`, `face.js` | People, armour and clothes |
 | `beast.js` | Monsters |
 | `stance.js` | The way people and monsters stand and strike |

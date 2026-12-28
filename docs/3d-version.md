@@ -31,7 +31,7 @@ This version needs a mouse and a keyboard. It cannot be played by touch; the pix
 | **Any computer** | Open `The Ninth Bell 3D.html` in a browser. |
 | **Web page** | Open [weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-Bell/) and choose "3D version". |
 
-"Pixel version" on the title screen and "Save and change to the pixel version" in the pause menu lead to the other version. A downloaded copy also has "Quit" and "Save and quit". See [Changing between the versions](user-manual.md#changing-between-the-versions).
+"Pixel version" on the title screen and "Save and change to the pixel version" in the pause menu lead to the other version. See [Changing between the versions](user-manual.md#changing-between-the-versions).
 
 While the game loads, a bell swings on the screen, and a bar counts how much of the graphics is ready. Some browsers prepare the graphics again on every visit, which can take longer on some computers.
 
@@ -81,7 +81,9 @@ The same list is in the game, under "How to play". All of it but the mouse, `Esc
 
 "How to play" also keeps every hint that has been shown in the game, under "Hints so far".
 
-The speaker beside the round map turns all sound off and on.
+The speaker at the upper right turns all sound off and on.
+
+"Quit" in the pause menu saves the game and goes back to the title. A downloaded copy has another "Quit" there, which closes the window.
 
 ---
 
@@ -130,6 +132,31 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 ---
 
 ## Below the abbey
+
+### At the door
+
+The party stops in front of a closed door if there are enemies behind it. "Step back" (`Escape`) leaves it closed. Doors of empty rooms open by themselves, and so do all doors during a fight. Many rooms also have an open way in, without a door.
+
+- **One person can listen** at each door, for free. A thief is asked first.
+- **Everybody can try one thing** before the door opens: talk to those inside, or use the skill of their class.
+- **To open the door**, a fighter breaks it in, a thief opens it without a sound, or the party uses "Simply open it".
+- **The keys** `1` to `9` choose from the list. The number needed on a d20 is shown beside each choice.
+
+What each choice brings is the same as in the pixel version. See the table under [At the Door](user-manual.md#at-the-door). Nobody can be talked into leaving if one of them is a boss, a named enemy, or the keeper of something that the story needs.
+
+### Locks
+
+Click a locked chest or door. Each dial hides a number from 1 to 6: three dials in the Undercroft, four in the Ossuary and the mines, and five in the Foundry.
+
+1. Set the numbers with the mouse, the arrow keys or the number keys.
+2. "Try these numbers" (`Enter`) shows which are right (green) and wrong (red).
+3. The lock opens as soon as every number is known, and the party gains experience.
+
+After three wrong tries the lock jams. A thief has a light hand, so some wrong tries do not count. How many is shown on the screen, and depends on "Open locks" of the thief and on the lock. Some locks hold a needle.
+
+**"Break it open"** always works and needs no thief. A chest loses half of its gold and every potion. A door costs whoever breaks it a few hit points, and wakes everybody behind it.
+
+### What else is there
 
 - **Encounters.** Each level from the Undercroft to the Foundry holds several hand-made encounters, 20 of them the same as in the pixel game. Levels visited with version 4.30.2 or earlier stay as they were, without those 20. Where a choice needs an ability check, the number needed on a d20 is shown beside it. Outcomes are listed in the Journal under "What you have done".
 - **Notes.** Books and papers on lecterns tell what happened in the abbey. Some of them open new answers in conversations, and one of the four endings.

@@ -36,10 +36,13 @@ import { Speech } from '../../src/speech.js';
 import { Measure } from '../../src/measure.js';
 import { Saga } from '../../src/saga.js';
 import { Inn } from '../../src/inn.js';
+import { Doorway } from '../../src/doorway.js';
+export { KIN } from '../../src/doorway.js';
 export * as SG from '../../src/saga.js';
 export { FINDS } from '../../src/finds.js';
 import { ByKey } from '../../src/bykey.js';
 export const MIXINS = {
+  Doorway,
   Combat,
   Casting,
   Goods,

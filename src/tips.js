@@ -261,7 +261,7 @@ export const SKILL = {
   ],
   locks: [
     'Picks the lock of a door or a chest.',
-    'Use it when something nearby is locked. If you fail, click the lock to break it open instead, which is noisy.',
+    'Use it when something nearby is locked. The lock opens once the right number is known for each dial. It can also be broken open, which costs half of the gold and all potions in a chest.',
     'none',
   ],
   traps: ['Disarms a trap that has been found, or looks for hidden ones.', 'Use it before you cross a room that you do not trust.', 'none'],

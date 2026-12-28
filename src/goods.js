@@ -155,7 +155,16 @@ export const Goods = {
   chestLoot(p) {
     const D = LEVELS[this.levelId].depth,
       q = p.q;
-    this.scatter(p.x, p.z + 1, (roll('3d6') * (4 + D * 3) * (1 + q * 0.5)) | 0, q === 2 ? 2 : 1 + (rnd.chance(0.35) ? 1 : 0), q);
+    const n = (roll('3d6') * (4 + D * 3) * (1 + q * 0.5)) | 0,
+      was = new Set(this.items);
+    this.scatter(p.x, p.z + 1, p.broken ? Math.ceil(n / 2) : n, q === 2 ? 2 : 1 + (rnd.chance(0.35) ? 1 : 0), q);
+    // Somebody has broken the lid, and every bottle under it.
+    if (p.broken)
+      for (const i of this.items.filter(i => !was.has(i) && i.item?.base === 'potion')) {
+        this.scene.remove(i.mesh);
+        i.mesh.geometry.dispose();
+        this.items.splice(this.items.indexOf(i), 1);
+      }
   },
   dropLoot(t) {
     if (t.champ || t.risen) return;

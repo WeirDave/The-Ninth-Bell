@@ -146,6 +146,7 @@ export const Battle = {
       hp: new Map(this.party.map(p => [p, Math.max(0, p.hp)])),
       first: this.struck && this.time - this.struck.t < 2 ? this.struck.a : null,
       door: this.doorBy && this.time - this.doorBy.t < 3 ? this.doorBy.a : null,
+      side: this.whoFirst(),
     };
     this.resumedT = -99;
     this.tally = {};
@@ -288,6 +289,7 @@ export const Battle = {
         if (F.wait > (this.mode === 'turns' ? 0 : 2)) {
           F.begun = 1;
           this.comesDue();
+          this.doorDue(F);
           const L = F.foes.filter(f => !f.dead);
           for (const p of this.party) if (p.buffs.quiet && L.some(f => this.world.los(f, p))) p.unbuff('quiet');
           /* there is nobody left to creep up on, and it slows the walk */ this.log(

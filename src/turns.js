@@ -122,6 +122,7 @@ export const Turns = {
         t0: this.time,
         seen: 0,
         first: F.first,
+        side: F.side,
       });
     for (const p of this.party) {
       p.order = p.pend = p.path = p.hunt = null;
@@ -168,7 +169,11 @@ export const Turns = {
     ];
     T.order = L.map(a => {
       const roll = d(10);
-      return { a, roll, init: roll + this.quickness(a) - (T.n === 1 && a === T.first ? 20 : 0) };
+      return {
+        a,
+        roll,
+        init: roll + this.quickness(a) - (T.n === 1 ? (a === T.first ? 20 : 0) + (T.side === (a.foe ? 'foe' : 'party') ? 40 : 0) : 0),
+      };
     }).sort((p, q) => p.init - q.init || (p.a.foe ? 1 : 0) - (q.a.foe ? 1 : 0));
     if (T.n > 1) this.log(`Round ${T.n}`, 'round');
     this.ui.dirty = true;
