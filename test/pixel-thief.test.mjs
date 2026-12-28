@@ -666,7 +666,7 @@ const wayTo = (L, t) => {
   ].some(([a, b]) => !D.block[(t.y + b) * L.w + t.x + a] && Walk.route(D, L.start.x + 0.5, L.start.y + 0.5, t.x + a + 0.5, t.y + b + 0.5));
 };
 
-test('a hidden door is rock until a thief finds it, and then opens, or has a lock like a chest', () => {
+test('a hidden door is found, then its lock is picked if it has one, and only then it is opened', () => {
   for (const depth of [1, 3, 5])
     for (const locked of [false, true]) {
       const { S, L, t, c } = hiding(['fighter', 'thief'], locked, depth);
@@ -686,8 +686,8 @@ test('a hidden door is rock until a thief finds it, and then opens, or has a loc
         torches,
         'nothing else moves',
       );
-      assert.equal(!!wayTo(L, c), !locked);
-      assert.equal(t.used, !locked);
+      assert.ok(!wayTo(L, c), 'finding it does not open it');
+      assert.ok(!t.used);
       assert.deepEqual(Thief.seeks(S, [t]), []);
       const U = Saga.load(JSON.stringify(S));
       assert.equal(U.stage, 'found');
@@ -695,16 +695,29 @@ test('a hidden door is rock until a thief finds it, and then opens, or has a loc
       if (!locked) {
         assert.equal(Thief.toLock(S), false);
         Thief.leaveIt(S);
+        assert.ok(!t.used, 'a door that was left alone stays shut');
+        assert.equal(Saga.meet(S, t.id), true, 'and is opened in the halls');
+        assert.equal(S.stage, 'walk');
+        assert.ok(wayTo(L, c));
+        assert.ok(Thief.openDoor(U));
+        assert.equal(U.stage, 'walk');
+        assert.ok(U.levels[depth].things.find(o => o.id === t.id).used, 'or on the screen');
         continue;
       }
+      assert.equal(Thief.openDoor(S), false, 'not while it is locked');
       Thief.leaveIt(S);
       assert.ok(Saga.meet(S, t.id, true));
       assert.equal(S.stage, 'lock');
       const gold = S.gold;
       assert.ok(Thief.pick(S, [...t.lock.code]));
       assert.equal(S.gold, gold, 'a door holds nothing');
+      assert.ok(!wayTo(L, c), 'picking the lock does not open the door');
+      const V = Saga.load(JSON.stringify(S));
+      assert.equal(V.stage, 'found');
+      assert.match(V.talk.picked, /experience/);
+      assert.ok(Thief.openDoor(S));
+      assert.equal(S.stage, 'walk');
       assert.ok(wayTo(L, c));
-      assert.doesNotMatch(S.talk.said, /chest/);
     }
   const { S, L, t, c } = hiding(['fighter', 'thief'], true);
   find(S, t);
@@ -771,6 +784,31 @@ test('the halls ask about a hidden door from the square before it, and show noth
   );
 });
 
+test('a hidden door is found from right beside it, and the party then stands before it', () => {
+  const { S, L, t } = hiding(['fighter', 'thief'], false),
+    [x, y] = t.out,
+    D = Walk.dress(L);
+  let near = 0,
+    far = 0;
+  for (let Y = 0; Y < L.h; Y++)
+    for (let X = 0; X < L.w; X++) {
+      const n = Math.abs(X - x) + Math.abs(Y - y);
+      if (n > 4 || D.block[Y * L.w + X] || D.roomAt[Y * L.w + X] >= 0 || D.doorAt[Y * L.w + X] >= 0) continue;
+      let asked = false;
+      Walk.enterWalk(L, { x: X + 0.5, y: Y + 0.5, a: 0 }, { thief: true });
+      Walk.updateWalk(16, { search: T => void (asked ||= T.some(q => q.id === t.id)) });
+      if (n > 1) {
+        assert.ok(!asked, `from ${n} squares away`);
+        far++;
+      } else near += asked;
+    }
+  assert.ok(near > 1 && far > 0, `${near} ${far}`);
+  S.pos = { x: x + 1.5, y: y + 0.5, a: 0 };
+  find(S, t);
+  assert.deepEqual([S.pos.x, S.pos.y], [x + 0.5, y + 0.5]);
+  assert.ok(Math.abs(Math.cos(S.pos.a) - (t.x - x)) < 1e-9 && Math.abs(Math.sin(S.pos.a) - (t.y - y)) < 1e-9, 'and looks at it');
+});
+
 test('the screens of a hidden door, with keys and with the pointer alone', () => {
   for (const mouse of [false, true]) {
     const a = hiding(['fighter', 'thief'], false);
@@ -781,9 +819,34 @@ test('the screens of a hidden door, with keys and with the pointer alone', () =>
     key(a.G, 'f', { repeat: true });
     assert.equal(a.S.stage, 'found');
     draw(a.G);
-    if (mouse) ui.hot.find(b => b.w === 120).fn();
+    if (mouse) ui.hot.filter(b => b.w === 128)[0].fn();
     else key(a.G, 'f');
     assert.equal(a.S.stage, 'walk');
+    assert.ok(a.t.used);
+    const l = hiding(['fighter', 'thief'], false);
+    find(l.S, l.t);
+    draw(l.G);
+    if (mouse) ui.hot.filter(b => b.w === 128)[1].fn();
+    else key(l.G, 'Escape');
+    assert.equal(l.S.stage, 'walk');
+    assert.ok(!l.t.used);
+    const p = hiding(['fighter', 'thief'], true);
+    find(p.S, p.t);
+    Thief.toLock(p.S);
+    const code = p.t.lock.code;
+    p.t.lock.log.push({ guess: [...code.slice(0, -1), (code.at(-1) % 6) + 1] });
+    draw(p.G);
+    key(p.G, String(code.at(-1)));
+    draw(p.G);
+    if (mouse) ui.hot.filter(q => q.w === 140)[0].fn();
+    else key(p.G, 'f');
+    assert.match(draw(p.G), /has picked the lock\. The door is still shut/);
+    apart();
+    assert.ok(!p.t.used);
+    if (mouse) ui.hot.filter(b => b.w === 128)[0].fn();
+    else key(p.G, 'f');
+    assert.equal(p.S.stage, 'walk');
+    assert.ok(p.t.used);
     const b = hiding(['fighter', 'thief'], true, 5);
     find(b.S, b.t);
     assert.match(draw(b.G), /It is locked/);

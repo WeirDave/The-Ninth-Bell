@@ -828,8 +828,9 @@ const REACH = { note: 0.55, event: 0.72, trap: 0.75 };
 /** Whether the party is at a thing, `q` away from it. A trap goes off at its wire and not before, and not under somebody who is in the air. */
 const reached = (S, q) => q < REACH[S.t.k] && (!S.wire || (!me.up && Math.abs((me.y - S.y) * S.wire[0] - (me.x - S.x) * S.wire[1]) < WIRE));
 const WIRE = 0.15;
-/** How many squares ahead a thief looks for what is hidden, and how close the party has to be to a wire that nobody has found to see it. */
+/** How many squares ahead a thief looks for a wire, how far from a hidden door the wall is felt along, and how close the party has to be to a wire that nobody has found to see it. */
 const AHEAD = 4,
+  BESIDE = 1,
   FAINT = 3.4;
 /** Hidden things within reach of the thief's eyes, along the halls and not through walls or doors. A wire underfoot is too close to be told about. */
 function ahead() {
@@ -841,7 +842,14 @@ function ahead() {
         if (!at.has(k) && !D.block[k] && D.doorAt[k] < 0) at.set(k, n + 1);
       }
   return D.spots
-    .filter(S => S.t.hidden && !S.t.found && !S.t.used && at.has(S.out ?? S.i) && !(S.wire && Math.hypot(S.x - me.x, S.y - me.y) < 0.9))
+    .filter(
+      S =>
+        S.t.hidden &&
+        !S.t.found &&
+        !S.t.used &&
+        at.get(S.out ?? S.i) <= (S.t.k === 'secret' ? BESIDE : AHEAD) &&
+        !(S.wire && Math.hypot(S.x - me.x, S.y - me.y) < 0.9),
+    )
     .map(S => S.t);
 }
 
@@ -1137,7 +1145,9 @@ export const promptOf = t =>
         ? 'Light the lantern'
         : t.k === 'note'
           ? 'Read: ' + (NOTES[t.note]?.n || 'A Paper')
-          : WORDS[t.k] || 'Look closer';
+          : t.k === 'secret' && !t.lock
+            ? 'Open the door'
+            : WORDS[t.k] || 'Look closer';
 /** `type` is down, move or up, and x and y are points of the picture. Dragging looks round, a tap walks there or uses what is tapped. `id` tells fingers apart. */
 export function walkPointer(type, x, y, id = 0) {
   if (!D) return false;

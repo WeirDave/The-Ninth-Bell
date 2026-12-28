@@ -32,7 +32,14 @@ export function search(S, ids) {
     t.sought++;
     if (dice(S) * 100 >= noticeOf(m.level)) continue;
     t.found = true;
-    if (t.k === 'secret') reveal(S.levels[S.depth], t);
+    if (t.k === 'secret') {
+      const L = S.levels[S.depth],
+        [x, y] = t.out;
+      reveal(L, t);
+      // A door is found by hand, so the party stands right before it, unless that would take it over a wire.
+      if (S.pos && !L.things.some(q => q.k === 'trap' && !q.used && q.x === x && q.y === y))
+        Object.assign(S.pos, { x: x + 0.5, y: y + 0.5 });
+    }
     // The party looks at what it has found, or nobody would know where it is.
     if (S.pos) S.pos.a = Math.atan2(t.y + 0.5 - S.pos.y, t.x + 0.5 - S.pos.x);
     S.talk = { found: t.id, who: m.id };
@@ -46,7 +53,13 @@ function reveal(L, t) {
   L.cells[t.y] = L.cells[t.y].slice(0, t.x) + '+' + L.cells[t.y].slice(t.x + 1);
   L.rev = (L.rev || 0) + 1;
   L.seen[t.x + ',' + t.y] = 1;
-  if (!t.lock) t.used = true;
+}
+/** Opens a hidden door that has no lock, or none any more. Finding it and picking its lock leave it shut. */
+export function openDoor(S) {
+  const t = subject(S);
+  if (S.stage !== 'found' || t?.k !== 'secret' || t.lock) return false;
+  t.used = true;
+  return leaveIt(S);
 }
 /** From the screen of a door that was found to its lock. */
 export function toLock(S) {
@@ -139,9 +152,15 @@ export function pick(S, guess) {
     const xp = skillXp(S),
       up = learnt(S, xp).join(' '),
       gain = `The party gains ${xp} experience for the lock.${up && ' ' + up}`;
-    t.used = true;
-    if (t.k === 'chest') lookInside(S, `The chest holds ${empty(S, t)}. ${gain}`);
-    else Object.assign(S.talk, { ok: true, said: `The lock opens. Behind the door it smells of dust and old wax. ${gain}` });
+    if (t.k === 'chest') {
+      t.used = true;
+      lookInside(S, `The chest holds ${empty(S, t)}. ${gain}`);
+    } else {
+      // The door is still shut, and like one that never had a lock.
+      delete t.lock;
+      S.talk = { found: t.id, who: m.id, picked: gain };
+      S.stage = 'found';
+    }
   }
   if (how === 'jam') S.talk.note = `The lock has jammed. No pick will open it now.${prick(S, lock, m)}`;
   return true;

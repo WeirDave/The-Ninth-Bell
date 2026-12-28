@@ -292,7 +292,7 @@ export function meet(S, id, byHand = false) {
     t.lit = true;
     return line(S, 'A drop of potion on the wick, and a word about home. The lantern is lit, and it will stay lit.');
   }
-  if (t.k === 'secret' && !(t.found && t.lock)) return false;
+  if (t.k === 'secret' && !t.found) return false;
   if (t.lock) {
     S.talk = { lock: t.id };
     S.stage = 'lock';
@@ -305,6 +305,8 @@ export function meet(S, id, byHand = false) {
     return true;
   }
   t.used = true;
+  // A hidden door without a lock simply opens.
+  if (t.k === 'secret') return true;
   if (t.k === 'chest') {
     const g = t.gold ?? 20,
       p = t.potions || 0;

@@ -215,14 +215,25 @@ function slab(X, Y, H, locked, open) {
 /** A hidden door, just found. */
 function drawHidden(G, t, m, x, y, w, h) {
   slab(x + w / 2 - 22, y + 4, h - 32, !!t.lock, false);
-  mid(W / 2, 142, `${m.name} runs a hand along the wall, and stops.`, OR);
-  mid(W / 2, 156, 'There is a door here that somebody took great care to hide.');
-  mid(W / 2, 170, t.lock ? 'It is locked.' : 'It is not locked, and opens for whoever walks up to it.', DIM);
-  if (t.lock) {
-    wideButton(W / 2 - 132, 194, 128, keyed('Look at the lock'), () => toLock(G));
-    wideButton(W / 2 + 4, 194, 128, by('Esc', 'Leave it'), () => close(G));
-  } else wideButton(W / 2 - 60, 194, 120, keyed('Go on'), () => close(G));
+  const { picked } = G.S.talk;
+  if (picked) {
+    mid(W / 2, 138, `${m.name} has picked the lock. The door is still shut.`, OR);
+    wrap(picked, 440)
+      .slice(0, 3)
+      .forEach((l, i) => mid(W / 2, 152 + i * 12, l));
+  } else {
+    mid(W / 2, 142, `${m.name} runs a hand along the wall, and stops.`, OR);
+    mid(W / 2, 156, 'There is a door here that somebody took great care to hide.');
+    mid(W / 2, 170, t.lock ? 'It is locked.' : 'It is shut, but not locked.', DIM);
+  }
+  if (t.lock) wideButton(W / 2 - 132, 194, 128, keyed('Look at the lock'), () => toLock(G));
+  else wideButton(W / 2 - 132, 194, 128, keyed('Open the door'), () => openDoor(G));
+  wideButton(W / 2 + 4, 194, 128, by('Esc', 'Leave it'), () => close(G));
   drawParty(G);
+}
+/** The door swings open in the halls, where it is heard as well. */
+function openDoor(G) {
+  if (G.act(Thief.openDoor) !== false) G.halls();
 }
 function toLock(G) {
   SFX.tick();
@@ -287,7 +298,7 @@ function tryIt(G) {
     return;
   }
   if (G.act(S => Thief.pick(S, set)) === false) return;
-  if (t.used) opened(G, t);
+  if (t.used || !t.lock) opened(G, t);
   else if (!t.lock.left) SFX.die();
   else SFX.knock(0.7);
 }
@@ -484,7 +495,7 @@ export function foundKey(G, e) {
     if (lock) tryIt(G);
     else if (t.k === 'trap') disarm(G);
     else if (t.lock) toLock(G);
-    else close(G);
+    else openDoor(G);
   } else {
     const D = dialsOf(G);
     if (TURN[e.key]) turn(G, D.at, TURN[e.key]);

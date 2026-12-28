@@ -364,7 +364,13 @@ There are four kinds: darts, a blade, falling stones and hooks.
 
 Nearly every level has one or two. Until a thief finds one, it looks like the rest of the wall and is not on the map. Behind each lies a small room with a locked chest. Nothing there is needed to finish the game.
 
-Some hidden doors are locked. "Look at the lock" opens the lock, and breaking the door in always works, but costs hit points.
+Finding a door does not open it. It takes up to three steps:
+
+1. **Find it.** The thief rolls for this while everybody walks right past it. The party then stands in front of the door.
+2. **Unlock it**, if it is locked. "Look at the lock" opens the lock, which a thief can pick.
+3. **Open it** with "Open the door".
+
+"Leave it" goes back at any point, and `F` in front of the door goes on from there. Breaking a locked door in always works and opens it at once, but costs hit points.
 
 ### Locks
 

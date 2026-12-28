@@ -45,7 +45,7 @@ function work(S) {
     return;
   }
   if (S.stage === 'found') {
-    assert.ok(t.k === 'trap' ? Thief.disarm(S) : t.lock ? Thief.toLock(S) : Thief.leaveIt(S));
+    assert.ok(t.k === 'trap' ? Thief.disarm(S) : t.lock ? Thief.toLock(S) : Thief.openDoor(S));
     return;
   }
   if (!Thief.thiefOf(S) || !t.lock.left) assert.ok(Thief.force(S));
