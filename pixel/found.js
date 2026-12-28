@@ -5,7 +5,7 @@ import { TRAPS, trapKind } from './traps.js';
 import { behind, front, thrown, quake, blow, COMES, HITS, WORDS } from './sprung.js';
 import { drawResult } from './die.js';
 import { figure, drawParty, isRolling, beforeRoll, showRoll, endRoll, drawRolling } from './talk.js';
-import { W, CR, DIM, GOLD, OR, GREEN, RED, rect, text, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, big, wash, touch, uses, keyed, g, sprite, palOf, short } from './draw.js';
+import { W, CR, DIM, GOLD, OR, GREEN, RED, rect, text, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, big, wash, touch, uses, keyed, digit, g, sprite, palOf, short } from './draw.js';
 import { SFX } from './sound.js';
 
 const by = (key, s) => touch ? s : `${key}   ${s}`;
@@ -123,12 +123,12 @@ export function drawLock(G) {
 const TURN = { ArrowUp: 1, w: 1, W: 1, ArrowDown: -1, s: -1, S: -1 }, STEP = { ArrowRight: 1, d: 1, D: 1, ArrowLeft: -1, a: -1, A: -1 };
 /** Keys on both screens. A key that is still held down from walking does nothing here. Returns true if the key was used. */
 export function foundKey(G, e) {
-  const S = G.S, lock = S.stage === 'lock', go = uses(e), esc = e.key === 'Escape', x = lock && /^x$/i.test(e.key), let_ = lock && canPick(S) && /^l$/i.test(e.key), dial = lock && canPick(S) && (TURN[e.key] || STEP[e.key] || (+e.key >= 1 && +e.key <= TOP));
-  if (isRolling(G)) { if (!go && !(+e.key > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
+  const S = G.S, lock = S.stage === 'lock', go = uses(e), esc = e.key === 'Escape', x = lock && /^x$/i.test(e.key), let_ = lock && canPick(S) && /^l$/i.test(e.key), dial = lock && canPick(S) && (TURN[e.key] || STEP[e.key] || (digit(e) >= 1 && digit(e) <= TOP));
+  if (isRolling(G)) { if (!go && !(digit(e) > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
   if (!go && !esc && !x && !let_ && !dial) return false; if (e.repeat) return true;
   if (S.stage === 'found' && goingOff(S.talk)) { skip(S.talk); return true; }
   if (esc) close(G); else if (S.talk.said) { if (go) close(G); } else if (x) forceIt(G); else if (let_) letTry(G);
   else if (go) { const t = Thief.subject(S); if (lock) tryIt(G); else if (t.k === 'trap') disarm(G); else if (t.lock) toLock(G); else close(G); }
-  else { const D = dialsOf(G), n = D.set.length; if (TURN[e.key]) turn(G, D.at, TURN[e.key]); else { if (!STEP[e.key]) D.set[D.at] = +e.key; D.at = (D.at + (STEP[e.key] || 1) + n) % n; D.sure = D.again = false; SFX.tick(); } }
+  else { const D = dialsOf(G), n = D.set.length; if (TURN[e.key]) turn(G, D.at, TURN[e.key]); else { if (!STEP[e.key]) D.set[D.at] = digit(e); D.at = (D.at + (STEP[e.key] || 1) + n) % n; D.sure = D.again = false; SFX.tick(); } }
   return true;
 }

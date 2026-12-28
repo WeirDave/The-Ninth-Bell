@@ -132,6 +132,10 @@ export function headFrom(S, x, y, rows) { const [a, b] = S.face, n = Math.min(ro
 export const headOf = (k, x, y, pal, rows = 14) => headFrom(sprite(k, pal), x, y, rows);
 /** F uses things everywhere outside a fight, and Enter does the same. A key that is only being held must not go on by itself, so callers look at `e.repeat`. */
 export const uses = e => e.key === 'Enter' || e.key === 'f' || e.key === 'F';
+/** The number that a key stands for, or NaN. The row above the letters counts by its place, because on some keyboards it writes other signs without Shift. */
+export const digit = e => { const m = /^Digit(\d)$/.exec(e.code || ''); return m ? +m[1] : /^\d$/.test(e.key) ? +e.key : NaN; };
+/** The same for the keys of a fight, which go on with - and = after the 0. Everything else is what the key writes. */
+export const written = e => { const n = digit(e); return n >= 0 ? String(n) : { Minus: '-', Equal: '=' }[e.code] || e.key.toLowerCase(); };
 /** The words on a button that F presses. */
 export const keyed = s => touch ? s : 'F   ' + s;
 export function wideButton(x, y, w, s, fn, live = true, h = 23) { const on = live && inBox({ x, y, w, h }); panel(x, y, w, h, on ? GOLD : '#a88654', live ? on ? '#7a3040' : '#5a2430' : '#2a2030'); mid(x + w / 2, y + (h >> 1) - 3, s, live ? CR : DIM); if (live) button(x, y, w, h, fn); }

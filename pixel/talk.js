@@ -2,7 +2,7 @@
 import { PAL, PAL_FOES } from './art.js';
 import { RACES, CLASSES, ABILITY_NAME } from './party.js';
 import { optionsOf, textOf } from './story.js';
-import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, tray, wash, touch, dress, dressed, headFrom, palOf, sprite, short, uses, keyed } from './draw.js';
+import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, tray, wash, touch, dress, dressed, headFrom, palOf, sprite, short, uses, keyed, digit } from './draw.js';
 import { SFX } from './sound.js';
 import { opt } from './screens.js';
 import { blend } from './shade.js';
@@ -227,11 +227,11 @@ function leave(G, fn) {
 export function talkKey(G, talk, e) {
   const S = G.S, T = S.talk; if (!T) return false;
   const go = uses(e); if (go && e.repeat) return true;
-  if (isRolling(G)) { if (!go && !(+e.key > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
+  if (isRolling(G)) { if (!go && !(digit(e) > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
   if (go && ui.now - since < full) { since = -1e9; return true; }
   const out = e.key === 'Escape'; if (T.said !== null) { if (go || out) leave(G, goOn); return go || out; }
   // Esc says goodbye where there is a way to do so, and otherwise leads to the menu as it does everywhere.
-  const O = optionsOf(talk.nodes[T.node], S), o = out ? O.find(q => q.live && q.o.to === null && q.o.later) : O[+e.key - 1] || (go && O.length === 1 ? O[0] : null);
+  const O = optionsOf(talk.nodes[T.node], S), o = out ? O.find(q => q.live && q.o.to === null && q.o.later) : O[digit(e) - 1] || (go && O.length === 1 ? O[0] : null);
   if (!o) return false;
   if (!o.live) SFX.no(); else pickAnswer(G, o);
   return true;

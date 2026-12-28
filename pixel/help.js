@@ -27,15 +27,23 @@ const GOALS = {
 };
 const OTHER = () => 'What has to be done in this room stands at the upper right.';
 
+/** What an action that has been chosen is meant for, by the kind of target it has. */
+const MEANT = { enemy: 'an enemy', burn: 'an enemy', ally: 'an ally', friend: 'an ally', other: 'an ally', kick: 'a barrel beside you', seal: 'the bell', wick: 'a candle' };
+/** The line while an action is chosen. No square to walk to is marked then. */
+function chosen(ab, keys) {
+  const { n, t } = ABIL[ab]; if (t === 'self') return `${touch ? 'Tap it again' : 'Press its key again'} to use ${n}.${touch ? '' : ' Esc puts it away.'}`;
+  const at = MEANT[t] || 'a square in the room'; return keys ? `${n}: choose ${at} with the arrows, and press Enter. Esc puts it away.` : `${n}: ${tap().toLowerCase()} ${at}. Choose it again to put it away.`;
+}
 /**
  * The line for this moment, as { k, t, at }, or null. `done` holds what has been done, `near` the enemy that `u` could attack now or null, and
  * `task` the square of a bell or a candle that `u` could see to now, or null. `keys` is true while somebody plays with the keyboard, and `key` is
- * the one for the attack. `at` is what an arrow points to: an enemy, the square of a bell or a candle, or 'end'.
+ * the one for the attack. `ab` is the action that is chosen, and `room` says whether there is a square to walk to. `at` is what an arrow points to: an enemy, the square of a bell or a candle, or 'end'.
  */
-export function lineFor(F, u, { done = {}, near = null, task = null, keys = false, key = '1' } = {}) {
+export function lineFor(F, u, { done = {}, near = null, task = null, keys = false, key = '1', ab = null, room = true } = {}) {
   // Its place is taken while the floor is marked to burst, and that is more urgent.
-  if (!u || F.over || F.side !== 'hero' || F.doom) return null; const walks = !u.down && u.left >= 1 && !u.stuck && !u.held;
+  if (!u || F.over || F.side !== 'hero' || F.doom) return null; const walks = room && !u.down && u.left >= 1 && !u.stuck && !u.held;
   if (!F.waiting.length) return done.round ? null : { k: 'round', t: 'Everybody has had a turn. "End round" lets the enemies move.', at: 'end' };
+  if (ab) return done.walk && done.hit ? null : { k: 'chosen', t: chosen(ab, keys) };
   if (!done.walk && walks) {
     return { k: 'walk', t: keys ? 'Choose a blue square with the arrow keys. Enter walks there.' : touch ? 'Tap a blue square, and tap it again to walk there.' : 'Click a blue square to walk there.' };
   }

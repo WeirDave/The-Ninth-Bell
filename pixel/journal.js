@@ -2,7 +2,7 @@
 // Nothing of it is saved. All of it follows from what the saved game holds anyway, so a game from any version has one.
 import { AREAS, EVENTS, GOALS, LEVELS, NOTES, check, talkOf } from './story.js';
 import { talesOf } from './tales.js';
-import { g, W, H, CR, DIM, GOLD, big, button, dot, fine, glyph, inBox, panel, rect, right, text, touch, tw, ui, wrap, wideButton } from './draw.js';
+import { g, W, H, CR, DIM, GOLD, big, button, digit, dot, fine, glyph, inBox, panel, rect, right, text, touch, tw, ui, wrap, wideButton } from './draw.js';
 import { finer } from './shade.js';
 import { SFX } from './sound.js';
 
@@ -261,7 +261,7 @@ export function journalKey(e) {
   const k = e.key.toLowerCase(), d = { arrowleft: -1, arrowup: -1, pageup: -1, arrowright: 1, arrowdown: 1, pagedown: 1, ' ': 1 }[k];
   if (['j', 'f', 'enter', 'escape'].includes(k)) { if (!e.repeat) closeJournal(); return true; }
   if (d) { turn(d); return true; } if (k === 'tab') { if (!e.repeat) goTo(book.first[(chapter() + 1) % 3]); return true; }
-  if (CHAPTERS[+k - 1]) { goTo(book.first[+k - 1]); return true; } return false;
+  if (CHAPTERS[digit(e) - 1]) { goTo(book.first[digit(e) - 1]); return true; } return false;
 }
 /** The way into the journal from the street and from the halls: at the upper right, and there below the small map. A finger may miss it by a little. */
 export function journalButton(G) {

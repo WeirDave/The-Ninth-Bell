@@ -1,6 +1,6 @@
 // Rules that somebody can add to a new game once they have seen the end of one. There are few, each is a sentence long, and each asks for another way of
 // playing. A game keeps the names of its own in `S.extra`, and the book of earlier games remembers them.
-import { W, CR, DIM, GOLD, GREEN, OR, big, button, icon, inBox, mid, panel, rect, right, text, wash, wideButton, wrap } from './draw.js';
+import { W, CR, DIM, GOLD, GREEN, OR, big, button, digit, icon, inBox, mid, panel, rect, right, text, wash, wideButton, wrap } from './draw.js';
 import { SFX } from './sound.js';
 import { FELL } from './past.js';
 import { RULES, rulesIn } from './extra-rules.js';
@@ -29,6 +29,6 @@ export function drawExtras() {
 }
 /** Escape and Enter close the page, and 1 to 3 turn a rule on or off. True if the key was used. */
 export function extrasKey(e) {
-  if (e.repeat) return true; const k = Object.keys(RULES)[+e.key - 1];
+  if (e.repeat) return true; const k = Object.keys(RULES)[digit(e) - 1];
   if (k) flip(k); else if (['Escape', 'Enter'].includes(e.key)) show(false); return true;
 }

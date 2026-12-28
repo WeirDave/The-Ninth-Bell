@@ -22,7 +22,7 @@ import { drawFound, drawLock, foundKey } from './found.js';
 import { drawTalk, talkKey, drawParty as people, bust, isRolling, beforeRoll, showRoll, endRoll, drawRolling } from './talk.js';
 import { drawCreate, createKey } from './create.js';
 import { drawOpening, openingKey, telling, drawArrival, arrivalKey } from './opening.js';
-import { g, W, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, panel, sprite, icon, enlarged, headOf, palOf, lookWith, ui, inBox, button, wideButton, big, wash, touch, short, uses, keyed } from './draw.js';
+import { g, W, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, panel, sprite, icon, enlarged, headOf, palOf, lookWith, ui, inBox, button, wideButton, big, wash, touch, short, uses, keyed, digit } from './draw.js';
 import { SFX } from './sound.js';
 import { PAGES } from './magic.js';
 import { tree, cards, forWhom, spellCards, spellHint, opt, keepOpt, toughOf } from './screens.js';
@@ -225,9 +225,9 @@ function drawSkills(G) {
 }
 /** The number keys choose, Escape steps back, and F opens the door, or goes on after a result. */
 function skillKey(G, e) {
-  const go = uses(e); if (isRolling(G)) { if (!go && !(+e.key > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
+  const go = uses(e); if (isRolling(G)) { if (!go && !(digit(e) > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
   if (go || e.key === 'Escape') { if (!e.repeat) { if (G.S.talk.said) leaveResult(G); else leaveDoor(G, go); } return true; }
-  const o = !G.S.talk.said && Skills.optionsAt(G.S)[+e.key - 1]; if (!o) return false; if (!e.repeat) trySkill(G, o); return true;
+  const o = !G.S.talk.said && Skills.optionsAt(G.S)[digit(e) - 1]; if (!o) return false; if (!e.repeat) trySkill(G, o); return true;
 }
 
 // ---------- after a fight
@@ -327,7 +327,7 @@ export function sagaKey(G, e, down) {
   if (S.stage === 'spells' && down && uses(e)) { if (!e.repeat) rise(G); return true; }
   if (S.stage === 'skills') return !!down && skillKey(G, e);
   if (S.stage === 'prep' && down) { if (uses(e)) { if (!e.repeat) engage(G); return true; } if (e.key === 'Escape') { retreat(G); return true; } }
-  if (S.stage === 'reward' && down) { const i = uses(e) && (S.haul?.all || S.offers.length === 1) ? 0 : +e.key - 1; if (S.offers[i]) { if (!e.repeat) collect(G, i); return true; } }
+  if (S.stage === 'reward' && down) { const i = uses(e) && (S.haul?.all || S.offers.length === 1) ? 0 : digit(e) - 1; if (S.offers[i]) { if (!e.repeat) collect(G, i); return true; } }
   if (S.stage === 'found' || S.stage === 'lock') return !!down && foundKey(G, e);
   // The last page is left out, because its button ends the game.
   if (S.stage === 'done' && down && uses(e) && page < lastOf(S)) { if (!e.repeat) { SFX.tick(); page++; } return true; }
