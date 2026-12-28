@@ -54,7 +54,7 @@ test('hiring, healing and a better weapon', async () => {
   Town.openPlace('inn');
   await frame(2);
   const n = B.S.party.length;
-  for (let i = 0; i < 20 && !button('Hire') && !button('F   Hire'); i++) await key('ArrowRight');
+  for (let i = 0; i < 20 && !button('Hire') && !button('(F) Hire'); i++) await key('ArrowRight');
   await press(/Hire|Join/);
   assert.equal(B.S.party.length, n + 1);
   B.S.party[0].hp = 1;

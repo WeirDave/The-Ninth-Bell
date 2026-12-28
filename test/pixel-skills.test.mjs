@@ -524,7 +524,7 @@ test('the party stops at a closed door, and sees the room only after opening it'
   for (const w of ['Step back', 'Simply open it', 'closed']) assert.ok(s.includes(w), w);
   apart();
   assert.ok(!s.includes('Waiting inside'));
-  assert.ok(tw('Esc   Step back') <= 100, 'it fits its button');
+  assert.ok(tw('(Esc) Step back') <= 100, 'it fits its button');
   // Stepping back leaves the door closed, and the party is stopped again when it returns.
   const faces = () => {
     const p = Walk.walkPos(),

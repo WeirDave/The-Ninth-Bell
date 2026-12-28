@@ -145,6 +145,7 @@ export function turnEnds(S, F, shown) {
 /** Room for the words of the line, and for the button beside them. */
 const WIDE = 254,
   HIDE = 50,
+  LEFT = 87,
   TOP = 26;
 /** Where the line stands: right below the enemies at the top, between "Log" and the goal, so that little of the room is behind it. It is in the way of nobody: only "Hide help" takes a click, and everything else goes through to the room. */
 export function lineBox(t, down = 0) {
@@ -156,7 +157,8 @@ export function lineBox(t, down = 0) {
   }
   const L = wrap(t, WIDE),
     w = Math.max(...L.map(tw)) + HIDE + 22,
-    x = Math.round((W - w) / 2);
+    // The widest ones stand a little to the right of the middle, clear of "Log".
+    x = Math.max(LEFT, Math.round((W - w) / 2));
   return { L, x, y: TOP + down, w, h: L.length * 10 + 9 };
 }
 export function drawLine(line, hide, down) {

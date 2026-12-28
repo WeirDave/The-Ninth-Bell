@@ -31,6 +31,7 @@ import {
   inBox,
   button,
   wideButton,
+  withKey,
   big,
   card,
   tray,
@@ -142,7 +143,7 @@ function party(R) {
   tray();
   const can = !growing && Run.canLearn(R);
   if (can && blink(ui.now, 350)) rect(261, 231, 72, 25, GOLD);
-  wideButton(262, 232, 70, growing ? 'Done' : 'Talents', () => tree());
+  wideButton(262, 232, 70, growing ? 'Done' : withKey('T', 'Talents'), () => tree());
   mid(297, 258, R.points ? `${R.points} point${R.points > 1 ? 's' : ''}` : 'No points', R.points ? GOLD : DIM);
   Run.WHO.forEach((k, i) => {
     const x = card(i, k, Run.NAME[k], R.hp[k], Run.maxOf(R, k), { on: ui.tip?.who === k });
@@ -595,7 +596,7 @@ export function drawSettings(G, during = false) {
   if (VERSION_NOW) right(W - 8, 260, 'Version ' + VERSION_NOW, DIM);
   wideButton(167, 236, 110, 'Done', () => settings(false));
 }
-/** Everything silent, or as loud again as it was: the key M and the speaker. */
+/** Everything silent, or as loud again as it was: the key Del and the speaker. */
 export function silence() {
   sound.mute = opt.mute = !opt.mute;
   keepOpt();

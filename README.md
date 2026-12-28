@@ -105,7 +105,7 @@ New to games like this? The **[Getting Started guide](docs/getting-started.md)**
 | `W` `A` `S` `D`, arrows, or click | Walk and turn | Click | Move, or attack |
 | `F` | Use what is in front | `1` to `9` | Choose an action |
 | `Space` | Jump | `G` | Defend |
-| `Tab` | Map | `Space` | End the turn |
+| `M` | Map | `Space` | End the turn |
 | `J` | Journal | `Esc` | Go back |
 | `F1` | Menu | `F1` | Menu |
 

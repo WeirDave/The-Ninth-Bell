@@ -403,7 +403,7 @@ test('the key of the large map names every mark on it', () => {
   assert.ok(at.k >= 2 && at.ox >= x + ASIDE && at.ox + 72 * at.k <= x + w && at.oy >= y && at.oy + 72 * at.k <= y + h);
 });
 
-test('the large map closes with a click anywhere, also on the cross, and with Escape or Tab, and nobody moves', () => {
+test('the large map closes with a click anywhere, also on the cross, and with Escape, M or Tab, and nobody moves', () => {
   K.enterWalk(small());
   K.drawWalk();
   const was = K.walkPos(),
@@ -431,7 +431,7 @@ test('the large map closes with a click anywhere, also on the cross, and with Es
     assert.ok(!K.mapShown(), c.join());
     assert.deepEqual(K.walkPos(), was);
   }
-  for (const code of ['Escape', 'Tab']) {
+  for (const code of ['Escape', 'KeyM', 'Tab']) {
     open();
     assert.ok(K.walkKey({ code }));
     assert.ok(!K.mapShown(), code);
@@ -764,7 +764,7 @@ test('what can be read is in the picture from where it is offered, and the butto
   for (const [id, N] of Object.entries(NOTES)) {
     const s = K.promptOf(at(id, 12));
     assert.ok(s.includes(N.n));
-    assert.ok(tw('F   ' + s) + 20 < 300, s);
+    assert.ok(tw('(F) ' + s) + 20 < 300, s);
   }
   const X = small({ things: [at('roll', 12)] });
   for (const y of [13, 15]) X.cells[y] = X.cells[y].slice(0, 12) + '.' + X.cells[y].slice(13);

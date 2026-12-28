@@ -12,7 +12,8 @@ export const USES = [
   ['KeyE', 'Step to the right'],
   ['ShiftLeft', 'Run'],
   ['Space', 'Jump. Fight: end the turn'],
-  ['Tab', 'Map, next one'],
+  ['KeyM', 'Map'],
+  ['Tab', 'Next one'],
   ['KeyP', 'Drink a potion'],
   ['KeyH', 'Heal with a spell'],
   ['KeyR', 'Set up camp'],
@@ -22,7 +23,7 @@ export const USES = [
   ['KeyG', 'Fight: defend'],
   ['KeyZ', 'Fight: take back a step'],
   ['KeyL', 'Fight: what has happened'],
-  ['KeyM', 'Sound on or off'],
+  ['Delete', 'Sound on or off'],
 ];
 const STORE = 'ninthbell.pixel.keys',
   SIGNS = {
@@ -37,7 +38,7 @@ const STORE = 'ninthbell.pixel.keys',
     BracketRight: ']',
     Backquote: '`',
   },
-  NAMES = { Space: 'Space', Tab: 'Tab', ShiftLeft: 'Shift' };
+  NAMES = { Space: 'Space', Tab: 'Tab', ShiftLeft: 'Shift', Delete: 'Del' };
 /** The numbers, the arrows, Enter and Esc always stay what they are, so that there is a way back from any choice. */
 const free = c => /^Key[A-Z]$/.test(c) || c in SIGNS || c in NAMES,
   usual = c => NAMES[c] || SIGNS[c] || c.slice(3);
@@ -85,7 +86,7 @@ export function asUsual() {
 const at = c => moved[c] || { code: c, label: usual(c) };
 /** What is written on the key for something. */
 export const labelOf = c => at(c).label;
-/** The same for the letter that the game knows it by, or 'Space', 'Tab' and 'Shift'. Numbers and signs stay as they are. */
+/** The same for the letter that the game knows it by, or 'Space', 'Tab', 'Shift' and 'Delete'. Numbers and signs stay as they are. */
 export const cap = k => {
   const c = /^[a-z]$/i.test(k) ? 'Key' + k.toUpperCase() : k === 'Shift' ? 'ShiftLeft' : k;
   return free(c) ? labelOf(c) : k;
@@ -109,7 +110,7 @@ export function translate(e) {
   const c = back[e.code];
   if (!c) return e;
   return {
-    key: c === 'Space' ? ' ' : c === 'ShiftLeft' ? 'Shift' : c === 'Tab' ? 'Tab' : usual(c).toLowerCase(),
+    key: c === 'Space' ? ' ' : c === 'ShiftLeft' ? 'Shift' : c === 'Tab' || c === 'Delete' ? c : usual(c).toLowerCase(),
     code: c,
     repeat: e.repeat,
     shiftKey: e.shiftKey,

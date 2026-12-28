@@ -35,6 +35,7 @@ import {
   short,
   uses,
   keyed,
+  withKey,
   digit,
 } from './draw.js';
 import { SFX } from './sound.js';
@@ -49,7 +50,7 @@ import { glow } from './town.js';
 import { portrait, faceOf, hasFace } from './faces.js';
 import { scenery, hasScene } from './scenes.js';
 import { OMENS } from './omens.js';
-import { taleIn, ownerOf, named } from './tales.js';
+import { taleIn, ownerOf, named, wish } from './tales.js';
 import { drawRoll, drawResult, resultOf, haveSeen, TUMBLE, KNOCKS } from './die.js';
 import { openTalk, answer, goOn, untold, maxOf, isDead } from './market.js';
 import { magesOf, wearyOf, shortOf, stockOf, pointsOf } from './saga.js';
@@ -192,7 +193,8 @@ export function drawParty(G, o = {}) {
   const p = S.party.reduce((n, m) => n + pointsOf(m), 0);
   if (p && !o.button && !o.plain && blink(ui.now, 350)) rect(315, 231, 72, 25, GOLD);
   const B = o.button || {
-    n: 'Talents',
+    // While a companion waits to talk, T leads there instead.
+    n: wish(S) ? 'Talents' : withKey('T', 'Talents'),
     f: () => {
       SFX.tick();
       G.party(true);

@@ -149,9 +149,10 @@ test('lines below each other are one sentence, and others are not', () => {
     sentences([
       { x: 5, y: 10, s: 'It is a long' },
       { x: 5, y: 20, s: 'way down.' },
-      { x: 90, y: 20, s: 'F   Go on' },
+      { x: 90, y: 20, s: '(F) Go on' },
       { x: 5, y: 60, s: 'Done' },
+      { x: 90, y: 60, s: '(J)ournal' },
     ]),
-    'It is a long way down. F, Go on. Done',
+    'It is a long way down. F, Go on. Done. J, Journal',
   );
 });

@@ -74,7 +74,7 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 
 The speaker in the upper right corner of every screen turns the sound off and on.
 
-"Menu" at the upper left, or `F1`, stops the game and opens the menu. `F1` does so everywhere in a game, also in a conversation, in the journal and on the page about a person, and closes the menu again. `Esc` opens it where there is nothing to close or to go back from.
+"(F1) Menu" at the upper left, or `F1`, stops the game and opens the menu. `F1` does so everywhere in a game, also in a conversation, in the journal and on the page about a person, and closes the menu again. `Esc` opens it where there is nothing to close or to go back from.
 
 | Button | What it does |
 |---|---|
@@ -117,7 +117,7 @@ Everything can be done with the mouse alone, and everything can be done with the
 | `Shift` | Run |
 | `Space` | Jump, also over the wire of a trap |
 | `F` or `Enter` | Use what is in front, put a note away, open a door, look at a lock or a trap |
-| `Tab` | Open or close the map |
+| `M` or `Tab` | Open or close the map |
 | `P` | Drink a healing potion, when somebody is hurt |
 | `H` | Cast Cure Wounds, when somebody is hurt. After the last one, Mend Deep Wounds, and then a paladin's Lay on Hands |
 | `R` | Set up camp, with camping gear |
@@ -149,7 +149,7 @@ Everything can be done with the mouse alone, and everything can be done with the
 | `J` | Journal, in Vessen and in the halls |
 | `C` | The page about a person |
 | `T` | Talents. While a companion is waiting to talk, it opens that conversation instead. |
-| `M` | Sound on or off, like the speaker at the upper right |
+| `Del` | Sound on or off, like the speaker at the upper right |
 | `F1` | Open or close the menu |
 | `Esc` | Close, go back, or open the menu |
 
@@ -167,9 +167,9 @@ What the ring is on is described as if the mouse pointed at it. Moving the mouse
 
 ### Changing the keys
 
-"Keys", at the bottom of the [settings](#settings), lists what the keys do. Click a row, and press the new key for it. If that key already had a use, the two change places, so nothing is ever without a key. Letters, signs, `Space`, `Tab` and `Shift` can be used. The numbers, the arrows, `Enter`, `Esc` and `F1` stay as they are.
+"Keys", at the bottom of the [settings](#settings), lists what the keys do. Click a row, and press the new key for it. If that key already had a use, the two change places, so nothing is ever without a key. Letters, signs, `Space`, `Tab`, `Shift` and `Del` can be used. The numbers, the arrows, `Enter`, `Esc` and `F1` stay as they are.
 
-The game then names the new keys on its buttons and in its help. They are kept in this browser. "The usual keys" on the same page brings back the ones in the tables above. Screens that are touched do not have this page.
+A button with a key shows it in brackets, such as "(J)ournal" or "(F) Go on". The game names the new keys there and in its help. They are kept in this browser. "The usual keys" on the same page brings back the ones in the tables above. Screens that are touched do not have this page.
 
 ### Large text
 
@@ -318,7 +318,7 @@ Levels that were made by a version before these rooms stay as they are.
 
 <p align="center"><img src="images/map.png" width="720" alt="The map of a level, with its signs explained at the left"></p>
 
-`Tab`, or a click on the small map, opens the large one. It keeps everything found so far and explains its own signs. The line above it says what to do next.
+`M`, or a click on the small map or on "(M)ap" below it, opens the large one. It keeps everything found so far and explains its own signs. The line above it says what to do next.
 
 ### Things to find
 
@@ -475,7 +475,7 @@ Holding `Space`, a finger or the mouse button makes the enemies move three times
 
 ### The record of the fight
 
-"Log" beside "Menu", or `L`, shows who hit whom in the last six rounds, one round to a page. It begins anew when a saved fight is opened again.
+"(L)og" beside "(F1) Menu", or `L`, shows who hit whom in the last six rounds, one round to a page. It begins anew when a saved fight is opened again.
 
 ### Actions that everybody has
 
@@ -592,7 +592,7 @@ Somebody of two classes needs half as much again for each level. Nobody in a gam
 
 <p align="center"><img src="images/talents.png" width="720" alt="The talents of a fighter"></p>
 
-"Talents" at the bottom of the screen, or `T`, opens a tree of seven talents for each person.
+"(T)alents" at the bottom of the screen, or `T`, opens a tree of seven talents for each person.
 
 - A talent that improves spells or prayers works with whichever of them are chosen. It names those that it improves, and "Chosen now" says which of them this person has ready.
 - A talent needs one of those above it that lead to it.
@@ -625,7 +625,7 @@ Everybody who is hired has a story, and there are two for each class.
 
 <p align="center"><img src="images/journal.png" width="720" alt="The journal, open at Quests"></p>
 
-"Journal" at the bottom, beside "Talents", or `J`, opens it in Vessen and in the halls.
+"(J)ournal" at the bottom, beside "(T)alents", or `J`, opens it in Vessen and in the halls.
 
 | Tab | What is in it |
 |---|---|
@@ -1043,7 +1043,7 @@ Open the game the same way as before. The web page, the start file and the HTML 
 The window of the updater says why, and the game stays as it was. If Windows asks whether to run the file, choose "More info" and "Run anyway", or "Run". The new version can always be [put in by hand](#updating).
 
 **There is no sound.**
-Click the speaker at the upper right if it is crossed out, or press `M`. Look at "Sound" and "Music" under "Settings". Browsers allow sound only after the first click or key.
+Click the speaker at the upper right if it is crossed out, or press `Del`. Look at "Sound" and "Music" under "Settings". Browsers allow sound only after the first click or key.
 
 **The halls are slow.**
 Set "Mist in the halls" to "Off". A computer that is too slow for the mist also leaves it out by itself.

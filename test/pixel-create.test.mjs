@@ -100,7 +100,7 @@ test('after a second lost fight "Enemies" can be changed on the spot', async () 
   Saga.lose(S);
   await playOn(S);
   assert.ok(see('Everybody is down'));
-  assert.ok(!see('Enemies'));
+  assert.ok(!see('nemies:'));
   await key('e');
   assert.equal(B.S.tough, ORDINARY, 'not after the first');
   await frame(20);
@@ -108,18 +108,18 @@ test('after a second lost fight "Enemies" can be changed on the spot', async () 
   assert.equal(B.S.stage, 'prep');
   B.game.act(Saga.lose);
   await frame(2);
-  assert.ok(see('Enemies: Ordinary'));
-  await push('Enemies:');
+  assert.ok(see('(E)nemies: Ordinary'));
+  await push('(E)nemies:');
   assert.deepEqual([B.S.tough, opt.tough], [STRONGER, STRONGER]);
   await frame(20);
   await key('e');
   assert.deepEqual([B.S.tough, opt.tough], [GENTLE, GENTLE]);
-  assert.ok(see('Enemies: Gentle'));
+  assert.ok(see('(E)nemies: Gentle'));
   B.game.act(q => {
     q.grim = true;
   });
   await frame();
-  assert.ok(!see('Enemies'));
+  assert.ok(!see('nemies:'));
   assert.ok(Saga.load(JSON.stringify(B.S)).losses === 2);
   opt.tough = ORDINARY;
 });

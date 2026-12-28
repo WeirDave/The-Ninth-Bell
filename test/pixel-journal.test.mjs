@@ -509,7 +509,7 @@ test('the button stands clear of the words in the street, in every house and on 
     frame();
     const L = new Set(words.filter(([x, y, w]) => y > 224 && y < 253 && x < 475 && x + w > 392).map(q => q[0] + '/' + q[2]));
     // The list for comparing everybody at the inn covers the bottom, and the key still works there.
-    assert.equal(L.size, ui.hot.some(b => b.s?.endsWith('Journal')) ? 1 : 0, `${where}: ${[...L]}`);
+    assert.equal(L.size, ui.hot.some(b => b.s === '(J)ournal') ? 1 : 0, `${where}: ${[...L]}`);
     if (!where.includes('list')) assert.equal(L.size, 1, where);
   };
   toTown(S);

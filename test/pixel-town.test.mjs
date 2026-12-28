@@ -1835,7 +1835,7 @@ test('F reads on and puts a note away, and neither Space nor a held key does', a
     };
   open();
   assert.ok(
-    ui.hot.some(b => b.w > tw('F   Put it away') + 6 && b.y === 203),
+    ui.hot.some(b => b.w > tw('(F) Put it away') + 6 && b.y === 203),
     'the words fit the button',
   );
   assertApart();

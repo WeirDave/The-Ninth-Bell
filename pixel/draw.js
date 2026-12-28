@@ -338,21 +338,27 @@ export const written = e => {
   const n = digit(e);
   return n >= 0 ? String(n) : { Minus: '-', Equal: '=' }[e.code] || e.key.toLowerCase();
 };
-/** The words on a button with the key for it in front, given as the letter that the game knows it by. */
-export const withKey = (k, s) => (touch ? s : `${cap(k)}   ${s}`);
+/** The words on a button with the key for it, given as the letter that the game knows it by: "(J)ournal" where they begin with it, and "(F) Go on" elsewhere. */
+export const withKey = (k, s) => {
+  if (touch) return s;
+  const c = cap(k);
+  return s[0].toUpperCase() === c ? `(${c})${s.slice(1)}` : `(${c}) ${s}`;
+};
+/** The same words without the key. */
+const keyless = s => s.replace(/^\((\S+)\)( ?)/, (_, c, gap) => (gap ? '' : c));
 /** The way to the menu, at the upper left of every page of a game. It names its key, because Esc often only goes one step back. */
 export function menuButton(fn, y = 3, x = 2) {
-  const b = { x, y, w: 44, h: 14 },
+  const b = { x, y, w: 54, h: 14 },
     on = inBox(b);
   panel(b.x, b.y, b.w, b.h, on ? GOLD : '#a88654', on ? '#7a3040' : '#2a1e30');
-  mid(b.x + b.w / 2, b.y + 4, touch ? 'Menu' : 'F1 Menu', on ? GOLD : CR);
+  mid(b.x + b.w / 2, b.y + 4, withKey('F1', 'Menu'), on ? GOLD : CR);
   button(b.x, b.y, b.w, b.h, fn);
 }
 /** The words on a button that F presses. */
 export const keyed = s => withKey('F', s);
 /** A key with a long name is left out where it has no room. */
 export function wideButton(x, y, w, s, fn, live = true, h = 23) {
-  if (tw(s) > w - 4 && s.includes('   ')) s = s.slice(s.indexOf('   ') + 3);
+  if (tw(s) > w - 4) s = keyless(s);
   const on = live && inBox({ x, y, w, h });
   panel(x, y, w, h, on ? GOLD : '#a88654', live ? (on ? '#7a3040' : '#5a2430') : '#2a2030');
   mid(x + w / 2, y + (h >> 1) - 3, s, live ? CR : DIM);

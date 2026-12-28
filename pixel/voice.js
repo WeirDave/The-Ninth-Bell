@@ -23,7 +23,11 @@ export function sentences(L) {
     return d > 7 && d < 13 * k && Math.abs(q.x - last.x) < 2 && q.c === last.c && q.bold === last.bold;
   };
   for (const q of L) {
-    const s = q.s.replace(/ {2,}/g, ', ').trim();
+    // The key on a button is said first, and its word whole: "(J)ournal" is "J, Journal".
+    const s = q.s
+      .replace(/^\((\S{1,5})\)( ?)/, (_, c, gap) => (gap ? `${c}, ` : `${c}, ${c}`))
+      .replace(/ {2,}/g, ', ')
+      .trim();
     if (!s || (last && s === last.t)) continue;
     out += !out ? s : goesOn(q) ? ' ' + s : (/[.?!:,]$/.test(out) ? ' ' : '. ') + s;
     last = { ...q, t: s };

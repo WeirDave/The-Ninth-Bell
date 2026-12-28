@@ -2229,11 +2229,11 @@ function drawHud(ready, P) {
   const place = old ? Run.STOPS[Run.here(R).k].n : Saga.roomOf(S).name;
   text(8, 6, `Round ${s.round}`);
   text(8, 17, place, DIM);
-  if (near.k > 1) rect(46, 26, 32, 14, '#0d0a14', 0.8);
+  if (near.k > 1) rect(57, 26, 29, 14, '#0d0a14', 0.8);
   menuButton(game.menu, 26);
   if (!opened) {
-    const b = { x: 47, y: 26, w: 30, h: 14 };
-    text(51, 29, 'Log', inBox(b) ? GOLD : '#b4a6ba');
+    const b = { x: 57, y: 26, w: 29, h: 14 };
+    text(59, 30, withKey('L', 'Log'), inBox(b) ? GOLD : '#b4a6ba');
     button(b.x, b.y, b.w, b.h, () => pause('log'));
   }
   if (touch && !opened) {
@@ -3039,7 +3039,7 @@ addEventListener('keydown', raw => {
     else game.menu();
     return;
   }
-  if (paused() && k !== 'm') {
+  if (paused() && k !== 'delete') {
     if (['settings', 'how', 'yield'].includes(paused()) && ringArrow(k)) {
       e.preventDefault();
       return;
@@ -3048,11 +3048,11 @@ addEventListener('keydown', raw => {
     pauseKey(game, e);
     return;
   }
-  if (journal.open && k !== 'm') {
+  if (journal.open && k !== 'delete') {
     if (journalKey(e)) e.preventDefault();
     return;
   }
-  if (sheet.id && k !== 'm') {
+  if (sheet.id && k !== 'delete') {
     if (sheetKey(game, k)) {
       e.preventDefault();
       dropRing();
@@ -3069,7 +3069,7 @@ addEventListener('keydown', raw => {
     if (!e.repeat) goOn();
     return;
   }
-  if (k === 'm' && !e.repeat) quiet();
+  if (k === 'delete' && !e.repeat && !(making && naming())) quiet();
   if (k === 'j' && !e.repeat && !inFight()) {
     game.journal();
     return;

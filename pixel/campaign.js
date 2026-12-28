@@ -11,7 +11,21 @@ import { aboutOf, OTHER } from './foes.js';
 import { taskOf, LESSON } from './goals.js';
 import { harder, strength } from './danger.js';
 import { END_ROOMS } from './endrooms.js';
-import { drawWalk, roomNow, peering, lanternOn, mapShown, updateWalk, walkKey, walkPos, walkStop, outside, lidMoving } from './walk.js';
+import {
+  drawWalk,
+  roomNow,
+  peering,
+  lanternOn,
+  mapShown,
+  openMap,
+  MAPBUTTON,
+  updateWalk,
+  walkKey,
+  walkPos,
+  walkStop,
+  outside,
+  lidMoving,
+} from './walk.js';
 import { CROSS, SHEET } from './map.js';
 import { drawTown, townKey, drawBehind, glow } from './town.js';
 import { betterBy } from './market.js';
@@ -288,17 +302,18 @@ function drawHalls(G) {
   }
   if (!mapShown()) {
     // Whatever can be done for the party on the way, one below the other.
-    const cure = Saga.worst(S) && Saga.nextCure(S),
-      key = k => (touch ? '' : `${cap(k)}   `);
+    const cure = Saga.worst(S) && Saga.nextCure(S);
     let y = 19;
     const add = (s, f) => {
       wideButton(4, y, 100, s, f, true, 17);
       y += 19;
     };
-    if (ready) add(`${key('T')}Talk to ${short(ready.m.name, touch ? 62 : 46)}`, () => hear(G));
-    if (S.camps > 0) add(`${key('R')}Set up camp: ${S.camps}`, () => pitch(G));
-    if (Saga.worst(S) && S.potions > 0) add(`${key('P')}Potion: ${S.potions}`, () => soothe(G, Saga.drink));
-    if (cure) add(`${key('H')}${ABIL[cure.k].brief || ABIL[cure.k].n}: ${cure.left}`, () => soothe(G, Saga.tend));
+    const [mx, my, mw] = MAPBUTTON;
+    wideButton(mx, my, mw, withKey('M', 'Map'), openMap, true, 14);
+    if (ready) add(withKey('T', `Talk to ${short(ready.m.name, touch ? 62 : 54)}`), () => hear(G));
+    if (S.camps > 0) add(withKey('R', `Set up camp: ${S.camps}`), () => pitch(G));
+    if (Saga.worst(S) && S.potions > 0) add(withKey('P', `Potion: ${S.potions}`), () => soothe(G, Saga.drink));
+    if (cure) add(withKey('H', `${ABIL[cure.k].brief || ABIL[cure.k].n}: ${cure.left}`), () => soothe(G, Saga.tend));
     hints(S);
   }
   party(G);
@@ -329,7 +344,7 @@ function hints(S) {
       ? ['Tap where the party should go, or use the arrows. Drag to look round.', 'Tap the small map to see all of it.']
       : [
           `${['W', 'A', 'S', 'D'].map(cap).join(' ')} or the arrows: walk and turn. ${cap('Shift')}: run. ${cap('Space')}: jump.`,
-          `Or click where to go. Drag to look round. ${cap('Tab')}: map.`,
+          `Or click where to go. Drag to look round. ${cap('M')}: map.`,
         ],
     w = Math.max(...L.map(tw)) + 20;
   if (large.on) {
@@ -817,10 +832,9 @@ function drawSkills(G) {
         f: () => trySkill(G, o),
       })),
       {
-        n: 'Simply open it',
+        n: withKey('F', 'Simply open it'),
         sub: 'No check',
         d: 'The party goes in, and the dice say who moves first.',
-        key: cap('F'),
         skill: 'open',
         f: () => goIn(G),
       },
@@ -846,7 +860,7 @@ function drawSkills(G) {
     const x = 24 + i * (w + 6),
       on = inBox({ x, y: 178, w, h: 24 });
     panel(x, 178, w, 24, on ? GOLD : '#a88654', on ? '#7a3040' : '#5a2430');
-    mid(x + w / 2, 182, touch ? q.n : `${q.key}  ${q.n}`, CR);
+    mid(x + w / 2, 182, touch || !q.key ? q.n : `${q.key}  ${q.n}`, CR);
     mid(x + w / 2, 192, q.sub, OR);
     button(x, 178, w, 24, q.f, { skill: q.skill });
   });

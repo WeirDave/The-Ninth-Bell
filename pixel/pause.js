@@ -168,8 +168,8 @@ function drawLog(G) {
     );
   }
   const y = 238;
-  wideButton(8, y, 100, touch ? 'Earlier' : 'Left   Earlier', () => turnPage(count, -1), page > 0);
-  wideButton(112, y, 100, touch ? 'Later' : 'Right   Later', () => turnPage(count, 1), page < count - 1);
+  wideButton(8, y, 100, withKey('Left', 'Earlier'), () => turnPage(count, -1), page > 0);
+  wideButton(112, y, 100, withKey('Right', 'Later'), () => turnPage(count, 1), page < count - 1);
   wideButton(W - 118, y, 110, 'Done', goOn);
 }
 
@@ -186,7 +186,7 @@ export function drawPause(G) {
 export function pauseKey(G, e) {
   const k = e.key.toLowerCase(),
     d = { arrowup: -1, arrowleft: -1, arrowdown: 1, arrowright: 1 }[k] || (k === 'tab' ? (e.shiftKey ? -1 : 1) : 0);
-  if (k === 'm') return false;
+  if (k === 'delete') return false;
   if (k === 'escape') {
     if (!e.repeat) goOn();
     return true;

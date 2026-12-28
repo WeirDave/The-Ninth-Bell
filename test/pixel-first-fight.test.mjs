@@ -230,6 +230,7 @@ test('the help sends nobody past a bell that can be struck, or away from the hou
   });
   const said = s => {
     const w = Help.lineBox(s).L.map(l => tw(l) + 1);
+    assert.ok(Help.lineBox(s).x >= 86, `clear of "(L)og": ${s}`);
     return w.every(n => words.some(q => q[1] >= 26 && q[1] <= 50 && Math.abs(q[2] - n) < 1));
   };
   await tile(2, B.sel.y);
@@ -259,7 +260,7 @@ test('every line of the help has two lines at most, and stands between "Log" and
                   if (!l) continue;
                   const b = Help.lineBox(l.t);
                   assert.ok(b.L.length <= 2, l.t);
-                  assert.ok(b.x >= 76 && b.x + b.w <= 404 && b.y >= 24 && b.y + b.h <= 56, l.t);
+                  assert.ok(b.x >= 86 && b.x + b.w <= 414 && b.y >= 24 && b.y + b.h <= 56, l.t);
                 }
               }
 });

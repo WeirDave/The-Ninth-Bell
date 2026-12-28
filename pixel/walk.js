@@ -1100,6 +1100,7 @@ const KEYS = {
   KeyF: 'use',
   Enter: 'use',
   Space: 'jump',
+  KeyM: 'map',
   Tab: 'map',
 };
 const jump = () => {
@@ -3629,6 +3630,11 @@ function small(M) {
 /** The whole screen above the row of the party. */
 /** Whether the large map is open: nothing else should be written over it. */
 export const mapShown = () => showMap;
+export const openMap = () => {
+  showMap = true;
+};
+/** The button for it, right below the small map. */
+export const MAPBUTTON = [MINI[0], MINI[1] + MINI[3] + 1, MINI[2]];
 let screen = null,
   slow = 0,
   seenFrames = 0;

@@ -40,6 +40,32 @@ test('a key is changed on the page, and the two change places', async () => {
   await key('Escape');
   assert.ok(!settings.open());
 });
+test('M opens the map and does not touch the sound, and Del turns the sound off and on', async () => {
+  const { mapShown } = await import('../pixel/walk.js'),
+    { opt } = await import('../pixel/screens.js');
+  const S = game(1, ['fighter', 'thief', 'cleric', 'mage'], 100);
+  Saga.descend(S, 1);
+  S.talk = null;
+  S.stage = 'walk';
+  await playOn(S);
+  const was = opt.mute;
+  assert.ok(button('(J)ournal') && button('(T)alents'), words().join(' | '));
+  for (const shown of [true, false]) {
+    await key('m');
+    assert.equal(mapShown(), shown);
+    assert.equal(opt.mute, was);
+  }
+  await push('(M)ap');
+  assert.ok(mapShown(), 'the button below the small map opens it too');
+  await key('m');
+  assert.ok(!mapShown());
+  await key('Delete', { code: 'Delete' });
+  assert.equal(opt.mute, !was);
+  await key('Delete', { code: 'Delete' });
+  assert.equal(opt.mute, was);
+  B.game.toTitle();
+  await frame(2);
+});
 test('it survives a reload, and what is damaged is left out', async () => {
   const again = await fresh(1);
   assert.equal(again.cap('F'), 'V');
@@ -66,13 +92,15 @@ test('in the halls and in a fight the new key does it, and the buttons name it',
   S.talk = null;
   S.stage = 'prep';
   await playOn(S);
-  assert.ok(button('V   Begin the fight'), words().join(' | '));
+  assert.ok(button('(V) Begin the fight'), words().join(' | '));
   await key('f');
   assert.equal(B.S.stage, 'prep');
   await key('v');
   await rest();
   assert.equal(B.S.stage, 'fight');
   assert.ok(!see(/^Space$/));
+  const [menu, log] = ['(F1) Menu', '(L)og'].map(button);
+  assert.ok(menu && log && menu.x + menu.w <= log.x, 'neither covers the other');
   const u = B.sel;
   await key(' ');
   await rest();
@@ -83,6 +111,11 @@ test('in the halls and in a fight the new key does it, and the buttons name it',
   B.S.stage = 'walk';
   B.game.halls();
   await frame(2);
+  await key('c');
+  assert.ok(button('(T)alents') && see('Who they are'));
+  await key('t');
+  assert.ok(see('to spend') || see('experience to level'), words().join(' | '));
+  await key('Escape');
   Keys.assign('KeyD', { code: 'KeyK', key: 'k' });
   const a = walkPos().a;
   await key('d');
@@ -105,7 +138,7 @@ test('a name is typed with the letters as they are', async () => {
 test('every combination stays whole, and one button brings back the usual keys', async () => {
   let n = 7;
   const pick = L => L[(n = (n * 16807) % 2147483647) % L.length],
-    places = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => 'Key' + c).concat('Space', 'Tab', 'Comma', 'Semicolon');
+    places = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => 'Key' + c).concat('Space', 'Tab', 'Delete', 'Comma', 'Semicolon');
   for (let i = 0; i < 300; i++) {
     const c = pick(Keys.USES)[0],
       p = pick(places);

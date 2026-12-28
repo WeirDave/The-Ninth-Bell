@@ -183,11 +183,8 @@ export function drawCharacter(G) {
     button: fight
       ? { n: 'Back', f: close }
       : {
-          n: 'Talents',
-          f: () => {
-            sheet.id = null;
-            G.party(true, m.id);
-          },
+          n: withKey('T', 'Talents'),
+          f: () => toTalents(G),
         },
   });
 }
@@ -551,6 +548,11 @@ function about(S, m, tip, fight) {
   ];
 }
 /** Escape goes back from a list to the page. Escape and C close the page, and the arrows turn to the next person. True if the key was used. */
+const toTalents = G => {
+  const id = sheet.id;
+  sheet.id = null;
+  G.party(true, id);
+};
 export function sheetKey(G, key) {
   const L = G.S.party,
     i = L.findIndex(m => m.id === sheet.id),
@@ -562,6 +564,10 @@ export function sheetKey(G, key) {
   }
   if (key === 'escape' || key === 'c') {
     close();
+    return true;
+  }
+  if (key === 't' && G.S.stage !== 'fight') {
+    toTalents(G);
     return true;
   }
   if (!d) return false;

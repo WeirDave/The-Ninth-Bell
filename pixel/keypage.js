@@ -33,7 +33,7 @@ export function takeKey(e) {
     name = USES.find(q => q[0] === c)[1];
   if (!assign(c, e)) {
     SFX.no();
-    says = ['This key always keeps its use. Choose a letter, a sign, Space, Tab or Shift.', '#ff9a7a'];
+    says = ['This key always keeps its use. Choose a letter, a sign, Space, Tab, Shift or Del.', '#ff9a7a'];
     return true;
   }
   waits = null;
@@ -46,14 +46,14 @@ export function drawKeys() {
   big(W / 2, 8, 'Keys', '#ffd860', 2);
   mid(W / 2, 28, 'Click a row, and press the new key for it. A key that had another use changes places.', DIM);
   USES.forEach(([c, n], i) => {
-    const x = i < 10 ? 8 : 244,
-      y = 41 + (i % 10) * 17,
-      b = { x, y, w: 228, h: 17 },
+    const x = i < 11 ? 8 : 244,
+      y = 41 + (i % 11) * 15,
+      b = { x, y, w: 228, h: 15 },
       on = waits === c;
-    if (on || inBox(b)) rect(x, y, 228, 17, on ? '#4a281e' : '#2a1e30');
-    text(x + 6, y + 5, n, CR);
-    right(x + 222, y + 5, on ? 'Press a key' : labelOf(c), on ? GOLD : OR);
-    button(x, y, 228, 17, () => {
+    if (on || inBox(b)) rect(x, y, 228, 15, on ? '#4a281e' : '#2a1e30');
+    text(x + 6, y + 4, n, CR);
+    right(x + 222, y + 4, on ? 'Press a key' : labelOf(c), on ? GOLD : OR);
+    button(x, y, 228, 15, () => {
       SFX.tick();
       says = null;
       waits = on ? null : c;

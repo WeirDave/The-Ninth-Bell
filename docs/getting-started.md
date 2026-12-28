@@ -91,7 +91,7 @@ A party that works well has one of each:
 
 **Before you leave town:**
 
-- Everybody starts with one **talent point**. Click "Talents" at the bottom of the screen and spend it.
+- Everybody starts with one **talent point**. Click "(T)alents" at the bottom of the screen and spend it.
 - Before their first trip, everybody can exchange their weapon once at the **Forge**, for nothing. Look for "Another weapon".
 
 ## 5. Go down
@@ -107,7 +107,7 @@ Walk to the **Abbey Gate** at the right-hand end of the street and click the doo
 | Drag | Look round |
 | `F` | Use whatever is in front of you |
 | `Space` | Jump |
-| `Tab` | Open the map |
+| `M` | Open the map |
 
 Thin wires just above the floor are **traps**. Jump over them with `Space`, or let a thief take care of them.
 
