@@ -848,7 +848,7 @@ A cantrip never runs out. One of them is ready at a time.
 | **Firefinger** | A jet of flame, up to 6 squares. It lights grease, webs and oil barrels. |
 | **Spark** | Lightning, up to 9 squares. It hits more often than the others, and lights nothing. |
 | **Chill** | Frost, up to 6 squares. The enemy walks only half as far in its next turn. |
-| **Colored Lights** | Lights, up to 7 squares. In its next turn the enemy hits 20% less often. |
+| **Coloured Lights** | Lights, up to 7 squares. In its next turn the enemy hits 20% less often. |
 
 ### Prayers of a cleric
 

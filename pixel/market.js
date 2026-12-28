@@ -1,5 +1,5 @@
 // Everything that costs or pays something in Vessen, and what an answer in a conversation does. No drawing, so all of it can be tested.
-import { GEAR, rng } from './rules.js';
+import { GEAR, POTION, rng } from './rules.js';
 import { CHOICE, RARE, WEAPONS, weaponOf } from './weapons.js';
 import { isA, isPair } from './classes.js';
 import { checkMod } from './party.js';
@@ -12,7 +12,8 @@ import { say, GOALS, arrive, talkOf } from './story.js';
 export { maxOf, member, called, fits, topOf };
 /** The most people who can go down together. */
 export const MOST = 4;
-export const POTION = 25, BLESSING = 30;
+export { POTION };
+export const BLESSING = 30;
 const FOUR = ['one', 'two', 'three', 'four'];
 
 export const isDead = m => m.hp <= 0;

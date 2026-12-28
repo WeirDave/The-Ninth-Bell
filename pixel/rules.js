@@ -9,6 +9,8 @@ import { NEED, STAND, LAST_TOLL } from './goals.js';
 import * as Feats from './feats.js';
 import { LATE_GEAR } from './late.js';
 export const GW = 11, GH = 10;
+/** What a healing potion costs in both kinds of game, and what it heals: how many dice, their sides, and what is added. */
+export const POTION = 25, POTION_HEALS = [2, 4, 6];
 export const ABIL = {
   // Brannoc
   sword: { n: 'Long Sword', t: 'enemy', melee: 1, d: 'Strike an enemy beside you for {dmg}.' },
@@ -47,7 +49,7 @@ export const ABIL = {
   light: { n: 'Pillar of Light', t: 'tile', range: 8, rad: 1.5, uses: 1, d: '5d6 to every enemy in the area. Friends are spared.' },
   ...Feats.FEATS,
   // Everybody
-  potion: { n: 'Healing Potion', t: 'ally', range: 1.5, d: 'Heal yourself or someone beside you for 2d4+6. It gets the fallen up.' },
+  potion: { n: 'Healing Potion', t: 'ally', range: 1.5, d: 'Heal yourself or someone beside you for ' + POTION_HEALS[0] + 'd' + POTION_HEALS[1] + '+' + POTION_HEALS[2] + '. It gets the fallen up.' },
   ready: { n: 'Ready', t: 'self', d: 'Wait, and attack the first enemy that moves into reach.' },
   defend: { n: 'Defend', t: 'self', d: 'Raise your guard: enemies hit you 20% less often until your next turn. Also after moving.' },
   kick: { n: 'Kick the Barrel', t: 'kick', d: 'Roll a barrel away in a straight line. It bursts against whatever is in its way.' },
@@ -577,7 +579,7 @@ export class Fight {
     else if (ab === 'challenge') { u.challenge = 1; this.emit('aura', { t: u.id, c: 'f0c050' }); say(u, 'Face me!'); }
     else if (ab === 'hide') { u.hidden ||= 1; u.acted = false; this.emit('aura', { t: u.id, c: '6c6480' }); say(u, 'Hidden'); }
     else if (ab === 'lay') this.mend(t, this.roll(...cureOf(ab, 0, u.pray, u.tal)));
-    else if (ab === 'cure' || ab === 'serious' || ab === 'potion') { if (ab === 'potion') this.potions--; const n = ab === 'potion' ? this.roll(2, 4, 6) : this.roll(...cureOf(ab, u.plus, u.pray, u.tal)); this.mend(t, n); if (ab !== 'potion' && this.knows(u, 'circle')) for (const h of this.heroes) if (h !== t && cheb(h, t) <= 1) this.mend(h, n >> 1); }
+    else if (ab === 'cure' || ab === 'serious' || ab === 'potion') { if (ab === 'potion') this.potions--; const n = ab === 'potion' ? this.roll(...POTION_HEALS) : this.roll(...cureOf(ab, u.plus, u.pray, u.tal)); this.mend(t, n); if (ab !== 'potion' && this.knows(u, 'circle')) for (const h of this.heroes) if (h !== t && cheb(h, t) <= 1) this.mend(h, n >> 1); }
     else if (ab === 'bless') { for (const h of this.up) h.blessed = this.knows(u, 'ward') ? 5 : 3; this.emit('aura', { t: u.id, c: 'ffe9a0', wide: 1 }); for (const h of this.up) say(h, 'Blessed'); }
     else if (ab === 'hands' || ab === 'cone') { const cold = ab === 'cone'; this.emit('cone', { u: u.id, to: [x, y], tiles: F.tiles, cold }); this.blast(F.tiles, u, A, cold ? 'cold' : 'fire'); if (!cold) this.ignite(F.tiles); }
     else if (ab === 'ice') { for (const p of F.tiles) if (this.surf[p]?.k === 'fire') delete this.surf[p]; this.emit('hail', { x, y, rad: A.rad, tiles: F.tiles }); this.blast(F.tiles, u, A, 'cold'); }

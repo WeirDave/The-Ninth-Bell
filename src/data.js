@@ -55,7 +55,7 @@ export const SPELLS = {
   spark: S('Spark', 0, 'mage', 'enemy', 11,
       'A crackle of lightning leaps at one enemy for 1d4 damage. You make an attack roll with a +4 bonus. It does another 1d4 damage at level 5, and again at level 9. The caster keeps casting it until the enemy is dead.',
       { ct: 0, col: '#a9d4ff', cool: 1, again: 1 }),
-  dazzle: S('Colored Lights', 0, 'mage', 'enemy', 11,
+  dazzle: S('Coloured Lights', 0, 'mage', 'enemy', 11,
       'Bright colours burst in front of one enemy. Unless it makes a successful save, the enemy attacks at −4 to hit for three rounds.',
       { ct: 0, col: '#fff0b8', cool: 4 }),
   ember: S('Firefinger', 0, 'mage', 'enemy', 6,

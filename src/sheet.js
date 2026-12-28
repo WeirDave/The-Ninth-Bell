@@ -1,5 +1,5 @@
 // The numbers of a person by the rules of the pixel version, in the form that the fights of the 3D version work with.
-// Nothing uses this yet: `derive` in rules.js still gives the numbers. test/sheet.test.mjs holds both versions together.
+// measure.js uses it to fit these numbers to the ones of `derive` in rules.js. test/sheet.test.mjs holds both versions together.
 import { full } from '../pixel/sheet.js';
 import { SAVES, saveOf, needOf, diceOf } from '../pixel/rules.js';
 import { armed, armsOf } from '../pixel/weapons.js';

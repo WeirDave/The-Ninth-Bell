@@ -1,5 +1,5 @@
 // A run: the map, what happens at each stop, and what the party carries. Plain data and no drawing, so all of it can be saved and tested.
-import { GEAR, DEFAULT_SPELLS, Fight, flatten } from './rules.js';
+import { GEAR, POTION, DEFAULT_SPELLS, Fight, flatten } from './rules.js';
 import { TALENTS, TREE, CLASS, whose, cost, holds, bar, renew, exchanged } from './talents.js';
 export const WHO = ['corvin', 'brannoc', 'wren', 'isaude'], NAME = { corvin: 'Corvin', brannoc: 'Brannoc', wren: 'Wren', isaude: 'Isaude' }, MAXHP = { corvin: 20, brannoc: 44, wren: 27, isaude: 31 };
 const OLD_GEAR = Object.keys(GEAR).filter(k => GEAR[k].who); // what the four of a run can find
@@ -90,7 +90,8 @@ export const CAMP = {
   study: { n: 'Study', d: 'Corvin can cast every spell one more time in the next fight.', f: R => { R.next.casts = (R.next.casts || 0) + 1; } },
 };
 export function camp(R, k) { if (R.stage !== 'camp' || !CAMP[k]) return false; CAMP[k].f(R); onward(R); return true; }
-export const price = (R, who, s) => 40 + 30 * (R.plus[who]?.[s] || 0), POTION = 25;
+export const price = (R, who, s) => 40 + 30 * (R.plus[who]?.[s] || 0);
+export { POTION };
 export function forge(R, who, s) { if (R.stage !== 'smith' || (R.plus[who]?.[s] || 0) >= TOP || R.gold < price(R, who, s)) return false; R.gold -= price(R, who, s); improve(R, who, s); return true; }
 export function buy(R) { if (R.stage !== 'smith' || R.gold < POTION) return false; R.gold -= POTION; R.potions++; return true; }
 export const leave = R => { if (R.stage === 'smith' || (R.stage === 'event' && R.tale?.said)) { onward(R); return true; } return false; };

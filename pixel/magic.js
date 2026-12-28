@@ -7,7 +7,7 @@ export const MAGIC = {
   // Cantrips of a mage. They never run out, and one of them is ready at a time. `aim` is in steps of 5%.
   spark: { n: 'Spark', t: 'enemy', range: 9, can: 1, aim: 3, shot: 'spark', d: 'Lightning leaps at an enemy for {dmg}. It hits 15% more often than Firefinger.' },
   rime: { n: 'Chill', t: 'enemy', range: 6, can: 1, shot: 'frost', d: 'Frost for {dmg}. The enemy walks only half as far in its next turn.' },
-  dazzle: { n: 'Colored Lights', t: 'enemy', range: 7, can: 1, shot: 'dazzle', d: 'Lights burst for {dmg}. In its next turn the enemy hits 20% less often.' },
+  dazzle: { n: 'Coloured Lights', t: 'enemy', range: 7, can: 1, shot: 'dazzle', d: 'Lights burst for {dmg}. In its next turn the enemy hits 20% less often.' },
   // Spells of a mage.
   hands: { n: 'Burning Hands', t: 'cone', cone: [2.3, .8], range: 2, uses: 2, sp: 1, save: 'spell', dice: [3, 6], d: 'A fan of fire, two squares long. 3d6 to everybody in it, your own people too.' },
   shield: { n: 'Shield', t: 'self', uses: 1, sp: 1, d: 'For this whole fight, shots hit {name} 40% less often, and blows 10%.' },
