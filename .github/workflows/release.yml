@@ -104,6 +104,8 @@ jobs:
           folder="dist/The Ninth Bell"
           mkdir -p "$folder"
           cp "Play The Ninth Bell.bat" "Play The Ninth Bell.command" "Play The Ninth Bell.sh" "The Ninth Bell.html" "Play The Ninth Bell 3D.bat" "Play The Ninth Bell 3D.command" "Play The Ninth Bell 3D.sh" "The Ninth Bell 3D.html" "Update The Ninth Bell.bat" "Update The Ninth Bell.command" "Update The Ninth Bell.sh" updater.ps1 updater.sh LICENSE THIRD-PARTY-NOTICES.txt "$folder/"
+          # How to start, and the whole manual, in one page that needs no internet.
+          node build/guide.mjs "$folder/START HERE.html"
           cd dist
           # macOS and Linux run these only when they are marked as programs.
           for file in "The Ninth Bell"/*.command "The Ninth Bell"/*.sh; do test -x "$file"; done

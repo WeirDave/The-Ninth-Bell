@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Ninth Bell: start here</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:#0d0b14;color:#e9dfd2;font:18px/1.6 Georgia,"Times New Roman",serif}
+nav{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:4px 22px;justify-content:center;padding:10px 16px;background:#0d0b14;border-bottom:1px solid #6d5638}
+main,section{max-width:860px;margin:0 auto;padding:0 20px}
+section{border-top:1px solid #6d5638;margin-top:56px;padding-top:12px}
+main section{padding-inline:0}
+h1,h2,h3{color:#ffd860;line-height:1.25;font-weight:normal;scroll-margin-top:64px}
+h1{font-size:36px}h2{font-size:27px;margin-top:1.8em}h3{font-size:21px;margin-top:1.6em}
+a{color:#ffc27a}a:focus-visible{outline:2px solid #ffd860;outline-offset:3px}
+code{font:.88em/1.4 Consolas,Menlo,monospace;background:#241c2c;padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+.wide{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin:1em 0}
+th,td{border:1px solid #4a3b34;padding:7px 11px;text-align:left;vertical-align:top}
+th{background:#1c1522}
+img{max-width:100%;height:auto;border:1px solid #6d5638}
+hr{border:0;border-top:1px solid #33283a;margin:2em 0}
+blockquote,.note{margin:1em 0;padding:2px 18px;border:1px solid #6d5638;background:#171120}
+pre{overflow-x:auto;background:#171120;padding:12px}
+@media (max-width:700px){nav{position:static}h1,h2,h3{scroll-margin-top:12px}}
+@media print{:root{color-scheme:light}body,nav,th,code,blockquote,.note,pre{background:#fff;color:#000}h1,h2,h3,a{color:#000}nav{display:none}}
+</style></head>
+<body>
+<nav><a href="#start">Start the game</a><a href="#warnings">Security warnings</a><a href="#files">The files</a><a href="#first">Getting started</a><a href="#manual">User manual</a><a href="#solid">3D version</a></nav>
+<main>
+<h1 id="start">The Ninth Bell: start here</h1>
+<p>Version /*VERSION*/. This page works without the internet, and so does the game.</p>
+<ol>
+<li><strong>Unpack the whole ZIP first.</strong> On Windows, right-click it and choose "Extract All". On macOS, double-click it.</li>
+<li>Open the new folder "The Ninth Bell".</li>
+<li>Start the game:</li>
+</ol>
+<div class="wide"><table>
+<thead><tr><th>Computer</th><th>Pixel version</th><th>3D version</th></tr></thead>
+<tbody>
+<tr><td><strong>Windows</strong></td><td>Double-click <code>Play The Ninth Bell.bat</code></td><td>Double-click <code>Play The Ninth Bell 3D.bat</code></td></tr>
+<tr><td><strong>macOS</strong></td><td>Double-click <code>Play The Ninth Bell.command</code></td><td>Double-click <code>Play The Ninth Bell 3D.command</code></td></tr>
+<tr><td><strong>Linux</strong></td><td>Right-click <code>Play The Ninth Bell.sh</code> and choose "Run as a Program"</td><td>The same with <code>Play The Ninth Bell 3D.sh</code></td></tr>
+<tr><td><strong>Any of them</strong></td><td>Double-click <code>The Ninth Bell.html</code></td><td>Double-click <code>The Ninth Bell 3D.html</code></td></tr>
+</tbody></table></div>
+<p>Windows may leave out the endings of the names, such as ".bat". The start files open the game in a window of its own that fills the screen. The two HTML files need no start file: they open the same game in the usual browser.</p>
+<p>Keep to one way of starting. Each keeps its own saved games.</p>
+<p>The two versions tell the same story, but are games of their own. The pixel version plays with a mouse, a keyboard or by touch. The 3D version needs a mouse and a keyboard.</p>
+
+<h2 id="warnings">If a security warning appears</h2>
+<p>The start files are small text files without a paid signature, so the computer cannot name who made them. What it shows depends on its settings. They can be read in any text editor before they are run.</p>
+<h3>Windows</h3>
+<ul>
+<li><strong>"Windows protected your PC":</strong> click "More info", and then "Run anyway".</li>
+<li><strong>A question whether to open or run the file:</strong> choose "Open" or "Run".</li>
+<li><strong>Smart App Control blocks the file:</strong> it has no way to allow a single file. Double-click <code>The Ninth Bell.html</code> instead. The game is the same, and Smart App Control can stay on.</li>
+</ul>
+<h3>macOS</h3>
+<ol>
+<li>Close the message that the file cannot be opened.</li>
+<li>Open "System Settings", then "Privacy &amp; Security", and scroll down.</li>
+<li>Click "Open Anyway", and confirm it. This is needed once for each start file.</li>
+</ol>
+<p>Or double-click <code>The Ninth Bell.html</code> instead, which is an ordinary page.</p>
+<h3>Linux</h3>
+<p>If the start file opens as text, use the right-click menu as above, or open <code>The Ninth Bell.html</code>.</p>
+<p class="note">Only copies from <a href="https://github.com/WeirDave/The-Ninth-Bell/releases/latest">the release page</a> are the original. If a copy came from somewhere else, do not pass over a warning.</p>
+
+<h2 id="files">What the files are</h2>
+<p>Keep all of them together in one folder. Those for other systems do no harm.</p>
+<div class="wide"><table>
+<thead><tr><th>File</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td><code>The Ninth Bell.html</code></td><td>The pixel version, complete in one file</td></tr>
+<tr><td><code>The Ninth Bell 3D.html</code></td><td>The 3D version, complete in one file</td></tr>
+<tr><td><code>Play The Ninth Bell…</code></td><td>The start files: <code>.bat</code> for Windows, <code>.command</code> for macOS, <code>.sh</code> for Linux</td></tr>
+<tr><td><code>Update The Ninth Bell…</code></td><td>Brings the game up to the latest version. Saved games stay as they are. See <a href="#manual-updating">Updating</a>.</td></tr>
+<tr><td><code>updater.ps1</code>, <code>updater.sh</code></td><td>Used by the files above. They are not started by hand.</td></tr>
+<tr><td><code>LICENSE</code>, <code>THIRD-PARTY-NOTICES.txt</code></td><td>The license of the game, and those of the fonts and software in the 3D version</td></tr>
+</tbody></table></div>
+
+<h2>Next</h2>
+<p>New to the game? Go on with <a href="#first">Getting started</a>. Something does not work? See <a href="#manual-problems-and-solutions">Problems and solutions</a>.</p>
+</main>
+<!--PARTS-->
+<script>
+for (const e of document.querySelectorAll('img[data-same]')) e.src = document.querySelector('img[data-name="' + e.dataset.same + '"]').src;
+</script>
+</body></html>

@@ -84,9 +84,9 @@ Open **[weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-
 ### From the download, without internet
 
 1. Download the ZIP from the [latest release](https://github.com/WeirDave/The-Ninth-Bell/releases/latest).
-2. Extract it to any folder.
+2. Extract it to any folder. `START HERE.html` in it says how to start on each system, and holds the whole manual for reading offline.
 3. Open the start file for the system. The game opens full screen in its own window.
-   - **Windows:** double-click **Play The Ninth Bell.bat**.
+   - **Windows:** double-click **Play The Ninth Bell.bat**. If a message says "Windows protected your PC", click "More info" and "Run anyway". If Smart App Control blocks the file, open **The Ninth Bell.html** instead.
    - **macOS:** double-click **Play The Ninth Bell.command**. The first time, macOS refuses to open it, because Apple has not checked it. Close the message with "Done", open "System Settings", then "Privacy & Security", and click "Open Anyway" near the bottom. The button is there for about an hour after the first try. macOS may then ask for the password of the Mac, and once more whether to open it.
    - **Linux:** right-click **Play The Ninth Bell.sh** and choose "Run as a Program", or run it in a terminal.
 

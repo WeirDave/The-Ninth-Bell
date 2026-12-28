@@ -15,6 +15,7 @@ import { canFill, filled, filledAlready } from './window.js';
 import { ORDINARY, GENTLE, STRONGER, strength, harder, readStrength } from './danger.js';
 import { check, drawNews, drawUpdate, news, onDisk, VERSION_NOW } from './update.js';
 import { otherAt } from './other.js';
+import { about, drawAbout } from './about.js';
 
 const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, music: 1, speed: 0, spoken: false, dice: true, rolls: true, hold: true, mist: 1, full: true, whole: true, grim: false, tough: ORDINARY, past: true, updates: true, runs: 0, done: 0,
   loud: 3, help: true, helped: false, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches };
@@ -39,7 +40,7 @@ const top = (R, s, sub) => { mid(W / 2, 12, s, GOLD); if (sub) mid(W / 2, 25, su
 /** Where the picture ends and the buttons begin. The town is drawn a little lower than it lies in the game, so that the abbey has room under the name, and the people stand in the street, below the boards of the shops. */
 const MENU = 216;
 /** Whether the settings cover the title. Called without a value, it switches them. The screens "Earlier games", "Backup" and the one about a new version are closed in the same way. Closing them during the question about deleting only leaves the question. */
-let setting = false; export const settings = (v = !setting) => { if (!v && (shelf(false) || backup(false) || news(false))) return true; if (asking && !v) { asking = null; SFX.tick(); return true; } const was = setting; setting = v; gone = null; if (was !== v) SFX.tick(); return was; }; settings.open = () => asking || setting || shelf() || news();
+let setting = false; export const settings = (v = !setting) => { if (!v && (about(false) || shelf(false) || backup(false) || news(false))) return true; if (asking && !v) { asking = null; SFX.tick(); return true; } const was = setting; setting = v; gone = null; if (was !== v) SFX.tick(); return was; }; settings.open = () => asking || setting || shelf() || news();
 /** Where the 3D version is, or nothing. */
 export const beside = () => otherAt('The Ninth Bell 3D.html');
 /** Says on the title for a while that it is not there. */
@@ -47,7 +48,7 @@ let absent = null; export const notThere = () => { absent = ui.now; SFX.no(); };
 export function drawTitle(G) {
   if (shelf()) { drawShelf(G); return; }
   if (news()) { drawUpdate(); return; }
-  if (setting) { if (asking && !(asking === 'run' ? G.R : G.S)) asking = null; /* another window has deleted it */ if (backup()) drawBackup(G); else if (asking) drawDelete(G); else drawSettings(G); return; }
+  if (setting) { if (asking && !(asking === 'run' ? G.R : G.S)) asking = null; /* another window has deleted it */ if (about()) drawAbout(); else if (backup()) drawBackup(G); else if (asking) drawDelete(G); else drawSettings(G); return; }
   // A game that is over can still be gone back to, as long as its last page leads anywhere.
   const S = G.S, live = S && S.stage !== 'done', over = !!S && canUndo(S);
   rect(0, 0, W, 16, '#0e0c26'); g.save(); g.translate(0, 14); drawView(); g.restore(); rect(0, 0, W, 60, '#0a0818', .3);
@@ -122,7 +123,7 @@ export function drawSettings(G, during = false) {
   const fresh = gone && ui.now - gone.t < 4000;
   if (prior && !fresh) wideButton(312, 215, 158, 'Bring back the earlier game', () => { const both = S && S.stage !== 'done', ok = G.bringBack(); (ok ? SFX.heal : SFX.no)(); gone = { s: !ok ? 'It could not be brought back.' : both ? 'It is back. The other one is kept.' : 'The earlier game is back.', t: ui.now }; }, true, 14);
   if (S && !during) wideButton(30, 236, 130, 'Delete saved game', () => { asking = 'saga'; SFX.tick(); });
-  if (!during) wideButton(W - 114, 236, 84, 'Backup', () => backup(true));
+  if (!during) { wideButton(W - 114, 236, 84, 'Backup', () => backup(true)); wideButton(303, 236, 55, 'About', () => about(true)); }
   if (fresh) mid(run ? 391 : W / 2, 218, gone.s, GREEN);
   if (VERSION_NOW) right(W - 8, 260, 'Version ' + VERSION_NOW, DIM);
   wideButton(W / 2 - 55, 236, 110, 'Done', () => settings(false));

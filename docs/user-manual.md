@@ -49,7 +49,9 @@ New to the game? Begin with [Getting Started](getting-started.md). For the older
 | **Linux start file** | Extract the ZIP, right-click `Play The Ninth Bell.sh` and choose "Run as a Program", or run it in a terminal | Full screen in its own window. Uses Google Chrome, Microsoft Edge, Brave or Chromium, whichever is found first. |
 | **HTML file** | Extract the ZIP and open `The Ninth Bell.html` | Works in a browser on any computer, without the internet. |
 
-The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/releases/latest). Each way keeps [its own saved games](#saved-games). If a start file finds none of the browsers named above, it opens the game in the usual browser.
+The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/releases/latest). `START HERE.html` in it says how to start on each system, and holds this manual for reading without the internet. Each way keeps [its own saved games](#saved-games). If a start file finds none of the browsers named above, it opens the game in the usual browser.
+
+**The first time on Windows,** a message may say "Windows protected your PC", because the start file has no paid signature. Click "More info", and then "Run anyway". Smart App Control, which is part of some copies of Windows 11, cannot allow a single file. If it blocks the start file, open `The Ninth Bell.html` instead. It is the same game.
 
 **The first time on macOS,** a message says that the start file cannot be opened, because Apple has not checked it. Close the message with "Done", open "System Settings", then "Privacy & Security", and click "Open Anyway" near the bottom. The button is there for about an hour after the first try. macOS may then ask for the password of the Mac, and once more whether to open it. The start file is a short text, which can be read in any text editor.
 
@@ -632,7 +634,7 @@ Once an ending has been seen, the button "Extra rules" stands at the lower left 
 | **Look for new versions** | **On** · Off | Whether the game looks for a newer version when it starts. See [Updating](#updating). Not shown on the web page. |
 | **Full screen** | **On** · Off | Whether the game fills the screen when it is begun or continued. Shown only where the browser allows it. An iPhone does not: ["Add to Home Screen"](#phones-and-tablets) takes its place there. |
 
-On the title screen, "Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it. "Bring back the earlier game" stands above "Backup" when there is one. See [Saved Games](#saved-games).
+On the title screen, "Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it. "About", to the left of it, says who made the game, under which license, what it sends and where to get help. "Bring back the earlier game" stands above "Backup" when there is one. See [Saved Games](#saved-games).
 
 ---
 

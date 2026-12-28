@@ -43,3 +43,10 @@ test('"Enemies" shows what the current game has, and a click changes that game a
   opt.tough = 2; const click = () => { ui.hot = []; drawTitle(G); ui.hot.filter(b => b.w === 228)[1].fn(); }; click(); assert.deepEqual([S.tough, opt.tough, kept], [2, 2, 1]); click(); assert.deepEqual([S.tough, opt.tough], [1, 1]); click(); assert.deepEqual([S.tough, opt.tough], [0, 0]);
   delete S.tough; opt.tough = 2; click(); assert.equal(S.tough, 2, 'a game from an older version was "Gentle"'); G.S = null; click(); assert.equal(opt.tough, 1); settings(false);
 });
+test('"About" fits its page, names the version and closes back to the settings', async () => {
+  const { about } = await import('../pixel/about.js'), G = { S: null, R: null, resume() {}, create() {}, erase() {}, widen() {} }, was = globalThis.open, went = []; globalThis.open = u => went.push(u);
+  const draw = () => { ui.now += 100; ui.hot = []; words.length = 0; drawTitle(G); }; settings(true); draw(); ui.hot.find(b => b.w === 55).fn(); assert.ok(about()); draw();
+  for (const [x, y, w] of words) assert.ok(x >= 16 && x + w <= 464 && (y < 224 || y >= 238), `${x},${y},${w}`);
+  assert.equal(ui.hot.length, 3); ui.hot[0].fn(); ui.hot[1].fn(); globalThis.open = was; assert.ok(went.length === 2 && went.every(u => u.startsWith('https://github.com/WeirDave/The-Ninth-Bell')));
+  settings(false); assert.ok(!about() && settings.open(), 'Esc goes back one step'); draw(); ui.hot.find(b => b.w === 55).fn(); draw(); ui.hot[2].fn(); assert.ok(!about()); settings(false); assert.ok(!settings.open());
+});

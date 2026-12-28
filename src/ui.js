@@ -13,6 +13,7 @@ import { STYLES, SWORN, THIEVING, POINTS, LEVEL_POINTS, WEAPON, mains, alts, sty
 import { SPELL, SKILL, EFFECT, STAT, SPEC, dice, feet, now, how, words, inRounds } from './tips.js';
 import { Game, SLOTS } from './game.js';
 import { VERSION_NOW } from '../pixel/versions.js';
+import { drawAbout } from './about.js';
 import { AUTO } from './orders.js';
 import { METHODS, methodsOf, methodOf } from './methods.js';
 import { lookOf } from './looks.js';
@@ -126,7 +127,7 @@ export class UI {
   toggle(p) { if (this.panel === p) return this.closeAll(); if (['inv', 'spells'].includes(p)) this.who = Math.max(0, this.g.party.indexOf(this.g.lead)); this.open(p); }
   open(p, arg) {
     if (this.panel === 'elsewhere') return;
-    if (!['title', 'again', 'create', 'choose', 'intro', 'ending', 'help', 'settings', 'saves', 'update'].includes(p) && !this.g.world) return; S.page(); this.panel = p;
+    if (!['title', 'again', 'create', 'choose', 'intro', 'ending', 'help', 'settings', 'saves', 'about', 'update'].includes(p) && !this.g.world) return; S.page(); this.panel = p;
     this.arg = arg; if (p === 'shop') { this.who = Math.max(0, this.g.party.indexOf(this.g.lead)); this.sh = {}; this.g.sold = []; }
     this.sel = this.shown = this.sure = null; this.draw();
   }
@@ -1069,6 +1070,7 @@ export class UI {
     if (this.beside) way('Save and change to the pixel version', 'Change without saving', () => this.leave(this.beside));
     if (this.quits) way('Save and quit', 'Quit without saving', q => this.quit(q));
   }
+  p_about(m) { drawAbout(this, m); }
   p_saves(m) { const p = this.frameP(m, this.arg === 'save' ? 'Save' : 'Load', 'menu'); this.slots(p, this.arg); if (!this.g.playing) p.append(this.btn('Back', () => this.open('title'), 'sm')); }
   p_help(m) {
     const p = this.frameP(m, 'How to play', 'help');
@@ -1143,7 +1145,7 @@ export class UI {
       this.whole(); this.closeAll(true); this.loading('auto');
     }, 'pri'));
     n.append(this.btn('New game', () => { if (s) { this.open('again'); return; } this.whole(); this.open('create'); }, s ? '' : 'pri'), this.btn('Load', () => this.open('saves', 'load')),
-        this.btn('How to play', () => this.open('help')), this.btn('Settings', () => this.open('settings')),
+        this.btn('How to play', () => this.open('help')), this.btn('Settings', () => this.open('settings')), this.btn('About', () => this.open('about')),
         ...(this.beside ? [this.btn('Pixel version', () => this.leave(this.beside))] : []), ...(this.quits ? [this.btn('Quit', () => this.quit())] : []));
     w.append(n); const note = t => w.append(el('p', 'note', t)); if (says) note(esc(says) + '.');
     // There is no way to play by touch alone. Somebody who came here straight from a link learns it before a game is begun.
