@@ -171,7 +171,7 @@ function drawReady(S, M, m, tip) {
   const at = i => [242 + (i % 2) * 114, 51 + (i >> 1) * 27], left = Saga.castsLeft(m), more = roomFor(m), Q = m.prayers || [], K = [...SPELLBOOK.filter(k => m.spells.includes(k)), ...PRAYERBOOK.filter(k => Q.includes(k)), ...(Saga.praying(m) ? ['turn'] : []), ...(Saga.slots(m) ? [m.cantrip] : [])].slice(0, more ? 5 : 6);
   K.forEach((k, i) => {
     const [x, y] = at(i), can = ABIL[k].can, n = can ? 1 : (left.find(q => q.k === k)?.left || 0) + (ABIL[k].sp ? S.next.casts || 0 : 0), word = ABIL[k].sp ? 'cast' : 'use'; panel(x, y, 110, 25, tip?.known === k ? '#ffffff' : n ? GOLD : '#5c4a46', n ? '#3a2430' : '#1a1524'); icon(k, x + 6, y + 6);
-    text(x + 24, y + 4, tw(ABIL[k].n) > 84 && ABIL[k].brief || ABIL[k].n, n ? CR : DIM); text(x + 24, y + 14, can ? 'Unlimited' : n ? `${n} ${word}${n > 1 ? 's' : ''} left` : 'Used up', n ? OR : '#8a7c90'); button(x, y, 110, 25, null, { known: k });
+    text(x + 24, y + 4, tw(ABIL[k].n) > 84 && ABIL[k].brief || ABIL[k].n, n ? CR : DIM); text(x + 24, y + 14, can ? 'Unlimited' : n ? `${n} ${word}${n > 1 ? 's' : ''} left` : 'Used up', n ? OR : '#948aa2'); button(x, y, 110, 25, null, { known: k });
   });
   if (more) { const [x, y] = at(K.length); panel(x, y, 110, 25, '#4a4050', '#15111d'); text(x + 8, y + 4, 'Room for', DIM); text(x + 8, y + 14, more.includes(' and ') ? 'more' : more, DIM); }
 }
@@ -218,7 +218,7 @@ function drawSkills(G) {
   // Eight rows, for a party with somebody of every class, stand closer together.
   const O = Skills.optionsAt(S), tight = O.length > 7 ? 2 : 0, h = 22 - tight; O.forEach((o, i) => {
     const y = 34 + i * (h + (tight ? 0 : 1)), t = tight ? 1 : 0, on = !o.why && inBox({ x: 24, y, w: 432, h }); panel(24, y, 432, h, on ? GOLD : o.why ? '#4a4050' : '#a88654', o.why ? '#1c1826' : on ? '#4a281e' : '#2a2030');
-    text(31, y + 8 - t, touch ? '' : i + 1, o.why ? '#5a5066' : OR); bust(o.who, 41, y + 3 - t, 16); text(66, y + 3 - t, o.n, o.why ? DIM : CR); right(448, y + 3 - t, o.why || `${ABILITY_NAME[o.check]} check`, o.why === 'It worked' ? '#8ac07a' : o.why ? '#c07868' : OR); text(66, y + 12 - t, o.d, DIM);
+    text(31, y + 8 - t, touch ? '' : i + 1, o.why ? '#948aa2' : OR); bust(o.who, 41, y + 3 - t, 16); text(66, y + 3 - t, o.n, o.why ? DIM : CR); right(448, y + 3 - t, o.why || `${ABILITY_NAME[o.check]} check`, o.why === 'It worked' ? '#8ac07a' : o.why ? '#c07868' : OR); text(66, y + 12 - t, o.d, DIM);
     button(24, y, 432, h, () => trySkill(G, o), { skill: o.k });
   });
   wideButton(W / 2 - 124, 202, 120, touch ? 'Step back' : 'Esc   Step back', () => leaveDoor(G), true, 22); wideButton(W / 2 + 4, 202, 120, keyed(Skills.ajar(Saga.roomOf(S)) ? 'Go in' : 'Open the door'), () => leaveDoor(G, true), true, 22); party(G);
@@ -308,7 +308,7 @@ function drawLantern(G) {
 function putAway(G) { SFX.tick(); G.act(q => { q.talk = null; q.stage = 'walk'; }); G.halls(); }
 function drawNote(G) {
   const S = G.S, N = NOTES[S.talk.note]; wash(); panel(90, 24, 300, 176, '#a8895a', '#2a2218'); rect(94, 28, 292, 168, '#d8c69a'); rect(94, 28, 292, 3, '#e8d8b0'); rect(94, 192, 292, 4, '#b8a272'); g.globalAlpha = 1; const w = tw(N.n); text(240 - (w >> 1), 40, N.n, '#5c2430', false); rect(240 - (w >> 1), 51, w, 1, '#8a5a50');
-  wrap(N.t, 262).slice(0, 11).forEach((l, i) => text(109, 62 + i * 11, l, '#33241c', false)); mid(W / 2, 183, 'The journal keeps a copy.', '#7a5c40', false); wideButton(W / 2 - 50, 203, 100, keyed('Put it away'), () => putAway(G), true, 21); party(G);
+  wrap(N.t, 262).slice(0, 11).forEach((l, i) => text(109, 62 + i * 11, l, '#33241c', false)); mid(W / 2, 183, 'The journal keeps a copy.', '#644a32', false); wideButton(W / 2 - 50, 203, 100, keyed('Put it away'), () => putAway(G), true, 21); party(G);
 }
 
 const ALL = { intro: drawArrival, town: drawTown, walk: drawHalls, prep: drawPrep, skills: drawSkills, spells: drawSpells, reward: drawReward, lost: drawLost, done: drawDone, camp: drawCamp, lantern: drawLantern, note: drawNote, found: drawFound, lock: drawLock, talk: G => G.S.talk ? drawTalk(G, { ...talkOf(G.S.talk.id), id: G.S.talk.id }, () => !G.S.depth && drawBehind(G.S, G.S.talk.id)) : G.go(G.S.depth ? 'walk' : 'town') };

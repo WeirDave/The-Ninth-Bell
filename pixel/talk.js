@@ -89,7 +89,7 @@ export function drawParty(G, o = {}) {
   const S = G.S; tray();
   for (let i = 0; i < 4; i++) {
     const x = 5 + i * 63, m = S.party[i], w = 61;
-    if (!m) { panel(x, 232, w, 35, '#322a3c', '#14101d'); mid(x + w / 2, 246, 'Nobody', '#5a5066'); if (o.empty) button(x, 232, w, 35, o.empty); continue; }
+    if (!m) { panel(x, 232, w, 35, '#322a3c', '#14101d'); mid(x + w / 2, 246, 'Nobody', '#948aa2'); if (o.empty) button(x, 232, w, 35, o.empty); continue; }
     const max = maxOf(m), hp = G.hpOf?.(m) ?? m.hp, out = isDead(m), c = out ? '#ff7a6a' : hp / max < .5 ? '#f0c050' : GREEN, h = inBox({ x, y: 232, w, h: 35 });
     panel(x, 232, w, 35, o.on === m.id ? GOLD : h ? '#a88654' : '#5c4a46', o.on === m.id ? '#262034' : '#1a1524');
     g.globalAlpha = out ? .35 : 1; bust(m, x + 3, 234, 15); g.globalAlpha = 1;
@@ -178,7 +178,7 @@ export function drawTalk(G, talk, behind = () => false) {
       if (age < heard.end + i * NEXT) return;
       const y = 138 + i * 22, no = o.why, on = o.live && inBox({ x: 24, y, w: 440, h: 20 }), N = o.o.need || {}, act = (N.cls || o.o.check) && o.live;
       panel(24, y, 440, 20, on ? GOLD : no ? '#4a4050' : '#a88654', no ? '#1c1826' : on ? '#4a281e' : '#2a2030');
-      text(34, y + 7, touch ? '' : i + 1, no ? '#5a5066' : OR); if (act) bust(o.who, 44, y + 2, 16);
+      text(34, y + 7, touch ? '' : i + 1, no ? '#948aa2' : OR); if (act) bust(o.who, 44, y + 2, 16);
       text(act ? 68 : 48, y + 7, o.n, no || o.asked ? DIM : CR);
       // Whoever would act is shown, and what is checked. How likely it is to go well is never told. A price is, because it is paid in any case.
       const note = no || [N.gold && `Costs ${N.gold} gold`, N.potion && `Takes ${N.potion > 1 ? N.potion + ' potions' : 'a potion'}`, o.o.check && `${ABILITY_NAME[o.o.check]} check`,

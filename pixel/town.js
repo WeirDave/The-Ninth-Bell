@@ -1158,7 +1158,7 @@ function offer(G, y, pic, n, d, ok, fn) {
   const b = { x: 285, y, w: 184, h: 26 }, on = ok && inBox(b);
   panel(b.x, y, b.w, b.h, on ? GOLD : ok ? '#a88654' : '#3c3448', on ? '#7a3040' : ok ? '#5a2430' : '#221c2e');
   g.globalAlpha = ok ? 1 : .4; icon(pic, b.x + 6, y + 7); g.globalAlpha = 1; text(b.x + 24, y + 5, n, ok ? CR : DIM);
-  text(b.x + 24, y + 15, d, ok ? '#e0b8a8' : '#7a6e80');
+  text(b.x + 24, y + 15, d, ok ? '#e0b8a8' : '#948aa2');
   if (ok) button(b.x, y, b.w, b.h, () => { if (G.act(fn)) SFX.heal(); });
 }
 

@@ -15,7 +15,7 @@ import {
   ABILITIES, ABILITY_NAME, ABILITY_USE, RACES, CLASSES, SINGLE, traitsOf, adjusted, effectOf, rollAbilities, rollFor, lacks, qualifies, suits, makeMember, stats, nameFor, anybody, byTheDice,
 } from './party.js';
 
-const r = Math.random, BAD = '#ff9a7a', FAINT = '#857a92';
+const r = Math.random, BAD = '#ff9a7a', FAINT = '#948aa2';
 const STEPS = ['The dice', 'Race', 'Class', 'Name and look'];
 const X0 = 152, X1 = 474, WIDE = X1 - X0;
 /** Everything chosen so far. `at` is when the dice were thrown, `still` when they came to rest, and `cls` is null until there are scores.

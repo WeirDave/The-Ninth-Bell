@@ -88,10 +88,10 @@ function drawTalents(G, m, k) {
     panel(x, y, CARD.w, CARD.h, hot ? '#ffffff' : got ? GOLD : can ? '#c8a0ff' : '#3c3448', got ? '#4a2c18' : can ? '#2e2444' : '#16121e'); picture(t, x + 4, y + 4, got || can);
     const [X, Y, gap] = low ? [x + 33, y + 24, 9] : [x + 6, y + 35, 10], far = isMastery(t) && m.level < MASTER_LEVEL, or = T.slice(2).find(r => r.includes(t));
     wrap(TALENTS[t].n, CARD.w - 36).slice(0, 2).forEach((l, i) => text(x + 33, y + (low ? 4 : 6) + i * gap, l, got ? GOLD : can ? CR : '#8a7e90')); if (!low) rect(x + 4, y + 32, CARD.w - 8, 1, got ? '#7a5228' : '#2c263a');
-    text(X, Y, got ? low && m.fresh.includes(t) ? 'New' : 'Learned' : no && or?.some(on) ? 'Closed' : far ? `Level ${MASTER_LEVEL}` : plural(c, 'point'), got ? GREEN : can ? GOLD : '#6c6078'); if (got && !low && m.fresh.includes(t)) right(x + CARD.w - 6, Y, 'new', GREEN);
+    text(X, Y, got ? low && m.fresh.includes(t) ? 'New' : 'Learned' : no && or?.some(on) ? 'Closed' : far ? `Level ${MASTER_LEVEL}` : plural(c, 'point'), got ? GREEN : can ? GOLD : '#948aa2'); if (got && !low && m.fresh.includes(t)) right(x + CARD.w - 6, Y, 'new', GREEN);
     button(x, y, CARD.w, CARD.h, press(G, m, t), { talent: { id: m.id, t } });
   }
-  for (const y of ROW.slice(2)) mid(153, y + (CARD.h >> 1) - 3, 'or', DIM); if (low) { rect(8, 180, 290, 1, '#4a4058'); text(3, 199, 'Mastery', m.level < MASTER_LEVEL ? '#6c6078' : OR); }
+  for (const y of ROW.slice(2)) mid(153, y + (CARD.h >> 1) - 3, 'or', DIM); if (low) { rect(8, 180, 290, 1, '#4a4058'); text(3, 199, 'Mastery', m.level < MASTER_LEVEL ? '#948aa2' : OR); }
 }
 /** The picture of a talent, twice its size. One that improves an action has the picture of that action, with a green cross. */
 function picture(t, x, y, live = true) {
