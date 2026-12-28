@@ -332,6 +332,11 @@ export const SFX = {
     s.start();
   },
   die: () => tone(240, 0.4, { to: 50, w: 'sawtooth', v: 0.1 }),
+  /** Somebody's turn is over, and the next in the party follows. Two falling notes, so that it is not taken for a click on a button. */
+  next: () => {
+    tone(587, 0.12, { w: 'triangle', v: 0.13 });
+    tone(392, 0.24, { at: 0.09, w: 'triangle', v: 0.13 });
+  },
   tick: () => tone(660, 0.03, { v: 0.04 }),
   no: () => tone(140, 0.09, { v: 0.07 }),
 };

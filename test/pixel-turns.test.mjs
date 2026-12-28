@@ -195,6 +195,30 @@ test('Space does the same as the button', async () => {
   assert.equal(B.F.round, 1);
   assert.ok(a.passed && B.sel !== a);
 });
+test('a sound tells that a turn is over, once for each, after an action and after "End turn"', async () => {
+  const { SFX } = await import('../pixel/sound.js'),
+    was = SFX.next;
+  let n = 0;
+  SFX.next = () => n++;
+  try {
+    await begin();
+    await click(q => q.ab === 'ready');
+    assert.equal(n, 1, 'after Ready');
+    await click(q => q.ab === 'ready');
+    assert.equal(n, 2, 'after the next one');
+    await click(q => q.end);
+    assert.equal(n, 3, 'after "End turn"');
+    await tile(2, B.sel.y);
+    assert.equal(n, 3, 'not after walking, as there is still an action left');
+    await click(q => q.ab === 'ready');
+    assert.equal(n, 4, 'after the last of them too');
+    await click(q => q.end);
+    assert.equal(B.F.round, 2);
+    assert.equal(n, 4, 'not for "End round"');
+  } finally {
+    SFX.next = was;
+  }
+});
 test('one click on Challenge does it, and the next person follows', async () => {
   await begin();
   await pick('brannoc');

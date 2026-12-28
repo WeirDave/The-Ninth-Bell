@@ -2397,8 +2397,11 @@ export class Fight {
         if (s) this.hurt(s, this.roll(1, 6, 2));
         if (!this.over) this.soak(F.tiles, 'grease');
       }
-    } else if (ab === 'ready') u.ready = 1;
-    else if (ab === 'defend') {
+    } else if (ab === 'ready') {
+      u.ready = 1;
+      // The picture only follows what is emitted. Without this the crossed swords were missing until something else happened.
+      this.emit('aura', { t: u.id, c: 'f0c050' });
+    } else if (ab === 'defend') {
       u.guard = 1;
       this.emit('aura', { t: u.id, c: '9fd0ff' });
     } else if (ab === 'wick') this.kindle(x, y, u);

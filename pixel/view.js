@@ -800,7 +800,10 @@ function report(all = false) {
       tell(wordsOf(q, F));
     }
 }
-async function play() {
+/** Whether somebody has used their action. Hit and Run is the exception, as its point is to move afterwards. */
+const spent = u => u.acted && !(F.knows(u, 'fleet') && u.left >= 1 && !u.stuck);
+/** `u` is whoever was given the order, if they could still act before it. */
+async function play(u) {
   keepFight();
   busy = true;
   preview = null;
@@ -829,21 +832,23 @@ async function play() {
     settle();
     return;
   }
-  // Whoever has acted hands over to the next in line. Hit and Run is the exception, as its point is to move afterwards.
+  // "End turn" makes this sound itself, before the enemies move, and uses no action.
+  if (u && spent(u)) SFX.next();
+  // Whoever has acted hands over to the next in line.
   if (F.round !== turnOf) {
     turnOf = F.round;
     sel = null;
   }
   const W = waiting();
-  if (!sel || sel.down || sel.passed || (sel.acted && !(F.knows(sel, 'fleet') && sel.left >= 1 && !sel.stuck)))
-    sel = after(sel, W) || (sel && !sel.down ? sel : F.up[0]);
+  if (!sel || sel.down || sel.passed || spent(sel)) sel = after(sel, W) || (sel && !sel.down ? sel : F.up[0]);
   if (!opt.hold && !W.length && F.up.every(h => h.passed || h.left < 1 || h.stuck || h.held)) endTurn();
 }
 const order = f => {
   if (busy || F.over) return;
   back = null;
   cursor = null;
-  if (f() !== false) return play();
+  const u = sel && !spent(sel) ? sel : null;
+  if (f() !== false) return play(u);
   SFX.no();
 };
 // ---------- the run, and keeping it
@@ -2671,7 +2676,8 @@ const endTurn = () => {
   if (!busy && inFight() && !F.over && sel) {
     ab = null;
     if (!old) turnEnds(S, F, told?.k);
-    SFX.tick();
+    if (waiting().length) SFX.next();
+    else SFX.tick();
     order(() => (waiting().length ? F.pass(sel, opt.hold) : F.endTurn()));
   }
 };

@@ -57,6 +57,19 @@ test('everybody can defend, after moving too, and is hit less often until their 
   F.endTurn();
   assert.ok(!u.guard && !F.tags(u).includes('Defending'));
 });
+test('Ready and Defend reach the picture at once, so that their sign stands over the head', () => {
+  for (const [k, tag] of [
+    ['ready', 'Ready'],
+    ['defend', 'Defending'],
+  ]) {
+    const F = new Fight({ seed: 5 }),
+      u = F.heroes[0];
+    F.take();
+    assert.ok(F.use(u, k));
+    const e = F.take().at(-1);
+    assert.ok(e?.snap.units.find(q => q.id === u.id).tags.includes(tag), k);
+  }
+});
 test('a fight that was saved before anybody could defend gets the button, and the runs of version 2 do not', () => {
   const { F } = room(),
     o = JSON.parse(JSON.stringify(F));
