@@ -1038,3 +1038,46 @@ test('there is a child in each of the thirty-one beds, and the party can walk fr
   t.used = true;
   K.drawWalk();
 });
+
+test('a party that was saved where shelves stand now is put beside them', () => {
+  for (let seed = 1, n = 0; n < 3; seed++) {
+    const L = makeLevel(seed, 1),
+      R = L.rooms.find(q => q.name === 'The Old Storeroom');
+    if (!R) continue;
+    n++;
+    K.enterWalk(L, L.start);
+    const D = K.dress(L),
+      at = Object.keys(D.outfits[L.rooms.indexOf(R)].props)[0].split(',').map(Number);
+    K.enterWalk(L, { x: R.x + at[0] + 0.5, y: R.y + at[1] + 0.5, a: 0 });
+    const p = K.walkPos(),
+      here = [Math.floor(p.x) - R.x, Math.floor(p.y) - R.y];
+    assert.equal(D.outfits[L.rooms.indexOf(R)].props[here], undefined);
+    assert.ok(Math.hypot(here[0] - at[0], here[1] - at[1]) < 4);
+    assert.equal(D.shapes[Math.floor(p.y) * D.w + Math.floor(p.x)], undefined);
+  }
+});
+
+test('the two halves of a cold hearth meet without a wall between them, on whichever side of the room they stand', () => {
+  const sides = new Set();
+  for (let seed = 1; seed < 80; seed++) {
+    const L = makeLevel(seed, 5),
+      D = K.dress(L);
+    for (const own of Object.values(D.outfits)) {
+      const H = own.list.filter(t => t.k === 'hearth');
+      if (!H.length) continue;
+      const R = L.rooms.find(q => D.outfits[L.rooms.indexOf(q)] === own),
+        [e, f] = H;
+      sides.add(e.d.join());
+      // The bed of coals of each half reaches the line where the two squares touch.
+      const x = R.x + (e.x + f.x + 1) / 2,
+        y = R.y + (e.y + f.y + 1) / 2,
+        beds = D.solids.filter(s => s.k === 'box' && s.tex === 'coal' && H.some(h => s.i === (R.y + h.y) * D.w + R.x + h.x));
+      assert.equal(beds.length, 2);
+      for (const b of beds)
+        assert.ok(
+          e.x === f.x ? Math.min(Math.abs(b.y0 - y), Math.abs(b.y1 - y)) < 1e-6 : Math.min(Math.abs(b.x0 - x), Math.abs(b.x1 - x)) < 1e-6,
+        );
+    }
+  }
+  assert.ok(sides.size > 2);
+});

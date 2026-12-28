@@ -460,3 +460,47 @@ test('in a saved level the single bed at the end of a hall becomes the room', ()
   assert.equal(C[0].name, 'The Choir School');
   assert.ok(!C[0].floor.props[[Math.floor(pos.x) - C[0].x, 3]], 'nobody wakes up inside a bed');
 });
+
+test('storerooms, workshops and the rest of the smiths have what their name says, and leave the way free', async () => {
+  const { outfit } = await import('../pixel/outfit.js'),
+    needs = {
+      'The Old Storeroom': ['shelf', 'crates', 'sacks', 'barrel'],
+      'The Cold Workshop': ['hearth', 'anvil', 'bench'],
+      'A Closed Workshop': ['hearth', 'anvil', 'sheeted'],
+      "The Smiths' Rest": ['bunk', 'table', 'barrel'],
+    },
+    met = new Set();
+  for (let seed = 1; seed <= 60; seed++)
+    for (const depth of [1, 2, 5, 6]) {
+      const L = makeLevel(seed, depth);
+      for (const R of L.rooms) {
+        const was = JSON.stringify(R),
+          F = outfit(L, R);
+        assert.equal(!!F, R.kind === 'quiet' && R.name in needs, R.name);
+        if (!F) continue;
+        met.add(R.name);
+        const has = F.list.map(t => t.k),
+          at = `${R.name}, seed ${seed}, level ${depth}`;
+        for (const k of needs[R.name]) assert.ok(has.includes(k), `${at}: no ${k}`);
+        assert.equal(has.filter(k => k === 'hearth').length % 2, 0, at);
+        // Every door, every free square and whatever lies in the room can be reached.
+        const seen = new Set([R.doors[0].at.join()]);
+        for (const k of seen) {
+          const [x, y] = k.split(',').map(Number);
+          for (const [X, Y] of [
+            [x + 1, y],
+            [x - 1, y],
+            [x, y + 1],
+            [x, y - 1],
+          ])
+            if (X >= 0 && Y >= 0 && X < 11 && Y < 10 && !F.props[[X, Y]]) seen.add([X, Y].join());
+        }
+        for (const d of R.doors) assert.ok(seen.has(d.at.join()), at);
+        for (const t of L.things) if (roomAt(L, t.x, t.y) === R) assert.ok(seen.has([t.x - R.x, t.y - R.y].join()), at);
+        assert.equal(seen.size + Object.keys(F.props).length, 110, at);
+        assert.deepEqual(outfit(L, R), F, 'the same every time');
+        assert.equal(JSON.stringify(R), was, 'nothing of it goes into a saved game');
+      }
+    }
+  assert.equal(met.size, 4);
+});

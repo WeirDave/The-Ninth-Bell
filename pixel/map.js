@@ -2,6 +2,7 @@
 import { CR, DIM, GOLD, g, W, canvas, clamp, inBox, panel, rect, right, text, touch } from './draw.js';
 import { GW, GH } from './rules.js';
 import { emblem } from './icons.js';
+import { outfit } from './outfit.js';
 
 /** Where the sheet lies, below the name of the level. The key takes the left of it, and the level is drawn in what remains. */
 export const SHEET = { x: 14, y: 27, w: W - 28, h: 195 },
@@ -146,7 +147,8 @@ function draught(L, M, { k, ox, oy }) {
   for (const s of M.cells) fill(X(s.x), Y(s.y), k, k, s.k === 'door' ? DOOR : TONE[s.k][(s.x + s.y) & 1]);
   const seen = new Set(M.cells.map(s => s.x + ',' + s.y));
   for (const R of L.rooms) {
-    const high = (x, y) => R.floor.h[y]?.[x] || 0;
+    const F = outfit(L, R) || R.floor,
+      high = (x, y) => F.h[y]?.[x] || 0;
     for (let y = 0; y < GH; y++)
       for (let x = 0; x < GW; x++) {
         if (!seen.has(R.x + x + ',' + (R.y + y))) continue;
@@ -166,7 +168,7 @@ function draught(L, M, { k, ox, oy }) {
                 fill(i > 0 ? a + k - 1 : a, j > 0 ? b + k - 1 : b, i ? 1 : k, j ? 1 : k, '#7a5a38');
             }
         }
-        if (R.floor.props[x + ',' + y]) {
+        if (F.props[x + ',' + y]) {
           const n = Math.max(1, k - 2);
           fill(a + ((k - n) >> 1), b + ((k - n) >> 1), n, n, '#7a5a38');
         }

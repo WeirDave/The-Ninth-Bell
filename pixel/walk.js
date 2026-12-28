@@ -13,6 +13,7 @@ import { emblem } from './icons.js';
 import { airOn, drawMist, mist } from './mist.js';
 import { motion, pulse, tick } from './motion.js';
 import { OMENS } from './omens.js';
+import { outfit, build } from './outfit.js';
 import { lives, townsman } from './townsfolk.js';
 import { COATS, SHAPES, nobody, seen as vermin, stir } from './vermin.js';
 import { tell } from './voice.js';
@@ -101,6 +102,7 @@ export function dress(level) {
     frames: [],
     doors: [],
     shapes: {},
+    outfits: {},
     spots: [],
     torches: [],
     rev: level.rev || 0,
@@ -134,18 +136,21 @@ export function dress(level) {
   for (const t of level.things || [])
     if (t.k === 'secret' && t.found) hang(t.x, t.y, [t.x - t.out[0], t.y - t.out[1]], { room: -1, boss: false, thing: t });
   level.rooms.forEach((R, r) => {
+    const own = outfit(level, R);
+    if (own) D.outfits[r] = own;
     for (let y = 0; y < GH; y++)
       for (let x = 0; x < GW; x++) {
         const i = id(R.x + x, R.y + y);
         D.roomAt[i] = r;
-        D.floor[i] = ((R.floor?.h[y][x] || 0) / 8) * STEP;
+        D.floor[i] = (((own || R.floor)?.h[y][x] || 0) / 8) * STEP;
         if (D.floor[i]) D.ground[i] = 5;
       }
     for (const d of R.doors) {
       if (D.doorAt[id(d.x, d.y)] >= 0) continue;
       hang(d.x, d.y, { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }[d.side], { room: r, boss: R.kind === 'boss' || !!R.end });
     }
-    furnish(D, R, r);
+    if (own) equip(D, R, own);
+    else furnish(D, R, r);
   });
   place(D);
   torches(D);
@@ -161,6 +166,30 @@ const drum = (D, x, y, r, z0, z1, tex, top = 'slab') => solid(D, x, y, { k: 'dru
 /** Somebody walking bumps into this. */
 const shape = (D, x, y, s) => (D.shapes[y * D.w + x] ||= []).push(s);
 
+/** Stands the things of a storeroom, a workshop or a place to sleep in a room. */
+function equip(D, R, own) {
+  for (const t of own.list) {
+    const X = R.x + t.x,
+      Y = R.y + t.y,
+      [dx, dy] = t.d[0] || t.d[1] ? t.d : [0, -1],
+      at = (a, d) => [X + 0.5 + dx * (0.5 - d) - dy * a, Y + 0.5 + dy * (0.5 - d) + dx * a],
+      span = (a0, a1, d0, d1) => {
+        const [p, q] = at(a0, d0),
+          [s, u] = at(a1, d1);
+        return { x0: Math.min(p, s), y0: Math.min(q, u), x1: Math.max(p, s), y1: Math.max(q, u) };
+      },
+      i = Y * D.w + X;
+    const hit = build(
+      t,
+      (a0, a1, d0, d1, z0, z1, tex, top) => D.solids.push({ k: 'box', ...span(a0, a1, d0, d1), z0, z1, tex, top, i }),
+      (a, d, r, z0, z1, tex, top) => {
+        const [x, y] = at(a, d);
+        D.solids.push({ k: 'drum', x, y, r, z0, z1, tex, top, i });
+      },
+    );
+    shape(D, X, Y, span(...hit));
+  }
+}
 function furnish(D, R, r) {
   const P = R.floor?.props || {};
   let lamp = null;
@@ -469,7 +498,10 @@ function faces(D) {
   // Behind something to read the wall is plain: chalk does not hold on a hole, and a paper is hard to see in front of bones.
   for (const S of D.spots)
     if (S.on && (S.dx || S.dy)) lit.add((S.t.y + S.dy) * w + S.t.x + S.dx + '/' + DIRS.findIndex(d => d[0] === S.dx && d[1] === S.dy));
-  const glow = [];
+  const glow = [],
+    hung = new Set();
+  for (const r in D.outfits)
+    for (const [x, y, d] of D.outfits[r].tools) hung.add([level.rooms[r].x + x, level.rooms[r].y + y, ...d].join());
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++)
       if (D.wall[y * w + x])
@@ -483,6 +515,11 @@ function faces(D) {
             bare = lit.has(y * w + x + '/' + k) || c === '+' || c === '#' || D.sham.has(y * w + x);
           D.face[i] = q < 0.5 ? 0 : q < 0.8 ? 1 : 2;
           if (bare) continue;
+          // No bones, hangings or burning furnaces where people stored things, worked or slept.
+          if (D.outfits[D.roomAt[b * w + a]]) {
+            if (hung.has([x, y, ...DIRS[k]].join())) D.face[i] = 9;
+            continue;
+          }
           const p = hash(x, y, 50 + k);
           if (level.area === 'foundry' && p < 0.2 && !glow.some(([s, t]) => Math.hypot(s - x, t - y) < 4.5)) {
             glow.push([x, y]);
@@ -523,6 +560,20 @@ let near = null,
   kindles = false,
   square = -1;
 
+/** A party that was saved where shelves stand now is put on the nearest free square. */
+function makeWay() {
+  const c = cellOf(D, me.x, me.y),
+    own = D.outfits[D.roomAt[c]];
+  if (!own) return;
+  const R = D.level.rooms[D.roomAt[c]],
+    away = ([x, y]) => Math.hypot(R.x + x + 0.5 - me.x, R.y + y + 0.5 - me.y);
+  if (!own.props[[Math.floor(me.x) - R.x, Math.floor(me.y) - R.y]]) return;
+  const L = [];
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (!own.props[[x, y]]) L.push([x, y]);
+  const [x, y] = L.sort((p, q) => away(p) - away(q))[0];
+  me.x = R.x + x + 0.5;
+  me.y = R.y + y + 0.5;
+}
 /**
  * Starts walking in a level. `pos` is a place given by walkPos earlier, or nothing for the start of the level.
  * `o.lairs(room, door)` may give the squares where the enemies of a room stand when the party comes by that door, as [[x, y], ...] in the
@@ -545,6 +596,7 @@ export function enterWalk(level, pos, o = {}) {
     me.x += 0.5;
     me.y += 0.5;
   }
+  makeWay();
   me.z = groundAt(D, me.x, me.y);
   inRoom = D.roomAt[cellOf(D, me.x, me.y)] ?? -1;
   field = null;
@@ -1784,7 +1836,43 @@ function wallsOf(area) {
     else P.mul(u, v, 0.5);
   });
   L.push(P);
+  L.push(toolwall(plain()));
   return L.map(P => P.done());
+}
+/** A board on the wall with the tools of a smith on it: hammers, tongs, a saw and a file, each on its peg. */
+function toolwall(P) {
+  P.each((u, v) => {
+    if (u > 3 && u < 60 && v > 40 && v < 84)
+      P.px(u, v, WOOD, v < 42 || v > 82 || u < 5 || u > 58 ? 0.5 : v % 14 < 1 ? 0.5 : 0.85 + (Math.floor(v / 14) % 2) * 0.08);
+  });
+  const bar = (u0, u1, v0, v1, c, m = 1) => {
+    P.small(() => {
+      for (let u = u0; u < u1; u += 0.5)
+        for (let v = v0; v < v1; v += 0.5) P.px(u, v, c, m * (v > v1 - 1 || u < u0 + 0.5 ? 1.35 : v < v0 + 1 ? 0.6 : 1));
+    });
+  };
+  const steel = rgb('9a98a8'),
+    haft = rgb('b0804c');
+  for (const [u, n] of [
+    [9, 0],
+    [19, 3],
+  ]) {
+    bar(u, u + 2, 48 + n, 74, haft);
+    bar(u - 3, u + 5, 72, 78, steel);
+  }
+  for (const u of [29, 33]) bar(u, u + 1.5, 48, 76, steel);
+  bar(28, 35.5, 64, 66, steel, 0.8);
+  bar(28, 30, 76, 79, steel);
+  bar(33.5, 35.5, 76, 79, steel);
+  bar(41, 45, 70, 78, haft);
+  P.small(() => {
+    for (let v = 46; v < 70; v += 0.5)
+      for (let u = 41; u < 46 - (70 - v) * 0.08; u += 0.5)
+        P.px(u + (u > 45 - (70 - v) * 0.08 && v % 2 < 1 ? 0.5 : 0), v, steel, u < 42 ? 1.3 : 0.9);
+  });
+  bar(52, 54, 48, 68, steel);
+  bar(51, 55, 68, 78, haft);
+  return P;
 }
 /** Floors and ceilings are squares of 64 by 64: four of floor, the way over a platform, then the ceilings. */
 function floorsOf(area) {
@@ -1998,6 +2086,26 @@ function goods(area) {
   ['8a4e58', '56688c', '667a5a', '86704a'].forEach((k, i) =>
     make('wool' + i, 64, P => P.each((u, v) => P.px(u, v, rgb(k), (v % 16 < 3 ? 0.74 : 1) + r() * 0.1))),
   );
+  // For storerooms and workshops. They come after everything else has taken its chance, so that the older stones stay as they are.
+  const late = [
+    ['timber', 'a4764a', (u, v) => (u % 16 < 0.5 ? 0.6 : 0.88 + Math.sin(u * 0.7 + v * 0.15) * 0.1)],
+    ['crate', '8e6238', (u, v) => (u % 10 < 1 ? 0.42 : 0.8 + (Math.floor(u / 10) % 3) * 0.1 + Math.sin(v * 0.4 + u) * 0.05)],
+    ['clay', 'a85a3c', (u, v) => 0.92 + Math.sin(v * 0.8) * 0.08],
+    ['glaze', '5c7a80', (u, v) => 0.95 + Math.sin(v * 0.8) * 0.12],
+    ['sack', 'a8926a', (u, v) => ((Math.floor(u) + Math.floor(v)) % 2 ? 0.86 : 1.02)],
+    ['coal', '34303c', (u, v) => 0.7 + ((Math.floor(u / 3) * 7 + Math.floor(v / 3) * 13) % 5) * 0.16],
+    ['bronze', 'b07a38', (u, v) => 0.95 + Math.sin(v * 1.1) * 0.12],
+    [
+      'brick',
+      '7e4c42',
+      (u, v) =>
+        v % 8 < 1 || (u + (Math.floor(v / 8) % 2) * 8) % 16 < 1
+          ? 0.45
+          : 0.85 + ((Math.floor(v / 8) * 5 + Math.floor((u + (Math.floor(v / 8) % 2) * 8) / 16) * 3) % 4) * 0.08,
+    ],
+  ];
+  const dust = rng(78);
+  for (const [n, c, m] of late) make(n, 64, P => P.each((u, v) => P.px(u, v, rgb(c), m(u, v) + dust() * 0.08)));
   make('iron', TH, P => P.each((u, v) => P.px(u, v, rgb('4c4458'), u % 16 === 0 ? 0.7 : 1 + r() * 0.1)));
   make('hollow', 64, P =>
     P.each((u, v) => {
