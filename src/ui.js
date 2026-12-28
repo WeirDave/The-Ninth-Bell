@@ -1241,7 +1241,7 @@ export class UI {
   begin() {
     const K = this.cr, ch = this.make();
     this.intro(() => {
-      this.closeAll(true); this.fade('Vessen', () => { this.endTitle?.(); this.g.start(ch, K.diff, K.mode); }, 'The village green, a little after dusk');
+      this.closeAll(true); this.fade('Vessen', () => { this.endTitle?.(); this.g.start(ch, K.diff, K.mode); }, 'The town green, a little after dusk');
     }, ch.name);
   }
   /** Tiles to choose from. `sel` is the list of what has been chosen, and it is changed in place. */
