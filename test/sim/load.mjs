@@ -14,10 +14,10 @@ const ROUGH = {
   'gfx.js': '{ const full = tex; tex = name => full(name, 8); }',
 };
 const rough = { name: 'rough', setup(b) { b.onLoad({ filter: /[\\/]src[\\/](builder|sculpt|world|gfx)\.js$/ }, a => ({ contents: fs.readFileSync(a.path, 'utf8') + '\n' + ROUGH[path.basename(a.path)], loader: 'js' })); } };
-export async function load({ shapes = false } = {}) {
+export async function load({ shapes = false, entry = 'entry.js', plugins = [] } = {}) {
   if (process.env.NODE_TEST_CONTEXT) sameDice();
   const out = path.join(os.tmpdir(), `ninthbell-sim-${process.pid}.mjs`);
-  await esbuild.build({ entryPoints: [path.join(here, 'entry.js')], bundle: true, format: 'esm', outfile: out, logLevel: 'error', sourcemap: 'inline', plugins: [...(shapes ? [] : [rough]), { name: 'shim', setup(b) { b.onResolve({ filter: /^three$/ }, a => ({ path: a.importer.endsWith('shim-three.js') ? path.join(here, '../../node_modules/three/build/three.module.js') : path.join(here, 'shim-three.js') })); b.onResolve({ filter: /^real-three$/ }, () => ({ path: path.join(here, '../../node_modules/three/build/three.module.js') })); b.onResolve({ filter: /examples\/jsm/ }, () => ({ path: path.join(here, 'shim-pass.js') })); } }] });
+  await esbuild.build({ entryPoints: [path.join(here, entry)], bundle: true, format: 'esm', outfile: out, logLevel: 'error', sourcemap: 'inline', plugins: [...plugins, ...(shapes ? [] : [rough]), { name: 'shim', setup(b) { b.onResolve({ filter: /^three$/ }, a => ({ path: a.importer.endsWith('shim-three.js') ? path.join(here, '../../node_modules/three/build/three.module.js') : path.join(here, 'shim-three.js') })); b.onResolve({ filter: /^real-three$/ }, () => ({ path: path.join(here, '../../node_modules/three/build/three.module.js') })); b.onResolve({ filter: /examples\/jsm/ }, () => ({ path: path.join(here, 'shim-pass.js') })); } }] });
   const el = () => ({ style: {}, classList: { add: noop, remove: noop, toggle: noop }, appendChild: noop, append: noop, remove: noop, addEventListener: noop, set textContent(v) {}, getContext: () => null });
   const store = {}; Object.assign(globalThis, { window: globalThis, innerWidth: 1600, innerHeight: 900, devicePixelRatio: 1, addEventListener: noop, document: { getElementById: el, createElement: el }, localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } } });
   // The game seeds its dice from the clock as well, so the clock stands still while the game loads.

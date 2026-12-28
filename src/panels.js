@@ -125,7 +125,7 @@ export const Panels = {
       const { games: L, why } = Game.fromFile(t); if (why) { says.textContent = why; return; }
       const name = k => SLOTS.find(q => q[0] === k)[1], ks = SLOTS.map(q => q[0]).filter(k => L[k]), lost = ks.filter(k => Game.raw(k));
       says.textContent = `The file holds: ${ks.map(k => `${name(k)} (${L[k].name}, level ${L[k].level})`).join(', ')}. ${lost.length ? `What is saved here in ${lost.map(name).join(', ')} is lost.` : 'Nothing that is saved here is lost.'}`;
-      row.replaceChildren(this.btn('Yes, load it', () => {
+      this.sure = 'file'; row.replaceChildren(this.btn('Yes, load it', () => {
         if (Game.restore(L)) this.open('saves', 'load'); else says.textContent = 'The browser could not save all of these games.';
       }, 'sm pri'), this.btn('No', () => this.open('saves', 'load'), 'sm'));
     }), 'sm'));

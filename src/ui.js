@@ -19,6 +19,7 @@ import { lookOf } from './looks.js';
 import { MODES } from './turns.js';
 import { Panels, TG } from './panels.js';
 import { News } from './news.js';
+import { Access } from './access.js';
 import { owed } from './talents.js';
 import { hunted } from './champions.js';
 import { bountyNote } from './renown.js';
@@ -1432,7 +1433,7 @@ export class UI {
       r.append(this.btn(i < INTRO.length ? 'Go on' : 'Go to Vessen', st, 'pri')); if (i < INTRO.length) r.append(this.btn('Skip', () => { i = 99; st(); }));
       p.append(r);
     };
-    st();
+    /* Escape: the page before, or the choices again. */ this.storyBack = () => { if (i < 2) this.open('choose'); else { i -= 2; st(); } }; st();
   }
 }
-Object.assign(UI.prototype, BattleUI, Panels, News);
+Object.assign(UI.prototype, BattleUI, Panels, News, Access);

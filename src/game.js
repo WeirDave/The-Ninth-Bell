@@ -246,7 +246,8 @@ export class Game {
     }, { passive: true });
     addEventListener('keydown', e => {
       const k = e.key.toLowerCase(); if (['f3', 'f5', 'f7'].includes(k) || (k === 'r' && (e.ctrlKey || e.metaKey))) e.preventDefault();
-      if (!this.playing) return; if (this.intro) { this.endIntro(); e.preventDefault(); return; }
+      if (!this.playing) { if (k === 'escape' && !e.repeat && this.ui.back()) e.preventDefault(); return; }
+      if (this.intro) { this.endIntro(); e.preventDefault(); return; }
       if (this.vista > 0) { this.endArrive(); if (k !== 'f5') { e.preventDefault(); return; } }
       if (/INPUT|TEXTAREA/.test(e.target.tagName) && k !== 'f5') return; this.keys[k] = true; if (e.repeat) return;
       if (e.key === 'Tab' || e.key === 'Alt' || k === ' ') e.preventDefault(); if (e.ctrlKey || e.metaKey) return; const u = this.ui;
