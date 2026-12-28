@@ -1,1 +1,2 @@
-import { walkAll } from './sim/options.mjs'; walkAll('l1');
+import { walkAll } from './sim/options.mjs';
+walkAll('l1');

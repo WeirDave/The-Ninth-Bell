@@ -1,1 +1,2 @@
-import { playGames } from './sim/games.mjs'; playGames(2);
+import { playGames } from './sim/games.mjs';
+playGames(2);

@@ -3,7 +3,9 @@ import { GW, GH } from './rules.js';
 
 /** How far it will walk, with everything that slows it. One that is caught in a web may break free, so it counts as free. */
 export function paceOf(t) {
-  let n = t.mv; for (const k of ['chill', 'prone', 'slowed']) if (t[k]) n /= 2; return n;
+  let n = t.mv;
+  for (const k of ['chill', 'prone', 'slowed']) if (t[k]) n /= 2;
+  return n;
 }
 /** Whether it will strike at the party at all: not while it sleeps, runs, or fights for them. */
 export const strikes = t => !['held', 'asleep', 'kneel', 'charmed', 'turned', 'broken'].some(k => t[k]);
@@ -14,19 +16,26 @@ export const strikes = t => !['held', 'asleep', 'kneel', 'charmed', 'turned', 'b
  */
 export function dangerOf(F, t) {
   if (['held', 'asleep', 'kneel'].some(k => t[k])) return { walk: [], hit: [] };
-  const R = F.reach({ ...t, side: 'foe', left: paceOf(t) }, paceOf(t)), own = (x, y) => x === t.x && y === t.y;
-  const walk = Object.keys(R.D).map(k => k.split(',').map(Number)).filter(([x, y]) => own(x, y) || F.at(x, y)?.side !== 'hero');
+  const R = F.reach({ ...t, side: 'foe', left: paceOf(t) }, paceOf(t)),
+    own = (x, y) => x === t.x && y === t.y;
+  const walk = Object.keys(R.D)
+    .map(k => k.split(',').map(Number))
+    .filter(([x, y]) => own(x, y) || F.at(x, y)?.side !== 'hero');
   if (!strikes(t)) return { walk, hit: [] };
-  const hit = [], from = walk.map(([x, y]) => ({ x, y }));
-  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
-    if (F.props[[x, y]]) continue; const q = { x, y };
-    if (from.some(p => t.range ? Math.hypot(p.x - x, p.y - y) <= t.range && F.sees(p, q) : F.within(p, q))) hit.push([x, y]);
-  }
+  const hit = [],
+    from = walk.map(([x, y]) => ({ x, y }));
+  for (let y = 0; y < GH; y++)
+    for (let x = 0; x < GW; x++) {
+      if (F.props[[x, y]]) continue;
+      const q = { x, y };
+      if (from.some(p => (t.range ? Math.hypot(p.x - x, p.y - y) <= t.range && F.sees(p, q) : F.within(p, q)))) hit.push([x, y]);
+    }
   return { walk, hit };
 }
 
 /** What a blow does, as "4 to 11", and how many there are in a turn. */
 export function blowsOf(t) {
-  const [n, s, p] = t.dmg, k = t.slowed ? 1 : t.swings || 1;
+  const [n, s, p] = t.dmg,
+    k = t.slowed ? 1 : t.swings || 1;
   return `${n + p} to ${n * s + p}${k > 1 ? `, ${['', '', 'twice', 'three times'][k] || `${k} times`}` : ''}`;
 }

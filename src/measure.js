@@ -7,21 +7,46 @@ import { WEAPONS, mayUse } from '../pixel/weapons.js';
 import { XP, TOP_LEVEL } from '../pixel/party.js';
 import { sheet, ROUND } from './sheet.js';
 
-const named = (k, tough) => { const q = STRENGTHS.find(s => s.k === tough); return [k, { n: q.n, d: q.d, tough, dmg: 1, hp: 1, xp: 1, maxHP: false }]; };
+const named = (k, tough) => {
+  const q = STRENGTHS.find(s => s.k === tough);
+  return [k, { n: q.n, d: q.d, tough, dmg: 1, hp: 1, xp: 1, maxHP: false }];
+};
 /** What takes the place of `DIFF` in data.js. Nobody dies for good in any of them. */
 export const STRENGTH = Object.fromEntries([named('gentle', GENTLE), named('ordinary', ORDINARY), named('stronger', STRONGER)]);
 
 // ---- people ----
 /** Which weapon of the pixel version each one here is. */
 export const SAME = {
-  dagger: 'dirk', shortsword: 'short', longsword: 'sword', broadsword: 'broad', scimitar: 'scimitar', bastard: 'bastard', greatsword: 'great', halberd: 'halberd',
-  handaxe: 'axe', battleaxe: 'axe', club: 'club', mace: 'mace', hammer: 'hammer', morningstar: 'morning', flail: 'flail', staff: 'staff', shortbow: 'bow',
-  longbow: 'longbow', sling: 'sling', dart: 'darts',
+  dagger: 'dirk',
+  shortsword: 'short',
+  longsword: 'sword',
+  broadsword: 'broad',
+  scimitar: 'scimitar',
+  bastard: 'bastard',
+  greatsword: 'great',
+  halberd: 'halberd',
+  handaxe: 'axe',
+  battleaxe: 'axe',
+  club: 'club',
+  mace: 'mace',
+  hammer: 'hammer',
+  morningstar: 'morning',
+  flail: 'flail',
+  staff: 'staff',
+  shortbow: 'bow',
+  longbow: 'longbow',
+  sling: 'sling',
+  dart: 'darts',
 };
 /** Makes somebody from the older rules one of these. Levels end sooner here, and experience is counted on another scale. */
 export function adopt(ch) {
   if (ch.measured) return ch;
-  ch.measured = 1; ch.level = Math.min(TOP_LEVEL, ch.level); ch.rolls = ch.rolls.slice(0, ch.level); ch.xp = XP[ch.level - 1]; ch.drained = 0; return ch;
+  ch.measured = 1;
+  ch.level = Math.min(TOP_LEVEL, ch.level);
+  ch.rolls = ch.rolls.slice(0, ch.level);
+  ch.xp = XP[ch.level - 1];
+  ch.drained = 0;
+  return ch;
 }
 export const nextAt = ch => XP[ch.level] ?? Infinity;
 /** What somebody wears counts for its bonus. What kind of armour it is only shows. */
@@ -31,37 +56,88 @@ const WORN = ['armor', 'off', 'helm'];
  * the difference is what those are worth, until spells and talents have numbers of their own. `sum` adds up a property of everything worn.
  */
 export function measured(ch, was, bare, sum, base, buffs) {
-  const E = ch.equip, k = SAME[E.main?.base], plus = E.main?.plus || 0, off = E.off && base(E.off).t === 'shield' && !WEAPONS[k]?.both ? E.off : null;
-  const P = sheet({ cls: ch.cls, race: ch.race, ab: was.ab, level: ch.level, rolls: ch.rolls, talents: [], finds: [], plus: { w: plus, a: 0 }, wep: k && mayUse(ch.cls, k) ? k : undefined });
-  const W = P.main, w = E.main ? was.w : null, more = q => was[q] - bare[q], armour = WORN.reduce((n, s) => n + ((s === 'off' ? off : E[s])?.plus || 0), 0) + sum('ac');
+  const E = ch.equip,
+    k = SAME[E.main?.base],
+    plus = E.main?.plus || 0,
+    off = E.off && base(E.off).t === 'shield' && !WEAPONS[k]?.both ? E.off : null;
+  const P = sheet({
+    cls: ch.cls,
+    race: ch.race,
+    ab: was.ab,
+    level: ch.level,
+    rolls: ch.rolls,
+    talents: [],
+    finds: [],
+    plus: { w: plus, a: 0 },
+    wep: k && mayUse(ch.cls, k) ? k : undefined,
+  });
+  const W = P.main,
+    w = E.main ? was.w : null,
+    more = q => was[q] - bare[q],
+    armour = WORN.reduce((n, s) => n + ((s === 'off' ? off : E[s])?.plus || 0), 0) + sum('ac');
   // Magical Shield sets an armour class in the older rules. Here it is worth as much as in the pixel version.
   const spells = buffs.shield ? -2 : more('ac');
   const arm = w ? { ...w, ...WEAPONS[W.k], n: w.n, d: W.d, dl: W.d, range: W.range, reach: W.reach - 1, rof: 0 } : { ...was.w, reach: 0 };
   const ac = P.ac - armour + spells;
   return {
-    ...was, lv: P.lv, ac, acShot: buffs.shield ? ac - 6 : ac, thac0: P.thac0, offhand: null, spec: false, helm: false, mind: 0, poison: 0,
+    ...was,
+    lv: P.lv,
+    ac,
+    acShot: buffs.shield ? ac - 6 : ac,
+    thac0: P.thac0,
+    offhand: null,
+    spec: false,
+    helm: false,
+    mind: 0,
+    poison: 0,
     // Bare hands are for somebody who has lost everything.
-    hit: (w ? W.hit : P.mind.hit) + sum('hit') + more('hit'), dmg: (w ? W.dmg : 0) + sum('dmg') + more('dmg'), w: arm, again: w && W.again ? W.again.dmg - W.dmg : 0,
-    apr: (W.again && w ? 2 : 1) * (buffs.haste ? 2 : 1) * (buffs.slow ? .5 : 1) + (was.quick ? .5 : 0),
-    maxhp: P.maxhp + sum('hp') + more('maxhp'), saves: P.saves.map((n, i) => Math.max(2, n - sum('save') + was.saves[i] - bare.saves[i])),
-    speed: (1 + sum('speed')) * (buffs.haste ? 1.35 : 1) * (buffs.slow ? .55 : 1), pace: (P.speed + sum('speed')) * (buffs.haste ? 1.35 : 1) * (buffs.slow ? .55 : 1),
+    hit: (w ? W.hit : P.mind.hit) + sum('hit') + more('hit'),
+    dmg: (w ? W.dmg : 0) + sum('dmg') + more('dmg'),
+    w: arm,
+    again: w && W.again ? W.again.dmg - W.dmg : 0,
+    apr: (W.again && w ? 2 : 1) * (buffs.haste ? 2 : 1) * (buffs.slow ? 0.5 : 1) + (was.quick ? 0.5 : 0),
+    maxhp: P.maxhp + sum('hp') + more('maxhp'),
+    saves: P.saves.map((n, i) => Math.max(2, n - sum('save') + was.saves[i] - bare.saves[i])),
+    speed: (1 + sum('speed')) * (buffs.haste ? 1.35 : 1) * (buffs.slow ? 0.55 : 1),
+    pace: (P.speed + sum('speed')) * (buffs.haste ? 1.35 : 1) * (buffs.slow ? 0.55 : 1),
   };
 }
 
 // ---- enemies ----
 const dice = ([n, s, p]) => `${n}d${s}${p ? '+' + p : ''}`;
-const from = (k, o = {}) => { const F = FOES[k]; return { hp: F.hp, ac: F.ac, thac0: F.thac0, sv: F.sv, at: [dice(F.dmg)], apr: F.swings || 1, squares: F.mv, ...o }; };
+const from = (k, o = {}) => {
+  const F = FOES[k];
+  return { hp: F.hp, ac: F.ac, thac0: F.thac0, sv: F.sv, at: [dice(F.dmg)], apr: F.swings || 1, squares: F.mv, ...o };
+};
 const own = (hp, ac, thac0, sv, at, squares, o = {}) => ({ hp, ac, thac0, sv, at: [at], apr: 1, squares, ...o });
 /** The numbers of every creature of `MONSTERS`. The first ten are those of the pixel version, and the others are made to the same measure. */
 export const NUMBERS = {
-  rat: from('rat'), skeleton: from('skel'), skelarcher: from('archer'), skelguard: from('guard'), ghoul: from('ghoul'), cultist: from('sworn'),
+  rat: from('rat'),
+  skeleton: from('skel'),
+  skelarcher: from('archer'),
+  skelguard: from('guard'),
+  ghoul: from('ghoul'),
+  cultist: from('sworn'),
   // Iron harms a wight here as it does there, and what it drains is hit points.
-  wight: from('wight', { magicOnly: 0, silver: 0 }), prior: from('prior'), corvane: from('corvane'), founder: from('halvard'),
-  zombie: own(16, 8, 17, 30, '1d8+1', 3), monk: own(14, 8, 17, 35, '1d6+1', 4), shadow: own(18, 6, 16, 45, '1d6+1', 6),
-  spiderling: own(8, 7, 17, 30, '1d4', 6, { poison: { dmg: 6, bonus: 2 } }), spider: own(28, 5, 15, 45, '1d8+2', 6, { poison: { dmg: 12, bonus: 0 } }),
-  gnoll: own(17, 5, 16, 35, '1d8+1', 5), gnollbow: own(14, 6, 16, 35, '1d8', 5), gnollchief: own(62, 4, 15, 50, '1d10+3', 5),
-  ogre: own(32, 5, 15, 40, '1d10+3', 4), troll: own(36, 4, 14, 50, '1d6+3', 5, { apr: 2 }), cube: own(34, 8, 16, 45, '1d8+2', 2), mimic: own(36, 6, 15, 45, '2d6+2', 3),
-  ringer: own(18, 7, 17, 50, '1d4+2', 5), hound: own(24, 4, 15, 45, '1d8+2', 7), revenant: own(40, 2, 13, 55, '1d10+4', 4),
+  wight: from('wight', { magicOnly: 0, silver: 0 }),
+  prior: from('prior'),
+  corvane: from('corvane'),
+  founder: from('halvard'),
+  zombie: own(16, 8, 17, 30, '1d8+1', 3),
+  monk: own(14, 8, 17, 35, '1d6+1', 4),
+  shadow: own(18, 6, 16, 45, '1d6+1', 6),
+  spiderling: own(8, 7, 17, 30, '1d4', 6, { poison: { dmg: 6, bonus: 2 } }),
+  spider: own(28, 5, 15, 45, '1d8+2', 6, { poison: { dmg: 12, bonus: 0 } }),
+  gnoll: own(17, 5, 16, 35, '1d8+1', 5),
+  gnollbow: own(14, 6, 16, 35, '1d8', 5),
+  gnollchief: own(62, 4, 15, 50, '1d10+3', 5),
+  ogre: own(32, 5, 15, 40, '1d10+3', 4),
+  troll: own(36, 4, 14, 50, '1d6+3', 5, { apr: 2 }),
+  cube: own(34, 8, 16, 45, '1d8+2', 2),
+  mimic: own(36, 6, 15, 45, '2d6+2', 3),
+  ringer: own(18, 7, 17, 50, '1d4+2', 5),
+  hound: own(24, 4, 15, 45, '1d8+2', 7),
+  revenant: own(40, 2, 13, 55, '1d10+4', 4),
   grummoch: own(130, 4, 13, 60, '1d10+4', 5, { apr: 2 }),
 };
 /** A creature of the older rules with these numbers. `hd` stays, because Sleep and turning go by it. */
@@ -71,33 +147,61 @@ export const foeSave = M => needOf(M.sv);
 /** Mixed into Game. */
 export const Measure = {
   /** Whether this game follows the rules of the pixel version. */
-  get px() { return !!STRENGTH[this.diffId]; },
+  get px() {
+    return !!STRENGTH[this.diffId];
+  },
   /** Whether nobody can die for good. */
-  get safe() { return this.px || this.diff.maxHP; },
+  get safe() {
+    return this.px || this.diff.maxHP;
+  },
   /** For how many the enemies are made. Nobody has it easier alone. */
-  headcount() { const n = this.party.filter(p => !p.dead).length; return n < 2 ? 4 : Math.min(4, n); },
+  headcount() {
+    const n = this.party.filter(p => !p.dead).length;
+    return n < 2 ? 4 : Math.min(4, n);
+  },
   /** What this level and the difficulty add to an enemy. */
   toughness(f) {
-    const D = Math.max(1, this.depthNow()), n = this.headcount(), Q = edgeOf(this.diff.tough, D, n), E = f.boss ? Q.boss : Q, part = n => Math.round(n * EASE);
+    const D = Math.max(1, this.depthNow()),
+      n = this.headcount(),
+      Q = edgeOf(this.diff.tough, D, n),
+      E = f.boss ? Q.boss : Q,
+      part = n => Math.round(n * EASE);
     // The same sum as `growOf` in pixel/saga.js.
-    const grow = (1 + (this.diff.tough === STRONGER ? .15 * Math.max(0, D - 1) : .09 * Math.max(0, D - 2))) * (.55 + .15 * (n - 1));
+    const grow = (1 + (this.diff.tough === STRONGER ? 0.15 * Math.max(0, D - 1) : 0.09 * Math.max(0, D - 2))) * (0.55 + 0.15 * (n - 1));
     return { hit: 1 + (D >> 1) + part(E.hit), dmg: part(E.dmg), hp: grow * (1 + (E.hp - 1) * EASE), more: 2 + D };
   },
   /** The hit points of an enemy at the start of a fight. */
-  heartiness(f) { const T = this.toughness(f); return Math.max(1, Math.round((f.M.hp + T.more) * T.hp)); },
+  heartiness(f) {
+    const T = this.toughness(f);
+    return Math.max(1, Math.round((f.M.hp + T.more) * T.hp));
+  },
   /** How far down the party is, or has been when it is in town. */
-  depthNow() { return +this.levelId?.[1] || Math.max(0, ...Object.keys(this.levels || {}).map(k => +k[1] || 0)); },
+  depthNow() {
+    return +this.levelId?.[1] || Math.max(0, ...Object.keys(this.levels || {}).map(k => +k[1] || 0));
+  },
   /** What an amount of experience of the older rules is worth here. */
-  award(n) { return this.px ? Math.max(n > 0 ? 1 : 0, Math.round(n * SHARE[Math.max(1, this.depthNow()) - 1])) : Math.round(n); },
+  award(n) {
+    return this.px ? Math.max(n > 0 ? 1 : 0, Math.round(n * SHARE[Math.max(1, this.depthNow()) - 1])) : Math.round(n);
+  },
   /** After a fight, whoever has fallen gets up with some of their hit points. The others catch their breath, unless the party only ran away. */
-  breathe(won) { for (const p of this.party) if (!p.dead) { if (p.down) { p.down = false; p.deadT = 0; p.hp = Math.ceil(p.maxhp * .3); this.log(`${p.name} gets back up`, 'good'); } else if (won) p.hp = Math.min(p.maxhp, p.hp + Math.ceil(p.maxhp * RESPITE)); } },
+  breathe(won) {
+    for (const p of this.party)
+      if (!p.dead) {
+        if (p.down) {
+          p.down = false;
+          p.deadT = 0;
+          p.hp = Math.ceil(p.maxhp * 0.3);
+          this.log(`${p.name} gets back up`, 'good');
+        } else if (won) p.hp = Math.min(p.maxhp, p.hp + Math.ceil(p.maxhp * RESPITE));
+      }
+  },
 };
 /**
  * How much counts of what the difficulty adds for three or four people. A floor here holds about twice as many fights as one of the pixel version,
  * with less time to think in each of them. test/sim/table.mjs shows what a change does.
  */
-export const EASE = .25;
+export const EASE = 0.25;
 /** The part of their hit points that people get back after a fight. */
-export const RESPITE = .2;
+export const RESPITE = 0.2;
 /** How much of the older experience counts on each level, so that a party has the level that it has at the same point of the pixel version. */
-export const SHARE = [.072, .042, .05, .017, .0161, .0506];
+export const SHARE = [0.072, 0.042, 0.05, 0.017, 0.0161, 0.0506];

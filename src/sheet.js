@@ -7,14 +7,23 @@ import { armed, armsOf } from '../pixel/weapons.js';
 /** The order of the saving throws is that of `SV` in rules.js: death, wands, stone, blasts and spells. */
 const KINDS = Object.keys(SAVES);
 /** Metres that somebody of speed 1 walks in a second, and the seconds of a round. combat.js has both as well, and cannot be read from here. */
-export const WALK = 4.7, ROUND = 1.7;
+export const WALK = 4.7,
+  ROUND = 1.7;
 
 /** One weapon in somebody's hands. `hit` and `dmg` are everything that is added to the rolls. The dice are the same against large enemies. */
 function inHand(u, F, k) {
-  const W = armed(k), [n, s, dmg] = diceOf(u, k), again = W.throws && diceOf(u, k, null, true);
+  const W = armed(k),
+    [n, s, dmg] = diceOf(u, k),
+    again = W.throws && diceOf(u, k, null, true);
   return {
-    k, n: W.n, d: `${n}d${s}`, hit: F.hit + (W.hit || 0), dmg,
-    range: W.range || 0, reach: W.range ? 0 : W.reach || 1, wait: W.cd || 1,
+    k,
+    n: W.n,
+    d: `${n}d${s}`,
+    hit: F.hit + (W.hit || 0),
+    dmg,
+    range: W.range || 0,
+    reach: W.range ? 0 : W.reach || 1,
+    wait: W.cd || 1,
     ...(again && { again: { d: `${again[0]}d${again[1]}`, dmg: again[2] } }),
   };
 }
@@ -24,13 +33,23 @@ function inHand(u, F, k) {
  * `mind` is what a cantrip adds instead of the weapon's `hit` and `dmg`.
  */
 export function sheet(m) {
-  const F = full(m), arms = armsOf(m.cls, m.wep), u = { cls: m.cls, arms, plus: F.dmg, arc: F.arc };
+  const F = full(m),
+    arms = armsOf(m.cls, m.wep),
+    u = { cls: m.cls, arms, plus: F.dmg, arc: F.arc };
   const other = arms.near === arms.lead ? arms.far : arms.near;
   return {
-    ab: m.ab, lv: m.level, maxhp: F.max, ac: F.ac, thac0: F.thac0,
+    ab: m.ab,
+    lv: m.level,
+    maxhp: F.max,
+    ac: F.ac,
+    thac0: F.thac0,
     saves: KINDS.map(k => needOf(saveOf(F.sv, m.cls, k))),
-    main: inHand(u, F, arms.lead), side: other ? inHand(u, F, other) : null,
+    main: inHand(u, F, arms.lead),
+    side: other ? inHand(u, F, other) : null,
     mind: { hit: F.arc ? F.arc.hit : F.hit, dmg: F.arc ? F.arc.plus : F.dmg },
-    pow: F.pow, heal: F.heal, squares: F.mv, speed: F.mv / (WALK * ROUND),
+    pow: F.pow,
+    heal: F.heal,
+    squares: F.mv,
+    speed: F.mv / (WALK * ROUND),
   };
 }

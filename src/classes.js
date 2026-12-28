@@ -5,106 +5,169 @@ import { BASES, mk } from './items.js';
 /** Fighting styles for warriors. derive() in rules.js and strike() in combat.js apply them. */
 export const STYLES = {
   shield: {
-    n: 'Weapon and Shield', d: 'While you carry a shield, your armour class is 1 point better.',
-      w: 'You stay on your feet the longest. It suits anybody who stands in front.', fits: b => b.hands === 1 && !b.range
+    n: 'Weapon and Shield',
+    d: 'While you carry a shield, your armour class is 1 point better.',
+    w: 'You stay on your feet the longest. It suits anybody who stands in front.',
+    fits: b => b.hands === 1 && !b.range,
   },
   single: {
-    n: 'Single Weapon', d: 'With one weapon and nothing in the other hand, your armour class is 2 points better.',
-      w: 'It protects you nearly as well as a shield would, and more against nothing at all. You can hold a light or a second weapon later if you change your mind.',
-      fits: b => b.hands === 1 && !b.range
+    n: 'Single Weapon',
+    d: 'With one weapon and nothing in the other hand, your armour class is 2 points better.',
+    w: 'It protects you nearly as well as a shield would, and more against nothing at all. You can hold a light or a second weapon later if you change your mind.',
+    fits: b => b.hands === 1 && !b.range,
   },
   two: {
     n: 'Two Weapons',
-      d: 'You carry a lighter weapon in your other hand, which gives you one more attack every round. Your main hand has no penalty to hit, and your other hand has −2 instead of −4.',
-      w: 'You strike more often than anybody else, but you have no shield.', fits: b => b.hands === 1 && !b.range
+    d: 'You carry a lighter weapon in your other hand, which gives you one more attack every round. Your main hand has no penalty to hit, and your other hand has −2 instead of −4.',
+    w: 'You strike more often than anybody else, but you have no shield.',
+    fits: b => b.hands === 1 && !b.range,
   },
-  great: { n: 'Two-Handed Weapon', d: 'You do 1 more point of damage with any weapon that needs both hands.', w: 'Every blow is heavy, but you have no shield.', fits: b => b.hands === 2 && !b.range },
-  missile: { n: 'Missile Weapon', d: 'You gain +1 to hit with bows, slings and thrown weapons.', w: 'You fight from a distance, and let your companions hold the enemy back.', fits: b => !!b.range },
+  great: {
+    n: 'Two-Handed Weapon',
+    d: 'You do 1 more point of damage with any weapon that needs both hands.',
+    w: 'Every blow is heavy, but you have no shield.',
+    fits: b => b.hands === 2 && !b.range,
+  },
+  missile: {
+    n: 'Missile Weapon',
+    d: 'You gain +1 to hit with bows, slings and thrown weapons.',
+    w: 'You fight from a distance, and let your companions hold the enemy back.',
+    fits: b => !!b.range,
+  },
 };
 STYLES.single.w = 'It is almost as safe as a shield, and leaves a hand free to change to two weapons later.';
 const kind = L => f => L.includes(f.mk);
 /** A ranger's sworn enemies. The bonus is +4 to hit, as the rules say. */
 export const SWORN = {
   undead: {
-    n: 'The Undead', d: 'Skeletons, zombies, ghouls, shadows, wights and everything else that ought to be in its grave.',
-      w: 'You will meet these more than anything else in this campaign.', is: f => !!f.M.rank
+    n: 'The Undead',
+    d: 'Skeletons, zombies, ghouls, shadows, wights and everything else that ought to be in its grave.',
+    w: 'You will meet these more than anything else in this campaign.',
+    is: f => !!f.M.rank,
   },
-  gnoll: { n: 'Gnolls', d: 'The hyena-headed raiders who hunt in packs.', w: 'They are common early in the campaign, and rarer later.', is: kind(['gnoll', 'gnollbow', 'gnollchief']) },
+  gnoll: {
+    n: 'Gnolls',
+    d: 'The hyena-headed raiders who hunt in packs.',
+    w: 'They are common early in the campaign, and rarer later.',
+    is: kind(['gnoll', 'gnollbow', 'gnollchief']),
+  },
   giant: {
-    n: 'Ogres and Trolls', d: 'Everything that is huge, hungry and hard to kill.',
-      w: 'You will not meet many, but they are among the most dangerous things you will fight.', is: kind(['ogre', 'troll', 'grummoch'])
+    n: 'Ogres and Trolls',
+    d: 'Everything that is huge, hungry and hard to kill.',
+    w: 'You will not meet many, but they are among the most dangerous things you will fight.',
+    is: kind(['ogre', 'troll', 'grummoch']),
   },
-  spider: { n: 'Spiders', d: 'Large and giant spiders, with their webs and their poison.', w: 'They are found mostly in the deeper places.', is: kind(['spiderling', 'spider']) },
+  spider: {
+    n: 'Spiders',
+    d: 'Large and giant spiders, with their webs and their poison.',
+    w: 'They are found mostly in the deeper places.',
+    is: kind(['spiderling', 'spider']),
+  },
 };
 export const swornTo = (ch, f) => ch.cls === 'ranger' && !!SWORN[ch.sworn || 'undead'].is(f);
 
 /** The four skills on which a thief spends points. */
 export const THIEVING = {
   ol: { n: 'Open Locks', d: 'Your chance to open a locked door or chest.', w: 'Many of the best treasures are locked away.' },
-  ft: { n: 'Find and Remove Traps', d: 'Your chance to notice a trap and to make it safe.', w: 'Without it, somebody will find the traps by walking into them.' },
+  ft: {
+    n: 'Find and Remove Traps',
+    d: 'Your chance to notice a trap and to make it safe.',
+    w: 'Without it, somebody will find the traps by walking into them.',
+  },
   ms: {
-    n: 'Move Silently', d: 'Enemies who have not noticed you are slower to hear you, and may not hear you even when you are right behind them.',
-      w: 'It helps you to get close enough for a backstab.'
+    n: 'Move Silently',
+    d: 'Enemies who have not noticed you are slower to hear you, and may not hear you even when you are right behind them.',
+    w: 'It helps you to get close enough for a backstab.',
   },
   hs: { n: 'Hide in Shadows', d: 'Your chance to disappear when nobody is watching you.', w: 'You must be hidden to backstab.' },
 };
 export const POINTS = { first: 60, each: 30, most: 30, mostEach: 15 };
 /** The points suggested for a new thief, and at each level after that. */
-export const START_POINTS = { ol: 15, ft: 15, ms: 10, hs: 20 }, LEVEL_POINTS = { ol: 10, ft: 5, ms: 5, hs: 10 };
+export const START_POINTS = { ol: 15, ft: 15, ms: 10, hs: 20 },
+  LEVEL_POINTS = { ol: 10, ft: 5, ms: 5, hs: 10 };
 export const addPoints = (p, q) => Object.fromEntries(Object.keys(THIEVING).map(k => [k, (p[k] || 0) + (q[k] || 0)]));
 /** All the points a thief of this level has had, and the most that can be in one skill. */
 export const pointsAt = lv => ({ total: POINTS.first + (lv - 1) * POINTS.each, most: POINTS.most + (lv - 1) * POINTS.mostEach });
 
 /** One plain sentence for every weapon that somebody can begin with. */
 export const WEAPON = {
-  longsword: 'A good weapon for almost anything.', broadsword: 'It does steady damage, and seldom very little.',
-    scimitar: 'A curved sword, as good as a long sword against smaller enemies.', shortsword: 'It is light and quick.',
-    dagger: 'It is very quick, but does little damage.',
-  greatsword: 'It does great damage, and even more to large creatures.', bastard: 'It is quicker than a two-handed sword, and almost as strong.',
-    halberd: 'It reaches a little further than other weapons.', battleaxe: 'It hits hard, but it is slow.',
-    handaxe: 'It is quicker and lighter than a battle axe.',
-  mace: 'It is strong against skeletons, which blades hardly hurt.', hammer: 'It is a quick weapon, and good against skeletons.',
-    morningstar: 'It does steady damage, and is good against skeletons.', flail: 'It is strong against skeletons and against large creatures.',
-    club: 'It is simple, and good against skeletons.', staff: 'It needs both hands, and is good against skeletons.',
-  longbow: 'It shoots twice in a round, and further than anything else.', shortbow: 'It shoots twice in a round.',
-    sling: 'It throws stones, which are good against skeletons.', dart: 'You throw three of them in a round.',
+  longsword: 'A good weapon for almost anything.',
+  broadsword: 'It does steady damage, and seldom very little.',
+  scimitar: 'A curved sword, as good as a long sword against smaller enemies.',
+  shortsword: 'It is light and quick.',
+  dagger: 'It is very quick, but does little damage.',
+  greatsword: 'It does great damage, and even more to large creatures.',
+  bastard: 'It is quicker than a two-handed sword, and almost as strong.',
+  halberd: 'It reaches a little further than other weapons.',
+  battleaxe: 'It hits hard, but it is slow.',
+  handaxe: 'It is quicker and lighter than a battle axe.',
+  mace: 'It is strong against skeletons, which blades hardly hurt.',
+  hammer: 'It is a quick weapon, and good against skeletons.',
+  morningstar: 'It does steady damage, and is good against skeletons.',
+  flail: 'It is strong against skeletons and against large creatures.',
+  club: 'It is simple, and good against skeletons.',
+  staff: 'It needs both hands, and is good against skeletons.',
+  longbow: 'It shoots twice in a round, and further than anything else.',
+  shortbow: 'It shoots twice in a round.',
+  sling: 'It throws stones, which are good against skeletons.',
+  dart: 'You throw three of them in a round.',
 };
 const MAIN = {
-  sword: ['longsword', 'broadsword', 'scimitar'], axe: ['battleaxe', 'handaxe'], blunt: ['mace', 'flail', 'morningstar', 'hammer'],
-    great: ['greatsword', 'bastard', 'halberd'], bow: ['longbow', 'shortbow'], paladin: ['longsword', 'broadsword', 'mace', 'flail', 'battleaxe', 'greatsword'],
-    ranger: ['longsword', 'scimitar', 'handaxe', 'longbow', 'shortbow', 'greatsword'], cleric: ['mace', 'flail', 'morningstar', 'hammer', 'staff'],
-    thief: ['shortsword', 'longsword', 'dagger', 'club', 'shortbow'], mage: ['staff', 'dart', 'dagger', 'sling']
+  sword: ['longsword', 'broadsword', 'scimitar'],
+  axe: ['battleaxe', 'handaxe'],
+  blunt: ['mace', 'flail', 'morningstar', 'hammer'],
+  great: ['greatsword', 'bastard', 'halberd'],
+  bow: ['longbow', 'shortbow'],
+  paladin: ['longsword', 'broadsword', 'mace', 'flail', 'battleaxe', 'greatsword'],
+  ranger: ['longsword', 'scimitar', 'handaxe', 'longbow', 'shortbow', 'greatsword'],
+  cleric: ['mace', 'flail', 'morningstar', 'hammer', 'staff'],
+  thief: ['shortsword', 'longsword', 'dagger', 'club', 'shortbow'],
+  mage: ['staff', 'dart', 'dagger', 'sling'],
 };
 const ALT = {
-  warrior: ['longbow', 'shortbow', 'sling', 'dart', 'longsword', 'shortsword', 'mace', 'battleaxe', 'greatsword'], priest: ['sling', 'mace', 'staff'],
-    rogue: ['shortbow', 'sling', 'dart', 'shortsword', 'dagger', 'club'], wizard: ['dart', 'staff', 'sling', 'dagger']
+  warrior: ['longbow', 'shortbow', 'sling', 'dart', 'longsword', 'shortsword', 'mace', 'battleaxe', 'greatsword'],
+  priest: ['sling', 'mace', 'staff'],
+  rogue: ['shortbow', 'sling', 'dart', 'shortsword', 'dagger', 'club'],
+  wizard: ['dart', 'staff', 'sling', 'dagger'],
 };
 const can = (ch, L) => L.filter(k => canUse(ch, { base: k, props: {} }));
 export const mains = ch => can(ch, MAIN[ch.cls === 'fighter' ? ch.spec : ch.cls]);
 export const alts = (ch, main) => can(ch, ALT[CLASSES[ch.cls].group]).filter(k => k !== main);
-export const stylesFor = ch => CLASSES[ch.cls].group === 'warrior' ? Object.keys(STYLES).filter(k => k !== 'great' || !['halfling', 'gnome'].includes(ch.race)) : [];
+export const stylesFor = ch =>
+  CLASSES[ch.cls].group === 'warrior' ? Object.keys(STYLES).filter(k => k !== 'great' || !['halfling', 'gnome'].includes(ch.race)) : [];
 /** What is suggested to a new character of this class. */
 export function suggest(ch) {
-  const L = mains(ch), first = { ranger: 'longsword', mage: 'dart' }[ch.cls], main = L.includes(first) ? first : L[0], b = BASES[main], A = alts(ch, main),
+  const L = mains(ch),
+    first = { ranger: 'longsword', mage: 'dart' }[ch.cls],
+    main = L.includes(first) ? first : L[0],
+    b = BASES[main],
+    A = alts(ch, main),
     w = b.range ? ['longsword', 'shortsword', 'staff', 'dagger'] : ['longbow', 'shortbow', 'sling', 'dart'];
   return {
-    main, alt: (ch.cls === 'ranger' || ch.cls === 'fighter' ? w : w.filter(k => k !== 'longbow')).find(k => A.includes(k)) || A[0],
-      ...(stylesFor(ch).length ? { style: b.range ? 'missile' : b.hands === 2 ? 'great' : ch.cls === 'ranger' ? 'two' : 'shield' } : {}),
-      ...(ch.cls === 'ranger' ? { sworn: 'undead' } : {}), ...(ch.cls === 'thief' ? { pts: { ...START_POINTS } } : {})
+    main,
+    alt: (ch.cls === 'ranger' || ch.cls === 'fighter' ? w : w.filter(k => k !== 'longbow')).find(k => A.includes(k)) || A[0],
+    ...(stylesFor(ch).length ? { style: b.range ? 'missile' : b.hands === 2 ? 'great' : ch.cls === 'ranger' ? 'two' : 'shield' } : {}),
+    ...(ch.cls === 'ranger' ? { sworn: 'undead' } : {}),
+    ...(ch.cls === 'thief' ? { pts: { ...START_POINTS } } : {}),
   };
 }
 /** What goes in the other hand. */
 function other(ch, main, style) {
-  const b = BASES[main]; if (b.hands === 2 || b.range) return null; const g = CLASSES[ch.cls].group;
+  const b = BASES[main];
+  if (b.hands === 2 || b.range) return null;
+  const g = CLASSES[ch.cls].group;
   if (g === 'warrior') {
-    if (style === 'two' || (ch.cls === 'ranger' && !['single', 'shield'].includes(style))) return { sword: 'shortsword', axe: 'handaxe', blunt: 'hammer' }[b.grp]
-        || 'dagger';
+    if (style === 'two' || (ch.cls === 'ranger' && !['single', 'shield'].includes(style)))
+      return { sword: 'shortsword', axe: 'handaxe', blunt: 'hammer' }[b.grp] || 'dagger';
     return style === 'single' ? null : 'shield';
   }
   return g === 'priest' ? 'shield' : null;
 }
 /** The two sets of weapons for a choice of `main`, `alt` and `style`. */
 export function outfit(ch, k) {
-  const set = w => { const o = other(ch, w, k.style); return { main: mk(w), ...(o ? { off: mk(o) } : {}) }; };
+  const set = w => {
+    const o = other(ch, w, k.style);
+    return { main: mk(w), ...(o ? { off: mk(o) } : {}) };
+  };
   return { one: set(k.main), two: k.alt ? set(k.alt) : {} };
 }

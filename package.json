@@ -8,15 +8,21 @@
     "build": "node build/build.mjs",
     "site": "node build/site.mjs",
     "serve": "node build/serve.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write \"{pixel,src,build,test}/**/*.{js,mjs}\" eslint.config.mjs",
     "test": "node --test --test-concurrency=16 test/*.test.mjs"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@fontsource/alegreya": "^5.3.1",
     "@fontsource/alegreya-sans": "^5.3.1",
     "@fontsource/im-fell-english": "^5.3.1",
     "@fontsource/im-fell-english-sc": "^5.3.1",
     "@fontsource/la-belle-aurore": "^5.3.1",
     "esbuild": "^0.28.2",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
     "three": "^0.188.0"
   }
 }

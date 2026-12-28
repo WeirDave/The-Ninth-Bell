@@ -6,11 +6,15 @@ export const LORE = {
   rat: { d: 'A rat as long as your arm. It is easy to kill, but it never comes alone.' },
   skeleton: { d: 'Dry bones held together by whatever raised them. It fights without fear and without skill.' },
   skelarcher: { d: 'A skeleton that still remembers how to draw a bow. Its bones are as brittle as any other.' },
-  skelguard: { d: 'One of the abbey\'s soldiers, still in mail and still at its post.' },
+  skelguard: { d: "One of the abbey's soldiers, still in mail and still at its post." },
   zombie: { d: 'A walking corpse. It is slow and stupid, and it takes a great deal of killing.' },
   monk: { see: 'Robed Corpse', d: 'A brother of Saint Orrin who was buried in his habit and has climbed out in it.' },
   ghoul: { see: 'Clawed Corpse', d: 'A thing that was once a person and now eats them. It moves far faster than the other dead.' },
-  shadow: { see: 'Living Darkness', pl: 'Living Darknesses', d: 'A patch of dark with a will of its own. It is hungry for warmth and strength.' },
+  shadow: {
+    see: 'Living Darkness',
+    pl: 'Living Darknesses',
+    d: 'A patch of dark with a will of its own. It is hungry for warmth and strength.',
+  },
   wight: { see: 'Cold-Eyed Corpse', d: 'A dead warrior who has kept both his cunning and his hatred of the living.' },
   spiderling: { d: 'A spider the size of a dog. Its bite carries a weak venom.' },
   spider: { d: 'A spider the size of a pony. It can throw webs as well as spin them.' },
@@ -22,30 +26,50 @@ export const LORE = {
   cube: { see: 'Shimmering Shape', d: 'A block of clear jelly that fills the passage. There are bones floating inside it.' },
   mimic: { d: 'It looked exactly like a chest until it opened its mouth.' },
   cultist: { see: 'Armed Stranger', d: 'One of the people who have sworn themselves to the ninth bell.' },
-  ringer: { see: 'Hooded Stranger', pl: 'Hooded Strangers', known: 'Ringers of the Ninth', d: 'A priest of the ninth bell, who fights with spells from a distance.' },
+  ringer: {
+    see: 'Hooded Stranger',
+    pl: 'Hooded Strangers',
+    known: 'Ringers of the Ninth',
+    d: 'A priest of the ninth bell, who fights with spells from a distance.',
+  },
   hound: { see: 'Smouldering Hound', d: 'A black hound with embers behind its teeth.' },
   revenant: { see: 'Burning Knight', d: 'A dead knight in plate armour. The fire of the Foundry still burns inside it.' },
   prior: { d: 'The forty-first Prior of Saint Orrin. He has been dead for a long time, and he is still hungry.' },
   grummoch: { d: 'The miners would not dig past this point, and Old Marrow is the reason.' },
-  corvane: { d: 'The Abbot of Saint Orrin, who went down to look for the ninth bell. He is a priest and a sorcerer, and he will not fight alone.' },
+  corvane: {
+    d: 'The Abbot of Saint Orrin, who went down to look for the ninth bell. He is a priest and a sorcerer, and he will not fight alone.',
+  },
   founder: { d: 'The man who cast the bell. He is as tall as a doorway, and he carries the hammer that made it.' },
 };
 
 /** Special traits. Each is discovered when somebody sees it happen, or when the creature is recognised. */
 export const TRAITS = {
   bony: 'Blunt weapons work best. Blades and arrows do half damage.',
-  magicOnly: 'Ordinary weapons cannot hurt it. Magic weapons and spells can.', silver: 'Silver weapons can hurt it.',
-  paralyse: 'Its touch can paralyse.', poison: 'Its bite is poisonous.',
-  strdrain: 'Its touch drains Strength.', drain: 'Its touch drains levels.', web: 'It throws webs.', breath: 'It breathes fire.',
-  spells: 'It casts spells.', regen: 'Its wounds close by themselves, except those made by fire or acid.', fireImm: 'Fire does not harm it.',
-    coldImm: 'Cold does not harm it.', shockImm: 'Lightning does not harm it.', coldSlow: 'Cold can slow it down.',
-    rank: 'It is undead. Clerics and paladins can turn it, and sleep spells do nothing.',
+  magicOnly: 'Ordinary weapons cannot hurt it. Magic weapons and spells can.',
+  silver: 'Silver weapons can hurt it.',
+  paralyse: 'Its touch can paralyse.',
+  poison: 'Its bite is poisonous.',
+  strdrain: 'Its touch drains Strength.',
+  drain: 'Its touch drains levels.',
+  web: 'It throws webs.',
+  breath: 'It breathes fire.',
+  spells: 'It casts spells.',
+  regen: 'Its wounds close by themselves, except those made by fire or acid.',
+  fireImm: 'Fire does not harm it.',
+  coldImm: 'Cold does not harm it.',
+  shockImm: 'Lightning does not harm it.',
+  coldSlow: 'Cold can slow it down.',
+  rank: 'It is undead. Clerics and paladins can turn it, and sleep spells do nothing.',
 };
-export const traitsOf = mk => { const M = MONSTERS[mk]; return Object.keys(TRAITS).filter(k => (M[k] || (k === 'coldImm' && M.rank && !M.warm))); };
+export const traitsOf = mk => {
+  const M = MONSTERS[mk];
+  return Object.keys(TRAITS).filter(k => M[k] || (k === 'coldImm' && M.rank && !M.warm));
+};
 
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
-export const count = n => WORDS[n] || String(n), cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
-export const list = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L.at(-1);
+export const count = n => WORDS[n] || String(n),
+  cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
+export const list = L => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L.at(-1));
 /** An item's name as it reads in the middle of a sentence: "a Broad Sword", "a pair of Boots", "the Staff of the Grey Reader". */
 export function itemName(it, name, weapon) {
   if (it.qty > 1) return `${it.qty} × ${name}`;
@@ -60,11 +84,25 @@ export function itemName(it, name, weapon) {
 }
 export const an = s => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s;
 export const plural = (n, mk) => {
-  const l = LORE[mk]; if (l?.pl && n === l.see) return l.pl; if (l?.known && n === MONSTERS[mk].n) return l.known;
-  return /sworn$/i.test(n) ? n : /[^e]man$/.test(n) ? n.slice(0, -2) + 'en' : /y$/.test(n) ? n.slice(0, -1) + 'ies' : /s$/.test(n) ? n + 'es' : n + 's';
+  const l = LORE[mk];
+  if (l?.pl && n === l.see) return l.pl;
+  if (l?.known && n === MONSTERS[mk].n) return l.known;
+  return /sworn$/i.test(n)
+    ? n
+    : /[^e]man$/.test(n)
+      ? n.slice(0, -2) + 'en'
+      : /y$/.test(n)
+        ? n.slice(0, -1) + 'ies'
+        : /s$/.test(n)
+          ? n + 'es'
+          : n + 's';
 };
 /** The range of a dice expression such as 2d8+3. */
 export const range = s => {
-  const m = /(\d+)d(\d+)([+-]\d+)?/.exec(s); if (!m) return String(s); const p = +(m[3] || 0), a = +m[1] + p, b = m[1] * m[2] + p;
+  const m = /(\d+)d(\d+)([+-]\d+)?/.exec(s);
+  if (!m) return String(s);
+  const p = +(m[3] || 0),
+    a = +m[1] + p,
+    b = m[1] * m[2] + p;
   return a === b ? String(a) : `${a} to ${b}`;
 };

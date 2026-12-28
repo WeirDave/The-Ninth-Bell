@@ -15,8 +15,17 @@ test('only the versions between the last published one and this one are missing'
 });
 
 test('a missing note follows the one of the release, one heading lower', t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ninthbell-note-')); t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  for (const [v, s] of [['v1.0.0', 'Old'], ['v1.1.0', 'Lost'], ['v1.2.0', 'New']]) fs.writeFileSync(path.join(dir, v + '.md'), `# ${s}\n\n## What changed\n\n- ${s} thing\n`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ninthbell-note-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  for (const [v, s] of [
+    ['v1.0.0', 'Old'],
+    ['v1.1.0', 'Lost'],
+    ['v1.2.0', 'New'],
+  ])
+    fs.writeFileSync(path.join(dir, v + '.md'), `# ${s}\n\n## What changed\n\n- ${s} thing\n`);
   assert.equal(note('v1.2.0', ['v1.0.0', 'v1.1.0'], dir), '# New\n\n## What changed\n\n- New thing\n');
-  assert.equal(note('v1.2.0', ['v1.0.0'], dir), '# New\n\n## What changed\n\n- New thing\n\n## Also in this release, from v1.1.0: Lost\n\n### What changed\n\n- Lost thing\n');
+  assert.equal(
+    note('v1.2.0', ['v1.0.0'], dir),
+    '# New\n\n## What changed\n\n- New thing\n\n## Also in this release, from v1.1.0: Lost\n\n### What changed\n\n- Lost thing\n',
+  );
 });

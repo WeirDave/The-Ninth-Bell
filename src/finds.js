@@ -1,7 +1,13 @@
 // Where the encounters of the pixel version are found in the 3D version, and what stands there. The words are in pixel/story.js.
 // A `prop` is a thing to click. `mon` is a figure to talk to, drawn like that monster, and `more` is what stands around it.
 export const FINDS = {
-  tam: { lv: 'l1', mon: 'zombie', role: 'Digging a trench', more: ['graveopen', 'graveopen'], j: 'I met a dead gravedigger, and came away with his ring.' },
+  tam: {
+    lv: 'l1',
+    mon: 'zombie',
+    role: 'Digging a trench',
+    more: ['graveopen', 'graveopen'],
+    j: 'I met a dead gravedigger, and came away with his ring.',
+  },
   poorbox: { lv: 'l1', prop: 'poorbox', j: 'I stopped at the alms box for the poor.' },
   beds: { lv: 'l1', prop: 'smallbeds', j: 'I put thirty-one children to sleep.' },
   ropes: { lv: 'l1', prop: 'bellropes', j: 'I looked into the room of the bell-ringers.' },
@@ -20,7 +26,13 @@ export const FINDS = {
   slag: { lv: 'l5', prop: 'spill', j: 'I came to a stream of molten iron.' },
   scales: { lv: 'l5', prop: 'scales', j: 'I stood at a pair of scales as tall as a door.' },
   prints: { lv: 'l5', prop: 'prints', j: 'I found small wet footprints on a hot floor.' },
-  journeyman: { lv: 'l5', mon: 'zombie', role: 'Waiting for his master', more: ['anvil'], j: 'I met a journeyman who was waiting for his master.' },
+  journeyman: {
+    lv: 'l5',
+    mon: 'zombie',
+    role: 'Waiting for his master',
+    more: ['anvil'],
+    j: 'I met a journeyman who was waiting for his master.',
+  },
 };
 /** How many things there are to read on a level, beyond the three that every level has had from the beginning. */
 export const PAGES = { l2: 2, l5: 3 };

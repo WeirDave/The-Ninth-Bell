@@ -115,9 +115,14 @@ export const areDead = r => !areSworn(r) && half(r, k => FOES[k].undead);
 export const textsOf = (k, how) => [...(SKILLS[k][how] && !(k === 'talk' && how === 'ok') ? [SKILLS[k][how]] : []), ...TOLD[k][how]];
 /** How it went, with a text that this game has not used for as long as possible. It uses no dice of the game, so nothing else in it changes. */
 export function tell(S, r, k, ok, name, knows = false) {
-  const H = S.heard ||= {}, talk = k === 'talk';
-  const how = talk && knows && areDead(r) ? ok ? 'girl' : 'lost child' : talk && ok && areSworn(r) ? 'living' : ok ? 'ok' : 'bad';
-  const at = `door*${k}*${how}`, n = H[at] || 0, L = textsOf(k, how); H[at] = n + 1;
-  const first = talk && how === 'ok' && !n, start = S.seed % L.length;
+  const H = (S.heard ||= {}),
+    talk = k === 'talk';
+  const how = talk && knows && areDead(r) ? (ok ? 'girl' : 'lost child') : talk && ok && areSworn(r) ? 'living' : ok ? 'ok' : 'bad';
+  const at = `door*${k}*${how}`,
+    n = H[at] || 0,
+    L = textsOf(k, how);
+  H[at] = n + 1;
+  const first = talk && how === 'ok' && !n,
+    start = S.seed % L.length;
   return (first ? SKILLS.talk.ok : L[(start + n) % L.length]).replaceAll('{who}', name);
 }

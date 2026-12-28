@@ -11,7 +11,20 @@ import { aboutOf, OTHER } from './foes.js';
 import { taskOf, LESSON } from './goals.js';
 import { harder, strength } from './danger.js';
 import { END_ROOMS } from './endrooms.js';
-import { drawWalk, roomNow, peering, lanternOn, mapShown, updateWalk, walkKey, walkPos, walkStop, outside, lidMoving, letOpen } from './walk.js';
+import {
+  drawWalk,
+  roomNow,
+  peering,
+  lanternOn,
+  mapShown,
+  updateWalk,
+  walkKey,
+  walkPos,
+  walkStop,
+  outside,
+  lidMoving,
+  letOpen,
+} from './walk.js';
 import { CROSS, SHEET } from './map.js';
 import { drawTown, townKey, drawBehind, glow } from './town.js';
 import { betterBy } from './market.js';
@@ -23,7 +36,41 @@ import { drawFound, drawLock, foundKey } from './found.js';
 import { drawTalk, talkKey, drawParty as people, bust, isRolling, beforeRoll, showRoll, endRoll, drawRolling } from './talk.js';
 import { drawCreate, createKey } from './create.js';
 import { drawOpening, openingKey, telling, drawArrival, arrivalKey } from './opening.js';
-import { g, W, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, panel, sprite, icon, enlarged, headOf, palOf, lookWith, ui, inBox, button, wideButton, big, wash, touch, short, uses, keyed, withKey, digit } from './draw.js';
+import {
+  g,
+  W,
+  CR,
+  DIM,
+  GOLD,
+  RED,
+  GREEN,
+  OR,
+  rect,
+  text,
+  tw,
+  mid,
+  right,
+  wrap,
+  panel,
+  sprite,
+  icon,
+  enlarged,
+  headOf,
+  palOf,
+  lookWith,
+  ui,
+  inBox,
+  button,
+  wideButton,
+  big,
+  wash,
+  touch,
+  short,
+  uses,
+  keyed,
+  withKey,
+  digit,
+} from './draw.js';
 import { cap } from './keys.js';
 import { SFX } from './sound.js';
 import { tell } from './voice.js';
@@ -35,321 +82,1251 @@ import { sheet, drawCharacter } from './character.js';
 import { journal, drawJournal, journalButton } from './journal.js';
 import { drawGrowth, growthKey, openGrowth, drawRise, riseKey, rising } from './growth.js';
 
-let page = 0, toast = null, held = null, whose = null, counted = null, quiet = 0;
-const menu = (G, y = 4) => { rect(4, y, 34, 12, '#0d0a14', .6); text(8, y + 2, 'Menu', inBox({ x: 4, y, w: 40, h: 14 }) ? GOLD : '#b4a6ba'); button(4, y - 2, 40, 16, () => G.menu()); };
-const head = (G, s, sub) => { mid(W / 2, 10, s, GOLD); if (sub) mid(W / 2, 22, sub, DIM); menu(G); };
+let page = 0,
+  toast = null,
+  held = null,
+  whose = null,
+  counted = null,
+  quiet = 0;
+const menu = (G, y = 4) => {
+  rect(4, y, 34, 12, '#0d0a14', 0.6);
+  text(8, y + 2, 'Menu', inBox({ x: 4, y, w: 40, h: 14 }) ? GOLD : '#b4a6ba');
+  button(4, y - 2, 40, 16, () => G.menu());
+};
+const head = (G, s, sub) => {
+  mid(W / 2, 10, s, GOLD);
+  if (sub) mid(W / 2, 22, sub, DIM);
+  menu(G);
+};
 
 /** The row at the bottom: everybody, what the party has, and the way to the talents. */
 function party(G) {
-  people(G, { pick: m => { whose = m.id; G.character(m.id); }, opens: 1, quiet: tree.open, button: tree.open ? { n: 'Done', f: () => tree(false) } : undefined });
+  people(G, {
+    pick: m => {
+      whose = m.id;
+      G.character(m.id);
+    },
+    opens: 1,
+    quiet: tree.open,
+    button: tree.open ? { n: 'Done', f: () => tree(false) } : undefined,
+  });
 }
 
 // ---------- the halls
-const say = s => { if (s) tell(s); if (s) toast = { L: wrap(s, 330).slice(0, 3), s, t: ui.now }; };
+const say = s => {
+  if (s) tell(s);
+  if (s) toast = { L: wrap(s, 330).slice(0, 3), s, t: ui.now };
+};
 function walkOn(G, dt) {
-  const S = G.S; S.tough = toughOf(S); if (tree.open || sheet.id || rising(S)) return;
+  const S = G.S;
+  S.tough = toughOf(S);
+  if (tree.open || sheet.id || rising(S)) return;
   updateWalk(dt * 1000, {
-    stop: (r, door) => { if (turned(G, r, door)) return; SFX.knock(); G.act(q => { q.pos = walkPos(); return Skills.stopAt(q, r.id, r.doors.indexOf(door)); }); },
-    room: (r, door) => { if (turned(G, r, door)) return; const i = Math.max(0, r.doors.findIndex(d => d === door || (d.x === door?.x && d.y === door?.y))); SFX.meet(); G.act(q => { q.pos = walkPos(); Saga.meetRoom(q, r.id, i); }); },
+    stop: (r, door) => {
+      if (turned(G, r, door)) return;
+      SFX.knock();
+      G.act(q => {
+        q.pos = walkPos();
+        return Skills.stopAt(q, r.id, r.doors.indexOf(door));
+      });
+    },
+    room: (r, door) => {
+      if (turned(G, r, door)) return;
+      const i = Math.max(
+        0,
+        r.doors.findIndex(d => d === door || (d.x === door?.x && d.y === door?.y)),
+      );
+      SFX.meet();
+      G.act(q => {
+        q.pos = walkPos();
+        Saga.meetRoom(q, r.id, i);
+      });
+    },
     thing: (t, byHand) => {
-      const was = S.depth, dark = !t.lit; if (t.used && !['up', 'down'].includes(t.k)) return; if (t.k === 'down' && S.depth === Saga.DEEPEST) return;
-      if (G.act(q => { q.pos = walkPos(); return Saga.meet(q, t.id, byHand); }) === false) return; if (t.k !== 'trap' || !S.talk?.hurt) (t.lit && dark ? SFX.kindle : S.stage === 'note' ? SFX.page : S.depth !== was ? SFX.stairs : S.stage !== 'walk' ? SFX.tick : t.k === 'chest' ? () => {} : SFX.tick)(); if (S.stage === 'walk' && S.depth !== was) G.halls();
+      const was = S.depth,
+        dark = !t.lit;
+      if (t.used && !['up', 'down'].includes(t.k)) return;
+      if (t.k === 'down' && S.depth === Saga.DEEPEST) return;
+      if (
+        G.act(q => {
+          q.pos = walkPos();
+          return Saga.meet(q, t.id, byHand);
+        }) === false
+      )
+        return;
+      if (t.k !== 'trap' || !S.talk?.hurt)
+        (t.lit && dark
+          ? SFX.kindle
+          : S.stage === 'note'
+            ? SFX.page
+            : S.depth !== was
+              ? SFX.stairs
+              : S.stage !== 'walk'
+                ? SFX.tick
+                : t.k === 'chest'
+                  ? () => {}
+                  : SFX.tick)();
+      if (S.stage === 'walk' && S.depth !== was) G.halls();
     },
     search: L => {
-      const ids = Thief.seeks(S, L).map(t => t.id); if (!ids.length) return false;
-      G.act(q => { q.pos = walkPos(); return Thief.search(q, ids); }); if (S.stage === 'walk') return false; SFX.knock(); return true;
+      const ids = Thief.seeks(S, L).map(t => t.id);
+      if (!ids.length) return false;
+      G.act(q => {
+        q.pos = walkPos();
+        return Thief.search(q, ids);
+      });
+      if (S.stage === 'walk') return false;
+      SFX.knock();
+      return true;
     },
-    step: () => SFX.step(), drip: () => SFX.drip(), lid: () => SFX.lid(), loot: k => ({ gold: SFX.coins, potion: SFX.glass, find: SFX.heal })[k](), door: d => SFX.door(d.boss), toll: (near, side) => SFX.toll(near, side),
+    step: () => SFX.step(),
+    drip: () => SFX.drip(),
+    lid: () => SFX.lid(),
+    loot: k => ({ gold: SFX.coins, potion: SFX.glass, find: SFX.heal })[k](),
+    door: d => SFX.door(d.boss),
+    toll: (near, side) => SFX.toll(near, side),
   });
 }
 /** Somebody alone who comes to the door of a boss is back outside, and is told why. */
-function turned(G, r, door) { if (!G.act(q => Saga.turnBack(q, r, outside(q.levels[q.depth], door || r.doors[0])))) return false; SFX.no(); G.halls(); return true; }
+function turned(G, r, door) {
+  if (!G.act(q => Saga.turnBack(q, r, outside(q.levels[q.depth], door || r.doors[0])))) return false;
+  SFX.no();
+  G.halls();
+  return true;
+}
 let asked = null;
 /** Somebody who has something to say about themselves is heard, in the halls or in the street. */
-function hear(G) { const w = wish(G.S); if (!w) return false; SFX.tick(); walkStop(); G.act(q => { if (q.depth) q.pos = walkPos(); return Saga.speak(q, w.id); }); return true; }
+function hear(G) {
+  const w = wish(G.S);
+  if (!w) return false;
+  SFX.tick();
+  walkStop();
+  G.act(q => {
+    if (q.depth) q.pos = walkPos();
+    return Saga.speak(q, w.id);
+  });
+  return true;
+}
 /** Says what to do on this level, after the words of the arrival and after how to walk. Nobody has to read two things at once. */
 function aim(S) {
   if (!S.aims || toast || S.says || mapShown() || lidMoving() || learning(S)) return;
-  say(`Next: ${GOALS(S)}`); delete S.aims; quiet = ui.now;
+  say(`Next: ${GOALS(S)}`);
+  delete S.aims;
+  quiet = ui.now;
 }
 /** Where a message stands. While the party looks at something it is at the top, and has to fit between the buttons on the left and the map. */
 export function sayBox(lines, up) {
-  const L = up ? wrap(lines.join(' '), 272) : lines, w = Math.max(...L.map(tw)) + 24, h = L.length * 11 + 9; return { L, w, h, x: up ? 260 : W / 2, y: up ? 18 + h / 2 : touch ? 120 : 176 /* above the buttons for walking */ };
+  const L = up ? wrap(lines.join(' '), 272) : lines,
+    w = Math.max(...L.map(tw)) + 24,
+    h = L.length * 11 + 9;
+  return { L, w, h, x: up ? 260 : W / 2, y: up ? 18 + h / 2 : touch ? 120 : 176 /* above the buttons for walking */ };
 }
 /** The room that has been told to a screen reader. */
 let entered = '';
 /** Messages in large text: above the buttons for walking, or below the name of the room while the party looks at something. */
 function sayLarge(T, up) {
-  const L = T.flatMap(s => wrap(s, up ? 160 : 264)), w = Math.max(...L.map(tw)) + 18, h = L.length * 10 + 8, x = up ? 260 : W / 2, y = up ? 18 : (touch ? 142 : 194) - h * K;
-  zoomed(x, y, () => { rect(x - w / 2, y, w, h, '#0a080e', .85); L.forEach((l, i) => mid(x, y + 5 + i * 10, l, '#ffe9a0')); });
+  const L = T.flatMap(s => wrap(s, up ? 160 : 264)),
+    w = Math.max(...L.map(tw)) + 18,
+    h = L.length * 10 + 8,
+    x = up ? 260 : W / 2,
+    y = up ? 18 : (touch ? 142 : 194) - h * K;
+  zoomed(x, y, () => {
+    rect(x - w / 2, y, w, h, '#0a080e', 0.85);
+    L.forEach((l, i) => mid(x, y + 5 + i * 10, l, '#ffe9a0'));
+  });
 }
 function drawHalls(G) {
-  const S = G.S, ready = wish(S); drawWalk(); aim(S); if (ready && asked !== ready.id && !toast && !S.says && !lidMoving()) { asked = ready.id; say(`${ready.m.name}: ${ready.m.tale.at ? 'I have been thinking about what happened.' : 'Can I have a word, when there is a moment?'}`); quiet = ui.now; } if (S.says && !lidMoving()) { say(S.says); S.says = ''; quiet = ui.now; } else if (ui.now - quiet > 100000) { quiet = ui.now; const m = S.party[Math.floor(Math.random() * S.party.length)]; say(`${m.name}: ${remark(Math.random, m, m.hp < Saga.maxOf(m) * .35 ? 'low' : 'hall', S.levels[S.depth].area, S)}`); } menu(G); const T = roomNow()?.name || S.levels[S.depth].name; if (T !== entered) { entered = T; tell(T + '.'); } rect(W / 2 - tw(T) / 2 - 5, 2, tw(T) + 10, 11, '#0a080e', .6); mid(W / 2, 4, T, GOLD);
+  const S = G.S,
+    ready = wish(S);
+  drawWalk();
+  aim(S);
+  if (ready && asked !== ready.id && !toast && !S.says && !lidMoving()) {
+    asked = ready.id;
+    say(`${ready.m.name}: ${ready.m.tale.at ? 'I have been thinking about what happened.' : 'Can I have a word, when there is a moment?'}`);
+    quiet = ui.now;
+  }
+  if (S.says && !lidMoving()) {
+    say(S.says);
+    S.says = '';
+    quiet = ui.now;
+  } else if (ui.now - quiet > 100000) {
+    quiet = ui.now;
+    const m = S.party[Math.floor(Math.random() * S.party.length)];
+    say(`${m.name}: ${remark(Math.random, m, m.hp < Saga.maxOf(m) * 0.35 ? 'low' : 'hall', S.levels[S.depth].area, S)}`);
+  }
+  menu(G);
+  const T = roomNow()?.name || S.levels[S.depth].name;
+  if (T !== entered) {
+    entered = T;
+    tell(T + '.');
+  }
+  rect(W / 2 - tw(T) / 2 - 5, 2, tw(T) + 10, 11, '#0a080e', 0.6);
+  mid(W / 2, 4, T, GOLD);
   if (mapShown()) mid((SHEET.x + CROSS.x) / 2, 16, GOALS(S), '#ffe9a0');
-  if (toast && !mapShown()) { const k = (ui.now - toast.t) / (2600 + toast.L.join('').length * 45); if (k < 1 && large.on) sayLarge([toast.s], peering()); else if (k < 1) { const { L, w, h, x, y } = sayBox(toast.L, peering()); g.globalAlpha = k > .9 ? (1 - k) * 10 : 1; const a = g.globalAlpha; rect(x - w / 2, y - h / 2, w, h, '#0a080e', .82 * a); g.globalAlpha = a; L.forEach((l, i) => mid(x, y + 5 - h / 2 + i * 11, l, '#ffe9a0')); g.globalAlpha = 1; } else toast = null; }
+  if (toast && !mapShown()) {
+    const k = (ui.now - toast.t) / (2600 + toast.L.join('').length * 45);
+    if (k < 1 && large.on) sayLarge([toast.s], peering());
+    else if (k < 1) {
+      const { L, w, h, x, y } = sayBox(toast.L, peering());
+      g.globalAlpha = k > 0.9 ? (1 - k) * 10 : 1;
+      const a = g.globalAlpha;
+      rect(x - w / 2, y - h / 2, w, h, '#0a080e', 0.82 * a);
+      g.globalAlpha = a;
+      L.forEach((l, i) => mid(x, y + 5 - h / 2 + i * 11, l, '#ffe9a0'));
+      g.globalAlpha = 1;
+    } else toast = null;
+  }
   if (!mapShown()) {
     // Whatever can be done for the party on the way, one below the other.
-    const cure = Saga.worst(S) && Saga.nextCure(S), key = k => touch ? '' : `${cap(k)}   `; let y = 19; const add = (s, f) => { wideButton(4, y, 100, s, f, true, 17); y += 19; };
+    const cure = Saga.worst(S) && Saga.nextCure(S),
+      key = k => (touch ? '' : `${cap(k)}   `);
+    let y = 19;
+    const add = (s, f) => {
+      wideButton(4, y, 100, s, f, true, 17);
+      y += 19;
+    };
     if (ready) add(`${key('T')}Talk to ${short(ready.m.name, touch ? 62 : 46)}`, () => hear(G));
-    if (S.camps > 0) add(`${key('R')}Set up camp: ${S.camps}`, () => pitch(G)); if (Saga.worst(S) && S.potions > 0) add(`${key('P')}Potion: ${S.potions}`, () => soothe(G, Saga.drink)); if (cure) add(`${key('H')}${ABIL[cure.k].brief || ABIL[cure.k].n}: ${cure.left}`, () => soothe(G, Saga.tend));
+    if (S.camps > 0) add(`${key('R')}Set up camp: ${S.camps}`, () => pitch(G));
+    if (Saga.worst(S) && S.potions > 0) add(`${key('P')}Potion: ${S.potions}`, () => soothe(G, Saga.drink));
+    if (cure) add(`${key('H')}${ABIL[cure.k].brief || ABIL[cure.k].n}: ${cure.left}`, () => soothe(G, Saga.tend));
     hints(S);
   }
   party(G);
 }
 /** Heals whoever needs it most, without leaving the halls. */
-function soothe(G, f) { if (G.act(q => { q.pos = walkPos(); return f(q); }) === false) { SFX.no(); return; } (f === Saga.drink ? SFX.glass : SFX.heal)(); }
+function soothe(G, f) {
+  if (
+    G.act(q => {
+      q.pos = walkPos();
+      return f(q);
+    }) === false
+  ) {
+    SFX.no();
+    return;
+  }
+  (f === Saga.drink ? SFX.glass : SFX.heal)();
+}
 /** How to walk, until the party has done it for a while. A game that has been down before does not need it. */
-let strode = 0, last = null;
+let strode = 0,
+  last = null;
 const learning = S => S.depth === 1 && !S.tally.fights && strode <= 7;
 function hints(S) {
-  if (!learning(S) || toast) return; const p = walkPos(); if (last) strode += Math.min(1, Math.hypot(p.x - last.x, p.y - last.y)); last = p;
-  const L = touch ? ['Tap where the party should go, or use the arrows. Drag to look round.', 'Tap the small map to see all of it.'] : [`${['W', 'A', 'S', 'D'].map(cap).join(' ')} or the arrows: walk and turn. ${cap('Shift')}: run. ${cap('Space')}: jump.`, `Or click where to go. Drag to look round. ${cap('Tab')}: map.`], w = Math.max(...L.map(tw)) + 20;
-  if (large.on) { sayLarge(L); return; } const y = touch ? 106 : 163; rect(W / 2 - w / 2, y, w, 29, '#0a080e', .8); L.forEach((l, i) => mid(W / 2, y + 5 + i * 11, l, CR));
+  if (!learning(S) || toast) return;
+  const p = walkPos();
+  if (last) strode += Math.min(1, Math.hypot(p.x - last.x, p.y - last.y));
+  last = p;
+  const L = touch
+      ? ['Tap where the party should go, or use the arrows. Drag to look round.', 'Tap the small map to see all of it.']
+      : [
+          `${['W', 'A', 'S', 'D'].map(cap).join(' ')} or the arrows: walk and turn. ${cap('Shift')}: run. ${cap('Space')}: jump.`,
+          `Or click where to go. Drag to look round. ${cap('Tab')}: map.`,
+        ],
+    w = Math.max(...L.map(tw)) + 20;
+  if (large.on) {
+    sayLarge(L);
+    return;
+  }
+  const y = touch ? 106 : 163;
+  rect(W / 2 - w / 2, y, w, 29, '#0a080e', 0.8);
+  L.forEach((l, i) => mid(W / 2, y + 5 + i * 11, l, CR));
 }
 /** The place where the party stands is kept, or it would stand by the stairs after the rest. */
-function pitch(G) { SFX.tick(); walkStop(); G.act(q => { q.pos = walkPos(); return Saga.pitch(q); }); }
+function pitch(G) {
+  SFX.tick();
+  walkStop();
+  G.act(q => {
+    q.pos = walkPos();
+    return Saga.pitch(q);
+  });
+}
 
 // ---------- getting ready, and the spells after a rest
 /** Everybody who knows spells or prayers, and the one whose own are shown. */
-function mages(G, M = Saga.choosersOf(G.S)) { const S = G.S, m = M.find(q => q.id === whose) || M[0]; return { S, m, M }; }
+function mages(G, M = Saga.choosersOf(G.S)) {
+  const S = G.S,
+    m = M.find(q => q.id === whose) || M[0];
+  return { S, m, M };
+}
 const told = (m, k) => [ABIL[k].n, explain({ tal: m.talents, name: m.name, lv: m.level }, k)];
 /** What the list before a fight shows. A long name beside a long "Next:" is left to the words that say what the list holds. */
 function headed(M, m) {
-  const [s, p] = [Saga.slots(m), Saga.praying(m)], what = s && p ? 'Spells and prayers' : s ? 'Spells' : 'Prayers', room = M.length > 1 ? 214 - tw(`Next: ${short(M[(M.indexOf(m) + 1) % M.length].name, 72)}`) : 220;
+  const [s, p] = [Saga.slots(m), Saga.praying(m)],
+    what = s && p ? 'Spells and prayers' : s ? 'Spells' : 'Prayers',
+    room = M.length > 1 ? 214 - tw(`Next: ${short(M[(M.indexOf(m) + 1) % M.length].name, 72)}`) : 220;
   return [`${what} of ${m.name}`, `${m.name}: ${what.toLowerCase()}`, what].find(t => tw(t) <= room) || what;
 }
 /** Turns to the next of them, if there is more than one. */
 function nextMage(M, m, x, y) {
-  if (M.length < 2) return; const i = M.indexOf(m) + 1, q = M[i % M.length], h = inBox({ x, y, w: 110, h: 14 }); right(x + 108, y + 4, `Next: ${short(q.name, 72)}`, h ? CR : '#8fb4ff'); button(x, y, 110, 14, () => { whose = q.id; SFX.tick(); });
+  if (M.length < 2) return;
+  const i = M.indexOf(m) + 1,
+    q = M[i % M.length],
+    h = inBox({ x, y, w: 110, h: 14 });
+  right(x + 108, y + 4, `Next: ${short(q.name, 72)}`, h ? CR : '#8fb4ff');
+  button(x, y, 110, 14, () => {
+    whose = q.id;
+    SFX.tick();
+  });
 }
 /** The box that explains whatever is pointed at. Without a title there is room for five lines, and `more` follows the text in grey. */
 function explained(y, h, [title, s, more], c, hint) {
-  panel(8, y, 464, h, '#5c4a46'); if (!title) { const L = wrap(s, 448); [...L, ...(more ? wrap(more, 448) : [])].slice(0, 5).forEach((l, i) => text(16, y + 6 + i * 10, l, i < L.length ? CR : DIM)); return; }
-  text(16, y + 7, title, c); if (hint) right(464, y + 7, hint, DIM); wrap(s, 448).slice(0, 4).forEach((l, i) => text(16, y + 20 + i * 10, l));
+  panel(8, y, 464, h, '#5c4a46');
+  if (!title) {
+    const L = wrap(s, 448);
+    [...L, ...(more ? wrap(more, 448) : [])].slice(0, 5).forEach((l, i) => text(16, y + 6 + i * 10, l, i < L.length ? CR : DIM));
+    return;
+  }
+  text(16, y + 7, title, c);
+  if (hint) right(464, y + 7, hint, DIM);
+  wrap(s, 448)
+    .slice(0, 4)
+    .forEach((l, i) => text(16, y + 20 + i * 10, l));
 }
 /** How many more spells and prayers somebody could take. */
 const room = m => [Math.max(0, Saga.slots(m) - m.spells.length), Math.max(0, Saga.praying(m) - (m.prayers || []).length)];
-const roomFor = m => { const [a, b] = room(m); return [a && (a > 1 ? 'more spells' : 'one more spell'), b && (b > 1 ? 'more prayers' : 'one more prayer')].filter(Boolean).join(' and '); };
+const roomFor = m => {
+  const [a, b] = room(m);
+  return [a && (a > 1 ? 'more spells' : 'one more spell'), b && (b > 1 ? 'more prayers' : 'one more prayer')].filter(Boolean).join(' and ');
+};
 /** Who could take more. Nobody is held up because of them for more than one click. */
-const lacking = M => M.filter(m => roomFor(m)), stateOf = L => L.map(m => m.id + room(m)).join();
-let warned = '', leaf = 'harm';
+const lacking = M => M.filter(m => roomFor(m)),
+  stateOf = L => L.map(m => m.id + room(m)).join();
+let warned = '',
+  leaf = 'harm';
 /** The pages for somebody: those of a mage, of a cleric, or of both. */
-const leavesOf = m => Object.keys(PAGES).filter(k => isA(m, PAGES[k].of)), leafOf = m => { const L = leavesOf(m); return L.includes(leaf) ? leaf : L.find(k => k !== 'cantrip'); };
+const leavesOf = m => Object.keys(PAGES).filter(k => isA(m, PAGES[k].of)),
+  leafOf = m => {
+    const L = leavesOf(m);
+    return L.includes(leaf) ? leaf : L.find(k => k !== 'cantrip');
+  };
 /** Turns the page, also with the arrow keys. */
-function turnLeaf(m, d) { const L = leavesOf(m); leaf = L[(L.indexOf(leafOf(m)) + d + L.length) % L.length]; SFX.tick(); }
+function turnLeaf(m, d) {
+  const L = leavesOf(m);
+  leaf = L[(L.indexOf(leafOf(m)) + d + L.length) % L.length];
+  SFX.tick();
+}
 /** The first click names whoever is short and shows their spells. The next one goes on without. */
 function rise(G) {
-  const L = lacking(Saga.choosersOf(G.S)), k = stateOf(L); if (L.length && warned !== k) { warned = k; whose = L[0].id; const [a] = room(L[0]); leaf = a ? 'harm' : 'heal'; SFX.no(); return; }
-  warned = ''; SFX.tick(); G.act(Saga.wake); if (G.S.stage === 'walk') G.halls();
+  const L = lacking(Saga.choosersOf(G.S)),
+    k = stateOf(L);
+  if (L.length && warned !== k) {
+    warned = k;
+    whose = L[0].id;
+    const [a] = room(L[0]);
+    leaf = a ? 'harm' : 'heal';
+    SFX.no();
+    return;
+  }
+  warned = '';
+  SFX.tick();
+  G.act(Saga.wake);
+  if (G.S.stage === 'walk') G.halls();
 }
 function drawSpells(G) {
-  const { S, m, M } = mages(G), max = Saga.slots(m), holy = Saga.praying(m), L = lacking(M), few = L.length && warned === stateOf(L), tip = ui.tip, pick = tip?.spell || tip?.less || tip?.cantrip, at = leafOf(m), P = PAGES[at], pr = P.of === 'cleric', key = pr ? 'prayers' : 'spells', most = pr ? holy : max; wash();
-  const { first } = S; head(G, first ? 'Before the first step' : S.anew ? 'New spells' : S.depth ? 'In camp' : 'A night at the inn', first ? 'The party goes down with these spells and prayers. Others can be chosen now.' : S.anew ? 'Nothing has been used since the last rest. Spells and prayers can be chosen again.' : 'The party has rested. Spells and prayers can be chosen again.'); mid(W / 2, 31, first ? 'After this, they are chosen when the party rests, at the inn or in a camp.' : S.anew ? 'This costs nothing, and no time.' : 'All of them are ready again. Whatever is used in a fight is then gone until the next rest.', DIM);
-  const word = n => ['no', 'one', 'two', 'three', 'four', 'five'][n], full = m[key].length >= most;
-  text(24, 47, short(max && holy ? `${max} spells and ${holy} prayers for ${m.name}` : `Choose ${word(max || holy)} ${max ? 'spells' : 'prayers'} for ${m.name}`, 232)); nextMage(M, m, 258, 43);
+  const { S, m, M } = mages(G),
+    max = Saga.slots(m),
+    holy = Saga.praying(m),
+    L = lacking(M),
+    few = L.length && warned === stateOf(L),
+    tip = ui.tip,
+    pick = tip?.spell || tip?.less || tip?.cantrip,
+    at = leafOf(m),
+    P = PAGES[at],
+    pr = P.of === 'cleric',
+    key = pr ? 'prayers' : 'spells',
+    most = pr ? holy : max;
+  wash();
+  const { first } = S;
+  head(
+    G,
+    first ? 'Before the first step' : S.anew ? 'New spells' : S.depth ? 'In camp' : 'A night at the inn',
+    first
+      ? 'The party goes down with these spells and prayers. Others can be chosen now.'
+      : S.anew
+        ? 'Nothing has been used since the last rest. Spells and prayers can be chosen again.'
+        : 'The party has rested. Spells and prayers can be chosen again.',
+  );
+  mid(
+    W / 2,
+    31,
+    first
+      ? 'After this, they are chosen when the party rests, at the inn or in a camp.'
+      : S.anew
+        ? 'This costs nothing, and no time.'
+        : 'All of them are ready again. Whatever is used in a fight is then gone until the next rest.',
+    DIM,
+  );
+  const word = n => ['no', 'one', 'two', 'three', 'four', 'five'][n],
+    full = m[key].length >= most;
+  text(
+    24,
+    47,
+    short(
+      max && holy
+        ? `${max} spells and ${holy} prayers for ${m.name}`
+        : `Choose ${word(max || holy)} ${max ? 'spells' : 'prayers'} for ${m.name}`,
+      232,
+    ),
+  );
+  nextMage(M, m, 258, 43);
   if (at !== 'cantrip') right(W - 24, 47, `${m[key].length} of ${most} chosen`, full ? GREEN : OR);
   // One page for each kind, with the number that has been chosen from it.
-  const T = leavesOf(m), w = Math.floor(432 / T.length); T.forEach((k, i) => {
-    const q = PAGES[k], x = 24 + i * w, on = k === at, n = k === 'cantrip' ? 0 : (q.of === 'cleric' ? m.prayers : m.spells).filter(z => q.L.includes(z)).length, h = inBox({ x, y: 59, w: w - 3, h: 15 }), s = T.length > 5 && q.of === 'cleric' ? q.n.split(' ')[0] : q.n;
-    panel(x, 59, w - 3, 15, on ? GOLD : h ? '#a88654' : '#3c3448', on ? '#5a2430' : h ? '#2a2036' : '#14101d'); mid(x + (w - 3) / 2, 63, s + (n ? `  ${n}` : ''), on ? CR : n ? OR : DIM); button(x, 59, w - 3, 15, () => { if (!on) { leaf = k; SFX.tick(); } }, { leaf: k });
+  const T = leavesOf(m),
+    w = Math.floor(432 / T.length);
+  T.forEach((k, i) => {
+    const q = PAGES[k],
+      x = 24 + i * w,
+      on = k === at,
+      n = k === 'cantrip' ? 0 : (q.of === 'cleric' ? m.prayers : m.spells).filter(z => q.L.includes(z)).length,
+      h = inBox({ x, y: 59, w: w - 3, h: 15 }),
+      s = T.length > 5 && q.of === 'cleric' ? q.n.split(' ')[0] : q.n;
+    panel(x, 59, w - 3, 15, on ? GOLD : h ? '#a88654' : '#3c3448', on ? '#5a2430' : h ? '#2a2036' : '#14101d');
+    mid(x + (w - 3) / 2, 63, s + (n ? `  ${n}` : ''), on ? CR : n ? OR : DIM);
+    button(
+      x,
+      59,
+      w - 3,
+      15,
+      () => {
+        if (!on) {
+          leaf = k;
+          SFX.tick();
+        }
+      },
+      { leaf: k },
+    );
   });
-  if (at === 'cantrip') P.L.forEach((k, i) => {
-    const x = 24 + i * 109, on = m.cantrip === k, h = inBox({ x, y: 78, w: 105, h: 27 }); panel(x, 78, 105, 27, on ? GOLD : h ? '#a88654' : '#5c4a46', on ? '#3a2430' : '#1a1524'); icon(k, x + 6, 85); text(x + 24, 84, ABIL[k].n, on ? CR : DIM); text(x + 24, 94, on ? 'Ready' : 'Unlimited', on ? OR : DIM);
-    button(x, 78, 105, 27, () => { if (m.cantrip !== k && G.act(() => { m.cantrip = k; })) SFX.tick(); }, { cantrip: k });
-  });
-  else spellCards(G, { own: () => m, key, max: most, book: P.L, top: 78, level: m.level, what: pr ? 'use' : 'cast', casts: k => usesOf(k, m[key], m.finds, m.talents) + (pr ? 0 : S.next.casts || 0) });
-  const t = pick ? told(m, pick) : few ? [L.length > 1 ? `${L.slice(0, -1).map(q => q.name).join(', ')} and ${L.at(-1).name} can take more.` : `${L[0].name} can take ${roomFor(L[0])}.`, `Choose above, or ${touch ? 'tap' : 'click'} "Done" again to go on without.`] : [P.n, `${P.d}${at === 'cantrip' ? '' : ` The same ${pr ? 'prayer' : 'spell'} can be taken more than once.`} ${touch ? 'Tap' : 'Point at'} one to read about it.${pr ? ' Turn Undead is always there as well.' : ''}`];
-  explained(138, 61, t, pick || few ? OR : CR, tip?.cantrip ? m.cantrip === pick ? 'Ready now' : `${touch ? 'Tap' : 'Click'} to have it ready` : pick && spellHint(tip, m[key], most));
-  wideButton(W / 2 - 55, 202, 110, keyed('Done'), () => rise(G), true, 22); party(G);
+  if (at === 'cantrip')
+    P.L.forEach((k, i) => {
+      const x = 24 + i * 109,
+        on = m.cantrip === k,
+        h = inBox({ x, y: 78, w: 105, h: 27 });
+      panel(x, 78, 105, 27, on ? GOLD : h ? '#a88654' : '#5c4a46', on ? '#3a2430' : '#1a1524');
+      icon(k, x + 6, 85);
+      text(x + 24, 84, ABIL[k].n, on ? CR : DIM);
+      text(x + 24, 94, on ? 'Ready' : 'Unlimited', on ? OR : DIM);
+      button(
+        x,
+        78,
+        105,
+        27,
+        () => {
+          if (
+            m.cantrip !== k &&
+            G.act(() => {
+              m.cantrip = k;
+            })
+          )
+            SFX.tick();
+        },
+        { cantrip: k },
+      );
+    });
+  else
+    spellCards(G, {
+      own: () => m,
+      key,
+      max: most,
+      book: P.L,
+      top: 78,
+      level: m.level,
+      what: pr ? 'use' : 'cast',
+      casts: k => usesOf(k, m[key], m.finds, m.talents) + (pr ? 0 : S.next.casts || 0),
+    });
+  const t = pick
+    ? told(m, pick)
+    : few
+      ? [
+          L.length > 1
+            ? `${L.slice(0, -1)
+                .map(q => q.name)
+                .join(', ')} and ${L.at(-1).name} can take more.`
+            : `${L[0].name} can take ${roomFor(L[0])}.`,
+          `Choose above, or ${touch ? 'tap' : 'click'} "Done" again to go on without.`,
+        ]
+      : [
+          P.n,
+          `${P.d}${at === 'cantrip' ? '' : ` The same ${pr ? 'prayer' : 'spell'} can be taken more than once.`} ${touch ? 'Tap' : 'Point at'} one to read about it.${pr ? ' Turn Undead is always there as well.' : ''}`,
+        ];
+  explained(
+    138,
+    61,
+    t,
+    pick || few ? OR : CR,
+    tip?.cantrip
+      ? m.cantrip === pick
+        ? 'Ready now'
+        : `${touch ? 'Tap' : 'Click'} to have it ready`
+      : pick && spellHint(tip, m[key], most),
+  );
+  wideButton(W / 2 - 55, 202, 110, keyed('Done'), () => rise(G), true, 22);
+  party(G);
 }
 /** What everybody has used up or is short of, or only who, if the whole list does not fit in two lines. */
 function spentBy(L, low) {
-  const all = L.map(m => `${m.name}: ${[...Saga.castsLeft(m).filter(q => q.left < q.n).map(q => ABIL[q.k].n + (q.left ? ` (${q.left} left)` : '')), ...(low.includes(m) ? [Saga.stockOf(m)].map(q => `${q.ammo} (${q.left || 'none'} left)`) : [])].join(', ')}.`).join(' ');
-  return wrap(all, 416).length < 3 ? all : `${low.length ? 'Spells, prayers or shots' : 'Spells or prayers'} of ${L.slice(0, -1).map(m => m.name).join(', ')}${L.length > 1 ? ' and ' : ''}${L.at(-1).name}. The page about each of them says how much is left.`;
+  const all = L.map(
+    m =>
+      `${m.name}: ${[
+        ...Saga.castsLeft(m)
+          .filter(q => q.left < q.n)
+          .map(q => ABIL[q.k].n + (q.left ? ` (${q.left} left)` : '')),
+        ...(low.includes(m) ? [Saga.stockOf(m)].map(q => `${q.ammo} (${q.left || 'none'} left)`) : []),
+      ].join(', ')}.`,
+  ).join(' ');
+  return wrap(all, 416).length < 3
+    ? all
+    : `${low.length ? 'Spells, prayers or shots' : 'Spells or prayers'} of ${L.slice(0, -1)
+        .map(m => m.name)
+        .join(', ')}${L.length > 1 ? ' and ' : ''}${L.at(-1).name}. The page about each of them says how much is left.`;
 }
 /** Who is in the room, on the left. More kinds than have room for their names are shown as pictures alone. */
 function drawFoes(pack, tip) {
-  const n = {}; for (const k of pack) n[k] = (n[k] || 0) + 1; const K = Object.keys(n), named = K.length < 7, cols = named ? 2 : 5, w = named ? 104 : 40;
-  panel(8, 34, 224, 99, '#5c4a46'); text(16, 40, 'Waiting inside');
+  const n = {};
+  for (const k of pack) n[k] = (n[k] || 0) + 1;
+  const K = Object.keys(n),
+    named = K.length < 7,
+    cols = named ? 2 : 5,
+    w = named ? 104 : 40;
+  panel(8, 34, 224, 99, '#5c4a46');
+  text(16, 40, 'Waiting inside');
   K.forEach((k, i) => {
-    const x = 14 + (i % cols) * (w + (named ? 4 : 3)), y = 51 + Math.floor(i / cols) * 27, many = n[k] > 1 ? `x${n[k]}` : ''; panel(x, y, w, 25, tip?.kind === k ? '#ffffff' : RED, '#2c263a'); headOf(k, x + 1, y + 3, '', 19);
-    if (named) { const L = wrap(`${FOES[k].name} ${many}`.trim(), w - 30).slice(0, 2); L.forEach((l, j) => text(x + 23, y + (L.length > 1 ? 4 : 9) + j * 10, l)); } else if (many) text(x + 24, y + 9, many);
+    const x = 14 + (i % cols) * (w + (named ? 4 : 3)),
+      y = 51 + Math.floor(i / cols) * 27,
+      many = n[k] > 1 ? `x${n[k]}` : '';
+    panel(x, y, w, 25, tip?.kind === k ? '#ffffff' : RED, '#2c263a');
+    headOf(k, x + 1, y + 3, '', 19);
+    if (named) {
+      const L = wrap(`${FOES[k].name} ${many}`.trim(), w - 30).slice(0, 2);
+      L.forEach((l, j) => text(x + 23, y + (L.length > 1 ? 4 : 9) + j * 10, l));
+    } else if (many) text(x + 24, y + 9, many);
     button(x, y, w, 25, null, { kind: k });
   });
 }
 /** The spells that are ready, on the right. They can only be read here, because they are chosen after a rest. */
 function drawReady(S, M, m, tip) {
-  panel(236, 34, 236, 99, '#5c4a46'); text(244, 40, headed(M, m)); nextMage(M, m, 358, 36);
-  const at = i => [242 + (i % 2) * 114, 51 + (i >> 1) * 27], left = Saga.castsLeft(m), more = roomFor(m), Q = m.prayers || [], K = [...SPELLBOOK.filter(k => m.spells.includes(k)), ...PRAYERBOOK.filter(k => Q.includes(k)), ...(Saga.praying(m) ? ['turn'] : []), ...(Saga.slots(m) ? [m.cantrip] : [])].slice(0, more ? 5 : 6);
+  panel(236, 34, 236, 99, '#5c4a46');
+  text(244, 40, headed(M, m));
+  nextMage(M, m, 358, 36);
+  const at = i => [242 + (i % 2) * 114, 51 + (i >> 1) * 27],
+    left = Saga.castsLeft(m),
+    more = roomFor(m),
+    Q = m.prayers || [],
+    K = [
+      ...SPELLBOOK.filter(k => m.spells.includes(k)),
+      ...PRAYERBOOK.filter(k => Q.includes(k)),
+      ...(Saga.praying(m) ? ['turn'] : []),
+      ...(Saga.slots(m) ? [m.cantrip] : []),
+    ].slice(0, more ? 5 : 6);
   K.forEach((k, i) => {
-    const [x, y] = at(i), can = ABIL[k].can, n = can ? 1 : (left.find(q => q.k === k)?.left || 0) + (ABIL[k].sp ? S.next.casts || 0 : 0), word = ABIL[k].sp ? 'cast' : 'use'; panel(x, y, 110, 25, tip?.known === k ? '#ffffff' : n ? GOLD : '#5c4a46', n ? '#3a2430' : '#1a1524'); icon(k, x + 6, y + 6);
-    text(x + 24, y + 4, tw(ABIL[k].n) > 84 && ABIL[k].brief || ABIL[k].n, n ? CR : DIM); text(x + 24, y + 14, can ? 'Unlimited' : n ? `${n} ${word}${n > 1 ? 's' : ''} left` : 'Used up', n ? OR : '#948aa2'); button(x, y, 110, 25, null, { known: k });
+    const [x, y] = at(i),
+      can = ABIL[k].can,
+      n = can ? 1 : (left.find(q => q.k === k)?.left || 0) + (ABIL[k].sp ? S.next.casts || 0 : 0),
+      word = ABIL[k].sp ? 'cast' : 'use';
+    panel(x, y, 110, 25, tip?.known === k ? '#ffffff' : n ? GOLD : '#5c4a46', n ? '#3a2430' : '#1a1524');
+    icon(k, x + 6, y + 6);
+    text(x + 24, y + 4, (tw(ABIL[k].n) > 84 && ABIL[k].brief) || ABIL[k].n, n ? CR : DIM);
+    text(x + 24, y + 14, can ? 'Unlimited' : n ? `${n} ${word}${n > 1 ? 's' : ''} left` : 'Used up', n ? OR : '#948aa2');
+    button(x, y, 110, 25, null, { known: k });
   });
-  if (more) { const [x, y] = at(K.length); panel(x, y, 110, 25, '#4a4050', '#15111d'); text(x + 8, y + 4, 'Room for', DIM); text(x + 8, y + 14, more.includes(' and ') ? 'more' : more, DIM); }
+  if (more) {
+    const [x, y] = at(K.length);
+    panel(x, y, 110, 25, '#4a4050', '#15111d');
+    text(x + 8, y + 4, 'Room for', DIM);
+    text(x + 8, y + 14, more.includes(' and ') ? 'more' : more, DIM);
+  }
 }
 /** Without a mage or a cleric, the people take the place of the spells. */
 function drawPeople(S) {
-  panel(236, 34, 236, 99, '#5c4a46'); text(244, 40, 'Your party');
-  S.party.forEach((q, i) => { const x = 242 + (i % 2) * 114, y = 51 + (i >> 1) * 40; panel(x, y, 110, 38, '#5c4a46'); bust(q, x + 3, y + 8, 20); text(x + 26, y + 4, short(q.name, 80), OR); text(x + 26, y + 15, `Level ${q.level}`, DIM); text(x + 26, y + 26, short(Saga.called(q, 'w'), 80)); });
+  panel(236, 34, 236, 99, '#5c4a46');
+  text(244, 40, 'Your party');
+  S.party.forEach((q, i) => {
+    const x = 242 + (i % 2) * 114,
+      y = 51 + (i >> 1) * 40;
+    panel(x, y, 110, 38, '#5c4a46');
+    bust(q, x + 3, y + 8, 20);
+    text(x + 26, y + 4, short(q.name, 80), OR);
+    text(x + 26, y + 15, `Level ${q.level}`, DIM);
+    text(x + 26, y + 26, short(Saga.called(q, 'w'), 80));
+  });
 }
 function drawPrep(G) {
-  const { S, m, M } = mages(G), r = Saga.roomOf(S), tip = ui.tip; wash();
+  const { S, m, M } = mages(G),
+    r = Saga.roomOf(S),
+    tip = ui.tip;
+  wash();
   head(G, r.name, taskOf(r.goal, FOES[r.pack.find(k => FOES[k].boss)]?.name));
   // What the room holds is not told here: nobody has been inside yet.
-  drawFoes(stillUp(r), tip); if (m) drawReady(S, M, m, tip); else drawPeople(S);
-  const F = tip?.kind && FOES[tip.kind], pick = tip?.known, low = Saga.shortOf(S), tired = S.party.filter(q => low.includes(q) || Saga.wearyOf(S).includes(q)), own = END_ROOMS[r.end], t = pick ? told(m, pick) : F ? [`${F.name}: ${F.undead ? 'undead' : 'living'}, ${Saga.foeHpIn(S, tip.kind)} hit points`, aboutOf(tip.kind, r.kit && OTHER[tip.kind]?.doom)] : lesson(S, r) || (own && !triesOf(r).length ? ['', own.told, tired.length ? spentBy(tired, low) : `${touch ? 'Tap' : 'Point at'} an enemy to read about it.`] : triesOf(r).length ? ['', outlook(r), tired.length ? spentBy(tired, low) : `${touch ? 'Tap' : 'Point at'} an enemy${m ? Saga.slots(m) ? ' or a spell' : ' or a prayer' : ''} to read about it.`] : tired.length ? ['Used up until the next rest, in a camp or at the inn:', spentBy(tired, low)] : S.tally.fights ? ['Ready?', `${touch ? 'Tap' : 'Point at'} an enemy${m ? Saga.slots(m) ? ' or a spell' : ' or a prayer' : ''} to read about it.`] : ['Everybody can move and take one action each turn, one after another.', `Stand beside pillars, tombs and barrels for cover. Barrels explode. ${touch ? 'Tap' : 'Point at'} an enemy${m ? Saga.slots(m) ? ' or a spell' : ' or a prayer' : ''} to read about it.`]);
-  explained(137, 60, t, pick || F ? OR : CR, pick && pick !== 'turn' && `${ABIL[pick].can ? 'Cantrips' : ABIL[pick].pr ? 'Prayers' : 'Spells'} are changed after a rest`);
-  wideButton(W / 2 - 124, 202, 120, withKey('Esc', 'Step back'), () => retreat(G), true, 22); wideButton(W / 2 + 4, 202, 120, keyed('Begin the fight'), () => engage(G), true, 22); party(G);
+  drawFoes(stillUp(r), tip);
+  if (m) drawReady(S, M, m, tip);
+  else drawPeople(S);
+  const F = tip?.kind && FOES[tip.kind],
+    pick = tip?.known,
+    low = Saga.shortOf(S),
+    tired = S.party.filter(q => low.includes(q) || Saga.wearyOf(S).includes(q)),
+    own = END_ROOMS[r.end],
+    t = pick
+      ? told(m, pick)
+      : F
+        ? [
+            `${F.name}: ${F.undead ? 'undead' : 'living'}, ${Saga.foeHpIn(S, tip.kind)} hit points`,
+            aboutOf(tip.kind, r.kit && OTHER[tip.kind]?.doom),
+          ]
+        : lesson(S, r) ||
+          (own && !triesOf(r).length
+            ? ['', own.told, tired.length ? spentBy(tired, low) : `${touch ? 'Tap' : 'Point at'} an enemy to read about it.`]
+            : triesOf(r).length
+              ? [
+                  '',
+                  outlook(r),
+                  tired.length
+                    ? spentBy(tired, low)
+                    : `${touch ? 'Tap' : 'Point at'} an enemy${m ? (Saga.slots(m) ? ' or a spell' : ' or a prayer') : ''} to read about it.`,
+                ]
+              : tired.length
+                ? ['Used up until the next rest, in a camp or at the inn:', spentBy(tired, low)]
+                : S.tally.fights
+                  ? [
+                      'Ready?',
+                      `${touch ? 'Tap' : 'Point at'} an enemy${m ? (Saga.slots(m) ? ' or a spell' : ' or a prayer') : ''} to read about it.`,
+                    ]
+                  : [
+                      'Everybody can move and take one action each turn, one after another.',
+                      `Stand beside pillars, tombs and barrels for cover. Barrels explode. ${touch ? 'Tap' : 'Point at'} an enemy${m ? (Saga.slots(m) ? ' or a spell' : ' or a prayer') : ''} to read about it.`,
+                    ]);
+  explained(
+    137,
+    60,
+    t,
+    pick || F ? OR : CR,
+    pick && pick !== 'turn' && `${ABIL[pick].can ? 'Cantrips' : ABIL[pick].pr ? 'Prayers' : 'Spells'} are changed after a rest`,
+  );
+  wideButton(W / 2 - 124, 202, 120, withKey('Esc', 'Step back'), () => retreat(G), true, 22);
+  wideButton(W / 2 + 4, 202, 120, keyed('Begin the fight'), () => engage(G), true, 22);
+  party(G);
 }
-function retreat(G) { const S = G.S; SFX.tick(); G.act(q => Saga.stepBack(q, outside(S.levels[S.depth], Saga.roomOf(S).doors[S.enc.door]))); G.halls(); }
-function engage(G) { const S = G.S, k = 'goal:' + Saga.roomOf(S).goal; if (lesson(S, Saga.roomOf(S))) S.told.push(k); SFX.meet(); G.fight(); }
+function retreat(G) {
+  const S = G.S;
+  SFX.tick();
+  G.act(q => Saga.stepBack(q, outside(S.levels[S.depth], Saga.roomOf(S).doors[S.enc.door])));
+  G.halls();
+}
+function engage(G) {
+  const S = G.S,
+    k = 'goal:' + Saga.roomOf(S).goal;
+  if (lesson(S, Saga.roomOf(S))) S.told.push(k);
+  SFX.meet();
+  G.fight();
+}
 /** What a new goal is about, until the party has begun one like it. */
 const lesson = (S, r) => !S.told.includes('goal:' + r.goal) && LESSON[r.goal];
 
 // ---------- what can be tried at the door
 /** Back to the halls outside the door. With `open` the door opens, and the party looks into the room. */
-function leaveDoor(G, open) { const S = G.S, d = Saga.roomOf(S).doors[S.enc.door]; SFX.tick(); G.act(q => Skills.leaveDoor(q, outside(S.levels[S.depth], d, open))); G.halls(); if (open) letOpen(d); }
+function leaveDoor(G, open) {
+  const S = G.S,
+    d = Saga.roomOf(S).doors[S.enc.door];
+  SFX.tick();
+  G.act(q => Skills.leaveDoor(q, outside(S.levels[S.depth], d, open)));
+  G.halls();
+  if (open) letOpen(d);
+}
 /** From a result back to the list, or into the room if nobody in there wants to fight any more. */
-function leaveResult(G) { const S = G.S, r = Saga.roomOf(S), free = S.talk?.free; SFX.tick(); G.act(q => { if (free) q.pos = inside(q, r); return Skills.leaveResult(q); }); if (S.stage === 'walk') { G.halls(); if (Saga.canLearn(S)) tree(true); return; }
+function leaveResult(G) {
+  const S = G.S,
+    r = Saga.roomOf(S),
+    free = S.talk?.free;
+  SFX.tick();
+  G.act(q => {
+    if (free) q.pos = inside(q, r);
+    return Skills.leaveResult(q);
+  });
+  if (S.stage === 'walk') {
+    G.halls();
+    if (Saga.canLearn(S)) tree(true);
+    return;
+  }
   // Nothing is left to choose from, so the door opens.
   if (!Skills.canTry(S)) leaveDoor(G, true);
 }
-function trySkill(G, o) { if (!o || o.why) { SFX.no(); return; } const was = beforeRoll(G); if (G.act(q => Skills.attempt(q, o.k)) === false) return; if (G.S.talk.roll) showRoll(G, was); else SFX.no(); }
+function trySkill(G, o) {
+  if (!o || o.why) {
+    SFX.no();
+    return;
+  }
+  const was = beforeRoll(G);
+  if (G.act(q => Skills.attempt(q, o.k)) === false) return;
+  if (G.S.talk.roll) showRoll(G, was);
+  else SFX.no();
+}
 function drawSkills(G) {
-  if (isRolling(G)) { drawRolling(G, drawSkills); return; }
-  const S = G.S, T = S.talk, who = T.said && Saga.member(S, T.who), known = heard(Saga.roomOf(S)), K = wrap(`Inside: ${known}`, 380); wash();
+  if (isRolling(G)) {
+    drawRolling(G, drawSkills);
+    return;
+  }
+  const S = G.S,
+    T = S.talk,
+    who = T.said && Saga.member(S, T.who),
+    known = heard(Saga.roomOf(S)),
+    K = wrap(`Inside: ${known}`, 380);
+  wash();
   // Many kinds of enemies need both lines.
-  if (T.said || !known) head(G, 'At the door', T.said ? '' : Skills.ajar(Saga.roomOf(S)) ? 'The door is open. Whoever has not tried anything yet still can.' : 'The door is closed. One person can listen, and everybody can try one thing.'); else head(G, ...(K.length > 1 ? K : ['At the door', K[0]]));
+  if (T.said || !known)
+    head(
+      G,
+      'At the door',
+      T.said
+        ? ''
+        : Skills.ajar(Saga.roomOf(S))
+          ? 'The door is open. Whoever has not tried anything yet still can.'
+          : 'The door is closed. One person can listen, and everybody can try one thing.',
+    );
+  else head(G, ...(K.length > 1 ? K : ['At the door', K[0]]));
   if (T.said) {
-    const s = sprite(who.id, palOf(who.id)); enlarged(s, W / 2 - s.width, 88 - s.height * 2, 2); panel(70, 91, 340, 72, T.ok ? '#6a9a58' : '#a04848', '#17121f');
+    const s = sprite(who.id, palOf(who.id));
+    enlarged(s, W / 2 - s.width, 88 - s.height * 2, 2);
+    panel(70, 91, 340, 72, T.ok ? '#6a9a58' : '#a04848', '#17121f');
     // What it means for the fight comes first and in plain words, and the story after it.
-    const Q = SKILLS[triesOf(Saga.roomOf(S)).at(-1)?.k], plain = Q ? wrap(T.plain || Q[T.ok ? 'won' : 'lost'], 316) : [], L = [...plain, ...wrap(T.said, 316)]; L.forEach((l, i) => text(82, Math.round(91 + (72 - L.length * 11) / 2) + 2 + i * 11, l, i >= plain.length ? DIM : T.ok ? '#d8f0c8' : '#ffc0b0')); if (T.roll) drawResult(T.roll, 165);
+    const Q = SKILLS[triesOf(Saga.roomOf(S)).at(-1)?.k],
+      plain = Q ? wrap(T.plain || Q[T.ok ? 'won' : 'lost'], 316) : [],
+      L = [...plain, ...wrap(T.said, 316)];
+    L.forEach((l, i) =>
+      text(82, Math.round(91 + (72 - L.length * 11) / 2) + 2 + i * 11, l, i >= plain.length ? DIM : T.ok ? '#d8f0c8' : '#ffc0b0'),
+    );
+    if (T.roll) drawResult(T.roll, 165);
     if (T.gains.length) mid(W / 2, T.roll?.bonus ? 189 : 178, wrap(T.gains.join('. ').replaceAll('..', '.'), 460)[0], GOLD);
-    wideButton(W / 2 - 55, 202, 110, keyed('Go on'), () => leaveResult(G), true, 22); party(G); return;
+    wideButton(W / 2 - 55, 202, 110, keyed('Go on'), () => leaveResult(G), true, 22);
+    party(G);
+    return;
   }
   // Eight rows, for a party with somebody of every class, stand closer together.
-  const O = Skills.optionsAt(S), tight = O.length > 7 ? 2 : 0, h = 22 - tight; O.forEach((o, i) => {
-    const y = 34 + i * (h + (tight ? 0 : 1)), t = tight ? 1 : 0, on = !o.why && inBox({ x: 24, y, w: 432, h }); panel(24, y, 432, h, on ? GOLD : o.why ? '#4a4050' : '#a88654', o.why ? '#1c1826' : on ? '#4a281e' : '#2a2030');
-    text(31, y + 8 - t, touch ? '' : i + 1, o.why ? '#948aa2' : OR); bust(o.who, 41, y + 3 - t, 16); text(66, y + 3 - t, o.n, o.why ? DIM : CR); right(448, y + 3 - t, o.why || `${ABILITY_NAME[o.check]} check`, o.why === 'It worked' ? '#8ac07a' : o.why ? '#c07868' : OR); text(66, y + 12 - t, o.d, DIM);
+  const O = Skills.optionsAt(S),
+    tight = O.length > 7 ? 2 : 0,
+    h = 22 - tight;
+  O.forEach((o, i) => {
+    const y = 34 + i * (h + (tight ? 0 : 1)),
+      t = tight ? 1 : 0,
+      on = !o.why && inBox({ x: 24, y, w: 432, h });
+    panel(24, y, 432, h, on ? GOLD : o.why ? '#4a4050' : '#a88654', o.why ? '#1c1826' : on ? '#4a281e' : '#2a2030');
+    text(31, y + 8 - t, touch ? '' : i + 1, o.why ? '#948aa2' : OR);
+    bust(o.who, 41, y + 3 - t, 16);
+    text(66, y + 3 - t, o.n, o.why ? DIM : CR);
+    right(448, y + 3 - t, o.why || `${ABILITY_NAME[o.check]} check`, o.why === 'It worked' ? '#8ac07a' : o.why ? '#c07868' : OR);
+    text(66, y + 12 - t, o.d, DIM);
     button(24, y, 432, h, () => trySkill(G, o), { skill: o.k });
   });
-  wideButton(W / 2 - 124, 202, 120, withKey('Esc', 'Step back'), () => leaveDoor(G), true, 22); wideButton(W / 2 + 4, 202, 120, keyed(Skills.ajar(Saga.roomOf(S)) ? 'Go in' : 'Open the door'), () => leaveDoor(G, true), true, 22); party(G);
+  wideButton(W / 2 - 124, 202, 120, withKey('Esc', 'Step back'), () => leaveDoor(G), true, 22);
+  wideButton(W / 2 + 4, 202, 120, keyed(Skills.ajar(Saga.roomOf(S)) ? 'Go in' : 'Open the door'), () => leaveDoor(G, true), true, 22);
+  party(G);
 }
 /** The number keys choose, Escape steps back, and F opens the door, or goes on after a result. */
 function skillKey(G, e) {
-  const go = uses(e); if (isRolling(G)) { if (!go && !(digit(e) > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
-  if (go || e.key === 'Escape') { if (!e.repeat) { if (G.S.talk.said) leaveResult(G); else leaveDoor(G, go); } return true; }
-  const o = !G.S.talk.said && Skills.optionsAt(G.S)[digit(e) - 1]; if (!o) return false; if (!e.repeat) trySkill(G, o); return true;
+  const go = uses(e);
+  if (isRolling(G)) {
+    if (!go && !(digit(e) > 0) && e.key !== ' ') return false;
+    if (!e.repeat) endRoll(G);
+    return true;
+  }
+  if (go || e.key === 'Escape') {
+    if (!e.repeat) {
+      if (G.S.talk.said) leaveResult(G);
+      else leaveDoor(G, go);
+    }
+    return true;
+  }
+  const o = !G.S.talk.said && Skills.optionsAt(G.S)[digit(e) - 1];
+  if (!o) return false;
+  if (!e.repeat) trySkill(G, o);
+  return true;
 }
 
 // ---------- after a fight
-const BETTER = (m, s) => s === 'w' && m.cls === 'mage' ? '+1 with cantrips, and spells are 5% harder to resist.' : betterBy(m, s);
+const BETTER = (m, s) => (s === 'w' && m.cls === 'mage' ? '+1 with cantrips, and spells are 5% harder to resist.' : betterBy(m, s));
 function drawReward(G) {
-  const S = G.S, r = Saga.roomOf(S), Q = S.haul || {}, n = Q.slain || r.pack.length, foes = `You vanquished ${n} ${n > 1 ? 'enemies' : 'enemy'}${Q.fled ? `, and ${Q.fled} ran away` : ''}.`, xp = S.gain ? `, and ${S.gain} experience for everybody` : '';
-  const line = `${foes} ${S.paid ? `${S.paid} gold pieces` : 'No gold'}${xp}.`; wash(); head(G, 'This room is clear', tw(line) > 460 ? line.replace(' for everybody', ' each') : line);
+  const S = G.S,
+    r = Saga.roomOf(S),
+    Q = S.haul || {},
+    n = Q.slain || r.pack.length,
+    foes = `You vanquished ${n} ${n > 1 ? 'enemies' : 'enemy'}${Q.fled ? `, and ${Q.fled} ran away` : ''}.`,
+    xp = S.gain ? `, and ${S.gain} experience for everybody` : '';
+  const line = `${foes} ${S.paid ? `${S.paid} gold pieces` : 'No gold'}${xp}.`;
+  wash();
+  head(G, 'This room is clear', tw(line) > 460 ? line.replace(' for everybody', ' each') : line);
   if (Q.healed > 0) mid(W / 2, 33, `The party rests for a moment and recovers ${Q.healed} hit point${Q.healed > 1 ? 's' : ''}.`, DIM);
   // The room for new levels is always kept free, so that the cards stand in the same place after every fight.
-  const L = wrap((S.rose || []).join(' '), 460).slice(0, 2); L.forEach((l, i) => mid(W / 2, (L.length > 1 ? 44 : 48) + i * 10, l, GOLD));
-  mid(W / 2, 65, `${Q.where ? Q.where + ' ' : ''}${Q.all ? 'The party can keep all of it.' : S.offers.length > 1 ? `Take one, and leave the rest.${touch ? '' : ` Keys 1 to ${S.offers.length}.`}` : ''}`);
+  const L = wrap((S.rose || []).join(' '), 460).slice(0, 2);
+  L.forEach((l, i) => mid(W / 2, (L.length > 1 ? 44 : 48) + i * 10, l, GOLD));
+  mid(
+    W / 2,
+    65,
+    `${Q.where ? Q.where + ' ' : ''}${Q.all ? 'The party can keep all of it.' : S.offers.length > 1 ? `Take one, and leave the rest.${touch ? '' : ` Keys 1 to ${S.offers.length}.`}` : ''}`,
+  );
   const get = i => collect(G, i);
-  cards(S.offers.map((o, i) => {
-    const m = o.who && Saga.member(S, o.who), f = () => get(i);
-    if (o.k === 'find') { const F = GEAR[o.id]; return { t: F.n, sub: forWhom(o, m.name, S.offers.length), d: F.d, who: m.id, look: lookWith(m, o), glow: '#' + (Object.values(F.pal)[0] || 'ffd860'), f }; }
-    if (o.k === 'plus') return { t: Saga.called({ ...m, plus: { ...m.plus, [o.slot]: m.plus[o.slot] + 1 } }, o.slot), sub: forWhom(o, m.name, S.offers.length), d: BETTER(m, o.slot), who: m.id, look: lookWith(m, o), glow: '#58c8f8', f };
-    return o.k === 'potion' ? { t: o.n > 1 ? `${o.n} Healing Potions` : 'Healing Potion', d: o.n > 1 ? 'Anybody can drink one, or give it to somebody beside them.' : 'Anybody can drink it, or give it to somebody beside them.', icon: 'potion', glow: '#c83a3a', f } : o.k === 'gold' ? { t: `${o.n} more gold`, d: 'For the smith, the inn, or whatever else Vessen sells.', icon: 'gold', f } : { t: "The Monks' Salve", d: 'Everybody heals about a third of their hit points now.', icon: 'salve', glow: '#6ad46a', f };
-  }), 75, 128); if (Q.all) wideButton(W / 2 - 55, 205, 110, keyed('Take it all'), () => get(0), true, 20); party(G);
+  cards(
+    S.offers.map((o, i) => {
+      const m = o.who && Saga.member(S, o.who),
+        f = () => get(i);
+      if (o.k === 'find') {
+        const F = GEAR[o.id];
+        return {
+          t: F.n,
+          sub: forWhom(o, m.name, S.offers.length),
+          d: F.d,
+          who: m.id,
+          look: lookWith(m, o),
+          glow: '#' + (Object.values(F.pal)[0] || 'ffd860'),
+          f,
+        };
+      }
+      if (o.k === 'plus')
+        return {
+          t: Saga.called({ ...m, plus: { ...m.plus, [o.slot]: m.plus[o.slot] + 1 } }, o.slot),
+          sub: forWhom(o, m.name, S.offers.length),
+          d: BETTER(m, o.slot),
+          who: m.id,
+          look: lookWith(m, o),
+          glow: '#58c8f8',
+          f,
+        };
+      return o.k === 'potion'
+        ? {
+            t: o.n > 1 ? `${o.n} Healing Potions` : 'Healing Potion',
+            d:
+              o.n > 1
+                ? 'Anybody can drink one, or give it to somebody beside them.'
+                : 'Anybody can drink it, or give it to somebody beside them.',
+            icon: 'potion',
+            glow: '#c83a3a',
+            f,
+          }
+        : o.k === 'gold'
+          ? { t: `${o.n} more gold`, d: 'For the smith, the inn, or whatever else Vessen sells.', icon: 'gold', f }
+          : { t: "The Monks' Salve", d: 'Everybody heals about a third of their hit points now.', icon: 'salve', glow: '#6ad46a', f };
+    }),
+    75,
+    128,
+  );
+  if (Q.all) wideButton(W / 2 - 55, 205, 110, keyed('Take it all'), () => get(0), true, 20);
+  party(G);
 }
-function collect(G, i) { const S = G.S, r = Saga.roomOf(S); SFX.heal(); G.act(q => { q.pos = inside(q, r); return Saga.take(q, i); }); if (S.stage === 'walk') { G.halls(); if (Saga.canGrow(S) && !Saga.riseOf(S)) openGrowth(S); } }
+function collect(G, i) {
+  const S = G.S,
+    r = Saga.roomOf(S);
+  SFX.heal();
+  G.act(q => {
+    q.pos = inside(q, r);
+    return Saga.take(q, i);
+  });
+  if (S.stage === 'walk') {
+    G.halls();
+    if (Saga.canGrow(S) && !Saga.riseOf(S)) openGrowth(S);
+  }
+}
 /** Back in the halls the party stands in the room that it has just won. */
-function inside(S, r) { const D = { n: [0, 1], s: [0, -1], e: [-1, 0], w: [1, 0] }, d = r.doors[S.enc?.door ?? 0] || r.doors[0], [a, b] = D[d.side]; return { x: d.x + a + .5, y: d.y + b + .5, a: Math.atan2(b, a) }; }
-const tryAgain = G => { SFX.bell(); G.act(Saga.again); }, beCarried = G => { SFX.tick(); G.act(Saga.carried); };
+function inside(S, r) {
+  const D = { n: [0, 1], s: [0, -1], e: [-1, 0], w: [1, 0] },
+    d = r.doors[S.enc?.door ?? 0] || r.doors[0],
+    [a, b] = D[d.side];
+  return { x: d.x + a + 0.5, y: d.y + b + 0.5, a: Math.atan2(b, a) };
+}
+const tryAgain = G => {
+    SFX.bell();
+    G.act(Saga.again);
+  },
+  beCarried = G => {
+    SFX.tick();
+    G.act(Saga.carried);
+  };
 /** Since when the defeat has been on the screen. A key that was still meant for the fight must not answer it. */
 let fell = { S: null, t: 0 };
 /** After a second lost fight the setting "Enemies" is offered here as well. */
-const offersEase = S => !S.grim && S.losses > 1, ease = G => { SFX.tick(); opt.tough = harder(toughOf(G.S)); keepOpt(); G.act(q => { q.tough = opt.tough; }); };
+const offersEase = S => !S.grim && S.losses > 1,
+  ease = G => {
+    SFX.tick();
+    opt.tough = harder(toughOf(G.S));
+    keepOpt();
+    G.act(q => {
+      q.tough = opt.tough;
+    });
+  };
 function lostKey(G, e) {
-  const S = G.S, k = e.key.toLowerCase(), f = uses(e) ? S.grim ? () => G.forget() : () => tryAgain(G) : k === 'h' && !S.grim ? () => beCarried(G) : k === 'e' && offersEase(S) ? () => ease(G) : null; if (!f) return false;
-  if (!e.repeat && fell.S === S && ui.now - fell.t > 700) f(); return true;
+  const S = G.S,
+    k = e.key.toLowerCase(),
+    f = uses(e)
+      ? S.grim
+        ? () => G.forget()
+        : () => tryAgain(G)
+      : k === 'h' && !S.grim
+        ? () => beCarried(G)
+        : k === 'e' && offersEase(S)
+          ? () => ease(G)
+          : null;
+  if (!f) return false;
+  if (!e.repeat && fell.S === S && ui.now - fell.t > 700) f();
+  return true;
 }
 function drawLost(G) {
   if (fell.S !== G.S) fell = { S: G.S, t: ui.now };
-  const S = G.S, r = Saga.roomOf(S); wash(); big(W / 2, 50, S.gaveUp ? 'The fight is lost' : 'Everybody is down', '#ff7a6a', 3); mid(W / 2, 86, `${S.levels[S.depth].name}${r?.name ? ': ' + r.name : ''}`, DIM);
-  if (S.grim) { if (counted !== S) { counted = S; G.record(FELL); } mid(W / 2, 118, 'The bell goes on ringing. This is where it ends.'); if (opt.past) mid(W / 2, 130, 'But whoever comes next may find what the party has left here.', DIM); wideButton(W / 2 - 62, 148, 124, keyed('Back to the title'), () => G.forget()); return; }
-  mid(W / 2, 112, 'The bell goes on ringing. But it does not have to end like this.'); wideButton(W / 2 - 146, 138, 142, keyed('Try the fight again'), () => tryAgain(G)); wideButton(W / 2 + 4, 138, 142, withKey('H', 'Be carried to Vessen'), () => beCarried(G));
-  mid(W / 2, 174, 'Trying again starts the same fight, with everything as it was before.', DIM); wrap(`Being carried home costs ${S.gold > 1 ? `${S.gold - (S.gold >> 1)} gold` : 'nothing this time'}, and Brother Anselm heals everybody. The enemies here stay wounded.`, 440).forEach((l, i) => mid(W / 2, 190 + i * 11, l, DIM));
-  if (offersEase(S)) { const q = strength(toughOf(S)); wideButton(W / 2 - 100, 218, 200, withKey('E', `Enemies: ${q.n}`), () => ease(G), true, 20); mid(W / 2, 244, `${q.d} "Settings" has the same choice.`, DIM); }
+  const S = G.S,
+    r = Saga.roomOf(S);
+  wash();
+  big(W / 2, 50, S.gaveUp ? 'The fight is lost' : 'Everybody is down', '#ff7a6a', 3);
+  mid(W / 2, 86, `${S.levels[S.depth].name}${r?.name ? ': ' + r.name : ''}`, DIM);
+  if (S.grim) {
+    if (counted !== S) {
+      counted = S;
+      G.record(FELL);
+    }
+    mid(W / 2, 118, 'The bell goes on ringing. This is where it ends.');
+    if (opt.past) mid(W / 2, 130, 'But whoever comes next may find what the party has left here.', DIM);
+    wideButton(W / 2 - 62, 148, 124, keyed('Back to the title'), () => G.forget());
+    return;
+  }
+  mid(W / 2, 112, 'The bell goes on ringing. But it does not have to end like this.');
+  wideButton(W / 2 - 146, 138, 142, keyed('Try the fight again'), () => tryAgain(G));
+  wideButton(W / 2 + 4, 138, 142, withKey('H', 'Be carried to Vessen'), () => beCarried(G));
+  mid(W / 2, 174, 'Trying again starts the same fight, with everything as it was before.', DIM);
+  wrap(
+    `Being carried home costs ${S.gold > 1 ? `${S.gold - (S.gold >> 1)} gold` : 'nothing this time'}, and Brother Anselm heals everybody. The enemies here stay wounded.`,
+    440,
+  ).forEach((l, i) => mid(W / 2, 190 + i * 11, l, DIM));
+  if (offersEase(S)) {
+    const q = strength(toughOf(S));
+    wideButton(W / 2 - 100, 218, 200, withKey('E', `Enemies: ${q.n}`), () => ease(G), true, 20);
+    mid(W / 2, 244, `${q.d} "Settings" has the same choice.`, DIM);
+  }
 }
 /** The page of the ending on which nothing is left but the numbers. Before it, a hero with finds chooses what to leave behind. */
 const lastOf = S => endingPages(S).length + (mayLeave(S).length ? 1 : 0);
 let kept = null;
 function drawLeave(G) {
-  const S = G.S, L = mayLeave(S), h = S.party[0], q = sprite(h.id, palOf(h.id)); mid(W / 2, 54, `What does ${h.name} leave behind for whoever comes next?`, CR);
-  mid(W / 2, 66, opt.past ? 'In the next game it will be waiting at the inn, once the party has been down far enough.' : 'The setting "Items from earlier games" is "Off", so the next game will not have it.', DIM); enlarged(q, 60 - q.width, 188 - q.height * 2, 2);
+  const S = G.S,
+    L = mayLeave(S),
+    h = S.party[0],
+    q = sprite(h.id, palOf(h.id));
+  mid(W / 2, 54, `What does ${h.name} leave behind for whoever comes next?`, CR);
+  mid(
+    W / 2,
+    66,
+    opt.past
+      ? 'In the next game it will be waiting at the inn, once the party has been down far enough.'
+      : 'The setting "Items from earlier games" is "Off", so the next game will not have it.',
+    DIM,
+  );
+  enlarged(q, 60 - q.width, 188 - q.height * 2, 2);
   L.forEach((k, i) => {
-    const x = 104 + (i % 2) * 182, y = 80 + (i >> 1) * 22, on = kept === k, b = { x, y, w: 178, h: 21 }, over = inBox(b); panel(x, y, b.w, b.h, on ? GOLD : over ? '#a88654' : '#5c4a46', on ? '#3a2430' : '#1a1524'); icon(picOf(k, h), x + 5, y + 4); text(x + 24, y + 7, GEAR[k].n, on ? CR : OR);
-    button(x, y, b.w, b.h, () => { kept = k; G.leaveBehind(k); SFX.heal(); }, { leave: k });
+    const x = 104 + (i % 2) * 182,
+      y = 80 + (i >> 1) * 22,
+      on = kept === k,
+      b = { x, y, w: 178, h: 21 },
+      over = inBox(b);
+    panel(x, y, b.w, b.h, on ? GOLD : over ? '#a88654' : '#5c4a46', on ? '#3a2430' : '#1a1524');
+    icon(picOf(k, h), x + 5, y + 4);
+    text(x + 24, y + 7, GEAR[k].n, on ? CR : OR);
+    button(
+      x,
+      y,
+      b.w,
+      b.h,
+      () => {
+        kept = k;
+        G.leaveBehind(k);
+        SFX.heal();
+      },
+      { leave: k },
+    );
   });
-  const tip = ui.tip?.leave || kept; if (tip) mid(W / 2, 194, GEAR[tip].d, '#ffe9a0');
+  const tip = ui.tip?.leave || kept;
+  if (tip) mid(W / 2, 194, GEAR[tip].d, '#ffe9a0');
 }
 function drawDone(G) {
-  const S = G.S, L = endingPages(S), n = lastOf(S), last = () => page >= n; if (counted !== S) { counted = S; page = S.shown === endingOf(S) ? n : 0; kept = G.record(endingOf(S)).keep; if (!S.counted) { G.act(q => { q.counted = 1; }); opt.done++; keepOpt(); } } wash(); big(W / 2, 20, ENDINGS[endingOf(S)].n, '#ffd860', 3);
-  const go = () => { for (let i = 0; i <= n; i++) rect(W / 2 - n * 5 + i * 10, 208, 4, 4, i === page ? GOLD : '#4a4058'); wideButton(W / 2 - 55, 222, 110, keyed('Go on'), () => { SFX.tick(); page++; }); };
-  if (!last() && page >= L.length) { drawLeave(G); go(); return; }
-  if (!last()) { wrap(L[page], 380).forEach((l, i) => mid(W / 2, 76 + i * 13, l)); go(); return; }
+  const S = G.S,
+    L = endingPages(S),
+    n = lastOf(S),
+    last = () => page >= n;
+  if (counted !== S) {
+    counted = S;
+    page = S.shown === endingOf(S) ? n : 0;
+    kept = G.record(endingOf(S)).keep;
+    if (!S.counted) {
+      G.act(q => {
+        q.counted = 1;
+      });
+      opt.done++;
+      keepOpt();
+    }
+  }
+  wash();
+  big(W / 2, 20, ENDINGS[endingOf(S)].n, '#ffd860', 3);
+  const go = () => {
+    for (let i = 0; i <= n; i++) rect(W / 2 - n * 5 + i * 10, 208, 4, 4, i === page ? GOLD : '#4a4058');
+    wideButton(W / 2 - 55, 222, 110, keyed('Go on'), () => {
+      SFX.tick();
+      page++;
+    });
+  };
+  if (!last() && page >= L.length) {
+    drawLeave(G);
+    go();
+    return;
+  }
+  if (!last()) {
+    wrap(L[page], 380).forEach((l, i) => mid(W / 2, 76 + i * 13, l));
+    go();
+    return;
+  }
   // Whoever comes back to a game that is over does not have to read the whole ending again.
-  if (S.shown !== endingOf(S)) G.act(q => { q.shown = endingOf(q); });
-  S.party.forEach((m, i) => { const x = W / 2 + (i - (S.party.length - 1) / 2) * 104, q = sprite(m.id, palOf(m.id)); enlarged(q, Math.round(x - q.width * 1.5), 150 - q.height * 3, 3); mid(x, 156, m.name, OR); mid(x, 167, `${CLASSES[m.cls].name}${isPair(m.cls) ? '' : ', level'} ${m.level}`, DIM); });
-  mid(W / 2, 190, `Fights won: ${S.tally.fights}   Enemies destroyed: ${S.tally.foes}   Times somebody fell: ${S.tally.fell}`, DIM); mid(W / 2, 204, 'Every new game has a different abbey under it, and there is more than one way to end it.', DIM);
-  const undo = Saga.canUndo(S); wideButton(undo ? 253 : W / 2 - 55, 222, 110, 'Back to the title', () => { page = 0; counted = null; if (undo) G.toTitle(); else G.forget(); });
-  if (undo) { wideButton(117, 222, 128, 'Go back to the rope', () => { SFX.bell(); counted = null; page = 0; G.act(Saga.toRope); }); mid(W / 2, 249, 'The last choice can be made again there. "Earlier games" keeps every ending.', DIM); }
+  if (S.shown !== endingOf(S))
+    G.act(q => {
+      q.shown = endingOf(q);
+    });
+  S.party.forEach((m, i) => {
+    const x = W / 2 + (i - (S.party.length - 1) / 2) * 104,
+      q = sprite(m.id, palOf(m.id));
+    enlarged(q, Math.round(x - q.width * 1.5), 150 - q.height * 3, 3);
+    mid(x, 156, m.name, OR);
+    mid(x, 167, `${CLASSES[m.cls].name}${isPair(m.cls) ? '' : ', level'} ${m.level}`, DIM);
+  });
+  mid(W / 2, 190, `Fights won: ${S.tally.fights}   Enemies destroyed: ${S.tally.foes}   Times somebody fell: ${S.tally.fell}`, DIM);
+  mid(W / 2, 204, 'Every new game has a different abbey under it, and there is more than one way to end it.', DIM);
+  const undo = Saga.canUndo(S);
+  wideButton(undo ? 253 : W / 2 - 55, 222, 110, 'Back to the title', () => {
+    page = 0;
+    counted = null;
+    if (undo) G.toTitle();
+    else G.forget();
+  });
+  if (undo) {
+    wideButton(117, 222, 128, 'Go back to the rope', () => {
+      SFX.bell();
+      counted = null;
+      page = 0;
+      G.act(Saga.toRope);
+    });
+    mid(W / 2, 249, 'The last choice can be made again there. "Earlier games" keeps every ending.', DIM);
+  }
 }
-const onward = G => { SFX.tick(); G.act(q => q.stage === 'camp' ? Saga.strike(q) : Saga.byLantern(q, false)); G.halls(); };
-const rest = G => { SFX.heal(); G.act(Saga.camp); if (G.S.stage === 'walk') G.halls(); };
-const homeward = G => { SFX.kindle(); G.act(q => Saga.byLantern(q, true)); };
+const onward = G => {
+  SFX.tick();
+  G.act(q => (q.stage === 'camp' ? Saga.strike(q) : Saga.byLantern(q, false)));
+  G.halls();
+};
+const rest = G => {
+  SFX.heal();
+  G.act(Saga.camp);
+  if (G.S.stage === 'walk') G.halls();
+};
+const homeward = G => {
+  SFX.kindle();
+  G.act(q => Saga.byLantern(q, true));
+};
 function drawCamp(G) {
-  const S = G.S, y = 92; wash(); head(G, 'Set up camp here?', S.camps > 1 ? `The party has ${S.camps} sets of camping gear. One of them is used up.` : 'The party has one set of camping gear, and this uses it up.');
-  glow(W / 2, y, 60 + 3 * pulse(ui.now / 90), '#ff8a28', .5); icon('camp', W / 2 - 26, y - 30, 4);
-  mid(W / 2, 132, 'Everybody is healed. Mages choose their spells, and clerics their prayers.'); mid(W / 2, 144, 'Every spell, prayer and arrow is ready again.'); mid(W / 2, 158, 'A lantern or the stairs lead to the inn, where a night costs far less.', DIM);
-  wideButton(W / 2 - 124, 176, 120, keyed('Set up camp'), () => rest(G)); wideButton(W / 2 + 4, 176, 120, 'Walk on', () => onward(G)); party(G);
+  const S = G.S,
+    y = 92;
+  wash();
+  head(
+    G,
+    'Set up camp here?',
+    S.camps > 1
+      ? `The party has ${S.camps} sets of camping gear. One of them is used up.`
+      : 'The party has one set of camping gear, and this uses it up.',
+  );
+  glow(W / 2, y, 60 + 3 * pulse(ui.now / 90), '#ff8a28', 0.5);
+  icon('camp', W / 2 - 26, y - 30, 4);
+  mid(W / 2, 132, 'Everybody is healed. Mages choose their spells, and clerics their prayers.');
+  mid(W / 2, 144, 'Every spell, prayer and arrow is ready again.');
+  mid(W / 2, 158, 'A lantern or the stairs lead to the inn, where a night costs far less.', DIM);
+  wideButton(W / 2 - 124, 176, 120, keyed('Set up camp'), () => rest(G));
+  wideButton(W / 2 + 4, 176, 120, 'Walk on', () => onward(G));
+  party(G);
 }
 function drawLantern(G) {
-  wash(); head(G, 'The lantern is lit', G.S.levels[G.S.depth].name); const y = 92, f = pulse(ui.now / 160); glow(W / 2, y + 4, 96 + 3 * f, '#ff9a30', .5); glow(W / 2, y + 6, 44, '#ffe9a0', .45); lanternOn(W / 2, y, 4);
-  mid(W / 2, 146, 'Its light leads to Vessen, to the door of the inn.'); mid(W / 2, 159, 'The abbey gate leads back to this lantern, as often as the party likes.', DIM);
-  wideButton(W / 2 - 124, 178, 120, keyed('Go to Vessen'), () => homeward(G)); wideButton(W / 2 + 4, 178, 120, 'Stay here', () => onward(G)); party(G);
+  wash();
+  head(G, 'The lantern is lit', G.S.levels[G.S.depth].name);
+  const y = 92,
+    f = pulse(ui.now / 160);
+  glow(W / 2, y + 4, 96 + 3 * f, '#ff9a30', 0.5);
+  glow(W / 2, y + 6, 44, '#ffe9a0', 0.45);
+  lanternOn(W / 2, y, 4);
+  mid(W / 2, 146, 'Its light leads to Vessen, to the door of the inn.');
+  mid(W / 2, 159, 'The abbey gate leads back to this lantern, as often as the party likes.', DIM);
+  wideButton(W / 2 - 124, 178, 120, keyed('Go to Vessen'), () => homeward(G));
+  wideButton(W / 2 + 4, 178, 120, 'Stay here', () => onward(G));
+  party(G);
 }
-function putAway(G) { SFX.tick(); G.act(q => { q.talk = null; q.stage = 'walk'; }); G.halls(); }
+function putAway(G) {
+  SFX.tick();
+  G.act(q => {
+    q.talk = null;
+    q.stage = 'walk';
+  });
+  G.halls();
+}
 /** The note that has been told to a screen reader. */
 let read = null;
 function drawNote(G) {
-  const S = G.S, N = NOTES[S.talk.note]; if (read !== S.talk) { read = S.talk; tell(`${N.n}. ${N.t}`); } wash(); if (large.on) { drawBigNote(`note ${S.talk.note}`, N.n, N.t, () => putAway(G)); party(G); return; } panel(90, 24, 300, 176, '#a8895a', '#2a2218'); rect(94, 28, 292, 168, '#d8c69a'); rect(94, 28, 292, 3, '#e8d8b0'); rect(94, 192, 292, 4, '#b8a272'); g.globalAlpha = 1; const w = tw(N.n); text(240 - (w >> 1), 40, N.n, '#5c2430', false); rect(240 - (w >> 1), 51, w, 1, '#8a5a50');
-  wrap(N.t, 262).slice(0, 11).forEach((l, i) => text(109, 62 + i * 11, l, '#33241c', false)); mid(W / 2, 183, 'The journal keeps a copy.', '#644a32', false); wideButton(W / 2 - 50, 203, 100, keyed('Put it away'), () => putAway(G), true, 21); party(G);
+  const S = G.S,
+    N = NOTES[S.talk.note];
+  if (read !== S.talk) {
+    read = S.talk;
+    tell(`${N.n}. ${N.t}`);
+  }
+  wash();
+  if (large.on) {
+    drawBigNote(`note ${S.talk.note}`, N.n, N.t, () => putAway(G));
+    party(G);
+    return;
+  }
+  panel(90, 24, 300, 176, '#a8895a', '#2a2218');
+  rect(94, 28, 292, 168, '#d8c69a');
+  rect(94, 28, 292, 3, '#e8d8b0');
+  rect(94, 192, 292, 4, '#b8a272');
+  g.globalAlpha = 1;
+  const w = tw(N.n);
+  text(240 - (w >> 1), 40, N.n, '#5c2430', false);
+  rect(240 - (w >> 1), 51, w, 1, '#8a5a50');
+  wrap(N.t, 262)
+    .slice(0, 11)
+    .forEach((l, i) => text(109, 62 + i * 11, l, '#33241c', false));
+  mid(W / 2, 183, 'The journal keeps a copy.', '#644a32', false);
+  wideButton(W / 2 - 50, 203, 100, keyed('Put it away'), () => putAway(G), true, 21);
+  party(G);
 }
 
-const ALL = { intro: drawArrival, town: drawTown, walk: drawHalls, prep: drawPrep, skills: drawSkills, spells: drawSpells, reward: drawReward, lost: drawLost, done: drawDone, camp: drawCamp, lantern: drawLantern, note: drawNote, found: drawFound, lock: drawLock, talk: G => G.S.talk ? drawTalk(G, { ...talkOf(G.S.talk.id), id: G.S.talk.id }, () => !G.S.depth && drawBehind(G.S, G.S.talk.id)) : G.go(G.S.depth ? 'walk' : 'town') };
+const ALL = {
+  intro: drawArrival,
+  town: drawTown,
+  walk: drawHalls,
+  prep: drawPrep,
+  skills: drawSkills,
+  spells: drawSpells,
+  reward: drawReward,
+  lost: drawLost,
+  done: drawDone,
+  camp: drawCamp,
+  lantern: drawLantern,
+  note: drawNote,
+  found: drawFound,
+  lock: drawLock,
+  talk: G =>
+    G.S.talk
+      ? drawTalk(G, { ...talkOf(G.S.talk.id), id: G.S.talk.id }, () => !G.S.depth && drawBehind(G.S, G.S.talk.id))
+      : G.go(G.S.depth ? 'walk' : 'town'),
+};
 export function drawSaga(G, dt) {
   if (G.S?.stage !== 'lost') fell.S = null;
-  if (G.making) { (telling() ? drawOpening : drawCreate)(G); return; } const S = G.S; if (journal.open) { drawJournal(G); return; } if (sheet.id) { if (Saga.member(S, sheet.id)) { drawCharacter(G); return; } sheet.id = null; } if (tree.open && !['lost', 'done', 'intro'].includes(S.stage)) { drawGrowth(G); party(G); return; } if (rising(S)) { drawRise(G); party(G); return; }
-  if (S.stage === 'walk') { walkOn(G, dt); if (G.S?.stage !== 'walk') return drawSaga(G, 0); } ALL[S.stage](G); if (S.stage === 'town' || S.stage === 'walk' && !mapShown()) journalButton(G);
+  if (G.making) {
+    (telling() ? drawOpening : drawCreate)(G);
+    return;
+  }
+  const S = G.S;
+  if (journal.open) {
+    drawJournal(G);
+    return;
+  }
+  if (sheet.id) {
+    if (Saga.member(S, sheet.id)) {
+      drawCharacter(G);
+      return;
+    }
+    sheet.id = null;
+  }
+  if (tree.open && !['lost', 'done', 'intro'].includes(S.stage)) {
+    drawGrowth(G);
+    party(G);
+    return;
+  }
+  if (rising(S)) {
+    drawRise(G);
+    party(G);
+    return;
+  }
+  if (S.stage === 'walk') {
+    walkOn(G, dt);
+    if (G.S?.stage !== 'walk') return drawSaga(G, 0);
+  }
+  ALL[S.stage](G);
+  if (S.stage === 'town' || (S.stage === 'walk' && !mapShown())) journalButton(G);
 }
 /** Keys outside a fight. Returns true if one was used. */
 export function sagaKey(G, e, down) {
-  if (G.making) return !!down && (telling() ? openingKey : createKey)(e); if (G.old || !G.S) return false; const S = G.S;
-  if (S.stage === 'intro') return !!down && arrivalKey(G, e); if (sheet.id) return false; if (tree.open) return !!down && growthKey(G, e); if (rising(S)) return !!down && riseKey(G, e);
+  if (G.making) return !!down && (telling() ? openingKey : createKey)(e);
+  if (G.old || !G.S) return false;
+  const S = G.S;
+  if (S.stage === 'intro') return !!down && arrivalKey(G, e);
+  if (sheet.id) return false;
+  if (tree.open) return !!down && growthKey(G, e);
+  if (rising(S)) return !!down && riseKey(G, e);
   if (S.stage === 'town') return !!down && !!townKey(G, e);
-  if (S.stage === 'note' && down && uses(e)) { if (!e.repeat && !(large.on && turnBig())) putAway(G); return true; }
-  if (S.stage === 'spells' && down && { ArrowLeft: 1, ArrowRight: 1 }[e.key]) { turnLeaf(mages(G).m, e.key === 'ArrowLeft' ? -1 : 1); return true; }
-  if (S.stage === 'spells' && down && uses(e)) { if (!e.repeat) rise(G); return true; }
+  if (S.stage === 'note' && down && uses(e)) {
+    if (!e.repeat && !(large.on && turnBig())) putAway(G);
+    return true;
+  }
+  if (S.stage === 'spells' && down && { ArrowLeft: 1, ArrowRight: 1 }[e.key]) {
+    turnLeaf(mages(G).m, e.key === 'ArrowLeft' ? -1 : 1);
+    return true;
+  }
+  if (S.stage === 'spells' && down && uses(e)) {
+    if (!e.repeat) rise(G);
+    return true;
+  }
   if (S.stage === 'skills') return !!down && skillKey(G, e);
-  if (S.stage === 'prep' && down) { if (uses(e)) { if (!e.repeat) engage(G); return true; } if (e.key === 'Escape') { retreat(G); return true; } }
-  if (S.stage === 'reward' && down) { const i = uses(e) && (S.haul?.all || S.offers.length === 1) ? 0 : digit(e) - 1; if (S.offers[i]) { if (!e.repeat) collect(G, i); return true; } }
+  if (S.stage === 'prep' && down) {
+    if (uses(e)) {
+      if (!e.repeat) engage(G);
+      return true;
+    }
+    if (e.key === 'Escape') {
+      retreat(G);
+      return true;
+    }
+  }
+  if (S.stage === 'reward' && down) {
+    const i = uses(e) && (S.haul?.all || S.offers.length === 1) ? 0 : digit(e) - 1;
+    if (S.offers[i]) {
+      if (!e.repeat) collect(G, i);
+      return true;
+    }
+  }
   if (S.stage === 'found' || S.stage === 'lock') return !!down && foundKey(G, e);
   // The last page is left out, because its button ends the game.
-  if (S.stage === 'done' && down && uses(e) && page < lastOf(S)) { if (!e.repeat) { SFX.tick(); page++; } return true; }
+  if (S.stage === 'done' && down && uses(e) && page < lastOf(S)) {
+    if (!e.repeat) {
+      SFX.tick();
+      page++;
+    }
+    return true;
+  }
   if (S.stage === 'lost') return !!down && lostKey(G, e);
-  if (S.stage === 'camp' && down) { if (uses(e)) { if (!e.repeat) rest(G); return true; } if (e.key === 'Escape') { onward(G); return true; } }
-  if (S.stage === 'lantern' && down) { if (uses(e)) { if (!e.repeat) homeward(G); return true; } if (e.key === 'Escape') { onward(G); return true; } }
-  if (S.stage === 'walk' && down && !mapShown() && e.code === 'KeyT' && wish(S)) { if (!e.repeat) hear(G); return true; }
-  if (S.stage === 'walk' && down && e.code === 'KeyR' && S.camps > 0) { if (!e.repeat) pitch(G); return true; }
-  if (S.stage === 'walk' && down && !mapShown() && ['KeyP', 'KeyH'].includes(e.code)) { if (!e.repeat) soothe(G, e.code === 'KeyP' ? Saga.drink : Saga.tend); return true; }
+  if (S.stage === 'camp' && down) {
+    if (uses(e)) {
+      if (!e.repeat) rest(G);
+      return true;
+    }
+    if (e.key === 'Escape') {
+      onward(G);
+      return true;
+    }
+  }
+  if (S.stage === 'lantern' && down) {
+    if (uses(e)) {
+      if (!e.repeat) homeward(G);
+      return true;
+    }
+    if (e.key === 'Escape') {
+      onward(G);
+      return true;
+    }
+  }
+  if (S.stage === 'walk' && down && !mapShown() && e.code === 'KeyT' && wish(S)) {
+    if (!e.repeat) hear(G);
+    return true;
+  }
+  if (S.stage === 'walk' && down && e.code === 'KeyR' && S.camps > 0) {
+    if (!e.repeat) pitch(G);
+    return true;
+  }
+  if (S.stage === 'walk' && down && !mapShown() && ['KeyP', 'KeyH'].includes(e.code)) {
+    if (!e.repeat) soothe(G, e.code === 'KeyP' ? Saga.drink : Saga.tend);
+    return true;
+  }
   return S.stage === 'walk' ? walkKey(e, down) : S.stage === 'talk' && !!S.talk && talkKey(G, { ...talkOf(S.talk.id), id: S.talk.id }, e);
 }

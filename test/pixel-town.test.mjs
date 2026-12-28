@@ -11,10 +11,13 @@ import * as M from '../pixel/market.js';
 import { PAIRS, partsOf, isPair } from '../pixel/classes.js';
 import { CORES, CORE_COST, SECOND_COST } from '../pixel/late.js';
 
-const SEED = +(process.env.SEED || 3), copy = q => JSON.parse(JSON.stringify(q));
+const SEED = +(process.env.SEED || 3),
+  copy = q => JSON.parse(JSON.stringify(q));
 function game(cls = 'mage', gold = 1000, seed = SEED) {
   const S = newGame(seed, makeMember({ name: 'Corvin', cls, race: 'human', ab: rollFor(cls, 'human', rng(seed)).ab }));
-  S.gold = gold; S.stage = 'town'; M.settle(S);
+  S.gold = gold;
+  S.stage = 'town';
+  M.settle(S);
   return S;
 }
 
@@ -22,576 +25,1701 @@ function game(cls = 'mage', gold = 1000, seed = SEED) {
 
 // The dice of character creation, so that a failure can be repeated with the same SEED.
 Math.random = rng(SEED);
-const over = [], words = [];
-const context = c => new Proxy({ canvas: c }, {
-  get: (o, k) => k in o ? o[k] : k === 'drawImage' ? (s, x, y, w) => {
-    if (c.main && s.height === 18) words.push([x, y, w]);
-    if (c.main && s.height === 18 && (x < 0 || x + w > 481)) over.push([x, y, w]);
-  } : () => {},
-  set: (o, k, v) => { o[k] = v; return true; },
-});
+const over = [],
+  words = [];
+const context = c =>
+  new Proxy(
+    { canvas: c },
+    {
+      get: (o, k) =>
+        k in o
+          ? o[k]
+          : k === 'drawImage'
+            ? (s, x, y, w) => {
+                if (c.main && s.height === 18) words.push([x, y, w]);
+                if (c.main && s.height === 18 && (x < 0 || x + w > 481)) over.push([x, y, w]);
+              }
+            : () => {},
+      set: (o, k, v) => {
+        o[k] = v;
+        return true;
+      },
+    },
+  );
 const canvasLike = main => {
-  const c = { main, width: 0, height: 0, addEventListener() {}, style: {} }; const q = context(c); c.getContext = () => q; return c;
+  const c = { main, width: 0, height: 0, addEventListener() {}, style: {} };
+  const q = context(c);
+  c.getContext = () => q;
+  return c;
 };
 const main = canvasLike(true);
 globalThis.document = { getElementById: () => main, createElement: () => canvasLike(false) };
 globalThis.matchMedia = () => ({ matches: false });
-globalThis.ImageData = class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
-const { ui, wrap, tw, texts, lookOf } = await import('../pixel/draw.js'), { drawTown, openPlace, inPlace, townKey, drawBehind } = await import('../pixel/town.js'),
-  { drawTalk, talkKey, hasFace } = await import('../pixel/talk.js'), { sheet, openSheet, sheetKey, choices, SPOTS, NUMBERS } = await import('../pixel/character.js');
+globalThis.ImageData = class {
+  constructor(w, h) {
+    this.data = new Uint8ClampedArray(w * h * 4);
+  }
+};
+const { ui, wrap, tw, texts, lookOf } = await import('../pixel/draw.js'),
+  { drawTown, openPlace, inPlace, townKey, drawBehind } = await import('../pixel/town.js'),
+  { drawTalk, talkKey, hasFace } = await import('../pixel/talk.js'),
+  { sheet, openSheet, sheetKey, choices, SPOTS, NUMBERS } = await import('../pixel/character.js');
 function stageOf(S) {
-  const G = { S, went: [], act: fn => fn(G.S) !== false, go: s => { S.stage = s; }, menu() {}, party() {}, character: id => openSheet(id), talk: id => G.went.push(id),
-    descend: d => G.went.push(d) };
+  const G = {
+    S,
+    went: [],
+    act: fn => fn(G.S) !== false,
+    go: s => {
+      S.stage = s;
+    },
+    menu() {},
+    party() {},
+    character: id => openSheet(id),
+    talk: id => G.went.push(id),
+    descend: d => G.went.push(d),
+  };
   return G;
 }
 /** No two words that were drawn lie over each other. The shadow of a letter is not a word, so the same place twice is allowed. */
-const assertApart = () => { const L = words.filter(q => q[1] < 228); for (const [i, a] of L.entries()) for (const b of L.slice(i + 1)) if (Math.abs(a[1] - b[1]) < 7 && a[1] !== b[1] + 1 && a[1] + 1 !== b[1] || a[1] === b[1] && a[0] !== b[0]) assert.ok(a[0] + a[2] <= b[0] + 1 || b[0] + b[2] <= a[0] + 1, `${a} | ${b}`); };
+const assertApart = () => {
+  const L = words.filter(q => q[1] < 228);
+  for (const [i, a] of L.entries())
+    for (const b of L.slice(i + 1))
+      if ((Math.abs(a[1] - b[1]) < 7 && a[1] !== b[1] + 1 && a[1] + 1 !== b[1]) || (a[1] === b[1] && a[0] !== b[0]))
+        assert.ok(a[0] + a[2] <= b[0] + 1 || b[0] + b[2] <= a[0] + 1, `${a} | ${b}`);
+};
 const frame = (G, draw, x = -1, y = -1) => {
-  ui.now += 5000; ui.ptr = { x, y };
-  ui.tip = ui.hot.findLast(b => x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h)?.tipKey || null; ui.hot = [];
+  ui.now += 5000;
+  ui.ptr = { x, y };
+  ui.tip = ui.hot.findLast(b => x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h)?.tipKey || null;
+  ui.hot = [];
   draw();
 };
 
 test('people are hired for their fee, up to a party of four, in any mix of classes', () => {
   const S = game();
   for (let i = 0; i < 3; i++) {
-    const m = S.recruits[0], before = S.gold;
+    const m = S.recruits[0],
+      before = S.gold;
     assert.equal(M.hire(S, m.id), true);
-    assert.equal(S.gold, before - m.paid); assert.equal(S.party.at(-1), m); assert.ok(!S.recruits.includes(m)); assert.equal(m.fee, undefined);
+    assert.equal(S.gold, before - m.paid);
+    assert.equal(S.party.at(-1), m);
+    assert.ok(!S.recruits.includes(m));
+    assert.equal(m.fee, undefined);
   }
-  assert.equal(M.hire(S, S.recruits[0].id), false, 'a fifth person'); assert.equal(S.party.length, 4);
+  assert.equal(M.hire(S, S.recruits[0].id), false, 'a fifth person');
+  assert.equal(S.party.length, 4);
   assert.equal(new Set(S.party.map(m => m.id)).size, 4);
-  const T = game('thief'); T.recruits.forEach(m => { m.cls = 'thief'; });
+  const T = game('thief');
+  T.recruits.forEach(m => {
+    m.cls = 'thief';
+  });
   for (let i = 0; i < 3; i++) assert.ok(M.hire(T, T.recruits[0].id));
   assert.ok(T.party.every(m => m.cls === 'thief'));
-  const P = game('mage', 0), same = copy(P), dear = P.recruits.reduce((a, b) => b.fee > a.fee ? b : a);
-  assert.equal(M.hire(P, dear.id), false); assert.equal(M.hire(P, 'nobody'), false); assert.deepEqual(copy(P), same, 'a refusal changes nothing');
+  const P = game('mage', 0),
+    same = copy(P),
+    dear = P.recruits.reduce((a, b) => (b.fee > a.fee ? b : a));
+  assert.equal(M.hire(P, dear.id), false);
+  assert.equal(M.hire(P, 'nobody'), false);
+  assert.deepEqual(copy(P), same, 'a refusal changes nothing');
 });
 
 test('somebody hired by mistake can be sent back for the whole fee, and what they carry stays', () => {
-  const S = game(), id = S.recruits[0].id, gold = S.gold, fee = S.recruits[0].fee;
-  M.hire(S, id); S.party[1].finds.push('boots');
-  assert.equal(M.refundOf(S, S.party[1]), fee); assert.equal(M.dismiss(S, id), true);
-  assert.equal(S.gold, gold); assert.deepEqual(S.bag, ['boots']); assert.equal(S.recruits.find(m => m.id === id).fee, fee);
-  assert.equal(M.dismiss(S, S.party[0].id), false, 'the first of the party cannot be sent away'); assert.equal(S.party.length, 1);
+  const S = game(),
+    id = S.recruits[0].id,
+    gold = S.gold,
+    fee = S.recruits[0].fee;
+  M.hire(S, id);
+  S.party[1].finds.push('boots');
+  assert.equal(M.refundOf(S, S.party[1]), fee);
+  assert.equal(M.dismiss(S, id), true);
+  assert.equal(S.gold, gold);
+  assert.deepEqual(S.bag, ['boots']);
+  assert.equal(S.recruits.find(m => m.id === id).fee, fee);
+  assert.equal(M.dismiss(S, S.party[0].id), false, 'the first of the party cannot be sent away');
+  assert.equal(S.party.length, 1);
 });
 
 test('an old companion waits at the inn for nothing, and the inn and the shop are new after a trip', () => {
-  const S = game(), id = S.recruits[0].id; M.hire(S, id);
-  const faces = S.recruits.map(m => m.id).join(); assert.equal(M.settle(S), false, 'nothing changes during one visit');
-  toTown(S); assert.equal(M.settle(S), true); assert.notEqual(S.recruits.map(m => m.id).join(), faces);
-  assert.equal(M.refundOf(S, S.party[1]), 0); const gold = S.gold; M.dismiss(S, id); assert.equal(S.gold, gold);
-  toTown(S); M.settle(S); assert.equal(S.recruits.filter(m => m.id === id).length, 1); assert.equal(S.recruits.find(m => m.id === id).fee, 0);
-  assert.ok(M.hire(S, id)); assert.equal(S.gold, gold); assert.equal(M.refundOf(S, S.party[1]), 0, 'and never pays anything back');
-  restock(S); M.settle(S); assert.ok(!S.recruits.some(m => m.id === id), 'nobody is in two places');
+  const S = game(),
+    id = S.recruits[0].id;
+  M.hire(S, id);
+  const faces = S.recruits.map(m => m.id).join();
+  assert.equal(M.settle(S), false, 'nothing changes during one visit');
+  toTown(S);
+  assert.equal(M.settle(S), true);
+  assert.notEqual(S.recruits.map(m => m.id).join(), faces);
+  assert.equal(M.refundOf(S, S.party[1]), 0);
+  const gold = S.gold;
+  M.dismiss(S, id);
+  assert.equal(S.gold, gold);
+  toTown(S);
+  M.settle(S);
+  assert.equal(S.recruits.filter(m => m.id === id).length, 1);
+  assert.equal(S.recruits.find(m => m.id === id).fee, 0);
+  assert.ok(M.hire(S, id));
+  assert.equal(S.gold, gold);
+  assert.equal(M.refundOf(S, S.party[1]), 0, 'and never pays anything back');
+  restock(S);
+  M.settle(S);
+  assert.ok(!S.recruits.some(m => m.id === id), 'nobody is in two places');
 });
 
 test('the chapel heals, binds wounds for nothing, blesses once and calls back the dead', () => {
-  const S = game(), hero = S.party[0], max = M.maxOf(hero); M.hire(S, S.recruits[0].id); const m = S.party[1];
-  assert.equal(M.heal(S, hero.id), false, 'nobody pays for nothing'); hero.hp = 1; let gold = S.gold; const c = M.healCost(hero);
-  assert.ok(c > 0); assert.ok(M.heal(S, hero.id)); assert.equal(hero.hp, max); assert.equal(S.gold, gold - c);
-  hero.hp = 1; m.hp = 1;
-  const both = M.healAllCost(S); gold = S.gold; assert.ok(M.healAll(S)); assert.equal(S.gold, gold - both);
+  const S = game(),
+    hero = S.party[0],
+    max = M.maxOf(hero);
+  M.hire(S, S.recruits[0].id);
+  const m = S.party[1];
+  assert.equal(M.heal(S, hero.id), false, 'nobody pays for nothing');
+  hero.hp = 1;
+  let gold = S.gold;
+  const c = M.healCost(hero);
+  assert.ok(c > 0);
+  assert.ok(M.heal(S, hero.id));
+  assert.equal(hero.hp, max);
+  assert.equal(S.gold, gold - c);
+  hero.hp = 1;
+  m.hp = 1;
+  const both = M.healAllCost(S);
+  gold = S.gold;
+  assert.ok(M.healAll(S));
+  assert.equal(S.gold, gold - both);
   assert.equal(m.hp, M.maxOf(m));
-  S.gold = 0; hero.hp = 1; assert.equal(M.heal(S, hero.id), false); assert.ok(M.tend(S));
-  assert.equal(hero.hp, Math.ceil(max / 2)); assert.equal(M.tend(S), false);
-  S.gold = 500; m.hp = 0; assert.equal(M.heal(S, m.id), false); assert.ok(M.raise(S, m.id)); assert.ok(m.hp > 0); assert.equal(S.gold, 500 - M.raiseCost(m));
-  assert.ok(M.bless(S)); assert.equal(S.next.blessed, 1); assert.equal(M.bless(S), false);
+  S.gold = 0;
+  hero.hp = 1;
+  assert.equal(M.heal(S, hero.id), false);
+  assert.ok(M.tend(S));
+  assert.equal(hero.hp, Math.ceil(max / 2));
+  assert.equal(M.tend(S), false);
+  S.gold = 500;
+  m.hp = 0;
+  assert.equal(M.heal(S, m.id), false);
+  assert.ok(M.raise(S, m.id));
+  assert.ok(m.hp > 0);
+  assert.equal(S.gold, 500 - M.raiseCost(m));
+  assert.ok(M.bless(S));
+  assert.equal(S.next.blessed, 1);
+  assert.equal(M.bless(S), false);
 });
 
 test('finds are bought, worn, handed over and sold for half, and only by those who can use them', () => {
-  const S = game('fighter'), f = S.party[0]; S.stock = ['sword2', 'cinder', 'cloak'];
-  for (const id in GEAR) { assert.ok(M.priceOf(id) >= 50, id); assert.ok(M.worthOf(id) < M.priceOf(id)); }
-  let gold = S.gold; assert.ok(M.buy(S, 'sword2', f.id)); assert.equal(S.gold, gold - M.priceOf('sword2'));
-  assert.deepEqual(f.finds, ['sword2']); assert.ok(!S.stock.includes('sword2'));
+  const S = game('fighter'),
+    f = S.party[0];
+  S.stock = ['sword2', 'cinder', 'cloak'];
+  for (const id in GEAR) {
+    assert.ok(M.priceOf(id) >= 50, id);
+    assert.ok(M.worthOf(id) < M.priceOf(id));
+  }
+  let gold = S.gold;
+  assert.ok(M.buy(S, 'sword2', f.id));
+  assert.equal(S.gold, gold - M.priceOf('sword2'));
+  assert.deepEqual(f.finds, ['sword2']);
+  assert.ok(!S.stock.includes('sword2'));
   assert.equal(M.buy(S, 'sword2', f.id), false, 'it is sold');
-  assert.ok(M.buy(S, 'cinder', f.id)); assert.deepEqual(f.finds, ['cinder'], 'one weapon at a time'); assert.deepEqual(S.bag, ['sword2']);
+  assert.ok(M.buy(S, 'cinder', f.id));
+  assert.deepEqual(f.finds, ['cinder'], 'one weapon at a time');
+  assert.deepEqual(S.bag, ['sword2']);
   if (!M.fits('cloak', f)) assert.equal(M.buy(S, 'cloak', f.id), false);
-  gold = S.gold; assert.ok(M.sell(S, 'cinder', f.id)); assert.equal(S.gold, gold + M.worthOf('cinder')); assert.deepEqual(f.finds, []);
-  assert.ok(M.give(S, 'sword2', f.id)); assert.deepEqual(S.bag, []); assert.deepEqual(f.finds, ['sword2']);
-  assert.ok(M.takeOff(S, 'sword2', f.id)); assert.deepEqual(S.bag, ['sword2']);
-  assert.equal(M.sell(S, 'plate'), false); S.gold = 24; assert.equal(M.buyPotion(S), false); S.gold = 25;
-  const n = S.potions; assert.ok(M.buyPotion(S)); assert.equal(S.potions, n + 1); assert.equal(S.gold, 0);
+  gold = S.gold;
+  assert.ok(M.sell(S, 'cinder', f.id));
+  assert.equal(S.gold, gold + M.worthOf('cinder'));
+  assert.deepEqual(f.finds, []);
+  assert.ok(M.give(S, 'sword2', f.id));
+  assert.deepEqual(S.bag, []);
+  assert.deepEqual(f.finds, ['sword2']);
+  assert.ok(M.takeOff(S, 'sword2', f.id));
+  assert.deepEqual(S.bag, ['sword2']);
+  assert.equal(M.sell(S, 'plate'), false);
+  S.gold = 24;
+  assert.equal(M.buyPotion(S), false);
+  S.gold = 25;
+  const n = S.potions;
+  assert.ok(M.buyPotion(S));
+  assert.equal(S.potions, n + 1);
+  assert.equal(S.gold, 0);
 });
 
 test('the shop always has something that the party can use', () => {
-  for (const cls in CLASSES) for (let s = 1; s < 12; s++) {
-    const S = game(cls, 0, s * 7 + SEED); assert.equal(new Set(S.stock).size, 3); assert.ok(S.stock.some(id => M.fits(id, S.party[0])), cls);
-  }
+  for (const cls in CLASSES)
+    for (let s = 1; s < 12; s++) {
+      const S = game(cls, 0, s * 7 + SEED);
+      assert.equal(new Set(S.stock).size, 3);
+      assert.ok(
+        S.stock.some(id => M.fits(id, S.party[0])),
+        cls,
+      );
+    }
 });
 
 test('the smith improves each thing three times, for 40, 70 and 100 gold', () => {
-  const S = game(), m = S.party[0], paid = [];
-  for (let i = 0; i < 3; i++) { const was = S.gold; assert.ok(M.forge(S, m.id, 'w')); paid.push(was - S.gold); }
-  assert.deepEqual(paid, [40, 70, 100]); assert.equal(m.plus.w, 3); assert.equal(M.forge(S, m.id, 'w'), false);
-  assert.match(M.called(m, 'w'), /\+3$/); S.gold = 39; assert.equal(M.forge(S, m.id, 'a'), false);
+  const S = game(),
+    m = S.party[0],
+    paid = [];
+  for (let i = 0; i < 3; i++) {
+    const was = S.gold;
+    assert.ok(M.forge(S, m.id, 'w'));
+    paid.push(was - S.gold);
+  }
+  assert.deepEqual(paid, [40, 70, 100]);
+  assert.equal(m.plus.w, 3);
+  assert.equal(M.forge(S, m.id, 'w'), false);
+  assert.match(M.called(m, 'w'), /\+3$/);
+  S.gold = 39;
+  assert.equal(M.forge(S, m.id, 'a'), false);
 });
 
 test('the line at the top always says what to do next', () => {
-  const S = game('mage', 200), at = () => M.advice(S).place; assert.equal(at(), 'odile'); S.flags.odile = 1;
-  assert.equal(at(), 'inn'); assert.equal(M.goalPlace(GOALS(S)), 'inn');
-  while (S.party.length < 4) { S.gold = 200; M.hire(S, S.recruits[0].id); } assert.equal(at(), 'talents'); for (const m of S.party) m.points = 0; assert.equal(at(), 'gate');
-  S.party[2].hp = 1; assert.equal(at(), 'chapel'); M.tend(S); S.party[1].points = 1; assert.equal(at(), 'talents');
-  S.party[1].points = 0; S.party[3].hp = 0; S.gold = 500; assert.equal(at(), 'chapel');
-  M.raise(S, S.party[3].id); S.deepest = 2; assert.equal(at(), 'chapel', 'half of the hit points are not "ready"'); assert.ok(M.healAll(S)); assert.equal(at(), 'forge'); S.gold = 0; assert.equal(at(), 'gate');
-  const P = game('thief', 0); P.flags.odile = 1; P.party[0].points = 0; assert.equal(M.advice(P).place, 'inn', 'nobody goes down alone, with gold or without');
-  assert.deepEqual(M.levelsOpen(P), [1]); P.deepest = 4; assert.deepEqual(M.levelsOpen(P), [1, 2, 3, 4]);
+  const S = game('mage', 200),
+    at = () => M.advice(S).place;
+  assert.equal(at(), 'odile');
+  S.flags.odile = 1;
+  assert.equal(at(), 'inn');
+  assert.equal(M.goalPlace(GOALS(S)), 'inn');
+  while (S.party.length < 4) {
+    S.gold = 200;
+    M.hire(S, S.recruits[0].id);
+  }
+  assert.equal(at(), 'talents');
+  for (const m of S.party) m.points = 0;
+  assert.equal(at(), 'gate');
+  S.party[2].hp = 1;
+  assert.equal(at(), 'chapel');
+  M.tend(S);
+  S.party[1].points = 1;
+  assert.equal(at(), 'talents');
+  S.party[1].points = 0;
+  S.party[3].hp = 0;
+  S.gold = 500;
+  assert.equal(at(), 'chapel');
+  M.raise(S, S.party[3].id);
+  S.deepest = 2;
+  assert.equal(at(), 'chapel', 'half of the hit points are not "ready"');
+  assert.ok(M.healAll(S));
+  assert.equal(at(), 'forge');
+  S.gold = 0;
+  assert.equal(at(), 'gate');
+  const P = game('thief', 0);
+  P.flags.odile = 1;
+  P.party[0].points = 0;
+  assert.equal(M.advice(P).place, 'inn', 'nobody goes down alone, with gold or without');
+  assert.deepEqual(M.levelsOpen(P), [1]);
+  P.deepest = 4;
+  assert.deepEqual(M.levelsOpen(P), [1, 2, 3, 4]);
 });
 
 test('the line at the top never calls a party ready that has wounds or used spells, and an errand does not hide a wound', () => {
-  const S = game('mage', 0), m = S.party[0], at = () => M.advice(S).place; S.party.push({ ...copy(m), id: 'q', points: 0, traded: 1 }); S.flags.odile = 1; m.points = 0; m.traded = 1; assert.equal(at(), 'gate');
-  m.spent = { [m.spells[0]]: 1 }; assert.equal(at(), 'inn'); assert.match(M.advice(S).t, /Sleep at the inn/); m.spent = {}; assert.equal(at(), 'gate');
-  m.hp = Math.floor(M.maxOf(m) * .7); assert.equal(at(), 'gate', 'without gold the chapel can do nothing more'); S.gold = 20; assert.equal(at(), 'chapel'); m.hp = M.maxOf(m); S.gold = 0;
-  Object.assign(S.flags, { tam: 1 }); S.deepest = 2; assert.equal(at(), 'edda'); m.hp = 1; assert.equal(at(), 'chapel'); m.hp = M.maxOf(m);
+  const S = game('mage', 0),
+    m = S.party[0],
+    at = () => M.advice(S).place;
+  S.party.push({ ...copy(m), id: 'q', points: 0, traded: 1 });
+  S.flags.odile = 1;
+  m.points = 0;
+  m.traded = 1;
+  assert.equal(at(), 'gate');
+  m.spent = { [m.spells[0]]: 1 };
+  assert.equal(at(), 'inn');
+  assert.match(M.advice(S).t, /Sleep at the inn/);
+  m.spent = {};
+  assert.equal(at(), 'gate');
+  m.hp = Math.floor(M.maxOf(m) * 0.7);
+  assert.equal(at(), 'gate', 'without gold the chapel can do nothing more');
+  S.gold = 20;
+  assert.equal(at(), 'chapel');
+  m.hp = M.maxOf(m);
+  S.gold = 0;
+  Object.assign(S.flags, { tam: 1 });
+  S.deepest = 2;
+  assert.equal(at(), 'edda');
+  m.hp = 1;
+  assert.equal(at(), 'chapel');
+  m.hp = M.maxOf(m);
   // A point that has to wait for a second one is no reason to open the talents.
-  S.flags = { odile: 1 }; S.deepest = 0; m.level = 6; m.points = 1; m.talents = TREE.mage.slice(0, 2).flat(); assert.equal(at(), 'gate'); m.points = 2; assert.equal(at(), 'talents');
+  S.flags = { odile: 1 };
+  S.deepest = 0;
+  m.level = 6;
+  m.points = 1;
+  m.talents = TREE.mage.slice(0, 2).flat();
+  assert.equal(at(), 'gate');
+  m.points = 2;
+  assert.equal(at(), 'talents');
 });
 
 test('an old companion waits at the inn until the game ends, and the page asks before letting one go', () => {
-  const S = game('fighter', 400), G = stageOf(S), id = S.recruits[0].id, look = () => { words.length = 0; frame(G, () => drawTown(G)); }, small = f => ui.hot.findLast(b => b.x === 346 && b.y === f); M.hire(S, id); const m = S.party[1]; m.trod = 1;
+  const S = game('fighter', 400),
+    G = stageOf(S),
+    id = S.recruits[0].id,
+    look = () => {
+      words.length = 0;
+      frame(G, () => drawTown(G));
+    },
+    small = f => ui.hot.findLast(b => b.x === 346 && b.y === f);
+  M.hire(S, id);
+  const m = S.party[1];
+  m.trod = 1;
   for (let trip = 0; trip < 4; trip++) {
-    S.made++; restock(S); M.settle(S); if (!trip) {
-      openPlace('inn'); frame(G, () => drawTown(G)); ui.hot.findLast(b => b.tipKey?.member === id).fn(); words.length = 0; frame(G, () => drawTown(G)); assertApart(); small(181).fn(); assert.equal(S.party.length, 2, 'the first click only asks');
-      look(); assertApart(); small(202).fn(); look(); small(181).fn(); look(); small(181).fn(); assert.equal(S.party.length, 1); look(); assertApart();
+    S.made++;
+    restock(S);
+    M.settle(S);
+    if (!trip) {
+      openPlace('inn');
+      frame(G, () => drawTown(G));
+      ui.hot.findLast(b => b.tipKey?.member === id).fn();
+      words.length = 0;
+      frame(G, () => drawTown(G));
+      assertApart();
+      small(181).fn();
+      assert.equal(S.party.length, 2, 'the first click only asks');
+      look();
+      assertApart();
+      small(202).fn();
+      look();
+      small(181).fn();
+      look();
+      small(181).fn();
+      assert.equal(S.party.length, 1);
+      look();
+      assertApart();
     }
-    const T = load(JSON.stringify(S)), q = T.recruits.find(o => o.id === id); assert.ok(q, `still there after ${trip} trips`); assert.equal(q.fee, 0); assert.ok(M.isFriend(T, q)); assert.ok(S.recruits.length < 10); assert.equal(new Set(S.recruits.map(o => o.id)).size, S.recruits.length);
+    const T = load(JSON.stringify(S)),
+      q = T.recruits.find(o => o.id === id);
+    assert.ok(q, `still there after ${trip} trips`);
+    assert.equal(q.fee, 0);
+    assert.ok(M.isFriend(T, q));
+    assert.ok(S.recruits.length < 10);
+    assert.equal(new Set(S.recruits.map(o => o.id)).size, S.recruits.length);
   }
   // Hired and let go again on the same visit, a friend stays a friend.
-  assert.ok(M.hire(S, id)); assert.ok(M.dismiss(S, id)); S.made++; restock(S); M.settle(S); assert.ok(S.recruits.some(o => o.id === id));
+  assert.ok(M.hire(S, id));
+  assert.ok(M.dismiss(S, id));
+  S.made++;
+  restock(S);
+  M.settle(S);
+  assert.ok(S.recruits.some(o => o.id === id));
   // However many wait, everybody can be seen and chosen.
-  for (let i = 0; i < 9; i++) S.friends.push({ ...copy(S.friends[0]), id: 'old' + i, name: 'Bartholomew' }); S.made++; restock(S); M.settle(S); assert.equal(S.recruits.length, 12); openPlace('inn'); words.length = 0; over.length = 0; look(); assert.deepEqual(over, []);
+  for (let i = 0; i < 9; i++) S.friends.push({ ...copy(S.friends[0]), id: 'old' + i, name: 'Bartholomew' });
+  S.made++;
+  restock(S);
+  M.settle(S);
+  assert.equal(S.recruits.length, 12);
+  openPlace('inn');
+  words.length = 0;
+  over.length = 0;
+  look();
+  assert.deepEqual(over, []);
 });
 
 test('nobody pays for a night that brings nothing back, and other spells can be chosen without one', () => {
-  const S = game('mage', 100), G = stageOf(S), find = k => ui.hot.find(b => b.tipKey?.[k]); openPlace('inn'); frame(G, () => drawTown(G)); assert.ok(!find('sleep')); find('choose').fn(); assert.equal(S.stage, 'spells'); assert.equal(S.gold, 100); assert.ok(S.anew, 'the page does not say that a night has passed');
-  S.stage = 'town'; S.party[0].spent = { [S.party[0].spells[0]]: 1 }; frame(G, () => drawTown(G)); assert.ok(!find('choose')); find('sleep').fn(); assert.equal(S.gold, 100 - 3); assert.equal(S.stage, 'spells');
-  const F = game('fighter', 100), H = stageOf(F); openPlace('inn'); frame(H, () => drawTown(H)); assert.ok(!find('choose'), 'nobody here has spells');
+  const S = game('mage', 100),
+    G = stageOf(S),
+    find = k => ui.hot.find(b => b.tipKey?.[k]);
+  openPlace('inn');
+  frame(G, () => drawTown(G));
+  assert.ok(!find('sleep'));
+  find('choose').fn();
+  assert.equal(S.stage, 'spells');
+  assert.equal(S.gold, 100);
+  assert.ok(S.anew, 'the page does not say that a night has passed');
+  S.stage = 'town';
+  S.party[0].spent = { [S.party[0].spells[0]]: 1 };
+  frame(G, () => drawTown(G));
+  assert.ok(!find('choose'));
+  find('sleep').fn();
+  assert.equal(S.gold, 100 - 3);
+  assert.equal(S.stage, 'spells');
+  const F = game('fighter', 100),
+    H = stageOf(F);
+  openPlace('inn');
+  frame(H, () => drawTown(H));
+  assert.ok(!find('choose'), 'nobody here has spells');
 });
 
 test('bell bronze is worked into a weapon twice, from the fifth level on, and is seen and kept', () => {
-  const S = game('fighter', 900), G = stageOf(S), m = S.party[0]; S.deepest = 4; assert.equal(M.temper(S, m.id, 'ember'), false); openPlace('forge'); frame(G, () => drawTown(G)); assert.ok(!ui.hot.some(b => b.tipKey?.bronze));
-  S.deepest = 5; m.name = 'Bartholomew'; frame(G, () => drawTown(G)); ui.hot.find(b => b.tipKey?.bronze).fn(); over.length = 0;
-  for (const c of Object.keys(CORES)) { frame(G, () => drawTown(G)); ui.hot.find(b => b.tipKey?.core === c).fn(); words.length = 0; frame(G, () => drawTown(G)); assertApart(); }
-  const plain = lookOf(m); assert.ok(townKey(G, { key: 'Enter', code: 'Enter' })); assert.equal(m.core, 'weight'); assert.equal(S.gold, 900 - CORE_COST); assert.notEqual(lookOf(m), plain); assert.equal(M.temper(S, m.id, 'ember'), false, 'too little gold for a second kind'); S.gold = 5000; assert.equal(M.temper(S, m.id, 'weight'), false, 'not the same again'); townKey(G, { key: 'Enter', code: 'Enter' }); assert.ok(!m.core2, 'a double press buys only one'); ui.now += 2000;
-  words.length = 0; frame(G, () => drawTown(G)); assertApart(); assert.ok(townKey(G, { key: 'Enter', code: 'Enter' })); assert.ok(m.core2 && m.core2 !== 'weight'); assert.equal(S.gold, 5000 - SECOND_COST); assert.equal(M.temper(S, m.id, 'toll'), false, 'and no third'); ui.now -= 2000;
-  words.length = 0; frame(G, () => drawTown(G)); assertApart(); assert.deepEqual(over, []); assert.equal(load(JSON.stringify(S)).party[0].core, 'weight'); m.wep = 'axe'; assert.equal(m.core, 'weight', 'it stays with the person');
-  for (const k in GEAR) if (GEAR[k].slot) for (const c in CORES) assert.ok(wrap(`${GEAR[k].d} ${CORES[c].s}`, 458).length <= 2, `${k} with ${c}`);
+  const S = game('fighter', 900),
+    G = stageOf(S),
+    m = S.party[0];
+  S.deepest = 4;
+  assert.equal(M.temper(S, m.id, 'ember'), false);
+  openPlace('forge');
+  frame(G, () => drawTown(G));
+  assert.ok(!ui.hot.some(b => b.tipKey?.bronze));
+  S.deepest = 5;
+  m.name = 'Bartholomew';
+  frame(G, () => drawTown(G));
+  ui.hot.find(b => b.tipKey?.bronze).fn();
+  over.length = 0;
+  for (const c of Object.keys(CORES)) {
+    frame(G, () => drawTown(G));
+    ui.hot.find(b => b.tipKey?.core === c).fn();
+    words.length = 0;
+    frame(G, () => drawTown(G));
+    assertApart();
+  }
+  const plain = lookOf(m);
+  assert.ok(townKey(G, { key: 'Enter', code: 'Enter' }));
+  assert.equal(m.core, 'weight');
+  assert.equal(S.gold, 900 - CORE_COST);
+  assert.notEqual(lookOf(m), plain);
+  assert.equal(M.temper(S, m.id, 'ember'), false, 'too little gold for a second kind');
+  S.gold = 5000;
+  assert.equal(M.temper(S, m.id, 'weight'), false, 'not the same again');
+  townKey(G, { key: 'Enter', code: 'Enter' });
+  assert.ok(!m.core2, 'a double press buys only one');
+  ui.now += 2000;
+  words.length = 0;
+  frame(G, () => drawTown(G));
+  assertApart();
+  assert.ok(townKey(G, { key: 'Enter', code: 'Enter' }));
+  assert.ok(m.core2 && m.core2 !== 'weight');
+  assert.equal(S.gold, 5000 - SECOND_COST);
+  assert.equal(M.temper(S, m.id, 'toll'), false, 'and no third');
+  ui.now -= 2000;
+  words.length = 0;
+  frame(G, () => drawTown(G));
+  assertApart();
+  assert.deepEqual(over, []);
+  assert.equal(load(JSON.stringify(S)).party[0].core, 'weight');
+  m.wep = 'axe';
+  assert.equal(m.core, 'weight', 'it stays with the person');
+  for (const k in GEAR)
+    if (GEAR[k].slot) for (const c in CORES) assert.ok(wrap(`${GEAR[k].d} ${CORES[c].s}`, 458).length <= 2, `${k} with ${c}`);
 });
 
 test('what the last levels hold is not found or sold before the party has reached them', () => {
-  const late = Object.keys(GEAR).filter(k => GEAR[k].late); assert.ok(late.length >= 8);
-  for (let s = 0; s < 40; s++) { const S = game('fighter', 0, SEED + s); S.deepest = s % 5; S.made++; M.settle(S); assert.ok(!S.stock.some(k => late.includes(k))); }
-  const seen = new Set(); for (let s = 0; s < 60; s++) { const S = game('ranger', 0, SEED + s); S.deepest = 5; S.made++; M.settle(S); S.stock.forEach(k => seen.add(k)); } assert.ok(late.some(k => seen.has(k)));
+  const late = Object.keys(GEAR).filter(k => GEAR[k].late);
+  assert.ok(late.length >= 8);
+  for (let s = 0; s < 40; s++) {
+    const S = game('fighter', 0, SEED + s);
+    S.deepest = s % 5;
+    S.made++;
+    M.settle(S);
+    assert.ok(!S.stock.some(k => late.includes(k)));
+  }
+  const seen = new Set();
+  for (let s = 0; s < 60; s++) {
+    const S = game('ranger', 0, SEED + s);
+    S.deepest = 5;
+    S.made++;
+    M.settle(S);
+    S.stock.forEach(k => seen.add(k));
+  }
+  assert.ok(late.some(k => seen.has(k)));
 });
 
 test('somebody whom the story sends the party to comes first, and has the arrow', () => {
-  const S = game('mage', 0); S.deepest = 2; Object.assign(S.flags, { odile: 1, tam: 1 }); assert.deepEqual(M.advice(S), { place: 'edda', t: GOALS(S) });
-  S.flags.ringback = 1; S.flags.prior = 1; assert.deepEqual(M.advice(S), { place: 'odile', t: GOALS(S) });
+  const S = game('mage', 0);
+  S.deepest = 2;
+  Object.assign(S.flags, { odile: 1, tam: 1 });
+  assert.deepEqual(M.advice(S), { place: 'edda', t: GOALS(S) });
+  S.flags.ringback = 1;
+  S.flags.prior = 1;
+  assert.deepEqual(M.advice(S), { place: 'odile', t: GOALS(S) });
 });
 
 test('Perpetua is found at the schoolhouse, which has the arrow when the story sends the party to her', () => {
-  const S = game(), G = stageOf(S), at = k => ui.hot.findLast(b => b.tipKey?.place === k); openPlace(); frame(G, () => drawTown(G));
-  assert.equal(at('perpetua'), undefined, 'she does not stand in the street'); at('school').fn();
-  assert.deepEqual(G.went, ['perpetua']); assert.equal(inPlace(), null, 'leaving the conversation leads to the street'); assert.equal(S.flags.spoke_perpetua, 1 + S.deepest);
-  Object.assign(S, { deepest: 4 }); Object.assign(S.flags, { odile: 1, prior: 1, paid1: 1, corvane: 1, paid2: 1, shoe: 1 });
-  assert.match(GOALS(S), /Perpetua/); assert.equal(M.advice(S).place, 'school'); words.length = 0; frame(G, () => drawTown(G));
+  const S = game(),
+    G = stageOf(S),
+    at = k => ui.hot.findLast(b => b.tipKey?.place === k);
+  openPlace();
+  frame(G, () => drawTown(G));
+  assert.equal(at('perpetua'), undefined, 'she does not stand in the street');
+  at('school').fn();
+  assert.deepEqual(G.went, ['perpetua']);
+  assert.equal(inPlace(), null, 'leaving the conversation leads to the street');
+  assert.equal(S.flags.spoke_perpetua, 1 + S.deepest);
+  Object.assign(S, { deepest: 4 });
+  Object.assign(S.flags, { odile: 1, prior: 1, paid1: 1, corvane: 1, paid2: 1, shoe: 1 });
+  assert.match(GOALS(S), /Perpetua/);
+  assert.equal(M.advice(S).place, 'school');
+  words.length = 0;
+  frame(G, () => drawTown(G));
 });
 
 test('the houses of the town stand side by side, inside the screen, and each has its name on its own front', () => {
-  const S = game(), G = stageOf(S), L = ['forge', 'inn', 'shop', 'school', 'chapel', 'gate']; S.flags.odile = 1; openPlace(); words.length = 0; frame(G, () => drawTown(G));
-  const B = L.map(k => ui.hot.find(b => b.tipKey?.place === k)); assert.ok(B[0].x >= 0 && B.at(-1).x + B.at(-1).w <= 480);
+  const S = game(),
+    G = stageOf(S),
+    L = ['forge', 'inn', 'shop', 'school', 'chapel', 'gate'];
+  S.flags.odile = 1;
+  openPlace();
+  words.length = 0;
+  frame(G, () => drawTown(G));
+  const B = L.map(k => ui.hot.find(b => b.tipKey?.place === k));
+  assert.ok(B[0].x >= 0 && B.at(-1).x + B.at(-1).w <= 480);
   for (let i = 1; i < B.length; i++) assert.ok(B[i].x >= B[i - 1].x + B[i - 1].w, L[i]);
-  const own = B.map(b => words.filter(q => q[0] >= b.x && q[0] + q[2] <= b.x + b.w && q[1] >= b.y && q[1] + 9 <= 160)); for (const [i, k] of L.entries()) assert.equal(new Set(own[i].map(String)).size, 1, k);
-  assert.ok(!words.some(q => q[1] >= 160 && q[1] < 214), 'the street is free of names'); assertApart();
+  const own = B.map(b => words.filter(q => q[0] >= b.x && q[0] + q[2] <= b.x + b.w && q[1] >= b.y && q[1] + 9 <= 160));
+  for (const [i, k] of L.entries()) assert.equal(new Set(own[i].map(String)).size, 1, k);
+  assert.ok(!words.some(q => q[1] >= 160 && q[1] < 214), 'the street is free of names');
+  assertApart();
   // Pointing at anything says in one line below what it is, and a person's name is shown then.
-  for (const k of [...L, 'odile', 'edda']) { const b = ui.hot.findLast(q => q.tipKey?.place === k); words.length = 0; frame(G, () => drawTown(G), b.x + b.w / 2, b.y + 20); assert.equal(ui.tip.place, k); assert.ok(words.some(q => q[1] === 218)); assertApart(); }
+  for (const k of [...L, 'odile', 'edda']) {
+    const b = ui.hot.findLast(q => q.tipKey?.place === k);
+    words.length = 0;
+    frame(G, () => drawTown(G), b.x + b.w / 2, b.y + 20);
+    assert.equal(ui.tip.place, k);
+    assert.ok(words.some(q => q[1] === 218));
+    assertApart();
+  }
 });
 
 test('the people who run a place can be spoken to inside it', () => {
-  for (const [k, who] of [['inn', 'innkeeper'], ['forge', 'bastien'], ['chapel', 'anselm'], ['shop', 'pell']]) {
-    const G = stageOf(game()); openPlace(k); frame(G, () => drawTown(G));
-    ui.hot.findLast(b => b.tipKey?.talk === who).fn(); assert.deepEqual(G.went, [who]);
+  for (const [k, who] of [
+    ['inn', 'innkeeper'],
+    ['forge', 'bastien'],
+    ['chapel', 'anselm'],
+    ['shop', 'pell'],
+  ]) {
+    const G = stageOf(game());
+    openPlace(k);
+    frame(G, () => drawTown(G));
+    ui.hot.findLast(b => b.tipKey?.talk === who).fn();
+    assert.deepEqual(G.went, [who]);
   }
 });
 
 test('a conversation in Vessen shows the place where it is held', () => {
-  const S = game(); for (const k of ['innkeeper', 'bastien', 'anselm', 'odile', 'perpetua', 'edda', 'pell']) assert.equal(drawBehind(S, k), true, k);
+  const S = game();
+  for (const k of ['innkeeper', 'bastien', 'anselm', 'odile', 'perpetua', 'edda', 'pell']) assert.equal(drawBehind(S, k), true, k);
   assert.equal(drawBehind(S, 'nobody'), false);
 });
 
 test('nothing that looks like snow drifts through the chapel', () => {
-  const G = stageOf(game()), q = main.getContext(), specks = []; let at = 0; openPlace('chapel'); frame(G, () => drawTown(G));
-  q.fillRect = (x, y, w, h) => { if (w < 2 && h < 2 && y > 30 && y < 100 && x !== 180) specks.push([x, y]); };
-  try { for (; at < 12; at++) { ui.now += 777; ui.hot = []; drawTown(G); } } finally { delete q.fillRect; openPlace(); }
+  const G = stageOf(game()),
+    q = main.getContext(),
+    specks = [];
+  let at = 0;
+  openPlace('chapel');
+  frame(G, () => drawTown(G));
+  q.fillRect = (x, y, w, h) => {
+    if (w < 2 && h < 2 && y > 30 && y < 100 && x !== 180) specks.push([x, y]);
+  };
+  try {
+    for (; at < 12; at++) {
+      ui.now += 777;
+      ui.hot = [];
+      drawTown(G);
+    }
+  } finally {
+    delete q.fillRect;
+    openPlace();
+  }
   assert.deepEqual(specks, []);
 });
 
 test('the chapel says when there is not enough gold, and blesses before the first trip', () => {
-  const S = game('mage', 20), G = stageOf(S), says = s => words.some(q => q[2] === tw(s) + 1 && q[1] === 126 + 59 + 15), blessing = () => ui.hot.filter(b => b.x === 285 && b.y === 185);
-  const look = () => { words.length = 0; openPlace('chapel'); frame(G, () => drawTown(G)); };
-  look(); assert.ok(says('Not enough gold. You have 20.')); assert.equal(blessing().length, 0);
-  S.gold = 30; look(); assert.ok(says('+10% to hit for three rounds.')); assert.equal(S.deepest, 0); blessing()[0].fn(); assert.equal(S.next.blessed, 1); assert.equal(S.gold, 0);
-  look(); assert.ok(says('Blessed already.')); openPlace();
+  const S = game('mage', 20),
+    G = stageOf(S),
+    says = s => words.some(q => q[2] === tw(s) + 1 && q[1] === 126 + 59 + 15),
+    blessing = () => ui.hot.filter(b => b.x === 285 && b.y === 185);
+  const look = () => {
+    words.length = 0;
+    openPlace('chapel');
+    frame(G, () => drawTown(G));
+  };
+  look();
+  assert.ok(says('Not enough gold. You have 20.'));
+  assert.equal(blessing().length, 0);
+  S.gold = 30;
+  look();
+  assert.ok(says('+10% to hit for three rounds.'));
+  assert.equal(S.deepest, 0);
+  blessing()[0].fn();
+  assert.equal(S.next.blessed, 1);
+  assert.equal(S.gold, 0);
+  look();
+  assert.ok(says('Blessed already.'));
+  openPlace();
 });
 
 test('the first visit to the inn begins with Joss, and later ones with the people for hire', () => {
   const ways = [b => b.tipKey?.place === 'inn', b => b.y === 232 && b.w === 61 && !b.tipKey];
   for (const way of ways) {
-    const S = game(), G = stageOf(S), go = () => { openPlace(); frame(G, () => drawTown(G)); ui.hot.findLast(way).fn(); };
-    go(); assert.deepEqual(G.went, ['innkeeper']); assert.equal(inPlace(), 'inn', 'the conversation leads to the people for hire');
-    go(); assert.deepEqual(G.went, ['innkeeper']); S.deepest = 1; go(); assert.deepEqual(G.went, ['innkeeper']);
+    const S = game(),
+      G = stageOf(S),
+      go = () => {
+        openPlace();
+        frame(G, () => drawTown(G));
+        ui.hot.findLast(way).fn();
+      };
+    go();
+    assert.deepEqual(G.went, ['innkeeper']);
+    assert.equal(inPlace(), 'inn', 'the conversation leads to the people for hire');
+    go();
+    assert.deepEqual(G.went, ['innkeeper']);
+    S.deepest = 1;
+    go();
+    assert.deepEqual(G.went, ['innkeeper']);
   }
-  const G = stageOf(game()); openPlace(); frame(G, () => drawTown(G)); ui.hot.findLast(b => b.tipKey?.place === 'chapel').fn(); assert.deepEqual(G.went, []);
+  const G = stageOf(game());
+  openPlace();
+  frame(G, () => drawTown(G));
+  ui.hot.findLast(b => b.tipKey?.place === 'chapel').fn();
+  assert.deepEqual(G.went, []);
 });
 
 test('the welcome from Joss says how to hire, and sends the party back into town to talk to people', () => {
-  const S = game(), t = textOf(talkOf('innkeeper').nodes.a, S); assert.match(t, /pay whoever you like their fee/); assert.match(t, /go back into town and talk to people/);
+  const S = game(),
+    t = textOf(talkOf('innkeeper').nodes.a, S);
+  assert.match(t, /pay whoever you like their fee/);
+  assert.match(t, /go back into town and talk to people/);
 });
 
 test('nobody for hire stands in front of Joss, however many there are', () => {
   for (const n of [1, 8, 11]) {
-    const S = game(), G = stageOf(S), R = S.recruits; S.recruits = Array.from({ length: n }, (_, i) => ({ ...R[i % R.length], id: 'n' + i }));
-    openPlace('inn'); frame(G, () => drawTown(G)); const joss = ui.hot.filter(b => b.tipKey?.talk), rest = ui.hot.filter(b => b.tipKey?.hire);
-    assert.equal(joss.length, 2); assert.equal(rest.length, n); assert.ok(rest.every(b => b.x >= Math.max(...joss.map(q => q.x + q.w)) && b.x + b.w <= 480));
+    const S = game(),
+      G = stageOf(S),
+      R = S.recruits;
+    S.recruits = Array.from({ length: n }, (_, i) => ({ ...R[i % R.length], id: 'n' + i }));
+    openPlace('inn');
+    frame(G, () => drawTown(G));
+    const joss = ui.hot.filter(b => b.tipKey?.talk),
+      rest = ui.hot.filter(b => b.tipKey?.hire);
+    assert.equal(joss.length, 2);
+    assert.equal(rest.length, n);
+    assert.ok(rest.every(b => b.x >= Math.max(...joss.map(q => q.x + q.w)) && b.x + b.w <= 480));
   }
 });
 
 test('an answer rolls its chance, does what it says, and ends or leads on', () => {
-  const talk = { id: 'x', n: 'A Box', who: null, start: 'a', nodes: { a: { t: 'A box.', o: [
-    { n: 'Open it', p: 50, ok: { say: '{who} opens it.', fx: { gold: 20, flag: 'open' } }, bad: { say: 'It bites.', fx: { hp: -3 } } },
-    { n: 'Pay', need: { gold: 10 }, to: 'b', fx: { gold: -10 } }, { n: 'Pick it', need: { cls: 'thief' }, ok: { say: 'Click.' } },
-      { n: 'Leave', to: null, later: 1 }] }, b: { t: 'Thanks.', o: [{ n: 'Go', to: null }] } } };
-  const S = game('mage', 50), at = () => optionsOf(talk.nodes[S.talk.node], S), start = () => { S.talk = { thing: 't1' }; M.openTalk(S, talk); };
-  start(); assert.ok(M.answer(S, at()[0], () => .1)); assert.equal(S.talk.said, 'Corvin opens it.');
-  assert.equal(S.gold, 70); assert.equal(S.flags.open, 1); assert.deepEqual(S.talk.gains, ['+20 gold']);
-  assert.equal(M.answer(S, at()[0], () => .1), false, 'only once'); M.goOn(S); assert.equal(S.talk, null);
-  assert.deepEqual(S.left, { thing: 't1', later: 0 });
-  start(); const hp = S.party[0].hp; M.answer(S, at()[0], () => .9); assert.equal(S.talk.ok, false); assert.equal(S.party[0].hp, hp - 3);
-  start(); assert.equal(M.answer(S, at()[2]), false, 'there is no thief'); assert.ok(M.answer(S, at()[1]));
-  assert.equal(S.gold, 60); assert.equal(S.talk.node, 'b'); assert.ok(M.answer(S, at()[0]));
+  const talk = {
+    id: 'x',
+    n: 'A Box',
+    who: null,
+    start: 'a',
+    nodes: {
+      a: {
+        t: 'A box.',
+        o: [
+          {
+            n: 'Open it',
+            p: 50,
+            ok: { say: '{who} opens it.', fx: { gold: 20, flag: 'open' } },
+            bad: { say: 'It bites.', fx: { hp: -3 } },
+          },
+          { n: 'Pay', need: { gold: 10 }, to: 'b', fx: { gold: -10 } },
+          { n: 'Pick it', need: { cls: 'thief' }, ok: { say: 'Click.' } },
+          { n: 'Leave', to: null, later: 1 },
+        ],
+      },
+      b: { t: 'Thanks.', o: [{ n: 'Go', to: null }] },
+    },
+  };
+  const S = game('mage', 50),
+    at = () => optionsOf(talk.nodes[S.talk.node], S),
+    start = () => {
+      S.talk = { thing: 't1' };
+      M.openTalk(S, talk);
+    };
+  start();
+  assert.ok(M.answer(S, at()[0], () => 0.1));
+  assert.equal(S.talk.said, 'Corvin opens it.');
+  assert.equal(S.gold, 70);
+  assert.equal(S.flags.open, 1);
+  assert.deepEqual(S.talk.gains, ['+20 gold']);
+  assert.equal(
+    M.answer(S, at()[0], () => 0.1),
+    false,
+    'only once',
+  );
+  M.goOn(S);
   assert.equal(S.talk, null);
-  start(); M.answer(S, at()[3]); assert.deepEqual(S.left, { thing: 't1', later: 1 });
+  assert.deepEqual(S.left, { thing: 't1', later: 0 });
+  start();
+  const hp = S.party[0].hp;
+  M.answer(S, at()[0], () => 0.9);
+  assert.equal(S.talk.ok, false);
+  assert.equal(S.party[0].hp, hp - 3);
+  start();
+  assert.equal(M.answer(S, at()[2]), false, 'there is no thief');
+  assert.ok(M.answer(S, at()[1]));
+  assert.equal(S.gold, 60);
+  assert.equal(S.talk.node, 'b');
+  assert.ok(M.answer(S, at()[0]));
+  assert.equal(S.talk, null);
+  start();
+  M.answer(S, at()[3]);
+  assert.deepEqual(S.left, { thing: 't1', later: 1 });
 });
 
 test('a chance is one roll of a die with twenty sides, and as likely as it was written for an average score', async () => {
-  const { FACES } = await import('../pixel/die.js'); assert.equal(FACES.length, 20); assert.deepEqual(FACES.map(f => f.n).sort((a, b) => a - b), Array.from({ length: 20 }, (_, i) => i + 1));
-  for (const f of FACES) assert.equal(FACES.find(q => q.look.every((v, i) => Math.abs(v + f.look[i]) < .01)).n, 21 - f.n, 'opposite faces add up to 21');
+  const { FACES } = await import('../pixel/die.js');
+  assert.equal(FACES.length, 20);
+  assert.deepEqual(
+    FACES.map(f => f.n).sort((a, b) => a - b),
+    Array.from({ length: 20 }, (_, i) => i + 1),
+  );
+  for (const f of FACES)
+    assert.equal(FACES.find(q => q.look.every((v, i) => Math.abs(v + f.look[i]) < 0.01)).n, 21 - f.n, 'opposite faces add up to 21');
   let seen = 0;
-  for (const [id, T] of Object.entries(EVENTS)) for (const N of Object.values(T.nodes)) for (const o of N.o) if (o.p !== undefined) {
-    let good = 0; seen++; for (let i = 0; i < 20; i++) {
-      const S = game('mage', 100); S.depth = 1; for (const k in S.party[0].ab) S.party[0].ab[k] = 10; S.talk = { id }; M.openTalk(S, { ...T, id }); M.answer(S, { o, who: S.party[0], live: true }, () => (i + .5) / 20);
-      const { n, need } = S.talk.roll; assert.equal(n, 20 - i); assert.ok(Number.isInteger(need) && need > 1 && need <= 20, `${id}: ${o.n}`); assert.equal(S.talk.ok, n >= need); if (S.talk.ok) good++;
-    }
-    assert.equal(good * 5, o.p, `${id}: ${o.n}`);
-  }
+  for (const [id, T] of Object.entries(EVENTS))
+    for (const N of Object.values(T.nodes))
+      for (const o of N.o)
+        if (o.p !== undefined) {
+          let good = 0;
+          seen++;
+          for (let i = 0; i < 20; i++) {
+            const S = game('mage', 100);
+            S.depth = 1;
+            for (const k in S.party[0].ab) S.party[0].ab[k] = 10;
+            S.talk = { id };
+            M.openTalk(S, { ...T, id });
+            M.answer(S, { o, who: S.party[0], live: true }, () => (i + 0.5) / 20);
+            const { n, need } = S.talk.roll;
+            assert.equal(n, 20 - i);
+            assert.ok(Number.isInteger(need) && need > 1 && need <= 20, `${id}: ${o.n}`);
+            assert.equal(S.talk.ok, n >= need);
+            if (S.talk.ok) good++;
+          }
+          assert.equal(good * 5, o.p, `${id}: ${o.n}`);
+        }
   assert.ok(seen > 20);
 });
 
 test('a check is made by whoever is best at it, their score moves the number needed, and the choice names it without the odds', () => {
-  const crowd = () => { const S = game('mage', 300); S.recruits.forEach((m, i) => { m.cls = ['thief', 'thief', 'cleric'][i] || m.cls; }); for (let i = 0; i < 3; i++) { S.gold = 300; M.hire(S, S.recruits[0].id); } S.depth = 1; for (const m of S.party) for (const k in m.ab) m.ab[k] = 10; return S; };
-  const S = crowd(), [me, a, b, c] = S.party, talk = { ...talkOf('coffin'), id: 'coffin' }, list = () => optionsOf(talk.nodes.a, S), told = () => list().find(o => o.n.startsWith('Tell')), slip = () => list().find(o => o.o.need?.cls === 'thief');
-  M.openTalk(S, talk); assert.equal(told().who, me, 'the first of those who are equal'); c.ab.cha = 16; assert.equal(told().who, c); b.ab.dex = 15; c.ab.dex = 18; assert.equal(slip().who, b, 'the better thief, though somebody else is nimbler'); assert.match(slip().n, new RegExp(b.name));
+  const crowd = () => {
+    const S = game('mage', 300);
+    S.recruits.forEach((m, i) => {
+      m.cls = ['thief', 'thief', 'cleric'][i] || m.cls;
+    });
+    for (let i = 0; i < 3; i++) {
+      S.gold = 300;
+      M.hire(S, S.recruits[0].id);
+    }
+    S.depth = 1;
+    for (const m of S.party) for (const k in m.ab) m.ab[k] = 10;
+    return S;
+  };
+  const S = crowd(),
+    [me, a, b, c] = S.party,
+    talk = { ...talkOf('coffin'), id: 'coffin' },
+    list = () => optionsOf(talk.nodes.a, S),
+    told = () => list().find(o => o.n.startsWith('Tell')),
+    slip = () => list().find(o => o.o.need?.cls === 'thief');
+  M.openTalk(S, talk);
+  assert.equal(told().who, me, 'the first of those who are equal');
+  c.ab.cha = 16;
+  assert.equal(told().who, c);
+  b.ab.dex = 15;
+  c.ab.dex = 18;
+  assert.equal(slip().who, b, 'the better thief, though somebody else is nimbler');
+  assert.match(slip().n, new RegExp(b.name));
   const need = (cha, p = 50) => M.needFor({ p, check: 'cha' }, { ab: { cha } }).need;
-  assert.deepEqual([3, 8, 9, 10, 11, 12, 16, 18].map(q => need(q)), [14, 12, 11, 11, 11, 10, 8, 7]); assert.equal(need(19, 90), 2, 'a 1 always fails'); assert.equal(need(3, 5), 20, 'a 20 always succeeds');
-  c.hp = 0; assert.equal(told().who, me, 'nobody who is dead'); c.hp = 5; S.stage = 'talk'; const G = stageOf(S); texts.clear(); frame(G, () => drawTalk(G, talk)); let L = [...texts.keys()].join(' ');
-  assert.match(L, /Charisma check#/); assert.match(L, /Dexterity check#/); assert.doesNotMatch(L, /easier|needed|or more/); M.answer(S, told(), () => .5); assert.equal(S.talk.who, c.id); assert.deepEqual(S.talk.roll, { n: 10, need: 8, check: 'cha', score: 16, mod: 3 });
-  texts.clear(); frame(G, () => drawTalk(G, talk)); L = [...texts.keys()].join(' '); assert.ok(L.includes('Rolled 10, needed 8 or more (Charisma 16: 3 easier)')); assert.deepEqual(over, []);
+  assert.deepEqual(
+    [3, 8, 9, 10, 11, 12, 16, 18].map(q => need(q)),
+    [14, 12, 11, 11, 11, 10, 8, 7],
+  );
+  assert.equal(need(19, 90), 2, 'a 1 always fails');
+  assert.equal(need(3, 5), 20, 'a 20 always succeeds');
+  c.hp = 0;
+  assert.equal(told().who, me, 'nobody who is dead');
+  c.hp = 5;
+  S.stage = 'talk';
+  const G = stageOf(S);
+  texts.clear();
+  frame(G, () => drawTalk(G, talk));
+  let L = [...texts.keys()].join(' ');
+  assert.match(L, /Charisma check#/);
+  assert.match(L, /Dexterity check#/);
+  assert.doesNotMatch(L, /easier|needed|or more/);
+  M.answer(S, told(), () => 0.5);
+  assert.equal(S.talk.who, c.id);
+  assert.deepEqual(S.talk.roll, { n: 10, need: 8, check: 'cha', score: 16, mod: 3 });
+  texts.clear();
+  frame(G, () => drawTalk(G, talk));
+  L = [...texts.keys()].join(' ');
+  assert.ok(L.includes('Rolled 10, needed 8 or more (Charisma 16: 3 easier)'));
+  assert.deepEqual(over, []);
 });
 
 test('a natural 20 is called one and always brings a bonus, whatever the choice, and a natural 1 only has the name', () => {
-  for (const [id, T] of Object.entries(EVENTS)) for (const N of Object.values(T.nodes)) for (const o of N.o) if (o.p !== undefined) {
-    const roll = (luck, blessed) => {
-      const S = game('mage', 100); S.depth = 1; S.stage = 'talk'; S.talk = { id }; if (blessed) S.next.blessed = 1; M.openTalk(S, { ...T, id }); M.answer(S, { o, who: S.party[0], live: true }, () => luck); return S;
-    };
-    const plain = roll(.06), best = roll(0), again = roll(0, true), worst = roll(.99), at = `${id}: ${o.n}`;
-    assert.equal(best.party[0].xp, plain.party[0].xp + 100, at); assert.ok(best.next.blessed); assert.deepEqual(best.talk.gains, plain.talk.gains, 'the bonus is listed by itself');
-    assert.equal(again.potions, plain.potions + 1, 'a potion for those who have Bless already'); assert.ok(best.talk.roll.bonus.length >= 2); for (const S of [plain, worst]) assert.equal(S.talk.roll.bonus, undefined);
-    for (const S of [best, again, worst]) {
-      const G = stageOf(S); texts.clear(); words.length = 0; frame(G, () => drawTalk(G, { ...T, id })); const L = [...texts.keys()].join(' ');
-      if (S === worst) { assert.match(L, /Natural 1, needed/); assert.doesNotMatch(L, /Bonus/); } else assert.match(L, /Natural 20, needed.*Bonus: /); assertApart(); assert.ok(words.filter(q => q[1] < 228).every(q => q[1] <= 218), at);
-    }
-  }
+  for (const [id, T] of Object.entries(EVENTS))
+    for (const N of Object.values(T.nodes))
+      for (const o of N.o)
+        if (o.p !== undefined) {
+          const roll = (luck, blessed) => {
+            const S = game('mage', 100);
+            S.depth = 1;
+            S.stage = 'talk';
+            S.talk = { id };
+            if (blessed) S.next.blessed = 1;
+            M.openTalk(S, { ...T, id });
+            M.answer(S, { o, who: S.party[0], live: true }, () => luck);
+            return S;
+          };
+          const plain = roll(0.06),
+            best = roll(0),
+            again = roll(0, true),
+            worst = roll(0.99),
+            at = `${id}: ${o.n}`;
+          assert.equal(best.party[0].xp, plain.party[0].xp + 100, at);
+          assert.ok(best.next.blessed);
+          assert.deepEqual(best.talk.gains, plain.talk.gains, 'the bonus is listed by itself');
+          assert.equal(again.potions, plain.potions + 1, 'a potion for those who have Bless already');
+          assert.ok(best.talk.roll.bonus.length >= 2);
+          for (const S of [plain, worst]) assert.equal(S.talk.roll.bonus, undefined);
+          for (const S of [best, again, worst]) {
+            const G = stageOf(S);
+            texts.clear();
+            words.length = 0;
+            frame(G, () => drawTalk(G, { ...T, id }));
+            const L = [...texts.keys()].join(' ');
+            if (S === worst) {
+              assert.match(L, /Natural 1, needed/);
+              assert.doesNotMatch(L, /Bonus/);
+            } else assert.match(L, /Natural 20, needed.*Bonus: /);
+            assertApart();
+            assert.ok(
+              words.filter(q => q[1] < 228).every(q => q[1] <= 218),
+              at,
+            );
+          }
+        }
   assert.deepEqual(over, []);
 });
 
 test('a die is seen to roll before anything tells how it went, and a click, a key or the setting passes over it', async () => {
-  const { opt } = await import('../pixel/screens.js'), { lasts, TUMBLE } = await import('../pixel/die.js'), was = opt.dice, talk = { ...talkOf('dice'), id: 'dice' };
-  const draw = (G, ms) => { ui.now += ms; ui.hot = []; texts.clear(); drawTalk(G, talk); return [...texts.keys()].join(' '); };
-  const begin = () => { const S = game('mage', 100); S.depth = 1; S.stage = 'talk'; S.talk = { id: 'dice' }; const G = stageOf(S); draw(G, 0); talkKey(G, talk, { key: '1' }); return G; };
-  const told = G => new RegExp(`(Rolled|Natural) ${G.S.talk.roll.n}, needed ${G.S.talk.roll.need} or more|Needed ${G.S.talk.roll.need} or more|Bonus: `);
+  const { opt } = await import('../pixel/screens.js'),
+    { lasts, TUMBLE } = await import('../pixel/die.js'),
+    was = opt.dice,
+    talk = { ...talkOf('dice'), id: 'dice' };
+  const draw = (G, ms) => {
+    ui.now += ms;
+    ui.hot = [];
+    texts.clear();
+    drawTalk(G, talk);
+    return [...texts.keys()].join(' ');
+  };
+  const begin = () => {
+    const S = game('mage', 100);
+    S.depth = 1;
+    S.stage = 'talk';
+    S.talk = { id: 'dice' };
+    const G = stageOf(S);
+    draw(G, 0);
+    talkKey(G, talk, { key: '1' });
+    return G;
+  };
+  const told = G =>
+    new RegExp(`(Rolled|Natural) ${G.S.talk.roll.n}, needed ${G.S.talk.roll.need} or more|Needed ${G.S.talk.roll.need} or more|Bonus: `);
   try {
-    opt.dice = true; let G = begin(); assert.notEqual(G.S.gold, 100, 'it is settled at once');
-    for (const ms of [0, 200, 300, 300, 200]) { const T = draw(G, ms); assert.match(T, /Corvin rolls/); assert.doesNotMatch(T, /enough|needed/); assert.ok(texts.has('100#f0e6d0true'), 'the gold is still what it was'); assert.equal(ui.hot.length, 1); }
-    let T = draw(G, TUMBLE - 1000); assert.match(T, told(G)); assert.match(T, /rolls/); T = draw(G, lasts(G.S.talk.roll) - TUMBLE); assert.doesNotMatch(T, /rolls/); assert.match(T, told(G)); assert.match(T, /Go on/);
-    G = begin(); draw(G, 50); ui.hot[0].fn(); assert.match(draw(G, 0), /Go on/, 'a click');
-    G = begin(); draw(G, 50); assert.ok(talkKey(G, talk, { key: 'Enter' })); assert.notEqual(G.S.talk, null, 'the key does not leave as well'); assert.match(draw(G, 0), /Go on/, 'a key');
-    opt.dice = false; G = begin(); T = draw(G, 0); assert.match(T, /Go on/, 'the setting'); assert.match(T, told(G));
+    opt.dice = true;
+    let G = begin();
+    assert.notEqual(G.S.gold, 100, 'it is settled at once');
+    for (const ms of [0, 200, 300, 300, 200]) {
+      const T = draw(G, ms);
+      assert.match(T, /Corvin rolls/);
+      assert.doesNotMatch(T, /enough|needed/);
+      assert.ok(texts.has('100#f0e6d0true'), 'the gold is still what it was');
+      assert.equal(ui.hot.length, 1);
+    }
+    let T = draw(G, TUMBLE - 1000);
+    assert.match(T, told(G));
+    assert.match(T, /rolls/);
+    T = draw(G, lasts(G.S.talk.roll) - TUMBLE);
+    assert.doesNotMatch(T, /rolls/);
+    assert.match(T, told(G));
+    assert.match(T, /Go on/);
+    G = begin();
+    draw(G, 50);
+    ui.hot[0].fn();
+    assert.match(draw(G, 0), /Go on/, 'a click');
+    G = begin();
+    draw(G, 50);
+    assert.ok(talkKey(G, talk, { key: 'Enter' }));
+    assert.notEqual(G.S.talk, null, 'the key does not leave as well');
+    assert.match(draw(G, 0), /Go on/, 'a key');
+    opt.dice = false;
+    G = begin();
+    T = draw(G, 0);
+    assert.match(T, /Go on/, 'the setting');
+    assert.match(T, told(G));
     // A game that was saved before there was a die, while the result was on the screen
-    opt.dice = true; delete G.S.talk.roll; assert.match(draw(G, 0), /Go on/);
-  } finally { opt.dice = was; }
+    opt.dice = true;
+    delete G.S.talk.roll;
+    assert.match(draw(G, 0), /Go on/);
+  } finally {
+    opt.dice = was;
+  }
 });
 
 test('every place in town can be drawn, pointed at and clicked, and no words leave the screen', () => {
   for (const n of [0, 1, 3]) {
-    const S = game('mage', 400), G = stageOf(S);
-    for (let i = 0; i < n; i++) { S.gold += 200; M.hire(S, S.recruits[i ? 0 : 1].id); } S.deepest = n * 2;
-    S.bag.push(...Object.keys(GEAR).slice(0, n * 2));
-    if (n) { S.party[1].hp = 3; S.party[0].finds.push('cloak'); }
-    if (n > 1) S.party[2].hp = 0;
-    for (const k of [null, 'inn', 'forge', 'chapel', 'shop', 'gate']) for (let y = 34; y < 226; y += 8) for (let x = 14; x < 470; x += 38) {
-      openPlace(k); frame(G, () => drawTown(G), x, y);
-      const b = ui.hot.findLast(q => x >= q.x && y >= q.y && x < q.x + q.w && y < q.y + q.h);
-      const keep = copy(S); b?.fn?.(); frame(G, () => drawTown(G), x, y); G.S = Object.assign(S, keep);
+    const S = game('mage', 400),
+      G = stageOf(S);
+    for (let i = 0; i < n; i++) {
+      S.gold += 200;
+      M.hire(S, S.recruits[i ? 0 : 1].id);
     }
+    S.deepest = n * 2;
+    S.bag.push(...Object.keys(GEAR).slice(0, n * 2));
+    if (n) {
+      S.party[1].hp = 3;
+      S.party[0].finds.push('cloak');
+    }
+    if (n > 1) S.party[2].hp = 0;
+    for (const k of [null, 'inn', 'forge', 'chapel', 'shop', 'gate'])
+      for (let y = 34; y < 226; y += 8)
+        for (let x = 14; x < 470; x += 38) {
+          openPlace(k);
+          frame(G, () => drawTown(G), x, y);
+          const b = ui.hot.findLast(q => x >= q.x && y >= q.y && x < q.x + q.w && y < q.y + q.h);
+          const keep = copy(S);
+          b?.fn?.();
+          frame(G, () => drawTown(G), x, y);
+          G.S = Object.assign(S, keep);
+        }
   }
   assert.deepEqual(over, []);
 });
 
 test('what every weapon does fits the panel in a fight and the wall of the forge', () => {
-  for (const cls of Object.keys(CHOICE)) for (const w of [...CHOICE[cls], ...RARE[cls]]) {
-    const u = { name: 'Bartholomew', cls, arms: armsOf(cls, w), plus: 7, tal: [] }, tal = TREE[cls].flat().filter(t => TALENTS[t].says);
-    for (const t of [[], ...tal.map(q => [q])]) for (const k of [...kitOf(cls, w), 'whirl', 'pin', 'volley'].filter(q => !['whirl'].includes(q) || u.arms.near).filter(q => !['pin', 'volley'].includes(q) || u.arms.far)) {
-      const s = about({ ...u, tal: t }, k); assert.ok(wrap(s, 103).length <= 4, `${cls} ${w} ${t}: ${s}`); assert.ok(wrap(nameOf(u, k), 103).length === 1);
+  for (const cls of Object.keys(CHOICE))
+    for (const w of [...CHOICE[cls], ...RARE[cls]]) {
+      const u = { name: 'Bartholomew', cls, arms: armsOf(cls, w), plus: 7, tal: [] },
+        tal = TREE[cls].flat().filter(t => TALENTS[t].says);
+      for (const t of [[], ...tal.map(q => [q])])
+        for (const k of [...kitOf(cls, w), 'whirl', 'pin', 'volley']
+          .filter(q => !['whirl'].includes(q) || u.arms.near)
+          .filter(q => !['pin', 'volley'].includes(q) || u.arms.far)) {
+          const s = about({ ...u, tal: t }, k);
+          assert.ok(wrap(s, 103).length <= 4, `${cls} ${w} ${t}: ${s}`);
+          assert.ok(wrap(nameOf(u, k), 103).length === 1);
+        }
     }
-  }
   over.length = 0;
-  for (const cls of Object.keys(CHOICE)) for (const w of CHOICE[cls]) {
-    const S = game(cls), G = stageOf(S); S.party[0].name = 'Bartholomew'; openPlace('forge'); frame(G, () => drawTown(G));
-    const shown = () => ui.hot.filter(b => b.tipKey?.wep); ui.hot.findLast(b => b.tipKey?.swap === 'm1').fn(); frame(G, () => drawTown(G));
-    assert.equal(shown().length, CHOICE[cls].length); shown()[CHOICE[cls].indexOf(w)].fn(); assert.ok(shown().every(b => b.y + b.h <= 222)); frame(G, () => drawTown(G)); assert.ok(townKey(G, { key: 'Enter' }));
-    assert.equal(S.party[0].wep, w); assert.equal(!!S.party[0].traded, w !== CHOICE[cls][0]); frame(G, () => drawTown(G));
-    openPlace('forge'); frame(G, () => drawTown(G)); ui.hot.findLast(b => b.tipKey?.swap === 'm1').fn(); frame(G, () => drawTown(G)); assert.equal(ui.hot.some(b => b.tipKey?.page === 'Ordinary'), w === CHOICE[cls][0], 'only once');
-  }
-  for (const cls of Object.keys(RARE)) for (let v = 0; v < 6; v++) {
-    const S = game(cls), G = stageOf(S), rows = () => ui.hot.filter(b => b.tipKey?.wep); S.visit = S.made = 50 + v; S.party[0].name = 'Bartholomew'; S.gold = v ? 400 : 10; if (v > 2) S.party[0].trod = 1; openPlace('forge'); frame(G, () => drawTown(G));
-    ui.hot.findLast(b => b.tipKey?.swap === 'm1').fn(); frame(G, () => drawTown(G)); ui.hot.find(b => b.tipKey?.page === 'Rarer').fn(); frame(G, () => drawTown(G)); const own = S.party[0].wep;
-    for (let i = 0; i < rows().length; i++) { rows()[i].fn(); words.length = 0; frame(G, () => drawTown(G)); assertApart(); } const k = rows().at(-1).tipKey.wep; townKey(G, { key: 'Enter' }); assert.equal(S.party[0].wep, v ? k : own); assert.equal(S.gold < 400, true);
-  }
+  for (const cls of Object.keys(CHOICE))
+    for (const w of CHOICE[cls]) {
+      const S = game(cls),
+        G = stageOf(S);
+      S.party[0].name = 'Bartholomew';
+      openPlace('forge');
+      frame(G, () => drawTown(G));
+      const shown = () => ui.hot.filter(b => b.tipKey?.wep);
+      ui.hot.findLast(b => b.tipKey?.swap === 'm1').fn();
+      frame(G, () => drawTown(G));
+      assert.equal(shown().length, CHOICE[cls].length);
+      shown()[CHOICE[cls].indexOf(w)].fn();
+      assert.ok(shown().every(b => b.y + b.h <= 222));
+      frame(G, () => drawTown(G));
+      assert.ok(townKey(G, { key: 'Enter' }));
+      assert.equal(S.party[0].wep, w);
+      assert.equal(!!S.party[0].traded, w !== CHOICE[cls][0]);
+      frame(G, () => drawTown(G));
+      openPlace('forge');
+      frame(G, () => drawTown(G));
+      ui.hot.findLast(b => b.tipKey?.swap === 'm1').fn();
+      frame(G, () => drawTown(G));
+      assert.equal(
+        ui.hot.some(b => b.tipKey?.page === 'Ordinary'),
+        w === CHOICE[cls][0],
+        'only once',
+      );
+    }
+  for (const cls of Object.keys(RARE))
+    for (let v = 0; v < 6; v++) {
+      const S = game(cls),
+        G = stageOf(S),
+        rows = () => ui.hot.filter(b => b.tipKey?.wep);
+      S.visit = S.made = 50 + v;
+      S.party[0].name = 'Bartholomew';
+      S.gold = v ? 400 : 10;
+      if (v > 2) S.party[0].trod = 1;
+      openPlace('forge');
+      frame(G, () => drawTown(G));
+      ui.hot.findLast(b => b.tipKey?.swap === 'm1').fn();
+      frame(G, () => drawTown(G));
+      ui.hot.find(b => b.tipKey?.page === 'Rarer').fn();
+      frame(G, () => drawTown(G));
+      const own = S.party[0].wep;
+      for (let i = 0; i < rows().length; i++) {
+        rows()[i].fn();
+        words.length = 0;
+        frame(G, () => drawTown(G));
+        assertApart();
+      }
+      const k = rows().at(-1).tipKey.wep;
+      townKey(G, { key: 'Enter' });
+      assert.equal(S.party[0].wep, v ? k : own);
+      assert.equal(S.gold < 400, true);
+    }
   assert.deepEqual(over, []);
 });
 
 test('the forge names the range of a weapon, beside the other numbers', () => {
-  const far = (cls, k) => { const h = handles(game(cls).party[0], k); return [h.where, h.far]; };
-  assert.deepEqual(far('fighter', 'sword'), ['Beside you', 1]); assert.deepEqual(far('fighter', 'spear'), ['Up to 2 squares', 2]); assert.deepEqual(far('fighter', 'pike'), ['Up to 3 squares', 3]); assert.deepEqual(far('thief', 'bow'), ['Up to 9 squares', 9]);
-  const S = game('thief'), G = stageOf(S), own = S.party[0].wep; assert.equal(own, 'bow'); openPlace('forge'); frame(G, () => drawTown(G)); ui.hot.findLast(b => b.tipKey?.swap === 'm1').fn();
-  const look = k => { frame(G, () => drawTown(G)); ui.hot.find(b => b.tipKey?.wep === k).fn(); texts.clear(); frame(G, () => drawTown(G)); return [...texts.keys()]; };
-  for (const [k, says] of [['bow', 'Up to 9 squares'], ['sword', 'Beside you']]) { const L = look(k); for (const s of ['Range', says]) assert.ok(L.some(q => q.startsWith(s)), `${k}: ${s}`); }
+  const far = (cls, k) => {
+    const h = handles(game(cls).party[0], k);
+    return [h.where, h.far];
+  };
+  assert.deepEqual(far('fighter', 'sword'), ['Beside you', 1]);
+  assert.deepEqual(far('fighter', 'spear'), ['Up to 2 squares', 2]);
+  assert.deepEqual(far('fighter', 'pike'), ['Up to 3 squares', 3]);
+  assert.deepEqual(far('thief', 'bow'), ['Up to 9 squares', 9]);
+  const S = game('thief'),
+    G = stageOf(S),
+    own = S.party[0].wep;
+  assert.equal(own, 'bow');
+  openPlace('forge');
+  frame(G, () => drawTown(G));
+  ui.hot.findLast(b => b.tipKey?.swap === 'm1').fn();
+  const look = k => {
+    frame(G, () => drawTown(G));
+    ui.hot.find(b => b.tipKey?.wep === k).fn();
+    texts.clear();
+    frame(G, () => drawTown(G));
+    return [...texts.keys()];
+  };
+  for (const [k, says] of [
+    ['bow', 'Up to 9 squares'],
+    ['sword', 'Beside you'],
+  ]) {
+    const L = look(k);
+    for (const s of ['Range', says])
+      assert.ok(
+        L.some(q => q.startsWith(s)),
+        `${k}: ${s}`,
+      );
+  }
 });
 
 test('people for hire can be compared in one list, however many there are, and nothing lies over anything', () => {
-  over.length = 0; for (const [cls, n] of [['ranger', 0], ['thief', 3]]) {
-    const S = game(cls, 4000), G = stageOf(S), key = k => townKey(G, { key: k }), row = () => ui.hot.filter(b => b.tipKey?.row); for (let i = 0; i < n; i++) M.hire(S, S.recruits[0].id);
-    S.recruits.push(...copy(S.recruits).slice(0, 3).map((m, i) => ({ ...m, id: 'old' + i, name: 'Bartholomew', fee: 0 }))); openPlace('inn'); frame(G, () => drawTown(G));
-    for (const m of [...S.recruits]) { ui.hot.findLast(b => b.tipKey?.hire === m.id).fn(); words.length = 0; frame(G, () => drawTown(G)); assertApart(); }
-    ui.hot.findLast(b => b.w === 118 && b.h === 17).fn(); words.length = 0; frame(G, () => drawTown(G)); assertApart(); assert.equal(row().length, S.recruits.length + S.party.length); assert.ok(row().every(b => b.y + b.h <= 226));
-    const last = S.recruits.at(-1).id; row().find(b => b.tipKey.row === last).fn(); frame(G, () => drawTown(G)); assert.equal(row().length, 0); const gold = S.gold; assert.ok(key('Enter')); assert.equal(S.gold, gold); assert.equal(S.party.some(m => m.id === last), n < 3);
-    openPlace('inn'); frame(G, () => drawTown(G)); ui.hot.findLast(b => b.w === 118 && b.h === 17).fn(); frame(G, () => drawTown(G)); assert.ok(key('Escape')); frame(G, () => drawTown(G)); assert.equal(row().length, 0); assert.ok(key('Escape')); assert.equal(key('Escape'), false);
+  over.length = 0;
+  for (const [cls, n] of [
+    ['ranger', 0],
+    ['thief', 3],
+  ]) {
+    const S = game(cls, 4000),
+      G = stageOf(S),
+      key = k => townKey(G, { key: k }),
+      row = () => ui.hot.filter(b => b.tipKey?.row);
+    for (let i = 0; i < n; i++) M.hire(S, S.recruits[0].id);
+    S.recruits.push(
+      ...copy(S.recruits)
+        .slice(0, 3)
+        .map((m, i) => ({ ...m, id: 'old' + i, name: 'Bartholomew', fee: 0 })),
+    );
+    openPlace('inn');
+    frame(G, () => drawTown(G));
+    for (const m of [...S.recruits]) {
+      ui.hot.findLast(b => b.tipKey?.hire === m.id).fn();
+      words.length = 0;
+      frame(G, () => drawTown(G));
+      assertApart();
+    }
+    ui.hot.findLast(b => b.w === 118 && b.h === 17).fn();
+    words.length = 0;
+    frame(G, () => drawTown(G));
+    assertApart();
+    assert.equal(row().length, S.recruits.length + S.party.length);
+    assert.ok(row().every(b => b.y + b.h <= 226));
+    const last = S.recruits.at(-1).id;
+    row()
+      .find(b => b.tipKey.row === last)
+      .fn();
+    frame(G, () => drawTown(G));
+    assert.equal(row().length, 0);
+    const gold = S.gold;
+    assert.ok(key('Enter'));
+    assert.equal(S.gold, gold);
+    assert.equal(
+      S.party.some(m => m.id === last),
+      n < 3,
+    );
+    openPlace('inn');
+    frame(G, () => drawTown(G));
+    ui.hot.findLast(b => b.w === 118 && b.h === 17).fn();
+    frame(G, () => drawTown(G));
+    assert.ok(key('Escape'));
+    frame(G, () => drawTown(G));
+    assert.equal(row().length, 0);
+    assert.ok(key('Escape'));
+    assert.equal(key('Escape'), false);
   }
   assert.deepEqual(over, []);
 });
 
-test('what a leaning means is said in two lines', () => { for (const L of Object.values(LEANINGS)) for (const q of Object.values(L)) assert.ok(wrap(q.d, 176).length <= 2, q.d); });
+test('what a leaning means is said in two lines', () => {
+  for (const L of Object.values(LEANINGS)) for (const q of Object.values(L)) assert.ok(wrap(q.d, 176).length <= 2, q.d);
+});
 
 test('games from before there were leanings get one for everybody but the leader', () => {
-  const S = game('fighter'); M.hire(S, S.recruits[0].id); for (const m of [...S.party, ...S.recruits]) delete m.lean; const L = load(JSON.stringify(S));
-  assert.ok([...L.recruits, L.party[1]].every(m => leaningOf(m))); assert.equal(leaningOf(L.party[0]), null);
+  const S = game('fighter');
+  M.hire(S, S.recruits[0].id);
+  for (const m of [...S.party, ...S.recruits]) delete m.lean;
+  const L = load(JSON.stringify(S));
+  assert.ok([...L.recruits, L.party[1]].every(m => leaningOf(m)));
+  assert.equal(leaningOf(L.party[0]), null);
 });
 
 test('the arrow keys choose at the inn, Enter hires, and Escape goes back to the street', () => {
-  const S = game('mage', 400), G = stageOf(S), key = k => townKey(G, { key: k }); openPlace(); assert.equal(key('Escape'), false);
-  openPlace('inn'); frame(G, () => drawTown(G));
-  const second = S.recruits[1].id; assert.ok(key('ArrowRight')); assert.ok(key('Enter'));
-  assert.equal(S.party[1].id, second); assert.ok(key('Escape')); assert.equal(key('Escape'), false);
-  openPlace('gate'); frame(G, () => drawTown(G)); assert.ok(key('Enter')); assert.deepEqual(G.went, [1]);
+  const S = game('mage', 400),
+    G = stageOf(S),
+    key = k => townKey(G, { key: k });
+  openPlace();
+  assert.equal(key('Escape'), false);
+  openPlace('inn');
+  frame(G, () => drawTown(G));
+  const second = S.recruits[1].id;
+  assert.ok(key('ArrowRight'));
+  assert.ok(key('Enter'));
+  assert.equal(S.party[1].id, second);
+  assert.ok(key('Escape'));
+  assert.equal(key('Escape'), false);
+  openPlace('gate');
+  frame(G, () => drawTown(G));
+  assert.ok(key('Enter'));
+  assert.deepEqual(G.went, [1]);
 });
 
 test('every conversation in the story can be shown whole, answered and left', () => {
   const ids = [...Object.keys(TALK), ...Object.keys(EVENTS), ...Object.keys(BOSS).flatMap(k => [k + ':before', k + ':after'])];
   for (const id of ids) {
-    const talk = { ...talkOf(id), id }, S = game('thief', 300);
-    S.recruits.forEach((m, i) => { m.cls = ['cleric', 'mage', 'fighter'][i] || m.cls; });
-    while (S.party.length < 4) { S.gold = 300; M.hire(S, S.recruits[0].id); } S.depth = 1;
-    const G = stageOf(S), r = rng(SEED); assert.ok(!talk.who || hasFace(talk.who), `${talk.who} has no face`);
-    for (const node in talk.nodes) for (const e of [talk.nodes[node]].flatMap(q => Array.isArray(q.t) ? q.t.map(z => z.t) : [q.t])) assert.ok(wrap(e,
-      322).length <= 8, `${id} ${node} is too long for the box`);
-    S.stage = 'talk'; S.talk = { id };
+    const talk = { ...talkOf(id), id },
+      S = game('thief', 300);
+    S.recruits.forEach((m, i) => {
+      m.cls = ['cleric', 'mage', 'fighter'][i] || m.cls;
+    });
+    while (S.party.length < 4) {
+      S.gold = 300;
+      M.hire(S, S.recruits[0].id);
+    }
+    S.depth = 1;
+    const G = stageOf(S),
+      r = rng(SEED);
+    assert.ok(!talk.who || hasFace(talk.who), `${talk.who} has no face`);
+    for (const node in talk.nodes)
+      for (const e of [talk.nodes[node]].flatMap(q => (Array.isArray(q.t) ? q.t.map(z => z.t) : [q.t])))
+        assert.ok(wrap(e, 322).length <= 8, `${id} ${node} is too long for the box`);
+    S.stage = 'talk';
+    S.talk = { id };
     for (let i = 0; i < 40 && S.talk; i++) {
       texts.clear();
-      frame(G, () => drawTalk(G, talk)); words.length = 0; frame(G, () => drawTalk(G, talk, () => true)); assertApart();
-      assert.ok(texts.size > 0); for (const t of texts.keys()) assert.doesNotMatch(t, /%|chance#/, `${id} tells how likely an answer is to go well`);
+      frame(G, () => drawTalk(G, talk));
+      words.length = 0;
+      frame(G, () => drawTalk(G, talk, () => true));
+      assertApart();
+      assert.ok(texts.size > 0);
+      for (const t of texts.keys()) assert.doesNotMatch(t, /%|chance#/, `${id} tells how likely an answer is to go well`);
       if (S.talk.said !== null) {
-        const L = S.talk.gains.length; assert.ok(wrap(S.talk.said, 322).length * 11 + Math.min(3, L) * 11 <= 104, `${id}: ${S.talk.said}`);
+        const L = S.talk.gains.length;
+        assert.ok(wrap(S.talk.said, 322).length * 11 + Math.min(3, L) * 11 <= 104, `${id}: ${S.talk.said}`);
       }
       if (!talkKey(G, talk, { key: 'Enter' })) {
-        const O = optionsOf(talk.nodes[S.talk.node], S); talkKey(G, talk, { key: String(i > 24 ? O.length : 1 + Math.floor(r() * O.length)) });
+        const O = optionsOf(talk.nodes[S.talk.node], S);
+        talkKey(G, talk, { key: String(i > 24 ? O.length : 1 + Math.floor(r() * O.length)) });
       }
     }
-    assert.equal(S.talk, null, id + ' never ends'); assert.equal(S.stage, 'walk');
+    assert.equal(S.talk, null, id + ' never ends');
+    assert.equal(S.stage, 'walk');
   }
   assert.deepEqual(over, []);
 });
 
 test('the words of a conversation come at once with the answers, or at the pace of speech', async () => {
-  const { opt } = await import('../pixel/screens.js'), { speech } = await import('../pixel/talk.js'), was = opt.spoken;
-  const id = Object.keys(TALK).find(k => { const S = game('mage', 300); S.talk = { id: k }; M.openTalk(S, { ...talkOf(k), id: k }); return optionsOf(talkOf(k).nodes[S.talk.node], S).length > 1; });
+  const { opt } = await import('../pixel/screens.js'),
+    { speech } = await import('../pixel/talk.js'),
+    was = opt.spoken;
+  const id = Object.keys(TALK).find(k => {
+    const S = game('mage', 300);
+    S.talk = { id: k };
+    M.openTalk(S, { ...talkOf(k), id: k });
+    return optionsOf(talkOf(k).nodes[S.talk.node], S).length > 1;
+  });
   const talk = { ...talkOf(id), id };
-  const look = (G, ms) => { ui.now += ms; ui.hot = []; words.length = 0; drawTalk(G, talk); return { said: words.filter(q => q[0] === 130 && q[1] < 130).length, answers: ui.hot.filter(b => b.w === 440).length }; };
-  const start = () => { const S = game('mage', 300); S.stage = 'talk'; S.talk = { id }; const G = stageOf(S); return G; };
+  const look = (G, ms) => {
+    ui.now += ms;
+    ui.hot = [];
+    words.length = 0;
+    drawTalk(G, talk);
+    return { said: words.filter(q => q[0] === 130 && q[1] < 130).length, answers: ui.hot.filter(b => b.w === 440).length };
+  };
+  const start = () => {
+    const S = game('mage', 300);
+    S.stage = 'talk';
+    S.talk = { id };
+    const G = stageOf(S);
+    return G;
+  };
   // Another conversation in between, so that this one begins anew.
-  const other = () => { const k = Object.keys(TALK).find(q => q !== id), S = game('mage', 300); S.talk = { id: k }; drawTalk(stageOf(S), { ...talkOf(k), id: k }); };
+  const other = () => {
+    const k = Object.keys(TALK).find(q => q !== id),
+      S = game('mage', 300);
+    S.talk = { id: k };
+    drawTalk(stageOf(S), { ...talkOf(k), id: k });
+  };
   try {
-    opt.spoken = false; other(); let G = start(); const whole = look(G, 0); assert.ok(whole.said > 0); assert.ok(whole.answers > 1, 'the answers are there in the first picture');
-    opt.spoken = true; other(); G = start(); assert.equal(look(G, 0).answers, 0);
-    const { end } = speech(wrap(textOf(talk.nodes[G.S.talk.node], G.S), 322)); assert.ok(end > 2000);
-    assert.equal(look(G, end - 1).answers, 0, 'no answer while somebody speaks'); assert.equal(look(G, 1).answers, 1); assert.equal(look(G, 400).answers, 2, 'the answers follow one by one');
-    other(); G = start(); look(G, 0); assert.ok(talkKey(G, talk, { key: 'Enter' })); assert.deepEqual(look(G, 0), whole, 'Enter shows the rest');
-    other(); G = start(); look(G, 0); ui.hot.find(b => b.w === 480 && b.h === 227).fn(); assert.deepEqual(look(G, 0), whole, 'and so does a click');
-  } finally { opt.spoken = was; }
-  const { L, end } = speech(['One, two. ', 'Three']); assert.deepEqual(L.flat().map(q => q[0]), ['One, ', 'two. ', 'Three']);
-  const [a, b, c] = L.flat().map(q => q[1]); assert.ok(a === 0 && c - b > b - a && end > c, 'a full stop takes longer than a comma');
+    opt.spoken = false;
+    other();
+    let G = start();
+    const whole = look(G, 0);
+    assert.ok(whole.said > 0);
+    assert.ok(whole.answers > 1, 'the answers are there in the first picture');
+    opt.spoken = true;
+    other();
+    G = start();
+    assert.equal(look(G, 0).answers, 0);
+    const { end } = speech(wrap(textOf(talk.nodes[G.S.talk.node], G.S), 322));
+    assert.ok(end > 2000);
+    assert.equal(look(G, end - 1).answers, 0, 'no answer while somebody speaks');
+    assert.equal(look(G, 1).answers, 1);
+    assert.equal(look(G, 400).answers, 2, 'the answers follow one by one');
+    other();
+    G = start();
+    look(G, 0);
+    assert.ok(talkKey(G, talk, { key: 'Enter' }));
+    assert.deepEqual(look(G, 0), whole, 'Enter shows the rest');
+    other();
+    G = start();
+    look(G, 0);
+    ui.hot.find(b => b.w === 480 && b.h === 227).fn();
+    assert.deepEqual(look(G, 0), whole, 'and so does a click');
+  } finally {
+    opt.spoken = was;
+  }
+  const { L, end } = speech(['One, two. ', 'Three']);
+  assert.deepEqual(
+    L.flat().map(q => q[0]),
+    ['One, ', 'two. ', 'Three'],
+  );
+  const [a, b, c] = L.flat().map(q => q[1]);
+  assert.ok(a === 0 && c - b > b - a && end > c, 'a full stop takes longer than a comma');
 });
 
 test('every race is described in full, and its line of strengths and weaknesses fits', async () => {
-  const { RACES, traitsOf } = await import('../pixel/party.js'), { tw } = await import('../pixel/draw.js');
+  const { RACES, traitsOf } = await import('../pixel/party.js'),
+    { tw } = await import('../pixel/draw.js');
   for (const k in RACES) {
-    assert.ok(wrap(RACES[k].blurb, 318).length <= 3, `${k} is too long`); assert.ok(wrap(RACES[k].blurb, 318).length > 1);
-    const L = traitsOf(k); assert.ok(L.length, k); assert.ok(L.reduce((n, [t]) => n + tw(t) + 14, -14) <= 320, `the traits of ${k} are too wide`);
+    assert.ok(wrap(RACES[k].blurb, 318).length <= 3, `${k} is too long`);
+    assert.ok(wrap(RACES[k].blurb, 318).length > 1);
+    const L = traitsOf(k);
+    assert.ok(L.length, k);
+    assert.ok(L.reduce((n, [t]) => n + tw(t) + 14, -14) <= 320, `the traits of ${k} are too wide`);
     assert.equal(L.filter(q => !q[1]).length, Object.values(RACES[k].adj).filter(v => v < 0).length);
   }
-  assert.deepEqual(traitsOf('dwarf').map(q => q[0]), ['Constitution +1', 'Charisma -1', '+2 hit points', '+5% saves']);
+  assert.deepEqual(
+    traitsOf('dwarf').map(q => q[0]),
+    ['Constitution +1', 'Charisma -1', '+2 hit points', '+5% saves'],
+  );
 });
 
 test('a long name can be typed, and is cut only where there is no room', async () => {
-  const { drawCreate, newCreate, createKey, caption } = await import('../pixel/create.js'), { short, tw } = await import('../pixel/draw.js');
-  const G = { menu() {}, start: m => { G.m = m; } }, draw = () => frame(G, () => drawCreate(G)), key = k => createKey({ key: k });
-  newCreate(); draw(); do { key('r'); draw(); draw(); } while (caption()[0][0] !== 'S'); for (let i = 0; i < 3; i++) { key('Enter'); draw(); }
-  for (const c of 'Andromolight') key(c); draw(); assert.equal(caption()[0], 'Andromolight'); key('Enter'); assert.equal(G.m.name, 'Andromolight');
-  assert.ok(tw(short('Andromolight', 45)) <= 45); assert.match(short('Andromolight', 45), /^Androm.*\.$/); assert.equal(short('Marra', 45), 'Marra');
-  const S = game('mage', 400), T = stageOf(S); S.party[0].name = 'WWWWMMMMAAAA'; for (const k of [null, 'inn', 'forge', 'chapel', 'shop', 'gate']) { openPlace(k); frame(T, () => drawTown(T)); }
+  const { drawCreate, newCreate, createKey, caption } = await import('../pixel/create.js'),
+    { short, tw } = await import('../pixel/draw.js');
+  const G = {
+      menu() {},
+      start: m => {
+        G.m = m;
+      },
+    },
+    draw = () => frame(G, () => drawCreate(G)),
+    key = k => createKey({ key: k });
+  newCreate();
+  draw();
+  do {
+    key('r');
+    draw();
+    draw();
+  } while (caption()[0][0] !== 'S');
+  for (let i = 0; i < 3; i++) {
+    key('Enter');
+    draw();
+  }
+  for (const c of 'Andromolight') key(c);
+  draw();
+  assert.equal(caption()[0], 'Andromolight');
+  key('Enter');
+  assert.equal(G.m.name, 'Andromolight');
+  assert.ok(tw(short('Andromolight', 45)) <= 45);
+  assert.match(short('Andromolight', 45), /^Androm.*\.$/);
+  assert.equal(short('Marra', 45), 'Marra');
+  const S = game('mage', 400),
+    T = stageOf(S);
+  S.party[0].name = 'WWWWMMMMAAAA';
+  for (const k of [null, 'inn', 'forge', 'chapel', 'shop', 'gate']) {
+    openPlace(k);
+    frame(T, () => drawTown(T));
+  }
   assert.deepEqual(over, []);
 });
 
 test('a new character has no class until one is chosen, and no words leave the screen', async () => {
   const { drawCreate, newCreate, createKey, caption, shownLook } = await import('../pixel/create.js');
-  const G = { menu() {}, start() {} }, draw = () => frame(G, () => drawCreate(G)), key = k => createKey({ key: k });
-  const click = (x, y) => { ui.hot.findLast(b => x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h).fn(); draw(); };
+  const G = { menu() {}, start() {} },
+    draw = () => frame(G, () => drawCreate(G)),
+    key = k => createKey({ key: k });
+  const click = (x, y) => {
+    ui.hot.findLast(b => x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h).fn();
+    draw();
+  };
   for (let i = 0; i < 60; i++) {
-    newCreate(); draw(); assert.equal(caption()[0], 'Who will it be?');
+    newCreate();
+    draw();
+    assert.equal(caption()[0], 'Who will it be?');
     let was = '';
     for (let n = 0; n < 4; n++) {
-      key('r'); draw(); draw(); const now = caption()[0] + shownLook();
-      assert.match(caption()[0], /^(Suits a |Who will)/, 'the dice alone only suggest'); if (caption()[0][0] === 'S') assert.notEqual(now, was, 'the picture changes with each roll'); was = now;
+      key('r');
+      draw();
+      draw();
+      const now = caption()[0] + shownLook();
+      assert.match(caption()[0], /^(Suits a |Who will)/, 'the dice alone only suggest');
+      if (caption()[0][0] === 'S') assert.notEqual(now, was, 'the picture changes with each roll');
+      was = now;
     }
-    for (let n = 0; n < 6; n++) { click(200, 48 + n * 28); click(200, 48 + n * 28); }
-    key('Enter'); draw(); assert.deepEqual(caption(), ['Human', 'Choose a class next']);
-    key('Enter'); draw(); assert.match(caption()[1], /any class/, 'the class that suits best is only a suggestion');
-    click(420, 85); assert.equal(caption()[0], 'Mage'); assert.equal(caption()[1], 'Human');
+    for (let n = 0; n < 6; n++) {
+      click(200, 48 + n * 28);
+      click(200, 48 + n * 28);
+    }
+    key('Enter');
+    draw();
+    assert.deepEqual(caption(), ['Human', 'Choose a class next']);
+    key('Enter');
+    draw();
+    assert.match(caption()[1], /any class/, 'the class that suits best is only a suggestion');
+    click(420, 85);
+    assert.equal(caption()[0], 'Mage');
+    assert.equal(caption()[1], 'Human');
   }
   assert.deepEqual(over, []);
 });
 
 test('no words lie over others on the title and in its settings, whatever is saved and whatever was clicked', async () => {
-  const { drawTitle, settings } = await import('../pixel/screens.js'), G = { S: game('mage', 100), R: { stage: 'map' }, resume() {}, create() {}, erase() {} };
+  const { drawTitle, settings } = await import('../pixel/screens.js'),
+    G = { S: game('mage', 100), R: { stage: 'map' }, resume() {}, create() {}, erase() {} };
   const check = what => {
-    ui.now += 100; ui.hot = []; words.length = 0; drawTitle(G); assert.ok(words.length > 4);
+    ui.now += 100;
+    ui.hot = [];
+    words.length = 0;
+    drawTitle(G);
+    assert.ok(words.length > 4);
     words.splice(0, words.length, ...words.filter(q => q[1] > 9)); // The name of the game lies on its own shadow.
-    words.forEach(([x, y, w], i) => words.slice(i + 1).forEach(([a, b, v]) => assert.ok(Math.abs(y - b) >= 9 || x + w <= a + 1 || a + v <= x + 1, `${what}: words overlap at ${x},${y} and ${a},${b}`)));
+    words.forEach(([x, y, w], i) =>
+      words
+        .slice(i + 1)
+        .forEach(([a, b, v]) =>
+          assert.ok(Math.abs(y - b) >= 9 || x + w <= a + 1 || a + v <= x + 1, `${what}: words overlap at ${x},${y} and ${a},${b}`),
+        ),
+    );
   };
-  settings(false); check('at first'); assert.equal(ui.hot.filter(b => b.w === 228).length, 0, 'the title itself has no settings on it');
-  ui.hot.find(b => b.w === 78).fn(); check('Settings'); for (let n = 0; n < 12; n++) for (let i = 0; i < 4; i++) { const rows = ui.hot.filter(b => b.w === 228); assert.equal(rows.length, 12); rows[n].fn(); check(`row ${n + 1}, click ${i + 1}`); }
-  ui.hot.find(b => b.w === 107).fn(); check('Delete saved game'); settings(false); check('back in the settings');
-  ui.hot.find(b => b.w === 110).fn(); check('Done'); assert.equal(ui.hot.filter(b => b.w === 228).length, 0, '"Done" leads back to the title');
-  ui.now += 5000; ui.hot.filter(b => b.w === 108)[1].fn(); check('New game'); const told = s => words.some(q => q[2] === tw(s) + 1 || q[2] === tw(s)); assert.ok(told('The saved game is kept, and can be brought back under "Settings"'), 'what happens to it is said'); ui.now += 5000;
+  settings(false);
+  check('at first');
+  assert.equal(ui.hot.filter(b => b.w === 228).length, 0, 'the title itself has no settings on it');
+  ui.hot.find(b => b.w === 78).fn();
+  check('Settings');
+  for (let n = 0; n < 12; n++)
+    for (let i = 0; i < 4; i++) {
+      const rows = ui.hot.filter(b => b.w === 228);
+      assert.equal(rows.length, 12);
+      rows[n].fn();
+      check(`row ${n + 1}, click ${i + 1}`);
+    }
+  ui.hot.find(b => b.w === 107).fn();
+  check('Delete saved game');
+  settings(false);
+  check('back in the settings');
+  ui.hot.find(b => b.w === 110).fn();
+  check('Done');
+  assert.equal(ui.hot.filter(b => b.w === 228).length, 0, '"Done" leads back to the title');
+  ui.now += 5000;
+  ui.hot.filter(b => b.w === 108)[1].fn();
+  check('New game');
+  const told = s => words.some(q => q[2] === tw(s) + 1 || q[2] === tw(s));
+  assert.ok(told('The saved game is kept, and can be brought back under "Settings"'), 'what happens to it is said');
+  ui.now += 5000;
 });
 
 test('a message at the top of the halls stands between the buttons and the map', async () => {
-  const { sayBox } = await import('../pixel/campaign.js'), L = wrap('Next: Find the stairs to level 2. Prior Aldous has the key to the stairs, and he does not mean to give it to anybody who asks.', 330).slice(0, 3);
-  const b = sayBox(L, true); assert.ok(b.x - b.w / 2 >= 106 && b.x + b.w / 2 <= 412, `${b.x} ${b.w}`); assert.equal(b.L.join(' '), L.join(' ')); assert.deepEqual(sayBox(L, false).L, L);
+  const { sayBox } = await import('../pixel/campaign.js'),
+    L = wrap(
+      'Next: Find the stairs to level 2. Prior Aldous has the key to the stairs, and he does not mean to give it to anybody who asks.',
+      330,
+    ).slice(0, 3);
+  const b = sayBox(L, true);
+  assert.ok(b.x - b.w / 2 >= 106 && b.x + b.w / 2 <= 412, `${b.x} ${b.w}`);
+  assert.equal(b.L.join(' '), L.join(' '));
+  assert.deepEqual(sayBox(L, false).L, L);
 });
 
 test('"Earlier games" is on the title once a game has ended, and its pages fit whatever is in the book', async () => {
-  const { drawTitle, settings } = await import('../pixel/screens.js'), { ENDINGS } = await import('../pixel/story.js'), { FELL } = await import('../pixel/past.js'); over.length = 0; settings(false);
-  const { party } = pairGame(), ends = [...Object.keys(ENDINGS), FELL], book = Array.from({ length: 10 }, (_, i) => ({ id: i, end: ends[i % 5], d: 6, fights: 120, foes: 400, fell: 20, tales: ['kit:a'], keep: i % 5 < 4 && i % 2 ? 'gauntlets' : null, left: null, found: i > 5, party: party.slice(0, 1 + i % 4) }));
-  const G = { S: null, book: [], resume() {}, create() {}, erase() {} }, draw = (x, y) => { words.length = 0; frame(G, () => drawTitle(G), x, y); }, opener = () => ui.hot.find(b => b.w === 84);
+  const { drawTitle, settings } = await import('../pixel/screens.js'),
+    { ENDINGS } = await import('../pixel/story.js'),
+    { FELL } = await import('../pixel/past.js');
+  over.length = 0;
+  settings(false);
+  const { party } = pairGame(),
+    ends = [...Object.keys(ENDINGS), FELL],
+    book = Array.from({ length: 10 }, (_, i) => ({
+      id: i,
+      end: ends[i % 5],
+      d: 6,
+      fights: 120,
+      foes: 400,
+      fell: 20,
+      tales: ['kit:a'],
+      keep: i % 5 < 4 && i % 2 ? 'gauntlets' : null,
+      left: null,
+      found: i > 5,
+      party: party.slice(0, 1 + (i % 4)),
+    }));
+  const G = { S: null, book: [], resume() {}, create() {}, erase() {} },
+    draw = (x, y) => {
+      words.length = 0;
+      frame(G, () => drawTitle(G), x, y);
+    },
+    opener = () => ui.hot.find(b => b.w === 84);
   for (const S of [null, game('mage', 100)]) {
-    G.S = S; G.book = []; draw(); assert.equal(opener(), undefined); G.book = book; draw(); const L = ui.hot; for (const [i, b] of L.entries()) { assert.ok(b.x >= 0 && b.x + b.w <= 480); if (i) assert.ok(b.x >= L[i - 1].x + L[i - 1].w); }
-    if (S) { ui.hot[1].fn(); draw(); assert.ok(tw('Yes, start again') <= ui.hot[1].w - 6, 'the question fits the button'); assertApart(); }
-    opener().fn(); assert.ok(settings.open()); draw(); assertApart(); const seen = [ui.hot.length]; for (let n = 0; n < 2; n++) { ui.hot.find(b => b.x === 398).fn(); draw(); assertApart(); seen.push(ui.hot.length); } assert.deepEqual(seen, [2, 3, 2], 'three pages, without a way past either end');
-    assert.equal(settings(false), true, 'Esc closes it'); assert.ok(!settings.open());
+    G.S = S;
+    G.book = [];
+    draw();
+    assert.equal(opener(), undefined);
+    G.book = book;
+    draw();
+    const L = ui.hot;
+    for (const [i, b] of L.entries()) {
+      assert.ok(b.x >= 0 && b.x + b.w <= 480);
+      if (i) assert.ok(b.x >= L[i - 1].x + L[i - 1].w);
+    }
+    if (S) {
+      ui.hot[1].fn();
+      draw();
+      assert.ok(tw('Yes, start again') <= ui.hot[1].w - 6, 'the question fits the button');
+      assertApart();
+    }
+    opener().fn();
+    assert.ok(settings.open());
+    draw();
+    assertApart();
+    const seen = [ui.hot.length];
+    for (let n = 0; n < 2; n++) {
+      ui.hot.find(b => b.x === 398).fn();
+      draw();
+      assertApart();
+      seen.push(ui.hot.length);
+    }
+    assert.deepEqual(seen, [2, 3, 2], 'three pages, without a way past either end');
+    assert.equal(settings(false), true, 'Esc closes it');
+    assert.ok(!settings.open());
   }
   assert.deepEqual(over, []);
 });
 
 test('"Quit" on the title closes the game at one click, and names another way if the browser refuses', async t => {
-  let on = 'Win32'; const own = Object.getOwnPropertyDescriptor(globalThis, 'navigator'); Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { get platform() { return on; } } }); t.after(() => { delete globalThis.navigator; if (own) Object.defineProperty(globalThis, 'navigator', own); });
-  const { drawTitle, settings } = await import('../pixel/screens.js'), { touch } = await import('../pixel/draw.js'); assert.ok(!touch); settings(false);
-  for (const [S, keys] of [[null, 'Ctrl+W closes the tab, and Alt+F4 the window.'], [game('mage', 100), 'Cmd+W closes the tab, and Cmd+Q the browser.']]) {
-    on = keys.startsWith('Cmd') ? 'MacIntel' : 'Win32'; let n = 0; const G = { S, R: null, resume() {}, create() {}, erase() {}, quit: () => n++ }, draw = ms => { ui.now += ms; ui.hot = []; words.length = 0; drawTitle(G); return Math.max(0, ...words.filter(q => q[1] === 258).map(q => q[2])); };
-    const was = draw(10000), about = 'The story deals with the death of children, with grief, and with undead violence.'; assert.equal(was, S ? 0 : tw(about) + 1, 'below the buttons stands what the story is about before a first game, and nothing after that'); const b = ui.hot.filter(q => q.w === 60); assert.equal(b.length, 1); b[0].fn(); assert.equal(n, 1);
-    assert.equal(draw(100), was, 'nothing is said while the window closes'); assert.equal(draw(900), tw(`The browser keeps the game open. ${keys}`) + 1); assert.equal(draw(10000), was);
+  let on = 'Win32';
+  const own = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      get platform() {
+        return on;
+      },
+    },
+  });
+  t.after(() => {
+    delete globalThis.navigator;
+    if (own) Object.defineProperty(globalThis, 'navigator', own);
+  });
+  const { drawTitle, settings } = await import('../pixel/screens.js'),
+    { touch } = await import('../pixel/draw.js');
+  assert.ok(!touch);
+  settings(false);
+  for (const [S, keys] of [
+    [null, 'Ctrl+W closes the tab, and Alt+F4 the window.'],
+    [game('mage', 100), 'Cmd+W closes the tab, and Cmd+Q the browser.'],
+  ]) {
+    on = keys.startsWith('Cmd') ? 'MacIntel' : 'Win32';
+    let n = 0;
+    const G = { S, R: null, resume() {}, create() {}, erase() {}, quit: () => n++ },
+      draw = ms => {
+        ui.now += ms;
+        ui.hot = [];
+        words.length = 0;
+        drawTitle(G);
+        return Math.max(0, ...words.filter(q => q[1] === 258).map(q => q[2]));
+      };
+    const was = draw(10000),
+      about = 'The story deals with the death of children, with grief, and with undead violence.';
+    assert.equal(
+      was,
+      S ? 0 : tw(about) + 1,
+      'below the buttons stands what the story is about before a first game, and nothing after that',
+    );
+    const b = ui.hot.filter(q => q.w === 60);
+    assert.equal(b.length, 1);
+    b[0].fn();
+    assert.equal(n, 1);
+    assert.equal(draw(100), was, 'nothing is said while the window closes');
+    assert.equal(draw(900), tw(`The browser keeps the game open. ${keys}`) + 1);
+    assert.equal(draw(10000), was);
   }
   assert.deepEqual(over, []);
 });
 
 test('the copy played on the web has "3D version" on the title in place of "Quit"', async () => {
-  const { drawTitle, settings } = await import('../pixel/screens.js'); settings(false); const was = document.documentElement;
+  const { drawTitle, settings } = await import('../pixel/screens.js');
+  settings(false);
+  const was = document.documentElement;
   try {
     document.documentElement = { dataset: { beside: '3d/' } };
     for (const S of [null, game('mage', 100)]) {
-      const to = [], G = { S, R: null, resume() {}, create() {}, erase() {}, quit: () => assert.fail('nothing quits'), leave: p => to.push(p) }; ui.now += 10000; ui.hot = []; words.length = 0; drawTitle(G);
-      assert.equal(ui.hot.filter(b => b.w === 60).length, 0); const b = ui.hot.filter(q => q.w === 74); assert.equal(b.length, 1); assert.ok(tw('3D version') < 74); b[0].fn(); assert.deepEqual(to, ['3d/']);
+      const to = [],
+        G = { S, R: null, resume() {}, create() {}, erase() {}, quit: () => assert.fail('nothing quits'), leave: p => to.push(p) };
+      ui.now += 10000;
+      ui.hot = [];
+      words.length = 0;
+      drawTitle(G);
+      assert.equal(ui.hot.filter(b => b.w === 60).length, 0);
+      const b = ui.hot.filter(q => q.w === 74);
+      assert.equal(b.length, 1);
+      assert.ok(tw('3D version') < 74);
+      b[0].fn();
+      assert.deepEqual(to, ['3d/']);
     }
-  } finally { document.documentElement = was; }
+  } finally {
+    document.documentElement = was;
+  }
   assert.deepEqual(over, []);
 });
 
 test('a downloaded copy has "3D version" beside "Quit", and room for every button and for what is said below them', async () => {
-  const { drawTitle, notThere, settings } = await import('../pixel/screens.js'); settings(false); const was = globalThis.location; globalThis.location = { protocol: 'file:' };
+  const { drawTitle, notThere, settings } = await import('../pixel/screens.js');
+  settings(false);
+  const was = globalThis.location;
+  globalThis.location = { protocol: 'file:' };
   try {
-    const done = game('mage', 100); done.stage = 'done'; done.depth = 6; done.levels = { ...done.levels, 6: { things: [{ id: 'girl', k: 'event', event: 'ysolde', used: true }], rooms: [] } };
-    for (const S of [null, game('mage', 100), done]) for (const book of [[], [{}]]) {
-      const G = { S, R: null, book, resume() {}, create() {}, erase() {}, quit() {}, leave() {} }; ui.now += 10000; ui.hot = []; words.length = 0; drawTitle(G);
-      const row = ui.hot.filter(b => b.y > 220).sort((a, b) => a.x - b.x); assert.equal(row.length, 4 + !!S + book.length); assert.ok(row[0].x >= 4 && row.at(-1).x + row.at(-1).w <= 476); row.slice(1).forEach((b, i) => assert.equal(b.x - row[i].x - row[i].w, 8));
-      const fits = ['New game', 'Settings', ...(book.length ? ['Earlier games'] : []), '3D version', 'Quit']; row.slice(-fits.length).forEach((b, i) => assert.ok(tw(fits[i]) + 6 <= b.w, fits[i])); if (S === done) { let n = 0; G.resume = () => n++; assert.ok(tw('The last page') + 6 <= row[0].w); row[0].fn(); assert.equal(n, 1, 'the way back to the last page'); } else assert.ok(!S || tw('Continue') + 6 <= row[0].w && tw('Yes, start again') + 4 <= row[1].w, 'the question fits');
-      notThere(); words.length = 0; drawTitle(G); assert.ok(words.some(q => q[1] === 258));
-    }
-  } finally { globalThis.location = was; }
+    const done = game('mage', 100);
+    done.stage = 'done';
+    done.depth = 6;
+    done.levels = { ...done.levels, 6: { things: [{ id: 'girl', k: 'event', event: 'ysolde', used: true }], rooms: [] } };
+    for (const S of [null, game('mage', 100), done])
+      for (const book of [[], [{}]]) {
+        const G = { S, R: null, book, resume() {}, create() {}, erase() {}, quit() {}, leave() {} };
+        ui.now += 10000;
+        ui.hot = [];
+        words.length = 0;
+        drawTitle(G);
+        const row = ui.hot.filter(b => b.y > 220).sort((a, b) => a.x - b.x);
+        assert.equal(row.length, 4 + !!S + book.length);
+        assert.ok(row[0].x >= 4 && row.at(-1).x + row.at(-1).w <= 476);
+        row.slice(1).forEach((b, i) => assert.equal(b.x - row[i].x - row[i].w, 8));
+        const fits = ['New game', 'Settings', ...(book.length ? ['Earlier games'] : []), '3D version', 'Quit'];
+        row.slice(-fits.length).forEach((b, i) => assert.ok(tw(fits[i]) + 6 <= b.w, fits[i]));
+        if (S === done) {
+          let n = 0;
+          G.resume = () => n++;
+          assert.ok(tw('The last page') + 6 <= row[0].w);
+          row[0].fn();
+          assert.equal(n, 1, 'the way back to the last page');
+        } else assert.ok(!S || (tw('Continue') + 6 <= row[0].w && tw('Yes, start again') + 4 <= row[1].w), 'the question fits');
+        notThere();
+        words.length = 0;
+        drawTitle(G);
+        assert.ok(words.some(q => q[1] === 258));
+      }
+  } finally {
+    globalThis.location = was;
+  }
   assert.deepEqual(over, []);
 });
 
 test('a saved game is deleted with a button of its own, after a question that can be refused', async () => {
-  const { drawTitle, settings } = await import('../pixel/screens.js'), S = game('mage', 100), gone = [];
-  const G = { S, R: { stage: 'map' }, resume() {}, create() {}, erase: run => { gone.push(run); if (!run) G.S = null; else G.R = null; } };
-  const draw = () => { ui.now += 100; ui.hot = []; words.length = 0; drawTitle(G); }, at = (w, y) => ui.hot.filter(b => b.w === w && (!y || b.y === y)), rows = () => at(228).length;
+  const { drawTitle, settings } = await import('../pixel/screens.js'),
+    S = game('mage', 100),
+    gone = [];
+  const G = {
+    S,
+    R: { stage: 'map' },
+    resume() {},
+    create() {},
+    erase: run => {
+      gone.push(run);
+      if (!run) G.S = null;
+      else G.R = null;
+    },
+  };
+  const draw = () => {
+      ui.now += 100;
+      ui.hot = [];
+      words.length = 0;
+      drawTitle(G);
+    },
+    at = (w, y) => ui.hot.filter(b => b.w === w && (!y || b.y === y)),
+    rows = () => at(228).length;
   const says = s => words.some(q => q[2] === tw(s) || q[2] === tw(s) + 1);
-  settings(true); draw(); assert.equal(rows(), 12, 'every row is an option'); assert.equal(at(107).length, 1);
-  const opener = at(107)[0], older = at(60)[1];
+  settings(true);
+  draw();
+  assert.equal(rows(), 12, 'every row is an option');
+  assert.equal(at(107).length, 1);
+  const opener = at(107)[0],
+    older = at(60)[1];
   for (const b of [opener, older]) {
-    b.fn(); draw(); assert.equal(rows(), 0, 'the question stands alone'); assert.equal(ui.hot.length, 2);
-    for (const q of ui.hot) assert.ok(q.y >= b.y + b.h || q.y + q.h <= b.y || q.x >= b.x + b.w || q.x + q.w <= b.x, 'a double click answers nothing');
-    ui.hot[1].fn(); draw(); assert.equal(rows(), 12, '"No, keep it" leads back to the settings');
-    b.fn(); assert.equal(settings(false), true); assert.ok(settings.open(), 'Esc leaves only the question'); draw(); assert.equal(rows(), 12);
+    b.fn();
+    draw();
+    assert.equal(rows(), 0, 'the question stands alone');
+    assert.equal(ui.hot.length, 2);
+    for (const q of ui.hot)
+      assert.ok(q.y >= b.y + b.h || q.y + q.h <= b.y || q.x >= b.x + b.w || q.x + q.w <= b.x, 'a double click answers nothing');
+    ui.hot[1].fn();
+    draw();
+    assert.equal(rows(), 12, '"No, keep it" leads back to the settings');
+    b.fn();
+    assert.equal(settings(false), true);
+    assert.ok(settings.open(), 'Esc leaves only the question');
+    draw();
+    assert.equal(rows(), 12);
   }
   assert.deepEqual(gone, [], 'nothing has been deleted so far');
-  opener.fn(); draw(); assert.ok(says('The party is in Vessen.')); ui.hot[0].fn(); assert.deepEqual(gone, [false]); draw(); assert.ok(says('The saved game is deleted.')); assert.equal(at(107).length, 0, 'nothing is left to delete');
-  at(60)[1].fn(); draw(); ui.hot[0].fn(); assert.deepEqual(gone, [false, true]); draw(); assert.equal(at(60).length, 0);
-  settings(false); assert.ok(!settings.open()); assert.deepEqual(over, []);
+  opener.fn();
+  draw();
+  assert.ok(says('The party is in Vessen.'));
+  ui.hot[0].fn();
+  assert.deepEqual(gone, [false]);
+  draw();
+  assert.ok(says('The saved game is deleted.'));
+  assert.equal(at(107).length, 0, 'nothing is left to delete');
+  at(60)[1].fn();
+  draw();
+  ui.hot[0].fn();
+  assert.deepEqual(gone, [false, true]);
+  draw();
+  assert.equal(at(60).length, 0);
+  settings(false);
+  assert.ok(!settings.open());
+  assert.deepEqual(over, []);
 });
 
 test('every race and class is described in full, whatever the dice, and fits its panel', async () => {
-  const { drawCreate, newCreate, createKey, caption } = await import('../pixel/create.js'), { RACES } = await import('../pixel/party.js');
-  for (const k in RACES) { assert.equal(wrap(RACES[k].play, 306).length, 2, `the advice for ${k}`); assert.ok(wrap(RACES[k].blurb, 306).length <= 3, k); }
+  const { drawCreate, newCreate, createKey, caption } = await import('../pixel/create.js'),
+    { RACES } = await import('../pixel/party.js');
+  for (const k in RACES) {
+    assert.equal(wrap(RACES[k].play, 306).length, 2, `the advice for ${k}`);
+    assert.ok(wrap(RACES[k].blurb, 306).length <= 3, k);
+  }
   for (const k in CLASSES) assert.ok(wrap(CLASSES[k].about, 306).length <= 3, k);
-  const G = { menu() {}, start(m) { G.m = m; } }, draw = (x, y) => frame(G, () => drawCreate(G), x, y), key = k => createKey({ key: k });
+  const G = {
+      menu() {},
+      start(m) {
+        G.m = m;
+      },
+    },
+    draw = (x, y) => frame(G, () => drawCreate(G), x, y),
+    key = k => createKey({ key: k });
   const next = () => ui.hot.filter(b => b.w === 132 && b.y === 238).length;
   for (let i = 0; i < 6; i++) {
-    newCreate(); draw(); key('r'); draw(); draw(); key('Enter'); draw(); for (let n = 0; n < i; n++) key('ArrowRight');
-    draw(); const race = Object.keys(RACES)[i]; assert.equal(caption()[0], RACES[race].name); key('Enter');
+    newCreate();
+    draw();
+    key('r');
+    draw();
+    draw();
+    key('Enter');
+    draw();
+    for (let n = 0; n < i; n++) key('ArrowRight');
+    draw();
+    const race = Object.keys(RACES)[i];
+    assert.equal(caption()[0], RACES[race].name);
+    key('Enter');
     for (const _ in CLASSES) {
       for (let y = 150; y < 205; y += 6) for (let x = 156; x < 474; x += 14) draw(x, y);
       const cls = Object.keys(CLASSES).find(k => CLASSES[k].name === caption()[0]);
       if (!RACES[race].classes.includes(cls)) assert.equal(next(), 0, `${race} ${cls} can be read about, but not chosen`);
-      key('ArrowRight'); draw();
+      key('ArrowRight');
+      draw();
     }
   }
   assert.deepEqual(over, []);
@@ -599,165 +1727,620 @@ test('every race and class is described in full, whatever the dice, and fits its
 
 test('a class that was picked is kept when another race can have it as well', async () => {
   const { drawCreate, newCreate, createKey, caption } = await import('../pixel/create.js');
-  const G = { menu() {}, start() {} }, draw = () => frame(G, () => drawCreate(G)), key = k => { createKey({ key: k }); draw(); };
-  newCreate(); draw(); key('r'); draw(); key('Enter'); key('Enter'); do key('ArrowRight'); while (caption()[0] !== 'Cleric');
-  createKey({ key: 'Escape' }); key('ArrowRight'); assert.deepEqual(caption(), ['Elf', 'Cleric']);
+  const G = { menu() {}, start() {} },
+    draw = () => frame(G, () => drawCreate(G)),
+    key = k => {
+      createKey({ key: k });
+      draw();
+    };
+  newCreate();
+  draw();
+  key('r');
+  draw();
+  key('Enter');
+  key('Enter');
+  do key('ArrowRight');
+  while (caption()[0] !== 'Cleric');
+  createKey({ key: 'Escape' });
+  key('ArrowRight');
+  assert.deepEqual(caption(), ['Elf', 'Cleric']);
 });
 
 test('F reads on and puts a note away, and neither Space nor a held key does', async () => {
-  const { drawSaga, sagaKey } = await import('../pixel/campaign.js'), { NOTES } = await import('../pixel/story.js'), S = game('thief', 100); let back = 0;
-  const G = { ...stageOf(S), halls: () => back++ }, open = () => { S.stage = 'note'; S.depth = 1; S.talk = { note: Object.keys(NOTES)[0] }; words.length = 0; frame(G, () => drawSaga(G, 0)); };
-  open(); assert.ok(ui.hot.some(b => b.w > tw('F   Put it away') + 6 && b.y === 203), 'the words fit the button'); assertApart();
-  assert.ok(!sagaKey(G, { key: ' ' }, true)); assert.ok(sagaKey(G, { key: 'f', repeat: true }, true)); assert.equal(S.stage, 'note');
-  for (const key of ['f', 'F', 'Enter']) { open(); assert.ok(sagaKey(G, { key }, true)); assert.equal(S.stage, 'walk'); assert.equal(S.talk, null); }
+  const { drawSaga, sagaKey } = await import('../pixel/campaign.js'),
+    { NOTES } = await import('../pixel/story.js'),
+    S = game('thief', 100);
+  let back = 0;
+  const G = { ...stageOf(S), halls: () => back++ },
+    open = () => {
+      S.stage = 'note';
+      S.depth = 1;
+      S.talk = { note: Object.keys(NOTES)[0] };
+      words.length = 0;
+      frame(G, () => drawSaga(G, 0));
+    };
+  open();
+  assert.ok(
+    ui.hot.some(b => b.w > tw('F   Put it away') + 6 && b.y === 203),
+    'the words fit the button',
+  );
+  assertApart();
+  assert.ok(!sagaKey(G, { key: ' ' }, true));
+  assert.ok(sagaKey(G, { key: 'f', repeat: true }, true));
+  assert.equal(S.stage, 'note');
+  for (const key of ['f', 'F', 'Enter']) {
+    open();
+    assert.ok(sagaKey(G, { key }, true));
+    assert.equal(S.stage, 'walk');
+    assert.equal(S.talk, null);
+  }
   assert.equal(back, 3);
-  const id = Object.keys(TALK)[0], talk = { ...talkOf(id), id }; S.stage = 'talk'; S.talk = { id }; frame(G, () => drawTalk(G, talk)); S.talk.said = 'Well.';
-  assert.ok(!talkKey(G, talk, { key: ' ' })); assert.ok(talkKey(G, talk, { key: 'f', repeat: true })); assert.equal(S.talk.said, 'Well.');
-  assert.ok(talkKey(G, talk, { key: 'f' })); assert.notEqual(S.talk?.said, 'Well.');
+  const id = Object.keys(TALK)[0],
+    talk = { ...talkOf(id), id };
+  S.stage = 'talk';
+  S.talk = { id };
+  frame(G, () => drawTalk(G, talk));
+  S.talk.said = 'Well.';
+  assert.ok(!talkKey(G, talk, { key: ' ' }));
+  assert.ok(talkKey(G, talk, { key: 'f', repeat: true }));
+  assert.equal(S.talk.said, 'Well.');
+  assert.ok(talkKey(G, talk, { key: 'f' }));
+  assert.notEqual(S.talk?.said, 'Well.');
 });
 
 test('the story is told before the dice, and the arrival accounts for the gold and the potions', async () => {
-  const O = await import('../pixel/opening.js'), { INTRO, ARRIVAL, TALK } = await import('../pixel/story.js'), { drawSaga, sagaKey } = await import('../pixel/campaign.js');
-  const enter = { key: 'Enter' }, S = newGame(SEED, makeMember({ name: 'Andromolight', cls: 'mage', race: 'elf', ab: rollFor('mage', 'elf', rng(SEED)).ab })), G = { ...stageOf(S), making: true };
-  O.newOpening(); for (let i = 0; i < INTRO.length; i++) { assert.ok(O.telling()); frame(G, () => drawSaga(G, 0)); assert.ok(sagaKey(G, enter, true)); } assert.ok(!O.telling());
-  O.newOpening(); frame(G, () => drawSaga(G, 0)); ui.hot.find(b => b.x === 400).fn(); assert.ok(!O.telling(), 'it can be skipped');
+  const O = await import('../pixel/opening.js'),
+    { INTRO, ARRIVAL, TALK } = await import('../pixel/story.js'),
+    { drawSaga, sagaKey } = await import('../pixel/campaign.js');
+  const enter = { key: 'Enter' },
+    S = newGame(SEED, makeMember({ name: 'Andromolight', cls: 'mage', race: 'elf', ab: rollFor('mage', 'elf', rng(SEED)).ab })),
+    G = { ...stageOf(S), making: true };
+  O.newOpening();
+  for (let i = 0; i < INTRO.length; i++) {
+    assert.ok(O.telling());
+    frame(G, () => drawSaga(G, 0));
+    assert.ok(sagaKey(G, enter, true));
+  }
+  assert.ok(!O.telling());
+  O.newOpening();
+  frame(G, () => drawSaga(G, 0));
+  ui.hot.find(b => b.x === 400).fn();
+  assert.ok(!O.telling(), 'it can be skipped');
   for (const t of INTRO) assert.ok(wrap(t, 430).length <= 5, t);
-  G.making = false; assert.equal(S.stage, 'intro'); frame(G, () => drawSaga(G, 0)); assert.ok(sagaKey(G, enter, true)); assert.equal(S.stage, 'town');
-  assert.ok(wrap(ARRIVAL.replace('{hero}', 'WWWWMMMMAAAA'), 340).length <= 5); assert.match(ARRIVAL, new RegExp(`${S.gold} gold pieces`)); assert.equal(S.potions, 2); assert.match(ARRIVAL, /two healing potions/);
-  const N = TALK.odile.nodes, gift = N.go.o[0].ok.fx; assert.equal(gift.potion, 1); for (const { t } of N.go.t) { assert.match(t, new RegExp(`${gift.gold} gold pieces`)); assert.match(t, /a healing potion/); }
+  G.making = false;
+  assert.equal(S.stage, 'intro');
+  frame(G, () => drawSaga(G, 0));
+  assert.ok(sagaKey(G, enter, true));
+  assert.equal(S.stage, 'town');
+  assert.ok(wrap(ARRIVAL.replace('{hero}', 'WWWWMMMMAAAA'), 340).length <= 5);
+  assert.match(ARRIVAL, new RegExp(`${S.gold} gold pieces`));
+  assert.equal(S.potions, 2);
+  assert.match(ARRIVAL, /two healing potions/);
+  const N = TALK.odile.nodes,
+    gift = N.go.o[0].ok.fx;
+  assert.equal(gift.potion, 1);
+  for (const { t } of N.go.t) {
+    assert.match(t, new RegExp(`${gift.gold} gold pieces`));
+    assert.match(t, /a healing potion/);
+  }
   assert.deepEqual(over, []);
 });
 
 test('the ninth bell is heard once in the opening, when its second page opens', async () => {
-  const O = await import('../pixel/opening.js'), { INTRO } = await import('../pixel/story.js'), { SFX } = await import('../pixel/sound.js'), real = SFX.toll, enter = { key: 'Enter' }, at = [];
-  let page = 0; SFX.toll = () => at.push(page);
-  try { O.newOpening(); for (page = 1; page <= INTRO.length; page++) O.openingKey(enter); assert.ok(!O.telling()); assert.deepEqual(at, [1]); } finally { SFX.toll = real; }
+  const O = await import('../pixel/opening.js'),
+    { INTRO } = await import('../pixel/story.js'),
+    { SFX } = await import('../pixel/sound.js'),
+    real = SFX.toll,
+    enter = { key: 'Enter' },
+    at = [];
+  let page = 0;
+  SFX.toll = () => at.push(page);
+  try {
+    O.newOpening();
+    for (page = 1; page <= INTRO.length; page++) O.openingKey(enter);
+    assert.ok(!O.telling());
+    assert.deepEqual(at, [1]);
+  } finally {
+    SFX.toll = real;
+  }
 });
 
 test('it is winter in Vessen, and snow falls on every visit', async () => {
-  const { INTRO } = await import('../pixel/story.js'), { snowfall } = await import('../pixel/town.js'), { g } = await import('../pixel/draw.js');
-  assert.match(INTRO.join(' '), /middle of winter/); let n = 0; const real = g.fillRect; g.fillRect = (x, y) => { n++; assert.ok(y <= 228); };
-  try { for (const [k, w] of [[.8, 0], [1.7, .3], [1.3, 1.5]]) { n = 0; snowfall(123456, k, w); assert.ok(n > 100, 'there is snow in the air'); } } finally { g.fillRect = real; }
+  const { INTRO } = await import('../pixel/story.js'),
+    { snowfall } = await import('../pixel/town.js'),
+    { g } = await import('../pixel/draw.js');
+  assert.match(INTRO.join(' '), /middle of winter/);
+  let n = 0;
+  const real = g.fillRect;
+  g.fillRect = (x, y) => {
+    n++;
+    assert.ok(y <= 228);
+  };
+  try {
+    for (const [k, w] of [
+      [0.8, 0],
+      [1.7, 0.3],
+      [1.3, 1.5],
+    ]) {
+      n = 0;
+      snowfall(123456, k, w);
+      assert.ok(n > 100, 'there is snow in the air');
+    }
+  } finally {
+    g.fillRect = real;
+  }
 });
 
 test('the setting on the title screen decides what happens when everybody falls in a new game', async () => {
-  const { drawCreate, newCreate, createKey } = await import('../pixel/create.js'), { opt } = await import('../pixel/screens.js'), was = opt.grim;
-  const G = { menu() {}, start(m, grim) { G.grim = grim; } }, draw = () => frame(G, () => drawCreate(G));
-  try { for (const v of [true, false]) { opt.grim = v; newCreate(); draw(); ui.hot.find(b => b.x === 14 && b.y === 238).fn(); draw(); ui.hot.find(b => b.x === 14 && b.h === 17).fn(); draw(); createKey({ key: 'Enter' }); assert.equal(G.grim, v); } } finally { opt.grim = was; }
+  const { drawCreate, newCreate, createKey } = await import('../pixel/create.js'),
+    { opt } = await import('../pixel/screens.js'),
+    was = opt.grim;
+  const G = {
+      menu() {},
+      start(m, grim) {
+        G.grim = grim;
+      },
+    },
+    draw = () => frame(G, () => drawCreate(G));
+  try {
+    for (const v of [true, false]) {
+      opt.grim = v;
+      newCreate();
+      draw();
+      ui.hot.find(b => b.x === 14 && b.y === 238).fn();
+      draw();
+      ui.hot.find(b => b.x === 14 && b.h === 17).fn();
+      draw();
+      createKey({ key: 'Enter' });
+      assert.equal(G.grim, v);
+    }
+  } finally {
+    opt.grim = was;
+  }
 });
 
 test('looking through the races changes the class in the pictures only when a race cannot have it', async () => {
-  const { drawCreate, newCreate, createKey, shownClass } = await import('../pixel/create.js'), { RACES } = await import('../pixel/party.js');
-  const G = { menu() {}, start() {} }, draw = () => frame(G, () => drawCreate(G)), key = k => { createKey({ key: k }); draw(); }; let kept = 0;
+  const { drawCreate, newCreate, createKey, shownClass } = await import('../pixel/create.js'),
+    { RACES } = await import('../pixel/party.js');
+  const G = { menu() {}, start() {} },
+    draw = () => frame(G, () => drawCreate(G)),
+    key = k => {
+      createKey({ key: k });
+      draw();
+    };
+  let kept = 0;
   for (let i = 0; i < 30; i++) {
-    newCreate(); draw(); key('r'); draw(); key('Enter'); let was = shownClass();
-    for (const _ in RACES) { key('ArrowRight'); const now = shownClass(); if (now === was) kept++; was = now; }
+    newCreate();
+    draw();
+    key('r');
+    draw();
+    key('Enter');
+    let was = shownClass();
+    for (const _ in RACES) {
+      key('ArrowRight');
+      const now = shownClass();
+      if (now === was) kept++;
+      was = now;
+    }
   }
   assert.ok(kept > 100, `the class was kept ${kept} times`);
 });
 
 test('the page of every class, alone or with another, can be read and has nothing over anything, whatever the dice', async () => {
-  const { drawCreate, newCreate, createKey, caption, shownClass } = await import('../pixel/create.js'), { RACES, qualifies } = await import('../pixel/party.js');
-  const G = { menu() {}, start(m) { G.m = m; } }, draw = (x, y) => { words.length = 0; frame(G, () => drawCreate(G), x, y); assert.ok(!words.some(w => w[1] > 225 && w[1] < 238), 'the edge of the panel is free'); }, key = k => { createKey({ key: k }); draw(); }, tab = i => ui.hot.find(b => b.y === 33 && b.h === 14 && (b.x > 200) === !!i), next = () => ui.hot.some(b => b.w === 132 && b.y === 238);
-  over.length = 0; const done = new Set();
-  for (let i = 0; i < 6; i++) for (let s = 0; s < 4; s++) {
-    newCreate(); draw(); key('r'); draw(); key('Enter'); for (let n = 0; n < i; n++) key('ArrowRight'); assertApart(); const race = Object.keys(RACES)[i]; assert.equal(caption()[0], RACES[race].name); key('Enter');
-    for (const two of [1, 0]) {
-      tab(two)?.fn(); draw(); assert.equal(isPair(shownClass()), !!two); assert.ok(!tab(two) && tab(!two), 'the other list is one click away');
-      const cards = () => ui.hot.filter(b => b.h === 28 && b.y >= 48 && b.y < 105); assert.equal(cards().length, two ? 8 : 6); assert.ok(cards().every(b => b.y + b.h <= 105 && b.x + b.w <= 474));
-      for (let k = 0; k < cards().length; k++) {
-        cards()[k].fn(); draw(); const cls = shownClass(); assertApart(); if (!RACES[race].classes.includes(cls)) assert.ok(!next());
-        // "Roll until it is a ..." gives the dice for any class that the race may have, and then its page has everything on it.
-        const roll = ui.hot.find(b => b.w === 180 && b.y === 217); if (roll) { roll.fn(); draw(); draw(); key('Enter'); key('Enter'); assert.equal(shownClass(), cls); assertApart(); }
-        if (RACES[race].classes.includes(cls)) { assert.ok(next(), `${race} ${cls}`); done.add(race + cls); }
-        for (let y = 154; y < 212; y += 7) for (let x = 156; x < 474; x += 18) { draw(x, y); assertApart(); }
+  const { drawCreate, newCreate, createKey, caption, shownClass } = await import('../pixel/create.js'),
+    { RACES, qualifies } = await import('../pixel/party.js');
+  const G = {
+      menu() {},
+      start(m) {
+        G.m = m;
+      },
+    },
+    draw = (x, y) => {
+      words.length = 0;
+      frame(G, () => drawCreate(G), x, y);
+      assert.ok(!words.some(w => w[1] > 225 && w[1] < 238), 'the edge of the panel is free');
+    },
+    key = k => {
+      createKey({ key: k });
+      draw();
+    },
+    tab = i => ui.hot.find(b => b.y === 33 && b.h === 14 && b.x > 200 === !!i),
+    next = () => ui.hot.some(b => b.w === 132 && b.y === 238);
+  over.length = 0;
+  const done = new Set();
+  for (let i = 0; i < 6; i++)
+    for (let s = 0; s < 4; s++) {
+      newCreate();
+      draw();
+      key('r');
+      draw();
+      key('Enter');
+      for (let n = 0; n < i; n++) key('ArrowRight');
+      assertApart();
+      const race = Object.keys(RACES)[i];
+      assert.equal(caption()[0], RACES[race].name);
+      key('Enter');
+      for (const two of [1, 0]) {
+        tab(two)?.fn();
+        draw();
+        assert.equal(isPair(shownClass()), !!two);
+        assert.ok(!tab(two) && tab(!two), 'the other list is one click away');
+        const cards = () => ui.hot.filter(b => b.h === 28 && b.y >= 48 && b.y < 105);
+        assert.equal(cards().length, two ? 8 : 6);
+        assert.ok(cards().every(b => b.y + b.h <= 105 && b.x + b.w <= 474));
+        for (let k = 0; k < cards().length; k++) {
+          cards()[k].fn();
+          draw();
+          const cls = shownClass();
+          assertApart();
+          if (!RACES[race].classes.includes(cls)) assert.ok(!next());
+          // "Roll until it is a ..." gives the dice for any class that the race may have, and then its page has everything on it.
+          const roll = ui.hot.find(b => b.w === 180 && b.y === 217);
+          if (roll) {
+            roll.fn();
+            draw();
+            draw();
+            key('Enter');
+            key('Enter');
+            assert.equal(shownClass(), cls);
+            assertApart();
+          }
+          if (RACES[race].classes.includes(cls)) {
+            assert.ok(next(), `${race} ${cls}`);
+            done.add(race + cls);
+          }
+          for (let y = 154; y < 212; y += 7)
+            for (let x = 156; x < 474; x += 18) {
+              draw(x, y);
+              assertApart();
+            }
+        }
       }
     }
+  assert.equal(
+    done.size,
+    Object.values(RACES).reduce((n, R) => n + R.classes.length, 0),
+    'every one can be chosen',
+  );
+  assert.deepEqual(over, []);
+  newCreate();
+  draw();
+  key('r');
+  draw();
+  key('Enter');
+  key('ArrowRight');
+  key('Enter');
+  tab(1).fn();
+  draw();
+  const roll = ui.hot.find(b => b.w === 180 && b.y === 217);
+  if (roll) {
+    roll.fn();
+    draw();
+    draw();
+    key('Enter');
+    key('Enter');
   }
-    assert.equal(done.size, Object.values(RACES).reduce((n, R) => n + R.classes.length, 0), 'every one can be chosen'); assert.deepEqual(over, []);
-  newCreate(); draw(); key('r'); draw(); key('Enter'); key('ArrowRight'); key('Enter'); tab(1).fn(); draw(); const roll = ui.hot.find(b => b.w === 180 && b.y === 217); if (roll) { roll.fn(); draw(); draw(); key('Enter'); key('Enter'); } const cls = shownClass(); key('Enter'); words.length = 0; draw(); assertApart(); key('Enter');
-  assert.equal(G.m.cls, cls); assert.ok(isPair(cls) && qualifies(cls, G.m.race, G.m.ab) !== false); const S = newGame(SEED, G.m); assert.equal(load(JSON.stringify(S)).party[0].cls, cls);
+  const cls = shownClass();
+  key('Enter');
+  words.length = 0;
+  draw();
+  assertApart();
+  key('Enter');
+  assert.equal(G.m.cls, cls);
+  assert.ok(isPair(cls) && qualifies(cls, G.m.race, G.m.ab) !== false);
+  const S = newGame(SEED, G.m);
+  assert.equal(load(JSON.stringify(S)).party[0].cls, cls);
 });
 
 const pairGame = (gold = 4000) => {
-  const S = game('fighter', gold), P = ['cleric+mage', 'fighter+cleric', 'ranger+cleric', 'fighter+thief'], who = (cls, i) => ({ ...makeMember({ id: 'p' + i, name: 'Andromolight', cls, race: 'halfelf', ab: rollFor(cls, 'halfelf', rng(SEED + i)).ab }), lean: Object.keys(LEANINGS[cls])[0], fee: 95, line: 'Here.' });
-  S.party = P.map(who); S.recruits = PAIRS.map((c, i) => who(c, i + 10)); return S;
+  const S = game('fighter', gold),
+    P = ['cleric+mage', 'fighter+cleric', 'ranger+cleric', 'fighter+thief'],
+    who = (cls, i) => ({
+      ...makeMember({ id: 'p' + i, name: 'Andromolight', cls, race: 'halfelf', ab: rollFor(cls, 'halfelf', rng(SEED + i)).ab }),
+      lean: Object.keys(LEANINGS[cls])[0],
+      fee: 95,
+      line: 'Here.',
+    });
+  S.party = P.map(who);
+  S.recruits = PAIRS.map((c, i) => who(c, i + 10));
+  return S;
 };
 test('people of two classes fit everywhere in town, on their page, before a fight and after it', async () => {
-  const { drawSaga } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
+  const { drawSaga } = await import('../pixel/campaign.js'),
+    Saga = await import('../pixel/saga.js');
+  over.length = 0;
   for (const n of [1, 4]) {
-    const S = pairGame(), G = stageOf(S), draw = (f, x, y) => { words.length = 0; frame(G, f, x, y); assertApart(); }, saga = (x, y) => draw(() => drawSaga(G, 0), x, y); S.party.length = n;
-    for (const k of ['inn', 'forge', 'chapel', 'shop']) { openPlace(k); draw(() => drawTown(G)); }
-    openPlace('inn'); draw(() => drawTown(G)); for (const m of S.recruits) { ui.hot.findLast(b => b.tipKey?.hire === m.id).fn(); draw(() => drawTown(G)); }
-    ui.hot.findLast(b => b.w === 118 && b.h === 17).fn(); draw(() => drawTown(G)); assert.equal(ui.hot.filter(b => b.tipKey?.row).length, 8 + n); openPlace();
-    Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; saga(); S.stage = 'spells'; saga(); for (const m of S.party) if (partsOf(m.cls).includes('mage')) { m.spells = []; saga(); const c = ui.hot.filter(b => b.tipKey?.spell); for (const b of c) b.fn(); assert.equal(m.spells.length, 2); }
-    S.offers = S.party.slice(0, 2).flatMap(m => ['w', 'a'].map(s => ({ who: m.id, k: 'plus', s }))).slice(0, 3); S.stage = 'done'; S.flags.end_home = 1; let shut = 0; G.forget = () => { shut = 1; }; G.record = () => ({ keep: 'chain' }); S.party[0].finds = ['chain', 'helm', 'greaves', 'gauntlets', 'slippers', 'pilgrim', 'lowgate', 'warding', 'steady', 'bellhammer']; while (!shut) { saga(); ui.hot.find(q => q.w === 110 && q.y === 222).fn(); }
+    const S = pairGame(),
+      G = stageOf(S),
+      draw = (f, x, y) => {
+        words.length = 0;
+        frame(G, f, x, y);
+        assertApart();
+      },
+      saga = (x, y) => draw(() => drawSaga(G, 0), x, y);
+    S.party.length = n;
+    for (const k of ['inn', 'forge', 'chapel', 'shop']) {
+      openPlace(k);
+      draw(() => drawTown(G));
+    }
+    openPlace('inn');
+    draw(() => drawTown(G));
+    for (const m of S.recruits) {
+      ui.hot.findLast(b => b.tipKey?.hire === m.id).fn();
+      draw(() => drawTown(G));
+    }
+    ui.hot.findLast(b => b.w === 118 && b.h === 17).fn();
+    draw(() => drawTown(G));
+    assert.equal(ui.hot.filter(b => b.tipKey?.row).length, 8 + n);
+    openPlace();
+    Saga.descend(S, 1);
+    Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0);
+    S.talk = null;
+    S.stage = 'prep';
+    saga();
+    S.stage = 'spells';
+    saga();
+    for (const m of S.party)
+      if (partsOf(m.cls).includes('mage')) {
+        m.spells = [];
+        saga();
+        const c = ui.hot.filter(b => b.tipKey?.spell);
+        for (const b of c) b.fn();
+        assert.equal(m.spells.length, 2);
+      }
+    S.offers = S.party
+      .slice(0, 2)
+      .flatMap(m => ['w', 'a'].map(s => ({ who: m.id, k: 'plus', s })))
+      .slice(0, 3);
+    S.stage = 'done';
+    S.flags.end_home = 1;
+    let shut = 0;
+    G.forget = () => {
+      shut = 1;
+    };
+    G.record = () => ({ keep: 'chain' });
+    S.party[0].finds = ['chain', 'helm', 'greaves', 'gauntlets', 'slippers', 'pilgrim', 'lowgate', 'warding', 'steady', 'bellhammer'];
+    while (!shut) {
+      saga();
+      ui.hot.find(q => q.w === 110 && q.y === 222).fn();
+    }
   }
   assert.deepEqual(over, []);
 });
 
 test('what is used up is told before a fight, at the gate, at the inn and on the page of a person', async () => {
-  const { drawSaga } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
-  for (const L of [['mage', 'cleric', 'cleric+mage', 'paladin'], ['cleric', 'paladin', 'cleric', 'fighter']]) {
-    const S = game(L[0]), G = stageOf(S), draw = (x, y) => { words.length = 0; frame(G, () => drawSaga(G, 0), x, y); assertApart(); };
-    S.party = L.map((cls, i) => { const race = cls.includes('+') ? 'halfelf' : 'human'; return { ...makeMember({ id: 'q' + i, name: 'Bartholomew', cls, race, ab: rollFor(cls, race, rng(SEED + i)).ab }) }; });
-    for (const m of S.party) m.spent = Object.fromEntries(Saga.castsLeft(m).map(q => [q.k, 1])); S.next = { blessed: 1, casts: 1, dread: 1 };
-    for (const k of ['gate', 'inn']) { openPlace(k); draw(); } for (const m of S.party) { openSheet(m.id); draw(); } sheet.id = null;
-    openPlace('inn'); draw(); ui.hot.find(b => b.tipKey?.sleep).fn(); assert.deepEqual(Saga.wearyOf(S), []); if (S.stage === 'spells') Saga.wake(S); draw(); openPlace();
-    for (const m of S.party) m.spent = Object.fromEntries(Saga.castsLeft(m).map(q => [q.k, 1])); S.next = {};
-    Saga.descend(S, 1); for (S.camps of [1, 12]) for (const k of ['camp', 'walk']) { S.stage = k; draw(); } S.levels[1].things.find(t => t.k === 'lantern').lit = true; S.stage = 'lantern'; draw(); openPlace('gate'); S.stage = 'town'; draw(); openPlace(); S.stage = 'walk'; Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; draw();
+  const { drawSaga } = await import('../pixel/campaign.js'),
+    Saga = await import('../pixel/saga.js');
+  over.length = 0;
+  for (const L of [
+    ['mage', 'cleric', 'cleric+mage', 'paladin'],
+    ['cleric', 'paladin', 'cleric', 'fighter'],
+  ]) {
+    const S = game(L[0]),
+      G = stageOf(S),
+      draw = (x, y) => {
+        words.length = 0;
+        frame(G, () => drawSaga(G, 0), x, y);
+        assertApart();
+      };
+    S.party = L.map((cls, i) => {
+      const race = cls.includes('+') ? 'halfelf' : 'human';
+      return { ...makeMember({ id: 'q' + i, name: 'Bartholomew', cls, race, ab: rollFor(cls, race, rng(SEED + i)).ab }) };
+    });
+    for (const m of S.party) m.spent = Object.fromEntries(Saga.castsLeft(m).map(q => [q.k, 1]));
+    S.next = { blessed: 1, casts: 1, dread: 1 };
+    for (const k of ['gate', 'inn']) {
+      openPlace(k);
+      draw();
+    }
+    for (const m of S.party) {
+      openSheet(m.id);
+      draw();
+    }
+    sheet.id = null;
+    openPlace('inn');
+    draw();
+    ui.hot.find(b => b.tipKey?.sleep).fn();
+    assert.deepEqual(Saga.wearyOf(S), []);
+    if (S.stage === 'spells') Saga.wake(S);
+    draw();
+    openPlace();
+    for (const m of S.party) m.spent = Object.fromEntries(Saga.castsLeft(m).map(q => [q.k, 1]));
+    S.next = {};
+    Saga.descend(S, 1);
+    for (S.camps of [1, 12])
+      for (const k of ['camp', 'walk']) {
+        S.stage = k;
+        draw();
+      }
+    S.levels[1].things.find(t => t.k === 'lantern').lit = true;
+    S.stage = 'lantern';
+    draw();
+    openPlace('gate');
+    S.stage = 'town';
+    draw();
+    openPlace();
+    S.stage = 'walk';
+    Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0);
+    S.talk = null;
+    S.stage = 'prep';
+    draw();
   }
   assert.deepEqual(over, []);
 });
 
 test('the page of a person names what is still available until the next rest', async () => {
-  const { drawSaga } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
-  for (const [cls, k, kinds] of [['mage', 'missile', 'spells'], ['cleric', 'cure', 'prayers'], ['cleric+mage', 'cure', 'spells and prayers']]) {
-    const S = game('mage'), G = stageOf(S), race = cls.includes('+') ? 'halfelf' : 'human'; S.party = [makeMember({ id: 'q0', name: 'Rowan', cls, race, ab: rollFor(cls, race, rng(SEED)).ab })];
-    const m = S.party[0], Q = Saga.stockOf(m), all = [...kinds.split(' and '), ...(Q ? [Q.ammo] : [])], list = all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]; m.spent = { [k]: 1 };
-    const { n, left } = Saga.castsLeft(m).find(q => q.k === k); openSheet(m.id); words.length = 0; texts.clear(); frame(G, () => drawSaga(G, 0)); assertApart(); sheet.id = null;
-    const said = [...texts.keys()].join('\n'); assert.ok(said.includes(`Available ${list} until the next rest:`), said); assert.ok(said.includes(`${left} of ${n}`), said);
-    assert.ok(said.includes(cls === 'cleric' ? 'Fewer prayers' : 'Fewer spells'), said); assert.ok(!said.includes('used up'), said);
+  const { drawSaga } = await import('../pixel/campaign.js'),
+    Saga = await import('../pixel/saga.js');
+  over.length = 0;
+  for (const [cls, k, kinds] of [
+    ['mage', 'missile', 'spells'],
+    ['cleric', 'cure', 'prayers'],
+    ['cleric+mage', 'cure', 'spells and prayers'],
+  ]) {
+    const S = game('mage'),
+      G = stageOf(S),
+      race = cls.includes('+') ? 'halfelf' : 'human';
+    S.party = [makeMember({ id: 'q0', name: 'Rowan', cls, race, ab: rollFor(cls, race, rng(SEED)).ab })];
+    const m = S.party[0],
+      Q = Saga.stockOf(m),
+      all = [...kinds.split(' and '), ...(Q ? [Q.ammo] : [])],
+      list = all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0];
+    m.spent = { [k]: 1 };
+    const { n, left } = Saga.castsLeft(m).find(q => q.k === k);
+    openSheet(m.id);
+    words.length = 0;
+    texts.clear();
+    frame(G, () => drawSaga(G, 0));
+    assertApart();
+    sheet.id = null;
+    const said = [...texts.keys()].join('\n');
+    assert.ok(said.includes(`Available ${list} until the next rest:`), said);
+    assert.ok(said.includes(`${left} of ${n}`), said);
+    assert.ok(said.includes(cls === 'cleric' ? 'Fewer prayers' : 'Fewer spells'), said);
+    assert.ok(!said.includes('used up'), said);
   }
   assert.deepEqual(over, []);
 });
 
 test('spells are chosen after a rest, with one warning for a mage with a spell too few, and only shown before a fight', async () => {
-  const { drawSaga, sagaKey } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
+  const { drawSaga, sagaKey } = await import('../pixel/campaign.js'),
+    Saga = await import('../pixel/saga.js');
+  over.length = 0;
   for (const two of [false, true]) {
-    const S = game('mage'), G = stageOf(S), draw = (x, y) => { words.length = 0; frame(G, () => drawSaga(G, 0), x, y); assertApart(); }, spells = () => ui.hot.filter(b => b.tipKey?.spell || b.tipKey?.less), known = () => ui.hot.filter(b => b.tipKey?.known);
-    let began = 0; G.fight = () => { began++; }; G.halls = () => {}; if (two) S.party.push({ ...copy(S.party[0]), id: 'second', name: 'Andromolight' });
-    const done = () => { draw(); ui.hot.find(b => b.w === 110 && b.y === 202).fn(); };
-    openPlace('inn'); draw(); ui.hot.find(b => b.tipKey?.choose).fn(); assert.equal(S.stage, 'spells'); done(); assert.equal(S.stage, 'town', 'with every spell chosen there is no warning');
-    const m = S.party.at(-1); assert.ok(Saga.learn(S, m.id, 'memory'));
-    Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); S.talk = null; S.stage = 'prep'; const was = copy(S.party.map(q => q.spells));
-    for (const n of [0, 1]) { draw(); if (n && two) { ui.hot.find(b => b.w === 110 && b.y === 36).fn(); draw(); } assert.equal(spells().length, 0, 'nothing to choose before a fight'); assert.equal(known().length, 5, 'four spells and the cantrip'); for (const b of ui.hot.filter(q => q.tipKey?.known)) { assert.equal(b.fn, null); draw(b.x + 2, b.y + 2); } }
-    ui.hot.find(b => b.w === 120 && b.y === 202 && b.x > 240).fn(); assert.equal(began, 1, 'and nothing holds the party up'); assert.deepEqual(S.party.map(q => q.spells), was);
-    for (const L of [[], ['web', 'web'], ['web', 'sleep', 'bolt', 'haste', 'missile']]) { m.spells = L; draw(); }
-    m.spells = was.at(-1); S.enc = null; S.camps = 1; S.stage = 'camp'; draw(); assert.ok(sagaKey(G, { key: 'f' }, true)); assert.equal(S.stage, 'spells');
-    done(); assert.equal(S.stage, 'spells', 'a warning first'); draw(); assert.equal(ui.hot.filter(b => b.tipKey?.spell).length, 8); const free = ui.hot.find(b => b.tipKey?.spell && !m.spells.includes(b.tipKey.spell)); free.fn(); assert.equal(m.spells.length, Saga.slots(m), 'the spells on show are those of the mage who is short');
-    done(); assert.equal(S.stage, 'walk'); m.spells = []; S.stage = 'spells'; draw(); assert.ok(sagaKey(G, { key: 'f' }, true)); assert.equal(S.stage, 'spells'); draw(); sagaKey(G, { key: 'f' }, true); assert.equal(S.stage, 'walk');
+    const S = game('mage'),
+      G = stageOf(S),
+      draw = (x, y) => {
+        words.length = 0;
+        frame(G, () => drawSaga(G, 0), x, y);
+        assertApart();
+      },
+      spells = () => ui.hot.filter(b => b.tipKey?.spell || b.tipKey?.less),
+      known = () => ui.hot.filter(b => b.tipKey?.known);
+    let began = 0;
+    G.fight = () => {
+      began++;
+    };
+    G.halls = () => {};
+    if (two) S.party.push({ ...copy(S.party[0]), id: 'second', name: 'Andromolight' });
+    const done = () => {
+      draw();
+      ui.hot.find(b => b.w === 110 && b.y === 202).fn();
+    };
+    openPlace('inn');
+    draw();
+    ui.hot.find(b => b.tipKey?.choose).fn();
+    assert.equal(S.stage, 'spells');
+    done();
+    assert.equal(S.stage, 'town', 'with every spell chosen there is no warning');
+    const m = S.party.at(-1);
+    assert.ok(Saga.learn(S, m.id, 'memory'));
+    Saga.descend(S, 1);
+    Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0);
+    S.talk = null;
+    S.stage = 'prep';
+    const was = copy(S.party.map(q => q.spells));
+    for (const n of [0, 1]) {
+      draw();
+      if (n && two) {
+        ui.hot.find(b => b.w === 110 && b.y === 36).fn();
+        draw();
+      }
+      assert.equal(spells().length, 0, 'nothing to choose before a fight');
+      assert.equal(known().length, 5, 'four spells and the cantrip');
+      for (const b of ui.hot.filter(q => q.tipKey?.known)) {
+        assert.equal(b.fn, null);
+        draw(b.x + 2, b.y + 2);
+      }
+    }
+    ui.hot.find(b => b.w === 120 && b.y === 202 && b.x > 240).fn();
+    assert.equal(began, 1, 'and nothing holds the party up');
+    assert.deepEqual(
+      S.party.map(q => q.spells),
+      was,
+    );
+    for (const L of [[], ['web', 'web'], ['web', 'sleep', 'bolt', 'haste', 'missile']]) {
+      m.spells = L;
+      draw();
+    }
+    m.spells = was.at(-1);
+    S.enc = null;
+    S.camps = 1;
+    S.stage = 'camp';
+    draw();
+    assert.ok(sagaKey(G, { key: 'f' }, true));
+    assert.equal(S.stage, 'spells');
+    done();
+    assert.equal(S.stage, 'spells', 'a warning first');
+    draw();
+    assert.equal(ui.hot.filter(b => b.tipKey?.spell).length, 8);
+    const free = ui.hot.find(b => b.tipKey?.spell && !m.spells.includes(b.tipKey.spell));
+    free.fn();
+    assert.equal(m.spells.length, Saga.slots(m), 'the spells on show are those of the mage who is short');
+    done();
+    assert.equal(S.stage, 'walk');
+    m.spells = [];
+    S.stage = 'spells';
+    draw();
+    assert.ok(sagaKey(G, { key: 'f' }, true));
+    assert.equal(S.stage, 'spells');
+    draw();
+    sagaKey(G, { key: 'f' }, true);
+    assert.equal(S.stage, 'walk');
   }
-  openPlace(); assert.deepEqual(over, []);
+  openPlace();
+  assert.deepEqual(over, []);
 });
 
 test('what every spell does can be read in full, and every number of dice is also given as a range', () => {
-  for (const k of [...SPELLBOOK, ...PRAYERBOOK, ...CANTRIPS, 'turn']) for (const tal of [[], ['bolts', 'extend', 'sculpt', 'kindle', 'balm', 'ward']]) {
-    const s = explain({ name: 'Bartholomew', tal }, k); assert.ok(wrap(s, 416).length <= 3, `${k}: ${s}`); assert.doesNotMatch(s, /undefined|NaN/);
-    if (/\dd\d/.test(s)) assert.match(s, /\d to \d+ damage( \(|,)/); assert.ok(wrap(about({ name: 'Bartholomew', tal }, k), 103).length <= 5, k);
-  }
-  assert.match(explain({ tal: [] }, 'fireball'), /your own people too/); assert.match(explain({ tal: ['sculpt'] }, 'fireball'), /not harmed/);
+  for (const k of [...SPELLBOOK, ...PRAYERBOOK, ...CANTRIPS, 'turn'])
+    for (const tal of [[], ['bolts', 'extend', 'sculpt', 'kindle', 'balm', 'ward']]) {
+      const s = explain({ name: 'Bartholomew', tal }, k);
+      assert.ok(wrap(s, 416).length <= 3, `${k}: ${s}`);
+      assert.doesNotMatch(s, /undefined|NaN/);
+      if (/\dd\d/.test(s)) assert.match(s, /\d to \d+ damage( \(|,)/);
+      assert.ok(wrap(about({ name: 'Bartholomew', tal }, k), 103).length <= 5, k);
+    }
+  assert.match(explain({ tal: [] }, 'fireball'), /your own people too/);
+  assert.match(explain({ tal: ['sculpt'] }, 'fireball'), /not harmed/);
 });
 
 test('the screen before a fight does not tell what the room holds, and has room for every kind of enemy', async () => {
-  const { drawSaga } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
+  const { drawSaga } = await import('../pixel/campaign.js'),
+    Saga = await import('../pixel/saga.js');
+  over.length = 0;
   for (const cls of ['mage', 'fighter', 'cleric']) {
-    const S = game(cls), G = stageOf(S); while (S.party.length < 4) S.party.push({ ...copy(S.party[0]), id: 'q' + S.party.length, name: 'Bartholomew' });
-    Saga.descend(S, 1); const r = S.levels[1].rooms.find(q => q.pack.length); r.find = 'cloak'; Saga.meetRoom(S, r.id, 0); S.talk = null; S.stage = 'prep';
-    for (const pack of [r.pack, ...[0, 6, 12].map(i => Object.keys(FOES).slice(i, i + 6).flatMap(k => [k, k, k])), Object.keys(FOES).slice(0, 9)]) {
-      r.pack = pack; words.length = 0; texts.clear(); frame(G, () => drawSaga(G, 0)); assertApart(); const said = [...texts.keys()].join('|');
-      assert.match(said, /Waiting inside/); assert.doesNotMatch(said, /guard\b.*Cloak|They guard|Cloak of/);
-      for (const b of ui.hot.filter(q => q.tipKey?.kind || q.tipKey?.known)) { words.length = 0; frame(G, () => drawSaga(G, 0), b.x + 2, b.y + 2); assertApart(); }
+    const S = game(cls),
+      G = stageOf(S);
+    while (S.party.length < 4) S.party.push({ ...copy(S.party[0]), id: 'q' + S.party.length, name: 'Bartholomew' });
+    Saga.descend(S, 1);
+    const r = S.levels[1].rooms.find(q => q.pack.length);
+    r.find = 'cloak';
+    Saga.meetRoom(S, r.id, 0);
+    S.talk = null;
+    S.stage = 'prep';
+    for (const pack of [
+      r.pack,
+      ...[0, 6, 12].map(i =>
+        Object.keys(FOES)
+          .slice(i, i + 6)
+          .flatMap(k => [k, k, k]),
+      ),
+      Object.keys(FOES).slice(0, 9),
+    ]) {
+      r.pack = pack;
+      words.length = 0;
+      texts.clear();
+      frame(G, () => drawSaga(G, 0));
+      assertApart();
+      const said = [...texts.keys()].join('|');
+      assert.match(said, /Waiting inside/);
+      assert.doesNotMatch(said, /guard\b.*Cloak|They guard|Cloak of/);
+      for (const b of ui.hot.filter(q => q.tipKey?.kind || q.tipKey?.known)) {
+        words.length = 0;
+        frame(G, () => drawSaga(G, 0), b.x + 2, b.y + 2);
+        assertApart();
+      }
       assert.equal(new Set(ui.hot.filter(b => b.tipKey?.kind).map(b => b.tipKey.kind)).size, new Set(pack).size);
     }
   }
@@ -765,178 +2348,763 @@ test('the screen before a fight does not tell what the room holds, and has room 
 });
 
 test('the older game lets Corvin in with a spell too few, after one warning', async () => {
-  const { drawScreen } = await import('../pixel/screens.js'), Run = await import('../pixel/run.js'), R = Run.newRun(SEED); R.points = 1; Run.go(R, Run.ways(R)[0]); assert.ok(Run.learn(R, 'memory')); R.stage = 'prep';
-  let began = 0; const G = { R, act: fn => fn(R) !== false, menu() {}, fight() { began++; } }, go = () => { frame(G, () => drawScreen(G)); ui.hot.find(b => b.w === 110 && b.y === 202).fn(); };
-  go(); assert.equal(began, 0); go(); assert.equal(began, 1); assert.ok(Run.battle(R));
+  const { drawScreen } = await import('../pixel/screens.js'),
+    Run = await import('../pixel/run.js'),
+    R = Run.newRun(SEED);
+  R.points = 1;
+  Run.go(R, Run.ways(R)[0]);
+  assert.ok(Run.learn(R, 'memory'));
+  R.stage = 'prep';
+  let began = 0;
+  const G = {
+      R,
+      act: fn => fn(R) !== false,
+      menu() {},
+      fight() {
+        began++;
+      },
+    },
+    go = () => {
+      frame(G, () => drawScreen(G));
+      ui.hot.find(b => b.w === 110 && b.y === 202).fn();
+    };
+  go();
+  assert.equal(began, 0);
+  go();
+  assert.equal(began, 1);
+  assert.ok(Run.battle(R));
 });
 
 test('selling at the shop sounds of coins, and only when something was sold', async () => {
-  const { SFX } = await import('../pixel/sound.js'), S = game('fighter'), G = stageOf(S), was = SFX.coins, id = Object.keys(GEAR).find(k => GEAR[k].cls.includes('fighter')); let n = 0; SFX.coins = () => { n++; };
+  const { SFX } = await import('../pixel/sound.js'),
+    S = game('fighter'),
+    G = stageOf(S),
+    was = SFX.coins,
+    id = Object.keys(GEAR).find(k => GEAR[k].cls.includes('fighter'));
+  let n = 0;
+  SFX.coins = () => {
+    n++;
+  };
   try {
-    S.party[0].finds = [id]; openPlace('shop'); const draw = () => frame(G, () => drawTown(G)), sell = () => ui.hot.findLast(b => b.w === 118 && b.x === 346); draw(); const row = ui.hot.filter(b => b.w === 224 && b.x > 238); row.at(-1).fn(); draw();
-    const b = sell(), gold = S.gold; b.fn(); assert.ok(S.gold > gold); assert.equal(n, 1); b.fn(); assert.equal(n, 1);
-  } finally { SFX.coins = was; openPlace(); }
+    S.party[0].finds = [id];
+    openPlace('shop');
+    const draw = () => frame(G, () => drawTown(G)),
+      sell = () => ui.hot.findLast(b => b.w === 118 && b.x === 346);
+    draw();
+    const row = ui.hot.filter(b => b.w === 224 && b.x > 238);
+    row.at(-1).fn();
+    draw();
+    const b = sell(),
+      gold = S.gold;
+    b.fn();
+    assert.ok(S.gold > gold);
+    assert.equal(n, 1);
+    b.fn();
+    assert.equal(n, 1);
+  } finally {
+    SFX.coins = was;
+    openPlace();
+  }
 });
 
 test('a click takes a spell again while there is room, and "-" puts one back', async () => {
-  const { drawSaga } = await import('../pixel/campaign.js'), { drawScreen } = await import('../pixel/screens.js'), Saga = await import('../pixel/saga.js'), Run = await import('../pixel/run.js'); over.length = 0;
-  const S = game('mage'); Saga.descend(S, 1); S.stage = 'spells'; frame(stageOf(S), () => drawSaga(stageOf(S), 0)); ui.hot.find(b => b.tipKey?.leaf === 'harm').fn();
-  const R = Run.newRun(SEED); Run.go(R, Run.ways(R)[0]); R.stage = 'prep'; const O = { R, act: fn => fn(R) !== false, menu() {}, fight() {} };
-  for (const [who, G, f] of [[S.party[0], stageOf(S), g => drawSaga(g, 0)], [R, O, g => drawScreen(g)]]) {
-    who.spells = ['fireball']; const draw = (x, y) => { words.length = 0; frame(G, () => f(G), x, y); assertApart(); }, find = (t, k) => ui.hot.findLast(b => b.tipKey?.[t] === k), click = (t, k) => { draw(); const b = find(t, k); draw(b.x + 2, b.y + 2); find(t, k).fn(); draw(b.x + 2, b.y + 2); };
-    draw(); assert.equal(ui.hot.filter(b => b.tipKey?.less).length, 1, 'only a spell that was taken can be put back');
-    for (let i = 0; i < 5; i++) click('spell', 'missile'); assert.deepEqual(who.spells, ['fireball', 'missile', 'missile', 'missile'], 'no more than there is room for');
-    click('less', 'missile'); assert.deepEqual(who.spells, ['fireball', 'missile', 'missile']); click('less', 'fireball'); assert.deepEqual(who.spells, ['missile', 'missile']);
-    who.spells = Array(4).fill('bolt'); click('spell', 'bolt'); click('spell', 'missile'); assert.deepEqual(who.spells, Array(4).fill('bolt'));
+  const { drawSaga } = await import('../pixel/campaign.js'),
+    { drawScreen } = await import('../pixel/screens.js'),
+    Saga = await import('../pixel/saga.js'),
+    Run = await import('../pixel/run.js');
+  over.length = 0;
+  const S = game('mage');
+  Saga.descend(S, 1);
+  S.stage = 'spells';
+  frame(stageOf(S), () => drawSaga(stageOf(S), 0));
+  ui.hot.find(b => b.tipKey?.leaf === 'harm').fn();
+  const R = Run.newRun(SEED);
+  Run.go(R, Run.ways(R)[0]);
+  R.stage = 'prep';
+  const O = { R, act: fn => fn(R) !== false, menu() {}, fight() {} };
+  for (const [who, G, f] of [
+    [S.party[0], stageOf(S), g => drawSaga(g, 0)],
+    [R, O, g => drawScreen(g)],
+  ]) {
+    who.spells = ['fireball'];
+    const draw = (x, y) => {
+        words.length = 0;
+        frame(G, () => f(G), x, y);
+        assertApart();
+      },
+      find = (t, k) => ui.hot.findLast(b => b.tipKey?.[t] === k),
+      click = (t, k) => {
+        draw();
+        const b = find(t, k);
+        draw(b.x + 2, b.y + 2);
+        find(t, k).fn();
+        draw(b.x + 2, b.y + 2);
+      };
+    draw();
+    assert.equal(ui.hot.filter(b => b.tipKey?.less).length, 1, 'only a spell that was taken can be put back');
+    for (let i = 0; i < 5; i++) click('spell', 'missile');
+    assert.deepEqual(who.spells, ['fireball', 'missile', 'missile', 'missile'], 'no more than there is room for');
+    click('less', 'missile');
+    assert.deepEqual(who.spells, ['fireball', 'missile', 'missile']);
+    click('less', 'fireball');
+    assert.deepEqual(who.spells, ['missile', 'missile']);
+    who.spells = Array(4).fill('bolt');
+    click('spell', 'bolt');
+    click('spell', 'missile');
+    assert.deepEqual(who.spells, Array(4).fill('bolt'));
   }
   assert.deepEqual(over, []);
 });
 
 test('the buttons of a fight never touch, have a key each, and stay in their panel', async () => {
   const { barAt } = await import('../pixel/draw.js');
-  for (let n = 4; n <= 15; n++) for (const top of n < 9 ? [0, 4] : [0, n - 5, 8].filter(t => t <= 8 && n - t <= 8)) {
-    const B = barAt(n, top); assert.equal(new Set(B.map(b => b.key)).size, n); assert.ok(B.every(b => b.key && b.x >= 212 && b.x + b.w <= 416 && b.y >= 231 && b.y + b.h <= 269), `${n} ${top}`);
-    for (const [i, a] of B.entries()) for (const b of B.slice(i + 1)) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${n} ${top}`);
-  }
+  for (let n = 4; n <= 15; n++)
+    for (const top of n < 9 ? [0, 4] : [0, n - 5, 8].filter(t => t <= 8 && n - t <= 8)) {
+      const B = barAt(n, top);
+      assert.equal(new Set(B.map(b => b.key)).size, n);
+      assert.ok(
+        B.every(b => b.key && b.x >= 212 && b.x + b.w <= 416 && b.y >= 231 && b.y + b.h <= 269),
+        `${n} ${top}`,
+      );
+      for (const [i, a] of B.entries())
+        for (const b of B.slice(i + 1))
+          assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${n} ${top}`);
+    }
 });
 
 test('a reward card says whether it is a weapon, armour or something else, and whose, inside its card', async () => {
-  const { forWhom } = await import('../pixel/screens.js'), { drawSaga } = await import('../pixel/campaign.js'), { tw } = await import('../pixel/draw.js'), { NAMES } = await import('../pixel/party.js');
-  const say = (o, n = 2) => forWhom(o, 'Edric', n), find = id => ({ k: 'find', id });
-  assert.equal(say(find('oath')), 'Magic weapon for Edric'); assert.equal(say(find('plate')), 'Magic armour for Edric');
+  const { forWhom } = await import('../pixel/screens.js'),
+    { drawSaga } = await import('../pixel/campaign.js'),
+    { tw } = await import('../pixel/draw.js'),
+    { NAMES } = await import('../pixel/party.js');
+  const say = (o, n = 2) => forWhom(o, 'Edric', n),
+    find = id => ({ k: 'find', id });
+  assert.equal(say(find('oath')), 'Magic weapon for Edric');
+  assert.equal(say(find('plate')), 'Magic armour for Edric');
   for (const id of ['ring', 'boots', 'slippers']) assert.equal(say(find(id)), 'Magic item for Edric');
-  assert.equal(say({ k: 'plus', slot: 'w' }), 'Better weapon for Edric'); assert.equal(say({ k: 'plus', slot: 'a' }), 'Better armour for Edric');
+  assert.equal(say({ k: 'plus', slot: 'w' }), 'Better weapon for Edric');
+  assert.equal(say({ k: 'plus', slot: 'a' }), 'Better armour for Edric');
   const all = [...Object.keys(GEAR).map(find), { k: 'plus', slot: 'w' }, { k: 'plus', slot: 'a' }];
-  for (const o of all) for (const n of [2, 3]) {
-    for (const name of Object.values(NAMES).flat()) assert.ok(forWhom(o, name, n).endsWith(' for ' + name), `${name} is cut`);
-    assert.ok(tw(forWhom(o, 'Bartholomew', n)) <= (n > 2 ? 138 : 186)); assert.ok(tw(forWhom(o, 'WWWWWWWWWWWWWW', n)) <= (n > 2 ? 138 : 186));
-  }
+  for (const o of all)
+    for (const n of [2, 3]) {
+      for (const name of Object.values(NAMES).flat()) assert.ok(forWhom(o, name, n).endsWith(' for ' + name), `${name} is cut`);
+      assert.ok(tw(forWhom(o, 'Bartholomew', n)) <= (n > 2 ? 138 : 186));
+      assert.ok(tw(forWhom(o, 'WWWWWWWWWWWWWW', n)) <= (n > 2 ? 138 : 186));
+    }
   // The card itself, as it is drawn after a fight.
-  const S = game('fighter'), G = stageOf(S), who = S.party[0].id; S.depth = 1; const r = levelAt(S, 1).rooms.find(q => q.pack?.length);
-  S.enc = { room: r.id, door: 0 }; S.paid = 5; S.stage = 'reward'; S.offers = [{ ...find('sword2'), who }, { k: 'plus', slot: 'a', who }, { k: 'potion', n: 2 }];
-  words.length = 0; over.length = 0; frame(G, () => drawSaga(G, 0)); assert.deepEqual(over, []);
-  for (const o of S.offers.slice(0, 2)) assert.ok(words.some(q => q[2] === tw(forWhom(o, S.party[0].name, 3)) + 1), 'the line is on the card');
+  const S = game('fighter'),
+    G = stageOf(S),
+    who = S.party[0].id;
+  S.depth = 1;
+  const r = levelAt(S, 1).rooms.find(q => q.pack?.length);
+  S.enc = { room: r.id, door: 0 };
+  S.paid = 5;
+  S.stage = 'reward';
+  S.offers = [
+    { ...find('sword2'), who },
+    { k: 'plus', slot: 'a', who },
+    { k: 'potion', n: 2 },
+  ];
+  words.length = 0;
+  over.length = 0;
+  frame(G, () => drawSaga(G, 0));
+  assert.deepEqual(over, []);
+  for (const o of S.offers.slice(0, 2))
+    assert.ok(
+      words.some(q => q[2] === tw(forWhom(o, S.party[0].name, 3)) + 1),
+      'the line is on the card',
+    );
 });
 
 test('the cards after a fight stand in the same place with and without new levels, and no words overlap', async () => {
-  const { drawSaga } = await import('../pixel/campaign.js'), S = game('fighter'), G = stageOf(S), who = S.party[0].id; G.halls = () => {}; S.depth = 1; S.enc = { room: levelAt(S, 1).rooms.find(q => q.kind === 'crypt').id, door: 0 }; S.stage = 'reward';
-  const draw = more => { Object.assign(S, { paid: 13, rose: [], haul: { slain: 3, healed: 12, where: 'An Abbey Guard was carrying something.' }, offers: [{ k: 'plus', slot: 'w', who }, { k: 'potion', n: 1 }, { k: 'gold', n: 50 }] }, more); words.length = 0; over.length = 0; frame(G, () => drawSaga(G, 0)); assert.deepEqual(over, []); assertApart(); return ui.hot.filter(q => q.h === 128).map(q => [q.x, q.y]); };
-  const at = draw({}); assert.equal(at.length, 3); const N = ['Bartholomew', 'Andromolight', 'Maximiliana', 'Wilhelmina'];
-  for (const rose of [['Everybody reaches level 2.'], [`${N[0]} reaches level 2.`, `${N.slice(1).join(' and ')} reach level 3.`], N.map(q => `${q} reaches level 2.`)]) assert.deepEqual(draw({ rose }), at);
+  const { drawSaga } = await import('../pixel/campaign.js'),
+    S = game('fighter'),
+    G = stageOf(S),
+    who = S.party[0].id;
+  G.halls = () => {};
+  S.depth = 1;
+  S.enc = { room: levelAt(S, 1).rooms.find(q => q.kind === 'crypt').id, door: 0 };
+  S.stage = 'reward';
+  const draw = more => {
+    Object.assign(
+      S,
+      {
+        paid: 13,
+        rose: [],
+        haul: { slain: 3, healed: 12, where: 'An Abbey Guard was carrying something.' },
+        offers: [
+          { k: 'plus', slot: 'w', who },
+          { k: 'potion', n: 1 },
+          { k: 'gold', n: 50 },
+        ],
+      },
+      more,
+    );
+    words.length = 0;
+    over.length = 0;
+    frame(G, () => drawSaga(G, 0));
+    assert.deepEqual(over, []);
+    assertApart();
+    return ui.hot.filter(q => q.h === 128).map(q => [q.x, q.y]);
+  };
+  const at = draw({});
+  assert.equal(at.length, 3);
+  const N = ['Bartholomew', 'Andromolight', 'Maximiliana', 'Wilhelmina'];
+  for (const rose of [
+    ['Everybody reaches level 2.'],
+    [`${N[0]} reaches level 2.`, `${N.slice(1).join(' and ')} reach level 3.`],
+    N.map(q => `${q} reaches level 2.`),
+  ])
+    assert.deepEqual(draw({ rose }), at);
   // A crowd, some of whom ran away, and what the next fight brings beside the party.
-  draw({ paid: 1200, gain: 1640, haul: { slain: 7, fled: 2, healed: 12 }, next: { blessed: 1, casts: 1 } }); assert.ok(words.every(([x, , w]) => x >= 6 && x + w <= 476), 'every line keeps clear of the edges'); delete S.gain; delete S.next;
-  draw({ paid: 0 }); draw({ haul: undefined }); draw({ haul: { slain: 1, healed: 0, where: 'Something is hidden behind the skulls on a shelf.', all: true }, rose: ['Everybody reaches level 2.'] }); const b = ui.hot.find(q => q.w === 110); assert.ok(b.y >= 203 && b.y + b.h <= 227); b.fn(); assert.equal(S.gold, 1050); assert.equal(S.stage, 'walk');
+  draw({ paid: 1200, gain: 1640, haul: { slain: 7, fled: 2, healed: 12 }, next: { blessed: 1, casts: 1 } });
+  assert.ok(
+    words.every(([x, , w]) => x >= 6 && x + w <= 476),
+    'every line keeps clear of the edges',
+  );
+  delete S.gain;
+  delete S.next;
+  draw({ paid: 0 });
+  draw({ haul: undefined });
+  draw({
+    haul: { slain: 1, healed: 0, where: 'Something is hidden behind the skulls on a shelf.', all: true },
+    rose: ['Everybody reaches level 2.'],
+  });
+  const b = ui.hot.find(q => q.w === 110);
+  assert.ok(b.y >= 203 && b.y + b.h <= 227);
+  b.fn();
+  assert.equal(S.gold, 1050);
+  assert.equal(S.stage, 'walk');
 });
 
 test('a find goes to its place, and what was there goes into the bag, wherever it comes from', async () => {
-  const Saga = await import('../pixel/saga.js'), { placeOf, PLACES } = await import('../pixel/rules.js');
-  for (const k in GEAR) assert.ok(PLACES.includes(placeOf(k)), k); for (const p of PLACES) assert.ok(SPOTS.some(o => o.place === p), p);
-  const S = game('fighter'), m = S.party[0]; m.finds = ['sword2', 'ring']; S.stage = 'reward'; S.depth = 1; Saga.descend(S, 1); S.enc = { room: S.levels[1].rooms.find(r => r.kind !== 'boss' && r.pack.length).id }; S.stage = 'reward';
-  S.offers = [{ k: 'find', id: 'cinder', who: m.id }]; assert.ok(Saga.take(S, 0)); assert.deepEqual(m.finds, ['ring', 'cinder']); assert.deepEqual(S.bag, ['sword2']); assert.match(S.says, /Cinderlight/);
-  const ac = Saga.full(m).ac; assert.ok(M.give(S, 'sword2', m.id)); assert.ok(M.takeOff(S, 'sword2', m.id)); assert.deepEqual(m.finds, ['ring']); assert.equal(Saga.called(m, 'w'), 'Long Sword'); assert.equal(Saga.full(m).ac, ac);
-  const T = game('thief'); T.party[0].finds = ['boots', 'slippers', 'cloak']; delete T.bag; const back = load(JSON.stringify(T)); assert.deepEqual(back.party[0].finds, ['boots', 'cloak']); assert.deepEqual(back.bag, ['slippers']);
+  const Saga = await import('../pixel/saga.js'),
+    { placeOf, PLACES } = await import('../pixel/rules.js');
+  for (const k in GEAR) assert.ok(PLACES.includes(placeOf(k)), k);
+  for (const p of PLACES)
+    assert.ok(
+      SPOTS.some(o => o.place === p),
+      p,
+    );
+  const S = game('fighter'),
+    m = S.party[0];
+  m.finds = ['sword2', 'ring'];
+  S.stage = 'reward';
+  S.depth = 1;
+  Saga.descend(S, 1);
+  S.enc = { room: S.levels[1].rooms.find(r => r.kind !== 'boss' && r.pack.length).id };
+  S.stage = 'reward';
+  S.offers = [{ k: 'find', id: 'cinder', who: m.id }];
+  assert.ok(Saga.take(S, 0));
+  assert.deepEqual(m.finds, ['ring', 'cinder']);
+  assert.deepEqual(S.bag, ['sword2']);
+  assert.match(S.says, /Cinderlight/);
+  const ac = Saga.full(m).ac;
+  assert.ok(M.give(S, 'sword2', m.id));
+  assert.ok(M.takeOff(S, 'sword2', m.id));
+  assert.deepEqual(m.finds, ['ring']);
+  assert.equal(Saga.called(m, 'w'), 'Long Sword');
+  assert.equal(Saga.full(m).ac, ac);
+  const T = game('thief');
+  T.party[0].finds = ['boots', 'slippers', 'cloak'];
+  delete T.bag;
+  const back = load(JSON.stringify(T));
+  assert.deepEqual(back.party[0].finds, ['boots', 'cloak']);
+  assert.deepEqual(back.bag, ['slippers']);
 });
 
 test('the page about somebody says who they are, and puts on and takes off whatever was found', async () => {
-  const { drawSaga } = await import('../pixel/campaign.js'), { tree } = await import('../pixel/screens.js'), Saga = await import('../pixel/saga.js'), { ICON } = await import('../pixel/icons.js'), { placeOf, PLACES } = await import('../pixel/rules.js'); over.length = 0; tree(false);
-  for (const c of Object.keys(CLASSES)) { assert.ok(wrap(CLASSES[c].about, 164).length <= 7, c); for (const w of [...CHOICE[c], ...RARE[c]]) assert.ok(ICON[w], w); }
+  const { drawSaga } = await import('../pixel/campaign.js'),
+    { tree } = await import('../pixel/screens.js'),
+    Saga = await import('../pixel/saga.js'),
+    { ICON } = await import('../pixel/icons.js'),
+    { placeOf, PLACES } = await import('../pixel/rules.js');
+  over.length = 0;
+  tree(false);
+  for (const c of Object.keys(CLASSES)) {
+    assert.ok(wrap(CLASSES[c].about, 164).length <= 7, c);
+    for (const w of [...CHOICE[c], ...RARE[c]]) assert.ok(ICON[w], w);
+  }
   for (const k in GEAR) assert.ok(wrap(GEAR[k].d, 254).length <= 2, k);
-  for (const s of [...Object.values(NUMBERS), ...[...new Set(Object.keys(CLASSES).flatMap(c => [...CHOICE[c], ...RARE[c]]))].map(w => WEAPONS[w].d)]) assert.ok(wrap(s, 458).length <= 2, s);
+  for (const s of [
+    ...Object.values(NUMBERS),
+    ...[...new Set(Object.keys(CLASSES).flatMap(c => [...CHOICE[c], ...RARE[c]]))].map(w => WEAPONS[w].d),
+  ])
+    assert.ok(wrap(s, 458).length <= 2, s);
   for (const k of ['head', 'armour', 'hands', 'legs', 'feet', 'neck', 'ring', 'carried']) assert.ok(ICON['worn_' + k], k);
   for (const cls of Object.keys(CLASSES)) {
-    const S = game(cls), G = stageOf(S), m = S.party[0], draw = (x, y) => { words.length = 0; frame(G, () => drawSaga(G, 0), x, y); if (sheet.id) assertApart(); }, find = f => ui.hot.find(b => b.tipKey && f(b.tipKey)); G.party = () => tree(true);
-    m.name = 'Andromolight'; m.level = 8; M.hire(S, S.recruits[0].id); S.party[1].name = 'Bartholomew'; openPlace(); S.stage = 'camp'; draw();
-    find(t => t.member === 'm1').fn(); assert.equal(sheet.id, 'm1', 'a click on a portrait opens the page'); draw();
-    S.bag = Object.keys(GEAR); const seen = new Set(), open = p => { draw(); find(t => t.place === p).fn(); draw(); }, look = () => { for (const b of ui.hot.filter(q => q.tipKey?.thing || q.tipKey?.place || q.tipKey?.number)) { draw(b.x + 3, b.y + 3); if (b.tipKey.thing) seen.add(b.tipKey.thing); } };
-    for (const w of [...CHOICE[cls], ...RARE[cls]]) { m.wep = w; draw(); assert.equal(ui.hot.filter(b => b.tipKey?.spot >= 0).length, SPOTS.length); } m.wep = CHOICE[cls].find(w => !WEAPONS[w].both && !WEAPONS[w].range);
+    const S = game(cls),
+      G = stageOf(S),
+      m = S.party[0],
+      draw = (x, y) => {
+        words.length = 0;
+        frame(G, () => drawSaga(G, 0), x, y);
+        if (sheet.id) assertApart();
+      },
+      find = f => ui.hot.find(b => b.tipKey && f(b.tipKey));
+    G.party = () => tree(true);
+    m.name = 'Andromolight';
+    m.level = 8;
+    M.hire(S, S.recruits[0].id);
+    S.party[1].name = 'Bartholomew';
+    openPlace();
+    S.stage = 'camp';
+    draw();
+    find(t => t.member === 'm1').fn();
+    assert.equal(sheet.id, 'm1', 'a click on a portrait opens the page');
+    draw();
+    S.bag = Object.keys(GEAR);
+    const seen = new Set(),
+      open = p => {
+        draw();
+        find(t => t.place === p).fn();
+        draw();
+      },
+      look = () => {
+        for (const b of ui.hot.filter(q => q.tipKey?.thing || q.tipKey?.place || q.tipKey?.number)) {
+          draw(b.x + 3, b.y + 3);
+          if (b.tipKey.thing) seen.add(b.tipKey.thing);
+        }
+      };
+    for (const w of [...CHOICE[cls], ...RARE[cls]]) {
+      m.wep = w;
+      draw();
+      assert.equal(ui.hot.filter(b => b.tipKey?.spot >= 0).length, SPOTS.length);
+    }
+    m.wep = CHOICE[cls].find(w => !WEAPONS[w].both && !WEAPONS[w].range);
     for (const p of PLACES) {
-      draw(); look(); open(p); let rows; for (let i = 0; i < 2; i++) { look(); rows = ui.hot.filter(b => b.w === 285); assert.ok(rows.length < 6 && rows.every(b => b.y + b.h < 192), 'the list stays in its frame'); ui.hot.find(b => b.x === 334 && b.w === 84)?.fn(); draw(); }
-      if (rows.length) { sheetKey(G, 'escape'); assert.equal(sheet.id, 'm1', 'Esc goes back to the page first'); draw(); assert.ok(find(t => t.place === 'feet')); }
+      draw();
+      look();
+      open(p);
+      let rows;
+      for (let i = 0; i < 2; i++) {
+        look();
+        rows = ui.hot.filter(b => b.w === 285);
+        assert.ok(rows.length < 6 && rows.every(b => b.y + b.h < 192), 'the list stays in its frame');
+        ui.hot.find(b => b.x === 334 && b.w === 84)?.fn();
+        draw();
+      }
+      if (rows.length) {
+        sheetKey(G, 'escape');
+        assert.equal(sheet.id, 'm1', 'Esc goes back to the page first');
+        draw();
+        assert.ok(find(t => t.place === 'feet'));
+      }
     }
-    assert.deepEqual([...seen].sort(), Object.keys(GEAR).filter(k => M.fits(k, m)).sort(), 'everything this person can use is in the list of its place, and nothing else');
+    assert.deepEqual(
+      [...seen].sort(),
+      Object.keys(GEAR)
+        .filter(k => M.fits(k, m))
+        .sort(),
+      'everything this person can use is in the list of its place, and nothing else',
+    );
     for (const k of Object.keys(GEAR)) {
-      S.bag = [k]; m.finds = []; open(placeOf(k)); const b = find(t => t.thing === k); assert.equal(!!b, M.fits(k, m)); if (!b) { openSheet('m1'); continue; }
-      b.fn(); assert.deepEqual(m.finds, [k]);
-      draw(); assert.ok(!find(t => t.thing), 'the list closes'); open(placeOf(k)); assert.ok(!find(t => t.thing === k)); find(t => t.place === placeOf(k)).fn(); assert.deepEqual([m.finds, S.bag], [[], [k]], 'and off again');
+      S.bag = [k];
+      m.finds = [];
+      open(placeOf(k));
+      const b = find(t => t.thing === k);
+      assert.equal(!!b, M.fits(k, m));
+      if (!b) {
+        openSheet('m1');
+        continue;
+      }
+      b.fn();
+      assert.deepEqual(m.finds, [k]);
+      draw();
+      assert.ok(!find(t => t.thing), 'the list closes');
+      open(placeOf(k));
+      assert.ok(!find(t => t.thing === k));
+      find(t => t.place === placeOf(k)).fn();
+      assert.deepEqual([m.finds, S.bag], [[], [k]], 'and off again');
     }
-    const k = Object.keys(GEAR).find(q => M.fits(q, m)); S.bag = []; S.party[1].finds = [k]; open(placeOf(k)); assert.equal(choices(S, m, placeOf(k))[0].from, S.party[1].id); find(t => t.thing === k).fn(); assert.deepEqual([m.finds, S.party[1].finds], [[k], []], 'from one to the other');
-    assert.ok(sheetKey(G, 'arrowright')); assert.equal(sheet.id, S.party[1].id); draw(); find(t => t.member === 'm1').fn(); assert.equal(sheet.id, 'm1');
-    S.stage = 'fight'; draw(); find(t => t.place === placeOf(k)).fn(); draw(); assert.ok(!ui.hot.some(b => b.w === 285)); assert.deepEqual(m.finds, [k], 'nothing changes hands in a fight'); S.stage = 'camp';
-    assert.ok(sheetKey(G, 'escape')); assert.equal(sheet.id, null); draw(); assert.ok(!find(t => t.place)); openSheet('nobody'); draw(); assert.equal(sheet.id, null);
-    tree(true); draw(); find(t => t.member === 'm1').fn(); assert.equal(sheet.id, 'm1', 'from the talents as well'); sheetKey(G, 'c'); tree(false);
+    const k = Object.keys(GEAR).find(q => M.fits(q, m));
+    S.bag = [];
+    S.party[1].finds = [k];
+    open(placeOf(k));
+    assert.equal(choices(S, m, placeOf(k))[0].from, S.party[1].id);
+    find(t => t.thing === k).fn();
+    assert.deepEqual([m.finds, S.party[1].finds], [[k], []], 'from one to the other');
+    assert.ok(sheetKey(G, 'arrowright'));
+    assert.equal(sheet.id, S.party[1].id);
+    draw();
+    find(t => t.member === 'm1').fn();
+    assert.equal(sheet.id, 'm1');
+    S.stage = 'fight';
+    draw();
+    find(t => t.place === placeOf(k)).fn();
+    draw();
+    assert.ok(!ui.hot.some(b => b.w === 285));
+    assert.deepEqual(m.finds, [k], 'nothing changes hands in a fight');
+    S.stage = 'camp';
+    assert.ok(sheetKey(G, 'escape'));
+    assert.equal(sheet.id, null);
+    draw();
+    assert.ok(!find(t => t.place));
+    openSheet('nobody');
+    draw();
+    assert.equal(sheet.id, null);
+    tree(true);
+    draw();
+    find(t => t.member === 'm1').fn();
+    assert.equal(sheet.id, 'm1', 'from the talents as well');
+    sheetKey(G, 'c');
+    tree(false);
   }
   assert.deepEqual(over, []);
 });
 
 test('there is a place for everything from head to foot, a ring goes on each hand, and a weapon for both hands leaves none for a shield', async () => {
-  const Saga = await import('../pixel/saga.js'), { drawSaga } = await import('../pixel/campaign.js'), S = game('fighter'), G = stageOf(S), m = S.party[0]; S.stage = 'camp'; over.length = 0;
-  assert.deepEqual(SPOTS.map(o => o.name), ['Head', 'Body', 'Hands', 'Legs', 'Feet', 'Weapon', 'Off hand', 'Ring', 'Ring', 'Neck']);
-  for (const p of new Set(SPOTS.map(o => o.place))) for (const c of ['fighter', 'thief', 'mage']) assert.ok(p === 'hands' || p === 'offhand' || p === 'feet' || p === 'neck' || Object.values(GEAR).some(q => q.cls.includes(c) && (q.slot ? 'weapon' : q.at || 'armour') === p), `${p} ${c}`);
-  const draw = () => { words.length = 0; frame(G, () => drawSaga(G, 0)); assertApart(); }, spot = i => ui.hot.find(b => b.tipKey?.spot === i), thing = k => ui.hot.find(b => b.tipKey?.thing === k);
-  m.wep = 'sword'; m.finds = []; S.bag = ['ring', 'steady', 'warding', 'lowgate']; openSheet(m.id); const put = (i, k) => { draw(); spot(i).fn(); draw(); thing(k).fn(); };
-  put(7, 'ring'); put(8, 'steady'); assert.deepEqual(m.finds, ['ring', 'steady'], 'two rings'); put(7, 'warding'); assert.deepEqual([m.finds, S.bag], [['warding', 'steady'], ['lowgate', 'ring']], 'the ring that was clicked is the one that changes');
-  const back = load(JSON.stringify(S)); assert.deepEqual(back.party[0].finds, ['warding', 'steady'], 'and a saved game keeps both');
-  const ac = Saga.full(m).ac; put(6, 'lowgate'); assert.equal(Saga.full(m).ac, ac - 2); assert.ok(M.mayTrade(m) && M.trade(S, m.id, 'great')); assert.ok(!m.finds.includes('lowgate')); assert.ok(S.bag.includes('lowgate')); assert.equal(M.fits('lowgate', m), false);
-  draw(); spot(6).fn(); draw(); assert.ok(spot(0), 'no list opens where there is no hand'); sheet.id = null; assert.deepEqual(over, []);
+  const Saga = await import('../pixel/saga.js'),
+    { drawSaga } = await import('../pixel/campaign.js'),
+    S = game('fighter'),
+    G = stageOf(S),
+    m = S.party[0];
+  S.stage = 'camp';
+  over.length = 0;
+  assert.deepEqual(
+    SPOTS.map(o => o.name),
+    ['Head', 'Body', 'Hands', 'Legs', 'Feet', 'Weapon', 'Off hand', 'Ring', 'Ring', 'Neck'],
+  );
+  for (const p of new Set(SPOTS.map(o => o.place)))
+    for (const c of ['fighter', 'thief', 'mage'])
+      assert.ok(
+        p === 'hands' ||
+          p === 'offhand' ||
+          p === 'feet' ||
+          p === 'neck' ||
+          Object.values(GEAR).some(q => q.cls.includes(c) && (q.slot ? 'weapon' : q.at || 'armour') === p),
+        `${p} ${c}`,
+      );
+  const draw = () => {
+      words.length = 0;
+      frame(G, () => drawSaga(G, 0));
+      assertApart();
+    },
+    spot = i => ui.hot.find(b => b.tipKey?.spot === i),
+    thing = k => ui.hot.find(b => b.tipKey?.thing === k);
+  m.wep = 'sword';
+  m.finds = [];
+  S.bag = ['ring', 'steady', 'warding', 'lowgate'];
+  openSheet(m.id);
+  const put = (i, k) => {
+    draw();
+    spot(i).fn();
+    draw();
+    thing(k).fn();
+  };
+  put(7, 'ring');
+  put(8, 'steady');
+  assert.deepEqual(m.finds, ['ring', 'steady'], 'two rings');
+  put(7, 'warding');
+  assert.deepEqual(
+    [m.finds, S.bag],
+    [
+      ['warding', 'steady'],
+      ['lowgate', 'ring'],
+    ],
+    'the ring that was clicked is the one that changes',
+  );
+  const back = load(JSON.stringify(S));
+  assert.deepEqual(back.party[0].finds, ['warding', 'steady'], 'and a saved game keeps both');
+  const ac = Saga.full(m).ac;
+  put(6, 'lowgate');
+  assert.equal(Saga.full(m).ac, ac - 2);
+  assert.ok(M.mayTrade(m) && M.trade(S, m.id, 'great'));
+  assert.ok(!m.finds.includes('lowgate'));
+  assert.ok(S.bag.includes('lowgate'));
+  assert.equal(M.fits('lowgate', m), false);
+  draw();
+  spot(6).fn();
+  draw();
+  assert.ok(spot(0), 'no list opens where there is no hand');
+  sheet.id = null;
+  assert.deepEqual(over, []);
 });
 
 test('the page about somebody shows the number and the level of what they wear without pointing at it', async () => {
-  const { drawSaga } = await import('../pixel/campaign.js'), { shade } = await import('../pixel/character.js'), { plusAt } = await import('../pixel/saga.js');
-  const S = game('fighter'), G = stageOf(S), m = S.party[0], draw = () => { words.length = 0; frame(G, () => drawSaga(G, 0)); assertApart(); }, onSlot = (x, y, s) => words.some(q => q[0] === x + 28 - tw(s) && q[1] === y + 20 && q[2] === tw(s) + 1), rows = () => ui.hot.filter(b => b.w === 285), at = p => ui.hot.find(b => b.tipKey?.place === p);
-  over.length = 0; S.stage = 'camp'; S.bag = []; m.finds = []; openSheet(m.id); draw(); assert.ok(!onSlot(441, 28, '+2')); for (const p of ['weapon', 'ring']) { at(p).fn(); draw(); assert.equal(rows().length, 0, 'nothing to choose from opens no list'); }
-  m.finds = ['sword2']; draw(); assert.ok(onSlot(441, 28, '+2')); m.plus.w = 1; m.plus.a = 1; assert.equal(plusAt(m, 'weapon'), 3); draw(); assert.ok(onSlot(441, 28, '+3'), "with the smith's work"); assert.ok(onSlot(188, 60, '+1'));
-  assert.equal(new Set([shade(0), shade(0, 'ring'), shade(1), shade(2), shade(3)].map(q => q[1])).size, 5, 'each level has its own colour'); assert.deepEqual(shade(6), shade(3));
-  S.bag = ['cinder', 'plate', 'cloak']; draw(); assert.equal(words.filter(q => q[2] === tw('1') + 1 && (q[0] === 217 - (tw('1') >> 1) || q[0] === 443 - (tw('1') >> 1))).length, 2, 'the weapon and the armour have a number for what waits, and the cloak is for others');
-  at('weapon').fn(); draw(); assert.deepEqual(rows().map(b => b.tipKey.thing || b.tipKey.place), ['weapon', 'cinder']); rows()[1].fn(); assert.deepEqual([m.finds, S.bag], [['cinder'], ['plate', 'cloak', 'sword2']], 'they change places');
-  draw(); at('weapon').fn(); draw(); ui.hot.find(b => b.x === 426 && b.y === 26).fn(); draw(); assert.equal(rows().length, 0, '"Close" changes nothing'); assert.deepEqual(m.finds, ['cinder']); sheet.id = null; assert.deepEqual(over, []);
+  const { drawSaga } = await import('../pixel/campaign.js'),
+    { shade } = await import('../pixel/character.js'),
+    { plusAt } = await import('../pixel/saga.js');
+  const S = game('fighter'),
+    G = stageOf(S),
+    m = S.party[0],
+    draw = () => {
+      words.length = 0;
+      frame(G, () => drawSaga(G, 0));
+      assertApart();
+    },
+    onSlot = (x, y, s) => words.some(q => q[0] === x + 28 - tw(s) && q[1] === y + 20 && q[2] === tw(s) + 1),
+    rows = () => ui.hot.filter(b => b.w === 285),
+    at = p => ui.hot.find(b => b.tipKey?.place === p);
+  over.length = 0;
+  S.stage = 'camp';
+  S.bag = [];
+  m.finds = [];
+  openSheet(m.id);
+  draw();
+  assert.ok(!onSlot(441, 28, '+2'));
+  for (const p of ['weapon', 'ring']) {
+    at(p).fn();
+    draw();
+    assert.equal(rows().length, 0, 'nothing to choose from opens no list');
+  }
+  m.finds = ['sword2'];
+  draw();
+  assert.ok(onSlot(441, 28, '+2'));
+  m.plus.w = 1;
+  m.plus.a = 1;
+  assert.equal(plusAt(m, 'weapon'), 3);
+  draw();
+  assert.ok(onSlot(441, 28, '+3'), "with the smith's work");
+  assert.ok(onSlot(188, 60, '+1'));
+  assert.equal(new Set([shade(0), shade(0, 'ring'), shade(1), shade(2), shade(3)].map(q => q[1])).size, 5, 'each level has its own colour');
+  assert.deepEqual(shade(6), shade(3));
+  S.bag = ['cinder', 'plate', 'cloak'];
+  draw();
+  assert.equal(
+    words.filter(q => q[2] === tw('1') + 1 && (q[0] === 217 - (tw('1') >> 1) || q[0] === 443 - (tw('1') >> 1))).length,
+    2,
+    'the weapon and the armour have a number for what waits, and the cloak is for others',
+  );
+  at('weapon').fn();
+  draw();
+  assert.deepEqual(
+    rows().map(b => b.tipKey.thing || b.tipKey.place),
+    ['weapon', 'cinder'],
+  );
+  rows()[1].fn();
+  assert.deepEqual([m.finds, S.bag], [['cinder'], ['plate', 'cloak', 'sword2']], 'they change places');
+  draw();
+  at('weapon').fn();
+  draw();
+  ui.hot.find(b => b.x === 426 && b.y === 26).fn();
+  draw();
+  assert.equal(rows().length, 0, '"Close" changes nothing');
+  assert.deepEqual(m.finds, ['cinder']);
+  sheet.id = null;
+  assert.deepEqual(over, []);
 });
 
 test("the healing potions are in the list of what the party has in Pell's shop", () => {
-  const S = game(), G = stageOf(S), draw = () => { words.length = 0; frame(G, () => drawTown(G)); assertApart(); }, mine = () => ui.hot.filter(b => b.x === 245 && b.w === 224 && b.h === 10);
-  over.length = 0; S.bag = []; S.party.forEach(m => { m.finds = []; }); openPlace('shop');
-  S.potions = 0; draw(); assert.equal(mine().length, 0);
-  S.potions = 3; draw(); assert.equal(mine().length, 1, 'potions alone are not nothing');
-  const buy = () => ui.hot.findLast(b => b.w === 118); mine()[0].fn(); draw(); buy().fn(); assert.equal(S.potions, 4, 'a click on them shows the potion');
-  S.bag = Object.keys(GEAR).slice(0, 4); draw(); assert.equal(mine().length, 4, 'the first page is full');
-  ui.hot.find(b => b.x === 392 && b.y === 95).fn(); draw(); assert.equal(mine().length, 1, 'and the last find is on the second');
-  mine()[0].fn(); draw(); const gold = S.gold; buy().fn(); assert.deepEqual([S.bag.length, S.gold], [3, gold + M.worthOf(Object.keys(GEAR)[3])], 'which can be sold');
+  const S = game(),
+    G = stageOf(S),
+    draw = () => {
+      words.length = 0;
+      frame(G, () => drawTown(G));
+      assertApart();
+    },
+    mine = () => ui.hot.filter(b => b.x === 245 && b.w === 224 && b.h === 10);
+  over.length = 0;
+  S.bag = [];
+  S.party.forEach(m => {
+    m.finds = [];
+  });
+  openPlace('shop');
+  S.potions = 0;
+  draw();
+  assert.equal(mine().length, 0);
+  S.potions = 3;
+  draw();
+  assert.equal(mine().length, 1, 'potions alone are not nothing');
+  const buy = () => ui.hot.findLast(b => b.w === 118);
+  mine()[0].fn();
+  draw();
+  buy().fn();
+  assert.equal(S.potions, 4, 'a click on them shows the potion');
+  S.bag = Object.keys(GEAR).slice(0, 4);
+  draw();
+  assert.equal(mine().length, 4, 'the first page is full');
+  ui.hot.find(b => b.x === 392 && b.y === 95).fn();
+  draw();
+  assert.equal(mine().length, 1, 'and the last find is on the second');
+  mine()[0].fn();
+  draw();
+  const gold = S.gold;
+  buy().fn();
+  assert.deepEqual([S.bag.length, S.gold], [3, gold + M.worthOf(Object.keys(GEAR)[3])], 'which can be sold');
   assert.deepEqual(over, []);
 });
 
 test("camping gear is sold in Pell's shop, and used with a button in the halls that asks first", async () => {
-  const { drawSaga, sagaKey } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
-  const S = game('fighter', 400), G = stageOf(S), draw = () => { words.length = 0; frame(G, () => drawSaga(G, 0)); assertApart(); }, hot = w => ui.hot.find(b => b.w === w), press = o => sagaKey(G, o, true); G.halls = () => {};
-  openPlace('shop'); draw(); const sale = ui.hot.filter(b => b.x === 11 && b.w === 224); assert.equal(sale.length, 2 + S.stock.length); assert.ok(sale.at(-1).y + 10 <= 157, 'the list stays in its frame'); sale[1].fn(); draw(); const gold = S.gold; hot(118).fn(); assert.deepEqual([S.camps, S.gold], [1, gold - 75]); draw(); openPlace();
-  Saga.descend(S, 1); draw(); hot(100).fn(); assert.equal(S.stage, 'camp'); draw(); press({ key: 'Escape' }); assert.deepEqual([S.stage, S.camps], ['walk', 1]);
-  S.party[0].hp = 1; press({ key: 'r', code: 'KeyR' }); assert.equal(S.stage, 'camp'); draw(); press({ key: 'f' }); assert.deepEqual([S.stage, S.camps, S.party[0].hp], ['walk', 0, Saga.maxOf(S.party[0])]); draw(); assert.equal(hot(100), undefined, 'no button without gear'); assert.equal(press({ key: 'r', code: 'KeyR' }), false);
+  const { drawSaga, sagaKey } = await import('../pixel/campaign.js'),
+    Saga = await import('../pixel/saga.js');
+  over.length = 0;
+  const S = game('fighter', 400),
+    G = stageOf(S),
+    draw = () => {
+      words.length = 0;
+      frame(G, () => drawSaga(G, 0));
+      assertApart();
+    },
+    hot = w => ui.hot.find(b => b.w === w),
+    press = o => sagaKey(G, o, true);
+  G.halls = () => {};
+  openPlace('shop');
+  draw();
+  const sale = ui.hot.filter(b => b.x === 11 && b.w === 224);
+  assert.equal(sale.length, 2 + S.stock.length);
+  assert.ok(sale.at(-1).y + 10 <= 157, 'the list stays in its frame');
+  sale[1].fn();
+  draw();
+  const gold = S.gold;
+  hot(118).fn();
+  assert.deepEqual([S.camps, S.gold], [1, gold - 75]);
+  draw();
+  openPlace();
+  Saga.descend(S, 1);
+  draw();
+  hot(100).fn();
+  assert.equal(S.stage, 'camp');
+  draw();
+  press({ key: 'Escape' });
+  assert.deepEqual([S.stage, S.camps], ['walk', 1]);
+  S.party[0].hp = 1;
+  press({ key: 'r', code: 'KeyR' });
+  assert.equal(S.stage, 'camp');
+  draw();
+  press({ key: 'f' });
+  assert.deepEqual([S.stage, S.camps, S.party[0].hp], ['walk', 0, Saga.maxOf(S.party[0])]);
+  draw();
+  assert.equal(hot(100), undefined, 'no button without gear');
+  assert.equal(press({ key: 'r', code: 'KeyR' }), false);
   assert.deepEqual(over, []);
 });
 test('a lit lantern is used from its screen and from the gate, which still has the stairs', async () => {
-  const { drawSaga, sagaKey } = await import('../pixel/campaign.js'), Saga = await import('../pixel/saga.js'); over.length = 0;
-  const S = game('fighter'), went = []; M.hire(S, S.recruits[0].id); const G = { ...stageOf(S), halls: () => {}, descend: (...a) => went.push(a) }, draw = () => { words.length = 0; frame(G, () => drawSaga(G, 0)); assertApart(); }, press = key => sagaKey(G, { key }, true);
-  Saga.descend(S, 1); const t = S.levels[1].things.find(q => q.k === 'lantern'); t.lit = true; Saga.meet(S, t.id, true); draw(); press('Escape'); assert.equal(S.stage, 'walk'); Saga.meet(S, t.id, true); draw(); press('f'); assert.equal(S.stage, 'town');
-  draw(); openPlace('gate'); draw(); ui.hot.find(b => b.w === 96 && b.h === 28).fn(); openPlace('gate'); draw(); press('Enter'); assert.deepEqual(went, [[1, 'up'], [1, 'lantern']]);
-  S.deepest = 2; openPlace('gate'); draw(); assert.ok(!ui.hot.some(b => b.w === 96 && b.h === 28), 'nothing is lit on level 2'); openPlace(); assert.deepEqual(over, []);
+  const { drawSaga, sagaKey } = await import('../pixel/campaign.js'),
+    Saga = await import('../pixel/saga.js');
+  over.length = 0;
+  const S = game('fighter'),
+    went = [];
+  M.hire(S, S.recruits[0].id);
+  const G = { ...stageOf(S), halls: () => {}, descend: (...a) => went.push(a) },
+    draw = () => {
+      words.length = 0;
+      frame(G, () => drawSaga(G, 0));
+      assertApart();
+    },
+    press = key => sagaKey(G, { key }, true);
+  Saga.descend(S, 1);
+  const t = S.levels[1].things.find(q => q.k === 'lantern');
+  t.lit = true;
+  Saga.meet(S, t.id, true);
+  draw();
+  press('Escape');
+  assert.equal(S.stage, 'walk');
+  Saga.meet(S, t.id, true);
+  draw();
+  press('f');
+  assert.equal(S.stage, 'town');
+  draw();
+  openPlace('gate');
+  draw();
+  ui.hot.find(b => b.w === 96 && b.h === 28).fn();
+  openPlace('gate');
+  draw();
+  press('Enter');
+  assert.deepEqual(went, [
+    [1, 'up'],
+    [1, 'lantern'],
+  ]);
+  S.deepest = 2;
+  openPlace('gate');
+  draw();
+  assert.ok(!ui.hot.some(b => b.w === 96 && b.h === 28), 'nothing is lit on level 2');
+  openPlace();
+  assert.deepEqual(over, []);
 });
 test('the gate says what to do next, lists only levels that can be chosen, and its door leads down', () => {
-  over.length = 0; const rows = () => ui.hot.filter(b => b.w === 230 && b.h === 15), door = () => ui.hot.find(b => b.x === 334 && b.w === 64);
-  for (let n = 0; n <= 6; n++) for (const flags of [{}, { odile: 1 }, { odile: 1, prior: 1, paid1: 1 }, { odile: 1, prior: 1, corvane: 1, paid2: 1, founder: 1 }]) for (const size of [2, 4]) {
-    const S = game('mage', 2000), G = stageOf(S), draw = () => { words.length = 0; frame(G, () => drawTown(G)); assertApart(); }; Object.assign(S.flags, flags); S.deepest = n;
-    while (S.party.length < size) M.hire(S, S.recruits[0].id); openPlace('gate'); draw();
-    assert.ok(wrap(GOALS(S), 222).length <= 2, GOALS(S)); assert.equal(rows().length, n > 1 ? n : 0);
-    if (n > 1) { rows()[0].fn(); draw(); } door().fn(); assert.deepEqual(G.went, [1]);
-    S.party.forEach(m => { m.hp = 0; }); openPlace('gate'); draw(); assert.equal(door(), undefined); townKey(G, { key: 'f' }); assert.deepEqual(G.went, [1], 'nobody is left to go down'); openPlace();
-  }
+  over.length = 0;
+  const rows = () => ui.hot.filter(b => b.w === 230 && b.h === 15),
+    door = () => ui.hot.find(b => b.x === 334 && b.w === 64);
+  for (let n = 0; n <= 6; n++)
+    for (const flags of [{}, { odile: 1 }, { odile: 1, prior: 1, paid1: 1 }, { odile: 1, prior: 1, corvane: 1, paid2: 1, founder: 1 }])
+      for (const size of [2, 4]) {
+        const S = game('mage', 2000),
+          G = stageOf(S),
+          draw = () => {
+            words.length = 0;
+            frame(G, () => drawTown(G));
+            assertApart();
+          };
+        Object.assign(S.flags, flags);
+        S.deepest = n;
+        while (S.party.length < size) M.hire(S, S.recruits[0].id);
+        openPlace('gate');
+        draw();
+        assert.ok(wrap(GOALS(S), 222).length <= 2, GOALS(S));
+        assert.equal(rows().length, n > 1 ? n : 0);
+        if (n > 1) {
+          rows()[0].fn();
+          draw();
+        }
+        door().fn();
+        assert.deepEqual(G.went, [1]);
+        S.party.forEach(m => {
+          m.hp = 0;
+        });
+        openPlace('gate');
+        draw();
+        assert.equal(door(), undefined);
+        townKey(G, { key: 'f' });
+        assert.deepEqual(G.went, [1], 'nobody is left to go down');
+        openPlace();
+      }
   assert.deepEqual(over, []);
 });
 
 test('nobody goes down alone, and somebody without gold is never stuck', () => {
-  over.length = 0; const S = game('fighter', 0), G = stageOf(S), door = () => ui.hot.find(b => b.x === 334 && b.w === 64), draw = () => { words.length = 0; frame(G, () => drawTown(G)); assertApart(); };
-  for (const d of [0, 3]) { S.flags.odile = 1; S.deepest = d; openPlace('gate'); draw(); assert.equal(door(), undefined); for (const b of ui.hot.filter(b => b.h === 28)) b.fn?.(); townKey(G, { key: 'f' }); assert.deepEqual(G.went, []); }
-  const L = S.recruits, low = Math.min(...L.map(m => m.fee)), free = L.filter(m => !M.whyHire(S, m.id)); assert.equal(free.length, 1, 'Joss pays for one of them'); assert.equal(free[0].fee, low); assert.ok(M.hire(S, free[0].id)); assert.equal(S.gold, 0); assert.equal(M.refundOf(S, S.party[1]), 0, 'which is no way to earn gold');
-  assert.ok(L.every(m => M.whyHire(S, m.id)), 'and for nobody else'); openPlace('gate'); draw(); door().fn(); assert.equal(G.went.length, 1);
-  S.party[1].hp = 0; assert.ok(M.alone(S), 'the dead are no company'); openPlace('gate'); draw(); assert.equal(door(), undefined); openPlace(); assert.deepEqual(over, []);
+  over.length = 0;
+  const S = game('fighter', 0),
+    G = stageOf(S),
+    door = () => ui.hot.find(b => b.x === 334 && b.w === 64),
+    draw = () => {
+      words.length = 0;
+      frame(G, () => drawTown(G));
+      assertApart();
+    };
+  for (const d of [0, 3]) {
+    S.flags.odile = 1;
+    S.deepest = d;
+    openPlace('gate');
+    draw();
+    assert.equal(door(), undefined);
+    for (const b of ui.hot.filter(b => b.h === 28)) b.fn?.();
+    townKey(G, { key: 'f' });
+    assert.deepEqual(G.went, []);
+  }
+  const L = S.recruits,
+    low = Math.min(...L.map(m => m.fee)),
+    free = L.filter(m => !M.whyHire(S, m.id));
+  assert.equal(free.length, 1, 'Joss pays for one of them');
+  assert.equal(free[0].fee, low);
+  assert.ok(M.hire(S, free[0].id));
+  assert.equal(S.gold, 0);
+  assert.equal(M.refundOf(S, S.party[1]), 0, 'which is no way to earn gold');
+  assert.ok(
+    L.every(m => M.whyHire(S, m.id)),
+    'and for nobody else',
+  );
+  openPlace('gate');
+  draw();
+  door().fn();
+  assert.equal(G.went.length, 1);
+  S.party[1].hp = 0;
+  assert.ok(M.alone(S), 'the dead are no company');
+  openPlace('gate');
+  draw();
+  assert.equal(door(), undefined);
+  openPlace();
+  assert.deepEqual(over, []);
 });
 test('a blessing costs nothing once Brother Anselm knows who left half of the pay for seed', () => {
-  const S = { gold: 0, flags: {}, next: {} }; assert.equal(M.bless(S), false); S.flags.kind = 1; assert.equal(M.blessCost(S), M.BLESSING, 'nobody has told him yet'); S.flags.paid1 = 1; assert.equal(M.blessCost(S), 0); assert.ok(M.bless(S)); assert.equal(S.gold, 0); assert.equal(S.next.blessed, 1); assert.equal(M.bless(S), false);
+  const S = { gold: 0, flags: {}, next: {} };
+  assert.equal(M.bless(S), false);
+  S.flags.kind = 1;
+  assert.equal(M.blessCost(S), M.BLESSING, 'nobody has told him yet');
+  S.flags.paid1 = 1;
+  assert.equal(M.blessCost(S), 0);
+  assert.ok(M.bless(S));
+  assert.equal(S.gold, 0);
+  assert.equal(S.next.blessed, 1);
+  assert.equal(M.bless(S), false);
 });

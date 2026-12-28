@@ -37,6 +37,8 @@ Then open <http://localhost:5190>. It shows the web page: the choice of version,
 | `npm run build` | Writes `The Ninth Bell.html`, `The Ninth Bell 3D.html` and `THIRD-PARTY-NOTICES.txt` |
 | `npm run serve` | Starts the development server |
 | `npm test` | Runs all tests of both versions |
+| `npm run format` | Lays out the code with Prettier. The tests on GitHub refuse code that is laid out differently |
+| `npm run lint` | Looks for mistakes with ESLint |
 | `node --test test/pixel-town.test.mjs` | Runs one test file |
 | `npm run site` | Writes the web page to `site/` from the two built files |
 | `node build/quests.mjs page.html` | Writes every conversation of the pixel game to one page, each text with exactly the answers that can stand under it. **It gives the whole story away.** |

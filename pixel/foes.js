@@ -17,17 +17,56 @@
 export const FOES = {
   // The Undercroft
   skel: { name: 'Skeleton', bones: 1, hp: 9, ac: 7, thac0: 17, mv: 4, sv: 30, dmg: [1, 6, 2], undead: 1, turn: 85 },
-  archer: { name: 'Skeleton Bowman', bones: 1, hp: 8, ac: 7, thac0: 17, mv: 4, sv: 30, dmg: [1, 6, 1], range: 9, undead: 1, turn: 85, shot: 'arrow' },
+  archer: {
+    name: 'Skeleton Bowman',
+    bones: 1,
+    hp: 8,
+    ac: 7,
+    thac0: 17,
+    mv: 4,
+    sv: 30,
+    dmg: [1, 6, 1],
+    range: 9,
+    undead: 1,
+    turn: 85,
+    shot: 'arrow',
+  },
   guard: { name: 'Abbey Guard', bones: 1, hp: 24, ac: 3, thac0: 15, mv: 4, sv: 45, dmg: [1, 8, 3], undead: 1, turn: 45 },
   ghoul: { name: 'Ghoul', hp: 17, ac: 6, thac0: 16, mv: 6, sv: 40, dmg: [1, 6, 2], undead: 1, turn: 60, para: 1, nerve: 8 },
   sworn: { name: 'Bell-Sworn', hp: 14, ac: 6, thac0: 16, mv: 5, sv: 35, dmg: [1, 6, 2], nerve: 6 },
   rat: { name: 'Grave Rat', hp: 7, ac: 6, thac0: 17, mv: 7, sv: 25, dmg: [1, 4, 0], swarm: 2, nerve: 5 },
   pall: { name: 'Pallbearer', hp: 26, ac: 6, thac0: 16, mv: 4, sv: 40, dmg: [1, 8, 1], undead: 1, turn: 50, pall: 3 },
-  doorward: { name: 'Doorward', hp: 34, ac: 5, thac0: 15, mv: 3, sv: 45, dmg: [1, 8, 2], undead: 1, turn: 25, shove: 1, post: 1, nerve: 10 },
+  doorward: {
+    name: 'Doorward',
+    hp: 34,
+    ac: 5,
+    thac0: 15,
+    mv: 3,
+    sv: 45,
+    dmg: [1, 8, 2],
+    undead: 1,
+    turn: 25,
+    shove: 1,
+    post: 1,
+    nerve: 10,
+  },
   // The Ossuary
   hound: { name: 'Grave Hound', hp: 12, ac: 6, thac0: 16, mv: 7, sv: 40, dmg: [1, 6, 1], undead: 1, turn: 65, leap: 1, nerve: 7 },
   chorister: { name: 'Pale Chorister', hp: 12, ac: 7, thac0: 18, mv: 4, sv: 45, dmg: [1, 4, 1], undead: 1, turn: 60, sing: 3, nerve: 6 },
-  frost: { name: 'Frozen Brother', hp: 15, ac: 6, thac0: 16, mv: 4, sv: 45, dmg: [1, 6, 2], range: 7, undead: 1, turn: 55, shot: 'frost', slow: 1 },
+  frost: {
+    name: 'Frozen Brother',
+    hp: 15,
+    ac: 6,
+    thac0: 16,
+    mv: 4,
+    sv: 45,
+    dmg: [1, 6, 2],
+    range: 7,
+    undead: 1,
+    turn: 55,
+    shot: 'frost',
+    slow: 1,
+  },
   tallow: { name: 'Tallow Man', hp: 24, ac: 7, thac0: 16, mv: 4, sv: 40, dmg: [1, 8, 2], undead: 1, turn: 45, mend: 7 },
   sexton: { name: 'Sexton', hp: 16, ac: 6, thac0: 17, mv: 5, sv: 45, dmg: [1, 6, 1], call: 'skel', nerve: 7 },
   wight: { name: 'Barrow Wight', hp: 26, ac: 4, thac0: 14, mv: 5, sv: 50, dmg: [1, 8, 3], undead: 1, turn: 30, drain: 1, nerve: 10 },
@@ -41,28 +80,99 @@ export const FOES = {
   iron: { name: 'Iron Man', hp: 40, ac: 1, thac0: 13, mv: 3, sv: 55, dmg: [1, 10, 4], undead: 1, turn: 15, fireproof: 1, shove: 1 },
   slag: { name: 'Slag Hulk', hp: 34, ac: 4, thac0: 15, mv: 3, sv: 50, dmg: [1, 10, 2], fireproof: 1, split: 'cinder' },
   hammerman: { name: 'Hammerman', hp: 34, ac: 4, thac0: 14, mv: 4, sv: 50, dmg: [1, 10, 4], fells: 1, nerve: 8 },
-  chainman: { name: 'Chainman', hp: 30, ac: 4, thac0: 14, mv: 4, sv: 50, dmg: [1, 8, 4], range: 6, undead: 1, turn: 35, shot: 'chain', haul: 2 },
+  chainman: {
+    name: 'Chainman',
+    hp: 30,
+    ac: 4,
+    thac0: 14,
+    mv: 4,
+    sv: 50,
+    dmg: [1, 8, 4],
+    range: 6,
+    undead: 1,
+    turn: 35,
+    shot: 'chain',
+    haul: 2,
+  },
   // The three who rang the bell. All count as undead, or a single Sleep would settle the fight.
   prior: {
-    name: 'Prior Aldous', hp: 105, ac: 5, thac0: 15, mv: 5, sv: 60, dmg: [1, 8, 2], undead: 1, turn: 0, swings: 2, boss: 1, doom: 'burst',
+    name: 'Prior Aldous',
+    hp: 105,
+    ac: 5,
+    thac0: 15,
+    mv: 5,
+    sv: 60,
+    dmg: [1, 8, 2],
+    undead: 1,
+    turn: 0,
+    swings: 2,
+    boss: 1,
+    doom: 'burst',
   },
   corvane: {
-    name: 'Abbot Corvane', hp: 160, ac: 4, thac0: 13, mv: 4, sv: 65, dmg: [1, 10, 5], range: 8, undead: 1, turn: 0, boss: 1,
-    shot: 'frost', call: 'skel', doom: 'line',
+    name: 'Abbot Corvane',
+    hp: 160,
+    ac: 4,
+    thac0: 13,
+    mv: 4,
+    sv: 65,
+    dmg: [1, 10, 5],
+    range: 8,
+    undead: 1,
+    turn: 0,
+    boss: 1,
+    shot: 'frost',
+    call: 'skel',
+    doom: 'line',
   },
   halvard: {
-    name: 'Halvard Morrow', hp: 210, ac: 2, thac0: 13, mv: 4, sv: 70, dmg: [1, 8, 4], undead: 1, turn: 0, swings: 2, boss: 1,
-    fireproof: 1, shove: 1, call: 'cinder', doom: 'ring',
+    name: 'Halvard Morrow',
+    hp: 210,
+    ac: 2,
+    thac0: 13,
+    mv: 4,
+    sv: 70,
+    dmg: [1, 8, 4],
+    undead: 1,
+    turn: 0,
+    swings: 2,
+    boss: 1,
+    fireproof: 1,
+    shove: 1,
+    call: 'cinder',
+    doom: 'ring',
   },
 };
 
 /** What each is worth when a pack is put together. A skeleton is 2. */
 export const COST = {
-  skel: 2, archer: 2, sworn: 3, ghoul: 4, guard: 4, rat: 2, pall: 5,
+  skel: 2,
+  archer: 2,
+  sworn: 3,
+  ghoul: 4,
+  guard: 4,
+  rat: 2,
+  pall: 5,
   doorward: 8,
-  hound: 3, chorister: 3, frost: 4, tallow: 6, sexton: 4, wight: 7, heap: 8, mender: 4, shroud: 5,
-  cinder: 4, stoker: 5, miner: 5, iron: 8, slag: 10, hammerman: 6, chainman: 6,
-  prior: 18, corvane: 24, halvard: 30,
+  hound: 3,
+  chorister: 3,
+  frost: 4,
+  tallow: 6,
+  sexton: 4,
+  wight: 7,
+  heap: 8,
+  mender: 4,
+  shroud: 5,
+  cinder: 4,
+  stoker: 5,
+  miner: 5,
+  iron: 8,
+  slag: 10,
+  hammerman: 6,
+  chainman: 6,
+  prior: 18,
+  corvane: 24,
+  halvard: 30,
 };
 
 /** Advice for the screen before a fight: two lines of 416 pixels at most. */
@@ -90,10 +200,14 @@ export const ABOUT = {
   iron: 'Armour and fire are nothing to it, and its blows push. It is slow: keep away from it.',
   slag: 'Fireproof. When it breaks, two Cinders climb out of it. Break it from a distance.',
   hammerman: 'A blow from it can knock anybody down, and the next one finds them more easily. It is alive: Sleep works.',
-  chainman: 'Its hook pulls whoever it hits two squares closer, out of the back row and through any fire. Fight it up close, or from far away.',
-  prior: 'Strikes twice a turn, and marks a piece of floor that bursts a turn later. Do not stand there. At half strength he fights in another way.',
-  corvane: 'His frost slows, his bell calls the dead, and the line he marks bursts a turn later. Do not queue up. At half strength he fights in another way.',
-  halvard: 'Two blows a turn, and each one pushes. The ring he marks bursts a turn later: stand close to him, or far away. At half strength he fights in another way.',
+  chainman:
+    'Its hook pulls whoever it hits two squares closer, out of the back row and through any fire. Fight it up close, or from far away.',
+  prior:
+    'Strikes twice a turn, and marks a piece of floor that bursts a turn later. Do not stand there. At half strength he fights in another way.',
+  corvane:
+    'His frost slows, his bell calls the dead, and the line he marks bursts a turn later. Do not queue up. At half strength he fights in another way.',
+  halvard:
+    'Two blows a turn, and each one pushes. The ring he marks bursts a turn later: stand close to him, or far away. At half strength he fights in another way.',
 };
 /** What changes about a boss at half of his strength: `s` is said across the screen, `set` replaces his traits, and with `away` he vanishes to the far side of the room. */
 export const ROUSED = {
@@ -105,30 +219,53 @@ export const ROUSED = {
 /** How the same three mark the floor in the other half of all abbeys, with the advice about it and what is said at half of their strength. */
 export const OTHER = {
   prior: {
-    doom: 'cross', s: 'The Prior throws down his mace: he marks two crosses now',
+    doom: 'cross',
+    s: 'The Prior throws down his mace: he marks two crosses now',
     d: 'Strikes twice a turn, and marks a cross on the floor that bursts a turn later. Step out of both its arms. At half strength he fights in another way.',
   },
   corvane: {
-    doom: 'steps', s: 'The Abbot lets his handbell fall, and marks more of the floor now',
+    doom: 'steps',
+    s: 'The Abbot lets his handbell fall, and marks more of the floor now',
     d: 'His frost slows, his bell calls the dead, and he marks the floor under three people. Keep moving, and apart. At half strength he fights in another way.',
   },
   halvard: {
-    doom: 'front', s: 'Halvard swings right round: now before him, now behind him',
+    doom: 'front',
+    s: 'Halvard swings right round: now before him, now behind him',
     d: 'Two blows a turn, and each one pushes. The floor that he marks in front of him bursts a turn later: get behind him. At half strength he fights in another way.',
   },
 };
 /** What is said about an enemy that marks the floor in this way, or in no way. */
-export const aboutOf = (kind, doom) => doom && OTHER[kind]?.doom === doom ? OTHER[kind].d : ABOUT[kind] || '';
+export const aboutOf = (kind, doom) => (doom && OTHER[kind]?.doom === doom ? OTHER[kind].d : ABOUT[kind] || '');
 
-export const areaOf = depth => depth < 3 ? 'undercroft' : depth < 5 ? 'ossuary' : 'foundry';
+export const areaOf = depth => (depth < 3 ? 'undercroft' : depth < 5 ? 'ossuary' : 'foundry');
 /** Who rises beside the bell when it tolls. */
 export const RISEN = { undercroft: 'skel', ossuary: 'skel', foundry: 'cinder' };
 
 /** The first and the last level where each is met, and how many of it one pack may hold. */
 const WHERE = {
-  skel: [1, 4, 4], archer: [1, 4, 3], sworn: [1, 6, 3], ghoul: [1, 3, 3], guard: [1, 5, 2], rat: [1, 3, 4], pall: [2, 5, 1],
-  hound: [3, 4, 3], chorister: [3, 4, 1], frost: [3, 4, 2], tallow: [3, 4, 2], sexton: [3, 4, 1], wight: [4, 4, 2], heap: [4, 4, 1], mender: [3, 4, 1], shroud: [3, 5, 2],
-  cinder: [5, 6, 4], stoker: [5, 6, 2], miner: [5, 6, 3], iron: [5, 6, 1], slag: [6, 6, 1], hammerman: [5, 6, 2], chainman: [5, 6, 2],
+  skel: [1, 4, 4],
+  archer: [1, 4, 3],
+  sworn: [1, 6, 3],
+  ghoul: [1, 3, 3],
+  guard: [1, 5, 2],
+  rat: [1, 3, 4],
+  pall: [2, 5, 1],
+  hound: [3, 4, 3],
+  chorister: [3, 4, 1],
+  frost: [3, 4, 2],
+  tallow: [3, 4, 2],
+  sexton: [3, 4, 1],
+  wight: [4, 4, 2],
+  heap: [4, 4, 1],
+  mender: [3, 4, 1],
+  shroud: [3, 5, 2],
+  cinder: [5, 6, 4],
+  stoker: [5, 6, 2],
+  miner: [5, 6, 3],
+  iron: [5, 6, 1],
+  slag: [6, 6, 1],
+  hammerman: [5, 6, 2],
+  chainman: [5, 6, 2],
 };
 /** Those who belong together. Every pack starts from one of these, and the rest of its strength is filled at random. */
 export const THEMES = {
@@ -166,9 +303,18 @@ export const THEMES = {
 };
 /** Two groups for each, worth the same. The abbey decides which of them waits, and the second one comes with the marks in OTHER. */
 const BOSSES = {
-  undercroft: [['prior', 'ghoul', 'skel', 'skel', 'archer'], ['prior', 'guard', 'sworn', 'sworn']],
-  ossuary: [['corvane', 'wight', 'chorister', 'tallow', 'hound'], ['corvane', 'heap', 'mender', 'frost', 'hound']],
-  foundry: [['halvard', 'iron', 'stoker', 'cinder', 'cinder'], ['halvard', 'hammerman', 'chainman', 'miner', 'cinder']],
+  undercroft: [
+    ['prior', 'ghoul', 'skel', 'skel', 'archer'],
+    ['prior', 'guard', 'sworn', 'sworn'],
+  ],
+  ossuary: [
+    ['corvane', 'wight', 'chorister', 'tallow', 'hound'],
+    ['corvane', 'heap', 'mender', 'frost', 'hound'],
+  ],
+  foundry: [
+    ['halvard', 'iron', 'stoker', 'cinder', 'cinder'],
+    ['halvard', 'hammerman', 'chainman', 'miner', 'cinder'],
+  ],
 };
 export const bossPack = (depth, kit = 0) => [...BOSSES[areaOf(depth)][kit]];
 /** The strength of an ordinary room on each level. */
@@ -177,12 +323,21 @@ export const worth = pack => pack.reduce((n, k) => n + COST[k], 0);
 
 /** Who waits in a room. `met` keeps the groups that this level has had, so that each comes once before any comes again. `kind` is crypt, vault (a little stronger, as it guards a find) or boss. */
 export function packFor(r, depth, kind = 'crypt', met = []) {
-  const D = Math.max(1, Math.min(6, Math.floor(depth) || 1)), area = areaOf(D), pick = L => L[Math.floor(r() * L.length)];
+  const D = Math.max(1, Math.min(6, Math.floor(depth) || 1)),
+    area = areaOf(D),
+    pick = L => L[Math.floor(r() * L.length)];
   if (kind === 'boss') return bossPack(D);
-  const top = BUDGET[D] + (kind === 'vault' ? 3 : 0) + Math.floor(r() * 3) - 1, here = k => D >= WHERE[k][0] && D <= WHERE[k][1];
-  const fit = THEMES[area].filter(T => T.every(here) && worth(T) <= top), fresh = fit.filter(T => !met.includes(T)); if (!fresh.length) met.length = 0; const theme = pick(fresh.length ? fresh : fit); met.push(theme);
-  const pack = [...theme], cast = Object.keys(WHERE).filter(here);
-  const shots = () => pack.filter(k => FOES[k].range).length, spare = () => top - worth(pack);
+  const top = BUDGET[D] + (kind === 'vault' ? 3 : 0) + Math.floor(r() * 3) - 1,
+    here = k => D >= WHERE[k][0] && D <= WHERE[k][1];
+  const fit = THEMES[area].filter(T => T.every(here) && worth(T) <= top),
+    fresh = fit.filter(T => !met.includes(T));
+  if (!fresh.length) met.length = 0;
+  const theme = pick(fresh.length ? fresh : fit);
+  met.push(theme);
+  const pack = [...theme],
+    cast = Object.keys(WHERE).filter(here);
+  const shots = () => pack.filter(k => FOES[k].range).length,
+    spare = () => top - worth(pack);
   while (pack.length < 10) {
     // With four who shoot, the rest of a fight is only a walk from pillar to pillar.
     const L = cast.filter(k => COST[k] <= spare() && pack.filter(q => q === k).length < WHERE[k][2] && !(FOES[k].range && shots() > 2));

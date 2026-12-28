@@ -1,5 +1,6 @@
 // The music: eight tunes in the manner of old dances and airs, written out below and played on the spot by the instruments of band.js. There are no recordings.
-import { sound, audio, outlet } from './sound.js'; import { RATE, bandWave } from './band.js';
+import { sound, audio, outlet } from './sound.js';
+import { RATE, bandWave } from './band.js';
 
 /**
  * A tune is sections of bars, played in the order that `order` gives, and then again from the start. A bar is its chord, a colon, and one entry
@@ -14,86 +15,305 @@ import { sound, audio, outlet } from './sound.js'; import { RATE, bandWave } fro
 export const TUNES = {
   // A slow dance in three, in the Dorian mode. The last chord of a minor tune turns major, as was the custom.
   title: {
-    step: .21, order: 'AABB', lead: .1, band: [['flute', 'harpsichord', 'flute', 'harpsichord'], 'harp', 'lute'], bass: '1---5-', arp: '0-1-2-3-2-1-', drum: 'k---h-',
-    A: ['Dm: d5 . . e5 f5 .', 'C: e5 . d5 c5 g4 .', 'Dm: a4 . . b4 c5 .', 'Am: a4 . . . e4 .', 'F: f4 . a4 . c5 .', 'C: e5 . . d5 c5 .', 'A: c#5 . d5 . e5 .', 'Dm: d5 . . . . -'],
-    B: ['F: a5 . . g5 f5 .', 'C: g5 . e5 . c5 .', 'Dm: f5 . . e5 d5 .', 'Am: e5 . c5 . a4 .', 'A#: d5 . . c5 a#4 .', 'F: c5 . a4 . f4 .', 'A: e5 . d5 . c#5 .', 'D: d5 . . . . -'],
+    step: 0.21,
+    order: 'AABB',
+    lead: 0.1,
+    band: [['flute', 'harpsichord', 'flute', 'harpsichord'], 'harp', 'lute'],
+    bass: '1---5-',
+    arp: '0-1-2-3-2-1-',
+    drum: 'k---h-',
+    A: [
+      'Dm: d5 . . e5 f5 .',
+      'C: e5 . d5 c5 g4 .',
+      'Dm: a4 . . b4 c5 .',
+      'Am: a4 . . . e4 .',
+      'F: f4 . a4 . c5 .',
+      'C: e5 . . d5 c5 .',
+      'A: c#5 . d5 . e5 .',
+      'Dm: d5 . . . . -',
+    ],
+    B: [
+      'F: a5 . . g5 f5 .',
+      'C: g5 . e5 . c5 .',
+      'Dm: f5 . . e5 d5 .',
+      'Am: e5 . c5 . a4 .',
+      'A#: d5 . . c5 a#4 .',
+      'F: c5 . a4 . f4 .',
+      'A: e5 . d5 . c#5 .',
+      'D: d5 . . . . -',
+    ],
   },
   // A jig, six steps to the bar. Its seventh note is flat, as on a bagpipe.
   town: {
-    step: .18, order: 'AABB', lead: .09, band: [['flute', 'harpsichord', 'flute', 'harpsichord'], 'harp', 'lute'], bass: '1--5--', arp: '0-1-2---1-2-', drum: 'k-hs-h',
-    A: ['G: g4 a4 b4 d5 . b4', 'F: c5 . a4 f4 . a4', 'G: b4 . d5 g5 . d5', 'Dm: f5 e5 d5 a4 . -', 'G: g4 a4 b4 d5 . g5', 'F: f5 . c5 a4 . c5', 'D: a4 b4 a4 f#4 . a4', 'G: g4 . g4 g4 . -'],
-    B: ['G: g5 . d5 g5 a5 b5', 'F: a5 . f5 c5 . f5', 'G: g5 f5 e5 d5 . b4', 'C: c5 d5 e5 g4 . -', 'G: g5 . d5 g5 a5 b5', 'F: a5 g5 f5 c5 . a4', 'D: d5 . a4 f#4 g4 a4', 'G: b4 . g4 g4 . -'],
+    step: 0.18,
+    order: 'AABB',
+    lead: 0.09,
+    band: [['flute', 'harpsichord', 'flute', 'harpsichord'], 'harp', 'lute'],
+    bass: '1--5--',
+    arp: '0-1-2---1-2-',
+    drum: 'k-hs-h',
+    A: [
+      'G: g4 a4 b4 d5 . b4',
+      'F: c5 . a4 f4 . a4',
+      'G: b4 . d5 g5 . d5',
+      'Dm: f5 e5 d5 a4 . -',
+      'G: g4 a4 b4 d5 . g5',
+      'F: f5 . c5 a4 . c5',
+      'D: a4 b4 a4 f#4 . a4',
+      'G: g4 . g4 g4 . -',
+    ],
+    B: [
+      'G: g5 . d5 g5 a5 b5',
+      'F: a5 . f5 c5 . f5',
+      'G: g5 f5 e5 d5 . b4',
+      'C: c5 d5 e5 g4 . -',
+      'G: g5 . d5 g5 a5 b5',
+      'F: a5 g5 f5 c5 . a4',
+      'D: d5 . a4 f#4 g4 a4',
+      'G: b4 . g4 g4 . -',
+    ],
   },
   // On tiptoe. Section C has no melody, because this is the tune that is heard for longest.
   halls: {
-    step: .27, order: 'AACBAC', lead: .075, band: [['lute', 'flute', 'flute', 'flute', 'lute', 'flute'], 'harp', 'lute'], bass: '1---5---', arp: '0---1---2---1---', drum: 'k---h---',
-    A: ['Dm: d4 - f4 - a4 . g4 .', 'Dm: a4 . . - e4 - d4 -', 'C: e4 - g4 - c5 . b4 .', 'Am: a4 . . . - - - -', 'Dm: d5 - c5 - a4 . f4 .', 'Gm: a#4 . . a4 g4 - d4 -', 'A: e4 - g4 - f4 . e4 .', 'Dm: d4 . . . - - - -'],
-    B: ['F: a4 . c5 . f5 . . .', 'C: e5 . c5 . g4 . . .', 'Dm: f4 . a4 . d5 . . .', 'Am: c5 . . . a4 . . -', 'A#: d5 . a#4 . f4 . . .', 'F: a4 . c5 . a4 . . .', 'A: c#5 . a4 . g4 . e4 .', 'Dm: d4 . . . - - - -'],
+    step: 0.27,
+    order: 'AACBAC',
+    lead: 0.075,
+    band: [['lute', 'flute', 'flute', 'flute', 'lute', 'flute'], 'harp', 'lute'],
+    bass: '1---5---',
+    arp: '0---1---2---1---',
+    drum: 'k---h---',
+    A: [
+      'Dm: d4 - f4 - a4 . g4 .',
+      'Dm: a4 . . - e4 - d4 -',
+      'C: e4 - g4 - c5 . b4 .',
+      'Am: a4 . . . - - - -',
+      'Dm: d5 - c5 - a4 . f4 .',
+      'Gm: a#4 . . a4 g4 - d4 -',
+      'A: e4 - g4 - f4 . e4 .',
+      'Dm: d4 . . . - - - -',
+    ],
+    B: [
+      'F: a4 . c5 . f5 . . .',
+      'C: e5 . c5 . g4 . . .',
+      'Dm: f4 . a4 . d5 . . .',
+      'Am: c5 . . . a4 . . -',
+      'A#: d5 . a#4 . f4 . . .',
+      'F: a4 . c5 . a4 . . .',
+      'A: c#5 . a4 . g4 . e4 .',
+      'Dm: d4 . . . - - - -',
+    ],
     C: ['Dm: - - - - - - - -', 'C: - - - - - - - -', 'A#: - - - - - - - -', 'A: - - - - - - - -'],
   },
   // The Ossuary: slow and even, like a hymn that somebody hums. No drums.
   bones: {
-    step: .33, order: 'ACBAC', lead: .075, band: [['flute', 'flute', 'harp', 'flute', 'flute'], 'harp', 'lute'], bass: '1-------', arp: '0-1-2-3-2-1-2-1-', drum: '--------',
-    A: ['Gm: d5 . . . a#4 . g4 .', 'D#: g4 . . . a#4 . . -', 'Cm: c5 . . . d#5 . c5 .', 'D: a4 . . . . . - -', 'Gm: d5 . . . f5 . d5 .', 'D#: d#5 . . . a#4 . . -', 'Cm: c5 . a4 . g4 . f#4 .', 'Gm: g4 . . . . . - -'],
-    B: ['A#: f4 . . . a#4 . . .', 'F: a4 . . . c5 . . .', 'Gm: a#4 . . . d5 . . .', 'D: d5 . c5 . a4 . f#4 .', 'D#: g4 . . . a#4 . . .', 'Cm: g4 . . . d#4 . . .', 'D: a4 . . . f#4 . . .', 'Gm: g4 . . . - - - -'],
+    step: 0.33,
+    order: 'ACBAC',
+    lead: 0.075,
+    band: [['flute', 'flute', 'harp', 'flute', 'flute'], 'harp', 'lute'],
+    bass: '1-------',
+    arp: '0-1-2-3-2-1-2-1-',
+    drum: '--------',
+    A: [
+      'Gm: d5 . . . a#4 . g4 .',
+      'D#: g4 . . . a#4 . . -',
+      'Cm: c5 . . . d#5 . c5 .',
+      'D: a4 . . . . . - -',
+      'Gm: d5 . . . f5 . d5 .',
+      'D#: d#5 . . . a#4 . . -',
+      'Cm: c5 . a4 . g4 . f#4 .',
+      'Gm: g4 . . . . . - -',
+    ],
+    B: [
+      'A#: f4 . . . a#4 . . .',
+      'F: a4 . . . c5 . . .',
+      'Gm: a#4 . . . d5 . . .',
+      'D: d5 . c5 . a4 . f#4 .',
+      'D#: g4 . . . a#4 . . .',
+      'Cm: g4 . . . d#4 . . .',
+      'D: a4 . . . f#4 . . .',
+      'Gm: g4 . . . - - - -',
+    ],
     C: ['Gm: - - - - - - - -', 'D#: - - - - - - - -', 'Cm: - - - - - - - -', 'D: - - - - - - - -'],
   },
   // The Foundry: a hammer that never stops, and over it short phrases that wait for it.
   works: {
-    step: .24, order: 'ACBAC', lead: .08, band: [['lute', 'lute', 'flute', 'harpsichord', 'lute'], 'harpsichord', 'lute'], bass: '1-1---5-', arp: '0-------2-------', drum: 'k-----s-',
-    A: ['Em: e4 . - - g4 . - -', 'Em: b4 . . a4 g4 . - -', 'D: a4 . . . f#4 . - -', 'B: f#4 . . . d#4 . - -', 'Em: e4 . - - g4 . - -', 'G: b4 . . c5 d5 . - -', 'D: a4 . . . d5 . - -', 'Em: b4 . . . . . - -'],
-    B: ['G: d5 . b4 . g4 . . .', 'D: f#4 . a4 . d5 . . .', 'Em: e5 . d5 . b4 . . .', 'B: d#5 . . . b4 . . .', 'C: c5 . e5 . g4 . . .', 'G: b4 . d5 . g4 . . .', 'Am: c5 . a4 . e4 . . .', 'B: f#4 . . . d#4 . . .'],
+    step: 0.24,
+    order: 'ACBAC',
+    lead: 0.08,
+    band: [['lute', 'lute', 'flute', 'harpsichord', 'lute'], 'harpsichord', 'lute'],
+    bass: '1-1---5-',
+    arp: '0-------2-------',
+    drum: 'k-----s-',
+    A: [
+      'Em: e4 . - - g4 . - -',
+      'Em: b4 . . a4 g4 . - -',
+      'D: a4 . . . f#4 . - -',
+      'B: f#4 . . . d#4 . - -',
+      'Em: e4 . - - g4 . - -',
+      'G: b4 . . c5 d5 . - -',
+      'D: a4 . . . d5 . - -',
+      'Em: b4 . . . . . - -',
+    ],
+    B: [
+      'G: d5 . b4 . g4 . . .',
+      'D: f#4 . a4 . d5 . . .',
+      'Em: e5 . d5 . b4 . . .',
+      'B: d#5 . . . b4 . . .',
+      'C: c5 . e5 . g4 . . .',
+      'G: b4 . d5 . g4 . . .',
+      'Am: c5 . a4 . e4 . . .',
+      'B: f#4 . . . d#4 . . .',
+    ],
     C: ['Em: - - - - - - - -', 'D: - - - - - - - -', 'C: - - - - - - - -', 'B: - - - - - - - -'],
   },
   // A lock that is being worked on: short, picked notes over a ticking that never stops.
   lock: {
-    step: .19, order: 'AABB', lead: .085, band: [['lute', 'lute', 'harpsichord', 'lute'], 'harp', 'lute'], bass: '1-----1-', arp: '0-----1-----2---', drum: 'h-h-h-hh',
-    A: ['Am: a4 - - e4 - - a4 -', 'Am: c5 - b4 - g#4 - - -', 'F: a4 - - f4 - - a4 -', 'E: g#4 - f4 - e4 - - -', 'Am: a4 - - e4 - - a4 -', 'Dm: d5 - c5 - a4 - - -', 'E: b4 - - g#4 - - f4 -', 'E: e4 . . . - - - -'],
-    B: ['Dm: d5 - - a4 - - d5 -', 'Am: c5 - - a4 - - e4 -', 'A#: d5 - - a#4 - - f4 -', 'E: e4 - f4 - g#4 - b4 -', 'Dm: f5 - e5 - d5 - - -', 'Am: e5 - c5 - a4 - - -', 'F: c5 - a4 - f4 - - -', 'E: e4 . . . - - - -'],
+    step: 0.19,
+    order: 'AABB',
+    lead: 0.085,
+    band: [['lute', 'lute', 'harpsichord', 'lute'], 'harp', 'lute'],
+    bass: '1-----1-',
+    arp: '0-----1-----2---',
+    drum: 'h-h-h-hh',
+    A: [
+      'Am: a4 - - e4 - - a4 -',
+      'Am: c5 - b4 - g#4 - - -',
+      'F: a4 - - f4 - - a4 -',
+      'E: g#4 - f4 - e4 - - -',
+      'Am: a4 - - e4 - - a4 -',
+      'Dm: d5 - c5 - a4 - - -',
+      'E: b4 - - g#4 - - f4 -',
+      'E: e4 . . . - - - -',
+    ],
+    B: [
+      'Dm: d5 - - a4 - - d5 -',
+      'Am: c5 - - a4 - - e4 -',
+      'A#: d5 - - a#4 - - f4 -',
+      'E: e4 - f4 - g#4 - b4 -',
+      'Dm: f5 - e5 - d5 - - -',
+      'Am: e5 - c5 - a4 - - -',
+      'F: c5 - a4 - f4 - - -',
+      'E: e4 . . . - - - -',
+    ],
   },
   // Low and heavy, over war drums. Most chords are minor. A run of major chords with high, quick notes makes a fight sound merry.
   fight: {
-    step: .205, order: 'AABB', lead: .095, band: [['harpsichord', 'flute', 'harpsichord', 'flute'], 'harpsichord', 'lute'], bass: '11-111-5', arp: '0---1---0---2---', drum: 'k-kks-k-', toll: [0],
-    A: ['Em: e4 . . f#4 g4 . e4 .', 'Em: b4 . . a4 g4 . e4 .', 'D: f#4 . . e4 d4 . a3 .', 'Em: b3 . . . e4 . - -', 'Em: e4 . . f#4 g4 . b4 .', 'Am: c5 . . b4 a4 . e4 .', 'Bm: f#4 . . g4 f#4 . d4 .', 'Em: e4 . . . . . - -'],
-    B: ['Am: c5 . . b4 a4 . e4 .', 'Em: b4 . . a4 g4 . e4 .', 'Am: a4 . . g4 e4 . c4 .', 'Bm: b3 . . . d4 . f#4 .', 'Em: g4 . . a4 b4 . g4 .', 'Dm: a4 . . g4 f4 . d4 .', 'F: f4 . . e4 c4 . a3 .', 'B: b3 . . . d#4 . f#4 .'],
+    step: 0.205,
+    order: 'AABB',
+    lead: 0.095,
+    band: [['harpsichord', 'flute', 'harpsichord', 'flute'], 'harpsichord', 'lute'],
+    bass: '11-111-5',
+    arp: '0---1---0---2---',
+    drum: 'k-kks-k-',
+    toll: [0],
+    A: [
+      'Em: e4 . . f#4 g4 . e4 .',
+      'Em: b4 . . a4 g4 . e4 .',
+      'D: f#4 . . e4 d4 . a3 .',
+      'Em: b3 . . . e4 . - -',
+      'Em: e4 . . f#4 g4 . b4 .',
+      'Am: c5 . . b4 a4 . e4 .',
+      'Bm: f#4 . . g4 f#4 . d4 .',
+      'Em: e4 . . . . . - -',
+    ],
+    B: [
+      'Am: c5 . . b4 a4 . e4 .',
+      'Em: b4 . . a4 g4 . e4 .',
+      'Am: a4 . . g4 e4 . c4 .',
+      'Bm: b3 . . . d4 . f#4 .',
+      'Em: g4 . . a4 b4 . g4 .',
+      'Dm: a4 . . g4 f4 . d4 .',
+      'F: f4 . . e4 c4 . a3 .',
+      'B: b3 . . . d#4 . f#4 .',
+    ],
   },
   // Two short strokes and a rest, as the ninth bell rings in the story.
   bell: {
-    step: .2, order: 'AABB', lead: .09, band: [['flute', 'harpsichord', 'flute', 'harpsichord'], 'harpsichord', 'lute'], bass: '1-11--5-', arp: '3210321032103210', drum: 'k--ks---', toll: [0, 2],
-    A: ['Cm: c5 . . g4 d#5 . . d5', 'Cm: c5 . g4 . . . - -', 'G#: c5 . . g#4 d#5 . . f5', 'G: d5 . . . b4 . . -', 'Cm: g5 . . d#5 c5 . . d5', 'Fm: d#5 . . c5 g#4 . . -', 'C#: f5 . . c#5 g#4 . . c#5', 'G: b4 . d5 . g5 . . -'],
-    B: ['G#: d#5 . c5 . g#4 . c5 .', 'A#: d5 . a#4 . f4 . . -', 'Cm: d#5 . g5 . c6 . a#5 .', 'Cm: g5 . . . d#5 . . -', 'Fm: g#5 . g5 . f5 . d#5 .', 'Cm: d#5 . d5 . c5 . . -', 'C#: c#5 . f5 . g#5 . f5 .', 'G: g5 . f5 . d5 . b4 .'],
+    step: 0.2,
+    order: 'AABB',
+    lead: 0.09,
+    band: [['flute', 'harpsichord', 'flute', 'harpsichord'], 'harpsichord', 'lute'],
+    bass: '1-11--5-',
+    arp: '3210321032103210',
+    drum: 'k--ks---',
+    toll: [0, 2],
+    A: [
+      'Cm: c5 . . g4 d#5 . . d5',
+      'Cm: c5 . g4 . . . - -',
+      'G#: c5 . . g#4 d#5 . . f5',
+      'G: d5 . . . b4 . . -',
+      'Cm: g5 . . d#5 c5 . . d5',
+      'Fm: d#5 . . c5 g#4 . . -',
+      'C#: f5 . . c#5 g#4 . . c#5',
+      'G: b4 . d5 . g5 . . -',
+    ],
+    B: [
+      'G#: d#5 . c5 . g#4 . c5 .',
+      'A#: d5 . a#4 . f4 . . -',
+      'Cm: d#5 . g5 . c6 . a#5 .',
+      'Cm: g5 . . . d#5 . . -',
+      'Fm: g#5 . g5 . f5 . d#5 .',
+      'Cm: d#5 . d5 . c5 . . -',
+      'C#: c#5 . f5 . g#5 . f5 .',
+      'G: g5 . f5 . d5 . b4 .',
+    ],
   },
 };
 const NAMES = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b'];
 /** Notes are counted in half steps, 69 being the a of 440. */
-export const pitch = s => { const m = /^([a-g]#?)(\d)$/.exec(s), n = m ? NAMES.indexOf(m[1]) : -1; if (n < 0) throw Error(`no such note: ${s}`); return 12 * (+m[2] + 1) + n; };
+export const pitch = s => {
+  const m = /^([a-g]#?)(\d)$/.exec(s),
+    n = m ? NAMES.indexOf(m[1]) : -1;
+  if (n < 0) throw Error(`no such note: ${s}`);
+  return 12 * (+m[2] + 1) + n;
+};
 const hz = n => 440 * 2 ** ((n - 69) / 12);
 
 /** Everything a tune plays, by step: [voice, pitch, length in steps, loudness, steps late, instrument]. */
 export function score(T) {
-  const out = []; let nth = 0;
+  const out = [];
+  let nth = 0;
   const [first, chords, low] = T.band;
-  for (const [p, part] of [...T.order].entries()) for (const line of T[part]) {
-    const [chord, notes] = line.split(': '), row = notes.split(' '), n = row.length, root = pitch(chord.replace('m', '').toLowerCase() + '2'), triad = [0, chord.endsWith('m') ? 3 : 4, 7, 12];
-    for (let i = 0; i < n; i++) {
-      const at = []; out.push(at);
-      if (row[i] !== '.' && row[i] !== '-') { let l = 1; while (row[i + l] === '.') l++; at.push(['lead', pitch(row[i]), l, T.lead, 0, first[p]]); }
-      const b = T.bass[i], d = T.drum[i]; if (b !== '-') at.push(['bass', root + { 1: 0, 5: 7, 8: 12 }[b], 1, .06, 0, low]);
-      for (const k of [0, 1]) { const a = T.arp[i * 2 + k]; if (a !== '-') at.push(['arp', root + 24 + triad[a], .5, .035, k / 2, chords]); }
-      if (d !== '-') at.push([d, 0, 0, { k: .13, s: .05, h: .018 }[d]]);
-      if (nth % 2 === 0 && T.toll?.includes(i)) at.push(['toll', root + 12, 0, .07]);
+  for (const [p, part] of [...T.order].entries())
+    for (const line of T[part]) {
+      const [chord, notes] = line.split(': '),
+        row = notes.split(' '),
+        n = row.length,
+        root = pitch(chord.replace('m', '').toLowerCase() + '2'),
+        triad = [0, chord.endsWith('m') ? 3 : 4, 7, 12];
+      for (let i = 0; i < n; i++) {
+        const at = [];
+        out.push(at);
+        if (row[i] !== '.' && row[i] !== '-') {
+          let l = 1;
+          while (row[i + l] === '.') l++;
+          at.push(['lead', pitch(row[i]), l, T.lead, 0, first[p]]);
+        }
+        const b = T.bass[i],
+          d = T.drum[i];
+        if (b !== '-') at.push(['bass', root + { 1: 0, 5: 7, 8: 12 }[b], 1, 0.06, 0, low]);
+        for (const k of [0, 1]) {
+          const a = T.arp[i * 2 + k];
+          if (a !== '-') at.push(['arp', root + 24 + triad[a], 0.5, 0.035, k / 2, chords]);
+        }
+        if (d !== '-') at.push([d, 0, 0, { k: 0.13, s: 0.05, h: 0.018 }[d]]);
+        if (nth % 2 === 0 && T.toll?.includes(i)) at.push(['toll', root + 12, 0, 0.07]);
+      }
+      nth++;
     }
-    nth++;
-  }
   return out;
 }
 
 /** What is heard where: [tune, half steps up or down], or null for silence. The tune of the halls sinks with every new kind of level. */
 export function tuneFor({ title, making, old, S, R, F }) {
-  if (title || making) return ['title', 0]; const q = old ? R : S; if (!q) return ['title', 0];
-  if (q.stage === 'lost') return null; if (q.stage === 'intro' || q.stage === 'done') return ['title', 0];
+  if (title || making) return ['title', 0];
+  const q = old ? R : S;
+  if (!q) return ['title', 0];
+  if (q.stage === 'lost') return null;
+  if (q.stage === 'intro' || q.stage === 'done') return ['title', 0];
   if (q.stage === 'fight') return [F?.goal === 'prior' ? 'bell' : 'fight', 0];
-  if (old) return ['halls', 0]; if (!q.depth) return ['town', 0];
+  if (old) return ['halls', 0];
+  if (!q.depth) return ['town', 0];
   const low = -2 * ((q.depth - 1) >> 1);
   // Once the lock is open or broken there is nothing left to be tense about.
   if (q.stage === 'lock' && !q.talk?.said) return ['lock', low];
@@ -102,23 +322,77 @@ export function tuneFor({ title, making, old, S, R, F }) {
 
 /** The setting "Music" goes through these. */
 export const LEVELS = ['Off', 'Quiet', 'Medium', 'Loud'];
-const GAIN = [0, .35, .65, 1], AHEAD = .3, scores = {}, place = {};
-let bus = null, on = '', next = 0;
-function silence(A) { if (!bus) return; const b = bus, t = A.currentTime; b.gain.cancelScheduledValues(t); b.gain.setTargetAtTime(0, t, .12); setTimeout(() => b.disconnect(), 1500); bus = null; on = ''; }
+const GAIN = [0, 0.35, 0.65, 1],
+  AHEAD = 0.3,
+  scores = {},
+  place = {};
+let bus = null,
+  on = '',
+  next = 0;
+function silence(A) {
+  if (!bus) return;
+  const b = bus,
+    t = A.currentTime;
+  b.gain.cancelScheduledValues(t);
+  b.gain.setTargetAtTime(0, t, 0.12);
+  setTimeout(() => b.disconnect(), 1500);
+  bus = null;
+  on = '';
+}
 /** How loud each instrument is against the others, and how many seconds a string rings on after its note. */
-const PLAYERS = { harpsichord: [2.3, .16], harp: [1, 1.1], lute: [1.9, .3], flute: [.75, .05] }, notes = {};
+const PLAYERS = { harpsichord: [2.3, 0.16], harp: [1, 1.1], lute: [1.9, 0.3], flute: [0.75, 0.05] },
+  notes = {};
 /** Every third half step is worked out, and the notes between are played from the nearest, a little faster or slower. */
 function wave(A, what, n) {
-  const at = Math.round(n / 3) * 3, k = `${what} ${at}`; if (!notes[k]) { const w = bandWave(what, hz(at)), b = notes[k] = A.createBuffer(1, w.length, RATE); b.getChannelData(0).set(w); }
-  const s = A.createBufferSource(); s.buffer = notes[k]; if (n !== at) s.playbackRate.value = 2 ** ((n - at) / 12); return s;
+  const at = Math.round(n / 3) * 3,
+    k = `${what} ${at}`;
+  if (!notes[k]) {
+    const w = bandWave(what, hz(at)),
+      b = (notes[k] = A.createBuffer(1, w.length, RATE));
+    b.getChannelData(0).set(w);
+  }
+  const s = A.createBufferSource();
+  s.buffer = notes[k];
+  if (n !== at) s.playbackRate.value = 2 ** ((n - at) / 12);
+  return s;
 }
 function play(A, T, [what, n, len, v, late = 0, who], t, up) {
-  t += late * T.step; const a = A.createGain(); a.gain.value = 0;
+  t += late * T.step;
+  const a = A.createGain();
+  a.gain.value = 0;
   if (what === 'toll') {
-    for (const [k, w, d] of [[1, 1, 1.6], [2.4, .5, .9], [3.02, .3, .6]]) { const s = A.createOscillator(), g = A.createGain(); g.gain.value = 0; s.frequency.value = hz(n + up) * k; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v * w, t + .006); g.gain.exponentialRampToValueAtTime(.0002, t + d); s.connect(g).connect(bus); s.start(t); s.stop(t + d); }
-  } else if (!who) { const s = wave(A, what, 0); a.gain.setValueAtTime(v, t); s.connect(a).connect(bus); s.start(t); } else {
-    const [loud, ring] = PLAYERS[who], s = wave(A, who, n + up), end = t + len * T.step * .96, l = v * loud;
-    a.gain.setValueAtTime(l, t); a.gain.setValueAtTime(l, end); a.gain.linearRampToValueAtTime(0, end + ring); s.connect(a).connect(bus); s.start(t); s.stop(end + ring);
+    for (const [k, w, d] of [
+      [1, 1, 1.6],
+      [2.4, 0.5, 0.9],
+      [3.02, 0.3, 0.6],
+    ]) {
+      const s = A.createOscillator(),
+        g = A.createGain();
+      g.gain.value = 0;
+      s.frequency.value = hz(n + up) * k;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(v * w, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0002, t + d);
+      s.connect(g).connect(bus);
+      s.start(t);
+      s.stop(t + d);
+    }
+  } else if (!who) {
+    const s = wave(A, what, 0);
+    a.gain.setValueAtTime(v, t);
+    s.connect(a).connect(bus);
+    s.start(t);
+  } else {
+    const [loud, ring] = PLAYERS[who],
+      s = wave(A, who, n + up),
+      end = t + len * T.step * 0.96,
+      l = v * loud;
+    a.gain.setValueAtTime(l, t);
+    a.gain.setValueAtTime(l, end);
+    a.gain.linearRampToValueAtTime(0, end + ring);
+    s.connect(a).connect(bus);
+    s.start(t);
+    s.stop(end + ring);
   }
 }
 /**
@@ -126,11 +400,35 @@ function play(A, T, [what, n, len, v, late = 0, who], t, up) {
  * shown has no frames, and so no music. A tune goes on in the bar where it was left, so that the halls do not start over after every fight.
  */
 export function updateMusic(want, level) {
-  const A = audio(); if (!A) return; const v = sound.mute ? 0 : GAIN[level] ?? GAIN[1];
-  if (!want || !v) { silence(A); return; }
-  const [k, up] = want, T = TUNES[k], L = scores[k] ||= score(T), bar = T.bass.length;
-  if (on !== k) { silence(A); bus = A.createGain(); bus.gain.value = v; bus.connect(outlet(A)); bus.v = v; on = k; next = A.currentTime + .25; place[k] = Math.floor((place[k] || 0) / bar) * bar % L.length; }
-  if (bus.v !== v) { bus.v = v; bus.gain.setTargetAtTime(v, A.currentTime, .03); }
-  if (next < A.currentTime) next = A.currentTime + .05;
-  while (next < A.currentTime + AHEAD) { for (const q of L[place[k]]) play(A, T, q, next, up); next += T.step; place[k] = (place[k] + 1) % L.length; }
+  const A = audio();
+  if (!A) return;
+  const v = sound.mute ? 0 : (GAIN[level] ?? GAIN[1]);
+  if (!want || !v) {
+    silence(A);
+    return;
+  }
+  const [k, up] = want,
+    T = TUNES[k],
+    L = (scores[k] ||= score(T)),
+    bar = T.bass.length;
+  if (on !== k) {
+    silence(A);
+    bus = A.createGain();
+    bus.gain.value = v;
+    bus.connect(outlet(A));
+    bus.v = v;
+    on = k;
+    next = A.currentTime + 0.25;
+    place[k] = (Math.floor((place[k] || 0) / bar) * bar) % L.length;
+  }
+  if (bus.v !== v) {
+    bus.v = v;
+    bus.gain.setTargetAtTime(v, A.currentTime, 0.03);
+  }
+  if (next < A.currentTime) next = A.currentTime + 0.05;
+  while (next < A.currentTime + AHEAD) {
+    for (const q of L[place[k]]) play(A, T, q, next, up);
+    next += T.step;
+    place[k] = (place[k] + 1) % L.length;
+  }
 }

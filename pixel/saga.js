@@ -1,5 +1,20 @@
 // A game: the party, the town, the levels made so far, and what every step of it does to them. Plain data and no drawing.
-import { Fight, foeHp, ABIL, GEAR, placeOf, roomIn, SPELLBOOK, PRAYERBOOK, CANTRIPS, rng, usesOf, cureOf, flatten, numberOf } from './rules.js';
+import {
+  Fight,
+  foeHp,
+  ABIL,
+  GEAR,
+  placeOf,
+  roomIn,
+  SPELLBOOK,
+  PRAYERBOOK,
+  CANTRIPS,
+  rng,
+  usesOf,
+  cureOf,
+  flatten,
+  numberOf,
+} from './rules.js';
 import { WEAPONS, armed, armsOf, kitOf, weaponOf } from './weapons.js';
 import { COST, FOES, RISEN } from './foes.js';
 import { ORDINARY, STRONGER, edgeOf } from './danger.js';
@@ -19,15 +34,20 @@ import { waiting, promised } from './past.js';
 import { check, mended } from './check.js';
 
 /** How many events and notes each level has room for. dungeon.js counts the same way. */
-const EVENTS_AT = [4, 4, 4, 4, 4, 4], NOTES_AT = [3, 3, 3, 3, 3, 3];
+const EVENTS_AT = [4, 4, 4, 4, 4, 4],
+  NOTES_AT = [3, 3, 3, 3, 3, 3];
 /** How far one thing can be improved: once more when the third level has been reached, and again on the fifth. */
 export const topOf = S => 3 + (S.deepest >= 3 ? 1 : 0) + (S.deepest >= 5 ? 1 : 0);
-export const DEEPEST = 6, AREA = d => ['undercroft', 'ossuary', 'foundry'][(d - 1) >> 1];
+export const DEEPEST = 6,
+  AREA = d => ['undercroft', 'ossuary', 'foundry'][(d - 1) >> 1];
 
 /** The game's own dice. They are saved with it, so that loading does not roll again. */
 export const dice = S => {
-  S.s = (S.s + 0x6D2B79F5) >>> 0; const s = S.s; let t = Math.imul(s ^ (s >>> 15), 1 | s);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  S.s = (S.s + 0x6d2b79f5) >>> 0;
+  const s = S.s;
+  let t = Math.imul(s ^ (s >>> 15), 1 | s);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 const pick = (S, L) => L[Math.floor(dice(S) * L.length)];
 export const member = (S, id) => S.party.find(m => m.id === id);
@@ -39,117 +59,303 @@ export { full, maxOf, mend, plusAt, called, kindOf, handles, calledWhole, number
 /** `past` is what an earlier game has left for this one: see past.js. `extra` are the added rules of extra-rules.js, and `seen` what earlier games have shown already. */
 export function newGame(seed, hero, grim = false, past = null, { extra = [], seen = [] } = {}) {
   const S = {
-    v: 3, tales: TALES_NOW, trees: 1, seed, s: seed >>> 0, grim, tough: ORDINARY, stage: 'intro', party: [{ ...hero, id: 'm1' }], recruits: [], gold: 160, potions: 2, camps: 0, bag: [], made: 1,
-    depth: 0, deepest: 0, levels: {}, pos: null, next: {}, flags: {}, heard: {}, enc: null, offers: [], talk: null, fight: null, says: '',
-    told: [], tally: { fights: 0, foes: 0, rounds: 0, fell: 0, steps: 0 }, ...(past && { past: JSON.parse(JSON.stringify(past)) }), ...(rulesIn(extra).length && { extra: rulesIn(extra) }), ...(seen.length && { seen: [...seen] }),
+    v: 3,
+    tales: TALES_NOW,
+    trees: 1,
+    seed,
+    s: seed >>> 0,
+    grim,
+    tough: ORDINARY,
+    stage: 'intro',
+    party: [{ ...hero, id: 'm1' }],
+    recruits: [],
+    gold: 160,
+    potions: 2,
+    camps: 0,
+    bag: [],
+    made: 1,
+    depth: 0,
+    deepest: 0,
+    levels: {},
+    pos: null,
+    next: {},
+    flags: {},
+    heard: {},
+    enc: null,
+    offers: [],
+    talk: null,
+    fight: null,
+    says: '',
+    told: [],
+    tally: { fights: 0, foes: 0, rounds: 0, fell: 0, steps: 0 },
+    ...(past && { past: JSON.parse(JSON.stringify(past)) }),
+    ...(rulesIn(extra).length && { extra: rulesIn(extra) }),
+    ...(seen.length && { seen: [...seen] }),
   };
-  S.party[0].hp = maxOf(S.party[0]); restock(S); return S;
+  S.party[0].hp = maxOf(S.party[0]);
+  restock(S);
+  return S;
 }
 /** New faces at the inn. Their ids are never used twice, because pictures are kept by id. */
-export function restock(S) { S.recruits = recruits(() => dice(S), { party: S.party, depth: Math.max(1, S.deepest), n: 8 }).map(m => ({ ...m, id: 'm' + ++S.made })); }
+export function restock(S) {
+  S.recruits = recruits(() => dice(S), { party: S.party, depth: Math.max(1, S.deepest), n: 8 }).map(m => ({ ...m, id: 'm' + ++S.made }));
+}
 
 // ---------- the levels
 /** The level at a depth, made the first time that anybody goes there. */
 export function levelAt(S, d) {
   if (!S.levels[d]) {
     // A game that began before version 4.22.0 keeps the events it was dealt then, or it could meet one twice and miss one that the story needs.
-    const { events, notes } = deal(rng(S.seed ^ 0x5EED), +S.tales || 0, S.seen)[d], L = makeLevel(S.seed, d, { events: events.slice(0, S.tales ? EVENTS_AT[d - 1] : 3), notes: notes.slice(0, NOTES_AT[d - 1]) });
-    L.name = LEVELS[d].n; giveFinds(S, L, d); S.levels[d] = L; if (S.past?.grave?.d === d) addTale(L, 'past'); for (const m of S.party) if (m.tale?.at === 1 && m.tale.d === d) lay(S, m);
+    const { events, notes } = deal(rng(S.seed ^ 0x5eed), +S.tales || 0, S.seen)[d],
+      L = makeLevel(S.seed, d, { events: events.slice(0, S.tales ? EVENTS_AT[d - 1] : 3), notes: notes.slice(0, NOTES_AT[d - 1]) });
+    L.name = LEVELS[d].n;
+    giveFinds(S, L, d);
+    S.levels[d] = L;
+    if (S.past?.grave?.d === d) addTale(L, 'past');
+    for (const m of S.party) if (m.tale?.at === 1 && m.tale.d === d) lay(S, m);
   }
   return S.levels[d];
 }
 /** Of two classes, either can use a find, but armour has to suit whichever wears less. */
 export const fits = (k, m) => (GEAR[k].ac ? GEAR[k].cls.includes(wears(m.cls)) : isA(m, ...GEAR[k].cls)) && !(GEAR[k].hand && handsFull(m));
 /** Whether somebody's weapon leaves no hand for a shield. */
-export const handsFull = m => { const W = WEAPONS[weaponOf(m)]; return !!(W.both || W.range); };
+export const handsFull = m => {
+  const W = WEAPONS[weaponOf(m)];
+  return !!(W.both || W.range);
+};
 /** Whether somebody carries the ordinary shield of their class, which a Shield Bash is done with: see `nameOf`. */
 export const hasShield = m => !isA(m, 'mage', 'thief') && !handsFull(m);
 const owned = (S, k) => S.party.some(m => m.finds.includes(k)) || S.bag.includes(k) || promised(S).includes(k);
 /** Finds that somebody in the party could use now. */
 /** How good a find is, only for comparing two that go in the same place. */
-const rate = k => { const g = GEAR[k]; return (g.hit || 0) + (g.dmg || 0) + (g.ac || 0) + (g.fire || 0) * 3 + (g.triple || 0) * 3 + (g.mv || 0) + (g.regen || 0) + (g.all || 0) * 3 + (g.pow || 0) + (g.more ? 1 : 0); };
+const rate = k => {
+  const g = GEAR[k];
+  return (
+    (g.hit || 0) +
+    (g.dmg || 0) +
+    (g.ac || 0) +
+    (g.fire || 0) * 3 +
+    (g.triple || 0) * 3 +
+    (g.mv || 0) +
+    (g.regen || 0) +
+    (g.all || 0) * 3 +
+    (g.pow || 0) +
+    (g.more ? 1 : 0)
+  );
+};
 /** Whether a find would help somebody: a free place for it, or something worse in that place. */
-export const lifts = (m, k) => canWear(m, k) || (fits(k, m) && !m.finds.includes(k) && m.finds.some(g => placeOf(g) === placeOf(k) && rate(k) > rate(g)));
+export const lifts = (m, k) =>
+  canWear(m, k) || (fits(k, m) && !m.finds.includes(k) && m.finds.some(g => placeOf(g) === placeOf(k) && rate(k) > rate(g)));
 /** Weapons of +3 are kept for the third level and below, and the finds in late.js for the fifth, so that there is something left to hope for. In town the deepest level counts. */
 export const early = (S, k, d = S.depth || S.deepest) => (numberOf(k) > 2 && d < 3) || (!!GEAR[k].late && d < LATE_FROM);
-export function usable(S, d) { return Object.keys(GEAR).filter(k => !owned(S, k) && !early(S, k, d) && S.party.some(m => lifts(m, k))); }
-export const canWear = (m, k) => fits(k, m) && !m.finds.includes(k) && m.finds.filter(g => placeOf(g) === placeOf(k)).length < roomIn(placeOf(k));
+export function usable(S, d) {
+  return Object.keys(GEAR).filter(k => !owned(S, k) && !early(S, k, d) && S.party.some(m => lifts(m, k)));
+}
+export const canWear = (m, k) =>
+  fits(k, m) && !m.finds.includes(k) && m.finds.filter(g => placeOf(g) === placeOf(k)).length < roomIn(placeOf(k));
 /** Puts a find on somebody. Whatever was in its place goes into the bag. Of two rings that is `swap`, or else the first. */
 export function wear(S, k, m, swap = null) {
-  const p = placeOf(k), L = m.finds.filter(q => placeOf(q) === p), old = L.includes(swap) ? swap : L.length < roomIn(p) ? null : L[0];
-  if (!old) { m.finds = [...m.finds, k]; return; }
+  const p = placeOf(k),
+    L = m.finds.filter(q => placeOf(q) === p),
+    old = L.includes(swap) ? swap : L.length < roomIn(p) ? null : L[0];
+  if (!old) {
+    m.finds = [...m.finds, k];
+    return;
+  }
   // A new ring goes on the same hand. Everything else has a place of its own, whatever its position is.
-  m.finds = roomIn(p) > 1 ? m.finds.map(q => q === old ? k : q) : [...m.finds.filter(q => q !== old), k]; S.bag.push(old);
+  m.finds = roomIn(p) > 1 ? m.finds.map(q => (q === old ? k : q)) : [...m.finds.filter(q => q !== old), k];
+  S.bag.push(old);
 }
 /** Puts into the bag what somebody can no longer hold, after a change of weapon. */
-export function letGo(S, m) { for (const k of m.finds.filter(q => GEAR[q].hand && handsFull(m))) { m.finds = m.finds.filter(q => q !== k); S.bag.push(k); } }
+export function letGo(S, m) {
+  for (const k of m.finds.filter(q => GEAR[q].hand && handsFull(m))) {
+    m.finds = m.finds.filter(q => q !== k);
+    S.bag.push(k);
+  }
+}
 /** The vaults promise something that this party can use, and so do some of the chests behind hidden doors. */
-function giveFinds(S, L, d) { const pool = usable(S, d); for (const r of L.rooms) if (r.kind === 'vault') r.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null;
-  for (const t of L.things) if (t.behind && dice(S) < .5) t.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null; }
+function giveFinds(S, L, d) {
+  const pool = usable(S, d);
+  for (const r of L.rooms) if (r.kind === 'vault') r.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null;
+  for (const t of L.things) if (t.behind && dice(S) < 0.5) t.find = pool.splice(Math.floor(dice(S) * pool.length), 1)[0] || null;
+}
 /** Whether nobody is left at the leader's side. Whoever is dead does not count. Nobody goes down, or up to a boss, like that. */
 export const alone = S => S.party.filter(m => m.hp > 0).length < 2;
 export function descend(S, d, from = 'up') {
-  const L = levelAt(S, d); for (const m of S.party) { m.trod = 1; begin(S, m); lay(S, m); } delete S.sold; S.depth = d; S.deepest = Math.max(S.deepest, d); S.stage = 'walk';
-  const t = from === 'lantern' ? litOn(S, d) : from === 'down' && L.things.find(q => q.k === 'down'); S.pos = t ? arrival(L, t) : { ...L.start };
-  S.says = S.told.includes('level' + d) ? L.name : `${L.name}. ${LEVELS[d].d}`; if (!S.told.includes('level' + d)) S.told.push('level' + d);
+  const L = levelAt(S, d);
+  for (const m of S.party) {
+    m.trod = 1;
+    begin(S, m);
+    lay(S, m);
+  }
+  delete S.sold;
+  S.depth = d;
+  S.deepest = Math.max(S.deepest, d);
+  S.stage = 'walk';
+  const t = from === 'lantern' ? litOn(S, d) : from === 'down' && L.things.find(q => q.k === 'down');
+  S.pos = t ? arrival(L, t) : { ...L.start };
+  S.says = S.told.includes('level' + d) ? L.name : `${L.name}. ${LEVELS[d].d}`;
+  if (!S.told.includes('level' + d)) S.told.push('level' + d);
   // What to do here is said once the words of the arrival are gone: see drawHalls in campaign.js.
-  S.aims = 1; return true;
+  S.aims = 1;
+  return true;
 }
 /** Puts what somebody's own story is about where it belongs, as soon as there is such a level. */
-function lay(S, m) { const T = m.tale, L = S.levels[T?.d]; if (T?.at === 1 && L) addTale(L, T.id, TALES[T.id].room, T.d === S.depth ? S.pos : null); }
+function lay(S, m) {
+  const T = m.tale,
+    L = S.levels[T?.d];
+  if (T?.at === 1 && L) addTale(L, T.id, TALES[T.id].room, T.d === S.depth ? S.pos : null);
+}
 /** Which level that is: the next one if it can be, so that it is new and still ahead, and not the one where somebody else has to look already. */
 function levelFor(S) {
-  const c = Math.max(1, S.depth || S.deepest), many = d => S.party.filter(m => m.tale?.at === 1 && m.tale.d === d).length; return [c + 1, c + 2, c + 3].filter(d => d <= DEEPEST).sort((a, b) => many(a) - many(b))[0] || c;
+  const c = Math.max(1, S.depth || S.deepest),
+    many = d => S.party.filter(m => m.tale?.at === 1 && m.tale.d === d).length;
+  return [c + 1, c + 2, c + 3].filter(d => d <= DEEPEST).sort((a, b) => many(a) - many(b))[0] || c;
 }
 /** One step on in the story that is being told: see tales.js. Returns what there is to say about it. */
 function follow(S, how) {
-  const m = ownerOf(S, taleIn(S.talk?.id)), T = m?.tale; if (!T) return [];
-  if (how === 'go') { T.d = levelFor(S); T.at = 1; lay(S, m); return [`It should be somewhere on level ${T.d}.`]; }
-  if (how === 'done') { T.at = 3; m.raise = (m.raise || 0) + 1; return [`${m.name} can raise an ability score.`]; }
-  T.at = 2; T.end = how; T.due = S.tally.fights + 1; return [];
+  const m = ownerOf(S, taleIn(S.talk?.id)),
+    T = m?.tale;
+  if (!T) return [];
+  if (how === 'go') {
+    T.d = levelFor(S);
+    T.at = 1;
+    lay(S, m);
+    return [`It should be somewhere on level ${T.d}.`];
+  }
+  if (how === 'done') {
+    T.at = 3;
+    m.raise = (m.raise || 0) + 1;
+    return [`${m.name} can raise an ability score.`];
+  }
+  T.at = 2;
+  T.end = how;
+  T.due = S.tally.fights + 1;
+  return [];
 }
 /** Takes away what belongs to the story of somebody who will not come back. */
-export function forget(S) { for (const L of Object.values(S.levels)) if (L?.things) L.things = L.things.filter(t => t.used || !taleIn(t.event) || ownerOf(S, taleIn(t.event))); }
+export function forget(S) {
+  for (const L of Object.values(S.levels))
+    if (L?.things) L.things = L.things.filter(t => t.used || !taleIn(t.event) || ownerOf(S, taleIn(t.event)));
+}
 /** The lantern of a level, if the party has lit it. */
 export const litOn = (S, d) => S.levels[d]?.things.find(t => t.k === 'lantern' && t.lit) || null;
 /** What somebody does in front of a lit lantern: go home by it, or stay. */
-export function byLantern(S, home) { if (S.stage !== 'lantern') return false; S.talk = null; if (home) return toTown(S); S.stage = 'walk'; return true; }
-export function toTown(S) { S.stage = 'town'; S.depth = 0; S.pos = null; restock(S); return true; }
-const line = (S, s) => { S.says = s; return true; };
+export function byLantern(S, home) {
+  if (S.stage !== 'lantern') return false;
+  S.talk = null;
+  if (home) return toTown(S);
+  S.stage = 'walk';
+  return true;
+}
+export function toTown(S) {
+  S.stage = 'town';
+  S.depth = 0;
+  S.pos = null;
+  restock(S);
+  return true;
+}
+const line = (S, s) => {
+  S.says = s;
+  return true;
+};
 
 /** What happens when the party reaches something. `byHand` means that somebody chose to use it, and did not only walk into it. */
 export function meet(S, id, byHand = false) {
-  const L = S.levels[S.depth], t = L.things.find(q => q.id === id); if (!t || (t.used && !['up', 'down'].includes(t.k))) return false;
-  if (t.k === 'up') return S.depth === 1 ? toTown(S) : descend(S, S.depth - 1, 'down'); if (t.k === 'down') return S.depth < DEEPEST && (alone(S) ? line(S, 'Nobody goes further down alone. There are people for hire at the inn in Vessen.') : descend(S, S.depth + 1));
+  const L = S.levels[S.depth],
+    t = L.things.find(q => q.id === id);
+  if (!t || (t.used && !['up', 'down'].includes(t.k))) return false;
+  if (t.k === 'up') return S.depth === 1 ? toTown(S) : descend(S, S.depth - 1, 'down');
+  if (t.k === 'down')
+    return (
+      S.depth < DEEPEST &&
+      (alone(S) ? line(S, 'Nobody goes further down alone. There are people for hire at the inn in Vessen.') : descend(S, S.depth + 1))
+    );
   if (t.k === 'event') {
-    const own = taleIn(t.event); if (own && !isHere(S, own)) return line(S, named('This is something for {own}, who is not here.', ownerOf(S, own)));
+    const own = taleIn(t.event);
+    if (own && !isHere(S, own)) return line(S, named('This is something for {own}, who is not here.', ownerOf(S, own)));
     return speak(S, t.event, t.id);
   }
   if (t.k === 'lantern') {
-    if (t.lit) { S.talk = { thing: t.id }; S.stage = 'lantern'; return true; }
-    if (!S.flags.lanterns) { S.flags.lantern = 1; return line(S, 'An old bronze lantern, cold, with a dry wick that no spark will light. The sign scratched into its base is the one on the bottles in Pell\'s shop.'); }
-    t.lit = true; return line(S, 'A drop of potion on the wick, and a word about home. The lantern is lit, and it will stay lit.');
+    if (t.lit) {
+      S.talk = { thing: t.id };
+      S.stage = 'lantern';
+      return true;
+    }
+    if (!S.flags.lanterns) {
+      S.flags.lantern = 1;
+      return line(
+        S,
+        "An old bronze lantern, cold, with a dry wick that no spark will light. The sign scratched into its base is the one on the bottles in Pell's shop.",
+      );
+    }
+    t.lit = true;
+    return line(S, 'A drop of potion on the wick, and a word about home. The lantern is lit, and it will stay lit.');
   }
   if (t.k === 'secret' && !(t.found && t.lock)) return false;
-  if (t.lock) { S.talk = { lock: t.id }; S.stage = 'lock'; return true; }
-  if (t.k === 'trap' && byHand) { if (!t.found) return false; S.talk = { found: t.id }; S.stage = 'found'; return true; }
+  if (t.lock) {
+    S.talk = { lock: t.id };
+    S.stage = 'lock';
+    return true;
+  }
+  if (t.k === 'trap' && byHand) {
+    if (!t.found) return false;
+    S.talk = { found: t.id };
+    S.stage = 'found';
+    return true;
+  }
   t.used = true;
   if (t.k === 'chest') {
-    const g = t.gold ?? 20, p = t.potions || 0; S.gold += g; S.potions += p; t.got = { gold: g, potions: p }; return line(S, `The chest holds ${g} gold pieces${p ? ` and ${p > 1 ? p + ' healing potions' : 'a healing potion'}` : ''}.`);
+    const g = t.gold ?? 20,
+      p = t.potions || 0;
+    S.gold += g;
+    S.potions += p;
+    t.got = { gold: g, potions: p };
+    return line(S, `The chest holds ${g} gold pieces${p ? ` and ${p > 1 ? p + ' healing potions' : 'a healing potion'}` : ''}.`);
   }
   if (t.k === 'trap') {
-    const n = hurtBy(S, t), m = pick(S, S.party), was = m.hp; mend(m, -n);
-    S.talk = { found: t.id, who: m.id, ok: false, hurt: n, was, said: `${m.name} walks into a wire. ${TRAPS[trapKind(S, t)].hit(m.name, n)}` }; S.stage = 'found'; return true;
+    const n = hurtBy(S, t),
+      m = pick(S, S.party),
+      was = m.hp;
+    mend(m, -n);
+    S.talk = {
+      found: t.id,
+      who: m.id,
+      ok: false,
+      hurt: n,
+      was,
+      said: `${m.name} walks into a wire. ${TRAPS[trapKind(S, t)].hit(m.name, n)}`,
+    };
+    S.stage = 'found';
+    return true;
   }
-  if (t.k === 'note') { S.talk = { note: t.note }; S.stage = 'note'; apply(S, NOTES[t.note].fx); return true; }
+  if (t.k === 'note') {
+    S.talk = { note: t.note };
+    S.stage = 'note';
+    apply(S, NOTES[t.note].fx);
+    return true;
+  }
   return false;
 }
 /** Opens a conversation: somebody in town, something in the halls (`thing`), or a boss as 'prior:before'. */
-export function speak(S, id, thing = null) { if (id === 'innkeeper' && waiting(S)) id = 'past:gift'; const T = talkOf(id); if (!T) return false; S.talk = { id }; S.talk = { ...arrive(S, T, T.start, true), id, gains: [], thing }; S.stage = 'talk'; return true; }
+export function speak(S, id, thing = null) {
+  if (id === 'innkeeper' && waiting(S)) id = 'past:gift';
+  const T = talkOf(id);
+  if (!T) return false;
+  S.talk = { id };
+  S.talk = { ...arrive(S, T, T.start, true), id, gains: [], thing };
+  S.stage = 'talk';
+  return true;
+}
 /** After the last words of a conversation. `S.left` says what was talked to, and whether the party can come back to it. */
 export function goOn(S, stage) {
-  const { thing, later } = S.left || {}, t = thing && S.levels[S.depth]?.things.find(q => q.id === thing); if (t && !later) t.used = true; S.left = null; S.talk = null;
-  S.stage = endingOf(S) ? 'done' : S.enc ? 'prep' : stage; return true;
+  const { thing, later } = S.left || {},
+    t = thing && S.levels[S.depth]?.things.find(q => q.id === thing);
+  if (t && !later) t.used = true;
+  S.left = null;
+  S.talk = null;
+  S.stage = endingOf(S) ? 'done' : S.enc ? 'prep' : stage;
+  return true;
 }
 const girl = S => S.depth === DEEPEST && S.levels[DEEPEST]?.things.find(t => t.event === 'ysolde');
 /** Whether the last page of the story can lead back to the rope. A game that is over as soon as everybody falls keeps the choice that was made. */
@@ -159,88 +365,234 @@ export const canUndo = S => S.stage === 'done' && !S.grim && !!girl(S);
  * nothing else to a game. So this works in every saved game that stands on its last page.
  */
 export function toRope(S) {
-  if (!canUndo(S)) return false; const t = girl(S);
+  if (!canUndo(S)) return false;
+  const t = girl(S);
   for (const k in ENDINGS) delete S.flags[ENDINGS[k].if.flag];
-  t.used = false; S.left = null; return speak(S, 'ysolde', t.id);
+  t.used = false;
+  S.left = null;
+  return speak(S, 'ysolde', t.id);
 }
 /** Things that go wrong or right, as story.js writes them down. Returns what else there is to say. */
 export function apply(S, fx, who = S.party[0]) {
-  const out = []; if (!fx) return out; if (fx.gold) S.gold = Math.max(0, S.gold + fx.gold); if (fx.potion) S.potions = Math.max(0, S.potions + fx.potion);
-  if (fx.all) for (const m of S.party) mend(m, fx.all); if (fx.hp) mend(who, fx.hp); if (fx.flag) S.flags[fx.flag] = 1; if (fx.unflag) delete S.flags[fx.unflag]; if (fx.tale) out.push(...follow(S, fx.tale)); if (fx.past) out.push(...inherit(S, fx.past));
+  const out = [];
+  if (!fx) return out;
+  if (fx.gold) S.gold = Math.max(0, S.gold + fx.gold);
+  if (fx.potion) S.potions = Math.max(0, S.potions + fx.potion);
+  if (fx.all) for (const m of S.party) mend(m, fx.all);
+  if (fx.hp) mend(who, fx.hp);
+  if (fx.flag) S.flags[fx.flag] = 1;
+  if (fx.unflag) delete S.flags[fx.unflag];
+  if (fx.tale) out.push(...follow(S, fx.tale));
+  if (fx.past) out.push(...inherit(S, fx.past));
   for (const k of ['blessed', 'casts', 'dread']) if (fx[k]) S.next[k] = (S.next[k] || 0) + fx[k];
   if (fx.better) {
-    const W = room(S).filter(q => fx.better === 'any' || q[1] === fx.better); if (W.length) { const [id, s] = pick(S, W), m = member(S, id); m.plus[s]++; out.push(`${m.name} now has: ${called(m, s)}.`); } else { S.gold += 40; out.push('The party gains 40 gold.'); }
+    const W = room(S).filter(q => fx.better === 'any' || q[1] === fx.better);
+    if (W.length) {
+      const [id, s] = pick(S, W),
+        m = member(S, id);
+      m.plus[s]++;
+      out.push(`${m.name} now has: ${called(m, s)}.`);
+    } else {
+      S.gold += 40;
+      out.push('The party gains 40 gold.');
+    }
   }
-  if (fx.find) { const L = usable(S); if (L.length) { const k = pick(S, L), m = give(S, k); out.push(`${m.name} takes ${GEAR[k].n}.`); } else { S.gold += 60; out.push('The party gains 60 gold.'); } }
-  if (fx.xp) out.push(...learnt(S, fx.xp)); return out;
+  if (fx.find) {
+    const L = usable(S);
+    if (L.length) {
+      const k = pick(S, L),
+        m = give(S, k);
+      out.push(`${m.name} takes ${GEAR[k].n}.`);
+    } else {
+      S.gold += 60;
+      out.push('The party gains 60 gold.');
+    }
+  }
+  if (fx.xp) out.push(...learnt(S, fx.xp));
+  return out;
 }
 /** The party gets what an earlier game has left. A fallen party that had found nothing still had two potions. */
 function inherit(S, from) {
-  const q = S.past?.[from]; if (!q || q.had) return []; q.had = 1; if (!q.k) { S.potions += 2; return []; }
-  const m = give(S, q.k); return [m ? `${m.name} takes ${GEAR[q.k].n}.` : 'Nobody needs it now, so it goes into the bag.'];
+  const q = S.past?.[from];
+  if (!q || q.had) return [];
+  q.had = 1;
+  if (!q.k) {
+    S.potions += 2;
+    return [];
+  }
+  const m = give(S, q.k);
+  return [m ? `${m.name} takes ${GEAR[q.k].n}.` : 'Nobody needs it now, so it goes into the bag.'];
 }
 const room = S => S.party.flatMap(m => ['w', 'a'].filter(s => m.plus[s] < topOf(S)).map(s => [m.id, s]));
-export function give(S, k, id) { const m = id ? member(S, id) : pick(S, S.party.filter(q => lifts(q, k))); if (!m) { S.bag.push(k); return null; } wear(S, k, m); return m; }
+export function give(S, k, id) {
+  const m = id
+    ? member(S, id)
+    : pick(
+        S,
+        S.party.filter(q => lifts(q, k)),
+      );
+  if (!m) {
+    S.bag.push(k);
+    return null;
+  }
+  wear(S, k, m);
+  return m;
+}
 /** The numbers that a level can change. */
-const marks = m => { const F = full(m); return { level: m.level, max: F.max, thac0: handles(m).thac0, sv: F.sv, raise: m.raise || 0 }; };
+const marks = m => {
+  const F = full(m);
+  return { level: m.level, max: F.max, thac0: handles(m).thac0, sv: F.sv, raise: m.raise || 0 };
+};
 /** Writes down what somebody has gained, so that it can be shown, however long that takes. Two gains before anybody looks become one. */
 function noted(S, m, was) {
-  const L = S.rises ||= [], old = L.find(q => q.id === m.id), now = marks(m);
-  if (old) { old.to = now; old.points += now.level - was.level; } else L.push({ id: m.id, from: was, to: now, points: now.level - was.level });
+  const L = (S.rises ||= []),
+    old = L.find(q => q.id === m.id),
+    now = marks(m);
+  if (old) {
+    old.to = now;
+    old.points += now.level - was.level;
+  } else L.push({ id: m.id, from: was, to: now, points: now.level - was.level });
 }
 /** The next person whose new level has not been looked at yet, or undefined. */
 export const riseOf = S => S.rises?.find(q => member(S, q.id));
-export function seen(S) { const q = riseOf(S); if (!q) return false; S.rises = S.rises.filter(o => o !== q && member(S, o.id)); return true; }
+export function seen(S) {
+  const q = riseOf(S);
+  if (!q) return false;
+  S.rises = S.rises.filter(o => o !== q && member(S, o.id));
+  return true;
+}
 /** Experience for everybody. Returns a line for each level that was reached, with everybody who reached it. */
 export function learnt(S, xp) {
-  const up = S.party.filter(m => { const was = marks(m); if (!grant(m, xp, () => dice(S))) return false; noted(S, m, was); return true; }), levels = [...new Set(up.map(m => m.level))];
+  const up = S.party.filter(m => {
+      const was = marks(m);
+      if (!grant(m, xp, () => dice(S))) return false;
+      noted(S, m, was);
+      return true;
+    }),
+    levels = [...new Set(up.map(m => m.level))];
   return levels.map(n => {
-    const L = up.filter(m => m.level === n).map(m => m.name); if (L.length > 2 && L.length === S.party.length) return `Everybody reaches level ${n}.`;
+    const L = up.filter(m => m.level === n).map(m => m.name);
+    if (L.length > 2 && L.length === S.party.length) return `Everybody reaches level ${n}.`;
     return L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L.at(-1)} reach level ${n}.` : `${L[0]} reaches level ${n}.`;
   });
 }
 
 // ---------- fights
 export const roomOf = S => S.levels[S.depth].rooms.find(r => r.id === S.enc?.room);
-export function meetRoom(S, id, door) { S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } }; S.stage = 'prep'; const b = roomOf(S).kind === 'boss' && bossAt(S.depth); if (b && !S.told.includes(b)) { S.told.push(b); return speak(S, b + ':before'); } return true; }
+export function meetRoom(S, id, door) {
+  S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } };
+  S.stage = 'prep';
+  const b = roomOf(S).kind === 'boss' && bossAt(S.depth);
+  if (b && !S.told.includes(b)) {
+    S.told.push(b);
+    return speak(S, b + ':before');
+  }
+  return true;
+}
 /** Somebody alone turns back at the door of a boss, and stands at `at` again. */
-export function turnBack(S, r, at) { if (r.kind !== 'boss' || !alone(S)) return false; S.pos = at; return line(S, 'Nobody goes in there alone. There are people for hire at the inn in Vessen.'); }
+export function turnBack(S, r, at) {
+  if (r.kind !== 'boss' || !alone(S)) return false;
+  S.pos = at;
+  return line(S, 'Nobody goes in there alone. There are people for hire at the inn in Vessen.');
+}
 /** Leaves without fighting, back where the party stood. */
-export function stepBack(S, at) { S.enc = null; S.stage = 'walk'; if (at) S.pos = at; return true; }
+export function stepBack(S, at) {
+  S.enc = null;
+  S.stage = 'walk';
+  if (at) S.pos = at;
+  return true;
+}
 export { slots, praying };
 /** How many the enemies are ready for. The game is made for a party, so nobody has it easier alone: they meet what four would meet. */
-export const sizeOf = S => alone(S) ? 4 : Math.min(4, S.party.length);
+export const sizeOf = S => (alone(S) ? 4 : Math.min(4, S.party.length));
 /** `S.tough` is the setting "Enemies": see danger.js. All of them give enemies more hit points on every level further down. */
-export const growOf = S => (1 + (S.tough === STRONGER ? .15 * Math.max(0, S.depth - 1) : .09 * Math.max(0, S.depth - 2))) * (.55 + .15 * (sizeOf(S) - 1));
+export const growOf = S =>
+  (1 + (S.tough === STRONGER ? 0.15 * Math.max(0, S.depth - 1) : 0.09 * Math.max(0, S.depth - 2))) * (0.55 + 0.15 * (sizeOf(S) - 1));
 /** What the setting adds to the enemies of this level. */
 const edgeIn = S => edgeOf(S.tough, S.depth, sizeOf(S));
 /** The hit points of an enemy in the open room, before anybody has hurt it. */
-export const foeHpIn = (S, k) => { const E = edgeIn(S); return foeHp(k, hardness(S), growOf(S) * (FOES[k].boss ? E.boss.hp : E.hp) * wornOf(roomOf(S))); };
+export const foeHpIn = (S, k) => {
+  const E = edgeIn(S);
+  return foeHp(k, hardness(S), growOf(S) * (FOES[k].boss ? E.boss.hp : E.hp) * wornOf(roomOf(S)));
+};
 /** Where everybody stands in a room, coming in by one of its doors. The same from the hall and in the fight, so that what was seen is what is met. */
-export const placesIn = (S, r, door) => place(r.floor, doorIn(r, door), r.pack, rng(S.seed + S.depth * 1000 + r.x * 77 + r.y * 7 + r.doors.indexOf(door)), r.doors.map(d => doorIn(r, d)));
+export const placesIn = (S, r, door) =>
+  place(
+    r.floor,
+    doorIn(r, door),
+    r.pack,
+    rng(S.seed + S.depth * 1000 + r.x * 77 + r.y * 7 + r.doors.indexOf(door)),
+    r.doors.map(d => doorIn(r, d)),
+  );
 /** What is left of the enemies of a room that has beaten the party before. Without it a weak party without gold could be stuck for good. */
-export const wornOf = r => Math.max(.5, 1 - .15 * (r.worn || 0));
+export const wornOf = r => Math.max(0.5, 1 - 0.15 * (r.worn || 0));
 /** How deep the enemies of the open room count as. Somebody may have warned them, or made them angry. */
-export const hardness = S => { const r = roomOf(S); return Math.max(0, S.depth - 1) + (S.next.dread || angry(r) ? 1 : 0) + (ruled(S, 'deep') ? 1 : 0); };
+export const hardness = S => {
+  const r = roomOf(S);
+  return Math.max(0, S.depth - 1) + (S.next.dread || angry(r) ? 1 : 0) + (ruled(S, 'deep') ? 1 : 0);
+};
 /** What a room full of enemies is worth, which decides gold and experience. */
 export const packWorth = r => r.worth || r.pack.reduce((n, k) => n + (COST[k] || 12), 0);
 /** The fight in the open room. With `begin` off it is only laid out, and nobody has rolled for who moves first. */
 export function battle(S, begin = true) {
-  const r = roomOf(S), door = r.doors[S.enc.door] || r.doors[0];
+  const r = roomOf(S),
+    door = r.doors[S.enc.door] || r.doors[0];
   const party = S.party.map(m => {
-    const F = full(m); return {
-      kind: m.id, name: m.name, cls: m.cls, lv: m.level, race: m.race, hp: Math.min(m.hp, F.max), max: F.max, ac: F.ac, thac0: F.thac0, sv: F.sv, mv: F.mv, hit: F.hit, plus: F.dmg, arc: F.arc, pow: F.pow,
-      pray: (F.heal || 0) + CHIME * coresOf(m).length, ...(m.core && { core: m.core }), ...(m.core2 && { core2: m.core2 }), kit: kitOf(m.cls, m.wep, m), cantrip: m.cantrip, prayers: prayersOf(m), arms: armsOf(m.cls, m.wep), spells: spellsOf(m), tal: m.talents, finds: m.finds, spent: { ...m.spent }, ...(stockOf(m) ? { shots: stockOf(m).left, quiver: stockOf(m).left } : {}),
+    const F = full(m);
+    return {
+      kind: m.id,
+      name: m.name,
+      cls: m.cls,
+      lv: m.level,
+      race: m.race,
+      hp: Math.min(m.hp, F.max),
+      max: F.max,
+      ac: F.ac,
+      thac0: F.thac0,
+      sv: F.sv,
+      mv: F.mv,
+      hit: F.hit,
+      plus: F.dmg,
+      arc: F.arc,
+      pow: F.pow,
+      pray: (F.heal || 0) + CHIME * coresOf(m).length,
+      ...(m.core && { core: m.core }),
+      ...(m.core2 && { core2: m.core2 }),
+      kit: kitOf(m.cls, m.wep, m),
+      cantrip: m.cantrip,
+      prayers: prayersOf(m),
+      arms: armsOf(m.cls, m.wep),
+      spells: spellsOf(m),
+      tal: m.talents,
+      finds: m.finds,
+      spent: { ...m.spent },
+      ...(stockOf(m) ? { shots: stockOf(m).left, quiver: stockOf(m).left } : {}),
     };
   });
   const F = new Fight({
-    seed: S.enc.seed, depth: hardness(S), fierce: S.tough === STRONGER, edge: edgeIn(S), pack: r.pack, goal: r.goal, kit: r.kit, room: { ...r.floor, ...placesIn(S, r, door) }, risen: RISEN[S.levels[S.depth].area], grow: growOf(S) * wornOf(r),
-    party, potions: S.potions, blessed: S.next.blessed, casts: S.next.casts || 0,
+    seed: S.enc.seed,
+    depth: hardness(S),
+    fierce: S.tough === STRONGER,
+    edge: edgeIn(S),
+    pack: r.pack,
+    goal: r.goal,
+    kit: r.kit,
+    room: { ...r.floor, ...placesIn(S, r, door) },
+    risen: RISEN[S.levels[S.depth].area],
+    grow: growOf(S) * wornOf(r),
+    party,
+    potions: S.potions,
+    blessed: S.next.blessed,
+    casts: S.next.casts || 0,
   });
   // Only for the picture: which stone, and where there are doorways.
   // In a vault or beside a master nobody runs. They will not leave their post at the door either.
-  if (r.kind === 'crypt') F.meek = 1; F.where = S.levels[S.depth].area; F.ways = r.doors.map(d => [d.x - r.x, d.y - r.y]); F.nat = 1;
-  prepare(F, r); return begin ? F.begin(quickest(S.party), surprised(r), warned(r)) : F;
+  if (r.kind === 'crypt') F.meek = 1;
+  F.where = S.levels[S.depth].area;
+  F.ways = r.doors.map(d => [d.x - r.x, d.y - r.y]);
+  F.nat = 1;
+  prepare(F, r);
+  return begin ? F.begin(quickest(S.party), surprised(r), warned(r)) : F;
 }
 /** Enemies that have nothing to carry things in. */
 const BARE = ['hound', 'heap', 'cinder', 'slag', 'rat', 'shroud'];
@@ -252,116 +604,309 @@ const PLACES = {
 };
 /** Where the finds of a room were, in a sentence. Never the same twice in a row. */
 function foundAt(S, r) {
-  const boss = r.pack.find(k => FOES[k].boss); if (boss) return `${FOES[boss].name} was guarding this.`; if (r.end) return `The ${FOES[r.pack[0]].name} was guarding this.`; if (r.kind === 'vault') return 'The guards were carrying something.';
-  const bodies = [...new Set(r.pack)].filter(k => !BARE.includes(k)).map(k => `${/^[AEIOU]/.test(FOES[k].name) ? 'An' : 'A'} ${FOES[k].name} was carrying something.`);
-  return pick(S, [...PLACES.any, ...PLACES[S.levels[S.depth].area], ...bodies].filter(s => s !== S.haul?.where));
+  const boss = r.pack.find(k => FOES[k].boss);
+  if (boss) return `${FOES[boss].name} was guarding this.`;
+  if (r.end) return `The ${FOES[r.pack[0]].name} was guarding this.`;
+  if (r.kind === 'vault') return 'The guards were carrying something.';
+  const bodies = [...new Set(r.pack)]
+    .filter(k => !BARE.includes(k))
+    .map(k => `${/^[AEIOU]/.test(FOES[k].name) ? 'An' : 'A'} ${FOES[k].name} was carrying something.`);
+  return pick(
+    S,
+    [...PLACES.any, ...PLACES[S.levels[S.depth].area], ...bodies].filter(s => s !== S.haul?.where),
+  );
 }
 /** After a room has been won, Pell can be asked again and Perpetua gives another lesson. */
-export const moveOn = S => { delete S.flags.pellno; delete S.flags.lesson; };
+export const moveOn = S => {
+  delete S.flags.pellno;
+  delete S.flags.lesson;
+};
 export function won(S, F) {
-  const r = roomOf(S), had = F.heroes.reduce((n, h) => n + (h.down ? 0 : h.hp), 0), slain = F.units.filter(u => u.side === 'foe' && u.dead && !u.fled).length, fled = F.units.filter(u => u.fled).length; for (const h of F.heroes) {
-    const m = member(S, h.kind); m.hp = h.down ? Math.ceil(h.max * .3) : h.hp; if (h.down) S.tally.fell++; else mend(m, Math.ceil(h.max * .2)); m.fresh = []; m.raised = [];
+  const r = roomOf(S),
+    had = F.heroes.reduce((n, h) => n + (h.down ? 0 : h.hp), 0),
+    slain = F.units.filter(u => u.side === 'foe' && u.dead && !u.fled).length,
+    fled = F.units.filter(u => u.fled).length;
+  for (const h of F.heroes) {
+    const m = member(S, h.kind);
+    m.hp = h.down ? Math.ceil(h.max * 0.3) : h.hp;
+    if (h.down) S.tally.fell++;
+    else mend(m, Math.ceil(h.max * 0.2));
+    m.fresh = [];
+    m.raised = [];
     // What the next fight was given on top goes first. A fight saved before version 3.38.0 has no `had`, and costs nothing.
-    for (const k in h.had || {}) { const n = h.had[k] - h.uses[k] - (ABIL[k].sp ? S.next.casts || 0 : 0); if (n > 0) (m.spent ||= {})[k] = (m.spent[k] || 0) + n; }
+    for (const k in h.had || {}) {
+      const n = h.had[k] - h.uses[k] - (ABIL[k].sp ? S.next.casts || 0 : 0);
+      if (n > 0) (m.spent ||= {})[k] = (m.spent[k] || 0) + n;
+    }
     // Half of what was shot or thrown is found again between the bones.
     if (h.quiver) m.shot = (m.shot || 0) + Math.ceil((h.quiver - h.shots) / 2);
   }
-  S.potions = F.potions; S.next = {}; S.fight = null; moveOn(S); S.tally.fights++; S.tally.rounds += F.round; S.tally.foes += slain; const healed = S.party.reduce((n, m) => n + m.hp, 0) - had;
-  r.cleared = true; const worth = packWorth(r), crypt = r.kind === 'crypt';
+  S.potions = F.potions;
+  S.next = {};
+  S.fight = null;
+  moveOn(S);
+  S.tally.fights++;
+  S.tally.rounds += F.round;
+  S.tally.foes += slain;
+  const healed = S.party.reduce((n, m) => n + m.hp, 0) - had;
+  r.cleared = true;
+  const worth = packWorth(r),
+    crypt = r.kind === 'crypt';
   // Some enemies carry nothing, and the others carry more for it, so that the average stays what the prices in Vessen were set for.
-  const poor = crypt && S.paid !== 0 && dice(S) < .2, pay = poor ? 0 : Math.round((worth * 1.1 + 8 + S.depth * 4) * ((crypt ? .7 : .75) + dice(S) * (crypt ? 1 : .5))); S.gold += pay; if (r.kind === 'vault') hoard(S, r, worth);
+  const poor = crypt && S.paid !== 0 && dice(S) < 0.2,
+    pay = poor ? 0 : Math.round((worth * 1.1 + 8 + S.depth * 4) * ((crypt ? 0.7 : 0.75) + dice(S) * (crypt ? 1 : 0.5)));
+  S.gold += pay;
+  if (r.kind === 'vault') hoard(S, r, worth);
   // Now and then there is less to find, but the party keeps all of it.
-  const all = crypt && !S.haul?.all && dice(S) < .35; S.haul = { all, where: foundAt(S, r), slain, fled, healed };
-  S.paid = pay; S.gain = worth * 4; S.rose = learnt(S, worth * 4); S.stage = 'reward'; if (r.kind === 'boss') S.flags['boss' + S.depth] = 1;
-  const pool = usable(S), o = [];
+  const all = crypt && !S.haul?.all && dice(S) < 0.35;
+  S.haul = { all, where: foundAt(S, r), slain, fled, healed };
+  S.paid = pay;
+  S.gain = worth * 4;
+  S.rose = learnt(S, worth * 4);
+  S.stage = 'reward';
+  if (r.kind === 'boss') S.flags['boss' + S.depth] = 1;
+  const pool = usable(S),
+    o = [];
   // What the room was said to guard is there even if everybody who can use it has something in its place already.
-  const find = k => { const free = S.party.filter(m => lifts(m, k)), L = free.length ? free : S.party.filter(m => fits(k, m)); if (L.length) o.push({ k: 'find', id: k, who: pick(S, L).id }); };
-  const other = () => { const L = pool.filter(k => !o.some(q => q.id === k)); if (L.length) find(pick(S, L)); };
-  if (!crypt) { if (r.find && !owned(S, r.find)) find(r.find); while (o.length < 2 && pool.some(k => !o.some(q => q.id === k))) other(); }
-  const W = room(S), plus = () => { if (W.length) { const q = pick(S, W), [who, slot] = q; W.splice(W.indexOf(q), 1); o.push({ k: 'plus', who, slot }); } };
-  const hurt = S.party.reduce((n, m) => n + maxOf(m) - m.hp, 0), some = n => 5 * Math.floor(dice(S) * n), salve = hurt > 30 ? [{ k: 'salve' }] : [];
+  const find = k => {
+    const free = S.party.filter(m => lifts(m, k)),
+      L = free.length ? free : S.party.filter(m => fits(k, m));
+    if (L.length) o.push({ k: 'find', id: k, who: pick(S, L).id });
+  };
+  const other = () => {
+    const L = pool.filter(k => !o.some(q => q.id === k));
+    if (L.length) find(pick(S, L));
+  };
+  if (!crypt) {
+    if (r.find && !owned(S, r.find)) find(r.find);
+    while (o.length < 2 && pool.some(k => !o.some(q => q.id === k))) other();
+  }
+  const W = room(S),
+    plus = () => {
+      if (W.length) {
+        const q = pick(S, W),
+          [who, slot] = q;
+        W.splice(W.indexOf(q), 1);
+        o.push({ k: 'plus', who, slot });
+      }
+    };
+  const hurt = S.party.reduce((n, m) => n + maxOf(m) - m.hp, 0),
+    some = n => 5 * Math.floor(dice(S) * n),
+    salve = hurt > 30 ? [{ k: 'salve' }] : [];
   if (all) {
-    const gold = { k: 'gold', n: 20 + S.depth * 5 + some(5) }, L = [{ k: 'potion', n: 1 }, gold, ...salve]; if (dice(S) < .5) plus();
+    const gold = { k: 'gold', n: 20 + S.depth * 5 + some(5) },
+      L = [{ k: 'potion', n: 1 }, gold, ...salve];
+    if (dice(S) < 0.5) plus();
     while (o.length < 2) o.push(L.splice(Math.floor(dice(S) * L.length), 1)[0]);
   } else if (o.length < 2) {
-    if (dice(S) < .35) other(); plus(); const L = [{ k: 'potion', n: 2 }, { k: 'gold', n: 35 + S.depth * 5 + some(5) }, ...salve]; if (o.length < 2 && dice(S) < .3) plus();
+    if (dice(S) < 0.35) other();
+    plus();
+    const L = [{ k: 'potion', n: 2 }, { k: 'gold', n: 35 + S.depth * 5 + some(5) }, ...salve];
+    if (o.length < 2 && dice(S) < 0.3) plus();
     while (o.length < 3 && L.length) o.push(L.splice(Math.floor(dice(S) * L.length), 1)[0]);
   }
   S.offers = o;
 }
 /** The chest of a vault has a lock of its own, and can be reached once its guards have fallen. */
 function hoard(S, r, worth) {
-  const L = S.levels[S.depth], [x, y] = Object.keys(r.floor.props).find(k => r.floor.props[k] === 'chest')?.split(',').map(Number) || []; if (x === undefined) return;
-  L.things.push({ id: 'chest-' + r.id, k: 'chest', room: r.id, x: r.x + x, y: r.y + y, used: false, gold: 20 + S.depth * 8 + Math.round(worth * .6), potions: 1, lock: makeLock(() => dice(S), L.area, S.depth) });
+  const L = S.levels[S.depth],
+    [x, y] =
+      Object.keys(r.floor.props)
+        .find(k => r.floor.props[k] === 'chest')
+        ?.split(',')
+        .map(Number) || [];
+  if (x === undefined) return;
+  L.things.push({
+    id: 'chest-' + r.id,
+    k: 'chest',
+    room: r.id,
+    x: r.x + x,
+    y: r.y + y,
+    used: false,
+    gold: 20 + S.depth * 8 + Math.round(worth * 0.6),
+    potions: 1,
+    lock: makeLock(() => dice(S), L.area, S.depth),
+  });
 }
 /** Takes one of the finds, or all of them where the party may keep everything. */
 export function take(S, i) {
-  if (S.stage !== 'reward' || !S.offers[i]) return false; for (const o of S.haul?.all ? S.offers : [S.offers[i]]) gain(S, o);
-  const r = roomOf(S), b = r.kind === 'boss' && bossAt(S.depth); if (S.levels[S.depth].things.some(t => t.room === r.id && t.lock && !t.used)) S.says = [S.says, 'The chest in this room is locked.'].filter(Boolean).join(' '); S.offers = []; S.stage = 'walk'; if (b === 'founder') seat(S); S.enc = null; if (b) speak(S, b + ':after'); return true;
+  if (S.stage !== 'reward' || !S.offers[i]) return false;
+  for (const o of S.haul?.all ? S.offers : [S.offers[i]]) gain(S, o);
+  const r = roomOf(S),
+    b = r.kind === 'boss' && bossAt(S.depth);
+  if (S.levels[S.depth].things.some(t => t.room === r.id && t.lock && !t.used))
+    S.says = [S.says, 'The chest in this room is locked.'].filter(Boolean).join(' ');
+  S.offers = [];
+  S.stage = 'walk';
+  if (b === 'founder') seat(S);
+  S.enc = null;
+  if (b) speak(S, b + ':after');
+  return true;
 }
 function gain(S, o) {
   const m = o.who && member(S, o.who);
-  if (o.k === 'find') { wear(S, o.id, m); S.says = `${m.name} ${GEAR[o.id].slot ? 'takes up' : 'puts on'} ${GEAR[o.id].n}. Choose the portrait of ${m.name} below to see it, or to exchange it.`; } else if (o.k === 'plus') m.plus[o.slot]++; else if (o.k === 'potion') S.potions += o.n; else if (o.k === 'gold') S.gold += o.n; else for (const q of S.party) mend(q, Math.ceil(maxOf(q) * .35));
+  if (o.k === 'find') {
+    wear(S, o.id, m);
+    S.says = `${m.name} ${GEAR[o.id].slot ? 'takes up' : 'puts on'} ${GEAR[o.id].n}. Choose the portrait of ${m.name} below to see it, or to exchange it.`;
+  } else if (o.k === 'plus') m.plus[o.slot]++;
+  else if (o.k === 'potion') S.potions += o.n;
+  else if (o.k === 'gold') S.gold += o.n;
+  else for (const q of S.party) mend(q, Math.ceil(maxOf(q) * 0.35));
 }
 /** When the bellfounder has fallen, the girl can be seen at her rope. */
 function seat(S) {
-  const L = S.levels[S.depth], r = roomOf(S), F = r.floor, free = []; for (let y = 1; y < 9; y++) for (let x = 1; x < 10; x++) if (!F.props[[x, y]] && F.h[y][x] < 16) free.push([Math.hypot(x - F.bell.x, y - F.bell.y), x, y]);
-  const [, x, y] = free.sort((a, b) => a[0] - b[0])[0]; L.things.push({ id: 'girl', k: 'event', event: 'ysolde', x: r.x + x, y: r.y + y, used: false });
+  const L = S.levels[S.depth],
+    r = roomOf(S),
+    F = r.floor,
+    free = [];
+  for (let y = 1; y < 9; y++)
+    for (let x = 1; x < 10; x++) if (!F.props[[x, y]] && F.h[y][x] < 16) free.push([Math.hypot(x - F.bell.x, y - F.bell.y), x, y]);
+  const [, x, y] = free.sort((a, b) => a[0] - b[0])[0];
+  L.things.push({ id: 'girl', k: 'event', event: 'ysolde', x: r.x + x, y: r.y + y, used: false });
 }
-export const lose = S => { S.fight = null; S.stage = 'lost'; S.losses = (S.losses | 0) + 1; };
+export const lose = S => {
+  S.fight = null;
+  S.stage = 'lost';
+  S.losses = (S.losses | 0) + 1;
+};
 /** The same fight with new dice. With the old ones, the same orders would lead to the same end. */
-export const again = S => { if (S.stage !== 'lost' || S.grim) return false; S.stage = 'prep'; S.enc.seed = Math.floor(dice(S) * 1e9); return true; };
+export const again = S => {
+  if (S.stage !== 'lost' || S.grim) return false;
+  S.stage = 'prep';
+  S.enc.seed = Math.floor(dice(S) * 1e9);
+  return true;
+};
 /** Carried home: nothing found is lost, but half of the gold is. Everybody is healed for it, or a beaten party without gold could never recover, and the enemies keep some of their wounds. */
-export function carried(S) { if (S.stage !== 'lost' || S.grim) return false; S.gold = S.gold >> 1; const r = roomOf(S); if (r) r.worn = (r.worn || 0) + 1; for (const m of S.party) m.hp = maxOf(m); S.enc = null; return toTown(S); }
+export function carried(S) {
+  if (S.stage !== 'lost' || S.grim) return false;
+  S.gold = S.gold >> 1;
+  const r = roomOf(S);
+  if (r) r.worn = (r.worn || 0) + 1;
+  for (const m of S.party) m.hp = maxOf(m);
+  S.enc = null;
+  return toTown(S);
+}
 /** Whoever has lost the most hit points and is alive, or undefined if nobody is hurt. */
 export const worst = S => S.party.filter(m => m.hp > 0 && m.hp < maxOf(m)).sort((a, b) => maxOf(b) - b.hp - maxOf(a) + a.hp)[0];
 /** Those who still have the healing prayer `k`, as [person, how often], the one with the most first. */
-const healers = (S, k) => S.party.filter(m => m.hp > 0).map(m => [m, castsLeft(m).find(q => q.k === k)?.left || 0]).filter(q => q[1] > 0).sort((a, b) => b[1] - a[1]);
+const healers = (S, k) =>
+  S.party
+    .filter(m => m.hp > 0)
+    .map(m => [m, castsLeft(m).find(q => q.k === k)?.left || 0])
+    .filter(q => q[1] > 0)
+    .sort((a, b) => b[1] - a[1]);
 /** The healing prayer that would be used next in the halls, as { k, left }, or undefined. The stronger one is kept for later, and Lay on Hands, which no weapon improves, for last. */
-export const nextCure = S => ['cure', 'serious', 'lay'].map(k => ({ k, left: healers(S, k).reduce((n, q) => n + q[1], 0) })).find(q => q.left);
+export const nextCure = S =>
+  ['cure', 'serious', 'lay'].map(k => ({ k, left: healers(S, k).reduce((n, q) => n + q[1], 0) })).find(q => q.left);
 /** Between fights a potion or a prayer goes to whoever needs it most, and heals as much as in a fight. */
-function healNow(S, n, how) { const m = worst(S), was = m.hp; mend(m, n); return line(S, `${how(m)}: +${m.hp - was} hit points.`); }
-export function drink(S) { if (S.stage !== 'walk' || !(S.potions > 0) || !worst(S)) return false; S.potions--; return healNow(S, 6 + 2 + Math.floor(dice(S) * 4) + Math.floor(dice(S) * 4), m => `${m.name} drinks a potion`); }
+function healNow(S, n, how) {
+  const m = worst(S),
+    was = m.hp;
+  mend(m, n);
+  return line(S, `${how(m)}: +${m.hp - was} hit points.`);
+}
+export function drink(S) {
+  if (S.stage !== 'walk' || !(S.potions > 0) || !worst(S)) return false;
+  S.potions--;
+  return healNow(S, 6 + 2 + Math.floor(dice(S) * 4) + Math.floor(dice(S) * 4), m => `${m.name} drinks a potion`);
+}
 export function tend(S) {
-  const k = nextCure(S)?.k, [c] = k ? healers(S, k)[0] : []; if (S.stage !== 'walk' || !c || !worst(S)) return false; (c.spent ||= {})[k] = (c.spent[k] || 0) + 1;
-  const F = full(c), [n, s, p] = cureOf(k, F.dmg, F.heal, c.talents); let sum = p; for (let i = 0; i < n; i++) sum += 1 + Math.floor(dice(S) * s);
+  const k = nextCure(S)?.k,
+    [c] = k ? healers(S, k)[0] : [];
+  if (S.stage !== 'walk' || !c || !worst(S)) return false;
+  (c.spent ||= {})[k] = (c.spent[k] || 0) + 1;
+  const F = full(c),
+    [n, s, p] = cureOf(k, F.dmg, F.heal, c.talents);
+  let sum = p;
+  for (let i = 0; i < n; i++) sum += 1 + Math.floor(dice(S) * s);
   return healNow(S, sum, m => `${c.name} ${k === 'lay' ? 'uses' : 'casts'} ${ABIL[k].n}${m === c ? '' : ` on ${m.name}`}`);
 }
 /** Camping gear is sold in Vessen for a lot of gold, and used up by one rest anywhere in the halls. `S.camps` is how many the party has. */
-export function pitch(S) { if (S.stage !== 'walk' || !(S.camps > 0)) return false; S.stage = 'camp'; return true; }
-export function strike(S) { if (S.stage !== 'camp') return false; S.stage = 'walk'; return true; }
+export function pitch(S) {
+  if (S.stage !== 'walk' || !(S.camps > 0)) return false;
+  S.stage = 'camp';
+  return true;
+}
+export function strike(S) {
+  if (S.stage !== 'camp') return false;
+  S.stage = 'walk';
+  return true;
+}
 /** Everybody is healed, because a night at the inn with Brother Anselm next door costs far less. */
 export function camp(S) {
   if (S.stage !== 'camp' || !(S.camps > 0)) return false;
-  S.camps--; for (const m of S.party) if (m.hp > 0) m.hp = maxOf(m); S.stage = 'walk'; rested(S); return true;
+  S.camps--;
+  for (const m of S.party) if (m.hp > 0) m.hp = maxOf(m);
+  S.stage = 'walk';
+  rested(S);
+  return true;
 }
 /** The spells and the prayers that somebody has ready, as often as each was chosen. */
 export const spellsOf = m => m.spells.filter(k => SPELLBOOK.includes(k)).slice(0, slots(m));
 export const prayersOf = m => (m.prayers || []).slice(0, praying(m));
 /** Everything that somebody can use only so often between two rests: { k, n, left }. */
-export const castsLeft = m => [...new Set([...kitOf(m.cls, m.wep, m), ...spellsOf(m), ...m.talents.map(t => TALENTS[t].ab)])].filter(k => ABIL[k]?.uses)
-  .map(k => { const n = usesOf(k, [...spellsOf(m), ...prayersOf(m)], m.finds, m.talents); return { k, n, left: Math.max(0, n - (m.spent?.[k] || 0)) }; });
+export const castsLeft = m =>
+  [...new Set([...kitOf(m.cls, m.wep, m), ...spellsOf(m), ...m.talents.map(t => TALENTS[t].ab)])]
+    .filter(k => ABIL[k]?.uses)
+    .map(k => {
+      const n = usesOf(k, [...spellsOf(m), ...prayersOf(m)], m.finds, m.talents);
+      return { k, n, left: Math.max(0, n - (m.spent?.[k] || 0)) };
+    });
 /** What somebody has to shoot or throw until the next rest, as { ammo, n, left }, or null. `m.shot` is how many are gone. */
-export function stockOf(m) { const k = armsOf(m.cls, m.wep).far, W = k && !m.finds.includes('quiver') && armed(k); return W ? { ammo: W.ammo, n: W.carry, left: Math.max(0, W.carry - (m.shot || 0)) } : null; }
+export function stockOf(m) {
+  const k = armsOf(m.cls, m.wep).far,
+    W = k && !m.finds.includes('quiver') && armed(k);
+  return W ? { ammo: W.ammo, n: W.carry, left: Math.max(0, W.carry - (m.shot || 0)) } : null;
+}
 /** Whoever has only a third of it left, or less. */
-export const shortOf = S => S.party.filter(m => { const Q = stockOf(m); return Q && Q.left * 3 <= Q.n; });
+export const shortOf = S =>
+  S.party.filter(m => {
+    const Q = stockOf(m);
+    return Q && Q.left * 3 <= Q.n;
+  });
 /** Whoever has used up a spell or a prayer, which only a rest brings back. */
 export const wearyOf = S => S.party.filter(m => castsLeft(m).some(q => q.left < q.n));
 /** Mages choose their spells and clerics their prayers when the party has rested, in a camp or at the inn, and at no other time. */
-export const magesOf = S => S.party.filter(m => isA(m, 'mage')), choosersOf = S => S.party.filter(m => isA(m, 'mage', 'cleric'));
-function rested(S) { for (const m of S.party) { m.spent = {}; m.shot = 0; } if (choosersOf(S).length) S.stage = 'spells'; }
+export const magesOf = S => S.party.filter(m => isA(m, 'mage')),
+  choosersOf = S => S.party.filter(m => isA(m, 'mage', 'cleric'));
+function rested(S) {
+  for (const m of S.party) {
+    m.spent = {};
+    m.shot = 0;
+  }
+  if (choosersOf(S).length) S.stage = 'spells';
+}
 /** What a bed at the inn costs each person. */
 export const BED = 3;
 /** The price of a night for everybody. A party that cannot pay it sleeps for nothing, or it could be left without spells and without a way to earn. */
-export const nightCost = S => { const n = BED * S.party.length; return S.gold < n ? 0 : n; };
+export const nightCost = S => {
+  const n = BED * S.party.length;
+  return S.gold < n ? 0 : n;
+};
 /** Whether a night would bring anything back. */
 export const tired = S => !!(wearyOf(S).length || S.party.some(m => m.shot > 0));
 /** Whoever is rested can still choose other spells and prayers at the inn. Nobody needs a bed for that, so it costs nothing. */
 export const mayChoose = S => S.stage === 'town' && !tired(S) && choosersOf(S).length > 0;
-export function choose(S) { if (!mayChoose(S)) return false; S.stage = 'spells'; S.anew = 1; return true; }
+export function choose(S) {
+  if (!mayChoose(S)) return false;
+  S.stage = 'spells';
+  S.anew = 1;
+  return true;
+}
 /** A night at the inn. Wounds are left to the chapel. */
-export function sleep(S) { if (S.stage !== 'town') return false; S.gold -= nightCost(S); rested(S); return true; }
-export function wake(S) { if (S.stage !== 'spells') return false; S.stage = S.depth ? 'walk' : 'town'; delete S.first; delete S.anew; return true; }
+export function sleep(S) {
+  if (S.stage !== 'town') return false;
+  S.gold -= nightCost(S);
+  rested(S);
+  return true;
+}
+export function wake(S) {
+  if (S.stage !== 'spells') return false;
+  S.stage = S.depth ? 'walk' : 'town';
+  delete S.first;
+  delete S.anew;
+  return true;
+}
 
 // ---------- talents
 export const why = (m, id) => bar(id, m.talents, m.points, m.cls, m.level);
@@ -369,14 +914,49 @@ export const why = (m, id) => bar(id, m.talents, m.points, m.cls, m.level);
 export const mayLearn = m => m.points > 0 && choicesOf(m.cls).some(t => !why(m, t));
 /** How many points somebody can spend now, on talents and on ability scores. */
 export const pointsOf = m => (mayLearn(m) ? m.points : 0) + (canRaise(m) ? m.raise : 0);
-export function learn(S, id, t) { const m = member(S, id); if (!m || why(m, t)) return false; m.points -= cost(t, m.cls); m.talents.push(t); m.fresh.push(t); m.hp += TALENTS[t].hp || 0; return true; }
+export function learn(S, id, t) {
+  const m = member(S, id);
+  if (!m || why(m, t)) return false;
+  m.points -= cost(t, m.cls);
+  m.talents.push(t);
+  m.fresh.push(t);
+  m.hp += TALENTS[t].hp || 0;
+  return true;
+}
 export function unlearn(S, id, t) {
-  const m = member(S, id); if (!m?.fresh.includes(t)) return false; const L = m.talents.filter(q => q !== t); if (holds(t, m.talents, m.cls)) return false;
-  m.talents = L; m.fresh = m.fresh.filter(q => q !== t); m.points += cost(t, m.cls); mend(m, 0); m.spells = m.spells.slice(0, slots(m) || m.spells.length); return true;
+  const m = member(S, id);
+  if (!m?.fresh.includes(t)) return false;
+  const L = m.talents.filter(q => q !== t);
+  if (holds(t, m.talents, m.cls)) return false;
+  m.talents = L;
+  m.fresh = m.fresh.filter(q => q !== t);
+  m.points += cost(t, m.cls);
+  mend(m, 0);
+  m.spells = m.spells.slice(0, slots(m) || m.spells.length);
+  return true;
 }
 /** Spends an ability point. Like a talent, it can be taken back until the next fight is won. */
-export function raise(S, id, k) { const m = member(S, id); if (!m || !(m.raise > 0) || !(m.ab[k] < RAISE_TO)) return false; const was = maxOf(m); m.raise--; m.ab[k]++; (m.raised ||= []).push(k); if (m.hp > 0) m.hp += maxOf(m) - was; return true; }
-export function lower(S, id, k) { const m = member(S, id), i = m?.raised?.indexOf(k) ?? -1; if (i < 0) return false; const was = maxOf(m); m.raised.splice(i, 1); m.raise++; m.ab[k]--; if (m.hp > 0) m.hp = Math.max(1, m.hp + maxOf(m) - was); return true; }
+export function raise(S, id, k) {
+  const m = member(S, id);
+  if (!m || !(m.raise > 0) || !(m.ab[k] < RAISE_TO)) return false;
+  const was = maxOf(m);
+  m.raise--;
+  m.ab[k]++;
+  (m.raised ||= []).push(k);
+  if (m.hp > 0) m.hp += maxOf(m) - was;
+  return true;
+}
+export function lower(S, id, k) {
+  const m = member(S, id),
+    i = m?.raised?.indexOf(k) ?? -1;
+  if (i < 0) return false;
+  const was = maxOf(m);
+  m.raised.splice(i, 1);
+  m.raise++;
+  m.ab[k]--;
+  if (m.hp > 0) m.hp = Math.max(1, m.hp + maxOf(m) - was);
+  return true;
+}
 export const canRaise = m => m.raise > 0 && Object.values(m.ab).some(v => v < RAISE_TO);
 export const canGrow = S => canLearn(S) || S.party.some(canRaise);
 export const canLearn = S => S.party.some(mayLearn);
@@ -386,28 +966,82 @@ export const repaired = () => mended() > 0;
 /** A game read back from a save, or null if it cannot be used. Anything a later version adds must get its default here. */
 export function load(text) {
   try {
-    const S = JSON.parse(text); if (!S || S.v !== 3 || !S.party?.length || !check(S)) return null;
-    for (const k in S.past || {}) if (S.past[k]?.k && !GEAR[S.past[k].k]) S.past[k].k = null; if (S.past?.gift && !S.past.gift.k) delete S.past.gift;
-    S.next ||= {}; S.flags ||= {}; S.heard ||= {}; S.offers ||= []; S.told ||= []; for (const m of S.party) { m.finds = m.finds.filter(k => GEAR[k]); }
-    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { Object.assign(m, renew(m.talents, m.fresh)); for (const k of ['talents', 'fresh']) m[k] = m[k].filter(t => TALENTS[t]); if (m.tale && !TALES[m.tale.id]) delete m.tale; if (!S.trees) Object.assign(m, exchanged(m)); if (m.core && !CORES[m.core]) delete m.core; if (m.core2 && (!CORES[m.core2] || !m.core)) delete m.core2; m.raise ??= raisesBy(m.level); m.raised ||= []; m.wep = weaponOf(m); if (!CANTRIPS.includes(m.cantrip)) delete m.cantrip; if (m.prayers) m.prayers = m.prayers.filter(k => PRAYERBOOK.includes(k)); /* before there was a choice, everybody had the same */ chooses(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
-    S.trees = 1; for (const u of S.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents;
+    const S = JSON.parse(text);
+    if (!S || S.v !== 3 || !S.party?.length || !check(S)) return null;
+    for (const k in S.past || {}) if (S.past[k]?.k && !GEAR[S.past[k].k]) S.past[k].k = null;
+    if (S.past?.gift && !S.past.gift.k) delete S.past.gift;
+    S.next ||= {};
+    S.flags ||= {};
+    S.heard ||= {};
+    S.offers ||= [];
+    S.told ||= [];
+    for (const m of S.party) {
+      m.finds = m.finds.filter(k => GEAR[k]);
+    }
+    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) {
+      Object.assign(m, renew(m.talents, m.fresh));
+      for (const k of ['talents', 'fresh']) m[k] = m[k].filter(t => TALENTS[t]);
+      if (m.tale && !TALES[m.tale.id]) delete m.tale;
+      if (!S.trees) Object.assign(m, exchanged(m));
+      if (m.core && !CORES[m.core]) delete m.core;
+      if (m.core2 && (!CORES[m.core2] || !m.core)) delete m.core2;
+      m.raise ??= raisesBy(m.level);
+      m.raised ||= [];
+      m.wep = weaponOf(m);
+      if (!CANTRIPS.includes(m.cantrip)) delete m.cantrip;
+      if (m.prayers) m.prayers = m.prayers.filter(k => PRAYERBOOK.includes(k));
+      /* before there was a choice, everybody had the same */ chooses(m);
+      if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m);
+    }
+    S.trees = 1;
+    for (const u of S.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents;
     // Before version 3.11.0 boots and slippers could be worn together. The second pair goes into the bag.
-    S.bag = (S.bag || []).filter(k => GEAR[k]); for (const m of S.party) for (const k of m.finds.filter((q, i, L) => L.slice(0, i).filter(z => placeOf(z) === placeOf(q)).length >= roomIn(placeOf(q)))) { m.finds.splice(m.finds.lastIndexOf(k), 1); S.bag.push(k); }
+    S.bag = (S.bag || []).filter(k => GEAR[k]);
+    for (const m of S.party)
+      for (const k of m.finds.filter((q, i, L) => L.slice(0, i).filter(z => placeOf(z) === placeOf(q)).length >= roomIn(placeOf(q)))) {
+        m.finds.splice(m.finds.lastIndexOf(k), 1);
+        S.bag.push(k);
+      }
     // Before version 3.4.0 nobody could exchange a weapon, and it was not written down who had been to the abbey.
     if (S.deepest) for (const m of S.party) m.trod ??= S.stage === 'town' && S.visit === S.made && m.since === S.visit ? 0 : 1;
     for (const m of [...S.recruits, ...(S.friends || [])]) if (m.fee === 0) m.trod ??= 1;
     // Before version 3.19.0 it was not written down that the abbot's list had been read.
     if (Object.values(S.levels).some(L => L?.things?.some(t => t.note === 'list' && t.used))) S.flags.list = 1;
     // Before version 3.39.0 rooms had raised floors.
-    flatten(S.fight); for (const L of Object.values(S.levels)) for (const r of L?.rooms || []) flatten(r.floor);
+    flatten(S.fight);
+    for (const L of Object.values(S.levels)) for (const r of L?.rooms || []) flatten(r.floor);
     // Before version 3.41.0 there were campfires in place of the lanterns, and no camping gear.
-    if (S.camps === undefined) { S.camps = 0; if (S.stage === 'camp') { S.stage = 'walk'; S.talk = null; } } for (const L of Object.values(S.levels)) if (L) addLantern(L);
+    if (S.camps === undefined) {
+      S.camps = 0;
+      if (S.stage === 'camp') {
+        S.stage = 'walk';
+        S.talk = null;
+      }
+    }
+    for (const L of Object.values(S.levels)) if (L) addLantern(L);
     // Before version 4.24.2 the thirty-one beds were a single one at the end of a hall.
     for (const d in S.levels) if (S.levels[d]) houseBeds(S.levels[d], +d === S.depth ? S.enc?.room : null, +d === S.depth ? S.pos : null);
     // Before version 4.8.0 a room had one attempt for the whole party, and each skill was used up until the next rest.
-    for (const L of Object.values(S.levels)) for (const r of L?.rooms || []) if (r.tried) { r.tries ||= [{ ...r.tried, who: S.party.find(m => m.did?.[r.tried.k])?.id }]; delete r.tried; } for (const m of S.party) delete m.did;
-    if (S.stage === 'camp' && !S.camps) S.stage = 'walk'; if (S.stage === 'lantern' && !litOn(S, S.depth)) { S.stage = S.depth ? 'walk' : 'town'; S.talk = null; }
-    if (S.stage === 'fight' && !S.fight) S.stage = 'prep'; if (['prep', 'skills', 'reward', 'lost'].includes(S.stage) && !S.enc) S.stage = S.depth ? 'walk' : 'town';
-    if (['found', 'lock'].includes(S.stage) && !S.levels[S.depth]?.things.some(t => t.id === (S.talk?.found ?? S.talk?.lock))) { S.stage = S.depth ? 'walk' : 'town'; S.talk = null; } return S;
-  } catch { return null; }
+    for (const L of Object.values(S.levels))
+      for (const r of L?.rooms || [])
+        if (r.tried) {
+          r.tries ||= [{ ...r.tried, who: S.party.find(m => m.did?.[r.tried.k])?.id }];
+          delete r.tried;
+        }
+    for (const m of S.party) delete m.did;
+    if (S.stage === 'camp' && !S.camps) S.stage = 'walk';
+    if (S.stage === 'lantern' && !litOn(S, S.depth)) {
+      S.stage = S.depth ? 'walk' : 'town';
+      S.talk = null;
+    }
+    if (S.stage === 'fight' && !S.fight) S.stage = 'prep';
+    if (['prep', 'skills', 'reward', 'lost'].includes(S.stage) && !S.enc) S.stage = S.depth ? 'walk' : 'town';
+    if (['found', 'lock'].includes(S.stage) && !S.levels[S.depth]?.things.some(t => t.id === (S.talk?.found ?? S.talk?.lock))) {
+      S.stage = S.depth ? 'walk' : 'town';
+      S.talk = null;
+    }
+    return S;
+  } catch {
+    return null;
+  }
 }

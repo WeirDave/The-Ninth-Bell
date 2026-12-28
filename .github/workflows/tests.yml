@@ -54,5 +54,11 @@ jobs:
             exit 1
           fi
 
+      - name: Look for mistakes and check the layout of the code
+        if: matrix.part == 1
+        run: |
+          npm run lint
+          npx prettier --check "{pixel,src,build,test}/**/*.{js,mjs}" eslint.config.mjs
+
       - name: Run the tests
         run: node --test --test-concurrency=4 --test-shard=${{ matrix.part }}/4 test/*.test.mjs

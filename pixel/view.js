@@ -13,7 +13,54 @@ import { newOpening, telling } from './opening.js';
 import { drawSaga, sagaKey } from './campaign.js';
 import { thiefOf } from './thief.js';
 import { enterWalk, walkKey, walkPointer, walkPos, walkStop } from './walk.js';
-import { canvas, cv, g, W, H, clamp, CR, DIM, GOLD, RED, BLUE, GREEN, OR, rect, dot, fine, touch, text, tw, mid, right, wrap, panel, sprite, tall, atRest, icon, flame, headOf, dress, palOf, worn, ui, inBox, button, wideButton, big, wash, card, tray, short, barAt, MOVE_AT, uses, withKey, written } from './draw.js';
+import {
+  canvas,
+  cv,
+  g,
+  W,
+  H,
+  clamp,
+  CR,
+  DIM,
+  GOLD,
+  RED,
+  BLUE,
+  GREEN,
+  OR,
+  rect,
+  dot,
+  fine,
+  touch,
+  text,
+  tw,
+  mid,
+  right,
+  wrap,
+  panel,
+  sprite,
+  tall,
+  atRest,
+  icon,
+  flame,
+  headOf,
+  dress,
+  palOf,
+  worn,
+  ui,
+  inBox,
+  button,
+  wideButton,
+  big,
+  wash,
+  card,
+  tray,
+  short,
+  barAt,
+  MOVE_AT,
+  uses,
+  withKey,
+  written,
+} from './draw.js';
 import { SHOT } from './art.js';
 import { MISS, SLIP, meant, whole, keep, inside, pinch, upon, follow } from './touch.js';
 import { sheet, openSheet, sheetKey } from './character.js';
@@ -44,132 +91,765 @@ import { paintRoom, roomKey } from './room.js';
 import { AIM, NEED, status } from './goals.js';
 import { drawStand } from './stands.js';
 
-let room = null; const hAt = (x, y) => { const X = clamp(Math.round(x), 0, GW - 1), Y = clamp(Math.round(y), 0, GH - 1); return F.h[Y][X]; };
+let room = null;
+const hAt = (x, y) => {
+  const X = clamp(Math.round(x), 0, GW - 1),
+    Y = clamp(Math.round(y), 0, GH - 1);
+  return F.h[Y][X];
+};
 
 // ---------- playback
-let F = null, V = {}, now = 0, /* how high the room is, above the tray */ VIEW = 227, busy = false, parts = [], floats = [], shots = [], auras = [], shake = 0, banner = null, snap = null, zap = null, tweens = [], fast = 1;
+let F = null,
+  V = {},
+  now = 0,
+  /* how high the room is, above the tray */ VIEW = 227,
+  busy = false,
+  parts = [],
+  floats = [],
+  shots = [],
+  auras = [],
+  shake = 0,
+  banner = null,
+  snap = null,
+  zap = null,
+  tweens = [],
+  fast = 1;
 /** The dice of attacks and saves that can still be read, and the two that wait to be read: who moves first, or whether the enemies lose their nerve. */
-let thrown = [], opened = null;
+let thrown = [],
+  opened = null;
 /** Whose turn is being played back: the id of an enemy, null between two turns, or undefined while the party has its turn. */
 let mover;
 /** The game being played, and a run left over from version 2.0 or 2.1, or null. `old` says which of them is open. `title` is set while the title screen covers it. */
-let S = null, R = null, old = false, making = false, title = true, sel = null, ab = null, hover = null, armed = '', preview = null; const now_ = () => old ? R : S, scene = () => !title && !making && now_()?.stage === 'fight' && !sheet.id && F;
+let S = null,
+  R = null,
+  old = false,
+  making = false,
+  title = true,
+  sel = null,
+  ab = null,
+  hover = null,
+  armed = '',
+  preview = null;
+const now_ = () => (old ? R : S),
+  scene = () => !title && !making && now_()?.stage === 'fight' && !sheet.id && F;
 /** Whether the fight hears the pointer and the keys. While something lies over it, it is only seen. */
 const inFight = () => !paused() && scene();
 /** The step that can be taken back, or null: see undo.js. `cursor` is the square that the arrow keys have chosen, and `log` what has happened. */
-let back = null, cursor = null, log = newLog();
+let back = null,
+  cursor = null,
+  log = newLog();
 /** Since when a key or the pointer has been held, on a clock that never stands still. The enemies' turn is then played three times as fast, but not for a mere click. */
-let clock = 0, heldAt = null; const HOLD = 250, QUICK = 3, hurried = () => busy && heldAt !== null && clock - heldAt > HOLD;
-const tween = (ms, f) => new Promise(ok => tweens.push({ t: 0, ms: ms / fast / [1, 1.6, 2.5][opt.speed], f, ok })), wait = ms => tween(ms, () => {});
-const heightOf = v => v.h ?? hAt(v.x, v.y), foot = v => { const [x, y] = spot(v.x, v.y, heightOf(v)); return [x + (v.dx || 0), y + (v.dy || 0)]; };
-function sync(s) { snap = s; for (const u of s.units) { const v = V[u.id] ||= { x: u.x, y: u.y, flip: false, fade: u.dead ? 0 : 1, born: now }; v.u = u; if (!v.moving) { v.x = u.x; v.y = u.y; } } if (room?.key !== roomKey(s.props, s.surf)) room = paintRoom(F, s.props, s.surf); }
+let clock = 0,
+  heldAt = null;
+const HOLD = 250,
+  QUICK = 3,
+  hurried = () => busy && heldAt !== null && clock - heldAt > HOLD;
+const tween = (ms, f) => new Promise(ok => tweens.push({ t: 0, ms: ms / fast / [1, 1.6, 2.5][opt.speed], f, ok })),
+  wait = ms => tween(ms, () => {});
+const heightOf = v => v.h ?? hAt(v.x, v.y),
+  foot = v => {
+    const [x, y] = spot(v.x, v.y, heightOf(v));
+    return [x + (v.dx || 0), y + (v.dy || 0)];
+  };
+function sync(s) {
+  snap = s;
+  for (const u of s.units) {
+    const v = (V[u.id] ||= { x: u.x, y: u.y, flip: false, fade: u.dead ? 0 : 1, born: now });
+    v.u = u;
+    if (!v.moving) {
+      v.x = u.x;
+      v.y = u.y;
+    }
+  }
+  if (room?.key !== roomKey(s.props, s.surf)) room = paintRoom(F, s.props, s.surf);
+}
 /** The only one with a circle on the floor: whoever is chosen, or the enemy that moves. */
-const current = () => opened ? null : mover !== undefined ? mover : sel && !sel.down ? sel.id : null;
-const face = (v, x, y) => { const d = (x - v.x) - (y - v.y); if (d) v.flip = v.u.side === 'hero' ? d < 0 : d > 0; };
-const say = (v, s, c) => { const same = floats.filter(f => f.v === v && now - f.t < 300).length; floats.push({ v, s: String(s), c, t: now + same * 230 }); };
-const spray = (x, y, n, cols, o = {}) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, p = Math.random() * (o.v || 40); parts.push({ x, y, vx: Math.cos(a) * p, vy: Math.sin(a) * p * .6 - (o.up || 0), g: o.g ?? 90, life: (o.life || .5) * (.5 + Math.random() * .6), t: 0, c: cols[Math.floor(Math.random() * cols.length)], s: Math.random() < .3 ? 2 : 1 }); } };
+const current = () => (opened ? null : mover !== undefined ? mover : sel && !sel.down ? sel.id : null);
+const face = (v, x, y) => {
+  const d = x - v.x - (y - v.y);
+  if (d) v.flip = v.u.side === 'hero' ? d < 0 : d > 0;
+};
+const say = (v, s, c) => {
+  const same = floats.filter(f => f.v === v && now - f.t < 300).length;
+  floats.push({ v, s: String(s), c, t: now + same * 230 });
+};
+const spray = (x, y, n, cols, o = {}) => {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28,
+      p = Math.random() * (o.v || 40);
+    parts.push({
+      x,
+      y,
+      vx: Math.cos(a) * p,
+      vy: Math.sin(a) * p * 0.6 - (o.up || 0),
+      g: o.g ?? 90,
+      life: (o.life || 0.5) * (0.5 + Math.random() * 0.6),
+      t: 0,
+      c: cols[Math.floor(Math.random() * cols.length)],
+      s: Math.random() < 0.3 ? 2 : 1,
+    });
+  }
+};
 const HOT = ['#fff0a0', '#ffa62e', '#f0641e', '#8a2a1c'];
-async function glide(v, path, ms, hop) { v.moving = 1; for (let i = 1; i < path.length; i++) { const [ax, ay] = path[i - 1], [bx, by] = path[i], ha = F.h[ay][ax], hb = F.h[by][bx]; face(v, bx, by); if (hop) SFX.step(); await tween(ms, k => { v.x = ax + (bx - ax) * k; v.y = ay + (by - ay) * k; v.h = ha + (hb - ha) * (hop ? k : k * k); v.dy = hop ? -Math.sin(k * 3.14) * 3 : 0; }); } v.dy = 0; v.h = undefined; v.moving = 0; }
+async function glide(v, path, ms, hop) {
+  v.moving = 1;
+  for (let i = 1; i < path.length; i++) {
+    const [ax, ay] = path[i - 1],
+      [bx, by] = path[i],
+      ha = F.h[ay][ax],
+      hb = F.h[by][bx];
+    face(v, bx, by);
+    if (hop) SFX.step();
+    await tween(ms, k => {
+      v.x = ax + (bx - ax) * k;
+      v.y = ay + (by - ay) * k;
+      v.h = ha + (hb - ha) * (hop ? k : k * k);
+      v.dy = hop ? -Math.sin(k * 3.14) * 3 : 0;
+    });
+  }
+  v.dy = 0;
+  v.h = undefined;
+  v.moving = 0;
+}
 /** The die of an attack, over whoever attacks. It begins to roll a moment before the blow and comes to rest as the blow lands, so that fights stay quick. */
 async function cast(a, e) {
-  if (!e.roll || !opt.rolls || !a) return; const q = { v: a, R: e.roll, left: 1, at: 0 }; thrown = thrown.filter(o => o.v !== a); thrown.push(q); SFX.knock(.35);
-  tween(310, k => { q.left = k < 1 ? (1 - k) ** 2 : 0; if (k >= 1) { q.at = now; SFX.knock(.2); } }); await wait(150);
+  if (!e.roll || !opt.rolls || !a) return;
+  const q = { v: a, R: e.roll, left: 1, at: 0 };
+  thrown = thrown.filter(o => o.v !== a);
+  thrown.push(q);
+  SFX.knock(0.35);
+  tween(310, k => {
+    q.left = k < 1 ? (1 - k) ** 2 : 0;
+    if (k >= 1) {
+      q.at = now;
+      SFX.knock(0.2);
+    }
+  });
+  await wait(150);
 }
-const aim = () => { tell(status(F.goal, snap, 0, bossName(), F.kept)[0].replace(/^Still standing.*/, '') || AIM[F.goal]); banner = { s: F.goal === 'prior' ? `${bossName()} must fall` : AIM[F.goal], c: '#ffe9a0', t: now, ms: 1900 }; };
+const aim = () => {
+  tell(status(F.goal, snap, 0, bossName(), F.kept)[0].replace(/^Still standing.*/, '') || AIM[F.goal]);
+  banner = { s: F.goal === 'prior' ? `${bossName()} must fall` : AIM[F.goal], c: '#ffe9a0', t: now, ms: 1900 };
+};
 /** The sound and the sparks of what flies, by its kind. */
-const CALLS = { spark: 'spark', frost: 'cold', acid: 'acid', charm: 'charm', command: 'order', hold: 'order', slow: 'slow', spirit: 'ward' };
-const TRAIL = { spark: ['#8adcff', '#ffffff'], frost: ['#a8e0ff', '#ffffff'], dazzle: ['#ff6a5a', '#ffd84a', '#7ae08a', '#6ac8ff', '#c890ff'], orb: ['#ff6a5a', '#ffd84a', '#6ab8ff', '#c890ff'], acid: ['#c8f060', '#88cc34', '#3c7a1c'], charm: ['#ff80b8', '#ffd0e8'], command: ['#ffe07a', '#ffffff'], hold: ['#ffdc78', '#ffffff', '#b88428'], slow: ['#b888ff', '#e0ccff', '#6a44b0'], spirit: ['#b4d8ff', '#ffffff'] };
+const CALLS = {
+  spark: 'spark',
+  frost: 'cold',
+  acid: 'acid',
+  charm: 'charm',
+  command: 'order',
+  hold: 'order',
+  slow: 'slow',
+  spirit: 'ward',
+};
+const TRAIL = {
+  spark: ['#8adcff', '#ffffff'],
+  frost: ['#a8e0ff', '#ffffff'],
+  dazzle: ['#ff6a5a', '#ffd84a', '#7ae08a', '#6ac8ff', '#c890ff'],
+  orb: ['#ff6a5a', '#ffd84a', '#6ab8ff', '#c890ff'],
+  acid: ['#c8f060', '#88cc34', '#3c7a1c'],
+  charm: ['#ff80b8', '#ffd0e8'],
+  command: ['#ffe07a', '#ffffff'],
+  hold: ['#ffdc78', '#ffffff', '#b88428'],
+  slow: ['#b888ff', '#e0ccff', '#6a44b0'],
+  spirit: ['#b4d8ff', '#ffffff'],
+};
 const COLD = ['#ffffff', '#d4f4ff', '#8ad0f8', '#4a94d8'];
 /** What falls from above or shoots out along the floor while it is being shown, as { k, t, ms } and its place. */
 let falls = [];
 async function show(e) {
-  const v = V[e.t], a = V[e.u], to = e.to && (() => { const [x, y] = spot(...e.to, F.h[e.to[1]][e.to[0]]); return [x, y - (V[e.t] ? 12 : 2)]; })();
+  const v = V[e.t],
+    a = V[e.u],
+    to =
+      e.to &&
+      (() => {
+        const [x, y] = spot(...e.to, F.h[e.to[1]][e.to[0]]);
+        return [x, y - (V[e.t] ? 12 : 2)];
+      })();
   switch (e.e) {
-    case 'turn': sync(e.snap); mover = e.t; return;
-    case 'move': await glide(a, e.path, a.u.side === 'foe' ? 95 : 105, true); sync(e.snap); return;
-    case 'push': await glide(v, e.path, 80, false); sync(e.snap); return;
+    case 'turn':
+      sync(e.snap);
+      mover = e.t;
+      return;
+    case 'move':
+      await glide(a, e.path, a.u.side === 'foe' ? 95 : 105, true);
+      sync(e.snap);
+      return;
+    case 'push':
+      await glide(v, e.path, 80, false);
+      sync(e.snap);
+      return;
     case 'first':
-      if (!opt.rolls || e.sure) banner = { s: e.sure ? e.first ? 'Surprise! The party moves first' : 'They heard the party! The enemies move first' : e.first ? 'The party moves first' : 'The enemies move first', c: e.first ? '#ffe9a0' : '#ff9a7a', t: now, ms: 1500 };
-      else { banner = null; const q = opened = { e, t: 0 }; SFX.knock(.6); let n = 0; await tween(FIRST, k => { q.t = k * FIRST; while (n < 2 && q.t >= [FIRST * .5, FIRST][n]) SFX.knock(.5 - n++ * .2); }); await new Promise(ok => { q.go = ok; }); SFX.tick(); opened = null; aim(); return; }
-      await wait(1100); aim(); return;
+      if (!opt.rolls || e.sure)
+        banner = {
+          s: e.sure
+            ? e.first
+              ? 'Surprise! The party moves first'
+              : 'They heard the party! The enemies move first'
+            : e.first
+              ? 'The party moves first'
+              : 'The enemies move first',
+          c: e.first ? '#ffe9a0' : '#ff9a7a',
+          t: now,
+          ms: 1500,
+        };
+      else {
+        banner = null;
+        const q = (opened = { e, t: 0 });
+        SFX.knock(0.6);
+        let n = 0;
+        await tween(FIRST, k => {
+          q.t = k * FIRST;
+          while (n < 2 && q.t >= [FIRST * 0.5, FIRST][n]) SFX.knock(0.5 - n++ * 0.2);
+        });
+        await new Promise(ok => {
+          q.go = ok;
+        });
+        SFX.tick();
+        opened = null;
+        aim();
+        return;
+      }
+      await wait(1100);
+      aim();
+      return;
     case 'nerve': {
-      sync(e.snap); if (!opt.rolls) { banner = { s: e.run ? `${e.run} of them run${e.run > 1 ? '' : 's'} away` : 'They stand their ground', c: e.run ? '#ffe9a0' : '#ff9a7a', t: now, ms: 1700 }; await wait(1300); return; }
-      banner = null; const q = opened = { e, t: 0, draw: drawNerve }; SFX.knock(.6); let n = 0; await tween(FIRST, k => { q.t = k * FIRST; while (n < 2 && q.t >= [FIRST * .5, FIRST][n]) SFX.knock(.5 - n++ * .2); }); await new Promise(ok => { q.go = ok; }); SFX.tick(); opened = null; return;
+      sync(e.snap);
+      if (!opt.rolls) {
+        banner = {
+          s: e.run ? `${e.run} of them run${e.run > 1 ? '' : 's'} away` : 'They stand their ground',
+          c: e.run ? '#ffe9a0' : '#ff9a7a',
+          t: now,
+          ms: 1700,
+        };
+        await wait(1300);
+        return;
+      }
+      banner = null;
+      const q = (opened = { e, t: 0, draw: drawNerve });
+      SFX.knock(0.6);
+      let n = 0;
+      await tween(FIRST, k => {
+        q.t = k * FIRST;
+        while (n < 2 && q.t >= [FIRST * 0.5, FIRST][n]) SFX.knock(0.5 - n++ * 0.2);
+      });
+      await new Promise(ok => {
+        q.go = ok;
+      });
+      SFX.tick();
+      opened = null;
+      return;
     }
-    case 'gone': { SFX.step(); const [x, y] = foot(v); say(v, 'Gone', '#c8c0d0'); await tween(260, k => { v.fade = 1 - k; }); spray(x, y - 2, 8, ['#8a7c90', '#5c5468'], { v: 18, life: .5 }); sync(e.snap); v.fade = 0; return; }
+    case 'gone': {
+      SFX.step();
+      const [x, y] = foot(v);
+      say(v, 'Gone', '#c8c0d0');
+      await tween(260, k => {
+        v.fade = 1 - k;
+      });
+      spray(x, y - 2, 8, ['#8a7c90', '#5c5468'], { v: 18, life: 0.5 });
+      sync(e.snap);
+      v.fade = 0;
+      return;
+    }
     case 'saves': {
       // Everybody who has to save rolls at the same time.
-      sync(e.snap); if (!opt.rolls) return; const L = e.L.map(({ t, n, need }) => ({ v: V[t], R: { n, need, save: 1, many: e.L.length > 2 }, left: 1, at: 0 })); thrown = [...thrown.filter(o => !L.some(q => q.v === o.v)), ...L]; SFX.knock(.35);
-      await tween(420, k => { for (const q of L) { q.left = k < 1 ? (1 - k) ** 2 : 0; if (k >= 1) q.at = now; } }); SFX.knock(.2); await wait(e.L.length > 1 ? 420 : 260); return;
+      sync(e.snap);
+      if (!opt.rolls) return;
+      const L = e.L.map(({ t, n, need }) => ({ v: V[t], R: { n, need, save: 1, many: e.L.length > 2 }, left: 1, at: 0 }));
+      thrown = [...thrown.filter(o => !L.some(q => q.v === o.v)), ...L];
+      SFX.knock(0.35);
+      await tween(420, k => {
+        for (const q of L) {
+          q.left = k < 1 ? (1 - k) ** 2 : 0;
+          if (k >= 1) q.at = now;
+        }
+      });
+      SFX.knock(0.2);
+      await wait(e.L.length > 1 ? 420 : 260);
+      return;
     }
-    case 'melee': { face(a, ...e.to); await cast(a, e); const [x, y] = foot(a), k = Math.hypot(to[0] - x, to[1] - y) || 1, X = (to[0] - x) / k, Y = (to[1] + 12 - y) / k; await tween(90, q => { a.dx = -X * 3 * q; a.dy = -Y * 2 * q; }); await tween(70, q => { a.dx = X * (13 * q - 3); a.dy = Y * (9 * q - 2); }); if (e.hit) SFX.hit(); else SFX.miss(); tween(130, q => { a.dx = X * 10 * (1 - q); a.dy = Y * 7 * (1 - q); }); sync(e.snap); return; }
-    case 'shot': { face(a, ...e.to); await cast(a, e); const [x, y] = foot(a), s = { x, y: y - 14, kind: e.kind }, big = ['fireball', 'web', 'grease', 'dust', 'slow', 'hold'].includes(e.kind), d = Math.hypot(to[0] - s.x, to[1] - s.y), miss = e.hit ? 0 : 9; if (['arrow', 'dart', 'knife', 'stone'].includes(e.kind)) SFX.miss(); else if (e.kind === 'ember' || e.kind === 'fireball') SFX.fire(); else (SFX[CALLS[e.kind]] || SFX.magic)(); shots.push(s); const x0 = s.x, y0 = s.y, arc = e.kind === 'missile' ? [30, -26, 14, -14, 40][e.n] : big ? Math.min(60, d * .45) : 3; const T = tween(clamp(d * (big ? 4 : 2.6), 130, 560), k => { const px = s.x, py = s.y; s.x = x0 + (to[0] + miss - x0) * k; s.y = y0 + (to[1] - miss - y0) * k - Math.sin(k * 3.14) * arc; s.a = Math.atan2(s.y - py, s.x - px); if (e.kind === 'fireball' || e.kind === 'ember') spray(s.x, s.y, 2, HOT, { v: 14, life: .3, g: -20 }); if (e.kind === 'missile') spray(s.x, s.y, 1, ['#8fb4ff', '#dce8ff'], { v: 6, life: .25, g: 0 }); if (TRAIL[e.kind]) spray(s.x, s.y, 2, TRAIL[e.kind], { v: 16, life: .4, g: 0 }); }).then(() => { shots.splice(shots.indexOf(s), 1); if (e.kind === 'missile') { SFX.hit(); spray(to[0], to[1], 8, ['#8fb4ff', '#fff'], { v: 50 }); } if (e.kind === 'dust') { SFX.magic(); spray(to[0], to[1], 60, ['#c8b8ff', '#fff', '#8878d0'], { v: 60, life: 1.2, g: 5 }); } if (TRAIL[e.kind] && e.hit) spray(to[0], to[1], big ? 60 : 22, TRAIL[e.kind], { v: big ? 60 : 45, life: big ? 1.1 : .7, g: e.kind === 'acid' ? 60 : 5 }); }); if (e.quick) await wait(110); else await T; sync(e.snap); return; }
+    case 'melee': {
+      face(a, ...e.to);
+      await cast(a, e);
+      const [x, y] = foot(a),
+        k = Math.hypot(to[0] - x, to[1] - y) || 1,
+        X = (to[0] - x) / k,
+        Y = (to[1] + 12 - y) / k;
+      await tween(90, q => {
+        a.dx = -X * 3 * q;
+        a.dy = -Y * 2 * q;
+      });
+      await tween(70, q => {
+        a.dx = X * (13 * q - 3);
+        a.dy = Y * (9 * q - 2);
+      });
+      if (e.hit) SFX.hit();
+      else SFX.miss();
+      tween(130, q => {
+        a.dx = X * 10 * (1 - q);
+        a.dy = Y * 7 * (1 - q);
+      });
+      sync(e.snap);
+      return;
+    }
+    case 'shot': {
+      face(a, ...e.to);
+      await cast(a, e);
+      const [x, y] = foot(a),
+        s = { x, y: y - 14, kind: e.kind },
+        big = ['fireball', 'web', 'grease', 'dust', 'slow', 'hold'].includes(e.kind),
+        d = Math.hypot(to[0] - s.x, to[1] - s.y),
+        miss = e.hit ? 0 : 9;
+      if (['arrow', 'dart', 'knife', 'stone'].includes(e.kind)) SFX.miss();
+      else if (e.kind === 'ember' || e.kind === 'fireball') SFX.fire();
+      else (SFX[CALLS[e.kind]] || SFX.magic)();
+      shots.push(s);
+      const x0 = s.x,
+        y0 = s.y,
+        arc = e.kind === 'missile' ? [30, -26, 14, -14, 40][e.n] : big ? Math.min(60, d * 0.45) : 3;
+      const T = tween(clamp(d * (big ? 4 : 2.6), 130, 560), k => {
+        const px = s.x,
+          py = s.y;
+        s.x = x0 + (to[0] + miss - x0) * k;
+        s.y = y0 + (to[1] - miss - y0) * k - Math.sin(k * 3.14) * arc;
+        s.a = Math.atan2(s.y - py, s.x - px);
+        if (e.kind === 'fireball' || e.kind === 'ember') spray(s.x, s.y, 2, HOT, { v: 14, life: 0.3, g: -20 });
+        if (e.kind === 'missile') spray(s.x, s.y, 1, ['#8fb4ff', '#dce8ff'], { v: 6, life: 0.25, g: 0 });
+        if (TRAIL[e.kind]) spray(s.x, s.y, 2, TRAIL[e.kind], { v: 16, life: 0.4, g: 0 });
+      }).then(() => {
+        shots.splice(shots.indexOf(s), 1);
+        if (e.kind === 'missile') {
+          SFX.hit();
+          spray(to[0], to[1], 8, ['#8fb4ff', '#fff'], { v: 50 });
+        }
+        if (e.kind === 'dust') {
+          SFX.magic();
+          spray(to[0], to[1], 60, ['#c8b8ff', '#fff', '#8878d0'], { v: 60, life: 1.2, g: 5 });
+        }
+        if (TRAIL[e.kind] && e.hit)
+          spray(to[0], to[1], big ? 60 : 22, TRAIL[e.kind], { v: big ? 60 : 45, life: big ? 1.1 : 0.7, g: e.kind === 'acid' ? 60 : 5 });
+      });
+      if (e.quick) await wait(110);
+      else await T;
+      sync(e.snap);
+      return;
+    }
     case 'roll': {
-      sync(e.snap); const L = e.path.map(([x, y]) => spot(x, y, F.h[y][x])); if (e.into) { const [x, y] = spot(...e.into, F.h[e.into[1]][e.into[0]]), [p, q] = L.at(-1); L.push([p + (x - p) * .6, q + (y - q) * .6]); }
-      const at = [...e.path, ...(e.into ? [e.into] : [])], s = { kind: 'barrel', x: L[0][0], y: L[0][1], turn: 0, sort: 0 }; shots.push(s);
-      for (let i = 1; i < L.length; i++) { SFX.roll(); await tween(85, k => { s.x = L[i - 1][0] + (L[i][0] - L[i - 1][0]) * k; s.y = L[i - 1][1] + (L[i][1] - L[i - 1][1]) * k; s.turn = i + k; s.sort = at[i - 1][0] + at[i - 1][1] + (at[i][0] + at[i][1] - at[i - 1][0] - at[i - 1][1]) * k; }); }
-      shots.splice(shots.indexOf(s), 1); return;
+      sync(e.snap);
+      const L = e.path.map(([x, y]) => spot(x, y, F.h[y][x]));
+      if (e.into) {
+        const [x, y] = spot(...e.into, F.h[e.into[1]][e.into[0]]),
+          [p, q] = L.at(-1);
+        L.push([p + (x - p) * 0.6, q + (y - q) * 0.6]);
+      }
+      const at = [...e.path, ...(e.into ? [e.into] : [])],
+        s = { kind: 'barrel', x: L[0][0], y: L[0][1], turn: 0, sort: 0 };
+      shots.push(s);
+      for (let i = 1; i < L.length; i++) {
+        SFX.roll();
+        await tween(85, k => {
+          s.x = L[i - 1][0] + (L[i][0] - L[i - 1][0]) * k;
+          s.y = L[i - 1][1] + (L[i][1] - L[i - 1][1]) * k;
+          s.turn = i + k;
+          s.sort = at[i - 1][0] + at[i - 1][1] + (at[i][0] + at[i][1] - at[i - 1][0] - at[i - 1][1]) * k;
+        });
+      }
+      shots.splice(shots.indexOf(s), 1);
+      return;
     }
-    case 'crash': { const [x, y] = spot(e.x, e.y, F.h[e.y][e.x]); SFX.crash(); shake = 5; spray(x, y - 5, 34, ['#8a5a34', '#a87444', '#5c3a28', '#c83a2a'], { v: 70, up: 35, life: .8 }); spray(x, y - 3, 26, ['#6f7a34', '#3a3f22', '#d8e070'], { v: 60, up: 12, life: .7 }); sync(e.snap); await wait(140); return; }
-    case 'zap': { SFX.zap(); shake = 5; const L = e.tiles.map(([x, y]) => { const [i, j] = spot(x, y, F.h[y][x]); return [i, j - 10]; }), [x, y] = foot(a); face(a, ...e.tiles[0]); zap = { L: [[x, y - 14], ...L], t: now }; for (const [i, j] of L) spray(i, j, 5, ['#fff', '#a9c8ff', '#58c8f8'], { v: 50, life: .4 }); await wait(260); sync(e.snap); return; }
-    case 'boom': { SFX.boom(); shake = 9; const [x, y] = spot(e.x, e.y, F.h[e.y][e.x]); const C = e.holy ? ['#ffffff', '#fff4c0', '#ffd860', '#a87428'] : e.cold ? ['#f0d8ff', '#c080ff', '#7a3ad0', '#3a1a70'] : HOT; auras.push({ x, y: y - 4, t: now, c: C, r: e.rad * 24, boom: 1 }); spray(x, y - 6, 90, C, { v: 110, up: 30, life: .9 }); await wait(150); sync(e.snap); await wait(140); return; }
+    case 'crash': {
+      const [x, y] = spot(e.x, e.y, F.h[e.y][e.x]);
+      SFX.crash();
+      shake = 5;
+      spray(x, y - 5, 34, ['#8a5a34', '#a87444', '#5c3a28', '#c83a2a'], { v: 70, up: 35, life: 0.8 });
+      spray(x, y - 3, 26, ['#6f7a34', '#3a3f22', '#d8e070'], { v: 60, up: 12, life: 0.7 });
+      sync(e.snap);
+      await wait(140);
+      return;
+    }
+    case 'zap': {
+      SFX.zap();
+      shake = 5;
+      const L = e.tiles.map(([x, y]) => {
+          const [i, j] = spot(x, y, F.h[y][x]);
+          return [i, j - 10];
+        }),
+        [x, y] = foot(a);
+      face(a, ...e.tiles[0]);
+      zap = { L: [[x, y - 14], ...L], t: now };
+      for (const [i, j] of L) spray(i, j, 5, ['#fff', '#a9c8ff', '#58c8f8'], { v: 50, life: 0.4 });
+      await wait(260);
+      sync(e.snap);
+      return;
+    }
+    case 'boom': {
+      SFX.boom();
+      shake = 9;
+      const [x, y] = spot(e.x, e.y, F.h[e.y][e.x]);
+      const C = e.holy ? ['#ffffff', '#fff4c0', '#ffd860', '#a87428'] : e.cold ? ['#f0d8ff', '#c080ff', '#7a3ad0', '#3a1a70'] : HOT;
+      auras.push({ x, y: y - 4, t: now, c: C, r: e.rad * 24, boom: 1 });
+      spray(x, y - 6, 90, C, { v: 110, up: 30, life: 0.9 });
+      await wait(150);
+      sync(e.snap);
+      await wait(140);
+      return;
+    }
     case 'cone': {
-      face(a, ...e.to); (e.cold ? SFX.cold : SFX.fire)(); const [x, y] = foot(a), C = e.cold ? COLD : HOT, L = e.tiles.map(([i, j]) => [...spot(i, j, F.h[j][i]), Math.hypot(i - a.u.x, j - a.u.y)]); shake = 4;
+      face(a, ...e.to);
+      (e.cold ? SFX.cold : SFX.fire)();
+      const [x, y] = foot(a),
+        C = e.cold ? COLD : HOT,
+        L = e.tiles.map(([i, j]) => [...spot(i, j, F.h[j][i]), Math.hypot(i - a.u.x, j - a.u.y)]);
+      shake = 4;
       // It is seen to spread: every square bursts when the breath has come that far.
-      for (const [i, j] of L) for (let n = 0; n < 6; n++) { const q = .25 + Math.random() * .25, X = i + Math.random() * 20 - 10, Y = j - 4 + Math.random() * 10 - 5; parts.push({ x, y: y - 14, vx: (X - x) / q, vy: (Y - y + 14) / q, g: 0, life: q * 1.5, t: 0, c: C[n % 4], s: 2 }); }
-      for (let d = 1; d <= Math.ceil(Math.max(...L.map(q => q[2]))); d++) { await wait(60); for (const [i, j, r] of L) if (Math.ceil(r) === d) { spray(i, j - 4, 14, C, { v: 34, up: 22, life: .8, g: e.cold ? 30 : -10 }); falls.push({ k: e.cold ? 'frost' : 'lick', x: i, y: j, t: now, ms: 520 }); } }
-      await wait(110); sync(e.snap); await wait(120); return;
+      for (const [i, j] of L)
+        for (let n = 0; n < 6; n++) {
+          const q = 0.25 + Math.random() * 0.25,
+            X = i + Math.random() * 20 - 10,
+            Y = j - 4 + Math.random() * 10 - 5;
+          parts.push({ x, y: y - 14, vx: (X - x) / q, vy: (Y - y + 14) / q, g: 0, life: q * 1.5, t: 0, c: C[n % 4], s: 2 });
+        }
+      for (let d = 1; d <= Math.ceil(Math.max(...L.map(q => q[2]))); d++) {
+        await wait(60);
+        for (const [i, j, r] of L)
+          if (Math.ceil(r) === d) {
+            spray(i, j - 4, 14, C, { v: 34, up: 22, life: 0.8, g: e.cold ? 30 : -10 });
+            falls.push({ k: e.cold ? 'frost' : 'lick', x: i, y: j, t: now, ms: 520 });
+          }
+      }
+      await wait(110);
+      sync(e.snap);
+      await wait(120);
+      return;
     }
     case 'hail': {
-      SFX.hail(); shake = 5; const S = e.tiles.map(([x, y]) => spot(x, y, F.h[y][x]));
-      for (let i = 0; i < 46; i++) { const [x, y] = S[i % S.length]; falls.push({ k: 'ice', x: x + Math.random() * 22 - 11, y: y + Math.random() * 10 - 5, t: now + i * 13, ms: 230 }); }
-      await wait(330); for (const [x, y] of S) spray(x, y - 3, 7, COLD, { v: 45, up: 30, life: .7 }); await wait(420); sync(e.snap); await wait(80); return;
+      SFX.hail();
+      shake = 5;
+      const S = e.tiles.map(([x, y]) => spot(x, y, F.h[y][x]));
+      for (let i = 0; i < 46; i++) {
+        const [x, y] = S[i % S.length];
+        falls.push({ k: 'ice', x: x + Math.random() * 22 - 11, y: y + Math.random() * 10 - 5, t: now + i * 13, ms: 230 });
+      }
+      await wait(330);
+      for (const [x, y] of S) spray(x, y - 3, 7, COLD, { v: 45, up: 30, life: 0.7 });
+      await wait(420);
+      sync(e.snap);
+      await wait(80);
+      return;
     }
-    case 'pillar': { SFX.pillar(); shake = 8; const [x, y] = spot(e.x, e.y, F.h[e.y][e.x]); falls.push({ k: 'fire', x, y, t: now, ms: 760 }); await wait(170); spray(x, y - 6, 90, [...HOT, '#ffffff'], { v: 90, up: 45, life: 1 }); sync(e.snap); await wait(330); return; }
-    case 'flare': SFX.fire(); for (const [x, y] of e.tiles) { const [i, j] = spot(x, y, F.h[y][x]); spray(i, j, 9, HOT, { v: 30, up: 40, life: .7, g: 0 }); } sync(e.snap); await wait(230); return;
-    case 'dmg': { sync(e.snap); v.flash = now; const [x, y] = foot(v); if (e.kind === 'acid') SFX.acid(); else if (e.kind !== 'fire') SFX.hit(); spray(x, y - 12, e.kind === 'crit' ? 22 : 10, e.kind === 'fire' ? HOT : e.kind === 'cold' ? COLD : e.kind === 'acid' ? TRAIL.acid : v.u.kind === 'sworn' || v.u.side === 'hero' ? ['#c83a3a', '#7a1f2c'] : ['#ece2c4', '#a89a7c'], { v: 55, up: 20 }); say(v, e.kind === 'crit' ? e.n + '!' : e.n, v.u.side === 'hero' ? '#ff7a6a' : e.kind === 'crit' ? GOLD : '#ffffff'); shake = Math.max(shake, e.n > 9 ? 4 : 2); await wait(170); return; }
-    case 'die': SFX.die(); sync(e.snap); if (v.u.dead) { const [x, y] = foot(v); tween(330, k => { v.fade = 1 - k; }); spray(x, y - 6, 24, ['#ece2c4', '#a89a7c', '#6c6470'], { v: 40, up: 25, life: .8 }); } await wait(260); return;
-    case 'heal': SFX.heal(); sync(e.snap); { const [x, y] = foot(v); spray(x, y - 6, 16, ['#8af08a', '#fff'], { v: 22, up: 30, g: -10, life: .8 }); } say(v, '+' + e.n, GREEN); await wait(300); return;
-    case 'txt': sync(e.snap); say(v, e.s, e.c === 'good' ? '#ffe9a0' : e.c === 'bad' ? '#ff9a7a' : '#c8c0d0'); await wait(200); return;
-    case 'aura': { (SFX[e.s] || SFX.magic)(); sync(e.snap); const [x, y] = foot(v); if (e.s) spray(x, y - 10, 24, ['#' + e.c, '#ffffff'], { v: 26, up: 26, g: -8, life: .9 }); auras.push({ x, y, t: now, c: ['#' + e.c], r: e.wide ? 90 : 26 }); await wait(330); return; }
-    case 'rise': { SFX.die(); sync(e.snap); const q = V[e.t]; q.fade = 0; const [x, y] = foot(q); spray(x, y, 26, ['#a060f0', '#ece2c4'], { v: 30, up: 40, life: .8 }); await tween(420, k => { q.fade = k; }); return; }
-    case 'toll': SFX.toll(); shake = 6; banner = { s: 'The bell tolls. Something rises.', c: '#d8b0ff', t: now, ms: 1500 }; { const [x, y] = spot(F.bell.x, F.bell.y, 16); auras.push({ x, y: y - 10, t: now, c: ['#a060f0'], r: 150 }); } await wait(700); return;
-    case 'seal': { const [x, y] = spot(F.bell.x, F.bell.y, 16); face(a, F.bell.x, F.bell.y); SFX.hit(); SFX.bell(); shake = 7; spray(x, y - 10, 40, ['#f0d8ff', '#a060f0', '#f0c050'], { v: 80, up: 20, life: .8 }); sync(e.snap); banner = { s: e.snap.seal ? `The seal cracks: ${e.snap.seal} left` : 'The seal breaks!', c: '#f0d8ff', t: now, ms: 1200 }; await wait(550); return; }
-    case 'doom': SFX.bell(); sync(e.snap); await wait(200); return;
-    case 'rouse': SFX.toll(); shake = 7; sync(e.snap); banner = { s: e.s, c: '#ff9a7a', t: now, ms: 2200 }; { const [x, y] = foot(v); auras.push({ x, y, t: now, c: ['#ff6a3c'], r: 90 }); } await wait(900); return;
-    case 'vanish': { SFX.magic(); const [x, y] = spot(...e.from, F.h[e.from[1]][e.from[0]]); spray(x, y - 12, 40, ['#d8f4ff', '#8ae8ff', '#5c98b8'], { v: 45, up: 25, life: .8 }); await wait(260); sync(e.snap); v.x = e.to[0]; v.y = e.to[1]; const [i, j] = foot(v); spray(i, j - 12, 40, ['#d8f4ff', '#8ae8ff', '#5c98b8'], { v: 45, up: 25, life: .8 }); await wait(260); return; }
-    case 'rest': SFX.die(); sync(e.snap); for (const id of e.L) { const q = V[id]; if (!q) continue; const [x, y] = foot(q); tween(420, k => { q.fade = 1 - k; }); spray(x, y - 6, 20, ['#ece2c4', '#a89a7c', '#6c6470'], { v: 30, up: 20, life: .9 }); if (e.gone.includes(id)) say(q, 'Flees!', '#c8c0d0'); else if (e.L.length < 4) say(q, 'Falls to dust', '#c8c0d0'); } await wait(460); return;
-    case 'wick': { const [x, y] = spot(e.x, e.y, 16); if (a) face(a, e.x, e.y); SFX.fire(); spray(x, y - 21, 22, HOT, { v: 30, up: 25, life: .7 }); sync(e.snap); banner = { s: e.snap.seal ? `${e.snap.seal} more to light` : 'All three candles burn!', c: '#ffe9a0', t: now, ms: 1100 }; await wait(420); return; }
-    case 'snuff': { const [x, y] = spot(e.x, e.y, 16); face(a, e.x, e.y); SFX.cold(); spray(x, y - 21, 14, ['#a89aa8', '#6c6470'], { v: 18, up: 25, g: -8, life: 1 }); sync(e.snap); banner = { s: `${F.unit(e.u).name} blows out a candle`, c: '#ff9a7a', t: now, ms: 1200 }; await wait(420); return; }
-    case 'sand': SFX.glass(); sync(e.snap); banner = { s: e.snap.seal ? `The sand runs: ${e.snap.seal} left` : 'The sand has run out!', c: '#ffe9a0', t: now, ms: 1100 }; await wait(420); return;
-    case 'won': SFX.won(); sync(e.snap); await wait(1100); return;
-    case 'banner': tell(e.s); sync(e.snap); banner = { s: e.s, c: e.c === 'bad' ? '#ff9a7a' : '#ffe9a0', t: now, ms: 1000 }; await wait(420); return;
-    default: sync(e.snap);
+    case 'pillar': {
+      SFX.pillar();
+      shake = 8;
+      const [x, y] = spot(e.x, e.y, F.h[e.y][e.x]);
+      falls.push({ k: 'fire', x, y, t: now, ms: 760 });
+      await wait(170);
+      spray(x, y - 6, 90, [...HOT, '#ffffff'], { v: 90, up: 45, life: 1 });
+      sync(e.snap);
+      await wait(330);
+      return;
+    }
+    case 'flare':
+      SFX.fire();
+      for (const [x, y] of e.tiles) {
+        const [i, j] = spot(x, y, F.h[y][x]);
+        spray(i, j, 9, HOT, { v: 30, up: 40, life: 0.7, g: 0 });
+      }
+      sync(e.snap);
+      await wait(230);
+      return;
+    case 'dmg': {
+      sync(e.snap);
+      v.flash = now;
+      const [x, y] = foot(v);
+      if (e.kind === 'acid') SFX.acid();
+      else if (e.kind !== 'fire') SFX.hit();
+      spray(
+        x,
+        y - 12,
+        e.kind === 'crit' ? 22 : 10,
+        e.kind === 'fire'
+          ? HOT
+          : e.kind === 'cold'
+            ? COLD
+            : e.kind === 'acid'
+              ? TRAIL.acid
+              : v.u.kind === 'sworn' || v.u.side === 'hero'
+                ? ['#c83a3a', '#7a1f2c']
+                : ['#ece2c4', '#a89a7c'],
+        { v: 55, up: 20 },
+      );
+      say(v, e.kind === 'crit' ? e.n + '!' : e.n, v.u.side === 'hero' ? '#ff7a6a' : e.kind === 'crit' ? GOLD : '#ffffff');
+      shake = Math.max(shake, e.n > 9 ? 4 : 2);
+      await wait(170);
+      return;
+    }
+    case 'die':
+      SFX.die();
+      sync(e.snap);
+      if (v.u.dead) {
+        const [x, y] = foot(v);
+        tween(330, k => {
+          v.fade = 1 - k;
+        });
+        spray(x, y - 6, 24, ['#ece2c4', '#a89a7c', '#6c6470'], { v: 40, up: 25, life: 0.8 });
+      }
+      await wait(260);
+      return;
+    case 'heal':
+      SFX.heal();
+      sync(e.snap);
+      {
+        const [x, y] = foot(v);
+        spray(x, y - 6, 16, ['#8af08a', '#fff'], { v: 22, up: 30, g: -10, life: 0.8 });
+      }
+      say(v, '+' + e.n, GREEN);
+      await wait(300);
+      return;
+    case 'txt':
+      sync(e.snap);
+      say(v, e.s, e.c === 'good' ? '#ffe9a0' : e.c === 'bad' ? '#ff9a7a' : '#c8c0d0');
+      await wait(200);
+      return;
+    case 'aura': {
+      (SFX[e.s] || SFX.magic)();
+      sync(e.snap);
+      const [x, y] = foot(v);
+      if (e.s) spray(x, y - 10, 24, ['#' + e.c, '#ffffff'], { v: 26, up: 26, g: -8, life: 0.9 });
+      auras.push({ x, y, t: now, c: ['#' + e.c], r: e.wide ? 90 : 26 });
+      await wait(330);
+      return;
+    }
+    case 'rise': {
+      SFX.die();
+      sync(e.snap);
+      const q = V[e.t];
+      q.fade = 0;
+      const [x, y] = foot(q);
+      spray(x, y, 26, ['#a060f0', '#ece2c4'], { v: 30, up: 40, life: 0.8 });
+      await tween(420, k => {
+        q.fade = k;
+      });
+      return;
+    }
+    case 'toll':
+      SFX.toll();
+      shake = 6;
+      banner = { s: 'The bell tolls. Something rises.', c: '#d8b0ff', t: now, ms: 1500 };
+      {
+        const [x, y] = spot(F.bell.x, F.bell.y, 16);
+        auras.push({ x, y: y - 10, t: now, c: ['#a060f0'], r: 150 });
+      }
+      await wait(700);
+      return;
+    case 'seal': {
+      const [x, y] = spot(F.bell.x, F.bell.y, 16);
+      face(a, F.bell.x, F.bell.y);
+      SFX.hit();
+      SFX.bell();
+      shake = 7;
+      spray(x, y - 10, 40, ['#f0d8ff', '#a060f0', '#f0c050'], { v: 80, up: 20, life: 0.8 });
+      sync(e.snap);
+      banner = { s: e.snap.seal ? `The seal cracks: ${e.snap.seal} left` : 'The seal breaks!', c: '#f0d8ff', t: now, ms: 1200 };
+      await wait(550);
+      return;
+    }
+    case 'doom':
+      SFX.bell();
+      sync(e.snap);
+      await wait(200);
+      return;
+    case 'rouse':
+      SFX.toll();
+      shake = 7;
+      sync(e.snap);
+      banner = { s: e.s, c: '#ff9a7a', t: now, ms: 2200 };
+      {
+        const [x, y] = foot(v);
+        auras.push({ x, y, t: now, c: ['#ff6a3c'], r: 90 });
+      }
+      await wait(900);
+      return;
+    case 'vanish': {
+      SFX.magic();
+      const [x, y] = spot(...e.from, F.h[e.from[1]][e.from[0]]);
+      spray(x, y - 12, 40, ['#d8f4ff', '#8ae8ff', '#5c98b8'], { v: 45, up: 25, life: 0.8 });
+      await wait(260);
+      sync(e.snap);
+      v.x = e.to[0];
+      v.y = e.to[1];
+      const [i, j] = foot(v);
+      spray(i, j - 12, 40, ['#d8f4ff', '#8ae8ff', '#5c98b8'], { v: 45, up: 25, life: 0.8 });
+      await wait(260);
+      return;
+    }
+    case 'rest':
+      SFX.die();
+      sync(e.snap);
+      for (const id of e.L) {
+        const q = V[id];
+        if (!q) continue;
+        const [x, y] = foot(q);
+        tween(420, k => {
+          q.fade = 1 - k;
+        });
+        spray(x, y - 6, 20, ['#ece2c4', '#a89a7c', '#6c6470'], { v: 30, up: 20, life: 0.9 });
+        if (e.gone.includes(id)) say(q, 'Flees!', '#c8c0d0');
+        else if (e.L.length < 4) say(q, 'Falls to dust', '#c8c0d0');
+      }
+      await wait(460);
+      return;
+    case 'wick': {
+      const [x, y] = spot(e.x, e.y, 16);
+      if (a) face(a, e.x, e.y);
+      SFX.fire();
+      spray(x, y - 21, 22, HOT, { v: 30, up: 25, life: 0.7 });
+      sync(e.snap);
+      banner = { s: e.snap.seal ? `${e.snap.seal} more to light` : 'All three candles burn!', c: '#ffe9a0', t: now, ms: 1100 };
+      await wait(420);
+      return;
+    }
+    case 'snuff': {
+      const [x, y] = spot(e.x, e.y, 16);
+      face(a, e.x, e.y);
+      SFX.cold();
+      spray(x, y - 21, 14, ['#a89aa8', '#6c6470'], { v: 18, up: 25, g: -8, life: 1 });
+      sync(e.snap);
+      banner = { s: `${F.unit(e.u).name} blows out a candle`, c: '#ff9a7a', t: now, ms: 1200 };
+      await wait(420);
+      return;
+    }
+    case 'sand':
+      SFX.glass();
+      sync(e.snap);
+      banner = { s: e.snap.seal ? `The sand runs: ${e.snap.seal} left` : 'The sand has run out!', c: '#ffe9a0', t: now, ms: 1100 };
+      await wait(420);
+      return;
+    case 'won':
+      SFX.won();
+      sync(e.snap);
+      await wait(1100);
+      return;
+    case 'banner':
+      tell(e.s);
+      sync(e.snap);
+      banner = { s: e.s, c: e.c === 'bad' ? '#ff9a7a' : '#ffe9a0', t: now, ms: 1000 };
+      await wait(420);
+      return;
+    default:
+      sync(e.snap);
   }
 }
 /** Saved before it is shown: closing the game while the enemies move must not undo the turn. */
-const keepFight = () => { now_().fight = F.toJSON(); store(); };
-function settle(gave = 0) { tell(F.over === 'won' ? 'The fight is won.' : 'The fight is lost.'); const G = old ? Run : Saga; if (F.over === 'won') { G.won(now_(), F); if (!old) graduate(S); } else { SFX.lost(); G.lose(now_()); if (!old) S.gaveUp = gave; } outfit(); hover = null; store(); }
-let turnOf = 1; const waiting = () => F.waiting, done = h => h.acted || h.passed;
+const keepFight = () => {
+  now_().fight = F.toJSON();
+  store();
+};
+function settle(gave = 0) {
+  tell(F.over === 'won' ? 'The fight is won.' : 'The fight is lost.');
+  const G = old ? Run : Saga;
+  if (F.over === 'won') {
+    G.won(now_(), F);
+    if (!old) graduate(S);
+  } else {
+    SFX.lost();
+    G.lose(now_());
+    if (!old) S.gaveUp = gave;
+  }
+  outfit();
+  hover = null;
+  store();
+}
+let turnOf = 1;
+const waiting = () => F.waiting,
+  done = h => h.acted || h.passed;
 /** The next of these in the order of the cards, going round. */
-const after = (u, L, d = 1) => { const A = F.heroes, i = A.indexOf(u); for (let n = 1; n <= A.length; n++) { const h = A[(i + d * n + A.length * 2) % A.length]; if (L.includes(h)) return h; } return null; };
+const after = (u, L, d = 1) => {
+  const A = F.heroes,
+    i = A.indexOf(u);
+  for (let n = 1; n <= A.length; n++) {
+    const h = A[(i + d * n + A.length * 2) % A.length];
+    if (L.includes(h)) return h;
+  }
+  return null;
+};
 /** Picks somebody else by hand: whoever still has something to do first. */
-const turnTo = d => { if (busy || !F.up.length) return; const L = waiting().filter(h => h !== sel), h = after(sel, L.length ? L : F.up, d); if (h) pickHero(h); };
+const turnTo = d => {
+  if (busy || !F.up.length) return;
+  const L = waiting().filter(h => h !== sel),
+    h = after(sel, L.length ? L : F.up, d);
+  if (h) pickHero(h);
+};
 /** An event that could not be shown. The rules have already dealt with it, so the picture jumps to what it led to. */
-function skip(e, why) { console.error(why); opened = null; thrown = []; for (const v of Object.values(V)) { v.moving = 0; v.dx = v.dy = 0; v.h = undefined; } try { sync(e.snap || F.snap()); } catch (q) { console.error(q); } }
+function skip(e, why) {
+  console.error(why);
+  opened = null;
+  thrown = [];
+  for (const v of Object.values(V)) {
+    v.moving = 0;
+    v.dx = v.dy = 0;
+    v.h = undefined;
+  }
+  try {
+    sync(e.snap || F.snap());
+  } catch (q) {
+    console.error(q);
+  }
+}
 /** Tells a screen reader what the record of the fight says. The last sentence waits, as something may still be added to it. */
-function report(all = false) { for (const q of all ? log.L : log.L.slice(0, -1)) if (!q.heard) { q.heard = 1; tell(wordsOf(q, F)); } }
+function report(all = false) {
+  for (const q of all ? log.L : log.L.slice(0, -1))
+    if (!q.heard) {
+      q.heard = 1;
+      tell(wordsOf(q, F));
+    }
+}
 async function play() {
-  keepFight(); busy = true; preview = null; let bad = false;
+  keepFight();
+  busy = true;
+  preview = null;
+  let bad = false;
   // Whatever happens here, the fight must be given back to the player at the end.
-  try { for (let L = F.take(); L.length; L = F.take()) for (const e of L) try { write(log, F, e); report(); await show(e); } catch (q) { bad = true; skip(e, q); } } finally { report(true); busy = false; mover = undefined; ab = null; armed = ''; }
+  try {
+    for (let L = F.take(); L.length; L = F.take())
+      for (const e of L)
+        try {
+          write(log, F, e);
+          report();
+          await show(e);
+        } catch (q) {
+          bad = true;
+          skip(e, q);
+        }
+  } finally {
+    report(true);
+    busy = false;
+    mover = undefined;
+    ab = null;
+    armed = '';
+  }
   if (bad) skip({}, 'The fight goes on from what the rules say.');
-  if (F.over) { settle(); return; }
+  if (F.over) {
+    settle();
+    return;
+  }
   // Whoever has acted hands over to the next in line. Hit and Run is the exception, as its point is to move afterwards.
-  if (F.round !== turnOf) { turnOf = F.round; sel = null; } const W = waiting(); if (!sel || sel.down || sel.passed || (sel.acted && !(F.knows(sel, 'fleet') && sel.left >= 1 && !sel.stuck))) sel = after(sel, W) || (sel && !sel.down ? sel : F.up[0]);
+  if (F.round !== turnOf) {
+    turnOf = F.round;
+    sel = null;
+  }
+  const W = waiting();
+  if (!sel || sel.down || sel.passed || (sel.acted && !(F.knows(sel, 'fleet') && sel.left >= 1 && !sel.stuck)))
+    sel = after(sel, W) || (sel && !sel.down ? sel : F.up[0]);
   if (!opt.hold && !W.length && F.up.every(h => h.passed || h.left < 1 || h.stuck || h.held)) endTurn();
 }
-const order = f => { if (busy || F.over) return; back = null; cursor = null; if (f() !== false) return play(); SFX.no(); };
+const order = f => {
+  if (busy || F.over) return;
+  back = null;
+  cursor = null;
+  if (f() !== false) return play();
+  SFX.no();
+};
 // ---------- the run, and keeping it
 /** Which of the three games this window plays. Another window may play another one. */
 let slot = chosen();
@@ -177,511 +857,2448 @@ const KEYS = { run: 'ninthbell.pixel.run', saga: keyOf(slot), book: 'ninthbell.p
 /** What lay in the browser when this window last read or wrote it. Anything else there was put there by another window. */
 const stored = {};
 /** `elsewhere`: the game went on in another window, so this one must not save over it. `trouble`: why the game is not safe, in words, or ''. */
-let elsewhere = false, trouble = '', since = -1e9, warned = false;
-const MENDED = 'The saved game was damaged and has been repaired.', SHUT = 'The saved game could not be opened. "Backup" in the settings can copy it to a file.', UNSAVED = 'This browser does not save the game. "Backup" in the settings can.';
+let elsewhere = false,
+  trouble = '',
+  since = -1e9,
+  warned = false;
+const MENDED = 'The saved game was damaged and has been repaired.',
+  SHUT = 'The saved game could not be opened. "Backup" in the settings can copy it to a file.',
+  UNSAVED = 'This browser does not save the game. "Backup" in the settings can.';
 export function store() {
   if (elsewhere) return false;
   try {
     // A window that was asleep hears of nothing, so this looks as well. Nothing at all is no other game: the data of the browser was cleared, and this window has the only copy.
-    for (const k of ['run', 'saga']) { const t = localStorage.getItem(KEYS[k]); if (t !== null && t !== (stored[k] ?? null)) { elsewhere = true; return false; } }
-    for (const [k, q] of [['run', R], ['saga', S]]) if (q) { const t = JSON.stringify(q); localStorage.setItem(KEYS[k], t); stored[k] = t; } else { localStorage.removeItem(KEYS[k]); stored[k] = null; }
-    if (trouble === UNSAVED) trouble = ''; return true;
-  } catch { /* storage is switched off, or full */ if (trouble !== UNSAVED) since = now; trouble = UNSAVED; return false; }
+    for (const k of ['run', 'saga']) {
+      const t = localStorage.getItem(KEYS[k]);
+      if (t !== null && t !== (stored[k] ?? null)) {
+        elsewhere = true;
+        return false;
+      }
+    }
+    for (const [k, q] of [
+      ['run', R],
+      ['saga', S],
+    ])
+      if (q) {
+        const t = JSON.stringify(q);
+        localStorage.setItem(KEYS[k], t);
+        stored[k] = t;
+      } else {
+        localStorage.removeItem(KEYS[k]);
+        stored[k] = null;
+      }
+    if (trouble === UNSAVED) trouble = '';
+    return true;
+  } catch {
+    /* storage is switched off, or full */ if (trouble !== UNSAVED) since = now;
+    trouble = UNSAVED;
+    return false;
+  }
 }
 /** Reads one saved game. One that cannot be read, such as one from a later version, is put aside before the next save would take its place, and tried again every time. */
 function recall(k, load) {
-  const aside = KEYS[k] + '.aside', t = localStorage.getItem(KEYS[k]), q = load(t); stored[k] = t; if (q) { if (k === 'saga') { if ([MENDED, SHUT].includes(trouble)) trouble = ''; if (Saga.repaired()) { trouble = MENDED; since = now; try { localStorage.setItem(KEYS[k] + '.broken', t); } catch { /* full: the repaired one is all there is */ } } } return q; }
-  if (t) { try { localStorage.setItem(aside, t); trouble = 'The saved game could not be read. A copy of it is kept.'; } catch { trouble = 'The saved game could not be read.'; } return null; }
-  const a = localStorage.getItem(aside), o = a && load(a); if (!o) return null; localStorage.setItem(KEYS[k], a); stored[k] = a; localStorage.removeItem(aside); return o;
+  const aside = KEYS[k] + '.aside',
+    t = localStorage.getItem(KEYS[k]),
+    q = load(t);
+  stored[k] = t;
+  if (q) {
+    if (k === 'saga') {
+      if ([MENDED, SHUT].includes(trouble)) trouble = '';
+      if (Saga.repaired()) {
+        trouble = MENDED;
+        since = now;
+        try {
+          localStorage.setItem(KEYS[k] + '.broken', t);
+        } catch {
+          /* full: the repaired one is all there is */
+        }
+      }
+    }
+    return q;
+  }
+  if (t) {
+    try {
+      localStorage.setItem(aside, t);
+      trouble = 'The saved game could not be read. A copy of it is kept.';
+    } catch {
+      trouble = 'The saved game could not be read.';
+    }
+    return null;
+  }
+  const a = localStorage.getItem(aside),
+    o = a && load(a);
+  if (!o) return null;
+  localStorage.setItem(KEYS[k], a);
+  stored[k] = a;
+  localStorage.removeItem(aside);
+  return o;
 }
 /** The game that a new one took the place of, if it was not over. One is kept, and the settings can exchange it with the game that is played now. */
 const beforeKey = () => KEYS.saga + '.before';
-const setBy = () => { try { return Saga.load(localStorage.getItem(beforeKey())); } catch { return null; } };
+const setBy = () => {
+  try {
+    return Saga.load(localStorage.getItem(beforeKey()));
+  } catch {
+    return null;
+  }
+};
 /** Whether something of a game would be lost with it. */
 const worthKeeping = q => q && q.stage !== 'done' && !(q.grim && q.stage === 'lost');
-function setAside() { if (!worthKeeping(S)) return; try { localStorage.setItem(beforeKey(), JSON.stringify(S)); } catch { /* private window, or full */ } kept = undefined; }
+function setAside() {
+  if (!worthKeeping(S)) return;
+  try {
+    localStorage.setItem(beforeKey(), JSON.stringify(S));
+  } catch {
+    /* private window, or full */
+  }
+  kept = undefined;
+}
 /** What `setBy` found last, or undefined if it has to look again. The settings ask on every frame. */
 let kept;
-function readSaves() { try { R = recall('run', Run.load); S = recall('saga', Saga.load); outfit(); } catch (e) { console.error(e); trouble ||= UNSAVED; } }
+function readSaves() {
+  try {
+    R = recall('run', Run.load);
+    S = recall('saga', Saga.load);
+    outfit();
+  } catch (e) {
+    console.error(e);
+    trouble ||= UNSAVED;
+  }
+}
 /** Every game that came to an end: see past.js. It is read again before each change, because the game may be open in a second window as well. */
 let book = [];
-const readBook = () => { try { book = Past.load(localStorage.getItem(KEYS.book)); } catch { /* a private window has none */ } return book; };
-function inBook(f) { const out = f(readBook()); try { localStorage.setItem(KEYS.book, Past.save(book)); } catch { /* private window, or full */ } return out; }
+const readBook = () => {
+  try {
+    book = Past.load(localStorage.getItem(KEYS.book));
+  } catch {
+    /* a private window has none */
+  }
+  return book;
+};
+function inBook(f) {
+  const out = f(readBook());
+  try {
+    localStorage.setItem(KEYS.book, Past.save(book));
+  } catch {
+    /* private window, or full */
+  }
+  return out;
+}
 /** Everybody's looks follow from what they carry. */
 function outfit() {
-  if (old || !S) { worn.gear = R?.gear || []; worn.plus = R?.plus || {}; }
+  if (old || !S) {
+    worn.gear = R?.gear || [];
+    worn.plus = R?.plus || {};
+  }
   for (const m of [...(S?.party || []), ...(S?.recruits || [])]) dress(m);
 }
-function open(f, words) { F = f; back = cursor = null; log = newLog(); mover = undefined; V = {}; room = null; parts = []; floats = []; auras = []; falls = []; shots = []; thrown = []; opened = null; snap = null; sync(F.events[0]?.snap || F.snap()); for (const v of Object.values(V)) { const t = v.u.side === 'hero' ? F.bell : F.heroes[0]; face(v, t.x, t.y); } turnOf = F.round; sel = waiting()[0] || F.up[0]; ab = null; hover = null; busy = false; banner = { s: words, c: '#ffe9a0', t: now, ms: 1900 }; }
-const act = f => { const ok = f(now_()); if (ok === false) { SFX.no(); return false; } if (!old && S?.stage === 'town') dealt = now; outfit(); store(); if (S?.past?.grave?.had && Past.cross(readBook(), S)) inBook(L => Past.cross(L, S)); return true; };
+function open(f, words) {
+  F = f;
+  back = cursor = null;
+  log = newLog();
+  mover = undefined;
+  V = {};
+  room = null;
+  parts = [];
+  floats = [];
+  auras = [];
+  falls = [];
+  shots = [];
+  thrown = [];
+  opened = null;
+  snap = null;
+  sync(F.events[0]?.snap || F.snap());
+  for (const v of Object.values(V)) {
+    const t = v.u.side === 'hero' ? F.bell : F.heroes[0];
+    face(v, t.x, t.y);
+  }
+  turnOf = F.round;
+  sel = waiting()[0] || F.up[0];
+  ab = null;
+  hover = null;
+  busy = false;
+  banner = { s: words, c: '#ffe9a0', t: now, ms: 1900 };
+}
+const act = f => {
+  const ok = f(now_());
+  if (ok === false) {
+    SFX.no();
+    return false;
+  }
+  if (!old && S?.stage === 'town') dealt = now;
+  outfit();
+  store();
+  if (S?.past?.grave?.had && Past.cross(readBook(), S)) inBook(L => Past.cross(L, S));
+  return true;
+};
 /** When something was last bought, sold or hired. The button for it may have turned into the one that undoes it, so a second click straight after the first does not count. */
-let dealt = -1e9, hush = -1e9;
+let dealt = -1e9,
+  hush = -1e9;
 /** Everything the other screens can ask for. */
 const game = {
-  get R() { return R; }, get S() { return S; }, get old() { return old; }, get title() { return title; }, get making() { return making; }, get book() { return book; }, act,
+  get R() {
+    return R;
+  },
+  get S() {
+    return S;
+  },
+  get old() {
+    return old;
+  },
+  get title() {
+    return title;
+  },
+  get making() {
+    return making;
+  },
+  get book() {
+    return book;
+  },
+  act,
   /** Writes the game down when it is over, and returns what is written there. */
   record: end => inBook(L => Past.write(L, S, end)),
   /** Changes what the hero leaves behind. */
-  leaveBehind: k => inBook(L => { const e = L.find(q => q.id === S.seed); if (e) e.keep = k; }),
-  get trouble() { return trouble; },
+  leaveBehind: k =>
+    inBook(L => {
+      const e = L.find(q => q.id === S.seed);
+      if (e) e.keep = k;
+    }),
+  get trouble() {
+    return trouble;
+  },
   /** The saved games as the text of a file. It is made from the game itself, so it works where the browser saves nothing. */
   toFile: () => pack(PIXEL, { ...(S && { saga: JSON.stringify(S) }), ...(R && { run: JSON.stringify(R) }), book: Past.save(readBook()) }),
   /** What is in such a text: { S, R, book }, or { why } if it is of no use. */
-  fromFile(text) { const { saves: q, why } = unpack(PIXEL, text); if (why) return { why }; const L = { S: q.saga ? Saga.load(q.saga) : null, R: q.run ? Run.load(q.run) : null, book: Past.load(q.book ?? null) }; return L.S || L.R || L.book.length ? L : { why: 'The saved game in this file cannot be read.' }; },
+  fromFile(text) {
+    const { saves: q, why } = unpack(PIXEL, text);
+    if (why) return { why };
+    const L = { S: q.saga ? Saga.load(q.saga) : null, R: q.run ? Run.load(q.run) : null, book: Past.load(q.book ?? null) };
+    return L.S || L.R || L.book.length ? L : { why: 'The saved game in this file cannot be read.' };
+  },
   /** Puts them in the place of the ones that are here. What the file does not have stays as it is. Returns whether they are saved. */
-  restore(L) { if (L.S) { if (L.S.seed !== S?.seed) setAside(); S = L.S; } if (L.R) R = L.R; F = null; old = false; outfit(); inBook(B => Past.join(B, L.book)); holdOn(); return store(); },
+  restore(L) {
+    if (L.S) {
+      if (L.S.seed !== S?.seed) setAside();
+      S = L.S;
+    }
+    if (L.R) R = L.R;
+    F = null;
+    old = false;
+    outfit();
+    inBook(B => Past.join(B, L.book));
+    holdOn();
+    return store();
+  },
   /** From the title to the story, the making of a character, and from there into the game. */
-  create() { this.begun(); newOpening(); newCreate(); making = true; title = false; old = false; tree(false); },
-  start(hero, grim, extra = []) { title = false; setAside(); S = Saga.newGame((Math.random() * 1e9) | 0, hero, grim, opt.past ? Past.bequest(readBook()) : null, { extra, seen: Past.met(readBook()) }); S.tough = opt.tough; opt.runs++; keepOpt(); making = false; old = false; outfit(); store(); holdOn(); },
+  create() {
+    this.begun();
+    newOpening();
+    newCreate();
+    making = true;
+    title = false;
+    old = false;
+    tree(false);
+  },
+  start(hero, grim, extra = []) {
+    title = false;
+    setAside();
+    S = Saga.newGame((Math.random() * 1e9) | 0, hero, grim, opt.past ? Past.bequest(readBook()) : null, {
+      extra,
+      seen: Past.met(readBook()),
+    });
+    S.tough = opt.tough;
+    opt.runs++;
+    keepOpt();
+    making = false;
+    old = false;
+    outfit();
+    store();
+    holdOn();
+  },
   resume(run = false) {
-    try { this.enter(run); } catch (e) { console.error(e); F = null; busy = false; title = true; making = false; walkStop(); trouble = SHUT; SFX.no(); }
+    try {
+      this.enter(run);
+    } catch (e) {
+      console.error(e);
+      F = null;
+      busy = false;
+      title = true;
+      making = false;
+      walkStop();
+      trouble = SHUT;
+      SFX.no();
+    }
   },
   enter(run) {
-    this.begun(); unpause(); holdOn(); old = run; title = false; making = false; outfit(); const q = now_(); if (q.stage === 'fight') { open(Fight.from(q.fight), 'Your turn'); if (F.over) settle(); } else if (q.stage === 'walk') this.halls();
+    this.begun();
+    unpause();
+    holdOn();
+    old = run;
+    title = false;
+    making = false;
+    outfit();
+    const q = now_();
+    if (q.stage === 'fight') {
+      open(Fight.from(q.fight), 'Your turn');
+      if (F.over) settle();
+    } else if (q.stage === 'walk') this.halls();
   },
   /** The menu over the game, which stands still under it. A character that is only being made has nothing to stop. */
-  menu() { if (title) return; if (making) { game.toTitle(); return; } walkStop(); if (!old && S?.stage === 'walk') { S.pos = walkPos(); store(); } pause(); },
-  get F() { return F; }, get log() { return log; }, get busy() { return busy; }, get now() { return now_(); }, get fighting() { return !!scene() && !F.over; },
+  menu() {
+    if (title) return;
+    if (making) {
+      game.toTitle();
+      return;
+    }
+    walkStop();
+    if (!old && S?.stage === 'walk') {
+      S.pos = walkPos();
+      store();
+    }
+    pause();
+  },
+  get F() {
+    return F;
+  },
+  get log() {
+    return log;
+  },
+  get busy() {
+    return busy;
+  },
+  get now() {
+    return now_();
+  },
+  get fighting() {
+    return !!scene() && !F.over;
+  },
   /** Ends a fight that cannot be won any more. What follows is the same as when everybody has fallen. */
-  giveUp() { if (busy || !scene() || F.over) return; back = null; F.over = 'lost'; settle(1); },
-  toTitle() { if (busy) return; walkStop(); if (!old && S?.stage === 'walk' && !making) { S.pos = walkPos(); store(); } title = true; making = false; SFX.tick(); },
+  giveUp() {
+    if (busy || !scene() || F.over) return;
+    back = null;
+    F.over = 'lost';
+    settle(1);
+  },
+  toTitle() {
+    if (busy) return;
+    walkStop();
+    if (!old && S?.stage === 'walk' && !making) {
+      S.pos = walkPos();
+      store();
+    }
+    title = true;
+    making = false;
+    SFX.tick();
+  },
   /** The game that a new one took the place of, or null. */
-  get before() { return kept === undefined ? kept = setBy() : kept; },
-  get slot() { return slot; },
+  get before() {
+    return kept === undefined ? (kept = setBy()) : kept;
+  },
+  get slot() {
+    return slot;
+  },
   /** What lies in each of the three places: { n, S, bad }. */
-  slots: () => SLOTS.map(n => { if (n === slot) return { n, S }; try { const t = localStorage.getItem(keyOf(n)), q = t && Saga.load(t); return { n, S: q || null, bad: !!t && !q }; } catch { return { n, S: null, bad: false }; } }),
+  slots: () =>
+    SLOTS.map(n => {
+      if (n === slot) return { n, S };
+      try {
+        const t = localStorage.getItem(keyOf(n)),
+          q = t && Saga.load(t);
+        return { n, S: q || null, bad: !!t && !q };
+      } catch {
+        return { n, S: null, bad: false };
+      }
+    }),
   /** Goes over to another of the three. One that could not be saved must not be left, because this window has the only copy. Returns whether it is done. */
   choose(n) {
-    if (n === slot) return true; if (busy || !title || (S || R) && !store()) return false;
-    slot = n; KEYS.saga = keyOf(n); keepChosen(n); kept = undefined; S = null; F = null; old = false; trouble = ''; readSaves(); return true;
+    if (n === slot) return true;
+    if (busy || !title || ((S || R) && !store())) return false;
+    slot = n;
+    KEYS.saga = keyOf(n);
+    keepChosen(n);
+    kept = undefined;
+    S = null;
+    F = null;
+    old = false;
+    trouble = '';
+    readSaves();
+    return true;
   },
   /** Exchanges it with the one that is played now, so that neither is lost. Returns whether it is back. */
   bringBack() {
-    const q = setBy(); kept = undefined; if (!q) return false; const now = worthKeeping(S) ? S : null; S = q; F = null; old = false; outfit(); if (!store()) { S = now; return false; }
-    try { if (now) localStorage.setItem(beforeKey(), JSON.stringify(now)); else localStorage.removeItem(beforeKey()); } catch { /* full: the older copy stays where it was */ } return true;
+    const q = setBy();
+    kept = undefined;
+    if (!q) return false;
+    const now = worthKeeping(S) ? S : null;
+    S = q;
+    F = null;
+    old = false;
+    outfit();
+    if (!store()) {
+      S = now;
+      return false;
+    }
+    try {
+      if (now) localStorage.setItem(beforeKey(), JSON.stringify(now));
+      else localStorage.removeItem(beforeKey());
+    } catch {
+      /* full: the older copy stays where it was */
+    }
+    return true;
   },
-  forget() { if (old) R = null; else S = null; F = null; title = true; store(); },
+  forget() {
+    if (old) R = null;
+    else S = null;
+    F = null;
+    title = true;
+    store();
+  },
   /** Closes the window. Everything is saved by the time the title is shown. */
-  quit() { store(); window.close(); },
+  quit() {
+    store();
+    window.close();
+  },
   /** Opens the 3D version in place of this one. The title comes first, so that "Back" leads to it and not into the middle of a game. A game that could not be saved would be lost with the page, so the title says so, and only a second click leaves. */
-  leave(to) { if (busy) return; if (!title) game.toTitle(); if (!store() && (S || R) && !warned) { warned = true; return; } openOther(to, notThere); },
+  leave(to) {
+    if (busy) return;
+    if (!title) game.toTitle();
+    if (!store() && (S || R) && !warned) {
+      warned = true;
+      return;
+    }
+    openOther(to, notThere);
+  },
   /** With a mouse, a game that is begun or continued fills the screen, unless the window does so by itself. A finger is dealt with in `hit`. */
-  begun() { if (!touch && filling() && !filledAlready()) this.widen(); },
+  begun() {
+    if (!touch && filling() && !filledAlready()) this.widen();
+  },
   /** The whole screen or a page, whichever is set. */
-  widen() { fill(filling()); },
+  widen() {
+    fill(filling());
+  },
   /** Deletes the saved game, or with `run` the older run, from the title. */
-  erase(run = false) { if (run) R = null; else S = null; F = null; old = false; outfit(); store(); },
-  fight() { const G = old ? Run : Saga, q = now_(); q.stage = 'fight'; open(G.battle(q), ''); aim(); if (F.events.length) play(); else keepFight(); },
-  go(stage) { act(q => Saga.goOn(q, stage)); if (S.stage === 'walk') this.halls(); }, halls() { enterWalk(S.levels[S.depth], S.pos, { lairs: (r, door) => Saga.placesIn(S, r, door).lairs, thief: !!thiefOf(S), kindles: !!S.flags.lanterns }); },
+  erase(run = false) {
+    if (run) R = null;
+    else S = null;
+    F = null;
+    old = false;
+    outfit();
+    store();
+  },
+  fight() {
+    const G = old ? Run : Saga,
+      q = now_();
+    q.stage = 'fight';
+    open(G.battle(q), '');
+    aim();
+    if (F.events.length) play();
+    else keepFight();
+  },
+  go(stage) {
+    act(q => Saga.goOn(q, stage));
+    if (S.stage === 'walk') this.halls();
+  },
+  halls() {
+    enterWalk(S.levels[S.depth], S.pos, {
+      lairs: (r, door) => Saga.placesIn(S, r, door).lairs,
+      thief: !!thiefOf(S),
+      kindles: !!S.flags.lanterns,
+    });
+  },
   /** A mage who goes down for the first time chooses spells before the first step. After that it takes a rest. */
-  descend(d, from) { const green = Saga.choosersOf(S).some(m => !m.trod); act(q => { Saga.descend(q, d, from); if (green) { q.stage = 'spells'; q.first = 1; } }); if (!green) this.halls(); }, talk(id) { act(q => Saga.speak(q, id)); }, party(on = true, id = null) { walkStop(); if (on && !old && S) openGrowth(S, id); else tree(on); }, store,
+  descend(d, from) {
+    const green = Saga.choosersOf(S).some(m => !m.trod);
+    act(q => {
+      Saga.descend(q, d, from);
+      if (green) {
+        q.stage = 'spells';
+        q.first = 1;
+      }
+    });
+    if (!green) this.halls();
+  },
+  talk(id) {
+    act(q => Saga.speak(q, id));
+  },
+  party(on = true, id = null) {
+    walkStop();
+    if (on && !old && S) openGrowth(S, id);
+    else tree(on);
+  },
+  store,
   /** Opens the page about somebody, if this is a moment for it. */
-  character(id) { if (old || making || title || !S || busy || ['intro', 'lost', 'done'].includes(S.stage)) return; walkStop(); openSheet(id); },
+  character(id) {
+    if (old || making || title || !S || busy || ['intro', 'lost', 'done'].includes(S.stage)) return;
+    walkStop();
+    openSheet(id);
+  },
   /** Opens the journal, in the street, in a house or in the halls. */
-  journal() { if (old || making || title || !S || busy || !['town', 'walk'].includes(S.stage)) return; walkStop(); openJournal(S); },
+  journal() {
+    if (old || making || title || !S || busy || !['town', 'walk'].includes(S.stage)) return;
+    walkStop();
+    openJournal(S);
+  },
   /** Hit points now: during a fight the party's own are still those from before it. */
-  hpOf: m => S?.stage === 'fight' && F?.heroes.find(h => h.kind === m.id)?.hp || (S?.stage === 'fight' && F ? 0 : m.hp),
+  hpOf: m => (S?.stage === 'fight' && F?.heroes.find(h => h.kind === m.id)?.hp) || (S?.stage === 'fight' && F ? 0 : m.hp),
 };
 const bossName = () => F.units.find(u => u.boss)?.name || 'The master of this place';
-readBook(); readSaves();
+readBook();
+readSaves();
 /** Another window has saved. On the title this one simply takes over what is there. In the middle of a game it stops. */
-addEventListener('storage', e => { if (e.key === KEYS.book) readBook(); if (![KEYS.run, KEYS.saga].includes(e.key)) return; if (title && !making) { F = null; readSaves(); } else if (e.newValue !== null) elsewhere = true; });
+addEventListener('storage', e => {
+  if (e.key === KEYS.book) readBook();
+  if (![KEYS.run, KEYS.saga].includes(e.key)) return;
+  if (title && !making) {
+    F = null;
+    readSaves();
+  } else if (e.newValue !== null) elsewhere = true;
+});
 // Coming back with the "Back" button shows the page as it was left, which may be long ago.
-addEventListener('pageshow', e => { if (e.persisted && title && !making) { F = null; elsewhere = false; readBook(); readSaves(); } });
+addEventListener('pageshow', e => {
+  if (e.persisted && title && !making) {
+    F = null;
+    elsewhere = false;
+    readBook();
+    readSaves();
+  }
+});
 /** Loads the page again, with the same one of the three games. */
-function goHere() { keepChosen(slot); location.reload(); }
+function goHere() {
+  keepChosen(slot);
+  location.reload();
+}
 function drawElsewhere() {
-  ui.hot = []; wash(); big(W / 2, 60, 'Open in another window', '#ffd860', 2); mid(W / 2, 100, 'The game has gone on in another window or tab.', CR); mid(W / 2, 114, 'This one has stopped, so that it does not save over it.', DIM);
+  ui.hot = [];
+  wash();
+  big(W / 2, 60, 'Open in another window', '#ffd860', 2);
+  mid(W / 2, 100, 'The game has gone on in another window or tab.', CR);
+  mid(W / 2, 114, 'This one has stopped, so that it does not save over it.', DIM);
   wideButton(W / 2 - 60, 146, 120, 'Go on here', goHere);
 }
 
 // ---------- what is under the pointer
 function under(px, py) {
-  const L = Object.values(V).filter(v => !v.u.dead).sort((a, b) => b.x + b.y - a.x - a.y); for (const v of L) { const [x, y] = foot(v); if (Math.abs(px - x) <= 7 && py <= y + 3 && py >= y - (v.u.down ? 6 : 20)) return [v.u.x, v.u.y]; }
+  const L = Object.values(V)
+    .filter(v => !v.u.dead)
+    .sort((a, b) => b.x + b.y - a.x - a.y);
+  for (const v of L) {
+    const [x, y] = foot(v);
+    if (Math.abs(px - x) <= 7 && py <= y + 3 && py >= y - (v.u.down ? 6 : 20)) return [v.u.x, v.u.y];
+  }
   // A barrel stands up over the square behind it, and whoever points at its lid means the barrel.
-  for (const p of room.props) if (p.k === 'barrel') { const [x, y] = spot(p.x, p.y, F.h[p.y][p.x]); if (Math.abs(px - x) <= 6 && py <= y + 4 && py >= y - 14) return [p.x, p.y]; }
-  for (const k in F.props) if (F.props[k] === 'candle' || F.props[k] === 'glass') { const [i, j] = k.split(',').map(Number), [a, b] = spot(i, j, 16); if (Math.abs(px - a) < 8 && py < b + 4 && py > b - 24) return [i, j]; }
-  const [bx, by] = spot(F.bell.x, F.bell.y, 16); if (Math.abs(px - bx) < 9 && py < by + 4 && py > by - 16) return [F.bell.x, F.bell.y]; return room.seen.at(px, py);
+  for (const p of room.props)
+    if (p.k === 'barrel') {
+      const [x, y] = spot(p.x, p.y, F.h[p.y][p.x]);
+      if (Math.abs(px - x) <= 6 && py <= y + 4 && py >= y - 14) return [p.x, p.y];
+    }
+  for (const k in F.props)
+    if (F.props[k] === 'candle' || F.props[k] === 'glass') {
+      const [i, j] = k.split(',').map(Number),
+        [a, b] = spot(i, j, 16);
+      if (Math.abs(px - a) < 8 && py < b + 4 && py > b - 24) return [i, j];
+    }
+  const [bx, by] = spot(F.bell.x, F.bell.y, 16);
+  if (Math.abs(px - bx) < 9 && py < by + 4 && py > by - 16) return [F.bell.x, F.bell.y];
+  return room.seen.at(px, py);
 }
 /** Works out what a click on a square would do, for the picture and for the click itself. */
 function consider(x, y, what = ab) {
-  if (!sel || busy || sel.down) return null; const t = F.at(x, y), bell = F.taskAt(x, y); let k = what; const cask = F.props[[x, y]] === 'barrel';
-  if (!k) { if (bell) k = bell; else if (cask) k = 'kick'; else if (t && t.side === 'foe') k = basicOf(sel); else if (t && t.side === 'hero') return t === sel ? null : { pick: t }; else { if (sel.stuck || sel.held) return { why: sel.stuck ? 'Stuck fast' : 'Paralysed' }; const R = F.reach(sel); return R.ok(x, y) ? { walk: R.path(x, y), x, y } : { why: F.props[[x, y]] === 'glass' ? 'Stand beside it when the round ends' : F.props[[x, y]] ? '' : 'Too far to walk' }; } }
-  const A = ABIL[k], c = A.t === 'self' ? sel : { x, y }, D = F.forecast(sel, k, c.x, c.y); if (D.ok || !(A.melee || A.t === 'seal' || A.t === 'wick' || A.t === 'kick') || F.blocked(sel, k) || !(bell || cask || t?.side === 'foe')) return { ab: k, x: c.x, y: c.y, D };
-  const w = F.approach(sel, { x, y }, k); return w ? { ab: k, x, y, D: w.F, walk: w.path } : { ab: k, x, y, D };
+  if (!sel || busy || sel.down) return null;
+  const t = F.at(x, y),
+    bell = F.taskAt(x, y);
+  let k = what;
+  const cask = F.props[[x, y]] === 'barrel';
+  if (!k) {
+    if (bell) k = bell;
+    else if (cask) k = 'kick';
+    else if (t && t.side === 'foe') k = basicOf(sel);
+    else if (t && t.side === 'hero') return t === sel ? null : { pick: t };
+    else {
+      if (sel.stuck || sel.held) return { why: sel.stuck ? 'Stuck fast' : 'Paralysed' };
+      const R = F.reach(sel);
+      return R.ok(x, y)
+        ? { walk: R.path(x, y), x, y }
+        : { why: F.props[[x, y]] === 'glass' ? 'Stand beside it when the round ends' : F.props[[x, y]] ? '' : 'Too far to walk' };
+    }
+  }
+  const A = ABIL[k],
+    c = A.t === 'self' ? sel : { x, y },
+    D = F.forecast(sel, k, c.x, c.y);
+  if (D.ok || !(A.melee || A.t === 'seal' || A.t === 'wick' || A.t === 'kick') || F.blocked(sel, k) || !(bell || cask || t?.side === 'foe'))
+    return { ab: k, x: c.x, y: c.y, D };
+  const w = F.approach(sel, { x, y }, k);
+  return w ? { ab: k, x, y, D: w.F, walk: w.path } : { ab: k, x, y, D };
 }
 function commit(p) {
-  if (!p) return; if (p.pick) { sel = p.pick; ab = null; SFX.tick(); return; } if (p.ab && !p.D.ok) { SFX.no(); return; } if (!p.ab && !p.walk) { SFX.no(); return; }
-  const u = sel, only = p.walk?.length && !p.ab; if (busy || F.over) return; if (!old) lessons(p); const was = only ? before(F) : ''; let step = null;
-  order(() => { if (p.walk?.length) { const e = p.walk.at(-1); F.move(u, ...e); if (u.x !== e[0] || u.y !== e[1]) return; if (only) step = stepOf(was, F, u.id); } if (p.ab) { begins(log, u, p.ab); return F.use(u, p.ab, p.x, p.y); } });
+  if (!p) return;
+  if (p.pick) {
+    sel = p.pick;
+    ab = null;
+    SFX.tick();
+    return;
+  }
+  if (p.ab && !p.D.ok) {
+    SFX.no();
+    return;
+  }
+  if (!p.ab && !p.walk) {
+    SFX.no();
+    return;
+  }
+  const u = sel,
+    only = p.walk?.length && !p.ab;
+  if (busy || F.over) return;
+  if (!old) lessons(p);
+  const was = only ? before(F) : '';
+  let step = null;
+  order(() => {
+    if (p.walk?.length) {
+      const e = p.walk.at(-1);
+      F.move(u, ...e);
+      if (u.x !== e[0] || u.y !== e[1]) return;
+      if (only) step = stepOf(was, F, u.id);
+    }
+    if (p.ab) {
+      begins(log, u, p.ab);
+      return F.use(u, p.ab, p.x, p.y);
+    }
+  });
   // Set after the order, which forgets the step before.
   back = step;
 }
 /** Puts whoever has walked last back where they stood, and gives them the turn again. */
-async function takeBack() { if (!back || busy || !inFight()) return; const b = back, was = F; await order(() => undo(F, b)); if (F === was && !F.over) { sel = F.unit(b.id); ab = null; } }
+async function takeBack() {
+  if (!back || busy || !inFight()) return;
+  const b = back,
+    was = F;
+  await order(() => undo(F, b));
+  if (F === was && !F.over) {
+    sel = F.unit(b.id);
+    ab = null;
+  }
+}
 /** What an order shows that the player has understood, so that the help goes on to something else. */
 function lessons(p) {
-  if (!helping(S)) return; if (told?.k === 'both') learnt(S, 'both'); if (p.walk?.length) learnt(S, 'walk');
-  if (p.ab === 'seal' || p.ab === 'wick') learnt(S, 'goal'); else if (p.ab && p.D.hits.some(h => F.unit(h.id).side === 'foe')) learnt(S, 'hit');
+  if (!helping(S)) return;
+  if (told?.k === 'both') learnt(S, 'both');
+  if (p.walk?.length) learnt(S, 'walk');
+  if (p.ab === 'seal' || p.ab === 'wick') learnt(S, 'goal');
+  else if (p.ab && p.D.hits.some(h => F.unit(h.id).side === 'foe')) learnt(S, 'hit');
 }
 /** Why somebody cannot walk just now, or ''. */
-const rooted = u => u.down ? 'Down' : u.held ? 'Paralysed' : u.stuck ? 'Stuck fast' : u.left < 1 ? 'No steps left' : '';
+const rooted = u => (u.down ? 'Down' : u.held ? 'Paralysed' : u.stuck ? 'Stuck fast' : u.left < 1 ? 'No steps left' : '');
 /** Back to walking, which is what a click on the floor does while no action is chosen. */
-const walkMode = () => { if (busy || !sel) return; const why = rooted(sel); ab = null; armed = ''; if (why) { SFX.no(); say(V[sel.id], why, '#c8c0d0'); } else SFX.tick(); };
+const walkMode = () => {
+  if (busy || !sel) return;
+  const why = rooted(sel);
+  ab = null;
+  armed = '';
+  if (why) {
+    SFX.no();
+    say(V[sel.id], why, '#c8c0d0');
+  } else SFX.tick();
+};
 /** `atOnce` is for a click with the mouse: what needs no target is done at once, as pointing at it has shown what it does. A key or a finger shows it first. */
-const choose = (k, atOnce = false) => { if (busy || !sel) return; const why = F.blocked(sel, k); if (why) { SFX.no(); say(V[sel.id], why, '#c8c0d0'); return; } if (ABIL[k].t === 'self' && (atOnce || ab === k)) { const p = consider(sel.x, sel.y, k); if (!p.D.ok) say(V[sel.id], p.D.why, '#c8c0d0'); commit(p); return; } SFX.tick(); ab = ab === k ? null : k; armed = ''; };
+const choose = (k, atOnce = false) => {
+  if (busy || !sel) return;
+  const why = F.blocked(sel, k);
+  if (why) {
+    SFX.no();
+    say(V[sel.id], why, '#c8c0d0');
+    return;
+  }
+  if (ABIL[k].t === 'self' && (atOnce || ab === k)) {
+    const p = consider(sel.x, sel.y, k);
+    if (!p.D.ok) say(V[sel.id], p.D.why, '#c8c0d0');
+    commit(p);
+    return;
+  }
+  SFX.tick();
+  ab = ab === k ? null : k;
+  armed = '';
+};
 /** Defending has the same key for everybody, however many other things they can do. */
-const keyAt = (u, i) => u.bar[i] === 'defend' ? 'g' : barAt(u.bar.length, u.top)[i].key;
-const pickHero = h => { if (!h.down) { sel = h; ab = null; armed = ''; SFX.tick(); } };
+const keyAt = (u, i) => (u.bar[i] === 'defend' ? 'g' : barAt(u.bar.length, u.top)[i].key);
+const pickHero = h => {
+  if (!h.down) {
+    sel = h;
+    ab = null;
+    armed = '';
+    SFX.tick();
+  }
+};
 
 // ---------- drawing a fight
 const edge = (x, y, h, side, c) => {
-  const [a, m] = spot(x, y, h), b = m - 8; for (let i = 0; i < 16; i++) {
-    const [X, Y, d] = side === 0 ? [a + i, b + i / 2, 1] : side === 1 ? [a + 15 - i, b + 8 + i / 2, -1] : side === 2 ? [a - 16 + i, b + 8 + i / 2, -1] : [a - 1 - i, b + i / 2, 1];
-    if (room.seen.shows(x, y, X, Y)) { dot(X, Y, 1, .5, c); dot(X, Y + d * .5, 1, .5, c, .55); }
+  const [a, m] = spot(x, y, h),
+    b = m - 8;
+  for (let i = 0; i < 16; i++) {
+    const [X, Y, d] =
+      side === 0
+        ? [a + i, b + i / 2, 1]
+        : side === 1
+          ? [a + 15 - i, b + 8 + i / 2, -1]
+          : side === 2
+            ? [a - 16 + i, b + 8 + i / 2, -1]
+            : [a - 1 - i, b + i / 2, 1];
+    if (room.seen.shows(x, y, X, Y)) {
+      dot(X, Y, 1, 0.5, c);
+      dot(X, Y + d * 0.5, 1, 0.5, c, 0.55);
+    }
   }
 };
 /** What an enemy could do in its next turn, worked out once for each moment of the fight. */
-let zone = {}; const zoneOf = t => zone.snap === snap && zone.id === t.id ? zone : zone = { snap, id: t.id, ...dangerOf(F, t) };
+let zone = {};
+const zoneOf = t => (zone.snap === snap && zone.id === t.id ? zone : (zone = { snap, id: t.id, ...dangerOf(F, t) }));
 /** The colour over one square, without the part of it that a ledge in front covers. */
 function veil(c, x, y, a, b) {
-  const k = [c, x, y].join(); if (room.veils[k]) return room.veils[k]; const q = room.veils[k] = fine(32, 16), z = q.getContext('2d'); z.fillStyle = c;
-  for (const [i, j] of diamond) if (room.seen.shows(x, y, a + i, b + j)) for (const [p, q, a] of [[0, 0, .36], [.5, 0, .24], [0, .5, .24], [.5, .5, .36]]) { z.globalAlpha = a; z.fillRect(i + 16 + p, j + q, .5, .5); } return q;
+  const k = [c, x, y].join();
+  if (room.veils[k]) return room.veils[k];
+  const q = (room.veils[k] = fine(32, 16)),
+    z = q.getContext('2d');
+  z.fillStyle = c;
+  for (const [i, j] of diamond)
+    if (room.seen.shows(x, y, a + i, b + j))
+      for (const [p, q, a] of [
+        [0, 0, 0.36],
+        [0.5, 0, 0.24],
+        [0, 0.5, 0.24],
+        [0.5, 0.5, 0.36],
+      ]) {
+        z.globalAlpha = a;
+        z.fillRect(i + 16 + p, j + q, 0.5, 0.5);
+      }
+  return q;
 }
-function area(L, c, line) { const S = new Set(L.map(p => p.join())); for (const [x, y] of L) { const h = F.h[y][x], [a, m] = spot(x, y, h); if (c) g.drawImage(veil(c, x, y, a, m - 8), a - 16, m - 8); for (const [s, X, Y] of [[0, x, y - 1], [1, x + 1, y], [2, x, y + 1], [3, x - 1, y]]) if (!S.has([X, Y].join())) edge(x, y, h, s, line); } }
-function shieldAt(x, y, full, c = '#9fd0ff') { rect(x - 1, y - 1, 7, 7, '#0c0912'); ['11111', '11111', '11111', '01110', '00100'].forEach((r, j) => [...r].forEach((q, i) => { if (q === '1') rect(x + i, y + j, 1, 1, full || i < 3 ? c : '#34425c'); })); }
+function area(L, c, line) {
+  const S = new Set(L.map(p => p.join()));
+  for (const [x, y] of L) {
+    const h = F.h[y][x],
+      [a, m] = spot(x, y, h);
+    if (c) g.drawImage(veil(c, x, y, a, m - 8), a - 16, m - 8);
+    for (const [s, X, Y] of [
+      [0, x, y - 1],
+      [1, x + 1, y],
+      [2, x, y + 1],
+      [3, x - 1, y],
+    ])
+      if (!S.has([X, Y].join())) edge(x, y, h, s, line);
+  }
+}
+function shieldAt(x, y, full, c = '#9fd0ff') {
+  rect(x - 1, y - 1, 7, 7, '#0c0912');
+  ['11111', '11111', '11111', '01110', '00100'].forEach((r, j) =>
+    [...r].forEach((q, i) => {
+      if (q === '1') rect(x + i, y + j, 1, 1, full || i < 3 ? c : '#34425c');
+    }),
+  );
+}
 function drawUnit(v) {
-  const u = v.u, [x, y] = foot(v), f = v.fade; if (u.dead && f <= 0) return;
+  const u = v.u,
+    [x, y] = foot(v),
+    f = v.fade;
+  if (u.dead && f <= 0) return;
   // The shadow, and the circle of whoever has the turn.
-  const low = y - (v.dy || 0), half = (j, r) => Math.round(r * 2 * Math.sqrt(Math.max(0, 1 - (j / (r * .49)) ** 2))) / 2;
-  for (let j = -5; j < 5.5; j += .5) { const w = half(j, 11); dot(x - w, low + j, w * 2 + .5, .5, '#0a080e', f * .5); }
-  const col = u.side === 'foe' ? RED : GOLD; if (u.id === current()) for (let j = -5.5; j <= 5.5; j += .5) { const w = half(j, 11.5), n = Math.min(w - .5, half(Math.abs(j) + .5, 10.5)); if (w <= 0) continue; const k = Math.max(1, w - Math.max(0, n)); dot(x - w, low + j, k, .5, col, f); dot(x + w + .5 - k, low + j, k, .5, col, f); }
-  const pal = u.side === 'hero' ? palOf(u.kind) : '', S = sprite(u.kind, pal, v.flip, motion.on && now - (v.flash ?? -999) < 90 ? 'white' : ''), bx = x - S.width / 2, bot = y + 4, at = n => Math.round(n * 2) / 2;
-  if (!u.down && u.tags.includes('Fallen')) { g.save(); g.globalAlpha = f; g.translate(Math.round(x), y - 5); g.rotate(Math.PI / 2); g.drawImage(S, -S.width / 2 + 6, -S.height / 2); g.restore(); return; }
-  if (u.down) { g.save(); g.globalAlpha = .9; g.translate(x + 11, y - 6); g.rotate(Math.PI / 2); g.drawImage(S, 0, 0); g.restore(); return; }
-  const T = u.tags, low5 = T.includes('Kneeling') ? 5 : 0, still = low5 || T.includes('Asleep') || T.includes('Paralysed') || T.includes('Fallen'), bob = !still && !v.moving && Math.floor(now / 520 + u.id * .37) % 2 ? .5 : 0, cut = S.neck; g.globalAlpha = f * (T.includes('Invisible') ? .28 : T.includes('Hidden') ? .45 : 1);
-  if (u.images) for (let i = 0; i < u.images; i++) { g.globalAlpha = .4; g.drawImage(S, at(bx + Math.sin(now / 500 + i * 2.1) * 11), at(bot - S.height + Math.cos(now / 500 + i * 2.1) * 3)); g.globalAlpha = 1; }
-  if (T.includes('Protected')) for (let i = 0; i < 40; i++) { const q = i / 40 * 6.28 + now / 1800; dot(x + Math.cos(q) * 14, low + Math.sin(q) * 7, 2, 1.5, i % 4 ? '#ffdc78' : '#ffffff'); }
+  const low = y - (v.dy || 0),
+    half = (j, r) => Math.round(r * 2 * Math.sqrt(Math.max(0, 1 - (j / (r * 0.49)) ** 2))) / 2;
+  for (let j = -5; j < 5.5; j += 0.5) {
+    const w = half(j, 11);
+    dot(x - w, low + j, w * 2 + 0.5, 0.5, '#0a080e', f * 0.5);
+  }
+  const col = u.side === 'foe' ? RED : GOLD;
+  if (u.id === current())
+    for (let j = -5.5; j <= 5.5; j += 0.5) {
+      const w = half(j, 11.5),
+        n = Math.min(w - 0.5, half(Math.abs(j) + 0.5, 10.5));
+      if (w <= 0) continue;
+      const k = Math.max(1, w - Math.max(0, n));
+      dot(x - w, low + j, k, 0.5, col, f);
+      dot(x + w + 0.5 - k, low + j, k, 0.5, col, f);
+    }
+  const pal = u.side === 'hero' ? palOf(u.kind) : '',
+    S = sprite(u.kind, pal, v.flip, motion.on && now - (v.flash ?? -999) < 90 ? 'white' : ''),
+    bx = x - S.width / 2,
+    bot = y + 4,
+    at = n => Math.round(n * 2) / 2;
+  if (!u.down && u.tags.includes('Fallen')) {
+    g.save();
+    g.globalAlpha = f;
+    g.translate(Math.round(x), y - 5);
+    g.rotate(Math.PI / 2);
+    g.drawImage(S, -S.width / 2 + 6, -S.height / 2);
+    g.restore();
+    return;
+  }
+  if (u.down) {
+    g.save();
+    g.globalAlpha = 0.9;
+    g.translate(x + 11, y - 6);
+    g.rotate(Math.PI / 2);
+    g.drawImage(S, 0, 0);
+    g.restore();
+    return;
+  }
+  const T = u.tags,
+    low5 = T.includes('Kneeling') ? 5 : 0,
+    still = low5 || T.includes('Asleep') || T.includes('Paralysed') || T.includes('Fallen'),
+    bob = !still && !v.moving && Math.floor(now / 520 + u.id * 0.37) % 2 ? 0.5 : 0,
+    cut = S.neck;
+  g.globalAlpha = f * (T.includes('Invisible') ? 0.28 : T.includes('Hidden') ? 0.45 : 1);
+  if (u.images)
+    for (let i = 0; i < u.images; i++) {
+      g.globalAlpha = 0.4;
+      g.drawImage(S, at(bx + Math.sin(now / 500 + i * 2.1) * 11), at(bot - S.height + Math.cos(now / 500 + i * 2.1) * 3));
+      g.globalAlpha = 1;
+    }
+  if (T.includes('Protected'))
+    for (let i = 0; i < 40; i++) {
+      const q = (i / 40) * 6.28 + now / 1800;
+      dot(x + Math.cos(q) * 14, low + Math.sin(q) * 7, 2, 1.5, i % 4 ? '#ffdc78' : '#ffffff');
+    }
   // Whoever kneels sinks by a few dots, and is not drawn through the floor.
-  const body = q => { g.drawImage(q, 0, cut, S.width, S.height - cut - low5, at(bx), at(bot - S.height + cut + low5), S.width, S.height - cut - low5); g.drawImage(q, 0, 0, S.width, cut, at(bx), at(bot - S.height + bob + low5), S.width, cut); };
-  body(S); const hue = HUES.find(q => T.includes(q[0])); if (hue) { g.globalAlpha *= hue[2]; body(tinted(S, hue[1])); } g.globalAlpha = 1; marks(u, T, x, y);
-  if (T.includes('Asleep')) text(x + 6, y - 28 - Math.floor(now / 400) % 4, 'z', '#c8b8ff');
+  const body = q => {
+    g.drawImage(q, 0, cut, S.width, S.height - cut - low5, at(bx), at(bot - S.height + cut + low5), S.width, S.height - cut - low5);
+    g.drawImage(q, 0, 0, S.width, cut, at(bx), at(bot - S.height + bob + low5), S.width, cut);
+  };
+  body(S);
+  const hue = HUES.find(q => T.includes(q[0]));
+  if (hue) {
+    g.globalAlpha *= hue[2];
+    body(tinted(S, hue[1]));
+  }
+  g.globalAlpha = 1;
+  marks(u, T, x, y);
+  if (T.includes('Asleep')) text(x + 6, y - 28 - (Math.floor(now / 400) % 4), 'z', '#c8b8ff');
 }
 /** What lies over the whole figure, so that it can be seen from across the room: the word for it, its colour and how strong it is. */
-const HUES = [['Stoneskin', '#b4aea4', .62], ['Paralysed', '#ffe49a', .45], ['Charmed', '#ff80b8', .42], ['Acid', '#8ad038', .45], ['Slow', '#a878ff', .4], ['Chilled', '#7ac8ff', .5]];
+const HUES = [
+  ['Stoneskin', '#b4aea4', 0.62],
+  ['Paralysed', '#ffe49a', 0.45],
+  ['Charmed', '#ff80b8', 0.42],
+  ['Acid', '#8ad038', 0.45],
+  ['Slow', '#a878ff', 0.4],
+  ['Chilled', '#7ac8ff', 0.5],
+];
 const tints = new WeakMap();
 /** The same picture in one colour. */
 function tinted(S, c) {
-  if (!tints.has(S)) tints.set(S, {}); const K = tints.get(S); if (K[c]) return K[c];
-  const q = fine(S.width, S.height), z = q.getContext('2d'); z.drawImage(S, 0, 0, S.width, S.height); z.globalCompositeOperation = 'source-atop'; z.fillStyle = c; z.fillRect(0, 0, S.width, S.height); return K[c] = q;
+  if (!tints.has(S)) tints.set(S, {});
+  const K = tints.get(S);
+  if (K[c]) return K[c];
+  const q = fine(S.width, S.height),
+    z = q.getContext('2d');
+  z.drawImage(S, 0, 0, S.width, S.height);
+  z.globalCompositeOperation = 'source-atop';
+  z.fillStyle = c;
+  z.fillRect(0, 0, S.width, S.height);
+  return (K[c] = q);
 }
 /** Small signs beside somebody for what lasts longer than a moment. */
 function marks(u, T, x, y) {
-  const sway = Math.round(Math.sin(now / 320) * 2) / 2, top = y - tall(u.kind);
-  if (T.includes('Shielded')) { g.globalAlpha = .16 + .05 * pulse(now / 300); g.fillStyle = '#7ab8ff'; g.beginPath(); g.ellipse(x, y - 9, 12, 15, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
-  if (T.includes('Shielded')) for (let i = 0; i < 48; i++) { const q = i / 48 * 6.28, w = .75 + .25 * pulse(now / 260 + q * 2); rect(x + Math.cos(q) * 12, y - 9 + Math.sin(q) * 15, 1.5, 1.5, i % 6 ? '#7ab8ff' : '#ffffff', w); }
+  const sway = Math.round(Math.sin(now / 320) * 2) / 2,
+    top = y - tall(u.kind);
+  if (T.includes('Shielded')) {
+    g.globalAlpha = 0.16 + 0.05 * pulse(now / 300);
+    g.fillStyle = '#7ab8ff';
+    g.beginPath();
+    g.ellipse(x, y - 9, 12, 15, 0, 0, 7);
+    g.fill();
+    g.globalAlpha = 1;
+  }
+  if (T.includes('Shielded'))
+    for (let i = 0; i < 48; i++) {
+      const q = (i / 48) * 6.28,
+        w = 0.75 + 0.25 * pulse(now / 260 + q * 2);
+      rect(x + Math.cos(q) * 12, y - 9 + Math.sin(q) * 15, 1.5, 1.5, i % 6 ? '#7ab8ff' : '#ffffff', w);
+    }
   if (T.includes('Hammer')) icon('spirit', x + 8, top - 4 + sway);
   if (T.includes('Charmed')) icon('charm', x + 6, top - 4 + sway);
-  if (T.includes('Blinded')) { rect(x - 5, top + 5, 10, 3, '#14101c', .95); for (let i = 0; i < 3; i++) { const q = now / 400 + i * 2.1; rect(x + Math.cos(q) * 8, top + 4 + Math.sin(q) * 3, 2, 2, ['#c890ff', '#ffd84a', '#6ab8ff'][i]); } }
-  if (T.includes('Dazzled')) for (let i = 0; i < 4; i++) { const q = now / 260 + i * 1.57; rect(x + Math.cos(q) * 9, top + 4 + Math.sin(q) * 3.5, 2, 2, TRAIL.dazzle[i]); }
-  if (T.includes('Acid')) for (let i = 0; i < 3; i++) { const k = (now / 900 + i / 3) % 1; rect(x - 5 + i * 5, y - 14 + k * 14, 1, 2, '#c8f060', 1 - k * .6); }
-  if (T.includes('Paralysed') && u.side === 'foe') for (let j = 0; j < 2; j++) for (let i = 0; i < 9; i++) { const q = i / 9 * 3.14; rect(x - Math.cos(q) * 9, y - 7 - j * 6 + Math.sin(q) * 2.5, 1.5, 1.5, i % 2 ? '#ffdc78' : '#fff6cc'); }
+  if (T.includes('Blinded')) {
+    rect(x - 5, top + 5, 10, 3, '#14101c', 0.95);
+    for (let i = 0; i < 3; i++) {
+      const q = now / 400 + i * 2.1;
+      rect(x + Math.cos(q) * 8, top + 4 + Math.sin(q) * 3, 2, 2, ['#c890ff', '#ffd84a', '#6ab8ff'][i]);
+    }
+  }
+  if (T.includes('Dazzled'))
+    for (let i = 0; i < 4; i++) {
+      const q = now / 260 + i * 1.57;
+      rect(x + Math.cos(q) * 9, top + 4 + Math.sin(q) * 3.5, 2, 2, TRAIL.dazzle[i]);
+    }
+  if (T.includes('Acid'))
+    for (let i = 0; i < 3; i++) {
+      const k = (now / 900 + i / 3) % 1;
+      rect(x - 5 + i * 5, y - 14 + k * 14, 1, 2, '#c8f060', 1 - k * 0.6);
+    }
+  if (T.includes('Paralysed') && u.side === 'foe')
+    for (let j = 0; j < 2; j++)
+      for (let i = 0; i < 9; i++) {
+        const q = (i / 9) * 3.14;
+        rect(x - Math.cos(q) * 9, y - 7 - j * 6 + Math.sin(q) * 2.5, 1.5, 1.5, i % 2 ? '#ffdc78' : '#fff6cc');
+      }
 }
 /** These are seen on the figure itself, and need no word over it. */
 const QUIET = ['Blessed', 'Prayer', 'Protected', 'Shielded', 'Stoneskin', 'Aided', 'Hammer'];
 function drawBars(v, F2) {
-  const u = v.u; if (u.dead || u.down || v.fade < 1) return; const [x, y] = foot(v), t = y - (u.tags.includes('Fallen') ? 24 : tall(u.kind)) - 2, w = 18; rect(x - w / 2 - 1, t - 1, w + 2, 4, '#0c0912'); rect(x - w / 2, t, w, 2, '#3a2a34'); const h = F2?.hits.find(q => q.id === u.id), hp = Math.max(1, Math.round(w * u.hp / u.max)); rect(x - w / 2, t, hp, 2, u.side === 'foe' ? '#e85050' : GREEN);
-  if (h?.lo && blink(now, 220)) { const n = Math.min(u.hp, h.avg ?? (h.lo + h.hi) / 2), a = Math.round(w * (u.hp - n) / u.max); rect(x - w / 2 + a, t, hp - a, 2, '#fff'); } const s = F.shelter(u.x, u.y); if (s && u.side === 'hero') shieldAt(x - w / 2 - 9, t - 2, s === 2);
-  const tag = u.tags.find(q => !QUIET.includes(q)); if (tag && !h && !busy) mid(x, t - 10, tag, u.side === 'foe' ? '#ffb0a0' : '#dfe6f4');
+  const u = v.u;
+  if (u.dead || u.down || v.fade < 1) return;
+  const [x, y] = foot(v),
+    t = y - (u.tags.includes('Fallen') ? 24 : tall(u.kind)) - 2,
+    w = 18;
+  rect(x - w / 2 - 1, t - 1, w + 2, 4, '#0c0912');
+  rect(x - w / 2, t, w, 2, '#3a2a34');
+  const h = F2?.hits.find(q => q.id === u.id),
+    hp = Math.max(1, Math.round((w * u.hp) / u.max));
+  rect(x - w / 2, t, hp, 2, u.side === 'foe' ? '#e85050' : GREEN);
+  if (h?.lo && blink(now, 220)) {
+    const n = Math.min(u.hp, h.avg ?? (h.lo + h.hi) / 2),
+      a = Math.round((w * (u.hp - n)) / u.max);
+    rect(x - w / 2 + a, t, hp - a, 2, '#fff');
+  }
+  const s = F.shelter(u.x, u.y);
+  if (s && u.side === 'hero') shieldAt(x - w / 2 - 9, t - 2, s === 2);
+  const tag = u.tags.find(q => !QUIET.includes(q));
+  if (tag && !h && !busy) mid(x, t - 10, tag, u.side === 'foe' ? '#ffb0a0' : '#dfe6f4');
 }
 /** A barrel on its side. The planks and the dark lines between them pass over it as it turns. */
 function drawCask({ x, y, turn }) {
-  for (let j = 0; j < 22; j++) for (let i = -16; i <= 16; i++) {
-    const r = Math.abs(i) > 13 ? 8.6 : 10, d = Math.abs(j - 10.5); if (d > r) continue; const hoop = Math.abs(i) > 8 && Math.abs(i) < 12, rim = d > r - 1 || Math.abs(i) === 16, gap = (j + Math.floor(turn * 18)) % 7, l = j < 5 ? 0 : j < 9 ? 1 : j < 14 ? 2 : 3;
-    dot(x + i / 2, y - 7 + j / 2, .5, .5, rim ? '#140c12' : hoop ? ['#e8644c', '#c83a2a', '#9a2c24', '#641c20'][l] : gap === 0 ? '#4a2e1c' : gap === 1 && l < 2 ? '#d09a60' : ['#b47c48', '#a06a3c', '#7c4e2e', '#543422'][l]);
-  }
+  for (let j = 0; j < 22; j++)
+    for (let i = -16; i <= 16; i++) {
+      const r = Math.abs(i) > 13 ? 8.6 : 10,
+        d = Math.abs(j - 10.5);
+      if (d > r) continue;
+      const hoop = Math.abs(i) > 8 && Math.abs(i) < 12,
+        rim = d > r - 1 || Math.abs(i) === 16,
+        gap = (j + Math.floor(turn * 18)) % 7,
+        l = j < 5 ? 0 : j < 9 ? 1 : j < 14 ? 2 : 3;
+      dot(
+        x + i / 2,
+        y - 7 + j / 2,
+        0.5,
+        0.5,
+        rim
+          ? '#140c12'
+          : hoop
+            ? ['#e8644c', '#c83a2a', '#9a2c24', '#641c20'][l]
+            : gap === 0
+              ? '#4a2e1c'
+              : gap === 1 && l < 2
+                ? '#d09a60'
+                : ['#b47c48', '#a06a3c', '#7c4e2e', '#543422'][l],
+      );
+    }
 }
-function chip(x, y, s, bg) { const w = tw(s) + 6; x = Math.round(x - w / 2); rect(x - 1, y - 1, w + 2, 11, '#0c0912'); rect(x, y, w, 9, bg); text(x + 3, y + 1, s, '#fff4d0', false); }
+function chip(x, y, s, bg) {
+  const w = tw(s) + 6;
+  x = Math.round(x - w / 2);
+  rect(x - 1, y - 1, w + 2, 11, '#0c0912');
+  rect(x, y, w, 9, bg);
+  text(x + 3, y + 1, s, '#fff4d0', false);
+}
 /** How much of the room fills the picture, which two fingers can change. The rows above and below it keep their size. */
-let near = whole(W, VIEW), nearOf = null, followed = null, chasing = false;
+let near = whole(W, VIEW),
+  nearOf = null,
+  followed = null,
+  chasing = false;
 /** Keeps whoever has the turn in sight while the room is made larger. A finger that moves the picture has its way until the next turn. */
 function chaseTurn(dt) {
-  const id = current(); if (id !== followed) { followed = id; chasing = true; } if (busy) chasing = true; if (fingers.size) chasing = false;
-  if (chasing && V[id]) { const [x, y] = foot(V[id]); if (follow(near, { x, y: y - 30 }, motion.on ? Math.min(1, dt * 7) : 1) && !busy) chasing = false; }
+  const id = current();
+  if (id !== followed) {
+    followed = id;
+    chasing = true;
+  }
+  if (busy) chasing = true;
+  if (fingers.size) chasing = false;
+  if (chasing && V[id]) {
+    const [x, y] = foot(V[id]);
+    if (follow(near, { x, y: y - 30 }, motion.on ? Math.min(1, dt * 7) : 1) && !busy) chasing = false;
+  }
 }
 function drawFight(dt) {
-  const s = snap, P = preview; if (nearOf !== F) { nearOf = F; near = whole(W, VIEW); } g.save(); chaseTurn(dt); if (near.k > 1) { g.translate(near.x, near.y); g.scale(near.k, near.k); } if (shake > .3 && motion.on) { g.translate(Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake * .6)); shake *= Math.exp(-dt * 9); }
-  g.drawImage(room.floor, 0, 0); for (const [i, [x, y]] of room.torches.entries()) { const f = Math.floor(tick(now) / 110 + i * 3) % 4; g.globalAlpha = .07 + .02 * (f % 3); g.fillStyle = '#ffb050'; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill(); g.globalAlpha = 1; flame(g, x, y - .5, f > 1, 1 + f % 2); }
-  if (s.doom) area(s.doom, blink(now, 260) ? '#a050ff' : '#7030d0', '#d8a0ff'); const ready = !busy && F.side === 'hero' && !F.over;
+  const s = snap,
+    P = preview;
+  if (nearOf !== F) {
+    nearOf = F;
+    near = whole(W, VIEW);
+  }
+  g.save();
+  chaseTurn(dt);
+  if (near.k > 1) {
+    g.translate(near.x, near.y);
+    g.scale(near.k, near.k);
+  }
+  if (shake > 0.3 && motion.on) {
+    g.translate(Math.round((Math.random() - 0.5) * shake), Math.round((Math.random() - 0.5) * shake * 0.6));
+    shake *= Math.exp(-dt * 9);
+  }
+  g.drawImage(room.floor, 0, 0);
+  for (const [i, [x, y]] of room.torches.entries()) {
+    const f = Math.floor(tick(now) / 110 + i * 3) % 4;
+    g.globalAlpha = 0.07 + 0.02 * (f % 3);
+    g.fillStyle = '#ffb050';
+    g.beginPath();
+    g.arc(x, y, 15, 0, 7);
+    g.fill();
+    g.globalAlpha = 1;
+    flame(g, x, y - 0.5, f > 1, 1 + (f % 2));
+  }
+  if (s.doom) area(s.doom, blink(now, 260) ? '#a050ff' : '#7030d0', '#d8a0ff');
+  const ready = !busy && F.side === 'hero' && !F.over;
   if (ready && sel && !sel.down) {
-    if (!ab && sel.left >= 1 && !sel.stuck && !sel.held) { const R = F.reach(sel), L = Object.keys(R.D).map(k => k.split(',').map(Number)).filter(([x, y]) => R.ok(x, y)); if (L.length > 1) area(L, '#3a7ad0', '#4f94e0'); }
+    if (!ab && sel.left >= 1 && !sel.stuck && !sel.held) {
+      const R = F.reach(sel),
+        L = Object.keys(R.D)
+          .map(k => k.split(',').map(Number))
+          .filter(([x, y]) => R.ok(x, y));
+      if (L.length > 1) area(L, '#3a7ad0', '#4f94e0');
+    }
     // Red is where it can walk, and the pale line goes round every square that it can strike from there.
-    const eyed = ui.tip?.foe ? F.unit(ui.tip.foe) : hover && !ab && !P?.D?.ok && F.at(...hover); if (eyed?.side === 'foe') { const Z = zoneOf(eyed); area(Z.walk, '#c03838', '#e05050'); if (Z.hit.length) area([...new Map([...Z.walk, ...Z.hit].map(p => [p.join(), p])).values()], '', '#ffc8b0'); }
-    if (P?.D?.tiles.length) area(P.D.tiles, '#ff7a28', '#ffd060'); else if (P?.D && !P.D.ok && ab && hover) area([hover], '#806070', '#a89cac');
-    if (ab && ABIL[ab].range && !P?.D?.tiles.length) for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (Math.hypot(x - sel.x, y - sel.y) <= rangeOf(sel, ab) + .3 && F.sees(sel, { x, y }) && !F.props[[x, y]]) { const [a, m] = spot(x, y, F.h[y][x]); rect(a - 1, m, 2, 1, '#ffd060', .6); }
-    if (P?.D?.ok && P.D.roll) for (const [i, [x, y]] of P.D.roll.entries()) if (i) { const [a, b] = spot(x, y, F.h[y][x]), k = (Math.floor(tick(now) / 120) - i) % 3 === 0; rect(a - 2, b - 2, 5, 5, '#0c0912'); rect(a - 1, b - 1, 3, 3, k ? '#ffffff' : '#ffb050'); }
-    if (P?.walk?.length) { let q = [sel.x, sel.y]; for (const p of P.walk) { const [a, b] = spot(...q, F.h[q[1]][q[0]]), [c, d] = spot(...p, F.h[p[1]][p[0]]); for (let i = 0; i < 4; i++) { const k = (i + (tick(now) / 160) % 1) / 4; rect(a + (c - a) * k - 1, b + (d - b) * k - 1, 3, 3, '#0c0912'); rect(a + (c - a) * k, b + (d - b) * k, 1, 1, '#fff'); } q = p; } const e = P.walk.at(-1); area([e], '#9fd0ff', '#fff'); }
+    const eyed = ui.tip?.foe ? F.unit(ui.tip.foe) : hover && !ab && !P?.D?.ok && F.at(...hover);
+    if (eyed?.side === 'foe') {
+      const Z = zoneOf(eyed);
+      area(Z.walk, '#c03838', '#e05050');
+      if (Z.hit.length) area([...new Map([...Z.walk, ...Z.hit].map(p => [p.join(), p])).values()], '', '#ffc8b0');
+    }
+    if (P?.D?.tiles.length) area(P.D.tiles, '#ff7a28', '#ffd060');
+    else if (P?.D && !P.D.ok && ab && hover) area([hover], '#806070', '#a89cac');
+    if (ab && ABIL[ab].range && !P?.D?.tiles.length)
+      for (let y = 0; y < GH; y++)
+        for (let x = 0; x < GW; x++)
+          if (Math.hypot(x - sel.x, y - sel.y) <= rangeOf(sel, ab) + 0.3 && F.sees(sel, { x, y }) && !F.props[[x, y]]) {
+            const [a, m] = spot(x, y, F.h[y][x]);
+            rect(a - 1, m, 2, 1, '#ffd060', 0.6);
+          }
+    if (P?.D?.ok && P.D.roll)
+      for (const [i, [x, y]] of P.D.roll.entries())
+        if (i) {
+          const [a, b] = spot(x, y, F.h[y][x]),
+            k = (Math.floor(tick(now) / 120) - i) % 3 === 0;
+          rect(a - 2, b - 2, 5, 5, '#0c0912');
+          rect(a - 1, b - 1, 3, 3, k ? '#ffffff' : '#ffb050');
+        }
+    if (P?.walk?.length) {
+      let q = [sel.x, sel.y];
+      for (const p of P.walk) {
+        const [a, b] = spot(...q, F.h[q[1]][q[0]]),
+          [c, d] = spot(...p, F.h[p[1]][p[0]]);
+        for (let i = 0; i < 4; i++) {
+          const k = (i + ((tick(now) / 160) % 1)) / 4;
+          rect(a + (c - a) * k - 1, b + (d - b) * k - 1, 3, 3, '#0c0912');
+          rect(a + (c - a) * k, b + (d - b) * k, 1, 1, '#fff');
+        }
+        q = p;
+      }
+      const e = P.walk.at(-1);
+      area([e], '#9fd0ff', '#fff');
+    }
     if (cursor) area([cursor], '#e8e0ff', '#ffffff');
   }
-  const things = []; for (const p of room.props) things.push([p.sort, () => {
-    if (p.k === 'candle' || p.k === 'lit' || p.k === 'glass') { drawStand(g, sprite(p.k), p.k, ...spot(p.x, p.y, 16), now, { left: s.seal, all: NEED.glass, runs: F.kept }, rect); return; }
-    if (p.bell) { const [x, y] = spot(p.x, p.y, 16), S = sprite(p.k), k = s.seal; if (p.k === 'chest') { g.drawImage(S, x - S.width / 2, y - S.height + 6); return; } g.drawImage(S, x - S.width / 2, y - S.height + 7); const q = .5 + .5 * pulse(now / 300); g.globalAlpha = .1 + .12 * q; g.fillStyle = '#a060f0'; g.beginPath(); g.arc(x, y - 4, 13, 0, 7); g.fill(); g.globalAlpha = 1; if (F.goal === 'seal') for (let i = 0; i < 3; i++) { rect(x - 8 + i * 6, y - 18, 4, 4, '#0c0912'); rect(x - 7 + i * 6, y - 17, 2, 2, i < k ? '#d0a0ff' : '#3a3048'); } return; }
-    const hid = Object.values(V).some(v => !v.u.dead && v.x + v.y < p.sort && v.x + v.y > p.sort - 5 && Math.abs((v.x - v.y) - (p.x - p.y)) < 1.2 && p.k === 'pillar'); g.globalAlpha = hid ? .42 : 1; g.drawImage(p.c, p.px, p.py); g.globalAlpha = 1;
-  }]);
-  for (const v of Object.values(V)) things.push([v.x + v.y + .1, () => drawUnit(v)]); for (const q of shots) if (q.kind === 'barrel') things.push([q.sort + .05, () => drawCask(q)]);
-  for (const k in s.surf) { const [x, y] = k.split(',').map(Number), [a, b] = spot(x, y, F.h[y][x]), q = s.surf[k]; if (q.k === 'fire') things.push([x + y + .2, () => { const f = Math.floor(tick(now) / 120 + x * 3 + y * 5); flame(g, a - 7, b + 2, f & 1, f % 3); flame(g, a + 6, b + 1, f & 2, (f + 1) % 3 + 1); flame(g, a, b + 6, f & 1, (f + 2) % 3); if (Math.random() < dt * 2) parts.push({ x: a + Math.random() * 16 - 8, y: b - 6, vx: 0, vy: -22, g: -6, life: .9, t: 0, c: '#ffb040', s: 1 }); }]); else if (q.k === 'web') things.push([x + y + .15, () => { g.globalAlpha = .75; const n = 7; for (let i = 0; i < n; i++) { const A = i / n * 6.28 + x, X = Math.cos(A) * 15, Y = Math.sin(A) * 7.5; for (let j = 0; j < 15; j += 1) rect(a + X * j / 15, b + Y * j / 15, 1, 1, '#dfe4ee', .7); const A2 = (i + 1) / n * 6.28 + x; for (const r of [.4, .75]) for (let j = 0; j < 8; j++) rect(a + r * (X + (Math.cos(A2) * 15 - X) * j / 8), b + r * (Y + (Math.sin(A2) * 7.5 - Y) * j / 8), 1, 1, '#b8c0d0', .7); } g.globalAlpha = 1; }]); }
-  things.sort((a, b) => a[0] - b[0]); for (const t of things) t[1]();
-  for (const a of auras) { const k = (now - a.t) / (a.boom ? 420 : 700); if (k > 1) continue; if (a.boom) { for (let i = 3; i >= 0; i--) { const r = a.r * Math.min(1, k * 2.2) * (1 - i * .04 - (3 - i) * .22); if (r > 0 && k < .4 + i * .18) { g.globalAlpha = 1 - k * .7; g.fillStyle = a.c[i]; for (let j = -r / 2; j <= r / 2; j++) { const w = Math.sqrt(Math.max(0, 1 - (j * 2 / r) ** 2)) * r; g.fillRect(Math.round(a.x - w), Math.round(a.y + j - r * .12), Math.round(w * 2), 1); } } } g.globalAlpha = 1; } else for (let i = 0; i < 64; i++) { const q = i / 64 * 6.28; rect(a.x + Math.cos(q) * a.r * k, a.y + Math.sin(q) * a.r * k * .5, 2, 1, a.c[0], 1 - k); } } auras = auras.filter(a => now - a.t < 800);
-  for (const q of falls) {
-    const k = (now - q.t) / q.ms; if (k < 0 || k > 1) continue;
-    if (q.k === 'ice') { const X = q.x + (1 - k) * 26, Y = q.y - (1 - k) * 130; for (let i = 0; i < 7; i++) rect(X + i * .8, Y - i * 4, i < 3 ? 3 : 2, 4, i < 2 ? '#ffffff' : i < 4 ? '#b8ecff' : '#5ca8e0', 1 - i * .12); }
-    else if (q.k === 'lick') { const f = Math.floor(tick(now) / 70 + q.x); if (k < .85) for (const [i, j] of [[-9, 1], [0, 5], [9, 1], [0, -3]]) flame(g, q.x + i, q.y + j, (f + i) & 1, (k < .2 || k > .65 ? 3 : 0) + (f + j & 1)); }
-    else if (q.k === 'frost') { const a = Math.min(1, k * 5) * Math.min(1, (1 - k) * 2.5); g.globalAlpha = a * .45; g.fillStyle = '#c8f0ff'; g.beginPath(); g.ellipse(q.x, q.y, 16, 8, 0, 0, 7); g.fill(); g.globalAlpha = 1; for (const [i, j, h] of [[-9, 0, 9], [-2, 3, 14], [5, -2, 11], [10, 2, 7]]) for (let n = 0; n < h; n++) rect(q.x + i + n * .2, q.y + j - n, 1 + 2 * (1 - n / h), 1, n < h / 3 ? '#5ca8e0' : n < h * .7 ? '#b8ecff' : '#ffffff', a); }
-    else { const w = Math.min(1, k * 6) * Math.min(1, (1 - k) * 2.6); for (const [r, c, o] of [[30, '#f0641e', .4], [22, '#ffa62e', .6], [13, '#fff0a0', .8], [6, '#ffffff', 1]]) { const n = r * w * (1 + .08 * pulse(now / 30 + r)); rect(q.x - n, 0, n * 2, q.y + 2, c, o * w); g.globalAlpha = o * w; g.fillStyle = c; g.beginPath(); g.ellipse(q.x, q.y + 2, n * 1.4, n * .6, 0, 0, 7); g.fill(); g.globalAlpha = 1; } }
+  const things = [];
+  for (const p of room.props)
+    things.push([
+      p.sort,
+      () => {
+        if (p.k === 'candle' || p.k === 'lit' || p.k === 'glass') {
+          drawStand(g, sprite(p.k), p.k, ...spot(p.x, p.y, 16), now, { left: s.seal, all: NEED.glass, runs: F.kept }, rect);
+          return;
+        }
+        if (p.bell) {
+          const [x, y] = spot(p.x, p.y, 16),
+            S = sprite(p.k),
+            k = s.seal;
+          if (p.k === 'chest') {
+            g.drawImage(S, x - S.width / 2, y - S.height + 6);
+            return;
+          }
+          g.drawImage(S, x - S.width / 2, y - S.height + 7);
+          const q = 0.5 + 0.5 * pulse(now / 300);
+          g.globalAlpha = 0.1 + 0.12 * q;
+          g.fillStyle = '#a060f0';
+          g.beginPath();
+          g.arc(x, y - 4, 13, 0, 7);
+          g.fill();
+          g.globalAlpha = 1;
+          if (F.goal === 'seal')
+            for (let i = 0; i < 3; i++) {
+              rect(x - 8 + i * 6, y - 18, 4, 4, '#0c0912');
+              rect(x - 7 + i * 6, y - 17, 2, 2, i < k ? '#d0a0ff' : '#3a3048');
+            }
+          return;
+        }
+        const hid = Object.values(V).some(
+          v => !v.u.dead && v.x + v.y < p.sort && v.x + v.y > p.sort - 5 && Math.abs(v.x - v.y - (p.x - p.y)) < 1.2 && p.k === 'pillar',
+        );
+        g.globalAlpha = hid ? 0.42 : 1;
+        g.drawImage(p.c, p.px, p.py);
+        g.globalAlpha = 1;
+      },
+    ]);
+  for (const v of Object.values(V)) things.push([v.x + v.y + 0.1, () => drawUnit(v)]);
+  for (const q of shots) if (q.kind === 'barrel') things.push([q.sort + 0.05, () => drawCask(q)]);
+  for (const k in s.surf) {
+    const [x, y] = k.split(',').map(Number),
+      [a, b] = spot(x, y, F.h[y][x]),
+      q = s.surf[k];
+    if (q.k === 'fire')
+      things.push([
+        x + y + 0.2,
+        () => {
+          const f = Math.floor(tick(now) / 120 + x * 3 + y * 5);
+          flame(g, a - 7, b + 2, f & 1, f % 3);
+          flame(g, a + 6, b + 1, f & 2, ((f + 1) % 3) + 1);
+          flame(g, a, b + 6, f & 1, (f + 2) % 3);
+          if (Math.random() < dt * 2)
+            parts.push({ x: a + Math.random() * 16 - 8, y: b - 6, vx: 0, vy: -22, g: -6, life: 0.9, t: 0, c: '#ffb040', s: 1 });
+        },
+      ]);
+    else if (q.k === 'web')
+      things.push([
+        x + y + 0.15,
+        () => {
+          g.globalAlpha = 0.75;
+          const n = 7;
+          for (let i = 0; i < n; i++) {
+            const A = (i / n) * 6.28 + x,
+              X = Math.cos(A) * 15,
+              Y = Math.sin(A) * 7.5;
+            for (let j = 0; j < 15; j += 1) rect(a + (X * j) / 15, b + (Y * j) / 15, 1, 1, '#dfe4ee', 0.7);
+            const A2 = ((i + 1) / n) * 6.28 + x;
+            for (const r of [0.4, 0.75])
+              for (let j = 0; j < 8; j++)
+                rect(
+                  a + r * (X + ((Math.cos(A2) * 15 - X) * j) / 8),
+                  b + r * (Y + ((Math.sin(A2) * 7.5 - Y) * j) / 8),
+                  1,
+                  1,
+                  '#b8c0d0',
+                  0.7,
+                );
+          }
+          g.globalAlpha = 1;
+        },
+      ]);
   }
-  falls = falls.filter(q => now - q.t < q.ms); if (zap && now - zap.t < 260) { for (const [c, w] of [['#58a8ff', 3], ['#fff', 1]]) for (let i = 1; i < zap.L.length; i++) { const [a, b] = zap.L[i - 1], [e, f] = zap.L[i]; let px = a, py = b; for (let k = 1; k <= 4; k++) { const X = a + (e - a) * k / 4 + (k < 4 ? Math.sin(tick(now) / 20 + i * 9 + k * 5) * 5 : 0), Y = b + (f - b) * k / 4 + (k < 4 ? Math.cos(tick(now) / 23 + i * 7 + k * 3) * 4 : 0); for (let q = 0; q < 8; q++) rect(px + (X - px) * q / 8, py + (Y - py) * q / 8, w, w, c); px = X; py = Y; } } }
-  for (const q of shots) { if (q.kind === 'barrel') continue; if (['dart', 'knife'].includes(q.kind)) for (let i = 0; i < 5; i++) rect(q.x - Math.cos(q.a || 0) * i, q.y - Math.sin(q.a || 0) * i, q.kind === 'knife' && i < 3 ? 2 : 1, 1, i < 3 ? '#f0f4f8' : q.kind === 'dart' ? '#e04848' : '#a8703c'); else if (q.kind === 'arrow') for (let i = 0; i < 9; i++) rect(q.x - Math.cos(q.a || 0) * i, q.y - Math.sin(q.a || 0) * i, 1, 1, i < 2 ? '#fff' : '#c8a070'); else { const [c, r] = SHOT[q.kind] || SHOT.missile; rect(q.x - r / 2 - 1, q.y - r / 2, r + 2, r, c); rect(q.x - r / 2, q.y - r / 2 - 1, r, r + 2, c); rect(q.x - r / 4, q.y - r / 4, Math.ceil(r / 2), Math.ceil(r / 2), '#fff'); } }
-  for (const p of parts) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; rect(p.x, p.y, p.s, p.s, p.c, clamp(2 - p.t / p.life * 2, 0, 1)); } parts = parts.filter(p => p.t < p.life);
-  if (ready && P?.D?.ok && P.D.tiles.length && ['tile'].includes(ABIL[P.ab].t)) { const [ax, ay] = foot(V[sel.id]), [bx, by] = spot(P.x, P.y, F.h[P.y][P.x]); for (let k = 0; k < 40; k++) if ((k + Math.floor(tick(now) / 70)) % 4 < 2) { const q = k / 40, X = ax + (bx - ax) * q, Y = ay - 14 + (by - ay + 14) * q - Math.sin(q * 3.14) * 40; rect(X - 1, Y - 1, 4, 4, '#280e0a'); rect(X, Y, 2, 2, '#fff0a0'); } }
-  const D = ready && P?.D?.ok ? P.D : null, L = Object.values(V).sort((a, b) => a.x + a.y - b.x - b.y); for (const v of L) drawBars(v, D);
-  if (D) for (const h of D.hits) { const v = V[h.id]; if (!v || h.p === undefined) continue; const [x, y] = foot(v); chip(x, y - tall(v.u.kind) - 14, h.ally ? 'ALLY!' : h.p + '%', h.ally ? '#c01838' : '#b8481c'); }
-  if (ready && P?.walk?.length) { const [x, y] = P.walk.at(-1), c = F.shelter(x, y); if (c) { const [a, b] = spot(x, y, F.h[y][x]); shieldAt(a - 2, b - 14, c === 2); } }
-  for (const f of floats) { const k = (now - f.t) / 1100; if (k < 0 || k > 1) continue; const [x, y] = foot(f.v); g.globalAlpha = 1; const under = thrown.some(q => q.v === f.v && q.R.save); mid(x, y - (under ? 8 : tall(f.v.u.kind) + 12) - k * 14, f.s, f.c); } floats = floats.filter(f => now - f.t < 1100);
-  thrown = thrown.filter(q => q.left || now - q.at < READ); for (const q of thrown) { const [x, y] = foot(q.v); drawThrow(q.R, x, y - tall(q.v.u.kind) - 22, q.left, now - q.at, q.v.u.side === 'foe'); }
-  g.restore(); drawHud(ready, P); if (opened) (opened.draw || drawFirst)(opened.e, opened.t, goOn);
+  things.sort((a, b) => a[0] - b[0]);
+  for (const t of things) t[1]();
+  for (const a of auras) {
+    const k = (now - a.t) / (a.boom ? 420 : 700);
+    if (k > 1) continue;
+    if (a.boom) {
+      for (let i = 3; i >= 0; i--) {
+        const r = a.r * Math.min(1, k * 2.2) * (1 - i * 0.04 - (3 - i) * 0.22);
+        if (r > 0 && k < 0.4 + i * 0.18) {
+          g.globalAlpha = 1 - k * 0.7;
+          g.fillStyle = a.c[i];
+          for (let j = -r / 2; j <= r / 2; j++) {
+            const w = Math.sqrt(Math.max(0, 1 - ((j * 2) / r) ** 2)) * r;
+            g.fillRect(Math.round(a.x - w), Math.round(a.y + j - r * 0.12), Math.round(w * 2), 1);
+          }
+        }
+      }
+      g.globalAlpha = 1;
+    } else
+      for (let i = 0; i < 64; i++) {
+        const q = (i / 64) * 6.28;
+        rect(a.x + Math.cos(q) * a.r * k, a.y + Math.sin(q) * a.r * k * 0.5, 2, 1, a.c[0], 1 - k);
+      }
+  }
+  auras = auras.filter(a => now - a.t < 800);
+  for (const q of falls) {
+    const k = (now - q.t) / q.ms;
+    if (k < 0 || k > 1) continue;
+    if (q.k === 'ice') {
+      const X = q.x + (1 - k) * 26,
+        Y = q.y - (1 - k) * 130;
+      for (let i = 0; i < 7; i++)
+        rect(X + i * 0.8, Y - i * 4, i < 3 ? 3 : 2, 4, i < 2 ? '#ffffff' : i < 4 ? '#b8ecff' : '#5ca8e0', 1 - i * 0.12);
+    } else if (q.k === 'lick') {
+      const f = Math.floor(tick(now) / 70 + q.x);
+      if (k < 0.85)
+        for (const [i, j] of [
+          [-9, 1],
+          [0, 5],
+          [9, 1],
+          [0, -3],
+        ])
+          flame(g, q.x + i, q.y + j, (f + i) & 1, (k < 0.2 || k > 0.65 ? 3 : 0) + ((f + j) & 1));
+    } else if (q.k === 'frost') {
+      const a = Math.min(1, k * 5) * Math.min(1, (1 - k) * 2.5);
+      g.globalAlpha = a * 0.45;
+      g.fillStyle = '#c8f0ff';
+      g.beginPath();
+      g.ellipse(q.x, q.y, 16, 8, 0, 0, 7);
+      g.fill();
+      g.globalAlpha = 1;
+      for (const [i, j, h] of [
+        [-9, 0, 9],
+        [-2, 3, 14],
+        [5, -2, 11],
+        [10, 2, 7],
+      ])
+        for (let n = 0; n < h; n++)
+          rect(q.x + i + n * 0.2, q.y + j - n, 1 + 2 * (1 - n / h), 1, n < h / 3 ? '#5ca8e0' : n < h * 0.7 ? '#b8ecff' : '#ffffff', a);
+    } else {
+      const w = Math.min(1, k * 6) * Math.min(1, (1 - k) * 2.6);
+      for (const [r, c, o] of [
+        [30, '#f0641e', 0.4],
+        [22, '#ffa62e', 0.6],
+        [13, '#fff0a0', 0.8],
+        [6, '#ffffff', 1],
+      ]) {
+        const n = r * w * (1 + 0.08 * pulse(now / 30 + r));
+        rect(q.x - n, 0, n * 2, q.y + 2, c, o * w);
+        g.globalAlpha = o * w;
+        g.fillStyle = c;
+        g.beginPath();
+        g.ellipse(q.x, q.y + 2, n * 1.4, n * 0.6, 0, 0, 7);
+        g.fill();
+        g.globalAlpha = 1;
+      }
+    }
+  }
+  falls = falls.filter(q => now - q.t < q.ms);
+  if (zap && now - zap.t < 260) {
+    for (const [c, w] of [
+      ['#58a8ff', 3],
+      ['#fff', 1],
+    ])
+      for (let i = 1; i < zap.L.length; i++) {
+        const [a, b] = zap.L[i - 1],
+          [e, f] = zap.L[i];
+        let px = a,
+          py = b;
+        for (let k = 1; k <= 4; k++) {
+          const X = a + ((e - a) * k) / 4 + (k < 4 ? Math.sin(tick(now) / 20 + i * 9 + k * 5) * 5 : 0),
+            Y = b + ((f - b) * k) / 4 + (k < 4 ? Math.cos(tick(now) / 23 + i * 7 + k * 3) * 4 : 0);
+          for (let q = 0; q < 8; q++) rect(px + ((X - px) * q) / 8, py + ((Y - py) * q) / 8, w, w, c);
+          px = X;
+          py = Y;
+        }
+      }
+  }
+  for (const q of shots) {
+    if (q.kind === 'barrel') continue;
+    if (['dart', 'knife'].includes(q.kind))
+      for (let i = 0; i < 5; i++)
+        rect(
+          q.x - Math.cos(q.a || 0) * i,
+          q.y - Math.sin(q.a || 0) * i,
+          q.kind === 'knife' && i < 3 ? 2 : 1,
+          1,
+          i < 3 ? '#f0f4f8' : q.kind === 'dart' ? '#e04848' : '#a8703c',
+        );
+    else if (q.kind === 'arrow')
+      for (let i = 0; i < 9; i++) rect(q.x - Math.cos(q.a || 0) * i, q.y - Math.sin(q.a || 0) * i, 1, 1, i < 2 ? '#fff' : '#c8a070');
+    else {
+      const [c, r] = SHOT[q.kind] || SHOT.missile;
+      rect(q.x - r / 2 - 1, q.y - r / 2, r + 2, r, c);
+      rect(q.x - r / 2, q.y - r / 2 - 1, r, r + 2, c);
+      rect(q.x - r / 4, q.y - r / 4, Math.ceil(r / 2), Math.ceil(r / 2), '#fff');
+    }
+  }
+  for (const p of parts) {
+    p.t += dt;
+    p.vy += p.g * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    rect(p.x, p.y, p.s, p.s, p.c, clamp(2 - (p.t / p.life) * 2, 0, 1));
+  }
+  parts = parts.filter(p => p.t < p.life);
+  if (ready && P?.D?.ok && P.D.tiles.length && ['tile'].includes(ABIL[P.ab].t)) {
+    const [ax, ay] = foot(V[sel.id]),
+      [bx, by] = spot(P.x, P.y, F.h[P.y][P.x]);
+    for (let k = 0; k < 40; k++)
+      if ((k + Math.floor(tick(now) / 70)) % 4 < 2) {
+        const q = k / 40,
+          X = ax + (bx - ax) * q,
+          Y = ay - 14 + (by - ay + 14) * q - Math.sin(q * 3.14) * 40;
+        rect(X - 1, Y - 1, 4, 4, '#280e0a');
+        rect(X, Y, 2, 2, '#fff0a0');
+      }
+  }
+  const D = ready && P?.D?.ok ? P.D : null,
+    L = Object.values(V).sort((a, b) => a.x + a.y - b.x - b.y);
+  for (const v of L) drawBars(v, D);
+  if (D)
+    for (const h of D.hits) {
+      const v = V[h.id];
+      if (!v || h.p === undefined) continue;
+      const [x, y] = foot(v);
+      chip(x, y - tall(v.u.kind) - 14, h.ally ? 'ALLY!' : h.p + '%', h.ally ? '#c01838' : '#b8481c');
+    }
+  if (ready && P?.walk?.length) {
+    const [x, y] = P.walk.at(-1),
+      c = F.shelter(x, y);
+    if (c) {
+      const [a, b] = spot(x, y, F.h[y][x]);
+      shieldAt(a - 2, b - 14, c === 2);
+    }
+  }
+  for (const f of floats) {
+    const k = (now - f.t) / 1100;
+    if (k < 0 || k > 1) continue;
+    const [x, y] = foot(f.v);
+    g.globalAlpha = 1;
+    const under = thrown.some(q => q.v === f.v && q.R.save);
+    mid(x, y - (under ? 8 : tall(f.v.u.kind) + 12) - k * 14, f.s, f.c);
+  }
+  floats = floats.filter(f => now - f.t < 1100);
+  thrown = thrown.filter(q => q.left || now - q.at < READ);
+  for (const q of thrown) {
+    const [x, y] = foot(q.v);
+    drawThrow(q.R, x, y - tall(q.v.u.kind) - 22, q.left, now - q.at, q.v.u.side === 'foe');
+  }
+  g.restore();
+  drawHud(ready, P);
+  if (opened) (opened.draw || drawFirst)(opened.e, opened.t, goOn);
 }
 /** The keys are written under the buttons. A screen that is touched has none, and the buttons take their place. */
 const TALL = touch ? 12 : 0;
 function drawHud(ready, P) {
-  const s = snap, tip = ui.tip; const place = old ? Run.STOPS[Run.here(R).k].n : Saga.roomOf(S).name; text(8, 6, `Round ${s.round}`); text(8, 17, place, DIM); if (near.k > 1) rect(2, 26, 76, 14, '#0d0a14', .8); const m = inBox({ x: 4, y: 26, w: 40, h: 14 }); text(8, 29, 'Menu', m ? GOLD : '#b4a6ba'); button(4, 26, 40, 14, game.menu);
-  if (!opened) { const b = { x: 46, y: 26, w: 30, h: 14 }; text(50, 29, 'Log', inBox(b) ? GOLD : '#b4a6ba'); button(b.x, b.y, b.w, b.h, () => pause('log')); }
-  if (touch && !opened) { panel(4, 46, 58, 22, near.k > 1 ? GOLD : '#a88654'); mid(33, 54, near.k > 1 ? 'Zoom out' : 'Zoom', CR); button(4, 46, 58, 22, () => { SFX.tick(); near = near.k > 1 ? whole(W, VIEW) : upon(near, 1.8, (([x, y]) => ({ x, y: y - 30 }))(foot(V[sel?.id] || Object.values(V)[0]))); }); }
-  const left = s.units.filter(u => u.side === 'foe' && !u.dead).length, [aim1, aim2, warn] = status(F.goal, s, left, bossName(), F.kept);
-  right(W - 8, 6, aim1); right(W - 8, 17, aim2, OR); if (warn) right(W - 8, 28, warn, '#ff9a7a');
-  if (s.doom) right(W - 8, 28, 'The marked floor will burst', '#d8a0ff');
-  const foes = s.units.filter(u => u.side === 'foe' && !u.dead), w0 = 20;
-  // A crowd stands closer together, so that it covers neither the name of the room nor the goal.
-  const from = 14 + Math.max(tw(`Round ${s.round}`), tw(place)), to = W - 14 - Math.max(tw(aim1), tw(aim2)), step = Math.min(22, Math.max(12, Math.floor((to - from - w0) / Math.max(1, foes.length - 1)))), wide = foes.length * step - 2;
-  let X = Math.round(clamp(W / 2 - wide / 2 - 1, from, Math.max(from, to - wide - 22 + step))); for (const u of foes) { const on = hover && F.at(...hover)?.id === u.id; panel(X, 2, w0, 18, on ? GOLD : RED, '#2c263a'); headOf(u.kind, X, 4, '', 13); const bar = Math.min(16, step - 2); rect(X + 2, 21, bar, 2, '#3a2a34'); rect(X + 2, 21, Math.max(1, Math.round(bar * u.hp / u.max)), 2, '#e85050'); button(X, 0, 20, 22, null, { foe: u.id }); X += step; }
-  // Who or what is under the pointer, on the left; what the order would do, on the right.
-  const at = tip?.foe ? F.unit(tip.foe) : tip?.hero !== undefined ? F.unit(tip.hero) : hover && F.at(...hover); if (at && !tip?.ab && !opened) {
-    // As shown, not as it will be: the dice may still be in the air.
-    const v = V[at.id], hint = tip?.hero !== undefined && !old ? `${touch ? 'Tap' : 'Click'} ${at.id === sel?.id || at.down ? 'to read more' : 'to choose'}` : ''; drawWho(F, at, !tip && v && onScreen(...foot(v)), { hp: v?.u.hp ?? at.hp, tags: v?.u.tags || F.tags(at), hint });
+  const s = snap,
+    tip = ui.tip;
+  const place = old ? Run.STOPS[Run.here(R).k].n : Saga.roomOf(S).name;
+  text(8, 6, `Round ${s.round}`);
+  text(8, 17, place, DIM);
+  if (near.k > 1) rect(2, 26, 76, 14, '#0d0a14', 0.8);
+  const m = inBox({ x: 4, y: 26, w: 40, h: 14 });
+  text(8, 29, 'Menu', m ? GOLD : '#b4a6ba');
+  button(4, 26, 40, 14, game.menu);
+  if (!opened) {
+    const b = { x: 46, y: 26, w: 30, h: 14 };
+    text(50, 29, 'Log', inBox(b) ? GOLD : '#b4a6ba');
+    button(b.x, b.y, b.w, b.h, () => pause('log'));
   }
-  if (sel && !F.over) { const L = waiting(), n = F.up.length - L.length; panel(4, 208, 114, 17, ready ? '#a88654' : '#5c4a46'); const c = x => ready ? inBox({ x, y: 208, w: 18, h: 17 }) ? GOLD : CR : DIM; for (let i = 0; i < 4; i++) { rect(9 + i, 216 - i, 1, 1 + i * 2, c(4)); rect(112 - i, 216 - i, 1, 1 + i * 2, c(100)); } mid(61, 213, ready ? [done(sel) ? `${sel.name}: done` : `${sel.name}: ${n + 1} of ${F.up.length}`, sel.name].find(q => tw(q) <= 76) || short(sel.name, 76) : 'Wait', ready ? done(sel) ? DIM : GOLD : DIM); if (ready) { const w = touch ? 57 : 18; button(4, 208, w, 17, () => turnTo(-1)); button(118 - w, 208, w, 17, () => turnTo(1)); } }
-  const cask = !tip && !ab && hover && F.props[hover] === 'barrel', high = !tip && !ab && hover && !at && !F.props[hover] ? F.h[hover[1]][hover[0]] : 0, k = tip?.ab || P?.ab || ab, px = 362, note = ready && sel && (tip?.move ? ['Move', `${touch ? 'Tap' : 'Click'} a blue square to walk there. ${rooted(sel) || `Steps left: ${Math.floor(sel.left)}`}.`] : tip?.end ? !waiting().length ? ['End round', 'Everybody is finished. The enemies move next.'] : ['End turn', (n => n ? `Ends only the turn of ${sel.name}. ${n.name} is next.` : opt.hold ? `${sel.name} is the last. The enemies wait for "End round".` : `${sel.name} is the last. The enemies move next.`)(after(sel, waiting().filter(h => h !== sel)))] : cask ? ['Oil barrel', aboutBarrel([sel, ...F.up])] : high ? [high > 8 ? 'High ground' : 'A step up', `+10% to hit anybody lower down, and they have -10% to hit back.${P?.why ? ` ${P.why}.` : ''}`] : null);
+  if (touch && !opened) {
+    panel(4, 46, 58, 22, near.k > 1 ? GOLD : '#a88654');
+    mid(33, 54, near.k > 1 ? 'Zoom out' : 'Zoom', CR);
+    button(4, 46, 58, 22, () => {
+      SFX.tick();
+      near = near.k > 1 ? whole(W, VIEW) : upon(near, 1.8, (([x, y]) => ({ x, y: y - 30 }))(foot(V[sel?.id] || Object.values(V)[0])));
+    });
+  }
+  const left = s.units.filter(u => u.side === 'foe' && !u.dead).length,
+    [aim1, aim2, warn] = status(F.goal, s, left, bossName(), F.kept);
+  right(W - 8, 6, aim1);
+  right(W - 8, 17, aim2, OR);
+  if (warn) right(W - 8, 28, warn, '#ff9a7a');
+  if (s.doom) right(W - 8, 28, 'The marked floor will burst', '#d8a0ff');
+  const foes = s.units.filter(u => u.side === 'foe' && !u.dead),
+    w0 = 20;
+  // A crowd stands closer together, so that it covers neither the name of the room nor the goal.
+  const from = 14 + Math.max(tw(`Round ${s.round}`), tw(place)),
+    to = W - 14 - Math.max(tw(aim1), tw(aim2)),
+    step = Math.min(22, Math.max(12, Math.floor((to - from - w0) / Math.max(1, foes.length - 1)))),
+    wide = foes.length * step - 2;
+  let X = Math.round(clamp(W / 2 - wide / 2 - 1, from, Math.max(from, to - wide - 22 + step)));
+  for (const u of foes) {
+    const on = hover && F.at(...hover)?.id === u.id;
+    panel(X, 2, w0, 18, on ? GOLD : RED, '#2c263a');
+    headOf(u.kind, X, 4, '', 13);
+    const bar = Math.min(16, step - 2);
+    rect(X + 2, 21, bar, 2, '#3a2a34');
+    rect(X + 2, 21, Math.max(1, Math.round((bar * u.hp) / u.max)), 2, '#e85050');
+    button(X, 0, 20, 22, null, { foe: u.id });
+    X += step;
+  }
+  // Who or what is under the pointer, on the left; what the order would do, on the right.
+  const at = tip?.foe ? F.unit(tip.foe) : tip?.hero !== undefined ? F.unit(tip.hero) : hover && F.at(...hover);
+  if (at && !tip?.ab && !opened) {
+    // As shown, not as it will be: the dice may still be in the air.
+    const v = V[at.id],
+      hint =
+        tip?.hero !== undefined && !old ? `${touch ? 'Tap' : 'Click'} ${at.id === sel?.id || at.down ? 'to read more' : 'to choose'}` : '';
+    drawWho(F, at, !tip && v && onScreen(...foot(v)), { hp: v?.u.hp ?? at.hp, tags: v?.u.tags || F.tags(at), hint });
+  }
+  if (sel && !F.over) {
+    const L = waiting(),
+      n = F.up.length - L.length;
+    panel(4, 208, 114, 17, ready ? '#a88654' : '#5c4a46');
+    const c = x => (ready ? (inBox({ x, y: 208, w: 18, h: 17 }) ? GOLD : CR) : DIM);
+    for (let i = 0; i < 4; i++) {
+      rect(9 + i, 216 - i, 1, 1 + i * 2, c(4));
+      rect(112 - i, 216 - i, 1, 1 + i * 2, c(100));
+    }
+    mid(
+      61,
+      213,
+      ready
+        ? [done(sel) ? `${sel.name}: done` : `${sel.name}: ${n + 1} of ${F.up.length}`, sel.name].find(q => tw(q) <= 76) ||
+            short(sel.name, 76)
+        : 'Wait',
+      ready ? (done(sel) ? DIM : GOLD) : DIM,
+    );
+    if (ready) {
+      const w = touch ? 57 : 18;
+      button(4, 208, w, 17, () => turnTo(-1));
+      button(118 - w, 208, w, 17, () => turnTo(1));
+    }
+  }
+  const cask = !tip && !ab && hover && F.props[hover] === 'barrel',
+    high = !tip && !ab && hover && !at && !F.props[hover] ? F.h[hover[1]][hover[0]] : 0,
+    k = tip?.ab || P?.ab || ab,
+    px = 362,
+    note =
+      ready &&
+      sel &&
+      (tip?.move
+        ? ['Move', `${touch ? 'Tap' : 'Click'} a blue square to walk there. ${rooted(sel) || `Steps left: ${Math.floor(sel.left)}`}.`]
+        : tip?.end
+          ? !waiting().length
+            ? ['End round', 'Everybody is finished. The enemies move next.']
+            : [
+                'End turn',
+                (n =>
+                  n
+                    ? `Ends only the turn of ${sel.name}. ${n.name} is next.`
+                    : opt.hold
+                      ? `${sel.name} is the last. The enemies wait for "End round".`
+                      : `${sel.name} is the last. The enemies move next.`)(
+                  after(
+                    sel,
+                    waiting().filter(h => h !== sel),
+                  ),
+                ),
+              ]
+          : cask
+            ? ['Oil barrel', aboutBarrel([sel, ...F.up])]
+            : high
+              ? [
+                  high > 8 ? 'High ground' : 'A step up',
+                  `+10% to hit anybody lower down, and they have -10% to hit back.${P?.why ? ` ${P.why}.` : ''}`,
+                ]
+              : null);
   // Two rows of buttons for fingers reach up beside this place, so that what is told about them stands higher.
-  const two = touch && sel && barAt(sel.bar.length, sel.top)[0].h < 38, offer = back && ready, lift = Math.max(two ? 16 : 0, offer ? 19 : 0);
-  if (offer) { const [x, w] = two ? [418, 58] : [362, 114], b = { x, y: 208, w, h: 17 }, on = inBox(b); panel(x, 208, w, 17, on ? GOLD : '#a88654', on ? '#4a281e' : '#1a1524'); mid(x + w / 2, 213, withKey('Z', 'Take back'), on ? GOLD : CR); button(x, 208, w, 17, takeBack, { back: 1 }); }
+  const two = touch && sel && barAt(sel.bar.length, sel.top)[0].h < 38,
+    offer = back && ready,
+    lift = Math.max(two ? 16 : 0, offer ? 19 : 0);
+  if (offer) {
+    const [x, w] = two ? [418, 58] : [362, 114],
+      b = { x, y: 208, w, h: 17 },
+      on = inBox(b);
+    panel(x, 208, w, 17, on ? GOLD : '#a88654', on ? '#4a281e' : '#1a1524');
+    mid(x + w / 2, 213, withKey('Z', 'Take back'), on ? GOLD : CR);
+    button(x, 208, w, 17, takeBack, { back: 1 });
+  }
   // In large text only what is told about a button is larger. While the room itself is pointed at, the words must not cover it.
   const explainIt = () => {
-  if (note) {
-    // What a kick would do comes first, and stands out from the description.
-    const D = cask && P?.ab === 'kick' ? P.D : null, bad = D?.ok && D.hits.find(h => h.ally), hot = D && (!D.ok || bad), K = D ? wrap(!D.ok ? D.why : bad ? `${F.unit(bad.id).name} is in the way!` : D.fiery ? 'Kick it into the fire' : D.struck ? `Kick it into ${F.unit(D.struck).name}: ${D.hits[0].lo}-${D.hits[0].hi}` : `Kick it ${D.roll.length - 1} square${D.roll.length > 2 ? 's' : ''} away`, 103) : [];
-    const L = [...K, ...wrap(note[1], 103)], far = (cask || high) && ui.ptr.x > W / 2, X = far ? 4 : px, up = Math.max(0, L.length - 3) * 10 + (far ? 20 : 0), tall = 47 + up - (far ? 20 : 0);
-    // On the side of the room that is not pointed at, because it would cover the very square.
-    panel(X, 178 - up, 114, tall); text(X + 6, 183 - up, note[0], OR); L.forEach((l, i) => text(X + 6, 194 - up + i * 10, l, i >= K.length ? DIM : hot ? '#ff9a7a' : CR)); if (touch && D?.ok && armed) right(W - 6, 167 - up, 'Tap again to do it', GOLD);
-  }
-  else if (ready && k) {
-    const A = ABIL[k], D = !tip?.ab && P?.ab === k ? P.D : null, many2 = k === 'fireball' || k === 'bolt' || !!A.dice, burns = !['ice', 'cone'].includes(k), bad = D && D.ok && D.hits.find(h => h.ally), told = D && !D.ok && hover && A.t !== 'self' || D?.ok && D.hits.length && (D.hits.length === 1 && !bad && !D.hits[0].avg && D.hits[0].lo || many2 || D.hits[0].lo), L = told ? [] : wrap(about(sel, k), 103);
-    // The panel grows upwards, so that a long description is never cut.
-    const up = Math.max(0, L.length - 3) * 10; panel(px, 178 - up, 114, 47 + up); text(px + 6, 183 - up, tw(nameOf(sel, k)) > 88 && A.brief || nameOf(sel, k), OR); const many = k === 'potion' ? F.potions : sel.uses[k] ?? shotsOf(sel, k); if (many !== undefined) right(px + 108, 183 - up, `x${many}`);
-    const one = D?.ok && D.hits.length === 1 && !bad && !D.hits[0].avg ? D.hits[0] : null; if (D && !D.ok && hover && A.t !== 'self') { text(px + 6, 195, D.why, '#ff9a7a'); }
-    else if (D?.ok && one && one.lo) { text(px + 6, 194, `Hits ${one.p}%${opt.rolls && one.p < 100 ? ` (${needOf(one.p)}+)` : ''}`); right(px + 108, 194, one.lo === one.hi ? one.lo : `${one.lo}-${one.hi}`, '#ffffff'); (D.notes.length ? D.notes : [[one.k > 1 ? '' : touch ? '' : 'Click to attack', '']]).slice(0, one.k > 1 ? 1 : 2).forEach(([n, v], i) => { text(px + 6, 204 + i * 10, n, DIM); if (v) right(px + 108, 204 + i * 10, (v > 0 ? '+' : '') + v, v > 0 ? GREEN : '#ff9a7a'); }); if (one.k > 1) text(px + 6, 214, one.k > 2 ? 'Triple damage' : 'Double damage', GOLD); }
-    else if (D?.ok && D.hits.length && (many2 || D.hits[0].lo)) { const n = D.hits.filter(h => !h.ally).length; text(px + 6, 194, n === 1 ? '1 enemy' : n ? `${n} enemies` : 'No enemies'); const h = D.hits[0]; right(px + 108, 194, `${h.lo}-${h.hi}`, '#ffffff'); text(px + 6, 204, ABIL[k].cd ? 'Each may be missed' : A.sure ? 'Nobody can resist' : 'Half if they save', DIM); if (bad) { rect(px + 4, 213, 106, 9, '#6a1428'); mid(px + 57, 214, `${F.unit(bad.id).name} ${burns ? 'will burn' : 'is in the way'}!`, '#ffe8dc', false); } else if (burns && k !== 'light' && D.tiles.some(p => F.props[p] === 'barrel')) text(px + 6, 214, 'Sets off the oil', OR); else if (!A.sure) text(px + 6, 214, ABIL[k].cd ? '% is the chance to hit' : '% is for full damage', DIM); }
-    else L.forEach((l, i) => text(px + 6, 194 - up + i * 10, l, DIM)); if (A.t === 'self' && ab === k) right(W - 6, 167 - up, finger ? 'Tap again to do it' : 'Press the key again to do it', GOLD); else if (touch && D?.ok && armed) right(W - 6, 167 - up, 'Tap again to do it', GOLD);
-  } else if (ready && P?.why) { right(W - 6, 216, P.why, DIM); }
+    if (note) {
+      // What a kick would do comes first, and stands out from the description.
+      const D = cask && P?.ab === 'kick' ? P.D : null,
+        bad = D?.ok && D.hits.find(h => h.ally),
+        hot = D && (!D.ok || bad),
+        K = D
+          ? wrap(
+              !D.ok
+                ? D.why
+                : bad
+                  ? `${F.unit(bad.id).name} is in the way!`
+                  : D.fiery
+                    ? 'Kick it into the fire'
+                    : D.struck
+                      ? `Kick it into ${F.unit(D.struck).name}: ${D.hits[0].lo}-${D.hits[0].hi}`
+                      : `Kick it ${D.roll.length - 1} square${D.roll.length > 2 ? 's' : ''} away`,
+              103,
+            )
+          : [];
+      const L = [...K, ...wrap(note[1], 103)],
+        far = (cask || high) && ui.ptr.x > W / 2,
+        X = far ? 4 : px,
+        up = Math.max(0, L.length - 3) * 10 + (far ? 20 : 0),
+        tall = 47 + up - (far ? 20 : 0);
+      // On the side of the room that is not pointed at, because it would cover the very square.
+      panel(X, 178 - up, 114, tall);
+      text(X + 6, 183 - up, note[0], OR);
+      L.forEach((l, i) => text(X + 6, 194 - up + i * 10, l, i >= K.length ? DIM : hot ? '#ff9a7a' : CR));
+      if (touch && D?.ok && armed) right(W - 6, 167 - up, 'Tap again to do it', GOLD);
+    } else if (ready && k) {
+      const A = ABIL[k],
+        D = !tip?.ab && P?.ab === k ? P.D : null,
+        many2 = k === 'fireball' || k === 'bolt' || !!A.dice,
+        burns = !['ice', 'cone'].includes(k),
+        bad = D && D.ok && D.hits.find(h => h.ally),
+        told =
+          (D && !D.ok && hover && A.t !== 'self') ||
+          (D?.ok && D.hits.length && ((D.hits.length === 1 && !bad && !D.hits[0].avg && D.hits[0].lo) || many2 || D.hits[0].lo)),
+        L = told ? [] : wrap(about(sel, k), 103);
+      // The panel grows upwards, so that a long description is never cut.
+      const up = Math.max(0, L.length - 3) * 10;
+      panel(px, 178 - up, 114, 47 + up);
+      text(px + 6, 183 - up, (tw(nameOf(sel, k)) > 88 && A.brief) || nameOf(sel, k), OR);
+      const many = k === 'potion' ? F.potions : (sel.uses[k] ?? shotsOf(sel, k));
+      if (many !== undefined) right(px + 108, 183 - up, `x${many}`);
+      const one = D?.ok && D.hits.length === 1 && !bad && !D.hits[0].avg ? D.hits[0] : null;
+      if (D && !D.ok && hover && A.t !== 'self') {
+        text(px + 6, 195, D.why, '#ff9a7a');
+      } else if (D?.ok && one && one.lo) {
+        text(px + 6, 194, `Hits ${one.p}%${opt.rolls && one.p < 100 ? ` (${needOf(one.p)}+)` : ''}`);
+        right(px + 108, 194, one.lo === one.hi ? one.lo : `${one.lo}-${one.hi}`, '#ffffff');
+        (D.notes.length ? D.notes : [[one.k > 1 ? '' : touch ? '' : 'Click to attack', '']])
+          .slice(0, one.k > 1 ? 1 : 2)
+          .forEach(([n, v], i) => {
+            text(px + 6, 204 + i * 10, n, DIM);
+            if (v) right(px + 108, 204 + i * 10, (v > 0 ? '+' : '') + v, v > 0 ? GREEN : '#ff9a7a');
+          });
+        if (one.k > 1) text(px + 6, 214, one.k > 2 ? 'Triple damage' : 'Double damage', GOLD);
+      } else if (D?.ok && D.hits.length && (many2 || D.hits[0].lo)) {
+        const n = D.hits.filter(h => !h.ally).length;
+        text(px + 6, 194, n === 1 ? '1 enemy' : n ? `${n} enemies` : 'No enemies');
+        const h = D.hits[0];
+        right(px + 108, 194, `${h.lo}-${h.hi}`, '#ffffff');
+        text(px + 6, 204, ABIL[k].cd ? 'Each may be missed' : A.sure ? 'Nobody can resist' : 'Half if they save', DIM);
+        if (bad) {
+          rect(px + 4, 213, 106, 9, '#6a1428');
+          mid(px + 57, 214, `${F.unit(bad.id).name} ${burns ? 'will burn' : 'is in the way'}!`, '#ffe8dc', false);
+        } else if (burns && k !== 'light' && D.tiles.some(p => F.props[p] === 'barrel')) text(px + 6, 214, 'Sets off the oil', OR);
+        else if (!A.sure) text(px + 6, 214, ABIL[k].cd ? '% is the chance to hit' : '% is for full damage', DIM);
+      } else L.forEach((l, i) => text(px + 6, 194 - up + i * 10, l, DIM));
+      if (A.t === 'self' && ab === k) right(W - 6, 167 - up, finger ? 'Tap again to do it' : 'Press the key again to do it', GOLD);
+      else if (touch && D?.ok && armed) right(W - 6, 167 - up, 'Tap again to do it', GOLD);
+    } else if (ready && P?.why) {
+      right(W - 6, 216, P.why, DIM);
+    }
   };
-  g.save(); g.translate(0, -lift); if (large.on && tip && !hover && !(finger && ab)) zoomed(W - 4, 225, explainIt); else explainIt(); g.restore();
-  tray(); F.heroes.forEach((live, i) => { const kind = live.kind, u = s.units.find(q => q.id === live.id), x = card(i, kind, live.name, u.hp, u.max, { on: sel?.id === u.id, down: u.down, dim: done(live) && ready }); if (ready && !u.down) { rect(x + 43, 234, 3, 3, done(live) ? '#3a3048' : GOLD); rect(x + 43, 239, 3, 3, live.left >= 1 && !live.stuck ? BLUE : '#3a3048'); } button(x, 232, 49, 35, () => { if (!old && (live.down || sel === live)) { SFX.tick(); game.character(live.kind); } else pickHero(live); }, { hero: u.id }); });
-  if (sel) { const { x, w, key } = MOVE_AT, no = rooted(sel), on = ready && !ab && !no; panel(x, 233, 23, 23 + TALL, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon('move', x + 3, 236 + TALL / 3); if (no || !ready) rect(x + 2, 235, 19, 19 + TALL, '#14101d', .62); else { const n = Math.floor(sel.left); text(x + 21 - tw(n), 247 + TALL, n, '#8ab0e0'); } if (!touch) mid(x + 12, 259, short(cap(key), 23), on ? GOLD : DIM); button(x, 231, w, 38, walkMode, { move: 1 }); }
-  const B = sel && barAt(sel.bar.length, sel.top); if (touch && B?.[0].h < 38) { const w = Math.max(...B.map(b => b.x + b.w)) - 237; panel(235, 209, w + 4, 32, '#5c4a46', '#14101d'); rect(237, 226, w, 16, '#14101d'); }
-  if (B?.[0].h < 38) sel.bar.forEach((a, i) => { const { x, y, w, h } = B[i], key = short(cap(keyAt(sel, i)), 21).toUpperCase(), why = F.blocked(sel, a), on = ab === a; panel(x, y, w - 1, h - 1, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon(a, x + 2, y + 3); if (why || !ready) rect(x + 2, y + 2, w - 5, h - 5, '#14101d', .62); if (!touch) right(x + w - 3, y + 2, key, on ? GOLD : DIM); const n = a === 'potion' ? F.potions : sel.uses[a] ?? (sel.cd[a] || shotsOf(sel, a)); if (n !== null && n !== undefined) right(x + w - 3, y + h - 9, n, sel.cd[a] ? '#8ab0e0' : '#fff'); button(x, y, w, h, () => choose(a, !finger), { ab: a }); });
-  else if (sel) sel.bar.forEach((a, i) => { const { x, w } = B[i], key = short(cap(keyAt(sel, i)), 21).toUpperCase(), why = F.blocked(sel, a), on = ab === a; panel(x, 233, Math.min(23, w + 1), 23 + TALL, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon(a, x + 5, 238 + TALL / 3); if (why || !ready) rect(x + 2, 235, Math.min(19, w - 3), 19 + TALL, '#14101d', .62); if (!touch) mid(x + 12, 259, key, on ? GOLD : DIM); const n = a === 'potion' ? F.potions : sel.uses[a] ?? (sel.cd[a] || shotsOf(sel, a)); if (n !== null && n !== undefined) text(x + 21 - tw(n), 247 + TALL, n, sel.cd[a] ? '#8ab0e0' : '#fff'); button(x, 231, w, 38, () => choose(a, !finger), { ab: a }); });
-  const all = ready && !waiting().length, p = all && blink(now, 350); panel(416, 233, 60, 23 + TALL, p ? GOLD : '#a88654', ready ? '#5a2430' : '#2a2030'); if (mover !== undefined) { const q = hurried() ? GOLD : CR; mid(446, 241, 'Faster', q); if (touch) mid(446, 252, 'Hold', DIM); else mid(446, 259, `Hold ${cap('Space')}`, DIM); } else { mid(446, 241 + TALL / 2, all ? 'End round' : 'End turn', ready ? CR : DIM); mid(446, 259, touch ? '' : cap('Space'), DIM); } button(416, 231, 60, 38, endTurn, { end: 1 });
-  if (banner && now - banner.t < banner.ms) { const k = clamp(Math.min((now - banner.t) / 120, (banner.t + banner.ms - now) / 200), 0, 1), w = tw(banner.s) + 40; g.globalAlpha = k; rect(W / 2 - w / 2, 34, w, 17, '#0a080e', .82 * k); g.globalAlpha = k; g.fillStyle = '#a88654'; g.fillRect(W / 2 - w / 2, 34, w, 1); g.fillRect(W / 2 - w / 2, 50, w, 1); g.globalAlpha = 1; mid(W / 2, 39, banner.s, banner.c); }
-  else drawHelp(ready, warn ? 12 : 0);
+  g.save();
+  g.translate(0, -lift);
+  if (large.on && tip && !hover && !(finger && ab)) zoomed(W - 4, 225, explainIt);
+  else explainIt();
+  g.restore();
+  tray();
+  F.heroes.forEach((live, i) => {
+    const kind = live.kind,
+      u = s.units.find(q => q.id === live.id),
+      x = card(i, kind, live.name, u.hp, u.max, { on: sel?.id === u.id, down: u.down, dim: done(live) && ready });
+    if (ready && !u.down) {
+      rect(x + 43, 234, 3, 3, done(live) ? '#3a3048' : GOLD);
+      rect(x + 43, 239, 3, 3, live.left >= 1 && !live.stuck ? BLUE : '#3a3048');
+    }
+    button(
+      x,
+      232,
+      49,
+      35,
+      () => {
+        if (!old && (live.down || sel === live)) {
+          SFX.tick();
+          game.character(live.kind);
+        } else pickHero(live);
+      },
+      { hero: u.id },
+    );
+  });
+  if (sel) {
+    const { x, w, key } = MOVE_AT,
+      no = rooted(sel),
+      on = ready && !ab && !no;
+    panel(x, 233, 23, 23 + TALL, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e');
+    icon('move', x + 3, 236 + TALL / 3);
+    if (no || !ready) rect(x + 2, 235, 19, 19 + TALL, '#14101d', 0.62);
+    else {
+      const n = Math.floor(sel.left);
+      text(x + 21 - tw(n), 247 + TALL, n, '#8ab0e0');
+    }
+    if (!touch) mid(x + 12, 259, short(cap(key), 23), on ? GOLD : DIM);
+    button(x, 231, w, 38, walkMode, { move: 1 });
+  }
+  const B = sel && barAt(sel.bar.length, sel.top);
+  if (touch && B?.[0].h < 38) {
+    const w = Math.max(...B.map(b => b.x + b.w)) - 237;
+    panel(235, 209, w + 4, 32, '#5c4a46', '#14101d');
+    rect(237, 226, w, 16, '#14101d');
+  }
+  if (B?.[0].h < 38)
+    sel.bar.forEach((a, i) => {
+      const { x, y, w, h } = B[i],
+        key = short(cap(keyAt(sel, i)), 21).toUpperCase(),
+        why = F.blocked(sel, a),
+        on = ab === a;
+      panel(x, y, w - 1, h - 1, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e');
+      icon(a, x + 2, y + 3);
+      if (why || !ready) rect(x + 2, y + 2, w - 5, h - 5, '#14101d', 0.62);
+      if (!touch) right(x + w - 3, y + 2, key, on ? GOLD : DIM);
+      const n = a === 'potion' ? F.potions : (sel.uses[a] ?? (sel.cd[a] || shotsOf(sel, a)));
+      if (n !== null && n !== undefined) right(x + w - 3, y + h - 9, n, sel.cd[a] ? '#8ab0e0' : '#fff');
+      button(x, y, w, h, () => choose(a, !finger), { ab: a });
+    });
+  else if (sel)
+    sel.bar.forEach((a, i) => {
+      const { x, w } = B[i],
+        key = short(cap(keyAt(sel, i)), 21).toUpperCase(),
+        why = F.blocked(sel, a),
+        on = ab === a;
+      panel(x, 233, Math.min(23, w + 1), 23 + TALL, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e');
+      icon(a, x + 5, 238 + TALL / 3);
+      if (why || !ready) rect(x + 2, 235, Math.min(19, w - 3), 19 + TALL, '#14101d', 0.62);
+      if (!touch) mid(x + 12, 259, key, on ? GOLD : DIM);
+      const n = a === 'potion' ? F.potions : (sel.uses[a] ?? (sel.cd[a] || shotsOf(sel, a)));
+      if (n !== null && n !== undefined) text(x + 21 - tw(n), 247 + TALL, n, sel.cd[a] ? '#8ab0e0' : '#fff');
+      button(x, 231, w, 38, () => choose(a, !finger), { ab: a });
+    });
+  const all = ready && !waiting().length,
+    p = all && blink(now, 350);
+  panel(416, 233, 60, 23 + TALL, p ? GOLD : '#a88654', ready ? '#5a2430' : '#2a2030');
+  if (mover !== undefined) {
+    const q = hurried() ? GOLD : CR;
+    mid(446, 241, 'Faster', q);
+    if (touch) mid(446, 252, 'Hold', DIM);
+    else mid(446, 259, `Hold ${cap('Space')}`, DIM);
+  } else {
+    mid(446, 241 + TALL / 2, all ? 'End round' : 'End turn', ready ? CR : DIM);
+    mid(446, 259, touch ? '' : cap('Space'), DIM);
+  }
+  button(416, 231, 60, 38, endTurn, { end: 1 });
+  if (banner && now - banner.t < banner.ms) {
+    const k = clamp(Math.min((now - banner.t) / 120, (banner.t + banner.ms - now) / 200), 0, 1),
+      w = tw(banner.s) + 40;
+    g.globalAlpha = k;
+    rect(W / 2 - w / 2, 34, w, 17, '#0a080e', 0.82 * k);
+    g.globalAlpha = k;
+    g.fillStyle = '#a88654';
+    g.fillRect(W / 2 - w / 2, 34, w, 1);
+    g.fillRect(W / 2 - w / 2, 50, w, 1);
+    g.globalAlpha = 1;
+    mid(W / 2, 39, banner.s, banner.c);
+  } else drawHelp(ready, warn ? 12 : 0);
 }
 /** Where a point of the room lies on the screen, however large the room is shown. */
 const onScreen = (x, y) => [near.x + x * near.k, near.y + y * near.k];
 /** The line of the help that is on the screen, and what it was worked out from. */
-let told = null, toldOf = {};
+let told = null,
+  toldOf = {};
 /** Whether the last thing was done with the arrow keys and Enter. The help then speaks of keys, until the pointer moves. */
 let byKeys = false;
 /** An enemy that whoever has the turn could attack at once: the closest one. */
-function prey() { const L = F.foes.filter(f => consider(f.x, f.y, basicOf(sel))?.D?.ok).map(f => [Math.hypot(f.x - sel.x, f.y - sel.y), f]); return L.sort((a, b) => a[0] - b[0])[0]?.[1] || null; }
+function prey() {
+  const L = F.foes.filter(f => consider(f.x, f.y, basicOf(sel))?.D?.ok).map(f => [Math.hypot(f.x - sel.x, f.y - sel.y), f]);
+  return L.sort((a, b) => a[0] - b[0])[0]?.[1] || null;
+}
 /** The closest bell or candle that whoever has the turn could see to at once. */
 function chore() {
-  const L = Object.keys(F.props).map(k => k.split(',').map(Number)).filter(p => F.taskAt(...p) && consider(...p)?.D?.ok);
-  const [p] = L.sort((a, b) => Math.hypot(a[0] - sel.x, a[1] - sel.y) - Math.hypot(b[0] - sel.x, b[1] - sel.y)); return p ? { x: p[0], y: p[1] } : null;
+  const L = Object.keys(F.props)
+    .map(k => k.split(',').map(Number))
+    .filter(p => F.taskAt(...p) && consider(...p)?.D?.ok);
+  const [p] = L.sort((a, b) => Math.hypot(a[0] - sel.x, a[1] - sel.y) - Math.hypot(b[0] - sel.x, b[1] - sel.y));
+  return p ? { x: p[0], y: p[1] } : null;
 }
 /** `down` keeps it below a warning at the upper right. */
 function drawHelp(ready, down) {
-  if (!ready || old || opened || paused() || !helping(S)) { told = null; return; }
-  if (toldOf.snap !== snap || toldOf.sel !== sel) toldOf = { snap, sel, near: sel && prey(), task: sel && chore(), room: !!sel && !sel.down && Object.keys(F.reach(sel).D).length > 1 };
-  told = lineFor(F, sel, { done: S.help, near: toldOf.near, task: toldOf.task, room: toldOf.room, ab, keys: byKeys, key: sel && cap(keyAt(sel, Math.max(0, sel.bar.indexOf(basicOf(sel))))) }); if (!told) return;
-  drawLine(told, () => { SFX.tick(); helpOn(S, false); }, down);
+  if (!ready || old || opened || paused() || !helping(S)) {
+    told = null;
+    return;
+  }
+  if (toldOf.snap !== snap || toldOf.sel !== sel)
+    toldOf = { snap, sel, near: sel && prey(), task: sel && chore(), room: !!sel && !sel.down && Object.keys(F.reach(sel).D).length > 1 };
+  told = lineFor(F, sel, {
+    done: S.help,
+    near: toldOf.near,
+    task: toldOf.task,
+    room: toldOf.room,
+    ab,
+    keys: byKeys,
+    key: sel && cap(keyAt(sel, Math.max(0, sel.bar.indexOf(basicOf(sel))))),
+  });
+  if (!told) return;
+  drawLine(
+    told,
+    () => {
+      SFX.tick();
+      helpOn(S, false);
+    },
+    down,
+  );
   // The arrow goes as soon as the thing itself is pointed at, because then the chance to hit stands there.
-  const { at } = told, q = lineBox(told.t, down); if (!at) return; if (at === 'end') { arrow(446, 230); return; }
-  const foe = at.id !== undefined, [x, y] = foe ? foot(V[at.id]) : spot(at.x, at.y, 16), [X, Y] = onScreen(x, y - (foe ? tall(at.kind) + 4 : F.goal === 'candles' ? 28 : 20));
-  if (hover && hover[0] === at.x && hover[1] === at.y || X < 6 || X > W - 6 || Y > 222) return; arrow(X, X > q.x - 6 && X < q.x + q.w + 6 ? Math.max(Y, q.y + q.h + 18) : Math.max(Y, 40));
+  const { at } = told,
+    q = lineBox(told.t, down);
+  if (!at) return;
+  if (at === 'end') {
+    arrow(446, 230);
+    return;
+  }
+  const foe = at.id !== undefined,
+    [x, y] = foe ? foot(V[at.id]) : spot(at.x, at.y, 16),
+    [X, Y] = onScreen(x, y - (foe ? tall(at.kind) + 4 : F.goal === 'candles' ? 28 : 20));
+  if ((hover && hover[0] === at.x && hover[1] === at.y) || X < 6 || X > W - 6 || Y > 222) return;
+  arrow(X, X > q.x - 6 && X < q.x + q.w + 6 ? Math.max(Y, q.y + q.h + 18) : Math.max(Y, 40));
 }
 /** Closes the dice that wait to be read, once they have come to rest. */
 const goOn = () => opened?.go?.();
-const endTurn = () => { if (!busy && inFight() && !F.over && sel) { ab = null; if (!old) turnEnds(S, F, told?.k); SFX.tick(); order(() => waiting().length ? F.pass(sel, opt.hold) : F.endTurn()); } };
+const endTurn = () => {
+  if (!busy && inFight() && !F.over && sel) {
+    ab = null;
+    if (!old) turnEnds(S, F, told?.k);
+    SFX.tick();
+    order(() => (waiting().length ? F.pass(sel, opt.hold) : F.endTurn()));
+  }
+};
 
 // ---------- a fight with the keys alone
 /** The squares that the chosen action could be meant for, from left to right as they lie on the screen, or null if any square will do. */
 function targets() {
-  const A = ab && ABIL[ab], t = A?.t, all = q => Object.keys(q).map(k => k.split(',').map(Number)); if (!A || !['enemy', 'burn', 'ally', 'other', 'friend'].includes(t)) return null;
-  const L = (['enemy', 'burn'].includes(t) ? F.foes : F.heroes).map(u => [u.x, u.y]); if (t === 'burn') L.push(...all(F.props).filter(p => F.props[p] === 'barrel'), ...all(F.surf));
-  const good = [...new Map(L.map(p => [p.join(), p])).values()].filter(p => consider(...p)?.D?.ok); return (good.length ? good : L).sort((a, b) => (a[0] - a[1]) - (b[0] - b[1]) || a[0] - b[0]);
+  const A = ab && ABIL[ab],
+    t = A?.t,
+    all = q => Object.keys(q).map(k => k.split(',').map(Number));
+  if (!A || !['enemy', 'burn', 'ally', 'other', 'friend'].includes(t)) return null;
+  const L = (['enemy', 'burn'].includes(t) ? F.foes : F.heroes).map(u => [u.x, u.y]);
+  if (t === 'burn') L.push(...all(F.props).filter(p => F.props[p] === 'barrel'), ...all(F.surf));
+  const good = [...new Map(L.map(p => [p.join(), p])).values()].filter(p => consider(...p)?.D?.ok);
+  return (good.length ? good : L).sort((a, b) => a[0] - a[1] - (b[0] - b[1]) || a[0] - b[0]);
 }
 const closest = L => [...L].sort((a, b) => Math.hypot(a[0] - sel.x, a[1] - sel.y) - Math.hypot(b[0] - sel.x, b[1] - sel.y))[0];
 /** Where the choice begins: at the square that the pointer is on, or else at the closest that makes sense. */
-const begin = () => { const L = targets(), on = hover && (!L || L.some(p => p.join() === hover.join())); return on ? hover : L?.length ? closest(L) : ab && F.foes.length ? closest(F.foes.map(f => [f.x, f.y])) : [sel.x, sel.y]; };
+const begin = () => {
+  const L = targets(),
+    on = hover && (!L || L.some(p => p.join() === hover.join()));
+  return on ? hover : L?.length ? closest(L) : ab && F.foes.length ? closest(F.foes.map(f => [f.x, f.y])) : [sel.x, sel.y];
+};
 /** The four arrow keys go along the rows of squares, each turned a little to the right of where it points. With an action that needs a target they go from one to the next. */
 const STEER = { arrowup: [0, -1], arrowright: [1, 0], arrowdown: [0, 1], arrowleft: [-1, 0] };
 function steer(k) {
-  if (!sel || busy || F.over) return; byKeys = true; const L = targets(), was = cursor, [a, b] = STEER[k]; if (!was) { cursor = begin(); if (ab) { SFX.tick(); return; } }
-  if (L?.length) { const i = L.findIndex(p => p.join() === cursor.join()); SFX.tick(); cursor = L[(Math.max(0, i) + (a + b) + L.length) % L.length]; return; }
-  const to = [clamp(cursor[0] + a, 0, GW - 1), clamp(cursor[1] + b, 0, GH - 1)]; if (to.join() === cursor.join()) SFX.no(); else { cursor = to; SFX.tick(); }
+  if (!sel || busy || F.over) return;
+  byKeys = true;
+  const L = targets(),
+    was = cursor,
+    [a, b] = STEER[k];
+  if (!was) {
+    cursor = begin();
+    if (ab) {
+      SFX.tick();
+      return;
+    }
+  }
+  if (L?.length) {
+    const i = L.findIndex(p => p.join() === cursor.join());
+    SFX.tick();
+    cursor = L[(Math.max(0, i) + (a + b) + L.length) % L.length];
+    return;
+  }
+  const to = [clamp(cursor[0] + a, 0, GW - 1), clamp(cursor[1] + b, 0, GH - 1)];
+  if (to.join() === cursor.join()) SFX.no();
+  else {
+    cursor = to;
+    SFX.tick();
+  }
 }
 /** Enter does what is shown. Before anything is chosen it only shows where the choice begins, so that nobody ends a turn with it by accident. */
 function confirm() {
-  if (!sel || busy || F.over) return; byKeys = true; if (ab && ABIL[ab].t === 'self') { choose(ab); return; }
-  if (cursor) { look(); if (preview) commit(preview); else SFX.no(); } else if (!waiting().length) endTurn(); else { cursor = begin(); SFX.tick(); }
+  if (!sel || busy || F.over) return;
+  byKeys = true;
+  if (ab && ABIL[ab].t === 'self') {
+    choose(ab);
+    return;
+  }
+  if (cursor) {
+    look();
+    if (preview) commit(preview);
+    else SFX.no();
+  } else if (!waiting().length) endTurn();
+  else {
+    cursor = begin();
+    SFX.tick();
+  }
 }
 
 // ---------- what a screen reader hears of a fight, beside the record
-let toldSel = null, toldAt = '';
+let toldSel = null,
+  toldAt = '';
 /** Who has the turn, the action that is chosen, and what is on the chosen square and would come of it. */
 function describe() {
-  if (!inFight() || busy || opened || F.over || !sel) { toldSel = null; toldAt = ''; return; }
-  if (toldSel !== sel) { toldSel = sel; toldAt = ''; tell(`${sel.name}: ${sel.hp} of ${sel.max} hit points. ${sel.acted ? 'Has acted. ' : ''}${rooted(sel) || `${Math.floor(sel.left)} steps left`}.`); }
-  const k = [ab, cursor].join(); if (k === toldAt) return; const was = toldAt; toldAt = k; if (!cursor) { if (ab) tell(`${nameOf(sel, ab)}. ${about(sel, ab)}`); return; }
-  if (ab && !was.startsWith(ab)) tell(nameOf(sel, ab) + '.'); const [x, y] = cursor, u = F.at(x, y), p = F.props[cursor], P = preview, D = P?.D, hit = D?.ok && D.hits.find(h => h.id === u?.id) || D?.ok && D.hits[0];
-  tell([u ? `${u.name}, ${u.hp} of ${u.max} hit points` : p ? { barrel: 'Barrel', candle: 'Candle', lit: 'Burning candle', glass: 'Hourglass', pillar: 'Pillar' }[p] || (F.taskAt(x, y) ? 'The bell' : 'Something in the way') : `Row ${y + 1}, square ${x + 1}`, u && F.tags(u).join(', '),
-    D && !D.ok ? D.why : hit?.p !== undefined ? `${hit.p}% to hit` : '', D?.ok && D.hits.some(h => h.ally) && 'Somebody of the party is in the way', P?.walk?.length && `${P.walk.length} ${P.walk.length > 1 ? 'steps' : 'step'}`, P?.why].filter(Boolean).join('. ') + '.');
+  if (!inFight() || busy || opened || F.over || !sel) {
+    toldSel = null;
+    toldAt = '';
+    return;
+  }
+  if (toldSel !== sel) {
+    toldSel = sel;
+    toldAt = '';
+    tell(
+      `${sel.name}: ${sel.hp} of ${sel.max} hit points. ${sel.acted ? 'Has acted. ' : ''}${rooted(sel) || `${Math.floor(sel.left)} steps left`}.`,
+    );
+  }
+  const k = [ab, cursor].join();
+  if (k === toldAt) return;
+  const was = toldAt;
+  toldAt = k;
+  if (!cursor) {
+    if (ab) tell(`${nameOf(sel, ab)}. ${about(sel, ab)}`);
+    return;
+  }
+  if (ab && !was.startsWith(ab)) tell(nameOf(sel, ab) + '.');
+  const [x, y] = cursor,
+    u = F.at(x, y),
+    p = F.props[cursor],
+    P = preview,
+    D = P?.D,
+    hit = (D?.ok && D.hits.find(h => h.id === u?.id)) || (D?.ok && D.hits[0]);
+  tell(
+    [
+      u
+        ? `${u.name}, ${u.hp} of ${u.max} hit points`
+        : p
+          ? { barrel: 'Barrel', candle: 'Candle', lit: 'Burning candle', glass: 'Hourglass', pillar: 'Pillar' }[p] ||
+            (F.taskAt(x, y) ? 'The bell' : 'Something in the way')
+          : `Row ${y + 1}, square ${x + 1}`,
+      u && F.tags(u).join(', '),
+      D && !D.ok ? D.why : hit?.p !== undefined ? `${hit.p}% to hit` : '',
+      D?.ok && D.hits.some(h => h.ally) && 'Somebody of the party is in the way',
+      P?.walk?.length && `${P.walk.length} ${P.walk.length > 1 ? 'steps' : 'step'}`,
+      P?.why,
+    ]
+      .filter(Boolean)
+      .join('. ') + '.',
+  );
 }
 /** The screens that are read out as they stand. The others tell their own words as they come. */
-const readable = () => paused() || title || making || !scene() && !walking() && (tree.open || sheet.id || journal.open || !['talk', 'note'].includes(S?.stage));
+const readable = () =>
+  paused() ||
+  title ||
+  making ||
+  (!scene() && !walking() && (tree.open || sheet.id || journal.open || !['talk', 'note'].includes(S?.stage)));
 
 // ---------- pointer, keys and the clock
 /** Whatever is held counts as let go: a window that loses the focus never hears of it. */
-function letGo() { heldAt = null; walkStop(); fingers.clear(); pair = press = null; }
-addEventListener('blur', letGo); document.addEventListener?.('visibilitychange', () => { if (document.hidden) letGo(); });
-for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { heldAt = null; });
-const at = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+function letGo() {
+  heldAt = null;
+  walkStop();
+  fingers.clear();
+  pair = press = null;
+}
+addEventListener('blur', letGo);
+document.addEventListener?.('visibilitychange', () => {
+  if (document.hidden) letGo();
+});
+for (const k of ['pointerup', 'pointercancel'])
+  addEventListener(k, () => {
+    heldAt = null;
+  });
+const at = e => {
+  const r = cv.getBoundingClientRect();
+  return { x: ((e.clientX - r.left) * W) / r.width, y: ((e.clientY - r.top) * H) / r.height };
+};
 /** The view of every screen but the halls and the room of a fight. It is whole again on the next screen. */
-let page = whole(W, H), pageIs = '';
-const place = e => { ui.ptr = inside(page, at(e)); };
+let page = whole(W, H),
+  pageIs = '';
+const place = e => {
+  ui.ptr = inside(page, at(e));
+};
 let finger = false;
-function look() { const b = ui.hot.findLast(inBox), on = inFight(); ui.tip = b?.tipKey || null; hover = null; if (on && !b && ui.ptr.y > 24 && ui.ptr.y < VIEW) { const p = inside(near, ui.ptr); hover = under(p.x, p.y); } if (on && cursor) { hover = cursor; ui.tip = null; } preview = on && !busy && F.side === 'hero' && !F.over ? hover ? consider(...hover) : ab && ABIL[ab].t === 'self' ? consider(sel.x, sel.y) : ui.tip?.ab && ABIL[ui.tip.ab].t === 'self' && !F.blocked(sel, ui.tip.ab) ? consider(sel.x, sel.y, ui.tip.ab) : null : null; }
-const walking = () => !paused() && !title && !old && !making && S?.stage === 'walk' && !tree.open && !sheet.id && !journal.open && !rising(S);
+function look() {
+  const b = ui.hot.findLast(inBox),
+    on = inFight();
+  ui.tip = b?.tipKey || null;
+  hover = null;
+  if (on && !b && ui.ptr.y > 24 && ui.ptr.y < VIEW) {
+    const p = inside(near, ui.ptr);
+    hover = under(p.x, p.y);
+  }
+  if (on && cursor) {
+    hover = cursor;
+    ui.tip = null;
+  }
+  preview =
+    on && !busy && F.side === 'hero' && !F.over
+      ? hover
+        ? consider(...hover)
+        : ab && ABIL[ab].t === 'self'
+          ? consider(sel.x, sel.y)
+          : ui.tip?.ab && ABIL[ui.tip.ab].t === 'self' && !F.blocked(sel, ui.tip.ab)
+            ? consider(sel.x, sel.y, ui.tip.ab)
+            : null
+      : null;
+}
+const walking = () =>
+  !paused() && !title && !old && !making && S?.stage === 'walk' && !tree.open && !sheet.id && !journal.open && !rising(S);
 /** The fingers on the screen: where each came down and is now, and whether it moves the party in the halls. `press` is the one that may still be a tap, and `pair` two that make the picture larger. */
-const fingers = new Map(); let press = null, pair = null;
+const fingers = new Map();
+let press = null,
+  pair = null;
 /** Two fingers and a finger that drags change the room in a fight, and the whole picture on other screens. */
-const seen = () => inFight() ? near : page, see = z => { if (inFight()) near = z; else page = z; };
+const seen = () => (inFight() ? near : page),
+  see = z => {
+    if (inFight()) near = z;
+    else page = z;
+  };
 /** A finger is put on the button that it only just missed, unless it is on a square of the room. */
-function snapTo() { look(); if (!hover) ui.ptr = meant(ui.hot, ui.ptr, walking() && ui.ptr.y < VIEW ? MISS / 2 : MISS); }
+function snapTo() {
+  look();
+  if (!hover) ui.ptr = meant(ui.hot, ui.ptr, walking() && ui.ptr.y < VIEW ? MISS / 2 : MISS);
+}
 const onButton = p => ui.hot.some(b => b.fn && p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h);
 function hit(byFinger) {
-  if (!title && S?.stage === 'town' && inPlace() && !journal.open && !sheet.id && now - dealt < 400) return; look(); const b = ui.hot.findLast(inBox), was = title; if (elsewhere) { b?.fn?.(); return; } if (b?.fn) { b.fn(); if (byFinger && was && !title && opt.full) game.widen(); return; } if (b || !inFight() || busy || !preview) return;
+  if (!title && S?.stage === 'town' && inPlace() && !journal.open && !sheet.id && now - dealt < 400) return;
+  look();
+  const b = ui.hot.findLast(inBox),
+    was = title;
+  if (elsewhere) {
+    b?.fn?.();
+    return;
+  }
+  if (b?.fn) {
+    b.fn();
+    if (byFinger && was && !title && opt.full) game.widen();
+    return;
+  }
+  if (b || !inFight() || busy || !preview) return;
   // A finger has no hover, so the first tap shows what would happen and the second one does it.
-  if (byFinger && !preview.pick) { const k = [hover, ab, sel.id].join(); if (armed !== k) { armed = k; SFX.tick(); return; } armed = ''; } const p = preview; commit(p);
+  if (byFinger && !preview.pick) {
+    const k = [hover, ab, sel.id].join();
+    if (armed !== k) {
+      armed = k;
+      SFX.tick();
+      return;
+    }
+    armed = '';
+  }
+  const p = preview;
+  commit(p);
 }
-const hold = e => { try { cv.setPointerCapture(e.pointerId); } catch { /* an artificial pointer */ } };
+const hold = e => {
+  try {
+    cv.setPointerCapture(e.pointerId);
+  } catch {
+    /* an artificial pointer */
+  }
+};
 cv.addEventListener('pointermove', e => {
-  ui.typed = byKeys = false; cursor = ring.at = null; const f = fingers.get(e.pointerId); if (e.pointerType !== 'touch') { place(e); if (walking()) walkPointer('move', ui.ptr.x, ui.ptr.y); return; } if (!f) return; const was = f.at; f.at = at(e);
-  if (f.walks) { if (walking()) walkPointer('move', f.at.x, f.at.y, e.pointerId); return; } if (pair) { if (pair.F === F && pair.is === pageIs) see(pinch(pair.z, pair.from, pair.of.map(q => q.at))); return; }
-  if (Math.hypot(f.at.x - f.from.x, f.at.y - f.from.y) > SLIP && press === f) press = heldAt = null; const z = seen(); if (!press && fingers.size === 1 && z.k > 1) see(keep({ ...z, x: z.x + f.at.x - was.x, y: z.y + f.at.y - was.y }));
+  ui.typed = byKeys = false;
+  cursor = ring.at = null;
+  const f = fingers.get(e.pointerId);
+  if (e.pointerType !== 'touch') {
+    place(e);
+    if (walking()) walkPointer('move', ui.ptr.x, ui.ptr.y);
+    return;
+  }
+  if (!f) return;
+  const was = f.at;
+  f.at = at(e);
+  if (f.walks) {
+    if (walking()) walkPointer('move', f.at.x, f.at.y, e.pointerId);
+    return;
+  }
+  if (pair) {
+    if (pair.F === F && pair.is === pageIs)
+      see(
+        pinch(
+          pair.z,
+          pair.from,
+          pair.of.map(q => q.at),
+        ),
+      );
+    return;
+  }
+  if (Math.hypot(f.at.x - f.from.x, f.at.y - f.from.y) > SLIP && press === f) press = heldAt = null;
+  const z = seen();
+  if (!press && fingers.size === 1 && z.k > 1) see(keep({ ...z, x: z.x + f.at.x - was.x, y: z.y + f.at.y - was.y }));
 });
-for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => {
-  if (e.type === 'pointerup') wake(); /* a browser allows sound only once a finger is lifted */ if (e.pointerType !== 'touch') { if (walking()) walkPointer('up', ui.ptr.x, ui.ptr.y); return; }
-  const f = fingers.get(e.pointerId); fingers.delete(e.pointerId); pair = null; if (!f) return; if (f.walks) { if (walking()) walkPointer(k === 'pointerup' ? 'up' : 'cancel', f.at.x, f.at.y, e.pointerId); return; }
-  const taps = press === f && k === 'pointerup'; if (press === f) press = null; if (taps) { finger = true; hit(true); }
-});
+for (const k of ['pointerup', 'pointercancel'])
+  cv.addEventListener(k, e => {
+    if (e.type === 'pointerup') wake();
+    /* a browser allows sound only once a finger is lifted */ if (e.pointerType !== 'touch') {
+      if (walking()) walkPointer('up', ui.ptr.x, ui.ptr.y);
+      return;
+    }
+    const f = fingers.get(e.pointerId);
+    fingers.delete(e.pointerId);
+    pair = null;
+    if (!f) return;
+    if (f.walks) {
+      if (walking()) walkPointer(k === 'pointerup' ? 'up' : 'cancel', f.at.x, f.at.y, e.pointerId);
+      return;
+    }
+    const taps = press === f && k === 'pointerup';
+    if (press === f) press = null;
+    if (taps) {
+      finger = true;
+      hit(true);
+    }
+  });
 cv.addEventListener('pointerdown', e => {
-  ui.typed = byKeys = false; cursor = ring.at = null; heldAt = fingers.size ? null : clock; e.preventDefault(); wake(); finger = e.pointerType === 'touch';
-  if (!finger) { place(e); if (e.button === 2) { ab = null; return; } look(); if (!ui.hot.findLast(inBox)?.fn && walking() && ui.ptr.y < VIEW) { hold(e); walkPointer('down', ui.ptr.x, ui.ptr.y); return; } hit(false); return; }
+  ui.typed = byKeys = false;
+  cursor = ring.at = null;
+  heldAt = fingers.size ? null : clock;
+  e.preventDefault();
+  wake();
+  finger = e.pointerType === 'touch';
+  if (!finger) {
+    place(e);
+    if (e.button === 2) {
+      ab = null;
+      return;
+    }
+    look();
+    if (!ui.hot.findLast(inBox)?.fn && walking() && ui.ptr.y < VIEW) {
+      hold(e);
+      walkPointer('down', ui.ptr.x, ui.ptr.y);
+      return;
+    }
+    hit(false);
+    return;
+  }
   // What a finger means is known only when it is lifted: a second one may follow, to make the picture larger. In the halls it counts at once.
   // A browser can forget to say that a finger was lifted, for example when it opens a window of its own. The first finger of a new touch clears what is left.
-  if (e.isPrimary) { for (const [id, q] of fingers) if (q.walks) walkPointer('cancel', q.at.x, q.at.y, id); fingers.clear(); pair = press = null; } const f = { from: at(e), at: at(e) }; fingers.set(e.pointerId, f); hold(e); const alone = fingers.size === 1, free = walking() && f.at.y < VIEW && !onButton(meant(ui.hot, f.at, MISS / 2));
-  if (free) { f.walks = true; if (alone) ui.ptr = f.at; walkPointer('down', f.at.x, f.at.y, e.pointerId); return; } if (alone || walking()) { place(e); snapTo(); press = f; return; }
-  const of = [...fingers.values()].filter(q => !q.walks).slice(-2); press = null; if (of.length === 2 && !walking()) pair = { of, from: of.map(q => ({ ...q.at })), z: { ...seen() }, F, is: pageIs };
+  if (e.isPrimary) {
+    for (const [id, q] of fingers) if (q.walks) walkPointer('cancel', q.at.x, q.at.y, id);
+    fingers.clear();
+    pair = press = null;
+  }
+  const f = { from: at(e), at: at(e) };
+  fingers.set(e.pointerId, f);
+  hold(e);
+  const alone = fingers.size === 1,
+    free = walking() && f.at.y < VIEW && !onButton(meant(ui.hot, f.at, MISS / 2));
+  if (free) {
+    f.walks = true;
+    if (alone) ui.ptr = f.at;
+    walkPointer('down', f.at.x, f.at.y, e.pointerId);
+    return;
+  }
+  if (alone || walking()) {
+    place(e);
+    snapTo();
+    press = f;
+    return;
+  }
+  const of = [...fingers.values()].filter(q => !q.walks).slice(-2);
+  press = null;
+  if (of.length === 2 && !walking()) pair = { of, from: of.map(q => ({ ...q.at })), z: { ...seen() }, F, is: pageIs };
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 /** Whether the ring goes round the buttons here. A fight, the halls, the journal and the menu have keys of their own for everything. */
-const rings = () => paused() ? paused() !== 'menu' : !scene() && !walking() && !journal.open;
-function dropRing() { if (!ring.at) return; ring.at = null; ui.ptr = { x: -1, y: -1 }; }
+const rings = () => (paused() ? paused() !== 'menu' : !scene() && !walking() && !journal.open);
+function dropRing() {
+  if (!ring.at) return;
+  ring.at = null;
+  ui.ptr = { x: -1, y: -1 };
+}
 /** Puts the pointer on the button with the ring, so that it shows what a mouse would show. Without its button the ring goes away. */
-function holdRing() { if (!ring.at) return; const b = rings() && ringed(), p = b && openAt(b, ui.hot); if (p) { ring.at = b; ui.ptr = p; } else dropRing(); }
-const showRing = b => { if (b) { SFX.tick(); holdRing(); } else SFX.no(); ui.typed = false; };
+function holdRing() {
+  if (!ring.at) return;
+  const b = rings() && ringed(),
+    p = b && openAt(b, ui.hot);
+  if (p) {
+    ring.at = b;
+    ui.ptr = p;
+  } else dropRing();
+}
+const showRing = b => {
+  if (b) {
+    SFX.tick();
+    holdRing();
+  } else SFX.no();
+  ui.typed = false;
+};
 /** Tab goes from button to button, and Enter or the space bar presses the one with the ring. F still does what the screen is there for. True if the key was used. */
 function ringKey(e, k) {
-  if (!rings()) return false; if (k === 'tab') { showRing(stepRing(e.shiftKey ? -1 : 1)); return true; }
-  if (!ring.at || k !== 'enter' && (k !== ' ' || making)) return false; if (!e.repeat) { holdRing(); ui.typed = false; if (ringed()?.fn) { finger = false; hit(false); } else SFX.no(); } return true;
+  if (!rings()) return false;
+  if (k === 'tab') {
+    showRing(stepRing(e.shiftKey ? -1 : 1));
+    return true;
+  }
+  if (!ring.at || (k !== 'enter' && (k !== ' ' || making))) return false;
+  if (!e.repeat) {
+    holdRing();
+    ui.typed = false;
+    if (ringed()?.fn) {
+      finger = false;
+      hit(false);
+    } else SFX.no();
+  }
+  return true;
 }
 /** The arrow keys move it as well, where the screen has no other use for them. */
-const ringArrow = k => { if (!rings() || !STEER[k]) return false; showRing(goRing(...STEER[k])); return true; };
+const ringArrow = k => {
+  if (!rings() || !STEER[k]) return false;
+  showRing(goRing(...STEER[k]));
+  return true;
+};
 const HOLDS = [' ', 'enter', 'f'];
 /** A key as it is meant. While a name is typed, every letter is only a letter. */
-const heardAs = e => making && !telling() && naming() ? e : translate(e);
-addEventListener('keyup', raw => { const e = heardAs(raw); if (HOLDS.includes(e.key.toLowerCase())) heldAt = null; if (!old && !title && !making && S?.stage === 'walk') walkKey(e, false); });
-addEventListener('keydown', raw => {
-  if (!raw.ctrlKey && !raw.metaKey && !raw.altKey && !elsewhere && takeKey(raw)) { raw.preventDefault(); ui.typed = true; return; } const e = heardAs(raw);
-  // AltGr, and Option on a Mac, write letters with accents. A browser reports them like a shortcut.
-  const accent = making && !e.metaKey && e.key.length === 1 && e.key > '\x7f'; if (!accent && (e.ctrlKey || e.metaKey || e.altKey) || rescued()) return; if (elsewhere) { if (uses(e) && !e.repeat) goHere(); return; } wake(); ui.typed = true; /* The box about a person closes until the pointer moves again. */ const k = e.key.toLowerCase(); if (HOLDS.includes(k) && !e.repeat) heldAt = clock; if (ringKey(e, k)) { e.preventDefault(); return; }
-  if (paused() && k !== 'm') { if (['settings', 'how', 'yield'].includes(paused()) && ringArrow(k)) { e.preventDefault(); return; } if (k === 'tab' || k === ' ' || STEER[k]) e.preventDefault(); pauseKey(game, e); return; } if (journal.open && k !== 'm') { if (journalKey(e)) e.preventDefault(); return; } if (sheet.id && k !== 'm') { if (sheetKey(game, k)) { e.preventDefault(); dropRing(); } return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); if (STEER[k]) dropRing(); return; } if (opened && inFight() && (uses(e) || k === ' ')) { e.preventDefault(); if (!e.repeat) goOn(); return; } if (k === 'm' && !e.repeat) quiet(); if (k === 'j' && !e.repeat && !inFight()) { game.journal(); return; } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { const live = S && S.stage !== 'done', leaf = { arrowleft: -1, arrowright: 1 }[k]; if (shelf() && leaf) { turnShelf(book, leaf); return; } if (ringArrow(k)) { e.preventDefault(); return; } if (k === 'escape') { if (!settings(false) && live) game.resume(); } else if (k === 'enter' && !e.repeat && !settings.open()) { SFX.bell(); if (live || S && Saga.canUndo(S)) game.resume(); else game.create(); /* as the first button */ } return; } if (ringArrow(k)) { e.preventDefault(); return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab || cursor) ab = cursor = null; else game.menu(); return; } if (k === 'l' && !e.repeat) pause('log'); if (busy) return;
-  if (k === 'tab') { e.preventDefault(); cursor = null; turnTo(e.shiftKey ? -1 : 1); return; } if (STEER[k]) { e.preventDefault(); steer(k); return; } if (uses(e)) { e.preventDefault(); if (!e.repeat) confirm(); return; } if (k === 'z') { if (!e.repeat) takeBack(); return; }
-  const sign = written(e), at = sel ? sel.bar.findIndex((_, i) => keyAt(sel, i) === sign) : -1; if (at >= 0) { finger = false; choose(sel.bar[at]); if (cursor && ab) cursor = ABIL[ab].t === 'self' ? null : begin(); } if (k === MOVE_AT.key) walkMode();
+const heardAs = e => (making && !telling() && naming() ? e : translate(e));
+addEventListener('keyup', raw => {
+  const e = heardAs(raw);
+  if (HOLDS.includes(e.key.toLowerCase())) heldAt = null;
+  if (!old && !title && !making && S?.stage === 'walk') walkKey(e, false);
 });
-addEventListener('keydown', () => { if (!elsewhere && readable()) readOut(); });
+addEventListener('keydown', raw => {
+  if (!raw.ctrlKey && !raw.metaKey && !raw.altKey && !elsewhere && takeKey(raw)) {
+    raw.preventDefault();
+    ui.typed = true;
+    return;
+  }
+  const e = heardAs(raw);
+  // AltGr, and Option on a Mac, write letters with accents. A browser reports them like a shortcut.
+  const accent = making && !e.metaKey && e.key.length === 1 && e.key > '\x7f';
+  if ((!accent && (e.ctrlKey || e.metaKey || e.altKey)) || rescued()) return;
+  if (elsewhere) {
+    if (uses(e) && !e.repeat) goHere();
+    return;
+  }
+  wake();
+  ui.typed = true;
+  /* The box about a person closes until the pointer moves again. */ const k = e.key.toLowerCase();
+  if (HOLDS.includes(k) && !e.repeat) heldAt = clock;
+  if (ringKey(e, k)) {
+    e.preventDefault();
+    return;
+  }
+  if (paused() && k !== 'm') {
+    if (['settings', 'how', 'yield'].includes(paused()) && ringArrow(k)) {
+      e.preventDefault();
+      return;
+    }
+    if (k === 'tab' || k === ' ' || STEER[k]) e.preventDefault();
+    pauseKey(game, e);
+    return;
+  }
+  if (journal.open && k !== 'm') {
+    if (journalKey(e)) e.preventDefault();
+    return;
+  }
+  if (sheet.id && k !== 'm') {
+    if (sheetKey(game, k)) {
+      e.preventDefault();
+      dropRing();
+    }
+    return;
+  }
+  if (!inFight() && !title && sagaKey(game, e, true)) {
+    e.preventDefault();
+    if (STEER[k]) dropRing();
+    return;
+  }
+  if (opened && inFight() && (uses(e) || k === ' ')) {
+    e.preventDefault();
+    if (!e.repeat) goOn();
+    return;
+  }
+  if (k === 'm' && !e.repeat) quiet();
+  if (k === 'j' && !e.repeat && !inFight()) {
+    game.journal();
+    return;
+  }
+  if (k === 'c' && !title && !old && S) {
+    game.character(inFight() && sel ? sel.kind : S.party[0].id);
+    return;
+  }
+  if (!inFight()) {
+    if (title) {
+      const live = S && S.stage !== 'done',
+        leaf = { arrowleft: -1, arrowright: 1 }[k];
+      if (shelf() && leaf) {
+        turnShelf(book, leaf);
+        return;
+      }
+      if (ringArrow(k)) {
+        e.preventDefault();
+        return;
+      }
+      if (k === 'escape') {
+        if (!settings(false) && live) game.resume();
+      } else if (k === 'enter' && !e.repeat && !settings.open()) {
+        SFX.bell();
+        if (live || (S && Saga.canUndo(S))) game.resume();
+        else game.create(); /* as the first button */
+      }
+      return;
+    }
+    if (ringArrow(k)) {
+      e.preventDefault();
+      return;
+    }
+    if (k === 'escape' && !tree(false)) game.menu();
+    if (k === 't' && !making && now_()) {
+      if (!old && !tree.open) game.party();
+      else tree();
+    }
+    return;
+  }
+  if (k === ' ') {
+    e.preventDefault();
+    if (!e.repeat) endTurn();
+  }
+  if (k === 'escape') {
+    if (ab || cursor) ab = cursor = null;
+    else game.menu();
+    return;
+  }
+  if (k === 'l' && !e.repeat) pause('log');
+  if (busy) return;
+  if (k === 'tab') {
+    e.preventDefault();
+    cursor = null;
+    turnTo(e.shiftKey ? -1 : 1);
+    return;
+  }
+  if (STEER[k]) {
+    e.preventDefault();
+    steer(k);
+    return;
+  }
+  if (uses(e)) {
+    e.preventDefault();
+    if (!e.repeat) confirm();
+    return;
+  }
+  if (k === 'z') {
+    if (!e.repeat) takeBack();
+    return;
+  }
+  const sign = written(e),
+    at = sel ? sel.bar.findIndex((_, i) => keyAt(sel, i) === sign) : -1;
+  if (at >= 0) {
+    finger = false;
+    choose(sel.bar[at]);
+    if (cursor && ab) cursor = ABIL[ab].t === 'self' ? null : begin();
+  }
+  if (k === MOVE_AT.key) walkMode();
+});
+addEventListener('keydown', () => {
+  if (!elsewhere && readable()) readOut();
+});
 /** Every dot of the picture covers a whole number of dots of the screen where that nearly fills the window. Anywhere else dots of uneven size would show, so the picture is made larger smoothly: see window.js. */
 const even = overlay(cv);
-export const sizeOf = (w, h, d) => { const k = Math.min(w / W, h / H) * d / FINE, n = Math.floor(k), whole = n > 0 && n / k > .92; return { k: (whole ? n : k) * FINE / d, whole }; };
-function fit() { const { k, whole } = sizeOf(innerWidth, innerHeight, devicePixelRatio || 1); cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px'; cv.style.imageRendering = whole ? 'pixelated' : 'auto'; even.fit(evenAt(k * (devicePixelRatio || 1) / FINE, whole), cv.style.width, cv.style.height); } addEventListener('resize', fit); fit();
-const quiet = () => { silence(); hush = clock; };
+export const sizeOf = (w, h, d) => {
+  const k = (Math.min(w / W, h / H) * d) / FINE,
+    n = Math.floor(k),
+    whole = n > 0 && n / k > 0.92;
+  return { k: ((whole ? n : k) * FINE) / d, whole };
+};
+function fit() {
+  const { k, whole } = sizeOf(innerWidth, innerHeight, devicePixelRatio || 1);
+  cv.style.width = W * k + 'px';
+  cv.style.height = H * k + 'px';
+  cv.style.imageRendering = whole ? 'pixelated' : 'auto';
+  even.fit(evenAt((k * (devicePixelRatio || 1)) / FINE, whole), cv.style.width, cv.style.height);
+}
+addEventListener('resize', fit);
+fit();
+const quiet = () => {
+  silence();
+  hush = clock;
+};
 /** Where the speaker lies: beside "Menu", or in a corner that the screen leaves free. */
-const speakerAt = () => title || ['settings', 'how', 'log'].includes(paused()) ? [5, 5] : inFight() ? [78, 26] : journal.open ? [8, 3] : !making && !old && S?.stage === 'town' && inPlace() && !S.talk && !tree.open && !sheet.id ? [90, 6] : [44, 2];
+const speakerAt = () =>
+  title || ['settings', 'how', 'log'].includes(paused())
+    ? [5, 5]
+    : inFight()
+      ? [78, 26]
+      : journal.open
+        ? [8, 3]
+        : !making && !old && S?.stage === 'town' && inPlace() && !S.talk && !tree.open && !sheet.id
+          ? [90, 6]
+          : [44, 2];
 // ---------- when the game itself fails
 /** The saved games as text. If the game cannot say what it holds, what lies in the browser is taken as it is. */
-function rawFile() { try { return game.toFile(); } catch { const q = {}; for (const k in KEYS) { const t = localStorage.getItem(KEYS[k]); if (t) q[k] = t; } return pack(PIXEL, q); } }
+function rawFile() {
+  try {
+    return game.toFile();
+  } catch {
+    const q = {};
+    for (const k in KEYS) {
+      const t = localStorage.getItem(KEYS[k]);
+      if (t) q[k] = t;
+    }
+    return pack(PIXEL, q);
+  }
+}
 /** Back to the title, from wherever the game failed. What is saved is read again, unless this window has the only copy. */
-function recover() { tweens.length = 0; F = null; busy = false; opened = null; thrown = []; making = false; title = true; walkStop(); unpause(); for (let i = 0; i < 4; i++) settings(false); tree(false); journal.open = false; sheet.id = null; if (trouble !== UNSAVED) readSaves(); closeRescue(); requestAnimationFrame(frame); }
+function recover() {
+  tweens.length = 0;
+  F = null;
+  busy = false;
+  opened = null;
+  thrown = [];
+  making = false;
+  title = true;
+  walkStop();
+  unpause();
+  for (let i = 0; i < 4; i++) settings(false);
+  tree(false);
+  journal.open = false;
+  sheet.id = null;
+  if (trouble !== UNSAVED) readSaves();
+  closeRescue();
+  requestAnimationFrame(frame);
+}
 /** Takes the saved game out of the way when not even the title can be shown with it. Nothing reads it from there, but it is not deleted. */
-function without() { for (const [k, q] of [['saga', S], ['run', R]]) if (q) { const t = localStorage.getItem(KEYS[k]); if (t) localStorage.setItem(KEYS[k] + '.broken', t); localStorage.removeItem(KEYS[k]); stored[k] = null; } S = R = null; trouble = 'The saved game could not be shown. A copy of it is kept.'; recover(); }
-const watch = watcher(error => rescue({
-  error, version: VERSION_NOW, says: 'The game has run into an error and cannot go on by itself. The last saved state is still there. Loading the page again is usually enough.',
-  L: [['Reload the game', () => { location.reload(); }], ['Save to a file', () => { download(fileName(S?.party?.[0]?.name), rawFile()); return 'The saved games are in the file. It is with the downloads of the browser.'; }],
-    ...(!title || making ? [['Go to the title', recover]] : S || R ? [['Start without the saved game', without]] : [])],
-}));
+function without() {
+  for (const [k, q] of [
+    ['saga', S],
+    ['run', R],
+  ])
+    if (q) {
+      const t = localStorage.getItem(KEYS[k]);
+      if (t) localStorage.setItem(KEYS[k] + '.broken', t);
+      localStorage.removeItem(KEYS[k]);
+      stored[k] = null;
+    }
+  S = R = null;
+  trouble = 'The saved game could not be shown. A copy of it is kept.';
+  recover();
+}
+const watch = watcher(error =>
+  rescue({
+    error,
+    version: VERSION_NOW,
+    says: 'The game has run into an error and cannot go on by itself. The last saved state is still there. Loading the page again is usually enough.',
+    L: [
+      [
+        'Reload the game',
+        () => {
+          location.reload();
+        },
+      ],
+      [
+        'Save to a file',
+        () => {
+          download(fileName(S?.party?.[0]?.name), rawFile());
+          return 'The saved games are in the file. It is with the downloads of the browser.';
+        },
+      ],
+      ...(!title || making ? [['Go to the title', recover]] : S || R ? [['Start without the saved game', without]] : []),
+    ],
+  }),
+);
 watch.listen();
-let last = performance.now(); function frame(t) {
+let last = performance.now();
+function frame(t) {
   // The way out of an error starts the clock again.
   if (rescued()) return;
   // Asked for first: an error while drawing one frame must not stop the ones after it, or the fight would hang.
   requestAnimationFrame(frame);
   // The error goes on to the browser, which writes it down.
-  try { drawFrame(t); watch.fine(); } catch (e) { watch.failed(e); throw e; }
+  try {
+    drawFrame(t);
+    watch.fine();
+  } catch (e) {
+    watch.failed(e);
+    throw e;
+  }
 }
 /** The game as it looked when it was stopped. Nothing moves under the menu, so the halls, which take the longest, are not painted again for every frame. */
-let frozen = null, spare = null;
+let frozen = null,
+  spare = null;
 function drawFrame(t) {
-  const now2 = [title, making, old, now_()?.stage, !!S?.talk, inPlace(), sheet.id, tree.open, journal.open, settings.open(), paused(), !!inFight(), walking(), elsewhere].join(); if (now2 !== pageIs) { pageIs = now2; page = whole(W, H); frozen = null; if (elsewhere || readable()) readOut(true); else never(); }
+  const now2 = [
+    title,
+    making,
+    old,
+    now_()?.stage,
+    !!S?.talk,
+    inPlace(),
+    sheet.id,
+    tree.open,
+    journal.open,
+    settings.open(),
+    paused(),
+    !!inFight(),
+    walking(),
+    elsewhere,
+  ].join();
+  if (now2 !== pageIs) {
+    pageIs = now2;
+    page = whole(W, H);
+    frozen = null;
+    if (elsewhere || readable()) readOut(true);
+    else never();
+  }
   // The words are only gathered while somebody may want them.
-  const lists = (ring.at || wanted()) && !ui.words; if (lists) ui.words = [];
+  const lists = (ring.at || wanted()) && !ui.words;
+  if (lists) ui.words = [];
   // The first frame can be older than the moment it was asked for. A frame that failed must not leave its shift or its scale to the next.
-  const dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t; atRest(); clock += dt * 1000; const still = paused(), flow = still ? 0 : dt * 1000 * (hurried() ? QUICK : 1); if (!still) now += dt * 1000; for (const w of [...tweens]) { w.t += flow; let k = Math.min(1, w.t / w.ms); try { w.f(k); } catch (e) { console.error(e); k = 1; /* or whoever waits for it would wait forever */ } if (k >= 1) { tweens.splice(tweens.indexOf(w), 1); w.ok(); } }
-  ui.now = now; holdRing(); look(); ui.hot = []; g.clearRect(0, 0, W, H); rect(0, 0, W, H, '#09080e'); if (page.k > 1) { g.translate(page.x, page.y); g.scale(page.k, page.k); } if (elsewhere) drawElsewhere(); else if (still && frozen && page.k === 1) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(frozen, 0, 0); atRest(); } else if (scene()) drawFight(still ? 0 : dt); else if (title) drawTitle(game); else if (old) drawScreen(game); else drawSaga(game, still ? 0 : dt);
-  if (still && !elsewhere) { if (!frozen && page.k === 1) { spare ||= canvas(cv.width, cv.height); const q = spare.getContext('2d'); q.clearRect(0, 0, cv.width, cv.height); q.drawImage(cv, 0, 0); frozen = spare; } ui.hot = []; drawPause(game); } else frozen = null;
+  const dt = Math.max(0, Math.min(0.05, (t - last) / 1000));
+  last = t;
+  atRest();
+  clock += dt * 1000;
+  const still = paused(),
+    flow = still ? 0 : dt * 1000 * (hurried() ? QUICK : 1);
+  if (!still) now += dt * 1000;
+  for (const w of [...tweens]) {
+    w.t += flow;
+    let k = Math.min(1, w.t / w.ms);
+    try {
+      w.f(k);
+    } catch (e) {
+      console.error(e);
+      k = 1; /* or whoever waits for it would wait forever */
+    }
+    if (k >= 1) {
+      tweens.splice(tweens.indexOf(w), 1);
+      w.ok();
+    }
+  }
+  ui.now = now;
+  holdRing();
+  look();
+  ui.hot = [];
+  g.clearRect(0, 0, W, H);
+  rect(0, 0, W, H, '#09080e');
+  if (page.k > 1) {
+    g.translate(page.x, page.y);
+    g.scale(page.k, page.k);
+  }
+  if (elsewhere) drawElsewhere();
+  else if (still && frozen && page.k === 1) {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(frozen, 0, 0);
+    atRest();
+  } else if (scene()) drawFight(still ? 0 : dt);
+  else if (title) drawTitle(game);
+  else if (old) drawScreen(game);
+  else drawSaga(game, still ? 0 : dt);
+  if (still && !elsewhere) {
+    if (!frozen && page.k === 1) {
+      spare ||= canvas(cv.width, cv.height);
+      const q = spare.getContext('2d');
+      q.clearRect(0, 0, cv.width, cv.height);
+      q.drawImage(cv, 0, 0);
+      frozen = spare;
+    }
+    ui.hot = [];
+    drawPause(game);
+  } else frozen = null;
   if (!elsewhere) drawSpeaker(...speakerAt(), quiet);
   if (ring.at && !elsewhere) drawRing();
-  if (ui.words) { hear(ui.words); tellRing(ring.at && ringed(), ui.words); if (lists) ui.words = null; } if (!elsewhere) describe();
-  if (clock - hush < 1600) { const s = opt.mute ? 'Sound off' : 'Sound on', w = tw(s) + 24; rect(W / 2 - w / 2, 30, w, 15, '#0a080e', .88); mid(W / 2, 34, s, CR); }
-  if (!title && trouble && now - since < 9000) { const w = tw(trouble) + 24; rect(W / 2 - w / 2, 30, w, 15, '#0a080e', .92); mid(W / 2, 34, trouble, '#ff9a7a'); }
-  even.copy(); updateMusic(tuneFor({ title, making, old, S, R, F }), opt.music);
+  if (ui.words) {
+    hear(ui.words);
+    tellRing(ring.at && ringed(), ui.words);
+    if (lists) ui.words = null;
+  }
+  if (!elsewhere) describe();
+  if (clock - hush < 1600) {
+    const s = opt.mute ? 'Sound off' : 'Sound on',
+      w = tw(s) + 24;
+    rect(W / 2 - w / 2, 30, w, 15, '#0a080e', 0.88);
+    mid(W / 2, 34, s, CR);
+  }
+  if (!title && trouble && now - since < 9000) {
+    const w = tw(trouble) + 24;
+    rect(W / 2 - w / 2, 30, w, 15, '#0a080e', 0.92);
+    mid(W / 2, 34, trouble, '#ff9a7a');
+  }
+  even.copy();
+  updateMusic(tuneFor({ title, making, old, S, R, F }), opt.music);
 }
-requestAnimationFrame(frame); cv.focus?.();
-window.bell = { get F() { return F; }, get sel() { return sel; }, get R() { return R; }, get S() { return S; }, get busy() { return busy; }, game, spot, set speed(v) { fast = v; } };
+requestAnimationFrame(frame);
+cv.focus?.();
+window.bell = {
+  get F() {
+    return F;
+  },
+  get sel() {
+    return sel;
+  },
+  get R() {
+    return R;
+  },
+  get S() {
+    return S;
+  },
+  get busy() {
+    return busy;
+  },
+  game,
+  spot,
+  set speed(v) {
+    fast = v;
+  },
+};

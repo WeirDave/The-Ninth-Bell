@@ -6,205 +6,735 @@ import { OX, OY, rise, spot, survey } from './ground.js';
 import { FINE, Model, ramp } from './model.js';
 import { skull } from './monsters.js';
 
-const { abs, atan2, ceil, cos, floor, hypot, max, min, round, sin, sqrt } = Math, WALL = 84, BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - .47);
+const { abs, atan2, ceil, cos, floor, hypot, max, min, round, sin, sqrt } = Math,
+  WALL = 84,
+  BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - 0.47);
 /** Each area has its own stone and its own light. */
 const LOOK = {
-  undercroft: { stone: ['6f6876', '665f6e', '766f7c', '625c6c'], wall: '6a6374', trim: '948a98', torch: [.95, .58, .28], moss: '587848' },
-  ossuary: { stone: ['7e786a', '746e62', '867f70', '6c665a'], wall: '8c8472', trim: 'b0a68c', torch: [.62, .74, .5], moss: '7c8648' },
-  foundry: { stone: ['605658', '585054', '685c5e', '524a50'], wall: '704c44', trim: '8a7670', torch: [1.1, .5, .18], moss: '7c4630' },
+  undercroft: {
+    stone: ['6f6876', '665f6e', '766f7c', '625c6c'],
+    wall: '6a6374',
+    trim: '948a98',
+    torch: [0.95, 0.58, 0.28],
+    moss: '587848',
+  },
+  ossuary: { stone: ['7e786a', '746e62', '867f70', '6c665a'], wall: '8c8472', trim: 'b0a68c', torch: [0.62, 0.74, 0.5], moss: '7c8648' },
+  foundry: { stone: ['605658', '585054', '685c5e', '524a50'], wall: '704c44', trim: '8a7670', torch: [1.1, 0.5, 0.18], moss: '7c4630' },
 };
-let lamps = [], known = null, F = null, L = null;
+let lamps = [],
+  known = null,
+  F = null,
+  L = null;
 /** The light at a dot of the screen, worked out once for each. */
 function lightOf(x, y) {
-  const o = (y * W + x) * 3; if (known[o] >= 0) return o; let r = .4, g = .42, b = .6;
-  for (const [lx, ly, R, p, q, s] of lamps) { const d = hypot(x - lx, (y - ly) * 1.7) / R / 1.6; if (d < 1) { const k = (1 - d) ** 1.6; r += p * k; g += q * k; b += s * k; } }
-  const m = min(1, 1.5 / max(r, g, b)); known[o] = r * m; known[o + 1] = g * m; known[o + 2] = b * m; return o;
+  const o = (y * W + x) * 3;
+  if (known[o] >= 0) return o;
+  let r = 0.4,
+    g = 0.42,
+    b = 0.6;
+  for (const [lx, ly, R, p, q, s] of lamps) {
+    const d = hypot(x - lx, (y - ly) * 1.7) / R / 1.6;
+    if (d < 1) {
+      const k = (1 - d) ** 1.6;
+      r += p * k;
+      g += q * k;
+      b += s * k;
+    }
+  }
+  const m = min(1, 1.5 / max(r, g, b));
+  known[o] = r * m;
+  known[o + 1] = g * m;
+  known[o + 2] = b * m;
+  return o;
 }
-const noise = (x, y) => { let t = Math.imul(x + 71, 374761393) + Math.imul(y + 13, 668265263) | 0; t = Math.imul(t ^ t >>> 13, 1274126177); return ((t ^ t >>> 16) >>> 0) / 4294967296; };
+const noise = (x, y) => {
+  let t = (Math.imul(x + 71, 374761393) + Math.imul(y + 13, 668265263)) | 0;
+  t = Math.imul(t ^ (t >>> 13), 1274126177);
+  return ((t ^ (t >>> 16)) >>> 0) / 4294967296;
+};
 /** Slow changes over stone that has been walked on. */
-const worn = (x, y) => { const a = floor(x), b = floor(y), u = x - a, v = y - b, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v); return (noise(a, b) * (1 - s) + noise(a + 1, b) * s) * (1 - t) + (noise(a, b + 1) * (1 - s) + noise(a + 1, b + 1) * s) * t; };
+const worn = (x, y) => {
+  const a = floor(x),
+    b = floor(y),
+    u = x - a,
+    v = y - b,
+    s = u * u * (3 - 2 * u),
+    t = v * v * (3 - 2 * v);
+  return (noise(a, b) * (1 - s) + noise(a + 1, b) * s) * (1 - t) + (noise(a, b + 1) * (1 - s) + noise(a + 1, b + 1) * s) * t;
+};
 
 class Buf {
-  constructor(x, y, w, h) { Object.assign(this, { x, y, w, h, d: new ImageData(w, h) }); }
-  px(x, y, c) { x = floor(x) - this.x; y = floor(y) - this.y; if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = (y * this.w + x) * 4, D = this.d.data; D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = 255; }
+  constructor(x, y, w, h) {
+    Object.assign(this, { x, y, w, h, d: new ImageData(w, h) });
+  }
+  px(x, y, c) {
+    x = floor(x) - this.x;
+    y = floor(y) - this.y;
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    const i = (y * this.w + x) * 4,
+      D = this.d.data;
+    D[i] = c[0];
+    D[i + 1] = c[1];
+    D[i + 2] = c[2];
+    D[i + 3] = 255;
+  }
   /** A dot in the light of the room. `m` makes it darker, and then a little bluer, or lighter, and then a little warmer. */
   lit(x, y, c, m = 1) {
-    x = floor(x); y = floor(y); if (x < this.x || y < this.y || x >= this.x + this.w || y >= this.y + this.h || x < 0 || y < 0 || x >= W * FINE || y >= H * FINE) return;
-    const o = lightOf(x >> 1, y >> 1), k = BAYER[(y & 3) * 4 + (x & 3)] * .7 + .5, q = v => floor(v * 11 + k) / 11, cool = m < 1 ? (1 - m) * .16 : 0, warm = m > 1 ? min(.12, (m - 1) * .16) : 0;
-    this.px(x, y, [c[0] * q(known[o]) * (m + warm), c[1] * q(known[o + 1]) * (m + warm * .5), c[2] * q(known[o + 2]) * (m + cool)]);
+    x = floor(x);
+    y = floor(y);
+    if (x < this.x || y < this.y || x >= this.x + this.w || y >= this.y + this.h || x < 0 || y < 0 || x >= W * FINE || y >= H * FINE)
+      return;
+    const o = lightOf(x >> 1, y >> 1),
+      k = BAYER[(y & 3) * 4 + (x & 3)] * 0.7 + 0.5,
+      q = v => floor(v * 11 + k) / 11,
+      cool = m < 1 ? (1 - m) * 0.16 : 0,
+      warm = m > 1 ? min(0.12, (m - 1) * 0.16) : 0;
+    this.px(x, y, [c[0] * q(known[o]) * (m + warm), c[1] * q(known[o + 1]) * (m + warm * 0.5), c[2] * q(known[o + 2]) * (m + cool)]);
   }
-  mul(x, y, m) { x = floor(x) - this.x; y = floor(y) - this.y; if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = (y * this.w + x) * 4, D = this.d.data; D[i] *= m; D[i + 1] *= m; D[i + 2] *= m + (1 - m) * .2; }
+  mul(x, y, m) {
+    x = floor(x) - this.x;
+    y = floor(y) - this.y;
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    const i = (y * this.w + x) * 4,
+      D = this.d.data;
+    D[i] *= m;
+    D[i + 1] *= m;
+    D[i + 2] *= m + (1 - m) * 0.2;
+  }
   /** Puts a small picture made with a Model into the light. */
-  stamp(f, x, y) { f.c.forEach((c, o) => { if (c) this.lit(x + o % f.w, y + floor(o / f.w), hex(c.slice(1)), 1); }); }
+  stamp(f, x, y) {
+    f.c.forEach((c, o) => {
+      if (c) this.lit(x + (o % f.w), y + floor(o / f.w), hex(c.slice(1)), 1);
+    });
+  }
   /** With `line`, a dark line goes round what was painted. */
   done(line = false) {
-    const { w, h } = this, D = this.d.data; if (line) {
-      const on = Uint8Array.from({ length: w * h }, (_, o) => D[o * 4 + 3] ? 1 : 0);
-      for (let o = 0; o < on.length; o++) { if (on[o]) continue; const x = o % w, n = o + w < on.length && on[o + w] ? o + w : x + 1 < w && on[o + 1] ? o + 1 : x && on[o - 1] ? o - 1 : o >= w && on[o - w] ? o - w : -1; if (n < 0) continue; for (let k = 0; k < 3; k++) D[o * 4 + k] = [10, 7, 14][k] + D[n * 4 + k] * .1; D[o * 4 + 3] = 255; }
+    const { w, h } = this,
+      D = this.d.data;
+    if (line) {
+      const on = Uint8Array.from({ length: w * h }, (_, o) => (D[o * 4 + 3] ? 1 : 0));
+      for (let o = 0; o < on.length; o++) {
+        if (on[o]) continue;
+        const x = o % w,
+          n =
+            o + w < on.length && on[o + w]
+              ? o + w
+              : x + 1 < w && on[o + 1]
+                ? o + 1
+                : x && on[o - 1]
+                  ? o - 1
+                  : o >= w && on[o - w]
+                    ? o - w
+                    : -1;
+        if (n < 0) continue;
+        for (let k = 0; k < 3; k++) D[o * 4 + k] = [10, 7, 14][k] + D[n * 4 + k] * 0.1;
+        D[o * 4 + 3] = 255;
+      }
     }
-    const hi = canvas(w, h), q = hi.getContext('2d'); q.putImageData(this.d, 0, 0); return { width: w / FINE, height: h / FINE, hi, fine: FINE, getContext: () => q };
+    const hi = canvas(w, h),
+      q = hi.getContext('2d');
+    q.putImageData(this.d, 0, 0);
+    return { width: w / FINE, height: h / FINE, hi, fine: FINE, getContext: () => q };
   }
 }
 
 // ---------- walls
 /** A dot of a wall: `u` runs away from the corner and `v` up from the floor. */
 const wp = (s, u, v) => [s === 'r' ? OX * 2 + u : OX * 2 - 1 - u, OY * 2 + (u >> 1) - v];
-const WAX = ramp('f2e6c0', 'b0986c'), BONE = ramp('dccfae', '8c7c62');
+const WAX = ramp('f2e6c0', 'b0986c'),
+  BONE = ramp('dccfae', '8c7c62');
 function masonry(B, s, n, R) {
-  const base = hex(L.wall), trim = hex(L.trim), moss = hex(L.moss), tone = {}, side = s === 'r' ? .95 : .76;
-  for (let u = 0; u < n * 32; u++) for (let v = 0; v < WALL; v++) {
-    const low = v < 14, row = floor(v / 14), wide = low ? 44 : 32, o = u + (low ? 9 : (row % 2) * 16), a = o % wide, b = v % 14, k = row * 99 + floor(o / wide), T = tone[k] ??= [.8 + R() * .26, R(), R()], at = wp(s, u, v); let m = T[0];
-    if (v >= WALL - 7) { const t = v - WALL + 7; B.lit(...at, trim, side * (t === 6 ? 1.45 : t > 3 ? 1.12 : t === 3 ? .5 : t === 0 ? .4 : .85) * (t > 3 && u % 48 === 0 ? .6 : 1)); continue; }
-    if (b === 0 || a === 0) m = .4; else if (b === 13 || a === 1) m *= 1.24; else if (b === 1 || a === wide - 1) m *= .74; else {
-      m *= .93 + worn(u / 6, v / 5) * .16; const q = noise(u + (s === 'r' ? 900 : 0), v); if (q < .05) m *= .84; else if (q > .96) m *= 1.12;
-      // Some stones have lost a corner.
-      if (T[1] < .22 && a + b < 7) m = a + b === 6 ? .6 : m * .8; if (T[2] < .1 && abs(a - 12 - sin(b * .9) * 2 - b * .5) < .7) m = .5;
+  const base = hex(L.wall),
+    trim = hex(L.trim),
+    moss = hex(L.moss),
+    tone = {},
+    side = s === 'r' ? 0.95 : 0.76;
+  for (let u = 0; u < n * 32; u++)
+    for (let v = 0; v < WALL; v++) {
+      const low = v < 14,
+        row = floor(v / 14),
+        wide = low ? 44 : 32,
+        o = u + (low ? 9 : (row % 2) * 16),
+        a = o % wide,
+        b = v % 14,
+        k = row * 99 + floor(o / wide),
+        T = (tone[k] ??= [0.8 + R() * 0.26, R(), R()]),
+        at = wp(s, u, v);
+      let m = T[0];
+      if (v >= WALL - 7) {
+        const t = v - WALL + 7;
+        B.lit(
+          ...at,
+          trim,
+          side * (t === 6 ? 1.45 : t > 3 ? 1.12 : t === 3 ? 0.5 : t === 0 ? 0.4 : 0.85) * (t > 3 && u % 48 === 0 ? 0.6 : 1),
+        );
+        continue;
+      }
+      if (b === 0 || a === 0) m = 0.4;
+      else if (b === 13 || a === 1) m *= 1.24;
+      else if (b === 1 || a === wide - 1) m *= 0.74;
+      else {
+        m *= 0.93 + worn(u / 6, v / 5) * 0.16;
+        const q = noise(u + (s === 'r' ? 900 : 0), v);
+        if (q < 0.05) m *= 0.84;
+        else if (q > 0.96) m *= 1.12;
+        // Some stones have lost a corner.
+        if (T[1] < 0.22 && a + b < 7) m = a + b === 6 ? 0.6 : m * 0.8;
+        if (T[2] < 0.1 && abs(a - 12 - sin(b * 0.9) * 2 - b * 0.5) < 0.7) m = 0.5;
+      }
+      m *= (low ? 1.06 : 1) * (v < 5 ? 0.72 + v * 0.05 : 1) * (u < 14 ? 0.74 + u * 0.0185 : 1);
+      const grown = v < 22 && worn(u / 9 + (s === 'r' ? 50 : 0), v / 7) > 0.52 + v * 0.016 && noise(u, v * 3) > 0.25;
+      B.lit(...at, grown ? moss : base, m * side * (grown ? 1.05 : 1));
     }
-    m *= (low ? 1.06 : 1) * (v < 5 ? .72 + v * .05 : 1) * (u < 14 ? .74 + u * .0185 : 1);
-    const grown = v < 22 && worn(u / 9 + (s === 'r' ? 50 : 0), v / 7) > .52 + v * .016 && noise(u, v * 3) > .25; B.lit(...at, grown ? moss : base, m * side * (grown ? 1.05 : 1));
-  }
 }
 /** An opening with a round top, and dressed stones round it. */
 function arch(B, s, u0, w, h, sill, deep) {
-  const mid = u0 + w / 2, r = w / 2, spring = h - 13, c = hex(L.trim), side = s === 'r' ? 1 : .84, rim = 7;
-  for (let u = u0 - rim; u < u0 + w + rim; u++) for (let v = max(0, sill - 4); v < h + rim + 1; v++) {
-    const x = u + .5 - mid, top = (R, T) => abs(x) > R ? -1 : spring + T * sqrt(1 - (x / R) ** 2), inside = abs(x) < r && v < top(r, 13) && v >= sill, at = wp(s, u, v);
-    if (inside) {
-      // The near side of the opening catches some light, and the floor inside runs into the dark.
-      const jamb = r - abs(x), near = x > 0; if (near && jamb < 6 && v < spring + 4) B.lit(...at, c, .42 - jamb * .03); else B.px(...at, deep && v < 12 ? [30 - v, 25 - v, 38 - v] : [13, 10, 20]); continue;
+  const mid = u0 + w / 2,
+    r = w / 2,
+    spring = h - 13,
+    c = hex(L.trim),
+    side = s === 'r' ? 1 : 0.84,
+    rim = 7;
+  for (let u = u0 - rim; u < u0 + w + rim; u++)
+    for (let v = max(0, sill - 4); v < h + rim + 1; v++) {
+      const x = u + 0.5 - mid,
+        top = (R, T) => (abs(x) > R ? -1 : spring + T * sqrt(1 - (x / R) ** 2)),
+        inside = abs(x) < r && v < top(r, 13) && v >= sill,
+        at = wp(s, u, v);
+      if (inside) {
+        // The near side of the opening catches some light, and the floor inside runs into the dark.
+        const jamb = r - abs(x),
+          near = x > 0;
+        if (near && jamb < 6 && v < spring + 4) B.lit(...at, c, 0.42 - jamb * 0.03);
+        else B.px(...at, deep && v < 12 ? [30 - v, 25 - v, 38 - v] : [13, 10, 20]);
+        continue;
+      }
+      if (v < sill) {
+        if (sill) B.lit(...at, c, side * (v === sill - 1 ? 1.4 : v === sill - 4 ? 0.5 : 1));
+        continue;
+      }
+      if (v >= top(r + rim, 20)) continue;
+      const arc = v > spring,
+        t = arc ? atan2(v - spring, x) * (r + 4) : v,
+        k = ((t % 11) + 11) % 11,
+        edge = abs(x) < r + 1.5 && v < top(r + 1.5, 14.5);
+      const key = arc && abs(x) < 5;
+      B.lit(...at, c, side * (k < 1 && !key ? 0.48 : edge ? 0.7 : k < 2 && !key ? 1.25 : key ? 1.28 : 0.98 + noise(u, v) * 0.08));
     }
-    if (v < sill) { if (sill) B.lit(...at, c, side * (v === sill - 1 ? 1.4 : v === sill - 4 ? .5 : 1)); continue; }
-    if (v >= top(r + rim, 20)) continue; const arc = v > spring, t = arc ? atan2(v - spring, x) * (r + 4) : v, k = ((t % 11) + 11) % 11, edge = abs(x) < r + 1.5 && v < top(r + 1.5, 14.5); const key = arc && abs(x) < 5;
-    B.lit(...at, c, side * (k < 1 && !key ? .48 : edge ? .7 : k < 2 && !key ? 1.25 : key ? 1.28 : .98 + noise(u, v) * .08));
-  }
 }
 function banner(B, s, u) {
-  const red = hex('a02c38'), gold = hex('dca848'), side = s === 'r' ? 1 : .84;
-  for (let i = -15; i < 16; i++) for (let v = 72; v < 75; v++) B.lit(...wp(s, u + i, v), hex(abs(i) > 13 ? 'dca848' : '7a5034'), side * (v === 74 ? 1.3 : v === 72 ? .6 : 1));
-  for (let i = -12; i < 12; i++) for (let v = 24; v < 72; v++) {
-    const q = abs(i + .5), end = 24 + q * .55 + (floor((i + 12) / 3) % 2) * 1.4; if (v < end) continue; const fold = .84 + .24 * sin(i * .62 + v * .025) - (v > 68 ? .15 : 0);
-    // A bell, from its loop down to the clapper.
-    const y = v - 38, W0 = y < 0 ? y > -3 ? 1.6 : 0 : y < 3 ? 8 : y < 6 ? 6.6 : y < 14 ? 5.2 : y < 17 ? 4.2 : y < 19 ? 2.6 : y < 22 ? 1.2 : 0, bell = q < W0, hem = q > 10 || v < end + 2;
-    B.lit(...wp(s, u + i, v), bell || hem ? gold : red, side * fold * (bell ? i < -1 ? 1.25 : i > 2 ? .8 : 1.02 : hem ? 1.05 : 1) * (bell && (y === 3 || y === 0) ? .7 : 1));
-  }
-  for (let v = 28; v < 72; v++) for (let i = 12; i < 14; i++) B.mul(...wp(s, u + i, v), .62);
+  const red = hex('a02c38'),
+    gold = hex('dca848'),
+    side = s === 'r' ? 1 : 0.84;
+  for (let i = -15; i < 16; i++)
+    for (let v = 72; v < 75; v++)
+      B.lit(...wp(s, u + i, v), hex(abs(i) > 13 ? 'dca848' : '7a5034'), side * (v === 74 ? 1.3 : v === 72 ? 0.6 : 1));
+  for (let i = -12; i < 12; i++)
+    for (let v = 24; v < 72; v++) {
+      const q = abs(i + 0.5),
+        end = 24 + q * 0.55 + (floor((i + 12) / 3) % 2) * 1.4;
+      if (v < end) continue;
+      const fold = 0.84 + 0.24 * sin(i * 0.62 + v * 0.025) - (v > 68 ? 0.15 : 0);
+      // A bell, from its loop down to the clapper.
+      const y = v - 38,
+        W0 = y < 0 ? (y > -3 ? 1.6 : 0) : y < 3 ? 8 : y < 6 ? 6.6 : y < 14 ? 5.2 : y < 17 ? 4.2 : y < 19 ? 2.6 : y < 22 ? 1.2 : 0,
+        bell = q < W0,
+        hem = q > 10 || v < end + 2;
+      B.lit(
+        ...wp(s, u + i, v),
+        bell || hem ? gold : red,
+        side * fold * (bell ? (i < -1 ? 1.25 : i > 2 ? 0.8 : 1.02) : hem ? 1.05 : 1) * (bell && (y === 3 || y === 0) ? 0.7 : 1),
+      );
+    }
+  for (let v = 28; v < 72; v++) for (let i = 12; i < 14; i++) B.mul(...wp(s, u + i, v), 0.62);
 }
-function candles(B, s, u, v) { for (const [i, n] of [[-6, 5], [-1, 8], [5, 4]]) { const f = new Model(8, 16); f.cap(4, 15 - n, 4, 14, 1.6, 1.8, WAX); f.box(3, 15 - n - 5, 2, 3, '#ffb040'); f.box(3, 15 - n - 3, 2, 1, '#fff4b0'); const [x, y] = wp(s, u + i, v); f.c.forEach((c, o) => { if (c) B.px(x - 4 + o % 8, y - 14 + floor(o / 8), hex(c.slice(1)).map((q, k) => q * (o / 8 < 12 - n ? 1 : [.95, .9, .8][k]))); }); } }
-const head = () => { const f = new Model(22, 24); skull(f, 10.6, 9.4, BONE, { glow: '#241a26', crack: 1 }); return f; };
+function candles(B, s, u, v) {
+  for (const [i, n] of [
+    [-6, 5],
+    [-1, 8],
+    [5, 4],
+  ]) {
+    const f = new Model(8, 16);
+    f.cap(4, 15 - n, 4, 14, 1.6, 1.8, WAX);
+    f.box(3, 15 - n - 5, 2, 3, '#ffb040');
+    f.box(3, 15 - n - 3, 2, 1, '#fff4b0');
+    const [x, y] = wp(s, u + i, v);
+    f.c.forEach((c, o) => {
+      if (c)
+        B.px(
+          x - 4 + (o % 8),
+          y - 14 + floor(o / 8),
+          hex(c.slice(1)).map((q, k) => q * (o / 8 < 12 - n ? 1 : [0.95, 0.9, 0.8][k])),
+        );
+    });
+  }
+}
+const head = () => {
+  const f = new Model(22, 24);
+  skull(f, 10.6, 9.4, BONE, { glow: '#241a26', crack: 1 });
+  return f;
+};
 function chains(B, s, u) {
-  const iron = hex('787488'); for (const d of [-8, 8]) { const n = d < 0 ? 28 : 36; for (let k = 0; k < n; k++) { const ring = k % 6, w = ring < 4 ? 2 : 1; for (let i = -w; i <= w; i++) if (w === 1 ? i === 0 : abs(i) === 2 || ring === 0 || ring === 3) B.lit(...wp(s, u + d + i, 66 - k), iron, i < 0 ? 1.3 : .85); B.mul(...wp(s, u + d + 3, 65 - k), .7); }
-    for (let a = 0; a < 6.28; a += .1) for (const r of [4, 5]) B.lit(...wp(s, u + d + cos(a) * r, 61 - n + sin(a) * r), iron, a > 1 && a < 4 ? 1.35 : .8); for (let i = -3; i <= 3; i++) for (let j = 0; j < 4; j++) B.lit(...wp(s, u + d + i, 66 + j), iron, j === 3 || i === -3 ? 1.3 : .8); }
+  const iron = hex('787488');
+  for (const d of [-8, 8]) {
+    const n = d < 0 ? 28 : 36;
+    for (let k = 0; k < n; k++) {
+      const ring = k % 6,
+        w = ring < 4 ? 2 : 1;
+      for (let i = -w; i <= w; i++)
+        if (w === 1 ? i === 0 : abs(i) === 2 || ring === 0 || ring === 3) B.lit(...wp(s, u + d + i, 66 - k), iron, i < 0 ? 1.3 : 0.85);
+      B.mul(...wp(s, u + d + 3, 65 - k), 0.7);
+    }
+    for (let a = 0; a < 6.28; a += 0.1)
+      for (const r of [4, 5]) B.lit(...wp(s, u + d + cos(a) * r, 61 - n + sin(a) * r), iron, a > 1 && a < 4 ? 1.35 : 0.8);
+    for (let i = -3; i <= 3; i++) for (let j = 0; j < 4; j++) B.lit(...wp(s, u + d + i, 66 + j), iron, j === 3 || i === -3 ? 1.3 : 0.8);
+  }
 }
 function wheel(B, s, u, v0 = 46) {
-  const c = hex('8a7468'); for (let i = -20; i <= 20; i++) for (let j = -20; j <= 20; j++) { const d = hypot(i, j), a = atan2(j, i), rim = cos(a * 10) > -.1 ? 19 : 15.6; if (d > rim) { if (d < rim + 2 && i > 0) B.mul(...wp(s, u + i, v0 + j), .6); continue; } if (d > 12 || d < 5 || abs(sin(a * 2)) < .2) B.lit(...wp(s, u + i, v0 + j), c, d < 2 ? .4 : d > rim - 1.3 ? j - i > 0 ? 1.4 : .55 : d > 12 && d < 13 ? .55 : j - i > 0 ? 1.08 : .8); else B.lit(...wp(s, u + i, v0 + j), c, .24); }
+  const c = hex('8a7468');
+  for (let i = -20; i <= 20; i++)
+    for (let j = -20; j <= 20; j++) {
+      const d = hypot(i, j),
+        a = atan2(j, i),
+        rim = cos(a * 10) > -0.1 ? 19 : 15.6;
+      if (d > rim) {
+        if (d < rim + 2 && i > 0) B.mul(...wp(s, u + i, v0 + j), 0.6);
+        continue;
+      }
+      if (d > 12 || d < 5 || abs(sin(a * 2)) < 0.2)
+        B.lit(
+          ...wp(s, u + i, v0 + j),
+          c,
+          d < 2 ? 0.4 : d > rim - 1.3 ? (j - i > 0 ? 1.4 : 0.55) : d > 12 && d < 13 ? 0.55 : j - i > 0 ? 1.08 : 0.8,
+        );
+      else B.lit(...wp(s, u + i, v0 + j), c, 0.24);
+    }
 }
-function torch(B, s, u) { const [x, y] = wp(s, u, 36), f = new Model(16, 24); f.poly([[5, 9], [11, 9], [9.4, 21], [6.6, 21]], ramp('8a5a34', '4a2e20')); f.poly([[3.4, 5], [12.6, 5], [11, 10], [5, 10]], ramp('a8a4b4', '4c4858')); f.box(4, 13, 8, 2, '#5c586a'); f.box(4, 13, 8, 1, '#a09cb0'); B.stamp(f, x - 7, y - 6); }
+function torch(B, s, u) {
+  const [x, y] = wp(s, u, 36),
+    f = new Model(16, 24);
+  f.poly(
+    [
+      [5, 9],
+      [11, 9],
+      [9.4, 21],
+      [6.6, 21],
+    ],
+    ramp('8a5a34', '4a2e20'),
+  );
+  f.poly(
+    [
+      [3.4, 5],
+      [12.6, 5],
+      [11, 10],
+      [5, 10],
+    ],
+    ramp('a8a4b4', '4c4858'),
+  );
+  f.box(4, 13, 8, 2, '#5c586a');
+  f.box(4, 13, 8, 1, '#a09cb0');
+  B.stamp(f, x - 7, y - 6);
+}
 
 // ---------- the floor
-const DIAMOND = []; for (let j = 0; j < 32; j++) { const w = j < 16 ? (j + 1) * 2 : (32 - j) * 2; for (let i = -w; i < w; i++) DIAMOND.push([i, j, ((i + .5) / 32 + (j - 15.5) / 16) / 2 + .5, ((j - 15.5) / 16 - (i + .5) / 32) / 2 + .5]); }
+const DIAMOND = [];
+for (let j = 0; j < 32; j++) {
+  const w = j < 16 ? (j + 1) * 2 : (32 - j) * 2;
+  for (let i = -w; i < w; i++)
+    DIAMOND.push([i, j, ((i + 0.5) / 32 + (j - 15.5) / 16) / 2 + 0.5, ((j - 15.5) / 16 - (i + 0.5) / 32) / 2 + 0.5]);
+}
 /**
  * What makes a floor look as if it had heights. A platform is only six dots of the screen high (see ground.js), so most of it has to come from light:
  * a pale border along its edges, stairs with treads, and a shadow on the floor at its foot.
  */
 function relief(x, y, h) {
-  const at = (X, Y) => F.h[Y]?.[X], near = [[-1, 0], [1, 0], [0, -1], [0, 1]], up = h === 8 && near.find(([i, j]) => at(x + i, y + j) > 8);
+  const at = (X, Y) => F.h[Y]?.[X],
+    near = [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ],
+    up = h === 8 && near.find(([i, j]) => at(x + i, y + j) > 8);
   return (u, v) => {
-    let m = 0; if (up) { const t = (up[0] ? up[0] > 0 ? u : 1 - u : up[1] > 0 ? v : 1 - v) * 3, k = t - floor(t); m = k < .16 ? .4 : k < .28 ? 1.6 : k < .42 ? 1.25 : .8 + floor(t) * .14; }
+    let m = 0;
+    if (up) {
+      const t = (up[0] ? (up[0] > 0 ? u : 1 - u) : up[1] > 0 ? v : 1 - v) * 3,
+        k = t - floor(t);
+      m = k < 0.16 ? 0.4 : k < 0.28 ? 1.6 : k < 0.42 ? 1.25 : 0.8 + floor(t) * 0.14;
+    }
     for (const [p, q] of near) {
-      const n = at(x + p, y + q), d = p ? p > 0 ? 1 - u : u : q > 0 ? 1 - v : v; if (n === undefined) continue;
-      if (n > h && !up) m = min(m || 1, d < .1 ? .4 : d < .22 ? .56 : d < .34 ? .76 : d < .42 ? .9 : 1); else if (n < h && h > 8 && d > .1 && d < .15) m = .58; else if (n < h && h > 8 && d <= .1) m = d < .035 ? 1.6 : 1.3;
+      const n = at(x + p, y + q),
+        d = p ? (p > 0 ? 1 - u : u) : q > 0 ? 1 - v : v;
+      if (n === undefined) continue;
+      if (n > h && !up) m = min(m || 1, d < 0.1 ? 0.4 : d < 0.22 ? 0.56 : d < 0.34 ? 0.76 : d < 0.42 ? 0.9 : 1);
+      else if (n < h && h > 8 && d > 0.1 && d < 0.15) m = 0.58;
+      else if (n < h && h > 8 && d <= 0.1) m = d < 0.035 ? 1.6 : 1.3;
     }
     return m;
   };
 }
 function tile(B, x, y, h, s) {
-  const [a, m] = spot(x, y, h).map(v => v * 2), b = m - 16, r = rng(x * 3100 + y * 77 + F.seed), moss = hex(L.moss); let base = hex(L.stone[floor(r() * 4)]); if (h) base = base.map(v => v + (h > 8 ? 46 : 26));
+  const [a, m] = spot(x, y, h).map(v => v * 2),
+    b = m - 16,
+    r = rng(x * 3100 + y * 77 + F.seed),
+    moss = hex(L.moss);
+  let base = hex(L.stone[floor(r() * 4)]);
+  if (h) base = base.map(v => v + (h > 8 ? 46 : 26));
   // The far side of a ledge faces away, so a bright rim is all that shows the drop there.
-  const rim = (X, Y) => { const n = F.h[Y]?.[X] ?? h; return n < h ? h - n > 8 ? 2.1 : 1.65 : 1.24; }, far = [rim(x - 1, y), rim(x, y - 1)], cut = floor(r() * 5), shape = relief(x, y, h), green = r() < .24 ? .6 : .9, sx = r() * 90, tones = [1, 1, 1, 1].map(() => .93 + r() * .14);
+  const rim = (X, Y) => {
+      const n = F.h[Y]?.[X] ?? h;
+      return n < h ? (h - n > 8 ? 2.1 : 1.65) : 1.24;
+    },
+    far = [rim(x - 1, y), rim(x, y - 1)],
+    cut = floor(r() * 5),
+    shape = relief(x, y, h),
+    green = r() < 0.24 ? 0.6 : 0.9,
+    sx = r() * 90,
+    tones = [1, 1, 1, 1].map(() => 0.93 + r() * 0.14);
   for (const [i, j, u, v] of DIAMOND) {
     // A square is one slab, two, or four.
-    const U = cut === 1 || cut === 3 ? u * 2 % 1 : u, V = cut === 2 || cut === 3 ? v * 2 % 1 : v, gu = cut === 1 || cut === 3 ? .06 : .032, gv = cut === 2 || cut === 3 ? .06 : .032, own = h ? 1 : tones[(U !== u && u >= .5 ? 1 : 0) + (V !== v && v >= .5 ? 2 : 0)]; let q;
-    if (U > 1 - gu || V > 1 - gv) q = .5; else if (u < .034) q = far[0]; else if (v < .034) q = far[1]; else if (U < gu || V < gv) q = 1.22; else if (U > 1 - gu * 2 || V > 1 - gv * 2) q = .82; else { q = own * (.92 + worn(u * 5 + x * 5, v * 5 + y * 5) * .17); const n = noise(a + i, b + j); if (n < .035) q *= .8; else if (n > .97) q *= 1.14; }
-    const g = shape(u, v); if (g && g !== 1) q = g * (.96 + noise(a + i, j) * .07);
-    const mossy = q > .4 && worn(u * 6 + sx, v * 6 + y) > green && noise(i + a, j + b) > .3; B.lit(a + i, b + j, mossy ? moss : base, mossy ? min(1, q) * 1.05 : q);
-    if (s?.k === 'grease') { const p = sin(i * .25 + x * 2) + cos(j * .45 + y) + worn(i / 5, j / 5) * .5; if (p > -.7) B.lit(a + i, b + j, p > 1.35 ? hex('e6ec8c') : p > 1.15 ? hex('b4bc58') : hex(p < -.5 ? '4a5226' : '6f7a34'), 1.1); }
-    if (s?.k === 'fire' && worn(i / 4 + 9, j / 3) > .3) B.lit(a + i, b + j, hex(noise(i, j) > .94 ? 'f0641e' : '342024'));
-  }
-  if (r() < .3) { let X = a - 14 + floor(r() * 20), Y = b + 9 + floor(r() * 10); for (let k = 0; k < 13; k++) { B.lit(X, Y, base, .45); B.lit(X, Y + 1, base, 1.2); X += r() < .3 ? -1 : 1; Y += r() < .45 ? 1 : r() < .2 ? -1 : 0; } }
-  if (r() < .22) for (let k = 0; k < 4; k++) { const X = a - 16 + r() * 30, Y = b + 11 + r() * 10; for (const [i, j, q] of [[0, 0, 1.4], [1, 0, 1.2], [0, 1, .9], [1, 1, .7], [2, 1, .4], [1, 2, .4]]) B.lit(X + i, Y + j, base, q); }
-  // The two sides that can be seen where the floor drops, down into the dark at the edge of the room.
-  for (const [f, nx, ny] of [['l', x, y + 1], ['r', x + 1, y]]) {
-    const z = rise(h) * 2, n = nx < GW && ny < GH ? rise(F.h[ny][nx]) * 2 : -18;
-    for (let d = 0; d < z - n; d++) for (let i = 0; i < 32; i++) {
-      const along = i + (x * 5 + y * 3) * 2, row = floor(d / 8); let q = f === 'l' ? .34 : .5; if (d < 2) q = (f === 'l' ? 1.15 : 1.4) * (d ? .8 : 1.1); else if (d === 2 || d % 8 === 0) q *= .5; else if ((along + row * 8) % 16 === 0) q *= .5; else if (d % 8 === 1 || (along + row * 8) % 16 === 1) q *= 1.25; if (n < 0 && d > z) q *= max(.12, 1 - (d - z) / 18);
-      B.lit(f === 'l' ? a - 32 + i : a + i, b + 17 + (f === 'l' ? i >> 1 : (31 - i) >> 1) + d, base, q);
+    const U = cut === 1 || cut === 3 ? (u * 2) % 1 : u,
+      V = cut === 2 || cut === 3 ? (v * 2) % 1 : v,
+      gu = cut === 1 || cut === 3 ? 0.06 : 0.032,
+      gv = cut === 2 || cut === 3 ? 0.06 : 0.032,
+      own = h ? 1 : tones[(U !== u && u >= 0.5 ? 1 : 0) + (V !== v && v >= 0.5 ? 2 : 0)];
+    let q;
+    if (U > 1 - gu || V > 1 - gv) q = 0.5;
+    else if (u < 0.034) q = far[0];
+    else if (v < 0.034) q = far[1];
+    else if (U < gu || V < gv) q = 1.22;
+    else if (U > 1 - gu * 2 || V > 1 - gv * 2) q = 0.82;
+    else {
+      q = own * (0.92 + worn(u * 5 + x * 5, v * 5 + y * 5) * 0.17);
+      const n = noise(a + i, b + j);
+      if (n < 0.035) q *= 0.8;
+      else if (n > 0.97) q *= 1.14;
     }
+    const g = shape(u, v);
+    if (g && g !== 1) q = g * (0.96 + noise(a + i, j) * 0.07);
+    const mossy = q > 0.4 && worn(u * 6 + sx, v * 6 + y) > green && noise(i + a, j + b) > 0.3;
+    B.lit(a + i, b + j, mossy ? moss : base, mossy ? min(1, q) * 1.05 : q);
+    if (s?.k === 'grease') {
+      const p = sin(i * 0.25 + x * 2) + cos(j * 0.45 + y) + worn(i / 5, j / 5) * 0.5;
+      if (p > -0.7) B.lit(a + i, b + j, p > 1.35 ? hex('e6ec8c') : p > 1.15 ? hex('b4bc58') : hex(p < -0.5 ? '4a5226' : '6f7a34'), 1.1);
+    }
+    if (s?.k === 'fire' && worn(i / 4 + 9, j / 3) > 0.3) B.lit(a + i, b + j, hex(noise(i, j) > 0.94 ? 'f0641e' : '342024'));
+  }
+  if (r() < 0.3) {
+    let X = a - 14 + floor(r() * 20),
+      Y = b + 9 + floor(r() * 10);
+    for (let k = 0; k < 13; k++) {
+      B.lit(X, Y, base, 0.45);
+      B.lit(X, Y + 1, base, 1.2);
+      X += r() < 0.3 ? -1 : 1;
+      Y += r() < 0.45 ? 1 : r() < 0.2 ? -1 : 0;
+    }
+  }
+  if (r() < 0.22)
+    for (let k = 0; k < 4; k++) {
+      const X = a - 16 + r() * 30,
+        Y = b + 11 + r() * 10;
+      for (const [i, j, q] of [
+        [0, 0, 1.4],
+        [1, 0, 1.2],
+        [0, 1, 0.9],
+        [1, 1, 0.7],
+        [2, 1, 0.4],
+        [1, 2, 0.4],
+      ])
+        B.lit(X + i, Y + j, base, q);
+    }
+  // The two sides that can be seen where the floor drops, down into the dark at the edge of the room.
+  for (const [f, nx, ny] of [
+    ['l', x, y + 1],
+    ['r', x + 1, y],
+  ]) {
+    const z = rise(h) * 2,
+      n = nx < GW && ny < GH ? rise(F.h[ny][nx]) * 2 : -18;
+    for (let d = 0; d < z - n; d++)
+      for (let i = 0; i < 32; i++) {
+        const along = i + (x * 5 + y * 3) * 2,
+          row = floor(d / 8);
+        let q = f === 'l' ? 0.34 : 0.5;
+        if (d < 2) q = (f === 'l' ? 1.15 : 1.4) * (d ? 0.8 : 1.1);
+        else if (d === 2 || d % 8 === 0) q *= 0.5;
+        else if ((along + row * 8) % 16 === 0) q *= 0.5;
+        else if (d % 8 === 1 || (along + row * 8) % 16 === 1) q *= 1.25;
+        if (n < 0 && d > z) q *= max(0.12, 1 - (d - z) / 18);
+        B.lit(f === 'l' ? a - 32 + i : a + i, b + 17 + (f === 'l' ? i >> 1 : (31 - i) >> 1) + d, base, q);
+      }
   }
 }
 
 // ---------- what stands on it
 /** A box from (x0, y0) to (x1, y1) on the squares of the floor, `h` dots high. `face` can change the light on its two sides: it is given the side, how far along it a dot lies and how far down. */
 function block(B, x0, y0, x1, y1, h, c, z, face = null) {
-  const s = (x, y) => [(OX + (x - y) * 16) * 2, (OY + (x + y) * 8) * 2 - z - h], A = s(x0, y0), R = s(x1, y0), C = s(x1, y1), Q = s(x0, y1); c = hex(c);
+  const s = (x, y) => [(OX + (x - y) * 16) * 2, (OY + (x + y) * 8) * 2 - z - h],
+    A = s(x0, y0),
+    R = s(x1, y0),
+    C = s(x1, y1),
+    Q = s(x0, y1);
+  c = hex(c);
   for (let X = ceil(Q[0]); X <= R[0]; X++) {
-    const lo = floor(X < C[0] ? Q[1] + (X - Q[0]) / 2 : C[1] - (X - C[0]) / 2), hi = ceil(X < A[0] ? Q[1] - (X - Q[0]) / 2 : A[1] + (X - A[0]) / 2), left = X < C[0], along = left ? (X - Q[0]) / (C[0] - Q[0]) : (X - C[0]) / (R[0] - C[0]);
-    for (let Y = hi; Y <= lo; Y++) B.lit(X, Y, c, Y >= lo - 1 ? 1.5 : Y <= hi + 1 ? 1.3 : 1.12 + noise(X, Y) * .07);
-    for (let k = 1; k <= h; k++) B.lit(X, lo + k, c, (left ? .62 : .84) * (k <= 1 ? 1.25 : k >= h - 1 ? .62 : 1) * (face ? face(left, along, k / h, X, k) : .95 + noise(X, k) * .1) * (X === round(C[0]) ? 1.25 : 1));
+    const lo = floor(X < C[0] ? Q[1] + (X - Q[0]) / 2 : C[1] - (X - C[0]) / 2),
+      hi = ceil(X < A[0] ? Q[1] - (X - Q[0]) / 2 : A[1] + (X - A[0]) / 2),
+      left = X < C[0],
+      along = left ? (X - Q[0]) / (C[0] - Q[0]) : (X - C[0]) / (R[0] - C[0]);
+    for (let Y = hi; Y <= lo; Y++) B.lit(X, Y, c, Y >= lo - 1 ? 1.5 : Y <= hi + 1 ? 1.3 : 1.12 + noise(X, Y) * 0.07);
+    for (let k = 1; k <= h; k++)
+      B.lit(
+        X,
+        lo + k,
+        c,
+        (left ? 0.62 : 0.84) *
+          (k <= 1 ? 1.25 : k >= h - 1 ? 0.62 : 1) *
+          (face ? face(left, along, k / h, X, k) : 0.95 + noise(X, k) * 0.1) *
+          (X === round(C[0]) ? 1.25 : 1),
+      );
   }
 }
 /** A round part of a pillar between two heights over the floor. */
-function drum(B, a, b, r, v0, v1, c, f = () => 1) { c = hex(c); for (let i = -r; i <= r; i++) { const e = i / (r + .6), n = sqrt(1 - e * e), l = .4 + .85 * max(0, -e * .62 + n * .72); for (let v = v0; v < v1; v++) B.lit(a + i, b + round(r * .36 * n) - v, c, l * f(i, v, e)); } }
+function drum(B, a, b, r, v0, v1, c, f = () => 1) {
+  c = hex(c);
+  for (let i = -r; i <= r; i++) {
+    const e = i / (r + 0.6),
+      n = sqrt(1 - e * e),
+      l = 0.4 + 0.85 * max(0, -e * 0.62 + n * 0.72);
+    for (let v = v0; v < v1; v++) B.lit(a + i, b + round(r * 0.36 * n) - v, c, l * f(i, v, e));
+  }
+}
 function prop(k, x, y) {
-  const h = rise(F.h[y][x]) * 2, [a, b] = spot(x, y, F.h[y][x]).map(v => v * 2), B = new Buf(a - 72, b - 124, 144, 180), end = sort => ({ c: B.done(true), px: B.x / FINE, py: B.y / FINE, sort }), hot = F.where === 'foundry';
+  const h = rise(F.h[y][x]) * 2,
+    [a, b] = spot(x, y, F.h[y][x]).map(v => v * 2),
+    B = new Buf(a - 72, b - 124, 144, 180),
+    end = sort => ({ c: B.done(true), px: B.x / FINE, py: B.y / FINE, sort }),
+    hot = F.where === 'foundry';
   if (k === 'pillar') {
-    const c = hot ? '80706e' : F.where === 'ossuary' ? 'a09680' : '8a8290'; block(B, x + .12, y + .12, x + .88, y + .88, 9, c, h);
-    drum(B, a, b, 17, 9, 13, c, (i, v) => v === 12 ? 1.3 : v === 9 ? .7 : 1); drum(B, a, b, 14, 13, 16, c, (i, v) => v === 13 ? .6 : 1.05);
-    drum(B, a, b, 13, 16, 80, c, (i, v) => { const joint = (v - 16) % 22, flute = abs(((i + 13) % 5) - 2); return (hot && v > 42 && v < 50 ? v === 43 || v === 49 ? .4 : i % 6 === 0 ? 1.5 : .62 : joint === 0 ? .5 : joint === 1 ? 1.2 : flute === 2 ? .68 : flute === 1 ? 1.12 : .98) * (v > 74 ? .72 : 1) * (.95 + noise(i + a, v) * .1); });
-    drum(B, a, b, 15, 80, 83, c, (i, v) => v === 82 ? 1.3 : 1); drum(B, a, b, 17, 83, 86, c, (i, v) => v === 83 ? .6 : 1.1); block(B, x + .08, y + .08, x + .92, y + .92, 10, c, h + 84, (l, t, d) => d > .45 && d < .6 ? .6 : d >= .6 ? .86 : 1.05);
-    if (!hot) { const g = hex(L.moss); for (let v = 10; v < 44; v++) { const X = a - 9 + sin(v * .28) * 3.4; B.lit(X, b + 4 - v, g, 1.1); B.lit(X + 1, b + 4 - v, g, .7); if (v % 5 === 0) for (const [i, j, m] of [[2, 0, 1.3], [3, 0, 1], [3, 1, .8], [-1, 1, 1.3], [-2, 1, 1.1]]) B.lit(X + i, b + 4 - v + j, g, m); } }
+    const c = hot ? '80706e' : F.where === 'ossuary' ? 'a09680' : '8a8290';
+    block(B, x + 0.12, y + 0.12, x + 0.88, y + 0.88, 9, c, h);
+    drum(B, a, b, 17, 9, 13, c, (i, v) => (v === 12 ? 1.3 : v === 9 ? 0.7 : 1));
+    drum(B, a, b, 14, 13, 16, c, (i, v) => (v === 13 ? 0.6 : 1.05));
+    drum(B, a, b, 13, 16, 80, c, (i, v) => {
+      const joint = (v - 16) % 22,
+        flute = abs(((i + 13) % 5) - 2);
+      return (
+        (hot && v > 42 && v < 50
+          ? v === 43 || v === 49
+            ? 0.4
+            : i % 6 === 0
+              ? 1.5
+              : 0.62
+          : joint === 0
+            ? 0.5
+            : joint === 1
+              ? 1.2
+              : flute === 2
+                ? 0.68
+                : flute === 1
+                  ? 1.12
+                  : 0.98) *
+        (v > 74 ? 0.72 : 1) *
+        (0.95 + noise(i + a, v) * 0.1)
+      );
+    });
+    drum(B, a, b, 15, 80, 83, c, (i, v) => (v === 82 ? 1.3 : 1));
+    drum(B, a, b, 17, 83, 86, c, (i, v) => (v === 83 ? 0.6 : 1.1));
+    block(B, x + 0.08, y + 0.08, x + 0.92, y + 0.92, 10, c, h + 84, (l, t, d) => (d > 0.45 && d < 0.6 ? 0.6 : d >= 0.6 ? 0.86 : 1.05));
+    if (!hot) {
+      const g = hex(L.moss);
+      for (let v = 10; v < 44; v++) {
+        const X = a - 9 + sin(v * 0.28) * 3.4;
+        B.lit(X, b + 4 - v, g, 1.1);
+        B.lit(X + 1, b + 4 - v, g, 0.7);
+        if (v % 5 === 0)
+          for (const [i, j, m] of [
+            [2, 0, 1.3],
+            [3, 0, 1],
+            [3, 1, 0.8],
+            [-1, 1, 1.3],
+            [-2, 1, 1.1],
+          ])
+            B.lit(X + i, b + 4 - v + j, g, m);
+      }
+    }
     return end(x + y);
   }
   if (k === 'tombx' || k === 'tomby') {
-    const w = k === 'tombx' ? 2 : 1, d = 3 - w, c = F.where === 'ossuary' ? 'a89c84' : '938a88'; block(B, x + .08, y + .08, x + w - .08, y + d - .08, 4, c, h);
+    const w = k === 'tombx' ? 2 : 1,
+      d = 3 - w,
+      c = F.where === 'ossuary' ? 'a89c84' : '938a88';
+    block(B, x + 0.08, y + 0.08, x + w - 0.08, y + d - 0.08, 4, c, h);
     // Panels with a round top are cut into both sides.
-    block(B, x + .14, y + .14, x + w - .14, y + d - .14, 14, c, h + 4, (left, t, q) => { const n = (left ? w : d) * 2, p = t * n % 1, e = min(p, 1 - p), arch = .28 + (abs(p - .5) / .34) ** 2 * .22; return e > .15 && q > arch && q < .88 ? e < .21 || q < arch + .12 ? .5 : .74 : q > .88 ? .8 : 1.04; });
-    block(B, x + .03, y + .03, x + w - .03, y + d - .03, 6, c, h + 18, (l, t, q) => q > .5 ? .7 : 1.1);
-    const p = a + ((w - 1) - (d - 1)) * 16, q = b + 8 - 24, n = w > 1 ? 1 : -1, dark = hex('5c5252'), pale = hex('d0c6b8');
+    block(B, x + 0.14, y + 0.14, x + w - 0.14, y + d - 0.14, 14, c, h + 4, (left, t, q) => {
+      const n = (left ? w : d) * 2,
+        p = (t * n) % 1,
+        e = min(p, 1 - p),
+        arch = 0.28 + (abs(p - 0.5) / 0.34) ** 2 * 0.22;
+      return e > 0.15 && q > arch && q < 0.88 ? (e < 0.21 || q < arch + 0.12 ? 0.5 : 0.74) : q > 0.88 ? 0.8 : 1.04;
+    });
+    block(B, x + 0.03, y + 0.03, x + w - 0.03, y + d - 0.03, 6, c, h + 18, (l, t, q) => (q > 0.5 ? 0.7 : 1.1));
+    const p = a + (w - 1 - (d - 1)) * 16,
+      q = b + 8 - 24,
+      n = w > 1 ? 1 : -1,
+      dark = hex('5c5252'),
+      pale = hex('d0c6b8');
     // The border and the cross lie on the lid, so they follow its two directions.
-    const on = (s, t, col, m = 1) => B.lit(p + s * n * 16 - t * n * 16, q + s * 8 + t * 8, col, m), line = (s0, t0, s1, t1) => { for (let z = 0; z <= 1; z += .012) { const S = s0 + (s1 - s0) * z, T = t0 + (t1 - t0) * z; on(S, T, dark); B.lit(p + (S - T) * n * 16, q + (S + T) * 8 + 1, pale, 1.1); } };
-    line(-1.7, -.7, 1.7, -.7); line(-1.7, .7, 1.7, .7); line(-1.7, -.7, -1.7, .7); line(1.7, -.7, 1.7, .7); for (const z of [-.07, .07]) { line(-1.2, z, 1.1, z); line(-.45 + z, -.45, -.45 + z, .45); }
-    return end(x + y + .6);
+    const on = (s, t, col, m = 1) => B.lit(p + s * n * 16 - t * n * 16, q + s * 8 + t * 8, col, m),
+      line = (s0, t0, s1, t1) => {
+        for (let z = 0; z <= 1; z += 0.012) {
+          const S = s0 + (s1 - s0) * z,
+            T = t0 + (t1 - t0) * z;
+          on(S, T, dark);
+          B.lit(p + (S - T) * n * 16, q + (S + T) * 8 + 1, pale, 1.1);
+        }
+      };
+    line(-1.7, -0.7, 1.7, -0.7);
+    line(-1.7, 0.7, 1.7, 0.7);
+    line(-1.7, -0.7, -1.7, 0.7);
+    line(1.7, -0.7, 1.7, 0.7);
+    for (const z of [-0.07, 0.07]) {
+      line(-1.2, z, 1.1, z);
+      line(-0.45 + z, -0.45, -0.45 + z, 0.45);
+    }
+    return end(x + y + 0.6);
   }
   if (k === 'tomb2') return null;
   if (k === 'barrel') {
-    for (let v = 0; v < 29; v++) { const w = round(10 + 2.6 * sin(v / 28 * Math.PI)); for (let i = -w; i <= w; i++) { const e = i / (w + .5), n = sqrt(1 - e * e), hoop = v > 3 && v < 8 || v > 20 && v < 25, l = .42 + .85 * max(0, -e * .6 + n * .74), Y = b + 5 - v + round(3.8 * n);
-      B.lit(a + i, Y, hex(hoop ? 'c83c2c' : '9a6238'), l * (hoop ? v === 4 || v === 21 ? .6 : v === 7 || v === 24 ? 1.35 : 1 : (i + 40) % 5 === 0 ? .58 : (i + 40) % 5 === 1 ? 1.16 : .95 + noise(i + 7, v >> 2) * .1)); if (hoop && v % 17 === 5 && (i + 40) % 8 === 3) B.lit(a + i, Y, hex('ffd0a0'), l * 1.3); } }
-    for (let i = -11; i < 12; i++) for (let j = -5; j < 6; j++) { const d = (i / 10.6) ** 2 + (j / 4.4) ** 2, o = (i / 8) ** 2 + (j / 2.9) ** 2; if (d <= 1) B.lit(a + i, b - 24 + j, hex(o < 1 ? '2c2420' : 'b47c48'), o < 1 ? abs(i + 3) < 3 && j === -1 ? 3.4 : 1.1 : j < -2 ? .85 : 1.2); }
+    for (let v = 0; v < 29; v++) {
+      const w = round(10 + 2.6 * sin((v / 28) * Math.PI));
+      for (let i = -w; i <= w; i++) {
+        const e = i / (w + 0.5),
+          n = sqrt(1 - e * e),
+          hoop = (v > 3 && v < 8) || (v > 20 && v < 25),
+          l = 0.42 + 0.85 * max(0, -e * 0.6 + n * 0.74),
+          Y = b + 5 - v + round(3.8 * n);
+        B.lit(
+          a + i,
+          Y,
+          hex(hoop ? 'c83c2c' : '9a6238'),
+          l *
+            (hoop
+              ? v === 4 || v === 21
+                ? 0.6
+                : v === 7 || v === 24
+                  ? 1.35
+                  : 1
+              : (i + 40) % 5 === 0
+                ? 0.58
+                : (i + 40) % 5 === 1
+                  ? 1.16
+                  : 0.95 + noise(i + 7, v >> 2) * 0.1),
+        );
+        if (hoop && v % 17 === 5 && (i + 40) % 8 === 3) B.lit(a + i, Y, hex('ffd0a0'), l * 1.3);
+      }
+    }
+    for (let i = -11; i < 12; i++)
+      for (let j = -5; j < 6; j++) {
+        const d = (i / 10.6) ** 2 + (j / 4.4) ** 2,
+          o = (i / 8) ** 2 + (j / 2.9) ** 2;
+        if (d <= 1)
+          B.lit(
+            a + i,
+            b - 24 + j,
+            hex(o < 1 ? '2c2420' : 'b47c48'),
+            o < 1 ? (abs(i + 3) < 3 && j === -1 ? 3.4 : 1.1) : j < -2 ? 0.85 : 1.2,
+          );
+      }
     return end(x + y);
   }
   return { bell: 1, sort: x + y };
 }
 /** The dark on the floor where something stands. */
 function shade(B, k, x, y) {
-  const w = k === 'tombx' ? 2 : 1, d = k === 'tomby' ? 2 : 1, [a, b] = spot(x + (w - 1) / 2, y + (d - 1) / 2, F.h[y][x]).map(v => v * 2), rx = k === 'barrel' ? 19 : 40 * (w + d) / 3 + 3, ry = rx / 2;
-  for (let i = -rx - 6; i <= rx + 6; i++) for (let j = -ry; j <= ry; j++) { const e = hypot((i - 4) / rx, (j - 1) / ry); if (e < 1) B.mul(a + i, b + j, e > .8 ? .82 : .62); }
+  const w = k === 'tombx' ? 2 : 1,
+    d = k === 'tomby' ? 2 : 1,
+    [a, b] = spot(x + (w - 1) / 2, y + (d - 1) / 2, F.h[y][x]).map(v => v * 2),
+    rx = k === 'barrel' ? 19 : (40 * (w + d)) / 3 + 3,
+    ry = rx / 2;
+  for (let i = -rx - 6; i <= rx + 6; i++)
+    for (let j = -ry; j <= ry; j++) {
+      const e = hypot((i - 4) / rx, (j - 1) / ry);
+      if (e < 1) B.mul(a + i, b + j, e > 0.8 ? 0.82 : 0.62);
+    }
 }
 
 /** The whole room of the fight `fight`, with what stands in it and what lies on its floor. */
 export function paintRoom(fight, props, surf) {
-  F = fight; L = LOOK[F.where] || LOOK.undercroft; known = new Float32Array(W * H * 3).fill(-1); const seed = F.seed, B = new Buf(0, 0, W * FINE, H * FINE), R = rng(seed + 7);
-  const ways = (F.ways || [F.door]).map(([x, y]) => x <= 0 ? ['l', y * 32 - 2] : y <= 0 ? ['r', x * 32 - 2] : null).filter(Boolean), busy = (s, u) => ways.some(q => q[0] === s && abs(u - q[1] - 16) < 44), spots = [];
-  for (const s of ['l', 'r']) for (let u = 36; u < (s === 'l' ? GH : GW) * 32 - 16; u += 54) if (!busy(s, u)) spots.push([s, u, R()]); const torches = spots.filter((p, i) => i % 2 === 0), decor = spots.filter((p, i) => i % 2);
-  lamps = [[W / 2, 215, 95, .4, .32, .34]]; for (const [s, u] of torches) { const [x, y] = wp(s, u, 40); lamps.push([x / 2 + (s === 'r' ? -6 : 6), y / 2 + 26, 78, ...L.torch]); }
-  for (const k in surf) if (surf[k].k === 'fire') { const [x, y] = spot(...k.split(',').map(Number)); lamps.push([x, y, 34, .55, .26, .08]); } { const [x, y] = spot(F.bell.x, F.bell.y, 16); if (props[[F.bell.x, F.bell.y]] !== 'candle' && props[[F.bell.x, F.bell.y]] !== 'lit') lamps.push([x, y, 34, .4, .15, .7]); }
-  for (const k in props) if (props[k] === 'lit') { const [x, y] = spot(...k.split(',').map(Number), 16); lamps.push([x, y, 58, .7, .46, .16]); }
-  masonry(B, 'l', GH, R); masonry(B, 'r', GW, R); for (const [s, u] of ways) arch(B, s, u, 36, 70, 0, true);
+  F = fight;
+  L = LOOK[F.where] || LOOK.undercroft;
+  known = new Float32Array(W * H * 3).fill(-1);
+  const seed = F.seed,
+    B = new Buf(0, 0, W * FINE, H * FINE),
+    R = rng(seed + 7);
+  const ways = (F.ways || [F.door]).map(([x, y]) => (x <= 0 ? ['l', y * 32 - 2] : y <= 0 ? ['r', x * 32 - 2] : null)).filter(Boolean),
+    busy = (s, u) => ways.some(q => q[0] === s && abs(u - q[1] - 16) < 44),
+    spots = [];
+  for (const s of ['l', 'r']) for (let u = 36; u < (s === 'l' ? GH : GW) * 32 - 16; u += 54) if (!busy(s, u)) spots.push([s, u, R()]);
+  const torches = spots.filter((p, i) => i % 2 === 0),
+    decor = spots.filter((p, i) => i % 2);
+  lamps = [[W / 2, 215, 95, 0.4, 0.32, 0.34]];
+  for (const [s, u] of torches) {
+    const [x, y] = wp(s, u, 40);
+    lamps.push([x / 2 + (s === 'r' ? -6 : 6), y / 2 + 26, 78, ...L.torch]);
+  }
+  for (const k in surf)
+    if (surf[k].k === 'fire') {
+      const [x, y] = spot(...k.split(',').map(Number));
+      lamps.push([x, y, 34, 0.55, 0.26, 0.08]);
+    }
+  {
+    const [x, y] = spot(F.bell.x, F.bell.y, 16);
+    if (props[[F.bell.x, F.bell.y]] !== 'candle' && props[[F.bell.x, F.bell.y]] !== 'lit') lamps.push([x, y, 34, 0.4, 0.15, 0.7]);
+  }
+  for (const k in props)
+    if (props[k] === 'lit') {
+      const [x, y] = spot(...k.split(',').map(Number), 16);
+      lamps.push([x, y, 58, 0.7, 0.46, 0.16]);
+    }
+  masonry(B, 'l', GH, R);
+  masonry(B, 'r', GW, R);
+  for (const [s, u] of ways) arch(B, s, u, 36, 70, 0, true);
   decor.forEach(([s, u, r]) => {
-    if (r < .4) { arch(B, s, u - 11, 24, 54, 24, false); const [x, y] = wp(s, u + 1, 24); if (r < .27) B.stamp(head(), x - 11, y - 21); else candles(B, s, u + 1, 24); } else if (r < .75) banner(B, s, u); else if (F.where === 'foundry') wheel(B, s, u); else chains(B, s, u);
+    if (r < 0.4) {
+      arch(B, s, u - 11, 24, 54, 24, false);
+      const [x, y] = wp(s, u + 1, 24);
+      if (r < 0.27) B.stamp(head(), x - 11, y - 21);
+      else candles(B, s, u + 1, 24);
+    } else if (r < 0.75) banner(B, s, u);
+    else if (F.where === 'foundry') wheel(B, s, u);
+    else chains(B, s, u);
   });
   for (const [s, u] of torches) torch(B, s, u);
-  for (let s = 0; s < GW + GH; s++) for (let x = 0; x < GW; x++) { const y = s - x; if (y >= 0 && y < GH) tile(B, x, y, F.h[y][x], surf[[x, y]]); }
-  const P = []; for (const k in props) { const [x, y] = k.split(',').map(Number), p = prop(props[k], x, y); if (p) { P.push({ ...p, x, y, k: props[k] }); shade(B, props[k], x, y); } }
-  return { floor: B.done(), props: P, torches: torches.map(([s, u]) => wp(s, u, 36).map(v => v / 2)), surf, seen: survey(F.h, W, H), veils: {}, key: roomKey(props, surf) };
+  for (let s = 0; s < GW + GH; s++)
+    for (let x = 0; x < GW; x++) {
+      const y = s - x;
+      if (y >= 0 && y < GH) tile(B, x, y, F.h[y][x], surf[[x, y]]);
+    }
+  const P = [];
+  for (const k in props) {
+    const [x, y] = k.split(',').map(Number),
+      p = prop(props[k], x, y);
+    if (p) {
+      P.push({ ...p, x, y, k: props[k] });
+      shade(B, props[k], x, y);
+    }
+  }
+  return {
+    floor: B.done(),
+    props: P,
+    torches: torches.map(([s, u]) => wp(s, u, 36).map(v => v / 2)),
+    surf,
+    seen: survey(F.h, W, H),
+    veils: {},
+    key: roomKey(props, surf),
+  };
 }
-export const roomKey = (p, s) => Object.keys(p).map(k => p[k] === 'lit' ? k + '*' : k).join('|') + '/' + Object.entries(s).map(([k, v]) => k + v.k).join('|');
+export const roomKey = (p, s) =>
+  Object.keys(p)
+    .map(k => (p[k] === 'lit' ? k + '*' : k))
+    .join('|') +
+  '/' +
+  Object.entries(s)
+    .map(([k, v]) => k + v.k)
+    .join('|');

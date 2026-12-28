@@ -10,21 +10,42 @@ export const DRESS = {
   mage: { cloth: '#24375f', cloak: '#17233e', trim: '#77704f', shield: '#24375f' },
 };
 export const HAIR = { elf: '#b8863a', dwarf: '#7a3a1c', gnome: '#a5a09a', halfling: '#7a4a22' };
-const dim = (h, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+const dim = (h, k) =>
+  '#' +
+  [1, 3, 5]
+    .map(i =>
+      Math.round(parseInt(h.slice(i, i + 2), 16) * k)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('');
 /** The finished look of a new character, given what the player chose. */
 export function lookOf(cls, race, sex, L = {}) {
-  const D = DRESS[cls], cloth = L.cloth || D.cloth, own = cloth !== D.cloth; let cloak = D.cloak;
-  if (own && (cls === 'mage' || cls === 'ranger')) cloak = dim(cloth, .66); if (cls === 'paladin' && cloth === '#24375f') cloak = '#4a1f1c';
+  const D = DRESS[cls],
+    cloth = L.cloth || D.cloth,
+    own = cloth !== D.cloth;
+  let cloak = D.cloak;
+  if (own && (cls === 'mage' || cls === 'ranger')) cloak = dim(cloth, 0.66);
+  if (cls === 'paladin' && cloth === '#24375f') cloak = '#4a1f1c';
   return {
-    ...L, hair: L.hair || (cls === 'mage' && sex === 'm' && race !== 'elf' ? '#a5a09a' : HAIR[race]) || '#3a2618', cloth, cloak, alwaysCloak: cloak ? 1 : 0,
-      trim: D.trim, shield: cls === 'fighter' && own ? dim(cloth, .8) : D.shield,
-      beard: sex === 'm' && race !== 'elf' && race !== 'halfling' ? +(L.beard ?? (race === 'gnome' || race === 'dwarf' || ['mage', 'fighter'].includes(cls)))
-          : 0
+    ...L,
+    hair: L.hair || (cls === 'mage' && sex === 'm' && race !== 'elf' ? '#a5a09a' : HAIR[race]) || '#3a2618',
+    cloth,
+    cloak,
+    alwaysCloak: cloak ? 1 : 0,
+    trim: D.trim,
+    shield: cls === 'fighter' && own ? dim(cloth, 0.8) : D.shield,
+    beard:
+      sex === 'm' && race !== 'elf' && race !== 'halfling'
+        ? +(L.beard ?? (race === 'gnome' || race === 'dwarf' || ['mage', 'fighter'].includes(cls)))
+        : 0,
   };
 }
 /** Height, breadth, build and head size [across, up]. A head keeps its own proportions when the body is short. */
 export const BUILDS = {
-  dwarf: { tall: .76, wide: 1.1, bulk: 1.24, headS: [.98, 1.27] }, gnome: { tall: .6, wide: .72, bulk: .94, headS: [1.27, 1.42] },
-    halfling: { tall: .63, wide: .76, bulk: 1.12, headS: [1.16, 1.32] }, elf: { tall: .99, wide: .93, bulk: .9, headS: [1, 1] },
-    halfelf: { tall: .99, wide: .98 },
+  dwarf: { tall: 0.76, wide: 1.1, bulk: 1.24, headS: [0.98, 1.27] },
+  gnome: { tall: 0.6, wide: 0.72, bulk: 0.94, headS: [1.27, 1.42] },
+  halfling: { tall: 0.63, wide: 0.76, bulk: 1.12, headS: [1.16, 1.32] },
+  elf: { tall: 0.99, wide: 0.93, bulk: 0.9, headS: [1, 1] },
+  halfelf: { tall: 0.99, wide: 0.98 },
 };
