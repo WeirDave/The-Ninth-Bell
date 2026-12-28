@@ -73,7 +73,7 @@ const ids = L => (Array.isArray(L) ? L.filter(q => typeof q === 'string') : []);
 /** Every event and note that any of these games has shown. */
 export const met = book => [...new Set(book.flatMap(e => e.seen || []))];
 /** Those that this game has shown so far. What somebody opened and left lying counts as well. */
-const shown = S => [
+export const shown = S => [
   ...new Set(
     Object.values(S.levels)
       .flatMap(L =>

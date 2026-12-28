@@ -1123,7 +1123,7 @@ function drawDone(G) {
       G.act(q => {
         q.counted = 1;
       });
-      opt.done++;
+      if (!G.visiting) opt.done++;
       keepOpt();
     }
   }

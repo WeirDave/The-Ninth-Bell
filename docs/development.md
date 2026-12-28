@@ -10,6 +10,7 @@ How to build, test and change The Ninth Bell, and what each source file does.
 - [Commands](#commands)
 - [How it is put together](#how-it-is-put-together)
 - [The pixel game](#the-pixel-game)
+- [Dev tools](#dev-tools)
 - [The 3D version](#the-3d-version)
 - [The web page](#the-web-page)
 - [The updater](#the-updater)
@@ -99,6 +100,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `past.js` | What lasts between games |
 | `keep.js` | Saved games as files, for both versions |
 | `check.js` | Repairs a damaged saved game, or refuses it |
+| `visit.js` | The copies of a game that the dev tools show |
 | `rescue.js` | The screen that is shown when the game fails, for both versions |
 | `saga.js` | The saved game, and what each step does to it |
 | `thief.js` | Finding things, traps and locks, as steps of the saved game |
@@ -142,6 +144,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `versions.js` | The look for a newer version, and the steps to update. Both versions of the game use it |
 | `update.js` | The line on the title and the screen about a newer version |
 | `backup.js` | "Backup" |
+| `dev.js` | The dev tools: the password, the strip and the list of places |
 
 ### Pictures, sound and tools
 
@@ -165,6 +168,20 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `scenes.js` | The pictures of what the party comes across |
 | `solids.js` | The shapes of the dice and how they lie, for both versions |
 | `die.js` | Every die |
+
+## Dev tools
+
+"Dev tools", under "Settings" and "About" on the title of the pixel game, asks for a password and then shows a strip over the game. It stays until "Exit", also after the page is loaded again, and is dragged by its name.
+
+| Button | What it does |
+|---|---|
+| "Rooms" | Lists the encounters, rooms and notes that the player has come across in any saved or finished game, and goes to one. "Also show what has not been met yet (spoilers)" is off at first, and adds everything else and a new copy of each level |
+| "Start again" | The same visit from the beginning |
+| "Back to my game" | Ends the visit |
+
+A visit is a copy of the game with a rested party, in front of the chosen place, as if nobody had been there. **Nothing of it is saved**: `store` and `inBook` in `view.js` write nothing while there is a visit. The level around an encounter or a note is made anew by the present version. A room is visited in the player's own level, as it was dug.
+
+A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password is kept as a salted PBKDF2 hash in `dev.js`. It only keeps the tools out of the way, because everything here is in a public file.
 
 ## The 3D version
 

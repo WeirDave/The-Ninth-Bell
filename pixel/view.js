@@ -81,6 +81,7 @@ import { newLog, begins, wordsOf, write } from './log.js';
 import { helping, learnt, graduate, lineFor, lineBox, turnEnds, drawLine, helpOn } from './help.js';
 import { paused, pause, goOn as unpause, drawPause, pauseKey } from './pause.js';
 import { tuneFor, updateMusic } from './music.js';
+import { refresh as refreshDev, startDev } from './dev.js';
 import { drawScreen, drawTitle, settings, tree, opt, keepOpt, filling, silence, drawSpeaker, SPEAKER, notThere } from './screens.js';
 import { openOther } from './other.js';
 import { VERSION_NOW } from './versions.js';
@@ -751,7 +752,7 @@ function settle(gave = 0) {
   const G = old ? Run : Saga;
   if (F.over === 'won') {
     G.won(now_(), F);
-    if (!old) graduate(S);
+    if (!old && !visit) graduate(S);
   } else {
     SFX.lost();
     G.lose(now_());
@@ -857,6 +858,8 @@ let slot = chosen();
 const KEYS = { run: 'ninthbell.pixel.run', saga: keyOf(slot), book: 'ninthbell.pixel.book' };
 /** What lay in the browser when this window last read or wrote it. Anything else there was put there by another window. */
 const stored = {};
+/** The real game while the dev tools show a copy of it: { S, old, title }, or null. As long as there is one, nothing is saved, neither the game nor the book. */
+let visit = null;
 /** `elsewhere`: the game went on in another window, so this one must not save over it. `trouble`: why the game is not safe, in words, or ''. */
 let elsewhere = false,
   trouble = '',
@@ -867,6 +870,7 @@ const MENDED = 'The saved game was damaged and has been repaired.',
   UNSAVED = 'This browser does not save the game. "Backup" in the settings can.';
 export function store() {
   if (elsewhere) return false;
+  if (visit) return true;
   try {
     // A window that was asleep hears of nothing, so this looks as well. Nothing at all is no other game: the data of the browser was cleared, and this window has the only copy.
     for (const k of ['run', 'saga']) {
@@ -978,6 +982,7 @@ const readBook = () => {
 };
 function inBook(f) {
   const out = f(readBook());
+  if (visit) return out;
   try {
     localStorage.setItem(KEYS.book, Past.save(book));
   } catch {
@@ -1035,6 +1040,23 @@ const act = f => {
 /** When something was last bought, sold or hired. The button for it may have turned into the one that undoes it, so a second click straight after the first does not count. */
 let dealt = -1e9,
   hush = -1e9;
+/** The real game takes the place of the copy again. */
+function homeAgain() {
+  if (!visit) return;
+  ({ S, old } = visit);
+  visit = null;
+}
+/** Closes every page that lies over a game, and the fight. */
+function clearAway() {
+  walkStop();
+  F = null;
+  back = cursor = null;
+  unpause();
+  for (let i = 0; i < 4; i++) settings(false);
+  tree(false);
+  journal.open = false;
+  sheet.id = null;
+}
 /** Everything the other screens can ask for. */
 const game = {
   get R() {
@@ -1068,7 +1090,12 @@ const game = {
     return trouble;
   },
   /** The saved games as the text of a file. It is made from the game itself, so it works where the browser saves nothing. */
-  toFile: () => pack(PIXEL, { ...(S && { saga: JSON.stringify(S) }), ...(R && { run: JSON.stringify(R) }), book: Past.save(readBook()) }),
+  toFile: () =>
+    pack(PIXEL, {
+      ...(game.real && { saga: JSON.stringify(game.real) }),
+      ...(R && { run: JSON.stringify(R) }),
+      book: Past.save(readBook()),
+    }),
   /** What is in such a text: { S, R, book }, or { why } if it is of no use. */
   fromFile(text) {
     const { saves: q, why } = unpack(PIXEL, text);
@@ -1182,6 +1209,10 @@ const game = {
   },
   toTitle() {
     if (busy) return;
+    if (visit) {
+      this.endVisit(true);
+      return;
+    }
     walkStop();
     if (!old && S?.stage === 'walk' && !making) {
       S.pos = walkPos();
@@ -1251,11 +1282,64 @@ const game = {
     return true;
   },
   forget() {
+    if (visit) {
+      this.endVisit(true);
+      return;
+    }
     if (old) R = null;
     else S = null;
     F = null;
     title = true;
     store();
+  },
+  // ---------- for the dev tools: see dev.js
+  get visiting() {
+    return !!visit;
+  },
+  /** The player's own game, also during a visit. */
+  get real() {
+    return visit ? visit.S : S;
+  },
+  /** The other saved games, and what finished games have shown. */
+  get others() {
+    return [setBy(), ...this.slots().map(q => q.n !== slot && q.S)].filter(Boolean);
+  },
+  get met() {
+    return Past.met(readBook());
+  },
+  /** Nobody walks on while something lies over the game. */
+  still: () => walkStop(),
+  /** Shows a copy of the game in its place. Returns why that cannot be done now, or ''. */
+  visit(copy) {
+    if (busy) return 'Not while somebody moves.';
+    if (making) return 'Not while a character is being made.';
+    if (elsewhere) return 'The game is open in another window.';
+    if (!visit) {
+      if (!title && !old && S?.stage === 'walk') S.pos = walkPos();
+      if (S || R) store();
+      visit = { S, old, title };
+    }
+    S = copy;
+    old = false;
+    clearAway();
+    title = false;
+    outfit();
+    this.halls();
+    return '';
+  },
+  /** Puts the real game back where it was, or shows the title. Returns whether that could be done. */
+  endVisit(toTitle = false) {
+    if (!visit) return true;
+    if (busy) return false;
+    const was = visit;
+    homeAgain();
+    clearAway();
+    title = true;
+    readBook();
+    outfit();
+    if (!toTitle && !was.title) this.resume(was.old);
+    refreshDev();
+    return true;
   },
   /** Closes the window. Everything is saved by the time the title is shown. */
   quit() {
@@ -3194,25 +3278,22 @@ function rawFile() {
 }
 /** Back to the title, from wherever the game failed. What is saved is read again, unless this window has the only copy. */
 function recover() {
+  homeAgain();
   tweens.length = 0;
-  F = null;
   busy = false;
   opened = null;
   thrown = [];
   making = false;
   title = true;
-  walkStop();
-  unpause();
-  for (let i = 0; i < 4; i++) settings(false);
-  tree(false);
-  journal.open = false;
-  sheet.id = null;
+  clearAway();
   if (trouble !== UNSAVED) readSaves();
   closeRescue();
+  refreshDev();
   requestAnimationFrame(frame);
 }
 /** Takes the saved game out of the way when not even the title can be shown with it. Nothing reads it from there, but it is not deleted. */
 function without() {
+  homeAgain();
   for (const [k, q] of [
     ['saga', S],
     ['run', R],
@@ -3372,6 +3453,7 @@ function drawFrame(t) {
 }
 requestAnimationFrame(frame);
 cv.focus?.();
+startDev(game);
 window.bell = {
   get F() {
     return F;

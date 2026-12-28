@@ -223,7 +223,7 @@ test('"About" fits its page, names the version and closes back to the settings',
   assert.ok(about());
   draw();
   for (const [x, y, w] of words) assert.ok(x >= 16 && x + w <= 464 && (y < 224 || y >= 238), `${x},${y},${w}`);
-  assert.equal(ui.hot.length, 3);
+  assert.equal(ui.hot.length, 4);
   ui.hot[0].fn();
   ui.hot[1].fn();
   globalThis.open = was;
@@ -233,7 +233,7 @@ test('"About" fits its page, names the version and closes back to the settings',
   draw();
   ui.hot.find(b => b.w === 55).fn();
   draw();
-  ui.hot[2].fn();
+  ui.hot[3].fn();
   assert.ok(!about());
   settings(false);
   assert.ok(!settings.open());

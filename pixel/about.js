@@ -3,6 +3,7 @@ import { W, H, DIM, OR, big, mid, panel, text, wash, wideButton, wrap } from './
 import { SFX } from './sound.js';
 import { credits, HELP, LICENSES } from './credits.js';
 import { VERSION_NOW } from './versions.js';
+import { devOn, devTools } from './dev.js';
 
 /** Whether the page covers the settings. Called without a value, it only says so. */
 let open = false;
@@ -33,7 +34,10 @@ export function drawAbout() {
     }
     y += 4;
   }
-  wideButton(W / 2 - 172, H - 32, 110, 'Get help', () => go(HELP));
-  wideButton(W / 2 - 55, H - 32, 110, 'Licenses', () => go(LICENSES));
-  wideButton(W / 2 + 62, H - 32, 110, 'Done', () => about(false));
+  [
+    ['Get help', () => go(HELP)],
+    ['Licenses', () => go(LICENSES)],
+    [devOn() ? 'Exit dev tools' : 'Dev tools', devTools],
+    ['Done', () => about(false)],
+  ].forEach(([s, f], i) => wideButton(16 + i * 113, H - 32, 109, s, f));
 }
