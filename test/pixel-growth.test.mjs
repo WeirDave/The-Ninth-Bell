@@ -52,7 +52,7 @@ const { ui, dress, texts, tw } = await import('../pixel/draw.js'),
   { drawSaga, sagaKey } = await import('../pixel/campaign.js'),
   { tree } = await import('../pixel/screens.js'),
   Growth = await import('../pixel/growth.js'),
-  { SOLIDS } = await import('../pixel/die.js');
+  { SOLIDS } = await import('../pixel/solids.js');
 
 const LONG = ['Bartholomew', 'Andromolight', 'Maximiliana', 'Wilhelmina'],
   xpTo = (m, n) => xpFor(m.cls, n) - m.xp;
@@ -428,6 +428,16 @@ test('opposite faces of every die add up to one more than its sides', () => {
   }
 });
 
+test('a die at rest shows the rolled number most clearly, and other sides with it', async () => {
+  const { lying } = await import('../pixel/solids.js');
+  for (const sides of [4, 6, 8, 10, 20])
+    for (let n = 1; n <= sides; n++) {
+      const { faces } = lying(n, sides),
+        [first, second] = faces.toSorted((a, b) => b.look[2] - a.look[2]);
+      assert.equal(first.n, n, `d${sides}`);
+      assert.ok(second && first.look[2] > second.look[2] + 0.08, `d${sides}: ${n} is not mistaken for ${second?.n}`);
+    }
+});
 test('F learns the talent that is pointed at, and an arrow key takes over from the pointer', () => {
   const { S, G } = inTown(['cleric'], 3),
     m = S.party[0];
@@ -488,7 +498,8 @@ test('Tab turns to somebody of another class while the pointer rests on a talent
   tree(false);
 });
 test('a six-sided die has as many spots as it counts, and the dice for the nerve tell what they have to beat before they lie still', async () => {
-  const { SPOTS, FIRST, drawNerve } = await import('../pixel/die.js');
+  const { FIRST, drawNerve } = await import('../pixel/die.js'),
+    { SPOTS } = await import('../pixel/solids.js');
   for (let n = 1; n < 7; n++) assert.equal(new Set(SPOTS[n].map(String)).size, n);
   const who = ['Drowned Miner', 'Pale Chorister', 'Barrow Wight', 'Bonesetter', 'Grave Hound', 'Skeleton'].map((name, i) => ({
       name,

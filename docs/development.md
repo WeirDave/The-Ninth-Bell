@@ -163,6 +163,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `stands.js` | The candles and the hourglass |
 | `faces.js` | The large faces in conversations |
 | `scenes.js` | The pictures of what the party comes across |
+| `solids.js` | The shapes of the dice and how they lie, for both versions |
 | `die.js` | Every die |
 
 ## The 3D version
@@ -189,6 +190,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `talents.js` | Talents: the trees of `pixel/talents.js`, with other texts where they work differently here, and the talents of earlier versions |
 | `feats.js` | What the talents do in a fight |
 | `talentui.js` | The page with the talents |
+| `die.js` | The hit die of a new level |
 | `camp.js` | Camps and the epilogue |
 | `bells.js` | The small bells that call the dead in a fight |
 | `news.js` | The line on the title and the panel about a newer version |

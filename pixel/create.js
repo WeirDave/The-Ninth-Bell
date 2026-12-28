@@ -37,6 +37,7 @@ import { nameable } from './letters.js';
 import { SFX } from './sound.js';
 import { TREE, TALENTS, named } from './talents.js';
 import { opt, keepOpt } from './screens.js';
+import { drawDie as drawSolid, pictureOf } from './die.js';
 import { harder, strength } from './danger.js';
 import { LOOKS, person } from './art-people.js';
 import {
@@ -96,47 +97,9 @@ export function newCreate() {
 }
 
 // ---------- dice
-const PIPS = {
-  1: [[8, 8]],
-  2: [
-    [4, 4],
-    [12, 12],
-  ],
-  3: [
-    [4, 4],
-    [8, 8],
-    [12, 12],
-  ],
-  4: [
-    [4, 4],
-    [12, 4],
-    [4, 12],
-    [12, 12],
-  ],
-};
-PIPS[5] = [...PIPS[4], [8, 8]];
-PIPS[6] = [...PIPS[4], [4, 8], [12, 8]];
-const faces = {};
-function face(n) {
-  if (faces[n]) return faces[n];
-  const c = canvas(18, 18),
-    q = c.getContext('2d'),
-    box = (x, y, w, h, col) => {
-      q.fillStyle = col;
-      q.fillRect(x, y, w, h);
-    };
-  box(1, 0, 16, 18, '#0c0912');
-  box(0, 1, 18, 16, '#0c0912');
-  box(1, 1, 16, 16, '#a89a7c');
-  box(1, 1, 15, 15, '#ece2c4');
-  box(2, 1, 13, 1, '#fffaea');
-  box(1, 2, 1, 13, '#fffaea');
-  for (const [x, y] of PIPS[n]) {
-    box(x - 1, y - 1, 3, 3, n === 6 ? '#9a2430' : '#2a2030');
-    box(x - 1, y - 1, 3, 1, n === 6 ? '#64141e' : '#0c0912');
-  }
-  return (faces[n] = c);
-}
+const IVORY = '#d8caa4',
+  INK = '#2a2030',
+  SIZE = 12;
 const FLY = 760,
   ROW = 250,
   GAP = 70,
@@ -164,7 +127,7 @@ function drawDie(n, x, y, row, i, lost) {
   if (p < 0) return;
   if (p >= 1) {
     if (lost) g.globalAlpha = Math.max(0.28, 1 - (t - FLY - 160) / 260);
-    g.drawImage(face(n), x, y);
+    g.drawImage(pictureOf(n, 6, 28, SIZE, IVORY, INK), x - 5, y - 5);
     g.globalAlpha = 1;
     return;
   }
@@ -174,11 +137,7 @@ function drawDie(n, x, y, row, i, lost) {
     up = Math.abs(Math.sin(p * Math.PI * 2.5)) * left * (34 + 30 * a),
     Y = y + (b - 0.5) * 60 * left;
   rect(X + 3, Y + 16, 13, 3, '#000000', 0.35);
-  g.save();
-  g.translate(Math.round(X + 9), Math.round(Y + 9 - up));
-  g.rotate((a > 0.5 ? 1 : -1) * left * (9 + 6 * b));
-  g.drawImage(face(p > 0.86 ? n : 1 + (Math.floor(ui.now / 55 + a * 6 + i) % 6)), -9, -9);
-  g.restore();
+  drawSolid(X + 9, Y + 9 - up, SIZE, n, left ** 2 * (0.8 + 0.4 * b), IVORY, 6, INK);
 }
 function hearDice() {
   if (!C.dice || C.heard >= 24) return;

@@ -68,6 +68,7 @@ import { Small, sheet, sign, SIGNS, PLACES, board, apart, waymarks } from './map
 import { S, setVol, getVol, mute } from './audio.js';
 import { canFill, fill, filled, filledAlready } from '../pixel/window.js';
 import { clamp, dist, d, rnd } from './util.js';
+import { dieOf } from './die.js';
 import { openOther, otherAt } from '../pixel/other.js';
 const $ = s => document.querySelector(s),
   esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -2476,7 +2477,7 @@ export class UI {
       c = h.ch,
       p = el('section', 'panel level');
     m.append(p);
-    p.innerHTML = `<h2>Level ${c.level}</h2><p class="sub">${esc(c.name)}, ${CLASSES[c.cls].name}</p><div class="die">${r}</div><p class="note">Hit die: d${CLASSES[c.cls].hd}</p><dl><dt>Hit points</dt><dd>${o.hp} → <b>${h.maxhp}</b></dd>${o.thac0 !== n.thac0 ? `<dt>Base hit number</dt><dd>${o.thac0} → <b>${n.thac0}</b></dd>` : ''}${o.apr !== n.apr ? `<dt>Attacks a round</dt><dd>${o.apr} → <b>${n.apr}</b></dd>` : ''}${n.saves.map((v, i) => (v !== o.saves[i] ? `<dt>${SAVE_NAME[i]}</dt><dd>${o.saves[i]} → <b>${v}</b></dd>` : '')).join('')}${n.slots.length && String(n.slots) !== String(o.slots) ? `<dt>Spells by level</dt><dd>${o.slots.join(' / ')} → <b>${n.slots.join(' / ')}</b></dd>` : ''}${n.skills ? `<dt>Open locks</dt><dd>${o.skills.ol}% → <b>${n.skills.ol}%</b></dd><dt>Hide in shadows</dt><dd>${o.skills.hs}% → <b>${n.skills.hs}%</b></dd>` : ''}</dl>`;
+    p.innerHTML = `<h2>Level ${c.level}</h2><p class="sub">${esc(c.name)}, ${CLASSES[c.cls].name}</p><div class="die">${dieOf(r, CLASSES[c.cls].hd)}</div><p class="note">Hit die: d${CLASSES[c.cls].hd}</p><dl><dt>Hit points</dt><dd>${o.hp} → <b>${h.maxhp}</b></dd>${o.thac0 !== n.thac0 ? `<dt>Base hit number</dt><dd>${o.thac0} → <b>${n.thac0}</b></dd>` : ''}${o.apr !== n.apr ? `<dt>Attacks a round</dt><dd>${o.apr} → <b>${n.apr}</b></dd>` : ''}${n.saves.map((v, i) => (v !== o.saves[i] ? `<dt>${SAVE_NAME[i]}</dt><dd>${o.saves[i]} → <b>${v}</b></dd>` : '')).join('')}${n.slots.length && String(n.slots) !== String(o.slots) ? `<dt>Spells by level</dt><dd>${o.slots.join(' / ')} → <b>${n.slots.join(' / ')}</b></dd>` : ''}${n.skills ? `<dt>Open locks</dt><dd>${o.skills.ol}% → <b>${n.skills.ol}%</b></dd><dt>Hide in shadows</dt><dd>${o.skills.hs}% → <b>${n.skills.hs}%</b></dd>` : ''}</dl>`;
     const done = () => {
       this.panel = null;
       this.closeAll(true);

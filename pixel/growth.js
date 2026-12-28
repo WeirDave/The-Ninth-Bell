@@ -38,7 +38,8 @@ import {
   menuButton,
 } from './draw.js';
 import { figure, stand, wasHeard } from './talk.js';
-import { drawDie, SOLIDS } from './die.js';
+import { drawDie } from './die.js';
+import { SOLIDS } from './solids.js';
 import { tree } from './screens.js';
 import { SFX } from './sound.js';
 
@@ -638,7 +639,7 @@ export function drawRise(G) {
   });
   const more = L.length < 6 && t > ROLL + L.length * STEP && ahead(m);
   if (more) wrap(`Level ${more[0]} brings ${more[1]}.`, 276).forEach((l, i) => text(192, 60 + L.length * gap + i * 10, l, DIM));
-  if (die) drawDie(X + 48, 78, die === 6 ? 20 : 17, roll, max(0, 1 - t / ROLL) ** 2, '#8a3444', die);
+  if (die) drawDie(X + 48, 78, die === 6 ? 25 : 23, roll, max(0, 1 - t / ROLL) ** 2, '#8a3444', die);
   const y = 205,
     live = t > 250;
   if (waits(m)) {

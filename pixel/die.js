@@ -1,145 +1,22 @@
-// The twenty-sided die that is rolled when a choice can go well or badly. It is a real solid: twenty faces that turn in space, with the
-// number that was rolled on the one that ends up in front.
-import { g, W, CR, DIM, GOLD, OR, rect, text, tw, mid, wrap, big, wideButton, keyed } from './draw.js';
+// Every die of the game. Each is a real solid that turns in space and comes to rest a little askew, with its numbers cut into the faces they
+// belong to. The number that was rolled is on the brightest face.
+import { g as screen, fine, engraving, W, CR, DIM, GOLD, OR, rect, text, tw, mid, wrap, big, wideButton, keyed } from './draw.js';
 import { blend } from './shade.js';
+import { FINE } from './model.js';
+import { lying, inset, lined } from './solids.js';
 import { ABILITY_NAME } from './party.js';
 
-const { abs, min, max, floor, round, hypot, sin, cos, PI } = Math,
-  PHI = (1 + 5 ** 0.5) / 2;
+/** What is painted on: the screen, or a picture of a die that is kept. */
+let g = screen;
+const { abs, min, max, floor, round, sin, cos, PI } = Math;
 /** How long it tumbles, and when it strikes the table, in milliseconds. After that it lies there until somebody goes on. */
 export const TUMBLE = 1100,
   KNOCKS = [260, 560, 800, 960];
 
-// ---------- the solid
-const scale = (a, k) => a.map(v => v * k),
-  dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-  unit = a => scale(a, 1 / hypot(...a));
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-  minus = (a, b) => a.map((v, i) => v - b[i]);
-const CORNERS = [-1, 1]
-  .flatMap(a =>
-    [-PHI, PHI].flatMap(b => [
-      [0, a, b],
-      [a, b, 0],
-      [b, 0, a],
-    ]),
-  )
-  .map(unit);
-/** Each face is three corners, and the direction it looks in. Faces that lie opposite each other add up to 21, as on any such die. */
-export const FACES = (() => {
-  const L = [],
-    edge = min(...CORNERS.slice(1).map(c => hypot(...minus(c, CORNERS[0])))) + 0.01,
-    near = (a, b) => hypot(...minus(CORNERS[a], CORNERS[b])) < edge;
-  for (let a = 0; a < 12; a++)
-    for (let b = a + 1; b < 12; b++)
-      for (let c = b + 1; c < 12; c++)
-        if (near(a, b) && near(b, c) && near(a, c)) {
-          const at = [CORNERS[a], CORNERS[b], CORNERS[c]];
-          L.push({ at, look: unit(at.reduce((s, v) => s.map((q, i) => q + v[i]))), n: 0 });
-        }
-  let n = 0;
-  const ORDER = [1, 18, 7, 12, 5, 19, 8, 15, 4, 10];
-  for (const f of L)
-    if (!f.n) {
-      f.n = ORDER[n++];
-      L.find(q => dot(q.look, f.look) < -0.99).n = 21 - f.n;
-    }
-  return L;
-})();
-/** A solid from its faces, each a ring of corners. `order` numbers them, and `up` names the corner, or the edge, that points up when a face lies in front. */
-const solid = (rings, order, edgeUp = false) =>
-  rings.map((P, i) => {
-    const at = P.map(c => c.slice()),
-      mean = at.reduce((s, v) => s.map((q, j) => q + v[j] / at.length), [0, 0, 0]);
-    return { at, look: unit(mean), n: order[i], top: minus(edgeUp ? at[0].map((v, j) => (v + at[1][j]) / 2) : at[0], mean) };
-  });
-/** The other dice of the classic rules, by how many sides they have. A pair of classes can have a hit die that is no solid, and has none here. */
-export const SOLIDS = (() => {
-  const T = [
-      [1, 1, 1],
-      [1, -1, -1],
-      [-1, 1, -1],
-      [-1, -1, 1],
-    ].map(unit),
-    X = [
-      [1, 0, 0],
-      [0, 1, 0],
-      [-1, 0, 0],
-      [0, -1, 0],
-    ],
-    Z = [
-      [0, 0, 1],
-      [0, 0, -1],
-    ];
-  const C = (a, b, c) => unit([a, b, c]),
-    side = f =>
-      [
-        [-1, 1],
-        [1, 1],
-        [1, -1],
-        [-1, -1],
-      ].map(([a, b]) => f(a, b));
-  // The ten-sided die: a zigzag round the middle and a point at either end. This height of the zigzag makes its faces flat.
-  const z = (1 - cos(PI / 5)) / (1 + cos(PI / 5)),
-    R = i => [cos((i * PI) / 5) * 0.95, sin((i * PI) / 5) * 0.95, i % 2 ? z : -z],
-    ten = [0, 1, 2, 3, 4];
-  return {
-    4: solid(
-      [
-        [T[0], T[1], T[2]],
-        [T[0], T[3], T[1]],
-        [T[0], T[2], T[3]],
-        [T[1], T[3], T[2]],
-      ],
-      [4, 3, 2, 1],
-    ),
-    6: solid(
-      [
-        side((a, b) => C(a, b, 1)),
-        side((a, b) => C(-a, b, -1)),
-        side((a, b) => C(1, b, -a)),
-        side((a, b) => C(-1, b, a)),
-        side((a, b) => C(a, 1, -b)),
-        side((a, b) => C(a, -1, b)),
-      ],
-      [6, 1, 5, 2, 4, 3],
-      true,
-    ),
-    8: solid(
-      Z.flatMap(e => X.map((p, i) => [e, p, X[(i + 1) % 4]])),
-      [8, 2, 5, 3, 4, 6, 1, 7],
-    ),
-    10: solid(
-      [
-        ...ten.map(i => [[0, 0, 1], R(2 * i - 1), R(2 * i), R(2 * i + 1)]),
-        ...ten.map(i => [[0, 0, -1], R(2 * i), R(2 * i + 1), R(2 * i + 2)]),
-      ],
-      [10, 7, 2, 5, 8, 6, 3, 1, 4, 9],
-    ),
-    20: FACES,
-  };
-})();
-/** The three directions of a die that lies with face `n` in front and one of its corners pointing up. */
-function resting(n, sides) {
-  const f = SOLIDS[sides].find(q => q.n === n),
-    t = f.top || f.at[0],
-    up = unit(minus(t, scale(f.look, dot(t, f.look))));
-  return [cross(up, f.look), up, f.look];
-}
-/** Turns a point round `axis`, which has a length of 1. */
-const turned = (p, axis, a) => {
-  const c = cos(a),
-    s = sin(a),
-    k = dot(axis, p) * (1 - c),
-    q = cross(axis, p);
-  return p.map((v, i) => v * c + q[i] * s + axis[i] * k);
-};
-
-const LIGHT = unit([-0.5, 0.75, 0.8]);
-/** Fills a face row by row, in whole dots. No face of a die is hollow anywhere. */
-function fill(P, c) {
-  const top = floor(min(...P.map(p => p[1]))),
-    low = floor(max(...P.map(p => p[1])));
+/** Fills a face row by row, in whole dots, or in steps of 1 / `k` of a dot. No face of a die is hollow anywhere. */
+function fill(P, c, k = 1) {
+  const top = floor(min(...P.map(p => p[1])) * k),
+    low = floor(max(...P.map(p => p[1])) * k);
   g.fillStyle = c;
   for (let y = top; y <= low; y++) {
     let a = 1e9,
@@ -147,175 +24,139 @@ function fill(P, c) {
     for (let i = 0; i < P.length; i++) {
       const [x0, y0] = P[i],
         [x1, y1] = P[(i + 1) % P.length],
-        Y = y + 0.5;
+        Y = (y + 0.5) / k;
       if (y0 <= Y !== y1 <= Y) {
-        const x = x0 + ((x1 - x0) * (Y - y0)) / (y1 - y0);
+        const x = (x0 + ((x1 - x0) * (Y - y0)) / (y1 - y0)) * k;
         a = min(a, x);
         b = max(b, x);
       }
     }
-    if (b >= a) g.fillRect(round(a), y, max(1, round(b) - round(a)), 1);
+    if (b >= a) g.fillRect(round(a) / k, y / k, max(1, round(b) - round(a)) / k, 1 / k);
   }
 }
-function edge([x0, y0], [x1, y1], c) {
-  const n = max(abs(x1 - x0), abs(y1 - y0), 1);
+/**
+ * Cuts a number into a face, so that it lies in the same plane. `o` is its middle on the screen, and `u` and `v` are how far one dot of a letter goes there, to the
+ * right and down.
+ */
+function engrave(s, o, u, v, c) {
+  const { rows, k } = engraving(s),
+    w = rows[0].length / k,
+    h = 7,
+    D = u[0] * v[1] - u[1] * v[0];
+  if (abs(D) < 0.05) return;
+  const far = i => (abs(u[i]) * w + abs(v[i]) * h) / 2 + 1,
+    [X, Y] = [far(0), far(1)];
   g.fillStyle = c;
-  for (let i = 0; i <= n; i++) g.fillRect(floor(x0 + ((x1 - x0) * i) / n), floor(y0 + ((y1 - y0) * i) / n), 1, 1);
+  for (let y = floor((o[1] - Y) * FINE); y <= (o[1] + Y) * FINE; y++) {
+    let from = null;
+    const last = floor((o[0] + X) * FINE) + 1;
+    for (let x = floor((o[0] - X) * FINE); x <= last; x++) {
+      const p = (x + 0.5) / FINE - o[0],
+        q = (y + 0.5) / FINE - o[1],
+        a = floor(((p * v[1] - q * v[0]) / D + w / 2) * k),
+        b = floor(((q * u[0] - p * u[1]) / D + h / 2) * k),
+        on = x < last && rows[b]?.[a] === 'o';
+      if (on) from ??= x;
+      else if (from !== null) {
+        g.fillRect(from / FINE, y / FINE, (x - from) / FINE, 1 / FINE);
+        from = null;
+      }
+    }
+  }
 }
 
-/** Where the spots of each number lie on a face, in thirds of it from the middle. */
-export const SPOTS = {
-  1: [[0, 0]],
-  2: [
-    [-1, 1],
-    [1, -1],
-  ],
-  3: [
-    [-1, 1],
-    [0, 0],
-    [1, -1],
-  ],
-  4: [
-    [-1, 1],
-    [1, 1],
-    [-1, -1],
-    [1, -1],
-  ],
-  5: [
-    [-1, 1],
-    [1, 1],
-    [0, 0],
-    [-1, -1],
-    [1, -1],
-  ],
-  6: [
-    [-1, 1],
+/** The dark line round a die, and its edges, which are what is left of the body between the faces. */
+function shell(body, c) {
+  for (const [i, j] of [
     [-1, 0],
-    [-1, -1],
-    [1, 1],
     [1, 0],
-    [1, -1],
-  ],
-};
-/** How steeply a six-sided die is looked down on, in radians. */
-const STEEP = 1.06;
-/**
- * A six-sided die, with spots. It is read as on a table: the number that was rolled lies on top, and the die is looked down on, so that the top is by far the largest
- * face. It comes to rest square to the picture, because the edges of a slanted one this small are crooked, and its spots cannot be told apart.
- */
-function drawCube(x, y, r, n, left, c) {
-  const [side, up, look] = resting(n, 6),
-    M = [side, look, scale(up, -1)],
-    axis = unit([0.55, 1, 0.25]),
-    S = sin(STEEP),
-    C = cos(STEEP),
-    EYE = [0, S, C],
-    at = p =>
-      turned(
-        M.map(m => dot(p, m)),
-        axis,
-        -left * 15,
-      ),
-    put = p => [round(x + p[0] * r), round(y - (p[1] * C - p[2] * S) * r)];
-  const L = SOLIDS[6]
-    .map(f => {
-      const A = f.at.map(at),
-        half = (a, b) => minus(A[a], A[b]).map(v => v / 2);
-      return { n: f.n, look: at(f.look), m: at(f.look).map(v => v * 0.577), u: half(1, 0), v: half(1, 2), P: A.map(put) };
-    })
-    .filter(f => dot(f.look, EYE) > 0.02)
-    .sort((a, b) => dot(a.look, EYE) - dot(b.look, EYE));
-  for (const f of L)
-    for (const [i, j] of [
-      [-1, 0],
-      [1, 0],
-      [0, -1],
-      [0, 1],
-    ]) {
-      const P = f.P.map(p => [p[0] + i, p[1] + j]);
-      fill(P, '#0c0912');
-      P.forEach((p, k) => edge(p, P[(k + 1) % 4], '#0c0912'));
-    }
-  for (const f of L) {
-    // The light falls from above: the top is bright, and the side below it stays in the shade.
-    const l = f.look[1];
-    fill(f.P, l > 0.4 ? blend(c, '#fff0c8', (l - 0.4) * 0.3) : blend(c, '#1c1034', (0.4 - l) * 0.9));
-  }
-  for (const f of L) f.P.forEach((p, k) => edge(p, f.P[(k + 1) % 4], blend(c, '#fff0c8', f.look[1] > 0.4 ? 0.5 : 0.15)));
-  for (const f of L) {
-    const top = !left && f.n === n;
-    for (const [a, b] of SPOTS[f.n]) {
-      const o = f.m.map((v, i) => v + (f.u[i] * a + f.v[i] * b) * 0.54);
-      if (top) {
-        const [X, Y] = put(o);
-        g.fillStyle = '#fffaf0';
-        g.fillRect(X - 1, Y - 2, 3, 4);
-        g.fillRect(X - 2, Y - 1, 5, 2);
-        continue;
-      }
-      // The front is seen at a slant, so its dots are flat, and too small for a drawn shape.
-      if (!left) {
-        const [X, Y] = put(o);
-        g.fillStyle = blend(c, '#fff4d8', 0.3);
-        g.fillRect(X - 1, Y, 3, 1);
-        continue;
-      }
-      const k = 0.17;
-      fill(
-        [
-          [-1, 0],
-          [0, 1],
-          [1, 0],
-          [0, -1],
-        ].map(([p, q]) => {
-          const z = o.map((v, i) => v + (f.u[i] * p + f.v[i] * q) * k);
-          return [x + z[0] * r, y - (z[1] * C - z[2] * S) * r];
-        }),
-        blend(c, '#fff4d8', 0.75),
-      );
+    [0, -1],
+    [0, 1],
+  ])
+    fill(
+      body.map(p => [p[0] + i, p[1] + j]),
+      '#0c0912',
+      FINE,
+    );
+  fill(body, c, FINE);
+}
+/** A six-sided die, with spots: the number that was rolled is on top, and two sides with their own spots are below it. */
+function drawCube(x, y, r, n, left, c, ink) {
+  const put = p => [x + p[0] * r, y - p[1] * r],
+    { faces, body } = lying(n, 6, left);
+  shell(body.map(put), blend(c, '#fff0c8', 0.38));
+  for (const f of faces) {
+    // Each of the three sides has its own shade.
+    const l = f.lit,
+      tone = l > 0.6 ? blend(c, '#fff0c8', (l - 0.6) * 0.45) : blend(c, '#1c1034', (0.6 - l) * 0.9);
+    fill(f.plate.map(put), tone, FINE);
+    for (const spot of f.spots) {
+      fill(spot(0.25).map(put), blend(tone, ink ? '#fff8e0' : '#0c0912', ink ? 0.5 : 0.45), FINE);
+      fill(spot(ink ? 0.22 : 0.19).map(put), ink ? (f.n === 6 ? '#9a2430' : ink) : blend(tone, '#fffaf0', min(1, 0.72 + l * 0.33)), FINE);
     }
   }
 }
-/** The die with its middle on (x, y) and `n` coming to the front, or to the top of one with six sides. `left` is how much of the tumbling is still to come, from 1 to 0. A small one has only the number in front, in small letters. */
-export function drawDie(x, y, r, n, left = 0, c = '#5c4aa4', sides = 20) {
-  if (sides === 6) return drawCube(x, y, r, n, left, c);
-  const M = resting(n, sides),
-    axis = unit([0.55, 1, 0.25]),
-    at = p =>
-      turned(
-        M.map(m => dot(p, m)),
-        axis,
-        -left * 15,
-      ),
-    small = r < 24;
-  const L = SOLIDS[sides]
-    .map(f => ({ n: f.n, look: at(f.look), P: f.at.map(at).map(p => [x + p[0] * r, y - p[1] * r]) }))
-    .filter(f => f.look[2] > 0.02)
-    .sort((a, b) => a.look[2] - b.look[2]);
-  for (const f of L)
-    for (const [i, j] of [
-      [-1, 0],
-      [1, 0],
-      [0, -1],
-      [0, 1],
-    ])
+/** How large the number of each die is, for one with a radius of 1: a face of a die with few sides has more room. */
+const LETTER = { 4: 0.085, 8: 0.085, 10: 0.07, 20: 0.052 };
+/**
+ * The die with its middle on (x, y) and `n` coming to the front, or to the top of one with six sides. `left` is how much of the tumbling is still to come, from 1 to 0.
+ * `ink` is the colour of the spots, for a six-sided die that is too pale for bright ones. Its 6 is red.
+ */
+export function drawDie(x, y, r, n, left = 0, c = '#5c4aa4', sides = 20, ink = null) {
+  if (sides === 6) return drawCube(x, y, r, n, left, c, ink);
+  const put = p => [x + p[0] * r, y - p[1] * r],
+    { faces, body } = lying(n, sides, left);
+  shell(body.map(put), blend(c, '#fff0c8', 0.42));
+  for (const f of faces) {
+    const l = f.lit,
+      front = !left && f.n === n,
+      [mx, my] = put(f.m),
+      P = inset(f.P.map(put), min(0.5, r / 40)),
+      base = l > 0.55 ? blend(c, '#fff0c8', (l - 0.55) * 0.5) : blend(c, '#1c1034', (0.55 - l) * 0.8),
+      tone = front ? blend(c, '#fff0c8', 0.16) : left ? base : blend(base, '#1c1034', 0.22);
+    fill(P, tone, FINE);
+    // A number that is only a few dots high cannot be read, so the sides of a small die stay bare.
+    const size = LETTER[sides] * r * (front ? 1 : 0.72);
+    if (!front && (size < 0.72 || f.look[2] < 0.35)) continue;
+    const k = front ? max(1, size) : size,
+      u = [f.u[0] * k, -f.u[1] * k],
+      v = [-f.v[0] * k, f.v[1] * k];
+    // On a small die the number stands upright, because slanted letters of this size are crooked.
+    const flat = front && k < 1.3,
+      U = flat ? [1, 0] : u,
+      V = flat ? [0, 1] : v,
+      O = flat ? [round(mx * FINE) / FINE, round(my * FINE) / FINE] : [mx, my];
+    engrave(f.n, [O[0] + 0.5, O[1] + 0.5], U, V, blend(tone, '#0c0912', 0.7));
+    const bright = front ? '#fffaf0' : blend(tone, '#fff4d8', 0.55);
+    engrave(f.n, O, U, V, bright);
+    if (!front && lined(f.n, sides))
       fill(
-        f.P.map(p => [p[0] + i, p[1] + j]),
-        '#0c0912',
+        [
+          [-2, 4.3],
+          [2, 4.3],
+          [2, 5.3],
+          [-2, 5.3],
+        ].map(([a, b]) => [O[0] + U[0] * a + V[0] * b, O[1] + U[1] * a + V[1] * b]),
+        bright,
+        FINE,
       );
-  for (const f of L) {
-    const l = dot(f.look, LIGHT);
-    fill(f.P, l > 0.55 ? blend(c, '#fff0c8', (l - 0.55) * 0.7) : blend(c, '#1c1034', (0.55 - l) * 0.8));
   }
-  for (const f of L) for (let i = 0; i < f.P.length; i++) edge(f.P[i], f.P[(i + 1) % f.P.length], blend(c, '#fff0c8', small ? 0.28 : 0.42));
-  for (const f of L) {
-    const mx = f.P.reduce((s, p) => s + p[0], 0) / f.P.length,
-      my = f.P.reduce((s, p) => s + p[1], 0) / f.P.length;
-    if (f.n === n && !left) {
-      if (small) text(round(mx - (tw(n) - 1) / 2), round(my) - 3, n, '#fff4d8');
-      else big(mx + 1, my - 7, String(n), '#fff4d8', 2);
-    } else if (!small && f.look[2] > 0.6 && mx > 8 && mx < W - 8) text(mx - tw(f.n) / 2, my - 3, f.n, '#f0d8c0', false);
+}
+const kept = new Map();
+/** A die at rest as a picture of `size` by `size` dots, for places where many of them lie at once. */
+export function pictureOf(n, sides, size, r, c, ink) {
+  const key = [n, sides, size, r, c, ink].join();
+  if (!kept.has(key)) {
+    const S = fine(size, size);
+    g = S.getContext('2d');
+    try {
+      drawDie(size / 2, size / 2, r, n, 0, c, sides, ink);
+    } finally {
+      g = screen;
+    }
+    kept.set(key, S);
   }
+  return kept.get(key);
 }
 
 /** One moment of a roll, `t` milliseconds after it began: `R` is { n, need }, and for a check also { check, score, mod }. `who` draws the one who rolls, with their feet on the point it is given, and `go` goes on once it has been read. */
@@ -448,7 +289,7 @@ export function drawFirst(e, t, go) {
       mid(X, 129, s, DIM);
     }
     if (left) return;
-    if (e.quick) text(W / 2 - 24, Y - 3, `${e.quick > 0 ? '+' : ''}${e.quick} Dexterity`, e.quick > 0 ? '#8af08a' : '#ff9a7a');
+    if (e.quick) text(W / 2 - 28, Y - 3, `${e.quick > 0 ? '+' : ''}${e.quick} Dexterity`, e.quick > 0 ? '#8af08a' : '#ff9a7a');
   }
   mid(
     W / 2,

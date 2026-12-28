@@ -741,7 +741,7 @@ test('an answer rolls its chance, does what it says, and ends or leads on', () =
 });
 
 test('a chance is one roll of a die with twenty sides, and as likely as it was written for an average score', async () => {
-  const { FACES } = await import('../pixel/die.js');
+  const { FACES } = await import('../pixel/solids.js');
   assert.equal(FACES.length, 20);
   assert.deepEqual(
     FACES.map(f => f.n).sort((a, b) => a - b),

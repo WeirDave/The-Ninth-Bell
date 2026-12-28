@@ -99,6 +99,22 @@ function strokes(s, k) {
   while (k--) R = finer(R, 2, true);
   return R.flatMap((r, y) => [...r.matchAll(/o+/g)].map(m => [m.index, y, m[0].length]));
 }
+const cuts = {};
+/** The dots of a number that is cut into something slanted: `rows` of them, `k` for each dot of a letter. */
+export const engraving = s =>
+  (cuts[s] ??= (() => {
+    let R = Array.from({ length: 7 }, (_, j) =>
+      [...String(s)]
+        .map(ch =>
+          glyph(ch)
+            .map(b => ((b >> j) & 1 ? 'o' : '.'))
+            .join(''),
+        )
+        .join('.'),
+    );
+    for (let i = 0; i < 2; i++) R = finer(R, 2, true);
+    return { rows: R, k: 4 };
+  })());
 export function text(x, y, s, c = CR, sh = true) {
   s = String(s);
   ui.words?.push({ x, y, w: tw(s), h: 9, s, c });
