@@ -9,6 +9,8 @@ function rr() {
   if (!R) {
     R = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); R.toneMapping = THREE.ACESFilmicToneMapping;
     R.toneMappingExposure = 1.25; env = makeEnv(R);
+    // Without this one the pictures that are not made yet would stay empty. The next one asks for a new one.
+    R.domElement.addEventListener?.('webglcontextlost', () => { R = null; });
   }
   return R;
 }

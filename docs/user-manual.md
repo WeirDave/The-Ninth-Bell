@@ -663,6 +663,21 @@ They are separate, so a game begun on the web page does not appear in the downlo
 
 This also moves a game to another browser or computer, or from the web page to the downloaded game. The settings are not in the file.
 
+### If something is damaged
+
+A saved game that was damaged is repaired when it is read, and the title screen says so. A level that cannot be repaired is made anew the next time the party goes there. A game that cannot be read at all is put aside, not deleted.
+
+If the game itself fails, a screen says "Something went wrong". It has these ways out:
+
+| Button | What it does |
+|---|---|
+| **Reload the game** | Loads the page again. The last saved state is still there. |
+| **Save to a file** | Writes the saved games to a file, as under "Backup". |
+| **Go to the title** | Leads back to the title screen. |
+| **Start without the saved game** | Stands there instead if not even the title screen can be shown. The saved game is put aside, not deleted. |
+
+The text at the bottom can be copied into a report. It names the version, the browser and the error.
+
 ### Keeping a game safe
 
 - Nothing is sent anywhere. Other players on the web page cannot see or change a saved game.

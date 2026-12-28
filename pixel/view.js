@@ -4,7 +4,8 @@ import { Fight, needOf, ABIL, about, basicOf, aboutBarrel, nameOf, rangeOf, shot
 import * as Run from './run.js';
 import * as Saga from './saga.js';
 import * as Past from './past.js';
-import { PIXEL, holdOn, pack, unpack } from './keep.js';
+import { PIXEL, download, fileName, holdOn, pack, unpack } from './keep.js';
+import { rescue, rescued, closeRescue, watcher } from './rescue.js';
 import { shelf, turn as turnShelf } from './shelf.js';
 import { newCreate } from './create.js';
 import { newOpening } from './opening.js';
@@ -29,6 +30,7 @@ import { paused, pause, goOn as unpause, drawPause, pauseKey } from './pause.js'
 import { tuneFor, updateMusic } from './music.js';
 import { drawScreen, drawTitle, settings, tree, opt, keepOpt, filling, silence, drawSpeaker, notThere } from './screens.js';
 import { openOther } from './other.js';
+import { VERSION_NOW } from './versions.js';
 import { evenAt, fill, filledAlready, overlay } from './window.js';
 import { spot, diamond } from './ground.js';
 import { FINE } from './model.js';
@@ -147,8 +149,13 @@ let turnOf = 1; const waiting = () => F.waiting, done = h => h.acted || h.passed
 const after = (u, L, d = 1) => { const A = F.heroes, i = A.indexOf(u); for (let n = 1; n <= A.length; n++) { const h = A[(i + d * n + A.length * 2) % A.length]; if (L.includes(h)) return h; } return null; };
 /** Picks somebody else by hand: whoever still has something to do first. */
 const turnTo = d => { if (busy || !F.up.length) return; const L = waiting().filter(h => h !== sel), h = after(sel, L.length ? L : F.up, d); if (h) pickHero(h); };
+/** An event that could not be shown. The rules have already dealt with it, so the picture jumps to what it led to. */
+function skip(e, why) { console.error(why); opened = null; thrown = []; for (const v of Object.values(V)) { v.moving = 0; v.dx = v.dy = 0; v.h = undefined; } try { sync(e.snap || F.snap()); } catch (q) { console.error(q); } }
 async function play() {
-  keepFight(); busy = true; preview = null; for (let L = F.take(); L.length; L = F.take()) for (const e of L) { write(log, F, e); await show(e); } busy = false; mover = undefined; ab = null; armed = '';
+  keepFight(); busy = true; preview = null; let bad = false;
+  // Whatever happens here, the fight must be given back to the player at the end.
+  try { for (let L = F.take(); L.length; L = F.take()) for (const e of L) try { write(log, F, e); await show(e); } catch (q) { bad = true; skip(e, q); } } finally { busy = false; mover = undefined; ab = null; armed = ''; }
+  if (bad) skip({}, 'The fight goes on from what the rules say.');
   if (F.over) { settle(); return; }
   // Whoever has acted hands over to the next in line. Hit and Run is the exception, as its point is to move afterwards.
   if (F.round !== turnOf) { turnOf = F.round; sel = null; } const W = waiting(); if (!sel || sel.down || sel.passed || (sel.acted && !(F.knows(sel, 'fleet') && sel.left >= 1 && !sel.stuck))) sel = after(sel, W) || (sel && !sel.down ? sel : F.up[0]);
@@ -161,7 +168,7 @@ const KEYS = { run: 'ninthbell.pixel.run', saga: 'ninthbell.pixel.saga', book: '
 const stored = {};
 /** `elsewhere`: the game went on in another window, so this one must not save over it. `trouble`: why the game is not safe, in words, or ''. */
 let elsewhere = false, trouble = '', since = -1e9, warned = false;
-const UNSAVED = 'This browser does not save the game. "Backup" in the settings can.';
+const MENDED = 'The saved game was damaged and has been repaired.', SHUT = 'The saved game could not be opened. "Backup" in the settings can copy it to a file.', UNSAVED = 'This browser does not save the game. "Backup" in the settings can.';
 export function store() {
   if (elsewhere) return false;
   try {
@@ -173,7 +180,7 @@ export function store() {
 }
 /** Reads one saved game. One that cannot be read, such as one from a later version, is put aside before the next save would take its place, and tried again every time. */
 function recall(k, load) {
-  const aside = KEYS[k] + '.aside', t = localStorage.getItem(KEYS[k]), q = load(t); stored[k] = t; if (q) return q;
+  const aside = KEYS[k] + '.aside', t = localStorage.getItem(KEYS[k]), q = load(t); stored[k] = t; if (q) { if (k === 'saga') { if ([MENDED, SHUT].includes(trouble)) trouble = ''; if (Saga.repaired()) { trouble = MENDED; since = now; try { localStorage.setItem(KEYS[k] + '.broken', t); } catch { /* full: the repaired one is all there is */ } } } return q; }
   if (t) { try { localStorage.setItem(aside, t); trouble = 'The saved game could not be read. A copy of it is kept.'; } catch { trouble = 'The saved game could not be read.'; } return null; }
   const a = localStorage.getItem(aside), o = a && load(a); if (!o) return null; localStorage.setItem(KEYS[k], a); stored[k] = a; localStorage.removeItem(aside); return o;
 }
@@ -217,6 +224,9 @@ const game = {
   create() { this.begun(); newOpening(); newCreate(); making = true; title = false; old = false; tree(false); },
   start(hero, grim, extra = []) { title = false; setAside(); S = Saga.newGame((Math.random() * 1e9) | 0, hero, grim, opt.past ? Past.bequest(readBook()) : null, { extra, seen: Past.met(readBook()) }); S.tough = opt.tough; opt.runs++; keepOpt(); making = false; old = false; outfit(); store(); holdOn(); },
   resume(run = false) {
+    try { this.enter(run); } catch (e) { console.error(e); F = null; busy = false; title = true; making = false; walkStop(); trouble = SHUT; SFX.no(); }
+  },
+  enter(run) {
     this.begun(); unpause(); holdOn(); old = run; title = false; making = false; outfit(); const q = now_(); if (q.stage === 'fight') { open(Fight.from(q.fight), 'Your turn'); if (F.over) settle(); } else if (q.stage === 'walk') this.halls();
   },
   /** The menu over the game, which stands still under it. A character that is only being made has nothing to stop. */
@@ -569,7 +579,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 const HOLDS = [' ', 'enter', 'f'];
 addEventListener('keyup', e => { if (HOLDS.includes(e.key.toLowerCase())) heldAt = null; if (!old && !title && !making && S?.stage === 'walk') walkKey(e, false); });
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return; if (elsewhere) { if (uses(e) && !e.repeat) location.reload(); return; } wake(); ui.typed = true; /* The box about a person closes until the pointer moves again. */ const k = e.key.toLowerCase(); if (HOLDS.includes(k) && !e.repeat) heldAt = clock;
+  if (e.ctrlKey || e.metaKey || e.altKey || rescued()) return; if (elsewhere) { if (uses(e) && !e.repeat) location.reload(); return; } wake(); ui.typed = true; /* The box about a person closes until the pointer moves again. */ const k = e.key.toLowerCase(); if (HOLDS.includes(k) && !e.repeat) heldAt = clock;
   if (paused() && k !== 'm') { if (k === 'tab' || k === ' ' || STEER[k]) e.preventDefault(); pauseKey(game, e); return; } if (journal.open && k !== 'm') { if (journalKey(e)) e.preventDefault(); return; } if (sheet.id && k !== 'm') { if (sheetKey(game, k)) e.preventDefault(); return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); return; } if (opened && inFight() && (uses(e) || k === ' ')) { e.preventDefault(); if (!e.repeat) goOn(); return; } if (k === 'm' && !e.repeat) quiet(); if (k === 'j' && !e.repeat && !inFight()) { game.journal(); return; } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { const live = S && S.stage !== 'done', leaf = { arrowleft: -1, arrowright: 1 }[k]; if (shelf() && leaf) { turnShelf(book, leaf); return; } if (k === 'escape') { if (!settings(false) && live) game.resume(); } else if (k === 'enter' && !e.repeat && !settings.open()) { SFX.bell(); if (live) game.resume(); else game.create(); } return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab || cursor) ab = cursor = null; else game.menu(); return; } if (k === 'l' && !e.repeat) pause('log'); if (busy) return;
   if (k === 'tab') { e.preventDefault(); cursor = null; turnTo(e.shiftKey ? -1 : 1); return; } if (STEER[k]) { e.preventDefault(); steer(k); return; } if (uses(e)) { e.preventDefault(); if (!e.repeat) confirm(); return; } if (k === 'z') { if (!e.repeat) takeBack(); return; }
   const at = sel ? sel.bar.findIndex((_, i) => keyAt(sel, i) === k) : -1; if (at >= 0) { finger = false; choose(sel.bar[at]); if (cursor && ab) cursor = ABIL[ab].t === 'self' ? null : begin(); } if (k === MOVE_AT.key) walkMode();
@@ -581,12 +591,31 @@ function fit() { const { k, whole } = sizeOf(innerWidth, innerHeight, devicePixe
 const quiet = () => { silence(); hush = clock; };
 /** Where the speaker lies: beside "Menu", or in a corner that the screen leaves free. */
 const speakerAt = () => title || ['settings', 'how', 'log'].includes(paused()) ? [5, 5] : inFight() ? [78, 26] : journal.open ? [8, 3] : !making && !old && S?.stage === 'town' && inPlace() && !S.talk && !tree.open && !sheet.id ? [90, 6] : [44, 2];
+// ---------- when the game itself fails
+/** The saved games as text. If the game cannot say what it holds, what lies in the browser is taken as it is. */
+function rawFile() { try { return game.toFile(); } catch { const q = {}; for (const k in KEYS) { const t = localStorage.getItem(KEYS[k]); if (t) q[k] = t; } return pack(PIXEL, q); } }
+/** Back to the title, from wherever the game failed. What is saved is read again, unless this window has the only copy. */
+function recover() { tweens.length = 0; F = null; busy = false; opened = null; thrown = []; making = false; title = true; walkStop(); unpause(); settings(false); settings(false); tree(false); journal.open = false; sheet.id = null; if (trouble !== UNSAVED) readSaves(); closeRescue(); requestAnimationFrame(frame); }
+/** Takes the saved game out of the way when not even the title can be shown with it. Nothing reads it from there, but it is not deleted. */
+function without() { for (const [k, q] of [['saga', S], ['run', R]]) if (q) { const t = localStorage.getItem(KEYS[k]); if (t) localStorage.setItem(KEYS[k] + '.broken', t); localStorage.removeItem(KEYS[k]); stored[k] = null; } S = R = null; trouble = 'The saved game could not be shown. A copy of it is kept.'; recover(); }
+const watch = watcher(error => rescue({
+  error, version: VERSION_NOW, says: 'The game has run into an error and cannot go on by itself. The last saved state is still there. Loading the page again is usually enough.',
+  L: [['Reload the game', () => { location.reload(); }], ['Save to a file', () => { download(fileName(S?.party?.[0]?.name), rawFile()); return 'The saved games are in the file. It is with the downloads of the browser.'; }],
+    ...(!title || making ? [['Go to the title', recover]] : S || R ? [['Start without the saved game', without]] : [])],
+}));
+watch.listen();
 let last = performance.now(); function frame(t) {
+  // The way out of an error starts the clock again.
+  if (rescued()) return;
   // Asked for first: an error while drawing one frame must not stop the ones after it, or the fight would hang.
   requestAnimationFrame(frame);
+  // The error goes on to the browser, which writes it down.
+  try { drawFrame(t); watch.fine(); } catch (e) { watch.failed(e); throw e; }
+}
+function drawFrame(t) {
   const now2 = [title, making, old, now_()?.stage, !!S?.talk, inPlace(), sheet.id, tree.open, journal.open, settings.open(), paused(), !!inFight(), walking(), elsewhere].join(); if (now2 !== pageIs) { pageIs = now2; page = whole(W, H); }
   // The first frame can be older than the moment it was asked for. A frame that failed must not leave its shift or its scale to the next.
-  const dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t; atRest(); clock += dt * 1000; const still = paused(), flow = still ? 0 : dt * 1000 * (hurried() ? QUICK : 1); if (!still) now += dt * 1000; for (const w of [...tweens]) { w.t += flow; const k = Math.min(1, w.t / w.ms); w.f(k); if (k >= 1) { tweens.splice(tweens.indexOf(w), 1); w.ok(); } }
+  const dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t; atRest(); clock += dt * 1000; const still = paused(), flow = still ? 0 : dt * 1000 * (hurried() ? QUICK : 1); if (!still) now += dt * 1000; for (const w of [...tweens]) { w.t += flow; let k = Math.min(1, w.t / w.ms); try { w.f(k); } catch (e) { console.error(e); k = 1; /* or whoever waits for it would wait forever */ } if (k >= 1) { tweens.splice(tweens.indexOf(w), 1); w.ok(); } }
   ui.now = now; look(); ui.hot = []; g.clearRect(0, 0, W, H); rect(0, 0, W, H, '#09080e'); if (page.k > 1) { g.translate(page.x, page.y); g.scale(page.k, page.k); } if (elsewhere) drawElsewhere(); else if (scene()) drawFight(still ? 0 : dt); else if (title) drawTitle(game); else if (old) drawScreen(game); else drawSaga(game, still ? 0 : dt);
   if (still && !elsewhere) { ui.hot = []; drawPause(game); }
   if (!elsewhere) drawSpeaker(...speakerAt(), quiet);

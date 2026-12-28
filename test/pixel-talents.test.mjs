@@ -31,7 +31,7 @@ test('a talent that was replaced becomes the new one, and can be exchanged', () 
   assert.deepEqual(renew(['memory', 'veil', 'twin']), { talents: ['memory', 'extend', 'twin'], fresh: ['extend'] });
   assert.deepEqual(renew(['dusk'], ['dusk']), { talents: ['dusk'], fresh: ['dusk'] });
   const S = game('mage', 'staff', ['memory', 'veil'], 'human'); S.party[0].points = 0; S.party[0].fresh = [];
-  S.fight = { units: [{ tal: ['veil'] }, {}] };
+  S.party[0].talents = ['memory']; S.party[0].hp = Saga.maxOf(S.party[0]); S.stage = 'town'; Saga.descend(S, 1); S.stage = 'walk'; Saga.meetRoom(S, S.levels[1].rooms.find(r => !r.cleared).id, 0); S.stage = 'fight'; S.fight = Saga.battle(S).toJSON(); S.fight.units[0].tal = ['veil']; S.party[0].talents = ['memory', 'veil', 'nonsense'];
   const L = Saga.load(JSON.stringify(S)), m = L.party[0]; assert.deepEqual(m.talents, ['memory', 'extend']); assert.deepEqual(L.fight.units[0].tal, ['extend']);
   assert.ok(Saga.unlearn(L, 'm1', 'extend')); assert.equal(m.points, 1); assert.ok(Saga.learn(L, 'm1', 'bolts'));
   assert.deepEqual(Saga.load(JSON.stringify(L)).party[0].talents, ['memory', 'bolts']);

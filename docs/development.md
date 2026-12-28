@@ -96,6 +96,8 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `tales.js` | The stories of the people for hire |
 | `past.js` | What lasts between games |
 | `keep.js` | Saved games as files, for both versions |
+| `check.js` | Repairs a damaged saved game, or refuses it |
+| `rescue.js` | The screen that is shown when the game fails, for both versions |
 | `saga.js` | The saved game, and what each step does to it |
 | `thief.js` | Finding things, traps and locks, as steps of the saved game |
 | `undo.js` | Taking back a step |

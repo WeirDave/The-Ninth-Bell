@@ -253,7 +253,7 @@ test('Pell speaks of his mother once the list has been read, and is told what sh
 });
 
 test('a game in which the abbot\'s list was read before it mattered still knows about it', () => {
-  const S = Saga.newGame(base, makeMember({ id: 'm1', name: 'Ash', cls: 'thief', race: 'human', look: 0, ab: rollFor('thief', 'human', dice(base)).ab })), read = used => { S.levels = { 3: { rooms: [], things: [{ id: 't1', k: 'note', note: 'list', used }] } }; return Saga.load(JSON.stringify(S)).flags.list; };
+  const S = Saga.newGame(base, makeMember({ id: 'm1', name: 'Ash', cls: 'thief', race: 'human', look: 0, ab: rollFor('thief', 'human', dice(base)).ab })), read = used => { S.levels = {}; const L = Saga.levelAt(S, 3); L.things.push({ id: 't1', k: 'note', note: 'list', used, x: L.start.x, y: L.start.y }); return Saga.load(JSON.stringify(S)).flags.list; };
   assert.equal(read(true), 1); assert.equal(read(false), undefined);
 });
 

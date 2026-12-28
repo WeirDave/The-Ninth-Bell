@@ -90,7 +90,13 @@ const PREP = {
 /** Which window the saves belong to. */
 const OWNER = 'ninthbell.window';
 /** Where games are saved, with the names on the screen. */
-export const SLOTS = [['auto', 'Autosave'], ['1', 'Slot 1'], ['2', 'Slot 2'], ['3', 'Slot 3']];
+export const SLOTS = [['auto', 'Autosave'], ['before', 'Earlier autosave'], ['1', 'Slot 1'], ['2', 'Slot 2'], ['3', 'Slot 3']];
+/** Those that the game fills by itself: the autosave, and the one of the game before, which a new game has taken the place of. */
+export const OWN = ['auto', 'before'];
+/** Whether a saved game has everything without which it cannot be shown in the list or begun. */
+const is = q => !!q && typeof q === 'object' && !Array.isArray(q), fine = p => is(p) && is(p.ch) && !!CLASSES[p.ch.cls] && typeof p.ch.name === 'string' && is(p.ch.equip);
+export const readable = s => is(s) && s.v === 1 && Array.isArray(s.party) && s.party.length > 0 && s.party.every(fine) && !!CLASSES[s.cls] && typeof s.name === 'string' && !!LEVELS[s.levelId] && is(s.pos) && Number.isFinite(s.pos.x) && Number.isFinite(s.pos.z)
+  && ['levels', 'flags', 'quests', 'companions', 'stats', 'hints'].every(k => is(s[k])) && Array.isArray(s.pack) && Array.isArray(s.found) && Number.isFinite(s.gold);
 export class Game {
   constructor(ui) {
     Object.assign(this, {
@@ -115,6 +121,8 @@ export class Game {
     try {
       r = this.renderer = new THREE.WebGLRenderer({ canvas: c, antialias: false, powerPreference: 'high-performance' });
     } catch (e) { this.ui.no3D(); throw e; }
+    // The driver was restarted, or the computer slept. Nothing that was in the graphics memory is left. main.js says how to go on.
+    c.addEventListener?.('webglcontextlost', e => { e.preventDefault(); this.onLost?.(); });
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
     r.info.autoReset = true;
     this.scene = new THREE.Scene(); this.scene.environment = makeEnv(r); this.scene.environmentIntensity = .3; this.cam = new THREE.PerspectiveCamera(31, 1, .5, 130); this.focus = new THREE.Vector3();
@@ -351,7 +359,7 @@ export class Game {
   }
   // ---- new game, levels ----
   start(ch, diffId, mode = 'free') {
-    this.reset(); this.mode = mode; this.diffId = diffId; ch.maxHP = this.diff.maxHP; this.seed = (Math.random() * 1e9) | 0; this.goldN = 160;
+    Game.setAside(); this.reset(); this.mode = mode; this.diffId = diffId; ch.maxHP = this.diff.maxHP; this.seed = (Math.random() * 1e9) | 0; this.goldN = 160;
     this.quests = { main: 0, tam: 0, isaude: 0, iron: 0, ysolde: 0 }; this.flags = { lit: { town: 1 } }; this.stats = { kills: 0, start: Date.now() };
     const c = ch.cls;
     const E = {
@@ -1042,7 +1050,7 @@ export class Game {
   /** A save the player asked for, which says so if it cannot be done. */
   trySave(slot) { if (!this.mine()) return false; if (!this.hero?.up || this.over) { this.warn(`The game cannot be saved while ${this.hero.name} is down`); return false; } return this.save(slot); }
   save(slot = 'auto') {
-    if (!this.mine() || !this.hero?.up || this.over || !this.world) return false; this.capture();
+    if (this.failed || !this.mine() || !this.hero?.up || this.over || !this.world) return false; this.capture();
     const P = a => ({ cid: a.cid, ch: a.ch, hp: a.hp, dead: a.dead });
     const s = {
       v: 1, when: Date.now(), name: this.hero.name, cls: this.hero.ch.cls, level: this.hero.ch.level, place: LEVELS[this.levelId].n, party: this.party.map(P),
@@ -1055,28 +1063,39 @@ export class Game {
     } catch (e) { this.warn('The game could not be saved'); return false; }
   }
   /** Every saved game as the text of a file, and what is in such a text: { games } by slot, or { why } if it is of no use. */
-  static toFile() { return pack(DEEP, Object.fromEntries(SLOTS.map(([k]) => [k, Game.peek(k)]).filter(q => q[1]).map(([k, s]) => [k, JSON.stringify(s)]))); }
+  static toFile(only = SLOTS.map(q => q[0])) { return pack(DEEP, Object.fromEntries(only.map(k => [k, Game.raw(k)]).filter(q => q[1]))); }
   static fromFile(text) {
     const { saves, why } = unpack(DEEP, text), games = {}; if (why) return { why };
     for (const [k] of SLOTS) try { const raw = JSON.parse(saves[k]), s = plain(raw);
       // The explored part of a map is written in signs from 0 to o, two of which `plain` takes out. Nothing shows this text on a page.
       for (const id in s?.levels) { const t = raw.levels[id]?.known; if (typeof t === 'string' && /^[0-o]*$/.test(t)) s.levels[id].known = t; }
-        if (s?.v === 1 && Array.isArray(s.party) && s.party.length && s.party.every(p => CLASSES[p?.ch?.cls]) && CLASSES[s.cls] && LEVELS[s.levelId] && s.levels
-            && s.pos) games[k] = s;
+        if (readable(s)) games[k] = s;
       } catch { /* this slot is empty or broken */ }
     return Object.keys(games).length ? { games } : { why: 'The saved games in this file cannot be read.' };
   }
   /** Saves them in their slots. Slots that the file does not have stay as they are. */
   static restore(games) { holdOn(); Game.claim(); try { for (const k in games) localStorage.setItem('ninthbell.' + k, JSON.stringify(games[k])); return true; } catch { return false; } }
-  static peek(slot) { try { return JSON.parse(localStorage.getItem('ninthbell.' + slot)); } catch { return null; } }
+  /** What lies in a slot, as it is, or null. */
+  static raw(slot) { try { return localStorage.getItem('ninthbell.' + slot) || null; } catch { return null; } }
+  /** The saved game in a slot, or null if there is none or it cannot be read. */
+  static peek(slot) { try { const s = JSON.parse(Game.raw(slot)); return readable(s) ? s : null; } catch { return null; } }
+  /** Whether something lies in a slot that cannot be read. */
+  static broken(slot) { return !!Game.raw(slot) && !Game.peek(slot); }
+  /** Keeps the autosave when a new game is about to take its place. */
+  static setAside() { const t = Game.raw('auto'); if (t) try { localStorage.setItem('ninthbell.before', t); } catch { /* full */ } }
+  /** Loads the game in a slot. Returns false if that cannot be done. One that cannot be read leaves the game that is being played alone, and one that fails on the way leaves none. What is saved stays as it is. */
   load(slot = 'auto') {
-    const s = Game.peek(slot); if (!s) return false; refreshText(s, SPELLS); this.ui.closeAll(true); this.over = false; this.playing = false; this.reset();
+    const s = Game.peek(slot); if (!s) return false;
+    try { return this.unfold(s); } catch (e) { console.error(e); this.playing = false; try { this.reset(); } catch (q) { console.error(q); Object.assign(this, { world: null, party: [], foes: [], thralls: [], npcs: [], items: [] }); } return false; }
+  }
+  unfold(s) {
+    refreshText(s, SPELLS); this.ui.closeAll(true); this.over = false; this.playing = false; this.reset();
     Object.assign(this, {
       flags: s.flags, quests: s.quests, levels: s.levels, companions: s.companions, pack: s.pack, goldN: s.gold, seed: s.seed, diffId: s.diffId,
         found: new Set(s.found), stats: s.stats, hints: s.hints, shops: s.shops || {}, time: s.time || 0, lore: s.lore || {}, mode: s.mode || 'turns'
     });
     this.party = s.party.map(p => {
-      const a = new Actor(this, 'party', { ch: p.ch, cid: p.cid, x: 0, z: 0, hp: p.dead ? p.hp : Math.max(1, p.hp) });
+      const a = new Actor(this, 'party', { ch: p.ch, cid: p.cid, x: 0, z: 0, hp: p.dead ? p.hp : Number.isFinite(p.hp) ? Math.max(1, p.hp) : 1 });
       if (p.dead) { a.dead = true; a.deadT = 1; } if (p.cid) this.companions[p.cid] = { ch: p.ch }; return a;
     });
     if (s.bar) this.hero.ch.bar ||= s.bar;

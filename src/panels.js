@@ -5,7 +5,7 @@ import { DIFF } from './data.js';
 import { STRENGTH } from './measure.js';
 import { SCENES } from './scenes.js';
 import { portrait } from './icons.js';
-import { Game, SLOTS } from './game.js';
+import { Game, OWN, SLOTS } from './game.js';
 import { download, fileName, pick } from '../pixel/keep.js';
 import { S, bell } from './audio.js';
 import { canFill, fill } from '../pixel/window.js';
@@ -80,24 +80,37 @@ export const Panels = {
   // ---- saved games ----
   slots(p, mode) {
     const g = this.g; for (const [k, n] of SLOTS) {
-      if (mode === 'save' && k === 'auto') continue; const s = Game.peek(k), mn = s ? Math.floor((s.time || 0) / 60) : 0;
-      const b = el('button', 'save' + (s ? '' : ' empty'), s
-          ? `<span class="faces">${s.party.map(q => `<img src="${portrait(q.ch)}" alt=""${q.dead ? ' class="dead"' : ''}>`).join('')}</span><span><b>${esc(s.name)}</b><i>${CLASSES[s.cls].name}, level ${s.level}. ${esc(s.place)}</i><small>${n}. ${new Date(s.when).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. Played for ${mn < 60 ? `${mn} minute${mn === 1 ? '' : 's'}` : `${Math.floor(mn / 60)} h ${mn % 60} min`}${(STRENGTH[s.diffId] || DIFF[s.diffId])?.n ? `. ${(STRENGTH[s.diffId] || DIFF[s.diffId]).n}` : ''}</small></span>`
-          : `<span><b>${n}</b><i>Empty</i></span>`);
+      if (mode === 'save' && OWN.includes(k)) continue; const s = Game.peek(k), bad = !s && Game.broken(k); if (k === 'before' && !s && !bad) continue;
+      if (this.sure === k) { p.append(this.replacing(k, n, s, mode)); continue; }
+      let b; try { b = this.slot(n, s, bad); } catch (e) { console.error(e); b = this.slot(n, null, true); }
       b.disabled = mode === 'load' && !s;
       b.onclick = () => {
         S.click();
-        if (mode === 'save') { if (g.trySave(k)) { this.toast('Saved', n); this.closeAll(); } } else {
+        if (mode === 'save') { if (s || bad) { this.sure = k; this.draw(); } else this.saveTo(k, n); } else {
           if (!g.playing) this.whole(); this.closeAll(true); this.loading(k);
         }
       };
       p.append(b);
+      if (bad && mode === 'load') { const r = el('div', 'files'); r.append(this.btn('Save the unreadable one to a file', () => { try { download(fileName(n), Game.toFile([k])); } catch { this.warn('The browser could not save the file'); } }, 'sm')); p.append(r); }
     }
     this.files(p);
   },
+  saveTo(k, n) { if (this.g.trySave(k)) { this.toast('Saved', n); this.closeAll(); } },
+  /** The question before a saved game is replaced, in the place of its slot. */
+  replacing(k, n, s) {
+    const e = el('div', 'save empty', `<span><b>Replace ${n}?</b><i>${s ? `${esc(s.name)}, level ${esc(s.level)}, is lost.` : 'The save that cannot be read is lost.'}</i></span>`);
+    e.append(this.btn('Yes, replace it', () => { this.sure = null; this.saveTo(k, n); }, 'sm pri'), this.btn('No', () => { this.sure = null; this.draw(); }, 'sm')); return e;
+  },
+  /** A slot in the list. */
+  slot(n, s, bad) {
+    const mn = s ? Math.floor((s.time || 0) / 60) : 0;
+    return el('button', 'save' + (s ? '' : ' empty'), s
+          ? `<span class="faces">${s.party.map(q => { let f = ''; try { f = portrait(q.ch); } catch { /* the game can be loaded without its picture */ } return f && `<img src="${f}" alt=""${q.dead ? ' class="dead"' : ''}>`; }).join('')}</span><span><b>${esc(s.name)}</b><i>${CLASSES[s.cls].name}, level ${esc(s.level)}. ${esc(s.place)}</i><small>${n}. ${new Date(s.when).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. Played for ${mn < 60 ? `${mn} minute${mn === 1 ? '' : 's'}` : `${Math.floor(mn / 60)} h ${mn % 60} min`}${(STRENGTH[s.diffId] || DIFF[s.diffId])?.n ? `. ${(STRENGTH[s.diffId] || DIFF[s.diffId]).n}` : ''}</small></span>`
+          : `<span><b>${n}</b><i>${bad ? 'This save cannot be read' : 'Empty'}</i></span>`);
+  },
   /** The saved games as a file. Loading one is for the title only: during a game the next autosave would take its place. */
   files(p) {
-    const g = this.g, any = () => SLOTS.some(([k]) => Game.peek(k)),
+    const g = this.g, any = () => SLOTS.some(([k]) => Game.raw(k)),
         says = el('p', 'note', 'The games are saved in this browser, on this device, and are sent nowhere. They are lost if the data of the browser is cleared. A file keeps a copy of them.'),
         row = el('div', 'files');
     p.append(says, row);
@@ -110,7 +123,7 @@ export const Panels = {
     save.disabled = !any(); row.append(save); if (g.playing) return;
     row.append(this.btn('Load from a file', () => pick(t => {
       const { games: L, why } = Game.fromFile(t); if (why) { says.textContent = why; return; }
-      const name = k => SLOTS.find(q => q[0] === k)[1], ks = SLOTS.map(q => q[0]).filter(k => L[k]), lost = ks.filter(k => Game.peek(k));
+      const name = k => SLOTS.find(q => q[0] === k)[1], ks = SLOTS.map(q => q[0]).filter(k => L[k]), lost = ks.filter(k => Game.raw(k));
       says.textContent = `The file holds: ${ks.map(k => `${name(k)} (${L[k].name}, level ${L[k].level})`).join(', ')}. ${lost.length ? `What is saved here in ${lost.map(name).join(', ')} is lost.` : 'Nothing that is saved here is lost.'}`;
       row.replaceChildren(this.btn('Yes, load it', () => {
         if (Game.restore(L)) this.open('saves', 'load'); else says.textContent = 'The browser could not save all of these games.';

@@ -1,12 +1,15 @@
 // Entry point: title and character-creation scenes, options, and the animation loop.
 import * as THREE from 'three';
 import { UI } from './ui.js';
-import { Game } from './game.js';
+import { Game, SLOTS } from './game.js';
 import { Builder, Rig, charSpec, mat, box, cyl } from './models.js';
 import { bellShape } from './props.js';
 import { propMaterial, U } from './gfx.js';
 import { initAudio, setVol, music } from './audio.js';
 import { BASES, mk } from './items.js';
+import { download, fileName } from '../pixel/keep.js';
+import { rescue, rescued, watcher } from '../pixel/rescue.js';
+import { VERSION_NOW } from '../pixel/versions.js';
 const ui = new UI(), g = new Game(ui); if (location.hostname === 'localhost') window.G = g;
 g.opt.auto = { fight: false, hurt: false, done: false, danger: false }; g.opt.autoV = 2;
 try {
@@ -59,10 +62,33 @@ ui.preview = ch => {
   T.stand.add(T.rig.group); T.ps = { guard: false, two: BASES[E[0]].hands === 2 && !BASES[E[0]].range, bow: BASES[E[0]].grp === 'bow' };
 };
 ui.endTitle = () => { T.on = false; pass.scene = g.scene; pass.camera = g.cam; };
+ui.startTitle = () => { T.on = true; pass.scene = T.scene; pass.camera = T.cam; g.bloom.strength = .5; };
+
+// ---- when the game itself fails ----
+/** Set for the page that is loaded next: it goes straight on from the autosave. */
+const GO_ON = 'ninthbell.goOn', next = v => { try { const was = sessionStorage.getItem(GO_ON); if (v) sessionStorage.setItem(GO_ON, '1'); else sessionStorage.removeItem(GO_ON); return !!was; } catch { return false; } };
+/** The ways out. The page is always loaded anew, because nothing of what is there can be trusted. */
+const waysOut = () => [...(Game.peek('auto') ? [['Load the last autosave', () => { next(true); location.reload(); }]] : []), ['Reload the game', () => { location.reload(); }],
+  ...(SLOTS.some(([k]) => Game.raw(k)) ? [['Save to a file', () => { download(fileName(Game.peek('auto')?.name), Game.toFile()); return 'All saved games are in the file. It is with the downloads of the browser.'; }]] : [])];
+// A game that has failed saves nothing more, or it could spoil the autosave.
+ui.crash = error => { if (!rescue({ error, version: `3D ${VERSION_NOW}`, says: 'The game has run into an error and cannot go on by itself. The saved games are still there.', L: waysOut() })) return; g.failed = true; g.playing = false; };
+const watch = watcher(ui.crash); watch.listen();
+g.onLost = () => {
+  const saved = g.playing && !g.inFight && g.save(); g.failed = true; g.playing = false;
+  rescue({
+    title: 'The graphics have stopped', error: 'The browser has lost the graphics (webglcontextlost).', version: `3D ${VERSION_NOW}`, L: waysOut(),
+    says: `This can happen when the computer has slept or its graphics driver was restarted. ${saved ? 'The game was saved just now.' : 'The saved games are still there.'} Loading the page again brings the picture back.`,
+  });
+};
 ui.open('title'); ui.lookForNews(); const boot = document.getElementById('boot'), shown = () => requestAnimationFrame(() => setTimeout(() => { boot.hidden = true; }));
-g.warm(T.scene, T.cam).finally(shown);
+g.warm(T.scene, T.cam).finally(() => { shown(); if (next(false) && Game.peek('auto')) { ui.closeAll(true); ui.loading('auto'); } });
 let last = performance.now(); function loop(n) {
-  requestAnimationFrame(loop); const dt = Math.min(.05, (n - last) / 1000); last = n;
+  if (rescued()) return; requestAnimationFrame(loop);
+  // The error goes on to the browser, which writes it down.
+  try { draw(n); watch.fine(); } catch (e) { watch.failed(e); throw e; }
+}
+function draw(n) {
+  const dt = Math.min(.05, (n - last) / 1000); last = n;
   if (T.on) {
     T.t += dt; U.uTime.value += dt; g.fx.update(0, dt, { flames: [], T: {}, sees: () => false }, { x: 0, z: 0 }); const cr = ui.panel === 'create';
     T.stand.visible = cr; T.piv.visible = T.beam.visible = !cr; const sw = Math.sin(T.t * .7) * .11; T.piv.rotation.z = sw;

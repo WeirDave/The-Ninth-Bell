@@ -11,7 +11,7 @@ import { ROUND, SKILLS, skillsOf } from './combat.js';
 import { SCENES } from './scenes.js';
 import { STYLES, SWORN, THIEVING, POINTS, LEVEL_POINTS, WEAPON, mains, alts, stylesFor, suggest, outfit, addPoints, pointsAt } from './classes.js';
 import { SPELL, SKILL, EFFECT, STAT, SPEC, dice, feet, now, how, words, inRounds } from './tips.js';
-import { Game } from './game.js';
+import { Game, SLOTS } from './game.js';
 import { AUTO } from './orders.js';
 import { METHODS, methodsOf, methodOf } from './methods.js';
 import { lookOf } from './looks.js';
@@ -125,9 +125,9 @@ export class UI {
   toggle(p) { if (this.panel === p) return this.closeAll(); if (['inv', 'spells'].includes(p)) this.who = Math.max(0, this.g.party.indexOf(this.g.lead)); this.open(p); }
   open(p, arg) {
     if (this.panel === 'elsewhere') return;
-    if (!['title', 'create', 'choose', 'intro', 'ending', 'help', 'settings', 'saves', 'update'].includes(p) && !this.g.world) return; S.page(); this.panel = p;
+    if (!['title', 'again', 'create', 'choose', 'intro', 'ending', 'help', 'settings', 'saves', 'update'].includes(p) && !this.g.world) return; S.page(); this.panel = p;
     this.arg = arg; if (p === 'shop') { this.who = Math.max(0, this.g.party.indexOf(this.g.lead)); this.sh = {}; this.g.sold = []; }
-    this.sel = this.shown = null; this.draw();
+    this.sel = this.shown = this.sure = null; this.draw();
   }
   closeAll(force) {
     if (this.panel === 'elsewhere') return; if (!force && ['death', 'ending', 'create', 'choose', 'title', 'intro'].includes(this.panel)) return;
@@ -220,9 +220,9 @@ export class UI {
     e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; this.turnEnd = this.g.turns ? Infinity : this.g.time + secs;
   }
   /** Covers the screen while `f` changes what is behind it, and until that can be drawn. A long wait shows the swinging bell, and `load` shows it at once. */
-  fade(t, f, sub = '', load = false) {
+  fade(t, f, sub = '', load = false, fails = e => this.crash?.(e)) {
     const e = $('#fade'); this.fading = true; e.innerHTML = `<div><h1>${esc(t)}</h1><p>${esc(sub)}</p>${$('#boot .wait').outerHTML}</div>`; e.classList.add('on'); e.classList.toggle('load', load); this.progress(0, 0);
-    setTimeout(async () => { try { f(); await this.g.warm(undefined, undefined, this.firstSight()); } finally { setTimeout(() => { e.classList.remove('on'); this.fading = false; }, sub && !load ? 1500 : 900); } }, 600);
+    setTimeout(async () => { try { f(); await this.g.warm(undefined, undefined, this.firstSight()); } catch (e) { console.error(e); fails(e); } finally { setTimeout(() => { e.classList.remove('on'); this.fading = false; }, sub && !load ? 1500 : 900); } }, 600);
   }
   /** What the first picture of a level needs besides its shaders. The portraits and the buttons are drawn apart from it, with shaders of their own. */
   firstSight() { const g = this.g; return g.world ? [...g.party.map(p => () => portrait(p.ch)), () => g.tick(0), () => g.comp.render()] : []; }
@@ -233,7 +233,15 @@ export class UI {
     }
   }
   /** Loads the game saved in `slot` behind the loading screen. */
-  loading(slot) { const s = Game.peek(slot); this.fade('Loading', () => { if (!this.g.playing) this.endTitle?.(); this.g.load(slot); }, s ? `${s.name}, ${s.place}` : '', true); }
+  loading(slot) {
+    const s = Game.peek(slot), fails = () => this.notLoaded(slot);
+    this.fade('Loading', () => { if (!this.g.playing) this.endTitle?.(); if (!this.g.load(slot)) fails(); }, s ? `${s.name}, ${s.place}` : '', true, () => { this.g.playing = false; fails(); });
+  }
+  /** Says that a saved game cannot be loaded. Unless another one is being played, that is said on the title. */
+  notLoaded(slot) {
+    const why = `${SLOTS.find(q => q[0] === slot)?.[1] || 'This save'} could not be loaded. It is still there, and "Load" can save it to a file`; if (this.g.playing) { this.warn(why); return; }
+    try { this.g.reset(); } catch (e) { console.error(e); } this.closeAll(true); this.hud(false); this.startTitle?.(); this.trouble = why; this.open('title');
+  }
   // ---- per frame ----
   frame(dt) {
     const g = this.g;
@@ -1129,14 +1137,20 @@ export class UI {
   p_title(m) {
     const w = el('div', 'title'); m.append(w);
     w.innerHTML = '<h1>The Ninth Bell</h1><p>An adventure for one hero and up to three companions, played by classic tabletop rules</p>'; const n = el('nav');
-    const s = Game.peek('auto');
-    if (s) n.append(this.btn(`Continue <span>${esc(s.name)}, ${s.place}</span>`, () => {
+    const s = Game.peek('auto'), says = this.trouble || (Game.broken('auto') ? 'The autosave cannot be read. "Load" can save it to a file' : ''); this.trouble = '';
+    if (s) n.append(this.btn(`Continue <span>${esc(s.name)}, ${esc(s.place)}</span>`, () => {
       this.whole(); this.closeAll(true); this.loading('auto');
     }, 'pri'));
-    n.append(this.btn('New game', () => { this.whole(); this.open('create'); }, s ? '' : 'pri'), this.btn('Load', () => this.open('saves', 'load')),
+    n.append(this.btn('New game', () => { if (s) { this.open('again'); return; } this.whole(); this.open('create'); }, s ? '' : 'pri'), this.btn('Load', () => this.open('saves', 'load')),
         this.btn('How to play', () => this.open('help')), this.btn('Settings', () => this.open('settings')),
         ...(this.beside ? [this.btn('Pixel version', () => this.leave(this.beside))] : []), ...(this.quits ? [this.btn('Quit', () => this.quit())] : []));
-    w.append(n); this.newsLine(w);
+    w.append(n); if (says) w.append(el('p', 'note', esc(says) + '.')); this.newsLine(w);
+  }
+  /** Before a new game is begun while another one has an autosave. */
+  p_again(m) {
+    const p = this.frameP(m, 'Start a new game?', 'menu'), who = s => `${esc(s.name)}, level ${esc(s.level)}`, s = Game.peek('auto'), old = Game.peek('before');
+    p.append(el('p', '', `A new game takes over the autosave.${s ? ` The autosave of ${who(s)}, is kept as "Earlier autosave" under "Load".` : ''}${old ? ` The game that is kept there now, ${who(old)}, is lost.` : ''}`), el('p', '', 'Games in the slots 1 to 3 stay as they are.'),
+        this.btn('Yes, start a new game', () => { this.whole(); this.open('create'); }, 'wide1'), this.btn('No, go back', () => this.open('title'), 'wide1'));
   }
   /** Where the pixel version is, or nothing. On the web it stands in place of "Quit", because a page there cannot close its own tab. */
   get beside() { return otherAt('The Ninth Bell.html'); }

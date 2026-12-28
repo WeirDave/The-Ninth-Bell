@@ -16,6 +16,7 @@ import { prepare, surprised, warned, angry } from './approach.js';
 import { NOTES, LEVELS, ENDINGS, deal, bossAt, talkOf, arrive, endingOf } from './story.js';
 import { TALES, taleIn, ownerOf, isHere, named, begin } from './tales.js';
 import { waiting, promised } from './past.js';
+import { check, mended } from './check.js';
 
 /** How many events and notes each level has room for. dungeon.js counts the same way. */
 const EVENTS_AT = [4, 4, 4, 4, 4, 4], NOTES_AT = [3, 3, 3, 3, 3, 3];
@@ -380,13 +381,15 @@ export const canRaise = m => m.raise > 0 && Object.values(m.ab).some(v => v < RA
 export const canGrow = S => canLearn(S) || S.party.some(canRaise);
 export const canLearn = S => S.party.some(mayLearn);
 
+/** Whether the game that was read last had been damaged and was put right. */
+export const repaired = () => mended() > 0;
 /** A game read back from a save, or null if it cannot be used. Anything a later version adds must get its default here. */
 export function load(text) {
   try {
-    const S = JSON.parse(text); if (!S || S.v !== 3 || !S.party?.length || !S.levels) return null;
+    const S = JSON.parse(text); if (!S || S.v !== 3 || !S.party?.length || !check(S)) return null;
     for (const k in S.past || {}) if (S.past[k]?.k && !GEAR[S.past[k].k]) S.past[k].k = null; if (S.past?.gift && !S.past.gift.k) delete S.past.gift;
     S.next ||= {}; S.flags ||= {}; S.heard ||= {}; S.offers ||= []; S.told ||= []; for (const m of S.party) { m.finds = m.finds.filter(k => GEAR[k]); }
-    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { Object.assign(m, renew(m.talents, m.fresh)); if (m.tale && !TALES[m.tale.id]) delete m.tale; if (!S.trees) Object.assign(m, exchanged(m)); if (m.core && !CORES[m.core]) delete m.core; if (m.core2 && (!CORES[m.core2] || !m.core)) delete m.core2; m.raise ??= raisesBy(m.level); m.raised ||= []; m.wep = weaponOf(m); if (!CANTRIPS.includes(m.cantrip)) delete m.cantrip; if (m.prayers) m.prayers = m.prayers.filter(k => PRAYERBOOK.includes(k)); /* before there was a choice, everybody had the same */ chooses(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
+    for (const m of [...S.party, ...(S.recruits ||= []), ...(S.friends || [])]) { Object.assign(m, renew(m.talents, m.fresh)); for (const k of ['talents', 'fresh']) m[k] = m[k].filter(t => TALENTS[t]); if (m.tale && !TALES[m.tale.id]) delete m.tale; if (!S.trees) Object.assign(m, exchanged(m)); if (m.core && !CORES[m.core]) delete m.core; if (m.core2 && (!CORES[m.core2] || !m.core)) delete m.core2; m.raise ??= raisesBy(m.level); m.raised ||= []; m.wep = weaponOf(m); if (!CANTRIPS.includes(m.cantrip)) delete m.cantrip; if (m.prayers) m.prayers = m.prayers.filter(k => PRAYERBOOK.includes(k)); /* before there was a choice, everybody had the same */ chooses(m); if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m); }
     S.trees = 1; for (const u of S.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents;
     // Before version 3.11.0 boots and slippers could be worn together. The second pair goes into the bag.
     S.bag = (S.bag || []).filter(k => GEAR[k]); for (const m of S.party) for (const k of m.finds.filter((q, i, L) => L.slice(0, i).filter(z => placeOf(z) === placeOf(q)).length >= roomIn(placeOf(q)))) { m.finds.splice(m.finds.lastIndexOf(k), 1); S.bag.push(k); }

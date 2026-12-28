@@ -156,6 +156,12 @@ The game saves by itself when a level is entered, when the party rests, every th
 
 With a start file, saves are kept [in the folder `TheNinthBell`](user-manual.md#saved-games), beside those of the pixel game. On the web page and in an opened HTML file, they are kept in that browser, on that device.
 
+"New game" asks first if there is an autosave. The autosave is then kept as "Earlier autosave" in the list under "Load". Only the last one is kept. "Save" in the pause menu asks before a slot is replaced.
+
+A slot that cannot be read says "This save cannot be read", and has a button that writes it to a file. The other slots can still be loaded.
+
+If the game fails, or the graphics stop after the computer has slept, a screen offers "Load the last autosave", "Reload the game" and "Save to a file".
+
 "Load" on the title screen has two buttons below the saved games:
 
 - **Save to a file** writes all saved games to one file. It is also under "Save" and "Load" in the pause menu.
