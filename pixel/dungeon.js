@@ -4,6 +4,7 @@ import { GW, GH, GEAR, RAISED, rng } from './rules.js';
 import { makeLock } from './locks.js';
 import { STAND, NEED, deckOf } from './goals.js';
 import { END_ROOMS, PLANS as END_PLANS } from './endrooms.js';
+import * as Cistern from './cistern.js';
 
 const N4 = [
     [1, 0],
@@ -570,8 +571,14 @@ export function layRoom(r, { area = 'undercroft', goal = 'seal', doors = [], avo
   throw new Error('No floor fits these doors: ' + JSON.stringify(doors));
 }
 
-/** Events that have a room of their own, with its name. All others stand at the end of a hall, where there is only space for one small thing. */
-const HOMES = { beds: 'The Choir School' };
+/**
+ * Events that have a room of their own: its name, its floor, and where in it the party comes upon them. All others stand at the end of a hall, where
+ * there is only space for one small thing. `doors` are in room coordinates, and `avoid` are squares that have to stay free.
+ */
+const HOMES = {
+  beds: { n: 'The Choir School', floor: (doors, avoid) => dormitory(doors, avoid), at: (floor, doors, avoid) => midst(floor, avoid) },
+  cistern: { n: Cistern.NAME, floor: Cistern.basin, at: (floor, doors) => Cistern.wheelAt(doors.map(doorstep)), more: { flooded: true } },
+};
 /**
  * The dormitory of the choir school. Two small beds go on one square, so 31 take fifteen squares and a half. They stand in four rows with the head to the
  * nearer wall, and leave the middle, both sides and every doorway free. `avoid` lists more squares that have to stay free.
@@ -631,10 +638,59 @@ export function houseBeds(level, busy, pos) {
       inside,
     ),
     [x, y] = midst(floor, inside);
-  Object.assign(R, { kind: 'quiet', name: HOMES.beds, floor, pack: [], goal: null, find: null, cleared: true });
+  Object.assign(R, { kind: 'quiet', name: HOMES.beds.n, floor, pack: [], goal: null, find: null, cleared: true });
   delete R.tries;
   delete R.worn;
   Object.assign(t, { x: R.x + x, y: R.y + y });
+}
+/**
+ * The same for the cistern, which was only a wheel at the end of a hall. It takes the place of an empty quiet room, or else of a room that has been
+ * won, or else of an ordinary one. Whatever lies where the water will stand is put beside it. Returns whether the event has moved.
+ */
+export function houseCistern(level, busy, pos) {
+  const T = level.things || [],
+    t = T.find(q => q.event === 'cistern');
+  if (!t || t.used || roomAt(level, t.x, t.y)) return false;
+  const within = R => T.filter(q => roomAt(level, q.x, q.y) === R),
+    rank = R => (R.kind === 'quiet' ? 0 : R.cleared ? 1 : 2) + (within(R).length ? 3 : 0);
+  const R = level.rooms
+    .filter(
+      q =>
+        ['quiet', 'crypt'].includes(q.kind) &&
+        q.id !== busy &&
+        q.name !== HOMES.beds.n &&
+        !(pos && roomAt(level, pos.x, pos.y) === q) &&
+        !T.some(o => o.room === q.id) &&
+        !within(q).some(o => o.k === 'event' && !o.used),
+    )
+    .sort((a, b) => rank(a) - rank(b))[0];
+  if (!R) return false;
+  const floor = Cistern.basin(),
+    [x, y] = HOMES.cistern.at(
+      floor,
+      R.doors.map(d => doorIn(R, d)),
+    ),
+    taken = [[x, y], ...R.doors.map(doorstep)];
+  for (const q of within(R)) {
+    if (!Cistern.stepAt(q.x - R.x, q.y - R.y) && !taken.some(p => far(p, [q.x - R.x, q.y - R.y]) < 1.5)) {
+      taken.push([q.x - R.x, q.y - R.y]);
+      continue;
+    }
+    const edge = [];
+    for (let j = 0; j < GH; j++)
+      for (let i = 0; i < GW; i++)
+        if ((!i || !j || i === GW - 1 || j === GH - 1) && taken.every(p => far(p, [i, j]) >= 2)) edge.push([i, j]);
+    const p = edge.sort((a, b) => far(a, [q.x - R.x, q.y - R.y]) - far(b, [q.x - R.x, q.y - R.y]))[0];
+    if (!p) continue;
+    taken.push(p);
+    Object.assign(q, { x: R.x + p[0], y: R.y + p[1] });
+  }
+  Object.assign(R, { kind: 'quiet', name: HOMES.cistern.n, floor, pack: [], goal: null, find: null, cleared: true, flooded: true });
+  delete R.tries;
+  delete R.worn;
+  Object.assign(t, { x: R.x + x, y: R.y + y });
+  T.push(Cistern.chestIn(R));
+  return true;
 }
 
 /**
@@ -1614,13 +1670,14 @@ export function makeLevel(
           x,
           y,
           kind,
-          name: HOMES[home],
+          name: HOMES[home].n,
           doors,
-          floor: dormitory(doors.map(d => doorIn(R, d))),
+          floor: HOMES[home].floor(doors.map(d => doorIn(R, d))),
           pack: [],
           goal: null,
           find: null,
           cleared: true,
+          ...HOMES[home].more,
         };
       const goal =
         kind === 'quiet'
@@ -1680,8 +1737,12 @@ export function makeLevel(
   }
   rooms.forEach((R, i) => {
     if (R.home) {
-      const [x, y] = midst(floors[i].floor);
+      const [x, y] = HOMES[R.home].at(
+        floors[i].floor,
+        R.doors.map(d => doorIn(R, d)),
+      );
       add('event', R.x + x, R.y + y, { event: R.home });
+      if (R.home === 'cistern') things.push(Cistern.chestIn(R));
     }
   });
   // A quiet room has a chest in the middle of it, unless an event has it.

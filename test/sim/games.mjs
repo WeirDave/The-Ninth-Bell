@@ -142,6 +142,8 @@ export function campaign(seed, classes, tries = 8, tough) {
       if (t.behind) log.hoards++;
       if (!t.used) Saga.meet(S, t.id);
       settle(S, r);
+      // What lives in the cistern has come out. It is fought below, with the other rooms.
+      if (S.stage === 'prep' && t.event === 'cistern') Saga.stepBack(S);
       assert.equal(S.stage, 'walk', t.k);
     }
     for (const R of [...L.rooms].sort((a, b) => (a.kind === 'boss') - (b.kind === 'boss'))) {
@@ -203,7 +205,7 @@ export function campaign(seed, classes, tries = 8, tough) {
       }
       Saga.take(S, 0);
       settle(S, r);
-      for (const t of L.things.filter(q => q.room && !q.used)) {
+      for (const t of L.things.filter(q => q.room === R.id && !q.used)) {
         Saga.meet(S, t.id, true);
         settle(S, r);
         assert.ok(t.used, 'the chest of a vault can always be opened');

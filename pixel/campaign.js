@@ -204,6 +204,7 @@ function walkOn(G, dt) {
     step: () => SFX.step(),
     drip: () => SFX.drip(),
     lid: () => SFX.lid(),
+    drain: () => SFX.drain(),
     loot: k => ({ gold: SFX.coins, potion: SFX.glass, find: SFX.heal })[k](),
     door: d => SFX.door(d.boss),
     toll: (near, side) => SFX.toll(near, side),

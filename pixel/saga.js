@@ -22,7 +22,7 @@ import { TALENTS, choicesOf, cost, holds, bar, renew, exchanged } from './talent
 import { grant, recruits, guessLeaning, leaningOf, slots, praying, chooses, wears, raisesBy, quickest, RAISE_TO } from './party.js';
 import { full, maxOf, mend, plusAt, called, kindOf, handles, calledWhole } from './sheet.js';
 import { isA } from './classes.js';
-import { makeLevel, addLantern, addTale, houseBeds, place, doorIn, arrival } from './dungeon.js';
+import { makeLevel, addLantern, addTale, houseBeds, houseCistern, place, doorIn, arrival } from './dungeon.js';
 import { makeLock } from './locks.js';
 import { TRAPS, trapKind, hurtBy } from './traps.js';
 import { LATE_FROM, CORES, CHIME, coresOf } from './late.js';
@@ -32,6 +32,7 @@ import { NOTES, LEVELS, ENDINGS, deal, TALES_NOW, bossAt, talkOf, arrive, ending
 import { TALES, taleIn, ownerOf, isHere, named, begin } from './tales.js';
 import { waiting, promised } from './past.js';
 import { check, mended } from './check.js';
+import * as Cistern from './cistern.js';
 
 /** How many events and notes each level has room for. dungeon.js counts the same way. */
 const EVENTS_AT = [4, 4, 4, 4, 4, 4],
@@ -265,6 +266,7 @@ export function meet(S, id, byHand = false) {
   const L = S.levels[S.depth],
     t = L.things.find(q => q.id === id);
   if (!t || (t.used && !['up', 'down'].includes(t.k))) return false;
+  if (t.room && L.rooms.find(q => q.id === t.room)?.flooded) return false;
   if (t.k === 'up') return S.depth === 1 ? toTown(S) : descend(S, S.depth - 1, 'down');
   if (t.k === 'down')
     return (
@@ -384,6 +386,7 @@ export function apply(S, fx, who = S.party[0]) {
   if (fx.hp) mend(who, fx.hp);
   if (fx.flag) S.flags[fx.flag] = 1;
   if (fx.unflag) delete S.flags[fx.unflag];
+  if (fx.pool) pool(S, fx.pool);
   if (fx.tale) out.push(...follow(S, fx.tale));
   if (fx.past) out.push(...inherit(S, fx.past));
   for (const k of ['blessed', 'casts', 'dread']) if (fx[k]) S.next[k] = (S.next[k] || 0) + fx[k];
@@ -412,6 +415,17 @@ export function apply(S, fx, who = S.party[0]) {
   }
   if (fx.xp) out.push(...learnt(S, fx.xp));
   return out;
+}
+/** What happens in the Old Cistern: the chest is taken, the water runs out, or what lived in it comes out as well and has to be fought at once. */
+function pool(S, how) {
+  const L = S.levels[S.depth];
+  if (how === 'chest') Cistern.takeChest(L);
+  if (how === 'drain') Cistern.drain(L);
+  const R = how === 'rouse' && Cistern.rouse(L);
+  if (!R) return;
+  const gap = d => (S.pos ? Math.hypot(d.x + 0.5 - S.pos.x, d.y + 0.5 - S.pos.y) : 0),
+    door = R.doors.reduce((a, b) => (gap(b) < gap(a) ? b : a));
+  S.enc = { room: R.id, door: R.doors.indexOf(door), seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } };
 }
 /** The party gets what an earlier game has left. A fallen party that had found nothing still had two potions. */
 function inherit(S, from) {
@@ -610,11 +624,12 @@ export function battle(S, begin = true) {
   F.where = S.levels[S.depth].area;
   F.ways = r.doors.map(d => [d.x - r.x, d.y - r.y]);
   F.nat = 1;
+  if (Cistern.isCistern(r)) F.wet = 1;
   prepare(F, r);
   return begin ? F.begin(quickest(S.party), surprised(r), warned(r)) : F;
 }
 /** Enemies that have nothing to carry things in. */
-const BARE = ['hound', 'heap', 'cinder', 'slag', 'rat', 'shroud'];
+const BARE = ['hound', 'heap', 'cinder', 'slag', 'rat', 'shroud', 'jelly'];
 const PLACES = {
   any: ['A chest stands against the wall.', 'A sack lies in the corner.', 'Something is hidden behind a loose stone.'],
   undercroft: ['Something glints in an open grave.', 'A box lies under a rotten shroud.'],
@@ -998,6 +1013,15 @@ export const canRaise = m => m.raise > 0 && Object.values(m.ab).some(v => v < RA
 export const canGrow = S => canLearn(S) || S.party.some(canRaise);
 export const canLearn = S => S.party.some(mayLearn);
 
+/** In front of the wheel of the cistern, looking at it. */
+function beforeWheel(L) {
+  const t = L.things.find(q => q.event === 'cistern'),
+    R = Cistern.cisternOf(L),
+    x = t.x - R.x,
+    y = t.y - R.y,
+    [a, b] = !y ? [0, -1] : !x ? [-1, 0] : y === R.floor.h.length - 1 ? [0, 1] : [1, 0];
+  return { x: t.x + 0.5 - a * 0.4, y: t.y + 0.5 - b * 0.4, a: Math.atan2(b, a) };
+}
 /** Whether the game that was read last had been damaged and was put right. */
 export const repaired = () => mended() > 0;
 /** A game read back from a save, or null if it cannot be used. Anything a later version adds must get its default here. */
@@ -1061,6 +1085,13 @@ export function load(text) {
     for (const L of Object.values(S.levels)) if (L) addLantern(L);
     // Before version 4.24.2 the thirty-one beds were a single one at the end of a hall.
     for (const d in S.levels) if (S.levels[d]) houseBeds(S.levels[d], +d === S.depth ? S.enc?.room : null, +d === S.depth ? S.pos : null);
+    // Before version 4.48.0 the cistern was only its wheel. Whoever is standing at it goes along.
+    for (const d in S.levels)
+      if (S.levels[d]) {
+        const here = +d === S.depth,
+          talks = here && S.talk?.id === 'cistern';
+        if (houseCistern(S.levels[d], here ? S.enc?.room : null, here && !talks ? S.pos : null) && talks) S.pos = beforeWheel(S.levels[d]);
+      }
     // Before version 4.8.0 a room had one attempt for the whole party, and each skill was used up until the next rest.
     for (const L of Object.values(S.levels))
       for (const r of L?.rooms || [])

@@ -2824,6 +2824,7 @@ export class Fight {
           R.D[k] * 0.05 -
           (this.surf[k] ? 5 : 0) -
           (t.held && f.para ? 2 : 0) +
+          (f.engulf ? 3 * (aims.filter(h => cheb(h, p) <= 1).length - 1) : 0) +
           this.r() * 0.8;
         if (f.range) s += this.shelter(x, y) * 0.5 + (this.h[y][x] ? 0.8 : 0) - (this.up.some(h => cheb(h, p) <= 1) ? 2 : 0);
         if (s > bs) {
@@ -2836,6 +2837,9 @@ export class Fight {
       if (this.walk(f, R.path(best.x, best.y)) && !best.t.down)
         for (let i = 0; i < swings && !f.dead && !best.t.down && !best.t.dead && !this.over && (f.range || this.within(f, best.t)); i++)
           this.strike(f, best.t, null);
+      // One that is large and soft reaches all round itself.
+      if (f.engulf && !f.charmed)
+        for (const h of this.up) if (h !== best.t && !h.hidden && !f.dead && !this.over && this.within(f, h)) this.strike(f, h, null);
       return;
     }
     // Nobody can be reached, so close in along the shortest way. Nobody can stand where somebody has fallen, so whoever made for that square stood still for good.

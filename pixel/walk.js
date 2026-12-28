@@ -17,6 +17,7 @@ import { outfit, build } from './outfit.js';
 import { lives, townsman } from './townsfolk.js';
 import { COATS, SHAPES, nobody, seen as vermin, stir } from './vermin.js';
 import { tell } from './voice.js';
+import { BLOCK, SURFACE, STEPS, isCistern, stepAt } from './cistern.js';
 
 export const VW = W,
   VH = 227;
@@ -105,6 +106,9 @@ export function dress(level) {
     outfits: {},
     spots: [],
     torches: [],
+    deep: new Uint8Array(n),
+    pools: [],
+    bones: [],
     rev: level.rev || 0,
     count: (level.things || []).length,
   };
@@ -149,6 +153,7 @@ export function dress(level) {
       if (D.doorAt[id(d.x, d.y)] >= 0) continue;
       hang(d.x, d.y, { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }[d.side], { room: r, boss: R.kind === 'boss' || !!R.end });
     }
+    if (isCistern(R)) flood(D, R, r);
     if (own) equip(D, R, own);
     else furnish(D, R, r);
   });
@@ -166,6 +171,52 @@ const drum = (D, x, y, r, z0, z1, tex, top = 'slab') => solid(D, x, y, { k: 'dru
 /** Somebody walking bumps into this. */
 const shape = (D, x, y, s) => (D.shapes[y * D.w + x] ||= []).push(s);
 
+/** The basin of the cistern, with what lies at the bottom of it, and the water. `z` is how high that stands, or null once it has run out. */
+function flood(D, R, r) {
+  for (let y = 0; y < GH; y++)
+    for (let x = 0; x < GW; x++) {
+      const s = stepAt(x, y),
+        i = (R.y + y) * D.w + R.x + x;
+      if (!s) continue;
+      D.floor[i] = STEPS[s];
+      D.ground[i] = 8;
+      if (R.floor.props[[x, y]]) continue;
+      for (let k = 0; k < 3; k++)
+        if (hash(x, y, 70 + k) < 0.55)
+          D.bones.push({
+            x: R.x + x + 0.15 + hash(x, y, 73 + k) * 0.7,
+            y: R.y + y + 0.15 + hash(x, y, 76 + k) * 0.7,
+            z: STEPS[s],
+            k: Math.floor(hash(x, y, 79 + k) * 4),
+            i,
+          });
+    }
+  const P = { R, r, z: R.flooded ? SURFACE : null, since: null, heed: 0, x0: R.x + 2, y0: R.y + 2, x1: R.x + GW - 2, y1: R.y + GH - 2 };
+  D.pools.push(P);
+  soak(D, P);
+}
+/** Marks the squares where the water is too deep to walk into. */
+function soak(D, P) {
+  for (let y = P.y0; y < P.y1; y++)
+    for (let x = P.x0; x < P.x1; x++) D.deep[y * D.w + x] = P.z !== null && P.z - D.floor[y * D.w + x] > 0.12 ? 1 : 0;
+}
+/** How long the water takes to run out, and how long the party stands and watches it by itself, in milliseconds. */
+const EBB = 6500,
+  GAPE = 1900;
+/** Where the wheel has been turned the water goes down before the eyes of the party. Whoever comes back later, or has just fought for it, finds it gone. */
+function ebb(hooks) {
+  for (const P of D.pools) {
+    if (P.z === null || P.R.flooded) continue;
+    if (P.since === null && P.R.pack?.length === 0 && D.roomAt[cellOf(D, me.x, me.y)] === P.r) {
+      P.since = clock;
+      hooks?.drain?.();
+    }
+    const k = P.since === null ? 1 : (clock - P.since) / EBB;
+    P.z = k < 1 ? SURFACE + (STEPS[2] - SURFACE) * k : null;
+    soak(D, P);
+  }
+}
+const ebbing = () => D.pools.find(P => P.since !== null && P.z !== null);
 /** Stands the things of a storeroom, a workshop or a place to sleep in a room. */
 function equip(D, R, own) {
   for (const t of own.list) {
@@ -199,7 +250,7 @@ function furnish(D, R, r) {
       Y = R.y + b,
       x = X + 0.5,
       y = Y + 0.5,
-      z = ((R.floor.h[b][a] || 0) / 8) * STEP,
+      z = D.floor[Y * D.w + X] + (isCistern(R) ? BLOCK : 0),
       p = P[k];
     if (p === 'pillar') {
       box(D, x - 0.37, y - 0.37, x + 0.37, y + 0.37, z, z + 0.13, 'slab');
@@ -259,9 +310,11 @@ function furnish(D, R, r) {
       }
       shape(D, X, Y, { x0: x - (two ? 0.44 : 0.2), y0: y - 0.47, x1: x + (two ? 0.44 : 0.2), y1: y + 0.47 });
     } else if (p === 'chest') {
-      // It looks towards the nearest door, where the party comes from.
-      const d = R.doors.map(d => [d.x + 0.5 - x, d.y + 0.5 - y]).sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0] || [0, 1],
+      // It looks towards the nearest door, where the party comes from, or towards the wheel that lets the water out.
+      const looks = isCistern(R) ? (D.level.things || []).filter(t => t.event === 'cistern') : R.doors;
+      const d = looks.map(d => [d.x + 0.5 - x, d.y + 0.5 - y]).sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0] || [0, 1],
         wide = Math.abs(d[0]) > Math.abs(d[1]);
+      if (isCistern(R)) box(D, x - 0.38, y - 0.38, x + 0.38, y + 0.38, z - BLOCK, z, 'slab');
       crate(D, x, y, z, wide ? Math.sign(d[0]) : 0, wide ? 0 : Math.sign(d[1]) || 1, { room: r });
       shape(D, X, Y, { x, y, r: 0.32 });
     }
@@ -362,6 +415,7 @@ function place(D) {
         drum(D, S.x, S.y, 0.075, 0.07, 0.36, 'slab');
         drum(D, S.x, S.y, 0.13, 0.36, 0.41, 'slab');
       }
+      if (t.event === 'cistern' && isCistern(roomOver(level, t))) turnable(D, S);
       if (t.k === 'event') {
         D.lamps.push({ x: S.x - a * 0.15, y: S.y - b * 0.15, R: 3.6, kind: 'event', ph: 4, own: t });
         if (OMENS[t.event]?.table !== false) {
@@ -384,6 +438,34 @@ function place(D) {
   function backed([a, b], t) {
     return DIRS.filter(([p, q]) => wall(t.x + a + p, t.y + b + q)).length;
   }
+}
+
+const roomOver = (level, t) => level.rooms.find(R => t.x >= R.x && t.y >= R.y && t.x < R.x + GW && t.y < R.y + GH);
+/** The wheel of the cistern on its wall, and the three words that are carved over it. */
+function turnable(D, S) {
+  const { dx, dy, i } = S,
+    cx = S.t.x + 0.5,
+    cy = S.t.y + 0.5;
+  S.on = 'wheel';
+  // From left to right, as the party sees the wall.
+  const frame = (from, to, off, tex, more) =>
+    D.frames.push({
+      ax: cx + dx * off - dy * from,
+      ay: cy + dy * off + dx * from,
+      bx: cx + dx * off - dy * to,
+      by: cy + dy * off + dx * to,
+      tex,
+      i,
+      ...more,
+    });
+  frame(-1, 0, 0.49, 'carved0', { top: ROOMTOP });
+  frame(0, 1, 0.49, 'carved1', { top: ROOMTOP });
+  frame(-0.5, 0.5, 0.41, 'wheel', { spin: 1 });
+  const p = dx ? 0.05 : 0.045,
+    q = dx ? 0.045 : 0.05,
+    x = cx + dx * 0.45,
+    y = cy + dy * 0.45;
+  box(D, x - p, y - q, x + p, y + q, 0.57, 0.66, 'iron', 'iron');
 }
 
 /**
@@ -497,7 +579,9 @@ function faces(D) {
     );
   // Behind something to read the wall is plain: chalk does not hold on a hole, and a paper is hard to see in front of bones.
   for (const S of D.spots)
-    if (S.on && (S.dx || S.dy)) lit.add((S.t.y + S.dy) * w + S.t.x + S.dx + '/' + DIRS.findIndex(d => d[0] === S.dx && d[1] === S.dy));
+    if (S.on && (S.dx || S.dy))
+      for (const n of S.on === 'wheel' ? [-1, 0, 1] : [0])
+        lit.add((S.t.y + S.dy + S.dx * n) * w + S.t.x + S.dx - S.dy * n + '/' + DIRS.findIndex(d => d[0] === S.dx && d[1] === S.dy));
   const glow = [],
     hung = new Set();
   for (const r in D.outfits)
@@ -539,7 +623,7 @@ function faces(D) {
 // ---------- walking
 
 let D = null,
-  me = { x: 1.5, y: 1.5, a: 0, z: 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0, gaze: 0, up: 0, vu: 0 },
+  me = { x: 1.5, y: 1.5, a: 0, z: 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0, gaze: 0, up: 0, vu: 0, lean: 0 },
   watch = null,
   clock = 0,
   held = {},
@@ -589,7 +673,7 @@ export function enterWalk(level, pos, o = {}) {
   kindles = !!o.kindles;
   square = -1;
   const p = pos || level.start;
-  Object.assign(me, { x: p.x, y: p.y, a: p.a || 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0, gaze: 0, up: 0, vu: 0 });
+  Object.assign(me, { x: p.x, y: p.y, a: p.a || 0, vx: 0, vy: 0, va: 0, bob: 0, tilt: 0, gaze: 0, up: 0, vu: 0, lean: 0 });
   watch = null;
   // Whole numbers mean a square, and people stand in the middle of squares.
   if (Number.isInteger(me.x) && Number.isInteger(me.y)) {
@@ -605,6 +689,7 @@ export function enterWalk(level, pos, o = {}) {
   lairsOf = o.lairs || standing;
   lairs = new Map();
   nobody();
+  if (!D.pools.some(P => P.r === inRoom && !P.R.pack?.length)) ebb();
   for (const s of D.spots) {
     const q = Math.hypot(s.x - me.x, s.y - me.y);
     touching[s.t.id] = s.wire ? reached(s, q) : q < 1;
@@ -657,7 +742,16 @@ export function slide(D, x, y, dx, dy) {
         for (let i = cx - 1; i <= cx + 1; i++) {
           const c = j * D.w + i,
             door = D.doors[D.doorAt[c]];
-          if (i < 0 || j < 0 || i >= D.w || j >= D.h || D.block[c] || D.floor[c] > foot + STEP * 1.3 || (door && door.open < 0.6))
+          if (
+            i < 0 ||
+            j < 0 ||
+            i >= D.w ||
+            j >= D.h ||
+            D.block[c] ||
+            D.deep[c] ||
+            D.floor[c] > foot + STEP * 1.3 ||
+            (door && door.open < 0.6)
+          )
             L.push({ x0: i, y0: j, x1: i + 1, y1: j + 1 });
           else if (D.shapes[c]) L.push(...D.shapes[c]);
         }
@@ -693,6 +787,7 @@ export function route(D, x, y, X, Y) {
   // Small things at the side of a square can be passed. One in the middle has to be walked round, unless it is where the party is going.
   const free = c =>
     !D.block[c] &&
+    !D.deep[c] &&
     !shut(D.doors[D.doorAt[c]]) &&
     !(D.shapes[c] || []).some(p => !p.r || p.r > 0.2 || (c !== e && Math.hypot((p.x % 1) - 0.5, (p.y % 1) - 0.5) < 0.2));
   for (let k = 0; k < q.length && !from.has(e); k++)
@@ -872,6 +967,8 @@ export function updateWalk(dt, hooks = {}) {
   if (watch && clock - watch.since < TIMES.lid[1]) f = r = t = 0;
   else if (watch && (f || r || t || path || drag || clock - watch.since > endOf(gotOf(D, watch)))) watch = null;
   if (f || r || t) path = null;
+  ebb(hooks);
+  if (f || r || t || path || drag) for (const P of D.pools) P.heed = 1;
   if (path) [f, t] = follow();
   const m = Math.hypot(f, r) || 1,
     ca = Math.cos(me.a),
@@ -1037,8 +1134,16 @@ export const lidMoving = () => !!watch && clock - watch.since < endOf(gotOf(D, w
 function attend(s) {
   const C = watch,
     k = 1 - Math.exp(-s * 6);
+  // Where a chest stands on a block, whoever looks into it steps up to it.
+  me.lean += ((C ? Math.max(0, C.z - me.z) : 0) - me.lean) * k;
   if (!C) {
-    me.gaze *= Math.exp(-s * 5);
+    const P = ebbing();
+    // Whoever has turned the wheel looks round to see what it does.
+    if (P && !P.heed && clock - P.since < GAPE) {
+      const off = Math.atan2((P.y0 + P.y1) / 2 - me.y, (P.x0 + P.x1) / 2 - me.x) - me.a;
+      me.a = (((me.a + Math.atan2(Math.sin(off), Math.cos(off)) * (1 - Math.exp(-s * 4))) % TAU) + TAU) % TAU;
+      me.gaze += (-26 - me.gaze) * k;
+    } else me.gaze *= Math.exp(-s * (P ? 1.5 : 5));
     return [0, 0];
   }
   // Across a narrow hall there is no room to stand back, so the party stands a little to the side.
@@ -1046,14 +1151,20 @@ function attend(s) {
     p = tight ? 0.5 : 0.85,
     side = (me.x - C.x) * C.dy - (me.y - C.y) * C.dx < 0 ? -1 : 1,
     q = tight ? side * 0.5 : 0;
-  const X = C.x + C.dx * p + C.dy * q - me.x,
-    Y = C.y + C.dy * p - C.dx * q - me.y,
+  // Nobody looks into a chest from behind. Whoever has opened it from there walks round it.
+  const from = Math.atan2(me.y - C.y, me.x - C.x),
+    turn = Math.atan2(C.dy, C.dx) - from,
+    left = Math.atan2(Math.sin(turn), Math.cos(turn)),
+    round = !tight && C.room !== undefined && Math.abs(left) > 0.7,
+    way = from + Math.sign(left) * 0.6;
+  const X = (round ? C.x + Math.cos(way) * p : C.x + C.dx * p + C.dy * q) - me.x,
+    Y = (round ? C.y + Math.sin(way) * p : C.y + C.dy * p - C.dx * q) - me.y,
     n = Math.hypot(X, Y) || 1,
     step = Math.min(n * k, 2.2 * s);
   const off = Math.atan2(C.y - me.y, C.x - me.x) - me.a;
-  me.a = (((me.a + Math.atan2(Math.sin(off), Math.cos(off)) * k) % TAU) + TAU) % TAU;
+  me.a = (((me.a + Math.atan2(Math.sin(off), Math.cos(off)) * (round ? 1 - Math.exp(-s * 14) : k)) % TAU) + TAU) % TAU;
   me.tilt *= 1 - k;
-  const down = ((me.z + EYE - C.z - BODY - 0.06) / Math.max(0.45, Math.hypot(C.x - me.x, C.y - me.y))) * FOC;
+  const down = ((me.z + me.lean + EYE - C.z - BODY - 0.06) / Math.max(0.45, Math.hypot(C.x - me.x, C.y - me.y))) * FOC;
   me.gaze += (clamp(4 - down, -190, 0) - me.gaze) * k;
   return [(X / n) * step, (Y / n) * step];
 }
@@ -1998,6 +2109,15 @@ function floorsOf(area) {
     );
   });
   L.push(high);
+  // The basin of the cistern: the same stones after three hundred years under water.
+  const wet = slab(
+    C[2].map((v, k) => v * [0.62, 0.78, 0.74][k]),
+    2,
+  );
+  wet.small(() => {
+    for (let n = 0; n < 260; n++) wet.px(r() * 64, r() * 64, rgb('3f5a48'), 0.6 + r() * 0.5);
+  });
+  L.push(wet);
   return L.map(P => P.done());
 }
 /** What is used in every area. */
@@ -2073,6 +2193,55 @@ function goods(area) {
       P.px(u + 0.5, v, rgb('d8d4c8'));
     });
   });
+  // The words over the wheel of the cistern, cut into the stone. They go across two pictures, and each letter is five wide and seven high.
+  const CUT = {
+      K: '10001100101010011000101001001010001',
+      E: '11111100001000011110100001000011111',
+      P: '11110100011000111110100001000010000',
+      I: '11111001000010000100001000010011111',
+      T: '11111001000010000100001000010000100',
+      F: '11111100001000011110100001000010000',
+      U: '10001100011000110001100011000101110',
+      L: '10000100001000010000100001000011111',
+    },
+    LINE = 'KEEP IT FULL';
+  for (const half of [0, 1])
+    make('carved' + half, TH, P => {
+      P.each((u, v) => P.cut(u, v));
+      P.small(() => {
+        [...LINE].forEach((ch, n) => {
+          for (let q = 0; CUT[ch] && q < 35; q++) {
+            if (CUT[ch][q] !== '1') continue;
+            const u = 64 - (LINE.length * 9 - 1.5) / 2 + n * 9 + (q % 5) * 1.5 - half * 64,
+              v = 88 - Math.floor(q / 5) * 1.5;
+            for (let i = 0; i < 1.5; i += 0.5) for (let j = 0; j < 1.5; j += 0.5) P.px(u + i, v + j, rgb('ece0d0'), j > 0.5 ? 0.7 : 1.3);
+          }
+        });
+      });
+    });
+  const OLD = rgb('7e5644');
+  // Four pictures of the wheel, a quarter of the way from spoke to spoke apart.
+  for (let k = 0; k < 4; k++)
+    make('wheel' + k, TH, P =>
+      P.each((u, v) => {
+        const x = u - 31.75,
+          y = v - 39,
+          d = Math.hypot(x, y),
+          a = Math.atan2(y, x) + (k / 4) * (Math.PI / 3),
+          off = Math.abs(a - Math.round(a / (Math.PI / 3)) * (Math.PI / 3)) * d,
+          l = 1 + (y - x) * 0.012;
+        if (d < 5) P.px(u, v, IRON, d < 2 ? 1.7 : d > 4.2 ? 0.6 : 1.25);
+        else if (Math.abs(d - 20) < 2.6)
+          P.px(
+            u,
+            v,
+            OLD,
+            l * (Math.abs(d - 20) > 2 ? 0.55 : d < 20 ? 0.95 : 1.25) * (hash(Math.floor(u), Math.floor(v), 60) < 0.14 ? 0.72 : 1),
+          );
+        else if (d < 26 && off < (d > 22 ? 1.9 : 1.5)) P.px(u, v, d > 22 ? IRON : OLD, l * (off > 1 ? 0.6 : 1.1));
+        else P.cut(u, v);
+      }),
+    );
   make('barrel', TH, P =>
     P.each((u, v) => {
       const hoop = v < 4 || (v > 7 && v < 10);
@@ -2271,6 +2440,13 @@ const STICK = flat(['MMMM', 'llLL', '.lL.', '.lL.', '.lL.', '.MM.', '..MM'], PAL
       }),
     ),
   ),
+  // What the water of the cistern has left of others.
+  LIMBS = [
+    ['.bb.....', 'bBbbbbb.', '.BbBBBbb', '......bB'],
+    ['..bbb..', '.bbbbb.', '.bxbxb.', '.bbbbb.', '..bBb..'],
+    ['b..b..b.', 'bb.bb.bb', '.bb.bb.b', '.BBBBBBB'],
+    ['.....bb', 'bb..bbB', 'bBbbB..', '.B.....'],
+  ].map(L => flat(L, { b: 'e6e0cc', B: 'a89c88', x: '1a1420' })),
   GAZE = flat(['e....e', 'e....e'], { e: 'ff5030' }, 'e'),
   foes = {};
 const tiny = {};
@@ -3070,6 +3246,81 @@ function board(P, x, y, z, px, o = {}) {
     }
   }
 }
+/** How the surface of water rises and falls, as a pattern that repeats without a seam. */
+const WAVES = Float32Array.from({ length: 128 * 128 }, (_, i) => {
+  const x = ((i & 127) / 128) * TAU,
+    y = ((i >> 7) / 128) * TAU;
+  return (Math.sin(x * 3 + Math.sin(y * 2) * 1.6) + Math.sin(y * 5 + Math.sin(x * 2) * 1.2) + Math.sin(x * 4 - y * 3)) / 3;
+});
+/** The black water of the cistern. It hides what is in it the more the further down that lies, and shows the walls upside down. It is drawn over everything else in the room. */
+function water(P) {
+  let open = false;
+  for (let y = P.y0; y < P.y1 && !open; y++) for (let x = P.x0; x < P.x1 && !open; x++) open = vis[y * D.w + x] === visNow;
+  const up = ez - P.z;
+  if (!open || up <= 0) return;
+  // How far away the wall behind each column is, looking straight ahead.
+  const row = clamp(Math.round(hor), 0, PH - 1) * PW,
+    now = tick(clock),
+    s1 = (now * 0.0045) | 0,
+    s2 = (now * 0.0031) | 0,
+    pull = ebbing() === P ? 1 : 0,
+    mx = (P.x0 + P.x1) / 2,
+    my = (P.y0 + P.y1) / 2,
+    first = Math.max(0, Math.ceil(hor + 0.5));
+  // From the bottom of the picture upwards, so that what is mirrored has not been painted over yet.
+  for (let y = PH - 1; y >= first; y--) {
+    const t = (up * PF) / (y + 0.5 - hor);
+    if (t > FAR) break;
+    const k = Math.min(FN - 1, (t * FT) | 0),
+      flatly = 1 - Math.min(1, up / t),
+      mirror = 0.16 + 0.62 * flatly * flatly;
+    for (let c = 0, o = y * PW; c < PW; c++, o++) {
+      const s = (c + 0.5 - PW / 2) / PF,
+        X = ex + (ca - sa * s) * t,
+        Y = ey + (sa + ca * s) * t;
+      if (X < P.x0 || Y < P.y0 || X >= P.x1 || Y >= P.y1 || t >= zb[o]) continue;
+      const u = (X * 26) | 0,
+        v = (Y * 26) | 0;
+      let n = WAVES[(((v + s1) & 127) << 7) | ((u + s2) & 127)] + WAVES[(((v * 2 - s2) & 127) << 7) | ((u * 2 - s1) & 127)];
+      if (pull) n += Math.sin(Math.hypot(X - mx, Y - my) * 11 + Math.atan2(Y - my, X - mx) * 2 + now / 170) * 0.9;
+      const p = pay[((y & 3) << 2) | (c & 3)],
+        c2 = clamp((c + (n * 5 * detail) / (1 + t)) | 0, 0, PW - 1),
+        far = zb[row + c2];
+      // What stands at the far wall as high over the water as the line of sight goes under it.
+      let m = 0;
+      if (far > t && far < FAR) {
+        const q = (hor + ((ez - P.z - (up * (far - t)) / t) * PF) / far + n * 2.4 * detail) | 0;
+        if (q >= 0 && q < y) m = out[q * PW + c2];
+      }
+      const under = 1 - Math.exp(-(zb[o] - t + 0.02) * 7),
+        a = out[o],
+        i = ((Y * LT) | 0) * LW + ((X * LT) | 0),
+        glint = n > 1.12 ? 0.5 : 0,
+        dark = fogL[k];
+      let R = (a & 255) * 0.75 * (1 - under) + (9 + LR[i] * 14 * dark) * under,
+        G = ((a >> 8) & 255) * 0.85 * (1 - under) + (17 + LG[i] * 26 * dark) * under,
+        B = ((a >> 16) & 255) * 0.9 * (1 - under) + (27 + LB[i] * 40 * dark) * under;
+      R += ((m & 255) * 0.85 - R) * mirror + LR[i] * 90 * glint * dark;
+      G += (((m >> 8) & 255) * 0.9 - G) * mirror + LG[i] * 100 * glint * dark;
+      B += (((m >> 16) & 255) - B) * mirror + LB[i] * 120 * glint * dark;
+      // In steps, like everything else.
+      const step = q => Math.min(255, ((q / 9 + p) | 0) * 9);
+      out[o] = (0xff000000 | (step(B) << 16) | (step(G) << 8) | step(R)) >>> 0;
+      zb[o] = t;
+    }
+  }
+  // Now and then two small green lights look up out of it.
+  if (P.R.flooded) {
+    const n = Math.floor(clock / 9000),
+      w = (clock % 9000) / 1000;
+    if (w > 3 && w < 6.4 && !(w > 4.6 && w < 4.75)) {
+      const x = P.x0 + 1.2 + hash(n, 1, 90) * (P.x1 - P.x0 - 2.4) + w * 0.06,
+        y = P.y0 + 1 + hash(n, 2, 90) * (P.y1 - P.y0 - 2),
+        z = P.z + 0.012;
+      for (const q of [-0.05, 0.05]) speck(x - sa * q, y + ca * q, z, 0xff90ffc8, depthOf(x, y) < 4 ? 2 : 1);
+    }
+  }
+}
 /** Light in the air round a flame. It is added to what is already there, a little less at each step outwards. */
 function halo(x, y, z, size, tint, power) {
   const t = depthOf(x, y);
@@ -3147,7 +3398,8 @@ function haunt(s, hooks) {
       x = me.x + Math.cos(a) * d,
       y = me.y + Math.sin(a) * d,
       c = cellOf(D, x, y);
-    if (x > 0 && y > 0 && !D.wall[c] && D.level.area !== 'foundry') drops.push({ x, y, z: D.ceil[c], v: 0, floor: D.floor[c], hooks });
+    if (x > 0 && y > 0 && !D.wall[c] && D.level.area !== 'foundry')
+      drops.push({ x, y, z: D.ceil[c], v: 0, floor: D.deep[c] ? SURFACE : D.floor[c], hooks });
   }
   for (const p of [...drops]) {
     p.v += 7 * s;
@@ -3270,6 +3522,7 @@ function people() {
   const asleep = D.kids.length && D.level.things.some(t => t.event === 'beds' && t.used);
   for (const q of D.kids)
     if (seen(q.i)) board(CHILD[asleep ? 1 : 0][q.n % 3], q.x, q.y, q.z, 0.025, { bias: 0.03, bright: 1.12, least: 0.5 });
+  for (const q of D.bones) if (seen(q.i)) board(LIMBS[q.k], q.x, q.y, q.z, 0.02, { bias: 0.03, least: 0.25 });
   for (const S of D.spots) {
     if (!seen(S.i)) continue;
     const u = S.t.used;
@@ -3444,14 +3697,19 @@ export function paint() {
   ey = me.y;
   ca = Math.cos(me.a);
   sa = Math.sin(me.a);
-  ez = me.z + me.up + EYE + Math.sin(me.bob * 7.4) * 0.018 * sway;
+  ez = me.z + me.up + me.lean + EYE + Math.sin(me.bob * 7.4) * 0.018 * sway;
   hor = PH / 2 + (me.tilt + me.gaze - 4) * detail;
   visNow++;
   shine();
   halls(T);
   const seen = i => vis[i] === visNow;
   for (const F of D.frames)
-    if (seen(F.i) || seen(F.i - 1) || seen(F.i - D.w)) sheet(F, T[F.tex], F.tex === 'arch' ? DOORTOP + 0.02 : HALLTOP);
+    if (seen(F.i) || seen(F.i - 1) || seen(F.i - D.w))
+      sheet(
+        F,
+        T[F.spin ? 'wheel' + (ebbing() ? Math.floor(clock / 130) % 4 : 0) : F.tex],
+        F.top || (F.tex === 'arch' ? DOORTOP + 0.02 : HALLTOP),
+      );
   for (const d of D.doors)
     if (seen(d.y * D.w + d.x)) {
       // Two leaves turn inwards on the middle of the doorway.
@@ -3480,6 +3738,7 @@ export function paint() {
   }
   for (const C of D.chests) if (seen(C.i)) chest(C);
   people();
+  for (const P of D.pools) if (P.z !== null) water(P);
   misty();
   for (const S of D.spots) if (S.wire && !S.t.used && seen(S.i)) wire(S);
   air();

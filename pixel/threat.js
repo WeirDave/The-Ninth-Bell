@@ -35,6 +35,7 @@ export function dangerOf(F, t) {
 
 /** What a blow does, as "4 to 11", and how many there are in a turn. */
 export function blowsOf(t) {
+  if (t.engulf) return `${t.dmg[0] + t.dmg[2]} to ${t.dmg[0] * t.dmg[1] + t.dmg[2]}, each`;
   const [n, s, p] = t.dmg,
     k = t.slowed ? 1 : t.swings || 1;
   return `${n + p} to ${n * s + p}${k > 1 ? `, ${['', '', 'twice', 'three times'][k] || `${k} times`}` : ''}`;

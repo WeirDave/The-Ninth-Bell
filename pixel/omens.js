@@ -104,25 +104,8 @@ export const OMENS = {
     ],
   },
   journeyman: { table: false, who: ['miner'], goes: 1 },
-  cistern: {
-    table: false,
-    size: 0.036,
-    up: 0.2,
-    art: [
-      '....MMMM....',
-      '..MM.nn.MM..',
-      '.M...nn...M.',
-      '.M...nn...M.',
-      'M....nn....M',
-      'MnnnnmmnnnnM',
-      'MnnnnmmnnnnM',
-      'M....nn....M',
-      '.M...nn...M.',
-      '.M...nn...M.',
-      '..MM.nn.MM..',
-      '....MMMM....',
-    ],
-  },
+  // It is part of its room: walk.js hangs it on the wall.
+  cistern: { table: false },
   isaude: { table: false, who: ['isaude'], goes: 1 },
   clappers: {
     size: 0.024,

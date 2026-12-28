@@ -324,6 +324,7 @@ Levels that were made by a version before these rooms stay as they are.
 
 ### Things to find
 
+- **Encounters** stand in the halls. Two of them have a room of their own, which has to be walked into. One is the Old Cistern in the Undercroft: a pool with a chest in the middle, and a wheel that lets the water out. Turning the wheel can wake what lives in the water, and then it has to be fought.
 - **Notes** tell the story. Each one that has been read is kept in the journal.
 - **Chests** hold gold, potions and finds.
 - **Something odd** is a meeting or a discovery with choices to make.

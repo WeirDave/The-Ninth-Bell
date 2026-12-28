@@ -5,6 +5,7 @@ import { rng, GW, GH } from './rules.js';
 import { OX, OY, rise, spot, survey } from './ground.js';
 import { FINE, Model, ramp } from './model.js';
 import { skull } from './monsters.js';
+import { stepAt } from './cistern.js';
 
 const { abs, atan2, ceil, cos, floor, hypot, max, min, round, sin, sqrt } = Math,
   WALL = 84,
@@ -381,6 +382,9 @@ function tile(B, x, y, h, s) {
     moss = hex(L.moss);
   let base = hex(L.stone[floor(r() * 4)]);
   if (h) base = base.map(v => v + (h > 8 ? 46 : 26));
+  // The basin of the cistern has just run dry.
+  const wet = F.wet ? stepAt(x, y) : 0;
+  if (wet) base = base.map((v, k) => v * ([0.6, 0.78, 0.8][k] - (wet > 1 ? 0.1 : 0)));
   // The far side of a ledge faces away, so a bright rim is all that shows the drop there.
   const rim = (X, Y) => {
       const n = F.h[Y]?.[X] ?? h;
@@ -389,7 +393,7 @@ function tile(B, x, y, h, s) {
     far = [rim(x - 1, y), rim(x, y - 1)],
     cut = floor(r() * 5),
     shape = relief(x, y, h),
-    green = r() < 0.24 ? 0.6 : 0.9,
+    green = r() < (wet ? 0.7 : 0.24) ? 0.6 : 0.9,
     sx = r() * 90,
     tones = [1, 1, 1, 1].map(() => 0.93 + r() * 0.14);
   for (const [i, j, u, v] of DIAMOND) {
@@ -415,6 +419,10 @@ function tile(B, x, y, h, s) {
     if (g && g !== 1) q = g * (0.96 + noise(a + i, j) * 0.07);
     const mossy = q > 0.4 && worn(u * 6 + sx, v * 6 + y) > green && noise(i + a, j + b) > 0.3;
     B.lit(a + i, b + j, mossy ? moss : base, mossy ? min(1, q) * 1.05 : q);
+    if (wet && worn(u * 2.4 + x * 2.4 + 40, v * 2.4 + y * 2.4) > 0.62) {
+      const p = sin(i * 0.3 + x) + cos(j * 0.5 + y * 2);
+      B.lit(a + i, b + j, hex(p > 1.5 ? '7ab0b8' : p > 1.2 ? '46707e' : '22384a'), 1.05);
+    }
     if (s?.k === 'grease') {
       const p = sin(i * 0.25 + x * 2) + cos(j * 0.45 + y) + worn(i / 5, j / 5) * 0.5;
       if (p > -0.7) B.lit(a + i, b + j, p > 1.35 ? hex('e6ec8c') : p > 1.15 ? hex('b4bc58') : hex(p < -0.5 ? '4a5226' : '6f7a34'), 1.1);

@@ -95,6 +95,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `market.js` | What can be done in Vessen |
 | `dungeon.js` | Makes the levels and rooms |
 | `endrooms.js` | The named rooms at the end of levels 1, 3 and 5 |
+| `cistern.js` | The flooded chamber: its basin, its chest, and what the wheel does |
 | `story.js` | Every conversation, event, note and ending |
 | `tales.js` | The stories of the people for hire |
 | `past.js` | What lasts between games |

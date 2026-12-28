@@ -484,7 +484,7 @@ export function answer(S, q, r = () => dice(S)) {
   const gains = [...effect(S, o.fx, who), ...effect(S, end?.fx, who)];
   if (roll?.n === 20) roll.bonus = natural20(S, who);
   // What somebody says about how it went is the end of it. Otherwise the answer leads on, or out.
-  Object.assign(S.talk, { ok, roll, who: who.id, gains, to: end ? null : (o.to ?? null), later: o.later || 0 });
+  Object.assign(S.talk, { ok, roll, who: who.id, gains, to: end ? null : (o.to ?? null), later: end?.later || o.later || 0 });
   if (end?.say || (gains.length && !S.talk.to)) {
     S.talk.said = end?.say ? say(end.say, S, o) : '';
     return true;

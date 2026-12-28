@@ -112,6 +112,7 @@ function level(L) {
     may(r, 's', 'goal find');
     if (!r.cleared && !(r.goal && r.floor.bell)) lost('goal');
     for (const d of r.doors) if (!inside(d) || !['n', 's', 'w', 'e'].includes(d.side) || !square(d.at)) lost('door');
+    may(r, 'b', 'flooded');
     may(r, 'a', 'tries');
     if (r.tries) only(r, 'tries', q => thing(q) && string(q.k));
     may(r, 'n', 'kit end worn');

@@ -197,6 +197,10 @@ test('effects are known ones of a sensible size, prices are taken, and what the 
         assert.ok(['gift', 'grave'].includes(v));
         continue;
       }
+      if (k === 'pool') {
+        assert.ok(at.startsWith('cistern/') && ['chest', 'drain', 'rouse'].includes(v));
+        continue;
+      }
       if (k === 'better') {
         assert.ok(['w', 'a', 'any'].includes(v));
         continue;

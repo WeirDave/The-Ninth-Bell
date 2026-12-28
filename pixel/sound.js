@@ -223,6 +223,15 @@ export const SFX = {
     tone(95, 0.5, { to: 45, w: 'triangle', v: 0.3 });
   },
   step: () => noise(0.09, 420, 0.5, 130),
+  /** A great deal of water goes down a hole that is too small for it. */
+  drain: () => {
+    door(true, 0.8);
+    noise(6, 900, 0.3, 160);
+    for (let i = 0; i < 26; i++) {
+      const f = 110 + ((i * 53) % 90);
+      tone(f, 0.14, { at: 1 + i * 0.2 + ((i * 7) % 5) * 0.03, to: f * 1.9, w: 'sine', v: 0.05 + i * 0.003 });
+    }
+  },
   hit: () => {
     noise(0.12, 1800, 0.25, 200);
     tone(170, 0.12, { to: 60 });

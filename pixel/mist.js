@@ -135,6 +135,8 @@ export function clearings(V) {
       } else if (S.deep !== undefined) open(S.x + S.dx * 0.7, S.y + S.dy * 0.7, S.t.k === 'up' ? 0.4 : -0.05, 0.8, 0.75, 0.25);
       else open(S.x, S.y, S.t.k === 'note' ? 0.45 : 0.35, 0.5, 0.6, 0.2);
     }
+  // The water of the cistern, and the words on its wall, are what the room is there for.
+  for (const P of D.pools || []) open((P.x0 + P.x1) / 2, (P.y0 + P.y1) / 2, 0.35, 4.4, 1.3, 0.3);
   for (const C of D.chests) open(C.x, C.y, C.z + 0.15, 0.55, 0.5, 0.2);
   for (const d of D.doors) if (!d.thing || d.thing.found) open(d.x + 0.5, d.y + 0.5, 0.5, 0.7, 0.75, 0.4);
   for (const [x, y, how] of V.faint) open(x, y, 0.13, 0.85, 0.32, 1 - 0.88 * how);

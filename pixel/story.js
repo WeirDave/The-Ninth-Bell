@@ -31,7 +31,8 @@
 //           check: the ability that `p` is a check of, as in party.js. `p` is the chance for an average score. Every `p` has one.
 //           fx: happens when the answer is chosen, without a word, so what it leads to must tell it. A price is a negative number in
 //           an effect, never taken by `need` itself.
-//           later: 1 on a way out means that the party can come back, so the thing in the hall is not used up.
+//           later: 1 on a way out means that the party can come back, so the thing in the hall is not used up. On `ok` or `bad` it counts for that end only.
+//           fx.pool: only in the cistern, see saga.js.
 //           fx.past, only in past.js: the party gets what an earlier game has left.
 //           own: 1, only in tales.js: the one whose story it is acts, and nobody else.
 //   a condition { flag, not, depth, cls, many } holds when all of its parts do. depth is the deepest level reached, and `many` asks for two or more
@@ -1951,30 +1952,34 @@ export const EVENTS = {
         o: [
           {
             n: '{who} swims out to the chest',
+            if: { not: 'cisternswim' },
             need: { cls: 'fighter' },
             p: 65,
             check: 'con',
             ok: {
               say: `The water is freezing, but {who} swims out and comes back with the chest. There are 55 gold pieces in it, and a live newt.`,
-              fx: { gold: 55 },
+              fx: { gold: 55, pool: 'chest' },
             },
             bad: {
-              say: `Something under the water grabs {who} by the ankle, and its touch burns. {who} loses 10 hit points and has to turn back without the chest.`,
-              fx: { hp: -10 },
+              say: `Something under the water grabs {who} by the ankle, and its touch burns. {who} loses 10 hit points, has to turn back without the chest, and will not swim out again.`,
+              fx: { hp: -10, flag: 'cisternswim' },
+              later: 1,
             },
           },
           {
             n: '{who} draws it in with a line and hook',
+            if: { not: 'cisternline' },
             need: { cls: 'ranger' },
             p: 80,
             check: 'wis',
             ok: {
               say: `It takes six tries, but {who} hooks the chest and pulls it in. There are two healing potions in it, and nobody got wet.`,
-              fx: { potion: 2 },
+              fx: { potion: 2, pool: 'chest' },
             },
             bad: {
-              say: `Something under the water takes the hook and the line, and then attacks {who}, who loses 6 hit points.`,
-              fx: { hp: -6 },
+              say: `Something under the water takes the hook and the line, and then attacks {who}, who loses 6 hit points. There is no second hook.`,
+              fx: { hp: -6, flag: 'cisternline' },
+              later: 1,
             },
           },
           {
@@ -1982,12 +1987,12 @@ export const EVENTS = {
             p: 45,
             check: 'str',
             ok: {
-              say: `The water drains away with a loud gurgle. There are 50 gold pieces in the chest. A great many clean bones lie round it, so something in the water must have eaten people.`,
-              fx: { gold: 50 },
+              say: `The wheel turns, and the water begins to drain away with a loud gurgle. Steps lead down to the chest. A great many clean bones lie round it, so something in the water must have eaten people.`,
+              fx: { pool: 'drain' },
             },
             bad: {
-              say: `The water drains away, and the creature that lived in it comes out and attacks. Everybody loses 5 hit points, and the next fight will be harder.`,
-              fx: { all: -5, dread: 1 },
+              say: `The water drains away, and the creature that lived in it is left behind: a block of clear jelly as tall as a person, with bones inside it. The noise of the wheel has woken it, and it attacks.`,
+              fx: { pool: 'rouse' },
             },
           },
           { n: 'Leave the water and the chest alone.', to: null, later: 1 },

@@ -6,6 +6,7 @@ import { addTale, areaOf, arrival, makeLevel, roomAt } from './dungeon.js';
 import { DEEPEST, descend, maxOf, newGame } from './saga.js';
 import { recruits } from './party.js';
 import { rng } from './rules.js';
+import { isCistern, refill } from './cistern.js';
 import { shown } from './past.js';
 import { mapOf, outside } from './walk.js';
 
@@ -125,6 +126,7 @@ export function visitTo(from, p, seed) {
       delete S.flags['boss' + d];
       for (const q of ['before', 'after']) unheard(S, `${b}:${q}`);
     }
+    if (isCistern(r)) refill(L);
     S.pos = atDoor(L, r);
     return S;
   }

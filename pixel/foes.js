@@ -13,7 +13,8 @@
 // a pack has fallen. Without it nothing frightens them: most of the dead have forgotten how), swarm (hits 5% x n more often for each other
 // enemy beside its target, two at most), pall (others beside it are hit 5% x n less often), knit (heals the worst hurt of the others within
 // 4 squares by n at the start of its turn, but no boss), thin (what is shot or thrown does half damage), fells (a hit may knock down),
-// haul (a hit pulls n squares towards it), post (waits beside the chest that it guards).
+// haul (a hit pulls n squares towards it), post (waits beside the chest that it guards), engulf (strikes everybody who stands beside it, each with a
+// roll of its own).
 export const FOES = {
   // The Undercroft
   skel: { name: 'Skeleton', bones: 1, hp: 9, ac: 7, thac0: 17, mv: 4, sv: 30, dmg: [1, 6, 2], undead: 1, turn: 85 },
@@ -49,6 +50,18 @@ export const FOES = {
     shove: 1,
     post: 1,
     nerve: 10,
+  },
+  /* only in the Old Cistern: see cistern.js */ jelly: {
+    name: 'Clear Jelly',
+    hp: 104,
+    ac: 8,
+    thac0: 11,
+    mv: 4,
+    sv: 45,
+    dmg: [2, 6, 2],
+    engulf: 1,
+    slow: 1,
+    thin: 1,
   },
   // The Ossuary
   hound: { name: 'Grave Hound', hp: 12, ac: 6, thac0: 16, mv: 7, sv: 40, dmg: [1, 6, 1], undead: 1, turn: 65, leap: 1, nerve: 7 },
@@ -154,6 +167,7 @@ export const COST = {
   rat: 2,
   pall: 5,
   doorward: 8,
+  jelly: 12,
   hound: 3,
   chorister: 3,
   frost: 4,
@@ -185,6 +199,8 @@ export const ABOUT = {
   rat: 'Bites harder to dodge the more of them stand round somebody. Alive, so Sleep works on it. Keep your back to a wall.',
   pall: 'Its great black cloth hides whoever stands beside it, and they are hit 15% less often. Fell it first, or push it away.',
   doorward: 'It lets nobody pass, and every hit pushes back whoever it finds. It is slow: shoot it, or keep a wall behind you.',
+  jelly:
+    'It strikes everybody who stands beside it, and slows them. Arrows do half damage. Let the best armour stand there alone, and use spells.',
   hound: 'It leaps over the front line at whoever is weakest. Leave it no free square beside them.',
   chorister: 'Hardly fights, but its song guides the blows of everyone within four squares. Silence it first.',
   frost: 'Its frost halves the next move of whoever it hits. Break its line of sight, or reach it quickly.',

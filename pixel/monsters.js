@@ -1957,6 +1957,68 @@ const FOES = {
     void hip;
     return A;
   },
+  jelly(f) {
+    const R = ramp('a8dcd4', '3f7f8a'),
+      TOP = ramp('d4f4ea', '6cb0b0'),
+      IN = ramp('d2ecd8', '6fa8a4'),
+      X = MID,
+      y = 26,
+      w = 27,
+      q = 11,
+      h = 34;
+    // A cube that sags a little: its top, and the two sides that can be seen.
+    f.poly(
+      [
+        [X - w, y + q + 2],
+        [X, y + 2 * q],
+        [X, y + 2 * q + h],
+        [X - w - 1, y + q + h],
+      ],
+      R,
+      { b: 0.02 },
+    );
+    f.poly(
+      [
+        [X, y + 2 * q],
+        [X + w, y + q + 2],
+        [X + w + 1, y + q + h],
+        [X, y + 2 * q + h],
+      ],
+      R,
+      { b: -0.22 },
+    );
+    // What it has eaten hangs inside.
+    skull(f, X - 13, y + q + 18, IN, { glow: IN[0], crack: 0 });
+    bone(f, X - 20, y + q + 33, X - 8, y + q + 37, 1.5, IN);
+    bone(f, X + 7, y + q + 20, X + 12, y + q + 34, 1.5, IN);
+    bone(f, X + 17, y + q + 14, X + 21, y + q + 25, 1.3, IN);
+    f.ell(X + 5, y + q + 41, 2.6, 2.4, ramp('e0c060', '8a8448'));
+    for (const [a, b, r] of [
+      [-22, 14, 1.6],
+      [-4, 36, 2],
+      [4, 16, 1.4],
+      [22, 32, 1.8],
+      [13, 40, 1.3],
+    ])
+      f.ell(X + a, y + q + b, r, r, TOP, { line: false, b: 0.1 });
+    f.poly(
+      [
+        [X, y],
+        [X + w, y + q],
+        [X, y + 2 * q],
+        [X - w, y + q],
+      ],
+      TOP,
+      { b: 0.1 },
+    );
+    f.ell(X - 6, y + q - 1, 9, 3, ramp('f4fff8', 'b0dcd4'), { line: false, b: 0.2 });
+    f.box(X, y + 2 * q + 1, 1, h - 2, TOP[4]);
+    for (const a of [5, 14]) f.dots(X + a, y + q + 13 - a * 0.36, ['ee', 'ew', 'ee'], { e: '#78e060', w: '#f0ffd0' });
+    // It leaves a wet edge where it stands.
+    f.ell(X - 20, 73, 6, 2.4, R, { b: -0.1 });
+    f.ell(X + 19, 72, 6, 2.4, R, { b: -0.2 });
+    return { head: 44, sh: 60 };
+  },
   slag(f) {
     const A = stance('human', { leg: 14, body: 24, w: 1.6 }),
       R = SLAG,
