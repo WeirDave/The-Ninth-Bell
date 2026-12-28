@@ -249,8 +249,9 @@ export class Game {
       if (!this.playing) { if (k === 'escape' && !e.repeat && this.ui.back()) e.preventDefault(); return; }
       if (this.intro) { this.endIntro(); e.preventDefault(); return; }
       if (this.vista > 0) { this.endArrive(); if (k !== 'f5') { e.preventDefault(); return; } }
-      if (/INPUT|TEXTAREA/.test(e.target.tagName) && k !== 'f5') return; this.keys[k] = true; if (e.repeat) return;
-      if (e.key === 'Tab' || e.key === 'Alt' || k === ' ') e.preventDefault(); if (e.ctrlKey || e.metaKey) return; const u = this.ui;
+      const u = this.ui; if (/INPUT|TEXTAREA/.test(e.target.tagName) && k !== 'f5' && k !== 'escape') return; if (u.steers(e)) return; this.keys[k] = true; if (e.repeat) return;
+      /* In a panel, Tab goes to the next button and Space presses it. The map is the exception, because Tab opens and closes it. */ const own = u.modal() && u.panel !== 'map';
+      if (e.key === 'Alt' || (!own && (e.key === 'Tab' || k === ' '))) e.preventDefault(); if (e.ctrlKey || e.metaKey) return; if (own && e.key === 'Tab') return;
       if (/^f[1-4]$/.test(k)) { e.preventDefault(); if (!u.lock() && this.select(this.party[+k[1] - 1]) && u.panel) u.draw(); return; }
       if (k === 'escape' && this.aim) { this.aim = null; u.dirty = true; return; } if (k === 'escape') return u.modal() ? u.closeAll() : u.open('menu');
       if (u.lock()) return; if (k === 'f5') { if (this.trySave()) this.toast('Saved'); return; }

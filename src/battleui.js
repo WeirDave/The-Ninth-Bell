@@ -47,10 +47,13 @@ export const BattleUI = {
     const L = this.lootText(), way = METHODS[methodOf(a.ch)].n, m = g.mover, spells = !!a.st.slots?.length, free = g.mode === 'free', my = !!T && m === a;
     const key = [a.id, g.mode, g.aim, way, L, g.paused, !!g.fight, T && [T.cur?.id, T.phase, T.acted, T.swings, T.auto, !!a.act], !!a.order, a.queue?.length,
         g.hold, g.party.length, spells, ...(free ? Object.keys(RULES).map(k => g.ruleOf(a, k)) : [])].join('|');
-    if (this.cmdK === key) { this.steps(); return; } this.cmdK = key; C.innerHTML = '';
+    if (this.cmdK === key) { this.steps(); return; } this.cmdK = key; this.keeping($('#hud'), () => this.buildCmd(C, L, way)); },
+  buildCmd(C, L, way) {
+    const g = this.g, a = g.lead, T = g.turns, m = g.mover, spells = !!a.st.slots?.length, free = g.mode === 'free', my = !!T && m === a; C.innerHTML = '';
     const side = c => { const d = document.createElement('div'); d.className = c; C.append(d); return d; }, l = side('l'), r = side('r'),
       add = (to, h, f, c = '', tip = '') => {
-        const b = document.createElement('button'); b.className = c; b.innerHTML = h; b.onclick = () => { S.click(); b.blur(); f(); this.dirty = true; };
+        const b = document.createElement('button'); b.className = c; b.innerHTML = h; b.onclick = () => { S.click(); if (!this.aboard) b.blur(); f(); this.dirty = true; };
+        if (/\bon\b/.test(c)) b.ariaPressed = 'true';
         if (tip) b._tip = () => tip; to.append(b); return b;
       },
       say = (to, h) => { const e = document.createElement('p'); e.innerHTML = h; to.append(e); }, aim = k => () => { g.aim = g.aim === k ? null : k; };
@@ -83,7 +86,7 @@ export const BattleUI = {
     const loot = () => {
       const b = add(r, L, () => g.collect(), 'loot',
           '<b>Pick up everything</b><p>The character you command walks around and collects whatever is lying nearby.</p>');
-      b.onclick = () => { b.blur(); g.collect(); };
+      b.onclick = () => { if (!this.aboard) b.blur(); g.collect(); };
     },
       rule = (to, k) => {
       const R = RULES[k], cur = g.ruleOf(a, k), e = document.createElement('label'), q = document.createElement('select'); e.className = 'rule';
@@ -91,7 +94,7 @@ export const BattleUI = {
       for (const [v, [t]] of Object.entries(R.o)) {
         const o = document.createElement('option'); o.value = v; o.textContent = t; o.selected = v === cur; q.append(o);
       }
-      q.onchange = () => { S.click(); g.setRule(a, k, q.value); q.blur(); }; e.append(q); to.append(e);
+      q.onchange = () => { S.click(); g.setRule(a, k, q.value); if (!this.aboard) q.blur(); }; e.append(q); to.append(e);
       e._tip = () => `<b>${R.n}</b><p>${R.d} ${esc(a.name)} follows this rule when there is no order from you.</p>${Object.values(R.o).map(([t, d]) => `<p class="ef"><b>${t[0].toUpperCase() + t.slice(1)}</b><br>${d}</p>`).join('')}`;
     };
     if (free) {
@@ -119,7 +122,9 @@ export const BattleUI = {
     if (E.hidden === on) { E.hidden = !on; document.body.classList.toggle('turns', on); } if (!on) { this.stripK = ''; return; }
     const L = T.order.map((o, i) => [o, i]).filter(([o]) => !o.a.dead && (!o.a.foe || g.world.sees(o.a.x, o.a.z) || g.fight?.foes.includes(o.a))), hot = T.cur,
         key = [T.n, T.i, ...L.map(([o]) => `${o.a.id}${Math.ceil(o.a.hp)}${o.a.down}${o.a.shown}${!!o.a.act?.cap}${o.a.immobile}`), g.hover?.id].join('|');
-    if (this.stripK === key) return; this.stripK = key; E.innerHTML = `<h4>Round ${T.n}</h4>`;
+    if (this.stripK === key) return; this.stripK = key; this.keeping($('#hud'), () => this.buildStrip(E, T, L, hot)); },
+  buildStrip(E, T, L, hot) {
+    const g = this.g; E.innerHTML = `<h4>Round ${T.n}</h4>`;
     for (const [o, i] of L) {
       const a = o.a, f = clamp(a.hp / a.maxhp, 0, 1), b = document.createElement('button');
       b.className = (a.foe ? 'foe' : 'pal') + (a === hot ? ' now' : i < T.i ? ' done' : '') + (a === g.hover ? ' hov' : '') + (a.down ? ' down' : '');

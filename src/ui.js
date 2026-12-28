@@ -19,7 +19,7 @@ import { lookOf } from './looks.js';
 import { MODES } from './turns.js';
 import { Panels, TG } from './panels.js';
 import { News } from './news.js';
-import { Access } from './access.js';
+import { Access, press } from './access.js';
 import { owed } from './talents.js';
 import { hunted } from './champions.js';
 import { bountyNote } from './renown.js';
@@ -100,11 +100,12 @@ export class UI {
     this.root = $('#ui'); this.panel = null; this.dirty = true; this.mapDirty = true; this.who = 0; this.lab = []; this.logs = []; this.k = 0; this.small = new Small();
     this.build(); this.buildBattle(); new ResizeObserver(() => this.layout()).observe($('#bottom')); addEventListener('resize', () => this.layout());
     document.addEventListener('mousemove', e => this.tipMove(e));
-    document.addEventListener('keydown', e => { if (this.dlg && /^[1-9]$/.test(e.key)) $('#dialog .opts')?.children[+e.key - 1]?.click(); });
+    document.addEventListener('keydown', e => this.onKey(e)); document.addEventListener('focusin', e => this.onFocus(e));
+    document.addEventListener('mousedown', () => { this.aboard = false; });
   }
   build() {
-    this.root.innerHTML = `<canvas id="plan"></canvas><div id="labels"></div><div id="hud" hidden><div id="party"></div><div id="boss" hidden><b></b><i></i><div class="bar"><s></s></div><div class="tactic" hidden></div></div><div id="mini"><canvas width="420" height="420" role="button" aria-label="Open the map"></canvas><span></span></div><div id="log"></div>
-      <div id="order" hidden></div><div id="bottom"><button id="face"><img alt=""><b></b></button><div id="vital"><div class="whn"></div><div class="bar hp"><s></s><span class="hpn"></span></div><div id="xp"><s></s><span></span></div></div><div id="mid"><div id="cmd"></div><div id="bar"></div></div><nav id="nav"></nav></div><div id="hold" hidden></div><div id="enemies"><div id="foes" hidden></div><div id="lore" hidden></div></div><div id="after"></div></div><div id="cue" hidden></div><div id="banner"></div><div id="toast"></div><div id="notice" role="status" hidden></div><div id="warn"></div><div id="hint"></div><div id="modal"></div><div id="dialog" hidden></div><div id="intro"></div><div id="fade"></div><button id="speaker"></button><div id="tip" hidden></div>`; $('#speaker').onclick = () => { this.g.opt.mute = !this.g.opt.mute; this.speaker(); this.saveOpt(); S.click(); };
+    this.root.innerHTML = `<canvas id="plan" aria-hidden="true"></canvas><div id="labels" aria-hidden="true"></div><div id="hud" hidden><div id="party" role="group" aria-label="The party"></div><div id="boss" hidden><b></b><i></i><div class="bar"><s></s></div><div class="tactic" hidden></div></div><div id="mini"><canvas width="420" height="420" role="button" tabindex="0" aria-label="Open the map"></canvas><span></span></div><div id="log" role="log" aria-label="Messages"></div>
+      <div id="order" role="group" aria-label="Order of turns" hidden></div><div id="bottom"><button id="face"><img alt=""><b></b></button><div id="vital"><div class="whn"></div><div class="bar hp"><s></s><span class="hpn"></span></div><div id="xp"><s></s><span></span></div></div><div id="mid"><div id="cmd"></div><div id="bar"></div></div><nav id="nav" aria-label="Panels"></nav></div><div id="hold" role="status" hidden></div><div id="enemies"><div id="foes" hidden></div><div id="lore" hidden></div></div><div id="after" role="status"></div></div><div id="cue" aria-hidden="true" hidden></div><div id="banner" role="status"></div><div id="toast" role="status"></div><div id="notice" role="status" hidden></div><div id="warn" role="alert"></div><div id="hint" role="status"></div><div id="modal"></div><div id="dialog" hidden></div><div id="intro" role="status"></div><div id="fade" role="status"></div><button id="speaker"></button><div id="tip" role="tooltip" hidden></div>`; $('#speaker').onclick = () => { this.g.opt.mute = !this.g.opt.mute; this.speaker(); this.saveOpt(); S.click(); };
     const mc = $('#mini canvas'); mc.onclick = () => { S.click(); this.toggle('map'); }; mc._tip = () => '<b>Map</b> <kbd>M</kbd><p>Click to open the large map.</p>';
     const nav = [['bag', 'Inventory', 'I', 'inv'], ['book', 'Spells and skills', 'B', 'spells'], ['map', 'Map', 'M', 'map'],
         ['quill', 'Journal', 'J', 'journal'], ['camp', 'Rest', 'R', 'rest'], ['gear', 'Menu', 'Esc', 'menu']];
@@ -135,25 +136,27 @@ export class UI {
     if (this.panel === 'elsewhere') return; if (!force && ['death', 'ending', 'create', 'choose', 'title', 'intro'].includes(this.panel)) return;
     const back = !force && this.panel && (!this.g.world ? 'title' : this.g.over && this.panel === 'saves' ? 'death' : null); if (back) return this.open(back);
     this.panel = null; this.idf = null; this.dlg = null; $('#dialog').hidden = true; $('#modal').innerHTML = ''; $('#modal').className = '';
-    $('#tip').hidden = true; this.dirty = true;
+    $('#tip').hidden = true; this.dirty = true; this.handBack();
   }
   draw() {
-    const m = $('#modal'), sc = '.panel,.grid,.create,.goods', keep = this.shown === this.panel ? [...m.querySelectorAll(sc)].map(e => e.scrollTop) : [];
+    const m = $('#modal'), was = this.leaving(m), sc = '.panel,.grid,.create,.goods', keep = this.shown === this.panel ? [...m.querySelectorAll(sc)].map(e => e.scrollTop) : [];
     this.shown = this.panel; m.className = 'on m-' + this.panel; m.innerHTML = ''; this['p_' + this.panel]?.(m); this.gloss(m);
-    m.querySelectorAll(sc).forEach((e, i) => { if (keep[i]) e.scrollTop = keep[i]; }); $('#tip').hidden = true;
+    m.querySelectorAll(sc).forEach((e, i) => { if (keep[i]) e.scrollTop = keep[i]; }); this.settle(m, was, this.panel === 'title'); $('#tip').hidden = true;
   }
   frameP(m, title, cls = '') {
     const p = el('section', 'panel ' + cls), h = el('header', '', `<h2>${title}</h2>`), x = el('button', 'x', '×'); x.ariaLabel = 'Close';
     x.onclick = () => this.closeAll(); h.append(x); p.append(h); m.append(p); return p;
   }
   btn(t, f, c = '') { const b = el('button', 'btn ' + c, t); b.onclick = () => { S.click(); f(); }; return b; }
-  tipMove(e) {
-    const T = $('#tip'); let n = e.target; while (n && n !== document && !n._tip) n = n.parentNode;
+  tipMove(e) { this.tipFor(e.target, e.clientX, e.clientY); }
+  /** Explains what is at `n`, beside the place (x, y) of the screen. */
+  tipFor(n, x, y) {
+    const T = $('#tip'); while (n && n !== document && !n._tip) n = n.parentNode;
     if (n && n._tip) {
       let h = n._tip(); if (h && this.g.mode === 'turns' && this.g.playing) h = inRounds(h); if (!h) { T.hidden = true; return; }
       if (this.tipH !== h) { T.innerHTML = h; this.tipH = h; } T.hidden = false; const r = T.getBoundingClientRect();
-      T.style.left = clamp(n._left ? n.getBoundingClientRect().left - r.width - 10 : e.clientX + 18, 6, innerWidth - r.width - 8) + 'px';
-      T.style.top = clamp(e.clientY + 14, 6, innerHeight - r.height - 8) + 'px';
+      T.style.left = clamp(n._left ? n.getBoundingClientRect().left - r.width - 10 : x + 18, 6, innerWidth - r.width - 8) + 'px';
+      T.style.top = clamp(y + 14, 6, innerHeight - r.height - 8) + 'px';
     } else T.hidden = true;
   }
   // ---- messages ----
@@ -254,11 +257,12 @@ export class UI {
     this.noteTick(dt); if ($('#log').classList.contains('open') && performance.now() - this.readT > 8000) this.foldLog(); this.labels(); this.plan();
     const h = g.hover, c = $('#view'); c.style.cursor = this.modal() ? 'default' : h?.foe ? 'crosshair' : h ? 'pointer' : 'default';
   }
-  bars() {
+  bars() { this.keeping($('#hud'), () => this.buildBars()); }
+  buildBars() {
     const g = this.g, P = $('#party'); this.cmd(); this.faceIt(); P.innerHTML = '';
     g.party.forEach((a, i) => {
       const b = el('div', 'pf' + (a.dead ? ' dead' : a.down ? ' down' : ''));
-      b.innerHTML = `<span class="pic"><img src="${portrait(a.ch)}" alt="">${g.party.length > 1 ? `<kbd>F${i + 1}</kbd>` : ''}</span><div><b>${esc(a.name)}</b><small>${CLASSES[a.ch.cls].name} ${a.ch.level}</small><div class="bar hp"><s style="width:${clamp(a.hp / a.maxhp, 0, 1) * 100}%"></s></div><i class="ord"></i><em></em></div>`;
+      b.innerHTML = `<span class="pic"><img src="${portrait(a.ch)}" alt="">${g.party.length > 1 ? `<kbd>F${i + 1}</kbd>` : ''}</span><div><b>${esc(a.name)}</b><small>${CLASSES[a.ch.cls].name} ${a.ch.level}</small><div class="bar hp"><s style="width:${clamp(a.hp / a.maxhp, 0, 1) * 100}%"></s></div><i class="ord"></i><em></em></div><button class="hit"></button>`;
       b.onclick = () => {
         const n = performance.now(), again = this.pfAt?.i === i && n - this.pfAt.n < 350; this.pfAt = { i, n };
         if (again) { this.who = i; return this.open('inv'); } S.click(); if (a.dead) return; g.select(a);
@@ -305,7 +309,7 @@ export class UI {
         }
       };
       const off = () => { if (!s) return; g.setBar(g.lead, s, false); $('#tip').hidden = true; S.click(); }; e.oncontextmenu = off;
-      if (s) { const x = el('i', 'rm', '×'); x.onclick = q => { q.stopPropagation(); off(); }; e.append(x); } G.append(e);
+      if (s) { const x = el('i', 'rm', '×'); x.ariaHidden = 'true'; e.onkeydown = q => { if (q.key === 'Delete') off(); }; x.onclick = q => { q.stopPropagation(); off(); }; e.append(x); } G.append(e);
     }
     const n = g.pack.filter(i => ['heal', 'xheal'].includes(i.sub)).reduce((s, i) => s + i.qty, 0),
         q = el('button', 'slot potion' + (n ? '' : ' off'), `<kbd>Q</kbd><img src="${itemIcon({ base: 'potion', sub: 'heal' })}" alt=""><u>${n}</u>`);
@@ -350,7 +354,8 @@ export class UI {
     g.party.forEach((a, i) => {
       const e = P[i]; if (!e) { this.dirty = true; return; } const f = clamp(a.hp / a.maxhp, 0, 1); e.querySelector('s').style.width = f * 100 + '%';
       e.className = 'pf' + (a.dead ? ' dead' : a.down ? ' down' : f < .3 ? ' low' : '') + (a === h && g.party.length > 1 ? ' sel' : '');
-      const od = e.querySelector('.ord'), ot = g.planText(a); if (od.textContent !== ot) od.textContent = ot; od.classList.toggle('own', !a.order && !a.pend);
+      const od = e.querySelector('.ord'), ot = g.planText(a); if (od.textContent !== ot) od.textContent = ot;
+      const q = e.querySelector('.hit'), say = `${a.name}, ${CLASSES[a.ch.cls].name}, level ${a.ch.level}, ${a.dead ? 'dead' : a.down ? 'down' : `${Math.max(0, a.hp) | 0} of ${a.maxhp} hit points`}`; if (q.ariaLabel !== say) q.ariaLabel = say; q.ariaPressed = a === h; od.classList.toggle('own', !a.order && !a.pend);
       const b = Object.keys(a.buffs).filter(k => ['held', 'poison', 'web', 'weak', 'slow', 'stealth', 'quiet', 'invis', 'haste'].includes(k)).map(k => BUFF[k]);
       if (a.ch.drained) b.push('Drained'); e.querySelector('em').textContent = a.dead ? 'Dead' : a.down ? 'Down' : b.slice(0, 2).join(', ');
     });
@@ -451,7 +456,7 @@ export class UI {
   p_map(m) {
     const g = this.g, p = this.frameP(m, LEVELS[g.levelId].n, 'mapp'), c = el('canvas'), k = Math.min(2, Math.max(1, devicePixelRatio || 1)),
         h = Math.max(320, innerHeight - 280), w = Math.min(innerWidth - 90, h * 1.5);
-    c.width = w * k; c.height = h * k; c.style.width = w + 'px'; c.style.height = h + 'px'; p.append(c);
+    c.role = 'img'; c.ariaLabel = `Map: ${LEVELS[g.levelId].n}`; c.width = w * k; c.height = h * k; c.style.width = w + 'px'; c.style.height = h + 'px'; p.append(c);
     const on = sheet(c, g, k * Math.min(1.6, Math.max(1, h / 620))), L = el('div', 'legend'); L.style.maxWidth = w + 'px';
     for (const s in SIGNS) if (on.has(s)) {
       const e = el('span', '', SIGNS[s]), i = el('canvas'); i.width = i.height = 48; sign(i.getContext('2d'), s, 24, 24, 1.9); e.prepend(i); L.append(e);
@@ -516,13 +521,13 @@ export class UI {
     if (it) {
       e.innerHTML = `<img src="${itemIcon(it)}" alt="">${it.qty > 1 ? `<u>×${it.qty}</u>` : ''}`; const a = this.g.party[this.who];
       if (BASES[it.base].slot && a && !canUse(a.ch, it)) e.classList.add('no'); e._tip = () => this.itemTip(it, o);
-    } else if (o.name) { e.innerHTML = `<span>${o.name}</span>`; }
+    } else { e.tabIndex = -1; if (o.name) { e.innerHTML = `<span>${o.name}</span>`; e.ariaLabel = `${o.name}: empty`; } }
     return e;
   }
   tabs(p) {
     const g = this.g; if (this.who >= g.party.length) this.who = 0; const t = el('div', 'tabs');
     g.party.forEach((a, i) => {
-      const b = el('button', i === this.who ? 'on' : '', `<img src="${portrait(a.ch)}" alt="">${esc(a.name)}`);
+      const b = el('button', i === this.who ? 'on' : '', `<img src="${portrait(a.ch)}" alt="">${esc(a.name)}`); b.ariaPressed = i === this.who;
       b.onclick = () => { this.who = i; if (this.panel === 'spells' && a.up) g.select(a); S.click(); this.draw(); }; t.append(b);
     });
     p.append(t); return g.party[this.who];
@@ -737,7 +742,7 @@ export class UI {
   }
   read(t, s) {
     this.panel = 'read'; const m = $('#modal'); m.className = 'on m-read'; m.innerHTML = '';
-    const p = el('section', 'page', `<h2>${esc(t)}</h2><p>${esc(s)}</p>`); p.append(this.btn('Put it down', () => this.closeAll(), 'ink')); m.append(p);
+    const p = el('section', 'page', `<h2>${esc(t)}</h2><p>${esc(s)}</p>`); p.append(this.btn('Put it down', () => this.closeAll(), 'ink')); m.append(p); this.settle(m, null, true);
   }
   // ---- dialogue and shops ----
   dialog(id, node) {
@@ -757,7 +762,7 @@ export class UI {
       };
       O.append(b);
     }
-    E.append(O); this.dirty = true;
+    E.append(O); this.settle(E); this.dirty = true;
   }
   /** One line about an item, for a list. */
   gist(it) {
@@ -834,7 +839,7 @@ export class UI {
       });
       if (i && !i.quest) {
         e.append(el('s', buyerOf(i) === k ? 'top' : '', `${g.offer(i, k)}<small> gp</small>`)); e.onclick = () => pick('sell', i);
-        if (sh.side === 'sell' && i === sh.sel) e.classList.add('on'); hover(e, i);
+        press(e, sh.side === 'sell' && i === sh.sel); hover(e, i);
       }
       G.append(e);
     }
@@ -857,7 +862,7 @@ export class UI {
         F = [...(kinds.length > 1 || better.length ? [[null, 'Everything']] : []), ...(better.length ? [['up', `▲ Upgrades (${better.length})`]] : []), ...(kinds.length > 1 ? kinds.map(n => [n, n]) : [])];
     for (const [id, n] of F) {
       const b = this.btn(n, () => { sh.kind = id; sh.at = 0; sh.sel = null; sh.side = 'buy'; this.draw(); }, 'sm' + (id === 'up' ? ' ups' : ''));
-      if (id === (sh.kind || null)) b.classList.add('on'); bar.append(b);
+      press(b, id === (sh.kind || null)); bar.append(b);
     }
     if (all.some(e => BASES[e.i.base].slot)) {
       const c = el('label', 'only', `<input type="checkbox"${sh.only ? ' checked' : ''}> Only what ${esc(a.name)} can use`);
@@ -872,7 +877,7 @@ export class UI {
       let tag = ''; if (B.slot) tag = !can ? '<em class="cant">Cannot use</em>' : i.known ? (v => `<em class="${v}">${V[v]}</em>`)(this.change(a, i).v) : '';
       if (own.length) tag += `<em class="own">${esc(own[0])}</em>`;
       b.innerHTML = `<img src="${itemIcon(i)}" alt=""><span><b class="${this.ic(i)}">${esc(displayName(i))}${i.qty > 1 ? ` <small>× ${i.qty}</small>` : ''}</b><i>${esc(this.gist(i))}</i></span><span class="tags">${tag}</span><span class="cost${e.p > g.goldN ? ' poor' : ''}">${gp(e.p)}</span>`;
-      b.onclick = () => pick('buy', i); hover(b, i); list.append(b);
+      b.ariaPressed = sh.side !== 'sell' && e === cur; b.onclick = () => pick('buy', i); hover(b, i); list.append(b);
     }
     const deal = el('div', 'deal'); p.append(deal); if (fresh) list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
     if (cur) this.deal(deal, cur, a, k, who, gp, C); else deal.append(el('p', 'note', 'Choose something from the wares or from your pack.'));
@@ -888,7 +893,7 @@ export class UI {
       };
     const dn = this.btn('−', () => set(sh.n - 1), 'sm'), up = this.btn('+', () => set(sh.n + 1), 'sm'), all = this.btn('Max', () => set(most), 'sm');
     dn.ariaLabel = 'One fewer'; up.ariaLabel = 'One more'; s.type = 'range'; s.min = 1; s.max = most; s.ariaLabel = 'How many'; s.oninput = () => set(+s.value);
-    s.onchange = () => s.blur(); w.append(dn, s, up, all, out); pay.append(w, b); set(sh.n || 1);
+    s.onpointerup = () => s.blur(); w.append(dn, s, up, all, out); pay.append(w, b); set(sh.n || 1);
   }
   /** The strip along the bottom of a shop: the chosen item, what it would replace, and the buttons that act on it. */
   deal(D, e, a, k, who, gp, C) {
@@ -1014,34 +1019,12 @@ export class UI {
     for (const [k, n] of [['master', 'Volume'], ['music', 'Music'], ['sfx', 'Effects']]) {
       const l = el('label', 'set'), t = el('span'), i = el('input'), show = x => t.textContent = `${n}: ${x > 0 ? Math.round(x * 100) + '%' : 'off'}`;
       l.append(t); show(v[k]); i.type = 'range'; i.min = 0; i.max = 1; i.step = .05; i.value = v[k];
-      i.oninput = () => { setVol({ [k]: +i.value }); show(+i.value); this.saveOpt(); }; i.onchange = () => i.blur(); l.append(i); p.append(l);
+      i.oninput = () => { setVol({ [k]: +i.value }); show(+i.value); this.saveOpt(); }; i.onpointerup = () => i.blur(); l.append(i); p.append(l);
     }
-    const l = el('div', 'set', '<span>Graphics</span>'), s = el('div', 'seg');
-    for (const q of ['high', 'ultra']) {
-      const b = el('button', g.opt.gfx === q ? 'on' : '', q[0].toUpperCase() + q.slice(1));
-      b.onclick = () => { g.setQuality(q); this.saveOpt(); for (const c of s.children) c.className = c === b ? 'on' : ''; }; s.append(b);
-    }
-    l.append(s); p.append(l);
-    {
-      const r = el('div', 'set', '<span>Battle speed</span>'), z = el('div', 'seg');
-      for (const [n, x] of [['Slow', .5], ['Steady', .75], ['Normal', 1]]) {
-        const b = el('button', (g.opt.speed || 1) === x ? 'on' : '', n);
-        b.onclick = () => { g.opt.speed = x; S.click(); this.saveOpt(); for (const c of z.children) c.className = c === b ? 'on' : ''; }; z.append(b);
-      }
-      r.append(z); p.append(r);
-    }
+    this.seg(p, 'Graphics', [['High', 'high'], ['Ultra', 'ultra']], () => g.opt.gfx, q => g.setQuality(q));
+    this.seg(p, 'Battle speed', [['Slow', .5], ['Steady', .75], ['Normal', 1]], () => g.opt.speed || 1, x => { g.opt.speed = x; });
     if (g.playing) this.modeRow(p);
-    if (!g.playing || g.mode === 'free') for (const k in AUTO) {
-      const r = el('div', 'set', `<span>${AUTO[k]}</span>`), z = el('div', 'seg');
-      for (const on of [true, false]) {
-        const b = el('button', g.opt.auto[k] === on ? 'on' : '', on ? 'On' : 'Off'); b.ariaLabel = `${AUTO[k]}: ${on ? 'on' : 'off'}`;
-        b.onclick = () => {
-          g.opt.auto = { ...g.opt.auto, [k]: on }; S.click(); this.saveOpt(); for (const c of z.children) c.className = c === b ? 'on' : '';
-        };
-        z.append(b);
-      }
-      r.append(z); p.append(r);
-    }
+    if (!g.playing || g.mode === 'free') for (const k in AUTO) this.seg(p, AUTO[k], [['On', true], ['Off', false]], () => g.opt.auto[k], on => { g.opt.auto = { ...g.opt.auto, [k]: on }; });
     this.moreSettings(p);
   }
   /** A game that is begun, continued or loaded from the title fills the screen, unless that is turned off or the window does so by itself. */
@@ -1173,12 +1156,12 @@ export class UI {
     const seg = (L, cur, f) => {
       const s = el('div', 'seg');
       for (const [k, n, dis, t] of L) {
-        const b = el('button', k === cur ? 'on' : '', n); b.disabled = !!dis; if (t) b._tip = () => t; b.onclick = () => { S.click(); f(k); this.draw(); };
+        const b = press(el('button', '', n), k === cur); b.disabled = !!dis; if (t) b._tip = () => t; b.onclick = () => { S.click(); f(k); this.draw(); };
         s.append(b);
       }
       return s;
     };
-    const row = (n, ...c) => { const r = el('div', 'row'); r.append(el('h3', '', n), ...c); p.append(r); return r; };
+    const row = (n, ...c) => { const r = el('div', 'row'); r.role = 'group'; r.ariaLabel = n; r.append(el('h3', '', n), ...c); p.append(r); return r; };
     p.append(el('h2', '', 'Who answered the fifth letter?')); const nm = el('input', 'name'); nm.placeholder = 'Name'; nm.maxLength = 18; nm.value = K.name;
     nm.ariaLabel = 'Name'; nm.oninput = () => K.name = nm.value; row('Name', nm, seg([['f', 'Female'], ['m', 'Male']], K.sex, v => K.sex = v));
     row('Race', seg(Object.entries(RACES).map(([k, r]) => [k, r.name, 0, `<b>${r.name}</b><p>${r.blurb}</p>${words(r.blurb)}`]), K.race, v => {
@@ -1197,7 +1180,7 @@ export class UI {
     for (const a of ABIL) {
       const v = K.ab[a] + (RACES[K.race].adj[a] || 0), ok = CLASSES[K.cls].prime.includes(a);
       const b = el('button', (K.swap === a ? 'on' : '') + (ok ? ' prime' : ''),
-          `<b>${v}${a === 'str' && v === 18 && CLASSES[K.cls].group === 'warrior' && K.race !== 'halfling' ? '<small>/??</small>' : ''}</b>${ABIL_NAME[a]}`);
+          `<b>${v}${a === 'str' && v === 18 && CLASSES[K.cls].group === 'warrior' && K.race !== 'halfling' ? '<small>/??</small>' : ''}</b>${ABIL_NAME[a]}`); b.ariaLabel = `${ABIL_NAME[a]} ${v}`; b.ariaPressed = K.swap === a;
       b.onclick = () => {
         S.click();
         if (!K.swap) K.swap = a; else {
@@ -1219,14 +1202,14 @@ export class UI {
     row('Alignment', seg(al, K.align, v => K.align = v));
     const sw = (k, L) => {
       const s = el('div', 'sw');
-      for (const c of L) {
-        const b = el('button', LK[k] === c ? 'on' : ''); b.style.background = c; b.ariaLabel = `${k} colour ${c}`;
+      for (const [c, n] of L) {
+        const b = press(el('button'), LK[k] === c); b.style.background = c; b.ariaLabel = `${k === 'hair' ? 'Hair' : 'Cloth'}: ${n}`;
         b.onclick = () => { K.look[k] = c; this.draw(); }; s.append(b);
       }
       return s;
     };
-    const lr = row('Hair and cloth', sw('hair', ['#17120f', '#3a2618', '#7a4a22', '#b8863a', '#a5a09a', '#7a3a1c']),
-        sw('cloth', ['#3e4a3a', '#24375f', '#5a2a24', '#4a4238', '#3a2f52', '#26262a', '#b3aa98']));
+    const lr = row('Hair and cloth', sw('hair', [['#17120f', 'black'], ['#3a2618', 'dark brown'], ['#7a4a22', 'brown'], ['#b8863a', 'fair'], ['#a5a09a', 'grey'], ['#7a3a1c', 'red']]),
+        sw('cloth', [['#3e4a3a', 'green'], ['#24375f', 'blue'], ['#5a2a24', 'red'], ['#4a4238', 'brown'], ['#3a2f52', 'purple'], ['#26262a', 'black'], ['#b3aa98', 'pale']]));
     if (K.sex === 'm' && !['elf', 'halfling', 'dwarf'].includes(K.race)) {
       const b = this.btn(LK.beard ? 'Bearded' : 'Clean-shaven', () => { K.look.beard = LK.beard ? 0 : 1; this.draw(); }, 'sm'); lr.append(b);
     }
@@ -1431,7 +1414,7 @@ export class UI {
       m.className = 'on m-ending'; m.innerHTML = ''; if (i >= INTRO.length) return done(); const p = el('section', 'end story'); m.append(p);
       p.append(el('p', 'st', esc(INTRO[i].replaceAll('{hero}', name)))); if (i === 1) S.toll(.5); i++; const r = el('div', 'two');
       r.append(this.btn(i < INTRO.length ? 'Go on' : 'Go to Vessen', st, 'pri')); if (i < INTRO.length) r.append(this.btn('Skip', () => { i = 99; st(); }));
-      p.append(r);
+      p.append(r); this.settle(m, null, true);
     };
     /* Escape: the page before, or the choices again. */ this.storyBack = () => { if (i < 2) this.open('choose'); else { i -= 2; st(); } }; st();
   }

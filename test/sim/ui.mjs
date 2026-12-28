@@ -18,7 +18,7 @@ export function open(opt = {}) {
     const up = at.isConnected ? at.dispatch('keyup', { key: k, ...o }) : { key: k, target: doc.body, preventDefault: quiet }; for (const f of win.keyup || []) f(up); return e;
   };
   const shown = e => { for (let q = e; q?.localName; q = q.parentNode) if (q.hidden) return false; const p = e.closest('#modal'); return !p || p.classList.contains('on'); };
-  const named = e => e.getAttribute('aria-label') || e.textContent.trim(), btn = t => $$('button').find(b => shown(b) && (t instanceof RegExp ? t.test(named(b)) : named(b) === t));
+  const named = e => e.getAttribute('aria-label') || e.textContent.trim() || e.closest('label')?.textContent.trim() || '', btn = t => $$('button').find(b => shown(b) && (t instanceof RegExp ? t.test(named(b)) : named(b) === t));
   /** Lets time pass, with everything that waits for it. */
   const run = async (s, step = .05) => { for (let t = 0; t < s; t += step) { if (g.playing) g.tick(step); clock.run(step); await null; await null; await null; } };
   return { M, ui, g, doc, win, $, $$, key, btn, named, shown, run };

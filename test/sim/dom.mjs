@@ -48,7 +48,7 @@ class El {
   querySelectorAll(s) { const L = [], go = e => { for (const c of e.children) { if (matches(c, s)) L.push(c); go(c); } }; go(this); return L; } querySelector(s) { return this.querySelectorAll(s)[0] || null; }
   matches(s) { return matches(this, s); } closest(s) { let e = this; while (e?.localName && !matches(e, s)) e = e.parentNode; return e?.localName ? e : null; }
   addEventListener(k, f) { (this.on[k] ||= []).push(f); } removeEventListener(k, f) { this.on[k] = (this.on[k] || []).filter(q => q !== f); }
-  getBoundingClientRect() { return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 }; } getClientRects() { return this.isConnected ? [this.getBoundingClientRect()] : []; }
+  getBoundingClientRect() { return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 }; } getClientRects() { let q = this; while (q?.localName && !q.hidden) q = q.parentNode; return this.isConnected && !q?.localName ? [this.getBoundingClientRect()] : []; }
   /** Sends an event up the page as a browser does. */
   dispatch(type, o = {}) {
     const e = { type, target: this, key: '', button: 0, stopped: false, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() { this.stopped = true; }, stopImmediatePropagation() { this.stopped = true; }, ...o };
@@ -68,5 +68,5 @@ export function page() {
   const html = new El('html', doc), head = new El('head', doc), body = new El('body', doc); html.parentNode = doc; html.append(head, body); Object.assign(doc, { documentElement: html, head, body, children: [html], childNodes: [html] });
   doc.querySelectorAll = s => [...(matches(html, s) ? [html] : []), ...html.querySelectorAll(s)];
   body.innerHTML = '<canvas id="view" tabindex="-1"></canvas><div id="texts"></div><div id="ui"></div><div id="boot" role="status"><div><div class="wait"><div class="bar"><s></s></div><i></i></div></div></div>';
-  Object.assign(globalThis, { document: doc, matchMedia: q => ({ matches: false, media: q, addEventListener() {} }), ResizeObserver: class { observe() {} }, getComputedStyle: () => ({ zoom: 1, columnGap: 0 }), requestAnimationFrame() {}, location: { protocol: 'http:', hostname: 'localhost', reload() {} } }); return doc;
+  Object.assign(globalThis, { document: doc, Path2D: class { addPath() {} }, matchMedia: q => ({ matches: false, media: q, addEventListener() {} }), ResizeObserver: class { observe() {} }, getComputedStyle: () => ({ zoom: 1, columnGap: 0 }), requestAnimationFrame() {}, location: { protocol: 'http:', hostname: 'localhost', reload() {} } }); return doc;
 }
