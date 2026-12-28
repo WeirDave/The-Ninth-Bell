@@ -36,7 +36,7 @@ import {
   uses,
   keyed,
 } from './draw.js';
-import { figure, stand } from './talk.js';
+import { figure, stand, wasHeard } from './talk.js';
 import { drawDie, SOLIDS } from './die.js';
 import { tree } from './screens.js';
 import { SFX } from './sound.js';
@@ -307,11 +307,13 @@ function kindOf(t) {
     i = T.icon;
   return T.ab
     ? 'A new action in fights'
-    : i && ABIL[i] && !armed(i)?.near && !armed(i)?.range && i !== 'blade'
-      ? `Improves ${ABIL[i].n}`
-      : i
-        ? 'Improves attacks'
-        : 'Works by itself';
+    : T.kind
+      ? T.kind
+      : i && ABIL[i] && !armed(i)?.near && !armed(i)?.range && i !== 'blade'
+        ? `Improves ${ABIL[i].n}`
+        : i
+          ? 'Improves attacks'
+          : 'Works by itself';
 }
 /** The panel on the right: everything about what is chosen or pointed at, and the button that does it. */
 function detail(G, m, k) {
@@ -346,6 +348,19 @@ function detail(G, m, k) {
     put(Y + 9, [T.n], OR);
     put(Y + 20, [kindOf(k)], DIM);
     y = put(Y + 36, wrap(named(T.d, m.name), w - 18).slice(0, 6), CR);
+    // Which of the spells that are chosen now it would work with.
+    if (T.for) {
+      const L = [m.cantrip, ...m.spells, ...(m.prayers || [])].filter((q, i, A) => T.for.includes(q) && A.indexOf(q) === i),
+        room = Math.floor((Y + 109 - y - 3) / 10);
+      put(
+        y + 3,
+        wrap(
+          L.length ? `Chosen now: ${L.map(q => ABIL[q].n).join(', ')}.` : 'None of the spells chosen now is one of these.',
+          w - 18,
+        ).slice(0, room),
+        L.length ? GREEN : DIM,
+      );
+    }
     if (m.talents.includes(k))
       put(Y + 111, m.fresh.includes(k) ? wrap('It can be taken back until the next fight is won.', w - 18) : [''], DIM);
     else
@@ -505,7 +520,7 @@ export function brought(m, q) {
   if (to.thac0 !== from.thac0)
     L.push({ n: 'Hit number', a: from.thac0, b: to.thac0, d: `Hits ${5 * (from.thac0 - to.thac0)}% more often.` });
   if (to.sv !== from.sv) L.push({ n: 'Saves', a: from.sv + '%', b: to.sv + '%', d: 'Escapes spells and blasts more often.' });
-  if (isA(m, 'thief')) L.push({ n: 'Thieving', d: 'Finds more traps and doors, and feels more in a lock.' });
+  if (isA(m, 'thief')) L.push({ n: 'Thieving', d: 'Finds more traps and doors, and is better with locks.' });
   // The new ones are chosen after the next rest, on the same page as the others.
   const open = ['sp', 'pr']
     .filter(q => isA(m, q === 'sp' ? 'mage' : 'cleric'))
@@ -571,7 +586,8 @@ export function drawRise(G) {
     began = ui.now;
     whom = key;
     heard = 0;
-    SFX.level();
+    if (wasHeard(key)) SFX.tick();
+    else SFX.level();
   }
   const t = ui.now - began,
     X = 92,

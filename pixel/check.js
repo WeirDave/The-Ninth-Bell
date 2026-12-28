@@ -128,7 +128,7 @@ function level(L) {
       if (!t.lock.code.length || !t.lock.code.every(number)) lost('lock');
       need(t.lock, 'n', 'left', 0);
       need(t.lock, 'a', 'log', []);
-      only(t.lock, 'log', q => thing(q) && Array.isArray(q.guess) && Array.isArray(q.felt));
+      only(t.lock, 'log', q => thing(q) && Array.isArray(q.guess) && q.guess.length === t.lock.code.length);
     }
     if (t.note && !NOTES[t.note]) lost('note');
   }

@@ -160,9 +160,11 @@ export function campaign(seed, classes, tries = 8, tough) {
           continue;
         }
       }
-      assert.ok(Skills.leaveDoor(S));
-      assert.equal(S.stage, 'walk');
-      Saga.meetRoom(S, R.id, 0);
+      if (S.stage === 'skills') {
+        assert.ok(Skills.leaveDoor(S));
+        assert.equal(S.stage, 'walk');
+        Saga.meetRoom(S, R.id, 0);
+      }
       settle(S, r);
       assert.equal(S.stage, 'prep');
       for (const m of S.party) choose(m, seed % 2);

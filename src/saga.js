@@ -36,7 +36,7 @@ export const ELSEWHERE = [
   ],
   // Tobin Orr is older here, and he swore himself to the bell.
   [
-    'My nephew Tobin. He is fourteen. He went down on the third night to see how the furnace smoke could come up through solid rock. It was a good question. I had told him that it was a good question.',
+    'My nephew Tobin. He is fourteen. He went down on the third night to see how the furnace smoke could come up through solid rock. It was a good question, and I told him so. That is why he went.',
     'My nephew Tobin. He is eighteen. He heard that they were giving away red robes down there, and something to believe in. I told him that anything which is given away for nothing is worth exactly that. It was true, and I wish that I had not said it.',
   ],
   // Pell keeps a stall on the green here, and sells apples.

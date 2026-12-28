@@ -27,7 +27,7 @@ import { makeLock } from './locks.js';
 import { TRAPS, trapKind, hurtBy } from './traps.js';
 import { LATE_FROM, CORES, CHIME, coresOf } from './late.js';
 import { rulesIn, ruled } from './extra-rules.js';
-import { prepare, surprised, warned, angry } from './approach.js';
+import { prepare, surprised, warned, angry, laidToRest } from './approach.js';
 import { NOTES, LEVELS, ENDINGS, deal, TALES_NOW, bossAt, talkOf, arrive, endingOf } from './story.js';
 import { TALES, taleIn, ownerOf, isHere, named, begin } from './tales.js';
 import { waiting, promised } from './past.js';
@@ -531,6 +531,23 @@ export const hardness = S => {
   const r = roomOf(S);
   return Math.max(0, S.depth - 1) + (S.next.dread || angry(r) ? 1 : 0) + (ruled(S, 'deep') ? 1 : 0);
 };
+/** What a find is, for the words about it, because a name like "The Last Candle" does not say so. A magic weapon has the shape of what its owner carries. */
+export const kindWord = (k, m) => {
+  const p = placeOf(k);
+  if (p === 'weapon') return m ? `a magic ${WEAPONS[weaponOf(m)].n}` : 'a magic weapon';
+  return {
+    head: 'worn on the head',
+    armour: 'magic armour',
+    hands: 'magic gloves',
+    legs: 'worn on the legs',
+    feet: 'magic shoes',
+    ring: 'a magic ring',
+    neck: 'worn round the neck',
+    offhand: 'held in the other hand',
+  }[p];
+};
+/** The experience for something that takes skill and no fight: a lock, a trap, or something that worked at a door. */
+export const skillXp = S => 5 + 5 * Math.max(1, S.depth);
 /** What a room full of enemies is worth, which decides gold and experience. */
 export const packWorth = r => r.worth || r.pack.reduce((n, k) => n + (COST[k] || 12), 0);
 /** The fight in the open room. With `begin` off it is only laid out, and nobody has rolled for who moves first. */
@@ -603,12 +620,14 @@ const PLACES = {
   foundry: ['A tool chest stands under a workbench.', 'Something lies in a cold furnace.'],
 };
 /** Where the finds of a room were, in a sentence. Never the same twice in a row. */
-function foundAt(S, r) {
+function foundAt(S, r, F) {
   const boss = r.pack.find(k => FOES[k].boss);
   if (boss) return `${FOES[boss].name} was guarding this.`;
   if (r.end) return `The ${FOES[r.pack[0]].name} was guarding this.`;
   if (r.kind === 'vault') return 'The guards were carrying something.';
-  const bodies = [...new Set(r.pack)]
+  // Only somebody who lies here can have been carrying it: not those who ran away, or who lay down at the door.
+  const killed = F.units.filter(u => u.side === 'foe' && u.dead && !u.fled).map(u => u.kind);
+  const bodies = [...new Set(r.pack.filter(k => killed.includes(k)))]
     .filter(k => !BARE.includes(k))
     .map(k => `${/^[AEIOU]/.test(FOES[k].name) ? 'An' : 'A'} ${FOES[k].name} was carrying something.`);
   return pick(
@@ -659,10 +678,13 @@ export function won(S, F) {
   if (r.kind === 'vault') hoard(S, r, worth);
   // Now and then there is less to find, but the party keeps all of it.
   const all = crypt && !S.haul?.all && dice(S) < 0.35;
-  S.haul = { all, where: foundAt(S, r), slain, fled, healed };
+  // Whoever lay down for a prayer at the door has been paid for there.
+  const rest = laidToRest(r),
+    xp = Math.max(0, worth - rest.worth) * 4;
+  S.haul = { all, where: foundAt(S, r, F), slain, fled, rest: rest.pack.length, rose: F.units.filter(u => u.risen).length, healed };
   S.paid = pay;
-  S.gain = worth * 4;
-  S.rose = learnt(S, worth * 4);
+  S.gain = xp;
+  S.rose = learnt(S, xp);
   S.stage = 'reward';
   if (r.kind === 'boss') S.flags['boss' + S.depth] = 1;
   const pool = usable(S),
@@ -746,8 +768,15 @@ export function take(S, i) {
 function gain(S, o) {
   const m = o.who && member(S, o.who);
   if (o.k === 'find') {
+    const p = placeOf(o.id),
+      had = m.finds.some(k => placeOf(k) === p),
+      plain = p === 'weapon' ? called(m, 'w') : p === 'armour' ? called(m, 'a') : '',
+      bag = S.bag.length;
     wear(S, o.id, m);
-    S.says = `${m.name} ${GEAR[o.id].slot ? 'takes up' : 'puts on'} ${GEAR[o.id].n}. Choose the portrait of ${m.name} below to see it, or to exchange it.`;
+    const old = S.bag.length > bag ? GEAR[S.bag.at(-1)].n : !had && plain;
+    S.says = `${m.name} now ${p === 'weapon' ? 'carries' : 'wears'} ${GEAR[o.id].n} (${kindWord(o.id, m)})${
+      old ? ` in place of ${S.bag.length > bag ? `${old}, which is in the bag now` : `the ordinary ${old}`}` : ''
+    }. Choose the portrait of ${m.name} to see or change it.`;
   } else if (o.k === 'plus') m.plus[o.slot]++;
   else if (o.k === 'potion') S.potions += o.n;
   else if (o.k === 'gold') S.gold += o.n;
@@ -973,6 +1002,9 @@ export function load(text) {
     S.next ||= {};
     S.flags ||= {};
     S.heard ||= {};
+    // A room with this name never had anything of a cistern in it.
+    for (const L of Object.values(S.levels || {}))
+      for (const r of L.rooms || []) if (r.name === 'The Dry Cistern') r.name = 'The Old Storeroom';
     S.offers ||= [];
     S.told ||= [];
     for (const m of S.party) {

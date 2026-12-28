@@ -849,6 +849,19 @@ test('somebody in town has news after something was done, not because the party 
   S.flags.jem = 1;
   assert.deepEqual(all(), ['innkeeper']);
 });
+test('what a conversation itself has opened is no news right after it', () => {
+  const S = Saga.newGame(base, makeMember({ name: 'Ada', cls: 'fighter', race: 'human', ab: rollFor('fighter', 'human', dice(3)).ab }));
+  S.stage = 'town';
+  assert.ok(St.hasNews(S, 'odile'));
+  Market.openTalk(S, TALK.odile);
+  S.flags.odile = 1;
+  S.talk.to = null;
+  Market.goOn(S);
+  assert.equal(S.talk, null);
+  assert.ok(!St.hasNews(S, 'odile'), 'nobody is called back at once');
+  S.flags.prior = 1;
+  assert.ok(St.hasNews(S, 'odile'), 'but the fall of the prior is news');
+});
 test('the town never says that everybody is ready while somebody is dead', () => {
   const S = Saga.newGame(base, makeMember({ name: 'Ada', cls: 'fighter', race: 'human', ab: rollFor('fighter', 'human', dice(3)).ab }));
   S.stage = 'town';

@@ -63,14 +63,6 @@ function rows(G) {
           ['Give up the fight', () => pause('yield'), wait],
         ]
       : []),
-    [
-      'Title screen',
-      () => {
-        goOn();
-        G.toTitle();
-      },
-      wait,
-    ],
     ...(beside()
       ? [
           [
@@ -83,6 +75,15 @@ function rows(G) {
           ],
         ]
       : []),
+    // Back to the title, where a downloaded copy has the "Quit" that closes the window.
+    [
+      'Quit',
+      () => {
+        goOn();
+        G.toTitle();
+      },
+      wait,
+    ],
   ];
 }
 function drawMenu(G) {

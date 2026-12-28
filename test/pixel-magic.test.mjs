@@ -817,7 +817,7 @@ test('the list before a fight is headed by what it holds, beside the longest nam
       assert.match(t || '', what, `${T.slice(0, 12)}`);
       if (i === 1) assert.doesNotMatch(t, /prayers/i);
       if (i === 2) assert.doesNotMatch(t, /spells/i);
-      ui.hot.find(b => b.w === 110 && b.h === 14).fn();
+      ui.hot.find(b => b.h === 14 && b.y === 36).fn();
     }
 });
 

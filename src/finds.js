@@ -4,7 +4,7 @@ export const FINDS = {
   tam: {
     lv: 'l1',
     mon: 'zombie',
-    role: 'Digging a trench',
+    role: 'Digging a grave',
     more: ['graveopen', 'graveopen'],
     j: 'I met a dead gravedigger, and came away with his ring.',
   },

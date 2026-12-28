@@ -182,7 +182,7 @@ function cross() {
     rect(x + 5 + i, y + 5 + i, i < 8 ? 2 : 1, 1, on ? GOLD : CR);
     rect(x + 13 - i, y + 5 + i, i ? 2 : 1, 1, on ? GOLD : CR);
   }
-  right(W - 8, 4, touch ? 'Tap anywhere to close' : 'Click anywhere to close', DIM);
+  right(W - 24, 4, touch ? 'Tap anywhere to close' : 'Click anywhere to close', DIM);
 }
 /** Draws the map over the picture. `M` is what has been seen, and `arrow` draws the party. */
 export function drawMap(L, M, me, arrow) {

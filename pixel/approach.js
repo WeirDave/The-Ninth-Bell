@@ -1,6 +1,6 @@
 // What can be tried at the door of a room before a fight, and what it does to that fight: talking to whoever is inside, and one skill for each class.
 // Plain data and no drawing. The steps of a game that use it are in skills.js.
-import { FOES } from './foes.js';
+import { COST, FOES } from './foes.js';
 
 /** Those with nothing left in them that could follow a sentence. */
 const DUMB = ['hound', 'heap', 'cinder', 'slag', 'iron', 'rat'];
@@ -9,6 +9,7 @@ const undead = r => r.pack.filter(k => FOES[k].undead && !FOES[k].boss);
 export const restless = r => Math.min(r.pack.length - 1, undead(r).length, Math.max(1, Math.floor(undead(r).length / 4)));
 
 /**
+ * `opens` marks the two that open the door, in the words of their button. One of them is the last thing that is done at a door, and the party goes in after it. All others come before that.
  * `cls` is who can do it, and without it anybody can. `check` is the ability, and `p` the chance for an average score, as in story.js. `d` says what it brings,
  * `no` why it cannot work in a room, which nobody is told before trying it, and `vain` the story of that, `ok` and `bad` how it went as a story, and `won` and `lost` what that means for the fight in plain words. What a success does to the enemies is in `prepare`.
  */
@@ -51,6 +52,7 @@ export const SKILLS = {
   door: {
     n: '{who} breaks the door in',
     cls: 'fighter',
+    opens: 'breaks it in',
     check: 'str',
     p: 60,
     d: 'Knocks four down, and the party moves first. If it fails, the enemies do.',
@@ -91,7 +93,7 @@ export const SKILLS = {
     vain: '{who} says the whole prayer through the keyhole. Inside, nobody lies down.',
     ok: '{who} says the prayer that somebody should have said long ago. Inside, there is a sigh, and something settles on the floor and does not get up again.',
     bad: '{who} prays through the keyhole. The bell is louder.',
-    won: 'It worked. Some of the undead are gone before the fight.',
+    won: 'It worked. Some of the undead lie down for good, and are not in the fight.',
     lost: 'It failed. All of the undead are still there. Nothing else changes.',
   },
   marks: {
@@ -108,6 +110,7 @@ export const SKILLS = {
   sneak: {
     n: '{who} opens the door without a sound',
     cls: 'thief',
+    opens: 'opens it silently',
     check: 'dex',
     p: 60,
     d: 'The party begins unseen and moves first. If it fails, the enemies do.',
@@ -126,6 +129,8 @@ const BROUGHT = {
   marks: 'The ward that protected them is broken.',
   sneak: 'Everybody will begin unseen, and the party moves first.',
 };
+/** Whether the door already stands open, because somebody has broken it in or oiled its hinges. */
+export const ajar = r => triesOf(r).some(t => SKILLS[t.k]?.opens);
 /** Every attempt at the door of a room so far: { k, ok, who }, and `vain` if it could not have worked there. */
 export const triesOf = r => r.tries || [];
 /** Whether `k` has worked at this door. */
@@ -160,15 +165,21 @@ export const outlook = r =>
 const FOUR = 4,
   weak = (a, b) => a.max - b.max;
 /** Who is still standing behind the door: a prayer that worked has laid the weakest of the undead to rest. */
-export function stillUp(r) {
-  if (!worked(r, 'prayer')) return r.pack;
+export const stillUp = r => split(r)[0];
+/** Whom a prayer has laid to rest, and what they were worth. */
+export function laidToRest(r) {
+  const pack = split(r)[1];
+  return { pack, worth: pack.reduce((n, k) => n + (COST[k] || 12), 0) };
+}
+function split(r) {
+  if (!worked(r, 'prayer')) return [r.pack, []];
   const gone = r.pack
     .map((k, i) => [k, i])
     .filter(([k]) => FOES[k].undead && !FOES[k].boss)
     .sort((a, b) => FOES[a[0]].hp - FOES[b[0]].hp)
     .slice(0, restless(r))
     .map(q => q[1]);
-  return r.pack.filter((_, i) => !gone.includes(i));
+  return [r.pack.filter((_, i) => !gone.includes(i)), r.pack.filter((_, i) => gone.includes(i))];
 }
 /** Changes a new fight by everything that was achieved at the door. The dead lie down first, so that nothing else is spent on them, and snares catch those who still stand. */
 export function prepare(F, r) {

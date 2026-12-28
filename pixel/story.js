@@ -434,7 +434,7 @@ export const TALK = {
             t: `You are back! I have kept your rooms. I had not cleaned them, mind. I did not want to look as if I was certain.`,
           },
           {
-            t: `Welcome to the Eighth Bell. Shut the door, you are letting the snow in. Have a look round and pay whoever you like their fee. There can be four of you in all, and you get your gold back if you change your mind before you set out. Once you have your party, go back into town and talk to people. Some of them know about that abbey.`,
+            t: `Welcome to the Eighth Bell. Shut the door, you are letting the snow in. The people at the tables are for hire. There can be four of you in all, and you get your gold back if you change your mind before you set out. Once you have your party, go back into town and talk to people. Some of them know about that abbey.`,
           },
         ],
         o: [
@@ -489,7 +489,7 @@ export const TALK = {
         ],
       },
       girl: {
-        t: `If it was ever written down, Perpetua Lisle has it, at the schoolhouse. She has read every book in this town, including mine, and mine is only sums.`,
+        t: `If it was ever written down, Perpetua Lisle has it, at the schoolhouse. She has read every book in this town. She has even read mine, and that one is only a list of who owes me for ale.`,
         o: [{ n: 'We will ask her.', to: 'a' }],
       },
       jem: {
@@ -617,7 +617,7 @@ export const TALK = {
         o: [{ n: 'We will remember that.', to: 'a' }],
       },
       boy: {
-        t: `My nephew Tobin. He is fourteen. He went down on the third night to see how the furnace smoke could come up through solid rock. It was a good question. I had told him that it was a good question.`,
+        t: `My nephew Tobin. He is fourteen. He went down on the third night to see how the furnace smoke could come up through solid rock. It was a good question, and I told him so. That is why he went.`,
         o: [{ n: 'We will look for him.', to: 'a' }],
       },
       tobin: {
@@ -1178,7 +1178,7 @@ export const TALK = {
           },
           { re: 'yet', if: { flag: 'edda', depth: 1 }, t: `You have not found him yet. It is all right, you do not need to say it.` },
           {
-            t: `Watch your step by the third row. Everywhere else the ground is frozen hard, but there it is soft. I have filled in those same graves four times now, and I have stopped saying goodbye to them.`,
+            t: `I am Edda Harrow, and I dig the graves in this churchyard. Lately I dig them again and again. The dead climb out at night and walk home, and in the morning we carry them back. I have filled in the same row four times now.`,
           },
         ],
         o: [
@@ -1253,13 +1253,13 @@ export const TALK = {
         ],
       },
       yes: {
-        t: `She laughs, and then she has to press the back of her hand to her mouth. "Of course he was," she says. "Twenty-six years, and I never once saw that man leave a job until the morning. Here. This was in his box. He would only have used it to prop a door."`,
+        t: `She laughs, and then she has to press the back of her hand to her mouth. "Of course he was," she says. "Twenty-six years, and I never once saw him leave a job until the morning." She fetches something heavy from her shed, wrapped in a sack. "We dug this up years ago, and nobody ever asked for it. You need it more than I do."`,
         o: [
           {
             n: 'Good night, Edda.',
             to: null,
             ok: {
-              say: `She has put the ring on beside her own. It is much too big, and she closes her hand to keep it there.`,
+              say: `Edda puts the ring on, beside her own. It is too big for her, so she holds that hand closed. Then she picks up her spade and goes back to work.`,
               fx: { flag: 'ringback', find: 1 },
             },
           },
@@ -1621,33 +1621,41 @@ export const EVENTS = {
     start: 'a',
     nodes: {
       a: {
-        t: `A dead man in a leather apron is digging. He has taken up the floor in one long trench, as straight as a ruler, and he sifts every spadeful through his fingers before he throws it aside. There is a wedding ring on his hand. This must be a gravedigger.`,
+        t: [
+          {
+            if: { flag: 'edda' },
+            t: `A dead man in a gravedigger's apron is digging a grave. There is a whole row of them behind him, all empty, and as straight as a ruler. He wears a wedding ring. This is Tam Harrow, whom Edda asked the party to look for. He sifts each spadeful of earth through his fingers, as if he had lost something in it.`,
+          },
+          {
+            t: `A dead man in a gravedigger's apron is digging a grave. There is a whole row of them behind him, all empty, and as straight as a ruler. He sifts each spadeful of earth through his fingers, as if he had lost something in it. He wears a wedding ring. Somebody in Vessen may be missing him.`,
+          },
+        ],
         o: [
           { n: '"Edda says to come in now. It is late."', to: 'b', need: { flag: 'edda' }, fx: { flag: 'called' } },
           {
             n: '{who} picks up a second spade',
             need: { cls: 'fighter' },
             ok: {
-              say: `They dig side by side for an hour. Nothing turns up. The dead man nods, as one worker to another, gives {who} his ring to hold, and lies down in the trench to rest his eyes. The ring says "Edda and Tam" inside.`,
+              say: `They dig side by side for an hour. Nothing turns up. The dead man nods, as one worker to another, gives {who} his ring to hold, and lies down in the new grave to rest his eyes. The ring says "Edda and Tam" inside.`,
               fx: { flag: 'tam', xp: 60 },
             },
           },
           {
-            n: '{who} tells him that the work is done',
-            need: { cls: 'paladin' },
-            p: 80,
-            check: 'cha',
+            n: '{who} slips the ring off his finger, unnoticed',
+            need: { cls: 'thief' },
+            p: 70,
+            check: 'dex',
             ok: {
-              say: `It is said with such authority that he believes it. He wipes the spade, hands over his ring as if it were a key, and lies down. The ring says "Edda and Tam" inside.`,
+              say: `{who} shakes his hand in greeting, as one shakes hands with anybody. When the hand is let go, the ring has gone with it. The dead man looks at his bare finger, puts down the spade, and lies down in the grave. The ring says "Edda and Tam" inside.`,
               fx: { flag: 'tam', xp: 60 },
             },
             bad: {
-              say: `He shakes his head and points at the trench. When {who} takes his arm, the spade comes round. He falls at last, and the ring rolls free. It says "Edda and Tam" inside.`,
-              fx: { flag: 'tam', hp: -8 },
+              say: `The ring sticks at the knuckle, and the dead man looks up. {who} has it in the end, but gets the flat of the spade first. The ring says "Edda and Tam" inside.`,
+              fx: { flag: 'tam', hp: -6 },
             },
           },
           {
-            n: 'Take the ring from him.',
+            n: 'Pull the ring off his hand by force.',
             p: 40,
             check: 'str',
             ok: {
@@ -1662,7 +1670,7 @@ export const EVENTS = {
         ],
       },
       b: {
-        t: `He stops with his foot on the spade. "Is it?" he says. It is hardly a voice at all. He looks along the trench, and it is easy to see that he is only stopping because she asked. He takes off his ring, puts it into {hero}'s hand, and lies down in the straightest grave in Vessen.`,
+        t: `The dead man stops with his foot on the spade. "Late?" he says. It is hardly a voice at all. He looks along the row of graves, and wipes his spade clean. Then he takes off his ring, puts it into {hero}'s hand for Edda, and lies down in the last grave that he dug.`,
         o: [
           {
             n: 'Take the ring to Edda, in the churchyard.',
@@ -4422,16 +4430,28 @@ const heardAs = (node, S) => {
 /** Whether somebody in town has something to say that has not been heard: a new greeting, or an answer that only what the party has done has opened. */
 export const hasNews = (S, id) => {
   if (id === 'innkeeper' && waiting(S)) return true;
-  const N = TALK[id].nodes,
-    a = N[TALK[id].start],
-    H = S.heard || {};
-  return (
-    !H[heardAs(a, S)] ||
-    a.o.some(
-      o => (o.if?.flag || o.need?.flag) && o.to && check(o.if, S) && (!o.need?.flag || has(S, o.need.flag)) && !H[heardAs(N[o.to], S)],
-    )
-  );
+  const H = S.heard || {};
+  return newIn(S, id).some(k => !H[k] && !H[SHOWN + k]);
 };
+/** What somebody has to say that only what has happened could open: the greeting, and the answers that wait for a flag. */
+function newIn(S, id) {
+  const N = TALK[id].nodes,
+    a = N[TALK[id].start];
+  return [
+    heardAs(a, S),
+    ...a.o
+      .filter(o => (o.if?.flag || o.need?.flag) && o.to && check(o.if, S) && (!o.need?.flag || has(S, o.need.flag)))
+      .map(o => heardAs(N[o.to], S)),
+  ];
+}
+/** Stands before what was offered in a conversation and not asked about. It can still be asked, but it is no news any more. */
+const SHOWN = '~';
+/** After a conversation in town. Its own answers often open the next greeting or question, and nobody should be called back at once for those. */
+export function noNews(S, id) {
+  if (!TALK[id]) return;
+  S.heard ||= {};
+  for (const k of newIn(S, id)) if (!S.heard[k]) S.heard[SHOWN + k] = 1;
+}
 /**
  * Goes to one part of a conversation, and returns what S.talk has to remember about it. `S.heard` holds what has been read in this game.
  * Without it everybody would greet the party in full after every single question, and again on every visit.
@@ -4605,7 +4625,7 @@ export function GOALS(S) {
         : "Find out the girl's name, or go back to level 6 and decide without it.";
     if (C) return 'Go down to level 6, and stop Halvard Morrow before he casts the tenth bell.';
     if (P) return 'Go down to the Ossuary, and find Abbot Corvane on level 4.';
-    return 'Go through the abbey gate, and take the key from Prior Aldous on level 2.';
+    return 'Go down through the abbey gate, and find Prior Aldous on level 2. He has the key.';
   }
   if (H) {
     // It does not say what to do there: that is the last choice of the game, and the party has not made it yet.

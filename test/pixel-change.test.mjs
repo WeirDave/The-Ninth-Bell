@@ -83,15 +83,16 @@ const frame = () => {
     frame();
   };
 const rows = () => ui.hot.filter(b => b.w === 126).length,
-  change = () => {
+  // "Quit" stands below "3D version".
+  change = (up = 2) => {
     press('Escape');
     assert.equal(paused(), 'menu');
-    press('ArrowUp');
+    for (let i = 0; i < up; i++) press('ArrowUp');
     press('Enter');
   },
-  title = () => ui.hot.find(b => b.w === 74),
+  title = () => ui.hot.find(b => b.s === '3D version' && b.w === 108),
   goOn = () => {
-    ui.hot.find(b => b.w === 108).fn();
+    ui.hot.find(b => b.s === 'Continue').fn();
     frame();
   };
 
@@ -142,10 +143,13 @@ test('a downloaded copy leads to the file beside it, and says so on the title if
   frame();
   assert.ok(title());
   assert.ok(
-    ui.hot.some(b => b.w === 60),
+    ui.hot.some(b => b.s === 'Quit'),
     '"Quit" is there as well',
   );
   goOn();
+  press('Escape');
+  assert.equal(rows(), 5, 'the menu is the same on disk');
+  press('Escape');
   change();
   assert.equal(asked.length, 1);
   assert.equal(asked[0].src, 'The%20Ninth%20Bell%203D.html');
@@ -168,4 +172,13 @@ test('a copy in any other place has no such row, because nothing is known about 
   goOn();
   press('Escape');
   assert.equal(rows(), 4);
+  const quit = ui.hot.filter(b => b.w === 126).at(-1);
+  assert.equal(quit.s, 'Quit');
+  quit.fn();
+  frame();
+  assert.equal(paused(), '');
+  assert.ok(
+    ui.hot.some(b => b.s === 'New game'),
+    '"Quit" in the menu leads to the title',
+  );
 });

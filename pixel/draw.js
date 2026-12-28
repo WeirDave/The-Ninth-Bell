@@ -332,7 +332,10 @@ export function wideButton(x, y, w, s, fn, live = true, h = 23) {
   const on = live && inBox({ x, y, w, h });
   panel(x, y, w, h, on ? GOLD : '#a88654', live ? (on ? '#7a3040' : '#5a2430') : '#2a2030');
   mid(x + w / 2, y + (h >> 1) - 3, s, live ? CR : DIM);
-  if (live) button(x, y, w, h, fn);
+  if (live) {
+    button(x, y, w, h, fn);
+    ui.hot.at(-1).s = s;
+  }
 }
 const bigs = {};
 export function big(x, y, s, c, k = 2) {

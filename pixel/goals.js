@@ -21,12 +21,12 @@ export const deckOf = depth => DECK[depth] || DEEP;
 
 /** The line under the name of a room, before the fight. */
 export const TASK = {
-  seal: 'Strike the bell three times, and those who rose from it fall. Then finish whoever is left.',
-  slay: 'Everybody in this room must fall.',
+  seal: 'Strike the bell three times to break its seal, and defeat every enemy.',
+  slay: 'Defeat every enemy in this room.',
   candles: 'Light the three candles. Enemies blow out those that nobody stands beside.',
   glass: 'Stand beside the hourglass until the sand has run out. Then the dead lie down.',
 };
-export const taskOf = (goal, boss) => TASK[goal] || `${boss} must fall, and then whoever is left. More enemies come until he does.`;
+export const taskOf = (goal, boss) => TASK[goal] || `Defeat ${boss}, and then whoever is left. More enemies come until he is gone.`;
 /** What a new goal is about, for the first time that the party meets it. Two lines of 416 dots. */
 export const LESSON = {
   candles: [
@@ -40,21 +40,21 @@ export const LESSON = {
 };
 /** The words across the screen as the fight begins. */
 export const AIM = {
-  seal: 'Break the seal, and leave nobody standing',
-  slay: 'Nobody may be left standing',
-  prior: 'must fall',
+  seal: 'Break the seal, and defeat every enemy',
+  slay: 'Defeat every enemy',
+  prior: 'must be defeated',
   candles: 'Light all three candles',
   glass: 'Stand beside the hourglass',
 };
-/** Both lines at the upper right during a fight, and a warning or ''. `s` is what is shown just now, `left` how many enemies stand, `boss` the name of a boss. */
+/** Both lines at the upper right during a fight, and a warning or ''. `s` is what is shown just now, `left` how many enemies are left, `boss` the name of a boss. */
 export function status(goal, s, left, boss, kept) {
-  const standing = `Still standing: ${left}`,
+  const standing = `Enemies left: ${left}`,
     bell =
       s.round + s.toll > LAST_TOLL ? 'The bell tolls no more' : s.toll > 1 ? `Bell tolls in ${s.toll} rounds` : 'Bell tolls this round',
     n = s.seal,
     done = 'The room is quiet';
-  if (goal === 'slay') return [standing, 'Everybody here must fall', ''];
-  if (goal === 'prior') return n ? [`${boss} must fall`, bell, ''] : [standing, 'The bell is silent', ''];
+  if (goal === 'slay') return [standing, 'Defeat them all', ''];
+  if (goal === 'prior') return n ? [`Defeat ${boss}`, bell, ''] : [standing, 'The bell is silent', ''];
   if (goal === 'candles') return [n ? `Light the candles: ${n} left` : 'All three candles burn', n ? bell : done, ''];
   if (goal === 'glass')
     return [n ? `Guard the hourglass: ${n} left` : 'The sand has run out', n ? bell : done, n && !kept ? 'Nobody stands beside it' : ''];

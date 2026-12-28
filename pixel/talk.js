@@ -50,7 +50,7 @@ import { portrait, faceOf, hasFace } from './faces.js';
 import { scenery, hasScene } from './scenes.js';
 import { OMENS } from './omens.js';
 import { taleIn, ownerOf, named } from './tales.js';
-import { drawRoll, drawResult, resultOf, lasts, TUMBLE, KNOCKS } from './die.js';
+import { drawRoll, drawResult, resultOf, TUMBLE, KNOCKS } from './die.js';
 import { openTalk, answer, goOn, untold, maxOf, isDead } from './market.js';
 import { magesOf, wearyOf, shortOf, stockOf, pointsOf } from './saga.js';
 
@@ -129,10 +129,11 @@ export const whoIs = m => `Level ${m.level} ${raceName(m)} ${className(m)}`;
 
 /** Everybody in the party, the gold, the potions and the talents. `o.pick` is called with a member that is clicked,
  *  `o.empty` with a free place, and `o.button` = { n, f } takes the place of "Talents". Without `o.pick` a click opens the page about that person,
- *  and `o.opens` says that `o.pick` does so too. `o.quiet` leaves out the words over a portrait that is pointed at. */
+ *  and `o.opens` says that `o.pick` does so too. `o.plain` leaves out "Talents", where a new level is told and its own screen leads there. `o.quiet` leaves out the words over a portrait that is pointed at. */
 export function drawParty(G, o = {}) {
   const S = G.S;
   tray();
+  ui.tray = true;
   for (let i = 0; i < 4; i++) {
     const x = 5 + i * 63,
       m = S.party[i],
@@ -189,7 +190,7 @@ export function drawParty(G, o = {}) {
   icon('potion', 262, 251);
   text(279, 254, S.potions);
   const p = S.party.reduce((n, m) => n + pointsOf(m), 0);
-  if (p && !o.button && blink(ui.now, 350)) rect(315, 231, 72, 25, GOLD);
+  if (p && !o.button && !o.plain && blink(ui.now, 350)) rect(315, 231, 72, 25, GOLD);
   const B = o.button || {
     n: 'Talents',
     f: () => {
@@ -197,8 +198,8 @@ export function drawParty(G, o = {}) {
       G.party(true);
     },
   };
-  wideButton(316, 232, 70, B.n, B.f);
-  mid(351, 258, p ? `${p} point${p > 1 ? 's' : ''}` : 'No points', p ? GOLD : DIM);
+  if (!o.plain) wideButton(316, 232, 70, B.n, B.f);
+  mid(351, o.plain ? 246 : 258, p ? `${p} point${p > 1 ? 's' : ''}` : 'No points', p ? GOLD : DIM);
   // None of this is for later while a fight is on.
   const N =
     S.stage === 'fight'
@@ -212,7 +213,12 @@ export function drawParty(G, o = {}) {
         ]
           .filter(Boolean)
           .slice(-3);
-  N.forEach((n, i) => text(393, 234 + i * 11, n, n[0] === 'A' ? '#ff9a7a' : '#ffe9a0'));
+  const c = n => (n[0] === 'A' ? '#ff9a7a' : '#ffe9a0');
+  // Below "Journal" there is room for one line, so they take turns.
+  if (['town', 'walk'].includes(S.stage)) {
+    const n = N[Math.floor(ui.now / 2500) % N.length];
+    if (n) text(393, 258, n, c(n));
+  } else N.forEach((n, i) => text(393, 234 + i * 11, n, c(n)));
 }
 
 // ---------- the conversation itself
@@ -485,11 +491,24 @@ function pickAnswer(G, o) {
   leave(G, S => answer(S, o));
   showRoll(G, before);
 }
+/** Whether words tell of a new level. */
+export const isLevel = s => /\breach(es)? level \d/.test(s || '');
+let levelled = null;
+/** The sound of a new level, where it is first told. The screen about it then stays quiet: see drawRise. */
+export function hearLevel(S) {
+  levelled = S?.rises?.map(q => q.id + q.to.level).join() || null;
+  SFX.level();
+}
+/** Whether the new level `key` has been heard already. */
+export const wasHeard = key => !!levelled?.split(',').includes(key);
 /** The sound of how it went. A trap that goes off has its own. */
 function sayHow(G) {
   const T = G.S?.talk;
   if (T?.hurt) return;
-  if (T && T.said !== null) (T.ok ? SFX.heal : SFX.die)();
+  // Nobody has to fight any more, or somebody has reached a new level: that is heard at once, and not only on the next screen.
+  if (T?.gains?.some(isLevel) || T?.roll?.bonus?.some(isLevel) || isLevel(T?.said)) hearLevel(G.S);
+  else if (T?.free) SFX.won();
+  else if (T && T.said !== null) (T.ok ? SFX.heal : SFX.die)();
   else SFX.tick();
 }
 
@@ -509,7 +528,14 @@ export function showRoll(G, before) {
   }
   sayHow(G);
 }
+/** Goes on from a die. One that is still tumbling comes to rest first, because nobody could have read it. */
 export function endRoll(G) {
+  if (ui.now - rolling.from < TUMBLE) {
+    rolling.from = ui.now - TUMBLE;
+    rolling.heard = Math.min(rolling.heard, KNOCKS.length);
+    for (; rolling.heard < KNOCKS.length; rolling.heard++);
+    return;
+  }
   rolling = null;
   sayHow(G);
 }
@@ -521,11 +547,6 @@ export function drawRolling(G, draw) {
     was = Object.create(G, { S: { value: before } }),
     T = G.S.talk,
     m = before.party.find(q => q.id === T.who);
-  if (t >= lasts(roll)) {
-    endRoll(G);
-    draw(G);
-    return;
-  }
   while (R.heard < KNOCKS.length && t >= KNOCKS[R.heard]) SFX.knock(1 - R.heard++ * 0.2);
   if (R.heard === KNOCKS.length && t >= TUMBLE) {
     R.heard++;
@@ -536,11 +557,17 @@ export function drawRolling(G, draw) {
   draw(was);
   rolling = R;
   ui.hot = [];
-  drawRoll(roll, m.name, t, (x, y) => {
-    const F = figure(m);
-    enlarged(F, Math.round(x - F.width), y - F.height * 2 + 2, 2);
-  });
   button(0, 0, W, H, () => endRoll(G));
+  drawRoll(
+    roll,
+    m.name,
+    t,
+    (x, y) => {
+      const F = figure(m);
+      enlarged(F, Math.round(x - F.width), y - F.height * 2 + 2, 2);
+    },
+    () => endRoll(G),
+  );
 }
 /** Does something that may end the conversation, and then goes back to where the party was. */
 function leave(G, fn) {

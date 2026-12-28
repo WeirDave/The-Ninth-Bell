@@ -1,5 +1,5 @@
 // What a thief does in the halls, as steps of a saved game: looking for hidden things, disarming traps and working on locks. No drawing.
-import { dice, mend, give } from './saga.js';
+import { dice, mend, give, learnt, kindWord, skillXp } from './saga.js';
 import { GEAR, picOf } from './rules.js';
 import { isA } from './classes.js';
 import { natural20 } from './market.js';
@@ -71,10 +71,12 @@ export function disarm(S) {
   const roll = { n: 20 - Math.floor(dice(S) * 20), need: 21 - disarmOf(m.level) / 5 },
     ok = roll.n >= roll.need,
     pay = 6 + S.depth * 2,
+    xp = skillXp(S),
     n = hurtBy(S, t),
     K = TRAPS[trapKind(S, t)],
     was = m.hp;
   t.used = true;
+  const up = ok ? learnt(S, xp) : [];
   if (ok) S.gold += pay;
   else mend(m, -n);
   if (roll.n === 20) roll.bonus = natural20(S, m);
@@ -84,7 +86,10 @@ export function disarm(S) {
     ok,
     ...(!ok && { hurt: n, was }),
     said: ok
-      ? `The wire goes slack, and nothing happens, which is the point. ${K.loot} are worth ${pay} gold pieces.`
+      ? [
+          `The wire goes slack, and nothing happens, which is the point. ${K.loot} are worth ${pay} gold pieces. The party gains ${xp} experience.`,
+          ...up,
+        ].join(' ')
       : `The wire snaps. ${K.hit(m.name, n)}`,
   });
   return true;
@@ -112,7 +117,14 @@ function empty(S, t, forced) {
   const m = give(S, k);
   t.got.find = k;
   t.got.pic = picOf(k, m);
-  return `${[...L, GEAR[k].n].join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${m ? `${m.name} ${GEAR[k].slot ? 'takes up' : 'puts on'} what was found` : 'What was found goes into the bag'}`;
+  const it = `${GEAR[k].n} (${kindWord(k, m)})`;
+  return `${[...L, it].join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${m ? `${m.name} now ${GEAR[k].slot ? 'carries' : 'wears'} ${GEAR[k].n}` : `Nobody needs ${GEAR[k].n} now, so it goes into the bag`}`;
+}
+/** A chest that is open is looked into in the halls: the lid goes up, the things come out, and then it is said what they are. */
+function lookInside(S, said) {
+  S.talk = null;
+  S.stage = 'walk';
+  S.says = said;
 }
 /** Tries these numbers on the lock. */
 export function pick(S, guess) {
@@ -122,13 +134,14 @@ export function pick(S, guess) {
   if (S.stage !== 'lock' || !lock || t.used || !m) return false;
   const how = tryLock(lock, guess, feelOf(m.level), () => dice(S));
   if (!how) return false;
-  S.talk.note = '';
+  S.talk.note = lock.log.at(-1).light ? `${m.name} has a light hand, and the lock did not notice. This try does not count.` : '';
   if (how === 'open') {
+    const xp = skillXp(S),
+      up = learnt(S, xp).join(' '),
+      gain = `The party gains ${xp} experience for the lock.${up && ' ' + up}`;
     t.used = true;
-    Object.assign(S.talk, {
-      ok: true,
-      said: `The lock opens. ${t.k === 'chest' ? `The chest holds ${empty(S, t)}.` : 'Behind the door it smells of dust and old wax.'}`,
-    });
+    if (t.k === 'chest') lookInside(S, `The chest holds ${empty(S, t)}. ${gain}`);
+    else Object.assign(S.talk, { ok: true, said: `The lock opens. Behind the door it smells of dust and old wax. ${gain}` });
   }
   if (how === 'jam') S.talk.note = `The lock has jammed. No pick will open it now.${prick(S, lock, m)}`;
   return true;
@@ -150,10 +163,6 @@ export function force(S) {
   }
   const broken = t.potions ? ' The potions are broken, and half' : ' Half',
     hurt = prick(S, t.lock, m);
-  Object.assign(S.talk, {
-    who: m.id,
-    ok: !hurt,
-    said: `${m.name} breaks the lid.${hurt}${broken} of the gold is lost between the stones. That leaves ${empty(S, t, true)}.`,
-  });
+  lookInside(S, `${m.name} breaks the lid.${hurt}${broken} of the gold is lost between the stones. That leaves ${empty(S, t, true)}.`);
   return true;
 }

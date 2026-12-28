@@ -80,7 +80,7 @@ import { newLog, begins, wordsOf, write } from './log.js';
 import { helping, learnt, graduate, lineFor, lineBox, turnEnds, drawLine, helpOn } from './help.js';
 import { paused, pause, goOn as unpause, drawPause, pauseKey } from './pause.js';
 import { tuneFor, updateMusic } from './music.js';
-import { drawScreen, drawTitle, settings, tree, opt, keepOpt, filling, silence, drawSpeaker, notThere } from './screens.js';
+import { drawScreen, drawTitle, settings, tree, opt, keepOpt, filling, silence, drawSpeaker, SPEAKER, notThere } from './screens.js';
 import { openOther } from './other.js';
 import { VERSION_NOW } from './versions.js';
 import { evenAt, fill, filledAlready, overlay } from './window.js';
@@ -1401,6 +1401,35 @@ function under(px, py) {
   if (Math.abs(px - bx) < 9 && py < by + 4 && py > by - 16) return [F.bell.x, F.bell.y];
   return room.seen.at(px, py);
 }
+/** Where the pointer is in the room, or null while nothing is pointed at, and how many squares the wheel of the mouse has turned on from there. */
+let pointed = null,
+  wheeled = 0,
+  wheelAt = '';
+/**
+ * The square to strike from: the one on the side of the target that is pointed at, or the best one while the pointer is on its middle. The wheel and V go
+ * through the others.
+ */
+function sideOf(L, x, y) {
+  if (L.length < 2) return L[0];
+  const [cx, cy] = spot(x, y, F.h[y][x]);
+  let i = 0;
+  if (pointed) {
+    const a = pointed.x - cx,
+      b = (pointed.y - (cy - 7)) * 1.2;
+    if (Math.hypot(a, b) > 4) {
+      const near = q => {
+        const [p, r] = spot(q.x, q.y, F.h[q.y][q.x]),
+          d = Math.hypot(p - cx, (r - cy) * 2);
+        return ((p - cx) * a + (r - cy) * 2 * b) / d;
+      };
+      i = L.reduce((n, q, j) => (near(q) > near(L[n]) + 0.01 ? j : n), 0);
+    }
+  }
+  if (wheelAt !== [sel.id, x, y].join()) return L[i];
+  // In a ring round the target, so that every step goes on to the next square beside it.
+  const ring = [...L].sort((p, q) => Math.atan2(p.y - y, p.x - x) - Math.atan2(q.y - y, q.x - x));
+  return ring[(((ring.indexOf(L[i]) + wheeled) % ring.length) + ring.length) % ring.length];
+}
 /** Works out what a click on a square would do, for the picture and for the click itself. */
 function consider(x, y, what = ab) {
   if (!sel || busy || sel.down) return null;
@@ -1426,8 +1455,9 @@ function consider(x, y, what = ab) {
     D = F.forecast(sel, k, c.x, c.y);
   if (D.ok || !(A.melee || A.t === 'seal' || A.t === 'wick' || A.t === 'kick') || F.blocked(sel, k) || !(bell || cask || t?.side === 'foe'))
     return { ab: k, x: c.x, y: c.y, D };
-  const w = F.approach(sel, { x, y }, k);
-  return w ? { ab: k, x, y, D: w.F, walk: w.path } : { ab: k, x, y, D };
+  const L = F.approaches(sel, { x, y }, k),
+    w = sideOf(L, x, y);
+  return w ? { ab: k, x, y, D: w.F, walk: w.path, from: L } : { ab: k, x, y, D };
 }
 function commit(p) {
   if (!p) return;
@@ -1620,7 +1650,7 @@ function drawUnit(v) {
     bx = x - S.width / 2,
     bot = y + 4,
     at = n => Math.round(n * 2) / 2;
-  if (!u.down && u.tags.includes('Fallen')) {
+  if (!u.down && u.tags.includes('Knocked down')) {
     g.save();
     g.globalAlpha = f;
     g.translate(Math.round(x), y - 5);
@@ -1640,7 +1670,7 @@ function drawUnit(v) {
   }
   const T = u.tags,
     low5 = T.includes('Kneeling') ? 5 : 0,
-    still = low5 || T.includes('Asleep') || T.includes('Paralysed') || T.includes('Fallen'),
+    still = low5 || T.includes('Asleep') || T.includes('Paralysed') || T.includes('Knocked down'),
     bob = !still && !v.moving && Math.floor(now / 520 + u.id * 0.37) % 2 ? 0.5 : 0,
     cut = S.neck;
   g.globalAlpha = f * (T.includes('Invisible') ? 0.28 : T.includes('Hidden') ? 0.45 : 1);
@@ -1711,6 +1741,10 @@ function marks(u, T, x, y) {
         w = 0.75 + 0.25 * pulse(now / 260 + q * 2);
       rect(x + Math.cos(q) * 12, y - 9 + Math.sin(q) * 15, 1.5, 1.5, i % 6 ? '#7ab8ff' : '#ffffff', w);
     }
+  // What somebody waits with stands over their head, as on the button that they chose.
+  if (!busy || u.side === 'hero')
+    for (const [i, k] of [T.includes('Defending') && 'defend', T.includes('Ready') && 'ready'].filter(Boolean).entries())
+      icon(k, x - 7 + i * 14, top - 20 + sway);
   if (T.includes('Hammer')) icon('spirit', x + 8, top - 4 + sway);
   if (T.includes('Charmed')) icon('charm', x + 6, top - 4 + sway);
   if (T.includes('Blinded')) {
@@ -1738,12 +1772,12 @@ function marks(u, T, x, y) {
       }
 }
 /** These are seen on the figure itself, and need no word over it. */
-const QUIET = ['Blessed', 'Prayer', 'Protected', 'Shielded', 'Stoneskin', 'Aided', 'Hammer'];
+const QUIET = ['Ready', 'Defending', 'Blessed', 'Prayer', 'Protected', 'Shielded', 'Stoneskin', 'Aided', 'Hammer'];
 function drawBars(v, F2) {
   const u = v.u;
   if (u.dead || u.down || v.fade < 1) return;
   const [x, y] = foot(v),
-    t = y - (u.tags.includes('Fallen') ? 24 : tall(u.kind)) - 2,
+    t = y - (u.tags.includes('Knocked down') ? 24 : tall(u.kind)) - 2,
     w = 18;
   rect(x - w / 2 - 1, t - 1, w + 2, 4, '#0c0912');
   rect(x - w / 2, t, w, 2, '#3a2a34');
@@ -1812,6 +1846,22 @@ function chaseTurn(dt) {
   if (chasing && V[id]) {
     const [x, y] = foot(V[id]);
     if (follow(near, { x, y: y - 30 }, motion.on ? Math.min(1, dt * 7) : 1) && !busy) chasing = false;
+  }
+}
+/** An arrow from the square that an attack comes from to the one that it strikes. */
+function aimArrow(from, to) {
+  const [a, b] = spot(...from, F.h[from[1]][from[0]]),
+    [c, d] = spot(...to, F.h[to[1]][to[0]]),
+    n = Math.hypot(c - a, d - b) || 1,
+    [u, v] = [(c - a) / n, (d - b) / n],
+    end = n * 0.62 + pulse(now / 180) * 2;
+  for (const [w, col] of [
+    [2, '#0c0912'],
+    [1, '#ffd060'],
+  ]) {
+    for (let i = n * 0.2; i < end; i++) rect(a + u * i - w / 2, b + v * i - w / 2, w, w, col);
+    for (let i = 0; i < 6; i++)
+      for (const s of [-1, 1]) rect(a + u * (end - i) - v * i * s * 0.7 - w / 2, b + v * (end - i) + u * i * s * 0.7 - w / 2, w, w, col);
   }
 }
 function drawFight(dt) {
@@ -1889,7 +1939,15 @@ function drawFight(dt) {
         q = p;
       }
       const e = P.walk.at(-1);
+      // The other squares that the attack could come from, and an arrow from the one that is chosen.
+      if (P.from?.length > 1)
+        area(
+          P.from.filter(q => q.x !== e[0] || q.y !== e[1]).map(q => [q.x, q.y]),
+          '',
+          '#6f9fd0',
+        );
       area([e], '#9fd0ff', '#fff');
+      if (P.from && P.x !== undefined) aimArrow(e, [P.x, P.y]);
     }
     if (cursor) area([cursor], '#e8e0ff', '#ffffff');
   }
@@ -2153,7 +2211,9 @@ function drawFight(dt) {
   if (opened) (opened.draw || drawFirst)(opened.e, opened.t, goOn);
 }
 /** The keys are written under the buttons. A screen that is touched has none, and the buttons take their place. */
-const TALL = touch ? 12 : 0;
+const TALL = touch ? 12 : 0,
+  // The corner at the upper right belongs to the speaker.
+  EDGE = SPEAKER[0] - 3;
 function drawHud(ready, P) {
   const s = snap,
     tip = ui.tip;
@@ -2179,15 +2239,15 @@ function drawHud(ready, P) {
   }
   const left = s.units.filter(u => u.side === 'foe' && !u.dead).length,
     [aim1, aim2, warn] = status(F.goal, s, left, bossName(), F.kept);
-  right(W - 8, 6, aim1);
-  right(W - 8, 17, aim2, OR);
-  if (warn) right(W - 8, 28, warn, '#ff9a7a');
-  if (s.doom) right(W - 8, 28, 'The marked floor will burst', '#d8a0ff');
+  right(EDGE, 6, aim1);
+  right(EDGE, 17, aim2, OR);
+  if (warn) right(EDGE, 28, warn, '#ff9a7a');
+  if (s.doom) right(EDGE, 28, 'The marked floor will burst', '#d8a0ff');
   const foes = s.units.filter(u => u.side === 'foe' && !u.dead),
     w0 = 20;
   // A crowd stands closer together, so that it covers neither the name of the room nor the goal.
-  const from = 14 + Math.max(tw(`Round ${s.round}`), tw(place)),
-    to = W - 14 - Math.max(tw(aim1), tw(aim2)),
+  const from = 10 + Math.max(tw(`Round ${s.round}`), tw(place)),
+    to = EDGE - 3 - Math.max(tw(aim1), tw(aim2)),
     step = Math.min(22, Math.max(12, Math.floor((to - from - w0) / Math.max(1, foes.length - 1)))),
     wide = foes.length * step - 2;
   let X = Math.round(clamp(W / 2 - wide / 2 - 1, from, Math.max(from, to - wide - 22 + step)));
@@ -2689,9 +2749,16 @@ function look() {
   if (on && !b && ui.ptr.y > 24 && ui.ptr.y < VIEW) {
     const p = inside(near, ui.ptr);
     hover = under(p.x, p.y);
+    pointed = p;
+  } else pointed = null;
+  const on_ = hover && sel && [sel.id, ...hover].join();
+  if (wheelAt && on_ !== wheelAt && !cursor) {
+    wheelAt = '';
+    wheeled = 0;
   }
   if (on && cursor) {
     hover = cursor;
+    pointed = null;
     ui.tip = null;
   }
   preview =
@@ -2758,6 +2825,23 @@ const hold = e => {
     /* an artificial pointer */
   }
 };
+/** The wheel over somebody goes through the squares that they can be attacked from. */
+cv.addEventListener(
+  'wheel',
+  e => {
+    if (!turnSide(Math.sign(e.deltaY))) return;
+    e.preventDefault();
+  },
+  { passive: false },
+);
+function turnSide(d) {
+  if (!inFight() || busy || !d || !(preview?.from?.length > 1)) return false;
+  const k = [sel.id, preview.x, preview.y].join();
+  wheeled = wheelAt === k ? wheeled + d : d;
+  wheelAt = k;
+  SFX.tick();
+  return true;
+}
 cv.addEventListener('pointermove', e => {
   ui.typed = byKeys = false;
   cursor = ring.at = null;
@@ -3038,6 +3122,10 @@ addEventListener('keydown', raw => {
     if (!e.repeat) confirm();
     return;
   }
+  if (k === 'v') {
+    turnSide(1);
+    return;
+  }
   if (k === 'z') {
     if (!e.repeat) takeBack();
     return;
@@ -3075,17 +3163,6 @@ const quiet = () => {
   silence();
   hush = clock;
 };
-/** Where the speaker lies: beside "Menu", or in a corner that the screen leaves free. */
-const speakerAt = () =>
-  title || ['settings', 'how', 'log'].includes(paused())
-    ? [5, 5]
-    : inFight()
-      ? [78, 26]
-      : journal.open
-        ? [8, 3]
-        : !making && !old && S?.stage === 'town' && inPlace() && !S.talk && !tree.open && !sheet.id
-          ? [90, 6]
-          : [44, 2];
 // ---------- when the game itself fails
 /** The saved games as text. If the game cannot say what it holds, what lies in the browser is taken as it is. */
 function rawFile() {
@@ -3256,7 +3333,7 @@ function drawFrame(t) {
     ui.hot = [];
     drawPause(game);
   } else frozen = null;
-  if (!elsewhere) drawSpeaker(...speakerAt(), quiet);
+  if (!elsewhere) drawSpeaker(...SPEAKER, quiet);
   if (ring.at && !elsewhere) drawRing();
   if (ui.words) {
     hear(ui.words);

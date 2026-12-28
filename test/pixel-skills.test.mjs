@@ -224,18 +224,18 @@ test('only listening tells who is behind the door, and a thief does it best', ()
 
 test('listening does not use up what somebody can try at the door, and the other way round', () => {
   for (const ok of [true, false]) {
-    const { S, r } = until(ok, 'listen', ['thief'], { pack: DEAD });
+    const { S, r } = until(ok, 'listen', ['cleric'], { pack: DEAD });
     Skills.leaveResult(S);
     const O = Skills.optionsAt(S);
-    assert.equal(O.find(o => o.k === 'sneak').why, '');
+    assert.equal(O.find(o => o.k === 'prayer').why, '');
     assert.equal(O.find(o => o.k === 'listen').why, ok ? 'It worked' : 'Tried already', 'once');
     assert.equal(Skills.attempt(S, 'listen'), false);
-    assert.ok(Skills.attempt(S, 'sneak'));
+    assert.ok(Skills.attempt(S, 'prayer'));
     Skills.leaveResult(S);
     assert.equal(r.tries.length, 2);
     assert.ok(!Skills.canTry(S));
   }
-  const { S } = until(false, 'sneak', ['thief'], { pack: DEAD });
+  const { S } = until(false, 'prayer', ['cleric'], { pack: DEAD });
   Skills.leaveResult(S);
   assert.ok(Skills.attempt(S, 'listen'));
 });
@@ -247,7 +247,7 @@ test('whatever is heard fits on the screen, for every room, and so does a party 
   draw(G);
   apart();
   const B = ui.hot.filter(b => b.tipKey?.skill);
-  assert.ok(B.length === 8 && B.every(b => b.y + b.h <= 202));
+  assert.ok(B.length === 9 && B.every(b => b.y + b.h <= 202), 'the ninth is to simply open the door');
   r.pack = ['sexton', 'guard', 'bowman', 'ghoul', 'hound', 'heap', 'cinder'].filter(k => FOES[k]);
   const s = draw(G).replaceAll('\n', ' ');
   apart();
@@ -336,12 +336,12 @@ function together(L, classes) {
 }
 
 test('everybody in the party has one attempt at each door, and none of it waits for a rest', () => {
-  const { S, r } = until(false, 'door', ['fighter', 'thief', 'mage', 'cleric'], { pack: DEAD });
-  assert.equal(Skills.attempt(S, 'sneak'), false, 'one roll at a time');
-  for (const k of ['sneak', 'marks', 'prayer']) {
+  const { S, r } = until(false, 'oath', ['paladin', 'ranger', 'mage', 'cleric'], { pack: DEAD });
+  assert.equal(Skills.attempt(S, 'snare'), false, 'one roll at a time');
+  for (const k of ['snare', 'marks', 'prayer']) {
     assert.ok(Skills.leaveResult(S));
     assert.equal(S.stage, 'skills', 'back to the list');
-    assert.equal(Skills.attempt(S, 'door'), false, 'the fighter has had a turn');
+    assert.equal(Skills.attempt(S, 'oath'), false, 'the paladin has had a turn');
     assert.ok(Skills.attempt(S, k), k);
   }
   assert.equal(new Set(r.tries.map(t => t.who)).size, 4);
@@ -358,24 +358,25 @@ test('everybody in the party has one attempt at each door, and none of it waits 
 });
 
 test('two of one class have an attempt each, until one of them works', () => {
-  const { S } = until(false, 'door', ['fighter', 'fighter'], { pack: DEAD }),
+  const { S } = until(false, 'prayer', ['cleric', 'cleric'], { pack: DEAD }),
     one = S.talk.who;
   Skills.leaveResult(S);
-  assert.ok(Skills.attempt(S, 'door'));
+  assert.ok(Skills.attempt(S, 'prayer'));
   assert.notEqual(S.talk.who, one);
-  const q = until(true, 'door', ['fighter', 'fighter'], { pack: DEAD });
+  const q = until(true, 'prayer', ['cleric', 'cleric'], { pack: DEAD });
   Skills.leaveResult(q.S);
-  assert.equal(Skills.attempt(q.S, 'door'), false);
+  assert.equal(Skills.attempt(q.S, 'prayer'), false);
   assert.ok(!Skills.optionsAt(q.S).find(o => o.k === 'talk').why);
 });
 
 test('one person with two classes has one attempt, and only one person talks', () => {
-  const a = until(false, 'door', ['fighter+mage'], { pack: DEAD });
+  const a = until(false, 'marks', ['fighter+mage'], { pack: DEAD });
   assert.deepEqual(
     Skills.optionsAt(a.S)
       .filter(o => !o.why)
       .map(o => o.k),
-    ['listen'],
+    ['listen', 'door'],
+    'opening the door is apart from that',
   );
   Skills.leaveResult(a.S);
   assert.equal(a.S.stage, 'skills');
@@ -387,7 +388,7 @@ test('one person with two classes has one attempt, and only one person talks', (
 });
 
 test('everything that works at one door counts in the same fight, and can be read before it', () => {
-  const { S, G, r } = together(['door', 'snare', 'prayer', 'marks'], ['fighter', 'ranger', 'cleric', 'mage']);
+  const { S, G, r } = together(['snare', 'prayer', 'marks', 'door'], ['fighter', 'ranger', 'cleric', 'mage']);
   S.stage = 'prep';
   draw(G);
   apart();
@@ -431,8 +432,9 @@ test('a game from before everybody had an attempt keeps what was tried', () => {
   assert.deepEqual(q.tries, [{ k: 'door', ok: true, who: T.party[0].id }]);
   assert.equal(q.tried, undefined);
   assert.ok(T.party.every(m => !m.did));
-  assert.equal(Skills.attempt(T, 'door'), false);
-  assert.ok(Skills.attempt(T, 'sneak'));
+  assert.ok(!Skills.canTry(T));
+  assert.equal(Skills.attempt(T, 'sneak'), false, 'the door is open already');
+  assert.ok(Skills.leaveDoor(T));
 });
 
 test('a game saved on the screen of the skills comes back to it, before and after the roll', () => {
@@ -458,10 +460,13 @@ test('the screen of the skills can be read, clicked and played with the keys', (
     assert.ok(draw(G).includes('Talk') || draw(G).includes('talks'));
     apart();
     const n = Skills.optionsAt(S).length;
-    assert.ok(ui.hot.filter(b => b.tipKey?.skill).length === n);
+    assert.ok(ui.hot.filter(b => b.tipKey?.skill).length === n + 1);
     assert.ok(key(G, '3'));
     assert.ok(r.tries);
-    for (let i = 0; i < 40 && !draw(G).includes('Go on'); i++);
+    assert.ok(draw(G).includes('Go on'), 'the die lies there until somebody goes on');
+    ui.now += 60000;
+    assert.ok(draw(G).includes('needed'));
+    if (S.talk.roll) key(G, 'f');
     assert.ok(S.talk.said);
     draw(G);
     apart();
@@ -516,10 +521,10 @@ test('the party stops at a closed door, and sees the room only after opening it'
   assert.equal(S.enc.room, r.id);
   assert.ok(!L.seen[k], 'nothing of the room has been seen');
   let s = draw(G);
-  for (const w of ['Step back', 'Open the door', 'closed']) assert.ok(s.includes(w), w);
+  for (const w of ['Step back', 'Simply open it', 'closed']) assert.ok(s.includes(w), w);
   apart();
   assert.ok(!s.includes('Waiting inside'));
-  for (const w of ['F   Open the door', 'Esc   Step back']) assert.ok(tw(w) <= 114, `${w} does not fit its button`);
+  assert.ok(tw('Esc   Step back') <= 100, 'it fits its button');
   // Stepping back leaves the door closed, and the party is stopped again when it returns.
   assert.ok(key(G, 'Escape'));
   assert.equal(S.stage, 'walk');
@@ -549,16 +554,21 @@ test('the party stops at a closed door, and sees the room only after opening it'
   apart();
 });
 
-test('a door that has been broken in or oiled is not opened a second time', () => {
+test('breaking in or sneaking in is the last thing at a door, and leads straight into the room', () => {
   for (const [k, c] of [
     ['door', 'fighter'],
     ['sneak', 'thief'],
   ]) {
-    const q = until(false, k, [c], { pack: DEAD });
-    Skills.leaveResult(q.S);
-    const s = draw(q.G);
-    assert.ok(s.includes('Go in'));
-    assert.ok(!s.includes('Open the door'));
+    for (const ok of [true, false]) {
+      const { S, r, G } = until(ok, k, [c, 'cleric'], { pack: DEAD });
+      assert.ok(!Skills.canTry(S), 'nothing more can be tried');
+      assert.equal(S.talk.gains.length > 0, ok, 'what works brings experience');
+      assert.ok(draw(G).includes('Go on'));
+      assert.ok(key(G, 'f'));
+      assert.equal(S.stage, 'prep');
+      assert.equal(S.enc.room, r.id);
+      assert.ok(draw(G).includes('Waiting inside'));
+    }
   }
 });
 

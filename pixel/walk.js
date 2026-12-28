@@ -979,8 +979,8 @@ function lids(hooks) {
       }
   }
 }
-/** Whether the party is still waiting to see what is in a chest. */
-export const lidMoving = () => !!watch && clock - watch.since < TIMES.lid[1];
+/** Whether the party is looking at what comes out of a chest. What it was is said afterwards. */
+export const lidMoving = () => !!watch && clock - watch.since < endOf(gotOf(D, watch));
 /** One moment of standing at a chest that opens: the party steps in front of it, turns to it and looks down into it. Returns the step. */
 function attend(s) {
   const C = watch,
@@ -1081,7 +1081,7 @@ const PADS = { f: [44, 145], b: [44, 186], tl: [4, 165], tr: [84, 165], jump: [W
   PAD = 37,
   inside = (x, y, b) => x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3];
 const padAt = (x, y) => Object.keys(PADS).find(k => inside(x, y, [...PADS[k], PAD, PAD])),
-  MINI = [W - 66, 5, 61, 61],
+  MINI = [W - 66, 19, 61, 61],
   PROMPT = [W / 2 - 80, 196, 160, 22];
 /** What the button over the row of the party says about a thing. */
 export const promptOf = t =>
@@ -3030,7 +3030,7 @@ function haunt(s, hooks) {
     p.z += (D.level.area === 'foundry' ? 0.12 : -0.02) * s;
   }
   if ((nextDrop -= s) < 0) {
-    nextDrop = 1.5 + Math.random() * 5;
+    nextDrop = 7 + Math.random() * 14;
     const a = me.a + (Math.random() - 0.5),
       d = 1.2 + Math.random() * 3,
       x = me.x + Math.cos(a) * d,

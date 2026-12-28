@@ -20,6 +20,7 @@ import {
   right,
   wrap,
   panel,
+  dot,
   sprite,
   icon,
   enlarged,
@@ -238,33 +239,6 @@ export function drawTitle(G) {
   ])
     big(W / 2 + d, 6 + d, 'The Ninth Bell', c, 4);
   mid(W / 2, 46, 'Something is ringing under the abbey, and the dead are walking home.', CR);
-  // On a phone the game fills the screen by itself when it is begun.
-  if (canFill() && !touch && !filledAlready())
-    wideButton(
-      W - 80,
-      8,
-      74,
-      filled() ? 'In a window' : 'Full screen',
-      () => {
-        SFX.tick();
-        setFilling(!filled(), G);
-      },
-      true,
-      14,
-    );
-  if (G.slots)
-    wideButton(
-      5,
-      22,
-      88,
-      'Saved games',
-      () => {
-        sure = 0;
-        slots(true, G.slots);
-      },
-      true,
-      14,
-    );
   const L = live ? S.party.map(m => m.id) : ['brannoc', 'corvin', 'isaude', 'wren'];
   L.forEach((k, i) => {
     const q = sprite(k, live ? palOf(k) : '', i > 1),
@@ -275,66 +249,80 @@ export function drawTitle(G) {
   rect(0, MENU, W, H - MENU, '#0d0a14');
   rect(0, MENU, W, 1, '#a88654');
   const other = beside(),
-    quits = !other || onDisk(),
-    book = !!G.book?.length,
-    full = book && other && quits,
-    wide = full ? (over ? 72 : 94) : book ? 96 : 108,
-    set = full ? 62 : 78,
-    first = full ? (over ? 86 : 70) : wide,
-    sizes = [(live || over) && first, wide, set, book && 84, other && 74, quits && (full ? 44 : 60)].filter(Boolean);
-  const y = MENU + 15,
-    on = live && sure && ui.now - sure < 4000;
-  let x = (W - sizes.reduce((a, b) => a + b + 8, -8)) / 2;
-  const next = (w, s, f) => {
-    wideButton(x, y, w, s, f);
-    x += w + 8;
-  };
-  if (live)
-    next(first, 'Continue', () => {
-      SFX.bell();
+    on = live && sure && ui.now - sure < 4000,
+    then = f => () => {
       sure = 0;
-      G.resume();
-    });
-  else if (over)
-    next(first, 'The last page', () => {
-      SFX.bell();
-      G.resume();
-    });
-  next(wide, on ? 'Yes, start again' : 'New game', () => {
-    if (live && !on) {
-      sure = ui.now;
-      SFX.no();
-      return;
-    }
-    sure = 0;
-    SFX.bell();
-    G.create();
+      f();
+    };
+  // Every button in one place: the games above, and everything else below.
+  const games = [
+      live
+        ? [
+            'Continue',
+            then(() => {
+              SFX.bell();
+              G.resume();
+            }),
+          ]
+        : over && [
+            'The last page',
+            () => {
+              SFX.bell();
+              G.resume();
+            },
+          ],
+      [
+        on ? 'Yes, start again' : 'New game',
+        () => {
+          if (live && !on) {
+            sure = ui.now;
+            SFX.no();
+            return;
+          }
+          sure = 0;
+          SFX.bell();
+          G.create();
+        },
+      ],
+      G.slots && ['Saved games', then(() => slots(true, G.slots))],
+      G.book?.length && ['Earlier games', then(() => shelf(true))],
+    ],
+    rest = [
+      ['Settings', then(() => settings(true))],
+      // On a phone the game fills the screen by itself when it is begun.
+      canFill() &&
+        !touch &&
+        !filledAlready() && [
+          filled() ? 'In a window' : 'Full screen',
+          then(() => {
+            SFX.tick();
+            setFilling(!filled(), G);
+          }),
+        ],
+      other && [
+        '3D version',
+        then(() => {
+          SFX.tick();
+          G.leave(other);
+        }),
+      ],
+      (!other || onDisk()) && [
+        'Quit',
+        then(() => {
+          quitting = ui.now;
+          SFX.tick();
+          G.quit();
+        }),
+      ],
+    ];
+  [games, rest].forEach((row, r) => {
+    const L = row.filter(Boolean),
+      w = 108;
+    L.forEach(([s, f], i) => wideButton((W + 8 - L.length * (w + 8)) / 2 + i * (w + 8), MENU + 4 + r * 20, w, s, f, true, 17));
   });
-  next(set, 'Settings', () => {
-    sure = 0;
-    settings(true);
-  });
-  if (book)
-    next(84, 'Earlier games', () => {
-      sure = 0;
-      shelf(true);
-    });
-  if (other)
-    next(74, '3D version', () => {
-      sure = 0;
-      SFX.tick();
-      G.leave(other);
-    });
-  if (quits)
-    next(full ? 44 : 60, 'Quit', () => {
-      sure = 0;
-      quitting = ui.now;
-      SFX.tick();
-      G.quit();
-    });
   // Still here a moment after "Quit": a browser does not let every tab close itself, so the way out is named.
   const stuck = quitting !== null && ui.now - quitting > 600 && ui.now - quitting < 9000,
-    line = MENU + 42;
+    line = MENU + 44;
   if (stuck)
     mid(
       W / 2,
@@ -355,7 +343,7 @@ export function drawTitle(G) {
   // Before a first game, what the story is about. It makes room for the line that a newer version is out.
   else {
     const told = drawNews(line);
-    if (!S && !book)
+    if (!S && !G.book?.length)
       mid(W / 2, told ? 57 : line, 'The story deals with the death of children, with grief, and with undead violence.', '#b9adc4');
   }
 }
@@ -602,7 +590,7 @@ export function drawSettings(G, during = false) {
     text(8, 261, 'For conversations, notes, the journal, messages and the help in a fight.', DIM);
   if (!during) {
     wideButton(W - 114, 236, 84, 'Backup', () => backup(true));
-    wideButton(W - 63, 6, 55, 'About', () => about(true), true, 14);
+    wideButton(W - 82, 6, 55, 'About', () => about(true), true, 14);
   }
   if (fresh) mid(run ? 391 : W / 2, 218, gone.s, GREEN);
   if (VERSION_NOW) right(W - 8, 260, 'Version ' + VERSION_NOW, DIM);
@@ -614,23 +602,27 @@ export function silence() {
   keepOpt();
   SFX.tick();
 }
+/** Where the speaker lies on every screen: in the corner at the upper right, which nothing else may use. */
+export const SPEAKER = [W - 18, 2];
 /** The speaker, 14 by 14, which every screen has. It is crossed out in red while everything is silent. */
 export function drawSpeaker(x, y, f) {
-  const c = inBox({ x, y, w: 14, h: 14 }) ? GOLD : opt.mute ? DIM : '#b4a6ba';
-  rect(x, y, 14, 14, '#0d0a14', 0.6);
-  rect(x + 2, y + 5, 2, 4, c);
-  for (let i = 0; i < 3; i++) rect(x + 4 + i, y + 4 - i, 1, 6 + i * 2, c);
+  const on = inBox({ x, y, w: 14, h: 14 }),
+    c = on ? GOLD : opt.mute ? DIM : '#e0d4e4';
+  panel(x, y, 14, 14, on ? GOLD : '#5c4a46', '#1a1524');
+  // The box of the speaker, and its horn opening to the right.
+  dot(x + 2.5, y + 5.5, 1.5, 3, c);
+  for (let i = 0; i < 6; i++) dot(x + 4 + i / 2, y + 5.5 - i / 2, 0.5, 3 + i, c);
   if (opt.mute)
-    for (let i = 0; i < 5; i++) {
-      rect(x + 8 + i, y + 5 + i, 1, 1, '#ff7a6a');
-      rect(x + 12 - i, y + 5 + i, 1, 1, '#ff7a6a');
+    for (let i = 0; i < 8; i++) {
+      dot(x + 8 + i / 2, y + 5 + i / 2, 1, 0.5, '#ff7a6a');
+      dot(x + 11.5 - i / 2, y + 5 + i / 2, 1, 0.5, '#ff7a6a');
     }
-  else {
-    rect(x + 8, y + 5, 1, 4, c);
-    rect(x + 10, y + 4, 1, 6, c);
-    rect(x + 9, y + 3, 1, 1, c);
-    rect(x + 9, y + 10, 1, 1, c);
-  }
+  else
+    for (const [r, a] of [
+      [2.2, 0.75],
+      [4.4, 0.7],
+    ])
+      for (let i = -8; i <= 8; i++) dot(x + 7 + r * Math.cos((i / 8) * a), y + 6.75 + r * Math.sin((i / 8) * a), 0.5, 0.5, c);
   button(x, y, 14, 14, f);
 }
 /** "Sound" goes from loud to off, and then up again. What it is now can be heard at once. */
@@ -1051,11 +1043,11 @@ export function cards(L, y, h) {
   });
 }
 /** The line under the name of a reward: what it is, and whose. Three cards leave less room than two, so beside a long name it says only "Weapon", and a name that is still too long is cut. */
-export const forWhom = (o, name, n) => {
-  const what = o.k === 'find' ? sortOf(o.id) : o.slot === 'a' ? 'Better armour' : 'Better weapon',
+export const forWhom = (o, name, n, m) => {
+  const what = o.k === 'find' ? sortOf(o.id, m) : o.slot === 'a' ? 'Better armour' : 'Better weapon',
     w = n > 2 ? 138 : 186,
     s = `${what} for `,
-    t = what.split(' ')[1],
+    t = what.slice(what.indexOf(' ') + 1),
     less = `${t[0].toUpperCase() + t.slice(1)} for `;
   return tw(s + name) <= w ? s + name : less + short(name, w - tw(less) - 1);
 };

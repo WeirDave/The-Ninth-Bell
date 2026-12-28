@@ -62,7 +62,7 @@ globalThis.ImageData = class {
 };
 const { ui, wrap, tw, texts, lookOf } = await import('../pixel/draw.js'),
   { drawTown, openPlace, inPlace, townKey, drawBehind } = await import('../pixel/town.js'),
-  { drawTalk, talkKey, hasFace } = await import('../pixel/talk.js'),
+  { drawTalk, talkKey, hasFace, isRolling, endRoll } = await import('../pixel/talk.js'),
   { sheet, openSheet, sheetKey, choices, SPOTS, NUMBERS } = await import('../pixel/character.js');
 function stageOf(S) {
   const G = {
@@ -659,7 +659,7 @@ test('the first visit to the inn begins with Joss, and later ones with the peopl
 test('the welcome from Joss says how to hire, and sends the party back into town to talk to people', () => {
   const S = game(),
     t = textOf(talkOf('innkeeper').nodes.a, S);
-  assert.match(t, /pay whoever you like their fee/);
+  assert.match(t, /people at the tables are for hire/);
   assert.match(t, /go back into town and talk to people/);
 });
 
@@ -878,7 +878,7 @@ test('a natural 20 is called one and always brings a bonus, whatever the choice,
 
 test('a die is seen to roll before anything tells how it went, and a click, a key or the setting passes over it', async () => {
   const { opt } = await import('../pixel/screens.js'),
-    { lasts, TUMBLE } = await import('../pixel/die.js'),
+    { TUMBLE } = await import('../pixel/die.js'),
     was = opt.dice,
     talk = { ...talkOf('dice'), id: 'dice' };
   const draw = (G, ms) => {
@@ -914,16 +914,22 @@ test('a die is seen to roll before anything tells how it went, and a click, a ke
     let T = draw(G, TUMBLE - 1000);
     assert.match(T, told(G));
     assert.match(T, /rolls/);
-    T = draw(G, lasts(G.S.talk.roll) - TUMBLE);
+    assert.match(draw(G, 60000), /rolls.*Go on/, 'it lies there until somebody goes on');
+    ui.hot.at(-1).fn();
+    T = draw(G, 0);
     assert.doesNotMatch(T, /rolls/);
     assert.match(T, told(G));
     assert.match(T, /Go on/);
     G = begin();
     draw(G, 50);
     ui.hot[0].fn();
-    assert.match(draw(G, 0), /Go on/, 'a click');
+    assert.match(draw(G, 0), /rolls.*Go on/, 'a click brings it to rest');
+    ui.hot[0].fn();
+    assert.doesNotMatch(draw(G, 0), /rolls/, 'and the next one goes on');
     G = begin();
     draw(G, 50);
+    assert.ok(talkKey(G, talk, { key: 'Enter' }));
+    assert.match(draw(G, 0), /rolls.*Go on/);
     assert.ok(talkKey(G, talk, { key: 'Enter' }));
     assert.notEqual(G.S.talk, null, 'the key does not leave as well');
     assert.match(draw(G, 0), /Go on/, 'a key');
@@ -1193,6 +1199,8 @@ test('every conversation in the story can be shown whole, answered and left', ()
     for (let i = 0; i < 40 && S.talk; i++) {
       texts.clear();
       frame(G, () => drawTalk(G, talk));
+      // A die covers the words under it, so it is taken away first.
+      while (isRolling(G)) endRoll(G);
       words.length = 0;
       frame(G, () => drawTalk(G, talk, () => true));
       assertApart();
@@ -1401,7 +1409,7 @@ test('no words lie over others on the title and in its settings, whatever is sav
   settings(false);
   check('at first');
   assert.equal(ui.hot.filter(b => b.w === 228).length, 0, 'the title itself has no settings on it');
-  ui.hot.find(b => b.w === 78).fn();
+  ui.hot.find(b => b.s === 'Settings').fn();
   check('Settings');
   for (let n = 0; n < 12; n++)
     for (let i = 0; i < 4; i++) {
@@ -1418,7 +1426,7 @@ test('no words lie over others on the title and in its settings, whatever is sav
   check('Done');
   assert.equal(ui.hot.filter(b => b.w === 228).length, 0, '"Done" leads back to the title');
   ui.now += 5000;
-  ui.hot.filter(b => b.w === 108)[1].fn();
+  ui.hot.find(b => b.s === 'New game').fn();
   check('New game');
   const told = s => words.some(q => q[2] === tw(s) + 1 || q[2] === tw(s));
   assert.ok(told('The saved game is kept, and can be brought back under "Settings"'), 'what happens to it is said');
@@ -1463,7 +1471,7 @@ test('"Earlier games" is on the title once a game has ended, and its pages fit w
       words.length = 0;
       frame(G, () => drawTitle(G), x, y);
     },
-    opener = () => ui.hot.find(b => b.w === 84);
+    opener = () => ui.hot.find(b => b.s === 'Earlier games');
   for (const S of [null, game('mage', 100)]) {
     G.S = S;
     G.book = [];
@@ -1474,7 +1482,7 @@ test('"Earlier games" is on the title once a game has ended, and its pages fit w
     const L = ui.hot;
     for (const [i, b] of L.entries()) {
       assert.ok(b.x >= 0 && b.x + b.w <= 480);
-      if (i) assert.ok(b.x >= L[i - 1].x + L[i - 1].w);
+      if (i) assert.ok(b.y > L[i - 1].y || b.x >= L[i - 1].x + L[i - 1].w);
     }
     if (S) {
       ui.hot[1].fn();
@@ -1531,7 +1539,7 @@ test('"Quit" on the title closes the game at one click, and names another way if
         ui.hot = [];
         words.length = 0;
         drawTitle(G);
-        return Math.max(0, ...words.filter(q => q[1] === 258).map(q => q[2]));
+        return Math.max(0, ...words.filter(q => q[1] === 260).map(q => q[2]));
       };
     const was = draw(10000),
       about = 'The story deals with the death of children, with grief, and with undead violence.';
@@ -1540,7 +1548,7 @@ test('"Quit" on the title closes the game at one click, and names another way if
       S ? 0 : tw(about) + 1,
       'below the buttons stands what the story is about before a first game, and nothing after that',
     );
-    const b = ui.hot.filter(q => q.w === 60);
+    const b = ui.hot.filter(q => q.s === 'Quit');
     assert.equal(b.length, 1);
     b[0].fn();
     assert.equal(n, 1);
@@ -1564,10 +1572,9 @@ test('the copy played on the web has "3D version" on the title in place of "Quit
       ui.hot = [];
       words.length = 0;
       drawTitle(G);
-      assert.equal(ui.hot.filter(b => b.w === 60).length, 0);
-      const b = ui.hot.filter(q => q.w === 74);
+      assert.equal(ui.hot.filter(b => b.s === 'Quit').length, 0);
+      const b = ui.hot.filter(q => q.s === '3D version');
       assert.equal(b.length, 1);
-      assert.ok(tw('3D version') < 74);
       b[0].fn();
       assert.deepEqual(to, ['3d/']);
     }
@@ -1589,28 +1596,38 @@ test('a downloaded copy has "3D version" beside "Quit", and room for every butto
     done.levels = { ...done.levels, 6: { things: [{ id: 'girl', k: 'event', event: 'ysolde', used: true }], rooms: [] } };
     for (const S of [null, game('mage', 100), done])
       for (const book of [[], [{}]]) {
-        const G = { S, R: null, book, resume() {}, create() {}, erase() {}, quit() {}, leave() {} };
+        const G = { S, R: null, book, slots: {}, resume() {}, create() {}, erase() {}, quit() {}, leave() {} };
         ui.now += 10000;
         ui.hot = [];
         words.length = 0;
         drawTitle(G);
-        const row = ui.hot.filter(b => b.y > 220).sort((a, b) => a.x - b.x);
-        assert.equal(row.length, 4 + !!S + book.length);
-        assert.ok(row[0].x >= 4 && row.at(-1).x + row.at(-1).w <= 476);
-        row.slice(1).forEach((b, i) => assert.equal(b.x - row[i].x - row[i].w, 8));
-        const fits = ['New game', 'Settings', ...(book.length ? ['Earlier games'] : []), '3D version', 'Quit'];
-        row.slice(-fits.length).forEach((b, i) => assert.ok(tw(fits[i]) + 6 <= b.w, fits[i]));
+        const all = ui.hot.filter(b => b.s),
+          labels = all.map(b => b.s);
+        assert.deepEqual(labels, [
+          ...(S === done ? ['The last page'] : S ? ['Continue'] : []),
+          'New game',
+          'Saved games',
+          ...(book.length ? ['Earlier games'] : []),
+          'Settings',
+          '3D version',
+          'Quit',
+        ]);
+        for (const b of all) {
+          assert.ok(b.y > 216 && b.y + b.h < 258, `${b.s} is below the picture`);
+          assert.ok(b.x >= 4 && b.x + b.w <= 476 && tw(b.s) + 6 <= b.w, b.s);
+          for (const o of all)
+            assert.ok(o === b || o.y !== b.y || Math.abs(o.x - b.x) === 0 || Math.abs(o.x - b.x) >= b.w + 8, `${b.s} and ${o.s}`);
+        }
         if (S === done) {
           let n = 0;
           G.resume = () => n++;
-          assert.ok(tw('The last page') + 6 <= row[0].w);
-          row[0].fn();
+          all[0].fn();
           assert.equal(n, 1, 'the way back to the last page');
-        } else assert.ok(!S || (tw('Continue') + 6 <= row[0].w && tw('Yes, start again') + 4 <= row[1].w), 'the question fits');
+        } else assert.ok(tw('Yes, start again') + 6 <= 108, 'the question fits');
         notThere();
         words.length = 0;
         drawTitle(G);
-        assert.ok(words.some(q => q[1] === 258));
+        assert.ok(words.some(q => q[1] === 260));
       }
   } finally {
     globalThis.location = was;
@@ -2243,7 +2260,7 @@ test('spells are chosen after a rest, with one warning for a mage with a spell t
     for (const n of [0, 1]) {
       draw();
       if (n && two) {
-        ui.hot.find(b => b.w === 110 && b.y === 36).fn();
+        ui.hot.find(b => b.h === 14 && b.y === 36).fn();
         draw();
       }
       assert.equal(spells().length, 0, 'nothing to choose before a fight');
@@ -2481,7 +2498,9 @@ test('a reward card says whether it is a weapon, armour or something else, and w
     find = id => ({ k: 'find', id });
   assert.equal(say(find('oath')), 'Magic weapon for Edric');
   assert.equal(say(find('plate')), 'Magic armour for Edric');
-  for (const id of ['ring', 'boots', 'slippers']) assert.equal(say(find(id)), 'Magic item for Edric');
+  assert.equal(say(find('ring')), 'Magic ring for Edric');
+  assert.equal(say(find('boots')), 'Magic shoes for Edric');
+  assert.equal(forWhom(find('needle'), 'Edric', 2, { cls: 'ranger', wep: 'short' }), 'Magic Short Sword for Edric');
   assert.equal(say({ k: 'plus', slot: 'w' }), 'Better weapon for Edric');
   assert.equal(say({ k: 'plus', slot: 'a' }), 'Better armour for Edric');
   const all = [...Object.keys(GEAR).map(find), { k: 'plus', slot: 'w' }, { k: 'plus', slot: 'a' }];
@@ -2511,7 +2530,7 @@ test('a reward card says whether it is a weapon, armour or something else, and w
   assert.deepEqual(over, []);
   for (const o of S.offers.slice(0, 2))
     assert.ok(
-      words.some(q => q[2] === tw(forWhom(o, S.party[0].name, 3)) + 1),
+      words.some(q => q[2] === tw(forWhom(o, S.party[0].name, 3, S.party[0])) + 1),
       'the line is on the card',
     );
 });
@@ -3032,6 +3051,8 @@ test('the gate says what to do next, lists only levels that can be chosen, and i
         openPlace('gate');
         draw();
         assert.ok(wrap(GOALS(S), 222).length <= 2, GOALS(S));
+        // The two panels on the left begin at 36 and at 76, and no line may stand on the edge between them.
+        assert.ok(!words.some(([x, y]) => x === 16 && y > 61 && y < 76), 'the task fits its panel');
         assert.equal(rows().length, n > 1 ? n : 0);
         if (n > 1) {
           rows()[0].fn();

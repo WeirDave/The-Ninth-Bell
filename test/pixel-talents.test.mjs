@@ -278,3 +278,20 @@ test('somebody alone gains nothing from hiding: nothing that brings the end of t
     assert.ok(u.hidden);
   }
 });
+
+test('the talents of a mage and a cleric work with whatever was chosen, not only with the first spells', async () => {
+  const { about, harmOf, SPELLBOOK, CANTRIPS } = await import('../pixel/rules.js'),
+    { TALENTS } = await import('../pixel/talents.js');
+  const u = (...tal) => ({ name: 'Ada', cls: 'mage', lv: 7, tal });
+  for (const k of TALENTS.bolts.for)
+    if (k !== 'missile') {
+      assert.equal(harmOf(u('bolts'), k)[0], harmOf(u(), k)[0] + 1, k);
+      assert.notEqual(about(u('bolts'), k), about(u(), k), `${k} says so`);
+    }
+  for (const k of CANTRIPS) assert.match(about(u('kindle'), k), /leaps to another enemy/, k);
+  for (const k of TALENTS.extend.for) assert.notEqual(about(u('extend'), k), about(u(), k), k);
+  // Every spell that does harm is on the list, so that a new one cannot be forgotten.
+  const { PAGES } = await import('../pixel/magic.js');
+  assert.deepEqual([...PAGES.harm.L].sort(), [...TALENTS.bolts.for].sort());
+  for (const k of TALENTS.extend.for) assert.ok(SPELLBOOK.includes(k), k);
+});

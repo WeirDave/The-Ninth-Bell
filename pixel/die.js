@@ -6,12 +6,9 @@ import { ABILITY_NAME } from './party.js';
 
 const { abs, min, max, floor, round, hypot, sin, cos, PI } = Math,
   PHI = (1 + 5 ** 0.5) / 2;
-/** How long it tumbles, how long it lies there to be read, and when it strikes the table, in milliseconds. */
+/** How long it tumbles, and when it strikes the table, in milliseconds. After that it lies there until somebody goes on. */
 export const TUMBLE = 1100,
-  ROLL = TUMBLE + 900,
   KNOCKS = [260, 560, 800, 960];
-/** How long the whole roll is on the screen. A 20 and a 1 are looked at a little longer. */
-export const lasts = R => ROLL + (R.n === 20 || R.n === 1 ? 900 : 0);
 
 // ---------- the solid
 const scale = (a, k) => a.map(v => v * k),
@@ -200,30 +197,31 @@ export const SPOTS = {
     [1, -1],
   ],
 };
+/** How steeply a six-sided die is looked down on, in radians. */
+const STEEP = 1.06;
 /**
- * A six-sided die, with spots. It is seen a little from above and from the right, but the face in front is kept a true square: turned in space, a square this
- * small has crooked edges, and its spots cannot be told apart.
+ * A six-sided die, with spots. It is read as on a table: the number that was rolled lies on top, and the die is looked down on, so that the top is by far the largest
+ * face. It comes to rest square to the picture, because the edges of a slanted one this small are crooked, and its spots cannot be told apart.
  */
 function drawCube(x, y, r, n, left, c) {
-  const M = resting(n, 6),
+  const [side, up, look] = resting(n, 6),
+    M = [side, look, scale(up, -1)],
     axis = unit([0.55, 1, 0.25]),
+    S = sin(STEEP),
+    C = cos(STEEP),
+    EYE = [0, S, C],
     at = p =>
       turned(
         M.map(m => dot(p, m)),
         axis,
         -left * 15,
       ),
-    S = 0.36,
-    EYE = unit([S, S, 1]),
-    mx = x - r * S * 0.29,
-    my = y + r * S * 0.29;
-  const put = p => [round(mx + (p[0] - (p[2] - 0.577) * S) * r), round(my - (p[1] - (p[2] - 0.577) * S) * r)];
+    put = p => [round(x + p[0] * r), round(y - (p[1] * C - p[2] * S) * r)];
   const L = SOLIDS[6]
     .map(f => {
       const A = f.at.map(at),
-        m = at(f.look).map(v => v * 0.577),
         half = (a, b) => minus(A[a], A[b]).map(v => v / 2);
-      return { n: f.n, look: at(f.look), m, u: half(1, 0), v: half(1, 2), P: A.map(put) };
+      return { n: f.n, look: at(f.look), m: at(f.look).map(v => v * 0.577), u: half(1, 0), v: half(1, 2), P: A.map(put) };
     })
     .filter(f => dot(f.look, EYE) > 0.02)
     .sort((a, b) => dot(a.look, EYE) - dot(b.look, EYE));
@@ -239,34 +237,30 @@ function drawCube(x, y, r, n, left, c) {
       P.forEach((p, k) => edge(p, P[(k + 1) % 4], '#0c0912'));
     }
   for (const f of L) {
-    const l = dot(f.look, LIGHT);
-    fill(f.P, l > 0.55 ? blend(c, '#fff0c8', (l - 0.55) * 0.7) : blend(c, '#1c1034', (0.55 - l) * 0.8));
+    // The light falls from above: the top is bright, and the side below it stays in the shade.
+    const l = f.look[1];
+    fill(f.P, l > 0.4 ? blend(c, '#fff0c8', (l - 0.4) * 0.3) : blend(c, '#1c1034', (0.4 - l) * 0.9));
   }
-  for (const f of L) f.P.forEach((p, k) => edge(p, f.P[(k + 1) % 4], blend(c, '#fff0c8', 0.4)));
+  for (const f of L) f.P.forEach((p, k) => edge(p, f.P[(k + 1) % 4], blend(c, '#fff0c8', f.look[1] > 0.4 ? 0.5 : 0.15)));
   for (const f of L) {
-    const flat = !left && f.n === n,
-      [cx, cy] = put(f.m),
-      step = round(r * 0.3),
-      D = r * 0.1;
+    const top = !left && f.n === n;
     for (const [a, b] of SPOTS[f.n]) {
-      if (flat) {
-        const X = cx + a * step,
-          Y = cy - b * step;
-        g.fillStyle = '#fff4d8';
-        g.fillRect(X - 1, Y - 2, 3, 5);
-        g.fillRect(X - 2, Y - 1, 5, 3);
+      const o = f.m.map((v, i) => v + (f.u[i] * a + f.v[i] * b) * 0.54);
+      if (top) {
+        const [X, Y] = put(o);
+        g.fillStyle = '#fffaf0';
+        g.fillRect(X - 1, Y - 2, 3, 4);
+        g.fillRect(X - 2, Y - 1, 5, 2);
         continue;
       }
-      const o = f.m.map((v, i) => v + (f.u[i] * a + f.v[i] * b) * 0.54),
-        k = D / r / 0.577;
-      // At rest the top and the side are only a few dots deep, and a spot there is a short line along the edge.
+      // The front is seen at a slant, so its dots are flat, and too small for a drawn shape.
       if (!left) {
-        const [X, Y] = put(o),
-          top = f.look[1] > 0.5;
-        g.fillStyle = blend(c, '#fff4d8', 0.6);
-        g.fillRect(top ? X - 1 : X, top ? Y : Y - 1, top ? 3 : 1, top ? 1 : 3);
+        const [X, Y] = put(o);
+        g.fillStyle = blend(c, '#fff4d8', 0.3);
+        g.fillRect(X - 1, Y, 3, 1);
         continue;
       }
+      const k = 0.17;
       fill(
         [
           [-1, 0],
@@ -274,15 +268,15 @@ function drawCube(x, y, r, n, left, c) {
           [1, 0],
           [0, -1],
         ].map(([p, q]) => {
-          const z = o.map((v, i) => v + (f.u[i] * p + f.v[i] * q) * k * 1.3);
-          return [mx + (z[0] - (z[2] - 0.577) * S) * r, my - (z[1] - (z[2] - 0.577) * S) * r];
+          const z = o.map((v, i) => v + (f.u[i] * p + f.v[i] * q) * k);
+          return [x + z[0] * r, y - (z[1] * C - z[2] * S) * r];
         }),
         blend(c, '#fff4d8', 0.75),
       );
     }
   }
 }
-/** The die with its middle on (x, y) and `n` coming to the front. `left` is how much of the tumbling is still to come, from 1 to 0. A small one has only the number in front, in small letters. */
+/** The die with its middle on (x, y) and `n` coming to the front, or to the top of one with six sides. `left` is how much of the tumbling is still to come, from 1 to 0. A small one has only the number in front, in small letters. */
 export function drawDie(x, y, r, n, left = 0, c = '#5c4aa4', sides = 20) {
   if (sides === 6) return drawCube(x, y, r, n, left, c);
   const M = resting(n, sides),
@@ -324,18 +318,18 @@ export function drawDie(x, y, r, n, left = 0, c = '#5c4aa4', sides = 20) {
   }
 }
 
-/** One moment of a roll, `t` milliseconds after it began: `R` is { n, need }, and for a check also { check, score, mod }. `who` draws the one who rolls, with their feet on the point it is given. */
-export function drawRoll(R, name, t, who) {
+/** One moment of a roll, `t` milliseconds after it began: `R` is { n, need }, and for a check also { check, score, mod }. `who` draws the one who rolls, with their feet on the point it is given, and `go` goes on once it has been read. */
+export function drawRoll(R, name, t, who, go) {
   const k = min(1, t / TUMBLE),
     left = (1 - k) ** 2,
     down = k >= 1,
     ok = R.n >= R.need,
     X = W / 2,
-    Y = 116,
+    Y = 104,
     r = 38;
   rect(0, 0, W, 227, '#07050c', 0.93 * min(1, t / 160));
-  who(X - 104, 162);
-  mid(X, 34, `${name} rolls${R.check ? `: ${ABILITY_NAME[R.check]} check` : ''}`, OR);
+  who(X - 104, 150);
+  mid(X, 36, `${name} rolls${R.check ? `: ${ABILITY_NAME[R.check]} check` : ''}`, OR);
   // It comes in from the right, and every bounce is lower than the one before.
   const from = [0, ...KNOCKS, TUMBLE],
     i = max(
@@ -368,10 +362,11 @@ export function drawRoll(R, name, t, who) {
   }
   drawDie(x, Y - h, r, R.n, down ? 0 : left, down ? (best ? '#b07c1c' : worst ? '#5c0c1c' : ok ? '#2c7048' : '#a83244') : '#5c4aa4');
   if (!down) return;
-  if (best || worst) big(X, 170, best ? 'Natural 20!' : 'Natural 1', best ? GOLD : '#ff7a6a', 2);
-  else mid(X, 172, ok ? 'It is enough' : 'It is not enough', ok ? '#8af08a' : '#ff9a7a');
-  if (best && R.bonus) bonus(R, 192);
-  else mid(X, best || worst ? 192 : 184, best || worst ? `Needed ${R.need} or more${because(R)}` : needed(R), CR);
+  if (best || worst) big(X, 156, best ? 'Natural 20!' : 'Natural 1', best ? GOLD : '#ff7a6a', 2);
+  else mid(X, 160, ok ? 'It is enough' : 'It is not enough', ok ? '#8af08a' : '#ff9a7a');
+  if (best && R.bonus) bonus(R, 178, 2);
+  else mid(X, best || worst ? 180 : 174, best || worst ? `Needed ${R.need} or more${because(R)}` : needed(R), CR);
+  wideButton(X - 55, 202, 110, keyed('Go on'), go, true, 22);
 }
 /** What was rolled and what it took, in words. */
 export const needed = R => `${R.n === 20 || R.n === 1 ? `Natural ${R.n}` : `Rolled ${R.n}`}, needed ${R.need} or more${because(R)}`;
@@ -379,9 +374,9 @@ export const needed = R => `${R.n === 20 || R.n === 1 ? `Natural ${R.n}` : `Roll
 const because = R =>
   R.check ? ` (${ABILITY_NAME[R.check]} ${R.score}${R.mod ? `: ${Math.abs(R.mod)} ${R.mod > 0 ? 'easier' : 'harder'}` : ''})` : '';
 /** What a natural 20 brought on top of the rest. */
-function bonus(R, y) {
+function bonus(R, y, most = 3) {
   wrap('Bonus: ' + R.bonus.join(', ').replace(/\.,/g, ','), 400)
-    .slice(0, 3)
+    .slice(0, most)
     .forEach((l, i) => mid(W / 2, y + i * 11, l, '#ffe9a0'));
 }
 /** The same under the result, where it can be read for as long as anybody likes. */
@@ -444,7 +439,7 @@ export function drawFirst(e, t, go) {
       [e.we, W / 2 - 56, OURS, 'The party'],
       [e.they, W / 2 + 62, THEIRS, 'The enemies'],
     ]) {
-      drawDie(X + left * (X < W / 2 ? -60 : 60), Y - left * 14, 20, n, left, c, 6);
+      drawDie(X + left * (X < W / 2 ? -60 : 60), Y - left * 14, 24, n, left, c, 6);
       mid(X, 129, s, DIM);
     }
     if (left) return;
@@ -474,21 +469,21 @@ export function drawNerve(e, t, go) {
   if (a < 1) return;
   rect(x0, 36, w, 1, '#a88654');
   rect(x0, 205, w, 1, '#a88654');
-  mid(W / 2, 42, 'Half of them have fallen', OR);
-  mid(W / 2, 54, 'An enemy runs if two dice show more than its nerve.', DIM);
+  mid(W / 2, 42, 'Will the enemies run away?', OR);
+  mid(W / 2, 54, 'Half of them are dead. Two dice are rolled to see whether the rest lose their nerve.', DIM);
   for (const [n, X] of [
     [e.a, W / 2 - 28],
     [e.b, W / 2 + 28],
   ])
-    drawDie(X + left * (X < W / 2 ? -60 : 60), 89 - left * 14, 20, n, left, THEIRS, 6);
-  if (!left) mid(W / 2, 112, `The dice show ${e.a + e.b}`, GOLD);
+    drawDie(X + left * (X < W / 2 ? -60 : 60), 86 - left * 14, 24, n, left, THEIRS, 6);
+  if (!left) mid(W / 2, 112, `Rolled ${e.a + e.b}`, GOLD);
   const rows = [[]],
     gap = 16,
     wide = R => R.reduce((n, q) => n + tw(q.s + q.end) + gap, -gap);
   for (const q of e.who) {
     const o = {
-      s: `${q.name}${q.of > 1 ? ` (${q.of})` : ''}: ${q.nerve ? `nerve ${q.nerve}` : 'never runs'}`,
-      end: q.nerve ? (q.run ? ', runs' : ', stays') : '',
+      s: `${q.name}${q.of > 1 ? ` x${q.of}` : ''}: ${q.nerve ? `${q.of > 1 ? 'run' : 'runs'} on ${q.nerve + 1} or more` : 'never runs'}`,
+      end: '',
       c: left || !q.nerve ? DIM : q.run ? '#8af08a' : '#ff9a7a',
     };
     if (rows.at(-1).length && wide([...rows.at(-1), o]) > w - 16) rows.push([]);
@@ -507,14 +502,19 @@ export function drawNerve(e, t, go) {
     W / 2,
     158,
     !e.run
-      ? 'They stand their ground'
+      ? 'Nobody runs away'
       : all
         ? e.run > 1
-          ? 'All of them lose their nerve'
-          : 'The last one runs'
-        : `${e.run} of them run${e.run > 1 ? '' : 's'} away, and ${e.stay} stay${e.stay > 1 ? '' : 's'}`,
+          ? 'All of them run away!'
+          : 'The last enemy runs away!'
+        : `${e.run} run${e.run > 1 ? '' : 's'} away, and ${e.stay} stay${e.stay > 1 ? '' : 's'}`,
     e.run ? '#8af08a' : '#ff9a7a',
   );
-  mid(W / 2, 169, e.run ? 'Whoever runs makes for a door, and does not fight.' : 'Nobody runs. This is rolled only once in a fight.', CR);
+  mid(
+    W / 2,
+    169,
+    e.run ? 'Those who run head for the nearest door, and fight no more.' : 'They fight on. This is rolled only once in a fight.',
+    CR,
+  );
   wideButton(W / 2 - 55, 181, 110, keyed('Go on'), go, true, 20);
 }

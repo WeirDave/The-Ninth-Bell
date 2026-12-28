@@ -113,9 +113,9 @@ Thin wires just above the floor are **traps**. Jump over them with `Space`, or l
 
 A closed door may have enemies behind it. The party stops there, and the screen "At the door" shows what can be tried first.
 
-<p align="center"><img src="images/at-the-door.png" width="720" alt="The screen At the door, with six things that can be tried"></p>
+<p align="center"><img src="images/at-the-door.png" width="720" alt="The screen At the door, with what can be tried before the door opens, and three ways to open it"></p>
 
-**Listen first.** It is free, and can tell you who is inside. Only one person can listen at each door, and a thief is by far the best at it. After that, everybody can try one thing. Then "Open the door", or "Step back" and come again later.
+**Listen first.** It is free, and can tell you who is inside. Only one person can listen at each door, and a thief is by far the best at it. After that, everybody can try one thing. Then choose one of the ways to open the door, such as "Simply open it", or "Step back" and come again later.
 
 ## 6. Win your first fight
 

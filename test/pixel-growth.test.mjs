@@ -506,10 +506,9 @@ test('a six-sided die has as many spots as it counts, and the dice for the nerve
   };
   const early = show(FIRST / 2),
     late = show(FIRST);
-  assert.match(early, /Drowned Miner \(2\): nerve 5#/);
-  assert.doesNotMatch(early, /The dice show|, runs|, stays/);
-  assert.match(late, /The dice show 6/);
-  assert.match(late, /nerve 5, runs/);
-  assert.match(late, /nerve 6, stays/);
-  assert.match(late, /Skeleton \(2\): never runs/);
+  assert.match(early, /Drowned Miner x2: run on 6 or more#/);
+  assert.doesNotMatch(early, /Rolled|run away, and/);
+  assert.match(late, /Rolled 6/);
+  assert.match(late, /2 run away, and 10 stay/);
+  assert.match(late, /Skeleton x2: never runs/);
 });

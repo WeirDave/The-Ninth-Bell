@@ -751,7 +751,7 @@ const COLOURS = [
     ['#3c6a48', '#24432f'],
     ['#3f5a92', '#28395f'],
   ],
-  CROSS = { x: 447, y: 3, w: 19, h: 19 };
+  CROSS = { x: 428, y: 3, w: 19, h: 19 };
 export function drawJournal(G) {
   if (!book) book = bookOf(G.S);
   const now = chapter();
@@ -825,12 +825,7 @@ export function journalKey(e) {
   }
   return false;
 }
-/** The way into the journal from the street and from the halls: at the upper right, and there below the small map. A finger may miss it by a little. */
+/** The way into the journal from the town and from the halls: beside "Talents", wherever the party stands at the bottom. */
 export function journalButton(G) {
-  const halls = G.S.stage === 'walk',
-    x = halls ? W - 66 : W - 65,
-    y = halls ? 69 : 1,
-    h = halls ? 17 : 14;
-  if (touch) button(x - 6, y - 2, W - x + 6, h + 8, () => G.journal());
-  wideButton(x, y, 61, touch ? 'Journal' : `${cap('J')}  Journal`, () => G.journal(), true, h);
+  wideButton(392, 232, 83, touch ? 'Journal' : `${cap('J')}  Journal`, () => G.journal());
 }

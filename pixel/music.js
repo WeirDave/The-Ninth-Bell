@@ -315,6 +315,8 @@ export function tuneFor({ title, making, old, S, R, F }) {
   if (old) return ['halls', 0];
   if (!q.depth) return ['town', 0];
   const low = -2 * ((q.depth - 1) >> 1);
+  // Behind the door somebody is waiting. Once they have stood aside, nobody is tense any more.
+  if ((q.stage === 'skills' && !q.talk?.free) || q.stage === 'prep') return ['fight', 0];
   // Once the lock is open or broken there is nothing left to be tense about.
   if (q.stage === 'lock' && !q.talk?.said) return ['lock', low];
   return q.depth === 6 && q.flags?.boss6 ? ['bell', 0] : [['halls', 'bones', 'works'][(q.depth - 1) >> 1], 0];
@@ -323,11 +325,12 @@ export function tuneFor({ title, making, old, S, R, F }) {
 /** The setting "Music" goes through these. */
 export const LEVELS = ['Off', 'Quiet', 'Medium', 'Loud'];
 const GAIN = [0, 0.35, 0.65, 1],
-  AHEAD = 0.3,
+  AHEAD = 1.4,
   scores = {},
   place = {};
 let bus = null,
   on = '',
+  todo = null,
   next = 0;
 function silence(A) {
   if (!bus) return;
@@ -343,14 +346,19 @@ function silence(A) {
 const PLAYERS = { harpsichord: [2.3, 0.16], harp: [1, 1.1], lute: [1.9, 0.3], flute: [0.75, 0.05] },
   notes = {};
 /** Every third half step is worked out, and the notes between are played from the nearest, a little faster or slower. */
+const third = n => Math.round(n / 3) * 3,
+  keyOf = ([what, n, , , , who], up) => (what === 'toll' ? '' : who ? `${who} ${third(n + up)}` : `${what} 0`);
+/** Works out one note, which takes some thousandths of a second. */
+function prepare(A, k) {
+  const [what, at] = k.split(' '),
+    w = bandWave(what, hz(+at)),
+    b = (notes[k] = A.createBuffer(1, w.length, RATE));
+  b.getChannelData(0).set(w);
+}
 function wave(A, what, n) {
-  const at = Math.round(n / 3) * 3,
+  const at = third(n),
     k = `${what} ${at}`;
-  if (!notes[k]) {
-    const w = bandWave(what, hz(at)),
-      b = (notes[k] = A.createBuffer(1, w.length, RATE));
-    b.getChannelData(0).set(w);
-  }
+  if (!notes[k]) prepare(A, k);
   const s = A.createBufferSource();
   s.buffer = notes[k];
   if (n !== at) s.playbackRate.value = 2 ** ((n - at) / 12);
@@ -396,8 +404,8 @@ function play(A, T, [what, n, len, v, late = 0, who], t, up) {
   }
 }
 /**
- * Called on every frame with what tuneFor() gave and the setting. It plays a little ahead, so that a slow frame leaves no gap. A page that is not
- * shown has no frames, and so no music. A tune goes on in the bar where it was left, so that the halls do not start over after every fight.
+ * Called on every frame with what tuneFor() gave and the setting. It plays more than a second ahead, so that no slow frame leaves a gap, and works out
+ * at most one new note in a frame, long before it is needed. A page that is not shown has no frames, and so no music. A tune goes on in the bar where it was left, so that the halls do not start over after every fight.
  */
 export function updateMusic(want, level) {
   const A = audio();
@@ -418,7 +426,9 @@ export function updateMusic(want, level) {
     bus.connect(outlet(A));
     bus.v = v;
     on = k;
-    next = A.currentTime + 0.25;
+    next = A.currentTime + 0.5;
+    // The notes that are still to be worked out, in the order in which they are played.
+    todo = [];
     place[k] = (Math.floor((place[k] || 0) / bar) * bar) % L.length;
   }
   if (bus.v !== v) {
@@ -426,9 +436,23 @@ export function updateMusic(want, level) {
     bus.gain.setTargetAtTime(v, A.currentTime, 0.03);
   }
   if (next < A.currentTime) next = A.currentTime + 0.05;
+  let made = false;
   while (next < A.currentTime + AHEAD) {
+    const lack = L[place[k]].map(q => keyOf(q, up)).find(q => q && !notes[q]);
+    if (lack) {
+      // One in a frame, unless it has to be heard at once.
+      if (made && next > A.currentTime + 0.12) break;
+      prepare(A, lack);
+      made = true;
+      continue;
+    }
     for (const q of L[place[k]]) play(A, T, q, next, up);
     next += T.step;
     place[k] = (place[k] + 1) % L.length;
   }
+  if (made || !todo) return;
+  if (!todo.length) todo = [...new Set([...L.slice(place[k]), ...L.slice(0, place[k])].flat().map(q => keyOf(q, up)))];
+  todo = todo.filter(q => q && !notes[q]);
+  if (todo.length) prepare(A, todo.shift());
+  else todo = null;
 }

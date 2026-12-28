@@ -33,7 +33,19 @@ import * as Skills from './skills.js';
 import { SKILLS, heard, outlook, triesOf, stillUp } from './approach.js';
 import { drawResult } from './die.js';
 import { drawFound, drawLock, foundKey } from './found.js';
-import { drawTalk, talkKey, drawParty as people, bust, isRolling, beforeRoll, showRoll, endRoll, drawRolling } from './talk.js';
+import {
+  drawTalk,
+  talkKey,
+  drawParty as people,
+  bust,
+  isRolling,
+  beforeRoll,
+  showRoll,
+  endRoll,
+  drawRolling,
+  hearLevel,
+  isLevel,
+} from './talk.js';
 import { drawCreate, createKey } from './create.js';
 import { drawOpening, openingKey, telling, drawArrival, arrivalKey } from './opening.js';
 import {
@@ -108,30 +120,23 @@ function party(G) {
     },
     opens: 1,
     quiet: tree.open,
+    plain: rising(G.S) || (G.S.stage === 'reward' && G.S.rises?.length > 0),
     button: tree.open ? { n: 'Done', f: () => tree(false) } : undefined,
   });
 }
 
 // ---------- the halls
+/** Until when the words about an open chest can be read before a new level takes the screen. */
+let reading = 0;
+/** Whether the screen of a new level is due. A chest is looked into first, and what was in it is read. */
+const riseNow = S => rising(S) && !(S.stage === 'walk' && (lidMoving() || S.says || ui.now < reading));
 const say = s => {
   if (s) tell(s);
-  if (s) toast = { L: wrap(s, 330).slice(0, 3), s, t: ui.now };
+  if (s) toast = { L: wrap(s, 330).slice(0, 6), s, t: ui.now };
 };
 function walkOn(G, dt) {
-  const S = G.S;
-  S.tough = toughOf(S);
-  if (tree.open || sheet.id || rising(S)) return;
-  updateWalk(dt * 1000, {
-    stop: (r, door) => {
-      if (turned(G, r, door)) return;
-      SFX.knock();
-      G.act(q => {
-        q.pos = walkPos();
-        return Skills.stopAt(q, r.id, r.doors.indexOf(door));
-      });
-    },
-    room: (r, door) => {
-      if (turned(G, r, door)) return;
+  const S = G.S,
+    enter = (r, door) => {
       const i = Math.max(
         0,
         r.doors.findIndex(d => d === door || (d.x === door?.x && d.y === door?.y)),
@@ -141,6 +146,25 @@ function walkOn(G, dt) {
         q.pos = walkPos();
         Saga.meetRoom(q, r.id, i);
       });
+    };
+  S.tough = toughOf(S);
+  if (tree.open || sheet.id || riseNow(S)) return;
+  updateWalk(dt * 1000, {
+    stop: (r, door) => {
+      if (turned(G, r, door)) return;
+      // A door that has been broken in or oiled leads straight inside.
+      if (Skills.ajar(r)) {
+        enter(r, door);
+        return;
+      }
+      SFX.knock();
+      G.act(q => {
+        q.pos = walkPos();
+        return Skills.stopAt(q, r.id, r.doors.indexOf(door));
+      });
+    },
+    room: (r, door) => {
+      if (!turned(G, r, door)) enter(r, door);
     },
     thing: (t, byHand) => {
       const was = S.depth,
@@ -246,6 +270,8 @@ function drawHalls(G) {
     quiet = ui.now;
   }
   if (S.says && !lidMoving()) {
+    if (isLevel(S.says)) hearLevel(S);
+    if (rising(S)) reading = ui.now + 1500 + S.says.length * 45;
     say(S.says);
     S.says = '';
     quiet = ui.now;
@@ -352,7 +378,7 @@ const told = (m, k) => [ABIL[k].n, explain({ tal: m.talents, name: m.name, lv: m
 function headed(M, m) {
   const [s, p] = [Saga.slots(m), Saga.praying(m)],
     what = s && p ? 'Spells and prayers' : s ? 'Spells' : 'Prayers',
-    room = M.length > 1 ? 214 - tw(`Next: ${short(M[(M.indexOf(m) + 1) % M.length].name, 72)}`) : 220;
+    room = M.length > 1 ? 204 - tw(`Next: ${short(M[(M.indexOf(m) + 1) % M.length].name, 72)}`) : 220;
   return [`${what} of ${m.name}`, `${m.name}: ${what.toLowerCase()}`, what].find(t => tw(t) <= room) || what;
 }
 /** Turns to the next of them, if there is more than one. */
@@ -360,12 +386,20 @@ function nextMage(M, m, x, y) {
   if (M.length < 2) return;
   const i = M.indexOf(m) + 1,
     q = M[i % M.length],
-    h = inBox({ x, y, w: 110, h: 14 });
-  right(x + 108, y + 4, `Next: ${short(q.name, 72)}`, h ? CR : '#8fb4ff');
-  button(x, y, 110, 14, () => {
-    whose = q.id;
-    SFX.tick();
-  });
+    s = `Next: ${short(q.name, 72)}`,
+    w = tw(s) + 12;
+  wideButton(
+    x + 110 - w,
+    y,
+    w,
+    s,
+    () => {
+      whose = q.id;
+      SFX.tick();
+    },
+    true,
+    14,
+  );
 }
 /** The box that explains whatever is pointed at. Without a title there is room for five lines, and `more` follows the text in grey. */
 function explained(y, h, [title, s, more], c, hint) {
@@ -744,8 +778,7 @@ function leaveResult(G) {
     if (Saga.canLearn(S)) tree(true);
     return;
   }
-  // Nothing is left to choose from, so the door opens.
-  if (!Skills.canTry(S)) leaveDoor(G, true);
+  if (S.stage !== 'skills') SFX.meet();
 }
 function trySkill(G, o) {
   if (!o || o.why) {
@@ -769,16 +802,7 @@ function drawSkills(G) {
     K = wrap(`Inside: ${known}`, 380);
   wash();
   // Many kinds of enemies need both lines.
-  if (T.said || !known)
-    head(
-      G,
-      'At the door',
-      T.said
-        ? ''
-        : Skills.ajar(Saga.roomOf(S))
-          ? 'The door is open. Whoever has not tried anything yet still can.'
-          : 'The door is closed. One person can listen, and everybody can try one thing.',
-    );
+  if (T.said || !known) head(G, 'At the door', T.said ? '' : 'The door is closed. Nobody in the party knows who is behind it.');
   else head(G, ...(K.length > 1 ? K : ['At the door', K[0]]));
   if (T.said) {
     const s = sprite(who.id, palOf(who.id));
@@ -797,24 +821,56 @@ function drawSkills(G) {
     party(G);
     return;
   }
-  // Eight rows, for a party with somebody of every class, stand closer together.
+  // First what can be done while the door is still closed, one below the other, and then the ways to open it, side by side.
   const O = Skills.optionsAt(S),
-    tight = O.length > 7 ? 2 : 0,
-    h = 22 - tight;
-  O.forEach((o, i) => {
-    const y = 34 + i * (h + (tight ? 0 : 1)),
-      t = tight ? 1 : 0,
-      on = !o.why && inBox({ x: 24, y, w: 432, h });
-    panel(24, y, 432, h, on ? GOLD : o.why ? '#4a4050' : '#a88654', o.why ? '#1c1826' : on ? '#4a281e' : '#2a2030');
-    text(31, y + 8 - t, touch ? '' : i + 1, o.why ? '#948aa2' : OR);
-    bust(o.who, 41, y + 3 - t, 16);
-    text(66, y + 3 - t, o.n, o.why ? DIM : CR);
-    right(448, y + 3 - t, o.why || `${ABILITY_NAME[o.check]} check`, o.why === 'It worked' ? '#8ac07a' : o.why ? '#c07868' : OR);
-    text(66, y + 12 - t, o.d, DIM);
-    button(24, y, 432, h, () => trySkill(G, o), { skill: o.k });
+    first = O.filter(o => !o.opens),
+    ways = [
+      ...O.filter(o => o.opens).map(o => ({
+        n: `${short(o.who.name, 134 - tw(` ${o.opens}`) - (touch ? 0 : 12))} ${o.opens}`,
+        sub: `${ABILITY_NAME[o.check]} check`,
+        d: o.d,
+        key: O.indexOf(o) + 1,
+        skill: o.k,
+        f: () => trySkill(G, o),
+      })),
+      {
+        n: 'Simply open it',
+        sub: 'No check',
+        d: 'The party looks in, and the dice say who moves first.',
+        key: cap('F'),
+        skill: 'open',
+        f: () => leaveDoor(G, true),
+      },
+    ],
+    h = first.length > 5 ? 20 : 22;
+  text(24, 35, 'Before the door opens: one attempt for each', OR);
+  first.forEach((o, i) => {
+    const y = 45 + i * h,
+      on = !o.why && inBox({ x: 24, y, w: 432, h: h - 1 }),
+      t = h > 20 ? 1 : 0;
+    panel(24, y, 432, h - 1, on ? GOLD : o.why ? '#4a4050' : '#a88654', o.why ? '#1c1826' : on ? '#7a3040' : '#5a2430');
+    text(31, y + 6 + t, touch ? '' : i + 1, o.why ? '#948aa2' : OR);
+    bust(o.who, 41, y + 2, 16);
+    text(66, y + 1 + t, o.n, o.why ? DIM : CR);
+    right(448, y + 1 + t, o.why || `${ABILITY_NAME[o.check]} check`, o.why === 'It worked' ? '#8ac07a' : o.why ? '#c07868' : OR);
+    text(66, y + 10 + t, o.d, o.why ? DIM : '#d0c4c8');
+    button(24, y, 432, h - 1, () => trySkill(G, o), { skill: o.k });
   });
-  wideButton(W / 2 - 124, 202, 120, withKey('Esc', 'Step back'), () => leaveDoor(G), true, 22);
-  wideButton(W / 2 + 4, 202, 120, keyed(Skills.ajar(Saga.roomOf(S)) ? 'Go in' : 'Open the door'), () => leaveDoor(G, true), true, 22);
+  text(24, 168, 'Open the door: the party goes in, and nothing more can be tried', OR);
+  const w = (432 - (ways.length - 1) * 6) / ways.length,
+    over = ways.find(q => q.skill === ui.tip?.skill);
+  ways.forEach((q, i) => {
+    const x = 24 + i * (w + 6),
+      on = inBox({ x, y: 178, w, h: 24 });
+    panel(x, 178, w, 24, on ? GOLD : '#a88654', on ? '#7a3040' : '#5a2430');
+    mid(x + w / 2, 182, touch ? q.n : `${q.key}  ${q.n}`, CR);
+    mid(x + w / 2, 192, q.sub, OR);
+    button(x, 178, w, 24, q.f, { skill: q.skill });
+  });
+  wideButton(24, 206, 104, withKey('Esc', 'Step back'), () => leaveDoor(G), true, 18);
+  wrap(over ? over.d : ways.length > 1 ? 'Breaking in or sneaking in surprises them. If it fails, they move first.' : ways[0].d, 318)
+    .slice(0, 2)
+    .forEach((l, i, L) => text(138, (L.length > 1 ? 206 : 211) + i * 10, l, DIM));
   party(G);
 }
 /** The number keys choose, Escape steps back, and F opens the door, or goes on after a result. */
@@ -840,17 +896,31 @@ function skillKey(G, e) {
 
 // ---------- after a fight
 const BETTER = (m, s) => (s === 'w' && m.cls === 'mage' ? '+1 with cantrips, and spells are 5% harder to resist.' : betterBy(m, s));
+/** Where everybody went who was in the room, so that the numbers add up: who lay down at the door, who fell, and who ran away. */
+export function tally(r, Q) {
+  const all = r.pack.length,
+    n = Q.slain ?? all,
+    L = [Q.rest && `${Q.rest} laid to rest by the prayer`, n && `${n} killed`, Q.fled && `${Q.fled} ran away`].filter(Boolean);
+  return `${all} ${all > 1 ? 'enemies were' : 'enemy was'} waiting here${Q.rose ? `, and ${Q.rose} more rose` : ''}: ${L.join(', ').replace(/, ([^,]*)$/, ' and $1')}.`;
+}
+/** The finds that a new level has been heard with. */
+let praised = null;
 function drawReward(G) {
   const S = G.S,
     r = Saga.roomOf(S),
-    Q = S.haul || {},
-    n = Q.slain || r.pack.length,
-    foes = `You vanquished ${n} ${n > 1 ? 'enemies' : 'enemy'}${Q.fled ? `, and ${Q.fled} ran away` : ''}.`,
-    xp = S.gain ? `, and ${S.gain} experience for everybody` : '';
-  const line = `${foes} ${S.paid ? `${S.paid} gold pieces` : 'No gold'}${xp}.`;
+    Q = S.haul || {};
+  if (praised !== S.offers) {
+    praised = S.offers;
+    if (S.rose?.length) hearLevel(S);
+  }
   wash();
-  head(G, 'This room is clear', tw(line) > 460 ? line.replace(' for everybody', ' each') : line);
-  if (Q.healed > 0) mid(W / 2, 33, `The party rests for a moment and recovers ${Q.healed} hit point${Q.healed > 1 ? 's' : ''}.`, DIM);
+  head(G, 'This room is clear', tally(r, Q));
+  mid(
+    W / 2,
+    33,
+    `${S.paid ? `${S.paid} gold pieces` : 'No gold'}${S.gain ? `, and ${S.gain} experience for everybody` : ''}.${Q.healed > 0 ? ` A short rest: +${Q.healed} hit point${Q.healed > 1 ? 's' : ''}.` : ''}`,
+    DIM,
+  );
   // The room for new levels is always kept free, so that the cards stand in the same place after every fight.
   const L = wrap((S.rose || []).join(' '), 460).slice(0, 2);
   L.forEach((l, i) => mid(W / 2, (L.length > 1 ? 44 : 48) + i * 10, l, GOLD));
@@ -868,7 +938,7 @@ function drawReward(G) {
         const F = GEAR[o.id];
         return {
           t: F.n,
-          sub: forWhom(o, m.name, S.offers.length),
+          sub: forWhom(o, m.name, S.offers.length, m),
           d: F.d,
           who: m.id,
           look: lookWith(m, o),
@@ -1234,7 +1304,7 @@ export function drawSaga(G, dt) {
     party(G);
     return;
   }
-  if (rising(S)) {
+  if (riseNow(S)) {
     drawRise(G);
     party(G);
     return;
@@ -1243,8 +1313,9 @@ export function drawSaga(G, dt) {
     walkOn(G, dt);
     if (G.S?.stage !== 'walk') return drawSaga(G, 0);
   }
+  ui.tray = false;
   ALL[S.stage](G);
-  if (S.stage === 'town' || (S.stage === 'walk' && !mapShown())) journalButton(G);
+  if (ui.tray && (S.stage === 'town' || (S.stage === 'walk' && !mapShown()))) journalButton(G);
 }
 /** Keys outside a fight. Returns true if one was used. */
 export function sagaKey(G, e, down) {
@@ -1254,7 +1325,7 @@ export function sagaKey(G, e, down) {
   if (S.stage === 'intro') return !!down && arrivalKey(G, e);
   if (sheet.id) return false;
   if (tree.open) return !!down && growthKey(G, e);
-  if (rising(S)) return !!down && riseKey(G, e);
+  if (riseNow(S)) return !!down && riseKey(G, e);
   if (S.stage === 'town') return !!down && !!townKey(G, e);
   if (S.stage === 'note' && down && uses(e)) {
     if (!e.repeat && !(large.on && turnBig())) putAway(G);

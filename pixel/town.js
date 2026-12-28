@@ -2914,7 +2914,11 @@ const INSIDE = {
       alone = Shop.alone(S);
     // The advice of the street, without its way to the gate, because the party stands there already.
     const tip = next.t.replace(/,? (then|or) go (to|down through) the abbey gate/, ''),
-      task = goal.replace(/, then go down through the abbey gate/, '');
+      // Somebody who has not been below yet is told what is there, step by step, because nothing on this screen means anything to them.
+      task =
+        open.length === 1 && S.flags.odile && !S.flags.prior
+          ? 'Find the stairs to level 2. Defeat Prior Aldous there, and take his key.'
+          : goal.replace(/, then go down through the abbey gate/, '').replace(/^Go down through the abbey gate, and find/, 'Find');
     top(
       G,
       'The abbey gate',
@@ -2930,11 +2934,11 @@ const INSIDE = {
                 : 'Not everybody is alive. See Brother Anselm, or hire at the inn.'
               : open.length > 1
                 ? 'Choose a level on the left, then go down.'
-                : 'This is the way down into the halls beneath the abbey.',
+                : 'Stairs lead down from here to six levels of halls below the abbey.',
     );
     if (!open.includes(picked)) picked = open.at(-1);
     panel(10, 33, 236, 39, '#a88654', '#17121f');
-    text(17, 38, 'What to do next', GOLD);
+    text(17, 38, 'Your task', GOLD);
     wrap(task, 222).forEach((l, i) => text(17, 49 + i * 10, l));
     const L = LEVELS[picked],
       lit = litOn(S, picked),
@@ -2963,15 +2967,18 @@ const INSIDE = {
       }
     } else {
       panel(10, 76, 236, 114, '#5c4a46', '#17121f');
-      text(17, 81, `Level 1: ${L.n}`, GOLD);
-      text(17, 92, areaOf(1), DIM);
-      wrap(L.d, 222).forEach((l, i) => text(17, 108 + i * 10, l));
+      text(17, 81, 'What is behind the gate', GOLD);
+      text(17, 94, `Level 1 of 6: ${L.n}`, OR);
+      wrap(L.d, 222).forEach((l, i) => text(17, 105 + i * 10, l));
+      wrap('The party can come back up to Vessen at any time, by the stairs that it came down.', 222).forEach((l, i) =>
+        text(17, 131 + i * 10, l),
+      );
     }
     const n = open.length,
       note = lit
         ? 'The lantern on this level is lit, so the party can start there or at the stairs.'
         : n < 6
-          ? `The stairs on level ${n} lead down to level ${n + 1}. Once reached, it can be chosen here too.`
+          ? `Level ${n + 1} opens here once the party has found the stairs to it on level ${n}.`
           : '';
     if (n < 6)
       wrap(note, 222)

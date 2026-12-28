@@ -294,7 +294,7 @@ test('the ending asks what to leave, and the next game has it, unless the settin
   assert.equal(B.S, null);
   assert.equal(book().length, 1, 'deleting the game leaves the book as it was');
   assert.equal(G.title, true);
-  click(b => b.w === 84, 'Earlier games');
+  click(b => b.s === 'Earlier games', 'Earlier games');
   assert.ok(shelf());
   press('Escape');
   frame();

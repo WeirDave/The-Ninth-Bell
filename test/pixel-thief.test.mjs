@@ -112,39 +112,42 @@ function vault(classes, depth = 1, seed = SEED) {
   return q;
 }
 
-test('a lock opens when every number is right, and tells only what the thief feels', () => {
+test('a lock opens when every number is known, and every try shows for each number whether it is right', () => {
   const r = rnd(SEED),
     L = { ...makeLock(r, 'ossuary', 3), code: [1, 2, 3, 4] };
-  assert.equal(tryLock(L, [1, 2], 100, r), null);
-  assert.equal(tryLock(L, [1, 2, 3, 9], 100, r), null);
+  assert.equal(tryLock(L, [1, 2], 0, r), null);
+  assert.equal(tryLock(L, [1, 2, 3, 9], 0, r), null);
   assert.equal(L.left, TRIES, 'a try that cannot be made costs nothing');
   assert.equal(tryLock(L, [1, 1, 1, 1], 0, r), 'go on');
-  assert.deepEqual(L.log[0].felt, [null, null, null, null]);
-  assert.deepEqual(
-    feltIn(L).map(q => q.right),
-    [0, 0, 0, 0],
-  );
-  tryLock(L, [1, 1, 1, 4], 100, r);
-  assert.deepEqual(L.log[1].felt, [true, false, false, true]);
-  tryLock(L, [1, 1, 5, 5], 0, r);
-  assert.deepEqual(L.log[2].felt, [true, false, null, false], 'what was felt once stays known');
-  const g = nextGuess(L);
-  assert.equal(g[0], 1);
-  assert.equal(g[3], 4);
-  assert.notEqual(g[1], 1);
-  assert.equal(tryLock(L, [1, 2, 3, 4], 0, r), 'open');
-  const E = { ...makeLock(r, 'undercroft', 1), code: [6, 6, 6] };
-  for (let n = 1; n < TOP; n++) tryLock(E, [n, 1, 1], 100, r);
-  assert.deepEqual(
-    feltIn(E).map(q => q.right),
-    [6, 0, 0],
-    'the only number left is the right one',
-  );
+  assert.equal(L.left, TRIES - 1);
+  assert.deepEqual(feltIn(L), [
+    { right: 1, wrong: [] },
+    { right: 0, wrong: [1] },
+    { right: 0, wrong: [1] },
+    { right: 0, wrong: [1] },
+  ]);
+  assert.equal(tryLock(L, [1, 5, 3, 4], 100, r), 'go on');
+  assert.equal(L.left, TRIES - 1, 'a light hand costs the lock nothing');
+  assert.equal(L.log[1].light, 1);
+  assert.deepEqual(nextGuess(L), [1, 6, 3, 4], 'what is right stays, and the rest moves on');
+  assert.equal(tryLock(L, [6, 2, 6, 6], 0, r), 'open', 'every number is known now, even if they were not all set at once');
+  const E = { ...makeLock(r, 'undercroft', 1), code: [6, 1, 1], left: 40 };
+  for (let n = 1; n < TOP - 1; n++) assert.equal(tryLock(E, [n, 1, 1], 0, r), 'go on');
+  assert.equal(tryLock(E, [TOP - 1, 1, 1], 0, r), 'open', 'the only number left is the right one');
   const J = makeLock(r, 'undercroft', 1);
   J.code = [6, 6, 6];
   for (let i = 1; i < TRIES; i++) assert.equal(tryLock(J, [1, 1, 1], 0, r), 'go on');
   assert.equal(tryLock(J, [1, 1, 1], 0, r), 'jam');
   assert.equal(tryLock(J, [6, 6, 6], 0, r), null, 'a jammed lock stays shut');
+});
+
+test('a lock from an older game, with numbers that were not felt, shows all of them now', () => {
+  const L = { code: [3, 4, 5], left: 6, trap: 0, log: [{ guess: [3, 1, 2], felt: [null, null, false] }] };
+  assert.deepEqual(
+    feltIn(L).map(q => q.right),
+    [3, 0, 0],
+  );
+  assert.deepEqual(nextGuess(L), [3, 2, 3]);
 });
 
 test('the numbers that the thief takes next have never been tried, whatever has been felt', () => {
@@ -333,9 +336,10 @@ test('the chest of a vault is locked, holds what the fight no longer pays, and c
     assert.ok(t.used);
     assert.equal(S.gold - g, t.gold);
     assert.equal(S.potions, p + 1);
+    assert.equal(S.stage, 'walk', 'the chest is looked into in the halls');
+    assert.match(S.says, /The chest holds .* gold pieces.*experience/);
     assert.equal(Thief.force(S), false);
     assert.equal(Thief.pick(S, t.lock.code), false);
-    Thief.leaveIt(S);
     assert.equal(Saga.meet(S, t.id, true), false);
     const b = vault(['cleric', 'fighter'], depth);
     g = b.S.gold;
@@ -355,7 +359,7 @@ test('the chest of a vault is locked, holds what the fight no longer pays, and c
   const bad = t.lock.code.map(n => (n % TOP) + 1);
   t.lock.trap = 4;
   const hp = S.party[0].hp;
-  for (let i = 0; i < TRIES; i++) assert.ok(Thief.pick(S, bad));
+  for (let i = 0; t.lock.left; i++) assert.ok(i < 200 && Thief.pick(S, bad));
   assert.match(S.talk.note, /jammed.*needle/);
   assert.equal(S.party[0].hp, Math.max(1, hp - 4));
   assert.equal(Thief.pick(S, t.lock.code), false);
@@ -363,7 +367,7 @@ test('the chest of a vault is locked, holds what the fight no longer pays, and c
   Thief.leaveIt(S);
   Saga.meet(S, t.id, true);
   assert.ok(Thief.force(S));
-  assert.doesNotMatch(S.talk.said, /needle/, 'it strikes once');
+  assert.doesNotMatch(S.says, /needle/, 'it strikes once');
 });
 
 test('the chest of a vault can be reached and opened in every level, and looks shut until then', () => {
@@ -415,6 +419,7 @@ test('games saved before there were locks load, and so does one saved while eith
   );
   U = Saga.load(JSON.stringify(v.S));
   assert.equal(U.stage, 'lock');
+  assert.equal(Thief.subject(U).lock.log.length, 1);
   assert.equal(Thief.subject(U).lock.log.length, 1);
   assert.ok(Thief.pick(U, v.t.lock.code));
   U = copy(v.S);
@@ -494,6 +499,12 @@ test('the screen of a find: F disarms, Esc leaves, and neither Space nor a held 
     assert.doesNotMatch(T, /enough|needed|goes slack|snaps/);
     void gold;
     assert.ok(key(q.G, 'f'));
+    texts.clear();
+    drawSaga(q.G, 0);
+    assert.match([...texts.keys()].join(), /needed/, 'a key while it tumbles only brings it to rest');
+    ui.now += 60000;
+    assert.match(draw(q.G), /needed/, 'and it lies there for as long as anybody likes');
+    assert.ok(key(q.G, 'f'));
     draw(q.G);
     assert.match(draw(q.G), /Go on/);
     apart();
@@ -503,7 +514,7 @@ test('the screen of a find: F disarms, Esc leaves, and neither Space nor a held 
   }
 });
 
-test('the lock can be worked with keys or with the pointer alone, and what was felt can be read', () => {
+test('the lock can be worked with keys or with the pointer alone, and what is known can be read', () => {
   for (const depth of [1, 3, 5])
     for (const mouse of [false, true]) {
       const { S, G, t } = vault(['fighter', 'thief'], depth);
@@ -512,7 +523,7 @@ test('the lock can be worked with keys or with the pointer alone, and what was f
       const n = t.lock.code.length;
       draw(G);
       apart();
-      if (depth === 1) assert.match(draw(G), /times in 100/);
+      if (depth === 1) assert.match(draw(G).replace(/#\w+\n/g, ' '), /wrong tries in 100/);
       if (mouse)
         t.lock.code.forEach((c, i) => {
           for (let k = 1; k < c; k++) {
@@ -536,19 +547,19 @@ test('the lock can be worked with keys or with the pointer alone, and what was f
         assert.ok(key(G, 'f'));
       }
       assert.ok(t.used, `${n} tumblers, ${mouse ? 'pointer' : 'keys'}`);
-      assert.match(draw(G), /The lock opens/);
-      apart();
-      key(G, 'f');
       assert.equal(S.stage, 'walk');
+      assert.match(S.says, /The chest holds/);
+      assert.equal(G.back, 1);
     }
   const { S, G, t } = vault(['thief'], 5);
   Saga.meet(S, t.id, true);
   t.lock.code = [6, 6, 6, 6, 6];
   t.lock.trap = 5;
-  for (let i = 0; i < TRIES; i++) {
+  for (let i = 0; t.lock.left; i++) {
+    assert.ok(i < 200);
     draw(G);
     apart();
-    Thief.pick(S, [1 + (i % 5), 2, 3, 4, 5]);
+    Thief.pick(S, [1, 2, 3, 4, 5]);
   }
   assert.match(draw(G), /jammed/);
   apart();
@@ -556,8 +567,6 @@ test('the lock can be worked with keys or with the pointer alone, and what was f
   assert.ok(!t.used);
   assert.ok(key(G, 'x'));
   assert.ok(t.used);
-  draw(G);
-  apart();
   const w = vault(['mage', 'fighter']);
   Saga.meet(w.S, w.t.id, true);
   assert.match(draw(w.G), /Nobody in the party/);
@@ -566,8 +575,29 @@ test('the lock can be worked with keys or with the pointer alone, and what was f
   assert.ok(!w.t.used, 'F does not break anything');
   ui.hot.filter(b => b.w === 140)[0].fn();
   assert.ok(w.t.used);
-  draw(w.G);
+});
+
+test('a number that is right stays on its dial, and the others move on to one that has not been tried', () => {
+  const { S, G, t } = vault(['fighter', 'thief'], 3);
+  Saga.meet(S, t.id, true);
+  t.lock.code = [1, 1, 5, 6];
+  draw(G);
+  assert.ok(key(G, 'f'));
+  assert.deepEqual(t.lock.log[0].guess, [1, 1, 1, 1]);
+  assert.match(draw(G), /Right/);
   apart();
+  assert.equal(ui.hot.filter(b => b.w === 36 && b.h === 14).length, 4, 'only two dials can still be turned');
+  assert.ok(!words.some(q => q[0] >= 15 && q[0] <= 17 && q[1] >= 160 && q[1] < 185), 'two lines, clear of what stands below them');
+  key(G, '1');
+  key(G, '1');
+  assert.ok(key(G, 'f'));
+  assert.equal(t.lock.log.length, 1, 'nothing is wasted');
+  assert.match(draw(G).replace(/#\w+\n/g, ' '), /known to be wrong/);
+  apart();
+  key(G, '5');
+  key(G, '6');
+  assert.ok(key(G, 'f'));
+  assert.ok(t.used, 'the two numbers that were right stayed');
 });
 
 test('breaking a lock that can still be picked is asked for twice, and anything else done in between takes it back', () => {
@@ -588,8 +618,8 @@ test('breaking a lock that can still be picked is asked for twice, and anything 
   assert.ok(!t.used, 'a key that is held down');
   key(G, 'x');
   assert.ok(t.used);
-  assert.match(draw(G), /An open chest/);
-  apart();
+  assert.equal(S.stage, 'walk');
+  assert.match(S.says, /breaks the lid.*Half|breaks the lid.*half/);
 });
 
 test('a lock that jams shows the last try, and every word about the needle', () => {
@@ -598,11 +628,10 @@ test('a lock that jams shows the last try, and every word about the needle', () 
   Saga.meet(S, t.id, true);
   t.lock.code = [6, 6, 6, 6, 6];
   t.lock.trap = 7;
-  t.lock.left = 2;
-  Thief.pick(S, [1, 1, 1, 1, 1]);
-  assert.match(draw(G), /If the last try fails, it jams/);
+  for (let i = 0; t.lock.left > 1; i++) assert.ok(i < 200 && Thief.pick(S, [1, 1, 1, 1, 1]));
+  assert.match(draw(G), /One more wrong try, and it jams/);
   apart();
-  Thief.pick(S, [2, 3, 4, 5, 1]);
+  for (let i = 0; t.lock.left; i++) assert.ok(i < 200 && Thief.pick(S, [2, 3, 4, 5, 1]));
   const T = draw(G);
   apart();
   assert.match(T.replace(/#\w+\n/g, ' '), /Andromolight loses 7 hit points\./);
@@ -701,10 +730,10 @@ test('a chest behind a hidden door gives its find even when it is broken, and ne
     Saga.meet(S, c.id, true);
     assert.ok(Thief.force(S));
     assert.ok(has() >= 1);
-    assert.match(S.talk.said, /healing|gold pieces and/);
+    assert.match(S.says, /healing|gold pieces and/);
+    assert.match(S.says, /\((a magic|magic|worn|held) ?.*\)/, 'and says what kind of thing it is');
     const n = has();
     c.used = false;
-    Thief.leaveIt(S);
     Saga.meet(S, c.id, true);
     Thief.force(S);
     assert.equal(has(), n);
@@ -769,7 +798,7 @@ test('the screens of a hidden door, with keys and with the pointer alone', () =>
       assert.ok(!b.t.used, 'asked first');
       if (mouse) {
         draw(b.G);
-        ui.hot.filter(q => q.w === 108)[1].fn();
+        ui.hot.filter(q => q.w === 140)[1].fn();
       } else key(b.G, 'x');
       if (!i) {
         assert.match(draw(b.G), /Yes, break it/);
@@ -789,31 +818,4 @@ test('the screens of a hidden door, with keys and with the pointer alone', () =>
     assert.equal(c.S.stage, 'walk');
     assert.ok(!c.t.used);
   }
-});
-
-test('the thief can be left to try alone, the same numbers are not tried twice, and every try tells how many numbers are right', () => {
-  const { S, G, t } = vault(['fighter', 'thief'], 3);
-  Saga.meet(S, t.id, true);
-  t.lock.code = [1, 1, 5, 6];
-  t.lock.left = 9;
-  draw(G);
-  assert.ok(key(G, 'f'));
-  assert.equal(t.lock.log.length, 1);
-  assert.deepEqual(t.lock.log[0].guess, [1, 1, 1, 1]);
-  assert.match(draw(G), /^2/m);
-  apart();
-  assert.ok(!words.some(q => q[0] >= 15 && q[0] <= 17 && q[1] >= 160 && q[1] < 185), 'two lines, clear of what stands below them');
-  assert.ok(key(G, 'f'));
-  assert.equal(t.lock.log.length, 1, 'nothing is wasted');
-  assert.match(draw(G).replace(/#\w+\n/g, ' '), /have been tried/);
-  apart();
-  assert.ok(key(G, 'l'));
-  assert.equal(t.lock.log.length, 2);
-  assert.notDeepEqual(t.lock.log[1].guess, [1, 1, 1, 1]);
-  for (let i = 0; i < 20 && S.stage === 'lock' && !t.used && t.lock.left; i++) {
-    draw(G);
-    apart();
-    key(G, 'l');
-  }
-  assert.ok(t.used || !t.lock.left);
 });

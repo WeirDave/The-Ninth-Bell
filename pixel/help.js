@@ -204,6 +204,7 @@ const KEYS = [
   ['Tab', 'Somebody else'],
   ['Z', 'Take back a step'],
   ['Space', 'End turn, hold: faster'],
+  ['V', 'Attack side'],
   ['L', 'What has happened'],
 ];
 export function drawHowTo(G, close) {

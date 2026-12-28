@@ -41,38 +41,54 @@ for (const c of PAIRS) {
 }
 /** The four people of the runs in versions 2.0 and 2.1, and the class whose tree each of them has. */
 export const CLASS = { corvin: 'mage', brannoc: 'fighter', wren: 'thief', isaude: 'cleric' };
-/** `ab` is an action that it adds to the bar, `hp` adds hit points, `more` adds uses, and `says` replaces the words of an action that it changes. `icon` borrows the picture of the action it improves. */
+/** `ab` is an action that it adds to the bar, `hp` adds hit points, `more` adds uses, and `says` replaces the words of an action that it changes. `icon` borrows the picture of the action it improves, `kind` says what that is, and `for` lists the spells that it works with. */
 export const TALENTS = {
   kindle: {
-    n: 'Leaping Flame',
+    n: 'Leaping Cantrip',
     icon: 'ember',
-    d: 'Firefinger leaps to another enemy within two squares for 1d6+2.',
-    says: { ember: '{dmg}, and it leaps to another enemy close by. It lights what burns.' },
+    kind: 'Improves every cantrip',
+    d: 'Whichever cantrip is ready also leaps to another enemy within two squares, for 1d6+2.',
+    for: ['ember', 'spark', 'rime', 'dazzle'],
+    says: {
+      ember: '{dmg}, and it leaps to another enemy close by. It lights what burns.',
+      spark: '{dmg}, and it leaps to another enemy close by. It hits more often than Firefinger.',
+      rime: '{dmg}, and it leaps to another enemy close by. The first is slowed.',
+      dazzle: '{dmg}, and it leaps to another enemy close by. The first hits 20% less often.',
+    },
   },
   memory: { n: 'A Good Memory', d: '{name} can keep one more spell ready.' },
   sculpt: {
     n: 'Sculpt Spell',
     icon: 'fireball',
-    d: 'Fireball, Lightning Bolt and every other spell that strikes an area pass over friends without harming them.',
+    kind: 'Improves spells for an area',
+    d: 'Every spell that does harm in an area passes over friends without hurting them.',
+    for: ['hands', 'bolt', 'fireball', 'ice', 'cone'],
     says: {
-      hands: 'A fan of fire, two squares long. 3d6 to every enemy in it. Friends are spared.',
-      ice: '3d8 to every enemy in a wide circle. Nobody can resist. Friends are spared.',
-      cone: '6d6 to every enemy in a cone five squares long. It slows them. Friends are spared.',
+      hands: 'A fan of fire, two squares long. {blast} to every enemy in it. Friends are spared.',
+      ice: '{blast} to every enemy in a wide circle. Nobody can resist. Friends are spared.',
+      cone: '{blast} to every enemy in a cone five squares long. It slows them. Friends are spared.',
       fireball: '{blast} damage to every enemy in a wide circle. Friends are spared.',
       bolt: '{blast} damage to every enemy in a straight line. Friends are spared.',
     },
   },
   bolts: {
-    n: 'More Bolts',
+    n: 'Stronger Spells',
     icon: 'missile',
-    d: 'Magic Missile sends out two more bolts.',
+    kind: 'Improves spells that do harm',
+    d: 'Every spell that does harm rolls one more die. Magic Missile sends out two more bolts instead.',
+    for: ['missile', 'hands', 'orb', 'bolt', 'fireball', 'acid', 'ice', 'cone'],
     says: { missile: 'Bolts of 1d4+1 each, and two more of them. None misses. Any left over fly on.' },
   },
   extend: {
     n: 'Extend Spell',
     icon: 'web',
-    d: 'Sleep, Grease and Web last twice as long.',
+    kind: 'Improves spells that last',
+    d: 'Every spell that lasts for some rounds lasts twice as long.',
+    for: ['sleep', 'grease', 'web', 'charm', 'slow', 'orb'],
     says: {
+      charm: 'A living enemy may fight for you for six rounds. Not the undead.',
+      slow: 'Six rounds: enemies in the area walk half as far, and hit 20% less often.',
+      orb: 'Throw it for {dmg}. An enemy that is hit may be blinded for four rounds.',
       sleep: 'Living enemies in the area fall asleep for twice as long. The undead do not.',
       grease: 'A slick floor that trips anyone who crosses it. Lasts twice as long. It burns.',
       web: 'Sticky strands hold anyone inside. Lasts twice as long. It burns.',
@@ -122,8 +138,10 @@ export const TALENTS = {
   balm: {
     n: 'Healing Hands',
     icon: 'cure',
-    more: { cure: 1 },
-    d: 'Cure Wounds and Mend Deep Wounds heal 4 more. Cure Wounds can be cast one more time.',
+    kind: 'Improves prayers that heal',
+    more: { cure: 1, serious: 1 },
+    d: 'Every prayer that heals wounds heals 4 more, and can be used one more time.',
+    for: ['cure', 'serious'],
     says: {
       cure: 'Heal an ally for 1d8+9. It also gets a fallen ally back up.',
       serious: 'Heal an ally for 3d8+12. It also gets a fallen ally back up.',
@@ -137,13 +155,21 @@ export const TALENTS = {
   },
   circle: {
     n: 'Shared Mercy',
-    d: 'Cure Wounds and Mend Deep Wounds also heal everybody beside whoever they are cast on, for half as much.',
+    icon: 'serious',
+    kind: 'Improves prayers that heal',
+    d: 'Every prayer that heals wounds also heals everybody beside that person, for half as much.',
+    for: ['cure', 'serious'],
   },
   ward: {
     n: 'Warding Prayer',
     icon: 'bless',
-    d: 'Bless lasts two rounds longer, and enemies hit whoever is blessed 10% less often.',
-    says: { bless: 'Five rounds: +10% to hit, and enemies hit the party 10% less often.' },
+    kind: 'Improves Bless and Prayer',
+    d: 'Bless and Prayer last two rounds longer. While either lasts, enemies hit the party 10% less often.',
+    for: ['bless', 'prayer'],
+    says: {
+      bless: 'Five rounds: +10% to hit, and enemies hit the party 10% less often.',
+      prayer: 'Five rounds: the party hits 10% more often. Enemies hit 20% less, and resist 10% less.',
+    },
   },
   smite: { n: 'Smite', ab: 'smite', d: 'A new action: a heavy blow for 3d6+4. Ready again after three rounds.' },
   miracle: {

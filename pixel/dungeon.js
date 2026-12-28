@@ -55,7 +55,7 @@ const ROOM_NAME = {
       'The Listening Room',
     ],
     vault: ['The Alms Vault', 'The Reliquary', 'The Tithe Room', 'The Sealed Vestry'],
-    quiet: ['A Quiet Cell', 'The Dry Cistern', 'The Empty Chapel'],
+    quiet: ['A Quiet Room', 'The Old Storeroom', 'An Empty Crypt'],
     boss: ["The Prior's Chapel"],
   },
   ossuary: {
@@ -76,7 +76,7 @@ const ROOM_NAME = {
       'The Room of Teeth',
     ],
     vault: ["The Abbot's Treasury", 'The Gilded Charnel', "The Bishop's Rest", 'The Ivory Vault'],
-    quiet: ["The Bone-Setter's Cell", 'A Forgotten Shrine', 'The Still Room'],
+    quiet: ['A Silent Room', 'A Forgotten Crypt', 'The Still Room'],
     boss: ["The Abbot's Choir"],
   },
   foundry: {
@@ -97,7 +97,7 @@ const ROOM_NAME = {
       'The Clapper Hall',
     ],
     vault: ["The Founder's Strongroom", 'The Bronze Store', 'The Pattern Vault', 'The Silver Crucible'],
-    quiet: ['The Cold Furnace', "The Smiths' Rest", 'A Bricked-up Office'],
+    quiet: ['The Cold Workshop', "The Smiths' Rest", 'A Closed Workshop'],
     boss: ['The Ninth Bell'],
   },
 };

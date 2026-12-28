@@ -4,7 +4,8 @@ let AC = null;
 export const sound = { mute: false, loud: 1 };
 export const wake = () => {
   try {
-    AC ||= new AudioContext();
+    // Not the shortest delay there is, but one that a busy computer keeps up with.
+    AC ||= new AudioContext({ latencyHint: 'balanced' });
     AC.resume();
   } catch {
     /* no sound */
@@ -187,8 +188,8 @@ export const SFX = {
   miss: () => noise(0.12, 3000, 0.3, 600),
   roll: () => noise(0.1, 320, 0.6, 140),
   drip: () => {
-    tone(1250, 0.07, { to: 2100, w: 'sine', v: 0.05 });
-    tone(1900, 0.12, { at: 0.09, to: 1500, w: 'sine', v: 0.02 });
+    noise(0.03, 900, 0.05, 300);
+    tone(430, 0.09, { to: 330, w: 'sine', v: 0.022 });
   },
   page: () => noise(0.16, 5200, 0.12, 1500),
   stairs: () => {

@@ -398,12 +398,12 @@ test('J opens it in the street and in the halls, and J, F, Enter, Escape and the
       assert.equal(B.game.title, false, 'and Escape does not lead to the title');
     }
     press('j');
-    click(456, 12);
+    click(437, 12);
     assert.ok(!J.journal.open);
-    const b = stage === 'walk' ? [444, 77] : [444, 9];
+    const b = [430, 243];
     click(...b);
     assert.ok(J.journal.open, 'the button "Journal"');
-    click(456, 12, 'touch');
+    click(437, 12, 'touch');
     assert.ok(!J.journal.open);
   }
   S.stage = 'reward';
@@ -504,12 +504,13 @@ test('the button stands clear of the words in the street, in every house and on 
   const S = B.S,
     { openPlace, inPlace } = await import('../pixel/town.js');
   S.flags.spoke_innkeeper = 9;
-  // The button ends above the second line of the header, which may run on below it.
   const clear = where => {
     ui.ptr = { x: -1, y: -1 };
     frame();
-    const L = new Set(words.filter(([x, y, w]) => y < 15 && x + w > 415).map(q => q[0] + '/' + q[2]));
-    assert.equal(L.size, 1, `${where}: ${[...L]}`);
+    const L = new Set(words.filter(([x, y, w]) => y > 224 && y < 253 && x < 475 && x + w > 392).map(q => q[0] + '/' + q[2]));
+    // The list for comparing everybody at the inn covers the bottom, and the key still works there.
+    assert.equal(L.size, ui.hot.some(b => b.s?.endsWith('Journal')) ? 1 : 0, `${where}: ${[...L]}`);
+    if (!where.includes('list')) assert.equal(L.size, 1, where);
   };
   toTown(S);
   openPlace();

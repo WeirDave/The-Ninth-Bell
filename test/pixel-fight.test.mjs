@@ -785,3 +785,20 @@ test('every barrel of many rooms can be kicked from every side without breaking 
   }
   assert.ok(n > 200, String(n));
 });
+
+test('every square that an attack can come from is known, the best one first', () => {
+  const [f, H] = wise([], ['guard', 5, 5]),
+    u = H.brannoc,
+    L = f.approaches(u, { x: 5, y: 5 }, 'sword'),
+    b = f.approach(u, { x: 5, y: 5 }, 'sword');
+  if (L.length) assert.deepEqual([b.x, b.y], [L[0].x, L[0].y]);
+  u.x = 5;
+  u.y = 8;
+  const N = f.approaches(u, { x: 5, y: 5 }, 'sword');
+  assert.ok(N.length > 1, 'there is more than one side');
+  for (const q of N) {
+    assert.ok(Math.max(Math.abs(q.x - 5), Math.abs(q.y - 5)) <= 2);
+    assert.ok(q.F.ok);
+    if (q.path.length) assert.deepEqual(q.path.at(-1), [q.x, q.y]);
+  }
+});

@@ -6,7 +6,7 @@ export const OMENS = {
     pal: { k: '2a2430', K: '48404f' },
     art: ['....kkk...', '...kKKk...', '...kKKk...', '..kkYYkkk.', '.kKKKKKKKk', 'kkkkkkkkkk'],
   },
-  tam: { table: false, who: ['miner'] },
+  tam: { table: false, who: ['gravedigger'] },
   poorbox: {
     table: false,
     size: 0.032,

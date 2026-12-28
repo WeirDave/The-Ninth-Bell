@@ -885,7 +885,7 @@ test('the party turns to a chest that it opens, looks in until the lid is up, an
     go(20, hooks);
     assert.ok(K.lidMoving(), 'a key held down does not end it at once');
     K.walkKey({ code: 'KeyS' }, false);
-    go(70, hooks);
+    go(170, hooks);
     assert.ok(!K.lidMoving());
     assert.deepEqual(said, ['lid', 'loot']);
     const C = K.dress(L).chests[0],

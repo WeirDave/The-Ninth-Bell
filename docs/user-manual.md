@@ -64,13 +64,15 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 | **Continue** | Goes on with the saved game. Shown only if there is one. |
 | **The last page** | Takes the place of "Continue" once a game has reached its ending. |
 | **New game** | Begins again. If there is a saved game, it asks first, and says what becomes of that one. See [Saved Games](#saved-games). |
-| **Saved games** | At the upper left. Chooses one of three games. See [Saved Games](#saved-games). |
+| **Saved games** | Chooses one of three games. See [Saved Games](#saved-games). |
 | **Settings** | See [Settings](#settings). |
 | **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). Shown after the first game that has come to an end. |
 | **Version … is out** | See [Updating](#updating). Shown below the buttons of a downloaded copy when there is a newer version. |
-| **Full screen** | At the upper right, with a mouse. Fills the screen at once. "New game" and "Continue" do so as well, unless the [setting](#settings) is off. "In a window" leads back, and turns the setting off. Shown only where the browser allows it. |
+| **Full screen** | Only with a mouse. Fills the screen at once. "New game" and "Continue" do so as well, unless the [setting](#settings) is off. "In a window" leads back, and turns the setting off. Shown only where the browser allows it. |
 | **3D version** | Opens the other version. See [Changing between the versions](#changing-between-the-versions). |
 | **Quit** | Closes the window. Not shown on the web page. |
+
+The speaker in the upper right corner of every screen turns the sound off and on.
 
 "Menu" at the upper left, or `Esc`, stops the game and opens the menu:
 
@@ -81,8 +83,8 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 | **Settings** | See [Settings](#settings) |
 | **What has happened** | In a fight only: [the record](#the-record-of-the-fight) |
 | **Give up the fight** | In a fight only: see [When everybody falls](#when-everybody-falls) |
-| **Title screen** | Back to the title. The game is saved. |
 | **3D version** | Saves the game and opens the [3D version](#changing-between-the-versions) |
+| **Quit** | Saves the game and leads back to the title screen |
 
 ### Changing between the versions
 
@@ -131,6 +133,7 @@ Everything can be done with the mouse alone, and everything can be done with the
 | `G` | Defend |
 | Arrow keys | Choose a square, or a target for the chosen action |
 | `Enter` or `F` | Do what is shown there |
+| `V`, or the mouse wheel | Attack the chosen enemy from another side |
 | `Z` | Take back the last step |
 | `Space` | End the turn, or the round. Held: the enemies move faster |
 | `Tab`, `Shift`+`Tab` | Choose somebody else |
@@ -145,7 +148,7 @@ Everything can be done with the mouse alone, and everything can be done with the
 | `J` | Journal, in Vessen and in the halls |
 | `C` | The page about a person |
 | `T` | Talents. While a companion is waiting to talk, it opens that conversation instead. |
-| `M` | Sound on or off, like the speaker at the upper left |
+| `M` | Sound on or off, like the speaker at the upper right |
 | `Esc` | Close, go back, or open the menu |
 
 ### Every button by key
@@ -350,7 +353,7 @@ Traps are thin wires just above the floor. Anybody can see one faintly from clos
 
 When a thief finds one, the party stops and a screen opens:
 
-- **"Disarm it"** rolls the die. It pays a little gold, or the trap goes off.
+- **"Disarm it"** rolls the die. It pays a little gold and experience, or the trap goes off.
 - **"Leave it"** goes back. The wire now shines from far away and is marked on the map. `F` in front of it opens the screen again.
 
 There are four kinds: darts, a blade, falling stones and hooks.
@@ -363,18 +366,19 @@ Some hidden doors are locked. "Look at the lock" opens the lock, and breaking th
 
 ### Locks
 
-The chest in a vault can be opened once its guards have fallen. Its lock is a puzzle: each tumbler hides a number from 1 to 6.
+The chest in a vault can be opened once its guards have fallen. Its lock is a puzzle: each dial hides a number from 1 to 6.
 
 | | Undercroft | Ossuary | Foundry |
 |---|---|---|---|
-| **Tumblers** | 3 | 4 | 5 |
+| **Dials** | 3 | 4 | 5 |
 
 1. Set the numbers with the arrow keys, the number keys or the arrows on the screen.
-2. "Try these numbers" tries them. The list of tries counts how many of each number were right.
-3. A thief may feel, for each tumbler, whether its number is right. How often is shown on the screen and grows with every level.
-4. "Let … try" (`L`), with the name of the thief, leaves one try to the thief, who never takes numbers that have been tried before.
+2. "Try these numbers" tries them. Every number then shows whether it is right (green) or wrong (red), and wrong numbers are crossed out below their dial.
+3. The lock opens as soon as every number is known, and the party gains a little experience.
 
-**After nine tries the lock jams.** Some locks hold a needle, which strikes when the lock jams or is broken.
+Only a thief can work on a lock.
+
+**After three wrong tries the lock jams.** A thief has a light hand, so some wrong tries do not count. How many is shown on the screen and grows with every level. Some locks hold a needle, which strikes when the lock jams or is broken.
 
 **"Break it open"** (`X`) always works and needs no thief, but half of the gold and every potion inside is lost. Anything to wear or carry is never lost.
 
@@ -384,12 +388,14 @@ The chest in a vault can be opened once its guards have fallen. Its lock is a pu
 
 <p align="center"><img src="images/at-the-door.png" width="720" alt="The screen At the door"></p>
 
-The door of a room with enemies stays shut, and the party stops in front of it. "Open the door" (`F`) opens it, so that the party can look in. "Step back" (`Esc`) leaves it closed. Doors of empty rooms, and of rooms that have been won, open by themselves.
+The door of a room with enemies stays shut, and the party stops in front of it. "Step back" (`Esc`) leaves it closed. Doors of empty rooms, and of rooms that have been won, open by themselves.
 
-Before it is opened:
+**Before the door opens:**
 
 - **One person can listen** at each door, for free: whoever does can still try something else. A thief is asked first, and then whoever has the highest Wisdom. If nothing is heard, nobody else can listen there.
-- **Everybody can try one thing.** Four people have four attempts, and everything that works counts in the same fight. Only one person can talk to the enemies in each room.
+- **Everybody can try one thing.** Four people have four attempts, and everything that works counts in the same fight and brings a little experience. Only one person can talk to the enemies in each room.
+
+**To open the door** there are three ways, and with each of them the party goes in, so nothing more can be tried: a fighter breaks it in, a thief opens it silently, or the party uses "Simply open it" (`F`), which needs no check.
 
 | Who | What they try | If it works | If it fails |
 |---|---|---|---|
@@ -412,7 +418,7 @@ After Abbot Corvane has fallen, most of the dead are easier to talk to: the chan
 
 <p align="center"><img src="images/fight.png" width="720" alt="A fight in a crypt"></p>
 
-Walking into an occupied room shows who is there, and which spells and prayers are ready. "Begin the fight" starts it, and "Step back" returns to the hall.
+Going into an occupied room shows who is there, and which spells and prayers are ready. "Begin the fight" starts it, and "Step back" returns to the hall.
 
 ### Help in the first fight
 
@@ -442,6 +448,7 @@ Everybody can **move and take one action** each turn, in either order.
 
 - Blue squares show where the chosen character can walk.
 - Pointing at a target shows the chance to hit, and who would be caught, before anything is decided.
+- **The side of an attack** up close follows the pointer: pointing at the left side of an enemy attacks from the left. An arrow shows where the blow comes from, and the other squares that are possible have an outline. `V` or the mouse wheel goes round them.
 - An action that needs no target, such as "Challenge", happens with one click on its button, or when its key is pressed twice.
 - The game goes from one character to the next. A gold circle marks who is chosen, and a red one the enemy that moves.
 - **"End turn"** ends the turn of one character. When nobody is left, it becomes **"End round"**, and only then do the enemies move. Until then, everybody can be chosen again and use what they have left.
@@ -467,8 +474,8 @@ Holding `Space`, a finger or the mouse button makes the enemies move three times
 | Action | What it does |
 |---|---|
 | **Healing Potion** | Heals you or somebody beside you for 2d4+6. It gets the fallen up. |
-| **Ready** | Waits, and attacks the first enemy that moves into reach. |
-| **Defend** (`G`) | Enemies hit you 20% less often until your next turn. Also after moving. |
+| **Ready** | Waits, and attacks the first enemy that moves into reach. Crossed swords over the head show it. |
+| **Defend** (`G`) | Enemies hit you 20% less often until your next turn. Also after moving. A shield over the head shows it. |
 | **Kick the Barrel** | Rolls a barrel away in a straight line until it bursts. |
 | **Break the Seal** | Strikes the bell. |
 | **Light the Candle** | Lights a candle beside whoever does it. Click on the candle. |
@@ -498,7 +505,7 @@ Whoever is caught in a spell, an explosion or a paralysing claw rolls to escape 
 
 ### Nerve
 
-When half of the enemies in a crypt have fallen, two six-sided dice are rolled for the rest. Each kind has a nerve from 5 to 10, and runs if the dice show more. The mindless dead never run. Whoever ran away counts as beaten.
+When half of the enemies in a crypt have fallen, two six-sided dice are rolled for the rest. Each kind has a nerve from 5 to 10, and runs if the dice show more. The mindless dead never run. Whoever ran away counts as beaten. The screen "Will the enemies run away?" shows the dice, the number that each kind runs on, and how many run and stay.
 
 ### After the fight
 
@@ -545,6 +552,8 @@ Mages and clerics choose after every rest, and before their first step into the 
 
 A click on a portrait, or `C`, opens it. It shows what the class does, the scores, and what every number means when it is pointed at.
 
+- **"Not worn"**, below the figure, lists the whole bag, and the ordinary weapon and armour that something better has replaced.
+- "Back" (`Esc`) closes the page.
 - A click on a **place** lists what can go there, from the bag or from somebody else in the party.
 - A **green number** on a place counts what is in the bag that this person could wear there.
 - A **weapon for both hands** leaves no hand for a shield.
@@ -577,6 +586,7 @@ Somebody of two classes needs half as much again for each level. Nobody in a gam
 
 "Talents" at the bottom of the screen, or `T`, opens a tree of seven talents for each person.
 
+- A talent that improves spells or prayers works with whichever of them are chosen. It names those that it improves, and "Chosen now" says which of them this person has ready.
 - A talent needs one of those above it that lead to it.
 - The bottom row costs two points, and each person can learn only one of the two there.
 - At level 8, somebody of one class can learn a **mastery**, in a fourth row. It costs one point, and only one of the two can be learned.
@@ -607,7 +617,7 @@ Everybody who is hired has a story, and there are two for each class.
 
 <p align="center"><img src="images/journal.png" width="720" alt="The journal, open at Quests"></p>
 
-"Journal" at the upper right, or `J`, opens it in Vessen and in the halls.
+"Journal" at the bottom, beside "Talents", or `J`, opens it in Vessen and in the halls.
 
 | Tab | What is in it |
 |---|---|
@@ -677,7 +687,7 @@ Once an ending has been seen, the button "Extra rules" stands at the lower left 
 ## Saved Games
 
 - The game saves **after every action**, including in the middle of a fight.
-- **Three games** can lie side by side. "Saved games", at the upper left of the title screen, shows who is in each and chooses the one that "Continue" and "New game" are about. A game saved before there were three is "Game 1".
+- **Three games** can lie side by side. "Saved games" on the title screen shows who is in each and chooses the one that "Continue" and "New game" are about. A game saved before there were three is "Game 1".
 - When a new game begins in the place of another, the one before it is kept as well, unless it was over. "Bring back the earlier game" under "Settings", above "Backup", exchanges the two. Only the last one is kept, for each of the three places.
 - The settings and "Earlier games" are the same for all three.
 - Saved games from earlier versions keep working.
@@ -919,10 +929,10 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 
 | Row | Talent | What it does |
 | --- | --- | --- |
-| 1 | **Healing Hands** | Cure Wounds and Mend Deep Wounds heal 4 more. Cure Wounds can be cast one more time. |
+| 1 | **Healing Hands** | Every prayer that heals wounds heals 4 more, and can be used one more time. |
 | 1 | **Scouring Light** | Turn Undead also burns every undead within four squares for 2d6. |
-| 2 | **Shared Mercy** | Cure Wounds and Mend Deep Wounds also heal everybody beside whoever they are cast on, for half as much. |
-| 2 | **Warding Prayer** | Bless lasts two rounds longer, and enemies hit whoever is blessed 10% less often. |
+| 2 | **Shared Mercy** | Every prayer that heals wounds also heals everybody beside that person, for half as much. |
+| 2 | **Warding Prayer** | Bless and Prayer last two rounds longer. While either lasts, enemies hit the party 10% less often. |
 | 2 | **Smite** | A new action: a heavy blow for 3d6+4. Ready again after three rounds. |
 | 3 | **Miracle** | A new action, once before a rest: the whole party heals 15 hit points, and the fallen get up. |
 | 3 | **Pillar of Light** | A new action, once before a rest: 5d6 to every enemy in an area. Friends are spared. |
@@ -947,11 +957,11 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 
 | Row | Talent | What it does |
 | --- | --- | --- |
-| 1 | **Leaping Flame** | Firefinger leaps to another enemy within two squares for 1d6+2. |
+| 1 | **Leaping Cantrip** | Whichever cantrip is ready also leaps to another enemy within two squares, for 1d6+2. |
 | 1 | **A Good Memory** | The mage can keep one more spell ready. |
-| 2 | **Sculpt Spell** | Fireball, Lightning Bolt and every other spell that strikes an area pass over friends without harming them. |
-| 2 | **More Bolts** | Magic Missile sends out two more bolts. |
-| 2 | **Extend Spell** | Sleep, Grease and Web last twice as long. |
+| 2 | **Sculpt Spell** | Every spell that does harm in an area passes over friends without hurting them. |
+| 2 | **Stronger Spells** | Every spell that does harm rolls one more die. Magic Missile sends out two more bolts instead. |
+| 2 | **Extend Spell** | Every spell that lasts for some rounds lasts twice as long. |
 | 3 | **Master of Fire** | While the mage is standing, burning floor does not hurt the party, and hurts enemies twice as much. |
 | 3 | **Quicken Spell** | The first spell of every fight takes no action. |
 | 4 | **Loose Spark** | Once a round, the mage can still use a cantrip after casting a spell. |
@@ -1015,7 +1025,7 @@ Bastien sells these at the forge. Which ones he has changes after every trip.
 **The start file opens an ordinary browser window, or nothing at all.**
 Extract the whole ZIP first. The start file needs `The Ninth Bell.html` beside it. Without Edge or Chrome, it opens the game in the usual browser, which works too.
 
-**"Quit" does not close the game.**
+**"Quit" on the title screen does not close the game.**
 A browser does not let every tab close itself. Close the tab, or press `Alt`+`F4`.
 
 **My saved game is gone.**
@@ -1025,7 +1035,7 @@ Open the game the same way as before. The web page, the start file and the HTML 
 The window of the updater says why, and the game stays as it was. If Windows asks whether to run the file, choose "More info" and "Run anyway", or "Run". The new version can always be [put in by hand](#updating).
 
 **There is no sound.**
-Click the speaker at the upper left if it is crossed out, or press `M`. Look at "Sound" and "Music" under "Settings". Browsers allow sound only after the first click or key.
+Click the speaker at the upper right if it is crossed out, or press `M`. Look at "Sound" and "Music" under "Settings". Browsers allow sound only after the first click or key.
 
 **The halls are slow.**
 Set "Mist in the halls" to "Off". A computer that is too slow for the mist also leaves it out by itself.

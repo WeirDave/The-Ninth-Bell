@@ -1521,6 +1521,57 @@ const FOES = {
     fist(f, A.hand, K);
     return A;
   },
+  /** A gravedigger who has died and not stopped working: shirt sleeves, a leather apron, a flat cap and his spade. */
+  gravedigger(f, P) {
+    const A = stance(),
+      C = colours(P),
+      K = ramp('a8c0a0', '4c6454'),
+      W = ramp('a49a88', '564e48'),
+      T = ramp('5c5650', '2c2830'),
+      L = ramp('9a6a40', '4c3020'),
+      { x, sh, hip } = A,
+      y = A.head;
+    legs(f, A, C, { cloth: T });
+    arm(f, A, 1, [A.hand[0] - 2, A.hand[1]], W, { b: -0.1 });
+    trunk(f, A, W, { folds: 1.4 });
+    f.poly(
+      [
+        [x(-5), sh + 4],
+        [x(5), sh + 4],
+        [x(8), hip],
+        [x(9), hip + 13],
+        [x(-9), hip + 13],
+        [x(-8), hip],
+      ],
+      L,
+      { folds: 1.2 },
+    );
+    for (const s of [-1, 1]) f.cap(x(s * 5), sh + 5, x(s * 4), sh, 0.9, 0.9, L);
+    belt(f, A, C.leather, GOLD);
+    arm(f, A, -1, [x(-12), sh + 13], W, { cuff: K, hand: K });
+    face(f, MID, y, { ...C, skin: K }, { iris: '#a8ffdc', old: 1, brow: ramp('8a847c', '4a4644') });
+    beard(f, MID, y, ramp('8a847c', '4a4644'), { long: 6 });
+    f.ell(MID, y - 6, 8, 5, T, { clip: (X, Y) => Y < y - 4 });
+    f.ell(MID + 2, y - 4.6, 9.4, 1.6, T, { b: 0.12 });
+    const [X, Y] = A.hand,
+      F = A.foot;
+    // The spade stands on the floor with its blade down, and a crosspiece at the top to hold.
+    f.cap(X, Y - 20, X, F - 13, 1.4, 1.4, WOOD);
+    f.cap(X - 4, Y - 20, X + 4, Y - 20, 1.4, 1.4, WOOD);
+    f.poly(
+      [
+        [X - 6, F - 14],
+        [X + 6, F - 14],
+        [X + 6, F - 4],
+        [X, F],
+        [X - 6, F - 4],
+      ],
+      IRON,
+    );
+    f.ell(X, F - 1, 5, 1.6, ramp('6c5038', '3a2a20'));
+    fist(f, A.hand, K);
+    return A;
+  },
   iron(f) {
     const A = stance('human', { leg: 17, body: 21, w: 1.6 }),
       R = IRON,

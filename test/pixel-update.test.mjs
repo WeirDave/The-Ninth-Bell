@@ -121,7 +121,7 @@ test('without the internet the game says nothing, and does not ask again for hal
   assert.equal(asked.length, 1);
   assert.deepEqual(U.newer(), []);
   frame();
-  assert.ok(!at(254));
+  assert.ok(!at(256));
   answer = [release('4.10.0', 'More rooms'), release('4.9.0', 'This one')];
   older(31 * 6e4);
   await U.check(true);
@@ -142,8 +142,8 @@ test('without the internet the game says nothing, and does not ask again for hal
 
 test('the title leads to the screen about the new version, and back', () => {
   frame();
-  assert.ok(at(254), 'the line on the title');
-  at(254).fn();
+  assert.ok(at(256), 'the line on the title');
+  at(256).fn();
   frame();
   assert.ok(U.news());
   assert.ok(settings.open());

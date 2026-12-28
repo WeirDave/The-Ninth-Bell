@@ -24,7 +24,7 @@ import {
   alone,
 } from './saga.js';
 export { alone };
-import { say, GOALS, arrive, talkOf } from './story.js';
+import { say, GOALS, arrive, talkOf, noNews } from './story.js';
 
 export { maxOf, member, called, fits, topOf };
 /** The most people who can go down together. */
@@ -498,6 +498,7 @@ export function goOn(S) {
     return true;
   }
   S.left = { thing: S.talk.thing ?? null, later: S.talk.later || 0 };
+  noNews(S, S.talk.id);
   S.talk = null;
   return true;
 }

@@ -862,31 +862,17 @@ const ACTIONS = {
         0.6,
       );
   },
+  // Two swords crossed: whoever is ready strikes first.
   ready: p => {
-    p.ell(13, 13, 11.6, 11.6, GO).ell(13, 13, 9.2, 9.2, WH);
-    for (let i = 0; i < 12; i++)
-      p.ell(13 + 7.6 * sin((i * TAU) / 12), 13 + 7.6 * cos((i * TAU) / 12), i % 3 ? 0.45 : 0.85, i % 3 ? 0.45 : 0.85, '#5a4a5a', {
-        line: false,
-      });
-    p.line(
-      [
-        [13, 13],
-        [13, 6.4],
-      ],
-      0.95,
-      DARK,
-      0.7,
-    )
-      .line(
-        [
-          [13, 13],
-          [17.8, 15.4],
-        ],
-        0.95,
-        RE[2],
-        0.7,
-      )
-      .ell(13, 13, 1.3, 1.3, GO);
+    const d = slant(3, 23),
+      e = (t, q) => {
+        const [x, y] = d(t, q);
+        return [26 - x, y];
+      };
+    blade(p, 8, 28, 1.7, e);
+    hilt(p, 8, 4, e, RE);
+    blade(p, 8, 28, 1.7, d);
+    hilt(p, 8, 4, d, RE);
   },
   hide: p => {
     p.poly(

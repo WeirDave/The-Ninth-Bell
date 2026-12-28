@@ -17,10 +17,8 @@ import {
   rect,
   text,
   mid,
-  right,
   wrap,
   panel,
-  icon,
   enlarged,
   ui,
   inBox,
@@ -36,7 +34,6 @@ import {
   g,
   sprite,
   palOf,
-  short,
 } from './draw.js';
 import { SFX } from './sound.js';
 import { cap } from './keys.js';
@@ -135,7 +132,7 @@ function goesOff(G, t, m, x, y, w, h) {
   blow(at, T.hurt, X, Y - F.height * 2 - 6, x, y, w, h);
   g.restore();
   if (at >= WORDS) {
-    outcome(G, 134, 40);
+    outcome(G, 130, 46);
     if (T.roll) drawResult(T.roll, 178);
     drawParty(G);
     return;
@@ -182,14 +179,14 @@ export function drawFound(G) {
     rect(x + i + 1, y + h - 15, 3, 3, '#a8a0a8');
   }
   if (T.said) {
-    outcome(G, 134, 40);
+    outcome(G, 130, 46);
     if (T.roll) drawResult(T.roll, 178);
     drawParty(G);
     return;
   }
   mid(W / 2, 142, T.who ? `${m.name} holds up a hand, and everybody stops.` : 'The wire is where it was.', OR);
   mid(W / 2, 156, TRAPS[trapKind(S, t)].sign);
-  mid(W / 2, 170, `It can be disarmed, or left where it is and jumped${touch ? '' : ` with ${cap('Space')}`}.`, DIM);
+  mid(W / 2, 170, `${m.name} can try to disarm it. Or leave it, and jump over the wire${touch ? '' : ` with ${cap('Space')}`}.`, DIM);
   wideButton(W / 2 - 132, 194, 128, keyed('Disarm it'), () => disarm(G));
   wideButton(W / 2 + 4, 194, 128, by('Esc', 'Leave it'), () => close(G));
   drawParty(G);
@@ -242,52 +239,64 @@ let dials = { key: '', at: 0, set: [], sure: false };
 function dialsOf(G) {
   const t = Thief.subject(G.S),
     key = [G.S.seed, G.S.depth, t.id, t.lock.log.length].join('/');
-  if (dials.key !== key) {
-    const F = feltIn(t.lock),
-      last = t.lock.log.at(-1)?.guess,
-      set = t.lock.left ? F.map((q, i) => q.right || last?.[i] || 1) : nextGuess(t.lock);
+  if (dials.key !== key)
     dials = {
       key,
-      set,
+      set: nextGuess(t.lock),
       at: Math.max(
         0,
-        F.findIndex(q => !q.right),
+        feltIn(t.lock).findIndex(q => !q.right),
       ),
       sure: false,
     };
-  }
   return dials;
 }
 const canPick = S => {
   const t = Thief.subject(S);
   return !S.talk.said && !t.used && t.lock.left > 0 && !!Thief.thiefOf(S);
 };
+/** A number that is known to be right stays where it is, and cannot be turned away by mistake. */
+const fixed = (G, i) => !!feltIn(Thief.subject(G.S).lock)[i].right;
 function turn(G, i, d) {
   const D = dialsOf(G);
   D.at = i;
   D.sure = D.again = false;
-  D.set[i] = ((D.set[i] - 1 + d + TOP) % TOP) + 1;
+  if (!fixed(G, i)) D.set[i] = ((D.set[i] - 1 + d + TOP) % TOP) + 1;
   SFX.tick();
+}
+/** The next dial in this direction that is not known yet. */
+function stepTo(G, d) {
+  const D = dialsOf(G),
+    n = D.set.length;
+  let i = D.at;
+  for (let k = 0; k < n; k++) {
+    i = (i + d + n) % n;
+    if (!fixed(G, i)) break;
+  }
+  D.at = i;
 }
 function tryIt(G) {
   if (!canPick(G.S)) return;
-  const set = [...dialsOf(G).set];
-  if (Thief.subject(G.S).lock.log.some(q => String(q.guess) === String(set))) {
+  const t = Thief.subject(G.S),
+    set = [...dialsOf(G).set],
+    F = feltIn(t.lock);
+  // Nothing could come of it if every number that is still open is known to be wrong.
+  if (set.every((n, i) => F[i].right || F[i].wrong.includes(n))) {
     dials.again = true;
     SFX.no();
     return;
   }
   if (G.act(S => Thief.pick(S, set)) === false) return;
-  const t = Thief.subject(G.S);
-  if (t.used) SFX.heal();
+  if (t.used) opened(G, t);
   else if (!t.lock.left) SFX.die();
   else SFX.knock(0.7);
 }
-/** One try with the numbers that the thief would take: what is known, and otherwise the next that is not known to be wrong. */
-function letTry(G) {
-  if (!canPick(G.S)) return;
-  dialsOf(G).set = nextGuess(Thief.subject(G.S).lock);
-  tryIt(G);
+/** A door shows what has come of it here. A chest is watched in the halls, where its lid goes up. */
+function opened(G, t) {
+  if (t.k === 'chest') {
+    dials = { key: '', at: 0, set: [], sure: false };
+    G.halls();
+  } else SFX.heal();
 }
 /** While the lock can still be picked, breaking it has to be asked for twice: X lies next to the keys that turn the numbers, and what breaks is gone. */
 function forceIt(G) {
@@ -298,7 +307,10 @@ function forceIt(G) {
     SFX.tick();
     return;
   }
-  if (G.act(Thief.force) !== false) SFX.crash();
+  const t = Thief.subject(G.S);
+  if (G.act(Thief.force) === false) return;
+  SFX.crash();
+  if (t.k === 'chest') opened(G, t);
 }
 
 export function drawLock(G) {
@@ -322,101 +334,100 @@ export function drawLock(G) {
       : !m
         ? 'Nobody in the party knows how to pick a lock.'
         : K.left
-          ? `${m.name} works on the lock. ${K.left > 1 ? `${K.left} tries left before it jams.` : 'If the last try fails, it jams.'}`
+          ? `${m.name} works on the lock. ${K.left > 1 ? `It jams after ${K.left} more wrong tries.` : 'One more wrong try, and it jams.'}`
           : 'The lock has jammed.',
     live && K.left === 1 ? OR : DIM,
   );
   if (T.said) {
-    if (chest) icon('map_opened', W / 2 - 26, 50, 4);
-    else slab(W / 2 - 22, 50, 52, !t.used, t.used);
+    slab(W / 2 - 22, 50, 52, !t.used, t.used);
     outcome(G, 122, 74);
     drawParty(G);
     return;
   }
   for (let i = 0; i < n; i++) {
     const x = x0 + i * 40,
-      on = live && D.at === i,
       known = F[i].right === D.set[i],
+      on = live && D.at === i && !known,
       bad = F[i].wrong.includes(D.set[i]);
-    if (live)
+    if (live && !known)
       for (const [d, y] of [
         [1, 38],
         [-1, 98],
       ]) {
         const b = { x, y, w: 36, h: 14 },
           h = inBox(b);
-        panel(x, y, 36, 14, h ? GOLD : '#a88654', h ? '#7a3040' : '#2a2030');
+        panel(x, y, 36, 14, h ? GOLD : '#a88654', h ? '#7a3040' : '#5a2430');
         for (let q = 0; q < 5; q++) rect(x + 18 - q, y + (d > 0 ? 5 + q : 9 - q), q * 2 + 1, 1, CR);
         button(x, y, 36, 14, () => turn(G, i, d));
       }
-    panel(x, 54, 36, 42, on ? '#ffffff' : known ? GREEN : bad ? RED : '#5c4a46', known ? '#1c3020' : '#221c2e');
+    if (known) mid(x + 18, 102, 'Right', GREEN);
+    panel(x, 54, 36, 42, known ? GREEN : on ? '#ffffff' : bad ? RED : '#5c4a46', known ? '#1c3020' : '#221c2e');
     rect(x + 4, 58, 28, 4, '#0a080e', 0.5);
     rect(x + 4, 88, 28, 4, '#0a080e', 0.5);
     big(x + 19, 65, String(m ? D.set[i] : '?'), known ? '#8af08a' : bad ? '#ff7a6a' : '#f0e6d0', 3);
-    if (live)
+    if (live && !known)
       button(x, 54, 36, 42, () => {
         D.at = i;
         SFX.tick();
       });
     // Which numbers are still possible on this tumbler, in two rows: in one they stand so close that they read as one long number.
-    if (m)
+    if (m && !known)
       for (let q = 1; q <= TOP; q++) {
         const X = x + ((q - 1) % 3) * 12 + 4,
           Y = q > 3 ? 126 : 116,
-          no = F[i].wrong.includes(q) || (F[i].right && F[i].right !== q);
-        text(X, Y, q, F[i].right === q ? GREEN : no ? '#5a4650' : CR);
+          no = F[i].wrong.includes(q);
+        text(X, Y, q, no ? '#5a4650' : CR);
         if (no) rect(X - 1, Y + 3, 7, 1, RED);
       }
   }
   panel(286, 36, 170, 120, '#5c4a46', '#15111d');
-  text(294, 41, 'Tries so far', OR);
-  if (K.log.length) right(452, 41, 'Right', DIM);
+  text(294, 41, K.log.length ? 'Tries so far' : 'How it works', OR);
   if (!K.log.length)
     (m
       ? [
-          'A lock opens when every number is right.',
-          touch ? 'The arrows turn the numbers.' : 'The arrow keys turn the numbers, and the keys 1 to 6 set them.',
+          `Each dial hides one number from 1 to ${TOP}. Set them, and try.`,
+          'Then every number shows whether it is right (green) or wrong (red).',
+          touch ? 'The arrows turn the dials.' : 'Arrow keys turn a dial, and 1 to 6 set it.',
         ]
       : ['Somebody without the skill can only break it.']
     )
-      .flatMap(s => [...wrap(s, 154), ''])
+      .flatMap((s, i) => [...(i ? [''] : []), ...wrap(s, 154)])
+      .slice(0, 9)
       .forEach((l, i) => text(294, 55 + i * 11, l, DIM));
   // The newest try stands out, since the numbers on the left have moved on by then.
-  if (K.log.length) rect(290, 52 + (K.log.length - 1) * 11, 162, 11, '#ffffff', 0.08);
-  K.log.forEach((q, j) => right(452, 54 + j * 11, q.guess.filter((v, i) => v === K.code[i]).length, CR));
-  K.log.forEach((q, j) =>
+  const log = K.log.slice(-9);
+  if (log.length) rect(290, 52 + (log.length - 1) * 11, 162, 11, '#ffffff', 0.08);
+  log.forEach((q, j) =>
     q.guess.forEach((v, i) => {
       const X = 296 + i * 27,
         y = 54 + j * 11,
-        f = q.felt[i];
-      text(X, y, v, f ? GREEN : f === false ? '#ff7a6a' : '#7a7084');
-      if (f) {
+        ok = v === K.code[i];
+      text(X, y, v, ok ? GREEN : '#ff7a6a');
+      if (ok) {
         rect(X + 9, y + 3, 1, 2, GREEN);
         rect(X + 10, y + 4, 1, 2, GREEN);
         rect(X + 11, y + 2, 1, 2, GREEN);
         rect(X + 12, y + 1, 1, 2, GREEN);
-      } else if (f === false)
+      } else
         for (let c = 0; c < 4; c++) {
           rect(X + 9 + c, y + 1 + c, 1, 1, '#ff7a6a');
           rect(X + 12 - c, y + 1 + c, 1, 1, '#ff7a6a');
         }
-      else rect(X + 10, y + 3, 2, 2, '#7a7084');
     }),
   );
   const note =
+    (live && D.again && 'All of these are known to be wrong. Another number has to be set first.') ||
     T.note ||
     (live
-      ? D.again
-        ? 'These numbers have been tried. Another number has to be turned first.'
-        : K.log.length
-          ? 'Green is right, red is wrong, grey was not felt. "Right" says how many are right.'
-          : `${m.name} feels whether a number is right about ${Thief.chanceOf(m)} times in 100.`
+      ? K.log.length
+        ? 'Green is right and stays. The others have moved on to numbers that have not been tried.'
+        : `${m.name} has a light hand: about ${Thief.chanceOf(m)} wrong tries in 100 do not count.`
       : K.left
         ? ''
         : 'It can still be broken open.');
   wrap(note, 262)
     .slice(0, 3)
-    .forEach((l, i) => text(16, 139 + i * 11, l, T.note ? '#ffc0b0' : DIM));
+    .forEach((l, i) => text(16, 139 + i * 11, l, T.note && !K.left ? '#ffc0b0' : DIM));
   if (m && K.trap && live) mid(W / 2, 164, 'There is a needle in this lock. It strikes if the lock jams or is broken.', '#ff9a7a');
   const sure = live && D.sure,
     cost = chest ? 'half of the gold and every potion inside' : `${Thief.bruise(S)} hit points`;
@@ -430,21 +441,15 @@ export function drawLock(G) {
         : `Breaking it open always works, but costs whoever does it ${Thief.bruise(S)} hit points.`,
       DIM,
     );
-  const w = live ? 108 : 140,
-    L = [
-      ...(live
-        ? [
-            [keyed('Try these numbers'), () => tryIt(G), 140],
-            [by('L', `Let ${short(m.name, 56)} try`), () => letTry(G), w],
-          ]
-        : []),
-      [by('X', sure ? 'Yes, break it' : 'Break it open'), () => forceIt(G), w],
-      [by('Esc', 'Leave it'), () => close(G), live ? 86 : w],
-    ];
-  let x1 = (W - L.reduce((n, q) => n + q[2] + 8, -8)) / 2;
-  for (const [s, f, w] of L) {
-    wideButton(x1, 194, w, s, f);
-    x1 += w + 8;
+  const L = [
+    ...(live ? [[keyed('Try these numbers'), () => tryIt(G)]] : []),
+    [by('X', sure ? 'Yes, break it' : 'Break it open'), () => forceIt(G)],
+    [by('Esc', 'Leave it'), () => close(G)],
+  ];
+  let x1 = (W - L.length * 148 + 8) / 2;
+  for (const [s, f] of L) {
+    wideButton(x1, 194, 140, s, f);
+    x1 += 148;
   }
   drawParty(G);
 }
@@ -458,14 +463,13 @@ export function foundKey(G, e) {
     go = uses(e),
     esc = e.key === 'Escape',
     x = lock && /^x$/i.test(e.key),
-    let_ = lock && canPick(S) && /^l$/i.test(e.key),
     dial = lock && canPick(S) && (TURN[e.key] || STEP[e.key] || (digit(e) >= 1 && digit(e) <= TOP));
   if (isRolling(G)) {
     if (!go && !(digit(e) > 0) && e.key !== ' ') return false;
     if (!e.repeat) endRoll(G);
     return true;
   }
-  if (!go && !esc && !x && !let_ && !dial) return false;
+  if (!go && !esc && !x && !dial) return false;
   if (e.repeat) return true;
   if (S.stage === 'found' && goingOff(S.talk)) {
     skip(S.talk);
@@ -475,7 +479,6 @@ export function foundKey(G, e) {
   else if (S.talk.said) {
     if (go) close(G);
   } else if (x) forceIt(G);
-  else if (let_) letTry(G);
   else if (go) {
     const t = Thief.subject(S);
     if (lock) tryIt(G);
@@ -483,12 +486,11 @@ export function foundKey(G, e) {
     else if (t.lock) toLock(G);
     else close(G);
   } else {
-    const D = dialsOf(G),
-      n = D.set.length;
+    const D = dialsOf(G);
     if (TURN[e.key]) turn(G, D.at, TURN[e.key]);
     else {
-      if (!STEP[e.key]) D.set[D.at] = digit(e);
-      D.at = (D.at + (STEP[e.key] || 1) + n) % n;
+      if (!STEP[e.key] && !fixed(G, D.at)) D.set[D.at] = digit(e);
+      stepTo(G, STEP[e.key] || 1);
       D.sure = D.again = false;
       SFX.tick();
     }

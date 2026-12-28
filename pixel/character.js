@@ -26,6 +26,8 @@ import {
   wash,
   touch,
   short,
+  wideButton,
+  withKey,
 } from './draw.js';
 import { TALENTS } from './talents.js';
 import { figure, stand, drawParty, whoIs, blend } from './talk.js';
@@ -36,7 +38,8 @@ import { CORES, coresOf } from './late.js';
 
 /** Whose page is open, by id. Everything else on the screen waits for as long as there is one. */
 export const sheet = { id: null };
-/** The place that something is being chosen for, as its position in SPOTS, or null. */
+/** The place that something is being chosen for, as its position in SPOTS, or null. BAG stands for the list of everything that nobody wears. */
+const BAG = 'bag';
 let choosing = null,
   page = 0;
 export const openSheet = id => {
@@ -123,9 +126,7 @@ export function drawCharacter(G) {
     hp = Math.max(0, G.hpOf?.(m) ?? m.hp);
   wash();
   mid(W / 2, 10, 'Who they are, and what they wear', GOLD);
-  const b = { x: W - 46, y: 4, w: 42, h: 16 };
-  right(W - 8, 10, 'Back', inBox(b) ? GOLD : OR);
-  button(b.x, b.y, b.w, b.h, close, { back: 1 });
+  wideButton(W - 82, 3, 58, withKey('Esc', 'Back'), close, true, 17);
 
   panel(4, 24, 176, 168, '#5c4a46', '#17121f');
   text(10, 30, m.name, GOLD);
@@ -164,7 +165,8 @@ export function drawCharacter(G) {
   ].forEach(([n, v, k], i) => cell(i, 162, 108, n, v, k));
 
   panel(183, 24, 293, 168, '#a88654', '#17121f');
-  if (choosing !== null && !fight) drawChoices(G, S, m, tip);
+  if (choosing === BAG) drawBag(S, m, tip, fight);
+  else if (choosing !== null && !fight) drawChoices(G, S, m, tip);
   else drawWorn(S, m, tip, fight);
 
   panel(4, 194, 472, 32, '#5c4a46');
@@ -172,7 +174,7 @@ export function drawCharacter(G) {
     D = wrap(d, 458),
     y0 = D.length > 1 ? 197 : 200;
   text(11, y0, n, c || OR);
-  if (act) right(469, y0, act, GREEN);
+  if (act) right(469, y0, act, act === 'Cannot use it' ? '#ff9a7a' : GREEN);
   D.slice(0, 2).forEach((l, i) => text(11, (D.length > 1 ? 207 : 212) + i * 9, l));
   drawParty(G, {
     on: m.id,
@@ -244,6 +246,20 @@ function drawWorn(S, m, tip, fight) {
   glow(330, 60, 60, '#ff9a40', 0.3 + 0.04 * pulse(ui.now / 200));
   rect(288, 167, 84, 4, '#000000', 0.35);
   stand(figure(m), 330, 169, 4);
+  const n = S.bag.length + putAway(m).length;
+  wideButton(
+    284,
+    175,
+    92,
+    `Not worn (${n})`,
+    () => {
+      SFX.tick();
+      choosing = BAG;
+      page = 0;
+    },
+    true,
+    15,
+  );
   for (const o of SPOTS) {
     const { place: p, x, y, side } = o,
       w = at(m, o),
@@ -301,6 +317,85 @@ function drawWorn(S, m, tip, fight) {
 const spareFor = (S, m, o) =>
   o.place === 'ring' && !at(m, o).id && o.nth && !at(m, SPOTS[o.i - 1]).id ? 0 : choices(S, m, o.place).filter(q => !q.from).length;
 const canChange = (S, m, o) => !!at(m, o).id || choices(S, m, o.place).length > 0;
+const CLOSE = { x: 426, y: 26, w: 47, h: 15 },
+  leave = () => {
+    SFX.tick();
+    choosing = null;
+  };
+/** The button that leads from one page of a list to the next. */
+const more = (pg, pages) =>
+  wideButton(
+    334,
+    26,
+    84,
+    `More (${pg + 1} of ${pages})`,
+    () => {
+      SFX.tick();
+      page = (pg + 1) % pages;
+    },
+    true,
+    15,
+  );
+/** The ordinary weapon and armour that somebody had before a find took the place. They keep them, and take them up again when the find is taken off. */
+export const putAway = m =>
+  ['weapon', 'armour']
+    .map((p, i) => {
+      const id = m.finds.find(q => placeOf(q) === p);
+      return id && { place: p, n: called({ ...m, finds: m.finds.filter(q => placeOf(q) !== p) }, i ? 'a' : 'w'), id };
+    })
+    .filter(Boolean);
+/** Everything that is not worn: what is in the bag of the party, and what this person has put away for a find. A click on something from the bag puts it on. */
+function drawBag(S, m, tip, fight) {
+  const L = [...S.bag.map(id => ({ id })), ...putAway(m).map(own => ({ own }))],
+    pages = Math.max(1, Math.ceil(L.length / 5)),
+    pg = Math.min(page, pages - 1);
+  text(190, 30, 'Not worn now', GOLD);
+  wideButton(CLOSE.x, CLOSE.y, CLOSE.w, 'Close', leave, true, CLOSE.h);
+  if (pages > 1) more(pg, pages);
+  if (!L.length) {
+    mid(330, 92, 'The bag is empty.', OR);
+    mid(330, 106, 'Finds that nobody wears are kept here.', DIM);
+  }
+  L.slice(pg * 5, pg * 5 + 5).forEach(({ id, own }, i) => {
+    const y = 44 + i * 29,
+      p = own ? own.place : placeOf(id),
+      no = own ? '' : Shop.whyGive(id, m),
+      live = !own && !no && !fight,
+      on = live && tip?.thing === id,
+      [edge, back] = own ? [] : shade(numberOf(id), id),
+      pic = own
+        ? at(
+            { ...m, finds: m.finds.filter(q => placeOf(q) !== p) },
+            SPOTS.find(o => o.place === p),
+          ).pic
+        : spotPic(p, id);
+    panel(187, y, 285, 28, on ? '#ffffff' : '#3c3448', on ? '#4a281e' : '#221c2e');
+    if (edge) rect(189, y + 2, 20, 24, back);
+    icon(pic, 193, y + 8);
+    const [s, c] = own ? ['Put away', DIM] : no ? [no, DIM] : fight ? ['In the bag', GREEN] : ['Put it on', GREEN];
+    text(213, y + 3, short(own ? own.n : GEAR[id].n, 248 - tw(s)), own || no ? DIM : CR);
+    right(467, y + 3, s, c);
+    wrap(own ? `Used again when ${GEAR[own.id].n} is taken off.` : GEAR[id].d, 254)
+      .slice(0, 2)
+      .forEach((l, j) => text(213, y + 12 + j * 8, l, DIM));
+    button(
+      187,
+      y,
+      285,
+      28,
+      () => {
+        if (!live) SFX.no();
+        else {
+          SFX.tick();
+          // A ring may go on either hand, and what is worn there now can be compared first.
+          choosing = SPOTS.findIndex(o => o.place === p);
+          page = 0;
+        }
+      },
+      own ? { put: own.n } : { thing: id, from: null },
+    );
+  });
+}
 /** The list for one place: what is there now, and what could be there instead. */
 function drawChoices(G, S, m, tip) {
   const spot = SPOTS[choosing],
@@ -310,24 +405,15 @@ function drawChoices(G, S, m, tip) {
     done = () => {
       choosing = null;
     },
-    b = { x: 426, y: 26, w: 48, h: 16 };
+    b = CLOSE;
   text(190, 30, `${spot.name} for ${m.name}`, GOLD);
-  right(469, 30, 'Close', inBox(b) ? GOLD : OR);
-  button(b.x, b.y, b.w, b.h, () => {
-    SFX.tick();
-    done();
-  });
+  wideButton(b.x, b.y, b.w, 'Close', leave, true, b.h);
   const L = [...(own.n ? [{ place: p, id }] : []), ...choices(S, m, p)],
     pages = Math.max(1, Math.ceil(L.length / 5)),
     pg = Math.min(page, pages - 1);
   // Somebody of two classes can have more to choose from than the frame holds.
   if (pages > 1) {
-    const q = { x: 334, y: 26, w: 84, h: 16 };
-    right(414, 30, `More (${pg + 1} of ${pages})`, inBox(q) ? GOLD : OR);
-    button(q.x, q.y, q.w, q.h, () => {
-      SFX.tick();
-      page = (pg + 1) % pages;
-    });
+    more(pg, pages);
   }
   L.slice(pg * 5, pg * 5 + 5).forEach((o, i) => {
     const y = 44 + i * 29,
@@ -392,9 +478,19 @@ function about(S, m, tip, fight) {
   if (tip?.thing) {
     const G = GEAR[tip.thing],
       no = Shop.whyGive(tip.thing, m),
-      old = choosing !== null && at(m, SPOTS[choosing]).id;
-    return [`${G.n}${old && !no ? `, in place of ${GEAR[old].n}` : ''}`, G.d, no ? DIM : GOLD, no || `${click} to put it on`];
+      old = choosing !== null && choosing !== BAG && at(m, SPOTS[choosing]).id;
+    return [
+      `${G.n}${old && !no ? `, in place of ${GEAR[old].n}` : ''}`,
+      G.d,
+      no ? DIM : GOLD,
+      no || `${click} to ${choosing === BAG ? 'choose it' : 'put it on'}`,
+    ];
   }
+  if (choosing === BAG)
+    return [
+      'Finds in the bag belong to the whole party.',
+      'An ordinary weapon or armour that was replaced is kept, and used again when the find is taken off.',
+    ];
   if (tip?.place && tip.spot !== undefined) {
     const o = SPOTS[tip.spot],
       p = o.place,
@@ -451,7 +547,7 @@ function about(S, m, tip, fight) {
     touch ? 'Tap anything to read what it is.' : 'Point at anything to read what it is.',
     choosing !== null
       ? `${click} something in the list to put it on.`
-      : `${click} a place to change what is worn there. Green numbers count what is in the bag.`,
+      : `${click} a place to change what is worn there. "Not worn" shows the bag.`,
   ];
 }
 /** Escape goes back from a list to the page. Escape and C close the page, and the arrows turn to the next person. True if the key was used. */

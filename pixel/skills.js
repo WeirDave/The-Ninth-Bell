@@ -1,7 +1,8 @@
 // What a party tries at the door of a room, as steps of a saved game. No drawing. What can be tried is in approach.js.
-// Everybody has one roll of the twenty-sided die at each door, or they would simply try until it worked. Listening is apart from that: it costs nobody their roll, but only one person listens at each door, or a party would always find out who is inside. Nothing here is used up until a rest.
-import { dice, learnt, moveOn, roomOf, packWorth } from './saga.js';
-import { SKILLS, heard, triesOf, worked } from './approach.js';
+// Before the door is opened, everybody has one roll of the twenty-sided die, or they would simply try until it worked. Listening is apart from that: it costs nobody their roll, but only one person listens at each door, or a party would always find out who is inside.
+// Then the door is opened, in one of three ways: broken in, without a sound, or like any other. With the first two the party is inside at once, whether it went well or not. Nothing here is used up until a rest.
+import { dice, learnt, meetRoom, moveOn, roomOf, packWorth, skillXp } from './saga.js';
+import { SKILLS, ajar, heard, laidToRest, triesOf, worked } from './approach.js';
 import { isA } from './classes.js';
 import { needFor, natural20 } from './market.js';
 import { check } from './story.js';
@@ -19,10 +20,10 @@ const chance = (S, k, m) => {
 function whoFor(S, k) {
   const Q = SKILLS[k],
     done =
-      k === 'listen'
+      k === 'listen' || Q.opens
         ? []
         : triesOf(roomOf(S))
-            .filter(t => t.k !== 'listen')
+            .filter(t => t.k !== 'listen' && !SKILLS[t.k].opens)
             .map(t => t.who),
     L = S.party.filter(m => m.hp > 0 && (!Q.cls || isA(m, Q.cls))),
     free = L.filter(m => !done.includes(m.id)),
@@ -30,7 +31,7 @@ function whoFor(S, k) {
     best = A => A.reduce((a, b) => (able(b) > able(a) ? b : a));
   return L.length ? { who: best(free.length ? free : L), spent: !free.length } : null;
 }
-/** Everything that somebody in the party could try at this door: { k, who, n, d, check, why }. `why` says what is in the way, or is ''. It tells what waits behind the door only to a party that has listened. */
+/** Everything that somebody in the party could try at this door: { k, who, n, d, check, opens, why }, with what opens the door at the end. `why` says what is in the way, or is ''. It tells what waits behind the door only to a party that has listened. */
 export function optionsAt(S) {
   // One person listens for the party, and one speaks for it. With four attempts to talk, hardly any room would have to be fought for.
   const r = roomOf(S);
@@ -44,6 +45,7 @@ export function optionsAt(S) {
           n: Q.n.replaceAll('{who}', w.who.name),
           d: Q.news && knows(S) ? Q.news : Q.d,
           check: Q.check,
+          opens: Q.opens,
           why: worked(r, k)
             ? 'It worked'
             : (heard(r) && Q.no?.(r)) ||
@@ -55,10 +57,11 @@ export function optionsAt(S) {
         }
       );
     })
-    .filter(Boolean);
+    .filter(Boolean)
+    .sort((a, b) => !!a.opens - !!b.opens);
 }
-/** Whether anybody can still try something here. */
-export const canTry = S => optionsAt(S).some(o => !o.why);
+/** Whether anybody can still try something here. Once the door is open, nobody can. */
+export const canTry = S => !ajar(roomOf(S)) && optionsAt(S).some(o => !o.why);
 /** The party stands before a closed door with enemies behind it. */
 export function stopAt(S, id, door) {
   if (S.stage !== 'walk') return false;
@@ -67,10 +70,14 @@ export function stopAt(S, id, door) {
   S.stage = 'skills';
   return true;
 }
-/** From a result back to the list, or on into the room if nobody in there wants to fight any more. */
+/** From a result back to the list, or on into the room if the door is open now, or if nobody in there wants to fight any more. */
 export function leaveResult(S) {
   if (S.stage !== 'skills' || !S.talk?.said) return false;
   if (S.talk.free) return leaveDoor(S);
+  if (ajar(roomOf(S))) {
+    S.talk = null;
+    return meetRoom(S, S.enc.room, S.enc.door);
+  }
   S.talk = { skills: 1 };
   return true;
 }
@@ -82,12 +89,11 @@ export function leaveDoor(S, pos) {
   if (pos) S.pos = pos;
   return true;
 }
-/** Whether the door already stands open, because somebody has broken it in or oiled its hinges. */
-export const ajar = r => triesOf(r).some(t => t.k === 'door' || t.k === 'sneak');
+export { ajar };
 /** One roll. It is settled at once, so leaving the game does not roll again. What it brings stays with the room, also when the party steps back or loses. */
 export function attempt(S, k) {
   const q = S.stage === 'skills' && !S.talk.said && optionsAt(S).find(o => o.k === k);
-  if (!q || q.why) return false;
+  if (!q || q.why || ajar(roomOf(S))) return false;
   const r = roomOf(S),
     Q = SKILLS[k],
     m = q.who,
@@ -109,12 +115,19 @@ export function attempt(S, k) {
     gains = [];
   r.tries = [...triesOf(r), { k, ok, who: m.id }];
   if (roll.n === 20) roll.bonus = natural20(S, m);
+  // Whatever works brings experience: as much as the fight for talking, their share of it for the dead who lie down, and a little for the rest.
+  if (ok) {
+    const xp = k === 'talk' ? packWorth(r) * 4 : k === 'prayer' ? laidToRest(r).worth * 4 : skillXp(S);
+    gains.push(`+${xp} experience`, ...learnt(S, xp));
+  }
   if (k === 'talk' && ok) {
-    const xp = packWorth(r) * 4;
     r.cleared = true;
     moveOn(S);
     S.tally.talked = (S.tally.talked || 0) + 1;
-    gains.push(`+${xp} experience`, ...learnt(S, xp));
+  }
+  if (k === 'prayer' && ok) {
+    const n = laidToRest(r).pack.length;
+    S.talk.plain = `It worked. ${n > 1 ? `${n} of the undead lie` : 'One of the undead lies'} down for good, and will not be in the fight.`;
   }
   if (k === 'listen' && ok) S.talk.plain = `It worked. Behind the door: ${heard(r)}.`;
   Object.assign(S.talk, { who: m.id, roll, ok, gains, said: tell(S, r, k, ok, m.name, knows(S)), ...(r.cleared ? { free: 1 } : {}) });

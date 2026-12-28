@@ -40,7 +40,7 @@ export const MAGIC = {
     sp: 1,
     save: 'spell',
     dice: [3, 6],
-    d: 'A fan of fire, two squares long. 3d6 to everybody in it, your own people too.',
+    d: 'A fan of fire, two squares long. {blast} to everybody in it, your own people too.',
   },
   shield: { n: 'Shield', t: 'self', uses: 1, sp: 1, d: 'For this whole fight, shots hit {name} 40% less often, and blows 10%.' },
   orb: {
@@ -73,7 +73,7 @@ export const MAGIC = {
     sp: 1,
     lvl: 3,
     sure: 1,
-    d: 'Never misses. 2d6 damage now, and 2d6 in each of its next three turns.',
+    d: 'Never misses. {blast} damage now, and 2d6 in each of its next three turns.',
   },
   unseen: {
     n: 'Invisibility',
@@ -107,7 +107,7 @@ export const MAGIC = {
     lvl: 5,
     sure: 1,
     dice: [3, 8],
-    d: '3d8 to everybody in a wide circle, and nobody can resist. It puts out fire.',
+    d: '{blast} to everybody in a wide circle, and nobody can resist. It puts out fire.',
   },
   stone: {
     n: 'Stoneskin',
@@ -129,7 +129,7 @@ export const MAGIC = {
     lvl: 7,
     save: 'spell',
     dice: [6, 6],
-    d: '6d6 to everybody in a cone five squares long. It slows whoever is left.',
+    d: '{blast} to everybody in a cone five squares long. It slows whoever is left.',
   },
   // Prayers of a cleric.
   protect: {
@@ -246,35 +246,37 @@ export const BEASTS = ['hound', 'heap', 'cinder', 'iron', 'slag', 'rat'];
 
 const half = (lo, hi, dice) => `takes ${lo} to ${hi} damage (${dice}), or half of that if they resist`;
 /** What each of them does, for somebody who has never played: every die is also given as a range. Three lines of 416 pixels at most. */
+const more = has => (has('bolts') ? 1 : 0),
+  leaps = has => (has('kindle') ? ' It leaps on to another enemy within two squares.' : '');
 export const MAGIC_TEXT = {
   ember: (u, has) =>
     `A small flame that never runs out. It flies up to 6 squares and lights grease, webs and oil barrels.${has('kindle') ? ' It leaps on to another enemy within two squares.' : ' Good for setting traps alight.'}`,
-  spark: () =>
-    'A small crackle of lightning that never runs out. It flies up to 9 squares and hits more often than the other cantrips, but it does a little less damage than Firefinger and lights nothing.',
-  rime: () =>
-    'A breath of frost that never runs out. It flies up to 6 squares and does the least harm, but whoever is hit walks only half as far in its next turn. Good for keeping strong enemies away.',
-  dazzle: () =>
-    'Bright lights that never run out. They fly up to 7 squares and hardly hurt, but whoever is hit is dazzled, and hits 20% less often in its next turn. Good against one dangerous enemy.',
+  spark: (u, has) =>
+    `A small crackle of lightning that never runs out. It flies up to 9 squares and hits more often than the other cantrips, but it does a little less damage than Firefinger and lights nothing.${leaps(has)}`,
+  rime: (u, has) =>
+    `A breath of frost that never runs out. It flies up to 6 squares and does the least harm, but whoever is hit walks only half as far in its next turn. Good for keeping strong enemies away.${leaps(has)}`,
+  dazzle: (u, has) =>
+    `Bright lights that never run out. They fly up to 7 squares and hardly hurt, but whoever is hit is dazzled, and hits 20% less often in its next turn. Good against one dangerous enemy.${leaps(has)}`,
   hands: (u, has) =>
-    `Fire shoots from both hands and spreads out in front of ${u.name}, two squares far. ${has('sculpt') ? 'Every enemy in it' : 'Everybody in it, your own people too,'} ${half(3, 18, '3d6')}. It also lights grease, webs and barrels.`,
+    `Fire shoots from both hands and spreads out in front of ${u.name}, two squares far. ${has('sculpt') ? 'Every enemy in it' : 'Everybody in it, your own people too,'} ${half(3 + more(has), 18 + 6 * more(has), `${3 + more(has)}d6`)}. It also lights grease, webs and barrels.`,
   shield: u =>
     `A disc of force floats in front of ${u.name} until the end of the fight. Arrows and other shots hit 40% less often, and blows from close by 10% less often. Best against rooms with many archers.`,
-  orb: () =>
-    'A shining ball that has to hit its target, and does 3 to 18 damage (3d6). Unless the enemy resists, it is also blinded: for two rounds it hits 40% less often. Good against the most dangerous one.',
-  charm: () =>
-    'One living enemy believes that you are its friend, unless it resists. For three rounds it attacks the other enemies, and they do not strike back. It does not work on the undead, or on leaders.',
-  acid: () =>
-    'An arrow of acid that never misses. It does 2 to 12 damage (2d6) at once, and as much again in each of the next three turns. Meanwhile no wound of the enemy can close. Best early, on a strong enemy.',
+  orb: (u, has) =>
+    `A shining ball that has to hit its target, and does ${3 + more(has)} to ${18 + 6 * more(has)} damage (${3 + more(has)}d6). Unless the enemy resists, it is also blinded: for ${has('extend') ? 'four' : 'two'} rounds it hits 40% less often. Good against the most dangerous one.`,
+  charm: (u, has) =>
+    `One living enemy believes that you are its friend, unless it resists. For ${has('extend') ? 'six' : 'three'} rounds it attacks the other enemies, and they do not strike back. It does not work on the undead, or on leaders.`,
+  acid: (u, has) =>
+    `An arrow of acid that never misses. It does ${2 + more(has)} to ${12 + 6 * more(has)} damage (${2 + more(has)}d6) at once, and 2 to 12 damage (2d6) in each of the next three turns. Meanwhile no wound of the enemy can close. Best early, on a strong enemy.`,
   unseen: () =>
     'You or a companion cannot be seen until they attack, cast something or use anything. Enemies pick somebody else, even from close by. The attack that ends it hits more often, and a Backstab does its full harm.',
-  slow: () =>
-    'Enemies in an area three squares wide move as if through water for three rounds, unless they resist. They walk half as far, hit 20% less often, and strike only once. Your own people are not slowed.',
+  slow: (u, has) =>
+    `Enemies in an area three squares wide move as if through water for ${has('extend') ? 'six' : 'three'} rounds, unless they resist. They walk half as far, hit 20% less often, and strike only once. Your own people are not slowed.`,
   ice: (u, has) =>
-    `Hail falls on an area five squares wide. ${has('sculpt') ? 'Every enemy in it' : 'Everybody in it, your own people too,'} takes 3 to 24 damage (3d8), and nobody can resist it. It also hurts what fire cannot hurt, and puts out every fire there.`,
+    `Hail falls on an area five squares wide. ${has('sculpt') ? 'Every enemy in it' : 'Everybody in it, your own people too,'} takes ${3 + more(has)} to ${24 + 8 * more(has)} damage (${3 + more(has)}d8), and nobody can resist it. It also hurts what fire cannot hurt, and puts out every fire there.`,
   stone: () =>
     'The skin of you or a companion turns to stone until the end of the fight. Everything that hurts them does 4 points less, but always at least 1. Best against many weak blows.',
   cone: (u, has) =>
-    `Icy wind spreads out from ${u.name}, five squares far. ${has('sculpt') ? 'Every enemy in it' : 'Everybody in it, your own people too,'} ${half(6, 36, '6d6')}. Whoever is still standing walks only half as far in the next turn.`,
+    `Icy wind spreads out from ${u.name}, five squares far. ${has('sculpt') ? 'Every enemy in it' : 'Everybody in it, your own people too,'} ${half(6 + more(has), 36 + 6 * more(has), `${6 + more(has)}d6`)}. Whoever is still standing walks only half as far in the next turn.`,
   turn: () =>
     'Holds up the holy sign. Undead within four squares may flee for two rounds, the weaker ones more often. Every cleric always has it, and it does not have to be chosen.',
   cure: (u, has) =>
@@ -293,8 +295,8 @@ export const MAGIC_TEXT = {
     'Gives you or a companion 12 more hit points until the end of the fight, even above their full number, and +5% to hit. Best before somebody is hurt. It cannot be given twice to the same person.',
   serious: (u, has) =>
     `A stronger prayer than Cure Wounds. It heals you or a companion for ${has('balm') ? '15 to 36' : '11 to 32'} hit points, or more with high Wisdom, and gets somebody who has fallen back on their feet. It works up to 5 squares away.`,
-  prayer: () =>
-    'For three rounds the whole party hits 10% more often, every enemy hits 10% less often, and enemies resist spells and prayers 10% less. It adds to Bless. Best before the strongest spells.',
+  prayer: (u, has) =>
+    `For ${has('ward') ? 'five' : 'three'} rounds the whole party hits 10% more often, every enemy hits ${has('ward') ? 20 : 10}% less often, and enemies resist spells and prayers 10% less. It adds to Bless. Best before the strongest spells.`,
   flames: () =>
     `A column of fire falls from above on an area of five squares. Everybody in it, your own people too, ${half(6, 36, '6d6')}. Enemies that fire cannot hurt still take half of it.`,
 };

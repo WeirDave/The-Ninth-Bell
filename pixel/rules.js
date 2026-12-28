@@ -206,7 +206,7 @@ export function diceOf(a, ab, t = null, light = false) {
     spark: [1, 4, 2 + b],
     rime: [1, 4, 1 + b],
     dazzle: [1, 4, b],
-    orb: [3, 6, 0],
+    orb: [...harmOf(a, 'orb'), 0],
     spirit: [1, 6, 2 + b],
     whirl: [1, 8, 4 + b],
     pin: [1, 8, 2 + b],
@@ -241,7 +241,7 @@ export function about(u, ab) {
   const more = W?.s ? W.s.replace('{less}', () => written(diceOf(u, ab, null, true))) : '';
   return d
     .replaceAll('{name}', u.name)
-    .replaceAll('{blast}', blastDice(u) + 'd6')
+    .replaceAll('{blast}', harmOf(u, ab).join('d'))
     .replaceAll('{where}', reachOf(u, ab) > 2 ? 'within 3 squares' : reachOf(u, ab) > 1 ? 'within two squares' : 'beside you')
     .replaceAll('{more}', more)
     .replaceAll('{times}', ['Double', 'Triple', 'Four times'][backstab(u) - 2])
@@ -262,9 +262,9 @@ const SPELL_TEXT = {
   mirror: u => `Three copies of ${u.name} appear. When an enemy would hit ${u.name}, one copy vanishes instead, and no damage is done.`,
   haste: u => `One companion can move and act a second time in this round, and again in the next. ${u.name} cannot cast it on themselves.`,
   bolt: (u, has) =>
-    `Lightning flies up to 10 squares in a straight line. ${burnt(has, blastDice(u))} It also lights grease and webs, and makes oil barrels explode.`,
+    `Lightning flies up to 10 squares in a straight line. ${burnt(has, harmOf(u, 'bolt')[0])} It also lights grease and webs, and makes oil barrels explode.`,
   fireball: (u, has) =>
-    `An explosion five squares wide, up to 9 squares away. ${burnt(has, blastDice(u))} It also lights grease and webs, and makes oil barrels explode.`,
+    `An explosion five squares wide, up to 9 squares away. ${burnt(has, harmOf(u, 'fireball')[0])} It also lights grease and webs, and makes oil barrels explode.`,
 };
 const burnt = (has, n) =>
   has('sculpt')
@@ -273,6 +273,11 @@ const burnt = (has, n) =>
 /** Spells grow with the level of whoever casts them. A fight saved before version 4.20.0 has no level in it, and keeps the numbers of that time. */
 export const blastDice = u => [5, 4, 4, 4, 5, 5, 6, 7, 7][u.lv || 0] || 7,
   boltsOf = u => 3 + (u.lv >= 4 ? 1 : 0) + (u.lv >= 7 ? 1 : 0) + (u.tal?.includes('bolts') ? 2 : 0);
+/** The dice of a spell that does harm, as [number, sides]. Whoever has Stronger Spells rolls one more. */
+export const harmOf = (u, k) => {
+  const [n, s] = { orb: [3, 6], acid: [2, 6] }[k] || ABIL[k].dice || [blastDice(u), 6];
+  return [n + (ABIL[k].sp && u.tal?.includes('bolts') ? 1 : 0), s];
+};
 export const explain = (u, k) => SPELL_TEXT[k](u, t => !!u.tal?.includes(t));
 const PACKS = [
   ['skel', 'skel', 'skel', 'archer', 'guard', 'ghoul'],
@@ -548,7 +553,20 @@ export const GEAR = {
 /** The number in the name of a find, or 0. */
 export const numberOf = k => +(GEAR[k].n.match(/\+(\d)$/)?.[1] || 0);
 /** What a find is, for somebody who has only its name to go by. Slippers turn blows aside a little, but nobody would call them armour. */
-export const sortOf = k => (GEAR[k].slot ? 'Magic weapon' : GEAR[k].ac && !GEAR[k].mv ? 'Magic armour' : 'Magic item');
+export const sortOf = (k, m) => {
+  const p = placeOf(k);
+  if (p === 'weapon') return m ? `Magic ${WEAPONS[weaponOf(m)].n}` : 'Magic weapon';
+  if (p === 'offhand') return { lowgate: 'Magic shield', parry: 'Magic knife', lantern: 'Magic lantern' }[k];
+  return {
+    head: 'Magic headgear',
+    armour: 'Magic armour',
+    hands: 'Magic gloves',
+    legs: 'Magic leggings',
+    feet: 'Magic shoes',
+    ring: 'Magic ring',
+    neck: 'Magic necklace',
+  }[p];
+};
 /** Where a find is worn. `roomIn` is how many somebody can have in a place: a ring on each hand, and one of everything else. */
 export const PLACES = ['head', 'armour', 'hands', 'legs', 'feet', 'weapon', 'offhand', 'ring', 'neck'],
   roomIn = p => (p === 'ring' ? 2 : 1),
@@ -1125,7 +1143,7 @@ export class Fight {
       u.acid && 'Acid',
       u.holy && 'Scalded',
       u.marked && 'Marked',
-      u.prone && 'Fallen',
+      u.prone && 'Knocked down',
       u.broken && !u.charmed && 'Running away',
       u.turned && 'Fleeing',
       u.hidden && (u.hidden === 2 ? 'Invisible' : 'Hidden'),
@@ -1208,7 +1226,7 @@ export class Fight {
     const dh = this.h[me.y][me.x] - this.h[t.y][t.x];
     p += add(dh >= 8 ? 10 : dh <= -8 ? -10 : 0, dh > 0 ? 'High ground' : 'Below them');
     p += add(flank ? 10 : 0, 'Flanked');
-    p += add(t.prone || t.stuck ? 20 : 0, t.prone ? 'Fallen' : 'Stuck');
+    p += add(t.prone || t.stuck ? 20 : 0, t.prone ? 'Knocked down' : 'Stuck');
     p += add(a.blessed ? 10 : 0, 'Blessed');
     p += add(a.hidden ? 20 : 0, 'Unseen');
     p += add(t.marked ? 10 : 0, 'Marked');
@@ -1239,7 +1257,7 @@ export class Fight {
       );
     if (t.side === 'hero') {
       p += add(t.guard ? -20 : 0, 'Defending') + add(t.safe ? -20 : 0, 'Protected') + add(t.disc ? (reachy ? -10 : -40) : 0, 'Shield');
-      p += add(t.blessed && this.party('ward') ? -10 : 0, 'Warded');
+      p += add((t.blessed || (this.prayed && t.side === 'hero')) && this.party('ward') ? -10 : 0, 'Warded');
       p += add(this.up.some(h => h !== t && h.id !== t.id && this.knows(h, 'wall') && !h.held && cheb(h, t) <= 1) ? -10 : 0, 'Bodyguard');
     }
     return { p: Math.max(5, Math.min(95, p)), notes: N, flank };
@@ -1351,7 +1369,7 @@ export class Fight {
           half = this.blunted(u, ab, q) ? 0.5 : 1;
         return { id: q.id, lo: Math.ceil((n + p) * k * half), hi: Math.ceil((n * s + p) * k * half), ally: q.side === u.side };
       };
-    const burst = (L, [n, s] = A.dice || [blastDice(u), 6]) => {
+    const burst = (L, [n, s] = harmOf(u, ab)) => {
       F.tiles = L;
       for (const [i, j] of L) {
         const q = this.at(i, j);
@@ -1488,7 +1506,7 @@ export class Fight {
         return F;
       }
       if (ab === 'acid') {
-        F.hits.push({ id: t.id, p: 100, lo: 2, hi: 12, later: 21 });
+        F.hits.push({ id: t.id, p: 100, lo: harmOf(u, ab)[0], hi: 6 * harmOf(u, ab)[0], later: 21 });
         F.notes = [['Then 2d6, three times', 0]];
         return F;
       }
@@ -1880,14 +1898,15 @@ export class Fight {
     }
     if (ab === 'ember') {
       this.ignite([[t.x, t.y]]);
+    }
+    if (ABIL[ab]?.can || ab === 'ember')
       if (this.knows(a, 'kindle')) {
         const o = this.foes.filter(f => f !== t && far(f, t) <= 2.3).sort((p, q) => far(p, t) - far(q, t))[0];
         if (o && !this.over) {
-          this.emit('shot', { u: t.id, t: o.id, to: [o.x, o.y], hit: 1, kind: 'ember' });
-          this.hurt(o, this.roll(1, 6, 2), 'fire');
+          this.emit('shot', { u: t.id, t: o.id, to: [o.x, o.y], hit: 1, kind: ABIL[ab].shot || 'ember' });
+          this.hurt(o, this.roll(1, 6, 2), { ember: 'fire', rime: 'cold' }[ab] || 'hit');
         }
       }
-    }
     if (ab === 'rime' && !t.dead && !t.chill) {
       t.chill = 1;
       this.emit('txt', { t: t.id, s: 'Slowed', c: 'good' });
@@ -1899,7 +1918,7 @@ export class Fight {
     if (ab === 'orb' && !t.dead) {
       if (this.saves([t], ABIL.orb.save, () => this.save(t, a, ABIL.orb.save)).size) this.emit('txt', { t: t.id, s: 'Resists', c: 'dim' });
       else {
-        t.blind = 2;
+        t.blind = this.knows(a, 'extend') ? 4 : 2;
         this.emit('txt', { t: t.id, s: 'Blinded!', c: 'good' });
       }
     }
@@ -2028,7 +2047,8 @@ export class Fight {
     return q.side === by.side && !A.pr && this.knows(by, 'sculpt');
   }
   blast(L, by, A = {}, kind = 'fire') {
-    const [n, d] = A.dice || [blastDice(by || {}), 6],
+    const [m, d] = A.dice || [blastDice(by || {}), 6],
+      n = m + (A.sp && this.knows(by, 'bolts') ? 1 : 0),
       near = L.map(p => this.at(...p)).filter(q => q && !q.down && !this.spared(by, q, A)),
       safe = A.sure ? new Set() : this.saves(near, A.save || 'spell', q => this.save(q, by, A.save));
     for (const q of near) {
@@ -2126,10 +2146,13 @@ export class Fight {
   }
   /** The best square from which `u` can strike `t` this turn. */
   approach(u, t, ab) {
-    if (u.stuck) return null;
-    const R = this.reach(u);
-    let b = null,
-      bs = -1e9;
+    return this.approaches(u, t, ab)[0] || null;
+  }
+  /** Every square from which `u` can strike `t` this turn, the best one first. */
+  approaches(u, t, ab) {
+    if (u.stuck) return [];
+    const R = this.reach(u),
+      L = [];
     for (const k of Object.keys(R.D)) {
       const [x, y] = k.split(',').map(Number);
       if (!R.ok(x, y)) continue;
@@ -2141,12 +2164,9 @@ export class Fight {
           : (F.hits[0]?.p || 0) * (F.hits[0]?.k || 1)) -
         R.D[k] * 1.5 -
         (this.surf[k] ? 60 : 0);
-      if (s > bs) {
-        bs = s;
-        b = { x, y, F, path: R.path(x, y) };
-      }
+      L.push({ x, y, F, s });
     }
-    return b;
+    return L.sort((a, b) => b.s - a.s).map(q => ({ ...q, path: R.path(q.x, q.y) }));
   }
   use(u, ab, x = u.x, y = u.y) {
     if (this.side !== 'hero' || this.over) return false;
@@ -2257,7 +2277,7 @@ export class Fight {
     } else if (ab === 'acid') {
       this.emit('shot', { u: u.id, t: t.id, to: [x, y], hit: 1, kind: 'acid' });
       t.acid = 3;
-      this.hurt(t, this.roll(2, 6), 'acid');
+      this.hurt(t, this.roll(...harmOf(u, ab)), 'acid');
     } else if (['charm', 'command', 'slow', 'hold'].includes(ab)) {
       this.emit('shot', { u: u.id, ...(t ? { t: t.id } : {}), to: [x, y], hit: 1, kind: ab });
       const safe = this.saves(
@@ -2272,10 +2292,10 @@ export class Fight {
           continue;
         }
         if (ab === 'charm') {
-          f.charmed = 3;
+          f.charmed = this.knows(u, 'extend') ? 6 : 3;
           say(f, 'Charmed!');
         } else if (ab === 'slow') {
-          f.slowed = 3;
+          f.slowed = this.knows(u, 'extend') ? 6 : 3;
           say(f, 'Slow!');
         } else if (ab === 'hold') {
           f.held = 2;
@@ -2309,7 +2329,7 @@ export class Fight {
       this.emit('aura', { t: t.id, c: 'ffb0a0', s: 'ward' });
       say(t, '+12 hit points');
     } else if (ab === 'prayer') {
-      this.prayed = 3;
+      this.prayed = this.knows(u, 'ward') ? 5 : 3;
       this.emit('aura', { t: u.id, c: 'fff6c8', wide: 1, s: 'ward' });
       for (const h of this.up) say(h, 'Prayer');
     } else if (ab === 'spirit') {

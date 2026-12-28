@@ -105,7 +105,7 @@ const draw = () => {
   drawTitle(G);
   return ui.hot;
 };
-const corner = () => draw().find(b => b.y < 30);
+const corner = () => draw().find(b => ['Full screen', 'In a window'].includes(b.s));
 
 test('a picture between two whole sizes is copied to the larger one, and every other is left alone', () => {
   assert.equal(evenAt(1.75, false), 2);
