@@ -123,7 +123,7 @@ export class Game {
     } catch (e) { this.ui.no3D(); throw e; }
     // The driver was restarted, or the computer slept. Nothing that was in the graphics memory is left. main.js says how to go on.
     c.addEventListener?.('webglcontextlost', e => { e.preventDefault(); this.onLost?.(); });
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
     r.info.autoReset = true;
     this.scene = new THREE.Scene(); this.scene.environment = makeEnv(r); this.scene.environmentIntensity = .3; this.cam = new THREE.PerspectiveCamera(31, 1, .5, 130); this.focus = new THREE.Vector3();
     this.hemi = new THREE.HemisphereLight('#fff', '#000', .5); this.moon = new THREE.DirectionalLight('#9db4e8', 0); this.moon.shadow.mapSize.set(4096, 4096);
