@@ -72,6 +72,8 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 | **3D version** | Opens the other version. See [Changing between the versions](#changing-between-the-versions). |
 | **Quit** | Closes the window. Not shown on the web page. |
 
+The version of the game stands to the right of its name.
+
 The speaker in the upper right corner of every screen turns the sound off and on.
 
 "(F1) Menu" at the upper left, or `F1`, stops the game and opens the menu. `F1` does so everywhere in a game, also in a conversation, in the journal and on the page about a person, and closes the menu again. `Esc` opens it where there is nothing to close or to go back from.
@@ -1055,4 +1057,4 @@ Whoever is still standing has to fall as well. The upper right of the screen cou
 Only a party with a thief can. Three more rolls come with the thief's next level. Nothing behind these doors is needed to finish the game.
 
 **Something else?**
-[Open an issue](https://github.com/WeirDave/The-Ninth-Bell/issues) with the version number, which is at the lower right of the "Settings" screen.
+[Open an issue](https://github.com/WeirDave/The-Ninth-Bell/issues) with the version number, which is to the right of the name on the title screen.

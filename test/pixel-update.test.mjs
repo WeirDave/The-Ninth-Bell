@@ -115,6 +115,18 @@ test('the answer of GitHub becomes versions with one line each, and anything els
   for (const q of [null, {}, { message: 'rate limit' }, 'x']) assert.deepEqual(U.read(q), []);
 });
 
+test('the title shows the version to the right of the name, clear of the speaker', () => {
+  ui.words = [];
+  frame();
+  const L = ui.words,
+    name = L.findLast(q => q.s === 'The Ninth Bell'),
+    v = L.find(q => q.s === 'v4.9.0');
+  ui.words = null;
+  assert.ok(v, 'the version is on the title');
+  assert.ok(v.x >= name.x + name.w && v.y >= name.y && v.y + v.h <= name.y + name.h);
+  assert.ok(v.x + tw('v44.44.44') < 480 - 20, 'a longer number still fits beside the speaker');
+});
+
 test('without the internet the game says nothing, and does not ask again for half an hour', async () => {
   assert.deepEqual(asked, [U.LIST], 'the game asks when it starts');
   await U.check(true);

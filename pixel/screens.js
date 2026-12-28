@@ -238,6 +238,8 @@ export function drawTitle(G) {
     [0, '#ffd860'],
   ])
     big(W / 2 + d, 6 + d, 'The Ninth Bell', c, 4);
+  // On the line on which the large letters stand.
+  if (VERSION_NOW) text(W / 2 + tw('The Ninth Bell') * 2 + 7, 27, 'v' + VERSION_NOW, DIM);
   mid(W / 2, 46, 'Something is ringing under the abbey, and the dead are walking home.', CR);
   const L = live ? S.party.map(m => m.id) : ['brannoc', 'corvin', 'isaude', 'wren'];
   L.forEach((k, i) => {
