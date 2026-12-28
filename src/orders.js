@@ -5,6 +5,7 @@ import { SKILLS, skillsOf, the } from './combat.js';
 import { clamp, d, dist } from './util.js';
 import { METHODS, methodsOf, methodOf } from './methods.js';
 import { S } from './audio.js';
+import { laysOn } from './talents.js';
 
 export const AUTO = {
   fight: 'Pause when enemies attack',
@@ -123,7 +124,7 @@ export const Orders = {
         ['attack', 'cast', 'skill'].includes(o.k) &&
         !(o.id === 'stealth' && a.buffs.stealth) &&
         !(o.id === 'silent' && a.buffs.quiet) &&
-        !(o.k === 'attack' ? this.mayStrike(a) : this.mayAct(a, 1))
+        !(o.k === 'attack' ? this.mayStrike(a) : this.mayAct(a, 1, o.id))
       ) {
         if (o.k === 'attack') this.mayAct(a, 1);
         return false;
@@ -172,8 +173,8 @@ export const Orders = {
       this.warn('That is not ready yet');
       return false;
     }
-    if (id === 'layhands' && a.ch.abilUsed.layhands) {
-      this.warn(`${a.name} has already laid on hands, and must rest before doing it again`);
+    if (id === 'layhands' ? !laysOn(a.ch) : a.ch.abilUsed[id]) {
+      this.warn(`${a.name} must rest before doing that again`);
       return false;
     }
     if (id === 'sweep' && a.st.w.range) {
@@ -189,10 +190,10 @@ export const Orders = {
       }
     }
     let t = null;
-    if (id === 'knock') {
-      t = at.target?.foe ? at.target : this.foes.filter(f => !f.dead && dist(f, a) < 2.6).sort((p, q) => dist(p, a) - dist(q, a))[0];
+    if (['knock', 'smite', 'pin'].includes(id)) {
+      t = this.skillTarget(a, id, at);
       if (!t) {
-        this.warn('There is no enemy within reach');
+        this.warn(id === 'pin' ? 'There is no enemy in range' : 'There is no enemy within reach');
         return false;
       }
     }
@@ -400,7 +401,7 @@ export const Orders = {
       const t = o.t;
       if (t && t !== a) {
         if (t.dead) return end();
-        if (dist(a, t) > (o.id === 'knock' ? g.reach(a, t) + 0.6 : 3.6)) return chase(t);
+        if (dist(a, t) > g.skillReach(a, o.id, t) || (o.id === 'pin' && !W.los(a, t))) return chase(t);
       }
       return begun(g.skill(a, o.id, { target: t, x: t?.x ?? o.at?.x ?? a.x, z: t?.z ?? o.at?.z ?? a.z }));
     }

@@ -1,7 +1,7 @@
 // What the tooltips say. They are written for somebody who has never played the tabletop game: what a thing does, how to use it, and when it helps.
 import { SPELLS } from './data.js';
 import { ROUND } from './combat.js';
-import { has } from './talents.js';
+import { has, knows } from './talents.js';
 const RX = /(\d+)d(\d+)([+−-]\d+)?/,
   span = (n, s, b = 0) => `${n + b} to ${n * s + b}`,
   secs = r => `${Math.round(r * ROUND)} seconds`;
@@ -159,10 +159,11 @@ export const SPELL = {
 };
 /** What a spell does for a caster of this level, in ordinary numbers. Null if there is nothing useful to add. */
 export function now(k, lv, ch) {
-  const m = has(ch, 'mercy') ? lv : 0,
+  const m = (has(ch, 'mercy') ? lv : 0) + (knows(ch, 'balm') ? 4 : 0),
+    more = knows(ch, 'bolts') ? 1 : 0,
     py = has(ch, 'pyre') ? Math.min(10, lv) : 0,
     c = Math.min(10, lv),
-    n = Math.min(5, 1 + Math.floor((lv - 1) / 2)),
+    n = Math.min(5, 1 + Math.floor((lv - 1) / 2)) + 2 * more,
     O = [
       ['white', 4, 'attacks badly, resists magic badly and is easier to hit for a moment'],
       ['red', 6, 'becomes a little weaker for a moment'],
@@ -198,20 +199,20 @@ export function now(k, lv, ch) {
     case 'magicMissile':
       return `${n === 1 ? 'one bolt' : `${n} bolts`}, for ${span(n, 4, n)} damage in all`;
     case 'burningHands':
-      return `${span(1, 3, 2 * c + py)} damage`;
+      return `${span(1 + more, 3, 2 * c + py)} damage`;
     case 'chromaticOrb':
-      return `a${O[0] === 'orange' ? 'n' : ''} ${O[0]} orb, for ${lv >= 7 ? 2 : 1} to ${O[1]} damage. The target ${O[2]}`;
+      return `a${O[0] === 'orange' ? 'n' : ''} ${O[0]} orb, for ${(lv >= 7 ? 2 : 1) + more} to ${O[1] + (more ? (lv >= 7 ? 8 : O[1]) : 0)} damage. The target ${O[2]}`;
     case 'grease':
     case 'chillTouch':
       return `lasts about ${secs(3 + lv)}`;
     case 'mirrorImage':
       return `${1 + Math.floor(lv / 3)} to ${Math.min(8, 4 + Math.floor(lv / 3))} images`;
     case 'acidArrow':
-      return `2 to 8 damage at once${lv >= 3 ? `, and 2 to 8 more in each of the next ${Math.floor(lv / 3) === 1 ? 'round' : `${Math.floor(lv / 3)} rounds`}` : ''}`;
+      return `${2 + more} to ${8 + 4 * more} damage at once${lv >= 3 ? `, and 2 to 8 more in each of the next ${Math.floor(lv / 3) === 1 ? 'round' : `${Math.floor(lv / 3)} rounds`}` : ''}`;
     case 'fireball':
-      return `${span(c, 6, py)} damage`;
+      return `${span(c + more, 6, py)} damage`;
     case 'lightningBolt':
-      return `${span(c, 6)} damage`;
+      return `${span(c + more, 6)} damage`;
     case 'iceStorm':
       return '3 to 30 damage';
     case 'stoneskin':
@@ -298,6 +299,24 @@ export const SKILL = {
     'none',
   ],
   blink: ['Takes you at once to another place that you can see.', 'Use it to get away from enemies who have reached you.', 'ground'],
+  pin: ['Wounds one enemy in the legs, so that it cannot walk.', 'Use it on a strong enemy that has not reached your people yet.', 'enemy'],
+  volley: ['Shoots or throws at every enemy in a circle.', 'Use it when enemies stand close together.', 'ground'],
+  smite: ['A heavy blow against one enemy beside you.', 'Use it on the strongest enemy within reach.', 'enemy'],
+  miracle: [
+    'Heals the whole party, and gets the fallen back up.',
+    'Save it for a fight that is going badly. It works once, and comes back when you rest.',
+    'none',
+  ],
+  light: [
+    'Holy light burns every enemy in a circle.',
+    'Use it on a boss or a tight group. It works once, and comes back when you rest.',
+    'ground',
+  ],
+  surge: [
+    'Lets you move and act twice in one turn.',
+    'Use it at the start of your turn, when there is more to do than one action allows.',
+    'none',
+  ],
 };
 
 /** Words that need explaining. Only those that appear in a tooltip are shown beneath it. */
@@ -335,6 +354,7 @@ export const EFFECT = {
   prayer: ['Prayer', 'Hits more often, does more damage and resists magic better.'],
   aid: ['Aid', 'Has extra hit points, and hits a little more often.'],
   haste: ['Hasted', 'Moves faster and attacks twice as often.'],
+  fleet: ['On the move', 'Walks faster for a moment.'],
   shield: ['Shield', 'Is much harder to hit.'],
   mirror: ['Mirror image', 'Enemies strike false images instead.'],
   stone: ['Stoneskin', 'The next few attacks do no damage.'],
@@ -362,6 +382,7 @@ export const PLIGHT = {
   orb: ['', 'The orb has left it in trouble, and it fights badly and is easier to hit.'],
   dazzle: ['Dazzled', 'It cannot see well, so it misses more often.'],
   slow: ['Slowed', 'It moves and attacks at about half speed.'],
+  pinned: ['Cannot walk', 'It can still attack whoever is within its reach.'],
   chilled: ['Chilled', 'The cold has made it worse at hitting.'],
   acid: ['Burning with acid', 'It goes on losing hit points.'],
   poison: ['Poisoned', 'It goes on losing hit points.'],

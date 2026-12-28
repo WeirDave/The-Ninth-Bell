@@ -1,7 +1,7 @@
 // The rules engine: ability tables, hit numbers, saves, turning, thief skills.
 // Pure logic with no rendering, so test/ can run it under node.
 import { d, d20, clamp, rnd } from './util.js';
-import { has } from './talents.js';
+import { has, knows, TALENTS } from './talents.js';
 import { BASES } from './items.js';
 import { measured, nextAt } from './measure.js';
 
@@ -391,7 +391,7 @@ export function derive(ch, buffs = {}) {
   return measured(
     ch,
     { ...was, quick },
-    older({ ...ch, tal: [] }),
+    older({ ...ch, tal: [], talents: [] }),
     k => propSum(ch, k),
     i => BASES[i.base],
     buffs,
@@ -461,6 +461,7 @@ function older(ch, buffs = {}) {
     hit += 2;
     dmg += 2;
   }
+  if (knows(ch, 'steady') && w.range) hit += 2;
   let apr = w.rof || attacksPerRound(ch.cls, ch.level, spec);
   if (ch.style === 'great' && w.hands === 2 && !w.range) dmg++;
   if (ch.style === 'missile' && w.range) hit++;
@@ -479,12 +480,19 @@ function older(ch, buffs = {}) {
       dmg: (E.off.plus || 0) + sd,
     };
   }
+  // With Two Blades, a hand that is free strikes with whatever is at the belt. It is as good as the first.
+  if (!offhand && knows(ch, 'blades') && !E.off && main && !w.range && w.hands === 1)
+    offhand = { base: w, item: E.main, hit: plus + sh, dmg: plus + sd };
   if (buffs.haste) apr *= 2;
   if (buffs.slow) apr /= 2;
   let hp = 0;
   const cb = conHP(ab.con, C.group === 'warrior');
   for (let i = 0; i < lv; i++) hp += Math.max(1, ch.rolls[i] + (i < HIT_DICE[C.group] ? cb : 0));
-  hp += (T('tough') ? 2 : T('ward') ? 1 : 0) * lv + propSum(ch, 'hp') + (buffs.aid ? buffs.aid.n : 0);
+  hp +=
+    (T('tough') ? 2 : T('ward') ? 1 : 0) * lv +
+    (knows(ch, 'tough') ? TALENTS.tough.hp : 0) +
+    propSum(ch, 'hp') +
+    (buffs.aid ? buffs.aid.n : 0);
   const sb =
     propSum(ch, 'save') +
     (ch.cls === 'paladin' ? 2 : 0) +
@@ -518,7 +526,9 @@ function older(ch, buffs = {}) {
     acShot: buffs.shield ? Math.min(ac, 3 + dexAC(ab.dex)) : ac,
     mind: wisSave(ab.wis),
     poison: ch.race === 'gnome' ? 0 : conb, // extra bonuses against spells that attack the mind, and against poison
-    slots: spellSlots(ch.cls, lv, ab, propSum(ch, 'slots')).map((n, i) => n + (i < 3 && (T('memory') || T('devotion')) ? 1 : 0)),
+    slots: spellSlots(ch.cls, lv, ab, propSum(ch, 'slots')).map(
+      (n, i) => n + (i < 3 && (T('memory') || T('devotion') || knows(ch, 'memory')) ? 1 : 0),
+    ),
     speed: (1 + propSum(ch, 'speed')) * (1 - slow) * (buffs.haste ? 1.35 : 1) * (buffs.slow ? 0.55 : 1),
     skills:
       ch.cls === 'thief'

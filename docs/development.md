@@ -186,7 +186,9 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `renown.js` | The standing in Vessen, and the bounties |
 | `learned.js` | Lore |
 | `speech.js` | The short greetings, and the questions already asked |
-| `talents.js` | Talents |
+| `talents.js` | Talents: the trees of `pixel/talents.js`, with other texts where they work differently here, and the talents of earlier versions |
+| `feats.js` | What the talents do in a fight |
+| `talentui.js` | The page with the talents |
 | `camp.js` | Camps and the epilogue |
 | `bells.js` | The small bells that call the dead in a fight |
 | `news.js` | The line on the title and the panel about a newer version |

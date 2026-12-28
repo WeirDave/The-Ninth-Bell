@@ -20,6 +20,10 @@ export const WAITS = [
   'smokeCd',
   'sanctuaryCd',
   'blinkCd',
+  'pinCd',
+  'volleyCd',
+  'smiteCd',
+  'surgeCd',
 ];
 const EPS = 0.02,
   SLACK = ROUND * 0.55; // What is left of an effect after a turn is dropped if it is little more than half a round.
@@ -51,15 +55,21 @@ export const Turns = {
     return T?.phase === 'act' && T.cur?.side === 'party' && T.cur.up && !T.auto ? T.cur : null;
   },
   /** Whether somebody may still take the one action of their turn. `say` tells the player why not. */
-  mayAct(a, say) {
+  mayAct(a, say, id) {
     const T = this.turns;
     if (!T) return true;
     if (T.cur !== a || T.phase !== 'act') {
       if (say) this.warn(this.notYet(a));
       return false;
     }
-    if (T.acted) {
+    if (this.costless(a, id)) return true;
+    if (T.acted && !this.renewTurn(a)) {
       if (say) this.warn(`${a.name} has already acted this turn`);
+      return false;
+    }
+    const no = this.narrowed(id);
+    if (no) {
+      if (say) this.warn(no);
       return false;
     }
     return true;
@@ -81,7 +91,7 @@ export const Turns = {
   /** Whether another blow is left. Somebody who can strike twice in a round may split the blows between two enemies. */
   mayStrike(a) {
     const T = this.turns;
-    return !T || (T.cur === a && T.phase === 'act' && (!T.acted || T.swings > 0));
+    return !T || (T.cur === a && T.phase === 'act' && T.only !== 'can' && (!T.acted || T.swings > 0 || this.renewTurn(a)));
   },
   notYet(a) {
     const c = this.turns?.cur;
@@ -210,6 +220,8 @@ export const Turns = {
       left: ROUND,
       acted: 0,
       swings: 0,
+      again: 0,
+      only: null,
       cleave: 0,
       t: 0,
       still: 0,
@@ -240,6 +252,7 @@ export const Turns = {
         return;
       }
       this.select(a);
+      if (T.n === 1) this.firstLight(a);
       if (this.danger.some(q => this.inDanger(q, a.x, a.z))) this.warn(`${a.name} is standing where a blow is about to land`);
       return;
     }
@@ -430,6 +443,7 @@ export const Turns = {
       a.path = null;
     }
     if (a.order) this.orderTick(a, dt);
+    if (T.acted && T.swings < 1 && !a.pend && !this.busy()) this.renewTurn(a);
     const done = T.acted && T.swings < 1 && T.left < ROUND * 0.08;
     T.still = done && !a.act && !a.order && !a.pend && !this.busy() ? T.still + dt : 0;
     if (T.still > 0.35) this.finish();
@@ -447,6 +461,7 @@ export const Turns = {
       return;
     }
     if (this.fx.proj.length) return;
+    if (T.acted && T.swings < 1) this.renewTurn(a);
     const spent = T.acted && T.swings < 1;
     if (spent) return this.finish();
     T.still += dt;
@@ -546,6 +561,6 @@ export const Turns = {
     const T = this.turns;
     if (!T || T.cur !== a) return '';
     const n = T.swings;
-    return `${Math.round((this.walkLeft(a) * 6) / 5) * 5} feet to move, ${!T.acted ? 'one action' : n > 0 ? (n > 1 ? `${n} more blows` : 'one more blow') : 'no action left'}`;
+    return `${Math.round((this.walkLeft(a) * 6) / 5) * 5} feet to move, ${T.only === 'can' ? 'one cantrip' : !T.acted ? (T.again ? 'two actions' : 'one action') : n > 0 ? (n > 1 ? `${n} more blows` : 'one more blow') : 'no action left'}`;
   },
 };

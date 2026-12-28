@@ -6,6 +6,7 @@ import { STRENGTHS, GENTLE, ORDINARY, STRONGER, edgeOf } from '../pixel/danger.j
 import { WEAPONS, mayUse } from '../pixel/weapons.js';
 import { XP, TOP_LEVEL } from '../pixel/party.js';
 import { sheet, ROUND } from './sheet.js';
+import { knows } from './talents.js';
 
 const named = (k, tough) => {
   const q = STRENGTHS.find(s => s.k === tough);
@@ -85,7 +86,7 @@ export function measured(ch, was, bare, sum, base, buffs) {
     ac,
     acShot: buffs.shield ? ac - 6 : ac,
     thac0: P.thac0,
-    offhand: null,
+    offhand: knows(ch, 'blades') && was.offhand?.item === E.main ? was.offhand : null,
     spec: false,
     helm: false,
     mind: 0,

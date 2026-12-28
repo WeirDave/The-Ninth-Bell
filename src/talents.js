@@ -1,10 +1,92 @@
-// Talents: one is chosen at levels 3, 5, 7 and 9. rules.js, combat.js and tactics.js ask `has(ch, id)`.
-export const AT = [3, 5, 7, 9];
+// The talents. The trees, their costs and most of their words are those of the pixel version. What they do in a fight here is in feats.js.
+import * as Pixel from '../pixel/talents.js';
+import { TOP_LEVEL } from '../pixel/party.js';
+
+const FREE = 'In a free-flowing fight';
+/** What is different here, because the skills, the spells and the way of fighting are. `base` is the skill that a talent improves, and `for` lists the spells that it works with. */
+const HERE = {
+  kindle: {
+    d: 'Every cantrip that is aimed at an enemy also leaps to another enemy close by, and does the same to both.',
+    for: ['ember', 'spark', 'rime', 'dazzle', 'shove'],
+  },
+  memory: {
+    kind: 'More spells',
+    d: '{name} can memorise one more spell of each level that they are able to cast, up to the third.',
+  },
+  sculpt: {
+    d: 'Every spell of a mage that does harm in an area reaches a quarter further. Friends are never hurt by them.',
+    for: ['burningHands', 'fireball', 'lightningBolt', 'iceStorm', 'coneOfCold'],
+  },
+  bolts: {
+    d: 'Every spell of a mage that does harm rolls one more die. Magic Missile sends out two more bolts instead.',
+    for: ['magicMissile', 'burningHands', 'chromaticOrb', 'acidArrow', 'fireball', 'lightningBolt', 'iceStorm', 'coneOfCold'],
+  },
+  extend: {
+    d: 'Every spell of a mage that lasts for some rounds lasts twice as long.',
+    for: ['sleep', 'grease', 'chillTouch', 'web', 'haste', 'slow'],
+  },
+  inferno: {
+    kind: 'Improves fire',
+    d: 'All fire of {name} does half as much damage again. While they are standing, burning oil and fire traps do not hurt the party.',
+    for: ['ember', 'burningHands', 'fireball'],
+  },
+  twin: { d: `The first spell of every fight takes no action. ${FREE}, it is cast at once.` },
+  ram: {
+    base: 'knock',
+    d: 'Knockdown also throws an enemy far back. If it strikes a wall or another enemy, it is hurt again, and so is that other enemy.',
+  },
+  whirl: { ab: undefined, base: 'sweep', d: 'Sweep reaches further, and is ready again after three rounds.' },
+  dusk: { base: 'stealth', d: 'Hide in Shadows takes no action, and works even while an enemy is watching.' },
+  steady: { kind: 'Improves attacks', d: 'Shots and throws hit 10% more often.' },
+  triple: {
+    kind: 'Improves attacks',
+    d: 'A Backstab multiplies the damage once more: three times instead of twice, or four instead of three.',
+  },
+  fleet: { d: `After an attack, {name} can walk a little further in the same turn. ${FREE}, they walk faster for a round.` },
+  pin: {
+    d: 'A new skill: a shot or a throw at the legs, so that the enemy cannot walk for three rounds. Bosses only slow down. Ready again after three rounds.',
+  },
+  volley: { d: 'A new skill: shoot or throw at every enemy in an area. Ready again after four rounds.' },
+  balm: {
+    kind: 'Improves spells that heal',
+    d: 'Every spell that heals wounds heals 4 more, and the first one after every rest is not used up.',
+    for: ['cureLight', 'cureSerious', 'cureCritical'],
+  },
+  scour: { base: 'turn', d: 'Turn Undead also burns every undead that it reaches for 2d6, whether it flees or not.' },
+  circle: {
+    kind: 'Improves spells that heal',
+    d: 'Every spell that heals wounds also heals everybody beside that person, for half as much.',
+    for: ['cureLight', 'cureSerious', 'cureCritical'],
+  },
+  ward: { d: 'While Bless or Prayer lasts, enemies hit the party 10% less often.', for: ['bless', 'prayer'] },
+  smite: { d: 'A new skill: a heavy blow for 3d6+4. Ready again after three rounds.' },
+  miracle: { d: 'A new skill, once before a rest: the whole party heals 15 hit points, and the fallen get up.' },
+  light: { d: 'A new skill, once before a rest: 5d6 to every enemy in an area. Friends are spared.' },
+  grace: { base: 'layhands', d: 'Lay on Hands heals 6 more, and can be used twice before a rest.' },
+  blades: { kind: 'Improves attacks', d: 'After a blow with a weapon for one hand, the other hand strikes as well, if it is free.' },
+  hunt: { d: 'Once a round, when an enemy falls to {name}, they can act again.' },
+  sentry: { d: 'Every second round, {name} strikes the first enemy that walks within reach. It takes no action.' },
+  surge: {
+    d: `A new skill that takes no action, every third round: {name} can move and act twice in this turn. ${FREE}, they move and attack twice as fast for two rounds.`,
+  },
+  triumph: { d: 'When an enemy falls to {name}, everybody close to them heals 5 hit points.' },
+  split: { d: 'A shot or a throw that hits also strikes the closest enemy near the first, for the same damage.' },
+  dawn: { d: `{name} has two turns in the first round of every fight. ${FREE}, they move and attack twice as fast at the start.` },
+  swift: { d: 'Once a round, {name} can still do something else after a spell. It cannot be another spell.' },
+};
+/** What can be learned now. `ab` is a skill that comes with it. */
+export const TALENTS = Object.fromEntries(
+  Object.entries(Pixel.TALENTS).map(([k, { n, d, kind, hp, ab }]) => [k, { n, d, kind, hp, ab, ...HERE[k] }]),
+);
+export { TREE, before, cost, choicesOf, named } from '../pixel/talents.js';
+export { MASTERY, MASTER_LEVEL, isMastery } from '../pixel/mastery.js';
+
 const W = 'warrior',
   R = 'rogue',
   P = 'priest',
   M = 'wizard';
-export const TALENTS = {
+/** The talents of the versions before these trees. Whoever has learned one keeps it, but nobody can choose them any more. */
+export const OLD = {
   // Warriors
   follow: { g: W, n: 'Follow Through', d: 'Whenever a melee attack of yours kills an enemy, you attack again at once.' },
   challenge: {
@@ -72,15 +154,19 @@ export const TALENTS = {
     d: 'Your armour class is never worse than 6 before Dexterity, and you gain 1 hit point for every level.',
   },
 };
+/** Whether somebody has a talent of the earlier versions, and one of these. */
 export const has = (ch, id) => !!ch?.tal?.includes(id);
-export const talentsFor = g => Object.keys(TALENTS).filter(k => TALENTS[k].g === g);
-/** How many talents a character may still choose. */
-export const owed = ch => AT.filter(n => ch.level >= n).length - (ch.tal?.length || 0);
-/** What each companion chooses, in order. */
-const LIKES = {
-  brannoc: ['shieldwall', 'challenge', 'tough', 'riposte'],
-  wren: ['opportune', 'lucky', 'smoke', 'quick'],
-  isaude: ['mercy', 'sanctuary', 'radiance', 'devotion'],
-  corvin: ['memory', 'ward', 'pyre', 'focus'],
-};
-export const like = cid => LIKES[cid] || [];
+export const knows = (ch, id) => !!ch?.talents?.includes(id);
+/** The points that are left. There is one for every level up to the eighth, and every talent of the earlier versions has cost one. */
+export const pointsOf = ch =>
+  Math.max(0, Math.min(TOP_LEVEL, ch.level) - (ch.tal?.length || 0) - (ch.talents || []).reduce((n, t) => n + Pixel.cost(t, ch.cls), 0));
+/** Why somebody cannot learn a talent now, or ''. */
+export const whyNot = (ch, id) => Pixel.bar(id, ch.talents || [], pointsOf(ch), ch.cls, ch.level);
+/** The points that can be spent now. One that has to wait for a second does not count. */
+export const owed = ch => (Pixel.choicesOf(ch.cls).some(t => !whyNot(ch, t)) ? pointsOf(ch) : 0);
+/** Whether a talent can still be given back: until the next fight is won, and if nothing else rests on it. */
+export const mayReturn = (ch, id) => !!ch.fresh?.includes(id) && !Pixel.holds(id, ch.talents, ch.cls);
+/** How much further a spell reaches for somebody with Sculpt Spell. */
+export const further = (ch, spell) => (knows(ch, 'sculpt') && TALENTS.sculpt.for.includes(spell) ? 1.25 : 1);
+/** How often a paladin can lay on hands before a rest. */
+export const laysOn = ch => (ch.abilUsed?.layhands || 0) < (knows(ch, 'grace') ? 2 : 1);

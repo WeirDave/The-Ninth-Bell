@@ -130,7 +130,7 @@ The game exists a second time, in 3D and seen from above. It began as an isometr
 | **Fights** | Turn by turn | Turn by turn, or without stopping |
 | **Classes** | 6, and 8 pairs of classes | 6 |
 | **Weapons** | 33 | 20 |
-| **Talents** | 44 | 27 |
+| **Talents** | 44 | 44 |
 | **Hit points and experience** | Higher hit points, quicker levels | As in the older tabletop rules |
 
 Characters and saved games stay in the version in which they were made.

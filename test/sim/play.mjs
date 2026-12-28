@@ -421,7 +421,7 @@ for (let n = 0; n < +runs; n++) {
         continue;
       }
       if (R.canLevel(h.ch)) g.levelHero();
-      while (M.owed(h.ch) > 0) g.learnTalent(h, rnd.pick(M.talentsFor(R.CLASSES[h.ch.cls].group).filter(k => !h.ch.tal?.includes(k))));
+      for (const a of g.party) while (M.owed(a.ch) > 0) g.learnTalent(a, rnd.pick(M.choicesOf(a.ch.cls).filter(k => !M.whyNot(a.ch, k))));
       if (h.hp < h.maxhp * 0.45 && g.time - lastPot > 1.2 && g.pack.some(i => i.base === 'potion' && ['heal', 'xheal'].includes(i.sub))) {
         g.quaff();
         pots++;

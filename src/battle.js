@@ -239,6 +239,10 @@ export const Battle = {
     const F = this.fight;
     if (!F) return;
     this.fight = null;
+    for (const p of this.party) {
+      p.deeds = {};
+      if (F.dead.length) p.ch.fresh = [];
+    }
     this.pan = null;
     for (const p of this.party) {
       p.queue = [];
@@ -288,6 +292,7 @@ export const Battle = {
         F.wait = (F.wait || 0) + 1;
         if (F.wait > (this.mode === 'turns' ? 0 : 2)) {
           F.begun = 1;
+          if (this.mode !== 'turns') for (const p of this.party) if (p.up) this.firstLight(p);
           this.comesDue();
           this.doorDue(F);
           const L = F.foes.filter(f => !f.dead);

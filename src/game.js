@@ -41,7 +41,8 @@ import { Renown } from './renown.js';
 import { Learned } from './learned.js';
 import { Speech } from './speech.js';
 import { Camp, epilogue } from './camp.js';
-import { TALENTS, talentsFor, owed, like } from './talents.js';
+import { TALENTS, whyNot, mayReturn } from './talents.js';
+import { Feats } from './feats.js';
 import { S, music, setDanger } from './audio.js';
 import { Builder, mat, box, npcSpec, ready } from './models.js';
 
@@ -702,7 +703,7 @@ export class Game {
         if (!this.space.grab) u.grab(1);
         return;
       }
-      if (['inv', 'spells', 'journal', 'map'].includes(act)) return u.toggle(act);
+      if (['inv', 'spells', 'talent', 'journal', 'map'].includes(act)) return u.toggle(act);
       if (u.modal()) return;
       if (act?.startsWith('slot')) return this.slotByKey(num - 1);
       if (act === 'foe' || act === 'thing') return this.markNext(act, e.shiftKey);
@@ -930,7 +931,7 @@ export class Game {
   }
   /** Whether a spell or skill has to be pointed at somebody or something. */
   needsTarget(s) {
-    return s.t === 'spell' ? SPELLS[s.id].target !== 'self' : ['knock', 'blink'].includes(s.id);
+    return s.t === 'spell' ? SPELLS[s.id].target !== 'self' : ['knock', 'blink', 'pin', 'volley', 'smite', 'light'].includes(s.id);
   }
   /** Tells the selected character to use the chosen spell or skill at the pointer. `rep` is the right button held down. */
   useReady(rep) {
@@ -2081,37 +2082,60 @@ export class Game {
     }
     this.ui.dirty = true;
   }
-  /** Takes a talent, and puts any skill that comes with it on the bar. */
+  /** Learns a talent, and puts any skill that comes with it on the bar. */
   learnTalent(a, id) {
     const c = a.ch;
-    if (owed(c) < 1 || !TALENTS[id] || c.tal?.includes(id)) return false;
-    (c.tal ||= []).push(id);
+    if (!TALENTS[id] || whyNot(c, id)) return false;
+    (c.talents ||= []).push(id);
+    (c.fresh ||= []).push(id);
     a.refresh();
-    if (TALENTS[id].skill) {
-      const B = (c.bar ||= this.makeBar(a));
-      if (!B.some(b => b.id === id)) {
-        if (B.length > 8) B.pop();
-        B.splice(Math.min(B.length, 2), 0, { t: 'skill', id });
-      }
+    const ab = TALENTS[id].ab,
+      B = (c.bar ||= this.makeBar(a));
+    if (ab && !B.some(b => b.id === ab)) {
+      if (B.length > 8) B.pop();
+      B.splice(Math.min(B.length, 2), 0, { t: 'skill', id: ab });
     }
-    if (a.st.slots.length) {
-      const was = c.ready || {},
-        m = (c.memo = this.fillMemo(c, a.st.slots));
-      c.ready = {};
-      for (const k in m) c.ready[k] = Math.max(was[k] || 0, m[k]);
-    }
+    this.reslot(a);
     this.log(`${a.name} has learned ${TALENTS[id].n}`, 'xp');
     this.ui.dirty = true;
     return true;
   }
-  /** Companions choose for themselves. */
-  ownTalents(a) {
-    const L = [...like(a.cid), ...talentsFor(CLASSES[a.ch.cls].group)];
-    while (owed(a.ch) > 0) {
-      const k = L.find(k => !a.ch.tal?.includes(k));
-      if (!k) break;
-      this.learnTalent(a, k);
+  /** Gives a talent back that was learned since the last fight. */
+  returnTalent(a, id) {
+    const c = a.ch,
+      was = a.maxhp;
+    if (!mayReturn(c, id)) return false;
+    c.talents = c.talents.filter(t => t !== id);
+    c.fresh = c.fresh.filter(t => t !== id);
+    const hp = a.hp;
+    a.refresh();
+    // The hit points go as they came, or learning it again would heal.
+    if (hp > 0 && a.maxhp < was) a.hp = Math.max(1, hp - (was - a.maxhp));
+    if (TALENTS[id].ab) c.bar = c.bar?.filter(b => b.id !== TALENTS[id].ab);
+    this.reslot(a);
+    this.ui.dirty = true;
+    return true;
+  }
+  /** After the number of spells has changed. What is new can be cast at once, and what has been cast stays used up. */
+  reslot(a) {
+    const c = a.ch;
+    if (!a.st.slots.length || !c.memo) return;
+    const was = c.memo,
+      left = c.ready || {},
+      m = (c.memo = this.fillMemo(c, a.st.slots)),
+      sum = (o, L) => L.reduce((n, k) => n + (o[k] || 0), 0);
+    c.ready = {};
+    for (let lvl = 1; lvl <= a.st.slots.length; lvl++) {
+      const L = [...new Set([...Object.keys(m), ...Object.keys(was)])].filter(k => SPELLS[k].lvl === lvl),
+        r = Object.fromEntries(L.map(k => [k, Math.min(left[k] || 0, m[k] || 0)]));
+      let n = clamp(sum(left, L) + sum(m, L) - sum(was, L), 0, sum(m, L)) - sum(r, L);
+      // The spells that are new come first.
+      for (const k of [...L].sort((p, q) => (m[q] || 0) - (was[q] || 0) - (m[p] || 0) + (was[p] || 0)))
+        for (; n > 0 && r[k] < (m[k] || 0); n--) r[k]++;
+      for (const k of L) for (; n < 0 && r[k] > 0; n++) r[k]--;
+      Object.assign(c.ready, r);
     }
+    this.growBar(a);
   }
   levelCompanion(a) {
     const c = a.ch;
@@ -2133,7 +2157,6 @@ export class Game {
     }
     this.growBar(a);
     this.log(`${a.name} is now level ${c.level}`, 'xp');
-    this.ownTalents(a);
     if (this.party.includes(a)) this.ponder();
   }
   levelHero() {
@@ -2836,7 +2859,6 @@ export class Game {
       this.addTrade(a);
       if (a.ch.bar && !a.ch.off)
         a.ch.off = [...skillsOf(a.ch), ...Object.keys(a.ch.memo || {})].filter(k => !a.ch.bar.some(b => b.id === k));
-      if (a.cid) this.ownTalents(a);
     }
     this.oweSpells(this.hero);
     if ((this.hasItem('letter2') || this.hasItem('letter3')) && this.q('ysolde') < 2) this.quests.ysolde = 2;
@@ -3110,6 +3132,7 @@ const breath = () => new Promise(f => requestAnimationFrame(() => setTimeout(f))
 const PARTS = [
   Doorway,
   Combat,
+  Feats,
   Casting,
   Goods,
   Turns,

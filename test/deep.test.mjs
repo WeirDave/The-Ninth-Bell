@@ -258,37 +258,10 @@ test('the first sight of a boss stops everything, once, and can be skipped', () 
   g.alertPack(f);
   assert.ok(!g.intro);
 });
-test('talents are owed at 3, 5, 7 and 9, change what they say they change, and survive saving', () => {
-  const g = setup('fighter', 'l1', ['brannoc'], 9),
-    h = g.hero,
-    c = h.ch;
-  assert.equal(M.owed(c), 4);
-  assert.equal(M.owed(g.party[1].ch), 0, 'companions choose for themselves');
-  const hp = h.maxhp,
-    dmg = h.st.dmg;
-  assert.ok(g.learnTalent(h, 'tough'));
-  assert.equal(h.maxhp, hp + 18);
-  g.learnTalent(h, 'heavy');
-  assert.equal(h.st.dmg, dmg + 2);
-  assert.ok(!g.learnTalent(h, 'heavy'));
-  g.learnTalent(h, 'challenge');
-  assert.ok(c.bar.some(b => b.id === 'challenge'));
-  assert.ok(M.skillsOf(c).includes('challenge'));
-  g.learnTalent(h, 'follow');
-  assert.ok(!g.learnTalent(h, 'riposte'));
-  g.save('1');
-  g.load('1');
-  assert.equal(g.hero.ch.tal.length, 4);
-  assert.equal(g.hero.maxhp, h.maxhp);
-});
-test('every talent belongs to a class that can take it, and every companion has choices', () => {
-  for (const cls of Object.keys(R.CLASSES)) assert.ok(M.talentsFor(R.CLASSES[cls].group).length >= 5, cls);
-  for (const id of ['brannoc', 'wren', 'isaude', 'corvin']) assert.equal(M.like(id).filter(k => M.TALENTS[k]).length, 4);
-});
-test('the skills that come from talents work', () => {
+test('the skills that came from the talents of earlier versions still work', () => {
   let g = setup('fighter', 'l5', ['brannoc'], 3);
   open(g);
-  g.learnTalent(g.hero, 'challenge');
+  g.hero.ch.tal = ['challenge'];
   const f = near(g, 'gnoll', 2.5);
   f.hp = f.maxhp = 999;
   /* or it may fall before anybody has roared */ f.target = g.party[1];
@@ -302,7 +275,7 @@ test('the skills that come from talents work', () => {
   assert.equal(g.hero.st.ac, ac + 3);
   g = setup('mage', 'l5', [], 3);
   open(g);
-  g.learnTalent(g.hero, 'blink');
+  g.hero.ch.tal = ['blink'];
   const h = g.hero,
     x = h.x,
     z = h.z;
@@ -316,13 +289,13 @@ test('the skills that come from talents work', () => {
   assert.ok(Math.hypot(h.x - x, h.z - z) > 0.8);
   g = setup('thief', 'l5', [], 3);
   open(g);
-  g.learnTalent(g.hero, 'smoke');
+  g.hero.ch.tal = ['smoke'];
   near(g, 'gnoll', 2);
   assert.ok(g.skill(g.hero, 'smoke'));
   assert.ok(g.hero.unseen);
   g = setup('cleric', 'l5', [], 3);
   open(g);
-  g.learnTalent(g.hero, 'sanctuary');
+  g.hero.ch.tal = ['sanctuary'];
   g.hero.hp = 3;
   assert.ok(g.skill(g.hero, 'sanctuary'));
   run(g, 4);

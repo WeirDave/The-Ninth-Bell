@@ -125,9 +125,27 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 - **Skills and spells** of whoever is being commanded are in the bar at the bottom. Anything taken off the bar can be put back in "Spells and skills".
 - **Mages** have two cantrips that never run out.
 - **Thieves** have "Hide in Shadows", "Move Silently", "Open Locks" and "Find and Remove Traps". **Rangers** have "Track".
-- **Talents** are chosen at levels 3, 5, 7 and 9, with "Choose a talent" beside the portrait.
+- **Talents** are those of the [pixel version](user-manual.md#talents), with the same trees and costs. Everybody has one point for each level up to the eighth, and the player spends them for the whole party. "Talent" beside a portrait, "Talents" at the lower right or `U` opens the page. A talent can be taken back until the next fight is won. Some of them [work differently](#talents-that-work-differently) here.
+- **Talents of earlier versions** stay with whoever has learned them. Each has cost one point, and they cannot be chosen any more.
 - **Camp.** Resting in a dungeon makes a camp, where companions tell their stories. What is said there changes the ending. Somebody who was hired begins to talk after a few fights, and their story leads to a place on one of the levels.
 - **Lore** grows with each level, fastest for mages and thieves. A magical item is identified as it is picked up if somebody has enough of it.
+
+### Talents that work differently
+
+Spells, skills and the way of fighting are not the same in both versions, so these talents have been adapted. The page "Talents" describes each of them as it works here.
+
+| Talent | In the 3D version |
+|---|---|
+| Sculpt Spell | Spells never hurt friends here, so the areas are a quarter wider instead |
+| Stronger Spells | One more die for every spell of a mage that does harm. Magic Missile sends out two more bolts instead |
+| Master of Fire | Fire does half as much damage again, and burning oil and fire traps do not hurt the party |
+| Whirlwind | It improves "Sweep", which every fighter has: it reaches further and is ready again after three rounds |
+| Bull Rush | It improves "Knockdown", which throws the enemy back |
+| Steady Hand | Shots and throws hit 10% more often |
+| Improved Backstab | A Backstab multiplies the damage once more |
+| Healing Hands | Healing spells heal 4 more, and the first one after every rest is not used up |
+| Skills with a wait, such as "Volley" or "Smite" | They are ready again after three or four rounds |
+| Talents that give a second action | In a free-flowing fight, they shorten the wait or make the character faster for a moment |
 
 ---
 

@@ -8,6 +8,9 @@ import { MARKS } from './champions.js';
 import { clamp, dist } from './util.js';
 import { S } from './audio.js';
 import { PLIGHT } from './tips.js';
+import { further } from './talents.js';
+/** How wide a spell or a skill of somebody reaches around the place it is aimed at. */
+const wideOf = (a, id) => (SPELLS[id]?.rad || 0) * further(a.ch, id) || SKILLS[id]?.rad || 0;
 import { METHODS, methodOf } from './methods.js';
 
 const $ = s => document.querySelector(s),
@@ -686,20 +689,21 @@ export const BattleUI = {
     if (hv?.foe && g.aim !== 'move') {
       t = using ? `${nm} on ${hv.shown}` : `Attack ${hv.shown}`;
       arrow(from, hv, using ? SPELLS[s.id]?.col || RED : RED, 0.8, 2.5, 0.35, [6, 6]);
-      const far = my && !this.canGet(a, hv, using ? SPELLS[s.id]?.range || 2 : a.st.w.range || g.reach(a, hv)),
+      const far = my && !this.canGet(a, hv, using ? SPELLS[s.id]?.range || g.skillReach(a, s.id, hv) : a.st.w.range || g.reach(a, hv)),
         o = using || far ? null : g.hitChance(a, hv);
       if (far) sub = `Too far to reach this turn, but ${a.name} can move closer`;
       else if (o) sub = `Needs ${o.need} or more on a d20 (${o.pct}%)`;
       else if (!using) sub = `${cond(hv)}${state(hv) ? `, ${state(hv).toLowerCase()}` : ''}`;
-      if (using && SPELLS[s.id]?.rad) ring(hv.x, hv.z, SPELLS[s.id].rad, SPELLS[s.id].col, 0.8, 1);
+      const w = using && wideOf(a, s.id);
+      if (w) ring(hv.x, hv.z, w, SPELLS[s.id]?.col || GOLD, 0.8, 1);
     } else if (g.aim === 'attack') t = 'Click an enemy to attack it';
     else if (using) {
       const sp = SPELLS[s.id],
         G = g.ground();
-      if (sp?.target === 'enemy') t = `Click an enemy for ${nm}`;
+      if (sp?.target === 'enemy' || ['knock', 'smite', 'pin'].includes(s.id)) t = `Click an enemy for ${nm}`;
       else {
         t = hv?.side === 'party' ? `${nm} on ${hv.name}` : `${nm} here`;
-        if (sp?.rad) ring(G.x, G.z, sp.rad, sp.col, 0.9, 1);
+        if (wideOf(a, s.id)) ring(G.x, G.z, wideOf(a, s.id), sp?.col || GOLD, 0.9, 1);
         if (sp?.range && Math.hypot(G.x - a.x, G.z - a.z) > sp.range) sub = 'Out of range from here';
       }
     } else if (hv?.side === 'party' && g.aim !== 'move') t = hv.down ? `Help ${hv.name} up` : `Choose ${hv.name}`;

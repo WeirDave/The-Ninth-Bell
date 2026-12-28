@@ -8,7 +8,7 @@ import { crowned, tougher, MARKS } from './champions.js';
 import { BANTER } from './story.js';
 import { roll, d, d20, clamp, dist, damp, angDamp, rnd, uid } from './util.js';
 import { S } from './audio.js';
-import { has } from './talents.js';
+import { has, knows, laysOn, TALENTS } from './talents.js';
 import { swornTo } from './classes.js';
 import { METHODS, methodOf } from './methods.js';
 import { adopt, countAs, foeSave } from './measure.js';
@@ -282,7 +282,7 @@ export const Combat = {
       if (swornTo(a.ch, t.M ? t : { M: {} })) bonus += 4;
     } else {
       th = M.thac0;
-      bonus = g.vet() + g.led(a) + g.keen(a, t);
+      bonus = g.vet() + g.led(a) + g.keen(a, t) - (t.ch ? g.shielded(t) : 0);
       dmgS = M.at[a.swing % M.at.length];
       dmgB = 0;
       if (a.buffs.curse) {
@@ -316,21 +316,24 @@ export const Combat = {
     } // a backstab is its own kind of blow
     a.swing++;
     bonus += o.hit || 0;
-    const helpless = t.buffs.held || t.buffs.sleep;
+    const helpless = t.buffs.held || t.buffs.sleep,
+      hid = a.unseen,
+      sure = g.firstBlood(a);
     let back = false;
+    if (a.ch && !o.back) g.runOn(a);
     a.unbuff('quiet');
     if (a.unseen) {
       bonus += 4;
       if (a.ch?.cls === 'thief' && !ranged && !t.boss2) {
         back = true;
-        mult = (g.px ? 2 : backstabMult(a.st.lv)) + (it?.props?.backstab ? 1 : 0);
+        mult = (g.px ? 2 : backstabMult(a.st.lv)) + (it?.props?.backstab ? 1 : 0) + (knows(a.ch, 'triple') ? 1 : 0);
       }
       a.unbuff('stealth');
       a.unbuff('invis');
     }
     if (!ranged && !a.foe && t.target && t.target !== a && t.up) bonus += 1; // flanking a distracted foe
     const r = attackRoll(th, bonus, ranged && t.ch ? t.st.acShot : t.ac());
-    if (helpless) r.hit = true;
+    if (helpless || sure) r.hit = true;
     const need = clamp(r.need, 2, 20);
     const P = t.aim(),
       dx = t.x - a.x,
@@ -348,7 +351,19 @@ export const Combat = {
     if (!r.hit) {
       g.log(`${The(a)} misses ${the(t)}|rolled ${r.n}, needed ${need}`, 'dim');
       S.swing();
-      if (t.ch && !ranged && t.up && !t.immobile && !o.back && has(t.ch, 'riposte') && !t.st.w.range && rnd.chance(0.34)) {
+      if (t.ch && !ranged && !o.back) g.answer(t, a);
+      if (
+        !t.dead &&
+        !a.dead &&
+        t.ch &&
+        !ranged &&
+        t.up &&
+        !t.immobile &&
+        !o.back &&
+        has(t.ch, 'riposte') &&
+        !t.st.w.range &&
+        rnd.chance(0.34)
+      ) {
         g.fx.text('riposte', t.x, 1.9, t.z, 'heal');
         g.strike(t, a, { back: 1 });
       }
@@ -394,7 +409,7 @@ export const Combat = {
     let n = Math.max(
       1,
       g.px
-        ? (roll(dmgS) + dmgB) * (back || crit ? 2 : 1) + (H.dice && !back ? roll(dmgS) : 0)
+        ? (roll(dmgS) + dmgB) * (back ? mult : crit ? 2 : 1) + (H.dice && !back ? roll(dmgS) : 0)
         : roll(dmgS) * mult + dmgB + (crit ? roll(dmgS) : 0) + (H.dice && !back ? roll(dmgS) : 0),
     );
     if (H.half && !back) n = Math.max(1, Math.floor(n / 2));
@@ -404,6 +419,11 @@ export const Combat = {
     }
     if (a.foe && !g.px) n = Math.max(1, Math.round(n * g.diff.dmg * (1 + g.vet() * 0.12)));
     if (o.mult) n = Math.round(n * o.mult);
+    if (sure) {
+      n *= 2;
+      g.shout(a, 'first blood');
+    }
+    if (a.foe && t.ch && g.guardian(t, 'shelter')) n = Math.max(1, n - 4);
     g.log(
       `${The(a)} ${back ? 'backstabs' : crit ? 'critically hits' : a.ch ? H.v || 'hits' : M.verb} ${the(t)} for ${n} damage|rolled ${r.n}, needed ${need}`,
       a.foe ? 'bad' : 'good',
@@ -447,10 +467,11 @@ export const Combat = {
       if (w.slows && !t.buffs.lame) t.buff('lame', ROUND);
     }
     if (back && !t.dead && !t.M?.rank && has(a.ch, 'venom')) t.buff('poison', ROUND * 4, { dps: 3 / ROUND, acc: 0 });
-    if (a.ch && t.dead && !ranged && !o.chain && has(a.ch, 'follow')) {
+    if (a.ch && t.M) g.afterBlow(a, t, n, { hid, stab: back, ranged, many: o.many });
+    if (a.ch && t.dead && !ranged && !o.chain && (has(a.ch, 'follow') || knows(a.ch, 'cleave'))) {
       const q = g.foes.find(f => !f.dead && f.alert && dist(a, f) < g.reach(a, f) + 0.5 && g.world.los(a, f));
       if (q) {
-        g.fx.text('follow through', a.x, 1.9, a.z, 'heal');
+        g.fx.text(knows(a.ch, 'cleave') ? 'cleave' : 'follow through', a.x, 1.9, a.z, 'heal');
         a.rotT = Math.atan2(q.x - a.x, q.z - a.z);
         g.strike(a, q, { chain: 1 });
       }
@@ -558,6 +579,7 @@ export const Combat = {
         return 0;
       }
       if (t.ch && (t.st.fire || t.buffs.fireres)) n = Math.ceil(n / 2);
+      if (t.foe && o.src?.ch && knows(o.src.ch, 'inferno')) n *= 1.5;
     }
     if (ty === 'cold') {
       if ((t.M?.rank && !t.M.warm) || t.M?.coldImm) {
@@ -586,6 +608,7 @@ export const Combat = {
     if (t.M?.regen) t.blood ??= g.rt;
     if ((ty === 'fire' || ty === 'acid') && t.M?.regen) t.burnt = 9;
     n = Math.max(1, Math.round(n));
+    if (g.unharmed(t, n, o)) return 0;
     g.note(t, Math.min(n, Math.max(0, Math.ceil(t.hp))), o.src);
     t.hp -= n;
     if (t.foe && o.src?.side === 'party') t.harm = { n: n + (g.rt - (t.harm?.t ?? -9) < ROUND ? t.harm.n : 0), t: g.rt };
@@ -705,6 +728,7 @@ export const Combat = {
     g.dropLoot(t);
     if (t.champ) g.uncrown(t);
     g.onKill(t);
+    g.felled(src, t);
     if (t.act) t.act = null;
     g.callOff(t);
     g.nerve(t);
@@ -716,6 +740,7 @@ export const Combat = {
       if (t.hp <= -10 && !g.safe) g.die(t);
       return;
     }
+    if (g.spared(t)) return;
     t.down = true;
     t.act = null;
     t.path = null;
@@ -775,7 +800,7 @@ export const Combat = {
   },
   // ---- acting ----
   begin(a, k, dur, at, fn, v) {
-    if (k !== 'off' && this.turns?.cur === a && this.turns.phase === 'act') this.turns.acted = 1;
+    if (k !== 'off' && this.turns?.cur === a && this.turns.phase === 'act') Object.assign(this.turns, { acted: 1, only: null });
     a.act = { k, dur, at, fn, t: 0, v: v ?? rnd.i(0, 3), done: false };
   },
   reach(a, t) {
@@ -896,8 +921,8 @@ export const Combat = {
   speed(a) {
     const b = a.buffs;
     let s = a.ch
-      ? 4.7 * (this.px && this.inFight ? a.st.pace : a.st.speed) * (b.stealth ? 0.62 : b.quiet ? 0.8 : 1)
-      : (a.M?.mv || 3) * (b.haste ? 1.35 : 1) * (b.slow ? 0.55 : 1) * (b.lame ? 0.5 : 1);
+      ? 4.7 * (this.px && this.inFight ? a.st.pace : a.st.speed) * (b.stealth ? 0.62 : b.quiet ? 0.8 : 1) * (b.fleet ? 1.4 : 1)
+      : (a.M?.mv || 3) * (b.haste ? 1.35 : 1) * (b.slow ? 0.55 : 1) * (b.lame ? 0.5 : 1) * (b.pinned ? 0 : 1);
     if (this.world.map.g(Math.floor(a.x), Math.floor(a.z)) === 2) s *= 0.78;
     if (a.mag) s *= a.mag;
     return s;
@@ -937,6 +962,8 @@ export const Combat = {
           if (this.stopAt(door, a)) return;
           this.openDoor(door, a);
         }
+        const ox = a.x,
+          oz = a.z;
         if (w.walkable(nx, nz, 0.22)) {
           a.x = nx;
           a.z = nz;
@@ -953,6 +980,8 @@ export const Combat = {
         }
         a.rotT = Math.atan2(dx, dz);
         v = s;
+        if (a.foe) this.walkedIn(a, ox, oz);
+        if (a.dead) return;
       }
     }
     a.vel = damp(a.vel, v, 14, dt);
@@ -1873,13 +1902,15 @@ export const Combat = {
       has = k => (R[k] || 0) > 0,
       W = g.world;
     if (!['cleric', 'mage', 'paladin'].includes(a.ch.cls)) return false;
-    const near = foes.filter(f => dist(a, f) < 11 && W.los(a, f));
+    const near = foes.filter(f => dist(a, f) < 11 && W.los(a, f)),
+      only = g.turns?.cur === a && g.turns.only;
+    if (only) return only === 'can' ? g.allyCantrip(a, near) : false;
     if (!near.length && a.ch.cls !== 'cleric') return false;
     if (a.ch.cls !== 'mage') {
       const hurt = g.party.filter(p => !p.dead && (p.down || p.hp < p.maxhp * 0.42)).sort((p, q) => p.hp / p.maxhp - q.hp / q.maxhp)[0];
       if (hurt) {
         for (const k of ['cureCritical', 'cureSerious', 'cureLight']) if (has(k)) return g.castFor(a, k, hurt);
-        if (a.ch.cls === 'paladin' && !a.ch.abilUsed.layhands) return g.skill(a, 'layhands', hurt);
+        if (a.ch.cls === 'paladin' && laysOn(a.ch)) return g.skill(a, 'layhands', hurt);
       }
       if (
         a.ch.cls === 'cleric' &&
@@ -1982,6 +2013,7 @@ export const Combat = {
   /** The skills that companions have learned from talents. */
   allySkill(a, foes) {
     const T = a.ch.tal;
+    if (this.allyFeat(a, foes)) return true;
     if (!T?.length) return false;
     const g = this,
       on = foes.filter(f => f.target === a).length,
@@ -2007,7 +2039,7 @@ export const Combat = {
       a.unbuff('quiet');
       return true;
     }
-    if (!g.mayAct(a, a === g.lead)) return false;
+    if (!g.mayAct(a, a === g.lead, id)) return false;
     const T = g.turns,
       cd = (k, t) => {
         if ((a[k + 'Cd'] || 0) > 0) {
@@ -2015,12 +2047,12 @@ export const Combat = {
           return false;
         }
         a[k + 'Cd'] = t;
-        if (T) T.acted = 1;
+        if (T && !g.costless(a, id)) T.acted = 1;
         return true;
       };
     if (id === 'stealth') {
       const watchers = g.foes.some(f => !f.dead && f.alert && f.target === a && g.world.los(f, a));
-      if (watchers) {
+      if (watchers && !knows(ch, 'dusk')) {
         if (a === g.lead) g.warn('Something is watching you');
         return false;
       }
@@ -2029,7 +2061,7 @@ export const Combat = {
         p = Math.min(97, a.st.skills.hs + bon + (g.inFight ? 0 : 25)),
         r = d(100);
       if (r <= p) {
-        a.buff('stealth', 45);
+        g.vanish(a, 45);
         g.log(`${a.name} hides in the shadows, rolling ${r} against ${p}%`, 'dim');
       } else {
         g.log(`${a.name} fails to hide, rolling ${r} against ${p}%`, 'dim');
@@ -2075,8 +2107,10 @@ export const Combat = {
           g.log('There are no undead near enough to turn', 'dim');
           return;
         }
+        if (knows(ch, 'scour')) for (const f of L) g.damage(f, roll('2d6'), { src: a, magic: 1 });
         for (const f of L) {
           if (left <= 0) break;
+          if (f.dead) continue;
           const t = turnTarget(lv, f.M.rank);
           if (t === null || f.boss) {
             F.text('defies you', f.x, f.rig.height, f.z, 'miss');
@@ -2107,8 +2141,8 @@ export const Combat = {
       return true;
     }
     if (id === 'layhands') {
-      if (ch.abilUsed.layhands) {
-        if (a === g.lead) g.warn('You have already laid on hands, and must rest before you can do it again');
+      if (!laysOn(ch)) {
+        if (a === g.lead) g.warn('You must rest before you can lay on hands again');
         return false;
       }
       const t =
@@ -2121,10 +2155,10 @@ export const Combat = {
         g.warn('You are too far away');
         return false;
       }
-      ch.abilUsed.layhands = 1;
+      ch.abilUsed.layhands = (ch.abilUsed.layhands || 0) + 1;
       g.begin(a, 'use', 0.8, 0.5, () => {
         S.heal();
-        g.heal(t, ch.level * 2 + 2);
+        g.heal(t, ch.level * 2 + 2 + (knows(ch, 'grace') ? 6 : 0));
       });
       return true;
     }
@@ -2150,6 +2184,7 @@ export const Combat = {
           t.act = null;
           F.text('knocked down', t.x, t.rig.height, t.z, 'warn');
         }
+        if (!t.dead && !t.boss && knows(ch, 'ram')) g.hurl(a, t);
       });
       return true;
     }
@@ -2158,12 +2193,14 @@ export const Combat = {
         g.warn('You need a melee weapon');
         return false;
       }
-      if (!cd('sweep', 11)) return false;
+      const wide = knows(ch, 'whirl');
+      if (!cd('sweep', wide ? ROUND * 3 : 11)) return false;
       a.unbuff('stealth');
       g.begin(a, 'swipe', 0.7, 0.46, () => {
         S.swing();
-        F.ring(a.x, a.z, 2.1, '#c8b890', 0.3, 0.9);
-        for (const f of g.foes.filter(f => !f.dead && dist(f, a) < g.reach(a, f) + 0.75 && g.world.los(a, f))) g.strike(a, f, { chain: 1 });
+        F.ring(a.x, a.z, wide ? 2.9 : 2.1, '#c8b890', 0.3, 0.9);
+        for (const f of g.foes.filter(f => !f.dead && dist(f, a) < g.reach(a, f) + (wide ? 1.5 : 0.75) && g.world.los(a, f)))
+          g.strike(a, f, { chain: 1 });
       });
       a.cd = ROUND * 0.8;
       return true;
@@ -2223,6 +2260,33 @@ export const SKILLS = {
     cd: 30,
   },
   blink: { n: 'Blink', desc: 'You vanish, and appear at a place you can see, up to forty feet away.', cd: 14 },
+  pin: {
+    n: 'Crippling Shot',
+    desc: 'You shoot or throw at the legs of one enemy. If it hits, it does its usual damage, and the enemy cannot walk for three rounds. A boss only slows down.',
+    cd: ROUND * 3,
+    lim: 'Ready again after three rounds',
+  },
+  volley: {
+    n: 'Volley',
+    desc: 'You shoot or throw at every enemy in a circle, and make one attack roll for each.',
+    cd: ROUND * 4,
+    lim: 'Ready again after four rounds',
+    rad: 2.6,
+  },
+  smite: {
+    n: 'Smite',
+    desc: 'You strike one enemy beside you for 3d6+4 damage, if you hit.',
+    cd: ROUND * 3,
+    lim: 'Ready again after three rounds',
+  },
+  miracle: { n: 'Miracle', desc: 'Everybody in the party heals 15 hit points, and the fallen get up.', cd: 0 },
+  light: { n: 'Pillar of Light', desc: 'Every enemy in a circle takes 5d6 damage. Your own people are spared.', cd: 0, rad: 3 },
+  surge: {
+    n: 'Second Breath',
+    desc: 'It takes no action. You can move and act twice in this turn. In a free-flowing fight, you move and attack twice as fast for two rounds.',
+    cd: ROUND * 3,
+    lim: 'Ready again after three rounds',
+  },
 };
 export const skillsOf = ch => [
   ...{
@@ -2234,4 +2298,5 @@ export const skillsOf = ch => [
     mage: [],
   }[ch.cls],
   ...(ch.tal || []).filter(k => SKILLS[k]),
+  ...(ch.talents || []).map(k => TALENTS[k]?.ab).filter(Boolean),
 ];

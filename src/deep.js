@@ -1,12 +1,11 @@
 // The encounters below the Ossuary, in the same form as those in scenes.js.
 import { S } from './audio.js';
+import { laysOn } from './talents.js';
 
 const leave = (t = 'Leave them alone.') => [t, null],
   fight = t => ({ t, o: [['Fight.', null]] });
 const healer = g =>
-  g.party.find(
-    p => p.up && ((p.ch.cls === 'cleric' && (p.ch.ready?.cureLight || 0) > 0) || (p.ch.cls === 'paladin' && !p.ch.abilUsed.layhands)),
-  );
+  g.party.find(p => p.up && ((p.ch.cls === 'cleric' && (p.ch.ready?.cureLight || 0) > 0) || (p.ch.cls === 'paladin' && laysOn(p.ch))));
 /** Old Marrow can be killed before Master Ferrin is ever met. */
 const marrowDead = g => g.levelId === 'l4' && !g.foes.some(f => f.mk === 'grummoch' && !f.dead);
 const PRIME = { fighter: 'str', paladin: 'str', ranger: 'dex', cleric: 'wis', thief: 'dex', mage: 'int' };
@@ -137,7 +136,7 @@ export const DEEP = {
           const a = healer(g);
           if (a) {
             if (a.ch.cls === 'cleric') a.ch.ready.cureLight--;
-            else a.ch.abilUsed.layhands = 1;
+            else a.ch.abilUsed.layhands = (a.ch.abilUsed.layhands || 0) + 1;
           }
           S.heal();
         },

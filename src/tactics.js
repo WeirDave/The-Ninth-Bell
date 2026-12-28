@@ -320,7 +320,7 @@ export const Tactics = {
     const g = this,
       k = a.mk;
     a.trick = (a.trick ?? rnd.f(1, 5)) - g.slowly(dt);
-    if (a.trick > 0 || !los || (a.cd > 0.3 && !g.turns)) return false;
+    if (a.buffs.pinned || a.trick > 0 || !los || (a.cd > 0.3 && !g.turns)) return false;
     const clear = () => g.world.clear(a.x, a.z, t.x, t.z);
     if (k === 'ogre' && D > 3.4 && D < 8 && clear()) {
       a.trick = rnd.f(11, 16);
@@ -715,6 +715,6 @@ export const Tactics = {
       for (const f of g.foes) if (f.target === a && dist(f, a) > 4) f.think = 0;
       return true;
     }
-    return false;
+    return g.featSkill(a, id, at, cd);
   },
 };

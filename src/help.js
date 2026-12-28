@@ -86,8 +86,8 @@ export const HELP = [
   ],
   [
     'House rules',
-    () =>
-      `<p>You choose a talent at levels 3, 5, 7 and 9, and your companions choose their own. Bosses have far more hit points than the rules allow. A round of a free-flowing fight lasts a little under two seconds. When you gain a level, your hit die never counts for less than half its value. You never run out of arrows. Levels that have been drained can come back when you rest. Every mage is a specialist, and so has one extra spell of each level. In a turn-based fight, a turn is one move and one action, and one potion can be drunk as well. In the oldest tabletop rules, a mage's cantrips and a priest's orisons are used up like other spells, and they do no real harm. Here they never run out, and most of them were written for this game.</p>`,
+    (g, k) =>
+      `<p>Everybody has one talent point for each level up to the eighth, and you spend them for the whole party. Press ${k('talent')} to see the talents. Bosses have far more hit points than the rules allow. A round of a free-flowing fight lasts a little under two seconds. When you gain a level, your hit die never counts for less than half its value. You never run out of arrows. Levels that have been drained can come back when you rest. Every mage is a specialist, and so has one extra spell of each level. In a turn-based fight, a turn is one move and one action, and one potion can be drunk as well. In the oldest tabletop rules, a mage's cantrips and a priest's orisons are used up like other spells, and they do no real harm. Here they never run out, and most of them were written for this game.</p>`,
   ],
   [
     'Hints so far',

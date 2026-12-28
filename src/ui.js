@@ -52,12 +52,13 @@ import { AUTO } from './orders.js';
 import { METHODS, methodsOf, methodOf } from './methods.js';
 import { lookOf } from './looks.js';
 import { MODES } from './turns.js';
-import { Panels, TG } from './panels.js';
+import { Panels } from './panels.js';
+import { TalentUI, TG } from './talentui.js';
 import { News } from './news.js';
 import { Access, press } from './access.js';
 import { HELP } from './help.js';
 import { ACTIONS, GROUPS, keyName, keysOf, mayUse, setKey } from './keys.js';
-import { owed } from './talents.js';
+import { owed, laysOn, knows, TALENTS } from './talents.js';
 import { hunted } from './champions.js';
 import { bountyNote } from './renown.js';
 import { loreOf } from './learned.js';
@@ -108,6 +109,7 @@ const I = {
   sweep: 'M4 17C6 7 15 4 21 7M4 17l1-5M4 17l5-1M12 14l8 5',
   bag: 'M6 8h12l1.500 12h-15zM9 8V6a3 3 0 0 1 6 0v2',
   book: 'M4 5c3-1.500 6-1 8 1 2-2 5-2.500 8-1v14c-3-1.500-6-1-8 1-2-2-5-2.500-8-1zM12 6v14',
+  tree: 'M12 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM5 17a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM19 17a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM12 7v5M12 12c-5 0-7 1-7 5M12 12c5 0 7 1 7 5',
   map: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14',
   quill: 'M5 19 16 8M19 3c-7 1-11 5-12 11l3 0c5-1 8-4 9-11zM5 21h9',
   camp: 'M12 4 3 20h18zM12 11l-3 9h6z',
@@ -234,6 +236,7 @@ export class UI {
     const nav = [
       ['bag', 'Inventory', 'inv', 'inv'],
       ['book', 'Spells and skills', 'spells', 'spells'],
+      ['tree', 'Talents', 'talent', 'talent'],
       ['map', 'Map', 'map', 'map'],
       ['quill', 'Journal', 'journal', 'journal'],
       ['camp', 'Rest', 'rest', 'rest'],
@@ -279,7 +282,7 @@ export class UI {
   }
   toggle(p) {
     if (this.panel === p) return this.closeAll();
-    if (['inv', 'spells'].includes(p)) this.who = Math.max(0, this.g.party.indexOf(this.g.lead));
+    if (['inv', 'spells', 'talent'].includes(p)) this.who = Math.max(0, this.g.party.indexOf(this.g.lead));
     this.open(p);
   }
   open(p, arg) {
@@ -701,7 +704,7 @@ export class UI {
         return `<b>${esc(a.name)}</b><p>${Math.max(a.hp, -9) | 0} of ${a.maxhp} hit points. Armour class ${a.st.ac}, hit number ${a.st.thac0 - a.st.hit}.</p>${l.map(q => `<p class="ef">${q}</p>`).join('')}${words('armour class hit number')}<p class="sub">Click to command, or double-click to open the inventory. <kbd>${this.keyOf('hero' + (i + 1))}</kbd></p>`;
       };
       if (i === 0 && canLevel(a.ch)) {
-        const c = el('button', 'crest', 'Level up');
+        const c = el('button', 'crest lv', 'Level up');
         c._tip = () => '<b>Level up</b><p>You have enough experience to become stronger. Click here to do it now.</p>';
         c.onclick = e => {
           e.stopPropagation();
@@ -716,13 +719,13 @@ export class UI {
           this.open('spell');
         };
         b.append(c);
-      } else if (i === 0 && owed(a.ch) > 0) {
-        const c = el('button', 'crest', 'Choose a talent');
+      } else if (owed(a.ch) > 0) {
+        const c = el('button', 'crest tl', 'Talent');
         c._tip = () =>
-          '<b>Choose a talent</b><p>You may learn something that nobody can take away from you. Click here to see what there is.</p>';
+          `<b>Choose a talent</b><p>${esc(a.name)} has ${owed(a.ch) === 1 ? 'a talent point' : 'talent points'} to spend. Click here to see what there is.</p>`;
         c.onclick = e => {
           e.stopPropagation();
-          this.open('talent');
+          this.open('talent', a);
         };
         b.append(c);
       }
@@ -927,7 +930,7 @@ export class UI {
     this.foeList();
     this.cmd();
     this.strip();
-    if (canLevel(g.hero.ch) !== !!$('.crest')) this.dirty = true;
+    if (canLevel(g.hero.ch) !== !!$('.crest.lv')) this.dirty = true;
     $('#vital .hpn').innerHTML = `<b>${Math.max(0, h.hp) | 0}</b> / ${h.maxhp}`;
     $('#face').className = h.dead || h.down ? 'down' : h.hp < h.maxhp * 0.3 ? 'low' : '';
     $('#vital .hp s').style.width = clamp(h.hp / h.maxhp, 0, 1) * 100 + '%';
@@ -964,7 +967,14 @@ export class UI {
       if (s?.t === 'skill') {
         const c = document.querySelectorAll('#bar .act')[i]?.querySelector('.cd');
         if (c) {
-          const k = s.id === 'layhands' ? (h.ch.abilUsed.layhands ? 1 : 0) : clamp((h[s.id + 'Cd'] || 0) / (SKILLS[s.id].cd || 1), 0, 1);
+          const k =
+            s.id === 'layhands'
+              ? laysOn(h.ch)
+                ? 0
+                : 1
+              : ['miracle', 'light'].includes(s.id)
+                ? +!!h.ch.abilUsed[s.id]
+                : clamp((h[s.id + 'Cd'] || 0) / (SKILLS[s.id].cd || 1), 0, 1);
           c.style.height = k * 100 + '%';
         }
         document
@@ -1445,7 +1455,14 @@ export class UI {
             ? `Reaches ${feet(s.range)} from the caster.`
             : '',
       desc = dice(s.desc);
-    return `<b style="color:${s.col}">${s.n}</b><p class="sub">${s.lvl ? `Level ${s.lvl} ${s.cls} spell` : 'Cantrip. You can cast it as often as you like'}${x ? '. ' + x : ''}</p><p class="wh">${what}</p>${n ? `<p class="nw">At level ${lv}: ${n}.</p>` : ''}<p><i>How:</i> ${how(s.target, key)} ${far}</p><p><i>When:</i> ${best}</p><p class="ru">${desc}</p>${words(s.desc)}`;
+    return `<b style="color:${s.col}">${s.n}</b><p class="sub">${s.lvl ? `Level ${s.lvl} ${s.cls} spell` : 'Cantrip. You can cast it as often as you like'}${x ? '. ' + x : ''}</p><p class="wh">${what}</p>${n ? `<p class="nw">At level ${lv}: ${n}.</p>` : ''}<p><i>How:</i> ${how(s.target, key)} ${far}</p><p><i>When:</i> ${best}</p><p class="ru">${desc}</p>${
+      n || !s.lvl
+        ? (a?.ch?.talents || [])
+            .filter(t => TALENTS[t].for?.includes(k))
+            .map(t => `<p class="nw">${TALENTS[t].n}: ${TALENTS[t].d.replaceAll('{name}', esc(a.name))}</p>`)
+            .join('')
+        : ''
+    }${words(s.desc)}`;
   }
   skillTip(k, x = '', key = 0) {
     const [what, best, aim] = SKILL[k],
@@ -1523,7 +1540,7 @@ export class UI {
       }
       p.append(L);
     }
-    this.talentList(p, c);
+    this.talentList(p, a);
     this.training(p, a);
     if (!slots.length) {
       if (!sk.length) p.append(el('p', 'note', 'This character has no spells.'));
@@ -2464,7 +2481,7 @@ export class UI {
     const done = () => {
       this.panel = null;
       this.closeAll(true);
-      if (owed(c) > 0) this.open('talent');
+      if (owed(c) > 0) this.open('talent', h);
     };
     if (c.cls === 'thief' && c.pts) {
       const low = (this.arg.low ||= addPoints(c.pts, Object.fromEntries(Object.entries(LEVEL_POINTS).map(([k, v]) => [k, -v])))),
@@ -3754,4 +3771,4 @@ export class UI {
     );
   }
 }
-Object.assign(UI.prototype, DoorUI, BattleUI, Panels, News, Access);
+Object.assign(UI.prototype, DoorUI, TalentUI, BattleUI, Panels, News, Access);

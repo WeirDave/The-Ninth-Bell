@@ -41,6 +41,7 @@ export const GROUPS = [
     [
       ['inv', 'Inventory', ['i', 'c']],
       ['spells', 'Spells and skills', ['b', 'k']],
+      ['talent', 'Talents', ['u']],
       ['map', 'Map', ['m', 'tab']],
       ['journal', 'Journal', ['j']],
       ['save', 'Quick save', ['f5']],

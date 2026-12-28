@@ -5,7 +5,7 @@ import { attackRoll, SV } from './rules.js';
 import { SPELLS } from './data.js';
 import { roll, d, clamp, dist, rnd } from './util.js';
 import { S } from './audio.js';
-import { has } from './talents.js';
+import { has, knows, further } from './talents.js';
 
 const cantDice = (lv, dice) => {
   let n = 0;
@@ -80,7 +80,7 @@ export const Casting = {
     const s = SPELLS[id],
       g = this,
       ch = a.ch;
-    if (!s || a.act || a.immobile || !a.up || !g.mayAct(a, a === g.lead)) return false;
+    if (!s || a.act || a.immobile || !a.up || !g.mayAct(a, a === g.lead, id)) return false;
     const free = !s.lvl;
     if (free ? a[id + 'Cd'] > 0 : !scroll && !g.casts(a, id)) {
       if (a === g.lead && !free) g.warn(g.noSpell(a, id));
@@ -111,7 +111,6 @@ export const Casting = {
       g.fx.gather(a, s.col, 0.45 + s.ct, s.lvl, s.cls === 'cleric' ? 1 : 0);
     }
     if (!s.again) g.log(`${a.name} casts ${s.n}`, 'spell');
-    if (!scroll && !free) g.spent(a, id);
     const lv = scroll ? Math.max(a.st.lv, s.lvl * 2) : a.st.lv,
       dir = a.rotT ?? a.rot;
     g.begin(a, 'cast', 0.45 + s.ct, 0.6, () => {
@@ -120,6 +119,11 @@ export const Casting = {
       g.effect(a, id, at, lv, dir);
     });
     if (!free) a.cd = Math.max(a.cd, ROUND * 0.75);
+    a.spelling = null;
+    if (!scroll && !free) {
+      g.afterCast(a, id);
+      g.spent(a, id);
+    }
     g.ui.dirty = true;
     return true;
   },
@@ -210,27 +214,40 @@ export const Casting = {
   },
   /** The talent that lets a cantrip leap to a second enemy. */
   fork(a, T, n, col) {
-    if (!has(a.ch, 'fork')) return;
     const g = this,
-      q = g.foes
-        .filter(f => f !== T && !f.dead && f.alert && dist(f, T) < 4.5 && g.world.los(T, f))
-        .sort((x, y) => dist(x, T) - dist(y, T))[0];
+      full = g.leapFrom(a, T),
+      q =
+        full ||
+        (has(a.ch, 'fork') &&
+          g.foes
+            .filter(f => f !== T && !f.dead && f.alert && dist(f, T) < 4.5 && g.world.los(T, f))
+            .sort((x, y) => dist(x, T) - dist(y, T))[0]);
     if (q) {
       g.fx.bolt(T.aim(), q.aim(), col, 0.25, 0.04);
-      g.damage(q, Math.max(1, n >> 1), { src: a, magic: 1 });
+      g.damage(q, full ? n : Math.max(1, n >> 1), { src: a, magic: 1 });
     }
   },
-  effect(a, id, at, lv, dir) {
+  effect(a, id, at, lv, dir, leapt) {
     const g = this,
       F = g.fx,
       T = at.target,
-      s = SPELLS[id],
+      wide = further(a.ch, id),
+      s = wide > 1 ? { ...SPELLS[id], rad: SPELLS[id].rad * wide } : SPELLS[id],
+      more = knows(a.ch, 'bolts') ? 1 : 0,
+      long = knows(a.ch, 'extend') ? 2 : 1,
+      ward = { ward: knows(a.ch, 'ward') ? 1 : 0 },
       hand = a.rig.hand(true),
       hv = V3(hand.x, Math.max(0.9, hand.y), hand.z),
       will = has(a.ch, 'focus') ? -2 : 0,
       pyre = has(a.ch, 'pyre') ? Math.min(10, lv) : 0,
       mercy = has(a.ch, 'mercy') ? lv : 0,
       half = (t, i = SV.SPELL, w = s.n) => (g.svt(t, i, will, w) ? 0.5 : 1);
+    // A cantrip that does no harm, or more than harm, does the same to a second enemy.
+    const next = !leapt && ['shove', 'dazzle', 'rime'].includes(id) && g.leapFrom(a, T);
+    if (next) {
+      F.bolt(T.aim(), next.aim(), s.col, 0.25, 0.04);
+      g.effect(a, id, { target: next, x: next.x, z: next.z }, lv, dir, 1);
+    }
     const all = f => g.party.filter(p => !p.dead && dist(p, a) < 14).forEach(f);
     switch (id) {
       case 'spark':
@@ -275,7 +292,7 @@ export const Casting = {
         F.aura(T.x, T.z, s.col, 20, 0.5);
         const n = d(3);
         g.damage(T, n, { src: a, type: 'cold' });
-        g.fork(a, T, n, s.col);
+        if (!leapt && !next) g.fork(a, T, n, s.col);
         if (!T.dead && !T.boss && !T.buffs.slow && !g.svt(T, SV.SPELL, will, s.n)) {
           T.buff('slow', ROUND * 2);
           F.text('slowed', T.x, T.rig.height + 0.2, T.z, 'warn');
@@ -339,7 +356,7 @@ export const Casting = {
         }
         break;
       case 'magicMissile': {
-        const n = Math.min(5, 1 + Math.floor((lv - 1) / 2)) + 0;
+        const n = Math.min(5, 1 + Math.floor((lv - 1) / 2)) + 2 * more;
         S.missile();
         for (let i = 0; i < n; i++)
           F.shoot({
@@ -373,7 +390,7 @@ export const Casting = {
           .sort((p, q) => p.hdn() - q.hdn())) {
           if (hd < f.hdn()) break;
           hd -= f.hdn();
-          f.buff('sleep', 14);
+          f.buff('sleep', 14 * long);
           f.path = null;
           f.act = null;
           F.text('asleep', f.x, f.rig.height, f.z, 'warn');
@@ -384,11 +401,11 @@ export const Casting = {
       }
       case 'burningHands':
         S.fire();
-        g.cone(a, dir, 4, s.col);
+        g.cone(a, dir, 4 * wide, s.col);
         for (const f of g.foes)
-          if (!f.dead && g.inCone(a, f, dir, 4.2, 0.6))
-            g.damage(f, (d(3) + 2 * Math.min(10, lv) + pyre) * half(f), { src: a, type: 'fire' });
-        g.kindled(g.oil(p => g.inCone(a, { ...p, r: 0.3 }, dir, 4.2, 0.6)));
+          if (!f.dead && g.inCone(a, f, dir, 4.2 * wide, 0.6))
+            g.damage(f, (roll(`${1 + more}d3`) + 2 * Math.min(10, lv) + pyre) * half(f), { src: a, type: 'fire' });
+        g.kindled(g.oil(p => g.inCone(a, { ...p, r: 0.3 }, dir, 4.2 * wide, 0.6)));
         break;
       case 'shield':
         a.buff('shield', 300);
@@ -419,7 +436,7 @@ export const Casting = {
               g.provoke(T, a);
               return;
             }
-            const n = roll(O.d),
+            const n = roll(O.d) + (more ? d(+O.d.split('d')[1]) : 0),
               name = the(T);
             F.strike(T.x, 1.1, T.z, O.c, 1.7);
             F.wave(T.x, T.z, 1.7, O.c, 0.9, 0.5);
@@ -506,7 +523,7 @@ export const Casting = {
         break;
       }
       case 'grease': {
-        const t = ROUND * (3 + lv);
+        const t = ROUND * (3 + lv) * long;
         S.web();
         F.wave(at.x, at.z, s.rad, s.col, 0.4, 0.5);
         F.flare(at.x, 0.5, at.z, 1.3, s.col, 0.3);
@@ -515,7 +532,7 @@ export const Casting = {
         break;
       }
       case 'chillTouch':
-        a.buff('chill', ROUND * (3 + lv), { lv, acc: ROUND });
+        a.buff('chill', ROUND * (3 + lv) * long, { lv, acc: ROUND });
         S.cold();
         F.shell(a, 0.62, s.col, 0.7, 0, 0.9);
         F.wave(a.x, a.z, 1.3, s.col, 0.8, 0.5);
@@ -531,8 +548,8 @@ export const Casting = {
         F.flare(at.x, 0.8, at.z, 2.2, s.col, 0.4);
         F.wave(at.x, at.z, 3.1, '#c8d0e0', 0.8, 0.55);
         F.light(at.x, 1.5, at.z, '#cfdcf4', 14, 7, 0.7);
-        const vis = F.webZone(at.x, at.z, 2.8, 14, g.openFrom(at.x, at.z));
-        g.zones.push({ vis, k: 'web', x: at.x, z: at.z, r: 2.8, t: 14 });
+        const vis = F.webZone(at.x, at.z, 2.8, 14 * long, g.openFrom(at.x, at.z));
+        g.zones.push({ vis, k: 'web', x: at.x, z: at.z, r: 2.8, t: 14 * long });
         break;
       case 'acidArrow':
         S.bow();
@@ -548,7 +565,7 @@ export const Casting = {
             if (r.hit) {
               F.strike(T.x, 1, T.z, s.col, 1.3);
               F.embers(T.x, T.z, 0.9, '#8fe020', 2.4);
-              g.damage(T, roll('2d4'), { src: a, type: 'acid' });
+              g.damage(T, roll(`${2 + more}d4`), { src: a, type: 'acid' });
               if (!T.dead) T.buff('acid', ROUND * (0.2 + Math.floor(lv / 3)), { src: a, acc: 0 });
             } else {
               F.text('miss', T.x, T.rig.height, T.z, 'miss');
@@ -577,7 +594,7 @@ export const Casting = {
           hit: p => {
             S.boom();
             F.explode(p.x, p.z, s.rad);
-            const n = roll(`${Math.min(10, lv)}d6`) + pyre;
+            const n = roll(`${Math.min(10, lv) + more}d6`) + pyre;
             g.log(`The fireball does ${n} damage, or half to anyone who makes a saving throw`, 'spell');
             for (const f of g.areaFoes(p.x, p.z, s.rad)) g.damage(f, n * half(f), { src: a, type: 'fire' });
             g.smashNear(p.x, p.z, s.rad * 0.8);
@@ -590,7 +607,7 @@ export const Casting = {
         S.zap();
         const e = V3(a.x, 1.1, a.z);
         let L = 0;
-        while (L < 13 && !g.world.blocksSight(Math.floor(a.x + Math.sin(dir) * L), Math.floor(a.z + Math.cos(dir) * L))) L += 0.3;
+        while (L < 13 * wide && !g.world.blocksSight(Math.floor(a.x + Math.sin(dir) * L), Math.floor(a.z + Math.cos(dir) * L))) L += 0.3;
         const to = V3(a.x + Math.sin(dir) * L, 1.1, a.z + Math.cos(dir) * L);
         F.bolt(hv, to, s.col, 0.5, 0.1);
         F.bolt(hv, to, '#dfe8ff', 0.3, 0.05);
@@ -599,14 +616,14 @@ export const Casting = {
         F.sparks(to.x, 1, to.z, '#a9c8ff', 26);
         for (let i = 1; i < L; i += 1.6) F.embers(a.x + Math.sin(dir) * i, a.z + Math.cos(dir) * i, 0.75, '#6a9cff', 1.6);
         F.shake = 0.45;
-        const n = roll(`${Math.min(10, lv)}d6`);
+        const n = roll(`${Math.min(10, lv) + more}d6`);
         for (const f of g.foes) {
           if (f.dead) continue;
           const dx = f.x - a.x,
             dz = f.z - a.z,
             al = dx * Math.sin(dir) + dz * Math.cos(dir),
             of = Math.abs(dx * Math.cos(dir) - dz * Math.sin(dir));
-          if (al > 0 && al < L + 0.4 && of < 0.6 + f.r) {
+          if (al > 0 && al < L + 0.4 && of < 0.6 * wide + f.r) {
             F.sparks(f.x, 1, f.z, '#a9c8ff', 14);
             F.strike(f.x, 1, f.z, s.col, 1.3);
             g.damage(f, n * half(f), { src: a, type: 'shock' });
@@ -618,7 +635,7 @@ export const Casting = {
         S.buff();
         F.wave(a.x, a.z, 5, s.col, 0.8, 0.7);
         all(p => {
-          p.buff('haste', 30);
+          p.buff('haste', 30 * long);
           F.aura(p.x, p.z, s.col);
           F.beam(p.x, p.z, 0.5, 2.8, s.col, 0.7, 0, p);
         });
@@ -627,13 +644,13 @@ export const Casting = {
         S.cold();
         F.sigil(at.x, at.z, 4, '#7f8cff', 2.2);
         F.wave(at.x, at.z, 4, '#7f8cff', 0.7, 1.3);
-        for (const f of g.areaFoes(at.x, at.z, 4)) if (!g.svt(f, SV.SPELL, -4 + will, 'slow')) f.buff('slow', 18, { full: 1 });
+        for (const f of g.areaFoes(at.x, at.z, 4)) if (!g.svt(f, SV.SPELL, -4 + will, 'slow')) f.buff('slow', 18 * long, { full: 1 });
         break;
       case 'iceStorm':
         S.ice();
         F.ice(at.x, at.z, s.rad);
         g.later(0.33, () => {
-          const n = roll('3d10');
+          const n = roll(`${3 + more}d10`);
           for (const f of g.areaFoes(at.x, at.z, s.rad)) g.damage(f, n, { src: a });
         });
         break;
@@ -647,37 +664,37 @@ export const Casting = {
         break;
       case 'coneOfCold':
         S.ice();
-        g.cone(a, dir, 8, s.col, 1);
+        g.cone(a, dir, 8 * wide, s.col, 1);
         F.crystals(
           Array.from({ length: 30 }, () => {
             const q = dir + rnd.f(-0.42, 0.42),
-              L = rnd.f(1.6, 7.6);
+              L = rnd.f(1.6, 7.6 * wide);
             return [a.x + Math.sin(q) * L, a.z + Math.cos(q) * L, 0.3 + L * rnd.f(0.06, 0.15), L * 0.05];
           }).filter(p => g.world.walkable(p[0], p[1], 0.1)),
           2.6,
         );
         {
           let n = 0;
-          for (let i = 0; i < Math.min(10, lv); i++) n += d(4) + 1;
-          for (const f of g.foes) if (!f.dead && g.inCone(a, f, dir, 8, 0.5)) g.damage(f, n * half(f), { src: a, type: 'cold' });
+          for (let i = 0; i < Math.min(10, lv) + more; i++) n += d(4) + 1;
+          for (const f of g.foes) if (!f.dead && g.inCone(a, f, dir, 8 * wide, 0.5)) g.damage(f, n * half(f), { src: a, type: 'cold' });
         }
         break;
       case 'cureLight':
         S.heal();
-        g.heal(T, roll('1d8') + mercy);
+        g.cure(a, T, roll('1d8') + mercy);
         break;
       case 'cureSerious':
         S.heal();
-        g.heal(T, roll('2d8+1') + mercy);
+        g.cure(a, T, roll('2d8+1') + mercy);
         break;
       case 'cureCritical':
         S.heal();
-        g.heal(T, roll('3d8+3') + mercy);
+        g.cure(a, T, roll('3d8+3') + mercy);
         break;
       case 'bless':
         S.buff();
         all(p => {
-          p.buff('bless', 60, { ac: has(a.ch, 'aegis') ? 1 : 0 });
+          p.buff('bless', 60, { ac: has(a.ch, 'aegis') ? 1 : 0, ...ward });
           F.mend(p, s.col, 0.6);
         });
         F.wave(a.x, a.z, 5, s.col, 0.8, 0.8);
@@ -690,7 +707,7 @@ export const Casting = {
         break;
       case 'prayer':
         S.turn();
-        all(p => p.buff('prayer', 45));
+        all(p => p.buff('prayer', 45, ward));
         F.sigil(a.x, a.z, 5, s.col, 2.6, 1);
         F.wave(a.x, a.z, 8, s.col, 1.4, 1);
         F.light(a.x, 2.4, a.z, s.col, 34, 15, 1.4);
