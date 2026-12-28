@@ -242,7 +242,7 @@ const QUESTS = [
       'One drop of potion on the wick, and a word about home. A lit lantern leads to the inn, and the abbey gate leads back to it.',
     t: S =>
       flag(S, 'lantern')
-        ? `They are dark, and no spark will light them. The sign on the base is the one on the bottles in Pell's shop.${flag(S, 'pellno') ? ' Pell will not say how they are lit. He wants to see another fight won before he is asked again.' : ' Pell may know how they are lit.'}`
+        ? `They are dark, and no spark will light them. The sign on the base looks like the one on some of the potions in Pell's shop.${flag(S, 'pellno') ? ' Pell will not say how they are lit. He wants to see another fight won before he is asked again.' : ' Pell may know how they are lit.'}`
         : '',
   },
 ];

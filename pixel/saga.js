@@ -286,7 +286,7 @@ export function meet(S, id, byHand = false) {
       S.flags.lantern = 1;
       return line(
         S,
-        "An old bronze lantern, cold, with a dry wick that no spark will light. The sign scratched into its base is the one on the bottles in Pell's shop.",
+        "An old bronze lantern, cold, with a dry wick that no spark will light. The sign scratched into its base looks like the one you saw on some of the potions in Pell's shop.",
       );
     }
     t.lit = true;
