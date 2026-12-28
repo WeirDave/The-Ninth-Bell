@@ -158,7 +158,7 @@ The party stops in front of a closed door if there are enemies behind it. "Step 
 
 - **One person can listen** at each door, for free. A thief is asked first.
 - **Everybody can try one thing** before the door opens: talk to those inside, or use the skill of their class.
-- **To open the door**, a fighter breaks it in, a thief opens it without a sound, or the party uses "Simply open it".
+- **To open the door**, a fighter breaks it in, a thief opens it without a sound, or the party uses "Simply open it". Then the party goes in.
 - **The keys** `1` to `9` choose from the list. The number needed on a d20 is shown beside each choice.
 
 What each choice brings is the same as in the pixel version. See the table under [At the Door](user-manual.md#at-the-door). Nobody can be talked into leaving if one of them is a boss, a named enemy, or the keeper of something that the story needs.

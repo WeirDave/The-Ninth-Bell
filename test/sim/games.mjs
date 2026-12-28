@@ -173,9 +173,7 @@ export function campaign(seed, classes, tries = 8, tough) {
         }
       }
       if (S.stage === 'skills') {
-        assert.ok(Skills.leaveDoor(S));
-        assert.equal(S.stage, 'walk');
-        Saga.meetRoom(S, R.id, 0);
+        assert.ok(Skills.goIn(S));
       }
       settle(S, r);
       assert.equal(S.stage, 'prep');

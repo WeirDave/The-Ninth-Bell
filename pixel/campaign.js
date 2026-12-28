@@ -11,20 +11,7 @@ import { aboutOf, OTHER } from './foes.js';
 import { taskOf, LESSON } from './goals.js';
 import { harder, strength } from './danger.js';
 import { END_ROOMS } from './endrooms.js';
-import {
-  drawWalk,
-  roomNow,
-  peering,
-  lanternOn,
-  mapShown,
-  updateWalk,
-  walkKey,
-  walkPos,
-  walkStop,
-  outside,
-  lidMoving,
-  letOpen,
-} from './walk.js';
+import { drawWalk, roomNow, peering, lanternOn, mapShown, updateWalk, walkKey, walkPos, walkStop, outside, lidMoving } from './walk.js';
 import { CROSS, SHEET } from './map.js';
 import { drawTown, townKey, drawBehind, glow } from './town.js';
 import { betterBy } from './market.js';
@@ -732,7 +719,7 @@ function drawPrep(G) {
 function retreat(G) {
   const S = G.S;
   SFX.tick();
-  G.act(q => Saga.stepBack(q, outside(S.levels[S.depth], Saga.roomOf(S).doors[S.enc.door])));
+  G.act(q => Saga.stepBack(q, outside(S.levels[S.depth], Saga.roomOf(S).doors[S.enc.door], true)));
   G.halls();
 }
 function engage(G) {
@@ -746,14 +733,18 @@ function engage(G) {
 const lesson = (S, r) => !S.told.includes('goal:' + r.goal) && LESSON[r.goal];
 
 // ---------- what can be tried at the door
-/** Back to the halls outside the door. With `open` the door opens, and the party looks into the room. */
-function leaveDoor(G, open) {
+/** Back to the halls outside the door, which stays closed. The party still faces it: across a narrow hall there is only a wall to look at. */
+function leaveDoor(G) {
   const S = G.S,
     d = Saga.roomOf(S).doors[S.enc.door];
   SFX.tick();
-  G.act(q => Skills.leaveDoor(q, outside(S.levels[S.depth], d, open)));
+  G.act(q => Skills.leaveDoor(q, outside(S.levels[S.depth], d, true)));
   G.halls();
-  if (open) letOpen(d);
+}
+/** The door opens like any other, and the party is in the room. */
+function goIn(G) {
+  SFX.meet();
+  G.act(Skills.goIn);
 }
 /** From a result back to the list, or into the room if nobody in there wants to fight any more. */
 function leaveResult(G) {
@@ -828,10 +819,10 @@ function drawSkills(G) {
       {
         n: 'Simply open it',
         sub: 'No check',
-        d: 'The party looks in, and the dice say who moves first.',
+        d: 'The party goes in, and the dice say who moves first.',
         key: cap('F'),
         skill: 'open',
-        f: () => leaveDoor(G, true),
+        f: () => goIn(G),
       },
     ],
     h = first.length > 5 ? 20 : 22;
@@ -876,7 +867,8 @@ function skillKey(G, e) {
   if (go || e.key === 'Escape') {
     if (!e.repeat) {
       if (G.S.talk.said) leaveResult(G);
-      else leaveDoor(G, go);
+      else if (go) goIn(G);
+      else leaveDoor(G);
     }
     return true;
   }

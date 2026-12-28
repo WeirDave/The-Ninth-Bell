@@ -526,7 +526,13 @@ test('the party stops at a closed door, and sees the room only after opening it'
   assert.ok(!s.includes('Waiting inside'));
   assert.ok(tw('Esc   Step back') <= 100, 'it fits its button');
   // Stepping back leaves the door closed, and the party is stopped again when it returns.
+  const faces = () => {
+    const p = Walk.walkPos(),
+      off = p.a - Math.atan2(d.y + 0.5 - p.y, d.x + 0.5 - p.x);
+    assert.ok(Math.cos(off) > 0.99, 'the party faces the door');
+  };
   assert.ok(key(G, 'Escape'));
+  faces();
   assert.equal(S.stage, 'walk');
   for (let i = 0; i < 20; i++) drawSaga(G, 0.05);
   assert.equal(S.stage, 'walk');
@@ -534,24 +540,18 @@ test('the party stops at a closed door, and sees the room only after opening it'
   G.halls();
   walk(40, () => S.stage !== 'walk');
   assert.equal(S.stage, 'skills');
-  // Opening it brings the party back to the halls first, and the enemies are named on the step over the threshold.
+  // Opening it leads straight into the room.
   assert.ok(key(G, 'f'));
-  assert.equal(S.stage, 'walk');
-  for (let i = 0; i < 20; i++) drawSaga(G, 0.05);
-  assert.equal(S.stage, 'walk');
-  assert.ok(
-    Object.keys(L.seen).some(q => {
-      const [x, y] = q.split(',').map(Number);
-      return x >= r.x && y >= r.y && x < r.x + 17 && y < r.y + 12 && L.cells[y][x] === 'r';
-    }),
-    'the room can be seen from the hall',
-  );
-  walk(80, () => S.stage !== 'walk');
   if (S.stage === 'talk') S.stage = 'prep';
   assert.equal(S.stage, 'prep');
   s = draw(G);
+  assert.equal(S.enc.room, r.id);
   assert.ok(s.includes('Waiting inside'));
   apart();
+  // Whoever thinks better of it is outside again, and still faces the door.
+  assert.ok(key(G, 'Escape'));
+  assert.equal(S.stage, 'walk');
+  faces();
 });
 
 test('breaking in or sneaking in is the last thing at a door, and leads straight into the room', () => {

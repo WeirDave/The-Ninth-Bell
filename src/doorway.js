@@ -257,7 +257,22 @@ export const Doorway = {
     if (through) this.goIn();
     else this.ui.draw();
   },
-  /** The door opens, and the party goes on to wherever it was going. */
+  /** Sends the party through an open door into the room, unless it is on its way there already. Whoever clicked the door itself has no way to go on. */
+  walkIn(o, R) {
+    const h = this.lead;
+    if (!h?.up || within(R, h) || h.path?.some(p => within(R, p))) return;
+    const [x, z] = o.d.horiz ? [0, 1] : [1, 0],
+      k = within(R, { x: o.x + x, z: o.z + z }) ? 1 : -1,
+      p = [2.2, 1.5, 1]
+        .map(n => ({ x: o.x + x * k * n, z: o.z + z * k * n }))
+        .find(q => within(R, q) && this.world.walkable(q.x, q.z, 0.22));
+    if (!p) return;
+    h.queue = [];
+    h.pend = h.hunt = null;
+    h.order = { k: 'move', p0: p };
+    this.goto(h, p);
+  },
+  /** The door opens, and the party goes in. */
   goIn() {
     const Q = this.atDoor;
     if (!Q) return;
@@ -269,6 +284,7 @@ export const Doorway = {
     this.openDoor(o, by);
     const opener = r.tries.find(t => WAYS[t.k].opens);
     this.doorBy.a = this.party.find(p => p.name === opener?.who) || by;
+    this.walkIn(o, R);
     if (worked(r, 'sneak'))
       for (const p of this.party)
         if (p.up) {

@@ -92,6 +92,22 @@ test('the party stops at a closed door with enemies behind it, on foot and by cl
   g.goIn();
   assert.ok(o.isOpen && !g.atDoor);
 });
+test('whoever opens a door by clicking it goes into the room, and does not stay in front of it', () => {
+  for (const how of ['open', 'talk', 'sneak']) {
+    const { g, o, r } = before('fighter', undefined, 'real'),
+      within = a => a.x >= r.x && a.x < r.x + r.w && a.z >= r.z && a.z < r.z + r.h;
+    g.uses.find(u => u.door === o).act();
+    assert.ok(g.atDoor && !within(g.lead));
+    if (how === 'open') g.goIn();
+    else {
+      sure(g, how, true);
+      g.goOnAtDoor();
+    }
+    assert.ok(o.isOpen);
+    run(g, 6, () => within(g.lead));
+    assert.ok(within(g.lead), how);
+  }
+});
 test('an empty room, a room that has noticed the party, and somebody inside are no reason to stop', () => {
   const { g, o, r } = before();
   const f = g.foes[0];

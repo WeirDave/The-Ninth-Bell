@@ -224,7 +224,7 @@ export const DoorUI = {
       ...O.filter(o => !o.opens).map(one),
       el('h3', '', 'Open the door: the party goes in, and nothing more can be tried'),
       ...O.filter(o => o.opens).map(one),
-      way('Simply open it', 'No check', 'The party looks in, and the dice say who moves first.', '', null, () => g.goIn()),
+      way('Simply open it', 'No check', 'The party goes in, and the dice say who moves first.', '', null, () => g.goIn()),
       this.btn('Step back', () => this.closeAll(), 'sm'),
     );
   },

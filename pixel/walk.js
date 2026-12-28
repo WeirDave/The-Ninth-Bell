@@ -628,7 +628,7 @@ export const roomNow = () => D?.level.rooms[inRoom];
 /** Whether the party is looking into a chest. */
 export const peering = () => !!watch;
 export const walkPos = () => ({ x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, a: Math.round(me.a * 1000) / 1000 });
-/** The place in the hall outside a door, looking away from it, for a party that has fled, or with `facing` towards it. */
+/** The place in the hall outside a door, looking away from it, for a party that is turned back, or with `facing` towards it. */
 export function outside(level, door, facing) {
   const [a, b] = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[door.side];
   return { x: door.x + a + 0.5, y: door.y + b + 0.5, a: facing ? Math.atan2(-b, -a) : Math.atan2(b, a) };
@@ -683,14 +683,7 @@ export function slide(D, x, y, dx, dy) {
 const shut = d => !!d?.thing && !d.thing.used;
 /** The room with enemies behind a door that the party has not opened yet, or undefined. From inside the room its doors open by themselves, or nobody could get out. */
 const guarded = d =>
-  d.go
-    ? undefined
-    : D.level.rooms.find((R, i) => i !== inRoom && R.pack?.length && !R.cleared && R.doors.some(e => e.x === d.x && e.y === d.y));
-/** Lets the door of a room with enemies open for the party. Once it has fallen shut again, the party stops at it as before. */
-export function letOpen(door) {
-  const d = D?.doors.find(q => q.x === door.x && q.y === door.y);
-  if (d) d.go = 1;
-}
+  D.level.rooms.find((R, i) => i !== inRoom && R.pack?.length && !R.cleared && R.doors.some(e => e.x === d.x && e.y === d.y));
 /** The way from square to square, or null. Doors count as open, since they open for whoever walks up to them. */
 export function route(D, x, y, X, Y) {
   const s = Math.floor(y) * D.w + Math.floor(x),
@@ -926,7 +919,6 @@ export function updateWalk(dt, hooks = {}) {
     d.want = !shut(d) && !R && (q < 0.95 || (q < 1.7 && ahead > 0.6) || (before && q < 2.2));
     if (d.want && !before) hooks.door?.(d);
     d.open = clamp(d.open + (d.want ? s * 2.4 : -s * 1.6), 0, 1);
-    if (!d.want && !d.open) d.go = 0;
   }
   if (stop) {
     walkStop();
