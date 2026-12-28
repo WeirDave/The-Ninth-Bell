@@ -31,7 +31,10 @@ test('the web page offers both built games, each marked so that it leads to the 
     assert.equal(page.split(mark).length, 2);
     const head = headOf(page);
     assert.equal(
-      page.replace(mark, '').replace(head, () => ''),
+      page
+        .replace(mark, '')
+        .replace(head, () => '')
+        .replace("img-src 'self' ", 'img-src '),
       read(file),
       'nothing else is changed',
     );

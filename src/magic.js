@@ -63,11 +63,36 @@ const GEO = {},
 const col = (h, b = 1) => new THREE.Color(h).multiplyScalar(b);
 /** Pale gold turns white once it glows, so holy light is drawn in a deeper gold. */
 const gold = c => (['#ffe9b0', '#fff3d0', '#ffe2a0', '#ffe3a0', '#ffd890', '#ffe28a', '#ffe08a'].includes(c) ? '#ffb23c' : c);
+/** Materials that no shape uses at the moment. They are used again and never disposed, because a shader goes with its last material, and the next spell would have to wait for it. */
+const IDLE = {},
+  idle = m => {
+    IDLE[m.userData.kind]?.push(m);
+  };
+/** A material of this kind that is free, or else a new one. `u` replaces all that differs from one use to the next. */
+function borrow(kind, make, u) {
+  let m = (IDLE[kind] ||= []).pop();
+  if (!m) {
+    m = make();
+    m.userData.kind = kind;
+  }
+  if (u) Object.assign(m.uniforms, u);
+  return m;
+}
 /** A material for one of the shapes above. */
 function look(name, c, o = {}) {
   const [f, push = '', solid] = SH[name];
-  return new THREE.ShaderMaterial({
-    uniforms: {
+  return borrow(
+    name,
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: VERT.replace('#PUSH', push),
+        fragmentShader: HEAD + '\n#define u clamp(uq,0.,1.)\n' + (solid ? f : f.replace(/,1\.\);\}$/, `*${GAIN[name] || 0.4},1.);}`)),
+        transparent: true,
+        depthWrite: false,
+        side: 2,
+        blending: solid ? THREE.NormalBlending : THREE.AdditiveBlending,
+      }),
+    {
       t: { value: 0 },
       T,
       s: { value: R(0, 40) },
@@ -76,13 +101,7 @@ function look(name, c, o = {}) {
       c: { value: col(gold(c), o.b ?? 1.6) },
       d: { value: col(gold(o.d || c), o.b ?? 1.6) },
     },
-    vertexShader: VERT.replace('#PUSH', push),
-    fragmentShader: HEAD + '\n#define u clamp(uq,0.,1.)\n' + (solid ? f : f.replace(/,1\.\);\}$/, `*${GAIN[name] || 0.4},1.);}`)),
-    transparent: true,
-    depthWrite: false,
-    side: 2,
-    blending: solid ? THREE.NormalBlending : THREE.AdditiveBlending,
-  });
+  );
 }
 /** A fan-shaped sheet of radius 1 and the given half angle. u.x runs outward, and u.y from side to side. */
 function sector(half) {
@@ -133,18 +152,23 @@ const ice = () =>
 // ---- spiders' silk ----
 // Both shaders share one clock, t: up to .3 the silk spreads outward, and from .8 to 1 it fades. The fog of war hides it, as it does everything else.
 const SEEN = `uniform sampler2D uVis;uniform vec2 uMap;float seen(vec2 w){return smoothstep(.15,.75,texture2D(uVis,w/uMap).r);}`;
-const silkMat = (vertexShader, fragmentShader, t, more = {}) =>
-  new THREE.ShaderMaterial({
-    uniforms: { t, T, s: { value: R(0, 40) }, uVis: U.uVis, uMap: U.uMap, ...more },
-    vertexShader,
-    fragmentShader,
-    transparent: true,
-    depthWrite: false,
-    side: 2,
-  });
+const silkMat = (kind, vertexShader, fragmentShader, t, more = {}) =>
+  borrow(
+    kind,
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader,
+        fragmentShader,
+        transparent: true,
+        depthWrite: false,
+        side: 2,
+      }),
+    { t, T, s: { value: R(0, 40) }, uVis: U.uVis, uMap: U.uMap, ...more },
+  );
 /** Threads. Each always faces the camera and is never thinner than a pixel or so, however far away it is. */
 const threads = t =>
   silkMat(
+    'threads',
     `attribute vec3 dir;attribute vec3 thr;varying float al,rv;varying vec3 wp;uniform float T,H;void main(){vec3 p=position;p.y+=sin(T*1.3+p.x*2.+p.z*3.)*.012*smoothstep(.1,.5,p.y);wp=(modelMatrix*vec4(p,1.)).xyz;vec4 v=viewMatrix*vec4(wp,1.);vec3 S=normalize(cross((modelViewMatrix*vec4(dir,0.)).xyz,v.xyz)+1e-6);float px=-v.z*2./(projectionMatrix[1][1]*H),w=max(abs(thr.x),px*.7);v.xyz+=S*sign(thr.x)*w;al=thr.z*mix(.55,1.,min(1.,abs(thr.x)/w));rv=thr.y;gl_Position=projectionMatrix*v;}`,
     `${NOISE}${SEEN}varying float al,rv;varying vec3 wp;uniform float t;void main(){float g=smoothstep(0.,.28,t)*1.2;float a=al*smoothstep(g,g-.12,rv)*smoothstep(1.,.8,t)*seen(wp.xz);if(a<.01)discard;float q=n3(wp*9.);gl_FragColor=vec4(vec3(.25,.265,.28)*(.45+q*.9)+vec3(.3)*smoothstep(.74,.88,q),a*.9);}`,
     t,
@@ -153,6 +177,7 @@ const threads = t =>
 /** The silk that lies on the floor: two tangled webs, with a thin film between the threads. */
 const film = (t, r, reach) =>
   silkMat(
+    'film',
     `varying vec2 q;varying vec3 wp;void main(){q=position.xz*2.;wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
     `${NOISE}${SEEN}varying vec2 q;varying vec3 wp;uniform float t,s,r,reach[64];float hh(vec2 p){return fract(sin(dot(p+s,vec2(12.98,78.23)))*43758.5);}
 float orb(vec2 p,float N,float M,float px){float l=length(p),a=atan(p.y,p.x),aa=(a/6.28318+.5)*N+.3*sin(a*3.+s),id=mod(floor(aa),N),f=fract(aa);float ds=min(f,1.-f)*6.28318/N*l,m=l/(1.-.2*4.*f*(1.-f))*M+hh(vec2(id,2.))*.3,dr=abs(fract(m)-.5)/M,w=.011/r;float v=smoothstep(w+px,w*.4,ds),c=smoothstep(w*.8+px,w*.3,dr)*step(.14,hh(vec2(id,floor(m))));return max(v,c*.85)*smoothstep(1.,.86,l+hh(vec2(id,5.))*.12);}
@@ -254,6 +279,7 @@ export const Magic = {
       l: life,
       life,
       keep: 1,
+      end: () => idle(m),
       up: (t, age = 0) => {
         if (m.uniforms) m.uniforms.t.value = t;
         if (o.a) q.position.set(o.a.x, q.position.y, o.a.z);
@@ -572,20 +598,24 @@ export const Magic = {
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     g.setIndex(ix);
     g.computeVertexNormals();
-    const m = new THREE.MeshPhysicalMaterial({
-      color: '#6a4f16',
-      emissive: '#1e1504',
-      emissiveIntensity: 0.4,
-      roughness: 0.22,
-      metalness: 0.1,
-      clearcoat: 1,
-      clearcoatRoughness: 0.12,
-      transparent: true,
-      opacity: 0.84,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-    });
+    const m = borrow(
+      'grease',
+      () =>
+        new THREE.MeshPhysicalMaterial({
+          color: '#6a4f16',
+          emissive: '#1e1504',
+          emissiveIntensity: 0.4,
+          roughness: 0.22,
+          metalness: 0.1,
+          clearcoat: 1,
+          clearcoatRoughness: 0.12,
+          transparent: true,
+          opacity: 0.84,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+        }),
+    );
     return this.shape(
       g,
       m,
@@ -648,6 +678,10 @@ export const Magic = {
     f.renderOrder = 1;
     f.frustumCulled = false;
     p.obj.add(f);
+    p.end = () => {
+      idle(p.obj.material);
+      idle(f.material);
+    };
     this.spray(Math.round(r * 16), {
       x,
       y: 0.6,

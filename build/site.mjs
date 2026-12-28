@@ -63,7 +63,12 @@ export function marked(game, other) {
   const tag = '<html lang="en">',
     style = '<style>';
   for (const t of [tag, style]) if (!game.includes(t)) throw new Error(`The game has no ${t} to mark`);
-  return game.replace(tag, `<html lang="en" data-beside="../${other}/">`).replace(style, () => head(picture(), '../') + style);
+  // On the web the icon lies beside the page.
+  if (game.split('img-src ').length !== 2) throw new Error('The game has no policy for pictures');
+  return game
+    .replace('img-src ', "img-src 'self' ")
+    .replace(tag, `<html lang="en" data-beside="../${other}/">`)
+    .replace(style, () => head(picture(), '../') + style);
 }
 /** The page on which a version is chosen. Its font is taken from the built 3D version, which also carries the license of it, because no packages are installed here. */
 export function choice(solid) {

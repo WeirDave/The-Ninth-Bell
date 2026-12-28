@@ -199,7 +199,7 @@ test('one piece can be broken, opened or revealed without touching the others', 
   assert.deepEqual(new Set(changed(() => W.reveal(secret))), new Set([secret.g, ...secret.leaves]));
 });
 
-/** Plays the part of the graphics card: remembers all that has been drawn and has not been released since. Spells have materials of their own kind, which are left out. */
+/** Plays the part of the graphics card: remembers all that has been drawn and has not been released since. */
 function card() {
   const held = new Map(),
     keep = (o, bytes) => {
@@ -219,7 +219,7 @@ function card() {
       scene.traverse(o => {
         if (!o.isMesh) return;
         keep(o.geometry, size(o.geometry));
-        if (!o.material.isShaderMaterial) keep(o.material, 0);
+        keep(o.material, 0);
         if (o.isBatchedMesh) {
           tex(o._matricesTexture);
           tex(o._indirectTexture);
@@ -305,4 +305,78 @@ test('mirror images release their own materials, and leave the figure as it is',
   assert.ok(!c.has(L[0]));
   c.draw(g.scene);
   assert.ok(c.has(h.rig.mat) && c.has(h.rig.mesh.geometry));
+});
+test('a figure with a borrowed material gives everything back but the material', () => {
+  const g = setup(),
+    c = card(),
+    r = g.spawnFoe({ m: 'ogre', x: 5, z: 5 }).rig,
+    own = r.mat,
+    m = own.clone();
+  c.draw(g.scene);
+  r.lend(m);
+  assert.ok(!c.has(own));
+  c.draw(g.scene);
+  const {
+    geometry,
+    skeleton: { boneTexture },
+  } = r.mesh;
+  r.dispose();
+  assert.ok(!c.has(geometry) && !c.has(boneTexture));
+  assert.ok(c.has(m));
+});
+test('spells use the same materials again, and never one that is still in use', () => {
+  const g = setup();
+  g.enter('l1');
+  const F = g.fx,
+    h = g.hero,
+    seen = new Set(),
+    look = () => {
+      const L = [];
+      for (const t of F.temp)
+        t.obj.traverse(o => {
+          if (o.isMesh && !o.isInstancedMesh) L.push(o.material);
+        });
+      assert.equal(new Set(L).size, L.length);
+      for (const m of L) seen.add(m);
+      return L.length;
+    };
+  const cast = () => {
+      F.sigil(h.x, h.z, 1, '#6fa8ff');
+      F.sigil(h.x, h.z, 3, '#ffe9b0', 1, 1);
+      F.fan(h.x, h.z, 0, 3, 0.5, '#ffffff');
+      F.fireball(h.x, 1, h.z, 2);
+      F.bolt(new THREE.Vector3(h.x, 1, h.z), new THREE.Vector3(h.x + 5, 1, h.z));
+      F.webZone(h.x, h.z, 2, 1);
+      F.grease(h.x, h.z, 2, 1);
+      F.embers(h.x, h.z, 1, '#ff8a30', 1);
+      const n = look();
+      F.update(0.1, 0.1, { flames: [], T: {}, sees: () => false }, { x: 0, z: 0 });
+      return n;
+    },
+    end = () => {
+      for (let i = 0; i < 40; i++) F.update(0.1, 0.1, { flames: [], T: {}, sees: () => false }, { x: 0, z: 0 });
+      assert.equal(F.temp.length, 0);
+    };
+  F.clear();
+  cast();
+  end();
+  const n = cast(),
+    first = seen.size;
+  assert.ok(n > 12);
+  for (let i = 0; i < 10; i++) {
+    if (i % 2) end();
+    else F.clear();
+    cast();
+  }
+  assert.equal(seen.size, first);
+  F.clear();
+  const a = F.sigil(0, 0, 1, '#ff0000', 1, 2),
+    u = a.obj.material.uniforms;
+  assert.equal(u.k.value, 2);
+  assert.equal(u.t.value, 0);
+  assert.ok(u.c.value.r > 1 && u.c.value.b === 0);
+  const w = F.webZone(0, 0, 2, 1),
+    f = w.obj.children[0].material;
+  assert.equal(w.obj.material.uniforms.t, f.uniforms.t);
+  assert.equal(f.uniforms.reach.value.length, 64);
 });

@@ -13,7 +13,7 @@ export { MOST };
 const NAMES = {
   human: {
     f: ['Agna', 'Bettrys', 'Hild', 'Joan', 'Merrit', 'Sibley', 'Tamsin', 'Wenna'],
-    m: ['Aldous', 'Bram', 'Colm', 'Garrick', 'Hugh', 'Osric', 'Piers', 'Walt'],
+    m: ['Alaric', 'Bram', 'Colm', 'Garrick', 'Hugh', 'Osric', 'Piers', 'Walt'],
   },
   elf: { f: ['Aelith', 'Ithiel', 'Naeris', 'Sylvane'], m: ['Caelan', 'Erevan', 'Laurel', 'Thaniel'] },
   halfelf: { f: ['Elspeth', 'Isolde', 'Maren', 'Rhosyn'], m: ['Corin', 'Darrow', 'Ellis', 'Rowan'] },

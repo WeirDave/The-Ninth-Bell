@@ -125,10 +125,14 @@ ui.preview = ch => {
     off: E[1] ? mk(E[1]) : null,
     armor: mk({ fighter: 'scale', paladin: 'scale', ranger: 'studded', cleric: 'scale', thief: 'leather', mage: 'robe' }[ch.cls]),
   };
-  const sp = charSpec(ch);
-  if (T.rig) T.stand.remove(T.rig.group);
+  const sp = charSpec(ch),
+    was = T.rig;
   T.rig = new Rig(sp);
-  T.rig.mat = T.rig.mesh.material = propMaterial({ vis: false });
+  T.rig.lend((T.skin ||= propMaterial({ vis: false })));
+  if (was) {
+    T.stand.remove(was.group);
+    was.dispose();
+  } // after the new one is made, in case it has the same shape
   T.stand.add(T.rig.group);
   T.ps = { guard: false, two: BASES[E[0]].hands === 2 && !BASES[E[0]].range, bow: BASES[E[0]].grp === 'bow' };
 };
