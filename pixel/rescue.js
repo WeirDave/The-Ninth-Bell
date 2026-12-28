@@ -2,6 +2,8 @@
 
 /** How many frames in a row have to fail. One that fails alone goes by unseen, and the next is drawn as usual. */
 const FRAMES = 15;
+/** A slow computer takes long for that many. There it is enough that nothing but failures came for so many milliseconds, and at least this many of them. */
+const LONG = 1000, FEW = 3;
 /** How many errors outside of the picture, such as one behind a button, and within how many milliseconds. A single one may come from an extension of the browser. */
 const OTHERS = 3, WITHIN = 30000;
 
@@ -29,11 +31,11 @@ export function rescue({ title = 'Something went wrong', says, error, version, L
 
 /** Counts what goes wrong, and calls `show(error)` once it is too much. */
 export function watcher(show) {
-  let row = 0, L = []; const seen = new WeakSet(), known = e => { if (!e || typeof e !== 'object') return false; if (seen.has(e)) return true; seen.add(e); return false; };
+  let row = 0, since = 0, L = []; const seen = new WeakSet(), known = e => { if (!e || typeof e !== 'object') return false; if (seen.has(e)) return true; seen.add(e); return false; };
   const other = e => { if (!e || known(e)) return; const t = Date.now(); L = [...L.filter(q => t - q < WITHIN), t]; if (L.length >= OTHERS) { L = []; show(e); } };
   return {
     /** A frame was drawn. */ fine() { row = 0; },
-    /** A frame has failed. */ failed(e) { known(e); if (++row >= FRAMES) { row = 0; show(e); } },
+    /** A frame has failed. */ failed(e) { known(e); const t = Date.now(); if (!row++) since = t; if (row >= FRAMES || row >= FEW && t - since >= LONG) { row = 0; show(e); } },
     /** Hears of every error that nobody has caught. Those of a frame arrive here as well, and are not counted twice. */
     listen(on = globalThis) { on.addEventListener?.('error', e => other(e.error)); on.addEventListener?.('unhandledrejection', e => other(e.reason)); },
   };

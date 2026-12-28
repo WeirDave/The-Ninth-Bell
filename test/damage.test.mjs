@@ -38,3 +38,10 @@ test('a new game keeps the autosave of the one before', () => {
   put('auto', GOOD); const h = fresh(); h.start(hero('Bea', 'fighter'), 'standard', 'turns'); assert.ok(h.save()); assert.equal(Game.peek('auto').name, 'Bea'); assert.equal(Game.peek('before').name, 'Ada'); assert.ok(h.load('before')); assert.equal(h.hero.name, 'Ada');
   h.failed = true; h.goldN = 1; assert.equal(h.save(), false, 'a game that has failed saves nothing more');
 });
+
+test('the screen for errors comes after many failed frames in a row, or after a second of them on a slow computer', async t => {
+  const { watcher } = await import('../pixel/rescue.js'); t.mock.timers.enable({ apis: ['Date'], now: 1000 });
+  const run = (n, ms) => { let shown = 0; const w = watcher(() => { shown++; }); for (let i = 1; i <= n; i++) { w.failed(new Error('x')); if (shown) return i; t.mock.timers.tick(ms); } return 0; };
+  assert.equal(run(30, 16), 15); assert.equal(run(30, 300), 5); assert.equal(run(30, 700), 3); assert.equal(run(2, 5000), 0, 'two of them are not enough');
+  let shown = 0; const w = watcher(() => { shown++; }); for (let i = 0; i < 40; i++) { w.failed(new Error('x')); t.mock.timers.tick(600); w.fine(); } assert.equal(shown, 0, 'one that fails now and then goes by unseen');
+});
