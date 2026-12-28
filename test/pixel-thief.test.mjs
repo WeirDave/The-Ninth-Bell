@@ -496,14 +496,14 @@ test('the screen of a find: F disarms, Esc leaves, and neither Space nor a held 
     drawSaga(q.G, 0);
     const T = [...texts.keys()].join();
     assert.match(T, /rolls/);
-    assert.doesNotMatch(T, /enough|needed|goes slack|snaps/);
+    assert.doesNotMatch(T, /enough|[Nn]eeded|goes slack|snaps/);
     void gold;
     assert.ok(key(q.G, 'f'));
     texts.clear();
     drawSaga(q.G, 0);
-    assert.match([...texts.keys()].join(), /needed/, 'a key while it tumbles only brings it to rest');
+    assert.match([...texts.keys()].join(), /Needed/, 'a key while it tumbles only brings it to rest');
     ui.now += 60000;
-    assert.match(draw(q.G), /needed/, 'and it lies there for as long as anybody likes');
+    assert.match(draw(q.G), /Needed/, 'and it lies there for as long as anybody likes');
     assert.ok(key(q.G, 'f'));
     draw(q.G);
     assert.match(draw(q.G), /Go on/);

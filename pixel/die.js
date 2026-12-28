@@ -365,14 +365,19 @@ export function drawRoll(R, name, t, who, go) {
   if (best || worst) big(X, 156, best ? 'Natural 20!' : 'Natural 1', best ? GOLD : '#ff7a6a', 2);
   else mid(X, 160, ok ? 'It is enough' : 'It is not enough', ok ? '#8af08a' : '#ff9a7a');
   if (best && R.bonus) bonus(R, 178, 2);
-  else mid(X, best || worst ? 180 : 174, best || worst ? `Needed ${R.need} or more${because(R)}` : needed(R), CR);
+  else mid(X, best || worst ? 180 : 174, sum(R, 'Rolled'), CR);
   wideButton(X - 55, 202, 110, keyed('Go on'), go, true, 22);
 }
-/** What was rolled and what it took, in words. */
-export const needed = R => `${R.n === 20 || R.n === 1 ? `Natural ${R.n}` : `Rolled ${R.n}`}, needed ${R.need} or more${because(R)}`;
-/** What the score of whoever rolled did to the number needed. */
-const because = R =>
-  R.check ? ` (${ABILITY_NAME[R.check]} ${R.score}${R.mod ? `: ${Math.abs(R.mod)} ${R.mod > 0 ? 'easier' : 'harder'}` : ''})` : '';
+/** The sum of a roll, in words: the die, what the score of whoever rolled adds or takes away, and what it took. */
+function sum(R, word) {
+  const { n, need, mod = 0, base = need + mod } = R,
+    all = n + mod,
+    add = mod ? ` ${mod > 0 ? '+' : '-'} ${Math.abs(mod)} ${ABILITY_NAME[R.check]} = ${all}` : '',
+    // The first and the last number of the die do not care about the sum. It is said only where the sum would say otherwise.
+    but = n === 1 && all >= base ? ' A 1 always fails.' : n === 20 && all < base ? ' A 20 always works.' : '';
+  return `${word} ${n}${add}. Needed ${base}.${but}`;
+}
+export const needed = R => sum(R, R.n === 20 || R.n === 1 ? 'Natural' : 'Rolled');
 /** What a natural 20 brought on top of the rest. */
 function bonus(R, y, most = 3) {
   wrap('Bonus: ' + R.bonus.join(', ').replace(/\.,/g, ','), 400)

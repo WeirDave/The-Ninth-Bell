@@ -463,11 +463,12 @@ export function untold(gains, words) {
 /** What a natural 20 brings, as a list of words. Everything that is rolled on the large die uses this. */
 export const natural20 = (S, who) => effect(S, { xp: 100, ...(S.next.blessed ? { potion: 1 } : { blessed: 1 }) }, who);
 
-/** What has to be rolled for an answer by `who`. A better score in what is checked makes it less, but a 1 always fails and a 20 always succeeds. */
+/** What has to be rolled for an answer by `who`, and `base`, which is what the die and `mod` have to come to together. A better score in what is checked makes it less, but a 1 always fails and a 20 always succeeds. */
 export function needFor(o, who) {
   const score = who.ab?.[o.check] ?? 10,
-    mod = o.check ? checkMod(score) : 0;
-  return { need: Math.max(2, Math.min(20, 21 - o.p / 5 - mod)), ...(o.check && { check: o.check, score, mod }) };
+    mod = o.check ? checkMod(score) : 0,
+    base = 21 - o.p / 5;
+  return { need: Math.max(2, Math.min(20, base - mod)), ...(o.check && { check: o.check, score, mod, base }) };
 }
 /** Gives an answer. `q` is one of what optionsOf() in story.js returns: the answer itself is `q.o`, and `q.who` is the one who acts.
  *  A chance is one roll of a twenty-sided die, kept as `S.talk.roll`. It is settled and saved before anybody sees the die, so leaving the game does not roll again.

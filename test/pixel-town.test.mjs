@@ -819,17 +819,27 @@ test('a check is made by whoever is best at it, their score moves the number nee
   let L = [...texts.keys()].join(' ');
   assert.match(L, /Charisma check#/);
   assert.match(L, /Dexterity check#/);
-  assert.doesNotMatch(L, /easier|needed|or more/);
+  assert.doesNotMatch(L, /easier|[Nn]eeded|or more/);
   M.answer(S, told(), () => 0.5);
   assert.equal(S.talk.who, c.id);
-  assert.deepEqual(S.talk.roll, { n: 10, need: 8, check: 'cha', score: 16, mod: 3 });
+  assert.deepEqual(S.talk.roll, { n: 10, need: 8, check: 'cha', score: 16, mod: 3, base: 11 });
   texts.clear();
   frame(G, () => drawTalk(G, talk));
   L = [...texts.keys()].join(' ');
-  assert.ok(L.includes('Rolled 10, needed 8 or more (Charisma 16: 3 easier)'));
+  assert.ok(L.includes('Rolled 10 + 3 Charisma = 13. Needed 11.'));
   assert.deepEqual(over, []);
 });
 
+test('the line of a roll shows the whole sum', async () => {
+  const { needed } = await import('../pixel/die.js');
+  const line = (n, score, p) => needed({ n, ...M.needFor({ p, check: 'dex' }, { ab: { dex: score } }) });
+  assert.equal(line(13, 18, 60), 'Rolled 13 + 4 Dexterity = 17. Needed 9.');
+  assert.equal(line(13, 8, 60), 'Rolled 13 - 1 Dexterity = 12. Needed 9.');
+  assert.equal(line(13, 10, 60), 'Rolled 13. Needed 9.');
+  assert.equal(line(1, 18, 90), 'Natural 1 + 4 Dexterity = 5. Needed 3. A 1 always fails.');
+  assert.equal(line(20, 4, 5), 'Natural 20 - 3 Dexterity = 17. Needed 20. A 20 always works.');
+  assert.equal(needed({ n: 9, need: 7 }), 'Rolled 9. Needed 7.');
+});
 test('a natural 20 is called one and always brings a bonus, whatever the choice, and a natural 1 only has the name', () => {
   for (const [id, T] of Object.entries(EVENTS))
     for (const N of Object.values(T.nodes))
@@ -863,9 +873,9 @@ test('a natural 20 is called one and always brings a bonus, whatever the choice,
             frame(G, () => drawTalk(G, { ...T, id }));
             const L = [...texts.keys()].join(' ');
             if (S === worst) {
-              assert.match(L, /Natural 1, needed/);
+              assert.match(L, /Natural 1\b.*Needed/);
               assert.doesNotMatch(L, /Bonus/);
-            } else assert.match(L, /Natural 20, needed.*Bonus: /);
+            } else assert.match(L, /Natural 20\b.*Needed.*Bonus: /);
             assertApart();
             assert.ok(
               words.filter(q => q[1] < 228).every(q => q[1] <= 218),
@@ -898,8 +908,7 @@ test('a die is seen to roll before anything tells how it went, and a click, a ke
     talkKey(G, talk, { key: '1' });
     return G;
   };
-  const told = G =>
-    new RegExp(`(Rolled|Natural) ${G.S.talk.roll.n}, needed ${G.S.talk.roll.need} or more|Needed ${G.S.talk.roll.need} or more|Bonus: `);
+  const told = G => new RegExp(`(Rolled|Natural) ${G.S.talk.roll.n}\\b.*\\. Needed \\d+\\.|Bonus: `);
   try {
     opt.dice = true;
     let G = begin();
@@ -907,7 +916,7 @@ test('a die is seen to roll before anything tells how it went, and a click, a ke
     for (const ms of [0, 200, 300, 300, 200]) {
       const T = draw(G, ms);
       assert.match(T, /Corvin rolls/);
-      assert.doesNotMatch(T, /enough|needed/);
+      assert.doesNotMatch(T, /enough|[Nn]eeded/);
       assert.ok(texts.has('100#f0e6d0true'), 'the gold is still what it was');
       assert.equal(ui.hot.length, 1);
     }

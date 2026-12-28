@@ -555,7 +555,7 @@ export function gains(m, k, to = m.ab[k] + 1) {
   add(d('heal'), `${signed(d('heal'))} to all healing`);
   if (k === 'cha' && mod(to) !== mod(m.ab.cha)) out.push(`${7 * (mod(to) - mod(m.ab.cha))}% off hiring fees`);
   const c = checkMod(to) - checkMod(m.ab[k]);
-  add(c, `checks ${c} easier`);
+  add(c, `${signed(c)} to checks`);
   return out;
 }
 /** The next score that changes anything for somebody, as { to, gains }, or null if none does. */
