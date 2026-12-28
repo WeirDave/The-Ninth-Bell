@@ -418,7 +418,7 @@ export class UI {
     if (!g.fight && !g.modal && W.map.id !== 'town') for (const [u] of g.uses.filter(u => u !== hv && u.label && !u.gone?.()
         && W.known[W.map.i(Math.floor(u.x), Math.floor(u.z))]).map(u => [u, dist(u, g.lead)]).filter(([, D]) => D < (g.keys.alt ? 14 : 3.6)).sort((a, b) => a[1] - b[1]).slice(0, g.keys.alt ? 20 : 3)) add(u, u.x, (u.h || .8) + .3, u.z, u.label, 'near');
     // The names of the buildings hang over their doors. A building out of the picture has a signpost at the edge that points to it.
-    const boards = []; if (W.map.id === 'town' && !g.fight) for (const p of W.map.props) if (PLACES[p.k]) { const b = board(p); boards.push({ p, b, s: g.proj(b.x, b.y, b.z) }); }
+    const boards = []; if (W.map.id === 'town' && !g.fight && !this.dlg) for (const p of W.map.props) if (PLACES[p.k]) { const b = board(p); boards.push({ p, b, s: g.proj(b.x, b.y, b.z) }); }
     if (boards.length) {
       const box = e => { const q = $(e)?.getBoundingClientRect(); return q?.width ? q : null; },
         out_ = waymarks(boards, g.lead, innerWidth, innerHeight, ['#party', '#mini', '#bottom', '#log', '#speaker', ...(performance.now() < (this.topT || 0) ? ['#banner h1', '#banner p'] : [])].map(box).filter(Boolean), g.opt.text || 1);
