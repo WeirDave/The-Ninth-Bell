@@ -151,7 +151,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `window.js` | An even picture in windows of any size, and the full screen |
 | `touch.js` | What fingers need |
 | `motion.js` | Whether the picture may shake and sway |
-| `sound.js`, `creak.js`, `music.js`, `band.js` | Sounds, doors, tunes, and the instruments that play them |
+| `sound.js`, `creak.js`, `drip.js`, `music.js`, `band.js` | Sounds, doors, dripping water, tunes, and the instruments that play them |
 | `art.js`, `art-people.js` | Colours |
 | `icons.js` | The pictures on buttons, on the large map and in lists |
 | `icons-late.js` | The pictures of the masteries, the late finds and the bronze |

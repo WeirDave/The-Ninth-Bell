@@ -78,3 +78,24 @@ test('a door in the halls plays its own sound, and none when the sound is off', 
     globalThis.AudioContext = old;
   }
 });
+
+test('a drop of water is short and low, and comes back from the stone quieter each time', async () => {
+  const { dropWave, DROPS } = await import('../pixel/drip.js'),
+    sr = 44100;
+  for (const k of DROPS.keys()) {
+    const w = dropWave(sr, k),
+      loud = (from, to) => Math.max(...w.subarray(from * sr, to * sr).map(Math.abs));
+    assert.ok(w.every(Number.isFinite));
+    assert.ok(loud(0, 0.06) > 0.99);
+    // The echoes stand out from what lies between them, and die away.
+    const E = [loud(0.17, 0.2), loud(0.375, 0.405), loud(0.615, 0.645)];
+    assert.ok(E[0] > 0.1 && E[0] < 0.6, `${E}`);
+    assert.ok(E[0] > E[1] && E[1] > E[2] && E[2] > 0.005, `${E}`);
+    assert.ok(loud(0.14, 0.165) < E[0] / 1.5);
+    assert.ok(loud(2.3, 2.4) < 0.01);
+    // No higher than a bubble rings: crossings of zero within the first drop.
+    let n = 0;
+    for (let i = 0.006 * sr; i < 0.05 * sr; i++) if (w[i | 0] < 0 !== w[(i | 0) + 1] < 0) n++;
+    assert.ok(n / 2 / 0.044 < 1100, `${n}`);
+  }
+});

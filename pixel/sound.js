@@ -1,5 +1,6 @@
 // Every sound is made on the spot. There are no recordings.
 import { doorWave } from './creak.js';
+import { dropWave, DROPS } from './drip.js';
 let AC = null;
 export const sound = { mute: false, loud: 1 };
 export const wake = () => {
@@ -132,6 +133,27 @@ function toll(near = 1, side = 0) {
       s.stop(n + t);
     }
 }
+/** A drop of water, now from one side and now from the other, nearer or further away. */
+const drops = [];
+let fallen = 0;
+function drip() {
+  if (!AC || sound.mute) return;
+  const i = fallen++ % DROPS.length;
+  if (!drops[i]) {
+    const w = dropWave(AC.sampleRate, i);
+    drops[i] = AC.createBuffer(1, w.length, AC.sampleRate);
+    drops[i].getChannelData(0).set(w);
+  }
+  const s = AC.createBufferSource(),
+    a = AC.createGain(),
+    pan = AC.createStereoPanner();
+  s.buffer = drops[i];
+  s.playbackRate.value = 0.94 + Math.random() * 0.12;
+  a.gain.value = 0.035 + Math.random() * 0.03;
+  pan.pan.value = Math.random() * 1.4 - 0.7;
+  s.connect(a).connect(pan).connect(fx(AC));
+  s.start();
+}
 /** Three doors of each kind are worked out as they are first needed, then taken in turn at slightly different speeds, so that no two in a row are alike. */
 const DOORS = { wood: [], great: [] },
   opened = { wood: 0, great: 0 };
@@ -187,10 +209,7 @@ export const SFX = {
   },
   miss: () => noise(0.12, 3000, 0.3, 600),
   roll: () => noise(0.1, 320, 0.6, 140),
-  drip: () => {
-    noise(0.03, 900, 0.05, 300);
-    tone(430, 0.09, { to: 330, w: 'sine', v: 0.022 });
-  },
+  drip,
   page: () => noise(0.16, 5200, 0.12, 1500),
   stairs: () => {
     for (let i = 0; i < 4; i++) tone(120 - i * 12, 0.12, { at: i * 0.17, to: 60, w: 'triangle', v: 0.16 });
