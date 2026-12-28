@@ -858,7 +858,7 @@ const HOUSES = {
 /** The people whose work is out of doors. Everybody else is found in a building. */
 const PERSONS = {
   odile: { x: 270, y: 197, n: 'Odile Marrick', d: 'The reeve of Vessen. She sent for help, and can say what has happened.' },
-  edda: { x: 322, y: 184, n: 'Edda Harrow', d: 'The gravedigger. She has had to fill in the same graves four times.' },
+  edda: { x: 321, y: 161, n: 'Edda Harrow', d: 'The gravedigger. She has had to fill in the same graves four times.' },
 };
 export const PLACES = {
   forge: { n: "Bastien's forge", d: 'Improve weapons and armour, or get another weapon.' },
@@ -1370,7 +1370,7 @@ function board(p, x, y) {
     if (h > 5) p(x + i + 1, y - 20 + j, w - 3, 1, '#8a7a70');
   }
 }
-/** The churchyard beside the chapel: headstones in the snow, behind a low wall with an iron gate. It fills the gap between two houses, so that no grave lies in the street. */
+/** The churchyard beside the chapel: headstones in the snow, behind a low wall. Its iron gate stands open, and Edda Harrow is in the gateway. It fills the gap between two houses, so that no grave lies in the street. */
 function churchyard(p) {
   for (let x = 295; x < 346; x += 0.5)
     for (let y = 139 + Math.round(drift(x / 7, 5) * 3); y < BASE; y += 0.5)
@@ -1402,19 +1402,24 @@ function churchyard(p) {
     }
   }
   for (const [x, w] of [
-    [295, 18],
-    [328, 18],
+    [295, 12],
+    [335, 11],
   ]) {
     stone(p, x, 152, w, 9, '#6e6078', 6);
     cap(p, x, 152, w, 3);
   }
-  for (const x of [311, 327]) {
+  for (const x of [305, 333]) {
     stone(p, x, 147, 4, 14, '#7a6a82', 4);
     cap(p, x - 1, 147, 6, 3);
   }
-  for (let x = 316; x < 327; x += 2) p(x, 149 - (x === 320 || x === 322 ? 1 : 0), 1, 12, '#1c1628');
-  p(315, 151, 12, 1, '#2c2638');
-  p(315, 157, 12, 1, '#2c2638');
+  // The two halves of the gate are swung inwards, so that each is seen almost from its edge.
+  for (const [x, s] of [
+    [309, 1],
+    [332, -1],
+  ]) {
+    for (let i = 0; i < 3; i++) p(x + i * 2 * s, 149 - i, 1, 11 - i, '#1c1628');
+    for (const y of [151, 156]) p(s > 0 ? x : x - 4, y, 5, 1, '#2c2638');
+  }
 }
 
 const scene = () =>

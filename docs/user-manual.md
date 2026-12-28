@@ -280,7 +280,7 @@ Miss CJ knows the old stories and can look up names. For 30 gold she gives a par
 
 ### In the street
 
-Odile Marrick, the reeve, stands by the notice board, and Edda Harrow, the gravedigger, in front of the churchyard. The notices change with the story. Once the abbot has fallen, Odile answers "We have gold to spare. What does the town need?" with three gifts: a sound door for every house (250 gold), grain until the harvest (350) and a roof and a stove for the school (500). They make nobody stronger, and the end of the story tells what became of each. People who walk by answer a click with a line.
+Odile Marrick, the reeve, stands by the notice board, and Edda Harrow, the gravedigger, in the gateway of the churchyard. The notices change with the story. Once the abbot has fallen, Odile answers "We have gold to spare. What does the town need?" with three gifts: a sound door for every house (250 gold), grain until the harvest (350) and a roof and a stove for the school (500). They make nobody stronger, and the end of the story tells what became of each. People who walk by answer a click with a line.
 
 ### The abbey gate
 

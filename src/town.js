@@ -1501,7 +1501,7 @@ export function layout(Map2, RNG, C) {
   m.start = [36, 44];
   m.npcs = [
     { id: 'odile', x: 38.6, z: 37 },
-    { id: 'edda', x: 31.4, z: 26 },
+    { id: 'edda', x: 30.6, z: 23.3 },
     { id: 'bastien', x: 26.4, z: 37.6 },
     { id: 'anselm', x: 59.4, z: 34.4 },
     { id: 'perpetua', x: 30, z: 30.6 },
