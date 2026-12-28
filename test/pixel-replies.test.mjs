@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { conversations, shown, page } from '../build/quests.mjs';
-import { TALK, EVENTS, BOSS, optionsOf, textOf } from '../pixel/story.js';
+import { TALK, EVENTS, BOSS, optionsOf, textOf } from '../pixel/story.js'; import { openTalk } from '../pixel/market.js';
 
 const asks = t => /\?["']?$/.test(t || '');
 /** Which answer replies to a question that somebody ends with. A new question needs a line here, and an answer that everybody can give. */
@@ -25,7 +25,9 @@ test('whoever ends with a question can be given an answer to it, whatever the pa
 });
 
 test('every text can be shown in some game, with at least one answer under it', () => {
-  for (const { at, says } of all) for (const q of says) assert.ok(q.ways.length, `${at}: ${q.text}`);
+  // The party of `shown` has four people in it. What only somebody alone is told is looked for with one.
+  const alone = ({ at, node }, text) => [0, 1].some(deepest => { const S = { ...state(''), deepest }; return at.startsWith('odile/') && textOf(node, S) === text && optionsOf(node, S).length; });
+  for (const N of all) for (const q of N.says) assert.ok(q.ways.length || alone(N, q.text), `${N.at}: ${q.text}`);
 });
 
 test('an answer never tells somebody about themselves as if they were not there', () => {
@@ -50,3 +52,13 @@ test('the answers follow what the party knows', () => {
 });
 
 test('the page for reading has every conversation on it', () => { const p = page(); for (const { T } of conversations()) assert.ok(p.includes(T.n.replaceAll("'", '&#39;')) || p.includes(T.n)); });
+
+test('Odile sees whether somebody has come alone, and tells nobody who has company to look for some', () => {
+  const O = TALK.odile.nodes, one = { id: 'm1', name: 'Ash', cls: 'fighter', hp: 9 }, ALONE = /hoped there would be more of you|hire help|short of help|go down alone/;
+  const at = (n, deepest, o = {}) => { const S = { ...state(''), deepest, party: Array.from({ length: n }, (_, i) => ({ ...one, id: 'm' + i })), ...o }; return [textOf(O.a, S), textOf(O.go, S)]; };
+  for (const n of [2, 3, 4]) for (const d of [0, 1, 3]) for (const t of at(n, d)) assert.doesNotMatch(t, ALONE, `${n} people on level ${d}`);
+  assert.match(at(1, 0)[0], /I had hoped there would be more of you/); assert.match(at(1, 0)[1], /hire help at the inn\. Do not go down alone/); assert.match(at(1, 2)[1], /Do not go down alone/);
+  assert.match(at(2, 0, { party: [one, { ...one, id: 'm2', hp: 0 }] })[1], /hire help/, 'the dead are no company');
+  // Somebody who has met her alone, and comes back with company, is not greeted a second time as if they were new.
+  const S = { ...state(''), deepest: 0, stage: 'town' }; openTalk(S, TALK.odile); assert.match(textOf(O.a, S), /fifth letter/); S.talk = null; S.party.push({ ...one, id: 'm2' }); openTalk(S, TALK.odile); assert.equal(textOf(O.a, S), TALK.odile.back[0]);
+});

@@ -34,7 +34,8 @@
 //           later: 1 on a way out means that the party can come back, so the thing in the hall is not used up.
 //           fx.past, only in past.js: the party gets what an earlier game has left.
 //           own: 1, only in tales.js: the one whose story it is acts, and nobody else.
-//   a condition { flag, not, depth, cls } holds when all of its parts do. depth is the deepest level reached. `flag` and `not` can be lists:
+//   a condition { flag, not, depth, cls, many } holds when all of its parts do. depth is the deepest level reached, and `many` asks for two or more
+//           living people in the party. `flag` and `not` can be lists:
 //           then all of those flags are needed, or none of them may be set.
 import { isA, partsOf } from './classes.js';
 import { TALES, taleIn, ownerOf, named, talesAfter } from './tales.js';
@@ -89,6 +90,8 @@ export const TALK = {
       { re: 'deep', if: { depth: 5 }, t: `Nobody has ever come back from as deep as that. I would ask what it is like, but I have to stand on this green every evening and look calm.` },
       { re: 'count', if: { depth: 1 }, t: `You came back up. I count the living every morning now, and I was hoping to count you.` },
       { re: 'gate', if: { flag: 'odile' }, t: `You have not gone yet, and I am not hurrying you. The gate is not locked, by the way. We did try locking it.` },
+      // Whoever goes to the inn first does not come to her alone. It is the same greeting, so it is not said again to a party that has grown since.
+      { k: '5', if: { many: 1 }, t: `So somebody did answer the fifth letter, and brought the money along with it. I asked for anybody at all, and I had got as far as hoping for one. Forgive me for counting you twice. I have not slept through a night since the bell began, and I no longer trust my own sums.` },
       { t: `So somebody did answer the fifth letter, and brought the money along with it. I had hoped there would be more of you. Forgive me, that was unkind. I have not slept through a night since the bell began, and I no longer notice when I am being rude.` }],
       o: [
         { re: 'father', n: 'It is her father she is waiting for.', to: 'father' },
@@ -132,9 +135,12 @@ export const TALK = {
       o: [{ n: 'You will hear it again then.', to: 'go', if: { not: 'odile' } }] },
     still: { t: `"I was ashamed of the fifth letter," says Odile. "It asked for anybody at all, and I thought that anybody at all was what we would get." She puts out her hand, and {hero} shakes it. "I will tell people who paid for the seed," she says. "They will want to send you beans."`,
       o: [{ n: 'We like beans.', to: 'a' }] },
+    // The numbers keep the names that these texts have in saved games. Nobody who has company is told to look for some.
     go: { t: [
-      { if: { depth: 1 }, t: `Then take 40 gold pieces more, and a healing potion from Brother Anselm. You have been down there without them, so I will not tell you what it is like. If you are short of help, there is always somebody new at the inn. Do not go down alone.` },
-      { t: `Then take 40 gold pieces more, and a healing potion from Brother Anselm. Put the gold with what came in the parcel, and hire help at the inn. Do not go down alone. Half the people there came to get rich, and the other half to get away from something. Either sort will do. The abbey gate is past the chapel.` }],
+      { k: '0', if: { depth: 1, many: 1 }, t: `Then take 40 gold pieces more, and a healing potion from Brother Anselm. You have been down there without them, so I will not tell you what it is like. Stay together, and count each other on the stairs. I shall be counting up here.` },
+      { k: '0', if: { depth: 1 }, t: `Then take 40 gold pieces more, and a healing potion from Brother Anselm. You have been down there without them, so I will not tell you what it is like. If you are short of help, there is always somebody new at the inn. Do not go down alone.` },
+      { k: '1', if: { many: 1 }, t: `Then take 40 gold pieces more, and a healing potion from Brother Anselm. You have been to the inn already, I see. Half the people there came to get rich, and the other half to get away from something, and I will not ask which of you is which. Stay together. The abbey gate is past the chapel.` },
+      { k: '1', t: `Then take 40 gold pieces more, and a healing potion from Brother Anselm. Put the gold with what came in the parcel, and hire help at the inn. Do not go down alone. Half the people there came to get rich, and the other half to get away from something. Either sort will do. The abbey gate is past the chapel.` }],
       o: [{ n: 'We will come back.', to: null, if: { not: 'odile' },
         ok: { say: `She hands it all over at once, before she can change her mind. "I will hold you to that," says Odile. She has clearly heard it before.`, fx: { flag: 'odile', gold: 40, potion: 1 } } }] },
     key: { t: [
@@ -1204,6 +1210,7 @@ export function check(c, S) {
   if (c.flag && [c.flag].flat().some(f => !has(S, f))) return false;
   if (c.not && [c.not].flat().some(f => has(S, f))) return false;
   if (c.depth && (S?.deepest || 0) < c.depth) return false;
+  if (c.many && (S?.party || []).filter(alive).length < 2) return false;
   if (c.first && S?.deepest) return false;
   if (c.end && owner(S)?.tale.end !== c.end) return false;
   if (c.cls && !S?.party?.some(m => isA(m, c.cls) && alive(m))) return false;

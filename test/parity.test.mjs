@@ -27,6 +27,10 @@ test('the reeve hires the party, and pays in parts for what it finds out', () =>
   assert.match(SG.goalOf(g), /inn/); g.quest('main', 3); talk(g, 'odile'); pick(g, /Aldous has fallen/); pick(g, /find the abbot/); assert.equal(g.goldN, 240); talk(g, 'odile'); assert.ok(!g.ui.at.o.some(o => /Aldous has fallen/.test(label(g, o))));
   g.set('corvaneDead', 1); g.quest('main', 6); talk(g, 'odile'); pick(g, /a child/); pick(g, /find out her name/); assert.equal(g.goldN, 300);
 });
+test('the reeve does not send a party of two to look for company, and still tells somebody alone to', () => {
+  const heard = g => { talk(g, 'odile'); const L = [g.ui.at.t]; pick(g, /What should we do/); pick(g, /We will do it/); L.push(g.ui.at.t); return L.join('\n'); }, ALONE = /hoped there would be more of you|hire help|go down alone/;
+  const g = setup(); assert.match(heard(g), ALONE); const h = setup(); h.goldN = 1000; assert.ok(h.hire(h.atInn()[0].id)); assert.equal(h.party.length, 2); assert.doesNotMatch(heard(h), ALONE);
+});
 test('the shoe, the christening book and the burial book give the girl her name', () => {
   const g = setup(); g.quest('main', 1); talk(g, 'perpetua'); assert.ok(!g.ui.at.o.some(o => /shoe/.test(label(g, o)))); g.addItem(M.I.named('letter1')); g.onQuestItem('letter1'); assert.equal(g.q('ysolde'), 1); talk(g, 'perpetua'); pick(g, /this shoe/); assert.equal(g.q('ysolde'), 1, 'two letters are not a name'); assert.doesNotMatch(SG.goalOf(g), /shoe/);
   g.set('corvaneDead', 1); g.quest('main', 6); g.note_('paid2'); g.goldN = 900; g.hire(g.atInn()[0].id); assert.match(SG.goalOf(g), /shoe/); talk(g, 'perpetua'); pick(g, /her shoe/); assert.equal(g.q('ysolde'), 2); pick(g, /write her name/); pick(g, /tell her/); assert.equal(g.q('ysolde'), 3); assert.ok(g.flag('name'));
