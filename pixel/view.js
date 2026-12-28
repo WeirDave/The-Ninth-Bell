@@ -22,12 +22,13 @@ import { journal, openJournal, journalKey } from './journal.js';
 import { SFX, wake } from './sound.js';
 import { cap, translate } from './keys.js';
 import { takeKey } from './keypage.js';
+import { hear, never, readOut, tell, tellRing, waiting as wanted } from './voice.js';
 import { blink, motion, pulse, tick } from './motion.js';
 import { drawRing, go as goRing, open as openAt, ring, ringed, step as stepRing } from './focus.js';
 import { drawWho } from './whois.js';
 import { dangerOf } from './threat.js';
 import { before, stepOf, undo } from './undo.js';
-import { newLog, begins, write } from './log.js';
+import { newLog, begins, wordsOf, write } from './log.js';
 import { helping, learnt, graduate, lineFor, lineBox, turnEnds, drawLine, helpOn } from './help.js';
 import { paused, pause, goOn as unpause, drawPause, pauseKey } from './pause.js';
 import { tuneFor, updateMusic } from './music.js';
@@ -72,7 +73,7 @@ async function cast(a, e) {
   if (!e.roll || !opt.rolls || !a) return; const q = { v: a, R: e.roll, left: 1, at: 0 }; thrown = thrown.filter(o => o.v !== a); thrown.push(q); SFX.knock(.35);
   tween(310, k => { q.left = k < 1 ? (1 - k) ** 2 : 0; if (k >= 1) { q.at = now; SFX.knock(.2); } }); await wait(150);
 }
-const aim = () => { banner = { s: F.goal === 'prior' ? `${bossName()} must fall` : AIM[F.goal], c: '#ffe9a0', t: now, ms: 1900 }; };
+const aim = () => { tell(status(F.goal, snap, 0, bossName(), F.kept)[0].replace(/^Still standing.*/, '') || AIM[F.goal]); banner = { s: F.goal === 'prior' ? `${bossName()} must fall` : AIM[F.goal], c: '#ffe9a0', t: now, ms: 1900 }; };
 /** The sound and the sparks of what flies, by its kind. */
 const CALLS = { spark: 'spark', frost: 'cold', acid: 'acid', charm: 'charm', command: 'order', hold: 'order', slow: 'slow', spirit: 'ward' };
 const TRAIL = { spark: ['#8adcff', '#ffffff'], frost: ['#a8e0ff', '#ffffff'], dazzle: ['#ff6a5a', '#ffd84a', '#7ae08a', '#6ac8ff', '#c890ff'], orb: ['#ff6a5a', '#ffd84a', '#6ab8ff', '#c890ff'], acid: ['#c8f060', '#88cc34', '#3c7a1c'], charm: ['#ff80b8', '#ffd0e8'], command: ['#ffe07a', '#ffffff'], hold: ['#ffdc78', '#ffffff', '#b88428'], slow: ['#b888ff', '#e0ccff', '#6a44b0'], spirit: ['#b4d8ff', '#ffffff'] };
@@ -140,13 +141,13 @@ async function show(e) {
     case 'snuff': { const [x, y] = spot(e.x, e.y, 16); face(a, e.x, e.y); SFX.cold(); spray(x, y - 21, 14, ['#a89aa8', '#6c6470'], { v: 18, up: 25, g: -8, life: 1 }); sync(e.snap); banner = { s: `${F.unit(e.u).name} blows out a candle`, c: '#ff9a7a', t: now, ms: 1200 }; await wait(420); return; }
     case 'sand': SFX.glass(); sync(e.snap); banner = { s: e.snap.seal ? `The sand runs: ${e.snap.seal} left` : 'The sand has run out!', c: '#ffe9a0', t: now, ms: 1100 }; await wait(420); return;
     case 'won': SFX.won(); sync(e.snap); await wait(1100); return;
-    case 'banner': sync(e.snap); banner = { s: e.s, c: e.c === 'bad' ? '#ff9a7a' : '#ffe9a0', t: now, ms: 1000 }; await wait(420); return;
+    case 'banner': tell(e.s); sync(e.snap); banner = { s: e.s, c: e.c === 'bad' ? '#ff9a7a' : '#ffe9a0', t: now, ms: 1000 }; await wait(420); return;
     default: sync(e.snap);
   }
 }
 /** Saved before it is shown: closing the game while the enemies move must not undo the turn. */
 const keepFight = () => { now_().fight = F.toJSON(); store(); };
-function settle(gave = 0) { const G = old ? Run : Saga; if (F.over === 'won') { G.won(now_(), F); if (!old) graduate(S); } else { SFX.lost(); G.lose(now_()); if (!old) S.gaveUp = gave; } outfit(); hover = null; store(); }
+function settle(gave = 0) { tell(F.over === 'won' ? 'The fight is won.' : 'The fight is lost.'); const G = old ? Run : Saga; if (F.over === 'won') { G.won(now_(), F); if (!old) graduate(S); } else { SFX.lost(); G.lose(now_()); if (!old) S.gaveUp = gave; } outfit(); hover = null; store(); }
 let turnOf = 1; const waiting = () => F.waiting, done = h => h.acted || h.passed;
 /** The next of these in the order of the cards, going round. */
 const after = (u, L, d = 1) => { const A = F.heroes, i = A.indexOf(u); for (let n = 1; n <= A.length; n++) { const h = A[(i + d * n + A.length * 2) % A.length]; if (L.includes(h)) return h; } return null; };
@@ -154,10 +155,12 @@ const after = (u, L, d = 1) => { const A = F.heroes, i = A.indexOf(u); for (let 
 const turnTo = d => { if (busy || !F.up.length) return; const L = waiting().filter(h => h !== sel), h = after(sel, L.length ? L : F.up, d); if (h) pickHero(h); };
 /** An event that could not be shown. The rules have already dealt with it, so the picture jumps to what it led to. */
 function skip(e, why) { console.error(why); opened = null; thrown = []; for (const v of Object.values(V)) { v.moving = 0; v.dx = v.dy = 0; v.h = undefined; } try { sync(e.snap || F.snap()); } catch (q) { console.error(q); } }
+/** Tells a screen reader what the record of the fight says. The last sentence waits, as something may still be added to it. */
+function report(all = false) { for (const q of all ? log.L : log.L.slice(0, -1)) if (!q.heard) { q.heard = 1; tell(wordsOf(q, F)); } }
 async function play() {
   keepFight(); busy = true; preview = null; let bad = false;
   // Whatever happens here, the fight must be given back to the player at the end.
-  try { for (let L = F.take(); L.length; L = F.take()) for (const e of L) try { write(log, F, e); await show(e); } catch (q) { bad = true; skip(e, q); } } finally { busy = false; mover = undefined; ab = null; armed = ''; }
+  try { for (let L = F.take(); L.length; L = F.take()) for (const e of L) try { write(log, F, e); report(); await show(e); } catch (q) { bad = true; skip(e, q); } } finally { report(true); busy = false; mover = undefined; ab = null; armed = ''; }
   if (bad) skip({}, 'The fight goes on from what the rules say.');
   if (F.over) { settle(); return; }
   // Whoever has acted hands over to the next in line. Hit and Run is the exception, as its point is to move afterwards.
@@ -534,6 +537,20 @@ function confirm() {
   if (cursor) { look(); if (preview) commit(preview); else SFX.no(); } else if (!waiting().length) endTurn(); else { cursor = begin(); SFX.tick(); }
 }
 
+// ---------- what a screen reader hears of a fight, beside the record
+let toldSel = null, toldAt = '';
+/** Who has the turn, the action that is chosen, and what is on the chosen square and would come of it. */
+function describe() {
+  if (!inFight() || busy || opened || F.over || !sel) { toldSel = null; toldAt = ''; return; }
+  if (toldSel !== sel) { toldSel = sel; toldAt = ''; tell(`${sel.name}: ${sel.hp} of ${sel.max} hit points. ${sel.acted ? 'Has acted. ' : ''}${rooted(sel) || `${Math.floor(sel.left)} steps left`}.`); }
+  const k = [ab, cursor].join(); if (k === toldAt) return; const was = toldAt; toldAt = k; if (!cursor) { if (ab) tell(`${nameOf(sel, ab)}. ${about(sel, ab)}`); return; }
+  if (ab && !was.startsWith(ab)) tell(nameOf(sel, ab) + '.'); const [x, y] = cursor, u = F.at(x, y), p = F.props[cursor], P = preview, D = P?.D, hit = D?.ok && D.hits.find(h => h.id === u?.id) || D?.ok && D.hits[0];
+  tell([u ? `${u.name}, ${u.hp} of ${u.max} hit points` : p ? { barrel: 'Barrel', candle: 'Candle', lit: 'Burning candle', glass: 'Hourglass', pillar: 'Pillar' }[p] || (F.taskAt(x, y) ? 'The bell' : 'Something in the way') : `Row ${y + 1}, square ${x + 1}`, u && F.tags(u).join(', '),
+    D && !D.ok ? D.why : hit?.p !== undefined ? `${hit.p}% to hit` : '', D?.ok && D.hits.some(h => h.ally) && 'Somebody of the party is in the way', P?.walk?.length && `${P.walk.length} ${P.walk.length > 1 ? 'steps' : 'step'}`, P?.why].filter(Boolean).join('. ') + '.');
+}
+/** The screens that are read out as they stand. The others tell their own words as they come. */
+const readable = () => paused() || title || making || !scene() && !walking() && (tree.open || sheet.id || journal.open || !['talk', 'note'].includes(S?.stage));
+
 // ---------- pointer, keys and the clock
 /** Whatever is held counts as let go: a window that loses the focus never hears of it. */
 function letGo() { heldAt = null; walkStop(); fingers.clear(); pair = press = null; }
@@ -604,6 +621,7 @@ addEventListener('keydown', raw => {
   if (k === 'tab') { e.preventDefault(); cursor = null; turnTo(e.shiftKey ? -1 : 1); return; } if (STEER[k]) { e.preventDefault(); steer(k); return; } if (uses(e)) { e.preventDefault(); if (!e.repeat) confirm(); return; } if (k === 'z') { if (!e.repeat) takeBack(); return; }
   const sign = written(e), at = sel ? sel.bar.findIndex((_, i) => keyAt(sel, i) === sign) : -1; if (at >= 0) { finger = false; choose(sel.bar[at]); if (cursor && ab) cursor = ABIL[ab].t === 'self' ? null : begin(); } if (k === MOVE_AT.key) walkMode();
 });
+addEventListener('keydown', () => { if (!elsewhere && readable()) readOut(); });
 /** Every dot of the picture covers a whole number of dots of the screen where that nearly fills the window. Anywhere else dots of uneven size would show, so the picture is made larger smoothly: see window.js. */
 const even = overlay(cv);
 export const sizeOf = (w, h, d) => { const k = Math.min(w / W, h / H) * d / FINE, n = Math.floor(k), whole = n > 0 && n / k > .92; return { k: (whole ? n : k) * FINE / d, whole }; };
@@ -633,16 +651,19 @@ let last = performance.now(); function frame(t) {
   try { drawFrame(t); watch.fine(); } catch (e) { watch.failed(e); throw e; }
 }
 function drawFrame(t) {
-  const now2 = [title, making, old, now_()?.stage, !!S?.talk, inPlace(), sheet.id, tree.open, journal.open, settings.open(), paused(), !!inFight(), walking(), elsewhere].join(); if (now2 !== pageIs) { pageIs = now2; page = whole(W, H); }
+  const now2 = [title, making, old, now_()?.stage, !!S?.talk, inPlace(), sheet.id, tree.open, journal.open, settings.open(), paused(), !!inFight(), walking(), elsewhere].join(); if (now2 !== pageIs) { pageIs = now2; page = whole(W, H); if (elsewhere || readable()) readOut(true); else never(); }
+  // The words are only gathered while somebody may want them.
+  const lists = (ring.at || wanted()) && !ui.words; if (lists) ui.words = [];
   // The first frame can be older than the moment it was asked for. A frame that failed must not leave its shift or its scale to the next.
   const dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t; atRest(); clock += dt * 1000; const still = paused(), flow = still ? 0 : dt * 1000 * (hurried() ? QUICK : 1); if (!still) now += dt * 1000; for (const w of [...tweens]) { w.t += flow; let k = Math.min(1, w.t / w.ms); try { w.f(k); } catch (e) { console.error(e); k = 1; /* or whoever waits for it would wait forever */ } if (k >= 1) { tweens.splice(tweens.indexOf(w), 1); w.ok(); } }
   ui.now = now; holdRing(); look(); ui.hot = []; g.clearRect(0, 0, W, H); rect(0, 0, W, H, '#09080e'); if (page.k > 1) { g.translate(page.x, page.y); g.scale(page.k, page.k); } if (elsewhere) drawElsewhere(); else if (scene()) drawFight(still ? 0 : dt); else if (title) drawTitle(game); else if (old) drawScreen(game); else drawSaga(game, still ? 0 : dt);
   if (still && !elsewhere) { ui.hot = []; drawPause(game); }
   if (!elsewhere) drawSpeaker(...speakerAt(), quiet);
   if (ring.at && !elsewhere) drawRing();
+  if (ui.words) { hear(ui.words); tellRing(ring.at && ringed(), ui.words); if (lists) ui.words = null; } if (!elsewhere) describe();
   if (clock - hush < 1600) { const s = opt.mute ? 'Sound off' : 'Sound on', w = tw(s) + 24; rect(W / 2 - w / 2, 30, w, 15, '#0a080e', .88); mid(W / 2, 34, s, CR); }
   if (!title && trouble && now - since < 9000) { const w = tw(trouble) + 24; rect(W / 2 - w / 2, 30, w, 15, '#0a080e', .92); mid(W / 2, 34, trouble, '#ff9a7a'); }
   even.copy(); updateMusic(tuneFor({ title, making, old, S, R, F }), opt.music);
 }
-requestAnimationFrame(frame);
+requestAnimationFrame(frame); cv.focus?.();
 window.bell = { get F() { return F; }, get sel() { return sel; }, get R() { return R; }, get S() { return S; }, get busy() { return busy; }, game, spot, set speed(v) { fast = v; } };

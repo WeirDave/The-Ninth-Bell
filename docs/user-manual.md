@@ -163,6 +163,18 @@ What the ring is on is described as if the mouse pointed at it. Moving the mouse
 
 The game then names the new keys on its buttons and in its help. They are kept in this browser. "The usual keys" on the same page brings back the ones in the tables above. Screens that are touched do not have this page.
 
+### With a screen reader
+
+The pixel version tells a screen reader, in the order in which it happens:
+
+- what is said in a conversation, with the answers and their numbers, and what comes of an answer
+- notes, and the messages in the halls: the room, what can be used in front of the party, and what the others say
+- in a fight, whose turn it is, the chosen action, what is on the chosen square with the chance to hit, everything that happens, and how it ends
+- any other screen when it opens, and then what changes on it
+- the button with the [ring](#every-button-by-key)
+
+This is a first step. Walking through the halls is not described yet, so finding the way there still needs eyes.
+
 ---
 
 ## Creating a Character

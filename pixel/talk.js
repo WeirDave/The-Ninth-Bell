@@ -4,6 +4,7 @@ import { RACES, CLASSES, ABILITY_NAME } from './party.js';
 import { optionsOf, textOf } from './story.js';
 import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, tray, wash, touch, dress, dressed, headFrom, palOf, sprite, short, uses, keyed, digit } from './draw.js';
 import { SFX } from './sound.js';
+import { tell } from './voice.js';
 import { blink, pulse } from './motion.js';
 import { opt } from './screens.js';
 import { blend } from './shade.js';
@@ -152,7 +153,6 @@ export function drawTalk(G, talk, behind = () => false) {
   if (S.talk?.id !== talk.id || !S.talk.node) openTalk(S, talk);
   const T = S.talk, node = talk.nodes[T.node], said = T.said !== null, words = said ? T.said || 'So it is settled.' : textOf(node, S),
     key = [talk.id, T.node, said].join();
-  if (shown !== key) { shown = key; since = ui.now; }
   const own = taleIn(talk.id), m = ownerOf(S, own); mid(W / 2, 8, named(talk.n, m), GOLD);
   if (own || talk.id === 'past:place') drawTale(talk.id, m); else if (hasScene(talk.id)) scenery(talk.id, 24, 26); else portrait(talk.who, 24, 26, 2);
   const face = faceOf(talk.who), who = said && S.party.find(m => m.id === T.who);
@@ -162,6 +162,7 @@ export function drawTalk(G, talk, behind = () => false) {
   panel(BOX.x, top, BOX.w, BOX.y + BOX.h - top, said ? T.ok ? '#6a9a58' : '#a04848' : '#5c4a6a', '#17121f');
   const heard = speech(L), age = opt.spoken ? ui.now - since : Infinity, done = age >= heard.end,
     O = said ? [] : optionsOf(node, S), col = said ? T.ok ? '#d8f0c8' : '#ffc0b0' : CR;
+  if (shown !== key) { shown = key; since = ui.now; tell([!said && T.node === talk.start && named(talk.n, m), said && T.roll && (T.ok ? 'It works.' : 'It fails.'), words, ...told, ...O.map((o, i) => `${i + 1}: ${o.n}${o.why ? `, ${o.why}` : ''}`)].filter(Boolean).map(s => /[.?!"]$/.test(s) ? s : s + '.').join(' ')); }
   full = opt.spoken ? heard.end + Math.max(0, O.length - 1) * NEXT : 0;
   heard.L.forEach((l, i) => { const s = l.filter(q => q[1] <= age).map(q => q[0]).join(''); if (s) text(BOX.x + 12, top + 10 + i * 11, s, col); });
   // A click anywhere shows the rest. The answers that are there already lie over it.
