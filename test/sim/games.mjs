@@ -56,6 +56,14 @@ export const lookFor = (S, t, r) => {
   for (let i = 0; i < 4 && !t.found; i++) Thief.search(S, [t.id]);
   settle(S, r);
 };
+/** Chooses whatever is still to be chosen, because nobody goes on without. */
+const fill = S => {
+  for (const m of Saga.lackingOf(S)) {
+    const [a, b] = Saga.openFor(m);
+    for (let i = 0; i < a; i++) m.spells.push('missile');
+    for (let i = 0; i < b; i++) (m.prayers ||= []).push('cure');
+  }
+};
 export const settle = (S, r) => {
   for (let i = 0; i < 60 && ['talk', 'note', 'spells', 'found', 'lock'].includes(S.stage); i++) {
     if (S.stage === 'found' || S.stage === 'lock') {
@@ -63,6 +71,7 @@ export const settle = (S, r) => {
       continue;
     }
     if (S.stage === 'spells') {
+      fill(S);
       Saga.wake(S);
       continue;
     }
@@ -97,7 +106,10 @@ export function hear(S, r) {
 export function town(S) {
   Market.settle(S);
   Market.tend(S);
-  if (Saga.sleep(S) && S.stage === 'spells') Saga.wake(S);
+  if (Saga.sleep(S) && S.stage === 'spells') {
+    fill(S);
+    Saga.wake(S);
+  }
   if (S.gold >= Market.healAllCost(S)) Market.healAll(S);
   while (S.gold >= 100 && S.potions < 5) Market.buyPotion(S);
   for (const s of ['w', 'a', 'w', 'a']) for (const m of S.party) if (S.gold > 100) Market.forge(S, m.id, s);

@@ -589,6 +589,30 @@ test('mages and clerics choose before the first step into the abbey, and only th
   assert.equal(S.stage, 'walk');
   S.party = was;
 });
+test('nobody goes through the gate with spells still to choose, and used ones need a night at the inn first', () => {
+  const S = B.S,
+    was = S.party;
+  toTown(S);
+  const m = makeMember({ name: 'Ada', cls: 'mage', race: 'human', ab: rollFor('mage', 'human', rng(4)).ab });
+  m.trod = 1;
+  S.party = [m];
+  const [k] = m.spells;
+  m.spells.pop();
+  m.spent = { [k]: 1 };
+  B.game.descend(1);
+  assert.equal(S.stage, 'town', 'a used spell cannot be exchanged at the gate');
+  m.spent = {};
+  B.game.descend(1);
+  assert.equal(S.stage, 'spells');
+  frame();
+  press('Enter');
+  press('Enter');
+  assert.equal(S.stage, 'spells');
+  m.spells.push(k);
+  press('Enter');
+  assert.equal(S.stage, 'walk');
+  S.party = was;
+});
 test('Enter goes on from the title, and Escape leads back to the game', () => {
   B.game.toTitle();
   frame();

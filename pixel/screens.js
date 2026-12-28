@@ -980,8 +980,8 @@ function drawPrep(G) {
         ? [`${FOES[tip.kind].name}: ${FOES[tip.kind].undead ? 'undead' : 'living'}, ${foeHp(tip.kind, depth)} hit points`, ABOUT[tip.kind]]
         : told
           ? [
-              `Corvin can take ${max - R.spells.length > 1 ? 'more spells' : 'one more spell'}.`,
-              `Choose above, or ${touch ? 'tap' : 'click'} "Go in" again to go in without.`,
+              `Corvin has to take ${max - R.spells.length > 1 ? 'more spells' : 'one more spell'}.`,
+              'Choose above. The party goes in once all of them are chosen.',
             ]
           : R.tally.fights
             ? ['Ready?', 'Point at an enemy or a spell to read about it.']
@@ -1000,7 +1000,7 @@ function drawPrep(G) {
     110,
     'Go in',
     () => {
-      if (few && !told) {
+      if (few) {
         warned = state;
         SFX.no();
         return;

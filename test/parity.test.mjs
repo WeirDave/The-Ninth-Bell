@@ -427,6 +427,29 @@ test('nobody goes down alone, Joss pays for one person if the gold is gone, and 
   g.travel('l1');
   assert.equal(went, 2);
 });
+test('nobody leaves the town with a new spell or memorised spells still to choose', () => {
+  const g = setup('mage');
+  g.goldN = 1000;
+  g.hire(g.atInn()[0].id);
+  let went = 0;
+  const opened = [];
+  g.ui.fade = () => {
+    went++;
+  };
+  g.ui.open = p => opened.push(p);
+  const c = g.hero.ch;
+  c.owe = 1;
+  assert.ok(!g.travel('l1'));
+  assert.deepEqual([went, opened.at(-1)], [0, 'spell']);
+  c.owe = 0;
+  const memo = c.memo;
+  c.memo = {};
+  assert.ok(!g.travel('l1'));
+  assert.deepEqual([went, opened.at(-1)], [0, 'spells']);
+  c.memo = memo;
+  assert.ok(g.travel('l1'));
+  assert.equal(went, 1);
+});
 test('the last one alive cannot go further down, or begin a fight with a boss', () => {
   const g = setup();
   g.goldN = 1000;

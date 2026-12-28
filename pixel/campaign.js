@@ -415,15 +415,11 @@ function explained(y, h, [title, s, more], c, hint) {
     .slice(0, 4)
     .forEach((l, i) => text(16, y + 20 + i * 10, l));
 }
-/** How many more spells and prayers somebody could take. */
-const room = m => [Math.max(0, Saga.slots(m) - m.spells.length), Math.max(0, Saga.praying(m) - (m.prayers || []).length)];
 const roomFor = m => {
-  const [a, b] = room(m);
+  const [a, b] = Saga.openFor(m);
   return [a && (a > 1 ? 'more spells' : 'one more spell'), b && (b > 1 ? 'more prayers' : 'one more prayer')].filter(Boolean).join(' and ');
 };
-/** Who could take more. Nobody is held up because of them for more than one click. */
-const lacking = M => M.filter(m => roomFor(m)),
-  stateOf = L => L.map(m => m.id + room(m)).join();
+const stateOf = L => L.map(m => m.id + Saga.openFor(m)).join();
 let warned = '',
   leaf = 'harm';
 /** The pages for somebody: those of a mage, of a cleric, or of both. */
@@ -438,14 +434,13 @@ function turnLeaf(m, d) {
   leaf = L[(L.indexOf(leafOf(m)) + d + L.length) % L.length];
   SFX.tick();
 }
-/** The first click names whoever is short and shows their spells. The next one goes on without. */
+/** Goes on once everybody has chosen. Until then, a click names whoever is short and shows their spells. */
 function rise(G) {
-  const L = lacking(Saga.choosersOf(G.S)),
-    k = stateOf(L);
-  if (L.length && warned !== k) {
-    warned = k;
+  const L = Saga.lackingOf(G.S);
+  if (L.length) {
+    warned = stateOf(L);
     whose = L[0].id;
-    const [a] = room(L[0]);
+    const [a] = Saga.openFor(L[0]);
     leaf = a ? 'harm' : 'heal';
     SFX.no();
     return;
@@ -459,7 +454,7 @@ function drawSpells(G) {
   const { S, m, M } = mages(G),
     max = Saga.slots(m),
     holy = Saga.praying(m),
-    L = lacking(M),
+    L = Saga.lackingOf(S),
     few = L.length && warned === stateOf(L),
     tip = ui.tip,
     pick = tip?.spell || tip?.less || tip?.cantrip,
@@ -573,9 +568,9 @@ function drawSpells(G) {
           L.length > 1
             ? `${L.slice(0, -1)
                 .map(q => q.name)
-                .join(', ')} and ${L.at(-1).name} can take more.`
-            : `${L[0].name} can take ${roomFor(L[0])}.`,
-          `Choose above, or ${touch ? 'tap' : 'click'} "Done" again to go on without.`,
+                .join(', ')} and ${L.at(-1).name} still have to choose.`
+            : `${L[0].name} has to take ${roomFor(L[0])}.`,
+          'Choose above. The party goes on once everybody has chosen.',
         ]
       : [
           P.n,

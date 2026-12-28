@@ -10,6 +10,7 @@ import {
   called,
   kindOf,
   wearyOf,
+  mustSleep,
   shortOf,
   sleep,
   choose,
@@ -2916,7 +2917,9 @@ const INSIDE = {
       });
     const goal = GOALS(S),
       next = Shop.advice(S),
-      alone = Shop.alone(S);
+      alone = Shop.alone(S),
+      sleepy = mustSleep(S),
+      shut = alone || sleepy;
     // The advice of the street, without its way to the gate, because the party stands there already.
     const tip = next.t.replace(/,? (then|or) go (to|down through) the abbey gate/, ''),
       // Somebody who has not been below yet is told what is there, step by step, because nothing on this screen means anything to them.
@@ -2927,19 +2930,21 @@ const INSIDE = {
     top(
       G,
       'The abbey gate',
-      wearyOf(S).length
-        ? 'Some spells or prayers are used up. A night at the inn brings them back.'
-        : shortOf(S).length
-          ? 'Somebody has little left to shoot or throw. A night at the inn changes that.'
-          : alone
-            ? 'Nobody goes down alone. Joss Tully at the inn knows people for hire.'
-            : next.place !== 'gate' && tip !== task
-              ? tw(tip) < 380
-                ? tip
-                : 'Not everybody is alive. See Brother Anselm, or hire at the inn.'
-              : open.length > 1
-                ? 'Choose a level on the left, then go down.'
-                : 'Stairs lead down from here to six levels of halls below the abbey.',
+      sleepy
+        ? 'Spells or prayers are still to be chosen. Spend a night at the inn first.'
+        : wearyOf(S).length
+          ? 'Some spells or prayers are used up. A night at the inn brings them back.'
+          : shortOf(S).length
+            ? 'Somebody has little left to shoot or throw. A night at the inn changes that.'
+            : alone
+              ? 'Nobody goes down alone. Joss Tully at the inn knows people for hire.'
+              : next.place !== 'gate' && tip !== task
+                ? tw(tip) < 380
+                  ? tip
+                  : 'Not everybody is alive. See Brother Anselm, or hire at the inn.'
+                : open.length > 1
+                  ? 'Choose a level on the left, then go down.'
+                  : 'Stairs lead down from here to six levels of halls below the abbey.',
     );
     if (!open.includes(picked)) picked = open.at(-1);
     panel(10, 33, 236, 39, '#a88654', '#17121f');
@@ -2990,16 +2995,16 @@ const INSIDE = {
         .slice(0, 2)
         .forEach((l, i) => text(17, (n > 4 ? 171 : 168) + i * 9, l, DIM));
     // The door does the same as the large button.
-    if (!alone) {
+    if (!shut) {
       const door = { x: 334, y: 72, w: 64, h: 92 };
       if (inBox(door)) glow(366, 118, 52, '#e0b0ff', 0.7);
       button(door.x, door.y, door.w, door.h, () => goDown(G));
       arrow(366, 68);
     }
     if (lit) {
-      wideButton(10, 193, 136, keyed('Go to the lantern'), () => goDown(G), !alone, 28);
-      wideButton(150, 193, 96, 'Use the stairs', () => goDown(G, true), !alone, 28);
-    } else wideButton(10, 193, 236, keyed(`Go down to level ${picked}`), () => goDown(G), !alone, 28);
+      wideButton(10, 193, 136, keyed('Go to the lantern'), () => goDown(G), !shut, 28);
+      wideButton(150, 193, 96, 'Use the stairs', () => goDown(G, true), !shut, 28);
+    } else wideButton(10, 193, 236, keyed(`Go down to level ${picked}`), () => goDown(G), !shut, 28);
     drawParty(G);
     keys = d => {
       const i = open.indexOf(picked);
@@ -3009,6 +3014,7 @@ const INSIDE = {
 };
 /** Down to the chosen level: to its lantern if that is lit, because it is nearer to whatever is left there, or else by the stairs. */
 function goDown(G, stairs = false) {
+  if (mustSleep(G.S)) return SFX.no();
   const d = picked,
     lit = !stairs && litOn(G.S, d);
   (lit ? SFX.kindle : SFX.bell)();

@@ -898,6 +898,12 @@ export const wearyOf = S => S.party.filter(m => castsLeft(m).some(q => q.left < 
 /** Mages choose their spells and clerics their prayers when the party has rested, in a camp or at the inn, and at no other time. */
 export const magesOf = S => S.party.filter(m => isA(m, 'mage')),
   choosersOf = S => S.party.filter(m => isA(m, 'mage', 'cleric'));
+/** How many more spells and prayers somebody could take. */
+export const openFor = m => [Math.max(0, slots(m) - m.spells.length), Math.max(0, praying(m) - (m.prayers || []).length)];
+/** Who still has spells or prayers to choose. Nobody goes into the abbey, or on from a rest, before that is done. */
+export const lackingOf = S => choosersOf(S).filter(m => openFor(m).some(n => n > 0));
+/** Whether somebody has to sleep before choosing. Otherwise a spell that is used up could be exchanged for a fresh one at the gate. */
+export const mustSleep = S => lackingOf(S).length > 0 && wearyOf(S).length > 0;
 function rested(S) {
   for (const m of S.party) {
     m.spent = {};
@@ -930,7 +936,7 @@ export function sleep(S) {
   return true;
 }
 export function wake(S) {
-  if (S.stage !== 'spells') return false;
+  if (S.stage !== 'spells' || lackingOf(S).length) return false;
   S.stage = S.depth ? 'walk' : 'town';
   delete S.first;
   delete S.anew;

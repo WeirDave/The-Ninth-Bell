@@ -1760,8 +1760,7 @@ export class UI {
         this.btn(
           `<b>Return by the scroll</b><span>Back to where you read it, in ${LEVELS[r.id].n}</span>`,
           () => {
-            if (!g.alone()) g.flags.recall = null;
-            g.travel(r.id, { x: r.x, z: r.z });
+            if (g.travel(r.id, { x: r.x, z: r.z })) g.flags.recall = null;
           },
           'wide',
         ),

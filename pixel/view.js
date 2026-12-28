@@ -1305,17 +1305,22 @@ const game = {
       kindles: !!S.flags.lanterns,
     });
   },
-  /** A mage who goes down for the first time chooses spells before the first step. After that it takes a rest. */
+  /** A mage who goes down for the first time chooses spells before the first step. After that it takes a rest, unless there is still something to choose. */
   descend(d, from) {
-    const green = Saga.choosersOf(S).some(m => !m.trod);
+    const green = Saga.choosersOf(S).some(m => !m.trod),
+      short = Saga.lackingOf(S).length > 0;
+    if (Saga.mustSleep(S)) return;
     act(q => {
       Saga.descend(q, d, from);
       if (green) {
         q.stage = 'spells';
         q.first = 1;
+      } else if (short) {
+        q.stage = 'spells';
+        q.anew = 1;
       }
     });
-    if (!green) this.halls();
+    if (!green && !short) this.halls();
   },
   talk(id) {
     act(q => Saga.speak(q, id));

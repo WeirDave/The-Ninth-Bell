@@ -672,7 +672,14 @@ test('the choice after a rest: a spell of a later level cannot be taken, a secon
   }
   assert.ok(L.size >= 6, `${L.size} pages`);
   assert.ok(sagaKey(G, { key: 'f' }, true));
-  assert.equal(S.stage, 'spells', 'it warns first when there is room for more');
+  draw();
+  sagaKey(G, { key: 'f' }, true);
+  assert.equal(S.stage, 'spells', 'nobody goes on while there is something to choose');
+  assert.ok(!Saga.wake(S));
+  while (m.spells.length < slots(m)) m.spells.push('orb');
+  sagaKey(G, { key: 'f' }, true);
+  assert.equal(S.stage, 'spells', 'prayers count as well');
+  while (m.prayers.length < 3) m.prayers.push('cure');
   draw();
   sagaKey(G, { key: 'f' }, true);
   assert.notEqual(S.stage, 'spells');

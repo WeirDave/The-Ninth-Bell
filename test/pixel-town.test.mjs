@@ -2220,7 +2220,7 @@ test('the page of a person names what is still available until the next rest', a
   assert.deepEqual(over, []);
 });
 
-test('spells are chosen after a rest, with one warning for a mage with a spell too few, and only shown before a fight', async () => {
+test('spells are chosen after a rest, never one too few, and only shown before a fight', async () => {
   const { drawSaga, sagaKey } = await import('../pixel/campaign.js'),
     Saga = await import('../pixel/saga.js');
   over.length = 0;
@@ -2288,7 +2288,8 @@ test('spells are chosen after a rest, with one warning for a mage with a spell t
     assert.ok(sagaKey(G, { key: 'f' }, true));
     assert.equal(S.stage, 'spells');
     done();
-    assert.equal(S.stage, 'spells', 'a warning first');
+    done();
+    assert.equal(S.stage, 'spells', 'and clicking again does not help');
     draw();
     assert.equal(ui.hot.filter(b => b.tipKey?.spell).length, 8);
     const free = ui.hot.find(b => b.tipKey?.spell && !m.spells.includes(b.tipKey.spell));
@@ -2301,6 +2302,7 @@ test('spells are chosen after a rest, with one warning for a mage with a spell t
     draw();
     assert.ok(sagaKey(G, { key: 'f' }, true));
     assert.equal(S.stage, 'spells');
+    m.spells = Array(Saga.slots(m)).fill('web');
     draw();
     sagaKey(G, { key: 'f' }, true);
     assert.equal(S.stage, 'walk');
@@ -2364,7 +2366,7 @@ test('the screen before a fight does not tell what the room holds, and has room 
   assert.deepEqual(over, []);
 });
 
-test('the older game lets Corvin in with a spell too few, after one warning', async () => {
+test('the older game lets Corvin in only with every spell chosen', async () => {
   const { drawScreen } = await import('../pixel/screens.js'),
     Run = await import('../pixel/run.js'),
     R = Run.newRun(SEED);
@@ -2386,7 +2388,9 @@ test('the older game lets Corvin in with a spell too few, after one warning', as
       ui.hot.find(b => b.w === 110 && b.y === 202).fn();
     };
   go();
+  go();
   assert.equal(began, 0);
+  R.spells.push('web');
   go();
   assert.equal(began, 1);
   assert.ok(Run.battle(R));

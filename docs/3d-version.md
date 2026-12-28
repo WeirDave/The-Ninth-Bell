@@ -120,6 +120,7 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 - **Four people.** The party is the main character and up to three others, hired or companions.
 - **Hiring.** The game begins with 160 gold. Joss Tully stands outside the inn, the Eighth Bell: choose "Who is looking for work?", or click the inn. Six people wait there, and others take their place after each trip into the abbey. "Hire" shows the fee.
 - **Nobody goes down alone.** At least two people have to be alive to go through the abbey door, down any stairs, or into a fight with Prior Aldous, Old Marrow, Abbot Corvane or Halvard Morrow. If the gold does not reach for anybody at the inn, the cheapest comes along for no fee. The way up is always open.
+- **Spells come first.** The party cannot leave the town while the main character has a new spell to choose, or while there is room for more spells to memorise. The game opens the page where that is done.
 - **Letting somebody go.** "Let go" is in the same window, under "Your party". The whole fee comes back until the party leaves the town. Somebody who has served waits at the inn afterwards and comes along again for nothing.
 - **Companions** ask for no fee. Two of them are in Vessen from the start, and others are found on the way.
 - **Skills and spells** of whoever is being commanded are in the bar at the bottom. Anything taken off the bar can be put back in "Spells and skills".

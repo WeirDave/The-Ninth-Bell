@@ -21,7 +21,7 @@ import { Actor, Combat, skillsOf } from './combat.js';
 import { LEVELS, SPELLS, CANTS, DIFF, START_SPELLS, MONSTERS, ORDER } from './data.js';
 import { mk, named, potion, scroll, displayName, refreshText } from './items.js';
 import { an } from './lore.js';
-import { makeCharacter, levelUp, canLevel, xpNext, primeBonus, canUse, SV, CLASSES } from './rules.js';
+import { makeCharacter, levelUp, canLevel, xpNext, primeBonus, canUse, spellChoices, SV, CLASSES } from './rules.js';
 import { Casting } from './casting.js';
 import { Goods } from './goods.js';
 import { Doorway } from './doorway.js';
@@ -2376,6 +2376,30 @@ export class Game {
       this.ui.dirty = true;
     });
   }
+  /** Whether spells are still to be chosen before the party leaves the town. Opens the page where that is done. Whoever has their spells chosen by the game is left out. */
+  unchosen() {
+    const h = this.hero;
+    if (!h.dead && h.ch.owe > 0 && spellChoices(SPELLS, h.ch.known, h.st.slots.length).length) {
+      this.ui.open('spell');
+      this.warn(`${h.name} has to choose a new spell first`);
+      return true;
+    }
+    const a = this.party.find(
+      p =>
+        !p.dead &&
+        (p === h || p.ch.own) &&
+        p.st.slots.some((n, i) => {
+          const L = p.ch.known.filter(k => SPELLS[k]?.lvl === i + 1);
+          return L.length && L.reduce((s, k) => s + (p.ch.memo?.[k] || 0), 0) < n;
+        }),
+    );
+    if (!a) return false;
+    this.ui.who = this.party.indexOf(a);
+    this.ui.open('spells');
+    this.warn(`${a.name} has to choose more spells to memorise first`);
+    return true;
+  }
+  /** Returns true if the party sets out. */
   travel(id, at = 'start') {
     if (this.inFight && this.foes.some(f => !f.dead && f.alert && dist(f, this.hero) < 7)) {
       this.warn('You cannot leave while enemies are chasing you');
@@ -2389,8 +2413,10 @@ export class Game {
       );
       return;
     }
+    if (this.levelId === 'town' && id !== 'town' && this.unchosen()) return;
     this.ui.closeAll();
     this.ui.fade(LEVELS[id].n, () => this.enter(id, at), TIPS[rnd.i(0, TIPS.length - 1)]);
+    return true;
   }
   // ---- story API used by dialogue ----
   flag(k) {
