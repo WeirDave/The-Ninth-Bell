@@ -12,7 +12,7 @@ import { newOpening, telling } from './opening.js';
 import { drawSaga, sagaKey } from './campaign.js';
 import { thiefOf } from './thief.js';
 import { enterWalk, walkKey, walkPointer, walkPos, walkStop } from './walk.js';
-import { cv, g, W, H, clamp, CR, DIM, GOLD, RED, BLUE, GREEN, OR, rect, dot, fine, touch, text, tw, mid, right, wrap, panel, sprite, tall, atRest, icon, flame, headOf, dress, palOf, worn, ui, inBox, button, wideButton, big, wash, card, tray, short, barAt, MOVE_AT, uses, withKey, written } from './draw.js';
+import { canvas, cv, g, W, H, clamp, CR, DIM, GOLD, RED, BLUE, GREEN, OR, rect, dot, fine, touch, text, tw, mid, right, wrap, panel, sprite, tall, atRest, icon, flame, headOf, dress, palOf, worn, ui, inBox, button, wideButton, big, wash, card, tray, short, barAt, MOVE_AT, uses, withKey, written } from './draw.js';
 import { SHOT } from './art.js';
 import { MISS, SLIP, meant, whole, keep, inside, pinch, upon, follow } from './touch.js';
 import { sheet, openSheet, sheetKey } from './character.js';
@@ -653,14 +653,16 @@ let last = performance.now(); function frame(t) {
   // The error goes on to the browser, which writes it down.
   try { drawFrame(t); watch.fine(); } catch (e) { watch.failed(e); throw e; }
 }
+/** The game as it looked when it was stopped. Nothing moves under the menu, so the halls, which take the longest, are not painted again for every frame. */
+let frozen = null, spare = null;
 function drawFrame(t) {
-  const now2 = [title, making, old, now_()?.stage, !!S?.talk, inPlace(), sheet.id, tree.open, journal.open, settings.open(), paused(), !!inFight(), walking(), elsewhere].join(); if (now2 !== pageIs) { pageIs = now2; page = whole(W, H); if (elsewhere || readable()) readOut(true); else never(); }
+  const now2 = [title, making, old, now_()?.stage, !!S?.talk, inPlace(), sheet.id, tree.open, journal.open, settings.open(), paused(), !!inFight(), walking(), elsewhere].join(); if (now2 !== pageIs) { pageIs = now2; page = whole(W, H); frozen = null; if (elsewhere || readable()) readOut(true); else never(); }
   // The words are only gathered while somebody may want them.
   const lists = (ring.at || wanted()) && !ui.words; if (lists) ui.words = [];
   // The first frame can be older than the moment it was asked for. A frame that failed must not leave its shift or its scale to the next.
   const dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t; atRest(); clock += dt * 1000; const still = paused(), flow = still ? 0 : dt * 1000 * (hurried() ? QUICK : 1); if (!still) now += dt * 1000; for (const w of [...tweens]) { w.t += flow; let k = Math.min(1, w.t / w.ms); try { w.f(k); } catch (e) { console.error(e); k = 1; /* or whoever waits for it would wait forever */ } if (k >= 1) { tweens.splice(tweens.indexOf(w), 1); w.ok(); } }
-  ui.now = now; holdRing(); look(); ui.hot = []; g.clearRect(0, 0, W, H); rect(0, 0, W, H, '#09080e'); if (page.k > 1) { g.translate(page.x, page.y); g.scale(page.k, page.k); } if (elsewhere) drawElsewhere(); else if (scene()) drawFight(still ? 0 : dt); else if (title) drawTitle(game); else if (old) drawScreen(game); else drawSaga(game, still ? 0 : dt);
-  if (still && !elsewhere) { ui.hot = []; drawPause(game); }
+  ui.now = now; holdRing(); look(); ui.hot = []; g.clearRect(0, 0, W, H); rect(0, 0, W, H, '#09080e'); if (page.k > 1) { g.translate(page.x, page.y); g.scale(page.k, page.k); } if (elsewhere) drawElsewhere(); else if (still && frozen && page.k === 1) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(frozen, 0, 0); atRest(); } else if (scene()) drawFight(still ? 0 : dt); else if (title) drawTitle(game); else if (old) drawScreen(game); else drawSaga(game, still ? 0 : dt);
+  if (still && !elsewhere) { if (!frozen && page.k === 1) { spare ||= canvas(cv.width, cv.height); const q = spare.getContext('2d'); q.clearRect(0, 0, cv.width, cv.height); q.drawImage(cv, 0, 0); frozen = spare; } ui.hot = []; drawPause(game); } else frozen = null;
   if (!elsewhere) drawSpeaker(...speakerAt(), quiet);
   if (ring.at && !elsewhere) drawRing();
   if (ui.words) { hear(ui.words); tellRing(ring.at && ringed(), ui.words); if (lists) ui.words = null; } if (!elsewhere) describe();
