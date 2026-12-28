@@ -100,7 +100,7 @@ A downloaded copy has the same buttons, and also a start file for each version. 
 
 ## Keys and Controls
 
-Everything can be done with the mouse alone. The keys are quicker.
+Everything can be done with the mouse alone, and everything can be done with the keys alone. The keys are quicker.
 
 ### In the halls
 
@@ -144,6 +144,18 @@ Everything can be done with the mouse alone. The keys are quicker.
 | `T` | Talents. While a companion is waiting to talk, it opens that conversation instead. |
 | `M` | Sound on or off, like the speaker at the upper left |
 | `Esc` | Close, go back, or open the menu |
+
+### Every button by key
+
+`Tab` puts a white ring round a button, on the title, in the settings, in town, while a character is made, and on every other screen with buttons. The halls, a fight, the menu and the journal have keys of their own for everything.
+
+| Key | What it does |
+|---|---|
+| `Tab`, `Shift`+`Tab` | Next button, or the one before |
+| Arrow keys | The closest button on that side, unless the screen uses them for something else |
+| `Enter` or `Space` | Press the button with the ring. While a character is made, only `Enter`. |
+
+What the ring is on is described as if the mouse pointed at it. Moving the mouse takes the ring away.
 
 ---
 
@@ -544,6 +556,7 @@ Somebody of two classes needs half as much again for each level. Nobody in a gam
 - The bottom row costs two points, and each person can learn only one of the two there.
 - At level 8, somebody of one class can learn a **mastery**, in a fourth row. It costs one point, and only one of the two can be learned.
 - Somebody of two classes has both trees, and one set of points for them. They have no masteries.
+- `Page Up` and `Page Down` turn to another person.
 - `F` learns what is chosen, and pressed again goes on to the next choice and the next person. The button takes something back.
 - Whatever has been learned can be taken back until the next fight is won.
 

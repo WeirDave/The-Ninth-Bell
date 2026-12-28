@@ -153,10 +153,10 @@ function onward(S, m, k) {
   if (at.tab === 'scores' && Saga.canRaise(m) && m.ab[k] < RAISE_TO) return false;
   const i = S.party.indexOf(m), q = [...S.party.slice(i), ...S.party.slice(0, i)].find(Saga.pointsOf); if (q) { show(q); SFX.tick(); } else SFX.no(); return true;
 }
-/** Arrows choose, Tab turns to the next person, and F or Enter learns, and then goes on. True if the key was used. */
+/** Arrows choose, Page Up and Page Down turn to another person, and F or Enter learns, and then goes on. True if the key was used. */
 export function growthKey(G, e) {
   const S = G.S, m = person(S), k = meant(m), step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-  if (e.key === 'Tab') { const i = S.party.indexOf(m); show(S.party[(i + (e.shiftKey ? S.party.length - 1 : 1)) % S.party.length]); SFX.tick(); return true; }
+  if (['Tab', 'PageDown', 'PageUp'].includes(e.key)) { const i = S.party.indexOf(m); show(S.party[(i + (e.shiftKey || e.key === 'PageUp' ? S.party.length - 1 : 1)) % S.party.length]); SFX.tick(); return true; }
   if (uses(e)) {
     if (e.repeat) return true; const scores = at.tab === 'scores', own = scores ? m.raised?.includes(k) : m.talents.includes(k); at.pick = k; if (own && onward(S, m, k)) return true;
     const f = own ? () => G.act(q => Saga.raise(q, m.id, k)) && SFX.heal() : deed(G, m, k)[1]; if (f) f(); else if (!onward(S, m, k)) SFX.no(); return true;

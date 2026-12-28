@@ -21,6 +21,7 @@ import { openGrowth, rising } from './growth.js';
 import { journal, openJournal, journalKey } from './journal.js';
 import { SFX, wake } from './sound.js';
 import { blink, motion, pulse, tick } from './motion.js';
+import { drawRing, go as goRing, open as openAt, ring, ringed, step as stepRing } from './focus.js';
 import { drawWho } from './whois.js';
 import { dangerOf } from './threat.js';
 import { before, stepOf, undo } from './undo.js';
@@ -557,7 +558,7 @@ function hit(byFinger) {
 }
 const hold = e => { try { cv.setPointerCapture(e.pointerId); } catch { /* an artificial pointer */ } };
 cv.addEventListener('pointermove', e => {
-  ui.typed = byKeys = false; cursor = null; const f = fingers.get(e.pointerId); if (e.pointerType !== 'touch') { place(e); if (walking()) walkPointer('move', ui.ptr.x, ui.ptr.y); return; } if (!f) return; const was = f.at; f.at = at(e);
+  ui.typed = byKeys = false; cursor = ring.at = null; const f = fingers.get(e.pointerId); if (e.pointerType !== 'touch') { place(e); if (walking()) walkPointer('move', ui.ptr.x, ui.ptr.y); return; } if (!f) return; const was = f.at; f.at = at(e);
   if (f.walks) { if (walking()) walkPointer('move', f.at.x, f.at.y, e.pointerId); return; } if (pair) { if (pair.F === F && pair.is === pageIs) see(pinch(pair.z, pair.from, pair.of.map(q => q.at))); return; }
   if (Math.hypot(f.at.x - f.from.x, f.at.y - f.from.y) > SLIP && press === f) press = heldAt = null; const z = seen(); if (!press && fingers.size === 1 && z.k > 1) see(keep({ ...z, x: z.x + f.at.x - was.x, y: z.y + f.at.y - was.y }));
 });
@@ -567,7 +568,7 @@ for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => {
   const taps = press === f && k === 'pointerup'; if (press === f) press = null; if (taps) { finger = true; hit(true); }
 });
 cv.addEventListener('pointerdown', e => {
-  ui.typed = byKeys = false; cursor = null; heldAt = fingers.size ? null : clock; e.preventDefault(); wake(); finger = e.pointerType === 'touch';
+  ui.typed = byKeys = false; cursor = ring.at = null; heldAt = fingers.size ? null : clock; e.preventDefault(); wake(); finger = e.pointerType === 'touch';
   if (!finger) { place(e); if (e.button === 2) { ab = null; return; } look(); if (!ui.hot.findLast(inBox)?.fn && walking() && ui.ptr.y < VIEW) { hold(e); walkPointer('down', ui.ptr.x, ui.ptr.y); return; } hit(false); return; }
   // What a finger means is known only when it is lifted: a second one may follow, to make the picture larger. In the halls it counts at once.
   // A browser can forget to say that a finger was lifted, for example when it opens a window of its own. The first finger of a new touch clears what is left.
@@ -576,12 +577,25 @@ cv.addEventListener('pointerdown', e => {
   const of = [...fingers.values()].filter(q => !q.walks).slice(-2); press = null; if (of.length === 2 && !walking()) pair = { of, from: of.map(q => ({ ...q.at })), z: { ...seen() }, F, is: pageIs };
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
+/** Whether the ring goes round the buttons here. A fight, the halls, the journal and the menu have keys of their own for everything. */
+const rings = () => paused() ? paused() !== 'menu' : !scene() && !walking() && !journal.open;
+function dropRing() { if (!ring.at) return; ring.at = null; ui.ptr = { x: -1, y: -1 }; }
+/** Puts the pointer on the button with the ring, so that it shows what a mouse would show. Without its button the ring goes away. */
+function holdRing() { if (!ring.at) return; const b = rings() && ringed(), p = b && openAt(b, ui.hot); if (p) { ring.at = b; ui.ptr = p; } else dropRing(); }
+const showRing = b => { if (b) { SFX.tick(); holdRing(); } else SFX.no(); ui.typed = false; };
+/** Tab goes from button to button, and Enter or the space bar presses the one with the ring. F still does what the screen is there for. True if the key was used. */
+function ringKey(e, k) {
+  if (!rings()) return false; if (k === 'tab') { showRing(stepRing(e.shiftKey ? -1 : 1)); return true; }
+  if (!ring.at || k !== 'enter' && (k !== ' ' || making)) return false; if (!e.repeat) { holdRing(); ui.typed = false; if (ringed()?.fn) { finger = false; hit(false); } else SFX.no(); } return true;
+}
+/** The arrow keys move it as well, where the screen has no other use for them. */
+const ringArrow = k => { if (!rings() || !STEER[k]) return false; showRing(goRing(...STEER[k])); return true; };
 const HOLDS = [' ', 'enter', 'f'];
 addEventListener('keyup', e => { if (HOLDS.includes(e.key.toLowerCase())) heldAt = null; if (!old && !title && !making && S?.stage === 'walk') walkKey(e, false); });
 addEventListener('keydown', e => {
   // AltGr, and Option on a Mac, write letters with accents. A browser reports them like a shortcut.
-  const accent = making && !e.metaKey && e.key.length === 1 && e.key > '\x7f'; if (!accent && (e.ctrlKey || e.metaKey || e.altKey) || rescued()) return; if (elsewhere) { if (uses(e) && !e.repeat) location.reload(); return; } wake(); ui.typed = true; /* The box about a person closes until the pointer moves again. */ const k = e.key.toLowerCase(); if (HOLDS.includes(k) && !e.repeat) heldAt = clock;
-  if (paused() && k !== 'm') { if (k === 'tab' || k === ' ' || STEER[k]) e.preventDefault(); pauseKey(game, e); return; } if (journal.open && k !== 'm') { if (journalKey(e)) e.preventDefault(); return; } if (sheet.id && k !== 'm') { if (sheetKey(game, k)) e.preventDefault(); return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); return; } if (opened && inFight() && (uses(e) || k === ' ')) { e.preventDefault(); if (!e.repeat) goOn(); return; } if (k === 'm' && !e.repeat) quiet(); if (k === 'j' && !e.repeat && !inFight()) { game.journal(); return; } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { const live = S && S.stage !== 'done', leaf = { arrowleft: -1, arrowright: 1 }[k]; if (shelf() && leaf) { turnShelf(book, leaf); return; } if (k === 'escape') { if (!settings(false) && live) game.resume(); } else if (k === 'enter' && !e.repeat && !settings.open()) { SFX.bell(); if (live || S && Saga.canUndo(S)) game.resume(); else game.create(); /* as the first button */ } return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab || cursor) ab = cursor = null; else game.menu(); return; } if (k === 'l' && !e.repeat) pause('log'); if (busy) return;
+  const accent = making && !e.metaKey && e.key.length === 1 && e.key > '\x7f'; if (!accent && (e.ctrlKey || e.metaKey || e.altKey) || rescued()) return; if (elsewhere) { if (uses(e) && !e.repeat) location.reload(); return; } wake(); ui.typed = true; /* The box about a person closes until the pointer moves again. */ const k = e.key.toLowerCase(); if (HOLDS.includes(k) && !e.repeat) heldAt = clock; if (ringKey(e, k)) { e.preventDefault(); return; }
+  if (paused() && k !== 'm') { if (['settings', 'how', 'yield'].includes(paused()) && ringArrow(k)) { e.preventDefault(); return; } if (k === 'tab' || k === ' ' || STEER[k]) e.preventDefault(); pauseKey(game, e); return; } if (journal.open && k !== 'm') { if (journalKey(e)) e.preventDefault(); return; } if (sheet.id && k !== 'm') { if (sheetKey(game, k)) { e.preventDefault(); dropRing(); } return; } if (!inFight() && !title && sagaKey(game, e, true)) { e.preventDefault(); if (STEER[k]) dropRing(); return; } if (opened && inFight() && (uses(e) || k === ' ')) { e.preventDefault(); if (!e.repeat) goOn(); return; } if (k === 'm' && !e.repeat) quiet(); if (k === 'j' && !e.repeat && !inFight()) { game.journal(); return; } if (k === 'c' && !title && !old && S) { game.character(inFight() && sel ? sel.kind : S.party[0].id); return; } if (!inFight()) { if (title) { const live = S && S.stage !== 'done', leaf = { arrowleft: -1, arrowright: 1 }[k]; if (shelf() && leaf) { turnShelf(book, leaf); return; } if (ringArrow(k)) { e.preventDefault(); return; } if (k === 'escape') { if (!settings(false) && live) game.resume(); } else if (k === 'enter' && !e.repeat && !settings.open()) { SFX.bell(); if (live || S && Saga.canUndo(S)) game.resume(); else game.create(); /* as the first button */ } return; } if (ringArrow(k)) { e.preventDefault(); return; } if (k === 'escape' && !tree(false)) game.menu(); if (k === 't' && !making && now_()) { if (!old && !tree.open) game.party(); else tree(); } return; } if (k === ' ') { e.preventDefault(); if (!e.repeat) endTurn(); } if (k === 'escape') { if (ab || cursor) ab = cursor = null; else game.menu(); return; } if (k === 'l' && !e.repeat) pause('log'); if (busy) return;
   if (k === 'tab') { e.preventDefault(); cursor = null; turnTo(e.shiftKey ? -1 : 1); return; } if (STEER[k]) { e.preventDefault(); steer(k); return; } if (uses(e)) { e.preventDefault(); if (!e.repeat) confirm(); return; } if (k === 'z') { if (!e.repeat) takeBack(); return; }
   const sign = written(e), at = sel ? sel.bar.findIndex((_, i) => keyAt(sel, i) === sign) : -1; if (at >= 0) { finger = false; choose(sel.bar[at]); if (cursor && ab) cursor = ABIL[ab].t === 'self' ? null : begin(); } if (k === MOVE_AT.key) walkMode();
 });
@@ -617,9 +631,10 @@ function drawFrame(t) {
   const now2 = [title, making, old, now_()?.stage, !!S?.talk, inPlace(), sheet.id, tree.open, journal.open, settings.open(), paused(), !!inFight(), walking(), elsewhere].join(); if (now2 !== pageIs) { pageIs = now2; page = whole(W, H); }
   // The first frame can be older than the moment it was asked for. A frame that failed must not leave its shift or its scale to the next.
   const dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t; atRest(); clock += dt * 1000; const still = paused(), flow = still ? 0 : dt * 1000 * (hurried() ? QUICK : 1); if (!still) now += dt * 1000; for (const w of [...tweens]) { w.t += flow; let k = Math.min(1, w.t / w.ms); try { w.f(k); } catch (e) { console.error(e); k = 1; /* or whoever waits for it would wait forever */ } if (k >= 1) { tweens.splice(tweens.indexOf(w), 1); w.ok(); } }
-  ui.now = now; look(); ui.hot = []; g.clearRect(0, 0, W, H); rect(0, 0, W, H, '#09080e'); if (page.k > 1) { g.translate(page.x, page.y); g.scale(page.k, page.k); } if (elsewhere) drawElsewhere(); else if (scene()) drawFight(still ? 0 : dt); else if (title) drawTitle(game); else if (old) drawScreen(game); else drawSaga(game, still ? 0 : dt);
+  ui.now = now; holdRing(); look(); ui.hot = []; g.clearRect(0, 0, W, H); rect(0, 0, W, H, '#09080e'); if (page.k > 1) { g.translate(page.x, page.y); g.scale(page.k, page.k); } if (elsewhere) drawElsewhere(); else if (scene()) drawFight(still ? 0 : dt); else if (title) drawTitle(game); else if (old) drawScreen(game); else drawSaga(game, still ? 0 : dt);
   if (still && !elsewhere) { ui.hot = []; drawPause(game); }
   if (!elsewhere) drawSpeaker(...speakerAt(), quiet);
+  if (ring.at && !elsewhere) drawRing();
   if (clock - hush < 1600) { const s = opt.mute ? 'Sound off' : 'Sound on', w = tw(s) + 24; rect(W / 2 - w / 2, 30, w, 15, '#0a080e', .88); mid(W / 2, 34, s, CR); }
   if (!title && trouble && now - since < 9000) { const w = tw(trouble) + 24; rect(W / 2 - w / 2, 30, w, 15, '#0a080e', .92); mid(W / 2, 34, trouble, '#ff9a7a'); }
   even.copy(); updateMusic(tuneFor({ title, making, old, S, R, F }), opt.music);
