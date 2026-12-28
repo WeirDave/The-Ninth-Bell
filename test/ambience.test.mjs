@@ -16,7 +16,7 @@ const par = () => ({
 class N {
   constructor(kind) {
     this.kind = kind;
-    for (const k of ['gain', 'frequency', 'Q', 'detune', 'threshold', 'ratio']) this[k] = par();
+    for (const k of ['gain', 'pan', 'playbackRate', 'frequency', 'Q', 'detune', 'threshold', 'ratio']) this[k] = par();
   }
   connect(n) {
     this.to = n;
@@ -44,7 +44,7 @@ class AC {
     return { getChannelData: i => d[i] };
   }
 }
-for (const k of ['Gain', 'DynamicsCompressor', 'Convolver', 'Oscillator', 'BiquadFilter', 'BufferSource'])
+for (const k of ['Gain', 'DynamicsCompressor', 'Convolver', 'Oscillator', 'BiquadFilter', 'BufferSource', 'StereoPanner'])
   AC.prototype['create' + k] = () => new N(k);
 globalThis.window = { AudioContext: AC };
 const real = globalThis.setTimeout;
@@ -79,6 +79,19 @@ test('the air is one unbroken sound, in every place and in fights', () => {
   assert.equal(all.length, 1);
   const g = all[0].n.to.to.gain.moves;
   assert.ok(g.length > 20 && g.every(x => x.k >= 1.5));
+});
+test('water drips in the Undercroft and in the mines, with the echo of the pixel version, and nowhere else', () => {
+  for (const [mode, lo, hi] of [
+    ['crypt', 25, 110],
+    ['cave', 40, 160],
+    ['town', 0, 0],
+    ['bell', 0, 0],
+  ]) {
+    const L = run(mode, 0, 300).filter(s => s.n.kind === 'BufferSource' && s.n.to.to?.kind === 'StereoPanner');
+    assert.ok(L.length >= lo && L.length <= hi, mode + ' ' + L.length);
+    for (const s of L) assert.ok(s.n.buffer.getChannelData(0).length > 2 * 800);
+    if (lo) assert.equal(new Set(L.map(s => s.n.buffer)).size, 3);
+  }
 });
 test('the town has crickets and an owl, well apart', () => {
   const L = run('town', 0, 300)

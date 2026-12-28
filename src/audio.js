@@ -1,5 +1,6 @@
 // All sound is synthesised: a reverberant bus, one-shot effects, ambience and a slow generative score.
 import { clamp } from './util.js';
+import { dropWave, DROPS } from '../pixel/drip.js';
 let ac,
   master,
   sfx,
@@ -708,14 +709,34 @@ function owl() {
   ])
     tone('sine', f, f * 0.93, 0.07, d, 0.035 * k, { bus: amb, wet: 0.9, at });
 }
+const drops = [];
+let fallen = 0;
+/** A drop of water, the same as in the pixel version: now from one side and now from the other, nearer or further away. It brings its own echo. */
+function drip() {
+  const i = fallen++ % DROPS.length;
+  if (!drops[i]) {
+    const w = dropWave(ac.sampleRate, i);
+    drops[i] = ac.createBuffer(1, w.length, ac.sampleRate);
+    drops[i].getChannelData(0).set(w);
+  }
+  const s = ac.createBufferSource(),
+    g = ac.createGain(),
+    pan = ac.createStereoPanner();
+  s.buffer = drops[i];
+  s.playbackRate.value = R(0.94, 1.06);
+  g.gain.value = R(0.09, 0.16);
+  pan.pan.value = R(-0.7, 0.7);
+  s.connect(g).connect(pan);
+  out(pan, 0.12, amb);
+  s.start(now());
+}
 function ambience() {
   air();
   if (mode === 'town') {
     if (every('cricket', 5, 13)) cricket();
     if (every('owl', 45, 110)) owl();
   }
-  if ((mode === 'crypt' && every('drip', 3, 10)) || (mode === 'cave' && every('drip', 2, 6)))
-    tone('sine', R(900, 1700), R(500, 800), 0.001, 0.07, 0.13, { bus: amb, wet: 0.9 });
+  if ((mode === 'crypt' && every('drip', 3, 10)) || (mode === 'cave' && every('drip', 2, 6))) drip();
   if (mode === 'bone' && every('bone', 10, 26))
     for (let i = 0, n = 1 + Math.floor(R(0, 3)); i < n; i++)
       noise('bandpass', R(1300, 2300), R(700, 1100), 4, 0.001, 0.05, 0.07, { bus: amb, wet: 0.8, at: i * R(0.07, 0.16) });

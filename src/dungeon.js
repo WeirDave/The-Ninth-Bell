@@ -6,6 +6,7 @@ import { furnish } from './crypt.js';
 import { ossuary } from './ossuary.js';
 import { mine, scatterMine, lines } from './mine.js';
 import { foundry } from './forge.js';
+import { rooms as lived } from './rooms.js';
 import { FINDS, PAGES } from './finds.js';
 export const ROCK = 0,
   FLOOR = 1,
@@ -127,8 +128,8 @@ const nearFree = (m, x, z, R = 8) => {
   return b;
 };
 
-/** `v` 1 is the layout used by saves from before the hand-made encounters, 2 from before the Undercroft was furnished, 3 from before the Ossuary was, 4 from before the mines and the Foundry were, 5 from before there was lamp oil, and 6 from before the smaller encounters in finds.js. `drained` empties the cistern. */
-export function generate(id, seed, diff = {}, v = 7, drained = false) {
+/** `v` 1 is the layout used by saves from before the hand-made encounters, 2 from before the Undercroft was furnished, 3 from before the Ossuary was, 4 from before the mines and the Foundry were, 5 from before there was lamp oil, 6 from before the smaller encounters in finds.js, and 7 from before the rooms of rooms.js. `drained` empties the cistern. */
+export function generate(id, seed, diff = {}, v = 8, drained = false) {
   const L = LEVELS[id];
   if (id === 'town') return layout(Map2, RNG, { ROCK, FLOOR, WATER });
   // Try seeds until the level validates: stairs, set pieces and spawns all reachable.
@@ -1089,7 +1090,7 @@ function finish(m, L, r, diff, v) {
         );
     }
   }
-  if (own) furnish(m, r, { ossuary, cave: mine(0), deep: mine(1), foundry }[L.theme]);
+  if (own) furnish(m, r, { ossuary, cave: mine(0), deep: mine(1), foundry }[L.theme], v > 7 && lived);
   if (isCave) {
     for (const [x, z] of m.gal || []) if (r.chance(0.6) && !own) m.add('support', x, z, { block: false, rot: r.chance(0.5) ? 0 : 1.5708 });
     for (let k = 0; k < (own ? 80 : 130); k++) {

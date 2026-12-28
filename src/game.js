@@ -1279,7 +1279,7 @@ export class Game {
     this.ui.boss(null);
     this.levelId = id;
     const D = LEVELS[id];
-    const L = (this.levels[id] ||= { seed: this.seed + ORDER.indexOf(id) * 7717, props: {}, v: 7 });
+    const L = (this.levels[id] ||= { seed: this.seed + ORDER.indexOf(id) * 7717, props: {}, v: 8 });
     if (id === 'town' && !(L.v >= 3)) {
       if (L.known || at.x !== undefined) at = 'start';
       Object.assign(L, { v: 3, props: {}, known: null });

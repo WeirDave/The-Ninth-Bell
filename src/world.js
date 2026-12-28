@@ -155,6 +155,9 @@ for (const k in BUILD) if (!['bank', 'chair', 'spade'].includes(k)) TALL.add(k);
 for (const k of [
   'urnrack',
   'jars',
+  'storeshelf',
+  'cratestack',
+  'coldforge',
   'coffinlean',
   'collapse',
   'vaultpillar',

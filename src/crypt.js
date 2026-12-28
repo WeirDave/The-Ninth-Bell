@@ -980,6 +980,9 @@ const NOWALL = new Set([
   'cot',
   'coalheap',
   'bellows',
+  'storeshelf',
+  'coldforge',
+  'bunk',
 ]);
 export const ZONES = {
   // [kind, width, weight, options]
@@ -1027,6 +1030,10 @@ export const ZONES = {
     ['none', 1, 5],
     ['drain', 1, 1.6],
     ['loculi', 2, 1.8, { set: 'fresh' }],
+    ['pier', 1, 1],
+  ],
+  storeroom: [
+    ['none', 1, 6],
     ['pier', 1, 1],
   ],
   store: [
@@ -1226,7 +1233,7 @@ export const DRESS = WALLS;
 
 // ---- what stands in the rooms -----------------------------------------------------------
 /** Gives every room a purpose, and furnishes it. Nothing it places may cut one part of a room off from another. */
-export function furnish(m, r, kit) {
+export function furnish(m, r, kit, extra) {
   const out = (x, z) => m.g(x, z) !== 0,
     near = [
       [1, 0],
@@ -1483,35 +1490,25 @@ export function furnish(m, r, kit) {
     },
     cistern: () => {},
   };
+  const tools = { m, r, put, wall, heap, some, pillars, rows, more, tombAt, centre, mid };
+  const spare = m.rooms.filter(o => !o.type).sort((a, b) => b.w * b.h - a.w * a.h);
   let first = ['catacomb', 'columbarium', 'embalm'],
     alias = {};
-  if (kit)
-    ({
-      USE,
-      first,
-      alias = {},
-    } = kit({
-      m,
-      r,
-      put,
-      wall,
-      heap,
-      some,
-      pillars,
-      rows,
-      more,
-      tombAt,
-      centre,
-      mid,
-    }));
-  else first.push(...r.shuffle(['drowned', 'charnel', 'collapse', 'store']));
-  const spare = m.rooms.filter(o => !o.type).sort((a, b) => b.w * b.h - a.w * a.h);
+  if (kit) ({ USE, first, alias = {} } = kit({ ...tools, extra }));
+  else if (extra) {
+    // A level with only three rooms to spare has the storeroom in every second game, and a larger one always.
+    if (spare.length === 3 && r.chance(0.5)) first = ['columbarium', 'storeroom', 'embalm'];
+    else first.push('storeroom', ...r.shuffle(['drowned', 'charnel', 'collapse', 'store']));
+  } else first.push(...r.shuffle(['drowned', 'charnel', 'collapse', 'store']));
+  if (extra) Object.assign(USE, extra(tools));
   spare.forEach((o, i) => {
     o.use = first[i % first.length];
   });
   for (const o of m.rooms) {
     const s = o.type === 'scene' ? m.scenes.find(q => inside(o, Math.floor(q.x), Math.floor(q.z)))?.id : null;
     USE[(o.use ||= s || o.type)]?.(o);
+    // A room that everything was too big for still gets something.
+    if (extra && !kit && o.use !== 'cistern' && m.props.filter(p => p.k !== 'torch' && inside(o, p.x, p.z)).length < 2) heap(o, ['urn'], 4);
     o.use = alias[o.use] || o.use;
   }
 }

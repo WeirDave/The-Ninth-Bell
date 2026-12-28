@@ -196,6 +196,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `town.js` | The layout and buildings of Vessen |
 | `crypt.js`, `ossuary.js` | The furnishing of the Undercroft and the Ossuary |
 | `mine.js`, `forge.js` | The furnishing of the mines, the Foundry and the bell |
+| `rooms.js` | The old storeroom, the workshops and the sleeping room of the smiths |
 | `figure.js`, `face.js` | People, armour and clothes |
 | `beast.js` | Monsters |
 | `stance.js` | The way people and monsters stand and strike |

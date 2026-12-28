@@ -666,6 +666,22 @@ const Z = {
     ['chainwall', 1, 1.4],
     ['hearth', 2, 1],
   ],
+  workshop: [
+    ['toolrack', 2, 9],
+    ['toolrack', 1, 5],
+    ['none', 1, 1],
+    ['ironpier', 1, 1],
+  ],
+  closed: [
+    ['toolrack', 2, 8],
+    ['toolrack', 1, 4],
+    ['none', 1, 1.5],
+    ['ironpier', 1, 1],
+  ],
+  smithrest: [
+    ['none', 1, 6],
+    ['ironpier', 1, 1.5],
+  ],
   barracks: [
     ['none', 1, 4],
     ['banner', 1, 2.5],
@@ -705,15 +721,22 @@ export const FORGE = {
   litter: 1.3,
   dry: 1,
   noweb: 1,
-  flat: ['pipes', 'ironpier', 'chainwall', 'banner'],
+  flat: ['pipes', 'ironpier', 'chainwall', 'banner', 'toolrack'],
   stair: { sky: '#1a0c08', dark: 1 },
 };
-export const foundry = ({ r, m, put, wall, heap, some, pillars, more, centre, mid }) => {
+export const foundry = ({ r, m, put, wall, heap, some, pillars, more, centre, mid, extra }) => {
   const flat = { block: false },
     P = o => pillars(o, 0, 'furnacepillar'),
     hooks = (o, n) => some(o, 'hanghook', n, flat);
   return {
-    first: ['casting', 'furnaces', 'bellstore', 'quenching', ...r.shuffle(['engine', 'barracks', 'chantry', 'patterns'])],
+    first: [
+      'casting',
+      'furnaces',
+      'bellstore',
+      'quenching',
+      ...(extra ? [r.pick(['workshop', 'closed']), 'smithrest'] : []),
+      ...r.shuffle(['engine', 'barracks', 'chantry', 'patterns']),
+    ],
     USE: {
       start: o => {
         P(o);

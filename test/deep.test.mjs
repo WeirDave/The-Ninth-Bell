@@ -105,8 +105,10 @@ test('every way through every deep encounter leads somewhere, and leaves somethi
     for (const id of ids) {
       const seen = new Set(),
         S = NPCS[id],
-        ends = new Set();
-      for (let k = 0; k < 14; k++) {
+        ends = new Set(),
+        least = id === 'choirloft' ? 1 : 2;
+      // The answers are chosen by dice, so it goes on for a while if they have not led to a second end yet.
+      for (let k = 0; k < 14 || (ends.size < least && k < 70); k++) {
         const g = setup(k % 2 ? 'cleric' : 'thief', l);
         g.pack.push(M.I.potion('heal'));
         g.set('read_l3_0', 1);
@@ -129,7 +131,7 @@ test('every way through every deep encounter leads somewhere, and leaves somethi
           assert.ok(S.j[d], `${id}: ${d} has no journal entry`);
         }
       }
-      assert.ok(ends.size >= (id === 'choirloft' ? 1 : 2), `${id} only ever ended as ${[...ends]}`);
+      assert.ok(ends.size >= least, `${id} only ever ended as ${[...ends]}`);
       for (const [k, n] of Object.entries(S.d))
         for (const o of n.o) {
           if (o[1]) assert.ok(S.d[o[1]], `${id}.${k} leads to ${o[1]}`);
