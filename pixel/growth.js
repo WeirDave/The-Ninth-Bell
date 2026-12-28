@@ -501,8 +501,7 @@ export function growthKey(G, e) {
 // ---------- a new level
 let began = null,
   whom = null,
-  heard = 0,
-  landed = true;
+  heard = 0;
 const ROLL = 900,
   STEP = 380;
 /** Everything that a level brought, as { n, a, b, d }: what it is, before, after, and a few words. */
@@ -590,8 +589,7 @@ export function drawRise(G) {
     heard = 0;
     if (wasHeard(key)) SFX.tick();
     else SFX.level();
-    landed = false;
-    if (SOLIDS[CLASSES[m.cls].hd]) SFX.dice();
+    if (SOLIDS[CLASSES[m.cls].hd]) SFX.tumble(0.8, ROLL / 1000);
   }
   const t = ui.now - began,
     X = 92,
@@ -600,10 +598,6 @@ export function drawRise(G) {
     hd = C.hd,
     die = SOLIDS[hd] ? hd : 0,
     roll = L[0].dice.at(-1);
-  if (!landed && t >= ROLL) {
-    landed = true;
-    if (die) SFX.clack();
-  }
   wash();
   // Slow beams of light behind the one who has gained the level.
   for (let i = 0; i < 12; i++) {

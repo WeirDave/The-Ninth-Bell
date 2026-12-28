@@ -2,6 +2,7 @@
 import { bellWave, GREAT, SMALL } from './bronze.js';
 import { doorWave } from './creak.js';
 import { dropWave, DROPS } from './drip.js';
+import { clickWave, strikeWave, shaken, thrown } from './clatter.js';
 let AC = null;
 export const sound = { mute: false, loud: 1 };
 export const wake = () => {
@@ -68,14 +69,14 @@ function tone(f, t, o = {}) {
   s.stop(n + t);
 }
 let hiss = null;
-function noise(t, f, v = 0.2, to, at = 0) {
+function noise(t, f, v = 0.2, to) {
   if (!AC || sound.mute) return;
   if (!hiss) {
     hiss = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
     const d = hiss.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  const n = AC.currentTime + at,
+  const n = AC.currentTime,
     s = AC.createBufferSource(),
     q = AC.createBiquadFilter(),
     a = AC.createGain();
@@ -167,16 +168,38 @@ function coins() {
     tone(f * 1.52, 0.09, { at, w: 'triangle', v: 0.025 });
   }
 }
-/** A die that strikes the table: a hard, bright click, never twice at quite the same pitch, and a little of the wood under it. */
-function clack(v = 1, at = 0) {
-  const f = 1700 + Math.random() * 900;
-  noise(0.03, 7000, 0.3 * v, 1800, at);
-  tone(f, 0.035, { at, to: f * 0.7, w: 'triangle', v: 0.13 * v });
-  tone(330, 0.05, { at, to: 190, w: 'triangle', v: 0.1 * v });
+/** A few waves of each kind, worked out when dice are first heard. They are taken in turn at slightly different speeds, so that no two in a row are alike. */
+const DICE = { click: [], strike: [] },
+  taken = { click: 0, strike: 0 },
+  KINDS = 6;
+function die(k, v, at) {
+  const i = taken[k]++ % KINDS;
+  if (!DICE[k][i]) {
+    const w = (k === 'click' ? clickWave : strikeWave)(AC.sampleRate);
+    DICE[k][i] = AC.createBuffer(1, w.length, AC.sampleRate);
+    DICE[k][i].getChannelData(0).set(w);
+  }
+  const s = AC.createBufferSource(),
+    a = AC.createGain();
+  s.buffer = DICE[k][i];
+  s.playbackRate.value = 0.93 + Math.random() * 0.14;
+  a.gain.value = v;
+  s.connect(a).connect(fx(AC));
+  s.start(AC.currentTime + at);
 }
-/** Dice leave the hand: a quick rattle. Each strike on the table after it is a `clack` of its own, so that it is heard when it is seen. */
+/** A die strikes the table once, for dice whose bounces are seen one by one. */
+function clack(v = 1) {
+  if (AC && !sound.mute) die('strike', 0.45 * v, 0);
+}
+/** Several dice are shaken in the hand. */
 function dice(v = 1) {
-  for (let i = 0; i < 6; i++) clack(v * (0.35 + Math.random() * 0.25), i * 0.038 + Math.random() * 0.014);
+  if (!AC || sound.mute) return;
+  for (const [t, q] of shaken()) die('click', 0.3 * v * q, t);
+}
+/** `n` dice are thrown and come to rest within `long` seconds. */
+function tumble(v = 1, long = 0.55, n = 1) {
+  if (!AC || sound.mute) return;
+  for (let i = 0; i < n; i++) for (const [t, q] of thrown(long - i * 0.03)) die('strike', 0.45 * v * q, t + i * 0.03);
 }
 /** The lid of a chest is a small door: the same latch and hinge, faster and higher. */
 export const SFX = {
@@ -185,6 +208,7 @@ export const SFX = {
   coins,
   clack,
   dice,
+  tumble,
   glass: () => {
     tone(1900, 0.28, { w: 'sine', v: 0.07 });
     tone(2870, 0.2, { at: 0.03, w: 'sine', v: 0.05 });

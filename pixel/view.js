@@ -219,12 +219,11 @@ async function cast(a, e) {
   const q = { v: a, R: e.roll, left: 1, at: 0 };
   thrown = thrown.filter(o => o.v !== a);
   thrown.push(q);
-  SFX.dice(0.6);
+  SFX.tumble(0.6, 0.31);
   tween(310, k => {
     q.left = k < 1 ? (1 - k) ** 2 : 0;
     if (k >= 1) {
       q.at = now;
-      SFX.clack(0.6);
     }
   });
   await wait(150);
@@ -298,11 +297,9 @@ async function show(e) {
       else {
         banner = null;
         const q = (opened = { e, t: 0 });
-        SFX.dice();
-        let n = 0;
+        SFX.tumble(1, FIRST / 1000, 2);
         await tween(FIRST, k => {
           q.t = k * FIRST;
-          while (n < 2 && q.t >= [FIRST * 0.5, FIRST][n]) SFX.clack(0.8 - n++ * 0.2);
         });
         await new Promise(ok => {
           q.go = ok;
@@ -329,11 +326,9 @@ async function show(e) {
       }
       banner = null;
       const q = (opened = { e, t: 0, draw: drawNerve });
-      SFX.dice();
-      let n = 0;
+      SFX.tumble(1, FIRST / 1000, 2);
       await tween(FIRST, k => {
         q.t = k * FIRST;
-        while (n < 2 && q.t >= [FIRST * 0.5, FIRST][n]) SFX.clack(0.8 - n++ * 0.2);
       });
       await new Promise(ok => {
         q.go = ok;
@@ -360,14 +355,13 @@ async function show(e) {
       if (!opt.rolls) return;
       const L = e.L.map(({ t, n, need }) => ({ v: V[t], R: { n, need, save: 1, many: e.L.length > 2 }, left: 1, at: 0 }));
       thrown = [...thrown.filter(o => !L.some(q => q.v === o.v)), ...L];
-      SFX.dice(0.6);
+      SFX.tumble(0.6, 0.42, Math.min(3, L.length));
       await tween(420, k => {
         for (const q of L) {
           q.left = k < 1 ? (1 - k) ** 2 : 0;
           if (k >= 1) q.at = now;
         }
       });
-      SFX.clack(0.6);
       await wait(e.L.length > 1 ? 420 : 260);
       return;
     }

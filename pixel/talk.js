@@ -517,6 +517,8 @@ function sayHow(G) {
 /** The die that is on its way. By then the answer has been settled and saved, so until it lies still the game is drawn as it was before: otherwise
  *  the gold and the hit points at the bottom would give the end away. */
 let rolling = null;
+/** How loud each strike on the table is. */
+const LOUD = [1, 0.95, 0.88, 0.75, 0.5, 0.55, 0.35, 0.4, 0.2, 0.22];
 export const isRolling = G => !!rolling && G.S?.talk?.roll === rolling.roll;
 /** The game as it is now, if a die is going to be shown, for `showRoll` to draw behind it. */
 export const beforeRoll = (G, rolls = true) => (opt.dice && rolls ? JSON.parse(JSON.stringify(G.S)) : null);
@@ -525,7 +527,6 @@ export function showRoll(G, before) {
   const T = G.S?.talk;
   if (before && T?.roll) {
     rolling = { roll: T.roll, before, from: ui.now, heard: 0 };
-    SFX.dice();
     return;
   }
   sayHow(G);
@@ -534,8 +535,8 @@ export function showRoll(G, before) {
 export function endRoll(G) {
   if (ui.now - rolling.from < TUMBLE) {
     rolling.from = ui.now - TUMBLE;
-    rolling.heard = Math.min(rolling.heard, KNOCKS.length);
-    for (; rolling.heard < KNOCKS.length; rolling.heard++);
+    rolling.heard = Math.max(rolling.heard, KNOCKS.length);
+    rolling.cut = true;
     return;
   }
   haveSeen(rolling.roll);
@@ -550,11 +551,11 @@ export function drawRolling(G, draw) {
     was = Object.create(G, { S: { value: before } }),
     T = G.S.talk,
     m = before.party.find(q => q.id === T.who);
-  while (R.heard < KNOCKS.length && t >= KNOCKS[R.heard]) SFX.clack(1 - R.heard++ * 0.2);
+  while (R.heard < KNOCKS.length && t >= KNOCKS[R.heard]) SFX.clack(LOUD[R.heard++]);
   if (R.heard === KNOCKS.length && t >= TUMBLE) {
     R.heard++;
     if (roll.n === 20) SFX.bell();
-    else SFX.clack(0.5);
+    else SFX.clack(R.cut ? 0.7 : 0.12);
   }
   rolling = null;
   draw(was);

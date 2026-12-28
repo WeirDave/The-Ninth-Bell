@@ -231,12 +231,11 @@ test('the screen of a new level fits for every class, from the first level to th
       tree(false);
     }
 });
-test('the hit die of a new level is heard as it rolls and once more as it comes to rest', async () => {
+test('the hit die of a new level is heard once, as it begins to roll', async () => {
   const { SFX } = await import('../pixel/sound.js'),
-    was = { dice: SFX.dice, clack: SFX.clack },
+    was = SFX.tumble,
     L = [];
-  SFX.dice = () => L.push('dice');
-  SFX.clack = () => L.push('clack');
+  SFX.tumble = (v, long) => L.push(long);
   try {
     const { S, G } = inTown(['fighter', 'mage'], 1),
       m = S.party[0];
@@ -245,11 +244,11 @@ test('the hit die of a new level is heard as it rolls and once more as it comes 
     S.rises = S.rises.filter(q => q.id === m.id);
     draw(G);
     draw(G, -1, -1, 100);
-    assert.deepEqual(L, ['dice']);
+    assert.deepEqual(L, [0.9]);
     for (let i = 0; i < 20; i++) draw(G, -1, -1, 100);
-    assert.deepEqual(L, ['dice', 'clack']);
+    assert.deepEqual(L, [0.9]);
   } finally {
-    Object.assign(SFX, was);
+    SFX.tumble = was;
   }
 });
 test('somebody without a talent sees only the first two, and the whole tree after that, for each of their classes', () => {

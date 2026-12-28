@@ -155,7 +155,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `touch.js` | What fingers need |
 | `motion.js` | Whether the picture may shake and sway |
 | `outfit.js` | What stands in storerooms, workshops and the room where the smiths slept, by the name of the room |
-| `sound.js`, `creak.js`, `drip.js`, `bronze.js`, `music.js`, `band.js` | Sounds, doors, dripping water, bells, tunes, and the instruments that play them |
+| `sound.js`, `creak.js`, `drip.js`, `clatter.js`, `bronze.js`, `music.js`, `band.js` | Sounds, doors, dripping water, dice, bells, tunes, and the instruments that play them |
 | `art.js`, `art-people.js` | Colours |
 | `icons.js` | The pictures on buttons, on the large map and in lists |
 | `icons-late.js` | The pictures of the masteries, the late finds and the bronze |

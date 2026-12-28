@@ -956,7 +956,7 @@ test('a die is seen to roll before anything tells how it went, and a click, a ke
   }
 });
 
-test('every roll that is seen is heard: a rattle, and a clack each time a die strikes the table', async () => {
+test('a die is heard each time it is seen to strike the table, and several of them in the hand as well', async () => {
   const { SFX } = await import('../pixel/sound.js'),
     { opt } = await import('../pixel/screens.js'),
     { TUMBLE, KNOCKS } = await import('../pixel/die.js'),
@@ -988,7 +988,11 @@ test('every roll that is seen is heard: a rattle, and a clack each time a die st
     frame(G, () => drawTalk(G, talk));
     talkKey(G, talk, { key: '1' });
     pass(G, () => drawTalk(G, talk), TUMBLE + 200);
-    assert.match(heard(), new RegExp(`^1 ${KNOCKS.length}$|^1 ${KNOCKS.length + 1}$`), 'a check');
+    assert.match(
+      heard(),
+      new RegExp(`^0 (${KNOCKS.length}|${KNOCKS.length + 1})$`),
+      'one die in a check: nothing to click against in the hand',
+    );
 
     const C = { menu() {}, start() {} };
     newCreate();

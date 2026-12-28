@@ -9,9 +9,11 @@ import { ABILITY_NAME } from './party.js';
 /** What is painted on: the screen, or a picture of a die that is kept. */
 let g = screen;
 const { abs, min, max, floor, round, hypot, sin, cos, PI } = Math;
-/** How long it tumbles, and when it strikes the table, in milliseconds. After that it lies there until somebody goes on. */
+/** How long it tumbles, and when it strikes the table, in milliseconds: like a real one, ever faster. After that it lies there until somebody goes on. */
 export const TUMBLE = 1100,
-  KNOCKS = [260, 560, 800, 960];
+  KNOCKS = [240, 410, 555, 680, 785, 870, 935, 985, 1025, 1060];
+/** How high it still jumps before each of them, and before it lies. */
+const JUMPS = [70, 34, 25, 18, 12, 8, 5, 3, 2, 1, 1];
 
 /** Fills a face row by row, in whole dots, or in steps of 1 / `k` of a dot. No face of a die is hollow anywhere. */
 function fill(P, c, k = 1) {
@@ -291,7 +293,7 @@ export function drawRoll(R, name, t, who, go) {
     ),
     p = down ? 0 : (t - from[i]) / (from[i + 1] - from[i]);
   const x = X + left * 250,
-    h = down ? 0 : [70, 40, 20, 8, 2][i] * (i ? 4 * p * (1 - p) : 1 - p * p);
+    h = down ? 0 : JUMPS[i] * (i ? 4 * p * (1 - p) : 1 - p * p);
   for (let j = -4; j <= 4; j++) {
     const w = round(r * (0.95 - h / 200) * (1 - (j / 5) ** 2) ** 0.5);
     rect(x - w, Y + r + 2 + j, w * 2, 1, '#000000', 0.5 - h / 200);

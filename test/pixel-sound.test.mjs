@@ -131,3 +131,51 @@ test('a bell begins with a bright stroke, has the parts of a real bell, and ends
     assert.ok(loud(w, long - 0.05, long) < 0.002);
   }
 });
+
+test('dice click dry and high in the hand, and knock lower and longer on the table', async () => {
+  const { clickWave, strikeWave, shaken, thrown } = await import('../pixel/clatter.js'),
+    sr = 48000;
+  /** How much of a sound lies between two pitches. */
+  const part = (w, lo, hi) => {
+    let all = 0,
+      own = 0;
+    for (let f = 100; f < 12000; f += 50) {
+      let a = 0,
+        b = 0;
+      for (let i = 0; i < 960; i++) {
+        a += w[i] * Math.cos((2 * Math.PI * f * i) / sr);
+        b += w[i] * Math.sin((2 * Math.PI * f * i) / sr);
+      }
+      const e = a * a + b * b;
+      all += e;
+      if (f >= lo && f < hi) own += e;
+    }
+    return own / all;
+  };
+  /** Milliseconds until no more than a tenth is left. */
+  const fades = w => {
+    let i = w.length - 1;
+    while (Math.abs(w[i]) < 0.1) i--;
+    return (i / sr) * 1000;
+  };
+  for (let i = 0; i < 20; i++) {
+    const c = clickWave(sr, rnd),
+      s = strikeWave(sr, rnd);
+    for (const w of [c, s]) {
+      assert.ok(w.every(Number.isFinite));
+      assert.ok(Math.abs(Math.max(...w.map(Math.abs)) - 1) < 1e-6);
+      assert.ok(Math.abs(w[0]) < 0.01 && Math.abs(w.at(-1)) < 0.01);
+    }
+    assert.ok(fades(c) < 9, `${fades(c)}`);
+    assert.ok(fades(s) > 6 && fades(s) < 35, `${fades(s)}`);
+    assert.ok(part(c, 2200, 8000) > 0.8, `${part(c, 2200, 8000)}`);
+    assert.ok(part(s, 700, 4500) > 0.8 && part(s, 1000, 3100) > 0.45, `${part(s, 1000, 3100)}`);
+    const L = shaken(rnd);
+    assert.ok(L.length > 4 && L.length < 18);
+    const T = thrown(0.55, rnd),
+      gaps = T.slice(1).map((q, j) => q[0] - T[j][0]);
+    assert.ok(T.length >= 9 && T.length <= 20, `${T.length}`);
+    assert.ok(T.at(-1)[0] < 0.55 && T[0][1] > 0.85 && T.at(-1)[1] < 0.35);
+    assert.ok(gaps[0] > gaps.at(-1) * 1.5, 'ever faster');
+  }
+});
