@@ -590,7 +590,7 @@ Somebody of two classes needs half as much again for each level. Nobody in a gam
 
 ### Talents
 
-<p align="center"><img src="images/talents.png" width="720" alt="The tree of seven talents of a fighter"></p>
+<p align="center"><img src="images/talents.png" width="720" alt="The talents of a fighter"></p>
 
 "Talents" at the bottom of the screen, or `T`, opens a tree of seven talents for each person.
 

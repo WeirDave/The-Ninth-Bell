@@ -98,7 +98,7 @@ A party that works well has one of each:
 
 Walk to the **Abbey Gate** at the right-hand end of the street and click the door. Mages and clerics first choose their spells and prayers. The usual choice is a good one to begin with. The party cannot go on while there are spells or prayers left to choose.
 
-<p align="center"><img src="images/halls.png" width="720" alt="A hall under the abbey with banners and torches"></p>
+<p align="center"><img src="images/halls.png" width="720" alt="A hall under the abbey with a torch and old bones"></p>
 
 | | |
 |---|---|
