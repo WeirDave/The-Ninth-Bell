@@ -20,7 +20,7 @@ test('the guide in the ZIP is complete, and every link and picture in it is ther
 test('the guide names every file of the ZIP that is started, and the ZIP gets the guide', () => {
   const page = read('build/guide.html'), yml = read('.github/workflows/release.yml');
   for (const n of ['The Ninth Bell', 'The Ninth Bell 3D']) for (const end of ['.bat', '.command', '.sh', '.html']) { const f = (end === '.html' ? '' : 'Play ') + n + end; assert.ok(page.includes(`<code>${f}</code>`), f); assert.ok(fs.existsSync(f), f); }
-  assert.ok(yml.includes('node build/guide.mjs "$folder/START HERE.html"')); assert.ok(!/from '(?!node:)/.test(read('build/guide.mjs')), 'the release installs no packages for it');
+  assert.ok(yml.includes('node build/guide.mjs "$folder/START HERE.html"')); assert.ok([...read('build/guide.mjs').matchAll(/from '([^']+)'/g)].every(m => /^(node:|\.\/policy)/.test(m[1])) && !/from '(?!node:)/.test(read('build/policy.mjs')), 'the release installs no packages for it');
 });
 
 test('Markdown in the guides becomes what it means', () => {

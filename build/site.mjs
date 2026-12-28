@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cover, icon, readPng, writePng } from './pictures.mjs';
+import { guarded } from './policy.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -38,7 +39,7 @@ export function marked(game, other) {
 /** The page on which a version is chosen. Its font is taken from the built 3D version, which also carries the license of it, because no packages are installed here. */
 export function choice(solid) {
   const font = solid.match(/@font-face\{font-family:"IM Fell English SC"[^}]*\}/)?.[0]; if (!font) throw new Error('The 3D version has no font for the headings');
-  return fs.readFileSync(file('build', 'choose.html'), 'utf8').replace('/*ABOUT*/', ABOUT).replace('<!--HEAD-->', () => head(picture()).trimEnd()).replace('/*FONT*/', () => font).trimEnd() + fontNotice();
+  return guarded(fs.readFileSync(file('build', 'choose.html'), 'utf8').replace('/*ABOUT*/', ABOUT).replace('<!--HEAD-->', () => head(picture()).trimEnd()).replace('/*FONT*/', () => font).trimEnd(), { 'img-src': ["'self'"] }) + fontNotice();
 }
 /** The notice of the one font on that page, which has to go with every copy of it. */
 export function fontNotice() {

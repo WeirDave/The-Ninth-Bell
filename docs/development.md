@@ -223,6 +223,6 @@ In a git clone it runs `git pull --ff-only` instead. **A file that players need 
 
 ## Releases
 
-The `Release` workflow runs the tests on every push to `main` that touches the game. When `package.json` has a version without a tag, it also tags the commit and publishes the ZIP, its `.sha256` and the note from `docs/releases/`. `build/guide.mjs` writes `START HERE.html` for the ZIP from `build/guide.html` and the three guides in `docs/`.
+The `Release` workflow runs the tests on every push to `main` that touches the game. When `package.json` has a version without a tag, it also tags the commit and publishes the ZIP, its `.sha256` and the note from `docs/releases/`. `build/policy.mjs` gives every page a Content-Security-Policy, so that only its own script runs. `build/guide.mjs` writes `START HERE.html` for the ZIP from `build/guide.html` and the three guides in `docs/`.
 
 A version is lost if the files in `.github/workflows` change on `main` while it is being tested, because GitHub then refuses the tag. The workflow says so. The next version holds the same changes, and `build/note.mjs` adds the missing note to its own.

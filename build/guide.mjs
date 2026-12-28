@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { guarded } from './policy.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), HUB = 'https://github.com/WeirDave/The-Ninth-Bell/blob/main/';
 const read = (...p) => fs.readFileSync(path.join(root, ...p), 'utf8').replace(/\r\n/g, '\n');
@@ -73,7 +74,7 @@ function pictures(page) {
 export function guide() {
   const version = JSON.parse(read('package.json')).version, page = read('build', 'guide.html');
   const parts = PARTS.map(([f, at]) => `<section>\n${html(read('docs', f), at)}\n</section>`).join('\n');
-  return pictures(page.replaceAll('/*VERSION*/', version).replace('<!--PARTS-->', () => parts));
+  return guarded(pictures(page.replaceAll('/*VERSION*/', version).replace('<!--PARTS-->', () => parts)));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

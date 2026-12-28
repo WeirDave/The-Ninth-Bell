@@ -26,10 +26,10 @@ test('a game that cannot be saved is not left at the first click', () => {
   page.href = ''; goOn(); full = true; change(); assert.equal(page.href, '', 'the title says what is wrong first'); title().fn(); assert.equal(page.href, '../3d/', 'a second click leaves all the same'); full = false;
 });
 
-test('a downloaded copy leads to the file beside it, and says so on the title if it is not there', () => {
-  const asked = [], head = { append: q => asked.push(q) }, make = document.createElement; document.head = head; document.createElement = k => k === 'script' ? { remove() {} } : make(k); let there = ''; Object.assign(page, { protocol: 'file:', href: '', replace: to => { there = to; } }); delete mark.dataset.beside;
+test('a downloaded copy leads to the file beside it, and says so on the title if it is not there', async () => {
+  const asked = [], head = { append: q => asked.push(q) }, make = document.createElement; document.head = head; document.addEventListener ??= () => {}; document.removeEventListener ??= () => {}; document.createElement = k => k === 'script' ? { remove() {} } : make(k); let there = ''; Object.assign(page, { protocol: 'file:', href: '', replace: to => { there = to; } }); delete mark.dataset.beside;
   frame(); assert.ok(title()); assert.ok(ui.hot.some(b => b.w === 60), '"Quit" is there as well'); goOn(); change(); assert.equal(asked.length, 1); assert.equal(asked[0].src, 'The%20Ninth%20Bell%203D.html');
-  assert.equal(page.href, '', 'it waits until it knows that the file is there'); asked[0].onerror(); frame(); assert.equal(there, ''); assert.ok(title(), 'the game stays on its title');
+  assert.equal(page.href, '', 'it waits until it knows that the file is there'); asked[0].onerror(); await new Promise(r => setTimeout(r, 90)); frame(); assert.equal(there, ''); assert.ok(title(), 'the game stays on its title');
   title().fn(); asked[1].onload(); assert.equal(there, 'The%20Ninth%20Bell%203D.html'); assert.equal(page.href, '', '"Quit" closes the window only while its history holds one page');
 });
 
