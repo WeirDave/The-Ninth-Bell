@@ -824,7 +824,7 @@ export const EVENTS = {
       `The dead monk is still sitting at his high desk. He has read the page once more, in case it had changed.`,
       `"Brothers must steal," reads the dead monk, very quietly, and he puts his head back in his hands.`,
     ], nodes: {
-    a: { t: `A dead monk sits at a high desk with his head in his hands. For sixty years he copied out the rules of the house, and every copy went to another abbey. Last night he read one of them through. "Brothers must steal," it says. He made forty copies, and he has left the same word out of them all.`,
+    a: { t: `A dead monk sits at a high desk with his head in his hands. For sixty years he copied out the rules of the house, and every copy went to another abbey. Last night he read one of them through. "Brothers must steal," it says. He had left out the word "not". He made forty copies, and it is missing from every one of them.`,
       o: [
         { n: '{who} puts the word back in', need: { cls: 'mage' }, p: 80, check: 'int', ok: { say: `It is a very small "not", in the same brown ink, and nobody would ever guess. There are thirty-nine more to do, but the dead monk has the time. He shakes hands, and gets ink on everybody.`, fx: { casts: 1, xp: 40 } }, bad: { say: `It is the right word in the wrong line. Now brothers must not pray. The dead monk puts his head down on the desk, rather suddenly, and the lid of the desk goes up.`, fx: { hp: -4 } } },
         { n: '{who} says that nobody can have obeyed it', need: { cls: 'paladin' }, ok: { say: `"They were monks," says {who}. "They would have asked somebody first." He thinks about that for a long time, and then he laughs. It sounds like a drawer that has been stuck for sixty years.`, fx: { all: 6, xp: 40 } } },
@@ -1035,12 +1035,12 @@ export const EVENTS = {
   walter: { n: 'Not Walter', who: null, area: 'ossuary', since: 2, start: 'a',
     back: [
       `The dead woman still has the skull in her lap. "I told you about my sister," she says to it. "I told you about the pig."`,
-      `"Brother Cuthbert," reads the dead woman, and she turns the label over again. There is still nothing on the back.`,
+      `"Brother Cuthbert," reads the dead woman, and she rubs at the name with her thumb. It does not come off.`,
     ], nodes: {
-    a: { t: `A dead woman sits on a step with a skull in her lap. She came here to polish it every Sunday for fifty years, and when she died she saw no reason to stop. Tonight the label came off, and there was another one underneath. "It says Brother Cuthbert," she says. "I have been telling this man everything."`,
+    a: { t: `A dead woman has a skull in her lap. Every skull here has a paper with a name on its forehead. On hers it said "Walter". He was her husband, and she has polished him every Sunday for fifty years. Tonight it came off, and there was another name under it. "Brother Cuthbert," she reads. "I have been telling this man everything."`,
       o: [
-        { n: '{who} looks for the right one', need: { cls: 'ranger' }, p: 80, check: 'wis', ok: { say: `He is four shelves along, with a chipped tooth that she knows at once. She tells him the whole story. She keeps one hand on Brother Cuthbert all the while, so that he does not feel left out.`, fx: { all: 7, xp: 60 } }, bad: { say: `He is four shelves along, and he was holding up the fifth.`, fx: { all: -4 } } },
-        { n: '{who} quietly changes the label', need: { cls: 'thief' }, ok: { say: `When she looks again, it says Walter on the front, and on the back as well. "There," she says. "I thought so." She looks at {who} for a little longer than is comfortable, and presses something into {who}'s hand.`, fx: { gold: 40 } } },
+        { n: '{who} looks for the right one', need: { cls: 'ranger' }, p: 80, check: 'wis', ok: { say: `Walter is four shelves along, with a chipped tooth that she knows at once. She tells him the whole story. She keeps one hand on Brother Cuthbert all the while, so that he does not feel left out.`, fx: { all: 7, xp: 60 } }, bad: { say: `Walter is four shelves along, and he was holding up the fifth.`, fx: { all: -4 } } },
+        { n: '{who} quietly puts Walter\'s name back', need: { cls: 'thief' }, ok: { say: `When she looks again, the paper is back on his forehead, and it says "Walter". "There," she says. "I thought so." She looks at {who} for a little longer than is comfortable, and presses something into {who}'s hand.`, fx: { gold: 40 } } },
         { n: 'Say that he must be a good listener.', to: 'b' },
         { n: 'Leave her to think about it.', to: null, later: 1 }] },
     b: { t: `She considers it. "He is," she says. "Walter never was. Walter used to go out and see to the pig." She turns the skull round a little, so that it can see down the passage. "Fifty years," she tells it. "You might have said something."`,
