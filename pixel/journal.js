@@ -5,6 +5,7 @@ import { talesOf } from './tales.js';
 import { g, W, H, CR, DIM, GOLD, big, button, digit, dot, fine, glyph, inBox, panel, rect, right, text, touch, tw, ui, wrap, wideButton } from './draw.js';
 import { finer } from './shade.js';
 import { cap } from './keys.js';
+import { K, large } from './large.js';
 import { SFX } from './sound.js';
 
 // ---------- what the party knows. An entry may only say what somebody has told the party, or what it has read or seen.
@@ -123,14 +124,16 @@ export function deedsOf(S) {
 
 export const PAGE = [{ x: 38, w: 184 }, { x: 256, w: 184 }], TOP = 31, STEP = 10, ROWS = 20;
 const INK = '#3a2318', RED = '#8a2020', PALE = '#664c30', NB = 12, WIDE = PAGE[0].w - 3;
+/** In large text a page has fewer and shorter lines. The places of the lines are in dots of the screen, and the letters are `K` times as large. */
+const size = () => large.on ? { k: K, rows: 11, step: 17, head: 2 } : { k: 1, rows: ROWS, step: STEP, head: 3 }, fold = (s, w) => wrap(s, Math.floor(w / size().k));
 const row = (s, x = 0, c = INK, o = {}) => ({ s, x, c, ...o });
-const entry = q => [...wrap(q.n, WIDE - NB).map((s, i) => row(s, NB, q.done ? PALE : RED, { bold: !q.done, strike: q.done, box: i ? 0 : q.done ? 2 : 1 })), ...wrap(q.t, WIDE - NB).map(s => row(s, NB, q.done ? PALE : INK))];
+const entry = q => [...fold(q.n, WIDE - NB).map((s, i) => row(s, NB, q.done ? PALE : RED, { bold: !q.done, strike: q.done, box: i ? 0 : q.done ? 2 : 1 })), ...fold(q.t, WIDE - NB).map(s => row(s, NB, q.done ? PALE : INK))];
 /** Lays entries, each a list of rows, on pages. `gap` is how many rows stay free between two of them. The first page begins below the heading. */
 function lay(L, used) {
-  const P = [[]]; let y = used;
+  const P = [[]], max = size().rows; let y = used;
   for (const { rows, gap = 1 } of L) {
-    if (y + rows.length > ROWS && y > (P.length > 1 ? 0 : used)) { P.push([]); y = 0; }
-    for (const r of rows) { if (y >= ROWS) { P.push([]); y = 0; } P.at(-1).push({ ...r, y: y++ }); } y += gap;
+    if (y + rows.length > max && y > (P.length > 1 ? 0 : used)) { P.push([]); y = 0; }
+    for (const r of rows) { if (y >= max) { P.push([]); y = 0; } P.at(-1).push({ ...r, y: y++ }); } y += gap;
   }
   return P;
 }
@@ -138,14 +141,14 @@ export const CHAPTERS = ['Quests', 'What we have done', 'Notes we found'];
 /** The whole book: { pages, first }. A page is a list of rows with their place, and `first` holds the page on which each chapter begins, always on the left. */
 export function bookOf(S) {
   const quests = questsOf(S), rest = leftOf(S), notes = notesOf(S), C = [
-    [{ rows: [row('What to do next', 0, INK, { bold: 1 }), ...wrap(GOALS(S), WIDE).map(s => row(s))] }, ...quests.filter(q => !q.done).map(q => ({ rows: entry(q) })),
-      ...rest.length ? [{ rows: [row('Left for later', 0, INK, { bold: 1 }), ...rest.flatMap(([n, d]) => wrap(`Level ${d}: ${n}`, WIDE - NB).map((s, i) => row(s, NB, INK, { dash: !i })))] }] : [], ...quests.filter(q => q.done).map(q => ({ rows: entry(q) }))],
+    [{ rows: [row('What to do next', 0, INK, { bold: 1 }), ...fold(GOALS(S), WIDE).map(s => row(s))] }, ...quests.filter(q => !q.done).map(q => ({ rows: entry(q) })),
+      ...rest.length ? [{ rows: [row('Left for later', 0, INK, { bold: 1 }), ...rest.flatMap(([n, d]) => fold(`Level ${d}: ${n}`, WIDE - NB).map((s, i) => row(s, NB, INK, { dash: !i })))] }] : [], ...quests.filter(q => q.done).map(q => ({ rows: entry(q) }))],
     // The name of a place stays with the first line below it.
-    deedsOf(S).flatMap(({ n, L }) => L.map((s, i) => ({ rows: [...i ? [] : [row(n, 0, RED, { bold: 1 })], ...wrap(s, WIDE - NB).map((l, j) => row(l, NB, INK, { dash: !j }))], gap: +(i === L.length - 1) }))),
-    notes.length ? notes.map(q => ({ rows: [...wrap(q.n, WIDE).map(s => row(s, 0, RED, { bold: 1 })), row(`Found on level ${q.d}`, 0, PALE), ...wrap(q.t, WIDE).map(s => row(s))] }))
-      : [{ rows: wrap('We have not read anything yet. Whatever is written on papers and walls in the abbey is copied here once it has been read.', WIDE).map(s => row(s)) }],
+    deedsOf(S).flatMap(({ n, L }) => L.map((s, i) => ({ rows: [...i ? [] : [row(n, 0, RED, { bold: 1 })], ...fold(s, WIDE - NB).map((l, j) => row(l, NB, INK, { dash: !j }))], gap: +(i === L.length - 1) }))),
+    notes.length ? notes.map(q => ({ rows: [...fold(q.n, WIDE).map(s => row(s, 0, RED, { bold: 1 })), row(`Found on level ${q.d}`, 0, PALE), ...fold(q.t, WIDE).map(s => row(s))] }))
+      : [{ rows: fold('We have not read anything yet. Whatever is written on papers and walls in the abbey is copied here once it has been read.', WIDE).map(s => row(s)) }],
   ];
-  const pages = [], first = []; for (const L of C) { if (pages.length % 2) pages.push([]); first.push(pages.length); pages.push(...lay(L, 3)); } if (pages.length % 2) pages.push([]); return { pages, first };
+  const pages = [], first = []; for (const L of C) { if (pages.length % 2) pages.push([]); first.push(pages.length); pages.push(...lay(L, size().head)); } if (pages.length % 2) pages.push([]); return { pages, first };
 }
 
 // ---------- the book on the screen
@@ -160,14 +163,14 @@ const chapter = () => book.first.findLastIndex(p => p <= at), goTo = p => { if (
 
 const letters = new Map();
 /** A line of the game's own letters that leans to the right, as in handwriting. It has no shadow, because ink has none. */
-function hand(x, y, s, c, bold) {
+function hand(x, y, s, c, bold, z = 1) {
   const k = s + c + !!bold; let t = letters.get(k);
   if (!t) {
     if (letters.size > 400) letters.clear(); t = fine(tw(s) + 3, 9); const q = t.getContext('2d'); let R = Array.from({ length: 8 }, () => ''); q.fillStyle = c;
     for (const ch of s) { for (const b of glyph(ch)) R = R.map((r, j) => r + (b >> j & 1 ? 'o' : '.')); R = R.map(r => r + '.'); }
     finer(R, 2).forEach((r, j) => { for (const m of r.matchAll(/o+/g)) q.fillRect(m.index / 2 + (15 - j >> 2) / 2, j / 2, m[0].length / 2 + (bold ? .5 : 0), .5); }); letters.set(k, t);
   }
-  g.drawImage(t, x, y);
+  ui.words?.push({ x, y, w: tw(s) * z, h: 9 * z, s, c }); if (z === 1) g.drawImage(t, x, y); else { g.imageSmoothingEnabled = true; g.drawImage(t, x, y, t.width * z, t.height * z); g.imageSmoothingEnabled = false; }
 }
 
 const noise = (x, y) => { let t = Math.imul(x + 71, 374761393) + Math.imul(y + 13, 668265263) | 0; t = Math.imul(t ^ t >>> 13, 1274126177); return ((t ^ t >>> 16) >>> 0) / 4294967296; };
@@ -179,9 +182,9 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], MID = W / 
 /** How far the pages sink towards the spine, and rise again on their way to the outer edge. */
 const sink = d => 5 * Math.exp(-d / 9) + 1.6 * (d / 218) ** 2;
 /** The desk with the open book on it. It is painted once, dot by dot, with colours taken from a few steps each. */
-let empty = null;
+let empty = {};
 function blank() {
-  const S = fine(W, H), n = W * 2, D = new ImageData(n, H * 2), { x: x0, y: y0, X: x1, Y: y1 } = COVER;
+  const z = size(), S = fine(W, H), n = W * 2, D = new ImageData(n, H * 2), { x: x0, y: y0, X: x1, Y: y1 } = COVER;
   for (let j = 0; j < H * 2; j++) for (let i = 0; i < n; i++) {
     const x = i / 2, y = j / 2, d = Math.abs(x + .25 - MID), dip = sink(d), out = Math.max(d - 217, y - 247 - dip, 19 + dip - y - .01), side = Math.min(x - x0, x1 - x, y - y0, y1 - y); let R = WOOD, t;
     const far = Math.max(d - 218, 0), low = Math.max(y - 247 - dip, 0);
@@ -190,7 +193,7 @@ function blank() {
       const e = Math.min(217 - d, y - 19 - dip, 247 + dip - y), stain = drift(x / 37 + 9, y / 31) - .5, spot = drift(x / 9, y / 9 + 40); R = PAPER;
       t = .8 - .62 * Math.exp(-d / 8) + .09 * Math.exp(-(((d - 40) / 26) ** 2)) + stain * .16 - .28 * Math.max(0, 1 - e / 13) ** 2 - (spot > .86 ? .05 : 0) + (x > MID ? -.02 : 0) - (noise(i, j) > .993 ? .14 : 0);
       // Lines for the pen.
-      const r = (y - TOP - 8.5) / STEP; if (d > 17 && d < 206 && r === Math.floor(r) && r >= 0 && r < ROWS) t -= .1;
+      const r = (y - TOP - Math.floor(8.5 * z.k * 2) / 2) / z.step; if (d > 17 && d < 206 && r === Math.floor(r) && r >= 0 && r < z.rows) t -= .1;
       if (e < .5) t = .3;
     } else if (y > 19 + dip && far < 5 && low < 5 && side > 2) { R = PAPER; const k = Math.max(far, low); t = (k * 2 & 1 ? .34 : .66) - k * .05 - (noise(i >> 3, j >> 3) > .8 ? .08 : 0); }
     else if (side >= 0 && !(Math.min(x - x0, x1 - x) < 2 && Math.min(y - y0, y1 - y) < 2 && Math.min(x - x0, x1 - x) + Math.min(y - y0, y1 - y) < 2)) {
@@ -230,8 +233,8 @@ function tick(x, y, done) {
 function drawPage(rows, side) {
   const { x, w } = PAGE[side]; if (!rows.length) { sketch ||= bell(); g.drawImage(sketch, Math.round(x + w / 2 - 48), 66); return; }
   for (const r of rows) {
-    const X = x + r.x, y = TOP + r.y * STEP; hand(X, y, r.s, r.c, r.bold); if (r.box) tick(x, y, r.box > 1); if (r.dash) dot(x + 4, y + 3.5, 4, .5, r.c);
-    if (r.strike) for (let i = -1; i < tw(r.s) + 2; i += .5) dot(X + i, y + 3.5 + Math.round(Math.sin(i / 9 + y)) / 2, .5, 1, RED, .75);
+    const z = size(), X = x + r.x, y = TOP + r.y * z.step; hand(X, y, r.s, r.c, r.bold, z.k); if (r.box) tick(x, y, r.box > 1); if (r.dash) dot(x + 4, y + 3.5, 4, .5, r.c);
+    if (r.strike) for (let i = -1; i < tw(r.s) * z.k + 2; i += .5) dot(X + i, y + 3.5 * z.k + Math.round(Math.sin(i / 9 + y)) / 2, .5, 1, RED, .75);
   }
 }
 /** The turned-up corner of a page, with an arrow on it. */
@@ -243,7 +246,7 @@ function corner(side) {
 }
 const COLOURS = [['#8a2c30', '#5a1c24'], ['#3c6a48', '#24432f'], ['#3f5a92', '#28395f']], CROSS = { x: 447, y: 3, w: 19, h: 19 };
 export function drawJournal(G) {
-  if (!book) book = bookOf(G.S); const now = chapter(); g.drawImage(empty ||= blank(), 0, 0);
+  if (!book) book = bookOf(G.S); const now = chapter(); g.drawImage(empty[size().k] ||= blank(), 0, 0);
   // Before anything else, because the tabs and the cross lie on top of it.
   for (const [side, d] of [[0, -1], [1, 1]]) if (book.pages[at + d * 2]) { corner(side); button(side ? MID : 0, 23, MID, H - 23, () => turn(d)); }
   let x = 32; CHAPTERS.forEach((s, i) => {

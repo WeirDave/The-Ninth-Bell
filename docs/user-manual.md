@@ -163,6 +163,10 @@ What the ring is on is described as if the mouse pointed at it. Moving the mouse
 
 The game then names the new keys on its buttons and in its help. They are kept in this browser. "The usual keys" on the same page brings back the ones in the tables above. Screens that are touched do not have this page.
 
+### Large text
+
+"Text: Normal", at the bottom of the [settings](#settings), changes to "Text: Large". Letters are then two thirds larger in conversations, notes, the journal, the messages in the halls, the help in the first fight, and what is told about an action whose button is pointed at. What does not fit on one page goes on to the next with "More", or `F`. Everything said is then there at once, also with "Word by word". The other screens stay as they are.
+
 ### With a screen reader
 
 The pixel version tells a screen reader, in the order in which it happens:

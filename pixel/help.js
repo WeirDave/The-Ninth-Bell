@@ -4,6 +4,7 @@ import { ABIL } from './rules.js';
 import { g, W, CR, DIM, GOLD, OR, BLUE, rect, text, tw, mid, right, wrap, panel, icon, headOf, ui, inBox, button, wideButton, wash, touch, big } from './draw.js';
 import { SFX } from './sound.js';
 import { cap } from './keys.js';
+import { K, large, zoomed } from './large.js';
 import { opt, keepOpt } from './screens.js';
 
 /** Whether this game shows the help: in the first fight that is won in this browser, or once more if somebody asks for it. */
@@ -70,10 +71,13 @@ export function turnEnds(S, F, shown) {
 const WIDE = 254, HIDE = 50, TOP = 26;
 /** Where the line stands: right below the enemies at the top, between "Log" and the goal, so that little of the room is behind it. It is in the way of nobody: only "Hide help" takes a click, and everything else goes through to the room. */
 export function lineBox(t, down = 0) {
+  // In large text it is wider than the place between "Log" and the goal, so it stands below both.
+  if (large.on) { const L = wrap(t, 190), w = (Math.max(...L.map(tw)) + HIDE + 22) * K; return { L, x: Math.round((W - w) / 2), y: 42 + down, w, h: (L.length * 10 + 9) * K }; }
   const L = wrap(t, WIDE), w = Math.max(...L.map(tw)) + HIDE + 22, x = Math.round((W - w) / 2); return { L, x, y: TOP + down, w, h: L.length * 10 + 9 };
 }
-export function drawLine(line, hide, down) {
-  const { L, x, y, w, h } = lineBox(line.t, down), b = { x: x + w - HIDE - 5, y, w: HIDE + 5, h }, on = inBox(b);
+export function drawLine(line, hide, down) { const q = lineBox(line.t, down); if (large.on) zoomed(q.x, q.y, () => lineIn({ ...q, w: q.w / K, h: q.h / K }, hide)); else lineIn(q, hide); }
+function lineIn({ L, x, y, w, h }, hide) {
+  const b = { x: x + w - HIDE - 5, y, w: HIDE + 5, h }, on = inBox(b);
   g.save(); panel(x, y, w, h, '#a88654', '#1a1524'); L.forEach((l, i) => text(x + 9, y + 5 + i * 10, l, '#ffe9a0'));
   rect(b.x, y + 4, 1, h - 8, '#5c4a46'); mid(b.x + b.w / 2, y + (h >> 1) - 3, 'Hide help', on ? GOLD : DIM); g.restore();
   button(b.x, b.y, b.w, b.h, hide, { hide: 1 });

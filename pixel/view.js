@@ -38,6 +38,7 @@ import { VERSION_NOW } from './versions.js';
 import { evenAt, fill, filledAlready, overlay } from './window.js';
 import { spot, diamond } from './ground.js';
 import { FINE } from './model.js';
+import { large, zoomed } from './large.js';
 import { paintRoom, roomKey } from './room.js';
 import { AIM, NEED, status } from './goals.js';
 import { drawStand } from './stands.js';
@@ -459,7 +460,8 @@ function drawHud(ready, P) {
   // Two rows of buttons for fingers reach up beside this place, so that what is told about them stands higher.
   const two = touch && sel && barAt(sel.bar.length, sel.top)[0].h < 38, offer = back && ready, lift = Math.max(two ? 16 : 0, offer ? 19 : 0);
   if (offer) { const [x, w] = two ? [418, 58] : [362, 114], b = { x, y: 208, w, h: 17 }, on = inBox(b); panel(x, 208, w, 17, on ? GOLD : '#a88654', on ? '#4a281e' : '#1a1524'); mid(x + w / 2, 213, withKey('Z', 'Take back'), on ? GOLD : CR); button(x, 208, w, 17, takeBack, { back: 1 }); }
-  g.save(); g.translate(0, -lift);
+  // In large text only what is told about a button is larger. While the room itself is pointed at, the words must not cover it.
+  const explainIt = () => {
   if (note) {
     // What a kick would do comes first, and stands out from the description.
     const D = cask && P?.ab === 'kick' ? P.D : null, bad = D?.ok && D.hits.find(h => h.ally), hot = D && (!D.ok || bad), K = D ? wrap(!D.ok ? D.why : bad ? `${F.unit(bad.id).name} is in the way!` : D.fiery ? 'Kick it into the fire' : D.struck ? `Kick it into ${F.unit(D.struck).name}: ${D.hits[0].lo}-${D.hits[0].hi}` : `Kick it ${D.roll.length - 1} square${D.roll.length > 2 ? 's' : ''} away`, 103) : [];
@@ -476,7 +478,8 @@ function drawHud(ready, P) {
     else if (D?.ok && D.hits.length && (many2 || D.hits[0].lo)) { const n = D.hits.filter(h => !h.ally).length; text(px + 6, 194, n === 1 ? '1 enemy' : n ? `${n} enemies` : 'No enemies'); const h = D.hits[0]; right(px + 108, 194, `${h.lo}-${h.hi}`, '#ffffff'); text(px + 6, 204, ABIL[k].cd ? 'Each may be missed' : A.sure ? 'Nobody can resist' : 'Half if they save', DIM); if (bad) { rect(px + 4, 213, 106, 9, '#6a1428'); mid(px + 57, 214, `${F.unit(bad.id).name} ${burns ? 'will burn' : 'is in the way'}!`, '#ffe8dc', false); } else if (burns && k !== 'light' && D.tiles.some(p => F.props[p] === 'barrel')) text(px + 6, 214, 'Sets off the oil', OR); else if (!A.sure) text(px + 6, 214, ABIL[k].cd ? '% is the chance to hit' : '% is for full damage', DIM); }
     else L.forEach((l, i) => text(px + 6, 194 - up + i * 10, l, DIM)); if (A.t === 'self' && ab === k) right(W - 6, 167 - up, finger ? 'Tap again to do it' : 'Press the key again to do it', GOLD); else if (touch && D?.ok && armed) right(W - 6, 167 - up, 'Tap again to do it', GOLD);
   } else if (ready && P?.why) { right(W - 6, 216, P.why, DIM); }
-  g.restore();
+  };
+  g.save(); g.translate(0, -lift); if (large.on && tip && !hover && !(finger && ab)) zoomed(W - 4, 225, explainIt); else explainIt(); g.restore();
   tray(); F.heroes.forEach((live, i) => { const kind = live.kind, u = s.units.find(q => q.id === live.id), x = card(i, kind, live.name, u.hp, u.max, { on: sel?.id === u.id, down: u.down, dim: done(live) && ready }); if (ready && !u.down) { rect(x + 43, 234, 3, 3, done(live) ? '#3a3048' : GOLD); rect(x + 43, 239, 3, 3, live.left >= 1 && !live.stuck ? BLUE : '#3a3048'); } button(x, 232, 49, 35, () => { if (!old && (live.down || sel === live)) { SFX.tick(); game.character(live.kind); } else pickHero(live); }, { hero: u.id }); });
   if (sel) { const { x, w, key } = MOVE_AT, no = rooted(sel), on = ready && !ab && !no; panel(x, 233, 23, 23 + TALL, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e'); icon('move', x + 3, 236 + TALL / 3); if (no || !ready) rect(x + 2, 235, 19, 19 + TALL, '#14101d', .62); else { const n = Math.floor(sel.left); text(x + 21 - tw(n), 247 + TALL, n, '#8ab0e0'); } if (!touch) mid(x + 12, 259, short(cap(key), 23), on ? GOLD : DIM); button(x, 231, w, 38, walkMode, { move: 1 }); }
   const B = sel && barAt(sel.bar.length, sel.top); if (touch && B?.[0].h < 38) { const w = Math.max(...B.map(b => b.x + b.w)) - 237; panel(235, 209, w + 4, 32, '#5c4a46', '#14101d'); rect(237, 226, w, 16, '#14101d'); }

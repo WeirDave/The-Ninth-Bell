@@ -53,12 +53,12 @@ function strokes(s, k) {
   while (k--) R = finer(R, 2, true); return R.flatMap((r, y) => [...r.matchAll(/o+/g)].map(m => [m.index, y, m[0].length]));
 }
 export function text(x, y, s, c = CR, sh = true) {
-  s = String(s); ui.words?.push({ x, y, w: tw(s), h: 9, s, c }); const k = s + c + sh; let t = texts.get(k);
+  s = String(s); ui.words?.push({ x, y, w: tw(s), h: 9, s, c }); const Z = ui.zoom ? 2 : 1, k = s + c + sh + (Z > 1 ? 'large' : ''); let t = texts.get(k);
   if (!t) {
-    if (texts.size > 600) texts.clear(); t = fine(Math.max(1, tw(s) + 1), 9); const q = t.getContext('2d'), L = tw(s) > 0 ? strokes(s, 1) : [];
-    for (const [d, col] of sh ? [[1, '#08060c'], [0, css(c)]] : [[0, css(c)]]) { q.fillStyle = col; for (const [X, Y, n] of L) q.fillRect(X / 2 + d, Y / 2 + d, n / 2, .5); } texts.set(k, t);
+    if (texts.size > 600) texts.clear(); t = fine(Math.max(1, tw(s) + 1) * Z, 9 * Z); const q = t.getContext('2d'), L = tw(s) > 0 ? strokes(s, Z) : [];
+    for (const [d, col] of sh ? [[1, '#08060c'], [0, css(c)]] : [[0, css(c)]]) { q.fillStyle = col; for (const [X, Y, n] of L) q.fillRect(X / 2 + d * Z, Y / 2 + d * Z, n / 2, .5); } texts.set(k, t);
   }
-  g.drawImage(t, Math.round(x), Math.round(y));
+  if (Z > 1) g.drawImage(t, Math.round(x), Math.round(y), t.width / Z, t.height / Z); else g.drawImage(t, Math.round(x), Math.round(y));
 }
 /** Cuts a name that is too wide for its place, and ends it with a point to show it. */
 export const short = (s, w) => { if (tw(s) <= w) return s; while (s && tw(s + '.') > w) s = s.slice(0, -1); return s.trimEnd() + '.'; };
@@ -125,8 +125,8 @@ const fires = {}; export function flame(q, x, y, flip, cut = 0) {
   q.drawImage(S, x - 4, y - S.height);
 }
 
-// ---------- buttons. `ui.hot` is rebuilt on every frame, and the last one drawn is on top. While `ui.words` is a list, everything that is written goes into it, with its place.
-export const ui = { hot: [], ptr: { x: -1, y: -1 }, tip: null, now: 0, words: null };
+// ---------- buttons. `ui.hot` is rebuilt on every frame, and the last one drawn is on top. While `ui.words` is a list, everything that is written goes into it, with its place. `ui.zoom` is set while everything comes out larger: see large.js.
+export const ui = { zoom: false, hot: [], ptr: { x: -1, y: -1 }, tip: null, now: 0, words: null };
 export const inBox = b => ui.ptr.x >= b.x && ui.ptr.y >= b.y && ui.ptr.x < b.x + b.w && ui.ptr.y < b.y + b.h, button = (x, y, w, h, fn, tipKey) => ui.hot.push({ x, y, w, h, fn, tipKey });
 /** Head and shoulders, 20 dots wide, cut from a picture. */
 export function headFrom(S, x, y, rows) { const [a, b] = S.face, n = Math.min(rows, S.height - b); g.drawImage(S, a + 1, b, 18, n, x + 1, y, 18, n); }

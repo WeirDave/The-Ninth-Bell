@@ -16,11 +16,12 @@ import { ORDINARY, GENTLE, STRONGER, strength, harder, readStrength } from './da
 import { check, drawNews, drawUpdate, news, onDisk, VERSION_NOW } from './update.js';
 import { otherAt } from './other.js';
 import { drawKeys, keyPage } from './keypage.js';
+import { large } from './large.js';
 
-const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, music: 1, speed: 0, spoken: false, dice: true, rolls: true, hold: true, mist: 1, full: true, whole: true, grim: false, tough: ORDINARY, past: true, updates: true, runs: 0, done: 0,
+const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, music: 1, speed: 0, spoken: false, large: false, dice: true, rolls: true, hold: true, mist: 1, full: true, whole: true, grim: false, tough: ORDINARY, past: true, updates: true, runs: 0, done: 0,
   loud: 3, help: true, helped: false, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches };
 try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.music = LEVELS[opt.music] ? opt.music : 1; opt.spoken = opt.spoken === true; opt.dice = opt.dice !== false; opt.rolls = opt.rolls !== false; opt.hold = opt.hold !== false; opt.mist = amountOf(opt.mist); opt.past = opt.past !== false; opt.updates = opt.updates !== false; opt.tough = readStrength(opt.tough); opt.whole = opt.whole !== false; delete opt.wide; /* what it was called while it was off by default: a value from then was seldom chosen */ } catch { /* defaults */ } sound.mute = opt.mute; mist.amount = opt.mist; check(opt.updates);
-opt.loud = [1, 2, 3].includes(opt.loud) ? opt.loud : 3; opt.shake = opt.shake !== false; opt.help = opt.help !== false; sound.loud = LOUD[opt.loud]; motion.on = opt.shake;
+opt.loud = [1, 2, 3].includes(opt.loud) ? opt.loud : 3; opt.shake = opt.shake !== false; opt.help = opt.help !== false; sound.loud = LOUD[opt.loud]; motion.on = opt.shake; large.on = opt.large = opt.large === true;
 export const keepOpt = () => { try { localStorage.setItem(KEY, JSON.stringify(opt)); } catch { /* private window */ } };
 /** How strong the enemies of a saved game are. One from before version 4.32.0 may not say so: then it was the weaker of the two there were, unless the option says otherwise. */
 export const toughOf = S => S.tough ?? (opt.tough === STRONGER ? STRONGER : GENTLE);
@@ -28,6 +29,8 @@ export const toughOf = S => S.tough ?? (opt.tough === STRONGER ? STRONGER : GENT
 export const filling = () => touch ? opt.full : opt.whole;
 function setFilling(v, G) { opt[touch ? 'full' : 'whole'] = v; keepOpt(); G.widen(); }
 const mac = () => /^Mac/.test(globalThis.navigator?.platform || '');
+/** When the size of the text was last changed. */
+let sized = null;
 let sure = 0, asking = null, gone = null, counted = null, quitting = null;
 
 /** Whether the talent trees cover the screen. Called without a value, it switches them. */
@@ -125,6 +128,8 @@ export function drawSettings(G, during = false) {
   if (prior && !fresh) wideButton(312, 215, 158, 'Bring back the earlier game', () => { const both = S && S.stage !== 'done', ok = G.bringBack(); (ok ? SFX.heal : SFX.no)(); gone = { s: !ok ? 'It could not be brought back.' : both ? 'It is back. The other one is kept.' : 'The earlier game is back.', t: ui.now }; }, true, 14);
   if (S && !during) wideButton(8, 236, 107, 'Delete saved game', () => { asking = 'saga'; SFX.tick(); });
   if (!touch) wideButton(122, 236, 57, 'Keys', () => keyPage(true));
+  wideButton(300, 236, 61, `Text: ${opt.large ? 'Large' : 'Normal'}`, () => { SFX.tick(); large.on = opt.large = !opt.large; sized = ui.now; keepOpt(); });
+  if (sized !== null && ui.now - sized < 5000 || inBox({ x: 300, y: 236, w: 61, h: 23 })) text(8, 261, 'For conversations, notes, the journal, messages and the help in a fight.', DIM);
   if (!during) wideButton(W - 114, 236, 84, 'Backup', () => backup(true));
   if (fresh) mid(run ? 391 : W / 2, 218, gone.s, GREEN);
   if (VERSION_NOW) right(W - 8, 260, 'Version ' + VERSION_NOW, DIM);

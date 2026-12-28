@@ -27,6 +27,8 @@ import { g, W, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, 
 import { cap } from './keys.js';
 import { SFX } from './sound.js';
 import { tell } from './voice.js';
+import { K, large, zoomed } from './large.js';
+import { drawBigNote, turnBig } from './bigtalk.js';
 import { PAGES } from './magic.js';
 import { tree, cards, forWhom, spellCards, spellHint, opt, keepOpt, toughOf } from './screens.js';
 import { sheet, drawCharacter } from './character.js';
@@ -43,7 +45,7 @@ function party(G) {
 }
 
 // ---------- the halls
-const say = s => { if (s) tell(s); if (s) toast = { L: wrap(s, 330).slice(0, 3), t: ui.now }; };
+const say = s => { if (s) tell(s); if (s) toast = { L: wrap(s, 330).slice(0, 3), s, t: ui.now }; };
 function walkOn(G, dt) {
   const S = G.S; S.tough = toughOf(S); if (tree.open || sheet.id || rising(S)) return;
   updateWalk(dt * 1000, {
@@ -76,10 +78,15 @@ export function sayBox(lines, up) {
 }
 /** The room that has been told to a screen reader. */
 let entered = '';
+/** Messages in large text: above the buttons for walking, or below the name of the room while the party looks at something. */
+function sayLarge(T, up) {
+  const L = T.flatMap(s => wrap(s, up ? 160 : 264)), w = Math.max(...L.map(tw)) + 18, h = L.length * 10 + 8, x = up ? 260 : W / 2, y = up ? 18 : (touch ? 142 : 194) - h * K;
+  zoomed(x, y, () => { rect(x - w / 2, y, w, h, '#0a080e', .85); L.forEach((l, i) => mid(x, y + 5 + i * 10, l, '#ffe9a0')); });
+}
 function drawHalls(G) {
   const S = G.S, ready = wish(S); drawWalk(); aim(S); if (ready && asked !== ready.id && !toast && !S.says && !lidMoving()) { asked = ready.id; say(`${ready.m.name}: ${ready.m.tale.at ? 'I have been thinking about what happened.' : 'Can I have a word, when there is a moment?'}`); quiet = ui.now; } if (S.says && !lidMoving()) { say(S.says); S.says = ''; quiet = ui.now; } else if (ui.now - quiet > 100000) { quiet = ui.now; const m = S.party[Math.floor(Math.random() * S.party.length)]; say(`${m.name}: ${remark(Math.random, m, m.hp < Saga.maxOf(m) * .35 ? 'low' : 'hall', S.levels[S.depth].area, S)}`); } menu(G); const T = roomNow()?.name || S.levels[S.depth].name; if (T !== entered) { entered = T; tell(T + '.'); } rect(W / 2 - tw(T) / 2 - 5, 2, tw(T) + 10, 11, '#0a080e', .6); mid(W / 2, 4, T, GOLD);
   if (mapShown()) mid((SHEET.x + CROSS.x) / 2, 16, GOALS(S), '#ffe9a0');
-  if (toast && !mapShown()) { const k = (ui.now - toast.t) / (2600 + toast.L.join('').length * 45); if (k < 1) { const { L, w, h, x, y } = sayBox(toast.L, peering()); g.globalAlpha = k > .9 ? (1 - k) * 10 : 1; const a = g.globalAlpha; rect(x - w / 2, y - h / 2, w, h, '#0a080e', .82 * a); g.globalAlpha = a; L.forEach((l, i) => mid(x, y + 5 - h / 2 + i * 11, l, '#ffe9a0')); g.globalAlpha = 1; } else toast = null; }
+  if (toast && !mapShown()) { const k = (ui.now - toast.t) / (2600 + toast.L.join('').length * 45); if (k < 1 && large.on) sayLarge([toast.s], peering()); else if (k < 1) { const { L, w, h, x, y } = sayBox(toast.L, peering()); g.globalAlpha = k > .9 ? (1 - k) * 10 : 1; const a = g.globalAlpha; rect(x - w / 2, y - h / 2, w, h, '#0a080e', .82 * a); g.globalAlpha = a; L.forEach((l, i) => mid(x, y + 5 - h / 2 + i * 11, l, '#ffe9a0')); g.globalAlpha = 1; } else toast = null; }
   if (!mapShown()) {
     // Whatever can be done for the party on the way, one below the other.
     const cure = Saga.worst(S) && Saga.nextCure(S), key = k => touch ? '' : `${cap(k)}   `; let y = 19; const add = (s, f) => { wideButton(4, y, 100, s, f, true, 17); y += 19; };
@@ -97,7 +104,7 @@ const learning = S => S.depth === 1 && !S.tally.fights && strode <= 7;
 function hints(S) {
   if (!learning(S) || toast) return; const p = walkPos(); if (last) strode += Math.min(1, Math.hypot(p.x - last.x, p.y - last.y)); last = p;
   const L = touch ? ['Tap where the party should go, or use the arrows. Drag to look round.', 'Tap the small map to see all of it.'] : [`${['W', 'A', 'S', 'D'].map(cap).join(' ')} or the arrows: walk and turn. ${cap('Shift')}: run. ${cap('Space')}: jump.`, `Or click where to go. Drag to look round. ${cap('Tab')}: map.`], w = Math.max(...L.map(tw)) + 20;
-  const y = touch ? 106 : 163; rect(W / 2 - w / 2, y, w, 29, '#0a080e', .8); L.forEach((l, i) => mid(W / 2, y + 5 + i * 11, l, CR));
+  if (large.on) { sayLarge(L); return; } const y = touch ? 106 : 163; rect(W / 2 - w / 2, y, w, 29, '#0a080e', .8); L.forEach((l, i) => mid(W / 2, y + 5 + i * 11, l, CR));
 }
 /** The place where the party stands is kept, or it would stand by the stairs after the rest. */
 function pitch(G) { SFX.tick(); walkStop(); G.act(q => { q.pos = walkPos(); return Saga.pitch(q); }); }
@@ -314,7 +321,7 @@ function putAway(G) { SFX.tick(); G.act(q => { q.talk = null; q.stage = 'walk'; 
 /** The note that has been told to a screen reader. */
 let read = null;
 function drawNote(G) {
-  const S = G.S, N = NOTES[S.talk.note]; if (read !== S.talk) { read = S.talk; tell(`${N.n}. ${N.t}`); } wash(); panel(90, 24, 300, 176, '#a8895a', '#2a2218'); rect(94, 28, 292, 168, '#d8c69a'); rect(94, 28, 292, 3, '#e8d8b0'); rect(94, 192, 292, 4, '#b8a272'); g.globalAlpha = 1; const w = tw(N.n); text(240 - (w >> 1), 40, N.n, '#5c2430', false); rect(240 - (w >> 1), 51, w, 1, '#8a5a50');
+  const S = G.S, N = NOTES[S.talk.note]; if (read !== S.talk) { read = S.talk; tell(`${N.n}. ${N.t}`); } wash(); if (large.on) { drawBigNote(`note ${S.talk.note}`, N.n, N.t, () => putAway(G)); party(G); return; } panel(90, 24, 300, 176, '#a8895a', '#2a2218'); rect(94, 28, 292, 168, '#d8c69a'); rect(94, 28, 292, 3, '#e8d8b0'); rect(94, 192, 292, 4, '#b8a272'); g.globalAlpha = 1; const w = tw(N.n); text(240 - (w >> 1), 40, N.n, '#5c2430', false); rect(240 - (w >> 1), 51, w, 1, '#8a5a50');
   wrap(N.t, 262).slice(0, 11).forEach((l, i) => text(109, 62 + i * 11, l, '#33241c', false)); mid(W / 2, 183, 'The journal keeps a copy.', '#644a32', false); wideButton(W / 2 - 50, 203, 100, keyed('Put it away'), () => putAway(G), true, 21); party(G);
 }
 
@@ -329,7 +336,7 @@ export function sagaKey(G, e, down) {
   if (G.making) return !!down && (telling() ? openingKey : createKey)(e); if (G.old || !G.S) return false; const S = G.S;
   if (S.stage === 'intro') return !!down && arrivalKey(G, e); if (sheet.id) return false; if (tree.open) return !!down && growthKey(G, e); if (rising(S)) return !!down && riseKey(G, e);
   if (S.stage === 'town') return !!down && !!townKey(G, e);
-  if (S.stage === 'note' && down && uses(e)) { if (!e.repeat) putAway(G); return true; }
+  if (S.stage === 'note' && down && uses(e)) { if (!e.repeat && !(large.on && turnBig())) putAway(G); return true; }
   if (S.stage === 'spells' && down && { ArrowLeft: 1, ArrowRight: 1 }[e.key]) { turnLeaf(mages(G).m, e.key === 'ArrowLeft' ? -1 : 1); return true; }
   if (S.stage === 'spells' && down && uses(e)) { if (!e.repeat) rise(G); return true; }
   if (S.stage === 'skills') return !!down && skillKey(G, e);

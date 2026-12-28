@@ -5,6 +5,8 @@ import { optionsOf, textOf } from './story.js';
 import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, tray, wash, touch, dress, dressed, headFrom, palOf, sprite, short, uses, keyed, digit } from './draw.js';
 import { SFX } from './sound.js';
 import { tell } from './voice.js';
+import { large, LW } from './large.js';
+import { asked, drawBigTalk, turnBig } from './bigtalk.js';
 import { blink, pulse } from './motion.js';
 import { opt } from './screens.js';
 import { blend } from './shade.js';
@@ -14,7 +16,7 @@ import { portrait, faceOf, hasFace } from './faces.js';
 import { scenery, hasScene } from './scenes.js';
 import { OMENS } from './omens.js';
 import { taleIn, ownerOf, named } from './tales.js';
-import { drawRoll, drawResult, lasts, TUMBLE, KNOCKS } from './die.js';
+import { drawRoll, drawResult, resultOf, lasts, TUMBLE, KNOCKS } from './die.js';
 import { openTalk, answer, goOn, untold, maxOf, isDead } from './market.js';
 import { magesOf, wearyOf, shortOf, stockOf, pointsOf } from './saga.js';
 
@@ -153,8 +155,9 @@ export function drawTalk(G, talk, behind = () => false) {
   if (S.talk?.id !== talk.id || !S.talk.node) openTalk(S, talk);
   const T = S.talk, node = talk.nodes[T.node], said = T.said !== null, words = said ? T.said || 'So it is settled.' : textOf(node, S),
     key = [talk.id, T.node, said].join();
-  const own = taleIn(talk.id), m = ownerOf(S, own); mid(W / 2, 8, named(talk.n, m), GOLD);
-  if (own || talk.id === 'past:place') drawTale(talk.id, m); else if (hasScene(talk.id)) scenery(talk.id, 24, 26); else portrait(talk.who, 24, 26, 2);
+  const own = taleIn(talk.id), m = ownerOf(S, own); if (!large.on) mid(W / 2, 8, named(talk.n, m), GOLD);
+  const picture = (x, y) => { if (own || talk.id === 'past:place') drawTale(talk.id, m, x, y); else if (hasScene(talk.id)) scenery(talk.id, x, y); else portrait(talk.who, x, y, 2); };
+  if (large.on) { drawLarge(G, talk, { key, words, title: named(talk.n, m), picture }); return; } picture(24, 26);
   const face = faceOf(talk.who), who = said && S.party.find(m => m.id === T.who);
   if (face && talk.role) { if (placed) rect(64 - (tw(talk.role) >> 1) - 4, 126, tw(talk.role) + 8, 11, '#0a080e', .8); mid(64, 128, talk.role, DIM); }
   const L = wrap(words, BOX.w - 24).slice(0, 8), told = said ? untold(T.gains, words) : T.gains, gains = Math.min(said ? 3 : 1, told.length),
@@ -162,7 +165,7 @@ export function drawTalk(G, talk, behind = () => false) {
   panel(BOX.x, top, BOX.w, BOX.y + BOX.h - top, said ? T.ok ? '#6a9a58' : '#a04848' : '#5c4a6a', '#17121f');
   const heard = speech(L), age = opt.spoken ? ui.now - since : Infinity, done = age >= heard.end,
     O = said ? [] : optionsOf(node, S), col = said ? T.ok ? '#d8f0c8' : '#ffc0b0' : CR;
-  if (shown !== key) { shown = key; since = ui.now; tell([!said && T.node === talk.start && named(talk.n, m), said && T.roll && (T.ok ? 'It works.' : 'It fails.'), words, ...told, ...O.map((o, i) => `${i + 1}: ${o.n}${o.why ? `, ${o.why}` : ''}`)].filter(Boolean).map(s => /[.?!"]$/.test(s) ? s : s + '.').join(' ')); }
+  if (shown !== key) { shown = key; since = ui.now; voice(talk, T, m, words, told, O); }
   full = opt.spoken ? heard.end + Math.max(0, O.length - 1) * NEXT : 0;
   heard.L.forEach((l, i) => { const s = l.filter(q => q[1] <= age).map(q => q[0]).join(''); if (s) text(BOX.x + 12, top + 10 + i * 11, s, col); });
   // A click anywhere shows the rest. The answers that are there already lie over it.
@@ -183,13 +186,26 @@ export function drawTalk(G, talk, behind = () => false) {
       text(34, y + 7, touch ? '' : i + 1, no ? '#948aa2' : OR); if (act) bust(o.who, 44, y + 2, 16);
       text(act ? 68 : 48, y + 7, o.n, no || o.asked ? DIM : CR);
       // Whoever would act is shown, and what is checked. How likely it is to go well is never told. A price is, because it is paid in any case.
-      const note = no || [N.gold && `Costs ${N.gold} gold`, N.potion && `Takes ${N.potion > 1 ? N.potion + ' potions' : 'a potion'}`, o.o.check && `${ABILITY_NAME[o.o.check]} check`,
-        o.asked && 'Asked before'].filter(Boolean).join(', ');
+      const note = noteOn(o);
       right(456, y + 7, note, no ? '#c07868' : DIM);
       button(24, y, 440, 20, () => { if (no) { SFX.no(); return; } pickAnswer(G, o); });
     });
     if (!O.length) wideButton(W / 2 - 60, 152, 120, keyed('Go on'), () => leave(G, goOn));
   }
+  drawParty(G);
+}
+/** The same for a screen reader, all at once. */
+function voice(talk, T, m, words, told, O) {
+  const said = T.said !== null; tell([!said && T.node === talk.start && named(talk.n, m), said && T.roll && (T.ok ? 'It works.' : 'It fails.'), words, ...told, ...O.map((o, i) => `${i + 1}: ${o.n}${o.why ? `, ${o.why}` : ''}`)].filter(Boolean).map(s => /[.?!"]$/.test(s) ? s : s + '.').join(' '));
+}
+/** What stands beside an answer: why it cannot be given, what it costs, or which score is checked. */
+const noteOn = o => { const N = o.o.need || {}; return o.why || [N.gold && `Costs ${N.gold} gold`, N.potion && `Takes ${N.potion > 1 ? N.potion + ' potions' : 'a potion'}`, o.o.check && `${ABILITY_NAME[o.o.check]} check`, o.asked && 'Asked before'].filter(Boolean).join(', '); };
+/** The same conversation in large text. Everything is there at once, on as many pages as it takes. */
+function drawLarge(G, talk, { key, words, title, picture }) {
+  const S = G.S, T = S.talk, said = T.said !== null, told = said ? untold(T.gains, words) : T.gains, O = said ? [] : optionsOf(talk.nodes[T.node], S), col = said ? T.ok ? '#d8f0c8' : '#ffc0b0' : CR; full = 0; if (shown !== key) { shown = key; since = ui.now; voice(talk, T, ownerOf(S, taleIn(talk.id)), words, told, O); }
+  const lines = [...wrap(words, LW - 74).map(s => [s, col]), ...told.flatMap(t => wrap(t, LW - 74).map(s => [s, t.includes('-') || /harder/.test(t) ? '#ff9a7a' : '#ffe9a0'])), ...(said && T.roll ? resultOf(T.roll).flatMap(t => wrap(t, LW - 74).map(s => [s, DIM])) : [])];
+  drawBigTalk(key, { title, lines, picture: () => picture(2, 2), frame: said ? T.ok ? '#6a9a58' : '#a04848' : '#5c4a6a', next: said ? () => { SFX.tick(); leave(G, goOn); } : O.length ? null : () => leave(G, goOn),
+    answers: O.map(o => { const who = o.live && ((o.o.need || {}).cls || o.o.check) && o.who?.name, note = noteOn(o); return { t: `${o.n}${note || who ? ` (${[who, note].filter(Boolean).join(': ')})` : ''}`, live: !o.why, dim: o.asked, f: () => { if (o.why) { SFX.no(); return; } pickAnswer(G, o); } }; }) });
   drawParty(G);
 }
 function pickAnswer(G, o) {
@@ -230,6 +246,7 @@ export function talkKey(G, talk, e) {
   const S = G.S, T = S.talk; if (!T) return false;
   const go = uses(e); if (go && e.repeat) return true;
   if (isRolling(G)) { if (!go && !(digit(e) > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
+  if (go && large.on && turnBig()) return true; if (large.on && !go && !asked() && digit(e) > 0) return true;
   if (go && ui.now - since < full) { since = -1e9; return true; }
   const out = e.key === 'Escape'; if (T.said !== null) { if (go || out) leave(G, goOn); return go || out; }
   // Esc says goodbye where there is a way to do so, and otherwise leads to the menu as it does everywhere.
