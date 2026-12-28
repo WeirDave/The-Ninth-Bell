@@ -441,3 +441,8 @@ test('whose child she is comes from the abbot, and before that the clues only po
   // A game in which she has her name already goes on with it.
   const old = state({ flags: { shoe: 1, name: 1, written: 1 } }); assert.match(textOf(P.a, old), /She has a name/); assert.ok(!optionsOf(P.a, old).some(o => o.to === 'letters'));
 });
+
+test('no elf has seen the abbey being built, three hundred years ago', () => {
+  for (const L of Object.values(LINES)) for (const s of [L].flatMap(function all(q) { return typeof q === 'string' ? [q] : q && typeof q === 'object' ? Object.values(q).flatMap(all) : []; })) assert.doesNotMatch(s, /\bI (still )?(remember|saw|watched|was there)\b.*\babbey\b.*\bbuilt\b/, s);
+  assert.ok(LINES.hire.race.elf.some(s => /My mother remembers/.test(s)));
+});

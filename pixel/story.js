@@ -1111,7 +1111,7 @@ export const LINES = {
     },
     race: {
       human: ['"My grandmother is buried in there. She knocked last week. I hid."', '"I came for the money. I will stay for the soup."'],
-      elf: ['"I have two hundred good years left, and I am lending you a few of them."', '"I remember when that abbey was built. They were in a hurry even then."'],
+      elf: ['"I have two hundred good years left, and I am lending you a few of them."', '"My mother remembers when that abbey was built. They were in a hurry even then."'],
       halfelf: ['"Half of me thinks that this is a bad idea. The other half has packed."', '"I am always half a stranger, so I may as well be paid for it."'],
       dwarf: ['"That stonework is a disgrace. I would like to see the rest of it."', '"Somebody is running a forge under that hill, and running it badly."'],
       gnome: ['"I want to know how a bell can ring with nobody near it. That is all."', '"I bring my own lamp, my own rope and my own sandwiches."'],
