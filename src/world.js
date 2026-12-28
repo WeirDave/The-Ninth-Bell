@@ -61,8 +61,35 @@ for (const k of ['urnrack', 'jars', 'coffinlean', 'collapse', 'vaultpillar', 'bo
 for (const k of ['pump', 'hoist', 'bunk', 'cavecollapse', 'hidetent', 'totem', 'bonecage', 'furthrone', 'cocoon', 'geode', 'carcass', 'gibbet', 'minershrine',
     'blast', 'crucible', 'castpit', 'bellcradle', 'hanghook', 'bellaltar', 'furnacepillar']) TALL.add(k);
 const DRESSERS = { ossuary: m => dress(m, LOOK), cave: m => dressMine(m, 0), deep: m => dressMine(m, 1), foundry: m => dress(m, FORGE), bell: dressBell };
+/** Things of which any two look alike, and what else the look depends on. */
+const SAME = { barrel: () => '', oil: () => '', crate: () => '', chest: p => p.q > 1 };
 const DYNK = new Set(['chest', 'barrel', 'oil', 'crate', 'urn', 'sarcophagus', 'reliquary', 'ore', 'lantern', 'bell']);
 const matCache = {}; const cached = (k, f) => matCache[k] || (matCache[k] = f());
+/** The material of a Pile. The one of ordinary scenery, except that the place of a piece in the world comes from the pile. */
+export const pileMaterial = (cut, snow) => cached(`pile${cut}${snow}`, () => {
+  const m = propMaterial({ cut, snow }), was = m.onBeforeCompile; if (cut) m.side = THREE.DoubleSide;
+  m.onBeforeCompile = s => { was(s); s.vertexShader = s.vertexShader.replace('vWPos=(modelMatrix*wp_)', 'wp_=batchingMatrix*wp_;\n$&'); }; return m;
+});
+const points = g => g.attributes.position.count, shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+/**
+ * Many pieces of scenery that are drawn in one go. Each is still left out by itself when it is out of view, and pieces of the same shape share it.
+ * A piece with a `host` follows that object: moving, turning or hiding the host does the same to the piece.
+ */
+export class Pile extends THREE.BatchedMesh {
+  constructor(pieces, material) {
+    const ids = new Map(); let v = 0, n = 0; for (const { g } of pieces) if (!ids.has(g)) { ids.set(g, 0); v += points(g); n += g.index.count; }
+    super(pieces.length, v, n, material); for (const g of ids.keys()) ids.set(g, this.addGeometry(g)); this.hosted = [];
+    for (const { g, host } of pieces) { const id = this.addInstance(ids.get(g)); if (host) this.hosted.push({ id, host, at: new THREE.Matrix4() }); }
+    this.castShadow = this.receiveShadow = true; this.frustumCulled = false;
+  }
+  /** Every picture begins with this, after the hosts have been placed, because the pile is the last thing in the level. */
+  updateMatrixWorld(force) {
+    super.updateMatrixWorld(force);
+    for (const { id, host, at } of this.hosted) {
+      this.setVisibleAt(id, shown(host)); if (!at.equals(host.matrixWorld)) this.setMatrixAt(id, at.copy(host.matrixWorld));
+    }
+  }
+}
 
 /** In the Undercroft, every piece of carved stone is stained, cracked and damp. */
 const aged = (f, th) => f && THEME[th]?.old ? age(f) : f;
@@ -81,7 +108,17 @@ export class World {
     if (this.T.old || this.themeId === 'bell') {
       const d = (DRESSERS[this.themeId] || dress)(map); this.drips = d.drips; this.extra = d.props; this.recess = d.skip;
     }
-    this.surfaces(); this.props(); this.makeDoors();
+    this.pieces = new Map(); this.shapes = new Map(); this.surfaces(); this.props(); this.makeDoors(); this.pile();
+  }
+  /** Scenery that is drawn together with the rest of its kind. */
+  piece(g, host, cut = false, snow = false) {
+    if (!points(g)) return; const m = pileMaterial(cut, snow); if (!this.pieces.has(m)) this.pieces.set(m, []); this.pieces.get(m).push({ g, host });
+  }
+  /** A shape that several pieces of this level have in common. */
+  shape(key, make) { if (!this.shapes.has(key)) this.shapes.set(key, make()); return this.shapes.get(key); }
+  pile() {
+    this.piles = [...this.pieces].map(([m, L]) => new Pile(L, m)); for (const p of this.piles) { this.group.add(p); this.disposables.push(p); }
+    this.pieces = this.shapes = null;
   }
   open(x, z) { const c = this.map.g(x, z); return c !== ROCK && c !== VOID; }
   surfaces() {
@@ -213,8 +250,6 @@ export class World {
       const l = { x, y, z, c: new THREE.Color(c), i, r, f, on: 1, s: Math.random() * 9, p }; this.lights.push(l); return l;
     };
     this.pm = T.snow ? cached('propsnow', () => propMaterial({ snow: true })) : cached('prop', () => propMaterial());
-    this.pmCut = T.snow ? cached('propsnowcut', () => propMaterial({ cut: true, snow: true })) : cached('propcut', () => propMaterial({ cut: true }));
-    this.pmCut.side = THREE.DoubleSide;
     for (const p of this.map.props) {
       p.v ??= 0; const M = mat(p.x, this.floorY(p.x, p.z), p.z, 0, p.rot || 0, 0), sn = Math.sin(p.rot || 0), cs = Math.cos(p.rot || 0);
       if (p.k === 'stairsUp') {
@@ -251,7 +286,7 @@ export class World {
         if (e.k === 'flame') W.flames.push({ x: V.x, y: V.y, z: V.z, s: e.a }); if (e.k === 'smoke') W.smokes.push({ x: V.x, y: V.y, z: V.z });
       }
     }
-    for (const [k, b] of blocks) if (b.count) this.addMesh(b.geometry(), k[0] === 'h' ? this.pmCut : this.pm, true, true);
+    for (const [k, b] of blocks) if (b.count) this.piece(b.geometry(), null, k[0] === 'h', !!T.snow);
   }
   /** The Ninth Bell: five times the size of anything in a church, hung beyond the edge of the floor. */
   hang(d) {
@@ -302,30 +337,37 @@ export class World {
     A(mat(0, .1, -1.52, 0, 0, 0, 3.2, .34, .22)); A(mat(0, -1.2, -1.5, 0, 0, 0, 3, 2.4, .06), '#1a0f0a');
   }
   dynAdd(p, kind = p.k) {
-    const obj = new THREE.Group(); obj.position.set(p.x, this.floorY(p.x, p.z), p.z); obj.rotation.y = p.rot || 0; const parts = []; const mt = propMaterial();
+    const obj = new THREE.Group(); obj.position.set(p.x, this.floorY(p.x, p.z), p.z); obj.rotation.y = p.rot || 0; const parts = [];
+    // The lantern and the bell stay ordinary meshes. There is a lantern on every level, so the shaders for things that lie on the floor are always ready.
+    const alone = kind === 'lantern' || kind === 'bell', same = SAME[kind]?.(p);
     for (const k of ['chest', 'sarcophagus', 'reliquary', 'ore', 'lantern'].includes(kind) ? [0, 1] : [0]) {
-      const b = new Builder();
-      buildInto(b, this.T.old && { sarcophagus: tomb, urn: urnheap }[kind] || aged(DYN[kind], this.themeId), mat(), p, k, this.themeId); const g = b.geometry();
-      if (kind === 'chest' && k) { g.translate(0, -.4, .25); } const me = new THREE.Mesh(g, mt); if (kind === 'chest' && k) me.position.set(0, .4, -.25);
-      me.castShadow = me.receiveShadow = true; obj.add(me); parts.push(me); this.disposables.push(g);
+      const make = () => {
+        const b = new Builder(); buildInto(b, this.T.old && { sarcophagus: tomb, urn: urnheap }[kind] || aged(DYN[kind], this.themeId), mat(), p, k, this.themeId);
+        const g = b.geometry(); if (kind === 'chest' && k) g.translate(0, -.4, .25); return g;
+      };
+      const g = same === undefined ? make() : this.shape(kind + k + same, make), me = alone ? new THREE.Mesh(g, cached('prop', () => propMaterial())) : new THREE.Object3D();
+      if (kind === 'chest' && k) me.position.set(0, .4, -.25); obj.add(me); parts.push(me);
+      if (alone) { me.castShadow = me.receiveShadow = true; this.disposables.push(g); } else this.piece(g, me);
     }
-    this.group.add(obj); const d = { p, obj, parts, mat: mt, kind, t: 0, state: 0 }; if (kind === 'lantern') parts[1].visible = false; this.dyn.push(d); return d;
+    this.group.add(obj); const d = { p, obj, parts, kind, t: 0, state: 0 }; if (kind === 'lantern') parts[1].visible = false; this.dyn.push(d); return d;
   }
   makeDoors() {
     for (const d of this.map.doors) {
-      const g = new THREE.Group(); g.position.set(d.x, 0, d.z); g.rotation.y = d.horiz ? 0 : Math.PI / 2; const leaves = [], mt = propMaterial({ cut: true });
-      mt.side = THREE.DoubleSide; const wide = d.cells.length / 2;
+      const g = new THREE.Group(); g.position.set(d.x, 0, d.z); g.rotation.y = d.horiz ? 0 : Math.PI / 2; const leaves = [], wide = d.cells.length / 2;
       for (const s of [-1, 1]) {
-        const b = new Builder(); buildInto(b, aged(DYN.door, this.themeId), mat(0, 0, 0, 0, s < 0 ? 0 : Math.PI, 0), d);
-        const ge = b.geometry(), me = new THREE.Mesh(ge, mt); me.position.set(s * .96 * wide, 0, 0); me.castShadow = me.receiveShadow = true; g.add(me);
-        leaves.push(me); this.disposables.push(ge);
+        const me = new THREE.Object3D(); me.position.set(s * .96 * wide, 0, 0); g.add(me); leaves.push(me);
+        this.piece(this.shape('leaf' + s, () => {
+          const b = new Builder(); buildInto(b, aged(DYN.door, this.themeId), mat(0, 0, 0, 0, s < 0 ? 0 : Math.PI, 0), d); return b.geometry();
+        }), me, true);
       }
-      const fb = new Builder(), S = [0, .9, 0, 3], c = '#6d675f'; const A = m => fb.add(new THREE.BoxGeometry(1, 1, 1), m, c, S);
-      if (this.T.old) buildInto(fb, doorway, mat(), wide); else {
-        for (const s of [-1, 1]) A(mat(s * 1.0 * wide, 1.15, 0, 0, 0, 0, .16, 2.3, 1.12)); A(mat(0, 2.3, 0, 0, 0, 0, 2.2 * wide, .32, 1.12));
-      }
-      const fg = fb.geometry(), fr = new THREE.Mesh(fg, mt); fr.castShadow = fr.receiveShadow = true; g.add(fr); this.disposables.push(fg); this.group.add(g);
-      const o = { d, g, leaves, mat: mt, frame: fr, open: 0, isOpen: false, hidden: !!d.secret, locked: !!d.locked, x: d.x, z: d.z };
+      this.piece(this.shape('frame' + wide, () => {
+        const fb = new Builder(), S = [0, .9, 0, 3], c = '#6d675f'; const A = m => fb.add(new THREE.BoxGeometry(1, 1, 1), m, c, S);
+        if (this.T.old) buildInto(fb, doorway, mat(), wide); else {
+          for (const s of [-1, 1]) A(mat(s * 1.0 * wide, 1.15, 0, 0, 0, 0, .16, 2.3, 1.12)); A(mat(0, 2.3, 0, 0, 0, 0, 2.2 * wide, .32, 1.12));
+        }
+        return fb.geometry();
+      }), g, true); this.group.add(g);
+      const o = { d, g, leaves, open: 0, isOpen: false, hidden: !!d.secret, locked: !!d.locked, x: d.x, z: d.z };
       if (d.secret) {
         const s = new Surf(), H = this.T.H;
         for (const [cx, cz] of d.cells) for (const [dx, dz] of d.horiz ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]]) {
@@ -476,5 +518,6 @@ export class World {
     if (this.bell) { const w = this.sway; w.t += dt; w.a += (.012 - w.a) * (1 - Math.exp(-dt * .35)); this.bell.quaternion.setFromAxisAngle(w.axis, Math.sin(w.t * 1.5) * w.a); }
     for (const d of this.dyn) if (d.anim) { d.t = Math.min(1, d.t + dt * 1.8); d.anim(smooth(d.t), d); if (d.t >= 1) d.anim = null; }
   }
-  dispose() { this.scene.remove(this.group); for (const g of this.disposables) g.dispose(); this.visTex.dispose(); }
+  /** Whatever else has been put into the level, such as bells and traps, goes with it. */
+  dispose() { this.scene.remove(this.group); for (const g of this.disposables) g.dispose(); this.group.traverse(o => o.geometry?.dispose()); this.visTex.dispose(); }
 }

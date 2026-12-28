@@ -111,20 +111,20 @@ export function itemIcon(it) {
   const e = Math.max(s.x, s.y, T === 'weapon' ? 0 : .3) * .5 * (T === 'weapon' ? .86 : 1.18); const cam = new THREE.OrthographicCamera(-e, e, e, -e, -10, 10);
   cam.position.set(0, .6, 3); cam.lookAt(0, 0, 0); const u = shot(h, cam, 96, 96); g.dispose(); m.dispose(); cache.set(key, u); return u;
 }
-let PM = null;
+let PM = null; const plain = () => PM ||= propMaterial({ vis: false });
 /** A small picture of a creature, for the order of a turn-based fight. */
 export function foeFace(mk) {
   const key = 'F' + mk; if (cache.has(key)) return cache.get(key); const M = MONSTERS[mk].model, r = new Rig(M.kind === 'zombie' ? { ...M, v: 1 } : M);
-  r.mat.dispose(); r.mat = r.mesh.material = PM ||= propMaterial({ vis: false }); r.update(.016, { move: 0, act: null, guard: true }); r.group.rotation.y = .45;
+  r.lend(plain()); r.update(.016, { move: 0, act: null, guard: true }); r.group.rotation.y = .45;
   r.group.updateMatrixWorld(true);
   const H = r.height, low = ['quad', 'spider', 'cube', 'mimic'].includes(M.kind), cam = new THREE.PerspectiveCamera(20, 1, .1, 60), y = H * (low ? .42 : .79),
       D = H * (low ? 4.4 : 1.35);
-  cam.position.set(0, y + H * (low ? .5 : .05), D); cam.lookAt(0, y, 0); const u = shot(r.group, cam, 112, 112, 2); r.mesh.geometry.dispose();
+  cam.position.set(0, y + H * (low ? .5 : .05), D); cam.lookAt(0, y, 0); const u = shot(r.group, cam, 112, 112, 2); r.dispose();
   cache.set(key, u); return u;
 }
 export function portrait(ch, full = false) {
   const spec = charSpec(ch), key = 'P' + full + JSON.stringify(spec); if (cache.has(key)) return cache.get(key);
-  const r = new Rig(spec); r.mat.dispose(); r.mat = r.mesh.material = PM ||= propMaterial({ vis: false });
+  const r = new Rig(spec); r.lend(plain());
   r.update(.016, {
     move: 0, act: null, guard: full, two: BASES[ch.equip.main?.base]?.hands === 2 && !BASES[ch.equip.main.base].range,
       bow: BASES[ch.equip.main?.base]?.grp === 'bow'
@@ -134,6 +134,6 @@ export function portrait(ch, full = false) {
     cam = new THREE.PerspectiveCamera(20, 1, .1, 20); const y = (1.58 + .1 * ([].concat(spec.headS || 1).at(-1))) * (spec.tall || 1);
     cam.position.set(0, y + .06, 1.45); cam.lookAt(0, y - .03, 0);
   }
-  const u = shot(r.group, cam, full ? 330 : 144, full ? 500 : 144, 1.1); r.mesh.geometry.dispose(); cache.set(key, u);
+  const u = shot(r.group, cam, full ? 330 : 144, full ? 500 : 144, 1.1); r.dispose(); cache.set(key, u);
   if (cache.size > 220) cache.delete(cache.keys().next().value); return u;
 }
