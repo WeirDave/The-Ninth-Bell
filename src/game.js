@@ -221,7 +221,7 @@ export class Game {
   // ---- input ----
   initInput() {
     const c = this.renderer.domElement; const M = this.mouse;
-    addEventListener('mousemove', e => { if (this.space?.grab) { this.drag(e); return; } if (M.x !== e.clientX || M.y !== e.clientY) this.marked = null; M.x = e.clientX; M.y = e.clientY; M.over = e.target === c; });
+    addEventListener('mousemove', e => { if (this.space?.grab) { this.drag(e); return; } if (M.x !== e.clientX || M.y !== e.clientY) this.keyMark = null; M.x = e.clientX; M.y = e.clientY; M.over = e.target === c; });
     /* while Space is held, the button takes hold of the ground, even where an item's name lies over it */
     addEventListener('mousedown', e => {
       const s = this.space; if (!s?.down || e.button !== 0 || this.modal || !(e.target === c || e.target.closest?.('#labels'))) return; e.stopPropagation();
@@ -305,7 +305,7 @@ export class Game {
   }
   proj(x, y, z) { const v = new THREE.Vector3(x, y, z).project(this.cam); return { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }; }
   pick() {
-    if (this.marked) { if (this.markStands(this.marked)) return this.hover = this.marked; this.marked = null; }
+    if (this.keyMark) { if (this.markStands(this.keyMark)) return this.hover = this.keyMark; this.keyMark = null; }
     if (this.ui.over?.foe && !this.ui.over.dead) return this.hover = this.ui.over;
     const m = this.mouse, W = this.world; let b = null, bs = 1e9;
     const ppu = innerHeight / (2 * Math.tan(this.cam.fov * Math.PI / 360) * (this.zc || this.zoom));
@@ -452,7 +452,7 @@ export class Game {
     Object.assign(this, {
       tasks: [], party: [], foes: [], thralls: [], npcs: [], items: [], zones: [], uses: [], levels: {}, companions: {}, found: new Set(), pack: [], hints: {},
         hold: false, inFight: false, levelId: null, shops: {}, slow: 0, sel: null, wantPause: false, calmT: 0, lore: {}, fight: null, tally: {}, aim: null,
-        turns: null, danger: [], marked: null, struck: null, doorBy: null, intro: null, camping: null, finale: 0
+        turns: null, danger: [], keyMark: null, struck: null, doorBy: null, intro: null, camping: null, finale: 0
     });
     this.ui.boss(null); setDanger(0);
   }

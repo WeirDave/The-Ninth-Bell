@@ -27,18 +27,22 @@ test('a turn-based fight is won from the keyboard alone', async () => {
   assert.equal(n, 3); const said = new Set(); let turns = 0, stamp = 0; for (let i = 0; i < 6000 && g.foes.some(f => !f.dead); i++) {
     await run(.05); if (!g.mover) continue; if (g.turns.stamp !== stamp) { stamp = g.turns.stamp; turns++; } const a = g.mover; if (a.act || a.order || a.pend || g.busy()) continue;
     if (g.turns.acted && g.turns.swings < 1 || a.tried === stamp && g.turns.left < .1) { key(' '); continue; } if (a.tries !== stamp) { a.tries = stamp; a.k = 0; } if (++a.k > 5) { key(' '); await run(.05); continue; }
-    key('t'); assert.ok(g.marked?.foe); assert.equal(g.hover, g.marked); said.add(U.$('#say').textContent); key('Enter');
+    key('t'); assert.ok(g.keyMark?.foe); assert.equal(g.hover, g.keyMark); said.add(U.$('#say').textContent); key('Enter');
   }
   assert.ok(g.foes.every(f => f.dead), 'every enemy is dead'); assert.ok(turns > 1); assert.match([...said][0], /skeleton.*feet away/i); await run(3); assert.equal(g.turns, null, 'and the fight is over');
 });
 test('marking goes round, back with Shift, and lets go when the mouse moves', async () => {
-  const U = await game(), { g, key, win } = U; const L = g.markable('thing'); assert.ok(L.length > 2); key('y'); const a = g.marked; assert.equal(a, L[0]); key('y'); assert.notEqual(g.marked, a); key('Y', { shiftKey: true }); assert.equal(g.marked, a); g.pick(); assert.equal(g.hover, a);
-  for (const f of win.mousemove) f({ clientX: 5, clientY: 6, target: null }); assert.equal(g.marked, null);
+  const U = await game(), { g, key, win } = U; const L = g.markable('thing'); assert.ok(L.length > 2); key('y'); const a = g.keyMark; assert.equal(a, L[0]); key('y'); assert.notEqual(g.keyMark, a); key('Y', { shiftKey: true }); assert.equal(g.keyMark, a); g.pick(); assert.equal(g.hover, a);
+  for (const f of win.mousemove) f({ clientX: 5, clientY: 6, target: null }); assert.equal(g.keyMark, null);
 });
 test('somebody in the town can be spoken to without a mouse', async () => {
-  const U = await game(), { g, ui, key, run } = U, n = g.npcs[0]; Object.assign(g.hero, g.freeNear(n.x + 3, n.z + 1)); g.mouse.x = g.mouse.y = -4000; for (let i = 0; i < 60 && g.marked !== n; i++) key('y'); assert.equal(g.marked, n); key('Enter'); await run(8); assert.ok(ui.dlg || ui.panel, 'a conversation has begun');
+  const U = await game(), { g, ui, key, run } = U, n = g.npcs[0]; Object.assign(g.hero, g.freeNear(n.x + 3, n.z + 1)); g.mouse.x = g.mouse.y = -4000; for (let i = 0; i < 60 && g.keyMark !== n; i++) key('y'); assert.equal(g.keyMark, n); key('Enter'); await run(8); assert.ok(ui.dlg || ui.panel, 'a conversation has begun');
 });
 test('a spell goes to what is marked, or waits for a mark if there is none', async () => {
   const U = await game(), { g, key, run } = U; const h = g.hero; h.ch.cls = 'cleric'; h.ch.ready = { cureLight: 1, bless: 1 }; h.ch.cant = []; h.ch.bar = [{ t: 'spell', id: 'cureLight' }]; h.refresh(); h.hp = 1; g.mouse.x = g.mouse.y = -4000; g.join('brannoc'); g.setPause(true);
-  key('1'); assert.equal(g.aim, 'use'); key('y'); assert.ok(g.party.includes(g.marked)); for (let i = 0; i < 6 && g.marked !== h; i++) key('y'); assert.equal(g.marked, h); key('Enter'); assert.equal(g.aim, null); g.setPause(false); await run(4); assert.ok(!(h.ch.ready.cureLight > 0), 'the spell has been cast');
+  key('1'); assert.equal(g.aim, 'use'); key('y'); assert.ok(g.party.includes(g.keyMark)); for (let i = 0; i < 6 && g.keyMark !== h; i++) key('y'); assert.equal(g.keyMark, h); key('Enter'); assert.equal(g.aim, null); g.setPause(false); await run(4); assert.ok(!(h.ch.ready.cureLight > 0), 'the spell has been cast');
+});
+test('nothing that the game keeps hides one of its own rules', async () => {
+  const { g } = await game(), clash = Object.keys(g).filter(k => !['lights', 'warm'].includes(k) && /* the bench puts its own there */ (() => { for (let p = Object.getPrototypeOf(g); p && p !== Object.prototype; p = Object.getPrototypeOf(p)) if (typeof Object.getOwnPropertyDescriptor(p, k)?.value === 'function') return true; return false; })());
+  assert.deepEqual(clash, []);
 });
