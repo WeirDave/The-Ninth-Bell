@@ -64,6 +64,7 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 | **Continue** | Goes on with the saved game. Shown only if there is one. |
 | **The last page** | Takes the place of "Continue" once a game has reached its ending. |
 | **New game** | Begins again. If there is a saved game, it asks first, and says what becomes of that one. See [Saved Games](#saved-games). |
+| **Saved games** | At the upper left. Chooses one of three games. See [Saved Games](#saved-games). |
 | **Settings** | See [Settings](#settings). |
 | **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). Shown after the first game that has come to an end. |
 | **Version … is out** | See [Updating](#updating). Shown below the buttons of a downloaded copy when there is a newer version. |
@@ -102,7 +103,7 @@ A downloaded copy has the same buttons, and also a start file for each version. 
 
 ## Keys and Controls
 
-Everything can be done with the mouse alone. The keys are quicker.
+Everything can be done with the mouse alone, and everything can be done with the keys alone. The keys are quicker.
 
 ### In the halls
 
@@ -146,6 +147,40 @@ Everything can be done with the mouse alone. The keys are quicker.
 | `T` | Talents. While a companion is waiting to talk, it opens that conversation instead. |
 | `M` | Sound on or off, like the speaker at the upper left |
 | `Esc` | Close, go back, or open the menu |
+
+### Every button by key
+
+`Tab` puts a white ring round a button, on the title, in the settings, in town, while a character is made, and on every other screen with buttons. The halls, a fight, the menu and the journal have keys of their own for everything.
+
+| Key | What it does |
+|---|---|
+| `Tab`, `Shift`+`Tab` | Next button, or the one before |
+| Arrow keys | The closest button on that side, unless the screen uses them for something else |
+| `Enter` or `Space` | Press the button with the ring. While a character is made, only `Enter`. |
+
+What the ring is on is described as if the mouse pointed at it. Moving the mouse takes the ring away.
+
+### Changing the keys
+
+"Keys", at the bottom of the [settings](#settings), lists what the keys do. Click a row, and press the new key for it. If that key already had a use, the two change places, so nothing is ever without a key. Letters, signs, `Space`, `Tab` and `Shift` can be used. The numbers, the arrows, `Enter` and `Esc` stay as they are.
+
+The game then names the new keys on its buttons and in its help. They are kept in this browser. "The usual keys" on the same page brings back the ones in the tables above. Screens that are touched do not have this page.
+
+### Large text
+
+"Text: Normal", at the bottom of the [settings](#settings), changes to "Text: Large". Letters are then two thirds larger in conversations, notes, the journal, the messages in the halls, the help in the first fight, and what is told about an action whose button is pointed at. What does not fit on one page goes on to the next with "More", or `F`. Everything said is then there at once, also with "Word by word". The other screens stay as they are.
+
+### With a screen reader
+
+The pixel version tells a screen reader, in the order in which it happens:
+
+- what is said in a conversation, with the answers and their numbers, and what comes of an answer
+- notes, and the messages in the halls: the room, what can be used in front of the party, and what the others say
+- in a fight, whose turn it is, the chosen action, what is on the chosen square with the chance to hit, everything that happens, and how it ends
+- any other screen when it opens, and then what changes on it
+- the button with the [ring](#every-button-by-key)
+
+This is a first step. Walking through the halls is not described yet, so finding the way there still needs eyes.
 
 ---
 
@@ -546,6 +581,7 @@ Somebody of two classes needs half as much again for each level. Nobody in a gam
 - The bottom row costs two points, and each person can learn only one of the two there.
 - At level 8, somebody of one class can learn a **mastery**, in a fourth row. It costs one point, and only one of the two can be learned.
 - Somebody of two classes has both trees, and one set of points for them. They have no masteries.
+- `Page Up` and `Page Down` turn to another person.
 - `F` learns what is chosen, and pressed again goes on to the next choice and the next person. The button takes something back.
 - Whatever has been learned can be taken back until the next fight is won.
 
@@ -620,7 +656,7 @@ Once an ending has been seen, the button "Extra rules" stands at the lower left 
 | Setting | Choices (the default is in bold) | What it does |
 |---|---|---|
 | **When everybody falls** | **Retry, or go home** · The game is over | Whether a lost fight can be tried again. Counts from the next new game. |
-| **Enemies** | Gentle · **Ordinary** · Stronger | How hard enemies hit, how often, and how many hit points they have. "Gentle" is what "Ordinary" was before version 4.32.0, and a game from that time keeps it. One or two people meet the same on "Gentle" and "Ordinary". A click also changes the current game, from its next fight on |
+| **Enemies** | Gentle · **Ordinary** · Stronger | How hard enemies hit, how often, and how many hit points they have. "Gentle" is what "Ordinary" was before version 4.32.0, and a game from that time keeps it. One or two people meet the same on "Gentle" and "Ordinary". It can also be chosen in the last step of [creating a character](#creating-a-character), and after a second lost fight. A click also changes the current game, from its next fight on |
 | **Fight speed** | **Normal** · Fast · Very fast | How quickly moves and attacks are shown |
 | **End of the round** | **With the button** · Automatic | Whether the enemies wait for "End round", or take their turn as soon as nobody in the party can do more |
 | **Dice in fights** | **Visible dice roll** · Only the result | Whether a rolling die is shown for attacks and saving throws |
@@ -630,18 +666,20 @@ Once an ending has been seen, the button "Extra rules" stands at the lower left 
 | **Sound** | **Loud** · Off · Quiet · Medium | How loud the sound effects are. "Off" silences the music too |
 | **Music** | **Quiet** · Medium · Loud · Off | How loud the music is |
 | **Mist in the halls** | **Light** · Heavy · Off | Only for looks. "Off" also takes away the water on the floors. |
-| **Shaking and swaying** | **On** · Off | Whether heavy blows shake the picture and it sways with every step. "Off" from the start if the system is set to reduce motion. |
+| **Shaking and flashing** | **On** · Off | Whether heavy blows shake the picture, it sways with every step, and blows and buttons flash or blink. With "Off" the picture stays still and nothing blinks. "Off" from the start if the system is set to reduce motion. |
 | **Look for new versions** | **On** · Off | Whether the game looks for a newer version when it starts. See [Updating](#updating). Not shown on the web page. |
 | **Full screen** | **On** · Off | Whether the game fills the screen when it is begun or continued. Shown only where the browser allows it. An iPhone does not: ["Add to Home Screen"](#phones-and-tablets) takes its place there. |
 
-On the title screen, "Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it. "About", to the left of it, says who made the game, under which license, what it sends and where to get help. "Bring back the earlier game" stands above "Backup" when there is one. See [Saved Games](#saved-games).
+"Keys" and "Text: Normal", at the bottom, lead to [other keys](#changing-the-keys) and [larger letters](#large-text). On the title screen, "Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it. "About", at the upper right, says who made the game, under which license, what it sends and where to get help. "Bring back the earlier game" stands above "Backup" when there is one. See [Saved Games](#saved-games).
 
 ---
 
 ## Saved Games
 
 - The game saves **after every action**, including in the middle of a fight.
-- There is **one saved game** at a time. When a new one begins, the game before it is kept as well, unless it was over. "Bring back the earlier game" under "Settings", above "Backup", exchanges the two. Only the last one is kept.
+- **Three games** can lie side by side. "Saved games", at the upper left of the title screen, shows who is in each and chooses the one that "Continue" and "New game" are about. A game saved before there were three is "Game 1".
+- When a new game begins in the place of another, the one before it is kept as well, unless it was over. "Bring back the earlier game" under "Settings", above "Backup", exchanges the two. Only the last one is kept, for each of the three places.
+- The settings and "Earlier games" are the same for all three.
 - Saved games from earlier versions keep working.
 
 | Played with | Where the saved game is |
@@ -660,8 +698,8 @@ They are separate, so a game begun on the web page does not appear in the downlo
 
 | Button | What it does |
 |---|---|
-| **Save to a file** | Writes the saved game and the list "Earlier games" to a file, which goes to the downloads of the browser. |
-| **Load from a file** | Reads such a file. It shows who is in it, and asks before the saved game is replaced. |
+| **Save to a file** | Writes the saved game that is chosen now and the list "Earlier games" to a file, which goes to the downloads of the browser. |
+| **Load from a file** | Reads such a file. It shows who is in it, and asks before the saved game that is chosen now is replaced. |
 
 This also moves a game to another browser or computer, or from the web page to the downloaded game. The settings are not in the file.
 

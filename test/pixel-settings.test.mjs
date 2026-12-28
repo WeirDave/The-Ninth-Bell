@@ -29,7 +29,7 @@ test('all fourteen settings fit with their descriptions, whatever is chosen and 
 });
 test('during a game the settings offer the same rows, but nothing that is about the saved game', async () => {
   const { drawSettings } = await import('../pixel/screens.js'), G = { S: { stage: 'fight', party: [], grim: true }, R: null }; settings(true); ui.hot = []; drawSettings(G, true);
-  assert.equal(ui.hot.filter(b => b.w === 228).length, 14); assert.deepEqual(ui.hot.filter(b => b.w !== 228).map(b => b.w), [110], 'only "Done"'); settings(false);
+  assert.equal(ui.hot.filter(b => b.w === 228).length, 14); assert.deepEqual(ui.hot.filter(b => b.w !== 228).map(b => b.w), [81, 110], 'only the size of the text and "Done"'); settings(false);
 });
 test('"Sound" goes through every volume to "Off", and old settings are as loud as before', async () => {
   const { opt } = await import('../pixel/screens.js'), { sound, LOUD } = await import('../pixel/sound.js'), G = { S: null, R: null, resume() {}, create() {}, erase() {}, widen() {} }; assert.equal(sound.loud, 1); settings(true);

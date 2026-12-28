@@ -2,8 +2,12 @@
 import { PAL, PAL_FOES } from './art.js';
 import { RACES, CLASSES, ABILITY_NAME } from './party.js';
 import { optionsOf, textOf } from './story.js';
-import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, tray, wash, touch, dress, dressed, headFrom, palOf, sprite, short, uses, keyed } from './draw.js';
+import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, tray, wash, touch, dress, dressed, headFrom, palOf, sprite, short, uses, keyed, digit } from './draw.js';
 import { SFX } from './sound.js';
+import { tell } from './voice.js';
+import { large, LW } from './large.js';
+import { asked, drawBigTalk, turnBig } from './bigtalk.js';
+import { blink, pulse } from './motion.js';
 import { opt } from './screens.js';
 import { blend } from './shade.js';
 import { townsman } from './townsfolk.js';
@@ -12,7 +16,7 @@ import { portrait, faceOf, hasFace } from './faces.js';
 import { scenery, hasScene } from './scenes.js';
 import { OMENS } from './omens.js';
 import { taleIn, ownerOf, named } from './tales.js';
-import { drawRoll, drawResult, lasts, TUMBLE, KNOCKS } from './die.js';
+import { drawRoll, drawResult, resultOf, lasts, TUMBLE, KNOCKS } from './die.js';
 import { openTalk, answer, goOn, untold, maxOf, isDead } from './market.js';
 import { magesOf, wearyOf, shortOf, stockOf, pointsOf } from './saga.js';
 
@@ -89,7 +93,7 @@ export function drawParty(G, o = {}) {
   const S = G.S; tray();
   for (let i = 0; i < 4; i++) {
     const x = 5 + i * 63, m = S.party[i], w = 61;
-    if (!m) { panel(x, 232, w, 35, '#322a3c', '#14101d'); mid(x + w / 2, 246, 'Nobody', '#5a5066'); if (o.empty) button(x, 232, w, 35, o.empty); continue; }
+    if (!m) { panel(x, 232, w, 35, '#322a3c', '#14101d'); mid(x + w / 2, 246, 'Nobody', '#948aa2'); if (o.empty) button(x, 232, w, 35, o.empty); continue; }
     const max = maxOf(m), hp = G.hpOf?.(m) ?? m.hp, out = isDead(m), c = out ? '#ff7a6a' : hp / max < .5 ? '#f0c050' : GREEN, h = inBox({ x, y: 232, w, h: 35 });
     panel(x, 232, w, 35, o.on === m.id ? GOLD : h ? '#a88654' : '#5c4a46', o.on === m.id ? '#262034' : '#1a1524');
     g.globalAlpha = out ? .35 : 1; bust(m, x + 3, 234, 15); g.globalAlpha = 1;
@@ -106,7 +110,7 @@ export function drawParty(G, o = {}) {
   }
   icon('gold', 262, 235); text(279, 238, S.gold); icon('potion', 262, 251); text(279, 254, S.potions);
   const p = S.party.reduce((n, m) => n + pointsOf(m), 0);
-  if (p && !o.button && Math.floor(ui.now / 350) % 2) rect(315, 231, 72, 25, GOLD);
+  if (p && !o.button && blink(ui.now, 350)) rect(315, 231, 72, 25, GOLD);
   const B = o.button || { n: 'Talents', f: () => { SFX.tick(); G.party(true); } };
   wideButton(316, 232, 70, B.n, B.f);
   mid(351, 258, p ? `${p} point${p > 1 ? 's' : ''}` : 'No points', p ? GOLD : DIM);
@@ -133,12 +137,12 @@ const NEXT = 400;
 function drawTale(id, m, x = 24, y = 26) {
   const t = ui.now, O = OMENS[id], floor = y + 82; panel(x - 2, y - 2, 84, 100, '#a88654', '#0a080e');
   g.save(); g.beginPath(); g.rect(x, y, 80, 96); g.clip(); rect(x, y, 80, 96, '#1a1426'); for (let i = 0; i < 6; i++) for (let j = 0; j < 9; j++) rect(x + j * 18 - (i % 2) * 9, y + i * 12, 17, 11, '#211a30'); rect(x, y + 70, 80, 26, '#2c2438'); rect(x, y + 70, 80, 1, '#443a54');
-  glow(x + 40, y + 52, 52, '#ff9a40', .34 + .05 * Math.sin(t / 210));
+  glow(x + 40, y + 52, 52, '#ff9a40', .34 + .05 * pulse(t / 210));
   if (!O) { if (m) { rect(x + 18, floor + 6, 44, 4, '#000000', .35); stand(figure(m), x + 40, floor + 9, 3.5); } g.restore(); return; }
   if (m) { rect(x + 5, floor + 9, 22, 3, '#000000', .35); stand(figure(m), x + 16, floor + 12, 1.5); }
   const who = O.who || [], a = O.art, k = a ? Math.max(1, Math.floor(Math.min((who.length ? 14 : 54) / a[0].length, 60 / a.length))) : 0, c = x + (m ? 54 : 40);
   who.forEach((f, i) => { const q = c + (i - (who.length - 1) / 2) * 30; rect(q - 11, floor - 1, 22, 3, '#000000', .35); stand(sprite(f, '', i % 2 > 0), q, floor, 2); });
-  if (a) { const C = { ...PAL, ...PAL_FOES, ...O.pal }, w = a[0].length * k, X = Math.round(c - w / 2), Y = floor - a.length * k; rect(X, floor - 1, w, 3, '#000000', .35); a.forEach((r, j) => [...r].forEach((q, i) => { if (C[q]) rect(X + i * k, Y + j * k, k, k, C[q]); })); if (O.glow) glow(c, floor - 24, 40, '#ffb050', .4 + .1 * Math.sin(t / 130)); }
+  if (a) { const C = { ...PAL, ...PAL_FOES, ...O.pal }, w = a[0].length * k, X = Math.round(c - w / 2), Y = floor - a.length * k; rect(X, floor - 1, w, 3, '#000000', .35); a.forEach((r, j) => [...r].forEach((q, i) => { if (C[q]) rect(X + i * k, Y + j * k, k, k, C[q]); })); if (O.glow) glow(c, floor - 24, 40, '#ffb050', .4 + .1 * pulse(t / 130)); }
   g.restore();
 }
 const BOX = { x: 118, y: 24, w: 346, h: 108 };
@@ -151,9 +155,9 @@ export function drawTalk(G, talk, behind = () => false) {
   if (S.talk?.id !== talk.id || !S.talk.node) openTalk(S, talk);
   const T = S.talk, node = talk.nodes[T.node], said = T.said !== null, words = said ? T.said || 'So it is settled.' : textOf(node, S),
     key = [talk.id, T.node, said].join();
-  if (shown !== key) { shown = key; since = ui.now; }
-  const own = taleIn(talk.id), m = ownerOf(S, own); mid(W / 2, 8, named(talk.n, m), GOLD);
-  if (own || talk.id === 'past:place') drawTale(talk.id, m); else if (hasScene(talk.id)) scenery(talk.id, 24, 26); else portrait(talk.who, 24, 26, 2);
+  const own = taleIn(talk.id), m = ownerOf(S, own); if (!large.on) mid(W / 2, 8, named(talk.n, m), GOLD);
+  const picture = (x, y) => { if (own || talk.id === 'past:place') drawTale(talk.id, m, x, y); else if (hasScene(talk.id)) scenery(talk.id, x, y); else portrait(talk.who, x, y, 2); };
+  if (large.on) { drawLarge(G, talk, { key, words, title: named(talk.n, m), picture }); return; } picture(24, 26);
   const face = faceOf(talk.who), who = said && S.party.find(m => m.id === T.who);
   if (face && talk.role) { if (placed) rect(64 - (tw(talk.role) >> 1) - 4, 126, tw(talk.role) + 8, 11, '#0a080e', .8); mid(64, 128, talk.role, DIM); }
   const L = wrap(words, BOX.w - 24).slice(0, 8), told = said ? untold(T.gains, words) : T.gains, gains = Math.min(said ? 3 : 1, told.length),
@@ -161,6 +165,7 @@ export function drawTalk(G, talk, behind = () => false) {
   panel(BOX.x, top, BOX.w, BOX.y + BOX.h - top, said ? T.ok ? '#6a9a58' : '#a04848' : '#5c4a6a', '#17121f');
   const heard = speech(L), age = opt.spoken ? ui.now - since : Infinity, done = age >= heard.end,
     O = said ? [] : optionsOf(node, S), col = said ? T.ok ? '#d8f0c8' : '#ffc0b0' : CR;
+  if (shown !== key) { shown = key; since = ui.now; voice(talk, T, m, words, told, O); }
   full = opt.spoken ? heard.end + Math.max(0, O.length - 1) * NEXT : 0;
   heard.L.forEach((l, i) => { const s = l.filter(q => q[1] <= age).map(q => q[0]).join(''); if (s) text(BOX.x + 12, top + 10 + i * 11, s, col); });
   // A click anywhere shows the rest. The answers that are there already lie over it.
@@ -178,16 +183,29 @@ export function drawTalk(G, talk, behind = () => false) {
       if (age < heard.end + i * NEXT) return;
       const y = 138 + i * 22, no = o.why, on = o.live && inBox({ x: 24, y, w: 440, h: 20 }), N = o.o.need || {}, act = (N.cls || o.o.check) && o.live;
       panel(24, y, 440, 20, on ? GOLD : no ? '#4a4050' : '#a88654', no ? '#1c1826' : on ? '#4a281e' : '#2a2030');
-      text(34, y + 7, touch ? '' : i + 1, no ? '#5a5066' : OR); if (act) bust(o.who, 44, y + 2, 16);
+      text(34, y + 7, touch ? '' : i + 1, no ? '#948aa2' : OR); if (act) bust(o.who, 44, y + 2, 16);
       text(act ? 68 : 48, y + 7, o.n, no || o.asked ? DIM : CR);
       // Whoever would act is shown, and what is checked. How likely it is to go well is never told. A price is, because it is paid in any case.
-      const note = no || [N.gold && `Costs ${N.gold} gold`, N.potion && `Takes ${N.potion > 1 ? N.potion + ' potions' : 'a potion'}`, o.o.check && `${ABILITY_NAME[o.o.check]} check`,
-        o.asked && 'Asked before'].filter(Boolean).join(', ');
+      const note = noteOn(o);
       right(456, y + 7, note, no ? '#c07868' : DIM);
       button(24, y, 440, 20, () => { if (no) { SFX.no(); return; } pickAnswer(G, o); });
     });
     if (!O.length) wideButton(W / 2 - 60, 152, 120, keyed('Go on'), () => leave(G, goOn));
   }
+  drawParty(G);
+}
+/** The same for a screen reader, all at once. */
+function voice(talk, T, m, words, told, O) {
+  const said = T.said !== null; tell([!said && T.node === talk.start && named(talk.n, m), said && T.roll && (T.ok ? 'It works.' : 'It fails.'), words, ...told, ...O.map((o, i) => `${i + 1}: ${o.n}${o.why ? `, ${o.why}` : ''}`)].filter(Boolean).map(s => /[.?!"]$/.test(s) ? s : s + '.').join(' '));
+}
+/** What stands beside an answer: why it cannot be given, what it costs, or which score is checked. */
+const noteOn = o => { const N = o.o.need || {}; return o.why || [N.gold && `Costs ${N.gold} gold`, N.potion && `Takes ${N.potion > 1 ? N.potion + ' potions' : 'a potion'}`, o.o.check && `${ABILITY_NAME[o.o.check]} check`, o.asked && 'Asked before'].filter(Boolean).join(', '); };
+/** The same conversation in large text. Everything is there at once, on as many pages as it takes. */
+function drawLarge(G, talk, { key, words, title, picture }) {
+  const S = G.S, T = S.talk, said = T.said !== null, told = said ? untold(T.gains, words) : T.gains, O = said ? [] : optionsOf(talk.nodes[T.node], S), col = said ? T.ok ? '#d8f0c8' : '#ffc0b0' : CR; full = 0; if (shown !== key) { shown = key; since = ui.now; voice(talk, T, ownerOf(S, taleIn(talk.id)), words, told, O); }
+  const lines = [...wrap(words, LW - 74).map(s => [s, col]), ...told.flatMap(t => wrap(t, LW - 74).map(s => [s, t.includes('-') || /harder/.test(t) ? '#ff9a7a' : '#ffe9a0'])), ...(said && T.roll ? resultOf(T.roll).flatMap(t => wrap(t, LW - 74).map(s => [s, DIM])) : [])];
+  drawBigTalk(key, { title, lines, picture: () => picture(2, 2), frame: said ? T.ok ? '#6a9a58' : '#a04848' : '#5c4a6a', next: said ? () => { SFX.tick(); leave(G, goOn); } : O.length ? null : () => leave(G, goOn),
+    answers: O.map(o => { const who = o.live && ((o.o.need || {}).cls || o.o.check) && o.who?.name, note = noteOn(o); return { t: `${o.n}${note || who ? ` (${[who, note].filter(Boolean).join(': ')})` : ''}`, live: !o.why, dim: o.asked, f: () => { if (o.why) { SFX.no(); return; } pickAnswer(G, o); } }; }) });
   drawParty(G);
 }
 function pickAnswer(G, o) {
@@ -227,11 +245,12 @@ function leave(G, fn) {
 export function talkKey(G, talk, e) {
   const S = G.S, T = S.talk; if (!T) return false;
   const go = uses(e); if (go && e.repeat) return true;
-  if (isRolling(G)) { if (!go && !(+e.key > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
+  if (isRolling(G)) { if (!go && !(digit(e) > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
+  if (go && large.on && turnBig()) return true; if (large.on && !go && !asked() && digit(e) > 0) return true;
   if (go && ui.now - since < full) { since = -1e9; return true; }
   const out = e.key === 'Escape'; if (T.said !== null) { if (go || out) leave(G, goOn); return go || out; }
   // Esc says goodbye where there is a way to do so, and otherwise leads to the menu as it does everywhere.
-  const O = optionsOf(talk.nodes[T.node], S), o = out ? O.find(q => q.live && q.o.to === null && q.o.later) : O[+e.key - 1] || (go && O.length === 1 ? O[0] : null);
+  const O = optionsOf(talk.nodes[T.node], S), o = out ? O.find(q => q.live && q.o.to === null && q.o.later) : O[digit(e) - 1] || (go && O.length === 1 ? O[0] : null);
   if (!o) return false;
   if (!o.live) SFX.no(); else pickAnswer(G, o);
   return true;

@@ -1,4 +1,5 @@
 // The page about one person: who they are, and what they wear and carry. Opened with a click on a portrait.
+import { pulse } from './motion.js';
 import { ABIL, GEAR, SAVES, saveOf, picOf, placeOf } from './rules.js';
 import { ABILITIES, ABILITY_NAME, ABILITY_USE, CLASSES } from './party.js';
 import { full, handles, called, calledWhole, fits, plusAt, numberOf, handsFull, hasShield, castsLeft, stockOf } from './saga.js';
@@ -88,7 +89,7 @@ const alcove = hue => indoors('alcove' + hue, p => {
 });
 /** The person in the middle, with the places for everything they wear and hold round them. */
 function drawWorn(S, m, tip, fight) {
-  const cls = m.cls.split('+')[0]; g.drawImage(alcove(HUE[cls]), 0, 0); glow(330, 60, 60, '#ff9a40', .3 + .04 * Math.sin(ui.now / 200)); rect(288, 167, 84, 4, '#000000', .35); stand(figure(m), 330, 169, 4);
+  const cls = m.cls.split('+')[0]; g.drawImage(alcove(HUE[cls]), 0, 0); glow(330, 60, 60, '#ff9a40', .3 + .04 * pulse(ui.now / 200)); rect(288, 167, 84, 4, '#000000', .35); stand(figure(m), 330, 169, 4);
   for (const o of SPOTS) {
     const { place: p, x, y, side } = o, w = at(m, o), has = w.id || w.own, on = tip?.spot === o.i, [edge, back] = shade(w.plus, w.id), spare = spareFor(S, m, o), n = 30;
     rect(x - 1, y - 1, n + 2, n + 2, '#08060c'); rect(x, y, n, n, on ? '#ffffff' : edge || (has ? '#c09a5c' : '#5a4c5e')); rect(x + 1, y + 1, n - 2, n - 2, '#08060c'); rect(x + 2, y + 2, n - 4, n - 4, back || '#15101d');

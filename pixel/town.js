@@ -1,4 +1,5 @@
 // Vessen: the view of the town at dusk, and the places in it. Prices and rules are in market.js.
+import { pulse } from './motion.js';
 import { GEAR, picOf } from './rules.js';
 import { ABILITIES, ABILITY_NAME, CLASSES, RACES, traitsOf, leaningOf } from './party.js';
 import { TALENTS } from './talents.js';
@@ -519,7 +520,7 @@ function backLife(t, eight = false) {
     const w = 60 + i * 17, x = ((t / (150 + i * 40) + i * 131) % (W + w * 2)) - w, y = 26 + i * 13;
     for (let j = 0; j < 3; j++) rect(x + j * 9, y + j * 2, w - j * 16, 2, i > 3 ? '#e08860' : '#7a4470', .22);
   }
-  const ring = Math.max(0, Math.sin(t / 1500)), beat = .35 + .4 * ring;
+  const ring = Math.max(0, pulse(t / 1500)), beat = .35 + .4 * ring;
   glow(290 + EAST, 66 + LOW, 58, '#8040e0', beat); glow(290 + EAST, 72 + LOW, 20, '#c080ff', beat + .2);
   rect(288 + EAST, 64 + LOW, 5, 13, '#c090ff', .5 + .4 * ring); rect(289 + EAST, 66 + LOW, 3, 11, '#f0d8ff', .4 + .5 * ring);
   for (const [x, y] of [[287, 50], [290, 49], [292, 52], [288, 53], [290, 52]]) rect(x + EAST, y + LOW, 2, 2, '#b880ff', .4 + .5 * ring);
@@ -562,12 +563,12 @@ export function snowfall(t, k = 1, wind = 0, bottom = 228) {
 /** Everything that moves in front of the houses. It snows on every visit: gently, thickly, or with a wind. */
 function frontLife(t, S) {
   smoke(88, 59, t); smoke(149, 62, t + 900); smoke(54, 82, t, 9); smoke(213, 86, t + 500);
-  const f = .7 + .15 * Math.sin(t / 90) + .1 * Math.sin(t / 37); glow(35, 150, 30, '#ff7020', f * .75);
+  const f = .7 + .15 * pulse(t / 90) + .1 * pulse(t / 37); glow(35, 150, 30, '#ff7020', f * .75);
   glow(118, 146, 40, '#ff9030', .35); glow(264, 146, 24, '#ffa040', .3); glow(376, 118, 26, '#8060ff', .3);
   for (let i = 0; i < 6; i++) {
     const k = (t / 900 + i / 6 + noise(i)) % 1; rect(37 + Math.sin(i * 9) * 8 + k * 6, 146 - k * 22, 1, 1, i % 2 ? '#ffd060' : '#ff8a28', 1 - k);
   }
-  for (const [x, y] of LAMPS) glow(x + 1, y - 36, 20, '#ffa840', .55 + .06 * Math.sin(t / 160 + x));
+  for (const [x, y] of LAMPS) glow(x + 1, y - 36, 20, '#ffa840', .55 + .06 * pulse(t / 160 + x));
   for (const x of [427, 460]) { flame(g, x + 1, 133, Math.floor(t / 130 + x) % 2, 3); glow(x + 1, 128, 18, '#ff8a28', f * .6); }
   const kind = (S?.tally?.fights || 0) % 3;
   if (kind === 1) snowfall(t, 1.7, .3); else if (kind === 2) snowfall(t, 1.3, 1.5); else snowfall(t, .8, 0);
@@ -607,7 +608,7 @@ function plate(x, y, s, mark, hot) {
 }
 /** An arrow that hops above the place to go to next. */
 export function arrow(x, y) {
-  const j = Math.round(Math.abs(Math.sin(ui.now / 240)) * 4); y -= j; x = Math.round(x);
+  const j = Math.round(Math.abs(pulse(ui.now / 240)) * 4); y -= j; x = Math.round(x);
   for (const [d, c] of [[1, INK], [0, GOLD]]) {
     rect(x - 2 - d, y - 9 - d, 5 + d * 2, 5 + d, c); for (let i = 0; i < 5; i++) rect(x - 4 + i - d, y - 4 + i, 9 - i * 2 + d * 2, 1 + d, c);
   }
@@ -632,6 +633,8 @@ function atDoor(k) { const h = HOUSES[k]; if (h.who) stand(folk(h.who), h.x + h.
 /** The town with nobody to speak to, for the title and the opening. */
 export /** The letters of the sign on the hill. The pictures hold no letters, as on the boards of the houses. */
 const signText = () => text(SIGN.x + boardOf(SIGN).text, SIGN.board + 3, SIGN.name, '#ffe9b8');
+/** The town as a picture behind something else. Its signs are not read out then. */
+export function drawFar(...a) { const words = ui.words; ui.words = null; drawView(...a); ui.words = words; }
 export function drawView(t = ui.now, S = null, eight = false) {
   g.drawImage(scene(), 0, 0); backLife(t, eight); signText(); for (const k in HOUSES) drawHouse(k); frontLife(t, S);
 }
@@ -645,11 +648,11 @@ export function drawTown(G) {
   for (const k in HOUSES) {
     const h = HOUSES[k], y = BASE - h.h, C = houseOf(k);
     if (hot === k || (hot === 'abbey' && k === 'gate')) edge(k, C, h.x, y, '#ffffff', 1);
-    else if (next.place === k) edge(k, C, h.x, y, GOLD, .5 + .4 * Math.sin(t / 260)); drawHouse(k); atDoor(k);
+    else if (next.place === k) edge(k, C, h.x, y, GOLD, .5 + .4 * pulse(t / 260)); drawHouse(k); atDoor(k);
   }
   frontLife(t, S);
   // The lantern by the door of the inn burns as soon as one in the abbey does, and it is where the party arrives.
-  if (Shop.levelsOpen(S).some(d => litOn(S, d))) { rect(101, 144, 3, 24, INK); rect(102, 145, 1, 22, '#8a6a40'); rect(99, 167, 7, 2, INK); icon('map_lit', 96, 133); glow(102, 140, 34, '#ff9a30', .55 + .08 * Math.sin(t / 170)); }
+  if (Shop.levelsOpen(S).some(d => litOn(S, d))) { rect(101, 144, 3, 24, INK); rect(102, 145, 1, 22, '#8a6a40'); rect(99, 167, 7, 2, INK); icon('map_lit', 96, 133); glow(102, 140, 34, '#ff9a30', .55 + .08 * pulse(t / 170)); }
   // The abbey itself leads to its gate, and the churchyard to Edda. Both come before the houses, which stand in front of them.
   button(280, 29, 88, 100, () => enter(G, 'gate'), { place: 'abbey' }); button(296, 132, 49, 29, () => speak(G, 'edda'), { place: 'yard' });
   for (const k in HOUSES) { const h = HOUSES[k]; button(h.x, BASE - h.h, h.w, h.h + 3, () => enter(G, k), { place: k }); }
@@ -677,7 +680,7 @@ function person(G, k, o, hot, mark) {
   shadow(o.x, o.y);
   const S = folk(k, k === 'edda');
   if (hot) edge(k, S, Math.round(o.x - S.width / 2), o.y - S.height + 1, '#ffffff', 1);
-  else if (mark) edge(k, S, Math.round(o.x - S.width / 2), o.y - S.height + 1, GOLD, .6 + .4 * Math.sin(ui.now / 260));
+  else if (mark) edge(k, S, Math.round(o.x - S.width / 2), o.y - S.height + 1, GOLD, .6 + .4 * pulse(ui.now / 260));
   stand(S, o.x, o.y - (Math.sin(ui.now / 900 + o.x) > .3 ? 1 : 0)); breath(o.x, o.y - 17, o.x, k === 'edda');
   // Somebody who may have something new to say has a small sign overhead.
   if (mark) arrow(o.x, o.y - 25);
@@ -689,7 +692,7 @@ const KEEPER = { forge: 'bastien', inn: 'innkeeper', shop: 'pell', school: 'perp
 const hasNews = (S, k) => !!k && tells(S, k);
 /** The small sign over somebody who may have something new to say. */
 function newsSign(x, y) {
-  y += Math.round(Math.sin(ui.now / 400 + x)); rect(x - 5, y - 2, 11, 12, INK);
+  y += Math.round(pulse(ui.now / 400 + x)); rect(x - 5, y - 2, 11, 12, INK);
   rect(x - 1, y + 10, 4, 2, INK); rect(x - 4, y - 1, 9, 10, '#f0e6d0'); rect(x, y + 9, 2, 2, '#f0e6d0');
   rect(x, y + 1, 1, 4, '#b83a40'); rect(x, y + 6, 1, 1, '#b83a40');
 }
@@ -904,22 +907,22 @@ export const indoors = (k, fn) => once('room' + k, W, 228, (p, q) => { sunset = 
 const LIFE = {
   inn(t) {
     for (const x of INN_WINDOWS) outsideOf(t, x, 44);
-    glow(293, 72, 70, '#ff8a30', .55 + .1 * Math.sin(t / 110)); flame(g, 287, 83, Math.floor(t / 120) % 2);
+    glow(293, 72, 70, '#ff8a30', .55 + .1 * pulse(t / 110)); flame(g, 287, 83, Math.floor(t / 120) % 2);
     flame(g, 298, 83, Math.floor(t / 140) % 2 === 0, 2); glow(40, 50, 40, '#ffb050', .25);
   },
   forge(t) {
-    glow(241, 82, 60, '#ff7020', .6 + .12 * Math.sin(t / 90)); glow(130, 78, 22, '#ff8a28', .5 + .1 * Math.sin(t / 300));
+    glow(241, 82, 60, '#ff7020', .6 + .12 * pulse(t / 90)); glow(130, 78, 22, '#ff8a28', .5 + .1 * pulse(t / 300));
     for (let i = 0; i < 9; i++) {
       const k = (t / 1100 + i / 9) % 1; rect(228 + noise(i) * 26 + Math.sin(k * 6 + i) * 5, 86 - k * 50, 1, 1, i % 2 ? '#ffd060' : '#ff8a28', 1 - k);
     }
   },
   chapel(t) {
     for (const x of [205, 277]) {
-      glow(x + 1, 89, 18, '#ffb050', .7 + .1 * Math.sin(t / 130 + x)); rect(x, 88 + (Math.floor(t / 150 + x) % 2), 2, 4, '#ffe98a');
+      glow(x + 1, 89, 18, '#ffb050', .7 + .1 * pulse(t / 130 + x)); rect(x, 88 + (Math.floor(t / 150 + x) % 2), 2, 4, '#ffe98a');
     }
   },
-  shop(t) { outsideOf(t, 14, 42); glow(121, 45, 40, '#ffb050', .5 + .05 * Math.sin(t / 170)); },
-  school(t) { for (const x of SCHOOL_WINDOWS) outsideOf(t, x, 36); glow(273, 71, 34, '#ffb050', .6 + .08 * Math.sin(t / 130)); rect(273, 69 + (Math.floor(t / 150) % 2), 2, 3, '#ffe98a'); },
+  shop(t) { outsideOf(t, 14, 42); glow(121, 45, 40, '#ffb050', .5 + .05 * pulse(t / 170)); },
+  school(t) { for (const x of SCHOOL_WINDOWS) outsideOf(t, x, 36); glow(273, 71, 34, '#ffb050', .6 + .08 * pulse(t / 130)); rect(273, 69 + (Math.floor(t / 150) % 2), 2, 3, '#ffe98a'); },
 };
 const drawRoom = k => { g.drawImage(room(k), 0, 0); LIFE[k](ui.now); };
 
@@ -928,7 +931,7 @@ const AT_HOME = { innkeeper: 'inn', 'past:gift': 'inn', bastien: 'forge', anselm
 /** What is behind a conversation in Vessen. False if that person has no place there. */
 export function drawBehind(S, id) {
   if (AT_HOME[id]) drawRoom(AT_HOME[id]);
-  else if (OUTSIDE[id]) { const [x, y] = OUTSIDE[id]; g.save(); g.translate(-x * 2, -y * 2); g.scale(2, 2); drawView(ui.now, S); g.restore(); }
+  else if (OUTSIDE[id]) { const [x, y] = OUTSIDE[id]; g.save(); g.translate(-x * 2, -y * 2); g.scale(2, 2); drawFar(ui.now, S); g.restore(); }
   else return false;
   return true;
 }
@@ -938,7 +941,7 @@ let keys = null, slept = -1e9;
 const INSIDE = {
   /** The notice board, close enough to read. */
   board(G) {
-    const S = G.S; drawView(); rect(0, 0, W, 228, '#0a0818', .6); top(G, 'The notice board', 'What Vessen has to say. It changes with what happens below.');
+    const S = G.S; drawFar(); rect(0, 0, W, 228, '#0a0818', .6); top(G, 'The notice board', 'What Vessen has to say. It changes with what happens below.');
     rect(8, 33, 464, 192, '#2c1a18'); rect(10, 35, 460, 188, '#6a4636'); for (let y = 58; y < 222; y += 24) rect(10, y, 460, 1, '#4a2e28');
     noticesFor(S).forEach((q, i) => {
       const x = 18 + i % 2 * 226 + (i === 2 ? 4 : 0), y = 41 + (i >> 1) * 90 + (i === 1 ? 3 : 0), w = 214, h = 84;
@@ -1060,7 +1063,7 @@ const INSIDE = {
   gate(G) {
     const S = G.S, t = ui.now, open = Shop.levelsOpen(S);
     g.drawImage(indoors('gate', paintGate), 0, 0);
-    const b = .5 + .4 * Math.sin(t / 700); glow(366, 104, 70, '#8040e0', b * .7);
+    const b = .5 + .4 * pulse(t / 700); glow(366, 104, 70, '#8040e0', b * .7);
     glow(366, 116, 34, '#c080ff', b * .6);
     for (let i = 0; i < 12; i++) { const k = (t / 5000 + noise(i)) % 1; rect(338 + noise(i, 2) * 56, 150 - k * 70, 1, 1, '#d8b0ff', .7 * (1 - k)); }
     for (const x of [303, 429]) { flame(g, x, 104, Math.floor(t / 130 + x) % 2); glow(x, 98, 24, '#ff8a28', .6); }
@@ -1158,7 +1161,7 @@ function offer(G, y, pic, n, d, ok, fn) {
   const b = { x: 285, y, w: 184, h: 26 }, on = ok && inBox(b);
   panel(b.x, y, b.w, b.h, on ? GOLD : ok ? '#a88654' : '#3c3448', on ? '#7a3040' : ok ? '#5a2430' : '#221c2e');
   g.globalAlpha = ok ? 1 : .4; icon(pic, b.x + 6, y + 7); g.globalAlpha = 1; text(b.x + 24, y + 5, n, ok ? CR : DIM);
-  text(b.x + 24, y + 15, d, ok ? '#e0b8a8' : '#7a6e80');
+  text(b.x + 24, y + 15, d, ok ? '#e0b8a8' : '#948aa2');
   if (ok) button(b.x, y, b.w, b.h, () => { if (G.act(fn)) SFX.heal(); });
 }
 

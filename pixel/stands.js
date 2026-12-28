@@ -1,4 +1,5 @@
 // The pictures of what stands in the middle of a room where the goal is not a bell: a tall candle, dark or burning, and an hourglass. See goals.js.
+import { blink, pulse } from './motion.js';
 import { Model, ramp } from './model.js';
 
 const X = 40, IRON = ramp('b4bcc8', '4a5064', '7c8496'), WAX = ramp('f6ead0', 'b89a70'), GOLD = ramp('ffd870', '9a6420', 'e0a040');
@@ -40,11 +41,11 @@ const WIDE = [1, 2, 3, 4, 4, 4];
  */
 export function drawStand(g, S, k, x, y, now, { left = 0, all = 4, runs = false } = {}, box) {
   g.drawImage(S, x - S.width / 2, y - S.height + 7);
-  if (k === 'lit') { const q = .5 + .5 * Math.sin(now / 90 + x); g.globalAlpha = .13 + .06 * q; g.fillStyle = '#ffc860'; g.beginPath(); g.arc(x, y - 21, 12 + q, 0, 7); g.fill(); g.globalAlpha = 1; }
+  if (k === 'lit') { const q = .5 + .5 * pulse(now / 90 + x); g.globalAlpha = .13 + .06 * q; g.fillStyle = '#ffc860'; g.beginPath(); g.arc(x, y - 21, 12 + q, 0, 7); g.fill(); g.globalAlpha = 1; }
   if (k !== 'glass') return;
   const mid = y - 5, n = Math.round(WIDE.length * left / all);
   for (let i = 0; i < n; i++) box(x - WIDE[i], mid - 1 - i, WIDE[i] * 2, 1, i === n - 1 ? '#ffe49a' : '#d8a048');
   for (let i = 0; i < WIDE.length - n; i++) box(x - 4, mid + 7 - i, 8, 1, '#d8a048');
-  if (runs && left) box(x, mid - 1 + Math.floor(now / 60) % 2, 1, 8, '#ffe49a');
+  if (runs && left) box(x, mid - 1 + blink(now, 60), 1, 8, '#ffe49a');
   for (let i = 0; i < all; i++) { box(x - 1 - all * 3 + i * 6, y - 27, 4, 4, '#0c0912'); box(x - all * 3 + i * 6, y - 26, 2, 2, i < left ? '#ffd860' : '#3a3048'); }
 }

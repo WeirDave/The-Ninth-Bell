@@ -308,7 +308,7 @@ function seat(S) {
   const L = S.levels[S.depth], r = roomOf(S), F = r.floor, free = []; for (let y = 1; y < 9; y++) for (let x = 1; x < 10; x++) if (!F.props[[x, y]] && F.h[y][x] < 16) free.push([Math.hypot(x - F.bell.x, y - F.bell.y), x, y]);
   const [, x, y] = free.sort((a, b) => a[0] - b[0])[0]; L.things.push({ id: 'girl', k: 'event', event: 'ysolde', x: r.x + x, y: r.y + y, used: false });
 }
-export const lose = S => { S.fight = null; S.stage = 'lost'; };
+export const lose = S => { S.fight = null; S.stage = 'lost'; S.losses = (S.losses | 0) + 1; };
 /** The same fight with new dice. With the old ones, the same orders would lead to the same end. */
 export const again = S => { if (S.stage !== 'lost' || S.grim) return false; S.stage = 'prep'; S.enc.seed = Math.floor(dice(S) * 1e9); return true; };
 /** Carried home: nothing found is lost, but half of the gold is. Everybody is healed for it, or a beaten party without gold could never recover, and the enemies keep some of their wounds. */

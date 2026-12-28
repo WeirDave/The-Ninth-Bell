@@ -20,7 +20,7 @@ Object.assign(globalThis, {
   ImageData: class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); this.width = w; this.height = h; } },
   localStorage: { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; }, removeItem: k => { delete saved[k]; } },
 });
-const { Fight } = await import('../pixel/rules.js'), { ui, tw, wrap } = await import('../pixel/draw.js'), { opt } = await import('../pixel/screens.js'), { FOES, ABOUT } = await import('../pixel/foes.js');
+const { Fight, ABIL } = await import("../pixel/rules.js"), { ui, tw, wrap } = await import('../pixel/draw.js'), { opt } = await import('../pixel/screens.js'), { FOES, ABOUT } = await import('../pixel/foes.js');
 const Saga = await import('../pixel/saga.js'), Help = await import('../pixel/help.js'), Pause = await import('../pixel/pause.js'), Log = await import('../pixel/log.js');
 const Undo = await import('../pixel/undo.js'), Threat = await import('../pixel/threat.js'), Who = await import('../pixel/whois.js'), { motion } = await import('../pixel/motion.js');
 const { game } = await import('./sim/games.mjs'); await import('../pixel/view.js'); const B = globalThis.bell;
@@ -62,9 +62,9 @@ test('the help sends nobody past a bell that can be struck, or away from the hou
 });
 test('every line of the help has two lines at most, and stands between "Log" and the goal', () => {
   const u = { name: 'Wilhelmina', left: 5 };
-  for (const goal of ['seal', 'slay', 'prior', 'candles', 'glass', 'hold']) for (const seal of [1, 3]) for (const keys of [false, true]) for (const near of [null, {}]) for (const task of [null, { x: 1, y: 1 }]) for (const waiting of [[], [u], [u, {}]]) {
+  for (const goal of ['seal', 'slay', 'prior', 'candles', 'glass', 'hold']) for (const seal of [1, 3]) for (const keys of [false, true]) for (const near of [null, {}]) for (const ab of [null, ...Object.keys(ABIL)]) for (const task of [null, { x: 1, y: 1 }]) for (const waiting of [[], [u], [u, {}]]) {
     for (const done of [{}, { walk: 1 }, { walk: 1, hit: 1 }, { walk: 1, hit: 1, both: 1 }]) {
-      const l = Help.lineFor({ side: 'hero', goal, seal, waiting, bell: { x: 0, y: 0 } }, { ...u, x: 0, y: 1 }, { done, near, task: ['seal', 'candles'].includes(goal) ? task : null, keys }); if (!l) continue; const b = Help.lineBox(l.t);
+      const l = Help.lineFor({ side: 'hero', goal, seal, waiting, bell: { x: 0, y: 0 } }, { ...u, x: 0, y: 1 }, { done, near, task: ["seal", "candles"].includes(goal) ? task : null, keys, ab }); if (!l) continue; const b = Help.lineBox(l.t);
       assert.ok(b.L.length <= 2, l.t); assert.ok(b.x >= 76 && b.x + b.w <= 404 && b.y >= 24 && b.y + b.h <= 56, l.t);
     }
   }
@@ -165,7 +165,7 @@ test('a fight can be played with the keys alone', async () => {
   await press('z'); assert.equal(u.x, 0); while (B.sel.kind !== 'mage' && B.sel.bar.length < 8) await press('Tab'); const m = B.sel; await press('1'); await press('ArrowRight'); await press('Enter'); assert.ok(m.acted || m.x !== 0 || foe.hp < 999, 'the chosen enemy was attacked');
   await press('ArrowRight'); await press('Escape'); assert.equal(Pause.paused(), '', 'Escape first puts the choice away'); await press('Escape'); assert.equal(Pause.paused(), 'menu'); await press('Escape');
 });
-test('with "Shaking and swaying" off the picture never moves', async () => {
+test('with "Shaking and flashing" off the picture never moves', async () => {
   const { quake, HITS } = await import('../pixel/sprung.js'), falls = () => [...Array(20)].some((_, i) => quake('stones', HITS + i * 20).some(Boolean)), moves = async () => { await fight({ edit: f => { f.foes[0].asleep = 0; f.foes[0].x = 1; f.foes[0].y = 0; f.foes[0].hit = 99; f.foes[0].dmg = [9, 9, 9]; f.heroes.forEach(h => { h.hp = h.max = 900; h.passed = true; }); } }); key(' '); key(' ', false, 'keyup'); let n = 0; for (let i = 0; i < 200 && B.busy; i++) { await frame(); n += shifts.filter(([x, y]) => x && Math.hypot(x, y) < 12).length; } await rest(); return n; };
   try { motion.on = true; let a = 0; /* a blow can miss */ for (let i = 0; i < 6 && !a; i++) a = await moves(); assert.ok(a > 0, 'it shakes'); assert.ok(falls()); motion.on = false; assert.ok(!falls(), 'nor under falling stones'); assert.equal(await moves(), 0); } finally { motion.on = true; }
 });

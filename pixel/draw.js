@@ -1,6 +1,7 @@
 // The screen, letters, pictures and buttons that every other drawing file shares.
 import { GEAR, placeOf } from './rules.js';
-import { PAL, PAL_FOES, FONT, FLAME, FIRE } from './art.js';
+import { PAL, PAL_FOES, FLAME, FIRE } from './art.js';
+import { shape } from './letters.js';
 import { PAL_PEOPLE, LOOKS } from './art-people.js';
 import { edgeOf } from './arms.js';
 import { emblem } from './icons.js';
@@ -12,6 +13,7 @@ import { toneOf } from './worn.js';
 import { CORES } from './late.js';
 import { monster, isMonster } from './monsters.js';
 import { stand, isStand } from './stands.js';
+import { cap } from './keys.js';
 export const W = 480, H = 270, cv = document.getElementById('game'), g = cv.getContext('2d'); cv.width = W * FINE; cv.height = H * FINE; g.imageSmoothingEnabled = false;
 export const hex = s => [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)], css = c => typeof c === 'string' ? (c[0] === '#' || c.startsWith('rgb') ? c : '#' + c) : `rgb(${c.map(Math.round)})`;
 export const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -43,7 +45,7 @@ export const dot = (x, y, w, h, c, a = 1) => { g.globalAlpha = a; g.fillStyle = 
 export const touch = matchMedia('(pointer: coarse)').matches;
 
 // ---------- letters
-export const glyph = c => { const b = FONT[c.charCodeAt(0) - 32]; if (!b || c === ' ') return [0, 0]; const L = b.match(/../g).map(q => parseInt(q, 16)); while (L.length && !L[0]) L.shift(); while (L.length && !L.at(-1)) L.pop(); return L; }, wide = {};
+export const glyph = c => c === ' ' ? [0, 0] : shape(c) || [0, 0], wide = {};
 export const tw = s => { let n = -1; for (const c of String(s)) n += (wide[c] ??= glyph(c).length) + 1; return n; }, texts = new Map();
 /** The dots of a line of letters, `k` doublings finer than the letters are, so that slanting strokes have smaller steps. No corner of a letter is cut, or a D would look like an O. As runs of [x, y, length]. */
 function strokes(s, k) {
@@ -51,12 +53,12 @@ function strokes(s, k) {
   while (k--) R = finer(R, 2, true); return R.flatMap((r, y) => [...r.matchAll(/o+/g)].map(m => [m.index, y, m[0].length]));
 }
 export function text(x, y, s, c = CR, sh = true) {
-  s = String(s); const k = s + c + sh; let t = texts.get(k);
+  s = String(s); ui.words?.push({ x, y, w: tw(s), h: 9, s, c }); const Z = ui.zoom ? 2 : 1, k = s + c + sh + (Z > 1 ? 'large' : ''); let t = texts.get(k);
   if (!t) {
-    if (texts.size > 600) texts.clear(); t = fine(Math.max(1, tw(s) + 1), 9); const q = t.getContext('2d'), L = tw(s) > 0 ? strokes(s, 1) : [];
-    for (const [d, col] of sh ? [[1, '#08060c'], [0, css(c)]] : [[0, css(c)]]) { q.fillStyle = col; for (const [X, Y, n] of L) q.fillRect(X / 2 + d, Y / 2 + d, n / 2, .5); } texts.set(k, t);
+    if (texts.size > 600) texts.clear(); t = fine(Math.max(1, tw(s) + 1) * Z, 9 * Z); const q = t.getContext('2d'), L = tw(s) > 0 ? strokes(s, Z) : [];
+    for (const [d, col] of sh ? [[1, '#08060c'], [0, css(c)]] : [[0, css(c)]]) { q.fillStyle = col; for (const [X, Y, n] of L) q.fillRect(X / 2 + d * Z, Y / 2 + d * Z, n / 2, .5); } texts.set(k, t);
   }
-  g.drawImage(t, Math.round(x), Math.round(y));
+  if (Z > 1) g.drawImage(t, Math.round(x), Math.round(y), t.width / Z, t.height / Z); else g.drawImage(t, Math.round(x), Math.round(y));
 }
 /** Cuts a name that is too wide for its place, and ends it with a point to show it. */
 export const short = (s, w) => { if (tw(s) <= w) return s; while (s && tw(s + '.') > w) s = s.slice(0, -1); return s.trimEnd() + '.'; };
@@ -123,18 +125,26 @@ const fires = {}; export function flame(q, x, y, flip, cut = 0) {
   q.drawImage(S, x - 4, y - S.height);
 }
 
-// ---------- buttons. `ui.hot` is rebuilt on every frame, and the last one drawn is on top.
-export const ui = { hot: [], ptr: { x: -1, y: -1 }, tip: null, now: 0 };
+// ---------- buttons. `ui.hot` is rebuilt on every frame, and the last one drawn is on top. While `ui.words` is a list, everything that is written goes into it, with its place. `ui.zoom` is set while everything comes out larger: see large.js.
+export const ui = { zoom: false, hot: [], ptr: { x: -1, y: -1 }, tip: null, now: 0, words: null };
 export const inBox = b => ui.ptr.x >= b.x && ui.ptr.y >= b.y && ui.ptr.x < b.x + b.w && ui.ptr.y < b.y + b.h, button = (x, y, w, h, fn, tipKey) => ui.hot.push({ x, y, w, h, fn, tipKey });
 /** Head and shoulders, 20 dots wide, cut from a picture. */
 export function headFrom(S, x, y, rows) { const [a, b] = S.face, n = Math.min(rows, S.height - b); g.drawImage(S, a + 1, b, 18, n, x + 1, y, 18, n); }
 export const headOf = (k, x, y, pal, rows = 14) => headFrom(sprite(k, pal), x, y, rows);
 /** F uses things everywhere outside a fight, and Enter does the same. A key that is only being held must not go on by itself, so callers look at `e.repeat`. */
 export const uses = e => e.key === 'Enter' || e.key === 'f' || e.key === 'F';
+/** The number that a key stands for, or NaN. The row above the letters counts by its place, because on some keyboards it writes other signs without Shift. */
+export const digit = e => { const m = /^Digit(\d)$/.exec(e.code || ''); return m ? +m[1] : /^\d$/.test(e.key) ? +e.key : NaN; };
+/** The same for the keys of a fight, which go on with - and = after the 0. Everything else is what the key writes. */
+export const written = e => { const n = digit(e); return n >= 0 ? String(n) : { Minus: '-', Equal: '=' }[e.code] || e.key.toLowerCase(); };
+/** The words on a button with the key for it in front, given as the letter that the game knows it by. */
+export const withKey = (k, s) => touch ? s : `${cap(k)}   ${s}`;
 /** The words on a button that F presses. */
-export const keyed = s => touch ? s : 'F   ' + s;
-export function wideButton(x, y, w, s, fn, live = true, h = 23) { const on = live && inBox({ x, y, w, h }); panel(x, y, w, h, on ? GOLD : '#a88654', live ? on ? '#7a3040' : '#5a2430' : '#2a2030'); mid(x + w / 2, y + (h >> 1) - 3, s, live ? CR : DIM); if (live) button(x, y, w, h, fn); }
+export const keyed = s => withKey('F', s);
+/** A key with a long name is left out where it has no room. */
+export function wideButton(x, y, w, s, fn, live = true, h = 23) { if (tw(s) > w - 4 && s.includes('   ')) s = s.slice(s.indexOf('   ') + 3); const on = live && inBox({ x, y, w, h }); panel(x, y, w, h, on ? GOLD : '#a88654', live ? on ? '#7a3040' : '#5a2430' : '#2a2030'); mid(x + w / 2, y + (h >> 1) - 3, s, live ? CR : DIM); if (live) button(x, y, w, h, fn); }
 const bigs = {}; export function big(x, y, s, c, k = 2) {
+  ui.words?.push({ x: x - tw(s) * k / 2, y, w: tw(s) * k, h: 9 * k, s, c });
   const S = bigs[s + c] ||= (() => { const S = fine((tw(s) + 2) * 2, 18), q = S.getContext('2d'); q.fillStyle = css(c); for (const [X, Y, n] of strokes(s, 2)) q.fillRect(X / 2, Y / 2, n / 2, .5); return S; })(), w = S.width * k / 2;
   g.drawImage(S, Math.round(x - w / 2), y, w, S.height * k / 2);
 }

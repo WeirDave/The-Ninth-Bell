@@ -46,6 +46,7 @@ test('the choice of version names who is waiting in each saved game, and keeps q
   assert.deepEqual(says({}), ['', '']); assert.deepEqual(says({ [K]: '{', 'ninthbell.auto': '[' }), ['', '']);
   assert.equal(says(put(S))[0], 'Saved game: Corvin, Vessen'); assert.equal(says(put({ ...S, stage: 'done' }))[0], '');
   descend(S, 1); assert.equal(says(put(S))[0], `Saved game: Corvin, ${S.levels[1].name}`); assert.ok(S.levels[1].name);
+  const other = { ...S, party: [{ ...S.party[0], name: 'Ada' }] }, both = { ...put(S), [K + '.2']: JSON.stringify(other) }; assert.match(says({ ...both, 'ninthbell.pixel.slot': '2' })[0], /: Ada,/); assert.match(says({ ...both, 'ninthbell.pixel.slot': '1' })[0], /: Corvin,/); assert.equal(says({ ...both, 'ninthbell.pixel.slot': '3' })[0], '');
   assert.equal(says({ 'ninthbell.auto': JSON.stringify({ name: 'Ada', place: 'Vessen' }) })[1], 'Saved game: Ada, Vessen');
 });
 

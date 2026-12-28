@@ -56,6 +56,6 @@ export const thrown = (kind, t) => { const k = part(t, HITS, HITS + 280); return
 export const quake = (kind, t) => { const k = t - HITS; return k < 0 || k > 500 || !motion.on ? [0, 0] : [Math.sin(k / 13) * (kind === 'stones' ? 5 : 3) * (1 - k / 500), Math.cos(k / 17) * 2 * (1 - k / 500)].map(Math.round); };
 /** The red of the blow over the hall, and the hit points that were lost over whoever lost them. */
 export function blow(t, n, X, Y, x, y, w, h) {
-  const k = part(t, HITS, HITS + 320); if (k > 0 && k < 1) rect(x, y, w, h, '#e02c2c', .38 * (1 - k));
+  const k = part(t, HITS, HITS + 320); if (k > 0 && k < 1 && motion.on) rect(x, y, w, h, '#e02c2c', .38 * (1 - k));
   const f = part(t, HITS, HITS + 1700); if (f > 0 && f < 1) big(X, Math.max(y + 3, Y - 8 - 8 * ease(f)), `-${n}`, '#ff6a5a');
 }

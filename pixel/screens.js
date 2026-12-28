@@ -5,10 +5,10 @@ import { canUndo } from './saga.js';
 import { TREE, TALENTS, CLASS, named, whose, cost, before } from './talents.js';
 import { g, W, H, CR, DIM, GOLD, RED, GREEN, OR, rect, text, tw, mid, right, wrap, panel, sprite, icon, enlarged, headOf, palOf, worn, ui, inBox, button, wideButton, big, card, tray, wash, touch, short } from './draw.js';
 import { SFX, sound, LOUD } from './sound.js';
-import { motion } from './motion.js';
+import { blink, motion, pulse } from './motion.js';
 import { LEVELS } from './music.js';
 import { AMOUNTS, amountOf, mist, nextAmount } from './mist.js';
-import { drawView } from './town.js';
+import { drawFar } from './town.js';
 import { drawShelf, shelf } from './shelf.js';
 import { backup, drawBackup } from './backup.js';
 import { canFill, filled, filledAlready } from './window.js';
@@ -16,11 +16,14 @@ import { ORDINARY, GENTLE, STRONGER, strength, harder, readStrength } from './da
 import { check, drawNews, drawUpdate, news, onDisk, VERSION_NOW } from './update.js';
 import { otherAt } from './other.js';
 import { about, drawAbout } from './about.js';
+import { drawKeys, keyPage } from './keypage.js';
+import { large } from './large.js';
+import { drawSlots, slots } from './slots.js';
 
-const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, music: 1, speed: 0, spoken: false, dice: true, rolls: true, hold: true, mist: 1, full: true, whole: true, grim: false, tough: ORDINARY, past: true, updates: true, runs: 0, done: 0,
+const KEY = 'ninthbell.pixel.opt'; export const opt = { mute: false, music: 1, speed: 0, spoken: false, large: false, dice: true, rolls: true, hold: true, mist: 1, full: true, whole: true, grim: false, tough: ORDINARY, past: true, updates: true, runs: 0, done: 0,
   loud: 3, help: true, helped: false, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches };
 try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {}); opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0; opt.music = LEVELS[opt.music] ? opt.music : 1; opt.spoken = opt.spoken === true; opt.dice = opt.dice !== false; opt.rolls = opt.rolls !== false; opt.hold = opt.hold !== false; opt.mist = amountOf(opt.mist); opt.past = opt.past !== false; opt.updates = opt.updates !== false; opt.tough = readStrength(opt.tough); opt.whole = opt.whole !== false; delete opt.wide; /* what it was called while it was off by default: a value from then was seldom chosen */ } catch { /* defaults */ } sound.mute = opt.mute; mist.amount = opt.mist; check(opt.updates);
-opt.loud = [1, 2, 3].includes(opt.loud) ? opt.loud : 3; opt.shake = opt.shake !== false; opt.help = opt.help !== false; sound.loud = LOUD[opt.loud]; motion.on = opt.shake;
+opt.loud = [1, 2, 3].includes(opt.loud) ? opt.loud : 3; opt.shake = opt.shake !== false; opt.help = opt.help !== false; sound.loud = LOUD[opt.loud]; motion.on = opt.shake; large.on = opt.large = opt.large === true;
 export const keepOpt = () => { try { localStorage.setItem(KEY, JSON.stringify(opt)); } catch { /* private window */ } };
 /** How strong the enemies of a saved game are. One from before version 4.32.0 may not say so: then it was the weaker of the two there were, unless the option says otherwise. */
 export const toughOf = S => S.tough ?? (opt.tough === STRONGER ? STRONGER : GENTLE);
@@ -28,11 +31,13 @@ export const toughOf = S => S.tough ?? (opt.tough === STRONGER ? STRONGER : GENT
 export const filling = () => touch ? opt.full : opt.whole;
 function setFilling(v, G) { opt[touch ? 'full' : 'whole'] = v; keepOpt(); G.widen(); }
 const mac = () => /^Mac/.test(globalThis.navigator?.platform || '');
+/** When the size of the text was last changed. */
+let sized = null;
 let sure = 0, asking = null, gone = null, counted = null, quitting = null;
 
 /** Whether the talent trees cover the screen. Called without a value, it switches them. */
 let growing = false; export const tree = (v = !growing) => { const was = growing; tree.open = growing = v; if (was !== v) SFX.tick(); return was; };
-function party(R) { tray(); const can = !growing && Run.canLearn(R); if (can && Math.floor(ui.now / 350) % 2) rect(261, 231, 72, 25, GOLD); wideButton(262, 232, 70, growing ? 'Done' : 'Talents', () => tree()); mid(297, 258, R.points ? `${R.points} point${R.points > 1 ? 's' : ''}` : 'No points', R.points ? GOLD : DIM); Run.WHO.forEach((k, i) => { const x = card(i, k, Run.NAME[k], R.hp[k], Run.maxOf(R, k), { on: ui.tip?.who === k }); button(x, 232, 49, 35, null, { who: k }); }); icon('gold', 216, 235); text(233, 238, R.gold); icon('potion', 216, 251); text(233, 254, R.potions); const N = [R.next.blessed && 'Bless next fight', R.next.casts && 'Spells +1 next fight', R.next.dread && 'Harder next fight'].filter(Boolean); N.forEach((n, i) => text(344, 233 + i * 12, n, R.next.dread && i === N.length - 1 ? '#ff9a7a' : '#ffe9a0')); }
+function party(R) { tray(); const can = !growing && Run.canLearn(R); if (can && blink(ui.now, 350)) rect(261, 231, 72, 25, GOLD); wideButton(262, 232, 70, growing ? 'Done' : 'Talents', () => tree()); mid(297, 258, R.points ? `${R.points} point${R.points > 1 ? 's' : ''}` : 'No points', R.points ? GOLD : DIM); Run.WHO.forEach((k, i) => { const x = card(i, k, Run.NAME[k], R.hp[k], Run.maxOf(R, k), { on: ui.tip?.who === k }); button(x, 232, 49, 35, null, { who: k }); }); icon('gold', 216, 235); text(233, 238, R.gold); icon('potion', 216, 251); text(233, 254, R.potions); const N = [R.next.blessed && 'Bless next fight', R.next.casts && 'Spells +1 next fight', R.next.dread && 'Harder next fight'].filter(Boolean); N.forEach((n, i) => text(344, 233 + i * 12, n, R.next.dread && i === N.length - 1 ? '#ff9a7a' : '#ffe9a0')); }
 /** What somebody carries, in the wide panel. */
 function gearOf(R, k, y) { panel(8, y, 464, 50, '#5c4a46'); text(16, y + 7, Run.NAME[k], OR); text(16, y + 19, Run.called(R, k, 'w')); text(16, y + 31, Run.called(R, k, 'a')); const L = R.gear.filter(q => GEAR[q].who === k); if (!L.length) text(170, y + 19, 'No finds yet', DIM); L.slice(0, 3).forEach((q, i) => { text(170, y + 7 + i * 12, GEAR[q].n, GOLD); text(312, y + 7 + i * 12, wrap(GEAR[q].d, 156)[0], DIM); }); }
 const top = (R, s, sub) => { mid(W / 2, 12, s, GOLD); if (sub) mid(W / 2, 25, sub, DIM); const m = inBox({ x: 4, y: 4, w: 40, h: 14 }); text(8, 6, 'Menu', m ? GOLD : '#b4a6ba'); };
@@ -40,7 +45,7 @@ const top = (R, s, sub) => { mid(W / 2, 12, s, GOLD); if (sub) mid(W / 2, 25, su
 /** Where the picture ends and the buttons begin. The town is drawn a little lower than it lies in the game, so that the abbey has room under the name, and the people stand in the street, below the boards of the shops. */
 const MENU = 216;
 /** Whether the settings cover the title. Called without a value, it switches them. The screens "Earlier games", "Backup" and the one about a new version are closed in the same way. Closing them during the question about deleting only leaves the question. */
-let setting = false; export const settings = (v = !setting) => { if (!v && (about(false) || shelf(false) || backup(false) || news(false))) return true; if (asking && !v) { asking = null; SFX.tick(); return true; } const was = setting; setting = v; gone = null; if (was !== v) SFX.tick(); return was; }; settings.open = () => asking || setting || shelf() || news();
+let setting = false; export const settings = (v = !setting) => { if (!v && (about(false) || shelf(false) || slots(false) || backup(false) || news(false) || keyPage(false))) return true; if (asking && !v) { asking = null; SFX.tick(); return true; } const was = setting; setting = v; gone = null; if (was !== v) SFX.tick(); return was; }; settings.open = () => asking || setting || shelf() || slots() || news();
 /** Where the 3D version is, or nothing. */
 export const beside = () => otherAt('The Ninth Bell 3D.html');
 /** Says on the title for a while that it is not there. */
@@ -48,13 +53,15 @@ let absent = null; export const notThere = () => { absent = ui.now; SFX.no(); };
 export function drawTitle(G) {
   if (shelf()) { drawShelf(G); return; }
   if (news()) { drawUpdate(); return; }
+  if (slots()) { drawSlots(G); return; }
   if (setting) { if (asking && !(asking === 'run' ? G.R : G.S)) asking = null; /* another window has deleted it */ if (about()) drawAbout(); else if (backup()) drawBackup(G); else if (asking) drawDelete(G); else drawSettings(G); return; }
   // A game that is over can still be gone back to, as long as its last page leads anywhere.
   const S = G.S, live = S && S.stage !== 'done', over = !!S && canUndo(S);
-  rect(0, 0, W, 16, '#0e0c26'); g.save(); g.translate(0, 14); drawView(); g.restore(); rect(0, 0, W, 60, '#0a0818', .3);
+  rect(0, 0, W, 16, '#0e0c26'); g.save(); g.translate(0, 14); drawFar(); g.restore(); rect(0, 0, W, 60, '#0a0818', .3);
   for (const [d, c] of [[2, '#0a0814'], [0, '#ffd860']]) big(W / 2 + d, 6 + d, 'The Ninth Bell', c, 4); mid(W / 2, 46, 'Something is ringing under the abbey, and the dead are walking home.', CR);
   // On a phone the game fills the screen by itself when it is begun.
   if (canFill() && !touch && !filledAlready()) wideButton(W - 80, 8, 74, filled() ? 'In a window' : 'Full screen', () => { SFX.tick(); setFilling(!filled(), G); }, true, 14);
+  if (G.slots) wideButton(5, 22, 88, `Saved games: ${G.slot}`, () => { sure = 0; slots(true, G.slots); }, true, 14);
   const L = live ? S.party.map(m => m.id) : ['brannoc', 'corvin', 'isaude', 'wren'];
   L.forEach((k, i) => { const q = sprite(k, live ? palOf(k) : '', i > 1), m = W / 2 + [-30, 30, -90, 90][live ? i : [2, 0, 1, 3][i]]; rect(m - 13, MENU - 7, 26, 4, '#0a0814', .4); enlarged(q, m - q.width, MENU - 3 - q.height * 2 + (Math.floor(ui.now / 520 + i * 2) % 2 ? 1 : 0), 2); });
   rect(0, MENU, W, H - MENU, '#0d0a14'); rect(0, MENU, W, 1, '#a88654');
@@ -92,6 +99,7 @@ function drawDelete(G) {
 }
 /** The settings, opened from the title: two columns, each setting with its value and what that value does. A description is one line, so that an empty line stays between two settings. With `during` they lie over a game, where nothing can be done to the saved one. */
 export function drawSettings(G, during = false) {
+  if (keyPage()) { drawKeys(); return; }
   const S = G.S, live = S && S.stage !== 'done', run = !during && G.R && G.R.stage !== 'done', prior = !during && G.before, low = run || prior, wide = canFill(), disk = onDisk(), WIDE = 228, ROWS = 12 + wide + disk > 12 ? 7 : 6, STEP = ROWS > 6 ? 27 : low ? 30 : 33, TOP = ROWS > 6 ? 26 : 30; let n = 0;
   wash(); big(W / 2, 8, 'Settings', '#ffd860', 2);
   const set = (name, v, about, f) => {
@@ -111,7 +119,7 @@ export function drawSettings(G, during = false) {
   set('Sound', LEVELS[opt.mute ? 0 : opt.loud], opt.mute ? 'Everything is silent, the music too.' : '"Off" silences the music too.', louder);
   set('Music', LEVELS[opt.music], opt.mute && opt.music ? 'Not heard while "Sound" is off.' : 'How loud the music is.', () => { opt.music = (opt.music + 1) % LEVELS.length; });
   set('Mist in the halls', AMOUNTS[opt.mist], opt.mist ? 'Mist, smoke and water, only for looks.' : 'This can help a slow computer.', () => { mist.amount = opt.mist = nextAmount(opt.mist); mist.tired = false; });
-  set('Shaking and swaying', opt.shake ? 'On' : 'Off', opt.shake ? 'The picture moves with blows and steps.' : 'The picture stays still.', () => { motion.on = opt.shake = !opt.shake; });
+  set('Shaking and flashing', opt.shake ? 'On' : 'Off', opt.shake ? 'With blows, steps and what is ready.' : 'The picture stays still. Nothing blinks.', () => { motion.on = opt.shake = !opt.shake; });
   if (disk) set('Look for new versions', opt.updates ? 'On' : 'Off', opt.updates ? 'Checked when the game starts.' : 'The game never looks for a new version.', () => { opt.updates = !opt.updates; check(opt.updates); });
   if (wide) set('Full screen', filling() ? 'On' : 'Off', filling() ? 'The game fills the screen.' : 'The game stays in the browser window.', () => setFilling(!filling(), G));
   // What can be done to a saved game stands apart from the options and looks like a button, as a click on it does more than choose.
@@ -122,11 +130,14 @@ export function drawSettings(G, during = false) {
   }
   const fresh = gone && ui.now - gone.t < 4000;
   if (prior && !fresh) wideButton(312, 215, 158, 'Bring back the earlier game', () => { const both = S && S.stage !== 'done', ok = G.bringBack(); (ok ? SFX.heal : SFX.no)(); gone = { s: !ok ? 'It could not be brought back.' : both ? 'It is back. The other one is kept.' : 'The earlier game is back.', t: ui.now }; }, true, 14);
-  if (S && !during) wideButton(30, 236, 130, 'Delete saved game', () => { asking = 'saga'; SFX.tick(); });
-  if (!during) { wideButton(W - 114, 236, 84, 'Backup', () => backup(true)); wideButton(303, 236, 55, 'About', () => about(true)); }
+  if (S && !during) wideButton(8, 236, 107, 'Delete saved game', () => { asking = 'saga'; SFX.tick(); });
+  if (!touch) wideButton(119, 236, 44, 'Keys', () => keyPage(true));
+  wideButton(281, 236, 81, `Text: ${opt.large ? 'Large' : 'Normal'}`, () => { SFX.tick(); large.on = opt.large = !opt.large; sized = ui.now; keepOpt(); });
+  if (sized !== null && ui.now - sized < 5000 || inBox({ x: 281, y: 236, w: 81, h: 23 })) text(8, 261, 'For conversations, notes, the journal, messages and the help in a fight.', DIM);
+  if (!during) { wideButton(W - 114, 236, 84, 'Backup', () => backup(true)); wideButton(W - 63, 6, 55, 'About', () => about(true), true, 14); }
   if (fresh) mid(run ? 391 : W / 2, 218, gone.s, GREEN);
   if (VERSION_NOW) right(W - 8, 260, 'Version ' + VERSION_NOW, DIM);
-  wideButton(W / 2 - 55, 236, 110, 'Done', () => settings(false));
+  wideButton(167, 236, 110, 'Done', () => settings(false));
 }
 /** Everything silent, or as loud again as it was: the key M and the speaker. */
 export function silence() { sound.mute = opt.mute = !opt.mute; keepOpt(); SFX.tick(); }
@@ -161,11 +172,11 @@ function drawMap(G) {
   const R = G.R, M = R.map, W1 = Run.ways(R), tip = ui.tip?.stop && M[ui.tip.stop]; rect(0, 0, W, H, '#110e19'); for (let y = 0; y < 28; y++) for (let x = 0; x < 30; x++) if ((x * 7 + y * 13) % 11 === 0) rect(x * 16 + (y % 2) * 8, y * 8, 15, 7, '#17131f'); for (let l = 0; l < 9; l += 2) rect(X({ l }) - 25, 34, 51, 136, '#1a1626', .6);
   const st = Run.step(R); mid(W / 2, 4, `Step ${st + 1} of 9: ${Run.STEPS[st][0]}`, GOLD); mid(W / 2, 15, Run.STEPS[st][1], DIM); mid(W / 2, 26, W1.length > 1 ? `Where next? ${touch ? 'Tap' : 'Click'} one of the ${['', '', 'two', 'three', 'four'][W1.length] || W1.length} cards below, or its place on the map.` : `Only one way leads on. ${touch ? 'Tap' : 'Click'} the card below.`, CR); text(8, 6, 'Menu', inBox({ x: 4, y: 4, w: 40, h: 14 }) ? GOLD : '#b4a6ba'); button(4, 2, 40, 16, G.menu);
   const near = new Set(); if (tip) { const q = [tip.id]; while (q.length) { const i = q.pop(); if (near.has(i)) continue; near.add(i); q.push(...M[i].to); } }
-  for (const n of Object.values(M)) for (const t of n.to) { const m = M[t], i = R.been.indexOf(n.id), walked = i >= 0 && R.been[i + 1] === t, open = R.at === n.id, lit = near.has(n.id), c = walked ? '#ffd860' : open ? '#d8c8e8' : lit ? '#a888c8' : '#4a4058', a = X(n) + 12, b = Y(n), e = X(m) - 12, f = Y(m), k = Math.round(Math.hypot(e - a, f - b) / 5); for (let j = 0; j <= k; j++) rect(a + (e - a) * j / k, b + (f - b) * j / k, 2, 2, c, open && !walked ? .6 + .4 * Math.sin(ui.now / 200 - j) : 1); }
-  for (const n of Object.values(M)) { const x = Math.round(X(n)), y = Math.round(Y(n)), can = W1.includes(n.id), been = R.been.includes(n.id), h = tip === n, r = n.k === 'boss' ? 14 : 11, up = can ? Math.round(Math.sin(ui.now / 260 + n.lane) * 1.4) : 0; panel(x - r, y - r + up, r * 2 + 1, r * 2 + 1, h ? '#ffffff' : can ? GOLD : been ? '#a88654' : n.k === 'boss' ? RED : '#5c4a6a', can ? '#3a2430' : been ? '#2a2420' : '#1c1728'); icon(n.k, x - 6, y - 6 + up); if (!can && !been && !near.has(n.id)) rect(x - r + 2, y - r + 2, r * 2 - 3, r * 2 - 3, '#1c1728', n.k === 'boss' ? .2 : .6); if (been && n.id !== R.at) rect(x - r + 2, y - r + 2, r * 2 - 3, r * 2 - 3, '#1a1420', .6); if (n.id === R.at) { const q = 14 + Math.floor(ui.now / 300) % 2; for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { rect(x + i * q, y + j * q, 2, 1, GOLD); rect(x + i * q, y + j * q, 1, 2, GOLD); } } button(x - r - 3, y - r - 3, r * 2 + 7, r * 2 + 7, () => { if (touch && picked !== n.id) { picked = n.id; SFX.tick(); return; } picked = null; if (!can) { SFX.no(); return; } SFX.bell(); G.act(q => Run.go(q, n.id)); }, { stop: n.id }); }
+  for (const n of Object.values(M)) for (const t of n.to) { const m = M[t], i = R.been.indexOf(n.id), walked = i >= 0 && R.been[i + 1] === t, open = R.at === n.id, lit = near.has(n.id), c = walked ? '#ffd860' : open ? '#d8c8e8' : lit ? '#a888c8' : '#4a4058', a = X(n) + 12, b = Y(n), e = X(m) - 12, f = Y(m), k = Math.round(Math.hypot(e - a, f - b) / 5); for (let j = 0; j <= k; j++) rect(a + (e - a) * j / k, b + (f - b) * j / k, 2, 2, c, open && !walked ? .6 + .4 * pulse(ui.now / 200 - j) : 1); }
+  for (const n of Object.values(M)) { const x = Math.round(X(n)), y = Math.round(Y(n)), can = W1.includes(n.id), been = R.been.includes(n.id), h = tip === n, r = n.k === 'boss' ? 14 : 11, up = can ? Math.round(pulse(ui.now / 260 + n.lane) * 1.4) : 0; panel(x - r, y - r + up, r * 2 + 1, r * 2 + 1, h ? '#ffffff' : can ? GOLD : been ? '#a88654' : n.k === 'boss' ? RED : '#5c4a6a', can ? '#3a2430' : been ? '#2a2420' : '#1c1728'); icon(n.k, x - 6, y - 6 + up); if (!can && !been && !near.has(n.id)) rect(x - r + 2, y - r + 2, r * 2 - 3, r * 2 - 3, '#1c1728', n.k === 'boss' ? .2 : .6); if (been && n.id !== R.at) rect(x - r + 2, y - r + 2, r * 2 - 3, r * 2 - 3, '#1a1420', .6); if (n.id === R.at) { const q = 14 + blink(ui.now, 300); for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { rect(x + i * q, y + j * q, 2, 1, GOLD); rect(x + i * q, y + j * q, 1, 2, GOLD); } } button(x - r - 3, y - r - 3, r * 2 + 7, r * 2 + 7, () => { if (touch && picked !== n.id) { picked = n.id; SFX.tick(); return; } picked = null; if (!can) { SFX.no(); return; } SFX.bell(); G.act(q => Run.go(q, n.id)); }, { stop: n.id }); }
   // The names come last, so that no path or box is drawn over them.
   const tag = (x, y, s, c) => { const w = tw(s) + 6; x = Math.max(2, Math.min(W - w - 2, x - (w >> 1))); rect(x, y, w, 10, '#0a080e', .9); text(x + 3, y + 1, s, c); };
-  for (const id of W1) { const n = M[id], x = Math.round(X(n)), y = Math.round(Y(n)), a = Math.round(Math.sin(ui.now / 180) * 1.5); tag(x, y + 12, BRIEF[n.k], tip === n ? '#ffffff' : GOLD); for (let i = 0; i < 4; i++) rect(x - 18 + i - 1 + a, y - 3 + i, 1, 7 - i * 2, GOLD); }
+  for (const id of W1) { const n = M[id], x = Math.round(X(n)), y = Math.round(Y(n)), a = Math.round(pulse(ui.now / 180) * 1.5); tag(x, y + 12, BRIEF[n.k], tip === n ? '#ffffff' : GOLD); for (let i = 0; i < 4; i++) rect(x - 18 + i - 1 + a, y - 3 + i, 1, 7 - i * 2, GOLD); }
   if (R.at) { const n = M[R.at]; tag(Math.round(X(n)), Math.round(Y(n)) + 13, 'You are here', '#ffffff'); headOf('brannoc', Math.round(X(n)) - 8, Math.round(Y(n)) - 10, palOf('brannoc'), 18); }
   if (ui.tip?.who) gearOf(R, ui.tip.who, 173); else if (!tip || ui.tip.card) drawChoices(G, [...W1].sort((a, b) => M[a].lane - M[b].lane)); else { panel(8, 173, 464, 50, '#5c4a46'); { const S = Run.STOPS[tip.k]; text(16, 180, S.n, OR); text(16, 197, S.d); if (tip.pack) foes(tip.pack, 468 - new Set(tip.pack).size * 35, 175, 1); if (W1.includes(tip.id)) text(16, 209, touch ? 'Tap it again to go there.' : 'Click to go there.', DIM); } }
   party(R);
@@ -182,10 +193,10 @@ export function spellCards(G, { own, key = 'spells', max, book, casts, top, leve
   const L = own()[key], small = k => tw(ABIL[k].n) > 79 && ABIL[k].brief || ABIL[k].n; book.forEach((k, i) => {
     if (opensAt(k) > level) {
       const x = 24 + (i % 4) * 109, y = top + (i >> 2) * 30; panel(x, y, 105, 27, inBox({ x, y, w: 105, h: 27 }) ? '#a88654' : '#3c3448', '#120f1a'); icon(k, x + 6, y + 7); rect(x + 2, y + 2, 101, 23, '#120f1a', .55);
-      text(x + 24, y + 6, small(k), '#8a7c90'); text(x + 24, y + 16, `From level ${opensAt(k)}`, '#8a7c90'); button(x, y, 105, 27, () => SFX.no(), { spell: k, shut: 1 }); return;
+      text(x + 24, y + 6, small(k), '#948aa2'); text(x + 24, y + 16, `From level ${opensAt(k)}`, '#948aa2'); button(x, y, 105, 27, () => SFX.no(), { spell: k, shut: 1 }); return;
     }
     const x = 24 + (i % 4) * 109, y = top + (i >> 2) * 30, n = L.filter(q => q === k).length, less = { x: x + 83, y: y + 12, w: 22, h: 15 }, out = n && inBox(less), h = !out && inBox({ x, y, w: 105, h: 27 }), c = casts(k), some = n && c;
-    panel(x, y, 105, 27, some ? GOLD : h ? '#a88654' : '#5c4a46', some ? '#3a2430' : '#1a1524'); icon(k, x + 6, y + 7); text(x + 24, y + 6, small(k), some ? CR : DIM); text(x + 24, y + 16, `${c} ${what}${c > 1 ? 's' : ''}`, some ? OR : '#6c6078');
+    panel(x, y, 105, 27, some ? GOLD : h ? '#a88654' : '#5c4a46', some ? '#3a2430' : '#1a1524'); icon(k, x + 6, y + 7); text(x + 24, y + 6, small(k), some ? CR : DIM); text(x + 24, y + 16, `${c} ${what}${c > 1 ? 's' : ''}`, some ? OR : '#948aa2');
     button(x, y, 105, 27, () => { if (G.act(() => own()[key].length < max && !!own()[key].push(k))) SFX.tick(); }, { spell: k });
     if (!n) return; panel(x + 89, y + 14, 13, 11, out ? GOLD : '#a88654', out ? '#7a3040' : '#5a2430'); rect(x + 93, y + 19, 5, 1, CR);
     button(less.x, less.y, less.w, less.h, () => { if (G.act(() => { const S = own()[key], at = S.lastIndexOf(k); if (at < 0) return false; S.splice(at, 1); })) SFX.tick(); }, { less: k });
@@ -201,7 +212,7 @@ function drawPrep(G) {
   wideButton(W / 2 - 55, 202, 110, 'Go in', () => { if (few && !told) { warned = state; SFX.no(); return; } SFX.bell(); G.fight(); }, true, 22); if (tip?.who) gearOf(R, tip.who, 173); party(R);
 }
 /** Large cards side by side. Each is { t, sub, d, who, icon, look, f, no, p }. */
-export function cards(L, y, h) { const w = L.length > 2 ? 146 : 194, gap = 10, x0 = (W - L.length * w - (L.length - 1) * gap) / 2; L.forEach((o, i) => { const x = x0 + i * (w + gap), on = !o.no && inBox({ x, y, w, h }), m = x + w / 2; panel(x, y, w, h, on ? GOLD : '#5c4a46', on ? '#2c2238' : '#1a1524'); g.globalAlpha = .14 + .05 * Math.sin(ui.now / 300 + i); g.fillStyle = o.glow || '#ffb050'; g.beginPath(); g.arc(m, y + 38, 30, 0, 7); g.fill(); g.globalAlpha = 1; if (o.who) { const S = sprite(o.who, o.look || ''); enlarged(S, Math.round(m - S.width), y + 62 - S.height * 2, 2); } else icon(o.icon, Math.round(m - 19), y + 18, 3); mid(m, y + 72, o.t, OR); if (o.sub) mid(m, y + 84, o.sub, DIM); wrap(o.d, w - 14).slice(0, 3).forEach((l, j) => mid(m, y + (o.sub ? 97 : 87) + j * 10, l)); button(x, y, w, h, o.f); }); }
+export function cards(L, y, h) { const w = L.length > 2 ? 146 : 194, gap = 10, x0 = (W - L.length * w - (L.length - 1) * gap) / 2; L.forEach((o, i) => { const x = x0 + i * (w + gap), on = !o.no && inBox({ x, y, w, h }), m = x + w / 2; panel(x, y, w, h, on ? GOLD : '#5c4a46', on ? '#2c2238' : '#1a1524'); g.globalAlpha = .14 + .05 * pulse(ui.now / 300 + i); g.fillStyle = o.glow || '#ffb050'; g.beginPath(); g.arc(m, y + 38, 30, 0, 7); g.fill(); g.globalAlpha = 1; if (o.who) { const S = sprite(o.who, o.look || ''); enlarged(S, Math.round(m - S.width), y + 62 - S.height * 2, 2); } else icon(o.icon, Math.round(m - 19), y + 18, 3); mid(m, y + 72, o.t, OR); if (o.sub) mid(m, y + 84, o.sub, DIM); wrap(o.d, w - 14).slice(0, 3).forEach((l, j) => mid(m, y + (o.sub ? 97 : 87) + j * 10, l)); button(x, y, w, h, o.f); }); }
 /** The line under the name of a reward: what it is, and whose. Three cards leave less room than two, so beside a long name it says only "Weapon", and a name that is still too long is cut. */
 export const forWhom = (o, name, n) => { const what = o.k === 'find' ? sortOf(o.id) : o.slot === 'a' ? 'Better armour' : 'Better weapon', w = n > 2 ? 138 : 186, s = `${what} for `, t = what.split(' ')[1], less = `${t[0].toUpperCase() + t.slice(1)} for `; return tw(s + name) <= w ? s + name : less + short(name, w - tw(less) - 1); };
 function drawReward(G) {
@@ -212,18 +223,18 @@ const BETTER = (who, s) => s === 'a' ? 'Enemies hit 5% less often.' : who === 'c
 function drawCamp(G) { const R = G.R; wash(); top(R, 'Camp', 'A dry corner, and enough wood for one night. Choose one.'); button(4, 2, 40, 16, G.menu); const L = { rest: ['camp', '#ff8a28'], pray: ['bless', '#ffe9a0'], study: ['ember', '#8fb4ff'] }; cards(Object.entries(Run.CAMP).map(([k, o]) => ({ t: o.n, d: o.d, icon: L[k][0], glow: L[k][1], f: () => { SFX.heal(); G.act(q => Run.camp(q, k)); } })), 52, 124); if (ui.tip?.who) gearOf(R, ui.tip.who, 173); party(R); }
 function drawSmith(G) {
   const R = G.R; wash(); top(R, 'Smith', 'A man with one good eye and a small forge. He does not ask what it is for.'); button(4, 2, 40, 16, G.menu);
-  Run.WHO.forEach((k, i) => { const x = 14 + i * 114; panel(x, 38, 110, 122, '#5c4a46'); const S = sprite(k, palOf(k)); g.drawImage(S, x + 8, 46); text(x + 32, 48, Run.NAME[k], OR); text(x + 32, 59, `${R.hp[k]}/${Run.maxOf(R, k)}`, DIM); ['w', 'a'].forEach((s, j) => { const n = R.plus[k]?.[s] || 0, max = n >= Run.TOP, c = Run.price(R, k, s), ok = !max && R.gold >= c, y = 76 + j * 42, on = ok && inBox({ x: x + 4, y, w: 102, h: 39 }); panel(x + 4, y, 102, 39, on ? GOLD : ok ? '#a88654' : '#3c3448', on ? '#4a281e' : '#221c2e'); const N = wrap(Run.called(R, k, s), 92); N.slice(0, 2).forEach((l, q) => text(x + 10, y + 5 + q * 9, l, ok ? CR : DIM)); text(x + 10, y + 27, max ? 'As good as it gets' : `Improve: ${c} gold`, max ? DIM : ok ? OR : '#8a5a50'); button(x + 4, y, 102, 39, () => { if (G.act(q => Run.forge(q, k, s))) SFX.hit(); }, { smith: [k, s] }); }); });
+  Run.WHO.forEach((k, i) => { const x = 14 + i * 114; panel(x, 38, 110, 122, '#5c4a46'); const S = sprite(k, palOf(k)); g.drawImage(S, x + 8, 46); text(x + 32, 48, Run.NAME[k], OR); text(x + 32, 59, `${R.hp[k]}/${Run.maxOf(R, k)}`, DIM); ['w', 'a'].forEach((s, j) => { const n = R.plus[k]?.[s] || 0, max = n >= Run.TOP, c = Run.price(R, k, s), ok = !max && R.gold >= c, y = 76 + j * 42, on = ok && inBox({ x: x + 4, y, w: 102, h: 39 }); panel(x + 4, y, 102, 39, on ? GOLD : ok ? '#a88654' : '#3c3448', on ? '#4a281e' : '#221c2e'); const N = wrap(Run.called(R, k, s), 92); N.slice(0, 2).forEach((l, q) => text(x + 10, y + 5 + q * 9, l, ok ? CR : DIM)); text(x + 10, y + 27, max ? 'As good as it gets' : `Improve: ${c} gold`, max ? DIM : ok ? OR : '#c07868'); button(x + 4, y, 102, 39, () => { if (G.act(q => Run.forge(q, k, s))) SFX.hit(); }, { smith: [k, s] }); }); });
   const t = ui.tip?.smith; mid(W / 2, 168, t ? BETTER(...t) : 'Point at something to see what improving it does.', t ? '#ffe9a0' : DIM); wideButton(W / 2 - 130, 184, 130, `Buy a potion: ${Run.POTION} gold`, () => { if (G.act(Run.buy)) SFX.heal(); }, R.gold >= Run.POTION); wideButton(W / 2 + 10, 184, 120, 'Leave', () => { SFX.tick(); G.act(Run.leave); }); party(R);
 }
 function drawEvent(G) {
   const R = G.R, T = Run.TALES[R.tale.id]; wash(); top(R, T.n); button(4, 2, 40, 16, G.menu); panel(50, 34, 380, 58, '#5c4a6a', '#17121f'); icon('event', 60, 44, 2); wrap(T.d, 322).slice(0, 4).forEach((l, i) => text(98, 42 + i * 12, l));
   if (R.tale.said) { panel(50, 104, 380, 52, R.tale.ok ? '#6a9a58' : '#a04848', '#17121f'); wrap(R.tale.said, 356).slice(0, 3).forEach((l, i) => text(62, 113 + i * 12, l, R.tale.ok ? '#d8f0c8' : '#ffc0b0')); wideButton(W / 2 - 55, 172, 110, 'Go on', () => { SFX.tick(); G.act(Run.leave); }); }
-  else T.o.forEach((o, i) => { const y = 102 + i * 30, no = o.no?.(R), on = !no && inBox({ x: 50, y, w: 380, h: 26 }), who = Run.WHO.find(k => o.n.includes(Run.NAME[k])); panel(50, y, 380, 26, on ? GOLD : '#a88654', no ? '#1c1826' : on ? '#4a281e' : '#2a2030'); if (who) headOf(who, 56, y + 3, palOf(who), 20, who === 'corvin' ? 3 : 0); text(82, y + 10, o.n, no ? DIM : CR); if (no) right(420, y + 10, no, '#8a5a50'); button(50, y, 380, 26, () => { if (G.act(q => Run.choose(q, i))) (R.tale.ok ? SFX.heal : SFX.die)(); }); });
+  else T.o.forEach((o, i) => { const y = 102 + i * 30, no = o.no?.(R), on = !no && inBox({ x: 50, y, w: 380, h: 26 }), who = Run.WHO.find(k => o.n.includes(Run.NAME[k])); panel(50, y, 380, 26, on ? GOLD : '#a88654', no ? '#1c1826' : on ? '#4a281e' : '#2a2030'); if (who) headOf(who, 56, y + 3, palOf(who), 20, who === 'corvin' ? 3 : 0); text(82, y + 10, o.n, no ? DIM : CR); if (no) right(420, y + 10, no, '#c07868'); button(50, y, 380, 26, () => { if (G.act(q => Run.choose(q, i))) (R.tale.ok ? SFX.heal : SFX.die)(); }); });
   if (ui.tip?.who) gearOf(R, ui.tip.who, 173); party(R);
 }
 const tally = (R, y) => { const T = R.tally; mid(W / 2, y, `Fights won: ${T.fights}   Enemies destroyed: ${T.foes}   Times somebody fell: ${T.fell}`, DIM); };
 function drawLost(G) { const R = G.R, n = Run.here(R); wash(); big(W / 2, 50, 'Everybody is down', '#ff7a6a', 3); mid(W / 2, 86, `Step ${n.l + 1} of 9: ${Run.STOPS[n.k].n}`, DIM); tally(R, 102); if (R.grim) { mid(W / 2, 124, 'The bell goes on ringing. This run is over.'); wideButton(W / 2 - 55, 148, 110, 'Back to the title', () => G.forget()); } else { mid(W / 2, 124, 'The bell goes on ringing. But it does not have to end like this.'); wideButton(W / 2 - 122, 148, 118, 'Try the fight again', () => { SFX.bell(); G.act(Run.again); }); wideButton(W / 2 + 4, 148, 118, 'Give up the run', () => G.forget()); mid(W / 2, 182, 'The same crypt, with everything as it was. The spells can be changed.', DIM); } }
-function drawDone(G) { const R = G.R; if (counted !== R) { counted = R; if (!R.counted) { G.act(q => { q.counted = 1; }); opt.done++; keepOpt(); } } wash(); big(W / 2, 34, 'The Prior is at rest', '#ffd860', 3); mid(W / 2, 68, 'Under the abbey, for the first time in years, nothing is ringing.'); tally(R, 84); Run.WHO.forEach((k, i) => { const x = 96 + i * 96, S = sprite(k, palOf(k)); enlarged(S, x - S.width, 150 - S.height * 2, 2); mid(x, 156, Run.NAME[k], OR); [Run.called(R, k, 'w'), Run.called(R, k, 'a')].forEach((t, j) => wrap(t, 94).slice(0, 1).forEach(l => mid(x, 168 + j * 11, l, DIM))); }); wideButton(W / 2 - 55, 206, 110, 'Back to the title', () => G.forget()); mid(W / 2, 240, 'Far below, very faintly, something answers.', '#6c6078'); }
+function drawDone(G) { const R = G.R; if (counted !== R) { counted = R; if (!R.counted) { G.act(q => { q.counted = 1; }); opt.done++; keepOpt(); } } wash(); big(W / 2, 34, 'The Prior is at rest', '#ffd860', 3); mid(W / 2, 68, 'Under the abbey, for the first time in years, nothing is ringing.'); tally(R, 84); Run.WHO.forEach((k, i) => { const x = 96 + i * 96, S = sprite(k, palOf(k)); enlarged(S, x - S.width, 150 - S.height * 2, 2); mid(x, 156, Run.NAME[k], OR); [Run.called(R, k, 'w'), Run.called(R, k, 'a')].forEach((t, j) => wrap(t, 94).slice(0, 1).forEach(l => mid(x, 168 + j * 11, l, DIM))); }); wideButton(W / 2 - 55, 206, 110, 'Back to the title', () => G.forget()); mid(W / 2, 240, 'Far below, very faintly, something answers.', '#948aa2'); }
 /** All four trees side by side. Gold is learned, bright can be learned now, and dark cannot yet. */
 export const COLS = [[34, 80], [17, 57, 97], [34, 80]], ROWS = [70, 108, 146]; let held = null;
 function drawTree(G) {
@@ -232,7 +243,7 @@ function drawTree(G) {
     const x0 = 5 + c * 118, T = TREE[CLASS[k]], on = id => R.talents.includes(id), P = {}; panel(x0, 36, 115, 128, '#5c4a46', '#15111d'); headOf(k, x0 + 5, 39, palOf(k), 16, k === 'corvin' ? 3 : 0); text(x0 + 30, 44, Run.NAME[k], OR); T.forEach((r, j) => r.forEach((id, i) => { P[id] = [x0 + COLS[j][i], ROWS[j]]; }));
     for (const r of T) for (const id of r) for (const q of before(id)) { const [a, b] = P[q], [e, f] = P[id], s = Math.abs(e - a) + 14; for (let i = 0; i <= s; i++) rect(a + (e - a) * i / s, b + 12 + (f - b - 24) * i / s, 1, 1, on(q) && on(id) ? GOLD : on(q) ? '#b8a0d0' : '#4a4058'); }
     mid(x0 + 57, ROWS[2] - 3, 'or', DIM);
-    for (const r of T) for (const id of r) { const [x, y] = P[id], got = on(id), no = Run.why(R, id), fresh = R.fresh.includes(id), h = tip === id, can = !no; if (can && !h) rect(x - 13, y - 13, 27, 27, GOLD, .25 + .2 * Math.sin(ui.now / 260)); panel(x - 12, y - 12, 25, 25, h ? '#ffffff' : got ? GOLD : can ? '#d8b0ff' : '#4a4058', got ? '#5a3418' : can ? '#2e2440' : '#181420'); icon(TALENTS[id].icon || id, x - 6, y - 6); if (TALENTS[id].icon) { rect(x + 5, y - 9, 5, 5, '#14101d'); rect(x + 7, y - 9, 1, 5, GREEN); rect(x + 5, y - 7, 5, 1, GREEN); } if (!got && !can) rect(x - 10, y - 10, 21, 21, '#181420', .55); if (fresh) rect(x + 7, y + 7, 3, 3, GREEN);
+    for (const r of T) for (const id of r) { const [x, y] = P[id], got = on(id), no = Run.why(R, id), fresh = R.fresh.includes(id), h = tip === id, can = !no; if (can && !h) rect(x - 13, y - 13, 27, 27, GOLD, .25 + .2 * pulse(ui.now / 260)); panel(x - 12, y - 12, 25, 25, h ? '#ffffff' : got ? GOLD : can ? '#d8b0ff' : '#4a4058', got ? '#5a3418' : can ? '#2e2440' : '#181420'); icon(TALENTS[id].icon || id, x - 6, y - 6); if (TALENTS[id].icon) { rect(x + 5, y - 9, 5, 5, '#14101d'); rect(x + 7, y - 9, 1, 5, GREEN); rect(x + 5, y - 7, 5, 1, GREEN); } if (!got && !can) rect(x - 10, y - 10, 21, 21, '#181420', .55); if (fresh) rect(x + 7, y + 7, 3, 3, GREEN);
       button(x - 13, y - 13, 27, 27, () => { if (touch && held !== id) { held = id; SFX.tick(); return; } if (G.act(q => got ? Run.unlearn(q, id) : Run.learn(q, id))) (got ? SFX.tick : SFX.heal)(); held = id; }, { talent: id }); }
   });
   panel(5, 169, 469, 54, '#5c4a46'); if (!tip) { text(14, 176, touch ? 'Tap a talent to read about it, and tap again to learn it.' : 'Point at a talent to read about it, and click to learn it.', DIM); text(14, 189, 'Each costs 1 point. The bottom row costs 2, and each person can learn only one of those.', DIM); text(14, 202, 'A crypt gives 2 points, and a guarded vault gives 3.', DIM); }

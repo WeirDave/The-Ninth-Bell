@@ -5,20 +5,23 @@ import { PAIRS, isPair, partsOf } from './classes.js';
 import { armsOf } from './weapons.js';
 import { ICON } from './icons.js';
 import { mayAdd, extrasButton, extrasOpen, drawExtras, extrasKey, newExtras, chosenExtras } from './extras.js';
+import { blink, motion } from './motion.js';
+import { nameable } from './letters.js';
 import { SFX } from './sound.js';
 import { TREE, TALENTS, named } from './talents.js';
 import { opt, keepOpt } from './screens.js';
+import { harder, strength } from './danger.js';
 import { LOOKS, person } from './art-people.js';
 import {
   ABILITIES, ABILITY_NAME, ABILITY_USE, RACES, CLASSES, SINGLE, traitsOf, adjusted, effectOf, rollAbilities, rollFor, lacks, qualifies, suits, makeMember, stats, nameFor, anybody, byTheDice,
 } from './party.js';
 
-const r = Math.random, BAD = '#ff9a7a', FAINT = '#857a92';
+const r = Math.random, BAD = '#ff9a7a', FAINT = '#948aa2';
 const STEPS = ['The dice', 'Race', 'Class', 'Name and look'];
 const X0 = 152, X1 = 474, WIDE = X1 - X0;
-/** Everything chosen so far. `at` is when the dice were thrown, and `cls` is null until there are scores.
+/** Everything chosen so far. `at` is when the dice were thrown, `still` when they came to rest, and `cls` is null until there are scores.
     `mine` is set once the player has picked the class: before that it is only a guess from the dice, and must not be shown as a choice. */
-const blank = () => ({ step: 0, race: 'human', cls: null, mine: false, look: 0, name: '', own: false, ab: null, dice: null, at: 0, heard: 0, pick: null, swap: null, spun: [], ways: false });
+const blank = () => ({ step: 0, race: 'human', cls: null, mine: false, look: 0, name: '', own: false, ab: null, dice: null, at: 0, heard: 0, still: 0, pick: null, swap: null, spun: [], ways: false });
 let C = blank(), last = null;
 export function newCreate() { C = blank(); newExtras(); }
 
@@ -38,7 +41,7 @@ const lands = (row, i) => row * ROW + i * GAP + FLY;
 const settled = () => C.dice && ui.now - C.at > ALL;
 function throwDice(q) {
   SFX.magic();
-  Object.assign(C, { ab: q.ab, dice: q.dice, at: ui.now, heard: 0, pick: null, swap: null, ways: false, spun: Array.from({ length: 24 }, () => [r(), r()]) });
+  Object.assign(C, { ab: q.ab, dice: q.dice, at: ui.now, still: ui.now + ALL, heard: 0, pick: null, swap: null, ways: false, spun: Array.from({ length: 24 }, () => [r(), r()]) });
 }
 /** One die on its way from the right-hand edge to its place, bouncing lower each time. */
 function drawDie(n, x, y, row, i, lost) {
@@ -63,8 +66,11 @@ function hearDice() {
 // ---------- what the buttons do
 const chosen = () => C.cls && qualifies(C.cls, C.race, C.ab);
 const asMember = () => makeMember({ id: 'm1', name: C.name.trim() || 'Nobody', cls: C.cls, race: C.race, look: C.look, ab: C.ab });
+/** How long after the dice have settled a click still counts as one that was meant to stop them. */
+const PAUSE = 500;
 function roll() {
-  if (C.dice && !settled()) { C.at = ui.now - ALL - 400; return; }
+  if (C.dice && !settled()) { C.at = ui.now - ALL - 400; C.still = ui.now; return; }
+  if (C.dice && ui.now - C.still < PAUSE) return;
   throwDice(rollAbilities(r));
   if (C.cls && !qualifies(C.cls, C.race, C.ab)) C.cls = null;
   if (!C.cls) C.mine = false;
@@ -112,7 +118,7 @@ function begin() {
 const another = () => { let n; do n = nameFor(C.race, r); while (n === C.name); C.name = n; C.own = false; SFX.tick(); };
 function askName() {
   if (!touch) return;
-  const n = (prompt('What is the name?', C.name) || '').replace(/[^A-Za-z' -]/g, '').trim();
+  const n = nameable(prompt('What is the name?', C.name) || '').trim();
   let s = n; while (s && !fits(s)) s = s.slice(0, -1);
   if (s) { C.name = s; C.own = true; }
 }
@@ -180,7 +186,7 @@ function drawDice() {
     for (let i = 0; i < 4; i++) { rect(X0 + 112 + i * 21, y + 4, 18, 18, '#0f0b16', .7); }
     if (sum) {
       const age = ui.now - C.at - lands(row, 3) - 120, v = A[k], c = v >= 17 ? GOLD : v >= 15 ? GREEN : v >= 8 ? CR : BAD;
-      if (age < 220) rect(X0 + 201, y + 3, 32, 20, '#ffe9a0', .5 * (1 - age / 220));
+      if (age < 220 && motion.on) rect(X0 + 201, y + 3, 32, 20, '#ffe9a0', .5 * (1 - age / 220));
       big(X0 + 217, y + 6, String(v), c); const e = effectOf(k, v); if (e) text(X0 + 240, y + 10, e, c);
     }
     if (done) button(X0, y, WIDE, h, () => { if (C.pick && C.pick !== k) swap(C.pick, k); else { C.pick = held ? null : k; SFX.tick(); } });
@@ -202,7 +208,7 @@ function drawDice() {
     mid(m, 221, C.pick ? `${touch ? 'Tap' : 'Click'} another score to exchange it with ${ABILITY_NAME[C.pick]}.` : `To exchange two scores, ${touch ? 'tap' : 'click'} one and then the other.`, C.pick ? CR : DIM);
   }
   wideButton(X0, 238, 116, wait ? 'Roll the dice' : done ? 'Roll again' : 'Stop the dice', roll);
-  if (wait && Math.floor(ui.now / 420) % 2) { rect(X0 + 1, 237, 114, 1, GOLD); rect(X0 + 1, 261, 114, 1, GOLD); }
+  if (wait && blink(ui.now, 420)) { rect(X0 + 1, 237, 114, 1, GOLD); rect(X0 + 1, 261, 114, 1, GOLD); }
   wideButton(X1 - 132, 238, 132, 'Choose a race', () => goTo(1), !!done);
 }
 const or = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' or ' + L.at(-1) : L[0];
@@ -303,7 +309,7 @@ function drawLook() {
   });
   mid(X0 + WIDE / 2, 101, L[C.look].name, DIM);
   const nx = X0 + 38; text(X0 + 2, 121, 'Name', DIM); panel(nx, 114, 150, 22, inBox({ x: nx, y: 114, w: 150, h: 22 }) ? GOLD : '#a88654', '#0f0b16'); text(nx + 8, 121, C.name, CR);
-  if (Math.floor(ui.now / 450) % 2) rect(nx + 9 + (C.name ? tw(C.name) + 1 : 0), 120, 1, 9, GOLD);
+  if (blink(ui.now, 450)) rect(nx + 9 + (C.name ? tw(C.name) + 1 : 0), 120, 1, 9, GOLD);
   if (touch) button(nx, 114, 150, 22, askName); else if (!C.own) right(nx + 144, 121, 'Type your own', FAINT);
   wideButton(nx + 156, 114, X1 - nx - 156, 'Another name', another, true, 22);
   const m = asMember(), s = stats(m); panel(X0, 142, WIDE, 68, '#5c4a46');
@@ -312,9 +318,10 @@ function drawLook() {
   const row = [['Hit points', s.max], ['Armour class', s.ac], ['THAC0', s.thac0 - s.hit], ['Saves', s.sv + '%'], ['Squares a turn', s.mv]]; const room = ([n, v]) => Math.max(tw(n), 2 * tw(v));
   let x = X0 + 10; const free = (WIDE - 20 - row.reduce((n, q) => n + room(q), 0)) / (row.length - 1);
   for (const [n, v] of row) { const w = room([n, v]); mid(x + w / 2, 181, n, DIM); big(x + w / 2, 191, String(v), OR); x += w + free; }
-  const h = inBox({ x: X0, y: 215, w: WIDE, h: 15 }); text(X0 + 2, 219, 'When everybody falls', h ? CR : DIM); right(X1 - 2, 219, opt.grim ? 'The game is over' : 'Retry, or go home', h ? GOLD : OR);
-  button(X0, 215, WIDE, 15, () => { opt.grim = !opt.grim; keepOpt(); SFX.tick(); });
-  wideButton(X0, 238, 70, 'Back', () => goTo(2)); if (Math.floor(ui.now / 420) % 2) rect(X1 - 118, 236, 120, 27, GOLD, .5); wideButton(X1 - 116, 238, 116, 'Begin', begin);
+  const rule = (x, w, n, v, f) => { const h = inBox({ x, y: 213, w, h: 17 }); text(x + 2, 218, n, h ? CR : DIM); right(x + w - 2, 218, v, h ? GOLD : OR); button(x, 213, w, 17, () => { f(); keepOpt(); SFX.tick(); }); };
+  rule(X0, 210, 'When everybody falls', opt.grim ? 'The game is over' : 'Retry, or go home', () => { opt.grim = !opt.grim; });
+  rule(X0 + 222, WIDE - 222, 'Enemies', strength(opt.tough).n, () => { opt.tough = harder(opt.tough); });
+  wideButton(X0, 238, 70, 'Back', () => goTo(2)); if (blink(ui.now, 420)) rect(X1 - 118, 236, 120, 27, GOLD, .5); wideButton(X1 - 116, 238, 116, 'Begin', begin);
 }
 
 export function drawCreate(G) {
@@ -329,9 +336,11 @@ export function drawCreate(G) {
   [drawDice, drawRace, drawClass, drawLook][C.step]();
 }
 
+/** Whether what is typed now goes into the name. */
+export const naming = () => !extrasOpen() && C.step === 3;
 /** Keys for this screen. True if the key was used, so that M in a name does not turn off the sound. */
 export function createKey(e) {
-  if (e.ctrlKey || e.metaKey || e.altKey) return false; if (extrasOpen()) return extrasKey(e);
+  if (extrasOpen()) return extrasKey(e);
   const k = e.key, enter = k === 'Enter', arrow = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[k];
   if (k === 'Escape') { if (C.ways) { showWays(false); return true; } if (!C.step) return false; goTo(C.step - 1); return true; }
   if (enter && e.repeat) return true;
@@ -349,9 +358,9 @@ export function createKey(e) {
   if (arrow) { const n = LOOKS[C.cls].length; C.look = (C.look + arrow + n) % n; SFX.tick(); return true; }
   if (enter) { begin(); return true; }
   if (k === 'Backspace') { C.name = C.name.slice(0, -1); C.own = true; return true; }
-  if (/^[A-Za-z' -]$/.test(k)) {
+  if (/^(\p{L}|[' -])$/u.test(k)) {
     // The first letter replaces a name that was only a suggestion.
-    const n = ((C.own ? C.name : '') + k).trimStart(); if (fits(n)) { C.name = n; C.own = true; } else SFX.no();
+    const c = nameable(k), n = ((C.own ? C.name : '') + c).trimStart(); if (c && fits(n)) { C.name = n; C.own = true; } else SFX.no();
     return true;
   }
   return false;

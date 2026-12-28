@@ -1,14 +1,15 @@
 // Two screens that open over the halls: what the thief has found, and a lock that is worked by hand.
+import { pulse } from './motion.js';
 import * as Thief from './thief.js';
 import { TOP, feltIn, nextGuess } from './locks.js';
 import { TRAPS, trapKind } from './traps.js';
 import { behind, front, thrown, quake, blow, COMES, HITS, WORDS } from './sprung.js';
 import { drawResult } from './die.js';
 import { figure, drawParty, isRolling, beforeRoll, showRoll, endRoll, drawRolling } from './talk.js';
-import { W, CR, DIM, GOLD, OR, GREEN, RED, rect, text, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, big, wash, touch, uses, keyed, g, sprite, palOf, short } from './draw.js';
+import { W, CR, DIM, GOLD, OR, GREEN, RED, rect, text, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, big, wash, touch, uses, keyed, withKey as by, digit, g, sprite, palOf, short } from './draw.js';
 import { SFX } from './sound.js';
+import { cap } from './keys.js';
 
-const by = (key, s) => touch ? s : `${key}   ${s}`;
 const top = (G, s, sub, c = DIM) => { mid(W / 2, 10, s, GOLD); if (sub) mid(W / 2, 22, sub, c); text(8, 6, 'Menu', inBox({ x: 4, y: 4, w: 40, h: 14 }) ? GOLD : '#b4a6ba'); button(4, 2, 40, 16, () => G.menu()); };
 /** Somebody of the party, twice their size, with their feet on the point. */
 const stands = (m, x, y) => { const F = figure(m); enlarged(F, Math.round(x - F.width), y - F.height * 2 + 2, 2); };
@@ -54,14 +55,14 @@ export function drawFound(G) {
   for (const i of [0, w - 5]) { rect(x + i, y + h - 18, 5, 9, '#2a2430'); rect(x + i + 1, y + h - 15, 3, 3, '#a8a0a8'); }
   if (T.said) { outcome(G, 134, 40); if (T.roll) drawResult(T.roll, 178); drawParty(G); return; }
   mid(W / 2, 142, T.who ? `${m.name} holds up a hand, and everybody stops.` : 'The wire is where it was.', OR);
-  mid(W / 2, 156, TRAPS[trapKind(S, t)].sign); mid(W / 2, 170, `It can be disarmed, or left where it is and jumped${touch ? '' : ' with Space'}.`, DIM);
+  mid(W / 2, 156, TRAPS[trapKind(S, t)].sign); mid(W / 2, 170, `It can be disarmed, or left where it is and jumped${touch ? '' : ` with ${cap('Space')}`}.`, DIM);
   wideButton(W / 2 - 132, 194, 128, keyed('Disarm it'), () => disarm(G)); wideButton(W / 2 + 4, 194, 128, by('Esc', 'Leave it'), () => close(G)); drawParty(G);
 }
 /** A door made to look like the wall round it, with light along its edges. One that has been opened shows the dark behind it. */
 function slab(X, Y, H, locked, open) {
   rect(X - 1, Y - 1, 46, H + 1, '#16121e'); rect(X, Y, 44, H, '#6a647a'); for (let j = 0; j < 5; j++) { rect(X, Y + j * 11, 44, 1, '#4a4456'); rect(X + (j % 2 ? 14 : 29), Y + j * 11, 1, 11, '#4a4456'); }
   if (open) rect(X, Y, 30, H, '#07060a');
-  const glow = .35 + .2 * Math.sin(ui.now / 420); for (const [a, b, c, d] of [[X - 2, Y - 2, 48, 1], [X - 2, Y - 2, 1, H + 2], [X + 45, Y - 2, 1, H + 2]]) rect(a, b, c, d, '#ffd890', glow);
+  const glow = .35 + .2 * pulse(ui.now / 420); for (const [a, b, c, d] of [[X - 2, Y - 2, 48, 1], [X - 2, Y - 2, 1, H + 2], [X + 45, Y - 2, 1, H + 2]]) rect(a, b, c, d, '#ffd890', glow);
   if (locked) { rect(X + 35, Y + 25, 5, 8, '#c89a48'); rect(X + 37, Y + 27, 1, 3, '#16121e'); } else rect(X + 36, Y + 26, 3, 5, '#16121e');
 }
 /** A hidden door, just found. */
@@ -123,12 +124,12 @@ export function drawLock(G) {
 const TURN = { ArrowUp: 1, w: 1, W: 1, ArrowDown: -1, s: -1, S: -1 }, STEP = { ArrowRight: 1, d: 1, D: 1, ArrowLeft: -1, a: -1, A: -1 };
 /** Keys on both screens. A key that is still held down from walking does nothing here. Returns true if the key was used. */
 export function foundKey(G, e) {
-  const S = G.S, lock = S.stage === 'lock', go = uses(e), esc = e.key === 'Escape', x = lock && /^x$/i.test(e.key), let_ = lock && canPick(S) && /^l$/i.test(e.key), dial = lock && canPick(S) && (TURN[e.key] || STEP[e.key] || (+e.key >= 1 && +e.key <= TOP));
-  if (isRolling(G)) { if (!go && !(+e.key > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
+  const S = G.S, lock = S.stage === 'lock', go = uses(e), esc = e.key === 'Escape', x = lock && /^x$/i.test(e.key), let_ = lock && canPick(S) && /^l$/i.test(e.key), dial = lock && canPick(S) && (TURN[e.key] || STEP[e.key] || (digit(e) >= 1 && digit(e) <= TOP));
+  if (isRolling(G)) { if (!go && !(digit(e) > 0) && e.key !== ' ') return false; if (!e.repeat) endRoll(G); return true; }
   if (!go && !esc && !x && !let_ && !dial) return false; if (e.repeat) return true;
   if (S.stage === 'found' && goingOff(S.talk)) { skip(S.talk); return true; }
   if (esc) close(G); else if (S.talk.said) { if (go) close(G); } else if (x) forceIt(G); else if (let_) letTry(G);
   else if (go) { const t = Thief.subject(S); if (lock) tryIt(G); else if (t.k === 'trap') disarm(G); else if (t.lock) toLock(G); else close(G); }
-  else { const D = dialsOf(G), n = D.set.length; if (TURN[e.key]) turn(G, D.at, TURN[e.key]); else { if (!STEP[e.key]) D.set[D.at] = +e.key; D.at = (D.at + (STEP[e.key] || 1) + n) % n; D.sure = D.again = false; SFX.tick(); } }
+  else { const D = dialsOf(G), n = D.set.length; if (TURN[e.key]) turn(G, D.at, TURN[e.key]); else { if (!STEP[e.key]) D.set[D.at] = digit(e); D.at = (D.at + (STEP[e.key] || 1) + n) % n; D.sure = D.again = false; SFX.tick(); } }
   return true;
 }

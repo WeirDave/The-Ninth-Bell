@@ -55,7 +55,8 @@ footer a:hover,footer a:focus-visible{color:#ffd860}
 <script>
 // Who is waiting in each version. A save that cannot be read is left to the game itself, which says what is wrong with it.
 const saved = {
-  pixel() { const S = JSON.parse(localStorage.getItem('ninthbell.pixel.saga')); return S && S.stage !== 'done' && [S.party[0].name, S.depth && S.levels[S.depth]?.name || 'Vessen']; },
+  // The pixel version has three, and goes on with the one that was chosen last: see pixel/slots.js.
+  pixel() { const n = +localStorage.getItem('ninthbell.pixel.slot'), S = JSON.parse(localStorage.getItem('ninthbell.pixel.saga' + (n === 2 || n === 3 ? '.' + n : ''))); return S && S.stage !== 'done' && [S.party[0].name, S.depth && S.levels[S.depth]?.name || 'Vessen']; },
   solid() { const s = JSON.parse(localStorage.getItem('ninthbell.auto')); return s && [s.name, s.place]; },
 };
 function show() {

@@ -123,6 +123,7 @@ const because = R => R.check ? ` (${ABILITY_NAME[R.check]} ${R.score}${R.mod ? `
 /** What a natural 20 brought on top of the rest. */
 function bonus(R, y) { wrap('Bonus: ' + R.bonus.join(', ').replace(/\.,/g, ','), 400).slice(0, 3).forEach((l, i) => mid(W / 2, y + i * 11, l, '#ffe9a0')); }
 /** The same under the result, where it can be read for as long as anybody likes. */
+export const resultOf = R => [needed(R), R.n === 20 && R.bonus && 'Bonus: ' + R.bonus.join(', ').replace(/\.,/g, ',')].filter(Boolean);
 export function drawResult(R, y) { const best = R.n === 20; mid(W / 2, y, needed(R), best ? GOLD : DIM); if (best && R.bonus) bonus(R, y + 12); }
 
 // ---------- the dice of a fight
