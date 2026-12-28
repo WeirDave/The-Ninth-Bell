@@ -165,7 +165,7 @@ test('a fight can be played with the keys alone', async () => {
   await press('z'); assert.equal(u.x, 0); while (B.sel.kind !== 'mage' && B.sel.bar.length < 8) await press('Tab'); const m = B.sel; await press('1'); await press('ArrowRight'); await press('Enter'); assert.ok(m.acted || m.x !== 0 || foe.hp < 999, 'the chosen enemy was attacked');
   await press('ArrowRight'); await press('Escape'); assert.equal(Pause.paused(), '', 'Escape first puts the choice away'); await press('Escape'); assert.equal(Pause.paused(), 'menu'); await press('Escape');
 });
-test('with "Shaking and swaying" off the picture never moves', async () => {
+test('with "Shaking and flashing" off the picture never moves', async () => {
   const { quake, HITS } = await import('../pixel/sprung.js'), falls = () => [...Array(20)].some((_, i) => quake('stones', HITS + i * 20).some(Boolean)), moves = async () => { await fight({ edit: f => { f.foes[0].asleep = 0; f.foes[0].x = 1; f.foes[0].y = 0; f.foes[0].hit = 99; f.foes[0].dmg = [9, 9, 9]; f.heroes.forEach(h => { h.hp = h.max = 900; h.passed = true; }); } }); key(' '); key(' ', false, 'keyup'); let n = 0; for (let i = 0; i < 200 && B.busy; i++) { await frame(); n += shifts.filter(([x, y]) => x && Math.hypot(x, y) < 12).length; } await rest(); return n; };
   try { motion.on = true; let a = 0; /* a blow can miss */ for (let i = 0; i < 6 && !a; i++) a = await moves(); assert.ok(a > 0, 'it shakes'); assert.ok(falls()); motion.on = false; assert.ok(!falls(), 'nor under falling stones'); assert.equal(await moves(), 0); } finally { motion.on = true; }
 });

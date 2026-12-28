@@ -1,4 +1,5 @@
 // How people grow: the screen after somebody has gained a level, and the page with everybody's talents and ability scores.
+import { blink, pulse } from './motion.js';
 import { ABIL, SPELLBOOK, PRAYERBOOK, opensAt } from './rules.js';
 import * as Saga from './saga.js';
 import { TREE, TALENTS, named, cost, before } from './talents.js';
@@ -54,7 +55,7 @@ const nextAt = m => { const n = (floor(m.level / RAISE_EVERY) + 1) * RAISE_EVERY
 const press = (G, m, k) => () => { const [, f] = deed(G, m, k), same = at.pick === k, back = m.fresh.includes(k) || m.raised?.includes(k); at.pick = k; if (same && f && !back) f(); else SFX.tick(); };
 
 /** A small gold shield with a number on it, for points that wait to be spent. */
-function badge(x, y, n) { const s = '+' + n, w = tw(s) + 6; if (floor(ui.now / 420) % 2) rect(x - w - 1, y - 1, w + 2, 11, '#fff4c0', .5); rect(x - w, y, w, 9, GOLD); text(x - w + 3, y + 1, s, '#3a2410', false); }
+function badge(x, y, n) { const s = '+' + n, w = tw(s) + 6; if (blink(ui.now, 420)) rect(x - w - 1, y - 1, w + 2, 11, '#fff4c0', .5); rect(x - w, y, w, 9, GOLD); text(x - w + 3, y + 1, s, '#3a2410', false); }
 /** The people of the party across the top. */
 function people(G, m0) {
   const S = G.S; S.party.forEach((m, i) => {
@@ -84,7 +85,7 @@ function drawTalents(G, m, k) {
   const L = T.flat().flatMap(t => before(t, m.cls).map(q => [q, t, on(q) && on(t) ? 2 : on(q) ? 1 : 0])).sort((a, b) => a[2] - b[2]); for (const [q, t, v] of L) wire(CARD, P[q], P[t], [ '#3a3248', '#8a74b0', GOLD][v]);
   for (const t of T.flat()) {
     const [x, y] = P[t], got = on(t), no = Saga.why(m, t), can = !no, c = cost(t, m.cls), hot = inBox({ x, y, w: CARD.w, h: CARD.h });
-    if (can) rect(x - 2, y - 2, CARD.w + 4, CARD.h + 4, GOLD, .16 + .12 * sin(ui.now / 300)); if (t === k) rect(x - 1, y - 1, CARD.w + 2, CARD.h + 2, '#ffffff');
+    if (can) rect(x - 2, y - 2, CARD.w + 4, CARD.h + 4, GOLD, .16 + .12 * pulse(ui.now / 300)); if (t === k) rect(x - 1, y - 1, CARD.w + 2, CARD.h + 2, '#ffffff');
     panel(x, y, CARD.w, CARD.h, hot ? '#ffffff' : got ? GOLD : can ? '#c8a0ff' : '#3c3448', got ? '#4a2c18' : can ? '#2e2444' : '#16121e'); picture(t, x + 4, y + 4, got || can);
     const [X, Y, gap] = low ? [x + 33, y + 24, 9] : [x + 6, y + 35, 10], far = isMastery(t) && m.level < MASTER_LEVEL, or = T.slice(2).find(r => r.includes(t));
     wrap(TALENTS[t].n, CARD.w - 36).slice(0, 2).forEach((l, i) => text(x + 33, y + (low ? 4 : 6) + i * gap, l, got ? GOLD : can ? CR : '#8a7e90')); if (!low) rect(x + 4, y + 32, CARD.w - 8, 1, got ? '#7a5228' : '#2c263a');
@@ -101,7 +102,7 @@ function picture(t, x, y, live = true) {
 function drawFirst(G, m, k) {
   mid(153, 65, `What does ${short(m.name, 90)} learn first?`, CR);
   TREE[at.tab][0].forEach((t, i) => {
-    const x = 8 + i * 147, y = 78, w = 143, h = 128, no = Saga.why(m, t), hot = inBox({ x, y, w, h }); if (!no) rect(x - 2, y - 2, w + 4, h + 4, GOLD, .16 + .12 * sin(ui.now / 300)); if (t === k) rect(x - 1, y - 1, w + 2, h + 2, '#ffffff');
+    const x = 8 + i * 147, y = 78, w = 143, h = 128, no = Saga.why(m, t), hot = inBox({ x, y, w, h }); if (!no) rect(x - 2, y - 2, w + 4, h + 4, GOLD, .16 + .12 * pulse(ui.now / 300)); if (t === k) rect(x - 1, y - 1, w + 2, h + 2, '#ffffff');
     panel(x, y, w, h, hot ? '#ffffff' : no ? '#3c3448' : '#c8a0ff', hot ? '#3a2438' : '#221c2e'); picture(t, x + 58, y + 10, !no); mid(x + w / 2, y + 44, TALENTS[t].n, no ? DIM : GOLD); wrap(named(TALENTS[t].d, m.name), w - 16).slice(0, 6).forEach((l, j) => mid(x + w / 2, y + 58 + j * 11, l, no ? DIM : CR));
     button(x, y, w, h, press(G, m, t), { talent: { id: m.id, t } });
   });

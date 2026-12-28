@@ -5,6 +5,7 @@ import { PAIRS, isPair, partsOf } from './classes.js';
 import { armsOf } from './weapons.js';
 import { ICON } from './icons.js';
 import { mayAdd, extrasButton, extrasOpen, drawExtras, extrasKey, newExtras, chosenExtras } from './extras.js';
+import { blink, motion } from './motion.js';
 import { nameable } from './letters.js';
 import { SFX } from './sound.js';
 import { TREE, TALENTS, named } from './talents.js';
@@ -185,7 +186,7 @@ function drawDice() {
     for (let i = 0; i < 4; i++) { rect(X0 + 112 + i * 21, y + 4, 18, 18, '#0f0b16', .7); }
     if (sum) {
       const age = ui.now - C.at - lands(row, 3) - 120, v = A[k], c = v >= 17 ? GOLD : v >= 15 ? GREEN : v >= 8 ? CR : BAD;
-      if (age < 220) rect(X0 + 201, y + 3, 32, 20, '#ffe9a0', .5 * (1 - age / 220));
+      if (age < 220 && motion.on) rect(X0 + 201, y + 3, 32, 20, '#ffe9a0', .5 * (1 - age / 220));
       big(X0 + 217, y + 6, String(v), c); const e = effectOf(k, v); if (e) text(X0 + 240, y + 10, e, c);
     }
     if (done) button(X0, y, WIDE, h, () => { if (C.pick && C.pick !== k) swap(C.pick, k); else { C.pick = held ? null : k; SFX.tick(); } });
@@ -207,7 +208,7 @@ function drawDice() {
     mid(m, 221, C.pick ? `${touch ? 'Tap' : 'Click'} another score to exchange it with ${ABILITY_NAME[C.pick]}.` : `To exchange two scores, ${touch ? 'tap' : 'click'} one and then the other.`, C.pick ? CR : DIM);
   }
   wideButton(X0, 238, 116, wait ? 'Roll the dice' : done ? 'Roll again' : 'Stop the dice', roll);
-  if (wait && Math.floor(ui.now / 420) % 2) { rect(X0 + 1, 237, 114, 1, GOLD); rect(X0 + 1, 261, 114, 1, GOLD); }
+  if (wait && blink(ui.now, 420)) { rect(X0 + 1, 237, 114, 1, GOLD); rect(X0 + 1, 261, 114, 1, GOLD); }
   wideButton(X1 - 132, 238, 132, 'Choose a race', () => goTo(1), !!done);
 }
 const or = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' or ' + L.at(-1) : L[0];
@@ -308,7 +309,7 @@ function drawLook() {
   });
   mid(X0 + WIDE / 2, 101, L[C.look].name, DIM);
   const nx = X0 + 38; text(X0 + 2, 121, 'Name', DIM); panel(nx, 114, 150, 22, inBox({ x: nx, y: 114, w: 150, h: 22 }) ? GOLD : '#a88654', '#0f0b16'); text(nx + 8, 121, C.name, CR);
-  if (Math.floor(ui.now / 450) % 2) rect(nx + 9 + (C.name ? tw(C.name) + 1 : 0), 120, 1, 9, GOLD);
+  if (blink(ui.now, 450)) rect(nx + 9 + (C.name ? tw(C.name) + 1 : 0), 120, 1, 9, GOLD);
   if (touch) button(nx, 114, 150, 22, askName); else if (!C.own) right(nx + 144, 121, 'Type your own', FAINT);
   wideButton(nx + 156, 114, X1 - nx - 156, 'Another name', another, true, 22);
   const m = asMember(), s = stats(m); panel(X0, 142, WIDE, 68, '#5c4a46');
@@ -320,7 +321,7 @@ function drawLook() {
   const rule = (x, w, n, v, f) => { const h = inBox({ x, y: 213, w, h: 17 }); text(x + 2, 218, n, h ? CR : DIM); right(x + w - 2, 218, v, h ? GOLD : OR); button(x, 213, w, 17, () => { f(); keepOpt(); SFX.tick(); }); };
   rule(X0, 210, 'When everybody falls', opt.grim ? 'The game is over' : 'Retry, or go home', () => { opt.grim = !opt.grim; });
   rule(X0 + 222, WIDE - 222, 'Enemies', strength(opt.tough).n, () => { opt.tough = harder(opt.tough); });
-  wideButton(X0, 238, 70, 'Back', () => goTo(2)); if (Math.floor(ui.now / 420) % 2) rect(X1 - 118, 236, 120, 27, GOLD, .5); wideButton(X1 - 116, 238, 116, 'Begin', begin);
+  wideButton(X0, 238, 70, 'Back', () => goTo(2)); if (blink(ui.now, 420)) rect(X1 - 118, 236, 120, 27, GOLD, .5); wideButton(X1 - 116, 238, 116, 'Begin', begin);
 }
 
 export function drawCreate(G) {

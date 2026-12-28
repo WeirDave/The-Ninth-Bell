@@ -4,6 +4,7 @@ import { RACES, CLASSES, ABILITY_NAME } from './party.js';
 import { optionsOf, textOf } from './story.js';
 import { g, W, H, CR, DIM, GOLD, GREEN, OR, rect, text, tw, mid, right, wrap, panel, icon, enlarged, ui, inBox, button, wideButton, tray, wash, touch, dress, dressed, headFrom, palOf, sprite, short, uses, keyed, digit } from './draw.js';
 import { SFX } from './sound.js';
+import { blink, pulse } from './motion.js';
 import { opt } from './screens.js';
 import { blend } from './shade.js';
 import { townsman } from './townsfolk.js';
@@ -106,7 +107,7 @@ export function drawParty(G, o = {}) {
   }
   icon('gold', 262, 235); text(279, 238, S.gold); icon('potion', 262, 251); text(279, 254, S.potions);
   const p = S.party.reduce((n, m) => n + pointsOf(m), 0);
-  if (p && !o.button && Math.floor(ui.now / 350) % 2) rect(315, 231, 72, 25, GOLD);
+  if (p && !o.button && blink(ui.now, 350)) rect(315, 231, 72, 25, GOLD);
   const B = o.button || { n: 'Talents', f: () => { SFX.tick(); G.party(true); } };
   wideButton(316, 232, 70, B.n, B.f);
   mid(351, 258, p ? `${p} point${p > 1 ? 's' : ''}` : 'No points', p ? GOLD : DIM);
@@ -133,12 +134,12 @@ const NEXT = 400;
 function drawTale(id, m, x = 24, y = 26) {
   const t = ui.now, O = OMENS[id], floor = y + 82; panel(x - 2, y - 2, 84, 100, '#a88654', '#0a080e');
   g.save(); g.beginPath(); g.rect(x, y, 80, 96); g.clip(); rect(x, y, 80, 96, '#1a1426'); for (let i = 0; i < 6; i++) for (let j = 0; j < 9; j++) rect(x + j * 18 - (i % 2) * 9, y + i * 12, 17, 11, '#211a30'); rect(x, y + 70, 80, 26, '#2c2438'); rect(x, y + 70, 80, 1, '#443a54');
-  glow(x + 40, y + 52, 52, '#ff9a40', .34 + .05 * Math.sin(t / 210));
+  glow(x + 40, y + 52, 52, '#ff9a40', .34 + .05 * pulse(t / 210));
   if (!O) { if (m) { rect(x + 18, floor + 6, 44, 4, '#000000', .35); stand(figure(m), x + 40, floor + 9, 3.5); } g.restore(); return; }
   if (m) { rect(x + 5, floor + 9, 22, 3, '#000000', .35); stand(figure(m), x + 16, floor + 12, 1.5); }
   const who = O.who || [], a = O.art, k = a ? Math.max(1, Math.floor(Math.min((who.length ? 14 : 54) / a[0].length, 60 / a.length))) : 0, c = x + (m ? 54 : 40);
   who.forEach((f, i) => { const q = c + (i - (who.length - 1) / 2) * 30; rect(q - 11, floor - 1, 22, 3, '#000000', .35); stand(sprite(f, '', i % 2 > 0), q, floor, 2); });
-  if (a) { const C = { ...PAL, ...PAL_FOES, ...O.pal }, w = a[0].length * k, X = Math.round(c - w / 2), Y = floor - a.length * k; rect(X, floor - 1, w, 3, '#000000', .35); a.forEach((r, j) => [...r].forEach((q, i) => { if (C[q]) rect(X + i * k, Y + j * k, k, k, C[q]); })); if (O.glow) glow(c, floor - 24, 40, '#ffb050', .4 + .1 * Math.sin(t / 130)); }
+  if (a) { const C = { ...PAL, ...PAL_FOES, ...O.pal }, w = a[0].length * k, X = Math.round(c - w / 2), Y = floor - a.length * k; rect(X, floor - 1, w, 3, '#000000', .35); a.forEach((r, j) => [...r].forEach((q, i) => { if (C[q]) rect(X + i * k, Y + j * k, k, k, C[q]); })); if (O.glow) glow(c, floor - 24, 40, '#ffb050', .4 + .1 * pulse(t / 130)); }
   g.restore();
 }
 const BOX = { x: 118, y: 24, w: 346, h: 108 };

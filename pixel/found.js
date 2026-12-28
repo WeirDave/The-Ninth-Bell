@@ -1,4 +1,5 @@
 // Two screens that open over the halls: what the thief has found, and a lock that is worked by hand.
+import { pulse } from './motion.js';
 import * as Thief from './thief.js';
 import { TOP, feltIn, nextGuess } from './locks.js';
 import { TRAPS, trapKind } from './traps.js';
@@ -61,7 +62,7 @@ export function drawFound(G) {
 function slab(X, Y, H, locked, open) {
   rect(X - 1, Y - 1, 46, H + 1, '#16121e'); rect(X, Y, 44, H, '#6a647a'); for (let j = 0; j < 5; j++) { rect(X, Y + j * 11, 44, 1, '#4a4456'); rect(X + (j % 2 ? 14 : 29), Y + j * 11, 1, 11, '#4a4456'); }
   if (open) rect(X, Y, 30, H, '#07060a');
-  const glow = .35 + .2 * Math.sin(ui.now / 420); for (const [a, b, c, d] of [[X - 2, Y - 2, 48, 1], [X - 2, Y - 2, 1, H + 2], [X + 45, Y - 2, 1, H + 2]]) rect(a, b, c, d, '#ffd890', glow);
+  const glow = .35 + .2 * pulse(ui.now / 420); for (const [a, b, c, d] of [[X - 2, Y - 2, 48, 1], [X - 2, Y - 2, 1, H + 2], [X + 45, Y - 2, 1, H + 2]]) rect(a, b, c, d, '#ffd890', glow);
   if (locked) { rect(X + 35, Y + 25, 5, 8, '#c89a48'); rect(X + 37, Y + 27, 1, 3, '#16121e'); } else rect(X + 36, Y + 26, 3, 5, '#16121e');
 }
 /** A hidden door, just found. */

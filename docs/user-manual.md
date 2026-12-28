@@ -628,7 +628,7 @@ Once an ending has been seen, the button "Extra rules" stands at the lower left 
 | **Sound** | **Loud** · Off · Quiet · Medium | How loud the sound effects are. "Off" silences the music too |
 | **Music** | **Quiet** · Medium · Loud · Off | How loud the music is |
 | **Mist in the halls** | **Light** · Heavy · Off | Only for looks. "Off" also takes away the water on the floors. |
-| **Shaking and swaying** | **On** · Off | Whether heavy blows shake the picture and it sways with every step. "Off" from the start if the system is set to reduce motion. |
+| **Shaking and flashing** | **On** · Off | Whether heavy blows shake the picture, it sways with every step, and blows and buttons flash or blink. With "Off" the picture stays still and nothing blinks. "Off" from the start if the system is set to reduce motion. |
 | **Look for new versions** | **On** · Off | Whether the game looks for a newer version when it starts. See [Updating](#updating). Not shown on the web page. |
 | **Full screen** | **On** · Off | Whether the game fills the screen when it is begun or continued. Shown only where the browser allows it. An iPhone does not: ["Add to Home Screen"](#phones-and-tablets) takes its place there. |
 

@@ -1,4 +1,5 @@
 // The screens of a game outside the fight, and what passes between them: the opening, the halls, getting ready, rewards, camp, talents and the end.
+import { pulse } from './motion.js';
 import { ABIL, SPELLBOOK, PRAYERBOOK, usesOf, explain, GEAR, FOES, picOf } from './rules.js';
 import * as Saga from './saga.js';
 import { CLASSES, ABILITY_NAME } from './party.js';
@@ -296,12 +297,12 @@ const rest = G => { SFX.heal(); G.act(Saga.camp); if (G.S.stage === 'walk') G.ha
 const homeward = G => { SFX.kindle(); G.act(q => Saga.byLantern(q, true)); };
 function drawCamp(G) {
   const S = G.S, y = 92; wash(); head(G, 'Set up camp here?', S.camps > 1 ? `The party has ${S.camps} sets of camping gear. One of them is used up.` : 'The party has one set of camping gear, and this uses it up.');
-  glow(W / 2, y, 60 + 3 * Math.sin(ui.now / 90), '#ff8a28', .5); icon('camp', W / 2 - 26, y - 30, 4);
+  glow(W / 2, y, 60 + 3 * pulse(ui.now / 90), '#ff8a28', .5); icon('camp', W / 2 - 26, y - 30, 4);
   mid(W / 2, 132, 'Everybody is healed. Mages choose their spells, and clerics their prayers.'); mid(W / 2, 144, 'Every spell, prayer and arrow is ready again.'); mid(W / 2, 158, 'A lantern or the stairs lead to the inn, where a night costs far less.', DIM);
   wideButton(W / 2 - 124, 176, 120, keyed('Set up camp'), () => rest(G)); wideButton(W / 2 + 4, 176, 120, 'Walk on', () => onward(G)); party(G);
 }
 function drawLantern(G) {
-  wash(); head(G, 'The lantern is lit', G.S.levels[G.S.depth].name); const y = 92, f = Math.sin(ui.now / 160); glow(W / 2, y + 4, 96 + 3 * f, '#ff9a30', .5); glow(W / 2, y + 6, 44, '#ffe9a0', .45); lanternOn(W / 2, y, 4);
+  wash(); head(G, 'The lantern is lit', G.S.levels[G.S.depth].name); const y = 92, f = pulse(ui.now / 160); glow(W / 2, y + 4, 96 + 3 * f, '#ff9a30', .5); glow(W / 2, y + 6, 44, '#ffe9a0', .45); lanternOn(W / 2, y, 4);
   mid(W / 2, 146, 'Its light leads to Vessen, to the door of the inn.'); mid(W / 2, 159, 'The abbey gate leads back to this lantern, as often as the party likes.', DIM);
   wideButton(W / 2 - 124, 178, 120, keyed('Go to Vessen'), () => homeward(G)); wideButton(W / 2 + 4, 178, 120, 'Stay here', () => onward(G)); party(G);
 }

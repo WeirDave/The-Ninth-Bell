@@ -11,7 +11,7 @@ import { NOTES } from './story.js';
 import { BEHIND, DEPTH, BODY, TIMES, endOf, facesOf, heapOf, liftAt, stateAt } from './chest.js';
 import { emblem } from './icons.js';
 import { airOn, drawMist, mist } from './mist.js';
-import { motion } from './motion.js';
+import { motion, pulse, tick } from './motion.js';
 import { OMENS } from './omens.js';
 import { lives, townsman } from './townsfolk.js';
 import { COATS, SHAPES, nobody, seen as vermin, stir } from './vermin.js';
@@ -1012,7 +1012,7 @@ function reachOf(L) {
 }
 /** How bright a lit lantern is: it flares up when it is lit, and then burns steadily. `since` is null until then. */
 function kindled(S) { S.since ??= clock; const t = (clock - S.since) / 1000; return t > 2.4 ? 1 : t < .5 ? t * 3.2 : 1.6 - (t - .5) / 1.9 * .6; }
-const flick = p => .9 + .08 * Math.sin(clock * .009 + p) + .07 * Math.sin(clock * .023 + p * 3.1), throb = () => .72 + .28 * Math.sin(clock / 620);
+const flick = p => .9 + .08 * pulse(clock * .009 + p) + .07 * pulse(clock * .023 + p * 3.1), throb = () => .72 + .28 * pulse(clock / 620);
 function colourOf(L) {
   const M = D.mood, f = flick(L.ph), k = (c, m) => [c[0] * m, c[1] * m, c[2] * m];
   switch (L.kind) {
@@ -1354,7 +1354,7 @@ const PICTURED = {};
 function people() {
   const now = clock, seen = i => vis[i] === visNow;
   for (const t of D.torches) if (seen(t.i)) {
-    const k = Math.floor(now / 110 + t.ph * 3) % 4; board(STICK, t.x + t.dx * .03, t.y + t.dy * .03, .52, .026, { bias: .06 });
+    const k = Math.floor(tick(now) / 110 + t.ph * 3) % 4; board(STICK, t.x + t.dx * .03, t.y + t.dy * .03, .52, .026, { bias: .06 });
     board(FIRES[k], t.x, t.y, .68, .026, { bias: .06 });
   }
   for (const b of D.boards) if (seen(b.i)) {
@@ -1368,7 +1368,7 @@ function people() {
   for (const S of D.spots) {
     if (!seen(S.i)) continue; const u = S.t.used;
     if (S.t.k === 'lantern') {
-      board(LANTERNS[S.t.lit ? 1 + Math.floor(now / 170) % 4 : 0], S.x, S.y, .41, .034, { bias: .16, bright: S.t.lit ? .62 : 1.15 });
+      board(LANTERNS[S.t.lit ? 1 + Math.floor(tick(now) / 170) % 4 : 0], S.x, S.y, .41, .034, { bias: .16, bright: S.t.lit ? .62 : 1.15 });
       // A dark one catches the light of the torch now and then, so that it is noticed.
       if (!S.t.lit) { const n = now / 2600 % 1; if (n < .1) speck(S.x - S.dx * .16 + sa * .1, S.y - S.dy * .16 - ca * .1, 1.0 - n, 0xfff0ffe0, 2); }
     }
