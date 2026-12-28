@@ -28,7 +28,7 @@ import { hunted } from './champions.js';
 import { bountyNote } from './renown.js';
 import { loreOf } from './learned.js';
 import { BattleUI, cond } from './battleui.js';
-import { Small, sheet, sign, SIGNS, PLACES, board, waymarks } from './map.js';
+import { Small, sheet, sign, SIGNS, PLACES, board, apart, waymarks } from './map.js';
 import { S, setVol, getVol, mute } from './audio.js';
 import { canFill, fill, filled, filledAlready } from '../pixel/window.js';
 import { clamp, dist, d, rnd } from './util.js';
@@ -162,9 +162,9 @@ export class UI {
     const T = $('#tip'); while (n && n !== document && !n._tip) n = n.parentNode;
     if (n && n._tip) {
       let h = n._tip(); if (h && this.g.mode === 'turns' && this.g.playing) h = inRounds(h); if (!h) { T.hidden = true; return; }
-      if (this.tipH !== h) { T.innerHTML = h; this.tipH = h; } T.hidden = false; const r = T.getBoundingClientRect();
-      T.style.left = clamp(n._left ? n.getBoundingClientRect().left - r.width - 10 : x + 18, 6, innerWidth - r.width - 8) + 'px';
-      T.style.top = clamp(y + 14, 6, innerHeight - r.height - 8) + 'px';
+      if (this.tipH !== h) { T.innerHTML = h; this.tipH = h; } T.hidden = false; const r = T.getBoundingClientRect(), z = this.g.opt?.text || 1;
+      T.style.left = clamp(n._left ? n.getBoundingClientRect().left - r.width - 10 : x + 18, 6, innerWidth - r.width - 8) / z + 'px';
+      T.style.top = clamp(y + 14, 6, innerHeight - r.height - 8) / z + 'px';
     } else T.hidden = true;
   }
   // ---- messages ----
@@ -420,7 +420,7 @@ export class UI {
     const boards = []; if (W.map.id === 'town' && !g.fight) for (const p of W.map.props) if (PLACES[p.k]) { const b = board(p); boards.push({ p, b, s: g.proj(b.x, b.y, b.z) }); }
     if (boards.length) {
       const box = e => { const q = $(e)?.getBoundingClientRect(); return q?.width ? q : null; },
-        out_ = waymarks(boards, g.lead, innerWidth, innerHeight, ['#party', '#mini', '#bottom', '#log'].map(box).filter(Boolean));
+        out_ = waymarks(boards, g.lead, innerWidth, innerHeight, ['#party', '#mini', '#bottom', '#log', '#speaker', ...(performance.now() < (this.topT || 0) ? ['#banner h1', '#banner p'] : [])].map(box).filter(Boolean), g.opt.text || 1);
       for (const o of out_) out.push({
         o: o.p, x: o.x, y: o.y, t: PLACES[o.p.k], c: o.turn === undefined ? 'place' : 'place far',
           sub: o.turn === undefined ? '' : `<i style="transform:rotate(${o.turn}deg)"></i>`
@@ -446,13 +446,17 @@ export class UI {
     const its = out.filter(o => /^(item|near|use)/.test(o.c)).sort((a, b) => a.y - b.y);
     for (let i = 1; i < its.length; i++) for (let j = 0; j < i; j++) if (Math.abs(its[i].x - its[j].x) < 130
         && Math.abs(its[i].y - its[j].y) < 31) its[i].y = its[j].y + 31;
-    while (L.children.length < out.length) {
+    // In Vessen the people stand under the boards, so their names make room for those.
+    const tz = g.opt?.text || 1; if (boards.length) apart(out.filter(o => /^(place|npc|use|item|near|speech)/.test(o.c)).sort((a, b) => /^place/.test(b.c) - /^place/.test(a.c)).map(o => {
+      const c = o.c, far = c.includes('far'), wide = c.startsWith('place') ? (far ? 8.4 : 11) : c.startsWith('speech') ? 0 : 8.6, sp = c.startsWith('speech');
+      return Object.assign(o, { fixed: c.startsWith('place'), w: (sp ? Math.min(310, String(o.t).length * 8.5 + 24) : String(o.t).length * wide + (c.startsWith('place') ? 50 : 10)) * tz, h: (sp ? Math.ceil(String(o.t).length / 34) * 25 + 24 : c.startsWith('place') ? 40 : c.includes('mark') ? 42 : 25) * tz });
+    })); while (L.children.length < out.length) {
       const e = el('div'); e.onmousedown = ev => { ev.stopPropagation(); if (e._o && !this.modal()) { g.hover = e._o; g.click(); } }; L.append(e);
     }
     while (L.children.length > out.length) L.lastChild.remove();
     out.forEach((o, i) => {
       const e = L.children[i]; e._o = o.o; if (e.className !== 'lb ' + o.c) e.className = 'lb ' + o.c; const h = esc(o.t) + (o.sub || '');
-      if (e._h !== h) { e.innerHTML = h; e._h = h; } e.style.transform = `translate(${o.x | 0}px,${o.y | 0}px) translate(-50%,-100%)`;
+      if (e._h !== h) { e.innerHTML = h; e._h = h; } e.style.transform = `translate(${(o.x | 0) / tz}px,${(o.y | 0) / tz}px) translate(-50%,-100%)`;
     });
   }
   ic(i) { return i.quest ? 'quest' : !i.known ? 'unk' : i.uniq ? 'uniq' : isMagic(i) ? 'magic' : ''; }
@@ -462,10 +466,10 @@ export class UI {
     $('#mini span').textContent = LEVELS[g.levelId].n;
   }
   p_map(m) {
-    const g = this.g, p = this.frameP(m, LEVELS[g.levelId].n, 'mapp'), c = el('canvas'), k = Math.min(2, Math.max(1, devicePixelRatio || 1)),
-        h = Math.max(320, innerHeight - 280), w = Math.min(innerWidth - 90, h * 1.5);
+    const g = this.g, p = this.frameP(m, LEVELS[g.levelId].n, 'mapp'), c = el('canvas'), tz = g.opt?.text || 1, k = Math.min(2, Math.max(1, devicePixelRatio || 1)) * tz,
+        h = Math.max(320 / tz, innerHeight / tz - 230), w = Math.min(innerWidth / tz - 90, h * 1.5);
     c.role = 'img'; c.ariaLabel = `Map: ${LEVELS[g.levelId].n}`; c.width = w * k; c.height = h * k; c.style.width = w + 'px'; c.style.height = h + 'px'; p.append(c);
-    const on = sheet(c, g, k * Math.min(1.6, Math.max(1, h / 620))), L = el('div', 'legend'); L.style.maxWidth = w + 'px';
+    const on = sheet(c, g, k * Math.min(1.6, Math.max(1, h * tz / 620))), L = el('div', 'legend'); L.style.maxWidth = w + 'px';
     for (const s in SIGNS) if (on.has(s)) {
       const e = el('span', '', SIGNS[s]), i = el('canvas'); i.width = i.height = 48; sign(i.getContext('2d'), s, 24, 24, 1.9); e.prepend(i); L.append(e);
     }
@@ -794,8 +798,8 @@ export class UI {
     if (this.who >= g.party.length) this.who = 0;
     const a = g.party[this.who], E = a.ch.equip, ups = q => stock.filter(e => this.upgrade(q, e.i)),
         p = this.frameP(m, { smith: 'Bastien Orr\'s smithy', temple: 'Brother Anselm\'s infirmary', sage: 'Perpetua Lisle\'s study' }[k], 'shop'),
-        tz = g.opt?.text || 1, z = Math.min(1.45 * tz, (innerHeight - 36) / 862, innerWidth * .97 / 1130);
-    p.style.zoom = z; p.style.width = Math.min(1500, innerWidth * .97 / z) + 'px'; p.style.height = Math.min(960, (innerHeight - 36) / z) + 'px';
+        tz = g.opt?.text || 1, z = Math.min(1.45 * tz, tz * Math.min((innerHeight - 36) / 862, innerWidth * .97 / 1130), Math.max(innerWidth * .97 / 1000, Math.min((innerHeight - 36) / 862, innerWidth * .97 / 1130)));
+    p.style.zoom = z; p.style.width = Math.min(1500, innerWidth * .97 / z) + 'px'; p.style.height = Math.min(960, (innerHeight - 36) / z) + 'px'; p.style.maxWidth = p.style.maxHeight = 'none';
     const pk = el('div', 'forwho', '<span>Shopping for</span>');
     g.party.forEach((q, n) => {
       const u = ups(q).length,
@@ -1273,6 +1277,7 @@ export class UI {
       fighter: 'How does your fighter fight?', paladin: 'How does your paladin fight?', ranger: 'What does your ranger hunt?',
         thief: 'What is your thief good at?', cleric: 'Choose your prayers', mage: 'Choose your spells'
     }[cls]));
+    const W0 = el('div', 'lost', `<h3>Before you begin: what can be lost for good</h3><ul>${losses(K.diff).map(s => `<li>${s}</li>`).join('')}</ul>`); W0.role = 'note'; p.append(W0);
     if (cast) {
       const n = derive(ch, {}).slots[0] || 1, first = Object.keys(Q.memo)[0]; for (const k in Q.memo) if (!Q.book.includes(k)) delete Q.memo[k];
       const sum = () => Object.values(Q.memo).reduce((a, b) => a + b, 0);
@@ -1327,7 +1332,6 @@ export class UI {
         || STYLES[Q.style].fits(BASES[Q.alt]);
     p.append(el('p', 'sumup' + (fit ? '' : ' odd'),
         `You will begin with: <b>${names(o.one)}</b>, and in reserve: <b>${names(o.two)}</b>.${fit ? '' : ` Neither of these suits ${STYLES[Q.style].n}, so your fighting style will not help you yet.`}`));
-    const L = losses(K.diff), W0 = el('div', 'lost', `<h3>What can be lost for good</h3><ul>${L.map(s => `<li>${s}</li>`).join('')}</ul>`); W0.role = 'note'; p.append(W0);
     const f = el('footer'), go = this.btn('Begin', () => {
       if (left.length) return this.warn(`You must still choose ${left.join(' and ')}`); this.begin();
     }, 'pri' + (left.length ? ' none' : ''));

@@ -226,7 +226,7 @@ export class FX {
     for (let i = this.texts.length - 1; i >= 0; i--) {
       const t = this.texts[i]; t.l -= rdt; if (t.l <= 0) { t.el.remove(); this.texts.splice(i, 1); continue; } const k = 1 - t.l / t.life;
       v.set(t.x, t.y + k * .75, t.z).project(this.camera);
-      t.el.style.transform = `translate(${(v.x * .5 + .5) * W}px,${(-v.y * .5 + .5) * H}px) translate(-50%,-50%) scale(${1 + Math.max(0, .35 - k * 2.5)})`;
+      t.el.style.transform = `translate(${(v.x * .5 + .5) * W / (this.tz || 1)}px,${(-v.y * .5 + .5) * H / (this.tz || 1)}px) translate(-50%,-50%) scale(${1 + Math.max(0, .35 - k * 2.5)})`;
       t.el.style.opacity = Math.min(1, t.l * 3);
     }
   }
