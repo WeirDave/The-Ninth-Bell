@@ -50,7 +50,7 @@ import { portrait, faceOf, hasFace } from './faces.js';
 import { scenery, hasScene } from './scenes.js';
 import { OMENS } from './omens.js';
 import { taleIn, ownerOf, named } from './tales.js';
-import { drawRoll, drawResult, resultOf, TUMBLE, KNOCKS } from './die.js';
+import { drawRoll, drawResult, resultOf, haveSeen, TUMBLE, KNOCKS } from './die.js';
 import { openTalk, answer, goOn, untold, maxOf, isDead } from './market.js';
 import { magesOf, wearyOf, shortOf, stockOf, pointsOf } from './saga.js';
 
@@ -523,7 +523,7 @@ export function showRoll(G, before) {
   const T = G.S?.talk;
   if (before && T?.roll) {
     rolling = { roll: T.roll, before, from: ui.now, heard: 0 };
-    SFX.tick();
+    SFX.dice();
     return;
   }
   sayHow(G);
@@ -536,6 +536,7 @@ export function endRoll(G) {
     for (; rolling.heard < KNOCKS.length; rolling.heard++);
     return;
   }
+  haveSeen(rolling.roll);
   rolling = null;
   sayHow(G);
 }
@@ -547,11 +548,11 @@ export function drawRolling(G, draw) {
     was = Object.create(G, { S: { value: before } }),
     T = G.S.talk,
     m = before.party.find(q => q.id === T.who);
-  while (R.heard < KNOCKS.length && t >= KNOCKS[R.heard]) SFX.knock(1 - R.heard++ * 0.2);
+  while (R.heard < KNOCKS.length && t >= KNOCKS[R.heard]) SFX.clack(1 - R.heard++ * 0.2);
   if (R.heard === KNOCKS.length && t >= TUMBLE) {
     R.heard++;
     if (roll.n === 20) SFX.bell();
-    else SFX.knock(0.5);
+    else SFX.clack(0.5);
   }
   rolling = null;
   draw(was);

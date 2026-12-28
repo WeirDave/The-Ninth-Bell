@@ -68,7 +68,7 @@ export const OMENS = {
     size: 0.028,
     art: ['..hhhh....hhhh..', '.hYYYYh..hYYYYh.', 'hYxYYxYhhYxYYxYh', 'hYYYYYYhhYYYYYYh', 'hYxxxxYhhYxxxxYh', '.hhhhhh..hhhhhh.'],
   },
-  porter: { who: ['skel'], size: 0.02 },
+  porter: { who: ['idle'], size: 0.02 },
   book: {
     size: 0.03,
     pal: { q: 'd8e860' },
@@ -166,7 +166,7 @@ export const OMENS = {
     ],
   },
   tobin: { table: false, who: ['tobin'], goes: 1 },
-  paymaster: { who: ['skel'] },
+  paymaster: { who: ['idle'] },
   slag: {
     table: false,
     size: 0.05,
@@ -213,8 +213,8 @@ export const OMENS = {
       '..kk.kk.kkkk...',
     ],
   },
-  dice: { who: ['skel', 'skel'], wide: 0.62, size: 0.02, art: ['....ww....', '.wwwxw.www', '.wxwww.wxw', '.www...www'] },
-  search: { table: false, who: ['skel', 'skel', 'skel'], wide: 0.28, goes: 1 },
+  dice: { who: ['dicer', 'dicer'], wide: 0.62, size: 0.02, art: ['....ww....', '.wwwxw.www', '.wxwww.wxw', '.www...www'] },
+  search: { table: false, who: ['idle', 'bench', 'idle'], wide: 0.28, goes: 1 },
   bees: {
     table: false,
     size: 0.044,
@@ -272,7 +272,7 @@ export const OMENS = {
       'qqqqqqqqqqQQ',
     ],
   },
-  legs: { table: false, who: ['skel', 'skel'], wide: 0.34 },
+  legs: { table: false, who: ['idle', 'bench'], wide: 0.34 },
   candles: {
     table: false,
     who: ['chorister'],

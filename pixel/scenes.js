@@ -3,6 +3,8 @@
 import { PAL } from './art.js';
 import { g, canvas, panel, glyph, tw } from './draw.js';
 import { blend, finer, lit } from './shade.js';
+import { Model } from './model.js';
+import { gambler, gamblerArm } from './monsters.js';
 
 const W = 80,
   H = 96,
@@ -289,6 +291,24 @@ function easel() {
     const L = lit(k === 2 ? finer(R, 2) : R, { ...PAL, ...pal }, '', k);
     for (const [i, j, c] of L.out) set(x + (flip ? L.w - 1 - i : i) - floor(L.w / 2), y - L.h + 1 + j, c);
   };
+  /** Something that is built from parts, on a sheet as large as the picture. */
+  const model = draw => {
+    const f = new Model(W, H);
+    draw(f);
+    f.c.forEach((c, o) => {
+      if (!c) return;
+      const x = o % W,
+        y = floor(o / W);
+      for (const [i, j] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ])
+        if (on(x + i, y + j) && !f.c[(y + j) * W + x + i]) set(x + i, y + j, INK);
+    });
+    f.c.forEach((c, o) => c && set(o % W, floor(o / W), c));
+  };
   const write = (x, y, s, c) => {
     let X = floor(x - tw(s) / 2);
     for (const ch of s) {
@@ -363,7 +383,7 @@ function easel() {
     set(x, y - h - 2, '#fff0a0');
     set(x, y - h - 3, '#ffb050');
   };
-  return { B, set, mix, fill, box, oval, line, put, write, shade, room, light, glow, candle };
+  return { B, set, mix, fill, box, oval, line, put, model, write, shade, room, light, glow, candle };
 }
 const VAULT = ['#7c6a80', '#66586a'],
   BONE = ['#8a7c68', '#6e6254'],
@@ -1158,11 +1178,10 @@ const PAINT = {
   dice(e) {
     e.room(...BONE, 56);
     e.candle(40, 60, 12);
-    for (const [x, f] of [
-      [17, false],
-      [63, true],
-    ])
-      e.put(BONES, x, 76, { flip: f, pal: f ? { o: 'd8ccac', O: '948868' } : {} });
+    e.model(f => {
+      gambler(f, 19, 27, 1, { rags: ['6a7898', '3a4460'] });
+      gambler(f, 61, 29, -1, { rags: ['a8483c', '5c2028'], crack: true });
+    });
     // They sit on either side of a coffin lid. The dice have no spots.
     e.shade(40, 84, 38, 5);
     e.fill(
@@ -1170,14 +1189,40 @@ const PAINT = {
       (x, y) => blend('#a06c44', '#3c2018', y % 4 === 0 ? 0.35 : hash(floor(x / 11) + y) * 0.15),
     );
     e.box(3, 71, 74, 6, '#7a4c30');
-    e.fill((x, y) => (abs(x - 40) < 13 && y === 66) || (x > 32 && x < 35 && y > 62 && y < 70), '#d8a440', null);
     for (const [x, y] of [
-      [24, 62],
-      [51, 64],
+      [28, 62],
+      [47, 64],
     ]) {
       e.box(x, y, 6, 6, '#fbfaf0');
       e.line(x + 1, y + 1, x + 4, y + 1, '#ffffff');
     }
+    // One has just thrown. The other points at him: he does not believe it.
+    e.model(f => {
+      gamblerArm(
+        f,
+        [4, 47],
+        [6, 63],
+        [19, 65],
+        [
+          [4, -1],
+          [4.4, 1],
+          [3, 2.6],
+        ],
+        1,
+      );
+      gamblerArm(
+        f,
+        [76, 49],
+        [73, 63],
+        [58, 54],
+        [
+          [-8, -1.4],
+          [-2.6, 2.4],
+          [-0.6, 3],
+        ],
+        -1,
+      );
+    });
     for (const x of [7, 69]) e.box(x, 77, 4, 14, '#5c3826');
     for (const [x, d] of [
       [31, -0.12],

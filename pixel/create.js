@@ -107,7 +107,7 @@ const FLY = 760,
 const lands = (row, i) => row * ROW + i * GAP + FLY;
 const settled = () => C.dice && ui.now - C.at > ALL;
 function throwDice(q) {
-  SFX.magic();
+  SFX.dice();
   Object.assign(C, {
     ab: q.ab,
     dice: q.dice,
@@ -145,7 +145,7 @@ function hearDice() {
   let n = 0;
   for (let row = 0; row < 6; row++) for (let i = 0; i < 4; i++) if (t >= lands(row, i) - FLY * 0.14) n++;
   if (n > C.heard) {
-    SFX.tick();
+    SFX.clack(0.6);
     C.heard = n;
     if (n === 24) SFX.heal();
   }

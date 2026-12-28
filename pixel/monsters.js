@@ -25,6 +25,7 @@ import { hold } from './arms.js';
 const { sin, round, cos } = Math,
   MID = 40,
   GROUND = 82,
+  INK = '#0c0912',
   EMBER = '#ff6a3c',
   COLD = '#8ae8ff';
 const BONE = ramp('ede3c4', 'a08e74'),
@@ -160,6 +161,138 @@ const thin = (f, A, side, to, R, o = {}) => {
   bone(f, ...e, ...to, 1.3, R, o);
 };
 
+/** One of the dead who has no quarrel with anybody: both hands are empty, unless `held` puts something into the one on the right. */
+function unarmed(f, rags, R, crack, held) {
+  const A = stance(),
+    to = held ? [A.x(13), A.sh + 8] : [A.x(11), A.sh + 13];
+  bones(f, A, R, { rags });
+  // Without the embers in the eyes of those who fight.
+  skull(f, MID, A.head - 1.6, R, { crack, glow: '#ffe0a0' });
+  thin(f, A, 1, to, R, { b: -0.1 });
+  thin(f, A, -1, [A.x(-11), A.sh + 13], R);
+  claw(f, A.x(-11), A.sh + 14, R);
+  if (!held) claw(f, to[0], to[1] + 1, R, -1);
+  else {
+    held(f, to[0] + 1, to[1] - 5);
+    f.dots(to[0] - 3, to[1] - 1, ['b.....b.b', 'bbbbbbbbb', '.cbbbbbc.', '...ccc...'], { b: R[4], c: R[2] });
+  }
+  return A;
+}
+/** Two dice from which the spots have worn off. */
+const blanks = (f, x, y) => {
+  for (const [a, b] of [
+    [-4, 0],
+    [1, -1],
+  ]) {
+    f.box(x + a - 1, y + b - 1, 6, 6, INK);
+    f.box(x + a, y + b, 4, 4, '#e8e0cc').box(x + a, y + b, 4, 1, '#fffaf0');
+    f.box(x + a + 3, y + b + 1, 1, 3, '#a89c88');
+  }
+};
+/**
+ * One of the two at dice, close by, for the picture beside the words: the middle of the skull is at (x, y), and `s` is the side it looks to, 1 or -1. The arms are
+ * painted apart, because they lie on the table that hides the rest.
+ */
+export function gambler(f, x, y, s, { rags = null, crack = false } = {}) {
+  const R = s > 0 ? BONE : OLD,
+    X = a => x + a * s,
+    dark = (a, b, rx, ry) => f.ell(X(a), y + b, rx, ry, VOID, { b: -1.4, line: false }),
+    top = y + 19;
+  // The trunk: what is behind the ribs, the spine, and four pairs of ribs that hang from it.
+  f.ell(X(-5), top + 8, 10, 11, VOID, { b: -1.2 });
+  f.cap(X(-4), y + 9, X(-6), top + 20, 2, 2.2, R, { b: -0.25 });
+  for (let i = 0; i < 5; i++) {
+    const b = top + 2 + i * 4,
+      w = [8, 9.6, 10, 9.4, 8][i];
+    for (const [d, l] of [
+      [-1, -0.1],
+      [1, 0.05],
+    ])
+      f.cap(X(-5), b - 1, X(-5 + d * w * 0.75), b - 0.4, 1.1, 1.1, R, { b: l, line: false }).cap(
+        X(-5 + d * w * 0.75),
+        b - 0.4,
+        X(-5 + d * w),
+        b + 2.4,
+        1.1,
+        0.9,
+        R,
+        { b: l, line: false },
+      );
+  }
+  f.cap(X(-4), top + 1, X(-4), top + 13, 1.5, 1.2, R);
+  for (const d of [-1, 1]) f.cap(X(-4), top, X(-5 + d * 11), top - 1, 1.4, 1.8, R);
+  if (rags)
+    f.poly(
+      [
+        [X(-15), top - 1],
+        [X(-8), top - 6],
+        [X(3), top - 5],
+        [X(8), top],
+        [X(4), top + 5],
+        [X(1), top + 3],
+        [X(-3), top + 8],
+        [X(-7), top + 4],
+        [X(-12), top + 7],
+      ],
+      ramp(...rags),
+      { folds: 1.6 },
+    );
+  // The jaw hangs a little open under the skull, which is turned to the other one.
+  f.poly(
+    [
+      [X(-2), y + 7],
+      [X(1), y + 10.6],
+      [X(8.6), y + 11],
+      [X(9), y + 14],
+      [X(6.4), y + 16],
+      [X(0.4), y + 15],
+      [X(-3.6), y + 10.4],
+    ],
+    R,
+    { b: -0.12 },
+  );
+  f.ell(X(-1.6), y - 1, 11.4, 10.2, R, { b: 0.05 });
+  f.poly(
+    [
+      [X(-1), y + 2],
+      [X(9.4), y],
+      [X(10.4), y + 5],
+      [X(9), y + 10],
+      [X(1), y + 10],
+      [X(-2), y + 6],
+    ],
+    R,
+    { line: false, round: 0.5, b: 0.04 },
+  );
+  // The hollow of the temple, the brow, the cheekbone.
+  f.ell(X(-4.4), y + 3.4, 2.6, 2.4, R, { b: -0.45, line: false, top: 2 });
+  f.cap(X(0), y - 2.2, X(9.4), y - 2.6, 1.1, 1, R, { b: 0.25, line: false });
+  dark(3.2, 1.8, 3.1, 3);
+  dark(9, 1.4, 1.5, 2.6);
+  f.cap(X(-2.4), y + 5.6, X(4), y + 6, 0.9, 0.9, R, { b: 0.3, line: false });
+  dark(6.9, 5.4, 1.1, 1.7);
+  f.box(X(3.6) - 0.5, y + 2, 1, 1, '#ffb050');
+  f.box(X(9.2) - 0.5, y + 2, 1, 1, '#ffb050');
+  for (let i = 0; i < 8; i++) {
+    const a = Math.floor(X(1.4 + i));
+    f.box(a, y + 8, 1, 3, i % 2 ? R[1] : R[5]);
+    f.box(a, y + 11, 1, 1, R[0]);
+    f.box(a, y + 12, 1, 2, i % 2 ? R[1] : R[4]);
+  }
+  if (crack) f.dots(X(-6), y - 10, ['.k..', '..k.', '.kk.', 'k...', '.k..'], { k: R[1] });
+  return { shoulder: [X(-15.4), top], far: [X(5.6), top] };
+}
+/** An arm of theirs, from the shoulder over the elbow to the hand. `fingers` are drawn from left to right as they are. */
+export function gamblerArm(f, a, e, h, fingers, s) {
+  const R = s > 0 ? BONE : OLD;
+  f.ell(...a, 2.8, 2.6, R);
+  f.cap(...a, ...e, 1.7, 1.5, R);
+  f.ell(...e, 2, 1.9, R);
+  f.cap(e[0], e[1] - 0.8, h[0], h[1] - 0.8, 1.2, 1.1, R).cap(e[0], e[1] + 1, h[0], h[1] + 1, 1, 0.9, R, { b: -0.15, line: false });
+  f.ell(...h, 2.8, 2.2, R);
+  for (const [x, y] of fingers) f.cap(...h, h[0] + x, h[1] + y, 0.9, 0.7, R, { line: false });
+}
+
 /** The small bell over a door. */
 function tollingBell(f, R) {
   const X = MID;
@@ -193,6 +326,9 @@ function tollingBell(f, R) {
 }
 
 const FOES = {
+  idle: f => unarmed(f, RAG, BONE, 1),
+  bench: f => unarmed(f, ROT, OLD, 0),
+  dicer: f => unarmed(f, RAG, BONE, 1, blanks),
   skel(f, P) {
     const A = stance(),
       R = BONE;

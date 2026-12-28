@@ -342,11 +342,15 @@ function bonus(R, y, most = 3) {
     .slice(0, most)
     .forEach((l, i) => mid(W / 2, y + i * 11, l, '#ffe9a0'));
 }
-/** The same under the result, where it can be read for as long as anybody likes. */
-export const resultOf = R => [needed(R), R.n === 20 && R.bonus && 'Bonus: ' + R.bonus.join(', ').replace(/\.,/g, ',')].filter(Boolean);
+/** The rolls whose die lay on the screen until somebody went on. What came of them does not repeat the numbers. */
+const seen = new WeakSet();
+export const haveSeen = R => seen.add(R);
+/** The same under the result, for whoever plays without the die. A bonus is part of what came of it, and is always there. */
+export const resultOf = R =>
+  [!seen.has(R) && needed(R), R.n === 20 && R.bonus && 'Bonus: ' + R.bonus.join(', ').replace(/\.,/g, ',')].filter(Boolean);
 export function drawResult(R, y) {
   const best = R.n === 20;
-  mid(W / 2, y, needed(R), best ? GOLD : DIM);
+  if (!seen.has(R)) mid(W / 2, y, needed(R), best ? GOLD : DIM);
   if (best && R.bonus) bonus(R, y + 12);
 }
 

@@ -194,6 +194,8 @@ test('after a prayer that worked, only those who still stand are waiting', () =>
 test('every event can be told apart in the halls, and nobody repeats a remark', () => {
   for (const k in EVENTS) if (EVENTS[k].area !== undefined) assert.ok(OMENS[k], k);
   for (const k in OMENS) assert.ok(talkOf(k), k);
+  // Nobody whom the party can talk to stands there with the sword of those who fight.
+  for (const k in OMENS) assert.ok(!OMENS[k].who?.includes('skel'), k);
   const S = down(['fighter', 'mage']),
     L = [];
   for (let i = 0; i < 40; i++) L.push(remark(Math.random, S.party[i % 2], 'hall', 'undercroft'));

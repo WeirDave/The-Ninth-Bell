@@ -331,7 +331,7 @@ Levels that were made by a version before these rooms stay as they are.
 
 Some choices can go well or badly. The ability that decides is named on the choice, such as "Charisma check". Whoever in the party has the best score makes the check, and their face stands beside it.
 
-A twenty-sided die is rolled. Every two points of the score above 10 add 1 to the roll, and every two below take 1 away. The game shows the sum, for example "Rolled 13 + 4 Dexterity = 17. Needed 9." A 1 always fails. A natural 20 always brings a bonus: 100 experience for everybody, and Bless in the next fight, or a healing potion if the party already has that.
+A twenty-sided die is rolled. Every two points of the score above 10 add 1 to the roll, and every two below take 1 away. The game shows the sum under the die, for example "Rolled 13 + 4 Dexterity = 17. Needed 9." The next screen only tells what came of it. If "Dice in conversations" is set to "Only the result", the sum stands there instead. A 1 always fails. A natural 20 always brings a bonus: 100 experience for everybody, and Bless in the next fight, or a healing potion if the party already has that.
 
 ### Lanterns
 

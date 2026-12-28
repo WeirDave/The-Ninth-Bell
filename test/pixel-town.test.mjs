@@ -927,7 +927,7 @@ test('a die is seen to roll before anything tells how it went, and a click, a ke
     ui.hot.at(-1).fn();
     T = draw(G, 0);
     assert.doesNotMatch(T, /rolls/);
-    assert.match(T, told(G));
+    assert.doesNotMatch(T, /Needed/, 'the numbers have been read already');
     assert.match(T, /Go on/);
     G = begin();
     draw(G, 50);
@@ -953,6 +953,54 @@ test('a die is seen to roll before anything tells how it went, and a click, a ke
     assert.match(draw(G, 0), /Go on/);
   } finally {
     opt.dice = was;
+  }
+});
+
+test('every roll that is seen is heard: a rattle, and a clack each time a die strikes the table', async () => {
+  const { SFX } = await import('../pixel/sound.js'),
+    { opt } = await import('../pixel/screens.js'),
+    { TUMBLE, KNOCKS } = await import('../pixel/die.js'),
+    { drawCreate, newCreate, createKey } = await import('../pixel/create.js'),
+    was = { dice: SFX.dice, clack: SFX.clack, opt: opt.dice },
+    n = { dice: 0, clack: 0 },
+    heard = () => {
+      const s = `${n.dice} ${n.clack}`;
+      n.dice = n.clack = 0;
+      return s;
+    },
+    pass = (G, draw, ms) => {
+      for (let i = 0; i < ms; i += 20) {
+        ui.now += 20;
+        ui.hot = [];
+        draw();
+      }
+    };
+  SFX.dice = () => n.dice++;
+  SFX.clack = () => n.clack++;
+  try {
+    opt.dice = true;
+    const talk = { ...talkOf('dice'), id: 'dice' },
+      S = game('mage', 100);
+    S.depth = 1;
+    S.stage = 'talk';
+    S.talk = { id: 'dice' };
+    const G = stageOf(S);
+    frame(G, () => drawTalk(G, talk));
+    talkKey(G, talk, { key: '1' });
+    pass(G, () => drawTalk(G, talk), TUMBLE + 200);
+    assert.match(heard(), new RegExp(`^1 ${KNOCKS.length}$|^1 ${KNOCKS.length + 1}$`), 'a check');
+
+    const C = { menu() {}, start() {} };
+    newCreate();
+    frame(C, () => drawCreate(C));
+    heard();
+    createKey({ key: 'r' });
+    pass(C, () => drawCreate(C), 4000);
+    assert.match(heard(), /^1 ([6-9]|1\d|2[0-4])$/, 'the scores of somebody new');
+  } finally {
+    SFX.dice = was.dice;
+    SFX.clack = was.clack;
+    opt.dice = was.opt;
   }
 });
 
