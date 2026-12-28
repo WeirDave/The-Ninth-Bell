@@ -9,7 +9,7 @@ const asks = t => /\?["']?$/.test(t || '');
 /** Which answer replies to a question that somebody ends with. A new question needs a line here, and an answer that everybody can give. */
 const REPLIES = {
   'bastien/a': /Halvard Morrow/, 'pell/a': /Prior Aldous/, 'pell/lamp': /Because people/, 'anselm/a': /thirty-six days|tongues|eight bells/, 'perpetua/a': /Ysolde Morrow/, 'edda/ring': /^Yes\./,
-  'isaude/a': /^He did\./, 'tomb/a': /"Your name\."/, 'founder:after/a': /^Tap it out/,
+  'isaude/a': /^He did\./, 'tomb/a': /"Your name\."/, 'mason/a': /quite well/, 'founder:after/a': /^Tap it out/,
 };
 const all = conversations().flatMap(({ id, T }) => Object.entries(T.nodes).map(([k, node]) => ({ at: `${id}/${k}`, node, says: shown(node) })));
 

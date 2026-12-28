@@ -3,7 +3,7 @@ import { Fight, ABIL, GEAR, KIT, SPELLBOOK, PRAYERBOOK } from '../pixel/rules.js
 import { COST } from '../pixel/foes.js';
 import * as Saga from '../pixel/saga.js';
 import * as Run from '../pixel/run.js';
-import * as Market from '../pixel/market.js'; import { EVENTS, optionsOf, talkOf } from '../pixel/story.js';
+import * as Market from '../pixel/market.js'; import { EVENTS, NOTES, optionsOf, talkOf } from '../pixel/story.js';
 import { wears, xpFor } from '../pixel/party.js';
 import { PAIRS, isPair, partsOf } from '../pixel/classes.js';
 import { TREE } from '../pixel/talents.js';
@@ -129,6 +129,8 @@ test('a game that began before there were more events keeps the ones it was deal
   const S = game(SEED, ['fighter', 'thief']), O = structuredClone(S); delete O.tales; S.levels = {}; O.levels = {}; const L = JSON.stringify(O), old = Saga.load(L), seen = [], ids = (S, d) => { Saga.levelAt(S, d); return S.levels[d].things.filter(t => t.k === 'event').map(t => t.event); };
   for (let d = 1; d <= 6; d++) { const E = ids(old, d); assert.equal(E.length, 3); assert.ok(E.every(k => !EVENTS[k].since), String(E)); assert.equal(ids(S, d).length, 4); seen.push(...ids(S, d)); }
   assert.equal(new Set(seen).size, 24); assert.ok(seen.some(k => EVENTS[k].since));
+  // One from before the last events came.
+  const M = structuredClone(S); M.levels = {}; M.tales = 1; const N = Saga.load(JSON.stringify(M)); for (let d = 1; d <= 6; d++) { Saga.levelAt(N, d); assert.equal(ids(N, d).length, 4); for (const t of N.levels[d].things) assert.ok(!((EVENTS[t.event] || NOTES[t.note])?.since > 1), t.event || t.note); }
 });
 test('paladins and rangers', () => {
   const S = game(SEED, ['paladin', 'ranger', 'mage']); Saga.descend(S, 1); Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0); const F = Saga.battle(S), [p, a] = F.heroes, e = F.foes[0];

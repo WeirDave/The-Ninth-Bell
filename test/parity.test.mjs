@@ -1,5 +1,6 @@
 // The story of the pixel version as the 3D version tells it, the encounters that came with it, and hiring people at the inn.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { load, fakeUI, clock } from './sim/load.mjs';
+import * as Story from '../pixel/story.js';
 const M = await load(), { R, NPCS, SG, FINDS } = M;
 /** A game whose conversations are really held: every text is read, and an answer is chosen by its words. */
 function setup(cls = 'fighter') {
@@ -95,4 +96,9 @@ test('a game that an older version saved goes on, with the things it has found u
 test('the oils cost half for a party that left half of its pay for seed, and the goal does not choose the ending', () => {
   const g = setup(); g.join('brannoc'); g.die(g.party[1]); g.goldN = 200; assert.equal(g.oils(), 300); assert.ok(!g.raise()); g.set('kind', 1); assert.equal(g.oils(), 300, 'Odile has paid nothing yet'); g.note_('paid1'); assert.equal(g.oils(), 150); assert.ok(g.raise()); assert.equal(g.goldN, 50);
   g.set('founderDead', 1); g.set('corvaneDead', 1); g.note_('paid2'); for (const known of [0, 1]) { if (known) g.set('name', 1); assert.doesNotMatch(SG.goalOf(g), /call|only leave/); }
+});
+
+test('the newest events and notes are left out of the 3D halls as a whole, and not half there', () => {
+  const late = L => Object.keys(L).filter(k => L[k].since > 1), E = late(Story.EVENTS), N = late(Story.NOTES); assert.ok(E.length >= 12 && N.length >= 8);
+  for (const k of E) assert.ok(!FINDS[k] && !NPCS['x_' + k], k); const src = fs.readFileSync(new URL('../src/story.js', import.meta.url), 'utf8'); assert.match(src, /P\('roll'\)/); for (const k of N) assert.ok(!src.includes(`P('${k}')`), k);
 });

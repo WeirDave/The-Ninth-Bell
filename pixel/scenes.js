@@ -488,6 +488,84 @@ const PAINT = {
     e.fill((x, y) => x > 46 && x < 57 && y > 62 && y < 78 && y < 79, () => '#66586a', null); e.fill((x, y) => x > 45 && x < 60 && abs(y - 66 - (x - 45) * .35) < 2.6, '#6a7088'); e.box(58, 70, 9, 3, '#a4b48c');
     e.light(42, 62, 58, '#c8c0ff', .22);
   },
+  bees(e) {
+    e.room(...VAULT, 58); e.fill((x, y) => x > 26 && x < 54 && y < 14, (x, y) => blend('#c8dcf0', '#5c7090', y / 16), '#a08ca0'); for (let y = 14; y < 60; y++) for (let x = 24 - y / 6; x < 56 + y / 6; x++) e.mix(x, y, '#a8c4e8', .16);
+    e.shade(64, 80, 13, 3); e.put(MONK, 64, 80, { pal: { ...HABIT, x: '8c8a80', V: 'b8b4a4' }, flip: true });
+    for (const [x, y] of [[13, 76], [38, 84]]) { e.shade(x, y + 5, 15, 3); e.box(x - 12, y + 1, 25, 4, '#7a5438'); for (let r = 0; r < 6; r++) e.oval(x + .5, y - 2 - r * 4, 11.5 - r * r * .36, 3.6, r % 2 ? '#c89a50' : '#e0b468'); e.fill((a, b) => hypot(a - x, (b - y + 2) * 1.2) < 3.4 && b < y + 1, INK, null); }
+    for (let i = 0; i < 13; i++) { const x = 6 + hash(i) * 50, y = 34 + hash(i + 30) * 38; e.set(x, y, '#f0c050'); e.set(x + 1, y, '#2a1c14'); e.set(x, y - 1, '#e8f0f8'); } e.light(38, 54, 62, '#d8d8e8');
+  },
+  copyist(e) {
+    e.room(...VAULT, 70); for (let i = 0; i < 9; i++) e.box(3 + i * 8, 8, 7, 14 + (i * 5) % 4, ['#7a3c34', '#4c5c7c', '#6a7048', '#8a6438'][i % 4]); e.box(0, 26, 80, 3, '#7a5438');
+    e.put(MONK, 33, 80, { pal: HABIT }); e.fill((x, y) => y > 58 - (x - 12) * .1 && y < 96 && x > 11 && x < 72, (x, y) => blend('#8a5c3a', '#3c2018', (x % 12 === 0 ? .4 : 0) + (y - 56) / 90)); e.fill((x, y) => x > 20 && x < 60 && y > 50 - (x - 20) * .05 && y < 63, (x, y) => (y % 3 === 0 && x > 24 && x < 56 && x % 9 !== 0) ? '#8c8078' : '#f4ecd4');
+    e.box(48, 53, 6, 4, '#f4ecd4', null); e.line(48, 57, 54, 57, '#c83a3a'); e.box(63, 48, 7, 7, '#3c4c78'); e.line(66, 47, 73, 30, '#f4f4f4', 2); e.candle(15, 57, 13); e.light(32, 50, 58); e.glow(15, 42, 14, '#ffb050', .6);
+  },
+  sandals(e) {
+    e.room(...VAULT, 74); e.fill((x, y) => x > 47 && x < 76 && y > 20 && y < 76 && (y > 34 || hypot(x - 61.5, y - 34) < 14), (x, y) => blend('#7c5030', '#120e1c', .1 + hash(floor((x - 47) / 6)) * .25), '#a08c98'); e.oval(53, 56, 2, 2, '#c8b080'); for (const y of [34, 64]) e.box(48, y, 20, 2, '#4a4650', null);
+    e.box(52, 40, 19, 12, '#ece2c4'); e.write(61, 42, 'SHH', '#4a3028');
+    for (let r = 0; r < 4; r++) { const y = 26 + r * 16; for (let i = 0; i < 4; i++) { const x = 3 + i * 10; for (const q of [0, 4]) { e.oval(x + q + 1.5, y - 3, 1.8, 3.6, ['#a87448', '#8a5c38', '#b88a58'][(i + r) % 3]); e.set(x + q + 1, y - 4, '#3c2018'); } } e.box(0, y, 43, 3, '#6a4630'); } e.box(41, 14, 3, 74, '#6a4630'); e.candle(48, 88, 8); e.light(44, 52, 60); e.glow(48, 76, 13, '#ffb050', .55);
+  },
+  snow(e) {
+    e.room(...VAULT, 50); e.fill((x, y) => x > 27 && x < 53 && y < 16, (x, y) => blend('#dce8f8', '#6c84a8', y / 18), '#a08ca0'); for (let y = 16; y < 80; y++) for (let x = 26 - y / 8; x < 54 + y / 8; x++) e.mix(x, y, '#a8c8f0', .16);
+    [[9, 66, 0, '6c4c5c', '40303e'], [70, 66, 0, '4c5c50', '2c3a34']].forEach(([x, y, w, C, D]) => { e.shade(x, y, 12, 3); e.put(w ? WOMAN : MAN, x, y, { flip: x > 40, pal: { ...DEAD, C, D } }); });
+    e.oval(40, 84, 34, 9, '#dce8f4', '#6c84a8'); e.oval(40, 72, 13, 12, '#eef4fc', '#7c94b8'); e.oval(40, 53, 9, 8.5, '#f6faff', '#7c94b8'); e.shade(64, 92, 12, 3, .4); e.put(WOMAN, 65, 93, { flip: true, pal: { ...DEAD, C: '6a7088', D: '3c4058' } });
+    for (let i = 0; i < 22; i++) e.set(14 + hash(i) * 52, hash(i + 40) * 60, '#f6faff'); e.light(42, 56, 62, '#c8dcff', .2);
+  },
+  legs(e) {
+    e.room(...BONE, 62); const o = '#ece2c4', O = '#a89a7c', bone = (x0, y0, x1, y1) => { e.line(x0, y0, x1, y1, INK, 5); e.line(x0 + 1, y0, x1 + 1, y1, o, 3); e.oval(x1 + 2, y1, 3, 2.4, o); };
+    e.box(6, 58, 68, 6, '#8a5c3a'); for (const x of [11, 65]) e.box(x, 64, 5, 24, '#6a4630');
+    // One long leg and one short one for each of them, and what belongs together is not together
+    for (const [x, top] of [[24, 12], [54, 30]]) { e.box(x - 1, top + 14, 4, 58 - top - 14, O); for (let y = top + 17; y < 48; y += 4) e.fill((a, b) => abs(a - x - .5) < 7 && b >= y && b < y + 2, o); e.oval(x + 1, 55, 8, 4, o); e.put(SKULL, x + 1, top + 15, { k: 2, pal: {} }); }
+    for (const [x, l] of [[18, 88], [29, 72], [48, 72], [59, 88]]) bone(x, 57, x, l); e.line(17, 32, 11, 52, o, 2); e.line(62, 44, 68, 53, o, 2); e.light(40, 48, 58);
+  },
+  candles(e) {
+    e.room(...BONE, 78); for (let r = 0; r < 4; r++) { const y = 15 + r * 17; for (let i = 0; i < 7; i++) { const x = 6 + i * 11.4 + r % 2; e.oval(x, y - 6, 4.6, 4.8, r + i & 1 ? '#d8ccac' : '#ece2c4'); e.box(x - 2, y - 3, 4, 3, '#c8bc9c', null); e.set(x - 2, y - 6, INK); e.set(x - 3, y - 6, INK); e.set(x + 1, y - 6, INK); e.set(x + 2, y - 6, INK); e.set(x, y - 4, INK); } e.box(-1, y, 82, 3, '#5c3e2c'); }
+    e.shade(42, 94, 15, 3); e.put(MONK, 42, 94, { pal: { ...HABIT, C: '6c6878', D: '3e3a4c' }, flip: true }); e.box(50, 73, 17, 9, '#8a5c3a'); for (let i = 0; i < 5; i++) e.box(52 + i * 3, 67, 2, 6, '#f4ecd4', null); e.candle(24, 82, 11); e.light(30, 64, 54); e.glow(24, 68, 16, '#ffb050', .65);
+  },
+  mason(e) {
+    e.room(...BONE, 60); e.shade(28, 86, 24, 4); e.fill((x, y) => x > 6 && x < 50 && y > 14 && y < 86 && (y > 36 || hypot(x - 28, y - 36) < 22), (x, y) => blend('#9c98a4', '#3a3644', clamp((x + y - 40) / 150, 0, .5) + hash(x * 7 + y * 31) * .1));
+    e.write(28, 28, 'BROTHER', '#322c3c'); e.write(28, 39, 'ANSELM', '#322c3c'); for (const y of [52, 56]) e.line(14, y, 42, y, '#5c5866'); e.fill((x, y) => x > 13 && x < 44 && y > 64 && y < 76, '#b0acb8', '#6c6876');
+    e.shade(66, 90, 13, 3); e.put(MAN, 65, 90, { flip: true, pal: { ...DEAD, A: 'b8a888', B: '7c6c58', C: '8a8078', D: '5a5450', l: '6a4630' } }); e.line(50, 70, 58, 74, '#c2ccd8', 2); e.line(69, 62, 76, 70, '#8a5c38', 2); e.box(72, 67, 7, 6, '#8c90a0'); for (let i = 0; i < 9; i++) e.set(44 + hash(i) * 20, 86 + hash(i + 9) * 7, '#c8c4d0'); e.candle(5, 90, 9); e.light(34, 54, 60);
+  },
+  walter(e) {
+    e.room(...BONE, 50); for (const y of [16, 34]) { for (let i = 0; i < 7; i++) { if (y === 16 && i === 4) continue; const x = 6 + i * 11.4; e.oval(x, y - 5, 4.4, 4.6, i % 2 ? '#c8bc9c' : '#d8ccac'); e.set(x - 2, y - 5, INK); e.set(x + 1, y - 5, INK); e.box(x - 2, y + 1, 5, 2, '#ece2c4', null); } e.box(-1, y, 82, 2, '#5c3e2c'); }
+    for (const [y, x] of [[74, 8], [83, 2], [92, -2]]) e.box(x, y, 84 - x * 2, 9, '#7c705e'); const drab = '#5c5870';
+    // She sits, so she is wider below than above
+    e.fill((x, y) => y > 50 && y < 86 && abs(x - 40) < 10 + (y - 50) * .38, (x, y) => blend(drab, '#1c1830', clamp((x - 34) / 34, 0, .6) + (x % 7 === 0 ? .15 : 0))); e.oval(40, 41, 10, 11, '#a0604c'); e.oval(40, 43, 6.4, 7.6, '#a4b48c'); for (const x of [36, 42]) e.box(x, 42, 2, 1, INK, null); e.line(38, 47, 42, 47, '#4a5a40');
+    e.put(SKULL, 40, 77, { k: 2 }); e.oval(27, 71, 3.4, 4, '#a4b48c'); e.oval(53, 68, 4, 3.6, '#a4b48c'); e.box(54, 72, 12, 7, '#f4ecd4'); e.line(56, 75, 63, 75, '#8c8078'); e.light(40, 58, 56);
+  },
+  stampers(e) {
+    e.room(...FORGE, 40); e.fill((x, y) => ((x - 40) / 39) ** 2 + ((y - 70) / 24) ** 2 < 1, (x, y) => blend('#5c6070', '#22202c', (hypot(x - 40, (y - 70) * 1.6) % 9 < 1 ? .5 : 0) + dither(x, y) * .1)); e.fill((x, y) => x > 27 && x < 53 && y > 8 && y < 38, (x, y) => ['#5c1c14', '#c8401c', '#ff8a28', '#ffd060'][clamp(floor((y - 8) / 8 + dither(x, y)), 0, 3)], '#a87c50');
+    const suit = [['6a4630', '3c2820'], ['5c5870', '38344c'], ['6c5c48', '40342c']]; [[22, 62, 0], [58, 62, 1], [40, 58, 2]].forEach(([x, y, c]) => { e.shade(x, y, 6, 2); e.put(MAN, x, y, { k: 1, pal: { ...DEAD, C: suit[c][0], D: suit[c][1] } }); });
+    [[12, 88, 1], [40, 94, 0], [68, 88, 2]].forEach(([x, y, c]) => { e.shade(x, y, 13, 3); e.put(MAN, x, y - 2, { flip: x > 40, pal: { ...DEAD, C: suit[c][0], D: suit[c][1] } }); for (const s of [-1, 1]) e.line(x + s * 9, y, x + s * 13, y - 3, '#ffe0a0'); }); e.light(40, 52, 62, '#ff9a50', .22);
+  },
+  coats(e) {
+    e.room(...FORGE, 84); e.box(0, 14, 80, 5, '#7a5438'); const coat = (x, h, c) => { e.box(x - 1, 16, 3, 5, '#c8a868'); e.fill((a, b) => b > 21 && b < 21 + h && abs(a - x) < h * (.15 + (b - 21) / h * .1), (a, b) => blend(c, '#1c1030', a === x ? .5 : clamp((a - x) / h, 0, .4))); for (const s of [-1, 1]) e.line(x + s * h * .16, 24, x + s * h * .27, 21 + h * .62, blend(c, '#1c1030', s > 0 ? .4 : .1), 3); e.oval(x + .5, 23, h * .15, 2.6, '#e8dcc4'); for (let k = 0; k < 3; k++) e.set(x + 2, 21 + h * (.3 + k * .17), '#f0c050'); };
+    [[70, 62], [54, 53], [39, 44], [25, 35], [11, 26]].forEach(([x, h], i) => coat(x, h, blend('#b8403c', '#6c3040', i ? .15 : .3))); e.candle(12, 90, 10); e.light(20, 50, 66, '#ff9a50', .2); e.glow(12, 77, 14, '#ffb050', .5);
+  },
+  pails(e) {
+    e.room(...FORGE, 88); const pail = (x, y, c, k = 1) => { e.fill((a, b) => abs(hypot(a - x, (b - y + 9 * k) * 1.1) - 5 * k) < .8 && b < y - 9 * k, '#8c90a0', null); e.box(x - 5 * k, y - 9 * k, 10 * k + 1, 9 * k, c); e.box(x - 6 * k, y - 10 * k, 12 * k + 1, 2 * k, blend(c, '#ffffff', .2)); };
+    for (const y of [22, 41]) { for (let i = 0; i < 6; i++) pail(7 + i * 13, y, i % 2 ? '#6c7488' : '#5c6478'); e.box(-1, y, 82, 3, '#6a4630'); }
+    e.box(-1, 78, 82, 5, '#8a5c38'); for (const x of [25, 55]) pail(x, 78, '#8c96a8', 2); e.fill((x, y) => x > 9 && x < 71 && y > 54 && y < 64 + sin(x * .5) * 2, (x, y) => (x + 3) % 10 < 2 || y % 6 === 0 ? '#c85a5a' : '#f4ecd4'); e.box(32, 67, 17, 10, '#f4ecd4'); for (const y of [70, 73]) e.line(35, y, 45, y, '#8c8078');
+    for (const x of [25, 55]) for (let i = 0; i < 12; i++) e.mix(x + sin(i * .8) * 2, 52 - i, '#ffffff', .4 - i * .03); e.light(40, 60, 58, '#ff9a50', .2);
+  },
+  tube(e) {
+    e.room(...FORGE, 78); for (let i = 0; i < 40; i++) { const x = hash(i) * 80, y = 76 + hash(i + 50) * 18; e.line(x, y, x + 5, y, '#5c90a8'); }
+    e.box(56, 0, 8, 46, '#b07c40'); for (const y of [10, 32]) e.box(54, y, 12, 4, '#e0b050'); e.fill((x, y) => { const d = hypot(x - 45, y - 44); return d > 11 && d < 20 && y >= 44 && x >= 45; }, (x, y) => blend('#d8a040', '#5c3418', clamp((x + y - 90) / 40, 0, .7))); e.box(38, 55, 9, 9, '#c89040');
+    e.fill((x, y) => x > 14 && x < 39 && abs(y - 59.5) < 4 + (39 - x) * .55, (x, y) => blend('#f0c050', '#6c3c18', clamp((y - 48) / 30, 0, .8))); e.oval(14, 59.5, 7, 17, '#c89040'); e.oval(14, 59.5, 4.6, 13, '#1c1014'); e.oval(14, 60, 3, 4, '#ece2c4'); e.line(8, 58, 13, 58, INK);
+    for (const [x, y] of [[4, 44], [2, 60], [4, 76]]) e.line(x, y, x - 3, y + (y - 60) * .15, '#ffe9a0'); e.box(20, 14, 28, 14, '#4c5468'); e.write(34, 17, 'LOWER', '#ece2c4'); e.light(30, 50, 60, '#a8c8e0', .2);
+  },
+  tuner(e) {
+    e.room(...FORGE, 66); e.put(MAN, 42, 74, { pal: { ...DEAD, C: '5c4c40', D: '382c28', h: 'b8b0a8' } }); for (const x of [36, 42]) { e.box(x, 39, 5, 4, '#a8d0e0', '#e0b050'); }
+    e.box(0, 68, 80, 28, '#f0e8d4'); for (let x = 5; x < 80; x += 12) e.line(x, 74, x - 1, 95, '#b8a890', 2);
+    const bell = (x, y, k, c) => { e.box(x - 1, y - 14 * k, 3, 6 * k, '#6a4630'); e.fill((a, b) => b > y - 9 * k && b <= y && abs(a - x) < 2.4 * k + ((b - y + 9 * k) / (9 * k)) ** 2 * 2.8 * k, (a, b) => blend(c, '#5c3418', clamp((a - x + 3) / (9 * k), 0, .65))); e.set(x, y + 1, INK); };
+    for (let i = 0; i < 7; i++) bell(6 + i * 11.4, 78, .9, '#f0c050'); for (let i = 0; i < 6; i++) bell(9 + i * 12.6, 92, 1.1, i === 3 ? '#a8b08c' : '#e0a840'); e.line(52, 58, 61, 66, '#8a5c38', 2); e.oval(62, 67, 3, 2.4, '#c2ccd8'); e.candle(73, 68, 12); e.light(44, 62, 58); e.glow(73, 53, 13, '#ffb050', .6);
+  },
+  door(e) {
+    e.room(...VAULT, 52); e.fill((x, y) => x > 8 && x < 72 && y < 53 && (y > 34 || hypot(x - 40, y - 34) < 32), (x, y) => blend('#0c0912', '#3a2c48', y / 80), '#a08ca0');
+    // The passage goes on at both sides of it
+    e.shade(50, 85, 24, 5); e.box(29, 14, 44, 72, '#8a5c38'); e.box(34, 20, 34, 66, '#5c3a28'); for (let i = 0; i < 4; i++) e.box(35 + i * 8, 21, 8, 64, i % 2 ? '#a06c44' : '#94623c', null); for (const y of [30, 70]) e.box(35, y, 26, 3, '#4a4650'); e.oval(63, 54, 2.4, 2.4, '#f0c050'); e.box(27, 85, 48, 4, '#6a4630');
+    e.shade(17, 92, 13, 3); e.put(MAN, 17, 92, { pal: { ...DEAD, C: '4c5c70', D: '2c3648' }, flip: true }); e.oval(27, 74, 5, 2.4, '#3c2c28'); e.box(24, 69, 6, 5, '#4c3a34'); e.light(38, 54, 60);
+  },
 };
 
 export const hasScene = id => Object.hasOwn(PAINT, id);

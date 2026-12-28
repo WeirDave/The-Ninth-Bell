@@ -22,7 +22,7 @@
 //   again, back  beside `nodes`: short lines for coming back to the first words, within one visit and on a later one. They are used in
 //           turn, so that nobody gives the same greeting twice. They have to be true at any time in the story.
 //           An event has them if the party can come back to it, and then they say enough for the answers to make sense.
-//   since   beside `nodes`: the event came with a later version, so games that began before it leave it out. See `deal`.
+//   since   beside `nodes`: the event or the note came with a later version, so games that began before it leave it out. See `deal`.
 //   re      on one of the first words in town and on an option: the option answers those words. It is shown only while they are, and it comes
 //           first. Without it the party would be asked something and could only change the subject. With a `b` they are asked until they answer.
 //   option  { n, to, if, need, p, check, ok, bad, fx, later }
@@ -807,6 +807,58 @@ export const EVENTS = {
     b: { t: `He does not have to look it up. He turns back to the very first page, where the ink has gone brown. "One daughter," it says. "Aged nine. Not handed in." Somebody has asked again every winter, and every time a porter has written the same three words under it.`,
       o: [{ n: 'Tell him to keep the page open.', to: null, ok: { say: `"I always do," says the dead porter. He blots the page, although it has been dry for three hundred years.`, fx: { xp: 40 } } }] } } },
 
+  bees: { n: 'Tell the Bees', who: null, area: 'undercroft', since: 2, start: 'a',
+    back: [
+      `The three hives are still humming. The monk in the veil looks at the party, and then at the bees, and then at his hands.`,
+      `Nobody has told the bees yet. The dead monk has tidied the straw round the hives in the meantime.`,
+    ], nodes: {
+    a: { t: `Three straw hives stand under an old air shaft. Something is humming in them, although it is the middle of winter. A dead monk in a veil stands beside them, and he does not seem to know what to do with his hands. When a beekeeper dies, somebody has to tell the bees. Nobody has told them.`,
+      o: [
+        { n: '{who} tells them, as it ought to be done', need: { cls: 'cleric' }, ok: { say: `{who} knocks three times on each hive, and says it softly. The humming stops for as long as a breath. Then it goes on, a little lower. The dead monk takes off his veil, like somebody who has been allowed to put down two full buckets.`, fx: { blessed: 1, xp: 60 } } },
+        { n: '{who} lifts out a comb without waking them', need: { cls: 'thief' }, p: 70, check: 'dex', ok: { say: `It is done with two fingers, and without breathing. Behind the comb there is a small jar, sealed with wax, that the monk had put by for the infirmary.`, fx: { potion: 1 } }, bad: { say: `One bee was awake. It told the others.`, fx: { hp: -6 } } },
+        { n: 'Knock on the first hive, and tell them.', p: 60, check: 'cha', ok: { say: `"Your keeper has died," says {who}. "We are sorry." It feels foolish for about as long as it takes to say. Then a bee settles on {who}'s hand, and walks about on it, and leaves a little honey behind.`, fx: { all: 6 } }, bad: { say: `{who} gets as far as "died", and sneezes. Bees are strict about manners.`, fx: { all: -4 } } },
+        { n: 'Leave them humming.', to: null, later: 1 }] } } },
+
+  copyist: { n: 'One Word Short', who: null, area: 'undercroft', since: 2, start: 'a',
+    back: [
+      `The dead monk is still sitting at his high desk. He has read the page once more, in case it had changed.`,
+      `"Brothers must steal," reads the dead monk, very quietly, and he puts his head back in his hands.`,
+    ], nodes: {
+    a: { t: `A dead monk sits at a high desk with his head in his hands. For sixty years he copied out the rules of the house, and every copy went to another abbey. Last night he read one of them through. "Brothers must steal," it says. He made forty copies, and he has left the same word out of them all.`,
+      o: [
+        { n: '{who} puts the word back in', need: { cls: 'mage' }, p: 80, check: 'int', ok: { say: `It is a very small "not", in the same brown ink, and nobody would ever guess. There are thirty-nine more to do, but the dead monk has the time. He shakes hands, and gets ink on everybody.`, fx: { casts: 1, xp: 40 } }, bad: { say: `It is the right word in the wrong line. Now brothers must not pray. The dead monk puts his head down on the desk, rather suddenly, and the lid of the desk goes up.`, fx: { hp: -4 } } },
+        { n: '{who} says that nobody can have obeyed it', need: { cls: 'paladin' }, ok: { say: `"They were monks," says {who}. "They would have asked somebody first." He thinks about that for a long time, and then he laughs. It sounds like a drawer that has been stuck for sixty years.`, fx: { all: 6, xp: 40 } } },
+        { n: 'Ask him whether anybody noticed.', to: 'b' },
+        { n: 'Leave him with his page.', to: null, later: 1 }] },
+    b: { t: `"Saint Wystan's did," he whispers. "They wrote to say that it did not come easily to them, but that they were doing their best. They sent this, to show that they had tried." He opens the desk. There are eleven silver spoons in it, and nine of them belong to this abbey.`,
+      o: [{ n: 'Take them, as the rule says.', to: null, ok: { say: `He enters it in the accounts, under Obedience, and he seems to feel a little better.`, fx: { gold: 40 } } }] } } },
+
+  sandals: { n: 'Forty-Three Pairs', who: null, area: 'undercroft', since: 2, start: 'a',
+    back: [
+      `The forty-three pairs of sandals are still on their rack. Behind the low door the snoring goes on, up and down, like a saw.`,
+      `Nobody has got up yet. The notice beside the low door still says, "Brothers are asleep. Take them off."`,
+    ], nodes: {
+    a: { t: `A long rack stands beside a low door. There are forty-three pairs of sandals on it, and each pair has been set down with great care. A notice says, "Brothers are asleep. Take them off." The dust on the sandals is as thick as a finger. Behind the door, somebody is snoring.`,
+      o: [
+        { n: '{who} goes in, in stockinged feet', need: { cls: 'thief' }, p: 80, check: 'dex', ok: { say: `Forty-three dead monks lie in two rows with their hands folded, and one of them has a purse for a pillow. {who} is in and out again between two snores, and has left him a rolled-up sock instead.`, fx: { gold: 50 } }, bad: { say: `There is one loose board. Forty-three dead monks sit up together and say "Shh", and it is like being hit by a door.`, fx: { hp: -7 } } },
+        { n: '{who} mends the straps of the worst pair', need: { cls: 'ranger' }, ok: { say: `It takes a bit of cord and ten minutes. When {who} puts them back, there is something in the next pair that was not there before. The snoring has become a good deal more contented.`, fx: { potion: 1, xp: 40 } } },
+        { n: 'Take off your boots, and tiptoe past.', p: 70, check: 'wis', ok: { say: `The floor is cold, and it is very quiet. Everybody had forgotten what it is like when nobody is shouting.`, fx: { all: 5 } }, bad: { say: `Somebody's toe meets the leg of the rack. Eighty-six sandals come down, one after the other. Behind the door, the snoring stops.`, fx: { dread: 1 } } },
+        { n: 'Go round by another way.', to: null, later: 1 }] } } },
+
+  snow: { n: 'A Little Snow', who: null, area: 'undercroft', since: 2, start: 'a',
+    back: [
+      `The snowman still has no face. The four of them have swept the floor round it while they were thinking.`,
+      `A little more snow has come down the shaft. The dead are still looking at the place where a face should be.`,
+    ], nodes: {
+    a: { t: `Snow has come down an old shaft, and it lies on the floor in a heap, as white as a tablecloth. Three dead men and a dead woman stand round it. They have rolled two balls out of it and put one on top of the other. Now they have stopped, and are looking at the place where a face should be.`,
+      o: [
+        { n: '{who} finds it a hat', need: { cls: 'fighter' }, ok: { say: `It is only an old pot from the kitchen, but {who} sets it on straight. The dead men step back to look, as people do. One of them shakes hands all round, and then he hunts through his pockets for something to give.`, fx: { gold: 30 } } },
+        { n: '{who} makes sure that it will not melt', need: { cls: 'mage' }, p: 75, check: 'int', ok: { say: `It takes one word and a little frost. It will still be here in the summer, which is more than most people can say.`, fx: { casts: 1, xp: 40 } }, bad: { say: `It will not melt now. Nor will {who}'s left boot, which was standing too close.`, fx: { hp: -5 } } },
+        { n: 'Give them two buttons for the eyes.', to: 'b' },
+        { n: 'Leave them to think about it.', to: null, later: 1 }] },
+    b: { t: `The dead woman takes the buttons from {hero}, and presses them in with her thumb, first one and then the other. She turns the head a little to the left. Then she bends down, and tucks in the ends of a scarf that is not there.`,
+      o: [{ n: 'Go on, quietly.', to: null, ok: { say: `Nobody says anything until the next corner. Then somebody begins to laugh, and it does everybody good.`, fx: { all: 6 } } }] } } },
+
   // the Ossuary
   isaude: { n: 'The Sister Who Stayed', who: 'isaude', area: 'ossuary', depth: 3, start: 'a',
     back: [
@@ -940,6 +992,60 @@ export const EVENTS = {
         { n: 'Somebody has to be next.', p: 60, check: 'wis', ok: { say: `It is the best haircut that {who} has ever had. In the towel there are 30 gold pieces, which the last customer must have dropped.`, fx: { gold: 30 } }, bad: { say: `"Hold still," says the barber. {who} does not hold still. It is nobody's fault, really, but it is mostly on one side.`, fx: { hp: -7 } } },
         { n: 'Say that nobody needs a haircut today.', to: null, later: 1 }] } } },
 
+  legs: { n: 'A Matter of Legs', who: null, area: 'ossuary', since: 2, start: 'a',
+    back: [
+      `"Still sitting," says the tall skeleton. "There is not much point in the other thing," says the short one.`,
+      `The two skeletons have been trying again. There is a neat round track in the dust in front of their bench.`,
+    ], nodes: {
+    a: { t: `A very tall skeleton and a very short one are sitting on a bench. Each of them has one long leg and one short one. "We were put away on the same day," says the tall one, "by somebody who was talking." The short one folds his arms. "I have been walking in circles," he says, "for two hundred years."`,
+      o: [
+        { n: '{who} sets the two of them right', need: { cls: 'cleric' }, ok: { say: `It is no worse than a bad knee, and they hold hands while it is done. Then they get up, and walk to the end of the passage and back in a straight line, only for the pleasure of it.`, fx: { blessed: 1, xp: 60 } } },
+        { n: '{who} takes hold, and pulls', need: { cls: 'fighter' }, p: 75, check: 'str', ok: { say: `There are two loud clicks. "Oh," says the short one. "Oh, that is nice." They insist on paying. They have had nothing to spend it on.`, fx: { gold: 45 } }, bad: { say: `There is a loud click. It was {who}'s back.`, fx: { hp: -6 } } },
+        { n: 'Ask whether they have tried it arm in arm.', p: 60, check: 'wis', ok: { say: `Long, short, short, long. It is still not walking, but it is certainly a dance. They go off down the passage doing it, and the short one is humming.`, fx: { all: 6 } }, bad: { say: `They try it at once, and go round in a much larger circle. Unfortunately, everybody was standing in it.`, fx: { all: -4 } } },
+        { n: 'Say that it hardly shows.', to: null, later: 1 }] } } },
+
+  candles: { n: 'Twelve Candles', who: null, area: 'ossuary', since: 2, start: 'a',
+    back: [
+      `The novice has set down a candle in front of the first skull. He looks along the shelves, and picks it up again.`,
+      `"Four thousand, one hundred and twelve," says the novice to his box. There are still twelve candles in it.`,
+    ], nodes: {
+    a: { t: `A dead novice is standing in front of the shelves with a box under his arm. He has been told to light a candle for every skull. There are 4,112 skulls, and he has twelve candles. He has put the first one down and picked it up again so often that the wax has taken the shape of his fingers.`,
+      o: [
+        { n: '{who} helps him to choose', need: { cls: 'paladin' }, ok: { say: `They take the twelve at the very back, where nobody ever walks past, and {who} reads the names aloud. The novice stands up straighter for each one. It takes most of an hour, and nobody minds.`, fx: { blessed: 1, xp: 60 } } },
+        { n: '{who} lights all of them at once', need: { cls: 'mage' }, p: 70, check: 'int', ok: { say: `Four thousand small lights run along the shelves, like wind through barley. They last for about as long as a breath. The novice sits down on his box. He has forgotten to close his mouth.`, fx: { casts: 1, xp: 40 } }, bad: { say: `{who} lights the box.`, fx: { hp: -7 } } },
+        { n: 'Cut the candles into smaller ones.', to: 'b' },
+        { n: 'Wish him luck with it.', to: null, later: 1 }] },
+    b: { t: `They come to a hundred and forty-four stubs, and none of them is longer than a thumbnail. The novice counts them twice. "It is still not enough," he says. "But it is a great deal more than twelve." He sets the first one down, and this time he leaves it there.`,
+      o: [{ n: 'Light the first row for him.', to: null, ok: { say: `Halfway along, behind a skull that nobody has moved for years, the light falls on a purse. The novice says that the skull would like them to have it.`, fx: { gold: 35, xp: 40 } } }] } } },
+
+  mason: { n: 'No Date Yet', who: null, area: 'ossuary', since: 2, start: 'a',
+    back: [
+      `"Is he still well?" asks the dead mason at once. He has put the chisel behind his back.`,
+      `The dead mason is polishing the stone with Brother Anselm's name on it. The space underneath is still empty.`,
+    ], nodes: {
+    a: { t: `A dead mason has finished a gravestone, and he stands beside it with his chisel ready. "Brother Anselm," it says. "He was kind, and he was late for everything." There is an empty space underneath. "I only need the date," says the mason. "I have not liked to ask him. Is he well?"`,
+      o: [
+        { n: '"He is quite well. It will be years."', to: 'b' },
+        { n: '{who} moves the stone right to the back', need: { cls: 'fighter' }, ok: { say: `It takes a good deal of strength, and some language. Behind the last row there is a gap of just the right size, where nobody will have to look at it for forty years. Somebody had left a bottle there.`, fx: { potion: 1, xp: 40 } } },
+        { n: '{who} finds him another one to carve', need: { cls: 'cleric' }, ok: { say: `Three graves along there is one that has no stone at all, only a number. {who} looks it up. The mason has begun to measure before the name is finished, and he is whistling.`, fx: { blessed: 1, xp: 60 } } },
+        { n: 'Say that you will ask.', to: null, later: 1 }] },
+    b: { t: `"Years," says the mason. He puts the chisel down, and he looks very much relieved. "He used to bring me soup," he says. He rubs his sleeve along the top of the stone, where there was no dust. "I shall do the edges again, then. There is no hurry about the edges."`,
+      o: [{ n: 'Leave him to his edges.', to: null, ok: { say: `He comes after the party with a purse. He was paid in advance, he says, and it would not be honest to keep it until the job is done.`, fx: { gold: 40 } } }] } } },
+
+  walter: { n: 'Not Walter', who: null, area: 'ossuary', since: 2, start: 'a',
+    back: [
+      `The dead woman still has the skull in her lap. "I told you about my sister," she says to it. "I told you about the pig."`,
+      `"Brother Cuthbert," reads the dead woman, and she turns the label over again. There is still nothing on the back.`,
+    ], nodes: {
+    a: { t: `A dead woman sits on a step with a skull in her lap. She came here to polish it every Sunday for fifty years, and when she died she saw no reason to stop. Tonight the label came off, and there was another one underneath. "It says Brother Cuthbert," she says. "I have been telling this man everything."`,
+      o: [
+        { n: '{who} looks for the right one', need: { cls: 'ranger' }, p: 80, check: 'wis', ok: { say: `He is four shelves along, with a chipped tooth that she knows at once. She tells him the whole story. She keeps one hand on Brother Cuthbert all the while, so that he does not feel left out.`, fx: { all: 7, xp: 60 } }, bad: { say: `He is four shelves along, and he was holding up the fifth.`, fx: { all: -4 } } },
+        { n: '{who} quietly changes the label', need: { cls: 'thief' }, ok: { say: `When she looks again, it says Walter on the front, and on the back as well. "There," she says. "I thought so." She looks at {who} for a little longer than is comfortable, and presses something into {who}'s hand.`, fx: { gold: 40 } } },
+        { n: 'Say that he must be a good listener.', to: 'b' },
+        { n: 'Leave her to think about it.', to: null, later: 1 }] },
+    b: { t: `She considers it. "He is," she says. "Walter never was. Walter used to go out and see to the pig." She turns the skull round a little, so that it can see down the passage. "Fifty years," she tells it. "You might have said something."`,
+      o: [{ n: 'Leave the two of them to talk.', to: null, ok: { say: `Some way further on, they can hear her laughing. It sounds like a much younger woman.`, fx: { blessed: 1, xp: 40 } } }] } } },
+
   // the Foundry
   moulds: { n: 'Nine Broken Moulds', who: null, area: 'foundry', depth: 5, start: 'a',
     back: [
@@ -1034,6 +1140,70 @@ export const EVENTS = {
     b: { t: `He nods, and stands up a little straighter, though it did not seem possible. As the party goes, he is polishing the piece once more with his sleeve. Behind the next corner, nobody quite likes to look at anybody else.`,
       o: [{ n: 'Go on.', to: null, ok: { say: `On the way there is a bench with a clean cloth on it, and his dinner money, which he will not need now.`, fx: { gold: 20 } } }] } } },
 
+  stampers: { n: 'Three Stamps', who: null, area: 'foundry', since: 2, start: 'a',
+    back: [
+      `The six dead workmen stamp three times, and wait. Then they look at one another, and lift their boots again.`,
+      `The iron floor is still shaking a little. Nobody has come, so the six workmen are going to do it once more.`,
+    ], nodes: {
+    a: { t: `Six dead workmen are standing in a ring on an iron floor. The one with the lamp lifts his hand, and they all stamp three times. It means that the furnace is ready, and the master ought to feel it through his boots. Then they wait. Nobody comes. They look down at their feet, and lift them again.`,
+      o: [
+        { n: '{who} steps into the ring, and stamps', need: { cls: 'fighter' }, p: 75, check: 'str', ok: { say: `Seven pairs of boots come down together, and a whole shelf of finished work jumps off the wall. "That is more like it," says the oldest of them. One of the things on the floor is well worth picking up.`, fx: { better: 'any' } }, bad: { say: `The floor was three hundred years old, and that was the last stamp that it had in it. It takes two of the dead to fish {who} out again.`, fx: { hp: -9 } } },
+        { n: '{who} tells them that the shift is over', need: { cls: 'cleric' }, ok: { say: `Nobody had ever thought to say so. They sit down where they are, and take off their boots, and wriggle what is left of their toes. Then they pass round a cap for the person who told them.`, fx: { gold: 40, xp: 40 } } },
+        { n: 'Join in, all together.', p: 65, check: 'dex', ok: { say: `It is like a dance with only one step. After the tenth time everybody is grinning, and nobody could say why.`, fx: { all: 6 } }, bad: { say: `One. Two. The third one was somebody's foot.`, fx: { hp: -4 } } },
+        { n: 'Walk on, in step.', to: null, later: 1 }] } } },
+
+  coats: { n: 'One for Every Winter', who: null, area: 'foundry', since: 2, start: 'a',
+    back: [
+      `The eleven coats are still on their pegs, from the smallest to the largest. One of the sleeves is moving, but there is a draught.`,
+      `Nobody has come for the coats. The smallest still has its collar turned up, as if somebody had just been told to wrap up warmly.`,
+    ], nodes: {
+    a: { t: `There is a row of pegs along the wall. On the first one hangs a child's winter coat with a fur collar. On the next is the same coat, a little larger, and then the same again, larger still. There are eleven of them, and the last one would fit a grown woman. Not one of them has ever been worn.`,
+      o: [
+        { n: '{who} mends what the moths have done', need: { cls: 'ranger' }, ok: { say: `There are a great many holes, and {who} does not leave out one of them. The others sit down along the wall and thread the needles. It is the most peaceful hour that anybody has had for days.`, fx: { all: 8, xp: 60 } } },
+        { n: '{who} goes through the pockets', need: { cls: 'thief' }, ok: { say: `There is a gold piece in every one of them, wrapped in paper, for luck. {who} counts all eleven, and looks at the smallest coat for some time, and puts one of them back.`, fx: { gold: 10, xp: 60 } } },
+        { n: 'Look at the labels in the collars.', to: 'b' },
+        { n: 'Close the door on them.', to: null, later: 1 }] },
+    b: { t: `There was a name in the first of them, but somebody has rubbed at the thread until nobody could read it. In the second there are two or three stitches left. In all the others there is only a square of clean white tape, sewn in very neatly, with nothing on it.`,
+      o: [{ n: 'Hang them up again as they were.', to: null, ok: { say: `The fur on the smallest one is still soft. Everybody has noticed, and nobody says so.`, fx: { xp: 60 } } }] } } },
+
+  pails: { n: 'Forty Dinners', who: null, area: 'foundry', since: 2, start: 'a',
+    back: [
+      `Thirty-eight dinner pails are clean and empty. The last two are still full, and somebody has straightened the cloth over them.`,
+      `The two dinners are still on the shelf. The note on the cloth still says, "Keep warm."`,
+    ], nodes: {
+    a: { t: `Forty dinner pails stand on a long shelf, with a name on every lid. Thirty-eight of them are empty, and have been washed. The last two are full. "D. Pike", they say, and "C. Pike". Somebody has laid a clean cloth over them, and on the cloth there is a note: "Keep warm."`,
+      o: [
+        { n: '{who} takes a very careful bite', need: { cls: 'fighter' }, p: 70, check: 'con', ok: { say: `It is a pasty. It is three hundred years old, and it is still better than the ones at the inn. There is enough for everybody, if they are quick about it.`, fx: { all: 9 } }, bad: { say: `It was a pasty once.`, fx: { hp: -7 } } },
+        { n: '{who} looks under the false bottom', need: { cls: 'thief' }, ok: { say: `Davin Pike did not trust the paymaster. Under his dinner there are 40 gold pieces, in small coin, and a list of what they were for. The first thing on it is "Boots for Col".`, fx: { gold: 40 } } },
+        { n: '{who} says grace for the two of them', need: { cls: 'cleric' }, ok: { say: `It is a short one, the sort that is said by hungry people. When {who} looks up, there is a little steam coming from under the cloth.`, fx: { blessed: 1, xp: 60 } } },
+        { n: 'Leave their dinner on the shelf.', to: null, later: 1 }] } } },
+
+  tube: { n: 'The Lower Face', who: null, area: 'foundry', since: 2, start: 'a',
+    back: [
+      `The whistle in the brass tube blows again, but not very loudly. "Only us," says the voice behind it. "Is it over yet?"`,
+      `There is a sound of water in the brass tube, and of two people telling each other not to make a fuss.`,
+    ], nodes: {
+    a: { t: `A brass speaking tube comes out of the wall, with a whistle in the end of it. The whistle blows. Behind it there is a sound of water, and somebody clears his throat. "Lower face," says a voice. "Davin Pike. Col says that I am not to bother you. Is the shift over? Only, nobody has said."`,
+      o: [
+        { n: '"It is over. Come up, both of you."', to: 'b' },
+        { n: '{who} tells them the way out', need: { cls: 'ranger' }, ok: { say: `Left at the pump, and then towards the draught. After a while two very wet men come past. One of them has only one ear. They touch their caps, and the other one gives {who} what they had saved for the way home.`, fx: { gold: 35, xp: 60 } } },
+        { n: '{who} turns the big valve', need: { cls: 'fighter' }, p: 65, check: 'str', ok: { say: `The water goes down with a long sigh. "Oh," says the tube. "Col. Look. There were stairs." A box for accidents hangs behind the valve, and nobody down there needs it any more.`, fx: { potion: 1, xp: 60 } }, bad: { say: `The valve comes off in {who}'s hands, and a good deal of the river comes after it.`, fx: { hp: -8 } } },
+        { n: 'Put the whistle back for now.', to: null, later: 1 }] },
+    b: { t: `For a moment there is only the water. "I told you so," says another voice, some way off. "Hours ago, I said." There is a splash, and then a second one. "Right you are," says Davin Pike. "Much obliged. It is just that we did not like to walk off without asking."`,
+      o: [{ n: 'Put the whistle back.', to: null, ok: { say: `Later there are wet footprints on the stairs. They are two pairs of large boots, side by side, and they are going up.`, fx: { blessed: 1, xp: 40 } } }] } } },
+
+  tuner: { n: 'Two Dozen Hand Bells', who: null, area: 'foundry', since: 2, start: 'a',
+    back: [
+      `The dead man strikes the eighteenth bell, and then the nineteenth, and shuts his eyes as if he had bitten on something.`,
+      `"One of these is flat," says the dead man in spectacles. He has moved the lamp closer, but it does not seem to help.`,
+    ], nodes: {
+    a: { t: `Two dozen hand bells stand in a row on a white cloth. A dead man in spectacles strikes them with a little hammer, one after the other, and listens. At the nineteenth he stops, and shuts his eyes. "One of these is flat," he says. "It went out like that. I have never dared to tell the master."`,
+      o: [
+        { n: '{who} works out which one it is', need: { cls: 'mage' }, p: 80, check: 'int', ok: { say: `It is not the nineteenth. It is the eighteenth, and it makes its neighbour sound wrong. The dead man looks at {who} as if somebody had at last offered him a chair.`, fx: { casts: 1, xp: 40 } }, bad: { say: `{who} points to one of them with great confidence. The dead man strikes it beside {who}'s ear, to make quite sure.`, fx: { hp: -5 } } },
+        { n: '{who} pockets the flat one', need: { cls: 'thief' }, ok: { say: `He strikes them all again, from the first to the last, and every one of them is right. He smiles, and he does not count them. It is good bronze, and it will fetch a good price.`, fx: { gold: 45 } } },
+        { n: 'Tell him that it sounds lovely.', p: 60, check: 'cha', ok: { say: `"Does it?" he says. He plays the whole row for {who}, to find out what other people hear. It is very nearly a tune, and by the end of it he is nodding.`, fx: { all: 6 } }, bad: { say: `"Lovely," he repeats. "Lovely!" There are two dozen hand bells, and he turns out to have a very good arm.`, fx: { all: -4 } } },
+        { n: 'Say that you did not hear anything.', to: null, later: 1 }] } } },
+
   // anywhere
   cat: { n: 'The Abbey Cat', who: null, area: null, start: 'a',
     back: [
@@ -1059,6 +1229,20 @@ export const EVENTS = {
         { n: '{who} settles the argument', need: { cls: 'fighter' }, ok: { say: `"It was seven," says {who}, leaning on the lid until it creaks. Both of them agree at once. The grateful winner gives the party a healing potion, as he has no use for it.`, fx: { potion: 1 } } },
         { n: 'Wish them both luck.', to: null, later: 1 }] } } },
 
+  door: { n: 'The Man With the Door', who: null, area: null, since: 2, start: 'a',
+    back: [
+      `The dead man has carried his door a little way along the passage. He sets it down, wipes his feet, and knocks.`,
+      `The door is still standing by itself in the middle of the floor. The dead man is waiting in front of it with his hat in his hands.`,
+    ], nodes: {
+    a: { t: `A dead man comes along the passage with a door on his back. It is still in its frame. He sets it down in the middle of the floor, wipes his feet, and knocks. Then he steps back and waits, with his hat in his hands. He looks at the door, and at the party, and at the door.`,
+      o: [
+        { n: 'Go round behind it, and open it.', to: 'b' },
+        { n: '{who} picks the lock for him', need: { cls: 'thief' }, p: 80, check: 'dex', ok: { say: `It is an old lock, and a proud one. The door swings open, and behind it is the rest of the passage. The dead man walks through with enormous dignity, and leaves something on the step for the porter.`, fx: { gold: 35 } }, bad: { say: `It opens outwards. It is made of oak.`, fx: { hp: -6 } } },
+        { n: '{who} carries it for him for a while', need: { cls: 'fighter' }, ok: { say: `It is a good deal heavier than it looks. The dead man walks alongside, and opens and shuts his hands, as if he had forgotten that they could do that. At the corner he takes it back, and bows.`, fx: { blessed: 1, xp: 60 } } },
+        { n: 'Leave him to wait.', to: null, later: 1 }] },
+    b: { t: `He bows. He looks past {hero}, first on one side and then on the other, and then he bends down and looks behind the door as well. He shakes his head, not at all unkindly, and puts his hat back on.`,
+      o: [{ n: 'Wish him a good evening.', to: null, ok: { say: `He gets the door on to his back again, and goes on. A long time afterwards, somewhere far off, there is a knock.`, fx: { xp: 60 } } }] } } },
+
   search: { n: 'People With Lanterns', who: null, area: null, start: 'a', nodes: {
     a: { t: `Seven of the dead come round a corner, and they all stop. They carry lanterns with no light in them. They do not attack. The one in front holds out a flat hand, at about the height of a table, and raises what is left of his eyebrows. He seems to be asking something.`,
       o: [
@@ -1081,12 +1265,18 @@ export const NOTES = {
   aldous: { n: 'Prior Aldous\'s Notebook', area: 'undercroft', depth: 2, fx: { flag: 'wat' }, t: `"My mother wrote. She still calls me Wat, though I have asked her not to. On the third night I ate a full supper and was hungry again at once. On the fourth night I found that I had made a list of the brothers, in order of weight. I do not remember why."` },
   order: { n: 'An Order From the Abbot', area: 'undercroft', depth: 2, t: `"Prior Aldous. Tonight, when the ringers are asleep, go up to the tower with a spanner. Take the tongues out of all eight bells and send them down to me. I must be able to hear. Lock the Ossuary door behind me, keep the key, and let nobody follow. C."` },
   menu: { n: 'The Cellarer\'s List', area: 'undercroft', depth: 2, t: `"Candles, two boxes. Onions. One ham, which was here on Monday. Wine for the ringers, eight cups, by order of the abbot, who has never bought anybody a drink in his life. I do not like it. I have put it in the accounts under Miscellaneous. Odo."` },
+  ducks: { n: 'A Note in the Bread Basket', area: 'undercroft', since: 2, t: `"Prior Aldous. I know who has been taking the crusts, and I know that it is for the ducks. I have begun to cut them thicker. You need not come at night, in your socks. You could simply ask. But I dare say it tastes the same to the ducks. Odo."` },
+  lines: { n: 'Lines, in a Child\'s Hand', area: 'undercroft', since: 2, t: `"I must not ask why we have eight bells. I must not ask why we have eight bells. I must not ask Brother Fenn instead. I must not ask why we have eight bells. I must not draw in the margin. I must not ask why." There is a duck in the margin.` },
+  socks: { n: 'Tied to a Coffin Handle', area: 'undercroft', since: 2, t: `"Harold. I have put in your other socks. The roof is mended. The boy did it, just as you showed him, so it still leaks. I was sharp with you on that last morning, about the gate. I have oiled it now. It was only a gate. Your Meg."` },
   bones: { n: 'An Inventory of Bones', area: 'ossuary', depth: 3, t: `"We hold 4,112 skulls. On the first night of the bell, 212 of them rolled off the shelves. We found them at the foot of the stairs, all facing up. It was as if they had wanted to go and help, and had done what they could."` },
   list: { n: 'The Abbot\'s List', area: 'ossuary', depth: 3, fx: { flag: 'list' }, t: `"Mrs Pell. The Dunmow baby. Both of the Askew brothers. A man who drove a cart. I had to write 'a man who drove a cart' because I never asked what he was called. I am beginning to think that this has all been about the things that nobody asked."` },
   sworn: { n: 'An Oath, Signed With Crosses', area: 'ossuary', depth: 3, t: `"We are living men of this valley, and we swear to keep the small bells ringing for the abbot. He will bring back our Peter, our Ann, our two Johns, and the baby. We will not let anybody stop him. We are sorry to anybody who tries."` },
   mother: { n: 'A Letter, Never Opened', area: 'ossuary', depth: 4, t: `"Father Abbot, you sat with our Peter to the end, and we will never forget it. But please come home now. There are other children here who would like to learn to sing. We do not blame you. Nobody ever blamed you. We should have said so sooner. Mary Askew."` },
   tablet: { n: 'A Wax Tablet', area: 'ossuary', depth: 4, t: `"I understand it now. The eight bells were hung to drown out a ninth. For three hundred years we have been singing a lullaby at the top of our voices to something under the floor, and nobody ever told us what it was. I only wish that I had stopped to ask before I made it quiet."` },
   ledger: { n: 'Corvane\'s Last Page', area: 'ossuary', depth: 4, t: `"I have rung for forty nights, and not one of my children has come. Hundreds of the dead have come, and they all want the same thing. They look at me, and hold out a hand to show how tall. Then they see that I do not know, and they go away. I cannot think what they mean."` },
+  tally: { n: 'A Digger\'s Tally', area: 'ossuary', since: 2, t: `"Monday, two. Tuesday none, and we sat in the sun. Wednesday, nine. After that I stopped writing down the days. E. says that they must all be the same depth, however tired we are, so that nobody need feel that they came at the end of the day. T. H."` },
+  ward: { n: 'Rules for the Infirmary', area: 'ossuary', since: 2, t: `"One. Wash your hands. Two. Now wash them properly. Three. Do not tell people that they look well when they do not. Four. Visitors may cry, but not on the clean sheets. Five. Sit with them. It cures nothing. Do it all the same. Sister Isaude."` },
+  reserved: { n: 'A Label on an Empty Shelf', area: 'ossuary', since: 2, t: `"Reserved for Brother Leofric. He is not dead, but he has asked for a place from which he can see all the others, in case any of them are missing. He has been told that this is not what the shelf is for. He has counted the shelf. He says that there is one."` },
   daybook: { n: 'Halvard Morrow\'s Daybook', area: 'foundry', depth: 5, fx: { flag: 'name' }, t: `"The rule is this, and I have made her say it back to me. If you are lost, Ysolde, find a bell. Ring it twice and rest, and stay where you are. I will always come. She asked, what if you do not hear it? I said, my love, I make bells. Hearing them is all I am good for."` },
   ambrose: { n: 'The First Abbot\'s Letter', area: 'foundry', depth: 5, t: `"To whoever comes after me. It is not a devil. It is a little girl, and I cannot make her leave. She says that I do not know her name, and she is right. The clerk never wrote it down, and her father cannot hear me when I ask. God forgive me, I have ordered eight bells."` },
   slate: { n: 'A Foreman\'s Slate', area: 'foundry', depth: 5, t: `"MASTER MORROW. THE NINTH BELL IS RINGING. NOBODY IS PULLING IT THAT WE CAN SEE. PLEASE COME AND LOOK." Underneath, in another hand: "Do not play tricks on a deaf man. Get on with the tenth."` },
@@ -1094,6 +1284,9 @@ export const NOTES = {
   spoon: { n: 'A Christening Spoon', area: 'foundry', depth: 6, fx: { flag: 'name' }, t: `A small silver spoon, wrapped in a page torn from a daybook. The handle says "Ysolde". The page says, "I found this today. I knew that it was important, and I could not think whose it was. I have put it here, so that I shall see it if I remember."` },
   tenth: { n: 'The Order for the Tenth Bell', area: 'foundry', depth: 6, t: `"It must be heard by everybody. The living as well. If the whole valley comes, then she must be among them, and I shall look at every face until I find her. When I have found her, the rest of them can go home. If there is any way to send them home."` },
   wall: { n: 'Chalk on the Wall, Very Low Down', on: 'wall', area: 'foundry', depth: 6, t: `"I am here. I am still here. A man came and asked my name, but he was a stranger. A lot of people came but they were all dead. I can see Papa from here. I rang and rang, and he did not turn round. I think he is still angry about the ice."` },
+  floor: { n: 'Rules of the Casting Floor', area: 'foundry', since: 2, t: `"No running. No whistling. No wet boots near the metal, if you are fond of your feet. Do not speak to the master while he is pouring. Do not speak to him from behind, since he will not know that you did. If you must fetch him, walk round to where he can see you."` },
+  gifts: { n: 'What Was Given for the Bell', area: 'foundry', since: 2, t: `"The baker, six spoons. Widow Orr, a ring, and she did not say whose. The smith, a bucket of old iron, refused with thanks. Both of the Pikes, a day's wages. A small boy, one brass button, his own. It all went in. If it rings a little high, that is the button."` },
+  unsent: { n: 'A Letter, Not Sent', area: 'foundry', since: 2, t: `"Dear Mother. The work is hot, and I am well. The master cannot hear us, so I have learned to come in slowly, with the lamp held up, so that he can see sooner that it is only me. He looks up so quickly whenever the door opens. I do not think that I am the one he hopes for."` },
 };
 
 /** A remark on the way that is only true until somebody has fallen, or only from then on. */
@@ -1319,17 +1512,20 @@ export function remark(r, m, where = 'hall', area = null, S = null) {
 }
 
 /** What the story leans on. Each of these comes first on its level, so that a level with little room still has it. */
-export const FIRST = ['shoe', 'tam', 'beds', 'clappers', 'isaude', 'odo', 'guard', 'moulds', 'tobin', 'prints', 'order', 'aldous', 'daybook', 'spoon'];
+export const FIRST = ['shoe', 'tam', 'beds', 'clappers', 'isaude', 'odo', 'guard', 'moulds', 'tobin', 'prints', 'order', 'aldous', 'daybook', 'spoon', 'list'];
+/** What a new game is told: everything up to this number in `since`. */
+export const TALES_NOW = 2;
 /**
  * Deals every event and note out to the six levels, each of them once: { 1: { events: [id], notes: [id] }, ... }.
- * Those in FIRST lead, and the rest follow in an order that is different in every game. Without `fresh` those marked `since` are left out.
+ * Those in FIRST lead, and the rest follow in an order that is different in every game. `tales` is the kind of game that it is
+ * for: whatever has a higher number in `since` came later, and is left out, so that a game goes on with what it was dealt.
  * Whatever is in `seen` was shown in an earlier game, and comes after everything that is new. With nothing in it, the order is what it always was.
  */
-export function deal(r, fresh = 1, seen = []) {
+export function deal(r, tales = TALES_NOW, seen = []) {
   const D = {}, old = id => +seen.includes(id);
   for (let d = 1; d <= 6; d++) D[d] = { events: [], notes: [] };
   const lay = (kind, all) => {
-    const ids = Object.keys(all).filter(id => fresh || !all[id].since);
+    const ids = Object.keys(all).filter(id => (all[id].since || 0) <= tales);
     for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
     // What fits in the fewest places is laid first, and the rest fills up the levels that have least.
     const free = id => all[id].depth ? 0 : all[id].area ? 1 : 2, first = id => FIRST.includes(id) ? FIRST.indexOf(id) : 99;
