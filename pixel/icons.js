@@ -635,39 +635,6 @@ const chest = p => {
       { line: false },
     );
 };
-/** The lid stands up behind it, and there is nothing in it. It must not be taken for a closed one on the map, so the dark inside is large and there is no lock. */
-const emptied = p => {
-  p.poly(
-    [
-      [4, 9],
-      [2, 1],
-      [24, 1],
-      [22, 9],
-    ],
-    GO,
-  )
-    .poly(
-      [
-        [5.6, 9],
-        [4.2, 2.8],
-        [21.8, 2.8],
-        [20.4, 9],
-      ],
-      DW,
-      { line: false },
-    )
-    .poly(
-      [
-        [4, 8.6],
-        [22, 8.6],
-        [24.6, 16.4],
-        [1.4, 16.4],
-      ],
-      '#120c18',
-    );
-  p.box(1.4, 15.6, 23.2, 8.4, WO, { round: 0.4 }).box(1.4, 15.2, 23.2, 1.9, GO, { round: 0.3 });
-  for (const x of [3.6, 19.8]) p.box(x, 15.2, 2.6, 8.8, GO, { round: 0.6 });
-};
 // One piece of stone with light on every step. Steps with a line between them look like bars.
 const stairs = (p, up) => {
   const X = x => (up ? x : 26 - x),
@@ -2532,7 +2499,6 @@ const THINGS = {
   },
   fight: p => skull(p, 13, 11.4, 10.4),
   map_chest: p => chest(p),
-  map_opened: emptied,
   camp: p => {
     p.cap(3, 24, 20, 19, 1.8, 1.8, WO).cap(23, 24, 6, 19, 1.8, 1.8, DW).ell(3, 24, 1.5, 1.7, BO).ell(23, 24, 1.5, 1.7, BO);
     flame(p, 13, 21.6, 7.6, 21);

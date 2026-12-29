@@ -405,7 +405,7 @@ In the town and in the halls there is no tune, only slow, low notes that swell a
 
 <p align="center"><img src="images/map.png" width="720" alt="The map of a level, with its signs explained at the left and red dots along the way to the place under the pointer"></p>
 
-`M`, or a click on the small map or on "(M)ap" below it, opens the large one. It keeps everything found so far and explains its own signs. Three small dots, "Unexplored" in the list of signs, stand where a hall that has been seen goes on into a part that nobody has seen yet. The line above it says what to do next.
+`M`, or a click on the small map or on "(M)ap" below it, opens the large one. It keeps everything found so far and explains its own signs. A sign lies beside the hall, and a thin line leads from it to its place. A small cross, "Already used", stands where a chest was opened, a paper was read, a trap was dealt with or an encounter is over. Three small dots, "Unexplored" in the list of signs, stand where a hall that has been seen goes on into a part that nobody has seen yet. The line above it says what to do next.
 
 A click on a place that has been explored closes the map and walks the party there at a run, round rooms with enemies where it can. While the pointer is on the map, red dots show the way. A click on a sign, such as the stairs or a chest, leads up to it, and using it is left to `F`. Any walking or turning key, or a click in the hall, stops the party or sends it elsewhere. Doors with enemies behind them, traps that nobody has found, and encounters the party has not come to yet stop it as usual. A click beside the level only closes the map.
 

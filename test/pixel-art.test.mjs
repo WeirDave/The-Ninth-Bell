@@ -260,11 +260,6 @@ test('every button picture fits its button, has light and shade, and gets finer 
   }
 });
 
-test('on the large map an opened chest is told from a closed one by its large dark inside', () => {
-  const dark = k => [...emblem(k, true).hi.dots.values()].filter(c => [1, 3, 5].every(i => parseInt(c.slice(i, i + 2), 16) < 32)).length;
-  assert.ok(dark('map_opened') > dark('map_chest') + 100, `${dark('map_opened')} and ${dark('map_chest')}`);
-});
-
 test('a fine picture is measured in steps of the screen, and painted with twice as many dots', async () => {
   const { g, fine } = await import('../pixel/draw.js'),
     c = fine(100, 60),

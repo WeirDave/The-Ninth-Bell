@@ -3,7 +3,7 @@
 // so a test has to put a stand-in document in place before it loads this file.
 import { g, W, canvas, clamp, rect, mid, panel, sprite, tw, touch, ui, dot, fine, CR, GOLD, keyed } from './draw.js';
 import { FINE, Model, ramp } from './model.js';
-import { CROSS, drawMap, fit } from './map.js';
+import { CROSS, drawMap, plot, signAt } from './map.js';
 import { GEAR, GW, GH, picOf } from './rules.js';
 import { PAL, FLAME, FIRE } from './art.js';
 import { finer } from './shade.js';
@@ -1529,7 +1529,8 @@ export function mapWay(x, y) {
   const M = mapOf(D.level);
   let to = null;
   if (M.cells.length) {
-    const { k, ox, oy } = fit(M.cells),
+    const at = plot(D.level, M),
+      { k, ox, oy } = at,
       off = (a, b) => Math.hypot(ox + (a + 0.5) * k - x, oy + (b + 0.5) * k - y),
       // From the edge of a square, so that a click inside one always means that one.
       gap = c => Math.hypot(x - clamp(x, ox + c.x * k, ox + (c.x + 1) * k), y - clamp(y, oy + c.y * k, oy + (c.y + 1) * k)),
@@ -1544,9 +1545,12 @@ export function mapWay(x, y) {
           }) || go(known)
         );
       };
-    const T = M.things
-        .filter(t => off(t.x, t.y) <= Math.max(MISSED, k / 2))
-        .sort((a, b) => off(a.x, a.y) - off(b.x, b.y) || !!a.used - !!b.used)[0],
+    // A sign lies beside the place it stands for, so it counts before whatever is nearest.
+    const T =
+        signAt(at, x, y)?.t ||
+        M.things
+          .filter(t => off(t.x, t.y) <= Math.max(MISSED, k / 2))
+          .sort((a, b) => off(a.x, a.y) - off(b.x, b.y) || !!a.used - !!b.used)[0],
       S = T && D.spots.find(q => q.t === T),
       way = S && find(S.i, may => wayTo(S, may));
     if (way) to = { way, S, x: T.x, y: T.y };

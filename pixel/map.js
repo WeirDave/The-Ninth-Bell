@@ -1,5 +1,5 @@
 // The large map: a sheet of parchment with the part of the level that has been seen drawn on it in ink.
-import { CR, DIM, GOLD, g, W, canvas, clamp, inBox, panel, rect, right, text, touch } from './draw.js';
+import { CR, DIM, GOLD, g, W, canvas, clamp, fine, inBox, panel, rect, right, text, touch } from './draw.js';
 import { GW, GH } from './rules.js';
 import { emblem } from './icons.js';
 import { outfit } from './outfit.js';
@@ -28,11 +28,9 @@ const MARK = {
   trap: 'map_trap',
   secret: 'map_secret',
 };
-/** Things whose picture changes once they are used. The others only fade, except for a lantern, which is never used up. */
-const SPENT = { chest: 'map_opened' };
-export const markOf = t => (t.lit ? 'map_lit' : (t.used && SPENT[t.k]) || MARK[t.k]);
-/** Stairs and a hidden door still lead somewhere after they have been used. */
-const faded = t => !!t.used && !SPENT[t.k] && !['up', 'down', 'secret'].includes(t.k);
+export const markOf = t => (t.lit ? 'map_lit' : MARK[t.k]);
+/** What is used up has only a small cross where it stood. Stairs and a hidden door still lead somewhere after they have been used, and a lantern can be lit again. */
+const spent = t => !!t.used && !['up', 'down', 'secret', 'lantern'].includes(t.k);
 const ROOM = { crypt: 'fight', vault: 'map_vault', boss: 'boss' };
 /** What a room is marked with: who holds it, or that it has been won. A quiet room never had anybody in it. */
 export const roomMark = r => (!r.pack?.length ? null : r.cleared ? 'map_won' : ROOM[r.kind] || null);
@@ -43,13 +41,12 @@ const KEY = [
   ['map_lit', 'Lit lantern'],
   ['map_lantern', 'Dark lantern'],
   ['map_chest', 'Chest'],
-  ['map_opened', 'Opened chest'],
   ['map_note', 'To read'],
   ['event', 'Something odd'],
   ['map_trap', 'Trap'],
   ['map_secret', 'Hidden door'],
   ['ways', 'Unexplored'],
-  ['faded', 'Already used'],
+  ['spent', 'Already used'],
   ['fight', 'Enemies'],
   ['map_vault', 'Guarded vault'],
   ['boss', 'Boss'],
@@ -57,7 +54,7 @@ const KEY = [
 ];
 /** What the key says, line by line: only what is on the map. */
 export function keyOf({ things, rooms, ways = [] }) {
-  const has = new Set([...things.map(t => (faded(t) ? 'faded' : markOf(t))), ...rooms.map(roomMark), ...(ways.length ? ['ways'] : [])]),
+  const has = new Set([...things.map(t => (spent(t) ? 'spent' : markOf(t))), ...rooms.map(roomMark), ...(ways.length ? ['ways'] : [])]),
     L = KEY.filter(q => has.has(q[0]));
   const step = Math.min(17, Math.floor((SHEET.h - 14) / Math.max(1, L.length)));
   return L.map(([mark, s], i) => ({ mark, s, y: Math.round(SHEET.y + SHEET.h / 2 + (i - (L.length - 1) / 2) * step) }));
@@ -113,10 +110,14 @@ export function waysOn(L, seen) {
 function mark(k, x, y) {
   g.drawImage(emblem(k, true), Math.round(x) - 7, Math.round(y) - 7);
 }
-function faint(k, x, y) {
-  g.globalAlpha = 0.4;
-  mark(k, x, y);
-  g.globalAlpha = 1;
+/** The small cross where something was used up. It is no wider than a hall, so that several close together can still be told apart. */
+function spot(x, y) {
+  const a = Math.round(x * 2) / 2 - 1.5,
+    b = Math.round(y * 2) / 2 - 1.5;
+  for (let i = 0; i < 3; i++) {
+    rect(a + i, b + i, 1, 1, '#7a4a2c');
+    rect(a + 2 - i, b + i, 1, 1, '#7a4a2c');
+  }
 }
 
 /** Three small dots in a row from (x, y), which is on the outline of a hall or in the key. They stop before anything that is drawn there. */
@@ -177,15 +178,137 @@ export function fit(cells) {
     y0 = Math.min(...Y),
     cw = Math.max(...X) + 1 - x0,
     ch = Math.max(...Y) + 1 - y0;
-  const k = clamp(Math.floor(Math.min((SHEET.w - ASIDE - 24) / cw, (SHEET.h - 22) / ch)), 2, 9);
+  // In steps of half a dot, the finest the screen can show: with whole dots a tall level left a quarter of the sheet empty.
+  const k = clamp(Math.floor(Math.min((SHEET.w - ASIDE - 24) / cw, (SHEET.h - 22) / ch) * 2) / 2, 2, 9);
   return {
     k,
     ox: Math.round(SHEET.x + ASIDE + (SHEET.w - ASIDE - cw * k) / 2 - x0 * k),
     oy: Math.round(SHEET.y + (SHEET.h - ch * k) / 2 - y0 * k),
   };
 }
+/** Half the width of a sign, with its outline. */
+export const HALF = 7.5;
+const REACH = 40;
+let laid = null;
+/**
+ * Where everything on the map comes to lie: the measures of `fit`, and the signs as { t, x, y, ax, ay }, with x and y for the middle of the sign and
+ * ax and ay for the place it stands for. A sign is much wider than a hall, so it lies beside the hall and never on another sign.
+ */
+export function plot(L, M) {
+  const key = [
+    M.cells.length,
+    M.rooms.map(r => r.id + +!!r.cleared).join(),
+    M.things.map(t => [t.x, t.y, +spent(t)].join('.')).join(),
+  ].join('/');
+  if (laid?.level === L && laid.key === key) return laid;
+  const at = fit(M.cells),
+    { k, ox, oy } = at,
+    ways = waysOn(L, M.cells),
+    { x: sx, y: sy, w, h } = SHEET;
+  // What a sign would cover, summed up from the upper left corner, so that any box is four look-ups. Halls and rooms are kept apart.
+  const cover = () => new Float64Array((w + 1) * (h + 1)),
+    halls = cover(),
+    rooms = cover(),
+    put = (A, x, y, a, b, n) => {
+      for (let j = Math.max(0, Math.floor(y - sy)); j < Math.min(h, Math.ceil(y - sy + b)); j++)
+        for (let i = Math.max(0, Math.floor(x - sx)); i < Math.min(w, Math.ceil(x - sx + a)); i++) {
+          const c = (j + 1) * (w + 1) + i + 1;
+          A[c] = Math.max(A[c], n);
+        }
+    };
+  for (const c of M.cells) put(L.cells[c.y][c.x] === 'r' ? rooms : halls, ox + c.x * k, oy + c.y * k, k, k, 1);
+  for (const o of ways) {
+    const a = ox + o.x * k,
+      b = oy + o.y * k;
+    put(halls, Math.min(a, a + o.dx * 13) - 1, Math.min(b, b + o.dy * 13) - 1, 2 + Math.abs(o.dx) * 13, 2 + Math.abs(o.dy) * 13, 3);
+  }
+  for (const A of [halls, rooms])
+    for (let j = 1; j <= h; j++)
+      for (let i = 1; i <= w; i++) A[j * (w + 1) + i] += A[(j - 1) * (w + 1) + i] + A[j * (w + 1) + i - 1] - A[(j - 1) * (w + 1) + i - 1];
+  const sum = (A, x, y, r) => {
+    const a = clamp(Math.round(x - r - sx), 0, w),
+      b = clamp(Math.round(y - r - sy), 0, h),
+      c = clamp(Math.round(x + r - sx), 0, w),
+      d = clamp(Math.round(y + r - sy), 0, h),
+      n = (i, j) => A[j * (w + 1) + i];
+    return n(c, d) - n(a, d) - n(c, b) + n(a, b);
+  };
+  const signs = [],
+    apartFrom = (x, y, a, b, n) => Math.abs(a - x) >= n || Math.abs(b - y) >= n;
+  /** The middle of the mark of a room: near the middle of its floor, which can have any shape, and clear of the party and of the signs in it. */
+  const roomSpot = (r, me) => {
+    const F = M.cells
+        .filter(c => c.x >= r.x && c.y >= r.y && c.x < r.x + GW && c.y < r.y + GH && L.cells[c.y][c.x] === 'r')
+        .map(c => [ox + (c.x + 0.5) * k, oy + (c.y + 0.5) * k]),
+      mx = F.reduce((n, c) => n + c[0], 0) / F.length,
+      my = F.reduce((n, c) => n + c[1], 0) / F.length,
+      full = (HALF * 2) ** 2;
+    let best = [mx, my],
+      least = Infinity;
+    for (const [x, y] of [[mx, my], ...F]) {
+      const cost =
+        Math.hypot(x - mx, y - my) +
+        (full - sum(rooms, x, y, HALF)) * (me ? 0.1 : 0.3) +
+        (me ? Math.max(0, 13 - Math.hypot(ox + me.x * k - x, oy + me.y * k - y)) * 20 : 0) +
+        signs.filter(s => !apartFrom(x, y, s.x, s.y, HALF * 2)).length * 1000;
+      if (cost < least) {
+        least = cost;
+        best = [x, y];
+      }
+    }
+    return best;
+  };
+  const marks = M.rooms.filter(roomMark).map(r => roomSpot(r)),
+    free = (x, y) =>
+      x - HALF > sx + ASIDE + 2 &&
+      x + HALF < sx + w - 5 &&
+      y - HALF > sy + 4 &&
+      y + HALF < sy + h - 4 &&
+      !(x + HALF > CROSS.x - 1 && y - HALF < CROSS.y + CROSS.h + 1) &&
+      signs.every(s => apartFrom(x, y, s.x, s.y, HALF * 2 + 1)) &&
+      marks.every(([a, b]) => apartFrom(x, y, a, b, HALF * 2));
+  // The stairs are looked for most often, so they get the first choice.
+  const first = t => (t.k === 'up' || t.k === 'down' ? 0 : 1);
+  for (const t of M.things.filter(t => !spent(t)).sort((a, b) => first(a) - first(b))) {
+    const ax = ox + (t.x + 0.5) * k,
+      ay = oy + (t.y + 0.5) * k,
+      within = L.cells[t.y]?.[t.x] === 'r';
+    let best = null,
+      least = Infinity;
+    for (let dy = -REACH; dy <= REACH; dy++)
+      for (let dx = -REACH; dx <= REACH; dx++) {
+        const far = Math.hypot(dx, dy);
+        if (far >= least) continue;
+        const x = Math.round(ax) + dx,
+          y = Math.round(ay) + dy;
+        if (!free(x, y)) continue;
+        // Lying partly on a hall or a room is better than a long line across half of the level.
+        let cost = far + Math.max(0, far - 13) * 3 + sum(halls, x, y, HALF + 1) * 0.6 + sum(rooms, x, y, HALF + 1) * (within ? 0.05 : 0.35);
+        for (let d = k + 2; d < far - HALF; d += 2) {
+          const a = ax + (dx * d) / far,
+            b = ay + (dy * d) / far;
+          cost += (sum(halls, a, b, 1) + sum(rooms, a, b, 1)) * 2;
+        }
+        if (cost < least) {
+          least = cost;
+          best = { t, x, y, ax, ay };
+        }
+      }
+    signs.push(best || { t, x: Math.round(ax), y: Math.round(ay), ax, ay });
+  }
+  return (laid = { ...at, level: L, key, ways, signs, roomSpot });
+}
+/** The sign under a point of the map, or undefined. */
+export const signAt = ({ signs }, x, y) => signs.find(s => Math.abs(s.x - x) <= HALF && Math.abs(s.y - y) <= HALF);
+/** A thin line from a sign to the place it stands for, with a dot at that end. */
+function lead({ x, y, ax, ay }) {
+  const n = Math.ceil(Math.hypot(x - ax, y - ay) * 2);
+  for (let i = 0; i <= n; i++)
+    rect(Math.round((ax + ((x - ax) * i) / n) * 2) / 2 - 0.5, Math.round((ay + ((y - ay) * i) / n) * 2) / 2 - 0.5, 1, 1, INK);
+  rect(Math.round(ax * 2) / 2 - 1, Math.round(ay * 2) / 2 - 1, 2, 2, INK);
+}
 function draught(L, M, { k, ox, oy }) {
-  const c = canvas(SHEET.w, SHEET.h),
+  const c = fine(SHEET.w, SHEET.h),
     q = c.getContext('2d'),
     X = x => ox - SHEET.x + x * k,
     Y = y => oy - SHEET.y + y * k;
@@ -222,8 +345,9 @@ function draught(L, M, { k, ox, oy }) {
             }
         }
         if (F.props[x + ',' + y]) {
-          const n = Math.max(1, k - 2);
-          fill(a + ((k - n) >> 1), b + ((k - n) >> 1), n, n, '#7a5a38');
+          const n = Math.max(1, Math.floor(k) - 2),
+            e = Math.floor(k - n) / 2;
+          fill(a + e, b + e, n, n, '#7a5a38');
         }
       }
   }
@@ -246,20 +370,19 @@ export function drawMap(L, M, me, arrow, to) {
     cross();
     return;
   }
-  const at = fit(M.cells),
+  const at = plot(L, M),
     { k, ox, oy } = at;
   const key = [M.cells.length, L.rooms.map(r => +!!r.cleared).join(''), k, ox, oy].join('/');
   if (!plan || planKey !== key || plan.level !== L) {
     plan = draught(L, M, at);
     plan.level = L;
-    plan.ways = waysOn(L, M.cells);
     plan.known = new Set(M.cells.map(s => s.x + ',' + s.y));
     planKey = key;
   }
   g.drawImage(plan, SHEET.x, SHEET.y);
   for (const r of M.rooms) {
     const m = roomMark(r);
-    if (m) mark(m, ox + (r.x + GW / 2) * k, oy + (r.y + GH / 2) * k);
+    if (m) mark(m, ...at.roomSpot(r, me));
   }
   if (to?.way.length) {
     for (const [x, y] of to.way) rect(Math.round(ox + x * k) - 1, Math.round(oy + y * k) - 1, 2, 2, '#c02828');
@@ -275,17 +398,17 @@ export function drawMap(L, M, me, arrow, to) {
       rect(x + a, y + b, w, h, '#c02828');
   }
   const drawn = (x, y) => plan.known.has(Math.floor((x - ox) / k) + ',' + Math.floor((y - oy) / k));
-  for (const { x, y, dx, dy } of plan.ways) dots(ox + x * k, oy + y * k, dx, dy, drawn);
-  // What is still of use lies on top of what is not.
-  for (const old of [true, false])
-    for (const t of M.things) if (faded(t) === old) (old ? faint : mark)(markOf(t), ox + (t.x + 0.5) * k, oy + (t.y + 0.5) * k);
+  for (const { x, y, dx, dy } of at.ways) dots(ox + x * k, oy + y * k, dx, dy, drawn);
+  for (const t of M.things) if (spent(t)) spot(ox + (t.x + 0.5) * k, oy + (t.y + 0.5) * k);
+  at.signs.forEach(lead);
+  for (const s of at.signs) mark(markOf(s.t), s.x, s.y);
   const x = ox + me.x * k,
     y = oy + me.y * k;
-  arrow(x, y, 7, '#2a1410');
-  arrow(x, y, 4.6, '#e02c2c');
-  for (const { mark: m, s, y } of keyOf({ ...M, ways: plan.ways })) {
+  arrow(x, y, 6, '#2a1410');
+  arrow(x, y, 3.8, '#e02c2c');
+  for (const { mark: m, s, y } of keyOf({ ...M, ways: at.ways })) {
     if (m === 'ways') dots(SHEET.x + 12, y, 1, 0);
-    else if (m === 'faded') faint('map_note', SHEET.x + 19, y);
+    else if (m === 'spent') spot(SHEET.x + 19, y);
     else mark(m, SHEET.x + 19, y);
     text(SHEET.x + 32, y - 3, s, '#2a1810', false);
   }

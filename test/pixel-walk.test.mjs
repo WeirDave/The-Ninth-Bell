@@ -442,10 +442,10 @@ test('the key of the large map names every mark on it', () => {
   ];
   const all = keyOf({ things, rooms, ways: [{}] }),
     { x, y, w, h } = SHEET;
-  assert.equal(all.length, 15);
+  assert.equal(all.length, 14);
   assert.equal(roomMark(rooms[4]), null);
   for (const q of all) {
-    assert.ok(['faded', 'ways'].includes(q.mark) || ICON[q.mark], q.mark);
+    assert.ok(['spent', 'ways'].includes(q.mark) || ICON[q.mark], q.mark);
     assert.ok(32 + tw(q.s) < ASIDE, q.s + ' is too wide');
     assert.ok(q.y - 7 >= y && q.y + 7 <= y + h, q.s + ' is off the sheet');
   }
@@ -458,6 +458,7 @@ test('the key of the large map names every mark on it', () => {
   assert.equal(says({ k: 'lantern', lit: true }), 'Lit lantern');
   assert.ok(ICON.map_lit && 32 + tw('Lit lantern') < ASIDE);
   assert.equal(says({ k: 'up', used: true }), 'Stairs up');
+  assert.equal(says({ k: 'chest', used: true }), 'Already used');
   assert.deepEqual(keyOf({ things: [], rooms: [] }), []);
   // The largest level there is still fits beside the key.
   const at = fit([

@@ -25,7 +25,7 @@ globalThis.ImageData = class {
 };
 const K = await import('../pixel/walk.js'),
   { makeLevel } = await import('../pixel/dungeon.js'),
-  { fit } = await import('../pixel/map.js');
+  { fit, plot, signAt, markOf, SHEET, ASIDE, CROSS, HALF } = await import('../pixel/map.js');
 const base = +(process.env.SEED || 1) * 100;
 
 /** A hall in the shape of an L with one room above it: a platform with steps, a bell, and things to bump into. */
@@ -176,4 +176,57 @@ test('in generated levels the party gets from the start to everything on the lar
       assert.ok(Math.hypot(p.x - to.x - 0.5, p.y - to.y - 0.5) < 1.2, JSON.stringify({ depth, t, from, p, to: [to.x, to.y] }));
     }
   }
+});
+
+test('on the large map no sign lies on another, on the mark of a room or off the sheet, and what is used up has none', () => {
+  let signs = 0;
+  for (let i = 0; i < 40; i++) {
+    const L = seeAll(makeLevel(base + i * 3, 1 + (i % 5)));
+    for (const t of L.things) if (t.hidden) t.found = true;
+    L.things.forEach((t, n) => (t.used = n % 4 === 0));
+    const M = K.mapOf(L),
+      at = plot(L, M);
+    assert.ok(!at.signs.some(s => s.t.used && ['chest', 'note', 'event', 'trap'].includes(s.t.k)));
+    at.signs.forEach((s, n) => {
+      signs++;
+      const say = JSON.stringify({ i, k: s.t.k, x: s.x, y: s.y });
+      assert.ok(markOf(s.t), say);
+      assert.ok(
+        s.x - HALF > SHEET.x + ASIDE && s.x + HALF < SHEET.x + SHEET.w && s.y - HALF > SHEET.y && s.y + HALF < SHEET.y + SHEET.h,
+        say,
+      );
+      assert.ok(s.x + HALF < CROSS.x || s.y - HALF > CROSS.y + CROSS.h, say);
+      for (const o of at.signs.slice(n + 1))
+        assert.ok(Math.abs(o.x - s.x) >= HALF * 2 || Math.abs(o.y - s.y) >= HALF * 2, say + ' and ' + o.t.k);
+      for (const r of M.rooms.filter(r => r.pack?.length)) {
+        const [x, y] = at.roomSpot(r);
+        assert.ok(Math.abs(x - s.x) >= HALF * 2 || Math.abs(y - s.y) >= HALF * 2, say + ' and ' + r.kind);
+      }
+      assert.equal(signAt(at, s.x, s.y), s);
+    });
+  }
+  assert.ok(signs > 200, `${signs}`);
+});
+
+test('the mark of a room lies on its floor, whatever its shape, and makes way for the party', () => {
+  for (let i = 0; i < 20; i++) {
+    const L = seeAll(makeLevel(base + i * 3, 1 + (i % 5))),
+      at = plot(L, K.mapOf(L)),
+      on = ([x, y]) => L.cells[Math.floor((y - at.oy) / at.k)][Math.floor((x - at.ox) / at.k)] === 'r';
+    for (const r of L.rooms.filter(r => r.pack?.length)) {
+      const p = at.roomSpot(r),
+        me = { x: (p[0] - at.ox) / at.k, y: (p[1] - at.oy) / at.k },
+        q = at.roomSpot(r, me);
+      assert.ok(on(p) && on(q), r.name);
+      assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) > 6, r.name + ' ' + [p, q]);
+    }
+  }
+});
+
+test('a click on a sign that lies beside its hall leads to what it stands for', () => {
+  const L = seeAll(small({ things: [{ id: 'c', k: 'chest', x: 20, y: 14, gold: 5 }] }));
+  K.enterWalk(L);
+  const s = plot(L, K.mapOf(L)).signs[0];
+  assert.ok(Math.hypot(s.x - s.ax, s.y - s.ay) > HALF, 'it does not cover the hall');
+  assert.equal(K.mapWay(s.x + 6, s.y + 6).S.t.id, 'c');
 });
