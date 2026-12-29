@@ -452,13 +452,13 @@ Every level has one old bronze lantern, which is dark when the party finds it.
 
 ## Traps, Locks and Hidden Doors
 
-A thief in the party, also as one of two classes, makes all of these easier. Thieves look for traps and hidden doors while everybody walks. They have three rolls for each, and three more after gaining a level. Four quick notes that run upwards mean that one of them has noticed something.
+A thief in the party, also as one of two classes, makes all of these easier. Thieves look for traps and hidden doors while everybody walks. They have three rolls for each, and three more after gaining a level. When one of them notices something, four quick notes run upwards, everybody stops and turns to it, and a large exclamation mark appears beside the picture and the name of whoever found it. After a moment the screen of the trap or the door opens. A click, `F` or `Esc` opens it at once.
 
 ### Traps
 
 Traps are thin wires just above the floor. Anybody can see one faintly from close by, and **jump over it**.
 
-When a thief finds one, the party stops and a screen opens:
+The screen of a trap that has been found offers two things:
 
 - **"Disarm it"** rolls the die. If it works, the party gains a little experience and the **trap parts**, or else the trap goes off. The screen says what Pell will pay for the parts, which is different every time.
 - **"Leave it"** goes back. The wire now shines from far away and is marked on the map. `F` in front of it opens the screen again.

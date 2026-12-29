@@ -50,6 +50,7 @@ globalThis.ImageData = class {
 const { ui, dress, texts } = await import('../pixel/draw.js'),
   { drawSaga, sagaKey } = await import('../pixel/campaign.js'),
   { opt } = await import('../pixel/screens.js'),
+  { motion } = await import('../pixel/motion.js'),
   Walk = await import('../pixel/walk.js');
 
 const copy = q => JSON.parse(JSON.stringify(q));
@@ -882,6 +883,78 @@ test('whatever a thief notices in the halls is announced with a sound of its own
   } finally {
     Object.assign(SFX, was);
   }
+});
+
+test('a find is first shown in the halls, with who has found it, and only then its screen opens', () => {
+  for (const still of [false, true])
+    for (const [secret, end] of [
+      [true, 'wait'],
+      [true, 'f'],
+      [true, 'Escape'],
+      [true, 'click'],
+      [false, 'wait'],
+      [false, 'f'],
+    ]) {
+      motion.on = !still;
+      const { S, G, L, t } = secret ? hiding(['fighter', 'thief'], false) : { ...below(['fighter', 'thief']) },
+        T = t || trapOf(L),
+        // A square from which the thief notices it, looking the other way.
+        D = Walk.dress(L),
+        [x, y] = secret
+          ? T.out
+          : [
+              [1, 0],
+              [-1, 0],
+              [0, 1],
+              [0, -1],
+            ]
+              .map(([a, b]) => [T.x + a, T.y + b])
+              .find(([a, b]) => !D.block[b * L.w + a] && D.doorAt[b * L.w + a] < 0),
+        to = Math.atan2(T.y - y, T.x - x);
+      for (let i = 0; S.stage === 'walk'; i++) {
+        assert.ok(i < 400);
+        for (const q of L.things) q.sought = q === T ? 0 : 99;
+        for (const q of L.things) if (q !== T) q.by = 99;
+        S.pos = { x: x + 0.5, y: y + 0.5, a: to + 2 };
+        G.halls();
+        ui.now += 3000;
+        ui.hot = [];
+        drawSaga(G, 0.016);
+      }
+      const thief = S.party[1],
+        frame = ms => {
+          ui.now += ms;
+          ui.hot = [];
+          words.length = over.length = 0;
+          texts.clear();
+          drawSaga(G, 0.016);
+          return [...texts.keys()].join('\n');
+        },
+        off = () => Math.abs(Math.cos(Walk.walkPos().a - to) - 1);
+      assert.equal(S.talk.found, T.id);
+      if (still) assert.ok(off() < 1e-3, 'without motion the party looks at it at once');
+      else assert.ok(off() > 0.5, 'the party still has to turn');
+      const s = frame(500);
+      assert.ok(off() < 1e-3, 'it has turned to the find');
+      assert.ok(s.includes(`${thief.name} notices something.`), s);
+      assert.match(s, secret ? /There is a hidden door here\./ : /There is a trap here\./);
+      assert.doesNotMatch(s, /Leave it/);
+      apart();
+      assert.ok(!key(G, 'w'));
+      key(G, 'f', { repeat: true });
+      assert.doesNotMatch(frame(16), /Leave it/, 'a key that is still held does not end it');
+      if (end === 'click') ui.hot.at(-1).fn();
+      else if (end !== 'wait') key(G, end);
+      assert.equal(S.stage, 'found', 'nothing is done to the find yet');
+      assert.ok(!T.used);
+      assert.match(frame(end === 'wait' ? 3000 : 16), /Leave it/);
+      key(G, 'Escape');
+      assert.equal(S.stage, 'walk');
+      if (secret) continue;
+      Saga.meet(S, T.id, true);
+      assert.match(frame(16), /Leave it/, 'a trap that is looked at again has its screen at once');
+    }
+  motion.on = true;
 });
 
 test('the screens of a hidden door, with keys and with the pointer alone', () => {

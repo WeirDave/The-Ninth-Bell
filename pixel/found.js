@@ -1,11 +1,11 @@
 // Two screens that open over the halls: what the thief has found, and a lock that is worked by hand.
-import { pulse } from './motion.js';
+import { motion, pulse } from './motion.js';
 import * as Thief from './thief.js';
 import { TOP, feltIn, nextGuess } from './locks.js';
 import { TRAPS, trapKind } from './traps.js';
 import { behind, front, thrown, quake, blow, COMES, HITS, WORDS } from './sprung.js';
 import { drawResult } from './die.js';
-import { figure, drawParty, isRolling, beforeRoll, showRoll, endRoll, drawRolling } from './talk.js';
+import { bust, figure, drawParty, isRolling, beforeRoll, showRoll, endRoll, drawRolling } from './talk.js';
 import {
   W,
   CR,
@@ -16,6 +16,7 @@ import {
   RED,
   rect,
   text,
+  tw,
   mid,
   wrap,
   panel,
@@ -37,6 +38,9 @@ import {
   menuButton,
 } from './draw.js';
 import { SFX } from './sound.js';
+import { behold, drawSight } from './walk.js';
+import { large, zoomed } from './large.js';
+import { readOut } from './voice.js';
 import { cap } from './keys.js';
 import { leaderOf } from './classes.js';
 
@@ -63,6 +67,68 @@ function close(G) {
   dials.sure = false;
   G.act(Thief.leaveIt);
   G.halls();
+}
+
+// ---------- the moment of finding it
+/** How long the party looks at a find in the halls before its screen opens. */
+export const LOOKS = 2600;
+/** The find that is being looked at, and since when. It is not saved, so a game that is loaded goes on with the screen. */
+let seeing = { T: null, from: 0, over: true };
+/** Something has just been found in the halls: everybody turns to it. */
+export function spotted(G) {
+  const T = G.S.talk,
+    t = Thief.subject(G.S);
+  seeing = { T, from: ui.now, over: false };
+  behold(t, () => G.halls());
+}
+const lookingOn = T => seeing.T === T && ui.now - seeing.from < LOOKS;
+const finder = S => S.party.find(q => q.id === S.talk.who) || Thief.thiefOf(S) || leaderOf(S.party);
+const noticed = S => [`${finder(S).name} notices something.`, `There is a ${Thief.subject(S).k === 'trap' ? 'trap' : 'hidden door'} here.`];
+/** An exclamation mark with a dark edge, 8 wide and 32 high. */
+function mark(x, y) {
+  for (const [d, c] of [
+    [1, '#0a080e'],
+    [0, '#ffd860'],
+  ]) {
+    rect(x - d, y - d, 8 + d * 2, 13 + d * 2, c);
+    rect(x + 1 - d, y + 12 - d, 6 + d * 2, 9 + d * 2, c);
+    rect(x + 1 - d, y + 25 - d, 6 + d * 2, 7 + d * 2, c);
+  }
+  rect(x + 1, y + 1, 2, 11, '#fff6c8');
+}
+/** The halls with the find in front, and who has found it. Any click opens the screen at once. */
+function drawSeeing(G) {
+  const S = G.S,
+    m = finder(S),
+    L = noticed(S),
+    w = Math.max(...L.map(tw)) + 86,
+    x = Math.round(W / 2 - w / 2),
+    y = 14,
+    at = ui.now - seeing.from,
+    // It drops into its place and bounces once.
+    up = motion.on && at < 420 ? Math.round(Math.abs(Math.cos((at / 420) * Math.PI * 1.5)) * 9 * (1 - at / 420)) : 0;
+  drawSight();
+  const box = () => {
+    panel(x, y, w, 44, '#ffd860', '#17121f');
+    mark(x + 10, y + 6 - up);
+    panel(x + 27, y + 4, 40, 36, '#a88654', '#0a080e');
+    g.save();
+    g.translate(x + 28, y + 6);
+    g.scale(2, 2);
+    bust(m, 0, 0, 16);
+    g.restore();
+    text(x + 76, y + 11, L[0], OR);
+    text(x + 76, y + 25, L[1]);
+  };
+  if (large.on) zoomed(W / 2, 4, box);
+  else box();
+  drawParty(G, { on: m.id });
+  ui.hot = [];
+  button(0, 0, W, 270, () => look(S.talk));
+}
+/** Ends the look, and with it the screen of the find opens. */
+function look(T) {
+  if (seeing.T === T) seeing.from = ui.now - LOOKS;
 }
 
 // ---------- what was found
@@ -147,10 +213,19 @@ export function drawFound(G) {
     drawRolling(G, drawFound);
     return;
   }
+  if (lookingOn(G.S.talk)) {
+    drawSeeing(G);
+    return;
+  }
+  // It is the same stage of the game, so the screen would not be read out by itself.
+  if (!seeing.over) {
+    seeing.over = true;
+    readOut(true);
+  }
   const S = G.S,
     T = S.talk,
     t = Thief.subject(S),
-    m = S.party.find(q => q.id === T.who) || Thief.thiefOf(S) || leaderOf(S.party),
+    m = finder(S),
     x = 178,
     y = 42,
     w = 200,
@@ -485,6 +560,10 @@ export function foundKey(G, e) {
   }
   if (!go && !esc && !x && !dial) return false;
   if (e.repeat) return true;
+  if (S.stage === 'found' && lookingOn(S.talk)) {
+    look(S.talk);
+    return true;
+  }
   if (S.stage === 'found' && goingOff(S.talk)) {
     skip(S.talk);
     return true;

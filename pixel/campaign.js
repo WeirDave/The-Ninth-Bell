@@ -36,7 +36,7 @@ import * as Skills from './skills.js';
 import { SKILLS, heard, outlook, triesOf, stillUp } from './approach.js';
 import { drawResult } from './die.js';
 import { KINDS } from './loot.js';
-import { drawFound, drawLock, foundKey } from './found.js';
+import { drawFound, drawLock, foundKey, spotted } from './found.js';
 import {
   drawTalk,
   talkKey,
@@ -216,6 +216,7 @@ function walkOn(G, dt) {
       });
       if (S.stage === 'walk') return false;
       SFX.notice();
+      spotted(G);
       return true;
     },
     step: floor => SFX.step(floor),

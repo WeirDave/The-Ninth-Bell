@@ -803,6 +803,35 @@ export function walkStop() {
   pads.clear();
   Object.assign(me, { vx: 0, vy: 0, va: 0 });
 }
+/** What the party has just found and is looking at: from where, to where, and since when. */
+let sight = null;
+/** Turns the party to something that was just found. `again` enters the halls anew at the place that the find has given the party, and it goes there
+ *  from where it stands now instead of jumping. */
+export function behold(t, again) {
+  const from = { ...me };
+  again();
+  const to = { ...me },
+    q = Math.hypot(t.x + 0.5 - to.x, t.y + 0.5 - to.y),
+    down = ((to.z + EYE - 0.13) / Math.max(0.45, q)) * FOC;
+  // A wire is on the floor, so whoever is close to it looks down. It has to be seen below the words.
+  to.gaze = t.k === 'trap' ? clamp(36 - down, -190, 0) : 0;
+  sight = { from, to, since: ui.now, last: ui.now };
+}
+/** The halls while the party looks at its find, without the map and the buttons. */
+export function drawSight() {
+  if (!D || !sight) return;
+  const { from, to, since } = sight,
+    p = motion.on ? clamp((ui.now - since) / TURNS, 0, 1) : 1,
+    k = p * p * (3 - 2 * p),
+    off = to.a - from.a;
+  clock += clamp(ui.now - sight.last, 0, 60);
+  sight.last = ui.now;
+  for (const c of ['x', 'y', 'z', 'tilt', 'gaze', 'lean']) me[c] = from[c] + (to[c] - from[c]) * k;
+  me.a = (from.a + Math.atan2(Math.sin(off), Math.cos(off)) * k + TAU) % TAU;
+  drawWalk(true);
+}
+/** How long the party takes to turn to its find. */
+const TURNS = 450;
 /** The room that the party stands in, or undefined in the halls. */
 export const roomNow = () => D?.level.rooms[inRoom];
 /** Whether the party is looking into a chest. */
@@ -3193,7 +3222,8 @@ export function sharpness(n) {
 }
 /** What a screen reader has been told of last: the thing in front of the party. */
 let named;
-export function drawWalk() {
+/** `bare` leaves out the map and everything that can be pressed. */
+export function drawWalk(bare = false) {
   if (!D) return;
   const from = performance.now();
   paint();
@@ -3224,6 +3254,7 @@ export function drawWalk() {
   g.drawImage(fire, CUP[0] / FINE, SUNK / FINE - fire.height);
   g.drawImage(hand, 0, 0);
   g.restore();
+  if (bare) return;
   const M = mapOf(D.level);
   drawChart(M);
   if (showMap) {
