@@ -1510,6 +1510,8 @@ const game = {
     openJournal(S);
   },
   /** Hit points now: during a fight the party's own are still those from before it. */
+  /** What somebody has left to cast or use in the fight that is going on. */
+  usesOf: m => (S?.stage === 'fight' && F?.heroes.find(h => h.kind === m.id)?.uses) || null,
   hpOf: m => (S?.stage === 'fight' && F?.heroes.find(h => h.kind === m.id)?.hp) || (S?.stage === 'fight' && F ? 0 : m.hp),
 };
 const bossName = () => F.units.find(u => u.boss)?.name || 'The master of this place';

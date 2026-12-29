@@ -137,6 +137,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `town.js`, `talk.js` | The town, and conversations |
 | `notices.js` | The words on the notice board and of people who walk by |
 | `character.js` | The page about one person |
+| `known.js` | The pictures of what somebody can cast or use, for that page and the inn |
 | `doll.js` | Somebody with what they wear and their bag, and the box with the buttons, for that page and both shops |
 | `growth.js` | A new level, and the page with the talents and ability scores |
 | `opening.js` | The story before the game |

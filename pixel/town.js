@@ -61,6 +61,7 @@ import { SFX } from './sound.js';
 import * as Shop from './market.js';
 import { finer } from './shade.js';
 import { figure, folk, stand, bust, blend, drawParty, raceName, className, briefly, moveButtons } from './talk.js';
+import { knownOf, aboutKnown, drawKnown } from './known.js';
 import { LEFT, SPOTS, held, mark, lookAt, turn, cell, picFor, shade as shadeOf, drawDoll, drawBox } from './doll.js';
 import { leaderOf } from './classes.js';
 
@@ -2765,7 +2766,8 @@ const INSIDE = {
       );
     });
     if (!n) mid(middle, 80, 'Nobody else is here tonight. New people come after every trip to the abbey.');
-    if (m.line) {
+    // The words about a spell that is pointed at take the place of this.
+    if (m.line && !ui.tip?.known) {
       const said = wrap(`"${m.line}"`, 350),
         w = Math.max(...said.map(tw));
       rect(288 - w / 2 - 5, 31, w + 10, said.length * 10 + 3, '#0a080e', 0.72);
@@ -3125,16 +3127,16 @@ function sheet(G, m, mine, y) {
   glow(36, y + 48, 32, '#ffb050', 0.3);
   stand(figure(m), 33, y + 72, 2);
   if (mine) moveButtons(G, m, 11, y + 74, 22, 14, ['<', '>']);
-  text(62, y + 6, m.name, GOLD);
-  right(238, y + 6, Shop.isFriend(S, m) ? `Old companion, level ${m.level}` : `Level ${m.level}`, DIM);
-  text(62, y + 16, `${raceName(m)} ${className(m)}${way ? ':' : ''}`, CR);
-  if (way) text(66 + tw(`${raceName(m)} ${className(m)}:`), y + 16, way.n, '#d8b0ff');
-  wrap(way ? way.d : CLASSES[m.cls].role, 176).forEach((l, i) => text(62, y + 28 + i * 10, l, '#e0c8a8'));
-  text(62, y + 51, called(m, 'w'), OR);
-  right(238, y + 51, A.dmg.split(',')[0] + (WEAPONS[weaponOf(m)].throws ? ' twice' : ''));
+  text(62, y + 4, m.name, GOLD);
+  right(238, y + 4, Shop.isFriend(S, m) ? `Old companion, level ${m.level}` : `Level ${m.level}`, DIM);
+  text(62, y + 13, `${raceName(m)} ${className(m)}${way ? ':' : ''}`, CR);
+  if (way) text(66 + tw(`${raceName(m)} ${className(m)}:`), y + 13, way.n, '#d8b0ff');
+  wrap(way ? way.d : CLASSES[m.cls].role, 176).forEach((l, i) => text(62, y + 23 + i * 9, l, '#e0c8a8'));
+  text(62, y + 42, called(m, 'w'), OR);
+  right(238, y + 42, A.dmg.split(',')[0] + (WEAPONS[weaponOf(m)].throws ? ' twice' : ''));
   text(
     62,
-    y + 62,
+    y + 51,
     m.talents.length
       ? fit(`Talent: ${m.talents.map(t => TALENTS[t].n).join(', ')}`, 176)
       : mayLearn(m)
@@ -3146,7 +3148,16 @@ function sheet(G, m, mine, y) {
   const gifts = traitsOf(m.race)
     .map(q => q[0])
     .filter(q => !ABILITIES.some(k => q.startsWith(ABILITY_NAME[k])));
-  text(62, y + 73, fit(`${raceName(m)}: ${gifts.join(', ') || (m.race === 'human' ? 'good at everything' : 'see the scores')}`, 176), DIM);
+  text(62, y + 60, fit(`${raceName(m)}: ${gifts.join(', ') || (m.race === 'human' ? 'good at everything' : 'see the scores')}`, 176), DIM);
+  const over = drawKnown(knownOf(m, { casts: mine ? S.next.casts || 0 : 0 }), 62, y + 70, 176);
+  if (over) {
+    const { n, d, note } = aboutKnown(m, over),
+      L = wrap(d, 350);
+    panel(108, 31, 362, L.length * 10 + 21, '#a88654', '#17121f');
+    text(114, 36, n, GOLD);
+    right(464, 36, note, DIM);
+    L.forEach((l, i) => text(114, 47 + i * 10, l));
+  }
   ABILITIES.forEach((k, i) => {
     const yy = y + 7 + i * 13,
       v = m.ab[k],

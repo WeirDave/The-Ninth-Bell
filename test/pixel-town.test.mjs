@@ -2459,6 +2459,66 @@ test('what is used up is told before a fight, at the gate, at the inn and on the
   assert.deepEqual(over, []);
 });
 
+test('every spell, prayer and cantrip has a picture that explains it, on the page about a person and at the inn before anybody is hired', async () => {
+  const { drawSaga } = await import('../pixel/campaign.js'),
+    Saga = await import('../pixel/saga.js');
+  over.length = 0;
+  const said = () =>
+      [...texts.keys()]
+        .join('\n')
+        .replace(/#\S*|\n/g, ' ')
+        .replace(/\s+/g, ' '),
+    pictured = () => ui.hot.filter(b => b.tipKey?.known);
+  for (const cls of ['fighter', 'paladin', 'cleric', 'mage', 'cleric+mage']) {
+    const S = game('fighter'),
+      G = stageOf(S),
+      race = isPair(cls) ? 'halfelf' : 'human',
+      m = makeMember({ id: 'q0', name: 'Bartholomew', cls, race, ab: rollFor(cls, race, rng(SEED)).ab }),
+      draw = (x, y) => {
+        words.length = 0;
+        texts.clear();
+        frame(G, () => drawSaga(G, 0), x, y);
+      };
+    // Everything that brings one more action with a number, and the most spells there is room for.
+    m.level = 8;
+    m.talents = TREE[cls].flat().filter(t => TALENTS[t].ab || t === 'memory');
+    if (partsOf(cls).includes('mage')) m.spells = SPELLBOOK.slice(0, Saga.slots(m));
+    if (partsOf(cls).includes('cleric')) m.prayers = PRAYERBOOK.slice(0, 3);
+    const all = [...new Set([...Saga.castsLeft(m).map(q => q.k), ...(partsOf(cls).includes('mage') ? [m.cantrip] : [])])].sort();
+    const check = (what, right) => {
+      draw();
+      const L = pictured();
+      assert.deepEqual(L.map(b => b.tipKey.known).sort(), all, `${what}, ${cls}`);
+      assertApart();
+      for (const [i, b] of L.entries()) {
+        assert.ok(b.x + b.w <= right && (!i || b.x >= L[i - 1].x + L[i - 1].w), `${what}, ${cls}: ${b.x}`);
+        draw(b.x + 3, b.y + 3);
+        draw(b.x + 3, b.y + 3);
+        assert.match(said(), /(Spell|Prayer|Cantrip|Skill): (unlimited|\d+ (cast|use)s? left)/, `${what}, ${cls}, ${b.tipKey.known}`);
+      }
+    };
+    S.recruits = [{ ...m, id: 'n0', fee: 50, line: 'Good evening.' }];
+    openPlace('inn');
+    check('inn', 240);
+    openPlace();
+    S.party = [m];
+    openSheet(m.id);
+    check('page', 236);
+    const k = Saga.castsLeft(m)[0]?.k;
+    if (k) {
+      // During a fight, the fight knows what is left.
+      G.usesOf = () => ({ ...Object.fromEntries(all.map(q => [q, 1])), [k]: 0 });
+      draw();
+      const b = pictured().find(q => q.tipKey.known === k);
+      draw(b.x + 3, b.y + 3);
+      draw(b.x + 3, b.y + 3);
+      assert.match(said(), /used up until the next rest/);
+    }
+    sheet.id = null;
+  }
+  assert.deepEqual(over, []);
+});
+
 test('the page of a person names what is still available until the next rest', async () => {
   const { drawSaga } = await import('../pixel/campaign.js'),
     Saga = await import('../pixel/saga.js');

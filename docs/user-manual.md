@@ -234,6 +234,7 @@ A game begins with 160 gold pieces and two healing potions.
 ### The inn
 
 - **Hire** up to three others, of any class and in any mix. Eight people wait there after every trip, and at least one of them has two classes. New people come each time the party returns.
+- **The pictures under a name** show every spell, prayer and cantrip of that person, also before they are hired. The number says how often each can be used before a rest. Pointing at one says what it does.
 - **"Compare everybody"** puts all of them in one list. Everybody leans one way, such as a cleric who heals or one who fights. It shows in their scores, their weapon and, past the first level, a talent.
 - **"<" and ">"**, under the picture of somebody who is in the party, move that person in line. See [The order of the party](#the-order-of-the-party).
 - **"Let go"** sends somebody away, and asks first. Until the party has gone down, the whole fee comes back.
@@ -659,9 +660,9 @@ Mages and clerics choose after every rest, and before their first step into the 
 
 ### The page about a person
 
-<p align="center"><img src="images/character.png" width="720" alt="The page about a person, with places for what they wear"></p>
+<p align="center"><img src="images/character.png" width="720" alt="The page about a mage, with pictures of the spells on the left and places for what the mage wears on the right"></p>
 
-A click on a portrait, or `C`, opens it. The left half shows the scores, what the person knows, and what every number means when it is pointed at. The right half shows what they wear and their bag, as in the [shops](#buying-selling-and-sharing).
+A click on a portrait, or `C`, opens it. The left half shows the scores, the talents, and what every number means when it is pointed at. **Every spell, prayer, cantrip and skill that a rest brings back has a picture there**, with how often it can still be used. A cantrip has no number, because it never runs out. Pointing at a picture says what it does. The right half shows what they wear and their bag, as in the [shops](#buying-selling-and-sharing).
 
 - A click on something in the bag marks it. **"Equip"** puts it on, and **"Give to..."** hands it to somebody else. This also works in the halls.
 - **"Take off"** puts a find that is worn into the bag.

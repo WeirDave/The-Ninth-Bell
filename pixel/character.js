@@ -8,6 +8,7 @@ import { TALENTS } from './talents.js';
 import { drawParty, whoIs, moveButtons } from './talk.js';
 import { SFX } from './sound.js';
 import * as Shop from './market.js';
+import { knownOf, aboutKnown, drawKnown } from './known.js';
 import { LEFT, held, lookAt, mark, turn, drawDoll, drawBox } from './doll.js';
 
 /** Whose page is open, by id. Everything else on the screen waits for as long as there is one. */
@@ -42,22 +43,30 @@ export function drawCharacter(G) {
   wideButton(W - 84, 5, 58, withKey('Esc', 'Back'), close, true, 19);
 
   panel(x, 32, w, 110, '#5c4a46', '#17121f');
-  text(x + 6, 36, m.name, GOLD);
-  right(x + w - 6, 36, short(C.role, w - 20 - tw(m.name)), DIM);
-  text(x + 6, 46, whoIs(m));
-  // What this person can do, as far as two lines go.
-  const can = [...new Set([...castsLeft(m).map(q => ABIL[q.k].n), ...m.talents.map(t => TALENTS[t].n)])],
-    say = k => wrap(`Knows: ${can.slice(0, k).join(', ')}${k < can.length ? ` and ${can.length - k} more` : ''}`, w - 12);
-  let k = can.length;
-  while (k > 1 && say(k).length > 2) k--;
-  if (k) say(k).forEach((l, i) => text(x + 6, 57 + i * 9, l, '#d8b0ff'));
-  rect(x + 6, 77, w - 12, 1, '#3c3448');
+  text(x + 6, 35, m.name, GOLD);
+  right(x + w - 6, 35, short(C.role, w - 20 - tw(m.name)), DIM);
+  text(x + 6, 44, whoIs(m));
+  // Whoever has nothing to cast has two lines for the talents instead of one.
+  const uses = G.usesOf?.(m),
+    K = knownOf(m, { casts: S.next.casts || 0, uses }),
+    over = drawKnown(K, x + 6, 54, w - 12),
+    names = m.talents.map(t => TALENTS[t].n),
+    rows = K.length ? 1 : 2,
+    say = k => wrap(`Talents: ${names.slice(0, k).join(', ')}${k < names.length ? ` and ${names.length - k} more` : ''}`, w - 12);
+  let k = names.length;
+  while (k > 1 && say(k).length > rows) k--;
+  const y0 = K.length ? 74 : 58;
+  if (k) {
+    say(k).forEach((l, i) => text(x + 6, y0 + i * 9, l, '#d8b0ff'));
+    button(x + 6, y0 - 1, w - 12, rows * 9, null, { talents: 1 });
+  } else text(x + 6, y0, 'No talents yet', DIM);
+  rect(x + 6, 84, w - 12, 1, '#3c3448');
   const row = (i, col, n, v, key) => {
     const X = x + 6 + col * 113,
-      y = 81 + i * 10;
+      y = 87 + i * 9;
     text(X, y, n, tip?.number === key ? GOLD : DIM);
     right(X + 105, y, v);
-    button(X, y - 1, 105, 10, null, { number: key });
+    button(X, y - 1, 105, 9, null, { number: key });
   };
   ABILITIES.forEach((q, i) => row(i, 0, ABILITY_NAME[q], m.ab[q], q));
   [
@@ -72,11 +81,15 @@ export function drawCharacter(G) {
   drawDoll(S, m);
   const i = S.party.indexOf(m);
   main = drawBox(G, m, {
-    over: tip?.line && {
-      n: `${m.name} is ${['first', 'second', 'third', 'last'][S.party.length - 1 === i ? 3 : i]} in line.`,
-      d: 'In a fight, the first in line stands in front and has the first turn.',
-    },
-    idle: { n: `About ${m.name}`, d: C.about + left(m) },
+    over: over
+      ? aboutKnown(m, over)
+      : tip?.talents && names.length
+        ? { n: `Talents of ${m.name}`, d: `${names.join(', ')}.` }
+        : tip?.line && {
+            n: `${m.name} is ${['first', 'second', 'third', 'last'][S.party.length - 1 === i ? 3 : i]} in line.`,
+            d: 'In a fight, the first in line stands in front and has the first turn.',
+          },
+    idle: { n: `About ${m.name}`, d: C.about + left(m, uses) },
   });
   drawParty(G, {
     on: m.id,
@@ -90,11 +103,11 @@ export function drawCharacter(G) {
         },
   });
 }
-/** What is left of spells, prayers and arrows until the next rest, once some of it is used up. */
-function left(m) {
+/** What is left of spells, prayers and arrows until the next rest, once some of it is used up. `uses` is what a fight that is going on has left. */
+function left(m, uses) {
   const Q = stockOf(m),
     L = [
-      ...castsLeft(m).map(q => ({ ...q, s: ABIL[q.k].brief || ABIL[q.k].n })),
+      ...castsLeft(m).map(q => ({ ...q, left: Math.min(q.n, uses?.[q.k] ?? q.left), s: ABIL[q.k].brief || ABIL[q.k].n })),
       ...(Q ? [{ ...Q, s: Q.ammo[0].toUpperCase() + Q.ammo.slice(1) }] : []),
     ];
   return L.some(q => q.left < q.n) ? ` Until the next rest: ${L.map(q => `${q.s} ${q.left} of ${q.n}`).join(', ')}.` : '';
