@@ -179,3 +179,26 @@ test('dice click dry and high in the hand, and knock lower and longer on the tab
     assert.ok(gaps[0] > gaps.at(-1) * 1.5, 'ever faster');
   }
 });
+
+test('the call before a fight is a drum and a rising bugle, with nothing low in it', async () => {
+  const { musterWave, CALL } = await import('../pixel/muster.js'),
+    w = musterWave(SR, rnd),
+    part = (hz, at, long) => {
+      let a = 0,
+        b = 0;
+      const from = (at * SR) | 0,
+        n = (long * SR) | 0;
+      for (let i = 0; i < n; i++) {
+        const v = w[from + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
+        a += v * Math.cos((2 * Math.PI * hz * i) / SR);
+        b += v * Math.sin((2 * Math.PI * hz * i) / SR);
+      }
+      return Math.hypot(a, b) / n;
+    };
+  assert.ok(w.every(x => Number.isFinite(x) && Math.abs(x) <= 1));
+  assert.ok(w.length / SR < 2);
+  assert.ok(loud(w, 0.2, 0.3) > loud(w, 0, 0.1), 'the roll swells');
+  for (const [at, long, f] of CALL) assert.ok(part(f, at, long) > part(f * 1.26, at, long) * 2, `${f}`);
+  for (const hz of [45, 70, 95]) assert.ok(part(hz, 1.1, 0.4) < part(659.3, 1.1, 0.4) / 20, `${hz}`);
+  assert.ok(loud(w, 1.85, 1.9) < 0.01);
+});

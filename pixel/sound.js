@@ -2,6 +2,7 @@
 import { bellWave, GREAT, SMALL } from './bronze.js';
 import { doorWave } from './creak.js';
 import { dropWave, DROPS } from './drip.js';
+import { musterWave } from './muster.js';
 import { clickWave, strikeWave, shaken, thrown } from './clatter.js';
 let AC = null;
 export const sound = { mute: false, loud: 1 };
@@ -159,6 +160,22 @@ function door(great = false, speed = 1) {
   s.connect(a).connect(fx(AC));
   s.start();
 }
+/** A drum and a bugle call the party to arms, on the screen that shows who is in a room before the fight. */
+let call = null;
+function muster() {
+  if (!AC || sound.mute) return;
+  if (!call) {
+    const w = musterWave(AC.sampleRate);
+    call = AC.createBuffer(1, w.length, AC.sampleRate);
+    call.getChannelData(0).set(w);
+  }
+  const s = AC.createBufferSource(),
+    a = AC.createGain();
+  s.buffer = call;
+  a.gain.value = 0.3;
+  s.connect(a).connect(fx(AC));
+  s.start();
+}
 /** Coins one after the other: each is a high note with a higher one that does not fit it, as thin metal rings. */
 function coins() {
   for (let i = 0; i < 12; i++) {
@@ -206,6 +223,7 @@ export const SFX = {
   toll,
   door,
   coins,
+  muster,
   clack,
   dice,
   tumble,

@@ -435,7 +435,7 @@ After Abbot Corvane has fallen, most of the dead are easier to talk to: the chan
 
 <p align="center"><img src="images/fight.png" width="720" alt="A fight in a crypt"></p>
 
-Going into an occupied room shows who is there, and which spells and prayers are ready. "Begin the fight" starts it, and "Step back" returns to the hall.
+A drum and a bugle call sound when the party goes into an occupied room. The screen shows who is there, and which spells and prayers are ready. "Begin the fight" starts it, and "Step back" returns to the hall.
 
 ### Help in the first fight
 

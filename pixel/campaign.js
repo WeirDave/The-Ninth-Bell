@@ -145,11 +145,11 @@ function walkOn(G, dt) {
         0,
         r.doors.findIndex(d => d === door || (d.x === door?.x && d.y === door?.y)),
       );
-      SFX.meet();
       G.act(q => {
         q.pos = walkPos();
         Saga.meetRoom(q, r.id, i);
       });
+      callIn(S);
     };
   S.tough = toughOf(S);
   if (tree.open || sheet.id || riseNow(S)) return;
@@ -768,10 +768,12 @@ function leaveDoor(G) {
   G.act(q => Skills.leaveDoor(q, outside(S.levels[S.depth], d, true)));
   G.halls();
 }
+/** The party is in the room: a call to arms before a fight, or something heavy when a boss speaks first. */
+const callIn = S => (S.stage === 'prep' ? SFX.muster : SFX.meet)();
 /** The door opens like any other, and the party is in the room. */
 function goIn(G) {
-  SFX.meet();
   G.act(Skills.goIn);
+  callIn(G.S);
 }
 /** From a result back to the list, or into the room if nobody in there wants to fight any more. */
 function leaveResult(G) {
@@ -788,7 +790,7 @@ function leaveResult(G) {
     if (Saga.canLearn(S)) tree(true);
     return;
   }
-  if (S.stage !== 'skills') SFX.meet();
+  if (S.stage !== 'skills') callIn(S);
 }
 function trySkill(G, o) {
   if (!o || o.why) {

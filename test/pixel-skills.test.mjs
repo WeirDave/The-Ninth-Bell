@@ -572,6 +572,30 @@ test('breaking in or sneaking in is the last thing at a door, and leads straight
   }
 });
 
+test('a call to arms is heard once the party is in the room, however the door was opened, and at no other time', async () => {
+  const { SFX } = await import('../pixel/sound.js'),
+    was = { muster: SFX.muster, meet: SFX.meet };
+  let heard = [];
+  for (const k of ['muster', 'meet']) SFX[k] = () => heard.push(k);
+  try {
+    for (const [q, how] of [
+      [atDoor(['fighter', 'cleric'], { pack: DEAD }), 'opened'],
+      [until(true, 'door', ['fighter', 'cleric'], { pack: DEAD }), 'broken in'],
+    ]) {
+      heard = [];
+      draw(q.G);
+      assert.deepEqual(heard, []);
+      assert.ok(key(q.G, 'f'));
+      assert.equal(q.S.stage, 'prep');
+      assert.deepEqual(heard, ['muster'], how);
+      assert.ok(key(q.G, 'Escape'));
+      assert.deepEqual(heard, ['muster'], 'not when stepping back');
+    }
+  } finally {
+    Object.assign(SFX, was);
+  }
+});
+
 // ---------- arrows, bolts, stones and knives
 
 /** A fight of one class with one weapon, against a single enemy that does not die. */
