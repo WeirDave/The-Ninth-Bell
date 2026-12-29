@@ -1186,7 +1186,7 @@ export function build(spr, race, wep, P, { worn: W = PLAIN, dead = 0, ...o } = {
     if (H.beard && spr !== 'corvin') beard(f, hx, hy, C.hair, { long: 10, wide: 6.6 });
   };
   f.cap(hx, A.sh - 4, hx, A.sh, 3.4, 3.8, spr === 'brannoc' || spr === 'vigil' ? C.steel : C.skin, { b: -0.3 });
-  if (W.head) headwear(f, hx, hy, C, W, { spr, beard: H.beard, plume: { brannoc: C.red, vigil: C.second }[spr], head: own });
+  if (W.head) headwear(f, hx, hy, C, W, { spr, beard: H.beard, head: own });
   else own();
   if (ear) ears(f, hx, hy, C, ear);
   if (B.over && W.head !== 'hood' && !cloaked(W)) B.over(f, A, C);

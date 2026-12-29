@@ -563,7 +563,7 @@ export function amulet(f, A, W, low) {
 
 const HATLESS = ['axe', 'blades', 'orb', 'shield', 'sunstaff'];
 /** Something for the head in place of a hat, a hood or a cap. `head` paints the way somebody is usually seen, and leaves the hat away if told so. */
-export function headwear(f, x, y, C, W, { spr, plume, beard, head }) {
+export function headwear(f, x, y, C, W, { spr, beard, head }) {
   const t = W.tone.head;
   if (W.head === 'warden') {
     // An iron helm that covers the cheeks, with a crown of nine points forged to it.
@@ -633,11 +633,6 @@ export function headwear(f, x, y, C, W, { spr, plume, beard, head }) {
       f,
       () => {
         const H = R.helm;
-        if (plume) {
-          f.cap(x - 2, y - 11, x - 9, y - 14, 2.2, 3.4, plume, { b: 0.05 });
-          f.cap(x - 9, y - 13.6, x - 14, y - 7, 3.5, 3.1, plume);
-          f.cap(x - 14, y - 7, x - 15, y + 2, 3, 1, plume, { b: -0.1 });
-        }
         f.ell(x - 0.3, y - 2.6, 9, 9.4, H, { clip: (X, Y) => Y < y - 3 });
         f.poly(
           [

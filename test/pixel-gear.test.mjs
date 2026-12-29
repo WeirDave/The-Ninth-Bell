@@ -124,6 +124,27 @@ test('gnomes wear what their look is named after, in its own colours', () => {
   assert.ok(of('fighter', helm).includes(ramp(LOOKS.fighter[helm].pal.r, LOOKS.fighter[helm].pal.R)[4]));
 });
 
+test('a helm that is found takes the place of a plume, so that the two are not taken for each other', () => {
+  // How many dots in the upper third of somebody have the colours of the plume.
+  const plume = (cls, look, race, finds) => {
+    const P = { ...PAL, ...PAL_PEOPLE, ...LOOKS[cls][look].pal },
+      R = LOOKS[cls][look].spr === 'vigil' ? ramp(P.i, P.I) : ramp(P.r, P.R),
+      S = figure(who(cls, look, race, finds)).hi,
+      O = S.ops;
+    let n = 0;
+    for (let i = 0; i < O.length; i += 5) if (O[i + 1] < S.height / 3 && R.slice(1).includes(O[i + 4])) n += O[i + 2];
+    return n;
+  };
+  for (const cls of ['fighter', 'paladin'])
+    LOOKS[cls].forEach((l, look) => {
+      if (!['brannoc', 'vigil'].includes(l.spr)) return;
+      for (const race of peoples(cls)) {
+        assert.ok(plume(cls, look, race, []) > 20, `${race} ${l.name} has a plume`);
+        assert.ok(plume(cls, look, race, ['helm']) < 5, `${race} ${l.name} keeps the plume on a helm`);
+      }
+    });
+});
+
 test('throwing knives are held one in each hand, unless a find is in the other', () => {
   const steel = finds => {
     const S = figure(who('thief', 1, 'human', finds, { w: 0, a: 0 }, 'knives')),
