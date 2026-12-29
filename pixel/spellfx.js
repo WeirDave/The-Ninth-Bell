@@ -140,6 +140,11 @@ function puff(x, y, r, c, a = 1) {
   g.drawImage(disc(r, c), Math.round((x - r) * 2) / 2, Math.round((y - r) * 2) / 2);
   g.globalAlpha = 1;
 }
+/** The same in finer steps, for flames that grow thinner towards their ends. */
+function puffHalf(x, y, r, c) {
+  r = Math.max(0.5, Math.round(r * 2) / 2);
+  g.drawImage(disc(r, c), Math.round((x - r) * 2) / 2, Math.round((y - r) * 2) / 2);
+}
 /** A ring, which lies on the floor unless `flat` says otherwise. `part` is how much of it has been drawn yet. */
 function ring(x, y, r, c, a = 1, w = 1, flat = 0.5, part = 1, from = 0) {
   if (r <= 0 || a <= 0) return;
@@ -527,6 +532,78 @@ function glass(r, part) {
   windows.set(key, S);
   return S;
 }
+/** Where a breath out of somebody's hands ends, `v` from 0 at one edge of the fan to 1 at the other. `q.L` has the ends of some lines in between. */
+function reach(q, v) {
+  const i = clamp(v) * (q.L.length - 1),
+    n = Math.floor(i),
+    A = q.L[n],
+    B = q.L[Math.min(n + 1, q.L.length - 1)];
+  return [A[0] + (B[0] - A[0]) * (i - n), A[1] + (B[1] - A[1]) * (i - n)];
+}
+/** Pictures of the squares under a breath, painted once by `f(mark, i)`, and shown from the moment when `front` (in squares) has come that far. */
+function squares(q, front, a, f) {
+  if (!q.T) return;
+  q.pics ||= q.T.map((_, i) => {
+    const S = fine(36, 20),
+      z = S.getContext('2d');
+    f((x, y, c, o = 1, w = 0.5) => {
+      z.globalAlpha = o;
+      z.fillStyle = c;
+      z.fillRect(Math.round((18 + x) * 2) / 2, Math.round((10 + y) * 2) / 2, w, 0.5);
+    }, i);
+    return S;
+  });
+  q.T.forEach(([x, y, d], i) => {
+    g.globalAlpha = clamp((front - d + 0.6) * 2) * clamp(a);
+    if (g.globalAlpha > 0) g.drawImage(q.pics[i], Math.round(x) - 18, Math.round(y) - 10);
+  });
+  g.globalAlpha = 1;
+}
+/** A lump of ice with flat sides and a dark edge. There are five shapes. */
+const lumps = new Map();
+function lump(x, y, r, v, a = 1) {
+  r = Math.max(1, Math.round(r * 2) / 2);
+  v = Math.floor(v) % 5;
+  let S = lumps.get(r * 10 + v);
+  if (!S) {
+    S = fine(r * 2 + 2, r * 2 + 2);
+    const z = S.getContext('2d'),
+      n = 5 + (v % 3),
+      // How far the side is from the middle in the direction `w`, for a shape with `n` corners.
+      side = w => {
+        const u = ((((w + v * 1.3) % (TAU / n)) + TAU / n) % (TAU / n)) - TAU / n / 2;
+        return (r * Math.cos(Math.PI / n)) / Math.cos(u);
+      };
+    for (let j = -r; j <= r; j += 0.5)
+      for (let i = -r; i <= r; i += 0.5) {
+        const w = Math.atan2(j * 1.15, i),
+          d = Math.hypot(i, j * 1.15) / side(w);
+        if (d > 1) continue;
+        const face = Math.floor(((w + v * 1.3) / TAU + 2) * n),
+          mid = ((face + 0.5) / n) * TAU - v * 1.3,
+          sun = Math.cos(mid + 2.2);
+        z.fillStyle =
+          d > 1 - 0.6 / r
+            ? sun > 0.3
+              ? '#c4e8ff'
+              : '#1c3f6e'
+            : d < 0.45
+              ? i + j < 0
+                ? '#f4fcff'
+                : '#b4e0fa'
+              : sun > 0.4
+                ? '#ffffff'
+                : sun > -0.35
+                  ? '#8cc8f0'
+                  : '#4a86c0';
+        z.fillRect(r + 1 + i, r + 1 + j, 0.5, 0.5);
+      }
+    lumps.set(r * 10 + v, S);
+  }
+  g.globalAlpha = clamp(a);
+  g.drawImage(S, Math.round((x - r - 1) * 2) / 2, Math.round((y - r - 1) * 2) / 2);
+  g.globalAlpha = 1;
+}
 
 /** Every effect as [milliseconds, what lies on the floor under everybody, what is in front of them]. `q` has the place, and `k` runs from 0 to 1. */
 const KINDS = {
@@ -621,6 +698,95 @@ const KINDS = {
         const p = clamp(k * 1.5 - luck(q, i) * 0.5);
         if (p) dot(q.x + (luck(q, i + 9) - 0.5) * 24, q.y - p * 30, 1, 1, HOT[1 + (i % 3)], 1 - p);
       }
+    },
+  ],
+  /** Tongues of fire that sweep out of somebody's hands, over the squares `T`. */
+  breath: [
+    1050,
+    (q, k) => {
+      const front = clamp(k / 0.24) * 3,
+        a = clamp((1 - k) / 0.3);
+      squares(q, front, a, (mark, i) => {
+        // Soot, thick in the middle of a square and ragged at its edge.
+        for (let y = -8; y < 8; y += 0.5)
+          for (let x = -16; x < 16; x += 0.5) {
+            const d = Math.abs(x) / 16 + Math.abs(y) / 8,
+              n = luck(q, i * 900 + x * 71 + y * 13);
+            if (d < 0.72 + n * 0.28) mark(x, y, d + n * 0.3 > 0.95 ? '#5a2014' : '#12080c', 0.86 - d * 0.2);
+          }
+        // Cracks that still glow run outwards.
+        const [X, Y] = q.T[i],
+          to = Math.atan2((Y - q.y) * 2, X - q.x);
+        for (let m = 0; m < 5; m++) {
+          let w = to + (m - 2) * 0.5,
+            x = (luck(q, i * 9 + m) - 0.5) * 14 - Math.cos(to) * 5,
+            y = (luck(q, i * 9 + m + 40) - 0.5) * 7 - Math.sin(to) * 2.5;
+          for (let j = 0; j < 22; j++) {
+            if (j % 5 === 4) w += (luck(q, i * 50 + m * 9 + j) - 0.5) * 2;
+            x += Math.cos(w) * 0.5;
+            y += Math.sin(w) * 0.25;
+            if (Math.abs(x) / 16 + Math.abs(y) / 8 < 0.88) mark(x, y, j < 7 ? '#ffd860' : j < 14 ? '#ff8a28' : '#d8401c', 1, 1);
+          }
+        }
+      });
+      const [x, y] = reach(q, 0.5);
+      lit(() => glow((q.x + x) / 2, (q.y + y) / 2, 46, '#f0641e', swell(k, 0.12, 0.5) * 0.6, 0.5));
+    },
+    (q, k, now) => {
+      const t = clamp(k / 0.68),
+        n = 9,
+        hx = q.x,
+        hy = q.y - 14;
+      if (t < 1) {
+        // From the coldest colour, which reaches farthest, to the hottest, which stays close to the hands.
+        for (const [c, wide, far] of [
+          ['#8a2a1c', 1, 1],
+          ['#f0641e', 0.8, 0.93],
+          ['#ffa62e', 0.58, 0.8],
+          ['#fff0a0', 0.36, 0.6],
+          ['#ffffff', 0.2, 0.36],
+        ])
+          for (let i = 0; i < n; i++) {
+            const own = luck(q, i),
+              [X, Y] = reach(q, i / (n - 1)),
+              // It shoots out, licks to and fro, and at last lets go of the hands.
+              tip = out(clamp(t * 2.7 - own * 0.25)) * (1 + 0.16 * own) * (1 + 0.06 * pulse(now / 55 + i * 2)),
+              root = clamp((t - 0.5) / 0.5) ** 1.3 * 1.05,
+              end = root + (tip - root) * far,
+              d = Math.hypot(X - hx, Y - hy) || 1,
+              ux = -(Y - hy) / d,
+              uy = (X - hx) / d;
+            if (end <= root) continue;
+            const steps = Math.ceil(((end - root) * d) / 2);
+            for (let j = 0; j <= steps; j++) {
+              const m = j / steps,
+                p = root + (end - root) * m,
+                sway = Math.sin(p * 6 - t * 13 + i * 1.7) * 4.5 * p,
+                // The ends of the tongues curl upwards.
+                lift = p * p * (3 + own * 7) * (0.5 + t * 1.3),
+                r = (1.2 + 6.4 * Math.sqrt(p)) * wide * (1 - m ** 2.2) * (root ? clamp(m * 2.2) * (1 - root * 0.75) : 1);
+              if (r < 0.5) continue;
+              puffHalf(hx + (X - hx) * p + ux * sway, hy + (Y - hy) * p + uy * sway * 0.6 - lift, r, c);
+            }
+          }
+      }
+      // Sparks are torn off and rise.
+      for (let i = 0; i < 34; i++) {
+        const p = clamp((k - 0.08 - luck(q, i) * 0.4) / 0.5);
+        if (!p || p >= 1) continue;
+        const [X, Y] = reach(q, luck(q, i + 40)),
+          m = (0.35 + 0.6 * luck(q, i + 80)) * (0.6 + 0.5 * out(p));
+        dot(
+          hx + (X - hx) * m + Math.sin(p * 7 + i) * 2,
+          hy + (Y - hy) * m - p * (14 + 18 * luck(q, i + 120)),
+          i % 3 ? 1 : 1.5,
+          i % 3 ? 1 : 1.5,
+          HOT[1 + Math.floor(p * 2.9)],
+          clamp((1 - p) * 2),
+        );
+      }
+      // Two open hands full of light.
+      lit(() => glow(hx, hy, 15, '#ffd860', clamp(1.7 - t * 2.4) * swell(k, 0.03, 0.4)));
     },
   ],
   pillar: [
@@ -726,40 +892,235 @@ const KINDS = {
         );
     },
   ],
+  /** An icy wind out of somebody's hands, which freezes the squares `T` as it sweeps over them. */
+  gale: [
+    1250,
+    (q, k) => {
+      const far = Math.max(1, ...(q.T || []).map(o => o[2])),
+        front = clamp(k / 0.34) * (far + 0.6),
+        a = clamp((1 - k) / 0.28);
+      squares(q, front, a, (mark, i) => {
+        for (let y = -8; y < 8; y += 0.5)
+          for (let x = -16; x < 16; x += 0.5) {
+            const d = Math.abs(x) / 16 + Math.abs(y) / 8;
+            if (d < 0.82 + 0.18 * luck(q, i * 900 + x * 71 + y * 13)) mark(x, y, '#5aa4dc', 0.3 + d * 0.14);
+          }
+        // Feathers of frost, which lie flat and all grow away from whoever cast it.
+        const [X, Y] = q.T[i],
+          to = Math.atan2((Y - q.y) * 2, X - q.x),
+          draw = (x, y, w, n, c, o) => {
+            for (let j = 0; j < n; j += 0.5) {
+              const u = x + Math.cos(w) * j,
+                v = y + (Math.sin(w) * j) / 2;
+              if (Math.abs(u) / 16 + Math.abs(v) / 8 < 0.97) mark(u, v, c, o);
+            }
+          };
+        for (const m of [-1, 0, 1]) {
+          const w = to + m * 0.42 + (luck(q, i * 5 + m) - 0.5) * 0.3,
+            x = -Math.cos(to) * 10 - Math.sin(to) * m * 5,
+            y = (-Math.sin(to) * 10 + Math.cos(to) * m * 5) / 2;
+          draw(x, y, w, 21, '#ffffff', 0.95);
+          for (let j = 3; j < 20; j += 2.5)
+            for (const e of [-0.95, 0.95]) draw(x + Math.cos(w) * j, y + (Math.sin(w) * j) / 2, w + e, (21 - j) * 0.36, '#d4f4ff', 0.8);
+        }
+      });
+      // A few long spikes have been blown over by the wind. They stand behind the figures, so that nobody is hidden.
+      const S = (q.T || []).filter((o, i) => o[2] > far * 0.45 && i % 3 === 1).slice(0, 6);
+      S.forEach(([x, y, d], i) => {
+        const up = out(clamp((front - d) * 0.8)) * clamp((1 - k) / 0.2);
+        if (!up) return;
+        const w = Math.atan2((y - q.y) * 2, x - q.x);
+        for (const [m, size] of [
+          [-1, 0.55],
+          [1, 0.65],
+          [0, 1],
+        ]) {
+          const h = (21 + 8 * luck(q, i)) * size * up,
+            X = x - Math.sin(w) * m * 5,
+            Y = y + Math.cos(w) * m * 2.5,
+            lx = Math.cos(w + m * 0.3) * 0.62,
+            ly = Math.sin(w + m * 0.3) * 0.31 - 0.95;
+          for (let j = 0; j < h; j += 0.5) {
+            const r = 3.4 * size * (1 - j / h) + 0.25,
+              u = X + lx * j,
+              v = Y + ly * j;
+            dot(u - r, v, r, 1, '#f0fbff', a);
+            dot(u, v, r, 1, j < h * 0.35 ? '#3a78b8' : '#7cc0ee', a);
+            dot(u + r, v, 0.5, 1, '#1c4a80', a);
+          }
+        }
+      });
+    },
+    (q, k) => {
+      const hx = q.x,
+        hy = q.y - 14,
+        at = (v, p, high = 0) => {
+          const [X, Y] = reach(q, v);
+          return [hx + (X - hx) * p, hy + (Y - hy) * p - high * p];
+        };
+      // Powder snow that billows out, wider and thinner the farther it has come.
+      for (let i = 0; i < 46; i++) {
+        const p = (k - luck(q, i + 600) * 0.36) / 0.2;
+        if (p <= 0 || p >= 1) continue;
+        const [x, y] = at(0.04 + 0.92 * luck(q, i + 650), p, 5 + 6 * luck(q, i + 700));
+        puff(x, y, 1.5 + 8 * p, i % 3 ? '#8ad0f8' : '#e8f8ff', 0.4 * (1 - p * 0.75));
+      }
+      // Streaks of wind and driven snow.
+      for (let i = 0; i < 120; i++) {
+        const p = (k - luck(q, i) * 0.42) / (0.14 + 0.09 * luck(q, i + 100));
+        if (p <= 0 || p >= 1.25) continue;
+        const v = luck(q, i + 200),
+          high = luck(q, i + 300) * 15,
+          n = 0.08 + 0.16 * luck(q, i + 400),
+          a = clamp((1.25 - p) * 3),
+          A = at(v, clamp(p - n), high),
+          B = at(v, clamp(p), high);
+        if (i % 3) line(...A, ...B, ICE[i % 4 === 3 ? 2 : i % 4], a * 0.85, i % 7 ? 0.5 : 1);
+        else {
+          const y = Math.sin(p * 9 + i) * 2.5;
+          dot(B[0] - 1, B[1] + y - 1, 2, 2, '#ffffff', a);
+          dot(B[0] - 1.5, B[1] + y - 0.5, 3, 1, '#d4f4ff', a);
+        }
+      }
+      // Long gusts that end in a curl.
+      for (let i = 0; i < 5; i++) {
+        const p = clamp((k - 0.05 - i * 0.055) / 0.42);
+        if (!p || p >= 1) continue;
+        const v = 0.1 + 0.2 * i,
+          high = 8 + (i % 2) * 7;
+        for (let j = 0; j < 90; j++) {
+          const s = p * 1.5 - j * 0.006;
+          if (s < 0.08) break;
+          let [x, y] = at(v, Math.min(s, 0.86), high);
+          if (s > 0.86) {
+            const w = Math.min((s - 0.86) * 13, 6),
+              r = 6 - w * 0.75;
+            x += Math.sin(w) * r * 1.2;
+            y += (Math.cos(w) - 1) * r + (6 - r) * -0.4;
+          } else y += Math.sin(s * 8 + i * 2) * 3;
+          dot(x, y, 1, 1, j < 45 ? '#ffffff' : '#8ad0f8', clamp((1 - p) * 4) * (1 - j / 100));
+        }
+      }
+      // The front itself: a jagged crest that sweeps outwards and leaves the frost behind it.
+      const f = k / 0.34;
+      if (f < 1.12) {
+        const n = 44,
+          a = clamp((1.12 - f) * 6);
+        for (let i = 0; i <= n; i++) {
+          const o = luck(q, i + 500),
+            s = Math.min(1, f) * (0.94 + 0.06 * Math.sin(i * 1.3)),
+            [x, y] = at(i / n, s),
+            [X, Y] = at(i / n, s + 0.05 + 0.05 * o, 2),
+            h = (3 + 8 * o) * clamp(f * 2);
+          line(x, y, X, Y - h, i % 3 ? '#ffffff' : '#8ad0f8', a, 1);
+          line(...at(i / n, Math.max(0, s - 0.09)), x, y, '#d4f4ff', a * 0.7, 1);
+        }
+      }
+      lit(() => glow(hx, hy, 14, '#8ad0f8', swell(clamp(k / 0.6), 0.08, 0.4)));
+    },
+  ],
+  /** A block of ice that falls out of the cloud. `r` is how large it is. */
   hail: [
     230,
-    null,
+    (q, k) => puffFlat(q.x, q.y, 2 + (q.r || 4) * 1.4 * k, '#060a18', 0.55 * k),
     (q, k) => {
-      const X = q.x + (1 - k) * 26,
-        Y = q.y - (1 - k) * 130;
-      for (let i = 0; i < 22; i++)
-        dot(X + i * 0.7, Y - i * 2.4, i < 5 ? 2.5 : 1.5, 2.5, i < 5 ? '#ffffff' : i < 11 ? '#b8ecff' : '#5ca8e0', 1 - i * 0.045);
+      const r = Math.min(q.r || 4, 10),
+        p = k * k * 0.6 + k * 0.4,
+        X = q.x + (1 - p) * 12,
+        Y = q.y - r * 0.6 - (1 - p) * 82;
+      for (let i = -1; i <= 1; i++)
+        for (let j = 0; j < 12 * p + 3; j++)
+          dot(X + i * r * 0.65 + j * 0.3, Y - r * 0.5 - j * 2, 0.5, 2, i ? '#8ad0f8' : '#ffffff', 0.8 * (1 - j / 15));
+      lump(X, Y, r, q.seed + k * 3);
     },
   ],
-  /** Where a lump of hail has struck. */
+  /** Where it has struck: shards fly, and a piece bounces. */
   splinter: [
-    330,
-    null,
+    420,
+    (q, k) => ring(q.x, q.y, (q.r || 4) * 2.6 * out(k), '#d4f4ff', 1 - k, 1),
     (q, k) => {
-      ring(q.x, q.y, 8 * out(k), '#d4f4ff', 1 - k);
-      burst(q, k, ICE, { n: 7, r: 12, y: -1, up: 8, fall: 12 });
+      const r = Math.min(q.r || 4, 10);
+      for (let i = 0; i < 6; i++) {
+        const w = (i / 6) * TAU + luck(q, i),
+          far = r * (1.6 + 2 * luck(q, i + 10)),
+          at = p => [
+            q.x + Math.cos(w) * far * p,
+            q.y - 2 + Math.sin(w) * far * p * 0.5 - Math.sin(clamp(p) * Math.PI) * (6 + 9 * luck(q, i + 20)),
+          ];
+        if (k < 1) line(...at(Math.max(0, k * 1.15 - 0.09)), ...at(k * 1.15), i % 3 ? '#d4f4ff' : '#ffffff', clamp((1 - k) * 3), 1);
+      }
+      const w = luck(q, 60) * TAU,
+        hop = k < 0.6 ? Math.sin((k / 0.6) * Math.PI) * 13 : Math.sin(((k - 0.6) / 0.4) * Math.PI) * 4;
+      lump(q.x + Math.cos(w) * r * 2.4 * k, q.y + Math.sin(w) * r * 1.2 * k - r * 0.3 - hop, r * 0.45, q.seed + k * 6, clamp((1 - k) * 5));
     },
   ],
-  storm: [
-    1150,
+  /** What is left of it: broken lumps, which lie about and melt. */
+  rubble: [
+    800,
     (q, k) => {
-      dusk(k, 0.35);
-      lit(() => glow(q.x, q.y, q.r * 1.5, '#4a94d8', swell(k, 0.2, 0.4) * 0.8, 0.5));
-    },
-    (q, k, now) => {
-      // Snow that is driven round and round.
-      for (let i = 0; i < 70; i++) {
-        const r = q.r * (0.3 + luck(q, i)) * 1.1,
-          w = luck(q, i + 80) * TAU + (k * 7 * q.r) / r,
-          a = swell(k, 0.15, 0.3);
-        dot(q.x + Math.cos(w) * r, q.y - luck(q, i + 160) * 46 + Math.sin(w) * r * 0.5, i % 4 ? 1 : 2, 1, ICE[i % 3], a * 0.85);
+      const r = Math.min(q.r || 4, 10),
+        a = clamp((1 - k) / 0.3);
+      puffFlat(q.x, q.y + 0.5, r * 1.9, '#0a1228', 0.4 * a);
+      for (let i = 0; i < 14; i++) {
+        const w = luck(q, i + 30) * TAU,
+          d = r * 2.4 * Math.sqrt(luck(q, i + 60));
+        dot(q.x + Math.cos(w) * d, q.y + Math.sin(w) * d * 0.5, i % 4 ? 0.5 : 1, 0.5, ICE[i % 3], a);
       }
-      void now;
+      for (let i = 0; i < 3; i++) {
+        const w = q.seed + i * 2.1;
+        lump(q.x + Math.cos(w) * r * 0.85, q.y + Math.sin(w) * r * 0.4 - r * 0.25, r * [0.3, 0.42, 0.64][i], q.seed + i, a);
+      }
+    },
+    null,
+  ],
+  /** The cloud over an ice storm, and the snow that whirls under it. */
+  storm: [
+    1250,
+    (q, k) => {
+      dusk(k, 0.3);
+      const a = swell(k, 0.15, 0.3);
+      puffFlat(q.x, q.y, q.r, '#14284e', 0.42 * a);
+      ring(q.x, q.y, q.r, '#8ad0f8', a * 0.7, 1);
+    },
+    (q, k) => {
+      const a = swell(k, 0.12, 0.3),
+        grown = 0.45 + 0.55 * out(clamp(k * 4)),
+        Y = q.y - 84;
+      // Snow is driven round and round, wider at the top than on the floor.
+      for (let i = 0; i < 90; i++) {
+        const h = luck(q, i + 160),
+          r = q.r * (0.55 + 0.4 * h) * (0.75 + 0.3 * luck(q, i)),
+          w = luck(q, i + 80) * TAU + k * 9;
+        for (let j = 0; j < (i % 3 ? 5 : 1); j++)
+          dot(
+            q.x + Math.cos(w - j * 0.035) * r,
+            q.y - h * 72 + Math.sin(w - j * 0.035) * r * 0.5,
+            i % 3 ? 1 : 1.5,
+            i % 3 ? 0.5 : 1.5,
+            ICE[i % 3],
+            a * 0.9 * (1 - j * 0.18),
+          );
+      }
+      // The cloud turns as well. Its edge is dark and its folds are pale.
+      for (const [c, s, up] of [
+        ['#1c2742', 1, 0],
+        ['#3c5480', 0.8, 1.5],
+        ['#7ba0cc', 0.5, 3],
+      ])
+        for (let i = 0; i < 22; i++) {
+          const arm = i % 2,
+            u = (i >> 1) / 11,
+            w = u * 5.2 + arm * Math.PI + k * 5,
+            d = q.r * 0.86 * grown * (0.12 + 0.88 * u);
+          puff(q.x + Math.cos(w) * d, Y + Math.sin(w) * d * 0.3 - up, (9.5 - 4.5 * u) * s * grown, c, a);
+        }
+      for (let m = 0; m < 2; m++)
+        for (let i = 0; i < 70; i++) {
+          const u = i / 70,
+            w = u * 5.2 + m * Math.PI + k * 5 + 0.35,
+            d = q.r * 0.86 * grown * (0.1 + 0.9 * u);
+          dot(q.x + Math.cos(w) * d, Y - 3 + Math.sin(w) * d * 0.3, 1, 0.5, '#e4f4ff', a * (1 - u * 0.6));
+        }
     },
   ],
   // ---- blows of single spells ----

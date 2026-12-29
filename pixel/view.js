@@ -246,6 +246,25 @@ const aim = () => {
 const charge = (a, k, holy) => {
   if (a && HUE[k]) spell('charge', ...foot(a), now, { c: HUE[k], holy });
 };
+/** Where a breath of the length `len` ends, as places on the floor from one edge of the fan to the other. A wall cuts it short. */
+const fanLines = (a, e, [len, half]) => {
+  const on = new Set(e.tiles.map(String)),
+    { x, y } = a.u,
+    to = Math.atan2(e.to[1] - y, e.to[0] - x),
+    L = [];
+  for (let i = -8; i <= 8; i++) {
+    const w = to + (half * i) / 8;
+    let end = null;
+    for (let r = 0.5; r < len + 0.3; r += 0.1) {
+      const X = x + Math.cos(w) * r,
+        Y = y + Math.sin(w) * r,
+        [p, q] = [Math.round(X), Math.round(Y)];
+      if (on.has(p + ',' + q)) end = spot(X, Y, F.h[q][p]);
+    }
+    if (end) L.push(end);
+  }
+  return L;
+};
 const TRAIL = {
   dazzle: ['#ff6a5a', '#ffd84a', '#7ae08a', '#6ac8ff', '#c890ff'],
   acid: ['#c8f060', '#88cc34', '#3c7a1c'],
@@ -546,26 +565,11 @@ async function show(e) {
       face(a, ...e.to);
       (e.cold ? SFX.gale : SFX.roar)();
       charge(a, e.cold ? 'cone' : 'hands');
-      const [x, y] = foot(a),
-        C = e.cold ? COLD : HOT,
-        L = e.tiles.map(([i, j]) => [...spot(i, j, F.h[j][i]), Math.hypot(i - a.u.x, j - a.u.y)]);
+      const T = e.tiles.map(([i, j]) => [...spot(i, j, F.h[j][i]), Math.hypot(i - a.u.x, j - a.u.y)]),
+        L = fanLines(a, e, ABIL[e.cold ? 'cone' : 'hands'].cone);
       shake = 4;
-      // It is seen to spread: every square bursts when the breath has come that far.
-      for (const [i, j] of L)
-        for (let n = 0; n < 9; n++) {
-          const q = 0.25 + Math.random() * 0.25,
-            X = i + Math.random() * 20 - 10,
-            Y = j - 4 + Math.random() * 10 - 5;
-          parts.push({ x, y: y - 14, vx: (X - x) / q, vy: (Y - y + 14) / q, g: 0, life: q * 1.5, t: 0, c: C[n % 4], s: 2 });
-        }
-      for (let d = 1; d <= Math.ceil(Math.max(...L.map(q => q[2]))); d++) {
-        await wait(60);
-        for (const [i, j, r] of L)
-          if (Math.ceil(r) === d) {
-            spray(i, j - 4, 14, C, { v: 34, up: 22, life: 0.8, g: e.cold ? 30 : -10 });
-            spell(e.cold ? 'frost' : 'lick', i, j, now, { n: 4, tall: 0.85 });
-          }
-      }
+      spell(e.cold ? 'gale' : 'breath', ...foot(a), now, { T, L: L.length ? L : T });
+      await wait(60 * Math.ceil(Math.max(...T.map(q => q[2]))));
       await wait(110);
       sync(e.snap);
       await wait(120);
@@ -576,18 +580,19 @@ async function show(e) {
       charge(a, 'ice');
       shake = 5;
       spell('storm', ...spot(e.x, e.y, F.h[e.y][e.x]), now, { r: e.rad * 23 });
-      const S = e.tiles.map(([x, y]) => spot(x, y, F.h[y][x]));
-      for (let i = 0; i < 56; i++) {
-        const [p, q] = S[i % S.length],
-          x = p + Math.random() * 22 - 11,
-          y = q + Math.random() * 10 - 5,
-          late = i * 12;
-        spell('hail', x, y, now, { late });
-        spell('splinter', x, y, now, { late: late + 230 });
+      const S = e.tiles.map(([x, y]) => [Math.random(), ...spot(x, y, F.h[y][x])]).sort((p, q) => p[0] - q[0]),
+        n = Math.max(20, S.length);
+      for (let i = 0; i < n; i++) {
+        const [, p, q] = S[i % S.length],
+          x = p + Math.random() * 14 - 7,
+          y = q + Math.random() * 6 - 3,
+          r = [9, 5, 7, 4][i % 4],
+          late = 90 + (i * 560) / n;
+        spell('hail', x, y, now, { late, r });
+        spell('splinter', x, y, now, { late: late + 230, r });
+        spell('rubble', x, y, now, { late: late + 230, r, ms: 1180 - late });
       }
-      await wait(330);
-      for (const [i, [x, y]] of S.entries()) spell('frost', x, y, now, { late: i * 12, ms: 900, n: 4, tall: 0.7 });
-      await wait(420);
+      await wait(750);
       sync(e.snap);
       await wait(80);
       return;
