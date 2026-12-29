@@ -67,7 +67,7 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 | **Saved games** | Chooses one of three games. See [Saved Games](#saved-games). |
 | **Settings** | See [Settings](#settings). |
 | **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). Shown after the first game that has come to an end. |
-| **Version … is out** | See [Updating](#updating). Shown below the buttons of a downloaded copy when there is a newer version. |
+| **Version … is out** | See [Updating](#updating). Shown below the buttons when there is a newer version. |
 | **Full screen** | Only with a mouse. Fills the screen at once. "New game" and "Continue" do so as well, unless the [setting](#settings) is off. "In a window" leads back, and turns the setting off. Shown only where the browser allows it. |
 | **3D version** | Opens the other version. See [Changing between the versions](#changing-between-the-versions). |
 | **Quit** | Closes the window. Not shown on the web page. |
@@ -889,7 +889,12 @@ The text at the bottom can be copied into a report. It names the version, the br
 
 ## Updating
 
-The web page is always the latest version. A downloaded copy says below the buttons of the title screen when a newer one is out. A click on that line shows what is new and how to update.
+**On the web page,** the version stands under the name of the game on the page where a version is chosen, and on the title screen of each version. An open page looks every five minutes whether a newer version is out.
+
+- During a game, a notice at the top of the window then says so. "Reload now" saves the game and loads the new version, and "Continue" on the title goes on from there. "Later" hides the notice for half an hour. It is not shown in a fight, and waits until the fight is over.
+- On the title screen, a line below the buttons says so. A click on it loads the new version.
+
+**A downloaded copy** says below the buttons of the title screen when a newer one is out. A click on that line shows what is new and how to update.
 
 1. Close the game.
 2. Start the updater in the folder of the game:
@@ -910,7 +915,7 @@ The updater downloads the latest release, checks it, and replaces the files of t
 
 Saved games are kept by the browser and not in the folder, so they carry on. Leave the folder where it is, and open the game the same way as before.
 
-**What is sent:** when the game starts, at most once an hour, it asks GitHub for the list of versions. Nothing about the player or the game is sent with the question. Without the internet the game plays as usual. "Look for new versions", under "Settings", turns it off.
+**What is sent:** the web page only asks its own address which version is there. A downloaded copy asks GitHub for the list of versions when it starts, at most once an hour. Nothing about the player or the game is sent with the question. Without the internet the game plays as usual. "Look for new versions", under "Settings", turns it off.
 
 ---
 

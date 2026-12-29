@@ -13,6 +13,9 @@ h1{font-size:clamp(34px,min(6vw,9vh),68px);color:#ffd860}
 header p{margin:10px auto 0;max-width:1000px;text-wrap:balance}
 .choose{text-align:center}
 .choose p{margin:4px 0 0;color:#c9bca4;text-wrap:balance}
+.version{margin-top:4px;color:#d9a066}
+#newer{margin-top:6px;padding:6px 18px;background:#5c2430;border:1px solid #a88654;border-radius:3px;color:#fff3da;font:inherit;cursor:pointer}
+#newer:hover,#newer:focus-visible{background:#7a3040;outline:2px solid #ffd860}
 main{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2.5vw,36px);width:100%;max-width:1240px;margin:0 auto}
 main a{display:flex;flex-direction:column;color:inherit;text-decoration:none;background:#14101a;border:1px solid #6d5638;border-radius:4px;overflow:hidden}
 main a:hover,main a:focus-visible{border-color:#ffd860;outline:2px solid #ffd860;outline-offset:0}
@@ -42,7 +45,7 @@ footer a:hover,footer a:focus-visible{color:#ffd860}
 @media (max-height:800px) and (orientation:landscape){html{font-size:16px;line-height:1.4}.about{gap:5px;padding:10px 16px}.go{padding:5px 20px}h1{font-size:44px}h2{font-size:28px}}
 @media (max-height:480px){html{font-size:15px;line-height:1.35}body{gap:8px;padding-top:8px;padding-bottom:8px}.about{gap:3px;padding:8px 14px}.go{padding:4px 18px}footer{font-size:14px}}
 </style></head><body>
-<header><h1>The Ninth Bell</h1><p>Something is ringing under the abbey, and the dead are walking home. Create a character, gather a party of two to four in the snowbound town of Vessen, and go down to silence a bell that should not be there.</p></header>
+<header><h1>The Ninth Bell</h1><p class="version">Version /*VERSION*/</p><button id="newer" hidden></button><p>Something is ringing under the abbey, and the dead are walking home. Create a character, gather a party of two to four in the snowbound town of Vessen, and go down to silence a bell that should not be there.</p></header>
 <div class="choose"><h2>Choose a version</h2><p>Both tell the same story. The levels, rules and numbers differ, and each version keeps its own characters and saved games.</p></div>
 <main>
 <a class="pixel" href="pixel/"><img src="pixel.png" width="960" height="540" alt="A party of four in the snowy street of Vessen, drawn in pixel art">
@@ -64,4 +67,14 @@ function show() {
 }
 // Also when "Back" leads here, because the browser then shows the page as it was left.
 show(); addEventListener('pageshow', show);
+// A page that was left open, or that the browser kept, may be older than what is on the web now.
+async function look() {
+  try {
+    const r = await fetch('version.json', { cache: 'no-store' }), { version } = await r.json();
+    if (!/^\d+\.\d+\.\d+$/.test(version) || version === '/*VERSION*/') return;
+    const b = document.getElementById('newer');
+    b.textContent = `Version ${version} is out. Reload the page`; b.onclick = () => location.reload(); b.hidden = false;
+  } catch { /* no internet */ }
+}
+look(); addEventListener('focus', look);
 </script></body></html>

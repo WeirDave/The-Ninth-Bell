@@ -212,7 +212,7 @@ After three wrong tries the lock jams. A thief has a light hand, so some wrong t
 | **Camera shake** | **On** · Off | Has no effect while "Motion" is "Reduced" |
 | **Floor squares** | **Clear** · Faint · Off | Draws the edges of the squares on dungeon floors |
 | **Keys** | | Which key does what. If another action has the new key already, the two change places. "Use the original keys" brings all of them back. |
-| **Look for new versions** | **On** · Off | A copy opened from disk asks when it starts, at most once an hour, whether there is a newer version. The title then says so, and a click on the line shows what is new and how to update. The web page has no such setting. |
+| **Look for new versions** | **On** · Off | A copy opened from disk asks when it starts, at most once an hour, whether there is a newer version. The title then says so, and a click on the line shows what is new and how to update. The web page has no such setting: it looks by itself, and during a game a notice at the top offers "Reload now", which saves the game and goes on from there in the new version. It is not shown in a fight. |
 
 ---
 

@@ -56,6 +56,8 @@ const head = ({ w, h }, up = '') =>
     '',
   ].join('\n');
 
+/** The version that is on the web page. An open page reads it from there and offers to load itself again when it is older: see pixel/versions.js. */
+const version = () => JSON.parse(fs.readFileSync(file('package.json'), 'utf8')).version;
 const file = (...p) => path.join(root, ...p),
   picture = () => cover(readPng(fs.readFileSync(file('docs', 'images', 'title.png'))));
 /** A built game as it is on the web. The mark says where the other version is, and each game then offers a way there in place of "Quit". */
@@ -65,7 +67,9 @@ export function marked(game, other) {
   for (const t of [tag, style]) if (!game.includes(t)) throw new Error(`The game has no ${t} to mark`);
   // On the web the icon lies beside the page.
   if (game.split('img-src ').length !== 2) throw new Error('The game has no policy for pictures');
+  if (game.split('connect-src ').length !== 2) throw new Error('The game has no policy for requests');
   return game
+    .replace('connect-src ', "connect-src 'self' ")
     .replace('img-src ', "img-src 'self' ")
     .replace(tag, `<html lang="en" data-beside="../${other}/">`)
     .replace(style, () => head(picture(), '../') + style);
@@ -79,10 +83,11 @@ export function choice(solid) {
       fs
         .readFileSync(file('build', 'choose.html'), 'utf8')
         .replace('/*ABOUT*/', ABOUT)
+        .replaceAll('/*VERSION*/', version())
         .replace('<!--HEAD-->', () => head(picture()).trimEnd())
         .replace('/*FONT*/', () => font)
         .trimEnd(),
-      { 'img-src': ["'self'"] },
+      { 'img-src': ["'self'"], 'connect-src': ["'self'"] },
     ) + fontNotice()
   );
 }
@@ -105,6 +110,7 @@ export const extras = () => ({
   '3d.jpg': fs.readFileSync(file('docs', 'images', '3d-town.jpg')),
   'cover.png': writePng(picture()),
   ...Object.fromEntries(ICONS.map(n => [`icon-${n}.png`, writePng(icon(n))])),
+  'version.json': JSON.stringify({ version: version() }) + '\n',
   'game.webmanifest': JSON.stringify(manifest(), null, 2) + '\n',
 });
 

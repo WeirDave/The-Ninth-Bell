@@ -11,6 +11,7 @@ import { initAudio, setVol, music } from './audio.js';
 import { BASES, mk } from './items.js';
 import { download, fileName } from '../pixel/keep.js';
 import { rescue, rescued, watcher } from '../pixel/rescue.js';
+import { startFresh } from '../pixel/fresh.js';
 import { VERSION_NOW } from '../pixel/versions.js';
 const ui = new UI(),
   g = new Game(ui);
@@ -225,6 +226,17 @@ g.onLost = () => {
 };
 ui.open('title');
 ui.lookForNews();
+startFresh({
+  // Not in a fight, which the autosave leaves out, and not over a conversation or a panel.
+  ready: () => g.playing && !g.inFight && !g.intro && !g.over && !g.failed && !ui.modal(),
+  save: () => {
+    if (!g.trySave()) return false;
+    next(true);
+    return true;
+  },
+  reload: () => location.reload(),
+  told: () => ui.tellNews(),
+});
 const boot = document.getElementById('boot'),
   shown = () =>
     requestAnimationFrame(() =>

@@ -2889,6 +2889,7 @@ export class UI {
       note(`This version needs a mouse and a keyboard.${this.beside ? ' The pixel version plays by touch.' : ''}`);
     if (!SLOTS.some(([k]) => Game.raw(k)))
       note('The story deals with the death of children, with grief, and with violence by and against the undead. A little blood is shown.');
+    if (VERSION_NOW) note(`Version ${VERSION_NOW}`);
     this.newsLine(w);
   }
   /** Before a new game is begun while another one has an autosave. */

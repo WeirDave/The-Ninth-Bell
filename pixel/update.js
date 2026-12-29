@@ -2,7 +2,7 @@
 // The page cannot replace its own file, so the installing is done by "Update The Ninth Bell", which lies beside it.
 import { W, H, CR, DIM, GOLD, OR, big, inBox, mid, panel, button, rect, short, text, touch, tw, wash, wideButton, wrap } from './draw.js';
 import { SFX } from './sound.js';
-import { check, compare, folder, LIST, newer, onDisk, PAGE, read, steps, VERSION_NOW } from './versions.js';
+import { check, compare, folder, LIST, newer, onDisk, PAGE, read, steps, VERSION_NOW, web } from './versions.js';
 
 const ROWS = 5;
 export { check, compare, folder, LIST, newer, onDisk, PAGE, read, steps, VERSION_NOW };
@@ -17,17 +17,17 @@ export const news = v => {
   }
   return was;
 };
-/** The line under the buttons of the title. */
-export function drawNews(y) {
+/** The line under the buttons of the title. On the web page a click on it loads the page again. */
+export function drawNews(y, reload) {
   const n = newer()[0];
   if (!n) return false;
-  const s = `Version ${n.v} is out. ${touch ? 'Tap' : 'Click'} here to update.`,
+  const s = `Version ${n.v} is out. ${touch ? 'Tap' : 'Click'} here to ${web() ? 'reload' : 'update'}.`,
     w = tw(s) + 16,
     x = (W - w) >> 1,
     h = inBox({ x, y: y - 4, w, h: 16 });
   if (h) rect(x, y - 4, w, 15, '#2a1e30');
   mid(W / 2, y, s, h ? CR : GOLD);
-  button(x, y - 4, w, 16, () => news(true));
+  button(x, y - 4, w, 16, () => (web() ? reload() : news(true)));
   return true;
 }
 /** A path has no spaces to break at where it is too long, so it is cut wherever the line ends. */

@@ -64,7 +64,7 @@ The-Ninth-Bell/
 └── updater.sh                  The updater for macOS and Linux
 ```
 
-- **Each version runs offline from one HTML file**, opened from disk. The only network request is the look for a newer version in `pixel/versions.js`, which a copy opened from disk makes when it starts. The game has to work the same without an answer.
+- **Each version runs offline from one HTML file**, opened from disk. The only network request is the look for a newer version in `pixel/versions.js`, which a copy opened from disk makes when it starts. On the web page, the same file reads `version.json` beside the game instead, every five minutes. The game has to work the same without an answer.
 - **The built files are committed.** Do not edit them by hand. Run `npm run build` after a change and commit the result with it.
 - **Saved games from every released version keep loading.**
 
@@ -150,6 +150,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `shelf.js` | "Earlier games" |
 | `extras.js` | "Extra rules" |
 | `versions.js` | The look for a newer version, and the steps to update. Both versions of the game use it |
+| `fresh.js` | The notice on the web page during a game that a newer version is out. Both versions of the game use it |
 | `update.js` | The line on the title and the screen about a newer version |
 | `backup.js` | "Backup" |
 | `dev.js` | The dev tools: the password, the strip and the list of places |
@@ -248,7 +249,7 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 
 `npm run site` puts the choice of version, `build/choose.html`, at the address itself, the pixel game under `pixel/` and the 3D version under `3d/`. Each game is marked with `data-beside`, the way to the other one. With that mark, each offers the other version in place of "Quit", because a web page cannot close its own tab. A copy on disk has no mark and offers the file beside it as well as "Quit": see `pixel/other.js`. All three pages have the same origin, so they see the same saved games.
 
-It also adds what only a web page needs: the lines in the head for a link that is shared, and a manifest for the home screen of a phone. `build/pictures.mjs` makes the pictures for both, without any package: `cover.png` from `docs/images/title.png`, without its buttons, and the two icons from the bell in that file. The bell in the tab, in `pixel/page.html`, has to be the same one, and a test compares them. The downloaded game stays one file.
+It also adds what only a web page needs: the lines in the head for a link that is shared, and a manifest for the home screen of a phone. `build/pictures.mjs` makes the pictures for both, without any package: `cover.png` from `docs/images/title.png`, without its buttons, and the two icons from the bell in that file. The bell in the tab, in `pixel/page.html`, has to be the same one, and a test compares them. `version.json` holds the released version, and an open page that is older offers to reload. The downloaded game stays one file.
 
 The `Release` workflow publishes the page at <https://weirdave.github.io/The-Ninth-Bell/> with every release.
 

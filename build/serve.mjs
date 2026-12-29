@@ -9,7 +9,13 @@ import { choice, extras, marked } from './site.mjs';
 const port = +(process.argv[2] || 5190),
   root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'),
   tmp = path.relative(root, path.join(os.tmpdir(), `ninthbell-${port}.html`));
-const TYPES = { html: 'text/html; charset=utf-8', png: 'image/png', jpg: 'image/jpeg', webmanifest: 'application/manifest+json' },
+const TYPES = {
+    html: 'text/html; charset=utf-8',
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    webmanifest: 'application/manifest+json',
+    json: 'application/json',
+  },
   fresh = async f => {
     await f(tmp);
     return fs.readFileSync(path.join(root, tmp), 'utf8');

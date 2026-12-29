@@ -4,8 +4,12 @@ const REPO = 'WeirDave/The-Ninth-Bell',
   HOUR = 36e5;
 export const PAGE = `https://github.com/${REPO}/releases/latest`,
   LIST = `https://api.github.com/repos/${REPO}/releases?per_page=30`;
-/** Only a copy on disk can be out of date. The web page is always the latest release, and never asks. */
+/** A copy on disk asks GitHub, and is updated by hand. */
 export const onDisk = () => typeof location === 'object' && location.protocol === 'file:';
+/** The web page only has to be loaded again. It asks the page itself, where build/site.mjs puts the version into a file, and never GitHub. */
+export const web = () =>
+  typeof location === 'object' && /^https?:$/.test(location.protocol) && !!globalThis.document?.documentElement?.dataset?.beside;
+const HERE = '../version.json';
 // Put in by build.mjs. The tests read the source files, which have no version.
 export const VERSION_NOW = typeof VERSION === 'string' ? VERSION : globalThis.testVersion || '';
 
@@ -51,8 +55,19 @@ function kept() {
 let list = [];
 /** The versions newer than this one. */
 export const newer = () => list.filter(r => compare(r.v, VERSION_NOW) > 0);
+/** What the web page says it holds now. Without an answer, what was known stays. */
+async function here() {
+  try {
+    const r = await fetch(HERE, { cache: 'no-store' }),
+      v = r.ok && String((await r.json())?.version);
+    if (v && parts(v)) list = [{ v, s: '' }];
+  } catch {
+    /* no internet */
+  }
+}
 /** Asks GitHub, at most once an hour, or half an hour after it could not be reached. Without an answer, nothing is said and what was known stays. */
 export async function check(on) {
+  if (web()) return here();
   if (!on || !onDisk() || !VERSION_NOW) {
     list = [];
     return;

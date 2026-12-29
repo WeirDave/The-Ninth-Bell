@@ -39,7 +39,9 @@ test('every page runs its own script and no other, and loads nothing from elsewh
     );
     assert.ok(!/unsafe|https?:|\*/.test(R['script-src'].join(' ')), name);
     assert.deepEqual(R['default-src'], ["'none'"]);
-    assert.deepEqual(R['connect-src'], /game|solid|web/.test(name) ? ['https://api.github.com'] : undefined, name);
+    const self = /web|choice/.test(name) ? ["'self'"] : [],
+      hub = /game|solid|web/.test(name) ? ['https://api.github.com'] : [];
+    assert.deepEqual(R['connect-src'] || [], [...self, ...hub], name);
     assert.ok(page.indexOf('Content-Security-Policy') < page.indexOf('<style>') && page.indexOf('<meta charset') < 200, name);
     assert.ok(!/ on(click|load|error|input)="/.test(page), `${name}: nothing runs from an attribute`);
   }

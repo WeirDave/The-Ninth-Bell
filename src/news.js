@@ -1,5 +1,5 @@
 // News of a newer version in the 3D version: the line on the title, and the panel that says how to update. The check itself is shared with the pixel game.
-import { check, newer, onDisk, PAGE, steps, VERSION_NOW } from '../pixel/versions.js';
+import { check, newer, onDisk, PAGE, steps, VERSION_NOW, web } from '../pixel/versions.js';
 import { S } from './audio.js';
 
 const make = (tag, cls, text) => {
@@ -13,13 +13,16 @@ export const News = {
   /** Asks when the game starts. The title may be on the screen before the answer comes. */
   async lookForNews() {
     await check(this.g.opt.updates !== false);
+    this.tellNews();
+  },
+  tellNews() {
     if (this.panel === 'title' && newer().length) this.newsLine(document.querySelector('.title'));
   },
   newsLine(w) {
     const n = newer()[0];
     if (!n || !w || w.querySelector('.newer')) return;
-    const b = make('button', 'newer', `Version ${n.v} is out. Click here to update.`);
-    b.onclick = () => this.open('update');
+    const b = make('button', 'newer', `Version ${n.v} is out. Click here to ${web() ? 'reload' : 'update'}.`);
+    b.onclick = () => (web() ? location.reload() : this.open('update'));
     w.append(b);
   },
   p_update(m) {

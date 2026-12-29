@@ -5,6 +5,7 @@ import * as Saga from './saga.js';
 import * as Past from './past.js';
 import { PIXEL, download, fileName, holdOn, pack, unpack } from './keep.js';
 import { rescue, rescued, closeRescue, watcher } from './rescue.js';
+import { startFresh } from './fresh.js';
 import { shelf, turn as turnShelf } from './shelf.js';
 import { SLOTS, chosen, keepChosen, keyOf } from './slots.js';
 import { naming, newCreate } from './create.js';
@@ -1488,6 +1489,7 @@ const game = {
     else tree(on);
   },
   store,
+  reload: () => goHere(),
   /** Opens the page about somebody, if this is a moment for it. */
   character(id) {
     if (making || title || !S || busy || ['intro', 'lost', 'done'].includes(S.stage)) return;
@@ -3559,6 +3561,15 @@ function drawFrame(t) {
 }
 requestAnimationFrame(frame);
 cv.focus?.();
+startFresh({
+  // The title has its own line for it. A character that is being made is not saved, and nobody wants to be asked in a fight.
+  ready: () => !!S && !title && !making && !visit && !elsewhere && !busy && S.stage !== 'fight' && !rescued(),
+  save: () => {
+    if (S.stage === 'walk') S.pos = walkPos();
+    return store();
+  },
+  reload: goHere,
+});
 startDev(game);
 window.bell = {
   get F() {

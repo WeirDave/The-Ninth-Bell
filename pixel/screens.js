@@ -197,7 +197,7 @@ export function drawTitle(G) {
   ])
     big(W / 2 + d, 6 + d, 'The Ninth Bell', c, 4);
   // On the line on which the large letters stand.
-  if (VERSION_NOW) text(W / 2 + tw('The Ninth Bell') * 2 + 7, 27, 'v' + VERSION_NOW, DIM);
+  if (VERSION_NOW) text(W / 2 + tw('The Ninth Bell') * 2 + 7, 27, 'v' + VERSION_NOW, CR);
   mid(W / 2, 46, 'Something is ringing under the abbey, and the dead are walking home.', CR);
   const L = live ? S.party.map(m => m.id) : ['brannoc', 'corvin', 'isaude', 'wren'];
   L.forEach((k, i) => {
@@ -302,7 +302,7 @@ export function drawTitle(G) {
   } else if (G.trouble) mid(W / 2, line, G.trouble, '#ff9a7a');
   // Before a first game, what the story is about. It makes room for the line that a newer version is out.
   else {
-    const told = drawNews(line);
+    const told = drawNews(line, G.reload);
     if (!S && !G.book?.length)
       mid(W / 2, told ? 57 : line, 'The story deals with the death of children, with grief, and with undead violence.', '#b9adc4');
   }

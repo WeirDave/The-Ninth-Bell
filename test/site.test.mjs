@@ -34,7 +34,8 @@ test('the web page offers both built games, each marked so that it leads to the 
       page
         .replace(mark, '')
         .replace(head, () => '')
-        .replace("img-src 'self' ", 'img-src '),
+        .replace("img-src 'self' ", 'img-src ')
+        .replace("connect-src 'self' ", 'connect-src '),
       read(file),
       'nothing else is changed',
     );
@@ -51,11 +52,15 @@ test('the web page offers both built games, each marked so that it leads to the 
     'index.html',
     'pixel',
     'pixel.png',
+    'version.json',
   ]);
 
   // The address itself is the choice between them, and everything that it leads to or shows is there.
   const choice = read(out, 'index.html'),
-    head = headOf(choice);
+    head = headOf(choice),
+    { version } = JSON.parse(read('package.json'));
+  assert.deepEqual(JSON.parse(read(out, 'version.json')), { version });
+  assert.ok(choice.includes(`>Version ${version}<`), 'the choice says which version is there');
   assert.ok(!/\/\*[A-Z]+\*\/|<!--HEAD-->/.test(choice), 'nothing is left to fill in');
   assert.ok(choice.includes('@font-face'));
   const links = [...choice.matchAll(/<a [^>]*href="([^"]*)"/g)].map(q => q[1]);
