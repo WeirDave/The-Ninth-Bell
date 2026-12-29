@@ -1,45 +1,131 @@
 // The making of a character, on the real screen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { asked, begin, button, frame, key, playOn, push, saved, see, words } from './pixel-screen.mjs';
+import fs from 'node:fs';
+import { asked, begin, button, click, frame, key, playOn, push, saved, see, settle, words } from './pixel-screen.mjs';
 const B = await begin(),
   { nameable, shape } = await import('../pixel/letters.js'),
-  { fits } = await import('../pixel/create.js'),
+  { fits, made } = await import('../pixel/create.js'),
+  { LOOKS, TINTS, paletteOf } = await import('../pixel/art-people.js'),
+  { CLASSES, RACES, qualifies } = await import('../pixel/party.js'),
+  Past = await import('../pixel/past.js'),
   { tw } = await import('../pixel/draw.js');
 const Saga = await import('../pixel/saga.js'),
   { opt } = await import('../pixel/screens.js'),
   { GENTLE, ORDINARY, STRONGER } = await import('../pixel/danger.js'),
   { game } = await import('./sim/games.mjs');
-/** The numbers beside the six abilities. */
-const scores = () =>
-  words()
-    .filter(s => /^\d+$/.test(s))
-    .join();
-const dice = async () => {
+const fresh = async () => {
+  B.game.toTitle();
   B.game.create();
   await frame();
-  while (!button('Roll the dice')) await key('Enter');
+  while (!button('Choose for me')) await key('Enter');
 };
 
 test('a click that was meant to stop the dice does not throw them again', async () => {
+  await fresh();
   // They come to rest by themselves, a moment before the click.
-  await dice();
-  await push('Roll the dice');
   while (!button('Roll again')) await frame();
-  await frame(3);
-  const first = scores();
-  assert.equal(first.split(',').length, 6);
+  const first = made().ab;
   await push('Roll again');
-  assert.equal(scores(), first);
-  assert.ok(button('Roll again'));
-  await frame(12);
+  assert.deepEqual(made().ab, first);
+  await settle();
   await push('Roll again');
-  assert.ok(button('Stop the dice'), 'later it is a new throw');
-  // And the same for a second click right after the one that stopped them.
-  await push('Stop the dice');
-  const second = scores();
+  assert.ok(button('Stop'), 'later it is a new throw');
+  await push('Stop');
+  const second = made().ab;
   await push('Roll again');
-  assert.equal(scores(), second);
+  assert.deepEqual(made().ab, second);
+});
+test('hair and cloth are the colours of the 3D version, show on every look, and are kept', async () => {
+  const src = fs.readFileSync(new URL('../src/ui.js', import.meta.url), 'utf8'),
+    listed = n => [...src.match(new RegExp(`${n} = \\[([\\s\\S]*?)\\n  \\]`))[1].matchAll(/'([a-z ]+)'\]/g)].map(q => q[1]);
+  assert.deepEqual(
+    TINTS.hair.map(q => q[0]),
+    listed('HAIR'),
+  );
+  assert.deepEqual(
+    TINTS.cloth.map(q => q[0]),
+    listed('CLOTH'),
+  );
+  await fresh();
+  await settle();
+  for (const s of ['Hair: red', 'Cloth: purple']) {
+    const b = button(q => q.s === s);
+    await click(b.x + 4, b.y + 4);
+  }
+  assert.deepEqual([made().hair, made().cloth], ['red', 'purple']);
+  await push('Mage');
+  await settle();
+  assert.deepEqual([made().hair, made().cloth], ['red', 'purple'], 'another class changes neither');
+  for (const cls in LOOKS)
+    LOOKS[cls].forEach((_, look) => {
+      const P = paletteOf({ cls, look, hair: 'red', cloth: 'purple' }),
+        L = Object.values(P);
+      for (const c of [...TINTS.hair[5].slice(1), ...TINTS.cloth[4].slice(1)]) assert.ok(L.includes(c), `${cls} ${look}`);
+      assert.deepEqual(paletteOf({ cls, look }), LOOKS[cls][look].pal, 'nobody else changes');
+    });
+  await push('Begin');
+  assert.deepEqual([B.S.party[0].hair, B.S.party[0].cloth], ['red', 'purple']);
+  const S = Saga.load(JSON.stringify(B.S));
+  assert.deepEqual([S.party[0].hair, S.party[0].cloth], ['red', 'purple']);
+  const [e] = [Past.write([], S, 'home')];
+  assert.deepEqual([e.party[0].hair, e.party[0].cloth], ['red', 'purple']);
+});
+test('whatever is chosen, the scores allow it', async () => {
+  await fresh();
+  await settle();
+  const ok = () => assert.ok(qualifies(made().cls, made().race, was()), `${made().race} ${made().cls}`),
+    was = () => {
+      const m = made();
+      return Object.fromEntries(Object.entries(m.ab).map(([k, v]) => [k, v - (RACES[m.race].adj[k] || 0)]));
+    };
+  for (const own of [false, true]) {
+    if (own) await push('Roll again');
+    await settle();
+    for (const race in RACES) {
+      const b = button(q => q.s === RACES[race].name);
+      await click(b.x + 3, b.y + 3);
+      await settle();
+      assert.equal(made().race, race);
+      ok();
+      for (const cls of RACES[race].classes) {
+        const two = cls.includes('+');
+        if (two && button('Two classes')) await push('Two classes');
+        if (!two && button('One class')) await push('One class');
+        const c = button(q => q.s === CLASSES[cls].name);
+        await click(c.x + 3, c.y + 3);
+        await settle();
+        assert.equal(made().cls, cls);
+        ok();
+      }
+      if (button('One class')) await push('One class');
+    }
+  }
+});
+test('two scores can be exchanged, unless the class would be lost', async () => {
+  await fresh();
+  await push('Paladin');
+  await settle();
+  const a = made().ab;
+  await push('Charisma');
+  await push('Strength');
+  const b = made().ab;
+  if (a.str >= 17) assert.deepEqual([b.str, b.cha], [a.cha, a.str]);
+  else assert.deepEqual(b, a, 'a paladin needs Charisma 17');
+  await push('Fighter');
+  await settle();
+  const c = made().ab;
+  await push('Wisdom');
+  await push('Charisma');
+  assert.deepEqual([made().ab.wis, made().ab.cha], [c.cha, c.wis]);
+});
+test('Enter, pressed to hurry through the story, does not begin the game at once', async () => {
+  await fresh();
+  await key('Enter');
+  assert.ok(B.game.making);
+  await settle();
+  await key('Enter');
+  assert.ok(!B.game.making);
 });
 test('names keep their accents, typed or on a phone', async () => {
   for (const [a, b] of [
@@ -65,9 +151,7 @@ test('names keep their accents, typed or on a phone', async () => {
   }
   assert.ok(tw('José') > tw('Jos') + 3);
   assert.ok(fits('José'));
-  await dice();
-  await push('Choose for me');
-  await push('Totally random');
+  await fresh();
   for (const c of 'Jos') await key(c);
   await key('é', { code: 'Digit2' });
   assert.ok(see('José'));
@@ -75,35 +159,17 @@ test('names keep their accents, typed or on a phone', async () => {
   // With AltGr, as on a Polish keyboard.
   await key('ó', { code: 'KeyO', ctrlKey: true, altKey: true });
   assert.ok(see('Josó'));
+  await push('Choose for me');
+  assert.ok(see('Josó'), 'a name that was typed stays');
   assert.equal(asked.answer, '');
 });
-test('"Follow the dice" keeps the dice that lie there, and takes the class that was named beside them', async () => {
-  let n = 0;
-  for (let i = 0; i < 6; i++) {
-    await dice();
-    await push('Roll the dice');
-    while (!button('Roll again')) await frame();
-    await frame(3);
-    const told = words().find(s => /^Suits an? .* best$/.test(s));
-    if (!told) continue;
-    const cls = told.split(' ')[2];
-    await push('Choose for me');
-    await push('Follow the dice');
-    assert.ok(see(`Human ${cls}`), `${told}: ${words().join(' | ')}`);
-    n++;
-  }
-  assert.ok(n > 2, 'most dice suit somebody');
-});
-test('the last step shows how strong the enemies are, and a click changes it for the new game', async () => {
+test('the page shows how strong the enemies are, and a click changes it for the new game', async () => {
   opt.tough = ORDINARY;
-  await dice();
-  await push('Choose for me');
-  await push('Totally random');
-  assert.ok(see('Enemies') && see('Ordinary'));
-  await push('Enemies');
-  assert.ok(see('Stronger'));
-  await push('Enemies');
-  assert.ok(see('Gentle'));
+  await fresh();
+  await settle();
+  await push('Stronger');
+  assert.equal(opt.tough, STRONGER);
+  await push('Gentle');
   assert.equal(JSON.parse(saved['ninthbell.pixel.opt']).tough, GENTLE);
   await push('Begin');
   assert.equal(B.S.tough, GENTLE);

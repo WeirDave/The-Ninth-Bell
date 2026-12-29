@@ -42,9 +42,8 @@ test('a new game, from the title to the street', async () => {
   assert.ok(!settings.open());
   await key('Enter');
   assert.ok(B.game.making);
-  while (!button('Roll the dice')) await key('Enter');
+  while (!button('Choose for me')) await key('Enter');
   await press('Choose for me');
-  await press('Totally random');
   await press('Begin');
   assert.ok(!B.game.making && B.S.party.length === 1);
 });

@@ -44,8 +44,8 @@ const show = v => {
   open = v;
   SFX.tick();
 };
-/** The button for the page, below the figure on the last step of a new character. */
-export const extrasButton = (x, y, w) => wideButton(x, y, w, `Extra rules: ${chosen.length || 'none'}`, () => show(true));
+/** What the button for the page does, on the page where a character is made. */
+export const openExtras = () => show(true);
 
 export function drawExtras() {
   wash();

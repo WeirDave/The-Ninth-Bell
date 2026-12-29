@@ -2,7 +2,7 @@
 import { GEAR, placeOf } from './rules.js';
 import { PAL, PAL_FOES, FLAME, FIRE } from './art.js';
 import { shape } from './letters.js';
-import { PAL_PEOPLE, LOOKS } from './art-people.js';
+import { PAL_PEOPLE, LOOKS, paletteOf } from './art-people.js';
 import { edgeOf } from './arms.js';
 import { emblem } from './icons.js';
 import { finer } from './shade.js';
@@ -255,7 +255,8 @@ const edged = (wep, [a, b = a]) => {
 const cast = {},
   bodyPal = {};
 /** Everything about somebody that can be seen. */
-const signOf = m => [m.cls, m.look || 0, m.race, m.wep, m.plus.w, m.plus.a, m.core || '', ...m.finds].join('/');
+const signOf = m =>
+  [m.cls, m.look || 0, m.hair || '', m.cloth || '', m.race, m.wep, m.plus.w, m.plus.a, m.core || '', ...m.finds].join('/');
 /** Whether the picture that is kept of somebody still shows what they wear. */
 export const dressed = m => cast[m.id]?.sign === signOf(m);
 /** The name under which the colours and the finds of somebody are kept. Every change in what they wear gives another one, so that no old picture is shown. */
@@ -263,7 +264,7 @@ export function lookOf(m) {
   const key = '@' + signOf(m);
   if (bodyPal[key]) return key;
   const wep = m.wep || usual(m.cls),
-    pal = { ...LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length].pal },
+    pal = paletteOf(m),
     arm = m.finds.find(k => GEAR[k].slot),
     { w = 0, a = 0 } = m.plus,
     worn = { w, a, tone: {} };

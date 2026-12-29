@@ -548,39 +548,31 @@ test('what an earlier game has shown comes last in the next one, what the story 
 });
 
 test('extra rules are offered after an ending, hold for one game, and are remembered in "Earlier games"', () => {
-  let way = 0;
-  const steps = () => {
-    newCreate();
-    G.create();
-    while (G.making && !ui.hot.some(b => b.w === 124)) {
-      press('Enter');
+  const named = q => ui.hot.find(b => b.s?.startsWith(q)),
+    steps = () => {
+      newCreate();
+      G.create();
       frame();
-    }
-    click(b => b.w === 124 && b.y === 238, 'Choose for me');
-    words.length = 0;
-    frame();
-    fits();
-    press('Escape');
-    frame();
-    assert.ok(G.making && !ui.hot.some(b => b.w === 124 && b.h === 17), 'Escape only takes the two ways away');
-    words.length = 0;
-    click(b => b.w === 124 && b.y === 238, 'Choose for me');
-    for (const [x, y, w] of words) if (x < 144 && y > 150 && y < 232) assert.ok(x >= 11 && x + w <= 141, `${x} ${w} in the panel`);
-    const ways = ui.hot.filter(b => b.w === 124 && b.h === 17);
-    assert.equal(ways.length, 2);
-    ways[way++ % 2].fn();
-    frame();
-  };
+      while (G.making && !named('Choose for me')) {
+        press('Enter');
+        frame();
+      }
+      for (let i = 0; i < 60; i++) frame();
+      words.length = 0;
+      frame();
+      fits();
+    };
   delete saved[KEY.book];
   for (const f of on.storage || []) f({ key: KEY.book });
   steps();
-  assert.ok(!ui.hot.some(b => b.x === 14 && b.y === 238), 'neither "Choose for me" nor the rules on the last step');
+  assert.ok(!named('Extra rules'), 'not before an ending');
   const L = [];
   Past.write(L, over(5, 'home', ['ring']), 'home');
   saved[KEY.book] = Past.save(L);
   for (const f of on.storage || []) f({ key: KEY.book });
   steps();
-  click(b => b.x === 14 && b.y === 238, 'Extra rules');
+  named('Extra rules').fn();
+  frame();
   words.length = 0;
   frame();
   fits();

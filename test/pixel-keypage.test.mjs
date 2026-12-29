@@ -147,9 +147,7 @@ test('the screen before a fight in the silent room says that nobody can cast or 
 test('a name is typed with the letters as they are', async () => {
   B.game.toTitle();
   B.game.create();
-  while (!button('Roll the dice')) await key('Enter');
-  await push('Choose for me');
-  await push('Totally random');
+  while (!button('Choose for me')) await key('Enter');
   for (let i = 0; i < 20; i++) await key('Backspace');
   for (const c of 'Fvk') await key(c);
   assert.ok(see('Fvk'));

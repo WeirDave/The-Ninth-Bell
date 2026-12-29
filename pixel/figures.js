@@ -58,6 +58,7 @@ export const colours = P => ({
   leather: ramp(P.l, P.L),
   dark: ramp(P.k, '1c1826'),
   glow: ramp(P.V, P.v),
+  lock: P.lock && '#' + P.lock,
 });
 
 // ---------- the pieces that bodies are made of
@@ -907,7 +908,7 @@ const BODY = {
           C.green,
           { round: 0.8 },
         );
-        f.dots(x - 5, y - 4, ['hhhh....hh'], { h: C.leather[2] });
+        f.dots(x - 5, y - 4, ['hhhh....hh'], { h: C.lock || C.leather[2] });
       }
     },
     over(f, A, C) {
@@ -1126,6 +1127,8 @@ export function flameAt(f, x, y, s = 1, cold = 0) {
 
 /** What a look is usually painted with: the letters of the colours, for whatever the smith and the finds change. */
 export const isBody = k => !!BODY[k];
+/** Pictures of people whose hair is out of sight. */
+const COVERED = ['brannoc', 'vigil', 'isaude', 'knives', 'wren'];
 /** Somebody who wears no finds, and has had nothing improved. */
 const PLAIN = { w: 0, a: 0, tone: {} };
 /**
@@ -1151,6 +1154,8 @@ export function build(spr, race, wep, P, { worn: W = PLAIN, dead = 0, ...o } = {
   if (cloaked(W)) mantle(f, A, C, spr, W);
   else if (B.back) B.back(f, A, C);
   if (B.hairBack) B.hairBack(f, hx, hy, C);
+  // Under a helmet, a veil, a hood or a scarf, hair is only seen if a colour was chosen for it.
+  else if (C.lock && COVERED.includes(spr)) hairBack(f, hx, hy, C.hair, { long: 11, big: 1.12 });
   if (W.head) locks(f, hx, hy, C, spr);
   B.legs(f, A, C, bare ? { bare: true } : {});
   legwear(f, A, C, W, bare);
@@ -1185,6 +1190,22 @@ export function build(spr, race, wep, P, { worn: W = PLAIN, dead = 0, ...o } = {
   else own();
   if (ear) ears(f, hx, hy, C, ear);
   if (B.over && W.head !== 'hood' && !cloaked(W)) B.over(f, A, C);
+  if (C.lock && COVERED.includes(spr))
+    for (const [d, k] of [
+      [-1, 1],
+      [1, 0.8],
+    ])
+      f.poly(
+        [
+          [hx + d * 9.4, hy - 1],
+          [hx + d * 5.8, hy - 1],
+          [hx + d * 5.6, hy + 7 * k],
+          [hx + d * 7.4, hy + 14 * k],
+          [hx + d * 10.6, hy + 10 * k],
+        ],
+        C.hair,
+        { folds: 1 },
+      );
   amulet(f, A, W, H.beard || spr === 'corvin' || spr === 'sunstaff');
   gleam(f, W, () => {
     hold(f, wep, ...hand, P);

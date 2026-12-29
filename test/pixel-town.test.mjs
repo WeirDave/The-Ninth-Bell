@@ -1209,7 +1209,7 @@ test('a die is heard each time it is seen to strike the table, and several of th
   const { SFX } = await import('../pixel/sound.js'),
     { opt } = await import('../pixel/screens.js'),
     { TUMBLE, KNOCKS } = await import('../pixel/die.js'),
-    { drawCreate, newCreate, createKey } = await import('../pixel/create.js'),
+    { drawCreate, newCreate } = await import('../pixel/create.js'),
     was = { dice: SFX.dice, clack: SFX.clack, opt: opt.dice },
     n = { dice: 0, clack: 0 },
     heard = () => {
@@ -1246,8 +1246,6 @@ test('a die is heard each time it is seen to strike the table, and several of th
     const C = { menu() {}, start() {} };
     newCreate();
     frame(C, () => drawCreate(C));
-    heard();
-    createKey({ key: 'r' });
     pass(C, () => drawCreate(C), 4000);
     assert.match(heard(), /^1 ([6-9]|1\d|2[0-4])$/, 'the scores of somebody new');
   } finally {
@@ -1616,15 +1614,6 @@ test('a long name can be typed, and is cut only where there is no room', async (
     key = k => createKey({ key: k });
   newCreate();
   draw();
-  do {
-    key('r');
-    draw();
-    draw();
-  } while (caption()[0][0] !== 'S');
-  for (let i = 0; i < 3; i++) {
-    key('Enter');
-    draw();
-  }
   for (const c of 'Andromolight') key(c);
   draw();
   assert.equal(caption()[0], 'Andromolight');
@@ -1639,46 +1628,6 @@ test('a long name can be typed, and is cut only where there is no room', async (
   for (const k of [null, 'inn', 'forge', 'chapel', 'shop', 'gate']) {
     openPlace(k);
     frame(T, () => drawTown(T));
-  }
-  assert.deepEqual(over, []);
-});
-
-test('a new character has no class until one is chosen, and no words leave the screen', async () => {
-  const { drawCreate, newCreate, createKey, caption, shownLook } = await import('../pixel/create.js');
-  const G = { menu() {}, start() {} },
-    draw = () => frame(G, () => drawCreate(G)),
-    key = k => createKey({ key: k });
-  const click = (x, y) => {
-    ui.hot.findLast(b => x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h).fn();
-    draw();
-  };
-  for (let i = 0; i < 60; i++) {
-    newCreate();
-    draw();
-    assert.equal(caption()[0], 'Who will it be?');
-    let was = '';
-    for (let n = 0; n < 4; n++) {
-      key('r');
-      draw();
-      draw();
-      const now = caption()[0] + shownLook();
-      assert.match(caption()[0], /^(Suits a |Who will)/, 'the dice alone only suggest');
-      if (caption()[0][0] === 'S') assert.notEqual(now, was, 'the picture changes with each roll');
-      was = now;
-    }
-    for (let n = 0; n < 6; n++) {
-      click(200, 48 + n * 28);
-      click(200, 48 + n * 28);
-    }
-    key('Enter');
-    draw();
-    assert.deepEqual(caption(), ['Human', 'Choose a class next']);
-    key('Enter');
-    draw();
-    assert.match(caption()[1], /any class/, 'the class that suits best is only a suggestion');
-    click(420, 85);
-    assert.equal(caption()[0], 'Mage');
-    assert.equal(caption()[1], 'Human');
   }
   assert.deepEqual(over, []);
 });
@@ -1989,66 +1938,65 @@ test('a saved game is deleted with a button of its own, after a question that ca
   assert.deepEqual(over, []);
 });
 
-test('every race and class is described in full, whatever the dice, and fits its panel', async () => {
-  const { drawCreate, newCreate, createKey, caption } = await import('../pixel/create.js'),
+test('every race and class is described in full, whatever is pointed at, and nothing lies over anything', async () => {
+  const { drawCreate, newCreate, shownClass } = await import('../pixel/create.js'),
     { RACES } = await import('../pixel/party.js');
   for (const k in RACES) {
-    assert.equal(wrap(RACES[k].play, 306).length, 2, `the advice for ${k}`);
-    assert.ok(wrap(RACES[k].blurb, 306).length <= 3, k);
+    assert.ok(wrap(RACES[k].play, 334).length <= 2, `the advice for ${k}`);
+    assert.ok(wrap(RACES[k].blurb, 334).length <= 3, k);
   }
-  for (const k in CLASSES) assert.ok(wrap(CLASSES[k].about, 306).length <= 3, k);
-  const G = {
-      menu() {},
-      start(m) {
-        G.m = m;
-      },
+  for (const k in CLASSES) assert.ok(wrap(CLASSES[k].about, 334).length <= 3, k);
+  const G = { menu() {}, start() {} },
+    draw = (x, y) => {
+      words.length = 0;
+      frame(G, () => drawCreate(G), x, y);
+      assertApart();
+      assert.ok(!words.some(w => w[0] < 352 && w[1] > 156 && w[1] < 165), 'the words end above the edge of the panel');
     },
-    draw = (x, y) => frame(G, () => drawCreate(G), x, y),
-    key = k => createKey({ key: k });
-  const next = () => ui.hot.filter(b => b.w === 132 && b.y === 238).length;
-  for (let i = 0; i < 6; i++) {
-    newCreate();
+    spot = s => ui.hot.find(b => b.s === s);
+  over.length = 0;
+  newCreate();
+  draw();
+  const done = new Set();
+  for (const race in RACES) {
+    spot(RACES[race].name).fn();
     draw();
-    key('r');
-    draw();
-    draw();
-    key('Enter');
-    draw();
-    for (let n = 0; n < i; n++) key('ArrowRight');
-    draw();
-    const race = Object.keys(RACES)[i];
-    assert.equal(caption()[0], RACES[race].name);
-    key('Enter');
-    for (const _ in CLASSES) {
-      for (let y = 150; y < 205; y += 6) for (let x = 156; x < 474; x += 14) draw(x, y);
-      const cls = Object.keys(CLASSES).find(k => CLASSES[k].name === caption()[0]);
-      if (!RACES[race].classes.includes(cls)) assert.equal(next(), 0, `${race} ${cls} can be read about, but not chosen`);
-      key('ArrowRight');
+    for (const cls of RACES[race].classes) {
+      spot(isPair(cls) ? 'Two classes' : 'One class')?.fn();
       draw();
+      for (const b of ui.hot.filter(b => b.y >= 54 && b.y < 84)) assert.ok(b.x + b.w <= 352 && b.y + b.h <= 83, `${race}: ${b.s}`);
+      spot(CLASSES[cls].name).fn();
+      draw();
+      assert.equal(shownClass(), cls);
+      done.add(race + cls);
+      for (let y = 22; y < 268; y += 6) for (let x = 6; x < 478; x += 22) draw(x, y);
     }
+    spot('One class')?.fn();
+    draw();
   }
+  assert.equal(
+    done.size,
+    Object.values(RACES).reduce((n, R) => n + R.classes.length, 0),
+  );
   assert.deepEqual(over, []);
 });
 
 test('a class that was picked is kept when another race can have it as well', async () => {
-  const { drawCreate, newCreate, createKey, caption } = await import('../pixel/create.js');
+  const { drawCreate, newCreate, caption } = await import('../pixel/create.js');
   const G = { menu() {}, start() {} },
-    draw = () => frame(G, () => drawCreate(G)),
-    key = k => {
-      createKey({ key: k });
-      draw();
+    push = s => {
+      ui.hot.find(b => b.s === s).fn();
+      frame(G, () => drawCreate(G));
     };
   newCreate();
-  draw();
-  key('r');
-  draw();
-  key('Enter');
-  key('Enter');
-  do key('ArrowRight');
-  while (caption()[0] !== 'Cleric');
-  createKey({ key: 'Escape' });
-  key('ArrowRight');
-  assert.deepEqual(caption(), ['Elf', 'Cleric']);
+  frame(G, () => drawCreate(G));
+  push('Cleric');
+  push('Elf');
+  assert.equal(caption()[1], 'Elf cleric');
+  push('Human');
+  push('Paladin');
+  push('Dwarf');
+  assert.equal(caption()[1], 'Dwarf fighter');
 });
 
 test('F reads on and puts a note away, and neither Space nor a held key does', async () => {
@@ -2192,9 +2140,6 @@ test('the setting on the title screen decides what happens when everybody falls 
       opt.grim = v;
       newCreate();
       draw();
-      ui.hot.find(b => b.x === 14 && b.y === 238).fn();
-      draw();
-      ui.hot.find(b => b.x === 14 && b.h === 17).fn();
       draw();
       createKey({ key: 'Enter' });
       assert.equal(G.grim, v);
@@ -2202,139 +2147,6 @@ test('the setting on the title screen decides what happens when everybody falls 
   } finally {
     opt.grim = was;
   }
-});
-
-test('looking through the races changes the class in the pictures only when a race cannot have it', async () => {
-  const { drawCreate, newCreate, createKey, shownClass } = await import('../pixel/create.js'),
-    { RACES } = await import('../pixel/party.js');
-  const G = { menu() {}, start() {} },
-    draw = () => frame(G, () => drawCreate(G)),
-    key = k => {
-      createKey({ key: k });
-      draw();
-    };
-  let kept = 0;
-  for (let i = 0; i < 30; i++) {
-    newCreate();
-    draw();
-    key('r');
-    draw();
-    key('Enter');
-    let was = shownClass();
-    for (const _ in RACES) {
-      key('ArrowRight');
-      const now = shownClass();
-      if (now === was) kept++;
-      was = now;
-    }
-  }
-  assert.ok(kept > 100, `the class was kept ${kept} times`);
-});
-
-test('the page of every class, alone or with another, can be read and has nothing over anything, whatever the dice', async () => {
-  const { drawCreate, newCreate, createKey, caption, shownClass } = await import('../pixel/create.js'),
-    { RACES, qualifies } = await import('../pixel/party.js');
-  const G = {
-      menu() {},
-      start(m) {
-        G.m = m;
-      },
-    },
-    draw = (x, y) => {
-      words.length = 0;
-      frame(G, () => drawCreate(G), x, y);
-      assert.ok(!words.some(w => w[1] > 225 && w[1] < 238), 'the edge of the panel is free');
-    },
-    key = k => {
-      createKey({ key: k });
-      draw();
-    },
-    tab = i => ui.hot.find(b => b.y === 33 && b.h === 14 && b.x > 200 === !!i),
-    next = () => ui.hot.some(b => b.w === 132 && b.y === 238);
-  over.length = 0;
-  const done = new Set();
-  for (let i = 0; i < 6; i++)
-    for (let s = 0; s < 4; s++) {
-      newCreate();
-      draw();
-      key('r');
-      draw();
-      key('Enter');
-      for (let n = 0; n < i; n++) key('ArrowRight');
-      assertApart();
-      const race = Object.keys(RACES)[i];
-      assert.equal(caption()[0], RACES[race].name);
-      key('Enter');
-      for (const two of [1, 0]) {
-        tab(two)?.fn();
-        draw();
-        assert.equal(isPair(shownClass()), !!two);
-        assert.ok(!tab(two) && tab(!two), 'the other list is one click away');
-        const cards = () => ui.hot.filter(b => b.h === 28 && b.y >= 48 && b.y < 105);
-        assert.equal(cards().length, two ? 8 : 6);
-        assert.ok(cards().every(b => b.y + b.h <= 105 && b.x + b.w <= 474));
-        for (let k = 0; k < cards().length; k++) {
-          cards()[k].fn();
-          draw();
-          const cls = shownClass();
-          assertApart();
-          if (!RACES[race].classes.includes(cls)) assert.ok(!next());
-          // "Roll until it is a ..." gives the dice for any class that the race may have, and then its page has everything on it.
-          const roll = ui.hot.find(b => b.w === 180 && b.y === 217);
-          if (roll) {
-            roll.fn();
-            draw();
-            draw();
-            key('Enter');
-            key('Enter');
-            assert.equal(shownClass(), cls);
-            assertApart();
-          }
-          if (RACES[race].classes.includes(cls)) {
-            assert.ok(next(), `${race} ${cls}`);
-            done.add(race + cls);
-          }
-          for (let y = 154; y < 212; y += 7)
-            for (let x = 156; x < 474; x += 18) {
-              draw(x, y);
-              assertApart();
-            }
-        }
-      }
-    }
-  assert.equal(
-    done.size,
-    Object.values(RACES).reduce((n, R) => n + R.classes.length, 0),
-    'every one can be chosen',
-  );
-  assert.deepEqual(over, []);
-  newCreate();
-  draw();
-  key('r');
-  draw();
-  key('Enter');
-  key('ArrowRight');
-  key('Enter');
-  tab(1).fn();
-  draw();
-  const roll = ui.hot.find(b => b.w === 180 && b.y === 217);
-  if (roll) {
-    roll.fn();
-    draw();
-    draw();
-    key('Enter');
-    key('Enter');
-  }
-  const cls = shownClass();
-  key('Enter');
-  words.length = 0;
-  draw();
-  assertApart();
-  key('Enter');
-  assert.equal(G.m.cls, cls);
-  assert.ok(isPair(cls) && qualifies(cls, G.m.race, G.m.ab) !== false);
-  const S = newGame(SEED, G.m);
-  assert.equal(load(JSON.stringify(S)).party[0].cls, cls);
 });
 
 const pairGame = (gold = 4000) => {

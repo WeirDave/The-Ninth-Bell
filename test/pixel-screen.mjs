@@ -145,6 +145,11 @@ export async function push(s) {
   if (!b) throw new Error(`There is no button "${s}" among: ${words().join(' | ')}`);
   await click(b.x + 4, b.y + 4);
 }
+/** Waits until the dice of a new character lie still. */
+export async function settle() {
+  while (!button('Roll again')) await frame();
+  await frame(12);
+}
 /** Plays until nobody moves any more. */
 export async function rest() {
   await frame(2);
@@ -193,29 +198,17 @@ export async function tour(visit) {
   settings(false);
   B.game.create();
   await at('opening');
-  while (!button('Roll the dice')) await key('Enter');
-  await at('dice before');
-  await push('Roll the dice');
+  while (!button('Choose for me')) await key('Enter');
   await at('dice rolling');
-  while (!button('Roll again')) await frame();
-  await frame(12);
-  await at('dice');
-  await push('Choose a race');
-  await at('race');
-  await push('Dwarf');
-  await at('dwarf');
-  await push('Choose a class');
-  await at('class');
-  await push('Two classes');
-  await at('two classes');
-  await push('One class');
-  await push('Fighter');
-  await key('Escape');
-  await key('Escape');
+  await settle();
+  await at('new character');
+  for (const s of ['Paladin', 'Elf', 'Gnome', 'Two classes', 'Fighter/Mage', 'Strength', 'Dexterity', 'One class']) {
+    await push(s);
+    await settle();
+    await at(s);
+  }
   await push('Choose for me');
-  await at('ways');
-  await push('Totally random');
-  await at('look');
+  await settle();
   await push('Begin');
   await at('arrival');
   const S = game(1, four, 100);

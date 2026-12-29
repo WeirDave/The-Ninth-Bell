@@ -2,7 +2,7 @@
 //
 // The book is kept apart from the saved game, so that deleting a game does not touch it. A new game gets what was left once, in `S.past`,
 // and from then on it is part of that game, so that a saved game is the same whatever is added to the book later.
-//   an entry: { id, end, d, party: [{ name, cls, race, look, level, wep, plus, finds }], fights, foes, fell, tales, keep?, left?, found?, seen?, extra? }
+//   an entry: { id, end, d, party: [{ name, cls, race, look, hair?, cloth?, level, wep, plus, finds }], fights, foes, fell, tales, keep?, left?, found?, seen?, extra? }
 //     id     the seed of the game, which no two games share. A game that is shown twice is written down once.
 //     ends   every ending that this game has seen, if there is more than one: the last page leads back to the rope. It is still one entry,
 //            so whatever it leaves for the next game is left once.
@@ -117,11 +117,13 @@ export function write(book, S, end) {
     tales: known.filter(m => m.tale?.at === 3).map(m => `${m.tale.id}:${m.tale.end}`),
     // The book has no ids, so the player's own character comes first in it, wherever they walked.
     party: [leaderOf(S.party), ...S.party.filter(m => m !== leaderOf(S.party))].map(
-      ({ name, cls, race, look, level, wep, plus, finds }) => ({
+      ({ name, cls, race, look, hair, cloth, level, wep, plus, finds }) => ({
         name,
         cls,
         race,
         look,
+        ...(hair && { hair }),
+        ...(cloth && { cloth }),
         level,
         wep,
         plus: { ...plus },

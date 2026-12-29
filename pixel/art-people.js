@@ -2,6 +2,7 @@
 import { PAL } from './art.js';
 import { usual } from './weapons.js';
 import { build } from './figures.js';
+import { blend } from './shade.js';
 
 /** d and D are hair, i and I are a second cloth, and the numbers are weapons (see arms.js). Looks recolour them, so nobody is stuck with one head of hair. */
 export const PAL_PEOPLE = {
@@ -174,6 +175,76 @@ export const LOOKS = {
   ],
 };
 
+/**
+ * The hair and the cloth that can be chosen for a new character: the same colours in the same order as in the 3D version, as `src/ui.js` has them,
+ * but as light as everything else is painted here. Each is [name, light, dark], and a saved game keeps the name.
+ */
+export const TINTS = {
+  hair: [
+    ['black', '4a4058', '2c2638'],
+    ['dark brown', '6a4632', '40281c'],
+    ['brown', '96643a', '623c20'],
+    ['fair', 'e8c068', 'a87c34'],
+    ['grey', 'b8b4c0', '7c7888'],
+    ['red', 'd0602c', '8c381c'],
+  ],
+  cloth: [
+    ['green', '4f9a54', '2a5a3c'],
+    ['blue', '3f78cc', '234a86'],
+    ['red', 'c83a3a', '7a1f2c'],
+    ['brown', '8a6a50', '564030'],
+    ['purple', '7c5ab0', '4a3070'],
+    ['black', '4c5064', '2c2e40'],
+    ['pale', 'e8e0d0', 'a89c90'],
+  ],
+};
+/** The letters of the largest piece of cloth in each picture: light, dark, and what lies between them where that has a letter of its own. */
+const CLOTH = {
+  brannoc: 'rR',
+  axe: 'rR',
+  vigil: 'iI',
+  shield: 'iI',
+  longbow: 'gG',
+  blades: 'gG',
+  isaude: 'wTt',
+  sunstaff: 'rR',
+  corvin: 'bB',
+  orb: 'bB',
+  wren: 'gG',
+  knives: 'rR',
+  rapier: 'iI',
+};
+const looksOf = m => LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length],
+  tint = (kind, name) => TINTS[kind].find(q => q[0] === name),
+  /** An old man's hair is his beard, which has letters of its own. */
+  hairOf = spr => (spr === 'corvin' ? 'tT' : 'dD');
+/** The colours of somebody: those of their look, with the hair and the cloth that were chosen for them. `lock` is there only for chosen hair, and then it shows under a helmet too. */
+export function paletteOf(m) {
+  const { spr, pal } = looksOf(m),
+    P = { ...pal },
+    hair = tint('hair', m.hair),
+    cloth = tint('cloth', m.cloth);
+  if (hair) {
+    [P.d, P.D] = [hair[1], hair[2]];
+    const [a, b] = hairOf(spr);
+    [P[a], P[b], P.lock] = [hair[1], hair[2], hair[2]];
+  }
+  if (cloth) {
+    const [a, b, c] = CLOTH[spr];
+    [P[a], P[b]] = [cloth[1], cloth[2]];
+    if (c) P[c] = blend('#' + cloth[1], '#' + cloth[2], 0.5).slice(1);
+  }
+  return P;
+}
+/** The name of the colour that somebody has: the chosen one, or the one that is closest to their look. */
+export function tintOf(m, kind) {
+  if (tint(kind, m[kind])) return m[kind];
+  const { spr, pal } = looksOf(m),
+    c = { ...PAL, ...PAL_PEOPLE, ...pal }[(kind === 'hair' ? hairOf(spr) : CLOTH[spr])[0]],
+    far = q => [0, 2, 4].reduce((n, i) => n + (parseInt(q[1].slice(i, i + 2), 16) - parseInt(c.slice(i, i + 2), 16)) ** 2, 0);
+  return TINTS[kind].reduce((a, b) => (far(b) < far(a) ? b : a))[0];
+}
+
 const drawn = {};
 /**
  * A picture of somebody from the party or for hire.
@@ -181,10 +252,9 @@ const drawn = {};
  * and `extra` recolours letters on top of the look, for what somebody wears.
  */
 export function person(who, { flip = false, mode = '', extra = null } = {}) {
-  const { cls, look = 0, race = 'human', wep = null } = who,
-    key = [cls, look, race, wep, flip, mode, extra ? JSON.stringify(extra) : ''].join();
+  const { cls, look = 0, race = 'human', wep = null, hair = '', cloth = '' } = who,
+    key = [cls, look, race, wep, hair, cloth, flip, mode, extra ? JSON.stringify(extra) : ''].join();
   if (drawn[key]) return drawn[key];
-  const L = LOOKS[cls][look % LOOKS[cls].length],
-    P = { ...PAL, ...PAL_PEOPLE, ...L.pal, ...extra };
-  return (drawn[key] = build(L.spr, race, wep || usual(cls), P, { flip, mode }));
+  const P = { ...PAL, ...PAL_PEOPLE, ...paletteOf(who), ...extra };
+  return (drawn[key] = build(looksOf(who).spr, race, wep || usual(cls), P, { flip, mode }));
 }

@@ -193,16 +193,23 @@ This is a first step. Walking through the halls is not described yet, so finding
 
 ## Creating a Character
 
-<p align="center"><img src="images/new-character.png" width="720" alt="Rolling the dice for a new character"></p>
+<p align="center"><img src="images/new-character.png" width="720" alt="The page for a new character, with the choices on the left and the figure on the right"></p>
 
-A new game begins with the story in four pictures. "Skip" passes over them. Then there are four steps. "Choose for me", on the first step, does all of them at once, in one of two ways:
+A new game begins with the story in four pictures. "Skip" passes over them. Then everything about the new character is chosen on one page, in any order. A whole character is there from the start, so "Begin" can be pressed as soon as the dice lie still. The panel in the middle describes the race, class or score that is pointed at.
 
-| Choice | What it does |
+| Row | What can be chosen |
 |---|---|
-| **Follow the dice** | Keeps the dice that have been rolled, and takes the class that is named beside them. If none have been rolled, it rolls first, and takes whichever of the fighter, cleric, thief and mage suits the scores best |
-| **Totally random** | Takes any of those four classes, and then rolls until the scores are good enough for it. The highest score can be one that the class has little use for |
+| **Name** | Type a name, or take "Another name" |
+| **Race** | One of six. See [Races](#races) |
+| **Class** | One of six, or a pair with "Two classes". See [Classes](#classes). Which of them are open depends on the race, and humans have no pairs |
+| **Abilities** | "Roll again", as often as wanted. Clicking two scores exchanges them, if the class allows it |
+| **Hair and cloth** | Six colours for the hair, and seven for the clothes. They stay when the class or the look is changed |
+| **Enemies** | How strong the enemies are. See [Settings](#settings) |
+| **If all fall** | Whether a lost fight ends the game. See [When everybody falls](#when-everybody-falls) |
 
-**1. The dice.** Each of the six ability scores is the sum of four six-sided dice without the lowest. They can be rolled as often as wanted, and two scores can be exchanged.
+"<" and ">" under the figure change its look. "Choose for me", at the top, chooses everything at once, and keeps a name that was typed.
+
+Each of the six ability scores is the sum of four six-sided dice without the lowest. Pointing at a score shows its dice. Until "Roll again" is used or two scores are exchanged, every new class brings new dice that suit it. After that the dice stay, and are only rolled again if they are too low for the race or class that is chosen.
 
 | Ability | What it is good for |
 |---|---|
@@ -213,13 +220,7 @@ A new game begins with the story in four pictures. "Skip" passes over them. Then
 | **Wisdom** | Saving throws and healing |
 | **Charisma** | Cheaper help at the inn, and talking to people |
 
-**2. The race.** See [Races](#races).
-
-**3. The class.** See [Classes](#classes). The button "Two classes" shows the pairs. Which of them are open depends on the race, and humans have none.
-
-**4. The name and the look.** "When everybody falls" can also be chosen here. It decides whether a lost fight ends the game.
-
-Once an ending has been seen, this step also has the button "Extra rules". See [Extra rules](#extra-rules).
+Once an ending has been seen, the page also has the button "Extra rules". See [Extra rules](#extra-rules).
 
 ---
 
@@ -790,7 +791,7 @@ The game can be closed on the last page. **"The last page"** on the title screen
 
 ### Extra rules
 
-Once an ending has been seen, the button "Extra rules" stands at the lower left of the last step of a new character. All of them are off by default. They hold for that game only and cannot be changed later, and "Earlier games" remembers them.
+Once an ending has been seen, the button "Extra rules" stands beside "Enemies" on the page for a new character. All of them are off by default. They hold for that game only and cannot be changed later, and "Earlier games" remembers them.
 
 | Rule | What it does |
 |---|---|

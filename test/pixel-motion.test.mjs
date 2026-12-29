@@ -49,7 +49,7 @@ test('with it on the same test does find what blinks', async () => {
   motion.on = true;
   try {
     assert.ok(!blink(0, 400) && blink(400, 400));
-    assert.ok((await restless()).includes('dice before'));
+    assert.ok((await restless()).includes('before a fight'));
   } finally {
     motion.on = false;
   }

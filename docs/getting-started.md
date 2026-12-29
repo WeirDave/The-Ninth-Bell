@@ -38,15 +38,17 @@ The game saves by itself after every action, so it can be closed at any time. "C
 
 ## 2. Create a character
 
-<p align="center"><img src="images/new-character.png" width="720" alt="The first step of a new character: six ability scores with their dice"></p>
+<p align="center"><img src="images/new-character.png" width="720" alt="The page for a new character, with the choices on the left and the figure on the right"></p>
 
-There are four steps: the dice, the race, the class, and the name and look.
+Everything is on one page, and can be chosen in any order.
 
-**In a hurry?** "Choose for me", on the first step, does all of it. "Follow the dice" rolls first, and picks the basic class that suits the scores best. "Totally random" picks any basic class.
+**In a hurry?** "Choose for me", at the top, does all of it. Or press "Begin": a human fighter is there from the start.
 
-**The dice.** Click "Roll the dice". Roll again as often as you like. The game says which classes the result suits. To exchange two scores, click one and then the other.
+**The dice.** They are rolled at once, and suit the class. "Roll again" rolls them as often as you like. To exchange two scores, click one and then the other.
 
-**The race and the class.** Each has a page that says what it is good at. For a first game:
+**Hair and cloth.** Click a colour to change the hair or the clothes. "<" and ">" under the figure change the look.
+
+**The race and the class.** Point at one to read what it is good at. For a first game:
 
 | If you want to… | Choose |
 |---|---|
