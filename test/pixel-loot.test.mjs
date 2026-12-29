@@ -187,11 +187,15 @@ test('a fight shows the small things, and saves them for the picture', () => {
 test('whoever lies in an opened coffin is a skeleton that stands free in it', () => {
   const parts = fitting('small', 'casket', false, true),
     plates = parts.filter(p => p.tex.startsWith('skeleton')),
-    sides = parts.filter(p => p.tex === 'board'),
+    sides = parts.filter(p => p.tex === 'board' && p.y1 > 0.2),
     on = (k, u, v) => STUFF[plates[k].tex][1](u, v) > 0,
     wide = plates[0].x1 - plates[0].x0,
     high = plates[0].z1 - plates[0].z0;
   assert.ok(plates.length > 5);
+  assert.ok(
+    sides.some(q => q.z0 === 0 && q.x0 <= plates[0].x0 && q.x1 >= plates[0].x1 && Math.abs(q.z1 - plates[0].z0) < 1e-6),
+    'it stands on the floor of the coffin',
+  );
   let last = Infinity;
   for (const [k, p] of plates.entries()) {
     assert.ok(p.y1 <= Math.min(...sides.map(q => q.y1)), 'it does not stick out of the coffin');
@@ -206,7 +210,6 @@ test('whoever lies in an opened coffin is a skeleton that stands free in it', ()
           'the edges are empty, so that no plate is seen from its side',
         );
         assert.ok(!k || on(k - 1, u, v), 'nothing hangs in the air');
-        // The narrow part of the coffin ends at 0.62.
         const x = p.x0 + u / 64,
           z = p.z0 + v / 64;
         for (const q of sides) assert.ok(!(x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1), `inside a board at ${x}, ${z}`);

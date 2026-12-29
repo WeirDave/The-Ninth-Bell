@@ -173,9 +173,7 @@ const LONG = {
   },
   coffin(box) {
     for (const a of [0.35, 1.5]) box(a, a + 0.1, 0.16, 0.84, 0, 0.16, 'timber');
-    box(0.14, 0.4, 0.26, 0.74, 0.16, 0.42, 'board');
-    box(0.4, 0.9, 0.16, 0.84, 0.16, 0.42, 'board');
-    box(0.9, 1.86, 0.24, 0.76, 0.16, 0.42, 'board');
+    box(0.14, 1.86, 0.2, 0.8, 0.16, 0.42, 'board');
     box(0.28, 1.72, 0.46, 0.54, 0.42, 0.45, 'iron');
     box(0.62, 0.7, 0.28, 0.72, 0.42, 0.45, 'iron');
   },
@@ -632,9 +630,7 @@ const small = {
     drum(0.5, 0.34, 0.07, 0.07, 0.17, 'bone');
   },
   casket(S, box) {
-    box(0.36, 0.64, 0.05, 0.27, 0, 0.62, 'board');
-    box(0.29, 0.71, 0.05, 0.27, 0.62, 0.98, 'board');
-    box(0.37, 0.63, 0.05, 0.27, 0.98, 1.12, 'board');
+    box(0.29, 0.71, 0.05, 0.27, 0, 1.12, 'board');
     box(0.48, 0.52, 0.27, 0.29, 0.3, 0.98, 'iron');
     box(0.39, 0.61, 0.27, 0.29, 0.76, 0.81, 'iron');
   },
@@ -650,10 +646,8 @@ const OPEN = {
   long: {
     coffin(box) {
       for (const a of [0.35, 1.5]) box(a, a + 0.1, 0.16, 0.84, 0, 0.16, 'timber');
-      box(0.14, 0.4, 0.26, 0.74, 0.16, 0.38, 'board');
-      box(0.4, 0.9, 0.16, 0.84, 0.16, 0.38, 'board');
-      box(0.9, 1.86, 0.24, 0.76, 0.16, 0.38, 'board');
-      box(0.2, 1.8, 0.31, 0.69, 0.38, 0.39, 'dark');
+      box(0.14, 1.86, 0.2, 0.8, 0.16, 0.38, 'board');
+      box(0.18, 1.82, 0.24, 0.76, 0.38, 0.39, 'dark');
       // The lid lies across the foot of it.
       box(1.1, 1.52, 0.04, 0.96, 0.39, 0.45, 'timber');
     },
@@ -686,18 +680,18 @@ const OPEN = {
       drum(0.62, 0.3, 0.07, 0, 0.015, 'ash');
     },
     casket(box, drum) {
-      // The lid leans beside it, and whoever lay in it is still there.
-      box(0.36, 0.64, 0.05, 0.11, 0, 0.62, 'lining');
-      box(0.32, 0.68, 0.05, 0.11, 0.62, 1, 'lining');
-      for (const a of [0.33, 0.64]) box(a, a + 0.04, 0.05, 0.27, 0, 0.62, 'board');
-      for (const a of [0.28, 0.68]) box(a, a + 0.04, 0.05, 0.27, 0.62, 1, 'board');
-      box(0.34, 0.66, 0.05, 0.27, 1, 1.12, 'board');
+      // The lid stands against the wall behind it, and whoever lay in it is still there.
+      box(0.33, 0.67, 0.05, 0.11, 0.05, 1.07, 'lining');
+      for (const a of [0.29, 0.67]) box(a, a + 0.04, 0.05, 0.27, 0, 1.12, 'board');
+      for (const z of [0, 1.07]) box(0.33, 0.67, 0.05, 0.27, z, z + 0.05, 'board');
       const w = WIDE / 256;
       for (let k = 0; k < PLATES; k++) {
         const [p, q] = plateAt(k);
-        box(0.5 - w, 0.5 + w, 0.125 + p, 0.125 + q, 0.01, 0.01 + HIGH / 128, 'skeleton' + k);
+        box(0.5 - w, 0.5 + w, 0.125 + p, 0.125 + q, 0.05, 0.05 + HIGH / 128, 'skeleton' + k);
       }
-      box(0.76, 0.96, 0.08, 0.13, 0, 0.9, 'timber');
+      box(0.58, 1, 0.01, 0.04, 0, 1.12, 'board');
+      box(0.83, 0.87, 0.04, 0.05, 0.3, 0.98, 'iron');
+      box(0.76, 0.94, 0.04, 0.05, 0.76, 0.81, 'iron');
     },
     crate(box, drum, S) {
       S.crate(0.5, 0.24, 0.17, 0, 0.28);
