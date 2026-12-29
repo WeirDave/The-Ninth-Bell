@@ -411,7 +411,8 @@ test('Aid gives hit points above the full number, which are gone after the fight
   const F = Saga.battle(S),
     u = F.heroes[0],
     t = F.heroes[1],
-    max = t.max;
+    max = t.max,
+    hp = t.hp;
   F.side = 'hero';
   F.fresh(u);
   u.x = t.x;
@@ -421,7 +422,7 @@ test('Aid gives hit points above the full number, which are gone after the fight
   assert.equal(u.uses.aid, 2);
   assert.ok(F.use(u, 'aid', t.x, t.y));
   assert.equal(t.max, max + 12);
-  assert.equal(t.hp, max + 12);
+  assert.equal(t.hp, hp + 12);
   F.hurt(t, 0);
   for (const e of [...F.foes]) F.hurt(e, 999);
   F.over = 'won';

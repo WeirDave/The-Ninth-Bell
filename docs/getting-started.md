@@ -138,7 +138,7 @@ A line at the top says all this at the right moment, until the first fight is wo
 Three things that help at once:
 
 - **Put the fighter first in line**, and use "Challenge" so that enemies attack nobody else.
-- **Stand beside pillars and tombs.** They give cover from arrows.
+- **Stand beside pillars and furniture.** They give cover from arrows.
 - **Break the seal early.** Until then, more of the dead keep rising around the bell. Those who rose fall with the third strike.
 
 If somebody falls, a healing potion or "Cure Wounds" gets them back up: choose it, and then click their portrait. If everybody falls, the fight can be tried again. A fight that is as good as lost can be given up under "Menu".

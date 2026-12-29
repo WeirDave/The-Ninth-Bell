@@ -616,10 +616,11 @@ export function battle(S, begin = true) {
     blessed: S.next.blessed,
     casts: S.next.casts || 0,
   });
-  // Only for the picture: which stone, and where there are doorways.
+  // Only for the picture: which stone, what stands in the room and hangs on its walls, and where there are doorways.
   // In a vault or beside a master nobody runs. They will not leave their post at the door either.
   if (r.kind === 'crypt') F.meek = 1;
   F.where = S.levels[S.depth].area;
+  F.look = r.name;
   F.ways = r.doors.map(d => [d.x - r.x, d.y - r.y]);
   F.nat = 1;
   if (Cistern.isCistern(r)) F.wet = 1;

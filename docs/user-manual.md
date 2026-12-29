@@ -335,6 +335,12 @@ There are six levels: two in the **Undercroft**, two in the **Ossuary** and two 
 
 A line at the bottom says what to do next, a few seconds after the party arrives on a level.
 
+### The rooms
+
+Every room was used for something, and what stands in it and hangs on its walls goes with its name. The Hall of Urns is full of urns, the Crematorium has ovens, and the Scroll Room has desks and shelves of scrolls. There are 63 such rooms, 21 in each part of the abbey, and each level is put together from some of them. The screen before a fight says what the room was for.
+
+What a room was used for changes nothing in a fight. Whatever is as high as a pillar covers and blocks like a pillar, and whatever is as low as a tomb covers like a tomb.
+
 ### The last room
 
 The stairs down lie behind the last room of a level, which is harder than the others. On levels 2, 4 and 6 a boss is in it. On levels 1, 3 and 5 it is a room with a name of its own, and its enemies always guard something to wear:
@@ -535,7 +541,7 @@ While the portrait is pointed at, an arrow and a green square show where that pe
 
 ### The room
 
-- **Pillars, tombs and barrels** give cover from arrows.
+- **Pillars, furniture and barrels** give cover from arrows. Statues, bookcases and other high things count as pillars. Tombs, tables, pews and other low things count as furniture.
 - **Striking from the far side** of an enemy, with a friend opposite, hits more often.
 - **Fire** spreads, and burns friends as well as enemies. Grease, webs and oil all burn.
 - **Barrels** hold oil. A kicked barrel hurts the first person it meets, bursts, and leaves oil that people slip on. Fire makes it explode. Pointing at one shows where it would go.

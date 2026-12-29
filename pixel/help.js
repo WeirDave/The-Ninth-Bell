@@ -197,7 +197,7 @@ const PARTS = [
     'Look first',
     () => `${touch ? 'Tap' : 'Point at'} an enemy to read about it. Red squares: it can walk there. The pale line: it can strike that far.`,
   ],
-  ['defend', 'Stay safe', () => 'Pillars, tombs and barrels give cover from arrows. "Defend" helps whoever has nothing better to do.'],
+  ['defend', 'Stay safe', () => 'Pillars, furniture and barrels give cover from arrows. "Defend" helps whoever has nothing better to do.'],
 ];
 const KEYS = [
   ['1 to 9', 'Choose an action'],

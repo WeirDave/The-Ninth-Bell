@@ -10,6 +10,7 @@ import { NOTES, ENDINGS, GOALS, talkOf, endingOf, endingPages, remark } from './
 import { aboutOf, OTHER } from './foes.js';
 import { taskOf, LESSON } from './goals.js';
 import { harder, strength } from './danger.js';
+import { themeOf } from './themes.js';
 import { END_ROOMS } from './endrooms.js';
 import {
   drawWalk,
@@ -725,12 +726,13 @@ function drawPrep(G) {
                 ? ['Used up until the next rest, in a camp or at the inn:', spentBy(tired, low)]
                 : S.tally.fights
                   ? [
-                      'Ready?',
+                      '',
+                      themeOf(r.name)?.told || 'Ready?',
                       `${touch ? 'Tap' : 'Point at'} an enemy${m ? (Saga.slots(m) ? ' or a spell' : ' or a prayer') : ''} to read about it.`,
                     ]
                   : [
                       'Everybody can move and take one action each turn, one after another.',
-                      `Stand beside pillars, tombs and barrels for cover. Barrels explode. ${touch ? 'Tap' : 'Point at'} an enemy${m ? (Saga.slots(m) ? ' or a spell' : ' or a prayer') : ''} to read about it.`,
+                      `Stand beside pillars, furniture and barrels for cover. Barrels explode. ${touch ? 'Tap' : 'Point at'} an enemy${m ? (Saga.slots(m) ? ' or a spell' : ' or a prayer') : ''} to read about it.`,
                     ]);
   explained(
     137,

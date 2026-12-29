@@ -14,6 +14,9 @@ import { airOn, drawMist, mist } from './mist.js';
 import { motion, pulse, tick } from './motion.js';
 import { OMENS } from './omens.js';
 import { outfit, build } from './outfit.js';
+import { WALLS, numbered, pieceAt, themeOf } from './themes.js';
+import { STUFF, fitting } from './fittings.js';
+import { GLOWS, OLD, hanging } from './hangings.js';
 import { lives, townsman } from './townsfolk.js';
 import { COATS, SHAPES, nobody, seen as vermin, stir } from './vermin.js';
 import { tell } from './voice.js';
@@ -242,7 +245,9 @@ function equip(D, R, own) {
   }
 }
 function furnish(D, R, r) {
-  const P = R.floor?.props || {};
+  const P = R.floor?.props || {},
+    theme = themeOf(R.name),
+    count = numbered(P);
   let lamp = null;
   for (const k in P) {
     const [a, b] = k.split(',').map(Number),
@@ -252,7 +257,22 @@ function furnish(D, R, r) {
       y = Y + 0.5,
       z = D.floor[Y * D.w + X] + (isCistern(R) ? BLOCK : 0),
       p = P[k];
-    if (p === 'pillar') {
+    const { sort, n } = count[k] || {},
+      piece = theme && sort && fitting(sort, pieceAt(theme, sort, n), p === 'tomby');
+    if (piece) {
+      for (const q of piece)
+        if (q.k === 'drum') drum(D, X + q.x, Y + q.y, q.r, z + q.z0, z + q.z1, q.tex, q.tex);
+        else box(D, X + q.x0, Y + q.y0, X + q.x1, Y + q.y1, z + q.z0, z + q.z1, q.tex, q.tex);
+      // Whoever walks bumps into the same squares as with a pillar or a tomb.
+      if (sort === 'tall') shape(D, X, Y, { x, y, r: 0.4 });
+      else {
+        const w = p === 'tombx' ? 2 : 1,
+          d = 3 - w,
+          all = { x0: X + 0.05, y0: Y + 0.05, x1: X + w - 0.05, y1: Y + d - 0.05 };
+        shape(D, X, Y, all);
+        shape(D, X + w - 1, Y + d - 1, all);
+      }
+    } else if (p === 'pillar') {
       box(D, x - 0.37, y - 0.37, x + 0.37, y + 0.37, z, z + 0.13, 'slab');
       drum(D, x, y, 0.3, z + 0.13, z + 0.2, 'slab');
       drum(D, x, y, 0.24, z + 0.2, ROOMTOP - 0.28, 'shaft');
@@ -569,6 +589,8 @@ function torches(D) {
     }
 }
 
+/** From this number on, the picture of a wall is one of WALLS in themes.js. */
+const HUNG = 10;
 /** Which picture each side of each wall shows. 0 to 2 are plain, 3 to 6 have something in them, 7 glows. */
 function faces(D) {
   const { w, h, level } = D,
@@ -583,7 +605,9 @@ function faces(D) {
       for (const n of S.on === 'wheel' ? [-1, 0, 1] : [0])
         lit.add((S.t.y + S.dy + S.dx * n) * w + S.t.x + S.dx - S.dy * n + '/' + DIRS.findIndex(d => d[0] === S.dx && d[1] === S.dy));
   const glow = [],
-    hung = new Set();
+    hung = new Set(),
+    shown = {},
+    themes = level.rooms.map(R => themeOf(R.name));
   for (const r in D.outfits)
     for (const [x, y, d] of D.outfits[r].tools) hung.add([level.rooms[r].x + x, level.rooms[r].y + y, ...d].join());
   for (let y = 0; y < h; y++)
@@ -604,7 +628,24 @@ function faces(D) {
             if (hung.has([x, y, ...DIRS[k]].join())) D.face[i] = 9;
             continue;
           }
-          const p = hash(x, y, 50 + k);
+          const p = hash(x, y, 50 + k),
+            own = themes[D.roomAt[b * w + a]];
+          if (own) {
+            // Each wall begins with another picture, and they take turns along it. Now and then the stone is left bare.
+            const r = D.roomAt[b * w + a],
+              n = (shown[r] = (shown[r] ?? -1) + 1);
+            if (p < 0.25 && n >= own.wall.length) continue;
+            const name = own.wall[n % own.wall.length],
+              hot = GLOWS.includes(name);
+            // More than three fires would make a room as bright as day.
+            if (hot && glow.filter(q => q[2] === r).length > 2) continue;
+            D.face[i] = OLD[level.area]?.[name] ?? HUNG + WALLS.indexOf(name);
+            if (hot) {
+              glow.push([x, y, r]);
+              D.lamps.push({ x: a + 0.5 + DIRS[k][0] * 0.36, y: b + 0.5 + DIRS[k][1] * 0.36, R: 4.4, kind: 'furnace', ph: p * 40 });
+            }
+            continue;
+          }
           if (level.area === 'foundry' && p < 0.2 && !glow.some(([s, t]) => Math.hypot(s - x, t - y) < 4.5)) {
             glow.push([x, y]);
             D.face[i] = 7;
@@ -1953,6 +1994,25 @@ function wallsOf(area) {
   L.push(toolwall(plain()));
   return L.map(P => P.done());
 }
+/** The picture of a wall by its number. Those of the rooms are painted when they are first seen, because a level only has a few of them. */
+const wallOf = (T, n) => (T.walls[n] ||= hungWall(T.area, WALLS[n - HUNG]));
+function hungWall(area, name) {
+  const P = bricks(rng(name.length * 71 + area.length), brickOf[area], area === 'foundry' ? 21 : 32, area === 'foundry' ? 9 : 14),
+    f = hanging(name),
+    col = {};
+  if (!f) return P.done();
+  P.each((u, v) => {
+    const q = f(u - 31.75, v + 0.25);
+    if (!q) return;
+    const [c, m, deep, shines] = q,
+      ink = () => P.px(u, v, (col[c] ||= rgb(c)), m, shines ? 2 : 1);
+    if (deep) P.deep(deep, ink);
+    else ink();
+  });
+  // A cloth throws a shadow on the stones beside it.
+  if (name.includes(' ')) P.each((u, v) => f(u - 33.75, v + 1.25) && !f(u - 31.75, v + 0.25) && P.mul(u, v, 0.6));
+  return P.done();
+}
 /** A board on the wall with the tools of a smith on it: hammers, tongs, a saw and a file, each on its peg. */
 function toolwall(P) {
   P.each((u, v) => {
@@ -2338,12 +2398,25 @@ function goods(area) {
         joint = v < spring ? v % 13 === 0 : Math.abs((an / 0.3) % 1) < 0.12;
       P.px(u, v, c, joint ? 0.5 : Math.abs(a) < 1.06 ? 1.25 : 1);
     });
+  // The furniture of the rooms, painted when it is first seen. What was there before keeps its picture.
+  for (const [n, [col, f, shines]] of Object.entries(STUFF))
+    if (!T[n])
+      Object.defineProperty(T, n, {
+        configurable: true,
+        get() {
+          const P = new Paint();
+          P.each((u, v) => P.px(u, v, col ? rgb(col) : c, f(u, v), shines ? 2 : 1));
+          const value = P.done();
+          Object.defineProperty(T, n, { value });
+          return value;
+        },
+      });
   make('arch', TH, P => ring(P, 27, 42, 62));
   make('rib', TH, P => ring(P, 28.5, 50, 74));
   return T;
 }
 const ready = {};
-const texOf = area => (ready[area] ||= { walls: wallsOf(area), floors: floorsOf(area), ...goods(area) });
+const texOf = area => (ready[area] ||= Object.assign(goods(area), { area, walls: wallsOf(area), floors: floorsOf(area) }));
 
 // ---------- billboards
 const flat = (L, map, glow = '') => {
@@ -2827,7 +2900,7 @@ function halls(T) {
       const shut = off || wall[j] || !(mask[j] & (1 << k)) || !(mask[i] & (1 << (k ^ 1)));
       if (shut || floor[j] > f || ceil[j] < q) lightAt(hx - (side ? sx * 0.13 : 0), hy - (side ? 0 : sy * 0.13));
       if (shut) {
-        const tex = T.walls[off || !wall[j] ? 0 : face[j * 4 + k]];
+        const tex = wallOf(T, off || !wall[j] ? 0 : face[j * 4 + k]);
         if (tex.z && !(plain && tex.deep < SHALLOW))
           hollows(c, t, f, q, u, tex, y0, y1, dim, (side ? ry * tx : rx * ty) * (k === 1 || k === 2 ? -1 : 1), side ? tx : ty);
         else strip(c, t, f, q, u, tex, y0, y1, dim);

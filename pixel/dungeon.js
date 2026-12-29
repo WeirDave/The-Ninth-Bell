@@ -5,6 +5,7 @@ import { makeLock } from './locks.js';
 import { STAND, NEED, deckOf } from './goals.js';
 import { END_ROOMS, PLANS as END_PLANS } from './endrooms.js';
 import * as Cistern from './cistern.js';
+import { POOL } from './themes.js';
 
 const N4 = [
     [1, 0],
@@ -37,72 +38,6 @@ const LEVEL_NAME = [
   'The Slag Halls',
   'The Great Foundry',
 ];
-const ROOM_NAME = {
-  undercroft: {
-    crypt: [
-      'Crypt of the Lamplighters',
-      'The Weeping Crypt',
-      'Crypt of the Three Priors',
-      'The Hall of Urns',
-      "The Novices' Crypt",
-      'The Cold Chapel',
-      'Crypt of the Gardeners',
-      'The Broken Choir',
-      'The Washing Room',
-      'Crypt of the Nameless',
-      'The Candle Store',
-      'The Crooked Crypt',
-      'The Long Sleep',
-      'The Listening Room',
-    ],
-    vault: ['The Alms Vault', 'The Reliquary', 'The Tithe Room', 'The Sealed Vestry'],
-    quiet: ['A Quiet Room', 'The Old Storeroom', 'An Empty Crypt'],
-    boss: ["The Prior's Chapel"],
-  },
-  ossuary: {
-    crypt: [
-      'The Hall of Hands',
-      'The Ribbed Vault',
-      'The Choir of Skulls',
-      'The Sorting Room',
-      'The Bone Stacks',
-      'The Jawless Choir',
-      'The White Gallery',
-      'The Room of Names',
-      'The Marrow Chapel',
-      'The Knuckle Court',
-      'The Pale Refectory',
-      'The Counting House',
-      'The Last Wardrobe',
-      'The Room of Teeth',
-    ],
-    vault: ["The Abbot's Treasury", 'The Gilded Charnel', "The Bishop's Rest", 'The Ivory Vault'],
-    quiet: ['A Silent Room', 'A Forgotten Crypt', 'The Still Room'],
-    boss: ["The Abbot's Choir"],
-  },
-  foundry: {
-    crypt: [
-      'The Mould Room',
-      'The Bellows Hall',
-      'The Slag Pit',
-      'The Casting Floor',
-      'The Coal Vault',
-      'The Hammer Room',
-      'The Quenching Room',
-      'The Chain Loft',
-      'The Ash Court',
-      'The Cracked Bells',
-      'The Tuning Room',
-      'The Red Gallery',
-      'The Ore Store',
-      'The Clapper Hall',
-    ],
-    vault: ["The Founder's Strongroom", 'The Bronze Store', 'The Pattern Vault', 'The Silver Crucible'],
-    quiet: ['The Cold Workshop', "The Smiths' Rest", 'A Closed Workshop'],
-    boss: ['The Ninth Bell'],
-  },
-};
-
 // ---- rooms -------------------------------------------------------------------------------------------------------
 
 /** The square just inside a door, in room coordinates. The doors of a finished level carry it as `at`, because their own x and y belong to the level. */
@@ -361,7 +296,7 @@ const GOODS = {
   ],
   foundry: [
     [2, 3],
-    [0, 1],
+    [2, 3],
     [4, 6],
   ],
 };
@@ -1653,7 +1588,7 @@ export function makeLevel(
   const vault = [...aside, ...others][0];
   if (vault) vault.kind = 'vault';
   const named = deck => shuffle(rng(mixed(seed, 50 + deck.length)), deck);
-  const N = Object.fromEntries(Object.entries(ROOM_NAME[area]).map(([k, L]) => [k, named(L)])),
+  const N = Object.fromEntries(Object.entries(POOL[area]).map(([k, L]) => [k, named(L.map(q => q[0]))])),
     second = boss ? { crypt: 7, vault: 2, quiet: 1 } : {};
   const taken = { ...second };
   const prizes = deal(Object.fromEntries(finds.map(k => [k, {}])), seed, depth, [2, 1, 2, 1, 2, 1]);

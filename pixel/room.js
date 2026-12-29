@@ -6,6 +6,9 @@ import { OX, OY, rise, spot, survey } from './ground.js';
 import { FINE, Model, ramp } from './model.js';
 import { skull } from './monsters.js';
 import { stepAt } from './cistern.js';
+import { numbered, pieceAt, themeOf } from './themes.js';
+import { STUFF, fitting, fromBehind } from './fittings.js';
+import { GLOWS, NATIVE, hanging } from './hangings.js';
 
 const { abs, atan2, ceil, cos, floor, hypot, max, min, round, sin, sqrt } = Math,
   WALL = 84,
@@ -512,12 +515,115 @@ function drum(B, a, b, r, v0, v1, c, f = () => 1) {
     for (let v = v0; v < v1; v++) B.lit(a + i, b + round(r * 0.36 * n) - v, c, l * f(i, v, e));
   }
 }
-function prop(k, x, y) {
+/** How many dots of the canvas a thing is high that is as high as a square is wide. */
+const TALL = 45;
+/** The colour of what a part is made of, at a point of it: a square is 64 wide and high. */
+const stuffOf = (tex, stone) => {
+  const [c, f, shines] = STUFF[tex],
+    col = hex(c || stone);
+  return {
+    shines,
+    at: (B, X, Y, u, v, m) =>
+      shines
+        ? B.px(
+            X,
+            Y,
+            col.map(q => min(255, q * f(u, v) * min(1.1, 0.5 + m * 0.5))),
+          )
+        : B.lit(X, Y, col, m * f(u, v)),
+  };
+};
+/** A thing from fittings.js on the square x, y. `z` is how high the floor is there, in dots. */
+function fit(B, parts, x, y, z, stone) {
+  for (const p of fromBehind(parts)) {
+    const S = stuffOf(p.tex, stone),
+      z0 = z + round(p.z0 * TALL),
+      h = max(1, round(p.z1 * TALL) - round(p.z0 * TALL)),
+      // Drums that narrow step by step are one round shape, without an edge at every step.
+      on = q => q.k === 'drum' && q !== p && q.x === p.x && q.y === p.y && abs(q.r - p.r) < 0.035,
+      smooth = parts.some(q => on(q) && abs(q.z0 - p.z1) < 1e-6),
+      stands = parts.some(q => on(q) && abs(q.z1 - p.z0) < 1e-6);
+    if (p.k === 'drum') {
+      const a = (OX + (x + p.x - y - p.y) * 16) * 2,
+        b = (OY + (x + p.x + y + p.y) * 8) * 2 - round(z0),
+        r = max(1, p.r * 45),
+        R = round(r);
+      for (let i = -R; i <= R; i++) {
+        const e = i / (R + 0.6),
+          n = sqrt(1 - e * e),
+          l = 0.42 + 0.85 * max(0, -e * 0.62 + n * 0.72),
+          u = (Math.asin(e) / 6.283 + 1) * 64 * max(1, round(p.r * 6.3)),
+          low = round(R * 0.45 * n);
+        for (let v = 0; v < h; v++)
+          S.at(
+            B,
+            a + i,
+            b + low - v,
+            u,
+            ((v + 0.5) / TALL) * 64,
+            l * (v === h - 1 && h > 3 && !smooth ? 1.15 : v === 0 && h > 3 && !stands ? 0.75 : 1),
+          );
+        for (let j = -low; j <= low; j++)
+          S.at(B, a + i, b - h + j, i * 1.4 + 64, j * 2.8 + 64, smooth ? l : j === low || i === -R ? 1.35 : 1.1);
+      }
+      continue;
+    }
+    const s = (X, Y) => [(OX + (x + X - y - Y) * 16) * 2, (OY + (x + X + y + Y) * 8) * 2 - round(z0) - h],
+      A = s(p.x0, p.y0),
+      E = s(p.x1, p.y0),
+      C = s(p.x1, p.y1),
+      Q = s(p.x0, p.y1);
+    for (let X = ceil(Q[0]); X <= E[0]; X++) {
+      const lo = floor(X < C[0] ? Q[1] + (X - Q[0]) / 2 : C[1] - (X - C[0]) / 2),
+        hi = ceil(X < A[0] ? Q[1] - (X - Q[0]) / 2 : A[1] + (X - A[0]) / 2),
+        left = X < C[0],
+        u = left ? (X - Q[0]) * 2 : (E[0] - X) * 2;
+      for (let Y = hi; Y <= lo; Y++) {
+        const i = (X - A[0]) / 32,
+          j = (Y - A[1]) / 16;
+        S.at(B, X, Y, ((i + j) / 2) * 64, ((j - i) / 2) * 64, Y >= lo - 1 && lo - hi > 5 ? 1.45 : 1.15);
+      }
+      for (let k = 1; k <= h; k++)
+        S.at(
+          B,
+          X,
+          lo + k,
+          u,
+          ((h - k + 0.5) / TALL) * 64,
+          (left ? 0.62 : 0.84) * (k === 1 && h > 3 ? 1.25 : k >= h - 1 && h > 5 ? 0.7 : 1) * (X === round(C[0]) ? 1.2 : 1),
+        );
+    }
+  }
+}
+/** A picture from hangings.js on a wall, with its middle at `u`. */
+function hang(B, name, s, u) {
+  const f = hanging(name),
+    side = s === 'r' ? 1 : 0.84,
+    edge = GLOWS.includes(name) ? 27 : 26;
+  for (let i = -edge; i < edge; i++)
+    for (let v = 0; v < WALL - 7; v++) {
+      const q = f((i + 0.5) / 0.84, (v + 0.5) / 0.84);
+      if (!q) continue;
+      const [c, m, deep = 0, shines] = q,
+        at = wp(s, u + i, v);
+      if (shines)
+        B.px(
+          ...at,
+          hex(c).map(p => p * min(1, m)),
+        );
+      else B.lit(...at, hex(c), m * side * (deep > 0.16 ? 0.75 : 1));
+    }
+}
+function prop(k, x, y, piece) {
   const h = rise(F.h[y][x]) * 2,
     [a, b] = spot(x, y, F.h[y][x]).map(v => v * 2),
     B = new Buf(a - 72, b - 124, 144, 180),
     end = sort => ({ c: B.done(true), px: B.x / FINE, py: B.y / FINE, sort }),
     hot = F.where === 'foundry';
+  if (piece) {
+    fit(B, piece, x, y, h, hot ? '80706e' : F.where === 'ossuary' ? 'a09680' : '8a8290');
+    return end(k === 'pillar' ? x + y : x + y + 0.6);
+  }
   if (k === 'pillar') {
     const c = hot ? '80706e' : F.where === 'ossuary' ? 'a09680' : '8a8290';
     block(B, x + 0.12, y + 0.12, x + 0.88, y + 0.88, 9, c, h);
@@ -672,6 +778,8 @@ export function paintRoom(fight, props, surf) {
   F = fight;
   L = LOOK[F.where] || LOOK.undercroft;
   known = new Float32Array(W * H * 3).fill(-1);
+  const theme = themeOf(F.look),
+    count = numbered(props);
   const seed = F.seed,
     B = new Buf(0, 0, W * FINE, H * FINE),
     R = rng(seed + 7);
@@ -686,6 +794,12 @@ export function paintRoom(fight, props, surf) {
     const [x, y] = wp(s, u, 40);
     lamps.push([x / 2 + (s === 'r' ? -6 : 6), y / 2 + 26, 78, ...L.torch]);
   }
+  if (theme)
+    decor.forEach(([s, u], i) => {
+      if (!GLOWS.includes(theme.wall[i % theme.wall.length])) return;
+      const [x, y] = wp(s, u, 22);
+      lamps.push([x / 2 + (s === 'r' ? -8 : 8), y / 2 + 20, 60, 0.8, 0.34, 0.1]);
+    });
   for (const k in surf)
     if (surf[k].k === 'fire') {
       const [x, y] = spot(...k.split(',').map(Number));
@@ -703,8 +817,11 @@ export function paintRoom(fight, props, surf) {
   masonry(B, 'l', GH, R);
   masonry(B, 'r', GW, R);
   for (const [s, u] of ways) arch(B, s, u, 36, 70, 0, true);
-  decor.forEach(([s, u, r]) => {
-    if (r < 0.4) {
+  decor.forEach(([s, u, r], i) => {
+    const name = theme?.wall[i % theme.wall.length];
+    if (name && !NATIVE.includes(name)) hang(B, name, s, u);
+    else if (name) (name === 'wheel' ? wheel : chains)(B, s, u);
+    else if (r < 0.4) {
       arch(B, s, u - 11, 24, 54, 24, false);
       const [x, y] = wp(s, u + 1, 24);
       if (r < 0.27) B.stamp(head(), x - 11, y - 21);
@@ -722,7 +839,9 @@ export function paintRoom(fight, props, surf) {
   const P = [];
   for (const k in props) {
     const [x, y] = k.split(',').map(Number),
-      p = prop(props[k], x, y);
+      { sort, n } = count[k] || {},
+      piece = theme && sort && fitting(sort, pieceAt(theme, sort, n), props[k] === 'tomby'),
+      p = prop(props[k], x, y, piece);
     if (p) {
       P.push({ ...p, x, y, k: props[k] });
       shade(B, props[k], x, y);
