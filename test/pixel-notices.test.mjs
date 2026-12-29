@@ -107,7 +107,7 @@ test('while the bell still rings, no notice and nobody in the street says that i
         ...['villager', 'watchman'].flatMap(w => Array.from({ length: 9 }, (_, i) => remark(S, w, i))),
       ].join('\n');
     assert.doesNotMatch(said, /slept through|All present|without anybody getting up|ask him to leave/);
-    if (flags.founder) assert.doesNotMatch(said, /feel the hammer|smoke from the hill/);
+    if (flags.founder) assert.doesNotMatch(said, /feel the hammer|smoke coming out of the hill/);
   }
 });
 test('whoever walks by has something to say, and it fits on the screen', () => {

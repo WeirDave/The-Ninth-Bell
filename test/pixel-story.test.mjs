@@ -983,11 +983,11 @@ test('nobody in the halls hears a hammer or a prayer after it has stopped', () =
     assert.ok(!some(all('foundry', f), /without the hammer|going out/));
   }
   const L = all('foundry', { corvane: 1, founder: 1 });
-  assert.ok(!some(L, /never stops|miss a beat/));
+  assert.ok(!some(L, /never stops|goes on hammering/));
   assert.ok(some(L, /without the hammer/) && some(L, /going out/));
-  assert.ok(some(all('ossuary', {}), /Somebody is praying/));
+  assert.ok(some(all('ossuary', {}), /hear the abbot praying/));
   const C = all('ossuary', { corvane: 1 });
-  assert.ok(!some(C, /Somebody is praying|for somebody\?/) && some(C, /Nobody is praying/));
+  assert.ok(!some(C, /hear the abbot praying|for somebody\?/) && some(C, /has stopped praying/));
 });
 
 test('whoever tells Odile to keep half is paid half, hears where it goes, and can say so again at the end', () => {
