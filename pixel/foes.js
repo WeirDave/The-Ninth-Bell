@@ -15,7 +15,6 @@
 // 4 squares by n at the start of its turn, but no boss), thin (what is shot or thrown does half damage), fells (a hit may knock down),
 // haul (a hit pulls n squares towards it), post (waits beside the chest that it guards), engulf (strikes everybody who stands beside it, each with a
 // roll of its own).
-import { partsOf } from './classes.js';
 export const FOES = {
   // The Undercroft
   skel: { name: 'Skeleton', bones: 1, hp: 9, ac: 7, thac0: 17, mv: 4, sv: 30, dmg: [1, 6, 2], undead: 1, turn: 85 },
@@ -52,9 +51,22 @@ export const FOES = {
     post: 1,
     nerve: 10,
   },
-  // Only in the library with a spell of silence on it, where neither can do what it was trained for.
-  deadmage: { name: 'Dead Mage', bones: 1, hp: 12, ac: 8, thac0: 17, mv: 5, sv: 45, dmg: [1, 6, 1], undead: 1, turn: 70 },
-  deadcleric: { name: 'Dead Cleric', bones: 1, hp: 20, ac: 5, thac0: 16, mv: 4, sv: 45, dmg: [1, 8, 1], undead: 1, turn: 55 },
+  // The four librarians, only in the library with a spell of silence on it. The bard could sing and the cleric could heal, if anybody could hear them.
+  friar: {
+    name: 'Friar Librarian',
+    bones: 1,
+    hp: 20,
+    ac: 6,
+    thac0: 16,
+    mv: 4,
+    sv: 45,
+    dmg: [1, 8, 1],
+    undead: 1,
+    turn: 55,
+    fells: 1,
+    knit: 5,
+  },
+  bard: { name: 'Friar Bard', bones: 1, hp: 14, ac: 7, thac0: 16, mv: 6, sv: 45, dmg: [1, 6, 1], undead: 1, turn: 60, shove: 1, sing: 3 },
   /* only in the Old Cistern: see cistern.js */ jelly: {
     name: 'Clear Jelly',
     hp: 104,
@@ -171,8 +183,8 @@ export const COST = {
   rat: 2,
   pall: 5,
   doorward: 8,
-  deadmage: 3,
-  deadcleric: 4,
+  friar: 5,
+  bard: 4,
   jelly: 12,
   hound: 3,
   chorister: 3,
@@ -205,8 +217,8 @@ export const ABOUT = {
   rat: 'Bites harder to dodge the more of them stand round somebody. Alive, so Sleep works on it. Keep your back to a wall.',
   pall: 'Its great black cloth hides whoever stands beside it, and they are hit 15% less often. Fell it first, or push it away.',
   doorward: 'It lets nobody pass, and every hit pushes back whoever it finds. It is slow: shoot it, or keep a wall behind you.',
-  deadmage: 'It was a mage once. The silence stops its spells as well, so it strikes with its staff.',
-  deadcleric: 'It was a cleric once. The silence stops its prayers as well, so it strikes with its mace.',
+  friar: 'A cleric who kept the books. A blow with its heavy book can knock anybody down. The silence stops its healing prayers.',
+  bard: 'A librarian who sang to the monks. It is quick, and its lute pushes back whoever it hits. The silence stops its song.',
   jelly:
     'It strikes everybody who stands beside it, and slows them. Arrows do half damage. Let the best armour stand there alone, and use spells.',
   hound: 'It leaps over the front line at whoever is weakest. Leave it no free square beside them.',
@@ -340,13 +352,6 @@ const BOSSES = {
     ['halvard', 'hammerman', 'chainman', 'miner', 'cinder'],
   ],
 };
-/** Who among the dead is most like somebody of each class. */
-const LIKE = { mage: 'deadmage', cleric: 'deadcleric', fighter: 'guard', paladin: 'guard', ranger: 'archer', thief: 'skel' };
-/** One of the dead for each of these classes, for the room where nobody can cast. Somebody of two classes who has spells or prayers meets their like. With `least`, they take turns until there are that many. */
-export function mirrorOf(classes, least = 0) {
-  const L = classes.map(c => LIKE[['mage', 'cleric'].find(q => partsOf(c).includes(q)) || partsOf(c)[0]]);
-  return Array.from({ length: Math.max(L.length, least) }, (_, i) => L[i % L.length]);
-}
 export const bossPack = (depth, kit = 0) => [...BOSSES[areaOf(depth)][kit]];
 /** The strength of an ordinary room on each level. */
 export const BUDGET = [0, 10, 18, 28, 34, 38, 41];

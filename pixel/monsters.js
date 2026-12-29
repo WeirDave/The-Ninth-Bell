@@ -44,6 +44,7 @@ const BONE = ramp('ede3c4', 'a08e74'),
   ICE = ramp('c8f0f8', '5c98b8'),
   WOOD = ramp('a06a3c', '5c3820'),
   GOLD = ramp('f4c458', 'a06c24');
+const HABIT = ramp('8c6242', '4a3020');
 const thing = (w = 88, h = 92) => new Model(w, h);
 
 // ---------- bones
@@ -325,6 +326,29 @@ function tollingBell(f, R) {
   f.box(X - 4, 63, 2, 10, R[5]);
 }
 
+/** One of the librarians without what is in the hand: a brown habit with a rope, a ring of hair round a bald skull, and glasses. */
+function habit(f, A, P, cowl = HABIT) {
+  const { x, sh, hip } = A,
+    y = A.head - 1.6;
+  arm(f, A, 1, [A.hand[0] - 2, A.hand[1]], HABIT, { b: -0.12, r: 3.6 });
+  gown(f, A, HABIT, { folds: 2.6 });
+  trunk(f, A, HABIT, { folds: 1.3 });
+  belt(f, A, WAX, WAX);
+  for (const [d, n] of [
+    [4, 15],
+    [6, 11],
+  ])
+    f.cap(x(d), hip - 2, x(d), hip - 2 + n, 0.9, 0.9, WAX, { line: false });
+  arm(f, A, -1, [x(-11), sh + 13], HABIT, { r: 3.6 });
+  claw(f, x(-11), sh + 14, OLD);
+  collar(f, A, cowl, 10, 7, { folds: 1.5 });
+  f.ell(MID - 0.4, y - 0.6, 9.6, 5.6, RAG);
+  skull(f, MID, y, OLD, { glow: COLD, crack: 0 });
+  for (const d of [-1, 1]) f.ell(MID + d * 8, y - 0.6, 2, 3.4, RAG);
+  const glass = '.yyyyy..yyyyy.',
+    side = 'y.....yy.....y';
+  f.dots(MID - 6, y - 2, [glass, side, side, side, side, side, glass], { y: GOLD[4] });
+}
 const FOES = {
   idle: f => unarmed(f, RAG, BONE, 1),
   bench: f => unarmed(f, ROT, OLD, 0),
@@ -577,59 +601,40 @@ const FOES = {
     fist(f, A.hand, C.skin);
     return A;
   },
-  deadmage(f, P) {
-    const A = stance(),
-      C = colours(P),
-      { x, sh } = A,
-      y = A.head - 1.6;
-    arm(f, A, 1, [A.hand[0] - 2, A.hand[1]], C.blue, { b: -0.12, r: 3.4 });
-    gown(f, A, C.blue, { hem: C.gold, folds: 2.6 });
-    trunk(f, A, C.blue, { folds: 1.3 });
-    belt(f, A, C.leather, GOLD);
-    thin(f, A, -1, [x(-11), sh + 13], BONE);
-    f.cap(x(-8), sh + 3, x(-11), sh + 9, 3.6, 4, C.blue);
-    claw(f, x(-11), sh + 14, BONE);
-    collar(f, A, C.blue, 8, 5);
-    skull(f, MID, y, BONE, { glow: COLD });
-    // The hat of a mage, bent at the tip and torn at the brim.
+  friar(f, P) {
+    const A = stance();
+    habit(f, A, P);
+    // The book is as heavy as a mace: red leather with corners of brass.
+    const [X, Y] = [A.hand[0] + 1, A.hand[1] - 9];
     f.poly(
       [
-        [MID - 8, y - 4],
-        [MID - 5, y - 14],
-        [MID - 7, y - 22],
-        [MID - 1, y - 18],
-        [MID + 5, y - 11],
-        [MID + 9, y - 4],
+        [X - 7, Y - 10],
+        [X + 7, Y - 10],
+        [X + 7, Y + 10],
+        [X - 7, Y + 10],
       ],
-      C.blue,
-      { round: 0.8 },
+      colours(P).red,
+      { round: 0.3 },
     );
-    f.ell(MID, y - 4, 13, 2.6, C.blue, { b: 0.06 });
-    f.cap(MID - 7, y - 6.4, MID + 8, y - 6.4, 1.1, 1.1, C.gold, { line: false });
-    f.cut(MID + 10, y - 5, 2, 2);
-    hold(f, 'staff', ...A.hand, P);
-    claw(f, ...A.hand, BONE);
+    f.box(X + 5, Y - 9, 2, 18, BONE[4]);
+    f.box(X - 7, Y - 10, 2, 20, colours(P).red[0]);
+    for (const a of [-5, 3]) for (const b of [-10, 8]) f.box(X + a, Y + b, 2, 2, GOLD[4]);
+    f.box(X - 1, Y - 6, 2, 11, GOLD[4]);
+    f.box(X - 3, Y - 3, 6, 2, GOLD[4]);
+    claw(f, ...A.hand, OLD);
     return A;
   },
-  deadcleric(f, P) {
-    const A = stance(),
-      C = colours(P),
-      { x, sh, hip } = A;
-    arm(f, A, 1, [A.hand[0] - 2, A.hand[1]], C.white, { b: -0.12, r: 3.4 });
-    gown(f, A, C.white, { hem: C.gold, folds: 2.6 });
-    trunk(f, A, C.white, { folds: 1.3 });
-    // A stole in the colours of the abbey, with its bell on it.
-    for (const d of [-4, 3]) f.box(x(d), sh + 2, 3, hip - sh + 12, C.red[3]);
-    for (const d of [-4, 3]) f.box(x(d), hip + 11, 3, 2, C.gold[3]);
-    belt(f, A, C.leather, GOLD);
-    arm(f, A, -1, [x(-11), sh + 13], C.white, { r: 3.4 });
-    claw(f, x(-11), sh + 14, OLD);
-    collar(f, A, C.white, 9, 6, { folds: 1.3 });
-    hood(f, MID, A.head, C.white);
-    skull(f, MID + 0.6, A.head, OLD, { glow: COLD });
-    f.cap(MID - 8, A.head - 6, MID + 8, A.head - 6, 2.4, 2.4, C.white);
-    f.ell(MID, A.head - 8, 8.4, 4, C.white);
-    hold(f, 'mace', ...A.hand, P);
+  bard(f, P) {
+    const A = stance();
+    habit(f, A, P, colours(P).green);
+    // The lute, held by its neck like a club.
+    const [X, Y] = A.hand;
+    f.cap(X, Y + 6, X, Y - 10, 1.6, 1.6, WOOD);
+    f.box(X - 3, Y + 5, 6, 2, WOOD[1]);
+    f.ell(X, Y - 17, 7, 8.6, ramp('d09a58', '7a4a26'));
+    f.ell(X, Y - 15, 2.3, 2.3, VOID, { b: -0.6 });
+    for (const d of [-1, 1]) f.box(X + d, Y - 22, 1, 26, BONE[4]);
+    f.box(X - 3, Y - 23, 6, 1, WOOD[0]);
     claw(f, ...A.hand, OLD);
     return A;
   },

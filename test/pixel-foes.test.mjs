@@ -1,7 +1,7 @@
 // Who waits below: the enemies, their pictures, and the packs they come in.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mirrorOf, FOES, COST, ABOUT, OTHER, bossPack, BUDGET, THEMES, RISEN, areaOf, packFor, worth } from '../pixel/foes.js';
+import { FOES, COST, ABOUT, OTHER, bossPack, BUDGET, THEMES, RISEN, areaOf, packFor, worth } from '../pixel/foes.js';
 import { DWELLER } from '../pixel/cistern.js';
 import { END_ROOMS } from '../pixel/endrooms.js';
 import { PAL, PAL_FOES, FONT, SHOT } from '../pixel/art.js';
@@ -108,8 +108,8 @@ test('packs are never too large, too strong or out of place', () => {
     );
     for (const k of ['chorister', 'sexton', 'heap', 'iron', 'slag']) assert.ok(count(P, k) <= 1, what);
   }
-  // One lives in the water of the old cistern and nowhere else, and two only in the library where nobody can cast.
-  for (const k of mirrorOf(['mage', 'cleric'])) (met[k] ||= new Set()).add('undercroft');
+  // One lives in the water of the old cistern and nowhere else, and the librarians only in their library.
+  for (const k of ['friar', 'bard']) (met[k] ||= new Set()).add('undercroft');
   for (const k of kinds) assert.ok(k === DWELLER || met[k] || Object.values(END_ROOMS).some(E => E.pack.includes(k)), `${k} is never met`);
   assert.ok(seen.size > 400, `only ${seen.size} different packs`);
   for (const area of ['ossuary', 'foundry'])

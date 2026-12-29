@@ -9,8 +9,8 @@
 const room = (n, told, long, tall, ...wall) => [n, { told, long: long.split(' '), tall: tall.split(' '), wall }];
 /** Said on the way in and before the fight. */
 export const SILENCE =
-  'The monks read here, and a spell of silence lies on the room. No sound can be heard in it, and nobody can cast spells or say prayers.';
-/** `plan` gives a room a floor of its own, see ODD_ROOMS in dungeon.js. In a `silent` room nothing can be heard, and nobody can cast a spell or say a prayer: see `silence` in rules.js. `level` is the only level that has the room, `goal` what has to be done in every fight there, and `mirror` says that the enemies are like the party: see `mirrorOf` in foes.js. */
+  'The library of the monks. Four friars still look after it, and a spell of silence lies on the room. No sound can be heard in it, and nobody can cast spells or say prayers.';
+/** `plan` gives a room a floor of its own, see ODD_ROOMS in dungeon.js. In a `silent` room nothing can be heard, and nobody can cast a spell or say a prayer: see `silence` in rules.js. `level` is the only level that has the room, `goal` what has to be done in every fight there, and `pack` its enemies. */
 const odd = (more, [n, t]) => [n, { ...t, ...more }];
 
 export const POOL = {
@@ -81,7 +81,7 @@ export const POOL = {
         ),
       ),
       odd(
-        { silent: true, plan: 'library', level: 1, goal: 'slay', mirror: true },
+        { silent: true, plan: 'library', level: 1, goal: 'slay', pack: ['friar', 'friar', 'bard', 'bard'] },
         // The first of the pictures is the large one in a fight.
         room('The Quiet Room', SILENCE, 'shelf rolls desk', 'books scrolls', 'notice', 'books', 'scrolls'),
       ),

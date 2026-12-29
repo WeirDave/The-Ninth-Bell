@@ -2,10 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ABIL, CANTRIPS, SPELLBOOK, PRAYERBOOK, Fight, aloud, basicOf } from '../pixel/rules.js';
-import { FOES, mirrorOf } from '../pixel/foes.js';
+import { FOES } from '../pixel/foes.js';
 import { makeLevel } from '../pixel/dungeon.js';
-import { CLASSES } from '../pixel/party.js';
-import { PAIRS } from '../pixel/classes.js';
 import * as Saga from '../pixel/saga.js';
 import * as Skills from '../pixel/skills.js';
 import { play, check } from './pixel-bot.mjs';
@@ -102,36 +100,36 @@ test('the silent room is on the first level only, is full of shelves, and has a 
   assert.ok(n > 30 && n < 80, `${n} of 120`);
 });
 
-test('the enemies in the silent room are the dead like the party, whoever is in it', () => {
-  assert.deepEqual(mirrorOf(['mage', 'mage', 'cleric', 'cleric']), ['deadmage', 'deadmage', 'deadcleric', 'deadcleric']);
-  assert.deepEqual(mirrorOf(['fighter', 'paladin', 'ranger', 'thief']), ['guard', 'guard', 'archer', 'skel']);
-  for (const c of [...Object.keys(CLASSES), ...PAIRS]) {
-    const [k] = mirrorOf([c]);
-    assert.ok(FOES[k]?.undead, c);
-    if (/mage/.test(c)) assert.equal(k, 'deadmage');
-    else if (/cleric/.test(c)) assert.equal(k, 'deadcleric');
+test('four friar librarians are in the silent room, two clerics and two bards, whoever comes in', () => {
+  const four = ['friar', 'friar', 'bard', 'bard'];
+  for (const L of [['mage'], ['fighter', 'thief'], ['mage', 'mage', 'cleric', 'cleric']]) {
+    const [S, r] = before(QUIET, L);
+    assert.deepEqual(r.pack, four);
+    const F = Saga.battle(S);
+    assert.deepEqual(
+      F.foes.map(f => f.kind),
+      four,
+    );
+    assert.ok(F.foes.every(f => f.undead && !f.sing && !f.knit));
   }
-  const [S, r] = before(QUIET, ['mage', 'mage', 'cleric', 'cleric']);
-  assert.deepEqual(r.pack, ['deadmage', 'deadmage', 'deadcleric', 'deadcleric']);
-  assert.deepEqual(
-    Saga.battle(S).foes.map(f => f.kind),
-    r.pack,
-  );
-  // Whoever comes back with others meets others, until something has been tried at the door.
-  Saga.stepBack(S);
-  S.party.pop();
-  Skills.stopAt(S, r.id, 0);
-  assert.deepEqual(r.pack, ['deadmage', 'deadmage', 'deadcleric']);
-  Skills.attempt(S, 'listen');
-  S.party.pop();
-  S.stage = 'walk';
-  Saga.meetRoom(S, r.id, 0);
-  assert.equal(r.pack.length, 3);
-  // Nobody has it easier alone.
-  const [, q] = before(QUIET, ['mage']);
-  assert.deepEqual(q.pack, Array(4).fill('deadmage'));
+  for (let seed = 1; seed <= 60; seed++) for (const r of makeLevel(seed, 1).rooms) if (r.name === QUIET) assert.deepEqual(r.pack, four);
+  assert.ok(FOES.friar.knit && FOES.bard.sing, 'the silence takes something from them');
   const [, other] = before('The Scroll Room');
-  assert.ok(!other.pack.some(k => /^dead/.test(k)));
+  assert.ok(!other.pack.some(k => four.includes(k)));
+});
+
+test('a game from version 4.72.0 with its enemies in it goes on with the librarians', () => {
+  const [S, r] = before(QUIET),
+    F = Saga.battle(S);
+  r.pack = ['deadmage', 'deadcleric'];
+  S.fight = F.toJSON();
+  F.foes[0].kind = 'deadcleric';
+  F.foes[0].name = 'Dead Cleric';
+  S.stage = 'fight';
+  const T = Saga.load(JSON.stringify(S));
+  assert.deepEqual(T.levels[1].rooms.find(q => q.id === r.id).pack, ['bard', 'friar']);
+  assert.equal(T.fight.units.filter(u => u.side === 'foe')[0].name, 'Friar Librarian');
+  assert.equal(Saga.load(null), null);
 });
 
 test('fights in the silent room can be played to the end', () => {

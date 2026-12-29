@@ -1698,9 +1698,11 @@ export function makeLevel(
       const foes =
         own && pack === Foes.packFor
           ? [...own.pack]
-          : goal
-            ? [...(typeof pack === 'function' ? pack(r, depth, kind, met) : pack || [])].slice(0, 11)
-            : [];
+          : pack === Foes.packFor && goal && themeOf(name)?.pack
+            ? [...themeOf(name).pack]
+            : goal
+              ? [...(typeof pack === 'function' ? pack(r, depth, kind, met) : pack || [])].slice(0, 11)
+              : [];
       // Dice of their own, so that everything else in a level stays where it was.
       const kit = kind === 'boss' && pack === Foes.packFor && rng(mixed(seed, 700 + depth))() < 0.5 ? 1 : 0;
       if (kit) foes.splice(0, 11, ...Foes.bossPack(depth, kit));

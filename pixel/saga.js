@@ -16,7 +16,7 @@ import {
   numberOf,
 } from './rules.js';
 import { WEAPONS, armed, armsOf, kitOf, weaponOf, mayUse } from './weapons.js';
-import { COST, FOES, RISEN, mirrorOf } from './foes.js';
+import { COST, FOES, RISEN } from './foes.js';
 import { ORDINARY, STRONGER, edgeOf } from './danger.js';
 import { TALENTS, choicesOf, cost, holds, bar, renew, exchanged } from './talents.js';
 import { grant, recruits, guessLeaning, leaningOf, slots, praying, chooses, wears, raisesBy, quickest, RAISE_TO } from './party.js';
@@ -549,17 +549,14 @@ export function learnt(S, xp) {
 
 // ---------- fights
 export const roomOf = S => S.levels[S.depth].rooms.find(r => r.id === S.enc?.room);
-/** In a room whose enemies are like the party, they are chosen when the party comes to the door, and stay the same once anything has been tried there or a fight has been lost. */
-export function mirror(S, id) {
-  const r = S.levels[S.depth].rooms.find(q => q.id === id);
-  if (themeOf(r.name)?.mirror && r.pack.length && !r.cleared && !r.worn && !triesOf(r).length)
-    r.pack = mirrorOf(
-      S.party.map(m => m.cls),
-      alone(S) ? sizeOf(S) : 0,
-    );
+/** A room with enemies of its own has them in games from before that too, unless something has been tried at the door or a fight has been lost there. */
+export function housed(S, id) {
+  const r = S.levels[S.depth].rooms.find(q => q.id === id),
+    own = themeOf(r.name)?.pack;
+  if (own && r.pack.length && !r.cleared && !r.worn && !triesOf(r).length) r.pack = [...own];
 }
 export function meetRoom(S, id, door) {
-  mirror(S, id);
+  housed(S, id);
   S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } };
   S.stage = 'prep';
   const b = roomOf(S).kind === 'boss' && bossAt(S.depth);
@@ -1102,7 +1099,8 @@ export const repaired = () => mended() > 0;
 /** A game read back from a save, or null if it cannot be used. Anything a later version adds must get its default here. */
 export function load(text) {
   try {
-    const S = JSON.parse(text);
+    // The librarians of version 4.72.0 had other names.
+    const S = JSON.parse(text?.replaceAll('"deadcleric"', '"friar"').replaceAll('"deadmage"', '"bard"') ?? null);
     if (!S || S.v !== 3 || !S.party?.length || !check(S)) return null;
     for (const k in S.past || {}) if (S.past[k]?.k && !GEAR[S.past[k].k]) S.past[k].k = null;
     if (S.past?.gift && !S.past.gift.k) delete S.past.gift;
@@ -1133,7 +1131,9 @@ export function load(text) {
       if (m !== leaderOf(S.party) && !leaningOf(m)) m.lean = guessLeaning(m);
     }
     S.trees = 1;
-    for (const u of S.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents;
+    for (const u of S.fight?.units || [])
+      if (u.tal) u.tal = renew(u.tal).talents;
+      else if (['friar', 'bard'].includes(u.kind)) u.name = FOES[u.kind].name;
     // Before version 4.55.0 the party had one bag, and the shops had other ways to take something back.
     packOf(S.party[0]).push(...(S.bag || []));
     for (const k of ['bag', 'sold', 'forged']) delete S[k];
