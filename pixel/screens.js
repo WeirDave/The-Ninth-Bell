@@ -1,5 +1,6 @@
 // Every screen but the fight: the title, the map and its stops, rewards, and the end of a run.
-import { ABIL, explain, castsOf, opensAt, FIRST_BOOK, GEAR, FOES, foeHp, sortOf } from './rules.js';
+import { ABIL, explain, castsOf, opensAt, FIRST_BOOK, GEAR, FOES, foeHp, sortOf, picOf, suitOf } from './rules.js';
+import { usual } from './weapons.js';
 import * as Run from './run.js';
 import { canUndo } from './saga.js';
 import { TREE, TALENTS, CLASS, named, whose, cost, before } from './talents.js';
@@ -1023,7 +1024,7 @@ export function choose(L, i) {
   marked = { L, i };
   SFX.tick();
 }
-/** Large cards side by side. Each is { t, sub, d, who, icon, look, f, no, p, on }. One without `f` cannot be clicked, and `on` marks the one that is chosen. */
+/** Large cards side by side. Each is { t, sub, d, icon, glow, f, no, on }. One without `f` cannot be clicked, and `on` marks the one that is chosen. */
 export function cards(L, y, h) {
   const w = L.length > 2 ? 146 : 194,
     gap = 10,
@@ -1040,10 +1041,7 @@ export function cards(L, y, h) {
     g.arc(m, y + 38, 30, 0, 7);
     g.fill();
     g.globalAlpha = 1;
-    if (o.who) {
-      const S = sprite(o.who, o.look || '');
-      enlarged(S, Math.round(m - S.width), y + 62 - S.height * 2, 2);
-    } else icon(o.icon, Math.round(m - 19), y + 18, 3);
+    icon(o.icon, Math.round(m - 26), y + 12, 4);
     mid(m, y + 72, o.t, OR);
     if (o.sub) mid(m, y + 84, o.sub, DIM);
     wrap(o.d, w - 14)
@@ -1082,8 +1080,7 @@ function drawReward(G) {
           t: F.n,
           sub: forWhom(o, Run.NAME[F.who], R.offers.length),
           d: F.d,
-          who: F.who,
-          look: palOf(F.who, { gear: [...worn.gear, o.id], plus: worn.plus }),
+          icon: picOf(o.id),
           glow: '#' + Object.values(F.pal)[0],
           f,
           on,
@@ -1095,8 +1092,7 @@ function drawReward(G) {
           t: Run.called({ ...R, plus: up }, o.who, o.slot),
           sub: forWhom(o, Run.NAME[o.who], R.offers.length),
           d: BETTER(o.who, o.slot),
-          who: o.who,
-          look: palOf(o.who, { gear: R.gear, plus: up }),
+          icon: o.slot === 'w' ? usual(CLASS[o.who]) : suitOf(Run.called(R, o.who, 'a')),
           glow: '#58c8f8',
           f,
           on,

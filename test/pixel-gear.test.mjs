@@ -28,7 +28,7 @@ const { GEAR, placeOf } = await import('../pixel/rules.js'),
   { ramp } = await import('../pixel/model.js'),
   { RACES } = await import('../pixel/party.js'),
   { CHOICE, WEAPONS } = await import('../pixel/weapons.js');
-const { sprite, palOf, dress, lookWith, looks } = await import('../pixel/draw.js'),
+const { sprite, palOf, dress, looks } = await import('../pixel/draw.js'),
   { figure } = await import('../pixel/talk.js'),
   { game } = await import('./sim/games.mjs');
 
@@ -175,12 +175,6 @@ test('putting something on, taking it off and a visit to the smith change every 
   const before = seen(figure(m));
   assert.ok(Market.forge(S, id, 'a'));
   assert.notEqual(seen(figure(m)), before);
-  // What is offered after a fight is shown on whoever would wear it, and changes nothing yet.
-  const now = palOf(id);
-  assert.notEqual(seen(sprite(id, lookWith(m, { id: 'plate' }))), seen(sprite(id, now)));
-  assert.notEqual(lookWith(m, { slot: 'w' }), now);
-  assert.equal(palOf(id), now);
-  assert.ok(!m.finds.includes('plate'));
 });
 
 test('two people with the same clothes share a picture, and rings change nothing that could be seen', () => {

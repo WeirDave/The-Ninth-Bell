@@ -26,7 +26,8 @@ function game(cls = 'mage', gold = 1000, seed = SEED) {
 // The dice of character creation, so that a failure can be repeated with the same SEED.
 Math.random = rng(SEED);
 const over = [],
-  words = [];
+  words = [],
+  pictures = [];
 const context = c =>
   new Proxy(
     { canvas: c },
@@ -36,6 +37,7 @@ const context = c =>
           ? o[k]
           : k === 'drawImage'
             ? (s, x, y, w) => {
+                if (c.main) pictures.push(s);
                 if (c.main && s.height === 18) words.push([x, y, w]);
                 if (c.main && s.height === 18 && (x < 0 || x + w > 481)) over.push([x, y, w]);
               }
@@ -2803,6 +2805,29 @@ test('a reward card says whether it is a weapon, armour or something else, and w
       words.some(q => q[2] === tw(forWhom(o, S.party[0].name, 3, S.party[0])) + 1),
       'the line is on the card',
     );
+});
+
+test('a reward card shows the thing itself and not who it is for', async () => {
+  const { drawSaga } = await import('../pixel/campaign.js'),
+    { emblem } = await import('../pixel/icons.js'),
+    { picOf } = await import('../pixel/rules.js'),
+    S = game('fighter'),
+    G = stageOf(S),
+    m = S.party[0];
+  S.depth = 1;
+  S.enc = { room: levelAt(S, 1).rooms.find(q => q.pack?.length).id, door: 0 };
+  S.stage = 'reward';
+  const shows = (o, pic) => {
+    S.offers = [{ ...o, who: m.id }];
+    pictures.length = 0;
+    frame(G, () => drawSaga(G, 0));
+    assert.ok(pictures.includes(emblem(pic, false, 4).hi), `${o.id || o.slot}: ${pic}`);
+  };
+  for (const id in GEAR) shows({ k: 'find', id }, picOf(id, m));
+  shows({ k: 'plus', slot: 'w' }, m.wep);
+  shows({ k: 'plus', slot: 'a' }, 'worn_armour');
+  // What is not made of plate has a picture of its own.
+  for (const id of ['cloak', 'shadow', 'chain', 'hood', 'circlet', 'breeches', 'slippers']) assert.match(picOf(id), /^find_/);
 });
 
 test('the cards after a fight stand in the same place with and without new levels, and no words overlap', async () => {

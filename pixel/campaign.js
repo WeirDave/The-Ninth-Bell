@@ -70,7 +70,6 @@ import {
   enlarged,
   headOf,
   palOf,
-  lookWith,
   ui,
   inBox,
   button,
@@ -92,6 +91,7 @@ import { K, large, zoomed } from './large.js';
 import { drawBigNote, turnBig } from './bigtalk.js';
 import { PAGES } from './magic.js';
 import { tree, cards, chosen, choose, forWhom, spellCards, spellHint, opt, keepOpt, toughOf } from './screens.js';
+import { at } from './doll.js';
 import { sheet, drawCharacter } from './character.js';
 import { journal, drawJournal, journalButton } from './journal.js';
 import { drawGrowth, growthKey, openGrowth, drawRise, riseKey, rising } from './growth.js';
@@ -941,20 +941,19 @@ function drawReward(G) {
     65,
     `${Q.where ? Q.where + ' ' : ''}${Q.all ? 'The party can keep all of it.' : S.offers.length > 1 ? `Choose one, and leave the rest.${touch ? '' : ` Keys 1 to ${S.offers.length}.`}` : ''}`,
   );
-  const at = chosen(S.offers);
+  const pick = chosen(S.offers);
   cards(
     S.offers.map((o, i) => {
       const m = o.who && Saga.member(S, o.who),
         f = Q.all ? null : () => choose(S.offers, i),
-        on = !Q.all && at === i;
+        on = !Q.all && pick === i;
       if (o.k === 'find') {
         const F = GEAR[o.id];
         return {
           t: F.n,
           sub: forWhom(o, m.name, S.offers.length, m),
           d: F.d,
-          who: m.id,
-          look: lookWith(m, o),
+          icon: picOf(o.id, m),
           glow: '#' + (Object.values(F.pal)[0] || 'ffd860'),
           f,
           on,
@@ -965,8 +964,7 @@ function drawReward(G) {
           t: Saga.called({ ...m, plus: { ...m.plus, [o.slot]: m.plus[o.slot] + 1 } }, o.slot),
           sub: forWhom(o, m.name, S.offers.length),
           d: BETTER(m, o.slot),
-          who: m.id,
-          look: lookWith(m, o),
+          icon: at(m, { place: o.slot === 'w' ? 'weapon' : 'armour', nth: 0 }).pic,
           glow: '#58c8f8',
           f,
           on,
@@ -991,7 +989,7 @@ function drawReward(G) {
     128,
   );
   if (Q.all) wideButton(W / 2 - 55, 206, 110, keyed('Take it all'), () => collect(G, 0), true, 20);
-  else wideButton(W / 2 - 55, 206, 110, keyed('Take it'), () => collect(G, at), at >= 0, 20);
+  else wideButton(W / 2 - 55, 206, 110, keyed('Take it'), () => collect(G, pick), pick >= 0, 20);
   party(G);
 }
 function collect(G, i) {

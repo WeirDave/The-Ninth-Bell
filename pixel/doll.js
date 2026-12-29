@@ -1,7 +1,7 @@
 // Somebody with everything they wear round them and their bag below, and beside it the box that explains one thing and has the buttons for it.
 // Both shops and the page about a person are made of these. A click only marks a thing; nothing changes hands without a button that says so.
 import { pulse } from './motion.js';
-import { GEAR, SAVES, saveOf, picOf, placeOf } from './rules.js';
+import { GEAR, SAVES, saveOf, picOf, placeOf, suitOf } from './rules.js';
 import { ABILITY_NAME, ABILITY_USE } from './party.js';
 import { full, handles, called, calledWhole, plusAt, numberOf, handsFull, hasShield } from './saga.js';
 import { WEAPONS, weaponOf } from './weapons.js';
@@ -101,16 +101,7 @@ export function at(m, { place, nth }) {
               ? 'Shield'
               : '';
   const both = place === 'offhand' && !id && handsFull(m),
-    pic =
-      place === 'weapon' || both
-        ? weaponOf(m)
-        : place === 'armour' && !id
-          ? /robe/i.test(n)
-            ? 'worn_robe'
-            : /leather/i.test(n)
-              ? 'worn_leather'
-              : 'worn_armour'
-          : spotPic(place, id);
+    pic = place === 'weapon' || both ? weaponOf(m) : place === 'armour' && !id ? suitOf(n) : spotPic(place, id);
   return { id, n, own: !id && !!n, both, pic, plus: place === 'weapon' || place === 'armour' ? plusAt(m, place) : id ? numberOf(id) : 0 };
 }
 /** The border and the background that show how good a thing is: +1, +2, and +3 or more. A find without a number is green, and an ordinary thing has neither. */

@@ -285,13 +285,6 @@ export function lookOf(m) {
   bodyPal[key] = { pal, worn };
   return key;
 }
-/** How somebody would look with something that is offered: a find, which goes in the place of what is there, or one more step of the smith's work. */
-export const lookWith = (m, { id, slot }) =>
-  lookOf(
-    id
-      ? { ...m, finds: [...m.finds.filter(k => placeOf(k) !== placeOf(id)), id] }
-      : { ...m, plus: { ...m.plus, [slot]: m.plus[slot] + 1 } },
-  );
 export function dress(m) {
   cast[m.id] = {
     key: lookOf(m),

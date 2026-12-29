@@ -383,6 +383,7 @@ export const GEAR = {
     cls: ['mage', 'thief', 'ranger'],
     d: 'Enemies hit 10% less often.',
     ac: 2,
+    pic: 'find_cloak',
     pal: { b: 'a848b8', B: '5c2478' },
   },
   // These came with the dungeon, and belong to a class instead of one of the four.
@@ -448,6 +449,7 @@ export const GEAR = {
     cls: ['thief', 'ranger'],
     d: 'Enemies hit 10% less often.',
     ac: 2,
+    pic: 'find_coat',
     pal: { l: '4a4a6a', L: '2c2c44' },
   },
   chain: {
@@ -455,6 +457,7 @@ export const GEAR = {
     cls: ['cleric', 'fighter', 'paladin', 'ranger'],
     d: 'Enemies hit 10% less often.',
     ac: 2,
+    pic: 'find_mail',
     pal: { M: '3a6a8a' },
   },
   slippers: {
@@ -463,6 +466,7 @@ export const GEAR = {
     d: 'Moves one square further, and enemies hit 5% less often.',
     mv: 1,
     ac: 1,
+    pic: 'find_slippers',
     pal: {},
     at: 'feet',
   },
@@ -501,8 +505,25 @@ export const GEAR = {
     pal: {},
     at: 'head',
   },
-  hood: { n: 'Hood of Listening', cls: ['thief', 'ranger'], d: '+5% to hit with every attack.', hit: 1, pal: {}, at: 'head' },
-  circlet: { n: 'Circlet of the Choir', cls: ['mage'], d: 'Spells are 10% harder to resist.', pow: 2, price: 75, pal: {}, at: 'head' },
+  hood: {
+    n: 'Hood of Listening',
+    cls: ['thief', 'ranger'],
+    d: '+5% to hit with every attack.',
+    hit: 1,
+    pic: 'find_hood',
+    pal: {},
+    at: 'head',
+  },
+  circlet: {
+    n: 'Circlet of the Choir',
+    cls: ['mage'],
+    d: 'Spells are 10% harder to resist.',
+    pow: 2,
+    price: 75,
+    pic: 'find_circlet',
+    pal: {},
+    at: 'head',
+  },
   greaves: {
     n: 'Greaves of the Bridge +1',
     cls: ['fighter', 'paladin', 'cleric'],
@@ -511,7 +532,15 @@ export const GEAR = {
     pal: {},
     at: 'legs',
   },
-  breeches: { n: "The Courier's Breeches", cls: ['thief', 'ranger', 'mage'], d: 'Moves one square further.', mv: 1, pal: {}, at: 'legs' },
+  breeches: {
+    n: "The Courier's Breeches",
+    cls: ['thief', 'ranger', 'mage'],
+    d: 'Moves one square further.',
+    mv: 1,
+    pic: 'find_breeches',
+    pal: {},
+    at: 'legs',
+  },
   // `hand` needs a hand that the weapon leaves free.
   lowgate: {
     n: 'Shield of the Low Gate +2',
@@ -576,6 +605,8 @@ export const picOf = (k, m) => {
   const p = placeOf(k);
   return GEAR[k].pic || (p === 'weapon' ? (m ? weaponOf(m) : usual(GEAR[k].cls[0])) : p === 'offhand' ? 'wall' : 'worn_' + p);
 };
+/** The picture of what somebody wears on their body when it is no find, by its name. */
+export const suitOf = n => (/robe/i.test(n) ? 'worn_robe' : /leather/i.test(n) ? 'worn_leather' : 'worn_armour');
 /** `grow` multiplies the hit points: more on deep levels, fewer against a small party. */
 export const foeHp = (k, depth, grow = 1) => Math.max(1, Math.round((FOES[k].hp + 2 + depth) * grow));
 export function rng(seed) {
