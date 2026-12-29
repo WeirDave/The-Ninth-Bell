@@ -146,6 +146,7 @@ const ONE = 177,
 /** Everybody in the party, one of them larger, what the party has, and the ways to its pages. The first click on a portrait chooses that person, and the next one
  *  opens the page about them. `o.on` is who is chosen instead, and `o.pick` is called with whoever is clicked. `o.empty` is called for a free place, and
  *  `o.button` = { n, f } takes the place of "Talents". `o.plain` leaves "Talents" out of use, where a new level is told and its own screen leads there.
+ *  `o.order` puts the buttons for the order of the party in the place of the larger person, on pages that show that person anyway.
  *  `o.quiet` leaves out the words over a portrait that is pointed at. `o.supplies` = { potion, camp } has what can be used on the way, or null where it cannot. */
 export function drawParty(G, o = {}) {
   const S = G.S,
@@ -180,21 +181,24 @@ export function drawParty(G, o = {}) {
   // None of this is for later while a fight is on. There is room for one line, so they take turns with the experience.
   const N = S.stage === 'fight' ? [] : comingOf(S).filter(Boolean),
     turn = N.length ? Math.floor(ui.now / 2500) % (N.length + 1) : 0;
-  person(
-    ONE,
-    Y,
-    figure(who),
-    who,
-    briefly(className(who), 50),
-    hpOf(who),
-    maxOf(who),
-    who.wep || usual(who.cls),
-    turn < N.length ? N[turn] : '',
-  );
-  button(ONE, Y, WIDE, TALL, () => {
-    SFX.tick();
-    G.character(who.id);
-  });
+  if (o.order && S.stage !== 'fight' && S.party.length > 1) orderOf(G, who);
+  else {
+    person(
+      ONE,
+      Y,
+      figure(who),
+      who,
+      briefly(className(who), 50),
+      hpOf(who),
+      maxOf(who),
+      who.wep || usual(who.cls),
+      turn < N.length ? N[turn] : '',
+    );
+    button(ONE, Y, WIDE, TALL, () => {
+      SFX.tick();
+      G.character(who.id);
+    });
+  }
   const Q = o.supplies;
   if (Q) {
     supply(HAS[0], 26, 'potion', S.potions, cap('P'), Q.potion);
@@ -246,20 +250,23 @@ export function drawParty(G, o = {}) {
     say(HAS[0] - 60, 'Set up camp', Q?.camp ? 'The party rests here, once.' : 'There is nothing to camp with.');
 }
 
-/** Two buttons, for one place further left or right in the row of portraits. The first in line is at the left. */
-export function moveButtons(G, m, x, y, w, h, names = ['Move left', 'Move right']) {
-  [-1, 1].forEach((d, i) => {
+/** The window beside the portraits that moves somebody one place further left or right among them. The first in line is at the left. */
+function orderOf(G, m) {
+  plate(ONE, Y, WIDE, TALL);
+  mid(ONE + WIDE / 2, Y + 4, 'Change party order', GOLD);
+  mid(ONE + WIDE / 2, Y + 20, short(m.name, WIDE - 62), CR);
+  [-1, 1].forEach(d => {
     const live = mayMove(G.S, m.id, d);
     wideButton(
-      x + i * (w + 3),
-      y,
-      w,
-      names[i],
+      d < 0 ? ONE + 4 : ONE + WIDE - 30,
+      Y + 14,
+      26,
+      d < 0 ? '<' : '>',
       () => {
         if (G.act(q => move(q, m.id, d))) SFX.tick();
       },
       live,
-      h,
+      18,
     );
     if (live) {
       ui.hot.at(-1).tipKey = { line: d };

@@ -260,7 +260,7 @@ A game begins with 160 gold pieces and two healing potions.
 - **Hire** up to three others, of any class and in any mix. Eight people wait there after every trip, and at least one of them has two classes. New people come each time the party returns.
 - **The pictures under a name** show every spell, prayer and cantrip of that person, also before they are hired. The number says how often each can be used before a rest. Pointing at one says what it does.
 - **"Compare everybody"** puts all of them in one list. Everybody leans one way, such as a cleric who heals or one who fights. It shows in their scores, their weapon and, past the first level, a talent.
-- **"<" and ">"**, under the picture of somebody who is in the party, move that person in line. See [The order of the party](#the-order-of-the-party).
+- **"Change party order"** appears beside the portraits at the bottom while somebody who is in the party is chosen. "<" and ">" move that person in line. See [The order of the party](#the-order-of-the-party).
 - **"Let go"** sends somebody away, and asks first. Until the party has gone down, the whole fee comes back.
 - **Old companions** wait at the inn from then on, with everything they have learned. They gain no experience while they wait, and come back for no fee. The finds that they wore and everything in their bag stay with the party.
 - **"Sleep"** brings back every spell, prayer, arrow and skill, and lets mages and clerics choose again. It costs 3 gold for each person, and nothing for a party that cannot pay. **It heals nobody.**
@@ -721,7 +721,7 @@ Mages and clerics choose after every rest, and before their first step into the 
 - A third ring takes the place of the weaker one. To replace the other, take it off before.
 - A **weapon for both hands** leaves no hand for a shield.
 - The arrow keys turn to the next person.
-- **"Move left"** and **"Move right"**, at the upper left, move the person in line, and so do `Shift` and the arrow keys.
+- **"Change party order"**, beside the portraits at the bottom, has "<" and ">", which move the person in line. `Shift` with the left or right arrow key does the same.
 
 During a fight the page can be read, but nothing can be exchanged.
 

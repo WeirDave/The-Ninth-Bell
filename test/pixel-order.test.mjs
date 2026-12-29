@@ -67,7 +67,13 @@ test('the page about a person and the inn have buttons for it', async () => {
   await playOn(game(SEED, four, 100));
   B.game.character('m1');
   await frame(2);
-  assert.ok(see('Move left') && !arrow(-1) && arrow(1), 'only the way that is free');
+  const beside = () => {
+    const last = button(b => b.tipKey?.member === 'x2'),
+      b = arrow(1) || arrow(-1);
+    return b.y >= last.y && b.x >= last.x + last.w && b.x < last.x + last.w + 125;
+  };
+  assert.ok(see('Change party order') && !arrow(-1) && arrow(1), 'only the way that is free');
+  assert.ok(beside(), 'in the row of the portraits');
   await press(1);
   assert.deepEqual(ids(B.S), ['x0', 'm1', 'x1', 'x2']);
   assert.ok(see(/is second in line/), words().join(' | '));
@@ -79,7 +85,7 @@ test('the page about a person and the inn have buttons for it', async () => {
   await frame(10);
   const p = button(b => b.tipKey?.member === 'm1');
   await click(p.x + 5, p.y + 5);
-  assert.ok(see("The party's leader"));
+  assert.ok(see("The party's leader") && see('Change party order') && beside());
   await press(-1);
   await press(-1);
   assert.equal(B.S.party[0].id, 'm1');

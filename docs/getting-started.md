@@ -89,7 +89,7 @@ A party that works well has one of each:
 - **A thief** to find traps and hidden doors
 - **A mage** to hit many enemies at once
 
-Whoever is first in line begins a fight in front. If that should not be your own character, click a portrait twice and then "Move left" or "Move right".
+Whoever is first in line begins a fight in front. If that should not be your own character, click a portrait twice and then "<" or ">" under "Change party order", beside the portraits.
 
 The pictures under a name show the spells and prayers of that person. Point at one to read what it does. "Compare everybody" shows all of them in one list. If you change your mind before going down, "Let go" gives all of the gold back.
 

@@ -5,7 +5,7 @@ import { full, handles, castsLeft, stockOf } from './saga.js';
 import { WEAPONS, weaponOf } from './weapons.js';
 import { W, DIM, GOLD, rect, text, tw, mid, right, wrap, panel, ui, button, wash, short, wideButton, withKey } from './draw.js';
 import { TALENTS } from './talents.js';
-import { drawParty, whoIs, moveButtons } from './talk.js';
+import { drawParty, whoIs } from './talk.js';
 import { bigger } from './bar.js';
 import { cap } from './keys.js';
 import { SFX } from './sound.js';
@@ -41,7 +41,6 @@ export function drawCharacter(G) {
     { x, w } = LEFT;
   wash();
   mid(W / 2, 12, 'Who they are, and what they wear', GOLD);
-  if (!fight && S.party.length > 1) moveButtons(G, m, 6, 5, 64, 19);
   wideButton(W - 84, 5, 58, withKey('Esc', 'Back'), close, true, 19);
 
   panel(x, 32, w, 110, '#5c4a46', '#17121f');
@@ -95,6 +94,7 @@ export function drawCharacter(G) {
   });
   drawParty(G, {
     on: m.id,
+    order: 1,
     quiet: 1,
     pick: q => {
       bigger.id = q.id;

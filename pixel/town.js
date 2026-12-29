@@ -60,7 +60,7 @@ import {
 import { wish } from './tales.js';
 import { SFX } from './sound.js';
 import * as Shop from './market.js';
-import { figure, folk, stand, bust, blend, drawParty, raceName, className, briefly, moveButtons } from './talk.js';
+import { figure, folk, stand, bust, blend, drawParty, raceName, className, briefly } from './talk.js';
 import { knownOf, aboutKnown, drawKnown } from './known.js';
 import { LEFT, SPOTS, held, mark, lookAt, turn, cell, picFor, shade as shadeOf, drawDoll, drawBox } from './doll.js';
 import { leaderOf } from './classes.js';
@@ -1993,6 +1993,7 @@ const INSIDE = {
     sheet(G, m, mine, 134);
     drawParty(G, {
       on: mine ? picked : null,
+      order: mine,
       pick: q => {
         picked = q.id;
       },
@@ -2344,7 +2345,6 @@ function sheet(G, m, mine, y) {
   panel(8, y, 464, 90, '#a88654', '#17121f');
   glow(36, y + 48, 32, '#ffb050', 0.3);
   stand(figure(m), 33, y + 72, 2);
-  if (mine) moveButtons(G, m, 11, y + 74, 22, 14, ['<', '>']);
   text(62, y + 4, m.name, GOLD);
   right(238, y + 4, Shop.isFriend(S, m) ? `Old companion, level ${m.level}` : `Level ${m.level}`, DIM);
   text(62, y + 13, `${raceName(m)} ${className(m)}${way ? ':' : ''}`, CR);
