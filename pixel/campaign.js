@@ -205,7 +205,7 @@ function walkOn(G, dt) {
         return Thief.search(q, ids);
       });
       if (S.stage === 'walk') return false;
-      SFX.knock();
+      SFX.notice();
       return true;
     },
     step: floor => SFX.step(floor),

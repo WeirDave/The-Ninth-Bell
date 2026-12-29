@@ -425,7 +425,7 @@ Every level has one old bronze lantern, which is dark when the party finds it.
 
 ## Traps, Locks and Hidden Doors
 
-A thief in the party, also as one of two classes, makes all of these easier. Thieves look for traps and hidden doors while everybody walks. They have three rolls for each, and three more after gaining a level.
+A thief in the party, also as one of two classes, makes all of these easier. Thieves look for traps and hidden doors while everybody walks. They have three rolls for each, and three more after gaining a level. Four quick notes that run upwards mean that one of them has noticed something.
 
 ### Traps
 
@@ -464,7 +464,7 @@ The chest in a vault can be opened once its guards have fallen. Its lock is a pu
 
 Only a thief can work on a lock.
 
-The lock can be heard as well: it rattles and holds after a wrong try, and clicks and rings when it opens. If it jams, a spring runs down inside it and ends with a thud.
+The lock can be heard as well: it rattles and holds after a wrong try, and clicks and rings when it opens. If it jams, a spring runs down inside it and ends with a heavy thud.
 
 **After three wrong tries the lock jams.** A thief has a light hand, so some wrong tries do not count. How many is shown on the screen and grows with every level. Some locks hold a needle, which strikes when the lock jams or is broken.
 
@@ -547,7 +547,7 @@ Up close, the sound tells what struck: a blade, an axe, a mace or hammer, a staf
 
 ### What shots and throws sound like
 
-An arrow hisses, a thrown knife turns over in the air, a dart leaves with a small puff, and a sling whirls and snaps. A crossbow is drawn with three creaks before its bolt flies. Each strikes with a sound of its own, and one that misses clatters over the floor. Two quick cuts mean a sneak attack: a Backstab for double damage or more, or a throwing knife thrown from hiding. "Hide" is a breath that is drawn in and held.
+An arrow hisses, a thrown knife turns over in the air, a dart leaves with a small puff, and a sling whirls and snaps. A crossbow is drawn with two bursts of its iron ratchet before its bolt flies. Each strikes with a sound of its own, and one that misses clatters over the floor. Two quick cuts mean a sneak attack: a Backstab for double damage or more, or a throwing knife thrown from hiding. "Hide" is a breath that is drawn in and held.
 
 ### Taking back a step
 

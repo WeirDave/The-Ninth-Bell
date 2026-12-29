@@ -406,7 +406,7 @@ async function show(e) {
       const drawn = flies === 'bolt' && !e.next;
       if (drawn) SFX.craft('crank', quick);
       await cast(a, e);
-      if (drawn) await wait(e.roll && opt.rolls ? 300 : 450);
+      if (drawn) await wait(e.roll && opt.rolls ? 160 : 310);
       if (e.kind === 'smite') {
         // It does not fly from the caster but appears over the enemy. When it misses, it strikes the floor in front of them.
         const at = foot(a),

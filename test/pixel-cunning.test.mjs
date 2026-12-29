@@ -25,6 +25,14 @@ test('every shot and every deed of a thief is as loud as it should be, never cra
       }
 });
 
+test('a crossbow is drawn with two bursts, and there is a gap between them', () => {
+  const sr = 44100,
+    w = craftWave(sr, 'crank', rnd),
+    loud = (a, b) => Math.max(...w.subarray(a * sr, b * sr).map(Math.abs));
+  assert.ok(loud(0.14, 0.158) < loud(0, 0.11) / 3 && loud(0.14, 0.158) < loud(0.16, 0.27) / 3);
+  assert.ok(loud(0.32, 0.38) < loud(0.16, 0.27) / 3);
+});
+
 test('no two shots of a kind are the same', () => {
   for (const id in CRAFT) {
     const [a, b] = [craftWave(44100, id, rnd), craftWave(44100, id, rnd)];
@@ -44,7 +52,7 @@ test('everything that is shot or thrown leaves, strikes and falls with a sound, 
   assert.equal(flightOf('arrow', 'crossbow'), 'bolt');
   assert.equal(flightOf('arrow', 'skel'), 'arrow');
   for (const k of ['missile', 'frost', 'smite', 'ember', 'chain']) assert.equal(flightOf(k), undefined, k);
-  for (const k of ['hide', 'dial', 'rattle', 'unlock', 'jam', 'disarm']) assert.ok(CRAFT[k] && typeof SFX[k] === 'function', k);
+  for (const k of ['hide', 'dial', 'rattle', 'unlock', 'jam', 'notice', 'disarm']) assert.ok(CRAFT[k] && typeof SFX[k] === 'function', k);
 });
 
 /** An empty floor with a thief who carries this weapon, and enemies near by. */

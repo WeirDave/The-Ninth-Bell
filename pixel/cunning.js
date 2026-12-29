@@ -10,6 +10,8 @@ function bench(sr, long, rnd) {
   const K = {
     out,
     R,
+    /** How much of the stone all round is heard. */
+    wet: 0.1,
     /** Noise through a filter that moves from `f` to `to`. `q` is how narrow it is, and `beat` is [times a second, how deep, where it begins] for something that turns. */
     air(at, L, f, to, v, { q = 1, rise = 0.01, curve = 2, low = false, beat } = {}) {
       const from = floor(at * sr),
@@ -31,8 +33,8 @@ function bench(sr, long, rnd) {
         out[from + i] += v * y * (t < rise ? t / rise : max(0, 1 - (t - rise) / (L - rise)) ** curve);
       }
     },
-    /** Something that is struck: `parts` are [pitch, seconds until a tenth is left, loudness]. `off` is how far chance may move a pitch. */
-    ring(at, v, parts, off = 0.04) {
+    /** Something that is struck: `parts` are [pitch, seconds until a tenth is left, loudness]. `off` is how far chance may move a pitch, and `soft` the seconds that the stroke takes. */
+    ring(at, v, parts, off = 0.04, soft = 0.0006) {
       const from = floor(at * sr);
       for (const [f, t, q] of parts) {
         const w = (TAU * f * R(1 - off, 1 + off)) / sr,
@@ -41,7 +43,7 @@ function bench(sr, long, rnd) {
         let p = rnd() * TAU;
         for (let i = 0; i < n; i++) {
           p += w;
-          out[from + i] += u * sin(p) * exp((-2.3 * i) / sr / t) * min(1, i / sr / 0.0006, (n - i) / 60);
+          out[from + i] += u * sin(p) * exp((-2.3 * i) / sr / t) * min(1, i / sr / soft, (n - i) / 60);
         }
       }
     },
@@ -107,7 +109,7 @@ function bench(sr, long, rnd) {
           const y = line[i % d];
           l += (y - l) * 0.35;
           line[i % d] = dry[i] + l * keep;
-          out[i] += y * 0.1;
+          out[i] += y * K.wet;
         }
       }
     },
@@ -200,35 +202,29 @@ export const CRAFT = {
     },
   ],
   arrowFalls: [0.55, 0.03, tumbles(SHAFT)],
-  /** The bow of a crossbow is drawn, one tooth of the ratchet after the other: three creaks. */
+  /** The bow of a crossbow is drawn: two bursts of quick iron teeth. */
   crank: [
-    0.5,
-    0.034,
+    0.38,
+    0.036,
     k => {
-      for (let i = 0; i < 3; i++) {
-        const t = i * 0.145;
-        k.scrape(t, 0.085, 420 + i * 70, 0.3, { rate: 105, t: 0.016, slide: 1.25 });
-        k.scrape(t, 0.085, 1180 + i * 150, 0.14, { rate: 105, slide: 1.2 });
-        k.ring(t + 0.09, 0.4, IRON);
-      }
+      for (const i of [0, 1]) for (let j = 0; j < 5; j++) k.ring(i * 0.16 + j * 0.021, 0.3 + j * 0.07, like(IRON, 1 + i * 0.1));
     },
   ],
   bolt: [
-    0.36,
+    0.34,
     0.042,
     k => {
-      k.click(0, 0.7, 2200, 3);
-      k.ring(0, 0.25, WOOD);
-      k.air(0.004, 0.3, 700, 2600, 0.9, { q: 1.1, rise: 0.05, curve: 1.6 });
+      k.click(0, 0.8, 2600, 3);
+      k.air(0.004, 0.28, 1100, 4200, 0.9, { q: 1.2, rise: 0.04, curve: 1.7 });
     },
   ],
   boltHits: [
     0.3,
     0.055,
     k => {
-      k.thump(0, 135, 48, 0.19, 1);
-      k.click(0, 0.4, 1200, 5);
-      k.ring(0, 0.2, WOOD);
+      k.thump(0, 145, 52, 0.17, 1);
+      k.click(0, 0.9, 2400, 3);
+      k.ring(0, 0.3, WOOD);
     },
   ],
   knife: [0.36, 0.037, turning(1)],
@@ -341,13 +337,43 @@ export const CRAFT = {
       );
     },
   ],
+  /** A spring runs down inside the lock, and something shuts for good. */
   jam: [
-    1.1,
-    0.045,
+    1.4,
+    0.048,
     k => {
+      k.wet = 0.2;
       unwinds(k);
-      k.thump(0.82, 125, 48, 0.2, 1.3);
-      k.ring(0.82, 0.5, WOOD);
+      k.thump(0.82, 95, 36, 0.36, 1.6);
+      k.ring(0.82, 0.6, [
+        [165, 0.16, 1],
+        [290, 0.12, 0.8],
+        [560, 0.07, 0.6],
+        [1180, 0.04, 0.4],
+      ]);
+    },
+  ],
+  /** The thief has noticed something: four quick notes run upwards, and the last one rings. */
+  notice: [
+    1.2,
+    0.04,
+    k => {
+      k.wet = 0.16;
+      for (const [i, f] of [659, 784, 988, 1319].entries()) {
+        const t = i > 2 ? 0.6 : 0.16;
+        k.ring(
+          i * 0.07,
+          0.3 + i * 0.07,
+          [
+            [f, t, 1],
+            [f * 2, t * 0.6, 0.5],
+            [f * 2.76, t * 0.4, 0.4],
+            [f * 5.4, t * 0.15, 0.25],
+          ],
+          0.001,
+          0.002,
+        );
+      }
     },
   ],
   /** The wire of a trap is cut and falls slack. */

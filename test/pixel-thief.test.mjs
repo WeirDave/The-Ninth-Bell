@@ -860,6 +860,28 @@ test('a hidden door is found from right beside it, and the party then stands bef
   assert.ok(Math.abs(Math.cos(S.pos.a) - (t.x - x)) < 1e-9 && Math.abs(Math.sin(S.pos.a) - (t.y - y)) < 1e-9, 'and looks at it');
 });
 
+test('whatever a thief notices in the halls is announced with a sound of its own', async () => {
+  const { SFX } = await import('../pixel/sound.js'),
+    was = { notice: SFX.notice, knock: SFX.knock },
+    heard = [];
+  for (const k in was) SFX[k] = () => heard.push(k);
+  try {
+    const { S, G, t } = hiding(['fighter', 'thief'], true),
+      [x, y] = t.out;
+    for (let i = 0; S.stage === 'walk'; i++) {
+      assert.ok(i < 200);
+      t.sought = 0;
+      S.pos = { x: x + 0.5, y: y + 0.5, a: Math.atan2(t.y - y, t.x - x) };
+      G.halls();
+      draw(G);
+    }
+    assert.equal(S.stage, 'found');
+    assert.deepEqual(heard, ['notice']);
+  } finally {
+    Object.assign(SFX, was);
+  }
+});
+
 test('the screens of a hidden door, with keys and with the pointer alone', () => {
   for (const mouse of [false, true]) {
     const a = hiding(['fighter', 'thief'], false);

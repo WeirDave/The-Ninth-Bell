@@ -340,7 +340,7 @@ export const SFX = {
   ...make({ tone, noise, bell: ding, pray, conjure }),
   swing,
   craft,
-  ...Object.fromEntries(['hide', 'dial', 'rattle', 'unlock', 'jam', 'disarm'].map(id => [id, () => craft(id)])),
+  ...Object.fromEntries(['hide', 'dial', 'rattle', 'unlock', 'jam', 'notice', 'disarm'].map(id => [id, () => craft(id)])),
   toll,
   door,
   coins,
