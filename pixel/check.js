@@ -3,6 +3,7 @@ import { CLASSES, RACES } from './party.js';
 import { FOES } from './foes.js';
 import { ABIL, GW, GH } from './rules.js';
 import { TALES } from './tales.js';
+import { TRAPS } from './traps.js';
 import { NOTES, EVENTS, talkOf } from './story.js';
 
 const thing = q => !!q && typeof q === 'object' && !Array.isArray(q),
@@ -193,12 +194,13 @@ export function check(S) {
     if (!string(S.stage)) lost('stage');
     may(S, 'n', 'camps tough visit gain paid aims');
     may(S, 'o', 'next flags heard enc talk fight haul past tally');
-    may(S, 'a', 'offers told bag recruits friends rises rose stock extra seen');
+    may(S, 'a', 'offers told bag parts recruits friends rises rose stock extra seen');
     may(S, 's', 'says');
     if (!S.tally) put(S, 'tally', {});
     for (const k of ['fights', 'foes', 'rounds', 'fell']) if (!number(S.tally[k])) put(S.tally, k, 0);
     numbers(S.tally);
     for (const k of ['told', 'bag', 'stock', 'extra', 'seen']) if (S[k]) only(S, k, string);
+    if (S.parts) only(S, 'parts', q => thing(q) && Object.hasOwn(TRAPS, q.k) && number(q.n) && q.n >= 0);
     if (S.offers) {
       const n = S.offers.length;
       only(S, 'offers', q => thing(q) && string(q.k) && ((!('who' in q) && q.k !== 'plus') || S.party.some(m => m.id === q.who)));

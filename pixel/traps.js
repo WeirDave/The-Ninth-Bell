@@ -1,30 +1,30 @@
 // The four kinds of trap in the halls: what gives each away, and what is said when it goes off. No drawing.
 
-/** `sign` is what a thief sees before touching it, `hit` what it does to somebody who loses n hit points, and `loot` what can be sold of one that was disarmed. */
+/** `sign` is what a thief sees before touching it, `hit` what it does to somebody who loses n hit points, and `loot` the trap parts that are left of one that was disarmed. */
 export const TRAPS = {
   darts: {
     n: 'Darts',
     sign: 'A thin wire runs to a row of small holes in the wall. Darts.',
     hit: (m, n) => `Darts fly out of the wall. ${m} is hit in the shoulder and loses ${n} hit points.`,
-    loot: 'The spring and the darts',
+    loot: 'the spring and the darts',
   },
   blade: {
     n: 'Blade',
     sign: 'A thin wire runs up to a long slot in the ceiling. A blade.',
     hit: (m, n) => `A blade swings down from the ceiling. It cuts ${m}, who loses ${n} hit points.`,
-    loot: 'The spring and the blade',
+    loot: 'the spring and the blade',
   },
   stones: {
     n: 'Falling stones',
     sign: 'A thin wire runs up to the ceiling, where the stones are loose.',
     hit: (m, n) => `The ceiling comes down on ${m}, who loses ${n} hit points.`,
-    loot: 'The spring and the chain',
+    loot: 'the spring and the chain',
   },
   hooks: {
     n: 'Hooks',
     sign: 'A thin wire runs down to a row of slits in the floor. Hooks.',
     hit: (m, n) => `Hooks spring up out of the floor. They tear at the leg of ${m}, who loses ${n} hit points.`,
-    loot: 'The spring and the hooks',
+    loot: 'the spring and the hooks',
   },
 };
 const KINDS = Object.keys(TRAPS);

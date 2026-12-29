@@ -244,7 +244,7 @@ function drawWorn(S, m, tip, fight) {
   glow(330, 60, 60, '#ff9a40', 0.3 + 0.04 * pulse(ui.now / 200));
   rect(288, 167, 84, 4, '#000000', 0.35);
   stand(figure(m), 330, 169, 4);
-  const n = S.bag.length + putAway(m).length;
+  const n = S.bag.length + putAway(m).length + (Shop.partsOf(S).length ? 1 : 0);
   wideButton(
     284,
     175,
@@ -344,7 +344,11 @@ export const putAway = m =>
     .filter(Boolean);
 /** Everything that is not worn: what is in the bag of the party, and what this person has put away for a find. A click on something from the bag puts it on. */
 function drawBag(S, m, tip, fight) {
-  const L = [...S.bag.map(id => ({ id })), ...putAway(m).map(own => ({ own }))],
+  const L = [
+      ...S.bag.map(id => ({ id })),
+      ...putAway(m).map(own => ({ own })),
+      ...(Shop.partsOf(S).length ? [{ parts: Shop.partsOf(S) }] : []),
+    ],
     pages = Math.max(1, Math.ceil(L.length / 5)),
     pg = Math.min(page, pages - 1);
   text(190, 30, 'Not worn now', GOLD);
@@ -354,9 +358,17 @@ function drawBag(S, m, tip, fight) {
     mid(330, 92, 'The bag is empty.', OR);
     mid(330, 106, 'Finds that nobody wears are kept here.', DIM);
   }
-  L.slice(pg * 5, pg * 5 + 5).forEach(({ id, own }, i) => {
-    const y = 44 + i * 29,
-      p = own ? own.place : placeOf(id),
+  L.slice(pg * 5, pg * 5 + 5).forEach(({ id, own, parts }, i) => {
+    const y = 44 + i * 29;
+    if (parts) {
+      panel(187, y, 285, 28, '#3c3448', '#221c2e');
+      icon('parts', 193, y + 8);
+      text(213, y + 3, parts.length > 1 ? `Trap parts (${parts.length})` : 'Trap parts');
+      right(467, y + 3, 'To sell', DIM);
+      text(213, y + 12, `Pell in Vessen pays ${Shop.partsWorth(S)} gold for ${parts.length > 1 ? 'all of them' : 'them'}.`, DIM);
+      return;
+    }
+    const p = own ? own.place : placeOf(id),
       no = own ? '' : Shop.whyGive(id, m),
       live = !own && !no && !fight,
       on = live && tip?.thing === id,

@@ -83,14 +83,15 @@ export function disarm(S) {
   if (S.stage !== 'found' || t?.k !== 'trap' || t.used || !m) return false;
   const roll = { n: 20 - Math.floor(dice(S) * 20), need: 21 - disarmOf(m.level) / 5 },
     ok = roll.n >= roll.need,
-    pay = 6 + S.depth * 2,
     xp = skillXp(S),
     n = hurtBy(S, t),
     K = TRAPS[trapKind(S, t)],
     was = m.hp;
   t.used = true;
-  const up = ok ? learnt(S, xp) : [];
-  if (ok) S.gold += pay;
+  const up = ok ? learnt(S, xp) : [],
+    // No two finds are worth the same, so it is said at once what these would bring in Vessen.
+    worth = ok ? 3 + S.depth + Math.floor(dice(S) * (7 + S.depth * 2)) : 0;
+  if (ok) (S.parts ||= []).push({ k: trapKind(S, t), n: worth });
   else mend(m, -n);
   if (roll.n === 20) roll.bonus = natural20(S, m);
   Object.assign(S.talk, {
@@ -99,9 +100,10 @@ export function disarm(S) {
     ok,
     ...(!ok && { hurt: n, was }),
     said: ok
-      ? [`The trap is disarmed, and nobody is hurt. ${K.loot} are worth ${pay} gold pieces. The party gains ${xp} experience.`, ...up].join(
-          ' ',
-        )
+      ? [
+          `The trap is disarmed. The party takes the trap parts: ${K.loot}. Pell will pay ${worth} gold pieces for them. The party gains ${xp} experience.`,
+          ...up,
+        ].join(' ')
       : `The wire snaps. ${K.hit(m.name, n)}`,
   });
   return true;

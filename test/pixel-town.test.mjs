@@ -3066,6 +3066,50 @@ test('the page about somebody shows the number and the level of what they wear w
   assert.deepEqual(over, []);
 });
 
+test('trap parts are one row in the shop, are sold together, and are kept in a saved game', async () => {
+  const Saga = await import('../pixel/saga.js'),
+    S = game('fighter', 100),
+    G = stageOf(S),
+    draw = () => {
+      words.length = 0;
+      frame(G, () => drawTown(G));
+      assertApart();
+    },
+    mine = () => ui.hot.filter(b => b.x === 298 && b.w === 171);
+  over.length = 0;
+  S.potions = 0;
+  S.bag = [];
+  S.party.forEach(m => {
+    m.finds = [];
+  });
+  assert.equal(M.sellParts(S), false);
+  S.parts = [
+    { k: 'hooks', n: 11 },
+    { k: 'darts', n: 7 },
+  ];
+  assert.deepEqual(Saga.load(JSON.stringify(S)).parts, S.parts);
+  assert.deepEqual(
+    Saga.load(JSON.stringify({ ...S, parts: [...S.parts, { k: 'nonsense', n: 5 }, { k: 'blade', n: 'x' }, null] })).parts,
+    S.parts,
+  );
+  openPlace('shop');
+  draw();
+  assert.equal(mine().length, 1);
+  mine()[0].fn();
+  draw();
+  const gold = S.gold;
+  ui.hot.findLast(b => b.w === 118).fn();
+  assert.deepEqual([S.gold, M.partsOf(S).length], [gold + 18, 0]);
+  draw();
+  assert.equal(mine().length, 0);
+  S.parts = Array.from({ length: 30 }, () => ({ k: 'blade', n: 20 }));
+  draw();
+  mine()[0].fn();
+  draw();
+  openPlace();
+  assert.deepEqual(over, []);
+});
+
 test("the healing potions are in the list of what the party has in Pell's shop", () => {
   const S = game(),
     G = stageOf(S),

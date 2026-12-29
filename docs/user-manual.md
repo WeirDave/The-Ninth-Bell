@@ -277,11 +277,12 @@ Spells carry the bronze as well: it works on the enemy that a spell hurts most. 
 
 ### Pell's shop
 
-"For sale" lists what Pell has, with the price under each name. "The party has" lists potions, camping gear and finds, and who wears them. A click on something in either list explains it below, with buttons to buy it, sell it or give it to somebody. "Talk to Pell" is under his picture.
+"For sale" lists what Pell has, with the price under each name. "The party has" lists potions, camping gear, trap parts and finds, and who wears them. A click on something in either list explains it below, with buttons to buy it, sell it or give it to somebody. "Talk to Pell" is under his picture.
 
 - **Healing potions** for 25 gold each.
 - **Camping gear** for 75 gold, and 20 more with each level that has been reached. See [Resting](#resting).
 - **Finds** to buy and sell. What was sold last can be bought back for the same gold until the party goes down again. The rarest finds are for sale only from the fifth level of the halls.
+- **Trap parts** from disarmed traps, which Pell only buys. "Sell all" sells every set at once, for the values that were named when they were found.
 
 ### The schoolhouse
 
@@ -363,7 +364,7 @@ Traps are thin wires just above the floor. Anybody can see one faintly from clos
 
 When a thief finds one, the party stops and a screen opens:
 
-- **"Disarm it"** rolls the die. It pays a little gold and experience, or the trap goes off.
+- **"Disarm it"** rolls the die. If it works, the party gains a little experience and the **trap parts**, or else the trap goes off. The screen says what Pell will pay for the parts, which is different every time.
 - **"Leave it"** goes back. The wire now shines from far away and is marked on the map. `F` in front of it opens the screen again.
 
 There are four kinds: darts, a blade, falling stones and hooks.
@@ -568,7 +569,7 @@ Mages and clerics choose after every rest, and before their first step into the 
 
 A click on a portrait, or `C`, opens it. It shows what the class does, the scores, and what every number means when it is pointed at.
 
-- **"Not worn"**, below the figure, lists the whole bag, and the ordinary weapon and armour that something better has replaced.
+- **"Not worn"**, below the figure, lists the whole bag, the trap parts that can be sold, and the ordinary weapon and armour that something better has replaced.
 - "Back" (`Esc`) closes the page.
 - A click on a **place** lists what can go there, from the bag or from somebody else in the party.
 - A **green number** on a place counts what is in the bag that this person could wear there.

@@ -2836,10 +2836,15 @@ const INSIDE = {
   shop(G) {
     const S = G.S,
       own = Shop.ownedBy(S),
-      rows = [{ k: 'potion' }, { k: 'camp' }, ...(S.stock || []).map(id => ({ k: 'buy', id })), ...own.map(o => ({ k: 'own', ...o }))],
+      rows = [
+        { k: 'potion' },
+        { k: 'camp' },
+        ...(S.stock || []).map(id => ({ k: 'buy', id })),
+        ...(S.sold ? [{ k: 'back', id: S.sold }] : []),
+        ...(Shop.partsOf(S).length ? [{ k: 'parts' }] : []),
+        ...own.map(o => ({ k: 'own', ...o })),
+      ],
       key = r => [r.k, r.id, r.from].join();
-    if (S.sold)
-      rows.splice(rows.findIndex(q => q.k === 'own') < 0 ? rows.length : rows.findIndex(q => q.k === 'own'), 0, { k: 'back', id: S.sold });
     if (!rows.some(r => key(r) === picked)) picked = 'potion,,';
     const r = rows.find(q => key(q) === picked) || rows[0];
     if (r === rows[0]) picked = key(r);
@@ -2853,8 +2858,9 @@ const INSIDE = {
     );
     top(G, "Pell's shop", 'Choose a thing in one of the lists to buy, sell or hand it over.');
     shopkeeper(G);
-    const forSale = rows.filter(q => q.k !== 'own'),
-      mine = rows.filter(q => q.k === 'own');
+    const ours = q => q.k === 'own' || q.k === 'parts',
+      forSale = rows.filter(q => !ours(q)),
+      mine = rows.filter(ours);
     panel(114, 32, 177, 124, '#5c4a46');
     text(121, 36, 'For sale', GOLD);
     panel(295, 32, 177, 124, '#5c4a46');
@@ -2873,7 +2879,7 @@ const INSIDE = {
         c =
           { potion: Shop.POTION, camp: Shop.campCost(S) }[q.k] ||
           (q.k === 'buy' ? Shop.priceOf(q.id) : q.k === 'back' && Shop.worthOf(q.id)),
-        n = q.k === 'potion' ? 'Healing Potion' : q.k === 'camp' ? 'Camping gear' : GEAR[q.id].n;
+        n = q.k === 'potion' ? 'Healing Potion' : q.k === 'camp' ? 'Camping gear' : q.k === 'parts' ? 'Trap parts' : GEAR[q.id].n;
       if (on || h) rect(x, y, w, ROW, on ? '#5a2430' : '#322a3c');
       icon(q.id ? pictureOf(S, q) : q.k, x + 3, y + 2);
       text(x + 21, y + 1, fit(n, w - 22), on ? '#ffffff' : CR);
@@ -2893,7 +2899,9 @@ const INSIDE = {
     forSale.forEach((q, i) => row(q, 117, i));
     const pages = Math.ceil(have.length / ROWS),
       pg = pages ? Math.min(pages - 1, sent || 0) : 0;
-    have.slice(pg * ROWS, (pg + 1) * ROWS).forEach((q, i) => row(q, 298, i, q.k === 'potion' ? S.potions : q.k === 'camp' && S.camps));
+    have
+      .slice(pg * ROWS, (pg + 1) * ROWS)
+      .forEach((q, i) => row(q, 298, i, { potion: S.potions, camp: S.camps, parts: Shop.partsOf(S).length }[q.k]));
     if (pages > 1) {
       const o = { x: 392, y: 33, w: 76, h: 12 };
       right(466, 36, `More (${pg + 1} of ${pages})`, inBox(o) ? GOLD : OR);
@@ -3567,6 +3575,18 @@ function goods(G, r) {
   panel(13, y + 5, 32, 31, edge, bg);
   icon(o ? pictureOf(S, r) : r.k, 16, y + 7, 2);
   const act = (s, fn, ok = true) => wideButton(346, y + 38, 118, s, fn, ok);
+  if (r.k === 'parts') {
+    const L = Shop.partsOf(S),
+      n = Shop.partsWorth(S);
+    text(52, y + 7, 'Trap parts', GOLD);
+    text(52, y + 19, 'Springs, blades and hooks from traps that were disarmed.');
+    // Everything has its own value, and there may be more of them than the frame has room for.
+    text(52, y + 32, fit(L.length > 1 ? `Worth ${L.map(q => q.n).join(' + ')} gold` : `Worth ${n} gold`, 284), DIM);
+    act(`Sell${L.length > 1 ? ' all' : ''}: ${n} gold`, () => {
+      if (G.act(Shop.sellParts)) SFX.coins();
+    });
+    return;
+  }
   if (!o) {
     const camp = r.k === 'camp',
       c = camp ? Shop.campCost(S) : Shop.POTION;

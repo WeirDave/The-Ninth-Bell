@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as Saga from '../pixel/saga.js';
 import * as Thief from '../pixel/thief.js';
+import * as M from '../pixel/market.js';
 import { TRAPS, trapKind } from '../pixel/traps.js';
 import { makeLock, tryLock, feltIn, nextGuess, feelOf, noticeOf, disarmOf, TUMBLERS, TOP, TRIES, ROLLS } from '../pixel/locks.js';
 import { SEED, rnd, game } from './sim/games.mjs';
@@ -228,7 +229,8 @@ test('a thief has a few rolls for each hidden thing, more after a new level, and
 });
 
 test('disarming a trap is one roll of the die: it pays, or it goes off in the hands of the thief', () => {
-  const seen = {};
+  const seen = {},
+    worth = new Set();
   for (let i = 0; i < 60 || (i < 600 && !(seen.true && seen.false && seen.best)); i++) {
     const { S, L } = below(['fighter', 'thief'], 1, SEED * 500 + i),
       t = trapOf(L);
@@ -246,13 +248,22 @@ test('disarming a trap is one roll of the die: it pays, or it goes off in the ha
     seen[ok] = 1;
     if (roll.n === 20) seen.best = 1;
     assert.equal(!!roll.bonus, roll.n === 20, 'a natural 20 brings its bonus here as well');
-    assert.equal(S.gold > gold, ok);
+    assert.equal(S.gold, gold, 'there is no gold in a trap');
+    assert.equal(M.partsOf(S).length, ok ? 1 : 0);
+    if (ok) {
+      const [{ k, n }] = S.parts;
+      worth.add(n);
+      assert.equal(k, trapKind(S, t));
+      assert.ok(n >= 4 && n <= 12, 'worth ' + n);
+      assert.match(S.talk.said, new RegExp(`trap parts: ${TRAPS[k].loot}\\. Pell will pay ${n} gold`));
+    }
     assert.equal(S.party[1].hp < hp, !ok);
     assert.ok(S.party[1].hp >= 1);
     Thief.leaveIt(S);
     assert.equal(S.stage, 'walk');
   }
   assert.ok(seen.true && seen.false && seen.best);
+  assert.ok(worth.size > 3, 'the value is not always the same');
   const { S, L } = below(['thief']),
     t = trapOf(L);
   t.found = true;
@@ -476,7 +487,7 @@ test('the screen of a find: F disarms, Esc leaves, and neither Space nor a held 
     q.t.used = true;
     Object.assign(q.S.talk, {
       ok: true,
-      said: 'The wire goes slack, and nothing happens, which is the point. The spring and the hooks are worth 18 gold pieces.',
+      said: 'The wire goes slack, and nothing happens, which is the point. The party takes the trap parts: the spring and the hooks. Pell will pay 18 gold pieces for them.',
       roll: {
         n: 20,
         need: 5,

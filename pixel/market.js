@@ -271,6 +271,16 @@ export function buyBack(S) {
 /** Every find the party has, as { id, from }. */
 export const ownedBy = S => [...S.bag.map(id => ({ id, from: null })), ...S.party.flatMap(m => m.finds.map(id => ({ id, from: m.id })))];
 
+/** The parts of disarmed traps, as { k, n }: the kind of trap, and what Pell pays. They are good for nothing else, so he takes them all at once. */
+export const partsOf = S => S.parts || [];
+export const partsWorth = S => partsOf(S).reduce((a, q) => a + q.n, 0);
+export function sellParts(S) {
+  if (!partsOf(S).length) return false;
+  S.gold += partsWorth(S);
+  delete S.parts;
+  return true;
+}
+
 // ---------- the forge
 
 /** Runs a purchase at the forge, and writes down how that person was before it, so that it can be taken back until the party goes down. */
