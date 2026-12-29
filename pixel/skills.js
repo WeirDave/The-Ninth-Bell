@@ -3,6 +3,7 @@
 // Then the door is opened, in one of three ways: broken in, without a sound, or like any other. With each of them the party is inside at once, whether it went well or not. Nothing here is used up until a rest.
 import { dice, learnt, meetRoom, moveOn, roomOf, packWorth, skillXp } from './saga.js';
 import { SKILLS, ajar, heard, laidToRest, triesOf, worked } from './approach.js';
+import { isSilent } from './themes.js';
 import { isA } from './classes.js';
 import { needFor, natural20 } from './market.js';
 import { check } from './story.js';
@@ -112,7 +113,7 @@ export function attempt(S, k) {
       ok: false,
       gains: [],
       plain: `It failed. ${no}. Nothing else changes.`,
-      said: Q.vain.replaceAll('{who}', m.name),
+      said: ((isSilent(r.name) && Q.deaf) || Q.vain).replaceAll('{who}', m.name),
     });
     return true;
   }

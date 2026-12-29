@@ -342,12 +342,12 @@ A line at the bottom says what to do next, a few seconds after the party arrives
 
 Every room was used for something, and what stands in it and hangs on its walls goes with its name. The Hall of Urns is full of urns, the Crematorium has ovens, and the Scroll Room has desks and shelves of scrolls. There are 65 such rooms, 23 in the Undercroft and 21 each in the Ossuary and the Foundry, and each level is put together from some of them. The screen before a fight says what the room was for.
 
-What a room was used for changes nothing in a fight. Whatever is as high as a pillar covers and blocks like a pillar, and whatever is as low as a tomb covers like a tomb.
+What a room was used for changes nothing in a fight, except in the two rooms below. Whatever is as high as a pillar covers and blocks like a pillar, and whatever is as low as a tomb covers like a tomb.
 
 Two rooms of the Undercroft are different:
 
 - **The Crooked Room** is not a rectangle. Its walls step in at the corners, and it has a different shape in every game. Its walls block sight and give cover like pillars.
-- **The Quiet Room** has a spell of silence on it. Nothing can be heard in it, not even the music, also during a fight. The sound comes back outside. Spells and prayers work as usual.
+- **The Quiet Room** has a spell of silence on it. Nothing can be heard in it, not even the music, also during a fight. The sound comes back outside. Nobody can cast spells or cantrips or say prayers in it, neither the party nor the enemies. That includes Turn Undead, Smite, Miracle and Pillar of Light, healing prayers between fights, and the cleric's prayer at the door of the room. Weapons, potions, Lay on Hands and all other actions work, and a mage attacks with a weapon. What was cast before the fight stays. The screen before the fight says all this, and "Step back" leaves the room again.
 
 <p align="center"><img src="images/crooked-room.png" width="720" alt="A fight in the Crooked Room, whose walls step in at the corners"></p>
 

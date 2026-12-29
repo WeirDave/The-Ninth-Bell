@@ -138,6 +138,10 @@ export const SPELLBOOK = book('sp'),
   PRAYERBOOK = book('pr');
 /** The eight that the runs of versions 2.0 and 2.1 choose from. Nobody has a level there, so none of the others would ever open. */
 export const FIRST_BOOK = SPELLBOOK.filter(k => !MAGIC[k]);
+/** The holy deeds that a cleric or a paladin learns, and Turn Undead, are prayers too. Lay on Hands is a touch, and needs no words. */
+const HOLY = ['turn', 'smite', 'miracle', 'light'];
+/** What has to be said aloud, and cannot be done in silence: 'spells', 'prayers', or ''. */
+export const aloud = k => (ABIL[k]?.sp || ABIL[k]?.can ? 'spells' : ABIL[k]?.pr || HOLY.includes(k) ? 'prayers' : '');
 /** The level at which somebody can first choose a spell or a prayer. */
 export const opensAt = k => ABIL[k].lvl || 1;
 /** What somebody can choose from now. */
@@ -161,10 +165,11 @@ export const cureOf = (k, plus, pray, tal) => {
 };
 export const DEFAULT_SPELLS = ['missile', 'grease', 'web', 'fireball'];
 const BASIC = { brannoc: 'sword', wren: 'bow', isaude: 'mace', corvin: 'ember' };
-/** What a click on an enemy does. While a crossbow is being loaded, or when there is nothing left to shoot, that is the weapon beside it. */
+/** What a click on an enemy does. While a crossbow is being loaded, or when there is nothing left to shoot, that is the weapon beside it. A mage under a spell of silence, who has no cantrip, uses the weapon too. */
 export const basicOf = u => {
-  const b = u.bar?.[0] || BASIC[u.kind],
-    n = u.bar?.[1];
+  const at = u.mute && aloud(u.bar?.[0]) ? 1 : 0,
+    b = u.bar?.[at] || BASIC[u.kind],
+    n = u.bar?.[at + 1];
   return u.arms && (u.cd?.[b] || shotsOf(u, b) === 0) && (armed(n) || n === 'dagger') ? n : b;
 };
 /** What each class can do in a fight before it has learned anything. A mage's spells come after these. */
@@ -682,6 +687,8 @@ KNACK.paladin = KNACK.ranger = KNACK.fighter;
 export const saveOf = (sv, cls, kind) => (cls ? Math.max(5, Math.min(95, sv + Math.max(...partsOf(cls).map(c => KNACK[c][kind])))) : sv);
 
 /** Whether a thing reaches up to the ceiling: a pillar, or the wall of a crooked room. */
+/** What enemies cannot do in silence: a song, putting others together again, and calling more of the dead. See the traits in foes.js. */
+const UNHEARD = { sing: 0, knit: 0, call: '' };
 const tallAt = p => p === 'pillar' || p === 'wall';
 export class Fight {
   /** `goal` is what has to be done here: see goals.js. `plus` holds the smith's work: { brannoc: { w: 1, a: 2 } }. */
@@ -848,6 +855,7 @@ export class Fight {
       [n, s, p] = F.dmg;
     return this.put(kind, 'foe', x, y, {
       ...F,
+      ...(this.hush && UNHEARD),
       ...(this.kit && OTHER[kind] && { doom: OTHER[kind].doom }),
       dmg: [n, s, p + (E.dmg || 0)],
       hp,
@@ -855,6 +863,12 @@ export class Fight {
       hit: 1 + (this.fierce ? this.depth : Math.floor(this.depth / 2)) + (E.hit || 0),
       left: 0,
     });
+  }
+  /** A spell of silence lies on the room: neither side can say a spell or a prayer, and no song or handbell of an enemy is heard. Whatever was cast before the fight stays. */
+  silence() {
+    this.hush = 1;
+    for (const u of this.units) Object.assign(u, u.side === 'hero' ? { mute: 1 } : UNHEARD);
+    return this;
   }
   knows(u, t) {
     return !!u.tal?.includes(t);
@@ -1369,21 +1383,23 @@ export class Fight {
         ? 'Paralysed'
         : u.acted
           ? 'Already acted'
-          : Feats.narrowed(u, ab, A || {})
-            ? Feats.narrowed(u, ab, A)
-            : u.uses?.[ab] === 0
-              ? 'Used up'
-              : shotsOf(u, ab) === 0
-                ? `No ${weaponIn(u, ab).ammo} left`
-                : ab === 'potion' && !this.potions
-                  ? 'No potions'
-                  : u.cd?.[ab]
-                    ? `Ready in ${u.cd[ab]} round${u.cd[ab] > 1 ? 's' : ''}`
-                    : ab === 'hide' && !this.knows(u, 'dusk') && !this.shelter(u.x, u.y)
-                      ? 'Must be beside cover'
-                      : A
-                        ? ''
-                        : 'Unknown';
+          : this.hush && aloud(ab)
+            ? `Silence: no ${aloud(ab)}`
+            : Feats.narrowed(u, ab, A || {})
+              ? Feats.narrowed(u, ab, A)
+              : u.uses?.[ab] === 0
+                ? 'Used up'
+                : shotsOf(u, ab) === 0
+                  ? `No ${weaponIn(u, ab).ammo} left`
+                  : ab === 'potion' && !this.potions
+                    ? 'No potions'
+                    : u.cd?.[ab]
+                      ? `Ready in ${u.cd[ab]} round${u.cd[ab] > 1 ? 's' : ''}`
+                      : ab === 'hide' && !this.knows(u, 'dusk') && !this.shelter(u.x, u.y)
+                        ? 'Must be beside cover'
+                        : A
+                          ? ''
+                          : 'Unknown';
   }
   /** What using `ab` on a square would do. `from` asks the same question from another square. */
   forecast(u, ab, x, y, from) {
@@ -2676,6 +2692,7 @@ export class Fight {
    * the middles of further bursts. Returns whether he has marked it now.
    */
   doomTurn(f) {
+    if (this.hush) return false;
     if (this.doom) {
       const { x, y, tiles, more = [] } = this.doom,
         n = this.edge?.boss.doom || 3;

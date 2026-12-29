@@ -1,6 +1,7 @@
 // What can be tried at the door of a room before a fight, and what it does to that fight: talking to whoever is inside, and one skill for each class.
 // Plain data and no drawing. The steps of a game that use it are in skills.js.
 import { COST, FOES } from './foes.js';
+import { isSilent } from './themes.js';
 
 /** Those with nothing left in them that could follow a sentence. */
 const DUMB = ['hound', 'heap', 'cinder', 'slag', 'iron', 'rat', 'jelly'];
@@ -11,7 +12,7 @@ export const restless = r => Math.min(r.pack.length - 1, undead(r).length, Math.
 /**
  * `opens` marks the two that open the door, in the words of their button. One of them is the last thing that is done at a door, and the party goes in after it. All others come before that.
  * `cls` is who can do it, and without it anybody can. `check` is the ability, and `p` the chance for an average score, as in story.js. `d` says what it brings,
- * `no` why it cannot work in a room, which nobody is told before trying it, and `vain` the story of that, `ok` and `bad` how it went as a story, and `won` and `lost` what that means for the fight in plain words. What a success does to the enemies is in `prepare`.
+ * `no` why it cannot work in a room, which nobody is told before trying it, and `vain` the story of that, or `deaf` if it is the silence in there, `ok` and `bad` how it went as a story, and `won` and `lost` what that means for the fight in plain words. What a success does to the enemies is in `prepare`.
  */
 export const SKILLS = {
   // The only way to know what is inside before the door opens. A thief's ears are `keen`, and one is asked first.
@@ -89,7 +90,8 @@ export const SKILLS = {
     check: 'wis',
     p: 60,
     d: 'One in four of the undead lies down for good, and at least one.',
-    no: r => (restless(r) < 1 ? 'Nobody here can be laid to rest' : ''),
+    no: r => (isSilent(r.name) ? 'No prayer can be heard in this room' : restless(r) < 1 ? 'Nobody here can be laid to rest' : ''),
+    deaf: '{who} says the whole prayer, but a spell of silence lies on the room behind the door, and nobody in there can hear it.',
     vain: '{who} says the whole prayer, but there is nobody in there whom it could lay to rest.',
     ok: '{who} says the prayer for the dead, which nobody has ever said for them. At least one of them lies down and does not get up again.',
     bad: '{who} prays through the keyhole, but the bell is so loud that the dead cannot hear it.',

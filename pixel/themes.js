@@ -7,7 +7,9 @@
  * covers and blocks exactly like the tomb or the pillar in its place.
  */
 const room = (n, told, long, tall, ...wall) => [n, { told, long: long.split(' '), tall: tall.split(' '), wall }];
-/** `plan` gives a room a floor of its own, see ODD_ROOMS in dungeon.js. In a `silent` room nothing can be heard. */
+/** Said on the way in and before the fight. */
+export const SILENCE = 'A spell of silence lies on this room. No sound can be heard in it, and nobody can cast spells or say prayers.';
+/** `plan` gives a room a floor of its own, see ODD_ROOMS in dungeon.js. In a `silent` room nothing can be heard, and nobody can cast a spell or say a prayer: see `silence` in rules.js. */
 const odd = (more, [n, t]) => [n, { ...t, ...more }];
 
 export const POOL = {
@@ -77,18 +79,7 @@ export const POOL = {
           'candles',
         ),
       ),
-      odd(
-        { silent: true },
-        room(
-          'The Quiet Room',
-          'A spell of silence lies on this room. No sound can be heard in it.',
-          'pew',
-          'statue',
-          'candles',
-          'bell white',
-          'books',
-        ),
-      ),
+      odd({ silent: true }, room('The Quiet Room', SILENCE, 'pew', 'statue', 'candles', 'bell white', 'books')),
     ],
     vault: [
       room('The Alms Vault', 'Money for the poor was kept here.', 'coffer', 'square', 'safes', 'cup red'),
@@ -174,6 +165,7 @@ const THEMES = new Map(
 );
 /** What belongs to a room of this name, or null. */
 export const themeOf = name => THEMES.get(name) || null;
+export const isSilent = name => !!themeOf(name)?.silent;
 /** Every picture that hangs on a wall somewhere. The halls count them from here. */
 export const WALLS = [...new Set([...THEMES.values()].flatMap(t => t.wall))];
 /** What stands on the square x, y of a room in place of a tomb, 'long', or of a pillar, 'tall'. Neighbours in a room take turns. */

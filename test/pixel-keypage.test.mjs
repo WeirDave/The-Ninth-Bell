@@ -123,6 +123,27 @@ test('in the halls and in a fight the new key does it, and the buttons name it',
   await key('k');
   assert.notEqual(walkPos().a, a);
 });
+test('the screen before a fight in the silent room says that nobody can cast or pray', async () => {
+  for (const told of [[], ['goal:candles', 'goal:glass']]) {
+    const S = game(1, ['fighter', 'thief', 'cleric', 'mage'], 100);
+    Saga.descend(S, 1);
+    const r = S.levels[1].rooms.find(q => q.kind === 'crypt' && q.pack.length);
+    r.name = 'The Quiet Room';
+    r.goal = 'candles';
+    S.told.push(...told);
+    Saga.meetRoom(S, r.id, 0);
+    S.talk = null;
+    S.stage = 'prep';
+    await playOn(S);
+    const all = words().join(' ');
+    assert.match(all, /No spells and no prayers in this room/);
+    assert.match(all, /the enemies too/);
+    assert.match(all, /Lay on Hands work/);
+    if (!told.length) assert.match(all, /When all three candles burn, the fight is won/);
+  }
+  B.game.toTitle();
+  await frame(2);
+});
 test('a name is typed with the letters as they are', async () => {
   B.game.toTitle();
   B.game.create();

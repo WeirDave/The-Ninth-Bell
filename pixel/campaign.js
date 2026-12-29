@@ -1,6 +1,6 @@
 // The screens of a game outside the fight, and what passes between them: the opening, the halls, getting ready, rewards, camp, talents and the end.
 import { pulse } from './motion.js';
-import { ABIL, SPELLBOOK, PRAYERBOOK, usesOf, explain, GEAR, FOES, picOf } from './rules.js';
+import { ABIL, SPELLBOOK, PRAYERBOOK, usesOf, aloud, explain, GEAR, FOES, picOf } from './rules.js';
 import * as Saga from './saga.js';
 import { CLASSES, ABILITY_NAME } from './party.js';
 import { isA, isPair, leaderOf } from './classes.js';
@@ -10,7 +10,7 @@ import { NOTES, ENDINGS, GOALS, talkOf, endingOf, endingPages, remark } from './
 import { aboutOf, OTHER } from './foes.js';
 import { taskOf, LESSON } from './goals.js';
 import { harder, strength } from './danger.js';
-import { themeOf } from './themes.js';
+import { themeOf, isSilent, SILENCE } from './themes.js';
 import { END_ROOMS } from './endrooms.js';
 import {
   drawWalk,
@@ -316,7 +316,7 @@ function drawHalls(G) {
   }
   if (!mapShown()) {
     // Whatever can be done for the party on the way, one below the other.
-    const cure = Saga.worst(S) && Saga.nextCure(S);
+    const cure = Saga.worst(S) && Saga.nextCure(S, walkPos() || S.pos);
     let y = 19;
     const add = (s, f) => {
       wideButton(4, y, 100, s, f, true, 17);
@@ -705,6 +705,7 @@ function drawPrep(G) {
     low = Saga.shortOf(S),
     tired = S.party.filter(q => low.includes(q) || Saga.wearyOf(S).includes(q)),
     own = END_ROOMS[r.end],
+    hush = isSilent(r.name),
     t = pick
       ? told(m, pick)
       : F
@@ -712,7 +713,8 @@ function drawPrep(G) {
             `${F.name}: ${F.undead ? 'undead' : 'living'}, ${Saga.foeHpIn(S, tip.kind)} hit points`,
             aboutOf(tip.kind, r.kit && OTHER[tip.kind]?.doom),
           ]
-        : lesson(S, r) ||
+        : (hush && inSilence(S, r, low)) ||
+          lesson(S, r) ||
           (own && !triesOf(r).length
             ? ['', own.told, tired.length ? spentBy(tired, low) : `${touch ? 'Tap' : 'Point at'} an enemy to read about it.`]
             : triesOf(r).length
@@ -739,13 +741,28 @@ function drawPrep(G) {
     137,
     60,
     t,
-    pick || F ? OR : CR,
-    pick && pick !== 'turn' && `${ABIL[pick].can ? 'Cantrips' : ABIL[pick].pr ? 'Prayers' : 'Spells'} are changed after a rest`,
+    pick || F || hush ? OR : CR,
+    pick && hush && aloud(pick)
+      ? 'Cannot be used in this room'
+      : pick && pick !== 'turn' && `${ABIL[pick].can ? 'Cantrips' : ABIL[pick].pr ? 'Prayers' : 'Spells'} are changed after a rest`,
   );
   wideButton(W / 2 - 124, 202, 120, withKey('Esc', 'Step back'), () => retreat(G), true, 22);
   wideButton(W / 2 + 4, 202, 120, keyed('Begin the fight'), () => engage(G), true, 22);
   party(G);
 }
+/** Before a fight in a room with a spell of silence on it. This comes before everything else, because half of the party may have to fight in another way. */
+const inSilence = (S, r, low) => [
+  'No spells and no prayers in this room',
+  [
+    SILENCE,
+    'This goes for the enemies too. Weapons, potions and Lay on Hands work.',
+    lesson(S, r)?.[0] || '',
+    triesOf(r).length ? outlook(r) : '',
+    low.length ? `Few shots left: ${low.map(m => m.name).join(', ')}.` : '',
+  ]
+    .filter(Boolean)
+    .join(' '),
+];
 function retreat(G) {
   const S = G.S;
   SFX.tick();

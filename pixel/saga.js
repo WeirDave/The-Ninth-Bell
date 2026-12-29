@@ -23,7 +23,8 @@ import { grant, recruits, guessLeaning, leaningOf, slots, praying, chooses, wear
 import { full, maxOf, mend, plusAt, called, kindOf, handles, calledWhole, at, mayImprove, improve, improved, stepOf } from './sheet.js';
 import { roll } from './treasure.js';
 import { isA, leaderOf } from './classes.js';
-import { makeLevel, addLantern, addTale, houseBeds, houseCistern, place, doorIn, arrival } from './dungeon.js';
+import { makeLevel, addLantern, addTale, houseBeds, houseCistern, place, doorIn, arrival, roomAt } from './dungeon.js';
+import { isSilent } from './themes.js';
 import { makeLock } from './locks.js';
 import { TRAPS, trapKind, hurtBy } from './traps.js';
 import { LATE_FROM, CORES, CHIME, coresOf } from './late.js';
@@ -686,6 +687,7 @@ export function battle(S, begin = true) {
   F.nat = 1;
   if (Cistern.isCistern(r)) F.wet = 1;
   prepare(F, r);
+  if (isSilent(r.name)) F.silence();
   return begin ? F.begin(quickest(S.party), surprised(r), warned(r)) : F;
 }
 /** Enemies that have nothing to carry things in. */
@@ -896,9 +898,13 @@ const healers = (S, k) =>
     .map(m => [m, castsLeft(m).find(q => q.k === k)?.left || 0])
     .filter(q => q[1] > 0)
     .sort((a, b) => b[1] - a[1]);
-/** The healing prayer that would be used next in the halls, as { k, left }, or undefined. The stronger one is kept for later, and Lay on Hands, which no weapon improves, for last. */
-export const nextCure = S =>
-  ['cure', 'serious', 'lay'].map(k => ({ k, left: healers(S, k).reduce((n, q) => n + q[1], 0) })).find(q => q.left);
+/** Whether a spell of silence lies on the place where the party stands in the halls. */
+const hushed = (S, at) => !!at && !!S.levels[S.depth] && isSilent(roomAt(S.levels[S.depth], Math.floor(at.x), Math.floor(at.y))?.name);
+/** The healing prayer that would be used next in the halls, as { k, left }, or undefined. In a silent room only Lay on Hands is left. The stronger one is kept for later, and Lay on Hands, which no weapon improves, for last. */
+export const nextCure = (S, at = S.pos) =>
+  (hushed(S, at) ? ['lay'] : ['cure', 'serious', 'lay'])
+    .map(k => ({ k, left: healers(S, k).reduce((n, q) => n + q[1], 0) }))
+    .find(q => q.left);
 /** Between fights a potion or a prayer goes to whoever needs it most, and heals as much as in a fight. */
 function healNow(S, n, how) {
   const m = worst(S),
