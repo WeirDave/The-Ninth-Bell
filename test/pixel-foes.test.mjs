@@ -108,6 +108,8 @@ test('packs are never too large, too strong or out of place', () => {
     );
     for (const k of ['chorister', 'sexton', 'heap', 'iron', 'slag']) assert.ok(count(P, k) <= 1, what);
   }
+  // The copies of the party come out of the mirrors of one room.
+  met.copy = new Set(['ossuary']);
   // One lives in the water of the old cistern and nowhere else, and the librarians only in their library.
   for (const k of ['friar', 'bard']) (met[k] ||= new Set()).add('undercroft');
   for (const k of kinds) assert.ok(k === DWELLER || met[k] || Object.values(END_ROOMS).some(E => E.pack.includes(k)), `${k} is never met`);

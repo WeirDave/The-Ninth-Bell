@@ -72,6 +72,7 @@ import {
   enlarged,
   headOf,
   palOf,
+  shapeOf,
   ui,
   inBox,
   button,
@@ -621,7 +622,8 @@ function spentBy(L, low) {
         .join(', ')}${L.length > 1 ? ' and ' : ''}${L.at(-1).name}. The page about each of them says how much is left.`;
 }
 /** Who is in the room, on the left. More kinds than have room for their names are shown as pictures alone. */
-function drawFoes(pack, tip) {
+function drawFoes(pack, tip, S = null) {
+  if (S) return drawCopies(S, pack.length, tip);
   const n = {};
   for (const k of pack) n[k] = (n[k] || 0) + 1;
   const K = Object.keys(n),
@@ -642,6 +644,29 @@ function drawFoes(pack, tip) {
     } else if (many) text(x + 24, y + 9, many);
     button(x, y, w, 25, null, { kind: k });
   });
+}
+/** In the Mirror Room the enemies are the party itself. `n` is how many are still up: a prayer at the door lays the weakest to rest first. */
+function drawCopies(S, n, tip) {
+  const all = Array.from({ length: Math.max(n, S.party.length) }, (_, i) => S.party[i % S.party.length]),
+    gone = all
+      .map((m, i) => [Saga.maxOf(m), i])
+      .sort((a, b) => a[0] - b[0])
+      .slice(0, all.length - n)
+      .map(q => q[1]);
+  panel(8, 34, 224, 99, '#5c4a46');
+  text(16, 40, 'Waiting inside');
+  all
+    .filter((_, i) => !gone.includes(i))
+    .forEach((m, i) => {
+      const x = 14 + (i % 2) * 108,
+        y = 51 + (i >> 1) * 27,
+        k = shapeOf({ like: m.id, kind: m.id });
+      panel(x, y, 104, 25, tip?.kind === 'copy' && tip.of === m.id ? '#ffffff' : RED, '#2c263a');
+      headOf(k, x + 1, y + 3, palOf(k), 19);
+      text(x + 23, y + 4, 'Undead');
+      text(x + 23, y + 14, short(m.name, 78));
+      button(x, y, 104, 25, null, { kind: 'copy', of: m.id });
+    });
 }
 /** The spells that are ready, on the right. They can only be read here, because they are chosen after a rest. */
 function drawReady(S, M, m, tip) {
@@ -697,10 +722,11 @@ function drawPrep(G) {
   wash();
   head(G, r.name, taskOf(r.goal, FOES[r.pack.find(k => FOES[k].boss)]?.name));
   // What the room holds is not told here: nobody has been inside yet.
-  drawFoes(stillUp(r), tip);
+  drawFoes(stillUp(r), tip, themeOf(r.name)?.mirror && S);
   if (m) drawReady(S, M, m, tip);
   else drawPeople(S);
   const F = tip?.kind && FOES[tip.kind],
+    twin = tip?.of && S.party.find(q => q.id === tip.of),
     pick = tip?.known,
     low = Saga.shortOf(S),
     tired = S.party.filter(q => low.includes(q) || Saga.wearyOf(S).includes(q)),
@@ -710,7 +736,9 @@ function drawPrep(G) {
       ? told(m, pick)
       : F
         ? [
-            `${F.name}: ${F.undead ? 'undead' : 'living'}, ${Saga.foeHpIn(S, tip.kind)} hit points`,
+            twin
+              ? `Undead ${twin.name}: ${Saga.copyHpIn(S, twin)} hit points`
+              : `${F.name}: ${F.undead ? 'undead' : 'living'}, ${Saga.foeHpIn(S, tip.kind)} hit points`,
             aboutOf(tip.kind, r.kit && OTHER[tip.kind]?.doom),
           ]
         : (hush && inSilence(S, r, low)) ||

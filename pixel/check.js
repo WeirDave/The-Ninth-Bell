@@ -200,6 +200,18 @@ function battle(F, party) {
     need(u, 'b', 'dead down', false);
     if (u.side === 'foe') {
       if (!Object.hasOwn(FOES, u.kind) || !Array.isArray(u.dmg) || !u.dmg.every(number)) lost('foe');
+      if (u.kind === 'copy') {
+        // The undead copy of somebody: see mirror.js.
+        if (!CLASSES[u.cls] || !thing(u.arms) || !string(u.arms.lead)) lost('copy');
+        need(u, 'a', 'bar tal spells prayers', []);
+        need(u, 'o', 'uses cd', {});
+        need(u, 'o', 'more', { hit: 0, dmg: 0 });
+        only(u, 'bar', k => Object.hasOwn(ABIL, k));
+        numbers(u.uses, 1);
+        numbers(u.cd, 1);
+        need(u, 'n', 'own plus', 0);
+        may(u, 's', 'like way still');
+      }
       continue;
     }
     if (!party.some(m => m.id === u.kind)) lost('hero');

@@ -224,14 +224,14 @@ export function sprite(kind, pal = '', flip = false, mode = '') {
   let worn;
   if (isStand(kind)) return (looks[key] = stand(kind, { flip, mode }));
   if (isMonster(kind)) return (looks[key] = monster(kind, P, { flip, mode }));
-  const { spr, race, wep } = cast[kind] || { spr: kind, race: 'human', wep: ON_TITLE[kind] };
+  const { spr, race, wep, dead } = cast[kind] || { spr: kind, race: 'human', wep: ON_TITLE[kind] };
   if (!isBody(spr)) throw new Error(`There is no picture of ${kind}`);
   for (const k of pal ? pal.split(',') : [])
     if (bodyPal[k]) {
       Object.assign(P, bodyPal[k].pal);
       worn = bodyPal[k].worn;
     }
-  return (looks[key] = build(spr, race, wep, P, { flip, mode, worn }));
+  return (looks[key] = build(spr, race, wep, P, { flip, mode, worn, dead }));
 }
 /** How tall somebody is on the screen, for what floats over their head. */
 export const tall = k => sprite(k, palOf(k)).height;
@@ -291,7 +291,11 @@ export function dress(m) {
     race: m.race,
     wep: m.wep || usual(m.cls),
   };
+  // The same person as an undead copy: see mirror.js.
+  cast['~' + m.id] = { ...cast[m.id], dead: 1 };
 }
+/** The name of the picture of somebody in a fight. */
+export const shapeOf = u => (u.like && cast['~' + u.like] ? '~' + u.like : u.kind);
 export const palOf = k => cast[k]?.key || '';
 const fires = {};
 export function flame(q, x, y, flip, cut = 0) {

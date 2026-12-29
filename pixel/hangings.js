@@ -142,6 +142,22 @@ const NOTICE = [written('NO'), written('TALKING')];
 /** The height of the middle of the notice. */
 export const NOTICE_AT = 52;
 const PAINT = {
+  // A large mirror in a frame of gilded wood, with a round top. Something pale stands in it that is not in the room.
+  glass: (u, v) => {
+    const q = abs(u),
+      top = 74 - (q * q) / 34,
+      d = min(24 - q, v - 14, top - v);
+    if (d < 0) return null;
+    if (d < 3.4) return ['b8893a', d < 1 ? 0.6 : d > 2.6 ? 0.55 : 1.05 + 0.25 * sin((u + v) * 0.9)];
+    const y = v - 48,
+      head = hypot(u / 5.4, y / 6.6) < 1,
+      body = y < -5 && y > -31 && q < min(11, 4 + (-5 - y) * 1.1);
+    if (head && ((abs(q - 2.3) < 1.3 && abs(y - 0.6) < 1.5) || (q < 2.6 && y < -3 && y > -4.6))) return ['1c2430', 0.7];
+    if (head) return ['a8bcb0', 0.85];
+    if (body) return ['6c8480', 0.72 + 0.12 * sin(u * 0.9)];
+    const shine = (u * 0.9 + v + 200) % 38;
+    return ['7c98a8', shine < 5 ? 1.35 : shine < 7 ? 0.8 : 0.62 + (v - 14) * 0.004];
+  },
   notice: (u, v) => {
     const q = abs(u),
       y = v - NOTICE_AT,

@@ -25,6 +25,7 @@ import { roll } from './treasure.js';
 import { isA, leaderOf } from './classes.js';
 import { makeLevel, addLantern, addTale, houseBeds, houseCistern, place, doorIn, arrival, roomAt } from './dungeon.js';
 import { isSilent, themeOf } from './themes.js';
+import { copyHp } from './mirror.js';
 import { makeLock } from './locks.js';
 import { TRAPS, trapKind, hurtBy } from './traps.js';
 import { LATE_FROM, CORES, CHIME, coresOf } from './late.js';
@@ -553,8 +554,11 @@ export const roomOf = S => S.levels[S.depth].rooms.find(r => r.id === S.enc?.roo
 export function housed(S, id) {
   const r = S.levels[S.depth].rooms.find(q => q.id === id),
     own = themeOf(r.name)?.pack;
-  if (own && r.pack.length && !r.cleared && !r.worn && !triesOf(r).length) r.pack = [...own];
+  if (own && r.pack.length && !r.cleared && !r.worn && !triesOf(r).length)
+    r.pack = themeOf(r.name).mirror ? Array(alone(S) ? sizeOf(S) : S.party.length).fill(own[0]) : [...own];
 }
+/** The hit points of the undead copy of `m` in this room. */
+export const copyHpIn = (S, m) => copyHp(full(m).max, growOf(S) * wornOf(roomOf(S)), edgeIn(S).hp);
 export function meetRoom(S, id, door) {
   housed(S, id);
   S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } };

@@ -44,6 +44,7 @@ import {
   headOf,
   dress,
   palOf,
+  shapeOf,
   ui,
   inBox,
   button,
@@ -685,7 +686,7 @@ async function show(e) {
       } else if (FOR_ALL[e.fx]) {
         const P = FOR_ALL[e.fx],
           of = side => Object.values(V).filter(q => q.u.side === side && !q.u.dead),
-          o = { r: 110, tall: tall(v.u.kind) };
+          o = { r: 110, tall: tall(shapeOf(v.u)) };
         let at = [x, y];
         if (e.fx === 'prayer') {
           // The window lies under the middle of the party, and is as wide as they stand apart.
@@ -698,10 +699,13 @@ async function show(e) {
         spell(P.from, ...at, now, o);
         // It reaches one after the other.
         const reaches = (k, side) => {
-          for (const [i, q] of of(side).entries()) spell(k, ...foot(q), now, { late: 90 + i * 80, tall: q.u.down ? 14 : tall(q.u.kind) });
+          for (const [i, q] of of(side).entries())
+            spell(k, ...foot(q), now, { late: 90 + i * 80, tall: q.u.down ? 14 : tall(shapeOf(q.u)) });
         };
-        if (P.on) reaches(P.on, 'hero');
-        if (P.foes) reaches(P.foes, 'foe');
+        // An undead copy says its prayers for its own side.
+        const [ours, against] = v.u.side === 'foe' ? ['foe', 'hero'] : ['hero', 'foe'];
+        if (P.on) reaches(P.on, ours);
+        if (P.foes) reaches(P.foes, against);
       } else {
         if (a && a !== v) spell('charge', ...foot(a), now, { c: '#' + e.c, holy: ['protect', 'aid'].includes(e.fx) });
         if (e.fx === 'mirror') v.split = now;
@@ -1807,8 +1811,8 @@ function drawUnit(v) {
       dot(x - w, low + j, k, 0.5, col, f);
       dot(x + w + 0.5 - k, low + j, k, 0.5, col, f);
     }
-  const pal = u.side === 'hero' ? palOf(u.kind) : '',
-    S = sprite(u.kind, pal, v.flip, motion.on && now - (v.flash ?? -999) < 90 ? 'white' : ''),
+  const shape = shapeOf(u),
+    S = sprite(shape, palOf(shape), v.flip, motion.on && now - (v.flash ?? -999) < 90 ? 'white' : ''),
     bx = x - S.width / 2,
     bot = y + 4,
     at = n => Math.round(n * 2) / 2;
@@ -1914,7 +1918,7 @@ function tinted(S, c) {
 /** Small signs beside somebody for what lasts longer than a moment. */
 function marks(u, T, x, y) {
   const sway = Math.round(Math.sin(now / 320) * 2) / 2,
-    top = y - tall(u.kind);
+    top = y - tall(shapeOf(u));
   if (T.includes('Shielded')) {
     g.globalAlpha = 0.16 + 0.05 * pulse(now / 300);
     g.fillStyle = '#7ab8ff';
@@ -1965,7 +1969,7 @@ function drawBars(v, F2) {
   const u = v.u;
   if (u.dead || u.down || v.fade < 1) return;
   const [x, y] = foot(v),
-    t = y - (u.tags.includes('Knocked down') ? 24 : tall(u.kind)) - 2,
+    t = y - (u.tags.includes('Knocked down') ? 24 : tall(shapeOf(u))) - 2,
     w = 18;
   rect(x - w / 2 - 1, t - 1, w + 2, 4, '#0c0912');
   rect(x - w / 2, t, w, 2, '#3a2a34');
@@ -2280,7 +2284,7 @@ function drawFight(dt) {
       const v = V[h.id];
       if (!v || h.p === undefined) continue;
       const [x, y] = foot(v);
-      chip(x, y - tall(v.u.kind) - 14, h.ally ? 'ALLY!' : h.p + '%', h.ally ? '#c01838' : '#b8481c');
+      chip(x, y - tall(shapeOf(v.u)) - 14, h.ally ? 'ALLY!' : h.p + '%', h.ally ? '#c01838' : '#b8481c');
     }
   if (ready && P?.walk?.length) {
     const [x, y] = P.walk.at(-1),
@@ -2297,13 +2301,13 @@ function drawFight(dt) {
     g.globalAlpha = 1;
     const under = thrown.some(q => q.v === f.v && q.R.save);
     // Somebody at the side of the hall may be told more than there is room for.
-    mid(Math.round(fitting(near, x, tw(f.s))), y - (under ? 8 : tall(f.v.u.kind) + 12) - k * 14, f.s, f.c);
+    mid(Math.round(fitting(near, x, tw(f.s))), y - (under ? 8 : tall(shapeOf(f.v.u)) + 12) - k * 14, f.s, f.c);
   }
   floats = floats.filter(f => now - f.t < 1100);
   thrown = thrown.filter(q => q.left || now - q.at < READ);
   for (const q of thrown) {
     const [x, y] = foot(q.v);
-    drawThrow(q.R, x, y - tall(q.v.u.kind) - 22, q.left, now - q.at, q.v.u.side === 'foe');
+    drawThrow(q.R, x, y - tall(shapeOf(q.v.u)) - 22, q.left, now - q.at, q.v.u.side === 'foe');
   }
   g.restore();
   drawHud(ready, P);
@@ -2367,7 +2371,7 @@ function drawHud(ready, P) {
   for (const u of foes) {
     const on = hover && F.at(...hover)?.id === u.id;
     panel(X, 2, w0, 18, on ? GOLD : RED, '#2c263a');
-    headOf(u.kind, X, 4, '', 13);
+    headOf(shapeOf(u), X, 4, palOf(shapeOf(u)), 13);
     const bar = Math.min(16, step - 2);
     rect(X + 2, 21, bar, 2, '#3a2a34');
     rect(X + 2, 21, Math.max(1, Math.round((bar * u.hp) / u.max)), 2, '#e85050');
@@ -2391,7 +2395,7 @@ function drawHud(ready, P) {
     // Whoever stands on the marked square hides most of it, so an arrow shows which figure belongs to the portrait.
     if (D && v) {
       const [x, y] = foot(v),
-        [X, Y] = onScreen(x, y - (v.u.down ? 10 : tall(v.u.kind) + 6));
+        [X, Y] = onScreen(x, y - (v.u.down ? 10 : tall(shapeOf(v.u)) + 6));
       // The line of the help is drawn over the room, so the arrow stands below it.
       const q = told && lineBox(told.t, warn ? 12 : 0),
         least = q && X > q.x - 6 && X < q.x + q.w + 6 ? q.y + q.h + 18 : 40;
@@ -2707,7 +2711,7 @@ function drawHelp(ready, down) {
   }
   const foe = at.id !== undefined,
     [x, y] = foe ? foot(V[at.id]) : spot(at.x, at.y, 16),
-    [X, Y] = onScreen(x, y - (foe ? tall(at.kind) + 4 : F.goal === 'candles' ? 28 : 20));
+    [X, Y] = onScreen(x, y - (foe ? tall(shapeOf(at)) + 4 : F.goal === 'candles' ? 28 : 20));
   if ((hover && hover[0] === at.x && hover[1] === at.y) || X < 6 || X > W - 6 || Y > 222) return;
   arrow(X, X > q.x - 6 && X < q.x + q.w + 6 ? Math.max(Y, q.y + q.h + 18) : Math.max(Y, 40));
 }

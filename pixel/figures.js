@@ -219,6 +219,29 @@ export function collar(f, A, R, w = 8, h = 5, o = {}) {
 
 // ---------- heads. The middle of a head is at (x, y).
 const EYE = '#241a2c';
+/** The colours of somebody who has been dead for a long time: everything has faded, and the skin is the colour of bone. */
+const rotten = P => {
+  const fade = (c, to, k) =>
+    [0, 2, 4]
+      .map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * (1 - k) + parseInt(to.slice(i, i + 2), 16) * k))
+      .map(n => n.toString(16).padStart(2, '0'))
+      .join('');
+  const Q = Object.fromEntries(Object.entries(P).map(([k, c]) => [k, /^[0-9a-f]{6}$/i.test(c) ? fade(c, '46544c', 0.6) : c]));
+  return { ...Q, s: 'c8cca4', S: '6c7452', V: '9affc0', v: '2c7a58' };
+};
+/** A face with nothing left in it but light: holes for the eyes, no nose, and teeth. */
+const deadFace = (f, x, y, S) =>
+  f.dots(
+    x - 5,
+    y - 3,
+    ['.kkk...kkk.', 'kkkkk.kkkkk', 'kkgkk.kkgkk', 'kkkkk.kkkkk', '.kkk.k.kkk.', '.....k.....', 'c.........c', '.kbkbkbkbk.', '.kkkkkkkkk.'],
+    {
+      k: '#16141a',
+      g: '#9affc0',
+      b: S[5],
+      c: S[1],
+    },
+  );
 /** The face itself, with eyes that look to the right. `frown` lowers the brows, and `old` puts lines in it. */
 export function face(
   f,
@@ -242,6 +265,8 @@ export function face(
     S,
     { round: 0.5, b: 0.14 },
   );
+  if (C.dead) deadFace(f, x, y, S);
+  if (C.dead) return ear ? ears(f, x, y, C, ear) : undefined;
   f.dots(
     x - 4,
     y - 3,
@@ -1067,9 +1092,10 @@ function stars(f, A, R) {
   ])
     if (hip + b < foot - 5) f.dots(x(a) - 1, hip + b, ['.g.', 'ghg', '.g.'], { g: R[3], h: R[5] });
 }
-export function flameAt(f, x, y, s = 1) {
-  const O = ramp('ff8a28', 'c83218'),
-    Y = ramp('ffd860', 'f08020');
+/** `cold` is the green fire of the dead. */
+export function flameAt(f, x, y, s = 1, cold = 0) {
+  const O = cold ? ramp('58e0a0', '1c6a50') : ramp('ff8a28', 'c83218'),
+    Y = cold ? ramp('d0ffe0', '48c890') : ramp('ffd860', 'f08020');
   f.poly(
     [
       [x - 4 * s, y],
@@ -1106,10 +1132,11 @@ const PLAIN = { w: 0, a: 0, tone: {} };
  * Paints somebody. `spr` is how they are dressed, `P` the colour of every letter, and `wep` what they hold. `worn` names the find in each place,
  * with the smith's work on the weapon as `w` and on the armour as `a`, and the light of each find in `tone`.
  */
-export function build(spr, race, wep, P, { worn: W = PLAIN, ...o } = {}) {
+export function build(spr, race, wep, P, { worn: W = PLAIN, dead = 0, ...o } = {}) {
+  if (dead) P = rotten(P);
   const B = BODY[spr],
     A = stance(race),
-    C = colours(P),
+    C = { ...colours(P), dead },
     f = new Model(80, 88),
     hx = MID,
     hy = A.head,
@@ -1146,7 +1173,7 @@ export function build(spr, race, wep, P, { worn: W = PLAIN, ...o } = {}) {
     f.ell(off[0] - 1, off[1] - 5, 3.8, 3.8, C.glow, { b: 0.12 });
     f.box(off[0] - 3, off[1] - 7, 2, 2, '#ffffff');
   }
-  if (B.fire && !W.offhand) flameAt(f, off[0] - 0.6, off[1] - 3, 0.82);
+  if (B.fire && !W.offhand) flameAt(f, off[0] - 0.6, off[1] - 3, 0.82, dead);
   shoulders(f, A, W);
   cape(f, A, W);
   const own = q => {

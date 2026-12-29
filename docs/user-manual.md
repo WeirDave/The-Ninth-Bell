@@ -353,6 +353,12 @@ Two rooms of the Undercroft are different:
 
 <p align="center"><img src="images/quiet-room.png" width="720" alt="A fight in the Quiet Room, a library with shelves of books and scrolls and a large sign on the wall: No talking"></p>
 
+One room of the Ossuary is different:
+
+- **The Mirror Room** is full of mirrors, and its enemies are undead copies of the party, one for each person: "Undead" and the name. A copy has the same class, weapon, armour class, chance to hit, spells and prayers, and as many casts as that person has left. It casts and heals like the party does. Charm Person, Invisibility and Ringing Hammer are the only spells and prayers that copies do not use, and Sleep, Hold Person and Command cost a person one turn. The copies have about two thirds of the hit points of the party. They have no potions and no talents that are actions of their own, except Smite, Pillar of Light and Miracle, and a magic item with a special power has only its bonuses. They are undead, so Turn Undead works on them and Sleep does not. The fight is won when all of them are defeated. Somebody who goes in alone meets four copies of themselves.
+
+<p align="center"><img src="images/mirror-room.png" width="720" alt="A fight in the Mirror Room, where every person of the party faces an undead copy"></p>
+
 ### The last room
 
 The stairs down lie behind the last room of a level, which is harder than the others. On levels 2, 4 and 6 a boss is in it. On levels 1, 3 and 5 it is a room with a name of its own, and its enemies always guard something to wear:

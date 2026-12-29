@@ -87,6 +87,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `feats.js` | What the masteries, the late finds and the bronze do in a fight. `rules.js` calls it |
 | `extra-rules.js` | The extra rules of a new game |
 | `magic.js` | The later spells, the cantrips and the prayers, with the pages they are chosen from |
+| `mirror.js` | The undead copies in the Mirror Room, and what they cast |
 | `approach.js` | What can be tried at the door of a room, and what it does to the fight |
 | `doorstep.js` | How each result at a door is told, so that forty doors do not all tell it in the same words |
 | `party.js` | Races, classes, dice, levels and people for hire |

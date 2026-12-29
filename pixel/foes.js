@@ -51,6 +51,8 @@ export const FOES = {
     post: 1,
     nerve: 10,
   },
+  // Somebody of the party, undead. All of its numbers come from mirror.js when a fight begins, and these only stand in for them.
+  copy: { name: 'Undead Copy', hp: 26, ac: 5, thac0: 16, mv: 5, sv: 45, dmg: [1, 8, 2], undead: 1, turn: 35 },
   // The four librarians, only in the library with a spell of silence on it. The bard could sing and the cleric could heal, if anybody could hear them.
   friar: {
     name: 'Friar Librarian',
@@ -185,6 +187,7 @@ export const COST = {
   doorward: 8,
   friar: 5,
   bard: 4,
+  copy: 7,
   jelly: 12,
   hound: 3,
   chorister: 3,
@@ -218,6 +221,7 @@ export const ABOUT = {
   pall: 'Its great black cloth hides whoever stands beside it, and they are hit 15% less often. Fell it first, or push it away.',
   doorward: 'It lets nobody pass, and every hit pushes back whoever it finds. It is slow: shoot it, or keep a wall behind you.',
   friar: 'A cleric who kept the books. A blow with its heavy book can knock anybody down. The silence stops its healing prayers.',
+  copy: 'Somebody of the party, but undead: the same weapon, armour, spells and prayers.',
   bard: 'A librarian who sang to the monks. It is quick, and its lute pushes back whoever it hits. The silence stops its song.',
   jelly:
     'It strikes everybody who stands beside it, and slows them. Arrows do half damage. Let the best armour stand there alone, and use spells.',

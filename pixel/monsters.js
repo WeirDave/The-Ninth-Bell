@@ -601,6 +601,20 @@ const FOES = {
     fist(f, A.hand, C.skin);
     return A;
   },
+  // Only for a copy of somebody whose own picture is missing: a figure of dull glass.
+  copy(f, P) {
+    const A = stance(),
+      R = ramp('8fa8a0', '4a5c60');
+    gown(f, A, R, { folds: 2 });
+    trunk(f, A, R, { folds: 1 });
+    arm(f, A, 1, [A.hand[0] - 2, A.hand[1]], R, { b: -0.12 });
+    arm(f, A, -1, [A.x(-11), A.sh + 13], R);
+    claw(f, ...A.hand, OLD);
+    claw(f, A.x(-11), A.sh + 14, OLD);
+    collar(f, A, colours(P).white, 9, 5);
+    skull(f, MID, A.head - 1, OLD, { glow: COLD, crack: 1 });
+    return A;
+  },
   friar(f, P) {
     const A = stance();
     habit(f, A, P);

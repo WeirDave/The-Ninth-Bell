@@ -7,6 +7,7 @@ import { isA, isPair, partsOf } from './classes.js';
 import { MAGIC, MAGIC_TEXT, BEASTS } from './magic.js';
 import { NEED, STAND, LAST_TOLL } from './goals.js';
 import * as Feats from './feats.js';
+import * as Mirror from './mirror.js';
 import { LATE_GEAR } from './late.js';
 import { ROLLED } from './treasure.js';
 export const GW = 11,
@@ -669,6 +670,8 @@ export const saveOf = (sv, cls, kind) => (cls ? Math.max(5, Math.min(95, sv + Ma
 /** Whether a thing reaches up to the ceiling: a pillar, or the wall of a crooked room. */
 /** What enemies cannot do in silence: a song, putting others together again, and calling more of the dead. See the traits in foes.js. */
 const UNHEARD = { sing: 0, knit: 0, call: '' };
+/** What `hurl` does. */
+const HURLED = ['hands', 'cone', 'ice', 'flames', 'acid', 'fireball', 'bolt', 'web', 'grease'];
 const tallAt = p => p === 'pillar' || p === 'wall';
 export class Fight {
   /** `goal` is what has to be done here: see goals.js. `party`, `blessed` and `casts` are for `enter`. */
@@ -721,7 +724,7 @@ export class Fight {
     this.enter(o);
     this.pack.forEach((k, i) => {
       const [x, y] = this.lairs[i];
-      this.foe(k, x, y);
+      this.foe(k, x, y, i);
     });
   }
   /** Puts the party where it comes in. `blessed` begins the fight with Bless, and `casts` gives everybody that many more of each spell. */
@@ -783,11 +786,21 @@ export class Fight {
     return u;
   }
   /** `edge` is what the setting "Enemies" adds: see danger.js. A fight saved before version 4.32.0 has none. */
-  foe(kind, x, y) {
+  foe(kind, x, y, i = 0) {
     const F = FOES[kind],
       E = (F.boss ? this.edge?.boss : this.edge) || {},
       hp = foeHp(kind, this.depth, this.grow * (E.hp || 1)),
       [n, s, p] = F.dmg;
+    if (kind === 'copy') {
+      // One for each of the party. Somebody alone meets the same one several times.
+      const L = this.heroes,
+        h = L[i % L.length],
+        full = Mirror.copyHp(h.max, this.grow, E.hp),
+        more = { hit: E.hit || 0, dmg: E.dmg || 0 };
+      const u = this.put(kind, 'foe', x, y, { ...F, ...Mirror.copyOf(h), more, hp: full, max: full, left: 0 });
+      Object.assign(u, Mirror.wielding(u, u.way, more));
+      return u;
+    }
     return this.put(kind, 'foe', x, y, {
       ...F,
       ...(this.hush && UNHEARD),
@@ -1116,6 +1129,7 @@ export class Fight {
         id: u.id,
         kind: u.kind,
         side: u.side,
+        ...(u.like && { like: u.like }),
         x: u.x,
         y: u.y,
         hp: u.hp,
@@ -1130,7 +1144,7 @@ export class Fight {
   tags(u) {
     return [
       u.asleep && 'Asleep',
-      u.held && 'Paralysed',
+      u.held && (u.still || 'Paralysed'),
       u.kneel && 'Kneeling',
       u.charmed && 'Charmed',
       u.stuck && 'Stuck',
@@ -1244,6 +1258,7 @@ export class Fight {
     }
     if (this.knows(a, 'ambush') && !a.first) return { p: 100, notes: [['First Blood', 0]], flank };
     p += add(o.react ? -10 : 0, 'Reaction');
+    p += add(t.safe ? -20 : 0, 'Protected') + add(t.disc ? (reachy ? -10 : -40) : 0, 'Shield');
     if (t.side === 'foe')
       p += add(
         -5 *
@@ -1254,7 +1269,7 @@ export class Fight {
         'Behind a pall',
       );
     if (t.side === 'hero') {
-      p += add(t.guard ? -20 : 0, 'Defending') + add(t.safe ? -20 : 0, 'Protected') + add(t.disc ? (reachy ? -10 : -40) : 0, 'Shield');
+      p += add(t.guard ? -20 : 0, 'Defending');
       p += add((t.blessed || (this.prayed && t.side === 'hero')) && this.party('ward') ? -10 : 0, 'Warded');
       p += add(this.up.some(h => h !== t && h.id !== t.id && this.knows(h, 'wall') && !h.held && cheb(h, t) <= 1) ? -10 : 0, 'Bodyguard');
     }
@@ -1315,7 +1330,7 @@ export class Fight {
     return u.down
       ? 'Down'
       : u.held
-        ? 'Paralysed'
+        ? u.still || 'Paralysed'
         : u.acted
           ? 'Already acted'
           : this.hush && aloud(ab)
@@ -1678,6 +1693,8 @@ export class Fight {
       'extra',
       'holy',
       'chill',
+      'hasted',
+      'still',
       'kneel',
       'charmed',
       'blind',
@@ -1819,9 +1836,9 @@ export class Fight {
       O = this.odds(a, t, ab, o),
       melee = a.side === 'foe' ? !a.range : ABIL[ab].melee,
       W = a.side === 'hero' && weaponIn(a, ab);
-    let k = a.side === 'foe' ? 1 : this.stab(a, t, O.flank, ab);
+    let k = a.side === 'foe' ? (Mirror.sneaks(a) && (O.flank || this.helpless(t)) ? backstab(a) : 1) : this.stab(a, t, O.flank, ab);
     // A Backstab, or a knife thrown from hiding. It has a sound of its own.
-    const sneak = k > 1 && (ab === 'dagger' || (ab === 'knives' && veiled));
+    const sneak = k > 1 && (a.side === 'foe' || ab === 'dagger' || (ab === 'knives' && veiled));
     const die = this.d20(),
       need = needOf(O.p);
     let hit = die >= need;
@@ -1836,7 +1853,7 @@ export class Fight {
     }
     // Only for the ear: what struck, whether it is one more of many at once, and whether a shield or armour is what stopped it. That is a blow that missed by no more than 20%.
     const heard = {
-      with: a.side === 'foe' ? a.kind : ab === 'whirl' ? a.arms?.near : ab === 'pin' || ab === 'volley' ? a.arms?.far : ab,
+      with: a.side === 'foe' ? a.way || a.kind : ab === 'whirl' ? a.arms?.near : ab === 'pin' || ab === 'volley' ? a.arms?.far : ab,
       ...(hit && sneak && { sneak: 1 }),
       ...(o.next && { next: 1 }),
       ...(melee && !hit && !fake && need - die <= 4 && t.ac <= 5 && { stopped: 1 }),
@@ -2039,7 +2056,7 @@ export class Fight {
     for (let i = 0; i < L.length && t && !this.over;) {
       const from = t,
         next = () =>
-          this.foes
+          (u.side === 'foe' ? this.up : this.foes)
             .filter(f => f !== from && far(u, f) <= rangeOf(u, 'missile') + 0.3 && this.sees(u, f))
             .sort((p, q) => far(p, from) - far(q, from))[0];
       let end = i,
@@ -2177,6 +2194,40 @@ export class Fight {
     }
     return L.sort((a, b) => b.s - a.s).map(q => ({ ...q, path: R.path(q.x, q.y) }));
   }
+  /** A spell that is thrown at a square, or at `t`, by either side. `tiles` are the squares that it covers. */
+  hurl(u, ab, x, y, tiles, t) {
+    const A = ABIL[ab];
+    if (ab === 'hands' || ab === 'cone') {
+      const cold = ab === 'cone';
+      this.emit('cone', { u: u.id, to: [x, y], tiles: tiles, cold });
+      this.blast(tiles, u, A, cold ? 'cold' : 'fire');
+      if (!cold) this.ignite(tiles);
+    } else if (ab === 'ice') {
+      for (const p of tiles) if (this.surf[p]?.k === 'fire') delete this.surf[p];
+      this.emit('hail', { u: u.id, x, y, rad: A.rad, tiles: tiles });
+      this.blast(tiles, u, A, 'cold');
+    } else if (ab === 'flames') {
+      this.emit('pillar', { u: u.id, x, y, rad: 1.4 });
+      this.blast(tiles, u, A);
+      this.ignite(tiles);
+    } else if (ab === 'acid') {
+      this.emit('shot', { u: u.id, t: t.id, to: [x, y], hit: 1, kind: 'acid' });
+      t.acid = 3;
+      this.hurt(t, this.roll(...harmOf(u, ab)), 'acid');
+    } else if (ab === 'fireball') {
+      this.emit('shot', { u: u.id, to: [x, y], hit: 1, kind: 'fireball' });
+      this.emit('boom', { x, y, rad: A.rad, hear: 'fireball' });
+      this.blast(tiles, u, A);
+      this.ignite(tiles);
+    } else if (ab === 'bolt') {
+      this.emit('zap', { u: u.id, tiles: tiles });
+      this.blast(tiles, u, A);
+      this.ignite(tiles);
+    } else if (ab === 'grease' || ab === 'web') {
+      this.emit('shot', { u: u.id, to: [x, y], hit: 1, kind: ab });
+      this.soak(tiles, ab, this.knows(u, 'extend') ? 10 : 5);
+    }
+  }
   use(u, ab, x = u.x, y = u.y) {
     if (this.side !== 'hero' || this.over) return false;
     const F = this.forecast(u, ab, x, y);
@@ -2272,24 +2323,8 @@ export class Fight {
       for (const h of this.up) h.blessed = this.knows(u, 'ward') ? 5 : 3;
       this.emit('aura', { u: u.id, t: u.id, c: 'ffe9a0', wide: 1, fx: 'bless', s: 'bless' });
       for (const h of this.up) say(h, 'Blessed');
-    } else if (ab === 'hands' || ab === 'cone') {
-      const cold = ab === 'cone';
-      this.emit('cone', { u: u.id, to: [x, y], tiles: F.tiles, cold });
-      this.blast(F.tiles, u, A, cold ? 'cold' : 'fire');
-      if (!cold) this.ignite(F.tiles);
-    } else if (ab === 'ice') {
-      for (const p of F.tiles) if (this.surf[p]?.k === 'fire') delete this.surf[p];
-      this.emit('hail', { u: u.id, x, y, rad: A.rad, tiles: F.tiles });
-      this.blast(F.tiles, u, A, 'cold');
-    } else if (ab === 'flames') {
-      this.emit('pillar', { u: u.id, x, y, rad: 1.4 });
-      this.blast(F.tiles, u, A);
-      this.ignite(F.tiles);
-    } else if (ab === 'acid') {
-      this.emit('shot', { u: u.id, t: t.id, to: [x, y], hit: 1, kind: 'acid' });
-      t.acid = 3;
-      this.hurt(t, this.roll(...harmOf(u, ab)), 'acid');
-    } else if (['charm', 'command', 'slow', 'hold'].includes(ab)) {
+    } else if (HURLED.includes(ab)) this.hurl(u, ab, x, y, F.tiles, t);
+    else if (['charm', 'command', 'slow', 'hold'].includes(ab)) {
       this.emit('shot', { u: u.id, ...(t ? { t: t.id } : {}), to: [x, y], hit: 1, kind: ab });
       const safe = this.saves(
         F.hits.map(h => this.unit(h.id)),
@@ -2375,15 +2410,6 @@ export class Fight {
         t.passed = false;
       }
       t.quick = 1;
-    } else if (ab === 'fireball') {
-      this.emit('shot', { u: u.id, to: [x, y], hit: 1, kind: 'fireball' });
-      this.emit('boom', { x, y, rad: A.rad, hear: 'fireball' });
-      this.blast(F.tiles, u, A);
-      this.ignite(F.tiles);
-    } else if (ab === 'bolt') {
-      this.emit('zap', { u: u.id, tiles: F.tiles });
-      this.blast(F.tiles, u, A);
-      this.ignite(F.tiles);
     } else if (ab === 'sleep') {
       this.emit('shot', { u: u.id, to: [x, y], hit: 1, kind: 'dust' });
       for (const h of F.hits) {
@@ -2391,9 +2417,6 @@ export class Fight {
         f.asleep = this.knows(u, 'extend') ? 6 : 3;
         say(f, 'Asleep');
       }
-    } else if (ab === 'grease' || ab === 'web') {
-      this.emit('shot', { u: u.id, to: [x, y], hit: 1, kind: ab });
-      this.soak(F.tiles, ab, this.knows(u, 'extend') ? 10 : 5);
     } else if (ab === 'kick') {
       const [i, j] = F.roll.at(-1),
         s = F.struck && this.unit(F.struck);
@@ -2524,6 +2547,7 @@ export class Fight {
     this.emit('turn', { t: null });
     for (const h of this.heroes) {
       h.held = 0;
+      if (h.still) h.still = '';
       h.extra = 0;
     }
     this.hammers();
@@ -2774,7 +2798,8 @@ export class Fight {
       f.asleep--;
       return;
     }
-    f.left = f.mv;
+    f.left = f.mv * (f.hasted ? 2 : 1);
+    if (f.like) Mirror.choose(this, f);
     if (f.chill) {
       f.chill = 0;
       f.left /= 2;
@@ -2815,7 +2840,7 @@ export class Fight {
       return;
     }
     if (!prey.length) return;
-    const swings = f.slowed ? 1 : f.swings || 1,
+    const swings = f.slowed ? 1 : (f.swings || 1) * (f.hasted ? 2 : 1),
       dared = prey.filter(h => h.challenge && far(h, f) <= 5.3),
       aims = dared.length ? dared : prey,
       R = f.left ? this.reach(f) : { D: { [[f.x, f.y]]: 0 }, ok: () => true, path: () => [] },
@@ -2845,7 +2870,12 @@ export class Fight {
         }
       }
     }
+    if (f.hasted) f.hasted--;
+    // What a copy of somebody can cast from where it stands, if that is better than its weapon.
+    const deed = f.like && !f.charmed && Mirror.plan(this, f, aims);
+    if (deed && deed.v > (best ? bs : 0)) return Mirror.cast(this, f, deed);
     if (best) {
+      if (f.like) Mirror.shotWith(f);
       if (this.walk(f, R.path(best.x, best.y)) && !best.t.down)
         for (let i = 0; i < swings && !f.dead && !best.t.down && !best.t.dead && !this.over && (f.range || this.within(f, best.t)); i++)
           this.strike(f, best.t, null);
@@ -2963,7 +2993,7 @@ export class Fight {
     }
     for (const f of this.foes) {
       f.marked = 0;
-      for (const k of ['charmed', 'blind', 'slowed', 'dazed']) if (f[k]) f[k]--;
+      for (const k of ['charmed', 'blind', 'slowed', 'dazed', 'blessed']) if (f[k]) f[k]--;
     }
     if (this.prayed) this.prayed--;
     this.side = 'hero';
@@ -2986,6 +3016,10 @@ export class Fight {
         this.emit('heal', { t: u.id, n });
       }
       if (this.surf[[u.x, u.y]]?.k === 'fire') this.scorch(u, this.roll(1, 6));
+      if (u.acid && !u.down) {
+        u.acid--;
+        this.hurt(u, this.roll(2, 6), 'acid');
+      }
       if (u.down) continue;
       if (u.prone) {
         u.prone = 0;

@@ -15,6 +15,9 @@ export const STUFF = {
   marble: ['aca6b2', (u, v) => 0.94 + Math.sin(u * 0.3 + Math.sin(v * 0.2) * 3) * 0.05],
   folds: ['aca6b2', u => 0.86 + Math.sin(u * 0.8) * 0.16],
   timber: ['a4764a', wave],
+  // Glass with slanting lights in it, and a gilded frame.
+  mirror: ['8fb0c0', (u, v) => ((u + v) % 26 < 4 ? 1.35 : 0.72 + ((u + v) % 26) * 0.006)],
+  gilt: ['b8893a', (u, v) => 0.95 + Math.sin((u + v) * 0.8) * 0.18],
   board: ['7a5034', (u, v) => (v % 8 < 1 ? 0.5 : 0.9)],
   crate: ['8e6238', u => (u % 10 < 1 ? 0.45 : 0.85 + (Math.floor(u / 10) % 3) * 0.1)],
   clay: ['a85a3c', (u, v) => 0.92 + Math.sin(v * 0.8) * 0.08],
@@ -292,6 +295,15 @@ const LONG = {
     drum(1, 0.5, 0.1, z, z + 0.12, 'glaze');
     drum(1, 0.5, 0.05, z + 0.12, z + 0.18, 'glaze');
   },
+  dresser(box) {
+    // A low table with a mirror lying on it, and a brush.
+    for (const a of [0.08, 1.82]) for (const b of [0.2, 0.7]) box(a, a + 0.1, b, b + 0.1, 0, 0.42, 'timber');
+    box(0.04, 1.96, 0.16, 0.84, 0.42, 0.58, 'timber');
+    box(0.5, 1.5, 0.24, 0.76, 0.58, 0.62, 'gilt');
+    box(0.56, 1.44, 0.29, 0.71, 0.62, 0.635, 'mirror');
+    box(0.16, 0.4, 0.44, 0.52, 0.58, 0.63, 'leather');
+    box(1.64, 1.76, 0.4, 0.52, 0.58, 0.7, 'glaze');
+  },
   shelf(box) {
     // Low enough to look over, with books on both sides and some left on top.
     box(0.02, 1.98, 0.16, 0.84, 0, 0.06, 'timber');
@@ -477,6 +489,15 @@ const TALL = {
     drum(0.5, 0.5, 0.23, 0.2, CEILING - 0.28, 'twist');
     drum(0.5, 0.5, 0.31, CEILING - 0.28, CEILING - 0.2, 'slab');
     box(0.1, 0.9, 0.1, 0.9, CEILING - 0.2, CEILING, 'slab');
+  },
+  glass(box) {
+    // A tall mirror on a foot, with glass on all four sides.
+    box(0.14, 0.86, 0.14, 0.86, 0, 0.1, 'timber');
+    box(0.2, 0.8, 0.2, 0.8, 0.1, 0.24, 'gilt');
+    box(0.24, 0.76, 0.24, 0.76, 0.24, 1.6, 'mirror');
+    for (const a of [0.2, 0.73]) for (const b of [0.2, 0.73]) box(a, a + 0.07, b, b + 0.07, 0.24, 1.6, 'gilt');
+    box(0.2, 0.8, 0.2, 0.8, 1.6, 1.7, 'gilt');
+    box(0.34, 0.66, 0.34, 0.66, 1.7, 1.78, 'gilt');
   },
   statue(box, drum) {
     // Somebody in a robe with a hood, with folded hands.
