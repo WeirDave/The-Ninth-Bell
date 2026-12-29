@@ -84,16 +84,18 @@ function chosen(m) {
   if (L.includes(at.pick)) return at.pick;
   return at.tab === 'scores' ? [...CLASSES[m.cls].prime, ...L].find(k => m.ab[k] < RAISE_TO) || L[0] : L.find(t => !Saga.why(m, t)) || L[0];
 }
+/** Whether a point can go into this score now. A score that already had one can have another: somebody may hold two. */
+const mayRaise = (m, k) => m.raise > 0 && m.ab[k] < RAISE_TO;
+const takeBack = (G, m, k) => ['Take the point back', () => G.act(q => Saga.lower(q, m.id, k)) && SFX.tick()];
 /** What the button on the right does, as [words, what it does], or [why not]. */
 function deed(G, m, k) {
   const S = G.S;
   if (at.tab === 'scores') {
-    if (m.raised?.includes(k)) return ['Take the point back', () => G.act(q => Saga.lower(q, m.id, k)) && SFX.tick()];
+    if (mayRaise(m, k)) return [`Raise to ${m.ab[k] + 1}`, () => G.act(q => Saga.raise(q, m.id, k)) && SFX.heal()];
+    if (m.raised?.includes(k)) return takeBack(G, m, k);
     if (m.ab[k] >= RAISE_TO) return [`${RAISE_TO} is the highest`];
     const next = nextAt(m);
-    return m.raise > 0
-      ? [`Raise to ${m.ab[k] + 1}`, () => G.act(q => Saga.raise(q, m.id, k)) && SFX.heal()]
-      : [next ? `Next point at level ${next}` : 'No more points'];
+    return [next ? `Next point at level ${next}` : 'No more points'];
   }
   if (m.talents.includes(k))
     return m.fresh.includes(k) ? ['Take it back', () => G.act(q => Saga.unlearn(q, m.id, k)) && SFX.tick()] : ['Learned'];
@@ -116,7 +118,7 @@ const nextAt = m => {
 const press = (G, m, k) => () => {
   const [, f] = deed(G, m, k),
     same = at.pick === k,
-    back = m.fresh.includes(k) || m.raised?.includes(k);
+    back = at.tab === 'scores' ? !mayRaise(m, k) : m.fresh.includes(k);
   at.pick = k;
   if (same && f && !back) f();
   else SFX.tick();
@@ -342,7 +344,9 @@ function detail(G, m, k) {
           GREEN,
         )
       : put(y + 5, wrap('Nothing more to gain here.', w - 18), DIM);
-    put(Y + 111, wrap(`Everybody gets an ability point at levels ${RAISE_EVERY} and ${RAISE_EVERY * 2}.`, w - 18), DIM);
+    // The large button raises it once more, so taking back needs one of its own.
+    if (mayRaise(m, k) && m.raised?.includes(k)) wideButton(X + 6, Y + 110, w - 12, ...takeBack(G, m, k), true, 20);
+    else put(Y + 111, wrap(`Everybody gets an ability point at levels ${RAISE_EVERY} and ${RAISE_EVERY * 2}.`, w - 18), DIM);
   } else {
     const T = TALENTS[k],
       no = Saga.why(m, k),
@@ -394,7 +398,7 @@ function drawScores(G, m, k) {
     const y = 64 + i * 27,
       b = { x: 5, y, w: 299, h: 25 },
       hot = inBox(b),
-      up = m.raise > 0 && m.ab[q] < RAISE_TO,
+      up = mayRaise(m, q),
       mine = m.raised?.filter(o => o === q).length,
       next = nextGain(m, q),
       soon = next?.to === m.ab[q] + 1,
@@ -454,7 +458,7 @@ export function drawGrowth(G) {
 }
 /** The key pressed a second time goes on to what can still be chosen, first here and then for the next person. Only the button takes something back. */
 function onward(S, m, k) {
-  if (at.tab === 'scores' && Saga.canRaise(m) && m.ab[k] < RAISE_TO) return false;
+  if (at.tab === 'scores' && mayRaise(m, k)) return false;
   const i = S.party.indexOf(m),
     q = [...S.party.slice(i), ...S.party.slice(0, i)].find(Saga.pointsOf);
   if (q) {
@@ -481,7 +485,7 @@ export function growthKey(G, e) {
       own = scores ? m.raised?.includes(k) : m.talents.includes(k);
     at.pick = k;
     if (own && onward(S, m, k)) return true;
-    const f = own ? () => G.act(q => Saga.raise(q, m.id, k)) && SFX.heal() : deed(G, m, k)[1];
+    const [, f] = deed(G, m, k);
     if (f) f();
     else if (!onward(S, m, k)) SFX.no();
     return true;

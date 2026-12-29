@@ -668,7 +668,7 @@ See [the list of talents](#talents).
 
 ### Ability scores
 
-"Ability scores", beside "Talents" on the same page, spends the points of levels 4 and 8. A point raises one score by 1, up to 18. The page says what the next step would bring. It can be taken back until the next fight is won.
+"Ability scores", beside "Talents" on the same page, spends the points of levels 4 and 8. A point raises one score by 1, up to 18, and somebody with two points can put both into the same score. The page says what the next step would bring. "Take the point back" on the right undoes it until the next fight is won.
 
 ---
 

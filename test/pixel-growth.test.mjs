@@ -433,6 +433,44 @@ test('the ability scores fit for every class and every score, and are raised by 
   tree(false);
   assert.ok(PAIRS.length);
 });
+test('two ability points can go into the same score by click, and each can be taken back', () => {
+  for (const c of ALL) {
+    const { S, G } = inTown([c], 8),
+      m = S.party[0],
+      row = () => {
+        draw(G);
+        find(q => q.score === 'str').fn();
+        draw(G);
+      },
+      button = s => ui.hot.find(b => b.s?.includes(s));
+    for (const k of ABILITIES) m.ab[k] = 15;
+    Growth.openGrowth(S, m.id);
+    draw(G);
+    find(q => q.tree === 'scores').fn();
+    row();
+    row();
+    assert.equal(m.ab.str, 16);
+    apart();
+    assert.ok(button('Raise to 17'), 'the second point can follow the first');
+    button('Take the point back').fn();
+    assert.deepEqual([m.ab.str, m.raise], [15, 2]);
+    row();
+    row();
+    assert.deepEqual([m.ab.str, m.raise], [17, 0]);
+    apart();
+    row();
+    assert.equal(m.ab.str, 17, 'one more click does not take it back');
+    assert.ok(!button('Raise to'));
+    button('Take the point back').fn();
+    assert.deepEqual([m.ab.str, m.raise], [16, 1]);
+    // At the highest score a point that is left cannot be used here, but the other can still be taken back.
+    m.ab.str = RAISE_TO;
+    draw(G);
+    button('Take the point back').fn();
+    assert.equal(m.ab.str, RAISE_TO - 1);
+  }
+  tree(false);
+});
 test('opposite faces of every die add up to one more than its sides', () => {
   for (const [n, L] of Object.entries(SOLIDS)) {
     assert.deepEqual(
