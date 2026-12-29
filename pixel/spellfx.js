@@ -55,7 +55,7 @@ export const CALLS = {
   frost: ['chill', 'freeze'],
   dazzle: ['lights', 'pops'],
   orb: ['hum', 'prism'],
-  acid: ['spit', 'sizzle'],
+  acid: ['spit', 'steam'],
   charm: ['charm'],
   command: ['order'],
   hold: ['hold'],

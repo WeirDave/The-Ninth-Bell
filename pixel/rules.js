@@ -2425,7 +2425,7 @@ export class Fight {
       t.quick = 1;
     } else if (ab === 'fireball') {
       this.emit('shot', { u: u.id, to: [x, y], hit: 1, kind: 'fireball' });
-      this.emit('boom', { x, y, rad: A.rad });
+      this.emit('boom', { x, y, rad: A.rad, hear: 'fireball' });
       this.blast(F.tiles, u, A);
       this.ignite(F.tiles);
     } else if (ab === 'bolt') {

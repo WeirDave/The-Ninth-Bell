@@ -114,9 +114,9 @@ class Track {
     }
     return this.add(b, at, v);
   }
-  /** Air through a filter that may move. `q` is how narrow it is. `low` lets everything below the pitch through as well, and `dark` air has little that is high to begin with. */
+  /** Air through a filter that may move. `q` is how narrow it is. `low` lets everything below the pitch through as well, `high` only what is above it, and `dark` air has little that is high to begin with. */
   air(o) {
-    const { at = 0, long, f, q = 1, low, dark, v = 1 } = o,
+    const { at = 0, long, f, q = 1, low, high, dark, v = 1 } = o,
       n = round(long * RATE),
       b = new Float32Array(n),
       e = this.env(n, o),
@@ -134,7 +134,7 @@ class Track {
         lp = g * bp + y;
       x = g * hp + bp;
       y = g * bp + lp;
-      b[i] = (low ? lp : bp * R) * e[i];
+      b[i] = (low ? lp : high ? hp : bp * R) * e[i];
     }
     return this.add(b, at, v);
   }
@@ -187,8 +187,8 @@ class Track {
     return this.add(b, at, v);
   }
   /** Another run of samples, for layers that must be treated by themselves. */
-  sub(f, v) {
-    const t = new Track(this.n / RATE, floor(this.rnd() * 1e9));
+  sub(f, v, long = this.n / RATE) {
+    const t = new Track(long, floor(this.rnd() * 1e9));
     f(t);
     return this.add(t.w, 0, v);
   }
@@ -325,6 +325,60 @@ export const SPELLS = {
           v: 0.8,
           fade: 0.5,
         }),
+  ],
+  // Fireball: a blown "phew" with a rumble under it as it is thrown, and then roaring flames over a deep boom.
+  whoosh: [
+    0.62,
+    0.3,
+    2107878418,
+    t =>
+      t.air({ long: 0.55, f: u => 380 + 2600 * min(1, u * 7) * exp(-3.2 * u), q: 1.5, a: 0.05, h: 0.55 * 0.15, k: 4, v: 1 }).sub(
+        q =>
+          q
+            .air({ long: 0.6, f: [330, 120], low: 1, dark: 1, a: 0.08, h: 0.6 * 0.45, k: 4, rough: [17, 1.4], v: 1 })
+            .tone({ long: 0.6, f: [86, 58], w: 'tri', a: 0.08, h: 0.6 * 0.4, k: 4, rough: [15, 1], v: 0.7 })
+            .drive(1.8),
+        0.7,
+        0.6,
+      ),
+  ],
+  fireball: [
+    2.3,
+    0.366,
+    -1580970633,
+    t =>
+      t
+        // The overtones let a small loudspeaker tell of a tone that it cannot play.
+        .sub(
+          q =>
+            q
+              .tone({ long: 1.5, f: [104, 40], a: 0.006, k: 4, v: 1 })
+              .tone({ long: 1.5, f: [156, 60], a: 0.006, v: 0.35 })
+              .drive(2.4),
+          1,
+          1.5,
+        )
+        .sub(
+          q =>
+            q
+              .air({ long: 2, f: [800, 230], q: 0.5, a: 0.05, h: 0.5, k: 4, rough: [22, 1.4], v: 1 })
+              .air({ long: 1.9, f: [300, 90], low: 1, dark: 1, a: 0.03, h: 0.5, rough: [14, 1.3], v: 0.9 })
+              .drive(1.6),
+          0.6,
+        )
+        .grains({ at: 0.2, long: 1.8, n: 70, f: [900, 5200], ms: [3, 13], slope: 2.2, v: 0.4, fade: 0.6 }),
+  ],
+  // Acid Arrow, where it strikes and each time it burns on: a short sizzle and a great deal of steam.
+  steam: [
+    1.45,
+    0.23,
+    -1733164258,
+    t =>
+      t
+        .air({ long: 0.45, f: [6500, 2600], high: 1, a: 0.03, k: 5.5, v: 0.8 })
+        .tone({ long: 0.12, f: [240, 80], w: 'tri', v: 0.5 })
+        .air({ long: 1.4, f: [3800, 8000], q: 0.8, a: 0.012, h: 0.1, k: 4, v: 1 })
+        .air({ long: 1.4 * 0.4, f: [1400, 700], a: 0.012, v: 0.55 }),
   ],
   // Ice Storm: a howling wind, and shards that tinkle all the way through it.
   hail: [

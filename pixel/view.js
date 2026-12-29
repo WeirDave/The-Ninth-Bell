@@ -517,7 +517,7 @@ async function show(e) {
       return;
     }
     case 'boom': {
-      (e.holy ? SFX.radiance : e.cold ? SFX.boom : SFX.burst)();
+      (SFX[e.hear] || (e.holy ? SFX.radiance : e.cold ? SFX.boom : SFX.burst))();
       const [x, y] = spot(e.x, e.y, F.h[e.y][e.x]);
       if (e.holy) {
         charge(a, 'light', true);
@@ -614,7 +614,7 @@ async function show(e) {
       const [x, y] = foot(v);
       if (e.kind === 'acid') {
         // The arrow itself has just hissed.
-        if (bite !== BITE.acid) SFX.sizzle();
+        if (bite !== BITE.acid) SFX.steam();
       } else if (e.kind !== 'fire' && !heard) SFX.hit();
       spray(
         x,

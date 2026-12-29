@@ -179,6 +179,11 @@ test('the spells that are worked out sample by sample can be heard, never crackl
   assert.ok(Math.max(...db) - Math.min(...db) < 9, `${db}`);
 });
 
+test('a fireball is heard as one, and a barrel of oil is not', () => {
+  assert.equal(cast('fireball').find(e => e.e === 'boom').hear, 'fireball');
+  assert.ok(SPELLS.fireball && SFX.burst !== SFX.fireball);
+});
+
 test('Firefinger does not share its sounds with traps and candles', () => {
   assert.deepEqual(CALLS.ember, ['jet', 'flare']);
   assert.notEqual(SFX.flare, SFX.fire);

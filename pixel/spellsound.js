@@ -57,14 +57,6 @@ export const make = ({ tone, noise, bell, pray, conjure }) => {
       noise(0.24, 1300, 0.2, 4200, { kind: 'bandpass', rise: 0.03 });
       tone(520, 0.2, { to: 170, w: 'triangle', v: 0.09 });
     },
-    sizzle: () => {
-      noise(1.1, 6500, 0.13, 2600, { kind: 'highpass', rise: 0.03 });
-      tone(240, 0.12, { to: 80, w: 'triangle', v: 0.2 });
-      for (let i = 0; i < 8; i++) {
-        const f = 260 + Math.random() * 320;
-        tone(f, 0.07, { at: 0.08 + i * 0.09 + Math.random() * 0.04, to: f * 1.8, w: 'sine', v: 0.06 });
-      }
-    },
     slow: () => {
       tone(660, 1, { to: 82, w: 'triangle', v: 0.14 });
       tone(440, 1.1, { at: 0.05, to: 58, w: 'sine', v: 0.13 });
@@ -80,11 +72,7 @@ export const make = ({ tone, noise, bell, pray, conjure }) => {
       tone(160, 0.12, { to: 60, w: 'triangle', v: 0.2 });
     },
     // ---- fire
-    whoosh: () => {
-      noise(0.6, 260, 0.34, 1500, { kind: 'bandpass', rise: 0.12 });
-      tone(70, 0.5, { to: 150, w: 'triangle', v: 0.16, rise: 0.1 });
-      crackle(6, 0.4, 0.12, 2800);
-    },
+    /** A barrel of oil goes up. */
     burst: () => {
       noise(0.08, 6500, 0.34, 900);
       noise(1.5, 1500, 0.46, 55);
