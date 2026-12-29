@@ -217,3 +217,14 @@ test('several of a stack are bought in one go, for the full price, and no more t
   assert.equal(g.pack[0].qty, had);
   assert.ok(!g.shopStock('temple').includes(i));
 });
+test('something just like what is already worn is not offered to be put on', () => {
+  const g = setup(),
+    a = g.hero,
+    worn = I.named('stout'),
+    other = I.named('stout');
+  assert.ok(!g.twin(other, a));
+  a.ch.equip.belt = worn;
+  assert.ok(g.twin(other, a));
+  assert.ok(!g.twin(I.named('hill'), a));
+  assert.ok(!g.twin({ ...other, known: false }, a), 'nothing is given away about what has not been identified');
+});

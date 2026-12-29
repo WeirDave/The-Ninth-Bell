@@ -1396,6 +1396,7 @@ export class UI {
         e.onclick = q => {
           if (this.idf) return this.doId(it);
           if (B.t === 'weapon' && q.shiftKey) g.reserve(it, a);
+          else if (B.slot && canUse(c, it) && g.twin(it, a)) g.warn(`${a.name} is already using one of these`);
           else if (B.slot) g.equip(it, a);
           else g.useItem(it, a);
         };
@@ -2235,6 +2236,7 @@ export class UI {
       nm = displayName(i),
       own = this.owned(i),
       can = canUse(a.ch, i),
+      twin = B.slot && !worn && can && g.twin(i, a),
       it = el(
         'div',
         'item',
@@ -2247,7 +2249,7 @@ export class UI {
       if (!can) x.append(el('p', 'bad', `${esc(a.name)} cannot use this.`));
       else {
         const off = C ? C.back : putOn(a.ch, i).back;
-        x.innerHTML = `<h4>${off.length ? 'This would replace' : `${esc(a.name)} has nothing there now`}</h4><div class="vs"><div>${off.map(q => `<div class="item"><img src="${itemIcon(q)}" alt=""><div>${this.itemTip(q, { bare: 1, worn: 1 })}</div></div>`).join('')}</div>${!C ? '<p>Nobody can tell what this would do until it has been identified.</p>' : C.rows.length ? `<dl>${C.rows.map(d => `<dt>${d.n}</dt><dd>${d.from} → <b class="${d.good ? 'up' : 'dn'}">${d.to}</b> <small>${d.good ? 'better' : 'worse'}</small></dd>`).join('')}</dl>` : `<p>${B.t === 'helm' ? 'A helm does not change armour class. It stops critical hits.' : 'Armour class and damage would stay the same.'}</p>`}</div>`;
+        x.innerHTML = `<h4>${twin ? `${esc(a.name)} is already using one of these` : off.length ? 'This would replace' : `${esc(a.name)} has nothing there now`}</h4><div class="vs"><div>${off.map(q => `<div class="item"><img src="${itemIcon(q)}" alt=""><div>${this.itemTip(q, { bare: 1, worn: 1 })}</div></div>`).join('')}</div>${!C ? '<p>Nobody can tell what this would do until it has been identified.</p>' : C.rows.length ? `<dl>${C.rows.map(d => `<dt>${d.n}</dt><dd>${d.from} → <b class="${d.good ? 'up' : 'dn'}">${d.to}</b> <small>${d.good ? 'better' : 'worse'}</small></dd>`).join('')}</dl>` : `<p>${B.t === 'helm' ? 'A helm does not change armour class. It stops critical hits.' : 'Armour class and damage would stay the same.'}</p>`}</div>`;
       }
     }
     const swap = B.slot && i.known && can && !back && !worn && !selling ? g.swapCost(k, i, a) : null,
@@ -2311,7 +2313,7 @@ export class UI {
             done(`You sold: ${nm} × ${n}, for ${gp(e.p * n)}.`);
           },
         );
-      if (B.slot && can)
+      if (B.slot && can && !twin)
         pay.append(
           this.btn(`Equip ${esc(a.name)}`, () => {
             g.equip(i, a);

@@ -360,6 +360,11 @@ export const Goods = {
     }
     this.ui.dirty = true;
   },
+  /** Whether putting this on would only take off another of exactly the same. The two would change places, which looks as if nothing had happened. */
+  twin(it, a) {
+    const { back } = putOn(a.ch, it);
+    return back.length === 1 && it.known && back[0].known && back[0].base === it.base && back[0].name === it.name;
+  },
   equip(it, a, slot) {
     const B = BASES[it.base];
     if (!B.slot) return;

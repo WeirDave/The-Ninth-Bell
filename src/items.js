@@ -473,6 +473,7 @@ export function enchant(i, plus, r = rnd, ego = false) {
   if (plus || ego) i.known = false;
   return i;
 }
+// Saint Orrin's Knuckle is not here: Brother Anselm gives it, and says that there is no other.
 const UNIQ = [
   [
     // by depth tier
@@ -496,7 +497,6 @@ const UNIQ = [
     'ash',
     'founderplate',
     'pilgrim',
-    'saintbone',
     'wispearl',
     'crownhelm',
     'hill',

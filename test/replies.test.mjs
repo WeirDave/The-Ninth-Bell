@@ -142,3 +142,20 @@ test('the word for the old guard is said to come from where it was heard', () =>
   assert.deepEqual(tag(setup({ word: 1, spied: 1 })), ['You overheard it']);
   assert.deepEqual(tag(setup({ word: 1, priorName: 1 })), ['Odo told you']);
 });
+test('a reward is never a second one of something the party has already found', () => {
+  for (const [first, flag] of [
+    ['stout', 'ringback'],
+    ['saintbone', 'isaudetold'],
+    ['prot2', 'written'],
+  ]) {
+    for (const had of [false, true]) {
+      const g = setup();
+      g.pack = [];
+      if (had) g.named(first);
+      g.note_(flag);
+      const keys = g.pack.map(i => i.key).filter(Boolean);
+      assert.equal(keys.filter(q => q === first).length, 1, flag);
+      assert.equal(new Set(keys).size, had ? 2 : 1, `${flag}: there is still a reward`);
+    }
+  }
+});

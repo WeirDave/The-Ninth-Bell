@@ -478,3 +478,23 @@ test('the numbers under the character in a shop do not take their columns from t
   assert.equal(L.length, 1);
   assert.match(L[0][2], /columns:1fr 1fr/);
 });
+test('a second belt like the one that is worn can be sold in a shop, but not swapped for the first', async () => {
+  const { ui, g, $, M } = await playing('fighter'),
+    a = g.hero,
+    worn = M.I.named('stout'),
+    other = M.I.named('stout');
+  a.ch.equip.belt = worn;
+  a.rebuild();
+  g.pack = [other];
+  ui.open('shop', 'smith');
+  Object.assign(ui.sh, { side: 'sell', sel: other });
+  ui.draw();
+  const deal = $('.deal').textContent;
+  assert.match(deal, /Ada is already using one of these/);
+  assert.match(deal, /Sell for/);
+  assert.doesNotMatch(deal, /Equip/);
+  a.ch.equip.belt = null;
+  a.rebuild();
+  ui.draw();
+  assert.match($('.deal').textContent, /Equip Ada/);
+});

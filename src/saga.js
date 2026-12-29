@@ -98,7 +98,7 @@ const THEN = {
     g.set('name', 1);
     g.quest('ysolde', 3);
     g.party_xp(4000);
-    g.named(g.hero.ch.cls === 'mage' ? 'wizring' : 'prot2');
+    g.gift(g.hero.ch.cls === 'mage' ? 'wizring' : 'prot2', 'freering', 'wispearl', 'cloake');
   },
   tam: g => {
     if (!g.hasItem('ringq')) {
@@ -114,15 +114,16 @@ const THEN = {
   soldiers: g => g.quest('soldiers', 1),
   toldsoldiers: g => g.quest('soldiers', 2),
   // Each gives one thing that has a name here, so there is no other gift on top of it.
+  // The same things lie about as treasure. Whoever has found the first of a list is given the next, and never a second of the same.
   ringback: g => {
     g.takeQuest('ringq');
     g.quest('tam', 3);
-    g.named('stout');
+    g.gift('stout', 'speedb', 'dexg', 'health');
     g.party_xp(900);
   },
   isaudetold: g => {
     g.quest('isaude', 3);
-    g.named('saintbone');
+    g.gift('saintbone', 'health', 'wispearl', 'prot2');
     g.party_xp(1500);
   },
   knew: g => {
