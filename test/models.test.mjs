@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './sim/load.mjs';
-const { THREE, Builder, mat, hypot2, hypot3 } = await load({ shapes: true });
+const { THREE, Builder, mat, hypot2, hypot3, itemIcon } = await load({ shapes: true });
 
 test('the fast lengths agree with Math.hypot', () => {
   const r = () => (Math.random() - 0.5) * 10 ** (Math.random() * 8 - 6),
@@ -103,4 +103,29 @@ test('a large shape switches to wide indices', () => {
   const ix = b.geometry().index.array;
   assert.ok(ix instanceof Uint32Array);
   assert.equal(Math.max(...ix.slice(-36)), b.count - 1);
+});
+test('the pictures of items keep one shader between them, so a shop with new things in it opens at once', () => {
+  const G = THREE.WebGLRenderer.prototype,
+    was = G.render,
+    used = [];
+  let released = 0;
+  G.setClearColor = () => {};
+  G.render = function (scene) {
+    scene.traverse(o => {
+      if (!o.isMesh) return;
+      used.push(o.material);
+      o.material.addEventListener('dispose', () => released++);
+    });
+    this.domElement.toDataURL = () => `picture ${used.length}`;
+  };
+  try {
+    const L = ['dagger', 'plate', 'shield'].map(base => itemIcon({ base }));
+    assert.deepEqual(L, ['picture 1', 'picture 2', 'picture 3']);
+    assert.equal(itemIcon({ base: 'plate' }), 'picture 2', 'a picture is made once');
+    assert.equal(new Set(used).size, 1);
+    assert.equal(released, 0);
+  } finally {
+    G.render = was;
+    delete G.setClearColor;
+  }
 });

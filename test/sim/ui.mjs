@@ -5,7 +5,7 @@ const pictures = {
   name: 'pictures',
   setup(b) {
     b.onLoad({ filter: /[\\/]src[\\/]icons\.js$/ }, () => ({
-      contents: 'export const itemIcon = () => "i", portrait = () => "p", foeFace = () => "f";',
+      contents: 'export const itemIcon = i => (globalThis.pictured?.push(i.base), "i"), portrait = () => "p", foeFace = () => "f";',
       loader: 'js',
     }));
   },

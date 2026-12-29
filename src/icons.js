@@ -302,6 +302,9 @@ function itemParts(b, it) {
     b.add(sph(12, 8), mat(0.08, -0.13, 0.05, 0, 0.7, 0, 0.13, 0.1, 0.28), '#7a5538', L);
   } else b.add(new THREE.IcosahedronGeometry(1, 0), mat(0, 0, 0, 0.4, 0.4, 0, 0.3, 0.2, 0.24), '#6a86ac', [0.9, 0.3, 0.35, 0]);
 }
+let IM = null;
+/** The pictures of items share one material, which is never released. three.js drops a shader with its last material, and every new picture would then wait for the same shader again. */
+const itemMat = () => (IM ||= propMaterial({ vis: false }));
 export function itemIcon(it) {
   const key = [
     it.base,
@@ -316,8 +319,7 @@ export function itemIcon(it) {
   const b = new Builder();
   itemParts(b, it);
   const g = b.geometry(),
-    m = propMaterial({ vis: false }),
-    o = new THREE.Mesh(g, m);
+    o = new THREE.Mesh(g, itemMat());
   g.computeBoundingBox();
   const c = g.boundingBox.getCenter(new THREE.Vector3()),
     s = g.boundingBox.getSize(new THREE.Vector3()),
@@ -333,7 +335,6 @@ export function itemIcon(it) {
   cam.lookAt(0, 0, 0);
   const u = shot(h, cam, 96, 96);
   g.dispose();
-  m.dispose();
   cache.set(key, u);
   return u;
 }

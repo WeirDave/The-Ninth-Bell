@@ -601,10 +601,12 @@ export class UI {
       }
     }, 600);
   }
-  /** What the first picture of a level needs besides its shaders. The portraits and the buttons are drawn apart from it, with shaders of their own. */
+  /** What the first picture of a level needs besides its shaders. The portraits and the pictures of items are drawn apart from it, with shaders of their own. One item makes theirs ready, or the first shop or pack to be opened would stand still for it. */
   firstSight() {
     const g = this.g;
-    return g.world ? [...g.party.map(p => () => portrait(p.ch)), () => g.tick(0), () => g.comp.render()] : [];
+    return g.world
+      ? [...g.party.map(p => () => portrait(p.ch)), () => itemIcon({ base: 'dagger' }), () => g.tick(0), () => g.comp.render()]
+      : [];
   }
   /** Moves the bar of the loading screen. Without `all` nothing can be counted yet. */
   progress(n, all) {

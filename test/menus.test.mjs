@@ -458,3 +458,23 @@ test('with "Motion" reduced nothing blinks or shakes and only the player moves t
   );
   assert.ok(at);
 });
+test('the loading screen makes a picture of an item, and the first shop does not have to wait for the shader', async () => {
+  const U = open(),
+    { ui, g } = U;
+  ui.newGame();
+  await U.run(3);
+  globalThis.pictured = [];
+  try {
+    for (const f of ui.firstSight()) f();
+    assert.ok(g.world);
+    assert.equal(globalThis.pictured[0], 'dagger');
+  } finally {
+    delete globalThis.pictured;
+  }
+});
+test('the numbers under the character in a shop do not take their columns from the picking of locks', () => {
+  const css = fs.readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'),
+    L = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => m[1].trim() === '.nums' && m[2].includes('grid-template-columns'));
+  assert.equal(L.length, 1);
+  assert.match(L[0][2], /columns:1fr 1fr/);
+});
