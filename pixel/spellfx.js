@@ -61,8 +61,8 @@ export const CALLS = {
   hold: ['hold'],
   slow: ['slow'],
   dust: ['drowse'],
-  web: ['weave', 'cling'],
-  grease: ['glug', 'splat'],
+  web: ['stretch', 'stick'],
+  grease: ['slick', 'pour'],
   spirit: ['swing', 'clang'],
   fireball: ['whoosh'],
 };

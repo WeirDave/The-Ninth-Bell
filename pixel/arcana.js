@@ -163,9 +163,9 @@ class Track {
   }
   /**
    * `n` small sounds: embers, ice, gravel. `f` and `ms` are from and to, `pure` runs from noise at 0 to a clear note at 1, `when` turns an even run from
-   * 0 to 1 into when they fall, and a large `slope` leaves most of them faint and a few loud, as in a real fire.
+   * 0 to 1 into when they fall, and a large `slope` leaves most of them faint and a few loud, as in a real fire. `bend` lets each climb, as a bubble does.
    */
-  grains({ at = 0, long, n, f, ms, v = 1, pure = 0.4, when = u => u, slope = 2.5, fade = 0 }) {
+  grains({ at = 0, long, n, f, ms, v = 1, pure = 0.4, when = u => u, slope = 2.5, bend = 0, fade = 0 }) {
     const b = new Float32Array(round((long + ms[1] / 1000) * RATE) + 2);
     for (let j = 0; j < n; j++) {
       const u = when((j + this.rnd()) / n),
@@ -178,13 +178,19 @@ class Track {
         l = 0,
         m = 0;
       for (let i = 0; i < t && s + i < b.length; i++) {
-        p += (TAU * hz) / RATE;
+        p += (TAU * hz * (1 + (bend * i) / t)) / RATE;
         l += (this.rnd() * 2 - 1 - l) * c;
         m += (l - m) * c * 0.5;
         b[s + i] += g * (pure * sin(p) + (1 - pure) * 2.2 * (l - m)) * exp((-5 * i) / t) * min(1, i / 12);
       }
     }
     return this.add(b, at, v);
+  }
+  /** Another run of samples, for layers that must be treated by themselves. */
+  sub(f, v) {
+    const t = new Track(this.n / RATE, floor(this.rnd() * 1e9));
+    f(t);
+    return this.add(t.w, 0, v);
   }
   /** Louder than it can bear, so that it growls. */
   drive(k) {
@@ -284,16 +290,19 @@ export const SPELLS = {
     1.15,
     0.404,
     -623082545,
-    t => {
-      const q = new Track(1.15, floor(t.rnd() * 1e9))
-        .tone({ long: 1.1, f: u => 98 + 10 * sin(u * 31), w: 'saw', a: 0.002, h: 0.7, k: 7, rough: [24, 1.8], wide: 0.015, v: 1 })
-        .air({ long: 1.1, f: [5200, 2600], q: 0.7, a: 0.002, h: 0.65, k: 7, rough: [34, 1.9], v: 0.9 })
-        .drive(3);
-      t.add(q.w, 0, 0.8)
+    t =>
+      t
+        .sub(
+          q =>
+            q
+              .tone({ long: 1.1, f: u => 98 + 10 * sin(u * 31), w: 'saw', a: 0.002, h: 0.7, k: 7, rough: [24, 1.8], wide: 0.015, v: 1 })
+              .air({ long: 1.1, f: [5200, 2600], q: 0.7, a: 0.002, h: 0.65, k: 7, rough: [34, 1.9], v: 0.9 })
+              .drive(3),
+          0.8,
+        )
         .air({ long: 0.05, f: 4000, q: 0.4, a: 0.0003, v: 1 })
         .air({ at: 0.42, long: 0.06, f: 3200, q: 0.4, a: 0.0003, v: 0.9 })
-        .grains({ at: 0.1, long: 0.95, n: 40, f: [2500, 9000], ms: [1, 4], pure: 0.1, v: 0.7 });
-    },
+        .grains({ at: 0.1, long: 0.95, n: 40, f: [2500, 9000], ms: [1, 4], pure: 0.1, v: 0.7 }),
   ],
   // Cone of Cold: a long hoarse breath, at whose end everything crackles over with ice.
   gale: [
@@ -316,6 +325,66 @@ export const SPELLS = {
           v: 0.8,
           fade: 0.5,
         }),
+  ],
+  // Ice Storm: a howling wind, and shards that tinkle all the way through it.
+  hail: [
+    2,
+    0.177,
+    942493339,
+    t =>
+      t
+        .sub(
+          q =>
+            q
+              .air({ long: 1.9, f: u => 480 + 520 * sin(u * 3.3) + 130 * sin(u * 14), q: 8, a: 0.15, h: 0.8, v: 0.8 })
+              .air({ long: 1.85, f: u => 900 + 600 * sin(u * 3.9 + 0.5), q: 5, a: 0.25, h: 0.6, v: 0.5 })
+              .air({ long: 1.85, f: [900, 2600], q: 0.6, a: 0.1, h: 0.8, rough: [7, 0.9], v: 0.6 }),
+          0.8,
+        )
+        .sub(
+          q =>
+            q
+              .grains({ long: 1.5, n: 85, f: [1800, 7500], ms: [40, 220], pure: 1, slope: 1.8, v: 1, fade: 0.4 })
+              .grains({ at: 0.1, long: 1.5 * 0.85, n: 42, f: [3000, 8000], ms: [2, 5], pure: 0, v: 0.4 })
+              .vault(0.18, 0.75),
+          0.8,
+        ),
+  ],
+  // Grease: a long slick hiss, and a stream that runs out where it lands.
+  slick: [
+    0.95,
+    0.161,
+    898525838,
+    t =>
+      t
+        .air({ long: 0.95, f: [1500, 3600], q: 0.7, a: 0.03, h: 0.1, k: 4, v: 0.8 })
+        .air({ long: 0.3, f: [700, 200], low: 1, a: 0.003, v: 0.8 })
+        .grains({ at: 0.05, long: 0.7, n: 18, f: [350, 1300], ms: [20, 60], pure: 1, bend: 0.9, slope: 1.2, v: 0.45 }),
+  ],
+  pour: [
+    0.6,
+    0.204,
+    581939787,
+    t =>
+      t
+        .air({ long: 0.6, f: [700, 1100], q: 1.6, a: 0.06, h: 0.25, rough: [20, 0.8], v: 0.6 })
+        .grains({ long: 0.5, n: 26, f: [300, 900], ms: [20, 60], pure: 1, bend: 0.9, slope: 1.2, v: 0.9 }),
+  ],
+  // Web: something gluey is pulled out long, and crackles as it settles.
+  stretch: [
+    0.5,
+    0.358,
+    1125721052,
+    t =>
+      t
+        .grains({ long: 0.45, n: 75, f: [900, 4200], ms: [2, 7], pure: 0.15, slope: 1, when: u => u ** 1.3, v: 0.9 })
+        .tone({ long: 0.45, f: [180, 420], w: 'saw', a: 0.15, rough: [60, 1.8], dull: 1200, v: 0.35 }),
+  ],
+  stick: [
+    0.6,
+    0.509,
+    787612776,
+    t => t.grains({ long: 0.5, n: 42, f: [900, 3600], ms: [2, 7], pure: 0.15, slope: 1.2, v: 1, fade: 0.8 }),
   ],
   // Sleep: a music box that gets slower and lower until it stops.
   drowse: [

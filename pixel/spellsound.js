@@ -71,21 +71,6 @@ export const make = ({ tone, noise, bell, pray, conjure }) => {
       // A clock that ticks ever more slowly.
       [0, 0.12, 0.28, 0.5, 0.82].forEach((at, i) => tone(1900 - i * 190, 0.03, { at, w: 'square', v: 0.06 }));
     },
-    weave: () => {
-      noise(0.3, 700, 0.18, 3800, { kind: 'bandpass', rise: 0.05 });
-      crackle(8, 0.25, 0.1, 2600, 0.04);
-    },
-    cling: () => {
-      for (let i = 0; i < 5; i++) tone(260 + i * 90, 0.12, { at: i * 0.035, to: 620 + i * 140, w: 'triangle', v: 0.07 });
-      noise(0.2, 3200, 0.14, 700);
-    },
-    glug: () => {
-      for (let i = 0; i < 3; i++) tone(150 + i * 40, 0.13, { at: i * 0.08, to: 340 + i * 60, w: 'sine', v: 0.14 });
-    },
-    splat: () => {
-      noise(0.28, 1100, 0.4, 160);
-      for (let i = 0; i < 4; i++) tone(130 + i * 55, 0.1, { at: 0.04 + i * 0.05, to: 70 + i * 20, w: 'sine', v: 0.16 });
-    },
     swing: () => {
       noise(0.28, 500, 0.2, 1700, { kind: 'bandpass', rise: 0.09 });
     },
@@ -105,16 +90,6 @@ export const make = ({ tone, noise, bell, pray, conjure }) => {
       noise(1.5, 1500, 0.46, 55);
       tone(98, 0.9, { to: 27, w: 'sine', v: 0.44 });
       crackle(12, 0.9, 0.16, 2600, 0.25);
-    },
-    // ---- cold
-    hail: () => {
-      noise(1.2, 700, 0.24, 1700, { kind: 'bandpass', rise: 0.2 });
-      for (let i = 0; i < 20; i++) {
-        const at = 0.18 + i * 0.032 + Math.random() * 0.02;
-        tone(1500 + Math.random() * 1900, 0.06, { at, to: 600, w: 'triangle', v: 0.06 });
-        if (i % 3 === 0) noise(0.05, 2400, 0.2, 300, { at });
-      }
-      tone(82, 0.7, { at: 0.25, to: 40, w: 'triangle', v: 0.2, rise: 0.1 });
     },
     // ---- what is cast on oneself or on a friend
     ward: () => {
