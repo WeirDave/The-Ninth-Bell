@@ -11,19 +11,19 @@ export const END_ROOMS = {
     n: "The Doorward's Post",
     plan: 'post',
     pack: ['doorward', 'archer', 'skel', 'skel', 'archer', 'skel'],
-    told: 'Somebody very large was told to let nobody through to the stairs. That was three hundred years ago, and nobody has told him to stop.',
+    told: 'A huge dead guard stands in front of the stairs. Three hundred years ago he was ordered to let nobody through, and he still obeys.',
   },
   3: {
     n: "The Bonesetters' Workshop",
     plan: 'workshop',
     pack: ['heap', 'mender', 'mender', 'guard', 'guard', 'hound', 'hound', 'archer'],
-    told: 'Two Bonesetters are at work on something very large. It lies on more than one table. It is nearly finished, and it turns its head.',
+    told: 'Two Bonesetters are building a huge monster out of bones. It is nearly finished, and it can already move.',
   },
   5: {
     n: 'The Lamp Oil Cellar',
     plan: 'cellar',
     pack: ['slag', 'stoker', 'miner', 'cinder', 'stoker', 'miner', 'cinder', 'iron'],
-    told: 'Barrels of lamp oil, enough for three hundred years of night shifts. Something made of hot slag is sitting among them, very still. So far.',
+    told: 'The cellar is full of barrels of lamp oil, which explode if they catch fire. A monster made of hot slag is sitting among them.',
   },
 };
 

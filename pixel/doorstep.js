@@ -11,97 +11,97 @@ import { FOES } from './foes.js';
 export const TOLD = {
   listen: {
     ok: [
-      `There are sounds in there that a wall does not make. {who} tells them apart, one by one, without hurrying.`,
-      `{who} listens, and counts on one hand, and then on the other. It is better to know beforehand.`,
+      `{who} hears something moving in there, and listens until it is clear who it is.`,
+      `{who} listens to the sounds behind the door, and counts how many there are.`,
     ],
     bad: [
-      `{who} listens for a long time. It is a thick door, and it keeps things to itself.`,
-      `{who} hears somebody breathing, and is quite sure of it, until the party is asked to hold its breath.`,
+      `{who} listens for a long time, but no sound comes through this door.`,
+      `{who} hears somebody breathing, but it is only the rest of the party.`,
     ],
   },
   talk: {
     ok: [
-      `{who} asks them what they want. They have no words for it, but they put down what they are holding, and let the party through.`,
-      `{who} says good evening, and means it. They look past the party, one after another, and then at the floor. Then they move over.`,
-      `{who} holds out two empty hands. They look at the hands, and then behind {who}, and then at one another. They stand aside.`,
+      `{who} asks them what they want. They cannot explain it, but they put down their weapons and let the party through.`,
+      `{who} greets them kindly and says that nobody has to fight. They think about it for a while. Then they let the party through.`,
+      `{who} shows them two empty hands, so that they can see that nobody wants to hurt them. They let the party through.`,
     ],
     living: [
-      `{who} asks what they were promised. They tell it, one after another, and it sounds different out loud. After a while somebody opens the door, and they stand aside.`,
-      `{who} sits down on the step and waits. In the end one of them comes over, and talks about a boy called Peter. The others put down their weapons to listen.`,
+      `{who} asks what they were promised. As they tell it, they notice that they no longer believe it. They let the party through.`,
+      `{who} sits down and lets them talk. One of them tells about a dead son called Peter. After that nobody wants to fight, and they put down their weapons.`,
     ],
     bad: [
-      `{who} asks them to be reasonable. They were, for a long time, and it did not help. They are angry now, and this fight will be harder.`,
-      `{who} gets a name wrong. It is a small thing, but they have very few things left. They are angry now, and this fight will be harder.`,
+      `{who} tells them to be reasonable, and they do not like to be spoken to like that. They are angry now, and this fight will be harder.`,
+      `{who} calls one of them by the wrong name, and they are hurt by it. They are angry now, and this fight will be harder.`,
     ],
     girl: [
-      `{who} tells them that it is a girl of nine, and that the party is on its way to her. They nod, all together. One of them holds out a hand, to show how tall. Then they make room.`,
-      `{who} says that somebody is going to fetch her. They look at the party's boots, as people look at the boots of those who go out on the ice. Then they stand aside.`,
-      `{who} tells them where she is. They have looked everywhere else. They let the party through, and somebody pats {who} on the shoulder with a very cold hand.`,
+      `{who} tells them that the party is on its way to the lost girl. They all nod. They want her to be found, and they let the party through.`,
+      `{who} promises them that the party will look after the girl. They believe it, and they let the party through.`,
+      `{who} tells them where the girl is. They have looked for her everywhere else. They are grateful, and they let the party through.`,
     ],
     'lost child': [
-      `{who} says that the child has been found. They crowd round to see her, and she is not there. They are angry now, and this fight will be harder.`,
-      `{who} tells them that somebody is going to her. They have been told that before. They are angry now, and this fight will be harder.`,
-      `{who} tells them not to worry. They have worried for forty nights, and it is all that they have. They are angry now, and this fight will be harder.`,
+      `{who} says that the child has been found. They want to see her, but she is not there. They are angry now, and this fight will be harder.`,
+      `{who} tells them that the party is going to the child, but they do not believe it. They are angry now, and this fight will be harder.`,
+      `{who} tells them not to worry about the child. They think that nobody cares about her. They are angry now, and this fight will be harder.`,
     ],
   },
   door: {
     ok: [
-      `{who} asks everybody to stand back, and then there is no door. It is lying on the floor inside, and so are those who stood nearest.`,
-      `{who} kicks it once beside the lock, where the wood is oldest. The door meets the closest of them, and keeps going.`,
+      `{who} runs at the door and breaks it down. It falls on those who stood nearest to it.`,
+      `{who} kicks the door beside the lock, where the wood is rotten. It flies open and knocks down the closest of them.`,
     ],
     bad: [
-      `{who} takes a run at it. The door opens outwards. By the time that this has been understood, everybody inside is on their feet.`,
-      `The first blow breaks the silence, and the second one breaks the lock. In between, everybody inside has got up to see who it is.`,
+      `{who} runs at the door, but it has to be pulled open. By the time that somebody notices, everybody inside is ready to fight.`,
+      `{who} needs two blows to break the lock. Everybody inside has heard the first one, and they are ready to fight.`,
     ],
   },
   oath: {
     ok: [
-      `{who} says it quietly, and the whole passage goes still. The weakest of them seem to remember something, and back away from it.`,
-      `{who} gets as far as the second line. The weakest of them once swore something themselves, and they cannot look. They turn away for two rounds.`,
+      `{who} says the oath quietly and firmly. The weakest of them are afraid of it, and they back away for two rounds.`,
+      `{who} has hardly begun to say the oath when the weakest of them turn away in fear. They stay away for two rounds.`,
     ],
     bad: [
-      `{who} says every word of it. Somebody inside coughs. It has not changed their minds.`,
-      `{who} is halfway through when the bell rings. Two strokes, and a rest. Nobody inside has heard the end of it.`,
+      `{who} says the oath to the end, but it makes no difference to them.`,
+      `{who} is in the middle of the oath when the bell rings. It is so loud that nobody inside hears the rest.`,
     ],
   },
   snare: {
     ok: [
-      `{who} finds the places where the dust is thin, and lays a cord across each of them. Four of them walk into it, as they walk into everything.`,
-      `There is a worn path round the room, and it never changes. {who} has known deer with more sense. Four of them are caught when the fight begins.`,
+      `{who} sees from the dust where they walk most often, and lays the snares there. Four of them are caught when the fight begins.`,
+      `They always walk round the room in the same way, so {who} knows where to lay the snares. Four of them are caught when the fight begins.`,
     ],
     bad: [
-      `{who} lays the loops very neatly, just where anybody would walk who was alive. The snares catch nobody.`,
-      `There are too many tracks, and they all cross. {who} picks the best of them, and it belongs to a rat. The snares catch nobody.`,
+      `{who} lays the snares with care, but in the wrong places. They catch nobody.`,
+      `There are too many tracks here. The ones that {who} follows were made by a rat. The snares catch nobody.`,
     ],
   },
   prayer: {
     ok: [
-      `{who} says it slowly, with a pause wherever a name should be. In one of the pauses somebody inside lies down, as if a bed had been offered.`,
-      `{who} says the prayer for those who have stayed up too late. It is meant for children. Inside, something is put down with great care, and is not picked up again.`,
+      `{who} says the prayer slowly and clearly. The dead in there hear it, and at least one of them lies down for good.`,
+      `{who} says a bedtime prayer that every child in Vessen knows. At least one of the dead remembers it, and lies down for good.`,
     ],
     bad: [
-      `{who} loses the thread in the third verse, and begins again. Inside, they have stopped listening.`,
-      `{who} prays, and waits. Somebody inside clears a throat, politely, as if to say that they are busy.`,
+      `{who} forgets the words in the third verse and has to begin again. The dead have stopped listening.`,
+      `{who} says the prayer and waits, but none of the dead lies down.`,
     ],
   },
   marks: {
     ok: [
-      `{who} reads the ward backwards, and it comes undone like a knitted sleeve. Whatever protected them in there is gone.`,
-      `{who} knows this ward. It is on page nine of the first book that every mage is given, and page ten says how to break it.`,
+      `{who} reads the spell on the door backwards, and that breaks it. It does not protect those inside any more.`,
+      `{who} knows this spell. Every mage learns early how to break it. It does not protect those inside any more.`,
     ],
     bad: [
-      `{who} reads the marks twice, to be sure. They say "Mind the step". Nothing happens.`,
-      `{who} rubs out one letter, and the next one moves up to take its place. It goes on like that for some time.`,
+      `{who} reads the marks twice. They are no spell, and only say "Mind the step". Nothing happens.`,
+      `{who} rubs out a part of the spell, but it writes itself again at once. Those inside are still protected.`,
     ],
   },
   sneak: {
     ok: [
-      `{who} talks to the lock for a moment, and leans on the door as one leans on a friend. Nobody inside turns round until it is too late.`,
-      `{who} lifts the door a little on its hinges, so that it has nothing to complain about. Everybody is inside before anybody turns round.`,
+      `{who} opens the lock quietly and pushes the door open very slowly. Nobody inside notices it until it is too late.`,
+      `{who} lifts the door a little, so that the hinges do not creak. The party is inside before anybody notices.`,
     ],
     bad: [
-      `{who} opens the door without a sound. The bucket behind it does not take part in this.`,
-      `{who} has one hand on the latch when it opens from the other side. For a moment nobody moves. Then everybody does.`,
+      `{who} opens the door without a sound, but it knocks over a bucket that stands behind it. Everybody inside hears that.`,
+      `{who} is about to open the door when one of the enemies opens it from inside. Now they all know that the party is here.`,
     ],
   },
 };

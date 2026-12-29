@@ -21,13 +21,13 @@ export const STOPS = {
 /** What each step is called, and what is found on arriving at the choice before it. */
 export const STEPS = [
   ['The Abbey Door', 'The door stands open. Far below, the bell is ringing.'],
-  ['The Broken Stair', 'Those were only the dead who woke first. The stair goes on down.'],
-  ['The Hall of Urns', 'Somebody has lit candles along the way, as if the party were expected.'],
-  ['The Locked Rooms', 'The monks kept their treasures here, and their guards never went home.'],
-  ['The Quiet Cells', 'It is almost still here. The ringing never quite stops.'],
-  ['The Reliquary', 'Names are scratched into the wall. The last of them is Aldous.'],
+  ['The Broken Stair', 'The first of the dead are beaten. There are more of them further down.'],
+  ['The Hall of Urns', 'Somebody has lit candles here. The dead know that the party is coming.'],
+  ['The Locked Rooms', 'The monks kept their treasures here, and dead guards still protect them.'],
+  ['The Quiet Cells', 'It is quieter here, but the bell can still be heard.'],
+  ['The Reliquary', 'The names of the priors are cut into the wall. The last of them is Aldous.'],
   ['The Drowned Passage', 'The bell can be felt through the floor now.'],
-  ['The Last Chapel', 'One more place to make ready. Prior Aldous is close.'],
+  ['The Last Chapel', 'This is the last place to get ready. Prior Aldous is close.'],
   ['The Ninth Bell', 'Prior Aldous stands beside the bell. He has been waiting.'],
 ];
 /** The step that is being chosen now, counted from 0. */
@@ -410,7 +410,7 @@ const all = (R, n) => {
 export const TALES = {
   box: {
     n: 'A Strongbox',
-    d: 'An iron box is chained to the wall. The lock is good, and there is a small hole beside it that does not look like part of the lock.',
+    d: 'An iron box is chained to the wall. It has a good lock, and a small hole beside it. That may be a trap.',
     o: [
       {
         n: 'Wren picks the lock',
@@ -431,19 +431,19 @@ export const TALES = {
           return 'It takes six blows. Half of the coins roll away down a drain. 30 gold pieces are left.';
         },
       },
-      { n: 'Leave it alone', y: () => 'The chain is still swinging when the light leaves it.' },
+      { n: 'Leave it alone', y: () => 'The party leaves the box alone and goes on.' },
     ],
   },
   monk: {
     n: 'A Monk at Prayer',
-    d: 'He kneels in the dust with his back to the party. He has been dead for a long time, and nobody has told him.',
+    d: 'A dead monk kneels in the dust with his back to the party. He has been dead for a long time, but he still says his prayers.',
     o: [
       {
         n: 'Isaude kneels beside him',
         p: 70,
         y: R => {
           R.next.blessed = 1;
-          return 'He finishes the prayer, gives thanks, and is gone. The next fight begins with Bless.';
+          return 'They finish the prayer together. He thanks her, and then he is at rest. The next fight begins with Bless.';
         },
         x: R => {
           all(R, -4);
@@ -469,47 +469,47 @@ export const TALES = {
         y: R => `Brannoc comes up with good steel. The party now has: ${better(R, 'a')}.`,
         x: R => {
           mend(R, 'brannoc', -12);
-          return 'It was the eye of something. Brannoc loses 12 hit points getting back out.';
+          return 'It was the eye of a monster, and it bites him. Brannoc loses 12 hit points before he gets out of the water.';
         },
       },
-      { n: 'Go round by the ledge', y: () => 'It is slow, and cold, and nothing happens. Now and then that is worth a great deal.' },
+      { n: 'Go round by the ledge', y: () => 'It takes longer, but nobody gets wet and nobody is hurt.' },
     ],
   },
   books: {
     n: 'A Shelf of Wet Books',
-    d: 'Most of them have rotted into one. A few, near the top, are dry, and one is warm to the touch.',
+    d: 'Most of the books have rotted. A few near the top are still dry. One of them is warm, so there must be magic in it.',
     o: [
       {
         n: 'Corvin reads the warm one',
         p: 65,
         y: R => {
           R.next.casts = (R.next.casts || 0) + 1;
-          return 'It is a book of spells, and it wants to be read. Every spell can be cast one more time in the next fight.';
+          return 'It is a good book of spells. Every spell can be cast one more time in the next fight.';
         },
         x: R => {
           mend(R, 'corvin', -7);
-          return 'It bites. Corvin loses 7 hit points and closes it again.';
+          return 'The book is cursed, and it burns his hands. Corvin loses 7 hit points and closes it again.';
         },
       },
       {
         n: 'Burn them and get warm',
         y: R => {
           all(R, 5);
-          return 'They burn blue. Everybody heals 5 hit points.';
+          return 'The books make a good fire, and everybody gets warm. Everybody heals 5 hit points.';
         },
       },
     ],
   },
   grate: {
     n: 'A Hand Through the Grate',
-    d: 'Somebody is alive behind the wall. The hand opens and closes. "Please," says a voice. "Anything to drink."',
+    d: 'A hand reaches through a grate in the wall. Somebody is locked in there, and still alive. "Please," says a voice. "Give me something to drink."',
     o: [
       {
         n: 'Give a healing potion',
         no: R => (R.potions ? '' : 'No potions'),
         y: R => {
           R.potions--;
-          return `The hand comes back with something wrapped in cloth. The party now has: ${better(R, 'w')}.`;
+          return `The prisoner drinks it, and gives the party something in return. The party now has: ${better(R, 'w')}.`;
         },
       },
       {
@@ -517,19 +517,19 @@ export const TALES = {
         p: 45,
         y: R => {
           R.gold += 50;
-          return 'A thin woman climbs out, presses 50 gold pieces into the nearest hand and runs.';
+          return 'A thin woman climbs out. She gives the party 50 gold pieces to thank them, and runs for the stairs.';
         },
         x: R => {
           R.next.dread = 1;
-          return 'The bars shriek. Far off, something answers. The next fight will be harder.';
+          return 'The bars do not move, but they make a loud noise, and the dead have heard it. The next fight will be harder.';
         },
       },
-      { n: 'Walk on', y: () => 'The hand is still moving when the party turns the corner.' },
+      { n: 'Walk on', y: () => 'The party goes on, and leaves the prisoner behind the wall.' },
     ],
   },
   candles: {
     n: 'Nine Candles',
-    d: 'Eight of them are burning. The ninth has never been lit. There is a dish for coins beside it.',
+    d: 'Eight candles are burning on an altar, and the ninth has never been lit. Beside them is a dish for gifts of money.',
     o: [
       {
         n: 'Put 35 gold in the dish',
@@ -537,42 +537,42 @@ export const TALES = {
         y: R => {
           R.gold -= 35;
           for (const k of WHO) R.hp[k] = maxOf(R, k);
-          return 'The flames stand up straight. Everybody is healed completely.';
+          return 'The saint accepts the gift. Everybody is healed completely.';
         },
       },
       {
         n: 'Light the ninth candle',
         p: 50,
-        y: R => `Something under the floor is pleased. The party now has: ${better(R)}.`,
+        y: R => `A hidden drawer opens in the altar, and there is a gift in it. The party now has: ${better(R)}.`,
         x: R => {
           R.next.dread = 1;
-          return 'All nine go out together. The next fight will be harder.';
+          return 'All nine candles go out, and the dead grow stronger. The next fight will be harder.';
         },
       },
-      { n: 'Leave the dark alone', y: () => 'Eight small lights grow smaller behind the party.' },
+      { n: 'Leave the dark alone', y: () => 'The party does not touch the candles, and goes on.' },
     ],
   },
   tomb: {
     n: 'An Open Tomb',
-    d: 'The lid has been pushed aside from within. A sword lies across an empty bed of dust.',
+    d: 'Somebody has pushed the lid aside from within. The tomb is empty, except for a sword.',
     o: [
       {
         n: 'Take what is there',
         p: 55,
         y: R => {
           R.gold += 25;
-          return `Nobody comes to claim it. The party gains 25 gold, and now has: ${better(R, 'w')}.`;
+          return `The dead owner does not come back. The party gains 25 gold, and now has: ${better(R, 'w')}.`;
         },
         x: R => {
           all(R, -5);
-          return 'The owner had only gone for a walk. Everybody loses 5 hit points before it lies down again.';
+          return 'The dead owner comes back and attacks the party. Everybody loses 5 hit points before it is beaten.';
         },
       },
       {
         n: 'Close the lid',
         y: R => {
           all(R, 4);
-          return 'It feels like the right thing to do. Everybody heals 4 hit points.';
+          return 'The party closes the tomb out of respect for the dead. Everybody heals 4 hit points.';
         },
       },
     ],

@@ -99,10 +99,9 @@ export function disarm(S) {
     ok,
     ...(!ok && { hurt: n, was }),
     said: ok
-      ? [
-          `The wire goes slack, and nothing happens, which is the point. ${K.loot} are worth ${pay} gold pieces. The party gains ${xp} experience.`,
-          ...up,
-        ].join(' ')
+      ? [`The trap is disarmed, and nobody is hurt. ${K.loot} are worth ${pay} gold pieces. The party gains ${xp} experience.`, ...up].join(
+          ' ',
+        )
       : `The wire snaps. ${K.hit(m.name, n)}`,
   });
   return true;
