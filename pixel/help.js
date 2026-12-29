@@ -101,7 +101,7 @@ export function lineFor(F, u, { done = {}, near = null, task = null, keys = fals
     return {
       k: 'walk',
       t: keys
-        ? 'Choose a blue square with the arrow keys. Enter walks there.'
+        ? `Choose a blue square with ${['W', 'A', 'S', 'D'].map(cap).join(' ')}, and press ${cap('F')} to walk there.`
         : touch
           ? 'Tap a blue square, and tap it again to walk there.'
           : 'Click a blue square to walk there.',
@@ -198,14 +198,14 @@ const PARTS = [
 ];
 const KEYS = [
   ['1 to 9', 'Choose an action'],
-  ['Arrows', 'Square or target'],
-  ['Enter', 'Do it'],
-  ['Tab', 'Somebody else'],
+  ['Arrows', 'Person or target'],
+  ['W A S D', 'Choose a square'],
+  ['F', 'Do it'],
+  ['F1-F4', 'Choose a person'],
   ['Z', 'Take back a step'],
-  ['Space', 'End turn, hold: faster'],
   ['V', 'Attack side'],
-  ['L', 'What has happened'],
-  ['F1', 'Menu'],
+  ['Esc', 'Back, or menu'],
+  ['Space', 'End turn, hold: faster'],
 ];
 export function drawHowTo(G, close) {
   wash();
@@ -224,7 +224,7 @@ export function drawHowTo(G, close) {
     KEYS.forEach(([k, s], i) => {
       const x = 14 + (i % 3) * 152,
         y = 182 + Math.floor(i / 3) * 12;
-      text(x, y, cap(k), GOLD);
+      text(x, y, k.split(' ').map(cap).join(' '), GOLD);
       text(x + 40, y, s, DIM);
     });
   const S = G.S,

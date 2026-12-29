@@ -102,12 +102,12 @@ New to games like this? The **[Getting Started guide](docs/getting-started.md)**
 
 | In the halls | | In a fight | |
 |---|---|---|---|
-| `W` `A` `S` `D`, arrows, or click | Walk and turn | Click | Move, or attack |
+| `W` `A` `S` `D`, arrows, or click | Walk and turn | `W` `A` `S` `D` and `F`, or click | Move |
 | `F` | Use what is in front | `1` to `9` | Choose an action |
 | `Space` | Jump | `G` | Defend |
 | `M` | Map | `Space` | End the turn |
-| `J` | Journal | `Esc` | Go back |
-| `F1` | Menu | `F1` | Menu |
+| `J` | Journal | `Esc` | Go back, or menu |
+| `F1` | Menu | `F1` to `F4`, or arrows | Choose a person |
 
 Every key is listed in the [User Manual](docs/user-manual.md#keys-and-controls).
 

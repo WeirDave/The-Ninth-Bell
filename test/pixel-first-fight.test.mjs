@@ -237,7 +237,7 @@ test('the help sends nobody past a bell that can be struck, or away from the hou
   };
   await tile(2, B.sel.y);
   assert.ok(said(Help.lineFor(B.F, B.sel, { done: { walk: 1 }, task: B.F.bell }).t));
-  await press('ArrowRight');
+  await press('s');
   await press('Escape');
   assert.ok(said(Help.lineFor(B.F, B.sel, { done: { walk: 1 }, task: B.F.bell, keys: true }).t));
   point('pointermove', 1, 1);
@@ -671,8 +671,8 @@ test('a fight can be played with the keys alone', async () => {
     y = u.y;
   await press('Enter');
   assert.deepEqual([u.x, u.y, u.passed], [0, y, false], 'the first Enter only shows where the choice begins');
-  await press('ArrowRight');
-  await press('ArrowRight');
+  await press('d');
+  await press('d');
   assert.equal(u.x, 0);
   await press('Enter');
   assert.equal(u.x, 2);
@@ -684,7 +684,7 @@ test('a fight can be played with the keys alone', async () => {
   await press('ArrowRight');
   await press('Enter');
   assert.ok(m.acted || m.x !== 0 || foe.hp < 999, 'the chosen enemy was attacked');
-  await press('ArrowRight');
+  await press('s');
   await press('Escape');
   assert.equal(Pause.paused(), '', 'Escape first puts the choice away');
   await press('Escape');

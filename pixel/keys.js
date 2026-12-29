@@ -5,9 +5,9 @@
 export const USES = [
   ['KeyF', 'Use, go on'],
   ['KeyW', 'Walk ahead. Fight: move'],
-  ['KeyS', 'Walk back'],
-  ['KeyA', 'Turn left'],
-  ['KeyD', 'Turn right'],
+  ['KeyS', 'Walk back. Fight: move'],
+  ['KeyA', 'Turn left. Fight: move'],
+  ['KeyD', 'Turn right. Fight: move'],
   ['KeyQ', 'Step to the left'],
   ['KeyE', 'Step to the right'],
   ['ShiftLeft', 'Run'],

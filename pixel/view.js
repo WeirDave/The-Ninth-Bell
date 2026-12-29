@@ -879,6 +879,30 @@ const turnTo = d => {
     h = after(sel, L.length ? L : F.up, d);
   if (h) pickHero(h);
 };
+/** The one beside whoever has the turn, as the portraits stand, also if that one has had a turn. */
+const beside = d => {
+  const h = after(sel, F.up, d);
+  if (!h || h === sel) SFX.no();
+  else pickHero(h);
+};
+/** F1 to F4 stand for the portraits. With a healing prayer or the like in hand they choose whom it is meant for, as a click there does. */
+function pickByKey(i) {
+  const h = F.heroes[i];
+  if (busy || F.over || !h) return;
+  byKeys = true;
+  if (forParty()) {
+    cursor = [h.x, h.y];
+    SFX.tick();
+    return;
+  }
+  if (h.down) {
+    SFX.no();
+    say(V[h.id], 'Down', '#c8c0d0');
+    return;
+  }
+  cursor = null;
+  pickHero(h);
+}
 /** An event that could not be shown. The rules have already dealt with it, so the picture jumps to what it led to. */
 function skip(e, why) {
   console.error(why);
@@ -2401,7 +2425,7 @@ function drawHud(ready, P) {
   // Where a finger zooms, the button for it stands below the menu.
   if (isSilent(place)) text(touch ? 68 : 8, 46, F.hush ? 'No spells, no sound' : 'No sound', DIM);
   if (near.k > 1) rect(57, 26, 29, 14, '#0d0a14', 0.8);
-  menuButton(game.menu, 26);
+  menuButton(game.menu, 26, touch ? 2 : 0, 'Esc');
   if (!opened) {
     const b = { x: 57, y: 26, w: 29, h: 14 };
     text(59, 30, withKey('L', 'Log'), inBox(b) ? GOLD : '#b4a6ba');
@@ -2612,6 +2636,7 @@ function drawHud(ready, P) {
       on: sel?.id === u.id,
       live: ready,
       dim: u.down || (done(live) && ready),
+      key: !touch && `F${i + 1}`,
       left: ready && !u.down && [live.left >= 1 && !live.stuck, !done(live)],
     });
     button(
@@ -2639,7 +2664,14 @@ function drawHud(ready, P) {
       const n = Math.floor(sel.left);
       text(x + 21 - tw(n), 247 + TALL, n, '#8ab0e0');
     }
-    if (!touch) mid(x + 12, 259, short(cap(key), 23), on ? GOLD : DIM);
+    if (!touch) {
+      // All four keys where they have room.
+      const all = Object.keys(STRIDE)
+        .sort((a, b) => 'wasd'.indexOf(a) - 'wasd'.indexOf(b))
+        .map(cap)
+        .join('');
+      mid(x + 12, 259, tw(all) <= 25 ? all : short(cap(key), 23), on ? GOLD : DIM);
+    }
     button(x, 231, w, 38, walkMode, { move: 1 });
   }
   const B = sel && barAt(sel.bar.length, sel.top);
@@ -2793,7 +2825,7 @@ const begin = () => {
     on = hover && (!L || L.some(p => p.join() === hover.join()));
   return on ? hover : L?.length ? closest(L) : ab && F.foes.length ? closest(F.foes.map(f => [f.x, f.y])) : [sel.x, sel.y];
 };
-/** The four arrow keys go along the rows of squares, each turned a little to the right of where it points. With an action that needs a target they go from one to the next. */
+/** The arrow keys choose: a person before there is an action, one target after the other with an action that needs one, and else a square. Each goes along a row of squares, turned a little to the right of where it points. */
 const STEER = { arrowup: [0, -1], arrowright: [1, 0], arrowdown: [0, 1], arrowleft: [-1, 0] };
 function steer(k) {
   if (!sel || busy || F.over) return;
@@ -2801,12 +2833,15 @@ function steer(k) {
   const L = targets(),
     was = cursor,
     [a, b] = STEER[k];
+  if (!ab) {
+    cursor = null;
+    beside(a + b);
+    return;
+  }
   if (!was) {
     cursor = begin();
-    if (ab) {
-      SFX.tick();
-      return;
-    }
+    SFX.tick();
+    return;
   }
   if (L?.length) {
     const i = L.findIndex(p => p.join() === cursor.join());
@@ -2814,12 +2849,28 @@ function steer(k) {
     cursor = L[(Math.max(0, i) + (a + b) + L.length) % L.length];
     return;
   }
+  shift(a, b);
+}
+/** The square that is chosen goes on by one, as far as the walls. */
+function shift(a, b) {
   const to = [clamp(cursor[0] + a, 0, GW - 1), clamp(cursor[1] + b, 0, GH - 1)];
   if (to.join() === cursor.join()) SFX.no();
   else {
     cursor = to;
     SFX.tick();
   }
+}
+/** The keys that walk in the halls lead over the floor here: from where that person stands, until Enter or F walks there. A chosen action is put away. */
+const STRIDE = { w: [0, -1], d: [1, 0], s: [0, 1], a: [-1, 0] };
+function stride(k, held) {
+  if (!sel || busy || F.over) return;
+  byKeys = true;
+  if (ab || !cursor) {
+    if (held) return;
+    walkMode();
+    cursor = rooted(sel) ? null : [sel.x, sel.y];
+  }
+  if (cursor) shift(...STRIDE[k]);
 }
 /** Enter does what is shown. Before anything is chosen it only shows where the choice begins, so that nobody ends a turn with it by accident. */
 function confirm() {
@@ -3341,7 +3392,13 @@ addEventListener('keydown', raw => {
     e.preventDefault();
     return;
   }
-  // F1 opens the menu from every page of a game, also where Esc only goes one step back, and closes it again. The browser's own help stays shut.
+  const person = ['f1', 'f2', 'f3', 'f4'].indexOf(k);
+  if (person >= 0 && inFight() && !paused()) {
+    e.preventDefault();
+    if (!e.repeat && !opened) pickByKey(person);
+    return;
+  }
+  // F1 opens the menu from every other page of a game, also where Esc only goes one step back, and closes it again. The browser's own help stays shut.
   if (k === 'f1') {
     e.preventDefault();
     if (e.repeat || title) return;
@@ -3462,7 +3519,7 @@ addEventListener('keydown', raw => {
     choose(sel.bar[at]);
     if (cursor && ab) cursor = ABIL[ab].t === 'self' ? null : begin();
   }
-  if (k === MOVE_AT.key) walkMode();
+  if (STRIDE[k]) stride(k, e.repeat);
 });
 addEventListener('keydown', () => {
   if (!elsewhere && readable()) readOut();

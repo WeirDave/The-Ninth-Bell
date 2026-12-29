@@ -8,6 +8,7 @@ const B = await begin(),
   { ABIL } = await import('../pixel/rules.js'),
   { ui } = await import('../pixel/draw.js'),
   { opt } = await import('../pixel/screens.js'),
+  { paused } = await import('../pixel/pause.js'),
   { game } = await import('./sim/games.mjs');
 /** The number keys of a French keyboard write these without Shift. */
 const FRENCH = ['à', '&', 'é', '"', "'", '(', '-', 'è', '_', 'ç'],
@@ -129,4 +130,90 @@ test('Enter on the title does what the first button does', async () => {
   assert.ok(!button('The last page'));
   await key('Enter');
   assert.ok(B.game.making);
+});
+test('F1 to F4 and the arrows alone choose who has the turn', async () => {
+  const F = await fight(),
+    H = F.heroes;
+  assert.equal(H.length, 4);
+  for (const i of [3, 0, 2, 1]) {
+    await key(`F${i + 1}`);
+    assert.equal(B.sel, H[i], `F${i + 1}`);
+    assert.equal(paused(), '', 'the menu stays shut');
+  }
+  await key('ArrowRight');
+  assert.equal(B.sel, H[2]);
+  await key('ArrowRight');
+  await key('ArrowRight');
+  assert.equal(B.sel, H[0], 'round to the first');
+  await key('ArrowLeft');
+  assert.equal(B.sel, H[3]);
+  H[0].passed = true;
+  await key('ArrowRight');
+  assert.equal(B.sel, H[0], 'also somebody who has had a turn');
+  H[0].passed = false;
+  // W A S D go over the floor.
+  await key('d');
+  assert.equal(B.sel, H[0]);
+  await key('Escape');
+  assert.equal(paused(), '', 'Escape puts the square away');
+  await key('ArrowRight');
+  assert.equal(B.sel, H[1]);
+  // Whoever has fallen cannot be chosen.
+  H[2].down = true;
+  await key('F3');
+  assert.equal(B.sel, H[1]);
+  await key('ArrowRight');
+  assert.equal(B.sel, H[3]);
+  H[2].down = false;
+  await key('Escape');
+  assert.equal(paused(), 'menu');
+  await key('F1');
+  assert.equal(paused(), '', 'F1 closes the menu');
+});
+test('with a prayer for one person in hand, F1 to F4 choose whom it is for', async () => {
+  const F = await fight(),
+    H = F.heroes,
+    c = H.findIndex(h => h.bar.includes('cure'));
+  assert.ok(c >= 0, H.map(h => h.bar.join()).join(' | '));
+  const other = (c + 1) % 4;
+  H[other].hp = 1;
+  await key(`F${c + 1}`);
+  await key(String(H[c].bar.indexOf('cure') + 1));
+  assert.ok(see(ABIL.cure.n));
+  await key(`F${other + 1}`);
+  assert.equal(B.sel, H[c], 'the turn stays');
+  await key('Enter');
+  await rest();
+  assert.ok(H[other].hp > 1);
+});
+test('W A S D walk in a fight as in the halls, and put a chosen action away', async () => {
+  const F = await fight(),
+    h = F.heroes[1];
+  await key('F2');
+  await key('d');
+  await key('d');
+  assert.deepEqual([h.x, h.y], [0, 2], 'the keys only choose the square');
+  await key('f');
+  await rest();
+  assert.deepEqual([h.x, h.y], [2, 2]);
+  await key('a');
+  await key('s');
+  await key('w');
+  await key('Enter');
+  await rest();
+  assert.deepEqual([h.x, h.y], [1, 2]);
+  await key('F1');
+  await key('1');
+  await key('s');
+  await key('d');
+  await key('f');
+  await rest();
+  assert.deepEqual([F.heroes[0].x, F.heroes[0].y, F.heroes[0].acted], [1, 1, false], 'a step and no attack');
+  // Without steps left nothing is chosen.
+  await key('F3');
+  F.heroes[2].left = 0;
+  await key('d');
+  await key('Escape');
+  assert.equal(paused(), 'menu');
+  await key('Escape');
 });

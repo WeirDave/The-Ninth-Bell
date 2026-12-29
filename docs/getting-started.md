@@ -130,10 +130,10 @@ A closed door may have enemies behind it. The party stops there, and the screen 
 Each side rolls a die, and the higher number moves first. When it is your turn, **everybody can move once and do one thing.**
 
 1. **Look at the upper right.** It says what has to be done. Often the bell must be struck three times to break its seal, and then whoever is left has to fall. Deeper down there are also candles to light and an hourglass to guard.
-2. **Move.** The blue squares can be reached. Click one.
+2. **Move.** The blue squares can be reached. Click one, or choose it with `W` `A` `S` `D` and press `F`.
 3. **Choose an action** from the row at the bottom, or press its number.
 4. **Point at an enemy** to see the chance to hit before you decide. Click to do it.
-5. **End the turn.** The game goes to the next person by itself. When everybody has acted, press "End round" and the enemies move.
+5. **End the turn.** The game goes to the next person by itself. `F1` to `F4` or the arrow keys choose somebody else. When everybody has acted, press "End round" and the enemies move.
 
 A line at the top says all this at the right moment, until the first fight is won. "Hide help" turns it off, and "Menu", then "How to fight", shows the whole of it. A step that nothing came of can be undone with "Take back".
 

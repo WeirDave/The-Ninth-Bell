@@ -149,7 +149,7 @@ function gauge(x, y, w, k, c, shine) {
 export const placeOf = i => ({ x: 4 + i * 43, y: Y, w: 42, h: TALL });
 /**
  * The portrait at place `i`. `S` is the picture of that person. `o.on` frames it, `o.dim` makes it paler, `o.word` stands in place of the number, `o.points` are
- * still to be spent, `o.better` marks something good in the bag, and `o.left` = [can walk, can act] is for a fight.
+ * still to be spent, `o.better` marks something good in the bag, and `o.left` = [can walk, can act] and `o.key`, which chooses that person, are for a fight.
  */
 export function face(i, S, name, hp, max, o = {}) {
   const { x, w, h } = placeOf(i),
@@ -175,6 +175,7 @@ export function face(i, S, name, hp, max, o = {}) {
     rect(x + w - 11, Y + 2, 9, 9, GOLD);
     mid(x + w - 6, Y + 3, o.points, '#3a1c10', false);
   }
+  if (o.key) text(x + 18, Y + 4, o.key, o.on ? GOLD : DIM);
   if (o.left) {
     lamp(x + w - 12, o.left[0], BLUE);
     lamp(x + w - 7, o.left[1], GOLD);

@@ -10,7 +10,7 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 
 - **P3 — Seasonal updates.** Clothes and decorations for a time of the year, such as red caps in December, that go away again afterwards. The red cap with a white bobble that gnomes wore up to v4.48.5 can be taken from there (`gnomeCap` in `pixel/figures.js`).
 
-- **P2 — The pixel version plays like a console game.** The two versions share the best of each other's scenes and content, and differ in how they look and in how they are controlled. The pixel version is to lean on the keys, with less need for the mouse. A cursor is on a button wherever the keys are used, and `F` or `Enter` and `Esc` mean "yes" and "back". Ideas for more: menus and shops as lists that the arrows run through, and a gamepad.
+- **P2 — The pixel version plays like a console game.** The two versions share the best of each other's scenes and content, and differ in how they look and in how they are controlled. The pixel version is to lean on the keys, with less need for the mouse. A cursor is on a button wherever the keys are used, and `F` or `Enter` and `Esc` mean "yes" and "back". In a fight, `W` `A` `S` `D` walk, and the arrows and `F1` to `F4` choose. Ideas for more: menus and shops as lists that the arrows run through, and a gamepad.
 
 - **P3 — Experience for a lock.** At a table, only the thief who picks a lock gains the experience for it. Here the whole party gains it, because one player leads all four and nobody comes or goes. To be decided whether the thief should gain more than the others.
 

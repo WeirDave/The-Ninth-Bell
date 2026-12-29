@@ -99,7 +99,7 @@ test('in the halls and in a fight the new key does it, and the buttons name it',
   await rest();
   assert.equal(B.S.stage, 'fight');
   assert.ok(!see(/^Space$/));
-  const [menu, log] = ['(F1) Menu', '(L)og'].map(button);
+  const [menu, log] = ['(Esc) Menu', '(L)og'].map(button);
   assert.ok(menu && log && menu.x + menu.w <= log.x, 'neither covers the other');
   const u = B.sel;
   await key(' ');
