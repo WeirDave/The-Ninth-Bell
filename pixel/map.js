@@ -237,10 +237,10 @@ function cross() {
     rect(x + 5 + i, y + 5 + i, i < 8 ? 2 : 1, 1, on ? GOLD : CR);
     rect(x + 13 - i, y + 5 + i, i ? 2 : 1, 1, on ? GOLD : CR);
   }
-  right(W - 24, 4, touch ? 'Tap anywhere to close' : 'Click anywhere to close', DIM);
+  right(W - 24, 4, touch ? 'Tap a place to walk there' : 'Click a place to walk there', DIM);
 }
-/** Draws the map over the picture. `M` is what has been seen, and `arrow` draws the party. */
-export function drawMap(L, M, me, arrow) {
+/** Draws the map over the picture. `M` is what has been seen, `arrow` draws the party, and `to` is where a click would send it (see mapWay). */
+export function drawMap(L, M, me, arrow, to) {
   rect(0, 0, W, 227, '#0d0a14', 0.88);
   if (!M.cells.length) {
     cross();
@@ -260,6 +260,19 @@ export function drawMap(L, M, me, arrow) {
   for (const r of M.rooms) {
     const m = roomMark(r);
     if (m) mark(m, ox + (r.x + GW / 2) * k, oy + (r.y + GH / 2) * k);
+  }
+  if (to?.way.length) {
+    for (const [x, y] of to.way) rect(Math.round(ox + x * k) - 1, Math.round(oy + y * k) - 1, 2, 2, '#c02828');
+    const n = Math.max(k, 5),
+      x = Math.round(ox + (to.x + 0.5) * k - n / 2) - 1,
+      y = Math.round(oy + (to.y + 0.5) * k - n / 2) - 1;
+    for (const [a, b, w, h] of [
+      [0, 0, n + 2, 1],
+      [0, n + 1, n + 2, 1],
+      [0, 0, 1, n + 2],
+      [n + 1, 0, 1, n + 2],
+    ])
+      rect(x + a, y + b, w, h, '#c02828');
   }
   const drawn = (x, y) => plan.known.has(Math.floor((x - ox) / k) + ',' + Math.floor((y - oy) / k));
   for (const { x, y, dx, dy } of plan.ways) dots(ox + x * k, oy + y * k, dx, dy, drawn);

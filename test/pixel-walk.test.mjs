@@ -467,7 +467,7 @@ test('the key of the large map names every mark on it', () => {
   assert.ok(at.k >= 2 && at.ox >= x + ASIDE && at.ox + 72 * at.k <= x + w && at.oy >= y && at.oy + 72 * at.k <= y + h);
 });
 
-test('the large map closes with a click anywhere, also on the cross, and with Escape, M or Tab, and nobody moves', () => {
+test('the large map closes with a click beside the level, also on the cross, and with Escape, M or Tab, and nobody moves', () => {
   K.enterWalk(small());
   K.drawWalk();
   const was = K.walkPos(),
@@ -486,9 +486,9 @@ test('the large map closes with a click anywhere, also on the cross, and with Es
   // A click that slips, or that is held for a second, closes it too.
   for (const c of [
     [CROSS.x + 9, CROSS.y + 9],
-    [240, 120],
-    [240, 120, 260],
-    [240, 120, 240, 60],
+    [240, 60],
+    [240, 60, 260],
+    [240, 60, 240, 60],
   ]) {
     open();
     click(...c);

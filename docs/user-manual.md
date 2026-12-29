@@ -120,6 +120,7 @@ Everything can be done with the mouse alone, and everything can be done with the
 | `Space` | Jump, also over the wire of a trap |
 | `F` or `Enter` | Use what is in front, put a note away, open a door, look at a lock or a trap |
 | `M` or `Tab` | Open or close the map |
+| Click on the open map | Walk to that place, if the way there has been explored |
 | `P` | Drink a healing potion, when somebody is hurt |
 | `H` | Cast Cure Wounds, when somebody is hurt. After the last one, Mend Deep Wounds, and then a paladin's Lay on Hands |
 | `R` | Set up camp, with camping gear |
@@ -384,9 +385,11 @@ In the town and in the halls there is no tune, only slow, low notes that swell a
 
 ### The map
 
-<p align="center"><img src="images/map.png" width="720" alt="The map of a level, with its signs explained at the left"></p>
+<p align="center"><img src="images/map.png" width="720" alt="The map of a level, with its signs explained at the left and red dots along the way to the place under the pointer"></p>
 
 `M`, or a click on the small map or on "(M)ap" below it, opens the large one. It keeps everything found so far and explains its own signs. Three small dots, "Unexplored" in the list of signs, stand where a hall that has been seen goes on into a part that nobody has seen yet. The line above it says what to do next.
+
+A click on a place that has been explored closes the map and walks the party there at a run, round rooms with enemies where it can. While the pointer is on the map, red dots show the way. A click on a sign, such as the stairs or a chest, leads up to it, and using it is left to `F`. Any walking or turning key, or a click in the hall, stops the party or sends it elsewhere. Doors with enemies behind them, traps that nobody has found, and encounters the party has not come to yet stop it as usual. A click beside the level only closes the map.
 
 ### Things to find
 

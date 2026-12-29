@@ -113,7 +113,7 @@ Walk to the **Abbey Gate** at the right-hand end of the street and click the doo
 | Drag | Look round |
 | `F` | Use whatever is in front of you |
 | `Space` | Jump |
-| `M` | Open the map |
+| `M` | Open the map. A click on a place there walks to it |
 
 Thin wires just above the floor are **traps**. Jump over them with `Space`, or let a thief take care of them.
 

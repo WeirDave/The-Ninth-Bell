@@ -3,7 +3,7 @@
 // so a test has to put a stand-in document in place before it loads this file.
 import { g, W, canvas, clamp, rect, mid, panel, sprite, tw, touch, ui, dot, fine, CR, GOLD, keyed } from './draw.js';
 import { FINE, Model, ramp } from './model.js';
-import { drawMap } from './map.js';
+import { CROSS, drawMap, fit } from './map.js';
 import { GEAR, GW, GH, picOf } from './rules.js';
 import { PAL, FLAME, FIRE } from './art.js';
 import { finer } from './shade.js';
@@ -721,6 +721,9 @@ let D = null,
   held = {},
   wantUse = false,
   path = null,
+  /** The party has been sent somewhere from the large map: the square it goes to, and what stands there, if anything. */
+  sent = null,
+  turn = null,
   stuck = 0;
 let near = null,
   inRoom = -1,
@@ -795,7 +798,7 @@ export function walkStop() {
   aim = null;
   held = {};
   wantUse = false;
-  path = null;
+  path = sent = turn = null;
   drag = null;
   pads.clear();
   Object.assign(me, { vx: 0, vy: 0, va: 0 });
@@ -869,11 +872,19 @@ export function slide(D, x, y, dx, dy) {
 
 /** Whether a door is locked. */
 const shut = d => !!d?.thing && !d.thing.used;
+/** How far the party has to turn to look at a place. */
+const turnTo = (x, y) => {
+  const off = Math.atan2(y - me.y, x - me.x) - me.a;
+  return Math.atan2(Math.sin(off), Math.cos(off));
+};
+/** What the party has come to on a level since the game was opened, by its number. */
+const met = new WeakMap(),
+  metOn = level => met.get(level) || met.set(level, new Set()).get(level);
 /** The room with enemies behind a door that the party has not opened yet, or undefined. From inside the room its doors open by themselves, or nobody could get out. */
 const guarded = d =>
   D.level.rooms.find((R, i) => i !== inRoom && R.pack?.length && !R.cleared && R.doors.some(e => e.x === d.x && e.y === d.y));
-/** The way from square to square, or null. Doors count as open, since they open for whoever walks up to them. */
-export function route(D, x, y, X, Y) {
+/** The way from square to square, or null. Doors count as open, since they open for whoever walks up to them. `may` can rule out squares. */
+export function route(D, x, y, X, Y, may = () => true) {
   const s = Math.floor(y) * D.w + Math.floor(x),
     e = Math.floor(Y) * D.w + Math.floor(X),
     from = new Map([[s, -1]]),
@@ -890,7 +901,7 @@ export function route(D, x, y, X, Y) {
         i = (c % D.w) + a,
         j = Math.floor(c / D.w) + b,
         n = j * D.w + i;
-      if (i < 0 || j < 0 || i >= D.w || j >= D.h || from.has(n) || !free(n) || D.floor[n] > D.floor[c] + STEP * 1.3) continue;
+      if (i < 0 || j < 0 || i >= D.w || j >= D.h || from.has(n) || !free(n) || !may(n) || D.floor[n] > D.floor[c] + STEP * 1.3) continue;
       from.set(n, c);
       q.push(n);
     }
@@ -1063,14 +1074,19 @@ export function updateWalk(dt, hooks = {}) {
   if (f || r || t) path = null;
   ebb(hooks);
   if (f || r || t || path || drag) for (const P of D.pools) P.heed = 1;
+  if (f || r || t || drag) turn = null;
   if (path) [f, t] = follow();
+  if (!path) sent = null;
+  const quick = H.run || sent;
+  // A run is slower in the bends, or the party would circle round a place that it cannot turn to quickly enough.
+  if (sent) pace = 4.5 * clamp(1.15 - Math.abs(turnTo(...path[0])) * 1.3, 0.15, 1);
   const m = Math.hypot(f, r) || 1,
     ca = Math.cos(me.a),
     sa = Math.sin(me.a),
     k = 1 - Math.exp(-s * 11);
   me.vx += (((ca * f - sa * r) / m) * pace * (f < 0 ? 0.75 : 1) - me.vx) * k;
   me.vy += (((sa * f + ca * r) / m) * pace * (f < 0 ? 0.75 : 1) - me.vy) * k;
-  me.va += (t * (H.run ? 3.4 : 2.7) - me.va) * (1 - Math.exp(-s * 16));
+  me.va += (t * (quick ? 3.4 : 2.7) - me.va) * (1 - Math.exp(-s * 16));
   me.a = (((me.a + me.va * s) % TAU) + TAU) % TAU;
   if (f || r) me.tilt *= Math.exp(-s * 3);
   const by = attend(s),
@@ -1164,6 +1180,10 @@ export function updateWalk(dt, hooks = {}) {
     const o = D.roomAt[S.i] === c || c < 0;
     if (REACH[T.k] && reached(S, q) && !touching[T.id] && o && !(path && T.found)) {
       touching[T.id] = true;
+      // Whoever is sent across the level is not asked again about everything on the way that was left alone before.
+      const known = metOn(D.level);
+      if (sent && sent.thing !== T && known.has(T.id)) continue;
+      known.add(T.id);
       walkStop();
       hooks.thing?.(T);
       return;
@@ -1175,6 +1195,11 @@ export function updateWalk(dt, hooks = {}) {
         near = S;
       }
     }
+  }
+  if (turn && !path) {
+    const n = turnTo(turn.x + turn.dx * 0.4, turn.y + turn.dy * 0.4);
+    if (Math.abs(n) > 0.15) me.a = (((me.a + clamp(n, -6 * s, 6 * s)) % TAU) + TAU) % TAU;
+    else turn = null;
   }
   // The way to something can end with the back to it.
   if (f || r || t) aim = path ? aim : null;
@@ -1333,6 +1358,7 @@ export function walkKey(e, down = true) {
   return true;
 }
 let drag = null,
+  sentAt = 0,
   aim = null;
 /** The button that each finger holds, by the number of the finger, so that one thumb can walk while the other turns, looks round or jumps. */
 const pads = new Map();
@@ -1365,11 +1391,23 @@ export function walkPointer(type, x, y, id = 0) {
     if (y >= VH) return false;
     // The map closes as soon as it is pressed: a slow click or one that slips would otherwise turn the party behind it.
     if (showMap) {
+      const to = inside(x, y, [CROSS.x, CROSS.y, CROSS.w, CROSS.h]) ? null : mapWay(x, y);
       showMap = false;
       drag = null;
       pads.clear();
+      if (to) {
+        path = to.way.length ? [...to.way] : null;
+        sent = path && { thing: to.S?.t };
+        turn = to.S || null;
+        aim = null;
+        wantUse = false;
+        stuck = 0;
+        sentAt = clock;
+      }
       return true;
     }
+    // The second half of a double click on the map would otherwise send the party somewhere else.
+    if (sent && clock - sentAt < 400) return true;
     const pad = touch && padAt(x, y);
     if (pad) {
       pads.set(id, pad);
@@ -1385,7 +1423,7 @@ export function walkPointer(type, x, y, id = 0) {
     if (drag?.id !== id) return false;
     drag.far = Math.max(drag.far, Math.hypot(x - drag.x, y - drag.y));
     if (drag.far > SLIPS) {
-      path = null;
+      path = sent = turn = null;
       me.a = (((me.a + (x - drag.px) * 0.0065) % TAU) + TAU) % TAU;
       me.tilt = clamp(me.tilt - (y - drag.py) * 0.5, -46, 46);
     }
@@ -1422,13 +1460,9 @@ export function walkPointer(type, x, y, id = 0) {
     return true;
   }
   const wire = S?.wire && S.t.found && !S.t.used,
-    L =
-      S && (S.t.room || S.t.wide || (!S.dx && !S.dy && S.t.k === 'chest'))
-        ? beside(S)
-        : route(D, me.x, me.y, ...(S ? (S.t.out || [S.t.x, S.t.y]).map(v => v + 0.5) : p));
-  // Nobody walks onto a wire on purpose.
-  if (L && wire) L.pop();
+    L = S ? wayTo(S) : route(D, me.x, me.y, ...p);
   if (L) {
+    sent = turn = null;
     if (L.length) path = L;
     stuck = 0;
     aim = S || null;
@@ -1437,10 +1471,67 @@ export function walkPointer(type, x, y, id = 0) {
   return true;
 }
 /** The shortest way to a square next to something that stands in the middle of its own. */
-const beside = S =>
-  DIRS.map(([a, b]) => (D.block[S.i + b * D.w + a] ? null : route(D, me.x, me.y, S.x + a, S.y + b)))
+const beside = (S, may) =>
+  DIRS.map(([a, b]) => (D.block[S.i + b * D.w + a] ? null : route(D, me.x, me.y, S.x + a, S.y + b, may)))
     .filter(Boolean)
     .sort((a, b) => a.length - b.length)[0] || null;
+/** The way to where something can be used, or null. */
+function wayTo(S, may) {
+  const L =
+    S.t.room || S.t.wide || (!S.dx && !S.dy && S.t.k === 'chest')
+      ? beside(S, may)
+      : route(D, me.x, me.y, ...(S.t.out || [S.t.x, S.t.y]).map(v => v + 0.5), may);
+  // Nobody walks onto a wire on purpose.
+  if (S.wire && S.t.found && !S.t.used) L?.pop();
+  return L;
+}
+/** How far beside a square or a sign on the large map a click may be, in points of the picture. */
+const MISSED = touch ? 10 : 6;
+let mapped = null;
+/**
+ * Where a click on the large map leads: { way, S, x, y }, with S for what stands there and x and y for its square, or null.
+ * The way uses only squares that have been seen. It keeps out of rooms with enemies, unless one is the goal or there is no other way; then the
+ * party is stopped at the door like anybody who walks up to it.
+ */
+export function mapWay(x, y) {
+  const seen = D.level.seen,
+    key = [x, y, cellOf(D, me.x, me.y), inRoom, Object.keys(seen).length, D.level.rooms.map(r => +!!r.cleared).join('')].join('/');
+  if (mapped?.key === key && mapped.D === D) return mapped.to;
+  const M = mapOf(D.level);
+  let to = null;
+  if (M.cells.length) {
+    const { k, ox, oy } = fit(M.cells),
+      off = (a, b) => Math.hypot(ox + (a + 0.5) * k - x, oy + (b + 0.5) * k - y),
+      // From the edge of a square, so that a click inside one always means that one.
+      gap = c => Math.hypot(x - clamp(x, ox + c.x * k, ox + (c.x + 1) * k), y - clamp(y, oy + c.y * k, oy + (c.y + 1) * k)),
+      known = c => !!seen[(c % D.w) + ',' + Math.floor(c / D.w)],
+      find = (goal, go) => {
+        const own = D.roomAt[goal];
+        return (
+          go(c => {
+            const r = D.roomAt[c],
+              R = D.level.rooms[r];
+            return known(c) && (!R || r === own || r === inRoom || !R.pack?.length || !!R.cleared);
+          }) || go(known)
+        );
+      };
+    const T = M.things
+        .filter(t => off(t.x, t.y) <= Math.max(MISSED, k / 2))
+        .sort((a, b) => off(a.x, a.y) - off(b.x, b.y) || !!a.used - !!b.used)[0],
+      S = T && D.spots.find(q => q.t === T),
+      way = S && find(S.i, may => wayTo(S, may));
+    if (way) to = { way, S, x: T.x, y: T.y };
+    else
+      for (const c of M.cells.filter(c => gap(c) <= MISSED).sort((a, b) => gap(a) - gap(b) || off(a.x, a.y) - off(b.x, b.y))) {
+        const L = find(c.y * D.w + c.x, may => route(D, me.x, me.y, c.x + 0.5, c.y + 0.5, may));
+        if (!L) continue;
+        to = { way: L, S: null, x: c.x, y: c.y };
+        break;
+      }
+  }
+  mapped = { key, D, to };
+  return to;
+}
 
 // ---------- the map
 
@@ -3136,7 +3227,13 @@ export function drawWalk() {
   const M = mapOf(D.level);
   drawChart(M);
   if (showMap) {
-    drawMap(D.level, M, me, arrow);
+    drawMap(
+      D.level,
+      M,
+      me,
+      arrow,
+      touch || inside(ui.ptr.x, ui.ptr.y, [CROSS.x, CROSS.y, CROSS.w, CROSS.h]) ? null : mapWay(ui.ptr.x, ui.ptr.y),
+    );
     return;
   }
   small(M);
