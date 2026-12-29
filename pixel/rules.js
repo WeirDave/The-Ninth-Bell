@@ -2309,7 +2309,7 @@ export class Fight {
       u.acted = false;
       this.emit('aura', { t: u.id, c: '6c6480', hear: 'hide' });
       say(u, 'Hidden');
-    } else if (ab === 'lay') this.mend(t, this.roll(...cureOf(ab, 0, u.pray, u.tal)), 'cure', u, 'lay');
+    } else if (ab === 'lay') this.mend(t, this.roll(...cureOf(ab, 0, u.pray, u.tal)), 'lay', u, 'lay');
     else if (ab === 'cure' || ab === 'serious' || ab === 'potion') {
       if (ab === 'potion') this.potions--;
       const n = ab === 'potion' ? this.roll(...POTION_HEALS) : this.roll(...cureOf(ab, u.plus, u.pray, u.tal));

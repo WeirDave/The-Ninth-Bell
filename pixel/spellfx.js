@@ -407,6 +407,126 @@ function wing(x, y, side, up, a) {
     }
   }
 }
+/** A leaf or a petal from (x, y) along the angle `w`: `len` long, `fat` at its widest, dark at its edge. */
+function leaf(x, y, w, len, fat, c, edge, a = 1) {
+  const u = Math.cos(w),
+    v = Math.sin(w);
+  for (const [t, o] of [
+    [edge, 1],
+    [c, 0],
+  ])
+    for (let i = 0; i <= len; i += 0.5) {
+      const n = Math.round((fat * Math.sin(Math.PI * (0.12 + (0.86 * i) / len)) ** 0.8 + o) * 2) / 2;
+      dot(x + u * i - n / 2, y + v * i - n / 2, n, n, t, a);
+    }
+}
+const HAND = [
+  '.....ooo.......',
+  '..ooo###oooo...',
+  '..o##o##o##o...',
+  '..o##o##o##ooo.',
+  '..o##o##o##o##o',
+  '..o##o##o##o##o',
+  '..o##o##o##o##o',
+  'ooo##########o.',
+  'o##o#########o.',
+  'o##o##+++####o.',
+  '.o###+++++###o.',
+  '..o##+++++##o..',
+  '...o##+++##o...',
+  '....o#####o....',
+  '....o#####o....',
+];
+/** An open hand of light. `side` is 1 for the one on the right and -1 for its mirror image, and `s` the size of its dots. */
+function palm(x, y, side, a, s = 1) {
+  HAND.forEach((r, j) =>
+    [...r].forEach((o, i) => {
+      const c = { o: '#b4641c', '#': '#ffd070', '+': '#fffbe0' }[o];
+      if (c) dot(x + side * (i - 7) * s - s / 2, y + (j - 8) * s, s, s, c, a * (j > 13 ? 0.6 : 1));
+    }),
+  );
+}
+/** A long feather from (x, y) in the direction (u, v), with its quill in the colour of its edge. */
+function feather(x, y, u, v, len, fat, c, edge, a) {
+  for (const [t, o] of [
+    [edge, 1],
+    [c, 0],
+  ])
+    for (let i = 0; i <= len; i += 1.5) {
+      const f = i / len,
+        n = Math.round((fat * Math.min(1, 0.45 + f) * Math.sqrt(Math.max(0, 1 - Math.max(0, f - 0.72) / 0.3)) + o) * 2) / 2;
+      dot(x + u * i - n / 2, y + v * i - n / 2 + f * f * 3, n, n, t, a);
+    }
+  for (let i = 0; i < len * 0.75; i += 1.5) dot(x + u * i, y + v * i + (i / len) ** 2 * 3, 0.5, 0.5, edge, a * 0.7);
+}
+/** A small candle and its flame, which stands still if nothing may flicker. */
+function candle(x, y, now, p, a) {
+  const h = 5 * p,
+    lean = pulse(now / 90) * 0.5;
+  dot(x - 1.5, y - h, 3, h + 0.5, '#8a5a3a', a);
+  dot(x - 1, y - h, 2, h, '#fff4d8', a);
+  if (p < 1) return;
+  lit(() => glow(x, y - h - 2, 8, '#ff9a30', a * 0.8));
+  dot(x - 1.5 + lean / 2, y - h - 3, 3, 2.5, '#ff9a30', a);
+  dot(x - 1 + lean, y - h - 4.5, 2, 3.5, '#ffd860', a);
+  dot(x - 0.5, y - h - 2.5, 1, 1.5, '#ffffff', a);
+}
+const windows = new Map();
+/** One of three parts of a round church window that lies on the floor: its heart, its petals or its rim. Painted once for each size. */
+function glass(r, part) {
+  const key = r * 4 + part;
+  if (windows.has(key)) return windows.get(key);
+  if (windows.size > 24) windows.clear();
+  const S = fine(r * 2, r),
+    z = S.getContext('2d'),
+    LEAD = '#ffe6a0',
+    line = 1.1 / r,
+    /** The pane at a distance and an angle from the middle, or the metal that holds it. */
+    pane = (d, w) => {
+      const near = (n, o) => {
+        const i = Math.round((w / TAU) * n - o),
+          v = w - ((i + o) / n) * TAU;
+        return [d * Math.cos(v), d * Math.sin(v), i];
+      };
+      if (part === 0) {
+        if (d > 0.36) return d < 0.36 + line * 1.4 ? LEAD : '';
+        const [x, y] = near(6, 0),
+          e = Math.hypot(x - 0.21, y) - 0.1;
+        if (d < 0.09) return '#fff0b0';
+        return Math.abs(e) < line / 2 ? LEAD : e < 0 ? '#f0b030' : '#283c98';
+      }
+      if (part === 1) {
+        if (d <= 0.36 + line * 1.4 || d > 0.86) return '';
+        const [x, y, i] = near(12, 0),
+          half = 0.05 + 0.105 * clamp((x - 0.4) / 0.27),
+          e = x > 0.67 ? Math.hypot(x - 0.67, y) - 0.155 : Math.abs(y) - half;
+        return Math.abs(e) < line / 2 ? LEAD : e < 0 ? (i % 2 ? '#c83048' : '#3464d8') : '';
+      }
+      if (d > 1 || d <= 0.86) return '';
+      if (d > 1 - line * 1.6 || d < 0.86 + line * 1.4) return LEAD;
+      const [x, y] = near(24, 0.5);
+      return Math.hypot(x - 0.93, y) < 0.045 ? '#f0b030' : '#442a78';
+    };
+  for (let j = 0.25; j < r; j += 0.5) {
+    let was = '',
+      at = 0;
+    for (let i = 0.25; i <= r * 2 + 0.5; i += 0.5) {
+      const x = (i - r) / r,
+        y = (j - r / 2) / (r / 2),
+        c = pane(Math.hypot(x, y), Math.atan2(y, x));
+      if (c === was) continue;
+      if (was) {
+        z.globalAlpha = was === LEAD ? 0.95 : 0.6;
+        z.fillStyle = was;
+        z.fillRect(at, j - 0.25, i - 0.25 - at, 0.5);
+      }
+      was = c;
+      at = i - 0.25;
+    }
+  }
+  windows.set(key, S);
+  return S;
+}
 
 /** Every effect as [milliseconds, what lies on the floor under everybody, what is in front of them]. `q` has the place, and `k` runs from 0 to 1. */
 const KINDS = {
@@ -1065,48 +1185,146 @@ const KINDS = {
       sign('heart', q.x, q.y - 15, '#e04a48', '#ffd0c0', swell(k, 0.1, 0.35), s > 1.2 ? 1.5 : 1);
     },
   ],
+  /** One green cross over the wound, which comes apart into small ones. */
   cure: [
     850,
     (q, k) => {
-      lit(() => glow(q.x, q.y, 25, '#5ad06a', swell(k, 0.12, 0.5) * 0.8, 0.5));
-      ring(q.x, q.y, 16 * out(k), '#b8ffb0', 1 - k, 1.5);
+      lit(() => glow(q.x, q.y, 22, '#5ad06a', swell(k, 0.12, 0.5) * 0.7, 0.5));
+      ring(q.x, q.y, 14 * out(k), '#b8ffb0', 1 - k, 1.5);
     },
-    (q, k, now) => {
-      lit(() => glow(q.x, q.y - 12, 17, '#5ad06a', swell(k, 0.15, 0.5) * 0.7));
-      helix(q, k, now, { C: ['#ffffff', '#d8ffc8', '#8af08a', '#3aa050'], sig: 'plus' });
-      for (let i = 0; i < 5; i++) {
-        const p = clamp(k * 1.6 - i * 0.12);
+    (q, k) => {
+      const up = out(clamp(k * 3)),
+        y = q.y - 6 - up * 9,
+        a = clamp((0.72 - k) * 6);
+      lit(() => glow(q.x, y, 15, '#5ad06a', swell(k, 0.15, 0.4) * 0.7));
+      if (a) {
+        // Its arms grow out of the middle.
+        const r = 1.5 + 4.5 * up;
+        for (const [o, c] of [
+          [1, '#1c6a38'],
+          [0, '#7af08a'],
+          [-1, '#f0ffe8'],
+        ]) {
+          dot(q.x - r - o, y - 1.5 - o, (r + o) * 2, 3 + o * 2, c, a);
+          dot(q.x - 1.5 - o, y - r - o, 3 + o * 2, (r + o) * 2, c, a);
+        }
+      }
+      for (let i = 0; i < 7; i++) {
+        const p = clamp((k - 0.4) * 1.9 - i * 0.05),
+          w = (i / 7) * TAU + 0.4;
         if (p > 0 && p < 1)
-          sign('plus', q.x + (luck(q, i) - 0.5) * 22, q.y - 4 - p * 30, '#8af08a', '#ffffff', swell(p, 0.2, 0.4), i % 2 ? 0.5 : 1);
+          sign('plus', q.x + Math.cos(w) * 13 * out(p), y + Math.sin(w) * 8 * out(p) - p * 12, '#5ad06a', '#ffffff', clamp((1 - p) * 2));
       }
     },
   ],
+  /** Green shoots spring up all round, climb as high as the wounded, and open into white flowers. */
   serious: [
     1200,
-    (q, k, now) => {
-      const a = swell(k, 0.12, 0.4);
-      lit(() => glow(q.x, q.y, 40, '#8ae070', a * 0.9, 0.5));
-      sigil(q.x, q.y, 22 * out(clamp(k * 2)), '#d8ffb0', a, turning(now) + k, 8, 3);
-    },
-    (q, k, now) => {
-      const a = swell(k, 0.12, 0.45);
-      lit(() => {
-        shaft(q.x, q.y + 3, 34, '#c8f090', a);
-        glow(q.x, q.y - 14, 24, '#8af08a', a * 0.7);
-      });
-      helix(q, k, now, { r: 15, h: 40, n: 18, arms: 3, C: ['#ffffff', '#fff4c0', '#8af08a', '#3aa050'], sig: 'plus' });
-      for (let i = 0; i < 10; i++) {
-        const p = clamp(k * 1.7 - i * 0.07);
-        if (p > 0 && p < 1)
-          sign(
-            'plus',
-            q.x + (luck(q, i) - 0.5) * 30,
-            q.y - p * 40,
-            i % 2 ? '#ffe070' : '#8af08a',
-            '#ffffff',
-            swell(p, 0.2, 0.4),
-            i % 3 ? 0.5 : 1,
+    (q, k) => {
+      const a = clamp((1 - k) * 3.5);
+      lit(() => glow(q.x, q.y, 38, '#6ad060', swell(k, 0.12, 0.4) * 0.8, 0.5));
+      // A wreath lies on the floor.
+      for (let i = 0; i < 18; i++) {
+        const p = out(clamp(k * 5 - (i / 18) * 1.2)),
+          w = (i / 18) * TAU - 1.57;
+        if (p > 0)
+          leaf(
+            q.x + Math.cos(w) * 23,
+            q.y + Math.sin(w) * 11.5,
+            w + (i % 2 ? 0.5 : 1.5),
+            7 * p,
+            2.5 * p,
+            i % 2 ? '#8af08a' : '#4ac060',
+            '#1c5a34',
+            a,
           );
+      }
+    },
+    (q, k) => {
+      const a = clamp((1 - k) * 3.5),
+        grown = out(clamp(k * 1.9)) * 1.02,
+        n = 60,
+        blossoms = [];
+      for (let m = 0; m < 2; m++) {
+        const at = p => {
+          const w = m * Math.PI + p * 6.6 + 0.5;
+          return [q.x + Math.cos(w) * (16 - p * 3), q.y + 2 - p * 34 + Math.sin(w) * 5, Math.sin(w)];
+        };
+        for (let i = 0; i < n && i / n < grown; i++) {
+          const [x, y, near] = at(i / n),
+            b = near < -0.25 ? 0.3 : 1;
+          dot(x - 1, y - 0.5, 2, 2, '#1c5a34', a * b);
+          dot(x - 0.5, y - 0.5, 1, 1, i / n > grown - 0.08 ? '#ffffff' : '#a8f890', a * b);
+        }
+        for (let i = 1; i < 7; i++) {
+          const p = i / 7,
+            t = clamp((grown - p) * 5),
+            [x, y, near] = at(p);
+          if (!t || near < -0.25) continue;
+          leaf(x, y, x > q.x ? -0.6 : -2.5, 7 * t, 3 * t, '#7ae878', '#1c5a34', a);
+          const f = out(clamp((grown - p) * 4 - 0.8));
+          if (i % 2 || !f) continue;
+          blossoms.push([x, y, f]);
+        }
+      }
+      for (const [x, y, f] of blossoms) {
+        for (let j = 0; j < 5; j++) {
+          const w = (j / 5) * TAU - 1.57;
+          puff(x + Math.cos(w) * 2.5 * f, y + Math.sin(w) * 2.5 * f, 2, '#ffffff', a);
+        }
+        dot(x - 1, y - 1, 2, 2, '#ffd040', a);
+      }
+      for (let i = 0; i < 12; i++) {
+        const p = clamp((k - 0.3) * 1.6 - luck(q, i) * 0.3);
+        if (p > 0 && p < 1)
+          dot(
+            q.x + (luck(q, i + 20) - 0.5) * 34 + Math.sin(p * 6 + i) * 3,
+            q.y - 6 - luck(q, i + 40) * 14 - p * 24,
+            1.5,
+            1,
+            i % 3 ? '#c8ffb0' : '#ffffff',
+            swell(p, 0.2, 0.4),
+          );
+      }
+    },
+  ],
+  /** Two golden hands are laid on somebody. `from` is the place of whoever they belong to, if that is somebody else. */
+  lay: [
+    1050,
+    (q, k) => {
+      lit(() => glow(q.x, q.y, 26, '#ffa840', swell(k, 0.3, 0.4) * 0.8, 0.5));
+      if (k > 0.38) ring(q.x, q.y, 20 * out((k - 0.38) / 0.62), '#ffdc90', (1 - k) * 1.5, 1.5);
+    },
+    (q, k) => {
+      const come = out(clamp(k * 2.6)),
+        a = clamp(k * 10) * clamp((1 - k) * 3.5),
+        [X, Y] = q.from || [q.x, q.y + 6];
+      for (const m of [-1, 1]) {
+        const x = X + m * 9 + (q.x + m * 13 - X - m * 9) * come + (1 - come) * m * 8,
+          y = Y - 14 + (q.y - Y) * come - Math.sin(come * Math.PI) * 8;
+        if (come < 1)
+          for (let i = 1; i < 9; i++) {
+            const c = clamp(come - i * 0.05);
+            dot(
+              X + m * 9 + (q.x + m * 13 - X - m * 9) * c + (1 - c) * m * 8 + (luck(q, i) - 0.5) * 5,
+              Y - 14 + (q.y - Y) * c - Math.sin(c * Math.PI) * 8 + (luck(q, i + 9) - 0.5) * 5,
+              1.5,
+              1.5,
+              i % 2 ? '#ffd070' : '#ffffff',
+              a * (1 - i / 9),
+            );
+          }
+        lit(() => glow(x, y + 1, 15, '#ff8a20', a * 0.45));
+        palm(x, y, m, a);
+      }
+      // What they give sinks in, and rises again as sparks.
+      if (k > 0.38) {
+        const p = (k - 0.38) / 0.62;
+        lit(() => glow(q.x, q.y - 14, 16, '#ffc050', swell(p, 0.2, 0.6) * 0.8));
+        for (let i = 0; i < 12; i++) {
+          const t = clamp(p * 1.5 - luck(q, i + 30) * 0.5);
+          if (t > 0 && t < 1) dot(q.x + (luck(q, i + 50) - 0.5) * 18, q.y - 8 - t * 28, 1, 2, i % 2 ? '#ffe9a0' : '#ffb040', 1 - t);
+        }
       }
     },
   ],
@@ -1129,7 +1347,7 @@ const KINDS = {
     (q, k) => lit(() => glow(q.x, q.y, 24, q.c || '#ffd860', swell(k, 0.2, 0.4) * 0.8, 0.5)),
     (q, k) => {
       const a = swell(k, 0.2, 0.4);
-      lit(() => shaft(q.x, q.y + 3, 26, q.c || '#ffd860', a * 0.75));
+      lit(() => shaft(q.x, q.y + 3, 26, q.c || '#ffd860', a * 0.55));
       for (let i = 0; i < 12; i++) {
         const p = (luck(q, i) + k) % 1,
           X = q.x + (luck(q, i + 20) - 0.5) * 22 + Math.sin(p * 7 + i) * 2;
@@ -1152,48 +1370,7 @@ const KINDS = {
       }
     },
   ],
-  /** Whoever says the Prayer stands in a ring of candles, which light one after the other. */
-  vigil: [
-    1500,
-    (q, k, now) => {
-      const a = clamp(k * 6) * clamp((1 - k) * 3);
-      lit(() => glow(q.x, q.y, 60, '#6a9aff', a * 0.7, 0.5));
-      sigil(q.x, q.y, 26 * out(clamp(k * 2.4)), '#b4d0ff', a * 0.8, turning(now), 12, 5);
-      for (let i = 0; i < 12; i++) {
-        if (k * 24 < i) continue;
-        const w = (i / 12) * TAU - 1.57,
-          X = q.x + Math.cos(w) * 34,
-          Y = q.y + Math.sin(w) * 17,
-          h = 3 + Math.sin(tick(now) / 90 + i * 2.4);
-        lit(() => glow(X, Y - 7, 8, '#8ab4ff', a * 0.7));
-        dot(X - 1, Y - 5, 2, 5, '#e8e4d8', a);
-        dot(X - 1, Y - 5 - h, 2, h, '#8ab4ff', a);
-        dot(X - 0.5, Y - 5.5 - h, 1, h, '#ffffff', a);
-      }
-    },
-  ],
-  /** One of those who are prayed for: light that climbs from the floor, and signs that point up. */
-  uplift: [
-    1300,
-    (q, k) => {
-      const a = swell(k, 0.15, 0.4);
-      lit(() => glow(q.x, q.y, 24, '#6a9aff', a * 0.9, 0.5));
-      ring(q.x, q.y, 14, '#dce8ff', a);
-    },
-    (q, k) => {
-      const h = (q.tall || 34) + 6;
-      for (let i = 0; i < 14; i++) {
-        const w = (i / 14) * TAU,
-          p = clamp(k * 1.8 - luck(q, i) * 0.6);
-        if (p > 0 && p < 1) dot(q.x + Math.cos(w) * 14, q.y + Math.sin(w) * 7 - out(p) * h, 1, 5, i % 3 ? '#8ab4ff' : '#ffffff', 1 - p);
-      }
-      for (let i = 0; i < 2; i++) {
-        const p = clamp(k * 1.5 - i * 0.25);
-        if (p > 0 && p < 1) sign('up', q.x, q.y - 6 - out(p) * h, '#8ab4ff', '#ffffff', swell(p, 0.15, 0.4), 1.5);
-      }
-    },
-  ],
-  /** An enemy that the same prayer weakens: a shadow closes round it, and signs sink to the floor. */
+  /** An enemy that a Prayer weakens: a shadow closes round it, and signs sink to the floor. */
   falter: [
     1100,
     (q, k) => {
@@ -1209,68 +1386,96 @@ const KINDS = {
       }
     },
   ],
-  /** Miracle: a sun rises behind whoever calls for it, and its rays go over the floor. */
-  dawn: [
+  /** A window of coloured glass, whose light falls on the floor under all who pray. `r` is how far it reaches. */
+  rose: [
     1500,
     (q, k) => {
-      const a = swell(k, 0.15, 0.45),
-        y = q.y - 10 - 26 * out(k);
-      lit(() => {
-        glow(q.x, q.y, 120, '#ff9a4a', a * 0.6, 0.5);
-        for (let i = 0; i < 18; i++) {
-          const w = (i / 18) * TAU,
-            r = (i % 2 ? 100 : 66) * out(clamp(k * 1.8));
-          line(
-            q.x + Math.cos(w) * 18,
-            y + Math.sin(w) * 18,
-            q.x + Math.cos(w) * r,
-            y + Math.sin(w) * r,
-            '#ffb860',
-            a * 0.3,
-            i % 2 ? 1.5 : 2.5,
-          );
-        }
-        glow(q.x, y, 40, '#ffc060', a);
-      });
-      puff(q.x, y, 17 * clamp(a * 1.6), '#ffd880', a * 2);
-      puff(q.x, y, 13 * clamp(a * 1.6), '#fff8dc', a * 2);
+      const a = clamp((1 - k) * 3),
+        r = q.r || 60;
+      lit(() => glow(q.x, q.y, r * 1.25, '#ffb860', swell(k, 0.25, 0.35) * 0.5, 0.5));
+      // It opens from the middle outwards.
+      for (let i = 0; i < 3; i++) {
+        const p = clamp(k * 9 - i * 0.7);
+        if (!p) continue;
+        g.globalAlpha = p * a;
+        g.drawImage(glass(r, i), Math.round((q.x - r) * 2) / 2, Math.round((q.y - r / 2) * 2) / 2);
+        g.globalAlpha = 1;
+      }
     },
-  ],
-  /** Wings of light that open behind one of those whom a Miracle heals, and fall apart into feathers. */
-  wings: [
-    1400,
-    (q, k) => {
-      const a = swell(k, 0.15, 0.4),
-        open = out(clamp(k * 2.2)),
-        y = q.y - (q.tall || 34) * 0.62;
-      lit(() => {
-        glow(q.x, q.y, 26, '#ffb860', a * 0.9, 0.5);
-        glow(q.x, y, 26, '#ffd890', a * 0.6);
-      });
-      for (const s of [-1, 1])
-        for (let i = 0; i < 9; i++) {
-          // The feathers are spread like a fan. The upper ones are the longest.
-          const w = (0.95 - i * 0.2) * open - (1 - open) * 1.2,
-            r = (25 - i * 1.5) * (0.4 + 0.6 * open),
-            X = q.x + s * 3,
-            c = Math.cos(w) * s;
-          line(X, y, X + c * r, y - Math.sin(w) * r, '#ffd890', a * 0.8, 2);
-          line(X, y, X + c * r * 0.85, y - Math.sin(w) * r * 0.85, '#ffffff', a, 1);
-        }
-    },
-    (q, k) => {
-      for (let i = 0; i < 9; i++) {
-        const p = clamp(k * 1.6 - 0.5 - luck(q, i) * 0.1);
+    (q, k, now) => {
+      const a = clamp((1 - k) * 3),
+        r = q.r || 60;
+      for (let i = 0; i < 12; i++) {
+        const p = clamp(k * 8 - 1.2 - (i / 12) * 0.8);
+        if (p) candle(q.x + Math.cos((i / 12) * TAU) * r * 0.93, q.y + Math.sin((i / 12) * TAU) * r * 0.465, now + i * 70, p, a);
+      }
+      for (let i = 0; i < 40; i++) {
+        const p = clamp(k * 1.7 - 0.2 - luck(q, i) * 0.7),
+          w = luck(q, i + 40) * TAU,
+          d = Math.sqrt(luck(q, i + 80)) * r * 0.85;
         if (p > 0 && p < 1)
           dot(
-            q.x + (luck(q, i + 20) - 0.5) * 46 + Math.sin(p * 8 + i) * 3,
-            q.y - 34 + p * 34,
-            2,
+            q.x + Math.cos(w) * d,
+            q.y + Math.sin(w) * d * 0.5 - p * 26,
             1,
-            i % 2 ? '#ffffff' : '#ffe0a0',
-            swell(p, 0.2, 0.4),
+            1.5,
+            ['#ffe9a0', '#ff9a8a', '#a8c8ff'][i % 3],
+            swell(p, 0.2, 0.5),
           );
       }
+    },
+  ],
+  /** Great wings of light open behind whoever has asked for a miracle. They are behind everybody, so that nobody is hidden by them. */
+  wings: [
+    1550,
+    (q, k) => {
+      const open = out(clamp(k * 2.6)),
+        a = clamp(k * 9) * clamp((1 - k) * 3.2),
+        X = q.x,
+        Y = q.y - 20;
+      lit(() => {
+        glow(q.x, q.y, 110, '#ffd890', swell(k, 0.2, 0.4) * 0.5, 0.5);
+        glow(X, Y - 6, 56, '#ffe9b0', a * 0.5);
+      });
+      for (const m of [-1, 1])
+        // Long feathers lie behind the short ones. The first of each row is the lowest.
+        for (const [n, long, from, to, c, edge] of [
+          [10, 62, 0.55, -0.95, '#f0c468', '#a8681c'],
+          [8, 44, 0.45, -1.0, '#ffdf94', '#c08430'],
+          [6, 25, 0.3, -1.1, '#fff2c8', '#d8a048'],
+        ])
+          for (let i = 0; i < n; i++) {
+            const f = i / (n - 1),
+              w = -1.45 + (from + (to - from) * f + 1.45) * open,
+              len = long * (0.5 + 0.5 * Math.sin(0.5 + f * 1.5)) * (0.35 + 0.65 * open),
+              // The feathers sit along the arm of the wing.
+              x = X + m * (4 + f * 16 * open),
+              y = Y + 4 - f * 15 * open;
+            feather(x, y, Math.cos(w) * m, Math.sin(w), len, long > 50 ? 5 : 4.5, c, edge, a);
+          }
+    },
+    (q, k) => {
+      const a = clamp(k * 6 - 0.8) * clamp((1 - k) * 3.2),
+        y = q.y - (q.tall || 34) - 9;
+      ring(q.x, y, 9, '#c8862c', a, 2.5, 0.4);
+      ring(q.x, y, 9, '#fffbe0', a, 1.5, 0.4);
+    },
+  ],
+  /** A feather out of those wings sinks onto somebody and heals. */
+  plume: [
+    1100,
+    (q, k) => {
+      const p = clamp((k - 0.4) / 0.6);
+      if (!p) return;
+      lit(() => glow(q.x, q.y, 24, '#ffe0a0', swell(p, 0.2, 0.6) * 0.8, 0.5));
+      ring(q.x, q.y, 17 * out(p), '#ffffff', 1 - p, 1.5);
+    },
+    (q, k) => {
+      const p = clamp(k / 0.5),
+        sway = Math.sin(p * 8),
+        a = clamp(k * 8) * clamp((0.62 - k) * 8);
+      if (a) feather(q.x + sway * 6 - 6, q.y - 52 + p * 36 + sway, 0.92, 0.35 + sway * 0.3, 13, 4, '#ffffff', '#c8862c', a);
+      if (k > 0.45) burst(q, (k - 0.45) / 0.55, ['#ffffff', '#fff0c0', '#ffd870'], { n: 16, r: 20, up: 12, y: -13, s: 1 });
     },
   ],
   /** The holy sign is held up, and its light drives the dead away. */
@@ -1355,8 +1560,8 @@ export const EFFECTS = Object.keys(KINDS);
 /** What is prayed for all at once: what is seen at whoever does it, at each of their own side, and at each enemy that it weakens. */
 export const FOR_ALL = {
   bless: { from: 'hallow', on: 'grace' },
-  prayer: { from: 'vigil', on: 'uplift', foes: 'falter' },
-  miracle: { from: 'dawn', on: 'wings' },
+  prayer: { from: 'rose', foes: 'falter' },
+  miracle: { from: 'wings' },
 };
 /** Fires, ice and the light of the dead for a blast. */
 export const BLASTS = { fire: HOT, cold: GRAVE, holy: HOLY };

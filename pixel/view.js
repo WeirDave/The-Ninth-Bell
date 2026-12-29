@@ -258,6 +258,8 @@ const COLD = ['#ffffff', '#d4f4ff', '#8ad0f8', '#4a94d8'];
 const BLOWS = ['shot', 'melee', 'zap', 'boom', 'cone', 'hail', 'pillar', 'flare', 'crash', 'turn'];
 /** Whoever has just been struck up close. */
 let landed;
+/** Whether whoever is healed next is healed by a miracle. */
+let wonder = false;
 async function show(e) {
   const v = V[e.t],
     a = V[e.u],
@@ -270,6 +272,7 @@ async function show(e) {
   if (BLOWS.includes(e.e)) bite = BITE[e.kind || e.e] || null;
   const heard = e.e === 'dmg' && landed === e.t;
   landed = undefined;
+  if (e.e !== 'heal' || e.u !== undefined) wonder = e.fx === 'miracle';
   switch (e.e) {
     case 'turn':
       sync(e.snap);
@@ -656,8 +659,8 @@ async function show(e) {
       // One prayer can heal many, and is heard once: with the first of them, or when it was said.
       if (e.hear !== 'none' && (!e.fx || e.u !== undefined)) (SFX[e.hear || e.fx] || SFX.heal)();
       sync(e.snap);
-      if (e.fx && a && a !== v) spell('charge', ...foot(a), now, { c: '#8af08a', holy: 1 });
-      spell(e.fx || 'soothe', ...foot(v), now);
+      if (e.fx && a && a !== v) spell('charge', ...foot(a), now, { c: e.fx === 'lay' ? '#ffb850' : '#8af08a', holy: 1 });
+      spell(wonder ? 'plume' : e.fx || 'soothe', ...foot(v), now, { from: a && a !== v && foot(a) });
       say(v, '+' + e.n, GREEN);
       await wait(300);
       return;
@@ -679,17 +682,25 @@ async function show(e) {
         if (e.s) spray(x, y - 10, 24, ['#' + e.c, '#ffffff'], { v: 26, up: 26, g: -8, life: 0.9 });
         spell('ring', x, y, now, { c: '#' + e.c, r: e.wide ? 90 : 26 });
       } else if (FOR_ALL[e.fx]) {
-        // It goes out from whoever prays, and reaches one after the other.
-        const P = FOR_ALL[e.fx];
-        spell(P.from, x, y, now, { r: 110 });
-        for (const [side, k] of [
-          ['hero', P.on],
-          ['foe', P.foes],
-        ])
-          // prettier-ignore
-          if (k)
-            for (const [i, q] of Object.values(V).filter(o => o.u.side === side && !o.u.dead).entries())
-              spell(k, ...foot(q), now, { late: 90 + i * 80, tall: q.u.down ? 14 : tall(q.u.kind) });
+        const P = FOR_ALL[e.fx],
+          of = side => Object.values(V).filter(q => q.u.side === side && !q.u.dead),
+          o = { r: 110, tall: tall(v.u.kind) };
+        let at = [x, y];
+        if (e.fx === 'prayer') {
+          // The window lies under the middle of the party, and is as wide as they stand apart.
+          const L = of('hero').map(foot),
+            [X, Y] = [0, 1].map(i => L.reduce((n, q) => n + q[i], 0) / L.length),
+            r = Math.max(...L.map(q => Math.hypot(q[0] - X, (q[1] - Y) * 2))) + 22;
+          at = [X, Y];
+          o.r = Math.round(clamp(r, 48, 96) / 4) * 4;
+        }
+        spell(P.from, ...at, now, o);
+        // It reaches one after the other.
+        const reaches = (k, side) => {
+          for (const [i, q] of of(side).entries()) spell(k, ...foot(q), now, { late: 90 + i * 80, tall: q.u.down ? 14 : tall(q.u.kind) });
+        };
+        if (P.on) reaches(P.on, 'hero');
+        if (P.foes) reaches(P.foes, 'foe');
       } else {
         if (a && a !== v) spell('charge', ...foot(a), now, { c: '#' + e.c, holy: ['protect', 'aid'].includes(e.fx) });
         if (e.fx === 'mirror') v.split = now;

@@ -48,7 +48,7 @@ function cast(k) {
   F.take();
   const [mage, cleric, fighter] = F.heroes,
     A = ABIL[k],
-    u = A.pr || k === 'turn' ? cleric : mage,
+    u = A.pr || ['turn', 'lay'].includes(k) ? cleric : mage,
     to = A.t === 'self' ? u : ['friend', 'ally'].includes(A.t) || k === 'haste' ? fighter : { x: 3, y: 3 };
   u.uses[k] = 1;
   if (!u.bar.includes(k)) u.bar.push(k);
@@ -58,7 +58,7 @@ function cast(k) {
 
 test('every spell, cantrip and prayer has a picture and a sound, and no two for oneself or a friend look alike', () => {
   const seen = {};
-  for (const k of [...SPELLBOOK, ...CANTRIPS, ...PRAYERBOOK, 'turn']) {
+  for (const k of [...SPELLBOOK, ...CANTRIPS, ...PRAYERBOOK, 'turn', 'lay']) {
     const e = cast(k).find(q => ['shot', 'aura', 'heal', 'zap', 'cone', 'hail', 'pillar'].includes(q.e));
     assert.ok(e, k);
     if (e.e === 'shot') {
@@ -73,7 +73,10 @@ test('every spell, cantrip and prayer has a picture and a sound, and no two for 
       assert.equal(typeof SFX[e.s], 'function', k);
       if (!FOR_ALL[e.fx]) assert.ok(EFFECTS.includes(e.fx), k);
     }
-    if (e.e === 'heal') assert.ok(EFFECTS.includes(e.fx) && SFX[e.fx], k);
+    if (e.e === 'heal') {
+      assert.ok(EFFECTS.includes(e.fx) && SFX[e.fx] && !seen[e.fx], k);
+      seen[e.fx] = k;
+    }
   }
 });
 
