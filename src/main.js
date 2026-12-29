@@ -5,6 +5,7 @@ import { UI } from './ui.js';
 import { Game, SLOTS } from './game.js';
 import { Builder, Rig, charSpec, mat, box, cyl } from './models.js';
 import { bellShape } from './props.js';
+import { headstock, bearings, BEAM, DROP, SWING } from './hanger.js';
 import { propMaterial, U } from './gfx.js';
 import { onWish } from './motion.js';
 import { initAudio, setVol, music } from './audio.js';
@@ -39,29 +40,34 @@ g.ui.speaker();
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => initAudio(), { capture: true });
 music('title');
 
-// ---- title: the bell, slowly turning over in the dark ----
+// ---- title: the bell, slowly swinging from its beam in the dark ----
 const T = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(30, 1, 0.1, 60), t: 0, on: true };
 T.scene.environment = g.scene.environment;
 T.scene.environmentIntensity = 0.32;
 T.scene.background = new THREE.Color('#050407');
 T.scene.fog = new THREE.Fog('#050407', 9, 22);
 {
-  const b = new Builder();
-  bellShape((ge, m, c, mr) => b.add(ge, m, c, mr), mat(0, -1.5, 0), '#7a5a30', [1, 0.4, 0, 0]);
+  const b = new Builder(),
+    into = q => (ge, m, c, mr) => q.add(ge, m, c, mr);
+  // A quarter turn, so that the strap of the headstock goes through the ring from side to side.
+  bellShape(into(b), mat(0, -1.5 - DROP, 0, 0, Math.PI / 2), '#7a5a30', [1, 0.4, 0, 0]);
+  headstock(into(b));
   T.bell = new THREE.Mesh(b.geometry(), propMaterial({ vis: false }));
   T.bell.castShadow = T.bell.receiveShadow = true;
   T.piv = new THREE.Group();
-  T.piv.position.set(1.75, 1.35, 0);
+  T.piv.position.set(1.75, 1.2, 0);
   T.piv.add(T.bell);
   const r = new Builder();
-  r.add(cyl(1, 1, 8), mat(0, -3.0, 0, 0, 0, 0, 0.025, 3.6, 0.025), '#8a7a5a', [0, 0.9, 0, 2]);
-  r.add(cyl(1, 1, 12), mat(0, -1.55, 0, 0, 0, 0, 0.15, 0.3, 0.15), '#4a3a24', [1, 0.5, 0, 0]);
+  r.add(cyl(1, 1, 8), mat(0, -3.0 - DROP, 0, 0, 0, 0, 0.025, 3.6, 0.025), '#8a7a5a', [0, 0.9, 0, 2]);
+  r.add(cyl(1, 1, 12), mat(0, -1.55 - DROP, 0, 0, 0, 0, 0.15, 0.3, 0.15), '#4a3a24', [1, 0.5, 0, 0]);
   T.rope = new THREE.Mesh(r.geometry(), T.bell.material);
   T.piv.add(T.rope);
   const w = new Builder();
-  w.add(box(), mat(1.75, 1.75, 0, 0, 0, 0, 7, 0.32, 0.42), '#3a2a1c', [0, 0.85, 0, 2]);
+  w.add(box(), mat(0, BEAM.up + BEAM.h / 2, 0, 0, 0, 0, 7, BEAM.h, BEAM.d), '#3a2a1c', [0, 0.85, 0, 2]);
+  bearings(into(w));
   T.beam = new THREE.Mesh(w.geometry(), T.bell.material);
-  T.beam.castShadow = true;
+  T.beam.position.copy(T.piv.position);
+  T.beam.castShadow = T.beam.receiveShadow = true;
   const k = new THREE.SpotLight('#ffab62', 130, 18, 0.55, 0.7, 1.7);
   k.position.set(-2.6, 2.6, 4.2);
   k.target.position.set(1.7, -0.3, 0);
@@ -298,10 +304,9 @@ function draw(n) {
     T.stand.visible = cr;
     T.piv.visible = T.beam.visible = !cr;
     const calm = g.still,
-      sw = calm ? 0 : Math.sin(T.t * 0.7) * 0.11,
+      sw = calm ? 0 : Math.sin(T.t * 0.7) * SWING,
       tt = calm ? 0 : T.t;
     T.piv.rotation.z = sw;
-    T.piv.rotation.y = 0.3 + Math.sin(tt * 0.13) * 0.3;
     T.rope.rotation.z = -sw * 1.5;
     if (T.rig && cr) {
       T.rig.group.rotation.y = -0.25 + Math.sin(tt * 0.5) * 0.5;

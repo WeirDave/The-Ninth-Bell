@@ -42,6 +42,8 @@ export { KIN } from '../../src/doorway.js';
 export * as SG from '../../src/saga.js';
 export { FINDS } from '../../src/finds.js';
 export { abbeyCat } from '../../src/cat.js';
+export { bellShape } from '../../src/props.js';
+export { headstock, bearings, BEAM, DROP, SWING } from '../../src/hanger.js';
 import { Feats } from '../../src/feats.js';
 import { ByKey } from '../../src/bykey.js';
 export const MIXINS = {

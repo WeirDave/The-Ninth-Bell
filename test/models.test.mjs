@@ -2,7 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './sim/load.mjs';
-const { THREE, Builder, mat, hypot2, hypot3, itemIcon, abbeyCat } = await load({ shapes: true });
+const { THREE, Builder, mat, hypot2, hypot3, itemIcon, abbeyCat, bellShape, headstock, bearings, BEAM, DROP, SWING } = await load({
+  shapes: true,
+});
 
 test('the fast lengths agree with Math.hypot', () => {
   const r = () => (Math.random() - 0.5) * 10 ** (Math.random() * 8 - 6),
@@ -157,4 +159,26 @@ test('the abbey cat is one body from its ears to the end of its tail, and stands
   const box = g.boundingBox.clone().applyMatrix4(m);
   assert.ok(Math.abs(box.min.y) < 0.02, `its feet are at ${box.min.y}`);
   assert.ok(box.max.y > 0.55 && box.max.y < 0.75, `it is ${box.max.y} high`);
+});
+test('the bell of the title hangs from its beam, and swings clear of it', () => {
+  const bounds = f => {
+      const b = new Builder();
+      f((g, m, c, mr) => b.add(g, m, c, mr));
+      const g = b.geometry();
+      g.computeBoundingBox();
+      return g;
+    },
+    bell = bounds(A => bellShape(A, mat(0, -1.5 - DROP, 0, 0, Math.PI / 2))),
+    stock = bounds(headstock),
+    held = bounds(bearings).boundingBox;
+  assert.ok(bell.boundingBox.max.y > stock.boundingBox.min.y, 'the ring of the bell reaches the strap');
+  assert.ok(held.max.y > BEAM.up && held.max.y < BEAM.up + BEAM.h, 'the plates are on the beam');
+  assert.ok(held.min.y < 0, 'and reach down to the axle');
+  assert.ok(stock.boundingBox.max.z > held.max.z && stock.boundingBox.min.z < held.min.z, 'the axle goes through both plates');
+  for (const g of [bell, stock])
+    for (const a of [-SWING, SWING]) {
+      const q = g.clone().applyMatrix4(mat(0, 0, 0, 0, 0, a));
+      q.computeBoundingBox();
+      assert.ok(q.boundingBox.max.y < BEAM.up, 'nothing that swings touches the beam');
+    }
 });

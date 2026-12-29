@@ -229,6 +229,7 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `die.js` | The hit die of a new level |
 | `camp.js` | Camps and the epilogue |
 | `bells.js` | The small bells that call the dead in a fight |
+| `hanger.js` | What holds the bell of the title to its beam |
 | `news.js` | The line on the title and the panel about a newer version |
 | `magic.js` | The look of spells |
 | `map.js` | The large map and the small round one: the parchment, the town and the levels drawn on it, the signs and the key |
