@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { game, rnd, lookFor, settle } from './sim/games.mjs';
 import * as Saga from '../pixel/saga.js';
 import * as Skills from '../pixel/skills.js';
+import * as Market from '../pixel/market.js';
 
 // The whole game runs here on a canvas that only takes notes, with the listeners that the browser would call.
 const wait = setTimeout;
@@ -155,6 +156,12 @@ function stages() {
     r = rnd(5),
     S = game(3, ['fighter', 'mage', 'cleric', 'thief']);
   S.camps = 2;
+  // Bags with a find and a weapon in them, trap parts, and steps in the shops that can be taken back.
+  S.gold = 900;
+  S.parts = [{ k: 'blade', n: 8 }];
+  Market.settle(S);
+  assert.ok(Market.buyWeapon(S, S.party[0].id, 'spear') && Market.buy(S, S.stock[0], S.party[0].id));
+  assert.ok(Market.forge(S, S.party[0].id, 'w'));
   keep(S);
   Saga.speak(S, 'odile');
   keep(S);
@@ -281,6 +288,28 @@ test('whatever is damaged, the title can be used and the game either goes on or 
     );
   }));
 
+test('a damaged bag, or a damaged step in the shops, does no harm there', () => {
+  const S = JSON.parse(SAVES.town);
+  let gone = 0;
+  assert.ok(Saga.load(SAVES.town).deals.length === 3 && !Saga.repaired());
+  for (const path of places({ deals: S.deals, party: [{ pack: S.party[0].pack }], parts: S.parts }))
+    for (const v of [undefined, null, 'x', {}, [], -7]) {
+      if (path[0] === 'party' && path.length < 4) continue;
+      const T = Saga.load(damaged(S, path, v)),
+        name = `${path.join('.')} ${JSON.stringify(v)}`;
+      assert.ok(T, name);
+      gone += !T.deals;
+      while (Market.canUndo(T)) assert.ok(Market.undo(T), name);
+      for (const m of T.party) {
+        for (const it of Market.packOf(m))
+          assert.ok(Market.nameOf(it) && Market.worthOf(it) >= 0 && Market.whyWear(it, m) !== undefined, name);
+        assert.ok(Saga.full(m).max > 0, name);
+      }
+      assert.ok(Number.isFinite(T.gold) && Market.partsWorth(T) >= 0, name);
+      assert.ok(Saga.load(JSON.stringify(T)), name);
+    }
+  assert.ok(gone > 20);
+});
 test('something that cannot be shown in a fight does not lock it', () =>
   quietly(async () => {
     give(SAVES.fight);

@@ -93,8 +93,9 @@ const worth = k => {
   return numberOf(k) * 10 + (g.hit || 0) + (g.dmg || 0) + (g.ac || 0) + (g.all || 0) * 9 + (g.fire || 0) * 3 + (g.regen || 0);
 };
 const best = L => [...L].sort((a, b) => worth(b) - worth(a));
-/** What the hero can leave behind: whatever they wear, the best first. */
-export const mayLeave = S => best(leaderOf(S.party).finds);
+const findsOf = m => [...m.finds, ...(m.pack || []).filter(k => GEAR[k])];
+/** What the hero can leave behind: whatever they wear or carry, the best first. */
+export const mayLeave = S => best(findsOf(leaderOf(S.party)));
 
 /**
  * Writes a game that is over into the book. `end` is the ending, or FELL. Returns the entry. A game that is there already, because it went
@@ -103,7 +104,7 @@ export const mayLeave = S => best(leaderOf(S.party).finds);
 export function write(book, S, end) {
   const old = book.find(e => e.id === S.seed);
   if (old && (end === FELL || old.end === FELL)) return old;
-  const all = best(S.party.flatMap(m => m.finds)),
+  const all = best(S.party.flatMap(findsOf)),
     T = S.tally,
     known = [...S.party, ...(S.friends || []), ...(S.recruits || [])];
   const e = {

@@ -190,13 +190,16 @@ test('a weapon can be exchanged once, for nothing, before the first trip down', 
   const S = Saga.newGame(SEED, mk('thief')),
     [m] = S.party;
   S.stage = 'town';
-  m.plus.w = 1;
   const gold = S.gold;
   assert.ok(!M.trade(S, 'm1', 'great'), 'thieves do not use it');
   assert.ok(!M.trade(S, 'm1', 'bow'), 'that is what it is');
+  m.plus.w = 1;
+  assert.ok(!M.trade(S, 'm1', 'short'), 'not one that gold was spent on');
+  m.plus.w = 0;
   assert.ok(M.trade(S, 'm1', 'short'));
+  assert.ok(!m.pack?.length, 'Bastien keeps the old one');
   assert.equal(S.gold, gold);
-  assert.equal(Saga.called(m, 'w'), 'Short Sword +1', 'the work of the smith stays');
+  assert.equal(Saga.called(m, 'w'), 'Short Sword');
   assert.ok(!M.trade(S, 'm1', 'knives'), 'only once');
   const T = Saga.newGame(SEED, mk('mage'));
   Saga.descend(T, 1);
@@ -287,23 +290,26 @@ test('Bastien sells rarer weapons for gold, a few at a time, and others after ev
   Saga.toTown(S);
   M.settle(S);
   m.plus.w = 2;
-  const [k] = M.raritiesFor(S, m),
+  const old = m.wep,
+    k = M.rarities(S).find(q => RARE.mage.includes(q)),
     cost = WEAPONS[k].cost,
     not = Object.keys(WEAPONS).find(q => WEAPONS[q].cost && !M.rarities(S).includes(q));
   S.gold = cost - 1;
   assert.ok(!M.buyWeapon(S, 'm1', k), 'too dear');
   S.gold = 500;
-  assert.ok(!M.buyWeapon(S, 'm1', 'sword'), 'nothing that a mage cannot use');
   assert.ok(!not || !M.buyWeapon(S, 'm1', not), 'he does not have it');
   assert.ok(!M.trade(S, 'm1', k), 'never for nothing');
   assert.ok(M.buyWeapon(S, 'm1', k), 'on any visit');
   assert.equal(S.gold, 500 - cost);
+  assert.equal(m.wep, old, 'nothing is put on without being asked');
+  assert.deepEqual(m.pack, [{ k, plus: 1, shot: 0 }]);
+  assert.ok(M.equip(S, 'm1', 0));
   assert.equal(m.wep, k);
-  assert.equal(Saga.called(m, 'w'), WEAPONS[k].n + ' +3', 'with one improvement more');
-  assert.ok(!M.buyWeapon(S, 'm1', k), 'not twice');
+  assert.deepEqual([m.pack[0].k, m.pack[0].plus], [old, 2], 'the old one keeps its improvements, in the bag');
+  assert.equal(Saga.called(m, 'w'), WEAPONS[k].n + ' +1', 'improved once, whatever the old one was');
   assert.equal(Saga.load(JSON.stringify(S)).party[0].wep, k);
   m.hp = 0;
-  assert.ok(!M.buyWeapon(S, 'm1', M.raritiesFor(S, m)[0]));
+  assert.equal(M.equip(S, 'm1', 0), false, 'the dead put nothing on');
 });
 
 test('the holy water on a dart burns the undead for three rounds, and does nothing to the living', () => {

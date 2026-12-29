@@ -237,13 +237,36 @@ A game begins with 160 gold pieces and two healing potions.
 - **"Compare everybody"** puts all of them in one list. Everybody leans one way, such as a cleric who heals or one who fights. It shows in their scores, their weapon and, past the first level, a talent.
 - **"<" and ">"**, under the picture of somebody who is in the party, move that person in line. See [The order of the party](#the-order-of-the-party).
 - **"Let go"** sends somebody away, and asks first. Until the party has gone down, the whole fee comes back.
-- **Old companions** wait at the inn from then on, with everything they have learned. They gain no experience while they wait, and come back for no fee. What they wore stays with the party.
+- **Old companions** wait at the inn from then on, with everything they have learned. They gain no experience while they wait, and come back for no fee. The finds that they wore and everything in their bag stay with the party.
 - **"Sleep"** brings back every spell, prayer, arrow and skill, and lets mages and clerics choose again. It costs 3 gold for each person, and nothing for a party that cannot pay. **It heals nobody.**
 - **"New spells"** takes the place of "Sleep" when nothing has been used, if there is a mage or a cleric. They choose again, for nothing. Without either, the button says "Not tired".
 
+### Buying, selling and sharing
+
+<p align="center"><img src="images/forge.png" width="720" alt="The forge, with the weapons for sale on the left and one person with their bag on the right"></p>
+
+Bastien's forge and Pell's shop work in the same way. The left half shows the shopkeeper and everything for sale. The right half shows one person: what they wear, and their bag below. It begins with the first in line. The arrows beside the name, the left and right arrow keys, or a click on a portrait show somebody else.
+
+A click on a picture only marks it and explains it in the box at the lower left. **Nothing is bought, sold, exchanged or put on until its button in that box is pressed.** `F` presses the first of these buttons.
+
+| Button | What it does |
+|---|---|
+| **"Buy"** | Puts it into the bag of the person on the right, also if they cannot use it. What they wear stays as it is. |
+| **"Equip"** | Puts on something from the bag. What was in its place goes into the bag. |
+| **"Take off"** | Puts a find that is worn into the bag. |
+| **"Give to..."** | Asks who should get it, and puts it into their bag. |
+| **"Sell"** | Sells something from the bag. Both shops buy everything. |
+| **"Undo"** | At the top, beside "Talk to". It takes back the last of these steps, and an improvement or bronze as well. Pressed again, it takes back the one before. This works until the party goes down to the abbey. |
+
+- **What is sold brings half of its price**, and half of what its improvements cost. Throwing Knives +2 bring 80 gold: 25 for the knives and 55 for the improvements.
+- Numbers in the box are green if they would be better than now, and red if they would be worse.
+- A **red corner** marks what the person on the right cannot use. They can still carry it for somebody else.
+- A **green frame** in the bag shows what fits the place that is pointed at or marked.
+- A **green mark** on a portrait means that this person carries a find that is better than what they wear.
+
 ### The forge
 
-Bastien improves weapons and armour. A click on a weapon or on armour only marks it and shows what the next step does. **"Improve"**, at the bottom of the screen, pays for it. Each step costs more than the last.
+Bastien improves weapons and armour. Mark the weapon or the body armour that somebody wears, and press **"Improve"**. Each step costs more than the last.
 
 | Step | Cost | How far |
 |---|---|---|
@@ -253,9 +276,11 @@ Bastien improves weapons and armour. A click on a weapon or on armour only marks
 | +4 | 130 gold | From the third level of the halls |
 | +5 | 160 gold | From the fifth level of the halls |
 
-**"Another weapon"** does two things. Before their first trip, everybody can exchange the weapon they arrived with once, for nothing. On any visit, Bastien also sells every ordinary weapon that the person can use, for 50 gold, and a few rarer weapons, which are different after every trip. The lists are called "Ordinary" and "Rarer", and a click on somebody at the bottom of the screen shows the weapons for that person. Improvements go over to the new weapon. See [Weapons](#weapons).
+**Weapons for sale:** every ordinary weapon for 50 gold, and a few rarer ones, which are different after every trip. An ordinary weapon starts without improvements, and a rarer one starts at +1. See [Weapons](#weapons).
 
-**"Undo"**, at the bottom right, appears after anything was done at the forge. It takes back the last improvement, weapon or bronze and returns all of the gold. Pressed again, it takes back the one before. This works until the party goes down to the abbey.
+**Improvements belong to the weapon.** They do not go over to another one, and come back when the old weapon is equipped again. A find that is used as a weapon also has the improvements of the ordinary weapon that its owner keeps, and the same is true for body armour.
+
+**"Exchange, for nothing"** appears for a weapon that the person can use, once for each person, before their first trip and before their weapon has been improved. Bastien keeps the old weapon.
 
 **"Work with bell bronze"** appears once the party has reached the fifth level of the halls. For 400 gold, Bastien gives somebody's weapon a power of its own. A second kind for the same person costs 600 gold. Neither can be changed once the party has gone down. They go over to every other weapon that the person takes up.
 
@@ -277,12 +302,12 @@ Spells carry the bronze as well: it works on the enemy that a spell hurts most. 
 
 ### Pell's shop
 
-"For sale" lists what Pell has, with the price under each name. "The party has" lists potions, camping gear, trap parts and finds, and who wears them. A click on something in either list explains it below, with buttons to buy it, sell it or give it to somebody. "Talk to Pell" is under his picture.
+Pell sells these things, with the price under each. See [Buying, selling and sharing](#buying-selling-and-sharing).
 
 - **Healing potions** for 25 gold each.
 - **Camping gear** for 75 gold, and 20 more with each level that has been reached. See [Resting](#resting).
-- **Finds** to buy and sell. What was sold last can be bought back for the same gold until the party goes down again. The rarest finds are for sale only from the fifth level of the halls.
-- **Trap parts** from disarmed traps, which Pell only buys. "Sell all" sells every set at once, for the values that were named when they were found.
+- **Finds**. The rarest finds are for sale only from the fifth level of the halls.
+- **Trap parts** from disarmed traps, which Pell only buys. "Sell trap parts", beside his picture, sells every set at once, for the values that were named when they were found.
 
 ### The schoolhouse
 
@@ -578,12 +603,15 @@ Mages and clerics choose after every rest, and before their first step into the 
 
 <p align="center"><img src="images/character.png" width="720" alt="The page about a person, with places for what they wear"></p>
 
-A click on a portrait, or `C`, opens it. It shows what the class does, the scores, and what every number means when it is pointed at.
+A click on a portrait, or `C`, opens it. The left half shows the scores, what the person knows, and what every number means when it is pointed at. The right half shows what they wear and their bag, as in the [shops](#buying-selling-and-sharing).
 
-- **"Not worn"**, below the figure, lists the whole bag, the trap parts that can be sold, and the ordinary weapon and armour that something better has replaced.
+- A click on something in the bag marks it. **"Equip"** puts it on, and **"Give to..."** hands it to somebody else. This also works in the halls.
+- **"Take off"** puts a find that is worn into the bag.
+- What is found in the abbey goes into the bag of one person, and a line says whose. Nobody puts it on by themselves.
+- **Trap parts** belong to the whole party. What Pell pays for them is named beside every bag.
 - "Back" (`Esc`) closes the page.
-- A click on a **place** lists what can go there, from the bag or from somebody else in the party.
-- A **green number** on a place counts what is in the bag that this person could wear there.
+- A click on a **place** explains what is worn there. A green frame shows what in the bag fits.
+- A third ring takes the place of the first. To replace the second, take it off before.
 - A **weapon for both hands** leaves no hand for a shield.
 - The arrow keys turn to the next person.
 - **"Move left"** and **"Move right"**, at the upper left, move the person in line, and so do `Shift` and the arrow keys.

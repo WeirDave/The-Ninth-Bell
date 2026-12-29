@@ -4,6 +4,7 @@ import { FOES } from './foes.js';
 import { ABIL, GW, GH } from './rules.js';
 import { TALES } from './tales.js';
 import { TRAPS } from './traps.js';
+import { WEAPONS } from './weapons.js';
 import { NOTES, EVENTS, talkOf } from './story.js';
 
 const thing = q => !!q && typeof q === 'object' && !Array.isArray(q),
@@ -52,6 +53,38 @@ const sound = f => {
   }
 };
 
+/** What somebody carries: finds by name, and ordinary weapons with their improvements. */
+const carried = q =>
+  string(q) ||
+  (thing(q) && Object.hasOwn(WEAPONS, q.k) && number(q.plus) && q.plus >= 0 && q.plus < 10 && (q.shot === undefined || number(q.shot)));
+/** A step that can be taken back. It writes over what people have, so all of it has to be sound. */
+const step = q =>
+  thing(q) &&
+  string(q.t) &&
+  number(q.mark) &&
+  Array.isArray(q.by) &&
+  q.by.length === 3 &&
+  q.by.every(number) &&
+  thing(q.was) &&
+  [q.was.stock, q.was.parts, q.was.party].every(Array.isArray) &&
+  q.was.stock.every(string) &&
+  q.was.parts.every(part) &&
+  q.was.party.every(
+    m =>
+      thing(m) &&
+      string(m.id) &&
+      Object.hasOwn(WEAPONS, m.wep) &&
+      thing(m.plus) &&
+      [m.plus.w, m.plus.a].every(n => number(n) && n >= 0 && n < 10) &&
+      [m.traded, m.shot].every(n => n === undefined || number(n)) &&
+      [m.core, m.core2].every(k => k === undefined || string(k)) &&
+      Array.isArray(m.finds) &&
+      m.finds.every(string) &&
+      Array.isArray(m.pack) &&
+      m.pack.every(carried),
+  );
+const part = q => thing(q) && Object.hasOwn(TRAPS, q.k) && number(q.n) && q.n >= 0;
+
 function person(m) {
   if (!thing(m) || !string(m.id) || !CLASSES[m.cls]) lost('somebody');
   need(m, 's', 'name', CLASSES[m.cls].n || 'Nobody');
@@ -69,7 +102,8 @@ function person(m) {
   only(m, 'rolls', number);
   if (!m.rolls.length) put(m, 'rolls', [CLASSES[m.cls].hd]);
   may(m, 'n', 'raise shot trod fee since');
-  may(m, 'a', 'raised prayers');
+  may(m, 'a', 'raised prayers pack');
+  if (m.pack) only(m, 'pack', carried);
   if (m.raised) only(m, 'raised', k => k in m.ab);
   if (m.prayers) only(m, 'prayers', string);
   may(m, 'o', 'spent tale did');
@@ -194,13 +228,15 @@ export function check(S) {
     if (!string(S.stage)) lost('stage');
     may(S, 'n', 'camps tough visit gain paid aims');
     may(S, 'o', 'next flags heard enc talk fight haul past tally');
-    may(S, 'a', 'offers told bag parts recruits friends rises rose stock extra seen');
+    may(S, 'a', 'offers told bag parts deals recruits friends rises rose stock extra seen');
     may(S, 's', 'says');
     if (!S.tally) put(S, 'tally', {});
     for (const k of ['fights', 'foes', 'rounds', 'fell']) if (!number(S.tally[k])) put(S.tally, k, 0);
     numbers(S.tally);
     for (const k of ['told', 'bag', 'stock', 'extra', 'seen']) if (S[k]) only(S, k, string);
-    if (S.parts) only(S, 'parts', q => thing(q) && Object.hasOwn(TRAPS, q.k) && number(q.n) && q.n >= 0);
+    if (S.parts) only(S, 'parts', part);
+    // Each step leads to the one before, so one that is damaged makes all of them useless.
+    if (S.deals && !S.deals.every(step)) put(S, 'deals');
     if (S.offers) {
       const n = S.offers.length;
       only(S, 'offers', q => thing(q) && string(q.k) && ((!('who' in q) && q.k !== 'plus') || S.party.some(m => m.id === q.who)));

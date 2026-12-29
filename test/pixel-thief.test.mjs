@@ -748,7 +748,7 @@ test('a chest behind a hidden door gives its find even when it is broken, and ne
       c = L.things.find(o => o.behind && o.find);
     if (!c) continue;
     some++;
-    const has = () => S.bag.filter(k => k === c.find).length + S.party.filter(m => m.finds.includes(c.find)).length;
+    const has = () => S.party.flatMap(m => [...m.finds, ...(m.pack || [])]).filter(k => k === c.find).length;
     assert.ok(!L.rooms.some(R => R.find === c.find));
     assert.equal(has(), 0);
     Saga.meet(S, c.id, true);

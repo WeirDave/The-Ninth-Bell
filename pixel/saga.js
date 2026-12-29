@@ -73,7 +73,6 @@ export function newGame(seed, hero, grim = false, past = null, { extra = [], see
     gold: 160,
     potions: 2,
     camps: 0,
-    bag: [],
     made: 1,
     depth: 0,
     deepest: 0,
@@ -126,7 +125,11 @@ export const handsFull = m => {
 };
 /** Whether somebody carries the ordinary shield of their class, which a Shield Bash is done with: see `nameOf`. */
 export const hasShield = m => !isA(m, 'mage', 'thief') && !handsFull(m);
-const owned = (S, k) => S.party.some(m => m.finds.includes(k)) || S.bag.includes(k) || promised(S).includes(k);
+/** What somebody carries and does not wear. A find is there by its key, and a weapon that is not a find as { k, plus, shot }: how far it is improved, and how much of its quiver is gone. */
+export const packOf = m => (m.pack ||= []);
+/** Whether anybody has a find, worn or carried. */
+export const hasFind = (S, k) => S.party.some(m => m.finds.includes(k) || packOf(m).includes(k));
+const owned = (S, k) => hasFind(S, k) || promised(S).includes(k);
 /** Finds that somebody in the party could use now. */
 /** How good a find is, only for comparing two that go in the same place. */
 const rate = k => {
@@ -147,6 +150,8 @@ const rate = k => {
 /** Whether a find would help somebody: a free place for it, or something worse in that place. */
 export const lifts = (m, k) =>
   canWear(m, k) || (fits(k, m) && !m.finds.includes(k) && m.finds.some(g => placeOf(g) === placeOf(k) && rate(k) > rate(g)));
+/** Whether somebody carries a find that would help them if they wore it. */
+export const hasBetter = m => packOf(m).some(k => !k.k && lifts(m, k));
 /** Weapons of +3 are kept for the third level and below, and the finds in late.js for the fifth, so that there is something left to hope for. In town the deepest level counts. */
 export const early = (S, k, d = S.depth || S.deepest) => (numberOf(k) > 2 && d < 3) || (!!GEAR[k].late && d < LATE_FROM);
 export function usable(S, d) {
@@ -154,8 +159,8 @@ export function usable(S, d) {
 }
 export const canWear = (m, k) =>
   fits(k, m) && !m.finds.includes(k) && m.finds.filter(g => placeOf(g) === placeOf(k)).length < roomIn(placeOf(k));
-/** Puts a find on somebody. Whatever was in its place goes into the bag. Of two rings that is `swap`, or else the first. */
-export function wear(S, k, m, swap = null) {
+/** Puts a find on somebody. Whatever was in its place goes into their own bag. Of two rings that is `swap`, or else the first. */
+export function wear(k, m, swap = null) {
   const p = placeOf(k),
     L = m.finds.filter(q => placeOf(q) === p),
     old = L.includes(swap) ? swap : L.length < roomIn(p) ? null : L[0];
@@ -165,13 +170,13 @@ export function wear(S, k, m, swap = null) {
   }
   // A new ring goes on the same hand. Everything else has a place of its own, whatever its position is.
   m.finds = roomIn(p) > 1 ? m.finds.map(q => (q === old ? k : q)) : [...m.finds.filter(q => q !== old), k];
-  S.bag.push(old);
+  packOf(m).push(old);
 }
-/** Puts into the bag what somebody can no longer hold, after a change of weapon. */
-export function letGo(S, m) {
+/** Puts into their bag what somebody can no longer hold, after a change of weapon. */
+export function letGo(m) {
   for (const k of m.finds.filter(q => GEAR[q].hand && handsFull(m))) {
     m.finds = m.finds.filter(q => q !== k);
-    S.bag.push(k);
+    packOf(m).push(k);
   }
 }
 /** The vaults promise something that this party can use, and so do some of the chests behind hidden doors. */
@@ -189,8 +194,7 @@ export function descend(S, d, from = 'up') {
     begin(S, m);
     lay(S, m);
   }
-  delete S.sold;
-  delete S.forged;
+  delete S.deals;
   S.depth = d;
   S.deepest = Math.max(S.deepest, d);
   S.stage = 'walk';
@@ -408,7 +412,7 @@ export function apply(S, fx, who = leaderOf(S.party)) {
     if (L.length) {
       const k = pick(S, L),
         m = give(S, k);
-      out.push(`${m.name} takes ${GEAR[k].n}.`);
+      out.push(`${GEAR[k].n} is in the bag of ${m.name} now.`);
     } else {
       S.gold += 60;
       out.push('The party gains 60 gold.');
@@ -438,21 +442,14 @@ function inherit(S, from) {
     return [];
   }
   const m = give(S, q.k);
-  return [m ? `${m.name} takes ${GEAR[q.k].n}.` : 'Nobody needs it now, so it goes into the bag.'];
+  return [`${GEAR[q.k].n} is in the bag of ${m.name} now.`];
 }
 const room = S => S.party.flatMap(m => ['w', 'a'].filter(s => m.plus[s] < topOf(S)).map(s => [m.id, s]));
-export function give(S, k, id) {
-  const m = id
-    ? member(S, id)
-    : pick(
-        S,
-        S.party.filter(q => lifts(q, k)),
-      );
-  if (!m) {
-    S.bag.push(k);
-    return null;
-  }
-  wear(S, k, m);
+/** Puts a find into the bag of somebody who has a use for it, or else of the first in the party. Nobody puts it on by themselves. Returns who has it. */
+export function give(S, k) {
+  const L = S.party.filter(q => lifts(q, k)),
+    m = L.length ? pick(S, L) : S.party[0];
+  packOf(m).push(k);
   return m;
 }
 /** The numbers that a level can change. */
@@ -786,15 +783,8 @@ export function take(S, i) {
 function gain(S, o) {
   const m = o.who && member(S, o.who);
   if (o.k === 'find') {
-    const p = placeOf(o.id),
-      had = m.finds.some(k => placeOf(k) === p),
-      plain = p === 'weapon' ? called(m, 'w') : p === 'armour' ? called(m, 'a') : '',
-      bag = S.bag.length;
-    wear(S, o.id, m);
-    const old = S.bag.length > bag ? GEAR[S.bag.at(-1)].n : !had && plain;
-    S.says = `${m.name} now ${p === 'weapon' ? 'carries' : 'wears'} ${GEAR[o.id].n} (${kindWord(o.id, m)})${
-      old ? ` in place of ${S.bag.length > bag ? `${old}, which is in the bag now` : `the ordinary ${old}`}` : ''
-    }. Choose the portrait of ${m.name} to see or change it.`;
+    packOf(m).push(o.id);
+    S.says = `${GEAR[o.id].n} (${kindWord(o.id, m)}) is in the bag of ${m.name} now. Choose the portrait of ${m.name} to equip it, or to give it to somebody else.`;
   } else if (o.k === 'plus') m.plus[o.slot]++;
   else if (o.k === 'potion') S.potions += o.n;
   else if (o.k === 'gold') S.gold += o.n;
@@ -927,8 +917,12 @@ function rested(S) {
     m.spent = {};
     m.shot = 0;
   }
-  // Taking back a weapon at the forge must not empty the quiver again.
-  for (const q of S.forged || []) q.was.shot = 0;
+  // Every quiver is full again, also of the weapons in a bag, and undoing a purchase must not empty one.
+  const all = [...S.party, ...(S.deals || []).flatMap(q => q.was.party)];
+  for (const m of all) {
+    m.shot = 0;
+    for (const a of m.pack || []) if (a.k) a.shot = 0;
+  }
   if (choosersOf(S).length) S.stage = 'spells';
 }
 /** What a bed at the inn costs each person. */
@@ -1062,12 +1056,16 @@ export function load(text) {
     }
     S.trees = 1;
     for (const u of S.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents;
+    // Before version 4.55.0 the party had one bag, and the shops had other ways to take something back.
+    packOf(S.party[0]).push(...(S.bag || []));
+    for (const k of ['bag', 'sold', 'forged']) delete S[k];
+    for (const m of [...S.party, ...S.recruits, ...(S.friends || [])])
+      if (m.pack) m.pack = m.pack.filter(k => (k?.k ? WEAPONS[k.k] : GEAR[k]));
     // Before version 3.11.0 boots and slippers could be worn together. The second pair goes into the bag.
-    S.bag = (S.bag || []).filter(k => GEAR[k]);
     for (const m of S.party)
       for (const k of m.finds.filter((q, i, L) => L.slice(0, i).filter(z => placeOf(z) === placeOf(q)).length >= roomIn(placeOf(q)))) {
         m.finds.splice(m.finds.lastIndexOf(k), 1);
-        S.bag.push(k);
+        packOf(m).push(k);
       }
     // Before version 3.4.0 nobody could exchange a weapon, and it was not written down who had been to the abbey.
     if (S.deepest) for (const m of S.party) m.trod ??= S.stage === 'town' && S.visit === S.made && m.since === S.visit ? 0 : 1;

@@ -1,6 +1,6 @@
 // Everything that costs or pays something in Vessen, and what an answer in a conversation does. No drawing, so all of it can be tested.
 import { GEAR, POTION, rng, placeOf } from './rules.js';
-import { CHOICE, RARE, WEAPONS, weaponOf } from './weapons.js';
+import { CHOICE, RARE, WEAPONS, mayUse, weaponOf } from './weapons.js';
 import { isA, isPair, leaderOf } from './classes.js';
 import { checkMod } from './party.js';
 import { LATE_FROM, CORES, CORE_COST, SECOND_COST, coresOf } from './late.js';
@@ -14,6 +14,8 @@ import {
   fits,
   wear,
   letGo,
+  packOf,
+  hasFind,
   topOf,
   forget,
   wearyOf,
@@ -26,7 +28,7 @@ import {
 export { alone };
 import { say, GOALS, arrive, talkOf, noNews } from './story.js';
 
-export { maxOf, member, called, fits, topOf };
+export { maxOf, member, called, fits, topOf, packOf };
 /** The most people who can go down together. */
 export const MOST = 4;
 export { POTION };
@@ -105,8 +107,10 @@ export function dismiss(S, id) {
   const back = refundOf(S, S.party[i]),
     fresh = S.party[i].since === S.visit && !S.party[i].trod,
     [m] = S.party.splice(i, 1);
-  S.bag.push(...m.finds);
+  // What they wore and carried stays with the party, in the bag of the first.
+  packOf(S.party[0]).push(...m.finds, ...packOf(m));
   m.finds = [];
+  delete m.pack;
   S.gold += back;
   if (isDead(m)) return true;
 
@@ -182,12 +186,11 @@ export function priceOf(id) {
       (q.more ? 30 : 0)
   );
 }
-export const worthOf = id => Math.floor(priceOf(id) / 2);
 
 /** Three finds for sale, at least two of which somebody in the party can use and does not have. */
 function stockFor(S, r) {
   const all = Object.keys(GEAR).filter(id => !GEAR[id].late || !early(S, id)),
-    use = all.filter(id => S.party.some(m => fits(id, m) && !m.finds.includes(id))),
+    use = all.filter(id => !hasFind(S, id) && S.party.some(m => fits(id, m))),
     L = [];
   while (L.length < 3) {
     const from = (L.length < 2 ? use : all).filter(id => !L.includes(id));
@@ -198,29 +201,181 @@ function stockFor(S, r) {
   return L;
 }
 
-/** Why somebody cannot be given a find, or ''. */
-export function whyGive(id, m) {
-  if (!fits(id, m)) return 'Cannot use it';
-  if (m.finds.includes(id)) return 'Has one already';
-  return isDead(m) ? 'Dead' : '';
+// ---------- what people wear and carry. An item is the key of a find, or { k, plus, shot } for a weapon that is not one: see packOf in saga.js.
+
+const isArm = it => !!it?.k;
+export const newArm = k => ({ k, plus: newPlus(k), shot: 0 });
+export const nameOf = it => (isArm(it) ? WEAPONS[it.k].n + (it.plus ? ` +${it.plus}` : '') : GEAR[it].n);
+export const placeFor = it => (isArm(it) ? 'weapon' : placeOf(it));
+export const costOf = it => (isArm(it) ? WEAPONS[it.k].cost || PLAIN : priceOf(it));
+/** Half of the price, and half of what improvements cost. The first one of a rarer weapon was part of its price. */
+export function worthOf(it) {
+  let n = costOf(it);
+  if (isArm(it)) for (let i = newPlus(it.k); i < it.plus; i++) n += stepCost(i);
+  return Math.floor(n / 2);
 }
-/** Buys a find from the shop for one person, who puts it on at once. */
-export function buy(S, id, to) {
-  const m = member(S, to),
-    i = (S.stock || []).indexOf(id);
-  if (!m || i < 0 || whyGive(id, m) || S.gold < priceOf(id)) return false;
-  pay(S, priceOf(id));
-  S.stock.splice(i, 1);
-  wear(S, id, m);
+/** Why somebody cannot equip something, or ''. Everybody can carry everything. */
+export const whyWear = (it, m) =>
+  isDead(m)
+    ? 'Dead'
+    : isArm(it)
+      ? mayUse(m.cls, it.k)
+        ? ''
+        : 'Cannot use it'
+      : m.finds.includes(it)
+        ? 'Wears one already'
+        : fits(it, m)
+          ? ''
+          : GEAR[it].hand && isA(m, ...GEAR[it].cls)
+            ? 'No hand is free'
+            : 'Cannot use it';
+/** The ordinary weapon that somebody has, as an item. A find in its place only covers it. */
+export const ownArm = m => ({ k: weaponOf(m), plus: m.plus.w || 0, shot: m.shot || 0 });
+const findArm = m => m.finds.find(k => placeOf(k) === 'weapon');
+/** Puts something on that is not in a bag any more. What was there goes into the bag of the same person. */
+function don(it, m) {
+  if (!isArm(it)) return wear(it, m);
+  const f = findArm(m);
+  if (f) {
+    m.finds = m.finds.filter(k => k !== f);
+    packOf(m).push(f);
+  }
+  packOf(m).push(ownArm(m));
+  Object.assign(m, { wep: it.k, shot: it.shot || 0, plus: { ...m.plus, w: it.plus } });
+  letGo(m);
+}
+/** How somebody would be with an item on, for comparing. Changes nothing. */
+export function withOn(it, m) {
+  const q = { ...m, plus: { ...m.plus }, finds: [...m.finds], pack: [] };
+  don(it, q);
+  return q;
+}
+/** What would go into the bag to make room for an item. */
+export const putOff = (it, m) => withOn(it, m).pack;
+export function equip(S, id, i) {
+  const m = member(S, id),
+    it = m && packOf(m)[i];
+  if (!it || whyWear(it, m)) return false;
+  return deal(S, `${m.name} equips ${nameOf(it)}`, () => {
+    m.pack.splice(i, 1);
+    don(it, m);
+  });
+}
+export function takeOff(S, id, k) {
+  const m = member(S, id);
+  if (!m?.finds.includes(k)) return false;
+  return deal(S, `${m.name} takes off ${nameOf(k)}`, () => {
+    m.finds = m.finds.filter(q => q !== k);
+    packOf(m).push(k);
+  });
+}
+/** From one bag into another. */
+export function handOver(S, id, i, to) {
+  const a = member(S, id),
+    b = member(S, to),
+    it = a && packOf(a)[i];
+  if (!it || !b || a === b) return false;
+  return deal(S, `${a.name} gives ${nameOf(it)} to ${b.name}`, () => {
+    a.pack.splice(i, 1);
+    packOf(b).push(it);
+  });
+}
+export function sell(S, id, i) {
+  const m = member(S, id),
+    it = m && packOf(m)[i];
+  if (!it) return false;
+  return deal(S, `the sale of ${nameOf(it)}`, () => {
+    m.pack.splice(i, 1);
+    S.gold += worthOf(it);
+  });
+}
+
+// Everything that is done with things in town can be taken back in turn, until the party goes down. Each step keeps what everybody had before it.
+const KEPT = ['wep', 'plus', 'traded', 'core', 'core2', 'shot', 'finds', 'pack'],
+  COUNTED = ['gold', 'potions', 'camps'],
+  STEPS = 30,
+  copy = q => JSON.parse(JSON.stringify(q));
+const thingsOf = (S, ids) =>
+  copy({
+    stock: S.stock || [],
+    parts: partsOf(S),
+    party: (ids ? ids.map(id => member(S, id)).filter(Boolean) : S.party).map(m => ({
+      id: m.id,
+      ...Object.fromEntries(KEPT.map(k => [k, k === 'pack' ? packOf(m) : m[k]])),
+    })),
+  });
+/** A short word for how things are, without the quivers, which a night at the inn fills. */
+function markOf(q) {
+  let h = 5381;
+  for (const c of JSON.stringify(q, (k, v) => (k === 'shot' ? undefined : v))) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
+  return h;
+}
+function deal(S, t, fn) {
+  if (S.stage !== 'town') {
+    fn();
+    return true;
+  }
+  const was = thingsOf(S),
+    had = COUNTED.map(k => S[k] || 0),
+    old = lastDeal(S) ? S.deals : [];
+  fn();
+  S.deals = [...old, { t, was, by: COUNTED.map((k, i) => (S[k] || 0) - had[i]), mark: markOf(thingsOf(S)) }].slice(-STEPS);
   return true;
+}
+/** The last thing that was done, if nothing else has changed what people have since then. */
+export function lastDeal(S) {
+  const q = S.deals?.at(-1);
+  return q &&
+    markOf(
+      thingsOf(
+        S,
+        q.was.party.map(m => m.id),
+      ),
+    ) === q.mark
+    ? q
+    : undefined;
+}
+/** Whether there is still enough of what would have to be given back. */
+export const canUndo = (S, q = lastDeal(S)) => !!q && COUNTED.every((k, i) => (S[k] || 0) - q.by[i] >= 0);
+export function undo(S) {
+  const q = lastDeal(S);
+  if (!canUndo(S, q)) return false;
+  S.deals.pop();
+  COUNTED.forEach((k, i) => {
+    if (q.by[i]) S[k] = (S[k] || 0) - q.by[i];
+  });
+  const was = copy(q.was);
+  S.stock = was.stock;
+  if (was.parts.length) S.parts = was.parts;
+  else delete S.parts;
+  for (const { id, ...o } of was.party) {
+    const m = member(S, id);
+    for (const k of KEPT)
+      if (o[k] === undefined) delete m[k];
+      else m[k] = o[k];
+  }
+  return true;
+}
+
+/** Buys a find for somebody's bag. */
+export function buy(S, id, to) {
+  const i = (S.stock || []).indexOf(id),
+    m = member(S, to);
+  if (i < 0 || !m || S.gold < priceOf(id)) return false;
+  return deal(S, nameOf(id), () => {
+    pay(S, priceOf(id));
+    S.stock.splice(i, 1);
+    packOf(m).push(id);
+  });
 }
 /** An added rule can keep potions or camping gear out of the shop. */
 export const sells = (S, k) => !ruled(S, k);
 export function buyPotion(S) {
   if (S.gold < POTION || !sells(S, 'potion')) return false;
-  pay(S, POTION);
-  S.potions++;
-  return true;
+  return deal(S, 'a healing potion', () => {
+    pay(S, POTION);
+    S.potions++;
+  });
 }
 
 /** Camping gear costs more with every new level reached, or it would be nothing to a party that comes back from the Foundry. */
@@ -228,98 +383,33 @@ export const campCost = S => 75 + 20 * (S.deepest || 0);
 export function buyCamp(S) {
   const c = campCost(S);
   if (S.gold < c || !sells(S, 'camp')) return false;
-  pay(S, c);
-  S.camps = (S.camps || 0) + 1;
-  return true;
+  return deal(S, 'camping gear', () => {
+    pay(S, c);
+    S.camps = (S.camps || 0) + 1;
+  });
 }
 
-/** Takes a find out of the bag, or from whoever has it. */
-function lift(S, id, from) {
-  const L = from ? member(S, from)?.finds : S.bag,
-    i = L ? L.indexOf(id) : -1;
-  if (i < 0) return false;
-  L.splice(i, 1);
-  return true;
-}
-/** Hands a find to somebody. `from` is a member's id, or null for the bag. */
-export function give(S, id, to, from = null, swap = null) {
-  const m = member(S, to);
-  if (!m || to === from || whyGive(id, m) || !lift(S, id, from)) return false;
-  wear(S, id, m, swap);
-  return true;
-}
-export function takeOff(S, id, from) {
-  if (!lift(S, id, from)) return false;
-  S.bag.push(id);
-  return true;
-}
-export function sell(S, id, from = null) {
-  if (!lift(S, id, from)) return false;
-  S.gold += worthOf(id);
-  S.sold = id;
-  return true;
-}
-/** Pell gives back the last thing that was sold, for what was paid, until the party goes down again. */
-export function buyBack(S) {
-  const id = S.sold;
-  if (!id || S.gold < worthOf(id)) return false;
-  pay(S, worthOf(id));
-  S.bag.push(id);
-  delete S.sold;
-  return true;
-}
-/** Every find the party has, as { id, from }. */
-export const ownedBy = S => [...S.bag.map(id => ({ id, from: null })), ...S.party.flatMap(m => m.finds.map(id => ({ id, from: m.id })))];
-
-/** The parts of disarmed traps, as { k, n }: the kind of trap, and what Pell pays. They are good for nothing else, so he takes them all at once. */
+/** The parts of disarmed traps, as { k, n }: the kind of trap, and what Pell pays. They belong to the whole party and are good for nothing else, so he takes them all at once. */
 export const partsOf = S => S.parts || [];
 export const partsWorth = S => partsOf(S).reduce((a, q) => a + q.n, 0);
 export function sellParts(S) {
   if (!partsOf(S).length) return false;
-  S.gold += partsWorth(S);
-  delete S.parts;
-  return true;
+  return deal(S, 'the sale of the trap parts', () => {
+    S.gold += partsWorth(S);
+    delete S.parts;
+  });
 }
 
 // ---------- the forge
 
-/** Runs a purchase at the forge, and writes down how that person was before it, so that it can be taken back until the party goes down. */
-function atForge(S, m, paid, fn) {
-  const was = { wep: m.wep, plus: { ...m.plus }, traded: m.traded, core: m.core, core2: m.core2, shot: m.shot },
-    bag = S.bag.length,
-    n = called(m, 'w');
-  pay(S, paid);
-  fn();
-  (S.forged ||= []).push({ id: m.id, paid, was, n, off: S.bag.slice(bag) });
-  return true;
-}
-/** The last purchase at the forge that can be taken back, or undefined. Somebody who has left took the smith's work along. */
-export const lastForged = S => S.forged?.findLast(q => member(S, q.id));
-/** Bastien takes back the last thing he did, and gives all of the gold back. */
-export function unforge(S) {
-  const q = lastForged(S);
-  if (!q) return false;
-  const m = member(S, q.id);
-  S.forged.splice(S.forged.indexOf(q), 1);
-  S.gold += q.paid;
-  for (const [k, v] of Object.entries(q.was))
-    if (v === undefined) delete m[k];
-    else m[k] = v;
-  letGo(S, m);
-  // What the hand had to put down for the other weapon goes back into it, unless it was sold or something else is there now.
-  for (const k of q.off)
-    if (S.bag.includes(k) && !whyGive(k, m) && !m.finds.some(f => placeOf(f) === placeOf(k))) {
-      lift(S, k, null);
-      m.finds.push(k);
-    }
-  return true;
-}
-
-export const forgeCost = (m, slot) => 40 + 30 * (m.plus[slot] || 0);
+/** What the next improvement costs for something that has `n` already. */
+const stepCost = n => 40 + 30 * n;
+export const forgeCost = (m, slot) => stepCost(m.plus[slot] || 0);
 export function forge(S, id, slot) {
   const m = member(S, id);
   if (!m || (m.plus[slot] || 0) >= topOf(S) || S.gold < forgeCost(m, slot)) return false;
-  return atForge(S, m, forgeCost(m, slot), () => {
+  return deal(S, `the improvement for ${m.name}`, () => {
+    pay(S, forgeCost(m, slot));
     m.plus[slot] = (m.plus[slot] || 0) + 1;
   });
 }
@@ -339,7 +429,8 @@ export const whyTemper = (S, m) =>
 export function temper(S, id, k) {
   const m = member(S, id);
   if (!CORES[k] || whyTemper(S, m) || m.core === k) return false;
-  return atForge(S, m, temperCost(m), () => {
+  return deal(S, `the bronze for ${m.name}`, () => {
+    pay(S, temperCost(m));
     m[m.core ? 'core2' : 'core'] = k;
   });
 }
@@ -354,19 +445,19 @@ export const betterBy = (m, slot) =>
           ? '+5% to hit, +1 damage and +1 healing.'
           : '+5% to hit and +1 damage.';
 
-/** Bastien exchanges what somebody arrived with for another ordinary weapon, for nothing, because they have come to save the town: once for each person, and only before their first trip down. */
-export const mayTrade = m => !m.trod && !m.traded && !isDead(m);
+/** Bastien exchanges what somebody arrived with for another ordinary weapon, for nothing, because they have come to save the town: once for each person, and only before their first trip down. He keeps the old one, so it must not have been improved for gold. */
+export const mayTrade = m => !m.trod && !m.traded && !m.plus.w && !isDead(m);
 export function trade(S, id, k) {
   const m = member(S, id);
   if (!m || !mayTrade(m) || !CHOICE[m.cls].includes(k) || k === weaponOf(m)) return false;
-  // The smith's work goes over to the new weapon.
-  return atForge(S, m, 0, () => {
-    m.wep = k;
+  return deal(S, `the exchange for ${m.name}`, () => {
     m.traded = 1;
-    m.shot = 0;
-    letGo(S, m);
+    Object.assign(m, { wep: k, shot: 0 });
+    letGo(m);
   });
 }
+/** How far a weapon is improved when somebody gets it from Bastien. A rarer one comes improved once, or a common weapon would be the better buy. */
+export const newPlus = k => (WEAPONS[k].cost ? 1 : 0);
 export const choiceOf = m => CHOICE[m.cls];
 /** The rarer weapons that Bastien has on this visit. There are other ones after every trip, and always at least two that each kind of person can use. */
 export function rarities(S) {
@@ -387,25 +478,18 @@ export function rarities(S) {
       if (!out.includes(k) && out.filter(q => RARE[c].includes(q)).length < n) out.push(k);
   return out.sort((a, b) => L.indexOf(a) - L.indexOf(b));
 }
-export const raritiesFor = (S, m) => {
-  const own = weaponOf(m);
-  return rarities(S).filter(k => RARE[m.cls].includes(k) && k !== own);
-};
 /** What an ordinary weapon costs once somebody has had the free exchange, or has been below. */
 export const PLAIN = 50;
-/** What it costs to give somebody the weapon `k` now. */
-export const weaponCost = (m, k) => WEAPONS[k].cost || (mayTrade(m) ? 0 : PLAIN);
-/** Sells somebody another weapon in place of the one they have, on any visit: any ordinary one, or a rarer one that Bastien has now. The smith's work goes over to it, and a rarer one comes with one improvement more, or a common weapon would be the better buy. */
+/** The weapons at the forge on this visit: every ordinary one, and the rarer ones that Bastien has now. */
+export const armsFor = S => [...Object.keys(WEAPONS).filter(k => !WEAPONS[k].cost), ...rarities(S)];
+/** Buys a weapon for somebody's bag. */
 export function buyWeapon(S, id, k) {
-  const m = member(S, id);
-  if (!m || isDead(m) || k === weaponOf(m)) return false;
-  const rare = raritiesFor(S, m).includes(k);
-  if ((!rare && !CHOICE[m.cls].includes(k)) || S.gold < weaponCost(m, k)) return false;
-  return atForge(S, m, weaponCost(m, k), () => {
-    m.wep = k;
-    m.shot = 0;
-    if (rare) m.plus.w = Math.max(m.plus.w || 0, Math.min(topOf(S), (m.plus.w || 0) + 1));
-    letGo(S, m);
+  const m = member(S, id),
+    it = newArm(k);
+  if (!m || !armsFor(S).includes(k) || S.gold < costOf(it)) return false;
+  return deal(S, nameOf(it), () => {
+    pay(S, costOf(it));
+    packOf(m).push(it);
   });
 }
 

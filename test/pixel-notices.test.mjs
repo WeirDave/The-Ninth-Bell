@@ -133,12 +133,17 @@ test('whoever walks by has something to say, and it fits on the screen', () => {
   draw();
   assert.ok(words.length > n);
 });
-test('F in the shop does what the first button about the chosen thing does', () => {
+test('F in the shop does what the first button about the marked thing does, and nothing while nothing is marked', () => {
   const { S, G, draw } = town(['fighter']);
   S.gold = 200;
   openPlace('shop');
   draw();
   const n = S.potions;
+  townKey(G, { key: 'f' });
+  assert.deepEqual([S.potions, S.gold], [n, 200], 'nothing is marked');
+  ui.hot.find(b => b.tipKey?.good === 'potion').fn();
+  draw();
+  assert.equal(S.potions, n);
   assert.ok(townKey(G, { key: 'f' }));
   assert.equal(S.potions, n + 1);
   openPlace();

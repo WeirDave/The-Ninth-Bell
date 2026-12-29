@@ -37,12 +37,11 @@ test('a better find is offered to somebody who already has one, and +3 waits for
   assert.ok(Saga.usable(S).some(k => big.includes(k)));
   const k = big.find(k => Saga.lifts(m, k));
   assert.ok(k);
-  Saga.give(S, k);
-  assert.ok(S.party.some(q => q.finds.includes(k)));
-  if (m.finds.includes(k)) {
-    assert.ok(S.bag.includes('cinder'));
-    assert.ok(!Saga.lifts(m, 'cinder'));
-  }
+  const who = Saga.give(S, k);
+  assert.deepEqual([who.pack, m.finds], [[k], ['cinder']], 'nobody puts it on by themselves');
+  Saga.wear(k, m);
+  assert.deepEqual([m.finds, m.pack.includes('cinder')], [[k], true]);
+  assert.ok(!Saga.lifts(m, 'cinder'));
 });
 test('Fireball and Magic Missile grow with the level, and an old saved fight keeps its numbers', () => {
   for (let l = 2; l < 9; l++) {

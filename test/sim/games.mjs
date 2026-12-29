@@ -103,7 +103,26 @@ export function hear(S, r) {
     assert.equal(S.stage, at);
   }
 }
+/** Everybody puts on what is better than what they wear, first handing it to whoever it helps. The game itself never does that. */
+export function dress(S) {
+  for (let n = 0; n < 60; n++) {
+    let done = true;
+    for (const m of S.party)
+      for (const [i, k] of Saga.packOf(m).entries()) {
+        const to = !k.k && [m, ...S.party].find(q => Saga.lifts(q, k) && !Market.whyWear(k, q));
+        if (!to) continue;
+        const at = to === m ? i : Saga.packOf(to).length;
+        if (to !== m) assert.ok(Market.handOver(S, m.id, i, to.id));
+        assert.ok(Market.equip(S, to.id, at));
+        done = false;
+        break;
+      }
+    if (done) return;
+  }
+  assert.fail('dressing never ends');
+}
 export function town(S) {
+  dress(S);
   Market.settle(S);
   Market.tend(S);
   if (Saga.sleep(S) && S.stage === 'spells') {
@@ -179,6 +198,7 @@ export function campaign(seed, classes, tries = 8, tough) {
       }
       settle(S, r);
       assert.equal(S.stage, 'prep');
+      dress(S);
       for (const m of S.party) choose(m, seed % 2);
       for (let t = 0; ; t++) {
         S.stage = 'fight';

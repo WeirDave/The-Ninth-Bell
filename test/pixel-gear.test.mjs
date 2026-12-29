@@ -161,16 +161,17 @@ test('putting something on, taking it off and a visit to the smith change every 
     m = S.party[0],
     was = figure(m),
     id = m.id;
-  S.bag.push('helm');
-  assert.ok(Market.give(S, 'helm', id) !== false);
+  m.pack = ['helm'];
+  assert.equal(figure(m), was, 'in the bag it is not seen');
+  assert.ok(Market.equip(S, id, 0));
   assert.deepEqual(m.finds, ['helm']);
   const on = figure(m);
   assert.notEqual(seen(on), seen(was));
   assert.equal(sprite(id, palOf(id)), on, 'the row at the bottom shows it too');
-  assert.ok(Market.takeOff(S, 'helm', id));
+  assert.ok(Market.takeOff(S, id, 'helm'));
   assert.equal(figure(m), was);
-  S.bag.push('lowgate');
-  if (Market.give(S, 'lowgate', id) !== false) assert.notEqual(seen(figure(m)), seen(was));
+  m.pack = ['lowgate'];
+  if (Market.equip(S, id, 0)) assert.notEqual(seen(figure(m)), seen(was));
   const before = seen(figure(m));
   assert.ok(Market.forge(S, id, 'a'));
   assert.notEqual(seen(figure(m)), before);

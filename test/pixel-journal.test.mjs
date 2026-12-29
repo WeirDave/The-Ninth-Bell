@@ -533,13 +533,13 @@ test('the button stands clear of the words in the street, in every house and on 
   openPlace();
 });
 
-test('a second click straight after a deal does not undo it, and what was sold can be bought back', async () => {
+test('a second click in the same place straight after a deal does nothing, and a sale can be undone', async () => {
   const S = B.S,
     { openPlace } = await import('../pixel/town.js');
   toTown(S);
   S.flags.spoke_innkeeper = 9;
   S.gold = 900;
-  S.bag = [Object.keys(GEAR)[0]];
+  S.party[0].pack = [Object.keys(GEAR)[0]];
   frame();
   openPlace('shop');
   for (let i = 0; i < 12; i++) frame();
@@ -548,20 +548,22 @@ test('a second click straight after a deal does not undo it, and what was sold c
       const b = ui.hot.findLast(f);
       return [b.x + b.w / 2, b.y + b.h / 2];
     },
-    main_ = b => b.y === 196 && b.x > 340;
-  ui.hot.find(b => b.x === 298 && b.y === 46 + (S.potions ? 18 : 0) + (S.camps ? 18 : 0)).fn();
-  const [x, y] = at(main_),
     was = S.gold;
+  ui.hot.find(b => b.tipKey?.pack === 0).fn();
+  const [x, y] = at(b => /^Sell/.test(b.s));
   click(x, y);
   const paid = S.gold;
   assert.ok(paid > was);
-  assert.ok(!S.bag.length);
+  assert.ok(!S.party[0].pack.length);
+  S.party[0].pack = [Object.keys(GEAR)[1]];
+  ui.hot.push({ x: x - 5, y: y - 5, w: 10, h: 10, fn: () => assert.fail('too soon') });
   click(x, y);
-  assert.equal(S.gold, paid, 'too soon');
-  for (let i = 0; i < 12; i++) frame();
-  click(x, y);
-  assert.equal(S.gold, was);
-  assert.equal(S.bag.length, 1);
+  S.party[0].pack = [];
+  assert.equal(S.gold, paid);
+  const back = at(b => /^Undo/.test(b.s));
+  click(...back);
+  assert.equal(S.gold, was, 'another button works at once');
+  assert.equal(S.party[0].pack.length, 1);
   openPlace();
 });
 test('mages and clerics choose before the first step into the abbey, and only that once', () => {

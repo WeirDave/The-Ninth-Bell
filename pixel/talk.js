@@ -53,7 +53,7 @@ import { OMENS } from './omens.js';
 import { taleIn, ownerOf, named, wish } from './tales.js';
 import { drawRoll, drawResult, resultOf, haveSeen, TUMBLE, KNOCKS } from './die.js';
 import { openTalk, answer, goOn, untold, maxOf, isDead, mayMove, move } from './market.js';
-import { magesOf, wearyOf, shortOf, stockOf, pointsOf } from './saga.js';
+import { magesOf, wearyOf, shortOf, stockOf, pointsOf, hasBetter } from './saga.js';
 
 // ---------- small people
 
@@ -160,6 +160,11 @@ export function drawParty(G, o = {}) {
     rect(x + 25, 244, Math.round((24 * Math.max(0, hp)) / max), 2, c);
     mid(x + w / 2, 249, short(m.name, w - 6), o.on === m.id || h ? CR : OR);
     mid(x + w / 2, 257, briefly(className(m), w - 6), DIM);
+    // Something in the bag would be better than what is worn.
+    if (!out && hasBetter(m)) {
+      rect(x + 2, 234, 6, 6, '#08060c');
+      rect(x + 3, 235, 4, 4, GREEN);
+    }
     if (pointsOf(m)) {
       rect(x + 53, 243, 1, 5, GOLD);
       rect(x + 51, 245, 5, 1, GOLD);

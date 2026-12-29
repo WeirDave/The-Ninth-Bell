@@ -1056,14 +1056,18 @@ const act = f => {
     SFX.no();
     return false;
   }
-  if (!old && S?.stage === 'town') dealt = now;
+  if (!old && S?.stage === 'town') {
+    dealt = now;
+    dealtAt = { ...ui.ptr, t: performance.now() };
+  }
   outfit();
   store();
   if (S?.past?.grave?.had && Past.cross(readBook(), S)) inBook(L => Past.cross(L, S));
   return true;
 };
-/** When something was last bought, sold or hired. The button for it may have turned into the one that undoes it, so a second click straight after the first does not count. */
+/** When something was last bought, sold or hired. The button for it may have turned into the one that undoes it, so a second click in the same place straight after the first does not count. */
 let dealt = -1e9,
+  dealtAt = { x: -99, y: -99, t: 0 },
   hush = -1e9;
 /** The real game takes the place of the copy again. */
 function homeAgain() {
@@ -2937,7 +2941,19 @@ function hit(byFinger) {
   const b = ui.hot.findLast(inBox),
     was = title;
   // Moving somebody twice in line takes two quick clicks, and neither turns into anything else.
-  if (!title && S?.stage === 'town' && inPlace() && !journal.open && !sheet.id && !b?.tipKey?.line && now - dealt < 400) return;
+  if (
+    !title &&
+    S?.stage === 'town' &&
+    inPlace() &&
+    !journal.open &&
+    !sheet.id &&
+    !b?.tipKey?.line &&
+    now - dealt < 400 &&
+    // The clock of the game is slow on a slow computer, and nobody should have to wait for it.
+    performance.now() - dealtAt.t < 400 &&
+    Math.hypot(ui.ptr.x - dealtAt.x, ui.ptr.y - dealtAt.y) < 8
+  )
+    return;
   if (elsewhere) {
     b?.fn?.();
     return;

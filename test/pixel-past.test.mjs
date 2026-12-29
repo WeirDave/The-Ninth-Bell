@@ -204,7 +204,7 @@ test('Joss hands over the parcel once the party has been down far enough, and on
     assert.doesNotMatch(t, /[{}]/);
     Market.answer(S, O[0]);
     assert.ok(S.talk.said.includes(GEAR[k].n));
-    assert.equal([...S.party.flatMap(m => m.finds), ...S.bag].filter(q => q === k).length, 1);
+    assert.equal([...S.party.flatMap(m => m.finds), ...S.party.flatMap(m => m.pack || [])].filter(q => q === k).length, 1);
     Market.goOn(S);
     Saga.goOn(S, 'town');
     assert.equal(S.stage, 'town');
@@ -218,8 +218,8 @@ test('Joss hands over the parcel once the party has been down far enough, and on
   S.deepest = 1;
   Saga.speak(S, 'innkeeper');
   Market.answer(S, show(S).O[0]);
-  assert.deepEqual(S.bag, ['circlet']);
-  assert.match(S.talk.gains.join(), /into the bag/);
+  assert.deepEqual(S.party[0].pack, ['circlet']);
+  assert.match(S.talk.gains.join(), /in the bag of/);
 });
 
 test('the pack of a fallen party lies on its level, in the halls, and can be left for later', () => {
@@ -246,7 +246,7 @@ test('the pack of a fallen party lies on its level, in the halls, and can be lef
       Saga.goOn(S, 'walk');
       assert.ok(t.used);
       assert.equal(S.potions - had, k ? 0 : 2);
-      if (k) assert.ok(S.party.some(m => m.finds.includes(k)));
+      if (k) assert.ok(S.party.some(m => m.pack?.includes(k)));
       assert.ok(Past.cross(book, S));
       assert.equal(book[0].found, 1);
       assert.ok(!Past.cross(book, S));

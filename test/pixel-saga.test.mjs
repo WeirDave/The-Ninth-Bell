@@ -749,7 +749,7 @@ function winRooms(classes, see) {
         }
         const gold = S.gold,
           slain = F.units.filter(u => u.side === 'foe').length,
-          had = S.party.some(m => m.finds.includes(r.find)) || S.bag.includes(r.find);
+          had = Saga.hasFind(S, r.find);
         Saga.won(S, F);
         see(S, r, { gold, slain, had });
         if (S.stage === 'reward') Saga.take(S, 0);

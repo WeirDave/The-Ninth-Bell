@@ -907,7 +907,7 @@ test('what the words of an event have told is not told again below them', () => 
           const L = Market.untold(S.talk.gains, S.talk.said);
           n++;
           for (const g of L)
-            if (!/experience|now has|takes|level/i.test(g)) {
+            if (!/experience|now has|in the bag|takes|level/i.test(g)) {
               const key = /\d+|Bless|harder|one more time|potion/.exec(g)[0];
               assert.ok(!S.talk.said.includes(key), `${id}: ${g} / ${S.talk.said}`);
             }

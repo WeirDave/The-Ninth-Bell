@@ -1,5 +1,5 @@
 // What a thief does in the halls, as steps of a saved game: looking for hidden things, disarming traps and working on locks. No drawing.
-import { dice, mend, give, learnt, kindWord, skillXp } from './saga.js';
+import { dice, mend, give, hasFind, learnt, kindWord, skillXp } from './saga.js';
 import { GEAR, picOf } from './rules.js';
 import { isA } from './classes.js';
 import { natural20 } from './market.js';
@@ -124,7 +124,7 @@ function empty(S, t, forced) {
   S.gold += g;
   S.potions += p;
   const L = [`${g} gold pieces`, p && (p > 1 ? p + ' healing potions' : 'a healing potion')].filter(Boolean),
-    k = S.party.some(m => m.finds.includes(t.find)) || S.bag.includes(t.find) ? null : t.find;
+    k = hasFind(S, t.find) ? null : t.find;
   // What came out is kept for the picture of the open chest.
   t.got = { gold: g, potions: p };
   if (!k) return L.join(' and ');
@@ -132,7 +132,7 @@ function empty(S, t, forced) {
   t.got.find = k;
   t.got.pic = picOf(k, m);
   const it = `${GEAR[k].n} (${kindWord(k, m)})`;
-  return `${[...L, it].join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${m ? `${m.name} now ${GEAR[k].slot ? 'carries' : 'wears'} ${GEAR[k].n}` : `Nobody needs ${GEAR[k].n} now, so it goes into the bag`}`;
+  return `${[...L, it].join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${GEAR[k].n} is in the bag of ${m.name} now`;
 }
 /** A chest that is open is looked into in the halls: the lid goes up, the things come out, and then it is said what they are. */
 function lookInside(S, said) {
