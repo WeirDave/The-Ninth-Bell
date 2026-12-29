@@ -3743,7 +3743,7 @@ export function paint() {
   for (const S of D.spots) if (S.wire && !S.t.used && seen(S.i)) wire(S);
   air();
   const [x, y] = handAt();
-  bloom((x + 22) * detail, (y - 10) * detail, 64 * detail, [1, 0.55, 0.22], 0.3 * flick(7), 0);
+  bloom((x + 20) * detail, (y - 10) * detail, 64 * detail, [1, 0.55, 0.22], 0.3 * flick(7), 0);
   return img;
 }
 /** What was painted at a point of the picture, as a place in the level. */
@@ -3756,80 +3756,139 @@ function pointAt(x, y) {
 }
 
 // ---------- everything written over the picture
+/** Where the metal cup of the torch is in its picture, in fine dots: its left and right edge. The fire stands in the middle of it. */
+export const CUP = [23, 56];
+/** The pictures of the fire go round in this many steps, and reach this many fine dots below the rim, where the cup hides them. */
+const LICKS = 6,
+  SUNK = 6;
+/** The fire in the cup, as rows of letters of `FIRE` that are as wide as the cup. It never gets wider than the cup, and moves only further up. Exported for its test. */
+export function fireOf(k) {
+  const a = (k / LICKS) * Math.PI * 2,
+    w = CUP[1] - CUP[0],
+    h = 58,
+    // Each tongue: where it stands, half its width, its height, and how far its tip leans.
+    tongues = [
+      [0, 11.5, 50 + 3 * Math.sin(a), 4 * Math.sin(a + 1)],
+      [-6.5, 6.5, 33 + 5 * Math.sin(a + 2.4), -5 + 2 * Math.cos(a)],
+      [7, 6.2, 37 + 5 * Math.sin(a + 4.4), 5 + 2 * Math.sin(a + 2)],
+    ],
+    // How much of a tongue each colour fills, from the outside in.
+    heat = [
+      ['y', 1, 1],
+      ['Y', 0.74, 0.76],
+      ['w', 0.44, 0.5],
+    ];
+  return Array.from({ length: h }, (_, j) =>
+    Array.from({ length: w }, (_, i) => {
+      const x = i + 0.5 - w / 2,
+        y = h - j - 0.5;
+      let c = '.';
+      for (const [l, wide, high] of heat)
+        for (const [at, half, tall, lean] of tongues) {
+          const t = y / (tall * high);
+          if (t >= 1) continue;
+          const r = t < 0.3 ? 0.84 + 0.16 * Math.sin((t / 0.3) * 1.571) : Math.cos(((t - 0.3) / 0.7) * 1.571) ** 1.15,
+            mid = at * (l === 'y' ? 1 : 0.8) + lean * t * t + 1.6 * t * Math.sin(t * 5 - a);
+          if (Math.abs(x - mid) < half * wide * r) c = l;
+        }
+      return c;
+    }).join(''),
+  );
+}
+const licks = [];
+const fireAt = k =>
+  (licks[k] ||= (() => {
+    const R = fireOf(k),
+      S = fine(R[0].length / FINE, R.length / FINE),
+      q = S.getContext('2d');
+    R.forEach((r, j) =>
+      [...r].forEach((c, i) => {
+        if (c === '.') return;
+        q.fillStyle = '#' + FIRE[c];
+        q.fillRect(i / FINE, j / FINE, 1 / FINE, 1 / FINE);
+      }),
+    );
+    return S;
+  })());
 /** The hand with the torch, seen from behind it: 48 wide and 58 high, with the sleeve going out of the picture. Exported for its test. */
 export function handOf() {
   const f = new Model(96, 116),
     skin = ramp('e0ac82', 'a8704f'),
     wood = ramp('9a6a40', '54331f'),
     iron = ramp('8088a0', '3a3f52', 'd6dce6'),
-    hide = ramp('86583a', '4a2c22');
-  f.cap(39, 18, 45, 112, 7, 7.4, wood);
+    hide = ramp('86583a', '4a2c22'),
+    cuff = ramp('b8845a', '6a4028'),
+    [l, r] = CUP;
+  f.cap(39, 18, 43, 112, 6.6, 7, wood);
   for (const [y, x] of [
-    [70, 41],
-    [92, 44],
+    [78, 39],
+    [96, 41],
   ])
     f.dots(x, y, ['d', 'd', 'd.', '.d', '.d'], { d: wood[1] });
   f.poly(
     [
-      [25, 2],
-      [54, 1],
-      [50, 19],
-      [29, 20],
+      [l + 2, 2],
+      [r - 2, 2],
+      [r - 7, 19],
+      [l + 7, 19],
     ],
     iron,
     { round: 0.9 },
   );
   f.poly(
     [
-      [23, 0],
-      [56, 0],
-      [55, 6],
-      [24, 6],
+      [l, 0],
+      [r, 0],
+      [r - 1, 6],
+      [l + 1, 6],
     ],
     iron,
     { round: 0.9, b: 0.12 },
   );
-  f.dots(30, 10, ['l'], { l: iron[5] });
-  f.cap(30, 20, 49, 21, 2.4, 2.4, ramp('b89a70', '6a4e34'));
+  f.cap(31, 20, 48, 20, 2.4, 2.4, ramp('b89a70', '6a4e34'));
+  // The sleeve and the wrist lie on one line, from the heel of the hand to the lower right corner.
+  f.cap(58, 62, 72, 80, 12.5, 10.5, skin, { b: -0.08 });
   f.poly(
     [
-      [45, 64],
-      [70, 58],
-      [94, 92],
-      [94, 116],
-      [58, 116],
+      [56, 84],
+      [78, 67],
+      [96, 88],
+      [96, 116],
+      [76, 116],
     ],
     hide,
     { round: 0.8 },
   );
   // It is a right hand: the palm is on the right of the handle, and the fingers go round behind it and come back from the left.
-  f.ell(55, 54, 15, 18, skin, { b: -0.1 });
-  for (const [i, y, w] of [
-    [1, 34, 26],
-    [0, 44, 29],
-    [1, 54, 28],
-    [3, 63, 24],
+  f.ell(55, 54, 14, 19, skin, { b: -0.1 });
+  // From the little finger up, so that each one lies on the one below. They bend at the left, and their tips are tucked in under the thumb.
+  for (const [x, y, X, Y, k] of [
+    [29, 68, 46, 70, 4.9],
+    [26.5, 58.5, 48, 61, 5.6],
+    [25.5, 48, 49, 51, 5.9],
+    [27.5, 37.5, 49, 41, 5.7],
   ]) {
-    f.cap(18 + i, y + 1, 18 + w, y, 5.4, 5.2, skin);
-    f.dots(20 + i, y - 2, ['.ss', 'sss', 'sss'], { s: skin[4] });
+    f.cap(x, y, X, Y, k, k - 0.7, skin);
+    f.dots(x - 1, y - 3, ['sss', '.ss'], { s: skin[5] });
   }
-  // The thumb closes the grip: from the ball at the wrist it bends across the front of the handle and lies over the first two fingers.
-  f.cap(60, 59, 57, 46, 9.5, 6.6, skin);
-  f.cap(56, 45.4, 34, 38, 6.4, 5.2, skin, { b: 0.06 });
-  f.cap(61, 62, 57, 46.4, 8.6, 5.8, skin, { b: 0.04, line: false });
-  f.ell(32.5, 36.8, 3.6, 2.6, ramp('f0c8a4', 'c08a66'), { line: false });
-  f.dots(45, 39, ['s', '.s', '.s'], { s: skin[2] });
+  // The thumb closes the grip: the ball of it fills the palm, and from its joint it lies slanting across the first two fingers.
+  f.ell(60, 60, 10.5, 14, skin, { b: 0.02 });
+  f.cap(61, 55, 57, 43, 8.6, 6.4, skin, { line: false });
+  f.cap(57, 43, 34.5, 36, 6.4, 4.9, skin, { b: 0.05 });
+  f.cap(60, 53, 57, 43.4, 7, 5.6, skin, { b: 0.03, line: false });
+  f.cap(34.8, 34.8, 32.6, 34.2, 2.7, 2.4, ramp('f0c8a4', 'c08a66'), { line: false, b: 0.1 });
+  f.dots(52, 38, ['s..', '.s.', '.s.'], { s: skin[2] });
   f.poly(
     [
-      [46, 68],
-      [70, 56],
-      [77, 66],
-      [52, 80],
+      [53, 82],
+      [77, 63],
+      [83, 71],
+      [59, 91],
     ],
-    ramp('b8845a', '6a4028'),
+    cuff,
     { round: 0.8, b: 0.1 },
   );
-  for (let i = 0; i < 6; i++) f.box(51 + i * 4, 75 - i * 2.4, 1, 2, hide[1]);
+  for (let i = 0; i < 6; i++) f.box(60 + i * 3.8, 86 - i * 3.1, 1, 2, hide[1]);
   return f.done();
 }
 let hand = null,
@@ -3951,11 +4010,8 @@ export function drawWalk() {
   g.rect(0, 0, VW, VH);
   g.clip();
   g.translate(hx, hy);
-  const f = Math.floor(clock / 100);
-  g.save();
-  g.scale(3, 3);
-  flame(g, 6, 2, f & 1, f % 3 === 1 ? 1 : 0);
-  g.restore();
+  const fire = fireAt(Math.floor(clock / 100) % LICKS);
+  g.drawImage(fire, CUP[0] / FINE, SUNK / FINE - fire.height);
   g.drawImage(hand, 0, 0);
   g.restore();
   const M = mapOf(D.level);

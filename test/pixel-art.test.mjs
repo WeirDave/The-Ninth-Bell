@@ -289,3 +289,23 @@ test('the thumb of the hand with the torch lies across the handle, over the fing
     'the tip has come round to the far side of the handle',
   );
 });
+
+test('the fire of the torch in the hand stands in the middle of its cup and is never wider than the cup', async () => {
+  const { fireOf, handOf, CUP } = await import('../pixel/walk.js'),
+    rim = [...handOf().hi.dots.keys()].map(k => k.split(',').map(Number)).filter(([, y]) => y === 2);
+  // The line round the cup is one dot further out on each side.
+  assert.deepEqual([Math.min(...rim.map(q => q[0])), Math.max(...rim.map(q => q[0])) + 1], [CUP[0] - 1, CUP[1] + 1]);
+  for (let k = 0; k < 6; k++) {
+    const R = fireOf(k);
+    for (const r of R) {
+      assert.equal(r.length, CUP[1] - CUP[0]);
+      assert.ok(r[0] === '.' && r.at(-1) === '.', `step ${k} stays within the rim`);
+    }
+    // Six rows are below the rim. Right above it the fire has to fill the cup evenly.
+    const low = R.at(-7),
+      left = low.search(/[^.]/),
+      right = low.length - 1 - low.search(/[^.]\.*$/);
+    assert.ok(Math.abs(left - right) <= 2 && left < 6, `step ${k}: ${left} dots free on the left, ${right} on the right`);
+  }
+  assert.notDeepEqual(fireOf(0), fireOf(3), 'it moves');
+});
