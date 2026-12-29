@@ -7,7 +7,7 @@ import { MODE, beatOf, lows, plucks, pluckWave, echoWave } from '../pixel/drift.
 import { bandWave, TUNED, BEATEN, RATE } from '../pixel/band.js';
 
 test('every tune is written out in full bars and stays in a range that can be heard', () => {
-  assert.deepEqual(Object.keys(TUNES), ['title', 'camp', 'night', 'lock', 'fight', 'bell']);
+  assert.deepEqual(Object.keys(TUNES), ['title', 'camp', 'night', 'lock', 'door', 'fight', 'bell']);
   const seen = new Set();
   for (const [k, T] of Object.entries(TUNES)) {
     const n = T.bass.length;
@@ -31,7 +31,7 @@ test('every tune is written out in full bars and stays in a range that can be he
         .join(),
     );
   }
-  assert.equal(seen.size, 6);
+  assert.equal(seen.size, 7);
 });
 
 test('every instrument is in tune, starts and ends in silence, and is made of clean samples', () => {
@@ -155,6 +155,15 @@ test('each part of the game has its tune', () => {
   assert.equal(found(1, 'trap'), 'halls,0');
   assert.equal(tuneFor({ S: { stage: 'walk', depth: 6, flags: { boss6: 1 } } }).join(), 'deep,0', 'once the last of the three has fallen');
   assert.equal(tuneFor({ title: true, S: null })[0], 'title');
+  const enc = { room: 1, door: 0 };
+  for (const depth of [1, 6]) {
+    const heard = (stage, talk) => tuneFor({ S: { stage, depth, enc, talk } }).join();
+    assert.equal(heard('skills', { skills: 1 }), 'door,0', 'the choice at the door');
+    assert.equal(heard('skills', { said: 'The door gives way.' }), 'door,0', 'what came of it');
+    assert.notEqual(heard('skills', { said: 'They stand aside.', free: 1 }), 'door,0', 'nobody is waiting any more');
+    assert.equal(heard('prep'), 'fight,0', 'in the room');
+    assert.equal(heard('talk', { id: 'prior:before' }), 'fight,0', 'a boss speaks before the fight');
+  }
 });
 
 test('the player keeps time, follows the setting, and falls silent with the sound', () => {

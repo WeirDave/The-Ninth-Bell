@@ -1,4 +1,4 @@
-// The music. Six tunes in the manner of old dances and airs are written out below and played on the spot by the instruments of band.js. In the town and in
+// The music. Seven tunes in the manner of old dances and airs are written out below and played on the spot by the instruments of band.js. In the town and in
 // the halls there is no tune: see drift.js. There are no recordings.
 import { LOUD, sound, audio, outlet } from './sound.js';
 import { RATE, bandWave } from './band.js';
@@ -142,6 +142,36 @@ export const TUNES = {
       'E: e4 . . . - - - -',
     ],
   },
+  // Before a closed door with enemies behind it: a slow heartbeat and a few low notes. It is in the key of the fight and ends on a chord that leads there.
+  door: {
+    step: 0.24,
+    order: 'AABB',
+    lead: 0.08,
+    band: [['lute', 'hum', 'lute', 'hum'], 'harp', 'lute'],
+    bass: '1-----1-',
+    arp: '----0---1---2---',
+    drum: 'k-k-----',
+    A: [
+      'Em: e4 . . . - - g4 .',
+      'Em: f#4 . . e4 b3 . . .',
+      'Am: c4 . . . - - e4 .',
+      'B: d#4 . . . - - - -',
+      'Em: e4 . . . - - b4 .',
+      'C: c5 . . b4 g4 . . .',
+      'Am: a4 . g4 . e4 . c4 .',
+      'B: b3 . . . . . - -',
+    ],
+    B: [
+      'C: g4 . . . - - e4 .',
+      'B: f#4 . . . d#4 . - -',
+      'C: g4 . . . - - c5 .',
+      'B: b4 . . . . . - -',
+      'Am: a4 . . . - - c5 .',
+      'Em: b4 . . g4 e4 . . .',
+      'F: c5 . . . a4 . f4 .',
+      'B: f#4 . . . . . - -',
+    ],
+  },
   // Low and heavy, over war drums. Most chords are minor. A run of major chords with high, quick notes makes a fight sound merry.
   fight: {
     step: 0.205,
@@ -273,7 +303,9 @@ export function tuneFor({ title, making, S: q, F }) {
   if (!q.depth) return ['town', 0];
   const low = -2 * ((q.depth - 1) >> 1);
   // Behind the door somebody is waiting. Once they have stood aside, nobody is tense any more.
-  if ((q.stage === 'skills' && !q.talk?.free) || q.stage === 'prep') return ['fight', 0];
+  if (q.stage === 'skills' && !q.talk?.free) return ['door', 0];
+  // The fight is heard from the moment the party is in the room, also while a boss is still speaking.
+  if (q.stage === 'prep' || (q.stage === 'talk' && q.enc)) return ['fight', 0];
   // Once the lock is open or broken there is nothing left to be tense about.
   if (q.stage === 'lock' && !q.talk?.said) return ['lock', low];
   // Finding a hidden door, picking its lock and opening it are one scene, so its music only ends when the door opens or is left alone.

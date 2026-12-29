@@ -1,7 +1,7 @@
 // The call to arms before a fight, a snare drum and a bugle, worked out sample by sample. It knows nothing of the game or the browser, so the tests can measure it.
 const TAU = Math.PI * 2;
 
-/** The notes of the bugle as [begins, seconds, pitch, loudness]. A bugle has no valves, so only these can be blown. The key is that of the music of a fight, which is already playing. */
+/** The notes of the bugle as [begins, seconds, pitch, loudness]. A bugle has no valves, so only these can be blown. The key is that of the music of a fight, which begins with it. */
 export const CALL = [
   [0.3, 0.11, 246.9, 0.75],
   [0.42, 0.11, 329.6, 0.8],
