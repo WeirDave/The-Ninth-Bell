@@ -83,7 +83,7 @@ const MEANT = {
 function chosen(ab, keys) {
   const { n, t } = ABIL[ab];
   if (t === 'self') return `${touch ? 'Tap it again' : 'Press its key again'} to use ${n}.${touch ? '' : ' Esc puts it away.'}`;
-  const at = MEANT[t] || 'a square in the room';
+  const at = (MEANT[t] || 'a square in the room') + (MEANT[t] === 'an ally' && !keys ? ' or a portrait' : '');
   return keys
     ? `${n}: choose ${at} with the arrows, and press Enter. Esc puts it away.`
     : `${n}: ${tap().toLowerCase()} ${at}. Choose it again to put it away.`;

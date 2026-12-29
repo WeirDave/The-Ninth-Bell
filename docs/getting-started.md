@@ -139,7 +139,7 @@ Three things that help at once:
 - **Stand beside pillars and tombs.** They give cover from arrows.
 - **Break the seal early.** Until then, more of the dead keep rising around the bell. Those who rose fall with the third strike.
 
-If somebody falls, a healing potion or "Cure Wounds" gets them back up. If everybody falls, the fight can be tried again. A fight that is as good as lost can be given up under "Menu".
+If somebody falls, a healing potion or "Cure Wounds" gets them back up: choose it, and then click their portrait. If everybody falls, the fight can be tried again. A fight that is as good as lost can be given up under "Menu".
 
 ## 7. After the fight
 

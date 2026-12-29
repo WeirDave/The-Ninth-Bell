@@ -1523,6 +1523,8 @@ function sideOf(L, x, y) {
   const ring = [...L].sort((p, q) => Math.atan2(p.y - y, p.x - x) - Math.atan2(q.y - y, q.x - x));
   return ring[(((ring.indexOf(L[i]) + wheeled) % ring.length) + ring.length) % ring.length];
 }
+/** Whether the chosen action is meant for somebody of the party, so that a portrait can be its target as well. */
+const forParty = () => !!ab && !!sel && !busy && F.side === 'hero' && !F.over && ['ally', 'other', 'friend'].includes(ABIL[ab].t);
 /** Works out what a click on a square would do, for the picture and for the click itself. */
 function consider(x, y, what = ab) {
   if (!sel || busy || sel.down) return null;
@@ -2004,6 +2006,7 @@ function drawFight(dt) {
     }
     if (P?.D?.tiles.length) area(P.D.tiles, '#ff7a28', '#ffd060');
     else if (P?.D && !P.D.ok && ab && hover) area([hover], '#806070', '#a89cac');
+    else if (P?.D?.ok && hover && forParty()) area([hover], '#30e068', '#d0ffd8');
     if (ab && ABIL[ab].range && !P?.D?.tiles.length)
       for (let y = 0; y < GH; y++)
         for (let x = 0; x < GW; x++)
@@ -2357,9 +2360,24 @@ function drawHud(ready, P) {
   if (at && !tip?.ab && !opened) {
     // As shown, not as it will be: the dice may still be in the air.
     const v = V[at.id],
-      hint =
-        tip?.hero !== undefined && !old ? `${touch ? 'Tap' : 'Click'} ${at.id === sel?.id || at.down ? 'to read more' : 'to choose'}` : '';
+      D = tip?.hero !== undefined && hover && P?.ab === ab ? P.D : null,
+      hint = D
+        ? D.ok
+          ? `${touch ? (armed ? 'Tap again' : 'Tap') : 'Click'} to ${D.heal ? 'heal' : 'cast it'}`
+          : D.why
+        : tip?.hero !== undefined && !old
+          ? `${touch ? 'Tap' : 'Click'} ${at.id === sel?.id || at.down ? 'to read more' : 'to choose'}`
+          : '';
     drawWho(F, at, !tip && v && onScreen(...foot(v)), { hp: v?.u.hp ?? at.hp, tags: v?.u.tags || F.tags(at), hint });
+    // Whoever stands on the marked square hides most of it, so an arrow shows which figure belongs to the portrait.
+    if (D && v) {
+      const [x, y] = foot(v),
+        [X, Y] = onScreen(x, y - (v.u.down ? 10 : tall(v.u.kind) + 6));
+      // The line of the help is drawn over the room, so the arrow stands below it.
+      const q = told && lineBox(told.t, warn ? 12 : 0),
+        least = q && X > q.x - 6 && X < q.x + q.w + 6 ? q.y + q.h + 18 : 40;
+      if (X > 6 && X < W - 6 && Y < 222) arrow(X, Math.max(Y, least));
+    }
   }
   if (sel && !F.over) {
     const L = waiting(),
@@ -2505,6 +2523,7 @@ function drawHud(ready, P) {
       } else L.forEach((l, i) => text(px + 6, 194 - up + i * 10, l, DIM));
       if (A.t === 'self' && ab === k) right(W - 6, 167 - up, finger ? 'Tap again to do it' : 'Press the key again to do it', GOLD);
       else if (touch && D?.ok && armed) right(W - 6, 167 - up, 'Tap again to do it', GOLD);
+      else if (ab === k && !hover && forParty()) right(W - 6, 167 - up, `${touch ? 'Tap' : 'Click'} an ally or a portrait`, GOLD);
     } else if (ready && P?.why) {
       right(W - 6, 216, P.why, DIM);
     }
@@ -2843,6 +2862,11 @@ function look() {
     hover = under(p.x, p.y);
     pointed = p;
   } else pointed = null;
+  // With a healing prayer or the like in hand, a portrait stands for the square of that person.
+  if (on && b?.tipKey?.hero !== undefined && forParty()) {
+    const u = F.unit(b.tipKey.hero);
+    hover = [u.x, u.y];
+  }
   const on_ = hover && sel && [sel.id, ...hover].join();
   if (wheelAt && on_ !== wheelAt && !cursor) {
     wheelAt = '';
@@ -2892,12 +2916,13 @@ function hit(byFinger) {
     b?.fn?.();
     return;
   }
-  if (b?.fn) {
+  const aimed = !!hover && ui.tip?.hero !== undefined;
+  if (b?.fn && !aimed) {
     b.fn();
     if (byFinger && was && !title && opt.full) game.widen();
     return;
   }
-  if (b || !inFight() || busy || !preview) return;
+  if ((b && !aimed) || !inFight() || busy || !preview) return;
   // A finger has no hover, so the first tap shows what would happen and the second one does it.
   if (byFinger && !preview.pick) {
     const k = [hover, ab, sel.id].join();

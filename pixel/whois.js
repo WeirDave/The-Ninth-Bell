@@ -14,10 +14,12 @@ export function linesOf(F, u, { hp, tags, hint = '', wide }) {
     const fire = F.surf[[u.x, u.y]]?.k === 'fire',
       c = F.shelter(u.x, u.y);
     if (!tags.length) out.push([`Moves ${u.mv}`, DIM]);
-    out.push(hint ? [hint, OR] : [['In the open', 'Beside half cover', 'Beside full cover'][c], DIM]);
+    if (!hint) out.push([['In the open', 'Beside half cover', 'Beside full cover'][c], DIM]);
     if (fire) out.push(['Standing in fire!', OR]);
-    else if (u.down) out.push(['Down', OR]);
+    else if (u.down) out.push(['Down', SAD]);
     else if (u.cls) out.push([short(CLASSES[u.cls].name, wide), DIM]);
+    // What a click does stands last, so that it does not run on into the line below it.
+    if (hint) out.push([hint, OR]);
     return out;
   }
   out.push(

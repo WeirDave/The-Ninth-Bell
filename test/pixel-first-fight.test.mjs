@@ -441,6 +441,17 @@ test('the box about an enemy says all it can do, and always fits', () => {
     'an enemy without a text',
   );
 });
+test('the box about somebody of the party ends with what a click does', () => {
+  const f = new Fight({ seed: 3 }),
+    u = f.heroes[0],
+    o = { hp: 0, tags: ['Blessed'], hint: 'Click to read more', wide: 102 };
+  assert.equal(Who.linesOf(f, u, o).at(-1)[0], 'Click to read more');
+  u.down = true;
+  assert.deepEqual(
+    Who.linesOf(f, u, o).map(l => l[0]),
+    [u.name, 'Blessed', 'Down', 'Click to read more'],
+  );
+});
 test('the squares an enemy can strike are those it could really reach, and none while it sleeps', () => {
   const f = new Fight({ seed: 3 });
   f.units = f.units.filter(u => u.side === 'hero');

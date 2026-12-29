@@ -242,6 +242,43 @@ test('a key or a finger shows such an action first and does it the second time',
   await click(q => q.ab === 'challenge', 'touch');
   assert.ok(who('brannoc').acted);
 });
+/** Isaude has Cure Wounds in hand, and Wren lies three squares away. */
+const wounded = async () => {
+  await begin();
+  await pick('isaude');
+  Object.assign(who('wren'), { hp: 0, down: true, x: 3, y: who('isaude').y });
+  await click(q => q.ab === 'cure');
+};
+const portrait = (k, type) => click(q => q.hero === who(k).id, type);
+test('a healing prayer can be cast on a portrait, also of somebody who has fallen', async () => {
+  await wounded();
+  await portrait('wren');
+  assert.ok(who('wren').hp > 0 && !who('wren').down);
+  assert.ok(who('isaude').acted);
+});
+test('a finger on a portrait shows the healing first and does it the second time', async () => {
+  await wounded();
+  await portrait('wren', 'touch');
+  assert.ok(who('wren').down && !who('isaude').acted);
+  await portrait('wren', 'touch');
+  assert.ok(!who('wren').down && who('isaude').acted);
+});
+test('a portrait that cannot be healed costs nothing, and with any other action it chooses that person', async () => {
+  await wounded();
+  await portrait('brannoc');
+  assert.equal(B.sel.kind, 'isaude', 'not hurt, so nothing happens');
+  assert.ok(!who('isaude').acted);
+  who('wren').x = 11;
+  await portrait('wren');
+  assert.ok(who('wren').down && !who('isaude').acted, 'out of range');
+  await click(q => q.move);
+  await portrait('brannoc');
+  assert.equal(B.sel.kind, 'brannoc');
+  await pick('isaude');
+  await click(q => q.ab === 'mace');
+  await portrait('brannoc');
+  assert.equal(B.sel.kind, 'brannoc');
+});
 test('"Move" puts a chosen action away, so that a click on the floor walks', async () => {
   for (const back of [() => click(q => q.move), () => press(MOVE_AT.key)]) {
     await begin();

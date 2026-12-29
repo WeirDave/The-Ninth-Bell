@@ -497,6 +497,17 @@ Holding `Space`, a finger or the mouse button makes the enemies move three times
 | **Break the Seal** | Strikes the bell. |
 | **Light the Candle** | Lights a candle beside whoever does it. Click on the candle. |
 
+### Healing or protecting somebody
+
+Cure Wounds, a healing potion, Haste and everything else that is meant for one person of the party works in two steps:
+
+1. Choose it, with a click in the row at the bottom or with its number.
+2. Click the person, either in the room or on the portrait at the bottom. With the keys, choose the person with the arrow keys and press `Enter`.
+
+While the portrait is pointed at, an arrow and a green square show where that person is, and the box above it says "Click to heal" or "Click to cast it", or why it cannot be done, such as "Out of range" or "Not hurt". Somebody who has fallen can be chosen in the same way. With a finger, the first tap shows this and the second one does it.
+
+"Move" (`W`) puts the choice away. A click on a portrait then chooses who has the turn again.
+
 ### The room
 
 - **Pillars, tombs and barrels** give cover from arrows.
@@ -585,7 +596,7 @@ The portraits stand in the order of the party, with the first in line at the lef
 
 - The first in line walks in front in Vessen.
 - **When a fight begins, the first in line stands furthest into the room**, and the last stands closest to the door.
-- In every round, the first in line is chosen first, and then the others in their order. A click on a portrait still chooses anybody.
+- In every round, the first in line is chosen first, and then the others in their order. A click on a portrait still chooses anybody, unless an action for somebody of the party has been chosen: see [Healing or protecting somebody](#healing-or-protecting-somebody).
 
 The character made at the beginning of the game stays the leader of the party from any place in line. The leader speaks for the party, and cannot be let go.
 
