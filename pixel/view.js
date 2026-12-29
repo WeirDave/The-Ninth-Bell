@@ -686,7 +686,8 @@ async function show(e) {
         if (e.fx === 'mirror') v.split = now;
         spell(e.fx, x, y, now);
       }
-      await wait(330);
+      // The shield locks into place before the next in the party is called.
+      await wait(e.hear === 'defend' ? 800 : 330);
       return;
     }
     case 'rise': {

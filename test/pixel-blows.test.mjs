@@ -83,7 +83,18 @@ test('a blow says what struck, and a near miss is stopped only by armour', () =>
   assert.equal(blow(h, f, 'sword', 21 - Math.round(F.odds(h, f, 'sword').p / 5) - 1)?.stopped, undefined, 'no armour');
 });
 
-test('Challenge, Ready, Lay on Hands and the talents each have a sound of their own', () => {
+test('Defend is a drag that grows, and then a thud that is louder than all of it', () => {
+  for (let i = 0; i < 6; i++) {
+    const w = blowWave(SR, 'defend', rnd),
+      most = (a, b) => w.subarray(a * SR, b * SR).reduce((m, x) => Math.max(m, Math.abs(x)), 0),
+      sum = (a, b) => Math.sqrt(w.subarray(a * SR, b * SR).reduce((m, x) => m + x * x, 0) / (b - a) / SR);
+    assert.ok(sum(0.4, 0.58) > sum(0.02, 0.2) * 1.2, `${sum(0.4, 0.58)} ${sum(0.02, 0.2)}`);
+    assert.ok(sum(0.02, 0.2) > sum(0.62, 0.72) * 0.08, 'the drag is heard from the start');
+    assert.ok(most(0.62, 0.72) > most(0, 0.6) * 1.2, `${most(0.62, 0.72)} ${most(0, 0.6)}`);
+  }
+});
+
+test('Challenge, Defend, Ready, Lay on Hands and the talents each have a sound of their own', () => {
   let [F, h, f] = field(['paladin'], 'sworn', ['riposte', 'unbroken']);
   const act = (ab, u = h) => {
     u.acted = false;
@@ -93,6 +104,7 @@ test('Challenge, Ready, Lay on Hands and the talents each have a sound of their 
     return heard(F);
   };
   assert.deepEqual(act('challenge'), ['challenge']);
+  assert.deepEqual(act('defend'), ['defend']);
   assert.deepEqual(act('ready'), ['ready']);
   h.hp = 5;
   h.uses.lay = 1;

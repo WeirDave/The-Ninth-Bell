@@ -2462,7 +2462,7 @@ export class Fight {
       this.emit('aura', { t: u.id, c: 'f0c050', hear: 'ready' });
     } else if (ab === 'defend') {
       u.guard = 1;
-      this.emit('aura', { t: u.id, c: '9fd0ff' });
+      this.emit('aura', { t: u.id, c: '9fd0ff', hear: 'defend' });
     } else if (ab === 'wick') this.kindle(x, y, u);
     else if (ab === 'seal') {
       this.seal--;

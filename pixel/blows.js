@@ -98,10 +98,10 @@ function bench(sr, long, rnd) {
       }
       return B;
     },
-    /** Steel drawn over leather: a fast stutter of tiny blows that makes `parts` sing. */
+    /** Steel drawn over leather or stone: a stutter of tiny blows, `rate(k)` in a second, that makes `parts` sing. Below a hundred they are heard one by one, as a rattle. */
     scrape(at, long, parts, v, rate, e) {
       const hit = new Float32Array(round(sr * (long + 0.3)));
-      for (let t = 0; t < long; t += R(0.6, 1.4) / rate) {
+      for (let t = 0; t < long; t += R(0.6, 1.4) / rate(t / long)) {
         const i = round(t * sr);
         hit[i] += e(t / long) * R(0.4, 1);
         hit[i + 1] -= e(t / long) * R(0.3, 0.9);
@@ -219,6 +219,13 @@ const BLADE = [
     [3300, 0.02, 1],
     [4900, 0.02, 0.9],
   ],
+  DRAG = [
+    [310, 0.018, 0.7],
+    [690, 0.022, 1],
+    [1240, 0.02, 0.9],
+    [1980, 0.015, 0.6],
+    [3150, 0.01, 0.35],
+  ],
   HORN = [1, 0.8, 0.62, 0.45, 0.32, 0.2, 0.12, 0.07];
 /** The same thing, `f` times as high and ringing `t` times as long. */
 const like = (parts, f, t = 1) => parts.map(([a, b, c]) => [a * f, b * t, c]);
@@ -310,7 +317,21 @@ export const DEEDS = {
       b.thump(0.42, 120, 62, 0.8, 1.4).ring(0.42, DRUM, 0.8, 4).burst(0.42, 0.04, at(1500), 0.5).hall(0.12);
     },
   ],
-  ready: [0.8, -3, b => b.scrape(0, 0.24, SHEATH, 0.35, 560, k => k ** 0.7).ring(0.24, like(BLADE, 1, 1.6), 0.25, 1)],
+  /** A shield is dragged up over the stone, ever faster, and locks into place with a thud. */
+  defend: [
+    1.15,
+    0,
+    b => {
+      b.scrape(0, 0.6, DRAG, 0.9, from(38, 120), k => 0.6 + 0.4 * k)
+        .scrape(0.05, 0.55, like(DRAG, 2.1), 0.4, from(90, 260), k => k)
+        .air(0, 0.6, from(700, 2300), 0.4, { q: 1.3, e: k => (0.45 + 0.55 * k) * min(1, k * 12, (1 - k) * 25) });
+      b.thump(0.63, 125, 48, 0.3, 0.7)
+        .ring(0.63, SHIELD, 0.75, 2.5)
+        .ring(0.632, like(PLATE, 0.75, 1.6), 0.55, 1.5);
+      b.burst(0.63, 0.06, at(1100), 0.5, { q: 0.7 }).hall(0.1);
+    },
+  ],
+  ready: [0.8, -3, b => b.scrape(0, 0.24, SHEATH, 0.35, at(560), k => k ** 0.7).ring(0.24, like(BLADE, 1, 1.6), 0.25, 1)],
   whirl: [
     0.85,
     -1,
