@@ -10,7 +10,7 @@
 // Nothing here may guess the sex of {own}, or say where {own} comes from, because the same story is given to a dwarf and to an elf.
 //   cls     the class that it belongs to. Somebody with two classes may have a story of either.
 //   room    the place is in a room whose guards have to be beaten first, and that room gets this name.
-//   lead    optional: what is said about the level once the party has agreed to look, with {d} for its number. Without it, "It should be somewhere on level 3."
+//   lead    what is said about the level once the party has agreed to look, with {d} for its number.
 //   seek, late   for the journal: what is looked for, before "on level 3", and how it ended, as { a, b }.
 //   after   the paragraph at the end of the game, as { a, b }.
 import { partsOf } from './classes.js';
@@ -24,6 +24,7 @@ export const TALES = {
     cls: 'fighter',
     n: 'Until sundown',
     where: 'The place where Corporal Reed stands guard',
+    lead: 'Corporal Reed should be somewhere on level {d}.',
     seek: 'Corporal Reed was left holding a bridge, and was buried in the abbey. {own} would like to be there this time.',
     late: { a: '{own} took over the guard from Corporal Reed.', b: 'Corporal Reed was told that the sun had gone down.' },
     after: {
@@ -101,6 +102,7 @@ export const TALES = {
     n: 'Good work, with singing',
     where: 'The room where the new ones sleep',
     room: 'The Beds of the Newly Sworn',
+    lead: 'Wil should be somewhere on level {d}.',
     seek: 'Wil, the younger brother of {own}, has joined those who serve the bell. He must be somewhere among them.',
     late: { a: 'Wil has gone home.', b: 'Wil stayed, to talk the others round.' },
     after: {
@@ -184,6 +186,7 @@ export const TALES = {
     cls: 'paladin',
     n: 'The lamp at Holm',
     where: 'The place where Brother Fenn is looking for a light',
+    lead: 'Brother Fenn should be somewhere on level {d}.',
     seek: '{own} once let a lamp go out, and never told Brother Fenn, who is buried in the abbey.',
     late: { a: '{own} has confessed about the lamp. Brother Fenn knew.', b: 'The lamp of Brother Fenn is burning again.' },
     after: {
@@ -265,6 +268,7 @@ export const TALES = {
     n: 'The horse came back',
     where: 'The place where Sir Aumery is praying',
     room: "Sir Aumery's Last Stand",
+    lead: 'Sir Aumery should be somewhere on level {d}.',
     seek: 'Sir Aumery rode to the abbey on the third night, and only the horse came back. {own} was once his squire.',
     late: { a: 'Sir Aumery heard the end of his vow, and is at rest.', b: '{own} has taken over the watch of Sir Aumery, and his sword.' },
     after: {
@@ -345,6 +349,7 @@ export const TALES = {
     cls: 'ranger',
     n: 'A dog called Bracken',
     where: 'The place where a dog is keeping watch',
+    lead: 'Bracken should be somewhere on level {d}.',
     seek: 'Bracken, the dog of {own}, ran into the abbey after the tracks, and has not come out.',
     late: { a: 'Bracken has gone up to the inn, to be fed.', b: 'Bracken has stayed with the shepherd.' },
     after: {
@@ -422,6 +427,7 @@ export const TALES = {
     n: 'One set of warm feet',
     where: 'The place where the tracks of Marit Aske end',
     room: 'The House of the Askes',
+    lead: 'The tracks should end somewhere on level {d}.',
     seek: 'One of the tracks into the abbey was made by somebody alive. {own} wants to know whose it is.',
     late: { a: 'Marit Aske has gone home.', b: 'Marit Aske is staying until her husband has fallen asleep.' },
     after: {
@@ -505,6 +511,7 @@ export const TALES = {
     cls: 'cleric',
     n: 'The wrong board',
     where: 'The place where two men are quarrelling about a grave',
+    lead: 'Harl and Dunstan should be somewhere on level {d}.',
     seek: 'In the week of the fever {own} buried two men, and is no longer sure which of them was which.',
     late: { a: 'Harl and Dunstan have each got their own name back.', b: 'Harl and Dunstan have decided to share a grave.' },
     after: {
@@ -586,6 +593,7 @@ export const TALES = {
     n: 'The man I healed',
     where: 'The place where Dunn has crawled to',
     room: "Dunn's Hiding Place",
+    lead: 'Dunn should be somewhere on level {d}.',
     seek: '{own} once healed a robber called Dunn, who went on robbing. He has been seen going into the abbey with a sack.',
     late: { a: '{own} healed Dunn a second time.', b: 'Dunn went away with a bandage, and without his sack.' },
     after: {
@@ -747,6 +755,7 @@ export const TALES = {
     cls: 'thief',
     n: 'The first thing I stole',
     where: 'The place where Widow Crane is going through the drawers',
+    lead: 'Mrs Crane should be somewhere on level {d}.',
     seek: 'As a child {own} stole a music box from Widow Crane, who has got up again and is looking for it.',
     late: { a: 'Widow Crane has her music box back, and an apology with it.', b: 'Widow Crane found her music box in the last drawer.' },
     after: {
@@ -827,6 +836,7 @@ export const TALES = {
     cls: 'mage',
     n: 'A flame with a name',
     where: 'The place where something small is burning',
+    lead: 'Tinder should be somewhere on level {d}.',
     seek: '{own} once made a flame that could think, and it ran away. The dead have been seen warming their hands at something.',
     late: { a: 'Tinder has come back to {own}.', b: 'Tinder has stayed to keep the dead warm.' },
     after: {
@@ -908,6 +918,7 @@ export const TALES = {
     n: 'One good joke',
     where: 'The desk of Magister Quill',
     room: "Magister Quill's Study",
+    lead: 'Magister Quill should be somewhere on level {d}.',
     seek: 'Magister Quill died in the middle of a joke. {own} has been wondering about the end of it ever since.',
     late: { a: 'Magister Quill has got to the end of his joke.', b: '{own} told Magister Quill a better ending.' },
     after: {

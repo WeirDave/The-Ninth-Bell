@@ -369,7 +369,7 @@ test('what is said about a story fits on its line', () => {
     }
 });
 
-test('every story says which level to look on, and Kit is spoken of as a person', () => {
-  for (const [id, T] of Object.entries(TALES)) if (T.lead) assert.match(T.lead, /\{d\}/, id);
+test('every story says who or what to look for, and on which level', () => {
+  for (const [id, T] of Object.entries(TALES)) assert.match(T.lead, /on level \{d\}\.$/, id);
   assert.equal(TALES.kit.lead.replace('{d}', 3), 'I last saw him on level 3.');
 });
