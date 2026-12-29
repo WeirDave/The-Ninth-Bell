@@ -223,8 +223,14 @@ test('every prayer has a sound that can be heard, is no longer than three second
   }
 });
 
-test('the monks of Turn Undead sing their phrase twice before the chord', async () => {
+test('the monks of Turn Undead sing three slow notes, and a chord fills the second half', async () => {
   const { SCORES } = await import('../pixel/choir.js'),
-    top = SCORES.turn.sing.filter(q => q[0] >= 50 && q[2] < 1.2).map(q => q[0]);
-  assert.deepEqual(top, [50, 53, 55, 50, 53, 55]);
+    { sing, long, toll } = SCORES.turn,
+    from = toll[0][2];
+  assert.deepEqual(
+    sing.filter(q => q[0] >= 50 && q[2] < from).map(q => q[0]),
+    [50, 53, 55],
+  );
+  assert.ok(from > long * 0.4 && from < long * 0.55);
+  assert.ok(sing.filter(q => q[2] === from).length > 3);
 });

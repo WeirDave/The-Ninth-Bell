@@ -330,46 +330,44 @@ export const SCORES = {
       [3.4, 0.17, 1.5, 1800, 120],
     ],
   },
-  // Monks chant three notes in unison, and again, and then open into a chord with a great bell.
+  // Monks chant three slow notes in unison, and then open into a chord with a great bell, which takes up the second half.
   turn: {
     long: 3,
     singers: 8,
     spread: 0.0022,
-    rise: 0.05,
-    fall: 0.08,
+    rise: 0.06,
+    fall: 0.12,
     wet: 0.24,
-    keep: 0.85,
+    keep: 0.86,
     vib: 0.002,
     sing: [
-      ...[0, 0.63].flatMap(t => [
-        ...chord(
-          [
-            [38, 0.7],
-            [50, 1],
-          ],
-          t,
-          t + 0.18,
-          OO,
-        ),
-        ...chord(
-          [
-            [41, 0.7],
-            [53, 1],
-          ],
-          t + 0.2,
-          t + 0.36,
-          OO,
-        ),
-        ...chord(
-          [
-            [43, 0.7],
-            [55, 1],
-          ],
-          t + 0.38,
-          t + 0.56,
-          EH,
-        ),
-      ]),
+      ...chord(
+        [
+          [38, 0.7],
+          [50, 1],
+        ],
+        0,
+        0.4,
+        OO,
+      ),
+      ...chord(
+        [
+          [41, 0.7],
+          [53, 1],
+        ],
+        0.43,
+        0.79,
+        OO,
+      ),
+      ...chord(
+        [
+          [43, 0.7],
+          [55, 1],
+        ],
+        0.82,
+        1.2,
+        EH,
+      ),
       ...chord(
         [
           [38, 0.8],
@@ -378,12 +376,12 @@ export const SCORES = {
           [62, 1],
           [69, 0.6],
         ],
-        1.26,
-        2,
+        1.3,
+        2.4,
         AH,
       ),
     ],
-    toll: [[50, 5, 1.26]],
+    toll: [[50, 5, 1.3]],
   },
   // One high voice soars over a harp and quiet voices.
   miracle: {
