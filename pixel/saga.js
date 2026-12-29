@@ -21,7 +21,7 @@ import { ORDINARY, STRONGER, edgeOf } from './danger.js';
 import { TALENTS, choicesOf, cost, holds, bar, renew, exchanged } from './talents.js';
 import { grant, recruits, guessLeaning, leaningOf, slots, praying, chooses, wears, raisesBy, quickest, RAISE_TO } from './party.js';
 import { full, maxOf, mend, plusAt, called, kindOf, handles, calledWhole } from './sheet.js';
-import { isA } from './classes.js';
+import { isA, leaderOf } from './classes.js';
 import { makeLevel, addLantern, addTale, houseBeds, houseCistern, place, doorIn, arrival } from './dungeon.js';
 import { makeLock } from './locks.js';
 import { TRAPS, trapKind, hurtBy } from './traps.js';
@@ -53,7 +53,7 @@ export const dice = S => {
 const pick = (S, L) => L[Math.floor(dice(S) * L.length)];
 export const member = (S, id) => S.party.find(m => m.id === id);
 /** The first standing in the marching order of a class, or the player's own character. */
-export const actor = (S, cls) => (cls && S.party.find(m => isA(m, cls))) || S.party[0];
+export const actor = (S, cls) => (cls && S.party.find(m => isA(m, cls))) || leaderOf(S.party);
 
 export { full, maxOf, mend, plusAt, called, kindOf, handles, calledWhole, numberOf };
 
@@ -378,7 +378,7 @@ export function toRope(S) {
   return speak(S, 'ysolde', t.id);
 }
 /** Things that go wrong or right, as story.js writes them down. Returns what else there is to say. */
-export function apply(S, fx, who = S.party[0]) {
+export function apply(S, fx, who = leaderOf(S.party)) {
   const out = [];
   if (!fx) return out;
   if (fx.gold) S.gold = Math.max(0, S.gold + fx.gold);
@@ -1058,7 +1058,7 @@ export function load(text) {
       if (!CANTRIPS.includes(m.cantrip)) delete m.cantrip;
       if (m.prayers) m.prayers = m.prayers.filter(k => PRAYERBOOK.includes(k));
       /* before there was a choice, everybody had the same */ chooses(m);
-      if (m.id !== S.party[0].id && !leaningOf(m)) m.lean = guessLeaning(m);
+      if (m !== leaderOf(S.party) && !leaningOf(m)) m.lean = guessLeaning(m);
     }
     S.trees = 1;
     for (const u of S.fight?.units || []) if (u.tal) u.tal = renew(u.tal).talents;

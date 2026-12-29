@@ -38,7 +38,7 @@
 //   a condition { flag, not, depth, cls, many } holds when all of its parts do. depth is the deepest level reached, and `many` asks for two or more
 //           living people in the party. `flag` and `not` can be lists:
 //           then all of those flags are needed, or none of them may be set.
-import { isA, partsOf } from './classes.js';
+import { isA, partsOf, leaderOf } from './classes.js';
 import { TALES, taleIn, ownerOf, named, talesAfter } from './tales.js';
 import { PAST, waiting, named as withPast } from './past.js';
 
@@ -4408,7 +4408,7 @@ export function fallen(S, id) {
   return !!(S?.flags?.[id] || S?.flags?.['boss' + d] || S?.levels?.[d]?.rooms?.some(q => q.kind === 'boss' && q.cleared));
 }
 const has = (S, f) => (BOSS[f] ? fallen(S, f) : !!S?.flags?.[f]);
-const hero = S => S?.party?.[0]?.name || 'The stranger';
+const hero = S => leaderOf(S?.party)?.name || 'The stranger';
 const alive = m => !(m.hp <= 0);
 /** The one whose own story is being told now, or undefined. */
 const owner = S => ownerOf(S, taleIn(S?.talk?.id));
@@ -4433,7 +4433,7 @@ export const actor = (o, S) => {
   const L = (S?.party || []).filter(m => alive(m) && (!o?.need?.cls || isA(m, o.need.cls))),
     score = m => m.ab?.[o.check] ?? 10;
   if (o?.check && L.length) return L.reduce((a, b) => (score(b) > score(a) ? b : a));
-  return (o?.need?.cls ? L[0] : S?.party?.[0]) || null;
+  return (o?.need?.cls ? L[0] : leaderOf(S?.party)) || null;
 };
 
 /** Puts the names into a text. */

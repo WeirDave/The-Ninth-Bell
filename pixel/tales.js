@@ -13,7 +13,7 @@
 //   lead    what is said about the level once the party has agreed to look, with {d} for its number.
 //   seek, late   for the journal: what is looked for, before "on level 3", and how it ended, as { a, b }.
 //   after   the paragraph at the end of the game, as { a, b }.
-import { partsOf } from './classes.js';
+import { partsOf, leaderOf } from './classes.js';
 
 const go = { tale: 'go' },
   done = { tale: 'done' },
@@ -1025,7 +1025,7 @@ export const named = (t, m) => t.replaceAll('{own}', m?.name || 'Somebody');
 export const WAIT = 2;
 /** Gives somebody a story who has none, one that nobody has had in this game. It uses no dice, so that nothing else in a game changes because of it. */
 export function begin(S, m) {
-  if (m.tale || m === S.party[0]) return;
+  if (m.tale || m === leaderOf(S.party)) return;
   const parts = partsOf(m.cls),
     L = Object.keys(TALES).filter(id => parts.includes(TALES[id].cls) && !S.told.includes('tale:' + id));
   if (!L.length) return;

@@ -31,6 +31,7 @@ import { finer } from './shade.js';
 import { cap } from './keys.js';
 import { K, large } from './large.js';
 import { SFX } from './sound.js';
+import { leaderOf } from './classes.js';
 
 // ---------- what the party knows. An entry may only say what somebody has told the party, or what it has read or seen.
 
@@ -330,7 +331,7 @@ export function deedsOf(S) {
       {
         n: 'Vessen',
         L: [
-          `${S.party[0].name} came through the snow with the fifth letter.`,
+          `${leaderOf(S.party).name} came through the snow with the fifth letter.`,
           ...IN_TOWN.filter(([k]) => flag(S, k)).map(q => q[1]),
           ...(S.past?.gift?.had ? [`Opened a parcel at the inn. It was from ${S.past.gift.by}.`] : []),
         ],

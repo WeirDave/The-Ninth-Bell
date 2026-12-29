@@ -92,6 +92,7 @@ import { large, zoomed } from './large.js';
 import { paintRoom, roomKey } from './room.js';
 import { AIM, NEED, status } from './goals.js';
 import { drawStand } from './stands.js';
+import { leaderOf } from './classes.js';
 
 let room = null;
 const hAt = (x, y) => {
@@ -2882,10 +2883,11 @@ function snapTo() {
 }
 const onButton = p => ui.hot.some(b => b.fn && p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h);
 function hit(byFinger) {
-  if (!title && S?.stage === 'town' && inPlace() && !journal.open && !sheet.id && now - dealt < 400) return;
   look();
   const b = ui.hot.findLast(inBox),
     was = title;
+  // Moving somebody twice in line takes two quick clicks, and neither turns into anything else.
+  if (!title && S?.stage === 'town' && inPlace() && !journal.open && !sheet.id && !b?.tipKey?.line && now - dealt < 400) return;
   if (elsewhere) {
     b?.fn?.();
     return;
@@ -3137,7 +3139,7 @@ addEventListener('keydown', raw => {
     return;
   }
   if (sheet.id && k !== 'delete') {
-    if (sheetKey(game, k)) {
+    if (sheetKey(game, k, e.shiftKey)) {
       e.preventDefault();
       dropRing();
     }
@@ -3323,7 +3325,7 @@ const watch = watcher(error =>
       [
         'Save to a file',
         () => {
-          download(fileName(S?.party?.[0]?.name), rawFile());
+          download(fileName(leaderOf(S?.party)?.name), rawFile());
           return 'The saved games are in the file. It is with the downloads of the browser.';
         },
       ],

@@ -3,7 +3,7 @@ import { pulse } from './motion.js';
 import { ABIL, SPELLBOOK, PRAYERBOOK, usesOf, explain, GEAR, FOES, picOf } from './rules.js';
 import * as Saga from './saga.js';
 import { CLASSES, ABILITY_NAME } from './party.js';
-import { isA, isPair } from './classes.js';
+import { isA, isPair, leaderOf } from './classes.js';
 import { wish } from './tales.js';
 import { FELL, mayLeave } from './past.js';
 import { NOTES, ENDINGS, GOALS, talkOf, endingOf, endingPages, remark } from './story.js';
@@ -1074,7 +1074,7 @@ let kept = null;
 function drawLeave(G) {
   const S = G.S,
     L = mayLeave(S),
-    h = S.party[0],
+    h = leaderOf(S.party),
     q = sprite(h.id, palOf(h.id));
   mid(W / 2, 54, `What does ${h.name} leave behind for whoever comes next?`, CR);
   mid(

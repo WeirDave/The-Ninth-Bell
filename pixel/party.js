@@ -3,7 +3,7 @@
 import { LOOKS } from './art-people.js';
 import { TALENTS } from './talents.js';
 import { DEFAULT_SPELLS, opensAt } from './rules.js';
-import { PAIRS, SHARED, partsOf, isPair, isA } from './classes.js';
+import { PAIRS, SHARED, partsOf, isPair, isA, leaderOf } from './classes.js';
 import { WEAPONS, usual, weaponOf } from './weapons.js';
 
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
@@ -901,7 +901,7 @@ export function feeOf(m, leader = null) {
  * People of one class lean different ways for as long as there are ways left. Nobody shares a name or a line, and people of one class look different for as long as there are looks left.
  */
 export function recruits(r, { party = [], depth = 0, n = 6 } = {}) {
-  const lead = party[0] || null,
+  const lead = leaderOf(party) || null,
     out = [],
     order = CORE.map(c => [r(), c])
       .sort((a, b) => a[0] - b[0])

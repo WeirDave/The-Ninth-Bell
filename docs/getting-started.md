@@ -87,6 +87,8 @@ A party that works well has one of each:
 - **A thief** to find traps and hidden doors
 - **A mage** to hit many enemies at once
 
+Whoever is first in line begins a fight in front. If that should not be your own character, click a portrait and then "Move left" or "Move right".
+
 "Compare everybody" shows all of them in one list. If you change your mind before going down, "Let go" gives all of the gold back.
 
 **Before you leave town:**
@@ -133,7 +135,7 @@ A line at the top says all this at the right moment, until the first fight is wo
 
 Three things that help at once:
 
-- **Put the fighter in front**, and use "Challenge" so that enemies attack nobody else.
+- **Put the fighter first in line**, and use "Challenge" so that enemies attack nobody else.
 - **Stand beside pillars and tombs.** They give cover from arrows.
 - **Break the seal early.** Until then, more of the dead keep rising around the bell. Those who rose fall with the third strike.
 

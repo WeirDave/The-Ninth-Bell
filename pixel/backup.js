@@ -2,6 +2,7 @@
 import { W, CR, DIM, GOLD, GREEN, OR, big, dress, enlarged, mid, palOf, short, sprite, ui, wash, wideButton } from './draw.js';
 import { SFX } from './sound.js';
 import { download, fileName, pick } from './keep.js';
+import { leaderOf } from './classes.js';
 
 let open = false,
   found = null,
@@ -63,7 +64,7 @@ export function drawBackup(G) {
     () => {
       SFX.tick();
       try {
-        download(fileName(S?.party[0].name), G.toFile());
+        download(fileName(leaderOf(S?.party)?.name), G.toFile());
         say('The file is with the downloads of the browser.');
       } catch {
         say('The browser could not save the file.', BAD);

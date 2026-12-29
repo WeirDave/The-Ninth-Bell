@@ -30,7 +30,7 @@ import {
   withKey,
 } from './draw.js';
 import { TALENTS } from './talents.js';
-import { figure, stand, drawParty, whoIs, blend } from './talk.js';
+import { figure, stand, drawParty, whoIs, blend, moveButtons } from './talk.js';
 import { indoors, stone, dither, glow } from './town.js';
 import { SFX } from './sound.js';
 import * as Shop from './market.js';
@@ -126,6 +126,7 @@ export function drawCharacter(G) {
     hp = Math.max(0, G.hpOf?.(m) ?? m.hp);
   wash();
   mid(W / 2, 10, 'Who they are, and what they wear', GOLD);
+  if (!fight && S.party.length > 1) moveButtons(G, m, 4, 3, 64, 17);
   wideButton(W - 82, 3, 58, withKey('Esc', 'Back'), close, true, 17);
 
   panel(4, 24, 176, 168, '#5c4a46', '#17121f');
@@ -458,6 +459,11 @@ function drawChoices(G, S, m, tip) {
 /** What the line at the bottom says about the thing under the pointer: a name, what it does, a colour, and what a click would do. */
 function about(S, m, tip, fight) {
   const click = touch ? 'Tap' : 'Click';
+  if (tip?.line)
+    return [
+      `${m.name} is ${['first', 'second', 'third', 'last'][S.party.length - 1 === S.party.indexOf(m) ? 3 : S.party.indexOf(m)]} in line.`,
+      'In a fight, the first in line stands in front and has the first turn.',
+    ];
   if (tip?.number === 'sv')
     return [
       'Saves',
@@ -547,13 +553,13 @@ function about(S, m, tip, fight) {
       : `${click} a place to change what is worn there. "Not worn" shows the bag.`,
   ];
 }
-/** Escape goes back from a list to the page. Escape and C close the page, and the arrows turn to the next person. True if the key was used. */
+/** Escape goes back from a list to the page. Escape and C close the page, and the arrows turn to the next person, and with Shift they move this one in line. True if the key was used. */
 const toTalents = G => {
   const id = sheet.id;
   sheet.id = null;
   G.party(true, id);
 };
-export function sheetKey(G, key) {
+export function sheetKey(G, key, shift = false) {
   const L = G.S.party,
     i = L.findIndex(m => m.id === sheet.id),
     d = { arrowleft: -1, arrowup: -1, arrowright: 1, arrowdown: 1, tab: 1 }[key];
@@ -571,6 +577,10 @@ export function sheetKey(G, key) {
     return true;
   }
   if (!d) return false;
+  if (shift && key !== 'tab') {
+    if (G.act(q => Shop.move(q, sheet.id, d))) SFX.tick();
+    return true;
+  }
   SFX.tick();
   openSheet(L[(i + d + L.length) % L.length].id);
   return true;

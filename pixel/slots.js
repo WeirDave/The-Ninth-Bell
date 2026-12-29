@@ -21,6 +21,7 @@ import {
   wideButton,
 } from './draw.js';
 import { SFX } from './sound.js';
+import { leaderOf } from './classes.js';
 
 export const SLOTS = [1, 2, 3],
   CHOSEN = 'ninthbell.pixel.slot';
@@ -82,7 +83,7 @@ export function drawSlots(G) {
       const names = S.party.map(m => m.name).join(', ');
       text(200, y + 8, tw(names) > 258 ? short(names, 258) : names, CR);
       text(200, y + 20, whereIs(S), DIM);
-      text(200, y + 32, `Level ${S.party[0].level}`, DIM);
+      text(200, y + 32, `Level ${leaderOf(S.party).level}`, DIM);
       right(458, y + 32, `Fights won: ${S.tally?.fights || 0}`, DIM);
     } else text(92, y + 14, bad ? 'This saved game cannot be read. It is kept as it is.' : 'Empty', bad ? '#ff9a7a' : DIM);
     button(12, y, 456, 52, () => {

@@ -52,7 +52,7 @@ import { scenery, hasScene } from './scenes.js';
 import { OMENS } from './omens.js';
 import { taleIn, ownerOf, named, wish } from './tales.js';
 import { drawRoll, drawResult, resultOf, haveSeen, TUMBLE, KNOCKS } from './die.js';
-import { openTalk, answer, goOn, untold, maxOf, isDead } from './market.js';
+import { openTalk, answer, goOn, untold, maxOf, isDead, mayMove, move } from './market.js';
 import { magesOf, wearyOf, shortOf, stockOf, pointsOf } from './saga.js';
 
 // ---------- small people
@@ -221,6 +221,25 @@ export function drawParty(G, o = {}) {
     const n = N[Math.floor(ui.now / 2500) % N.length];
     if (n) text(393, 258, n, c(n));
   } else N.forEach((n, i) => text(393, 234 + i * 11, n, c(n)));
+}
+
+/** Two buttons, for one place further left or right in the row of portraits. The first in line is at the left. */
+export function moveButtons(G, m, x, y, w, h, names = ['Move left', 'Move right']) {
+  [-1, 1].forEach((d, i) => {
+    const live = mayMove(G.S, m.id, d);
+    wideButton(
+      x + i * (w + 3),
+      y,
+      w,
+      names[i],
+      () => {
+        if (G.act(q => move(q, m.id, d))) SFX.tick();
+      },
+      live,
+      h,
+    );
+    if (live) ui.hot.at(-1).tipKey = { line: d };
+  });
 }
 
 // ---------- the conversation itself

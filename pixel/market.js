@@ -1,7 +1,7 @@
 // Everything that costs or pays something in Vessen, and what an answer in a conversation does. No drawing, so all of it can be tested.
 import { GEAR, POTION, rng, placeOf } from './rules.js';
 import { CHOICE, RARE, WEAPONS, weaponOf } from './weapons.js';
-import { isA, isPair } from './classes.js';
+import { isA, isPair, leaderOf } from './classes.js';
 import { checkMod } from './party.js';
 import { LATE_FROM, CORES, CORE_COST, SECOND_COST, coresOf } from './late.js';
 import { ruled } from './extra-rules.js';
@@ -83,13 +83,25 @@ export function hire(S, id) {
   S.party.push(m);
   return true;
 }
+/** Whether somebody can change places with the one before them in line (`d` is -1) or the one after (1). A fight has its own order from its beginning. */
+export function mayMove(S, id, d) {
+  const i = S.party.findIndex(m => m.id === id);
+  return S.stage !== 'fight' && i >= 0 && !!S.party[i + d];
+}
+export function move(S, id, d) {
+  if (!mayMove(S, id, d)) return false;
+  const i = S.party.findIndex(m => m.id === id),
+    [m] = S.party.splice(i, 1);
+  S.party.splice(i + d, 0, m);
+  return true;
+}
 /** The whole fee comes back until the party has been down to the abbey, so that a wrong click costs nothing. */
 export const refundOf = (S, m) => (m.since === S.visit && !isDead(m) ? m.paid || 0 : 0);
 /** Whoever has been below with the party waits at the inn from then on, for nothing, until the game ends. */
 export const isFriend = (S, m) => (S.friends || []).some(q => q.id === m.id);
 export function dismiss(S, id) {
   const i = S.party.findIndex(m => m.id === id);
-  if (i < 1) return false;
+  if (i < 0 || S.party[i] === leaderOf(S.party)) return false;
   const back = refundOf(S, S.party[i]),
     fresh = S.party[i].since === S.visit && !S.party[i].trod,
     [m] = S.party.splice(i, 1);
@@ -413,7 +425,7 @@ export function advice(S) {
     if (can) return { place: 'chapel', t: `${who} ${is} dead. Brother Anselm at the chapel can call the dead back.` };
     if (room && cheap) return { place: 'inn', t: `${who} ${is} dead, and there is too little gold. Hire somebody at the inn.` };
     if (!can && who.length) {
-      const rest = dead.filter(m => m !== S.party[0]);
+      const rest = dead.filter(m => m !== leaderOf(S.party));
       return rest.length && !room
         ? {
             place: 'inn',
@@ -516,7 +528,7 @@ export function needFor(o, who) {
 export function answer(S, q, r = () => dice(S)) {
   if (!S.talk || S.talk.said !== null || !q.live) return false;
   const { o } = q,
-    who = q.who || S.party[0],
+    who = q.who || leaderOf(S.party),
     roll = o.p === undefined ? null : { n: 20 - Math.floor(r() * 20), ...needFor(o, who) },
     ok = !roll || roll.n >= roll.need,
     end = ok ? o.ok : o.bad;

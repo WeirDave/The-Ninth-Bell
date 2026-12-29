@@ -692,7 +692,8 @@ export class Fight {
     } else for (let k = 0; k < 400; k++) if (this.lay()) break;
     if (party)
       party.forEach((m, i) => {
-        const [x, y] = this.home[i],
+        // The places are counted from the door. Whoever is first in line has gone in first, and stands furthest into the room.
+        const [x, y] = this.home[party.length - 1 - i],
           u = this.put(m.kind, 'hero', x, y, {
             ...structuredClone(m),
             blessed: blessed ? (party.some(q => q.tal.includes('ward')) ? 5 : 3) : 0,

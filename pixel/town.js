@@ -61,8 +61,9 @@ import { wish } from './tales.js';
 import { SFX } from './sound.js';
 import * as Shop from './market.js';
 import { finer } from './shade.js';
-import { figure, folk, stand, bust, blend, drawParty, raceName, className, briefly } from './talk.js';
+import { figure, folk, stand, bust, blend, drawParty, raceName, className, briefly, moveButtons } from './talk.js';
 import { shade as shadeOf } from './character.js';
+import { leaderOf } from './classes.js';
 
 // ---------- painting. Everything that does not move is painted once and kept. Places are in the screen's measure, and half a dot is the finest step.
 
@@ -2590,17 +2591,19 @@ const INSIDE = {
     top(
       G,
       'The inn',
-      ui.tip?.choose
-        ? 'Nobody has to sleep. Choosing other spells and prayers costs nothing.'
-        : ui.tip?.sleep
-          ? tired(S)
-            ? 'A night brings back spells, prayers and arrows. The chapel heals wounds.'
-            : 'Nobody has used up a spell, a prayer or an arrow.'
-          : t - slept < 6000
-            ? 'Everybody has slept. Spells, prayers and quivers are ready again.'
-            : free
-              ? `Choose somebody, then "Hire". There is room for ${['', 'one', 'two', 'three'][free]} more.`
-              : 'The party is full. Choose somebody below to let them go.',
+      ui.tip?.line
+        ? 'In a fight, the first in line stands in front and has the first turn.'
+        : ui.tip?.choose
+          ? 'Nobody has to sleep. Choosing other spells and prayers costs nothing.'
+          : ui.tip?.sleep
+            ? tired(S)
+              ? 'A night brings back spells, prayers and arrows. The chapel heals wounds.'
+              : 'Nobody has used up a spell, a prayer or an arrow.'
+            : t - slept < 6000
+              ? 'Everybody has slept. Spells, prayers and quivers are ready again.'
+              : free
+                ? `Choose somebody, then "Hire". There is room for ${['', 'one', 'two', 'three'][free]} more.`
+                : 'The party is full. Choose somebody below to let them go.',
     );
     if (leaving !== picked) leaving = null;
     L.forEach((q, i) => {
@@ -3370,6 +3373,7 @@ function sheet(G, m, mine, y) {
   panel(8, y, 464, 90, '#a88654', '#17121f');
   glow(36, y + 48, 32, '#ffb050', 0.3);
   stand(figure(m), 33, y + 72, 2);
+  if (mine) moveButtons(G, m, 11, y + 74, 22, 14, ['<', '>']);
   text(62, y + 6, m.name, GOLD);
   right(238, y + 6, Shop.isFriend(S, m) ? `Old companion, level ${m.level}` : `Level ${m.level}`, DIM);
   text(62, y + 16, `${raceName(m)} ${className(m)}${way ? ':' : ''}`, CR);
@@ -3433,7 +3437,7 @@ function sheet(G, m, mine, y) {
       !no,
       19,
     );
-  else if (m === S.party[0]) mid(405, y + 53, "The party's leader", DIM);
+  else if (m === leaderOf(S.party)) mid(405, y + 53, "The party's leader", DIM);
   else if (ask) {
     wideButton(
       346,

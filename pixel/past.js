@@ -13,6 +13,7 @@
 //   S.past: { gift: { k, by }, grave: { k, by, d, others, id } }, each with `had` once the party has it. Either can be missing.
 import { GEAR, numberOf } from './rules.js';
 import { CLASSES, RACES } from './party.js';
+import { leaderOf } from './classes.js';
 import { rulesIn } from './extra-rules.js';
 import { LATE_FROM } from './late.js';
 
@@ -93,7 +94,7 @@ const worth = k => {
 };
 const best = L => [...L].sort((a, b) => worth(b) - worth(a));
 /** What the hero can leave behind: whatever they wear, the best first. */
-export const mayLeave = S => best(S.party[0].finds);
+export const mayLeave = S => best(leaderOf(S.party).finds);
 
 /**
  * Writes a game that is over into the book. `end` is the ending, or FELL. Returns the entry. A game that is there already, because it went
@@ -113,16 +114,19 @@ export function write(book, S, end) {
     foes: T.foes,
     fell: T.fell,
     tales: known.filter(m => m.tale?.at === 3).map(m => `${m.tale.id}:${m.tale.end}`),
-    party: S.party.map(({ name, cls, race, look, level, wep, plus, finds }) => ({
-      name,
-      cls,
-      race,
-      look,
-      level,
-      wep,
-      plus: { ...plus },
-      finds: [...finds],
-    })),
+    // The book has no ids, so the player's own character comes first in it, wherever they walked.
+    party: [leaderOf(S.party), ...S.party.filter(m => m !== leaderOf(S.party))].map(
+      ({ name, cls, race, look, level, wep, plus, finds }) => ({
+        name,
+        cls,
+        race,
+        look,
+        level,
+        wep,
+        plus: { ...plus },
+        finds: [...finds],
+      }),
+    ),
     keep: null,
     left: null,
     seen: shown(S),

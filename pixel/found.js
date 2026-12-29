@@ -38,6 +38,7 @@ import {
 } from './draw.js';
 import { SFX } from './sound.js';
 import { cap } from './keys.js';
+import { leaderOf } from './classes.js';
 
 const top = (G, s, sub, c = DIM) => {
   mid(W / 2, 10, s, GOLD);
@@ -149,7 +150,7 @@ export function drawFound(G) {
   const S = G.S,
     T = S.talk,
     t = Thief.subject(S),
-    m = S.party.find(q => q.id === T.who) || Thief.thiefOf(S) || S.party[0],
+    m = S.party.find(q => q.id === T.who) || Thief.thiefOf(S) || leaderOf(S.party),
     x = 178,
     y = 42,
     w = 200,

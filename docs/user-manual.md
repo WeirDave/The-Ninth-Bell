@@ -235,6 +235,7 @@ A game begins with 160 gold pieces and two healing potions.
 
 - **Hire** up to three others, of any class and in any mix. Eight people wait there after every trip, and at least one of them has two classes. New people come each time the party returns.
 - **"Compare everybody"** puts all of them in one list. Everybody leans one way, such as a cleric who heals or one who fights. It shows in their scores, their weapon and, past the first level, a talent.
+- **"<" and ">"**, under the picture of somebody who is in the party, move that person in line. See [The order of the party](#the-order-of-the-party).
 - **"Let go"** sends somebody away, and asks first. Until the party has gone down, the whole fee comes back.
 - **Old companions** wait at the inn from then on, with everything they have learned. They gain no experience while they wait, and come back for no fee. What they wore stays with the party.
 - **"Sleep"** brings back every spell, prayer, arrow and skill, and lets mages and clerics choose again. It costs 3 gold for each person, and nothing for a party that cannot pay. **It heals nobody.**
@@ -573,8 +574,21 @@ A click on a portrait, or `C`, opens it. It shows what the class does, the score
 - A **green number** on a place counts what is in the bag that this person could wear there.
 - A **weapon for both hands** leaves no hand for a shield.
 - The arrow keys turn to the next person.
+- **"Move left"** and **"Move right"**, at the upper left, move the person in line, and so do `Shift` and the arrow keys.
 
 During a fight the page can be read, but nothing can be exchanged.
+
+### The order of the party
+
+The portraits stand in the order of the party, with the first in line at the left. The order can be changed at any time except during a fight, on the page about a person and at the inn. Somebody who is hired joins at the end.
+
+- The first in line walks in front in Vessen.
+- **When a fight begins, the first in line stands furthest into the room**, and the last stands closest to the door.
+- In every round, the first in line is chosen first, and then the others in their order. A click on a portrait still chooses anybody.
+
+The character made at the beginning of the game stays the leader of the party from any place in line. The leader speaks for the party, and cannot be let go.
+
+### Colours
 
 The colour behind a thing shows how good it is:
 

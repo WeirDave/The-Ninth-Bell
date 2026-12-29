@@ -26,6 +26,7 @@ import {
 import { SFX } from './sound.js';
 import { drawFar } from './town.js';
 import { figure, folk, stand } from './talk.js';
+import { leaderOf } from './classes.js';
 
 const LOW = 158;
 let page = null,
@@ -116,7 +117,7 @@ export function openingKey(e) {
 /** The new character comes in through the snow with the letter, and with what was sent along with it. */
 export function drawArrival(G) {
   const S = G.S,
-    m = S.party[0],
+    m = leaderOf(S.party),
     F = figure(m);
   close(172, 168, () => {
     rect(183, 205, 14, 3, '#0f0b18', 0.4);
