@@ -959,7 +959,7 @@ test('Halvard can still be shown the name after the fight, once, and only by a p
   const last = f => endingPages(state({ flags: { end_home: 1, ...f } }))[3];
   for (const f of [{}, { clappers: 1 }]) {
     assert.match(last(f), /a child laughs\.$/, 'nobody is with her who could laugh too');
-    assert.match(last({ ...f, knew: 1 }), /somebody much older laughs too/);
+    assert.match(last({ ...f, knew: 1 }), /her father laughs with her/);
   }
 });
 

@@ -1310,7 +1310,7 @@ export const TALK = {
         ],
       },
       why: {
-        t: `"It is what you do," she says. "If you are lost, you find a bell and ring it, two and a rest, and you stay where you are. Then he comes. He promised." She looks at her hands. "I have stayed where I am. I have been very good about it. Lots of other people came, but none of them was him."`,
+        t: `"Papa taught me," she says. "If you are lost, find a bell and ring it, two and a rest, and stay where you are. Then he comes. He promised." She looks at her hands. "So I have stayed here all the time. Lots of other people came, but none of them was him."`,
         o: [
           { n: 'He could not hear it. He was deaf.', to: 'deaf' },
           { n: 'A man called Tam has been digging for you.', to: 'tam', if: { flag: 'ringback' } },
@@ -1318,7 +1318,7 @@ export const TALK = {
         ],
       },
       deaf: {
-        t: `She thinks about it. "He did always say 'what?'," she says. Then, in a smaller voice, "I thought that he was cross with me about the ice."`,
+        t: `She thinks about it. "He did always say 'what?'," she says. Then she adds quietly, "I thought that he was angry with me, and did not want to come. I was not allowed to go on the ice."`,
         o: [{ n: 'He was never cross. He was looking for you.', to: 'a' }],
       },
       tam: {
@@ -1326,7 +1326,7 @@ export const TALK = {
         o: [{ n: 'He looked for you properly.', to: 'a' }],
       },
       ask: {
-        t: `She takes half a step back. "I am not supposed to tell that to strangers," she says. "And I must not go anywhere with somebody who does not know it. If you were from my father, you would know." It is a good rule. Somebody took trouble over teaching it to her.`,
+        t: `She takes half a step back. "I am not supposed to tell that to strangers," she says. "And I must not go anywhere with somebody who does not know it. If you were from my father, you would know." It must have been her father who taught her that rule.`,
         o: [{ n: 'Then we will find it out.', to: 'hint' }],
       },
       hint: {
@@ -1334,7 +1334,7 @@ export const TALK = {
         o: [{ n: 'Go back to the girl.', to: 'a' }],
       },
       end: {
-        t: `The rope sways. Above, on every stair and in every street of Vessen, the dead are standing still and listening. Whatever is done here will be done once.`,
+        t: `The rope sways. In the abbey and in every street of Vessen, the dead stand still and listen. What is done here cannot be undone, and it decides how the story ends.`,
         o: [
           { n: '"Ysolde. It is time to go home."', to: 'home', need: { flag: 'name' } },
           { n: 'Send word to Anselm to ring the eight bells.', to: 'eight', need: { flag: 'clappers' } },
@@ -1346,10 +1346,10 @@ export const TALK = {
         t: [
           {
             if: { flag: 'knew' },
-            t: `She stares. Then somebody behind the party says it too, in a voice like a cracked bell. He has crawled the whole way from the furnace, and he is holding out his hand. "Two and a rest," says Halvard Morrow. "I felt it in the floor. I am sorry, my love. I am so late."`,
+            t: `She stares. Then somebody behind the party says her name too. It is Halvard Morrow. He has crawled the whole way from the furnace, and he is holding out his hand. "Two and a rest," he says. "I felt it in the floor. I am sorry, my love. I am so late."`,
           },
           {
-            t: `She stares. Nobody has said it for three hundred years. "That is me," she says. She lets go of the rope, one finger at a time, as if it might be a trick. Then she puts a small, cold hand in {hero}'s. "Is it far?" she asks.`,
+            t: `She stares. Nobody has called her by her name for three hundred years. "That is me," she says. Slowly she lets go of the rope. Then she puts a small, cold hand in {hero}'s. "Is it far?" she asks.`,
           },
         ],
         o: [
@@ -1359,7 +1359,7 @@ export const TALK = {
         ],
       },
       eight: {
-        t: `The message goes up on the kitchen hoist. Eight bells will ring over Vessen again, every night, and nobody will hear the ninth. The dead will lie down. The girl will go on ringing, and she will never know that it makes no sound. "Is that my father?" she asks, when the hoist creaks.`,
+        t: `The message goes up on the kitchen hoist. The eight bells will ring over Vessen again every night, and nobody will hear the ninth. The dead will lie down. But the girl will go on ringing and waiting, and nobody will ever come for her. "Is that my father?" she asks, when the hoist creaks.`,
         o: [
           { n: 'Tell her to be patient, and go.', to: null, fx: { flag: 'end_eight' } },
           { n: 'Stop the hoist. Not yet.', to: 'a' },
@@ -1373,7 +1373,7 @@ export const TALK = {
         ],
       },
       rope: {
-        t: `She does not want to give it up. When she does, the rope is warm, and it fits {hero}'s hand as though it had been made for it. Every dead ear from here to the sea turns this way. They will look for whatever they are told to look for. They will do anything at all.`,
+        t: `She does not want to give it up, but {hero} takes it. The rope is warm. All the dead from here to the sea turn this way and wait. They obey whoever holds this rope, and they will do anything that they are told to do.`,
         o: [
           { n: 'Ring it.', to: null, fx: { flag: 'end_rope' } },
           { n: 'Give the rope back to her.', to: 'a' },
@@ -1394,7 +1394,7 @@ export const BOSS = {
       start: 'a',
       nodes: {
         a: {
-          t: `A long table is laid for fifty-two. Prior Aldous sits at the head of it with a napkin tucked into his collar, and all the plates are clean. "Supper is at the eighth bell," he says. "But the eighth bell does not ring any more. So I never know whether I have eaten."`,
+          t: `A long table is laid for fifty-two people, and all the plates are empty. Prior Aldous sits at the head of it with a napkin in his collar. "Supper is at the eighth bell," he says. "But the eighth bell does not ring any more, and so I never know whether I have eaten. I am always hungry."`,
           o: [
             { n: 'We need the key to the Ossuary stairs.', to: 'key' },
             { n: 'Your mother called you Wat.', to: 'wat', need: { flag: 'wat' } },
@@ -1402,23 +1402,23 @@ export const BOSS = {
           ],
         },
         key: {
-          t: `"Father Abbot gave it to me," he says, and he touches the cord around his neck. "Nobody is to follow him. He will send for me when he has found the children. I did let some soldiers by. They asked so politely, but they would not stay for supper." He looks the party over from one end to the other. "Do sit down," he says.`,
+          t: `"Father Abbot gave it to me," he says, and he touches the cord around his neck. "Nobody is to follow him. He will send for me when he has found the children. I did let some soldiers pass, but they would not stay for supper." He looks at the party as if they were food. "Do sit down," he says.`,
           o: [
             { n: 'Ask him why the eight bells stopped.', to: 'why' },
             { n: 'Fight.', to: null },
           ],
         },
         why: {
-          t: `"I should not say. He told me not to say." He licks his fingers, although there is nothing on them. "It was so quiet afterwards. And then it was not. And then I was so hungry." He folds his napkin and gets up. "I shall say grace," says the Prior.`,
+          t: `"He told me not to say." He licks his fingers, although there is nothing on them. "When the eight bells stopped, it was quiet. Then I heard the other one, and ever since then I have been so hungry." He gets up, and he means to eat the party. "I shall say grace first," says the Prior.`,
           o: [{ n: 'Fight.', to: null }],
         },
         wat: {
-          t: `His face goes slack, and then for a moment it is somebody else's: a carter's son with flour on his chin, a long way from home. "She made a very good pie," he whispers. "Please be quick. I do not think I can hold him off for long." The next fight begins with Bless.`,
+          t: `For a moment his face changes, and he is himself again: a carter's son, a long way from home. "She made a very good pie," he whispers. "Please be quick. There is something in me that wants to eat you, and I cannot hold it back for long." The next fight begins with Bless.`,
           o: [
             {
               n: 'We will be quick.',
               to: null,
-              ok: { say: `He shuts his eyes. When he opens them again, they are not his.`, fx: { blessed: 1 } },
+              ok: { say: `He shuts his eyes. When he opens them again, he is only hungry.`, fx: { blessed: 1 } },
             },
           ],
         },
@@ -1430,11 +1430,11 @@ export const BOSS = {
       start: 'a',
       nodes: {
         a: {
-          t: `Prior Aldous lies where he fell. He is dying, and this time he will not get up again. The hunger has gone out of his face. "It was the tongues," he whispers. "Father Abbot had me take them out of the eight bells, so that he could hear the other one. I thought, well, he is grieving."`,
+          t: `Prior Aldous lies where he fell. He is dying, and this time he will not get up again. He is not hungry any more. "I took the tongues out of the eight bells," he whispers. "Father Abbot told me to do it, so that he could hear the other one. I thought that he was only grieving."`,
           o: [{ n: 'Take the key to the Ossuary.', to: 'b' }],
         },
         b: {
-          t: `He lets go of the key, and then he is dead. So the ninth bell did not begin forty nights ago. That was only when the eight bells stopped covering it. Somebody has been ringing it for a very long time. The abbot will know more. He is in the Ossuary, on the fourth level.`,
+          t: `He lets go of the key, and then he is dead. So the ninth bell did not begin forty nights ago. Before that, the eight bells had always covered it. Somebody has been ringing it for a very long time. The abbot will know more. He is in the Ossuary, on the fourth level.`,
           o: [{ n: 'Go on.', to: null, fx: { flag: 'prior' } }],
         },
       },
@@ -1450,7 +1450,7 @@ export const BOSS = {
       start: 'a',
       nodes: {
         a: {
-          t: `The old man does not turn round until he has finished his prayer. He is tired, polite and entirely sane. "Thirty-one children," he says. "The youngest was four. I told thirty-one mothers that it was the will of heaven. Then I read that there was a bell which the dead can hear."`,
+          t: `The old man finishes his prayer before he turns round. He is tired and polite, and he is not mad. "Thirty-one children died," he says. "The youngest was four. I told their mothers that it was the will of heaven. Then I read about a bell which the dead can hear, and I wanted to call them back."`,
           o: [
             { n: 'The children did come. We have seen them.', to: 'beds', need: { flag: 'beds' } },
             { n: 'Your bells are killing the living.', to: 'cost' },
@@ -1459,7 +1459,7 @@ export const BOSS = {
           ],
         },
         cost: {
-          t: `"I know. I have a list. I write down everybody." He shows it to them. It is a long list, in beautiful writing. "I hung the small bells so that the sound would reach every grave. I thought that if it were only loud enough, the next one through the door would be a child who knew me."`,
+          t: `"I know. I write down everybody who dies." He shows the party a long list, in beautiful writing. "I hung the small bells so that the sound would reach every grave. I thought that if it were only loud enough, one of my children would come to me."`,
           o: [
             { n: 'The children did come. We have seen them.', to: 'beds', need: { flag: 'beds' } },
             { n: 'Nobody else is going to pay for that.', to: 'stop' },
@@ -1467,15 +1467,15 @@ export const BOSS = {
           ],
         },
         stop: {
-          t: `"If I stop now, then they all died for nothing," says the abbot. "You must see that. I am sorry. I am going to be sorry about you, too." He writes something at the bottom of the list, and blows on the ink to dry it.`,
+          t: `"If I stop now, then they all died for nothing," says the abbot. "You must see that. I am sorry, but I cannot let you go back up." He adds the party to the bottom of his list of the dead.`,
           o: [{ n: 'Fight.', to: null }],
         },
         beds: {
-          t: `"They went home," {hero} tells the abbot. "To their own beds. They waited there for somebody to say good night." The abbot opens his mouth, and nothing comes out. Behind him his followers look at one another. He had searched every grave in the valley. He had not looked upstairs.`,
+          t: `"They went home," {hero} tells the abbot. "To their own beds. They waited there for somebody to say good night." The abbot cannot speak. Behind him his followers look at one another. He had searched every grave in the valley, but he had never looked in the children's beds.`,
           o: [{ n: 'It is not too late to stop.', to: 'late' }],
         },
         late: {
-          t: `"It is, though," he says gently. "I have been doing this for forty nights. If I put it down, I shall have to look at it." His hand shakes as he raises the staff. The next fight begins with Bless, and every spell can be cast one more time.`,
+          t: `"It is too late," he says gently. "I have done this for forty nights, and people have died because of it. If I stop now, I shall have to think about that." His hand shakes as he raises the staff. The next fight begins with Bless, and every spell can be cast one more time.`,
           o: [{ n: 'Fight.', to: null, ok: { say: `"Thank you for telling me," says Abbot Corvane.`, fx: { blessed: 1, casts: 1 } } }],
         },
       },
@@ -1486,15 +1486,15 @@ export const BOSS = {
       start: 'a',
       nodes: {
         a: {
-          t: `The small bells stop, one after another. The great one does not. Two short strokes, and a rest. Abbot Corvane lies where he fell, and he is dying. "You thought that it was me," he says. "I only silenced the eight bells, so that I could hear the ninth. Listen. Those are very small hands."`,
+          t: `The small bells stop, one after another, but the great one goes on: two short strokes, and a rest. Abbot Corvane is dying. "You thought that it was me," he says. "I only silenced the eight bells, so that I could hear the ninth. Listen to how weakly it is rung. Those are very small hands."`,
           o: [{ n: 'Who is ringing it?', to: 'b' }],
         },
         b: {
-          t: `"A child. She is lost, and she is ringing for somebody to come. The dead heard her, and they did what neighbours do. They got up and went from door to door to ask for help. They were never coming home. They were out looking for her. And I wrote down that they were mine."`,
+          t: `"A child. She is lost, and she is ringing for somebody to come. The dead heard her, and they got up to help. They went from door to door to ask whether anybody had seen her. They were never coming home. They were out looking for her, and I did not understand it."`,
           o: [{ n: 'Whose child is she?', to: 'c' }],
         },
         c: {
-          t: `"Halvard Morrow's. He is below, on the sixth level, and he is casting a tenth bell. It will call the living as well as the dead. Stop him. Then go to the girl. But find out what she is called first. She will not go with a stranger." "I ought to have asked," he says, and then he is dead.`,
+          t: `"Halvard Morrow's. He is below, on the sixth level, and he is casting a tenth bell. It will call the living as well as the dead. Stop him. Then go to the girl. But find out what she is called first. She will not go with a stranger." "I ought to have asked her," he says, and then he is dead.`,
           o: [{ n: 'Go down to the Foundry.', to: null, fx: { flag: 'corvane' } }],
         },
       },
@@ -1510,7 +1510,7 @@ export const BOSS = {
       start: 'a',
       nodes: {
         a: {
-          t: `He is much too tall. As each part of him wore out, he made a new one in bronze. He has his back to the door and he does not turn round, not even when the great bell rings beside him. Then the party's shadows fall across his work. "NOT FINISHED," says Halvard Morrow, far too loudly.`,
+          t: `Halvard Morrow is much too tall. Whenever a part of his body wore out, he made himself a new one of bronze. He stands with his back to the door, and he does not notice the great bell that is ringing right beside him. Then he sees the shadows of the party. "NOT FINISHED," he says, far too loudly.`,
           o: [
             { n: 'Shout at him to stop.', to: 'shout' },
             { n: 'Hold up the little shoe.', to: 'shoe', need: { flag: 'shoe' } },
@@ -1519,19 +1519,19 @@ export const BOSS = {
           ],
         },
         shout: {
-          t: `He watches their mouths move, and shakes his head. "NINE BELLS," he says. "SHE HAS NOT HEARD ONE OF THEM. THE TENTH WILL BE LOUD ENOUGH." Behind him the ninth bell rings, twice and a rest. He does not so much as blink. He cannot hear it. He has not heard anything for three hundred years.`,
+          t: `He sees their mouths move, and shakes his head. "NINE BELLS," he says. "SHE HAS NOT HEARD ONE OF THEM. THE TENTH WILL BE LOUD ENOUGH." Behind him the ninth bell rings, twice and a rest. He does not notice it. He has not heard anything for three hundred years.`,
           o: [{ n: 'Fight.', to: null }],
         },
         shoe: {
-          t: `He puts down his tongs. He takes the shoe in a hand made of bronze, and he does up the buckle without looking, as one who has done it every morning. "SHE HAD THE OTHER ONE ON," he says. Then, more quietly, "Where did you get this?" The next fight begins with Bless.`,
+          t: `He puts down his tongs and takes the shoe in a hand made of bronze. He does up the buckle, as he did for her every morning. "SHE HAD THE OTHER ONE ON," he says. Then, more quietly, "Where did you get this?" The next fight begins with Bless.`,
           o: [{ n: 'Point at the bell behind him.', to: 'turn', fx: { flag: 'knew', blessed: 1 } }],
         },
         slate: {
-          t: `He reads it. He wipes his eyes with the back of a bronze wrist, and he reads it again. "I made it up," he says. "The name. Her mother wanted Agnes." It is the first thing he has said that was not a shout. Every spell can be cast one more time in the next fight.`,
+          t: `He reads it. He wipes his eyes, and he reads it again. "I chose that name," he says. "Her mother wanted to call her Agnes." It is the first thing that he has said without shouting. Every spell can be cast one more time in the next fight.`,
           o: [{ n: 'Point at the bell behind him.', to: 'turn', fx: { flag: 'knew', casts: 1 } }],
         },
         turn: {
-          t: `He will not look. "It is nearly cool," he says. "An hour. I only need another hour, and then she will hear me." A man who has worked at one thing for three hundred years cannot put it down because somebody asks him to. He picks up his hammer, and he is crying.`,
+          t: `He will not look. "It is nearly finished," he says. "I only need another hour, and then she will hear me." He has worked on this for three hundred years, and he cannot stop now. He picks up his hammer, and he is crying.`,
           o: [{ n: 'Fight.', to: null }],
         },
       },
@@ -1542,17 +1542,17 @@ export const BOSS = {
       start: 'a',
       nodes: {
         a: {
-          t: `The mould of the tenth bell cracks from top to bottom, and the metal runs away down the drains. Halvard Morrow lies with his cheek against the floor. The ninth bell rings. He puts his palm flat on the stone, and he frowns. "What is that?" he says. "How long has that been going on?"`,
+          t: `The mould of the tenth bell breaks, and the metal runs away down the drains. Halvard Morrow lies on the floor. The ninth bell rings. He cannot hear it, but now he feels it in the stone under his hand. "What is that?" he says. "How long has that been going on?"`,
           o: [{ n: 'Tap it out for him: two, and a rest.', to: 'b' }],
         },
         b: {
           t: [
             {
               if: { flag: 'knew' },
-              t: `He knows it at once. He taught it to her. He looks at the bell, a few steps from his own bench, and at the rope, and he sees who is holding it. He cannot get up. He begins to crawl. Somebody will have to reach her first, and say the right thing.`,
+              t: `He knows it at once, because he taught it to her. He looks at the bell, only a few steps from his own bench, and he sees who is holding the rope. He cannot stand up, but he begins to crawl towards her. Somebody will have to reach her first, and say the right thing.`,
             },
             {
-              t: `He goes very still. "That is what I taught her," he says. "If she was ever lost." He tries to say a name, and he finds that it is gone. He used up everything else to make the bells, and that must have gone in with the rest. He closes his eyes. The rope is still moving.`,
+              t: `He lies very still. "That is what I taught her," he says. "She was to do it if she was ever lost." He tries to say her name, but he has forgotten it, as he has forgotten everything except his work. He closes his eyes. The girl is still pulling the rope.`,
             },
           ],
           o: [
@@ -1562,7 +1562,7 @@ export const BOSS = {
         },
         // The last time that somebody can tell him. The party may have learned the name after it had begun to fight him.
         c: {
-          t: `The scratching makes him open his eyes. He puts a bronze finger under the word and moves it along, letter by letter, like a child who is learning to read. "Ysolde," says Halvard Morrow. He looks up, and he sees who is holding the rope. He cannot get up. He begins to crawl. Somebody will have to reach her first.`,
+          t: `He feels the writing beside his hand, and opens his eyes. He moves a bronze finger along under the word, letter by letter. "Ysolde," says Halvard Morrow. He looks up, and he sees who is holding the rope. He cannot stand up, but he begins to crawl towards her. Somebody will have to reach her first.`,
           o: [{ n: 'Go to the girl at the rope.', to: null, fx: { flag: 'founder' } }],
         },
       },
@@ -4278,18 +4278,18 @@ export const ENDINGS = {
       [
         {
           if: { flag: 'knew', not: 'shoe' },
-          t: `Halvard Morrow takes his daughter's hand, and the two of them walk out past the furnaces. She is telling him about the ice. He cannot hear a word of it. He nods in all the right places, because he has not taken his eyes off her face.`,
+          t: `Halvard Morrow takes his daughter's hand, and the two of them walk out past the furnaces. She is telling him about the ice. He cannot hear a word of it, but he nods, and he does not take his eyes off her face.`,
         },
         {
           if: { flag: 'knew' },
-          t: `Halvard Morrow does up the buckle of a small black shoe. Then he takes his daughter's hand, and the two of them walk out past the furnaces. She is telling him about the ice. He cannot hear a word of it. He nods in all the right places, because he has not taken his eyes off her face.`,
+          t: `Halvard Morrow puts the small black shoe on his daughter's foot and does up the buckle. Then he takes her hand, and the two of them walk out past the furnaces. She is telling him about the ice. He cannot hear a word of it, but he nods, and he does not take his eyes off her face.`,
         },
         {
-          t: `{hero} and the girl walk out past the furnaces, up through the bones, and past the long table. She has a great many questions. At the river gate it is just getting light. She says that she can see her house from here. Nobody else can see a house. When {hero} looks down, there is nobody there.`,
+          t: `{hero} and the girl walk out past the furnaces, up through the bones, and past the long table. She asks a great many questions. At the river gate it is just getting light. "I can see my house from here," she says. Nobody else can see a house. When {hero} looks down, she is gone.`,
         },
       ],
-      `Behind them, the news goes from one to the next, up every stair and along every street. The dead are not good at talking, but they can manage one word. "Found," they say. "She is found." A dead man on Odile Marrick's doorstep raises his hat, and turns, and goes back to bed.`,
-      `By sunrise there is nobody left to bury. Every grave in Vessen has been filled in from the inside, and somebody has even smoothed the earth. The ninth bell hangs perfectly still. When Bastien Orr strikes it with his hammer, to see, it makes no sound at all.`,
+      `The dead pass on the news, up every stair and along every street. They are not good at talking, but they can manage one word. "Found," they say. "She is found." A dead man on Odile Marrick's doorstep raises his hat, turns round, and goes back to his grave.`,
+      `By sunrise all the dead are back in their graves, and they have even smoothed the earth over themselves. The ninth bell hangs perfectly still. When Bastien Orr strikes it with his hammer, to try it, it makes no sound at all.`,
       [
         {
           if: { flag: 'clappers', not: 'knew' },
@@ -4297,14 +4297,14 @@ export const ENDINGS = {
         },
         {
           if: { flag: 'clappers' },
-          t: `That evening the eight bells ring over the town. They ring for supper and for bed, and for no other reason. Afterwards people stand at their doors for a while and listen to how quiet it is. Somewhere down by the river, a child laughs, and somebody much older laughs too.`,
+          t: `That evening the eight bells ring over the town. They ring for supper and for bed, and for no other reason. Afterwards people stand at their doors for a while and listen to how quiet it is. Somewhere down by the river, a child laughs, and her father laughs with her.`,
         },
         {
           if: { not: 'knew' },
           t: `That evening there is no bell at all. The eight bells in the tower still have no tongues, and for once nobody minds. People stand at their doors for a while and listen to how quiet it is. Somewhere down by the river, a child laughs.`,
         },
         {
-          t: `That evening there is no bell at all. The eight bells in the tower still have no tongues, and for once nobody minds. People stand at their doors for a while and listen to how quiet it is. Somewhere down by the river, a child laughs, and somebody much older laughs too.`,
+          t: `That evening there is no bell at all. The eight bells in the tower still have no tongues, and for once nobody minds. People stand at their doors for a while and listen to how quiet it is. Somewhere down by the river, a child laughs, and her father laughs with her.`,
         },
       ],
     ],
@@ -4313,30 +4313,30 @@ export const ENDINGS = {
     n: 'The Eight Bells',
     if: { flag: 'end_eight' },
     pages: [
-      `Brother Anselm hangs the eight tongues again, with a spanner and a good deal of language that he did not learn in the abbey. At dusk, eight people who have never rung a bell before take hold of eight ropes and pull.`,
-      `It is a terrible noise, and it is the best thing that anybody in Vessen has ever heard. All through the valley the dead stop and look about them. Whatever they were listening for, they have lost it. They wait a little longer, to be sure. Then they go back and lie down.`,
-      `The town sleeps. There is a list of ringers on the inn door, and there always will be, because it can never be missed, not for a single night. The new ringers ask what would happen if it were. They are told that it is a tradition.`,
-      `The people who were there do not talk about it. But there is a gap between the seventh bell and the eighth, no longer than a breath, and every one of them has learned to cough in it. If you do not cough, you can hear her. Two short strokes, and a rest.`,
+      `Brother Anselm hangs the eight tongues in their bells again, and he swears a good deal while he does it. At dusk, eight people who have never rung a bell before take hold of eight ropes and pull.`,
+      `It is a terrible noise, and everybody in Vessen is happy to hear it. All through the valley the dead stop and look about them. They cannot hear the ninth bell any more. They wait a little longer, to be sure. Then they go back and lie down.`,
+      `The town can sleep. But now the eight bells have to be rung every night, for ever, and not one night may be missed. There is a list of ringers on the inn door. When the new ringers ask why it is so important, they are only told that it is a tradition.`,
+      `The people who were there do not talk about it. But there is a short gap between the seventh bell and the last, and they have all learned to cough in it. If you do not cough, you can hear the girl. She is still ringing: two short strokes, and a rest.`,
     ],
   },
   rope: {
     n: 'The One Who Holds the Rope',
     if: { flag: 'end_rope' },
     pages: [
-      `{hero} rings the ninth bell once, only to see. From this side it is not a cruel sound. It is very clear, and it goes a long way, and everything that hears it stops what it is doing and turns round.`,
-      `The girl looks at her empty hands. "Will you wait here, then?" she asks. "Instead of me?" She wanders off among the furnaces, trying the doors. After a while nobody can hear her any more.`,
-      `The dead want to be told what to look for. {hero} tells them to lie down, and all of them lie down at once, from here to the sea. Vessen is saved, exactly as promised. {hero} fully intends to let go of the rope after that.`,
-      `Odile Marrick sends the money down on the kitchen hoist. It comes up again untouched. The ninth bell does not ring any more. But late at night, the whole valley wakes at the same moment and lies still in the dark, because somebody far below is thinking about it.`,
+      `{hero} rings the ninth bell once, only to try it. The sound is very clear, and it goes a long way. All the dead who hear it stop what they are doing and turn round.`,
+      `The girl looks at her empty hands. "Will you wait here, then?" she asks. "Instead of me?" She goes off among the furnaces to look for her father, and tries all the doors. After a while nobody can hear her any more.`,
+      `The dead wait for an order. {hero} tells them to lie down, and all of them lie down at once, from here to the sea. Vessen is saved, exactly as promised. {hero} means to let go of the rope after that, and does not do it.`,
+      `Odile Marrick sends the money down on the kitchen hoist. It comes up again untouched. The ninth bell does not ring any more. But some nights the whole valley wakes at the same moment and lies still in the dark, because {hero} is still down there, and still holding the rope.`,
     ],
   },
   break: {
     n: 'The Broken Bell',
     if: { flag: 'end_break' },
     pages: [
-      `It takes eleven blows. At the eleventh the ninth bell gives a cry that rattles every window in Vessen, and it splits from top to bottom.`,
-      `The dead fall where they stand, on the stairs, in the lanes, with their hands still raised to knock. It is not a peaceful end, but it is an end, and it will do. Edda Harrow works until the spring to put them all back. She lays each one down as if it had only been tired.`,
-      `The party looks for the girl afterwards, for much longer than anybody can afford. The rope is still swinging. There is a wet footprint on the stone, and it takes a whole day to dry.`,
-      `People sleep again, and they are grateful, and they say so. Bastien makes the pieces into door hinges. They are good hinges. But on some nights, very late, the doors of Vessen move a little on their own. Twice, and then a rest. There is never anybody there.`,
+      `It takes eleven blows. At the last of them the ninth bell gives a cry that rattles every window in Vessen, and it splits from top to bottom.`,
+      `The dead fall where they stand, on the stairs and in the lanes, some with their hands still raised to knock. It is not a peaceful end, but they do not get up again. Edda Harrow works until the spring to bury them all once more, and she is gentle with every one of them.`,
+      `The party looks for the girl for a long time, and does not find her. The rope is still swinging. Beside it is one wet footprint on the stone, and it takes a whole day to dry.`,
+      `People can sleep again, and they are grateful. Bastien makes the pieces of the bell into door hinges. But on some nights, very late, all the doors in Vessen move by themselves: twice, and then a rest. The girl is still looking for her father.`,
     ],
   },
 };
@@ -4345,7 +4345,7 @@ export const ENDINGS = {
 export const AFTER = [
   {
     if: { flag: 'written' },
-    t: `In the burial book of Vessen, a number has been struck out. Above it, in Miss CJ's handwriting, it says, "Ysolde Morrow, aged nine." Miss CJ has begun to go through the rest of the book for other numbers. She has found six.`,
+    t: `In the burial book of Vessen, a number has been struck out. Above it, in Miss CJ's handwriting, it says, "Ysolde Morrow, aged nine." Miss CJ has found six more people in the book who only have a number, and she is trying to find out their names.`,
   },
   {
     if: { flag: 'ringback' },
@@ -4357,19 +4357,19 @@ export const AFTER = [
   },
   {
     if: { flag: 'beds' },
-    t: `Somebody goes down every evening, at bedtime, and says good night to thirty-one small beds. Nobody ever answers now. It does not seem right to stop.`,
+    t: `Every evening, at bedtime, somebody goes down and says good night at the thirty-one small beds. The children are at rest now, and they do not answer, but nobody wants to stop.`,
   },
   {
     if: { flag: 'jem' },
-    t: `Jem Wick takes over the stables at the inn. He takes flowers to the ninth row every Sunday, and tells his parents everything, including the parts that he ought to leave out.`,
+    t: `Jem Wick takes over the stables at the inn. Every Sunday he takes flowers to the grave of his parents, and tells them everything, even the things that they would have scolded him for.`,
   },
   {
     if: { flag: 'tobin' },
-    t: `Tobin Orr makes his first good hinge that winter. His uncle looks at it for a long time and says that he has seen worse. Tobin tells people about it for years.`,
+    t: `Tobin Orr makes his first good hinge that winter. His uncle looks at it for a long time and says that he has seen worse. From Bastien that is high praise, and Tobin tells people about it for years.`,
   },
   {
     if: { flag: 'toldsoldiers' },
-    t: `Four letters hang in a frame in the reeve's hall. Under them is a list of nine names, and Odile Marrick reads it aloud on the first night of every winter, before anybody is allowed to eat.`,
+    t: `Odile Marrick has hung the four letters in a frame in her hall, with the names of the nine soldiers under them. On the first night of every winter she reads the names aloud, before anybody is allowed to eat.`,
   },
   {
     if: { flag: 'knew', not: 'end_home' },
@@ -4377,15 +4377,15 @@ export const AFTER = [
   },
   {
     if: { flag: 'childtold' },
-    t: `Nobody straightens the jars in Pell's shop any more. He does it himself now, every evening, until each label faces the front. Then he says good night, and puts a lamp in the window all the same.`,
+    t: `Pell's mother is at rest, and nobody comes at night to straighten the jars in his shop. He does it himself now, every evening. Then he says good night to her, and puts a lamp in the window all the same.`,
   },
   {
     if: { flag: 'giftdoors' },
-    t: `Every house in Vessen has a new oak door with a brass knocker. For a long time nobody can hear one without holding their breath. Then, one evening in May, it is only a neighbour who wants to borrow an egg.`,
+    t: `Every house in Vessen has a new oak door with a brass knocker. For a long time people are afraid whenever somebody knocks. Then, one evening in May, it is only a neighbour who wants to borrow an egg, and nobody is afraid any more.`,
   },
   {
     if: { flag: 'giftgrain' },
-    t: `Three carts come over the hill from Carrow before the snow has melted. Nobody in Vessen goes hungry that spring. The families from the hills hear of it, and bring their beds.`,
+    t: `Three carts of grain come over the hill from Carrow before the snow has melted. Nobody in Vessen goes hungry that spring. The families who fled to the hills hear of it, and come back to live in the town.`,
   },
   {
     if: { flag: 'giftschool' },
@@ -4393,7 +4393,7 @@ export const AFTER = [
   },
   {
     if: { flag: 'kind' },
-    t: `Odile only ever counted out half of the money. The rest had been put aside for seed since the first evening. "You had the look of somebody who meant it," she says.`,
+    t: `Odile only ever counted out half of the money. She had put the rest aside for seed on the first evening. "I could see that you meant it," she says.`,
   },
 ];
 

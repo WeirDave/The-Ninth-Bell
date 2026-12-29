@@ -55,8 +55,8 @@ export const ELSEWHERE = [
   ],
   ['and he turns the jars to the front himself.', 'and he turns the apples to the front himself.'],
   [
-    "Nobody straightens the jars in Pell's shop any more. He does it himself now, every evening, until each label faces the front. Then he says good night, and puts a lamp in the window all the same.",
-    "Nobody straightens the apples on Pell's stall any more. He does it himself now, every evening, until each one has its best side to the front. Then he says good night, and leaves a lamp on the counter all the same.",
+    "Pell's mother is at rest, and nobody comes at night to straighten the jars in his shop. He does it himself now, every evening. Then he says good night to her, and puts a lamp in the window all the same.",
+    "Pell's mother is at rest, and nobody comes at night to straighten the apples on his stall. He does it himself now, every evening. Then he says good night to her, and leaves a lamp on the counter all the same.",
   ],
 ];
 export const here = t => ELSEWHERE.reduce((s, [a, b]) => s.replace(a, b), t);
