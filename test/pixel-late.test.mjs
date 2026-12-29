@@ -7,7 +7,8 @@ import { ICON } from '../pixel/icons.js';
 import { MASTERY, MASTERIES, MASTER_LEVEL } from '../pixel/mastery.js';
 import { LATE_GEAR, LATE_FROM, CORES, CHIME } from '../pixel/late.js';
 import { TREE, TALENTS, choicesOf } from '../pixel/talents.js';
-import { SINGLE, TOP_LEVEL, XP, xpFor } from '../pixel/party.js';
+import { CLASSES, SINGLE, TOP_LEVEL, XP, xpFor } from '../pixel/party.js';
+import { WEAPONS, mayUse } from '../pixel/weapons.js';
 import { PAIRS } from '../pixel/classes.js';
 import { check, play } from './pixel-bot.mjs';
 import { game, SEED } from './sim/games.mjs';
@@ -167,6 +168,39 @@ test('Gatekeeper strikes the first enemy that walks within reach, every second r
   assert.ok(d.dead);
   assert.equal(H.over, 'won');
   check(H);
+});
+
+test('whoever may strike back can do it with every weapon, also a thief who leads with a bow', () => {
+  let n = 0;
+  for (const cls in CLASSES)
+    for (const wep of Object.keys(WEAPONS).filter(w => mayUse(cls, w))) {
+      const S = game(SEED, [cls]);
+      S.party[0].wep = wep;
+      S.party[0].level = TOP_LEVEL;
+      S.party[0].talents = [...new Set([...TREE[cls].flat(), 'riposte', 'sentry'])];
+      Saga.descend(S, 1);
+      Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0);
+      S.talk = null;
+      const F = Saga.battle(S),
+        [h] = F.heroes;
+      F.units = [h];
+      F.props = {};
+      Object.assign(h, { x: 1, y: 2, held: 0, barred: undefined, struck: undefined, hp: 900, max: 900 });
+      const f = F.foe('sworn', 2, 2);
+      f.hp = f.max = 900;
+      F.d20 = () => 1;
+      F.take();
+      F.strike(f, h, null);
+      assert.ok(
+        F.take().some(e => e.hear === 'riposte'),
+        `${cls} ${wep}`,
+      );
+      f.x = 5;
+      F.side = 'hero';
+      F.endTurn();
+      n++;
+    }
+  assert.ok(n > 100, `${n}`);
 });
 
 test('Second Breath gives a second turn every third round, without an action of its own', () => {

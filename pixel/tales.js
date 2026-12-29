@@ -1031,7 +1031,12 @@ export const WAIT = 2;
 export function begin(S, m) {
   if (m.tale || m === leaderOf(S.party)) return;
   const parts = partsOf(m.cls),
-    L = Object.keys(TALES).filter(id => parts.includes(TALES[id].cls) && !S.told.includes('tale:' + id));
+    left = c => Object.keys(TALES).filter(id => TALES[id].cls === c && !S.told.includes('tale:' + id)),
+    // Somebody of two classes has more to choose from, and leaves a story for each of those who have only the one class.
+    needed = c => S.party.filter(q => q !== m && q !== leaderOf(S.party) && !q.tale && q.cls === c).length,
+    spare = parts.length > 1 ? parts.filter(c => left(c).length > needed(c)) : parts,
+    from = spare.some(c => left(c).length) ? spare : parts,
+    L = Object.keys(TALES).filter(id => from.some(c => left(c).includes(id)));
   if (!L.length) return;
   const id = L[(S.seed + S.party.indexOf(m) + S.told.length) % L.length],
     F = S.tally.fights,

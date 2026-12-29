@@ -141,8 +141,8 @@ test('the last words about Corporal Reed fit whether the guard was taken over wi
 });
 
 test('everybody who is hired gets one story of their own class, and nobody else in that game has it', () => {
-  for (const c of Object.keys(CLASSES)) {
-    const S = game(SEED, ['fighter', c, c, c === 'mage' ? 'thief' : 'mage']);
+  for (const [c, seed] of Object.keys(CLASSES).flatMap(k => Array.from({ length: 9 }, (_, i) => [k, SEED * 10 + i]))) {
+    const S = game(seed, ['fighter', c, c, c === 'mage' ? 'thief' : 'mage']);
     Saga.descend(S, 1);
     assert.equal(S.party[0].tale, undefined, 'not the player');
     const L = S.party.slice(1).map(m => m.tale);

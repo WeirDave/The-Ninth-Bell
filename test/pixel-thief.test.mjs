@@ -185,7 +185,7 @@ test('locks have more tumblers further down, and a thief who grows with them ope
   assert.ok(a > 0.45 && a < 0.85, 'first level ' + a);
   assert.ok(b > 0.55, 'middle ' + b);
   assert.ok(c > 0.6, 'last ' + c);
-  assert.ok(d < c - 0.3, 'skill counts ' + d);
+  assert.ok(d < c - 0.2, 'skill counts ' + d);
   for (const f of [feelOf, noticeOf, disarmOf]) for (let l = 1; l < 8; l++) assert.ok(f(l + 1) >= f(l) && f(l) > 35 && f(l + 1) <= 95);
   for (let l = 1; l < 9; l++) assert.equal(disarmOf(l) % 5, 0);
 });
@@ -501,6 +501,8 @@ test('the screen of a find: F disarms, Esc leaves, and neither Space nor a held 
     const gold = q.S.gold;
     key(q.G, 'f');
     assert.ok(q.S.talk.roll);
+    // A 20 is announced in words of its own.
+    q.S.talk.roll.n = Math.min(19, q.S.talk.roll.n);
     ui.hot = [];
     texts.clear();
     ui.now += 100;

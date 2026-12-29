@@ -391,11 +391,14 @@ test('the map has dots where a hall goes on unexplored, and none for a corner th
 });
 
 test('dots never give away a hidden door, and they lead to stairs that nobody has seen', () => {
+  let hidden = 0;
   for (let i = 0; i < 12; i++) {
     const L = makeLevel(base + i * 7, 1, { events: {}, notes: {} }),
       doors = L.things.filter(t => t.k === 'secret'),
       hoards = L.things.filter(t => t.behind);
-    assert.ok(doors.length && hoards.length);
+    // A few levels have no hidden door at all.
+    assert.equal(!!doors.length, !!hoards.length);
+    hidden += doors.length;
     // Everything but the small rooms behind the hidden doors has been seen.
     const from = [[L.start.x, L.start.y]],
       met = new Set([from[0].join()]);
@@ -423,6 +426,7 @@ test('dots never give away a hidden door, and they lead to stairs that nobody ha
     const down = L.things.find(t => t.k === 'down');
     assert.equal(see(([x, y]) => x !== down.x || y !== down.y).length, 1);
   }
+  assert.ok(hidden > 6, `${hidden}`);
 });
 
 test('the key of the large map names every mark on it', () => {

@@ -12,7 +12,7 @@ import { naming, newCreate } from './create.js';
 import { newOpening, telling } from './opening.js';
 import { drawSaga, sagaKey } from './campaign.js';
 import { thiefOf } from './thief.js';
-import { enterWalk, walkKey, walkPointer, walkPos, walkStop } from './walk.js';
+import { enterWalk, mapShown, roomNow, walkKey, walkPointer, walkPos, walkStop } from './walk.js';
 import {
   canvas,
   cv,
@@ -65,7 +65,7 @@ import {
 import { SHOT } from './art.js';
 import { drawSmite, LANDS as STRIKES, GONE } from './smite.js';
 import { BITE, BLASTS, CALLS, FOR_ALL, HUE, LANDS, clear as clearSpells, drawFlying, drawSpells, spell } from './spellfx.js';
-import { MISS, SLIP, meant, whole, keep, inside, pinch, upon, follow } from './touch.js';
+import { MISS, SLIP, meant, whole, keep, inside, fitting, pinch, upon, follow } from './touch.js';
 import { sheet, openSheet, sheetKey } from './character.js';
 import { inPlace, arrow } from './town.js';
 import { openGrowth, rising } from './growth.js';
@@ -91,6 +91,7 @@ import { refresh as refreshDev, startDev } from './dev.js';
 import { drawScreen, drawTitle, settings, tree, opt, keepOpt, filling, silence, drawSpeaker, SPEAKER, notThere } from './screens.js';
 import { openOther } from './other.js';
 import { VERSION_NOW } from './versions.js';
+import * as Log from './playlog.js';
 import { evenAt, fill, filledAlready, overlay } from './window.js';
 import { spot, diamond } from './ground.js';
 import { FINE } from './model.js';
@@ -1400,6 +1401,9 @@ const game = {
   get visiting() {
     return !!visit;
   },
+  get options() {
+    return opt;
+  },
   /** The player's own game, also during a visit. */
   get real() {
     return visit ? visit.S : S;
@@ -2335,7 +2339,8 @@ function drawFight(dt) {
     const [x, y] = foot(f.v);
     g.globalAlpha = 1;
     const under = thrown.some(q => q.v === f.v && q.R.save);
-    mid(x, y - (under ? 8 : tall(f.v.u.kind) + 12) - k * 14, f.s, f.c);
+    // Somebody at the side of the hall may be told more than there is room for.
+    mid(Math.round(fitting(near, x, tw(f.s))), y - (under ? 8 : tall(f.v.u.kind) + 12) - k * 14, f.s, f.c);
   }
   floats = floats.filter(f => now - f.t < 1100);
   thrown = thrown.filter(q => q.left || now - q.at < READ);
@@ -2555,7 +2560,7 @@ function drawHud(ready, P) {
       if (many !== undefined) right(px + 108, 183 - up, `x${many}`);
       const one = D?.ok && D.hits.length === 1 && !bad && !D.hits[0].avg ? D.hits[0] : null;
       if (D && !D.ok && hover && A.t !== 'self') {
-        text(px + 6, 195, D.why, '#ff9a7a');
+        wrap(D.why, 103).forEach((l, i) => text(px + 6, 195 + i * 10, l, '#ff9a7a'));
       } else if (D?.ok && one && one.lo) {
         text(px + 6, 194, `Hits ${one.p}%${opt.rolls && one.p < 100 ? ` (${needOf(one.p)}+)` : ''}`);
         right(px + 108, 194, one.lo === one.hi ? one.lo : `${one.lo}-${one.hi}`, '#ffffff');
@@ -2574,7 +2579,9 @@ function drawHud(ready, P) {
         text(px + 6, 204, ABIL[k].cd ? 'Each may be missed' : A.sure ? 'Nobody can resist' : 'Half if they save', DIM);
         if (bad) {
           rect(px + 4, 213, 106, 9, '#6a1428');
-          mid(px + 57, 214, `${F.unit(bad.id).name} ${burns ? 'will burn' : 'is in the way'}!`, '#ffe8dc', false);
+          const { name } = F.unit(bad.id),
+            all = `${name} ${burns ? 'will burn' : 'is in the way'}!`;
+          mid(px + 57, 214, tw(all) > 104 ? `Hits ${short(name, 104 - tw('Hits !'))}!` : all, '#ffe8dc', false);
         } else if (burns && k !== 'light' && D.tiles.some(p => F.props[p] === 'barrel')) text(px + 6, 214, 'Sets off the oil', OR);
         else if (!A.sure) text(px + 6, 214, ABIL[k].cd ? '% is the chance to hit' : '% is for full damage', DIM);
       } else L.forEach((l, i) => text(px + 6, 194 - up + i * 10, l, DIM));
@@ -2963,10 +2970,40 @@ function snapTo() {
   if (!hover) ui.ptr = meant(ui.hot, ui.ptr, walking() && ui.ptr.y < VIEW ? MISS / 2 : MISS);
 }
 const onButton = p => ui.hot.some(b => b.fn && p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h);
+/** What the log calls the page that is open. */
+const pageName = () =>
+  (visit ? 'visit: ' : '') +
+  (elsewhere
+    ? 'another window'
+    : settings.open()
+      ? 'settings'
+      : paused()
+        ? 'menu'
+        : title
+          ? 'title'
+          : making
+            ? 'new character'
+            : sheet.id
+              ? 'person'
+              : journal.open
+                ? 'journal'
+                : tree.open
+                  ? 'talents'
+                  : walking() && mapShown()
+                    ? 'map'
+                    : 'game');
 function hit(byFinger) {
   look();
   const b = ui.hot.findLast(inBox),
     was = title;
+  if (Log.recording()) {
+    const at = !b?.fn && inFight() && hover && F.up.concat(F.foes).find(u => u.x === hover[0] && u.y === hover[1]);
+    Log.clicked(
+      b?.fn && b,
+      ui.ptr,
+      !b?.fn && inFight() && hover ? { x: hover[0], y: hover[1], on: at ? at.cls || at.kind : '', by: sel?.cls, use: ab || 'walk' } : null,
+    );
+  }
   // Moving somebody twice in line takes two quick clicks, and neither turns into anything else.
   if (
     !title &&
@@ -3204,6 +3241,8 @@ addEventListener('keydown', raw => {
     return;
   }
   wake();
+  // The name of a hero is nobody's business, so nothing is written down while one is made.
+  if (!making && !e.repeat) Log.note('key', { s: e.key });
   ui.typed = true;
   /* The box about a person closes until the pointer moves again. */ const k = e.key.toLowerCase();
   if (HOLDS.includes(k) && !e.repeat) heldAt = clock;
@@ -3471,8 +3510,10 @@ function drawFrame(t) {
     else never();
   }
   // The words are only gathered while somebody may want them.
-  const lists = (ring.at || wanted()) && !ui.words;
+  const read = ring.at || wanted(),
+    lists = (read || Log.recording()) && !ui.words;
   if (lists) ui.words = [];
+  Log.watch(t - last, VERSION_NOW, opt, () => ({ S: title ? null : S, F: inFight() ? F : null, page: pageName(), ...(walking() && { room: roomNow(), pos: walkPos() }) })); // prettier-ignore
   // The first frame can be older than the moment it was asked for. A frame that failed must not leave its shift or its scale to the next.
   const dt = Math.max(0, Math.min(0.05, (t - last) / 1000));
   last = t;
@@ -3528,8 +3569,11 @@ function drawFrame(t) {
   if (!elsewhere) drawSpeaker(...SPEAKER, quiet);
   if (ring.at && !elsewhere) drawRing();
   if (ui.words) {
-    hear(ui.words);
-    tellRing(ring.at && ringed(), ui.words);
+    if (read || !lists) {
+      hear(ui.words);
+      tellRing(ring.at && ringed(), ui.words);
+    }
+    Log.heard(ui.words);
     if (lists) ui.words = null;
   }
   if (!elsewhere) describe();

@@ -689,6 +689,41 @@ test('a fight can be played with the keys alone', async () => {
   assert.equal(Pause.paused(), 'menu');
   await press('Escape');
 });
+test('why something cannot be done, and who is in the way of it, stay inside the panel at the right', async () => {
+  const at = async (x, y) => {
+      point('pointermove', ...B.spot(x, y));
+      await frame();
+      ui.words = [];
+      await frame();
+      const L = ui.words;
+      ui.words = null;
+      for (const q of L) assert.ok(q.x >= 0 && q.x + q.w <= 480, `"${q.s}" from ${q.x} to ${q.x + q.w}`);
+      return L.map(q => q.s).join(' ');
+    },
+    choose = async (cls, ab) => {
+      while (B.sel.cls !== cls) await press('Tab');
+      await press(String(B.sel.bar.indexOf(ab) + 1));
+    },
+    f = await fight({
+      edit: q => {
+        const c = q.heroes.find(h => h.cls === 'cleric'),
+          m = q.heroes.find(h => h.cls === 'mage');
+        [c.x, c.y, m.x, m.y] = [8, 3, 5, 3];
+        c.bar[1] = 'unseen';
+        m.bar[1] = 'fireball';
+        m.uses.fireball = c.uses.unseen = 2;
+        c.name = 'Andromolight';
+        [q.foes[0].x, q.foes[0].y] = [9, 3];
+      },
+    }),
+    [foe] = f.foes;
+  await choose('cleric', 'unseen');
+  assert.match(await at(foe.x, foe.y), /Pick an ally or yourself/);
+  await press('Escape');
+  await choose('mage', 'fireball');
+  assert.match(await at(foe.x, foe.y), /Hits Andromolight!|Andromolight will burn!/);
+  await press('Escape');
+});
 test('with "Shaking and flashing" off the picture never moves', async () => {
   const { quake, HITS } = await import('../pixel/sprung.js'),
     falls = () => [...Array(20)].some((_, i) => quake('stones', HITS + i * 20).some(Boolean)),

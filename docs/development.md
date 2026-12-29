@@ -54,7 +54,7 @@ The-Ninth-Bell/
 ├── src/                        The 3D version: JavaScript modules, three.js, one stylesheet
 ├── build/                      Build script, development server, web page
 ├── test/                       Tests, run with Node's test runner
-│   └── sim/                    Simulated play, for the tests and for balance (`table.mjs` plays many campaigns, `pixel-table.mjs` whole pixel games)
+│   └── sim/                    Simulated play, for the tests and for balance (`table.mjs` plays many campaigns, `pixel-table.mjs` whole pixel games, `player.mjs` clicks and presses everything in the pixel game to find what breaks)
 ├── docs/                       Guides, and one release note per version
 ├── character pictures/         Reference pictures of the characters
 ├── The Ninth Bell.html         Built file: the whole game
@@ -151,6 +151,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `update.js` | The line on the title and the screen about a newer version |
 | `backup.js` | "Backup" |
 | `dev.js` | The dev tools: the password, the strip and the list of places |
+| `playlog.js` | The log of what somebody does while they play, which is switched on in the dev tools |
 
 ### Pictures, sound and tools
 
@@ -185,10 +186,13 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | Button | What it does |
 |---|---|
 | "Rooms" | Lists the encounters, rooms and notes that the player has come across in any saved or finished game, and goes to one. "Also show what has not been met yet (spoilers)" is off at first, and adds everything else and a new copy of each level |
+| "Log" | Only on the web page. "Record while playing", off at first, writes down what is clicked and pressed, which pages and rooms are open, how fights go, slow pictures and errors. "Save to a file" hands it over, and "Delete the log" empties it. The button shows a dot while it records, and "Exit" stops it |
 | "Start again" | The same visit from the beginning |
 | "Back to my game" | Ends the visit |
 
 A visit is a copy of the game with a rested party, in front of the chosen place, as if nobody had been there. **Nothing of it is saved**: `store` and `inBook` in `view.js` write nothing while there is a visit. The level around an encounter or a note is made anew by the present version. A room is visited in the player's own level, as it was dug.
+
+The log lies in the browser, in a database of its own (`ninthbell.log`), so that it takes no room from the saved games. **It is sent nowhere.** The name typed for a new hero is not written down, but names can be on the buttons that are clicked. `node test/sim/readlog.mjs file.json` sums up a saved one: the time on each page, clicks that hit nothing, how every fight went, where nothing happened for a long time, and errors.
 
 A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password is kept as a salted PBKDF2 hash in `dev.js`. It only keeps the tools out of the way, because everything here is in a public file.
 

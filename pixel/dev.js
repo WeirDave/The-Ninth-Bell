@@ -2,6 +2,9 @@
 // part of the picture, so that it can lie over every screen. The password only keeps it out of the way of players. It protects nothing, because
 // everything here is in a public file.
 import { places, visitTo } from './visit.js';
+import * as Log from './playlog.js';
+import { download } from './keep.js';
+import { VERSION_NOW } from './versions.js';
 
 const ON = 'ninthbell.dev',
   AT = 'ninthbell.dev.at';
@@ -154,6 +157,7 @@ function leave() {
     tell('Not while somebody moves.');
     return;
   }
+  Log.record(false);
   on = false;
   spoil = false;
   last = null;
@@ -230,7 +234,45 @@ function choose() {
   (list.querySelector('button') || tick).focus();
 }
 
+/** The log of what is played: its switch, and what can be done with what was recorded. */
+async function logs() {
+  const says = make('div', { className: 'dev-say' }),
+    tick = make('input', { type: 'checkbox', checked: Log.recording() }),
+    count = async () => {
+      const n = (await Log.entries()).length;
+      says.textContent = n ? `${n} entries so far.` : 'Nothing has been recorded yet.';
+      save.disabled = wipe.disabled = !n;
+    },
+    save = button('Save to a file', async () => {
+      const L = await Log.entries();
+      download(`The Ninth Bell - play log - ${new Date().toISOString().slice(0, 10)}.json`, Log.fileOf(L, VERSION_NOW));
+      says.textContent = `${L.length} entries are in the file. It is with the downloads of the browser.`;
+    }),
+    wipe = button('Delete the log', async () => {
+      await Log.wipe();
+      await count();
+    });
+  says.setAttribute('role', 'status');
+  tick.addEventListener('change', () => {
+    Log.record(tick.checked, VERSION_NOW, G.options);
+    refresh();
+  });
+  open(
+    'Play log',
+    make('div', {
+      textContent:
+        'Records what is clicked and pressed, which pages and rooms are open, how fights go, and errors. It stays in this browser and is sent nowhere.',
+    }),
+    make('label', {}, tick, ' Record while playing'),
+    says,
+    make('div', { className: 'dev-row' }, wipe, save, button('Close', shut)),
+  );
+  tick.focus();
+  await count();
+}
+
 let says = null,
+  log = null,
   again = null,
   home = null,
   timer = 0;
@@ -248,6 +290,7 @@ export function refresh() {
   clearTimeout(timer);
   const v = G.visiting;
   again.disabled = home.disabled = !v;
+  log.textContent = Log.recording() ? '● Log' : 'Log';
   says.textContent = v && last ? `Test visit: ${last.n}. Nothing is saved.` : '';
 }
 /** The strip is dragged by its name, and stays inside the window. */
@@ -269,12 +312,14 @@ function show() {
   home = button('Back to my game', () => (G.endVisit() ? toGame() : tell('Not while somebody moves.')), {
     title: 'Ends the visit. The game is as it was.',
   });
+  log = button('Log', logs, { title: 'Records what is played, to be read later' });
   bar = own(
     make(
       'div',
       { className: 'dev dev-bar' },
       name,
       button('Rooms', choose, { title: 'Go to a room or an encounter' }),
+      ...(Log.online() ? [log] : []),
       again,
       home,
       button('Exit', leave, { title: 'Closes the dev tools' }),

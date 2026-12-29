@@ -696,6 +696,11 @@ test('Firefinger goes by Intelligence in the hand of two classes, and the weapon
     Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0);
     const F = Saga.battle(S),
       u = F.heroes[0];
+    // Nothing stands between them, and they stand in the same places both times.
+    F.props = {};
+    F.h = F.h.map(q => q.map(() => 0));
+    Object.assign(u, { x: 1, y: 3 });
+    Object.assign(F.foes[0], { x: 4, y: 3 });
     S.stage = 'walk';
     S.enc = null;
     S.talk = null;

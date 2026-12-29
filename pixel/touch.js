@@ -31,6 +31,12 @@ export const keep = z => {
 };
 /** The point of the picture that is seen at a point of the screen. */
 export const inside = (z, { x, y }) => ({ x: (x - z.x) / z.k, y: (y - z.y) / z.k });
+/** Where the middle of something `w` wide has to be so that all of it is seen, when it should be at x. What is wider than the view starts at its left edge. */
+export const fitting = (z, x, w) => {
+  const l = -z.x / z.k + 2 + w / 2,
+    r = (z.w - z.x) / z.k - 2 - w / 2;
+  return Math.max(l, Math.min(r, x));
+};
 /** The view after two fingers have moved from `from` to `to`, each a pair of points. What was between them stays between them. */
 export function pinch(z, from, to) {
   const mid = ([a, b]) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }),

@@ -474,12 +474,13 @@ test('Prayer helps the party and hinders every enemy for three rounds', () => {
   const hit = F.odds(f, a, basicOf(f)).p,
     hurt = F.odds(a, f, null).p,
     own = F.save(f, null, 'death'),
+    breath = F.save(a, null, 'breath'),
     sv = F.save(a, c);
   assert.ok(cast(F, c, 'prayer'));
   assert.equal(F.odds(f, a, basicOf(f)).p, Math.min(95, hit + 10));
   assert.equal(F.odds(a, f, null).p, Math.max(5, hurt - 10));
   assert.equal(F.save(a, c), sv - 10);
-  assert.equal(F.save(a, null, 'breath'), sv - 10);
+  assert.equal(F.save(a, null, 'breath'), breath - 10);
   assert.equal(F.save(f, null, 'death'), own);
   for (let i = 0; i < 3; i++) F.newRound();
   assert.equal(F.save(a, c), sv);

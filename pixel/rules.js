@@ -182,6 +182,8 @@ const weaponIn = (u, ab) =>
   u.arms && (ab === 'dagger' || ab === 'whirl' ? armed(u.arms.near) : ab === 'pin' || ab === 'volley' ? armed(u.arms.far) : armed(ab));
 /** How many shots or throws are left for an action, or undefined if it needs none. A fight saved before version 3.40.0 does not count them. */
 export const shotsOf = (u, ab) => (u.shots !== undefined && !Feats.endless(u) && weaponIn(u, ab)?.range ? u.shots : undefined);
+/** The action that a weapon beside the first one strikes with. The daggers of a thief who leads with a bow have none by their own name. */
+const strikeWith = k => (ABIL[k] ? k : 'dagger');
 const isNear = ab => !!armed(ab)?.near;
 export const reachOf = (u, ab) => (ab === 'whirl' ? 1 : weaponIn(u, ab)?.reach || 1);
 export const rangeOf = (u, ab) => weaponIn(u, ab)?.range || ABIL[ab].range;
@@ -1904,7 +1906,7 @@ export class Fight {
       if (a.side === 'foe' && melee && this.knows(t, 'riposte') && t.struck !== this.round && !t.held && !this.over) {
         t.struck = this.round;
         this.emit('txt', { t: t.id, s: 'Riposte!', c: 'good', hear: 'riposte' });
-        this.strike(t, a, t.arms?.near || 'sword', { react: 1 });
+        this.strike(t, a, strikeWith(t.arms?.near || 'sword'), { react: 1 });
       }
       if (a.side === 'hero') Feats.struck(this, a, t, 0, { hidden: veiled });
       return false;
@@ -2179,7 +2181,7 @@ export class Fight {
           u,
           (h, k) => this.within(h, u, reachOf(h, k)),
           flush,
-          (h, k) => this.strike(h, u, k, { react: 1 }),
+          (h, k) => this.strike(h, u, strikeWith(k), { react: 1 }),
         );
         if (u.dead || this.over) return false;
       }

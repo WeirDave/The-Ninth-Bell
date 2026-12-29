@@ -87,6 +87,16 @@ test('a tap that just misses a button counts, and one that hits something stays 
   assert.deepEqual(T.meant(hot, { x: 105, y: 105 }), { x: 105, y: 105 });
   assert.deepEqual(T.meant(hot, { x: 98, y: 105 }), { x: 98, y: 105 }, 'nothing to press there');
 });
+test('words stay in the view, also when the picture is enlarged', () => {
+  const z = T.whole(480, 270);
+  assert.equal(T.fitting(z, 240, 120), 240);
+  assert.equal(T.fitting(z, 430, 120), 418);
+  assert.equal(T.fitting(z, 10, 120), 62);
+  assert.equal(T.fitting(z, 100, 900), 452, 'words too long for it can be read from the start');
+  // Twice as large and moved to the right: from 200 to 440 is seen.
+  assert.equal(T.fitting({ ...z, k: 2, x: -400 }, 430, 100), 388);
+  assert.equal(T.fitting({ ...z, k: 2, x: -400 }, 210, 100), 252);
+});
 test('what is between two fingers stays there, and the edge of the picture never comes into view', () => {
   const z = T.whole(480, 270),
     from = [
