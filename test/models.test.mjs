@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './sim/load.mjs';
-const { THREE, Builder, mat, hypot2, hypot3, itemIcon } = await load({ shapes: true });
+const { THREE, Builder, mat, hypot2, hypot3, itemIcon, abbeyCat } = await load({ shapes: true });
 
 test('the fast lengths agree with Math.hypot', () => {
   const r = () => (Math.random() - 0.5) * 10 ** (Math.random() * 8 - 6),
@@ -128,4 +128,33 @@ test('the pictures of items keep one shader between them, so a shop with new thi
     G.render = was;
     delete G.setClearColor;
   }
+});
+test('the abbey cat is one body from its ears to the end of its tail, and stands on the floor', () => {
+  const parts = [];
+  abbeyCat((g, m) => parts.push([g, m]));
+  const [g, m] = parts[0],
+    ix = g.index.array,
+    up = Array.from({ length: g.attributes.position.count }, (_, i) => i),
+    root = i => {
+      while (up[i] !== i) i = up[i] = up[up[i]];
+      return i;
+    };
+  for (let i = 0; i < ix.length; i += 3) {
+    up[root(ix[i])] = root(ix[i + 1]);
+    up[root(ix[i])] = root(ix[i + 2]);
+  }
+  assert.equal(new Set(up.map((_, i) => root(i))).size, 1);
+  // Every edge has a face on both sides, so there is no hole where the grid ended too early.
+  const E = new Map();
+  for (let i = 0; i < ix.length; i++) {
+    const a = ix[i],
+      b = ix[i - (i % 3) + ((i + 1) % 3)],
+      k = Math.min(a, b) + ',' + Math.max(a, b);
+    E.set(k, (E.get(k) || 0) + 1);
+  }
+  assert.ok([...E.values()].every(n => n % 2 === 0));
+  g.computeBoundingBox();
+  const box = g.boundingBox.clone().applyMatrix4(m);
+  assert.ok(Math.abs(box.min.y) < 0.02, `its feet are at ${box.min.y}`);
+  assert.ok(box.max.y > 0.55 && box.max.y < 0.75, `it is ${box.max.y} high`);
 });

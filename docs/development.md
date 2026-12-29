@@ -209,6 +209,7 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `inn.js` | Hiring people, and the people who wait at the inn |
 | `scenes.js`, `deep.js` | The encounters that only this version has |
 | `finds.js`, `findprops.js` | Where the encounters of the pixel game are on the levels, and their scenery |
+| `cat.js` | The abbey cat |
 | `game.js` | The camera, the input, the levels, the party, saving and the course of a game |
 | `combat.js` | People and monsters, blows, conditions, and what enemies and companions decide |
 | `casting.js` | Aiming a spell, paying for it, and what each one does |

@@ -41,6 +41,7 @@ import { Doorway } from '../../src/doorway.js';
 export { KIN } from '../../src/doorway.js';
 export * as SG from '../../src/saga.js';
 export { FINDS } from '../../src/finds.js';
+export { abbeyCat } from '../../src/cat.js';
 import { Feats } from '../../src/feats.js';
 import { ByKey } from '../../src/bykey.js';
 export const MIXINS = {

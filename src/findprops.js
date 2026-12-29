@@ -1,5 +1,6 @@
 // The things that stand where an encounter from finds.js waits. Drawn like the rest of the furniture in props.js.
 import { mat, box, sph, cyl, cone, torus, rock } from './models.js';
+import { abbeyCat } from './cat.js';
 const ST = [0, 0.9, 0, 3],
   WD = [0, 0.85, 0, 2],
   IR = [0.9, 0.5, 0, 0],
@@ -83,17 +84,7 @@ export const FINDPROPS = {
     for (let i = 0; i < 9; i++)
       A(torus(0.25), mat(0.3 + Math.sin(i) * 0.03, 0.78 - i * 0.07, 0.3 + i * 0.012, 0, i % 2 ? 1.57 : 0, 0, 0.04), '#55565c', IR);
   },
-  cat(A) {
-    const c = '#77777a';
-    A(sph(12, 9), mat(0, 0.17, -0.05, 0, 0, 0, 0.15, 0.17, 0.2), c, CL);
-    A(sph(10, 8), mat(0, 0.37, 0.1, 0, 0, 0, 0.1, 0.095, 0.095), c, CL);
-    for (const s of [-1, 1]) {
-      A(cone(4), mat(s * 0.06, 0.47, 0.09, 0, 0, s * -0.15, 0.035, 0.08, 0.025), '#67676a', CL);
-      A(sph(6, 5), mat(s * 0.038, 0.385, 0.185, 0, 0, 0, 0.017), '#c8d85a', GL(1.4));
-      A(cyl(1, 1, 6), mat(s * 0.06, 0.08, 0.12, 0, 0, 0, 0.03, 0.16, 0.035), '#8a8a8c', CL);
-    }
-    A(torus(0.16, 4), mat(0.05, 0.06, -0.1, 1.57, 0, 0.6, 0.22), c, CL);
-  },
+  cat: abbeyCat,
   birdcage(A) {
     A(cyl(1, 1, 7), mat(0, 1.1, -0.3, 0, 0, 0, 0.035, 2.2, 0.035), '#4b3622', WD);
     A(box(), mat(0, 2.15, -0.1, 0, 0, 0, 0.05, 0.06, 0.5), '#4b3622', WD);
