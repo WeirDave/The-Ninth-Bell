@@ -130,7 +130,8 @@ test('a ghoul, a barrel, frost and a cold grip each ask for the save that belong
       u = F.heroes[0];
     Object.assign(u, { x: 4, y: 4, hp: 90, max: 90, race: 'human' });
     const f = F.foes[0];
-    Object.assign(f, { x: 5, y: 4 }, FOES[kind], { hp: 9 }, o);
+    // Whoever stood there before may have been a ghoul or something cold.
+    Object.assign(f, { x: 5, y: 4, para: 0, slow: 0, cold: 0 }, FOES[kind], { hp: 9 }, o);
     F.d20 = () => 19;
     F.strike(f, u, null);
     const e = F.take().find(q => q.e === 'saves');

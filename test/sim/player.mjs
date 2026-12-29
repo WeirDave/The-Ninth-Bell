@@ -36,6 +36,8 @@ async function doIt(name, f) {
   try {
     await f();
   } catch (e) {
+    // The box that asks for the password of the dev tools needs a real page.
+    if (/dev\.js/.test(e.stack)) return;
     tell(e.stack.split('\n').slice(0, 6).join('\n'));
   }
   for (const s of words()) if (/undefined|NaN|\[object|\{own\}|null\b|Infinity/.test(s)) tell(`text: "${s}"`);
