@@ -2559,7 +2559,7 @@ test('selling at the shop sounds of coins, and only when something was sold', as
     const draw = () => frame(G, () => drawTown(G)),
       sell = () => ui.hot.findLast(b => b.w === 118 && b.x === 346);
     draw();
-    const row = ui.hot.filter(b => b.w === 224 && b.x > 238);
+    const row = ui.hot.filter(b => b.w === 171 && b.x === 298);
     row.at(-1).fn();
     draw();
     const b = sell(),
@@ -3074,7 +3074,7 @@ test("the healing potions are in the list of what the party has in Pell's shop",
       frame(G, () => drawTown(G));
       assertApart();
     },
-    mine = () => ui.hot.filter(b => b.x === 245 && b.w === 224 && b.h === 10);
+    mine = () => ui.hot.filter(b => b.x === 298 && b.w === 171);
   over.length = 0;
   S.bag = [];
   S.party.forEach(m => {
@@ -3092,20 +3092,67 @@ test("the healing potions are in the list of what the party has in Pell's shop",
   draw();
   buy().fn();
   assert.equal(S.potions, 4, 'a click on them shows the potion');
-  S.bag = Object.keys(GEAR).slice(0, 4);
+  S.bag = Object.keys(GEAR).slice(0, 6);
   draw();
-  assert.equal(mine().length, 4, 'the first page is full');
-  ui.hot.find(b => b.x === 392 && b.y === 95).fn();
+  assert.equal(mine().length, 6, 'the first page is full');
+  ui.hot.find(b => b.x === 392 && b.y === 33).fn();
   draw();
   assert.equal(mine().length, 1, 'and the last find is on the second');
   mine()[0].fn();
   draw();
   const gold = S.gold;
   buy().fn();
-  assert.deepEqual([S.bag.length, S.gold], [3, gold + M.worthOf(Object.keys(GEAR)[3])], 'which can be sold');
+  assert.deepEqual([S.bag.length, S.gold], [5, gold + M.worthOf(Object.keys(GEAR)[5])], 'which can be sold');
   assert.deepEqual(over, []);
 });
 
+test("everything in Pell's shop is explained inside its frame, clear of the buttons, and everybody who can use a find is offered it", () => {
+  over.length = 0;
+  const S = game('fighter', 900),
+    G = stageOf(S),
+    draw = () => {
+      words.length = 0;
+      frame(G, () => drawTown(G));
+      assertApart();
+    };
+  while (S.party.length < 4) S.party.push({ ...copy(S.party[0]), id: 'x' + S.party.length, name: 'Andromolight', finds: [] });
+  S.camps = 1;
+  S.deepest = 5;
+  S.party.forEach(m => {
+    m.finds = [];
+  });
+  openPlace('shop');
+  const look = b => {
+    b.fn();
+    draw();
+    const acts = ui.hot.filter(q => q.y === 196);
+    for (const [x, y, w, s] of words.filter(q => q[1] >= 160 && q[1] < 226)) {
+      assert.ok(x >= 10 && x + w <= 470, `"${s}" leaves the frame`);
+      for (const q of acts)
+        assert.ok(
+          x >= q.x + q.w || x + w <= q.x || y >= q.y + q.h || y + 8 <= q.y || (x >= q.x && x + w <= q.x + q.w),
+          `"${s}" is under a button`,
+        );
+    }
+    return acts;
+  };
+  for (const id of Object.keys(GEAR)) {
+    S.bag = [id];
+    S.stock = [id];
+    S.sold = id;
+    draw();
+    const can = S.party.filter(m => !M.whyGive(id, m)).length,
+      n = ui.hot.filter(b => b.x === 117 && b.w === 171).length;
+    assert.equal(n, 4);
+    for (let i = 0; i < n; i++) {
+      const acts = look(ui.hot.filter(b => b.x === 117 && b.w === 171)[i]);
+      if (i === 2) assert.equal(acts.length, can, id);
+    }
+    assert.equal(look(ui.hot.filter(b => b.x === 298 && b.w === 171).at(-1)).length, can + 1, id);
+  }
+  openPlace();
+  assert.deepEqual(over, []);
+});
 test("camping gear is sold in Pell's shop, and used with a button in the halls that asks first", async () => {
   const { drawSaga, sagaKey } = await import('../pixel/campaign.js'),
     Saga = await import('../pixel/saga.js');
@@ -3122,9 +3169,9 @@ test("camping gear is sold in Pell's shop, and used with a button in the halls t
   G.halls = () => {};
   openPlace('shop');
   draw();
-  const sale = ui.hot.filter(b => b.x === 11 && b.w === 224);
+  const sale = ui.hot.filter(b => b.x === 117 && b.w === 171);
   assert.equal(sale.length, 2 + S.stock.length);
-  assert.ok(sale.at(-1).y + 10 <= 157, 'the list stays in its frame');
+  assert.ok(sale.at(-1).y + sale.at(-1).h <= 154, 'the list stays in its frame');
   sale[1].fn();
   draw();
   const gold = S.gold;

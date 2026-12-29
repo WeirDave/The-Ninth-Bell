@@ -549,7 +549,7 @@ test('a second click straight after a deal does not undo it, and what was sold c
       return [b.x + b.w / 2, b.y + b.h / 2];
     },
     main_ = b => b.y === 196 && b.x > 340;
-  ui.hot.find(b => b.x === 245 && b.y === 106 + (S.potions ? 10 : 0) + (S.camps ? 10 : 0)).fn();
+  ui.hot.find(b => b.x === 298 && b.y === 46 + (S.potions ? 18 : 0) + (S.camps ? 18 : 0)).fn();
   const [x, y] = at(main_),
     was = S.gold;
   click(x, y);

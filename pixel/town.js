@@ -2512,6 +2512,34 @@ export function drawBehind(S, id) {
   return true;
 }
 
+/** How high one thing in the lists of the shop is, and how many a list has room for. Six is the most that is ever for sale: three finds, what was sold last, potions and camping gear. */
+const ROW = 18,
+  ROWS = 6;
+/** The picture of a find, as whoever wears it or could wear it has it. */
+const pictureOf = (S, q) => picOf(q.id, S.party.find(m => m.id === q.from) || S.party.find(m => !Shop.whyGive(q.id, m)));
+/** Pell in his corner of the shop, in a frame. He can be clicked as well as the button. */
+function shopkeeper(G) {
+  const x = 8,
+    y = 32,
+    w = 102,
+    hot = ui.tip?.talk === 'pell';
+  panel(x, y, w, 124, '#a88654', '#17121f');
+  g.save();
+  g.beginPath();
+  g.rect(x + 2, y + 2, w - 4, 70);
+  g.clip();
+  g.translate(-26, 6);
+  drawRoom('shop');
+  const S = folk('pell');
+  if (hot) ring('pell', S, 110, 94, '#ffffff');
+  stand(S, 110, 94 - (Math.floor(ui.now / 600) % 2), 2);
+  if (hasNews(G.S, 'pell')) newsSign(84, 48);
+  g.restore();
+  rect(x + 2, y + 72, w - 4, 1, '#a88654');
+  button(x + 2, y + 2, w - 4, 70, () => speak(G, 'pell'), { talk: 'pell' });
+  talkButton(G, x + 5, y + 77, w - 10, 'pell', 'Talk to Pell');
+  wrap('Pell buys finds at half price.', w - 8).forEach((l, i) => mid(x + w / 2, y + 100 + i * 10, l, DIM));
+}
 /** Moves the choice in a list with the arrow keys. */
 let keys = null,
   slept = -1e9;
@@ -2811,61 +2839,60 @@ const INSIDE = {
     if (!rows.some(r => key(r) === picked)) picked = 'potion,,';
     const r = rows.find(q => key(q) === picked) || rows[0];
     if (r === rows[0]) picked = key(r);
-    drawRoom('shop');
+    g.drawImage(
+      indoors('shopwall', (p, q) => {
+        boards(p, 0, 0, W, 228, '#5a4034', 13);
+        shade(p, q, W, 228, [[90, 70, 260]]);
+      }),
+      0,
+      0,
+    );
     top(G, "Pell's shop", 'Choose a thing in one of the lists to buy, sell or hand it over.');
-    stand(folk('pell'), 110, 94 - (Math.floor(ui.now / 600) % 2), 2);
-    talkButton(G, 134, 74, 84, 'pell', 'Talk to Pell');
-    if (hasNews(S, 'pell')) newsSign(103, 35);
+    shopkeeper(G);
     const forSale = rows.filter(q => q.k !== 'own'),
       mine = rows.filter(q => q.k === 'own');
-    panel(8, 94, 230, 65, '#5c4a46');
-    text(15, 98, 'For sale', GOLD);
-    panel(242, 94, 230, 65, '#5c4a46');
-    text(249, 98, 'What the party has', GOLD);
+    panel(114, 32, 177, 124, '#5c4a46');
+    text(121, 36, 'For sale', GOLD);
+    panel(295, 32, 177, 124, '#5c4a46');
+    text(302, 36, 'The party has', GOLD);
     // The potions the party has are the same row as the ones for sale, so that choosing either lights up both.
     const have = [...(S.potions ? [rows[0]] : []), ...(S.camps ? [rows[1]] : []), ...mine];
     if (!mine.length)
-      wrap(`${have.length ? '' : 'Nothing yet. '}Finds from the abbey are shown here, and Pell pays half their price.`, 214).forEach(
-        (l, i) => text(249, 110 + have.length * 10 + i * 10, l, DIM),
+      wrap(`${have.length ? '' : 'Nothing yet. '}Finds from the abbey are shown here.`, 162).forEach((l, i) =>
+        text(302, 50 + have.length * ROW + i * 10, l, DIM),
       );
-    const row = (q, x, y, count, tall = 10) => {
-      const on = key(q) === picked,
-        h = inBox({ x, y, w: 224, h: tall }),
-        c = { potion: Shop.POTION, camp: Shop.campCost(S) }[q.k];
-      if (on || h) rect(x, y, 224, tall, on ? '#5a2430' : '#322a3c');
-      const n = q.k === 'potion' ? 'Healing Potion' : q.k === 'camp' ? 'Camping gear' : GEAR[q.id].n;
-      text(x + 4, y + 2, fit(n, 150), on ? '#ffffff' : CR);
-      if (count) right(x + 220, y + 2, count, DIM);
-      else if (c && !Shop.sells(S, q.k)) right(x + 220, y + 2, 'Not for sale', DIM);
-      else
-        right(
-          x + 220,
-          y + 2,
-          c
-            ? `${c} gold`
-            : q.k === 'buy'
-              ? `${Shop.priceOf(q.id)} gold`
-              : q.k === 'back'
-                ? `Back: ${Shop.worthOf(q.id)} gold`
-                : q.from
-                  ? Shop.member(S, q.from).name
-                  : 'In the bag',
-          q.k === 'own' ? DIM : (c || (q.k === 'back' ? Shop.worthOf : Shop.priceOf)(q.id)) > S.gold ? '#a06858' : OR,
-        );
-      button(x, y, 224, tall, () => {
+    const row = (q, x, i, count) => {
+      const y = 46 + i * ROW,
+        w = 171,
+        on = key(q) === picked,
+        h = inBox({ x, y, w, h: ROW }),
+        c =
+          { potion: Shop.POTION, camp: Shop.campCost(S) }[q.k] ||
+          (q.k === 'buy' ? Shop.priceOf(q.id) : q.k === 'back' && Shop.worthOf(q.id)),
+        n = q.k === 'potion' ? 'Healing Potion' : q.k === 'camp' ? 'Camping gear' : GEAR[q.id].n;
+      if (on || h) rect(x, y, w, ROW, on ? '#5a2430' : '#322a3c');
+      icon(q.id ? pictureOf(S, q) : q.k, x + 3, y + 2);
+      text(x + 21, y + 1, fit(n, w - 22), on ? '#ffffff' : CR);
+      const [s, col] = count
+        ? [`${count} in the bag`, DIM]
+        : q.k === 'own'
+          ? [q.from ? `Worn by ${short(Shop.member(S, q.from).name, 90)}` : 'In the bag', DIM]
+          : !q.id && !Shop.sells(S, q.k)
+            ? ['Not for sale', DIM]
+            : [`${q.k === 'back' ? 'Buy back: ' : ''}${c} gold`, c > S.gold ? (on ? '#e0a090' : '#a06858') : OR];
+      text(x + 21, y + 10, s, on && col === DIM ? '#c8b8c0' : col);
+      button(x, y, w, ROW, () => {
         SFX.tick();
         picked = key(q);
       });
     };
-    // With what was sold last there can be one row more than usual.
-    const step = forSale.length > 5 ? 9 : 10;
-    forSale.forEach((q, i) => row(q, 11, (step < 10 ? 104 : 106) + i * step, undefined, step));
-    const pages = Math.ceil(have.length / 4),
+    forSale.forEach((q, i) => row(q, 117, i));
+    const pages = Math.ceil(have.length / ROWS),
       pg = pages ? Math.min(pages - 1, sent || 0) : 0;
-    have.slice(pg * 4, pg * 4 + 4).forEach((q, i) => row(q, 245, 106 + i * 10, q.k === 'potion' ? S.potions : q.k === 'camp' && S.camps));
+    have.slice(pg * ROWS, (pg + 1) * ROWS).forEach((q, i) => row(q, 298, i, q.k === 'potion' ? S.potions : q.k === 'camp' && S.camps));
     if (pages > 1) {
-      const o = { x: 392, y: 95, w: 76, h: 11 };
-      right(466, 98, `More (${pg + 1} of ${pages})`, inBox(o) ? GOLD : OR);
+      const o = { x: 392, y: 33, w: 76, h: 12 };
+      right(466, 36, `More (${pg + 1} of ${pages})`, inBox(o) ? GOLD : OR);
       button(o.x, o.y, o.w, o.h, () => {
         SFX.tick();
         sent = (pg + 1) % pages;
@@ -2880,7 +2907,7 @@ const INSIDE = {
       const q = rows[(rows.indexOf(r) + d + rows.length) % rows.length],
         n = have.indexOf(q);
       picked = key(q);
-      if (n >= 0) sent = n >> 2;
+      if (n >= 0) sent = Math.floor(n / ROWS);
     };
   },
   gate(G) {
@@ -3525,71 +3552,64 @@ function compare(G) {
     picked = all[(i + d + all.length) % all.length].id;
   };
 }
-/** The thing that is chosen in the shop, and everybody who could have it. */
+/** The thing that is chosen in the shop: what it is, and below or beside it what can be done with it. */
 function goods(G, r) {
   const S = G.S,
-    y = 160,
-    o = r.id && GEAR[r.id];
-  panel(8, y, 464, 64, '#a88654', '#17121f');
-  if (r.k === 'potion') {
-    icon('potion', 20, y + 12, 3);
-    text(70, y + 10, 'Healing Potion', GOLD);
-    text(70, y + 23, 'Heals 8 to 14 hit points, and gets the fallen up. It also works on a neighbour.');
-    text(70, y + 34, `The party has ${S.potions}.`, DIM);
-    if (!Shop.sells(S, 'potion')) right(464, y + 44, 'Not for sale: an extra rule', DIM);
-    else
-      wideButton(
-        346,
-        y + 36,
-        118,
-        `${S.gold < Shop.POTION ? 'Needs' : 'Buy:'} ${Shop.POTION} gold`,
-        () => {
-          if (G.act(Shop.buyPotion)) SFX.coins();
-        },
-        S.gold >= Shop.POTION,
-      );
-    return;
-  }
-  if (r.k === 'camp') {
-    icon('camp', 20, y + 12, 3);
-    text(70, y + 10, 'Camping gear', GOLD);
-    text(70, y + 23, 'One rest, anywhere in the halls. It heals everybody and brings back all spells.');
-    text(
-      70,
-      y + 34,
-      S.camps
-        ? `The party has ${S.camps}. "Set up camp" is at the upper left in the halls.`
-        : 'It costs more with every new level that is reached.',
-      DIM,
+    y = 158,
+    o = r.id && GEAR[r.id],
+    [edge = '#5c4a46', bg = '#221c2e'] = o ? shadeOf(numberOf(r.id), true) : [];
+  panel(8, y, 464, 67, '#a88654', '#17121f');
+  panel(13, y + 5, 32, 31, edge, bg);
+  icon(o ? pictureOf(S, r) : r.k, 16, y + 7, 2);
+  const act = (s, fn, ok = true) => wideButton(346, y + 38, 118, s, fn, ok);
+  if (!o) {
+    const camp = r.k === 'camp',
+      c = camp ? Shop.campCost(S) : Shop.POTION;
+    text(52, y + 7, camp ? 'Camping gear' : 'Healing Potion', GOLD);
+    const L = wrap(
+      camp
+        ? 'One rest, anywhere in the halls. It heals everybody and brings back all spells.'
+        : 'Heals 8 to 14 hit points, and gets the fallen up. It also works on a neighbour.',
+      284,
     );
-    if (!Shop.sells(S, 'camp')) right(464, y + 44, 'Not for sale: an extra rule', DIM);
+    L.forEach((l, i) => text(52, y + 19 + i * 10, l));
+    wrap(
+      !camp
+        ? `The party has ${S.potions}.`
+        : S.camps
+          ? `The party has ${S.camps}. "Set up camp" is at the upper left in the halls.`
+          : 'It costs more with every new level that is reached.',
+      284,
+    ).forEach((l, i) => text(52, y + 22 + (L.length + i) * 10, l, DIM));
+    if (!Shop.sells(S, r.k)) right(464, y + 46, 'Not for sale: an extra rule', DIM);
     else
-      wideButton(
-        346,
-        y + 36,
-        118,
-        `${S.gold < Shop.campCost(S) ? 'Needs' : 'Buy:'} ${Shop.campCost(S)} gold`,
+      act(
+        `${S.gold < c ? 'Needs' : 'Buy:'} ${c} gold`,
         () => {
-          if (G.act(Shop.buyCamp)) SFX.coins();
+          if (G.act(camp ? Shop.buyCamp : Shop.buyPotion)) SFX.coins();
         },
-        S.gold >= Shop.campCost(S),
+        S.gold >= c,
       );
     return;
   }
-  const plus = numberOf(r.id),
-    [edge = '#5c4a46', bg = '#221c2e'] = shadeOf(plus, true);
-  panel(13, y + 4, 32, 31, edge, bg);
-  icon(picOf(r.id, S.party.find(m => m.id === r.from) || S.party.find(m => !Shop.whyGive(r.id, m))), 16, y + 6, 2);
-  text(52, y + 8, o.n, GOLD);
-  text(52, y + 20, fit(o.d, 406));
+  text(52, y + 7, o.n, GOLD);
+  wrap(o.d, 412)
+    .slice(0, 2)
+    .forEach((l, i) => text(52, y + 18 + i * 10, l));
   const c = Shop.priceOf(r.id),
     can = S.party.filter(m => !Shop.whyGive(r.id, m) && m.id !== r.from),
     L = o.cls.map(k => CLASSES[k].name.toLowerCase()),
-    who = L.length > 1 ? L.slice(0, -1).join(', ') + ' or ' + L.at(-1) : L[0];
+    who = L.length > 1 ? L.slice(0, -1).join(', ') + ' or ' + L.at(-1) : L[0],
+    say = (s, w) =>
+      wrap(s, w)
+        .slice(0, 2)
+        .forEach((l, i, A) => text(16, y + (A.length > 1 ? 41 : 46) + i * 10, l, DIM));
   if (r.k === 'own') {
-    can.slice(0, 3).forEach((m, i) => handOver(G, 18 + i * 106, y + 36, m, `To ${m.name}`, true, () => Shop.give(S, r.id, m.id, r.from)));
-    if (!can.length) text(18, y + 42, r.from ? 'Nobody else here can use it.' : `Nobody here can use it. It is for a ${who}.`, DIM);
-    wideButton(346, y + 36, 118, `Sell: ${Shop.worthOf(r.id)} gold`, () => {
+    // Four people can be offered something from the bag, and "Sell" stands beside them.
+    const w = can.length > 3 ? 78 : 104;
+    can.forEach((m, i) => handOver(G, 14 + i * (w + 4), y + 38, w, m, 'Give to', true, () => Shop.give(S, r.id, m.id, r.from)));
+    if (!can.length) say(r.from ? 'Nobody else here can use it.' : `Nobody here can use it. It is for a ${who}.`, 324);
+    act(`Sell: ${Shop.worthOf(r.id)} gold`, () => {
       if (G.act(q => Shop.sell(q, r.id, r.from))) {
         SFX.coins();
         picked = ['back', r.id, undefined].join();
@@ -3599,12 +3619,10 @@ function goods(G, r) {
   }
   if (r.k === 'back') {
     const w = Shop.worthOf(r.id);
-    text(18, y + 42, 'Pell gives it back for the same gold until the party leaves.', DIM);
-    wideButton(
-      368,
-      y + 36,
-      98,
-      `Buy back: ${w}`,
+    say('Pell gives it back for the same gold until the party leaves.', 324);
+    // It stands exactly where "Sell" was. A second click in the same place is ignored for a moment, so that it does not undo the sale.
+    act(
+      `Buy back: ${w} gold`,
       () => {
         if (G.act(Shop.buyBack)) {
           SFX.coins();
@@ -3615,20 +3633,18 @@ function goods(G, r) {
     );
     return;
   }
-  if (!can.length) {
-    text(18, y + 42, `Nobody here can use it. It is for a ${who}.`, DIM);
-    return;
-  }
-  can.slice(0, 4).forEach((m, i) => handOver(G, 18 + i * 112, y + 36, m, `For ${m.name}`, S.gold >= c, () => Shop.buy(S, r.id, m.id)));
-  right(464, y + 8, `Costs ${c} gold`, S.gold < c ? '#c07868' : OR);
+  right(464, y + 7, `Costs ${c} gold`, S.gold < c ? '#c07868' : OR);
+  if (!can.length) say(`Nobody here can use it. It is for a ${who}.`, 444);
+  can.forEach((m, i) => handOver(G, 14 + i * 114, y + 38, 110, m, 'Buy for', S.gold >= c, () => Shop.buy(S, r.id, m.id)));
 }
-function handOver(G, x, y, m, s, ok, fn) {
-  const on = ok && inBox({ x, y, w: 102, h: 23 });
-  panel(x, y, 102, 23, on ? GOLD : ok ? '#a88654' : '#3c3448', on ? '#7a3040' : ok ? '#5a2430' : '#221c2e');
+function handOver(G, x, y, w, m, s, ok, fn) {
+  const on = ok && inBox({ x, y, w, h: 23 });
+  panel(x, y, w, 23, on ? GOLD : ok ? '#a88654' : '#3c3448', on ? '#7a3040' : ok ? '#5a2430' : '#221c2e');
   bust(m, x + 4, y + 4, 17);
-  text(x + 28, y + 8, fit(s, 70), ok ? CR : DIM);
+  text(x + 25, y + 3, s, ok ? OR : DIM);
+  text(x + 25, y + 12, short(m.name, w - 29), ok ? CR : DIM);
   if (ok)
-    button(x, y, 102, 23, () => {
+    button(x, y, w, 23, () => {
       if (G.act(() => fn())) SFX.heal();
     });
 }

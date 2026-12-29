@@ -276,6 +276,8 @@ Spells carry the bronze as well: it works on the enemy that a spell hurts most. 
 
 ### Pell's shop
 
+"For sale" lists what Pell has, with the price under each name. "The party has" lists potions, camping gear and finds, and who wears them. A click on something in either list explains it below, with buttons to buy it, sell it or give it to somebody. "Talk to Pell" is under his picture.
+
 - **Healing potions** for 25 gold each.
 - **Camping gear** for 75 gold, and 20 more with each level that has been reached. See [Resting](#resting).
 - **Finds** to buy and sell. What was sold last can be bought back for the same gold until the party goes down again. The rarest finds are for sale only from the fifth level of the halls.
