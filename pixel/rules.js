@@ -90,7 +90,7 @@ export const ABIL = {
   whirl: { n: 'Whirlwind', t: 'self', melee: 1, cd: 3, d: 'Strike every enemy beside you for {dmg}.' },
   pin: { n: 'Crippling Shot', t: 'enemy', range: 9, cd: 3, d: 'A shot or a throw for {dmg}. The enemy cannot walk for a while.' },
   volley: { n: 'Volley', t: 'tile', range: 9, rad: 1.5, cd: 4, d: 'Shoot or throw at every enemy in the area for {dmg}.' },
-  smite: { n: 'Smite', t: 'enemy', melee: 1, cd: 3, d: 'A heavy blow for {dmg}.' },
+  smite: { n: 'Smite', t: 'enemy', range: 6, cd: 3, shot: 'smite', d: 'A great hammer of light comes down on an enemy for {dmg}.' },
   miracle: { n: 'Miracle', t: 'self', uses: 1, d: 'The whole party heals 15 hit points. The fallen get up.' },
   light: { n: 'Pillar of Light', t: 'tile', range: 8, rad: 1.5, uses: 1, d: '5d6 to every enemy in the area. Friends are spared.' },
   ...Feats.FEATS,
@@ -1893,7 +1893,7 @@ export class Fight {
         this.emit('txt', { t: t.id, s: 'Slowed', c: 'good' });
       }
     }
-    if (a.fire && (melee || isA(a, 'fighter', 'paladin'))) {
+    if (a.fire && ab !== 'smite' && (melee || isA(a, 'fighter', 'paladin'))) {
       if (!t.dead) this.hurt(t, this.roll(1, 6), 'fire');
       this.ignite([[t.x, t.y]]);
     }

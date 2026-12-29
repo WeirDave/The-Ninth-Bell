@@ -63,6 +63,7 @@ import {
   menuButton,
 } from './draw.js';
 import { SHOT } from './art.js';
+import { drawSmite, LANDS, GONE } from './smite.js';
 import { MISS, SLIP, meant, whole, keep, inside, pinch, upon, follow } from './touch.js';
 import { sheet, openSheet, sheetKey } from './character.js';
 import { inPlace, arrow } from './town.js';
@@ -256,6 +257,7 @@ const TRAIL = {
   slow: ['#b888ff', '#e0ccff', '#6a44b0'],
   spirit: ['#b4d8ff', '#ffffff'],
 };
+const HOLY = ['#ffffff', '#fff4c0', '#ffd860', '#a87428'];
 const COLD = ['#ffffff', '#d4f4ff', '#8ad0f8', '#4a94d8'];
 /** What falls from above or shoots out along the floor while it is being shown, as { k, t, ms } and its place. */
 let falls = [];
@@ -393,6 +395,29 @@ async function show(e) {
     case 'shot': {
       face(a, ...e.to);
       await cast(a, e);
+      if (e.kind === 'smite') {
+        // It does not fly from the caster but appears over the enemy. When it misses, it strikes the floor in front of them.
+        const at = foot(a),
+          X = to[0] - (e.hit ? 0 : 20),
+          Y = to[1] + (e.hit ? -4 : 14);
+        SFX.ward();
+        auras.push({ x: at[0], y: at[1], t: now, c: [GOLD], r: 22 });
+        spray(at[0], at[1] - 14, 14, HOLY, { v: 20, up: 30, life: 0.7, g: -10 });
+        // It goes by the speed of the game, unlike the rest of what falls, so that the blow is heard when it is seen.
+        const q = { k: 'hammer', x: X, y: Y, at: 0, t: now, ms: Infinity };
+        falls.push(q);
+        tween(GONE, k => {
+          q.at = k * GONE;
+          if (k >= 1) q.ms = 0;
+        });
+        await wait(LANDS);
+        SFX.smite();
+        shake = e.hit ? 9 : 5;
+        spray(X, Y, e.hit ? 60 : 24, HOLY, { v: 95, up: 30, life: 0.8 });
+        sync(e.snap);
+        await wait(110);
+        return;
+      }
       const [x, y] = foot(a),
         s = { x, y: y - 14, kind: e.kind },
         big = ['fireball', 'web', 'grease', 'dust', 'slow', 'hold'].includes(e.kind),
@@ -484,7 +509,7 @@ async function show(e) {
       SFX.boom();
       shake = 9;
       const [x, y] = spot(e.x, e.y, F.h[e.y][e.x]);
-      const C = e.holy ? ['#ffffff', '#fff4c0', '#ffd860', '#a87428'] : e.cold ? ['#f0d8ff', '#c080ff', '#7a3ad0', '#3a1a70'] : HOT;
+      const C = e.holy ? HOLY : e.cold ? ['#f0d8ff', '#c080ff', '#7a3ad0', '#3a1a70'] : HOT;
       auras.push({ x, y: y - 4, t: now, c: C, r: e.rad * 24, boom: 1 });
       spray(x, y - 6, 90, C, { v: 110, up: 30, life: 0.9 });
       await wait(150);
@@ -2160,7 +2185,8 @@ function drawFight(dt) {
   for (const q of falls) {
     const k = (now - q.t) / q.ms;
     if (k < 0 || k > 1) continue;
-    if (q.k === 'ice') {
+    if (q.k === 'hammer') drawSmite(g, q.x, q.y, q.at);
+    else if (q.k === 'ice') {
       const X = q.x + (1 - k) * 26,
         Y = q.y - (1 - k) * 130;
       for (let i = 0; i < 7; i++)

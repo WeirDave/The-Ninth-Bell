@@ -345,6 +345,11 @@ export const SFX = {
     noise(0.9, 2600, 0.4, 90);
     [196, 294, 392].forEach(f => tone(f, 0.9, { w: 'sine', v: 0.1 }));
   },
+  smite: () => {
+    noise(0.5, 1400, 0.4, 70);
+    tone(120, 0.45, { to: 38, w: 'triangle', v: 0.35 });
+    [392, 587, 988].forEach(f => tone(f, 1.1, { w: 'sine', v: 0.07 }));
+  },
   boom: () => {
     noise(0.8, 1600, 0.45, 60);
     tone(110, 0.5, { to: 30, w: 'triangle', v: 0.4 });

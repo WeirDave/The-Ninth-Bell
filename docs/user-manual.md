@@ -946,7 +946,7 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 | 1 | **Healing Grace** | Lay on Hands heals 6 more, and can be used one more time. |
 | 2 | **Toughness** | The paladin has 12 more hit points. |
 | 2 | **Unbroken** | The first blow in every fight that would bring the paladin down does no damage. |
-| 2 | **Smite** | A new action: a heavy blow for 3d6+4. Ready again after three rounds. |
+| 2 | **Smite** | A new spell: a great hammer of light strikes an enemy up to six squares away for 3d6+4. Ready again after three rounds. |
 | 3 | **Riposte** | Once a round, when an enemy strikes at the paladin and misses, the paladin strikes back. |
 | 3 | **Pillar of Light** | A new action, once before a rest: 5d6 to every enemy in an area. Friends are spared. |
 | 4 | **Under My Shield** | Whoever stands beside the paladin takes 4 less damage from every blow and every arrow. |
@@ -974,7 +974,7 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 | 1 | **Scouring Light** | Turn Undead also burns every undead within four squares for 2d6. |
 | 2 | **Shared Mercy** | Every prayer that heals wounds also heals everybody beside that person, for half as much. |
 | 2 | **Warding Prayer** | Bless and Prayer last two rounds longer. While either lasts, enemies hit the party 10% less often. |
-| 2 | **Smite** | A new action: a heavy blow for 3d6+4. Ready again after three rounds. |
+| 2 | **Smite** | A new spell: a great hammer of light strikes an enemy up to six squares away for 3d6+4. Ready again after three rounds. |
 | 3 | **Miracle** | A new action, once before a rest: the whole party heals 15 hit points, and the fallen get up. |
 | 3 | **Pillar of Light** | A new action, once before a rest: 5d6 to every enemy in an area. Friends are spared. |
 | 4 | **Not Yet** | Once in every fight, when a companion falls while the cleric is standing, they get up again at once with a third of their hit points. |

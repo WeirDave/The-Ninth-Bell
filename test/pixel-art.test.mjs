@@ -309,3 +309,15 @@ test('the fire of the torch in the hand stands in the middle of its cup and is n
   }
   assert.notDeepEqual(fireOf(0), fireOf(3), 'it moves');
 });
+test('the hammer of Smite is larger than a person, is raised, and lies on the enemy when it lands', async () => {
+  const { hammer, raised, LANDS, GONE } = await import('../pixel/smite.js');
+  let deep = 0,
+    long = 0;
+  for (let v = -30; v <= 30; v++) if (hammer(58, v)) deep++;
+  for (let u = -10; u <= 80; u++) if (hammer(u, 0)) long++;
+  assert.ok(deep >= 38 && long >= 60, `${long} by ${deep}`);
+  assert.ok(raised(200) > 1.4);
+  assert.ok(raised(LANDS - 40) < raised(200));
+  assert.equal(raised(LANDS), 0);
+  assert.ok(GONE > LANDS);
+});

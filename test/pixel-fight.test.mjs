@@ -503,6 +503,15 @@ test("Isaude's talents", () => {
   [f, H, a] = wise(['smite'], ['prior', 1, 3]);
   f.use(H.isaude, 'smite', 1, 3);
   assert.ok(a.max - a.hp >= 7);
+  // It is a spell: it is cast from a distance, and no weapon is swung.
+  [f, H, a] = wise(['smite'], ['prior', 6, 3]);
+  assert.ok(f.use(H.isaude, 'smite', 6, 3));
+  assert.ok(a.hp < a.max);
+  const seen = f.take();
+  assert.ok(seen.some(e => e.e === 'shot' && e.kind === 'smite' && e.t === a.id));
+  assert.ok(!seen.some(e => e.e === 'melee'));
+  [f, H] = wise(['smite'], ['prior', 7, 3]);
+  assert.ok(!f.use(H.isaude, 'smite', 7, 3));
   [f, H] = wise(['miracle'], ['guard', 9, 9]);
   f.hurt(H.wren, 99);
   H.isaude.uses.miracle = 1;

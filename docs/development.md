@@ -128,6 +128,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `mist.js` | Mist, smoke and water in the halls |
 | `chest.js` | The shape of a chest and how it opens |
 | `omens.js` | What stands for each event in the halls |
+| `smite.js` | The hammer of light of the spell Smite |
 | `vermin.js` | The small animal that runs from the torch in the halls |
 | `map.js` | The large map |
 | `journal.js` | The journal and what is written in it |

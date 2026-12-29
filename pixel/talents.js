@@ -171,7 +171,11 @@ export const TALENTS = {
       prayer: 'Five rounds: the party hits 10% more often. Enemies hit 20% less, and resist 10% less.',
     },
   },
-  smite: { n: 'Smite', ab: 'smite', d: 'A new action: a heavy blow for 3d6+4. Ready again after three rounds.' },
+  smite: {
+    n: 'Smite',
+    ab: 'smite',
+    d: 'A new spell: a great hammer of light strikes an enemy up to six squares away for 3d6+4. Ready again after three rounds.',
+  },
   miracle: {
     n: 'Miracle',
     ab: 'miracle',
