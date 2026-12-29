@@ -883,7 +883,7 @@ export const TALK = {
         ],
         o: [
           { re: 'bowl', n: 'Did you know him well?', to: 'bowl' },
-          { re: 'arms', n: 'We counted them on the way up.', to: 'arms' },
+          { re: 'arms', n: 'We check each other for wounds after every fight.', to: 'arms' },
           { n: 'Sister Isaude held out for thirty-six days.', to: 'isaude', if: { flag: 'isaude', not: 'isaudetold' } },
           { n: 'They belong to the eight bells in the tower.', to: 'eight', if: { flag: 'clappers', not: 'clapperstold' } },
           { n: 'Did you go down there with the abbot?', to: 'down', if: { not: 'isaude' } },
@@ -900,7 +900,7 @@ export const TALK = {
       },
       arms: {
         t: `"Good. Do that every time," says Brother Anselm. "People do not always notice how badly they are hurt. Look at one another before you go on, and come back here if somebody is bleeding."`,
-        o: [{ n: 'We will keep counting.', to: 'a' }],
+        o: [{ n: 'We will look after each other.', to: 'a' }],
       },
       bowl: {
         t: `We came to the abbey in the same winter, two boys with one blanket. He gave me the larger half of it. Then he talked about dinner all night, and I told him to be quiet. I am sorry for that now.`,
