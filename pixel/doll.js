@@ -211,7 +211,8 @@ export function drawDoll(S, m) {
     arrow(S, x + 3, y + 2, -1);
     arrow(S, x + w - 19, y + 2, 1);
   }
-  const F = figure(m),
+  // Mirrored, so that the weapon is held on the side of its place, and what the other hand holds is beside the off hand.
+  const F = figure(m, true),
     k = F.height * 3 > 118 ? 2 : 3;
   glow(358, 76, 44, '#ff9a40', 0.3 + 0.04 * pulse(ui.now / 200));
   rect(330, 151, 56, 3, '#000000', 0.35);

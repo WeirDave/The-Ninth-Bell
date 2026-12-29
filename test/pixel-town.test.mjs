@@ -2986,6 +2986,22 @@ test('there is a place for everything from head to foot, a ring goes on each han
   assert.deepEqual(over, []);
 });
 
+test('the figure on the page about somebody is mirrored, so that the weapon is held on the side of its place', async () => {
+  const { drawSaga } = await import('../pixel/campaign.js'),
+    { figure } = await import('../pixel/talk.js'),
+    S = game('fighter'),
+    G = stageOf(S);
+  S.stage = 'camp';
+  openSheet(S.party[0].id);
+  const shown = F => [2, 3].some(k => pictures.includes(F.large(k)) || pictures.includes(F.large(k).hi));
+  frame(G, () => drawSaga(G, 0));
+  pictures.length = 0;
+  frame(G, () => drawSaga(G, 0));
+  assert.ok(shown(figure(S.party[0], true)));
+  assert.ok(!shown(figure(S.party[0])));
+  sheet.id = null;
+});
+
 test('the page about somebody shows the number and the level of what they wear and carry without pointing at it', async () => {
   const { drawSaga } = await import('../pixel/campaign.js'),
     { plusAt } = await import('../pixel/saga.js');
