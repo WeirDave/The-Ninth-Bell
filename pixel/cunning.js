@@ -117,6 +117,9 @@ function bench(sr, long, rnd) {
   return K;
 }
 
+/** Seconds from one click of a ratchet to the next. The dials on the screen turn in step with it. */
+export const CLICK = 0.055;
+
 // ---- what things are made of
 const WOOD = [
     [210, 0.05, 0.8],
@@ -289,18 +292,21 @@ export const CRAFT = {
       k.thump(0.43, 75, 50, 0.12, 0.25);
     },
   ],
+  /** A dial turns to its next number like a ratchet: the pawl slips over three teeth, and drops into the last one. */
   dial: [
-    0.12,
-    0.012,
+    0.26,
+    0.022,
     k => {
-      k.ring(0, 0.5, [
-        [2500, 0.01, 1],
-        [3900, 0.008, 0.6],
-      ]);
-      k.ring(0.042, 0.4, [
-        [1750, 0.012, 1],
-        [2700, 0.008, 0.5],
-      ]);
+      k.wet = 0.06;
+      for (const [i, v] of [0.7, 0.8, 1].entries()) {
+        const t = i * CLICK + (i ? k.R(-0.002, 0.002) : 0);
+        k.click(t, v * 0.5, 3600, 3);
+        k.ring(t, v * 0.5, [
+          [i > 1 ? 1750 : 2300, 0.012, 1],
+          [i > 1 ? 2700 : 3700, 0.008, 0.6],
+          [i > 1 ? 620 : 900, 0.01, 0.5],
+        ]);
+      }
     },
   ],
   /** The lock is shaken, and holds. */

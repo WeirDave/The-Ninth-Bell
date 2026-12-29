@@ -5,7 +5,7 @@ import { TOP, nextGuess, bonusOf, score } from './locks.js';
 import { TRAPS, trapKind } from './traps.js';
 import { behind, front, thrown, quake, blow, COMES, HITS, WORDS } from './sprung.js';
 import { drawResult } from './die.js';
-import { bust, figure, drawParty, isRolling, beforeRoll, showRoll, endRoll, drawRolling } from './talk.js';
+import { bust, figure, stand, drawParty, isRolling, beforeRoll, showRoll, endRoll, drawRolling } from './talk.js';
 import {
   W,
   CR,
@@ -41,6 +41,9 @@ import { behold, drawSight } from './walk.js';
 import { large, zoomed } from './large.js';
 import { readOut } from './voice.js';
 import { cap } from './keys.js';
+import { CLICK } from './cunning.js';
+import { areaOf } from './dungeon.js';
+import { drawDoor } from './hidden.js';
 import { leaderOf } from './classes.js';
 
 const top = (G, s, sub, c = DIM) => {
@@ -235,12 +238,12 @@ export function drawFound(G) {
     goesOff(G, t, m, x, y, w, h);
     return;
   }
-  hall(x, y, w, h, 28);
-  stands(m, 128, 124);
   if (t.k !== 'trap') {
-    drawHidden(G, t, m, x, y, w, h);
+    drawHidden(G, t, m);
     return;
   }
+  hall(x, y, w, h, 28);
+  stands(m, 128, 124);
   behind(trapKind(S, t), -1, x, y, w, h);
   const slack = T.said && T.ok;
   for (let i = 0; i < w; i++) {
@@ -266,36 +269,23 @@ export function drawFound(G) {
   wideButton(W / 2 + 4, 194, 128, by('Esc', 'Leave it'), () => close(G));
   drawParty(G);
 }
-/** A door made to look like the wall round it, with light along its edges. One that has been opened shows the dark behind it. */
-function slab(X, Y, H, locked, open) {
-  rect(X - 1, Y - 1, 46, H + 1, '#16121e');
-  rect(X, Y, 44, H, '#6a647a');
-  for (let j = 0; j < 5; j++) {
-    rect(X, Y + j * 11, 44, 1, '#4a4456');
-    rect(X + (j % 2 ? 14 : 29), Y + j * 11, 1, 11, '#4a4456');
-  }
-  if (open) rect(X, Y, 30, H, '#07060a');
-  const glow = 0.35 + 0.2 * pulse(ui.now / 420);
-  for (const [a, b, c, d] of [
-    [X - 2, Y - 2, 48, 1],
-    [X - 2, Y - 2, 1, H + 2],
-    [X + 45, Y - 2, 1, H + 2],
-  ])
-    rect(a, b, c, d, '#ffd890', glow);
-  if (locked) {
-    rect(X + 35, Y + 25, 5, 8, '#c89a48');
-    rect(X + 37, Y + 27, 1, 3, '#16121e');
-  } else rect(X + 36, Y + 26, 3, 5, '#16121e');
+/** The party in front of a hidden door, across the whole screen. `how` is 'locked', 'shut', 'picked' or 'broken'. */
+function atDoor(S, how) {
+  drawDoor(areaOf(S.depth), how);
+  const m = finder(S),
+    others = S.party.filter(q => q !== m && q.hp > 0);
+  others.forEach((q, i) => stand(figure(q), 196 - i * 58, 125 + (i % 2) * 5, 2));
+  stand(figure(m), 274, 128, 2);
 }
 /** A hidden door, just found. */
-function drawHidden(G, t, m, x, y, w, h) {
-  slab(x + w / 2 - 22, y + 4, h - 32, !!t.lock, false);
+function drawHidden(G, t, m) {
   const { picked } = G.S.talk;
+  atDoor(G.S, t.lock ? 'locked' : picked ? 'picked' : 'shut');
   if (picked) {
-    mid(W / 2, 138, `${m.name} has picked the lock. The door is still shut.`, OR);
+    mid(W / 2, 142, `${m.name} has picked the lock. The door is still shut.`, OR);
     wrap(picked, 440)
       .slice(0, 3)
-      .forEach((l, i) => mid(W / 2, 152 + i * 12, l));
+      .forEach((l, i) => mid(W / 2, 156 + i * 12, l));
   } else {
     mid(W / 2, 142, `${m.name} runs a hand along the wall, and stops.`, OR);
     mid(W / 2, 156, 'There is a door here that somebody took great care to hide.');
@@ -321,7 +311,7 @@ function disarm(G) {
 
 // ---------- a lock
 /** What the dials show. It belongs to one lock, and starts again from the last guess whenever another is opened or a try has been made. */
-let dials = { key: '', at: 0, set: [], sure: false };
+let dials = { key: '', at: 0, set: [], rolls: [], sure: false };
 function dialsOf(G) {
   const t = Thief.subject(G.S),
     key = [G.S.seed, G.S.depth, t.id, t.lock.log.length].join('/');
@@ -329,6 +319,7 @@ function dialsOf(G) {
     dials = {
       key,
       set: nextGuess(t.lock),
+      rolls: [],
       at: 0,
       sure: false,
     };
@@ -342,8 +333,30 @@ function turn(G, i, d) {
   const D = dialsOf(G);
   D.at = i;
   D.sure = D.again = false;
-  D.set[i] = ((D.set[i] - 1 + d + TOP) % TOP) + 1;
+  setTo(D, i, ((D.set[i] - 1 + d + TOP) % TOP) + 1, d);
+}
+/** Turns a dial to a number, with the clicks of a ratchet. `d` is the way it turns. */
+function setTo(D, i, n, d) {
+  D.rolls[i] = { from: ui.now, was: D.set[i], d };
+  D.set[i] = n;
   SFX.dial();
+}
+/** The number on a dial. It moves on by one notch with each click that is heard, and the old number leaves as the new one comes. */
+function number(D, i, x) {
+  const q = D.rolls[i],
+    notch = q && motion.on ? Math.floor((ui.now - q.from) / 1000 / CLICK) + 1 : 3;
+  if (notch >= 3 || q.was === D.set[i]) {
+    big(x + 19, 65, String(D.set[i]), '#f0e6d0', 3);
+    return;
+  }
+  const y = 65 + q.d * notch * 11;
+  g.save();
+  g.beginPath();
+  g.rect(x + 2, 56, 32, 38);
+  g.clip();
+  big(x + 19, y, String(q.was), '#a89cac', 3);
+  big(x + 19, y - q.d * 33, String(D.set[i]), '#f0e6d0', 3);
+  g.restore();
 }
 function stepTo(G, d) {
   const D = dialsOf(G),
@@ -369,7 +382,7 @@ function tryIt(G) {
 /** A door shows what has come of it here. A chest is watched in the halls, where its lid goes up. */
 function opened(G, t) {
   if (t.k === 'chest') {
-    dials = { key: '', at: 0, set: [], sure: false };
+    dials = { key: '', at: 0, set: [], rolls: [], sure: false };
     G.halls();
   }
 }
@@ -414,8 +427,8 @@ export function drawLock(G) {
     live && remaining === 1 ? OR : DIM,
   );
   if (T.said) {
-    slab(W / 2 - 22, 50, 52, !t.used, t.used);
-    outcome(G, 122, 74);
+    atDoor(S, 'broken');
+    outcome(G, 140, 54);
     drawParty(G);
     return;
   }
@@ -436,7 +449,8 @@ export function drawLock(G) {
     panel(x, 54, 36, 42, on ? '#ffffff' : '#5c4a46', '#221c2e');
     rect(x + 4, 58, 28, 4, '#0a080e', 0.5);
     rect(x + 4, 88, 28, 4, '#0a080e', 0.5);
-    big(x + 19, 65, String(m ? D.set[i] : '?'), '#f0e6d0', 3);
+    if (m) number(D, i, x);
+    else big(x + 19, 65, '?', '#f0e6d0', 3);
     if (live)
       button(x, 54, 36, 42, () => {
         D.at = i;
@@ -546,10 +560,10 @@ export function foundKey(G, e) {
     const D = dialsOf(G);
     if (TURN[e.key]) turn(G, D.at, TURN[e.key]);
     else {
-      if (!STEP[e.key]) D.set[D.at] = digit(e);
+      if (STEP[e.key]) SFX.tick();
+      else setTo(D, D.at, digit(e), digit(e) < D.set[D.at] ? -1 : 1);
       stepTo(G, STEP[e.key] || 1);
       D.sure = D.again = false;
-      (STEP[e.key] ? SFX.tick : SFX.dial)();
     }
   }
   return true;

@@ -1,7 +1,7 @@
 // The sounds of shots, throws and the work of a thief: that they can be heard without crackling, and that the rules say which of them is due.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CRAFT, TOP, craftWave, endOf, flightOf, loudness } from '../pixel/cunning.js';
+import { CLICK, CRAFT, TOP, craftWave, endOf, flightOf, loudness } from '../pixel/cunning.js';
 import { WEAPONS, SIDEARMS } from '../pixel/weapons.js';
 import { SFX } from '../pixel/sound.js';
 import * as Saga from '../pixel/saga.js';
@@ -31,6 +31,16 @@ test('a crossbow is drawn with two bursts, and there is a gap between them', () 
     loud = (a, b) => Math.max(...w.subarray(a * sr, b * sr).map(Math.abs));
   assert.ok(loud(0.14, 0.158) < loud(0, 0.11) / 3 && loud(0.14, 0.158) < loud(0.16, 0.27) / 3);
   assert.ok(loud(0.32, 0.38) < loud(0.16, 0.27) / 3);
+});
+
+test('a dial turns with three clicks, one after the other', () => {
+  const sr = 44100,
+    w = craftWave(sr, 'dial', rnd),
+    loud = (a, b) => Math.max(...w.subarray(a * sr, b * sr).map(Math.abs));
+  for (const i of [0, 1, 2]) {
+    const at = i * CLICK;
+    assert.ok(loud(at, at + 0.012) > 3 * loud(at + 0.038, at + 0.05), `click ${i + 1}`);
+  }
 });
 
 test('no two shots of a kind are the same', () => {

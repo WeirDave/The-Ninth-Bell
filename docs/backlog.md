@@ -12,6 +12,8 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 
 - **P2 — The pixel version plays like a console game.** The two versions share the best of each other's scenes and content, and differ in how they look and in how they are controlled. The pixel version is to lean on the keys, with less need for the mouse. A cursor is on a button wherever the keys are used, and `F` or `Enter` and `Esc` mean "yes" and "back". Ideas for more: menus and shops as lists that the arrows run through, and a gamepad.
 
+- **P3 — Experience for a lock.** At a table, only the thief who picks a lock gains the experience for it. Here the whole party gains it, because one player leads all four and nobody comes or goes. To be decided whether the thief should gain more than the others.
+
 ## Both versions
 
 - **P3 — The start files on a real Mac and on Linux.** They were tried on test machines only. The steps for the first start on macOS follow the guide that Apple publishes, but nobody has seen them on a Mac. The 3D version has not been tried on a Linux computer with a graphics card.

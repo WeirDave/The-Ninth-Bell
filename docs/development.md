@@ -145,7 +145,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `opening.js` | The story before the game |
 | `create.js` | The new character |
 | `campaign.js` | The screens between the others |
-| `found.js`, `sprung.js` | The screens for a find and for a lock, and the traps going off |
+| `found.js`, `hidden.js`, `sprung.js` | The screens for a find and for a lock, the scene in front of a hidden door, and the traps going off |
 | `belfry.js` | The bell that is seen first, and that any key rings |
 | `screens.js` | The title and the settings, and the cards that several screens share |
 | `shelf.js` | "Earlier games" |

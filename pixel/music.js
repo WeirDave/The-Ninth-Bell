@@ -276,6 +276,8 @@ export function tuneFor({ title, making, S: q, F }) {
   if ((q.stage === 'skills' && !q.talk?.free) || q.stage === 'prep') return ['fight', 0];
   // Once the lock is open or broken there is nothing left to be tense about.
   if (q.stage === 'lock' && !q.talk?.said) return ['lock', low];
+  // Finding a hidden door, picking its lock and opening it are one scene, so its music only ends when the door opens or is left alone.
+  if (q.stage === 'found' && q.levels?.[q.depth]?.things.find(t => t.id === q.talk?.found)?.k === 'secret') return ['lock', low];
   return q.depth === 6 && q.flags?.boss6 ? ['deep', 0] : [['halls', 'bones', 'works'][(q.depth - 1) >> 1], 0];
 }
 

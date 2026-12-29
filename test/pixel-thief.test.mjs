@@ -665,6 +665,40 @@ test('each step of the work on a lock has a sound of its own', async () => {
   }
 });
 
+test('a dial moves on with each click of its ratchet, and stands on the new number after the third', () => {
+  const { S, G, t } = vault(['fighter', 'thief'], 1);
+  Saga.meet(S, t.id, true);
+  draw(G);
+  // The dials may still stand where another test has left them.
+  key(G, '1');
+  key(G, 'ArrowLeft');
+  draw(G);
+  const shown = ms => {
+    ui.now += ms;
+    ui.hot = [];
+    ui.words = [];
+    drawSaga(G, 0);
+    const L = ui.words.filter(q => q.x < 120 && q.h === 27).map(q => [q.s, q.y]);
+    ui.words = null;
+    return L;
+  };
+  key(G, 'ArrowUp');
+  const steps = [shown(0), shown(55), shown(60)];
+  assert.deepEqual(
+    steps.map(L => L.map(q => q[0]).join()),
+    ['1,2', '1,2', '2'],
+  );
+  assert.equal(steps[1][0][1] - steps[0][0][1], 11, 'one notch');
+  assert.equal(steps[2][0][1], 65);
+  motion.on = false;
+  try {
+    key(G, 'ArrowUp');
+    assert.deepEqual(shown(0), [['3', 65]], 'without motion it is there at once');
+  } finally {
+    motion.on = true;
+  }
+});
+
 test('a lock that jams shows the last try, and every word about the needle', () => {
   const { S, G, t } = vault(['fighter', 'thief'], 5);
   S.party[1].name = 'Andromolight';

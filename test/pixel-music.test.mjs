@@ -148,6 +148,11 @@ test('each part of the game has its tune', () => {
   assert.equal(lock(6, { lock: 'a' }), 'lock,-4');
   assert.equal(lock(1, { lock: 'a', said: 'The lock opens.' }), 'halls,0', 'the lock is done with');
   assert.equal(lock(6, { lock: 'a', said: 'The lock opens.' }), 'works,0');
+  const found = (depth, k, more) =>
+    tuneFor({ S: { stage: 'found', depth, talk: { found: 'a', ...more }, levels: { [depth]: { things: [{ id: 'a', k }] } } } }).join();
+  assert.equal(found(1, 'secret'), 'lock,0', 'a hidden door has the music of its lock from the moment it is found');
+  assert.equal(found(3, 'secret', { picked: 'experience' }), lock(3, { lock: 'a' }), 'and it goes on until the door is opened');
+  assert.equal(found(1, 'trap'), 'halls,0');
   assert.equal(tuneFor({ S: { stage: 'walk', depth: 6, flags: { boss6: 1 } } }).join(), 'deep,0', 'once the last of the three has fallen');
   assert.equal(tuneFor({ title: true, S: null })[0], 'title');
 });

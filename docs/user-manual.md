@@ -499,7 +499,7 @@ Finding a door does not open it. It takes up to three steps:
 2. **Unlock it**, if it is locked. "Look at the lock" opens the lock, which a thief can pick.
 3. **Open it** with "Open the door".
 
-"Leave it" goes back at any point, and `F` in front of the door goes on from there. Breaking a locked door in always works and opens it at once, but costs hit points.
+The music of a lock plays from the moment the door is found until it opens. "Leave it" goes back at any point, and `F` in front of the door goes on from there. Breaking a locked door in always works and opens it at once, but costs hit points.
 
 ### Locks
 
@@ -515,7 +515,7 @@ The chest in a vault can be opened once its guards have fallen. Its lock hides a
 
 Only a thief can work on a lock.
 
-The lock can be heard as well: it rattles and holds after a wrong try, and clicks and rings when it opens. If it jams, a spring runs down inside it and ends with a heavy thud.
+The lock can be heard as well: a dial turns with the three clicks of a ratchet. The lock rattles and holds after a wrong try, and clicks and rings when it opens. If it jams, a spring runs down inside it and ends with a heavy thud.
 
 **After seven wrong guesses the lock jams.** A thief has one more guess from level 4 and two more from level 7. A code that was already tried costs nothing. The remaining guesses are shown on the screen. Some locks hold a needle, which strikes when the lock jams or is broken.
 
