@@ -5,7 +5,8 @@ import { FOES, COST, ABOUT, OTHER, bossPack, BUDGET, THEMES, RISEN, areaOf, pack
 import { DWELLER } from '../pixel/cistern.js';
 import { END_ROOMS } from '../pixel/endrooms.js';
 import { PAL, PAL_FOES, FONT, SHOT } from '../pixel/art.js';
-import { Fight, basicOf, rng } from '../pixel/rules.js';
+import { basicOf, rng } from '../pixel/rules.js';
+import { Fight } from './pixel-four.mjs';
 
 const base = +(process.env.SEED || 1) * 1000,
   kinds = Object.keys(FOES),

@@ -1,10 +1,10 @@
 // Walking through the halls: a small first-person picture drawn point by point, and the party moving through it.
 // The first half (dress, moving, seeing, the map) needs no screen. draw.js does touch the document when it is imported,
 // so a test has to put a stand-in document in place before it loads this file.
-import { g, W, canvas, clamp, rect, mid, panel, sprite, flame, tw, touch, ui, dot, fine, CR, GOLD, keyed } from './draw.js';
+import { g, W, canvas, clamp, rect, mid, panel, sprite, tw, touch, ui, dot, fine, CR, GOLD, keyed } from './draw.js';
 import { FINE, Model, ramp } from './model.js';
 import { drawMap } from './map.js';
-import { rng, GEAR, GW, GH, picOf } from './rules.js';
+import { GEAR, GW, GH, picOf } from './rules.js';
 import { PAL, FLAME, FIRE } from './art.js';
 import { finer } from './shade.js';
 import { NOTES } from './story.js';
@@ -15,8 +15,8 @@ import { motion, pulse, tick } from './motion.js';
 import { OMENS } from './omens.js';
 import { outfit, build } from './outfit.js';
 import { WALLS, numbered, pieceAt, themeOf } from './themes.js';
-import { STUFF, fitting } from './fittings.js';
-import { GLOWS, OLD, hanging } from './hangings.js';
+import { fitting } from './fittings.js';
+import { GLOWS, OLD } from './hangings.js';
 import { lives, townsman } from './townsfolk.js';
 import { COATS, SHAPES, nobody, seen as vermin, stir } from './vermin.js';
 import { tell } from './voice.js';

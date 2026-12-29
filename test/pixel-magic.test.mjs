@@ -9,7 +9,6 @@ import {
   SPELLBOOK,
   CANTRIPS,
   PRAYERBOOK,
-  FIRST_BOOK,
   GEAR,
   KIT,
   basicOf,
@@ -95,11 +94,10 @@ test('every one of them has words, a picture, a page and a level that can be rea
   for (const k in MAGIC) assert.ok(MAGIC_TEXT[k], k);
   assert.deepEqual(
     openTo(SPELLBOOK, 1).filter(k => !MAGIC[k]),
-    FIRST_BOOK,
+    SPELLBOOK.filter(k => !MAGIC[k]),
     'what could be chosen at the first level still can',
   );
   assert.ok(!openTo(SPELLBOOK, 1).includes('cone'));
-  assert.equal(FIRST_BOOK.length, 8);
   assert.deepEqual(openTo(SPELLBOOK, TOP_LEVEL), SPELLBOOK);
   assert.deepEqual(openTo(PRAYERBOOK, TOP_LEVEL), PRAYERBOOK);
 });

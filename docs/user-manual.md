@@ -870,8 +870,6 @@ The text at the bottom can be copied into a report. It names the version, the br
 - If the browser cannot save, the game says so. "Save to a file" still works then.
 - If the game goes on in a second window or tab, the first one stops, so that it cannot save over it. "Go on here" takes the game back.
 
-A run saved in version 2.0.0 or 2.1.0 can be finished with "A run from an earlier version" under "Settings".
-
 ---
 
 ## Updating

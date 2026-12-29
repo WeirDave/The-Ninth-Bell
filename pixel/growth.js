@@ -8,7 +8,6 @@ import { ABILITIES, ABILITY_NAME, ABILITY_USE, CLASSES, RAISE_EVERY, RAISE_TO, T
 import { armed } from './weapons.js';
 import { isA, isPair, partsOf } from './classes.js';
 import {
-  g,
   W,
   CR,
   DIM,
@@ -31,7 +30,6 @@ import {
   wideButton,
   big,
   wash,
-  touch,
   short,
   uses,
   keyed,

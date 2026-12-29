@@ -1,8 +1,8 @@
 // Rules of a fight. Nothing here draws or waits: every change is written to `events`, which view.js plays back.
 // A Fight holds only plain data, so that it can be saved in the middle and loaded again (see toJSON and Fight.from).
 import { FOES, ROUSED, OTHER } from './foes.js';
-import { TALENTS, TREE, whose } from './talents.js';
-import { WEAPONS, armed, skill, kitOf, halvesOf, CHOICE, usual, weaponOf } from './weapons.js';
+import { TALENTS, TREE } from './talents.js';
+import { WEAPONS, armed, skill, kitOf, halvesOf, CHOICE } from './weapons.js';
 import { isA, isPair, partsOf } from './classes.js';
 import { MAGIC, MAGIC_TEXT, BEASTS } from './magic.js';
 import { NEED, STAND, LAST_TOLL } from './goals.js';
@@ -136,8 +136,6 @@ const book = q => Object.keys(ABIL).filter(k => ABIL[k][q]);
 export const SPELLBOOK = book('sp'),
   CANTRIPS = book('can'),
   PRAYERBOOK = book('pr');
-/** The eight that the runs of versions 2.0 and 2.1 choose from. Nobody has a level there, so none of the others would ever open. */
-export const FIRST_BOOK = SPELLBOOK.filter(k => !MAGIC[k]);
 /** The holy deeds that a cleric or a paladin learns, and Turn Undead, are prayers too. Lay on Hands is a touch, and needs no words. */
 const HOLY = ['turn', 'smite', 'miracle', 'light'];
 /** What has to be said aloud, and cannot be done in silence: 'spells', 'prayers', or ''. */
@@ -164,24 +162,17 @@ export const cureOf = (k, plus, pray, tal) => {
   return [n, s, p + (plus || 0) + (pray || 0) + (tal?.includes('balm') ? 4 : 0)];
 };
 export const DEFAULT_SPELLS = ['missile', 'grease', 'web', 'fireball'];
-const BASIC = { brannoc: 'sword', wren: 'bow', isaude: 'mace', corvin: 'ember' };
 /** What a click on an enemy does. While a crossbow is being loaded, or when there is nothing left to shoot, that is the weapon beside it. A mage under a spell of silence, who has no cantrip, uses the weapon too. */
 export const basicOf = u => {
   const at = u.mute && aloud(u.bar?.[0]) ? 1 : 0,
-    b = u.bar?.[at] || BASIC[u.kind],
+    b = u.bar?.[at],
     n = u.bar?.[at + 1];
   return u.arms && (u.cd?.[b] || shotsOf(u, b) === 0) && (armed(n) || n === 'dagger') ? n : b;
 };
 /** What each class can do in a fight before it has learned anything. A mage's spells come after these. */
 export const KIT = Object.fromEntries(Object.keys(CHOICE).map(c => [c, kitOf(c)]));
-const HEROES = {
-  corvin: { name: 'Corvin', hp: 20, ac: 6, thac0: 18, mv: 5, sv: 50, bar: ['ember'] },
-  brannoc: { name: 'Brannoc', hp: 44, ac: 2, thac0: 16, mv: 5, sv: 55, bar: ['sword', 'bash', 'challenge'] },
-  wren: { name: 'Wren', hp: 27, ac: 5, thac0: 16, mv: 6, sv: 55, bar: ['bow', 'dagger', 'hide'] },
-  isaude: { name: 'Isaude', hp: 31, ac: 4, thac0: 17, mv: 5, sv: 60, bar: ['mace', 'cure', 'bless', 'turn'] },
-};
 export { FOES };
-/** The weapon that an action is done with, or undefined. Runs from versions 2.0 and 2.1 have no `arms`, and none of this applies to them. */
+/** The weapon that an action is done with, or undefined. Whoever has no `arms`, such as an enemy, has none. */
 const weaponIn = (u, ab) =>
   u.arms && (ab === 'dagger' || ab === 'whirl' ? armed(u.arms.near) : ab === 'pin' || ab === 'volley' ? armed(u.arms.far) : armed(ab));
 /** How many shots or throws are left for an action, or undefined if it needs none. A fight saved before version 3.40.0 does not count them. */
@@ -293,11 +284,10 @@ const PACKS = [
   ['skel', 'skel', 'skel', 'skel', 'archer', 'archer', 'sworn'],
   ['sworn', 'sworn', 'sworn', 'archer', 'guard', 'skel'],
 ];
-/** Finds. One with a `slot` is worked into whatever weapon its owner carries, so its name must not say what shape it has. `who` wears it, and `pal` recolours their picture so that it can be seen. */
+/** Finds. One with a `slot` is worked into whatever weapon its owner carries, so its name must not say what shape it has. `pal` recolours their picture so that it can be seen. */
 export const GEAR = {
   sword2: {
     n: 'The Old Guard +2',
-    who: 'brannoc',
     cls: ['fighter', 'paladin'],
     d: '+10% to hit and +2 damage.',
     hit: 2,
@@ -308,7 +298,6 @@ export const GEAR = {
   },
   cinder: {
     n: 'Cinderlight +1',
-    who: 'brannoc',
     cls: ['fighter', 'paladin'],
     d: '+5% to hit, +1 damage and 1d6 fire. It lights what burns.',
     hit: 1,
@@ -321,7 +310,6 @@ export const GEAR = {
   },
   plate: {
     n: "The Reeve's Plate +2",
-    who: 'brannoc',
     cls: ['fighter', 'paladin', 'cleric'],
     d: 'Enemies hit 10% less often.',
     ac: 2,
@@ -329,7 +317,6 @@ export const GEAR = {
   },
   hedge: {
     n: 'Hedge Watch +2',
-    who: 'wren',
     cls: ['thief', 'ranger'],
     d: '+10% to hit and +2 damage with every attack.',
     hit: 2,
@@ -340,7 +327,6 @@ export const GEAR = {
   },
   widow: {
     n: "The Widow's Answer +2",
-    who: 'wren',
     cls: ['thief'],
     d: '+5% to hit. Backstab triples instead of doubling.',
     hit: 1,
@@ -351,7 +337,6 @@ export const GEAR = {
   },
   boots: {
     n: 'Boots of Striding',
-    who: 'wren',
     cls: ['thief', 'ranger', 'mage'],
     d: 'Moves two squares further.',
     mv: 2,
@@ -360,7 +345,6 @@ export const GEAR = {
   },
   vespers: {
     n: 'Vespers +2',
-    who: 'isaude',
     cls: ['cleric'],
     d: '+10% to hit, +2 damage, and Turn Undead twice.',
     hit: 2,
@@ -372,7 +356,6 @@ export const GEAR = {
   },
   pilgrim: {
     n: "Pilgrim's Rest",
-    who: 'isaude',
     cls: ['cleric', 'paladin', 'ranger'],
     d: 'Heals 3 hit points every round.',
     regen: 3,
@@ -381,7 +364,6 @@ export const GEAR = {
   },
   reader: {
     n: 'The Grey Reader',
-    who: 'corvin',
     cls: ['mage'],
     d: 'Every spell can be cast one more time.',
     all: 1,
@@ -392,14 +374,12 @@ export const GEAR = {
   },
   cloak: {
     n: 'Cloak of Protection +2',
-    who: 'corvin',
     cls: ['mage', 'thief', 'ranger'],
     d: 'Enemies hit 10% less often.',
     ac: 2,
     pic: 'find_cloak',
     pal: { b: 'a848b8', B: '5c2478' },
   },
-  // These came with the dungeon, and belong to a class instead of one of the four.
   oath: {
     n: 'The Second Oath +1',
     cls: ['paladin'],
@@ -691,28 +671,21 @@ export const saveOf = (sv, cls, kind) => (cls ? Math.max(5, Math.min(95, sv + Ma
 const UNHEARD = { sing: 0, knit: 0, call: '' };
 const tallAt = p => p === 'pillar' || p === 'wall';
 export class Fight {
-  /** `goal` is what has to be done here: see goals.js. `plus` holds the smith's work: { brannoc: { w: 1, a: 2 } }. */
-  constructor({
-    seed = 1,
-    depth = 0,
-    pack = null,
-    goal = 'seal',
-    spells = DEFAULT_SPELLS,
-    gear = [],
-    plus = {},
-    hp = {},
-    potions = 0,
-    blessed = 0,
-    casts = 0,
-    talents = [],
-    room = null,
-    party = null,
-    risen = 'skel',
-    grow = 1,
-    fierce = 0,
-    edge = null,
-    kit = 0,
-  } = {}) {
+  /** `goal` is what has to be done here: see goals.js. `party`, `blessed` and `casts` are for `enter`. */
+  constructor(o = {}) {
+    const {
+      seed = 1,
+      depth = 0,
+      pack = null,
+      goal = 'seal',
+      potions = 0,
+      room = null,
+      risen = 'skel',
+      grow = 1,
+      fierce = 0,
+      edge = null,
+      kit = 0,
+    } = o;
     this.fierce = fierce ? 1 : 0;
     if (edge) this.edge = edge;
     if (kit) this.kit = kit;
@@ -745,61 +718,23 @@ export class Fight {
       );
       this.pack.length = Math.min(this.pack.length, this.lairs.length);
     } else for (let k = 0; k < 400; k++) if (this.lay()) break;
-    if (party)
-      party.forEach((m, i) => {
-        // The places are counted from the door. Whoever is first in line has gone in first, and stands furthest into the room.
-        const [x, y] = this.home[party.length - 1 - i],
-          u = this.put(m.kind, 'hero', x, y, {
-            ...structuredClone(m),
-            blessed: blessed ? (party.some(q => q.tal.includes('ward')) ? 5 : 3) : 0,
-          });
-        this.arm(u, casts);
-        Feats.ready(u);
-      });
-    else
-      this.home.slice(0, 4).forEach(([x, y], i) => {
-        const kind = ['corvin', 'brannoc', 'wren', 'isaude'][i],
-          H = HEROES[kind],
-          G = gear.map(g => GEAR[g]).filter(g => g.who === kind),
-          sum = k => G.reduce((n, g) => n + (g[k] || 0), 0),
-          S = plus[kind] || {},
-          w = S.w || 0,
-          tal = talents.filter(t => whose(t) === kind),
-          top = H.hp + tal.reduce((n, t) => n + (TALENTS[t].hp || 0), 0);
-        const u = this.put(kind, 'hero', x, y, {
-          ...H,
-          hp: Math.min(top, hp[kind] ?? top),
-          max: top,
-          tal,
-          ac: H.ac - sum('ac') - (S.a || 0),
-          mv: H.mv + sum('mv'),
-          hit: sum('hit') + w,
-          plus: sum('dmg') + w,
-          pow: kind === 'corvin' ? w : 0,
-          blessed: blessed ? (talents.includes('ward') ? 5 : 3) : 0,
-          fire: sum('fire'),
-          triple: sum('triple'),
-          regen: sum('regen'),
-        });
-        u.bar = [
-          ...H.bar,
-          ...(kind === 'corvin' ? new Set(spells) : []),
-          ...tal.map(t => TALENTS[t].ab).filter(Boolean),
-          'potion',
-          'ready',
-        ];
-        u.uses = {};
-        u.cd = {};
-        for (const a of u.bar)
-          if (ABIL[a].uses)
-            u.uses[a] =
-              (ABIL[a].sp ? castsOf(spells, a, sum('all') + casts) : ABIL[a].uses) +
-              [...G, ...tal.map(t => TALENTS[t])].reduce((n, g) => n + (g.more?.[a] || 0), 0);
-        this.fresh(u);
-      });
+    this.enter(o);
     this.pack.forEach((k, i) => {
       const [x, y] = this.lairs[i];
       this.foe(k, x, y);
+    });
+  }
+  /** Puts the party where it comes in. `blessed` begins the fight with Bless, and `casts` gives everybody that many more of each spell. */
+  enter({ party, blessed = 0, casts = 0 }) {
+    party.forEach((m, i) => {
+      // The places are counted from the door. Whoever is first in line has gone in first, and stands furthest into the room.
+      const [x, y] = this.home[party.length - 1 - i],
+        u = this.put(m.kind, 'hero', x, y, {
+          ...structuredClone(m),
+          blessed: blessed ? (party.some(q => q.tal.includes('ward')) ? 5 : 3) : 0,
+        });
+      this.arm(u, casts);
+      Feats.ready(u);
     });
   }
   /** Fills the bar of somebody from a party: `kit`, spells, what has been learned, and what everybody has. What was `spent` since the last rest is missing, and `casts` comes on top for this fight only. `had` is what the fight began with, so that saga.js can tell what it took. */
@@ -835,8 +770,8 @@ export class Fight {
   /** A saved fight, as it was. */
   static from(o) {
     const F = Object.assign(Object.create(Fight.prototype), structuredClone(o), { events: [] });
-    // Before version 4.15.0 nobody could defend themselves. The runs of versions 2.0 and 2.1 have no `arms`, and stay as they were.
-    for (const u of F.units) if (u.side === 'hero' && u.arms && !u.bar.includes('defend')) u.bar.push('defend');
+    // Before version 4.15.0 nobody could defend themselves.
+    for (const u of F.units) if (u.side === 'hero' && !u.bar.includes('defend')) u.bar.push('defend');
     return F;
   }
   toJSON() {
@@ -2605,7 +2540,7 @@ export class Fight {
   /**
    * Once in a fight, when half of them have fallen, two six-sided dice are rolled for the nerve of the rest. Whoever has less of it than was rolled runs for a door.
    * Somebody charmed has not fallen, and does not run either: they do not remember whose side they were on.
-   * `meek` is set by saga.js for rooms whose enemies have nothing to guard, so older fights and the runs of versions 2.0 and 2.1 never ask.
+   * `meek` is set by saga.js for rooms whose enemies have nothing to guard, so older fights never ask.
    */
   falter() {
     if (!this.meek || this.shaken || !this.band || this.units.filter(u => u.side === 'foe' && u.dead).length * 2 < this.band) return;

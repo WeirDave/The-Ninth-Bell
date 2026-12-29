@@ -112,7 +112,6 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `skills.js` | The attempt at a door, as steps of the saved game |
 | `locks.js` | The numbers of a lock, and a thief's chances |
 | `traps.js` | The four kinds of trap |
-| `run.js` | The runs of versions 2.0.0 and 2.1.0, so that they can be finished |
 
 ### Screens
 
@@ -146,7 +145,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `create.js` | The new character |
 | `campaign.js` | The screens between the others |
 | `found.js`, `sprung.js` | The screens for a find and for a lock, and the traps going off |
-| `screens.js` | The title, the settings and the older runs |
+| `screens.js` | The title and the settings, and the cards that several screens share |
 | `shelf.js` | "Earlier games" |
 | `extras.js` | "Extra rules" |
 | `versions.js` | The look for a newer version, and the steps to update. Both versions of the game use it |

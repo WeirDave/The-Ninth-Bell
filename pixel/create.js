@@ -1,8 +1,6 @@
 // The first screen of a new game: roll the dice, choose what they make, and give it a name and a face.
 import {
   g,
-  W,
-  H,
   CR,
   DIM,
   GOLD,
@@ -27,7 +25,7 @@ import {
   touch,
   menuButton,
 } from './draw.js';
-import { ABIL, KIT, nameOf, about as words } from './rules.js';
+import { KIT, nameOf, about as words } from './rules.js';
 import { PAIRS, isPair, partsOf } from './classes.js';
 import { armsOf } from './weapons.js';
 import { ICON } from './icons.js';

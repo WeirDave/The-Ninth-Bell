@@ -39,8 +39,6 @@ for (const c of PAIRS) {
   const [a, b] = partsOf(c);
   TREE[c] = TREE[a].map((r, i) => [...r, ...TREE[b][i]]);
 }
-/** The four people of the runs in versions 2.0 and 2.1, and the class whose tree each of them has. */
-export const CLASS = { corvin: 'mage', brannoc: 'fighter', wren: 'thief', isaude: 'cleric' };
 /** `ab` is an action that it adds to the bar, `hp` adds hit points, `more` adds uses, and `says` replaces the words of an action that it changes. `icon` borrows the picture of the action it improves, `kind` says what that is, and `for` lists the spells that it works with. */
 export const TALENTS = {
   kindle: {
@@ -202,8 +200,7 @@ export const TALENTS = {
 };
 /** Everything that somebody of a class can ever learn: the tree, and the masteries of the last level. */
 export const choicesOf = cls => [...TREE[cls].flat(), ...(MASTERY[cls] || [])];
-export const whose = id => Object.keys(CLASS).find(k => TREE[CLASS[k]].some(r => r.includes(id)));
-const treeOf = (id, cls) => TREE[partsOf(cls || CLASS[whose(id)]).find(c => TREE[c].some(r => r.includes(id)))];
+const treeOf = (id, cls) => TREE[partsOf(cls).find(c => TREE[c].some(r => r.includes(id)))];
 export const cost = (id, cls) => (!isMastery(id) && treeOf(id, cls)[2].includes(id) ? 2 : 1);
 /** What leads to a talent. Any one of these is enough, and none are needed in the first row. */
 export function before(id, cls) {

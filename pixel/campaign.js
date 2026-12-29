@@ -1359,7 +1359,7 @@ export function drawSaga(G, dt) {
 /** Keys outside a fight. Returns true if one was used. */
 export function sagaKey(G, e, down) {
   if (G.making) return !!down && (telling() ? openingKey : createKey)(e);
-  if (G.old || !G.S) return false;
+  if (!G.S) return false;
   const S = G.S;
   if (S.stage === 'intro') return !!down && arrivalKey(G, e);
   if (sheet.id) return false;

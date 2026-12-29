@@ -190,6 +190,10 @@ test('a file that is of no use is refused, with the reason', () => {
     assert.match(unpack(PIXEL, t).why, /no saved game/);
   assert.match(unpack(PIXEL, pack(DEEP, {})).why, /3D version/);
   assert.match(G.fromFile(pack(PIXEL, { saga: later })).why, /cannot be read/);
+  // Files from before version 4.71.0 can hold a run of versions 2.0 and 2.1 as well. Alone it is of no use, and beside a game it is passed over.
+  const run = '{"v":1,"map":{},"hp":{}}';
+  assert.match(G.fromFile(pack(PIXEL, { run })).why, /cannot be read/);
+  assert.equal(G.fromFile(pack(PIXEL, { run, saga: JSON.stringify(gold(5)) })).S.gold, 5);
   assert.equal(fileName('A/b:<c>*', new Date(2026, 0, 5)), 'The Ninth Bell - Abc - 2026-01-05.json');
   assert.equal(fileName('', new Date(2026, 0, 5)), 'The Ninth Bell - 2026-01-05.json');
   assert.deepEqual(plain({ a: ['<img src="x">', 3, null] }), { a: ['img src=”x”', 3, null] });

@@ -19,7 +19,8 @@ import {
   LEVEL_PLANS,
   DEPTHS,
 } from '../pixel/dungeon.js';
-import { Fight, FOES as RULES_FOES, GW, GH, rng } from '../pixel/rules.js';
+import { FOES as RULES_FOES, GW, GH, rng } from '../pixel/rules.js';
+import { Fight } from './pixel-four.mjs';
 import { FOES } from '../pixel/foes.js';
 
 const base = +(process.env.SEED || 1) * 100000,

@@ -197,22 +197,3 @@ test('two people with the same clothes share a picture, and rings change nothing
   assert.equal(seen(figure(a)), seen(figure(b)));
   for (const k of UNSEEN) assert.equal(seen(figure({ ...a, finds: ['helm', k] })), seen(figure(a)), k);
 });
-
-test('the four of the older runs keep the way their finds are shown', () => {
-  for (const [k, id] of [
-    ['plate', 'brannoc'],
-    ['boots', 'wren'],
-    ['pilgrim', 'isaude'],
-    ['cloak', 'corvin'],
-    ['hedge', 'wren'],
-  ]) {
-    const pal = palOf(id, { gear: [k], plus: {} });
-    assert.equal(pal, k);
-    const A = sprite(id, k),
-      B = sprite(id);
-    assert.equal(A.height, B.height);
-    assert.equal(A.width, B.width);
-    assert.notEqual(seen(A), seen(B), k);
-  }
-  assert.equal(palOf('wren', { gear: [], plus: { wren: { w: 2 } } }), 'wren2');
-});

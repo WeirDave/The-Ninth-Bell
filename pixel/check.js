@@ -5,7 +5,7 @@ import { ABIL, GEAR, GW, GH } from './rules.js';
 import { TALES } from './tales.js';
 import { TRAPS } from './traps.js';
 import { WEAPONS } from './weapons.js';
-import { NOTES, EVENTS, talkOf } from './story.js';
+import { NOTES, talkOf } from './story.js';
 
 const thing = q => !!q && typeof q === 'object' && !Array.isArray(q),
   number = q => typeof q === 'number' && Number.isFinite(q),

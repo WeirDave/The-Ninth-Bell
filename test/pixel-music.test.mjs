@@ -133,7 +133,6 @@ test('each part of the game has its tune', () => {
   assert.equal(at('spells', 0), 'town,0', 'a night at the inn');
   for (const why of ['first', 'anew'])
     assert.equal(tuneFor({ S: { stage: 'spells', depth: 1, [why]: 1 } })[0], 'halls', 'nobody has camped');
-  assert.equal(tuneFor({ old: true, R: { stage: 'camp' } })[0], 'camp');
   const lock = (depth, talk) => tuneFor({ S: { stage: 'lock', depth, talk } }).join();
   assert.equal(lock(1, { lock: 'a' }), 'lock,0');
   assert.equal(lock(3, { lock: 'a', note: 'jammed' }), 'lock,-2');
@@ -142,7 +141,6 @@ test('each part of the game has its tune', () => {
   assert.equal(lock(6, { lock: 'a', said: 'The lock opens.' }), 'works,0');
   assert.equal(tuneFor({ S: { stage: 'walk', depth: 6, flags: { boss6: 1 } } }).join(), 'bell,0', 'once the last of the three has fallen');
   assert.equal(tuneFor({ title: true, S: null })[0], 'title');
-  assert.equal(tuneFor({ old: true, R: { stage: 'map' } })[0], 'halls');
 });
 
 test('the player keeps time, follows the setting, and falls silent with the sound', () => {

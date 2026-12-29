@@ -387,17 +387,15 @@ export function score(T) {
 }
 
 /** What is heard where: [tune, half steps up or down], or null for silence. The tune of the halls sinks with every new kind of level. */
-export function tuneFor({ title, making, old, S, R, F }) {
+export function tuneFor({ title, making, S: q, F }) {
   if (title || making) return ['title', 0];
-  const q = old ? R : S;
   if (!q) return ['title', 0];
   if (q.stage === 'lost') return null;
   if (q.stage === 'intro' || q.stage === 'done') return ['title', 0];
   if (q.stage === 'fight') return [F?.goal === 'prior' ? 'bell' : 'fight', 0];
   if (q.stage === 'camp') return ['camp', 0];
   // The spells chosen after a rest in the halls still belong to the camp. Those chosen on the way down from Vessen do not.
-  if (!old && q.stage === 'spells' && q.depth && !q.first && !q.anew) return ['night', 0];
-  if (old) return ['halls', 0];
+  if (q.stage === 'spells' && q.depth && !q.first && !q.anew) return ['night', 0];
   if (!q.depth) return ['town', 0];
   const low = -2 * ((q.depth - 1) >> 1);
   // Behind the door somebody is waiting. Once they have stood aside, nobody is tense any more.

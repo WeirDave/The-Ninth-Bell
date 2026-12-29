@@ -248,7 +248,7 @@ test('every button picture fits its button, has light and shade, and gets finer 
     // Buttons are dark, so enough of a picture has to be light.
     assert.ok(C.filter(c => luma(c) > 75).length >= 40, `${k} is lost on a dark button`);
     const own = JSON.stringify(dots(S));
-    if (!['vault', 'map_chest', 'worn_carried', 'map_lit'].includes(k)) assert.ok(!seen.has(own), `${k} looks like ${seen.get(own)}`);
+    if (!['map_chest', 'worn_carried', 'map_lit'].includes(k)) assert.ok(!seen.has(own), `${k} looks like ${seen.get(own)}`);
     seen.set(own, k);
   }
   assert.throws(() => emblem('nothing'), /no picture of nothing/);

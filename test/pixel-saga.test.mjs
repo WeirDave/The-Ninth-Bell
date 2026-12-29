@@ -4,7 +4,6 @@ import { Fight, ABIL, GEAR, KIT, SPELLBOOK, PRAYERBOOK } from '../pixel/rules.js
 import { mayUse } from '../pixel/weapons.js';
 import { COST } from '../pixel/foes.js';
 import * as Saga from '../pixel/saga.js';
-import * as Run from '../pixel/run.js';
 import * as Market from '../pixel/market.js';
 import { EVENTS, NOTES, optionsOf, talkOf } from '../pixel/story.js';
 import { wears, xpFor } from '../pixel/party.js';
@@ -867,12 +866,4 @@ test('a game saved while rooms had raised floors is loaded with flat ones, in th
   assert.ok(flat(T.fight));
   assert.ok(T.levels[1].rooms.every(r => flat(r.floor)));
   play(Fight.from(T.fight));
-  const R = Run.newRun(4);
-  Run.go(R, Run.ways(R)[0]);
-  R.stage = 'fight';
-  const F = Run.battle(R);
-  assert.ok(flat(F));
-  R.fight = F.toJSON();
-  raise(R.fight);
-  assert.ok(flat(Run.load(JSON.stringify(R)).fight));
 });

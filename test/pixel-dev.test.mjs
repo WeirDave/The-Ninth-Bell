@@ -92,7 +92,7 @@ test('the companion whose story it is has to be there', () => {
   assert.ok(V.levels[p.d].things.some(t => t.event === p.id));
 });
 test('nothing of a visit is saved, and the game goes on where it was', async () => {
-  B.game.restore({ S: copy(real), R: null, book: [] });
+  B.game.restore({ S: copy(real), book: [] });
   await frame(2);
   await push('Continue');
   await frame(3);

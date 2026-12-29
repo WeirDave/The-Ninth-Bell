@@ -1,7 +1,8 @@
 // Defending, the five saving throws, and enemies that lose their nerve.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Fight, ABIL, FOES, SAVES, saveOf, needOf } from '../pixel/rules.js';
+import { ABIL, FOES, SAVES, saveOf, needOf } from '../pixel/rules.js';
+import { Fight } from './pixel-four.mjs';
 import { CLASSES } from '../pixel/party.js';
 import * as Saga from '../pixel/saga.js';
 import { play, check } from './pixel-bot.mjs';
@@ -70,13 +71,11 @@ test('Ready and Defend reach the picture at once, so that their sign stands over
     assert.ok(e?.snap.units.find(q => q.id === u.id).tags.includes(tag), k);
   }
 });
-test('a fight that was saved before anybody could defend gets the button, and the runs of version 2 do not', () => {
+test('a fight that was saved before anybody could defend gets the button', () => {
   const { F } = room(),
     o = JSON.parse(JSON.stringify(F));
   for (const u of o.units) if (u.bar) u.bar.pop();
   assert.ok(Fight.from(o).heroes.every(u => u.bar.at(-1) === 'defend' && u.bar.filter(k => k === 'defend').length === 1));
-  const old = Fight.from(JSON.parse(JSON.stringify(new Fight({ seed: SEED }))));
-  assert.ok(old.heroes.every(u => !u.bar.includes('defend')));
 });
 test('the five saves differ by class, stay within the die, and an enemy has one for all', () => {
   for (const c of ALL)

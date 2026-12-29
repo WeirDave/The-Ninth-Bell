@@ -90,7 +90,7 @@ const { drawTitle, settings, opt, filling, silence, drawSpeaker } = await import
 
 const G = {
   S: null,
-  R: null,
+
   resume() {},
   create() {},
   erase() {},

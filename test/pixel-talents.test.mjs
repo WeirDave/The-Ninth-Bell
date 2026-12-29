@@ -2,7 +2,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Fight, about } from '../pixel/rules.js';
-import { newRun, load as loadRun } from '../pixel/run.js';
 import { TREE, TALENTS, cost, renew, before } from '../pixel/talents.js';
 import * as P from '../pixel/party.js';
 import * as Saga from '../pixel/saga.js';
@@ -139,13 +138,6 @@ test('Riposte costs two points and Unbroken one, and a game saved before that ke
   assert.ok(Saga.learn(S, 'm1', 'wall'));
   assert.ok(Saga.unlearn(S, 'm1', 'wall'), 'a talent whose support has moved does not hold up the others');
   assert.deepEqual(m.talents, ['grace', 'riposte', 'light']);
-  const R = newRun(3);
-  R.talents = ['wall', 'tough', 'unbroken'];
-  R.points = 0;
-  delete R.trees;
-  const Q = loadRun(JSON.stringify(R));
-  assert.equal(Q.points, 1);
-  assert.equal(loadRun(JSON.stringify(Q)).points, 1);
 });
 
 test('Hide takes no action, so a Backstab from hiding can follow at once, and an invisible thief stays invisible', () => {

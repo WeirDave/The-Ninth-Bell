@@ -1685,7 +1685,7 @@ test('a new character has no class until one is chosen, and no words leave the s
 
 test('no words lie over others on the title and in its settings, whatever is saved and whatever was clicked', async () => {
   const { drawTitle, settings } = await import('../pixel/screens.js'),
-    G = { S: game('mage', 100), R: { stage: 'map' }, resume() {}, create() {}, erase() {} };
+    G = { S: game('mage', 100), resume() {}, create() {}, erase() {} };
   const check = what => {
     ui.now += 100;
     ui.hot = [];
@@ -1828,7 +1828,7 @@ test('"Quit" on the title closes the game at one click, and names another way if
   ]) {
     on = keys.startsWith('Cmd') ? 'MacIntel' : 'Win32';
     let n = 0;
-    const G = { S, R: null, resume() {}, create() {}, erase() {}, quit: () => n++ },
+    const G = { S, resume() {}, create() {}, erase() {}, quit: () => n++ },
       draw = ms => {
         ui.now += ms;
         ui.hot = [];
@@ -1862,7 +1862,7 @@ test('the copy played on the web has "3D version" on the title in place of "Quit
     document.documentElement = { dataset: { beside: '3d/' } };
     for (const S of [null, game('mage', 100)]) {
       const to = [],
-        G = { S, R: null, resume() {}, create() {}, erase() {}, quit: () => assert.fail('nothing quits'), leave: p => to.push(p) };
+        G = { S, resume() {}, create() {}, erase() {}, quit: () => assert.fail('nothing quits'), leave: p => to.push(p) };
       ui.now += 10000;
       ui.hot = [];
       words.length = 0;
@@ -1891,7 +1891,7 @@ test('a downloaded copy has "3D version" beside "Quit", and room for every butto
     done.levels = { ...done.levels, 6: { things: [{ id: 'girl', k: 'event', event: 'ysolde', used: true }], rooms: [] } };
     for (const S of [null, game('mage', 100), done])
       for (const book of [[], [{}]]) {
-        const G = { S, R: null, book, slots: {}, resume() {}, create() {}, erase() {}, quit() {}, leave() {} };
+        const G = { S, book, slots: {}, resume() {}, create() {}, erase() {}, quit() {}, leave() {} };
         ui.now += 10000;
         ui.hot = [];
         words.length = 0;
@@ -1936,13 +1936,12 @@ test('a saved game is deleted with a button of its own, after a question that ca
     gone = [];
   const G = {
     S,
-    R: { stage: 'map' },
+
     resume() {},
     create() {},
-    erase: run => {
-      gone.push(run);
-      if (!run) G.S = null;
-      else G.R = null;
+    erase: () => {
+      gone.push(1);
+      G.S = null;
     },
   };
   const draw = () => {
@@ -1958,9 +1957,9 @@ test('a saved game is deleted with a button of its own, after a question that ca
   draw();
   assert.equal(rows(), 12, 'every row is an option');
   assert.equal(at(107).length, 1);
-  const opener = at(107)[0],
-    older = at(60)[1];
-  for (const b of [opener, older]) {
+  const opener = at(107)[0];
+  {
+    const b = opener;
     b.fn();
     draw();
     assert.equal(rows(), 0, 'the question stands alone');
@@ -1981,16 +1980,10 @@ test('a saved game is deleted with a button of its own, after a question that ca
   draw();
   assert.ok(says('The party is in Vessen.'));
   ui.hot[0].fn();
-  assert.deepEqual(gone, [false]);
+  assert.deepEqual(gone, [1]);
   draw();
   assert.ok(says('The saved game is deleted.'));
   assert.equal(at(107).length, 0, 'nothing is left to delete');
-  at(60)[1].fn();
-  draw();
-  ui.hot[0].fn();
-  assert.deepEqual(gone, [false, true]);
-  draw();
-  assert.equal(at(60).length, 0);
   settings(false);
   assert.ok(!settings.open());
   assert.deepEqual(over, []);
@@ -2717,36 +2710,6 @@ test('the screen before a fight does not tell what the room holds, and has room 
   assert.deepEqual(over, []);
 });
 
-test('the older game lets Corvin in only with every spell chosen', async () => {
-  const { drawScreen } = await import('../pixel/screens.js'),
-    Run = await import('../pixel/run.js'),
-    R = Run.newRun(SEED);
-  R.points = 1;
-  Run.go(R, Run.ways(R)[0]);
-  assert.ok(Run.learn(R, 'memory'));
-  R.stage = 'prep';
-  let began = 0;
-  const G = {
-      R,
-      act: fn => fn(R) !== false,
-      menu() {},
-      fight() {
-        began++;
-      },
-    },
-    go = () => {
-      frame(G, () => drawScreen(G));
-      ui.hot.find(b => b.w === 110 && b.y === 202).fn();
-    };
-  go();
-  go();
-  assert.equal(began, 0);
-  R.spells.push('web');
-  go();
-  assert.equal(began, 1);
-  assert.ok(Run.battle(R));
-});
-
 test('selling at the shop sounds of coins, and only when something was sold', async () => {
   const { SFX } = await import('../pixel/sound.js'),
     S = game('fighter'),
@@ -2780,27 +2743,20 @@ test('selling at the shop sounds of coins, and only when something was sold', as
 
 test('a click takes a spell again while there is room, and "-" puts one back', async () => {
   const { drawSaga } = await import('../pixel/campaign.js'),
-    { drawScreen } = await import('../pixel/screens.js'),
-    Saga = await import('../pixel/saga.js'),
-    Run = await import('../pixel/run.js');
+    Saga = await import('../pixel/saga.js');
   over.length = 0;
   const S = game('mage');
   Saga.descend(S, 1);
   S.stage = 'spells';
   frame(stageOf(S), () => drawSaga(stageOf(S), 0));
   ui.hot.find(b => b.tipKey?.leaf === 'harm').fn();
-  const R = Run.newRun(SEED);
-  Run.go(R, Run.ways(R)[0]);
-  R.stage = 'prep';
-  const O = { R, act: fn => fn(R) !== false, menu() {}, fight() {} };
-  for (const [who, G, f] of [
-    [S.party[0], stageOf(S), g => drawSaga(g, 0)],
-    [R, O, g => drawScreen(g)],
-  ]) {
+  {
+    const who = S.party[0],
+      G = stageOf(S);
     who.spells = ['fireball'];
     const draw = (x, y) => {
         words.length = 0;
-        frame(G, () => f(G), x, y);
+        frame(G, () => drawSaga(G, 0), x, y);
         assertApart();
       },
       find = (t, k) => ui.hot.findLast(b => b.tipKey?.[t] === k),

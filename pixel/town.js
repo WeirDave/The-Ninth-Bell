@@ -1,6 +1,5 @@
 // Vessen: the view of the town at dusk, and the places in it. Prices and rules are in market.js.
 import { pulse } from './motion.js';
-import { GEAR, picOf } from './rules.js';
 import { ABILITIES, ABILITY_NAME, CLASSES, RACES, traitsOf, leaningOf } from './party.js';
 import { TALENTS } from './talents.js';
 import { CORES, CORE_COST, CHIME, coresOf } from './late.js';
@@ -22,7 +21,7 @@ import {
   mayLearn,
 } from './saga.js';
 import { person as picture } from './art-people.js';
-import { WEAPONS, mayUse, weaponOf } from './weapons.js';
+import { WEAPONS, weaponOf } from './weapons.js';
 import { noticesFor, remark } from './notices.js';
 import { LEVELS, GOALS, hasNews as tells } from './story.js';
 import {
@@ -59,7 +58,6 @@ import {
 import { wish } from './tales.js';
 import { SFX } from './sound.js';
 import * as Shop from './market.js';
-import { finer } from './shade.js';
 import { figure, folk, stand, bust, blend, drawParty, raceName, className, briefly, moveButtons } from './talk.js';
 import { knownOf, aboutKnown, drawKnown } from './known.js';
 import { LEFT, SPOTS, held, mark, lookAt, turn, cell, picFor, shade as shadeOf, drawDoll, drawBox } from './doll.js';

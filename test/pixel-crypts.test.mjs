@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { play as autoplay, check } from './pixel-bot.mjs';
-import { Fight, SPELLBOOK } from '../pixel/rules.js';
+import { SPELLBOOK } from '../pixel/rules.js';
+import { Fight } from './pixel-four.mjs';
 const base = +(process.env.SEED || 1) * 1000;
 const spellsFor = i => {
   const L = [...SPELLBOOK];

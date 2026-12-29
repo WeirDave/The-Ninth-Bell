@@ -79,7 +79,8 @@ Object.assign(globalThis, {
     },
   },
 });
-const { Fight, ABIL } = await import('../pixel/rules.js'),
+const { ABIL } = await import('../pixel/rules.js'),
+  { Fight } = await import('./pixel-four.mjs'),
   { ui, tw, wrap } = await import('../pixel/draw.js'),
   { opt } = await import('../pixel/screens.js'),
   { FOES, ABOUT } = await import('../pixel/foes.js');

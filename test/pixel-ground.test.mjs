@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { survey, spot, diamond } from '../pixel/ground.js';
 import { makeLevel } from '../pixel/dungeon.js';
-import { Fight, GW, GH } from '../pixel/rules.js';
+import { GW, GH } from '../pixel/rules.js';
+import { Fight } from './pixel-four.mjs';
 
 const W = 480,
   H = 270,

@@ -63,35 +63,41 @@ Object.assign(globalThis, {
   },
 });
 const { Fight } = await import('../pixel/rules.js'),
-  Run = await import('../pixel/run.js'),
+  { keyOf } = await import('../pixel/slots.js'),
+  Saga = await import('../pixel/saga.js'),
+  Skills = await import('../pixel/skills.js'),
+  { game: party } = await import('./sim/games.mjs'),
   { ui, MOVE_AT, barAt } = await import('../pixel/draw.js'),
   { opt } = await import('../pixel/screens.js');
+/** An empty floor with a party of four at its edge, and an enemy far away who sleeps. */
 {
-  const R = Run.newRun(5),
-    f = new Fight({ seed: 5 });
+  const S = party(5, ['mage', 'fighter', 'thief', 'cleric']);
+  S.party[2].wep = 'bow';
+  S.party[3].wep = 'mace';
+  Saga.descend(S, 1);
+  Saga.meetRoom(S, S.levels[1].rooms.find(q => q.kind === 'crypt' && q.pack.length).id, 0);
+  S.talk = null;
+  const f = Saga.battle(S);
   f.units = f.units.filter(u => u.side === 'hero');
   f.props = {};
   f.surf = {};
   f.h = f.h.map(r => r.map(() => 0));
   f.bell = { x: 10, y: 0 };
   f.goal = 'slay';
+  f.side = 'hero';
   f.heroes.forEach((h, i) => {
     h.x = 0;
     h.y = i * 2;
   });
   f.foe('skel', 10, 9).asleep = 99;
   f.take();
-  R.at = Object.keys(R.map)[0];
-  R.stage = 'fight';
-  R.fight = f.toJSON();
-  saved['ninthbell.pixel.run'] = JSON.stringify(R);
+  S.stage = 'fight';
+  S.fight = f.toJSON();
+  saved[keyOf(1)] = JSON.stringify(S);
 }
 await import('../pixel/view.js');
 const B = globalThis.bell,
-  start = saved['ninthbell.pixel.run'];
-const Saga = await import('../pixel/saga.js'),
-  Skills = await import('../pixel/skills.js'),
-  { game: party } = await import('./sim/games.mjs');
+  start = saved[keyOf(1)];
 const frame = async (n = 1) => {
   for (let i = 0; i < n; i++) {
     const f = next;
@@ -132,20 +138,19 @@ const tile = async (x, y) => {
 };
 const begin = async () => {
   B.game.act(q => {
-    const R = JSON.parse(start);
-    Object.assign(q, R);
+    Object.assign(q, JSON.parse(start));
   });
-  B.game.resume(true);
+  B.game.resume();
   ui.ptr = { x: -1, y: -1 };
   await frame(3);
 };
-const who = k => B.F.heroes.find(h => h.kind === k),
+const who = k => B.F.heroes.find(h => h.cls === k),
   pick = async k => {
-    if (B.sel.kind !== k) await click(q => q.hero === who(k).id);
+    if (B.sel.cls !== k) await click(q => q.hero === who(k).id);
   };
 
 test('"End turn" ends the turn of one person, and the enemies move only after "End round"', async () => {
-  B.game.resume(true);
+  B.game.resume();
   await frame(3);
   const seen = [];
   for (let i = 0; i < 3; i++) {
@@ -157,9 +162,9 @@ test('"End turn" ends the turn of one person, and the enemies move only after "E
   assert.equal(new Set(seen).size, 4, 'everybody had a turn');
   await click(q => q.end);
   assert.equal(B.F.round, 1, 'the enemies wait');
-  await pick('wren');
-  await tile(2, who('wren').y);
-  assert.equal(who('wren').x, 2, 'there is still time to walk');
+  await pick('thief');
+  await tile(2, who('thief').y);
+  assert.equal(who('thief').x, 2, 'there is still time to walk');
   await click(q => q.end);
   assert.equal(B.F.round, 1);
   await click(q => q.end);
@@ -221,78 +226,78 @@ test('a sound tells that a turn is over, once for each, after an action and afte
 });
 test('one click on Challenge does it, and the next person follows', async () => {
   await begin();
-  await pick('brannoc');
+  await pick('fighter');
   await click(q => q.ab === 'challenge');
-  assert.equal(who('brannoc').challenge, 1);
-  assert.ok(who('brannoc').acted);
-  assert.notEqual(B.sel.kind, 'brannoc');
+  assert.equal(who('fighter').challenge, 1);
+  assert.ok(who('fighter').acted);
+  assert.notEqual(B.sel.cls, 'fighter');
   assert.equal(B.F.round, 1);
 });
 test('a key or a finger shows such an action first and does it the second time', async () => {
   await begin();
-  await pick('brannoc');
+  await pick('fighter');
   await press('3');
-  assert.ok(!who('brannoc').acted);
+  assert.ok(!who('fighter').acted);
   await press('3');
-  assert.ok(who('brannoc').acted);
+  assert.ok(who('fighter').acted);
   await begin();
-  await pick('brannoc');
+  await pick('fighter');
   await click(q => q.ab === 'challenge', 'touch');
-  assert.ok(!who('brannoc').acted);
+  assert.ok(!who('fighter').acted);
   await click(q => q.ab === 'challenge', 'touch');
-  assert.ok(who('brannoc').acted);
+  assert.ok(who('fighter').acted);
 });
-/** Isaude has Cure Wounds in hand, and Wren lies three squares away. */
+/** The cleric has Cure Wounds in hand, and the thief lies three squares away. */
 const wounded = async () => {
   await begin();
-  await pick('isaude');
-  Object.assign(who('wren'), { hp: 0, down: true, x: 3, y: who('isaude').y });
+  await pick('cleric');
+  Object.assign(who('thief'), { hp: 0, down: true, x: 3, y: who('cleric').y });
   await click(q => q.ab === 'cure');
 };
 const portrait = (k, type) => click(q => q.hero === who(k).id, type);
 test('a healing prayer can be cast on a portrait, also of somebody who has fallen', async () => {
   await wounded();
-  await portrait('wren');
-  assert.ok(who('wren').hp > 0 && !who('wren').down);
-  assert.ok(who('isaude').acted);
+  await portrait('thief');
+  assert.ok(who('thief').hp > 0 && !who('thief').down);
+  assert.ok(who('cleric').acted);
 });
 test('a finger on a portrait shows the healing first and does it the second time', async () => {
   await wounded();
-  await portrait('wren', 'touch');
-  assert.ok(who('wren').down && !who('isaude').acted);
-  await portrait('wren', 'touch');
-  assert.ok(!who('wren').down && who('isaude').acted);
+  await portrait('thief', 'touch');
+  assert.ok(who('thief').down && !who('cleric').acted);
+  await portrait('thief', 'touch');
+  assert.ok(!who('thief').down && who('cleric').acted);
 });
 test('a portrait that cannot be healed costs nothing, and with any other action it chooses that person', async () => {
   await wounded();
-  await portrait('brannoc');
-  assert.equal(B.sel.kind, 'isaude', 'not hurt, so nothing happens');
-  assert.ok(!who('isaude').acted);
-  who('wren').x = 11;
-  await portrait('wren');
-  assert.ok(who('wren').down && !who('isaude').acted, 'out of range');
+  await portrait('fighter');
+  assert.equal(B.sel.cls, 'cleric', 'not hurt, so nothing happens');
+  assert.ok(!who('cleric').acted);
+  who('thief').x = 11;
+  await portrait('thief');
+  assert.ok(who('thief').down && !who('cleric').acted, 'out of range');
   await click(q => q.move);
-  await portrait('brannoc');
-  assert.equal(B.sel.kind, 'brannoc');
-  await pick('isaude');
+  await portrait('fighter');
+  assert.equal(B.sel.cls, 'fighter');
+  await pick('cleric');
   await click(q => q.ab === 'mace');
-  await portrait('brannoc');
-  assert.equal(B.sel.kind, 'brannoc');
+  await portrait('fighter');
+  assert.equal(B.sel.cls, 'fighter');
 });
 test('"Move" puts a chosen action away, so that a click on the floor walks', async () => {
   for (const back of [() => click(q => q.move), () => press(MOVE_AT.key)]) {
     await begin();
-    await pick('wren');
-    const w = who('wren'),
+    await pick('thief');
+    const w = who('thief'),
       y = w.y;
     await click(q => q.ab === 'bow');
     await tile(2, y);
     assert.equal(w.x, 0, 'the bow is still chosen');
     await back();
     await tile(2, y);
-    assert.equal(who('wren').x, 2);
-    assert.equal(B.sel.kind, 'wren', 'and can still act');
-    assert.ok(!who('wren').acted);
+    assert.equal(who('thief').x, 2);
+    assert.equal(B.sel.cls, 'thief', 'and can still act');
+    assert.ok(!who('thief').acted);
   }
 });
 test('whoever has ended the turn can be chosen again and act after all', () => {
@@ -319,14 +324,14 @@ test('"Move" has its own place in front of every row of buttons', () => {
 test('a click on a barrel walks up to it and kicks it, and ends the turn like any action', async () => {
   await begin();
   B.F.props['3,4'] = 'barrel';
-  await pick('wren');
-  const w = who('wren');
+  await pick('thief');
+  const w = who('thief');
   w.y = 4;
   for (const h of B.F.heroes) if (h !== w && h.y === 4) h.y = 8;
   await frame(2);
   await tile(3, 4);
   assert.ok(!B.F.props['3,4'], 'the barrel is gone');
-  assert.ok(who('wren').acted);
+  assert.ok(who('thief').acted);
   assert.ok(Object.values(B.F.surf).some(s => s.k === 'grease'));
   assert.equal(B.F.round, 1);
 });
@@ -439,7 +444,7 @@ test('only whoever has the turn stands in a circle, and so does each enemy while
   try {
     await begin();
     for (const h of B.F.heroes) {
-      await pick(h.kind);
+      await pick(h.cls);
       assert.deepEqual(await circled(), [[h.id, GOLD]]);
     }
     // Two enemies who stand beside somebody strike without a step, so where they are drawn is known.
@@ -474,8 +479,8 @@ test('only whoever has the turn stands in a circle, and so does each enemy while
 });
 test('two fingers make the room larger and do nothing else, and a finger that drags moves it', async () => {
   await begin();
-  await pick('wren');
-  const h = who('wren'),
+  await pick('thief');
+  const h = who('thief'),
     at = () => [h.x, h.y, B.sel.kind].join(),
     was = at(),
     [x, y] = B.spot(2, h.y);
@@ -514,7 +519,7 @@ test('two fingers make the room larger and do nothing else, and a finger that dr
 });
 test('a finger does something when it is lifted, and not when the browser takes it away', async () => {
   await begin();
-  await pick('brannoc');
+  await pick('fighter');
   const b = ui.hot.findLast(q => q.tipKey?.end),
     turn = B.sel.kind;
   finger('pointerdown', b.x + 5, b.y + 5);

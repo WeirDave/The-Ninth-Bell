@@ -1,5 +1,5 @@
 // The screen "Backup", which the settings lead to: the saved game as a file, and back again.
-import { W, CR, DIM, GOLD, GREEN, OR, big, dress, enlarged, mid, palOf, short, sprite, ui, wash, wideButton } from './draw.js';
+import { W, CR, DIM, GOLD, GREEN, OR, big, dress, enlarged, mid, palOf, short, sprite, wash, wideButton } from './draw.js';
 import { SFX } from './sound.js';
 import { download, fileName, pick } from './keep.js';
 import { leaderOf } from './classes.js';
@@ -44,7 +44,7 @@ export function drawBackup(G) {
     return;
   }
   const S = G.S,
-    any = !!(S || G.R || G.book.length);
+    any = !!(S || G.book.length);
   wash();
   big(W / 2, 12, 'Backup', '#ffd860', 2);
   [
@@ -89,20 +89,19 @@ export function drawBackup(G) {
 }
 /** What is in the file, before anything here is replaced. */
 function drawQuestion(G) {
-  const { S, R, book } = found,
+  const { S, book } = found,
     n = book.length;
   wash();
-  big(W / 2, 28, S || R ? 'Load this game?' : 'Load the earlier games?', '#ffd860', 2);
+  big(W / 2, 28, S ? 'Load this game?' : 'Load the earlier games?', '#ffd860', 2);
   if (S) {
     people(S.party, 112);
     mid(W / 2, 130, whereIs(S), DIM);
-  } else if (R) mid(W / 2, 100, 'A run that was begun in version 2.0.0 or 2.1.0.', OR);
+  }
   if (n) mid(W / 2, 142, `The file also lists ${n} earlier game${n > 1 ? 's' : ''}.`, DIM);
   // The same as when a new game begins: another game is kept, and one that is the same or over is not.
   const stays = S && G.S && S.seed !== G.S.seed && G.S.stage !== 'done' && !(G.S.grim && G.S.stage === 'lost');
   if (stays) mid(W / 2, 156, 'The saved game that is here now is kept. "Bring back the earlier game" leads back to it.');
-  const lost =
-    S && G.S ? (stays ? '' : 'The saved game that is here now is lost.') : R && G.R ? 'The old run that is here now is lost.' : '';
+  const lost = S && G.S && !stays ? 'The saved game that is here now is lost.' : '';
   if (!stays) mid(W / 2, 156, lost || 'Nothing that is saved here is lost.', lost ? BAD : CR);
   wideButton(W / 2 - 114, 172, 110, 'Yes, load it', () => {
     const q = found;

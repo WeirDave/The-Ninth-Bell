@@ -1,10 +1,10 @@
-// Fights and whole runs. The rules draw nothing, so everything can be played here.
+// Fights. The rules draw nothing, so everything can be played here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { play as autoplay, check } from './pixel-bot.mjs';
-import { Fight, about, ABIL, aboutBarrel, SPELLBOOK, GEAR, GW, basicOf } from '../pixel/rules.js';
-import * as Run from '../pixel/run.js';
-import { TREE, TALENTS, CLASS, whose, cost, before } from '../pixel/talents.js';
+import { about, ABIL, aboutBarrel, SPELLBOOK, GEAR, GW, basicOf } from '../pixel/rules.js';
+import { Fight, CLASS, whose } from './pixel-four.mjs';
+import { TREE, TALENTS, cost, before, bar, holds } from '../pixel/talents.js';
 import { ICON } from '../pixel/icons.js';
 const base = +(process.env.SEED || 1) * 1000;
 
@@ -193,20 +193,8 @@ test('the dead rise beside the bell, or as near to it as there is space', () => 
   assert.equal(off(f, u), 2);
   assert.equal(f.units.filter(q => q.x === u.x && q.y === u.y).length, 1);
 });
-test('every find belongs to somebody and changes something', () => {
-  for (const [k, G] of Object.entries(GEAR).filter(q => q[1].who)) {
-    const a = new Fight({ seed: 3 }),
-      b = new Fight({ seed: 3, gear: [k] }),
-      pick = f => {
-        const u = f.heroes.find(h => h.kind === G.who);
-        return JSON.stringify([u.ac, u.mv, u.hit, u.plus, u.fire, u.triple, u.regen, u.uses]);
-      };
-    assert.notEqual(pick(a), pick(b), k);
-    assert.ok(basicOf({ kind: G.who }));
-  }
-});
 
-// ---------- runs
+// ---------- talents
 test('every talent can be reached, has a picture, and is paid for once', () => {
   const all = Object.values(CLASS).flatMap(c => TREE[c].flat());
   assert.equal(all.length, 28);
@@ -218,49 +206,21 @@ test('every talent can be reached, has a picture, and is paid for once', () => {
     for (const a in T.says || {}) assert.ok(ABIL[a], a);
   }
   for (const id of all) {
-    const R = Run.newRun(2);
-    R.points = 9;
-    const path = [id];
-    while (before(path[0]).length) path.unshift(before(path[0])[0]);
-    if (path.length > 1) assert.ok(!Run.learn(R, id), 'not before what it rests on');
-    for (const q of path) assert.ok(Run.learn(R, q), q);
-    assert.equal(R.points, 9 - path.reduce((n, q) => n + cost(q), 0));
-    assert.ok(!Run.learn(R, id));
-    if (path.length > 1) assert.ok(!Run.unlearn(R, path[0]), 'something rests on it');
-    for (const q of path.reverse()) assert.ok(Run.unlearn(R, q));
-    assert.deepEqual([R.points, R.talents, R.hp], [9, [], Run.newRun(2).hp]);
+    const cls = CLASS[whose(id)],
+      path = [id],
+      known = [];
+    while (before(path[0], cls).length) path.unshift(before(path[0], cls)[0]);
+    if (path.length > 1) assert.ok(bar(id, [], 9, cls), 'not before what it rests on');
+    for (const q of path) {
+      assert.equal(bar(q, known, cost(q, cls), cls), '', q);
+      assert.equal(bar(q, known, cost(q, cls) - 1, cls), 'Not enough points');
+      known.push(q);
+    }
+    assert.equal(bar(id, known, 9, cls), 'Learned');
+    if (path.length > 1) assert.ok(holds(path[0], known, cls), 'something rests on it');
+    assert.ok(!holds(id, known, cls));
   }
-  const R = Run.newRun(2);
-  R.points = 20;
-  for (const q of ['wall', 'ram', 'riposte']) assert.ok(Run.learn(R, q));
-  assert.equal(Run.why(R, 'whirl'), 'Only one of these two');
-});
-test('every step of the way has a name and something to say about it', () => {
-  assert.equal(Run.STEPS.length, Run.LAST + 1);
-  for (const [n, d] of Run.STEPS) assert.ok(n && d.length < 80);
-  const R = Run.newRun(6);
-  assert.equal(Run.step(R), 0);
-  Run.go(R, Run.ways(R)[0]);
-  R.stage = 'map';
-  assert.equal(Run.step(R), 1);
-});
-test('points come from fights, and a talent is settled once the next fight is won', () => {
-  const R = Run.newRun(4);
-  Run.go(R, Run.ways(R)[0]);
-  R.points = 1;
-  Run.learn(R, 'tough');
-  Run.learn(R, 'wall');
-  const f = Run.battle(R);
-  assert.deepEqual(f.heroes.find(h => h.kind === 'brannoc').tal, ['wall']);
-  f.over = 'won';
-  Run.won(R, f);
-  assert.equal(R.points, 2);
-  assert.ok(!Run.unlearn(R, 'wall'));
-  const old = Run.newRun(4);
-  old.tally.fights = 3;
-  for (const k of ['talents', 'fresh', 'points']) delete old[k];
-  const L = Run.load(JSON.stringify(old));
-  assert.deepEqual([L.talents, L.fresh, L.points], [[], [], 6]);
+  assert.equal(bar('whirl', ['wall', 'ram', 'riposte'], 20, 'fighter'), 'Only one of these two');
 });
 /** A floor where everybody has learned these. */
 const wise = (T, ...foes) => {
@@ -385,13 +345,6 @@ test("Corvin's talents", () => {
   f.hurt(H.corvin, 99);
   f.scorch(H.wren, 3);
   assert.equal(H.wren.hp, H.wren.max - 3, 'nobody holds the fire back any more');
-  const R = Run.newRun(1);
-  R.points = 1;
-  Run.learn(R, 'memory');
-  assert.equal(Run.slots(R), 5);
-  R.spells.push('sleep');
-  Run.unlearn(R, 'memory');
-  assert.equal(R.spells.length, 4);
 });
 test("Brannoc's talents", () => {
   let [f, H, a, b] = wise(['wall'], ['skel', 5, 5]);
@@ -546,47 +499,6 @@ test('two hundred fights with everything learned that can be learned together ru
   }
 });
 
-test('every map offers a choice at most steps, and every stop on it can be reached and left', () => {
-  let forks = 0,
-    steps = 0;
-  for (let i = 0; i < 300; i++) {
-    const N = Object.values(Run.newRun(base + i).map);
-    for (const n of N) {
-      if (n.l < Run.LAST) {
-        assert.ok(n.to.length, 'a dead end');
-        steps++;
-        if (n.to.length > 1) forks++;
-      }
-      if (n.l)
-        assert.ok(
-          N.some(m => m.to.includes(n.id)),
-          'nobody can get here',
-        );
-      for (const t of n.to)
-        for (const m of N)
-          if (m.l === n.l && m.lane > n.lane)
-            for (const u of m.to) assert.ok(Number(u.split('-')[1]) >= Number(t.split('-')[1]), 'paths cross');
-    }
-    for (const [l, k] of [
-      [3, 'vault'],
-      [4, 'camp'],
-      [5, 'vault'],
-      [7, 'camp'],
-    ])
-      assert.ok(
-        N.some(n => n.l === l && n.k === k),
-        `no ${k} on step ${l}`,
-      );
-  }
-  assert.ok(forks / steps > 0.45, (forks / steps).toFixed(2));
-});
-test('no way through the map has fewer than three fights before the Prior', () => {
-  for (let s = 1; s < 300; s++) {
-    const M = Run.newRun(s).map,
-      least = n => (n.k === 'fight' || n.k === 'vault' ? 1 : 0) + (n.to.length ? Math.min(...n.to.map(i => least(M[i]))) : 0);
-    for (const n of Object.values(M)) if (!n.l) assert.ok(least(n) >= 3, `map ${s}`);
-  }
-});
 test('a fight saved half way goes on exactly as it would have', () => {
   const f = new Fight({ seed: base + 9, depth: 1, potions: 2 });
   autoplay(f, 2);
@@ -595,22 +507,6 @@ test('a fight saved half way goes on exactly as it would have', () => {
   autoplay(f, 40);
   autoplay(g, 40);
   assert.equal(JSON.stringify(f), JSON.stringify(g));
-});
-test('a fight that was decided when the game was closed is still decided after loading', () => {
-  const R = Run.newRun(4);
-  Run.go(R, Run.ways(R)[0]);
-  R.stage = 'fight';
-  const F = Run.battle(R);
-  F.over = 'won';
-  F.events.push({ k: 'won' });
-  R.fight = F.toJSON();
-  const Q = Run.load(JSON.stringify(R)),
-    G = Fight.from(Q.fight);
-  assert.equal(G.over, 'won');
-  assert.equal(G.take().length, 0);
-  Run.won(Q, G);
-  assert.equal(Q.stage, 'reward');
-  assert.equal(Q.offers.length, 3);
 });
 test('a vault is won when everybody in it has fallen, and the Prior ends his fight when he falls last', () => {
   const v = new Fight({ seed: 4, goal: 'slay', pack: ['skel', 'skel'] });
@@ -662,51 +558,6 @@ test('when a boss falls, those who rose from his bell fall with him, and only th
     for (const e of [...g.foes]) g.hurt(e, 999);
     assert.equal(g.over, 'won');
   }
-});
-test('improvements and finds add up in the name and in the fight', () => {
-  const R = Run.newRun(3);
-  assert.equal(Run.called(R, 'brannoc', 'w'), 'Long Sword');
-  Run.improve(R, 'brannoc', 'w');
-  assert.equal(Run.called(R, 'brannoc', 'w'), 'Long Sword +1');
-  R.gear.push('sword2');
-  assert.equal(Run.called(R, 'brannoc', 'w'), 'The Old Guard +3');
-  Run.improve(R, 'corvin', 'w');
-  Run.go(R, Run.ways(R)[0]);
-  const f = Run.battle(R),
-    b = f.heroes.find(h => h.kind === 'brannoc'),
-    c = f.heroes.find(h => h.kind === 'corvin');
-  assert.deepEqual([b.hit, b.plus], [3, 3]);
-  assert.equal(f.save(f.foes[0], c), f.foes[0].sv - 5);
-});
-test('a lost fight can be tried again unless the run is grim, and a broken save is refused', () => {
-  const R = Run.newRun(3);
-  Run.go(R, Run.ways(R)[0]);
-  const hp = { ...R.hp };
-  Run.lose(R);
-  assert.ok(Run.again(R));
-  assert.equal(R.stage, 'prep');
-  assert.deepEqual(R.hp, hp);
-  const G = Run.newRun(3, true);
-  Run.go(G, Run.ways(G)[0]);
-  Run.lose(G);
-  assert.ok(!Run.again(G));
-  assert.equal(Run.load('{'), null);
-  assert.equal(Run.load('{"v":9}'), null);
-  assert.equal(Run.load(null), null);
-});
-test('every choice met on the way does something and can be read', () => {
-  for (const [id, T] of Object.entries(Run.TALES))
-    T.o.forEach((o, i) => {
-      for (const luck of [0, 1]) {
-        const R = Run.newRun(5);
-        R.stage = 'event';
-        R.tale = { id, said: null };
-        R.gold = 100;
-        R.s = luck ? 77 : 1234;
-        assert.ok(Run.choose(R, i), `${id} ${i}`);
-        assert.ok(R.tale.said.length > 20 && !R.tale.said.includes('undefined'));
-      }
-    });
 });
 /** A floor with a barrel at (3, 5) and Brannoc on its left. */
 const cask = (...foes) => {

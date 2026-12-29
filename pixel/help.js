@@ -1,31 +1,7 @@
 // The help in the first fight: one line at a time, about what can be done at this moment, which goes away once it has been done. And the page
 // "How to fight", which says all of it and can be opened from the menu at any time.
 import { ABIL } from './rules.js';
-import {
-  g,
-  W,
-  CR,
-  DIM,
-  GOLD,
-  OR,
-  BLUE,
-  rect,
-  text,
-  tw,
-  mid,
-  right,
-  wrap,
-  panel,
-  icon,
-  headOf,
-  ui,
-  inBox,
-  button,
-  wideButton,
-  wash,
-  touch,
-  big,
-} from './draw.js';
+import { g, W, DIM, GOLD, OR, rect, text, tw, mid, right, wrap, panel, icon, inBox, button, wideButton, wash, touch, big } from './draw.js';
 import { SFX } from './sound.js';
 import { cap } from './keys.js';
 import { K, large, zoomed } from './large.js';
@@ -230,7 +206,7 @@ export function drawHowTo(G, close) {
       text(x, y, cap(k), GOLD);
       text(x + 40, y, s, DIM);
     });
-  const S = !G.old && G.S,
+  const S = G.S,
     on = helping(S);
   if (S)
     wideButton(10, 238, 180, `Help during a fight: ${on ? 'On' : 'Off'}`, () => {

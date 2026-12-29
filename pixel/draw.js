@@ -214,8 +214,8 @@ export const MOVE_AT = { x: 212, y: 231, w: 24, h: 38, key: 'w' };
 // ---------- people
 Object.assign(PAL, PAL_PEOPLE, PAL_FOES);
 export const looks = {};
-/** What the four of the first edition of the game carry. */
-const OLD_ARMS = { brannoc: 'sword', wren: 'longbow', isaude: 'mace', corvin: 'staff' };
+/** What the four on the title screen carry. */
+const ON_TITLE = { brannoc: 'sword', wren: 'longbow', isaude: 'mace', corvin: 'staff' };
 /** A picture with its outline. `mode` is 'white' for the flash of a wound. */
 export function sprite(kind, pal = '', flip = false, mode = '') {
   const key = kind + pal + flip + mode;
@@ -224,14 +224,13 @@ export function sprite(kind, pal = '', flip = false, mode = '') {
   let worn;
   if (isStand(kind)) return (looks[key] = stand(kind, { flip, mode }));
   if (isMonster(kind)) return (looks[key] = monster(kind, P, { flip, mode }));
-  const { spr, race, wep } = cast[kind] || { spr: kind, race: 'human', wep: OLD_ARMS[kind] };
+  const { spr, race, wep } = cast[kind] || { spr: kind, race: 'human', wep: ON_TITLE[kind] };
   if (!isBody(spr)) throw new Error(`There is no picture of ${kind}`);
   for (const k of pal ? pal.split(',') : [])
     if (bodyPal[k]) {
       Object.assign(P, bodyPal[k].pal);
       worn = bodyPal[k].worn;
-    } else if (TINT[k] || GEAR[k].slot) Object.assign(P, edged(wep, Object.values(TINT[k] || GEAR[k].pal)));
-    else Object.assign(P, GEAR[k].pal);
+    }
   return (looks[key] = build(spr, race, wep, P, { flip, mode, worn }));
 }
 /** How tall somebody is on the screen, for what floats over their head. */
@@ -245,12 +244,8 @@ export function icon(k, x, y, size = 1) {
   const S = emblem(k, false, size);
   g.drawImage(S, x, y, S.width * size, S.height * size);
 }
-/** What the party wears, which decides how they look. Set from the run whenever it changes. */
-export const worn = { gear: [], plus: {} };
 /** The glow of a weapon after each visit to the forge. */
-const SHINE = [, ['b8d8f0', 'ffffff'], ['58c8f8', 'e8fcff'], ['ffc840', 'fff8c0'], ['ff8a5a', 'ffe8d0'], ['c88aff', 'f8ecff']],
-  TINT = {};
-for (const k in OLD_ARMS) for (let i = 1; i < 4; i++) TINT[k + i] = SHINE[i];
+const SHINE = [, ['b8d8f0', 'ffffff'], ['58c8f8', 'e8fcff'], ['ffc840', 'fff8c0'], ['ff8a5a', 'ffe8d0'], ['c88aff', 'f8ecff']];
 /** Colours for the letters that a weapon is painted with. */
 const edged = (wep, [a, b = a]) => {
   const [p, q] = edgeOf(wep);
@@ -297,13 +292,7 @@ export function dress(m) {
     wep: m.wep || usual(m.cls),
   };
 }
-export const palOf = (k, w = worn) => {
-  if (cast[k]) return cast[k].key;
-  const L = w.gear.filter(q => GEAR[q].who === k),
-    n = w.plus[k]?.w;
-  if (n && !L.some(q => GEAR[q].slot)) L.push(k + n);
-  return L.join();
-};
+export const palOf = k => cast[k]?.key || '';
 const fires = {};
 export function flame(q, x, y, flip, cut = 0) {
   const S = (fires[!!flip + '' + cut] ||= (() => {

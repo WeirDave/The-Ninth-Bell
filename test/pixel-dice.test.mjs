@@ -1,7 +1,8 @@
 // The dice of a fight: a twenty-sided one for each attack, a six-sided one for each side at the start, and how both are shown.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Fight, needOf } from '../pixel/rules.js';
+import { needOf } from '../pixel/rules.js';
+import { Fight } from './pixel-four.mjs';
 import * as Saga from '../pixel/saga.js';
 import * as Skills from '../pixel/skills.js';
 import { quickest } from '../pixel/party.js';

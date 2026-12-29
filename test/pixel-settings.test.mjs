@@ -67,13 +67,13 @@ const { ui, touch } = await import('../pixel/draw.js'),
 test('all fourteen settings fit with their descriptions, whatever is chosen and whatever is saved', () => {
   assert.ok(touch);
   settings(true);
-  for (const [S, R, before] of [
-    [null, null],
-    [null, null, {}],
-    [{ stage: 'walk', party: [], grim: true }, { stage: 'map' }],
-    [{ stage: 'walk', party: [], grim: true }, { stage: 'map' }, {}],
+  for (const [S, before] of [
+    [null],
+    [null, {}],
+    [{ stage: 'walk', party: [], grim: true }],
+    [{ stage: 'walk', party: [], grim: true }, {}],
   ]) {
-    const G = { S, R, before, bringBack: () => true, resume() {}, create() {}, erase() {}, widen() {} },
+    const G = { S, before, bringBack: () => true, resume() {}, create() {}, erase() {}, widen() {} },
       draw = what => {
         ui.now = (ui.now || 0) + 100;
         ui.hot = [];
@@ -125,7 +125,7 @@ test('all fourteen settings fit with their descriptions, whatever is chosen and 
 });
 test('during a game the settings offer the same rows, but nothing that is about the saved game', async () => {
   const { drawSettings } = await import('../pixel/screens.js'),
-    G = { S: { stage: 'fight', party: [], grim: true }, R: null };
+    G = { S: { stage: 'fight', party: [], grim: true } };
   settings(true);
   ui.hot = [];
   drawSettings(G, true);
@@ -140,7 +140,7 @@ test('during a game the settings offer the same rows, but nothing that is about 
 test('"Sound" goes through every volume to "Off", and old settings are as loud as before', async () => {
   const { opt } = await import('../pixel/screens.js'),
     { sound, LOUD } = await import('../pixel/sound.js'),
-    G = { S: null, R: null, resume() {}, create() {}, erase() {}, widen() {} };
+    G = { S: null, resume() {}, create() {}, erase() {}, widen() {} };
   assert.equal(sound.loud, 1);
   // The test before this one has clicked every row, so the sound may be off by now.
   Object.assign(opt, { mute: false, loud: 3 });
@@ -191,7 +191,7 @@ test('"Enemies" shows what the current game has, and a click changes that game a
   const S = { stage: 'walk', party: [], tough: 0 },
     G = {
       S,
-      R: null,
+
       store() {
         kept++;
       },
@@ -219,7 +219,7 @@ test('"Enemies" shows what the current game has, and a click changes that game a
 });
 test('"About" fits its page, names the version and closes back to the settings', async () => {
   const { about } = await import('../pixel/about.js'),
-    G = { S: null, R: null, resume() {}, create() {}, erase() {}, widen() {} },
+    G = { S: null, resume() {}, create() {}, erase() {}, widen() {} },
     was = globalThis.open,
     went = [];
   globalThis.open = u => went.push(u);

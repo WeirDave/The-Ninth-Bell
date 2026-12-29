@@ -1,7 +1,6 @@
 // The fight on the screen, the pointer and keys, and the clock. The rules are in rules.js; this file only plays back what they report.
 import { drawThrow, drawFirst, drawNerve, READ, FIRST } from './die.js';
 import { Fight, needOf, ABIL, about, basicOf, aboutBarrel, nameOf, rangeOf, shotsOf, GW, GH } from './rules.js';
-import * as Run from './run.js';
 import * as Saga from './saga.js';
 import * as Past from './past.js';
 import { PIXEL, download, fileName, holdOn, pack, unpack } from './keep.js';
@@ -45,7 +44,6 @@ import {
   headOf,
   dress,
   palOf,
-  worn,
   ui,
   inBox,
   button,
@@ -88,7 +86,7 @@ import { helping, learnt, graduate, lineFor, lineBox, turnEnds, drawLine, helpOn
 import { paused, pause, goOn as unpause, drawPause, pauseKey } from './pause.js';
 import { tuneFor, updateMusic } from './music.js';
 import { refresh as refreshDev, startDev } from './dev.js';
-import { drawScreen, drawTitle, settings, tree, opt, keepOpt, filling, silence, drawSpeaker, SPEAKER, notThere } from './screens.js';
+import { drawTitle, settings, tree, opt, keepOpt, filling, silence, drawSpeaker, SPEAKER, notThere } from './screens.js';
 import { openOther } from './other.js';
 import { VERSION_NOW } from './versions.js';
 import * as Log from './playlog.js';
@@ -128,10 +126,8 @@ let thrown = [],
   opened = null;
 /** Whose turn is being played back: the id of an enemy, null between two turns, or undefined while the party has its turn. */
 let mover;
-/** The game being played, and a run left over from version 2.0 or 2.1, or null. `old` says which of them is open. `title` is set while the title screen covers it. */
+/** The game being played, or null. `title` is set while the title screen covers it. */
 let S = null,
-  R = null,
-  old = false,
   making = false,
   title = true,
   sel = null,
@@ -139,8 +135,7 @@ let S = null,
   hover = null,
   armed = '',
   preview = null;
-const now_ = () => (old ? R : S),
-  scene = () => !title && !making && now_()?.stage === 'fight' && !sheet.id && F;
+const scene = () => !title && !making && S?.stage === 'fight' && !sheet.id && F;
 /** Whether the fight hears the pointer and the keys. While something lies over it, it is only seen. */
 const inFight = () => !paused() && scene();
 /** The step that can be taken back, or null: see undo.js. `cursor` is the square that the arrow keys have chosen, and `log` what has happened. */
@@ -839,19 +834,18 @@ async function show(e) {
 }
 /** Saved before it is shown: closing the game while the enemies move must not undo the turn. */
 const keepFight = () => {
-  now_().fight = F.toJSON();
+  S.fight = F.toJSON();
   store();
 };
 function settle(gave = 0) {
   tell(F.over === 'won' ? 'The fight is won.' : 'The fight is lost.');
-  const G = old ? Run : Saga;
   if (F.over === 'won') {
-    G.won(now_(), F);
-    if (!old && !visit) graduate(S);
+    Saga.won(S, F);
+    if (!visit) graduate(S);
   } else {
     SFX.lost();
-    G.lose(now_());
-    if (!old) S.gaveUp = gave;
+    Saga.lose(S);
+    S.gaveUp = gave;
   }
   outfit();
   hover = null;
@@ -952,13 +946,13 @@ const order = f => {
   if (f() !== false) return play(u);
   SFX.no();
 };
-// ---------- the run, and keeping it
+// ---------- the game, and keeping it
 /** Which of the three games this window plays. Another window may play another one. */
 let slot = chosen();
-const KEYS = { run: 'ninthbell.pixel.run', saga: keyOf(slot), book: 'ninthbell.pixel.book' };
+const KEYS = { saga: keyOf(slot), book: 'ninthbell.pixel.book' };
 /** What lay in the browser when this window last read or wrote it. Anything else there was put there by another window. */
-const stored = {};
-/** The real game while the dev tools show a copy of it: { S, old, title }, or null. As long as there is one, nothing is saved, neither the game nor the book. */
+let stored = null;
+/** The real game while the dev tools show a copy of it: { S, title }, or null. As long as there is one, nothing is saved, neither the game nor the book. */
 let visit = null;
 /** `elsewhere`: the game went on in another window, so this one must not save over it. `trouble`: why the game is not safe, in words, or ''. */
 let elsewhere = false,
@@ -973,25 +967,19 @@ export function store() {
   if (visit) return true;
   try {
     // A window that was asleep hears of nothing, so this looks as well. Nothing at all is no other game: the data of the browser was cleared, and this window has the only copy.
-    for (const k of ['run', 'saga']) {
-      const t = localStorage.getItem(KEYS[k]);
-      if (t !== null && t !== (stored[k] ?? null)) {
-        elsewhere = true;
-        return false;
-      }
+    const there = localStorage.getItem(KEYS.saga);
+    if (there !== null && there !== stored) {
+      elsewhere = true;
+      return false;
     }
-    for (const [k, q] of [
-      ['run', R],
-      ['saga', S],
-    ])
-      if (q) {
-        const t = JSON.stringify(q);
-        localStorage.setItem(KEYS[k], t);
-        stored[k] = t;
-      } else {
-        localStorage.removeItem(KEYS[k]);
-        stored[k] = null;
-      }
+    if (S) {
+      const t = JSON.stringify(S);
+      localStorage.setItem(KEYS.saga, t);
+      stored = t;
+    } else {
+      localStorage.removeItem(KEYS.saga);
+      stored = null;
+    }
     if (trouble === UNSAVED) trouble = '';
     return true;
   } catch {
@@ -1000,23 +988,21 @@ export function store() {
     return false;
   }
 }
-/** Reads one saved game. One that cannot be read, such as one from a later version, is put aside before the next save would take its place, and tried again every time. */
-function recall(k, load) {
-  const aside = KEYS[k] + '.aside',
-    t = localStorage.getItem(KEYS[k]),
-    q = load(t);
-  stored[k] = t;
+/** Reads the saved game. One that cannot be read, such as one from a later version, is put aside before the next save would take its place, and tried again every time. */
+function recall() {
+  const aside = KEYS.saga + '.aside',
+    t = localStorage.getItem(KEYS.saga),
+    q = Saga.load(t);
+  stored = t;
   if (q) {
-    if (k === 'saga') {
-      if ([MENDED, SHUT].includes(trouble)) trouble = '';
-      if (Saga.repaired()) {
-        trouble = MENDED;
-        since = now;
-        try {
-          localStorage.setItem(KEYS[k] + '.broken', t);
-        } catch {
-          /* full: the repaired one is all there is */
-        }
+    if ([MENDED, SHUT].includes(trouble)) trouble = '';
+    if (Saga.repaired()) {
+      trouble = MENDED;
+      since = now;
+      try {
+        localStorage.setItem(KEYS.saga + '.broken', t);
+      } catch {
+        /* full: the repaired one is all there is */
       }
     }
     return q;
@@ -1031,10 +1017,10 @@ function recall(k, load) {
     return null;
   }
   const a = localStorage.getItem(aside),
-    o = a && load(a);
+    o = a && Saga.load(a);
   if (!o) return null;
-  localStorage.setItem(KEYS[k], a);
-  stored[k] = a;
+  localStorage.setItem(KEYS.saga, a);
+  stored = a;
   localStorage.removeItem(aside);
   return o;
 }
@@ -1062,8 +1048,7 @@ function setAside() {
 let kept;
 function readSaves() {
   try {
-    R = recall('run', Run.load);
-    S = recall('saga', Saga.load);
+    S = recall();
     outfit();
   } catch (e) {
     console.error(e);
@@ -1092,10 +1077,6 @@ function inBook(f) {
 }
 /** Everybody's looks follow from what they carry. */
 function outfit() {
-  if (old || !S) {
-    worn.gear = R?.gear || [];
-    worn.plus = R?.plus || {};
-  }
   for (const m of [...(S?.party || []), ...(S?.recruits || [])]) dress(m);
 }
 function open(f, words) {
@@ -1127,12 +1108,12 @@ function open(f, words) {
   banner = { s: words, c: '#ffe9a0', t: now, ms: 1900 };
 }
 const act = f => {
-  const ok = f(now_());
+  const ok = f(S);
   if (ok === false) {
     SFX.no();
     return false;
   }
-  if (!old && S?.stage === 'town') {
+  if (S?.stage === 'town') {
     dealt = now;
     dealtAt = { ...ui.ptr, t: performance.now() };
   }
@@ -1148,7 +1129,7 @@ let dealt = -1e9,
 /** The real game takes the place of the copy again. */
 function homeAgain() {
   if (!visit) return;
-  ({ S, old } = visit);
+  S = visit.S;
   visit = null;
 }
 /** Closes every page that lies over a game, and the fight. */
@@ -1164,14 +1145,8 @@ function clearAway() {
 }
 /** Everything the other screens can ask for. */
 const game = {
-  get R() {
-    return R;
-  },
   get S() {
     return S;
-  },
-  get old() {
-    return old;
   },
   get title() {
     return title;
@@ -1198,15 +1173,14 @@ const game = {
   toFile: () =>
     pack(PIXEL, {
       ...(game.real && { saga: JSON.stringify(game.real) }),
-      ...(R && { run: JSON.stringify(R) }),
       book: Past.save(readBook()),
     }),
-  /** What is in such a text: { S, R, book }, or { why } if it is of no use. */
+  /** What is in such a text: { S, book }, or { why } if it is of no use. */
   fromFile(text) {
     const { saves: q, why } = unpack(PIXEL, text);
     if (why) return { why };
-    const L = { S: q.saga ? Saga.load(q.saga) : null, R: q.run ? Run.load(q.run) : null, book: Past.load(q.book ?? null) };
-    return L.S || L.R || L.book.length ? L : { why: 'The saved game in this file cannot be read.' };
+    const L = { S: q.saga ? Saga.load(q.saga) : null, book: Past.load(q.book ?? null) };
+    return L.S || L.book.length ? L : { why: 'The saved game in this file cannot be read.' };
   },
   /** Puts them in the place of the ones that are here. What the file does not have stays as it is. Returns whether they are saved. */
   restore(L) {
@@ -1214,9 +1188,7 @@ const game = {
       if (L.S.seed !== S?.seed) setAside();
       S = L.S;
     }
-    if (L.R) R = L.R;
     F = null;
-    old = false;
     outfit();
     inBook(B => Past.join(B, L.book));
     holdOn();
@@ -1229,7 +1201,6 @@ const game = {
     newCreate();
     making = true;
     title = false;
-    old = false;
     tree(false);
   },
   start(hero, grim, extra = []) {
@@ -1243,14 +1214,13 @@ const game = {
     opt.runs++;
     keepOpt();
     making = false;
-    old = false;
     outfit();
     store();
     holdOn();
   },
-  resume(run = false) {
+  resume() {
     try {
-      this.enter(run);
+      this.enter();
     } catch (e) {
       console.error(e);
       F = null;
@@ -1262,19 +1232,17 @@ const game = {
       SFX.no();
     }
   },
-  enter(run) {
+  enter() {
     this.begun();
     unpause();
     holdOn();
-    old = run;
     title = false;
     making = false;
     outfit();
-    const q = now_();
-    if (q.stage === 'fight') {
-      open(Fight.from(q.fight), 'Your turn');
+    if (S.stage === 'fight') {
+      open(Fight.from(S.fight), 'Your turn');
       if (F.over) settle();
-    } else if (q.stage === 'walk') this.halls();
+    } else if (S.stage === 'walk') this.halls();
   },
   /** The menu over the game, which stands still under it. A character that is only being made has nothing to stop. */
   menu() {
@@ -1284,7 +1252,7 @@ const game = {
       return;
     }
     walkStop();
-    if (!old && S?.stage === 'walk') {
+    if (S?.stage === 'walk') {
       S.pos = walkPos();
       store();
     }
@@ -1298,9 +1266,6 @@ const game = {
   },
   get busy() {
     return busy;
-  },
-  get now() {
-    return now_();
   },
   get fighting() {
     return !!scene() && !F.over;
@@ -1319,7 +1284,7 @@ const game = {
       return;
     }
     walkStop();
-    if (!old && S?.stage === 'walk' && !making) {
+    if (S?.stage === 'walk' && !making) {
       S.pos = walkPos();
       store();
     }
@@ -1352,14 +1317,13 @@ const game = {
   /** Goes over to another of the three. One that could not be saved must not be left, because this window has the only copy. Returns whether it is done. */
   choose(n) {
     if (n === slot) return true;
-    if (busy || !title || ((S || R) && !store())) return false;
+    if (busy || !title || (S && !store())) return false;
     slot = n;
     KEYS.saga = keyOf(n);
     keepChosen(n);
     kept = undefined;
     S = null;
     F = null;
-    old = false;
     trouble = '';
     readSaves();
     return true;
@@ -1372,7 +1336,6 @@ const game = {
     const now = worthKeeping(S) ? S : null;
     S = q;
     F = null;
-    old = false;
     outfit();
     if (!store()) {
       S = now;
@@ -1391,8 +1354,7 @@ const game = {
       this.endVisit(true);
       return;
     }
-    if (old) R = null;
-    else S = null;
+    S = null;
     F = null;
     title = true;
     store();
@@ -1423,12 +1385,11 @@ const game = {
     if (making) return 'Not while a character is being made.';
     if (elsewhere) return 'The game is open in another window.';
     if (!visit) {
-      if (!title && !old && S?.stage === 'walk') S.pos = walkPos();
-      if (S || R) store();
-      visit = { S, old, title };
+      if (!title && S?.stage === 'walk') S.pos = walkPos();
+      if (S) store();
+      visit = { S, title };
     }
     S = copy;
-    old = false;
     clearAway();
     title = false;
     outfit();
@@ -1445,7 +1406,7 @@ const game = {
     title = true;
     readBook();
     outfit();
-    if (!toTitle && !was.title) this.resume(was.old);
+    if (!toTitle && !was.title) this.resume();
     refreshDev();
     return true;
   },
@@ -1458,7 +1419,7 @@ const game = {
   leave(to) {
     if (busy) return;
     if (!title) game.toTitle();
-    if (!store() && (S || R) && !warned) {
+    if (!store() && S && !warned) {
       warned = true;
       return;
     }
@@ -1472,20 +1433,16 @@ const game = {
   widen() {
     fill(filling());
   },
-  /** Deletes the saved game, or with `run` the older run, from the title. */
-  erase(run = false) {
-    if (run) R = null;
-    else S = null;
+  /** Deletes the saved game, from the title. */
+  erase() {
+    S = null;
     F = null;
-    old = false;
     outfit();
     store();
   },
   fight() {
-    const G = old ? Run : Saga,
-      q = now_();
-    q.stage = 'fight';
-    open(G.battle(q), '');
+    S.stage = 'fight';
+    open(Saga.battle(S), '');
     aim();
     if (F.events.length) play();
     else keepFight();
@@ -1523,19 +1480,19 @@ const game = {
   },
   party(on = true, id = null) {
     walkStop();
-    if (on && !old && S) openGrowth(S, id);
+    if (on && S) openGrowth(S, id);
     else tree(on);
   },
   store,
   /** Opens the page about somebody, if this is a moment for it. */
   character(id) {
-    if (old || making || title || !S || busy || ['intro', 'lost', 'done'].includes(S.stage)) return;
+    if (making || title || !S || busy || ['intro', 'lost', 'done'].includes(S.stage)) return;
     walkStop();
     openSheet(id);
   },
   /** Opens the journal, in the street, in a house or in the halls. */
   journal() {
-    if (old || making || title || !S || busy || !['town', 'walk'].includes(S.stage)) return;
+    if (making || title || !S || busy || !['town', 'walk'].includes(S.stage)) return;
     walkStop();
     openJournal(S);
   },
@@ -1550,7 +1507,7 @@ readSaves();
 /** Another window has saved. On the title this one simply takes over what is there. In the middle of a game it stops. */
 addEventListener('storage', e => {
   if (e.key === KEYS.book) readBook();
-  if (![KEYS.run, KEYS.saga].includes(e.key)) return;
+  if (e.key !== KEYS.saga) return;
   if (title && !making) {
     F = null;
     readSaves();
@@ -1683,7 +1640,7 @@ function commit(p) {
   const u = sel,
     only = p.walk?.length && !p.ab;
   if (busy || F.over) return;
-  if (!old) lessons(p);
+  lessons(p);
   const was = only ? before(F) : '';
   let step = null;
   order(() => {
@@ -2358,7 +2315,7 @@ const TALL = touch ? 12 : 0,
   EDGE = SPEAKER[0] - 3;
 /** Whether a spell of silence lies on the room where the party is. In the halls it says so the first time, or it would seem that the sound is broken. */
 function inSilence() {
-  if (title || making || old || !S?.depth) return false;
+  if (title || making || !S?.depth) return false;
   if (S.stage === 'fight') return isSilent(F?.look);
   const p = S.stage === 'walk' ? walkPos() : S.pos,
     r = p && S.levels[S.depth] && roomAt(S.levels[S.depth], Math.floor(p.x), Math.floor(p.y));
@@ -2373,7 +2330,7 @@ function inSilence() {
 function drawHud(ready, P) {
   const s = snap,
     tip = ui.tip;
-  const place = old ? Run.STOPS[Run.here(R).k].n : Saga.roomOf(S).name;
+  const place = Saga.roomOf(S).name;
   text(8, 6, `Round ${s.round}`);
   text(8, 17, place, DIM);
   // Where a finger zooms, the button for it stands below the menu.
@@ -2427,7 +2384,7 @@ function drawHud(ready, P) {
         ? D.ok
           ? `${touch ? (armed ? 'Tap again' : 'Tap') : 'Click'} to ${D.heal ? 'heal' : 'cast it'}`
           : D.why
-        : tip?.hero !== undefined && !old
+        : tip?.hero !== undefined
           ? `${touch ? 'Tap' : 'Click'} ${at.id === sel?.id || at.down ? 'to read more' : 'to choose'}`
           : '';
     drawWho(F, at, !tip && v && onScreen(...foot(v)), { hp: v?.u.hp ?? at.hp, tags: v?.u.tags || F.tags(at), hint });
@@ -2612,7 +2569,7 @@ function drawHud(ready, P) {
       49,
       35,
       () => {
-        if (!old && (live.down || sel === live)) {
+        if (live.down || sel === live) {
           SFX.tick();
           game.character(live.kind);
         } else pickHero(live);
@@ -2716,7 +2673,7 @@ function chore() {
 }
 /** `down` keeps it below a warning at the upper right. */
 function drawHelp(ready, down) {
-  if (!ready || old || opened || paused() || !helping(S)) {
+  if (!ready || opened || paused() || !helping(S)) {
     told = null;
     return;
   }
@@ -2759,7 +2716,7 @@ const goOn = () => opened?.go?.();
 const endTurn = () => {
   if (!busy && inFight() && !F.over && sel) {
     ab = null;
-    if (!old) turnEnds(S, F, told?.k);
+    turnEnds(S, F, told?.k);
     if (waiting().length) SFX.next();
     else SFX.tick();
     order(() => (waiting().length ? F.pass(sel, opt.hold) : F.endTurn()));
@@ -2952,8 +2909,7 @@ function look() {
             : null
       : null;
 }
-const walking = () =>
-  !paused() && !title && !old && !making && S?.stage === 'walk' && !tree.open && !sheet.id && !journal.open && !rising(S);
+const walking = () => !paused() && !title && !making && S?.stage === 'walk' && !tree.open && !sheet.id && !journal.open && !rising(S);
 /** The fingers on the screen: where each came down and is now, and whether it moves the party in the halls. `press` is the one that may still be a tap, and `pair` two that make the picture larger. */
 const fingers = new Map();
 let press = null,
@@ -3224,7 +3180,7 @@ const heardAs = e => (making && !telling() && naming() ? e : translate(e));
 addEventListener('keyup', raw => {
   const e = heardAs(raw);
   if (HOLDS.includes(e.key.toLowerCase())) heldAt = null;
-  if (!old && !title && !making && S?.stage === 'walk') walkKey(e, false);
+  if (!title && !making && S?.stage === 'walk') walkKey(e, false);
 });
 addEventListener('keydown', raw => {
   if (!raw.ctrlKey && !raw.metaKey && !raw.altKey && !elsewhere && takeKey(raw)) {
@@ -3293,7 +3249,7 @@ addEventListener('keydown', raw => {
     game.journal();
     return;
   }
-  if (k === 'c' && !title && !old && S) {
+  if (k === 'c' && !title && S) {
     game.character(inFight() && sel ? sel.kind : S.party[0].id);
     return;
   }
@@ -3323,8 +3279,8 @@ addEventListener('keydown', raw => {
       return;
     }
     if (k === 'escape' && !tree(false)) game.menu();
-    if (k === 't' && !making && now_()) {
-      if (!old && !tree.open) game.party();
+    if (k === 't' && !making && S) {
+      if (!tree.open) game.party();
       else tree();
     }
     return;
@@ -3429,17 +3385,13 @@ function recover() {
 /** Takes the saved game out of the way when not even the title can be shown with it. Nothing reads it from there, but it is not deleted. */
 function without() {
   homeAgain();
-  for (const [k, q] of [
-    ['saga', S],
-    ['run', R],
-  ])
-    if (q) {
-      const t = localStorage.getItem(KEYS[k]);
-      if (t) localStorage.setItem(KEYS[k] + '.broken', t);
-      localStorage.removeItem(KEYS[k]);
-      stored[k] = null;
-    }
-  S = R = null;
+  if (S) {
+    const t = localStorage.getItem(KEYS.saga);
+    if (t) localStorage.setItem(KEYS.saga + '.broken', t);
+    localStorage.removeItem(KEYS.saga);
+    stored = null;
+  }
+  S = null;
   trouble = 'The saved game could not be shown. A copy of it is kept.';
   recover();
 }
@@ -3462,7 +3414,7 @@ const watch = watcher(error =>
           return 'The saved games are in the file. It is with the downloads of the browser.';
         },
       ],
-      ...(!title || making ? [['Go to the title', recover]] : S || R ? [['Start without the saved game', without]] : []),
+      ...(!title || making ? [['Go to the title', recover]] : S ? [['Start without the saved game', without]] : []),
     ],
   }),
 );
@@ -3489,8 +3441,7 @@ function drawFrame(t) {
   const now2 = [
     title,
     making,
-    old,
-    now_()?.stage,
+    S?.stage,
     !!S?.talk,
     inPlace(),
     sheet.id,
@@ -3553,7 +3504,6 @@ function drawFrame(t) {
     atRest();
   } else if (scene()) drawFight(still ? 0 : dt);
   else if (title) drawTitle(game);
-  else if (old) drawScreen(game);
   else drawSaga(game, still ? 0 : dt);
   if (still && !elsewhere) {
     if (!frozen && page.k === 1) {
@@ -3590,7 +3540,7 @@ function drawFrame(t) {
   }
   even.copy();
   quell(inSilence());
-  updateMusic(tuneFor({ title, making, old, S, R, F }), opt.music);
+  updateMusic(tuneFor({ title, making, S, F }), opt.music);
 }
 requestAnimationFrame(frame);
 cv.focus?.();
@@ -3601,9 +3551,6 @@ window.bell = {
   },
   get sel() {
     return sel;
-  },
-  get R() {
-    return R;
   },
   get S() {
     return S;

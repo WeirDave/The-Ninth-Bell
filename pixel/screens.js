@@ -1,9 +1,7 @@
-// Every screen but the fight: the title, the map and its stops, rewards, and the end of a run.
-import { ABIL, explain, castsOf, opensAt, FIRST_BOOK, GEAR, FOES, foeHp, sortOf, picOf, suitOf, placeOf } from './rules.js';
-import { usual } from './weapons.js';
-import * as Run from './run.js';
+// The title, the settings and the speaker, and what several screens share: the talent switch, the cards of spells and rewards, and the enemies in a row.
+import { ABIL, opensAt, sortOf, placeOf } from './rules.js';
 import { canUndo } from './saga.js';
-import { TREE, TALENTS, CLASS, named, whose, cost, before } from './talents.js';
+import { before } from './talents.js';
 import {
   g,
   W,
@@ -27,22 +25,17 @@ import {
   enlarged,
   headOf,
   palOf,
-  worn,
   ui,
   inBox,
   button,
   wideButton,
-  withKey,
   big,
-  card,
-  tray,
   wash,
   touch,
   short,
-  menuButton,
 } from './draw.js';
 import { SFX, sound, LOUD } from './sound.js';
-import { blink, motion, pulse } from './motion.js';
+import { motion, pulse } from './motion.js';
 import { LEVELS, nextLevel } from './music.js';
 import { AMOUNTS, amountOf, mist, nextAmount } from './mist.js';
 import { drawFar } from './town.js';
@@ -128,7 +121,7 @@ const mac = () => /^Mac/.test(globalThis.navigator?.platform || '');
 /** When the size of the text was last changed. */
 let sized = null;
 let sure = 0,
-  asking = null,
+  asking = false,
   gone = null,
   counted = null,
   quitting = null;
@@ -141,43 +134,6 @@ export const tree = (v = !growing) => {
   if (was !== v) SFX.tick();
   return was;
 };
-function party(R) {
-  tray();
-  const can = !growing && Run.canLearn(R);
-  if (can && blink(ui.now, 350)) rect(261, 231, 72, 25, GOLD);
-  wideButton(262, 232, 70, growing ? 'Done' : withKey('T', 'Talents'), () => tree());
-  mid(297, 258, R.points ? `${R.points} point${R.points > 1 ? 's' : ''}` : 'No points', R.points ? GOLD : DIM);
-  Run.WHO.forEach((k, i) => {
-    const x = card(i, k, Run.NAME[k], R.hp[k], Run.maxOf(R, k), { on: ui.tip?.who === k });
-    button(x, 232, 49, 35, null, { who: k });
-  });
-  icon('gold', 216, 235);
-  text(233, 238, R.gold);
-  icon('potion', 216, 251);
-  text(233, 254, R.potions);
-  const N = [R.next.blessed && 'Bless next fight', R.next.casts && 'Spells +1 next fight', R.next.dread && 'Harder next fight'].filter(
-    Boolean,
-  );
-  N.forEach((n, i) => text(344, 233 + i * 12, n, R.next.dread && i === N.length - 1 ? '#ff9a7a' : '#ffe9a0'));
-}
-/** What somebody carries, in the wide panel. */
-function gearOf(R, k, y) {
-  panel(8, y, 464, 50, '#5c4a46');
-  text(16, y + 7, Run.NAME[k], OR);
-  text(16, y + 19, Run.called(R, k, 'w'));
-  text(16, y + 31, Run.called(R, k, 'a'));
-  const L = R.gear.filter(q => GEAR[q].who === k);
-  if (!L.length) text(170, y + 19, 'No finds yet', DIM);
-  L.slice(0, 3).forEach((q, i) => {
-    text(170, y + 7 + i * 12, GEAR[q].n, GOLD);
-    text(312, y + 7 + i * 12, wrap(GEAR[q].d, 156)[0], DIM);
-  });
-}
-const top = (R, s, sub) => {
-  mid(W / 2, 12, s, GOLD);
-  if (sub) mid(W / 2, 25, sub, DIM);
-};
-
 /** Where the picture ends and the buttons begin. The town is drawn a little lower than it lies in the game, so that the abbey has room under the name, and the people stand in the street, below the boards of the shops. */
 const MENU = 216;
 /** Whether the settings cover the title. Called without a value, it switches them. The screens "Earlier games", "Backup" and the one about a new version are closed in the same way. Closing them during the question about deleting only leaves the question. */
@@ -185,7 +141,7 @@ let setting = false;
 export const settings = (v = !setting) => {
   if (!v && (about(false) || shelf(false) || slots(false) || backup(false) || news(false) || keyPage(false))) return true;
   if (asking && !v) {
-    asking = null;
+    asking = false;
     SFX.tick();
     return true;
   }
@@ -218,7 +174,7 @@ export function drawTitle(G) {
     return;
   }
   if (setting) {
-    if (asking && !(asking === 'run' ? G.R : G.S)) asking = null;
+    if (asking && !G.S) asking = false;
     /* another window has deleted it */ if (about()) drawAbout();
     else if (backup()) drawBackup(G);
     else if (asking) drawDelete(G);
@@ -360,12 +316,10 @@ const replaced = G =>
       : ['The saved game is kept, and can be brought back under "Settings"', false];
 /** The question before a saved game is deleted, with who is in it. Its buttons lie away from the one that led here, so that a double click deletes nothing. */
 function drawDelete(G) {
-  const run = asking === 'run',
-    S = G.S,
-    what = run ? 'The run from an earlier version' : 'The saved game',
-    L = run ? [] : S.party;
+  const S = G.S,
+    L = S.party;
   wash();
-  big(W / 2, 28, run ? 'Delete the old run?' : 'Delete the saved game?', '#ffd860', 2);
+  big(W / 2, 28, 'Delete the saved game?', '#ffd860', 2);
   L.forEach((m, i) => {
     const x = W / 2 + (i - (L.length - 1) / 2) * 76,
       q = sprite(m.id, palOf(m.id));
@@ -375,20 +329,16 @@ function drawDelete(G) {
   mid(
     W / 2,
     130,
-    run
-      ? 'It was begun in version 2.0.0 or 2.1.0.'
-      : S.stage === 'done'
-        ? 'This game is finished.'
-        : `The party is in ${(S.depth && S.levels[S.depth]?.name) || 'Vessen'}.`,
+    S.stage === 'done' ? 'This game is finished.' : `The party is in ${(S.depth && S.levels[S.depth]?.name) || 'Vessen'}.`,
     DIM,
   );
-  mid(W / 2, 143, `${what} cannot be brought back. The settings stay as they are.`);
+  mid(W / 2, 143, 'The saved game cannot be brought back. The settings stay as they are.');
   wideButton(W / 2 - 114, 160, 110, 'Yes, delete it', () => {
-    asking = null;
+    asking = false;
     sure = 0;
     SFX.tick();
-    G.erase(run);
-    gone = { s: `${what} is deleted.`, t: ui.now };
+    G.erase();
+    gone = { s: 'The saved game is deleted.', t: ui.now };
   });
   wideButton(W / 2 + 4, 160, 110, 'No, keep it', () => settings(false));
 }
@@ -400,14 +350,12 @@ export function drawSettings(G, during = false) {
   }
   const S = G.S,
     live = S && S.stage !== 'done',
-    run = !during && G.R && G.R.stage !== 'done',
     prior = !during && G.before,
-    low = run || prior,
     wide = canFill(),
     disk = onDisk(),
     WIDE = 228,
     ROWS = 12 + wide + disk > 12 ? 7 : 6,
-    STEP = ROWS > 6 ? 27 : low ? 30 : 33,
+    STEP = ROWS > 6 ? 27 : prior ? 30 : 33,
     TOP = ROWS > 6 ? 26 : 30;
   let n = 0;
   wash();
@@ -532,33 +480,6 @@ export function drawSettings(G, during = false) {
       setFilling(!filling(), G),
     );
   // What can be done to a saved game stands apart from the options and looks like a button, as a click on it does more than choose.
-  if (run) {
-    text(14, 218, 'A run from an earlier version', DIM);
-    wideButton(
-      172,
-      215,
-      60,
-      'Finish it',
-      () => {
-        settings(false);
-        G.resume(true);
-      },
-      true,
-      14,
-    );
-    wideButton(
-      244,
-      215,
-      60,
-      'Delete',
-      () => {
-        asking = 'run';
-        SFX.tick();
-      },
-      true,
-      14,
-    );
-  }
   const fresh = gone && ui.now - gone.t < 4000;
   if (prior && !fresh)
     wideButton(
@@ -580,7 +501,7 @@ export function drawSettings(G, during = false) {
     );
   if (S && !during)
     wideButton(8, 236, 107, 'Delete saved game', () => {
-      asking = 'saga';
+      asking = true;
       SFX.tick();
     });
   if (!touch) wideButton(119, 236, 44, 'Keys', () => keyPage(true));
@@ -596,7 +517,7 @@ export function drawSettings(G, during = false) {
     wideButton(W - 114, 236, 84, 'Backup', () => backup(true));
     wideButton(W - 82, 6, 55, 'About', () => about(true), true, 14);
   } else wideButton(W - 127, 6, 100, devOn() ? 'Exit dev tools' : 'Dev tools', devTools, true, 14);
-  if (fresh) mid(run ? 391 : W / 2, 218, gone.s, GREEN);
+  if (fresh) mid(W / 2, 218, gone.s, GREEN);
   if (VERSION_NOW) right(W - 8, 260, 'Version ' + VERSION_NOW, DIM);
   wideButton(167, 236, 110, 'Done', () => settings(false));
 }
@@ -639,226 +560,6 @@ function louder() {
   sound.loud = LOUD[opt.loud];
   SFX.bell();
 }
-const X = n => 34 + n.l * 51.5,
-  Y = n => 50 + n.lane * 34;
-const BRIEF = { fight: 'Crypt', vault: 'Vault', camp: 'Camp', smith: 'Smith', event: 'Unknown', boss: 'Prior Aldous' },
-  GAIN = {
-    fight: 'Win: choose 1 of 3 rewards',
-    vault: '',
-    camp: 'Heal, pray or study',
-    smith: 'Buy better gear and potions',
-    event: 'Decide what to do, and take a chance',
-    boss: 'Defeat him to end the ringing',
-  };
-/** Why anybody is down here, shown once before the first choice. */
-function drawIntro(G) {
-  wash();
-  mid(W / 2, 16, 'The Bell Under the Abbey', GOLD);
-  const S = sprite('bell');
-  enlarged(S, W / 2 - S.width, 28, 2);
-  [
-    'For eight nights a bell has rung under the old abbey, and each night more of the dead have',
-    'got up to answer it. Prior Aldous is ringing it. He was buried eleven years ago.',
-    'Tonight is the ninth night, and nobody else would come.',
-  ].forEach((l, i) => mid(W / 2, 84 + i * 11, l));
-  panel(60, 124, 360, 92, '#a88654');
-  [
-    ['fight', 'Go down one step at a time, from left to right on the map.', 'At every step, click where to go next.'],
-    ['vault', 'Win fights to earn gear, gold and talents.', 'Camps and smiths on the way help as well.'],
-    ['boss', 'Reach Prior Aldous on the ninth step, and defeat him.', 'That is the end of the run.'],
-  ].forEach(([k, a, b], i) => {
-    icon(k, 72, 133 + i * 28, 1);
-    text(96, 132 + i * 28, a);
-    text(96, 143 + i * 28, b, DIM);
-  });
-  wideButton(W / 2 - 55, 230, 110, 'Set out', () => {
-    SFX.bell();
-    G.act(q => {
-      q.told = 1;
-    });
-  });
-}
-/** One card for each place that can be walked to now. */
-function drawChoices(G, L) {
-  const R = G.R,
-    w = Math.min(190, ((464 - (L.length - 1) * 4) / L.length) | 0),
-    x0 = (W - L.length * w - (L.length - 1) * 4) >> 1;
-  L.forEach((id, i) => {
-    const n = R.map[id],
-      x = x0 + i * (w + 4),
-      on = ui.tip?.stop === id;
-    panel(x, 172, w, 53, on ? '#ffffff' : GOLD, on ? '#4a2c3c' : '#2a1e30');
-    icon(n.k, x + 5, 176);
-    text(x + 22, 179, Run.STOPS[n.k].n, on ? CR : OR);
-    if (n.pack) {
-      const c = {};
-      for (const k of n.pack) c[k] = (c[k] || 0) + 1;
-      let X = x + 6;
-      for (const k in c) {
-        headOf(k, X, 191, '', 15);
-        if (c[k] > 1) text(X + 17, 196, c[k], CR);
-        X += Math.min(29, (w - 10) / Object.keys(c).length);
-      }
-    }
-    wrap(n.k === 'vault' ? 'Win: choose 1 of 2 finds' : GAIN[n.k], w - 12)
-      .slice(0, 2)
-      .forEach((l, j, A) => text(x + 6, (n.pack ? 212 : 196) + j * 10 - (n.pack ? (A.length - 1) * 0 : 0), l, DIM));
-    button(
-      x,
-      172,
-      w,
-      53,
-      () => {
-        SFX.bell();
-        G.act(q => Run.go(q, id));
-      },
-      { stop: id, card: 1 },
-    );
-  });
-}
-function drawMap(G) {
-  if (!G.R.at && !G.R.told) {
-    drawIntro(G);
-    return;
-  }
-  const R = G.R,
-    M = R.map,
-    W1 = Run.ways(R),
-    tip = ui.tip?.stop && M[ui.tip.stop];
-  rect(0, 0, W, H, '#110e19');
-  for (let y = 0; y < 28; y++)
-    for (let x = 0; x < 30; x++) if ((x * 7 + y * 13) % 11 === 0) rect(x * 16 + (y % 2) * 8, y * 8, 15, 7, '#17131f');
-  for (let l = 0; l < 9; l += 2) rect(X({ l }) - 25, 34, 51, 136, '#1a1626', 0.6);
-  const st = Run.step(R);
-  mid(W / 2, 4, `Step ${st + 1} of 9: ${Run.STEPS[st][0]}`, GOLD);
-  mid(W / 2, 15, Run.STEPS[st][1], DIM);
-  mid(
-    W / 2,
-    26,
-    W1.length > 1
-      ? `Where next? ${touch ? 'Tap' : 'Click'} one of the ${['', '', 'two', 'three', 'four'][W1.length] || W1.length} cards below, or its place on the map.`
-      : `Only one way leads on. ${touch ? 'Tap' : 'Click'} the card below.`,
-    CR,
-  );
-  menuButton(G.menu);
-  const near = new Set();
-  if (tip) {
-    const q = [tip.id];
-    while (q.length) {
-      const i = q.pop();
-      if (near.has(i)) continue;
-      near.add(i);
-      q.push(...M[i].to);
-    }
-  }
-  for (const n of Object.values(M))
-    for (const t of n.to) {
-      const m = M[t],
-        i = R.been.indexOf(n.id),
-        walked = i >= 0 && R.been[i + 1] === t,
-        open = R.at === n.id,
-        lit = near.has(n.id),
-        c = walked ? '#ffd860' : open ? '#d8c8e8' : lit ? '#a888c8' : '#4a4058',
-        a = X(n) + 12,
-        b = Y(n),
-        e = X(m) - 12,
-        f = Y(m),
-        k = Math.round(Math.hypot(e - a, f - b) / 5);
-      for (let j = 0; j <= k; j++)
-        rect(a + ((e - a) * j) / k, b + ((f - b) * j) / k, 2, 2, c, open && !walked ? 0.6 + 0.4 * pulse(ui.now / 200 - j) : 1);
-    }
-  for (const n of Object.values(M)) {
-    const x = Math.round(X(n)),
-      y = Math.round(Y(n)),
-      can = W1.includes(n.id),
-      been = R.been.includes(n.id),
-      h = tip === n,
-      r = n.k === 'boss' ? 14 : 11,
-      up = can ? Math.round(pulse(ui.now / 260 + n.lane) * 1.4) : 0;
-    panel(
-      x - r,
-      y - r + up,
-      r * 2 + 1,
-      r * 2 + 1,
-      h ? '#ffffff' : can ? GOLD : been ? '#a88654' : n.k === 'boss' ? RED : '#5c4a6a',
-      can ? '#3a2430' : been ? '#2a2420' : '#1c1728',
-    );
-    icon(n.k, x - 6, y - 6 + up);
-    if (!can && !been && !near.has(n.id)) rect(x - r + 2, y - r + 2, r * 2 - 3, r * 2 - 3, '#1c1728', n.k === 'boss' ? 0.2 : 0.6);
-    if (been && n.id !== R.at) rect(x - r + 2, y - r + 2, r * 2 - 3, r * 2 - 3, '#1a1420', 0.6);
-    if (n.id === R.at) {
-      const q = 14 + blink(ui.now, 300);
-      for (const [i, j] of [
-        [-1, -1],
-        [1, -1],
-        [-1, 1],
-        [1, 1],
-      ]) {
-        rect(x + i * q, y + j * q, 2, 1, GOLD);
-        rect(x + i * q, y + j * q, 1, 2, GOLD);
-      }
-    }
-    button(
-      x - r - 3,
-      y - r - 3,
-      r * 2 + 7,
-      r * 2 + 7,
-      () => {
-        if (touch && picked !== n.id) {
-          picked = n.id;
-          SFX.tick();
-          return;
-        }
-        picked = null;
-        if (!can) {
-          SFX.no();
-          return;
-        }
-        SFX.bell();
-        G.act(q => Run.go(q, n.id));
-      },
-      { stop: n.id },
-    );
-  }
-  // The names come last, so that no path or box is drawn over them.
-  const tag = (x, y, s, c) => {
-    const w = tw(s) + 6;
-    x = Math.max(2, Math.min(W - w - 2, x - (w >> 1)));
-    rect(x, y, w, 10, '#0a080e', 0.9);
-    text(x + 3, y + 1, s, c);
-  };
-  for (const id of W1) {
-    const n = M[id],
-      x = Math.round(X(n)),
-      y = Math.round(Y(n)),
-      a = Math.round(pulse(ui.now / 180) * 1.5);
-    tag(x, y + 12, BRIEF[n.k], tip === n ? '#ffffff' : GOLD);
-    for (let i = 0; i < 4; i++) rect(x - 18 + i - 1 + a, y - 3 + i, 1, 7 - i * 2, GOLD);
-  }
-  if (R.at) {
-    const n = M[R.at];
-    tag(Math.round(X(n)), Math.round(Y(n)) + 13, 'You are here', '#ffffff');
-    headOf('brannoc', Math.round(X(n)) - 8, Math.round(Y(n)) - 10, palOf('brannoc'), 18);
-  }
-  if (ui.tip?.who) gearOf(R, ui.tip.who, 173);
-  else if (!tip || ui.tip.card)
-    drawChoices(
-      G,
-      [...W1].sort((a, b) => M[a].lane - M[b].lane),
-    );
-  else {
-    panel(8, 173, 464, 50, '#5c4a46');
-    {
-      const S = Run.STOPS[tip.k];
-      text(16, 180, S.n, OR);
-      text(16, 197, S.d);
-      if (tip.pack) foes(tip.pack, 468 - new Set(tip.pack).size * 35, 175, 1);
-      if (W1.includes(tip.id)) text(16, 209, touch ? 'Tap it again to go there.' : 'Click to go there.', DIM);
-    }
-  }
-  party(R);
-}
-let picked = null;
 export function foes(pack, x, y, small, depth) {
   const n = {};
   for (const k of pack) n[k] = (n[k] || 0) + 1;
@@ -871,15 +572,6 @@ export function foes(pack, x, y, small, depth) {
     x += w + 3;
   }
 }
-const ABOUT = {
-  ghoul: 'Fast, and its touch paralyses.',
-  archer: 'Shoots from a distance, and dies easily up close.',
-  guard: 'Well armoured. Push it, burn it, or use spells it must save against.',
-  sworn: 'The only ones that Sleep works on.',
-  skel: 'Weak alone. Dangerous in numbers.',
-  prior: 'Strikes twice a turn, and marks a piece of floor that bursts a turn later. Do not stand there.',
-};
-let warned = '';
 /**
  * What can be chosen: `book` in rows of four from `top` down. A click takes one, as often as there is room, and "-" puts one back. `own` gives whoever is choosing,
  * `key` is the list of theirs that it goes into, `casts` tells how often one can be used, and `level` is the level of its owner. What opens later is grey and says when.
@@ -955,67 +647,6 @@ export const spellHint = (tip, L, max) =>
           ? 'No room for more'
           : 'Put another spell back first'
         : `${touch ? 'Tap' : 'Click'} to take it${L.includes(tip.spell) ? ' again' : ''}`;
-function drawPrep(G) {
-  const R = G.R,
-    n = Run.here(R),
-    max = Run.slots(R),
-    n5 = max === 5 ? 'five' : 'four',
-    depth = n.depth + (R.next.dread ? 1 : 0),
-    tip = ui.tip,
-    few = R.spells.length < max,
-    state = [n.seed, R.spells.length].join(),
-    told = few && warned === state;
-  wash();
-  top(R, Run.STOPS[n.k].n, Run.STOPS[n.k].d);
-  menuButton(G.menu);
-  text(24, 34, 'Waiting inside');
-  foes(n.pack, 24, 45, 0, depth);
-  text(24, 78, `Choose ${n5} spells for Corvin`);
-  right(W - 24, 78, `${R.spells.length} of ${max} chosen`, R.spells.length === max ? GREEN : OR);
-  const more = (R.next.casts || 0) + (R.gear.includes('reader') ? 1 : 0);
-  spellCards(G, { own: () => R, max, book: FIRST_BOOK, casts: k => castsOf(R.spells, k, more), top: 88 });
-  panel(24, 149, 432, 50, '#5c4a46');
-  const pick = tip?.spell || tip?.less,
-    t = pick
-      ? [ABIL[pick].n, explain({ tal: R.talents, name: 'Corvin' }, pick)]
-      : tip?.kind
-        ? [`${FOES[tip.kind].name}: ${FOES[tip.kind].undead ? 'undead' : 'living'}, ${foeHp(tip.kind, depth)} hit points`, ABOUT[tip.kind]]
-        : told
-          ? [
-              `Corvin has to take ${max - R.spells.length > 1 ? 'more spells' : 'one more spell'}.`,
-              'Choose above. The party goes in once all of them are chosen.',
-            ]
-          : R.tally.fights
-            ? ['Ready?', 'Point at an enemy or a spell to read about it.']
-            : [
-                'Everybody can move and take one action each turn, in any order.',
-                'Stand beside pillars, tombs and barrels for cover. Barrels explode.',
-              ];
-  text(32, 155, t[0], pick || tip?.kind || told ? OR : CR);
-  if (pick) right(448, 155, spellHint(tip, R.spells, max), DIM);
-  wrap(t[1], 416)
-    .slice(0, 3)
-    .forEach((l, i) => text(32, 167 + i * 10, l));
-  wideButton(
-    W / 2 - 55,
-    202,
-    110,
-    'Go in',
-    () => {
-      if (few) {
-        warned = state;
-        SFX.no();
-        return;
-      }
-      SFX.bell();
-      G.fight();
-    },
-    true,
-    22,
-  );
-  if (tip?.who) gearOf(R, tip.who, 173);
-  party(R);
-}
 /** Which of the rewards on the screen is chosen. Choosing only marks a card, and "Take it" takes it, so that a stray click cannot decide. A reward that stands alone is chosen from the start. */
 let marked = { L: null, i: -1 };
 export const chosen = L => (L.length === 1 ? 0 : marked.L === L ? marked.i : -1);
@@ -1064,382 +695,10 @@ export const forWhom = (o, name, n) => {
   const last = tw(less + name) <= w || o.k !== 'find' || placeOf(o.id) !== 'weapon' ? less : 'Weapon for ';
   return last + short(name, w - tw(last) - 1);
 };
-function drawReward(G) {
-  const R = G.R;
-  wash();
-  top(
-    R,
-    'This room is clear',
-    `You received ${R.paid} gold pieces and ${Run.points(Run.here(R).k)} talent points. Everybody heals a little.`,
-  );
-  menuButton(G.menu);
-  mid(W / 2, 44, 'Choose one, and leave the rest');
-  const at = chosen(R.offers);
-  cards(
-    R.offers.map((o, i) => {
-      const f = () => choose(R.offers, i),
-        on = at === i;
-      if (o.k === 'find') {
-        const F = GEAR[o.id];
-        return {
-          t: F.n,
-          sub: forWhom(o, Run.NAME[F.who], R.offers.length),
-          d: F.d,
-          icon: picOf(o.id),
-          glow: '#' + Object.values(F.pal)[0],
-          f,
-          on,
-        };
-      }
-      if (o.k === 'plus') {
-        const up = { ...R.plus, [o.who]: { ...R.plus[o.who], [o.slot]: (R.plus[o.who]?.[o.slot] || 0) + 1 } };
-        return {
-          t: Run.called({ ...R, plus: up }, o.who, o.slot),
-          sub: forWhom(o, Run.NAME[o.who], R.offers.length),
-          d: BETTER(o.who, o.slot),
-          icon: o.slot === 'w' ? usual(CLASS[o.who]) : suitOf(Run.called(R, o.who, 'a')),
-          glow: '#58c8f8',
-          f,
-          on,
-        };
-      }
-      return o.k === 'potion'
-        ? {
-            t: `${o.n} Healing Potions`,
-            d: 'Anybody can drink one, or give it to somebody beside them.',
-            icon: 'potion',
-            glow: '#c83a3a',
-            f,
-            on,
-          }
-        : o.k === 'gold'
-          ? { t: `${o.n} more gold`, d: 'For the smith, or for whatever else can be bought down here.', icon: 'gold', f, on }
-          : { t: "The Monks' Salve", d: 'Everybody heals about a third of their hit points now.', icon: 'salve', glow: '#6ad46a', f, on };
-    }),
-    60,
-    128,
-  );
-  wideButton(
-    W / 2 - 55,
-    196,
-    110,
-    'Take it',
-    () => {
-      SFX.heal();
-      G.act(q => Run.take(q, at));
-      growing = Run.canLearn(R);
-    },
-    at >= 0,
-    20,
-  );
-  if (ui.tip?.who) gearOf(R, ui.tip.who, 173);
-  party(R);
-}
-const BETTER = (who, s) =>
-  s === 'a'
-    ? 'Enemies hit 5% less often.'
-    : who === 'corvin'
-      ? '+1 with Firefinger, and spells are 5% harder to resist.'
-      : who === 'isaude'
-        ? '+5% to hit, +1 damage and +1 healing.'
-        : '+5% to hit and +1 damage.';
-function drawCamp(G) {
-  const R = G.R;
-  wash();
-  top(R, 'Camp', 'A dry corner, and enough wood for one night. Choose one.');
-  menuButton(G.menu);
-  const L = { rest: ['camp', '#ff8a28'], pray: ['bless', '#ffe9a0'], study: ['ember', '#8fb4ff'] };
-  cards(
-    Object.entries(Run.CAMP).map(([k, o]) => ({
-      t: o.n,
-      d: o.d,
-      icon: L[k][0],
-      glow: L[k][1],
-      f: () => {
-        SFX.heal();
-        G.act(q => Run.camp(q, k));
-      },
-    })),
-    52,
-    124,
-  );
-  if (ui.tip?.who) gearOf(R, ui.tip.who, 173);
-  party(R);
-}
-function drawSmith(G) {
-  const R = G.R;
-  wash();
-  top(R, 'Smith', 'A man with one good eye and a small forge. He does not ask what it is for.');
-  menuButton(G.menu);
-  Run.WHO.forEach((k, i) => {
-    const x = 14 + i * 114;
-    panel(x, 38, 110, 122, '#5c4a46');
-    const S = sprite(k, palOf(k));
-    g.drawImage(S, x + 8, 46);
-    text(x + 32, 48, Run.NAME[k], OR);
-    text(x + 32, 59, `${R.hp[k]}/${Run.maxOf(R, k)}`, DIM);
-    ['w', 'a'].forEach((s, j) => {
-      const n = R.plus[k]?.[s] || 0,
-        max = n >= Run.TOP,
-        c = Run.price(R, k, s),
-        ok = !max && R.gold >= c,
-        y = 76 + j * 42,
-        on = ok && inBox({ x: x + 4, y, w: 102, h: 39 });
-      panel(x + 4, y, 102, 39, on ? GOLD : ok ? '#a88654' : '#3c3448', on ? '#4a281e' : '#221c2e');
-      const N = wrap(Run.called(R, k, s), 92);
-      N.slice(0, 2).forEach((l, q) => text(x + 10, y + 5 + q * 9, l, ok ? CR : DIM));
-      text(x + 10, y + 27, max ? 'As good as it gets' : `Improve: ${c} gold`, max ? DIM : ok ? OR : '#c07868');
-      button(
-        x + 4,
-        y,
-        102,
-        39,
-        () => {
-          if (G.act(q => Run.forge(q, k, s))) SFX.hit();
-        },
-        { smith: [k, s] },
-      );
-    });
-  });
-  const t = ui.tip?.smith;
-  mid(W / 2, 168, t ? BETTER(...t) : 'Point at something to see what improving it does.', t ? '#ffe9a0' : DIM);
-  wideButton(
-    W / 2 - 130,
-    184,
-    130,
-    `Buy a potion: ${Run.POTION} gold`,
-    () => {
-      if (G.act(Run.buy)) SFX.heal();
-    },
-    R.gold >= Run.POTION,
-  );
-  wideButton(W / 2 + 10, 184, 120, 'Leave', () => {
-    SFX.tick();
-    G.act(Run.leave);
-  });
-  party(R);
-}
-function drawEvent(G) {
-  const R = G.R,
-    T = Run.TALES[R.tale.id];
-  wash();
-  top(R, T.n);
-  menuButton(G.menu);
-  panel(50, 34, 380, 58, '#5c4a6a', '#17121f');
-  icon('event', 60, 44, 2);
-  wrap(T.d, 322)
-    .slice(0, 4)
-    .forEach((l, i) => text(98, 42 + i * 12, l));
-  if (R.tale.said) {
-    panel(50, 104, 380, 52, R.tale.ok ? '#6a9a58' : '#a04848', '#17121f');
-    wrap(R.tale.said, 356)
-      .slice(0, 3)
-      .forEach((l, i) => text(62, 113 + i * 12, l, R.tale.ok ? '#d8f0c8' : '#ffc0b0'));
-    wideButton(W / 2 - 55, 172, 110, 'Go on', () => {
-      SFX.tick();
-      G.act(Run.leave);
-    });
-  } else
-    T.o.forEach((o, i) => {
-      const y = 102 + i * 30,
-        no = o.no?.(R),
-        on = !no && inBox({ x: 50, y, w: 380, h: 26 }),
-        who = Run.WHO.find(k => o.n.includes(Run.NAME[k]));
-      panel(50, y, 380, 26, on ? GOLD : '#a88654', no ? '#1c1826' : on ? '#4a281e' : '#2a2030');
-      if (who) headOf(who, 56, y + 3, palOf(who), 20, who === 'corvin' ? 3 : 0);
-      text(82, y + 10, o.n, no ? DIM : CR);
-      if (no) right(420, y + 10, no, '#c07868');
-      button(50, y, 380, 26, () => {
-        if (G.act(q => Run.choose(q, i))) (R.tale.ok ? SFX.heal : SFX.die)();
-      });
-    });
-  if (ui.tip?.who) gearOf(R, ui.tip.who, 173);
-  party(R);
-}
-const tally = (R, y) => {
-  const T = R.tally;
-  mid(W / 2, y, `Fights won: ${T.fights}   Enemies destroyed: ${T.foes}   Times somebody fell: ${T.fell}`, DIM);
-};
-function drawLost(G) {
-  const R = G.R,
-    n = Run.here(R);
-  wash();
-  big(W / 2, 50, 'Everybody is down', '#ff7a6a', 3);
-  mid(W / 2, 86, `Step ${n.l + 1} of 9: ${Run.STOPS[n.k].n}`, DIM);
-  tally(R, 102);
-  if (R.grim) {
-    mid(W / 2, 124, 'The bell goes on ringing. This run is over.');
-    wideButton(W / 2 - 55, 148, 110, 'Back to the title', () => G.forget());
-  } else {
-    mid(W / 2, 124, 'The bell goes on ringing. But it does not have to end like this.');
-    wideButton(W / 2 - 122, 148, 118, 'Try the fight again', () => {
-      SFX.bell();
-      G.act(Run.again);
-    });
-    wideButton(W / 2 + 4, 148, 118, 'Give up the run', () => G.forget());
-    mid(W / 2, 182, 'The same crypt, with everything as it was. The spells can be changed.', DIM);
-  }
-}
-function drawDone(G) {
-  const R = G.R;
-  if (counted !== R) {
-    counted = R;
-    if (!R.counted) {
-      G.act(q => {
-        q.counted = 1;
-      });
-      opt.done++;
-      keepOpt();
-    }
-  }
-  wash();
-  big(W / 2, 34, 'The Prior is at rest', '#ffd860', 3);
-  mid(W / 2, 68, 'Under the abbey, for the first time in years, nothing is ringing.');
-  tally(R, 84);
-  Run.WHO.forEach((k, i) => {
-    const x = 96 + i * 96,
-      S = sprite(k, palOf(k));
-    enlarged(S, x - S.width, 150 - S.height * 2, 2);
-    mid(x, 156, Run.NAME[k], OR);
-    [Run.called(R, k, 'w'), Run.called(R, k, 'a')].forEach((t, j) =>
-      wrap(t, 94)
-        .slice(0, 1)
-        .forEach(l => mid(x, 168 + j * 11, l, DIM)),
-    );
-  });
-  wideButton(W / 2 - 55, 206, 110, 'Back to the title', () => G.forget());
-  mid(W / 2, 240, 'Far below, very faintly, something answers.', '#948aa2');
-}
-/** All four trees side by side. Gold is learned, bright can be learned now, and dark cannot yet. */
+/** Where the talents of a tree stand, row by row. */
 export const COLS = [
     [34, 80],
     [17, 57, 97],
     [34, 80],
   ],
   ROWS = [70, 108, 146];
-let held = null;
-function drawTree(G) {
-  const R = G.R;
-  wash();
-  top(
-    R,
-    'Talents',
-    R.points
-      ? `${R.points} point${R.points > 1 ? 's' : ''} to spend. Then ${touch ? 'tap' : 'click'} "Done" to go on.`
-      : 'Win a fight to earn more points.',
-  );
-  menuButton(G.menu);
-  const tip = ui.tip?.talent;
-  Run.WHO.forEach((k, c) => {
-    const x0 = 5 + c * 118,
-      T = TREE[CLASS[k]],
-      on = id => R.talents.includes(id),
-      P = {};
-    panel(x0, 36, 115, 128, '#5c4a46', '#15111d');
-    headOf(k, x0 + 5, 39, palOf(k), 16, k === 'corvin' ? 3 : 0);
-    text(x0 + 30, 44, Run.NAME[k], OR);
-    T.forEach((r, j) =>
-      r.forEach((id, i) => {
-        P[id] = [x0 + COLS[j][i], ROWS[j]];
-      }),
-    );
-    for (const r of T)
-      for (const id of r)
-        for (const q of before(id)) {
-          const [a, b] = P[q],
-            [e, f] = P[id],
-            s = Math.abs(e - a) + 14;
-          for (let i = 0; i <= s; i++)
-            rect(a + ((e - a) * i) / s, b + 12 + ((f - b - 24) * i) / s, 1, 1, on(q) && on(id) ? GOLD : on(q) ? '#b8a0d0' : '#4a4058');
-        }
-    mid(x0 + 57, ROWS[2] - 3, 'or', DIM);
-    for (const r of T)
-      for (const id of r) {
-        const [x, y] = P[id],
-          got = on(id),
-          no = Run.why(R, id),
-          fresh = R.fresh.includes(id),
-          h = tip === id,
-          can = !no;
-        if (can && !h) rect(x - 13, y - 13, 27, 27, GOLD, 0.25 + 0.2 * pulse(ui.now / 260));
-        panel(
-          x - 12,
-          y - 12,
-          25,
-          25,
-          h ? '#ffffff' : got ? GOLD : can ? '#d8b0ff' : '#4a4058',
-          got ? '#5a3418' : can ? '#2e2440' : '#181420',
-        );
-        icon(TALENTS[id].icon || id, x - 6, y - 6);
-        if (TALENTS[id].icon) {
-          rect(x + 5, y - 9, 5, 5, '#14101d');
-          rect(x + 7, y - 9, 1, 5, GREEN);
-          rect(x + 5, y - 7, 5, 1, GREEN);
-        }
-        if (!got && !can) rect(x - 10, y - 10, 21, 21, '#181420', 0.55);
-        if (fresh) rect(x + 7, y + 7, 3, 3, GREEN);
-        button(
-          x - 13,
-          y - 13,
-          27,
-          27,
-          () => {
-            if (touch && held !== id) {
-              held = id;
-              SFX.tick();
-              return;
-            }
-            if (G.act(q => (got ? Run.unlearn(q, id) : Run.learn(q, id)))) (got ? SFX.tick : SFX.heal)();
-            held = id;
-          },
-          { talent: id },
-        );
-      }
-  });
-  panel(5, 169, 469, 54, '#5c4a46');
-  if (!tip) {
-    text(
-      14,
-      176,
-      touch ? 'Tap a talent to read about it, and tap again to learn it.' : 'Point at a talent to read about it, and click to learn it.',
-      DIM,
-    );
-    text(14, 189, 'Each costs 1 point. The bottom row costs 2, and each person can learn only one of those.', DIM);
-    text(14, 202, 'A crypt gives 2 points, and a guarded vault gives 3.', DIM);
-  } else {
-    const T = TALENTS[tip],
-      got = R.talents.includes(tip),
-      no = Run.why(R, tip),
-      c = cost(tip);
-    text(14, 176, T.n, OR);
-    right(466, 176, `${c} point${c > 1 ? 's' : ''}, ${Run.NAME[whose(tip)]}`, DIM);
-    wrap(named(T.d, Run.NAME[whose(tip)]), 446)
-      .slice(0, 2)
-      .forEach((l, i) => text(14, 188 + i * 10, l));
-    text(
-      14,
-      210,
-      got
-        ? R.fresh.includes(tip)
-          ? `Learned. ${touch ? 'Tap' : 'Click'} to take it back. This is possible until the next fight is won.`
-          : 'Learned'
-        : no || `${touch ? 'Tap again' : 'Click'} to learn it`,
-      got ? GOLD : no ? '#ff9a7a' : GREEN,
-    );
-  }
-  party(R);
-}
-const ALL = {
-  map: drawMap,
-  prep: drawPrep,
-  reward: drawReward,
-  camp: drawCamp,
-  smith: drawSmith,
-  event: drawEvent,
-  lost: drawLost,
-  done: drawDone,
-};
-export function drawScreen(G) {
-  if (growing && !['lost', 'done'].includes(G.R.stage)) drawTree(G);
-  else ALL[G.R.stage](G);
-}
