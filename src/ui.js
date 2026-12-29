@@ -2261,10 +2261,13 @@ export class UI {
       short = e.p - g.goldN;
     D.append(pay);
     if (sh.msg) pay.append(el('p', 'did', esc(sh.msg)));
-    if (worn && k === 'smith') this.temper(pay, i, gp, done);
     if (worn) {
+      // A message has just said who is using it, and the strip has no room for both.
+      if (!sh.msg)
+        pay.append(
+          el('p', '', `${esc(a.name)} is using this. Take it off if you want to sell it. ${who} would pay <b>${gp(g.offer(i, k))}</b>.`),
+        );
       pay.append(
-        el('p', '', `${esc(a.name)} is using this. Take it off if you want to sell it. ${who} would pay <b>${gp(g.offer(i, k))}</b>.`),
         this.btn(
           'Take it off',
           () => {
@@ -2278,6 +2281,7 @@ export class UI {
           'pri',
         ),
       );
+      if (k === 'smith') this.temper(pay, i, gp, done);
       return;
     }
     if (selling) {
@@ -2317,6 +2321,9 @@ export class UI {
         pay.append(
           this.btn(`Equip ${esc(a.name)}`, () => {
             g.equip(i, a);
+            // The strip goes on showing what was put on. Otherwise the message would stand beside something else from the pack.
+            const s = Object.keys(a.ch.equip).find(q => a.ch.equip[q] === i);
+            if (s) Object.assign(sh, { side: 'worn', slot: s, sel: i });
             done(`${a.name} is using it now: ${nm}.`);
           }),
         );

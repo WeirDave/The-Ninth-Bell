@@ -498,3 +498,22 @@ test('a second belt like the one that is worn can be sold in a shop, but not swa
   ui.draw();
   assert.match($('.deal').textContent, /Equip Ada/);
 });
+test('after "Equip" in a shop, the strip shows what was put on and not what came off', async () => {
+  const { ui, g, $, M } = await playing('fighter'),
+    a = g.hero,
+    girdle = M.I.named('hill');
+  a.ch.equip.belt = M.I.named('stout');
+  a.rebuild();
+  g.pack = [girdle];
+  ui.open('shop', 'smith');
+  Object.assign(ui.sh, { side: 'sell', sel: girdle });
+  ui.draw();
+  [...$('.deal').querySelectorAll('button')].find(b => /^Equip/.test(b.textContent)).onclick();
+  assert.equal(a.ch.equip.belt, girdle);
+  assert.match($('.deal .item').textContent, /Girdle of the Hill/);
+  assert.match($('.deal').textContent, /Ada is using it now: Girdle of the Hill/);
+  assert.deepEqual(
+    g.pack.map(i => i.key),
+    ['stout'],
+  );
+});
