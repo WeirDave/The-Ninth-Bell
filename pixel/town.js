@@ -21,6 +21,7 @@ import {
   numberOf,
   mayLearn,
 } from './saga.js';
+import { plusAt } from './sheet.js';
 import { person as picture } from './art-people.js';
 import { WEAPONS, weaponOf } from './weapons.js';
 import { noticesFor, remark } from './notices.js';
@@ -1675,6 +1676,9 @@ let pouring = null;
 let leaving = null;
 /** At the forge: who is choosing another weapon, and which one is being looked at. */
 let arming = null;
+/** At the forge: the thing that is marked for an improvement, as { id, s }. */
+let marked = null;
+const PLACE = { w: 'weapon', a: 'armour' };
 /** At the inn: whether the list for comparing people is open. */
 let comparing = false;
 /** Which place is open: 'inn', 'forge', 'chapel', 'shop', 'gate', or null for the street. */
@@ -1684,6 +1688,7 @@ export function openPlace(k = null) {
   picked = null;
   sent = null;
   arming = null;
+  marked = null;
   pouring = null;
   leaving = null;
   comparing = false;
@@ -2637,7 +2642,7 @@ const INSIDE = {
       "Bastien's forge",
       free
         ? 'Improve something for gold, or exchange a weapon for nothing.'
-        : `Improve something up to ${['three', 'four', 'five'][Shop.topOf(S) - 3]} times, or buy a rarer weapon.`,
+        : `Improve something up to ${['three', 'four', 'five'][Shop.topOf(S) - 3]} times, or buy another weapon.`,
     );
     stand(folk('bastien'), 180, 95 + 5 - (Math.floor(t / 500) % 2), 2);
     talkButton(G, 321, 76, 96, 'bastien', 'Talk to Bastien');
@@ -2674,26 +2679,27 @@ const INSIDE = {
           top_ = Shop.topOf(S),
           max = n >= top_,
           c = Shop.forgeCost(m, s),
-          ok = !max && S.gold >= c,
+          on = marked?.id === m.id && marked.s === s,
           y = 128 + j * (h + 2),
-          on = ok && inBox({ x: x + 4, y, w: 101, h });
-        panel(x + 4, y, 101, h, on ? GOLD : ok ? '#a88654' : '#3c3448', on ? '#5a2430' : '#221c2e');
-
-        text(x + 10, y + 4, fit(Shop.called(m, s), 82), ok ? CR : DIM);
-        for (let k = 0; k < top_; k++) rect(x + 95, y + 17 - k * (top_ > 3 ? 4 : 6), 5, top_ > 3 ? 3 : 4, k < n ? GOLD : '#40364c');
+          b = { x: x + 3, y, w: 103, h };
+        panel(b.x, y, b.w, h, on ? GOLD : inBox(b) ? '#ffffff' : '#5c4a46', on ? '#4a281e' : '#221c2e');
+        text(x + 6, y + 4, fitCalled(m, s, 97), on ? '#ffffff' : CR);
+        for (let k = 0; k < top_; k++) rect(x + 101 - (top_ - k) * 4, y + 15, 3, 5, k < n ? GOLD : '#40364c');
         text(
-          x + 10,
+          x + 6,
           y + 14,
-          max ? (top_ < 5 ? 'The best for now' : 'At its best') : c > 99 ? `For ${c} gold` : `Improve: ${c} gold`,
-          max ? DIM : ok ? OR : '#a06858',
+          max ? (top_ < 5 ? 'Best for now' : 'At its best') : `+${plusAt(m, PLACE[s]) + 1} for ${c} gold`,
+          max ? DIM : S.gold >= c ? OR : '#a06858',
         );
+        // A click only marks it, like a reward below, so that a stray click costs nothing.
         button(
-          x + 4,
+          b.x,
           y,
-          101,
+          b.w,
           h,
           () => {
-            if (G.act(q => Shop.forge(q, m.id, s))) SFX.hit();
+            SFX.tick();
+            marked = { id: m.id, s };
           },
           { better: [m.id, s] },
         );
@@ -2706,7 +2712,7 @@ const INSIDE = {
           'Another weapon',
           () => {
             SFX.tick();
-            arming = { id: m.id, k: weaponOf(m), rare: !Shop.mayTrade(m) };
+            armFor(m);
           },
           true,
           17,
@@ -2714,21 +2720,7 @@ const INSIDE = {
         button(x + 4, 182, 101, 17, ui.hot.at(-1).fn, { swap: m.id });
       }
     });
-    const q = ui.tip?.better,
-      m = q && Shop.member(S, q[0]),
-      w1 = ui.tip?.swap && Shop.member(S, ui.tip.swap);
-    footer2(
-      ui.tip?.bronze
-        ? `Bronze from the lower foundry gives a weapon a power of its own, for ${CORE_COST} gold.`
-        : m
-          ? `${m.name}: ${Shop.betterBy(m, q[1])}`
-          : w1 && !Shop.mayTrade(w1)
-            ? `Bastien has rarer weapons for ${w1.name}, for gold.`
-            : w1
-              ? `${w1.name} can exchange the ${WEAPONS[weaponOf(w1)].n} once, for nothing, before going down.`
-              : 'Point at something to see what it does.',
-      m || w1 || ui.tip?.bronze ? '#ffe9a0' : DIM,
-    );
+    counter(G);
     drawParty(G);
   },
   chapel(G) {
@@ -3024,27 +3016,95 @@ function goDown(G, stairs = false) {
 /** Gives somebody the weapon that is being looked at, for nothing or for gold. */
 const take = G => {
   const { id, k } = arming;
-  return G.act(S => (WEAPONS[k].cost ? Shop.buyWeapon(S, id, k) : Shop.trade(S, id, k)));
+  return G.act(S => (Shop.weaponCost(Shop.member(S, id), k) ? Shop.buyWeapon(S, id, k) : Shop.trade(S, id, k)));
 };
+/** The page with the weapons, for one person. */
+const armFor = m => {
+  arming = { id: m.id, k: weaponOf(m), rare: false };
+};
+/** What a thing is called, in little room. Its number is never left out. */
+const fitCalled = (m, s, w) => {
+  const [, n, plus] = called(m, s).match(/^(.*?)( \+\d+)?$/);
+  return fit(n, w - tw(plus || '')) + (plus || '');
+};
+/** The strip below the cards of the forge: what the marked thing would gain, the button that pays for it, and the one that takes the last purchase back. */
+function counter(G) {
+  const S = G.S,
+    tip = ui.tip || {},
+    last = Shop.lastForged(S),
+    m = marked && Shop.member(S, marked.id),
+    w1 = tip.swap && Shop.member(S, tip.swap),
+    w = last ? 238 : 342;
+  rect(0, 203, W, 25, '#0a080e', 0.8);
+  let line = 'Click a weapon or armour to see what an improvement does.';
+  if (tip.unforge && last) {
+    const p = Shop.member(S, last.id);
+    line = `Undo the last work for ${p.name}. ${last.paid ? `All ${last.paid} gold comes back.` : `The ${last.n} comes back.`}`;
+  } else if (tip.bronze) line = `Bronze from the lower foundry gives a weapon a power of its own, for ${CORE_COST} gold.`;
+  else if (w1)
+    line = Shop.mayTrade(w1)
+      ? `${w1.name} can exchange the ${WEAPONS[weaponOf(w1)].n} once, for nothing, before going down.`
+      : `Every weapon that ${w1.name} can use. Ordinary ones cost ${Shop.PLAIN} gold.`;
+  else if (m) line = `${m.name}: ${Shop.betterBy(m, marked.s)}`;
+  const L = wrap(line, w);
+  L.forEach((l, i) => text(8, (L.length > 1 ? 206 : 211) + i * 10, l, m || w1 || tip.bronze || tip.unforge ? '#ffe9a0' : DIM));
+  main = null;
+  if (m) {
+    const c = Shop.forgeCost(m, marked.s),
+      max = (m.plus[marked.s] || 0) >= Shop.topOf(S),
+      ok = !max && S.gold >= c;
+    if (ok)
+      main = () => {
+        if (G.act(q => Shop.forge(q, m.id, marked.s))) SFX.hit();
+      };
+    wideButton(
+      last ? 250 : 354,
+      205,
+      120,
+      max ? 'No more for now' : ok ? keyed(`Improve: ${c} gold`) : `Needs ${c} gold`,
+      () => main?.(),
+      ok,
+      20,
+    );
+  }
+  if (last) {
+    wideButton(
+      374,
+      205,
+      100,
+      last.paid ? `Undo: +${last.paid} gold` : 'Undo exchange',
+      () => {
+        if (G.act(Shop.unforge)) SFX.tick();
+      },
+      true,
+      20,
+    );
+    ui.hot.at(-1).tipKey = { unforge: 1 };
+  }
+}
 /** The wall of Bastien's forge: every ordinary weapon that somebody could have instead of their own, and the rarer ones that he has for sale. */
 function armoury(G, m) {
   const S = G.S,
     swap = Shop.mayTrade(m),
-    rare = arming.rare || !swap,
+    rare = arming.rare,
     own = weaponOf(m),
     L = rare
       ? [own, ...Shop.raritiesFor(S, m)]
       : [...new Set([own, ...Shop.choiceOf(m)])].sort((p, q) => Shop.choiceOf(m).indexOf(p) - Shop.choiceOf(m).indexOf(q)),
     k = L.includes(arming.k) ? arming.k : own,
     X = 246,
-    cost = rare && k !== own ? WEAPONS[k].cost : 0,
+    cost = k === own ? 0 : Shop.weaponCost(m, k),
     poor = cost > S.gold;
   g.drawImage(room('forge'), 0, 0);
   rect(0, 28, W, 200, '#0a080e', 0.45);
   top(
     G,
     `A weapon for ${m.name}`,
-    rare ? 'Rarer weapons, for gold. There are others after every trip.' : 'One exchange for each person, for nothing.',
+    rare
+      ? 'Rarer weapons, for gold. There are others after every trip.'
+      : swap
+        ? 'One exchange for each person, for nothing.'
+        : `Ordinary weapons, for ${Shop.PLAIN} gold each.`,
     'To the forge',
     () => {
       SFX.tick();
@@ -3056,7 +3116,6 @@ function armoury(G, m) {
     ['Ordinary', false],
     ['Rarer', true],
   ].forEach(([n, r], i) => {
-    if (!r && !swap) return;
     const x = 10 + i * 114,
       on = r === rare,
       h = inBox({ x, y: 35, w: 112, h: 15 });
@@ -3133,7 +3192,11 @@ function armoury(G, m) {
   mid(
     X + 114,
     182,
-    k === own ? 'Others are compared with this one.' : rare ? `The ${WEAPONS[own].n} stays here.` : 'This cannot be exchanged again.',
+    k === own
+      ? 'Others are compared with this one.'
+      : cost
+        ? `The ${WEAPONS[own].n} stays here.`
+        : 'Only the first exchange is for nothing.',
     DIM,
   );
   wideButton(
@@ -3148,7 +3211,7 @@ function armoury(G, m) {
     },
     !poor,
   );
-  drawParty(G);
+  drawParty(G, { on: m.id, pick: q => (Shop.isDead(q) ? SFX.no() : armFor(q)) });
   keys = d => {
     const i = L.indexOf(k);
     arming.k = L[(i + d + L.length) % L.length];
@@ -3253,10 +3316,6 @@ const fit = (s, w) => {
   if (tw(s) <= w) return s;
   while (tw(s + '...') > w) s = s.slice(0, -1);
   return s.trimEnd() + '...';
-};
-const footer2 = (s, c) => {
-  rect(0, 205, W, 14, '#0a080e', 0.72);
-  mid(W / 2, 209, s, c);
 };
 function offer(G, y, pic, n, d, ok, fn) {
   const b = { x: 285, y, w: 184, h: 26 },
@@ -3694,7 +3753,7 @@ export function townKey(G, e) {
   if (wall) {
     const m = Shop.member(G.S, arming.id),
       k = arming.k;
-    if (WEAPONS[k].cost > G.S.gold && k !== weaponOf(m)) return true;
+    if (k !== weaponOf(m) && Shop.weaponCost(m, k) > G.S.gold) return true;
     if (take(G)) SFX.hit();
     arming = null;
     return true;
@@ -3703,7 +3762,7 @@ export function townKey(G, e) {
     if (G.act(q => Shop.hire(q, picked))) SFX.heal();
     return true;
   }
-  if (place === 'shop') {
+  if (place === 'shop' || (place === 'forge' && marked)) {
     if (main) main();
     else SFX.no();
     return true;

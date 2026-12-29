@@ -293,7 +293,7 @@ test('Bastien sells rarer weapons for gold, a few at a time, and others after ev
   S.gold = cost - 1;
   assert.ok(!M.buyWeapon(S, 'm1', k), 'too dear');
   S.gold = 500;
-  assert.ok(!M.buyWeapon(S, 'm1', 'sling'), 'not one of them');
+  assert.ok(!M.buyWeapon(S, 'm1', 'sword'), 'nothing that a mage cannot use');
   assert.ok(!not || !M.buyWeapon(S, 'm1', not), 'he does not have it');
   assert.ok(!M.trade(S, 'm1', k), 'never for nothing');
   assert.ok(M.buyWeapon(S, 'm1', k), 'on any visit');

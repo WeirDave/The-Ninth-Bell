@@ -5,7 +5,7 @@ import { GEAR, SPELLBOOK, PRAYERBOOK, CANTRIPS, FOES, about, explain, nameOf, rn
 import { TALENTS, TREE } from '../pixel/talents.js';
 import { CHOICE, RARE, WEAPONS, armsOf, kitOf } from '../pixel/weapons.js';
 import { makeMember, rollFor, CLASSES, LEANINGS, leaningOf } from '../pixel/party.js';
-import { newGame, restock, toTown, load, levelAt, handles } from '../pixel/saga.js';
+import { newGame, restock, toTown, load, levelAt, handles, descend } from '../pixel/saga.js';
 import { TALK, EVENTS, BOSS, talkOf, optionsOf, textOf, GOALS } from '../pixel/story.js';
 import * as M from '../pixel/market.js';
 import { PAIRS, partsOf, isPair } from '../pixel/classes.js';
@@ -267,6 +267,96 @@ test('the smith improves each thing three times, for 40, 70 and 100 gold', () =>
   assert.match(M.called(m, 'w'), /\+3$/);
   S.gold = 39;
   assert.equal(M.forge(S, m.id, 'a'), false);
+});
+
+test('whoever has been below can still buy an ordinary weapon', () => {
+  const S = game('thief', M.PLAIN),
+    m = S.party[0];
+  m.wep = 'knives';
+  m.trod = 1;
+  m.plus.w = 1;
+  assert.ok(!M.trade(S, m.id, 'short'), 'no longer for nothing');
+  S.gold--;
+  assert.ok(!M.buyWeapon(S, m.id, 'short'), 'too dear');
+  S.gold++;
+  assert.ok(!M.buyWeapon(S, m.id, 'knives'), 'not what is there already');
+  assert.ok(!M.buyWeapon(S, m.id, 'halberd'), 'nothing that a thief cannot use');
+  assert.ok(M.buyWeapon(S, m.id, 'short'));
+  assert.equal(S.gold, 0);
+  assert.equal(M.called(m, 'w'), 'Short Sword +1', 'the work of the smith goes over, and no more');
+});
+
+test('everything done at the forge can be taken back in turn, until the party goes down', () => {
+  const S = game('fighter', 2000),
+    m = S.party[0],
+    shield = Object.keys(GEAR).find(k => GEAR[k].hand && M.fits(k, m));
+  S.deepest = 5;
+  m.finds = [shield];
+  m.shot = 3;
+  const states = [],
+    now = () => copy([S.gold, m, S.bag]),
+    step = f => {
+      states.push(now());
+      assert.ok(f());
+    };
+  assert.equal(M.unforge(S), false, 'nothing yet');
+  step(() => M.trade(S, m.id, 'halberd'));
+  assert.deepEqual(m.finds, [], 'no hand is free for the shield');
+  step(() => M.forge(S, m.id, 'w'));
+  step(() => M.forge(S, m.id, 'a'));
+  step(() => M.buyWeapon(S, m.id, M.raritiesFor(S, m)[0]));
+  step(() => M.buyWeapon(S, m.id, 'spear'));
+  step(() => M.temper(S, m.id, 'ember'));
+  const S2 = load(JSON.stringify(S));
+  assert.ok(M.unforge(S2), 'also in a game that was saved and loaded');
+  while (states.length) {
+    assert.ok(M.unforge(S));
+    assert.deepEqual(now(), states.pop());
+  }
+  assert.equal(M.unforge(S), false);
+  assert.ok(M.forge(S, m.id, 'w'));
+  descend(S, 1);
+  assert.equal(M.unforge(S), false, 'not after a trip');
+});
+
+test('at the forge a click only marks something, and the button beside it buys or takes back', () => {
+  over.length = 0;
+  for (const cls of Object.keys(CHOICE))
+    for (const s of ['w', 'a'])
+      for (const deepest of [0, 5]) {
+        const S = game(cls, 500),
+          G = stageOf(S),
+          m = S.party[0],
+          draw = () => {
+            words.length = 0;
+            frame(G, () => drawTown(G));
+            assertApart();
+          },
+          names = () => ui.hot.map(b => b.s).filter(Boolean);
+        S.deepest = deepest;
+        m.name = 'Bartholomew';
+        openPlace('forge');
+        draw();
+        assert.ok(!names().some(n => /Improve|Undo/.test(n)));
+        ui.hot.find(b => b.tipKey?.better?.[1] === s).fn();
+        draw();
+        assert.equal(S.gold, 500, 'nothing is paid yet');
+        ui.hot.find(b => /Improve: 40 gold/.test(b.s)).fn();
+        assert.equal(S.gold, 460);
+        assert.equal(m.plus[s], 1);
+        draw();
+        assert.ok(townKey(G, { key: 'Enter', code: 'Enter' }), 'the key does the same');
+        assert.equal(S.gold, 390);
+        draw();
+        for (let i = 0; i < 2; i++) {
+          ui.hot.find(b => b.tipKey?.unforge).fn();
+          draw();
+        }
+        assert.equal(S.gold, 500);
+        assert.equal(m.plus[s] || 0, 0);
+        assert.ok(!names().some(n => /Undo/.test(n)));
+      }
+  assert.deepEqual(over, []);
 });
 
 test('the line at the top always says what to do next', () => {
@@ -1075,11 +1165,7 @@ test('what every weapon does fits the panel in a fight and the wall of the forge
       frame(G, () => drawTown(G));
       ui.hot.findLast(b => b.tipKey?.swap === 'm1').fn();
       frame(G, () => drawTown(G));
-      assert.equal(
-        ui.hot.some(b => b.tipKey?.page === 'Ordinary'),
-        w === CHOICE[cls][0],
-        'only once',
-      );
+      assert.equal(M.weaponCost(S.party[0], CHOICE[cls].at(-1)), w === CHOICE[cls][0] ? 0 : M.PLAIN, 'for nothing only once');
     }
   for (const cls of Object.keys(RARE))
     for (let v = 0; v < 6; v++) {

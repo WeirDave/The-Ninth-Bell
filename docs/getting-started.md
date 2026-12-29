@@ -92,7 +92,7 @@ A party that works well has one of each:
 **Before you leave town:**
 
 - Everybody starts with one **talent point**. Click "(T)alents" at the bottom of the screen and spend it.
-- Before their first trip, everybody can exchange their weapon once at the **Forge**, for nothing. Look for "Another weapon".
+- Before their first trip, everybody can exchange their weapon once at the **Forge**, for nothing. Look for "Another weapon". Later, an ordinary weapon costs 50 gold. "Undo" takes back a purchase there until the party goes down.
 
 ## 5. Go down
 

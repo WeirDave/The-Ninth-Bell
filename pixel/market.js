@@ -1,5 +1,5 @@
 // Everything that costs or pays something in Vessen, and what an answer in a conversation does. No drawing, so all of it can be tested.
-import { GEAR, POTION, rng } from './rules.js';
+import { GEAR, POTION, rng, placeOf } from './rules.js';
 import { CHOICE, RARE, WEAPONS, weaponOf } from './weapons.js';
 import { isA, isPair } from './classes.js';
 import { checkMod } from './party.js';
@@ -261,13 +261,45 @@ export const ownedBy = S => [...S.bag.map(id => ({ id, from: null })), ...S.part
 
 // ---------- the forge
 
+/** Runs a purchase at the forge, and writes down how that person was before it, so that it can be taken back until the party goes down. */
+function atForge(S, m, paid, fn) {
+  const was = { wep: m.wep, plus: { ...m.plus }, traded: m.traded, core: m.core, core2: m.core2, shot: m.shot },
+    bag = S.bag.length,
+    n = called(m, 'w');
+  pay(S, paid);
+  fn();
+  (S.forged ||= []).push({ id: m.id, paid, was, n, off: S.bag.slice(bag) });
+  return true;
+}
+/** The last purchase at the forge that can be taken back, or undefined. Somebody who has left took the smith's work along. */
+export const lastForged = S => S.forged?.findLast(q => member(S, q.id));
+/** Bastien takes back the last thing he did, and gives all of the gold back. */
+export function unforge(S) {
+  const q = lastForged(S);
+  if (!q) return false;
+  const m = member(S, q.id);
+  S.forged.splice(S.forged.indexOf(q), 1);
+  S.gold += q.paid;
+  for (const [k, v] of Object.entries(q.was))
+    if (v === undefined) delete m[k];
+    else m[k] = v;
+  letGo(S, m);
+  // What the hand had to put down for the other weapon goes back into it, unless it was sold or something else is there now.
+  for (const k of q.off)
+    if (S.bag.includes(k) && !whyGive(k, m) && !m.finds.some(f => placeOf(f) === placeOf(k))) {
+      lift(S, k, null);
+      m.finds.push(k);
+    }
+  return true;
+}
+
 export const forgeCost = (m, slot) => 40 + 30 * (m.plus[slot] || 0);
 export function forge(S, id, slot) {
   const m = member(S, id);
   if (!m || (m.plus[slot] || 0) >= topOf(S) || S.gold < forgeCost(m, slot)) return false;
-  pay(S, forgeCost(m, slot));
-  m.plus[slot] = (m.plus[slot] || 0) + 1;
-  return true;
+  return atForge(S, m, forgeCost(m, slot), () => {
+    m.plus[slot] = (m.plus[slot] || 0) + 1;
+  });
 }
 /** Bastien can work bronze from the lower foundry into a weapon, once the party has been there. See CORES in late.js. */
 export const hasBronze = S => (S.deepest || 0) >= LATE_FROM;
@@ -285,9 +317,9 @@ export const whyTemper = (S, m) =>
 export function temper(S, id, k) {
   const m = member(S, id);
   if (!CORES[k] || whyTemper(S, m) || m.core === k) return false;
-  pay(S, temperCost(m));
-  m[m.core ? 'core2' : 'core'] = k;
-  return true;
+  return atForge(S, m, temperCost(m), () => {
+    m[m.core ? 'core2' : 'core'] = k;
+  });
 }
 export const betterBy = (m, slot) =>
   slot === 'a'
@@ -306,11 +338,12 @@ export function trade(S, id, k) {
   const m = member(S, id);
   if (!m || !mayTrade(m) || !CHOICE[m.cls].includes(k) || k === weaponOf(m)) return false;
   // The smith's work goes over to the new weapon.
-  m.wep = k;
-  m.traded = 1;
-  m.shot = 0;
-  letGo(S, m);
-  return true;
+  return atForge(S, m, 0, () => {
+    m.wep = k;
+    m.traded = 1;
+    m.shot = 0;
+    letGo(S, m);
+  });
 }
 export const choiceOf = m => CHOICE[m.cls];
 /** The rarer weapons that Bastien has on this visit. There are other ones after every trip, and always at least two that each kind of person can use. */
@@ -336,16 +369,22 @@ export const raritiesFor = (S, m) => {
   const own = weaponOf(m);
   return rarities(S).filter(k => RARE[m.cls].includes(k) && k !== own);
 };
-/** Sells somebody a rarer weapon in place of the one they have, on any visit. The smith's work goes over to it, and it comes with one improvement more, or a common weapon would be the better buy. */
+/** What an ordinary weapon costs once somebody has had the free exchange, or has been below. */
+export const PLAIN = 50;
+/** What it costs to give somebody the weapon `k` now. */
+export const weaponCost = (m, k) => WEAPONS[k].cost || (mayTrade(m) ? 0 : PLAIN);
+/** Sells somebody another weapon in place of the one they have, on any visit: any ordinary one, or a rarer one that Bastien has now. The smith's work goes over to it, and a rarer one comes with one improvement more, or a common weapon would be the better buy. */
 export function buyWeapon(S, id, k) {
   const m = member(S, id);
-  if (!m || isDead(m) || !raritiesFor(S, m).includes(k) || S.gold < WEAPONS[k].cost) return false;
-  S.gold -= WEAPONS[k].cost;
-  m.wep = k;
-  m.shot = 0;
-  m.plus.w = Math.max(m.plus.w || 0, Math.min(topOf(S), (m.plus.w || 0) + 1));
-  letGo(S, m);
-  return true;
+  if (!m || isDead(m) || k === weaponOf(m)) return false;
+  const rare = raritiesFor(S, m).includes(k);
+  if ((!rare && !CHOICE[m.cls].includes(k)) || S.gold < weaponCost(m, k)) return false;
+  return atForge(S, m, weaponCost(m, k), () => {
+    m.wep = k;
+    m.shot = 0;
+    if (rare) m.plus.w = Math.max(m.plus.w || 0, Math.min(topOf(S), (m.plus.w || 0) + 1));
+    letGo(S, m);
+  });
 }
 
 // ---------- the gate, and what to do next

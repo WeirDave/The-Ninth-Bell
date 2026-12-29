@@ -242,7 +242,7 @@ A game begins with 160 gold pieces and two healing potions.
 
 ### The forge
 
-Bastien improves weapons and armour. Each step costs more than the last.
+Bastien improves weapons and armour. A click on a weapon or on armour only marks it and shows what the next step does. **"Improve"**, at the bottom of the screen, pays for it. Each step costs more than the last.
 
 | Step | Cost | How far |
 |---|---|---|
@@ -252,9 +252,11 @@ Bastien improves weapons and armour. Each step costs more than the last.
 | +4 | 130 gold | From the third level of the halls |
 | +5 | 160 gold | From the fifth level of the halls |
 
-**"Another weapon"** does two things. Before their first trip, everybody can exchange the weapon they arrived with once, for nothing. On any visit, Bastien also sells a few rarer weapons, which are different after every trip. See [Weapons](#weapons).
+**"Another weapon"** does two things. Before their first trip, everybody can exchange the weapon they arrived with once, for nothing. On any visit, Bastien also sells every ordinary weapon that the person can use, for 50 gold, and a few rarer weapons, which are different after every trip. The lists are called "Ordinary" and "Rarer", and a click on somebody at the bottom of the screen shows the weapons for that person. Improvements go over to the new weapon. See [Weapons](#weapons).
 
-**"Work with bell bronze"** appears once the party has reached the fifth level of the halls. For 400 gold, Bastien gives somebody's weapon a power of its own. A second kind for the same person costs 600 gold. Neither can be changed later. They go over to every other weapon that the person takes up.
+**"Undo"**, at the bottom right, appears after anything was done at the forge. It takes back the last improvement, weapon or bronze and returns all of the gold. Pressed again, it takes back the one before. This works until the party goes down to the abbey.
+
+**"Work with bell bronze"** appears once the party has reached the fifth level of the halls. For 400 gold, Bastien gives somebody's weapon a power of its own. A second kind for the same person costs 600 gold. Neither can be changed once the party has gone down. They go over to every other weapon that the person takes up.
 
 Spells carry the bronze as well: it works on the enemy that a spell hurts most. The healing prayers of somebody with bronze heal 6 more for each kind.
 

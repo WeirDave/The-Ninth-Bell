@@ -66,6 +66,8 @@ test('hiring, healing and a better weapon', async () => {
   await frame(12);
   const was = JSON.stringify(B.S.party),
     gold = B.S.gold;
+  await press(/ for 40 gold/);
+  assert.equal(B.S.gold, gold, 'marking something costs nothing');
   await press(/Improve/);
   assert.notEqual(JSON.stringify(B.S.party), was, words().join(' | '));
   assert.ok(B.S.gold < gold);

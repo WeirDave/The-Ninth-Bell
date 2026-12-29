@@ -190,6 +190,7 @@ export function descend(S, d, from = 'up') {
     lay(S, m);
   }
   delete S.sold;
+  delete S.forged;
   S.depth = d;
   S.deepest = Math.max(S.deepest, d);
   S.stage = 'walk';
@@ -926,6 +927,8 @@ function rested(S) {
     m.spent = {};
     m.shot = 0;
   }
+  // Taking back a weapon at the forge must not empty the quiver again.
+  for (const q of S.forged || []) q.was.shot = 0;
   if (choosersOf(S).length) S.stage = 'spells';
 }
 /** What a bed at the inn costs each person. */
