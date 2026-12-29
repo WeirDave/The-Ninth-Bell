@@ -380,12 +380,7 @@ export const SPELLS = {
         .grains({ long: 0.45, n: 75, f: [900, 4200], ms: [2, 7], pure: 0.15, slope: 1, when: u => u ** 1.3, v: 0.9 })
         .tone({ long: 0.45, f: [180, 420], w: 'saw', a: 0.15, rough: [60, 1.8], dull: 1200, v: 0.35 }),
   ],
-  stick: [
-    0.6,
-    0.509,
-    787612776,
-    t => t.grains({ long: 0.5, n: 42, f: [900, 3600], ms: [2, 7], pure: 0.15, slope: 1.2, v: 1, fade: 0.8 }),
-  ],
+  stick: [0.6, 0.509, 787612776, t => t.grains({ long: 0.5, n: 42, f: [900, 3600], ms: [2, 7], pure: 0.15, slope: 1.2, v: 1, fade: 0.8 })],
   // Sleep: a music box that gets slower and lower until it stops.
   drowse: [
     2.1,
