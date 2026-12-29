@@ -1,6 +1,6 @@
-// What spells and prayers sound like. `make` gets the tools of sound.js: a tone, a rush of noise, the small bell and the choir.
+// What spells and prayers sound like. `make` gets the tools of sound.js: a tone, a rush of noise, the small bell and the prayers of choir.js.
 // Each family keeps to itself, so that a spell is known by ear: fire roars low, cold rings high, lightning cracks, prayers are bells and voices in D like the choir.
-export const make = ({ tone, noise, bell, choir }) => {
+export const make = ({ tone, noise, bell, pray }) => {
   /** Notes one after the other, `gap` seconds apart. */
   const notes = (L, long, gap, o = {}) => L.forEach((f, i) => tone(f, long, { w: 'sine', v: 0.08, ...o, at: (o.at || 0) + i * gap }));
   /** Many tiny cracks within `long` seconds, as of embers, ice or static. */
@@ -73,29 +73,6 @@ export const make = ({ tone, noise, bell, choir }) => {
       }
     },
     charm: () => notes([784, 988, 1175, 1568, 1976, 2349], 0.4, 0.062, { v: 0.065, rise: 0.015 }),
-    /** The voice of somebody who is not used to being disobeyed: two low notes with an open mouth, and the drum of knees on stone. */
-    order: () => {
-      for (const [f, at, t] of [
-        [147, 0, 0.17],
-        [110, 0.15, 0.5],
-      ]) {
-        tone(f, t, { at, to: f * 0.94, w: 'sawtooth', v: 0.13, rise: 0.02 });
-        tone(f * 2, t, { at, to: f * 1.88, w: 'triangle', v: 0.13, rise: 0.02 });
-        tone(f * 3.01, t, { at, to: f * 2.8, w: 'sine', v: 0.08, rise: 0.02 });
-      }
-      noise(0.35, 500, 0.16, 120, { at: 0.15 });
-    },
-    thud: () => {
-      tone(98, 0.3, { to: 38, w: 'sine', v: 0.36 });
-      noise(0.14, 700, 0.26, 120);
-    },
-    /** Links that run out, and a lock that shuts. */
-    bind: () => {
-      for (let i = 0; i < 7; i++) tone(1250 + ((i * 5) % 7) * 170, 0.09, { at: i * 0.04, w: 'triangle', v: 0.05 });
-      tone(294, 0.7, { at: 0.28, w: 'triangle', v: 0.13 });
-      tone(311, 0.6, { at: 0.28, w: 'sine', v: 0.06 });
-      noise(0.07, 2400, 0.28, 400, { at: 0.28 });
-    },
     slow: () => {
       tone(660, 1, { to: 82, w: 'triangle', v: 0.14 });
       tone(440, 1.1, { at: 0.05, to: 58, w: 'sine', v: 0.13 });
@@ -146,14 +123,6 @@ export const make = ({ tone, noise, bell, choir }) => {
       noise(0.8, 2600, 0.12, 700, { kind: 'bandpass', at: 0.08, rise: 0.1 });
       tone(82, 0.8, { to: 50, w: 'triangle', v: 0.2, rise: 0.06 });
       crackle(9, 0.7, 0.15, 2800, 0.1);
-    },
-    /** Holy fire comes down with a bell in it. */
-    pillar: () => {
-      noise(0.16, 5200, 0.16, 1200, { rise: 0.1 });
-      noise(1.5, 2000, 0.42, 70, { at: 0.13 });
-      tone(73.4, 1.2, { at: 0.13, to: 36, w: 'sine', v: 0.36 });
-      notes([293.7, 440, 587.3, 740], 1.3, 0, { at: 0.13, w: 'triangle', v: 0.06 });
-      bell(0.75, 0.2);
     },
     // ---- lightning: the crack, and thunder that rolls away behind it
     thunder: () => {
@@ -217,46 +186,20 @@ export const make = ({ tone, noise, bell, choir }) => {
       notes([587, 740, 880, 1175], 0.9, 0.09, { v: 0.07, rise: 0.02 });
       bell(1, 0.12);
     },
-    aid: () => {
-      // Two beats of a heart under a warm chord.
-      for (const at of [0, 0.17]) tone(73, 0.16, { at, to: 42, w: 'sine', v: 0.36 });
-      notes([293.7, 370, 440, 587], 0.9, 0.05, { at: 0.1, w: 'triangle', v: 0.07, rise: 0.05 });
-    },
-    cure: () => {
-      notes([587, 740, 880, 1175, 1480], 0.5, 0.065, { w: 'triangle', v: 0.075, rise: 0.012 });
-      tone(293.7, 0.8, { w: 'sine', v: 0.08, rise: 0.12 });
-    },
-    serious: () => {
-      notes([293.7, 440, 587, 740, 880, 1175, 1480, 1760], 0.8, 0.07, { w: 'triangle', v: 0.07, rise: 0.012 });
-      tone(146.8, 1.3, { w: 'sine', v: 0.14, rise: 0.2 });
-      choir(0.14);
-    },
-    forge: () => {
-      notes([587, 880, 1175], 0.3, 0.06, { v: 0.05, rise: 0.03 });
-      bell(1.5, 0.26);
-    },
-    /** The choir of Bless, lower and with a bell, for the prayer that is said in earnest. */
-    prayer: () => {
-      choir(0.24, 0.75);
-      bell(0.75, 0.12);
-    },
-    miracle: () => {
-      choir(0.3, 1);
-      bell(1, 0.2);
-      notes([587, 880, 1175, 1480, 1760, 2349], 0.9, 0.09, { at: 0.1, v: 0.04, rise: 0.02 });
-    },
-    banish: () => {
-      bell(0.75, 0.3);
-      noise(1, 700, 0.18, 3600, { kind: 'bandpass', rise: 0.2 });
-      notes([293.7, 440, 587, 880], 1.1, 0.03, { w: 'triangle', v: 0.075, rise: 0.04 });
-    },
-    /** The light of a mace that is held up at noon. */
-    radiance: () => {
-      bell(1, 0.24);
-      noise(0.09, 7000, 0.24, 1500);
-      noise(0.9, 1300, 0.3, 90);
-      notes([587, 740, 880, 1175, 1760], 1, 0, { w: 'triangle', v: 0.05 });
-    },
+    // ---- the prayers of a cleric, each from its own score
+    bless: () => pray('bless'),
+    prayer: () => pray('prayer'),
+    cure: () => pray('cure'),
+    serious: () => pray('mend'),
+    circle: () => pray('circle'),
+    aid: () => pray('aid'),
+    order: () => pray('command'),
+    hold: () => pray('hold'),
+    forge: () => pray('hammer'),
+    pillar: () => pray('flames'),
+    banish: () => pray('turn'),
+    miracle: () => pray('miracle'),
+    radiance: () => pray('light'),
     blink: () => {
       tone(1175, 0.16, { to: 180, w: 'triangle', v: 0.1 });
       tone(180, 0.2, { at: 0.14, to: 1480, w: 'triangle', v: 0.09 });

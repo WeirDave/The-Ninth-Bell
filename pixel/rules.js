@@ -2262,7 +2262,7 @@ export class Fight {
         for (const h of this.heroes) if (h !== t && cheb(h, t) <= 1) this.mend(h, n >> 1, 'cure');
     } else if (ab === 'bless') {
       for (const h of this.up) h.blessed = this.knows(u, 'ward') ? 5 : 3;
-      this.emit('aura', { u: u.id, t: u.id, c: 'ffe9a0', wide: 1, fx: 'bless', s: 'choir' });
+      this.emit('aura', { u: u.id, t: u.id, c: 'ffe9a0', wide: 1, fx: 'bless', s: 'bless' });
       for (const h of this.up) say(h, 'Blessed');
     } else if (ab === 'hands' || ab === 'cone') {
       const cold = ab === 'cone';
@@ -2315,7 +2315,7 @@ export class Fight {
       say(u, 'Shield');
     } else if (ab === 'protect') {
       t.safe = 1;
-      this.emit('aura', { u: u.id, t: t.id, c: 'fff0b0', fx: 'protect', s: 'ward' });
+      this.emit('aura', { u: u.id, t: t.id, c: 'fff0b0', fx: 'protect', s: 'circle' });
       say(t, 'Protected');
     } else if (ab === 'unseen') {
       t.hidden = 2;

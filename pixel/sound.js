@@ -1,6 +1,6 @@
 // Every sound is made on the spot. There are no recordings.
 import { bellWave, GREAT, SMALL } from './bronze.js';
-import { choirWave } from './choir.js';
+import { prayerWave } from './choir.js';
 import { doorWave } from './creak.js';
 import { dropWave, DROPS } from './drip.js';
 import { musterWave } from './muster.js';
@@ -150,20 +150,19 @@ function drip() {
   s.connect(a).connect(pan).connect(fx(AC));
   s.start();
 }
-/** A choir sings one soft chord over whoever is blessed. Half the usual rate holds every part of a voice that is used. */
-let sung = null;
-function choir(v = 0.28, speed = 1) {
+/** The sound of a prayer, worked out when it is first heard. Half the usual rate holds every part of a voice that is used. */
+const PRAYED = {};
+function pray(id) {
   if (!AC || sound.mute) return;
-  if (!sung) {
-    const w = choirWave(22050);
-    sung = AC.createBuffer(1, w.length, 22050);
-    sung.getChannelData(0).set(w);
+  if (!PRAYED[id]) {
+    const w = prayerWave(22050, id);
+    PRAYED[id] = AC.createBuffer(1, w.length, 22050);
+    PRAYED[id].getChannelData(0).set(w);
   }
   const s = AC.createBufferSource(),
     a = AC.createGain();
-  s.buffer = sung;
-  s.playbackRate.value = speed;
-  a.gain.value = v;
+  s.buffer = PRAYED[id];
+  a.gain.value = 0.4;
   s.connect(a).connect(fx(AC));
   s.start();
 }
@@ -258,9 +257,8 @@ function ding(speed = 1, v = 0.28) {
 }
 /** The lid of a chest is a small door: the same latch and hinge, faster and higher. */
 export const SFX = {
-  ...make({ tone, noise, bell: ding, choir }),
+  ...make({ tone, noise, bell: ding, pray }),
   toll,
-  choir,
   door,
   coins,
   muster,

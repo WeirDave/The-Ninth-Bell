@@ -8,6 +8,7 @@ const { ABIL, SPELLBOOK, CANTRIPS, PRAYERBOOK } = await import('../pixel/rules.j
   Saga = await import('../pixel/saga.js'),
   { motion } = await import('../pixel/motion.js'),
   { SFX } = await import('../pixel/sound.js'),
+  { SCORES } = await import('../pixel/choir.js'),
   { make } = await import('../pixel/spellsound.js'),
   { W, H } = await import('../pixel/draw.js'),
   { EFFECTS, FLIES, BLASTS, CALLS, LANDS, HUE, clear, drawFlying, drawSpells, spell } = await import('../pixel/spellfx.js');
@@ -141,7 +142,7 @@ test('every sound of a spell is made of tones that can be heard, begins at once 
     tone: (f, t, o = {}) => L.push({ f, t, v: o.v, at: o.at || 0, rise: o.rise || 0 }),
     noise: (t, f, v, to, o = {}) => L.push({ f, t, v, at: o.at || 0, rise: o.rise || 0 }),
     bell: () => L.push({ f: 587, t: 2, v: 0.2, at: 0, rise: 0 }),
-    choir: () => L.push({ f: 293, t: 3, v: 0.2, at: 0, rise: 0 }),
+    pray: id => L.push({ f: 293, t: SCORES[id].long, v: 0.2, at: 0, rise: 0 }),
   });
   for (const k in S)
     for (let n = 0; n < 6; n++) {

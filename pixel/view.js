@@ -493,9 +493,13 @@ async function show(e) {
     }
     case 'boom': {
       (e.holy ? SFX.radiance : e.cold ? SFX.boom : SFX.burst)();
-      shake = 9;
       const [x, y] = spot(e.x, e.y, F.h[e.y][e.x]);
-      if (e.holy) charge(a, 'light', true);
+      if (e.holy) {
+        charge(a, 'light', true);
+        // Its sound gathers for half a second before the light strikes.
+        await wait(480);
+      }
+      shake = 9;
       spell('blast', x, y, now, {
         C: BLASTS[e.holy ? 'holy' : e.cold ? 'cold' : 'fire'],
         r: e.rad * 24,
@@ -622,7 +626,8 @@ async function show(e) {
       await wait(260);
       return;
     case 'heal':
-      (SFX[e.fx] || SFX.heal)();
+      // One prayer can heal many, and is heard once: with the first of them, or when it was said.
+      if (!e.fx || e.u !== undefined) (SFX[e.fx] || SFX.heal)();
       sync(e.snap);
       if (e.fx && a && a !== v) spell('charge', ...foot(a), now, { c: '#8af08a', holy: 1 });
       spell(e.fx || 'soothe', ...foot(v), now);

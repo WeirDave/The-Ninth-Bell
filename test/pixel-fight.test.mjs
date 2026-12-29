@@ -496,7 +496,7 @@ test("Isaude's talents", () => {
   f.use(H.isaude, 'bless');
   assert.equal(H.wren.blessed, 5);
   assert.ok(
-    f.events.some(e => e.e === 'aura' && e.s === 'choir'),
+    f.events.some(e => e.e === 'aura' && e.s === 'bless'),
     'a choir sings',
   );
   assert.equal(f.odds(a, H.wren, null).p, p - 10);
@@ -515,7 +515,10 @@ test("Isaude's talents", () => {
   [f, H] = wise(['miracle'], ['guard', 9, 9]);
   f.hurt(H.wren, 99);
   H.isaude.uses.miracle = 1;
+  f.take();
   f.use(H.isaude, 'miracle');
+  const healed = f.take().filter(e => e.e === 'heal');
+  assert.ok(healed.length && healed.every(e => e.u === undefined), 'a Miracle is heard once and not again for everybody it heals');
   assert.ok(!H.wren.down && H.wren.hp === 15);
   [f, H, a] = wise(['light'], ['guard', 5, 3]);
   H.wren.x = 5;
