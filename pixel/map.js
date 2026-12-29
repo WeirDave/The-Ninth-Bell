@@ -47,6 +47,7 @@ const KEY = [
   ['event', 'Something odd'],
   ['map_trap', 'Trap'],
   ['map_secret', 'Hidden door'],
+  ['ways', 'Unexplored'],
   ['faded', 'Already used'],
   ['fight', 'Enemies'],
   ['map_vault', 'Guarded vault'],
@@ -54,11 +55,57 @@ const KEY = [
   ['map_won', 'Cleared room'],
 ];
 /** What the key says, line by line: only what is on the map. */
-export function keyOf({ things, rooms }) {
-  const has = new Set([...things.map(t => (faded(t) ? 'faded' : markOf(t))), ...rooms.map(roomMark)]),
+export function keyOf({ things, rooms, ways = [] }) {
+  const has = new Set([...things.map(t => (faded(t) ? 'faded' : markOf(t))), ...rooms.map(roomMark), ...(ways.length ? ['ways'] : [])]),
     L = KEY.filter(q => has.has(q[0]));
   const step = Math.min(17, Math.floor((SHEET.h - 14) / Math.max(1, L.length)));
   return L.map(([mark, s], i) => ({ mark, s, y: Math.round(SHEET.y + SHEET.h / 2 + (i - (L.length - 1) / 2) * step) }));
+}
+
+const SIDES = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+];
+/**
+ * Where a hall that has been seen goes on into squares that nobody has seen: the middle of each such opening, on the edge of the last square, and the
+ * way it leads. A hidden door that has not been found is rock in `cells`, so it cannot be given away here.
+ */
+export function waysOn(L, seen) {
+  const known = new Set(seen.map(s => s.x + ',' + s.y)),
+    at = (x, y) => L.cells[y]?.[x] ?? '#',
+    fresh = (x, y) => at(x, y) !== '#' && !known.has(x + ',' + y),
+    halls = new Set(seen.filter(s => s.k === 'hall').map(s => s.x + ',' + s.y));
+  // One or two empty squares in the corner of a wide hall lead nowhere, and dots there would send the party back for nothing.
+  const leads = (x, y) => {
+    const todo = [[x, y]],
+      met = new Set([x + ',' + y]);
+    for (const [a, b] of todo) {
+      if (todo.length > 2 || at(a, b) !== '.' || (L.things || []).some(t => t.x === a && t.y === b && !t.hidden)) return true;
+      for (const [i, j] of SIDES) {
+        const k = a + i + ',' + (b + j);
+        if (met.has(k) || !fresh(a + i, b + j)) continue;
+        met.add(k);
+        todo.push([a + i, b + j]);
+      }
+    }
+    return todo.length > 2;
+  };
+  const W = [];
+  for (const [dx, dy] of SIDES) {
+    const open = (x, y) => halls.has(x + ',' + y) && fresh(x + dx, y + dy) && leads(x + dx, y + dy);
+    for (const { x, y, k } of seen) {
+      // Squares side by side are one wide opening, which is counted from its first square.
+      const sx = Math.abs(dy),
+        sy = Math.abs(dx);
+      if (k !== 'hall' || !open(x, y) || open(x - sx, y - sy)) continue;
+      let n = 1;
+      while (open(x + sx * n, y + sy * n)) n++;
+      W.push({ x: x + 0.5 + (sx * (n - 1)) / 2 + dx / 2, y: y + 0.5 + (sy * (n - 1)) / 2 + dy / 2, dx, dy });
+    }
+  }
+  return W;
 }
 
 const noise = (x, y) => {
@@ -74,6 +121,16 @@ function faint(k, x, y) {
   g.globalAlpha = 0.4;
   mark(k, x, y);
   g.globalAlpha = 1;
+}
+
+/** Three small dots in a row from (x, y), which is on the outline of a hall or in the key. They stop before anything that is drawn there. */
+function dots(x, y, dx, dy, busy = () => false) {
+  for (let i = 0; i < 3; i++) {
+    const X = x + dx * (3 + i * 4),
+      Y = y + dy * (3 + i * 4);
+    if (busy(X, Y)) return;
+    rect(Math.round(X) - 1, Math.round(Y) - 1, 2, 2, INK);
+  }
 }
 
 let paper = null,
@@ -199,6 +256,8 @@ export function drawMap(L, M, me, arrow) {
   if (!plan || planKey !== key || plan.level !== L) {
     plan = draught(L, M, at);
     plan.level = L;
+    plan.ways = waysOn(L, M.cells);
+    plan.known = new Set(M.cells.map(s => s.x + ',' + s.y));
     planKey = key;
   }
   g.drawImage(plan, SHEET.x, SHEET.y);
@@ -206,6 +265,8 @@ export function drawMap(L, M, me, arrow) {
     const m = roomMark(r);
     if (m) mark(m, ox + (r.x + GW / 2) * k, oy + (r.y + GH / 2) * k);
   }
+  const drawn = (x, y) => plan.known.has(Math.floor((x - ox) / k) + ',' + Math.floor((y - oy) / k));
+  for (const { x, y, dx, dy } of plan.ways) dots(ox + x * k, oy + y * k, dx, dy, drawn);
   // What is still of use lies on top of what is not.
   for (const old of [true, false])
     for (const t of M.things) if (faded(t) === old) (old ? faint : mark)(markOf(t), ox + (t.x + 0.5) * k, oy + (t.y + 0.5) * k);
@@ -213,8 +274,9 @@ export function drawMap(L, M, me, arrow) {
     y = oy + me.y * k;
   arrow(x, y, 7, '#2a1410');
   arrow(x, y, 4.6, '#e02c2c');
-  for (const { mark: m, s, y } of keyOf(M)) {
-    if (m === 'faded') faint('map_note', SHEET.x + 19, y);
+  for (const { mark: m, s, y } of keyOf({ ...M, ways: plan.ways })) {
+    if (m === 'ways') dots(SHEET.x + 12, y, 1, 0);
+    else if (m === 'faded') faint('map_note', SHEET.x + 19, y);
     else mark(m, SHEET.x + 19, y);
     text(SHEET.x + 32, y - 3, s, '#2a1810', false);
   }

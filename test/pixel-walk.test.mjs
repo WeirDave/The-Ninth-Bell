@@ -28,7 +28,7 @@ const K = await import('../pixel/walk.js'),
 const Chest = await import('../pixel/chest.js');
 const { GEAR, picOf } = await import('../pixel/rules.js'),
   { usual } = await import('../pixel/weapons.js');
-const { keyOf, roomMark, fit, SHEET, ASIDE, CROSS } = await import('../pixel/map.js'),
+const { keyOf, roomMark, waysOn, fit, SHEET, ASIDE, CROSS } = await import('../pixel/map.js'),
   { ICON } = await import('../pixel/icons.js'),
   { tw } = await import('../pixel/draw.js'),
   { NOTES } = await import('../pixel/story.js');
@@ -365,6 +365,66 @@ test('a chest at the far end of a long hall is on the map as soon as it is in pl
   );
 });
 
+test('the map has dots where a hall goes on unexplored, and none for a corner that leads nowhere', () => {
+  const cells = ['##########', '#....#...#', '####.#.#.#', '####...#.#', '##########'],
+    seen = (...L) => L.map(([x, y]) => ({ x, y, k: 'hall' })),
+    row = seen([1, 1], [2, 1], [3, 1], [4, 1]);
+  // Round the corner: the hall leads down from the last square that was seen.
+  assert.deepEqual(waysOn({ cells }, row), [{ x: 4.5, y: 2, dx: 0, dy: 1 }]);
+  assert.deepEqual(
+    keyOf({ things: [], rooms: [], ways: waysOn({ cells }, row) }).map(q => q.s),
+    ['Unexplored'],
+  );
+  // With every square seen there is nothing left to mark.
+  const all = cells.flatMap((r, y) => [...r].flatMap((c, x) => (c === '.' ? [{ x, y, k: 'hall' }] : [])));
+  assert.deepEqual(waysOn({ cells }, all), []);
+  // A last empty square is not worth the walk. With something on it, it is, but a trap that nobody has found is not told.
+  const most = all.filter(s => s.x !== 1),
+    on = o => waysOn({ cells, things: [{ x: 1, y: 1, ...o }] }, most).length;
+  assert.deepEqual(waysOn({ cells }, most), []);
+  assert.equal(on({ k: 'chest' }), 1);
+  assert.equal(on({ k: 'trap', hidden: true }), 0);
+  // A wide hall has one row of dots, in its middle, and an unseen door counts as a way on.
+  const wide = ['######', '#....#', '#....#', '#....#', '######'];
+  assert.deepEqual(waysOn({ cells: wide }, seen([1, 1], [1, 2], [1, 3])), [{ x: 2, y: 2.5, dx: 1, dy: 0 }]);
+  assert.equal(waysOn({ cells: ['####', '#.+#', '####'] }, seen([1, 1])).length, 1);
+});
+
+test('dots never give away a hidden door, and they lead to stairs that nobody has seen', () => {
+  for (let i = 0; i < 12; i++) {
+    const L = makeLevel(base + i * 7, 1, { events: {}, notes: {} }),
+      doors = L.things.filter(t => t.k === 'secret'),
+      hoards = L.things.filter(t => t.behind);
+    assert.ok(doors.length && hoards.length);
+    // Everything but the small rooms behind the hidden doors has been seen.
+    const from = [[L.start.x, L.start.y]],
+      met = new Set([from[0].join()]);
+    for (const [x, y] of from)
+      for (const [a, b] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const k = [x + a, y + b].join();
+        if (L.cells[y + b][x + a] === '#' || met.has(k)) continue;
+        met.add(k);
+        from.push([x + a, y + b]);
+      }
+    const see = f => {
+      L.seen = Object.fromEntries(from.filter(f).map(p => [p.join(), 1]));
+      return waysOn(L, K.mapOf(L).cells);
+    };
+    assert.ok(!hoards.some(t => met.has([t.x, t.y].join())));
+    assert.deepEqual(
+      see(() => true),
+      [],
+    );
+    const down = L.things.find(t => t.k === 'down');
+    assert.equal(see(([x, y]) => x !== down.x || y !== down.y).length, 1);
+  }
+});
+
 test('the key of the large map names every mark on it', () => {
   const pack = ['skel'],
     things = ['up', 'down', 'lantern', 'note', 'chest', 'event', 'trap', 'secret'].flatMap(k => [
@@ -376,12 +436,12 @@ test('the key of the large map names every mark on it', () => {
     { kind: 'crypt', pack, cleared: true },
     { kind: 'quiet', pack: [], cleared: true },
   ];
-  const all = keyOf({ things, rooms }),
+  const all = keyOf({ things, rooms, ways: [{}] }),
     { x, y, w, h } = SHEET;
-  assert.equal(all.length, 14);
+  assert.equal(all.length, 15);
   assert.equal(roomMark(rooms[4]), null);
   for (const q of all) {
-    assert.ok(q.mark === 'faded' || ICON[q.mark], q.mark);
+    assert.ok(['faded', 'ways'].includes(q.mark) || ICON[q.mark], q.mark);
     assert.ok(32 + tw(q.s) < ASIDE, q.s + ' is too wide');
     assert.ok(q.y - 7 >= y && q.y + 7 <= y + h, q.s + ' is off the sheet');
   }

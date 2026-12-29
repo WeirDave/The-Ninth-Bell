@@ -320,7 +320,7 @@ Levels that were made by a version before these rooms stay as they are.
 
 <p align="center"><img src="images/map.png" width="720" alt="The map of a level, with its signs explained at the left"></p>
 
-`M`, or a click on the small map or on "(M)ap" below it, opens the large one. It keeps everything found so far and explains its own signs. The line above it says what to do next.
+`M`, or a click on the small map or on "(M)ap" below it, opens the large one. It keeps everything found so far and explains its own signs. Three small dots, "Unexplored" in the list of signs, stand where a hall that has been seen goes on into a part that nobody has seen yet. The line above it says what to do next.
 
 ### Things to find
 
