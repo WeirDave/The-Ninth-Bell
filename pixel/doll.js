@@ -1,5 +1,5 @@
 // Somebody with everything they wear round them and their bag below, and beside it the box that explains one thing and has the buttons for it.
-// Both shops and the page about a person are made of these. A click only marks a thing; nothing changes hands without a button that says so.
+// Both shops and the page about a person are made of these. A click only marks a thing; nothing changes hands without a button that says so. A double click in the bag equips.
 import { pulse } from './motion.js';
 import { GEAR, SAVES, saveOf, picOf, placeOf, suitOf } from './rules.js';
 import { ABILITY_NAME, ABILITY_USE } from './party.js';
@@ -196,9 +196,30 @@ function arrow(S, x, y, d) {
   );
   cursorAt('away');
 }
+/** Puts on something from the bag, and marks the place that it went to. A ring can be on either hand. */
+function putOn(G, m, i) {
+  const it = Shop.packOf(m)[i];
+  if (!G.act(s => Shop.equip(s, m.id, i))) return;
+  SFX.heal();
+  const w = Shop.member(G.S, m.id),
+    L = SPOTS.filter(o => o.place === Shop.placeFor(it));
+  mark({ spot: (L.find(o => at(w, o).id === it) || L[0]).i });
+}
+/** The last click in a bag: whose, on which thing, and when. */
+let tapped = null;
+const DOUBLE = 500;
+function tap(G, m, i) {
+  const again = tapped?.who === m.id && tapped.i === i && held.sel?.pack === i && ui.now - tapped.t < DOUBLE;
+  // After a double click something else may lie here, and a third click must not count as its second.
+  tapped = again ? null : { who: m.id, i, t: ui.now };
+  if (again && G.S.stage !== 'fight' && !Shop.whyWear(Shop.packOf(m)[i], m)) return putOn(G, m, i);
+  SFX.tick();
+  mark({ pack: i });
+}
 /** The right half: who it is, what they wear, and what they carry. */
-export function drawDoll(S, m) {
-  const { x, y, w, h } = RIGHT,
+export function drawDoll(G, m) {
+  const S = G.S,
+    { x, y, w, h } = RIGHT,
     tip = ui.tip,
     sel = held.sel,
     pack = Shop.packOf(m),
@@ -273,17 +294,7 @@ export function drawDoll(S, m) {
       // A place that is pointed at or marked shows what in the bag could go there.
       fits: now !== undefined && now !== null && !no && Shop.placeFor(it) === SPOTS[now].place,
     });
-    button(
-      cx,
-      Y,
-      CELL,
-      CELL,
-      () => {
-        SFX.tick();
-        mark({ pack: i });
-      },
-      { pack: i },
-    );
+    button(cx, Y, CELL, CELL, () => tap(G, m, i), { pack: i });
   }
 }
 
@@ -444,13 +455,7 @@ function acts(G, m, q, e, shop) {
     return L;
   }
   if (q.pack !== undefined) {
-    // The place that it went to is marked. A ring can be on either hand.
-    const to = () => {
-      const w = Shop.member(G.S, m.id),
-        L = SPOTS.filter(o => o.place === Shop.placeFor(e.it));
-      mark({ spot: (L.find(o => at(w, o).id === e.it) || L[0]).i });
-    };
-    L.push(['Equip', do_(s => Shop.equip(s, m.id, q.pack), SFX.heal, to), !e.no]);
+    L.push(['Equip', () => putOn(G, m, q.pack), !e.no]);
     if (S.party.length > 1)
       L.push([
         'Give to...',

@@ -97,8 +97,8 @@ The pictures under a name show the spells and prayers of that person. Point at o
 
 - Everybody starts with one **talent point**. Click "Talents" at the bottom of the screen and spend it.
 - Before their first trip, everybody can exchange their weapon once at the **Forge**, for nothing. Click a weapon on the left, then "Exchange, for nothing". Later, an ordinary weapon costs 50 gold.
-- In both shops a click only shows what something is. What you buy goes into the bag of the person on the right, and "Equip" puts it on. "Undo" takes back a mistake until the party goes down.
-- What you find in the abbey also goes into a bag. A green mark on a portrait means that something better is waiting there: click the portrait twice, then the find, then "Equip".
+- In both shops a click only shows what something is. What you buy goes into the bag of the person on the right, and "Equip" or a double click on it puts it on. "Undo" takes back a mistake until the party goes down.
+- What you find in the abbey also goes into a bag. A green mark on a portrait means that something better is waiting there: click the portrait twice, then double-click the find, or click it and then "Equip".
 
 ## 5. Go down
 

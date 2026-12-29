@@ -79,7 +79,7 @@ export function drawCharacter(G) {
     ['Moves', F.mv, 'mv'],
   ].forEach(([n, v, key], i) => row(i, 1, n, v, key));
 
-  drawDoll(S, m);
+  drawDoll(G, m);
   const i = S.party.indexOf(m);
   main = drawBox(G, m, {
     over: over

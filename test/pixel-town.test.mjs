@@ -496,6 +496,55 @@ test('in a shop somebody buys, equips, gives and sells with a button for each', 
   assert.deepEqual(over, []);
 });
 
+test('a double click on something in the bag equips it', () => {
+  const S = game('thief', 500),
+    G = stageOf(S),
+    m = S.party[0],
+    click = (i, ms) => {
+      ui.now += ms;
+      spotOf(t => t.pack === i).fn();
+      ui.hot = [];
+      drawTown(G);
+    },
+    fresh = (...pack) => {
+      S.stage = 'town';
+      Object.assign(m, { wep: 'knives', pack: pack.map(M.newArm), finds: [] });
+      mark(null);
+      ui.now += 5000;
+      ui.hot = [];
+      drawTown(G);
+    };
+  lookAt(m.id);
+  openPlace('forge');
+  fresh('short');
+  click(0, 0);
+  assert.deepEqual([m.wep, held.sel], ['knives', { pack: 0 }], 'one click only marks');
+  click(0, 200);
+  assert.equal(m.wep, 'short');
+  assert.equal(SPOTS[held.sel.spot].place, 'weapon', 'the place that it went to is marked');
+  click(0, 200);
+  assert.deepEqual([m.wep, held.sel], ['short', { pack: 0 }], 'a third click does not put the old one back on');
+  fresh('short');
+  click(0, 0);
+  click(0, 2000);
+  assert.equal(m.wep, 'knives', 'two slow clicks are not a double click');
+  fresh('short', 'short');
+  click(0, 0);
+  click(1, 200);
+  assert.deepEqual([m.wep, held.sel], ['knives', { pack: 1 }], 'nor are clicks on two things');
+  fresh('halberd');
+  click(0, 0);
+  click(0, 200);
+  assert.deepEqual([m.wep, held.sel], ['knives', { pack: 0 }], 'what cannot be used is only marked');
+  fresh('short');
+  S.stage = 'fight';
+  click(0, 0);
+  click(0, 200);
+  assert.equal(m.wep, 'knives', 'nothing is exchanged in a fight');
+  S.stage = 'town';
+  openPlace();
+});
+
 test('the line at the top always says what to do next', () => {
   const S = game('mage', 200),
     at = () => M.advice(S).place;

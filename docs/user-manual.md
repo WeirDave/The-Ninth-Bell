@@ -272,12 +272,12 @@ A game begins with 160 gold pieces and two healing potions.
 
 Bastien's forge and Pell's shop work in the same way. The left half shows the shopkeeper and everything for sale. The right half shows one person: what they wear, and their bag below. It begins with the first in line. The arrows beside the name, the left and right arrow keys, or a click on a portrait show somebody else.
 
-A click on a picture only marks it and explains it in the box at the lower left. **Nothing is bought, sold, exchanged or put on until its button in that box is pressed.** `F` presses the first of these buttons.
+A click on a picture only marks it and explains it in the box at the lower left. **Nothing is bought, sold, exchanged or put on until its button in that box is pressed.** `F` presses the first of these buttons. The one exception is a double click on something in the bag, which equips it.
 
 | Button | What it does |
 |---|---|
 | **"Buy"** | Puts it into the bag of the person on the right, also if they cannot use it. What they wear stays as it is. |
-| **"Equip"** | Puts on something from the bag. What was in its place goes into the bag. |
+| **"Equip"** | Puts on something from the bag. What was in its place goes into the bag. A double click on it in the bag does the same. |
 | **"Take off"** | Puts a find that is worn into the bag. A weapon has no such button: it is exchanged for another one with "Equip". |
 | **"Give to..."** | Asks who should get it, and puts it into their bag. |
 | **"Sell"** | Sells something from the bag. Both shops buy everything. |
@@ -712,7 +712,7 @@ Mages and clerics choose after every rest, and before their first step into the 
 
 "Bag" at the bottom, or `C`, opens it for the person who is shown larger there. So does a second click on a portrait. In a fight a click on the picture of whoever has the turn opens it as well. The left half shows the scores, the talents, and what every number means when it is pointed at. **Every spell, prayer, cantrip and skill that a rest brings back has a picture there**, with how often it can still be used. A cantrip has no number, because it never runs out. Pointing at a picture says what it does. The right half shows what they wear and their bag, as in the [shops](#buying-selling-and-sharing).
 
-- A click on something in the bag marks it. **"Equip"** puts it on, and **"Give to..."** hands it to somebody else. This also works in the halls.
+- A click on something in the bag marks it. **"Equip"** or a double click puts it on, and **"Give to..."** hands it to somebody else. This also works in the halls.
 - **"Take off"** puts a find that is worn into the bag.
 - What is found in the abbey goes into the bag of one person, and a line says whose. Nobody puts it on by themselves.
 - **Trap parts** belong to the whole party. What Pell pays for them is named beside every bag.

@@ -1849,7 +1849,7 @@ function store(G, shop) {
     );
     cursorAt('start');
   });
-  drawDoll(S, m);
+  drawDoll(G, m);
   const last = Shop.lastDeal(S);
   main = drawBox(G, m, {
     shop,
