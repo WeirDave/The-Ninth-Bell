@@ -9,7 +9,8 @@ import { partsOf, PAIRS } from '../pixel/classes.js';
 import { SEED, ALL, game } from './sim/games.mjs';
 
 const words = [],
-  over = [];
+  over = [],
+  pictures = [];
 const context = c =>
   new Proxy(
     { canvas: c },
@@ -21,6 +22,7 @@ const context = c =>
             ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) })
             : k === 'drawImage'
               ? (s, x, y, w) => {
+                  if (c.main) pictures.push(s);
                   if (c.main && s.height === 18) {
                     words.push([x, y, w]);
                     if (x < 0 || x + w > 481) over.push([x, y, w]);
@@ -250,6 +252,19 @@ test('the hit die of a new level is heard once, as it begins to roll', async () 
   } finally {
     SFX.tumble = was;
   }
+});
+test('the figure on the screen for a new level holds the weapon on the same side as on the page about somebody', async () => {
+  const { figure } = await import('../pixel/talk.js'),
+    { S, G } = inTown(['fighter', 'mage'], 1),
+    m = S.party[0],
+    shown = F => [3, 4].some(k => pictures.includes(F.large(k)) || pictures.includes(F.large(k).hi));
+  Saga.learnt(S, xpTo(m, 2));
+  S.rises = S.rises.filter(q => q.id === m.id);
+  draw(G);
+  pictures.length = 0;
+  draw(G);
+  assert.ok(shown(figure(m, true)));
+  assert.ok(!shown(figure(m)));
 });
 test('somebody without a talent sees only the first two, and the whole tree after that, for each of their classes', () => {
   for (const c of [...Object.keys(CLASSES)])

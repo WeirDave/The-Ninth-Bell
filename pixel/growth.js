@@ -609,7 +609,8 @@ export function drawRise(G) {
       rect(X + cos(a) * r * 1.05 - w / 2, 128 + sin(a) * r - w / 2, w, w, '#ffd860', 0.13 * (1 - r / 88));
     }
   }
-  const F = figure(m);
+  // Mirrored, as on the page about somebody: see doll.js.
+  const F = figure(m, true);
   stand(F, X, 168, F.width * 4 > 116 ? 3 : 4);
   for (let i = 0; i < 14; i++) {
     const k = (t / 1700 + i / 14) % 1;
