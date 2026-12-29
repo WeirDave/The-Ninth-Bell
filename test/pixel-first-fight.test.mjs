@@ -93,6 +93,7 @@ const Undo = await import('../pixel/undo.js'),
   Who = await import('../pixel/whois.js'),
   { motion } = await import('../pixel/motion.js');
 const { game } = await import('./sim/games.mjs');
+(await import('../pixel/belfry.js')).belfry.open = false;
 await import('../pixel/view.js');
 const B = globalThis.bell;
 

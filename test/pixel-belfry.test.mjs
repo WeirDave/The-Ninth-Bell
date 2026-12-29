@@ -1,0 +1,52 @@
+// The bell that is seen when the game starts: any key rings it, and the title follows.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { begin, frame, key, see, click, words } from './pixel-screen.mjs';
+const B = await begin({ bell: true }),
+  { belfry, anyKey, radius, bellAt, leaning } = await import('../pixel/belfry.js'),
+  { ring, ringed } = await import('../pixel/focus.js'),
+  { motion } = await import('../pixel/motion.js'),
+  { ui } = await import('../pixel/draw.js');
+
+test('the game opens with the bell, and waits', async () => {
+  await frame(200);
+  assert.ok(belfry.open && B.game.title);
+  assert.ok(see('The Ninth Bell') && !see('New game'));
+});
+test('keys that belong to the browser, and the one for the sound, do not ring it', async () => {
+  for (const k of ['Shift', 'Control', 'F5', 'F12', 'Delete']) await key(k);
+  await frame(60);
+  assert.ok(belfry.open);
+  for (const k of ['a', ' ', 'Enter', 'Escape', 'ArrowDown', 'Tab', '1']) assert.ok(anyKey(k), k);
+});
+test('a key rings it, and the title begins with the ring on its first button', async () => {
+  await key('Enter');
+  assert.ok(belfry.open, 'it rings for a moment');
+  await frame(40);
+  assert.ok(!belfry.open && B.game.title && !B.game.making, 'the key has not pressed a button of the title as well');
+  assert.ok(see('New game'), words().join(' | '));
+  const b = ringed();
+  assert.ok(ui.words.some(q => q.s === 'New game' && q.x >= b.x && q.x < b.x + b.w && q.y >= b.y && q.y < b.y + b.h));
+});
+test('a click rings it too, a second one does not wait, and neither leaves a ring round a button', async () => {
+  ring.at = null;
+  belfry.open = true;
+  await frame();
+  await click(100, 100);
+  assert.ok(belfry.open);
+  await click(100, 100);
+  await frame(2);
+  assert.ok(!belfry.open && !ring.at);
+});
+test('the bell hangs from its beam without a gap, and hangs still where nothing may move', () => {
+  for (let y = -10; y < 110; y++)
+    assert.ok(
+      [0, 5, 6, 7].some(x => bellAt(x, y, 0, 0)),
+      `nothing at ${y}`,
+    );
+  assert.ok(radius(110) > radius(60) && radius(60) > radius(30));
+  motion.on = false;
+  assert.equal(leaning(1234, null), 0);
+  motion.on = true;
+  for (let t = 0; t < 9000; t += 50) assert.ok(Math.abs(leaning(t, 0)) <= 0.15);
+});

@@ -101,6 +101,7 @@ const { ui } = await import('../pixel/draw.js'),
   { opt } = await import('../pixel/screens.js'),
   { shelf } = await import('../pixel/shelf.js'),
   { deedsOf, leftOf } = await import('../pixel/journal.js');
+(await import('../pixel/belfry.js')).belfry.open = false;
 await import('../pixel/view.js');
 let clock = 1e6;
 const frame = () => {

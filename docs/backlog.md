@@ -10,8 +10,10 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 
 - **P3 — Seasonal updates.** Clothes and decorations for a time of the year, such as red caps in December, that go away again afterwards. The red cap with a white bobble that gnomes wore up to v4.48.5 can be taken from there (`gnomeCap` in `pixel/figures.js`).
 
+- **P2 — The pixel version plays like a console game.** The two versions share the best of each other's scenes and content, and differ in how they look and in how they are controlled. The pixel version is to lean on the keys, with less need for the mouse. Everything has a key already. Ideas: a cursor that is always on a button instead of only after `Tab`, the same two keys for "yes" and "back" on every screen, menus and shops as lists that the arrows run through, and a gamepad.
+
 ## Both versions
 
 - **P3 — The start files on a real Mac and on Linux.** They were tried on test machines only. The steps for the first start on macOS follow the guide that Apple publishes, but nobody has seen them on a Mac. The 3D version has not been tried on a Linux computer with a graphics card.
-- **P2 — The same content in both versions.** The two should differ only in how they are presented, and both follow the rules of the pixel version. Classes, talents, items, enemies and levels still differ.
+- **P2 — The same content in both versions.** The two should differ only in how they are presented and controlled, and both follow the rules of the pixel version. Classes, talents, items, enemies and levels still differ.
 - **P3 — One party for both versions.** A party that was made in one version can go on in the other. It needs the same content in both first, at least for everything a character can be, know or carry.

@@ -83,9 +83,10 @@ Object.assign(globalThis, {
   },
 });
 let D = null;
-/** Starts the game. */
-export async function begin() {
+/** Starts the game, on its title. With `bell` it begins as for a player, with the bell that waits for a key. */
+export async function begin({ bell = false } = {}) {
   D = await import('../pixel/draw.js');
+  (await import('../pixel/belfry.js')).belfry.open = bell;
   await import('../pixel/view.js');
   await frame(2);
   return globalThis.bell;

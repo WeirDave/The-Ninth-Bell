@@ -77,6 +77,7 @@ Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'Mozilla/5.
 const U = await import('../pixel/update.js'),
   { ui, tw } = await import('../pixel/draw.js'),
   { opt, settings } = await import('../pixel/screens.js');
+(await import('../pixel/belfry.js')).belfry.open = false;
 await import('../pixel/view.js');
 let clock = 1e6;
 const frame = () => {

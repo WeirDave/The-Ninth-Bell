@@ -116,6 +116,7 @@ Object.assign(globalThis, {
 });
 const KEY = 'ninthbell.pixel.saga',
   { ui } = await import('../pixel/draw.js');
+(await import('../pixel/belfry.js')).belfry.open = false;
 await import('../pixel/view.js');
 const bell = globalThis.bell,
   G = bell.game;

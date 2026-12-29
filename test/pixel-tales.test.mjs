@@ -88,6 +88,7 @@ Object.assign(globalThis, {
 }
 const { questsOf } = await import('../pixel/journal.js'),
   { ui, tw } = await import('../pixel/draw.js');
+(await import('../pixel/belfry.js')).belfry.open = false;
 await import('../pixel/view.js');
 const B = globalThis.bell;
 let clock = 1e6;

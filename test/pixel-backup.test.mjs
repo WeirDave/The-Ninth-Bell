@@ -101,6 +101,7 @@ saved[KEY] = later;
 const { ui } = await import('../pixel/draw.js'),
   { settings } = await import('../pixel/screens.js'),
   { backup } = await import('../pixel/backup.js');
+(await import('../pixel/belfry.js')).belfry.open = false;
 await import('../pixel/view.js');
 const G = globalThis.bell.game;
 let clock = 1e6;
