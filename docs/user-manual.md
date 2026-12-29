@@ -359,6 +359,10 @@ Levels that were made by a version before these rooms stay as they are.
 
 On stone, the party walks in soft leather boots. An iron grate in the floor of the Foundry rings under them, and the basin of the Old Cistern splashes, because it stays wet after the water has run out. In a fight, every step is on stone.
 
+### The music of the halls
+
+Each part of the abbey has music of its own: a slow harp in the Undercroft, monks who hum a chant over one long, low note in the Ossuary, and a tune around the fall of a hammer in the Foundry. "Music" under [Settings](#settings) makes it louder or turns it off.
+
 ### The map
 
 <p align="center"><img src="images/map.png" width="720" alt="The map of a level, with its signs explained at the left"></p>

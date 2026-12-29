@@ -1,4 +1,4 @@
-// The instruments of the music, worked out sample by sample as they are first needed: harpsichord, harp, lute, flute, humming voices, clapping hands, and light drums. There are no recordings.
+// The instruments of the music, worked out sample by sample as they are first needed: harpsichord, harp, lute, flute, viol, humming voices, clapping hands, and light drums. There are no recordings.
 
 /** Samples a second. Half of what a speaker plays is enough for these, and takes half the memory. */
 export const RATE = 22050;
@@ -121,6 +121,30 @@ function hum(f) {
   return w;
 }
 
+/** A viol, played with a bow: the note swells, and begins to waver once it is held. One turn of the string is worked out first, as for the voices. */
+function viol(f, rnd) {
+  const n = 3.8 * RATE,
+    w = new Float32Array(n),
+    SIZE = 1024,
+    turn = new Float32Array(SIZE);
+  for (let k = 1; k <= 24 && f * k < RATE * 0.4; k++) {
+    // The wooden body answers best near 290 and 480 hertz, and lets little through above 1500.
+    const g = f * k,
+      a = (1 + 0.9 * Math.exp(-(((g - 290) / 90) ** 2)) + 0.7 * Math.exp(-(((g - 480) / 120) ** 2))) / k ** 0.95 / (1 + (g / 1500) ** 3);
+    for (let i = 0; i < SIZE; i++) turn[i] += a * Math.sin((TAU * k * i) / SIZE + k * k * 0.7);
+  }
+  let at = 0,
+    hair = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE,
+      held = Math.min(1, Math.max(0, (t - 0.35) / 0.6));
+    at += ((f * SIZE) / RATE) * (1 + 0.0035 * held * Math.sin(TAU * 4.7 * t));
+    hair += 0.3 * (rnd() * 2 - 1 - hair);
+    w[i] = (1 - Math.exp(-t / 0.075)) * (turn[at & (SIZE - 1)] * (1 + 0.05 * Math.sin(TAU * 0.9 * t)) + hair * 0.05);
+  }
+  return w;
+}
+
 /** A few people clapping, not quite together. */
 function clap(rnd) {
   const n = (0.16 * RATE) | 0,
@@ -190,11 +214,11 @@ function strike(o, rnd) {
   return w;
 }
 
-export const TUNED = [...Object.keys(STRINGS), 'flute', 'hum'],
+export const TUNED = [...Object.keys(STRINGS), 'flute', 'hum', 'viol'],
   BEATEN = [...Object.keys(DRUMS), 'c'];
 /** One note of an instrument, from silence to silence, with its loudest sample at 1. `f` is in hertz, and means nothing to a drum. */
 export function bandWave(what, f, rnd = Math.random) {
-  const own = { flute, hum, c: (_, r) => clap(r) }[what],
+  const own = { flute, hum, viol, c: (_, r) => clap(r) }[what],
     w = DRUMS[what] ? strike(DRUMS[what], rnd) : own ? own(f, rnd) : pluck(STRINGS[what], f, rnd),
     end = (w.length * 0.12) | 0;
   let top = 0;

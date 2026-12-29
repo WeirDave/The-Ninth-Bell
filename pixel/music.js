@@ -12,7 +12,8 @@ import { bellWave } from './bronze.js';
  * - `arp`: two entries a step, each a note of the chord, counted from 0; 3 is the root again, an octave higher.
  * - `pick`: how loud those notes are and how many steps they last, where that differs.
  * - `strum`: one entry a step, d a stroke down over all strings, u a lighter one back up over the high ones.
- * - `under`: who plays the melody as well, an octave lower, one name or null for each entry of `order`.
+ * - `hold`: how many steps a note of the bass lasts and how loud it is, where that differs.
+ * - `under`: who plays the melody as well, an octave lower or `below` half steps, one name or null for each entry of `order`.
  * - `drum`: one entry a step, k the hand drum, s its rim, h the jingles of a tambourine, c clapping hands.
  * - `toll`: steps of every other bar on which a bell is struck.
  */
@@ -77,67 +78,72 @@ export const TUNES = {
       'G: b4 . g4 g4 . -',
     ],
   },
-  // On tiptoe. Section C has no melody, because this is the tune that is heard for longest.
+  // The Undercroft: a harp, slow and sparse, with rests between the notes. Section C has no melody, because the halls are heard for longer than anything else.
   halls: {
-    step: 0.27,
-    order: 'AACBAC',
-    lead: 0.075,
-    band: [['lute', 'flute', 'flute', 'flute', 'lute', 'flute'], 'harp', 'lute'],
-    bass: '1---5---',
-    arp: '0---1---2---1---',
-    drum: 'k---h---',
-    A: [
-      'Dm: d4 - f4 - a4 . g4 .',
-      'Dm: a4 . . - e4 - d4 -',
-      'C: e4 - g4 - c5 . b4 .',
-      'Am: a4 . . . - - - -',
-      'Dm: d5 - c5 - a4 . f4 .',
-      'Gm: a#4 . . a4 g4 - d4 -',
-      'A: e4 - g4 - f4 . e4 .',
-      'Dm: d4 . . . - - - -',
-    ],
-    B: [
-      'F: a4 . c5 . f5 . . .',
-      'C: e5 . c5 . g4 . . .',
-      'Dm: f4 . a4 . d5 . . .',
-      'Am: c5 . . . a4 . . -',
-      'A#: d5 . a#4 . f4 . . .',
-      'F: a4 . c5 . a4 . . .',
-      'A: c#5 . a4 . g4 . e4 .',
-      'Dm: d4 . . . - - - -',
-    ],
-    C: ['Dm: - - - - - - - -', 'C: - - - - - - - -', 'A#: - - - - - - - -', 'A: - - - - - - - -'],
-  },
-  // The Ossuary: slow and even, like a hymn that somebody hums. No drums.
-  bones: {
-    step: 0.33,
-    order: 'ACBAC',
-    lead: 0.075,
-    band: [['flute', 'flute', 'harp', 'flute', 'flute'], 'harp', 'lute'],
+    step: 0.32,
+    order: 'ABAC',
+    lead: 0.0975,
+    band: [['harp', 'harp', 'harp', 'harp'], 'harp', 'lute'],
     bass: '1-------',
-    arp: '0-1-2-3-2-1-2-1-',
+    hold: [1, 0.078],
+    arp: '0---2---3---1---',
+    pick: [0.047, 3],
     drum: '--------',
     A: [
-      'Gm: d5 . . . a#4 . g4 .',
-      'D#: g4 . . . a#4 . . -',
-      'Cm: c5 . . . d#5 . c5 .',
-      'D: a4 . . . . . - -',
-      'Gm: d5 . . . f5 . d5 .',
-      'D#: d#5 . . . a#4 . . -',
-      'Cm: c5 . a4 . g4 . f#4 .',
-      'Gm: g4 . . . . . - -',
+      'Am: - - - - e5 . . .',
+      'Em: d5 . . . b4 . . .',
+      'F: - - - - c5 . . .',
+      'G: b4 . . . d5 . . .',
+      'Am: - - - - e5 . g5 .',
+      'D: f#5 . . . d5 . . .',
+      'F: c5 . . . a4 . . .',
+      'E: b4 . . . . . - -',
     ],
     B: [
-      'A#: f4 . . . a#4 . . .',
-      'F: a4 . . . c5 . . .',
-      'Gm: a#4 . . . d5 . . .',
-      'D: d5 . c5 . a4 . f#4 .',
-      'D#: g4 . . . a#4 . . .',
-      'Cm: g4 . . . d#4 . . .',
-      'D: a4 . . . f#4 . . .',
-      'Gm: g4 . . . - - - -',
+      'C: - - g5 . e5 . . .',
+      'G: d5 . . . . . - -',
+      'Dm: - - f5 . d5 . . .',
+      'Am: c5 . . . . . - -',
+      'F: - - a4 . c5 . e5 .',
+      'C: g4 . . . . . - -',
+      'Dm: - - f4 . a4 . d5 .',
+      'E: b4 . . . g#4 . . .',
     ],
-    C: ['Gm: - - - - - - - -', 'D#: - - - - - - - -', 'Cm: - - - - - - - -', 'D: - - - - - - - -'],
+    C: ['Am: - - - - - - - -', 'F: - - - - - - - -', 'C: - - - - - - - -', 'E: - - - - - - - -'],
+  },
+  // The Ossuary: monks hum an old chant in two parts, always a fourth apart, over one long, low note of a viol. Between the verses only the viol is left.
+  bones: {
+    step: 0.4,
+    order: 'ACBC',
+    lead: 0.075,
+    band: [['hum', 'hum', 'hum', 'hum'], 'harp', 'viol'],
+    under: ['hum', 'hum', 'hum', 'hum'],
+    below: 5,
+    bass: '1-------',
+    hold: [8, 0.03],
+    arp: '----------------',
+    drum: '--------',
+    A: [
+      'Dm: d4 . e4 . f4 . e4 .',
+      'Dm: d4 . . . . . - -',
+      'Dm: f4 . g4 . a4 . g4 .',
+      'C: e4 . . . . . - -',
+      'Dm: a4 . a4 . g4 . f4 .',
+      'C: g4 . . . e4 . . .',
+      'Dm: f4 . e4 . d4 . c4 .',
+      'Dm: d4 . . . . . - -',
+    ],
+    B: [
+      'F: a4 . . . c5 . a4 .',
+      'C: g4 . . . . . - -',
+      'F: a4 . g4 . f4 . g4 .',
+      'Dm: a4 . . . . . - -',
+      'Gm: a#4 . a4 . g4 . a4 .',
+      'Dm: f4 . . . . . - -',
+      'C: e4 . f4 . g4 . e4 .',
+      'Dm: d4 . . . . . - -',
+    ],
+    C: ['Dm: - - - - - - - -', 'Dm: - - - - - - - -'],
   },
   // The Foundry: a hammer that never stops, and over it short phrases that wait for it.
   works: {
@@ -341,7 +347,8 @@ export function score(T) {
   const out = [];
   let nth = 0;
   const [first, chords, low] = T.band,
-    [soft, long] = T.pick || [0.035, 0.5];
+    [soft, long] = T.pick || [0.035, 0.5],
+    [deep, firm] = T.hold || [1, 0.06];
   for (const [p, part] of [...T.order].entries())
     for (const line of T[part]) {
       const [chord, notes] = line.split(': '),
@@ -356,11 +363,11 @@ export function score(T) {
           let l = 1;
           while (row[i + l] === '.') l++;
           at.push(['lead', pitch(row[i]), l, T.lead, 0, first[p]]);
-          if (T.under?.[p]) at.push(['under', pitch(row[i]) - 12, l, T.lead * 0.55, 0, T.under[p]]);
+          if (T.under?.[p]) at.push(['under', pitch(row[i]) - (T.below || 12), l, T.lead * 0.55, 0, T.under[p]]);
         }
         const b = T.bass[i],
           d = T.drum[i];
-        if (b !== '-') at.push(['bass', root + { 1: 0, 5: 7, 8: 12 }[b], 1, 0.06, 0, low]);
+        if (b !== '-') at.push(['bass', root + { 1: 0, 5: 7, 8: 12 }[b], deep, firm, 0, low]);
         for (const k of [0, 1]) {
           const a = T.arp[i * 2 + k];
           if (a !== '-') at.push(['arp', root + 24 + triad[a], long, soft, k / 2, chords]);
@@ -421,7 +428,7 @@ function silence(A) {
   on = '';
 }
 /** How loud each instrument is against the others, and how many seconds a string rings on after its note. */
-const PLAYERS = { harpsichord: [2.3, 0.16], harp: [1, 1.1], lute: [1.9, 0.3], flute: [0.75, 0.05], hum: [1, 0.35] },
+const PLAYERS = { harpsichord: [2.3, 0.16], harp: [1, 1.1], lute: [1.9, 0.3], flute: [0.75, 0.05], hum: [1, 0.35], viol: [0.8, 0.45] },
   notes = {};
 /** Every third half step is worked out, and the notes between are played from the nearest, a little faster or slower. */
 const third = n => Math.round(n / 3) * 3,

@@ -95,6 +95,25 @@ test('a fight sounds graver than the town: slower, lower, and mostly in minor ch
   assert.ok(F.quick < V.quick * 0.7, 'fewer notes');
 });
 
+test('the halls leave room for footsteps, and the monks of the Ossuary sing in two parts over a note that never stops', () => {
+  for (const k of ['halls', 'bones']) {
+    const all = score(TUNES[k]).flat();
+    assert.ok(!all.some(q => 'kshc'.includes(q[0])), `${k}: no drums`);
+    assert.ok(all.filter(q => q[0] === 'lead').length / (score(TUNES[k]).length * TUNES[k].step) < 1.2, `${k}: few notes`);
+  }
+  const L = score(TUNES.bones);
+  let until = 0;
+  for (const [i, at] of L.entries()) {
+    const lead = at.find(q => q[0] === 'lead'),
+      under = at.find(q => q[0] === 'under'),
+      low = at.find(q => q[0] === 'bass');
+    assert.equal(!lead, !under);
+    if (lead) assert.equal(lead[1] - under[1], 5);
+    if (low) until = i + low[2];
+    assert.ok(until > i, `silence at ${i}`);
+  }
+});
+
 test('each part of the game has its tune', () => {
   const at = (stage, depth, o = {}) => tuneFor({ S: { stage, depth }, ...o })?.join();
   assert.equal(at('walk', 1, { title: true }), 'title,0');
@@ -205,7 +224,11 @@ test('the player keeps time, follows the setting, and falls silent with the soun
   try {
     updateMusic(['town', 0], 1);
     wake();
-    for (const k in TUNES) assert.ok(run([k, 0], 1, 70) > 200, k);
+    for (const k in TUNES) {
+      const L = score(TUNES[k]),
+        due = (L.flat().length / L.length) * (70 / TUNES[k].step);
+      assert.ok(run([k, 0], 1, 70) > due * 0.7, k);
+    }
     run(['halls', 0], 1, 5);
     const quiet = buses.at(-1),
       was = quiet.gain.value;
