@@ -225,7 +225,7 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `stance.js` | The way people and monsters stand and strike |
 | `builder.js` | The tools that every model and piece of scenery is made with |
 
-`npm run build` also writes `THIRD-PARTY-NOTICES.txt` from the licenses of the installed packages, and puts the same text at the end of the 3D version.
+`npm run build` also writes `THIRD-PARTY-NOTICES.txt` from the licenses of the installed packages, and puts the same text at the end of the 3D version. The pixel version has the license of its one font, La Belle Aurore, at its end.
 
 ## The web page
 

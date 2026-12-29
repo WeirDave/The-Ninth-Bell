@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SEED, game } from './sim/games.mjs';
 const words = [],
+  signed = [],
   over = [];
 const context = c =>
   new Proxy(
@@ -20,7 +21,9 @@ const context = c =>
                     if (x < 0 || x + w > 481) over.push([x, y, w]);
                   }
                 }
-              : () => {},
+              : k === 'fillText'
+                ? (s, x, y) => signed.push([s, o.font, x, y])
+                : () => {},
       set: (o, k, v) => {
         o[k] = v;
         return true;
@@ -95,7 +98,14 @@ test('the board always has four notices, each fits on its paper, and they follow
   draw();
   ui.hot.findLast(b => b.tipKey?.place === 'board').fn();
   assert.equal(inPlace(), 'board');
-  assert.match(draw(), /By order of the reeve/);
+  signed.length = 0;
+  const lines = draw();
+  assert.match(lines, /By order of the reeve/);
+  assert.equal(signed.length, 4, 'every notice is signed by hand');
+  for (const [s, font] of signed) {
+    assert.ok(NOTICES.some(q => q.by === s));
+    assert.match(font, /La Belle Aurore/);
+  }
   assert.ok(townKey(G, { key: 'Escape' }));
   assert.equal(inPlace(), null);
 });

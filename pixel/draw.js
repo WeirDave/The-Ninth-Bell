@@ -148,6 +148,18 @@ export const short = (s, w) => {
 };
 export const mid = (x, y, s, c, sh) => text(x - (tw(s) >> 1), y, s, c, sh),
   right = (x, y, s, c) => text(x - tw(s), y, s, c);
+const HAND = '16px "La Belle Aurore", cursive';
+// A canvas does not wait for a font of the page, so it is asked for before it is needed.
+document.fonts?.load(HAND).catch(() => {});
+/** A name signed by hand. It ends at x, and y is the line it stands on. */
+export function signature(x, y, s, c) {
+  const w = tw(s);
+  ui.words?.push({ x: x - w, y: y - 8, w, h: 9, s, c });
+  g.font = HAND;
+  g.textAlign = 'right';
+  g.fillStyle = css(c);
+  g.fillText(s, x, y);
+}
 export const wrap = (s, w) => {
   const L = [];
   let l = '';

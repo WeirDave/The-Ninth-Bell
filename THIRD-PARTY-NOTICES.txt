@@ -10,6 +10,7 @@ This work includes material taken from the System Reference Document 5.1 ("SRD 5
 
 The 3D version of The Ninth Bell includes the following third-party software and fonts.
 Each is distributed under its own license, given in full below.
+The pixel version includes one of them, the font La Belle Aurore.
 
 ========================================================================
 three.js

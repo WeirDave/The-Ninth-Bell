@@ -63,6 +63,17 @@ test('"About" of the 3D version lists every font and package that it is built wi
   assert.equal(names.length, 6);
   for (const n of names) assert.ok(own.includes(n), n);
 });
+test('the pixel version names its one font in "About" and carries the license of it', () => {
+  const page = read('The Ninth Bell.html'),
+    fonts = [...page.matchAll(/@font-face\{font-family:"([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(fonts, ['La Belle Aurore']);
+  assert.ok(
+    credits(false)
+      .find(q => q[0] === 'Included')[1]
+      .includes(fonts[0]),
+  );
+  assert.match(page.slice(page.lastIndexOf('<!--')), /Kimberly Geswein[\s\S]+SIL OPEN FONT LICENSE/);
+});
 
 test('the rules that some names come from are credited in the words of their license, in both versions and in the ZIP', () => {
   for (const solid of [false, true]) assert.ok(credits(solid).some(q => q[1] === SRD));

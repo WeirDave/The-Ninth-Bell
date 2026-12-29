@@ -1,4 +1,4 @@
-// Bundles each version of the game into one HTML file that runs from disk: the game itself from pixel/, and the 3D version, fonts included, from src/.
+// Bundles each version of the game into one HTML file that runs from disk: the game itself from pixel/, and the 3D version from src/, each with its fonts.
 import esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,23 +24,33 @@ const PACKAGES = [
   ],
   ['La Belle Aurore (font)', '@fontsource/la-belle-aurore'],
 ];
+/** The one of them that the pixel game has too, for names signed by hand. */
+const HAND = PACKAGES.at(-1);
+const line = '='.repeat(72),
+  notice = ([n, dir, c]) =>
+    `${line}\n${n}\n${line}\n\n${c ? c + '\n' : ''}${fs
+      .readFileSync(path.join(root, 'node_modules', dir, 'LICENSE'), 'utf8')
+      .replace(/\r\n/g, '\n')
+      .trim()}\n`;
 export function notices() {
-  const line = '='.repeat(72);
   return [
     `Both versions of The Ninth Bell use names of spells, items, creatures and skills from the following rules. What they do has been changed.\n\n${line}\nSystem Reference Document 5.1\n${line}\n\n${SRD}\n`,
-    `${line}\n\nThe 3D version of The Ninth Bell includes the following third-party software and fonts.\nEach is distributed under its own license, given in full below.\n`,
-    ...PACKAGES.map(
-      ([n, dir, c]) =>
-        `${line}\n${n}\n${line}\n\n${c ? c + '\n' : ''}${fs
-          .readFileSync(path.join(root, 'node_modules', dir, 'LICENSE'), 'utf8')
-          .replace(/\r\n/g, '\n')
-          .trim()}\n`,
-    ),
+    `${line}\n\nThe 3D version of The Ninth Bell includes the following third-party software and fonts.\nEach is distributed under its own license, given in full below.\nThe pixel version includes one of them, the font La Belle Aurore.\n`,
+    ...PACKAGES.map(notice),
   ].join('\n');
 }
 const license = () => fs.readFileSync(path.join(root, 'LICENSE'), 'utf8').replace(/\r\n/g, '\n'),
-  script = s => s.replace(/<\/script/g, '<\\/script');
-/** The game. It contains no software or fonts made by anybody else. */
+  script = s => s.replace(/<\/script/g, '<\\/script'),
+  face = ([n, d, w, s]) =>
+    `@font-face{font-family:"${n}";font-weight:${w};font-style:${s};src:url(data:font/woff2;base64,${fs.readFileSync(path.join(root, `node_modules/@fontsource/${d}/files/${d}-latin-${w}-${s}.woff2`)).toString('base64')}) format("woff2")}`,
+  AURORE = ['La Belle Aurore', 'la-belle-aurore', 400, 'normal'];
+/** The license notices at the end of a page, as a comment. */
+function legal(more) {
+  const s = `\n<!--\nThe Ninth Bell\n\n${license()}\n${more}-->\n`;
+  if (s.slice(5, -4).match(/--!?>/)) throw new Error('A license notice would end the HTML comment early');
+  return s;
+}
+/** The game. One font is all it contains that was made by somebody else. */
 export async function build(out = 'The Ninth Bell.html') {
   const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
   const r = await esbuild.build({
@@ -58,10 +68,11 @@ export async function build(out = 'The Ninth Bell.html') {
       fs
         .readFileSync(path.join(root, 'pixel/page.html'), 'utf8')
         .replace('/*VERSION*/', version)
+        .replace('/*FONT*/', () => face(AURORE))
         .replace('/*GAME*/', () => script(r.outputFiles[0].text))
         .trimEnd(),
       GAME,
-    ) + `\n<!--\nThe Ninth Bell\n\n${license()}-->\n`;
+    ) + legal(notice(HAND));
   fs.writeFileSync(path.join(root, out), html);
   return html.length;
 }
@@ -79,7 +90,7 @@ export async function build3D(out = 'The Ninth Bell 3D.html') {
       legalComments: 'none',
     });
   const F = [
-    ['La Belle Aurore', 'la-belle-aurore', 400, 'normal'],
+    AURORE,
     ['IM Fell English', 'im-fell-english', 400, 'normal'],
     ['IM Fell English', 'im-fell-english', 400, 'italic'],
     ['IM Fell English SC', 'im-fell-english-sc', 400, 'normal'],
@@ -89,13 +100,8 @@ export async function build3D(out = 'The Ninth Bell 3D.html') {
     ['Alegreya Sans', 'alegreya-sans', 500, 'normal'],
     ['Alegreya Sans', 'alegreya-sans', 700, 'normal'],
   ];
-  const ff = F.map(
-    ([n, d, w, s]) =>
-      `@font-face{font-family:"${n}";font-weight:${w};font-style:${s};src:url(data:font/woff2;base64,${fs.readFileSync(path.join(root, `node_modules/@fontsource/${d}/files/${d}-latin-${w}-${s}.woff2`)).toString('base64')}) format("woff2")}`,
-  ).join('');
+  const ff = F.map(face).join('');
   const js = script(r.outputFiles[0].text);
-  const legal = `\n<!--\nThe Ninth Bell\n\n${license()}\n${notices()}-->\n`;
-  if (legal.slice(5, -4).match(/--!?>/)) throw new Error('A license notice would end the HTML comment early');
   const html =
     guarded(
       fs
@@ -104,7 +110,7 @@ export async function build3D(out = 'The Ninth Bell 3D.html') {
         .replace('/*JS*/', () => js)
         .trimEnd(),
       GAME,
-    ) + legal; // At the end, because browsers look for the charset in the first 1024 bytes.
+    ) + legal(notices()); // At the end, because browsers look for the charset in the first 1024 bytes.
   fs.writeFileSync(path.join(root, out), html);
   return html.length;
 }

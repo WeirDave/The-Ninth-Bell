@@ -115,7 +115,8 @@ test('the Linux start file finds a browser, and falls back to the usual one', { 
   assert.ok(given.includes(`--user-data-dir=${home}/.local/share/TheNinthBell`));
 });
 
-// A stand-in for the browser writes down what it was given. Windows PowerShell can build one.
+// A stand-in for the browser writes down what it was given. Windows PowerShell can build one. It is a windowed program without a window:
+// for a console program, "start" would open a console on the desktop each time, in front of whatever is being done there.
 test(
   'the Windows start files open the right page from any folder, and say what to do if the game is not beside them',
   { skip: process.platform !== 'win32' && 'needs Windows' },
@@ -128,11 +129,13 @@ test(
     fs.mkdirSync(app, { recursive: true });
     const code =
       'public class P { public static void Main(string[] a) { string f = System.Environment.GetEnvironmentVariable("LOG"); System.IO.File.WriteAllLines(f + ".new", a); System.IO.File.Move(f + ".new", f); } }';
-    execFileSync('powershell.exe', [
-      '-NoProfile',
-      '-Command',
-      `Add-Type -TypeDefinition '${code}' -OutputType ConsoleApplication -OutputAssembly '${exe}'`,
-    ]);
+    execFileSync(
+      'powershell.exe',
+      ['-NoProfile', '-Command', `Add-Type -TypeDefinition '${code}' -OutputType WindowsApplication -OutputAssembly '${exe}'`],
+      { windowsHide: true },
+    );
+    const head = fs.readFileSync(exe);
+    assert.equal(head.readUInt16LE(head.readUInt32LE(0x3c) + 92), 2, 'the stand-in opens no console');
     const env = { ...process.env, LOG: log, 'ProgramFiles(x86)': path.join(home, 'programs'), LOCALAPPDATA: home };
     const start = (dir, n) => {
       const bat = path.join(dir, `Play ${n}.bat`);
@@ -142,6 +145,7 @@ test(
         input: '\r\n',
         encoding: 'utf8',
         windowsVerbatimArguments: true,
+        windowsHide: true,
       });
     };
     for (const [i, name] of ['games #1', 'x%41y', 'a & b', '50% off', "it's !great! (1)", 'a^b', 'Glöckchen 鐘'].entries()) {

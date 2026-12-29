@@ -12,7 +12,7 @@ import { spawn, spawnSync } from 'node:child_process';
 const windows = process.platform === 'win32',
   GAME = 'The Ninth Bell.html',
   read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
-const runs = (...a) => spawnSync(...a).status === 0;
+const runs = (f, a) => spawnSync(f, a, { windowsHide: true }).status === 0;
 // The Windows start file uses the PowerShell that comes with Windows. The machines that test a release have the newer one.
 const shell = windows ? 'powershell.exe' : 'pwsh';
 const KINDS = [
@@ -120,6 +120,7 @@ async function update(t, kind, have, { spoil, without, more = [], inside = '4.10
   t.after(() => server.close());
   const run = spawn(...kind.command(path.join(mine, kind.file), `http://127.0.0.1:${server.address().port}/latest`), {
     env: { ...process.env, ...env },
+    windowsHide: true,
   });
   let out = '';
   for (const s of [run.stdout, run.stderr])

@@ -40,6 +40,7 @@ import {
   tw,
   mid,
   right,
+  signature,
   wrap,
   panel,
   palOf,
@@ -2565,7 +2566,7 @@ const INSIDE = {
       rect(x + w / 2 - 1, y + 2, 1, 1, '#ff9a8a');
       text(x + 7, y + 8, q.n, '#7a2430', false);
       wrap(q.t, w - 14).forEach((l, j) => text(x + 7, y + 21 + j * 10, l, '#2a1810', false));
-      right(x + w - 7, y + h - 11, q.by, '#6a4a38', false);
+      signature(x + w - 9, y + h - 7, q.by, '#4a2c20');
     });
     drawParty(G);
   },

@@ -154,7 +154,7 @@ The downloaded game works without the internet. It uses it for one thing: when i
 
 Released under the [MIT License](LICENSE). © R David Paine III.
 
-The 3D version includes three.js and five fonts, which keep their own licenses. See [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+The pixel version includes one font, and the 3D version includes three.js and five fonts. They keep their own licenses. See [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
 This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
