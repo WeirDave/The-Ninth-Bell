@@ -1,4 +1,4 @@
-// The music: nine tunes in the manner of old dances and airs, written out below and played on the spot by the instruments of band.js. There are no recordings.
+// The music: ten tunes in the manner of old dances and airs, written out below and played on the spot by the instruments of band.js. There are no recordings.
 import { sound, audio, outlet } from './sound.js';
 import { RATE, bandWave } from './band.js';
 import { bellWave } from './bronze.js';
@@ -10,7 +10,10 @@ import { bellWave } from './bronze.js';
  * - `band`: who plays the melody, one name for each entry of `order`, then who plays the chords, and who the bass.
  * - `bass`: one entry a step, 1 the root, 5 the fifth, 8 the octave.
  * - `arp`: two entries a step, each a note of the chord, counted from 0; 3 is the root again, an octave higher.
- * - `drum`: one entry a step, k the hand drum, s its rim, h the jingles of a tambourine.
+ * - `pick`: how loud those notes are and how many steps they last, where that differs.
+ * - `strum`: one entry a step, d a stroke down over all strings, u a lighter one back up over the high ones.
+ * - `under`: who plays the melody as well, an octave lower, one name or null for each entry of `order`.
+ * - `drum`: one entry a step, k the hand drum, s its rim, h the jingles of a tambourine, c clapping hands.
  * - `toll`: steps of every other bar on which a bell is struck.
  */
 export const TUNES = {
@@ -18,7 +21,7 @@ export const TUNES = {
   title: {
     step: 0.21,
     order: 'AABB',
-    lead: 0.1,
+    lead: 0.075,
     band: [['flute', 'harpsichord', 'flute', 'harpsichord'], 'harp', 'lute'],
     bass: '1---5-',
     arp: '0-1-2-3-2-1-',
@@ -167,36 +170,68 @@ export const TUNES = {
     ],
     C: ['Em: - - - - - - - -', 'D: - - - - - - - -', 'C: - - - - - - - -', 'B: - - - - - - - -'],
   },
-  // A camp: a slow lullaby in a major key, the one that belongs to the minor key of the halls. Nobody drums while others sleep.
+  // Setting up camp: a song that everybody knows, with strumming, a drum and clapping hands. The lute joins in the second time.
   camp: {
-    step: 0.3,
-    order: 'ACABA',
-    lead: 0.08,
-    band: [['flute', 'flute', 'harp', 'flute', 'lute'], 'harp', 'lute'],
-    bass: '1--5--',
-    arp: '0-1-2-3-2-1-',
-    drum: '------',
+    step: 0.19,
+    order: 'ABAB',
+    lead: 0.088,
+    band: [['flute', 'flute', 'flute', 'flute'], 'lute', 'lute'],
+    under: [null, null, 'lute', 'lute'],
+    bass: '1---5---',
+    arp: '----------------',
+    strum: 'd-dud-du',
+    drum: 'k-c-k-c-',
     A: [
-      'F: c5 . a4 f4 . a4',
-      'A#: d5 . . . c5 .',
-      'F: c5 . a4 f4 . a4',
-      'C: g4 . . . . -',
-      'Dm: a4 . f4 a4 . c5',
-      'A#: d5 . f5 d5 . a#4',
-      'C: c5 . a#4 g4 . a4',
-      'F: f4 . . . . -',
+      'D: d5 . a4 . b4 a4 f#4 .',
+      'D: a4 . b4 . d5 . . -',
+      'C: e5 . d5 . c5 . g4 .',
+      'D: a4 . . . . . - -',
+      'D: d5 . a4 . b4 a4 f#4 .',
+      'G: g4 . b4 . d5 . b4 .',
+      'A: c#5 . b4 . a4 . e4 .',
+      'D: d4 . . . d4 . - -',
     ],
     B: [
-      'A#: d5 . . f5 . d5',
-      'F: c5 . . a4 . -',
-      'Gm: a#4 . . d5 . a#4',
-      'Dm: a4 . . . . -',
-      'A#: d5 . . f5 . d5',
-      'F: c5 . f5 a4 . c5',
-      'Gm: a#4 . a4 g4 . a4',
-      'C: g4 . a4 a#4 . g4',
+      'G: b4 . b4 d5 g5 . d5 .',
+      'D: f#5 . e5 . d5 . a4 .',
+      'G: b4 . d5 . b4 . g4 .',
+      'A: a4 . . . . . - -',
+      'G: b4 . b4 d5 g5 . d5 .',
+      'D: f#5 . e5 . d5 . a4 .',
+      'C: c5 . e5 . d5 . c5 .',
+      'D: d5 . . . d5 . - -',
     ],
-    C: ['F: - - - - - -', 'A#: - - - - - -', 'F: - - - - - -', 'C: - - - - - -'],
+  },
+  // The camp once everybody has rested: a few of them hum, and somebody picks a lute.
+  night: {
+    step: 0.3,
+    order: 'ABA',
+    lead: 0.075,
+    band: [['hum', 'hum', 'hum'], 'lute', 'lute'],
+    bass: '1---5---',
+    arp: '--0-1-2-1-0-1-2-',
+    pick: [0.03, 2],
+    drum: '--------',
+    A: [
+      'C: e4 . . . g4 . e4 .',
+      'G: d4 . . . . . - -',
+      'Am: c4 . . . e4 . c4 .',
+      'F: a3 . . . . . - -',
+      'C: e4 . . . g4 . a4 .',
+      'G: g4 . . . d4 . - -',
+      'F: f4 . . e4 d4 . c4 .',
+      'C: c4 . . . . . - -',
+    ],
+    B: [
+      'F: a4 . . . g4 . f4 .',
+      'C: g4 . . . e4 . - -',
+      'F: a4 . . . c5 . a4 .',
+      'G: g4 . . . . . - -',
+      'Am: a4 . . . g4 . e4 .',
+      'F: f4 . . . a4 . - -',
+      'G: g4 . . f4 e4 . d4 .',
+      'C: c4 . . . . . - -',
+    ],
   },
   // A lock that is being worked on: short, picked notes over a ticking that never stops.
   lock: {
@@ -305,7 +340,8 @@ const hz = n => 440 * 2 ** ((n - 69) / 12);
 export function score(T) {
   const out = [];
   let nth = 0;
-  const [first, chords, low] = T.band;
+  const [first, chords, low] = T.band,
+    [soft, long] = T.pick || [0.035, 0.5];
   for (const [p, part] of [...T.order].entries())
     for (const line of T[part]) {
       const [chord, notes] = line.split(': '),
@@ -320,15 +356,22 @@ export function score(T) {
           let l = 1;
           while (row[i + l] === '.') l++;
           at.push(['lead', pitch(row[i]), l, T.lead, 0, first[p]]);
+          if (T.under?.[p]) at.push(['under', pitch(row[i]) - 12, l, T.lead * 0.55, 0, T.under[p]]);
         }
         const b = T.bass[i],
           d = T.drum[i];
         if (b !== '-') at.push(['bass', root + { 1: 0, 5: 7, 8: 12 }[b], 1, 0.06, 0, low]);
         for (const k of [0, 1]) {
           const a = T.arp[i * 2 + k];
-          if (a !== '-') at.push(['arp', root + 24 + triad[a], 0.5, 0.035, k / 2, chords]);
+          if (a !== '-') at.push(['arp', root + 24 + triad[a], long, soft, k / 2, chords]);
         }
-        if (d !== '-') at.push([d, 0, 0, { k: 0.13, s: 0.05, h: 0.018 }[d]]);
+        const s = T.strum?.[i],
+          base = root + (root < 45 ? 12 : 0),
+          strings = [0, 7, 12, 12 + triad[1], 19].map(x => base + x);
+        // The strings are struck one after another, about a hundredth of a second apart.
+        if (s === 'd') strings.forEach((x, k) => at.push(['strum', x, 1.6, 0.0175, (k * 0.011) / T.step, chords]));
+        if (s === 'u') for (const k of [0, 1, 2]) at.push(['strum', strings[4 - k], 1, 0.011, (k * 0.009) / T.step, chords]);
+        if (d !== '-') at.push([d, 0, 0, { k: 0.13, s: 0.05, h: 0.018, c: 0.08 }[d]]);
         if (nth % 2 === 0 && T.toll?.includes(i)) at.push(['toll', root + 12, 0, 0.07]);
       }
       nth++;
@@ -344,8 +387,9 @@ export function tuneFor({ title, making, old, S, R, F }) {
   if (q.stage === 'lost') return null;
   if (q.stage === 'intro' || q.stage === 'done') return ['title', 0];
   if (q.stage === 'fight') return [F?.goal === 'prior' ? 'bell' : 'fight', 0];
+  if (q.stage === 'camp') return ['camp', 0];
   // The spells chosen after a rest in the halls still belong to the camp. Those chosen on the way down from Vessen do not.
-  if (q.stage === 'camp' || (!old && q.stage === 'spells' && q.depth && !q.first && !q.anew)) return ['camp', 0];
+  if (!old && q.stage === 'spells' && q.depth && !q.first && !q.anew) return ['night', 0];
   if (old) return ['halls', 0];
   if (!q.depth) return ['town', 0];
   const low = -2 * ((q.depth - 1) >> 1);
@@ -377,7 +421,7 @@ function silence(A) {
   on = '';
 }
 /** How loud each instrument is against the others, and how many seconds a string rings on after its note. */
-const PLAYERS = { harpsichord: [2.3, 0.16], harp: [1, 1.1], lute: [1.9, 0.3], flute: [0.75, 0.05] },
+const PLAYERS = { harpsichord: [2.3, 0.16], harp: [1, 1.1], lute: [1.9, 0.3], flute: [0.75, 0.05], hum: [1, 0.35] },
   notes = {};
 /** Every third half step is worked out, and the notes between are played from the nearest, a little faster or slower. */
 const third = n => Math.round(n / 3) * 3,

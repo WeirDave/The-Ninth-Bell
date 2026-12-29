@@ -1,4 +1,4 @@
-// The instruments of the music, worked out sample by sample as they are first needed: harpsichord, harp, lute, flute, and light drums. There are no recordings.
+// The instruments of the music, worked out sample by sample as they are first needed: harpsichord, harp, lute, flute, humming voices, clapping hands, and light drums. There are no recordings.
 
 /** Samples a second. Half of what a speaker plays is enough for these, and takes half the memory. */
 export const RATE = 22050;
@@ -91,6 +91,53 @@ function flute(f, rnd) {
   return w;
 }
 
+/** Four people humming, each a little beside the others in pitch and time. One turn of the voice is worked out first, or a note would take too long for a frame. */
+function hum(f) {
+  const n = 2.4 * RATE,
+    w = new Float32Array(n),
+    SIZE = 1024,
+    turn = new Float32Array(SIZE);
+  for (let k = 1; k <= 7 && f * k < RATE * 0.45; k++) {
+    // A closed mouth lets through what lies near 330 hertz, and little above.
+    const a = (1 + 1.2 * Math.exp(-(((f * k - 330) / 170) ** 2))) / k ** 1.9;
+    for (let i = 0; i < SIZE; i++) turn[i] += a * Math.sin((TAU * k * i) / SIZE);
+  }
+  // Equal voices would cancel each other out on some notes. One leads, and all of them begin in step.
+  for (const [p, [v, off]] of [
+    [1, 0],
+    [0.24, 0.0019],
+    [0.2, -0.0024],
+    [0.14, 0.0041],
+  ].entries()) {
+    const step = (f * (1 + off) * SIZE) / RATE,
+      sway = (TAU * (4.6 + p * 0.35)) / RATE,
+      late = (p * 0.025 * RATE) | 0;
+    let at = step * late;
+    for (let i = late; i < n; i++) {
+      at += step * (1 + 0.003 * Math.sin(sway * i + p));
+      w[i] += v * (1 - Math.exp((late - i) / (0.09 * RATE))) * turn[at & (SIZE - 1)];
+    }
+  }
+  return w;
+}
+
+/** A few people clapping, not quite together. */
+function clap(rnd) {
+  const n = (0.16 * RATE) | 0,
+    w = new Float32Array(n);
+  let a = 0,
+    b = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE;
+    let v = 0;
+    for (const o of [0, 0.009, 0.019, 0.028]) if (t >= o) v += Math.exp((o - t) * (o > 0.02 ? 38 : 160));
+    a += 0.45 * (rnd() * 2 - 1 - a);
+    b += 0.12 * (a - b);
+    w[i] = (a - b) * v * Math.min(1, t / 0.0015);
+  }
+  return w;
+}
+
 /** A skin or a small bell: [pitch, loudness, how fast it dies] for each part, and a noise as [loudness, how fast it dies, how dull from 0 to 1]. */
 const DRUMS = {
   // The flat of the hand in the middle of a frame drum.
@@ -143,11 +190,12 @@ function strike(o, rnd) {
   return w;
 }
 
-export const TUNED = [...Object.keys(STRINGS), 'flute'],
-  BEATEN = Object.keys(DRUMS);
+export const TUNED = [...Object.keys(STRINGS), 'flute', 'hum'],
+  BEATEN = [...Object.keys(DRUMS), 'c'];
 /** One note of an instrument, from silence to silence, with its loudest sample at 1. `f` is in hertz, and means nothing to a drum. */
 export function bandWave(what, f, rnd = Math.random) {
-  const w = DRUMS[what] ? strike(DRUMS[what], rnd) : what === 'flute' ? flute(f, rnd) : pluck(STRINGS[what], f, rnd),
+  const own = { flute, hum, c: (_, r) => clap(r) }[what],
+    w = DRUMS[what] ? strike(DRUMS[what], rnd) : own ? own(f, rnd) : pluck(STRINGS[what], f, rnd),
     end = (w.length * 0.12) | 0;
   let top = 0;
   for (let i = 0; i < w.length; i++) {

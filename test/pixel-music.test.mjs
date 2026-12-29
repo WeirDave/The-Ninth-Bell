@@ -6,14 +6,16 @@ import { wake, sound } from '../pixel/sound.js';
 import { bandWave, TUNED, BEATEN, RATE } from '../pixel/band.js';
 
 test('every tune is written out in full bars and stays in a range that can be heard', () => {
-  assert.deepEqual(Object.keys(TUNES), ['title', 'town', 'halls', 'bones', 'works', 'camp', 'lock', 'fight', 'bell']);
+  assert.deepEqual(Object.keys(TUNES), ['title', 'town', 'halls', 'bones', 'works', 'camp', 'night', 'lock', 'fight', 'bell']);
   const seen = new Set();
   for (const [k, T] of Object.entries(TUNES)) {
     const n = T.bass.length;
     assert.equal(T.drum.length, n, k);
     assert.equal(T.arp.length, n * 2, k);
+    if (T.strum) assert.equal(T.strum.length, n, k);
+    if (T.under) assert.equal(T.under.length, T.order.length, k);
     assert.equal(T.band[0].length, T.order.length, k);
-    for (const who of T.band.flat()) assert.ok(TUNED.includes(who), who);
+    for (const who of [...T.band.flat(), ...(T.under || []).filter(Boolean)]) assert.ok(TUNED.includes(who), who);
     for (const part of new Set(T.order)) for (const bar of T[part]) assert.equal(bar.split(': ')[1].split(' ').length, n, `${k}: ${bar}`);
     const L = score(T),
       all = L.flat(),
@@ -28,7 +30,7 @@ test('every tune is written out in full bars and stays in a range that can be he
         .join(),
     );
   }
-  assert.equal(seen.size, 9);
+  assert.equal(seen.size, 10);
 });
 
 test('every instrument is in tune, starts and ends in silence, and is made of clean samples', () => {
@@ -107,7 +109,7 @@ test('each part of the game has its tune', () => {
   assert.equal(at('lost', 2), undefined);
   for (const depth of [1, 3, 6]) {
     assert.equal(at('camp', depth), 'camp,0');
-    assert.equal(at('spells', depth), 'camp,0', 'the choice after the rest is made in the camp');
+    assert.equal(at('spells', depth), 'night,0', 'the choice after the rest is made in the camp');
   }
   assert.equal(at('spells', 0), 'town,0', 'a night at the inn');
   for (const why of ['first', 'anew'])
