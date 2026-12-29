@@ -2220,7 +2220,8 @@ function block(S, T) {
     SG = g0;
     SB = b0;
     if (t0 > NEAR) over(c, t0, S.z0, S.z1, u, tex, dim, S.z0);
-    if (up || under) {
+    // A plate with holes is too thin to have a top.
+    if ((up || under) && !tex.holes) {
       const Z = up ? S.z1 : S.z0,
         h = (ez - Z) * PF,
         near = Math.max(t0, NEAR),

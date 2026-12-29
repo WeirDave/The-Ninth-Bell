@@ -1,7 +1,8 @@
 // The furniture of the rooms in themes.js, as boxes and drums. The halls and the fights build it from the same parts. No drawing.
 import { noise } from './noise.js';
+import { PLATES, WIDE, HIGH, plateAt, skeletonAt } from './skeleton.js';
 
-/** The colours of what it is made of, each with its pattern: a square is 64 wide and high. `null` in place of a colour is the stone of the area, and a third entry makes it shine. */
+/** The colours of what it is made of, each with its pattern: a square is 64 wide and high. `null` in place of a colour is the stone of the area, a third entry makes it shine, and a fourth means that it has holes wherever the pattern is 0. */
 const wave = (u, v) => 0.92 + Math.sin(u * 0.6 + v * 0.17) * 0.08;
 /** Lumps `w` wide, each of a brightness of its own between 0 and 1. */
 const lump = (u, v, w) => noise(Math.floor(u / w), Math.floor(v / w));
@@ -63,6 +64,8 @@ export const STUFF = {
   leather: ['6e3c2c', (u, v) => (v % 9 < 1.5 ? 0.6 : 1)],
   ore: ['7c5a50', (u, v) => (lump(u, v, 3) > 0.9 ? 1.6 : 0.65 + lump(u + 90, v, 3) * 0.45)],
   dark: ['1c1622', () => 1],
+  // The inside of a coffin: planks from top to bottom, hardly to be seen.
+  lining: ['3a2a2a', (u, v) => (u % 6 < 0.6 ? 0.45 : 0.85 + lump(u, v / 9, 1) * 0.25)],
   twist: [null, (u, v) => ((u + v * 1.1) % 16 < 3 ? 0.58 : (u + v * 1.1) % 16 < 6 ? 0.86 : 1.06)],
   books: [
     '8a3c3c',
@@ -82,6 +85,7 @@ export const STUFF = {
     },
   ],
 };
+for (let k = 0; k < PLATES; k++) STUFF['skeleton' + k] = ['d8ccaa', (u, v) => skeletonAt(k, u, v), 0, 1];
 
 const each = (L, f) => L.forEach((q, i) => (Array.isArray(q) ? f(...q, i) : f(q, i)));
 /** Shapes that several things use. `box` and `drum` are as in `fitting`. */
@@ -683,13 +687,16 @@ const OPEN = {
     },
     casket(box, drum) {
       // The lid leans beside it, and whoever lay in it is still there.
-      box(0.36, 0.64, 0.05, 0.11, 0, 0.62, 'dark');
-      box(0.32, 0.68, 0.05, 0.11, 0.62, 1, 'dark');
+      box(0.36, 0.64, 0.05, 0.11, 0, 0.62, 'lining');
+      box(0.32, 0.68, 0.05, 0.11, 0.62, 1, 'lining');
       for (const a of [0.33, 0.64]) box(a, a + 0.04, 0.05, 0.27, 0, 0.62, 'board');
       for (const a of [0.28, 0.68]) box(a, a + 0.04, 0.05, 0.27, 0.62, 1, 'board');
       box(0.34, 0.66, 0.05, 0.27, 1, 1.12, 'board');
-      drum(0.5, 0.17, 0.07, 0.78, 0.92, 'bone');
-      box(0.42, 0.58, 0.13, 0.2, 0.36, 0.74, 'linen');
+      const w = WIDE / 256;
+      for (let k = 0; k < PLATES; k++) {
+        const [p, q] = plateAt(k);
+        box(0.5 - w, 0.5 + w, 0.125 + p, 0.125 + q, 0.01, 0.01 + HIGH / 128, 'skeleton' + k);
+      }
       box(0.76, 0.96, 0.08, 0.13, 0, 0.9, 'timber');
     },
     crate(box, drum, S) {

@@ -1019,14 +1019,17 @@ function goods(area) {
       P.px(u, v, c, joint ? 0.5 : Math.abs(a) < 1.06 ? 1.25 : 1);
     });
   // The furniture of the rooms, painted when it is first seen. What was there before keeps its picture.
-  for (const [n, [col, f, shines]] of Object.entries(STUFF))
+  for (const [n, [col, f, shines, holes]] of Object.entries(STUFF))
     if (!T[n])
       Object.defineProperty(T, n, {
         configurable: true,
         get() {
           const P = new Paint();
-          P.each((u, v) => P.px(u, v, col ? rgb(col) : c, f(u, v), shines ? 2 : 1));
-          const value = P.done();
+          P.each((u, v) => {
+            const m = f(u, v);
+            if (m || !holes) P.px(u, v, col ? rgb(col) : c, m, shines ? 2 : 1);
+          });
+          const value = Object.assign(P.done(), { holes });
           Object.defineProperty(T, n, { value });
           return value;
         },
