@@ -235,9 +235,16 @@ test('Lasting Magic, and Sculpt Spell', () => {
     const g = setup('mage', { talents }),
       f = foe(g, 4),
       q = beside(g, f, 3.9);
+    // The mage may also strike the other enemy with a weapon in this time, so only the fire counts.
+    let burnt = 0;
+    const damage = g.damage;
+    g.damage = function (t, n, o) {
+      if (t === q && o?.type === 'fire') burnt += n;
+      return damage.call(this, t, n, o);
+    };
     cast(g, 'fireball', f);
     run(g, 2.5);
-    return lost(q);
+    return burnt;
   };
   assert.equal(hit([]), 0);
   assert.ok(hit(['sculpt']) > 0);

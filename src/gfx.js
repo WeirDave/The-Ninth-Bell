@@ -565,16 +565,17 @@ ${snow ? SNOWCAP : ''}`,
   m.customProgramCacheKey = () => 'prop' + cut + vis + snow;
   return m;
 }
-export function waterMaterial(col = '#0b1c22', opacity = 0.8, rough = 0.08, ripple = 2.4, glare = 99) {
+/** The surface of water. `flow` is how fast it moves; 0 is ice. */
+export function waterMaterial(col = '#0b1c22', opacity = 0.8, rough = 0.08, ripple = 2.4, glare = 99, flow = 1) {
   const m = new THREE.MeshStandardMaterial({ color: col, roughness: rough, metalness: 0, transparent: true, opacity });
   m.onBeforeCompile = s => {
     attach(s);
-    s.uniforms.uRip = { value: new THREE.Vector2(ripple, glare) };
+    s.uniforms.uRip = { value: new THREE.Vector3(ripple, glare, flow) };
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${VPARS}`).replace('#include <project_vertex>', WPOS);
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\n${FPARS}\nuniform vec2 uRip;float wv(vec2 p){return n3(vec3(p*1.3+uTime*.12,uTime*.35))+.5*n3(vec3(p*3.1-uTime*.2,uTime*.5));}`,
+        `#include <common>\n${FPARS}\nuniform vec3 uRip;float wv(vec2 p){float t=uTime*uRip.z;return n3(vec3(p*1.3+t*.12,t*.35))+.5*n3(vec3(p*3.1-t*.2,t*.5));}`,
       )
       .replace(
         '#include <normal_fragment_maps>',

@@ -275,7 +275,6 @@ export class World {
     this.lights = [];
     this.flames = [];
     this.smokes = [];
-    this.spin = [];
     this.dyn = [];
     this.doors = [];
     this.outdoor = map.id === 'town' || map.id === 'l6';
@@ -630,7 +629,7 @@ export class World {
         T.dank
           ? cached('foul', () => waterMaterial('#0a1410', 0.84, 0.26, 1.1, 0.17))
           : T.snow
-            ? cached('ice', () => waterMaterial('#6f8596', 0.94, 0.32, 0.25, 0.6))
+            ? cached('ice', () => waterMaterial('#6f8596', 0.94, 0.32, 0.25, 0.6, 0))
             : cached('water', () => waterMaterial()),
         false,
         true,
@@ -807,7 +806,7 @@ export class World {
   toll(k) {
     if (this.sway) this.sway.a = Math.max(this.sway.a, k);
   }
-  /** The mill wheel, still turning although there has been nobody to grind for. */
+  /** The mill wheel, held fast by the frozen river. It never turns, so the ice on it is part of the same shape. */
   wheel(p) {
     const b = new Builder(),
       W = [0, 0.85, 0, 2],
@@ -822,13 +821,33 @@ export class World {
       b.add(new THREE.BoxGeometry(0.85, 0.5, 0.06), mat(0, Math.cos(a) * R, Math.sin(a) * R, a, 0, 0), '#4a3826', W);
     }
     b.add(new THREE.CylinderGeometry(0.16, 0.16, 3.4, 10), mat(-0.9, 0, 0, 0, 0, Math.PI / 2), c, W);
+    const ICE = [0, 0.22, 0, 0],
+      pale = '#a9c4d6';
+    // the ice has pushed up in a low, uneven collar where the wheel goes into it
+    for (const [x, z, w, l, h] of [
+      [0, -1.1, 0.72, 0.5, 0.2],
+      [0.12, -0.45, 0.66, 0.6, 0.13],
+      [-0.1, 0.35, 0.7, 0.65, 0.15],
+      [0.05, 1.15, 0.75, 0.48, 0.22],
+    ])
+      b.add(new THREE.IcosahedronGeometry(1, 2), mat(x, -1.48, z, 0, z, 0, w, h, l), pale, ICE);
+    // icicles under the paddles, the rims and the axle; near the river there is no room for them
+    const icicle = (x, y, z, l) => b.add(new THREE.ConeGeometry(0.045, l, 6), mat(x, y - l / 2, z, Math.PI, 0, 0), pale, ICE);
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * 6.283,
+        y = Math.cos(a) * R - Math.abs(Math.cos(a)) * 0.25,
+        z = Math.sin(a) * R;
+      if (y < -0.9) continue;
+      for (let j = 0; j < 5; j++) icicle(-0.36 + j * 0.18, y + 0.03, z, 0.16 + ((i * 7 + j * 5) % 6) * 0.06);
+    }
+    for (let j = 0; j < 7; j++) icicle(-1.5 + j * 0.3, -0.13, 0, 0.18 + ((j * 5) % 7) * 0.05);
     const g = b.geometry(),
       o = new THREE.Mesh(g, this.pm);
+    o.name = 'millwheel';
     o.position.set(p.x + p.w / 2 + 2.6, 1.35, p.z);
     o.castShadow = o.receiveShadow = true;
     this.group.add(o);
     this.disposables.push(g);
-    this.spin.push(o);
   }
   stairsUp(b, p) {
     const M = mat(p.x, 0, p.z, 0, p.rot, 0),
@@ -1289,7 +1308,6 @@ export class World {
         o.leaves[1].rotation.y = e * (o.dir || 1);
       }
     }
-    for (const o of this.spin) o.rotation.x += dt * 0.35;
     if (this.bell) {
       const w = this.sway;
       w.t += dt;

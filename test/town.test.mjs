@@ -120,3 +120,11 @@ test('a save made in the old town opens at a sensible place in the new one', () 
   g.enter('town', { x: 60.5, z: 38.5 });
   assert.ok(Math.hypot(g.hero.x - 60.5, g.hero.z - 38.5) < 1.5);
 });
+test('the mill wheel is frozen into the river and does not turn', () => {
+  const g = start();
+  const wheel = g.world.group.getObjectByName('millwheel');
+  assert.ok(wheel);
+  const before = wheel.quaternion.clone();
+  for (let i = 0; i < 60; i++) g.world.update(0.1);
+  assert.ok(wheel.quaternion.equals(before));
+});
