@@ -10,6 +10,7 @@
 // Nothing here may guess the sex of {own}, or say where {own} comes from, because the same story is given to a dwarf and to an elf.
 //   cls     the class that it belongs to. Somebody with two classes may have a story of either.
 //   room    the place is in a room whose guards have to be beaten first, and that room gets this name.
+//   lead    optional: what is said about the level once the party has agreed to look, with {d} for its number. Without it, "It should be somewhere on level 3."
 //   seek, late   for the journal: what is looked for, before "on level 3", and how it ended, as { a, b }.
 //   after   the paragraph at the end of the game, as { a, b }.
 import { partsOf } from './classes.js';
@@ -666,6 +667,7 @@ export const TALES = {
     n: 'The lookout',
     where: 'The strongroom that Kit is locked in',
     room: 'The Counting House',
+    lead: 'I last saw him on level {d}.',
     seek: 'Kit went in for the gold of the monks, while {own} was the lookout. {own} heard a noise, and ran.',
     late: { a: 'Kit is free, and knows who ran.', b: 'Kit is free, and thinks that {own} fetched help.' },
     after: {

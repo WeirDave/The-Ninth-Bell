@@ -222,7 +222,7 @@ function follow(S, how) {
     T.d = levelFor(S);
     T.at = 1;
     lay(S, m);
-    return [`It should be somewhere on level ${T.d}.`];
+    return [(TALES[T.id].lead || 'It should be somewhere on level {d}.').replace('{d}', T.d)];
   }
   if (how === 'done') {
     T.at = 3;
