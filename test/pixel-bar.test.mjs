@@ -132,3 +132,37 @@ test('in a fight whoever has the turn is shown larger, and the arrows lead to th
   await key('Escape');
   assert.equal(B.S.stage, 'fight');
 });
+test('"Next" leads to the spells of the next person, whoever is shown larger in the row', async () => {
+  const S = game(1, FOUR, 100);
+  Saga.descend(S, 1);
+  Saga.meetRoom(S, S.levels[1].rooms.find(q => q.kind === 'crypt' && q.pack.length).id, 0);
+  S.talk = null;
+  S.stage = 'prep';
+  await playOn(S);
+  const [cleric, mage] = [S.party[2], S.party[3]],
+    next = async (from, to) => {
+      assert.ok(see(`Prayers of ${from.name}`) || see(`Spells of ${from.name}`), from.name);
+      await on(named(`Next: ${to.name}`));
+      await frame(2);
+      assert.ok(see(`Prayers of ${to.name}`) || see(`Spells of ${to.name}`), to.name);
+      assert.equal(bigger.id, to.id, 'the row shows the same person');
+    };
+  await portrait(2);
+  await next(cleric, mage);
+  await next(mage, cleric);
+  await portrait(0);
+  await next(cleric, mage);
+});
+test('"Done" shows the spells of whoever still has to choose, whoever is shown larger in the row', async () => {
+  const S = game(1, FOUR, 100);
+  S.talk = null;
+  S.stage = 'spells';
+  S.party[3].spells = [];
+  await playOn(S);
+  await portrait(2);
+  assert.ok(see(`prayers for ${S.party[2].name}`));
+  await on(named('(F) Done'));
+  await frame(2);
+  assert.ok(see(`spells for ${S.party[3].name}`));
+  assert.equal(S.stage, 'spells');
+});

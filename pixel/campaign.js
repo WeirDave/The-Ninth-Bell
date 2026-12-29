@@ -405,6 +405,8 @@ function mages(G, M = Saga.choosersOf(G.S)) {
     m = M.find(q => q.id === whose) || M[0];
   return { S, m, M };
 }
+/** Shows the spells of somebody, and them larger in the row at the bottom. The two go together: `party` turns the list to whoever is larger there. */
+const showMage = id => (whose = bigger.id = id);
 const told = (m, k) => [ABIL[k].n, explain({ tal: m.talents, name: m.name, lv: m.level }, k)];
 /** What the list before a fight shows. A long name beside a long "Next:" is left to the words that say what the list holds. */
 function headed(M, m) {
@@ -426,7 +428,7 @@ function nextMage(M, m, x, y) {
     w,
     s,
     () => {
-      whose = q.id;
+      showMage(q.id);
       SFX.tick();
     },
     true,
@@ -471,7 +473,7 @@ function rise(G) {
   const L = Saga.lackingOf(G.S);
   if (L.length) {
     warned = stateOf(L);
-    whose = L[0].id;
+    showMage(L[0].id);
     const [a] = Saga.openFor(L[0]);
     leaf = a ? 'harm' : 'heal';
     SFX.no();
