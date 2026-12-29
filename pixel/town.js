@@ -17,6 +17,7 @@ import {
   tired,
   nightCost,
   litOn,
+  wonOn,
   numberOf,
   mayLearn,
 } from './saga.js';
@@ -2156,11 +2157,11 @@ const INSIDE = {
         const y = 90 + (d - 1) * 16,
           on = picked === d,
           h = inBox({ x: 13, y, w: 230, h: 15 }),
-          done = S.flags['boss' + d];
+          won = wonOn(S, d);
         panel(13, y, 230, 15, on ? GOLD : h ? '#ffffff' : '#5c4a46', on ? '#4a281e' : '#241c30');
         mid(23, y + 4, d, on ? GOLD : OR);
         text(34, y + 4, LEVELS[d].n, on ? '#ffffff' : CR);
-        right(222, y + 4, done ? 'Cleared' : areaOf(d), done ? GREEN : DIM);
+        right(222, y + 4, won || areaOf(d), won ? GREEN : DIM);
         if (litOn(S, d)) {
           glow(232, y + 7, 10, '#ff9a30', 0.5);
           icon('map_lit', 225, y);

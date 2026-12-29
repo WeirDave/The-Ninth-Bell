@@ -3290,6 +3290,40 @@ test('the gate says what to do next, lists only levels that can be chosen, and i
   assert.deepEqual(over, []);
 });
 
+test('the gate calls a level cleared only when no room has enemies left, and tells a dead boss apart', () => {
+  const S = game('mage', 2000),
+    G = stageOf(S);
+  M.hire(S, S.recruits[0].id);
+  for (const d of [1, 2]) descend(S, d);
+  S.stage = 'town';
+  const says = (...L) => {
+      openPlace('gate');
+      texts.clear();
+      frame(G, () => drawTown(G));
+      const all = [...texts.keys()];
+      for (const s of ['Cleared', 'Boss defeated', 'The Undercroft'])
+        assert.equal(
+          all.some(q => q.startsWith(s + '#')),
+          L.includes(s),
+          `${s}, with ${L}`,
+        );
+      openPlace();
+    },
+    held = d => S.levels[d].rooms.filter(r => r.pack.length);
+  says('The Undercroft');
+  held(1).forEach((r, i) => (r.cleared = i > 0));
+  says('The Undercroft');
+  held(1)[0].cleared = true;
+  says('Cleared', 'The Undercroft');
+  held(2).find(r => r.kind === 'boss').cleared = true;
+  S.flags.boss2 = 1;
+  says('Cleared', 'Boss defeated');
+  held(1)[0].cleared = false;
+  says('The Undercroft', 'Boss defeated');
+  for (const d of [1, 2]) for (const r of held(d)) r.cleared = true;
+  says('Cleared');
+});
+
 test('nobody goes down alone, and somebody without gold is never stuck', () => {
   over.length = 0;
   const S = game('fighter', 0),

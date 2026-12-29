@@ -348,6 +348,8 @@ Odile Marrick, the reeve, stands by the notice board, and Edda Harrow, the grave
 
 The arch at the right-hand end of the street leads down. Once a second level has been reached, "Where to start" lists every level reached so far. A level can be entered by the stairs, or at its lantern if that is lit.
 
+Each level in the list shows the name of its area until there is something to report. "Cleared" means that no room of the level has enemies left. "Boss defeated", on levels 2, 4 and 6, means that the boss is dead and at least one other room still has enemies.
+
 **Nobody goes down alone.** At least two people of the party have to be alive, or the gate stays shut. Joss Tully at the inn knows people for hire. If the gold does not reach for any of them, the cheapest comes along for no fee.
 
 If only one person is left alive in the halls, the stairs down and the room of a boss are closed to them until they have company again. The way up is always open. In every other room they meet enemies at least as strong as for a party of four.

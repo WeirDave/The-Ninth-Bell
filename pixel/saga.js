@@ -306,6 +306,12 @@ export function forget(S) {
 }
 /** The lantern of a level, if the party has lit it. */
 export const litOn = (S, d) => S.levels[d]?.things.find(t => t.k === 'lantern' && t.lit) || null;
+/** What the gate says about a level: every room is free of enemies, or only its boss is dead. How many rooms are left is not told, because the party may not have found them all. */
+export function wonOn(S, d) {
+  const held = S.levels[d]?.rooms.filter(r => r.pack?.length);
+  if (held?.length && held.every(r => r.cleared)) return 'Cleared';
+  return S.flags['boss' + d] ? 'Boss defeated' : null;
+}
 /** What somebody does in front of a lit lantern: go home by it, or stay. */
 export function byLantern(S, home) {
   if (S.stage !== 'lantern') return false;
