@@ -292,6 +292,30 @@ const LONG = {
     drum(1, 0.5, 0.1, z, z + 0.12, 'glaze');
     drum(1, 0.5, 0.05, z + 0.12, z + 0.18, 'glaze');
   },
+  shelf(box) {
+    // Low enough to look over, with books on both sides and some left on top.
+    box(0.02, 1.98, 0.16, 0.84, 0, 0.06, 'timber');
+    box(0.06, 1.94, 0.22, 0.78, 0.06, 0.6, 'books');
+    for (const a of [0.02, 0.96, 1.9]) box(a, a + 0.08, 0.18, 0.82, 0.06, 0.6, 'timber');
+    box(0.02, 1.98, 0.16, 0.84, 0.6, 0.65, 'timber');
+    box(0.3, 0.62, 0.36, 0.62, 0.65, 0.7, 'leather');
+    box(0.34, 0.6, 0.38, 0.6, 0.7, 0.75, 'wool1');
+    box(1.3, 1.66, 0.34, 0.66, 0.65, 0.67, 'paper');
+  },
+  rolls(box, drum) {
+    box(0.02, 1.98, 0.16, 0.84, 0, 0.06, 'timber');
+    box(0.06, 1.94, 0.22, 0.78, 0.06, 0.6, 'scrolls');
+    for (const a of [0.02, 0.96, 1.9]) box(a, a + 0.08, 0.18, 0.82, 0.06, 0.6, 'timber');
+    box(0.02, 1.98, 0.16, 0.84, 0.6, 0.65, 'timber');
+    for (const [a, d] of [
+      [0.24, 0.3],
+      [0.3, 0.44],
+      [1.2, 0.56],
+      [1.3, 0.34],
+    ])
+      box(a, a + 0.4, d, d + 0.08, 0.65, 0.72, 'paper');
+    drum(0.86, 0.5, 0.07, 0.65, 0.76, 'glaze');
+  },
   jars(box, drum, S) {
     const z = S.top(0.36);
     each([0.24, 0.5, 0.78, 1.06, 1.34, 1.6, 1.8], (a, i) =>

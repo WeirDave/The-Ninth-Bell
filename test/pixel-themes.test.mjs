@@ -11,7 +11,7 @@ const { POOL, WALLS, themeOf, numbered, pieceAt } = await import('../pixel/theme
   { dress } = await import('../pixel/walk.js'),
   { GW, GH } = await import('../pixel/rules.js'),
   { Fight } = await import('./pixel-four.mjs'),
-  { paintRoom } = await import('../pixel/room.js'),
+  { paintRoom, noticeOn } = await import('../pixel/room.js'),
   { spot } = await import('../pixel/ground.js'),
   { wrap } = await import('../pixel/draw.js');
 const ALL = Object.values(POOL).flatMap(q => Object.values(q).flat());
@@ -119,6 +119,27 @@ test('a fight can be painted in every room, and a room without a theme looks as 
       assert.equal(P.props.filter(p => p.c).length, Object.values(f.props).filter(k => /^(pillar|tomb[xy]|barrel)$/.test(k)).length, n);
     }
   assert.equal(themeOf('A room of an older version'), null);
+});
+
+test('the notice in the library says NO TALKING, and has a place on a wall wherever the doors are', () => {
+  const f = hanging('notice'),
+    ink = (u, v) => f(u, v)?.[0] === '7a1820';
+  let upper = 0,
+    lower = 0;
+  for (let u = -32; u < 32; u++) for (let v = 30; v < 74; v++) if (ink(u, v)) v > 52 ? upper++ : lower++;
+  assert.ok(upper > 30 && lower > upper * 2, `${upper} ${lower}`);
+  assert.equal(f(31, 52), null);
+  let met = 0;
+  for (let seed = 1; seed <= 60; seed++)
+    for (const R of makeLevel(seed, 1).rooms.filter(q => q.name === 'The Quiet Room')) {
+      met++;
+      const s = noticeOn(
+        R.doors.map(d => [d.x - R.x, d.y - R.y]).flatMap(([x, y]) => (x <= 0 ? [['l', y * 32 - 2]] : y <= 0 ? [['r', x * 32 - 2]] : [])),
+        () => true,
+      );
+      assert.ok(s?.half >= 42, `seed ${seed}`);
+    }
+  assert.ok(met > 10);
 });
 
 test('the Crooked Room is crooked, in the level and in a fight, and everybody in it can be seen', () => {

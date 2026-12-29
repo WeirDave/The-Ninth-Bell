@@ -16,7 +16,7 @@ import {
   numberOf,
 } from './rules.js';
 import { WEAPONS, armed, armsOf, kitOf, weaponOf, mayUse } from './weapons.js';
-import { COST, FOES, RISEN } from './foes.js';
+import { COST, FOES, RISEN, mirrorOf } from './foes.js';
 import { ORDINARY, STRONGER, edgeOf } from './danger.js';
 import { TALENTS, choicesOf, cost, holds, bar, renew, exchanged } from './talents.js';
 import { grant, recruits, guessLeaning, leaningOf, slots, praying, chooses, wears, raisesBy, quickest, RAISE_TO } from './party.js';
@@ -24,12 +24,12 @@ import { full, maxOf, mend, plusAt, called, kindOf, handles, calledWhole, at, ma
 import { roll } from './treasure.js';
 import { isA, leaderOf } from './classes.js';
 import { makeLevel, addLantern, addTale, houseBeds, houseCistern, place, doorIn, arrival, roomAt } from './dungeon.js';
-import { isSilent } from './themes.js';
+import { isSilent, themeOf } from './themes.js';
 import { makeLock } from './locks.js';
 import { TRAPS, trapKind, hurtBy } from './traps.js';
 import { LATE_FROM, CORES, CHIME, coresOf } from './late.js';
 import { rulesIn, ruled } from './extra-rules.js';
-import { prepare, surprised, warned, angry, laidToRest } from './approach.js';
+import { prepare, surprised, warned, angry, laidToRest, triesOf } from './approach.js';
 import { NOTES, LEVELS, ENDINGS, deal, TALES_NOW, bossAt, talkOf, arrive, endingOf } from './story.js';
 import { TALES, taleIn, ownerOf, isHere, named, begin } from './tales.js';
 import { waiting, promised } from './past.js';
@@ -549,7 +549,17 @@ export function learnt(S, xp) {
 
 // ---------- fights
 export const roomOf = S => S.levels[S.depth].rooms.find(r => r.id === S.enc?.room);
+/** In a room whose enemies are like the party, they are chosen when the party comes to the door, and stay the same once anything has been tried there or a fight has been lost. */
+export function mirror(S, id) {
+  const r = S.levels[S.depth].rooms.find(q => q.id === id);
+  if (themeOf(r.name)?.mirror && r.pack.length && !r.cleared && !r.worn && !triesOf(r).length)
+    r.pack = mirrorOf(
+      S.party.map(m => m.cls),
+      alone(S) ? sizeOf(S) : 0,
+    );
+}
 export function meetRoom(S, id, door) {
+  mirror(S, id);
   S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } };
   S.stage = 'prep';
   const b = roomOf(S).kind === 'boss' && bossAt(S.depth);

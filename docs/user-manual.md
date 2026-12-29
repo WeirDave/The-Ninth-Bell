@@ -347,9 +347,11 @@ What a room was used for changes nothing in a fight, except in the two rooms bel
 Two rooms of the Undercroft are different:
 
 - **The Crooked Room** is not a rectangle. Its walls step in at the corners, and it has a different shape in every game. Its walls block sight and give cover like pillars.
-- **The Quiet Room** has a spell of silence on it. Nothing can be heard in it, not even the music, also during a fight. The sound comes back outside. Nobody can cast spells or cantrips or say prayers in it, neither the party nor the enemies. That includes Turn Undead, Smite, Miracle and Pillar of Light, healing prayers between fights, and the cleric's prayer at the door of the room. Weapons, potions, Lay on Hands and all other actions work, and a mage attacks with a weapon. What was cast before the fight stays. The screen before the fight says all this, and "Step back" leaves the room again.
+- **The Quiet Room**, only on level 1, is the library of the monks, full of books and scrolls. A large sign on the wall says "No talking", and a spell of silence lies on the room. The enemies are undead and match the party, one for each person: a Dead Mage for a mage, a Dead Cleric for a cleric, an Abbey Guard for a fighter or a paladin, a Skeleton Bowman for a ranger, and a Skeleton for a thief. Somebody who goes in alone meets four. Nothing can be heard in it, not even the music, also during a fight. The sound comes back outside. Nobody can cast spells or cantrips or say prayers in it, neither the party nor the enemies. That includes Turn Undead, Smite, Miracle and Pillar of Light, healing prayers between fights, and the cleric's prayer at the door of the room. Weapons, potions, Lay on Hands and all other actions work, and a mage attacks with a weapon. What was cast before the fight stays. The screen before the fight says all this, and "Step back" leaves the room again.
 
 <p align="center"><img src="images/crooked-room.png" width="720" alt="A fight in the Crooked Room, whose walls step in at the corners"></p>
+
+<p align="center"><img src="images/quiet-room.png" width="720" alt="A fight in the Quiet Room, a library with shelves of books and scrolls and a large sign on the wall: No talking"></p>
 
 ### The last room
 

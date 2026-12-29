@@ -1,7 +1,7 @@
 // What a party tries at the door of a room, as steps of a saved game. No drawing. What can be tried is in approach.js.
 // Before the door is opened, everybody has one roll of the twenty-sided die, or they would simply try until it worked. Listening is apart from that: it costs nobody their roll, but only one person listens at each door, or a party would always find out who is inside.
 // Then the door is opened, in one of three ways: broken in, without a sound, or like any other. With each of them the party is inside at once, whether it went well or not. Nothing here is used up until a rest.
-import { dice, learnt, meetRoom, moveOn, roomOf, packWorth, skillXp } from './saga.js';
+import { dice, learnt, meetRoom, mirror, moveOn, roomOf, packWorth, skillXp } from './saga.js';
 import { SKILLS, ajar, heard, laidToRest, triesOf, worked } from './approach.js';
 import { isSilent } from './themes.js';
 import { isA } from './classes.js';
@@ -66,6 +66,7 @@ export const canTry = S => !ajar(roomOf(S)) && optionsAt(S).some(o => !o.why);
 /** The party stands before a closed door with enemies behind it. */
 export function stopAt(S, id, door) {
   if (S.stage !== 'walk') return false;
+  mirror(S, id);
   S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } };
   S.talk = { skills: 1 };
   S.stage = 'skills';

@@ -8,7 +8,7 @@ import { skull } from './monsters.js';
 import { stepAt } from './cistern.js';
 import { numbered, pieceAt, themeOf } from './themes.js';
 import { STUFF, fitting, fromBehind } from './fittings.js';
-import { GLOWS, NATIVE, hanging } from './hangings.js';
+import { GLOWS, NATIVE, NOTICE_AT, hanging } from './hangings.js';
 import { noise } from './noise.js';
 
 const { abs, atan2, ceil, cos, floor, hypot, max, min, round, sin, sqrt } = Math,
@@ -613,14 +613,14 @@ function fit(B, parts, x, y, z, stone) {
     }
   }
 }
-/** A picture from hangings.js on a wall, with its middle at `u`. */
-function hang(B, name, s, u) {
+/** A picture from hangings.js on a wall, with its middle at `u`. A `large` one grows around the middle of the notice. */
+function hang(B, name, s, u, large = 1) {
   const f = hanging(name),
     side = s === 'r' ? 1 : 0.84,
-    edge = GLOWS.includes(name) ? 27 : 26;
+    edge = Math.round((GLOWS.includes(name) ? 27 : 26) * large);
   for (let i = -edge; i < edge; i++)
     for (let v = 0; v < WALL - 7; v++) {
-      const q = f((i + 0.5) / 0.84, (v + 0.5) / 0.84);
+      const q = f((i + 0.5) / 0.84 / large, NOTICE_AT + ((v + 0.5) / 0.84 - NOTICE_AT) / large);
       if (!q) continue;
       const [c, m, deep = 0, shines] = q,
         at = wp(s, u + i, v);
@@ -791,6 +791,18 @@ function shade(B, k, x, y) {
     }
 }
 
+/** The best place for the notice, as { s, u, half }: the side, its middle and half of its width, or undefined if the doors leave no space. */
+export function noticeOn(ways, even) {
+  for (const half of [62, 52, 42])
+    for (const s of ['r', 'l']) {
+      const long = (s === 'l' ? GH : GW) * 32,
+        L = [];
+      for (let u = half + 12; u <= long - half - 12; u += 4)
+        if (!ways.some(q => q[0] === s && abs(u - q[1] - 16) < half + 28) && even(s, u)) L.push(u);
+      const u = L.sort((a, b) => abs(a - long / 2) - abs(b - long / 2))[0];
+      if (u) return { s, u, half };
+    }
+}
 /** The whole room of the fight `fight`, with what stands in it and what lies on its floor. */
 export function paintRoom(fight, props, surf) {
   F = fight;
@@ -813,6 +825,10 @@ export function paintRoom(fight, props, surf) {
     spots = [];
   for (const s of ['l', 'r'])
     for (let u = 36; u < (s === 'l' ? GH : GW) * 32 - 16; u += 54) if (!busy(s, u) && even(s, u)) spots.push([s, u, R()]);
+  // The notice is as large as the free part of a wall allows, and takes the place of whatever would hang there.
+  const sign = theme?.wall[0] === 'notice' && noticeOn(ways, even);
+  if (sign) spots.splice(0, spots.length, ...spots.filter(([s, u]) => s !== sign.s || abs(u - sign.u) > sign.half + 26));
+  const pictures = sign ? theme.wall.slice(1) : theme?.wall;
   const torches = spots.filter((p, i) => i % 2 === 0),
     decor = spots.filter((p, i) => i % 2);
   lamps = [[W / 2, 215, 95, 0.4, 0.32, 0.34]];
@@ -820,9 +836,13 @@ export function paintRoom(fight, props, surf) {
     const [x, y] = wp(s, u, 40);
     lamps.push([x / 2 + (s === 'r' ? -6 : 6), y / 2 + 26, 78, ...L.torch]);
   }
+  if (sign) {
+    const [x, y] = wp(sign.s, sign.u, 40);
+    lamps.push([x / 2, y / 2 + 16, 80, 0.5, 0.42, 0.32]);
+  }
   if (theme)
     decor.forEach(([s, u], i) => {
-      if (!GLOWS.includes(theme.wall[i % theme.wall.length])) return;
+      if (!GLOWS.includes(pictures[i % pictures.length])) return;
       const [x, y] = wp(s, u, 22);
       lamps.push([x / 2 + (s === 'r' ? -8 : 8), y / 2 + 20, 60, 0.8, 0.34, 0.1]);
     });
@@ -844,7 +864,7 @@ export function paintRoom(fight, props, surf) {
   masonry(B, 'r', GW, R);
   for (const [s, u] of ways) arch(B, s, u, 36, 70, 0, true);
   decor.forEach(([s, u, r], i) => {
-    const name = theme?.wall[i % theme.wall.length];
+    const name = pictures?.[i % pictures.length];
     if (name && !NATIVE.includes(name)) hang(B, name, s, u);
     else if (name) (name === 'wheel' ? wheel : chains)(B, s, u);
     else if (r < 0.4) {
@@ -856,6 +876,7 @@ export function paintRoom(fight, props, surf) {
     else if (F.where === 'foundry') wheel(B, s, u);
     else chains(B, s, u);
   });
+  if (sign) hang(B, 'notice', sign.s, sign.u, sign.half / 25.2);
   for (const [s, u] of torches) torch(B, s, u);
   for (let s = 0; s < GW + GH; s++)
     for (let x = 0; x < GW; x++) {

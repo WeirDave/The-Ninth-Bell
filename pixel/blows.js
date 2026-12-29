@@ -388,8 +388,8 @@ export const DEEDS = {
 const SOUNDS = {
   blade: 'sword broad short great dirk bastard scimitar stiletto blade daggers dagger skel guard wight',
   axe: 'axe halberd miner',
-  blunt: 'mace flail hammer morning lucerne sworn prior hammerman',
-  wood: 'club staff bo doorward',
+  blunt: 'mace flail hammer morning lucerne sworn prior hammerman deadcleric',
+  wood: 'club staff bo doorward deadmage',
   spear: 'spear trident pike',
   whip: 'whip',
   bash: 'bash',

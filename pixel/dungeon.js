@@ -281,6 +281,21 @@ const ROOMS = {
 };
 /** Plans that only a room with that purpose has: see `plan` in themes.js. */
 const ODD_ROOMS = {
+  // Rows of shelves with an aisle down the middle, and a few high bookcases at their ends. No barrels: nobody stores oil among books.
+  library(c) {
+    for (const y of [2, 5, 8]) for (const x of [1, 3, 6, 8]) if (c.r() < 0.8) c.long(x, y, 1);
+    shuffle(c.r, [
+      [0, 2],
+      [10, 2],
+      [0, 5],
+      [10, 5],
+      [0, 8],
+      [10, 8],
+    ])
+      .slice(0, 4)
+      .forEach(p => c.put(...p, 'pillar'));
+    return [5, 4];
+  },
   // Solid wall fills the corners, more of it in two that lie across from each other. Each row is no longer than the one before it, so nobody can stand behind it.
   crooked(c) {
     const lie = c.int(2),
@@ -441,7 +456,7 @@ function sketch(r, plan, { area, goal, doors }) {
   }
   if (goal) props[[bell.x, bell.y]] = STAND[goal];
   if (goal === 'candles') spread(r, props, doors, free);
-  const [P, T, B] = GOODS[area].map(([a, b]) => (own ? 0 : a + int(b - a + 1))),
+  const [P, T, B] = GOODS[area].map(([a, b]) => (own || plan === 'library' ? 0 : a + int(b - a + 1))),
     count = f => Object.values(props).filter(f).length;
   const stone = p => p && p !== 'barrel' && !Object.values(STAND).includes(p),
     step = (x, y) => N4.some(([a, b]) => h[y + b]?.[x + a] === 8);
@@ -1631,7 +1646,16 @@ export function makeLevel(
   if (aside.length > 1 && r() < 0.5) aside.pop().kind = 'quiet';
   const vault = [...aside, ...others][0];
   if (vault) vault.kind = 'vault';
-  const named = deck => shuffle(rng(mixed(seed, 50 + deck.length)), deck);
+  // Two levels share one shuffled list, and the second begins further down in it. A room that only one level may have is moved towards the front there, or it would come up half as often as the others.
+  const named = deck => {
+    const L = shuffle(rng(mixed(seed, 50 + deck.length)), deck);
+    for (const n of deck.filter(q => themeOf(q)?.level)) {
+      const i = L.indexOf(n);
+      L.splice(i, 1);
+      if (themeOf(n).level === depth) L.splice(i >> 1, 0, n);
+    }
+    return L;
+  };
   const N = Object.fromEntries(Object.entries(POOL[area]).map(([k, L]) => [k, named(L.map(q => q[0]))])),
     second = boss ? { crypt: 7, vault: 2, quiet: 1 } : {};
   const taken = { ...second };
@@ -1658,7 +1682,7 @@ export function makeLevel(
           cleared: true,
           ...HOMES[home].more,
         };
-      const goal =
+      const drew =
         kind === 'quiet'
           ? null
           : kind === 'boss'
@@ -1668,6 +1692,7 @@ export function makeLevel(
               : drawn(r()) || (cards.push(...shuffle(chance, deckOf(depth))), cards.pop());
       const n = own ? 0 : (taken[kind] = (taken[kind] || 0) + 1),
         name = own ? own.n : N[kind][(n - 1) % N[kind].length],
+        goal = (drew && themeOf(name)?.goal) || drew,
         floor = layRoom(r, { area, goal, doors: doors.map(d => doorIn(R, d)), avoid: used, only: own?.plan || themeOf(name)?.plan });
       used.push(floor.plan);
       const foes =

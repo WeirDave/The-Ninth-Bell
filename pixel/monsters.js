@@ -577,6 +577,62 @@ const FOES = {
     fist(f, A.hand, C.skin);
     return A;
   },
+  deadmage(f, P) {
+    const A = stance(),
+      C = colours(P),
+      { x, sh } = A,
+      y = A.head - 1.6;
+    arm(f, A, 1, [A.hand[0] - 2, A.hand[1]], C.blue, { b: -0.12, r: 3.4 });
+    gown(f, A, C.blue, { hem: C.gold, folds: 2.6 });
+    trunk(f, A, C.blue, { folds: 1.3 });
+    belt(f, A, C.leather, GOLD);
+    thin(f, A, -1, [x(-11), sh + 13], BONE);
+    f.cap(x(-8), sh + 3, x(-11), sh + 9, 3.6, 4, C.blue);
+    claw(f, x(-11), sh + 14, BONE);
+    collar(f, A, C.blue, 8, 5);
+    skull(f, MID, y, BONE, { glow: COLD });
+    // The hat of a mage, bent at the tip and torn at the brim.
+    f.poly(
+      [
+        [MID - 8, y - 4],
+        [MID - 5, y - 14],
+        [MID - 7, y - 22],
+        [MID - 1, y - 18],
+        [MID + 5, y - 11],
+        [MID + 9, y - 4],
+      ],
+      C.blue,
+      { round: 0.8 },
+    );
+    f.ell(MID, y - 4, 13, 2.6, C.blue, { b: 0.06 });
+    f.cap(MID - 7, y - 6.4, MID + 8, y - 6.4, 1.1, 1.1, C.gold, { line: false });
+    f.cut(MID + 10, y - 5, 2, 2);
+    hold(f, 'staff', ...A.hand, P);
+    claw(f, ...A.hand, BONE);
+    return A;
+  },
+  deadcleric(f, P) {
+    const A = stance(),
+      C = colours(P),
+      { x, sh, hip } = A;
+    arm(f, A, 1, [A.hand[0] - 2, A.hand[1]], C.white, { b: -0.12, r: 3.4 });
+    gown(f, A, C.white, { hem: C.gold, folds: 2.6 });
+    trunk(f, A, C.white, { folds: 1.3 });
+    // A stole in the colours of the abbey, with its bell on it.
+    for (const d of [-4, 3]) f.box(x(d), sh + 2, 3, hip - sh + 12, C.red[3]);
+    for (const d of [-4, 3]) f.box(x(d), hip + 11, 3, 2, C.gold[3]);
+    belt(f, A, C.leather, GOLD);
+    arm(f, A, -1, [x(-11), sh + 13], C.white, { r: 3.4 });
+    claw(f, x(-11), sh + 14, OLD);
+    collar(f, A, C.white, 9, 6, { folds: 1.3 });
+    hood(f, MID, A.head, C.white);
+    skull(f, MID + 0.6, A.head, OLD, { glow: COLD });
+    f.cap(MID - 8, A.head - 6, MID + 8, A.head - 6, 2.4, 2.4, C.white);
+    f.ell(MID, A.head - 8, 8.4, 4, C.white);
+    hold(f, 'mace', ...A.hand, P);
+    claw(f, ...A.hand, OLD);
+    return A;
+  },
   prior(f, P) {
     const A = stance('human', { leg: 20, body: 17, w: 1.4 }),
       C = colours(P),

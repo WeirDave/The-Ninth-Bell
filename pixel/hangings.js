@@ -126,7 +126,36 @@ const pegs = (w, f) => (u, v) => {
   if (v < 74) return null;
   return abs(x) < 1.2 && v < 79 ? ['c09058', 1.1] : ['7a5034', v > 81 ? 1.3 : v < 75 ? 0.5 : 0.95];
 };
+/** The letters of the notice, five wide or less and seven high. */
+const LETTERS = {
+  N: '#...#|##..#|#.#.#|#..##|#...#|#...#|#...#',
+  O: '.###.|#...#|#...#|#...#|#...#|#...#|.###.',
+  T: '#####|..#..|..#..|..#..|..#..|..#..|..#..',
+  A: '.###.|#...#|#...#|#####|#...#|#...#|#...#',
+  L: '#....|#....|#....|#....|#....|#....|#####',
+  K: '#...#|#..#.|#.#..|##...|#.#..|#..#.|#...#',
+  I: '###|.#.|.#.|.#.|.#.|.#.|###',
+  G: '.####|#....|#....|#..##|#...#|#...#|.####',
+};
+const written = s => [0, 1, 2, 3, 4, 5, 6].map(y => [...s].map(c => LETTERS[c].split('|')[y]).join('.'));
+const NOTICE = [written('NO'), written('TALKING')];
+/** The height of the middle of the notice. */
+export const NOTICE_AT = 52;
 const PAINT = {
+  notice: (u, v) => {
+    const q = abs(u),
+      y = v - NOTICE_AT,
+      d = abs(y);
+    if (q >= 30 || d >= 15) return null;
+    if (q >= 28 || d >= 13) return ['7a5034', y > 13.8 || u < -28.8 ? 1.4 : 0.9];
+    if (hypot(q - 26, d - 11) < 0.8) return ['4a4450', 0.8];
+    const k = 1.36,
+      L = NOTICE[y > 0 ? 0 : 1],
+      row = floor(((y > 0 ? 11 : -1.4) - y) / k),
+      wide = L[0].length,
+      hit = L[row]?.[floor(u / k + wide / 2)] === '#';
+    return hit ? ['7a1820', 0.8] : ['e2d6b0', 1.05 - q * 0.003];
+  },
   candles: recess(3, 20, (row, u, y) => {
     const [x, n] = cells(u, 7),
       h = 5 + some(row, n, 4) * 2;
