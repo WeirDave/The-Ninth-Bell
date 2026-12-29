@@ -3,14 +3,12 @@ import { PAL } from './art.js';
 import { usual } from './weapons.js';
 import { build } from './figures.js';
 
-/** d and D are hair, i and I are a second cloth, and N and P are the cap of a gnome, and the numbers are weapons (see arms.js). Looks recolour them, so nobody is stuck with one head of hair. */
+/** d and D are hair, i and I are a second cloth, and the numbers are weapons (see arms.js). Looks recolour them, so nobody is stuck with one head of hair. */
 export const PAL_PEOPLE = {
   d: 'c8883c',
   D: '86521f',
   i: '3f78cc',
   I: '234a86',
-  N: 'd8483c',
-  P: '8c2430',
   1: 'f0f4f8',
   2: 'aab4c4',
   3: '6a7488',

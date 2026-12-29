@@ -2,7 +2,7 @@
 // Everybody faces a little to the right. The weapon is in the hand on the right, and what the other hand holds belongs to the look, unless a find is there.
 // What the finds look like on somebody is in worn.js.
 import { Model, ramp } from './model.js';
-import { hold, DANGLES } from './arms.js';
+import { hold, secondKnife, DANGLES } from './arms.js';
 import {
   amulet,
   armour,
@@ -10,6 +10,7 @@ import {
   cloaked,
   gauntlet,
   gleam,
+  glovesOf,
   headwear,
   ironFist,
   legwear,
@@ -56,7 +57,6 @@ export const colours = P => ({
   beard: ramp(P.t, P.T),
   leather: ramp(P.l, P.L),
   dark: ramp(P.k, '1c1826'),
-  cap: ramp(P.N, P.P),
   glow: ramp(P.V, P.v),
 });
 
@@ -353,32 +353,6 @@ export function helm(f, x, y, C, { crest = null, band = true } = {}) {
     f.dots(x - 14, y - 13, ['....h.h.', '..h..h..', '.h.h....', 'h..h....'], { h: crest[5] });
   }
 }
-/** A cap of a gnome, over whatever else would be on the head. */
-export function gnomeCap(f, x, y, R) {
-  f.poly(
-    [
-      [x - 8.6, y - 3],
-      [x + 8.4, y - 3],
-      [x + 5, y - 9],
-      [x - 2, y - 16],
-      [x - 9, y - 19],
-      [x - 7.6, y - 10],
-    ],
-    R,
-    { round: 0.8 },
-  );
-  f.poly(
-    [
-      [x - 9.2, y - 5.4],
-      [x + 8.8, y - 5.4],
-      [x + 9, y - 2],
-      [x - 9.4, y - 2],
-    ],
-    R,
-    { b: 0.2 },
-  );
-  f.ell(x - 9.4, y - 18, 2, 2, ramp('f6f2e6', 'c4bcb4'));
-}
 export function hood(f, x, y, R, { deep = 0, tip = 0 } = {}) {
   f.poly(
     [
@@ -489,7 +463,7 @@ const BODY = {
     },
     head(f, x, y, C, o) {
       face(f, x, y, C, o);
-      if (!o.gnome) helm(f, x, y, C, { crest: C.red });
+      if (!o.bare) helm(f, x, y, C, { crest: C.red });
     },
     front(f, A, C) {
       roundShield(f, A.x(-12.6), A.sh + 13, C, C.red);
@@ -527,7 +501,7 @@ const BODY = {
     head(f, x, y, C, o) {
       face(f, x, y, C, o);
       if (!o.beard) beard(f, x, y, C.hair, { long: 4 });
-      if (!o.gnome) hairTop(f, x, y, C.hair);
+      if (!o.bare) hairTop(f, x, y, C.hair);
     },
   },
   vigil: {
@@ -571,7 +545,7 @@ const BODY = {
     },
     head(f, x, y, C, o) {
       face(f, x, y, C, o);
-      if (!o.gnome) helm(f, x, y, C, { crest: C.second });
+      if (!o.bare) helm(f, x, y, C, { crest: C.second });
     },
   },
   shield: {
@@ -594,7 +568,7 @@ const BODY = {
     },
     head(f, x, y, C, o) {
       face(f, x, y, C, o);
-      if (!o.gnome) {
+      if (!o.bare) {
         hairTop(f, x, y, C.hair, { parting: 1 });
         f.poly(
           [
@@ -634,7 +608,7 @@ const BODY = {
     },
     head(f, x, y, C, o) {
       face(f, x, y, C, o);
-      if (o.gnome) return;
+      if (o.bare) return;
       f.ell(x - 0.4, y - 6, 8, 6, C.green, { clip: (X, Y) => Y < y - 4 });
       f.poly(
         [
@@ -681,7 +655,7 @@ const BODY = {
     },
     head(f, x, y, C, o) {
       face(f, x, y, C, o);
-      if (o.gnome) return;
+      if (o.bare) return;
       hairTop(f, x, y, C.hair);
       f.poly(
         [
@@ -726,7 +700,7 @@ const BODY = {
       f.cap(x(3), hip - 2, x(4), hip + 8, 1.2, 1, C.gold);
     },
     head(f, x, y, C, o) {
-      if (!o.gnome)
+      if (!o.bare)
         f.poly(
           [
             [x - 9, y - 4],
@@ -743,7 +717,7 @@ const BODY = {
           { folds: 1.3, b: 0.06 },
         );
       face(f, x, y + 0.4, C, { ...o, wide: 5.6, brow: C.leather });
-      if (!o.gnome)
+      if (!o.bare)
         f.poly(
           [
             [x - 6.4, y - 7.4],
@@ -781,7 +755,7 @@ const BODY = {
     },
     head(f, x, y, C, o) {
       face(f, x, y, C, { ...o, old: 1 });
-      if (!o.gnome)
+      if (!o.bare)
         f.poly(
           [
             [x - 8, y - 2.4],
@@ -792,7 +766,7 @@ const BODY = {
           C.hair,
           { round: 0.6 },
         );
-      if (!o.gnome) f.ell(x, y - 4.6, 7.2, 5.4, C.skin, { b: 0.1, line: false, clip: (X, Y) => Y < y - 4 });
+      if (!o.bare) f.ell(x, y - 4.6, 7.2, 5.4, C.skin, { b: 0.1, line: false, clip: (X, Y) => Y < y - 4 });
       if (!o.beard) beard(f, x, y, C.hair, { long: 9 });
     },
   },
@@ -811,7 +785,7 @@ const BODY = {
       face(f, x, y, C, { ...o, old: 1, brow: C.beard });
       beard(f, x, y, o.beard || C.beard, { long: 11, wide: 6.4 });
       if (o.covered) return;
-      const R = o.gnome ? C.cap : C.blue;
+      const R = C.blue;
       f.poly(
         [
           [x - 7.6, y - 4],
@@ -865,7 +839,7 @@ const BODY = {
     },
     head(f, x, y, C, o) {
       face(f, x, y, C, { ...o, iris: '#5a2a9a' });
-      if (o.gnome) return;
+      if (o.bare) return;
       hairTop(f, x, y, C.hair, { parting: 1 });
       f.poly(
         [
@@ -894,9 +868,9 @@ const BODY = {
       belt(f, A, C.dark, C.gold);
     },
     head(f, x, y, C, o) {
-      if (!o.gnome) hood(f, x, y, C.green, { tip: 1 });
+      if (!o.bare) hood(f, x, y, C.green, { tip: 1 });
       face(f, x, y + 0.6, C, { ...o, wide: 5.8 });
-      if (!o.gnome) {
+      if (!o.bare) {
         f.poly(
           [
             [x - 7, y - 7.6],
@@ -971,7 +945,7 @@ const BODY = {
         C.dark,
         { folds: 1.2, b: 0.16 },
       );
-      if (o.gnome) return;
+      if (o.bare) return;
       f.ell(x - 0.3, y - 3.6, 8.4, 7.4, C.red, { clip: (X, Y) => Y < y - 3 });
       f.poly(
         [
@@ -1036,7 +1010,7 @@ const BODY = {
     head(f, x, y, C, o) {
       face(f, x, y, C, o);
       if (!o.beard) f.dots(x - 3, y + 3, ['h..hh..h', '.hh..hh.', '........', '...hh...'], { h: C.hair[1] });
-      if (o.gnome) return;
+      if (o.bare) return;
       f.ell(x - 0.6, y - 6.4, 7.4, 6, C.dark, { b: 0.1, clip: (X, Y) => Y < y - 4 });
       brim(f, x - 0.4, y - 4.6, C.dark, { wide: 13.4, up: 0.16 });
       f.poly(
@@ -1137,21 +1111,20 @@ export function build(spr, race, wep, P, { worn: W = PLAIN, ...o } = {}) {
     A = stance(race),
     C = colours(P),
     f = new Model(80, 88),
-    g = race === 'gnome',
     hx = MID,
     hy = A.head,
     bare = race === 'halfling',
     robe = ['isaude', 'sunstaff', 'corvin', 'orb'].includes(spr);
   const ear = race === 'elf' ? 2 : race === 'halfelf' ? 1 : 0,
-    H = { gnome: g, beard: race === 'dwarf' ? C.hair : null },
+    H = { beard: race === 'dwarf' ? C.hair : null },
     swing = DANGLES.includes(wep),
     hand = swing ? [A.hand[0], A.sh + 2] : A.hand,
     AA = roomFor(A, W, robe),
     r = robe ? 3.4 : 2.8;
   if (cloaked(W)) mantle(f, A, C, spr, W);
   else if (B.back) B.back(f, A, C);
-  if (B.hairBack && !g) B.hairBack(f, hx, hy, C);
-  if (W.head && !g) locks(f, hx, hy, C, spr);
+  if (B.hairBack) B.hairBack(f, hx, hy, C);
+  if (W.head) locks(f, hx, hy, C, spr);
   B.legs(f, A, C, bare ? { bare: true } : {});
   legwear(f, A, C, W, bare);
   const { sleeve, cuff, glove } = sleeves(W, { sleeve: C[B.sleeve], cuff: B.cuff && C[B.cuff], glove: C[B.glove] });
@@ -1163,7 +1136,8 @@ export function build(spr, race, wep, P, { worn: W = PLAIN, ...o } = {}) {
   if (robe && bare && !W.feet && !W.legs)
     for (const s of [-4.4, 5]) f.ell(A.x(s) + 1, GROUND - 1, 4, 2, C.skin, { clip: (X, Y) => Y < GROUND });
   const up = B.fire || B.orb,
-    off = W.offhand ? reach(A, W) : B.front ? null : up ? [A.x(-13), A.sh + 6] : near(A);
+    pair = wep === 'knives' && !W.offhand && !B.front && !up,
+    off = W.offhand ? reach(A, W) : B.front ? null : pair ? [A.x(-14), A.sh + 9] : up ? [A.x(-13), A.sh + 6] : near(A);
   if (off) {
     arm(f, A, -1, off, sleeve, { cuff, hand: glove, r });
     gauntlet(f, W, off, -1, r, off[1] < A.sh + 8);
@@ -1180,19 +1154,20 @@ export function build(spr, race, wep, P, { worn: W = PLAIN, ...o } = {}) {
     if (H.beard && spr !== 'corvin') beard(f, hx, hy, C.hair, { long: 10, wide: 6.6 });
   };
   f.cap(hx, A.sh - 4, hx, A.sh, 3.4, 3.8, spr === 'brannoc' || spr === 'vigil' ? C.steel : C.skin, { b: -0.3 });
-  if (W.head) headwear(f, hx, hy, C, W, { gnome: g, spr, beard: H.beard, plume: { brannoc: C.red, vigil: C.second }[spr], head: own });
-  else {
-    own();
-    if (g && spr !== 'corvin') gnomeCap(f, hx, hy, C.cap);
-  }
+  if (W.head) headwear(f, hx, hy, C, W, { spr, beard: H.beard, plume: { brannoc: C.red, vigil: C.second }[spr], head: own });
+  else own();
   if (ear) ears(f, hx, hy, C, ear);
   if (B.over && W.head !== 'hood' && !cloaked(W)) B.over(f, A, C);
   amulet(f, A, W, H.beard || spr === 'corvin' || spr === 'sunstaff');
-  gleam(f, W, () => hold(f, wep, ...hand, P));
+  gleam(f, W, () => {
+    hold(f, wep, ...hand, P);
+    if (pair) secondKnife(f, ...off, P);
+  });
   f.cut(0, GROUND + 1, 80, 6);
   if (W.hands) ironFist(f, hand, W);
   else fist(f, hand, glove);
   if (W.offhand) offhand(f, A, W, glove);
   else if (B.front) B.front(f, A, C);
+  else if (pair) f.ell(...off, 2.6, 2.4, W.hands ? glovesOf(W) : glove);
   return f.done({ ...o, face: [hx - 20, hy - 14], neck: A.sh - 1 });
 }

@@ -110,10 +110,32 @@ test('what everybody can still see of themselves: a dwarf keeps the beard under 
     assert.ok(dots(cls, 'dwarf', [k], 'd', 'D') > 60, `${k} on a dwarf`);
     assert.ok(dots(cls, 'elf', [k], 's', 'S') > dots(cls, 'human', [k], 's', 'S') + 5, `${k} on an elf`);
   }
-  // The gnome's cap makes room for a helm and a hood, and stays on below a circlet.
-  const high = (cls, finds) => figure(who(cls, 1, 'gnome', finds)).height;
-  assert.ok(high('fighter', ['helm']) < high('fighter', []));
-  assert.equal(high('mage', ['circlet']), high('mage', []));
+});
+
+test('gnomes wear what their look is named after, in its own colours', () => {
+  const of = (cls, look) => figure(who(cls, look, 'gnome')).hi.ops;
+  // The scarf of a thief is yellow, and nothing on that thief is red.
+  const yellow = LOOKS.thief.findIndex(l => l.name === 'Yellow scarf'),
+    { r, R } = LOOKS.thief[yellow].pal;
+  assert.ok(of('thief', yellow).includes(ramp(r, R)[4]));
+  for (const c of ramp('d8483c', '8c2430').slice(1)) assert.ok(!of('thief', yellow).includes(c), c);
+  // The plume on a helm.
+  const helm = LOOKS.fighter.findIndex(l => l.name === 'Dark plate');
+  assert.ok(of('fighter', helm).includes(ramp(LOOKS.fighter[helm].pal.r, LOOKS.fighter[helm].pal.R)[4]));
+});
+
+test('throwing knives are held one in each hand, unless a find is in the other', () => {
+  const steel = finds => {
+    const S = figure(who('thief', 1, 'human', finds, { w: 0, a: 0 }, 'knives')),
+      R = ramp(PAL_PEOPLE[1], PAL_PEOPLE[3], PAL_PEOPLE[2]).slice(2),
+      n = [0, 0],
+      O = S.hi.ops;
+    for (let i = 0; i < O.length; i += 5) if (R.includes(O[i + 4])) n[O[i] < S.hi.width / 2 ? 0 : 1] += O[i + 2];
+    return n;
+  };
+  const [left, right] = steel([]);
+  assert.ok(left > 15 && right > 15, `${left} and ${right}`);
+  assert.ok(steel(['lantern'])[0] < left / 2);
 });
 
 test("the smith's work shows at +1, +2 and +3 on every look, with a magic weapon and magic armour too", () => {

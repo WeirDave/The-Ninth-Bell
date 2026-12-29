@@ -2,7 +2,7 @@
 // the look, the beard of a dwarf and the ears of an elf can still be seen. Everything is measured from the stance, and so it fits every people.
 import { ramp } from './model.js';
 import { blend } from './shade.js';
-import { belt, cloak, collar, gnomeCap, hairBack, hairTop, hood, pauldron, plate, quiver, skirt, strap, trunk } from './figures.js';
+import { belt, cloak, collar, hairBack, hairTop, hood, pauldron, plate, quiver, skirt, strap, trunk } from './figures.js';
 
 const { abs, hypot, max, min, round } = Math;
 /** The light round a find: the colours of its number on the page about a person, and green for a find without a number. */
@@ -36,7 +36,7 @@ const R = {
   beads: ramp('f06050', '7a1a28'),
 };
 /** What the hands are covered with, for the finds that have colours of their own. */
-const glovesOf = W => ({ founder: R.bronze, quiver: R.moss })[W.hands] || R.quarry;
+export const glovesOf = W => ({ founder: R.bronze, quiver: R.moss })[W.hands] || R.quarry;
 /** Whether somebody wears a find that hangs behind them in place of their own cloak. */
 export const cloaked = W => W.armour === 'cloak' || W.armour === 'soot';
 const EMBER = ['#ff8a30', '#ffc850'];
@@ -563,11 +563,11 @@ export function amulet(f, A, W, low) {
 
 const HATLESS = ['axe', 'blades', 'orb', 'shield', 'sunstaff'];
 /** Something for the head in place of a hat, a hood or a cap. `head` paints the way somebody is usually seen, and leaves the hat away if told so. */
-export function headwear(f, x, y, C, W, { gnome, spr, plume, beard, head }) {
+export function headwear(f, x, y, C, W, { spr, plume, beard, head }) {
   const t = W.tone.head;
   if (W.head === 'warden') {
     // An iron helm that covers the cheeks, with a crown of nine points forged to it.
-    head({ gnome: true, covered: true });
+    head({ bare: true, covered: true });
     traced(
       f,
       () => {
@@ -628,7 +628,7 @@ export function headwear(f, x, y, C, W, { gnome, spr, plume, beard, head }) {
       t,
     );
   } else if (W.head === 'helm') {
-    head({ gnome: true, covered: true });
+    head({ bare: true, covered: true });
     traced(
       f,
       () => {
@@ -683,8 +683,8 @@ export function headwear(f, x, y, C, W, { gnome, spr, plume, beard, head }) {
       t,
     );
   } else if (W.head === 'hood') {
-    traced(f, () => hood(f, x, y, R.hood, { tip: gnome ? 5 : 2 }), t);
-    head({ gnome: true, covered: true, narrow: true });
+    traced(f, () => hood(f, x, y, R.hood, { tip: 2 }), t);
+    head({ bare: true, covered: true, narrow: true });
     traced(
       f,
       () => {
@@ -707,10 +707,9 @@ export function headwear(f, x, y, C, W, { gnome, spr, plume, beard, head }) {
       t,
     );
   } else {
-    const bare = !gnome && !HATLESS.includes(spr);
-    head({ covered: bare || gnome, gnome: bare || gnome });
+    const bare = !HATLESS.includes(spr);
+    head({ covered: bare, bare });
     if (bare) hairTop(f, x, y, spr === 'corvin' ? C.beard : C.hair, { parting: 1 });
-    if (gnome) gnomeCap(f, x, y, C.cap);
     traced(
       f,
       () => {

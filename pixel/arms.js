@@ -89,11 +89,8 @@ const HELD = {
   },
   dirk: sword(11, 3, 6, 2),
   stiletto: sword(13, 2, 5, 2),
-  knives: (f, K, x, y) => {
-    blade(f, K, x - 2, y - 4, 10, 3);
-    blade(f, K, x + 3, y - 4, 10, 3);
-    guard(f, K, x + 0.5, y - 3, 10);
-  },
+  // The second one is in the other hand, see `secondKnife`. Two blades side by side in one fist looked like candles on a dish.
+  knives: sword(12, 3, 6, 2),
   knife: sword(9, 3, 4, 2),
   axe: (f, K, x, y) => {
     shaft(f, K, x, y - 26, y + 12);
@@ -293,6 +290,14 @@ export const holds = k => !!HELD[k];
 /** Paints the weapon `k` in a hand at (x, y). */
 export function hold(f, k, x, y, P) {
   (HELD[k] || HELD.sword)(f, kit(P), Math.round(x), Math.round(y));
+}
+/** The other one of a pair of knives, in the hand on the left, with its point up and outwards. */
+export function secondKnife(f, x, y, P) {
+  const K = kit(P);
+  f.cap(x + 0.8, y + 1.6, x + 1.6, y + 4, 1.2, 1.4, K.d);
+  f.cap(x - 1.4, y - 4, x - 5, y - 15, 1.8, 0.5, K.m, { b: 0.1 });
+  for (let i = 0; i < 10; i++) f.box(x - 2 - i * 0.33, y - 5 - i, 1, 1, K.m[5]);
+  f.cap(x - 4.4, y - 3, x + 2.4, y - 5, 1.1, 1.1, K.y);
 }
 /** What swings below the hand and needs it held high. */
 export const DANGLES = ['sling', 'whip'];
