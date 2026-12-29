@@ -51,7 +51,7 @@ const { min, max, floor, round, sin, cos, PI } = Math,
 /** Whose tree is open, which part of it (a class, or 'scores'), and the talent or the score that was chosen last. */
 const at = { id: null, tab: null, pick: null };
 /** Somebody who has not learned anything yet has only the first choices to look at. The rest of the tree has no use before that. */
-export const beginner = m => !m.talents.length;
+const beginner = m => !m.talents.length;
 const busy = Saga.mayLearn;
 /** What a point is good for that cannot be spent yet: at the sixth level only the last row is left, and it costs two. */
 const saved = m => (!busy(m) && m.points === 1 && !TREE[m.cls][2].some(t => m.talents.includes(t)) ? 'One more opens the last row' : '');

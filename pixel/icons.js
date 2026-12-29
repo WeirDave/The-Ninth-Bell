@@ -2,7 +2,7 @@
 // 26 by 26 half steps. The parts are painted again for every size that a picture is shown at, so a large one gets finer and not coarser.
 import { Model, FINE, ramp } from './model.js';
 import { blend } from './shade.js';
-import { LATE_ICONS } from './icons-late.js';
+import { LATE_ICONS, rays } from './icons-late.js';
 
 const { cos, sin, round, floor, ceil, max } = Math,
   INK = '#0a070e';
@@ -572,20 +572,6 @@ const cross = (p, x, y, r, w, R) =>
     R,
     { round: 0.55 },
   );
-const rays = (p, x, y, a, b, n, c = GOLD, r = 0.6, from = 0) => {
-  for (let i = 0; i < n; i++) {
-    const t = from + (i * TAU) / n;
-    p.line(
-      [
-        [x + a * cos(t), y + a * sin(t)],
-        [x + b * cos(t), y + b * sin(t)],
-      ],
-      r,
-      c,
-      r * 0.5,
-    );
-  }
-};
 const zig = (p, c = GLOW) =>
   p
     .poly(

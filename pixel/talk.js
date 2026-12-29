@@ -46,7 +46,7 @@ import { blink, pulse } from './motion.js';
 import { opt } from './screens.js';
 import { blend } from './shade.js';
 import { townsman } from './townsfolk.js';
-import { glow } from './town.js';
+import { glow } from './street.js';
 import { portrait, faceOf, hasFace } from './faces.js';
 import { scenery, hasScene } from './scenes.js';
 import { OMENS } from './omens.js';

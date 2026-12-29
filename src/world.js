@@ -209,7 +209,7 @@ const DYNK = new Set(['chest', 'barrel', 'oil', 'crate', 'urn', 'sarcophagus', '
 const matCache = {};
 const cached = (k, f) => matCache[k] || (matCache[k] = f());
 /** The material of a Pile. The one of ordinary scenery, except that the place of a piece in the world comes from the pile. */
-export const pileMaterial = (cut, snow) =>
+const pileMaterial = (cut, snow) =>
   cached(`pile${cut}${snow}`, () => {
     const m = propMaterial({ cut, snow }),
       was = m.onBeforeCompile;
@@ -229,7 +229,7 @@ const points = g => g.attributes.position.count,
  * Many pieces of scenery that are drawn in one go. Each is still left out by itself when it is out of view, and pieces of the same shape share it.
  * A piece with a `host` follows that object: moving, turning or hiding the host does the same to the piece.
  */
-export class Pile extends THREE.BatchedMesh {
+class Pile extends THREE.BatchedMesh {
   constructor(pieces, material) {
     const ids = new Map();
     let v = 0,

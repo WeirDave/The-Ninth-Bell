@@ -632,7 +632,7 @@ export const SCENES = {
 };
 
 /** What companions say when they first come near each encounter. */
-export const REMARKS = {
+const REMARKS = {
   choir: {
     brannoc: `Swords down for a moment. They haven't even looked at us.`,
     wren: `Dead people singing. All right. I've decided that I hate it.`,

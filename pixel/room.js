@@ -9,6 +9,7 @@ import { stepAt } from './cistern.js';
 import { numbered, pieceAt, themeOf } from './themes.js';
 import { STUFF, fitting, fromBehind } from './fittings.js';
 import { GLOWS, NATIVE, hanging } from './hangings.js';
+import { noise } from './noise.js';
 
 const { abs, atan2, ceil, cos, floor, hypot, max, min, round, sin, sqrt } = Math,
   WALL = 84,
@@ -52,11 +53,6 @@ function lightOf(x, y) {
   known[o + 2] = b * m;
   return o;
 }
-const noise = (x, y) => {
-  let t = (Math.imul(x + 71, 374761393) + Math.imul(y + 13, 668265263)) | 0;
-  t = Math.imul(t ^ (t >>> 13), 1274126177);
-  return ((t ^ (t >>> 16)) >>> 0) / 4294967296;
-};
 /** Slow changes over stone that has been walked on. */
 const worn = (x, y) => {
   const a = floor(x),

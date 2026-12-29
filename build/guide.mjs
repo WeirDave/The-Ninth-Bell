@@ -17,7 +17,7 @@ const PARTS = [
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** The name that GitHub gives to a heading, which the links in the guides use. */
-export const slug = s =>
+const slug = s =>
   s
     .toLowerCase()
     .replace(/[^\p{L}\p{N}_ -]/gu, '')

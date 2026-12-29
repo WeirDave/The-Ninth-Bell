@@ -143,15 +143,13 @@ export function strRow(s, ex = 0) {
   if (s === 21) return [4, 9, 17, 70];
   return [4, 10, 18, 80];
 }
-export const dexMissile = x => (x <= 3 ? -3 : x === 4 ? -2 : x === 5 ? -1 : x < 16 ? 0 : x === 16 ? 1 : x < 19 ? 2 : 3);
-export const dexAC = x =>
-  x <= 3 ? 4 : x === 4 ? 3 : x === 5 ? 2 : x === 6 ? 1 : x < 15 ? 0 : x === 15 ? -1 : x === 16 ? -2 : x === 17 ? -3 : -4;
-export const conHP = (x, warrior) =>
-  x <= 3 ? -2 : x <= 6 ? -1 : x < 15 ? 0 : x === 15 ? 1 : x === 16 ? 2 : warrior ? Math.min(x, 19) - 14 : 2;
-export const wisSave = x => (x <= 3 ? -3 : x === 4 ? -2 : x <= 7 ? -1 : x < 15 ? 0 : Math.min(4, x - 14));
+const dexMissile = x => (x <= 3 ? -3 : x === 4 ? -2 : x === 5 ? -1 : x < 16 ? 0 : x === 16 ? 1 : x < 19 ? 2 : 3);
+const dexAC = x => (x <= 3 ? 4 : x === 4 ? 3 : x === 5 ? 2 : x === 6 ? 1 : x < 15 ? 0 : x === 15 ? -1 : x === 16 ? -2 : x === 17 ? -3 : -4);
+const conHP = (x, warrior) => (x <= 3 ? -2 : x <= 6 ? -1 : x < 15 ? 0 : x === 15 ? 1 : x === 16 ? 2 : warrior ? Math.min(x, 19) - 14 : 2);
+const wisSave = x => (x <= 3 ? -3 : x === 4 ? -2 : x <= 7 ? -1 : x < 15 ? 0 : Math.min(4, x - 14));
 export const learnPct = x => ({ 9: 35, 10: 40, 11: 45, 12: 50, 13: 55, 14: 60, 15: 65, 16: 70, 17: 75, 18: 85 })[x] ?? (x > 18 ? 95 : 0);
 export const reaction = x => (x <= 3 ? -5 : x <= 5 ? -3 : x <= 7 ? -1 : x < 13 ? 0 : [1, 2, 3, 5, 6, 7][Math.min(18, x) - 13]);
-export const wisBonus = x => {
+const wisBonus = x => {
   const b = [0, 0, 0, 0, 0];
   if (x >= 13) b[0]++;
   if (x >= 14) b[0]++;
@@ -197,7 +195,7 @@ const SAVES = {
     [99, 11, 7, 9, 11, 8],
   ],
 };
-export const baseSaves = (group, lv) => SAVES[group].find(r => lv <= r[0]).slice(1);
+const baseSaves = (group, lv) => SAVES[group].find(r => lv <= r[0]).slice(1);
 const MSLOT = [[1], [2], [2, 1], [3, 2], [4, 2, 1], [4, 2, 2], [4, 3, 2, 1], [4, 3, 3, 2], [4, 3, 3, 2, 1], [4, 4, 3, 2, 2]];
 const CSLOT = [[1], [2], [2, 1], [3, 2], [3, 3, 1], [3, 3, 2], [3, 3, 2, 1], [3, 3, 3, 2], [4, 4, 3, 2, 1], [4, 4, 3, 3, 2]];
 /** The spells a mage can add to the book on gaining a level, highest first. Every mage knows the cantrips already. */
@@ -226,7 +224,7 @@ export function turnTarget(lv, rank) {
   return i < 0 ? null : TURN[Math.min(i, 9)];
 }
 
-export function attacksPerRound(cls, lv, spec) {
+function attacksPerRound(cls, lv, spec) {
   if (CLASSES[cls].group !== 'warrior') return 1;
   if (spec) return lv >= 7 ? 2 : 1.5;
   return lv >= 7 ? 1.5 : 1;
@@ -358,12 +356,12 @@ export function levelUp(ch) {
 }
 export const primeBonus = ch => (!ch.measured && CLASSES[ch.cls].prime.every(p => ch.ab[p] >= 16) ? 1.1 : 1);
 
-export function propSum(ch, key) {
+function propSum(ch, key) {
   let t = 0;
   for (const it of Object.values(ch.equip)) if (it && it.props && it.props[key]) t += it.props[key];
   return t;
 }
-export function abilities(ch, buffs = {}) {
+function abilities(ch, buffs = {}) {
   const a = { ...ch.ab };
   let ex = ch.exStr;
   for (const it of Object.values(ch.equip)) if (it?.props) for (const k of ABIL) if (it.props[k]) a[k] += it.props[k];

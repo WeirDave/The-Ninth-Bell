@@ -2,7 +2,7 @@
 import { GW, GH } from './rules.js';
 
 /** How far it will walk, with everything that slows it. One that is caught in a web may break free, so it counts as free. */
-export function paceOf(t) {
+function paceOf(t) {
   let n = t.mv;
   for (const k of ['chill', 'prone', 'slowed']) if (t[k]) n /= 2;
   return n;

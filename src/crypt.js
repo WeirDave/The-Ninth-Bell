@@ -984,7 +984,7 @@ const NOWALL = new Set([
   'coldforge',
   'bunk',
 ]);
-export const ZONES = {
+const ZONES = {
   // [kind, width, weight, options]
   hall: [
     ['loculi', 2, 5, { set: 'mixed' }],

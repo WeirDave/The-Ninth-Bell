@@ -3,6 +3,7 @@ import { CR, DIM, GOLD, g, W, canvas, clamp, inBox, panel, rect, right, text, to
 import { GW, GH } from './rules.js';
 import { emblem } from './icons.js';
 import { outfit } from './outfit.js';
+import { noise } from './noise.js';
 
 /** Where the sheet lies, below the name of the level. The key takes the left of it, and the level is drawn in what remains. */
 export const SHEET = { x: 14, y: 27, w: W - 28, h: 195 },
@@ -108,11 +109,6 @@ export function waysOn(L, seen) {
   return W;
 }
 
-const noise = (x, y) => {
-  let t = (Math.imul(x + 71, 374761393) + Math.imul(y + 13, 668265263)) | 0;
-  t = Math.imul(t ^ (t >>> 13), 1274126177);
-  return ((t ^ (t >>> 16)) >>> 0) / 4294967296;
-};
 /** A picture with a dark outline round it, so that it stands out from the parchment. (x, y) is its middle. */
 function mark(k, x, y) {
   g.drawImage(emblem(k, true), Math.round(x) - 7, Math.round(y) - 7);

@@ -117,7 +117,7 @@ export function record(yes, version, settings) {
 
 const people = L => L.map(m => `${m.cls || m.kind} ${m.level || ''}:${m.hp}`).join(' ');
 /** The state of the game in a few words and numbers. `room` is the one that the party stands in, and `page` what lies over the game. */
-export function gist({ S, F, page, room }) {
+function gist({ S, F, page, room }) {
   if (!S) return { page };
   return {
     page,

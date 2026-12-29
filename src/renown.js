@@ -9,7 +9,7 @@ const START = 10,
   MOST_BOUNTIES = 3,
   SHOWN = 3;
 /** Things that the town would hear about: how much each counts, when it is true, and how the journal puts it. */
-export const REPUTE = [
+const REPUTE = [
   [1, g => g.flag('kind'), 'I offered to leave half of my reward for the spring planting.'],
   [2, g => g.q('tam') >= 3, 'I laid Tam Harrow to rest and brought his ring home.'],
   [2, g => g.q('isaude') >= 3, 'I found Sister Isaude alive.'],

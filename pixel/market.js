@@ -453,7 +453,7 @@ export function trade(S, id, k) {
   });
 }
 /** How far a weapon is improved when somebody gets it from Bastien. A rarer one comes improved once, or a common weapon would be the better buy. */
-export const newPlus = k => (WEAPONS[k].cost ? 1 : 0);
+const newPlus = k => (WEAPONS[k].cost ? 1 : 0);
 export const choiceOf = m => CHOICE[m.cls];
 /** The rarer weapons that Bastien has on this visit. There are other ones after every trip, and always at least two that each kind of person can use. */
 export function rarities(S) {

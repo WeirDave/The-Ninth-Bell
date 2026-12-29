@@ -40,8 +40,7 @@ const EVENTS_AT = [4, 4, 4, 4, 4, 4],
   NOTES_AT = [3, 3, 3, 3, 3, 3];
 /** How far one thing can be improved: once more when the third level has been reached, and again on the fifth. */
 export const topOf = S => 3 + (S.deepest >= 3 ? 1 : 0) + (S.deepest >= 5 ? 1 : 0);
-export const DEEPEST = 6,
-  AREA = d => ['undercroft', 'ossuary', 'foundry'][(d - 1) >> 1];
+export const DEEPEST = 6;
 
 /** The game's own dice. They are saved with it, so that loading does not roll again. */
 export const dice = S => {
@@ -194,7 +193,7 @@ export function treasure(S, d = S.depth || S.deepest, not = [], r = () => dice(S
 export const canWear = (m, k) =>
   fits(k, m) && !m.finds.includes(k) && m.finds.filter(g => placeOf(g) === placeOf(k)).length < roomIn(placeOf(k));
 /** The ordinary weapon that somebody has, as an item. */
-export const ownArm = m => ({ k: weaponOf(m), plus: m.plus.w || 0, shot: m.shot || 0 });
+const ownArm = m => ({ k: weaponOf(m), plus: m.plus.w || 0, shot: m.shot || 0 });
 /** Takes the weapon out of somebody's hand and returns it. How much of the quiver of a find is gone is kept in `low`, or changing weapons would fill it. */
 export function putDown(m) {
   const f = at(m, 'weapon');
@@ -583,7 +582,7 @@ const EASE = [1, 0.95, 0.92, 0.88, 0.84, 0.8];
 /** `S.tough` is the setting "Enemies": see danger.js. All of them give enemies more hit points on every level further down. */
 export const growth = S =>
   (1 + (S.tough === STRONGER ? 0.15 * Math.max(0, S.depth - 1) : 0.09 * Math.max(0, S.depth - 2))) * (0.55 + 0.15 * (sizeOf(S) - 1));
-export const growOf = S => growth(S) * (alone(S) ? 1 : EASE[Math.min(6, Math.max(1, S.depth)) - 1]);
+const growOf = S => growth(S) * (alone(S) ? 1 : EASE[Math.min(6, Math.max(1, S.depth)) - 1]);
 /** What the setting adds to the enemies of this level. */
 const edgeIn = S => edgeOf(S.tough, S.depth, sizeOf(S), alone(S));
 /** The hit points of an enemy in the open room, before anybody has hurt it. */
@@ -944,8 +943,8 @@ export function camp(S) {
   return true;
 }
 /** The spells and the prayers that somebody has ready, as often as each was chosen. */
-export const spellsOf = m => m.spells.filter(k => SPELLBOOK.includes(k)).slice(0, slots(m));
-export const prayersOf = m => (m.prayers || []).slice(0, praying(m));
+const spellsOf = m => m.spells.filter(k => SPELLBOOK.includes(k)).slice(0, slots(m));
+const prayersOf = m => (m.prayers || []).slice(0, praying(m));
 /** Everything that somebody can use only so often between two rests: { k, n, left }. */
 export const castsLeft = m =>
   [...new Set([...kitOf(m.cls, m.wep, m), ...spellsOf(m), ...m.talents.map(t => TALENTS[t].ab)])]
@@ -989,7 +988,7 @@ function rested(S) {
   if (choosersOf(S).length) S.stage = 'spells';
 }
 /** What a bed at the inn costs each person. */
-export const BED = 3;
+const BED = 3;
 /** The price of a night for everybody. A party that cannot pay it sleeps for nothing, or it could be left without spells and without a way to earn. */
 export const nightCost = S => {
   const n = BED * S.party.length;

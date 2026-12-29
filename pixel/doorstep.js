@@ -107,7 +107,7 @@ export const TOLD = {
 };
 const half = (r, of) => r.pack.filter(of).length * 2 >= r.pack.length;
 /** Whether most of those inside are living people who have sworn themselves to the bell. */
-export const areSworn = r => half(r, k => k === 'sworn');
+const areSworn = r => half(r, k => k === 'sworn');
 /** Whether most of those inside are dead, and so are looking for the girl. */
 export const areDead = r => !areSworn(r) && half(r, k => FOES[k].undead);
 

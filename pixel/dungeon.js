@@ -29,7 +29,7 @@ const shuffle = (r, list) => {
 
 export const DEPTHS = 6;
 export const areaOf = depth => (depth < 3 ? 'undercroft' : depth < 5 ? 'ossuary' : 'foundry');
-export const isBoss = depth => depth % 2 === 0;
+const isBoss = depth => depth % 2 === 0;
 const LEVEL_NAME = [
   'The Upper Undercroft',
   'The Lower Undercroft',

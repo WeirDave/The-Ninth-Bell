@@ -52,7 +52,7 @@ const CAM0 = new THREE.Vector3(1, 1.72, 1).normalize(),
   CAMB = new THREE.Vector3(1, 1.02, 1).normalize();
 const QXP = { main: { 2: 1000, 3: 2000, 4: 3000, 5: 6000, 6: 8000, 7: 12000 } };
 /** What Sister Isaude wears while she is shut in the cell. */
-export const CAPTIVE = {
+const CAPTIVE = {
   armor: 'robe',
   cloth: '#4a4138',
   cloth2: '#2b2622',
@@ -198,7 +198,7 @@ export const OWN = ['auto', 'before'];
 /** Whether a saved game has everything without which it cannot be shown in the list or begun. */
 const is = q => !!q && typeof q === 'object' && !Array.isArray(q),
   fine = p => is(p) && is(p.ch) && !!CLASSES[p.ch.cls] && typeof p.ch.name === 'string' && is(p.ch.equip);
-export const readable = s =>
+const readable = s =>
   is(s) &&
   s.v === 1 &&
   Array.isArray(s.party) &&

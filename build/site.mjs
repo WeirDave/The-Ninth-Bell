@@ -87,7 +87,7 @@ export function choice(solid) {
   );
 }
 /** The notice of the one font on that page, which has to go with every copy of it. */
-export function fontNotice() {
+function fontNotice() {
   const name = 'IM Fell English SC (font)',
     L = fs
       .readFileSync(file('THIRD-PARTY-NOTICES.txt'), 'utf8')

@@ -636,6 +636,28 @@ test('an old companion waits at the inn until the game ends, and the page asks b
   assert.deepEqual(over, []);
 });
 
+test('a double click on "Hire" hires somebody, and does not send them back at once', () => {
+  const S = game('fighter', 400),
+    G = stageOf(S),
+    draw = () => frame(G, () => drawTown(G)),
+    press = () => {
+      ui.hot.findLast(b => b.x === 346 && b.y === 181).fn();
+      draw();
+    };
+  openPlace('inn');
+  draw();
+  ui.hot.findLast(b => b.tipKey?.hire === S.recruits[0].id).fn();
+  draw();
+  press();
+  assert.equal(S.party.length, 2);
+  // Every picture here is five seconds after the last one.
+  ui.now -= 4800;
+  press();
+  assert.equal(S.party.length, 2);
+  press();
+  assert.equal(S.party.length, 1, 'later it is meant');
+});
+
 test('nobody pays for a night that brings nothing back, and other spells can be chosen without one', () => {
   const S = game('mage', 100),
     G = stageOf(S),

@@ -77,6 +77,23 @@ test('names keep their accents, typed or on a phone', async () => {
   assert.ok(see('Josó'));
   assert.equal(asked.answer, '');
 });
+test('"Follow the dice" keeps the dice that lie there, and takes the class that was named beside them', async () => {
+  let n = 0;
+  for (let i = 0; i < 6; i++) {
+    await dice();
+    await push('Roll the dice');
+    while (!button('Roll again')) await frame();
+    await frame(3);
+    const told = words().find(s => /^Suits an? .* best$/.test(s));
+    if (!told) continue;
+    const cls = told.split(' ')[2];
+    await push('Choose for me');
+    await push('Follow the dice');
+    assert.ok(see(`Human ${cls}`), `${told}: ${words().join(' | ')}`);
+    n++;
+  }
+  assert.ok(n > 2, 'most dice suit somebody');
+});
 test('the last step shows how strong the enemies are, and a click changes it for the new game', async () => {
   opt.tough = ORDINARY;
   await dice();

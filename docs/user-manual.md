@@ -199,7 +199,7 @@ A new game begins with the story in four pictures. "Skip" passes over them. Then
 
 | Choice | What it does |
 |---|---|
-| **Follow the dice** | Rolls first, and takes whichever of the fighter, cleric, thief and mage suits the scores best |
+| **Follow the dice** | Keeps the dice that have been rolled, and takes the class that is named beside them. If none have been rolled, it rolls first, and takes whichever of the fighter, cleric, thief and mage suits the scores best |
 | **Totally random** | Takes any of those four classes, and then rolls until the scores are good enough for it. The highest score can be one that the class has little use for |
 
 **1. The dice.** Each of the six ability scores is the sum of four six-sided dice without the lowest. They can be rolled as often as wanted, and two scores can be exchanged.

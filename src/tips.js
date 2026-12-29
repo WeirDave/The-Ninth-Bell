@@ -434,4 +434,3 @@ export const SPEC = {
   great: 'You begin with a greatsword. It hits very hard, but you cannot carry a shield.',
   bow: 'You begin with a longbow, and with a sword and a shield in reserve. You fight best from a distance.',
 };
-export const spellHow = (k, key) => how(SPELLS[k].target, key);

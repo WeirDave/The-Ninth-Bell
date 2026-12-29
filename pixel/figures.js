@@ -381,19 +381,19 @@ export function hood(f, x, y, R, { deep = 0, tip = 0 } = {}) {
     { b: -0.4 - deep },
   );
 }
-export function brim(f, x, y, R, { wide = 13, up = 0 } = {}) {
+function brim(f, x, y, R, { wide = 13, up = 0 } = {}) {
   f.ell(x, y, wide, 2.7, R, { b: up });
 }
 
 // ---------- shields and what else the other hand holds
-export function roundShield(f, x, y, C, R) {
+function roundShield(f, x, y, C, R) {
   f.ell(x, y, 9, 10.2, C.steel, { b: 0.1 });
   f.ell(x, y, 7.2, 8.4, R, { b: 0.1 });
   f.dots(x - 1, y - 7, Array(14).fill('wws'), { w: C.white[4], s: C.white[2] });
   f.dots(x - 6, y - 1, ['w'.repeat(12), 'w'.repeat(12), 's'.repeat(12)], { w: C.white[4], s: C.white[2] });
   f.ell(x + 0.3, y, 2.9, 2.9, C.gold);
 }
-export function tallShield(f, x, y, C, R) {
+function tallShield(f, x, y, C, R) {
   const P = k => [
     [x - 8 + k, y - 11 + k],
     [x + 8 - k, y - 11 + k],

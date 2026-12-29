@@ -6,7 +6,7 @@ import { dist, rnd } from './util.js';
 
 const back = (t = 'Sit quietly for a while.') => [t, 'fire'];
 /** Each companion has three things to say, in order. `at` is how deep the party must have been. A choice is kept in flags.bond. */
-export const STORIES = {
+const STORIES = {
   brannoc: [
     {
       at: 1,

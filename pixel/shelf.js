@@ -37,7 +37,7 @@ export const sayHow = e =>
     ? `Fell on level ${e.d}, ${LEVELS[e.d]?.n || 'under the abbey'}`
     : (ENDINGS[e.end]?.n || 'Finished') + (e.ends ? `, and ${e.ends.length - 1} more` : '');
 /** What came of what the game left behind, or ''. */
-export const sayLeft = e =>
+const sayLeft = e =>
   e.end === FELL ? (e.found ? 'Their pack was found' : 'Their pack is still down there') : e.keep ? `Left behind: ${GEAR[e.keep].n}` : '';
 
 export function drawShelf(G) {

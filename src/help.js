@@ -1,7 +1,7 @@
 // What "How to play" says, in sections. `k` gives the key that does something, as the player has set it.
 
 /** Hints that the game has shown, the latest first. A save from before they were kept holds only a mark for each, which says nothing. */
-export const hintsOf = g =>
+const hintsOf = g =>
   Object.entries(g?.hints || {})
     .filter(([, s]) => typeof s === 'string')
     .map(([, s]) => s)

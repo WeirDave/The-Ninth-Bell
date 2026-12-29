@@ -8,7 +8,7 @@ import { rnd, dist } from './util.js';
 import { S } from './audio.js';
 
 /** How many bells a level has, and who gets up when they toll. The Undercroft is where new characters learn to fight, and the mine was never the abbot's. */
-export const BELLS = { l2: { n: 2, m: 'skeleton' }, l5: { n: 3, m: 'skelguard' } };
+const BELLS = { l2: { n: 2, m: 'skeleton' }, l5: { n: 3, m: 'skelguard' } };
 /** Strikes until a bell is silent, rounds between two tolls, how many of its dead can stand at once, and how often it tolls at most. */
 export const STRIKES = 3,
   EVERY = 2,

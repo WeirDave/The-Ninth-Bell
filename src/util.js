@@ -43,7 +43,7 @@ export const rnd = new RNG((Date.now() ^ (Math.random() * 1e9)) >>> 0);
 export const d = (n, r = rnd) => r.i(1, n);
 export const d20 = (r = rnd) => r.i(1, 20);
 const cache = {};
-export function parseDice(s) {
+function parseDice(s) {
   if (cache[s]) return cache[s];
   const m = /^(\d+)d(\d+)([+-]\d+)?$/.exec(s);
   return (cache[s] = m ? [+m[1], +m[2], +(m[3] || 0)] : [0, 0, +s || 0]);

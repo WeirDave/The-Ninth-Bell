@@ -11,7 +11,7 @@ export const CALL = [
   [1.06, 0.5, 659.3, 1],
 ];
 /** The strokes of the drum as [when, loudness]: a short roll that swells, and then one stroke under each of the long notes. */
-export const STROKES = [...Array.from({ length: 8 }, (_, i) => [i * 0.037, 0.25 + i * 0.07]), [0.3, 1], [0.66, 0.8], [1.06, 1]];
+const STROKES = [...Array.from({ length: 8 }, (_, i) => [i * 0.037, 0.25 + i * 0.07]), [0.3, 1], [0.66, 0.8], [1.06, 1]];
 
 function blow(w, sr, [at, long, f, v]) {
   const from = Math.round(at * sr),

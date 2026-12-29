@@ -1,13 +1,10 @@
 // The furniture of the rooms in themes.js, as boxes and drums. The halls and the fights build it from the same parts. No drawing.
+import { noise } from './noise.js';
 
 /** The colours of what it is made of, each with its pattern: a square is 64 wide and high. `null` in place of a colour is the stone of the area, and a third entry makes it shine. */
 const wave = (u, v) => 0.92 + Math.sin(u * 0.6 + v * 0.17) * 0.08;
 /** Lumps `w` wide, each of a brightness of its own between 0 and 1. */
-const lump = (u, v, w) => {
-  let t = (Math.imul(Math.floor(u / w) + 71, 374761393) + Math.imul(Math.floor(v / w) + 13, 668265263)) | 0;
-  t = Math.imul(t ^ (t >>> 13), 1274126177);
-  return ((t ^ (t >>> 16)) >>> 0) / 4294967296;
-};
+const lump = (u, v, w) => noise(Math.floor(u / w), Math.floor(v / w));
 const cell = (u, v, w, h) => {
   const row = Math.floor(v / h),
     a = (((u + (row % 2) * (w / 2)) % w) + w) % w;

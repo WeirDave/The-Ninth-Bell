@@ -28,7 +28,8 @@ import {
   lidMoving,
 } from './walk.js';
 import { CROSS, SHEET } from './map.js';
-import { drawTown, townKey, drawBehind, glow } from './town.js';
+import { drawTown, townKey, drawBehind } from './town.js';
+import { glow } from './street.js';
 import { betterBy, worthOf } from './market.js';
 import * as Thief from './thief.js';
 import * as Skills from './skills.js';

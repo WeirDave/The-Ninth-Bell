@@ -126,6 +126,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `ground.js` | Where the squares of a fight lie on the screen, and which can be seen |
 | `room.js` | The room of a fight |
 | `walk.js` | The halls in first person |
+| `masonry.js` | The pictures of walls, floors and wood in the halls |
 | `mist.js` | Mist, smoke and water in the halls |
 | `chest.js` | The shape of a chest and how it opens |
 | `omens.js` | What stands for each event in the halls |
@@ -134,7 +135,8 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `vermin.js` | The small animal that runs from the torch in the halls |
 | `map.js` | The large map |
 | `journal.js` | The journal and what is written in it |
-| `town.js`, `talk.js` | The town, and conversations |
+| `town.js`, `talk.js` | The town and what can be done in it, and conversations |
+| `street.js` | The six buildings of the town, and the brushes that everything there is painted with |
 | `notices.js` | The words on the notice board and of people who walk by |
 | `character.js` | The page about one person |
 | `known.js` | The pictures of what somebody can cast or use, for that page and the inn |
@@ -167,6 +169,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `icons.js` | The pictures on buttons, on the large map and in lists |
 | `icons-late.js` | The pictures of the masteries, the late finds and the bronze |
 | `shade.js` | Lights the pictures that are kept as letters |
+| `noise.js` | Chance that is the same every time, for stains and rough stone |
 | `model.js` | The tools that figures are painted with |
 | `figures.js`, `arms.js`, `worn.js` | The party, what they hold, and what finds look like on them |
 | `townsfolk.js`, `monsters.js` | The people of Vessen, and the enemies |

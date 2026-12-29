@@ -8,7 +8,7 @@ export const TOP = 5;
 /** The light on a weapon of each step, as in the forge. */
 const LIGHT = [, ['b8d8f0', 'ffffff'], ['58c8f8', 'e8fcff'], ['ffc840', 'fff8c0'], ['ff8a5a', 'ffe8d0'], ['c88aff', 'f8ecff']];
 /** What a weapon can do beside its number. */
-export const POWERS = {
+const POWERS = {
   flame: { n: 'Flaming', d: 'Burns for 1d6 more.', fire: 1, light: ['ff8a28', 'fff0a0'] },
   ward: { n: 'Warding', d: 'Enemies hit 5% less often.', ac: 1 },
   swift: { n: 'Swift', d: 'Moves one square further.', mv: 1 },

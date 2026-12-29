@@ -30,7 +30,8 @@ globalThis.ImageData = class {
   }
 };
 const { ui, tw, wrap, W } = await import('../pixel/draw.js'),
-  { drawTown, openPlace, inPlace, PLACES } = await import('../pixel/town.js');
+  { drawTown, openPlace, inPlace } = await import('../pixel/town.js'),
+  { PLACES } = await import('../pixel/street.js');
 const street = () => {
   const S = newGame(3, makeMember({ name: 'Rowan', cls: 'fighter', race: 'human', ab: rollFor('fighter', 'human', rng(3)).ab }));
   S.stage = 'town';

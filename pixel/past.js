@@ -22,7 +22,7 @@ const MOST = 200;
 export const FELL = 'fallen';
 
 /** Every ending of a game in the book. */
-export const endsOf = e => e.ends || [e.end];
+const endsOf = e => e.ends || [e.end];
 /** The entry with these endings added to the one it has. A list is only kept if there is more than one. */
 function withEnds(e, more) {
   const L = [...new Set([...(Array.isArray(more) ? more.filter(k => typeof k === 'string' && k !== FELL) : []), e.end])];

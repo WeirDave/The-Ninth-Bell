@@ -31,7 +31,8 @@ import {
   keyed,
 } from './draw.js';
 import { figure, stand, bust, className, blend } from './talk.js';
-import { indoors, stone, dither, glow } from './town.js';
+import { indoors } from './town.js';
+import { stone, dither, glow } from './street.js';
 import { SFX } from './sound.js';
 import { ring } from './focus.js';
 import * as Shop from './market.js';

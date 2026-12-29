@@ -270,7 +270,7 @@ const PAIR_WORDS = {
 /** Whose armour somebody of two classes wears: the lighter of the two, because a mage cannot cast and a thief cannot hide in more. */
 export const wears = cls => partsOf(cls).reduce((a, b) => (CLASSES[b].ac >= CLASSES[a].ac ? b : a));
 /** What somebody has on top of the mean of two classes if one of them is a mage, who is also a level or two behind. Without it, they fell in half of all fights on the lower levels. */
-export const ROBE = 6;
+const ROBE = 6;
 for (const id of PAIRS) {
   const [a, b] = partsOf(id).map(c => CLASSES[c]),
     mean = k => (a[k] + b[k]) / 2,
@@ -297,7 +297,7 @@ export const slots = m => (isA(m, 'mage') ? (isPair(m.cls) ? 2 : 4) + (m.talents
 /** How many prayers a cleric chooses, alone or as one of two classes. Turn Undead comes on top. */
 export const praying = m => (isA(m, 'cleric') ? 3 : 0);
 /** What every cleric had before there was a choice: Cure Wounds twice, and Bless. */
-export const DEFAULT_PRAYERS = ['cure', 'cure', 'bless'];
+const DEFAULT_PRAYERS = ['cure', 'cure', 'bless'];
 /** Gives somebody the cantrip and the prayers that they begin with, if they have none written down. */
 export function chooses(m) {
   if (isA(m, 'mage')) m.cantrip ??= 'ember';
@@ -589,7 +589,7 @@ export function nameFor(race, r, taken = []) {
   return pick(r, free.length ? free : NAMES[race]);
 }
 /** A race that can be this class. About half of all people in Vessen are human. */
-export function raceFor(cls, r) {
+function raceFor(cls, r) {
   const L = Object.keys(RACES).filter(k => RACES[k].classes.includes(cls));
   return L.includes('human') && r() < 0.45 ? 'human' : pick(r, L);
 }
@@ -876,7 +876,7 @@ export function guessLeaning(m) {
   return Object.keys(L).reduce((a, b) => (worth(b) > worth(a) ? b : a));
 }
 /** Moves the best of what was rolled to the scores that matter most, as far as somebody can still have their class. */
-export function arrange(cls, race, ab, best) {
+function arrange(cls, race, ab, best) {
   let q = { ...ab };
   best.forEach((k, i) => {
     for (const j of ABILITIES.filter(a => !best.slice(0, i + 1).includes(a) && q[a] > q[k]).sort((a, b) => q[b] - q[a])) {

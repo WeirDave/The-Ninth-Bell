@@ -176,7 +176,6 @@ const HEROES = {
   isaude: { name: 'Isaude', hp: 31, ac: 4, thac0: 17, mv: 5, sv: 60, bar: ['mace', 'cure', 'bless', 'turn'] },
 };
 export { FOES };
-export const HEROHP = k => HEROES[k].hp;
 /** The weapon that an action is done with, or undefined. Runs from versions 2.0 and 2.1 have no `arms`, and none of this applies to them. */
 const weaponIn = (u, ab) =>
   u.arms && (ab === 'dagger' || ab === 'whirl' ? armed(u.arms.near) : ab === 'pin' || ab === 'volley' ? armed(u.arms.far) : armed(ab));

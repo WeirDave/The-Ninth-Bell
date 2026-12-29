@@ -17,7 +17,7 @@ export const airOn = () => mist.amount > 0 && !mist.tired;
  * hang: the banks are smoke, which gathers under the ceiling.
  * haze: what hangs between the eye and the far end of a hall, and `up` how high it stands, as a part of the picture. wet: how much of the floor is under water, `film` how much of the rest shines.
  */
-export const AIRS = {
+const AIRS = {
   undercroft: { c: [138, 180, 206], a: 0.8, gap: 0.42, flow: 0.1, haze: 0.04, up: 0.5, wet: 0.3, film: 0.22, own: 0.17 },
   ossuary: {
     c: [206, 190, 156],
@@ -121,7 +121,7 @@ function patterns() {
  * Where the picture has to stay clear, as [column, row, half the width, half the height, how much mist may stay]: everything that somebody has to find, use or step over.
  * A thing that nobody has found is left out, or the clear patch would give it away. A wire that can only just be made out is as clear as it can be seen.
  */
-export function clearings(V) {
+function clearings(V) {
   const { D, PF, hor, ez } = V,
     L = [],
     open = (x, y, z, w, h, least) => {

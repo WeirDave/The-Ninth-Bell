@@ -24,7 +24,7 @@ export const FACES = {
   Brannoc: { age: 1.1, scar: 1, broken: 1, brow: 0.9, jaw: 0.55, nose: 0.5, cheek: 0.4, stubble: 0.3 },
 };
 /** The numbers behind a face. Companions can override any of them with `look.face`. */
-export function faceOf(o) {
+function faceOf(o) {
   const f = o.sex === 'f' || !!o.child,
     R =
       {

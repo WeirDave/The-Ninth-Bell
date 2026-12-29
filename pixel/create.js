@@ -223,6 +223,9 @@ function swap(a, b) {
     setClass(suits(C.race, C.ab)[0] || null);
   }
 }
+/** Whoever has thrown the dice already keeps them, and gets the class that was named beside them. Otherwise they are thrown now. */
+const followDice = r =>
+  C.dice && chosen() ? { ab: C.ab, dice: C.dice, cls: C.cls, race: C.race, look: C.look, name: nameFor(C.race, r) } : byTheDice(r);
 /** Everything at once, for somebody who would rather play. */
 function chooseForMe(how) {
   const q = how(r);
@@ -299,7 +302,7 @@ export function caption() {
 }
 /** The two ways in which "Choose for me" can go about it. */
 const WAYS = [
-  ['Follow the dice', 'The class suits the roll', byTheDice],
+  ['Follow the dice', 'The class suits the roll', followDice],
   ['Totally random', 'Any of the basic classes', anybody],
 ];
 /** Which of the faces of its class the figure has. */

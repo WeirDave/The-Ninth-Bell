@@ -25,7 +25,8 @@ const DARK = '#1a1420',
   TAU = 6.283,
   flat = { line: false };
 
-const ray = (p, x, y, a, b, n, c = GOLD, r = 0.6, from = 0) => {
+/** Lines that go out from a point to all sides. */
+export const rays = (p, x, y, a, b, n, c = GOLD, r = 0.6, from = 0) => {
   for (let i = 0; i < n; i++) {
     const t = from + (i * TAU) / n;
     p.line(
@@ -222,7 +223,7 @@ export const LATE_ICONS = {
     cross(p, 13, 10.4, 5, 1.2, WH);
   },
   triumph: p => {
-    ray(p, 13, 8.6, 8, 12.8, 9, GOLD, 0.7, Math.PI - 0.1);
+    rays(p, 13, 8.6, 8, 12.8, 9, GOLD, 0.7, Math.PI - 0.1);
     p.cap(7, 24.6, 10.6, 15, 2.4, 2, BL)
       .cap(19, 24.6, 15.4, 15, 2.4, 2, BL)
       .poly(
@@ -251,7 +252,7 @@ export const LATE_ICONS = {
     arrow(p, 13, 16.4, 24.4, 23.4);
   },
   dawn: p => {
-    ray(p, 13, 16, 9, 14.6, 12, GOLD, 0.8, 0.26);
+    rays(p, 13, 16, 9, 14.6, 12, GOLD, 0.8, 0.26);
     p.ell(13, 16, 7.4, 7.4, GO, { clip: (x, y) => y / p.k - p.o < 17 });
     p.poly(
       [

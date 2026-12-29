@@ -735,8 +735,9 @@ test('losing their nerve: somebody charmed neither counts as fallen nor runs, an
     b.y = 1;
     b.hp = b.max = 99;
     assert.ok(!F.tags(a).includes('Running away'));
+    F.d20 = () => 19;
     F.foeTurn(a);
-    assert.ok(!a.dead && b.hp < 99, 'it fights for the party');
+    assert.ok(!a.dead && F.foes.some(o => o !== a && o.hp < o.max), 'it fights for the party');
     a.charmed = 0;
     const x = a.x;
     F.foeTurn(a);

@@ -32,6 +32,7 @@ import { cap } from './keys.js';
 import { K, large } from './large.js';
 import { SFX } from './sound.js';
 import { leaderOf } from './classes.js';
+import { noise } from './noise.js';
 
 // ---------- what the party knows. An entry may only say what somebody has told the party, or what it has read or seen.
 
@@ -410,7 +411,7 @@ function lay(L, used) {
   }
   return P;
 }
-export const CHAPTERS = ['Quests', 'What we have done', 'Notes we found'];
+const CHAPTERS = ['Quests', 'What we have done', 'Notes we found'];
 /** The whole book: { pages, first }. A page is a list of rows with their place, and `first` holds the page on which each chapter begins, always on the left. */
 export function bookOf(S) {
   const quests = questsOf(S),
@@ -480,7 +481,7 @@ export function openJournal(S) {
   journal.open = true;
   SFX.tick();
 }
-export function closeJournal() {
+function closeJournal() {
   if (journal.open) SFX.tick();
   journal.open = false;
   book = null;
@@ -522,11 +523,6 @@ function hand(x, y, s, c, bold, z = 1) {
   }
 }
 
-const noise = (x, y) => {
-  let t = (Math.imul(x + 71, 374761393) + Math.imul(y + 13, 668265263)) | 0;
-  t = Math.imul(t ^ (t >>> 13), 1274126177);
-  return ((t ^ (t >>> 16)) >>> 0) / 4294967296;
-};
 /** Noise without steps, for stains and the grain of wood. */
 const drift = (x, y) => {
   const a = Math.floor(x),

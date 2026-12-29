@@ -15,7 +15,7 @@ const LOOK = `.rescue{position:fixed;inset:0;z-index:99;display:grid;place-items
 .rescue textarea{display:block;width:100%;height:110px;box-sizing:border-box;margin-top:6px;background:#1c1626;color:#cbbfd6;border:1px solid #5c4a66;font:13px/1.4 ui-monospace,monospace;resize:vertical}`;
 
 /** What somebody can send with a report: the version, the browser and the error, and nothing about the player. */
-export const details = (e, version = '') =>
+const details = (e, version = '') =>
   [`The Ninth Bell ${version}`.trim(), globalThis.navigator?.userAgent || '', e?.stack || String(e?.message || e)]
     .filter(Boolean)
     .join('\n')
