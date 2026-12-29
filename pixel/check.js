@@ -205,7 +205,6 @@ function battle(F, party) {
         if (!CLASSES[u.cls] || !thing(u.arms) || !string(u.arms.lead)) lost('copy');
         need(u, 'a', 'bar tal spells prayers', []);
         need(u, 'o', 'uses cd', {});
-        need(u, 'o', 'more', { hit: 0, dmg: 0 });
         only(u, 'bar', k => Object.hasOwn(ABIL, k));
         numbers(u.uses, 1);
         numbers(u.cd, 1);

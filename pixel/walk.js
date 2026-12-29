@@ -22,7 +22,7 @@ import { COATS, SHAPES, nobody, seen as vermin, stir } from './vermin.js';
 import { tell } from './voice.js';
 import { BLOCK, SURFACE, STEPS, isCistern, stepAt } from './cistern.js';
 import { hash } from './noise.js';
-import { DEEP, HUNG, SHALLOW, TH, rgb, texOf, wallOf } from './masonry.js';
+import { BLACK, DEEP, HUNG, SHALLOW, TH, rgb, texOf, wallOf } from './masonry.js';
 
 export const VW = W,
   VH = 227;
@@ -148,6 +148,7 @@ export function dress(level) {
         D.roomAt[i] = r;
         D.floor[i] = (((own || R.floor)?.h[y][x] || 0) / 8) * STEP;
         if (D.floor[i]) D.ground[i] = 5;
+        if (themeOf(R.name)?.gloss && !own) D.ground[i] = BLACK;
       }
     for (const d of R.doors) {
       if (D.doorAt[id(d.x, d.y)] >= 0) continue;

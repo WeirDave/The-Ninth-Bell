@@ -652,7 +652,10 @@ function toolwall(P) {
   bar(51, 55, 68, 78, haft);
   return P;
 }
-/** Floors and ceilings are squares of 64 by 64: four of floor, the way over a platform, then the ceilings. */
+const GLOSS = rgb('24222e');
+/** Which of the floors is the black one. */
+export const BLACK = 9;
+/** Floors and ceilings are squares of 64 by 64: four of floor, the way over a platform, then the ceilings, the wet floor and the black one. */
 function floorsOf(area) {
   const r = rng(area.length * 31 + 2),
     L = [],
@@ -782,6 +785,19 @@ function floorsOf(area) {
     for (let n = 0; n < 260; n++) wet.px(r() * 64, r() * 64, rgb('3f5a48'), 0.6 + r() * 0.5);
   });
   L.push(wet);
+  // The black floor of a room with `gloss` in themes.js: polished slabs with a thin pale joint, and lights lying in them.
+  const black = new Paint(64);
+  black.each((u, v) => {
+    const e = Math.min(u, v, 63.5 - u, 63.5 - v),
+      s = (u + v * 0.6) % 64;
+    black.px(
+      u,
+      v,
+      GLOSS,
+      e < 0.5 ? 2.6 : e < 1.5 ? 0.5 : s > 20 && s < 25 ? 1.7 : s > 27 && s < 29 ? 1.45 : 1 + Math.sin(u * 0.11) * Math.sin(v * 0.09) * 0.12,
+    );
+  });
+  L.push(black);
   return L.map(P => P.done());
 }
 /** What is used in every area. */

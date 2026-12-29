@@ -401,8 +401,10 @@ function tile(B, x, y, h, s) {
     b = m - 16,
     r = rng(x * 3100 + y * 77 + F.seed),
     moss = hex(L.moss);
+  const gloss = !!themeOf(F.look)?.gloss;
   let base = hex(L.stone[floor(r() * 4)]);
-  if (h) base = base.map(v => v + (h > 8 ? 46 : 26));
+  if (gloss) base = [27, 25, 35];
+  if (h) base = base.map(v => v + (gloss ? h : h > 8 ? 46 : 26));
   // The basin of the cistern has just run dry.
   const wet = F.wet ? stepAt(x, y) : 0;
   if (wet) base = base.map((v, k) => v * ([0.6, 0.78, 0.8][k] - (wet > 1 ? 0.1 : 0)));
@@ -425,7 +427,22 @@ function tile(B, x, y, h, s) {
       gv = cut === 2 || cut === 3 ? 0.06 : 0.032,
       own = h ? 1 : tones[(U !== u && u >= 0.5 ? 1 : 0) + (V !== v && v >= 0.5 ? 2 : 0)];
     let q;
-    if (U > 1 - gu || V > 1 - gv) q = 0.5;
+    if (gloss) {
+      // Each square is one slab like dark glass, with a thin pale joint and a light that lies across it.
+      const s = (u + v * 0.6 + x * 0.37 + y * 0.21) % 1;
+      q =
+        u < 0.034 || v < 0.034
+          ? h
+            ? max(...far) * 1.6
+            : 2.2
+          : u > 0.966 || v > 0.966
+            ? 0.5
+            : s > 0.4 && s < 0.5
+              ? 1.7
+              : s > 0.53 && s < 0.57
+                ? 1.4
+                : 1;
+    } else if (U > 1 - gu || V > 1 - gv) q = 0.5;
     else if (u < 0.034) q = far[0];
     else if (v < 0.034) q = far[1];
     else if (U < gu || V < gv) q = 1.22;
@@ -438,7 +455,7 @@ function tile(B, x, y, h, s) {
     }
     const g = shape(u, v);
     if (g && g !== 1) q = g * (0.96 + noise(a + i, j) * 0.07);
-    const mossy = q > 0.4 && worn(u * 6 + sx, v * 6 + y) > green && noise(i + a, j + b) > 0.3;
+    const mossy = !gloss && q > 0.4 && worn(u * 6 + sx, v * 6 + y) > green && noise(i + a, j + b) > 0.3;
     B.lit(a + i, b + j, mossy ? moss : base, mossy ? min(1, q) * 1.05 : q);
     if (wet && worn(u * 2.4 + x * 2.4 + 40, v * 2.4 + y * 2.4) > 0.62) {
       const p = sin(i * 0.3 + x) + cos(j * 0.5 + y * 2);
@@ -450,7 +467,7 @@ function tile(B, x, y, h, s) {
     }
     if (s?.k === 'fire' && worn(i / 4 + 9, j / 3) > 0.3) B.lit(a + i, b + j, hex(noise(i, j) > 0.94 ? 'f0641e' : '342024'));
   }
-  if (r() < 0.3) {
+  if (r() < 0.3 && !gloss) {
     let X = a - 14 + floor(r() * 20),
       Y = b + 9 + floor(r() * 10);
     for (let k = 0; k < 13; k++) {
@@ -460,7 +477,7 @@ function tile(B, x, y, h, s) {
       Y += r() < 0.45 ? 1 : r() < 0.2 ? -1 : 0;
     }
   }
-  if (r() < 0.22)
+  if (r() < 0.22 && !gloss)
     for (let k = 0; k < 4; k++) {
       const X = a - 16 + r() * 30,
         Y = b + 11 + r() * 10;

@@ -10,7 +10,7 @@ const room = (n, told, long, tall, ...wall) => [n, { told, long: long.split(' ')
 /** Said on the way in and before the fight. */
 export const SILENCE =
   'The library of the monks. Four friars still look after it, and a spell of silence lies on the room. No sound can be heard in it, and nobody can cast spells or say prayers.';
-/** `plan` gives a room a floor of its own, see ODD_ROOMS in dungeon.js. In a `silent` room nothing can be heard, and nobody can cast a spell or say a prayer: see `silence` in rules.js. `level` is the only level that has the room, `goal` what has to be done in every fight there, and `pack` its enemies. With `mirror` there is one of them for each of the party: see mirror.js. */
+/** `plan` gives a room a floor of its own, see ODD_ROOMS in dungeon.js. In a `silent` room nothing can be heard, and nobody can cast a spell or say a prayer: see `silence` in rules.js. `level` is the only level that has the room, `goal` what has to be done in every fight there, and `pack` its enemies. With `mirror` there is one of them for each of the party: see mirror.js. A room with `gloss` has a black, polished floor. */
 const odd = (more, [n, t]) => [n, { ...t, ...more }];
 
 export const POOL = {
@@ -116,10 +116,10 @@ export const POOL = {
       room('The Counting House', 'The money of the abbey was counted here.', 'desk coffer', 'books', 'safes', 'scales green', 'books'),
       room('The Last Wardrobe', 'The clothes of the dead were kept here.', 'clothes', 'twist', 'robes', 'linen'),
       odd(
-        { goal: 'slay', pack: ['copy', 'copy', 'copy', 'copy'], mirror: true },
+        { goal: 'slay', pack: ['copy', 'copy', 'copy', 'copy'], mirror: true, gloss: true },
         room(
           'The Mirror Room',
-          'Whoever looks into these mirrors sees themselves as one of the dead. The copies have come out of the glass.',
+          'This is the atonement room. The clergy came here to face themselves in the mirrors and atone for their sins. Now undead copies of the party have come out of the glass.',
           'dresser altar',
           'glass',
           'glass',

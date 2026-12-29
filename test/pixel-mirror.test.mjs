@@ -4,11 +4,14 @@ import assert from 'node:assert/strict';
 import './pixel-screen.mjs';
 import * as Saga from '../pixel/saga.js';
 import { makeLevel } from '../pixel/dungeon.js';
-import { ABIL, Fight, SPELLBOOK, PRAYERBOOK } from '../pixel/rules.js';
+import { ABIL, Fight, diceOf, SPELLBOOK, PRAYERBOOK } from '../pixel/rules.js';
+import { STRENGTHS } from '../pixel/danger.js';
 import * as Mirror from '../pixel/mirror.js';
 import { play } from './pixel-bot.mjs';
 import { game } from './sim/games.mjs';
 import { CLASSES } from '../pixel/party.js';
+import { dress } from '../pixel/walk.js';
+import { BLACK } from '../pixel/masonry.js';
 import * as Draw from '../pixel/draw.js';
 
 const NAME = 'The Mirror Room';
@@ -57,10 +60,43 @@ test('there is one undead copy for each of the party, with the same class, weapo
       assert.ok(f.dmg.every(Number.isFinite) && Number.isFinite(f.hit));
     });
   }
-  // Somebody alone meets four of themselves.
+  // Somebody alone meets only themselves.
   const [S, r] = before(['fighter']);
-  assert.equal(r.pack.length, 4);
-  assert.equal(new Set(Saga.battle(S).foes.map(f => f.name)).size, 1);
+  assert.equal(r.pack.length, 1);
+  assert.deepEqual(
+    Saga.battle(S, false).foes.map(f => f.name),
+    [`Undead ${S.party[0].name}`],
+  );
+});
+
+test('a copy is exactly as strong as the person, for one, two, three or four people and with every setting', () => {
+  for (const L of [['fighter'], ['fighter', 'mage'], ['fighter', 'mage', 'cleric'], ['fighter', 'mage', 'cleric', 'thief']])
+    for (const { k } of STRENGTHS) {
+      const [S] = before(L);
+      S.tough = k;
+      const F = Saga.battle(S, false);
+      assert.equal(F.foes.length, L.length);
+      F.foes.forEach((f, i) => {
+        const h = F.heroes[i],
+          w = Mirror.wielding(Mirror.copyOf(h), f.way);
+        assert.equal(f.max, h.max);
+        assert.deepEqual([f.dmg, f.hit], [w.dmg, w.hit]);
+        const [n, s, p] = diceOf(h, f.way);
+        assert.deepEqual(f.dmg, [n, s, p]);
+      });
+    }
+});
+
+test('the floor of the Mirror Room is black in the halls, and no other floor is', () => {
+  for (let seed = 1, met = 0; met < 3; seed++) {
+    const L = makeLevel(seed, 3),
+      D = dress(L);
+    for (const R of L.rooms) {
+      const at = D.ground[(R.y + 5) * D.w + R.x + 5];
+      assert.equal(at === BLACK, R.name === NAME, R.name);
+      if (R.name === NAME) met++;
+    }
+  }
 });
 
 test('the copies follow a change in the party until the fight, and nothing they do changes the party', () => {
@@ -69,6 +105,12 @@ test('the copies follow a change in the party until the fight, and nothing they 
   S.party.pop();
   Saga.meetRoom(S, r.id, 0);
   assert.equal(r.pack.length, 2);
+  // Also after something has been tried at the door.
+  r.tries = [{ k: 'listen', ok: true }];
+  S.party.pop();
+  Saga.meetRoom(S, r.id, 0);
+  assert.equal(r.pack.length, 1);
+  r.tries = [];
   const F = Saga.battle(S, false),
     [h] = F.heroes,
     [f] = F.foes;

@@ -70,7 +70,7 @@ import { inPlace, arrow } from './town.js';
 import { openGrowth, rising } from './growth.js';
 import { journal, openJournal, journalKey } from './journal.js';
 import { SFX, quell, wake } from './sound.js';
-import { SILENCE, isSilent } from './themes.js';
+import { SILENCE, isSilent, themeOf } from './themes.js';
 import { roomAt } from './dungeon.js';
 import { soundOf } from './blows.js';
 import { CRAFT, endOf, flightOf } from './cunning.js';
@@ -1794,6 +1794,17 @@ function drawUnit(v) {
     [x, y] = foot(v),
     f = v.fade;
   if (u.dead && f <= 0) return;
+  // A polished floor shows everybody upside down.
+  if (themeOf(F.look)?.gloss && !u.down) {
+    const k = shapeOf(u),
+      S = sprite(k, palOf(k), v.flip);
+    g.save();
+    g.globalAlpha = 0.26 * f * (u.tags.includes('Invisible') ? 0.3 : 1);
+    g.translate(0, (y + 1) * 2);
+    g.scale(1, -1);
+    g.drawImage(S, x - S.width / 2, y - S.height + 2);
+    g.restore();
+  }
   // The shadow, and the circle of whoever has the turn.
   const low = y - (v.dy || 0),
     half = (j, r) => Math.round(r * 2 * Math.sqrt(Math.max(0, 1 - (j / (r * 0.49)) ** 2))) / 2;

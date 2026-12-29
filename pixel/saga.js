@@ -553,12 +553,14 @@ export const roomOf = S => S.levels[S.depth].rooms.find(r => r.id === S.enc?.roo
 /** A room with enemies of its own has them in games from before that too, unless something has been tried at the door or a fight has been lost there. */
 export function housed(S, id) {
   const r = S.levels[S.depth].rooms.find(q => q.id === id),
-    own = themeOf(r.name)?.pack;
-  if (own && r.pack.length && !r.cleared && !r.worn && !triesOf(r).length)
-    r.pack = themeOf(r.name).mirror ? Array(alone(S) ? sizeOf(S) : S.party.length).fill(own[0]) : [...own];
+    own = themeOf(r.name);
+  if (!own?.pack || !r.pack.length || r.cleared) return;
+  // A mirror shows whoever stands before it, and nobody else: one copy for each of the party, whatever has happened here before.
+  if (own.mirror) r.pack = Array(S.party.length).fill(own.pack[0]);
+  else if (!r.worn && !triesOf(r).length) r.pack = [...own.pack];
 }
 /** The hit points of the undead copy of `m` in this room. */
-export const copyHpIn = (S, m) => copyHp(full(m).max, growOf(S) * wornOf(roomOf(S)), edgeIn(S).hp);
+export const copyHpIn = (S, m) => copyHp(full(m).max, wornOf(roomOf(S)));
 export function meetRoom(S, id, door) {
   housed(S, id);
   S.enc = { room: id, door, seed: Math.floor(dice(S) * 1e9), at: S.pos && { ...S.pos } };
@@ -683,7 +685,8 @@ export function battle(S, begin = true) {
     kit: r.kit,
     room: { ...r.floor, ...placesIn(S, r, door) },
     risen: RISEN[S.levels[S.depth].area],
-    grow: growOf(S) * wornOf(r),
+    // A copy is as strong as whoever it shows, however many there are.
+    grow: (themeOf(r.name)?.mirror ? 1 : growOf(S)) * wornOf(r),
     party,
     potions: S.potions,
     blessed: S.next.blessed,

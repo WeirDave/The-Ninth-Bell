@@ -4,9 +4,8 @@ import { ABIL, aloud, boltsOf, cureOf, diceOf, harmOf, rangeOf } from './rules.j
 import { armed } from './weapons.js';
 import { isA } from './classes.js';
 
-/** What a copy has of the hit points of the person. With all of them, a room would be much harder than the others on its level. */
-export const FAINT = 0.65;
-export const copyHp = (max, grow, more = 1) => Math.max(1, Math.round(max * FAINT * grow * more));
+/** A copy is as strong as the person: neither the level nor the setting "Enemies" adds anything to it. `worn` is less than 1 after a fight that was lost here. */
+export const copyHp = (max, worn) => Math.max(1, Math.round(max * worn));
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
   near = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= 1;
 /** Talents that only make numbers better, and work for both sides. */
@@ -47,14 +46,14 @@ export function waysOf(u) {
   return [...new Set(L)];
 }
 /** The numbers of an attack with `k`, under the names that every enemy has them by. */
-export function wielding(u, k, more = { hit: 0, dmg: 0 }) {
+export function wielding(u, k) {
   const W = armed(k),
     mind = !!ABIL[k]?.can,
     [n, s, p] = diceOf(u, k) || [1, 4, u.plus || 0];
   return {
     way: k,
-    dmg: [n, s, p + more.dmg],
-    hit: (mind && u.arc ? u.arc.hit : u.own) + (W?.hit || 0) + (ABIL[k]?.aim || 0) + more.hit,
+    dmg: [n, s, p],
+    hit: (mind && u.arc ? u.arc.hit : u.own) + (W?.hit || 0) + (ABIL[k]?.aim || 0),
     range: W?.near ? 0 : rangeOf(u, k) || 0,
     shot: ABIL[k]?.shot || W?.shot || 'arrow',
     swings: W?.throws ? 2 : 1,
@@ -65,7 +64,7 @@ export function choose(F, u) {
   for (const k in u.cd) if (u.cd[k]) u.cd[k]--;
   const L = waysOf(u).filter(k => !u.cd[k] && !(F.hush && aloud(k))),
     beset = F.up.some(h => near(h, u)),
-    of = k => wielding(u, k, u.more),
+    of = k => wielding(u, k),
     close = L.find(k => !of(k).range),
     ranged = L.find(k => of(k).range);
   // A thief who can stab somebody from behind puts the bow away.
@@ -181,7 +180,7 @@ export function cast(F, u, { k, t }) {
   else if (['hands', 'cone', 'ice', 'flames', 'acid', 'fireball', 'bolt', 'web', 'grease'].includes(k)) F.hurl(u, k, x, y, L, t);
   else if (k === 'orb' || k === 'smite') {
     const was = { dmg: u.dmg, hit: u.hit, range: u.range, shot: u.shot };
-    Object.assign(u, wielding(u, k, u.more), { swings: u.swings, range: A.range, shot: A.shot });
+    Object.assign(u, wielding(u, k), { swings: u.swings, range: A.range, shot: A.shot });
     F.strike(u, t, null);
     Object.assign(u, was);
   } else if (k === 'light') {

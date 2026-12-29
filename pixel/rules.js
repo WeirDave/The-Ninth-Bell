@@ -792,13 +792,12 @@ export class Fight {
       hp = foeHp(kind, this.depth, this.grow * (E.hp || 1)),
       [n, s, p] = F.dmg;
     if (kind === 'copy') {
-      // One for each of the party. Somebody alone meets the same one several times.
+      // One for each of the party.
       const L = this.heroes,
         h = L[i % L.length],
-        full = Mirror.copyHp(h.max, this.grow, E.hp),
-        more = { hit: E.hit || 0, dmg: E.dmg || 0 };
-      const u = this.put(kind, 'foe', x, y, { ...F, ...Mirror.copyOf(h), more, hp: full, max: full, left: 0 });
-      Object.assign(u, Mirror.wielding(u, u.way, more));
+        full = Mirror.copyHp(h.max, this.grow);
+      const u = this.put(kind, 'foe', x, y, { ...F, ...Mirror.copyOf(h), hp: full, max: full, left: 0 });
+      Object.assign(u, Mirror.wielding(u, u.way));
       return u;
     }
     return this.put(kind, 'foe', x, y, {
