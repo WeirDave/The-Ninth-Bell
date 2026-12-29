@@ -168,7 +168,7 @@ export function rung(F, u, A, was) {
 export function done(F, u, ab, A, t, dead, free) {
   if (['cure', 'serious', 'lay'].includes(ab) && wears(u, 'beads') && t && !t.safe) {
     t.safe = 1;
-    F.emit('aura', { t: t.id, c: 'fff0b0', s: 'ward' });
+    F.emit('aura', { t: t.id, c: 'fff0b0', fx: 'protect', s: 'ward' });
   }
   if (
     A.sp &&
@@ -203,14 +203,14 @@ export function deed(F, u, ab, x, y) {
   u.acted = false;
   if (ab === 'surge') {
     u.extra = 1;
-    F.emit('aura', { t: u.id, c: '8af08a', s: 'ward' });
+    F.emit('aura', { t: u.id, c: '8af08a', fx: 'haste', s: 'haste' });
     say(F, u, 'Second Breath');
     return;
   }
-  F.emit('aura', { t: u.id, c: 'c8a0ff' });
+  F.emit('aura', { t: u.id, c: 'c8a0ff', fx: 'blink', s: 'blink' });
   u.x = x;
   u.y = y;
   u.stuck = 0;
-  F.emit('aura', { t: u.id, c: 'c8a0ff', s: 'ward' });
+  F.emit('aura', { t: u.id, c: 'c8a0ff', fx: 'blink' });
   F.touch(u);
 }

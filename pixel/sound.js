@@ -4,6 +4,7 @@ import { choirWave } from './choir.js';
 import { doorWave } from './creak.js';
 import { dropWave, DROPS } from './drip.js';
 import { musterWave } from './muster.js';
+import { make } from './spellsound.js';
 import { clickWave, strikeWave, shaken, thrown } from './clatter.js';
 let AC = null;
 export const sound = { mute: false, loud: 1 };
@@ -53,14 +54,21 @@ function fx(A) {
   v.gain.value = sound.loud;
   return v;
 }
+/** The loudness of a sound of `t` seconds: at once, or `rise` seconds after its beginning, and then ever less. */
+function fades(a, n, t, v, rise = 0) {
+  if (rise) {
+    a.gain.setValueAtTime(0, n);
+    a.gain.linearRampToValueAtTime(v, n + rise);
+  } else a.gain.setValueAtTime(v, n);
+  a.gain.exponentialRampToValueAtTime(0.0005, n + t);
+}
 /* A new gain lets everything through until its first value counts, which can be one sample late and is heard as a click. So each begins at 0. */
 function tone(f, t, o = {}) {
   if (!AC || sound.mute) return;
   const n = AC.currentTime + (o.at || 0),
     v = AC.createGain();
   v.gain.value = 0;
-  v.gain.setValueAtTime(o.v || 0.12, n);
-  v.gain.exponentialRampToValueAtTime(0.0005, n + t);
+  fades(v, n, t, o.v || 0.12, o.rise);
   v.connect(fx(AC));
   const s = AC.createOscillator();
   s.type = o.w || 'square';
@@ -71,24 +79,26 @@ function tone(f, t, o = {}) {
   s.stop(n + t);
 }
 let hiss = null;
-function noise(t, f, v = 0.2, to) {
+/** A rush of air. `o.kind` is the filter it goes through, `o.at` when it begins, and `o.rise` how long it swells. */
+function noise(t, f, v = 0.2, to, o = {}) {
   if (!AC || sound.mute) return;
   if (!hiss) {
     hiss = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
     const d = hiss.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  const n = AC.currentTime,
+  const n = AC.currentTime + (o.at || 0),
     s = AC.createBufferSource(),
     q = AC.createBiquadFilter(),
     a = AC.createGain();
   a.gain.value = 0;
   s.buffer = hiss;
-  q.type = 'lowpass';
+  // It is one second long, and some sounds are longer.
+  s.loop = true;
+  q.type = o.kind || 'lowpass';
   q.frequency.setValueAtTime(f, n);
   if (to) q.frequency.exponentialRampToValueAtTime(to, n + t);
-  a.gain.setValueAtTime(v, n);
-  a.gain.exponentialRampToValueAtTime(0.0005, n + t);
+  fades(a, n, t, v, o.rise);
   s.connect(q).connect(a).connect(fx(AC));
   s.start(n);
   s.stop(n + t);
@@ -142,7 +152,7 @@ function drip() {
 }
 /** A choir sings one soft chord over whoever is blessed. Half the usual rate holds every part of a voice that is used. */
 let sung = null;
-function choir() {
+function choir(v = 0.28, speed = 1) {
   if (!AC || sound.mute) return;
   if (!sung) {
     const w = choirWave(22050);
@@ -152,7 +162,8 @@ function choir() {
   const s = AC.createBufferSource(),
     a = AC.createGain();
   s.buffer = sung;
-  a.gain.value = 0.28;
+  s.playbackRate.value = speed;
+  a.gain.value = v;
   s.connect(a).connect(fx(AC));
   s.start();
 }
@@ -235,8 +246,19 @@ function tumble(v = 1, long = 0.55, n = 1) {
   if (!AC || sound.mute) return;
   for (let i = 0; i < n; i++) for (const [t, q] of thrown(long - i * 0.03)) die('strike', 0.45 * v * q, t + i * 0.03);
 }
+/** The small bell, `speed` times as high as it was cast. */
+function ding(speed = 1, v = 0.28) {
+  if (!AC || sound.mute) return;
+  const s = bronze(SMALL, 4),
+    a = AC.createGain();
+  s.playbackRate.value = speed;
+  a.gain.value = v;
+  s.connect(a).connect(fx(AC));
+  s.start();
+}
 /** The lid of a chest is a small door: the same latch and hinge, faster and higher. */
 export const SFX = {
+  ...make({ tone, noise, bell: ding, choir }),
   toll,
   choir,
   door,
@@ -306,45 +328,11 @@ export const SFX = {
     } else if (kind === 'stones') noise(0.5, 260, 0.4, 900);
     else for (let i = 0; i < 3; i++) tone(620 + i * 210, 0.14, { at: 0.05 + i * 0.025, to: 300, v: 0.07 });
   },
-  // The spells and prayers that are chosen after a rest. Each family has a sound of its own: cold rings high, acid hisses, prayers are a chord.
   cold: () => {
     noise(0.7, 7000, 0.16, 900);
     for (let i = 0; i < 5; i++) tone(2100 + ((i * 7) % 5) * 330, 0.3, { at: i * 0.05, to: 1500, w: 'sine', v: 0.05 });
   },
-  hail: () => {
-    for (let i = 0; i < 9; i++) tone(1700 + ((i * 5) % 7) * 260, 0.07, { at: i * 0.06, to: 700, w: 'triangle', v: 0.08 });
-    noise(0.8, 5200, 0.22, 500);
-  },
-  acid: () => {
-    noise(0.7, 5200, 0.13, 2400);
-    tone(300, 0.5, { to: 90, w: 'sawtooth', v: 0.05 });
-  },
-  spark: () => {
-    noise(0.12, 7500, 0.16, 1500);
-    tone(1500, 0.12, { to: 420, w: 'sawtooth', v: 0.07 });
-  },
-  charm: () => {
-    for (let i = 0; i < 6; i++) tone([784, 988, 1175, 1568, 1175, 1568][i], 0.28, { at: i * 0.07, w: 'sine', v: 0.07 });
-  },
-  order: () => {
-    tone(180, 0.3, { to: 130, w: 'sawtooth', v: 0.14 });
-    tone(360, 0.4, { at: 0.12, to: 250, w: 'triangle', v: 0.14 });
-  },
-  slow: () => {
-    tone(620, 0.7, { to: 110, w: 'triangle', v: 0.13 });
-    tone(410, 0.8, { at: 0.08, to: 80, w: 'sine', v: 0.1 });
-  },
-  ward: () => {
-    [523, 659, 988].forEach((f, i) => tone(f, 0.8, { at: i * 0.05, w: 'sine', v: 0.08 }));
-  },
-  stone: () => {
-    noise(0.35, 420, 0.32, 120);
-    tone(130, 0.3, { to: 60, w: 'triangle', v: 0.22 });
-  },
-  pillar: () => {
-    noise(0.9, 2600, 0.4, 90);
-    [196, 294, 392].forEach(f => tone(f, 0.9, { w: 'sine', v: 0.1 }));
-  },
+  /** The hammer of light comes down. */
   smite: () => {
     noise(0.5, 1400, 0.4, 70);
     tone(120, 0.45, { to: 38, w: 'triangle', v: 0.35 });
@@ -353,10 +341,6 @@ export const SFX = {
   boom: () => {
     noise(0.8, 1600, 0.45, 60);
     tone(110, 0.5, { to: 30, w: 'triangle', v: 0.4 });
-  },
-  zap: () => {
-    tone(1800, 0.22, { to: 120, w: 'sawtooth' });
-    noise(0.25, 6000, 0.2, 400);
   },
   kindle: () => {
     noise(0.7, 900, 0.16, 2600);
@@ -373,14 +357,7 @@ export const SFX = {
     tone(420, 0.25, { to: 900, w: 'triangle' });
   },
   /** A small church bell, for whatever is done or decided. */
-  bell: () => {
-    if (!AC || sound.mute) return;
-    const s = bronze(SMALL, 4),
-      a = AC.createGain();
-    a.gain.value = 0.28;
-    s.connect(a).connect(fx(AC));
-    s.start();
-  },
+  bell: () => ding(),
   die: () => tone(240, 0.4, { to: 50, w: 'sawtooth', v: 0.1 }),
   /** Somebody's turn is over, and the next in the party follows. Two falling notes, so that it is not taken for a click on a button. */
   next: () => {

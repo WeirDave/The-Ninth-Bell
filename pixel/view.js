@@ -63,7 +63,8 @@ import {
   menuButton,
 } from './draw.js';
 import { SHOT } from './art.js';
-import { drawSmite, LANDS, GONE } from './smite.js';
+import { drawSmite, LANDS as STRIKES, GONE } from './smite.js';
+import { BITE, BLASTS, CALLS, HUE, LANDS, clear as clearSpells, drawFlying, drawSpells, spell } from './spellfx.js';
 import { MISS, SLIP, meant, whole, keep, inside, pinch, upon, follow } from './touch.js';
 import { sheet, openSheet, sheetKey } from './character.js';
 import { inPlace, arrow } from './town.js';
@@ -111,11 +112,10 @@ let F = null,
   parts = [],
   floats = [],
   shots = [],
-  auras = [],
   shake = 0,
   banner = null,
   snap = null,
-  zap = null,
+  /* the colours of whatever struck last */ bite = null,
   tweens = [],
   fast = 1;
 /** The dice of attacks and saves that can still be read, and the two that wait to be read: who moves first, or whether the enemies lose their nerve. */
@@ -155,8 +155,12 @@ const heightOf = v => v.h ?? hAt(v.x, v.y),
     const [x, y] = spot(v.x, v.y, heightOf(v));
     return [x + (v.dx || 0), y + (v.dy || 0)];
   };
+/** Since when something lies on a square, so that a web can be seen to spread. */
+let laid = {};
 function sync(s) {
   snap = s;
+  for (const k in s.surf) if (laid[k]?.k !== s.surf[k].k) laid[k] = { k: s.surf[k].k, t: now };
+  for (const k in laid) if (!s.surf[k]) delete laid[k];
   for (const u of s.units) {
     const v = (V[u.id] ||= { x: u.x, y: u.y, flip: false, fade: u.dead ? 0 : 1, born: now });
     v.u = u;
@@ -234,33 +238,20 @@ const aim = () => {
   tell(status(F.goal, snap, 0, bossName(), F.kept)[0].replace(/^Still standing.*/, '') || AIM[F.goal]);
   banner = { s: F.goal === 'prior' ? `${bossName()} must fall` : AIM[F.goal], c: '#ffe9a0', t: now, ms: 1900 };
 };
-/** The sound and the sparks of what flies, by its kind. */
-const CALLS = {
-  spark: 'spark',
-  frost: 'cold',
-  acid: 'acid',
-  charm: 'charm',
-  command: 'order',
-  hold: 'order',
-  slow: 'slow',
-  spirit: 'ward',
+/** Somebody gathers strength for a spell. Whoever is struck by it is seen at the same moment, so it takes no time of its own. */
+const charge = (a, k, holy) => {
+  if (a && HUE[k]) spell('charge', ...foot(a), now, { c: HUE[k], holy });
 };
 const TRAIL = {
-  spark: ['#8adcff', '#ffffff'],
-  frost: ['#a8e0ff', '#ffffff'],
   dazzle: ['#ff6a5a', '#ffd84a', '#7ae08a', '#6ac8ff', '#c890ff'],
-  orb: ['#ff6a5a', '#ffd84a', '#6ab8ff', '#c890ff'],
   acid: ['#c8f060', '#88cc34', '#3c7a1c'],
-  charm: ['#ff80b8', '#ffd0e8'],
-  command: ['#ffe07a', '#ffffff'],
-  hold: ['#ffdc78', '#ffffff', '#b88428'],
-  slow: ['#b888ff', '#e0ccff', '#6a44b0'],
-  spirit: ['#b4d8ff', '#ffffff'],
 };
+/** The hammers of light that are coming down, as { x, y, at }. */
+let hammers = [];
 const HOLY = ['#ffffff', '#fff4c0', '#ffd860', '#a87428'];
 const COLD = ['#ffffff', '#d4f4ff', '#8ad0f8', '#4a94d8'];
-/** What falls from above or shoots out along the floor while it is being shown, as { k, t, ms } and its place. */
-let falls = [];
+/** Blows whose colours are remembered until the next one, for the sparks that fly off whoever is hurt. */
+const BLOWS = ['shot', 'melee', 'zap', 'boom', 'cone', 'hail', 'pillar', 'flare', 'crash', 'turn'];
 async function show(e) {
   const v = V[e.t],
     a = V[e.u],
@@ -270,6 +261,7 @@ async function show(e) {
         const [x, y] = spot(...e.to, F.h[e.to[1]][e.to[0]]);
         return [x, y - (V[e.t] ? 12 : 2)];
       })();
+  if (BLOWS.includes(e.e)) bite = BITE[e.kind || e.e] || null;
   switch (e.e) {
     case 'turn':
       sync(e.snap);
@@ -401,56 +393,49 @@ async function show(e) {
           X = to[0] - (e.hit ? 0 : 20),
           Y = to[1] + (e.hit ? -4 : 14);
         SFX.ward();
-        auras.push({ x: at[0], y: at[1], t: now, c: [GOLD], r: 22 });
+        charge(a, 'smite', true);
         spray(at[0], at[1] - 14, 14, HOLY, { v: 20, up: 30, life: 0.7, g: -10 });
         // It goes by the speed of the game, unlike the rest of what falls, so that the blow is heard when it is seen.
-        const q = { k: 'hammer', x: X, y: Y, at: 0, t: now, ms: Infinity };
-        falls.push(q);
+        const q = { x: X, y: Y, at: 0 };
+        hammers.push(q);
         tween(GONE, k => {
           q.at = k * GONE;
-          if (k >= 1) q.ms = 0;
+          if (k >= 1) hammers.splice(hammers.indexOf(q), 1);
         });
-        await wait(LANDS);
+        await wait(STRIKES);
         SFX.smite();
         shake = e.hit ? 9 : 5;
+        spell('quake', X, Y + (e.hit ? 12 : 0), now, { r: e.hit ? 52 : 30 });
         spray(X, Y, e.hit ? 60 : 24, HOLY, { v: 95, up: 30, life: 0.8 });
         sync(e.snap);
         await wait(110);
         return;
       }
       const [x, y] = foot(a),
-        s = { x, y: y - 14, kind: e.kind },
+        s = { x, y: y - 14, kind: e.kind, from: [x, y - 14] },
         big = ['fireball', 'web', 'grease', 'dust', 'slow', 'hold'].includes(e.kind),
         d = Math.hypot(to[0] - s.x, to[1] - s.y),
-        miss = e.hit ? 0 : 9;
+        miss = e.hit ? 0 : 9,
+        [go, land] = CALLS[e.kind] || [];
       if (['arrow', 'dart', 'knife', 'stone'].includes(e.kind)) SFX.miss();
-      else if (e.kind === 'ember' || e.kind === 'fireball') SFX.fire();
-      else (SFX[CALLS[e.kind]] || SFX.magic)();
+      else (SFX[go] || SFX.magic)(e.n);
+      if (!e.leap && !e.n) charge(a, e.kind, ['command', 'hold', 'spirit'].includes(e.kind));
       shots.push(s);
       const x0 = s.x,
         y0 = s.y,
-        arc = e.kind === 'missile' ? [30, -26, 14, -14, 40][e.n] : big ? Math.min(60, d * 0.45) : 3;
+        arc = e.kind === 'missile' ? [30, -26, 14, -14, 40][e.n % 5] : big ? Math.min(60, d * 0.45) : 3;
       const T = tween(clamp(d * (big ? 4 : 2.6), 130, 560), k => {
         const px = s.x,
           py = s.y;
         s.x = x0 + (to[0] + miss - x0) * k;
         s.y = y0 + (to[1] - miss - y0) * k - Math.sin(k * 3.14) * arc;
         s.a = Math.atan2(s.y - py, s.x - px);
-        if (e.kind === 'fireball' || e.kind === 'ember') spray(s.x, s.y, 2, HOT, { v: 14, life: 0.3, g: -20 });
-        if (e.kind === 'missile') spray(s.x, s.y, 1, ['#8fb4ff', '#dce8ff'], { v: 6, life: 0.25, g: 0 });
-        if (TRAIL[e.kind]) spray(s.x, s.y, 2, TRAIL[e.kind], { v: 16, life: 0.4, g: 0 });
       }).then(() => {
         shots.splice(shots.indexOf(s), 1);
-        if (e.kind === 'missile') {
-          SFX.hit();
-          spray(to[0], to[1], 8, ['#8fb4ff', '#fff'], { v: 50 });
-        }
-        if (e.kind === 'dust') {
-          SFX.magic();
-          spray(to[0], to[1], 60, ['#c8b8ff', '#fff', '#8878d0'], { v: 60, life: 1.2, g: 5 });
-        }
-        if (TRAIL[e.kind] && e.hit)
-          spray(to[0], to[1], big ? 60 : 22, TRAIL[e.kind], { v: big ? 60 : 45, life: big ? 1.1 : 0.7, g: e.kind === 'acid' ? 60 : 5 });
+        const L = LANDS[e.kind];
+        if (!L || !e.hit) return;
+        SFX[land]?.();
+        spell(L.fx, to[0], to[1] + (L.feet ? (V[e.t] ? 12 : 2) : 0), now, { r: L.r });
       });
       if (e.quick) await wait(110);
       else await T;
@@ -491,27 +476,33 @@ async function show(e) {
       return;
     }
     case 'zap': {
-      SFX.zap();
-      shake = 5;
+      SFX.thunder();
+      shake = 6;
       const L = e.tiles.map(([x, y]) => {
           const [i, j] = spot(x, y, F.h[y][x]);
           return [i, j - 10];
         }),
         [x, y] = foot(a);
       face(a, ...e.tiles[0]);
-      zap = { L: [[x, y - 14], ...L], t: now };
-      for (const [i, j] of L) spray(i, j, 5, ['#fff', '#a9c8ff', '#58c8f8'], { v: 50, life: 0.4 });
+      charge(a, 'bolt');
+      spell('zap', x, y, now, { L: [[x, y - 14], ...L] });
+      for (const [i, j] of L) spell('static', i, j + 10, now, { late: 90 });
       await wait(260);
       sync(e.snap);
       return;
     }
     case 'boom': {
-      SFX.boom();
+      (e.holy ? SFX.radiance : e.cold ? SFX.boom : SFX.burst)();
       shake = 9;
       const [x, y] = spot(e.x, e.y, F.h[e.y][e.x]);
-      const C = e.holy ? HOLY : e.cold ? ['#f0d8ff', '#c080ff', '#7a3ad0', '#3a1a70'] : HOT;
-      auras.push({ x, y: y - 4, t: now, c: C, r: e.rad * 24, boom: 1 });
-      spray(x, y - 6, 90, C, { v: 110, up: 30, life: 0.9 });
+      if (e.holy) charge(a, 'light', true);
+      spell('blast', x, y, now, {
+        C: BLASTS[e.holy ? 'holy' : e.cold ? 'cold' : 'fire'],
+        r: e.rad * 24,
+        holy: e.holy,
+        big: 1,
+        smoke: e.cold ? '#3a2a58' : '#4a3a40',
+      });
       await wait(150);
       sync(e.snap);
       await wait(140);
@@ -519,14 +510,15 @@ async function show(e) {
     }
     case 'cone': {
       face(a, ...e.to);
-      (e.cold ? SFX.cold : SFX.fire)();
+      (e.cold ? SFX.gale : SFX.roar)();
+      charge(a, e.cold ? 'cone' : 'hands');
       const [x, y] = foot(a),
         C = e.cold ? COLD : HOT,
         L = e.tiles.map(([i, j]) => [...spot(i, j, F.h[j][i]), Math.hypot(i - a.u.x, j - a.u.y)]);
       shake = 4;
       // It is seen to spread: every square bursts when the breath has come that far.
       for (const [i, j] of L)
-        for (let n = 0; n < 6; n++) {
+        for (let n = 0; n < 9; n++) {
           const q = 0.25 + Math.random() * 0.25,
             X = i + Math.random() * 20 - 10,
             Y = j - 4 + Math.random() * 10 - 5;
@@ -537,7 +529,7 @@ async function show(e) {
         for (const [i, j, r] of L)
           if (Math.ceil(r) === d) {
             spray(i, j - 4, 14, C, { v: 34, up: 22, life: 0.8, g: e.cold ? 30 : -10 });
-            falls.push({ k: e.cold ? 'frost' : 'lick', x: i, y: j, t: now, ms: 520 });
+            spell(e.cold ? 'frost' : 'lick', i, j, now, { n: 4, tall: 0.85 });
           }
       }
       await wait(110);
@@ -547,14 +539,20 @@ async function show(e) {
     }
     case 'hail': {
       SFX.hail();
+      charge(a, 'ice');
       shake = 5;
+      spell('storm', ...spot(e.x, e.y, F.h[e.y][e.x]), now, { r: e.rad * 23 });
       const S = e.tiles.map(([x, y]) => spot(x, y, F.h[y][x]));
-      for (let i = 0; i < 46; i++) {
-        const [x, y] = S[i % S.length];
-        falls.push({ k: 'ice', x: x + Math.random() * 22 - 11, y: y + Math.random() * 10 - 5, t: now + i * 13, ms: 230 });
+      for (let i = 0; i < 56; i++) {
+        const [p, q] = S[i % S.length],
+          x = p + Math.random() * 22 - 11,
+          y = q + Math.random() * 10 - 5,
+          late = i * 12;
+        spell('hail', x, y, now, { late });
+        spell('splinter', x, y, now, { late: late + 230 });
       }
       await wait(330);
-      for (const [x, y] of S) spray(x, y - 3, 7, COLD, { v: 45, up: 30, life: 0.7 });
+      for (const [i, [x, y]] of S.entries()) spell('frost', x, y, now, { late: i * 12, ms: 900, n: 4, tall: 0.7 });
       await wait(420);
       sync(e.snap);
       await wait(80);
@@ -564,9 +562,9 @@ async function show(e) {
       SFX.pillar();
       shake = 8;
       const [x, y] = spot(e.x, e.y, F.h[e.y][e.x]);
-      falls.push({ k: 'fire', x, y, t: now, ms: 760 });
+      charge(a, 'flames', true);
+      spell('pillar', x, y, now);
       await wait(170);
-      spray(x, y - 6, 90, [...HOT, '#ffffff'], { v: 90, up: 45, life: 1 });
       sync(e.snap);
       await wait(330);
       return;
@@ -575,6 +573,7 @@ async function show(e) {
       SFX.fire();
       for (const [x, y] of e.tiles) {
         const [i, j] = spot(x, y, F.h[y][x]);
+        spell('lick', i, j, now);
         spray(i, j, 9, HOT, { v: 30, up: 40, life: 0.7, g: 0 });
       }
       sync(e.snap);
@@ -584,21 +583,25 @@ async function show(e) {
       sync(e.snap);
       v.flash = now;
       const [x, y] = foot(v);
-      if (e.kind === 'acid') SFX.acid();
-      else if (e.kind !== 'fire') SFX.hit();
+      if (e.kind === 'acid') {
+        // The arrow itself has just hissed.
+        if (bite !== BITE.acid) SFX.sizzle();
+      } else if (e.kind !== 'fire') SFX.hit();
       spray(
         x,
         y - 12,
         e.kind === 'crit' ? 22 : 10,
-        e.kind === 'fire'
-          ? HOT
-          : e.kind === 'cold'
-            ? COLD
-            : e.kind === 'acid'
-              ? TRAIL.acid
-              : v.u.kind === 'sworn' || v.u.side === 'hero'
-                ? ['#c83a3a', '#7a1f2c']
-                : ['#ece2c4', '#a89a7c'],
+        bite && e.kind !== 'acid'
+          ? bite
+          : e.kind === 'fire'
+            ? HOT
+            : e.kind === 'cold'
+              ? COLD
+              : e.kind === 'acid'
+                ? TRAIL.acid
+                : v.u.kind === 'sworn' || v.u.side === 'hero'
+                  ? ['#c83a3a', '#7a1f2c']
+                  : ['#ece2c4', '#a89a7c'],
         { v: 55, up: 20 },
       );
       say(v, e.kind === 'crit' ? e.n + '!' : e.n, v.u.side === 'hero' ? '#ff7a6a' : e.kind === 'crit' ? GOLD : '#ffffff');
@@ -619,12 +622,10 @@ async function show(e) {
       await wait(260);
       return;
     case 'heal':
-      SFX.heal();
+      (SFX[e.fx] || SFX.heal)();
       sync(e.snap);
-      {
-        const [x, y] = foot(v);
-        spray(x, y - 6, 16, ['#8af08a', '#fff'], { v: 22, up: 30, g: -10, life: 0.8 });
-      }
+      if (e.fx && a && a !== v) spell('charge', ...foot(a), now, { c: '#8af08a', holy: 1 });
+      spell(e.fx || 'soothe', ...foot(v), now);
       say(v, '+' + e.n, GREEN);
       await wait(300);
       return;
@@ -634,11 +635,22 @@ async function show(e) {
       await wait(200);
       return;
     case 'aura': {
-      (SFX[e.s] || SFX.magic)();
+      if (e.s || !e.fx) (SFX[e.s] || SFX.magic)();
       sync(e.snap);
       const [x, y] = foot(v);
-      if (e.s && e.s !== 'choir') spray(x, y - 10, 24, ['#' + e.c, '#ffffff'], { v: 26, up: 26, g: -8, life: 0.9 });
-      auras.push({ x, y, t: now, c: ['#' + e.c], r: e.wide ? 90 : 26 });
+      if (!e.fx) {
+        if (e.s) spray(x, y - 10, 24, ['#' + e.c, '#ffffff'], { v: 26, up: 26, g: -8, life: 0.9 });
+        spell('ring', x, y, now, { c: '#' + e.c, r: e.wide ? 90 : 26 });
+      } else if (['bless', 'prayer', 'miracle'].includes(e.fx)) {
+        // It goes out from whoever prays, and comes down on one after the other.
+        spell('hallow', x, y, now, { r: 110, sun: e.fx !== 'bless' });
+        const L = Object.values(V).filter(q => q.u.side === 'hero' && !q.u.dead);
+        for (const [i, q] of L.entries()) spell('grace', ...foot(q), now, { late: 90 + i * 80, tall: q.u.down ? 14 : tall(q.u.kind) });
+      } else {
+        if (a && a !== v) spell('charge', ...foot(a), now, { c: '#' + e.c, holy: ['protect', 'aid'].includes(e.fx) });
+        if (e.fx === 'mirror') v.split = now;
+        spell(e.fx, x, y, now);
+      }
       await wait(330);
       return;
     }
@@ -660,7 +672,7 @@ async function show(e) {
       banner = { s: 'The bell tolls. Something rises.', c: '#d8b0ff', t: now, ms: 1500 };
       {
         const [x, y] = spot(F.bell.x, F.bell.y, 16);
-        auras.push({ x, y: y - 10, t: now, c: ['#a060f0'], r: 150 });
+        spell('ring', x, y - 10, now, { c: '#a060f0', r: 150 });
       }
       await wait(700);
       return;
@@ -688,12 +700,12 @@ async function show(e) {
       banner = { s: e.s, c: '#ff9a7a', t: now, ms: 2200 };
       {
         const [x, y] = foot(v);
-        auras.push({ x, y, t: now, c: ['#ff6a3c'], r: 90 });
+        spell('ring', x, y, now, { c: '#ff6a3c', r: 90 });
       }
       await wait(900);
       return;
     case 'vanish': {
-      SFX.magic();
+      SFX.blink();
       const [x, y] = spot(...e.from, F.h[e.from[1]][e.from[0]]);
       spray(x, y - 12, 40, ['#d8f4ff', '#8ae8ff', '#5c98b8'], { v: 45, up: 25, life: 0.8 });
       await wait(260);
@@ -1032,8 +1044,9 @@ function open(f, words) {
   room = null;
   parts = [];
   floats = [];
-  auras = [];
-  falls = [];
+  clearSpells();
+  hammers = [];
+  laid = {};
   shots = [];
   thrown = [];
   opened = null;
@@ -1798,12 +1811,21 @@ function drawUnit(v) {
     bob = !still && !v.moving && Math.floor(now / 520 + u.id * 0.37) % 2 ? 0.5 : 0,
     cut = S.neck;
   g.globalAlpha = f * (T.includes('Invisible') ? 0.28 : T.includes('Hidden') ? 0.45 : 1);
-  if (u.images)
+  if (u.images) {
+    // They step out of the caster when the spell is cast. Each is a little blue, and shimmers.
+    const far = 11 * Math.min(1, (now - (v.split ?? -999)) / 500);
     for (let i = 0; i < u.images; i++) {
-      g.globalAlpha = 0.4;
-      g.drawImage(S, at(bx + Math.sin(now / 500 + i * 2.1) * 11), at(bot - S.height + Math.cos(now / 500 + i * 2.1) * 3));
+      const w = now / 500 + i * 2.1,
+        X = at(bx + Math.sin(w) * far),
+        Y = at(bot - S.height + Math.cos(w) * 3);
+      g.globalAlpha = 0.42 + 0.08 * pulse(now / 190 + i);
+      g.drawImage(S, X, Y);
+      g.globalAlpha = 0.2;
+      const q = tinted(S, '#9ac0ff');
+      g.drawImage(q, X, Y, S.width, S.height);
       g.globalAlpha = 1;
     }
+  }
   if (T.includes('Protected'))
     for (let i = 0; i < 40; i++) {
       const q = (i / 40) * 6.28 + now / 1800;
@@ -2076,6 +2098,7 @@ function drawFight(dt) {
     }
     if (cursor) area([cursor], '#e8e0ff', '#ffffff');
   }
+  drawSpells(now, true);
   const things = [];
   for (const p of room.props)
     things.push([
@@ -2138,24 +2161,26 @@ function drawFight(dt) {
       things.push([
         x + y + 0.15,
         () => {
-          g.globalAlpha = 0.75;
-          const n = 7;
+          // It spreads from the middle of the square, and light runs along it now and then.
+          const n = 7,
+            o = Math.min(1, (now - (laid[k]?.t ?? -999)) / 320),
+            shine = (tick(now) / 1700 + (x + y) * 0.13) % 1;
           for (let i = 0; i < n; i++) {
             const A = (i / n) * 6.28 + x,
-              X = Math.cos(A) * 15,
-              Y = Math.sin(A) * 7.5;
-            for (let j = 0; j < 15; j += 1) rect(a + (X * j) / 15, b + (Y * j) / 15, 1, 1, '#dfe4ee', 0.7);
-            const A2 = ((i + 1) / n) * 6.28 + x;
-            for (const r of [0.4, 0.75])
-              for (let j = 0; j < 8; j++)
-                rect(
-                  a + r * (X + ((Math.cos(A2) * 15 - X) * j) / 8),
-                  b + r * (Y + ((Math.sin(A2) * 7.5 - Y) * j) / 8),
-                  1,
-                  1,
-                  '#b8c0d0',
-                  0.7,
-                );
+              A2 = ((i + 1) / n) * 6.28 + x,
+              [X, Y, X2, Y2] = [Math.cos(A) * 15, Math.sin(A) * 7.5, Math.cos(A2) * 15, Math.sin(A2) * 7.5];
+            for (let j = 0; j < 30 * o; j++) {
+              const hot = Math.abs(j / 30 - shine) < 0.05;
+              dot(a + (X * j) / 30, b + (Y * j) / 30, hot ? 1 : 0.5, hot ? 1 : 0.5, hot ? '#ffffff' : '#dfe4ee', 0.85);
+            }
+            // The threads across sag between those that run outwards.
+            for (const r of [0.3, 0.55, 0.8])
+              if (r < o)
+                for (let j = 0; j < 14; j++) {
+                  const m = j / 14,
+                    sag = r * (1 - 0.18 * Math.sin(m * 3.14));
+                  dot(a + sag * (X + (X2 - X) * m), b + sag * (Y + (Y2 - Y) * m), 0.5, 0.5, '#c4ccda', 0.75);
+                }
           }
           g.globalAlpha = 1;
         },
@@ -2163,105 +2188,10 @@ function drawFight(dt) {
   }
   things.sort((a, b) => a[0] - b[0]);
   for (const t of things) t[1]();
-  for (const a of auras) {
-    const k = (now - a.t) / (a.boom ? 420 : 700);
-    if (k > 1) continue;
-    if (a.boom) {
-      for (let i = 3; i >= 0; i--) {
-        const r = a.r * Math.min(1, k * 2.2) * (1 - i * 0.04 - (3 - i) * 0.22);
-        if (r > 0 && k < 0.4 + i * 0.18) {
-          g.globalAlpha = 1 - k * 0.7;
-          g.fillStyle = a.c[i];
-          for (let j = -r / 2; j <= r / 2; j++) {
-            const w = Math.sqrt(Math.max(0, 1 - ((j * 2) / r) ** 2)) * r;
-            g.fillRect(Math.round(a.x - w), Math.round(a.y + j - r * 0.12), Math.round(w * 2), 1);
-          }
-        }
-      }
-      g.globalAlpha = 1;
-    } else
-      for (let i = 0; i < 64; i++) {
-        const q = (i / 64) * 6.28;
-        rect(a.x + Math.cos(q) * a.r * k, a.y + Math.sin(q) * a.r * k * 0.5, 2, 1, a.c[0], 1 - k);
-      }
-  }
-  auras = auras.filter(a => now - a.t < 800);
-  for (const q of falls) {
-    const k = (now - q.t) / q.ms;
-    if (k < 0 || k > 1) continue;
-    if (q.k === 'hammer') drawSmite(g, q.x, q.y, q.at);
-    else if (q.k === 'ice') {
-      const X = q.x + (1 - k) * 26,
-        Y = q.y - (1 - k) * 130;
-      for (let i = 0; i < 7; i++)
-        rect(X + i * 0.8, Y - i * 4, i < 3 ? 3 : 2, 4, i < 2 ? '#ffffff' : i < 4 ? '#b8ecff' : '#5ca8e0', 1 - i * 0.12);
-    } else if (q.k === 'lick') {
-      const f = Math.floor(tick(now) / 70 + q.x);
-      if (k < 0.85)
-        for (const [i, j] of [
-          [-9, 1],
-          [0, 5],
-          [9, 1],
-          [0, -3],
-        ])
-          flame(g, q.x + i, q.y + j, (f + i) & 1, (k < 0.2 || k > 0.65 ? 3 : 0) + ((f + j) & 1));
-    } else if (q.k === 'frost') {
-      const a = Math.min(1, k * 5) * Math.min(1, (1 - k) * 2.5);
-      g.globalAlpha = a * 0.45;
-      g.fillStyle = '#c8f0ff';
-      g.beginPath();
-      g.ellipse(q.x, q.y, 16, 8, 0, 0, 7);
-      g.fill();
-      g.globalAlpha = 1;
-      for (const [i, j, h] of [
-        [-9, 0, 9],
-        [-2, 3, 14],
-        [5, -2, 11],
-        [10, 2, 7],
-      ])
-        for (let n = 0; n < h; n++)
-          rect(q.x + i + n * 0.2, q.y + j - n, 1 + 2 * (1 - n / h), 1, n < h / 3 ? '#5ca8e0' : n < h * 0.7 ? '#b8ecff' : '#ffffff', a);
-    } else {
-      const w = Math.min(1, k * 6) * Math.min(1, (1 - k) * 2.6);
-      for (const [r, c, o] of [
-        [30, '#f0641e', 0.4],
-        [22, '#ffa62e', 0.6],
-        [13, '#fff0a0', 0.8],
-        [6, '#ffffff', 1],
-      ]) {
-        const n = r * w * (1 + 0.08 * pulse(now / 30 + r));
-        rect(q.x - n, 0, n * 2, q.y + 2, c, o * w);
-        g.globalAlpha = o * w;
-        g.fillStyle = c;
-        g.beginPath();
-        g.ellipse(q.x, q.y + 2, n * 1.4, n * 0.6, 0, 0, 7);
-        g.fill();
-        g.globalAlpha = 1;
-      }
-    }
-  }
-  falls = falls.filter(q => now - q.t < q.ms);
-  if (zap && now - zap.t < 260) {
-    for (const [c, w] of [
-      ['#58a8ff', 3],
-      ['#fff', 1],
-    ])
-      for (let i = 1; i < zap.L.length; i++) {
-        const [a, b] = zap.L[i - 1],
-          [e, f] = zap.L[i];
-        let px = a,
-          py = b;
-        for (let k = 1; k <= 4; k++) {
-          const X = a + ((e - a) * k) / 4 + (k < 4 ? Math.sin(tick(now) / 20 + i * 9 + k * 5) * 5 : 0),
-            Y = b + ((f - b) * k) / 4 + (k < 4 ? Math.cos(tick(now) / 23 + i * 7 + k * 3) * 4 : 0);
-          for (let q = 0; q < 8; q++) rect(px + ((X - px) * q) / 8, py + ((Y - py) * q) / 8, w, w, c);
-          px = X;
-          py = Y;
-        }
-      }
-  }
+  for (const q of hammers) drawSmite(g, q.x, q.y, q.at);
+  drawSpells(now, false);
   for (const q of shots) {
-    if (q.kind === 'barrel') continue;
+    if (q.kind === 'barrel' || drawFlying(q, now)) continue;
     if (['dart', 'knife'].includes(q.kind))
       for (let i = 0; i < 5; i++)
         rect(

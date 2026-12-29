@@ -1,0 +1,158 @@
+// What spells look and sound like: that each has a picture and a sound of its own, that they end, and that nothing flashes when it may not.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { begin, spy } from './pixel-screen.mjs';
+import { game, SEED } from './sim/games.mjs';
+await begin();
+const { ABIL, SPELLBOOK, CANTRIPS, PRAYERBOOK } = await import('../pixel/rules.js'),
+  Saga = await import('../pixel/saga.js'),
+  { motion } = await import('../pixel/motion.js'),
+  { SFX } = await import('../pixel/sound.js'),
+  { make } = await import('../pixel/spellsound.js'),
+  { W, H } = await import('../pixel/draw.js'),
+  { EFFECTS, FLIES, BLASTS, CALLS, LANDS, HUE, clear, drawFlying, drawSpells, spell } = await import('../pixel/spellfx.js');
+
+/** What is painted while `f` runs. */
+function painted(f) {
+  const L = [];
+  spy.paint = (k, a) => {
+    if (k === 'fillRect' || k === 'drawImage') L.push([k, ...a.filter(v => typeof v === 'number')]);
+  };
+  f();
+  spy.paint = null;
+  return L;
+}
+/** What the rules report when this is cast at somebody who can be hit by it. */
+function cast(k) {
+  const S = game(SEED, ['mage', 'cleric', 'fighter']);
+  for (const m of S.party) m.level = 8;
+  Saga.descend(S, 1);
+  Saga.meetRoom(S, S.levels[1].rooms.find(q => q.pack.length).id, 0);
+  const F = Saga.battle(S);
+  F.units = F.units.filter(u => u.side === 'hero');
+  F.props = {};
+  F.surf = {};
+  F.h = F.h.map(r => r.map(() => 0));
+  F.goal = 'slay';
+  F.side = 'hero';
+  F.heroes.forEach((h, i) => {
+    Object.assign(h, { x: 1, y: 2 + i, hp: 3 });
+    F.fresh(h);
+  });
+  F.foe('sworn', 3, 3).hp = 99;
+  F.saves = () => new Set();
+  F.d20 = () => 15;
+  F.take();
+  const [mage, cleric, fighter] = F.heroes,
+    A = ABIL[k],
+    u = A.pr || k === 'turn' ? cleric : mage,
+    to = A.t === 'self' ? u : ['friend', 'ally'].includes(A.t) || k === 'haste' ? fighter : { x: 3, y: 3 };
+  u.uses[k] = 1;
+  if (!u.bar.includes(k)) u.bar.push(k);
+  assert.ok(F.use(u, k, to.x, to.y), k);
+  return F.take();
+}
+
+test('every spell, cantrip and prayer has a picture and a sound, and no two for oneself or a friend look alike', () => {
+  const seen = {};
+  for (const k of [...SPELLBOOK, ...CANTRIPS, ...PRAYERBOOK, 'turn']) {
+    const e = cast(k).find(q => ['shot', 'aura', 'heal', 'zap', 'cone', 'hail', 'pillar'].includes(q.e));
+    assert.ok(e, k);
+    if (e.e === 'shot') {
+      assert.ok(FLIES.includes(e.kind) && HUE[e.kind], k);
+      for (const s of CALLS[e.kind]) assert.equal(typeof SFX[s], 'function', `${k}: ${s}`);
+      // A fireball bursts by itself, right after it has flown.
+      if (e.kind !== 'fireball') assert.ok(EFFECTS.includes(LANDS[e.kind].fx), k);
+    }
+    if (e.e === 'aura') {
+      assert.ok(e.fx && !seen[e.fx], `${k} looks like ${seen[e.fx]}`);
+      seen[e.fx] = k;
+      assert.equal(typeof SFX[e.s], 'function', k);
+      if (!['bless', 'prayer'].includes(e.fx)) assert.ok(EFFECTS.includes(e.fx), k);
+    }
+    if (e.e === 'heal') assert.ok(EFFECTS.includes(e.fx) && SFX[e.fx], k);
+  }
+});
+
+test('each picture is seen while it lasts, stays finite, and is gone afterwards', () => {
+  const o = { c: '#ffffff', r: 40, C: BLASTS.fire, L: [[100, 100], [140, 120], [180, 140]] }; // prettier-ignore
+  for (const k of EFFECTS) {
+    clear();
+    spell(k, 200, 120, 1000, o);
+    let n = 0;
+    for (let t = 1000; t < 2600; t += 40)
+      for (const floor of [true, false]) {
+        const L = painted(() => drawSpells(t, floor));
+        n += L.length;
+        assert.ok(
+          L.flat().every(v => typeof v === 'string' || Number.isFinite(v)),
+          k,
+        );
+      }
+    assert.ok(n > 20, k);
+    assert.equal(painted(() => [true, false].forEach(f => drawSpells(2700, f))).length, 0, k);
+  }
+  clear();
+});
+
+test('what flies is painted, and an arrow is not taken for a spell', () => {
+  for (const kind of FLIES) {
+    const s = { kind, x: 100, y: 100, from: [100, 100], a: 0 };
+    for (let i = 0; i < 8; i++) {
+      s.x += 8;
+      const L = painted(() => assert.ok(drawFlying(s, 1000 + i * 16), kind));
+      assert.ok(
+        L.flat().every(v => typeof v === 'string' || Number.isFinite(v)),
+        kind,
+      );
+      if (i > 2) assert.ok(L.length, kind);
+    }
+  }
+  assert.equal(drawFlying({ kind: 'arrow', x: 0, y: 0 }, 0), false);
+});
+
+test('nothing lights up or darkens the whole room when "Shaking and flashing" is off', () => {
+  const was = motion.on,
+    whole = () => {
+      const bad = new Set();
+      for (const k of EFFECTS) {
+        clear();
+        spell(k, 200, 120, 1000, { c: '#ffffff', r: 40, C: BLASTS.fire, big: 1, L: [[100, 100], [140, 120]] }); // prettier-ignore
+        for (let t = 1000; t < 2600; t += 20)
+          for (const floor of [true, false])
+            if (painted(() => drawSpells(t, floor)).some(q => q[0] === 'fillRect' && q[3] >= W && q[4] >= H)) bad.add(k);
+      }
+      clear();
+      return [...bad];
+    };
+  try {
+    motion.on = true;
+    assert.ok(whole().includes('zap'), 'the same test does find it');
+    motion.on = false;
+    assert.deepEqual(whole(), []);
+  } finally {
+    motion.on = was;
+  }
+});
+
+test('every sound of a spell is made of tones that can be heard, begins at once and is over soon', () => {
+  let L = [];
+  const S = make({
+    tone: (f, t, o = {}) => L.push({ f, t, v: o.v, at: o.at || 0, rise: o.rise || 0 }),
+    noise: (t, f, v, to, o = {}) => L.push({ f, t, v, at: o.at || 0, rise: o.rise || 0 }),
+    bell: () => L.push({ f: 587, t: 2, v: 0.2, at: 0, rise: 0 }),
+    choir: () => L.push({ f: 293, t: 3, v: 0.2, at: 0, rise: 0 }),
+  });
+  for (const k in S)
+    for (let n = 0; n < 6; n++) {
+      L = [];
+      S[k](n);
+      assert.ok(L.length, k);
+      assert.ok(Math.min(...L.map(q => q.at)) < 0.02, `${k} is late`);
+      for (const q of L) {
+        assert.ok(q.f > 20 && q.f < 12000 && q.t > 0 && q.v > 0 && q.v <= 0.5, `${k} ${JSON.stringify(q)}`);
+        assert.ok(q.rise < q.t, `${k} swells longer than it lasts`);
+        assert.ok(q.at + q.t < 3.1, k);
+      }
+    }
+});

@@ -1,0 +1,1352 @@
+// What spells and prayers look like while they are cast. view.js says what happens and where; everything here is only light, and forgets itself when it is over.
+import { motion, pulse, tick } from './motion.js';
+import { W, dot, fine, flame, g, icon } from './draw.js';
+
+const TAU = Math.PI * 2,
+  HOT = ['#ffffff', '#fff0a0', '#ffa62e', '#f0641e', '#8a2a1c'],
+  ICE = ['#ffffff', '#d4f4ff', '#8ad0f8', '#4a94d8'],
+  VOLT = ['#ffffff', '#c8f0ff', '#6ab4ff', '#3a6ae8'],
+  HOLY = ['#ffffff', '#fff4c0', '#ffd860', '#c8862c'],
+  GRAVE = ['#ffffff', '#f0d8ff', '#c080ff', '#7a3ad0', '#3a1a70'],
+  LIGHTS = ['#ff6a5a', '#ffd84a', '#7ae08a', '#6ac8ff', '#c890ff'];
+/** The colour of each spell, by the name of what flies or by its own name. Whatever has none is no magic, such as an arrow. */
+export const HUE = {
+  ember: '#ff9a3a',
+  fireball: '#ffa62e',
+  hands: '#ff8a28',
+  missile: '#8fb4ff',
+  spark: '#8adcff',
+  bolt: '#6ab4ff',
+  frost: '#a8e0ff',
+  ice: '#a8e0ff',
+  cone: '#a8e0ff',
+  dazzle: '#ff9ae0',
+  orb: '#c890ff',
+  acid: '#98dc3c',
+  charm: '#ff80b8',
+  slow: '#b888ff',
+  dust: '#b8a8ff',
+  web: '#dfe4ee',
+  grease: '#a8b04a',
+  command: '#ffe07a',
+  hold: '#ffdc78',
+  spirit: '#b4d8ff',
+  flames: '#ffd860',
+  light: '#fff0a0',
+  smite: '#ffd860',
+};
+/** The colours of the sparks that fly off somebody who is struck by it. */
+export const BITE = {
+  missile: ['#8fb4ff', '#dce8ff', '#ffffff'],
+  spark: VOLT,
+  zap: VOLT,
+  frost: ICE,
+  dazzle: LIGHTS,
+  orb: LIGHTS,
+  spirit: ['#b4d8ff', '#ffffff', '#ffe9a0'],
+  acid: ['#e8ff9a', '#c8f060', '#88cc34', '#3c7a1c'],
+};
+
+/** What a spell that flies sounds like as it is let go, and where it strikes. */
+export const CALLS = {
+  ember: ['flick', 'fire'],
+  missile: ['dart', 'sting'],
+  spark: ['spark'],
+  frost: ['chill', 'freeze'],
+  dazzle: ['lights', 'pops'],
+  orb: ['hum', 'prism'],
+  acid: ['spit', 'sizzle'],
+  charm: ['charm'],
+  command: ['order', 'thud'],
+  hold: ['order', 'bind'],
+  slow: ['slow'],
+  dust: ['drowse'],
+  web: ['weave', 'cling'],
+  grease: ['glug', 'splat'],
+  spirit: ['swing', 'clang'],
+  fireball: ['whoosh'],
+};
+/** What is seen where it strikes. `feet` is for what lies on the floor and not at the height of the chest. */
+export const LANDS = {
+  ember: { fx: 'lick', feet: 1 },
+  missile: { fx: 'sting' },
+  spark: { fx: 'static', feet: 1 },
+  frost: { fx: 'frost', feet: 1 },
+  dazzle: { fx: 'lights' },
+  orb: { fx: 'prism' },
+  acid: { fx: 'splash' },
+  charm: { fx: 'hearts' },
+  command: { fx: 'kneel' },
+  hold: { fx: 'bind', feet: 1, r: 36 },
+  slow: { fx: 'drag', feet: 1, r: 46 },
+  dust: { fx: 'slumber', feet: 1, r: 46 },
+  web: { fx: 'threads', feet: 1, r: 46 },
+  grease: { fx: 'slick', feet: 1, r: 44 },
+  spirit: { fx: 'clang' },
+};
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)),
+  /** Rises within the first `a` of its time and falls within the last `b`. */
+  swell = (k, a, b) => clamp(k / a) * clamp((1 - k) / b),
+  out = k => 1 - (1 - k) ** 3,
+  /** The same number for the same spell and `i` in every frame, so that nothing has to be kept for each spark. */
+  luck = (q, i) => {
+    const s = Math.sin(i * 127.1 + q.seed * 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
+/** Whatever is painted by `f` is added to what is there, as light is. */
+function lit(f) {
+  g.globalCompositeOperation = 'lighter';
+  f();
+  g.globalCompositeOperation = 'source-over';
+  g.globalAlpha = 1;
+}
+const discs = new Map();
+/** A round picture of the radius `r`, in one colour: all of it, or `soft`, in steps that grow brighter towards the middle. */
+function disc(r, c, soft) {
+  const k = r + c + (soft ? '~' : '');
+  let S = discs.get(k);
+  if (S) return S;
+  if (discs.size > 400) discs.clear();
+  S = fine(r * 2, r * 2);
+  const z = S.getContext('2d');
+  z.fillStyle = c;
+  // The outermost steps are so faint that no edge is seen.
+  const steps = soft ? 12 : 1;
+  for (let n = steps; n; n--) {
+    const R = (r * n) / steps;
+    z.globalAlpha = soft ? 0.014 + 0.17 * (1 - n / steps) ** 1.4 : 1;
+    for (let j = -R; j < R; j += 0.5) {
+      const w = Math.round(Math.sqrt(Math.max(0, R * R - (j + 0.25) ** 2)) * 2) / 2;
+      z.fillRect(r - w, Math.round((r + j) * 2) / 2, w * 2, 0.5);
+    }
+  }
+  discs.set(k, S);
+  return S;
+}
+/** A glow of light. `flat` presses it down onto the floor. */
+function glow(x, y, r, c, a = 1, flat = 1) {
+  if (r < 1 || a <= 0) return;
+  const S = disc(Math.ceil(r / 4) * 4, c, true);
+  g.globalAlpha = clamp(a);
+  g.drawImage(S, x - r, y - r * flat, r * 2, r * 2 * flat);
+  g.globalAlpha = 1;
+}
+/** A cloud with a hard edge. */
+function puff(x, y, r, c, a = 1) {
+  r = Math.round(r);
+  if (r < 1 || a <= 0) return;
+  g.globalAlpha = clamp(a);
+  g.drawImage(disc(r, c), Math.round((x - r) * 2) / 2, Math.round((y - r) * 2) / 2);
+  g.globalAlpha = 1;
+}
+/** A ring, which lies on the floor unless `flat` says otherwise. `part` is how much of it has been drawn yet. */
+function ring(x, y, r, c, a = 1, w = 1, flat = 0.5, part = 1, from = 0) {
+  if (r <= 0 || a <= 0) return;
+  const n = Math.ceil(r * 5);
+  for (let i = 0; i < n * part; i++) {
+    const q = from + (i / n) * TAU;
+    dot(x + Math.cos(q) * r - w / 2, y + Math.sin(q) * r * flat - w / 4, w, Math.max(0.5, w / 2), c, a);
+  }
+}
+function line(x, y, X, Y, c, a = 1, w = 0.5) {
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(X - x), Math.abs(Y - y)) * 2));
+  for (let i = 0; i <= n; i++) dot(x + ((X - x) * i) / n - w / 2, y + ((Y - y) * i) / n - w / 2, w, w, c, a);
+}
+/** A circle of signs on the floor, with a star of `n` points in it. */
+function sigil(x, y, r, c, a, turn, n = 6, skip = 2) {
+  ring(x, y, r, c, a);
+  ring(x, y, r * 0.8, c, a * 0.7, 0.5);
+  const at = (i, s) => {
+    const q = turn + (i / n) * TAU;
+    return [x + Math.cos(q) * r * s, y + Math.sin(q) * r * s * 0.5];
+  };
+  for (let i = 0; i < n; i++) {
+    line(...at(i, 0.8), ...at(i + skip, 0.8), c, a * 0.75);
+    line(...at(i + 0.5, 0.84), ...at(i + 0.5, 0.98), c, a, 1);
+  }
+}
+/** A small star with four rays. */
+function star(x, y, s, c, a = 1) {
+  for (let i = -s; i <= s; i += 0.5) {
+    const k = a * (1 - Math.abs(i) / (s + 0.5));
+    dot(x + i, y, 0.5, 0.5, c, k);
+    dot(x, y + i, 0.5, 0.5, c, k);
+  }
+  dot(x - 0.5, y - 0.5, 1.5, 1.5, '#ffffff', a);
+}
+/** Half the width of a round foot of the radius `r`, `j` below its middle. */
+const foot = (r, j) => r * Math.sqrt(Math.max(0, 1 - ((j * 2) / r) ** 2));
+/** Light that falls from above, `w` wide at the floor and narrower at its source. */
+function shaft(x, y, w, c, a, top = 0) {
+  for (const [s, k] of [
+    [1, 0.13],
+    [0.66, 0.15],
+    [0.3, 0.2],
+  ])
+    for (let j = top; j < y + (w * s) / 4; j += j < y - 2 ? 2 : 0.5) {
+      // Its foot is round, because it stands on a floor that is seen from above.
+      const n = j < y ? (w * s * (0.55 + (0.45 * (j - top)) / Math.max(1, y - top))) / 2 : foot((w * s) / 2, j - y);
+      dot(x - n, j, n * 2, j < y - 2 ? 2 : 0.5, c, a * k * clamp((j - top) / 40 + 0.15));
+    }
+}
+const SIGNS = {
+  heart: ['.oo.oo.', 'o##o##o', 'o#####o', 'o#####o', '.o###o.', '..o#o..', '...o...'],
+  plus: ['..o..', '..#..', 'o###o', '..#..', '..o..'],
+  up: ['...o...', '..o#o..', '.o#.#o.', 'o#...#o'],
+  moon: ['...ooo..', '.oo##...', '.o##....', 'o###....', 'o###....', '.o##...o', '.oo##ooo', '...ooo..'],
+};
+/** One of the signs above, in dots of the size `s`. `c` is its edge and `d` its inside. */
+function sign(k, x, y, c, d = '#ffffff', a = 1, s = 0.5) {
+  const L = SIGNS[k];
+  L.forEach((r, j) =>
+    [...r].forEach((o, i) => {
+      if (o !== '.') dot(x + (i - r.length / 2) * s, y + (j - L.length / 2) * s, s, s, o === 'o' ? c : d, a);
+    }),
+  );
+}
+/** Lightning from one place to another. It leaps to a new course every few moments, or keeps to one if nothing may flash. */
+function lightning(q, now, x, y, X, Y, { a = 1, w = 1, wild = 5, forks = 2, n: own = 0 } = {}) {
+  const d = Math.hypot(X - x, Y - y),
+    n = Math.max(3, Math.round(d / 7)),
+    s = own * 37 + Math.floor(tick(now) / 48) * 101,
+    u = -(Y - y) / (d || 1),
+    v = (X - x) / (d || 1),
+    P = Array.from({ length: n + 1 }, (_, i) => {
+      const k = i / n,
+        o = (luck(q, s + i) - 0.5) * 2 * wild * (i && i < n ? 1 : 0);
+      return [x + (X - x) * k + u * o, y + (Y - y) * k + v * o];
+    });
+  const run = (L, m, b) => {
+    for (const [c, t, o] of [
+      ['#3a6ae8', m * 4, 0.28],
+      ['#6ab4ff', m * 2, 0.7],
+      ['#ffffff', m, 1],
+    ])
+      for (let i = 1; i < L.length; i++) line(...L[i - 1], ...L[i], c, b * o, t);
+  };
+  for (let f = 0; f < forks; f++) {
+    const i = 1 + Math.floor(luck(q, s + 50 + f) * (n - 1)),
+      A = Math.atan2(Y - y, X - x) + (luck(q, s + 60 + f) - 0.5) * 2.4,
+      L = [P[i]];
+    for (let j = 1; j < 4; j++) {
+      const B = A + (luck(q, s + 70 + f * 5 + j) - 0.5) * 1.5;
+      L.push([L[j - 1][0] + Math.cos(B) * 5, L[j - 1][1] + Math.sin(B) * 4]);
+    }
+    run(L, w * 0.5, a * 0.8);
+  }
+  run(P, w, a);
+}
+/** Crystals of ice that stand up from the floor. */
+function crystals(q, x, y, a, tall = 1, wide = 10, n = 6) {
+  for (let i = 0; i < n; i++) {
+    const X = x + (luck(q, i) - 0.5) * 2 * wide,
+      Y = y + (luck(q, i + 20) - 0.5) * wide * 0.7,
+      h = (6 + luck(q, i + 40) * 9) * tall,
+      lean = (X - x) * 0.03;
+    for (let j = 0; j < h; j += 0.5) {
+      const w = 1.75 * (1 - j / h) + 0.5;
+      dot(X + lean * j - w, Y - j, w, 0.5, '#e8faff', a);
+      dot(X + lean * j, Y - j, w, 0.5, j < h * 0.4 ? '#4a94d8' : '#8ad0f8', a);
+    }
+  }
+}
+/** Sparks that climb round somebody in `arms` lines. */
+function helix(q, k, now, { r = 12, h = 34, n = 14, arms = 2, C = HOLY, sig = '' } = {}) {
+  for (let m = 0; m < arms; m++)
+    for (let i = 0; i < n; i++) {
+      const p = out(k) * 1.35 - i * 0.045;
+      if (p < 0 || p > 1) continue;
+      const w = p * 7 + (m / arms) * TAU,
+        a = swell(k, 0.08, 0.35) * (1 - i / n),
+        X = q.x + Math.cos(w) * r * (1 - p * 0.35),
+        Y = q.y - p * h + Math.sin(w) * r * 0.35;
+      if (!i && sig) sign(sig, X, Y, C[2], C[0], a);
+      else dot(X, Y, i < 4 ? 1.5 : 1, i < 4 ? 1.5 : 1, C[Math.min(C.length - 1, i >> 2)], a);
+    }
+}
+/** Sparks thrown outwards from a point. They slow down, and `fall` pulls them to the floor. */
+function burst(q, k, C, { n = 24, r = 30, up = 0, fall = 0, y = -10, s = 1, from = 0 } = {}) {
+  for (let i = 0; i < n; i++) {
+    const w = luck(q, i + from) * TAU,
+      p = out(k) * r * (0.35 + 0.65 * luck(q, i + from + 100)),
+      X = q.x + Math.cos(w) * p,
+      Y = q.y + y + Math.sin(w) * p * 0.6 - up * out(k) + fall * k * k;
+    dot(X, Y, s, s, C[i % C.length], clamp((1 - k) * 1.8));
+  }
+}
+/** The ball of a fire that bursts: clouds that swell, cool down and rise as smoke. `C` runs from the hottest colour to the coldest. */
+function blaze(q, k, C, r) {
+  const n = 26;
+  for (const pass of [0, 1, 2])
+    for (let i = 0; i < n; i++) {
+      const w = luck(q, i) * TAU,
+        far = Math.sqrt(luck(q, i + 30)),
+        late = far * 0.16,
+        p = clamp((k - late) / (1 - late));
+      if (!p || p >= 1) continue;
+      const X = q.x + Math.cos(w) * r * far * out(clamp(p * 1.6)),
+        Y = q.y - 6 + Math.sin(w) * r * 0.5 * far * out(clamp(p * 1.6)) - p * p * (14 + 20 * luck(q, i + 60)),
+        R = r * (0.17 + 0.17 * luck(q, i + 90)) * (p < 0.25 ? 0.5 + p * 2 : 1 - (p - 0.25) * 0.75),
+        // Each cloud is a dark one, a coloured one and a hot one inside each other. The hot ones go out first.
+        heat = clamp(p * 1.5 + far * 0.2) * (C.length - 1),
+        c = C[Math.min(C.length - 1 - pass, Math.floor(heat) + 2 - pass)];
+      if (pass && p > [0, 0.6, 0.4][pass]) continue;
+      // What has burned out is thin smoke, which comes apart as it rises.
+      if (p > 0.42 + 0.22 * luck(q, i + 7)) puff(X, Y, R * 0.9, q.smoke || '#4a3a40', (1 - p) * 0.95);
+      else puff(X + pass * 0.5, Y - pass, R * [1, 0.76, 0.46][pass], c, pass ? 1 : clamp((0.75 - p) * 5));
+    }
+}
+/** Light over the whole room for a moment. It does not come when nothing may flash. */
+const blink = (k, c, a) => {
+  if (motion.on && k < 0.2) dot(-W, -W, W * 4, W * 4, c, a * (1 - k / 0.2));
+};
+/** The room grows darker while something very bright is in it. */
+const dusk = (k, a) => {
+  if (motion.on) dot(-W, -W, W * 4, W * 4, '#06040e', a * swell(k, 0.12, 0.4));
+};
+const turning = now => tick(now) / 900;
+/** How a wall of light looks that stands round somebody. `n` panes of it have come together by `k`. */
+function panes(q, k, c) {
+  const close = out(clamp(k * 1.8)),
+    a = swell(k, 0.15, 0.3);
+  for (let j = 0; j < 4; j++)
+    for (let i = 0; i < 6; i++) {
+      const w = ((i + (j % 2) / 2) / 6) * TAU,
+        front = Math.sin(w) > -0.2,
+        r = 13 + (1 - close) * 26,
+        X = q.x + Math.cos(w) * r * Math.sin(((j + 0.8) / 4.4) * 3.14),
+        Y = q.y - 26 + j * 9 + Math.sin(w) * 4 - (1 - close) * (j - 1.5) * -8,
+        hot = clamp(1 - Math.abs(k * 7 - j - 1.5));
+      for (let n = -3; n <= 3; n += 0.5) {
+        const m = 3.5 - Math.abs(n) * 0.55;
+        dot(X - m, Y + n, 0.5, 0.5, '#ffffff', a * (front ? 0.9 : 0.4));
+        dot(X + m, Y + n, 0.5, 0.5, c, a * (front ? 0.9 : 0.4));
+        dot(X - m, Y + n, m * 2, 0.5, hot > 0 ? '#ffffff' : c, a * (0.14 + hot * 0.5) * (front ? 1 : 0.4));
+      }
+    }
+}
+
+/** Every effect as [milliseconds, what lies on the floor under everybody, what is in front of them]. `q` has the place, and `k` runs from 0 to 1. */
+const KINDS = {
+  // ---- what belongs to every spell ----
+  /** Somebody gathers strength for a spell of the colour `c`. */
+  charge: [
+    480,
+    (q, k, now) => {
+      const a = swell(k, 0.15, 0.5);
+      lit(() => glow(q.x, q.y, 24, q.c, a * 0.5, 0.5));
+      sigil(q.x, q.y, 12 + 5 * out(k), q.c, a * 0.9, turning(now) + k * 2, q.holy ? 8 : 5, q.holy ? 3 : 2);
+    },
+    (q, k) => {
+      for (let i = 0; i < 12; i++) {
+        const p = clamp(k * 2.2 - luck(q, i) * 0.5);
+        if (!p || p >= 1) continue;
+        const w = luck(q, i + 20) * TAU + p * 2,
+          r = 17 * (1 - p);
+        dot(q.x + Math.cos(w) * r, q.y - 14 + Math.sin(w) * r * 0.8, 1, 1, i % 3 ? q.c : '#ffffff', p);
+      }
+      lit(() => glow(q.x, q.y - 14, 11, q.c, swell(k, 0.35, 0.5) * 0.8));
+    },
+  ],
+  /** A plain ring, for what is no spell. */
+  ring: [
+    700,
+    null,
+    (q, k) => {
+      ring(q.x, q.y, q.r * out(k), q.c, 1 - k, 1.5);
+      ring(q.x, q.y, q.r * out(k) * 0.82, q.c, (1 - k) * 0.4, 0.5);
+    },
+  ],
+  // ---- fire ----
+  blast: [
+    900,
+    (q, k) => {
+      if (q.big) dusk(k, 0.3);
+      lit(() => glow(q.x, q.y, q.r * 1.7, q.C[2], clamp(1.3 - k * 1.5) * 0.9, 0.5));
+      if (k < 0.45) ring(q.x, q.y, q.r * 1.35 * out(k / 0.45), q.C[1], 1 - k / 0.45, 2.5);
+    },
+    (q, k) => {
+      blink(k, q.C[1], 0.3);
+      lit(() => glow(q.x, q.y - 8, q.r * 1.1, q.C[2], clamp(1 - k * 2.2) * 0.8));
+      if (!q.holy) blaze(q, k, q.C, q.r);
+      else {
+        for (let i = 0; i < 18; i++) {
+          const w = (i / 18) * TAU + 0.1,
+            a = clamp(1 - k * 1.4),
+            r = q.r * 1.25 * out(k) * (i % 2 ? 1 : 0.7);
+          lit(() =>
+            line(
+              q.x + Math.cos(w) * r * 0.25,
+              q.y - 8 + Math.sin(w) * r * 0.14,
+              q.x + Math.cos(w) * r,
+              q.y - 8 + Math.sin(w) * r * 0.55,
+              q.C[1 + (i % 2)],
+              a * 0.8,
+              i % 2 ? 1 : 2,
+            ),
+          );
+        }
+        lit(() => shaft(q.x, q.y, q.r * 1.1, q.C[2], swell(k, 0.1, 0.6)));
+        for (let i = 0; i < 14; i++)
+          star(
+            q.x + (luck(q, i) - 0.5) * q.r * 2,
+            q.y - 6 + (luck(q, i + 20) - 0.5) * q.r - k * 26,
+            2.5,
+            q.C[2],
+            swell(clamp(k * 1.4 - luck(q, i + 40) * 0.4), 0.2, 0.5),
+          );
+      }
+      burst(q, k, q.C.slice(0, 4), { n: 46, r: q.r * 1.7, up: 16, fall: 34 });
+    },
+  ],
+  /** Fire on one square, for a moment. */
+  lick: [
+    560,
+    (q, k) => lit(() => glow(q.x, q.y, 20, '#ff8a28', swell(k, 0.1, 0.5) * 0.7, 0.5)),
+    (q, k, now) => {
+      const f = Math.floor(tick(now) / 70 + q.x);
+      if (k < 0.85)
+        for (const [i, j] of [
+          [-9, 1],
+          [0, 5],
+          [9, 1],
+          [0, -3],
+          [-5, 4],
+          [5, -1],
+        ])
+          flame(g, q.x + i, q.y + j - k * 3, (f + i) & 1, (k < 0.2 || k > 0.65 ? 3 : 0) + ((f + j) & 1));
+      for (let i = 0; i < 6; i++) {
+        const p = clamp(k * 1.5 - luck(q, i) * 0.5);
+        if (p) dot(q.x + (luck(q, i + 9) - 0.5) * 24, q.y - p * 30, 1, 1, HOT[1 + (i % 3)], 1 - p);
+      }
+    },
+  ],
+  pillar: [
+    1000,
+    (q, k, now) => {
+      dusk(k, 0.4);
+      const a = swell(k, 0.1, 0.35);
+      lit(() => glow(q.x, q.y, 74, '#ffa62e', a * 0.9, 0.5));
+      sigil(q.x, q.y, 40 * out(clamp(k * 4)), '#fff0a0', a, turning(now), 8, 3);
+    },
+    (q, k, now) => {
+      blink(clamp(k - 0.12) + (k < 0.12 ? 1 : 0), '#fff0a0', 0.3);
+      const down = clamp(k / 0.14),
+        w = Math.min(1, k * 7) * clamp((1 - k) * 2.4),
+        end = q.y * down;
+      // The edges of the column waver, and streaks run up through it.
+      for (const [r, c, o] of [
+        [29, '#f0641e', 0.5],
+        [21, '#ffa62e', 0.65],
+        [13, '#ffe070', 0.85],
+        [6, '#ffffff', 1],
+      ])
+        for (let j = 0; j < end + (down < 1 ? 0 : (r * w) / 2); j += j < end - 2 ? 2 : 0.5) {
+          const wave = (1 + 0.13 * Math.sin(j * 0.11 + tick(now) / 45 + r) + 0.07 * Math.sin(j * 0.31 - tick(now) / 27)) * r * w,
+            n = j < end ? wave : foot(r * w, j - end);
+          dot(q.x - n, j, n * 2, j < end - 2 ? 2 : 0.5, c, o * clamp(w * 1.4));
+        }
+      if (down < 1) return;
+      for (let i = 0; i < 22; i++) {
+        const p = (luck(q, i) + k * (1.5 + luck(q, i + 30))) % 1,
+          X = q.x + (luck(q, i + 60) - 0.5) * 46 * w;
+        dot(X, q.y * (1 - p), 1, 7, i % 2 ? '#ffffff' : '#fff0a0', w * 0.8);
+      }
+      for (let i = 0; i < 9; i++) {
+        const u = (i / 9) * TAU;
+        flame(g, q.x + Math.cos(u) * 33 * w, q.y + 4 + Math.sin(u) * 15 * w, (Math.floor(tick(now) / 80) + i) & 1, w > 0.6 ? i % 2 : 3);
+      }
+      const h = clamp((k - 0.14) / 0.4);
+      ring(q.x, q.y, 70 * out(h), '#fff0a0', 1 - h, 2.5);
+      burst(q, clamp((k - 0.14) / 0.86), HOT, { n: 40, r: 60, up: 34, fall: 26 });
+    },
+  ],
+  // ---- lightning ----
+  zap: [
+    430,
+    (q, k) => {
+      dusk(k, 0.45);
+      lit(() => {
+        for (const [x, y] of q.L.slice(1)) glow(x, y + 10, 26, '#58a8ff', clamp(1 - k) * 0.8, 0.5);
+      });
+    },
+    (q, k, now) => {
+      blink(k, '#c8e4ff', 0.35);
+      const a = k < 0.6 ? 1 : (1 - k) / 0.4;
+      for (let i = 1; i < q.L.length; i++) lightning(q, now, ...q.L[i - 1], ...q.L[i], { a, w: 1.5 * a, wild: 5, forks: i % 2, n: i });
+      // A second, thinner one winds about the first.
+      if (k < 0.7) lightning(q, now, ...q.L[0], ...q.L.at(-1), { a: a * 0.6, w: 0.5, wild: 13, forks: 3, n: 77 });
+      const [x, y] = q.L[0];
+      lit(() => glow(x, y, 18, '#8adcff', a));
+      star(x, y, 7 * a, '#8adcff', a);
+    },
+  ],
+  /** Small sparks that still run over whoever or whatever was struck. */
+  static: [
+    420,
+    (q, k) => lit(() => glow(q.x, q.y, 18, '#58a8ff', (1 - k) * 0.7, 0.5)),
+    (q, k, now) => {
+      for (let i = 0; i < 3; i++) {
+        const w = luck(q, i + Math.floor(tick(now) / 70) * 7) * TAU,
+          h = luck(q, i + 30 + Math.floor(tick(now) / 70) * 7) * 20;
+        lightning(q, now, q.x, q.y - h, q.x + Math.cos(w) * 12, q.y - h + Math.sin(w) * 8, {
+          a: 1 - k,
+          w: 0.5,
+          wild: 3,
+          forks: 0,
+          n: i + 5,
+        });
+      }
+      burst(q, k, VOLT, { n: 14, r: 24, fall: 16 });
+    },
+  ],
+  // ---- cold ----
+  frost: [
+    760,
+    (q, k) => {
+      const a = swell(k, 0.15, 0.4);
+      g.globalAlpha = a * 0.45;
+      g.fillStyle = '#c8f0ff';
+      g.beginPath();
+      g.ellipse(q.x, q.y, 16, 8, 0, 0, 7);
+      g.fill();
+      g.globalAlpha = 1;
+    },
+    (q, k) => {
+      crystals(q, q.x, q.y, swell(k, 0.1, 0.35), out(clamp(k * 5)) * (q.tall || 1), 10, q.n);
+      for (let i = 0; i < 5; i++)
+        star(
+          q.x + (luck(q, i + 70) - 0.5) * 26,
+          q.y - luck(q, i + 80) * 22 - k * 6,
+          2,
+          '#d4f4ff',
+          swell(clamp(k * 1.3 - i * 0.06), 0.2, 0.4),
+        );
+    },
+  ],
+  hail: [
+    230,
+    null,
+    (q, k) => {
+      const X = q.x + (1 - k) * 26,
+        Y = q.y - (1 - k) * 130;
+      for (let i = 0; i < 22; i++)
+        dot(X + i * 0.7, Y - i * 2.4, i < 5 ? 2.5 : 1.5, 2.5, i < 5 ? '#ffffff' : i < 11 ? '#b8ecff' : '#5ca8e0', 1 - i * 0.045);
+    },
+  ],
+  /** Where a lump of hail has struck. */
+  splinter: [
+    330,
+    null,
+    (q, k) => {
+      ring(q.x, q.y, 8 * out(k), '#d4f4ff', 1 - k);
+      burst(q, k, ICE, { n: 7, r: 12, y: -1, up: 8, fall: 12 });
+    },
+  ],
+  storm: [
+    1150,
+    (q, k) => {
+      dusk(k, 0.35);
+      lit(() => glow(q.x, q.y, q.r * 1.5, '#4a94d8', swell(k, 0.2, 0.4) * 0.8, 0.5));
+    },
+    (q, k, now) => {
+      // Snow that is driven round and round.
+      for (let i = 0; i < 70; i++) {
+        const r = q.r * (0.3 + luck(q, i)) * 1.1,
+          w = luck(q, i + 80) * TAU + (k * 7 * q.r) / r,
+          a = swell(k, 0.15, 0.3);
+        dot(q.x + Math.cos(w) * r, q.y - luck(q, i + 160) * 46 + Math.sin(w) * r * 0.5, i % 4 ? 1 : 2, 1, ICE[i % 3], a * 0.85);
+      }
+      void now;
+    },
+  ],
+  // ---- blows of single spells ----
+  /** A bolt of force strikes. */
+  sting: [
+    300,
+    null,
+    (q, k) => {
+      lit(() => glow(q.x, q.y, 14, '#8fb4ff', 1 - k));
+      star(q.x, q.y, 6 * (1 - k * 0.5), '#8fb4ff', 1 - k);
+      ring(q.x, q.y, 11 * out(k), '#dce8ff', 1 - k, 1, 1);
+      burst(q, k, BITE.missile, { n: 10, r: 18, y: 0 });
+    },
+  ],
+  lights: [
+    760,
+    (q, k) => lit(() => glow(q.x, q.y + 12, 34, LIGHTS[Math.floor(k * 4.99)], (1 - k) * 0.6, 0.5)),
+    (q, k) => {
+      // One small firework after the other, each in its own colour.
+      for (let i = 0; i < 5; i++) {
+        const p = clamp((k - i * 0.09) / 0.6),
+          x = q.x + [0, -10, 9, -5, 7][i],
+          y = q.y + [-2, -8, -10, 5, 3][i];
+        if (!p || p >= 1) continue;
+        lit(() => glow(x, y, 13, LIGHTS[i], 1 - p));
+        for (let j = 0; j < 11; j++) {
+          const w = (j / 11) * TAU,
+            r = 14 * out(p);
+          dot(x + Math.cos(w) * r, y + Math.sin(w) * r + p * p * 5, 1.5, 1.5, LIGHTS[i], 1 - p);
+          dot(x + Math.cos(w) * r * 0.7, y + Math.sin(w) * r * 0.7 + p * p * 4, 0.5, 0.5, '#ffffff', 1 - p);
+        }
+      }
+    },
+  ],
+  prism: [
+    700,
+    (q, k) => lit(() => glow(q.x, q.y + 12, 40, '#c890ff', (1 - k) * 0.8, 0.5)),
+    (q, k) => {
+      blink(k, '#ffffff', 0.18);
+      lit(() => {
+        glow(q.x, q.y, 26, '#ffffff', clamp(1 - k * 2.5));
+      });
+      for (let i = 0; i < 15; i++) {
+        const w = (i / 15) * TAU + 0.2,
+          r = 32 * out(k) * (i % 3 ? 0.75 : 1);
+        line(
+          q.x + Math.cos(w) * r * 0.45,
+          q.y + Math.sin(w) * r * 0.45,
+          q.x + Math.cos(w) * r,
+          q.y + Math.sin(w) * r,
+          LIGHTS[i % 5],
+          1 - k,
+          i % 3 ? 0.5 : 1,
+        );
+      }
+      LIGHTS.forEach((c, i) => ring(q.x, q.y, (10 + i * 3.5) * out(k), c, (1 - k) * 0.9, 1, 1));
+      burst(q, k, LIGHTS, { n: 26, r: 34, y: 0, fall: 14, s: 1.5 });
+    },
+  ],
+  splash: [
+    950,
+    (q, k) => {
+      const r = 15 * out(clamp(k * 3)),
+        a = clamp((1 - k) * 2);
+      puffFlat(q.x, q.y + 11, r, '#3c7a1c', a * 0.8);
+      puffFlat(q.x, q.y + 10.5, r * 0.75, '#88cc34', a * 0.8);
+      lit(() => glow(q.x, q.y + 11, 26, '#88cc34', a * 0.5, 0.5));
+    },
+    (q, k) => {
+      burst(q, clamp(k * 1.6), ['#e8ff9a', '#c8f060', '#88cc34', '#3c7a1c'], { n: 30, r: 26, y: 0, up: 12, fall: 40, s: 1.5 });
+      for (let i = 0; i < 8; i++) {
+        const p = clamp(k * 1.8 - luck(q, i) * 0.8);
+        if (p > 0 && p < 1) ring(q.x + (luck(q, i + 9) - 0.5) * 22, q.y + 9 - p * 13, 1 + p * 2.2, '#c8f060', 1 - p, 0.5, 1);
+      }
+    },
+  ],
+  hearts: [
+    1050,
+    (q, k) => lit(() => glow(q.x, q.y + 12, 28, '#ff80b8', swell(k, 0.1, 0.5) * 0.8, 0.5)),
+    (q, k) => {
+      for (let i = 0; i < 9; i++) {
+        const p = clamp(k * 1.4 - i * 0.045);
+        if (!p || p >= 1) continue;
+        const w = p * 5 + (i / 3) * TAU;
+        sign(
+          'heart',
+          q.x + Math.cos(w) * 13 * (1 - p * 0.4),
+          q.y + 8 - p * 34 + Math.sin(w) * 4,
+          '#c83a80',
+          i % 2 ? '#ff80b8' : '#ffd0e8',
+          swell(p, 0.1, 0.4),
+          i % 3 ? 0.5 : 1,
+        );
+      }
+      if (k < 0.35) sign('heart', q.x, q.y - 4, '#ff80b8', '#ffffff', 1 - k / 0.35, 1 + Math.round(k * 14) / 2);
+    },
+  ],
+  /** A word that nobody can stand up against: it presses down from above. */
+  kneel: [
+    760,
+    (q, k) => {
+      ring(q.x, q.y + 12, 26 * out(k), '#ffe07a', 1 - k, 2);
+      ring(q.x, q.y + 12, 17 * out(k), '#ffffff', 1 - k);
+    },
+    (q, k) => {
+      lit(() => shaft(q.x, q.y + 12, 26, '#ffd860', swell(k, 0.1, 0.5)));
+      for (let i = 0; i < 3; i++) {
+        const p = clamp(k * 2 - i * 0.25);
+        if (p > 0 && p < 1)
+          for (let n = -9; n <= 9; n += 0.5)
+            dot(q.x + n, q.y - 34 + out(p) * 36 + (4.5 - Math.abs(n) / 2), 0.5, 2, i % 2 ? '#ffffff' : '#ffe07a', swell(p, 0.15, 0.35));
+      }
+    },
+  ],
+  bind: [
+    950,
+    (q, k, now) => {
+      const a = swell(k, 0.1, 0.35);
+      lit(() => glow(q.x, q.y, q.r * 1.4, '#ffd860', a * 0.6, 0.5));
+      sigil(q.x, q.y, q.r * (1.5 - 0.5 * out(clamp(k * 2))), '#ffdc78', a, turning(now) - k, 6, 2);
+    },
+    (q, k) => {
+      const a = swell(k, 0.1, 0.35),
+        up = out(clamp(k * 2.5));
+      // Bars of light rise all round, and three rings close about them.
+      for (let i = 0; i < 14; i++) {
+        const w = (i / 14) * TAU,
+          x = q.x + Math.cos(w) * q.r,
+          y = q.y + Math.sin(w) * q.r * 0.5;
+        for (let j = 0; j < 30 * up; j++)
+          dot(x, y - j, 1, 1, j % 6 < 2 ? '#ffffff' : '#ffdc78', a * (1 - j / 34) * (Math.sin(w) < 0 ? 0.5 : 0.9));
+      }
+      for (let i = 0; i < 3; i++)
+        ring(q.x, q.y - 7 - i * 8, q.r * (1.7 - 0.7 * out(clamp(k * 2.4 - i * 0.2))), i % 2 ? '#ffffff' : '#ffdc78', a * 0.8, 1.5);
+    },
+  ],
+  drag: [
+    1250,
+    (q, k) => {
+      // The face of a clock, whose hands come to a stop.
+      const a = swell(k, 0.12, 0.35),
+        at = (w, r) => [q.x + Math.cos(w) * r, q.y + Math.sin(w) * r * 0.5];
+      lit(() => glow(q.x, q.y, q.r * 1.4, '#8a5ae0', a * 0.7, 0.5));
+      ring(q.x, q.y, q.r, '#e0ccff', a, 1.5);
+      ring(q.x, q.y, q.r * 0.88, '#b888ff', a * 0.8, 0.5);
+      for (let i = 0; i < 12; i++)
+        line(...at((i / 12) * TAU, q.r * (i % 3 ? 0.78 : 0.68)), ...at((i / 12) * TAU, q.r * 0.86), '#e0ccff', a, i % 3 ? 0.5 : 1.5);
+      line(q.x, q.y, ...at(-1.57 + out(k) * 9, q.r * 0.66), '#ffffff', a, 1);
+      line(q.x, q.y, ...at(-0.6 + out(k) * 2.4, q.r * 0.42), '#ffffff', a, 1.5);
+    },
+    (q, k) => {
+      for (let i = 0; i < 3; i++) {
+        const p = clamp(k * 1.5 - i * 0.22);
+        if (p > 0 && p < 1) ring(q.x, q.y - 6, q.r * 1.3 * (1 - out(p) * 0.8), '#b888ff', swell(p, 0.2, 0.5) * 0.8, 1);
+      }
+      for (let i = 0; i < 26; i++) {
+        const w = luck(q, i) * TAU,
+          r = q.r * luck(q, i + 30);
+        dot(
+          q.x + Math.cos(w) * r,
+          q.y + Math.sin(w) * r * 0.5 - 24 * luck(q, i + 60) * out(k),
+          1,
+          1.5,
+          i % 2 ? '#e0ccff' : '#b888ff',
+          swell(k, 0.15, 0.5),
+        );
+      }
+    },
+  ],
+  slumber: [
+    1500,
+    (q, k) => lit(() => glow(q.x, q.y, q.r * 1.5, '#6a5ac8', swell(k, 0.15, 0.45) * 0.8, 0.5)),
+    (q, k, now) => {
+      const a = swell(k, 0.15, 0.5);
+      // Mist rolls out over the floor, and dust sinks through it from a moon.
+      for (let i = 0; i < 16; i++) {
+        const w = luck(q, i) * TAU,
+          r = q.r * (0.3 + 0.75 * luck(q, i + 20)) * out(clamp(k * 2));
+        lit(() =>
+          glow(
+            q.x + Math.cos(w) * r,
+            q.y + Math.sin(w) * r * 0.5 - 2,
+            14 + 8 * luck(q, i + 40),
+            i % 2 ? '#8878d0' : '#b8a8ff',
+            a * 0.35,
+            0.7,
+          ),
+        );
+      }
+      for (let i = 0; i < 34; i++) {
+        const p = (luck(q, i + 60) + k * 0.9) % 1,
+          X = q.x + (luck(q, i + 100) - 0.5) * q.r * 2 + Math.sin(p * 6 + i) * 3;
+        if (i % 5) dot(X, q.y - 38 + p * 42, 1, 1, i % 2 ? '#ffffff' : '#c8b8ff', a * (1 - p * 0.6));
+        else star(X, q.y - 38 + p * 42, 2, '#e8e0ff', a);
+      }
+      const y = q.y - 46 - 4 * out(k);
+      lit(() => glow(q.x, y, 18, '#c8b8ff', a * 0.7));
+      sign('moon', q.x, y + pulse(now / 400) * 0.5, '#e8e0ff', '#ffffff', a, 1.5);
+    },
+  ],
+  /** Threads that shoot out from the middle, before the web lies there. */
+  threads: [
+    420,
+    null,
+    (q, k) => {
+      const r = q.r * out(k);
+      for (let i = 0; i < 16; i++) {
+        const w = (i / 16) * TAU + luck(q, i) * 0.2,
+          far = r * (0.75 + 0.35 * luck(q, i + 20));
+        line(
+          q.x,
+          q.y - 3,
+          q.x + Math.cos(w) * far,
+          q.y + Math.sin(w) * far * 0.5 - Math.sin(k * 3.14) * 9,
+          i % 2 ? '#ffffff' : '#b8c0d0',
+          1 - k * 0.6,
+        );
+      }
+      star(q.x, q.y - 3, 8 * (1 - k), '#ffffff', 1 - k);
+    },
+  ],
+  slick: [
+    620,
+    (q, k) => puffFlat(q.x, q.y, q.r * out(clamp(k * 1.6)), '#3a3f22', (1 - k) * 0.7),
+    (q, k) => {
+      burst(q, k, ['#6f7a34', '#3a3f22', '#a8b04a', '#d8e070'], { n: 34, r: q.r * 1.2, y: -2, up: 14, fall: 34, s: 2 });
+      ring(q.x, q.y, q.r * out(k), '#d8e070', (1 - k) * 0.8, 1.5);
+    },
+  ],
+  /** A hammer that rings as it strikes. */
+  clang: [
+    480,
+    null,
+    (q, k) => {
+      lit(() => glow(q.x, q.y, 18, '#b4d8ff', 1 - k));
+      for (let i = 0; i < 3; i++) {
+        const p = clamp(k * 1.5 - i * 0.2);
+        if (p > 0 && p < 1) ring(q.x, q.y, 22 * out(p), i % 2 ? '#ffe9a0' : '#b4d8ff', 1 - p, 1, 1);
+      }
+      star(q.x, q.y, 8 * (1 - k), '#ffffff', 1 - k);
+      burst(q, k, BITE.spirit, { n: 14, r: 24, y: 0, fall: 14 });
+    },
+  ],
+  /** Something very heavy strikes the floor: a wave runs out from it, and cracks of light stay behind. */
+  quake: [
+    800,
+    (q, k) => {
+      const a = clamp((1 - k) * 1.8);
+      lit(() => glow(q.x, q.y, q.r * 1.2, '#ffd860', a, 0.5));
+      for (let i = 0; i < 2; i++) ring(q.x, q.y, q.r * out(clamp(k * 1.6 - i * 0.18)), i ? '#ffffff' : '#ffe070', (1 - k) * 0.9, 2);
+      for (let i = 0; i < 7; i++) {
+        let w = (i / 7) * TAU + luck(q, i),
+          [x, y] = [q.x, q.y];
+        for (let j = 0; j < 4; j++) {
+          const n = (q.r / 6) * out(clamp(k * 6)),
+            X = x + Math.cos(w) * n,
+            Y = y + Math.sin(w) * n * 0.5;
+          line(x, y, X, Y, j < 2 ? '#ffffff' : '#ffd860', a, j < 2 ? 1 : 0.5);
+          [x, y] = [X, Y];
+          w += (luck(q, i * 5 + j) - 0.5) * 1.6;
+        }
+      }
+    },
+  ],
+  // ---- what is cast on oneself or on a friend ----
+  shield: [900, (q, k) => lit(() => glow(q.x, q.y, 30, '#5a9aff', swell(k, 0.15, 0.5) * 0.8, 0.5)), (q, k) => panes(q, k, '#7ab8ff')],
+  mirror: [
+    800,
+    (q, k) => ring(q.x, q.y, 20 * out(k), '#b8d0ff', 1 - k, 1.5),
+    (q, k) => {
+      // A pane of glass beside the caster breaks, and lets the images out.
+      for (let i = 0; i < 22; i++) {
+        const s = i % 2 ? 1 : -1,
+          p = out(k),
+          X = q.x + s * (4 + p * (8 + 20 * luck(q, i))),
+          Y = q.y - 30 + luck(q, i + 30) * 30 + p * p * 8,
+          h = 2 + 4 * luck(q, i + 60),
+          turn = Math.abs(Math.cos(k * 8 + i));
+        for (let j = 0; j < h; j += 0.5)
+          dot(
+            X - turn * (h - j) * 0.3,
+            Y + j,
+            Math.max(0.5, turn * (h - j) * 0.6),
+            0.5,
+            j < h / 2 ? '#ffffff' : '#9ab8f0',
+            clamp((1 - k) * 1.6),
+          );
+      }
+      for (const s of [-1, 1]) lit(() => glow(q.x + s * 12 * out(k), q.y - 14, 15, '#b8d0ff', (1 - k) * 0.7));
+      const y = q.y - 34 + k * 40;
+      if (k < 0.8) for (let i = -9; i <= 9; i += 0.5) dot(q.x + i, y - i * 0.5, 0.5, 2, '#ffffff', 0.7);
+    },
+  ],
+  haste: [
+    900,
+    (q, k) => {
+      lit(() => glow(q.x, q.y, 26, '#ffc040', swell(k, 0.1, 0.5) * 0.8, 0.5));
+      for (let i = 0; i < 3; i++)
+        ring(q.x, q.y, 9 + i * 5, '#ffe08a', swell(k, 0.1, 0.4) * (0.95 - i * 0.2), 1, 0.5, 0.55, k * (15 - i * 3) + i * 2);
+    },
+    (q, k) => {
+      for (let i = 0; i < 16; i++) {
+        const p = (k * 2.6 + luck(q, i)) % 1,
+          w = luck(q, i + 20) * TAU,
+          h = 5 + 6 * luck(q, i + 40);
+        dot(
+          q.x + Math.cos(w) * 12,
+          q.y + 2 - p * 36 + Math.sin(w) * 4,
+          0.5,
+          h,
+          i % 3 ? '#ffe08a' : '#ffffff',
+          swell(k, 0.1, 0.35) * (1 - p),
+        );
+      }
+      for (let i = 0; i < 3; i++) {
+        const p = clamp(k * 1.7 - i * 0.22);
+        if (p > 0 && p < 1) sign('up', q.x, q.y - 2 - out(p) * 36, '#ffc040', '#ffffff', swell(p, 0.15, 0.4), 1.5);
+      }
+    },
+  ],
+  unseen: [
+    950,
+    (q, k) => ring(q.x, q.y, 16 * (1 - out(k)) + 2, '#c8e8f0', 1 - k),
+    (q, k) => {
+      // A line of light climbs from the feet, and what it has passed is only air.
+      const y = q.y + 3 - out(clamp(k * 1.25)) * 40;
+      if (k < 0.8) {
+        ring(q.x, y, 12, '#e8fcff', 1, 1, 0.35);
+        lit(() => glow(q.x, y, 15, '#8ac8e0', 0.7, 0.5));
+      }
+      for (let i = 0; i < 34; i++) {
+        const p = clamp(k * 1.5 - (i / 34) * 0.6);
+        if (p > 0 && p < 1)
+          dot(
+            q.x + (luck(q, i) - 0.5) * 20 + Math.sin(p * 5 + i) * 3,
+            q.y + 2 - (i / 34) * 36 - p * 12,
+            1,
+            1,
+            i % 3 ? '#c8e8f0' : '#ffffff',
+            1 - p,
+          );
+      }
+    },
+  ],
+  stone: [
+    900,
+    (q, k) => puffFlat(q.x, q.y + 1, 20 * out(k), '#8a8078', (1 - k) * 0.5),
+    (q, k) => {
+      // Slabs fly in and close round the body from the feet up.
+      for (let i = 0; i < 24; i++) {
+        const p = clamp(k * 2.4 - (i / 24) * 0.9),
+          w = i * 2.4,
+          r = 9 + (1 - out(p)) * 26,
+          a = p ? clamp((1 - k) * 3) : 0,
+          X = q.x + Math.cos(w) * r,
+          Y = q.y + 1 - (i / 24) * 32 + Math.sin(w) * r * 0.3,
+          s = 3 + 2.5 * luck(q, i);
+        dot(X - s / 2, Y - s / 2, s, s * 0.8, '#5c5650', a);
+        dot(X - s / 2, Y - s / 2, s - 0.5, s * 0.8 - 0.5, i % 3 ? '#a09890' : '#b8b0a8', a);
+        dot(X - s / 2, Y - s / 2, s - 0.5, 0.5, '#dcd6cc', a);
+      }
+      if (k > 0.55) burst(q, (k - 0.55) / 0.45, ['#b8b0a8', '#8a8078', '#dcd6cc'], { n: 16, r: 22, fall: 18 });
+    },
+  ],
+  protect: [
+    1100,
+    (q, k, now) => {
+      // The circle is drawn on the floor by a point of light.
+      const p = clamp(k * 2),
+        a = clamp((1 - k) * 2.5);
+      lit(() => glow(q.x, q.y, 34, '#ffd860', swell(k, 0.3, 0.4) * 0.8, 0.5));
+      ring(q.x, q.y, 18, '#ffffff', a, 1.5, 0.5, p, -1.57);
+      ring(q.x, q.y, 15, '#ffdc78', a, 0.5, 0.5, p, 1.57);
+      if (p >= 1) sigil(q.x, q.y, 24 * out((k - 0.5) * 2), '#ffdc78', a * 0.8, turning(now), 8, 3);
+      else star(q.x + Math.cos(p * TAU - 1.57) * 18, q.y + Math.sin(p * TAU - 1.57) * 9, 5, '#ffffff');
+    },
+    (q, k) => {
+      const a = clamp((k - 0.35) * 5) * clamp((1 - k) * 2.5);
+      for (let i = 0; i < 40; i++) {
+        const w = (i / 40) * TAU;
+        lit(() => dot(q.x + Math.cos(w) * 18, q.y + Math.sin(w) * 9 - 26, 1, 26, '#ffd860', a * (Math.sin(w) > 0 ? 0.26 : 0.13)));
+      }
+    },
+  ],
+  aid: [
+    900,
+    (q, k) => {
+      lit(() => glow(q.x, q.y, 28, '#ff8a60', swell(k, 0.12, 0.5) * 0.9, 0.5));
+      ring(q.x, q.y, 18 * out(k), '#ffd0a0', 1 - k, 1.5);
+    },
+    (q, k, now) => {
+      helix(q, k, now, { C: ['#ffffff', '#ffe0c0', '#ffb0a0', '#e06a50'], arms: 3, n: 10 });
+      const s = 1 + 0.35 * Math.max(0, Math.sin(k * 12.5));
+      lit(() => glow(q.x, q.y - 14, 13 * s, '#ff8a60', swell(k, 0.1, 0.4) * 0.8));
+      sign('heart', q.x, q.y - 15, '#e04a48', '#ffd0c0', swell(k, 0.1, 0.35), s > 1.2 ? 1.5 : 1);
+    },
+  ],
+  cure: [
+    850,
+    (q, k) => {
+      lit(() => glow(q.x, q.y, 25, '#5ad06a', swell(k, 0.12, 0.5) * 0.8, 0.5));
+      ring(q.x, q.y, 16 * out(k), '#b8ffb0', 1 - k, 1.5);
+    },
+    (q, k, now) => {
+      lit(() => glow(q.x, q.y - 12, 17, '#5ad06a', swell(k, 0.15, 0.5) * 0.7));
+      helix(q, k, now, { C: ['#ffffff', '#d8ffc8', '#8af08a', '#3aa050'], sig: 'plus' });
+      for (let i = 0; i < 5; i++) {
+        const p = clamp(k * 1.6 - i * 0.12);
+        if (p > 0 && p < 1)
+          sign('plus', q.x + (luck(q, i) - 0.5) * 22, q.y - 4 - p * 30, '#8af08a', '#ffffff', swell(p, 0.2, 0.4), i % 2 ? 0.5 : 1);
+      }
+    },
+  ],
+  serious: [
+    1200,
+    (q, k, now) => {
+      const a = swell(k, 0.12, 0.4);
+      lit(() => glow(q.x, q.y, 40, '#8ae070', a * 0.9, 0.5));
+      sigil(q.x, q.y, 22 * out(clamp(k * 2)), '#d8ffb0', a, turning(now) + k, 8, 3);
+    },
+    (q, k, now) => {
+      const a = swell(k, 0.12, 0.45);
+      lit(() => {
+        shaft(q.x, q.y + 3, 34, '#c8f090', a);
+        glow(q.x, q.y - 14, 24, '#8af08a', a * 0.7);
+      });
+      helix(q, k, now, { r: 15, h: 40, n: 18, arms: 3, C: ['#ffffff', '#fff4c0', '#8af08a', '#3aa050'], sig: 'plus' });
+      for (let i = 0; i < 10; i++) {
+        const p = clamp(k * 1.7 - i * 0.07);
+        if (p > 0 && p < 1)
+          sign(
+            'plus',
+            q.x + (luck(q, i) - 0.5) * 30,
+            q.y - p * 40,
+            i % 2 ? '#ffe070' : '#8af08a',
+            '#ffffff',
+            swell(p, 0.2, 0.4),
+            i % 3 ? 0.5 : 1,
+          );
+      }
+    },
+  ],
+  /** A potion, or a wound that closes by itself. */
+  soothe: [
+    650,
+    null,
+    (q, k) => {
+      for (let i = 0; i < 9; i++) {
+        const p = clamp(k * 1.5 - i * 0.05);
+        if (p > 0 && p < 1)
+          ring(q.x + (luck(q, i) - 0.5) * 18, q.y - p * 28, 1 + luck(q, i + 9) * 1.5, i % 2 ? '#8af08a' : '#ffffff', 1 - p, 0.5, 1);
+      }
+      lit(() => glow(q.x, q.y - 12, 14, '#5ad06a', swell(k, 0.2, 0.6) * 0.6));
+    },
+  ],
+  /** Light from above on one of those who are blessed. */
+  grace: [
+    1500,
+    (q, k) => lit(() => glow(q.x, q.y, 24, q.c || '#ffd860', swell(k, 0.2, 0.4) * 0.8, 0.5)),
+    (q, k) => {
+      const a = swell(k, 0.2, 0.4);
+      lit(() => shaft(q.x, q.y + 3, 26, q.c || '#ffd860', a * 0.75));
+      for (let i = 0; i < 12; i++) {
+        const p = (luck(q, i) + k) % 1,
+          X = q.x + (luck(q, i + 20) - 0.5) * 22 + Math.sin(p * 7 + i) * 2;
+        if (i % 4) dot(X, q.y - 52 + p * 54, 1, 1, i % 2 ? '#ffffff' : '#ffe9a0', a);
+        else star(X, q.y - 52 + p * 54, 2, '#ffe9a0', a);
+      }
+      const y = q.y - (q.tall || 34) + 2;
+      ring(q.x, y, 7, '#fff4c0', a, 1.5, 0.4);
+    },
+  ],
+  /** The wave that goes out from whoever prays for all. */
+  hallow: [
+    1200,
+    (q, k, now) => {
+      const a = swell(k, 0.1, 0.5);
+      lit(() => glow(q.x, q.y, q.r, '#ffc850', a * 0.55, 0.5));
+      if (q.sun) sigil(q.x, q.y, 34 * out(clamp(k * 2.4)), '#fff0b0', a, turning(now), 12, 5);
+      for (let i = 0; i < 3; i++) {
+        const p = clamp(k * 1.4 - i * 0.14);
+        if (p > 0 && p < 1) ring(q.x, q.y, q.r * out(p), i % 2 ? '#ffffff' : '#ffe9a0', (1 - p) * 0.9, 1.5);
+      }
+    },
+  ],
+  /** The holy sign is held up, and its light drives the dead away. */
+  banish: [
+    1150,
+    (q, k) => {
+      dusk(k, 0.4);
+      lit(() => glow(q.x, q.y, 108, '#ffd860', swell(k, 0.15, 0.5) * 0.8, 0.5));
+      for (let i = 0; i < 4; i++) {
+        const p = clamp(k * 1.5 - i * 0.13);
+        if (p > 0 && p < 1) ring(q.x, q.y, 100 * out(p), i % 2 ? '#ffffff' : '#ffe070', 1 - p, 2);
+      }
+    },
+    (q, k, now) => {
+      const a = swell(k, 0.12, 0.45),
+        y = q.y - 42;
+      lit(() => {
+        glow(q.x, y, 30, '#ffe070', a);
+        for (let i = 0; i < 16; i++) {
+          const w = (i / 16) * TAU + turning(now) * 0.35,
+            r = (i % 2 ? 62 : 40) * out(clamp(k * 2));
+          line(
+            q.x + Math.cos(w) * 9,
+            y + Math.sin(w) * 9,
+            q.x + Math.cos(w) * r,
+            y + Math.sin(w) * r,
+            '#ffd860',
+            a * 0.26,
+            i % 2 ? 1.5 : 2.5,
+          );
+        }
+      });
+      puff(q.x, y, 6, '#fff4c0', a);
+      ring(q.x, y, 8, '#ffffff', a, 1.5, 1);
+      for (let i = 0; i < 8; i++) {
+        const w = (i / 8) * TAU;
+        line(q.x + Math.cos(w) * 9, y + Math.sin(w) * 9, q.x + Math.cos(w) * 12, y + Math.sin(w) * 12, '#ffe070', a, 1.5);
+      }
+    },
+  ],
+  /** The hammer comes out of the air. */
+  forge: [
+    900,
+    (q, k) => ring(q.x, q.y, 20 * out(k), '#b4d8ff', 1 - k, 1.5),
+    (q, k) => {
+      const x = q.x + 14,
+        y = q.y - 26,
+        a = swell(k, 0.25, 0.25);
+      lit(() => glow(x, y, 22 * out(clamp(k * 2)), '#8ac0ff', a));
+      for (let i = 0; i < 18; i++) {
+        const p = clamp(k * 2.4 - luck(q, i) * 0.7),
+          w = luck(q, i + 20) * TAU;
+        if (p > 0 && p < 1) dot(x + Math.cos(w) * 24 * (1 - p), y + Math.sin(w) * 24 * (1 - p), 1, 1, i % 2 ? '#ffffff' : '#b4d8ff', p);
+      }
+      g.globalAlpha = a;
+      icon('spirit', x - 7, y - 7);
+      g.globalAlpha = 1;
+      if (k > 0.35) for (let i = 0; i < 2; i++) ring(x, y, (10 + i * 7) * out((k - 0.35) / 0.65), '#ffe9a0', (1 - k) * 1.2, 1, 1);
+    },
+  ],
+  /** Somebody steps out of one place and into another. */
+  blink: [
+    520,
+    (q, k) => ring(q.x, q.y, 18 * (1 - k), '#c8a0ff', 1, 1.5),
+    (q, k) => {
+      lit(() => glow(q.x, q.y - 14, 22 * (1 - k), '#a060f0', 1 - k));
+      for (let i = 0; i < 22; i++) {
+        const w = luck(q, i) * TAU + k * 5,
+          r = 22 * (1 - k) * (0.4 + luck(q, i + 30));
+        dot(q.x + Math.cos(w) * r, q.y - 14 + Math.sin(w) * r, 1, 1.5, i % 3 ? '#c8a0ff' : '#ffffff', 1 - k * 0.5);
+      }
+    },
+  ],
+};
+function puffFlat(x, y, r, c, a) {
+  if (r < 1 || a <= 0) return;
+  g.globalAlpha = clamp(a);
+  g.drawImage(disc(Math.max(4, Math.ceil(r / 4) * 4), c), x - r, y - r / 2, r * 2, r);
+  g.globalAlpha = 1;
+}
+export const EFFECTS = Object.keys(KINDS);
+/** Fires, ice and the light of the dead for a blast. */
+export const BLASTS = { fire: HOT, cold: GRAVE, holy: HOLY };
+
+let L = [],
+  count = 0;
+export const clear = () => {
+  L = [];
+};
+/** Begins one of the effects above at a place, `o.late` milliseconds from now. */
+export function spell(k, x, y, now, o = {}) {
+  L.push({ ...o, k, x, y, t: now + (o.late || 0), ms: o.ms || KINDS[k][0], seed: (count = (count + 1) % 997) });
+}
+/** Paints what lies on the floor, before the figures, or else what is in front of them. */
+export function drawSpells(now, floor) {
+  for (const q of L) {
+    const k = (now - q.t) / q.ms;
+    if (k >= 0 && k < 1) KINDS[q.k][floor ? 1 : 2]?.(q, k, now);
+  }
+  if (!floor) L = L.filter(q => now - q.t < q.ms);
+}
+
+// ---------- what flies
+/** The tail of something in flight, from the places where it was a moment ago. */
+function tail(s, now, ms, f) {
+  (s.was ||= []).push({ x: s.x, y: s.y, t: now });
+  s.was = s.was.filter(p => now - p.t < ms);
+  for (let i = 1; i < s.was.length; i++) {
+    const p = s.was[i - 1],
+      n = s.was[i],
+      m = Math.max(1, Math.ceil(Math.hypot(n.x - p.x, n.y - p.y) / 1.5));
+    for (let j = 0; j < m; j++) {
+      const t = p.t + ((n.t - p.t) * j) / m;
+      f(p.x + ((n.x - p.x) * j) / m, p.y + ((n.y - p.y) * j) / m, 1 - (now - t) / ms, i * 7 + j);
+    }
+  }
+}
+const FLY = {
+  missile: (s, now) => {
+    tail(s, now, 150, (x, y, k) => {
+      dot(x - k * 1.75, y - k * 1.75, k * 3.5, k * 3.5, '#5a7ae8', k * 0.6);
+      dot(x - 0.5, y - 0.5, 1, 1, '#dce8ff', k);
+    });
+    lit(() => glow(s.x, s.y, 16, '#8fb4ff', 1));
+    for (let i = 0; i < 7; i += 0.5) {
+      const w = i < 2 ? i / 2 : (7 - i) / 5;
+      dot(s.x - Math.cos(s.a || 0) * i - w, s.y - Math.sin(s.a || 0) * i - w, 0.5 + w * 2, 0.5 + w * 2, i < 3 ? '#ffffff' : '#a8c4ff');
+    }
+  },
+  spark: (s, now) => {
+    lightning(s, now, s.from[0], s.from[1], s.x, s.y, { w: 1, wild: 6, forks: 3 });
+    lit(() => {
+      glow(s.x, s.y, 14, '#8adcff', 1);
+      glow(...s.from, 10, '#8adcff', 0.7);
+    });
+  },
+  frost: (s, now) => {
+    tail(s, now, 210, (x, y, k, i) => {
+      dot(x + Math.sin(i * 2.3) * 4 * (1 - k), y + Math.cos(i * 1.7) * 4 * (1 - k), k > 0.6 ? 1.5 : 1, 1, ICE[i % 3], k);
+    });
+    lit(() => glow(s.x, s.y, 13, '#6ab8f0', 0.9));
+    // A long crystal, light above and dark below.
+    const a = s.a || 0;
+    for (let i = -6; i <= 6; i += 0.5) {
+      const w = (i > 0 ? (6 - i) / 6 : (6 + i) / 6) * 2.5;
+      for (let j = -w; j <= w; j += 0.5)
+        dot(
+          s.x + Math.cos(a) * i - Math.sin(a) * j,
+          s.y + Math.sin(a) * i + Math.cos(a) * j,
+          0.5,
+          0.5,
+          j < -w / 3 ? '#ffffff' : j < w / 3 ? '#b8ecff' : '#4a94d8',
+        );
+    }
+  },
+  dazzle: (s, now) => {
+    LIGHTS.forEach((c, i) => {
+      const w = now / 70 + (i / 5) * TAU,
+        x = s.x + Math.cos(w) * 5,
+        y = s.y + Math.sin(w) * 5;
+      lit(() => glow(x, y, 7, c, 0.9));
+      dot(x - 1, y - 1, 2, 2, c);
+      dot(x - 0.5, y - 0.5, 1, 1, '#ffffff');
+    });
+    tail(s, now, 170, (x, y, k, i) => dot(x + Math.sin(i) * 5, y + Math.cos(i * 1.3) * 5, 1, 1, LIGHTS[i % 5], k));
+  },
+  orb: (s, now) => {
+    tail(s, now, 200, (x, y, k, i) => dot(x - k * 2 + Math.sin(i) * 2, y - k * 2, 1 + k * 3, 1 + k * 3, LIGHTS[i % 5], k * 0.45));
+    lit(() => glow(s.x, s.y, 18, '#c890ff', 0.9));
+    // A ball of glass in which the colours turn.
+    for (let j = -5; j <= 5; j += 0.5) {
+      const w = Math.sqrt(25.5 - j * j);
+      for (let i = -w; i <= w; i += 0.5) {
+        const c = LIGHTS[Math.floor((Math.atan2(j, i) / TAU + 1 + now / 420 + Math.hypot(i, j) / 14) * 5) % 5];
+        dot(s.x + i, s.y + j, 0.5, 0.5, i * i + j * j > 21 ? '#ffffff' : c);
+      }
+    }
+    puff(s.x - 1.5, s.y - 2, 1, '#ffffff');
+  },
+  acid: (s, now) => {
+    tail(s, now, 260, (x, y, k, i) => {
+      if (i % 3 === 0) dot(x + Math.sin(i) * 1.5, y + (1 - k) * (1 - k) * 16, 1, 1.5, i % 2 ? '#c8f060' : '#88cc34', k);
+      dot(x - 0.5, y - 0.5, 1, 1, '#88cc34', k * 0.6);
+    });
+    lit(() => glow(s.x, s.y, 11, '#88cc34', 0.9));
+    const a = s.a || 0;
+    for (let i = 0; i < 11; i += 0.5) {
+      const w = i < 4 ? i * 0.55 : 0.75;
+      for (let j = -w; j <= w; j += 0.5)
+        dot(
+          s.x - Math.cos(a) * i - Math.sin(a) * j,
+          s.y - Math.sin(a) * i + Math.cos(a) * j,
+          0.5,
+          0.5,
+          i < 2 ? '#ffffff' : j < 0 ? '#e8ff9a' : '#88cc34',
+        );
+    }
+  },
+  charm: (s, now) => {
+    tail(s, now, 260, (x, y, k, i) => {
+      dot(x, y + Math.sin(i * 0.5) * 3, 1, 1, i % 2 ? '#ff80b8' : '#ffd0e8', k);
+      if (i % 9 === 0) sign('heart', x, y - (1 - k) * 8, '#ff80b8', '#ffd0e8', k);
+    });
+    lit(() => glow(s.x, s.y, 14, '#ff80b8', 0.9));
+    sign('heart', s.x, s.y, '#c83a80', '#ffb0d4', 1, pulse(now / 60) > 0 ? 1.5 : 1);
+  },
+  dust: (s, now) => {
+    tail(s, now, 320, (x, y, k, i) => {
+      dot(x + Math.sin(i * 1.9) * 5 * (1.2 - k), y + (1 - k) * 9, 1, 1, i % 3 ? '#c8b8ff' : '#ffffff', k);
+      if (i % 11 === 0) star(x, y + (1 - k) * 6, 2, '#e8e0ff', k);
+    });
+    lit(() => glow(s.x, s.y, 15, '#8878d0', 1));
+    sign('moon', s.x, s.y, '#e8e0ff', '#ffffff');
+  },
+  slow: (s, now) => {
+    lit(() => glow(s.x, s.y, 16, '#8a5ae0', 1));
+    puff(s.x, s.y, 5, '#5a34a0');
+    puff(s.x, s.y, 4, '#8a5ae0');
+    ring(s.x, s.y, 5, '#e0ccff', 1, 1, 1);
+    line(s.x, s.y, s.x + Math.cos(now / 60) * 4, s.y + Math.sin(now / 60) * 4, '#ffffff');
+    line(s.x, s.y, s.x + Math.cos(now / 240) * 2.5, s.y + Math.sin(now / 240) * 2.5, '#ffffff');
+    tail(s, now, 240, (x, y, k, i) => dot(x + Math.sin(i) * 3, y + Math.cos(i * 1.4) * 3, 1, 1, i % 2 ? '#e0ccff' : '#b888ff', k));
+  },
+  /** A word is no ball: only waves of sound are seen, which grow as they go. */
+  command: (s, now) => {
+    const a = s.a || 0,
+      d = Math.hypot(s.x - s.from[0], s.y - s.from[1]);
+    for (let n = 0; n < 4; n++) {
+      const r = d - n * 8;
+      if (r < 6) continue;
+      for (let i = -0.42; i <= 0.42; i += 0.7 / r)
+        dot(
+          s.from[0] + Math.cos(a + i) * r,
+          s.from[1] + Math.sin(a + i) * r,
+          1.5,
+          1.5,
+          n % 2 ? '#ffffff' : '#ffe07a',
+          (1 - n / 4) * (1 - Math.abs(i) * 1.4),
+        );
+    }
+    void now;
+  },
+  hold: (s, now) => {
+    lit(() => glow(s.x, s.y, 15, '#ffd860', 0.9));
+    for (let i = 0; i < 3; i++) {
+      const w = now / 130 + i * 1.05;
+      ring(s.x, s.y, 6, i % 2 ? '#ffffff' : '#ffdc78', 1, 1, Math.max(0.12, Math.abs(Math.cos(w))));
+    }
+    tail(s, now, 200, (x, y, k, i) => dot(x + Math.sin(i) * 3, y + Math.cos(i) * 3, 1, 1, i % 2 ? '#ffdc78' : '#ffffff', k));
+  },
+  web: (s, now) => {
+    tail(s, now, 220, (x, y, k, i) => {
+      dot(x, y, 0.5, 0.5, '#ffffff', k);
+      dot(x + Math.sin(i * 0.7) * 4 * (1 - k), y + Math.cos(i * 0.9) * 3, 0.5, 0.5, '#dfe4ee', k * 0.8);
+    });
+    puff(s.x, s.y, 4, '#b8c0d0');
+    puff(s.x - 0.5, s.y - 0.5, 3, '#eef2f8');
+    for (let i = 0; i < 5; i++) {
+      const w = now / 90 + i * 1.26;
+      line(s.x, s.y, s.x + Math.cos(w) * 7, s.y + Math.sin(w) * 7, '#dfe4ee', 0.9);
+    }
+  },
+  grease: (s, now) => {
+    tail(s, now, 200, (x, y, k, i) => dot(x + Math.sin(i) * 2, y + (1 - k) * 8, 1.5, 1.5, i % 2 ? '#6f7a34' : '#3a3f22', k));
+    const w = 0.7 * pulse(now / 50);
+    puff(s.x, s.y, 5 + w, '#2a2e18');
+    puff(s.x - 0.5, s.y - 0.5, 4 - w, '#6f7a34');
+    puff(s.x - 1.5, s.y - 1.5, 1, '#e8f090');
+  },
+  spirit: (s, now) => {
+    tail(s, now, 160, (x, y, k) => dot(x - k * 3, y - k * 3, k * 6, k * 6, '#8ac0ff', k * 0.22));
+    lit(() => glow(s.x, s.y, 17, '#8ac0ff', 1));
+    g.save();
+    g.translate(s.x, s.y);
+    g.rotate(now / 55);
+    icon('spirit', -7, -7);
+    g.restore();
+  },
+  ember: (s, now) => comet(s, now, 3.5),
+  fireball: (s, now) => comet(s, now, 7),
+};
+/** A ball of fire with a tail of flames that turn to smoke. */
+function comet(s, now, r) {
+  tail(s, now, r * 34, (x, y, k, i) => {
+    const o = (1 - k) * r;
+    if (i % 2 === 0)
+      puff(
+        x + Math.sin(i * 2.1) * o * 0.7,
+        y - (1 - k) * 5 + Math.cos(i * 1.3) * o * 0.6,
+        r * (0.25 + 0.65 * k),
+        k > 0.75 ? HOT[1] : k > 0.5 ? HOT[2] : k > 0.25 ? HOT[3] : HOT[4],
+        k * 0.9,
+      );
+  });
+  lit(() => glow(s.x, s.y, r * 4, '#ff8a28', 1));
+  const f = Math.floor(tick(now) / 40);
+  [HOT[3], HOT[2], HOT[1], HOT[0]].forEach((c, i) =>
+    puff(s.x + Math.cos(s.a || 0) * i * 0.4 + ((f + i) % 2) * 0.5, s.y + Math.sin(s.a || 0) * i * 0.4, r * (1 - i * 0.24), c),
+  );
+}
+export const FLIES = Object.keys(FLY);
+/** Paints something in flight as { kind, x, y, a, from }, and says whether it is a spell at all. */
+export function drawFlying(s, now) {
+  if (!FLY[s.kind]) return false;
+  s.seed ??= count = (count + 1) % 997;
+  FLY[s.kind](s, now);
+  return true;
+}

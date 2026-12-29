@@ -1904,7 +1904,7 @@ export class Fight {
       if (this.knows(a, 'kindle')) {
         const o = this.foes.filter(f => f !== t && far(f, t) <= 2.3).sort((p, q) => far(p, t) - far(q, t))[0];
         if (o && !this.over) {
-          this.emit('shot', { u: t.id, t: o.id, to: [o.x, o.y], hit: 1, kind: ABIL[ab].shot || 'ember' });
+          this.emit('shot', { u: t.id, t: o.id, to: [o.x, o.y], hit: 1, kind: ABIL[ab].shot || 'ember', leap: 1 });
           this.hurt(o, this.roll(1, 6, 2), { ember: 'fire', rime: 'cold' }[ab] || 'hit');
         }
       }
@@ -2001,7 +2001,8 @@ export class Fight {
     }
     this.hurt(u, n, 'fire');
   }
-  mend(t, n) {
+  /** `fx` is the prayer that did it, for the picture and the sound, and `by` whoever said it. */
+  mend(t, n, fx = '', by = null) {
     n = Math.min(t.max - t.hp, n);
     if (n <= 0) return;
     t.hp += n;
@@ -2010,7 +2011,7 @@ export class Fight {
       t.left = 0;
       t.acted = true;
     }
-    this.emit('heal', { t: t.id, n });
+    this.emit('heal', { t: t.id, n, ...(fx && { fx }), ...(by && { u: by.id }) });
   }
   explode(x, y) {
     if (this.props[[x, y]] !== 'barrel') return;
@@ -2211,10 +2212,10 @@ export class Fight {
         if (!f.dead && !this.over) this.strike(u, f, ab);
       }
     } else if (ab === 'miracle') {
-      this.emit('aura', { t: u.id, c: 'ffe9a0', wide: 1 });
-      for (const h of this.heroes) this.mend(h, 15);
+      this.emit('aura', { u: u.id, t: u.id, c: 'ffe9a0', wide: 1, fx: 'miracle', s: 'miracle' });
+      for (const h of this.heroes) this.mend(h, 15, 'cure');
     } else if (ab === 'light') {
-      this.emit('boom', { x, y, rad: A.rad, holy: 1 });
+      this.emit('boom', { u: u.id, x, y, rad: A.rad, holy: 1 });
       const safe = this.saves(
         F.hits.map(h => this.unit(h.id)),
         'spell',
@@ -2252,15 +2253,16 @@ export class Fight {
       u.acted = false;
       this.emit('aura', { t: u.id, c: '6c6480' });
       say(u, 'Hidden');
-    } else if (ab === 'lay') this.mend(t, this.roll(...cureOf(ab, 0, u.pray, u.tal)));
+    } else if (ab === 'lay') this.mend(t, this.roll(...cureOf(ab, 0, u.pray, u.tal)), 'cure', u);
     else if (ab === 'cure' || ab === 'serious' || ab === 'potion') {
       if (ab === 'potion') this.potions--;
       const n = ab === 'potion' ? this.roll(...POTION_HEALS) : this.roll(...cureOf(ab, u.plus, u.pray, u.tal));
-      this.mend(t, n);
-      if (ab !== 'potion' && this.knows(u, 'circle')) for (const h of this.heroes) if (h !== t && cheb(h, t) <= 1) this.mend(h, n >> 1);
+      this.mend(t, n, ab === 'potion' ? '' : ab, u);
+      if (ab !== 'potion' && this.knows(u, 'circle'))
+        for (const h of this.heroes) if (h !== t && cheb(h, t) <= 1) this.mend(h, n >> 1, 'cure');
     } else if (ab === 'bless') {
       for (const h of this.up) h.blessed = this.knows(u, 'ward') ? 5 : 3;
-      this.emit('aura', { t: u.id, c: 'ffe9a0', wide: 1, s: 'choir' });
+      this.emit('aura', { u: u.id, t: u.id, c: 'ffe9a0', wide: 1, fx: 'bless', s: 'choir' });
       for (const h of this.up) say(h, 'Blessed');
     } else if (ab === 'hands' || ab === 'cone') {
       const cold = ab === 'cone';
@@ -2269,10 +2271,10 @@ export class Fight {
       if (!cold) this.ignite(F.tiles);
     } else if (ab === 'ice') {
       for (const p of F.tiles) if (this.surf[p]?.k === 'fire') delete this.surf[p];
-      this.emit('hail', { x, y, rad: A.rad, tiles: F.tiles });
+      this.emit('hail', { u: u.id, x, y, rad: A.rad, tiles: F.tiles });
       this.blast(F.tiles, u, A, 'cold');
     } else if (ab === 'flames') {
-      this.emit('pillar', { x, y, rad: 1.4 });
+      this.emit('pillar', { u: u.id, x, y, rad: 1.4 });
       this.blast(F.tiles, u, A);
       this.ignite(F.tiles);
     } else if (ab === 'acid') {
@@ -2309,36 +2311,36 @@ export class Fight {
       }
     } else if (ab === 'shield') {
       u.disc = 1;
-      this.emit('aura', { t: u.id, c: '7ab8ff', s: 'ward' });
+      this.emit('aura', { u: u.id, t: u.id, c: '7ab8ff', fx: 'shield', s: 'shield' });
       say(u, 'Shield');
     } else if (ab === 'protect') {
       t.safe = 1;
-      this.emit('aura', { t: t.id, c: 'fff0b0', s: 'ward' });
+      this.emit('aura', { u: u.id, t: t.id, c: 'fff0b0', fx: 'protect', s: 'ward' });
       say(t, 'Protected');
     } else if (ab === 'unseen') {
       t.hidden = 2;
-      this.emit('aura', { t: t.id, c: 'c8e8f0' });
+      this.emit('aura', { u: u.id, t: t.id, c: 'c8e8f0', fx: 'unseen', s: 'unseen' });
       say(t, 'Invisible');
     } else if (ab === 'stone') {
       t.stone = 1;
-      this.emit('aura', { t: t.id, c: 'b8b0a8', s: 'stone' });
+      this.emit('aura', { u: u.id, t: t.id, c: 'b8b0a8', fx: 'stone', s: 'stone' });
       say(t, 'Stoneskin');
     } else if (ab === 'aid') {
       t.aided = 1;
       t.max += 12;
       t.hp += 12;
-      this.emit('aura', { t: t.id, c: 'ffb0a0', s: 'ward' });
+      this.emit('aura', { u: u.id, t: t.id, c: 'ffb0a0', fx: 'aid', s: 'aid' });
       say(t, '+12 hit points');
     } else if (ab === 'prayer') {
       this.prayed = this.knows(u, 'ward') ? 5 : 3;
-      this.emit('aura', { t: u.id, c: 'fff6c8', wide: 1, s: 'ward' });
+      this.emit('aura', { u: u.id, t: u.id, c: 'fff6c8', wide: 1, fx: 'prayer', s: 'prayer' });
       for (const h of this.up) say(h, 'Prayer');
     } else if (ab === 'spirit') {
       u.hammer = 4;
-      this.emit('aura', { t: u.id, c: 'a8d8ff', s: 'ward' });
+      this.emit('aura', { u: u.id, t: u.id, c: 'a8d8ff', fx: 'forge', s: 'forge' });
       say(u, 'Hammer');
     } else if (ab === 'turn') {
-      this.emit('aura', { t: u.id, c: 'fff6c8', wide: 1 });
+      this.emit('aura', { u: u.id, t: u.id, c: 'fff6c8', wide: 1, fx: 'banish', s: 'banish' });
       for (const h of F.hits) {
         const f = this.unit(h.id);
         if (this.pct(h.p)) {
@@ -2352,10 +2354,10 @@ export class Fight {
       this.missiles(u, t);
     } else if (ab === 'mirror') {
       u.images = 3;
-      this.emit('aura', { t: u.id, c: 'b8d0ff' });
+      this.emit('aura', { u: u.id, t: u.id, c: 'b8d0ff', fx: 'mirror', s: 'mirror' });
       say(u, 'Three images');
     } else if (ab === 'haste') {
-      this.emit('aura', { t: t.id, c: 'ffe08a' });
+      this.emit('aura', { u: u.id, t: t.id, c: 'ffe08a', fx: 'haste', s: 'haste' });
       say(t, 'Hasted!');
       if (t.acted) {
         this.fresh(t);

@@ -129,6 +129,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `chest.js` | The shape of a chest and how it opens |
 | `omens.js` | What stands for each event in the halls |
 | `smite.js` | The hammer of light of the spell Smite |
+| `spellfx.js` | What spells and prayers look like in a fight: what flies, what is seen where it strikes, and the sound that goes with each |
 | `vermin.js` | The small animal that runs from the torch in the halls |
 | `map.js` | The large map |
 | `journal.js` | The journal and what is written in it |
@@ -158,7 +159,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `touch.js` | What fingers need |
 | `motion.js` | Whether the picture may shake and sway |
 | `outfit.js` | What stands in storerooms, workshops and the room where the smiths slept, by the name of the room |
-| `sound.js`, `creak.js`, `drip.js`, `clatter.js`, `muster.js`, `bronze.js`, `choir.js`, `music.js`, `band.js` | Sounds, doors, dripping water, dice, the call to arms before a fight, bells, the choir of Bless, tunes, and the instruments that play them |
+| `sound.js`, `spellsound.js`, `creak.js`, `drip.js`, `clatter.js`, `muster.js`, `bronze.js`, `choir.js`, `music.js`, `band.js` | Sounds, spells and prayers, doors, dripping water, dice, the call to arms before a fight, bells, the choir of Bless, tunes, and the instruments that play them |
 | `art.js`, `art-people.js` | Colours |
 | `icons.js` | The pictures on buttons, on the large map and in lists |
 | `icons-late.js` | The pictures of the masteries, the late finds and the bronze |
