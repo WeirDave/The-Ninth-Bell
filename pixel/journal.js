@@ -822,7 +822,3 @@ export function journalKey(e) {
   }
   return false;
 }
-/** The way into the journal from the town and from the halls: beside "Talents", wherever the party stands at the bottom. */
-export function journalButton(G) {
-  wideButton(392, 232, 83, withKey('J', 'Journal'), () => G.journal());
-}

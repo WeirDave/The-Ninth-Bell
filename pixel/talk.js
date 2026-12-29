@@ -24,7 +24,6 @@ import {
   inBox,
   button,
   wideButton,
-  tray,
   wash,
   touch,
   dress,
@@ -38,6 +37,9 @@ import {
   withKey,
   digit,
 } from './draw.js';
+import { cap } from './keys.js';
+import { usual } from './weapons.js';
+import { TALL, WIDE, Y, bigger, face, ground, nobody, person, placeOf, plate, purse, supply, way } from './bar.js';
 import { SFX } from './sound.js';
 import { tell } from './voice.js';
 import { large, LW } from './large.js';
@@ -128,104 +130,119 @@ export const briefly = (s, w) =>
         .join('/');
 export const whoIs = m => `Level ${m.level} ${raceName(m)} ${className(m)}`;
 
-/** Everybody in the party, the gold, the potions and the talents. `o.pick` is called with a member that is clicked,
- *  `o.empty` with a free place, and `o.button` = { n, f } takes the place of "Talents". Without `o.pick` a click opens the page about that person,
- *  and `o.opens` says that `o.pick` does so too. `o.plain` leaves out "Talents", where a new level is told and its own screen leads there. `o.quiet` leaves out the words over a portrait that is pointed at. */
+/** What will be different in the next fight, or is running low. */
+const comingOf = S => [
+  S.next?.blessed && 'Bless is ready',
+  S.next?.casts && 'Spells +1 each',
+  S.next?.dread && 'A harder fight',
+  shortOf(S).length && `Low on ${stockOf(shortOf(S)[0]).ammo}`,
+  wearyOf(S).length && (magesOf(S).length ? 'Fewer spells' : 'Fewer prayers'),
+];
+/** Where the windows of the row stand behind the portraits. */
+const ONE = 177,
+  HAS = [300, 327],
+  WAYS = { bag: [355, 30], talents: [386, 45], journal: [432, 45] };
+/** Everybody in the party, one of them larger, what the party has, and the ways to its pages. The first click on a portrait chooses that person, and the next one
+ *  opens the page about them. `o.on` is who is chosen instead, and `o.pick` is called with whoever is clicked. `o.empty` is called for a free place, and
+ *  `o.button` = { n, f } takes the place of "Talents". `o.plain` leaves "Talents" out of use, where a new level is told and its own screen leads there.
+ *  `o.quiet` leaves out the words over a portrait that is pointed at. `o.supplies` = { potion, camp } has what can be used on the way, or null where it cannot. */
 export function drawParty(G, o = {}) {
-  const S = G.S;
-  tray();
-  ui.tray = true;
+  const S = G.S,
+    who = S.party.find(m => m.id === (o.on || bigger.id)) || S.party[0],
+    hpOf = m => G.hpOf?.(m) ?? m.hp;
+  ground();
   for (let i = 0; i < 4; i++) {
-    const x = 5 + i * 63,
-      m = S.party[i],
-      w = 61;
+    const m = S.party[i],
+      { x, y, w, h } = placeOf(i);
     if (!m) {
-      panel(x, 232, w, 35, '#322a3c', '#14101d');
-      mid(x + w / 2, 246, 'Nobody', '#948aa2');
-      if (o.empty) button(x, 232, w, 35, o.empty);
+      nobody(i, o.empty);
       continue;
     }
-    const max = maxOf(m),
-      hp = G.hpOf?.(m) ?? m.hp,
-      out = isDead(m),
-      c = out ? '#ff7a6a' : hp / max < 0.5 ? '#f0c050' : GREEN,
-      h = inBox({ x, y: 232, w, h: 35 });
-    panel(x, 232, w, 35, o.on === m.id ? GOLD : h ? '#a88654' : '#5c4a46', o.on === m.id ? '#262034' : '#1a1524');
-    g.globalAlpha = out ? 0.35 : 1;
-    bust(m, x + 3, 234, 15);
-    g.globalAlpha = 1;
-    const both = `${hp}/${max}`;
-    text(x + 25, 235, out ? 'Dead' : tw(both) > 33 ? hp : both, c);
-    rect(x + 25, 244, 24, 2, '#3a2a34');
-    rect(x + 25, 244, Math.round((24 * Math.max(0, hp)) / max), 2, c);
-    mid(x + w / 2, 249, short(m.name, w - 6), o.on === m.id || h ? CR : OR);
-    mid(x + w / 2, 257, briefly(className(m), w - 6), DIM);
-    // Something in the bag would be better than what is worn.
-    if (!out && hasBetter(m)) {
-      rect(x + 2, 234, 6, 6, '#08060c');
-      rect(x + 3, 235, 4, 4, GREEN);
-    }
-    if (pointsOf(m)) {
-      rect(x + 53, 243, 1, 5, GOLD);
-      rect(x + 51, 245, 5, 1, GOLD);
-    }
-    button(
-      x,
-      232,
-      w,
-      35,
-      () => {
-        SFX.tick();
-        (o.pick || (q => G.character(q.id)))(m);
-      },
-      { member: m.id },
-    );
-  }
-  const over = !o.quiet && !ui.typed && S.party.find(m => m.id === ui.tip?.member);
-  if (over) {
-    const a = `${over.name}: ${whoIs(over)}`,
-      b = `${CLASSES[over.cls].role}. ${touch ? 'Tap' : 'Click'} ${o.pick && !o.opens ? 'to choose' : 'to see everything'}.`,
-      w = Math.max(tw(a), tw(b)) + 14,
-      x = 5 + S.party.indexOf(over) * 63;
-    panel(x, 202, w, 26, '#a88654');
-    text(x + 7, 206, a, OR);
-    text(x + 7, 216, b);
-  }
-  icon('gold', 262, 235);
-  text(279, 238, S.gold);
-  icon('potion', 262, 251);
-  text(279, 254, S.potions);
-  const p = S.party.reduce((n, m) => n + pointsOf(m), 0);
-  if (p && !o.button && !o.plain && blink(ui.now, 350)) rect(315, 231, 72, 25, GOLD);
-  const B = o.button || {
-    // While a companion waits to talk, T leads there instead.
-    n: wish(S) ? 'Talents' : withKey('T', 'Talents'),
-    f: () => {
+    const out = isDead(m);
+    face(i, figure(m), m.name, hpOf(m), maxOf(m), {
+      on: m === who,
+      live: 1,
+      dim: out,
+      word: out && 'Dead',
+      points: pointsOf(m),
+      // Something in the bag would be better than what is worn.
+      better: !out && hasBetter(m),
+    });
+    const f = () => {
       SFX.tick();
-      G.party(true);
+      if (o.pick) o.pick(m);
+      else if (m === who) G.character(m.id);
+      else bigger.id = m.id;
+    };
+    button(x, y, w, h, f, { member: m.id });
+  }
+  // None of this is for later while a fight is on. There is room for one line, so they take turns with the experience.
+  const N = S.stage === 'fight' ? [] : comingOf(S).filter(Boolean),
+    turn = N.length ? Math.floor(ui.now / 2500) % (N.length + 1) : 0;
+  person(
+    ONE,
+    Y,
+    figure(who),
+    who,
+    briefly(className(who), 50),
+    hpOf(who),
+    maxOf(who),
+    who.wep || usual(who.cls),
+    turn < N.length ? N[turn] : '',
+  );
+  button(ONE, Y, WIDE, TALL, () => {
+    SFX.tick();
+    G.character(who.id);
+  });
+  const Q = o.supplies;
+  if (Q) {
+    supply(HAS[0], 26, 'potion', S.potions, cap('P'), Q.potion);
+    supply(HAS[1], 27, 'camp', S.camps, cap('R'), Q.camp);
+  } else purse(HAS[0], 54, S.gold, S.potions);
+  const p = S.party.reduce((n, m) => n + pointsOf(m), 0),
+    B = o.button || {
+      n: 'Talents',
+      // While a companion waits to talk, T leads there instead.
+      key: wish(S) ? '' : cap('T'),
+      f:
+        !o.plain &&
+        (() => {
+          SFX.tick();
+          G.party(true);
+        }),
     },
-  };
-  if (!o.plain) wideButton(316, 232, 70, B.n, B.f);
-  mid(351, o.plain ? 246 : 258, p ? `${p} point${p > 1 ? 's' : ''}` : 'No points', p ? GOLD : DIM);
-  // None of this is for later while a fight is on.
-  const N =
-    S.stage === 'fight'
-      ? []
-      : [
-          S.next?.blessed && 'Bless is ready',
-          S.next?.casts && 'Spells +1 each',
-          S.next?.dread && 'A harder fight',
-          shortOf(S).length && `Low on ${stockOf(shortOf(S)[0]).ammo}`,
-          wearyOf(S).length && (magesOf(S).length ? 'Fewer spells' : 'Fewer prayers'),
-        ]
-          .filter(Boolean)
-          .slice(-3);
-  const c = n => (n[0] === 'A' ? '#ff9a7a' : '#ffe9a0');
-  // Below "Journal" there is room for one line, so they take turns.
-  if (['town', 'walk'].includes(S.stage)) {
-    const n = N[Math.floor(ui.now / 2500) % N.length];
-    if (n) text(393, 258, n, c(n));
-  } else N.forEach((n, i) => text(393, 234 + i * 11, n, c(n)));
+    at = (k, ...a) => way(...WAYS[k], ...a);
+  at(
+    'bag',
+    'bag',
+    'Bag',
+    cap('C'),
+    !o.shut &&
+      (() => {
+        SFX.tick();
+        G.character(who.id);
+      }),
+  );
+  at('talents', o.button && !o.button.key ? null : 'star', B.n, B.key, B.f, p > 0 && !o.button && !o.plain && blink(ui.now, 350));
+  at('journal', 'book', 'Journal', cap('J'), G.journal && !o.shut && ['town', 'walk'].includes(S.stage) && (() => G.journal()));
+  const tip = !o.quiet && !ui.typed && ui.tip,
+    over = tip && S.party.find(m => m.id === tip.member),
+    say = (x, a, b) => {
+      const w = Math.max(tw(a), tw(b)) + 14;
+      plate(x, 201, w, 26);
+      text(x + 7, 205, a, OR);
+      text(x + 7, 215, b);
+    };
+  if (over)
+    say(
+      placeOf(S.party.indexOf(over)).x,
+      `${over.name}: ${whoIs(over)}`,
+      `${CLASSES[over.cls].role}. ${touch ? 'Tap' : 'Click'} ${o.pick ? 'to choose' : over === who ? 'to see everything' : 'to choose, and again to see everything'}.`,
+    );
+  else if (Q && tip?.supply === 'potion')
+    say(HAS[0] - 60, 'Healing potion', Q?.potion ? 'For whoever needs it most.' : S.potions ? 'Nobody is hurt.' : 'There is none left.');
+  else if (Q && tip?.supply === 'camp')
+    say(HAS[0] - 60, 'Set up camp', Q?.camp ? 'The party rests here, once.' : 'There is nothing to camp with.');
 }
 
 /** Two buttons, for one place further left or right in the row of portraits. The first in line is at the left. */

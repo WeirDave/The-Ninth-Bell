@@ -401,7 +401,7 @@ test('J opens it in the street and in the halls, and J, F, Enter, Escape and the
     press('j');
     click(437, 12);
     assert.ok(!J.journal.open);
-    const b = [430, 243];
+    const b = [454, 248];
     click(...b);
     assert.ok(J.journal.open, 'the button "Journal"');
     click(437, 12, 'touch');
@@ -437,7 +437,7 @@ test('nobody walks and nothing else happens behind the open journal', async () =
   }
   click(100, 120);
   click(400, 120);
-  click(30, 250);
+  click(230, 250);
   assert.ok(J.journal.open && !mapShown() && !sheet.id);
   assert.equal(S.stage, 'walk');
   press('j');
@@ -508,10 +508,12 @@ test('the button stands clear of the words in the street, in every house and on 
   const clear = where => {
     ui.ptr = { x: -1, y: -1 };
     frame();
-    const L = new Set(words.filter(([x, y, w]) => y > 224 && y < 253 && x < 475 && x + w > 392).map(q => q[0] + '/' + q[2]));
+    const b = ui.hot.find(q => q.s === '(J)ournal'),
+      L = new Set(words.filter(([x, y, w]) => y > 224 && x < 477 && x + w > 432).map(q => q.join('/')));
     // The list for comparing everybody at the inn covers the bottom, and the key still works there.
-    assert.equal(L.size, ui.hot.some(b => b.s === '(J)ournal') ? 1 : 0, `${where}: ${[...L]}`);
-    if (!where.includes('list')) assert.equal(L.size, 1, where);
+    // Only its name and its key.
+    if (b) assert.equal(L.size, 2, `${where}: ${[...L]}`);
+    if (!where.includes('list')) assert.ok(b, where);
   };
   toTown(S);
   openPlace();

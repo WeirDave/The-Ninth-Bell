@@ -89,16 +89,16 @@ A party that works well has one of each:
 - **A thief** to find traps and hidden doors
 - **A mage** to hit many enemies at once
 
-Whoever is first in line begins a fight in front. If that should not be your own character, click a portrait and then "Move left" or "Move right".
+Whoever is first in line begins a fight in front. If that should not be your own character, click a portrait twice and then "Move left" or "Move right".
 
 The pictures under a name show the spells and prayers of that person. Point at one to read what it does. "Compare everybody" shows all of them in one list. If you change your mind before going down, "Let go" gives all of the gold back.
 
 **Before you leave town:**
 
-- Everybody starts with one **talent point**. Click "(T)alents" at the bottom of the screen and spend it.
+- Everybody starts with one **talent point**. Click "Talents" at the bottom of the screen and spend it.
 - Before their first trip, everybody can exchange their weapon once at the **Forge**, for nothing. Click a weapon on the left, then "Exchange, for nothing". Later, an ordinary weapon costs 50 gold.
 - In both shops a click only shows what something is. What you buy goes into the bag of the person on the right, and "Equip" puts it on. "Undo" takes back a mistake until the party goes down.
-- What you find in the abbey also goes into a bag. A green mark on a portrait means that something better is waiting there: click the portrait, then the find, then "Equip".
+- What you find in the abbey also goes into a bag. A green mark on a portrait means that something better is waiting there: click the portrait twice, then the find, then "Equip".
 
 ## 5. Go down
 
@@ -151,7 +151,7 @@ The party heals a little and receives gold and experience. Usually one of three 
 
 Somebody who reaches a new level gets another talent point.
 
-**When to go back to town?** When the potions are gone, or the lower right of the screen says "Fewer spells" or "Fewer prayers". The dungeon stays as you left it, and rooms that have been won stay won.
+**When to go back to town?** When the potions are gone, or the row at the bottom says "Fewer spells" or "Fewer prayers". The dungeon stays as you left it, and rooms that have been won stay won.
 
 - The **Chapel** heals wounds. The inn does not.
 - The **Inn** brings back spells, prayers and arrows.

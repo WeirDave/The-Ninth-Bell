@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.location = { protocol: 'https:', host: 'x', pathname: '/' };
-const { begin, click, frame, key, playOn, push, button, saved } = await import('./pixel-screen.mjs'),
+const { begin, click, frame, key, named, playOn, push, button, saved } = await import('./pixel-screen.mjs'),
   { game, SEED } = await import('./sim/games.mjs'),
   { sum } = await import('./sim/readlog.mjs'),
   Log = await import('../pixel/playlog.js'),
@@ -41,7 +41,7 @@ test('buttons are recorded by their names, and pages, keys and clicks on nothing
   assert.equal(first.stage, 'town');
   assert.equal(first.party.split(' ').filter(s => s.includes(':')).length, 4);
   assert.ok(L.every((e, i) => !i || e.t >= L[i - 1].t));
-  assert.ok(button('(J)ournal'));
+  assert.ok(named('(J)ournal'));
 });
 test('it can be emptied, and stops when it is switched off', async () => {
   await Log.wipe();

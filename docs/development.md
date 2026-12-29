@@ -162,6 +162,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | File | What it does |
 |---|---|
 | `draw.js` | Tools shared by every screen |
+| `bar.js` | The windows in the row at the bottom: portraits, the chosen person, supplies and the ways to the pages |
 | `window.js` | An even picture in windows of any size, and the full screen |
 | `touch.js` | What fingers need |
 | `motion.js` | Whether the picture may shake and sway |

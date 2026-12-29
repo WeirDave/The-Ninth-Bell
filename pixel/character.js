@@ -6,6 +6,8 @@ import { WEAPONS, weaponOf } from './weapons.js';
 import { W, DIM, GOLD, rect, text, tw, mid, right, wrap, panel, ui, button, wash, short, wideButton, withKey } from './draw.js';
 import { TALENTS } from './talents.js';
 import { drawParty, whoIs, moveButtons } from './talk.js';
+import { bigger } from './bar.js';
+import { cap } from './keys.js';
 import { SFX } from './sound.js';
 import * as Shop from './market.js';
 import { knownOf, aboutKnown, drawKnown } from './known.js';
@@ -94,13 +96,12 @@ export function drawCharacter(G) {
   drawParty(G, {
     on: m.id,
     quiet: 1,
-    pick: q => openSheet(q.id),
-    button: fight
-      ? { n: 'Back', f: close }
-      : {
-          n: withKey('T', 'Talents'),
-          f: () => toTalents(G),
-        },
+    pick: q => {
+      bigger.id = q.id;
+      openSheet(q.id);
+    },
+    shut: 1,
+    button: fight ? { n: 'Back', f: close } : { n: 'Talents', key: cap('T'), f: () => toTalents(G) },
   });
 }
 /** What is left of spells, prayers and arrows until the next rest, once some of it is used up. `uses` is what a fight that is going on has left. */

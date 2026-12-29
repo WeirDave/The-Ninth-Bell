@@ -141,8 +141,10 @@ export const button = s =>
             q => q.s.includes(s) && q.x >= b.x - 1 && q.y >= b.y - 1 && q.x + q.w <= b.x + b.w + 1 && q.y < b.y + b.h && b.w < 470,
           ),
       );
+/** A button by what it does and its key, as in "(T)alents", where the two are written apart. */
+export const named = s => D.ui.hot.findLast(b => b.s === s);
 export async function push(s) {
-  const b = button(s);
+  const b = button(s) || named(s);
   if (!b) throw new Error(`There is no button "${s}" among: ${words().join(' | ')}`);
   await click(b.x + 4, b.y + 4);
 }

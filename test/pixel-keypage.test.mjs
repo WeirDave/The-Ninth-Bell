@@ -1,7 +1,7 @@
 // The page "Keys": a changed key works everywhere, is named everywhere, and is still there after the page has been loaded again.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { begin, button, frame, key, playOn, push, rest, saved, see, words } from './pixel-screen.mjs';
+import { begin, button, frame, key, named, playOn, push, rest, saved, see, words } from './pixel-screen.mjs';
 const B = await begin(),
   Keys = await import('../pixel/keys.js'),
   Saga = await import('../pixel/saga.js'),
@@ -49,7 +49,7 @@ test('M opens the map and does not touch the sound, and Del turns the sound off 
   S.stage = 'walk';
   await playOn(S);
   const was = opt.mute;
-  assert.ok(button('(J)ournal') && button('(T)alents'), words().join(' | '));
+  assert.ok(named('(J)ournal') && named('(T)alents'), words().join(' | '));
   for (const shown of [true, false]) {
     await key('m');
     assert.equal(mapShown(), shown);
@@ -112,7 +112,7 @@ test('in the halls and in a fight the new key does it, and the buttons name it',
   B.game.halls();
   await frame(2);
   await key('c');
-  assert.ok(button('(T)alents') && see('Who they are'));
+  assert.ok(named('(T)alents') && see('Who they are'));
   await key('t');
   assert.ok(see('to spend') || see('experience to level'), words().join(' | '));
   await key('Escape');

@@ -65,7 +65,7 @@ function show(m, tab = null) {
   at.pick = null;
 }
 /** The person on the page. The page may have been opened by the T key, or its person may have left. */
-function person(S) {
+export function person(S) {
   let m = Saga.member(S, at.id);
   if (!m) {
     m = S.party.find(q => busy(q) || Saga.canRaise(q)) || S.party[0];

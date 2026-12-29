@@ -190,11 +190,11 @@ export function panel(x, y, w, h, ed = '#a88654', bg = '#1a1524') {
 export function barAt(n, top = 0, big = touch) {
   // More than eight in one row would overlap.
   if (!top && n > 8) top = Math.ceil(n / 2);
-  const gap = Math.min(25, Math.floor(180 / n));
+  const gap = Math.min(25, Math.floor(210 / n));
   if (top && big) {
-    const w = Math.min(25, Math.floor(179 / Math.max(top, n - top)));
+    const w = Math.min(25, Math.floor(210 / Math.max(top, n - top)));
     return Array.from({ length: n }, (_, i) => ({
-      x: 237 + (i < top ? i : i - top) * w,
+      x: 206 + (i < top ? i : i - top) * w,
       y: i < top ? 212 : 241,
       w,
       h: 28,
@@ -203,13 +203,13 @@ export function barAt(n, top = 0, big = touch) {
   }
   return Array.from({ length: n }, (_, i) => ({
     ...(top
-      ? { x: 237 + (i < top ? i : i - top) * 22, y: i < top ? 231 : 250, w: 22, h: 19 }
-      : { x: 237 + i * gap, y: 231, w: gap - 1, h: 38 }),
+      ? { x: 206 + (i < top ? i : i - top) * 25, y: i < top ? 231 : 250, w: 25, h: 19 }
+      : { x: 206 + i * gap, y: 231, w: gap - 1, h: 38 }),
     key: KEYS_FOR[i] || '',
   }));
 }
 const KEYS_FOR = '1234567890-=qer';
-export const MOVE_AT = { x: 212, y: 231, w: 24, h: 38, key: 'w' };
+export const MOVE_AT = { x: 180, y: 231, w: 24, h: 38, key: 'w' };
 
 // ---------- people
 Object.assign(PAL, PAL_PEOPLE, PAL_FOES);
@@ -381,27 +381,6 @@ export function big(x, y, s, c, k = 2) {
     })()),
     w = (S.width * k) / 2;
   g.drawImage(S, Math.round(x - w / 2), y, w, (S.height * k) / 2);
-}
-/** One person's place in the row at the bottom. */
-export function card(i, kind, name, hp, max, o = {}) {
-  const x = 5 + i * 51,
-    low = hp / max < 0.5,
-    c = o.down ? '#ff7a6a' : low ? '#f0c050' : GREEN;
-  panel(x, 232, 49, 35, o.on ? GOLD : '#5c4a46', o.on ? '#262034' : '#1a1524');
-  g.globalAlpha = o.down ? 0.35 : o.dim ? 0.6 : 1;
-  headOf(kind, x + 2, 233, palOf(kind), 16);
-  g.globalAlpha = 1;
-  text(x + 23, 236, hp, c);
-  text(x + 23, 244, '/' + max, DIM);
-  rect(x + 4, 252, 41, 2, '#3a2a34');
-  rect(x + 4, 252, Math.round((41 * hp) / max), 2, c);
-  mid(x + 25, 257, short(name, 43), o.on ? CR : DIM);
-  return x;
-}
-export function tray() {
-  rect(0, 227, W, 43, '#0a080e');
-  rect(0, 228, W, 1, '#a88654');
-  rect(0, 229, W, 41, '#14101d');
 }
 export function wash() {
   rect(0, 0, W, H, '#0d0a14');

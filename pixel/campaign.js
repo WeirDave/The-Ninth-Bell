@@ -50,6 +50,7 @@ import {
   hearLevel,
   isLevel,
 } from './talk.js';
+import { bigger, coins } from './bar.js';
 import { drawCreate, createKey } from './create.js';
 import { drawOpening, openingKey, telling, drawArrival, arrivalKey } from './opening.js';
 import {
@@ -97,8 +98,8 @@ import { PAGES } from './magic.js';
 import { tree, cards, chosen, choose, forWhom, spellCards, spellHint, opt, keepOpt, toughOf } from './screens.js';
 import { at } from './doll.js';
 import { sheet, drawCharacter } from './character.js';
-import { journal, drawJournal, journalButton } from './journal.js';
-import { drawGrowth, growthKey, openGrowth, drawRise, riseKey, rising } from './growth.js';
+import { journal, drawJournal } from './journal.js';
+import { drawGrowth, growthKey, openGrowth, person as grower, drawRise, riseKey, rising } from './growth.js';
 
 let page = 0,
   toast = null,
@@ -119,16 +120,21 @@ const head = (G, s, sub) => {
   menu(G);
 };
 
-/** The row at the bottom: everybody, what the party has, and the way to the talents. */
-function party(G) {
+/** The row at the bottom: everybody, what the party has, and the ways to its pages. On the page with the talents a portrait shows the talents of that person. */
+function party(G, supplies) {
+  if (whose !== bigger.id && Saga.member(G.S, bigger.id)) whose = bigger.id;
   people(G, {
-    pick: m => {
-      whose = m.id;
-      G.character(m.id);
-    },
-    opens: 1,
+    supplies,
+    on: tree.open ? grower(G.S).id : undefined,
+    pick: tree.open
+      ? m => {
+          bigger.id = m.id;
+          openGrowth(G.S, m.id);
+        }
+      : undefined,
     quiet: tree.open,
     plain: rising(G.S) || (G.S.stage === 'reward' && G.S.rises?.length > 0),
+    shut: tree.open,
     button: tree.open ? { n: 'Done', f: () => tree(false) } : undefined,
   });
 }
@@ -327,7 +333,8 @@ function drawHalls(G) {
   if (!mapShown()) {
     // Whatever can be done for the party on the way, one below the other.
     const cure = Saga.worst(S) && Saga.nextCure(S, walkPos() || S.pos);
-    let y = 19;
+    let y = 38;
+    coins(4, 19, S.gold);
     const add = (s, f) => {
       wideButton(4, y, 100, s, f, true, 17);
       y += 19;
@@ -335,12 +342,13 @@ function drawHalls(G) {
     const [mx, my, mw] = MAPBUTTON;
     wideButton(mx, my, mw, withKey('M', 'Map'), openMap, true, 14);
     if (ready) add(withKey('T', `Talk to ${short(ready.m.name, touch ? 62 : 54)}`), () => hear(G));
-    if (S.camps > 0) add(withKey('R', `Set up camp: ${S.camps}`), () => pitch(G));
-    if (Saga.worst(S) && S.potions > 0) add(withKey('P', `Potion: ${S.potions}`), () => soothe(G, Saga.drink));
     if (cure) add(withKey('H', `${ABIL[cure.k].brief || ABIL[cure.k].n}: ${cure.left}`), () => soothe(G, Saga.tend));
     hints(S);
   }
-  party(G);
+  party(G, {
+    potion: !mapShown() && Saga.worst(S) && S.potions > 0 && (() => soothe(G, Saga.drink)),
+    camp: !mapShown() && S.camps > 0 && (() => pitch(G)),
+  });
 }
 /** Heals whoever needs it most, without leaving the halls. */
 function soothe(G, f) {
@@ -1389,9 +1397,7 @@ export function drawSaga(G, dt) {
     walkOn(G, dt);
     if (G.S?.stage !== 'walk') return drawSaga(G, 0);
   }
-  ui.tray = false;
   ALL[S.stage](G);
-  if (ui.tray && (S.stage === 'town' || (S.stage === 'walk' && !mapShown()))) journalButton(G);
 }
 /** Keys outside a fight. Returns true if one was used. */
 export function sagaKey(G, e, down) {

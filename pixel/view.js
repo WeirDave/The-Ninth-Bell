@@ -52,8 +52,6 @@ import {
   wideButton,
   big,
   wash,
-  card,
-  tray,
   short,
   barAt,
   MOVE_AT,
@@ -81,6 +79,9 @@ import { hear, never, readOut, tell, tellRing, waiting as wanted } from './voice
 import { blink, motion, pulse, tick } from './motion.js';
 import { drawRing, go as goRing, open as openAt, ring, ringed, step as stepRing } from './focus.js';
 import { drawWho } from './whois.js';
+import * as Bar from './bar.js';
+import { briefly, className } from './talk.js';
+import { usual } from './weapons.js';
 import { dangerOf } from './threat.js';
 import { before, stepOf, undo } from './undo.js';
 import { newLog, begins, wordsOf, write } from './log.js';
@@ -2345,6 +2346,51 @@ function inSilence() {
   }
   return true;
 }
+/** Whoever has the turn, larger, and the way to the others: `n` is how far the round has come. */
+function drawTurn(ready, n) {
+  const m = Saga.member(S, sel.kind),
+    u = snap.units.find(q => q.id === sel.id),
+    y = 190,
+    x = 4 + Bar.WIDE + 1,
+    side = d => inBox({ x: d < 0 ? x : x + 16, y, w: 16, h: Bar.TALL });
+  Bar.person(4, y, sprite(sel.kind, palOf(sel.kind)), m, briefly(className(m), 50), u.hp, u.max, m.wep || usual(m.cls));
+  button(4, y, Bar.WIDE, Bar.TALL, () => {
+    SFX.tick();
+    game.character(sel.kind);
+  });
+  Bar.plate(x, y, 32, Bar.TALL);
+  mid(x + 16, y + 7, !ready ? 'Wait' : done(sel) ? 'Done' : `${n}/${F.up.length}`, ready && !done(sel) ? GOLD : DIM);
+  const c = d => (ready ? (side(d) ? GOLD : CR) : DIM);
+  for (let i = 0; i < 5; i++) {
+    rect(x + 6 + i, y + 24 - i, 1, 1 + i * 2, c(-1));
+    rect(x + 25 - i, y + 24 - i, 1, 1 + i * 2, c(1));
+  }
+  if (!ready) return;
+  button(x, y, 16, Bar.TALL, () => turnTo(-1), { turn: -1 });
+  button(x + 16, y, 16, Bar.TALL, () => turnTo(1), { turn: 1 });
+}
+/** The same in one line, while the room is shown larger and needs the place. */
+function drawTurnSmall(ready, n) {
+  Bar.plate(4, 208, 114, 17);
+  const c = x => (ready ? (inBox({ x, y: 208, w: 18, h: 17 }) ? GOLD : CR) : DIM);
+  for (let i = 0; i < 4; i++) {
+    rect(9 + i, 216 - i, 1, 1 + i * 2, c(4));
+    rect(112 - i, 216 - i, 1, 1 + i * 2, c(100));
+  }
+  mid(
+    61,
+    213,
+    ready
+      ? [done(sel) ? `${sel.name}: done` : `${sel.name}: ${n} of ${F.up.length}`, sel.name].find(q => tw(q) <= 76) || short(sel.name, 76)
+      : 'Wait',
+    ready ? (done(sel) ? DIM : GOLD) : DIM,
+  );
+  if (ready) {
+    const w = touch ? 57 : 18;
+    button(4, 208, w, 17, () => turnTo(-1));
+    button(118 - w, 208, w, 17, () => turnTo(1));
+  }
+}
 function drawHud(ready, P) {
   const s = snap,
     tip = ui.tip;
@@ -2419,26 +2465,8 @@ function drawHud(ready, P) {
   if (sel && !F.over) {
     const L = waiting(),
       n = F.up.length - L.length;
-    panel(4, 208, 114, 17, ready ? '#a88654' : '#5c4a46');
-    const c = x => (ready ? (inBox({ x, y: 208, w: 18, h: 17 }) ? GOLD : CR) : DIM);
-    for (let i = 0; i < 4; i++) {
-      rect(9 + i, 216 - i, 1, 1 + i * 2, c(4));
-      rect(112 - i, 216 - i, 1, 1 + i * 2, c(100));
-    }
-    mid(
-      61,
-      213,
-      ready
-        ? [done(sel) ? `${sel.name}: done` : `${sel.name}: ${n + 1} of ${F.up.length}`, sel.name].find(q => tw(q) <= 76) ||
-            short(sel.name, 76)
-        : 'Wait',
-      ready ? (done(sel) ? DIM : GOLD) : DIM,
-    );
-    if (ready) {
-      const w = touch ? 57 : 18;
-      button(4, 208, w, 17, () => turnTo(-1));
-      button(118 - w, 208, w, 17, () => turnTo(1));
-    }
+    if (near.k === 1) drawTurn(ready, L.length ? n + 1 : n);
+    else drawTurnSmall(ready, L.length ? n + 1 : n);
   }
   const cask = !tip && !ab && hover && F.props[hover] === 'barrel',
     high = !tip && !ab && hover && !at && !F.props[hover] ? F.h[hover[1]][hover[0]] : 0,
@@ -2510,8 +2538,10 @@ function drawHud(ready, P) {
       const L = [...K, ...wrap(note[1], 103)],
         far = (cask || high) && ui.ptr.x > W / 2,
         X = far ? 4 : px,
-        up = Math.max(0, L.length - 3) * 10 + (far ? 20 : 0),
-        tall = 47 + up - (far ? 20 : 0);
+        // On the left it stands above whoever has the turn.
+        over = far ? 38 : 0,
+        up = Math.max(0, L.length - 3) * 10 + over,
+        tall = 47 + up - over;
       // On the side of the room that is not pointed at, because it would cover the very square.
       panel(X, 178 - up, 114, tall);
       text(X + 6, 183 - up, note[0], OR);
@@ -2572,20 +2602,22 @@ function drawHud(ready, P) {
   if (large.on && tip && !hover && !(finger && ab)) zoomed(W - 4, 225, explainIt);
   else explainIt();
   g.restore();
-  tray();
+  Bar.ground();
   F.heroes.forEach((live, i) => {
     const kind = live.kind,
       u = s.units.find(q => q.id === live.id),
-      x = card(i, kind, live.name, u.hp, u.max, { on: sel?.id === u.id, down: u.down, dim: done(live) && ready });
-    if (ready && !u.down) {
-      rect(x + 43, 234, 3, 3, done(live) ? '#3a3048' : GOLD);
-      rect(x + 43, 239, 3, 3, live.left >= 1 && !live.stuck ? BLUE : '#3a3048');
-    }
+      q = Bar.placeOf(i);
+    Bar.face(i, sprite(kind, palOf(kind)), live.name, u.hp, u.max, {
+      on: sel?.id === u.id,
+      live: ready,
+      dim: u.down || (done(live) && ready),
+      left: ready && !u.down && [live.left >= 1 && !live.stuck, !done(live)],
+    });
     button(
-      x,
-      232,
-      49,
-      35,
+      q.x,
+      q.y,
+      q.w,
+      q.h,
       () => {
         if (live.down || sel === live) {
           SFX.tick();
@@ -2599,9 +2631,9 @@ function drawHud(ready, P) {
     const { x, w, key } = MOVE_AT,
       no = rooted(sel),
       on = ready && !ab && !no;
-    panel(x, 233, 23, 23 + TALL, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e');
-    icon('move', x + 3, 236 + TALL / 3);
-    if (no || !ready) rect(x + 2, 235, 19, 19 + TALL, '#14101d', 0.62);
+    Bar.plate(x, 231, 24, 25 + TALL, on ? 'lit' : 'blue');
+    icon('move', x + 3, 235 + TALL / 3);
+    if (no || !ready) rect(x + 2, 233, 20, 21 + TALL, '#14101d', 0.62);
     else {
       const n = Math.floor(sel.left);
       text(x + 21 - tw(n), 247 + TALL, n, '#8ab0e0');
@@ -2611,9 +2643,9 @@ function drawHud(ready, P) {
   }
   const B = sel && barAt(sel.bar.length, sel.top);
   if (touch && B?.[0].h < 38) {
-    const w = Math.max(...B.map(b => b.x + b.w)) - 237;
-    panel(235, 209, w + 4, 32, '#5c4a46', '#14101d');
-    rect(237, 226, w, 16, '#14101d');
+    const w = Math.max(...B.map(b => b.x + b.w)) - 206;
+    panel(204, 209, w + 4, 32, '#d8b070', '#15102a');
+    rect(206, 226, w, 16, '#15102a');
   }
   if (B?.[0].h < 38)
     sel.bar.forEach((a, i) => {
@@ -2621,7 +2653,7 @@ function drawHud(ready, P) {
         key = short(cap(keyAt(sel, i)), 21).toUpperCase(),
         why = F.blocked(sel, a),
         on = ab === a;
-      panel(x, y, w - 1, h - 1, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e');
+      Bar.plate(x, y, w - 1, h - 1, on ? 'lit' : 'blue');
       icon(a, x + 2, y + 3);
       if (why || !ready) rect(x + 2, y + 2, w - 5, h - 5, '#14101d', 0.62);
       if (!touch) right(x + w - 3, y + 2, key, on ? GOLD : DIM);
@@ -2635,9 +2667,9 @@ function drawHud(ready, P) {
         key = short(cap(keyAt(sel, i)), 21).toUpperCase(),
         why = F.blocked(sel, a),
         on = ab === a;
-      panel(x, 233, Math.min(23, w + 1), 23 + TALL, on ? GOLD : '#5c4a46', on ? '#4a281e' : '#221c2e');
-      icon(a, x + 5, 238 + TALL / 3);
-      if (why || !ready) rect(x + 2, 235, Math.min(19, w - 3), 19 + TALL, '#14101d', 0.62);
+      Bar.plate(x, 231, 24, 25 + TALL, on ? 'lit' : 'blue');
+      icon(a, x + 5, 237 + TALL / 3);
+      if (why || !ready) rect(x + 2, 233, 20, 21 + TALL, '#14101d', 0.62);
       if (!touch) mid(x + 12, 259, key, on ? GOLD : DIM);
       const n = a === 'potion' ? F.potions : (sel.uses[a] ?? (sel.cd[a] || shotsOf(sel, a)));
       if (n !== null && n !== undefined) text(x + 21 - tw(n), 247 + TALL, n, sel.cd[a] ? '#8ab0e0' : '#fff');
@@ -2645,7 +2677,7 @@ function drawHud(ready, P) {
     });
   const all = ready && !waiting().length,
     p = all && blink(now, 350);
-  panel(416, 233, 60, 23 + TALL, p ? GOLD : '#a88654', ready ? '#5a2430' : '#2a2030');
+  Bar.plate(416, 231, 60, 25 + TALL, p ? 'lit' : ready ? 'red' : 'dull');
   if (mover !== undefined) {
     const q = hurried() ? GOLD : CR;
     mid(446, 241, 'Faster', q);
@@ -3276,7 +3308,7 @@ addEventListener('keydown', raw => {
     return;
   }
   if (k === 'c' && !title && S) {
-    game.character(inFight() && sel ? sel.kind : S.party[0].id);
+    game.character(inFight() && sel ? sel.kind : (Saga.member(S, Bar.bigger.id) || S.party[0]).id);
     return;
   }
   if (!inFight()) {

@@ -880,7 +880,7 @@ test('the chapel says when there is not enough gold, and blesses before the firs
 });
 
 test('the first visit to the inn begins with Joss, and later ones with the people for hire', () => {
-  const ways = [b => b.tipKey?.place === 'inn', b => b.y === 232 && b.w === 61 && !b.tipKey];
+  const ways = [b => b.tipKey?.place === 'inn', b => b.y === 231 && b.w === 42 && !b.tipKey];
   for (const way of ways) {
     const S = game(),
       G = stageOf(S),
@@ -2596,13 +2596,13 @@ test('a click takes a spell again while there is room, and "-" puts one back', a
 });
 
 test('the buttons of a fight never touch, have a key each, and stay in their panel', async () => {
-  const { barAt } = await import('../pixel/draw.js');
+  const { barAt, MOVE_AT } = await import('../pixel/draw.js');
   for (let n = 4; n <= 15; n++)
     for (const top of n < 9 ? [0, 4] : [0, n - 5, 8].filter(t => t <= 8 && n - t <= 8)) {
       const B = barAt(n, top);
       assert.equal(new Set(B.map(b => b.key)).size, n);
       assert.ok(
-        B.every(b => b.key && b.x >= 212 && b.x + b.w <= 416 && b.y >= 231 && b.y + b.h <= 269),
+        B.every(b => b.key && b.x >= MOVE_AT.x + MOVE_AT.w && b.x + b.w <= 416 && b.y >= 231 && b.y + b.h <= 269),
         `${n} ${top}`,
       );
       for (const [i, a] of B.entries())
@@ -2909,8 +2909,7 @@ test('the page about somebody says who they are, and equips, gives and takes off
     tree(true);
     draw();
     click(t => t.member === 'm1');
-    assert.equal(sheet.id, 'm1', 'from the talents as well');
-    sheetKey(G, 'c');
+    assert.equal(sheet.id, null, 'on the page with the talents a portrait shows the talents of that person');
     tree(false);
   }
   assert.deepEqual(over, []);
@@ -3172,7 +3171,7 @@ test("camping gear is sold in Pell's shop, and used with a button in the halls t
       frame(G, () => drawSaga(G, 0));
       assertApart();
     },
-    hot = w => ui.hot.find(b => b.w === w),
+    gear = () => ui.hot.find(b => b.tipKey?.supply === 'camp'),
     type = o => sagaKey(G, o, true);
   G.halls = () => {};
   openPlace('shop');
@@ -3189,7 +3188,7 @@ test("camping gear is sold in Pell's shop, and used with a button in the halls t
   openPlace();
   Saga.descend(S, 1);
   draw();
-  hot(100).fn();
+  gear().fn();
   assert.equal(S.stage, 'camp');
   draw();
   type({ key: 'Escape' });
@@ -3201,7 +3200,7 @@ test("camping gear is sold in Pell's shop, and used with a button in the halls t
   type({ key: 'f' });
   assert.deepEqual([S.stage, S.camps, S.party[0].hp], ['walk', 0, Saga.maxOf(S.party[0])]);
   draw();
-  assert.equal(hot(100), undefined, 'no button without gear');
+  assert.ok(!gear().fn, 'nothing to press without gear');
   assert.equal(type({ key: 'r', code: 'KeyR' }), false);
   assert.deepEqual(over, []);
 });

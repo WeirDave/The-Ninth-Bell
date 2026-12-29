@@ -36,7 +36,7 @@ export function placeOf(u, lines, at) {
   const w = u.side === 'hero' ? 114 : 134,
     h = lines.length * 10 + 7,
     x = 4,
-    y = 205 - h;
+    y = 187 - h;
   return at && at[0] < x + w + 10 && at[1] > y - 4 ? { x: W - 4 - w, y: 40, w, h } : { x, y, w, h };
 }
 export function drawWho(F, u, at, o) {

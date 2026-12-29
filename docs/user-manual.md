@@ -13,29 +13,30 @@ New to the game? Begin with [Getting Started](getting-started.md). For the older
 1. [Starting the Game](#starting-the-game)
 2. [Keys and Controls](#keys-and-controls)
 3. [Creating a Character](#creating-a-character)
-4. [Vessen](#vessen)
-5. [The Halls](#the-halls)
-6. [Traps, Locks and Hidden Doors](#traps-locks-and-hidden-doors)
-7. [At the Door](#at-the-door)
-8. [Fights](#fights)
-9. [Resting](#resting)
-10. [Growing Stronger](#growing-stronger)
-11. [Companions and Their Stories](#companions-and-their-stories)
-12. [The Journal](#the-journal)
-13. [Endings and Earlier Games](#endings-and-earlier-games)
+4. [The Row at the Bottom](#the-row-at-the-bottom)
+5. [Vessen](#vessen)
+6. [The Halls](#the-halls)
+7. [Traps, Locks and Hidden Doors](#traps-locks-and-hidden-doors)
+8. [At the Door](#at-the-door)
+9. [Fights](#fights)
+10. [Resting](#resting)
+11. [Growing Stronger](#growing-stronger)
+12. [Companions and Their Stories](#companions-and-their-stories)
+13. [The Journal](#the-journal)
+14. [Endings and Earlier Games](#endings-and-earlier-games)
 
 **Reference**
 
-14. [Settings](#settings)
-15. [Saved Games](#saved-games)
-16. [Updating](#updating)
-17. [Phones and Tablets](#phones-and-tablets)
-18. [Races](#races)
-19. [Classes](#classes)
-20. [Spells, Cantrips and Prayers](#spells-cantrips-and-prayers)
-21. [Talents](#talents)
-22. [Weapons](#weapons)
-23. [Problems and Solutions](#problems-and-solutions)
+15. [Settings](#settings)
+16. [Saved Games](#saved-games)
+17. [Updating](#updating)
+18. [Phones and Tablets](#phones-and-tablets)
+19. [Races](#races)
+20. [Classes](#classes)
+21. [Spells, Cantrips and Prayers](#spells-cantrips-and-prayers)
+22. [Talents](#talents)
+23. [Weapons](#weapons)
+24. [Problems and Solutions](#problems-and-solutions)
 
 ---
 
@@ -152,7 +153,7 @@ Everything can be done with the mouse alone, and everything can be done with the
 |---|---|
 | `F` or `Enter` | Go on |
 | `J` | Journal, in Vessen and in the halls |
-| `C` | The page about a person |
+| `C` | The page about the person who is shown larger in [the row at the bottom](#the-row-at-the-bottom) |
 | `T` | Talents. While a companion is waiting to talk, it opens that conversation instead. |
 | `Del` | Sound on or off, like the speaker at the upper right |
 | `F1` | Open or close the menu |
@@ -224,6 +225,21 @@ Each of the six ability scores is the sum of four six-sided dice without the low
 | **Charisma** | Cheaper help at the inn, and talking to people |
 
 Once an ending has been seen, the page also has the button "Extra rules". See [Extra rules](#extra-rules).
+
+---
+
+## The Row at the Bottom
+
+The same row stands at the bottom of the screen in Vessen, in the shops and in the halls. From left to right:
+
+- **The portraits** show everybody in the party, with their hit points. A gold number at the upper right says how many talent points and ability points that person can still spend. A green mark at the upper left means that their bag holds a find that is better than what they wear.
+- **One person larger**, with class, level, hit points, experience and weapon. A click on a portrait shows that person here. A second click on the same portrait, or a click on the large picture, opens [the page about them](#the-page-about-a-person). While something is waiting for the next fight, such as "Bless is ready", or runs low, such as "Low on arrows", a line about it takes turns with the experience.
+- **The gold and the healing potions.** In the halls there are two buttons here instead: a healing potion for whoever needs it most (`P`), and the camping gear (`R`). The gold then stands at the upper left. A button is dark while it cannot be used.
+- **"Bag"** (`C`) opens the page about the person who is shown larger.
+- **"Talents"** (`T`) opens the [talents](#talents). It has a gold frame while there are points to spend.
+- **"Journal"** (`J`) opens the [journal](#the-journal), in Vessen and in the halls.
+
+In a fight the row shows [the portraits and the actions](#a-turn).
 
 ---
 
@@ -568,6 +584,8 @@ Everybody can **move and take one action** each turn, in either order.
 - **The side of an attack** up close follows the pointer: pointing at the left side of an enemy attacks from the left. An arrow shows where the blow comes from, and the other squares that are possible have an outline. `V` or the mouse wheel goes round them.
 - An action that needs no target, such as "Challenge", happens with one click on its button, or when its key is pressed twice.
 - The game goes from one character to the next. A gold circle marks who is chosen, and a red one the enemy that moves.
+- **Whoever has the turn is shown larger at the lower left**, with how far the round has come. The two arrows there lead to the others. While the room is made larger with a finger, one line takes the place of the picture.
+- The two lights on each portrait say what is left of that turn: blue for walking, and gold for the action.
 - **"End turn"** ends the turn of one character. When nobody is left, it becomes **"End round"**, and only then do the enemies move. Until then, everybody can be chosen again and use what they have left. Two falling notes sound whenever the turn of a character is over, after an action as well as after "End turn".
 
 ### What blows sound like
@@ -667,7 +685,7 @@ Spells, prayers, "Lay on Hands", "Miracle", "Pillar of Light", and everything th
 | **Cost** | 3 gold for each person | One set of camping gear |
 | **Spells, prayers, arrows, skills** | All back | All back |
 | **Hit points** | **Not healed** | All healed |
-| **How** | "Sleep" at the inn | "Set up camp", or `R` |
+| **How** | "Sleep" at the inn | The campfire at the bottom, or `R` |
 
 ### Choosing spells and prayers
 
@@ -686,7 +704,7 @@ Mages and clerics choose after every rest, and before their first step into the 
 
 <p align="center"><img src="images/character.png" width="720" alt="The page about a mage, with pictures of the spells on the left and places for what the mage wears on the right"></p>
 
-A click on a portrait, or `C`, opens it. The left half shows the scores, the talents, and what every number means when it is pointed at. **Every spell, prayer, cantrip and skill that a rest brings back has a picture there**, with how often it can still be used. A cantrip has no number, because it never runs out. Pointing at a picture says what it does. The right half shows what they wear and their bag, as in the [shops](#buying-selling-and-sharing).
+"Bag" at the bottom, or `C`, opens it for the person who is shown larger there. So does a second click on a portrait. In a fight a click on the picture of whoever has the turn opens it as well. The left half shows the scores, the talents, and what every number means when it is pointed at. **Every spell, prayer, cantrip and skill that a rest brings back has a picture there**, with how often it can still be used. A cantrip has no number, because it never runs out. Pointing at a picture says what it does. The right half shows what they wear and their bag, as in the [shops](#buying-selling-and-sharing).
 
 - A click on something in the bag marks it. **"Equip"** puts it on, and **"Give to..."** hands it to somebody else. This also works in the halls.
 - **"Take off"** puts a find that is worn into the bag.
@@ -736,7 +754,7 @@ Somebody of two classes needs half as much again for each level. Nobody in a gam
 
 <p align="center"><img src="images/talents.png" width="720" alt="The talents of a fighter"></p>
 
-"(T)alents" at the bottom of the screen, or `T`, opens a tree of seven talents for each person.
+"Talents" at the bottom of the screen, or `T`, opens a tree of seven talents for each person. While the page is open, a click on a portrait shows the talents of that person.
 
 - A talent that improves spells or prayers works with whichever of them are chosen. It names those that it improves, and "Chosen now" says which of them this person has ready.
 - A talent needs one of those above it that lead to it.
@@ -769,7 +787,7 @@ Everybody who is hired has a story, and there are two for each class.
 
 <p align="center"><img src="images/journal.png" width="720" alt="The journal, open at Quests"></p>
 
-"(J)ournal" at the bottom, beside "(T)alents", or `J`, opens it in Vessen and in the halls.
+"Journal" at the bottom, beside "Talents", or `J`, opens it in Vessen and in the halls.
 
 | Tab | What is in it |
 |---|---|

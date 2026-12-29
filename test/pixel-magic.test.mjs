@@ -39,7 +39,7 @@ const sheet = () => ({
 });
 globalThis.document = { getElementById: sheet, createElement: sheet, addEventListener() {} };
 globalThis.matchMedia = () => ({ matches: false });
-const { barAt } = await import('../pixel/draw.js');
+const { barAt, MOVE_AT } = await import('../pixel/draw.js');
 
 /** An empty floor with a mage, a cleric and a fighter at the left edge, and these enemies. `saves` tells whether the enemies make their saving throws. */
 function field(foes, { saves = false, die = 15, real = false } = {}) {
@@ -599,7 +599,7 @@ test('the longest row of actions there can be has a place and a key for each', (
         const B = barAt(n, u.top);
         assert.equal(new Set(B.map(b => b.key)).size, n);
         assert.ok(
-          B.every(b => b.key && !'wcmtfg '.includes(b.key) && b.x + b.w <= 416 && b.x >= 212),
+          B.every(b => b.key && !'wcmtfg '.includes(b.key) && b.x + b.w <= 416 && b.x >= MOVE_AT.x + MOVE_AT.w),
           `${cls} ${wep} ${n} ${u.top}`,
         );
       }

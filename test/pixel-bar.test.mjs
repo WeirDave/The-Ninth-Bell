@@ -1,0 +1,134 @@
+// The row at the bottom: who is shown larger, what a click on a portrait does, what can be used from there, and that nothing in it lies on anything else.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { begin, button, click, frame, key, named, playOn, rest, see, system } from './pixel-screen.mjs';
+import { game } from './sim/games.mjs';
+import * as Saga from '../pixel/saga.js';
+system.touch = false;
+const B = await begin(),
+  { ui } = await import('../pixel/draw.js'),
+  { bigger, placeOf, WIDE } = await import('../pixel/bar.js'),
+  { sheet } = await import('../pixel/character.js'),
+  { mapShown } = await import('../pixel/walk.js'),
+  { tree } = await import('../pixel/screens.js');
+const FOUR = ['fighter', 'thief', 'cleric', 'mage'],
+  on = b => click(b.x + b.w / 2, b.y + b.h / 2),
+  portrait = i => on(placeOf(i)),
+  has = k => button(b => b.tipKey?.supply === k),
+  walk = async () => {
+    const S = game(1, FOUR, 100);
+    Saga.descend(S, 1);
+    S.talk = null;
+    S.stage = 'walk';
+    return playOn(S);
+  };
+/** Nothing in the row may touch anything else in it. */
+function apart(what) {
+  const L = ui.hot.filter(b => b.y >= 205 && b.w < 200);
+  assert.ok(L.length > 6, what);
+  for (const [i, a] of L.entries()) {
+    assert.ok(a.x >= 0 && a.x + a.w <= 480 && a.y + a.h <= 270, what);
+    for (const b of L.slice(i + 1))
+      assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${what}: ${JSON.stringify([a, b])}`);
+  }
+}
+
+test('the first click on a portrait shows that person larger, and the next one opens the page', async () => {
+  const S = await playOn(game(1, FOUR, 100));
+  bigger.id = null;
+  await frame(2);
+  apart('street');
+  await portrait(2);
+  assert.equal(bigger.id, S.party[2].id);
+  assert.equal(sheet.id, null);
+  await portrait(2);
+  assert.equal(sheet.id, S.party[2].id);
+  await key('Escape');
+  await key('c');
+  assert.equal(sheet.id, S.party[2].id, 'the key opens the same page');
+  await portrait(1);
+  assert.equal(sheet.id, S.party[1].id, 'and there one click is enough');
+  await key('Escape');
+  await on(button(b => b.w === WIDE));
+  assert.equal(sheet.id, S.party[1].id, 'the large picture leads there too');
+  await key('Escape');
+  await on(named('(C) Bag'));
+  assert.equal(sheet.id, S.party[1].id);
+  await key('Escape');
+});
+test('somebody who has left is no longer shown', async () => {
+  const S = await playOn(game(1, FOUR, 100));
+  bigger.id = S.party[3].id;
+  S.party.pop();
+  await frame(2);
+  assert.ok(see(`${S.party[0].hp}/${Saga.maxOf(S.party[0])}`));
+  await key('c');
+  assert.equal(sheet.id, S.party[0].id);
+  await key('Escape');
+});
+test('on the page with the talents a portrait leads to the talents of that person', async () => {
+  const S = await playOn(game(1, FOUR, 100));
+  await on(named('(T)alents'));
+  assert.ok(tree.open);
+  await portrait(3);
+  assert.ok(tree.open && !sheet.id);
+  assert.ok(see(`${S.party[3].name} has`));
+  await key('Escape');
+});
+test('in the halls a potion and the camp are used from the row, and only where they are of use', async () => {
+  const S = await walk();
+  S.potions = 2;
+  S.camps = 0;
+  await frame(2);
+  apart('halls');
+  assert.ok(!has('potion').fn, 'nobody is hurt');
+  assert.ok(!has('camp').fn, 'there is no gear');
+  S.party[1].hp = 5;
+  S.camps = 1;
+  await frame(2);
+  await on(has('potion'));
+  assert.equal(S.potions, 1);
+  assert.ok(S.party[1].hp > 5);
+  S.party[1].hp = 5;
+  await key('m');
+  assert.ok(mapShown());
+  await frame(2);
+  assert.ok(!has('potion').fn && !has('camp').fn, 'not while the map is open');
+  await key('m');
+  await frame(2);
+  await on(has('camp'));
+  assert.equal(S.stage, 'camp');
+  await frame(2);
+  assert.ok(!see('nothing to camp with'), 'the words about the button do not stay on the next page');
+});
+test('what is waiting for the next fight takes turns with the experience', async () => {
+  const S = await playOn(game(1, FOUR, 100));
+  S.next.blessed = 1;
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) {
+    await frame(1, 40);
+    seen.add(see('Bless is ready') ? 'note' : see(/^XP$/) ? 'xp' : 'none');
+  }
+  assert.deepEqual([...seen].sort(), ['note', 'xp']);
+});
+test('in a fight whoever has the turn is shown larger, and the arrows lead to the others', async () => {
+  const S = game(1, FOUR, 100);
+  Saga.descend(S, 1);
+  Saga.meetRoom(S, S.levels[1].rooms.find(q => q.kind === 'crypt' && q.pack.length).id, 0);
+  S.talk = null;
+  S.stage = 'prep';
+  await playOn(S);
+  await key('f');
+  await rest();
+  apart('fight');
+  const first = B.sel;
+  assert.ok(see(/^1\/4$/));
+  await on(button(b => b.tipKey?.turn === 1));
+  assert.notEqual(B.sel, first);
+  await on(button(b => b.tipKey?.turn === -1));
+  assert.equal(B.sel, first);
+  await on(button(b => b.w === WIDE));
+  assert.equal(sheet.id, first.kind);
+  await key('Escape');
+  assert.equal(B.S.stage, 'fight');
+});
