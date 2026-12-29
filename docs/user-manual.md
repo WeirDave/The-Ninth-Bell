@@ -941,6 +941,8 @@ Somebody of two classes has the skills of both, the mean of their hit points, th
 
 ### Spells of a mage
 
+Every spell and cantrip has a sound of its own.
+
 | Page | Spell | From level | Casts | What it does |
 | --- | --- | --- | --- | --- |
 | Harm | **Magic Missile** | 1 | 2 | Three bolts of 1d4+1 each that never miss, four from level 4 and five from level 7. Any left over fly on to the nearest enemy. |

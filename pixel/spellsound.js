@@ -1,6 +1,8 @@
-// What spells and prayers sound like. `make` gets the tools of sound.js: a tone, a rush of noise, the small bell and the prayers of choir.js.
-// Each family keeps to itself, so that a spell is known by ear: fire roars low, cold rings high, lightning cracks, prayers are bells and voices in D like the choir.
-export const make = ({ tone, noise, bell, pray }) => {
+// What spells and prayers sound like. `make` gets the tools of sound.js: a tone, a rush of noise, the small bell, the prayers of choir.js and the
+// spells of arcana.js.
+// Each family keeps to itself, so that a spell is known by ear: fire roars low, cold is breath and ice, lightning spits, prayers are bells and voices in D like the choir.
+import { SPELLS } from './arcana.js';
+export const make = ({ tone, noise, bell, pray, conjure }) => {
   /** Notes one after the other, `gap` seconds apart. */
   const notes = (L, long, gap, o = {}) => L.forEach((f, i) => tone(f, long, { w: 'sine', v: 0.08, ...o, at: (o.at || 0) + i * gap }));
   /** Many tiny cracks within `long` seconds, as of embers, ice or static. */
@@ -22,15 +24,6 @@ export const make = ({ tone, noise, bell, pray }) => {
       tone(1760, 0.1, { to: 520, w: 'triangle', v: 0.1 });
       tone(190, 0.11, { to: 70, w: 'triangle', v: 0.18 });
       noise(0.08, 5200, 0.16, 900);
-    },
-    spark: () => {
-      crackle(9, 0.2, 0.34, 6000);
-      tone(2300, 0.17, { to: 260, w: 'sawtooth', v: 0.05 });
-      tone(118, 0.2, { w: 'sawtooth', v: 0.05 });
-    },
-    flick: () => {
-      noise(0.32, 500, 0.24, 1900, { kind: 'bandpass', rise: 0.05 });
-      crackle(5, 0.25, 0.16, 3200, 0.05);
     },
     chill: () => {
       noise(0.4, 7500, 0.09, 2600, { kind: 'highpass', rise: 0.08 });
@@ -72,16 +65,11 @@ export const make = ({ tone, noise, bell, pray }) => {
         tone(f, 0.07, { at: 0.08 + i * 0.09 + Math.random() * 0.04, to: f * 1.8, w: 'sine', v: 0.06 });
       }
     },
-    charm: () => notes([784, 988, 1175, 1568, 1976, 2349], 0.4, 0.062, { v: 0.065, rise: 0.015 }),
     slow: () => {
       tone(660, 1, { to: 82, w: 'triangle', v: 0.14 });
       tone(440, 1.1, { at: 0.05, to: 58, w: 'sine', v: 0.13 });
       // A clock that ticks ever more slowly.
       [0, 0.12, 0.28, 0.5, 0.82].forEach((at, i) => tone(1900 - i * 190, 0.03, { at, w: 'square', v: 0.06 }));
-    },
-    drowse: () => {
-      noise(0.9, 1800, 0.07, 500, { kind: 'bandpass', rise: 0.3 });
-      notes([1175, 880, 740, 587, 440], 0.7, 0.13, { v: 0.075, rise: 0.05 });
     },
     weave: () => {
       noise(0.3, 700, 0.18, 3800, { kind: 'bandpass', rise: 0.05 });
@@ -118,26 +106,7 @@ export const make = ({ tone, noise, bell, pray }) => {
       tone(98, 0.9, { to: 27, w: 'sine', v: 0.44 });
       crackle(12, 0.9, 0.16, 2600, 0.25);
     },
-    roar: () => {
-      noise(0.95, 480, 0.34, 1700, { rise: 0.1 });
-      noise(0.8, 2600, 0.12, 700, { kind: 'bandpass', at: 0.08, rise: 0.1 });
-      tone(82, 0.8, { to: 50, w: 'triangle', v: 0.2, rise: 0.06 });
-      crackle(9, 0.7, 0.15, 2800, 0.1);
-    },
-    // ---- lightning: the crack, and thunder that rolls away behind it
-    thunder: () => {
-      noise(0.06, 9000, 0.5, 2500);
-      crackle(7, 0.24, 0.34, 6000, 0.02);
-      noise(0.4, 3200, 0.3, 160, { at: 0.04 });
-      noise(1.6, 260, 0.5, 60, { at: 0.12, rise: 0.12 });
-      tone(66, 1.1, { at: 0.04, to: 28, w: 'sine', v: 0.32 });
-    },
     // ---- cold
-    gale: () => {
-      noise(1, 900, 0.3, 3200, { kind: 'bandpass', rise: 0.14 });
-      noise(0.9, 7000, 0.1, 3500, { kind: 'highpass', rise: 0.1 });
-      for (let i = 0; i < 9; i++) tone(2093 + ((i * 7) % 9) * 260, 0.34, { at: 0.12 + i * 0.05, to: 1700, w: 'sine', v: 0.035 });
-    },
     hail: () => {
       noise(1.2, 700, 0.24, 1700, { kind: 'bandpass', rise: 0.2 });
       for (let i = 0; i < 20; i++) {
@@ -148,44 +117,12 @@ export const make = ({ tone, noise, bell, pray }) => {
       tone(82, 0.7, { at: 0.25, to: 40, w: 'triangle', v: 0.2, rise: 0.1 });
     },
     // ---- what is cast on oneself or on a friend
-    /** Panes of force that lock into each other. */
-    shield: () => {
-      tone(147, 0.8, { to: 220, w: 'triangle', v: 0.16, rise: 0.12 });
-      for (let i = 0; i < 4; i++) {
-        tone([587, 740, 880, 1175][i], 0.5, { at: 0.08 + i * 0.07, w: 'sine', v: 0.075 });
-        noise(0.03, 5000, 0.12, 2000, { at: 0.08 + i * 0.07, kind: 'bandpass' });
-      }
-    },
-    mirror: () => {
-      for (let i = 0; i < 9; i++) tone(2093 + ((i * 5) % 9) * 310, 0.36, { at: i * 0.028, w: 'sine', v: 0.045 });
-      noise(0.22, 8000, 0.13, 3500, { kind: 'highpass' });
-      [0.12, 0.24, 0.36].forEach((at, i) => tone(1175, 0.22, { at, w: 'triangle', v: 0.07 / (i + 1) }));
-    },
-    haste: () => {
-      for (let i = 0; i < 10; i++)
-        tone(440 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 24][i] / 12), 0.12, {
-          at: 0.34 * (1 - (1 - i / 10) ** 1.7),
-          w: 'triangle',
-          v: 0.08,
-        });
-      noise(0.5, 600, 0.2, 4200, { kind: 'bandpass', rise: 0.25 });
-    },
-    /** A breath that is drawn in, and then nothing. */
-    unseen: () => {
-      noise(0.75, 4200, 0.15, 350, { kind: 'bandpass', rise: 0.28 });
-      notes([1175, 880, 587, 392], 0.4, 0.1, { v: 0.055, rise: 0.05 });
-    },
-    stone: () => {
-      noise(0.75, 240, 0.4, 130, { rise: 0.1 });
-      for (let i = 0; i < 6; i++) {
-        noise(0.07, 1000 + (i % 3) * 300, 0.3, 160, { at: 0.06 + i * 0.075 });
-        tone(150 - i * 12, 0.11, { at: 0.06 + i * 0.075, to: 55, w: 'triangle', v: 0.2 });
-      }
-    },
     ward: () => {
       notes([587, 740, 880, 1175], 0.9, 0.09, { v: 0.07, rise: 0.02 });
       bell(1, 0.12);
     },
+    // ---- the spells of a mage that are worked out sample by sample, in arcana.js
+    ...Object.fromEntries(Object.keys(SPELLS).map(id => [id, () => conjure(id)])),
     // ---- the prayers of a cleric, each from its own score
     bless: () => pray('bless'),
     prayer: () => pray('prayer'),

@@ -9,6 +9,8 @@ const { ABIL, SPELLBOOK, CANTRIPS, PRAYERBOOK } = await import('../pixel/rules.j
   { motion } = await import('../pixel/motion.js'),
   { SFX } = await import('../pixel/sound.js'),
   { SCORES } = await import('../pixel/choir.js'),
+  { RATE, SPELLS, spellWave } = await import('../pixel/arcana.js'),
+  { loudness } = await import('../pixel/blows.js'),
   { make } = await import('../pixel/spellsound.js'),
   { W, H } = await import('../pixel/draw.js'),
   { EFFECTS, FLIES, BLASTS, CALLS, LANDS, HUE, clear, drawFlying, drawSpells, spell } = await import('../pixel/spellfx.js');
@@ -142,6 +144,7 @@ test('every sound of a spell is made of tones that can be heard, begins at once 
     tone: (f, t, o = {}) => L.push({ f, t, v: o.v, at: o.at || 0, rise: o.rise || 0 }),
     noise: (t, f, v, to, o = {}) => L.push({ f, t, v, at: o.at || 0, rise: o.rise || 0 }),
     bell: () => L.push({ f: 587, t: 2, v: 0.2, at: 0, rise: 0 }),
+    conjure: id => L.push({ f: 440, t: SPELLS[id][0], v: 0.2, at: 0, rise: 0 }),
     pray: id => L.push({ f: 293, t: SCORES[id].long, v: 0.2, at: 0, rise: 0 }),
   });
   for (const k in S)
@@ -156,4 +159,27 @@ test('every sound of a spell is made of tones that can be heard, begins at once 
         assert.ok(q.at + q.t < 3.1, k);
       }
     }
+});
+
+test('the spells that are worked out sample by sample can be heard, never crackle, end in silence, and are the same every time', () => {
+  const db = Object.keys(SPELLS).map(id => {
+    const w = spellWave(id),
+      peak = w.reduce((p, x) => Math.max(p, Math.abs(x)), 0);
+    assert.equal(w.length, Math.round(SPELLS[id][0] * RATE), id);
+    assert.ok(w.every(Number.isFinite) && peak > 0.05 && peak <= 0.75, `${id} ${peak}`);
+    assert.ok(Math.abs(w[0]) < 0.01 && Math.abs(w.at(-1)) < 0.01, id);
+    // It is heard as soon as it is seen.
+    assert.ok(
+      w.slice(0, RATE * 0.1).some(x => Math.abs(x) > peak * 0.04),
+      `${id} is late`,
+    );
+    assert.deepEqual(spellWave(id), w, id);
+    return loudness(w, RATE);
+  });
+  assert.ok(Math.max(...db) - Math.min(...db) < 9, `${db}`);
+});
+
+test('Firefinger does not share its sounds with traps and candles', () => {
+  assert.deepEqual(CALLS.ember, ['jet', 'flare']);
+  assert.notEqual(SFX.flare, SFX.fire);
 });

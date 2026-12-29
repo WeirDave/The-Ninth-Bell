@@ -1,4 +1,5 @@
 // Every sound is made on the spot. There are no recordings.
+import { RATE, spellWave } from './arcana.js';
 import { BLOWS, DEEDS, blowWave } from './blows.js';
 import { bellWave, GREAT, SMALL } from './bronze.js';
 import { prayerWave } from './choir.js';
@@ -167,6 +168,20 @@ function pray(id) {
   s.connect(a).connect(fx(AC));
   s.start();
 }
+/** The sound of a mage's spell, worked out when it is first heard. */
+const CONJURED = {};
+function conjure(id) {
+  if (!AC || sound.mute) return;
+  if (!CONJURED[id]) {
+    const w = spellWave(id);
+    CONJURED[id] = AC.createBuffer(1, w.length, RATE);
+    CONJURED[id].getChannelData(0).set(w);
+  }
+  const s = AC.createBufferSource();
+  s.buffer = CONJURED[id];
+  s.connect(fx(AC));
+  s.start();
+}
 /** Three doors of each kind are worked out as they are first needed, then taken in turn at slightly different speeds, so that no two in a row are alike. */
 const DOORS = { wood: [], great: [] },
   opened = { wood: 0, great: 0 };
@@ -280,7 +295,7 @@ function swing(id, within = 0) {
 /** The lid of a chest is a small door: the same latch and hinge, faster and higher. */
 export const SFX = {
   ...Object.fromEntries(Object.keys(DEEDS).map(id => [id, () => blow(id)])),
-  ...make({ tone, noise, bell: ding, pray }),
+  ...make({ tone, noise, bell: ding, pray, conjure }),
   swing,
   toll,
   door,

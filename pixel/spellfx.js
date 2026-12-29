@@ -49,7 +49,7 @@ export const BITE = {
 
 /** What a spell that flies sounds like as it is let go, and where it strikes. */
 export const CALLS = {
-  ember: ['flick', 'fire'],
+  ember: ['jet', 'flare'],
   missile: ['dart', 'sting'],
   spark: ['spark'],
   frost: ['chill', 'freeze'],
