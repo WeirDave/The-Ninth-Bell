@@ -64,7 +64,7 @@ export const TALES = {
               },
               bad: {
                 say: `{own} gets the words wrong, and Reed strikes with the blunt end of the spear. Then Reed looks closer, sees who it is, and starts to laugh. "You took your time," says Reed, hands over the spear, and is at rest.`,
-                fx: { tale: 'a', hp: -5 },
+                fx: { tale: 'a', hp: -5, flag: 'reedwrong' },
               },
             },
             {
@@ -83,6 +83,10 @@ export const TALES = {
       nodes: {
         a: {
           t: [
+            {
+              if: { end: 'a', flag: 'reedwrong' },
+              t: `"I had prepared a whole speech for Reed," says {own}, "and then I got five words wrong. Reed laughed at me, and took the order anyway." {own} has hammered the dent out of the helmet. "I do not need it any more to remember Reed."`,
+            },
             {
               if: { end: 'a' },
               t: `"I had prepared a whole speech for Reed," says {own}. "In the end I only needed five words, the ones for taking over a guard, and they were the right ones." {own} has hammered the dent out of the helmet. "I do not need it any more to remember Reed."`,

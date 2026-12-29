@@ -123,6 +123,23 @@ function told(id, seed = SEED) {
   return { S, m };
 }
 
+test('the last words about Corporal Reed fit whether the guard was taken over with the right words', () => {
+  for (const [die, fits, not] of [
+    [0.01, /they were the right ones/, /got five words wrong/],
+    [0.99, /got five words wrong/, /they were the right ones/],
+  ]) {
+    const { S, m } = told('reed');
+    Saga.descend(S, 2);
+    Saga.meet(S, thingOf(S, m).id);
+    answer(S, () => 0, die);
+    assert.equal(m.tale.end, 'a');
+    S.tally.fights++;
+    Saga.speak(S, wish(S).id);
+    assert.match(show(S).t, fits);
+    assert.doesNotMatch(show(S).t, not);
+  }
+});
+
 test('everybody who is hired gets one story of their own class, and nobody else in that game has it', () => {
   for (const c of Object.keys(CLASSES)) {
     const S = game(SEED, ['fighter', c, c, c === 'mage' ? 'thief' : 'mage']);
