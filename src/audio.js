@@ -1,7 +1,7 @@
 // All sound is synthesised: a reverberant bus, one-shot effects, ambience and a slow generative score.
-import { clamp } from './util.js';
 import { bellWave, GREAT } from '../pixel/bronze.js';
 import { dropWave, DROPS } from '../pixel/drip.js';
+import { MODE, beatOf, lows, plucks, pluckWave, echoWave, swell } from '../pixel/drift.js';
 let ac,
   master,
   sfx,
@@ -38,17 +38,9 @@ export function initAudio() {
   for (const g of [sfx, mus, amb]) g.connect(cp);
   verb = ac.createConvolver();
   verbM = ac.createConvolver();
-  const n = ac.sampleRate * 3.4,
-    ir = ac.createBuffer(2, n, ac.sampleRate);
-  for (let c = 0; c < 2; c++) {
-    const d = ir.getChannelData(c);
-    let lp = 0;
-    for (let i = 0; i < n; i++) {
-      const t = i / n;
-      lp += (Math.random() * 2 - 1 - lp) * (0.55 - t * 0.42);
-      d[i] = lp * (1 - t) ** 3.2;
-    }
-  }
+  const ears = [echoWave(ac.sampleRate), echoWave(ac.sampleRate)],
+    ir = ac.createBuffer(2, ears[0].length, ac.sampleRate);
+  ears.forEach((w, c) => ir.getChannelData(c).set(w));
   for (const [v, bus, k] of [
     [verb, sfx, 0.95],
     [verbM, mus, 2.5],
@@ -577,16 +569,7 @@ const FN = {
     for (let i = 0; i < 7; i++) noise('bandpass', R(1500, 3200), 1100, 7, 0.001, 0.03, 0.4, { at: i * 0.05 + R(0, 0.03), wet: 0.08 });
   },
 };
-// ---- score: slow drones and sparse plucked figures in a mode per region ------------
-const MODE = {
-  title: { r: 98, s: [0, 2, 3, 7, 8, 12, 14, 15], d: 5.5, pl: 0.55, dr: 0.5 },
-  town: { r: 98, s: [0, 2, 3, 5, 7, 10, 12, 14, 15], d: 4.6, pl: 0.75, dr: 0.42 },
-  crypt: { r: 73.4, s: [0, 1, 3, 7, 8, 12, 13, 15], d: 7, pl: 0.34, dr: 0.8 },
-  bone: { r: 69.3, s: [0, 1, 3, 5, 8, 12, 13, 15], d: 7.5, pl: 0.3, dr: 0.8 },
-  cave: { r: 65.4, s: [0, 2, 3, 6, 7, 12, 14, 18], d: 8, pl: 0.28, dr: 0.85 },
-  foundry: { r: 61.7, s: [0, 1, 4, 7, 8, 12, 13, 16], d: 5, pl: 0.32, dr: 1.0 },
-  bell: { r: 55, s: [0, 1, 6, 7, 12, 13, 18, 19], d: 4.2, pl: 0.4, dr: 1.1 },
-};
+// ---- score: what is played is decided in pixel/drift.js ------------
 let mode = 'title',
   danger = 0,
   dg = 0,
@@ -597,47 +580,22 @@ export function music(m) {
 export function setDanger(x) {
   danger = x;
 }
-function pluck(f, p, at = 0) {
-  const t = now() + at,
-    n = Math.round(ac.sampleRate / f),
-    len = (ac.sampleRate * 3) | 0,
-    b = ac.createBuffer(1, len, ac.sampleRate),
-    d = b.getChannelData(0);
-  let l = 0;
-  for (let i = 0; i < n; i++) {
-    l = l * 0.55 + (Math.random() * 2 - 1) * 0.45;
-    d[i] = l;
-  }
-  for (let i = n; i < len; i++) d[i] = (d[i - n] * 0.5 + d[i - n + 1 > i - 1 ? i - 1 : i - n + 1] * 0.5) * 0.9965;
-  const s = ac.createBufferSource();
+function pluck([f, p, at]) {
+  const w = pluckWave(ac.sampleRate, f),
+    b = ac.createBuffer(1, w.length, ac.sampleRate),
+    s = ac.createBufferSource(),
+    g = ac.createGain();
+  b.getChannelData(0).set(w);
   s.buffer = b;
-  const g = ac.createGain();
   g.gain.value = p;
   s.connect(g);
   out(g, 0.8, mus);
-  s.start(t);
+  s.start(now() + at);
 }
 function pad(f, p, d) {
-  const t = now();
-  for (const k of [-4, 5]) {
-    const s = ac.createOscillator();
-    s.type = 'sawtooth';
-    s.frequency.value = f;
-    s.detune.value = k + R(-2, 2);
-    const lp = ac.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(f * 1.6, t);
-    lp.frequency.linearRampToValueAtTime(f * (3.2 + dg * 3), t + d * 0.5);
-    lp.frequency.linearRampToValueAtTime(f * 1.4, t + d);
-    const g = ac.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(p, t + d * 0.4);
-    g.gain.linearRampToValueAtTime(0.0001, t + d);
-    s.connect(lp).connect(g);
-    out(g, 0.5, mus);
-    s.start(t);
-    s.stop(t + d + 0.1);
-  }
+  const g = ac.createGain();
+  out(g, 0.5, mus);
+  swell(ac, [f, p, d], now(), g, { edge: dg });
 }
 // ---- ambience: one steady bed of air per region, with small sounds set far apart --------
 /** Filter, pitch and loudness of the air in each kind of place. */
@@ -749,28 +707,17 @@ function tick() {
   dg += (danger - dg) * 0.5;
   if (ac.state === 'running') {
     try {
-      if (beat % 4 === 0) {
-        pad(M.r, 0.13 * M.dr, M.d * 1.9);
-        pad(f([3, 4, 2, 4][((beat / 4) % 4) | 0]) * (Math.random() < 0.3 ? 0.5 : 1), 0.055 * M.dr, M.d * 1.7);
-        if (Math.random() < 0.4) pad(f(5 + ((Math.random() * 3) | 0)), 0.022, M.d * 1.5);
-      }
+      for (const q of lows(M, beat)) pad(...q);
       if (dg > 0.3) {
         tone('sine', (M.r / 2) * 1.5, M.r / 2, 0.004, 0.3, 0.55 * dg, { bus: mus, wet: 0.3 });
         if (beat % 2) tone('sine', M.r * 0.75, M.r / 2, 0.004, 0.22, 0.35 * dg, { bus: mus, wet: 0.3, at: 0.22 });
         if (beat % 4 === 2) pad(f(1), 0.06 * dg, 2.4);
-      } else if (Math.random() < M.pl) {
-        const n = 1 + ((Math.random() * 3) | 0);
-        let i = (Math.random() * M.s.length) | 0;
-        for (let k = 0; k < n; k++) {
-          pluck(f(i) * 2, R(0.12, 0.24), (k * M.d) / 8 + R(0, 0.03));
-          i = clamp(i + ((Math.random() * 3) | 0) - 1, 0, M.s.length - 1);
-        }
-      }
+      } else for (const q of plucks(M)) pluck(q);
       ambience();
     } catch {
       /* keep ticking */
     }
   }
   beat++;
-  setTimeout(tick, (dg > 0.3 ? 0.62 : M.d / 4) * 1000);
+  setTimeout(tick, (dg > 0.3 ? 0.62 : beatOf(M)) * 1000);
 }

@@ -1,12 +1,13 @@
 // The tunes are read as notes, and the player is given a false sound card, since nobody can listen here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TUNES, score, tuneFor, updateMusic, pitch } from '../pixel/music.js';
+import { TUNES, WALKS, score, tuneFor, updateMusic, pitch } from '../pixel/music.js';
 import { wake, sound } from '../pixel/sound.js';
+import { MODE, beatOf, lows, plucks, pluckWave, echoWave } from '../pixel/drift.js';
 import { bandWave, TUNED, BEATEN, RATE } from '../pixel/band.js';
 
 test('every tune is written out in full bars and stays in a range that can be heard', () => {
-  assert.deepEqual(Object.keys(TUNES), ['title', 'town', 'halls', 'bones', 'works', 'camp', 'night', 'lock', 'fight', 'bell']);
+  assert.deepEqual(Object.keys(TUNES), ['title', 'camp', 'night', 'lock', 'fight', 'bell']);
   const seen = new Set();
   for (const [k, T] of Object.entries(TUNES)) {
     const n = T.bass.length;
@@ -30,7 +31,7 @@ test('every tune is written out in full bars and stays in a range that can be he
         .join(),
     );
   }
-  assert.equal(seen.size, 10);
+  assert.equal(seen.size, 6);
 });
 
 test('every instrument is in tune, starts and ends in silence, and is made of clean samples', () => {
@@ -74,43 +75,51 @@ test('a long note of the melody belongs to the chord under it', () => {
       }
 });
 
-test('a fight sounds graver than the town: slower, lower, and mostly in minor chords', () => {
+test('a fight sounds graver than a camp: lower, and mostly in minor chords', () => {
   const of = k => {
     const T = TUNES[k],
       bars = [...T.order].flatMap(p => T[p]),
       lead = score(T)
         .flat()
-        .filter(q => q[0] === 'lead'),
-      time = bars.length * T.bass.length * T.step;
+        .filter(q => q[0] === 'lead');
     return {
       minor: bars.filter(b => b.split(':')[0].endsWith('m')).length / bars.length,
       high: lead.reduce((n, q) => n + q[1], 0) / lead.length,
-      quick: lead.length / time,
     };
   };
   const F = of('fight'),
-    V = of('town');
+    V = of('camp');
   assert.ok(F.minor > 0.6, 'minor');
-  assert.ok(F.high < V.high - 6, 'half an octave lower');
-  assert.ok(F.quick < V.quick * 0.7, 'fewer notes');
+  assert.ok(F.high < V.high - 2, 'lower');
 });
 
-test('the halls leave room for footsteps, and the monks of the Ossuary sing in two parts over a note that never stops', () => {
-  for (const k of ['halls', 'bones']) {
-    const all = score(TUNES[k]).flat();
-    assert.ok(!all.some(q => 'kshc'.includes(q[0])), `${k}: no drums`);
-    assert.ok(all.filter(q => q[0] === 'lead').length / (score(TUNES[k]).length * TUNES[k].step) < 1.2, `${k}: few notes`);
+test('the music for walking about is low, sparse and never the same, and has no drums', () => {
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const [k, m] of Object.entries(WALKS)) {
+    const M = MODE[m],
+      heard = [];
+    let strings = 0;
+    for (let beat = 0; beat < 400; beat++) {
+      const L = lows(M, beat, rnd),
+        P = plucks(M, rnd);
+      assert.equal(L.length > 0, beat % 4 === 0, `${k}: low notes begin on every fourth beat`);
+      for (const [f, v, d] of L) {
+        assert.ok(f >= 27 && f < 260 && v > 0 && v < 0.15, `${k}: ${f} ${v}`);
+        // Each one is still there when the next begins, so there is never a gap.
+        assert.ok(d > M.d, k);
+      }
+      for (const [f, v, late] of P) assert.ok(f >= 2 * M.r - 1e-9 && f < 700 && v <= 0.24 && late <= M.d, `${k}: ${f} ${v} ${late}`);
+      strings += P.length;
+      heard.push(P.map(q => Math.round(q[0])).join());
+    }
+    assert.ok(strings / (400 * beatOf(M)) < 1.5, `${k}: few notes`);
+    assert.notEqual(heard.slice(0, 100).join('|'), heard.slice(100, 200).join('|'));
   }
-  const L = score(TUNES.bones);
-  let until = 0;
-  for (const [i, at] of L.entries()) {
-    const lead = at.find(q => q[0] === 'lead'),
-      under = at.find(q => q[0] === 'under'),
-      low = at.find(q => q[0] === 'bass');
-    assert.equal(!lead, !under);
-    if (lead) assert.equal(lead[1] - under[1], 5);
-    if (low) until = i + low[2];
-    assert.ok(until > i, `silence at ${i}`);
+  for (const w of [pluckWave(8000, 196, rnd), echoWave(8000, 1, rnd)]) {
+    assert.ok(w.every(x => Number.isFinite(x) && Math.abs(x) <= 1));
+    const loud = (a, b) => w.slice(a, b).reduce((n, x) => n + x * x, 0) / (b - a);
+    assert.ok(loud(w.length - 800, w.length) < loud(0, 800) / 10, 'it dies away');
   }
 });
 
@@ -139,7 +148,7 @@ test('each part of the game has its tune', () => {
   assert.equal(lock(6, { lock: 'a' }), 'lock,-4');
   assert.equal(lock(1, { lock: 'a', said: 'The lock opens.' }), 'halls,0', 'the lock is done with');
   assert.equal(lock(6, { lock: 'a', said: 'The lock opens.' }), 'works,0');
-  assert.equal(tuneFor({ S: { stage: 'walk', depth: 6, flags: { boss6: 1 } } }).join(), 'bell,0', 'once the last of the three has fallen');
+  assert.equal(tuneFor({ S: { stage: 'walk', depth: 6, flags: { boss6: 1 } } }).join(), 'deep,0', 'once the last of the three has fallen');
   assert.equal(tuneFor({ title: true, S: null })[0], 'title');
 });
 
@@ -169,6 +178,7 @@ test('the player keeps time, follows the setting, and falls silent with the soun
       gain: p(),
       frequency: p(),
       playbackRate: p(),
+      detune: p(),
       connect(m) {
         if (m === ac.destination) buses.push(this);
         return m;
@@ -201,6 +211,9 @@ test('the player keeps time, follows the setting, and falls silent with the soun
     createBiquadFilter() {
       return node('filter');
     }
+    createConvolver() {
+      return node('echo');
+    }
     createBufferSource() {
       return node('noise');
     }
@@ -227,6 +240,7 @@ test('the player keeps time, follows the setting, and falls silent with the soun
         due = (L.flat().length / L.length) * (70 / TUNES[k].step);
       assert.ok(run([k, 0], 1, 70) > due * 0.7, k);
     }
+    for (const k in WALKS) assert.ok(run([k, 0], 1, 70) > 20, k);
     run(['halls', 0], 1, 5);
     const quiet = buses.at(-1),
       was = quiet.gain.value;

@@ -560,7 +560,7 @@ test('things to find never shut a hall, in any generated level', () => {
       const L = unhide(makeLevel(base + s, d)),
         D = K.dress(L);
       for (const o of D.doors) o.open = 1;
-      assert.equal(D.spots.length, L.things.length);
+      assert.equal(D.spots.filter(q => q.t.k !== 'loot').length, L.things.length);
       for (const S of D.spots.filter(q => q.t.k === 'down' || q.t.k === 'up'))
         assert.ok(S.deep !== undefined, 'stairs have a wall to be cut into');
       // Walks the whole way on foot, from the start to every thing.

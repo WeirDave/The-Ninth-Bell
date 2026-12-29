@@ -900,6 +900,13 @@ export function paintRoom(fight, props, surf) {
       const y = s - x;
       if (y >= 0 && y < GH && !walled(x, y)) tile(B, x, y, F.h[y][x], surf[[x, y]]);
     }
+  // The small things along the walls are part of the floor, so that everybody stands in front of them.
+  for (const [x, y, w, k] of F.small || []) {
+    const [a, b] = spot(x, y).map(v => v * 2),
+      X = a + (w ? -8 : 8);
+    for (let i = -16; i <= 16; i++) for (let j = -7; j <= 7; j++) if (hypot(i / 16, j / 7) < 1) B.mul(X + i, b - 4 + j, 0.68);
+    fit(B, fitting('small', k, !!w), x, y, 0, F.where === 'foundry' ? '80706e' : F.where === 'ossuary' ? 'a09680' : '8a8290');
+  }
   const P = [];
   for (const k in props) {
     if (props[k] === 'wall') continue;

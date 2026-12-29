@@ -1,6 +1,7 @@
 // A saved game that was damaged, by a full disk, a crash or a file that somebody changed, is put right before anything else looks at it. What can be made up for gets a harmless value, and what cannot makes the whole game unreadable, so that a copy of it is kept: see `recall` in view.js.
 import { CLASSES, RACES } from './party.js';
 import { FOES } from './foes.js';
+import { PIECES } from './fittings.js';
 import { ABIL, GEAR, GW, GH } from './rules.js';
 import { TALES } from './tales.js';
 import { TRAPS } from './traps.js';
@@ -154,6 +155,7 @@ function level(L) {
     may(r, 'a', 'tries');
     if (r.tries) only(r, 'tries', q => thing(q) && string(q.k));
     may(r, 'n', 'kit end worn');
+    may(r, 'o', 'had');
   }
   for (const t of L.things) {
     if (!inside(t) || !string(t.id) || !string(t.k)) lost('thing');
@@ -181,6 +183,8 @@ function battle(F, party) {
   need(F, 'o', 'surf', {});
   if (![F.home, F.lairs].every(L => L.every(square))) lost('places');
   if (F.ways && !(Array.isArray(F.ways) && F.ways.every(square))) put(F, 'ways');
+  may(F, 'a', 'small');
+  if (F.small) only(F, 'small', q => square(q) && Object.hasOwn(PIECES.small, q[3]));
   if (F.doom && !(thing(F.doom) || Array.isArray(F.doom))) put(F, 'doom', null);
   if (F.over && !['won', 'lost'].includes(F.over)) put(F, 'over', null);
   for (const u of F.units) {

@@ -164,7 +164,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `touch.js` | What fingers need |
 | `motion.js` | Whether the picture may shake and sway |
 | `outfit.js` | What stands in storerooms, workshops and the room where the smiths slept, by the name of the room |
-| `sound.js`, `spellsound.js`, `arcana.js`, `blows.js`, `cunning.js`, `creak.js`, `drip.js`, `footfall.js`, `clatter.js`, `muster.js`, `bronze.js`, `choir.js`, `music.js`, `band.js` | Sounds, spells and prayers, the spells of a mage that are worked out sample by sample, blows and what a fighter and a paladin do, shots and throws and what a thief does, doors, dripping water, footsteps, dice, the call to arms before a fight, bells, the scores of the prayers, tunes, and the instruments that play them |
+| `sound.js`, `spellsound.js`, `arcana.js`, `blows.js`, `cunning.js`, `creak.js`, `drip.js`, `footfall.js`, `clatter.js`, `muster.js`, `bronze.js`, `choir.js`, `music.js`, `drift.js`, `band.js` | Sounds, spells and prayers, the spells of a mage that are worked out sample by sample, blows and what a fighter and a paladin do, shots and throws and what a thief does, doors, dripping water, footsteps, dice, the call to arms before a fight, bells, the scores of the prayers, tunes, the music for walking about, which both versions share (`drift.js`), and the instruments that play the tunes |
 | `art.js`, `art-people.js` | Colours |
 | `icons.js` | The pictures on buttons, on the large map and in lists |
 | `icons-late.js` | The pictures of the masteries, the late finds and the bronze |
@@ -175,6 +175,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `townsfolk.js`, `monsters.js` | The people of Vessen, and the enemies |
 | `themes.js` | The pool of rooms: the name of each, what it was for, and which furniture and walls it has, and whether it has a floor plan of its own or lies in silence. `dungeon.js` takes the rooms of a level from it |
 | `fittings.js` | The furniture of these rooms, as boxes and drums, for the halls and for fights |
+| `loot.js` | What can be searched in a room, what is in it, and the small things along the walls. All of it follows from the plan of the room, so a saved game only keeps what has been searched |
 | `hangings.js` | What is on their walls, for the halls and for fights |
 | `stands.js` | The candles and the hourglass |
 | `faces.js` | The large faces in conversations |

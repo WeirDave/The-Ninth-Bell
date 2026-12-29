@@ -35,6 +35,7 @@ import { NOTES, LEVELS, ENDINGS, deal, TALES_NOW, bossAt, talkOf, arrive, ending
 import { TALES, taleIn, ownerOf, isHere, named, begin } from './tales.js';
 import { waiting, promised } from './past.js';
 import { check, mended } from './check.js';
+import { search, smallIn } from './loot.js';
 import * as Cistern from './cistern.js';
 
 /** How many events and notes each level has room for. dungeon.js counts the same way. */
@@ -327,8 +328,15 @@ const line = (S, s) => {
 
 /** What happens when the party reaches something. `byHand` means that somebody chose to use it, and did not only walk into it. */
 export function meet(S, id, byHand = false) {
-  const L = S.levels[S.depth],
-    t = L.things.find(q => q.id === id);
+  const L = S.levels[S.depth];
+  if (id.startsWith('loot:')) {
+    const got = search(L, id, () => dice(S));
+    if (!got) return false;
+    S.gold += got.gold;
+    S.potions += got.potions;
+    return line(S, got.says);
+  }
+  const t = L.things.find(q => q.id === id);
   if (!t || (t.used && !['up', 'down'].includes(t.k))) return false;
   if (t.room && L.rooms.find(q => q.id === t.room)?.flooded) return false;
   if (t.k === 'up') return S.depth === 1 ? toTown(S) : descend(S, S.depth - 1, 'down');
@@ -698,6 +706,7 @@ export function battle(S, begin = true) {
   F.where = S.levels[S.depth].area;
   F.look = r.name;
   F.ways = r.doors.map(d => [d.x - r.x, d.y - r.y]);
+  F.small = smallIn(S.levels[S.depth], r);
   F.nat = 1;
   if (Cistern.isCistern(r)) F.wet = 1;
   prepare(F, r);

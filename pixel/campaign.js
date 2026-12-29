@@ -35,6 +35,7 @@ import * as Thief from './thief.js';
 import * as Skills from './skills.js';
 import { SKILLS, heard, outlook, triesOf, stillUp } from './approach.js';
 import { drawResult } from './die.js';
+import { KINDS } from './loot.js';
 import { drawFound, drawLock, foundKey } from './found.js';
 import {
   drawTalk,
@@ -175,7 +176,8 @@ function walkOn(G, dt) {
     },
     thing: (t, byHand) => {
       const was = S.depth,
-        dark = !t.lit;
+        dark = !t.lit,
+        { gold, potions } = S;
       if (t.used && !['up', 'down'].includes(t.k)) return;
       if (t.k === 'down' && S.depth === Saga.DEEPEST) return;
       if (
@@ -196,7 +198,13 @@ function walkOn(G, dt) {
                 ? SFX.tick
                 : t.k === 'chest'
                   ? () => {}
-                  : SFX.tick)();
+                  : t.k === 'loot'
+                    ? SFX[KINDS[t.what].sfx]
+                    : SFX.tick)();
+      if (t.k === 'loot') {
+        if (S.gold > gold) SFX.coins();
+        if (S.potions > potions) SFX.glass();
+      }
       if (S.stage === 'walk' && S.depth !== was) G.halls();
     },
     search: L => {

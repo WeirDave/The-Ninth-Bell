@@ -604,17 +604,115 @@ function heaped(box, drum, tex) {
   drum(0.5, 0.5, 0.34, CEILING - 0.24, CEILING - 0.16, 'slab');
   box(0.1, 0.9, 0.1, 0.9, CEILING - 0.16, CEILING, 'slab');
 }
-export const PIECES = { long: LONG, tall: TALL };
+/** The small things along the walls. `d` is counted from the wall. */
+const small = {
+  urn(S) {
+    S.urn(0.38, 0.17, 0, 1.45, 'clay');
+    S.urn(0.62, 0.2, 0, 1.2, 'glaze');
+    S.urn(0.51, 0.35, 0, 0.9, 'clay');
+  },
+  crate(S) {
+    S.crate(0.5, 0.24, 0.17, 0, 0.3);
+  },
+  sack(S, box, drum) {
+    drum(0.5, 0.22, 0.14, 0, 0.05, 'sack');
+    drum(0.5, 0.22, 0.165, 0.05, 0.21, 'sack');
+    drum(0.5, 0.22, 0.11, 0.21, 0.27, 'sack');
+    drum(0.5, 0.22, 0.04, 0.27, 0.3, 'timber');
+    drum(0.5, 0.22, 0.07, 0.3, 0.33, 'sack');
+  },
+  bones(S, box, drum) {
+    drum(0.5, 0.22, 0.2, 0, 0.07, 'bones');
+    drum(0.42, 0.18, 0.08, 0.07, 0.19, 'bone');
+    drum(0.6, 0.2, 0.075, 0.07, 0.18, 'bone');
+    drum(0.5, 0.34, 0.07, 0.07, 0.17, 'bone');
+  },
+  casket(S, box) {
+    box(0.36, 0.64, 0.05, 0.27, 0, 0.62, 'board');
+    box(0.29, 0.71, 0.05, 0.27, 0.62, 0.98, 'board');
+    box(0.37, 0.63, 0.05, 0.27, 0.98, 1.12, 'board');
+    box(0.48, 0.52, 0.27, 0.29, 0.3, 0.98, 'iron');
+    box(0.39, 0.61, 0.27, 0.29, 0.76, 0.81, 'iron');
+  },
+  coal(S, box, drum) {
+    drum(0.5, 0.23, 0.21, 0, 0.08, 'coal');
+    drum(0.46, 0.2, 0.14, 0.08, 0.16, 'coal');
+    drum(0.52, 0.22, 0.07, 0.16, 0.21, 'coal');
+  },
+};
+const SMALL = Object.fromEntries(Object.entries(small).map(([k, f]) => [k, (box, drum, S) => f(S, box, drum)]));
+/** How things look once they have been searched. Whatever is not here looks as before. */
+const OPEN = {
+  long: {
+    coffin(box) {
+      for (const a of [0.35, 1.5]) box(a, a + 0.1, 0.16, 0.84, 0, 0.16, 'timber');
+      box(0.14, 0.4, 0.26, 0.74, 0.16, 0.38, 'board');
+      box(0.4, 0.9, 0.16, 0.84, 0.16, 0.38, 'board');
+      box(0.9, 1.86, 0.24, 0.76, 0.16, 0.38, 'board');
+      box(0.2, 1.8, 0.31, 0.69, 0.38, 0.39, 'dark');
+      // The lid lies across the foot of it.
+      box(1.1, 1.52, 0.04, 0.96, 0.39, 0.45, 'timber');
+    },
+    effigy(box) {
+      box(0.06, 1.94, 0.06, 0.94, 0, 0.08, 'slab');
+      box(0.13, 1.87, 0.13, 0.87, 0.08, 0.36, 'slab');
+      box(0.22, 1.78, 0.22, 0.78, 0.36, 0.37, 'dark');
+      box(0.95, 1.95, 0.05, 0.95, 0.38, 0.44, 'slab');
+      box(1.05, 1.66, 0.34, 0.66, 0.44, 0.53, 'marble');
+      box(1.66, 1.76, 0.36, 0.64, 0.44, 0.61, 'marble');
+    },
+    crates(box, drum, S) {
+      S.crate(0.5, 0.5, 0.38, 0, 0.4);
+      box(0.18, 0.82, 0.18, 0.82, 0.4, 0.41, 'dark');
+      S.crate(1.4, 0.46, 0.34, 0, 0.34);
+      box(1.12, 1.68, 0.18, 0.74, 0.34, 0.35, 'dark');
+      drum(1.4, 0.46, 0.14, 0.35, 0.39, 'sack');
+    },
+  },
+  small: {
+    urn(box, drum, S) {
+      S.urn(0.38, 0.17, 0, 1.45, 'clay');
+      // One of them is in pieces.
+      for (const [a, d, r] of [
+        [0.6, 0.2, 0.05],
+        [0.7, 0.28, 0.035],
+        [0.55, 0.36, 0.03],
+      ])
+        drum(a, d, r, 0, 0.035, 'glaze');
+      drum(0.62, 0.3, 0.07, 0, 0.015, 'ash');
+    },
+    casket(box, drum) {
+      // The lid leans beside it, and whoever lay in it is still there.
+      box(0.36, 0.64, 0.05, 0.11, 0, 0.62, 'dark');
+      box(0.32, 0.68, 0.05, 0.11, 0.62, 1, 'dark');
+      for (const a of [0.33, 0.64]) box(a, a + 0.04, 0.05, 0.27, 0, 0.62, 'board');
+      for (const a of [0.28, 0.68]) box(a, a + 0.04, 0.05, 0.27, 0.62, 1, 'board');
+      box(0.34, 0.66, 0.05, 0.27, 1, 1.12, 'board');
+      drum(0.5, 0.17, 0.07, 0.78, 0.92, 'bone');
+      box(0.42, 0.58, 0.13, 0.2, 0.36, 0.74, 'linen');
+      box(0.76, 0.96, 0.08, 0.13, 0, 0.9, 'timber');
+    },
+    crate(box, drum, S) {
+      S.crate(0.5, 0.24, 0.17, 0, 0.28);
+      box(0.37, 0.63, 0.11, 0.37, 0.28, 0.29, 'dark');
+    },
+    sack(box, drum) {
+      drum(0.5, 0.22, 0.19, 0, 0.07, 'sack');
+      drum(0.5, 0.22, 0.13, 0.07, 0.08, 'dark');
+    },
+  },
+};
+export const PIECES = { long: LONG, tall: TALL, small: SMALL };
 
 const made = {};
 /**
  * The parts of a thing, as { k: 'box', x0, y0, x1, y1, z0, z1, tex } and { k: 'drum', x, y, r, z0, z1, tex }, counted from its first square. `turned`
- * lays a long thing from the north to the south. Returns null for the plain pillar and tomb, which each view draws in its own way.
+ * lays a long thing from the north to the south, and `open` shows it as it looks once it has been searched. Returns null for the plain pillar and tomb, which each view draws in its own way.
  */
-export function fitting(sort, kind, turned = false) {
-  const f = PIECES[sort][kind];
+export function fitting(sort, kind, turned = false, open = false) {
+  const f = (open && OPEN[sort]?.[kind]) || PIECES[sort][kind];
   if (!f) return null;
-  return (made[sort + kind + turned] ||= (() => {
+  return (made[[sort, kind, turned, open]] ||= (() => {
     const L = [],
       box = (a0, a1, d0, d1, z0, z1, tex) =>
         L.push(

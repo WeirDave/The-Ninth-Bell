@@ -16,6 +16,7 @@ import { OMENS } from './omens.js';
 import { outfit, build } from './outfit.js';
 import { WALLS, numbered, pieceAt, themeOf } from './themes.js';
 import { fitting } from './fittings.js';
+import { KINDS, lootIn, smallIn } from './loot.js';
 import { GLOWS, OLD } from './hangings.js';
 import { lives, townsman } from './townsfolk.js';
 import { COATS, SHAPES, nobody, seen as vermin, stir } from './vermin.js';
@@ -159,6 +160,7 @@ export function dress(level) {
     else furnish(D, R, r);
   });
   place(D);
+  for (const R of level.rooms) searchable(D, R);
   torches(D);
   faces(D);
   return D;
@@ -168,7 +170,7 @@ const solid = (D, x, y, o) => {
 };
 const box = (D, x0, y0, x1, y1, z0, z1, tex, top = 'slab', more) =>
   solid(D, (x0 + x1) / 2, (y0 + y1) / 2, { k: 'box', x0, y0, x1, y1, z0, z1, tex, top, ...more });
-const drum = (D, x, y, r, z0, z1, tex, top = 'slab') => solid(D, x, y, { k: 'drum', x, y, r, z0, z1, tex, top });
+const drum = (D, x, y, r, z0, z1, tex, top = 'slab', more) => solid(D, x, y, { k: 'drum', x, y, r, z0, z1, tex, top, ...more });
 /** Somebody walking bumps into this. */
 const shape = (D, x, y, s) => (D.shapes[y * D.w + x] ||= []).push(s);
 
@@ -242,10 +244,65 @@ function equip(D, R, own) {
     shape(D, X, Y, span(...hit));
   }
 }
+/** What can be searched in a room, and how it looks before and after that, and the small things along the walls. `furnish` leaves all of it out. */
+function searchable(D, R) {
+  const count = numbered(R.floor?.props || {}),
+    theme = themeOf(R.name);
+  for (const t of lootIn(D.level, R)) {
+    const { x, y, cx, cy } = t,
+      z = D.floor[y * D.w + x],
+      key = [x - R.x, y - R.y],
+      p = R.floor.props[key],
+      S = { t, x: cx, y: cy, i: y * D.w + x, dx: 0, dy: 0 };
+    S.show = () => {
+      D.solids = D.solids.filter(q => q.own !== t.id);
+      const more = { own: t.id };
+      if (t.small) stand(D, x, y, z, fitting('small', t.small[1], !!t.small[0], t.used), more);
+      else if (theme) stand(D, x, y, z, fitting('long', pieceAt(theme, 'long', count[key].n), p === 'tomby', t.used), more);
+      else grave(D, x, y, z, p === 'tombx', t.used, more);
+    };
+    S.show();
+    D.spots.push(S);
+  }
+  for (const [a, b, w, k] of smallIn(D.level, R)) {
+    const x = R.x + a,
+      y = R.y + b;
+    shape(D, x, y, { x: x + (w ? 0.24 : 0.5), y: y + (w ? 0.5 : 0.24), r: 0.12 });
+    if (!KINDS[k]) stand(D, x, y, D.floor[y * D.w + x], fitting('small', k, !!w));
+  }
+}
+/** The parts of a thing from fittings.js on the square X, Y. */
+function stand(D, X, Y, z, parts, more) {
+  for (const q of parts)
+    if (q.k === 'drum') drum(D, X + q.x, Y + q.y, q.r, z + q.z0, z + q.z1, q.tex, q.tex, more);
+    else box(D, X + q.x0, Y + q.y0, X + q.x1, Y + q.y1, z + q.z0, z + q.z1, q.tex, q.tex, more);
+}
+/** The plain tomb of a room without a purpose. An open one has its lid pushed aside. */
+function grave(D, X, Y, z, flat, open, more) {
+  const w = flat ? 2 : 1,
+    d = 3 - w,
+    slip = open ? 0.9 : 0;
+  box(D, X + 0.06, Y + 0.06, X + w - 0.06, Y + d - 0.06, z, z + 0.07, 'slab', 'slab', more);
+  box(D, X + 0.13, Y + 0.13, X + w - 0.13, Y + d - 0.13, z + 0.07, z + 0.4, 'tomb', open ? 'dark' : 'slab', more);
+  box(
+    D,
+    X + 0.05 + (flat ? slip : 0),
+    Y + 0.05 + (flat ? 0 : slip),
+    X + w - 0.05,
+    Y + d - 0.05,
+    z + 0.4,
+    z + 0.5,
+    'slab',
+    flat ? 'lidx' : 'lidy',
+    more,
+  );
+}
 function furnish(D, R, r) {
   const P = R.floor?.props || {},
     theme = themeOf(R.name),
     count = numbered(P);
+  // What can be searched is stood up by `searchable`.
+  const loot = new Set(lootIn(D.level, R).map(t => [t.x - R.x, t.y - R.y].join()));
   let lamp = null;
   for (const k in P) {
     const [a, b] = k.split(',').map(Number),
@@ -259,9 +316,7 @@ function furnish(D, R, r) {
     const { sort, n } = count[k] || {},
       piece = theme && sort && fitting(sort, pieceAt(theme, sort, n), p === 'tomby');
     if (piece) {
-      for (const q of piece)
-        if (q.k === 'drum') drum(D, X + q.x, Y + q.y, q.r, z + q.z0, z + q.z1, q.tex, q.tex);
-        else box(D, X + q.x0, Y + q.y0, X + q.x1, Y + q.y1, z + q.z0, z + q.z1, q.tex, q.tex);
+      if (!loot.has(k)) stand(D, X, Y, z, piece);
       // Whoever walks bumps into the same squares as with a pillar or a tomb.
       if (sort === 'tall') shape(D, X, Y, { x, y, r: 0.4 });
       else {
@@ -282,9 +337,7 @@ function furnish(D, R, r) {
       const w = p === 'tombx' ? 2 : 1,
         d = 3 - w,
         i = { x: X, y: Y };
-      box(D, X + 0.06, Y + 0.06, X + w - 0.06, Y + d - 0.06, z, z + 0.07, 'slab');
-      box(D, X + 0.13, Y + 0.13, X + w - 0.13, Y + d - 0.13, z + 0.07, z + 0.4, 'tomb');
-      box(D, X + 0.05, Y + 0.05, X + w - 0.05, Y + d - 0.05, z + 0.4, z + 0.5, 'slab', w > 1 ? 'lidx' : 'lidy');
+      if (!loot.has(k)) grave(D, X, Y, z, w > 1);
       for (const s of [
         [i.x, i.y],
         [i.x + w - 1, i.y + d - 1],
@@ -1105,6 +1158,8 @@ export function updateWalk(dt, hooks = {}) {
     const T = S.t,
       q = Math.hypot(S.x - x, S.y - y);
     if (T.used && T.k !== 'up' && T.k !== 'down') continue;
+    // These come last in the list. A chest or a lantern next to one of them goes first.
+    if (T.k === 'loot' && near && near.t.k !== 'loot') continue;
     if (S.wire ? !reached(S, q) : q > 1.1) touching[T.id] = false;
     const o = D.roomAt[S.i] === c || c < 0;
     if (REACH[T.k] && reached(S, q) && !touching[T.id] && o && !(path && T.found)) {
@@ -1139,6 +1194,7 @@ export function updateWalk(dt, hooks = {}) {
       touching[T.id] = true;
       walkStop();
       hooks.thing?.(T, true);
+      if (T.used) near.show?.();
       lids(hooks);
       return;
     }
@@ -1300,7 +1356,7 @@ export const promptOf = t =>
           ? 'Read: ' + (NOTES[t.note]?.n || 'A Paper')
           : t.k === 'secret' && !t.lock
             ? 'Open the door'
-            : WORDS[t.k] || 'Look closer';
+            : KINDS[t.what]?.do || WORDS[t.k] || 'Look closer';
 /** `type` is down, move or up, and x and y are points of the picture. Dragging looks round, a tap walks there or uses what is tapped. `id` tells fingers apart. */
 export function walkPointer(type, x, y, id = 0) {
   if (!D) return false;
@@ -1351,18 +1407,23 @@ export function walkPointer(type, x, y, id = 0) {
     return true;
   }
   const p = pointAt(x, y),
-    S = D.spots.find(
-      q =>
-        (q.t.k !== 'secret' || (q.t.found && !q.t.used)) &&
-        (Math.hypot(q.x - p[0], q.y - p[1]) < 0.6 || (q.wire && q.t.found && !q.t.used && q.i === cellOf(D, ...p))),
-    );
+    away = q => Math.hypot(q.x - p[0], q.y - p[1]),
+    // Long things are easier to hit, so the nearest of those that can be searched counts, and only if nothing else is there.
+    loot = D.spots.filter(q => q.t.k === 'loot' && !q.t.used && away(q) < (q.t.wide ? 0.9 : 0.4)).sort((a, b) => away(a) - away(b))[0],
+    S =
+      D.spots.find(
+        q =>
+          q.t.k !== 'loot' &&
+          (q.t.k !== 'secret' || (q.t.found && !q.t.used)) &&
+          (away(q) < 0.6 || (q.wire && q.t.found && !q.t.used && q.i === cellOf(D, ...p))),
+      ) || loot;
   if (S && S === near) {
     wantUse = true;
     return true;
   }
   const wire = S?.wire && S.t.found && !S.t.used,
     L =
-      S && (S.t.room || (!S.dx && !S.dy && S.t.k === 'chest'))
+      S && (S.t.room || S.t.wide || (!S.dx && !S.dy && S.t.k === 'chest'))
         ? beside(S)
         : route(D, me.x, me.y, ...(S ? (S.t.out || [S.t.x, S.t.y]).map(v => v + 0.5) : p));
   // Nobody walks onto a wire on purpose.

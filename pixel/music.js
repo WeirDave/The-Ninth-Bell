@@ -1,7 +1,9 @@
-// The music: ten tunes in the manner of old dances and airs, written out below and played on the spot by the instruments of band.js. There are no recordings.
+// The music. Six tunes in the manner of old dances and airs are written out below and played on the spot by the instruments of band.js. In the town and in
+// the halls there is no tune: see drift.js. There are no recordings.
 import { LOUD, sound, audio, outlet } from './sound.js';
 import { RATE, bandWave } from './band.js';
 import { bellWave } from './bronze.js';
+import { MODE, beatOf, echoWave, lows, plucks, pluckWave, swell } from './drift.js';
 
 /**
  * A tune is sections of bars, played in the order that `order` gives, and then again from the start. A bar is its chord, a colon, and one entry
@@ -12,8 +14,7 @@ import { bellWave } from './bronze.js';
  * - `arp`: two entries a step, each a note of the chord, counted from 0; 3 is the root again, an octave higher.
  * - `pick`: how loud those notes are and how many steps they last, where that differs.
  * - `strum`: one entry a step, d a stroke down over all strings, u a lighter one back up over the high ones.
- * - `hold`: how many steps a note of the bass lasts and how loud it is, where that differs.
- * - `under`: who plays the melody as well, an octave lower or `below` half steps, one name or null for each entry of `order`.
+ * - `under`: who plays the melody as well, an octave lower, one name or null for each entry of `order`.
  * - `drum`: one entry a step, k the hand drum, s its rim, h the jingles of a tambourine, c clapping hands.
  * - `toll`: steps of every other bar on which a bell is struck.
  */
@@ -47,134 +48,6 @@ export const TUNES = {
       'A: e5 . d5 . c#5 .',
       'D: d5 . . . . -',
     ],
-  },
-  // A jig, six steps to the bar. Its seventh note is flat, as on a bagpipe.
-  town: {
-    step: 0.18,
-    order: 'AABB',
-    lead: 0.09,
-    band: [['flute', 'harpsichord', 'flute', 'harpsichord'], 'harp', 'lute'],
-    bass: '1--5--',
-    arp: '0-1-2---1-2-',
-    drum: 'k-hs-h',
-    A: [
-      'G: g4 a4 b4 d5 . b4',
-      'F: c5 . a4 f4 . a4',
-      'G: b4 . d5 g5 . d5',
-      'Dm: f5 e5 d5 a4 . -',
-      'G: g4 a4 b4 d5 . g5',
-      'F: f5 . c5 a4 . c5',
-      'D: a4 b4 a4 f#4 . a4',
-      'G: g4 . g4 g4 . -',
-    ],
-    B: [
-      'G: g5 . d5 g5 a5 b5',
-      'F: a5 . f5 c5 . f5',
-      'G: g5 f5 e5 d5 . b4',
-      'C: c5 d5 e5 g4 . -',
-      'G: g5 . d5 g5 a5 b5',
-      'F: a5 g5 f5 c5 . a4',
-      'D: d5 . a4 f#4 g4 a4',
-      'G: b4 . g4 g4 . -',
-    ],
-  },
-  // The Undercroft: a harp, slow and sparse, with rests between the notes. Section C has no melody, because the halls are heard for longer than anything else.
-  halls: {
-    step: 0.32,
-    order: 'ABAC',
-    lead: 0.0975,
-    band: [['harp', 'harp', 'harp', 'harp'], 'harp', 'lute'],
-    bass: '1-------',
-    hold: [1, 0.078],
-    arp: '0---2---3---1---',
-    pick: [0.047, 3],
-    drum: '--------',
-    A: [
-      'Am: - - - - e5 . . .',
-      'Em: d5 . . . b4 . . .',
-      'F: - - - - c5 . . .',
-      'G: b4 . . . d5 . . .',
-      'Am: - - - - e5 . g5 .',
-      'D: f#5 . . . d5 . . .',
-      'F: c5 . . . a4 . . .',
-      'E: b4 . . . . . - -',
-    ],
-    B: [
-      'C: - - g5 . e5 . . .',
-      'G: d5 . . . . . - -',
-      'Dm: - - f5 . d5 . . .',
-      'Am: c5 . . . . . - -',
-      'F: - - a4 . c5 . e5 .',
-      'C: g4 . . . . . - -',
-      'Dm: - - f4 . a4 . d5 .',
-      'E: b4 . . . g#4 . . .',
-    ],
-    C: ['Am: - - - - - - - -', 'F: - - - - - - - -', 'C: - - - - - - - -', 'E: - - - - - - - -'],
-  },
-  // The Ossuary: monks hum an old chant in two parts, always a fourth apart, over one long, low note of a viol. Between the verses only the viol is left.
-  bones: {
-    step: 0.4,
-    order: 'ACBC',
-    lead: 0.075,
-    band: [['hum', 'hum', 'hum', 'hum'], 'harp', 'viol'],
-    under: ['hum', 'hum', 'hum', 'hum'],
-    below: 5,
-    bass: '1-------',
-    hold: [8, 0.03],
-    arp: '----------------',
-    drum: '--------',
-    A: [
-      'Dm: d4 . e4 . f4 . e4 .',
-      'Dm: d4 . . . . . - -',
-      'Dm: f4 . g4 . a4 . g4 .',
-      'C: e4 . . . . . - -',
-      'Dm: a4 . a4 . g4 . f4 .',
-      'C: g4 . . . e4 . . .',
-      'Dm: f4 . e4 . d4 . c4 .',
-      'Dm: d4 . . . . . - -',
-    ],
-    B: [
-      'F: a4 . . . c5 . a4 .',
-      'C: g4 . . . . . - -',
-      'F: a4 . g4 . f4 . g4 .',
-      'Dm: a4 . . . . . - -',
-      'Gm: a#4 . a4 . g4 . a4 .',
-      'Dm: f4 . . . . . - -',
-      'C: e4 . f4 . g4 . e4 .',
-      'Dm: d4 . . . . . - -',
-    ],
-    C: ['Dm: - - - - - - - -', 'Dm: - - - - - - - -'],
-  },
-  // The Foundry: a hammer that never stops, and over it short phrases that wait for it.
-  works: {
-    step: 0.24,
-    order: 'ACBAC',
-    lead: 0.08,
-    band: [['lute', 'lute', 'flute', 'harpsichord', 'lute'], 'harpsichord', 'lute'],
-    bass: '1-1---5-',
-    arp: '0-------2-------',
-    drum: 'k-----s-',
-    A: [
-      'Em: e4 . - - g4 . - -',
-      'Em: b4 . . a4 g4 . - -',
-      'D: a4 . . . f#4 . - -',
-      'B: f#4 . . . d#4 . - -',
-      'Em: e4 . - - g4 . - -',
-      'G: b4 . . c5 d5 . - -',
-      'D: a4 . . . d5 . - -',
-      'Em: b4 . . . . . - -',
-    ],
-    B: [
-      'G: d5 . b4 . g4 . . .',
-      'D: f#4 . a4 . d5 . . .',
-      'Em: e5 . d5 . b4 . . .',
-      'B: d#5 . . . b4 . . .',
-      'C: c5 . e5 . g4 . . .',
-      'G: b4 . d5 . g4 . . .',
-      'Am: c5 . a4 . e4 . . .',
-      'B: f#4 . . . d#4 . . .',
-    ],
-    C: ['Em: - - - - - - - -', 'D: - - - - - - - -', 'C: - - - - - - - -', 'B: - - - - - - - -'],
   },
   // Setting up camp: a song that everybody knows, with strumming, a drum and clapping hands. The lute joins in the second time.
   camp: {
@@ -347,8 +220,7 @@ export function score(T) {
   const out = [];
   let nth = 0;
   const [first, chords, low] = T.band,
-    [soft, long] = T.pick || [0.035, 0.5],
-    [deep, firm] = T.hold || [1, 0.06];
+    [soft, long] = T.pick || [0.035, 0.5];
   for (const [p, part] of [...T.order].entries())
     for (const line of T[part]) {
       const [chord, notes] = line.split(': '),
@@ -363,11 +235,11 @@ export function score(T) {
           let l = 1;
           while (row[i + l] === '.') l++;
           at.push(['lead', pitch(row[i]), l, T.lead, 0, first[p]]);
-          if (T.under?.[p]) at.push(['under', pitch(row[i]) - (T.below || 12), l, T.lead * 0.55, 0, T.under[p]]);
+          if (T.under?.[p]) at.push(['under', pitch(row[i]) - 12, l, T.lead * 0.55, 0, T.under[p]]);
         }
         const b = T.bass[i],
           d = T.drum[i];
-        if (b !== '-') at.push(['bass', root + { 1: 0, 5: 7, 8: 12 }[b], deep, firm, 0, low]);
+        if (b !== '-') at.push(['bass', root + { 1: 0, 5: 7, 8: 12 }[b], 1, 0.06, 0, low]);
         for (const k of [0, 1]) {
           const a = T.arp[i * 2 + k];
           if (a !== '-') at.push(['arp', root + 24 + triad[a], long, soft, k / 2, chords]);
@@ -386,7 +258,9 @@ export function score(T) {
   return out;
 }
 
-/** What is heard where: [tune, half steps up or down], or null for silence. The tune of the halls sinks with every new kind of level. */
+/** The music for walking about, and which kind of place in drift.js each is. */
+export const WALKS = { town: 'town', halls: 'crypt', bones: 'bone', works: 'foundry', deep: 'bell' };
+/** What is heard where: [tune or one of WALKS, half steps up or down], or null for silence. The tune of a lock sinks with every new kind of level. */
 export function tuneFor({ title, making, S: q, F }) {
   if (title || making) return ['title', 0];
   if (!q) return ['title', 0];
@@ -402,7 +276,7 @@ export function tuneFor({ title, making, S: q, F }) {
   if ((q.stage === 'skills' && !q.talk?.free) || q.stage === 'prep') return ['fight', 0];
   // Once the lock is open or broken there is nothing left to be tense about.
   if (q.stage === 'lock' && !q.talk?.said) return ['lock', low];
-  return q.depth === 6 && q.flags?.boss6 ? ['bell', 0] : [['halls', 'bones', 'works'][(q.depth - 1) >> 1], 0];
+  return q.depth === 6 && q.flags?.boss6 ? ['deep', 0] : [['halls', 'bones', 'works'][(q.depth - 1) >> 1], 0];
 }
 
 /** What the settings "Music" and "Sound" can be. The number is what is saved, so "Whisper", which came later, stands last. */
@@ -417,7 +291,8 @@ const GAIN = LOUD,
 let bus = null,
   on = '',
   todo = null,
-  next = 0;
+  next = 0,
+  echo = null;
 function silence(A) {
   if (!bus) return;
   const b = bus,
@@ -429,7 +304,7 @@ function silence(A) {
   on = '';
 }
 /** How loud each instrument is against the others, and how many seconds a string rings on after its note. */
-const PLAYERS = { harpsichord: [2.3, 0.16], harp: [1, 1.1], lute: [1.9, 0.3], flute: [0.75, 0.05], hum: [1, 0.35], viol: [0.8, 0.45] },
+const PLAYERS = { harpsichord: [2.3, 0.16], harp: [1, 1.1], lute: [1.9, 0.3], flute: [0.75, 0.05], hum: [1, 0.35] },
   notes = {};
 /** Every third half step is worked out, and the notes between are played from the nearest, a little faster or slower. */
 const third = n => Math.round(n / 3) * 3,
@@ -477,9 +352,53 @@ function play(A, T, [what, n, len, v, late = 0, who], t, up) {
     s.stop(end + ring);
   }
 }
+/** How loud the music for walking about is against the tunes. */
+const SOFT = 0.45;
+/** The echo that this music needs, in front of the volume. It is worked out once. */
+function hall(A) {
+  if (!echo) {
+    const ears = [echoWave(A.sampleRate), echoWave(A.sampleRate)];
+    echo = A.createBuffer(2, ears[0].length, A.sampleRate);
+    ears.forEach((w, c) => echo.getChannelData(c).set(w));
+  }
+  const dry = A.createGain(),
+    far = A.createConvolver(),
+    back = A.createGain();
+  dry.gain.value = SOFT;
+  far.buffer = echo;
+  back.gain.value = 2.5 * SOFT;
+  dry.connect(bus);
+  far.connect(back).connect(bus);
+  return { dry, far };
+}
+/** Plays one beat of the music for walking about at the time `t`. The strings are further away than the low notes. */
+function drift(A, M, beat, t) {
+  const { dry, far } = bus.hall,
+    out = wet => {
+      const g = A.createGain(),
+        w = A.createGain();
+      w.gain.value = wet;
+      g.connect(dry);
+      g.connect(w).connect(far);
+      return g;
+    };
+  for (const q of lows(M, beat)) swell(A, q, t, out(0.5));
+  for (const [f, v, late] of plucks(M)) {
+    const w = pluckWave(A.sampleRate, f),
+      b = A.createBuffer(1, w.length, A.sampleRate),
+      s = A.createBufferSource(),
+      g = out(0.8);
+    b.getChannelData(0).set(w);
+    s.buffer = b;
+    g.gain.value = v;
+    s.connect(g);
+    s.start(t + late);
+  }
+}
 /**
  * Called on every frame with what tuneFor() gave and the setting. It plays more than a second ahead, so that no slow frame leaves a gap, and works out
- * at most one new note in a frame, long before it is needed. A page that is not shown has no frames, and so no music. A tune goes on in the bar where it was left, so that the halls do not start over after every fight.
+ * at most one new note in a frame, long before it is needed. A page that is not shown has no frames, and so no music.
+ * A tune goes on in the bar where it was left.
  */
 export function updateMusic(want, level) {
   const A = audio();
@@ -490,9 +409,9 @@ export function updateMusic(want, level) {
     return;
   }
   const [k, up] = want,
+    M = MODE[WALKS[k]],
     T = TUNES[k],
-    L = (scores[k] ||= score(T)),
-    bar = T.bass.length;
+    L = M ? null : (scores[k] ||= score(T));
   if (on !== k) {
     silence(A);
     bus = A.createGain();
@@ -503,13 +422,20 @@ export function updateMusic(want, level) {
     next = A.currentTime + 0.5;
     // The notes that are still to be worked out, in the order in which they are played.
     todo = [];
-    place[k] = (Math.floor((place[k] || 0) / bar) * bar) % L.length;
+    if (M) {
+      bus.hall = hall(A);
+      place[k] = 0;
+    } else place[k] = (Math.floor((place[k] || 0) / T.bass.length) * T.bass.length) % L.length;
   }
   if (bus.v !== v) {
     bus.v = v;
     bus.gain.setTargetAtTime(v, A.currentTime, 0.03);
   }
   if (next < A.currentTime) next = A.currentTime + 0.05;
+  if (M) {
+    for (; next < A.currentTime + AHEAD; next += beatOf(M)) drift(A, M, place[k]++, next);
+    return;
+  }
   let made = false;
   while (next < A.currentTime + AHEAD) {
     const lack = L[place[k]].map(q => keyOf(q, up)).find(q => q && !notes[q]);

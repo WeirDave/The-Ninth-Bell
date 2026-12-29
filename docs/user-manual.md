@@ -343,6 +343,8 @@ A line at the bottom says what to do next, a few seconds after the party arrives
 
 Every room was used for something, and what stands in it and hangs on its walls goes with its name. The Hall of Urns is full of urns, the Crematorium has ovens, and the Scroll Room has desks and shelves of scrolls. There are 65 such rooms, 23 in the Undercroft and 21 each in the Ossuary and the Foundry, and each level is put together from some of them. The screen before a fight says what the room was for.
 
+Most rooms also have two or three small things along the walls: urns, crates, sacks, an upright coffin, or a heap of bones or coal. In a fight they are only part of the picture, and nobody has to walk round them. Some of what stands in a room [can be searched](#things-to-find).
+
 What a room was used for changes nothing in a fight, except in the two rooms below. Whatever is as high as a pillar covers and blocks like a pillar, and whatever is as low as a tomb covers like a tomb.
 
 Two rooms of the Undercroft are different:
@@ -378,7 +380,7 @@ On stone, the party walks in soft leather boots. An iron grate in the floor of t
 
 ### The music of the halls
 
-Each part of the abbey has music of its own: a slow harp in the Undercroft, monks who hum a chant over one long, low note in the Ossuary, and a tune around the fall of a hammer in the Foundry. "Music" under [Settings](#settings) makes it louder or turns it off.
+In the town and in the halls there is no tune, only slow, low notes that swell and fade and now and then a few plucked strings, as in the 3D version. The notes are made up as they go, so nothing repeats. The town, the Undercroft, the Ossuary and the Foundry each have notes of their own. The title, a camp, a lock and a fight have tunes. "Music" under [Settings](#settings) makes all of it louder or turns it off.
 
 ### The map
 
@@ -391,6 +393,7 @@ Each part of the abbey has music of its own: a slow harp in the Undercroft, monk
 - **Encounters** stand in the halls. Two of them have a room of their own, which has to be walked into. One is the Old Cistern in the Undercroft: a pool with a chest in the middle, and a wheel that lets the water out. Turning the wheel can wake what lives in the water, and then it has to be fought.
 - **Notes** tell the story. Each one that has been read is kept in the journal.
 - **Chests** hold gold, potions and finds.
+- **Coffins, tombs, urns, crates, sacks, jars, desks and old clothes** can be searched with `F` or a click, each of them once, as soon as the room has been cleared. There are a few gold pieces in some of them, a healing potion in a few, and nothing in the rest. Coffins, tombs, crates and sacks then stay open.
 - **Something odd** is a meeting or a discovery with choices to make.
 - **Lanterns** are the short way home. See below.
 
