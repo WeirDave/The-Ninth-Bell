@@ -88,6 +88,7 @@ import {
   withKey,
   digit,
   menuButton,
+  cursorAt,
 } from './draw.js';
 import { cap } from './keys.js';
 import { SFX } from './sound.js';
@@ -942,6 +943,7 @@ function drawSkills(G) {
     mid(x + w / 2, 182, touch || !q.key ? q.n : `${q.key}  ${q.n}`, CR);
     mid(x + w / 2, 192, q.sub, OR);
     button(x, 178, w, 24, q.f, { skill: q.skill });
+    if (q.skill === 'open') cursorAt();
   });
   wideButton(24, 206, 104, withKey('Esc', 'Step back'), () => leaveDoor(G), true, 18);
   wrap(over ? over.d : ways.length > 1 ? 'Breaking in or sneaking in surprises them. If it fails, they move first.' : ways[0].d, 318)
@@ -1409,8 +1411,8 @@ export function sagaKey(G, e, down) {
   if (tree.open) return !!down && growthKey(G, e);
   if (riseNow(S)) return !!down && riseKey(G, e);
   if (S.stage === 'town') return !!down && !!townKey(G, e);
-  if (S.stage === 'note' && down && uses(e)) {
-    if (!e.repeat && !(large.on && turnBig())) putAway(G);
+  if (S.stage === 'note' && down && (uses(e) || e.key === 'Escape')) {
+    if (!e.repeat && !(uses(e) && large.on && turnBig())) putAway(G);
     return true;
   }
   if (S.stage === 'spells' && down && { ArrowLeft: 1, ArrowRight: 1 }[e.key]) {
@@ -1451,6 +1453,13 @@ export function sagaKey(G, e, down) {
     if (!e.repeat) {
       SFX.tick();
       page++;
+    }
+    return true;
+  }
+  if (S.stage === 'done' && down && e.key === 'Escape' && page > 0) {
+    if (!e.repeat) {
+      SFX.tick();
+      page--;
     }
     return true;
   }

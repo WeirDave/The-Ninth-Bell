@@ -85,7 +85,9 @@ test('the screen tells what is in each, and works with the keys', async () => {
   whole('the saved games');
   assert.ok(see('Chosen now'));
   for (const m of old.party) assert.ok(see(m.name), words().join(' | '));
-  for (let i = 0; i < 4; i++) await key('Tab');
+  // The first one shows the cursor on the game that is chosen now, and the second leads to the next.
+  assert.equal(B.game.slot, 2);
+  for (let i = 0; i < 2; i++) await key('Tab');
   await key('Enter');
   assert.ok(!slots());
   assert.equal(B.game.slot, 3);

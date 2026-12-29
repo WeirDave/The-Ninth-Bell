@@ -106,14 +106,16 @@ test('the ring goes everywhere and back, and away with the screen', async () => 
   ring.at = null;
   B.game.toTitle();
   await frame(2);
-  const L = stops(ui.hot);
+  const L = stops(ui.hot),
+    from = L.indexOf(ringed());
   assert.ok(L.length > 3);
-  for (const b of L) {
+  assert.equal(said(L[from]), 'Continue');
+  for (let i = 1; i <= L.length; i++) {
     await key('Tab');
+    const b = L[(from + i) % L.length];
     assert.deepEqual([ringed().x, ringed().y], [b.x, b.y]);
   }
-  await key('Tab');
-  assert.equal(ringed().y, L[0].y);
+  while (ringed().y !== L[0].y) await key('Tab');
   await key('Tab', { shiftKey: true });
   assert.equal(ringed().x, L.at(-1).x);
   await key('ArrowUp');

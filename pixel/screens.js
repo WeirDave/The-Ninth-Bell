@@ -33,6 +33,7 @@ import {
   wash,
   touch,
   short,
+  cursorAt,
 } from './draw.js';
 import { SFX, sound, LOUD } from './sound.js';
 import { motion, pulse } from './motion.js';
@@ -341,6 +342,7 @@ function drawDelete(G) {
     gone = { s: 'The saved game is deleted.', t: ui.now };
   });
   wideButton(W / 2 + 4, 160, 110, 'No, keep it', () => settings(false));
+  cursorAt('start');
 }
 /** The settings, opened from the title: two columns, each setting with its value and what that value does. A description is one line, so that an empty line stays between two settings. With `during` they lie over a game, where nothing can be done to the saved one. */
 export function drawSettings(G, during = false) {
@@ -516,7 +518,9 @@ export function drawSettings(G, during = false) {
   if (!during) {
     wideButton(W - 114, 236, 84, 'Backup', () => backup(true));
     wideButton(W - 82, 6, 55, 'About', () => about(true), true, 14);
+    cursorAt('away');
   } else wideButton(W - 127, 6, 100, devOn() ? 'Exit dev tools' : 'Dev tools', devTools, true, 14);
+  if (during) cursorAt('away');
   if (fresh) mid(W / 2, 218, gone.s, GREEN);
   if (VERSION_NOW) right(W - 8, 260, 'Version ' + VERSION_NOW, DIM);
   wideButton(167, 236, 110, 'Done', () => settings(false));
@@ -549,6 +553,7 @@ export function drawSpeaker(x, y, f) {
     ])
       for (let i = -8; i <= 8; i++) dot(x + 7 + r * Math.cos((i / 8) * a), y + 6.75 + r * Math.sin((i / 8) * a), 0.5, 0.5, c);
   button(x, y, 14, 14, f);
+  cursorAt('away');
 }
 /** "Sound" goes from loud to off, and then up again. What it is now can be heard at once. */
 function louder() {

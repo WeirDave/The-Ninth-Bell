@@ -20,6 +20,7 @@ import {
   wash,
   wideButton,
   wrap,
+  cursorAt,
 } from './draw.js';
 import { SFX } from './sound.js';
 import { FELL } from './past.js';
@@ -67,6 +68,7 @@ export function drawExtras() {
   });
   rect(60, 222, 360, 1, '#3c3448');
   wideButton(W / 2 - 55, 234, 110, 'Done', () => show(false));
+  cursorAt();
 }
 /** Escape and Enter close the page, and 1 to 3 turn a rule on or off. True if the key was used. */
 export function extrasKey(e) {

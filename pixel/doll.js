@@ -29,6 +29,7 @@ import {
   short,
   wideButton,
   keyed,
+  cursorAt,
 } from './draw.js';
 import { figure, stand, bust, className, blend } from './talk.js';
 import { indoors } from './town.js';
@@ -193,6 +194,7 @@ function arrow(S, x, y, d) {
     },
     { turn: d },
   );
+  cursorAt('away');
 }
 /** The right half: who it is, what they wear, and what they carry. */
 export function drawDoll(S, m) {

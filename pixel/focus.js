@@ -38,8 +38,20 @@ export function stops(hot) {
   }
   return rows.flatMap(r => r.L.sort((a, b) => a.x - b.x));
 }
-/** The button that the ring is on, as it was when it came there, or null. */
-export const ring = { at: null };
+/** The button that the ring is on, as it was when it came there, or null. `auto` while it lies where the screen begins, and has not been moved from there. */
+export const ring = { at: null, auto: false };
+/** The rows of the party at the bottom come after everything that a screen is there for. */
+const FOOT = 228;
+/** Where the ring begins: on the button that F means, or else on what the screen offers first. What only leads away comes last. */
+export function first(hot, isMain = b => b.main, foot = FOOT) {
+  const L = stops(hot);
+  return L.findLast(isMain) || L.find(b => b.start) || L.find(b => !b.away && b.y < foot) || L.find(b => b.away) || L[0] || null;
+}
+/** Leaves the ring where it is and counts it as moved there by hand. */
+const byHand = b => {
+  if (b) ring.auto = false;
+  return b;
+};
 const same = (a, b) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 /** The same button in the list of this frame. One that has moved is known by what it stands for. */
 export const ringed = (hot = ui.hot) =>
@@ -51,7 +63,7 @@ export const ringed = (hot = ui.hot) =>
 export function step(d, hot = ui.hot) {
   const L = stops(hot),
     i = L.indexOf(ringed(hot));
-  return (ring.at = L.length ? L[i < 0 ? (d > 0 ? 0 : L.length - 1) : (i + d + L.length) % L.length] : null);
+  return byHand((ring.at = L.length ? L[i < 0 ? (d > 0 ? 0 : L.length - 1) : (i + d + L.length) % L.length] : null));
 }
 /** To the closest button on one side. `x` and `y` are -1, 0 or 1. Stays where it is if there is none. */
 export function go(x, y, hot = ui.hot) {
@@ -73,7 +85,7 @@ export function go(x, y, hot = ui.hot) {
       best = q;
     }
   }
-  return best ? (ring.at = best) : null;
+  return best ? byHand((ring.at = best)) : null;
 }
 export function drawRing() {
   const b = ringed();

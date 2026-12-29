@@ -1416,7 +1416,8 @@ test('people for hire can be compared in one list, however many there are, and n
     frame(G, () => drawTown(G));
     assert.equal(row().length, 0);
     const gold = S.gold;
-    assert.ok(key('Enter'));
+    // With no room left the key is free for the button that the cursor is on.
+    assert.equal(key('Enter'), n < 3);
     assert.equal(S.gold, gold);
     assert.equal(
       S.party.some(m => m.id === last),

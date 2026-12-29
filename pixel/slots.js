@@ -19,6 +19,7 @@ import {
   tw,
   wash,
   wideButton,
+  cursorAt,
 } from './draw.js';
 import { SFX } from './sound.js';
 import { leaderOf } from './classes.js';
@@ -94,6 +95,7 @@ export function drawSlots(G) {
       SFX.no();
       why = 'The game chosen now could not be saved, so it stays. "Backup" copies it to a file.';
     });
+    if (on) cursorAt('start');
   });
   mid(W / 2, 220, why || 'The settings and "Earlier games" are the same for all three.', why ? '#ff9a7a' : DIM);
   wideButton(W / 2 - 55, 234, 110, 'Done', () => slots(false));

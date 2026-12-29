@@ -1,5 +1,25 @@
 // What lies over a game while it stands still: the menu, and what it leads to. The game underneath is seen, but neither moves nor hears a click.
-import { W, H, CR, DIM, GOLD, OR, rect, text, mid, wrap, panel, ui, inBox, wideButton, wash, big, uses, withKey } from './draw.js';
+import {
+  W,
+  H,
+  CR,
+  DIM,
+  GOLD,
+  OR,
+  rect,
+  text,
+  mid,
+  wrap,
+  panel,
+  ui,
+  inBox,
+  wideButton,
+  cursorAt,
+  wash,
+  big,
+  uses,
+  withKey,
+} from './draw.js';
 import { keyPage } from './keypage.js';
 import { SFX } from './sound.js';
 import { beside, drawSettings, settings } from './screens.js';
@@ -95,6 +115,7 @@ function drawYield(G) {
   wrap(t, 316).forEach((l, i) => mid(W / 2, 94 + i * 11, l, grim ? '#ff9a7a' : CR));
   // Not where the button that led here was, so that a double click gives nothing up.
   wideButton(84, 134, 150, withKey('Esc', 'No, fight on'), goOn);
+  cursorAt('start');
   wideButton(246, 134, 150, withKey('Y', 'Yes, give up'), () => {
     what = '';
     G.giveUp();
@@ -145,6 +166,7 @@ function drawLog(G) {
   wideButton(8, y, 100, withKey('Left', 'Earlier'), () => turnPage(count, -1), page > 0);
   wideButton(112, y, 100, withKey('Right', 'Later'), () => turnPage(count, 1), page < count - 1);
   wideButton(W - 118, y, 110, 'Done', goOn);
+  cursorAt('start');
 }
 
 export function drawPause(G) {

@@ -10,7 +10,7 @@ Priorities: **P1** = blocking · **P2** = wanted · **P3** = future enhancement.
 
 - **P3 — Seasonal updates.** Clothes and decorations for a time of the year, such as red caps in December, that go away again afterwards. The red cap with a white bobble that gnomes wore up to v4.48.5 can be taken from there (`gnomeCap` in `pixel/figures.js`).
 
-- **P2 — The pixel version plays like a console game.** The two versions share the best of each other's scenes and content, and differ in how they look and in how they are controlled. The pixel version is to lean on the keys, with less need for the mouse. Everything has a key already. Ideas: a cursor that is always on a button instead of only after `Tab`, the same two keys for "yes" and "back" on every screen, menus and shops as lists that the arrows run through, and a gamepad.
+- **P2 — The pixel version plays like a console game.** The two versions share the best of each other's scenes and content, and differ in how they look and in how they are controlled. The pixel version is to lean on the keys, with less need for the mouse. A cursor is on a button wherever the keys are used, and `F` or `Enter` and `Esc` mean "yes" and "back". Ideas for more: menus and shops as lists that the arrows run through, and a gamepad.
 
 ## Both versions
 

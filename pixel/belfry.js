@@ -4,8 +4,8 @@ import { SFX } from './sound.js';
 import { motion, blink } from './motion.js';
 import { VERSION_NOW } from './versions.js';
 
-/** `open` until the bell has been rung. `keyed` is set if a key rang it: the title then begins with the ring on its first button. */
-export const belfry = { open: true, keyed: false };
+/** `open` until the bell has been rung. */
+export const belfry = { open: true };
 /** From the stroke to the dark, and from there to the full light of the title, in milliseconds. */
 const RINGS = 1300,
   DAWN = 360;
@@ -299,8 +299,7 @@ const leave = () => {
   rung = ui.now;
 };
 /** Rings the bell. A second time does not wait for the end of the ring. */
-export function strike(keyed = false) {
-  belfry.keyed = keyed;
+export function strike() {
   if (rung !== null) {
     leave();
     return;
@@ -350,7 +349,7 @@ export function drawBelfry() {
   // The dark comes in steps, as on a machine that cannot mix colours.
   const k = Math.ceil((since - RINGS * 0.6) / (RINGS * 0.1)) / 4;
   if (rung !== null && k > 0) rect(0, 0, W, H, '#000000', Math.min(1, k));
-  button(0, 0, W, H, () => strike());
+  button(0, 0, W, H, strike);
 }
 /** The title comes out of the dark in the same steps. */
 export function dawn() {

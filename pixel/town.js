@@ -54,6 +54,7 @@ import {
   uses,
   keyed,
   menuButton,
+  cursorAt,
 } from './draw.js';
 import { wish } from './tales.js';
 import { SFX } from './sound.js';
@@ -1100,6 +1101,7 @@ const footer = (s, c = CR) => {
 function top(G, title, line, s = 'Back to town', f = back) {
   rect(0, 0, W, 28, '#0a080e', 0.72);
   wideButton(5, 4, 82, s, f, true, 19);
+  cursorAt('away');
   mid(W / 2 + 40, 4, title, GOLD);
   mid(W / 2 + 40, 16, line, CR);
 }
@@ -1844,6 +1846,7 @@ function store(G, shop) {
       },
       { good: k },
     );
+    cursorAt('start');
   });
   drawDoll(S, m);
   const last = Shop.lastDeal(S);
@@ -2401,7 +2404,7 @@ function sheet(G, m, mine, y) {
       right(464, y + 6 + i * 10, b, CR);
     });
   const no = !mine && Shop.whyHire(S, m.id);
-  if (!mine)
+  if (!mine) {
     wideButton(
       346,
       y + 47,
@@ -2415,7 +2418,8 @@ function sheet(G, m, mine, y) {
       !no,
       19,
     );
-  else if (m === leaderOf(S.party)) mid(405, y + 53, "The party's leader", DIM);
+    if (!no) cursorAt();
+  } else if (m === leaderOf(S.party)) mid(405, y + 53, "The party's leader", DIM);
   else if (ask) {
     wideButton(
       346,
@@ -2530,6 +2534,7 @@ function compare(G) {
       },
       { row: m.id },
     );
+    if (on) cursorAt();
   });
   drawParty(G);
   keys = d => {
@@ -2658,18 +2663,18 @@ export function townKey(G, e) {
     comparing = false;
     return true;
   }
-  if (place === 'inn' && G.S.recruits.some(m => m.id === picked)) {
+  if (place === 'inn' && G.S.recruits.some(m => m.id === picked && !Shop.whyHire(G.S, m.id))) {
     if (G.act(q => Shop.hire(q, picked))) SFX.heal();
     return true;
   }
   if (place === 'shop' || place === 'forge') {
-    if (main) main();
-    else SFX.no();
+    if (!main) return false;
+    main();
     return true;
   }
   if (place === 'gate') {
-    if (Shop.alone(G.S)) SFX.no();
-    else goDown(G);
+    if (Shop.alone(G.S)) return false;
+    goDown(G);
     return true;
   }
   return false;

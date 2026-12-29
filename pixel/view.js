@@ -77,7 +77,8 @@ import { cap, translate } from './keys.js';
 import { takeKey } from './keypage.js';
 import { hear, never, readOut, tell, tellRing, waiting as wanted } from './voice.js';
 import { blink, motion, pulse, tick } from './motion.js';
-import { drawRing, go as goRing, open as openAt, ring, ringed, step as stepRing } from './focus.js';
+import * as Shop from './market.js';
+import { drawRing, first, go as goRing, open as openAt, ring, ringed, step as stepRing } from './focus.js';
 import { drawWho } from './whois.js';
 import * as Bar from './bar.js';
 import { briefly, className } from './talk.js';
@@ -3077,6 +3078,7 @@ function turnSide(d) {
 cv.addEventListener('pointermove', e => {
   ui.typed = byKeys = false;
   cursor = ring.at = null;
+  ring.auto = keysOn = false;
   const f = fingers.get(e.pointerId);
   if (e.pointerType !== 'touch') {
     place(e);
@@ -3130,6 +3132,7 @@ for (const k of ['pointerup', 'pointercancel'])
 cv.addEventListener('pointerdown', e => {
   ui.typed = byKeys = false;
   cursor = ring.at = null;
+  ring.auto = keysOn = false;
   heldAt = fingers.size ? null : clock;
   e.preventDefault();
   wake();
@@ -3180,20 +3183,65 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('contextmenu', e => e.preventDefault());
 /** Whether the ring goes round the buttons here. A fight, the halls, the journal and the menu have keys of their own for everything. */
 const rings = () => (paused() ? paused() !== 'menu' : !scene() && !walking() && !journal.open);
+/** Whether the keys are in use: from the first one that is pressed until the pointer moves. All that time the ring is on a button, wherever it goes round them. */
+let keysOn = false,
+  /** Which screen the ring was on in the last frame, and its buttons. */
+  ringOn = '',
+  buttons = [],
+  /** Since when the ring lies where it began, and when "yes" was last pressed. */
+  lies = 0,
+  agreed = -1e9;
 function dropRing() {
+  ring.auto = false;
   if (!ring.at) return;
   ring.at = null;
   ui.ptr = { x: -1, y: -1 };
 }
-/** Puts the pointer on the button with the ring, so that it shows what a mouse would show. Without its button the ring goes away. */
+/** Another answer to give is another screen, even if its buttons lie in the same places. So is one on which most of the buttons are new. */
+function newScreen() {
+  const T = S?.talk,
+    k = [pageIs, T?.id, T?.node, T?.said !== null, T?.note].join(),
+    was = buttons;
+  buttons = ui.hot.map(b => [b.x, b.y, b.w, b.h].join());
+  const other = k !== ringOn || (was.length > 3 && was.filter(b => buttons.includes(b)).length * 2 < was.length);
+  ringOn = k;
+  return other;
+}
+/** In the street no button is marked. F leads to where the party is sent next. */
+const firstHere = () => {
+  const goal = !title && !making && S?.stage === 'town' && !inPlace() && !sheet.id && !tree.open && !paused() && Shop.advice(S).place;
+  return first(
+    ui.hot,
+    goal ? b => (goal === 'talents' ? b.s?.includes('alents') : b.tipKey?.place === goal) : undefined,
+    title || making || paused() ? H : undefined,
+  );
+};
+/** Puts the pointer on the button with the ring, so that it shows what a mouse would show. While it lies where it began, the pointer stays away, and the screen shows what it shows by itself. Without its button the ring goes back to the beginning. */
 function holdRing() {
-  if (!ring.at) return;
-  const b = rings() && ringed(),
-    p = b && openAt(b, ui.hot);
-  if (p) {
-    ring.at = b;
-    ui.ptr = p;
-  } else dropRing();
+  if (!rings()) {
+    dropRing();
+    return;
+  }
+  const other = newScreen();
+  if (ring.at && !ring.auto && !(other && keysOn)) {
+    const b = ringed(),
+      p = b && openAt(b, ui.hot);
+    if (p) {
+      ring.at = b;
+      ui.ptr = p;
+      return;
+    }
+  }
+  if (!keysOn) {
+    dropRing();
+    return;
+  }
+  if (!ring.auto || other) {
+    lies = clock;
+    ui.ptr = { x: -1, y: -1 };
+  }
+  ring.at = firstHere();
+  ring.auto = !!ring.at;
 }
 const showRing = b => {
   if (b) {
@@ -3202,28 +3250,55 @@ const showRing = b => {
   } else SFX.no();
   ui.typed = false;
 };
-/** Tab goes from button to button, and Enter or the space bar presses the one with the ring. F still does what the screen is there for. True if the key was used. */
+function pressIt() {
+  holdRing();
+  const b = ringed(),
+    p = b && openAt(b, ui.hot);
+  ui.typed = false;
+  if (!b?.fn || !p) {
+    SFX.no();
+    return;
+  }
+  ui.ptr = p;
+  finger = false;
+  hit(false);
+}
+/** Whoever hurries through a conversation must not give an answer that they have not read, so where the ring lies by itself, "yes" waits for a moment without it. */
+const HASTE = 450;
+/**
+ * Tab goes from button to button. Enter and F both mean "yes": they press the button with the ring, and so does the space bar once the ring has been moved.
+ * Where the ring still lies on the button that a screen is there for, the screen hears the key itself, because some of them show the rest of a text first. True if the key was used.
+ */
 function ringKey(e, k) {
   if (!rings()) return false;
   if (k === 'tab') {
-    showRing(stepRing(e.shiftKey ? -1 : 1));
+    showRing(ring.at ? stepRing(e.shiftKey ? -1 : 1) : begun());
     return true;
   }
-  if (!ring.at || (k !== 'enter' && (k !== ' ' || making))) return false;
-  if (!e.repeat) {
-    holdRing();
-    ui.typed = false;
-    if (ringed()?.fn) {
-      finger = false;
-      hit(false);
-    } else SFX.no();
+  const yes = k === 'enter' || (k === 'f' && !(making && !telling()));
+  if (!ring.at || !(yes || (k === ' ' && !making && !ring.auto))) return false;
+  if (e.repeat) return true;
+  if (!ring.auto) {
+    agreed = clock;
+    pressIt();
+    return true;
   }
+  const soon = clock - agreed < HASTE || clock - lies < HASTE / 2;
+  agreed = clock;
+  if (!title && !paused() && (sheet.id ? sheetKey(game, k) : sagaKey(game, e, true))) return true;
+  if (title || !soon) pressIt();
   return true;
+}
+/** The first arrow or Tab after the mouse only shows where the ring is. */
+function begun() {
+  ring.at = firstHere();
+  ring.auto = false;
+  return ring.at;
 }
 /** The arrow keys move it as well, where the screen has no other use for them. */
 const ringArrow = k => {
   if (!rings() || !STEER[k]) return false;
-  showRing(goRing(...STEER[k]));
+  showRing(ring.at ? goRing(...STEER[k]) : begun());
   return true;
 };
 const HOLDS = [' ', 'enter', 'f'];
@@ -3256,10 +3331,12 @@ addEventListener('keydown', raw => {
   if (title && belfry.open && k !== 'delete') {
     if (e.repeat || !anyKey(e.key)) return;
     e.preventDefault();
-    strike(true);
+    keysOn = true;
+    strike();
     return;
   }
   if (HOLDS.includes(k) && !e.repeat) heldAt = clock;
+  if (anyKey(e.key)) keysOn = true;
   if (ringKey(e, k)) {
     e.preventDefault();
     return;
@@ -3567,11 +3644,6 @@ function drawFrame(t) {
   else if (title) {
     drawTitle(game);
     dawn();
-    // Whoever came in with a key goes on with the keys.
-    if (belfry.keyed) {
-      belfry.keyed = false;
-      stepRing(1);
-    }
   } else drawSaga(game, still ? 0 : dt);
   if (still && !elsewhere) {
     if (!frozen && page.k === 1) {
@@ -3589,7 +3661,7 @@ function drawFrame(t) {
   if (ui.words) {
     if (read || !lists) {
       hear(ui.words);
-      tellRing(ring.at && ringed(), ui.words);
+      tellRing(!ring.auto && ringed(), ui.words);
     }
     Log.heard(ui.words);
     if (lists) ui.words = null;

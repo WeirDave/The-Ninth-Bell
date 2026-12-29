@@ -36,6 +36,7 @@ import {
   keyed,
   withKey,
   digit,
+  cursorAt,
 } from './draw.js';
 import { cap } from './keys.js';
 import { usual } from './weapons.js';
@@ -260,7 +261,10 @@ export function moveButtons(G, m, x, y, w, h, names = ['Move left', 'Move right'
       live,
       h,
     );
-    if (live) ui.hot.at(-1).tipKey = { line: d };
+    if (live) {
+      ui.hot.at(-1).tipKey = { line: d };
+      cursorAt('away');
+    }
   });
 }
 

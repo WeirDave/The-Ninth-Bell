@@ -23,6 +23,7 @@ import {
   big,
   touch,
   menuButton,
+  cursorAt,
 } from './draw.js';
 import { KIT, nameOf, about as words } from './rules.js';
 import { PAIRS } from './classes.js';
@@ -680,6 +681,7 @@ export function drawCreate(G) {
   else aboutClass(cls || C.cls);
   key(FX, 251, 36, 16, 'Back', () => G.toTitle?.());
   key(FX + 40, 251, FW - 40, 16, 'Begin', begin, { main: true });
+  cursorAt();
   drawDice();
 }
 

@@ -161,15 +161,19 @@ Everything can be done with the mouse alone, and everything can be done with the
 
 ### Every button by key
 
-`Tab` puts a white ring round a button, on the title, in the settings, in town, while a character is made, and on every other screen with buttons. The halls, a fight, the menu and the journal have keys of their own for everything.
+As soon as a key is pressed, a white ring lies round a button, and it stays on one until the mouse moves. It is there on the title, in the settings, in town, in conversations, while a character is made, and on every other screen with buttons. The halls, a fight, the menu and the journal have keys of their own for everything.
 
 | Key | What it does |
 |---|---|
-| `Tab`, `Shift`+`Tab` | Next button, or the one before |
+| `F` or `Enter` | Yes: press the button with the ring. While a character is made, only `Enter`, because `F` is a letter of the name. |
+| `Esc` | Back: close the screen, step back, or put a note away. Where there is nothing to go back to, it opens the menu. On the title it goes on with the game. |
 | Arrow keys | The closest button on that side, unless the screen uses them for something else |
-| `Enter` or `Space` | Press the button with the ring. While a character is made, only `Enter`. |
+| `Tab`, `Shift`+`Tab` | Next button, or the one before |
+| `Space` | Like `F`, once the ring has been moved. Not while a character is made. |
 
-What the ring is on is described as if the mouse pointed at it. Moving the mouse takes the ring away.
+The ring begins on the button that the screen is there for, which is the one with "(F)" where there is one. In the street it begins where the party is sent next, and in a shop on the first thing for sale: one "yes" chooses it, and the next one buys it. In a conversation it begins on the first answer. An answer is only given after a short pause, so that hurrying through the text does not choose one.
+
+Once the ring has been moved, what it is on is described as if the mouse pointed at it. Moving the mouse takes the ring away, and everything works with the mouse as before.
 
 ### Changing the keys
 
