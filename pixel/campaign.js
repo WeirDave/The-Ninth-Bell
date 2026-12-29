@@ -101,7 +101,13 @@ let page = 0,
   held = null,
   whose = null,
   counted = null,
-  quiet = 0;
+  /** How long the party has walked since the last message, and when the halls were last drawn and last come back to. */
+  strolled = 0,
+  drawn = 0,
+  back = 0;
+/** How long the party walks before somebody makes a remark, and how long nobody speaks up after a conversation, a fight or any other screen. */
+const REMARK = 100000,
+  CALM = 20000;
 const menu = G => menuButton(() => G.menu());
 const head = (G, s, sub) => {
   mid(W / 2, 10, s, GOLD);
@@ -235,7 +241,7 @@ function aim(S) {
   if (!S.aims || toast || S.says || mapShown() || lidMoving() || learning(S)) return;
   say(`Next: ${GOALS(S)}`);
   delete S.aims;
-  quiet = ui.now;
+  strolled = 0;
 }
 /** Where a message stands. While the party looks at something it is at the top, and has to fit between the buttons on the left and the map. */
 export function sayBox(lines, up) {
@@ -262,20 +268,25 @@ function drawHalls(G) {
   const S = G.S,
     ready = wish(S);
   drawWalk();
+  // Only time in the halls counts. A clock that also ran during a conversation would be overdue at the end of it, and the remark would follow at once.
+  if (ui.now - drawn > 500) back = ui.now;
+  else strolled += ui.now - drawn;
+  drawn = ui.now;
   aim(S);
-  if (ready && asked !== ready.id && !toast && !S.says && !lidMoving()) {
+  const free = !toast && !S.says && !lidMoving() && !mapShown() && ui.now - back > CALM;
+  if (ready && asked !== ready.id && free) {
     asked = ready.id;
     say(`${ready.m.name}: ${ready.m.tale.at ? 'I have been thinking about what happened.' : 'Can I have a word, when there is a moment?'}`);
-    quiet = ui.now;
+    strolled = 0;
   }
   if (S.says && !lidMoving()) {
     if (isLevel(S.says)) hearLevel(S);
     if (rising(S)) reading = ui.now + 1500 + S.says.length * 45;
     say(S.says);
     S.says = '';
-    quiet = ui.now;
-  } else if (ui.now - quiet > 100000) {
-    quiet = ui.now;
+    strolled = 0;
+  } else if (free && strolled > REMARK) {
+    strolled = 0;
     const m = S.party[Math.floor(Math.random() * S.party.length)];
     say(`${m.name}: ${remark(Math.random, m, m.hp < Saga.maxOf(m) * 0.35 ? 'low' : 'hall', S.levels[S.depth].area, S)}`);
   }
