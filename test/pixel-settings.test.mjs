@@ -142,6 +142,9 @@ test('"Sound" goes through every volume to "Off", and old settings are as loud a
     { sound, LOUD } = await import('../pixel/sound.js'),
     G = { S: null, R: null, resume() {}, create() {}, erase() {}, widen() {} };
   assert.equal(sound.loud, 1);
+  // The test before this one has clicked every row, so the sound may be off by now.
+  Object.assign(opt, { mute: false, loud: 3 });
+  sound.mute = false;
   settings(true);
   const next = () => {
     ui.now += 100;
@@ -163,14 +166,23 @@ test('"Sound" goes through every volume to "Off", and old settings are as loud a
     if (opt.mute !== was) break;
   }
   assert.ok(sound.mute);
+  assert.deepEqual(next(), [false, 4, LOUD[1] / 4], '"Whisper"');
   assert.deepEqual(next(), [false, 1, LOUD[1]]);
   assert.deepEqual(next(), [false, 2, LOUD[2]]);
   assert.deepEqual(next(), [false, 3, 1]);
   assert.equal(next()[0], true);
-  next();
-  next();
-  next();
+  for (let i = 0; i < 4; i++) next();
   settings(false);
+});
+test('"Music" has "Whisper" between "Off" and "Quiet", and saved settings mean what they did', async () => {
+  const { LEVELS, nextLevel } = await import('../pixel/music.js');
+  assert.deepEqual(LEVELS.slice(0, 4), ['Off', 'Quiet', 'Medium', 'Loud']);
+  const L = [0];
+  for (let i = 0; i < 5; i++) L.push(nextLevel(L.at(-1)));
+  assert.deepEqual(
+    L.map(n => LEVELS[n]),
+    ['Off', 'Whisper', 'Quiet', 'Medium', 'Loud', 'Off'],
+  );
 });
 test('"Enemies" shows what the current game has, and a click changes that game and those after it', async () => {
   const { opt } = await import('../pixel/screens.js');

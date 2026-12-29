@@ -1,5 +1,5 @@
 // The music: ten tunes in the manner of old dances and airs, written out below and played on the spot by the instruments of band.js. There are no recordings.
-import { sound, audio, outlet } from './sound.js';
+import { LOUD, sound, audio, outlet } from './sound.js';
 import { RATE, bandWave } from './band.js';
 import { bellWave } from './bronze.js';
 
@@ -407,9 +407,12 @@ export function tuneFor({ title, making, old, S, R, F }) {
   return q.depth === 6 && q.flags?.boss6 ? ['bell', 0] : [['halls', 'bones', 'works'][(q.depth - 1) >> 1], 0];
 }
 
-/** The setting "Music" goes through these. */
-export const LEVELS = ['Off', 'Quiet', 'Medium', 'Loud'];
-const GAIN = [0, 0.35, 0.65, 1],
+/** What the settings "Music" and "Sound" can be. The number is what is saved, so "Whisper", which came later, stands last. */
+export const LEVELS = ['Off', 'Quiet', 'Medium', 'Loud', 'Whisper'];
+/** The order in which a click goes through them. */
+const ORDER = [0, 4, 1, 2, 3];
+export const nextLevel = n => ORDER[(ORDER.indexOf(n) + 1) % ORDER.length];
+const GAIN = LOUD,
   AHEAD = 1.4,
   scores = {},
   place = {};

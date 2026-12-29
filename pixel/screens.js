@@ -43,7 +43,7 @@ import {
 } from './draw.js';
 import { SFX, sound, LOUD } from './sound.js';
 import { blink, motion, pulse } from './motion.js';
-import { LEVELS } from './music.js';
+import { LEVELS, nextLevel } from './music.js';
 import { AMOUNTS, amountOf, mist, nextAmount } from './mist.js';
 import { drawFar } from './town.js';
 import { drawShelf, shelf } from './shelf.js';
@@ -102,7 +102,7 @@ try {
 sound.mute = opt.mute;
 mist.amount = opt.mist;
 check(opt.updates);
-opt.loud = [1, 2, 3].includes(opt.loud) ? opt.loud : 3;
+opt.loud = [1, 2, 3, 4].includes(opt.loud) ? opt.loud : 3;
 opt.shake = opt.shake !== false;
 opt.help = opt.help !== false;
 sound.loud = LOUD[opt.loud];
@@ -498,7 +498,7 @@ export function drawSettings(G, during = false) {
     louder,
   );
   set('Music', LEVELS[opt.music], opt.mute && opt.music ? 'Not heard while "Sound" is off.' : 'How loud the music is.', () => {
-    opt.music = (opt.music + 1) % LEVELS.length;
+    opt.music = nextLevel(opt.music);
   });
   set(
     'Mist in the halls',
@@ -631,11 +631,10 @@ export function drawSpeaker(x, y, f) {
 }
 /** "Sound" goes from loud to off, and then up again. What it is now can be heard at once. */
 function louder() {
-  if (opt.mute) {
-    opt.mute = false;
-    opt.loud = 1;
-  } else if (opt.loud < 3) opt.loud++;
-  else opt.mute = true;
+  const n = nextLevel(opt.mute ? 0 : opt.loud);
+  opt.mute = !n;
+  // What was chosen last is kept, for the key that switches the sound on again.
+  if (n) opt.loud = n;
   sound.mute = opt.mute;
   sound.loud = LOUD[opt.loud];
   SFX.bell();

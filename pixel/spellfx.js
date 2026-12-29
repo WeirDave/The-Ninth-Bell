@@ -194,6 +194,7 @@ const SIGNS = {
   heart: ['.oo.oo.', 'o##o##o', 'o#####o', 'o#####o', '.o###o.', '..o#o..', '...o...'],
   plus: ['..o..', '..#..', 'o###o', '..#..', '..o..'],
   up: ['...o...', '..o#o..', '.o#.#o.', 'o#...#o'],
+  down: ['o#...#o', '.o#.#o.', '..o#o..', '...o...'],
   moon: ['...ooo..', '.oo##...', '.o##....', 'o###....', 'o###....', '.o##...o', '.oo##ooo', '...ooo..'],
 };
 /** One of the signs above, in dots of the size `s`. `c` is its edge and `d` its inside. */
@@ -1031,16 +1032,136 @@ const KINDS = {
       ring(q.x, y, 7, '#fff4c0', a, 1.5, 0.4);
     },
   ],
-  /** The wave that goes out from whoever prays for all. */
+  /** The wave that goes out from whoever blesses all. */
   hallow: [
     1200,
-    (q, k, now) => {
+    (q, k) => {
       const a = swell(k, 0.1, 0.5);
       lit(() => glow(q.x, q.y, q.r, '#ffc850', a * 0.55, 0.5));
-      if (q.sun) sigil(q.x, q.y, 34 * out(clamp(k * 2.4)), '#fff0b0', a, turning(now), 12, 5);
       for (let i = 0; i < 3; i++) {
         const p = clamp(k * 1.4 - i * 0.14);
         if (p > 0 && p < 1) ring(q.x, q.y, q.r * out(p), i % 2 ? '#ffffff' : '#ffe9a0', (1 - p) * 0.9, 1.5);
+      }
+    },
+  ],
+  /** Whoever says the Prayer stands in a ring of candles, which light one after the other. */
+  vigil: [
+    1500,
+    (q, k, now) => {
+      const a = clamp(k * 6) * clamp((1 - k) * 3);
+      lit(() => glow(q.x, q.y, 60, '#6a9aff', a * 0.7, 0.5));
+      sigil(q.x, q.y, 26 * out(clamp(k * 2.4)), '#b4d0ff', a * 0.8, turning(now), 12, 5);
+      for (let i = 0; i < 12; i++) {
+        if (k * 24 < i) continue;
+        const w = (i / 12) * TAU - 1.57,
+          X = q.x + Math.cos(w) * 34,
+          Y = q.y + Math.sin(w) * 17,
+          h = 3 + Math.sin(tick(now) / 90 + i * 2.4);
+        lit(() => glow(X, Y - 7, 8, '#8ab4ff', a * 0.7));
+        dot(X - 1, Y - 5, 2, 5, '#e8e4d8', a);
+        dot(X - 1, Y - 5 - h, 2, h, '#8ab4ff', a);
+        dot(X - 0.5, Y - 5.5 - h, 1, h, '#ffffff', a);
+      }
+    },
+  ],
+  /** One of those who are prayed for: light that climbs from the floor, and signs that point up. */
+  uplift: [
+    1300,
+    (q, k) => {
+      const a = swell(k, 0.15, 0.4);
+      lit(() => glow(q.x, q.y, 24, '#6a9aff', a * 0.9, 0.5));
+      ring(q.x, q.y, 14, '#dce8ff', a);
+    },
+    (q, k) => {
+      const h = (q.tall || 34) + 6;
+      for (let i = 0; i < 14; i++) {
+        const w = (i / 14) * TAU,
+          p = clamp(k * 1.8 - luck(q, i) * 0.6);
+        if (p > 0 && p < 1) dot(q.x + Math.cos(w) * 14, q.y + Math.sin(w) * 7 - out(p) * h, 1, 5, i % 3 ? '#8ab4ff' : '#ffffff', 1 - p);
+      }
+      for (let i = 0; i < 2; i++) {
+        const p = clamp(k * 1.5 - i * 0.25);
+        if (p > 0 && p < 1) sign('up', q.x, q.y - 6 - out(p) * h, '#8ab4ff', '#ffffff', swell(p, 0.15, 0.4), 1.5);
+      }
+    },
+  ],
+  /** An enemy that the same prayer weakens: a shadow closes round it, and signs sink to the floor. */
+  falter: [
+    1100,
+    (q, k) => {
+      const a = swell(k, 0.2, 0.4);
+      puffFlat(q.x, q.y, 18, '#1a1230', a * 0.55);
+      ring(q.x, q.y, 26 - 14 * out(k), '#8a6ac8', a, 1.5);
+    },
+    (q, k) => {
+      const h = (q.tall || 34) + 4;
+      for (let i = 0; i < 2; i++) {
+        const p = clamp(k * 1.5 - i * 0.25);
+        if (p > 0 && p < 1) sign('down', q.x, q.y - h * (1 - p * p), '#6a4aa8', '#d8c8ff', swell(p, 0.2, 0.3), 1.5);
+      }
+    },
+  ],
+  /** Miracle: a sun rises behind whoever calls for it, and its rays go over the floor. */
+  dawn: [
+    1500,
+    (q, k) => {
+      const a = swell(k, 0.15, 0.45),
+        y = q.y - 10 - 26 * out(k);
+      lit(() => {
+        glow(q.x, q.y, 120, '#ff9a4a', a * 0.6, 0.5);
+        for (let i = 0; i < 18; i++) {
+          const w = (i / 18) * TAU,
+            r = (i % 2 ? 100 : 66) * out(clamp(k * 1.8));
+          line(
+            q.x + Math.cos(w) * 18,
+            y + Math.sin(w) * 18,
+            q.x + Math.cos(w) * r,
+            y + Math.sin(w) * r,
+            '#ffb860',
+            a * 0.3,
+            i % 2 ? 1.5 : 2.5,
+          );
+        }
+        glow(q.x, y, 40, '#ffc060', a);
+      });
+      puff(q.x, y, 17 * clamp(a * 1.6), '#ffd880', a * 2);
+      puff(q.x, y, 13 * clamp(a * 1.6), '#fff8dc', a * 2);
+    },
+  ],
+  /** Wings of light that open behind one of those whom a Miracle heals, and fall apart into feathers. */
+  wings: [
+    1400,
+    (q, k) => {
+      const a = swell(k, 0.15, 0.4),
+        open = out(clamp(k * 2.2)),
+        y = q.y - (q.tall || 34) * 0.62;
+      lit(() => {
+        glow(q.x, q.y, 26, '#ffb860', a * 0.9, 0.5);
+        glow(q.x, y, 26, '#ffd890', a * 0.6);
+      });
+      for (const s of [-1, 1])
+        for (let i = 0; i < 9; i++) {
+          // The feathers are spread like a fan. The upper ones are the longest.
+          const w = (0.95 - i * 0.2) * open - (1 - open) * 1.2,
+            r = (25 - i * 1.5) * (0.4 + 0.6 * open),
+            X = q.x + s * 3,
+            c = Math.cos(w) * s;
+          line(X, y, X + c * r, y - Math.sin(w) * r, '#ffd890', a * 0.8, 2);
+          line(X, y, X + c * r * 0.85, y - Math.sin(w) * r * 0.85, '#ffffff', a, 1);
+        }
+    },
+    (q, k) => {
+      for (let i = 0; i < 9; i++) {
+        const p = clamp(k * 1.6 - 0.5 - luck(q, i) * 0.1);
+        if (p > 0 && p < 1)
+          dot(
+            q.x + (luck(q, i + 20) - 0.5) * 46 + Math.sin(p * 8 + i) * 3,
+            q.y - 34 + p * 34,
+            2,
+            1,
+            i % 2 ? '#ffffff' : '#ffe0a0',
+            swell(p, 0.2, 0.4),
+          );
       }
     },
   ],
@@ -1123,6 +1244,12 @@ function puffFlat(x, y, r, c, a) {
   g.globalAlpha = 1;
 }
 export const EFFECTS = Object.keys(KINDS);
+/** What is prayed for all at once: what is seen at whoever does it, at each of their own side, and at each enemy that it weakens. */
+export const FOR_ALL = {
+  bless: { from: 'hallow', on: 'grace' },
+  prayer: { from: 'vigil', on: 'uplift', foes: 'falter' },
+  miracle: { from: 'dawn', on: 'wings' },
+};
 /** Fires, ice and the light of the dead for a blast. */
 export const BLASTS = { fire: HOT, cold: GRAVE, holy: HOLY };
 

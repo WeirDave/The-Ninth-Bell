@@ -64,7 +64,7 @@ import {
 } from './draw.js';
 import { SHOT } from './art.js';
 import { drawSmite, LANDS as STRIKES, GONE } from './smite.js';
-import { BITE, BLASTS, CALLS, HUE, LANDS, clear as clearSpells, drawFlying, drawSpells, spell } from './spellfx.js';
+import { BITE, BLASTS, CALLS, FOR_ALL, HUE, LANDS, clear as clearSpells, drawFlying, drawSpells, spell } from './spellfx.js';
 import { MISS, SLIP, meant, whole, keep, inside, pinch, upon, follow } from './touch.js';
 import { sheet, openSheet, sheetKey } from './character.js';
 import { inPlace, arrow } from './town.js';
@@ -678,11 +678,18 @@ async function show(e) {
       if (!e.fx) {
         if (e.s) spray(x, y - 10, 24, ['#' + e.c, '#ffffff'], { v: 26, up: 26, g: -8, life: 0.9 });
         spell('ring', x, y, now, { c: '#' + e.c, r: e.wide ? 90 : 26 });
-      } else if (['bless', 'prayer', 'miracle'].includes(e.fx)) {
-        // It goes out from whoever prays, and comes down on one after the other.
-        spell('hallow', x, y, now, { r: 110, sun: e.fx !== 'bless' });
-        const L = Object.values(V).filter(q => q.u.side === 'hero' && !q.u.dead);
-        for (const [i, q] of L.entries()) spell('grace', ...foot(q), now, { late: 90 + i * 80, tall: q.u.down ? 14 : tall(q.u.kind) });
+      } else if (FOR_ALL[e.fx]) {
+        // It goes out from whoever prays, and reaches one after the other.
+        const P = FOR_ALL[e.fx];
+        spell(P.from, x, y, now, { r: 110 });
+        for (const [side, k] of [
+          ['hero', P.on],
+          ['foe', P.foes],
+        ])
+          // prettier-ignore
+          if (k)
+            for (const [i, q] of Object.values(V).filter(o => o.u.side === side && !o.u.dead).entries())
+              spell(k, ...foot(q), now, { late: 90 + i * 80, tall: q.u.down ? 14 : tall(q.u.kind) });
       } else {
         if (a && a !== v) spell('charge', ...foot(a), now, { c: '#' + e.c, holy: ['protect', 'aid'].includes(e.fx) });
         if (e.fx === 'mirror') v.split = now;

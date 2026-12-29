@@ -13,7 +13,7 @@ const { ABIL, SPELLBOOK, CANTRIPS, PRAYERBOOK } = await import('../pixel/rules.j
   { loudness } = await import('../pixel/blows.js'),
   { make } = await import('../pixel/spellsound.js'),
   { W, H } = await import('../pixel/draw.js'),
-  { EFFECTS, FLIES, BLASTS, CALLS, LANDS, HUE, clear, drawFlying, drawSpells, spell } = await import('../pixel/spellfx.js');
+  { EFFECTS, FLIES, BLASTS, CALLS, FOR_ALL, LANDS, HUE, clear, drawFlying, drawSpells, spell } = await import('../pixel/spellfx.js');
 
 /** What is painted while `f` runs. */
 function painted(f) {
@@ -71,10 +71,18 @@ test('every spell, cantrip and prayer has a picture and a sound, and no two for 
       assert.ok(e.fx && !seen[e.fx], `${k} looks like ${seen[e.fx]}`);
       seen[e.fx] = k;
       assert.equal(typeof SFX[e.s], 'function', k);
-      if (!['bless', 'prayer'].includes(e.fx)) assert.ok(EFFECTS.includes(e.fx), k);
+      if (!FOR_ALL[e.fx]) assert.ok(EFFECTS.includes(e.fx), k);
     }
     if (e.e === 'heal') assert.ok(EFFECTS.includes(e.fx) && SFX[e.fx], k);
   }
+});
+
+test('Bless, Prayer and Miracle share no picture, and only Prayer is seen on enemies', () => {
+  const L = Object.values(FOR_ALL).flatMap(q => Object.values(q));
+  assert.deepEqual(Object.keys(FOR_ALL), ['bless', 'prayer', 'miracle']);
+  assert.equal(new Set(L).size, L.length);
+  for (const k of L) assert.ok(EFFECTS.includes(k), k);
+  assert.deepEqual(Object.keys(FOR_ALL).filter(k => FOR_ALL[k].foes), ['prayer']); // prettier-ignore
 });
 
 test('each picture is seen while it lasts, stays finite, and is gone afterwards', () => {

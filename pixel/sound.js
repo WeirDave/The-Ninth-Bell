@@ -59,8 +59,8 @@ export function quell(on) {
   g.cancelScheduledValues(AC.currentTime);
   g.setTargetAtTime(on ? 0 : 1, AC.currentTime, 0.1);
 }
-/** How loud the settings "Quiet", "Medium" and "Loud" are. */
-export const LOUD = [0, 0.35, 0.65, 1];
+/** How loud the settings "Off", "Quiet", "Medium", "Loud" and "Whisper" are, for the sounds and for the music. "Whisper" is a quarter of "Quiet". */
+export const LOUD = [0, 0.35, 0.65, 1, 0.0875];
 /** Where the sound effects go: through the volume that is set for them, which the music does not share. */
 const taps = new WeakMap();
 function fx(A) {

@@ -808,8 +808,8 @@ Once an ending has been seen, the button "Extra rules" stands at the lower left 
 | **Dice in conversations** | **Visible dice roll** · Only the result | Whether the die is shown when an answer depends on luck or skill |
 | **Text in conversations** | **All at once** · Word by word | Whether words appear at the pace of speech |
 | **Items from earlier games** | **On** · Off | Whether a new game can hold what earlier parties left behind. See [Endings and Earlier Games](#endings-and-earlier-games). Counts from the next new game. |
-| **Sound** | **Loud** · Off · Quiet · Medium | How loud the sound effects are. "Off" silences the music too |
-| **Music** | **Quiet** · Medium · Loud · Off | How loud the music is. The town, the halls, a fight and a camp, among others, each have their own |
+| **Sound** | **Loud** · Off · Whisper · Quiet · Medium | How loud the sound effects are. "Whisper" is a quarter as loud as "Quiet". "Off" silences the music too |
+| **Music** | **Quiet** · Medium · Loud · Off · Whisper | How loud the music is. "Whisper" is a quarter as loud as "Quiet". The town, the halls, a fight and a camp, among others, each have their own |
 | **Mist in the halls** | **Light** · Heavy · Off | Only for looks. "Off" also takes away the water on the floors. |
 | **Shaking and flashing** | **On** · Off | Whether heavy blows shake the picture, it sways with every step, and blows and buttons flash or blink. With "Off" the picture stays still, nothing blinks, and no spell lights up or darkens the room. "Off" from the start if the system is set to reduce motion. |
 | **Look for new versions** | **On** · Off | Whether the game looks for a newer version when it starts. See [Updating](#updating). Not shown on the web page. |
@@ -999,7 +999,7 @@ A cantrip never runs out. One of them is ready at a time.
 
 ### Prayers of a cleric
 
-Paladins do not choose prayers. **Turn Undead** is always ready, and does not take one of the three places. Every prayer has a sound of its own, with voices, bells or a harp.
+Paladins do not choose prayers. **Turn Undead** is always ready, and does not take one of the three places. Every prayer has a picture and a sound of its own, with voices, bells or a harp.
 
 | Page | Prayer | From level | Casts | What it does |
 | --- | --- | --- | --- | --- |
