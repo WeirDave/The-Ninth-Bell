@@ -208,7 +208,7 @@ function walkOn(G, dt) {
       SFX.knock();
       return true;
     },
-    step: () => SFX.step(),
+    step: floor => SFX.step(floor),
     drip: () => SFX.drip(),
     lid: () => SFX.lid(),
     drain: () => SFX.drain(),

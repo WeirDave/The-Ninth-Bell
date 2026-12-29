@@ -762,6 +762,8 @@ export function outside(level, door, facing) {
 const cellOf = (D, x, y) => Math.floor(y) * D.w + Math.floor(x),
   groundAt = (D, x, y) => D.floor[cellOf(D, x, y)] || 0;
 
+/** What a step is heard on, for `SFX.step`. The basin of the cistern stays wet after the water has run out. */
+export const underfoot = (D, x, y) => ({ 4: 'grate', 8: 'wet' })[D.ground[cellOf(D, x, y)]] || 'stone';
 /** A jump: how fast it leaves the ground, and what pulls it back. It rises about .3, which keeps the eyes below the top of a doorway. */
 const LEAP = 2.5,
   FALL = 10;
@@ -990,7 +992,7 @@ function ahead() {
 }
 
 /** `dt` is in milliseconds. `hooks`: room(room, door), thing(thing, byHand), and if wanted stop(room, door), which is told when the party stands before the closed door of a
- *  room with enemies and without which such a door opens like any other, step(), door(door), drip(), toll(near, side), and search(things), which is
+ *  room with enemies and without which such a door opens like any other, step(floor), door(door), drip(), toll(near, side), and search(things), which is
  *  asked once on every new square with something hidden ahead, and returns whether it was found. */
 export function updateWalk(dt, hooks = {}) {
   if (!D) return;
@@ -1036,7 +1038,7 @@ export function updateWalk(dt, hooks = {}) {
     if (me.up <= 0) {
       me.up = me.vu = 0;
       foot = 0;
-      hooks.step?.();
+      hooks.step?.(underfoot(D, x, y));
     }
   } else {
     me.bob += gone;
@@ -1045,7 +1047,7 @@ export function updateWalk(dt, hooks = {}) {
   me.sway = (me.sway || 0) + ((gone > s * 0.5 && motion.on ? 1 : 0) - (me.sway || 0)) * (1 - Math.exp(-s * 8));
   if (foot > 0.78) {
     foot = 0;
-    hooks.step?.();
+    hooks.step?.(underfoot(D, x, y));
   }
   let stop = null;
   for (const d of D.doors) {

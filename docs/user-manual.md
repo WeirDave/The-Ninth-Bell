@@ -355,6 +355,10 @@ The stairs down lie behind the last room of a level, which is harder than the ot
 
 Levels that were made by a version before these rooms stay as they are.
 
+### What steps sound like
+
+On stone, the party walks in soft leather boots. An iron grate in the floor of the Foundry rings under them, and the basin of the Old Cistern splashes, because it stays wet after the water has run out. In a fight, every step is on stone.
+
 ### The map
 
 <p align="center"><img src="images/map.png" width="720" alt="The map of a level, with its signs explained at the left"></p>

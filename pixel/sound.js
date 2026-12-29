@@ -6,6 +6,7 @@ import { prayerWave } from './choir.js';
 import { doorWave } from './creak.js';
 import { craftWave } from './cunning.js';
 import { dropWave, DROPS } from './drip.js';
+import { FLOORS, stepWave } from './footfall.js';
 import { musterWave } from './muster.js';
 import { make } from './spellsound.js';
 import { clickWave, strikeWave, shaken, thrown } from './clatter.js';
@@ -311,6 +312,28 @@ function craft(id, speed = 1) {
   s.connect(fx(AC));
   s.start();
 }
+/** Six steps of each floor are worked out as they are first needed and taken in turn, at slightly different speeds and loudness. Left and right take turns too. */
+const STEPS = {};
+let trod = 0;
+function step(floor = 'stone') {
+  if (!AC || sound.mute) return;
+  const L = (STEPS[floor] ||= []),
+    i = trod++ % 6;
+  if (!L[i]) {
+    const w = stepWave(AC.sampleRate, floor);
+    L[i] = AC.createBuffer(1, w.length, AC.sampleRate);
+    L[i].getChannelData(0).set(w);
+  }
+  const s = AC.createBufferSource(),
+    a = AC.createGain(),
+    pan = AC.createStereoPanner();
+  s.buffer = L[i];
+  s.playbackRate.value = 0.94 + Math.random() * 0.12;
+  a.gain.value = FLOORS[floor][1] * (0.82 + Math.random() * 0.3);
+  pan.pan.value = i % 2 ? 0.09 : -0.09;
+  s.connect(a).connect(pan).connect(fx(AC));
+  s.start();
+}
 /** The lid of a chest is a small door: the same latch and hinge, faster and higher. */
 export const SFX = {
   ...Object.fromEntries(Object.keys(DEEDS).map(id => [id, () => blow(id)])),
@@ -338,7 +361,7 @@ export const SFX = {
     noise(0.4, 600, 0.25, 80);
     tone(95, 0.5, { to: 45, w: 'triangle', v: 0.3 });
   },
-  step: () => noise(0.09, 420, 0.5, 130),
+  step,
   /** A great deal of water goes down a hole that is too small for it. */
   drain: () => {
     door(true, 0.8);
