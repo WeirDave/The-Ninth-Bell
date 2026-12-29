@@ -522,8 +522,8 @@ export const TALES = {
       back: ['"It is about two graves," says {own}. "I shall say it quickly."'],
       nodes: {
         a: {
-          t: `"I buried some of these people myself," says {own}, "and I made a mistake. It was the week of the fever, and I had not slept. I had two dead men, and two boards with their names on them. I put both boards down to blow my nose."`,
-          o: [{ n: 'You do not know which was which.', to: 'b' }, LATER],
+          t: `"I buried some of these people myself," says {own}, "and I made a mistake. It was the week of the fever, and I had not slept. I had two dead men, and two boards with their names on them. I put both boards down to blow my nose..."`,
+          o: [{ n: 'So you do not know which was which?', to: 'b' }, LATER],
         },
         b: {
           t: `"They were called Harl and Dunstan. For six years I may have prayed for each of them at the wrong grave. They were neighbours, and they could not stand each other. Now the dead have got up, and those two will have seen what is written on their boards."`,
