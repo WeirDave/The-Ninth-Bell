@@ -908,7 +908,7 @@ Paladins do not choose prayers. **Turn Undead** is always ready, and does not ta
 | Page | Prayer | From level | Casts | What it does |
 | --- | --- | --- | --- | --- |
 | Heal and bless | **Cure Wounds** | 1 | 1 | Heal an ally for 1d8+5. It also gets a fallen ally back up. |
-| Heal and bless | **Bless** | 1 | 1 | The whole party gains +10% to hit for three rounds. |
+| Heal and bless | **Bless** | 1 | 1 | The whole party gains +10% to hit for three rounds. A choir sings when it is cast. |
 | Heal and bless | **Holy Circle** | 1 | 1 | For this whole fight, enemies hit you or an ally 20% less often. |
 | Heal and bless | **Aid** | 3 | 1 | For this fight, you or an ally have 12 more hit points and +5% to hit. |
 | Heal and bless | **Mend Deep Wounds** | 5 | 1 | Heal an ally for 3d8+8. It also gets a fallen ally back up. |

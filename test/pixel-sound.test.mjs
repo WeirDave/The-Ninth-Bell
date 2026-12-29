@@ -72,8 +72,11 @@ test('a door in the halls plays its own sound, and none when the sound is off', 
     assert.ok(played[1] > played[0]);
     sound.mute = true;
     SFX.door();
+    SFX.choir();
     assert.equal(played.length, 2);
     sound.mute = false;
+    SFX.choir();
+    assert.equal(played.length, 3);
   } finally {
     globalThis.AudioContext = old;
   }
@@ -201,4 +204,27 @@ test('the call before a fight is a drum and a rising bugle, with nothing low in 
   for (const [at, long, f] of CALL) assert.ok(part(f, at, long) > part(f * 1.26, at, long) * 2, `${f}`);
   for (const hz of [45, 70, 95]) assert.ok(part(hz, 1.1, 0.4) < part(659.3, 1.1, 0.4) / 20, `${hz}`);
   assert.ok(loud(w, 1.85, 1.9) < 0.01);
+});
+
+test('the choir of Bless swells softly, sings a major chord, and dies away', async () => {
+  const { choirWave, CHORD } = await import('../pixel/choir.js'),
+    w = choirWave(SR),
+    end = w.length / SR,
+    part = hz => {
+      let a = 0,
+        b = 0;
+      const n = SR / 2;
+      for (let i = 0; i < n; i++) {
+        const v = w[SR + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
+        a += v * Math.cos((2 * Math.PI * hz * i) / SR);
+        b += v * Math.sin((2 * Math.PI * hz * i) / SR);
+      }
+      return Math.hypot(a, b);
+    };
+  assert.ok(w.every(x => Number.isFinite(x) && Math.abs(x) <= 1));
+  assert.ok(loud(w, 0, 0.05) < loud(w, 0.8, 1.2) / 8, 'no hard beginning');
+  assert.ok(loud(w, end - 0.1, end) < 0.003);
+  // Each note stands out from the pitches a semitone and a half to either side.
+  for (const [f] of CHORD)
+    for (const r of [2 ** (1.5 / 12), 2 ** (-1.5 / 12)]) assert.ok(part(f) > part(f * r) * 2, `${f} ${part(f)} ${part(f * r)}`);
 });

@@ -612,7 +612,7 @@ async function show(e) {
       (SFX[e.s] || SFX.magic)();
       sync(e.snap);
       const [x, y] = foot(v);
-      if (e.s) spray(x, y - 10, 24, ['#' + e.c, '#ffffff'], { v: 26, up: 26, g: -8, life: 0.9 });
+      if (e.s && e.s !== 'choir') spray(x, y - 10, 24, ['#' + e.c, '#ffffff'], { v: 26, up: 26, g: -8, life: 0.9 });
       auras.push({ x, y, t: now, c: ['#' + e.c], r: e.wide ? 90 : 26 });
       await wait(330);
       return;

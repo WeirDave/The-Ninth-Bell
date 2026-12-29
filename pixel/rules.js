@@ -2260,7 +2260,7 @@ export class Fight {
       if (ab !== 'potion' && this.knows(u, 'circle')) for (const h of this.heroes) if (h !== t && cheb(h, t) <= 1) this.mend(h, n >> 1);
     } else if (ab === 'bless') {
       for (const h of this.up) h.blessed = this.knows(u, 'ward') ? 5 : 3;
-      this.emit('aura', { t: u.id, c: 'ffe9a0', wide: 1 });
+      this.emit('aura', { t: u.id, c: 'ffe9a0', wide: 1, s: 'choir' });
       for (const h of this.up) say(h, 'Blessed');
     } else if (ab === 'hands' || ab === 'cone') {
       const cold = ab === 'cone';

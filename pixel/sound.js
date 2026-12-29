@@ -1,5 +1,6 @@
 // Every sound is made on the spot. There are no recordings.
 import { bellWave, GREAT, SMALL } from './bronze.js';
+import { choirWave } from './choir.js';
 import { doorWave } from './creak.js';
 import { dropWave, DROPS } from './drip.js';
 import { musterWave } from './muster.js';
@@ -139,6 +140,22 @@ function drip() {
   s.connect(a).connect(pan).connect(fx(AC));
   s.start();
 }
+/** A choir sings one soft chord over whoever is blessed. Half the usual rate holds every part of a voice that is used. */
+let sung = null;
+function choir() {
+  if (!AC || sound.mute) return;
+  if (!sung) {
+    const w = choirWave(22050);
+    sung = AC.createBuffer(1, w.length, 22050);
+    sung.getChannelData(0).set(w);
+  }
+  const s = AC.createBufferSource(),
+    a = AC.createGain();
+  s.buffer = sung;
+  a.gain.value = 0.28;
+  s.connect(a).connect(fx(AC));
+  s.start();
+}
 /** Three doors of each kind are worked out as they are first needed, then taken in turn at slightly different speeds, so that no two in a row are alike. */
 const DOORS = { wood: [], great: [] },
   opened = { wood: 0, great: 0 };
@@ -221,6 +238,7 @@ function tumble(v = 1, long = 0.55, n = 1) {
 /** The lid of a chest is a small door: the same latch and hinge, faster and higher. */
 export const SFX = {
   toll,
+  choir,
   door,
   coins,
   muster,

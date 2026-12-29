@@ -495,6 +495,10 @@ test("Isaude's talents", () => {
   const p = f.odds(a, H.wren, null).p;
   f.use(H.isaude, 'bless');
   assert.equal(H.wren.blessed, 5);
+  assert.ok(
+    f.events.some(e => e.e === 'aura' && e.s === 'choir'),
+    'a choir sings',
+  );
   assert.equal(f.odds(a, H.wren, null).p, p - 10);
   [f, H, a] = wise(['smite'], ['prior', 1, 3]);
   f.use(H.isaude, 'smite', 1, 3);
