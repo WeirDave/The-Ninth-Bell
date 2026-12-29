@@ -6,7 +6,7 @@ import * as Saga from '../../pixel/saga.js';
 import * as Market from '../../pixel/market.js';
 import * as Thief from '../../pixel/thief.js';
 import * as Skills from '../../pixel/skills.js';
-import { nextGuess } from '../../pixel/locks.js';
+import { score, TOP } from '../../pixel/locks.js';
 import { makeMember, rollFor, CLASSES, RACES } from '../../pixel/party.js';
 import { isA } from '../../pixel/classes.js';
 import { optionsOf, talkOf, endingOf, ENDINGS } from '../../pixel/story.js';
@@ -14,6 +14,22 @@ import { wish } from '../../pixel/tales.js';
 import { TREE } from '../../pixel/talents.js';
 import { play } from '../pixel-bot.mjs';
 
+/** A code that fits everything the guesses so far have told, as a careful player would choose it. */
+export function guessFor({ code, log }) {
+  const n = code.length;
+  if (!log.length) return Array.from({ length: n }, (_, i) => 1 + (i >> 1));
+  for (let k = 0; k < TOP ** n; k++) {
+    const g = Array.from({ length: n }, (_, i) => 1 + (Math.floor(k / TOP ** i) % TOP));
+    if (
+      log.every(q => {
+        const a = score(g, q.guess),
+          b = score(code, q.guess);
+        return a.right === b.right && a.wrongPlace === b.wrongPlace;
+      })
+    )
+      return g;
+  }
+}
 export const SEED = Number(process.env.SEED || 1),
   ALL = Object.keys(CLASSES);
 export const rnd = s => () => {
@@ -49,7 +65,7 @@ function work(S) {
     return;
   }
   if (!Thief.thiefOf(S) || !t.lock.left) assert.ok(Thief.force(S));
-  else assert.ok(Thief.pick(S, nextGuess(t.lock)));
+  else assert.ok(Thief.pick(S, guessFor(t.lock)));
 }
 /** What the party would have found before it comes to a thing on foot: one roll for each of the last squares. */
 export const lookFor = (S, t, r) => {

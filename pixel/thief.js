@@ -147,9 +147,10 @@ export function pick(S, guess) {
     m = thiefOf(S),
     lock = t?.lock;
   if (S.stage !== 'lock' || !lock || t.used || !m) return false;
-  const how = tryLock(lock, guess, feelOf(m.level), () => dice(S));
+  const how = tryLock(lock, guess, feelOf(m.level));
   if (!how) return false;
-  S.talk.note = lock.log.at(-1).light ? `${m.name} has a light hand, and the lock did not notice. This try does not count.` : '';
+  const feedback = lock.log.at(-1);
+  S.talk.note = `${feedback.right} right. ${feedback.wrongPlace} misplaced.`;
   if (how === 'open') {
     const xp = skillXp(S),
       up = learnt(S, xp).join(' '),

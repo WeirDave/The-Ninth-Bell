@@ -111,7 +111,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `threat.js` | Where an enemy could walk and strike in its next turn |
 | `log.js` | The record of a fight, written from its events |
 | `skills.js` | The attempt at a door, as steps of the saved game |
-| `locks.js` | The numbers of a lock, and a thief's chances |
+| `locks.js` | The hidden code of a lock, what a guess tells, and a thief's chances |
 | `traps.js` | The four kinds of trap |
 
 ### Screens
@@ -241,7 +241,7 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `crypt.js`, `ossuary.js` | The furnishing of the Undercroft and the Ossuary |
 | `mine.js`, `forge.js` | The furnishing of the mines, the Foundry and the bell |
 | `rooms.js` | The old storeroom, the workshops and the sleeping room of the smiths |
-| `doorway.js`, `doorui.js` | Locks, and what can be tried at a closed door: how it fits the levels and fights here, and the two screens. The rules are in `pixel/locks.js` and `pixel/approach.js` |
+| `doorway.js`, `doorui.js` | Locks, and what can be tried at a closed door: how it fits the levels and fights here, and the two screens. The rules are in `pixel/approach.js` and, for the locks of this version, `locks.js` |
 | `figure.js`, `face.js` | People, armour and clothes |
 | `beast.js` | Monsters |
 | `stance.js` | The way people and monsters stand and strike |

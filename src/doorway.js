@@ -1,7 +1,8 @@
-// Locks that are worked by hand, and what can be tried at a closed door with enemies behind it. The rules and the words are those of the
-// pixel version: pixel/locks.js, pixel/approach.js and pixel/doorstep.js. This file fits them to the levels, the people and the fights here.
+// Locks that are worked by hand, and what can be tried at a closed door with enemies behind it. The locks have rules
+// of their own in locks.js. The rules and the words at a door are those of the pixel version: pixel/approach.js and pixel/doorstep.js. This file fits them to the
+// levels, the people and the fights here.
 // A level keeps its locks in `locks`, by 'd' or 'p' with the number of the door or the chest, and in `tries` what was tried, by the number of the room.
-import { TOP, makeLock, tryLock as turn, feltIn, nextGuess } from '../pixel/locks.js';
+import { TOP, makeLock, tryLock as turn, feltIn, nextGuess } from './locks.js';
 import { SKILLS as WAYS, ajar, angry, restless, surprised, triesOf, warned, worked } from '../pixel/approach.js';
 import { areDead, tell } from '../pixel/doorstep.js';
 import { clamp, d20, dist } from './util.js';

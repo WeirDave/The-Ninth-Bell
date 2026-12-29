@@ -503,21 +503,21 @@ Finding a door does not open it. It takes up to three steps:
 
 ### Locks
 
-The chest in a vault can be opened once its guards have fallen. Its lock is a puzzle: each dial hides a number from 1 to 6.
+The chest in a vault can be opened once its guards have fallen. Its lock hides a code of numbers from 1 to 6. Numbers can repeat.
 
 | | Undercroft | Ossuary | Foundry |
 |---|---|---|---|
 | **Dials** | 3 | 4 | 5 |
 
 1. Set the numbers with the arrow keys, the number keys or the arrows on the screen.
-2. "Try these numbers" tries them. Every number then shows whether it is right (green) or wrong (red), and wrong numbers are crossed out below their dial.
-3. The lock opens as soon as every number is known, and the party gains a little experience.
+2. Press `F` or `Enter`, or choose "Try this code". The list then shows how many numbers are "Right" and how many are "Misplaced", which means that they are in the code, but in another place. It does not show which ones. Each number in the code counts at most once.
+3. Guess the full code to open the lock and gain a little experience. `Escape` leaves the lock.
 
 Only a thief can work on a lock.
 
 The lock can be heard as well: it rattles and holds after a wrong try, and clicks and rings when it opens. If it jams, a spring runs down inside it and ends with a heavy thud.
 
-**After three wrong tries the lock jams.** A thief has a light hand, so some wrong tries do not count. How many is shown on the screen and grows with every level. Some locks hold a needle, which strikes when the lock jams or is broken.
+**After seven wrong guesses the lock jams.** A thief has one more guess from level 4 and two more from level 7. A code that was already tried costs nothing. The remaining guesses are shown on the screen. Some locks hold a needle, which strikes when the lock jams or is broken.
 
 **"Break it open"** (`X`) always works and needs no thief, but half of the gold and every potion inside is lost. Anything to wear or carry is never lost.
 
