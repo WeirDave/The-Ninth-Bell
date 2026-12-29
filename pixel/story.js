@@ -142,7 +142,7 @@ export const TALK = {
           { n: 'It is a child who is ringing the bell.', to: 'child', if: { flag: 'corvane', not: 'paid2' } },
           { n: 'We found your soldiers.', to: 'soldiers', if: { flag: 'soldiers', not: 'toldsoldiers' }, fx: { flag: 'toldsoldiers' } },
           {
-            n: 'Keep half. We have seen it now, and we still mean it.',
+            n: 'Keep half for seed. We still mean it after what we saw.',
             to: 'still',
             if: { flag: ['founder', 'kind'], not: 'stillkind' },
             fx: { flag: 'stillkind' },
@@ -563,7 +563,7 @@ export const TALK = {
           { t: `This is the forge. I will tell you my prices, and then you may complain about them. Everybody does.` },
         ],
         o: [
-          { re: 'place', n: 'He never heard her ringing.', to: 'place' },
+          { re: 'place', n: 'He never heard his daughter ringing the bell.', to: 'place' },
           { re: 'metal', n: 'Halvard Morrow, the old bellfounder.', to: 'metal' },
           { re: 'crack', n: 'What did you do when you heard it?', to: 'crack' },
           { re: 'bones', n: 'Bones, mostly. They hit back.', to: 'bones' },
@@ -693,7 +693,7 @@ export const TALK = {
           { re: 'window', n: 'Do they come to the light?', to: 'window' },
           { re: 'shelves', n: 'We have seen enough shelves for now.', to: 'shelves' },
           { re: 'napkin', n: 'Prior Aldous has died. He is at rest now.', to: 'napkin' },
-          { re: 'feet', n: 'Who brings in what the others leave?', to: 'feet' },
+          { re: 'feet', n: 'Who sells you their things?', to: 'feet' },
           { n: "Who is the Mrs Pell on the abbot's list?", to: 'mrs', if: { flag: 'list' }, fx: { flag: 'mrspell' } },
           {
             n: 'Your mother is looking for a lost child.',
@@ -710,8 +710,8 @@ export const TALK = {
         ],
       },
       feet: {
-        t: `The ones who are left. They put a dead friend's sword on the counter, and they do not argue about the price. I count out the money, and they look at it as if they did not know what it was.`,
-        o: [{ n: 'We will carry in our own things.', to: 'a' }],
+        t: `The people who did come back. They put a dead friend's sword on the counter, and they do not argue about the price. I count out the money, and they look at it as if they did not know what it was.`,
+        o: [{ n: 'We mean to come back, all of us.', to: 'a' }],
       },
       napkin: {
         t: `Pell unfolds the napkin and folds it again. "The Prior used to buy honey here for his guests," he says. "That dead man must have been one of them. Now the supper is over, and he came here to say thank you."`,
@@ -889,7 +889,7 @@ export const TALK = {
           { n: 'Did you go down there with the abbot?', to: 'down', if: { not: 'isaude' } },
           { n: 'What sort of man is the abbot?', to: 'abbot', if: { not: 'corvane' } },
           {
-            n: 'The children of the choir school are asleep.',
+            n: 'The choir school children are at rest in their beds.',
             to: 'small',
             if: { flag: 'beds', not: 'bedstold' },
             fx: { flag: 'bedstold' },
@@ -937,7 +937,7 @@ export const TALK = {
       },
       books: {
         t: `I only looked once. It said that there was a bell under the abbey which the dead can hear. The next evening he sent all the bell-ringers to bed early, with a cup of wine each. He said that they deserved a rest. That was forty nights ago.`,
-        o: [{ n: 'The night when the eight bells stopped.', to: 'a' }],
+        o: [{ n: 'That is the night when the eight bells stopped.', to: 'a' }],
       },
       isaude: {
         t: `He takes a small bundle from under his pillow. "This was meant for her grave," he says. "But I had nobody to bury, so I kept it. She says that I should give it to somebody who is going back down." "I can hear you," says Sister Isaude from the next room.`,
@@ -1064,7 +1064,7 @@ export const TALK = {
       },
       step: {
         t: `"I am glad to hear it," says Miss CJ. "The last party left a jawbone on my step. In the morning it was gone. I hope that its owner came to fetch it."`,
-        o: [{ n: 'We will wipe our feet as well.', to: 'a' }],
+        o: [{ n: 'We will leave nothing on your step.', to: 'a' }],
       },
       use: {
         t: `"Then go slowly when you get there," says Miss CJ. "Children who have waited for a long time do not like to be hurried. And stand where she can see you. I learned that in my first week, and nobody had told me."`,
