@@ -13,7 +13,7 @@ export const STORIES = {
       ask: 'Ask Brannoc about his chair.',
       d: {
         a: {
-          t: `"What about it?" says Brannoc. He turns his cup around in his hands. "It's a chair."\n\nThe fire settles. He is a man who can be quiet for a long time, but not for quite as long as this.\n\n"I could have put it anywhere," he says finally. "There's a nice wall by the smithy that gets the sun until four. But you can't see the churchyard gate from there."`,
+          t: `"What about it?" says Brannoc. He turns his cup around in his hands. "It's a chair."\n\nThen he says nothing for a long time.\n\n"I could have put it anywhere," he says finally. "There's a nice wall by the smithy that gets the sun until four. But you can't see the churchyard gate from there."`,
           o: [
             ['Who is in the churchyard?', 'b'],
             ['You do not have to tell me.', 'c'],
@@ -37,22 +37,22 @@ export const STORIES = {
       ask: 'Brannoc is staring at his hands.',
       d: {
         a: {
-          t: `"Harrow Ford," he says, as if you had asked him something. "It was nineteen years ago, in my first month with stripes. We had to hold the bridge until dark. By the middle of the afternoon there were thirty of us left, and I had an order from a man on a horse, four miles away, telling me to stay where I was.\n\nI took nineteen of them out through the reeds. Eleven were too badly hurt to be moved. I told them that we'd come back for them."`,
+          t: `"Harrow Ford," he says, as if you had asked him something. "It was nineteen years ago, in my first month with stripes. We had to hold the bridge until dark. By the middle of the afternoon there were thirty of us left, and I had an order from a man on a horse, four miles away, telling me to stay where I was. I didn't obey it.\n\nI took nineteen of them out through the reeds. Eleven were too badly hurt to be moved. I told them that we'd come back for them."`,
           o: [['And did you?', 'b']],
         },
         b: {
-          t: `"It took two days," says Brannoc. "There was nobody left to come back to.\n\nI got a medal for the nineteen. Nobody ever asked me about the eleven. You're the first." He looks at you across the fire, quite steadily. "So. You're the officer here, more or less. What would you have said to me?"`,
+          t: `"It took two days," says Brannoc. "When we came back, all eleven were dead.\n\nI got a medal for the nineteen. Nobody ever asked me about the eleven. You're the first." He looks at you across the fire, quite steadily. "So. You're the officer here, more or less. What would you have said to me?"`,
           o: [
             ['That nineteen people went home because of you.', 'kind', { bond: 'brannoc:kind' }],
             ['That you should have told those eleven the truth.', 'hard', { bond: 'brannoc:hard' }],
           ],
         },
         kind: {
-          t: `He nods slowly. "That's what the medal said." After a moment he adds, "It sounds better coming from somebody who's been in the mud."`,
+          t: `He nods slowly. "That's what the medal said." After a moment he adds, "But it means more from somebody who has fought as well."`,
           o: [['Get some sleep, Sergeant.', 'end']],
         },
         hard: {
-          t: `You think for a moment that he is going to stand up. Then he lets out a long breath, and something in his shoulders seems to come loose.\n\n"Yes," he says. "I should have. I've waited nineteen years for somebody to say it." He holds out his hand, and you shake it.`,
+          t: `You think for a moment that he is going to stand up. Then he lets out a long breath, and he looks relieved.\n\n"Yes," he says. "I should have. I've waited nineteen years for somebody to say it." He holds out his hand, and you shake it.`,
           o: [['Get some sleep, Sergeant.', 'end']],
         },
       },
@@ -62,7 +62,7 @@ export const STORIES = {
       ask: 'Brannoc wants a word in private.',
       d: {
         a: {
-          t: `He waits until nobody else is listening.\n\n"We're close to it now," he says. "I can feel it in my teeth. So I need to ask you for something, and I'd rather that you didn't answer quickly.\n\nIf that thing rings, and she comes, then I'll stop. I know I will. I'll drop my shield and pick her up, whatever she's turned into. I need somebody to make sure that I don't."`,
+          t: `He waits until nobody else is listening.\n\n"We're close to the bell now," he says. "So I need to ask you for something, and I'd like you to think before you answer.\n\nIf the bell rings and Maud comes, then I'll stop fighting. I know I will. I'll drop my shield and pick her up, even though she's one of the dead. I need somebody to make sure that I don't."`,
           o: [
             ['I will not let you stop. I promise.', 'swear', { bond: 'brannoc:swear' }],
             ['If she comes, pick her up. I will cover you.', 'let', { bond: 'brannoc:let' }],
@@ -94,11 +94,11 @@ export const STORIES = {
           ],
         },
         p: {
-          t: `"Damp," says Wren. "They were very kind to me, on the whole. The captain had a wooden leg with a clock in it, and we were never late for anything."\n\nShe laughs at her own joke, and then stops a little too soon. "You're not going to push, are you? People usually push. It's restful. I might tell you something true one day, out of sheer surprise."`,
+          t: `"Damp," says Wren. "They were mostly kind to me. The captain had a wooden leg with a clock in it, and we were never late for anything."\n\nShe laughs at her own joke, but not for long. "You know that I made that up," she says. "Most people keep asking until I tell them the truth. You don't, and I like that. Maybe I'll tell you one day."`,
           o: [['Whenever you like.', 'end']],
         },
         b: {
-          t: `"You're no fun," she says. "I just taught myself. If you're small and hungry, and there's a door with bread behind it, you find out that you're quite a good student."\n\nShe looks into the fire. "That one's true," she says. "I don't know why I told you that. It's the smoke. It gets into your head."`,
+          t: `"You're no fun," she says. "I just taught myself. I was small and hungry, and there was bread behind a locked door. So I learned quickly."\n\nShe looks into the fire. "That one's true," she says. "I don't know why I told you that. I don't tell people, as a rule."`,
           o: [['Thank you for telling me.', 'end']],
         },
       },
@@ -108,7 +108,7 @@ export const STORIES = {
       ask: 'Wren keeps looking back at the stairs.',
       d: {
         a: {
-          t: `"I've been in this abbey before," says Wren suddenly. "I don't mean to steal from it. Well, that too. I mean before that.\n\nSomebody left me on the kitchen step in the middle of January, in a fish basket. The brothers kept me until I was six. They called me Wren because I was brown, and because I'd lived through the cold when I really shouldn't have. Then a family from the coast wanted a girl to work, and so I was given to them. I stayed there for nine days."`,
+          t: `"I've been in this abbey before," says Wren suddenly. "I did steal from it once, but I don't mean that. I mean long before.\n\nSomebody left me on the kitchen step in the middle of January, in a fish basket. The brothers kept me until I was six. They called me Wren because I was brown, and because I'd lived through the cold when I really shouldn't have. Then a family from the coast wanted a girl to work, and so I was given to them. I stayed there for nine days."`,
           o: [['What did you come back for?', 'b']],
         },
         b: {
@@ -124,7 +124,7 @@ export const STORIES = {
           o: [['So am I.', 'end']],
         },
         love: {
-          t: `"Don't," says Wren. She says it quite gently. "I made up a hundred stories about that when I was little. They were good ones, too. The trouble is that in every single one of them, she comes back."`,
+          t: `"Don't," says Wren. She says it quite gently. "I made up a hundred stories about that when I was little. They were good ones, too. In every single one of them, my mother comes back for me. She never did."`,
           o: [['Sit with her until the fire burns down.', 'end']],
         },
       },
@@ -134,7 +134,7 @@ export const STORIES = {
       ask: 'Wren is holding a book that you have not seen before.',
       d: {
         a: {
-          t: `"It was in with the founder's accounts," she says. "It must have come down with the abbot's things. I've been carrying it since this morning."\n\nIt is a thin book with a grey cover. She has her thumb in one of the pages, and the thumb has gone white. "I can open a bank vault with a hairpin," she says. "It turns out that I can't open this. So you do it. Read it to me, or put it on the fire. I don't mind which. You choose, and I'll have wanted that one."`,
+          t: `"It was in with the founder's accounts," she says. "It must have come down with the abbot's things. I've been carrying it since this morning."\n\nIt is a thin book with a grey cover. She has her thumb in one of the pages, and she is holding it very tightly. "It says who left me here," she says. "I'm afraid to read it. So you do it. Read it to me, or put it on the fire. You choose, and I won't complain."`,
           o: [
             ['Read it to her.', 'read', { bond: 'wren:read' }],
             ['Put it on the fire.', 'burn', { bond: 'wren:burn' }],
@@ -142,17 +142,17 @@ export const STORIES = {
           ],
         },
         read: {
-          t: `You read it aloud. "One girl, about three weeks old. In a fish basket. One blue blanket, good wool. One note, as follows: 'I have been sick since she came, and they say that I will not see the spring. Her father is drowned. She laughs when you sing to her. Please sing to her. Ellen.'"\n\nBelow it, in a different hand, somebody has written: "We do."\n\nWren doesn't move for a long time. "Ellen," she says, trying it out. Then she puts her head down on your shoulder, quite hard, as if she were angry with it, and she stays there until the fire is nearly out.`,
+          t: `You read it aloud. "One girl, about three weeks old. In a fish basket. One blue blanket, good wool. One note, as follows: 'I have been sick since she came, and they say that I will not see the spring. Her father is drowned. She laughs when you sing to her. Please sing to her. Ellen.'"\n\nBelow it, in a different hand, one of the monks has written: "We sing to her every day."\n\nWren doesn't move for a long time. "Ellen," she says, trying it out. Then she puts her head down on your shoulder and cries, and she stays there until the fire is nearly out.`,
           bond: 1,
           o: [['Sing something, very quietly.', 'end']],
         },
         burn: {
-          t: `It burns blue at the edges. She watches it until there is nothing left to see.\n\n"There," says Wren. She breathes in, and then out again. "I thought I'd feel terrible. I feel as if I've put down something heavy." She rubs her nose with the back of her hand. "I was a pirate princess. That's my final answer, and nobody can prove otherwise now."`,
+          t: `It burns blue at the edges. She watches it until there is nothing left to see.\n\n"There," says Wren. She breathes in, and then out again. "I thought I'd feel terrible. I feel as if I've put down something heavy." She rubs her nose with the back of her hand. "From now on, I was a pirate princess. Nobody can prove that I wasn't."`,
           bond: 1,
           o: [['Your Highness.', 'end']],
         },
         self: {
-          t: `She glares at you. Then she takes the book, turns her back, and opens it.\n\nIt is a very short page. She reads it several times. When she turns around, her face is wet, and she is smiling in a way that you haven't seen before, without any mischief in it at all.\n\n"Her name was Ellen," says Wren. "She asked them to sing to me." She closes the book and puts it inside her jacket, on the left. "I'm not telling you the rest. But thank you for being so annoying."`,
+          t: `She glares at you. Then she takes the book, turns her back, and opens it.\n\nIt is a very short page. She reads it several times. When she turns around, her face is wet, and she is smiling.\n\n"Her name was Ellen," says Wren. "She asked them to sing to me." She closes the book and puts it inside her jacket, on the left. "I'm not telling you the rest. But thank you for being so annoying."`,
           bond: 1,
           o: [['Good night, Wren.', 'end']],
         },
@@ -165,11 +165,11 @@ export const STORIES = {
       ask: 'Ask Isaude how she survived for five weeks.',
       d: {
         a: {
-          t: `"I kept the hours," says Isaude. "There are eight bells in a day, and there is something to do at each of them. I washed when it was time to wash. I ate when it was time to eat, even when there was nothing to eat. I scratched each day on the wall.\n\nAnd in the evenings, I talked to Prior Aldous through the door."`,
+          t: `"I lived as we always do in the abbey," says Isaude. "The day has eight parts, and there is something to do in each of them. I washed when it was time to wash. I ate when it was time to eat, even when there was nothing to eat. I scratched each day on the wall.\n\nAnd in the evenings, I talked to Prior Aldous through the door."`,
           o: [['Did he answer?', 'b']],
         },
         b: {
-          t: `"Always," she says. "He was very lonely. He asked me about the weather, and I had to make it up. I told him that it was a beautiful autumn. He used to say, 'You should come and tell me about it in here, child, where I can hear you better.'"\n\nShe pulls her cloak a little closer. "He always had such good manners."`,
+          t: `"Always," she says. "He was very lonely. He asked me about the weather, and I had to make it up. I told him that it was a beautiful autumn. He used to say, 'You should come and tell me about it in here, child, where I can hear you better.'"\n\nShe pulls her cloak a little closer. "He was one of the dead by then," she says. "He only wanted me to open the door."`,
           o: [
             ['You are not alone now.', 'end'],
             ['You are braver than anyone I know.', 'end'],
@@ -189,11 +189,11 @@ export const STORIES = {
           ],
         },
         saved: {
-          t: `"Nine of them," she says. "I've counted that as well. It ought to come out even, oughtn't it? Nine is more than four."\n\nShe picks up the beads. After a while you hear her begin, very softly, and there are four names in the prayer that you don't recognise.`,
+          t: `"Nine of them," she says. "Nine lived, and four died. I tell myself that nine is more than four. It doesn't help."\n\nShe picks up the beads. After a while you hear her begin, very softly, and she is praying for the four brothers by name.`,
           o: [['Listen until she has finished.', 'end']],
         },
         both: {
-          t: `She looks up at once. "Yes," she says. "That's it. Everybody wants to tell me that it was one or the other."\n\nShe wipes her eyes, and laughs a little, and picks up her beads. "Would you stay while I do this? You needn't say anything. I'd only like somebody to hear the names."`,
+          t: `She looks up at once. "Yes," she says. "That's it. I had to do it, and it was terrible. Nobody else has ever said both to me."\n\nShe wipes her eyes, and laughs a little, and picks up her beads. "Would you stay while I do this? You needn't say anything. I'd only like somebody to hear the names."`,
           o: [['Stay with her.', 'end']],
         },
       },
@@ -203,19 +203,19 @@ export const STORIES = {
       ask: 'Isaude has taken off her veil.',
       d: {
         a: {
-          t: `Her hair is quite short, and it is going grey at the sides. She has folded the veil into a neat square.\n\n"I have been a sister since I was sixteen," she says. "I thought that if I did everything properly, somebody would be looking after things. Then I got down here, and I found out that it was only us. It always had been. It was people doing the washing at the right time.\n\nI don't know whether to put this back on in the morning. I should like to know what you think. You see things rather clearly."`,
+          t: `Her hair is quite short, and it is going grey at the sides. She has folded the veil into a neat square.\n\n"I have been a sister since I was sixteen," she says. "I thought that if I did everything properly, God would look after us. Down here, nobody did. We had only ever looked after each other. We cooked, and we washed, and we nursed the sick.\n\nI don't know whether I am still a sister. I don't know whether to put this back on in the morning. What do you think?"`,
           o: [
-            ['People doing the washing is not a small thing. Put it on.', 'keep', { bond: 'isaude:keep' }],
+            ['Looking after people is what a sister does. Put it on.', 'keep', { bond: 'isaude:keep' }],
             ['You do not need it to be who you are. Leave it off.', 'leave', { bond: 'isaude:leave' }],
           ],
         },
         keep: {
-          t: `She smooths the cloth with one finger. "No," she says slowly. "No, it isn't small, is it? It might even be the whole thing."\n\nIn the morning she is up before anyone else. The veil is perfectly straight, and somehow she has found enough hot water for everybody to wash.`,
+          t: `She smooths the cloth with one finger. "Yes," she says slowly. "Yes, it is. Perhaps nothing else matters as much."\n\nIn the morning she is up before anyone else. The veil is perfectly straight, and somehow she has found enough hot water for everybody to wash.`,
           bond: 1,
           o: [['Good morning, Sister.', 'end']],
         },
         leave: {
-          t: `She sits very still. Then she lays the veil on the fire, as carefully as if it were asleep, and holds out her hands to the warmth that it gives.\n\n"Isaude Carrow," she says. "I haven't said that name for twenty-six years. How do you do?"`,
+          t: `She sits very still. Then she lays the veil on the fire, and watches until it has burned.\n\n"Isaude Carrow," she says. "I haven't said that name for twenty-six years. How do you do?"`,
           bond: 1,
           o: [['I am very pleased to meet you.', 'end']],
         },
@@ -228,7 +228,7 @@ export const STORIES = {
       ask: 'Ask Corvin why he left the college.',
       d: {
         a: {
-          t: `"Lapsed," says Corvin. "I prefer the word 'lapsed'. The college used a longer one."\n\nHe feeds a twig to the fire. "In my third year, I put forward a theory that a sufficiently large fire will always burn towards the most valuable object in the room. The masters laughed. So I arranged a demonstration."`,
+          t: `"I say that I left," says Corvin. "The college says that it threw me out."\n\nHe feeds a twig to the fire. "In my third year, I put forward a theory that a sufficiently large fire will always burn towards the most valuable object in the room. The masters laughed. So I arranged a demonstration."`,
           o: [['What did it burn towards?', 'b']],
         },
         b: {
@@ -245,7 +245,7 @@ export const STORIES = {
       ask: 'Corvin has been walking around the fire for an hour.',
       d: {
         a: {
-          t: `"I have to tell you something," says Corvin. "I've written it down in several different ways, and it's dreadful in all of them.\n\nLast autumn, a gentleman wrote to me. He had some old papers in a dead language, and he wanted them translated. He paid twelve silver a page. I thought it was marvellous. I sent him all of it, with footnotes." He stops walking. "It was about casting a bell. The gentleman signed himself 'C', and I never asked. I found my own handwriting in the abbot's desk this morning. He'd underlined the footnotes."`,
+          t: `"I have to tell you something," says Corvin. "I've written it down in several different ways, and it's dreadful in all of them.\n\nLast autumn, a gentleman wrote to me. He had some old papers in a dead language, and he wanted them translated. He paid twelve silver a page. I thought it was marvellous. I sent him all of it, with footnotes." He stops walking. "It was about casting a bell. The gentleman signed himself 'C', and I never asked who he was, or what he wanted it for. I found my own handwriting in the abbot's desk this morning. He'd underlined the footnotes."`,
           o: [
             ['You could not have known.', 'mercy', { bond: 'corvin:mercy' }],
             ['You should have asked.', 'blame', { bond: 'corvin:blame' }],
@@ -256,7 +256,7 @@ export const STORIES = {
           o: [['Then let us fix it.', 'end']],
         },
         blame: {
-          t: `He flinches, and then he nods several times. "Yes," he says. "Yes, that's exactly it. It would have taken one sentence."\n\nHe sits down. "You're the first person who hasn't tried to make me feel better," he says, "and I do feel a little better. How very odd. I must make a note of it."`,
+          t: `He flinches, and then he nods several times. "Yes," he says. "Yes, that's exactly it. One question would have been enough."\n\nHe sits down. "You're the first person who hasn't tried to make me feel better," he says, "and I do feel a little better. How very odd. I must make a note of it."`,
           o: [['Then help me to put it right.', 'end']],
         },
       },
@@ -266,19 +266,19 @@ export const STORIES = {
       ask: 'Corvin is sitting beside the fire with a thick bundle of paper.',
       d: {
         a: {
-          t: `"This is all of it," says Corvin. "It's eleven pages of theory, all wrong, and forty more that are right. I know how he made it. I know how it could be unmade, and I know how somebody could make another.\n\nThe college would take me back for this. They would name a staircase after me." He holds the bundle a little nearer to the flames, and then pulls it away again. "It's the best work that I'll ever do. Tell me what you think. I can't seem to see it straight."`,
+          t: `"This is all of it," says Corvin. "It's eleven pages of theory, all wrong, and forty more that are right. I know how the bell was made. I know how it could be destroyed, and I know how somebody could make another.\n\nThe college would take me back for this. They would even name a staircase after me." He holds the bundle a little nearer to the flames, and then pulls it away again. "It's the best work that I'll ever do. Tell me what you think. I can't seem to see it straight."`,
           o: [
             ['Burn it. Nobody should ever read that.', 'burn', { bond: 'corvin:burn' }],
-            ['Keep it. One day somebody may need to unmake another one.', 'keep', { bond: 'corvin:keep' }],
+            ['Keep it. One day somebody may need to destroy another one.', 'keep', { bond: 'corvin:keep' }],
           ],
         },
         burn: {
-          t: `He puts it on the fire himself, one page at a time, and he reads each of them before he lets it go.\n\nWhen it is finished, he watches the place where it was. The sparks go up, and then they lean over, all together, and drift towards him. He puts out his hand in wonder, and they go out one by one against his palm.\n\n"The most valuable object in the room," says Corvin, in a very small voice. "Well. That can't be right."`,
+          t: `He puts it on the fire himself, one page at a time, and he reads each of them before he lets it go.\n\nWhen it is finished, he watches the place where it was. The sparks go up, and then they lean over, all together, and drift towards him. He puts out his hand in wonder, and they go out one by one against his palm.\n\n"That was my theory," says Corvin, in a very small voice. "A fire burns towards the most valuable object in the room. But there's only me here. That can't be right."`,
           bond: 1,
-          o: [['I think that it is.', 'end']],
+          o: [['I think that it is right.', 'end']],
         },
         keep: {
-          t: `He ties up the bundle again, in three different directions. Then he takes out his pen and writes something across the front in large letters, and blows on it until it is dry.\n\nIt says: "ASK WHY." He looks at it critically, and underlines it.`,
+          t: `He ties up the bundle again, in three different directions. Then he takes out his pen and writes something across the front in large letters, and blows on it until it is dry.\n\nIt says: "ASK WHY." He underlines it. "I didn't ask, when the abbot wrote to me," he says. "Whoever reads this had better do it."`,
           bond: 1,
           o: [['Good night, Corvin.', 'end']],
         },
@@ -305,8 +305,8 @@ const TALK = {
     `"I counted the spoons," Isaude says to nobody in particular. Wren sighs, and takes four spoons out of her boot. "It was only to stay in practice," she says.`,
   ],
   'corvin,wren': [
-    `Wren and Corvin are having an argument about whether a locked door is a question or an answer. It has been going on since the stairs.`,
-    `"Do the sparks again," says Wren. Corvin does the sparks again. They both pretend that it is for the light.`,
+    `Wren and Corvin are arguing about the best way to open a locked door. Wren would pick the lock. Corvin would burn the door down.`,
+    `"Do the sparks again," says Wren. Corvin makes sparks jump between his fingers once more, and Wren laughs.`,
   ],
   'corvin,isaude': [
     `Isaude is bandaging Corvin's fingers. "It was a very small explosion," he says. "They always are," says Isaude.`,
@@ -532,31 +532,35 @@ export function epilogue(g, kind) {
     );
   if (D('choir') === 'rest')
     L.push(
-      `On still evenings, people who pass the abbey sometimes stop to listen. There is nothing to hear. They all agree that it is a very peaceful kind of nothing, like the end of a song.`,
+      `On still evenings, people who pass the abbey sometimes stop to listen. The dead monks no longer sing there. They have finished their hymn, and they are at rest.`,
     );
   if (D('parley') === 'truce')
     L.push(
-      `In the week of the thaw, somebody leaves a dead stag outside the gates of Vessen. The tracks around it are enormous. Beside it, set down with great care, is an empty potion bottle with a wild flower in it.`,
+      `In the week of the thaw, somebody leaves a dead stag outside the gates of Vessen. The tracks around it are enormous. Beside it, set down with great care, is an empty potion bottle with a wild flower in it. It is a present from the gnolls whom you helped.`,
     );
   if (D('hermit') === 'home')
     L.push(
-      `Master Ferrin finishes his new map of the valley in the spring. It is perfect, except that there is a small extra island in the river, labelled "Aldwin". When Miss CJ asks him about it, he says that it is where it ought to be.`,
+      `Master Ferrin finishes his new map of the valley in the spring. It is perfect, except that there is a small extra island in the river, labelled "Aldwin". When Miss CJ asks him about it, he says that he has named it after his brother, who died in the mine.`,
     );
   else if (D('hermit') === 'bait')
-    L.push(`Nobody in Vessen ever asks what happened to the old surveyor, because nobody in Vessen knows that he was there. You do.`);
+    L.push(
+      `Nobody in Vessen ever asks what happened to Master Ferrin, because nobody there knows that he was still alive. You never tell them that you used him as bait.`,
+    );
   if (D('apprentice') === 'home')
     L.push(
       `Tobin Orr makes his first good hinge before the winter is out. His uncle looks at it for a long time, and says that he has seen worse. Tobin hangs it on the churchyard gate, beside his sister's grave, and it has never squeaked.`,
     );
   else if (D('apprentice') === 'slain')
-    L.push(`There is a boy's hammer hanging in the forge, burned black. Bastien Orr does not use it, and he does not take it down.`);
+    L.push(
+      `The small hammer that belonged to Tobin hangs in the forge, burned black. Bastien Orr does not use it, and he does not take it down.`,
+    );
   if (D('choirloft') === 'freed')
     L.push(
-      `Nine people come home to houses that had already been given away. Nobody argues. For the rest of that year, every loaf that leaves the bakery has a small bell scored into the crust, with a line through it.`,
+      `Nine people come home to houses that had already been given away. Nobody argues. For the rest of that year, every loaf that leaves the bakery has a small bell scored into the crust, with a line through it, because the ninth bell is silent.`,
     );
   if (D('odo') === 'deal')
     L.push(
-      `Edda Harrow still finds a grave disturbed, now and then. The earth is always raked flat again afterwards, and the shroud is always folded.`,
+      `Edda Harrow still finds a grave disturbed, now and then. The earth is always raked flat again afterwards, and the shroud is always folded. Brother Odo is still eating the dead, as you agreed.`,
     );
   if (D('watch') === 'hold')
     L.push(
@@ -564,11 +568,11 @@ export function epilogue(g, kind) {
     );
   if (g.flag('laugh') && kind === 'home')
     L.push(
-      `Sometimes, near the river, people hear a little girl laughing until she gets the hiccups. They look around, and there is nobody there, and they find that they are smiling.`,
+      `Sometimes, near the river, people hear a little girl laughing until she gets the hiccups. They look around, and there is nobody there. It is the laugh that you freed from the crystal.`,
     );
   if (D('glass') === 'gave')
     L.push(
-      `There is a tune that you ought to know. Other people hum it, and they look at you as if they expect you to join in. You have asked several of them what it is. They always seem so sorry to have to tell you.`,
+      `There is a song that you used to know, before you gave the memory of it to the crystal. Your friends still sing it, and they tell you that it was your favourite. You do not remember it.`,
     );
   if (dead('brannoc'))
     add(
@@ -579,7 +583,7 @@ export function epilogue(g, kind) {
     add(
       'brannoc',
       rope
-        ? `Brannoc carries his chair back to the abbey door, and he sits down facing it with his shield across his knees. When people ask what he is guarding, he says that he is waiting for a friend.`
+        ? `Brannoc carries his chair back to the abbey door, and he sits down facing it with his shield across his knees. When people ask what he is guarding, he says that he is waiting for you to come back.`
         : g.bond('brannoc', 'let') || g.bond('brannoc', 'swear')
           ? `Maud Thule never did wake up. On the first warm day of the year, Brannoc moves his chair to the wall by the smithy, the one that gets the sun until four. ${g.bond('brannoc', 'hard') ? 'He has begun to write letters, eleven of them, and he is taking a long time over each one.' : 'He says that he can still see the gate from there, if he leans.'}`
           : `Brannoc goes back to his chair. By the summer he has turned it around, so that it faces the road. He says that the view is better.`,
@@ -593,7 +597,7 @@ export function epilogue(g, kind) {
     add(
       'wren',
       rope
-        ? `Wren leaves on the first night, without a word to anyone. On your pillow, there is a hairpin and a note. The note says: "I can open anything. I'm sorry that I couldn't open this."`
+        ? `Wren leaves on the first night, without a word to anyone. On your pillow, there is a hairpin and a note. The note says: "I can open any lock, but I can't free you from that bell. I'm sorry."`
         : g.bond('wren', 'read') || g.bond('wren', 'self')
           ? `Wren stays. She says that it is only until the roads are dry. She has a room above the bakery, with a blue blanket on the bed, and in the evenings, when she thinks that nobody can hear, she sings.`
           : g.bond('wren', 'burn')
@@ -609,7 +613,7 @@ export function epilogue(g, kind) {
     add(
       'isaude',
       rope
-        ? `Isaude comes to the edge of the great dark every evening, and she tells you about the weather. She says that it has been a beautiful autumn. You would like very much to answer her.`
+        ? `Isaude comes down as near to the bell as she dares every evening, and she tells you about the weather. She says that it has been a beautiful autumn. You hear her, but you cannot answer.`
         : g.bond('isaude', 'keep')
           ? `Sister Isaude opens the abbey again, with a bucket and a brush. There are only four of them to begin with. ${kind === 'eight' ? 'They have taken the first eight places on the list of ringers, and nobody has ever had to call them.' : 'They ring eight bells a day, very small ones, and they always stop at eight.'}`
           : g.bond('isaude', 'leave')
@@ -625,16 +629,16 @@ export function epilogue(g, kind) {
     add(
       'corvin',
       rope
-        ? `Corvin writes a twelfth page of theory, and then a hundredth. He is quite sure that it can be unmade. He has moved into the ruined gatehouse, so that he can be close to the problem. He still calls you a friend, in the footnotes.`
+        ? `Corvin writes a twelfth page of theory, and then a hundredth. He is quite sure that the bell can be destroyed. He has moved into the ruined gatehouse, so that he can be close to it. He still calls you a friend, in the footnotes.`
         : g.bond('corvin', 'burn')
           ? `Corvin opens a school in the old choir house. He has nine pupils, two of whom still have their eyebrows. On the first day, he teaches them to ask why, and on the second he teaches them where the buckets are.`
           : g.bond('corvin', 'keep')
             ? `The college takes Corvin back, and names a staircase after him. The manuscript is locked in a box, inside another box, and across the front of it are the two words that every student is made to copy out: "ASK WHY."`
-            : `Corvin goes home by the long road, writing as he walks. He falls into two ditches and a wedding. He is very happy at the wedding.`,
+            : `Corvin goes home by the long road, writing as he walks. He does not look where he is going, and falls into two ditches. In one village he walks into the middle of a wedding, and they ask him to stay.`,
     );
   if ((g.flag('cold') || 0) > 1 && !rope)
     L.push(
-      `People thank you in the street, and they mean it. But the ones who were there with you are sometimes quiet when you come into a room. You did what you went down there to do. You try not to count what it cost.`,
+      `People thank you in the street, and they mean it. But the ones who were there with you are sometimes quiet when you come into a room. They saw what you did down there, and they have not forgotten the people who were hurt by it.`,
     );
   return L;
 }

@@ -1779,7 +1779,7 @@ export class Game {
           },
           act: () => {
             if (L.props.altar) {
-              this.log('You have already prayed here, and there is no further answer', 'dim');
+              this.log('You have already prayed here, and praying again does nothing', 'dim');
               return;
             }
             L.props.altar = 1;

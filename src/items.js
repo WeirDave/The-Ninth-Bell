@@ -119,7 +119,7 @@ export const NAMED = {
     2,
     "The Widow's Answer",
     { venom: 1, backstab: 1 },
-    'The widow never told anyone what the question had been. Backstab damage is multiplied one extra time.',
+    "A widow killed her husband's murderer with this dagger. Backstab damage is multiplied one extra time.",
     3600,
   ),
   gravel: it(
@@ -160,7 +160,7 @@ export const NAMED = {
     2,
     'Staff of the Grey Reader',
     { slots: 1, ac: 1 },
-    'You can memorise one more spell of every level that you can cast. The marks along the staff look like scratches, until you realise that some of them are words.',
+    'You can memorise one more spell of every level that you can cast. The marks along the staff look like scratches, but they are words in very small letters.',
     6000,
   ),
   quillrain: it(
@@ -179,7 +179,14 @@ export const NAMED = {
     'The bullets for this sling were cast from the lead linings of old coffins.',
     2400,
   ),
-  founderplate: it('plate', 2, "The Reeve's Plate", { save: 1 }, 'This armour was made for a man who fully expected to be hit.', 6800),
+  founderplate: it(
+    'plate',
+    2,
+    "The Reeve's Plate",
+    { save: 1 },
+    'This armour is very thick. It was made for a reeve who led his own soldiers into battle.',
+    6800,
+  ),
   hushmail: it(
     'chain',
     2,

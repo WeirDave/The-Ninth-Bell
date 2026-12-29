@@ -125,7 +125,7 @@ export const NPCS = {
         reward: {
           t: g =>
             g.flag('ending') === 'rope'
-              ? `She stops beside the well and will not come any closer to you.\n\n"The bell has stopped," she says. "The dead have stopped, too, every one of them. They're all facing this way." She sets the money down on the stones and steps back. "You're standing very still. Did you know that?"`
+              ? `She stops beside the well and will not come any closer to you.\n\n"The bell has stopped," she says. "The dead have stopped, too, every one of them. They're all facing this way." She sets the money down on the stones and steps back. "You're standing as still as they are. You look like one of them."`
               : `You came back. Listen to how quiet it is! I had forgotten that a night could be this quiet.\n\nThe rest of the town chest is yours, just as I promised.`,
           do: g => {
             if (!g.flag('paid')) {
@@ -244,7 +244,7 @@ export const NPCS = {
         },
         done: {
           t: g =>
-            `The work takes him all night. ${g.flag('ended') ? 'There is no bell to work against any more, and you can hear his hammer from one end of the town to the other.' : 'When the ninth bell rings, you hear his hammer carry on straight through it, and for once the hammer is the louder of the two.'}\n\nIn the morning, he comes out with soot to his elbows and offers you the weapon, grip first. "It wants to ring," he says. "I've told it not to."`,
+            `The work takes him all night. ${g.flag('ended') ? 'There is no bell to work against any more, and you can hear his hammer from one end of the town to the other.' : 'When the ninth bell rings, you hear his hammer carry on straight through it, and for once the hammer is the louder of the two.'}\n\nIn the morning, he comes out with soot to his elbows and offers you the weapon, grip first. "It hums a little," he says. "That's the iron. It won't do you any harm."`,
           o: [
             ['It is beautiful work.', null],
             ['What do I owe you?', 'owe'],
@@ -386,11 +386,11 @@ export const NPCS = {
           o: [['That is where it belongs.', null]],
         },
         troll: {
-          t: `Their wounds heal almost as fast as you can make them. People believe that they've killed a troll, and they turn their backs on it, and that is usually where the story ends.\n\nOnly fire or acid will stop the flesh from growing back. If you have no magic, take a weapon that burns. If you don't have one of those either, I'd advise you to go around.`,
+          t: `Their wounds heal almost as fast as you can make them. People believe that they've killed a troll, and they turn their backs on it. Then it gets up again and kills them.\n\nOnly fire or acid will stop the flesh from growing back. If you have no magic, take a weapon that burns. If you don't have one of those either, I'd advise you to go around.`,
           o: [['That is useful to know.', 'start']],
         },
         silver: {
-          t: `You're thinking of shadows and wights. They're barely creatures at all, more like holes in the world where a person used to be, and ordinary iron finds nothing there to strike.\n\nA weapon with a true enchantment on it will hurt them both, and so will a spell. Silver will hurt a wight, but a shadow does not even notice it. Bastien can coat a blade with silver for you, and he charges far less than he should.`,
+          t: `You're thinking of shadows and wights. There is hardly anything left of their bodies, so ordinary iron passes straight through them.\n\nA weapon with a true enchantment on it will hurt them both, and so will a spell. Silver will hurt a wight, but a shadow does not even notice it. Bastien can coat a blade with silver for you, and he charges far less than he should.`,
           o: [['That is useful to know.', 'start']],
         },
       },

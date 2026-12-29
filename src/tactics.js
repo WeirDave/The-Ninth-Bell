@@ -529,7 +529,7 @@ export const Tactics = {
         a.path = null;
         a.op = 0.1;
         g.fx.aura(b.x, b.z, '#ffb060', 30);
-        g.log('Abbot Corvane steps through the bell-light and is somewhere else', 'warn');
+        g.log('Abbot Corvane disappears, and stands somewhere else', 'warn');
         g.ui.turn?.('Abbot Corvane has moved', 'Go after him before he casts again. He steps away only when somebody is close to him.', 5);
         return true;
       }

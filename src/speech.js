@@ -42,7 +42,7 @@ const LINES = {
     back: [
       `Evening. Nothing to report.`,
       `He nods to you, and goes back to watching the road.`,
-      `Oh, it's you. I heard steps, and I've learned to count them.`,
+      `Oh, it's you. I heard steps, and I was afraid that it was one of the dead.`,
     ],
   },
   dorrit: {
@@ -61,7 +61,7 @@ const LINES = {
   },
   pell: {
     back: [
-      `Still counting. What can I do for you?`,
+      `I'm counting the apples again. What can I do for you?`,
       `He straightens an apple that was already straight. "Yes?" he says.`,
       `Good to see you. Mind the turnips, they're in order.`,
     ],

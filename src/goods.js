@@ -445,7 +445,7 @@ export const Goods = {
       props: { fire: '1d6', vsUndead: 1, ...(b === 'staff' ? { slots: 1 } : {}) },
       glow: '#7fb0ff',
       value: 6000,
-      desc: 'Bastien Orr forged this weapon from bell iron. It hums softly, as though it still wants to ring. It burns whatever it strikes, although it is cool to the touch.',
+      desc: 'Bastien Orr forged this weapon from bell iron. It hums softly when it is moved. It burns whatever it strikes, although it is cool to the touch.',
     });
     this.addItem(i);
     this.quest('iron', 3);

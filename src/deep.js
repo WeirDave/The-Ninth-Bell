@@ -166,7 +166,7 @@ export const DEEP = {
         o: [['Good hunting.', null]],
       },
       proud: {
-        t: `Her ears go flat. "She is my mother's mother," she says. "You do not say her name with your small teeth."\n\nNobody reaches for a weapon, but nobody is asking you for anything any more, either.`,
+        t: `Her ears go flat. "She is my mother's mother," she says. "Do not speak badly of her."\n\nNobody reaches for a weapon, but nobody is asking you for anything any more, either.`,
         o: [
           ['Leave them alone.', null, { do: g => g.settle('parley', 'left', 0, true) }],
           ['Attack them.', 'attack'],
@@ -203,7 +203,7 @@ export const DEEP = {
         o: [['There is still cheese.', 'cheese'], ['How have you survived down here?', 'live'], leave('Leave him to his maps.')],
       },
       live: {
-        t: `"By knowing where it is," he says, tapping the largest map. A thick black line goes round and round through every tunnel. "Old Marrow. It walks the same path every day, like a bishop. I'm always wherever it isn't. I've been doing that for six years.\n\nMy brother Aldwin wasn't as good at maps as I was."`,
+        t: `"By knowing where it is," he says, tapping the largest map. A thick black line goes round and round through every tunnel. "Old Marrow. It walks the same path every day, so I always know where it is, and I stay somewhere else. I've been doing that for six years.\n\nMy brother Aldwin was here with me. It caught him."`,
         o: ferrin,
       },
       cheese: {
@@ -211,11 +211,11 @@ export const DEEP = {
         o: ferrin,
       },
       dead: {
-        t: `"Dead?" he says. He looks at the black line on the largest map, and follows it all the way round with one finger.\n\nThen he licks his thumb and rubs out a small piece of it, very carefully, as if it might object. "Six years," says Master Ferrin. "I shall have to do the whole thing again without it." He does not sound at all sorry.`,
+        t: `"Dead?" he says. He looks at the black line on the largest map, and follows it all the way round with one finger.\n\nThen he licks his thumb and rubs out a small piece of it. "Six years," says Master Ferrin. "I shall have to do the whole thing again without it." He does not sound at all sorry.`,
         o: [['Come with me. I will show you the way out.', 'out']],
       },
       plan: {
-        t: `He looks you up and down, like a man pricing a horse. Then he goes to the wall and puts his finger on a narrow place, just outside the creature's lair.\n\n"The roof is bad here," he says. "I've been saving it. Knock out two props, and forty tons will come down. The only trouble is getting the beast to stand underneath while you do it. Somebody has to be there for it to look at." He clears his throat. "I'm old, and I'm slow, and I smell like dinner. I've thought about it a good deal."`,
+        t: `He looks you up and down. Then he goes to the wall and puts his finger on a narrow place, just outside the creature's lair.\n\n"The roof is bad here," he says. "I've been saving it. Knock out two props, and forty tons will come down. The only trouble is getting the beast to stand underneath while you do it. Somebody would have to stand there as bait." He clears his throat. "I'm old and I'm slow. I've often thought that it might as well be me."`,
         o: [
           ['We can do it without bait, if we time it by your map.', 'clever', { chk: ['int', 0], fail: 'half' }],
           ['Then you will be the bait.', 'bait'],
@@ -223,7 +223,7 @@ export const DEEP = {
         ],
       },
       clever: {
-        t: `You work it out together on the floor, in chalk. It walks past at the same hour every day. The rest is only arithmetic.\n\nYou hear the fall from two tunnels away. After it comes a roar that makes the dust jump off the walls. When it finally stops, Ferrin is grinning like a boy.\n\n"Not dead," he says, listening. "But I shouldn't think that it's happy. Now, about that cheese."`,
+        t: `You work it out together on the floor, in chalk. It walks past at the same hour every day, so you know exactly when to knock out the props.\n\nYou hear the fall from two tunnels away. After it comes a roar that makes the dust jump off the walls. When it finally stops, Ferrin is grinning like a boy.\n\n"Not dead," he says, listening. "But I shouldn't think that it's happy. Now, about that cheese."`,
         do: g => {
           S.boom();
           g.fx.shake = 0.8;
@@ -233,7 +233,7 @@ export const DEEP = {
         o: [['The stairs are clear all the way up. Go home, Master Ferrin.', null]],
       },
       half: {
-        t: `You are out by about a minute. The roof comes down just behind the beast and not on top of it, though a good deal of rock hits it on the way past.\n\n"Hm," says Ferrin, when the roaring has moved further off. "I'd have given that a pass, but only just." He pats your arm. "You've hurt it, and now it's limping. That's more than anybody else ever managed."`,
+        t: `You are out by about a minute. The roof comes down just behind the beast and not on top of it, though a good deal of rock hits it on the way past.\n\n"Hm," says Ferrin, when the roaring has moved further off. "You were a little too late." He pats your arm. "You've hurt it, and now it's limping. That's more than anybody else ever managed."`,
         do: g => {
           S.boom();
           g.fx.shake = 0.7;
@@ -243,7 +243,7 @@ export const DEEP = {
         o: [['The stairs are clear all the way up. Go home, Master Ferrin.', null]],
       },
       bait: {
-        t: `"Yes," he says. "I thought that you might say so. I would have, too."\n\nHe stands exactly where he told you that somebody should stand. He is humming. You see the shape come around the corner, enormous and quite silent, and you see him look up at it with interest, like a man who has drawn something a thousand times and never had a proper look.\n\nYou knock out the props.\n\nThe maps are still there when you go back. The last one has a small cross on it, in the right place, with today's date. He must have asked somebody for the year after all.`,
+        t: `"Yes," he says. "I thought that you might say so. I would have, too."\n\nHe stands exactly where he told you that somebody should stand. He is humming. You see the shape come around the corner, enormous and quite silent, and you see him look up at it. He has drawn its path a thousand times, and he has never seen it so close.\n\nYou knock out the props.\n\nThe maps are still there when you go back. The last one has a small cross on it, at the place where he died. He drew it himself, before he went.`,
         do: g => {
           S.boom();
           g.fx.shake = 1;
@@ -254,7 +254,7 @@ export const DEEP = {
         o: [['Say nothing.', null]],
       },
       out: {
-        t: `He packs one bag. It contains eleven maps, a tin cup, and a man's boot, and he doesn't explain the boot.\n\n"You'll want this," he says, and presses a roll of paper into your hand. "It's this whole level. I'm quite proud of it." At the bend in the tunnel he turns around and waves. You can hear him humming for a long time afterwards.`,
+        t: `He packs one bag. It contains eleven maps, a tin cup, and a boot that belonged to his brother.\n\n"You'll want this," he says, and presses a roll of paper into your hand. "It's this whole level. I'm quite proud of it." At the bend in the tunnel he turns around and waves. You can hear him humming for a long time afterwards.`,
         do: g => {
           g.world.known.fill(1);
           g.ui.mapDirty = true;
@@ -292,7 +292,7 @@ export const DEEP = {
       },
       give: {
         t: g =>
-          `It does not hurt. That is the worst part of it.\n\nYou are standing in front of a crystal, and you feel wonderful. You feel quicker and clearer and stronger than you have for years. There was something that you meant to be sad about. You look for it, the way you feel for a missing tooth, and there is only a smooth place.\n\nYour reflection is smiling. It has started to hum a tune, and you have never heard it before in your life.`,
+          `It does not hurt. You feel quicker and clearer and stronger than you have for years.\n\nBut something is missing. You know that you have given a memory away, and you cannot remember what it was.\n\nYour reflection is smiling, and it has started to hum a tune. It was your favourite song, and you do not know it any more.`,
         do: g => {
           const a = g.hero,
             k = PRIME[a.ch.cls];
@@ -311,7 +311,7 @@ export const DEEP = {
           g.wake('glass');
         },
         ...fight(
-          `It breaks like ice on a pond. For a moment the whole cavern is full of voices, with people singing, and someone calling a dog, and a little girl laughing until she gets the hiccups. Then they are gone, up through the rock, as if somebody had opened a window.\n\nWhat is left in the glass is what was keeping them there. It has not been anybody's reflection for a very long time.`,
+          `It breaks like ice on a pond. For a moment the whole cavern is full of voices, with people singing, and someone calling a dog, and a little girl laughing until she gets the hiccups. Then they are gone. The memories are free.\n\nThe thing that was keeping them is still there. It does not look like you any more, and it comes out of the broken crystal to attack you.`,
         ),
       },
     },
@@ -430,7 +430,7 @@ export const DEEP = {
         ],
       },
       freed: {
-        t: `The chain slides out through nine pairs of cuffs, link by link, and you lower the end of it to the floor as if it were asleep.\n\nThey go past you in the dark, one behind the other. Every one of them touches your arm. The last is a very old man, who stops in front of you. "I baked bread for thirty years," he whispers. "You'll never pay for a loaf again as long as you live. I wanted you to know that somebody was going to say something practical."`,
+        t: `The chain slides out through nine pairs of cuffs, link by link, and you lower the end of it to the floor without a sound.\n\nThey go past you in the dark, one behind the other. Every one of them touches your arm. The last is a very old man, who stops in front of you. "I baked bread for thirty years," he whispers. "You'll never pay for a loaf again as long as you live."`,
         do: g => {
           g.settle('choirloft', 'freed', 3600);
         },
@@ -462,13 +462,13 @@ export const DEEP = {
 
 export const DEEP_REMARKS = {
   paybook: {
-    brannoc: `A pay parade. I'd know that shuffle anywhere.`,
-    wren: `That's forty stacks of silver, and I'm not going to touch any of them. Look at me, growing as a person.`,
+    brannoc: `They're waiting in line for their pay. I did that for nineteen years.`,
+    wren: `That's forty stacks of silver, and I'm not going to touch any of them. It's their pay.`,
     isaude: `The poor man. He's still trying to make it come out right.`,
     corvin: `He's been adding up the same column for a hundred years. I've had tutors like that.`,
   },
   parley: {
-    brannoc: `That's an open hand. It means the same thing in every army.`,
+    brannoc: `She's showing us an open hand. That means they don't want to fight.`,
     wren: `They've got a fire, and nobody's trying to eat us. I'm suspicious, but I'm also cold.`,
     isaude: `Somebody is hurt. I don't mind who it is. Let me through.`,
     corvin: `They talk! I read that they didn't. I'm going to write a very stiff letter to somebody.`,
@@ -481,7 +481,7 @@ export const DEEP_REMARKS = {
   },
   glass: {
     brannoc: `That thing moved before I did. I don't like it, and I'm not going to pretend otherwise.`,
-    wren: `Nobody gives you something for nothing. I ought to know.`,
+    wren: `Nobody gives you something for nothing. Be careful.`,
     isaude: `Don't listen to it. Whatever it wants, it isn't yours to spare.`,
     corvin: `Memory held in a crystal lattice. That's extraordinary, and I should like to leave now.`,
   },
@@ -495,7 +495,7 @@ export const DEEP_REMARKS = {
     brannoc: `Civilians. We get them out first, and we do everything else afterwards.`,
     wren: `That's a plain old ward lock. I could open it in my sleep. Give me a moment.`,
     isaude: `I know every one of those faces. I taught two of them to read.`,
-    corvin: `They were going to melt people down. I've been trying to find another way to read that sentence.`,
+    corvin: `They were going to melt people down. I've read their orders twice, and it really says so.`,
   },
 };
 

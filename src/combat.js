@@ -1388,7 +1388,7 @@ export const Combat = {
                 g.fx.dust(p.x, 0.2, p.z, 10);
               }
             }
-            g.log(`${The(a)} calls out, and something answers`, 'warn');
+            g.log(`${The(a)} calls for help, and more of the dead come`, 'warn');
           });
           g.ui.turn?.(
             ...{

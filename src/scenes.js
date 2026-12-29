@@ -148,7 +148,7 @@ export const SCENES = {
         o: [['Yes, they will. Go home, Jem. The way is clear.', null]],
       },
       sent: {
-        t: `The dead man considers this for a long time. Then he pats the lid of the coffin twice, very gently, and leads his wife away into the dark. They are walking in the direction of the stairs.\n\nThe lid scrapes open, and a boy of about twelve climbs out. He is up and running before you can say anything about where his parents might be going.`,
+        t: `The dead man considers this for a long time. Then he pats the lid of the coffin twice, very gently, and leads his wife away into the dark. They are walking in the direction of the stairs.\n\nThe lid scrapes open, and a boy of about twelve climbs out. His parents are on their way home to Vessen, but he is running before you can tell him so.`,
         do: g => {
           g.openLid('wick');
           g.settle('wick', 'sent', 350);
@@ -224,7 +224,7 @@ export const SCENES = {
         ],
       },
       looked: {
-        t: `There are no weeds in the water. There is no slime on the walls, and there are no rats.\n\nThen your eyes grow used to the dark, and you see the bones. There are a great many of them on the bottom, and every one has been cleaned perfectly white. A patch of water beside them is a little too clear, and it has corners. It is not moving. You think that the cold is keeping it asleep.`,
+        t: `There are no weeds in the water. There is no slime on the walls, and there are no rats.\n\nThen your eyes grow used to the dark, and you see the bones. There are a great many of them on the bottom, and every one has been cleaned perfectly white. A patch of water beside them is a little too clear, and it has corners. It is a creature, and it is not moving. You think that the cold is keeping it asleep.`,
         do: g => {
           g.set('cisternLook', 2);
           g.party_xp(100);
@@ -272,7 +272,7 @@ export const SCENES = {
     back: g =>
       g.flag('odoDeal')
         ? [
-            `Odo nods to you over his folding. He seems to be in good health, and you try not to think about why.`,
+            `Odo nods to you over his folding. He looks well fed, and you know what he has been eating.`,
             `"Good evening," says Odo. "I've kept to my side of it."`,
           ]
         : [
@@ -289,7 +289,7 @@ export const SCENES = {
         t: g =>
           g.flag('odoDeal')
             ? `"You're back," says the ghoul. He brushes something off the front of his robe. "I hope that nothing has happened to our arrangement."`
-            : `The ghoul sees you first. He is folding a shroud, and he finishes the last fold before he speaks.\n\n"Please don't shout," he says. "Shouting brings the others, and they have no conversation. I'm Brother Odo. I was the cellarer here. I kept the keys, the wine and the accounts, and in a way I still do. I have changed in one respect, as you can see, and I'm not proud of it."`,
+            : `The ghoul sees you first. He is folding a shroud, and he finishes the last fold before he speaks.\n\n"Please don't shout," he says. "Shouting brings the others, and they would attack you at once. I'm Brother Odo. I was the cellarer here. I kept the keys, the wine and the accounts. Now I'm a ghoul, as you can see, and I'm not proud of it."`,
         o: [
           ['What do you want?', 'want', { if: g => !g.flag('odoDeal') }],
           ['You could still make your confession, brother.', 'absolve', { if: g => faith(g), tag: 'Cleric or paladin' }],
@@ -326,14 +326,14 @@ export const SCENES = {
         ],
       },
       smooth: {
-        t: `"Every word of it," he says pleasantly. You can't see any reason to doubt him, except for the obvious one.`,
+        t: `"Every word of it," he says pleasantly. He sounds honest, but he is a ghoul, and you are not sure.`,
         o: [
           ['Very well. We have a bargain.', 'deal'],
           ['No. I will not bargain with you.', 'start'],
         ],
       },
       truth: {
-        t: `He looks down at the shroud in his hands. There is fresh earth on it, and the snow caught in the hem has not melted yet.\n\n"There are fewer of the dead down here than there used to be," he says at last. "They will keep getting up. So lately I have been going a little further, through the old drain. It comes out by the churchyard wall. I always leave everything tidy."`,
+        t: `He looks down at the shroud in his hands. There is fresh earth on it, and the snow caught in the hem has not melted yet.\n\n"There are fewer of the dead down here than there used to be," he says at last. "They will keep getting up. So lately I have been going a little further, through the old drain. It comes out by the churchyard wall. I dig up the new graves there. I always leave everything tidy."`,
         do: g => {
           g.set('odoTruth', 1);
           g.party_xp(150);
@@ -357,7 +357,7 @@ export const SCENES = {
         },
         o: [['Go back to your folding.', null]],
       },
-      word: { t: `"It's 'Compline'," says Odo. "It always was."`, do: g => g.set('word', 1), o: [['Thank you.', null]] },
+      word: { t: `"It's 'Compline'," says Odo.`, do: g => g.set('word', 1), o: [['Thank you.', null]] },
       refuse: {
         t: `"That's kind of you," he says, "but I kept the accounts here for twenty years. I know what I owe, and I know that you can't pay it for me."`,
         do: g => g.set('odoAsked', 1),
@@ -365,7 +365,7 @@ export const SCENES = {
       },
       absolve: {
         t: g =>
-          `He puts the shroud down.\n\n"I didn't think that anyone would offer," he says. He gets to his knees, slowly, like an old man in a cold church, and he tells you all of it. It takes a long time. He does not make any excuses.\n\nWhen it is done, he takes the ring of keys from his belt. "The medicine is in the blue jar," he says. "The guards want the word 'Compline'. ${priorDead(g) ? `When you say your prayers, say one for Aldous. His mother called him Wat.` : `And if you mean to face Aldous, his mother called him Wat. He'll listen to that.`} He always wanted to go home, you know. We all did."\n\nHe wraps the shroud around his own shoulders, and he folds the last corner in himself.`,
+          `He puts the shroud down.\n\n"I didn't think that anyone would offer," he says. He gets to his knees, slowly, like an old man in a cold church, and he tells you all of it. It takes a long time. He does not make any excuses.\n\nWhen it is done, he takes the ring of keys from his belt. "The medicine is in the blue jar," he says. "The guards want the word 'Compline'. ${priorDead(g) ? `When you say your prayers, say one for Aldous. His mother called him Wat.` : `And if you mean to face Aldous, his mother called him Wat. He'll listen to that.`} He always wanted to go home, you know. We all did."\n\nHe wraps the shroud around his own shoulders, and he lies down and does not move again.`,
         do: g => {
           S.heal();
           g.set('priorName', 1);
@@ -378,7 +378,7 @@ export const SCENES = {
       attack: {
         do: g => g.wake('odo'),
         ...fight(
-          `"Oh, dear," says Odo. He puts the shroud somewhere safe, and then he shouts.\n\nHe was right about the others. They have no conversation at all.`,
+          `"Oh, dear," says Odo. He puts the shroud somewhere safe, and then he shouts.\n\nThe other ghouls have heard him, and they come running.`,
         ),
       },
     },
@@ -401,7 +401,7 @@ export const SCENES = {
       `"I've had three hundred years to get used to waiting," says the stone. "What was given to me before I could ask for it, and is still used now that I'm gone?"`,
     ],
     role: 'Its eyes are open',
-    near: 'You have the distinct feeling that you have been noticed.',
+    near: 'You have the feeling that somebody is watching you.',
     d: {
       start: {
         t: g =>
@@ -430,7 +430,7 @@ export const SCENES = {
         o: [['Look up at the stone face.', 'start']],
       },
       blank: {
-        t: `You turn the question over and over, and it only seems to get longer. The stone face waits. It has had a great deal of practice.`,
+        t: `You think about it for a long time, but you do not find the answer. The stone face waits.`,
         do: g => g.set('tombHint', 1),
         o: [['Look up at the stone face.', 'start']],
       },
@@ -476,7 +476,7 @@ export const SCENES = {
         o: [['Rest well, Father Abbot.', null]],
       },
       gave: {
-        t: `For the first time in three hundred years, the stone face changes. The old man is smiling.\n\n"Then take something that I no longer need," he says, and a cold thumb touches your forehead. "I was thought to be wise."`,
+        t: `For the first time in three hundred years, the stone face changes. The old man is smiling.\n\n"Then take some of my wisdom instead," he says, and a cold thumb touches your forehead. "I no longer need it."`,
         do: g => {
           S.heal();
           g.wiser();
@@ -507,7 +507,7 @@ export const SCENES = {
         o: [['Fight.', null]],
       },
       stuck: {
-        t: `The lid does not move by so much as a hair. The stone face looks at your hands, and then at you.\n\n"People have tried that," it says.`,
+        t: `The lid does not move by so much as a hair. The stone face looks at your hands, and then at you.\n\n"People have tried to break it before," it says. "It cannot be done like that."`,
         do: g => {
           g.set('tombTried', 1);
           g.scathe(g.best('str'), d(4));
@@ -606,7 +606,7 @@ export const SCENES = {
         o: [['Follow them down.', null]],
       },
       hold: {
-        t: `"Nothing that is not alive," repeats the captain, and he looks along his line of bones. "We shall take it that the guard is excepted, sir."\n\nYou could almost believe that he had made a joke. They are already spreading out through the vaults as you leave.`,
+        t: `"Nothing that is not alive," repeats the captain, and he looks along his line of bones. "We are dead ourselves, sir. We shall take it that you don't mean us."\n\nThey are already spreading out through the vaults as you leave.`,
         do: g => g.settle('watch', 'hold', 500),
         o: [['Carry on, Captain.', null]],
       },
@@ -649,12 +649,12 @@ export const REMARKS = {
     isaude: `We were never allowed to touch that wheel. Nobody would tell us the reason.`,
   },
   odo: {
-    brannoc: `It's folding laundry. I've been a soldier for nineteen years, and nobody ever told me what to do about that.`,
-    wren: `He's got manners. Watch the ones with manners.`,
+    brannoc: `It's folding laundry. I was a soldier for nineteen years, and I never saw a ghoul do that.`,
+    wren: `He's very polite. I don't trust him.`,
     isaude: `Brother Odo? He used to save me the heel of the loaf.`,
   },
   tomb: {
-    brannoc: `I don't mind the dead. I do mind being stared at.`,
+    brannoc: `That stone face is looking at us. I don't like it.`,
     wren: `I could open that. I'm just not sure that I should.`,
     isaude: `That is Abbot Ambrose. He built everything that you've walked through today.`,
   },
@@ -702,12 +702,12 @@ export function extend(N) {
         ],
       },
       gift: {
-        t: `He sits down on the grass and pulls off his boots. They are much too fine for a cooper's son, and he goes rather red when you look at them.\n\n"I found them," he says. "Sort of."`,
+        t: `He sits down on the grass and pulls off his boots. They are much too fine for a cooper's son, and he goes rather red when you look at them.\n\n"I took them from somebody who was dead," he says.`,
         do: g => {
           g.set('jemGift', 1);
           g.gift('elvenb');
         },
-        o: [['I will not ask where.', null]],
+        o: [['I will not ask who it was.', null]],
       },
       later: {
         t: `They are sitting on either side of the hearth, with their hands in their laps. You tell them about the ninth row, and about the child who has been lying there without them.\n\nAnne Wick gets up at once. Thomas takes his hat from the hook beside the door, and then he stops and gives it to his son. You walk with them as far as the churchyard wall, where Edda Harrow is already holding the lantern.`,
@@ -742,7 +742,7 @@ export function extend(N) {
       ],
     },
     told: {
-      t: `She doesn't shout at you. It would be easier if she did.\n\n"Where does he come up?" she asks. You tell her about the old drain by the wall, and she picks up her spade and tests the edge with her thumb.\n\nShe is gone for an hour. When she comes back, she cleans the spade carefully and hangs it on its hook. "He asked me to fold it for him," she says. "So I did. Next time you make a bargain with my dead, you come and ask me first."`,
+      t: `She doesn't shout at you. It would be easier if she did.\n\n"Where does he come up?" she asks. You tell her about the old drain by the wall, and she picks up her spade and tests the edge with her thumb.\n\nShe is gone for an hour. When she comes back, she cleans the spade carefully and hangs it on its hook. "He's dead now," she says. "He asked me to bury him in a clean shroud, so I did. Next time you make a bargain with my dead, you come and ask me first."`,
       do: g => {
         g.set('eddaTold', 1);
         g.sceneSet('odo', 'edda');
@@ -1043,8 +1043,8 @@ export const Scenes = {
       t.phase = Math.max(t.phase, 1);
       n++;
       this.say(this.lead, 'Wat! Your mother is calling you, Wat.');
-      this.log('The Prior flinches as though he has been struck, and the words of his summoning die in his throat', 'good');
+      this.log('The Prior flinches as though he has been struck, and he stops calling up the dead', 'good');
     }
-    if (n) this.toast('The Prior hesitates', 'What you did above has followed you down');
+    if (n) this.toast('The Prior hesitates', 'What you did on your way here is helping you now');
   },
 };
