@@ -71,6 +71,7 @@ import { inPlace, arrow } from './town.js';
 import { openGrowth, rising } from './growth.js';
 import { journal, openJournal, journalKey } from './journal.js';
 import { SFX, wake } from './sound.js';
+import { soundOf } from './blows.js';
 import { cap, translate } from './keys.js';
 import { takeKey } from './keypage.js';
 import { hear, never, readOut, tell, tellRing, waiting as wanted } from './voice.js';
@@ -252,6 +253,8 @@ const HOLY = ['#ffffff', '#fff4c0', '#ffd860', '#a87428'];
 const COLD = ['#ffffff', '#d4f4ff', '#8ad0f8', '#4a94d8'];
 /** Blows whose colours are remembered until the next one, for the sparks that fly off whoever is hurt. */
 const BLOWS = ['shot', 'melee', 'zap', 'boom', 'cone', 'hail', 'pillar', 'flare', 'crash', 'turn'];
+/** Whoever has just been struck up close. */
+let landed;
 async function show(e) {
   const v = V[e.t],
     a = V[e.u],
@@ -262,6 +265,8 @@ async function show(e) {
         return [x, y - (V[e.t] ? 12 : 2)];
       })();
   if (BLOWS.includes(e.e)) bite = BITE[e.kind || e.e] || null;
+  const heard = e.e === 'dmg' && landed === e.t;
+  landed = undefined;
   switch (e.e) {
     case 'turn':
       sync(e.snap);
@@ -366,7 +371,11 @@ async function show(e) {
       const [x, y] = foot(a),
         k = Math.hypot(to[0] - x, to[1] - y) || 1,
         X = (to[0] - x) / k,
-        Y = (to[1] + 12 - y) / k;
+        Y = (to[1] + 12 - y) / k,
+        swing = e.hit ? soundOf(e.with) : e.stopped ? 'stopped' : 'miss',
+        lands = 160 / fast / [1, 1.6, 2.5][opt.speed] / 1000;
+      if (swing) SFX.swing(swing, lands);
+      if (e.hit && e.k > 1) SFX.swing('strong', lands);
       await tween(90, q => {
         a.dx = -X * 3 * q;
         a.dy = -Y * 2 * q;
@@ -375,8 +384,9 @@ async function show(e) {
         a.dx = X * (13 * q - 3);
         a.dy = Y * (9 * q - 2);
       });
-      if (e.hit) SFX.hit();
-      else SFX.miss();
+      if (!swing) SFX.hit();
+      // The harm that follows is the same blow, and is not heard again. Claws and teeth are heard with both, as they always were.
+      else if (e.hit) landed = e.t;
       tween(130, q => {
         a.dx = X * 10 * (1 - q);
         a.dy = Y * 7 * (1 - q);
@@ -590,7 +600,7 @@ async function show(e) {
       if (e.kind === 'acid') {
         // The arrow itself has just hissed.
         if (bite !== BITE.acid) SFX.sizzle();
-      } else if (e.kind !== 'fire') SFX.hit();
+      } else if (e.kind !== 'fire' && !heard) SFX.hit();
       spray(
         x,
         y - 12,
@@ -627,20 +637,25 @@ async function show(e) {
       return;
     case 'heal':
       // One prayer can heal many, and is heard once: with the first of them, or when it was said.
-      if (!e.fx || e.u !== undefined) (SFX[e.fx] || SFX.heal)();
+      if (e.hear !== 'none' && (!e.fx || e.u !== undefined)) (SFX[e.hear || e.fx] || SFX.heal)();
       sync(e.snap);
       if (e.fx && a && a !== v) spell('charge', ...foot(a), now, { c: '#8af08a', holy: 1 });
       spell(e.fx || 'soothe', ...foot(v), now);
       say(v, '+' + e.n, GREEN);
       await wait(300);
       return;
+    case 'hear':
+      SFX[e.s]();
+      await wait(480);
+      return;
     case 'txt':
+      SFX[e.hear]?.();
       sync(e.snap);
       say(v, e.s, e.c === 'good' ? '#ffe9a0' : e.c === 'bad' ? '#ff9a7a' : '#c8c0d0');
       await wait(200);
       return;
     case 'aura': {
-      if (e.s || !e.fx) (SFX[e.s] || SFX.magic)();
+      if (e.s || !e.fx) (SFX[e.hear || e.s] || SFX.magic)();
       sync(e.snap);
       const [x, y] = foot(v);
       if (!e.fx) {

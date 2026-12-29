@@ -1,4 +1,5 @@
 // Every sound is made on the spot. There are no recordings.
+import { BLOWS, DEEDS, blowWave } from './blows.js';
 import { bellWave, GREAT, SMALL } from './bronze.js';
 import { prayerWave } from './choir.js';
 import { doorWave } from './creak.js';
@@ -255,9 +256,32 @@ function ding(speed = 1, v = 0.28) {
   s.connect(a).connect(fx(AC));
   s.start();
 }
+/** Four of each blow are worked out as they are first needed and taken in turn, so that no two in a row are alike. A deed is heard far less often, and one will do. */
+const STRUCK = {},
+  blows = {};
+function blow(id, wait = 0) {
+  if (!AC || sound.mute) return;
+  const L = (STRUCK[id] ||= []),
+    i = (blows[id] = (blows[id] ?? -1) + 1) % (BLOWS[id] ? 4 : 1);
+  if (!L[i]) {
+    const w = blowWave(AC.sampleRate, id);
+    L[i] = AC.createBuffer(1, w.length, AC.sampleRate);
+    L[i].getChannelData(0).set(w);
+  }
+  const s = AC.createBufferSource();
+  s.buffer = L[i];
+  s.connect(fx(AC));
+  s.start(AC.currentTime + wait);
+}
+/** A swing that lands, or does not, `within` seconds from now. Some blows are heard coming, so they begin a little earlier. */
+function swing(id, within = 0) {
+  blow(id, Math.max(0, within - (BLOWS[id][3] || 0)));
+}
 /** The lid of a chest is a small door: the same latch and hinge, faster and higher. */
 export const SFX = {
+  ...Object.fromEntries(Object.keys(DEEDS).map(id => [id, () => blow(id)])),
   ...make({ tone, noise, bell: ding, pray }),
+  swing,
   toll,
   door,
   coins,

@@ -19,7 +19,7 @@ const knows = (u, t) => !!MASTERIES[t] && !!u.tal?.includes(t),
   wears = (u, k) => !!LATE_GEAR[k] && !!u.finds?.includes(k);
 const apart = (a, b) => max(abs(a.x - b.x), abs(a.y - b.y)),
   far = (a, b) => hypot(a.x - b.x, a.y - b.y);
-const say = (F, u, s, c = 'good') => F.emit('txt', { t: u.id, s, c });
+const say = (F, u, s, c = 'good', hear = '') => F.emit('txt', { t: u.id, s, c, ...(hear && { hear }) });
 
 /** The actions that somebody's finds add to the bar. */
 export const actsOf = finds => finds.map(k => LATE_GEAR[k]?.ab).filter(Boolean);
@@ -74,7 +74,7 @@ export function guarded(F, f, reach, halt, strike) {
     if (!ab || !reach(h, ab)) continue;
     h.barred = F.round;
     halt();
-    say(F, h, 'Halt!');
+    say(F, h, 'Halt!', 'good', 'halt');
     strike(h, ab);
   }
 }
@@ -121,7 +121,11 @@ export function struck(F, a, t, n, o) {
       if (!o.react) a.left = a.stuck ? 0 : a.mv;
       say(F, a, 'Gone!');
     }
-    if (knows(a, 'triumph')) for (const h of F.up) if (far(h, a) <= 3.3) F.mend(h, 5);
+    if (knows(a, 'triumph')) {
+      // It is heard once, however many it heals.
+      const L = F.up.filter(h => far(h, a) <= 3.3 && h.hp < h.max);
+      L.forEach((h, i) => F.mend(h, 5, '', null, i ? 'none' : 'thanks'));
+    }
   }
 }
 /** What bell bronze in a weapon does. `core` came into a fight with the party: see saga.js. */
@@ -203,7 +207,7 @@ export function deed(F, u, ab, x, y) {
   u.acted = false;
   if (ab === 'surge') {
     u.extra = 1;
-    F.emit('aura', { t: u.id, c: '8af08a', fx: 'haste', s: 'haste' });
+    F.emit('aura', { t: u.id, c: '8af08a', fx: 'haste', s: 'breath' });
     say(F, u, 'Second Breath');
     return;
   }

@@ -535,6 +535,10 @@ Everybody can **move and take one action** each turn, in either order.
 - The game goes from one character to the next. A gold circle marks who is chosen, and a red one the enemy that moves.
 - **"End turn"** ends the turn of one character. When nobody is left, it becomes **"End round"**, and only then do the enemies move. Until then, everybody can be chosen again and use what they have left. Two falling notes sound whenever the turn of a character is over, after an action as well as after "End turn".
 
+### What blows sound like
+
+Up close, the sound tells what struck: a blade, an axe, a mace or hammer, a staff or club, a spear, or a whip. Enemies who carry a weapon sound like it, and claws and teeth have a plain sound. A clear ring of steel over the blow means double damage. A knock on a shield means that armour stopped a blow which nearly hit, and a rush of air that it missed by more.
+
 ### Taking back a step
 
 "Take back" at the lower right, or `Z`, puts whoever has just walked back where they stood. It is there only until the next order, and only if nothing came of the step: nobody was hurt or slipped, and no die was rolled.

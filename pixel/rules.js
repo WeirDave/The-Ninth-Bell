@@ -1701,7 +1701,7 @@ export class Fight {
     n = Feats.softened(this, t, n, kind);
     if (n >= t.hp && !t.saved && this.knows(t, 'unbroken')) {
       t.saved = 1;
-      this.emit('txt', { t: t.id, s: 'Unbroken!', c: 'good' });
+      this.emit('txt', { t: t.id, s: 'Unbroken!', c: 'good', hear: 'unbroken' });
       return;
     }
     this.calm = this.round;
@@ -1878,7 +1878,13 @@ export class Fight {
       t.images--;
       hit = false;
     }
+    // Only for the ear: what struck, and whether a shield or armour is what stopped it. That is a blow that missed by no more than 20%.
+    const heard = melee && {
+      with: a.side === 'foe' ? a.kind : ab === 'whirl' ? a.arms?.near : ab,
+      ...(!hit && !fake && need - die <= 4 && t.ac <= 5 && { stopped: 1 }),
+    };
     this.emit(melee ? 'melee' : 'shot', {
+      ...heard,
       u: a.id,
       t: t.id,
       to: [t.x, t.y],
@@ -1891,7 +1897,7 @@ export class Fight {
       this.emit('txt', { t: t.id, s: fake ? 'Only an image' : 'Miss', c: 'dim' });
       if (a.side === 'foe' && melee && this.knows(t, 'riposte') && t.struck !== this.round && !t.held && !this.over) {
         t.struck = this.round;
-        this.emit('txt', { t: t.id, s: 'Riposte!', c: 'good' });
+        this.emit('txt', { t: t.id, s: 'Riposte!', c: 'good', hear: 'riposte' });
         this.strike(t, a, t.arms?.near || 'sword', { react: 1 });
       }
       if (a.side === 'hero') Feats.struck(this, a, t, 0, { hidden: veiled });
@@ -2046,8 +2052,8 @@ export class Fight {
     }
     this.hurt(u, n, 'fire');
   }
-  /** `fx` is the prayer that did it, for the picture and the sound, and `by` whoever said it. */
-  mend(t, n, fx = '', by = null) {
+  /** `fx` is the prayer that did it, for the picture and the sound, and `by` whoever said it. `hear` is another sound, or 'none'. */
+  mend(t, n, fx = '', by = null, hear = '') {
     n = Math.min(t.max - t.hp, n);
     if (n <= 0) return;
     t.hp += n;
@@ -2056,7 +2062,7 @@ export class Fight {
       t.left = 0;
       t.acted = true;
     }
-    this.emit('heal', { t: t.id, n, ...(fx && { fx }), ...(by && { u: by.id }) });
+    this.emit('heal', { t: t.id, n, ...(fx && { fx }), ...(by && { u: by.id }), ...(hear && { hear }) });
   }
   explode(x, y) {
     if (this.props[[x, y]] !== 'barrel') return;
@@ -2252,6 +2258,7 @@ export class Fight {
       }
     } else if (Feats.FEATS[ab]) Feats.deed(this, u, ab, x, y);
     else if (ab === 'whirl' || ab === 'volley') {
+      if (ab === 'whirl') this.emit('hear', { s: 'whirl' });
       for (const h of F.hits) {
         const f = this.unit(h.id);
         if (!f.dead && !this.over) this.strike(u, f, ab);
@@ -2291,14 +2298,14 @@ export class Fight {
       if (this.strike(u, t, ab) && !t.dead) this.push(u, t);
     } else if (ab === 'challenge') {
       u.challenge = 1;
-      this.emit('aura', { t: u.id, c: 'f0c050' });
+      this.emit('aura', { t: u.id, c: 'f0c050', hear: 'challenge' });
       say(u, 'Face me!');
     } else if (ab === 'hide') {
       u.hidden ||= 1;
       u.acted = false;
       this.emit('aura', { t: u.id, c: '6c6480' });
       say(u, 'Hidden');
-    } else if (ab === 'lay') this.mend(t, this.roll(...cureOf(ab, 0, u.pray, u.tal)), 'cure', u);
+    } else if (ab === 'lay') this.mend(t, this.roll(...cureOf(ab, 0, u.pray, u.tal)), 'cure', u, 'lay');
     else if (ab === 'cure' || ab === 'serious' || ab === 'potion') {
       if (ab === 'potion') this.potions--;
       const n = ab === 'potion' ? this.roll(...POTION_HEALS) : this.roll(...cureOf(ab, u.plus, u.pray, u.tal));
@@ -2448,7 +2455,7 @@ export class Fight {
     } else if (ab === 'ready') {
       u.ready = 1;
       // The picture only follows what is emitted. Without this the crossed swords were missing until something else happened.
-      this.emit('aura', { t: u.id, c: 'f0c050' });
+      this.emit('aura', { t: u.id, c: 'f0c050', hear: 'ready' });
     } else if (ab === 'defend') {
       u.guard = 1;
       this.emit('aura', { t: u.id, c: '9fd0ff' });

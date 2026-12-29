@@ -334,6 +334,42 @@ test('something that cannot be shown in a fight does not lock it', () =>
     assert.ok(G.title, 'the fight can be left');
   }));
 
+test('a blow is heard once, by what struck, and a strong one with steel over it', () =>
+  quietly(async () => {
+    const { SFX } = await import('../pixel/sound.js'),
+      was = { swing: SFX.swing, hit: SFX.hit },
+      seen = [];
+    SFX.swing = id => seen.push(id);
+    SFX.hit = () => seen.push('hit');
+    try {
+      give(SAVES.fight);
+      G.resume();
+      const F = bell.F,
+        u = F.heroes[0],
+        t = F.foes[0],
+        blow = (o, ...more) =>
+          F.emit('melee', { u: u.id, t: t.id, to: [t.x, t.y], k: 1, ...o }) || more.forEach(q => F.emit('dmg', { t: t.id, ...q }));
+      bell.speed = 50;
+      F.events.length = 0;
+      blow({ hit: true, with: 'axe' }, { n: 1, kind: 'hit' }, { n: 1, kind: 'hit' });
+      blow({ hit: true, with: 'mace', k: 2 }, { n: 1, kind: 'crit' });
+      blow({ hit: false, with: 'axe' });
+      blow({ hit: false, with: 'axe', stopped: 1 });
+      blow({ hit: true, with: 'rat' }, { n: 1, kind: 'hit' });
+      for (const f of on.keydown) f({ key: ' ', code: '', preventDefault() {} });
+      for (let i = 0; i < 4000 && G.busy; i++) {
+        frame();
+        await new Promise(setImmediate);
+      }
+      assert.ok(!G.busy);
+      // The second harm after the axe is another matter, such as a wall that somebody is pushed against.
+      assert.deepEqual(seen.slice(0, 9), ['axe', 'hit', 'blunt', 'strong', 'miss', 'stopped', 'hit', 'hit']);
+      G.toTitle();
+    } finally {
+      Object.assign(SFX, was);
+    }
+  }));
+
 test('when the picture fails for good, a screen of its own leads out', () =>
   quietly(() => {
     give(SAVES.town);
