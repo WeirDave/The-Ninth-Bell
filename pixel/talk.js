@@ -534,7 +534,7 @@ function sayHow(G) {
   // Nobody has to fight any more, or somebody has reached a new level: that is heard at once, and not only on the next screen.
   if (T?.gains?.some(isLevel) || T?.roll?.bonus?.some(isLevel) || isLevel(T?.said)) hearLevel(G.S);
   else if (T?.free) SFX.won();
-  else if (T && T.said !== null) (T.ok ? SFX.heal : SFX.die)();
+  else if (T && T.said !== null) (!T.ok ? SFX.die : T.found ? SFX.disarm : SFX.heal)();
   else SFX.tick();
 }
 

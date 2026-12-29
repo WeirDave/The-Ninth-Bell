@@ -1866,6 +1866,8 @@ export class Fight {
       melee = a.side === 'foe' ? !a.range : ABIL[ab].melee,
       W = a.side === 'hero' && weaponIn(a, ab);
     let k = a.side === 'foe' ? 1 : this.stab(a, t, O.flank, ab);
+    // A Backstab, or a knife thrown from hiding. It has a sound of its own.
+    const sneak = k > 1 && (ab === 'dagger' || (ab === 'knives' && veiled));
     const die = this.d20(),
       need = needOf(O.p);
     let hit = die >= need;
@@ -1878,10 +1880,12 @@ export class Fight {
       t.images--;
       hit = false;
     }
-    // Only for the ear: what struck, and whether a shield or armour is what stopped it. That is a blow that missed by no more than 20%.
-    const heard = melee && {
-      with: a.side === 'foe' ? a.kind : ab === 'whirl' ? a.arms?.near : ab,
-      ...(!hit && !fake && need - die <= 4 && t.ac <= 5 && { stopped: 1 }),
+    // Only for the ear: what struck, whether it is one more of many at once, and whether a shield or armour is what stopped it. That is a blow that missed by no more than 20%.
+    const heard = {
+      with: a.side === 'foe' ? a.kind : ab === 'whirl' ? a.arms?.near : ab === 'pin' || ab === 'volley' ? a.arms?.far : ab,
+      ...(hit && sneak && { sneak: 1 }),
+      ...(o.next && { next: 1 }),
+      ...(melee && !hit && !fake && need - die <= 4 && t.ac <= 5 && { stopped: 1 }),
     };
     this.emit(melee ? 'melee' : 'shot', {
       ...heard,
@@ -2261,7 +2265,7 @@ export class Fight {
       if (ab === 'whirl') this.emit('hear', { s: 'whirl' });
       for (const h of F.hits) {
         const f = this.unit(h.id);
-        if (!f.dead && !this.over) this.strike(u, f, ab);
+        if (!f.dead && !this.over) this.strike(u, f, ab, { next: h !== F.hits[0] });
       }
     } else if (ab === 'miracle') {
       this.emit('aura', { u: u.id, t: u.id, c: 'ffe9a0', wide: 1, fx: 'miracle', s: 'miracle' });
@@ -2303,7 +2307,7 @@ export class Fight {
     } else if (ab === 'hide') {
       u.hidden ||= 1;
       u.acted = false;
-      this.emit('aura', { t: u.id, c: '6c6480' });
+      this.emit('aura', { t: u.id, c: '6c6480', hear: 'hide' });
       say(u, 'Hidden');
     } else if (ab === 'lay') this.mend(t, this.roll(...cureOf(ab, 0, u.pray, u.tal)), 'cure', u, 'lay');
     else if (ab === 'cure' || ab === 'serious' || ab === 'potion') {

@@ -460,6 +460,8 @@ The chest in a vault can be opened once its guards have fallen. Its lock is a pu
 
 Only a thief can work on a lock.
 
+The lock can be heard as well: it rattles and holds after a wrong try, and clicks and rings when it opens. If it jams, a spring runs down inside it and ends with a thud.
+
 **After three wrong tries the lock jams.** A thief has a light hand, so some wrong tries do not count. How many is shown on the screen and grows with every level. Some locks hold a needle, which strikes when the lock jams or is broken.
 
 **"Break it open"** (`X`) always works and needs no thief, but half of the gold and every potion inside is lost. Anything to wear or carry is never lost.
@@ -538,6 +540,10 @@ Everybody can **move and take one action** each turn, in either order.
 ### What blows sound like
 
 Up close, the sound tells what struck: a blade, an axe, a mace or hammer, a staff or club, a spear, or a whip. Enemies who carry a weapon sound like it, and claws and teeth have a plain sound. A clear ring of steel over the blow means double damage. A knock on a shield means that armour stopped a blow which nearly hit, and a rush of air that it missed by more.
+
+### What shots and throws sound like
+
+An arrow hisses, a thrown knife turns over in the air, a dart leaves with a small puff, and a sling whirls and snaps. A crossbow is drawn with three creaks before its bolt flies. Each strikes with a sound of its own, and one that misses clatters over the floor. Two quick cuts mean a sneak attack: a Backstab for double damage or more, or a throwing knife thrown from hiding. "Hide" is a breath that is drawn in and held.
 
 ### Taking back a step
 

@@ -274,7 +274,7 @@ function turn(G, i, d) {
   D.at = i;
   D.sure = D.again = false;
   if (!fixed(G, i)) D.set[i] = ((D.set[i] - 1 + d + TOP) % TOP) + 1;
-  SFX.tick();
+  SFX.dial();
 }
 /** The next dial in this direction that is not known yet. */
 function stepTo(G, d) {
@@ -299,16 +299,18 @@ function tryIt(G) {
     return;
   }
   if (G.act(S => Thief.pick(S, set)) === false) return;
-  if (t.used || !t.lock) opened(G, t);
-  else if (!t.lock.left) SFX.die();
-  else SFX.knock(0.7);
+  if (t.used || !t.lock) {
+    SFX.unlock();
+    opened(G, t);
+  } else if (!t.lock.left) SFX.jam();
+  else SFX.rattle();
 }
 /** A door shows what has come of it here. A chest is watched in the halls, where its lid goes up. */
 function opened(G, t) {
   if (t.k === 'chest') {
     dials = { key: '', at: 0, set: [], sure: false };
     G.halls();
-  } else SFX.heal();
+  }
 }
 /** While the lock can still be picked, breaking it has to be asked for twice: X lies next to the keys that turn the numbers, and what breaks is gone. */
 function forceIt(G) {
@@ -504,7 +506,7 @@ export function foundKey(G, e) {
       if (!STEP[e.key] && !fixed(G, D.at)) D.set[D.at] = digit(e);
       stepTo(G, STEP[e.key] || 1);
       D.sure = D.again = false;
-      SFX.tick();
+      (STEP[e.key] ? SFX.tick : SFX.dial)();
     }
   }
   return true;

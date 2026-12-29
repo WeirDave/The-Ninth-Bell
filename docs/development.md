@@ -160,7 +160,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `touch.js` | What fingers need |
 | `motion.js` | Whether the picture may shake and sway |
 | `outfit.js` | What stands in storerooms, workshops and the room where the smiths slept, by the name of the room |
-| `sound.js`, `spellsound.js`, `arcana.js`, `blows.js`, `creak.js`, `drip.js`, `clatter.js`, `muster.js`, `bronze.js`, `choir.js`, `music.js`, `band.js` | Sounds, spells and prayers, the spells of a mage that are worked out sample by sample, blows and what a fighter and a paladin do, doors, dripping water, dice, the call to arms before a fight, bells, the scores of the prayers, tunes, and the instruments that play them |
+| `sound.js`, `spellsound.js`, `arcana.js`, `blows.js`, `cunning.js`, `creak.js`, `drip.js`, `clatter.js`, `muster.js`, `bronze.js`, `choir.js`, `music.js`, `band.js` | Sounds, spells and prayers, the spells of a mage that are worked out sample by sample, blows and what a fighter and a paladin do, shots and throws and what a thief does, doors, dripping water, dice, the call to arms before a fight, bells, the scores of the prayers, tunes, and the instruments that play them |
 | `art.js`, `art-people.js` | Colours |
 | `icons.js` | The pictures on buttons, on the large map and in lists |
 | `icons-late.js` | The pictures of the masteries, the late finds and the bronze |

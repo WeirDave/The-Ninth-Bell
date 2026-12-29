@@ -72,6 +72,7 @@ import { openGrowth, rising } from './growth.js';
 import { journal, openJournal, journalKey } from './journal.js';
 import { SFX, wake } from './sound.js';
 import { soundOf } from './blows.js';
+import { CRAFT, endOf, flightOf } from './cunning.js';
 import { cap, translate } from './keys.js';
 import { takeKey } from './keypage.js';
 import { hear, never, readOut, tell, tellRing, waiting as wanted } from './voice.js';
@@ -374,8 +375,11 @@ async function show(e) {
         Y = (to[1] + 12 - y) / k,
         swing = e.hit ? soundOf(e.with) : e.stopped ? 'stopped' : 'miss',
         lands = 160 / fast / [1, 1.6, 2.5][opt.speed] / 1000;
-      if (swing) SFX.swing(swing, lands);
-      if (e.hit && e.k > 1) SFX.swing('strong', lands);
+      if (e.sneak) SFX.craft('sneak', Math.max(1, CRAFT.sneak[3] / lands));
+      else {
+        if (swing) SFX.swing(swing, lands);
+        if (e.hit && e.k > 1) SFX.swing('strong', lands);
+      }
       await tween(90, q => {
         a.dx = -X * 3 * q;
         a.dy = -Y * 2 * q;
@@ -384,7 +388,7 @@ async function show(e) {
         a.dx = X * (13 * q - 3);
         a.dy = Y * (9 * q - 2);
       });
-      if (!swing) SFX.hit();
+      if (!swing && !e.sneak) SFX.hit();
       // The harm that follows is the same blow, and is not heard again. Claws and teeth are heard with both, as they always were.
       else if (e.hit) landed = e.t;
       tween(130, q => {
@@ -395,8 +399,14 @@ async function show(e) {
       return;
     }
     case 'shot': {
+      const flies = flightOf(e.kind, e.with),
+        quick = fast * [1, 1.6, 2.5][opt.speed];
       face(a, ...e.to);
+      // A crossbow is drawn while the die rolls, and is only let go afterwards.
+      const drawn = flies === 'bolt' && !e.next;
+      if (drawn) SFX.craft('crank', quick);
       await cast(a, e);
+      if (drawn) await wait(e.roll && opt.rolls ? 300 : 450);
       if (e.kind === 'smite') {
         // It does not fly from the caster but appears over the enemy. When it misses, it strikes the floor in front of them.
         const at = foot(a),
@@ -427,7 +437,7 @@ async function show(e) {
         d = Math.hypot(to[0] - s.x, to[1] - s.y),
         miss = e.hit ? 0 : 9,
         [go, land] = CALLS[e.kind] || [];
-      if (['arrow', 'dart', 'knife', 'stone'].includes(e.kind)) SFX.miss();
+      if (flies) SFX.craft(flies);
       else (SFX[go] || SFX.magic)(e.n);
       if (!e.leap && !e.n) charge(a, e.kind, ['command', 'hold', 'spirit'].includes(e.kind));
       shots.push(s);
@@ -442,6 +452,11 @@ async function show(e) {
         s.a = Math.atan2(s.y - py, s.x - px);
       }).then(() => {
         shots.splice(shots.indexOf(s), 1);
+        if (flies) {
+          SFX.craft(e.sneak ? 'sneak' : endOf(flies, e.hit));
+          // As with a blow, the harm that follows is not heard again.
+          if (e.hit) landed = e.t;
+        }
         const L = LANDS[e.kind];
         if (!L || !e.hit) return;
         SFX[land]?.();

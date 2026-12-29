@@ -633,6 +633,45 @@ test('breaking a lock that can still be picked is asked for twice, and anything 
   assert.match(S.says, /breaks the lid.*Half|breaks the lid.*half/);
 });
 
+test('each step of the work on a lock has a sound of its own', async () => {
+  const { SFX } = await import('../pixel/sound.js'),
+    names = ['dial', 'rattle', 'unlock', 'jam', 'heal', 'die', 'knock'],
+    was = Object.fromEntries(names.map(k => [k, SFX[k]])),
+    heard = [];
+  for (const k of names) SFX[k] = () => heard.push(k);
+  try {
+    for (const opens of [true, false]) {
+      const { S, G, t } = vault(['fighter', 'thief'], 1);
+      Saga.meet(S, t.id, true);
+      t.lock.code = [2, 2, 2];
+      draw(G);
+      heard.length = 0;
+      key(G, 'w');
+      assert.deepEqual(heard, ['dial']);
+      if (opens) {
+        t.lock.log.push({ guess: [2, 2, 1] });
+        draw(G);
+        key(G, '2');
+        heard.length = 0;
+        key(G, 'f');
+      } else {
+        // A light hand saves some tries, and then the lock only rattles.
+        for (let i = 0; t.lock.left; i++) {
+          assert.ok(i < 200);
+          t.lock.log.length = 0;
+          draw(G);
+          heard.length = 0;
+          key(G, 'f');
+          if (t.lock.left) assert.deepEqual(heard, ['rattle']);
+        }
+      }
+      assert.deepEqual(heard, [opens ? 'unlock' : 'jam']);
+    }
+  } finally {
+    Object.assign(SFX, was);
+  }
+});
+
 test('a lock that jams shows the last try, and every word about the needle', () => {
   const { S, G, t } = vault(['fighter', 'thief'], 5);
   S.party[1].name = 'Andromolight';

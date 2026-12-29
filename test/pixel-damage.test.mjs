@@ -370,6 +370,48 @@ test('a blow is heard once, by what struck, and a strong one with steel over it'
     }
   }));
 
+test('a shot is heard as it leaves and as it lands, and its harm is not heard again', () =>
+  quietly(async () => {
+    const { SFX } = await import('../pixel/sound.js'),
+      was = { craft: SFX.craft, hit: SFX.hit, swing: SFX.swing },
+      seen = [];
+    SFX.craft = id => seen.push(id);
+    SFX.swing = id => seen.push(id);
+    SFX.hit = () => seen.push('hit');
+    try {
+      give(SAVES.fight);
+      G.resume();
+      const F = bell.F,
+        u = F.heroes[0],
+        t = F.foes[0],
+        shot = (e, o) => {
+          F.emit(e, { u: u.id, t: t.id, to: [t.x, t.y], k: 1, ...o });
+          if (o.hit) F.emit('dmg', { t: t.id, n: 1, kind: 'hit' });
+        };
+      bell.speed = 50;
+      F.events.length = 0;
+      shot('shot', { kind: 'arrow', with: 'bow', hit: true });
+      shot('shot', { kind: 'stone', with: 'sling', hit: false });
+      shot('shot', { kind: 'arrow', with: 'crossbow', hit: true });
+      shot('shot', { kind: 'arrow', with: 'crossbow', hit: false, next: 1 });
+      shot('shot', { kind: 'knife', with: 'knives', hit: true, sneak: 1, k: 2 });
+      shot('melee', { with: 'dagger', hit: true, sneak: 1, k: 2 });
+      for (const f of on.keydown) f({ key: ' ', code: '', preventDefault() {} });
+      for (let i = 0; i < 4000 && G.busy; i++) {
+        frame();
+        await new Promise(setImmediate);
+      }
+      assert.ok(!G.busy);
+      assert.deepEqual(seen.slice(0, 12), [
+        ...['arrow', 'arrowHits', 'stone', 'stoneFalls', 'crank', 'bolt', 'boltHits'],
+        ...['bolt', 'arrowFalls', 'knife', 'sneak', 'sneak'],
+      ]);
+      G.toTitle();
+    } finally {
+      Object.assign(SFX, was);
+    }
+  }));
+
 test('when the picture fails for good, a screen of its own leads out', () =>
   quietly(() => {
     give(SAVES.town);

@@ -4,6 +4,7 @@ import { BLOWS, DEEDS, blowWave } from './blows.js';
 import { bellWave, GREAT, SMALL } from './bronze.js';
 import { prayerWave } from './choir.js';
 import { doorWave } from './creak.js';
+import { craftWave } from './cunning.js';
 import { dropWave, DROPS } from './drip.js';
 import { musterWave } from './muster.js';
 import { make } from './spellsound.js';
@@ -292,11 +293,31 @@ function blow(id, wait = 0) {
 function swing(id, within = 0) {
   blow(id, Math.max(0, within - (BLOWS[id][3] || 0)));
 }
+/** A shot, a throw, or something that a thief does. Four of each are taken in turn, as with the blows. `speed` is for a fight that is played faster. */
+const CRAFTED = {},
+  crafts = {};
+function craft(id, speed = 1) {
+  if (!AC || sound.mute) return;
+  const L = (CRAFTED[id] ||= []),
+    i = (crafts[id] = (crafts[id] ?? -1) + 1) % 4;
+  if (!L[i]) {
+    const w = craftWave(AC.sampleRate, id);
+    L[i] = AC.createBuffer(1, w.length, AC.sampleRate);
+    L[i].getChannelData(0).set(w);
+  }
+  const s = AC.createBufferSource();
+  s.buffer = L[i];
+  s.playbackRate.value = (0.97 + Math.random() * 0.06) * speed;
+  s.connect(fx(AC));
+  s.start();
+}
 /** The lid of a chest is a small door: the same latch and hinge, faster and higher. */
 export const SFX = {
   ...Object.fromEntries(Object.keys(DEEDS).map(id => [id, () => blow(id)])),
   ...make({ tone, noise, bell: ding, pray, conjure }),
   swing,
+  craft,
+  ...Object.fromEntries(['hide', 'dial', 'rattle', 'unlock', 'jam', 'disarm'].map(id => [id, () => craft(id)])),
   toll,
   door,
   coins,
