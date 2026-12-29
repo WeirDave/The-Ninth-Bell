@@ -3,8 +3,9 @@
 import { pulse } from './motion.js';
 import { GEAR, SAVES, saveOf, picOf, placeOf, suitOf } from './rules.js';
 import { ABILITY_NAME, ABILITY_USE } from './party.js';
-import { full, handles, called, calledWhole, plusAt, numberOf, handsFull, hasShield } from './saga.js';
+import { full, handles, called, calledWhole, plusAt, numberOf, handsFull, hasShield, mayImprove, stepOf } from './saga.js';
 import { WEAPONS, weaponOf } from './weapons.js';
+import { isA } from './classes.js';
 import { CORES, coresOf } from './late.js';
 import {
   g,
@@ -85,8 +86,8 @@ export const NUMBERS = {
   mv: 'How many squares somebody can walk in one turn of a fight.',
 };
 const spotPic = (place, id) => (id && place !== 'weapon' ? picOf(id) : place === 'offhand' ? 'wall' : 'worn_' + place);
-/** The picture of a thing, as `m` has it or would have it. */
-export const picFor = (it, m) => (it.k ? it.k : placeOf(it) === 'weapon' && !Shop.whyWear(it, m) ? picOf(it, m) : picOf(it));
+/** The picture of a thing. */
+export const picFor = it => (it.k ? it.k : picOf(it));
 /** What stands in one of the places: `id` is a find, `own` is true for what the class always has, and `both` says that a weapon for both hands leaves no room. */
 export function at(m, { place, nth }) {
   const id = m.finds.filter(q => placeOf(q) === place)[nth],
@@ -305,9 +306,17 @@ const bronzeOf = m => {
   return C.length ? ` It carries ${C.map(c => c.n).join(' and ')}.` : '';
 };
 const goodOf = k => (k === 'potion' || k === 'camp' ? k : WEAPONS[k] ? Shop.newArm(k) : k);
-/** What the class always has stays with somebody who puts on a find in its place, and the smith's work on it counts for the find as well. */
-const own = (m, p) => called({ ...m, finds: m.finds.filter(k => placeOf(k) !== p) }, p === 'weapon' ? 'w' : 'a');
-const instead = (it, m) => (!it.k && ['weapon', 'armour'].includes(placeOf(it)) ? `${m.name} keeps ${own(m, placeOf(it))} as well.` : '');
+/** The armour of the class stays with somebody who puts on a find in its place, with the smith's work on it. */
+const own = m => called({ ...m, finds: m.finds.filter(k => placeOf(k) !== 'armour') }, 'a');
+const instead = (it, m) => (!it.k && placeOf(it) === 'armour' ? `${m.name} keeps ${own(m)} as well.` : '');
+/** What a thing does. The numbers below it show how good a magic weapon is, so this only says what else it can do, and what its kind is like. */
+const wordsOf = (it, m) => {
+  if (it.k) return WEAPONS[it.k].d;
+  const { d, arm, rolled, power, hit } = GEAR[it];
+  if (!arm) return d;
+  if (!rolled) return `${WEAPONS[arm].n}. ${d}`;
+  return [WEAPONS[arm].d, power, m && isA(m, 'mage') && `Spells are ${5 * hit}% harder to resist.`].filter(Boolean).join(' ');
+};
 /** Everything the box says about a thing: its name, what it does, a note, and the numbers that it changes. */
 function explain(S, m, q) {
   if (q.good === 'potion')
@@ -331,9 +340,9 @@ function explain(S, m, q) {
       it,
       no,
       n: Shop.nameOf(it),
-      d: (it.k ? WEAPONS[it.k] : GEAR[it]).d,
+      d: wordsOf(it, no ? null : m),
       note: no ? `${m.name}: ${no.toLowerCase()}.` : off.length ? `Replaces ${off.join(' and ')}.` : instead(it, m),
-      stats: no ? [] : changes(m, Shop.withOn(it, m), !!it.k),
+      stats: no ? [] : changes(m, Shop.withOn(it, m), Shop.placeFor(it) === 'weapon'),
     };
   }
   const o = SPOTS[q.spot],
@@ -344,11 +353,8 @@ function explain(S, m, q) {
     return {
       id: w.id,
       n: p === 'weapon' ? calledWhole(m) : p === 'armour' ? w.n : GEAR[w.id].n,
-      d: GEAR[w.id].d + (p === 'weapon' ? bronzeOf(m) : ''),
-      note:
-        p === 'weapon' || p === 'armour'
-          ? `${m.name} keeps ${own(m, p)} as well.${m.plus[p[0]] ? ` The +${m.plus[p[0]]} from the smith counts here too.` : ''}`
-          : fits,
+      d: wordsOf(w.id, m) + (p === 'weapon' ? bronzeOf(m) : ''),
+      note: p === 'armour' ? `${m.name} keeps ${own(m)} as well.` : fits,
       stats: p === 'weapon' ? changes(m, m, true) : [],
     };
   if (p === 'weapon') return { n: w.n, d: WEAPONS[weaponOf(m)].d + bronzeOf(m), note: fits, stats: changes(m, m, true) };
@@ -456,14 +462,15 @@ function acts(G, m, q, e, shop) {
   const s = { weapon: 'w', armour: 'a' }[SPOTS[q.spot].place];
   if (shop === 'forge' && s) {
     const c = Shop.forgeCost(m, s),
-      max = (m.plus[s] || 0) >= Shop.topOf(S);
+      magic = !mayImprove(m, s),
+      max = stepOf(m, s) >= Shop.topOf(S);
     L.push([
-      max ? 'At its best for now' : S.gold < c ? `Needs ${c} gold` : `Improve: ${c} gold`,
+      magic ? 'Cannot be improved' : max ? 'At its best for now' : S.gold < c ? `Needs ${c} gold` : `Improve: ${c} gold`,
       do_(x => Shop.forge(x, m.id, s), SFX.hit),
-      !max && S.gold >= c,
+      !magic && !max && S.gold >= c,
     ]);
   }
-  if (e.id) L.push(['Take off', do_(x => Shop.takeOff(x, m.id, e.id), SFX.tick, last(m.id)), true]);
+  if (e.id && !GEAR[e.id].arm) L.push(['Take off', do_(x => Shop.takeOff(x, m.id, e.id), SFX.tick, last(m.id)), true]);
   return L;
 }
 /** The box at the lower left. `idle` is what it says while nothing is marked or pointed at. Returns what the key does, or null. */

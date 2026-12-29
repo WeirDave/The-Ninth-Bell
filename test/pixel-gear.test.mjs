@@ -34,7 +34,7 @@ const { sprite, palOf, dress, looks } = await import('../pixel/draw.js'),
 
 const seen = S => S.hi.ops.join(),
   UNSEEN = Object.keys(GEAR).filter(k => placeOf(k) === 'ring'),
-  SHOWN = Object.keys(GEAR).filter(k => !UNSEEN.includes(k));
+  SHOWN = Object.keys(GEAR).filter(k => !UNSEEN.includes(k) && !GEAR[k].rolled);
 /** A weapon for one hand, so that everything can be worn beside it. */
 const single = cls => CHOICE[cls].find(k => WEAPONS[k].near && !WEAPONS[k].both),
   clear = () => {
@@ -138,7 +138,7 @@ test('throwing knives are held one in each hand, unless a find is in the other',
   assert.ok(steel(['lantern'])[0] < left / 2);
 });
 
-test("the smith's work shows at +1, +2 and +3 on every look, with a magic weapon and magic armour too", () => {
+test("the smith's work shows at +1, +2 and +3 on every look, and does not carry over to a find", () => {
   for (const cls in LOOKS)
     LOOKS[cls].forEach((l, look) => {
       for (const s of ['w', 'a'])
@@ -146,14 +146,26 @@ test("the smith's work shows at +1, +2 and +3 on every look, with a magic weapon
           [],
           SHOWN.filter(k => placeOf(k) === (s === 'w' ? 'weapon' : 'armour') && Saga.canWear(who(cls, look, 'human'), k)).slice(0, 1),
         ]) {
-          // A weapon with a light of its own begins to shine more at +2.
-          const steps = (s === 'w' && finds.length ? [0, 2, 3] : [0, 1, 2, 3]).map(n =>
-            seen(figure(who(cls, look, 'human', finds, { w: 0, a: 0, [s]: n }))),
-          );
-          assert.equal(new Set(steps).size, steps.length, `${cls} ${l.name} ${s} ${finds}`);
+          const steps = [0, 1, 2, 3].map(n => seen(figure(who(cls, look, 'human', finds, { w: 0, a: 0, [s]: n }))));
+          assert.equal(new Set(steps).size, finds.length ? 1 : steps.length, `${cls} ${l.name} ${s} ${finds}`);
         }
       clear();
     });
+});
+
+test('everything that is rolled can be drawn on whoever may use it, and shows that it is magic', () => {
+  for (const cls of ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'])
+    for (const k of Object.keys(GEAR).filter(q => GEAR[q].rolled && !/-(ward|swift)$/.test(q))) {
+      const wep = GEAR[k].arm || (GEAR[k].hand ? { cleric: 'mace' }[cls] || 'sword' : single(cls)),
+        m = who(cls, 0, 'human', [], { w: 0, a: 0 }, wep);
+      if (!Saga.fits(k, m)) continue;
+      const bare = seen(figure(m));
+      m.finds = [k];
+      const S = figure(m);
+      sound(S, `${cls} with ${k}`);
+      assert.notEqual(seen(S), bare, `${cls} with ${k}`);
+    }
+  clear();
 });
 
 test('putting something on, taking it off and a visit to the smith change every picture at once', () => {

@@ -465,7 +465,7 @@ test('the screen of the skills can be read, clicked and played with the keys', (
     assert.ok(r.tries);
     assert.ok(draw(G).includes('Go on'), 'the die lies there until somebody goes on');
     ui.now += 60000;
-    assert.ok(draw(G).includes('Needed'));
+    assert.match(draw(G), /Needed|Bonus/);
     if (S.talk.roll) key(G, 'f');
     assert.ok(S.talk.said);
     draw(G);

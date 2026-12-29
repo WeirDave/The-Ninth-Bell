@@ -338,11 +338,11 @@ function sum(R, word) {
   return `${word} ${n}${add}. Needed ${base}.${but}`;
 }
 export const needed = R => sum(R, R.n === 20 || R.n === 1 ? 'Natural' : 'Rolled');
-/** What a natural 20 brought on top of the rest. */
-function bonus(R, y, most = 3) {
-  wrap('Bonus: ' + R.bonus.join(', ').replace(/\.,/g, ','), 400)
-    .slice(0, most)
-    .forEach((l, i) => mid(W / 2, y + i * 11, l, '#ffe9a0'));
+/** What a natural 20 brought on top of the rest. Returns how many lines it took. */
+function bonus(R, y, most = 3, gap = 11) {
+  const L = wrap('Bonus: ' + R.bonus.join(', ').replace(/\.,/g, ','), 400).slice(0, most);
+  L.forEach((l, i) => mid(W / 2, y + i * gap, l, '#ffe9a0'));
+  return L.length;
 }
 /** The rolls whose die lay on the screen until somebody went on. What came of them does not repeat the numbers. */
 const seen = new WeakSet();
@@ -350,10 +350,11 @@ export const haveSeen = R => seen.add(R);
 /** The same under the result, for whoever plays without the die. A bonus is part of what came of it, and is always there. */
 export const resultOf = R =>
   [!seen.has(R) && needed(R), R.n === 20 && R.bonus && 'Bonus: ' + R.bonus.join(', ').replace(/\.,/g, ',')].filter(Boolean);
+/** Returns where the next line can stand. */
 export function drawResult(R, y) {
   const best = R.n === 20;
   if (!seen.has(R)) mid(W / 2, y, needed(R), best ? GOLD : DIM);
-  if (best && R.bonus) bonus(R, y + 12);
+  return best && R.bonus ? y + 9 + 9 * bonus(R, y + 9, 2, 9) : y + 13;
 }
 
 // ---------- the dice of a fight

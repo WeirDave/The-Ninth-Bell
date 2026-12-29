@@ -121,8 +121,17 @@ export function dress(S) {
   }
   assert.fail('dressing never ends');
 }
+/** What helps nobody is sold. */
+function clearOut(S) {
+  for (const m of S.party)
+    for (let i = Saga.packOf(m).length - 1; i >= 0; i--) {
+      const k = m.pack[i];
+      if (k.k || !S.party.some(q => Saga.lifts(q, k))) assert.ok(Market.sell(S, m.id, i));
+    }
+}
 export function town(S) {
   dress(S);
+  clearOut(S);
   Market.settle(S);
   Market.tend(S);
   if (Saga.sleep(S) && S.stage === 'spells') {
@@ -223,7 +232,9 @@ export function campaign(seed, classes, tries = 8, tough) {
         settle(S, r);
         assert.equal(S.stage, 'prep');
       }
-      Saga.take(S, 0);
+      // Whoever plays takes what helps somebody, if there is such a thing.
+      const best = S.offers.findIndex(o => o.k === 'plus' || (o.k === 'find' && S.party.some(m => Saga.lifts(m, o.id))));
+      Saga.take(S, Math.max(0, best));
       settle(S, r);
       for (const t of L.things.filter(q => q.room === R.id && !q.used)) {
         Saga.meet(S, t.id, true);

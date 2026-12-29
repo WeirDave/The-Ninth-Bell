@@ -124,14 +124,15 @@ function empty(S, t, forced) {
   S.gold += g;
   S.potions += p;
   const L = [`${g} gold pieces`, p && (p > 1 ? p + ' healing potions' : 'a healing potion')].filter(Boolean),
-    k = hasFind(S, t.find) ? null : t.find;
+    k = t.find && !GEAR[t.find].rolled && hasFind(S, t.find) ? null : t.find;
   // What came out is kept for the picture of the open chest.
   t.got = { gold: g, potions: p };
   if (!k) return L.join(' and ');
   const m = give(S, k);
+  delete t.find;
   t.got.find = k;
-  t.got.pic = picOf(k, m);
-  const it = `${GEAR[k].n} (${kindWord(k, m)})`;
+  t.got.pic = picOf(k);
+  const it = `${GEAR[k].n} (${kindWord(k)})`;
   return `${[...L, it].join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${GEAR[k].n} is in the bag of ${m.name} now`;
 }
 /** A chest that is open is looked into in the halls: the lid goes up, the things come out, and then it is said what they are. */

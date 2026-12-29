@@ -1,6 +1,6 @@
 // Everything that costs or pays something in Vessen, and what an answer in a conversation does. No drawing, so all of it can be tested.
 import { GEAR, POTION, rng, placeOf } from './rules.js';
-import { CHOICE, RARE, WEAPONS, mayUse, weaponOf } from './weapons.js';
+import { CHOICE, RARE, WEAPONS, mayUse, usual, weaponOf } from './weapons.js';
 import { isA, isPair, leaderOf } from './classes.js';
 import { checkMod } from './party.js';
 import { LATE_FROM, CORES, CORE_COST, SECOND_COST, coresOf } from './late.js';
@@ -15,14 +15,18 @@ import {
   wear,
   letGo,
   packOf,
-  hasFind,
+  treasure,
+  putDown,
+  mayImprove,
+  improve,
+  stepOf,
+  at,
   topOf,
   forget,
   wearyOf,
   shortOf,
   mayLearn,
   canRaise,
-  early,
   alone,
 } from './saga.js';
 export { alone };
@@ -107,8 +111,11 @@ export function dismiss(S, id) {
   const back = refundOf(S, S.party[i]),
     fresh = S.party[i].since === S.visit && !S.party[i].trod,
     [m] = S.party.splice(i, 1);
+  const armed = at(m, 'weapon');
   // What they wore and carried stays with the party, in the bag of the first.
   packOf(S.party[0]).push(...m.finds, ...packOf(m));
+  if (armed) Object.assign(m, { wep: usual(m.cls), shot: 0 });
+  delete m.low;
   m.finds = [];
   delete m.pack;
   S.gold += back;
@@ -187,16 +194,12 @@ export function priceOf(id) {
   );
 }
 
-/** Three finds for sale, at least two of which somebody in the party can use and does not have. */
+/** Three finds for sale from the same table as in the abbey. Somebody in the party can use at least two of them. */
 function stockFor(S, r) {
-  const all = Object.keys(GEAR).filter(id => !GEAR[id].late || !early(S, id)),
-    use = all.filter(id => !hasFind(S, id) && S.party.some(m => fits(id, m))),
-    L = [];
+  const L = [];
   while (L.length < 3) {
-    const from = (L.length < 2 ? use : all).filter(id => !L.includes(id));
-    const next = pick(r, from.length ? from : all.filter(id => !L.includes(id)));
-    if (!next) break;
-    L.push(next);
+    const id = treasure(S, S.deepest || 1, L, r);
+    if (L.length > 1 || S.party.some(m => fits(id, m))) L.push(id);
   }
   return L;
 }
@@ -229,18 +232,10 @@ export const whyWear = (it, m) =>
           : GEAR[it].hand && isA(m, ...GEAR[it].cls)
             ? 'No hand is free'
             : 'Cannot use it';
-/** The ordinary weapon that somebody has, as an item. A find in its place only covers it. */
-export const ownArm = m => ({ k: weaponOf(m), plus: m.plus.w || 0, shot: m.shot || 0 });
-const findArm = m => m.finds.find(k => placeOf(k) === 'weapon');
 /** Puts something on that is not in a bag any more. What was there goes into the bag of the same person. */
 function don(it, m) {
   if (!isArm(it)) return wear(it, m);
-  const f = findArm(m);
-  if (f) {
-    m.finds = m.finds.filter(k => k !== f);
-    packOf(m).push(f);
-  }
-  packOf(m).push(ownArm(m));
+  packOf(m).push(putDown(m));
   Object.assign(m, { wep: it.k, shot: it.shot || 0, plus: { ...m.plus, w: it.plus } });
   letGo(m);
 }
@@ -263,7 +258,8 @@ export function equip(S, id, i) {
 }
 export function takeOff(S, id, k) {
   const m = member(S, id);
-  if (!m?.finds.includes(k)) return false;
+  // A weapon is only ever changed for another one.
+  if (!m?.finds.includes(k) || GEAR[k].arm) return false;
   return deal(S, `${m.name} takes off ${nameOf(k)}`, () => {
     m.finds = m.finds.filter(q => q !== k);
     packOf(m).push(k);
@@ -291,7 +287,7 @@ export function sell(S, id, i) {
 }
 
 // Everything that is done with things in town can be taken back in turn, until the party goes down. Each step keeps what everybody had before it.
-const KEPT = ['wep', 'plus', 'traded', 'core', 'core2', 'shot', 'finds', 'pack'],
+const KEPT = ['wep', 'plus', 'traded', 'core', 'core2', 'shot', 'low', 'finds', 'pack'],
   COUNTED = ['gold', 'potions', 'camps'],
   STEPS = 30,
   copy = q => JSON.parse(JSON.stringify(q));
@@ -404,13 +400,13 @@ export function sellParts(S) {
 
 /** What the next improvement costs for something that has `n` already. */
 const stepCost = n => 40 + 30 * n;
-export const forgeCost = (m, slot) => stepCost(m.plus[slot] || 0);
+export const forgeCost = (m, slot) => stepCost(stepOf(m, slot));
 export function forge(S, id, slot) {
   const m = member(S, id);
-  if (!m || (m.plus[slot] || 0) >= topOf(S) || S.gold < forgeCost(m, slot)) return false;
+  if (!m || !mayImprove(m, slot) || stepOf(m, slot) >= topOf(S) || S.gold < forgeCost(m, slot)) return false;
   return deal(S, `the improvement for ${m.name}`, () => {
     pay(S, forgeCost(m, slot));
-    m.plus[slot] = (m.plus[slot] || 0) + 1;
+    improve(m, slot);
   });
 }
 /** Bastien can work bronze from the lower foundry into a weapon, once the party has been there. See CORES in late.js. */
@@ -446,7 +442,7 @@ export const betterBy = (m, slot) =>
           : '+5% to hit and +1 damage.';
 
 /** Bastien exchanges what somebody arrived with for another ordinary weapon, for nothing, because they have come to save the town: once for each person, and only before their first trip down. He keeps the old one, so it must not have been improved for gold. */
-export const mayTrade = m => !m.trod && !m.traded && !m.plus.w && !isDead(m);
+export const mayTrade = m => !m.trod && !m.traded && !m.plus.w && !at(m, 'weapon') && !isDead(m);
 export function trade(S, id, k) {
   const m = member(S, id);
   if (!m || !mayTrade(m) || !CHOICE[m.cls].includes(k) || k === weaponOf(m)) return false;
@@ -550,7 +546,7 @@ export function advice(S) {
   // Without the gold for it the chapel can do nothing more, and the advice would never change.
   if (hurt(0.8) && S.gold >= healAllCost(S))
     return { place: 'chapel', t: 'Not everybody is well. Brother Anselm at the chapel can heal the rest of the wounds.' };
-  if (S.deepest && living(S).some(m => ['w', 'a'].some(s => m.plus[s] < topOf(S) && S.gold >= forgeCost(m, s)))) {
+  if (S.deepest && living(S).some(m => ['w', 'a'].some(s => mayImprove(m, s) && stepOf(m, s) < topOf(S) && S.gold >= forgeCost(m, s)))) {
     return { place: 'forge', t: 'There is gold to spend. Bastien can improve weapons and armour.' };
   }
   if (living(S).some(m => !whyTemper(S, m)))

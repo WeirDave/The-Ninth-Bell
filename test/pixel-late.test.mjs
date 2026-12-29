@@ -373,13 +373,13 @@ test('every find of the last levels has words, a picture, a place and somebody w
     const S = game(SEED + d, ['fighter', 'mage', 'cleric', 'thief']);
     S.depth = S.deepest = d;
     assert.equal(
-      Saga.usable(S).some(k => GEAR[k].late),
+      Saga.mayTurnUp(S).some(k => GEAR[k].late),
       d >= LATE_FROM,
     );
     S.depth = d - 1;
     S.deepest = d - 1;
     assert.equal(
-      Saga.usable(S, d).some(k => GEAR[k].late),
+      Saga.mayTurnUp(S, d).some(k => GEAR[k].late),
       d >= LATE_FROM,
       'the vault of a level knows which level it is on',
     );

@@ -196,7 +196,7 @@ test('Joss hands over the parcel once the party has been down far enough, and on
     S.deepest = d;
     S.stage = 'town';
     assert.ok(hasNews(S, 'innkeeper'));
-    assert.ok(!Saga.usable(S).includes(k), 'it is not found anywhere else');
+    assert.ok(!Saga.mayTurnUp(S).includes(k), 'it is not found anywhere else');
     Saga.speak(S, 'innkeeper');
     assert.equal(S.talk.id, 'past:gift');
     const { t, O } = show(S);

@@ -29,7 +29,7 @@ import {
 } from './walk.js';
 import { CROSS, SHEET } from './map.js';
 import { drawTown, townKey, drawBehind, glow } from './town.js';
-import { betterBy } from './market.js';
+import { betterBy, worthOf } from './market.js';
 import * as Thief from './thief.js';
 import * as Skills from './skills.js';
 import { SKILLS, heard, outlook, triesOf, stillUp } from './approach.js';
@@ -829,8 +829,8 @@ function drawSkills(G) {
     L.forEach((l, i) =>
       text(82, Math.round(91 + (72 - L.length * 11) / 2) + 2 + i * 11, l, i >= plain.length ? DIM : T.ok ? '#d8f0c8' : '#ffc0b0'),
     );
-    if (T.roll) drawResult(T.roll, 165);
-    if (T.gains.length) mid(W / 2, T.roll?.bonus ? 189 : 178, wrap(T.gains.join('. ').replaceAll('..', '.'), 460)[0], GOLD);
+    const next = T.roll ? drawResult(T.roll, 165) : 178;
+    if (T.gains.length) mid(W / 2, next, wrap(T.gains.join('. ').replaceAll('..', '.'), 460)[0], GOLD);
     wideButton(W / 2 - 55, 202, 110, keyed('Go on'), () => leaveResult(G), true, 22);
     party(G);
     return;
@@ -953,9 +953,13 @@ function drawReward(G) {
         const F = GEAR[o.id];
         return {
           t: F.n,
-          sub: forWhom(o, m.name, S.offers.length, m),
+          sub: !o.idle
+            ? forWhom(o, m.name, S.offers.length)
+            : S.offers.length > 2
+              ? `Only to sell: ${worthOf(o.id)} gold`
+              : `Nobody can use it. Pell pays ${worthOf(o.id)} gold.`,
           d: F.d,
-          icon: picOf(o.id, m),
+          icon: picOf(o.id),
           glow: '#' + (Object.values(F.pal)[0] || 'ffd860'),
           f,
           on,
@@ -963,7 +967,7 @@ function drawReward(G) {
       }
       if (o.k === 'plus')
         return {
-          t: Saga.called({ ...m, plus: { ...m.plus, [o.slot]: m.plus[o.slot] + 1 } }, o.slot),
+          t: Saga.called(Saga.improved(m, o.slot), o.slot),
           sub: forWhom(o, m.name, S.offers.length),
           d: BETTER(m, o.slot),
           icon: at(m, { place: o.slot === 'w' ? 'weapon' : 'armour', nth: 0 }).pic,
@@ -1106,7 +1110,7 @@ function drawLeave(G) {
       b = { x, y, w: 178, h: 21 },
       over = inBox(b);
     panel(x, y, b.w, b.h, on ? GOLD : over ? '#a88654' : '#5c4a46', on ? '#3a2430' : '#1a1524');
-    icon(picOf(k, h), x + 5, y + 4);
+    icon(picOf(k), x + 5, y + 4);
     text(x + 24, y + 7, GEAR[k].n, on ? CR : OR);
     button(
       x,

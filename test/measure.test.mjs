@@ -9,7 +9,7 @@ import { needOf, diceOf, foeHp } from '../pixel/rules.js';
 import { XP } from '../pixel/party.js';
 import { full } from '../pixel/sheet.js';
 import { armsOf } from '../pixel/weapons.js';
-import { growOf } from '../pixel/saga.js';
+import { growth } from '../pixel/saga.js';
 const M = await load(),
   { R, I, D, MS } = M,
   AB = { str: 17, dex: 15, con: 16, int: 17, wis: 16, cha: 17 };
@@ -109,7 +109,7 @@ test('every creature has numbers, and the shared ones have those of the pixel ve
   const g = game('ordinary');
   g.enter('l2');
   const E = edgeOf(ORDINARY, 2, 3),
-    grow = growOf({ tough: ORDINARY, depth: 2, party: g.party.map(() => ({ hp: 1 })) });
+    grow = growth({ tough: ORDINARY, depth: 2, party: g.party.map(() => ({ hp: 1 })) });
   for (const [k, q] of Object.entries({ skeleton: 'skel', skelguard: 'guard', ghoul: 'ghoul' })) {
     const f = g.spawnFoe({ m: k, x: g.hero.x, z: g.hero.z }),
       F = FOES[q];

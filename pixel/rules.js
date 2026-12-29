@@ -8,6 +8,7 @@ import { MAGIC, MAGIC_TEXT, BEASTS } from './magic.js';
 import { NEED, STAND, LAST_TOLL } from './goals.js';
 import * as Feats from './feats.js';
 import { LATE_GEAR } from './late.js';
+import { ROLLED } from './treasure.js';
 export const GW = 11,
   GH = 10;
 /** What a healing potion costs in both kinds of game, and what it heals: how many dice, their sides, and what is added. */
@@ -297,6 +298,7 @@ export const GEAR = {
     dmg: 2,
     pal: { c: '58c8f8', w: 'f6ffff' },
     slot: 'arm',
+    arm: 'sword',
   },
   cinder: {
     n: 'Cinderlight +1',
@@ -309,6 +311,7 @@ export const GEAR = {
     price: 170,
     pal: { c: 'ff8a28', w: 'fff0a0' },
     slot: 'arm',
+    arm: 'broad',
   },
   plate: {
     n: "The Reeve's Plate +2",
@@ -327,6 +330,7 @@ export const GEAR = {
     dmg: 2,
     pal: { m: '9cf07a' },
     slot: 'arm',
+    arm: 'bow',
   },
   widow: {
     n: "The Widow's Answer +2",
@@ -337,6 +341,7 @@ export const GEAR = {
     triple: 1,
     pal: { m: 'f07ad8' },
     slot: 'arm',
+    arm: 'dirk',
   },
   boots: {
     n: 'Boots of Striding',
@@ -357,6 +362,7 @@ export const GEAR = {
     more: { turn: 1 },
     pal: { n: 'ffd860', m: 'fff4c0', M: 'c08830' },
     slot: 'arm',
+    arm: 'mace',
   },
   pilgrim: {
     n: "Pilgrim's Rest",
@@ -376,6 +382,7 @@ export const GEAR = {
     price: 180,
     pal: { l: 'b8d0ff' },
     slot: 'arm',
+    arm: 'staff',
   },
   cloak: {
     n: 'Cloak of Protection +2',
@@ -396,6 +403,7 @@ export const GEAR = {
     more: { lay: 1 },
     pal: { c: 'fff0a0', w: 'ffffff' },
     slot: 'arm',
+    arm: 'sword',
   },
   gravemark: {
     n: 'Gravemark +3',
@@ -405,6 +413,7 @@ export const GEAR = {
     dmg: 3,
     pal: { c: 'c080ff', w: 'f0e0ff' },
     slot: 'arm',
+    arm: 'bastard',
   },
   rain: {
     n: 'First Rain +2',
@@ -414,6 +423,7 @@ export const GEAR = {
     dmg: 2,
     pal: { l: '6ad4e8' },
     slot: 'arm',
+    arm: 'longbow',
   },
   needle: {
     n: 'The Last Candle +2',
@@ -424,6 +434,7 @@ export const GEAR = {
     fire: 1,
     pal: { m: 'ff9a4a' },
     slot: 'arm',
+    arm: 'short',
   },
   bellhammer: {
     n: "The Sexton's Due +3",
@@ -433,6 +444,7 @@ export const GEAR = {
     dmg: 3,
     pal: { n: '9ad0ff', m: 'e8f8ff' },
     slot: 'arm',
+    arm: 'hammer',
   },
   ashstaff: {
     n: 'Cold Ash +2',
@@ -443,6 +455,7 @@ export const GEAR = {
     pow: 2,
     pal: { l: 'e87a3a' },
     slot: 'arm',
+    arm: 'staff',
   },
   shadow: {
     n: 'Coat of Nine Pockets +2',
@@ -578,14 +591,15 @@ export const GEAR = {
     at: 'ring',
   },
   ...LATE_GEAR,
+  ...ROLLED,
 };
 /** The number in the name of a find, or 0. */
 export const numberOf = k => +(GEAR[k].n.match(/\+(\d)$/)?.[1] || 0);
 /** What a find is, for somebody who has only its name to go by. Slippers turn blows aside a little, but nobody would call them armour. */
-export const sortOf = (k, m) => {
+export const sortOf = k => {
   const p = placeOf(k);
-  if (p === 'weapon') return m ? `Magic ${WEAPONS[weaponOf(m)].n}` : 'Magic weapon';
-  if (p === 'offhand') return { lowgate: 'Magic shield', parry: 'Magic knife', lantern: 'Magic lantern' }[k];
+  if (p === 'weapon') return `Magic ${WEAPONS[GEAR[k].arm].n}`;
+  if (p === 'offhand') return { parry: 'Magic knife', lantern: 'Magic lantern' }[k] || 'Magic shield';
   return {
     head: 'Magic headgear',
     armour: 'Magic armour',
@@ -600,10 +614,10 @@ export const sortOf = (k, m) => {
 export const PLACES = ['head', 'armour', 'hands', 'legs', 'feet', 'weapon', 'offhand', 'ring', 'neck'],
   roomIn = p => (p === 'ring' ? 2 : 1),
   placeOf = k => (GEAR[k].slot ? 'weapon' : GEAR[k].at || 'armour');
-/** The picture of a find, by its name in icons.js. A magic weapon has the shape of what `m` carries, or without anybody of what is usual for its class. */
-export const picOf = (k, m) => {
+/** The picture of a find, by its name in icons.js. */
+export const picOf = k => {
   const p = placeOf(k);
-  return GEAR[k].pic || (p === 'weapon' ? (m ? weaponOf(m) : usual(GEAR[k].cls[0])) : p === 'offhand' ? 'wall' : 'worn_' + p);
+  return GEAR[k].pic || (p === 'weapon' ? GEAR[k].arm : p === 'offhand' ? 'wall' : 'worn_' + p);
 };
 /** The picture of what somebody wears on their body when it is no find, by its name. */
 export const suitOf = n => (/robe/i.test(n) ? 'worn_robe' : /leather/i.test(n) ? 'worn_leather' : 'worn_armour');

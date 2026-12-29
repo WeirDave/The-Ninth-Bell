@@ -272,13 +272,16 @@ export function lookOf(m) {
     arm = m.finds.find(k => GEAR[k].slot),
     { w = 0, a = 0 } = m.plus,
     worn = { w, a, tone: {} };
+  // The smith's work is on the ordinary weapon and armour, and a find is worn in place of them.
+  if (arm) worn.w = 0;
   if (arm) Object.assign(pal, edged(wep, Object.values(GEAR[arm].pal)));
   else if (w) Object.assign(pal, edged(wep, SHINE[Math.min(5, w)]));
   for (const k of m.finds) {
     const p = placeOf(k),
       n = +(GEAR[k].n.match(/\+(\d)$/)?.[1] || 0);
-    worn[p] = k;
-    worn.tone[p] = toneOf(n + (n && p === 'weapon' ? w : 0));
+    worn[p] = GEAR[k].look || k;
+    if (p === 'armour') worn.a = 0;
+    worn.tone[p] = toneOf(n);
   }
   if (!arm && w > 1) worn.tone.weapon = toneOf(w);
   if (m.core) worn.tone.weapon = CORES[m.core].c;

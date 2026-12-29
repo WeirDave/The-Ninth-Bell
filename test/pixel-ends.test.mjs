@@ -168,7 +168,7 @@ test('the floors of these rooms fit every pair of doors that a level can give th
         if (a.side !== b.side) assert.equal(layRoom(rng(base + a.x * 7 + b.y), { goal: 'slay', doors: [a, b], only: plan }).plan, plan);
 });
 
-test('the find of such a room is one that somebody in the party can wear', () => {
+test('such a room always offers three finds, and each goes to somebody who can use it if there is anybody', () => {
   for (const [i, party] of [
     ['fighter', 'mage'],
     ['cleric', 'thief'],
@@ -185,14 +185,16 @@ test('the find of such a room is one that somebody in the party can wear', () =>
       F.over = 'won';
       Saga.won(S, F);
       const L = S.offers.filter(o => o.k === 'find');
-      assert.ok(L.length, `${party} on level ${d}`);
+      assert.equal(L.length, 3, `${party} on level ${d}`);
       for (const o of L)
-        assert.ok(
+        assert.equal(
+          !o.idle,
           Saga.fits(
             o.id,
             S.party.find(m => m.id === o.who),
           ),
         );
+      for (const o of L.filter(q => q.idle)) assert.ok(!S.party.some(m => Saga.fits(o.id, m)));
       assert.equal(S.haul.where, `The ${FOES[r.pack[0]].name} was guarding this.`);
     }
 });

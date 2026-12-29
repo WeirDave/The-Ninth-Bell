@@ -57,6 +57,7 @@ export const LATE_GEAR = {
     price: 300,
     pal: { c: 'ffb45a', w: 'fff0c8' },
     slot: 'arm',
+    arm: 'hammer',
     d: '+10% to hit and +2 damage. Every blow also rings through all enemies beside the first, for 1d6.',
   },
   longshadow: {
@@ -68,6 +69,7 @@ export const LATE_GEAR = {
     price: 300,
     pal: { m: '7a6ab0' },
     slot: 'arm',
+    arm: 'composite',
     d: '+15% to hit and +3 damage. Half of all attacks from hiding do not give its owner away.',
   },
   beads: {

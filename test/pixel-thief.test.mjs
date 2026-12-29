@@ -748,8 +748,9 @@ test('a chest behind a hidden door gives its find even when it is broken, and ne
       c = L.things.find(o => o.behind && o.find);
     if (!c) continue;
     some++;
-    const has = () => S.party.flatMap(m => [...m.finds, ...(m.pack || [])]).filter(k => k === c.find).length;
-    assert.ok(!L.rooms.some(R => R.find === c.find));
+    const prize = c.find,
+      has = () => S.party.flatMap(m => [...m.finds, ...(m.pack || [])]).filter(k => k === prize).length;
+    assert.ok(!L.rooms.some(R => R.find === prize));
     assert.equal(has(), 0);
     Saga.meet(S, c.id, true);
     assert.ok(Thief.force(S));

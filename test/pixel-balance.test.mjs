@@ -2,11 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import './sim/screen.mjs';
+import { KINDS, ODDS } from '../pixel/treasure.js';
 import { edgeOf, readStrength, GENTLE, ORDINARY, STRONGER } from '../pixel/danger.js';
 import * as Saga from '../pixel/saga.js';
 import * as Market from '../pixel/market.js';
 import * as Skills from '../pixel/skills.js';
-import { Fight, GEAR, about, blastDice, boltsOf, explain } from '../pixel/rules.js';
+import { Fight, GEAR, PLACES, placeOf, numberOf, about, blastDice, boltsOf, explain } from '../pixel/rules.js';
 import { SEED, game } from './sim/games.mjs';
 
 test('the smith goes one step further from the third level, and another from the fifth', () => {
@@ -29,19 +30,99 @@ test('a better find is offered to somebody who already has one, and +3 waits for
     [m] = S.party;
   m.finds = ['cinder'];
   S.depth = 1;
+  m.wep = 'broad';
   assert.ok(!Saga.canWear(m, 'sword2'));
   const big = Object.keys(GEAR).filter(k => / \+3$/.test(GEAR[k].n));
   assert.ok(big.length);
-  assert.ok(!Saga.usable(S).some(k => big.includes(k)));
+  assert.ok(!Saga.mayTurnUp(S).some(k => big.includes(k)));
   S.depth = 3;
-  assert.ok(Saga.usable(S).some(k => big.includes(k)));
-  const k = big.find(k => Saga.lifts(m, k));
+  assert.ok(Saga.mayTurnUp(S).some(k => big.includes(k)));
+  const k = big.find(k => GEAR[k].arm && Saga.lifts(m, k));
   assert.ok(k);
   const who = Saga.give(S, k);
   assert.deepEqual([who.pack, m.finds], [[k], ['cinder']], 'nobody puts it on by themselves');
   Saga.wear(k, m);
   assert.deepEqual([m.finds, m.pack.includes('cinder')], [[k], true]);
   assert.ok(!Saga.lifts(m, 'cinder'));
+});
+test('finds are rolled on a table that does not look at the party, and get better further down', () => {
+  assert.equal(
+    Object.values(KINDS).reduce((a, n) => a + n),
+    100,
+  );
+  for (const L of ODDS)
+    assert.equal(
+      L.reduce((a, n) => a + n),
+      100,
+    );
+  const S = game(SEED, ['mage', 'mage']),
+    mean = [];
+  for (let d = 1; d <= 6; d++) {
+    S.depth = S.deepest = d;
+    const L = Array.from({ length: 1500 }, () => Saga.treasure(S)),
+      magic = L.filter(k => GEAR[k].rolled);
+    mean.push(magic.reduce((a, k) => a + numberOf(k), 0) / magic.length);
+    assert.ok(new Set(L).size > 60);
+    assert.ok(
+      L.some(k => !S.party.some(m => Saga.fits(k, m))),
+      'some of it is for others',
+    );
+    assert.ok(d > 2 || L.every(k => numberOf(k) < 3));
+    for (const p of PLACES)
+      assert.ok(
+        L.some(k => placeOf(k) === p),
+        `${p} on level ${d}`,
+      );
+  }
+  for (let d = 1; d < 6; d++) assert.ok(mean[d] > mean[d - 1]);
+  // There is only one of what has a name of its own.
+  S.party[1].pack = ['cinder'];
+  assert.ok(!Saga.mayTurnUp(S).includes('cinder'));
+  assert.ok(!Saga.treasure(S, 1, ['ring']).includes('cinder'));
+});
+test('a find is only what its name says, and the smith makes that very thing better', () => {
+  const S = game(SEED, ['fighter', 'mage'], 5000),
+    [m] = S.party;
+  S.stage = 'town';
+  m.wep = 'sword';
+  m.plus = { w: 3, a: 2 };
+  m.shot = 0;
+  const bare = Saga.full({ ...m, plus: { w: 0, a: 0 } });
+  m.pack = ['axe+1', 'plate+1'];
+  assert.ok(Market.equip(S, m.id, 0));
+  assert.deepEqual(
+    [m.wep, m.finds, m.pack.at(-1)],
+    ['axe', ['axe+1'], { k: 'sword', plus: 3, shot: 0 }],
+    'the old one goes into the bag as it is',
+  );
+  assert.equal(Saga.full(m).hit, bare.hit + 1);
+  assert.equal(Saga.called(m, 'w'), 'Battle Axe +1');
+  assert.ok(Market.equip(S, m.id, 0));
+  assert.equal(Saga.full(m).ac, bare.ac - 1);
+  const gold = S.gold;
+  assert.ok(Market.forge(S, m.id, 'w'));
+  assert.deepEqual([m.finds.includes('axe+2'), gold - S.gold], [true, 70]);
+  while (Market.forge(S, m.id, 'w'));
+  assert.equal(Saga.called(m, 'w'), 'Battle Axe +3', 'up to the same limit');
+  while (Market.canUndo(S)) assert.ok(Market.undo(S));
+  assert.deepEqual([m.wep, m.plus, m.finds], ['sword', { w: 3, a: 2 }, []]);
+  // What has a name of its own stays as it is.
+  m.pack = ['cinder'];
+  assert.ok(Market.equip(S, m.id, 0));
+  assert.equal(Market.forge(S, m.id, 'w'), false);
+  // Changing weapons does not fill a quiver.
+  m.pack = ['bow+1', 'sling+1'];
+  assert.ok(Market.equip(S, m.id, 0));
+  m.shot = 7;
+  assert.ok(Market.equip(S, m.id, 0));
+  assert.equal(m.shot, 0);
+  assert.ok(Market.equip(S, m.id, m.pack.indexOf('bow+1')));
+  assert.equal(m.shot, 7);
+  // Before version 4.59.0 a magic weapon lay over the ordinary one.
+  const old = JSON.parse(JSON.stringify(S));
+  Object.assign(old.party[0], { wep: 'great', plus: { w: 2, a: 0 }, finds: ['cinder'], pack: [] });
+  const T = Saga.load(JSON.stringify(old)).party[0];
+  assert.deepEqual([T.wep, T.plus.w, T.finds, T.pack], ['broad', 0, ['cinder'], [{ k: 'great', plus: 2, shot: 7 }]]);
 });
 test('Fireball and Magic Missile grow with the level, and an old saved fight keeps its numbers', () => {
   for (let l = 2; l < 9; l++) {
@@ -56,7 +137,7 @@ test('Fireball and Magic Missile grow with the level, and an old saved fight kee
   assert.match(explain({ name: 'A', lv: 8 }, 'fireball'), /7 to 42 damage \(7d6\)/);
   assert.match(explain({ name: 'A', lv: 4 }, 'missile'), /^Four/);
 });
-test('somebody alone has it no easier: they meet every enemy of a room, as strong as for four people', () => {
+test('somebody alone has it no easier: they meet every enemy of a room, at least as strong as for four people', () => {
   const meet = L => {
     const S = game(SEED, L);
     S.tough = STRONGER;
@@ -71,8 +152,10 @@ test('somebody alone has it no easier: they meet every enemy of a room, as stron
     assert.equal(r.pack.length, n);
     return Saga.battle(S, false).foes.map(f => [f.max, f.hit, f.dmg]);
   };
-  const one = meet(['fighter']);
-  assert.deepEqual(one, meet(['fighter', 'thief', 'cleric', 'mage']));
+  const one = meet(['fighter']),
+    four = meet(['fighter', 'thief', 'cleric', 'mage']);
+  assert.equal(one.length, four.length);
+  one.forEach((f, i) => f.forEach((n, j) => assert.ok(n >= four[i][j])));
   assert.ok(one[0][0] > meet(['fighter', 'thief'])[0][0]);
 });
 test('no level is a wall for a full party, and somebody alone meets more than four people do', () => {

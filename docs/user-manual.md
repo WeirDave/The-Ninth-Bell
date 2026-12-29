@@ -253,7 +253,7 @@ A click on a picture only marks it and explains it in the box at the lower left.
 |---|---|
 | **"Buy"** | Puts it into the bag of the person on the right, also if they cannot use it. What they wear stays as it is. |
 | **"Equip"** | Puts on something from the bag. What was in its place goes into the bag. |
-| **"Take off"** | Puts a find that is worn into the bag. |
+| **"Take off"** | Puts a find that is worn into the bag. A weapon has no such button: it is exchanged for another one with "Equip". |
 | **"Give to..."** | Asks who should get it, and puts it into their bag. |
 | **"Sell"** | Sells something from the bag. Both shops buy everything. |
 | **"Undo"** | At the top, beside "Talk to". It takes back the last of these steps, and an improvement or bronze as well. Pressed again, it takes back the one before. This works until the party goes down to the abbey. |
@@ -278,7 +278,9 @@ Bastien improves weapons and armour. Mark the weapon or the body armour that som
 
 **Weapons for sale:** every ordinary weapon for 50 gold, and a few rarer ones, which are different after every trip. An ordinary weapon starts without improvements, and a rarer one starts at +1. See [Weapons](#weapons).
 
-**Improvements belong to the weapon.** They do not go over to another one, and come back when the old weapon is equipped again. A find that is used as a weapon also has the improvements of the ordinary weapon that its owner keeps, and the same is true for body armour.
+**Improvements belong to the weapon.** They do not go over to another one, and are still there when the old weapon is equipped again. The same is true for armour: while somebody wears magic armour, the improvements of their ordinary armour do not count.
+
+**Magic weapons and armour** can be improved as well, up to the same limit. A Short Bow +1 becomes a Short Bow +2, for the price of the second step. Only a find with a name of its own, such as The Old Guard +2, stays as it is.
 
 **"Exchange, for nothing"** appears for a weapon that the person can use, once for each person, before their first trip and before their weapon has been improved. Bastien keeps the old weapon.
 
@@ -306,7 +308,7 @@ Pell sells these things, with the price under each. See [Buying, selling and sha
 
 - **Healing potions** for 25 gold each.
 - **Camping gear** for 75 gold, and 20 more with each level that has been reached. See [Resting](#resting).
-- **Finds**. The rarest finds are for sale only from the fifth level of the halls.
+- **Three finds**, rolled on the same [table](#magic-weapons-armour-and-other-finds) as those in the abbey. The rarest are for sale only from the fifth level of the halls.
 - **Trap parts** from disarmed traps, which Pell only buys. "Sell trap parts", beside his picture, sells every set at once, for the values that were named when they were found.
 
 ### The schoolhouse
@@ -366,6 +368,38 @@ Levels that were made by a version before these rooms stay as they are.
 - **Chests** hold gold, potions and finds.
 - **Something odd** is a meeting or a discovery with choices to make.
 - **Lanterns** are the short way home. See below.
+
+### Magic weapons, armour and other finds
+
+What the party finds is rolled on a table. **The table does not look at who is in the party.** Something that nobody can use can be sold, and its card says what Pell pays for it.
+
+| In a hundred finds | What it is |
+|---|---|
+| 42 | A magic weapon: any of the 33 [weapons](#weapons). Swords are the most common, and the rarer weapons of the forge are rare here too. |
+| 18 | Magic armour. One in four is a shield. Plate Mail is for fighters and paladins, Chain Mail for clerics, Studded Leather for rangers, Leather Armour for thieves, and a Robe for mages. |
+| 26 | A ring, boots, gloves or something else to wear |
+| 14 | A weapon or armour with a name of its own, such as The Old Guard +2 |
+
+Each step of a weapon is worth +5% to hit and +1 damage, and each step of armour means that enemies hit 5% less often. In the hands of a mage, each step of a weapon also makes spells 5% harder to resist. How good it is depends on the level of the halls:
+
+| Level | +1 | +2 | +3 | +4 | +5 |
+|---|---|---|---|---|---|
+| 1 | 65% | 35% | – | – | – |
+| 2 | 40% | 60% | – | – | – |
+| 3 | 15% | 45% | 40% | – | – |
+| 4 | 5% | 25% | 45% | 25% | – |
+| 5 | – | 10% | 35% | 35% | 20% |
+| 6 | – | 5% | 20% | 40% | 35% |
+
+One magic weapon in five has a power as well:
+
+| Power | What it does |
+|---|---|
+| **Flaming** | 1d6 more damage from fire. It lights what burns. |
+| **Warding** | Enemies hit 5% less often. |
+| **Swift** | One square further in every move. |
+
+There is only one of each find with a name of its own, and of each ring, pair of boots and the like. Other magic weapons and armour can turn up more than once.
 
 ### Choices and checks
 
@@ -570,7 +604,7 @@ When half of the enemies in a crypt have fallen, two six-sided dice are rolled f
 
 - The party heals a little, and whoever fell gets up again.
 - Half of the arrows, stones and knives that were used are found again.
-- Usually **one of two or three finds** can be taken. Now and then "Take it all" keeps everything. Each card shows the find and says who it is for. A click or its number marks a card, and "Take it" (F) takes it.
+- Usually **one of three things** can be taken. In a guarded room, all three are [finds](#magic-weapons-armour-and-other-finds). Now and then "Take it all" keeps everything. Each card shows the find and says who it is for, or what Pell pays for it if nobody can use it. A click or its number marks a card, and "Take it" (F) takes it.
 - From the fifth level of the halls, there are finds that change how somebody fights. One pair of boots steps past everything in between, for example, and one ring keeps the first spell of every fight.
 
 ### When everybody falls
@@ -617,7 +651,7 @@ A click on a portrait, or `C`, opens it. The left half shows the scores, what th
 - **Trap parts** belong to the whole party. What Pell pays for them is named beside every bag.
 - "Back" (`Esc`) closes the page.
 - A click on a **place** explains what is worn there. A green frame shows what in the bag fits.
-- A third ring takes the place of the first. To replace the second, take it off before.
+- A third ring takes the place of the weaker one. To replace the other, take it off before.
 - A **weapon for both hands** leaves no hand for a shield.
 - The arrow keys turn to the next person.
 - **"Move left"** and **"Move right"**, at the upper left, move the person in line, and so do `Shift` and the arrow keys.

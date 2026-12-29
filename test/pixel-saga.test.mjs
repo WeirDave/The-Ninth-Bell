@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Fight, ABIL, GEAR, KIT, SPELLBOOK, PRAYERBOOK } from '../pixel/rules.js';
+import { mayUse } from '../pixel/weapons.js';
 import { COST } from '../pixel/foes.js';
 import * as Saga from '../pixel/saga.js';
 import * as Run from '../pixel/run.js';
@@ -84,7 +85,12 @@ test('finds are worn only by those who can use them', () => {
     for (const c of ALL)
       assert.equal(
         Saga.canWear(person(c, rnd(3)), k),
-        !(G.hand && Saga.handsFull(person(c, rnd(3)))) && (G.ac ? G.cls.includes(wears(c)) : partsOf(c).some(h => G.cls.includes(h))),
+        !(G.hand && Saga.handsFull(person(c, rnd(3)))) &&
+          (G.arm
+            ? partsOf(c).some(h => G.cls.includes(h)) && mayUse(c, G.arm)
+            : G.ac
+              ? G.cls.includes(wears(c))
+              : partsOf(c).some(h => G.cls.includes(h))),
         `${c} ${k}`,
       );
   }

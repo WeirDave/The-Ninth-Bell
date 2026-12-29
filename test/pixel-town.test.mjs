@@ -234,7 +234,9 @@ test('what is bought goes into a bag, and is worn, handed over and sold for half
   assert.ok(M.buy(S, 'cinder', f.id));
   assert.ok(M.equip(S, f.id, 0));
   assert.ok(M.equip(S, f.id, 0));
-  assert.deepEqual([f.finds, f.pack], [['cinder'], ['sword2']], 'one weapon at a time');
+  assert.deepEqual([f.finds, f.wep], [['cinder'], 'broad'], 'one weapon at a time');
+  assert.deepEqual(f.pack, [{ k: 'sword', plus: 0, shot: 0 }, 'sword2'], 'and the old one is in the bag');
+  f.pack.shift();
   assert.ok(M.buy(S, 'cloak', f.id), 'anybody can carry anything');
   assert.equal(M.whyWear('cloak', f), 'Cannot use it');
   assert.equal(M.equip(S, f.id, 1), false);
@@ -246,9 +248,7 @@ test('what is bought goes into a bag, and is worn, handed over and sold for half
   assert.ok(M.sell(S, f.id, 0));
   assert.equal(S.gold, gold + M.worthOf('sword2'));
   assert.equal(M.sell(S, f.id, 0), false);
-  assert.ok(M.takeOff(S, f.id, 'cinder'));
-  assert.deepEqual([f.finds, f.pack], [[], ['cinder']]);
-  assert.equal(M.takeOff(S, f.id, 'cinder'), false);
+  assert.equal(M.takeOff(S, f.id, 'cinder'), false, 'a weapon is only changed for another');
   S.gold = 24;
   assert.equal(M.buyPotion(S), false);
   S.gold = 25;
@@ -2768,11 +2768,11 @@ test('a reward card says whether it is a weapon, armour or something else, and w
     { NAMES } = await import('../pixel/party.js');
   const say = (o, n = 2) => forWhom(o, 'Edric', n),
     find = id => ({ k: 'find', id });
-  assert.equal(say(find('oath')), 'Magic weapon for Edric');
+  assert.equal(say(find('oath')), 'Magic Long Sword for Edric');
   assert.equal(say(find('plate')), 'Magic armour for Edric');
   assert.equal(say(find('ring')), 'Magic ring for Edric');
   assert.equal(say(find('boots')), 'Magic shoes for Edric');
-  assert.equal(forWhom(find('needle'), 'Edric', 2, { cls: 'ranger', wep: 'short' }), 'Magic Short Sword for Edric');
+  assert.equal(say(find('needle')), 'Magic Short Sword for Edric');
   assert.equal(say({ k: 'plus', slot: 'w' }), 'Better weapon for Edric');
   assert.equal(say({ k: 'plus', slot: 'a' }), 'Better armour for Edric');
   const all = [...Object.keys(GEAR).map(find), { k: 'plus', slot: 'w' }, { k: 'plus', slot: 'a' }];
@@ -2782,6 +2782,8 @@ test('a reward card says whether it is a weapon, armour or something else, and w
       assert.ok(tw(forWhom(o, 'Bartholomew', n)) <= (n > 2 ? 138 : 186));
       assert.ok(tw(forWhom(o, 'WWWWWWWWWWWWWW', n)) <= (n > 2 ? 138 : 186));
     }
+  for (const k in GEAR) assert.ok(wrap(GEAR[k].n, 138).length <= 2 && tw(`Only to sell: ${M.worthOf(k)} gold`) <= 138, k);
+  for (const k in GEAR) assert.ok(wrap(GEAR[k].d, 136).length <= 4, `${k} is cut on a card`);
   // The card itself, as it is drawn after a fight.
   const S = game('fighter'),
     G = stageOf(S),
@@ -2913,7 +2915,7 @@ test('a find goes to its place, and what was there goes into the bag, wherever i
     );
   const S = game('fighter'),
     m = S.party[0];
-  m.finds = ['sword2', 'ring'];
+  Object.assign(m, { finds: ['sword2', 'ring'], wep: 'sword' });
   S.stage = 'reward';
   S.depth = 1;
   Saga.descend(S, 1);
@@ -2927,9 +2929,9 @@ test('a find goes to its place, and what was there goes into the bag, wherever i
   assert.deepEqual([m.finds, m.pack], [['ring', 'cinder'], ['sword2']]);
   const ac = Saga.full(m).ac;
   assert.ok(M.equip(S, m.id, 0));
-  assert.ok(M.takeOff(S, m.id, 'sword2'));
-  assert.deepEqual(m.finds, ['ring']);
-  assert.equal(Saga.called(m, 'w'), 'Long Sword');
+  assert.ok(M.takeOff(S, m.id, 'ring'));
+  assert.deepEqual([m.finds, m.pack], [['sword2'], ['cinder', 'ring']]);
+  assert.equal(Saga.called(m, 'w'), 'The Old Guard +2');
   assert.equal(Saga.full(m).ac, ac);
   const T = game('thief');
   T.party[0].finds = ['boots', 'slippers', 'cloak'];
@@ -2987,7 +2989,7 @@ test('the page about somebody says who they are, and equips, gives and takes off
     }
     m.wep = CHOICE[cls].find(w => !WEAPONS[w].both && !WEAPONS[w].range);
     // Everything can be pointed at, also on the later pages of a full bag.
-    m.pack = [...Object.keys(GEAR), { k: 'halberd', plus: 3, shot: 0 }];
+    m.pack = [...Object.keys(GEAR).filter(k => !GEAR[k].rolled), 'bow+2-swift', 'studded+1', { k: 'halberd', plus: 3, shot: 0 }];
     const seen = new Set();
     for (let pg = 0; pg < 3; pg++) {
       held.page = pg;
@@ -2998,8 +3000,9 @@ test('the page about somebody says who they are, and equips, gives and takes off
       }
     }
     assert.equal(seen.size, m.pack.length);
-    for (const k of Object.keys(GEAR)) {
-      Object.assign(m, { pack: [k], finds: [] });
+    const plain = m.wep;
+    for (const k of Object.keys(GEAR).filter(q => !GEAR[q].rolled || /\+2(-flame)?$/.test(q))) {
+      Object.assign(m, { pack: [k], finds: [], wep: plain });
       mark(null);
       draw();
       click(t => t.pack === 0);
@@ -3009,6 +3012,11 @@ test('the page about somebody says who they are, and equips, gives and takes off
       if (!equip) continue;
       press(/Equip/);
       draw();
+      if (GEAR[k].arm) {
+        assert.deepEqual([m.finds, m.wep, m.pack.map(q => q.k)], [[k], GEAR[k].arm, [plain]]);
+        assert.ok(!ui.hot.some(b => /Take off/.test(b.s || '')));
+        continue;
+      }
       assert.deepEqual([m.finds, m.pack], [[k], []]);
       press(/Take off/);
       draw();
@@ -3099,13 +3107,13 @@ test('there is a place for everything from head to foot, a ring goes on each han
   put('ring', 7);
   put('steady', 8);
   assert.deepEqual(m.finds, ['ring', 'steady'], 'two rings');
-  // A third ring replaces the first, unless another one was taken off before.
-  put('warding', 7);
+  // A third ring replaces the weaker one, unless another one was taken off before.
+  put('warding', 8);
   assert.deepEqual(
     [[...m.finds].sort(), m.pack],
     [
-      ['steady', 'warding'],
-      ['lowgate', 'ring'],
+      ['ring', 'warding'],
+      ['lowgate', 'steady'],
     ],
   );
   const back = load(JSON.stringify(S));
@@ -3148,10 +3156,10 @@ test('the page about somebody shows the number and the level of what they wear a
   assert.ok(on(at('weapon'), '+2'));
   m.plus.w = 1;
   m.plus.a = 1;
-  assert.equal(plusAt(m, 'weapon'), 3);
+  assert.equal(plusAt(m, 'weapon'), 2);
   m.pack = [{ k: 'halberd', plus: 2, shot: 0 }];
   draw();
-  assert.ok(on(at('weapon'), '+3'), "with the smith's work");
+  assert.ok(on(at('weapon'), '+2'), "without the smith's work");
   assert.ok(on(at('armour'), '+1'));
   assert.ok(
     on(
@@ -3196,7 +3204,7 @@ test('trap parts are sold together with one button, can be taken back, and are k
   assert.deepEqual([S.gold, S.parts.length], [100, 2]);
   // Many sets, and a bag with more than one page beside them.
   S.parts = Array.from({ length: 30 }, () => ({ k: 'blade', n: 20 }));
-  S.party[0].pack = Object.keys(GEAR);
+  S.party[0].pack = Object.keys(GEAR).slice(0, 50);
   for (const n of [30, 12]) {
     S.parts.length = n;
     draw();
@@ -3267,7 +3275,13 @@ test('everything in both shops is explained inside its box, clear of the buttons
   while (S.party.length < 4) S.party.push({ ...copy(S.party[0]), id: 'x' + S.party.length, name: 'Andromolight', finds: [], pack: [] });
   S.camps = 1;
   S.deepest = 5;
-  Object.assign(S.party[0], { finds: ['plate', 'cinder', 'ring', 'steady'], core: 'ember', core2: 'toll', name: 'Bartholomew' });
+  Object.assign(S.party[0], {
+    finds: ['plate', 'cinder', 'ring', 'steady'],
+    wep: 'broad',
+    core: 'ember',
+    core2: 'toll',
+    name: 'Bartholomew',
+  });
   for (const place of ['shop', 'forge']) {
     openPlace(place);
     lookAt(S.party[0].id);

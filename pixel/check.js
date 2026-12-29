@@ -1,7 +1,7 @@
 // A saved game that was damaged, by a full disk, a crash or a file that somebody changed, is put right before anything else looks at it. What can be made up for gets a harmless value, and what cannot makes the whole game unreadable, so that a copy of it is kept: see `recall` in view.js.
 import { CLASSES, RACES } from './party.js';
 import { FOES } from './foes.js';
-import { ABIL, GW, GH } from './rules.js';
+import { ABIL, GEAR, GW, GH } from './rules.js';
 import { TALES } from './tales.js';
 import { TRAPS } from './traps.js';
 import { WEAPONS } from './weapons.js';
@@ -78,6 +78,7 @@ const step = q =>
       [m.plus.w, m.plus.a].every(n => number(n) && n >= 0 && n < 10) &&
       [m.traded, m.shot].every(n => n === undefined || number(n)) &&
       [m.core, m.core2].every(k => k === undefined || string(k)) &&
+      (m.low === undefined || (thing(m.low) && Object.values(m.low).every(number))) &&
       Array.isArray(m.finds) &&
       m.finds.every(string) &&
       Array.isArray(m.pack) &&
@@ -106,8 +107,9 @@ function person(m) {
   if (m.pack) only(m, 'pack', carried);
   if (m.raised) only(m, 'raised', k => k in m.ab);
   if (m.prayers) only(m, 'prayers', string);
-  may(m, 'o', 'spent tale did');
+  may(m, 'o', 'spent tale did low');
   if (m.spent) numbers(m.spent);
+  if (m.low) numbers(m.low);
   may(m, 's', 'cantrip core core2 wep line lean');
   if (m.tale && (!TALES[m.tale.id] || !number(m.tale.at))) put(m, 'tale');
   if (m.tale) {
@@ -239,7 +241,15 @@ export function check(S) {
     if (S.deals && !S.deals.every(step)) put(S, 'deals');
     if (S.offers) {
       const n = S.offers.length;
-      only(S, 'offers', q => thing(q) && string(q.k) && ((!('who' in q) && q.k !== 'plus') || S.party.some(m => m.id === q.who)));
+      only(
+        S,
+        'offers',
+        q =>
+          thing(q) &&
+          string(q.k) &&
+          (q.k !== 'find' || Object.hasOwn(GEAR, q.id)) &&
+          ((!('who' in q) && q.k !== 'plus') || S.party.some(m => m.id === q.who)),
+      );
       if (n && !S.offers.length && S.stage === 'reward') S.stage = 'walk';
     }
     for (const k of ['recruits', 'friends']) if (S[k]) only(S, k, m => sound(() => person(m)));

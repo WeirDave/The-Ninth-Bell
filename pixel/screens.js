@@ -1,5 +1,5 @@
 // Every screen but the fight: the title, the map and its stops, rewards, and the end of a run.
-import { ABIL, explain, castsOf, opensAt, FIRST_BOOK, GEAR, FOES, foeHp, sortOf, picOf, suitOf } from './rules.js';
+import { ABIL, explain, castsOf, opensAt, FIRST_BOOK, GEAR, FOES, foeHp, sortOf, picOf, suitOf, placeOf } from './rules.js';
 import { usual } from './weapons.js';
 import * as Run from './run.js';
 import { canUndo } from './saga.js';
@@ -1041,23 +1041,29 @@ export function cards(L, y, h) {
     g.arc(m, y + 38, 30, 0, 7);
     g.fill();
     g.globalAlpha = 1;
-    icon(o.icon, Math.round(m - 26), y + 12, 4);
-    mid(m, y + 72, o.t, OR);
-    if (o.sub) mid(m, y + 84, o.sub, DIM);
-    wrap(o.d, w - 14)
-      .slice(0, 3)
-      .forEach((l, j) => mid(m, y + (o.sub ? 97 : 87) + j * 10, l));
+    // Three cards are too narrow for the longest names, and four lines of words need room below, so everything moves up a little.
+    const T = tw(o.t) > w - 8 ? wrap(o.t, w - 8) : [o.t],
+      D = wrap(o.d, w - 10).slice(0, 4),
+      up = T.length > 1 || D.length > 3 ? 8 : 0,
+      air = D.length > 3 ? 9 : 10;
+    icon(o.icon, Math.round(m - 26), y + 12 - (T.length > 1 ? 11 : up), 4);
+    T.forEach((l, j) => mid(m, y + 72 - up - 9 * (T.length - 1 - j), l, OR));
+    if (o.sub) mid(m, y + 84 - up, o.sub, DIM);
+    D.forEach((l, j) => mid(m, y + (o.sub ? 97 : 87) - up + j * air, l));
     if (o.f) button(x, y, w, h, o.f);
   });
 }
 /** The line under the name of a reward: what it is, and whose. Three cards leave less room than two, so beside a long name it says only "Weapon", and a name that is still too long is cut. */
-export const forWhom = (o, name, n, m) => {
-  const what = o.k === 'find' ? sortOf(o.id, m) : o.slot === 'a' ? 'Better armour' : 'Better weapon',
+export const forWhom = (o, name, n) => {
+  const what = o.k === 'find' ? sortOf(o.id) : o.slot === 'a' ? 'Better armour' : 'Better weapon',
     w = n > 2 ? 138 : 186,
     s = `${what} for `,
     t = what.slice(what.indexOf(' ') + 1),
     less = `${t[0].toUpperCase() + t.slice(1)} for `;
-  return tw(s + name) <= w ? s + name : less + short(name, w - tw(less) - 1);
+  if (tw(s + name) <= w) return s + name;
+  // The name of a long weapon leaves no room for whose it is.
+  const last = tw(less + name) <= w || o.k !== 'find' || placeOf(o.id) !== 'weapon' ? less : 'Weapon for ';
+  return last + short(name, w - tw(last) - 1);
 };
 function drawReward(G) {
   const R = G.R;
