@@ -1,4 +1,4 @@
-// The music: eight tunes in the manner of old dances and airs, written out below and played on the spot by the instruments of band.js. There are no recordings.
+// The music: nine tunes in the manner of old dances and airs, written out below and played on the spot by the instruments of band.js. There are no recordings.
 import { sound, audio, outlet } from './sound.js';
 import { RATE, bandWave } from './band.js';
 import { bellWave } from './bronze.js';
@@ -167,6 +167,37 @@ export const TUNES = {
     ],
     C: ['Em: - - - - - - - -', 'D: - - - - - - - -', 'C: - - - - - - - -', 'B: - - - - - - - -'],
   },
+  // A camp: a slow lullaby in a major key, the one that belongs to the minor key of the halls. Nobody drums while others sleep.
+  camp: {
+    step: 0.3,
+    order: 'ACABA',
+    lead: 0.08,
+    band: [['flute', 'flute', 'harp', 'flute', 'lute'], 'harp', 'lute'],
+    bass: '1--5--',
+    arp: '0-1-2-3-2-1-',
+    drum: '------',
+    A: [
+      'F: c5 . a4 f4 . a4',
+      'A#: d5 . . . c5 .',
+      'F: c5 . a4 f4 . a4',
+      'C: g4 . . . . -',
+      'Dm: a4 . f4 a4 . c5',
+      'A#: d5 . f5 d5 . a#4',
+      'C: c5 . a#4 g4 . a4',
+      'F: f4 . . . . -',
+    ],
+    B: [
+      'A#: d5 . . f5 . d5',
+      'F: c5 . . a4 . -',
+      'Gm: a#4 . . d5 . a#4',
+      'Dm: a4 . . . . -',
+      'A#: d5 . . f5 . d5',
+      'F: c5 . f5 a4 . c5',
+      'Gm: a#4 . a4 g4 . a4',
+      'C: g4 . a4 a#4 . g4',
+    ],
+    C: ['F: - - - - - -', 'A#: - - - - - -', 'F: - - - - - -', 'C: - - - - - -'],
+  },
   // A lock that is being worked on: short, picked notes over a ticking that never stops.
   lock: {
     step: 0.19,
@@ -313,6 +344,8 @@ export function tuneFor({ title, making, old, S, R, F }) {
   if (q.stage === 'lost') return null;
   if (q.stage === 'intro' || q.stage === 'done') return ['title', 0];
   if (q.stage === 'fight') return [F?.goal === 'prior' ? 'bell' : 'fight', 0];
+  // The spells chosen after a rest in the halls still belong to the camp. Those chosen on the way down from Vessen do not.
+  if (q.stage === 'camp' || (!old && q.stage === 'spells' && q.depth && !q.first && !q.anew)) return ['camp', 0];
   if (old) return ['halls', 0];
   if (!q.depth) return ['town', 0];
   const low = -2 * ((q.depth - 1) >> 1);

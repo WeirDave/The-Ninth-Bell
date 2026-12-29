@@ -6,7 +6,7 @@ import { wake, sound } from '../pixel/sound.js';
 import { bandWave, TUNED, BEATEN, RATE } from '../pixel/band.js';
 
 test('every tune is written out in full bars and stays in a range that can be heard', () => {
-  assert.deepEqual(Object.keys(TUNES), ['title', 'town', 'halls', 'bones', 'works', 'lock', 'fight', 'bell']);
+  assert.deepEqual(Object.keys(TUNES), ['title', 'town', 'halls', 'bones', 'works', 'camp', 'lock', 'fight', 'bell']);
   const seen = new Set();
   for (const [k, T] of Object.entries(TUNES)) {
     const n = T.bass.length;
@@ -28,7 +28,7 @@ test('every tune is written out in full bars and stays in a range that can be he
         .join(),
     );
   }
-  assert.equal(seen.size, 8);
+  assert.equal(seen.size, 9);
 });
 
 test('every instrument is in tune, starts and ends in silence, and is made of clean samples', () => {
@@ -105,6 +105,14 @@ test('each part of the game has its tune', () => {
   assert.equal(at('fight', 6, { F: { goal: 'slay' } }), 'fight,0');
   assert.equal(at('fight', 2, { F: { goal: 'prior' } }), 'bell,0');
   assert.equal(at('lost', 2), undefined);
+  for (const depth of [1, 3, 6]) {
+    assert.equal(at('camp', depth), 'camp,0');
+    assert.equal(at('spells', depth), 'camp,0', 'the choice after the rest is made in the camp');
+  }
+  assert.equal(at('spells', 0), 'town,0', 'a night at the inn');
+  for (const why of ['first', 'anew'])
+    assert.equal(tuneFor({ S: { stage: 'spells', depth: 1, [why]: 1 } })[0], 'halls', 'nobody has camped');
+  assert.equal(tuneFor({ old: true, R: { stage: 'camp' } })[0], 'camp');
   const lock = (depth, talk) => tuneFor({ S: { stage: 'lock', depth, talk } }).join();
   assert.equal(lock(1, { lock: 'a' }), 'lock,0');
   assert.equal(lock(3, { lock: 'a', note: 'jammed' }), 'lock,-2');
