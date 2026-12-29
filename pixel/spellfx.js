@@ -21,7 +21,7 @@ export const HUE = {
   ice: '#a8e0ff',
   cone: '#a8e0ff',
   dazzle: '#ff9ae0',
-  orb: '#c890ff',
+  orb: '#ffe28a',
   acid: '#98dc3c',
   charm: '#ff80b8',
   slow: '#b888ff',
@@ -42,7 +42,7 @@ export const BITE = {
   zap: VOLT,
   frost: ICE,
   dazzle: LIGHTS,
-  orb: LIGHTS,
+  orb: HOLY,
   spirit: ['#b4d8ff', '#ffffff', '#ffe9a0'],
   acid: ['#e8ff9a', '#c8f060', '#88cc34', '#3c7a1c'],
 };
@@ -328,6 +328,86 @@ function panes(q, k, c) {
     }
 }
 
+/** The five balls of Coloured Lights, from the edge to the middle of each. */
+const BALLS = [
+  ['#a81820', '#ff4034', '#ffc0b0'],
+  ['#b87800', '#ffd21c', '#fff8c0'],
+  ['#107838', '#34d85c', '#d0ffd0'],
+  ['#1848b8', '#3c94ff', '#c8e8ff'],
+  ['#6a20b0', '#b858ff', '#f0d0ff'],
+];
+function ball(x, y, [edge, c, hot], r = 2.5) {
+  puff(x, y, r + 1, edge);
+  puff(x, y, r, c);
+  dot(x - r / 2, y - r / 2, 1, 1, hot);
+}
+/** A firework of straight sparks in one colour, which sink as they go out. */
+function firework(x, y, k, [edge, c, hot], r) {
+  const far = r * out(k),
+    from = r * out(clamp(k * 1.5 - 0.5));
+  for (let j = 0; j < 10; j++) {
+    const w = (j / 10) * TAU + 0.3,
+      m = j % 2 ? 0.7 : 1,
+      X = Math.cos(w) * m,
+      Y = Math.sin(w) * m,
+      fall = k * k * 5;
+    line(x + X * from, y + Y * from + fall, x + X * far, y + Y * far + fall, k > 0.7 ? edge : c, 1, 1);
+    if (k < 0.85) dot(x + X * far - 1, y + Y * far + fall - 1, 2, 2, k < 0.5 ? hot : c);
+  }
+}
+/** The shining ball: the bright bands on it show that it turns. */
+function pearl(x, y, r, turn) {
+  puff(x, y, r + 1, '#b8701c');
+  for (let j = -r; j <= r; j += 0.5) {
+    const w = Math.sqrt(Math.max(0, r * r - j * j));
+    dot(x - w, y + j, w * 2, 0.5, '#fff0b0');
+    // A band runs from pole to pole, and is wide in the middle and narrow at the sides.
+    for (let n = 0; n < 5; n++) {
+      const at = turn + (n / 5) * TAU + j * 0.06,
+        a = Math.sin(at) * w,
+        b = Math.sin(at + 0.55) * w;
+      if (Math.cos(at + 0.27) > 0 && b > a) dot(x + a, y + j, b - a, 0.5, '#ffc23c');
+    }
+    const dark = w * clamp((j / r + 0.5) * 0.5);
+    dot(x + w - dark, y + j, dark, 0.5, '#e89a2c');
+  }
+  puff(x - r * 0.35, y - r * 0.4, r * 0.35, '#ffffff');
+}
+/** One solid ray that is widest near its foot and ends in a point. */
+function ray(x, y, w, r, wide, c, a = 1) {
+  if (r < 1 || wide <= 0) return;
+  const X = Math.cos(w),
+    Y = Math.sin(w),
+    P = [
+      [0, 0],
+      [X * r * 0.2 - Y * wide, Y * r * 0.2 + X * wide],
+      [X * r, Y * r],
+      [X * r * 0.2 + Y * wide, Y * r * 0.2 - X * wide],
+    ],
+    top = Math.floor(Math.min(...P.map(p => p[1])) * 2) / 2,
+    low = Math.max(...P.map(p => p[1]));
+  for (let j = top; j <= low; j += 0.5) {
+    const L = [];
+    P.forEach(([ax, ay], i) => {
+      const [bx, by] = P[(i + 1) % 4];
+      if (ay <= j !== by <= j) L.push(ax + ((bx - ax) * (j - ay)) / (by - ay));
+    });
+    if (L.length > 1) dot(x + Math.min(...L), y + j, Math.max(0.5, Math.round(Math.abs(L[0] - L[1]) * 2) / 2), 0.5, c, a);
+  }
+}
+/** A small wing, which points to the left or to the right. `up` is how far it is raised. */
+function wing(x, y, side, up, a) {
+  for (let f = 0; f < 3; f++) {
+    const n = 9 - f * 2.5;
+    for (let i = 0; i < n; i += 0.5) {
+      const Y = y + f * 2 - (i * up * (3 - f)) / 3 - Math.sin((i / n) * 3.14) * 1.5,
+        h = i > n - 1.5 ? 1 : 2;
+      dot(x + side * i, Y, 0.5, h + 0.5, '#c87818', a);
+      dot(x + side * i, Y, 0.5, h, i < 2 ? '#ffd860' : '#ffffff', a);
+    }
+  }
+}
+
 /** Every effect as [milliseconds, what lies on the floor under everybody, what is in front of them]. `q` has the place, and `k` runs from 0 to 1. */
 const KINDS = {
   // ---- what belongs to every spell ----
@@ -575,48 +655,63 @@ const KINDS = {
     },
   ],
   lights: [
-    760,
-    (q, k) => lit(() => glow(q.x, q.y + 12, 34, LIGHTS[Math.floor(k * 4.99)], (1 - k) * 0.6, 0.5)),
+    820,
     (q, k) => {
-      // One small firework after the other, each in its own colour.
+      const i = Math.min(4, Math.floor(k / 0.15));
+      lit(() => glow(q.x, q.y + 12, 26, BALLS[i][1], (1 - k) * 0.5, 0.5));
+    },
+    (q, k) => {
+      // The balls go round the head, and pop one after the other.
       for (let i = 0; i < 5; i++) {
-        const p = clamp((k - i * 0.09) / 0.6),
-          x = q.x + [0, -10, 9, -5, 7][i],
-          y = q.y + [-2, -8, -10, 5, 3][i];
-        if (!p || p >= 1) continue;
-        lit(() => glow(x, y, 13, LIGHTS[i], 1 - p));
-        for (let j = 0; j < 11; j++) {
-          const w = (j / 11) * TAU,
-            r = 14 * out(p);
-          dot(x + Math.cos(w) * r, y + Math.sin(w) * r + p * p * 5, 1.5, 1.5, LIGHTS[i], 1 - p);
-          dot(x + Math.cos(w) * r * 0.7, y + Math.sin(w) * r * 0.7 + p * p * 4, 0.5, 0.5, '#ffffff', 1 - p);
-        }
+        const at = 0.03 + i * 0.15,
+          p = (k - at) / 0.36,
+          w = i * 2.51 - 2.2 + Math.min(k, at) * 5,
+          far = 0.35 + 0.65 * out(clamp(Math.min(k, at) * 5 + 0.2)),
+          x = q.x + Math.cos(w) * 17 * far,
+          y = q.y - 7 + Math.sin(w) * 12 * far;
+        if (p < 0) ball(x, y, BALLS[i]);
+        else if (p < 1) firework(x, y, p, BALLS[i], 13);
       }
     },
   ],
   prism: [
-    700,
-    (q, k) => lit(() => glow(q.x, q.y + 12, 40, '#c890ff', (1 - k) * 0.8, 0.5)),
-    (q, k) => {
-      blink(k, '#ffffff', 0.18);
-      lit(() => {
-        glow(q.x, q.y, 26, '#ffffff', clamp(1 - k * 2.5));
-      });
-      for (let i = 0; i < 15; i++) {
-        const w = (i / 15) * TAU + 0.2,
-          r = 32 * out(k) * (i % 3 ? 0.75 : 1);
-        line(
-          q.x + Math.cos(w) * r * 0.45,
-          q.y + Math.sin(w) * r * 0.45,
-          q.x + Math.cos(w) * r,
-          q.y + Math.sin(w) * r,
-          LIGHTS[i % 5],
-          1 - k,
-          i % 3 ? 0.5 : 1,
-        );
+    800,
+    (q, k) => lit(() => glow(q.x, q.y + 12, 44, '#ffd860', swell(k, 0.2, 0.7), 0.5)),
+    (q, k, now) => {
+      const p = (k - 0.2) / 0.8;
+      if (p < 0) {
+        // It swells, and cracks run over it.
+        const r = 8 + k * 25;
+        pearl(q.x, q.y, r, tick(now) / 130);
+        for (let i = 0; i < 6; i++) {
+          const w = i * 1.05 + 0.3,
+            at = (m, o) => [q.x + Math.cos(w + o) * r * m, q.y + Math.sin(w + o) * r * m],
+            far = clamp(k * 7);
+          line(...at(0.1, 0), ...at(0.5 * far, 0.35), '#8a4a10', 1, 1);
+          line(...at(0.5 * far, 0.35), ...at(far, -0.05), '#8a4a10', 1, 1);
+        }
+        return;
       }
-      LIGHTS.forEach((c, i) => ring(q.x, q.y, (10 + i * 3.5) * out(k), c, (1 - k) * 0.9, 1, 1));
-      burst(q, k, LIGHTS, { n: 26, r: 34, y: 0, fall: 14, s: 1.5 });
+      blink(p, '#fff4c0', 0.16);
+      // The after-image stays when the rays have closed again.
+      const ghost = clamp((1 - p) * 2) * 0.4;
+      for (let i = 0; i < 8; i++) ray(q.x, q.y, (i / 8) * TAU + 0.2, i % 2 ? 19 : 34, i % 2 ? 2.5 : 3.5, '#ffffff', ghost);
+      const thin = clamp(1.25 - p * 2.1),
+        far = 0.45 + 0.55 * out(clamp(p * 5));
+      for (const [c, m, l] of [
+        ['#e89a2c', 1.45, 1],
+        ['#ffe27a', 1, 0.94],
+        ['#ffffff', 0.5, 0.84],
+      ])
+        for (let i = 0; i < 8; i++) ray(q.x, q.y, (i / 8) * TAU + 0.2, (i % 2 ? 27 : 46) * far * l, (i % 2 ? 3.5 : 5) * thin * m, c);
+      puff(q.x, q.y, 7 * thin, '#ffffff');
+      // Pieces of its shell.
+      for (let i = 0; i < 14; i++) {
+        const w = luck(q, i) * TAU,
+          d = 10 + out(p) * (16 + 20 * luck(q, i + 20)),
+          s = 1 + 1.5 * luck(q, i + 40);
+        dot(q.x + Math.cos(w) * d, q.y + Math.sin(w) * d * 0.7 + p * p * 16, s, s, HOLY[1 + (i % 3)], clamp((1 - p) * 2));
+      }
     },
   ],
   splash: [
@@ -856,28 +951,41 @@ const KINDS = {
   haste: [
     900,
     (q, k) => {
-      lit(() => glow(q.x, q.y, 26, '#ffc040', swell(k, 0.1, 0.5) * 0.8, 0.5));
+      // A whirl of three open streaks at the feet, and dust that is thrown out from under them. The after-images are in view.js.
+      const a = swell(k, 0.08, 0.3);
       for (let i = 0; i < 3; i++)
-        ring(q.x, q.y, 9 + i * 5, '#ffe08a', swell(k, 0.1, 0.4) * (0.95 - i * 0.2), 1, 0.5, 0.55, k * (15 - i * 3) + i * 2);
+        for (let j = 0; j < 40; j++) {
+          const w = k * 22 + (i / 3) * TAU - j * 0.04,
+            r = 12 + i * 3.5 + j * 0.09,
+            s = 2.5 * (1 - j / 40) + 0.5;
+          dot(q.x + Math.cos(w) * r, q.y + Math.sin(w) * r * 0.45, s, s / 2 + 0.25, j < 9 ? '#ffffff' : j < 24 ? '#ffc040' : '#e07820', a);
+        }
+      for (let i = 0; i < 10; i++) {
+        const p = clamp(k * 1.7 - luck(q, i) * 0.7),
+          s = i % 2 ? 1 : -1;
+        if (p > 0 && p < 1)
+          puff(q.x + s * (10 + out(p) * 22), q.y + 3 - luck(q, i + 9) * 5 - p * 4, 3 * (1 - p) + 0.6, '#c8a888', (1 - p) * 0.7);
+      }
     },
     (q, k) => {
-      for (let i = 0; i < 16; i++) {
-        const p = (k * 2.6 + luck(q, i)) % 1,
-          w = luck(q, i + 20) * TAU,
-          h = 5 + 6 * luck(q, i + 40);
-        dot(
-          q.x + Math.cos(w) * 12,
-          q.y + 2 - p * 36 + Math.sin(w) * 4,
-          0.5,
-          h,
-          i % 3 ? '#ffe08a' : '#ffffff',
-          swell(k, 0.1, 0.35) * (1 - p),
-        );
+      // The air streams past, against the way they look.
+      const s = q.flip ? 1 : -1,
+        a = swell(k, 0.08, 0.25);
+      for (let i = 0; i < 13; i++) {
+        const p = (k * 3.2 + luck(q, i)) % 1,
+          n = 12 + 12 * luck(q, i + 20),
+          x = q.x - s * 36 + s * p * 72,
+          y = q.y - 33 + i * 2.6;
+        for (let j = 0; j < n; j++) {
+          const X = x - s * j,
+            by = Math.abs(X - q.x);
+          // None of it covers the face or the body.
+          if (by > 8 && by < 38)
+            dot(X, y, 1, j < n * 0.5 ? 1 : 0.5, j < n * 0.4 ? '#ffffff' : '#ffd070', a * (1 - j / n) * clamp((38 - by) / 8));
+        }
       }
-      for (let i = 0; i < 3; i++) {
-        const p = clamp(k * 1.7 - i * 0.22);
-        if (p > 0 && p < 1) sign('up', q.x, q.y - 2 - out(p) * 36, '#ffc040', '#ffffff', swell(p, 0.15, 0.4), 1.5);
-      }
+      const up = 0.55 + 0.45 * Math.sin(k * 26);
+      for (const m of [-1, 1]) wing(q.x + m * 5, q.y - 4, m, up, clamp(k * 8) * clamp((1 - k) * 5));
     },
   ],
   unseen: [
@@ -1325,28 +1433,24 @@ const FLY = {
     }
   },
   dazzle: (s, now) => {
-    LIGHTS.forEach((c, i) => {
-      const w = now / 70 + (i / 5) * TAU,
-        x = s.x + Math.cos(w) * 5,
-        y = s.y + Math.sin(w) * 5;
-      lit(() => glow(x, y, 7, c, 0.9));
-      dot(x - 1, y - 1, 2, 2, c);
-      dot(x - 0.5, y - 0.5, 1, 1, '#ffffff');
+    // Each ball weaves on a course of its own, and draws a line in its colour behind it.
+    const at = (i, t) => [Math.cos(t / 75 + i * 1.257) * 8, Math.sin(t / (55 + i * 6) + i * 2.4) * 9];
+    tail(s, now, 150, (x, y, k) =>
+      BALLS.forEach((C, i) => {
+        const [X, Y] = at(i, now - (1 - k) * 150);
+        dot(x + X - k, y + Y - k, k * 2, k * 2, C[k > 0.5 ? 1 : 0], clamp(k * 1.5));
+      }),
+    );
+    BALLS.forEach((C, i) => {
+      const [X, Y] = at(i, now);
+      ball(s.x + X, s.y + Y, C);
     });
-    tail(s, now, 170, (x, y, k, i) => dot(x + Math.sin(i) * 5, y + Math.cos(i * 1.3) * 5, 1, 1, LIGHTS[i % 5], k));
   },
   orb: (s, now) => {
-    tail(s, now, 200, (x, y, k, i) => dot(x - k * 2 + Math.sin(i) * 2, y - k * 2, 1 + k * 3, 1 + k * 3, LIGHTS[i % 5], k * 0.45));
-    lit(() => glow(s.x, s.y, 18, '#c890ff', 0.9));
-    // A ball of glass in which the colours turn.
-    for (let j = -5; j <= 5; j += 0.5) {
-      const w = Math.sqrt(25.5 - j * j);
-      for (let i = -w; i <= w; i += 0.5) {
-        const c = LIGHTS[Math.floor((Math.atan2(j, i) / TAU + 1 + now / 420 + Math.hypot(i, j) / 14) * 5) % 5];
-        dot(s.x + i, s.y + j, 0.5, 0.5, i * i + j * j > 21 ? '#ffffff' : c);
-      }
-    }
-    puff(s.x - 1.5, s.y - 2, 1, '#ffffff');
+    const r = 5 + 3 * clamp(Math.hypot(s.x - s.from[0], s.y - s.from[1]) / 40);
+    tail(s, now, 170, (x, y, k) => puff(x, y, r * k * 0.85, k > 0.6 ? '#ffe27a' : '#e89a2c', k * 0.5));
+    lit(() => glow(s.x, s.y, 22, '#ffd860', 0.8));
+    pearl(s.x, s.y, r, tick(now) / 130);
   },
   acid: (s, now) => {
     tail(s, now, 260, (x, y, k, i) => {

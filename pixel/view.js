@@ -693,7 +693,8 @@ async function show(e) {
       } else {
         if (a && a !== v) spell('charge', ...foot(a), now, { c: '#' + e.c, holy: ['protect', 'aid'].includes(e.fx) });
         if (e.fx === 'mirror') v.split = now;
-        spell(e.fx, x, y, now);
+        if (e.fx === 'haste') v.sped = now;
+        spell(e.fx, x, y, now, { flip: v.flip });
       }
       // The shield locks into place before the next in the party is called.
       await wait(e.hear === 'defend' ? 800 : 330);
@@ -1872,6 +1873,23 @@ function drawUnit(v) {
       g.drawImage(q, X, Y, S.width, S.height);
       g.globalAlpha = 1;
     }
+  }
+  const sped = (now - (v.sped ?? -9999)) / 900;
+  if (sped < 1) {
+    // Haste: they are here and there at once. The after-images dart out to both sides and snap back, twice.
+    const p = (sped * 2) % 1,
+      far = (sped < 0.5 ? 1 : 0.75) * Math.min(1, p / 0.25) * (1 - clamp((p - 0.6) / 0.4, 0, 1) ** 2),
+      q = tinted(S, '#ffb838');
+    for (let i = 2; i; i--)
+      for (const s of [-1, 1]) {
+        const X = at(bx + s * far * (i * 15 + 2)),
+          Y = at(bot - S.height);
+        g.globalAlpha = f * (1 - i * 0.28);
+        g.drawImage(S, X, Y);
+        g.globalAlpha = f * (0.62 - i * 0.1);
+        g.drawImage(q, X, Y, S.width, S.height);
+      }
+    g.globalAlpha = f;
   }
   if (T.includes('Protected'))
     for (let i = 0; i < 40; i++) {
