@@ -2926,8 +2926,12 @@ test('there is a place for everything from head to foot, a ring goes on each han
   over.length = 0;
   assert.deepEqual(
     SPOTS.map(o => o.name),
-    ['Head', 'Body', 'Hands', 'Legs', 'Feet', 'Weapon', 'Off hand', 'Ring', 'Ring', 'Neck'],
+    ['Head', 'Body', 'Weapon', 'Ring', 'Legs', 'Neck', 'Hands', 'Off hand', 'Ring', 'Feet'],
   );
+  const place = p => SPOTS.find(o => o.place === p);
+  assert.ok(place('weapon').x < place('offhand').x, 'the weapon is on the left and the off hand on the right');
+  assert.equal(place('weapon').y, place('offhand').y, 'in one row');
+  assert.ok(place('neck').y < place('weapon').y, 'the neck is above both');
   for (const p of new Set(SPOTS.map(o => o.place)))
     for (const c of ['fighter', 'thief', 'mage'])
       assert.ok(
@@ -2954,7 +2958,7 @@ test('there is a place for everything from head to foot, a ring goes on each han
   m.finds = [];
   m.pack = ['ring', 'steady', 'warding', 'lowgate'];
   openSheet(m.id);
-  put('ring', 7);
+  put('ring', 3);
   put('steady', 8);
   assert.deepEqual(m.finds, ['ring', 'steady'], 'two rings');
   // A third ring replaces the weaker one, unless another one was taken off before.
@@ -2969,14 +2973,14 @@ test('there is a place for everything from head to foot, a ring goes on each han
   const back = load(JSON.stringify(S));
   assert.deepEqual(back.party[0].finds, m.finds, 'and a saved game keeps both');
   const ac = Saga.full(m).ac;
-  put('lowgate', 6);
+  put('lowgate', 7);
   assert.equal(Saga.full(m).ac, ac - 2);
   assert.ok(M.mayTrade(m) && M.trade(S, m.id, 'great'));
   assert.ok(!m.finds.includes('lowgate'));
   assert.ok(m.pack.includes('lowgate'));
   assert.equal(M.whyWear('lowgate', m), 'No hand is free');
   draw();
-  spotOf(t => t.spot === 6).fn();
+  spotOf(t => t.spot === 7).fn();
   draw();
   sheet.id = null;
   assert.deepEqual(over, []);

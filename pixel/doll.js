@@ -66,18 +66,18 @@ export const turn = (S, d) => {
   lookAt(L[(i + d + L.length) % L.length].id);
 };
 
-/** The places round the figure, from head to foot on the left, and what is held and the jewellery on the right. The second ring has a place of its own. */
+/** The places round the figure, the left side first. Both sides go from head to foot, and what belongs together stands in one row: the weapon on the left with the off hand on the right, and a ring on either side. */
 export const SPOTS = [
   ['head', 'Head'],
   ['armour', 'Body'],
-  ['hands', 'Hands'],
-  ['legs', 'Legs'],
-  ['feet', 'Feet'],
   ['weapon', 'Weapon'],
-  ['offhand', 'Off hand'],
   ['ring', 'Ring', 0],
-  ['ring', 'Ring', 1],
+  ['legs', 'Legs'],
   ['neck', 'Neck'],
+  ['hands', 'Hands'],
+  ['offhand', 'Off hand'],
+  ['ring', 'Ring', 1],
+  ['feet', 'Feet'],
 ].map(([place, name, nth = 0], i) => ({ place, name, nth, i, x: i > 4 ? 448 : 247, y: 48 + (i % 5) * 22, side: i > 4 }));
 export const NUMBERS = {
   hp: 'How much harm somebody can take before falling.',
@@ -431,7 +431,7 @@ function acts(G, m, q, e, shop) {
         do_(
           s => Shop.trade(s, m.id, k),
           SFX.hit,
-          () => mark({ spot: 5 }),
+          () => mark({ spot: SPOTS.find(o => o.place === 'weapon').i }),
         ),
         true,
       ]);

@@ -717,7 +717,7 @@ Mages and clerics choose after every rest, and before their first step into the 
 - What is found in the abbey goes into the bag of one person, and a line says whose. Nobody puts it on by themselves.
 - **Trap parts** belong to the whole party. What Pell pays for them is named beside every bag.
 - "Back" (`Esc`) closes the page.
-- A click on a **place** explains what is worn there. A green frame shows what in the bag fits.
+- A click on a **place** explains what is worn there. A green frame shows what in the bag fits. "Weapon" is on the left and "Off hand" on the right, with "Neck" above them beside "Head".
 - A third ring takes the place of the weaker one. To replace the other, take it off before.
 - A **weapon for both hands** leaves no hand for a shield.
 - The arrow keys turn to the next person.
