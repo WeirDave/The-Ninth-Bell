@@ -85,13 +85,13 @@ export const TALES = {
           t: [
             {
               if: { end: 'a' },
-              t: `"I had prepared a whole speech for Reed," says {own}. "In the end I only needed four words, the ones for taking over a guard, and they were the right ones." {own} has hammered the dent out of the helmet. "I do not need it any more to remember Reed."`,
+              t: `"I had prepared a whole speech for Reed," says {own}. "In the end I only needed five words, the ones for taking over a guard, and they were the right ones." {own} has hammered the dent out of the helmet. "I do not need it any more to remember Reed."`,
             },
             {
               t: `"I lied to Reed," says {own}. "We did not hold the bridge. The enemy had crossed the river somewhere else at noon, and nobody told us. I have never said so to anybody. But Reed was so pleased. I would tell that lie again."`,
             },
           ],
-          o: [{ n: 'You were there this time.', to: null, fx: done }],
+          o: [{ n: 'You could not help Reed at the bridge, but you helped now.', to: null, fx: done }],
         },
       },
     },
