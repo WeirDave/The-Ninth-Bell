@@ -680,6 +680,8 @@ KNACK.paladin = KNACK.ranger = KNACK.fighter;
 /** The chance in a hundred of somebody with the average `sv` to save against one kind of danger. */
 export const saveOf = (sv, cls, kind) => (cls ? Math.max(5, Math.min(95, sv + Math.max(...partsOf(cls).map(c => KNACK[c][kind])))) : sv);
 
+/** Whether a thing reaches up to the ceiling: a pillar, or the wall of a crooked room. */
+const tallAt = p => p === 'pillar' || p === 'wall';
 export class Fight {
   /** `goal` is what has to be done here: see goals.js. `plus` holds the smith's work: { brannoc: { w: 1, a: 2 } }. */
   constructor({
@@ -1061,7 +1063,7 @@ export class Fight {
   }
   /** Whoever stands beside a pillar can lean round it, so only pillars further along the line block sight. */
   sees(a, b) {
-    return !this.between(a, b).some(([x, y]) => this.props[[x, y]] === 'pillar' && cheb({ x, y }, a) > 1 && cheb({ x, y }, b) > 1);
+    return !this.between(a, b).some(([x, y]) => tallAt(this.props[[x, y]]) && cheb({ x, y }, a) > 1 && cheb({ x, y }, b) > 1);
   }
   /** Cover of someone at `t` against `a`: 0, 1 for half and 2 for full. */
   cover(t, a) {
@@ -1075,7 +1077,7 @@ export class Fight {
     let c = 0;
     for (const [i, j] of L) {
       const p = this.props[[t.x + i, t.y + j]];
-      if (p === 'pillar') c = 2;
+      if (tallAt(p)) c = 2;
       else if (p && !above) c = Math.max(c, 1);
     }
     return c;
@@ -1085,7 +1087,7 @@ export class Fight {
       0,
       ...N8.slice(0, 4).map(([a, b]) => {
         const p = this.props[[x + a, y + b]];
-        return p === 'pillar' ? 2 : p ? 1 : 0;
+        return p === 'pillar' ? 2 : p && p !== 'wall' ? 1 : 0;
       }),
     );
   }
@@ -1322,7 +1324,7 @@ export class Fight {
   area(c, rad) {
     const L = [];
     for (let y = 0; y < GH; y++)
-      for (let x = 0; x < GW; x++) if (Math.hypot(x - c.x, y - c.y) <= rad && this.props[[x, y]] !== 'pillar') L.push([x, y]);
+      for (let x = 0; x < GW; x++) if (Math.hypot(x - c.x, y - c.y) <= rad && !tallAt(this.props[[x, y]])) L.push([x, y]);
     return L;
   }
   ray(a, c) {
@@ -1332,7 +1334,7 @@ export class Fight {
     for (let i = 1; i <= ABIL.bolt.range; i++) {
       const x = Math.round(a.x + ((c.x - a.x) * i) / n),
         y = Math.round(a.y + ((c.y - a.y) * i) / n);
-      if (!inside(x, y) || this.props[[x, y]] === 'pillar') break;
+      if (!inside(x, y) || tallAt(this.props[[x, y]])) break;
       L.push([x, y]);
     }
     return L;
@@ -1601,7 +1603,7 @@ export class Fight {
       return F;
     }
     if (A.t === 'tile') {
-      if (this.props[[x, y]] === 'pillar') return no('Blocked');
+      if (tallAt(this.props[[x, y]])) return no('Blocked');
       if (ab === 'volley' || ab === 'light') {
         F.tiles = this.area(c, A.rad);
         for (const p of F.tiles) {
@@ -2038,9 +2040,7 @@ export class Fight {
   within(me, t, reach = 1) {
     const n = cheb(me, t);
     return (
-      n <= reach &&
-      Math.abs(this.h[me.y][me.x] - this.h[t.y][t.x]) <= 8 &&
-      (n < 2 || !this.between(me, t).some(p => this.props[p] === 'pillar'))
+      n <= reach && Math.abs(this.h[me.y][me.x] - this.h[t.y][t.x]) <= 8 && (n < 2 || !this.between(me, t).some(p => tallAt(this.props[p])))
     );
   }
   /** Every enemy within reach of a weapon held at `me`, the closest first. */

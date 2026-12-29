@@ -17,8 +17,8 @@ for (let j = 0; j < 16; j++) {
   for (let i = -w; i < w; i++) diamond.push([i, j, w]);
 }
 
-/** What can be seen of a floor with the heights `h`, on a picture of W x H dots. */
-export function survey(h, W, H) {
+/** What can be seen of a floor with the heights `h`, on a picture of W x H dots. `gone` says which squares are not there. */
+export function survey(h, W, H, gone = () => false) {
   const top = new Int16Array(W * H).fill(-1),
     any = new Int16Array(W * H).fill(-1);
   const set = (X, Y, t, a) => {
@@ -31,7 +31,7 @@ export function survey(h, W, H) {
   for (let s = 0; s < GW + GH; s++)
     for (let x = 0; x < GW; x++) {
       const y = s - x;
-      if (y < 0 || y >= GH) continue;
+      if (y < 0 || y >= GH || gone(x, y)) continue;
       const id = y * GW + x,
         [a, m] = spot(x, y, h[y][x]),
         b = m - 8;

@@ -102,6 +102,7 @@ test('levels have the agreed format: walls all round, rooms of 11 x 10, and door
     assert.ok(/^#+$/.test(L.cells[0]) && /^#+$/.test(L.cells.at(-1)) && L.cells.every(r => r[0] === '#' && r.at(-1) === '#'), 'closed');
     let inside = 0,
       doors = 0;
+    const solid = R => (x, y) => R.floor.props[[x, y]] === 'wall';
     assert.ok(L.rooms.length >= 5 && L.rooms.length <= 7);
     assert.equal(new Set(L.rooms.map(R => R.name)).size, L.rooms.length, 'names differ');
     for (const R of L.rooms) {
@@ -109,8 +110,8 @@ test('levels have the agreed format: walls all round, rooms of 11 x 10, and door
         for (let x = -1; x <= GW; x++) {
           const c = cellAt(L, R.x + x, R.y + y),
             rim = x < 0 || y < 0 || x === GW || y === GH;
-          assert.ok(rim ? c === '#' || c === '+' : c === 'r', 'a whole room with its own walls');
-          if (!rim) inside++;
+          assert.ok(rim ? c === '#' || c === '+' : c === (solid(R)(x, y) ? '#' : 'r'), 'a whole room with its own walls');
+          if (!rim && c === 'r') inside++;
         }
       assert.ok(R.doors.length > 0);
       for (const q of R.doors) {

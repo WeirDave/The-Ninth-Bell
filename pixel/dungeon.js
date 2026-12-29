@@ -5,7 +5,7 @@ import { makeLock } from './locks.js';
 import { STAND, NEED, deckOf } from './goals.js';
 import { END_ROOMS, PLANS as END_PLANS } from './endrooms.js';
 import * as Cistern from './cistern.js';
-import { POOL } from './themes.js';
+import { POOL, themeOf } from './themes.js';
 
 const N4 = [
     [1, 0],
@@ -279,6 +279,32 @@ const ROOMS = {
     return [1, 1];
   },
 };
+/** Plans that only a room with that purpose has: see `plan` in themes.js. */
+const ODD_ROOMS = {
+  // Solid wall fills the corners, more of it in two that lie across from each other. Each row is no longer than the one before it, so nobody can stand behind it.
+  crooked(c) {
+    const lie = c.int(2),
+      big = [
+        [4 + c.int(2), 3, 1],
+        [3 + c.int(2), 2, 1],
+      ],
+      small = [[2, 1], [1 + c.int(2)]];
+    [
+      [0, 0, big[0]],
+      [1, 1, big[1]],
+      [1, 0, small[lie]],
+      [0, 1, small[1 - lie]],
+    ].forEach(([right, low, rows]) => {
+      let most = GW;
+      rows.forEach((n, j) => {
+        let k = 0;
+        while (k < Math.min(n, most) && c.fill(right ? GW - 1 - k : k, low ? GH - 1 - j : j)) k++;
+        most = k;
+      });
+    });
+    return [4 + c.int(3), 4 + c.int(2)];
+  },
+};
 export const ROOM_PLANS = Object.keys(ROOMS);
 /** A boss needs space to be walked round in, and so does the party. */
 const BOSS_ROOMS = ['dais', 'nave', 'terraces', 'causeway', 'altar', 'bridge', 'sunken'];
@@ -394,12 +420,19 @@ function sketch(r, plan, { area, goal, doors }) {
       y = Y(y);
       if (free(x, y) && !h[y][x]) props[[x, y]] = k;
     },
+    /** Solid wall in place of a square. It says whether there is any now. */
+    fill(x, y) {
+      x = X(x);
+      y = Y(y);
+      if (free(x, y)) props[[x, y]] = 'wall';
+      return props[[x, y]] === 'wall';
+    },
     long(x, y, flat) {
       long(fx && flat ? X(x + 1) : X(x), fy && !flat ? Y(y + 1) : Y(y), flat);
     },
   };
   const own = END_PLANS[plan];
-  let bell = (own || ROOMS[plan])(c);
+  let bell = (own || ODD_ROOMS[plan] || ROOMS[plan])(c);
   bell = { x: X(bell[0]), y: Y(bell[1]) };
   // A ledge that runs past a door has a gap in it there.
   for (const d of doors) {
@@ -440,7 +473,7 @@ function sound(floor, doors) {
   solid.forEach((n, i) => {
     if (!n) open.push([i % GW, Math.floor(i / GW)]);
   });
-  if (open.length < 78) return false;
+  if (open.length < (floor.plan === 'crooked' ? 64 : 78)) return false;
   if (walked(steps(floor, open[0], solid)).length !== open.length) return false;
   if (
     bell &&
@@ -552,6 +585,15 @@ const midst = (floor, avoid = []) => {
         best = [x, y];
   return best;
 };
+/** Makes the squares of a room that its floor calls wall solid in the level, with '#', or opens them again, with 'r'. */
+function wallIn(cells, R, c) {
+  for (const k in R.floor.props)
+    if (R.floor.props[k] === 'wall') {
+      const [x, y] = k.split(',').map(Number),
+        row = cells[R.y + y];
+      cells[R.y + y] = row.slice(0, R.x + x) + c + row.slice(R.x + x + 1);
+    }
+}
 /**
  * Gives the children of the choir school their room in a level that was made when they were one bed at the end of a hall. It takes the place of a quiet
  * room, or else of an ordinary one, at best one that nobody has fought in. `busy` is the id of a room that must stay as it is, and `pos` where the party stands.
@@ -573,6 +615,7 @@ export function houseBeds(level, busy, pos) {
       inside,
     ),
     [x, y] = midst(floor, inside);
+  wallIn(level.cells, R, 'r');
   Object.assign(R, { kind: 'quiet', name: HOMES.beds.n, floor, pack: [], goal: null, find: null, cleared: true });
   delete R.tries;
   delete R.worn;
@@ -620,6 +663,7 @@ export function houseCistern(level, busy, pos) {
     taken.push(p);
     Object.assign(q, { x: R.x + p[0], y: R.y + p[1] });
   }
+  wallIn(level.cells, R, 'r');
   Object.assign(R, { kind: 'quiet', name: HOMES.cistern.n, floor, pack: [], goal: null, find: null, cleared: true, flooded: true });
   delete R.tries;
   delete R.worn;
@@ -1622,20 +1666,20 @@ export function makeLevel(
             : kind === 'vault'
               ? 'slay'
               : drawn(r()) || (cards.push(...shuffle(chance, deckOf(depth))), cards.pop());
-      const floor = layRoom(r, { area, goal, doors: doors.map(d => doorIn(R, d)), avoid: used, only: own?.plan });
-      used.push(floor.plan);
       const n = own ? 0 : (taken[kind] = (taken[kind] || 0) + 1),
-        foes =
-          own && pack === Foes.packFor
-            ? [...own.pack]
-            : goal
-              ? [...(typeof pack === 'function' ? pack(r, depth, kind, met) : pack || [])].slice(0, 11)
-              : [];
+        name = own ? own.n : N[kind][(n - 1) % N[kind].length],
+        floor = layRoom(r, { area, goal, doors: doors.map(d => doorIn(R, d)), avoid: used, only: own?.plan || themeOf(name)?.plan });
+      used.push(floor.plan);
+      const foes =
+        own && pack === Foes.packFor
+          ? [...own.pack]
+          : goal
+            ? [...(typeof pack === 'function' ? pack(r, depth, kind, met) : pack || [])].slice(0, 11)
+            : [];
       // Dice of their own, so that everything else in a level stays where it was.
       const kit = kind === 'boss' && pack === Foes.packFor && rng(mixed(seed, 700 + depth))() < 0.5 ? 1 : 0;
       if (kit) foes.splice(0, 11, ...Foes.bossPack(depth, kit));
       const find = (kind === 'vault' && prizes.pop()) || null;
-      const name = own ? own.n : N[kind][(n - 1) % N[kind].length];
       return {
         id,
         x,
@@ -1652,6 +1696,8 @@ export function makeLevel(
         ...(kit && { kit }),
       };
     });
+  // What is wall in a room is wall in the level too, for the halls and the map.
+  for (const R of floors) wallIn(cells, R, '#');
   const things = [],
     add = (k, x, y, o = {}) => things.push({ id: 't' + (things.length + 1), k, x, y, used: false, ...o });
   const gold = () => 12 + depth * 6 + int(16),
@@ -1886,7 +1932,7 @@ export const doorAt = (level, x, y) => {
 /** A level as text, for people: rock is left blank, `P` pillar, `T` tomb, `o` barrel, `B` bell, `C` chest, `i` candle, `H` hourglass, `-` low step, `=` platform. */
 export function mapOf(level) {
   const M = level.cells.map(L => [...L].map(c => (c === '#' ? ' ' : c)));
-  const LOOK = { pillar: 'P', tombx: 'T', tomby: 'T', tomb2: 'T', barrel: 'o', bell: 'B', chest: 'C', candle: 'i', glass: 'H' };
+  const LOOK = { wall: '#', pillar: 'P', tombx: 'T', tomby: 'T', tomb2: 'T', barrel: 'o', bell: 'B', chest: 'C', candle: 'i', glass: 'H' };
   for (let y = 0; y < level.h; y++)
     for (let x = 0; x < level.w; x++) {
       if (level.cells[y][x] === '#' && N8.some(([a, b]) => cellAt(level, x + a, y + b) !== '#')) M[y][x] = '#';

@@ -257,6 +257,7 @@ function furnish(D, R, r) {
       y = Y + 0.5,
       z = D.floor[Y * D.w + X] + (isCistern(R) ? BLOCK : 0),
       p = P[k];
+    if (p === 'wall') continue;
     const { sort, n } = count[k] || {},
       piece = theme && sort && fitting(sort, pieceAt(theme, sort, n), p === 'tomby');
     if (piece) {
@@ -543,6 +544,7 @@ function writing(D, S, wall) {
 function torches(D) {
   const { w, h, level } = D,
     put = (x, y, dx, dy, kind = 'torch') => {
+      if (D.wall[y * w + x]) return;
       const X = x + 0.5 + dx * 0.42,
         Y = y + 0.5 + dy * 0.42;
       D.torches.push({ x: X, y: Y, i: y * w + x, dx, dy, ph: hash(x, y, 8) * 9 });

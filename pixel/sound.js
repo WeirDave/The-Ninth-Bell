@@ -40,9 +40,24 @@ export function outlet(A) {
   // The browser makes everything louder to make up for what is turned down. This takes it back, so that a quiet sound comes out as it went in.
   const back = A.createGain();
   back.gain.value = 10 ** ((-(6 - 6 / 12) * 0.6) / 20);
-  c.connect(back).connect(A.destination);
+  // Behind it all, a room with a spell of silence on it can take every sound away.
+  const last = A.createGain();
+  last.gain.value = still ? 0 : 1;
+  c.connect(back).connect(last).connect(A.destination);
   ends.set(A, c);
+  lasts.set(A, last);
   return c;
+}
+const lasts = new WeakMap();
+let still = false;
+/** Takes away everything that can be heard, music too, or gives it back. It fades within a step or two, as if the party walked in or out. */
+export function quell(on) {
+  if (on === still) return;
+  still = on;
+  const g = AC && lasts.get(AC)?.gain;
+  if (!g) return;
+  g.cancelScheduledValues(AC.currentTime);
+  g.setTargetAtTime(on ? 0 : 1, AC.currentTime, 0.1);
 }
 /** How loud the settings "Quiet", "Medium" and "Loud" are. */
 export const LOUD = [0, 0.35, 0.65, 1];

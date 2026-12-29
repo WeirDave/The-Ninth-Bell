@@ -340,9 +340,16 @@ A line at the bottom says what to do next, a few seconds after the party arrives
 
 ### The rooms
 
-Every room was used for something, and what stands in it and hangs on its walls goes with its name. The Hall of Urns is full of urns, the Crematorium has ovens, and the Scroll Room has desks and shelves of scrolls. There are 63 such rooms, 21 in each part of the abbey, and each level is put together from some of them. The screen before a fight says what the room was for.
+Every room was used for something, and what stands in it and hangs on its walls goes with its name. The Hall of Urns is full of urns, the Crematorium has ovens, and the Scroll Room has desks and shelves of scrolls. There are 65 such rooms, 23 in the Undercroft and 21 each in the Ossuary and the Foundry, and each level is put together from some of them. The screen before a fight says what the room was for.
 
 What a room was used for changes nothing in a fight. Whatever is as high as a pillar covers and blocks like a pillar, and whatever is as low as a tomb covers like a tomb.
+
+Two rooms of the Undercroft are different:
+
+- **The Crooked Room** is not a rectangle. Its walls step in at the corners, and it has a different shape in every game. Its walls block sight and give cover like pillars.
+- **The Quiet Room** has a spell of silence on it. Nothing can be heard in it, not even the music, also during a fight. The sound comes back outside. Spells and prayers work as usual.
+
+<p align="center"><img src="images/crooked-room.png" width="720" alt="A fight in the Crooked Room, whose walls step in at the corners"></p>
 
 ### The last room
 
@@ -509,7 +516,7 @@ After Abbot Corvane has fallen, most of the dead are easier to talk to: the chan
 
 ## Fights
 
-<p align="center"><img src="images/fight.png" width="720" alt="A fight in a crypt"></p>
+<p align="center"><img src="images/fight.png" width="720" alt="A fight in the Chapel of Saint Orrin, with statues, an altar and a bell"></p>
 
 A drum and a bugle call sound when the party goes into an occupied room. The screen shows who is there, and which spells and prayers are ready. "Begin the fight" starts it, and "Step back" returns to the hall.
 

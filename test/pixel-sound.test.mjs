@@ -234,3 +234,50 @@ test('the monks of Turn Undead sing three slow notes, and a chord fills the seco
   assert.ok(from > long * 0.4 && from < long * 0.55);
   assert.ok(sing.filter(q => q[2] === from).length > 3);
 });
+
+test('a room with a spell of silence takes every sound away, and it comes back outside', async () => {
+  const gains = [],
+    old = globalThis.AudioContext,
+    param = () => ({
+      value: 1,
+      cancelScheduledValues() {},
+      setTargetAtTime(v) {
+        this.value = v;
+      },
+    });
+  class Fake {
+    currentTime = 0;
+    destination = { end: true };
+    resume() {}
+    createGain() {
+      const n = { gain: param(), connect: to => ((n.to = to), to) };
+      gains.push(n);
+      return n;
+    }
+    createDynamicsCompressor() {
+      return Object.assign(Object.fromEntries(['threshold', 'knee', 'ratio', 'attack', 'release'].map(k => [k, param()])), {
+        connect: to => to,
+      });
+    }
+  }
+  globalThis.AudioContext = Fake;
+  try {
+    // A copy of its own, because the other tests have woken the first one.
+    const { audio, outlet, quell, wake } = await import('../pixel/sound.js?silence');
+    wake();
+    outlet(audio());
+    const last = gains.filter(n => n.to?.end);
+    assert.equal(last.length, 1, 'everything goes through one place');
+    quell(true);
+    assert.equal(last[0].gain.value, 0);
+    quell(false);
+    assert.equal(last[0].gain.value, 1);
+    // Whoever loads a game in the silent room hears nothing from the start.
+    quell(true);
+    const other = new Fake();
+    outlet(other);
+    assert.equal(gains.filter(n => n.to?.end).at(-1).gain.value, 0);
+  } finally {
+    globalThis.AudioContext = old;
+  }
+});

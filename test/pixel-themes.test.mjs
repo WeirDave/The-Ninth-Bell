@@ -11,6 +11,7 @@ const { POOL, WALLS, themeOf, numbered, pieceAt } = await import('../pixel/theme
   { dress } = await import('../pixel/walk.js'),
   { Fight, GW, GH } = await import('../pixel/rules.js'),
   { paintRoom } = await import('../pixel/room.js'),
+  { spot } = await import('../pixel/ground.js'),
   { wrap } = await import('../pixel/draw.js');
 const ALL = Object.values(POOL).flatMap(q => Object.values(q).flat());
 
@@ -117,4 +118,54 @@ test('a fight can be painted in every room, and a room without a theme looks as 
       assert.equal(P.props.filter(p => p.c).length, Object.values(f.props).filter(k => /^(pillar|tomb[xy]|barrel)$/.test(k)).length, n);
     }
   assert.equal(themeOf('A room of an older version'), null);
+});
+
+test('the Crooked Room is crooked, in the level and in a fight, and everybody in it can be seen', () => {
+  let met = 0;
+  for (let seed = 1; seed <= 60; seed++)
+    for (const depth of [1, 2]) {
+      const L = makeLevel(seed, depth);
+      for (const R of L.rooms) {
+        const P = R.floor.props,
+          wall = (x, y) => P[[x, y]] === 'wall',
+          n = Object.values(P).filter(k => k === 'wall').length;
+        if (R.name !== 'The Crooked Room') {
+          assert.equal(n, 0, R.name);
+          continue;
+        }
+        met++;
+        assert.ok(n >= 4, `seed ${seed}: ${n}`);
+        for (let y = 0; y < GH; y++)
+          for (let x = 0; x < GW; x++) {
+            assert.equal(L.cells[R.y + y][R.x + x], wall(x, y) ? '#' : 'r');
+            // Wall fills the room from a corner on, so there is never a wall with people on both sides of it.
+            if (wall(x, y)) {
+              const run = (a, b) => {
+                let [i, j] = [x, y];
+                while (wall(i, j)) [i, j] = [i + a, j + b];
+                return i < 0 || j < 0 || i >= GW || j >= GH;
+              };
+              assert.ok((run(-1, 0) || run(1, 0)) && (run(0, -1) || run(0, 1)), `seed ${seed}: ${x},${y}`);
+            }
+          }
+        const f = new Fight({ seed, goal: 'slay' });
+        Object.assign(f, { h: R.floor.h, props: P, bell: R.floor.bell || f.bell, where: L.area, look: R.name });
+        f.ways = R.doors.map(d => [d.x - R.x, d.y - R.y]);
+        const { seen } = paintRoom(f, P, {});
+        for (let y = 0; y < GH; y++)
+          for (let x = 0; x < GW; x++) {
+            const [X, Y] = spot(x, y);
+            assert.deepEqual(seen.at(X, Y), wall(x, y) ? null : [x, y]);
+          }
+      }
+    }
+  assert.ok(met > 10, `met ${met} times`);
+});
+
+test('a wall inside a room stops arrows, fire and bolts like a pillar', () => {
+  const f = new Fight({ seed: 4 });
+  f.props = { '5,5': 'wall' };
+  assert.equal(f.sees({ x: 2, y: 5 }, { x: 8, y: 5 }), false);
+  assert.ok(!f.area({ x: 5, y: 5 }, 2).some(([x, y]) => x === 5 && y === 5));
+  assert.deepEqual(f.ray({ x: 2, y: 5 }, { x: 8, y: 5 }).at(-1), [4, 5]);
 });

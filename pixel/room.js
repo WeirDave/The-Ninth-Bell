@@ -25,7 +25,8 @@ const LOOK = {
   ossuary: { stone: ['7e786a', '746e62', '867f70', '6c665a'], wall: '8c8472', trim: 'b0a68c', torch: [0.62, 0.74, 0.5], moss: '7c8648' },
   foundry: { stone: ['605658', '585054', '685c5e', '524a50'], wall: '704c44', trim: '8a7670', torch: [1.1, 0.5, 0.18], moss: '7c4630' },
 };
-let lamps = [],
+let jogs = null,
+  lamps = [],
   known = null,
   F = null,
   L = null;
@@ -144,7 +145,28 @@ class Buf {
 
 // ---------- walls
 /** A dot of a wall: `u` runs away from the corner and `v` up from the floor. */
-const wp = (s, u, v) => [s === 'r' ? OX * 2 + u : OX * 2 - 1 - u, OY * 2 + (u >> 1) - v];
+const wp = (s, u, v) => {
+  const k = (jogs?.[s][min(jogs[s].length - 1, max(0, floor(u / 32)))]?.k || 0) * 16;
+  return [s === 'r' ? OX * 2 + u - k * 2 : OX * 2 - 1 - u + k * 2, OY * 2 + (u >> 1) + k - v];
+};
+/** Whether a square of the fight is solid wall. */
+const walled = (x, y) => F.props[[x, y]] === 'wall';
+/**
+ * The two walls at the back of a crooked room step into it. For each square along a wall: `k` is how many squares it stands inside, and `top` how high
+ * it is painted. A piece that would hide squares behind it is cut low, like the walls at the front, which are left out.
+ */
+function stepsOf() {
+  if (!Object.values(F.props).includes('wall')) return null;
+  const of = (n, at) =>
+    Array.from({ length: n }, (_, i) => {
+      let k = 0;
+      while (k < 9 && walled(...at(i, k))) k++;
+      const open = (a, b) => a >= 0 && b >= 0 && !walled(...at(a, b)),
+        hides = [1, 2, 3].some(j => open(i - j, k - j) || open(i - j, k - 1 - j));
+      return { k, top: hides ? 10 : WALL };
+    });
+  return { l: of(GH, (y, x) => [x, y]), r: of(GW, (x, y) => [x, y]) };
+}
 const WAX = ramp('f2e6c0', 'b0986c'),
   BONE = ramp('dccfae', '8c7c62');
 function masonry(B, s, n, R) {
@@ -154,7 +176,7 @@ function masonry(B, s, n, R) {
     tone = {},
     side = s === 'r' ? 0.95 : 0.76;
   for (let u = 0; u < n * 32; u++)
-    for (let v = 0; v < WALL; v++) {
+    for (let v = 0; v < (jogs?.[s][u >> 5].top ?? WALL); v++) {
       const low = v < 14,
         row = floor(v / 14),
         wide = low ? 44 : 32,
@@ -462,7 +484,7 @@ function tile(B, x, y, h, s) {
     ['r', x + 1, y],
   ]) {
     const z = rise(h) * 2,
-      n = nx < GW && ny < GH ? rise(F.h[ny][nx]) * 2 : -18;
+      n = nx < GW && ny < GH && !walled(nx, ny) ? rise(F.h[ny][nx]) * 2 : -18;
     for (let d = 0; d < z - n; d++)
       for (let i = 0; i < 32; i++) {
         const along = i + (x * 5 + y * 3) * 2,
@@ -780,13 +802,21 @@ export function paintRoom(fight, props, surf) {
   known = new Float32Array(W * H * 3).fill(-1);
   const theme = themeOf(F.look),
     count = numbered(props);
+  jogs = stepsOf();
   const seed = F.seed,
     B = new Buf(0, 0, W * FINE, H * FINE),
     R = rng(seed + 7);
   const ways = (F.ways || [F.door]).map(([x, y]) => (x <= 0 ? ['l', y * 32 - 2] : y <= 0 ? ['r', x * 32 - 2] : null)).filter(Boolean),
     busy = (s, u) => ways.some(q => q[0] === s && abs(u - q[1] - 16) < 44),
+    // Nothing hangs across a step of the wall.
+    even = (s, u) => {
+      if (!jogs) return true;
+      const L = [-27, 0, 27].map(d => jogs[s][floor((u + d) / 32)]);
+      return L.every(q => q && q.k === L[0].k && q.top === WALL);
+    },
     spots = [];
-  for (const s of ['l', 'r']) for (let u = 36; u < (s === 'l' ? GH : GW) * 32 - 16; u += 54) if (!busy(s, u)) spots.push([s, u, R()]);
+  for (const s of ['l', 'r'])
+    for (let u = 36; u < (s === 'l' ? GH : GW) * 32 - 16; u += 54) if (!busy(s, u) && even(s, u)) spots.push([s, u, R()]);
   const torches = spots.filter((p, i) => i % 2 === 0),
     decor = spots.filter((p, i) => i % 2);
   lamps = [[W / 2, 215, 95, 0.4, 0.32, 0.34]];
@@ -834,10 +864,11 @@ export function paintRoom(fight, props, surf) {
   for (let s = 0; s < GW + GH; s++)
     for (let x = 0; x < GW; x++) {
       const y = s - x;
-      if (y >= 0 && y < GH) tile(B, x, y, F.h[y][x], surf[[x, y]]);
+      if (y >= 0 && y < GH && !walled(x, y)) tile(B, x, y, F.h[y][x], surf[[x, y]]);
     }
   const P = [];
   for (const k in props) {
+    if (props[k] === 'wall') continue;
     const [x, y] = k.split(',').map(Number),
       { sort, n } = count[k] || {},
       piece = theme && sort && fitting(sort, pieceAt(theme, sort, n), props[k] === 'tomby'),
@@ -852,7 +883,7 @@ export function paintRoom(fight, props, surf) {
     props: P,
     torches: torches.map(([s, u]) => wp(s, u, 36).map(v => v / 2)),
     surf,
-    seen: survey(F.h, W, H),
+    seen: survey(F.h, W, H, walled),
     veils: {},
     key: roomKey(props, surf),
   };

@@ -7,6 +7,8 @@
  * covers and blocks exactly like the tomb or the pillar in its place.
  */
 const room = (n, told, long, tall, ...wall) => [n, { told, long: long.split(' '), tall: tall.split(' '), wall }];
+/** `plan` gives a room a floor of its own, see ODD_ROOMS in dungeon.js. In a `silent` room nothing can be heard. */
+const odd = (more, [n, t]) => [n, { ...t, ...more }];
 
 export const POOL = {
   undercroft: {
@@ -63,6 +65,30 @@ export const POOL = {
       room('The Crematorium', 'The monks burned their dead here.', 'pyre bier', 'chimney', 'oven', 'urns', 'flame black'),
       room('The Scroll Room', 'The monks copied and stored their scrolls here.', 'desk', 'scrolls', 'scrolls', 'quill blue', 'books'),
       room("The Bell Ringers' Crypt", 'The ringers of the eight bells are buried here.', 'effigy bells', 'pillar', 'bells', 'bell red'),
+      odd(
+        { plan: 'crooked' },
+        room(
+          'The Crooked Room',
+          'Hard rock was in the way here, so the walls were built crooked.',
+          'coffin crates',
+          'square',
+          'slab',
+          'tools',
+          'candles',
+        ),
+      ),
+      odd(
+        { silent: true },
+        room(
+          'The Quiet Room',
+          'A spell of silence lies on this room. No sound can be heard in it.',
+          'pew',
+          'statue',
+          'candles',
+          'bell white',
+          'books',
+        ),
+      ),
     ],
     vault: [
       room('The Alms Vault', 'Money for the poor was kept here.', 'coffer', 'square', 'safes', 'cup red'),

@@ -48,7 +48,7 @@ Six levels in first person, with traps, locked chests, hidden doors and notes fr
 </tr>
 <tr>
 <td width="50%" valign="top">
-<img src="docs/images/fight.png" alt="A turn-based fight in a crypt, with pillars, barrels and a bell"><br>
+<img src="docs/images/fight.png" alt="A turn-based fight in a chapel, with statues, an altar and a bell"><br>
 <b>Fight turn by turn</b><br>
 Take cover behind tombs, kick oil barrels, set webs alight, and break the bell's seal before more of the dead rise.
 </td>

@@ -70,7 +70,9 @@ import { sheet, openSheet, sheetKey } from './character.js';
 import { inPlace, arrow } from './town.js';
 import { openGrowth, rising } from './growth.js';
 import { journal, openJournal, journalKey } from './journal.js';
-import { SFX, wake } from './sound.js';
+import { SFX, quell, wake } from './sound.js';
+import { themeOf } from './themes.js';
+import { roomAt } from './dungeon.js';
 import { soundOf } from './blows.js';
 import { CRAFT, endOf, flightOf } from './cunning.js';
 import { cap, translate } from './keys.js';
@@ -2308,12 +2310,28 @@ function drawFight(dt) {
 const TALL = touch ? 12 : 0,
   // The corner at the upper right belongs to the speaker.
   EDGE = SPEAKER[0] - 3;
+/** Whether a spell of silence lies on the room where the party is. In the halls it says so the first time, or it would seem that the sound is broken. */
+function inSilence() {
+  if (title || making || old || !S?.depth) return false;
+  if (S.stage === 'fight') return !!themeOf(F?.look)?.silent;
+  const p = S.stage === 'walk' ? walkPos() : S.pos,
+    r = p && S.levels[S.depth] && roomAt(S.levels[S.depth], Math.floor(p.x), Math.floor(p.y));
+  if (!r || !themeOf(r.name)?.silent) return false;
+  const k = `silence${S.depth}${r.id}`;
+  if (S.stage === 'walk' && !S.says && !S.told.includes(k)) {
+    S.told.push(k);
+    S.says = 'A spell of silence lies on this room. No sound can be heard in it.';
+  }
+  return true;
+}
 function drawHud(ready, P) {
   const s = snap,
     tip = ui.tip;
   const place = old ? Run.STOPS[Run.here(R).k].n : Saga.roomOf(S).name;
   text(8, 6, `Round ${s.round}`);
   text(8, 17, place, DIM);
+  // Where a finger zooms, the button for it stands below the menu.
+  if (themeOf(place)?.silent) text(touch ? 68 : 8, 46, 'No sound', DIM);
   if (near.k > 1) rect(57, 26, 29, 14, '#0d0a14', 0.8);
   menuButton(game.menu, 26);
   if (!opened) {
@@ -2340,7 +2358,7 @@ function drawHud(ready, P) {
   // A crowd stands closer together, so that it covers neither the name of the room nor the goal.
   const from = 10 + Math.max(tw(`Round ${s.round}`), tw(place)),
     to = EDGE - 3 - Math.max(tw(aim1), tw(aim2)),
-    step = Math.min(22, Math.max(12, Math.floor((to - from - w0) / Math.max(1, foes.length - 1)))),
+    step = Math.min(22, Math.max(10, Math.floor((to - from - w0) / Math.max(1, foes.length - 1)))),
     wide = foes.length * step - 2;
   let X = Math.round(clamp(W / 2 - wide / 2 - 1, from, Math.max(from, to - wide - 22 + step)));
   for (const u of foes) {
@@ -3486,6 +3504,7 @@ function drawFrame(t) {
     mid(W / 2, 34, trouble, '#ff9a7a');
   }
   even.copy();
+  quell(inSilence());
   updateMusic(tuneFor({ title, making, old, S, R, F }), opt.music);
 }
 requestAnimationFrame(frame);

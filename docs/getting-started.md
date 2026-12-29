@@ -123,7 +123,7 @@ A closed door may have enemies behind it. The party stops there, and the screen 
 
 ## 6. Win your first fight
 
-<p align="center"><img src="images/fight.png" width="720" alt="A fight in a crypt. The squares that can be reached are blue"></p>
+<p align="center"><img src="images/fight.png" width="720" alt="A fight in a chapel. The squares that can be reached are blue"></p>
 
 Each side rolls a die, and the higher number moves first. When it is your turn, **everybody can move once and do one thing.**
 

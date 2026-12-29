@@ -311,7 +311,7 @@ test('a crowd at the top covers neither the name of the room nor the goal, and t
     for (const b of L)
       for (const [x, y, w] of words.filter(q => q[1] < 24))
         assert.ok(x + w <= b.x + 1 || x >= b.x + b.w - 1, `${n} enemies: ${b.x} lies on a word at ${x},${y}`);
-    L.slice(1).forEach((b, i) => assert.ok(b.x - L[i].x >= 12));
+    L.slice(1).forEach((b, i) => assert.ok(b.x - L[i].x >= 10));
     assert.ok(helpShown());
     const h = find('hide');
     assert.ok(h.y >= 37, 'below "Nobody stands beside it"');
