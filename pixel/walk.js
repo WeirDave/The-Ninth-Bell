@@ -1270,15 +1270,25 @@ export function updateWalk(dt, hooks = {}) {
   if (clock % TOLL < was % TOLL && bellNear() > 0) hooks.toll?.(bellNear(), bellSide());
   haunt(s, hooks);
 }
+/** How long the next chest that opens stays shut at first, in milliseconds. */
+let hush = 0;
+export function lidAfter(ms) {
+  hush = ms || 0;
+}
 /** Chests that have been opened since the last look begin to open. If the party stands at one, it watches. */
 function lids(hooks) {
   for (const C of D.chests) {
     if (C.since === null) {
       if (!isOpen(D, C)) continue;
-      C.since = clock;
+      C.since = clock + hush;
+      hush = 0;
       const q = Math.hypot(C.x - me.x, C.y - me.y);
-      if (q < 6) hooks.lid?.();
+      C.creaks = q < 6;
       if (q < 2) watch = C;
+    }
+    if (C.creaks && clock >= C.since) {
+      C.creaks = false;
+      hooks.lid?.();
     }
     const got = gotOf(D, C),
       rung = (C.rung ||= {});
@@ -2304,7 +2314,7 @@ function chest(C) {
   const z = depthOf(C.x, C.y);
   if (z < -0.5 || z > 17 || Math.abs(sideOf(C.x, C.y)) > z * 0.82 + 0.9) return;
   const q = Math.hypot(ex - C.x, ey - C.y) || 1,
-    age = C.since === null ? null : clock - C.since,
+    age = C.since === null || clock < C.since ? null : clock - C.since,
     S = stateAt(age),
     got = gotOf(D, C);
   lightAt(C.x + ((ex - C.x) / q) * 0.25, C.y + ((ey - C.y) / q) * 0.25);

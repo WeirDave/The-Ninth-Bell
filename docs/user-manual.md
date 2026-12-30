@@ -515,7 +515,7 @@ The chest in a vault can be opened once its guards have fallen. Its lock hides a
 
 Only a thief can work on a lock.
 
-The lock can be heard as well: a dial turns with the three clicks of a ratchet. The lock rattles and holds after a wrong try, and clicks and rings when it opens. If it jams, a spring runs down inside it and ends with a heavy thud.
+The lock can be heard as well: a dial turns with the three clicks of a ratchet. The lock rattles and holds after a wrong try. When it opens, each tumbler catches with a note of its own, one for every dial and each higher than the last, and the bolt slides back on the chord of a harp. The lid of a chest goes up with the bolt. If it jams, a spring runs down inside it and ends with a heavy thud.
 
 **After seven wrong guesses the lock jams.** A thief has one more guess from level 4 and two more from level 7. A code that was already tried costs nothing. The column "Tries" on the left of the list has a numbered row for every guess that the lock allows, so the empty rows are the guesses that are left. Some locks hold a needle, which strikes when the lock jams or is broken.
 

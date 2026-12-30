@@ -37,7 +37,8 @@ import {
   menuButton,
 } from './draw.js';
 import { SFX } from './sound.js';
-import { behold, drawSight } from './walk.js';
+import { behold, drawSight, lidAfter } from './walk.js';
+import { lockKey } from './music.js';
 import { large, zoomed } from './large.js';
 import { readOut } from './voice.js';
 import { cap } from './keys.js';
@@ -315,7 +316,8 @@ let dials = { key: '', at: 0, set: [], rolls: [], sure: false };
 function dialsOf(G) {
   const t = Thief.subject(G.S),
     key = [G.S.seed, G.S.depth, t.id, t.lock.log.length].join('/');
-  if (dials.key !== key)
+  if (dials.key !== key) {
+    SFX.readyLock(t.lock.code.length, lockKey(G.S.depth));
     dials = {
       key,
       set: nextGuess(t.lock),
@@ -323,6 +325,7 @@ function dialsOf(G) {
       at: 0,
       sure: false,
     };
+  }
   return dials;
 }
 const canPick = S => {
@@ -376,7 +379,9 @@ function tryIt(G) {
   }
   if (G.act(S => Thief.pick(S, set)) === false) return;
   if (t.used || !t.lock) {
-    SFX.unlock();
+    const wait = SFX.unlock(set.length, lockKey(G.S.depth));
+    // The lid goes up when the bolt is heard, and not while the tumblers still catch.
+    if (t.k === 'chest') lidAfter(wait * 1000);
     opened(G, t);
   } else if (!t.lock.left) SFX.jam();
   else SFX.rattle();

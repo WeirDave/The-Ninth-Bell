@@ -992,6 +992,26 @@ test('a chest that was opened at its lock opens when the party is back in the ha
   assert.ok(!K.lidMoving());
 });
 
+test('a chest whose bolt is still to be heard stays shut until then, and only that one', () => {
+  const L = chestHall(10);
+  let n = 0;
+  const hooks = { lid: () => n++ };
+  K.enterWalk(L, { x: 9.6, y: 1.5, a: 0 });
+  L.things[0].used = true;
+  K.lidAfter(700);
+  K.enterWalk(L, { x: 9.6, y: 1.5, a: 0 });
+  go(30, hooks);
+  assert.equal(n, 0);
+  assert.ok(K.lidMoving());
+  go(30, hooks);
+  assert.equal(n, 1);
+  const M = chestHall(10);
+  K.enterWalk(M, { x: 9.6, y: 1.5, a: 0 });
+  M.things[0].used = true;
+  go(3, hooks);
+  assert.equal(n, 2);
+});
+
 test('an open chest shows what came out of it: a heap that fits the gold, whole potions, and the find', () => {
   const top = n =>
     Math.max(

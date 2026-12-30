@@ -290,6 +290,8 @@ export function score(T) {
 
 /** The music for walking about, and which kind of place in drift.js each is. */
 export const WALKS = { town: 'town', halls: 'crypt', bones: 'bone', works: 'foundry', deep: 'bell' };
+/** How many half steps the music of a lock is moved on this level. The sound of the open lock moves with it, so that the two fit. */
+export const lockKey = depth => -2 * ((depth - 1) >> 1);
 /** What is heard where: [tune or one of WALKS, half steps up or down], or null for silence. The tune of a lock sinks with every new kind of level. */
 export function tuneFor({ title, making, S: q, F }) {
   if (title || making) return ['title', 0];
@@ -301,7 +303,7 @@ export function tuneFor({ title, making, S: q, F }) {
   // The spells chosen after a rest in the halls still belong to the camp. Those chosen on the way down from Vessen do not.
   if (q.stage === 'spells' && q.depth && !q.first && !q.anew) return ['night', 0];
   if (!q.depth) return ['town', 0];
-  const low = -2 * ((q.depth - 1) >> 1);
+  const low = lockKey(q.depth);
   // Behind the door somebody is waiting. Once they have stood aside, nobody is tense any more.
   if (q.stage === 'skills' && !q.talk?.free) return ['door', 0];
   // The fight is heard from the moment the party is in the room, also while a boss is still speaking.

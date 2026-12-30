@@ -62,7 +62,7 @@ test('everything that is shot or thrown leaves, strikes and falls with a sound, 
   assert.equal(flightOf('arrow', 'crossbow'), 'bolt');
   assert.equal(flightOf('arrow', 'skel'), 'arrow');
   for (const k of ['missile', 'frost', 'smite', 'ember', 'chain']) assert.equal(flightOf(k), undefined, k);
-  for (const k of ['hide', 'dial', 'rattle', 'unlock', 'jam', 'notice', 'disarm']) assert.ok(CRAFT[k] && typeof SFX[k] === 'function', k);
+  for (const k of ['hide', 'dial', 'rattle', 'jam', 'notice', 'disarm']) assert.ok(CRAFT[k] && typeof SFX[k] === 'function', k);
 });
 
 /** An empty floor with a thief who carries this weapon, and enemies near by. */

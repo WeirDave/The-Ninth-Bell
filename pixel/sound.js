@@ -9,6 +9,7 @@ import { dropWave, DROPS } from './drip.js';
 import { FLOORS, stepWave } from './footfall.js';
 import { musterWave } from './muster.js';
 import { make } from './spellsound.js';
+import { boltAt, solvedWave } from './tumblers.js';
 import { clickWave, strikeWave, shaken, thrown } from './clatter.js';
 let AC = null;
 export const sound = { mute: false, loud: 1 };
@@ -327,6 +328,26 @@ function craft(id, speed = 1) {
   s.connect(fx(AC));
   s.start();
 }
+/** A lock with `n` dials is solved, `up` half steps higher or lower, as the music of the lock is. It is worked out beforehand, when the lock is looked at, so that it comes at once. */
+const SOLVED = {};
+function solved(n, up) {
+  const id = n + '/' + up;
+  if (!SOLVED[id]) {
+    const w = solvedWave(AC.sampleRate, n, up);
+    SOLVED[id] = AC.createBuffer(1, w.length, AC.sampleRate);
+    SOLVED[id].getChannelData(0).set(w);
+  }
+  return SOLVED[id];
+}
+/** Returns after how many seconds the bolt is heard, or 0 if nothing is. */
+function unlock(n = 3, up = 0) {
+  if (!AC || sound.mute || !sound.loud) return 0;
+  const s = AC.createBufferSource();
+  s.buffer = solved(n, up);
+  s.connect(fx(AC));
+  s.start();
+  return boltAt(n);
+}
 /** Six steps of each floor are worked out as they are first needed and taken in turn, at slightly different speeds and loudness. Left and right take turns too. */
 const STEPS = {};
 let trod = 0;
@@ -355,7 +376,12 @@ export const SFX = {
   ...make({ tone, noise, bell: ding, pray, conjure }),
   swing,
   craft,
-  ...Object.fromEntries(['hide', 'dial', 'rattle', 'unlock', 'jam', 'notice', 'disarm'].map(id => [id, () => craft(id)])),
+  unlock,
+  /** Works out the sound of a solved lock before it is needed. */
+  readyLock: (n, up) => {
+    if (AC && !sound.mute) solved(n, up);
+  },
+  ...Object.fromEntries(['hide', 'dial', 'rattle', 'jam', 'notice', 'disarm'].map(id => [id, () => craft(id)])),
   toll,
   door,
   coins,

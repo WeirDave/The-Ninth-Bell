@@ -3,7 +3,7 @@ const { PI, sin, exp, abs, max, min, tan, floor, sqrt } = Math,
   TAU = PI * 2;
 
 /** A run of samples, and the tools that add to it. `at` is always the second at which something begins. */
-function bench(sr, long, rnd) {
+export function bench(sr, long, rnd) {
   const N = floor(sr * long),
     out = new Float32Array(N),
     R = (a, b) => a + rnd() * (b - a);
@@ -156,8 +156,9 @@ const WOOD = [
     [4700, 0.01, 0.8],
     [6300, 0.006, 0.5],
   ];
+export { IRON, STEEL };
 /** The same thing, `f` times as high and ringing `t` times as long. */
-const like = (parts, f, t = 1) => parts.map(([a, b, c]) => [a * f, b * t, c]);
+export const like = (parts, f, t = 1) => parts.map(([a, b, c]) => [a * f, b * t, c]);
 
 /** A knife turns over in the air, and its blade hums when it is in. `f` is lower for something heavier. */
 const turning = f => k => k.air(0, 0.33, 1500 * f, 2300 * f, 0.8, { q: 1.4, rise: 0.02, curve: 0.9, beat: [k.R(12, 14.5) * f, 0.95, 3.1] }),
@@ -323,24 +324,6 @@ export const CRAFT = {
       ])
         k.ring(t + k.R(0, 0.01), v * 0.4, IRON, 0.08);
       k.thump(0.2, 150, 90, 0.06, 0.3);
-    },
-  ],
-  unlock: [
-    0.7,
-    0.041,
-    k => {
-      k.ring(0, 0.7, IRON);
-      k.click(0, 0.6, 3600, 2);
-      k.ring(
-        0.045,
-        0.22,
-        [
-          [2093, 0.3, 1],
-          [3136, 0.25, 0.8],
-          [5274, 0.12, 0.3],
-        ],
-        0.002,
-      );
     },
   ],
   /** A spring runs down inside the lock, and something shuts for good. */
