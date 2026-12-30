@@ -55,7 +55,7 @@ import { scenery, hasScene, behindBars } from './scenes.js';
 import { OMENS } from './omens.js';
 import { taleIn, ownerOf, named, wish } from './tales.js';
 import { drawRoll, drawResult, resultOf, haveSeen, TUMBLE, KNOCKS } from './die.js';
-import { openTalk, answer, goOn, untold, maxOf, isDead, mayMove, move } from './market.js';
+import { openTalk, answer, goOn, sumUp, maxOf, isDead, mayMove, move } from './market.js';
 import { goneOf, shortOf, stockOf, pointsOf, hasBetter } from './saga.js';
 
 // ---------- small people
@@ -390,7 +390,7 @@ export function drawTalk(G, talk, behind = () => false) {
     mid(64, 128, talk.role, DIM);
   }
   const L = wrap(words, BOX.w - 24).slice(0, 8),
-    told = said ? untold(T.gains, words) : T.gains,
+    told = said ? sumUp(T.gains, words) : T.gains,
     gains = Math.min(said ? 3 : 1, told.length),
     top = placed ? BOX.y + BOX.h - Math.min(BOX.h, Math.max(40, L.length * 11 + 18 + gains * 11)) : BOX.y;
   panel(BOX.x, top, BOX.w, BOX.y + BOX.h - top, said ? (T.ok ? '#6a9a58' : '#a04848') : '#5c4a6a', '#17121f');
@@ -424,9 +424,7 @@ export function drawTalk(G, talk, behind = () => false) {
   if (said) {
     told
       .slice(0, 3)
-      .forEach((s, i) =>
-        text(BOX.x + 12, BOX.y + 94 - (gains - 1 - i) * 11, s, s.includes('-') || /harder/.test(s) ? '#ff9a7a' : '#ffe9a0'),
-      );
+      .forEach((s, i) => text(BOX.x + 12, BOX.y + 94 - (gains - 1 - i) * 11, s, /-\d/.test(s) || /harder/.test(s) ? '#ff9a7a' : '#ffe9a0'));
     if (who && T.roll) stand(figure(who), W / 2 - 86, 176, 1);
     if (T.roll) drawResult(T.roll, 182);
     wideButton(W / 2 - 60, 152, 120, keyed('Go on'), () => {
@@ -497,7 +495,7 @@ function drawLarge(G, talk, { key, words, title, picture }) {
   const S = G.S,
     T = S.talk,
     said = T.said !== null,
-    told = said ? untold(T.gains, words) : T.gains,
+    told = said ? sumUp(T.gains, words) : T.gains,
     O = said ? [] : optionsOf(talk.nodes[T.node], S),
     col = said ? (T.ok ? '#d8f0c8' : '#ffc0b0') : CR;
   full = 0;
@@ -508,7 +506,7 @@ function drawLarge(G, talk, { key, words, title, picture }) {
   }
   const lines = [
     ...wrap(words, LW - 74).map(s => [s, col]),
-    ...told.flatMap(t => wrap(t, LW - 74).map(s => [s, t.includes('-') || /harder/.test(t) ? '#ff9a7a' : '#ffe9a0'])),
+    ...told.flatMap(t => wrap(t, LW - 74).map(s => [s, /-\d/.test(t) || /harder/.test(t) ? '#ff9a7a' : '#ffe9a0'])),
     ...(said && T.roll ? resultOf(T.roll).flatMap(t => wrap(t, LW - 74).map(s => [s, DIM])) : []),
   ];
   drawBigTalk(key, {

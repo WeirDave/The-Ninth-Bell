@@ -889,12 +889,15 @@ test('the town never says that everybody is ready while somebody is dead', () =>
   assert.equal(Market.advice(S).place, 'gate');
 });
 
-test('what the words of an event have told is not told again below them', () => {
+test('everything that a conversation gives is listed below its words, and a loss only if they have not told it', () => {
   const S = Saga.newGame(base + 9, makeMember({ name: 'Wren', cls: 'mage', race: 'human', ab: rollFor('mage', 'human', dice(3)).ab }));
   let n = 0;
-  for (const [id, T] of Object.entries(EVENTS))
-    for (const [k, N] of Object.entries(T.nodes))
-      for (const o of N.o)
+  for (const [id, T] of [
+    ...Object.entries({ ...TALK, ...EVENTS, ...PAST }),
+    ...Object.entries(TALES).flatMap(([k, q]) => Object.values(q).map(T => [k, T])),
+  ])
+    for (const [k, N] of Object.entries(T?.nodes || {}))
+      for (const o of N.o || [])
         for (const good of [true, false]) {
           const end = good ? o.ok : o.bad;
           if (!end?.fx) continue;
@@ -910,22 +913,33 @@ test('what the words of an event have told is not told again below them', () => 
           if (o.p === undefined && !good) continue;
           Market.answer(S, { o, who: m, live: true }, () => (good ? 0.05 : 0.999));
           if (!S.talk?.said) continue;
-          const L = Market.untold(S.talk.gains, S.talk.said);
+          const L = Market.sumUp(S.talk.gains, S.talk.said),
+            fx = end.fx;
           n++;
+          if (fx.xp) assert.ok(L[0].includes(`+${fx.xp} experience`), id);
+          if (fx.gold > 0) assert.ok(L[0].includes(`+${fx.gold} gold`), id);
+          if (fx.potion > 0) assert.ok(L[0].includes(`+${fx.potion} healing potion`), id);
+          for (const g of L) assert.ok(tw(g) <= 322, `${id}: ${g}`);
+          assert.ok(wrap(S.talk.said, 322).length + Math.min(3, L.length) <= 8, `${id}: no room for ${L}`);
           for (const g of L)
-            if (!/experience|now has|in the bag|takes|level|^Vessen/i.test(g)) {
+            if (!/\+\d|now has|in the bag|takes|level|^Vessen/i.test(g)) {
               const key = /\d+|Bless|harder|one more time|potion/.exec(g)[0];
               assert.ok(!S.talk.said.includes(key), `${id}: ${g} / ${S.talk.said}`);
             }
         }
   assert.ok(n > 60, n + ' results');
   assert.deepEqual(
-    Market.untold(['Wren: -3 hit points', '+60 experience'], 'Wren loses 8 hit points.'),
-    ['Wren: -3 hit points', '+60 experience'],
+    Market.sumUp(['+60 experience', '+2 healing potions'], 'Odo gives Wren the last two healing potions.'),
+    ['+60 experience, +2 healing potions'],
+    'what the words name is listed too',
+  );
+  assert.deepEqual(
+    Market.sumUp(['+60 experience', 'Wren: -3 hit points'], 'Wren loses 8 hit points.'),
+    ['+60 experience', 'Wren: -3 hit points'],
     'a different sum is told',
   );
   assert.deepEqual(
-    Market.untold(
+    Market.sumUp(
       ['-30 gold', 'Every spell can be cast one more time in the next fight.'],
       'Every spell can be cast one more time in the next fight.',
     ),

@@ -582,32 +582,39 @@ function effect(S, fx, who) {
     potions = S.potions,
     hp = S.party.map(m => m.hp),
     said = apply(S, fx, who),
-    out = [];
+    out = fx.xp ? [`+${fx.xp} experience`] : [];
   const points = n => some(n, 'hit point', 'hit points');
   if (fx.gold && S.gold !== gold) out.push(some(S.gold - gold, 'gold'));
-  if (S.potions !== potions) out.push(some(S.potions - potions, 'potion', 'potions'));
+  if (S.potions !== potions) out.push(some(S.potions - potions, 'healing potion', 'healing potions'));
   if (fx.all && S.party.some((m, i) => m.hp !== hp[i])) out.push(`Everybody: ${points(fx.all)}`);
   const i = S.party.indexOf(who);
   if (fx.hp && who.hp !== hp[i]) out.push(`${who.name}: ${points(who.hp - hp[i])}`);
   if (fx.blessed) out.push('The next fight begins with Bless.');
   if (fx.casts) out.push('Every spell can be cast one more time in the next fight.');
   if (fx.dread) out.push('The next fight will be harder.');
-  if (fx.xp) out.push(`+${fx.xp} experience`);
   if ((S.fame || 0) !== fame) said.push(heardOf(S, fame));
   return [...out, ...said];
 }
-/** What the words of the story have not told already. A sum that differs from theirs is kept, for example when somebody could not lose as much. */
-export function untold(gains, words) {
+/** The lines below the words of a result. Everything that the party gets is listed, also where the words have told it, and what belongs to everybody
+ *  shares one line. A loss or a remark is left out if the words have told it. A sum that differs from theirs is kept, for example when somebody
+ *  could not lose as much. */
+export function sumUp(gains, words) {
+  const all = gains.filter(g => /^\+\d/.test(g)),
+    healed = gains.filter(g => /: \+\d/.test(g)),
+    rest = gains.filter(g => !all.includes(g) && !healed.includes(g));
+  return [...(all.length ? [all.join(', ')] : []), ...healed, ...untold(rest, words)];
+}
+function untold(gains, words) {
   const w = words.toLowerCase(),
     said = {
       gold: n => new RegExp(`\\b${n} gold\\b`),
-      potion: n => (n > 1 ? /two healing potions/ : /healing potion\b/),
-      'hit point': (n, sign, all) => new RegExp(`${all ? 'everybody[^.]*' : ''}${sign === '+' ? 'heals' : 'loses'} ${n} hit points?\\b`),
+      'healing potion': n => (n > 1 ? /two healing potions/ : /healing potion\b/),
+      'hit point': (n, all) => new RegExp(`${all ? 'everybody[^.]*' : ''}loses ${n} hit points?\\b`),
     };
   return gains.filter(g => {
-    const m = /^(?:(.+): )?([+-])(\d+) (gold|potion|hit point)s?$/.exec(g);
+    const m = /^(?:(.+): )?-(\d+) (gold|healing potion|hit point)s?$/.exec(g);
     if (!m) return !w.includes(g.toLowerCase().replace(/\.$/, ''));
-    return !said[m[4]](+m[3], m[2], m[1] === 'Everybody').test(w);
+    return !said[m[3]](+m[2], m[1] === 'Everybody').test(w);
   });
 }
 /** What a natural 20 brings, as a list of words. Everything that is rolled on the large die uses this. */

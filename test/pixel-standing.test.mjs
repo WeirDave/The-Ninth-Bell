@@ -50,7 +50,7 @@ test('kind and cruel answers count, whether or not the roll succeeds, and a line
             q.party[0].hp = 9;
             q.talk = { id, node: 'a', said: null };
             Market.answer(q, { o, live: true, who: q.party[0] }, () => (end === o.ok ? 0.05 : 0.94));
-            const L = Market.untold(q.talk.gains, q.talk.said);
+            const L = Market.sumUp(q.talk.gains, q.talk.said);
             assert.ok(
               L.slice(0, 3).some(t => t.startsWith('Vessen')),
               `${id}: ${L}`,

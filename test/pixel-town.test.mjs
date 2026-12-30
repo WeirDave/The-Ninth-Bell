@@ -1128,6 +1128,25 @@ test('a check is made by whoever is best at it, their score moves the number nee
   assert.deepEqual(over, []);
 });
 
+test('what Brother Odo gives stands in yellow below his words, the potions as well as the experience', () => {
+  const S = game('cleric', 300),
+    talk = { ...talkOf('odo'), id: 'odo' };
+  S.stage = 'talk';
+  M.openTalk(S, talk);
+  M.answer(
+    S,
+    optionsOf(talk.nodes.a, S).find(o => o.o.need?.cls === 'cleric'),
+  );
+  texts.clear();
+  frame(stageOf(S), () => drawTalk(stageOf(S), talk));
+  const L = [...texts.keys()];
+  assert.ok(
+    L.some(t => t.startsWith('+60 experience, +2 healing potions#ffe9a0')),
+    L.join(' | '),
+  );
+  assert.deepEqual(over, []);
+});
+
 test('the line of a roll shows the whole sum', async () => {
   const { needed } = await import('../pixel/die.js');
   const line = (n, score, p) => needed({ n, ...M.needFor({ p, check: 'dex' }, { ab: { dex: score } }) });
