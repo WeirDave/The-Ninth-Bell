@@ -49,6 +49,7 @@ import { otherAt } from './other.js';
 import { about, drawAbout } from './about.js';
 import { drawKeys, keyPage } from './keypage.js';
 import { large } from './large.js';
+import { PACES } from './pace.js';
 import { drawSlots, slots } from './slots.js';
 
 const KEY = 'ninthbell.pixel.opt';
@@ -77,7 +78,7 @@ export const opt = {
 };
 try {
   Object.assign(opt, JSON.parse(localStorage.getItem(KEY)) || {});
-  opt.speed = [0, 1, 2].includes(opt.speed) ? opt.speed : 0;
+  opt.speed = PACES[opt.speed] ? opt.speed : 0;
   opt.music = LEVELS[opt.music] ? opt.music : 1;
   opt.spoken = opt.spoken === true;
   opt.dice = opt.dice !== false;
@@ -405,8 +406,8 @@ export function drawSettings(G, during = false) {
       G.store?.();
     }
   });
-  set('Fight speed', ['Normal', 'Fast', 'Very fast'][opt.speed], 'How quickly moves and attacks are shown.', () => {
-    opt.speed = (opt.speed + 1) % 3;
+  set('Fight speed', PACES[opt.speed].n, 'How quickly moves and attacks are shown.', () => {
+    opt.speed = (opt.speed + 1) % PACES.length;
   });
   set(
     'End of the round',

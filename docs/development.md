@@ -129,6 +129,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `walk.js` | The halls in first person |
 | `masonry.js` | The pictures of walls, floors and wood in the halls |
 | `mist.js` | Mist, smoke and water in the halls |
+| `pace.js` | The choices of "Fight speed", for both versions |
 | `chest.js` | The shape of a chest and how it opens |
 | `omens.js` | What stands for each event in the halls |
 | `smite.js` | The hammer of light of the spell Smite |

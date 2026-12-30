@@ -70,6 +70,7 @@ import { canFill, fill, filled, filledAlready } from '../pixel/window.js';
 import { clamp, dist, d, rnd } from './util.js';
 import { dieOf } from './die.js';
 import { openOther, otherAt } from '../pixel/other.js';
+import { IN_ORDER } from '../pixel/pace.js';
 const $ = s => document.querySelector(s),
   esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const stop = s => (/[\w%)]$/.test(s) ? s + '.' : s);
@@ -2616,12 +2617,8 @@ export class UI {
     this.seg(
       p,
       'Fight speed',
-      [
-        ['Slow', 0.5],
-        ['Steady', 0.75],
-        ['Normal', 1],
-      ],
-      () => g.opt.speed || 1,
+      IN_ORDER.map(p => [p.n, p.x]),
+      () => g.opt.speed,
       x => {
         g.opt.speed = x;
       },

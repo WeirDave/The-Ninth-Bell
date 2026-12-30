@@ -684,7 +684,7 @@ Pointing at an enemy, in the room or at the top, shows a box with its hit points
 
 ### The enemies' turn
 
-Holding `Space`, a finger or the mouse button makes the enemies move three times as fast. "Fight speed" under "Settings" does the same for good, for everybody.
+Holding `Space`, a finger or the mouse button makes the enemies move three times as fast. "Fight speed" under "Settings" changes the speed of the whole fight, for both sides, until it is changed again.
 
 ### The record of the fight
 
@@ -932,7 +932,7 @@ Once an ending has been seen, the button "Extra rules" stands beside "Enemies" o
 |---|---|---|
 | **When everybody falls** | **Retry, or go home** · The game is over | Whether a lost fight can be tried again. Counts from the next new game. |
 | **Enemies** | Gentle · **Ordinary** · Stronger | How hard enemies hit, how often, and how many hit points they have. "Gentle" is what "Ordinary" was before version 4.32.0, and a game from that time keeps it. Two people meet the same on "Gentle" and "Ordinary". Three people meet about half of what the setting adds, and four meet all of it, but a bigger party still loses fewer fights than two people. It can also be chosen in the last step of [creating a character](#creating-a-character), and after a second lost fight. A click also changes the current game, from its next fight on |
-| **Fight speed** | **Normal** · Fast · Very fast | How quickly moves and attacks are shown |
+| **Fight speed** | Slow · **Normal** · Fast · Very fast | How quickly moves and attacks are shown |
 | **End of the round** | **With the button** · Automatic | Whether the enemies wait for "End round", or take their turn as soon as nobody in the party can do more |
 | **Dice in fights** | **Visible dice roll** · Only the result | Whether a rolling die is shown for attacks and saving throws |
 | **Dice in conversations** | **Visible dice roll** · Only the result | Whether the die is shown when an answer depends on luck or skill |

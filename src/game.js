@@ -2914,7 +2914,11 @@ export class Game {
       dt *= 0.3;
     }
     if (!this.world) return;
-    if (dt) this.sim(dt);
+    // A fast fight is worked out in steps no longer than usual, or somebody could walk or shoot past what is in the way. What opens or pauses in one step holds back the next.
+    for (let n = Math.ceil(dt / 0.05 - 1e-9), i = 0; i < n; i++) {
+      if (i && (!this.playing || this.paused || this.modal || this.intro)) break;
+      this.sim(dt / n);
+    }
     const W = this.world,
       h = this.lead;
     U.uTime.value += rdt;
