@@ -236,6 +236,13 @@ test('the bars of the cell leave the face free, and are gone once it is open', (
   for (let y = 0; y < 96; y++) assert.equal(at(open, 40, y), null);
 });
 
+test('Harl and Dunstan both stand at the board that they are fighting over', () => {
+  const O = OMENS['boards:place'];
+  assert.deepEqual(O.who, ['harl', 'dunstan']);
+  assert.ok(O.held && O.art, 'the board is between them');
+  for (const k of O.who) assert.ok(isMonster(k) && !FOES[k], k + ' has a picture, and is nobody to fight');
+});
+
 test('Brother Odo has a figure of his own and not that of an enemy', () => {
   assert.deepEqual(OMENS.odo.who, ['odo']);
   assert.ok(isMonster('odo') && !FOES.odo, 'he has a picture, and is nobody to fight');

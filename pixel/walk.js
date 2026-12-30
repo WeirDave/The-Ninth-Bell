@@ -2967,7 +2967,8 @@ function omen(S, u) {
   }
   if (!O || (u && O.goes && !O.stays)) return;
   // From left to right, as the party sees it
-  const side = q => [S.x - S.dy * q, S.y + S.dx * q],
+  let side = q => [S.x - S.dy * q, S.y + S.dx * q];
+  const px = O.held ? 0.026 : 0.03,
     z = O.table === false ? 0 : 0.31,
     aside = O.aside || 0;
   if (S.jail) {
@@ -2976,22 +2977,35 @@ function omen(S, u) {
     for (const k of O.who) board(foeOf(k, false), x, y, D.floor[S.i] - 0.03, 0.03, { bias: 0.05, bright: 1.05, least: 0.45 });
     return;
   }
+  // Two who hold the same thing are seen from the side wherever the party comes from, and stand clear of the wall.
+  if (O.held) {
+    const x = S.x - S.dx * 0.16,
+      y = S.y - S.dy * 0.16,
+      n = Math.hypot(x - ex, y - ey) || 1,
+      a = (x - ex) / n,
+      b = (y - ey) / n;
+    side = q => [x - b * q, y + a * q];
+  }
+  const thing = () => {
+    const [x, y] = side(-aside),
+      near = O.held ? 0 : 0.1;
+    board(
+      (PICTURED[S.t.event] ||= flat(O.art, { ...PAL, ...O.pal }, O.glow || '')),
+      x - S.dx * near,
+      y - S.dy * near,
+      D.floor[S.i] + z + (O.up || 0),
+      O.size || 0.03,
+      { bias: O.held ? 0.28 : 0.34, bright: 1.25, least: 0.4 },
+    );
+  };
+  // What is held comes first, so that the hands lie over it.
+  if (O.art && O.held) thing();
   (u && O.goes ? [] : O.who || []).forEach((k, i, L) => {
     const q = (i - (L.length - 1) / 2) * (O.wide || 0.3) + aside * 0.7,
       [x, y] = side(q);
-    board(foeOf(k, i % 2 > 0), x, y, D.floor[S.i] - 0.03, 0.03, { bias: 0.3 + i * 0.01, bright: 1.2, least: 0.4 });
+    board(foeOf(k, i % 2 > 0), x, y, D.floor[S.i] - 0.03, px, { bias: 0.3 + i * 0.01, bright: 1.2, least: 0.4 });
   });
-  if (O.art) {
-    const [x, y] = side(-aside);
-    board(
-      (PICTURED[S.t.event] ||= flat(O.art, { ...PAL, ...O.pal }, O.glow || '')),
-      x - S.dx * 0.1,
-      y - S.dy * 0.1,
-      D.floor[S.i] + z + (O.up || 0),
-      O.size || 0.03,
-      { bias: 0.34, bright: 1.25, least: 0.4 },
-    );
-  }
+  if (O.art && !O.held) thing();
 }
 const PICTURED = {};
 function people() {
