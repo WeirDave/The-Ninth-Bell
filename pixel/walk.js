@@ -3,7 +3,8 @@
 // so a test has to put a stand-in document in place before it loads this file.
 import { g, W, canvas, clamp, rect, mid, panel, sprite, tw, touch, ui, dot, fine, CR, GOLD, keyed } from './draw.js';
 import { FINE, Model, ramp } from './model.js';
-import { CROSS, drawMap, plot, signAt } from './map.js';
+import { CROSS, centreMap, drawMap, enlarged, mapView, onMap, plot, pullMap, signAt, spreadMap, wholeMap } from './map.js';
+import { pushed } from './touch.js';
 import { GEAR, GW, GH, picOf } from './rules.js';
 import { PAL, FLAME, FIRE } from './art.js';
 import { finer } from './shade.js';
@@ -887,6 +888,7 @@ function makeWay() {
  */
 export function enterWalk(level, pos, o = {}) {
   if (D?.level !== level) {
+    wholeMap();
     mist.tired = false;
     slow = seenFrames = 0;
   }
@@ -927,7 +929,8 @@ export function walkStop() {
   wantUse = false;
   path = sent = turn = null;
   drag = null;
-  pads.clear();
+  letPads();
+  onSheet.clear();
   Object.assign(me, { vx: 0, vy: 0, va: 0 });
 }
 /** What the party has just found and is looking at: from where, to where, and since when. */
@@ -1218,11 +1221,13 @@ export function updateWalk(dt, hooks = {}) {
     was = clock;
   clock += s * 1000;
   const H = held,
-    P = Object.fromEntries([...pads.values()].map(k => [k, 1]));
-  let f = (H.f || P.f ? 1 : 0) - (H.b || P.b ? 1 : 0),
+    push = Math.hypot(thumb.x, thumb.y);
+  let f = (H.f ? 1 : 0) - (H.b ? 1 : 0) + thumb.y,
     r = (H.r ? 1 : 0) - (H.l ? 1 : 0),
-    t = (H.tr || P.tr ? 1 : 0) - (H.tl || P.tl ? 1 : 0),
+    // A thumb never goes straight up. The square of it makes a small slip to the side a small turn.
+    t = (H.tr ? 1 : 0) - (H.tl ? 1 : 0) + thumb.x * Math.abs(thumb.x),
     pace = H.run ? 4.5 : 2.7;
+  if (push && !H.f && !H.b && !H.l && !H.r) pace *= Math.abs(thumb.y);
   lids(hooks);
   // Nobody walks off before the lid is up. After that the first step ends the look into the chest.
   if (watch && clock - watch.since < TIMES.lid[1]) f = r = t = 0;
@@ -1519,21 +1524,37 @@ export function walkKey(e, down = true) {
   } else if (k === 'jump') {
     if (down && !e.repeat) jump();
   } else if (k === 'map') {
-    if (down && !e.repeat) showMap = !showMap;
+    if (down && !e.repeat) {
+      if (showMap) showMap = false;
+      else openMap();
+    }
   } else held[k] = down;
   return true;
 }
 let drag = null,
   sentAt = 0,
   aim = null;
-/** The button that each finger holds, by the number of the finger, so that one thumb can walk while the other turns, looks round or jumps. */
+/** What each finger holds, the stick or the button, by the number of the finger, so that one thumb can walk while the other looks round or jumps. */
 const pads = new Map();
+/** Where the stick is pushed to: right and forward, from -1 to 1. */
+let thumb = { x: 0, y: 0 };
+function letPads() {
+  pads.clear();
+  thumb = { x: 0, y: 0 };
+}
+/** The fingers on the large map. `press` is the one that may still be a tap, and `spread` two that make it larger. */
+const onSheet = new Map();
+let press = null,
+  spread = null;
 /** How far a pointer may slip and still mean a place to walk to. */
 const SLIPS = touch ? 8 : 4;
-const PADS = { f: [44, 145], b: [44, 186], tl: [4, 165], tr: [84, 165], jump: [W - 44, 166] },
+const JUMP = [W - 44, 166],
   PAD = 37,
+  STICK_AT = { x: 60, y: 172, r: 38 },
+  /** A thumb that comes down a little beside the stick still takes hold of it. */
+  GRIP = 54,
   inside = (x, y, b) => x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3];
-const padAt = (x, y) => Object.keys(PADS).find(k => inside(x, y, [...PADS[k], PAD, PAD])),
+const padAt = (x, y) => (inside(x, y, [...JUMP, PAD, PAD]) ? 'jump' : Math.hypot(x - STICK_AT.x, y - STICK_AT.y) <= GRIP ? 'stick' : null),
   MINI = [W - 66, 19, 61, 61],
   PROMPT = [W / 2 - 80, 196, 160, 22];
 /** What the button over the row of the party says about a thing. */
@@ -1549,41 +1570,82 @@ export const promptOf = t =>
           : t.k === 'secret' && !t.lock
             ? 'Open the door'
             : KINDS[t.what]?.do || WORDS[t.k] || 'Look closer';
+/**
+ * A pointer on the large map. Two fingers make it larger, one that drags moves it, and a tap sends the party. Because of the first two, a tap counts
+ * only when it is lifted. The finger belongs to the map until then, or the end of it would do something in the halls.
+ */
+function mapPointer(type, x, y, id) {
+  if (type === 'down') {
+    drag = null;
+    letPads();
+    onSheet.set(id, { x, y });
+    press = onSheet.size === 1 ? { id, x, y } : null;
+    startSpread();
+    return true;
+  }
+  const f = onSheet.get(id);
+  if (type === 'move') {
+    const dx = x - f.x,
+      dy = y - f.y;
+    Object.assign(f, { x, y });
+    if (spread) spreadMap(spread.z, spread.from, spread.of);
+    // There is nothing to move before the map is larger, so a mouse that slips still means the place. A finger may be trying to move it.
+    else if (press && Math.hypot(x - press.x, y - press.y) > MAPSLIP && (touch || enlarged() > 1)) {
+      pullMap(x - press.x, y - press.y);
+      press = null;
+    } else if (!press && onSheet.size === 1) pullMap(dx, dy);
+    return true;
+  }
+  onSheet.delete(id);
+  const p = press?.id === id && type === 'up' && showMap ? press : null;
+  press = null;
+  startSpread();
+  if (p) tapMap(p.x, p.y);
+  return true;
+}
+/** How far a pointer may slip on the map and still mean a place. */
+const MAPSLIP = 8;
+function startSpread() {
+  const of = [...onSheet.values()].slice(-2);
+  spread = of.length === 2 ? { of, from: of.map(q => ({ ...q })), z: mapView() } : null;
+}
+function tapMap(x, y) {
+  const m = touch ? 7 : 0,
+    closes = inside(x, y, [CROSS.x - m, CROSS.y - m, CROSS.w + m * 2, CROSS.h + m * 2]),
+    to = closes ? null : mapWay(x, y);
+  // On a map that has been made larger it is easy to tap beside a hall, and it should not have to be opened again for that.
+  if (!closes && !to && enlarged() > 1) return;
+  showMap = false;
+  if (!to) return;
+  path = to.way.length ? [...to.way] : null;
+  sent = path && { thing: to.S?.t };
+  turn = to.S || null;
+  aim = null;
+  wantUse = false;
+  stuck = 0;
+  sentAt = clock;
+}
 /** `type` is down, move or up, and x and y are points of the picture. Dragging looks round, a tap walks there or uses what is tapped. `id` tells fingers apart. */
 export function walkPointer(type, x, y, id = 0) {
   if (!D) return false;
   type = type.replace('pointer', '');
+  if (type === 'down' && y >= VH) return false;
+  if (onSheet.has(id) || (showMap && type === 'down')) return mapPointer(type, x, y, id);
   if (type === 'down') {
-    if (y >= VH) return false;
-    // The map closes as soon as it is pressed: a slow click or one that slips would otherwise turn the party behind it.
-    if (showMap) {
-      const to = inside(x, y, [CROSS.x, CROSS.y, CROSS.w, CROSS.h]) ? null : mapWay(x, y);
-      showMap = false;
-      drag = null;
-      pads.clear();
-      if (to) {
-        path = to.way.length ? [...to.way] : null;
-        sent = path && { thing: to.S?.t };
-        turn = to.S || null;
-        aim = null;
-        wantUse = false;
-        stuck = 0;
-        sentAt = clock;
-      }
-      return true;
-    }
     // The second half of a double click on the map would otherwise send the party somewhere else.
     if (sent && clock - sentAt < 400) return true;
     const pad = touch && padAt(x, y);
     if (pad) {
-      pads.set(id, pad);
       if (pad === 'jump') jump();
+      else if ([...pads.values()].includes(pad)) return true;
+      else thumb = pushed(STICK_AT, x, y);
+      pads.set(id, pad);
     } else if (!drag) drag = { id, x, y, px: x, py: y, far: 0, t: clock };
     return true;
   }
   if (type === 'move') {
     if (pads.has(id)) {
-      pads.set(id, padAt(x, y) || pads.get(id));
+      if (pads.get(id) === 'stick') thumb = pushed(STICK_AT, x, y);
       return true;
     }
     if (drag?.id !== id) return false;
@@ -1597,13 +1659,17 @@ export function walkPointer(type, x, y, id = 0) {
     drag.py = y;
     return true;
   }
-  if (pads.delete(id)) return true;
+  if (pads.has(id)) {
+    if (pads.get(id) === 'stick') thumb = { x: 0, y: 0 };
+    pads.delete(id);
+    return true;
+  }
   if (drag?.id !== id) return false;
   const d = drag;
   drag = null;
   if (type !== 'up' || d.far > SLIPS || clock - d.t > 700) return true;
   if (inside(x, y, MINI)) {
-    showMap = true;
+    openMap();
     return true;
   }
   if (near && inside(x, y, PROMPT)) {
@@ -1660,8 +1726,12 @@ let mapped = null;
  * party is stopped at the door like anybody who walks up to it.
  */
 export function mapWay(x, y) {
+  const spot = onMap(x, y);
+  if (!spot) return null;
+  [x, y] = spot;
+  const miss = MISSED / enlarged();
   const seen = D.level.seen,
-    key = [x, y, cellOf(D, me.x, me.y), inRoom, Object.keys(seen).length, D.level.rooms.map(r => +!!r.cleared).join('')].join('/');
+    key = [x, y, miss, cellOf(D, me.x, me.y), inRoom, Object.keys(seen).length, D.level.rooms.map(r => +!!r.cleared).join('')].join('/');
   if (mapped?.key === key && mapped.D === D) return mapped.to;
   const M = mapOf(D.level);
   let to = null;
@@ -1686,13 +1756,13 @@ export function mapWay(x, y) {
     const T =
         signAt(at, x, y)?.t ||
         M.things
-          .filter(t => off(t.x, t.y) <= Math.max(MISSED, k / 2))
+          .filter(t => off(t.x, t.y) <= Math.max(miss, k / 2))
           .sort((a, b) => off(a.x, a.y) - off(b.x, b.y) || !!a.used - !!b.used)[0],
       S = T && D.spots.find(q => q.t === T),
       way = S && find(S.i, may => wayTo(S, may));
     if (way) to = { way, S, x: T.x, y: T.y };
     else
-      for (const c of M.cells.filter(c => gap(c) <= MISSED).sort((a, b) => gap(a) - gap(b) || off(a.x, a.y) - off(b.x, b.y))) {
+      for (const c of M.cells.filter(c => gap(c) <= miss).sort((a, b) => gap(a) - gap(b) || off(a.x, a.y) - off(b.x, b.y))) {
         const L = find(c.y * D.w + c.x, may => route(D, me.x, me.y, c.x + 0.5, c.y + 0.5, may));
         if (!L) continue;
         to = { way: L, S: null, x: c.x, y: c.y };
@@ -3394,7 +3464,11 @@ function small(M) {
 /** Whether the large map is open: nothing else should be written over it. */
 export const mapShown = () => showMap;
 export const openMap = () => {
+  onSheet.clear();
+  press = spread = null;
   showMap = true;
+  // It stays as large as it was, with the party in the middle.
+  if (enlarged() > 1) centreMap(plot(D.level, mapOf(D.level)), me);
 };
 /** The button for it, right below the small map. */
 export const MAPBUTTON = [MINI[0], MINI[1] + MINI[3] + 1, MINI[2]];
@@ -3469,7 +3543,7 @@ export function drawWalk(bare = false) {
       M,
       me,
       arrow,
-      touch || inside(ui.ptr.x, ui.ptr.y, [CROSS.x, CROSS.y, CROSS.w, CROSS.h]) ? null : mapWay(ui.ptr.x, ui.ptr.y),
+      (touch && !ui.pen) || inside(ui.ptr.x, ui.ptr.y, [CROSS.x, CROSS.y, CROSS.w, CROSS.h]) ? null : mapWay(ui.ptr.x, ui.ptr.y),
     );
     return;
   }
@@ -3487,27 +3561,47 @@ export function drawWalk(bare = false) {
     panel(Math.round(W / 2 - w / 2), PROMPT[1], w, 21, on ? GOLD : '#a88654', on ? '#7a3040' : '#1a1524');
     mid(W / 2, PROMPT[1] + 7, b, CR);
   }
-  if (touch)
-    for (const k in PADS) {
-      const [x, y] = PADS[k],
-        on = [...pads.values()].includes(k);
-      g.globalAlpha = on ? 0.95 : 0.6;
-      panel(x, y, PAD, PAD, on ? GOLD : '#a88654', '#1a1524');
-      g.fillStyle = CR;
-      const c = x + 18,
-        d = y + 18;
-      for (let i = 0; i < 9; i++) {
-        g.globalAlpha = 1;
-        if (k === 'f') g.fillRect(c - i, d - 4 + i, i * 2 + 1, 1);
-        if (k === 'b') g.fillRect(c - i, d + 4 - i, i * 2 + 1, 1);
-        if (k === 'tl') g.fillRect(c - 4 + i, d - i, 1, i * 2 + 1);
-        if (k === 'tr') g.fillRect(c + 4 - i, d - i, 1, i * 2 + 1);
-        if (k === 'jump') {
-          g.fillRect(c - i, d - 8 + i, i * 2 + 1, 1);
-          if (i > 4) g.fillRect(c - 8, d - 1 + i, 17, 1);
-        }
-      }
-    }
+  if (touch) drawPads();
+}
+/** A round disc in whole dots, so that it looks like the rest of the picture. */
+function disc(x, y, r, c, a) {
+  g.globalAlpha = a;
+  g.fillStyle = c;
+  for (let j = -r; j <= r; j++) {
+    const n = Math.floor(Math.sqrt((r + 0.4) ** 2 - j * j));
+    g.fillRect(x - n, y + j, n * 2 + 1, 1);
+  }
+  g.globalAlpha = 1;
+}
+const arrowhead = (c, d, dx, dy, n) => {
+  for (let i = 0; i < n; i++)
+    if (dx) g.fillRect(c - dx * i, d - i, 1, i * 2 + 1);
+    else g.fillRect(c - i, d - dy * i, i * 2 + 1, 1);
+};
+/** The stick at the lower left and the button to jump at the lower right. */
+function drawPads() {
+  const { x, y, r } = STICK_AT,
+    on = [...pads.values()],
+    held = on.includes('stick');
+  disc(x, y, r, held ? GOLD : '#a88654', held ? 0.7 : 0.45);
+  disc(x, y, r - 2, '#1a1524', 0.6);
+  g.fillStyle = CR;
+  g.globalAlpha = 0.7;
+  for (const [a, b] of DIRS) arrowhead(x + a * (r - 5), y + b * (r - 5), a, b, 5);
+  g.globalAlpha = 1;
+  const X = Math.round(x + thumb.x * (r - 15)),
+    Y = Math.round(y - thumb.y * (r - 15));
+  disc(X, Y, 15, held ? GOLD : '#a88654', 0.95);
+  disc(X, Y, 13, '#3a2c48', 1);
+  disc(X - 3, Y - 4, 6, '#54426a', 1);
+  const [a, b] = JUMP,
+    jumps = on.includes('jump');
+  g.globalAlpha = jumps ? 0.95 : 0.6;
+  panel(a, b, PAD, PAD, jumps ? GOLD : '#a88654', '#1a1524');
+  g.globalAlpha = 1;
+  g.fillStyle = CR;
+  arrowhead(a + 18, b + 10, 0, -1, 9);
+  g.fillRect(a + 10, b + 22, 17, 4);
 }
 /** Each time the bell tolls it is felt: a violet light swells at the edge of the picture on the side where the way to it lies. */
 const TOLL = 24000,

@@ -442,7 +442,7 @@ function hints(S) {
   if (last) strode += Math.min(1, Math.hypot(p.x - last.x, p.y - last.y));
   last = p;
   const L = touch
-      ? ['Tap where the party should go, or use the arrows. Drag to look round.', 'Tap the small map to see all of it.']
+      ? ['Tap where the party should go, or use the stick. Drag to look round.', 'Tap the small map to see all of it.']
       : [
           `${['W', 'A', 'S', 'D'].map(cap).join(' ')} or the arrows: walk and turn. ${cap('Shift')}: run. ${cap('Space')}: jump.`,
           `Or click where to go. Drag to look round. ${cap('M')}: map.`,

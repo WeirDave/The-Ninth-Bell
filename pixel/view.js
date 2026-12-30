@@ -12,6 +12,7 @@ import { naming, newCreate } from './create.js';
 import { newOpening, telling } from './opening.js';
 import { drawSaga, sagaKey, unpacking } from './campaign.js';
 import { thiefOf } from './thief.js';
+import { zoomMap } from './map.js';
 import { enterWalk, mapShown, roomNow, walkKey, walkPointer, walkPos, walkStop } from './walk.js';
 import {
   canvas,
@@ -3148,6 +3149,13 @@ const hold = e => {
 cv.addEventListener(
   'wheel',
   e => {
+    if (walking() && mapShown() && e.deltaY) {
+      place(e);
+      // A pad for the fingers sends many small steps where a wheel sends a few large ones.
+      zoomMap(Math.exp(-Math.max(-100, Math.min(100, e.deltaMode ? e.deltaY * 33 : e.deltaY)) / 400), ui.ptr.x, ui.ptr.y);
+      e.preventDefault();
+      return;
+    }
     if (!turnSide(Math.sign(e.deltaY))) return;
     e.preventDefault();
   },
@@ -3166,6 +3174,8 @@ cv.addEventListener('pointermove', e => {
   cursor = ring.at = null;
   ring.auto = keysOn = false;
   const f = fingers.get(e.pointerId);
+  // A pen is seen before it comes down, like a mouse, so it can be shown what it points at.
+  ui.pen = e.pointerType === 'pen';
   if (e.pointerType !== 'touch') {
     place(e);
     if (walking()) walkPointer('move', ui.ptr.x, ui.ptr.y);
@@ -3223,6 +3233,7 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault();
   wake();
   finger = e.pointerType === 'touch';
+  ui.pen = e.pointerType === 'pen';
   if (!finger) {
     place(e);
     if (e.button === 2) {
