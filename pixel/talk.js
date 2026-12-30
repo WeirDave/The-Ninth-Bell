@@ -51,7 +51,7 @@ import { blend } from './shade.js';
 import { townsman } from './townsfolk.js';
 import { glow } from './street.js';
 import { portrait, faceOf, hasFace } from './faces.js';
-import { scenery, hasScene } from './scenes.js';
+import { scenery, hasScene, behindBars } from './scenes.js';
 import { OMENS } from './omens.js';
 import { taleIn, ownerOf, named, wish } from './tales.js';
 import { drawRoll, drawResult, resultOf, haveSeen, TUMBLE, KNOCKS } from './die.js';
@@ -373,7 +373,10 @@ export function drawTalk(G, talk, behind = () => false) {
   const picture = (x, y) => {
     if (own || talk.id === 'past:place') drawTale(talk.id, m, x, y);
     else if (hasScene(talk.id)) scenery(talk.id, x, y);
-    else portrait(talk.who, x, y, 2);
+    else {
+      portrait(talk.who, x, y, 2);
+      if (OMENS[talk.id]?.jail) behindBars(x, y, !!S.flags[talk.id]);
+    }
   };
   if (large.on) {
     drawLarge(G, talk, { key, words, title: named(talk.n, m), picture });

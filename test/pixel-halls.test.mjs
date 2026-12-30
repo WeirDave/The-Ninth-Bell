@@ -9,6 +9,8 @@ import { THEMES, areaOf, packFor } from '../pixel/foes.js';
 import { FOES, rng, cureOf } from '../pixel/rules.js';
 import { EVENTS, remark, talkOf } from '../pixel/story.js';
 import { OMENS } from '../pixel/omens.js';
+import { dress } from '../pixel/walk.js';
+import { cellDoor } from '../pixel/scenes.js';
 import { stillUp, restless } from '../pixel/approach.js';
 import { sagaKey } from '../pixel/campaign.js';
 import { SEED, game } from './sim/games.mjs';
@@ -200,4 +202,35 @@ test('every event can be told apart in the halls, and nobody repeats a remark', 
     L = [];
   for (let i = 0; i < 40; i++) L.push(remark(Math.random, S.party[i % 2], 'hall', 'undercroft'));
   for (let i = 6; i < 40; i++) assert.ok(!L.slice(i - 6, i).includes(L[i]));
+});
+
+test('Sister Isaude is in a cell behind bars, and once she is out its door stands open and nobody can walk into it', () => {
+  for (let seed = 1; seed < 9; seed++) {
+    const L = makeLevel(seed, 3, { events: ['isaude'], notes: [] }),
+      t = L.things.find(q => q.event === 'isaude'),
+      D = dress(L),
+      S = D.spots.find(q => q.t === t),
+      own = D.frames.filter(F => F.own === t),
+      shown = () => own.filter(F => F.used === !!t.used).map(F => F.tex);
+    assert.ok(S.jail, 'there is a cell');
+    assert.equal(D.wall[S.jail.j], 0, 'it can be looked into');
+    assert.equal(D.block[S.jail.j], 1, 'but not walked into');
+    assert.equal(Math.floor(S.jail.at[1]) * D.w + Math.floor(S.jail.at[0]), S.jail.j, 'she stands inside');
+    assert.deepEqual(shown().sort(), ['grating', 'jailbones']);
+    t.used = true;
+    assert.deepEqual(shown(), ['grating'], 'the bones are gone');
+    assert.ok(
+      own.find(F => F.used).ax !== own.find(F => !F.used).ax || own.find(F => F.used).ay !== own.find(F => !F.used).ay,
+      'the door has moved',
+    );
+  }
+});
+
+test('the bars of the cell leave the face free, and are gone once it is open', () => {
+  const at = (B, x, y) => B[y * 80 + x],
+    shut = cellDoor(false),
+    open = cellDoor(true);
+  for (let y = 36; y < 60; y++) for (let x = 32; x < 53; x++) assert.equal(at(shut, x, y), null);
+  assert.ok(shut.filter(Boolean).length > open.filter(Boolean).length * 2);
+  for (let y = 0; y < 96; y++) assert.equal(at(open, 40, y), null);
 });

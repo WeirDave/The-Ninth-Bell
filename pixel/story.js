@@ -2342,19 +2342,19 @@ export const EVENTS = {
     ],
     nodes: {
       a: {
-        t: `A cell door is blocked from the outside with thigh bones. A living woman with a mace looks out through a small window. The scratches on the wall say that she has been in here for thirty-six days. "You are breathing," she says. "Good. Did Brother Anselm get the others out?"`,
+        t: `A cell with an iron door is blocked from the outside with thigh bones. A living woman with a mace looks out through the bars. The scratches on the wall say that she has been in here for thirty-six days. "You are breathing," she says. "Good. Did Brother Anselm get the others out?"`,
         o: [
           { n: 'He did. Would you like to go home, too?', to: 'b' },
           {
-            n: '{who} takes the bars down quietly',
+            n: '{who} takes the bones away quietly',
             need: { cls: 'thief' },
             ok: {
-              say: `{who} takes the bones away without a sound. "Very quiet. I like that," says Sister Isaude. She gives {who} two healing potions from her bag and goes up to the chapel to help Brother Anselm.`,
+              say: `{who} does it without a sound. "Very quiet. I like that," says Sister Isaude. She gives {who} two healing potions from her bag and goes up to the chapel to help Brother Anselm.`,
               fx: { flag: 'isaude', potion: 2, xp: 60 },
             },
           },
           {
-            n: '{who} blesses her through the window',
+            n: '{who} blesses her through the bars',
             need: { cls: 'cleric' },
             ok: {
               say: `She blesses {who} in return. Then she kicks the door open from inside. "I could have done that at any time," says Sister Isaude. "But I had to know that it was safe outside." The next fight begins with Bless.`,

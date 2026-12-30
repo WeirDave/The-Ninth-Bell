@@ -184,6 +184,9 @@ const BONE = rgb('d8ccaa'),
   RUST = rgb('7c4630'),
   WOOD = rgb('7a5034'),
   GILT = rgb('d0a040');
+/** The opening of a cell door, in the points of a picture: half its width, and its height. */
+export const JAIL = { half: 21, top: 62 };
+const clamped = m => Math.max(0.4, Math.min(1.15, m));
 const FLAGS = {
   undercroft: ['6b6470', '655e6c', '716a74', '605a68'],
   ossuary: ['6f6a62', '68645f', '77705f', '625d5a'],
@@ -1034,6 +1037,84 @@ function goods(area) {
           return value;
         },
       });
+  // The cell that somebody is shut in: see jail in walk.js. It is on one level only, so it is painted when it is first seen.
+  const once = (n, f) =>
+    Object.defineProperty(T, n, {
+      configurable: true,
+      get() {
+        const value = f().done();
+        Object.defineProperty(T, n, { value });
+        return value;
+      },
+    });
+  const empty = () => new Paint().each(() => {});
+  once('jailwall', () => {
+    const P = bricks(rng(81), brickOf[area]);
+    return P.each((u, v) => {
+      const x = Math.abs(u - 31.75) - JAIL.half,
+        y = v - JAIL.top,
+        e = Math.max(x, y);
+      if (e < 0) P.cut(u, v);
+      else if (e < 5) P.px(u, v, c, e < 0.5 ? 0.55 : (y > x ? u % 14 : v % 13) < 0.5 ? 0.5 : e < 1.5 ? 1.35 : e > 4 ? 0.6 : 1.08);
+    });
+  });
+  once('grating', () => {
+    const P = empty(),
+      wear = rng(82);
+    return P.each((u, v) => {
+      const x = Math.abs(u - 31.75),
+        band = [5, 30, 55].find(q => Math.abs(v + 0.25 - q) < 2.5),
+        bar = (u - 11.5) % 8,
+        hatch = x < 11 && v > 30 && v < 55,
+        lock = u > 43 && u < 52 && v > 23 && v < 37;
+      if (x > JAIL.half - 0.5 || v > JAIL.top - 0.5) return;
+      const rust = wear() < 0.16 ? RUST : IRON;
+      if (lock) {
+        const hole = Math.hypot(u - 47.5, v - 31) < 1.5 || (Math.abs(u - 47.5) < 0.8 && v > 26 && v < 31);
+        P.px(u, v, hole ? HOLE : IRON, u < 44 || v > 36 ? 1.7 : u > 51 || v < 24 ? 0.5 : 1.15);
+      } else if (band !== undefined) P.px(u, v, rust, v - band > 1.4 ? 1.75 : v - band < -1.4 ? 0.45 : 1.05);
+      else if ((bar < 3 && !hatch) || x > JAIL.half - 2.5) P.px(u, v, rust, bar < 1 ? 1.65 : bar < 2 ? 1.1 : 0.5);
+    });
+  });
+  // Thigh bones wedged across the door from outside. The hatch stays free, or nobody would see who is in there.
+  once('jailbones', () => {
+    const P = empty();
+    for (const [u0, v0, u1, v1] of [
+      [3, 54, 60, 58],
+      [4, 23, 60, 10],
+      [3, 9, 59, 24],
+    ]) {
+      const n = Math.hypot(u1 - u0, v1 - v0),
+        p = (u1 - u0) / n,
+        q = (v1 - v0) / n;
+      P.each((u, v) => {
+        const l = (u - u0) * p + (v - v0) * q,
+          s = (v - v0) * p - (u - u0) * q,
+          e = Math.min(l, n - l),
+          shaft = e > 0 && Math.abs(s) < 2.1,
+          knob = Math.hypot(e - 1, Math.abs(s) - 2.3) < 3;
+        if (shaft || knob) P.px(u, v, BONE, clamped(0.8 + s * 0.13 + (knob && !shaft ? 0.06 : 0)));
+        else if (e > -3 && (Math.abs(s) < 2.8 || Math.hypot(e - 1, Math.abs(s) - 2.3) < 3.7)) P.px(u, v, HOLE);
+      });
+    }
+    return P;
+  });
+  // Thirty-six days: seven bundles of five, and one more.
+  once('tally', () => {
+    const P = bricks(rng(83), brickOf[area]),
+      scratch = (u, v, h, lean) =>
+        P.small(() => {
+          for (let k = 0; k < h; k += 0.5) for (const w of [0, 0.5, 1]) P.px(u + w + (lean * k) / h, v + k, rgb('d8d0c0'), w ? 1 : 0.7);
+        });
+    for (let day = 0; day < 36; day++) {
+      const n = Math.floor(day / 5),
+        u = 8 + (n % 4) * 13,
+        v = n < 4 ? 56 : 42;
+      if (day % 5 === 4) for (let k = 0; k < 11; k += 0.5) P.px(u - 1 + k, v + 2 + k * 0.45, rgb('d8d0c0'));
+      else scratch(u + (day % 5) * 2.5, v, 8, (day % 3) - 1);
+    }
+    return P;
+  });
   make('arch', TH, P => ring(P, 27, 42, 62));
   make('rib', TH, P => ring(P, 28.5, 50, 74));
   return T;

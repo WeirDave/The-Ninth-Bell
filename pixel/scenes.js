@@ -1651,6 +1651,64 @@ const PAINT = {
   },
 };
 
+/**
+ * The door of a cell over the picture of whoever is in it: stone at the sides, bars with a hatch at the height of the face, and the bones that hold it shut.
+ * With `open` only the stone is left. It has holes, unlike the pictures above.
+ */
+export function cellDoor(open) {
+  const e = easel(),
+    IRON = '#6c6878',
+    bar = (x, y0, y1) => {
+      for (let y = y0; y < y1; y++) for (let i = 0; i < 5; i++) e.set(x + i, y, [INK, '#a8a4b4', IRON, '#3c3848', INK][i]);
+    },
+    band = y => {
+      for (let x = 7; x < 73; x++) for (let j = 0; j < 6; j++) e.set(x, y + j, [INK, '#a8a4b4', IRON, IRON, '#3c3848', INK][j]);
+      for (const x of [12, 27, 57, 72]) e.set(x - 1, y + 2, '#d8d4e0');
+    },
+    bone = (x0, y0, x1, y1) => {
+      const n = hypot(x1 - x0, y1 - y0),
+        p = (x1 - x0) / n,
+        q = (y1 - y0) / n,
+        across = (x, y) => (y - y0) * p - (x - x0) * q,
+        end = (x, y) => min((x - x0) * p + (y - y0) * q, n - (x - x0) * p - (y - y0) * q);
+      e.fill(
+        (x, y) => {
+          const s = abs(across(x, y)),
+            l = end(x, y);
+          return (l > 0 && s < 2.6) || hypot(l - 1.5, s - 2.8) < 3.4;
+        },
+        (x, y) => {
+          const s = across(x, y);
+          return s < -2 ? '#f6f2e6' : s < 1 ? '#ece2c4' : s < 2.6 ? '#c4b694' : '#a89a7c';
+        },
+      );
+    };
+  e.B.fill(null);
+  if (!open) {
+    for (const x of [10, 25, 55, 69]) bar(x, 0, H);
+    bar(40, 0, 20);
+    bar(40, 72, H);
+    band(16);
+    band(70);
+  }
+  for (const x0 of [0, 72])
+    for (let y = 0; y < H; y++)
+      for (let x = x0; x < x0 + 8; x++) {
+        const k = (y + (x0 ? 7 : 0)) % 16;
+        e.set(
+          x,
+          y,
+          x === (x0 ? 72 : 7)
+            ? INK
+            : blend('#8a7c68', k === 0 ? '#120e1c' : '#fff0c8', k === 0 ? 0.7 : k === 1 ? 0.25 : hash(x * 3 + y * 71) * 0.1),
+        );
+      }
+  if (!open) {
+    bone(3, 79, 76, 90);
+    bone(4, 12, 77, 5);
+  }
+  return e.B;
+}
 export const hasScene = id => Object.hasOwn(PAINT, id);
 const painted = {};
 /** The colours of one picture, row by row. */
@@ -1659,17 +1717,23 @@ export function paint(id) {
   PAINT[id](e);
   return e.B;
 }
+const onCanvas = B => {
+  const c = canvas(W, H),
+    q = c.getContext('2d');
+  B.forEach((col, i) => {
+    if (!col) return;
+    q.fillStyle = col;
+    q.fillRect(i % W, floor(i / W), 1, 1);
+  });
+  return c;
+};
+/** Draws the door of a cell over a face that is already there. */
+export function behindBars(x, y, open) {
+  g.drawImage((painted[open ? 'cell open' : 'cell'] ||= onCanvas(cellDoor(open))), x, y, W, H);
+}
 /** The picture of an event, in the same frame as the faces of people. */
 export function scenery(id, x, y) {
-  const c = (painted[id] ||= (() => {
-    const c = canvas(W, H),
-      q = c.getContext('2d');
-    paint(id).forEach((col, i) => {
-      q.fillStyle = col;
-      q.fillRect(i % W, floor(i / W), 1, 1);
-    });
-    return c;
-  })());
+  const c = (painted[id] ||= onCanvas(paint(id)));
   panel(x - 2, y - 2, W + 4, H + 4, '#a88654', '#0a080e');
   g.drawImage(c, x, y, W, H);
 }

@@ -24,7 +24,7 @@ import { COATS, SHAPES, nobody, seen as vermin, stir } from './vermin.js';
 import { tell } from './voice.js';
 import { BLOCK, SURFACE, STEPS, isCistern, stepAt } from './cistern.js';
 import { hash } from './noise.js';
-import { BLACK, DEEP, HUNG, SHALLOW, TH, rgb, texOf, wallOf } from './masonry.js';
+import { BLACK, DEEP, HUNG, JAIL, SHALLOW, TH, rgb, texOf, wallOf } from './masonry.js';
 
 export const VW = W,
   VH = 227;
@@ -518,11 +518,65 @@ function place(D) {
         n = Math.hypot(p, q);
       S.wire = [p / n, q / n, n / 2];
     }
+    if (OMENS[t.event]?.jail) {
+      const [p, q] =
+        [[a, b], ...inside].find(
+          ([p, q]) => (p || q) && inside.some(d => d[0] === p && d[1] === q) && !taken.has((t.y + q) * w + t.x + p),
+        ) || [];
+      if (p !== undefined) {
+        taken.add((t.y + q) * w + t.x + p);
+        jail(D, S, p, q);
+      }
+    }
     D.spots.push(S);
   }
   /** How many sides of the wall square next to a thing touch nothing but wall. */
   function backed([a, b], t) {
     return DIRS.filter(([p, q]) => wall(t.x + a + p, t.y + b + q)).length;
+  }
+}
+
+/** A cell cut into the wall at (dx, dy), with a barred door that is wedged shut with bones. Once its event is over the door stands open and nobody is in it. */
+function jail(D, S, dx, dy) {
+  const { t, i } = S,
+    j = (t.y + dy) * D.w + t.x + dx,
+    // `off` leads into the cell from the middle of the hall, and `s` from left to right as the party sees it.
+    at = (off, s) => [t.x + 0.5 + dx * off - dy * s, t.y + 0.5 + dy * off + dx * s],
+    frame = (off0, s0, off1, s1, tex, more) => {
+      const [ax, ay] = at(off0, s0),
+        [bx, by] = at(off1, s1);
+      D.frames.push({ ax, ay, bx, by, tex, i, ...more });
+    },
+    block = (off0, s0, off1, s1, z0, z1, tex, top = tex) => {
+      const [p, q] = at(off0, s0),
+        [m, n] = at(off1, s1);
+      box(D, Math.min(p, m), Math.min(q, n), Math.max(p, m), Math.max(q, n), z0, z1, tex, top, { i: j });
+    },
+    half = JAIL.half / 64;
+  D.wall[j] = 0;
+  D.mask[j] = dx > 0 ? 1 : dx < 0 ? 2 : dy > 0 ? 4 : 8;
+  D.ceil[j] = HALLTOP;
+  Object.assign(S, { dx, dy, x: at(0.34, 0)[0], y: at(0.34, 0)[1], jail: { j, at: at(0.84, 0), lamp: at(0.98, 0.33) } });
+  frame(0.49, -0.5, 0.49, 0.5, 'jailwall');
+  for (const s of [-1, 1]) block(0.5, s * 0.5, 0.62, s * half, 0, HALLTOP, 'slab');
+  block(0.5, -half, 0.62, half, JAIL.top / 64, HALLTOP, 'slab');
+  // The door opens towards the party, which is why the bones could hold it.
+  const own = { own: t, u0: 0.5 - half, u1: 0.5 + half };
+  frame(0.53, -half, 0.53, half, 'grating', { ...own, used: false });
+  frame(0.47, -half, 0.47 - 2 * half, -half - 0.1, 'grating', { ...own, used: true });
+  frame(0.46, -0.5, 0.46, 0.5, 'jailbones', { own: t, used: false });
+  frame(1.485, -0.5, 1.485, 0.5, 'tally', { i: j });
+  block(0.72, -0.48, 1.46, -0.2, 0, 0.1, 'board');
+  block(0.74, -0.47, 1.44, -0.21, 0.1, 0.16, 'sack');
+  block(0.9, 0.25, 1.06, 0.41, 0, 0.2, 'board');
+  D.lamps.push({ x: S.jail.lamp[0], y: S.jail.lamp[1], R: 3, kind: 'cell', ph: 5, own: t });
+  for (const [k, off, s] of [
+    [0, 0.2, 0.3],
+    [3, 0.36, 0.2],
+    [0, 0.05, 0.38],
+  ]) {
+    const [x, y] = at(off, s);
+    D.bones.push({ x, y, z: 0, k, i, after: t });
   }
 }
 
@@ -1872,6 +1926,8 @@ function colourOf(L) {
       return L.own.lit ? k([1.15, 0.82, 0.36], (0.94 + f * 0.06) * 1.25 * kindled(L.spot)) : null;
     case 'event':
       return L.own.used ? null : k([0.7, 0.48, 0.7], f * 0.6);
+    case 'cell':
+      return L.own.used ? null : k([0.62, 0.4, 0.2], f);
     case 'note':
       return L.own.used ? null : k([0.95, 0.7, 0.4], f * 0.6);
     case 'chest': {
@@ -2775,16 +2831,24 @@ function wire(S) {
 /** What stands for an event in the halls: those it is about, or the thing itself. */
 function omen(S, u) {
   const O = OMENS[S.t.event];
-  if (!O || (u && O.goes)) return;
-  const side = q => [S.x + (S.dx ? 0 : q), S.y + (S.dx ? q : 0)],
-    z = O.table === false ? 0 : 0.31;
-  (O.who || []).forEach((k, i, L) => {
-    const q = (i - (L.length - 1) / 2) * (O.wide || 0.3),
+  if (!O || (u && O.goes && !O.stays)) return;
+  // From left to right, as the party sees it
+  const side = q => [S.x - S.dy * q, S.y + S.dx * q],
+    z = O.table === false ? 0 : 0.31,
+    aside = O.aside || 0;
+  if (S.jail) {
+    // Closer to the bars in depth than anybody else is to what they stand at, so that the bars stay in front.
+    const [x, y] = S.jail.at;
+    for (const k of O.who) board(foeOf(k, false), x, y, D.floor[S.i] - 0.03, 0.03, { bias: 0.05, bright: 1.05, least: 0.45 });
+    return;
+  }
+  (u && O.goes ? [] : O.who || []).forEach((k, i, L) => {
+    const q = (i - (L.length - 1) / 2) * (O.wide || 0.3) + aside * 0.7,
       [x, y] = side(q);
     board(foeOf(k, i % 2 > 0), x, y, D.floor[S.i] - 0.03, 0.03, { bias: 0.3 + i * 0.01, bright: 1.2, least: 0.4 });
   });
   if (O.art) {
-    const [x, y] = side(0);
+    const [x, y] = side(-aside);
     board(
       (PICTURED[S.t.event] ||= flat(O.art, { ...PAL, ...O.pal }, O.glow || '')),
       x - S.dx * 0.1,
@@ -2824,7 +2888,7 @@ function people() {
   const asleep = D.kids.length && D.level.things.some(t => t.event === 'beds' && t.used);
   for (const q of D.kids)
     if (seen(q.i)) board(CHILD[asleep ? 1 : 0][q.n % 3], q.x, q.y, q.z, 0.025, { bias: 0.03, bright: 1.12, least: 0.5 });
-  for (const q of D.bones) if (seen(q.i)) board(LIMBS[q.k], q.x, q.y, q.z, 0.02, { bias: 0.03, least: 0.25 });
+  for (const q of D.bones) if (seen(q.i) && (!q.after || q.after.used)) board(LIMBS[q.k], q.x, q.y, q.z, 0.02, { bias: 0.03, least: 0.25 });
   for (const S of D.spots) {
     if (!seen(S.i)) continue;
     const u = S.t.used;
@@ -2840,6 +2904,7 @@ function people() {
       }
     }
     if (S.t.k === 'event') omen(S, u);
+    if (S.jail) board(u ? STUB : CANDLE, ...S.jail.lamp, 0.2, 0.024, { bias: 0.05, bright: 0.9 });
     if (S.t.k === 'event' && !OMENS[S.t.event])
       for (const q of [-0.14, 0, 0.14]) {
         const a = S.dx ? 0 : q,
@@ -3006,11 +3071,13 @@ export function paint() {
   halls(T);
   const seen = i => vis[i] === visNow;
   for (const F of D.frames)
-    if (seen(F.i) || seen(F.i - 1) || seen(F.i - D.w))
+    if ((!F.own || F.used === !!F.own.used) && (seen(F.i) || seen(F.i - 1) || seen(F.i - D.w)))
       sheet(
         F,
         T[F.spin ? 'wheel' + (ebbing() ? Math.floor(clock / 130) % 4 : 0) : F.tex],
         F.top || (F.tex === 'arch' ? DOORTOP + 0.02 : HALLTOP),
+        F.u0,
+        F.u1,
       );
   for (const d of D.doors)
     if (seen(d.y * D.w + d.x)) {
