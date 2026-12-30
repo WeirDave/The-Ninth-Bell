@@ -50,3 +50,12 @@ test('the bell hangs from its beam without a gap, and hangs still where nothing 
   motion.on = true;
   for (let t = 0; t < 9000; t += 50) assert.ok(Math.abs(leaning(t, 0)) <= 0.15);
 });
+test('the clapper hangs in the mouth of the bell, and nothing of it below the lip', () => {
+  const iron = ['#16141c', '#2c2a36', '#4a4856', '#706e7e', '#a09eae'];
+  for (const a of [-0.15, 0, 0.15]) {
+    const at = [];
+    for (let y = 100; y < 150; y++) for (let x = -80; x < 80; x++) if (iron.includes(bellAt(x, y, x & 3, y & 3, a))) at.push([x, y]);
+    assert.ok(at.length > 60, `${at.length} dots at ${a}`);
+    for (const [x, y] of at) assert.ok(y < 126 && Math.abs(x) < 16, `${x}, ${y} at ${a}`);
+  }
+});

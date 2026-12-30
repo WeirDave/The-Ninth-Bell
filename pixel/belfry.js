@@ -64,8 +64,12 @@ const carved = (x, y) => {
   if (Math.abs(y) > 9) return (x > -14 && x < -6) || (x > -4 && x < 4) || (x > 7 && x < 15);
   return Math.abs(x + 10) < 1.6 || Math.abs(x - 5.5 - y * 0.62) < 1.6 || Math.abs(x - 5.5 + y * 0.62) < 1.6;
 };
-/** The colour at one place of everything that swings, or nothing. `X` and `Y` are the dots of the screen, for the pattern. */
-export function bellAt(x, y, X, Y) {
+/** The ball of the clapper: its height, its radius, and how strongly it lags behind the bell. */
+const BALL = [LIP - 2, 6.5, 40],
+  /** How far the ball is from the middle of the mouth. It hangs down straighter than the bell, which swings round it. */
+  lag = a => Math.sin(a) * BALL[2];
+/** The colour at one place of everything that swings, or nothing. `X` and `Y` are the dots of the screen, for the pattern, and `a` is the lean of the bell. */
+export function bellAt(x, y, X, Y, a = 0) {
   const ax = Math.abs(x);
   // The headstock, held together by two iron bands.
   if (y >= -14 && y < 11 && ax < (y < -9 ? 17 : 26)) {
@@ -107,8 +111,12 @@ export function bellAt(x, y, X, Y) {
     if (n > 0.86) return tone(COLD, (n - 0.86) * 7, X, Y);
     return tone(BRONZE, v, X, Y);
   }
-  // Under the lip one looks into the dark of the bell.
-  const m = (x / SIZE) ** 2 + ((y - LIP) / OPEN) ** 2;
+  // Under the lip one looks into the dark of the bell, where the clapper hangs. The near lip hides the top of it.
+  const m = (x / SIZE) ** 2 + ((y - LIP) / OPEN) ** 2,
+    u = (x - lag(a)) / BALL[1],
+    v = (y - BALL[0]) / BALL[1],
+    e = Math.hypot(u, v);
+  if (m < 0.86 && e < 1) return e > 0.84 ? INK : tone(IRON, 0.95 - 0.75 * Math.hypot(u + 0.35, v + 0.3), X, Y);
   if (m < 1) return m > 0.86 && y > LIP ? BRONZE[3] : tone(BRONZE.slice(0, 3), 0.1 + (x / SIZE) * 0.25 + (y - LIP) * 0.03, X, Y);
   return null;
 }
@@ -130,7 +138,7 @@ function bellFrame(a) {
       for (let i = 0; i <= REACH * 2; i++) {
         const x = i - REACH + 0.5,
           y = j - TOP + 0.5,
-          now = i < REACH * 2 ? bellAt(x * c + y * s, y * c - x * s, i, j) : null;
+          now = i < REACH * 2 ? bellAt(x * c + y * s, y * c - x * s, i, j, k / 100) : null;
         if (now === was) continue;
         if (was) {
           q.fillStyle = was;
@@ -255,26 +263,18 @@ function bracket() {
     rect(x + i - 1, 9, 1, 1, IRON[4]);
   }
 }
-/** The clapper and the rope. They lag behind the bell, and the end of the rope is held by its own weight. */
+/** The rope, tied to the clapper. It comes out over the far lip, so it is drawn after the bell. Its end is held by its own weight. */
 function rope(a) {
-  const from = AXLE[0] - Math.sin(a) * (LIP + 4),
-    y = AXLE[1] + Math.cos(a) * LIP;
-  for (let j = Math.round(y) + 12; j < H; j++) {
+  const [x0, y0] = [lag(a), BALL[0] + BALL[1] - 2],
+    from = AXLE[0] + x0 * Math.cos(a) - y0 * Math.sin(a),
+    y = AXLE[1] + x0 * Math.sin(a) + y0 * Math.cos(a);
+  for (let j = Math.round(y); j < H; j++) {
     const k = (j - y) / (H - y),
       x = Math.round(from + (AXLE[0] - from) * k * 1.7 - Math.sin(k * 3) * a * 12);
     rect(x - 2, j, 5, 1, INK);
     rect(x - 1, j, 3, 1, (j + 1) % 4 < 2 ? '#c08a4c' : '#8a5a30');
     rect(x - 1 + ((j >> 1) % 2), j, 1, 1, '#e8bc78');
   }
-  for (const [w, h, c] of [
-    [14, 12, INK],
-    [10, 16, INK],
-    [12, 10, IRON[1]],
-    [8, 14, IRON[1]],
-    [6, 8, IRON[2]],
-  ])
-    rect(from - w / 2, y + 7 - h / 2, w, h, c);
-  rect(from - 4, y + 3, 2, 4, IRON[4]);
 }
 /** The stroke, seen as rings of dots that run outwards from the bell. */
 function waves(t) {
@@ -332,8 +332,8 @@ export function drawBelfry() {
     );
   }
   if (rung !== null && motion.on) waves(since);
-  rope(a);
   g.drawImage(bellFrame(a), AXLE[0] - REACH, AXLE[1] - TOP);
+  rope(a);
   bracket();
   const x = 28,
     w = tw('The Ninth Bell') * 4;
