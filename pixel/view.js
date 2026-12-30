@@ -847,6 +847,7 @@ const keepFight = () => {
   store();
 };
 function settle(gave = 0) {
+  Log.note('over', { s: gave ? 'given up' : F.over || 'lost', rounds: F.round });
   tell(F.over === 'won' ? 'The fight is won.' : 'The fight is lost.');
   if (F.over === 'won') {
     Saga.won(S, F);
@@ -926,7 +927,9 @@ function report(all = false) {
   for (const q of all ? log.L : log.L.slice(0, -1))
     if (!q.heard) {
       q.heard = 1;
-      tell(wordsOf(q, F));
+      const s = wordsOf(q, F);
+      Log.note('fight', { r: q.r, s });
+      tell(s);
     }
 }
 /** Whether somebody has used their action. Hit and Run is the exception, as its point is to move afterwards. */
@@ -3620,8 +3623,10 @@ function without() {
   trouble = 'The saved game could not be shown. A copy of it is kept.';
   recover();
 }
-const watch = watcher(error =>
-  rescue({
+const watch = watcher(error => {
+  Log.note('rescue');
+  Log.flush();
+  return rescue({
     error,
     version: VERSION_NOW,
     says: 'The game has run into an error and cannot go on by itself. The last saved state is still there. Loading the page again is usually enough.',
@@ -3641,8 +3646,8 @@ const watch = watcher(error =>
       ],
       ...(!title || making ? [['Go to the title', recover]] : S ? [['Start without the saved game', without]] : []),
     ],
-  }),
-);
+  });
+});
 watch.listen();
 let last = performance.now();
 function frame(t) {
@@ -3652,7 +3657,9 @@ function frame(t) {
   requestAnimationFrame(frame);
   // The error goes on to the browser, which writes it down.
   try {
+    const from = performance.now();
     drawFrame(t);
+    Log.drew(performance.now() - from);
     watch.fine();
   } catch (e) {
     watch.failed(e);
@@ -3690,7 +3697,7 @@ function drawFrame(t) {
   const read = ring.at || wanted(),
     lists = (read || Log.recording()) && !ui.words;
   if (lists) ui.words = [];
-  Log.watch(t - last, VERSION_NOW, opt, () => ({ S: title ? null : S, F: inFight() ? F : null, page: pageName(), ...(walking() && { room: roomNow(), pos: walkPos() }) })); // prettier-ignore
+  Log.watch(t - last, VERSION_NOW, opt, () => ({ S: title ? null : S, F: inFight() ? F : null, page: pageName(), trouble, ...(walking() && { room: roomNow(), pos: walkPos() }) })); // prettier-ignore
   // The first frame can be older than the moment it was asked for. A frame that failed must not leave its shift or its scale to the next.
   const dt = Math.max(0, Math.min(0.05, (t - last) / 1000));
   last = t;

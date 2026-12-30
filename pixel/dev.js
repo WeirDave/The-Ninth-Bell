@@ -3,7 +3,7 @@
 // everything here is in a public file.
 import { places, visitTo } from './visit.js';
 import * as Log from './playlog.js';
-import { download } from './keep.js';
+import { download, fileName, unpack, PIXEL } from './keep.js';
 import { VERSION_NOW } from './versions.js';
 
 const ON = 'ninthbell.dev',
@@ -245,7 +245,13 @@ async function logs() {
     },
     save = button('Save to a file', async () => {
       const L = await Log.entries();
-      download(`The Ninth Bell - play log - ${new Date().toISOString().slice(0, 10)}.json`, Log.fileOf(L, VERSION_NOW));
+      let saves = {};
+      try {
+        saves = unpack(PIXEL, G.toFile()).saves || {};
+      } catch (e) {
+        console.error(e); // The log is needed most when something is wrong with the game.
+      }
+      download(fileName('play log'), Log.fileOf(L, VERSION_NOW, saves));
       says.textContent = `${L.length} entries are in the file. It is with the downloads of the browser.`;
     }),
     wipe = button('Delete the log', async () => {
@@ -261,7 +267,7 @@ async function logs() {
     'Play log',
     make('div', {
       textContent:
-        'Records what is clicked and pressed, which pages and rooms are open, how fights go, and errors. It stays in this browser and is sent nowhere.',
+        'Records what is clicked and pressed, which pages and rooms are open, how fights and rolls go, the browser, slow pictures and errors. The file also holds the saved games, to look at a problem in the same place. It stays in this browser and is sent nowhere.',
     }),
     make('label', {}, tick, ' Record while playing'),
     says,

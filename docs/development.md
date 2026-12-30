@@ -197,13 +197,13 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | Button | What it does |
 |---|---|
 | "Rooms" | Lists the encounters, rooms and notes that the player has come across in any saved or finished game, and goes to one. "Also show what has not been met yet (spoilers)" is off at first, and adds everything else and a new copy of each level |
-| "Log" | Only on the web page. "Record while playing", off at first, writes down what is clicked and pressed, which pages and rooms are open, how fights go, slow pictures and errors. "Save to a file" hands it over, and "Delete the log" empties it. The button shows a dot while it records, and "Exit" stops it |
+| "Log" | Only on the web page. "Record while playing", off at first, writes down what is clicked and pressed, which pages and rooms are open, every line of a fight, what is rolled, changed settings, the browser, slow pictures and errors. "Save to a file" hands it over, and "Delete the log" empties it. The button shows a dot while it records, and "Exit" stops it |
 | "Start again" | The same visit from the beginning |
 | "Back to my game" | Ends the visit |
 
 A visit is a copy of the game with a rested party, in front of the chosen place, as if nobody had been there. **Nothing of it is saved**: `store` and `inBook` in `view.js` write nothing while there is a visit. The level around an encounter or a note is made anew by the present version. A room is visited in the player's own level, as it was dug.
 
-The log lies in the browser, in a database of its own (`ninthbell.log`), so that it takes no room from the saved games. **It is sent nowhere.** The name typed for a new hero is not written down, but names can be on the buttons that are clicked. `node test/sim/readlog.mjs file.json` sums up a saved one: the time on each page, clicks that hit nothing, how every fight went, where nothing happened for a long time, and errors.
+The log lies in the browser, in a database of its own (`ninthbell.log`), so that it takes no room from the saved games. **It is sent nowhere.** The name typed for a new hero is not written down, but names can be on the buttons that are clicked, in the lines of a fight and in the saved games, which are in the file as well. `node test/sim/readlog.mjs file.json` sums up a saved one: the time on each page, clicks that hit nothing, how every fight went, where nothing happened for a long time, slow pictures and errors. `--story` tells everything in order instead, and `--save game.json` writes the saved games to a file that "Backup" can load. For slow pictures, `worst` is the longest time between two pictures and `draw` the longest time that the game itself took for one: where `draw` is small, the time went to the browser or the computer. The first error after the page was opened brings the game along as it was at that moment, as `save`.
 
 A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password is kept as a salted PBKDF2 hash in `dev.js`. It only keeps the tools out of the way, because everything here is in a public file.
 

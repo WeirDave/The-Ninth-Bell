@@ -148,6 +148,11 @@ export async function push(s) {
   if (!b) throw new Error(`There is no button "${s}" among: ${words().join(' | ')}`);
   await click(b.x + 4, b.y + 4);
 }
+/** The page is hidden behind another one, or seen again. */
+export function tabbed(hidden) {
+  document.hidden = hidden;
+  for (const f of on.visibilitychange) f();
+}
 /** Waits until the dice of a new character lie still. */
 export async function settle() {
   while (!button('Roll again')) await frame();
