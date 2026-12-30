@@ -538,6 +538,15 @@ function triesOf(K, remaining) {
     text(x + 136, Y, wrongPlace, '#f0c060');
   }
 }
+/** What the two columns of the list count, with the counts of the newest guess once there is one. */
+function meaning(K) {
+  const q = K.log.at(-1),
+    { right, wrongPlace } = q ? score(K.code, q.guess) : {};
+  return [
+    [`${q ? right + ' right' : 'Right'}: correct numbers that are on the correct dial.`, GREEN],
+    [`${q ? wrongPlace + ' misplaced' : 'Misplaced'}: numbers that are in the code, but belong on another dial.`, '#f0c060'],
+  ];
+}
 /** Everything that is said about the lock, beside the face of whoever works on it. `L` holds pairs of words and their colour. */
 function says(m, L) {
   panel(14, 146, 452, 44, '#a88654', '#17121f');
@@ -634,13 +643,13 @@ export function drawLock(G) {
               [breaking, DIM],
             ]
           : [
-              D.again
-                ? ['You already tried that code. Change a number first.', OR]
+              ...(D.again
+                ? [['You already tried that code. Change a number first.', OR]]
                 : K.log.length
-                  ? [`${T.note ? T.note + ' ' : ''}A misplaced number belongs in another place.`]
-                  : [
-                      `The code has ${n} numbers from 1 to ${TOP}, and numbers can repeat. ${touch ? 'The arrows turn the dials.' : `Arrow keys turn a dial, and 1 to ${TOP} set it.`}`,
-                    ],
+                  ? []
+                  : [[`Find ${n} numbers from 1 to ${TOP}. They can repeat. ${touch ? 'The arrows' : 'Arrow keys'} turn the dials.`]]),
+              ...meaning(K),
+              ...(K.log.length && !D.again ? [['The lock does not show which numbers these are.', DIM]] : []),
               ...needle,
             ],
   );

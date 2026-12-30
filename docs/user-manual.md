@@ -511,7 +511,11 @@ The chest in a vault can be opened once its guards have fallen. Its lock hides a
 | **Dials** | 3 | 4 | 5 |
 
 1. Set the numbers with the arrow keys, the number keys or the arrows on the screen.
-2. Press `F` or `Enter`, or choose "Try this code". The list then shows how many numbers are "Right" and how many are "Misplaced", which means that they are in the code, but in another place. It does not show which ones. Each number in the code counts at most once.
+2. Press `F` or `Enter`, or choose "Try this code". The list then shows two counts for the guess, but not which numbers they stand for:
+   - **"Right"**: correct numbers that are on the correct dial.
+   - **"Misplaced"**: numbers that are in the code, but belong on another dial.
+
+   Each number in the code counts at most once, and a number that is right is not counted as misplaced as well. For example, if the code is 2 4 5 and the guess is 2 5 1, the 2 is right and the 5 is misplaced. The box under the lock explains both words as well.
 3. Guess the full code to open the lock and gain a little experience. `Escape` leaves the lock.
 
 Only a thief can work on a lock.

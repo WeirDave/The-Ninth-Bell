@@ -149,8 +149,6 @@ export function pick(S, guess) {
   if (S.stage !== 'lock' || !lock || t.used || !m) return false;
   const how = tryLock(lock, guess, feelOf(m.level));
   if (!how) return false;
-  const feedback = lock.log.at(-1);
-  S.talk.note = `${feedback.right} right. ${feedback.wrongPlace} misplaced.`;
   if (how === 'open') {
     const xp = skillXp(S),
       up = learnt(S, xp).join(' '),

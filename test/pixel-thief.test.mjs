@@ -665,7 +665,8 @@ test('a guess shows whole-code feedback without revealing positions', () => {
   assert.ok(key(G, 'f'));
   assert.deepEqual(t.lock.log[0].guess, [1, 1, 1, 1]);
   assert.deepEqual({ right: t.lock.log[0].right, wrongPlace: t.lock.log[0].wrongPlace }, { right: 2, wrongPlace: 0 });
-  assert.match(draw(G), /2 right\. 0 misplaced/);
+  assert.match(draw(G), /2 right: .*correct dial/);
+  assert.match(draw(G), /0 misplaced: .*another dial/);
   apart();
   assert.equal(ui.hot.filter(b => b.w === 36 && b.h === 14).length, 8, 'all dials remain editable');
   assert.ok(key(G, 'f'));
@@ -679,6 +680,24 @@ test('a guess shows whole-code feedback without revealing positions', () => {
   assert.ok(key(G, 'f'));
   draw(G);
   assert.ok(t.used);
+});
+
+test('right and misplaced are explained before the first guess and after it, also on a lock with a needle', () => {
+  const { S, G, t } = vault(['fighter', 'thief'], 5);
+  Saga.meet(S, t.id, true);
+  t.lock.code = [6, 6, 6, 6, 6];
+  for (const trap of [0, 4]) {
+    t.lock.trap = trap;
+    t.lock.log = [];
+    for (const q of [/Right: .*correct dial/, /1 right: .*correct dial/]) {
+      const T = draw(G);
+      apart();
+      assert.match(T, q);
+      assert.match(T, /isplaced: .*another dial/);
+      assert.equal(/It strikes if the lock jams or is broken/.test(T), !!trap, 'nothing is cut off');
+      Thief.pick(S, [1, 2, 3, 4, 6]);
+    }
+  }
 });
 
 test('breaking a lock that can still be picked is asked for twice, and anything else done in between takes it back', () => {
