@@ -16,6 +16,7 @@ const REPLIES = {
   'perpetua/a': /Ysolde Morrow/,
   'edda/ring': /^Yes\./,
   'isaude/a': /^He did\./,
+  'isaude/b': /^It is\./,
   'tomb/a': /"Your name\."/,
   'mason/a': /quite well/,
   'founder:after/a': /^Tap it out/,
@@ -54,6 +55,12 @@ test('every text can be shown in some game, with at least one answer under it', 
       return at.startsWith('odile/') && textOf(node, S) === text && optionsOf(node, S).length;
     });
   for (const N of all) for (const q of N.says) assert.ok(q.ways.length || alone(N, q.text), `${N.at}: ${q.text}`);
+});
+
+test('Sister Isaude is given one answer about the way up, with the message from Brother Anselm if there is one', () => {
+  const { b } = EVENTS.isaude.nodes;
+  assert.equal(can(b, ''), 'It is. You can go straight up to Brother Anselm.');
+  assert.equal(can(b, 'lamp'), 'It is. Brother Anselm has kept the lamp lit for you.');
 });
 
 test('an answer never tells somebody about themselves as if they were not there', () => {

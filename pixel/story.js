@@ -2365,10 +2365,10 @@ export const EVENTS = {
         ],
       },
       b: {
-        t: `"Very much," she says. "And I have found something out. The dead tried this door every night for a week. Then they looked in, saw that I was not the person they wanted, and left me alone. They are looking for somebody." She takes her lamp. "Is the way clear? Then let us go."`,
+        t: `"Very much," she says. "And I have found something out. The dead tried this door every night for a week. Then they looked in, saw that I was not the person they wanted, and left me alone. They are looking for somebody." She takes her lamp. "Is the way up to the chapel clear?"`,
         o: [
           {
-            n: 'Brother Anselm has kept the lamp lit for you.',
+            n: 'It is. Brother Anselm has kept the lamp lit for you.',
             to: null,
             if: { flag: 'lamp' },
             ok: {
@@ -2377,8 +2377,9 @@ export const EVENTS = {
             },
           },
           {
-            n: 'Let her out. She will find her own way up.',
+            n: 'It is. You can go straight up to Brother Anselm.',
             to: null,
+            if: { not: 'lamp' },
             ok: {
               say: `She binds up everybody's wounds first, and then she goes up to the chapel by herself.`,
               fx: { flag: 'isaude', all: 8, xp: 60 },
