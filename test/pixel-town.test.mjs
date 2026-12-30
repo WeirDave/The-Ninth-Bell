@@ -2774,8 +2774,9 @@ test('the cards after a fight stand in the same place with and without new level
     assert.deepEqual(draw({ rose }), at);
   // A crowd, some of whom ran away, and what the next fight brings beside the party.
   draw({ paid: 1200, gain: 1640, haul: { slain: 7, fled: 2, healed: 12 }, next: { blessed: 1, casts: 1 } });
+  // "(Home) Menu" stands in a button of its own at the very edge.
   assert.ok(
-    words.every(([x, , w]) => x >= 6 && x + w <= 476),
+    words.every(([x, y, w]) => (y < 12 && x < 6) || (x >= 6 && x + w <= 476)),
     'every line keeps clear of the edges',
   );
   delete S.gain;

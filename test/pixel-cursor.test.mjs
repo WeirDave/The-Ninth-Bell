@@ -37,7 +37,7 @@ test('on every screen the cursor is on a button, and on the one with (F) if ther
     }
     const F = ui.hot.filter(q => q.fn && q.h < 40 && /^\(F\)/.test(said(q)));
     if (F.length && !/^\(F\)/.test(said(b))) wrong.push(`${name}: ${said(b)}`);
-    if (/^(Back to town|\(F1\) Menu|Yes, delete it|Move|About)/.test(said(b)) && name.indexOf('board') !== 0)
+    if (/^(Back to town|\(Home\) Menu|Yes, delete it|Move|About)/.test(said(b)) && name.indexOf('board') !== 0)
       away.push(`${name}: ${said(b)}`);
     await hover(1, 100);
     assert.equal(ring.at, null, `${name}: a mouse takes the cursor away`);

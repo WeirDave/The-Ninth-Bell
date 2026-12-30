@@ -79,7 +79,7 @@ The version of the game stands to the right of its name.
 
 The speaker in the upper right corner of every screen turns the sound off and on.
 
-"(F1) Menu" at the upper left, or `F1`, stops the game and opens the menu. `F1` does so everywhere in a game except in a fight, also in a conversation, in the journal and on the page about a person, and closes the menu again. `Esc` opens it where there is nothing to close or to go back from.
+"(Home) Menu" at the upper left, or `Home`, stops the game and opens the menu. `Home` does so everywhere in a game, also in a fight, in a conversation, in the journal and on the page about a person, and closes the menu again. `Esc` opens it where there is nothing to close or to go back from.
 
 | Button | What it does |
 |---|---|
@@ -146,6 +146,7 @@ Everything can be done with the mouse alone, and everything can be done with the
 | `Tab`, `Shift`+`Tab` | Choose somebody else who still has something to do |
 | `L` | What has happened in this fight |
 | `Esc` | Put the choice away, or open the menu |
+| `Home` | Open or close the menu |
 
 ### Anywhere
 
@@ -156,7 +157,7 @@ Everything can be done with the mouse alone, and everything can be done with the
 | `C` | The page about the person who is shown larger in [the row at the bottom](#the-row-at-the-bottom) |
 | `T` | Talents. While a companion is waiting to talk, it opens that conversation instead. |
 | `Del` | Sound on or off, like the speaker at the upper right |
-| `F1` | Open or close the menu. In a fight, `Esc` opens it. |
+| `Home` | Open or close the menu |
 | `Esc` | Close, go back, or open the menu |
 
 ### Every button by key
@@ -177,7 +178,7 @@ Once the ring has been moved, what it is on is described as if the mouse pointed
 
 ### Changing the keys
 
-"Keys", at the bottom of the [settings](#settings), lists what the keys do. Click a row, and press the new key for it. If that key already had a use, the two change places, so nothing is ever without a key. Letters, signs, `Space`, `Tab`, `Shift` and `Del` can be used. The numbers, the arrows, `Enter`, `Esc` and `F1` to `F4` stay as they are.
+"Keys", at the bottom of the [settings](#settings), lists what the keys do. Click a row, and press the new key for it. If that key already had a use, the two change places, so nothing is ever without a key. Letters, signs, `Space`, `Tab`, `Shift` and `Del` can be used. The numbers, the arrows, `Enter`, `Esc`, `Home` and `F1` to `F4` stay as they are.
 
 A button with a key shows it in brackets, such as "(J)ournal" or "(F) Go on". The game names the new keys there and in its help. They are kept in this browser. "The usual keys" on the same page brings back the ones in the tables above. Screens that are touched do not have this page.
 
@@ -643,7 +644,7 @@ Holding `Space`, a finger or the mouse button makes the enemies move three times
 
 ### The record of the fight
 
-"(L)og" beside "(Esc) Menu", or `L`, shows who hit whom in the last six rounds, one round to a page. It begins anew when a saved fight is opened again.
+"(L)og" beside "(Home) Menu", or `L`, shows who hit whom in the last six rounds, one round to a page. It begins anew when a saved fight is opened again.
 
 ### Actions that everybody has
 

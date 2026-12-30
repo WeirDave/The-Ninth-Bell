@@ -60,7 +60,13 @@ export function drawKeys() {
     });
   });
   if (says) mid(W / 2, 216, says[0], says[1]);
-  else mid(W / 2, 216, waits ? 'Esc leaves it as it was.' : 'The numbers, the arrows, Enter, Esc and F1 to F4 always keep their use.', DIM);
+  else
+    mid(
+      W / 2,
+      216,
+      waits ? 'Esc leaves it as it was.' : 'The numbers, the arrows, Enter, Esc, Home and F1 to F4 always keep their use.',
+      DIM,
+    );
   wideButton(W / 2 - 55, 236, 110, 'Done', () => keyPage(false));
   wideButton(
     W - 114,

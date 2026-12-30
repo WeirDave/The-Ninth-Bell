@@ -1321,7 +1321,7 @@ const game = {
       S.pos = walkPos();
       store();
     }
-    // F1 opens the menu over these pages too, and they must not hear the keys of the title.
+    // Home opens the menu over these pages too, and they must not hear the keys of the title.
     journal.open = false;
     sheet.id = null;
     title = true;
@@ -2449,11 +2449,11 @@ function drawHud(ready, P) {
   text(8, 17, place, DIM);
   // Where a finger zooms, the button for it stands below the menu.
   if (isSilent(place)) text(touch ? 68 : 8, 46, F.hush ? 'No spells, no sound' : 'No sound', DIM);
-  if (near.k > 1) rect(57, 26, 29, 14, '#0d0a14', 0.8);
-  menuButton(game.menu, 26, touch ? 2 : 0, 'Esc');
+  const end = menuButton(game.menu, 26, touch ? 2 : 0) + 1;
+  if (near.k > 1) rect(end, 26, 29, 14, '#0d0a14', 0.8);
   if (!opened) {
-    const b = { x: 57, y: 26, w: 29, h: 14 };
-    text(59, 30, withKey('L', 'Log'), inBox(b) ? GOLD : '#b4a6ba');
+    const b = { x: end, y: 26, w: 29, h: 14 };
+    text(end + 2, touch ? 30 : 29, withKey('L', 'Log'), inBox(b) ? GOLD : '#b4a6ba');
     button(b.x, b.y, b.w, b.h, () => pause('log'));
   }
   if (touch && !opened) {
@@ -3419,13 +3419,13 @@ addEventListener('keydown', raw => {
     return;
   }
   const person = ['f1', 'f2', 'f3', 'f4'].indexOf(k);
-  if (person >= 0 && inFight() && !paused()) {
+  if (person >= 0 && !title) {
     e.preventDefault();
-    if (!e.repeat && !opened) pickByKey(person);
+    if (!e.repeat && inFight() && !opened) pickByKey(person);
     return;
   }
-  // F1 opens the menu from every other page of a game, also where Esc only goes one step back, and closes it again. The browser's own help stays shut.
-  if (k === 'f1') {
+  // Home opens the menu from every page of a game, also where Esc only goes one step back, and closes it again.
+  if (k === 'home') {
     e.preventDefault();
     if (e.repeat || title) return;
     if (paused()) unpause();

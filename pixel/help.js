@@ -80,7 +80,7 @@ const MEANT = {
 function chosen(ab, keys) {
   const { n, t } = ABIL[ab];
   if (t === 'self') return `${touch ? 'Tap it again' : 'Press its key again'} to use ${n}.${touch ? '' : ' Esc puts it away.'}`;
-  const at = (MEANT[t] || 'a square in the room') + (MEANT[t] === 'an ally' && !keys ? ' or a portrait' : '');
+  const at = (MEANT[t] || 'a square') + (MEANT[t] === 'an ally' && !keys ? ' or a portrait' : '');
   return keys
     ? `${n}: choose ${at} with the arrows, and press Enter. Esc puts it away.`
     : `${n}: ${tap().toLowerCase()} ${at}. Choose it again to put it away.`;
@@ -124,7 +124,7 @@ export function lineFor(F, u, { done = {}, near = null, task = null, keys = fals
       return { k: 'goal', t: GOALS.stay() };
     return {
       k: 'far',
-      t: `No enemy is within reach. ${walks ? 'Walk closer, or press' : 'Press'} "End turn"${F.waiting.length > 1 ? ', and the next in the party has a turn' : ''}.`,
+      t: `No enemy is within reach. ${walks ? 'Walk closer, or press' : 'Press'} "End turn"${F.waiting.length > 1 ? ' for the next in the party' : ''}.`,
     };
   }
   if (!done.both) return { k: 'both', t: 'Everybody can walk (the blue dot) and act (the gold dot) once in a turn, in either order.' };
@@ -140,9 +140,9 @@ export function turnEnds(S, F, shown) {
 }
 
 /** Room for the words of the line, and for the button beside them. */
-const WIDE = 254,
+const WIDE = 248,
   HIDE = 50,
-  LEFT = 87,
+  LEFT = 93,
   TOP = 26;
 /** Where the line stands: right below the enemies at the top, between "Log" and the goal, so that little of the room is behind it. It is in the way of nobody: only "Hide help" takes a click, and everything else goes through to the room. */
 export function lineBox(t, down = 0) {
@@ -204,7 +204,7 @@ const KEYS = [
   ['F1-F4', 'Choose a person'],
   ['Z', 'Take back a step'],
   ['V', 'Attack side'],
-  ['Esc', 'Back, or menu'],
+  ['Home', 'Menu'],
   ['Space', 'End turn, hold: faster'],
 ];
 export function drawHowTo(G, close) {

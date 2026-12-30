@@ -167,8 +167,13 @@ test('F1 to F4 and the arrows alone choose who has the turn', async () => {
   H[2].down = false;
   await key('Escape');
   assert.equal(paused(), 'menu');
+  await key('Home');
+  assert.equal(paused(), '', 'Home closes the menu');
+  await key('Home');
+  assert.equal(paused(), 'menu', 'and opens it in a fight');
   await key('F1');
-  assert.equal(paused(), '', 'F1 closes the menu');
+  assert.equal(paused(), 'menu', 'F1 stands for a person only');
+  await key('Home');
 });
 test('with a prayer for one person in hand, F1 to F4 choose whom it is for', async () => {
   const F = await fight(),
