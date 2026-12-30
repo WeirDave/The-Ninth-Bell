@@ -234,9 +234,10 @@ A slot that cannot be read says "This save cannot be read", and has a button tha
 
 If the game fails, or the graphics stop after the computer has slept, a screen offers "Load the last autosave", "Reload the game" and "Save to a file".
 
-"Load" on the title screen has two buttons below the saved games:
+"Load" on the title screen has these buttons below the saved games:
 
-- **Save to a file** writes all saved games to one file. It is also under "Save" and "Load" in the pause menu.
+- **Save to a file** writes all saved games to one file. The browser asks where to put it, or puts it with its downloads if it cannot ask. It is also under "Save" and "Load" in the pause menu.
+- **Share** opens the share menu of the device with the same file, to give it to an app such as Dropbox. It is also in the pause menu, and is there only if the browser can share files.
 - **Load from a file** puts them back in their slots, and asks first. Slots that the file does not have stay as they are.
 
 A file of the 3D version cannot be loaded in the pixel game, or the other way round.

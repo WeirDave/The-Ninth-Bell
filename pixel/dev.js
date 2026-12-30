@@ -3,7 +3,7 @@
 // everything here is in a public file.
 import { places, visitTo } from './visit.js';
 import * as Log from './playlog.js';
-import { download, fileName, unpack, PIXEL } from './keep.js';
+import { fileName, outcome, save as saveFile, unpack, PIXEL } from './keep.js';
 import { VERSION_NOW } from './versions.js';
 
 const ON = 'ninthbell.dev',
@@ -258,8 +258,8 @@ async function logs() {
       } catch (e) {
         console.error(e); // The log is needed most when something is wrong with the game.
       }
-      download(fileName('play log'), Log.fileOf(L, VERSION_NOW, saves));
-      says.textContent = `${L.length} entries are in the file. It is with the downloads of the browser.`;
+      const how = await saveFile(fileName('play log'), Log.fileOf(L, VERSION_NOW, saves));
+      says.textContent = how === 'none' ? outcome(how) : `${outcome(how)} It holds ${L.length} entries.`;
     }),
     wipe = button('Delete the log', async () => {
       await Log.wipe();

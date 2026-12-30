@@ -41,8 +41,8 @@ export function fileName(hero, d = new Date()) {
     two = x => String(x).padStart(2, '0');
   return `${[GAME, n, `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`].filter(Boolean).join(' - ')}.json`;
 }
-/** Hands a file to the browser, which puts it with the downloads or asks where. */
-export function download(name, text) {
+/** Hands a file to the browser, which puts it with the downloads. */
+function download(name, text) {
   const a = document.createElement('a'),
     url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   a.href = url;
@@ -50,6 +50,36 @@ export function download(name, text) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60000); // Some browsers fetch it only after the question where to put it.
 }
+/** Asks where to put a file and writes it there. A browser that cannot ask puts it with its downloads. It has to be called straight from a click or a tap. Returns what became of it, for `outcome`. */
+export async function save(name, text) {
+  if (globalThis.showSaveFilePicker) {
+    let to = null;
+    try {
+      to = await globalThis.showSaveFilePicker({
+        id: 'ninthbell', // The browser remembers the folder under this name.
+        suggestedName: name,
+        types: [{ description: GAME, accept: { 'application/json': ['.json'] } }],
+      });
+    } catch (e) {
+      if (e?.name === 'AbortError') return 'none';
+      /* a page inside another one may not ask */
+    }
+    if (to)
+      try {
+        const w = await to.createWritable();
+        await w.write(text);
+        await w.close();
+        return 'there';
+      } catch (e) {
+        console.error(e); // Some folders of a phone can be chosen but not written to.
+      }
+  }
+  download(name, text);
+  return 'downloads';
+}
+/** What to tell the player about it. */
+export const outcome = how =>
+  ({ there: 'The file is saved.', none: 'No file was saved.', downloads: 'The file is with the downloads of the browser.' })[how];
 /** The same file with the ending .txt, because browsers refuse to share one that ends in .json. */
 const toShare = (name, text) => new File([text], name.replace(/\.json$/, '.txt'), { type: 'text/plain' });
 /** Whether this browser can hand a file to the share menu of the device. */

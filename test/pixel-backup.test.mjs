@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { game, SEED } from './sim/games.mjs';
 import * as Past from '../pixel/past.js';
 import * as Saga from '../pixel/saga.js';
-import { DEEP, PIXEL, fileName, pack, plain, unpack } from '../pixel/keep.js';
+import { DEEP, PIXEL, fileName, outcome, pack, plain, save, unpack } from '../pixel/keep.js';
 
 // The whole game runs here on a canvas that only takes notes, with the listeners that the browser would call.
 const saved = {},
@@ -226,7 +226,7 @@ test('the button "Share" is there only where the browser can share a file, and h
     was = g.drawImage;
   let said = 0;
   g.drawImage = (s, x, y) => {
-    if (s.height === 9 && y === 216) said++;
+    if (s.height === 9 && y === 210) said++;
   };
   for (const [name, n] of [
     ['AbortError', 0],
@@ -243,6 +243,54 @@ test('the button "Share" is there only where the browser can share a file, and h
   delete navigator.share;
   delete navigator.canShare;
   away();
+});
+
+test('"Save to a file" asks where to put it, and uses the downloads only where it cannot ask or write', async () => {
+  const wrote = [];
+  let fails = null,
+    locked = false,
+    asked = null;
+  globalThis.showSaveFilePicker = async q => {
+    asked = q;
+    if (fails) throw Object.assign(new Error('no'), { name: fails });
+    return {
+      createWritable: async () => {
+        if (locked) throw new Error('locked');
+        let t = '';
+        return {
+          write: async s => {
+            t += s;
+          },
+          close: async () => {
+            wrote.push(t);
+          },
+        };
+      },
+    };
+  };
+  const n = files.length,
+    was = console.error;
+  try {
+    assert.equal(await save('a.json', 'one'), 'there');
+    assert.equal(asked.suggestedName, 'a.json');
+    assert.deepEqual(wrote, ['one']);
+    fails = 'AbortError';
+    assert.equal(await save('a.json', 'two'), 'none', 'closing the window saves nothing');
+    assert.equal(files.length, n);
+    fails = 'SecurityError';
+    assert.equal(await save('b.json', 'three'), 'downloads');
+    fails = null;
+    locked = true;
+    console.error = () => {};
+    assert.equal(await save('c.json', 'four'), 'downloads');
+    assert.deepEqual(files.slice(n), ['b.json', 'c.json']);
+    assert.deepEqual(wrote, ['one']);
+  } finally {
+    console.error = was;
+    delete globalThis.showSaveFilePicker;
+  }
+  assert.equal(await save('d.json', 'five'), 'downloads');
+  for (const how of ['there', 'none', 'downloads']) assert.match(outcome(how), /\.$/);
 });
 
 test('a file can be loaded during a game, which is left first and does not save itself over the loaded one', async () => {

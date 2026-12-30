@@ -28,7 +28,7 @@ export function closeRescue() {
   up?.remove();
   up = null;
 }
-/** Shows the screen. `L` are the ways out, as [name, what it does]; what a button returns, if anything, is said below the buttons. Returns whether it is shown. */
+/** Shows the screen. `L` are the ways out, as [name, what it does]; what a button returns, if anything, is said below the buttons, also when it comes later. Returns whether it is shown. */
 export function rescue({ title = 'Something went wrong', says, error, version, L }) {
   if (up) return true;
   const D = globalThis.document;
@@ -52,15 +52,21 @@ export function rescue({ title = 'Something went wrong', says, error, version, L
   const B = L.map(([n, f]) => {
     const b = make('button', n);
     b.type = 'button';
-    b.onclick = () => {
-      let s;
-      try {
-        s = f();
-      } catch (e) {
+    const tell = s => {
+        if (typeof s === 'string') word.textContent = s;
+      },
+      fails = e => {
         console.error(e);
-        s = 'That did not work.';
+        tell('That did not work.');
+      };
+    b.onclick = () => {
+      try {
+        const s = f();
+        if (s?.then) s.then(tell, fails);
+        else tell(s);
+      } catch (e) {
+        fails(e);
       }
-      if (typeof s === 'string') word.textContent = s;
     };
     return b;
   });

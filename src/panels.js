@@ -6,7 +6,7 @@ import { STRENGTH } from './measure.js';
 import { SCENES } from './scenes.js';
 import { portrait } from './icons.js';
 import { Game, OWN, SLOTS } from './game.js';
-import { download, fileName, pick } from '../pixel/keep.js';
+import { canShare, fileName, outcome, pick, save, share } from '../pixel/keep.js';
 import { S, bell } from './audio.js';
 import { canFill, fill } from '../pixel/window.js';
 import { MODES } from './turns.js';
@@ -72,9 +72,9 @@ export const Panels = {
         r.append(
           this.btn(
             'Save the unreadable one to a file',
-            () => {
+            async () => {
               try {
-                download(fileName(n), Game.toFile([k]));
+                await save(fileName(n), Game.toFile([k]));
               } catch {
                 this.warn('The browser could not save the file');
               }
@@ -154,20 +154,34 @@ export const Panels = {
       ),
       row = el('div', 'files');
     p.append(says, row);
-    const save = this.btn(
-      'Save to a file',
-      () => {
-        try {
-          download(fileName((Game.peek('auto') || g.hero)?.name), Game.toFile());
-          says.textContent = 'All saved games are in the file. It is with the downloads of the browser.';
-        } catch {
-          says.textContent = 'The browser could not save the file.';
-        }
-      },
-      'sm',
-    );
-    save.disabled = !any();
-    row.append(save);
+    const name = () => fileName((Game.peek('auto') || g.hero)?.name),
+      keep = this.btn(
+        'Save to a file',
+        async () => {
+          try {
+            const how = await save(name(), Game.toFile());
+            says.textContent = how === 'none' ? outcome(how) : `${outcome(how)} It holds all saved games.`;
+          } catch {
+            says.textContent = 'The browser could not save the file.';
+          }
+        },
+        'sm',
+      );
+    keep.disabled = !any();
+    row.append(keep);
+    if (canShare()) {
+      const send = this.btn(
+        'Share',
+        async () => {
+          if (!(await share(name(), Game.toFile())))
+            says.textContent = 'The browser could not share the file. "Save to a file" still works.';
+        },
+        'sm',
+      );
+      send.disabled = !any();
+      row.append(send);
+      says.textContent += ' "Share" gives the file to another app, such as Dropbox.';
+    }
     if (g.playing) return;
     row.append(
       this.btn(
