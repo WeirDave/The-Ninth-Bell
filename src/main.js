@@ -14,6 +14,7 @@ import { download, fileName } from '../pixel/keep.js';
 import { rescue, rescued, watcher } from '../pixel/rescue.js';
 import { startFresh } from '../pixel/fresh.js';
 import { VERSION_NOW } from '../pixel/versions.js';
+import { readPace } from '../pixel/pace.js';
 const ui = new UI(),
   g = new Game(ui);
 if (location.hostname === 'localhost') window.G = g;
@@ -29,6 +30,7 @@ try {
     if (o.autoV !== 2) delete o.auto;
     chosen = !!o.gfx;
     Object.assign(g.opt, o);
+    g.opt.speed = readPace(g.opt.speed);
   }
 } catch {
   /* defaults */

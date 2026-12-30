@@ -180,6 +180,27 @@ test('the settings that both versions have come first, with the names of the pix
   assert.ok(names.indexOf('Text size') < names.indexOf('Volume of everything'));
   assert.ok(names.indexOf('Volume of everything') < names.indexOf('Graphics'));
 });
+test('the speed of a fight has the same choices in both versions', async () => {
+  const { PACES, IN_ORDER, readPace } = await import('../pixel/pace.js'),
+    U = await playing(),
+    row = () => U.$$('.prefs .set').find(e => e.textContent.startsWith('Fight speed'));
+  U.ui.open('settings');
+  assert.deepEqual(
+    [...row().querySelectorAll('button')].map(b => b.textContent),
+    ['Slow', 'Normal', 'Fast', 'Very fast'],
+  );
+  for (const p of IN_ORDER) {
+    [...row().querySelectorAll('button')].find(b => b.textContent === p.n).click();
+    assert.equal(U.g.opt.speed, p.x);
+  }
+  U.g.opt.speed = 1;
+  assert.deepEqual(
+    PACES.slice(0, 3).map(p => p.n),
+    ['Normal', 'Fast', 'Very fast'],
+    'what the pixel version has saved keeps its meaning',
+  );
+  assert.deepEqual([0.5, 0.75, 1, 1.6, 2.5, undefined, 'x', 9].map(readPace), [0.5, 0.5, 1, 1.6, 2.5, 1, 1, 1]);
+});
 test('building a panel anew leaves the focus where it was', async () => {
   const U = await playing(),
     { ui, key, $ } = U;

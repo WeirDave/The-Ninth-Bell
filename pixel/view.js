@@ -105,6 +105,7 @@ import { paintRoom, roomKey } from './room.js';
 import { AIM, NEED, status } from './goals.js';
 import { drawStand } from './stands.js';
 import { leaderOf } from './classes.js';
+import { PACES } from './pace.js';
 
 let room = null;
 const hAt = (x, y) => {
@@ -155,7 +156,7 @@ let clock = 0,
 const HOLD = 250,
   QUICK = 3,
   hurried = () => busy && heldAt !== null && clock - heldAt > HOLD;
-const tween = (ms, f) => new Promise(ok => tweens.push({ t: 0, ms: ms / fast / [1, 1.6, 2.5][opt.speed], f, ok })),
+const tween = (ms, f) => new Promise(ok => tweens.push({ t: 0, ms: ms / fast / PACES[opt.speed].x, f, ok })),
   wait = ms => tween(ms, () => {});
 const heightOf = v => v.h ?? hAt(v.x, v.y),
   foot = v => {
@@ -401,7 +402,7 @@ async function show(e) {
         X = (to[0] - x) / k,
         Y = (to[1] + 12 - y) / k,
         swing = e.hit ? soundOf(e.with) : e.stopped ? 'stopped' : 'miss',
-        lands = 160 / fast / [1, 1.6, 2.5][opt.speed] / 1000;
+        lands = 160 / fast / PACES[opt.speed].x / 1000;
       if (e.sneak) SFX.craft('sneak', Math.max(1, CRAFT.sneak[3] / lands));
       else {
         if (swing) SFX.swing(swing, lands);
@@ -427,7 +428,7 @@ async function show(e) {
     }
     case 'shot': {
       const flies = flightOf(e.kind, e.with),
-        quick = fast * [1, 1.6, 2.5][opt.speed];
+        quick = fast * PACES[opt.speed].x;
       face(a, ...e.to);
       // A crossbow is drawn while the die rolls, and is only let go afterwards.
       const drawn = flies === 'bolt' && !e.next;

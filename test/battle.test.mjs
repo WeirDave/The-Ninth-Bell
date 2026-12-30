@@ -64,6 +64,31 @@ const run = (g, s) => {
   }
 };
 
+test('a fast fight runs in short steps, and a pause in one of them holds back the rest', () => {
+  const g = setup(),
+    steps = [];
+  put(g, 'rat');
+  run(g, 1);
+  g.paused = false;
+  assert.equal(g.inFight, true);
+  g.sim = dt => steps.push(dt);
+  const at = speed => {
+    steps.length = 0;
+    g.opt.speed = speed;
+    g.tick(0.05);
+    return steps.reduce((a, b) => a + b, 0);
+  };
+  for (const x of [0.5, 1, 1.6, 2.5]) {
+    assert.ok(Math.abs(at(x) - 0.05 * x) < 1e-9, `speed ${x}`);
+    assert.ok(steps.every(d => d <= 0.05 + 1e-9));
+  }
+  g.sim = dt => {
+    steps.push(dt);
+    g.paused = true;
+  };
+  at(2.5);
+  assert.equal(steps.length, 1);
+});
 test('a fight opens with a pause that names the enemies, numbers them and gives the cause', () => {
   const g = setup();
   g.doorBy = { a: g.hero, t: g.time };

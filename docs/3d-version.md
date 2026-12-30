@@ -204,7 +204,7 @@ The settings that the pixel version has as well come first, with the same names 
 
 | Setting | Choices (the default is in bold) | What it does |
 |---|---|---|
-| **Fight speed** | Slow · Steady · **Normal** | How quickly fights are shown |
+| **Fight speed** | Slow · **Normal** · Fast · Very fast | How quickly fights are shown. In "Free-flowing" fights, a faster speed also leaves less time to react. |
 | **Sound** | 0 to 100% | How loud the sound effects are |
 | **Music** | 0 to 100% | How loud the music is |
 | **Mist in the halls** | **Light** · Heavy · Off | Only for looks |
