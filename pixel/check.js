@@ -244,7 +244,7 @@ export function check(S) {
     need(S, 'n', 'gold potions depth deepest', 0);
     need(S, 'n', 'made', 100);
     if (!string(S.stage)) lost('stage');
-    may(S, 'n', 'camps tough visit gain paid aims');
+    may(S, 'n', 'camps tough visit smith gain paid aims');
     may(S, 'o', 'next flags heard enc talk fight haul past tally');
     may(S, 'a', 'offers told bag parts deals recruits friends rises rose stock extra seen');
     may(S, 's', 'says');
