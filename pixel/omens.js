@@ -1,6 +1,6 @@
 // What the party sees of an event in the halls before it looks closer. Without an entry here there is a small table with three candles.
 // `who` are figures that stand side by side, `art` is a thing. `table: false` puts it on the floor, `up` raises it, and `goes` says that nothing is left of it afterwards.
-// `aside` moves the thing to the left and the figures to the right, `stays` leaves the thing there when the figures go, `jail` puts them into a cell behind bars, and `strong` behind the door of a strongroom.
+// `aside` moves the thing to the left and the figures to the right, `stays` leaves the thing there when the figures go, `front` puts the figures before the thing and not behind it, `jail` puts them into a cell behind bars, and `strong` behind the door of a strongroom.
 export const OMENS = {
   shoe: {
     size: 0.03,
@@ -54,6 +54,10 @@ export const OMENS = {
   },
   coffin: {
     table: false,
+    who: ['father', 'mother'],
+    wide: 0.56,
+    goes: 1,
+    stays: 1,
     size: 0.04,
     art: [
       '..LLLLLLLLLLLLL..',
@@ -85,9 +89,29 @@ export const OMENS = {
       'o.....o.....o',
     ],
   },
+  // He stands behind his table.
   bread: {
-    size: 0.028,
-    art: ['..hhhh....hhhh..', '.hYYYYh..hYYYYh.', 'hYxYYxYhhYxYYxYh', 'hYYYYYYhhYYYYYYh', 'hYxxxxYhhYxxxxYh', '.hhhhhh..hhhhhh.'],
+    table: false,
+    who: ['baker'],
+    size: 0.027,
+    art: [
+      '...hhhh.....hhhh.....hhhh...',
+      '..hYYYYh...hYYYYh...hYYYYh..',
+      '.hYxYYxYh.hYxYYxYh.hYxYYxYh.',
+      '.hYYYYYYh.hYYYYYYh.hYYYYYYh.',
+      '.hYxxxxYh.hYxxxxYh.hYxxxxYh.',
+      '..hhhhhh...hhhhhh...hhhhhh..',
+      'llllllllllllllllllllllllllll',
+      'hhhhhhhhhhhhhhhhhhhhhhhhhhhh',
+      '.LLLLLLLLLLLLLLLLLLLLLLLLLL.',
+      '.LL......................LL.',
+      '.LL......................LL.',
+      '.LL......................LL.',
+      '.LL......................LL.',
+      '.LL......................LL.',
+      '.LL......................LL.',
+      '.LL......................LL.',
+    ],
   },
   porter: { who: ['idle'], size: 0.02 },
   book: {
@@ -307,6 +331,10 @@ export const OMENS = {
   search: { table: false, who: ['idle', 'bench', 'idle'], wide: 0.28, goes: 1 },
   bees: {
     table: false,
+    who: ['beekeeper'],
+    goes: 1,
+    stays: 1,
+    aside: 0.24,
     size: 0.044,
     up: 0.06,
     art: [
@@ -347,6 +375,8 @@ export const OMENS = {
   },
   snow: {
     table: false,
+    who: ['builder1', 'builder2', 'builder4', 'builder3'],
+    wide: 0.27,
     size: 0.05,
     pal: { q: 'eef4fc', Q: 'a8c0dc' },
     art: [
@@ -372,6 +402,8 @@ export const OMENS = {
   },
   mason: {
     table: false,
+    who: ['mason'],
+    aside: 0.22,
     size: 0.042,
     art: [
       '....nnnn....',
@@ -390,10 +422,8 @@ export const OMENS = {
       'gGggGMMGgGgg',
     ],
   },
-  walter: {
-    size: 0.03,
-    art: ['..ooooooo...', '.ooooooooo..', '.oxxoooxxo..', '.oxxoooxxo..', '.oooxoxooo..', '..oooooooyy.', '..oxoxoxo.ww', '..ooooooo.ww'],
-  },
+  // She has the skull in her lap, so nothing else stands for it
+  walter: { table: false, who: ['widow'] },
   stampers: { table: false, who: ['miner', 'miner', 'miner'], wide: 0.28 },
   coats: {
     table: false,
@@ -441,35 +471,65 @@ export const OMENS = {
       'yy..........',
     ],
   },
+  // He stands behind a table with a white cloth.
   tuner: {
+    table: false,
+    who: ['tuner'],
     size: 0.026,
     art: [
-      '..l....l....l...',
-      '..l....l....l...',
-      '..y....y....y...',
-      '.yyY..yyY..yyY..',
-      '.yyY..yyY..yyY..',
-      'yyyyYyyyyYyyyyY.',
-      '..x....x....x...',
+      '....l......l......l......l....',
+      '....l......l......l......l....',
+      '....l......l......l......l....',
+      '...yyY....yyY....yyY....yyY...',
+      '..yyyyY..yyyyY..yyyyY..yyyyY..',
+      '..yyyyY..yyyyY..yyyyY..yyyyY..',
+      '..yyyyY..yyyyY..yyyyY..yyyyY..',
+      '.yyyyyyYyyyyyyYyyyyyyYyyyyyyY.',
+      '....x......x......x......x....',
+      'wwwwwwwwwwwwwwwwwwwwwwwwwwwwww',
+      'wwwwwtwwwwtwwwwtwwwwtwwwwtwwww',
+      'wwwwwtwwwwtwwwwtwwwwtwwwwtwwww',
+      'wwwwwtwwwwtwwwwtwwwwtwwwwtwwww',
+      'wwwwwtwwwwtwwwwtwwwwtwwwwtwwww',
+      'wwwwwtwwwwtwwwwtwwwwtwwwwtwwww',
+      'tttttttttttttttttttttttttttttt',
+      '.LL........................LL.',
+      '.LL........................LL.',
     ],
   },
   door: {
     table: false,
-    size: 0.044,
+    who: ['caller'],
+    front: 1,
+    aside: 0.29,
+    size: 0.042,
     goes: 1,
     art: [
-      'LLLLLLLLLL',
-      'LhhlhhlhhL',
-      'LhhlhhlhhL',
-      'LMMMMMMhhL',
-      'LhhlhhlhhL',
-      'LhhlhhlhhL',
-      'LhhlhhlyhL',
-      'LhhlhhlhhL',
-      'LMMMMMMhhL',
-      'LhhlhhlhhL',
-      'LhhlhhlhhL',
-      'LLLLLLLLLL',
+      'LLLLLLLLLLLLLLL',
+      'LLLLLLLLLLLLLLL',
+      'LhhlhhhlhhhlhhL',
+      'LhhlhhhlhhhlhhL',
+      'LhhlhhhlhhhlhhL',
+      'LMMMMMMMMMMlhhL',
+      'LhhlhhhlhhhlhhL',
+      'LhhlhhhlhhhlhhL',
+      'LhhlhhhlhhhlhhL',
+      'LhhlhhhlhhhlhhL',
+      'LhhlhhhlhhhlhhL',
+      'LhhlhhhlhhhlhhL',
+      'LhhlhhhlhhhyyhL',
+      'LhhlhhhlhhhyyhL',
+      'LhhlhhhlhhhlhhL',
+      'LhhlhhhlhhhlhhL',
+      'LhhlhhhlhhhlhhL',
+      'LhhlhhhlhhhlhhL',
+      'LhhlhhhlhhhlhhL',
+      'LhhlhhhlhhhlhhL',
+      'LMMMMMMMMMMlhhL',
+      'LhhlhhhlhhhlhhL',
+      'LhhlhhhlhhhlhhL',
+      'LhhlhhhlhhhlhhL',
+      'LLLLLLLLLLLLLLL',
     ],
   },
   // What the stories of the people for hire lead to: see tales.js. The same pictures stand beside the words, so each has to be plain at twice this size.

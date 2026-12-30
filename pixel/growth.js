@@ -376,7 +376,7 @@ function detail(G, m, k) {
         Y + 111,
         wrap(
           c > 1
-            ? `Costs ${c} points. Only one of the two in the last row can be learned.`
+            ? `Costs ${c} points. ${TALENTS[TREE[at.tab][2].find(t => t !== k)].n} then closes.`
             : isMastery(k)
               ? 'Costs 1 point. Only one of the two can be learned.'
               : no

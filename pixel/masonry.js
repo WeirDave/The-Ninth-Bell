@@ -710,10 +710,6 @@ function floorsOf(area) {
       P.small(() => {
         for (let n = 0; n < 220 * (k % 2); n++) P.px(r() * 64, r() * r() * 30, rgb('4f6a4a'), 0.7 + r() * 0.4);
       });
-    if (area === 'ossuary' && k === 1) {
-      P.skull(8, 8, 0.8);
-      longBone(P, 30, 40, 22, 0.8);
-    }
     L.push(P);
   }
   if (area === 'foundry') {

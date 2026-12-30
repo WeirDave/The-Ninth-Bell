@@ -1180,7 +1180,7 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 | 2 | **Unbroken** | The first blow in every fight that would bring the paladin down does no damage. |
 | 2 | **Smite** | A new spell: a great hammer of light strikes an enemy up to six squares away for 3d6+4. Ready again after three rounds. |
 | 3 | **Riposte** | Once a round, when an enemy strikes at the paladin and misses, the paladin strikes back. |
-| 3 | **Pillar of Light** | A new action, once before a rest: 5d6 to every enemy in an area. Friends are spared. |
+| 3 | **Pillar of Light** | A new action: 5d6 to every enemy in an area. Friends are spared. Works once, and again after a rest. |
 | 4 | **Under My Shield** | Whoever stands beside the paladin takes 4 less damage from every blow and every arrow. |
 | 4 | **Give Thanks** | When an enemy falls to the paladin, everybody within three squares heals 5 hit points. |
 
@@ -1207,8 +1207,8 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 | 2 | **Shared Mercy** | Every prayer that heals wounds also heals everybody beside that person, for half as much. |
 | 2 | **Warding Prayer** | Bless and Prayer last two rounds longer. While either lasts, enemies hit the party 10% less often. |
 | 2 | **Smite** | A new spell: a great hammer of light strikes an enemy up to six squares away for 3d6+4. Ready again after three rounds. |
-| 3 | **Miracle** | A new action, once before a rest: the whole party heals 15 hit points, and the fallen get up. |
-| 3 | **Pillar of Light** | A new action, once before a rest: 5d6 to every enemy in an area. Friends are spared. |
+| 3 | **Miracle** | A new action: everybody in the party heals 15 hit points, however far away, and whoever has fallen gets back up. Works once, and again after a rest. |
+| 3 | **Pillar of Light** | A new action: 5d6 to every enemy in an area. Friends are spared. Works once, and again after a rest. |
 | 4 | **Not Yet** | Once in every fight, when a companion falls while the cleric is standing, they get up again at once with a third of their hit points. |
 | 4 | **Unbidden Prayer** | Once a round, the cleric can still do something else after a prayer. It cannot be another prayer. |
 

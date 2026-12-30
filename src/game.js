@@ -2778,7 +2778,7 @@ export class Game {
         // The explored part of a map is written in signs from 0 to o, two of which `plain` takes out. Nothing shows this text on a page.
         for (const id in s?.levels) {
           const t = raw.levels[id]?.known;
-          if (typeof t === 'string' && /^[0-o]*$/.test(t)) s.levels[id].known = t;
+          if (typeof t === 'string' && [...t].every(c => c >= '0' && c <= 'o')) s.levels[id].known = t;
         }
         if (readable(s)) games[k] = s;
       } catch {
