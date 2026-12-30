@@ -76,6 +76,8 @@ Whatever you choose, the other jobs can be filled by the people you hire.
 
 Click a building or a person to go there. `F` goes where the arrow points, and `Esc` ends a conversation.
 
+The arrow over the **Forge** means that there is enough gold for an improvement. It is only a suggestion, and moves on once you have been inside.
+
 Begin with Odile Marrick, the reeve, who stands by the notice board. She sent the letter that brought you here.
 
 ## 4. Hire a party

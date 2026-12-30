@@ -1069,6 +1069,7 @@ function enter(G, k) {
   }
   SFX.shop();
   openPlace(k);
+  if (k === 'forge') G.act(Shop.sawForge);
   if (k === 'inn' && !G.S.flags.spoke_innkeeper) speak(G, 'innkeeper');
 }
 function speak(G, k) {
