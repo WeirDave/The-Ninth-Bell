@@ -48,7 +48,7 @@ const { ui, texts, wrap, tw } = await import('../pixel/draw.js'),
   { NOTICES, noticesFor, remark } = await import('../pixel/notices.js'),
   { drawTown, openPlace, inPlace, townKey } = await import('../pixel/town.js'),
   Shop = await import('../pixel/market.js'),
-  { ahead } = await import('../pixel/growth.js');
+  { brought } = await import('../pixel/growth.js');
 
 const FLAGS = [{}, { prior: 1 }, { prior: 1, corvane: 1 }, { prior: 1, corvane: 1, founder: 1 }],
   GIVEN = { giftdoors: 1, giftgrain: 1, giftschool: 1 },
@@ -148,14 +148,16 @@ test('F in the shop does what the first button about the marked thing does, and 
   assert.equal(S.potions, n + 1);
   openPlace();
 });
-test('the screen of a new level says what a later one brings', () => {
-  const [m] = game(SEED, ['mage']).party;
-  m.level = 1;
-  const [l, s] = ahead(m);
-  assert.equal(l, 3);
-  assert.match(s, /new spells/);
-  m.level = 8;
-  assert.equal(ahead(m), null);
+test('the screen of a new level says at which later one a number changes', async () => {
+  const Saga = await import('../pixel/saga.js'),
+    S = game(SEED, ['mage']),
+    [m] = S.party,
+    next = n => brought(m, Saga.riseOf(S)).find(o => o.n === n)?.next;
+  Saga.learnt(S, 100);
+  assert.equal(m.level, 2);
+  assert.match(next('Hit number'), /^\d+ at level 5$/);
+  assert.match(next('Saves'), /^\d+% at level 4$/);
+  assert.equal(next('New spells'), 'at level 3');
 });
 test('gold that is left over can be given to the town once the abbot has fallen, and the last pages tell what became of it', async () => {
   const { optionsOf, talkOf, endingPages } = await import('../pixel/story.js'),

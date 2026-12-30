@@ -1,6 +1,6 @@
 // How people grow: the screen after somebody has gained a level, and the page with everybody's talents and ability scores.
 import { blink, pulse } from './motion.js';
-import { ABIL, SPELLBOOK, PRAYERBOOK, opensAt } from './rules.js';
+import { ABIL, SPELLBOOK, PRAYERBOOK, opensAt, boltsOf, blastDice } from './rules.js';
 import * as Saga from './saga.js';
 import { TREE, TALENTS, named, cost, before } from './talents.js';
 import { MASTERY, MASTER_LEVEL, isMastery } from './mastery.js';
@@ -39,6 +39,7 @@ import { figure, stand, wasHeard } from './talk.js';
 import { drawDie } from './die.js';
 import { SOLIDS } from './solids.js';
 import { tree } from './screens.js';
+import { noticeOf, disarmOf, feelOf, bonusOf } from './locks.js';
 import { SFX } from './sound.js';
 
 const { min, max, floor, round, sin, cos, PI } = Math,
@@ -51,8 +52,11 @@ const at = { id: null, tab: null, pick: null };
 /** Somebody who has not learned anything yet has only the first choices to look at. The rest of the tree has no use before that. */
 const beginner = m => !m.talents.length;
 const busy = Saga.mayLearn;
-/** What a point is good for that cannot be spent yet: at the sixth level only the last row is left, and it costs two. */
-const saved = m => (!busy(m) && m.points === 1 && !TREE[m.cls][2].some(t => m.talents.includes(t)) ? 'One more opens the last row' : '');
+/** Why a point cannot be spent yet, or '': at the sixth level only the last row may be left, and it costs two. */
+const saved = m =>
+  !busy(m) && m.points === 1 && !TREE[m.cls][2].some(t => m.talents.includes(t))
+    ? `The talents left cost 2. The next point: level ${m.level + 1}`
+    : '';
 /** Opens the page at somebody who has something to choose, or at `id`. */
 export function openGrowth(S, id = null) {
   const m = Saga.member(S, id) || S.party.find(q => busy(q) || Saga.canRaise(q)) || S.party[0];
@@ -440,11 +444,7 @@ export function drawGrowth(G) {
   mid(
     W / 2,
     5,
-    L.length
-      ? `${m.name} has ${L.join(' and ')} to spend`
-      : saved(m)
-        ? `${m.name} has a talent point. ${saved(m)}.`
-        : 'Talents and ability scores',
+    L.length ? `${m.name} has ${L.join(' and ')} to spend` : saved(m) ? `${m.name}: ${saved(m)}.` : 'Talents and ability scores',
     GOLD,
   );
   people(G, m);
@@ -505,68 +505,79 @@ let began = null,
   whom = null,
   heard = 0;
 const ROLL = 900,
-  STEP = 380;
-/** Everything that a level brought, as { n, a, b, d }: what it is, before, after, and a few words. */
+  STEP = 220;
+/** Every level that comes `step` levels after the one before it, as words: "level 5", or "levels 3, 5 and 7". */
+const levelsOf = step => {
+    const L = Array.from({ length: floor((TOP_LEVEL - 1) / step) }, (_, i) => 1 + (i + 1) * step);
+    return L.length > 1 ? `levels ${L.slice(0, -1).join(', ')} and ${L.at(-1)}` : `level ${L[0]}`;
+  },
+  signed = n => (n > 0 ? '+' : '') + n;
+/** The first later level at which `f` gives something else than now, as words, or ''. */
+function later(level, f, u = '') {
+  for (let l = level + 1; l <= TOP_LEVEL; l++) if (f(l) !== f(level)) return `${f(l)}${u} at level ${l}`;
+  return '';
+}
+/**
+ * Everything that a level changed, as rows: `n` is its name, `a` and `b` the values before and now, `u` their unit, and `d` where the change comes from.
+ * A row without a change says in `next` when there will be one. `s` stands in place of numbers. Rows with `get` are about points: `get` is 1 if they can be spent now.
+ */
 export function brought(m, q) {
   const { from, to } = q,
-    L = [],
+    C = CLASSES[m.cls],
     levels = to.level - from.level,
-    hd = CLASSES[m.cls].hd,
-    dice = m.rolls.slice(from.level, to.level);
-  L.push({
-    n: 'Hit points',
-    a: from.max,
-    b: to.max,
-    dice,
-    d: `${levels > 1 ? '' : `+${to.max - from.max}. `}${dice.length > 2 ? `Hit dice: ${dice.reduce((a, b) => a + b, 0)} on ${dice.length}d${hd}` : `${dice.length > 1 ? 'Hit dice' : 'Hit die'}: ${dice.join(' and ')} on a d${hd}`}. Half counts, +1${m.ab.con >= 17 ? ', Constitution +1' : ''}.`,
-  });
-  if (to.thac0 !== from.thac0)
-    L.push({ n: 'Hit number', a: from.thac0, b: to.thac0, d: `Hits ${5 * (from.thac0 - to.thac0)}% more often.` });
-  if (to.sv !== from.sv) L.push({ n: 'Saves', a: from.sv + '%', b: to.sv + '%', d: 'Escapes spells and blasts more often.' });
-  if (isA(m, 'thief')) L.push({ n: 'Thieving', d: 'Finds more traps and doors, and is better with locks.' });
+    dice = m.rolls.slice(from.level, to.level),
+    half = dice.reduce((n, d) => n + (d >> 1), 0),
+    tough = m.ab.con >= 17,
+    at = l => Saga.full({ ...m, level: l, rolls: m.rolls }),
+    // What finds and the weapon add stays the same, so only the difference counts.
+    aim = l => to.thac0 + at(l).thac0 - at(to.level).thac0,
+    L = [
+      {
+        n: 'Hit points',
+        a: from.max,
+        b: to.max,
+        dice,
+        d: `${dice.length > 2 ? `${dice.reduce((a, b) => a + b, 0)} on ${dice.length} hit dice` : `${dice.join(' and ')} on the d${C.hd}`}: half is ${half}, +${levels} ${tough ? '' : 'for the '}level${levels > 1 ? 's' : ''}${tough ? `, +${levels} Constitution` : ''}`,
+      },
+      {
+        n: 'Hit number',
+        a: from.thac0,
+        b: to.thac0,
+        d: `${C.name}: -1 (better) at ${levelsOf(C.step)}`,
+        next: later(to.level, aim),
+      },
+      { n: 'Saves', a: from.sv, b: to.sv, u: '%', d: `Everybody: +5% at ${levelsOf(3)}`, next: later(to.level, l => at(l).sv, '%') },
+    ];
+  const grows = (n, f, u) => f(from.level) !== f(to.level) && L.push({ n, a: f(from.level), b: f(to.level), u });
+  if (isA(m, 'thief')) {
+    grows('Find traps and doors', noticeOf, '%');
+    grows('Disarm traps', disarmOf, '%');
+    grows('Extra guesses at locks', l => bonusOf(feelOf(l)));
+  }
+  if (m.spells.includes('missile')) grows('Magic Missile, bolts', l => boltsOf({ lv: l, tal: m.talents }));
+  for (const k of ['fireball', 'bolt']) if (m.spells.includes(k)) grows(`${ABIL[k].n} damage`, l => blastDice({ lv: l }), 'd6');
   // The new ones are chosen after the next rest, on the same page as the others.
-  const open = ['sp', 'pr']
-    .filter(q => isA(m, q === 'sp' ? 'mage' : 'cleric'))
-    .map(q => [q, (q === 'sp' ? SPELLBOOK : PRAYERBOOK).filter(k => opensAt(k) > from.level && opensAt(k) <= to.level)])
-    .filter(q => q[1].length);
-  if (open.length) {
-    const K = open.flatMap(q => q[1]),
-      all = `${K.map(k => ABIL[k].n).join(', ')}.`;
-    L.push({
-      n: open.map(([q, l]) => plural(l.length, q === 'sp' ? 'new spell' : 'new prayer')).join(', '),
-      d: tw(all) <= 270 ? all : 'To be chosen after a rest.',
-    });
+  for (const [c, book, one] of [
+    ['mage', SPELLBOOK, 'spell'],
+    ['cleric', PRAYERBOOK, 'prayer'],
+  ]) {
+    if (!isA(m, c)) continue;
+    const K = book.filter(k => opensAt(k) > from.level && opensAt(k) <= to.level),
+      then = min(...book.map(opensAt).filter(l => l > to.level)),
+      all = K.map(k => ABIL[k].n).join(', ');
+    if (K.length) L.push({ n: `New ${one}${K.length > 1 ? 's' : ''}`, s: tw(all) <= 200 ? all : `${K.length}, to be chosen after a rest` });
+    else if (then <= TOP_LEVEL) L.push({ n: `New ${one}s`, next: `at level ${then}` });
   }
-  if (levels)
+  if (m.points)
     L.push({
-      n: plural(levels, 'talent point'),
-      d: saved(m)
-        ? `${saved(m)}.`
-        : MASTERY[m.cls] && to.level >= MASTER_LEVEL
-          ? 'A mastery can be learned now.'
-          : 'Something new to learn.',
-      get: 1,
+      n: plural(m.points, 'talent point'),
+      s: !busy(m) ? 'Not enough yet' : MASTERY[m.cls] && to.level >= MASTER_LEVEL ? 'A mastery is open now' : 'Learn a talent',
+      d: saved(m) && `${saved(m)}.`,
+      get: +busy(m),
     });
-  if (to.raise > from.raise)
-    L.push({ n: plural(to.raise - from.raise, 'ability point'), d: 'Raises Strength, Charisma or any other score by 1.', get: 1 });
+  if (Saga.canRaise(m)) L.push({ n: plural(m.raise, 'ability point'), s: 'Raise a score by 1', get: 1 });
+  else L.push({ n: 'No ability point', s: nextAt(m) ? `The next one comes at level ${nextAt(m)}` : '', get: 0 });
   return L;
-}
-/** The next level that brings more than hit points and a talent point, and what: [level, words], or null. */
-export function ahead(m) {
-  for (let l = m.level + 1; l <= TOP_LEVEL; l++) {
-    const a = Saga.full({ ...m, level: l - 1, rolls: m.rolls }),
-      b = Saga.full({ ...m, level: l, rolls: m.rolls }),
-      L = [
-        b.thac0 < a.thac0 && 'better aim',
-        b.sv > a.sv && 'better saves',
-        l % RAISE_EVERY === 0 && 'a raised score',
-        l === MASTER_LEVEL && MASTERY[m.cls] && 'a mastery',
-        isA(m, 'mage') && SPELLBOOK.some(k => opensAt(k) === l) && 'new spells',
-        isA(m, 'cleric') && PRAYERBOOK.some(k => opensAt(k) === l) && 'new prayers',
-      ].filter(Boolean);
-    if (L.length) return [l, L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L.at(-1)}` : L[0]];
-  }
-  return null;
 }
 function next(G) {
   began = null;
@@ -579,6 +590,53 @@ function choose(G) {
   openGrowth(G.S, m.id);
 }
 const waits = m => busy(m) || Saga.canRaise(m);
+const TOP = 28,
+  TALL = 172;
+/** The rows of `brought` as a table. If there are too many, those without a change go first, and then the words about where a change comes from. */
+function drawRows(L, t) {
+  const x = 176,
+    e = 462,
+    now = 372,
+    was = 324,
+    same = o => o.get === undefined && !o.s && o.a === o.b,
+    tall = L => L.reduce((n, o) => n + (o.d && !same(o) ? 22 : 12), 30);
+  let R = L.map(o => ({ ...o }));
+  if (tall(R) > TALL) R = R.filter(o => !same(o));
+  for (const o of R.toReversed()) if (tall(R) > TALL && o.get === undefined) delete o.d;
+  // What is left of the height goes between the rows.
+  const air = min(4, floor((TALL - tall(R)) / R.length));
+  right(was, TOP + 8, 'Before', DIM);
+  right(now, TOP + 8, 'Now', DIM);
+  let y = TOP + 20,
+    points = false;
+  R.forEach((o, i) => {
+    if (o.get !== undefined && !points) {
+      points = true;
+      rect(x, y + 1, e - x, 1, '#4a3c50');
+      y += 7;
+    }
+    const still = same(o),
+      Y = y,
+      from = i ? ROLL + (i - 1) * STEP : 0;
+    y += (o.d && !still ? 22 : 12) + air;
+    if (t < from) return;
+    if (i >= heard && i) {
+      heard = i + 1;
+      SFX.tick();
+    }
+    text(x, Y, o.n, o.get ? GOLD : still || o.get === 0 ? DIM : CR);
+    if (!i && t < ROLL) return;
+    const u = o.u || '';
+    if (o.a !== undefined) {
+      right(was, Y, o.a + u, DIM);
+      right(now, Y, o.b + u, still ? DIM : GREEN);
+    }
+    if (still) right(e, Y, o.next || '', DIM);
+    else if (o.s !== undefined) right(e, Y, o.s, o.get ? CR : o.get === 0 ? DIM : GREEN);
+    else right(e, Y, signed(o.b - o.a) + u, GREEN);
+    if (o.d && !still) text(x + 8, Y + 10, o.d, DIM);
+  });
+}
 /** One person's new level. The hit die rolls first, and what the level brought is written beside it line by line. */
 export function drawRise(G) {
   const S = G.S,
@@ -594,60 +652,39 @@ export function drawRise(G) {
     if (SOLIDS[CLASSES[m.cls].hd]) SFX.tumble(0.8, ROLL / 1000);
   }
   const t = ui.now - began,
-    X = 92,
+    X = 83,
     C = CLASSES[m.cls],
     L = brought(m, q),
     hd = C.hd,
     die = SOLIDS[hd] ? hd : 0,
     roll = L[0].dice.at(-1);
   wash();
+  big(W / 2, 6, `${m.name} reaches level ${q.to.level}`, GOLD, 2);
+  panel(8, TOP, 150, TALL, '#a88654', '#1c1a3c');
   // Slow beams of light behind the one who has gained the level.
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * 2 * PI + t / 9000;
-    for (let r = 26; r < 88; r += 2) {
+    for (let r = 20; r < 68; r += 2) {
       const w = round(r * 0.14);
-      rect(X + cos(a) * r * 1.05 - w / 2, 128 + sin(a) * r - w / 2, w, w, '#ffd860', 0.13 * (1 - r / 88));
+      rect(X + cos(a) * r - w / 2, TOP + 90 + sin(a) * r - w / 2, w, w, '#ffd860', 0.15 * (1 - r / 68));
     }
   }
   // Mirrored, as on the page about somebody: see doll.js.
   const F = figure(m, true);
-  stand(F, X, 168, F.width * 4 > 116 ? 3 : 4);
+  stand(F, X, TOP + 144, F.width * 4 > 116 ? 3 : 4);
   for (let i = 0; i < 14; i++) {
     const k = (t / 1700 + i / 14) % 1;
-    rect(X + sin(i * 9.7) * 52, 176 - k * 110, 2, 2, i % 2 ? '#ffd860' : '#fff4c0', 1 - k);
+    rect(X + sin(i * 9.7) * 52, TOP + 146 - k * 110, 2, 2, i % 2 ? '#ffd860' : '#fff4c0', 1 - k);
   }
-  big(W / 2, 10, `Level ${q.to.level}!`, '#ffd860', 3);
-  mid(W / 2, 38, `${m.name} is now a level ${q.to.level} ${C.name.toLowerCase()}.`, CR);
+  mid(X, TOP + 154, `${C.name} ${q.to.level}`, CR);
+  if (die) drawDie(X + 50, TOP + 26, die === 6 ? 22 : 20, roll, max(0, 1 - t / ROLL) ** 2, '#8a3444', die);
   const others = S.rises.filter(o => o !== q && Saga.member(S, o.id)).length;
-  // Seven lines only fit when they stand closer together.
-  const gap = L.length > 6 ? 21 : 24;
-  L.forEach((o, i) => {
-    const y = 56 + i * gap,
-      from = i ? ROLL + (i - 1) * STEP : 0;
-    if (t < from) return;
-    if (i >= heard && i) {
-      heard = i + 1;
-      SFX.tick();
-    }
-    panel(184, y, 288, gap - 2, o.get ? GOLD : '#5c4a46', o.get ? '#3a2438' : '#1a1524');
-    text(192, y + (gap < 24 ? 1 : 3), o.n, o.get ? GOLD : OR);
-    text(192, y + (gap < 24 ? 10 : 12), o.d === undefined || (!i && t < ROLL) ? '' : o.d, DIM);
-    if (o.a !== undefined && (i || t >= ROLL)) {
-      const s = String(o.b),
-        x = 464 - tw(s),
-        z = y + (gap < 24 ? 1 : 4);
-      text(x, z, s, GREEN);
-      text(x - 14, z, '>', DIM);
-      right(x - 18, z, String(o.a), DIM);
-    }
-  });
-  const more = L.length < 6 && t > ROLL + L.length * STEP && ahead(m);
-  if (more) wrap(`Level ${more[0]} brings ${more[1]}.`, 276).forEach((l, i) => text(192, 60 + L.length * gap + i * 10, l, DIM));
-  if (die) drawDie(X + 48, 78, die === 6 ? 25 : 23, roll, max(0, 1 - t / ROLL) ** 2, '#8a3444', die);
+  panel(166, TOP, 306, TALL, '#a88654', '#1c1a3c');
+  drawRows(L, t);
   const y = 205,
     live = t > 250;
   if (waits(m)) {
-    wideButton(184, y, 150, keyed('Choose now'), () => choose(G), live, 20);
+    wideButton(166, y, 168, keyed('Choose now'), () => choose(G), live, 20);
     wideButton(
       342,
       y,
@@ -662,9 +699,9 @@ export function drawRise(G) {
     );
   } else
     wideButton(
-      253,
+      166,
       y,
-      150,
+      306,
       keyed(others ? 'Next person' : 'Go on'),
       () => {
         SFX.tick();

@@ -220,8 +220,10 @@ test('the screen of a new level fits for every class, from the first level to th
       draw(G);
       const T = draw(G);
       apart();
+      for (const [x, y, w] of words) if (x >= 170 && y > 30 && y < 202) assert.ok(x + w <= 465 && y <= 190, `${c} ${to}: ${x} ${y} ${w}`);
       assert.ok(T.includes('Hit points'));
-      assert.equal(T.includes('ability point'), to !== 2);
+      assert.equal(/\d ability point/.test(T), to > 3);
+      assert.equal(T.includes('No ability point'), to < 4);
       const B = ui.hot.filter(b => b.y === 205);
       assert.equal(B.length, 2);
       if (to === 2) B[0].fn();
@@ -232,6 +234,53 @@ test('the screen of a new level fits for every class, from the first level to th
       apart();
       tree(false);
     }
+});
+test('the screen of a new level names the numbers that changed and what changed them, for every class and level', () => {
+  for (const c of ALL)
+    for (let to = 2; to <= TOP_LEVEL; to++) {
+      const { S, G } = inTown([c], to - 1),
+        m = S.party[0],
+        was = Saga.full(m);
+      m.raise = 0;
+      m.ab.con = 17;
+      const before = Saga.full(m).max;
+      Saga.learnt(S, xpTo(m, to));
+      const now = Saga.full(m),
+        L = Growth.brought(m, Saga.riseOf(S)),
+        row = n => L.find(o => o.n === n),
+        roll = m.rolls.at(-1);
+      assert.deepEqual([row('Hit points').a, row('Hit points').b], [before, now.max]);
+      assert.equal(now.max - before, (roll >> 1) + 2, 'what the words about the die add up to');
+      assert.match(row('Hit points').d, new RegExp(`^${roll} on the d.*half is ${roll >> 1}, \\+1 level, \\+1 Constitution$`));
+      for (const [n, k] of [
+        ['Hit number', 'thac0'],
+        ['Saves', 'sv'],
+      ]) {
+        const o = row(n),
+          changed = was[k] !== now[k];
+        assert.equal(o.b - o.a, now[k] - was[k], `${c} ${to} ${n}`);
+        assert.equal(new RegExp(`level.*\\b${to}\\b`).test(o.d), changed, `${c} ${to}: ${o.d}`);
+      }
+      assert.equal(!!row('No ability point'), to % 4 !== 0);
+      draw(G);
+      assert.doesNotMatch(draw(G), /better aim|better saves|more often|Something new/);
+      for (const [x, y, w] of words) if (x >= 170 && y > 30 && y < 202) assert.ok(x + w <= 465 && y <= 190, `${c} ${to}: ${x} ${y} ${w}`);
+      apart();
+    }
+});
+test('a point that cannot be spent is not offered, and the screen of a new level says why', () => {
+  const { S, G } = inTown(['fighter'], 5),
+    m = S.party[0];
+  for (const t of TREE.fighter.slice(0, 2).flat()) Saga.learn(S, m.id, t);
+  m.raise = 0;
+  Saga.learnt(S, xpTo(m, 6));
+  draw(G);
+  const T = draw(G);
+  apart();
+  assert.match(T, /Not enough yet/);
+  assert.match(T, /The talents left cost 2\. The next point: level 7\./);
+  assert.match(T, /The next one comes at level 8/);
+  assert.equal(ui.hot.filter(b => b.y === 205).length, 1);
 });
 test('the hit die of a new level is heard once, as it begins to roll', async () => {
   const { SFX } = await import('../pixel/sound.js'),
@@ -402,7 +451,7 @@ test('a tree with its masteries fits, open and closed, for the longest names, an
   m.raise = 0;
   assert.equal(m.points, 1);
   Growth.openGrowth(S, m.id);
-  assert.match(draw(G), /One more opens the last row/);
+  assert.match(draw(G), /The talents left cost 2\. The next point: level 7\./);
   apart();
   assert.ok(Object.keys(MASTERIES).length);
 });

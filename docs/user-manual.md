@@ -784,6 +784,22 @@ Everybody begins at level 1 and can reach level 8. A new level rolls the hit die
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Experience** | 0 | 100 | 500 | 900 | 1,400 | 2,000 | 2,800 | 4,000 |
 
+After a new level, a screen for each person shows what it changed, with the number before and the number now. Under a number that changed stands where the change comes from, such as the roll of the hit die, the class or the level. For one that did not change, it says at which level it will. A hit number that goes down is better, because less is needed on the d20.
+
+| What a level changes | For whom | At levels |
+| --- | --- | --- |
+| **Hit points**: half of the hit die, rounded down, and 1 more. Another 1 with a Constitution of 17 or more | Everybody | Every level |
+| **Hit number**: 1 lower | Fighter, paladin, ranger | 3, 5 and 7 |
+| | Cleric, thief | 4 and 7 |
+| | Mage | 5 |
+| **Saves**: +5% | Everybody | 4 and 7 |
+| **Talent point** | Everybody | Every level |
+| **Ability point** | Everybody | 4 and 8 |
+
+Somebody of two classes has the hit number of whichever class improves faster.
+
+At level 6, somebody of one class may have all five talents of the first two rows. The point of that level then has to wait, because a talent of the third row costs two. The screen says so, and the next point comes at level 7.
+
 Somebody of two classes needs half as much again for each level. Nobody in a game from an earlier version loses a level.
 
 ### Talents
