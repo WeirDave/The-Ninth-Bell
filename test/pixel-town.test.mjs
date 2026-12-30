@@ -446,6 +446,37 @@ test('at the forge a click only marks something, and the button below it improve
   assert.deepEqual(over, []);
 });
 
+test('the forge says of everything that is worn, but weapons and body armour, that it cannot be improved', () => {
+  over.length = 0;
+  const says = () =>
+    [...texts.keys()]
+      .map(q => q.replace(/#.*$/, ''))
+      .join(' ')
+      .replace(/ +/g, ' ')
+      .includes('Bastien only improves weapons and body armour.');
+  for (const cls of Object.keys(CHOICE)) {
+    const finds = Object.keys(GEAR).filter(k => !GEAR[k].rolled && GEAR[k].cls.includes(cls));
+    for (const shop of ['forge', 'shop'])
+      for (const k of [null, ...(shop === 'forge' ? finds : [])]) {
+        const S = game(cls, 500),
+          G = stageOf(S);
+        S.party[0].finds = k ? [k] : [];
+        openPlace(shop);
+        frame(G, () => drawTown(G));
+        const spots = ui.hot.filter(b => b.tipKey?.spot !== undefined).map(b => b.tipKey);
+        assert.ok(spots.length > 5);
+        for (const t of spots) {
+          spotOf(q => q.spot === t.spot).fn();
+          texts.clear();
+          frame(G, () => drawTown(G));
+          assert.equal(says(), shop === 'forge' && !['weapon', 'armour'].includes(t.place), `${shop}, ${cls}, ${k}, ${t.place}`);
+        }
+      }
+  }
+  openPlace();
+  assert.deepEqual(over, []);
+});
+
 test('in a shop somebody buys, equips, gives and sells with a button for each', () => {
   over.length = 0;
   const S = game('thief', 500),
