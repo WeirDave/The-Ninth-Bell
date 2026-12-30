@@ -634,7 +634,7 @@ function maneGeo(r, f) {
   return merge(out);
 }
 /** Two heavy plaits that hang down in front of the shoulders. */
-function plaitsGeo(r) {
+function plaitsGeo() {
   const out = [];
   for (const s of [-1, 1]) {
     const mid = t => [
@@ -684,7 +684,7 @@ function plaitsGeo(r) {
   return merge(out);
 }
 /** Hair pinned up in a coil at the back of the head. */
-function bunGeo(r) {
+function bunGeo() {
   const out = [];
   for (let k = 0; k < 3; k++)
     out.push(

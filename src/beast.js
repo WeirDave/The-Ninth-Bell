@@ -419,7 +419,6 @@ export function bones(b, H, o) {
   // skull
   H(skull(), c, mBone);
   H(jaw(), c, mBone, 21);
-  const T = [];
   for (const lo of [0, 1])
     for (let i = 0; i < 10; i++) {
       const a = (i - 4.5) * 0.2,
@@ -1361,8 +1360,7 @@ export function quad(b, o) {
     col = rat ? '#3d3229' : '#221614',
     m = rat ? mFur : [0, 0.66, 0, 13],
     leg = (x, z, u, hind) => {
-      const s = Math.sign(x),
-        L = rat ? 0.8 : 1,
+      const L = rat ? 0.8 : 1,
         y0 = rat ? 0.4 : 0.52,
         kz = z + (hind ? -0.05 : 0),
         T = hind ? (rat ? 0.085 : 0.078) : 0.055;

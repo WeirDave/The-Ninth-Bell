@@ -5,8 +5,7 @@ import { propMaterial, U } from './gfx.js';
 import { clamp, lerp } from './util.js';
 import { Magic } from './magic.js';
 const R = (a, b) => a + Math.random() * (b - a),
-  C = new THREE.Color(),
-  C2 = new THREE.Color();
+  C = new THREE.Color();
 class Pool {
   constructor(n, add) {
     this.n = n;

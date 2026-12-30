@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { load, fakeUI } from './sim/load.mjs';
 import { itemName } from '../src/lore.js';
 const M = await load(),
-  { R, D, I } = M,
+  { R, I } = M,
   ab = (o = {}) => ({ str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, ...o });
 const who = (cls, o = {}) =>
   R.makeCharacter({

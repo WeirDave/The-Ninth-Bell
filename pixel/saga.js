@@ -466,7 +466,6 @@ export function apply(S, fx, who = leaderOf(S.party)) {
   if (fx.fame && !S.flags[fx.flag]) S.fame = (S.fame || 0) + fx.fame;
   if (fx.flag) S.flags[fx.flag] = 1;
   if (fx.mark) S.flags[fx.mark] = 1;
-  if (fx.unflag) delete S.flags[fx.unflag];
   if (fx.pool) pool(S, fx.pool);
   if (fx.tale) out.push(...follow(S, fx.tale));
   if (fx.past) out.push(...inherit(S, fx.past));
@@ -1018,8 +1017,7 @@ export const goneOf = S => {
   return gone('sp') && !S.next?.casts ? 'spells' : gone('pr') ? 'prayers' : '';
 };
 /** Mages choose their spells and clerics their prayers when the party has rested, in a camp or at the inn, and at no other time. */
-export const magesOf = S => S.party.filter(m => isA(m, 'mage')),
-  choosersOf = S => S.party.filter(m => isA(m, 'mage', 'cleric'));
+export const choosersOf = S => S.party.filter(m => isA(m, 'mage', 'cleric'));
 /** How many more spells and prayers somebody could take. */
 export const openFor = m => [Math.max(0, slots(m) - m.spells.length), Math.max(0, praying(m) - (m.prayers || []).length)];
 /** Who still has spells or prayers to choose. Nobody goes into the abbey, or on from a rest, before that is done. */
@@ -1081,7 +1079,7 @@ export function learn(S, id, t) {
   m.points -= cost(t, m.cls);
   m.talents.push(t);
   m.fresh.push(t);
-  m.hp += TALENTS[t].hp || 0;
+  if (m.hp > 0) m.hp += TALENTS[t].hp || 0;
   return true;
 }
 export function unlearn(S, id, t) {
@@ -1092,7 +1090,8 @@ export function unlearn(S, id, t) {
   m.talents = L;
   m.fresh = m.fresh.filter(q => q !== t);
   m.points += cost(t, m.cls);
-  mend(m, 0);
+  // The hit points that came with it go again, or taking it back would heal.
+  if (m.hp > 0) m.hp = Math.max(1, Math.min(maxOf(m), m.hp - (TALENTS[t].hp || 0)));
   m.spells = m.spells.slice(0, slots(m) || m.spells.length);
   return true;
 }

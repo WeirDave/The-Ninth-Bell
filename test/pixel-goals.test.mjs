@@ -14,8 +14,7 @@ import { AIM, LAST_TOLL, LESSON, NEED, STAND, TASK, taskOf, deckOf, status } fro
 import { edgeOf, ORDINARY } from '../pixel/danger.js';
 import { isStand, stand } from '../pixel/stands.js';
 import { ICON } from '../pixel/icons.js';
-const copy = f => Fight.from(JSON.parse(JSON.stringify(f))),
-  kinds = f => f.take().map(e => e.e);
+const copy = f => Fight.from(JSON.parse(JSON.stringify(f)));
 
 /** An empty, flat floor with the four of the first edition in the left column, and these enemies. */
 function floor(goal, foes = [], o = {}) {

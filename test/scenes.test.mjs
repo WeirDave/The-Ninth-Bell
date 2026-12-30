@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { load, fakeUI, clock } from './sim/load.mjs';
 const M = await load(),
   { R, NPCS, dist } = M;
-const LV = { choir: 'l1', wick: 'l1', cistern: 'l1', odo: 'l2', tomb: 'l2', watch: 'l2' };
 function setup(cls = 'fighter', lvl = null, friends = []) {
   const ui = fakeUI(),
     g = new M.Game(ui);

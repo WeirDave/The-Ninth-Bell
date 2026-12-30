@@ -667,21 +667,21 @@ test('the choice after a rest: a spell of a later level cannot be taken, a secon
         .map(b => b.tipKey.spell || b.tipKey.cantrip)
         .join(),
     );
-    assert.ok(sagaKey(G, { key: 'ArrowRight', code: 'ArrowRight' }, true));
+    assert.ok(sagaKey(G, { key: 'ArrowRight', code: 'ArrowRight' }));
     draw();
   }
   assert.ok(L.size >= 6, `${L.size} pages`);
-  assert.ok(sagaKey(G, { key: 'f' }, true));
+  assert.ok(sagaKey(G, { key: 'f' }));
   draw();
-  sagaKey(G, { key: 'f' }, true);
+  sagaKey(G, { key: 'f' });
   assert.equal(S.stage, 'spells', 'nobody goes on while there is something to choose');
   assert.ok(!Saga.wake(S));
   while (m.spells.length < slots(m)) m.spells.push('orb');
-  sagaKey(G, { key: 'f' }, true);
+  sagaKey(G, { key: 'f' });
   assert.equal(S.stage, 'spells', 'prayers count as well');
   while (m.prayers.length < 3) m.prayers.push('cure');
   draw();
-  sagaKey(G, { key: 'f' }, true);
+  sagaKey(G, { key: 'f' });
   assert.notEqual(S.stage, 'spells');
 });
 

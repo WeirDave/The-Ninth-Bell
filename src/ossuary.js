@@ -774,7 +774,7 @@ const Z = {
 };
 export const LOOK = { zones: Z, arch: 'bonearch', drift: 'spill', bits: 'chips', litter: 1.7, dry: 1, stair: { sky: '#120f0c', dark: 1 } };
 /** What stands in each room. Given the placing tools of `furnish`. */
-export const ossuary = ({ r, m, put, wall, heap, some, pillars, more, tombAt, centre, mid }) => {
+export const ossuary = ({ r, put, wall, heap, some, pillars, more, tombAt, centre, mid }) => {
   const flat = { block: false },
     litter = (o, n) => some(o, 'bones', n, flat),
     ledgers = (o, n) => more(o, n, (x, z) => put(o, 'ledger', x, z, 1, 2, flat)),

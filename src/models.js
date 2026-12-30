@@ -77,7 +77,6 @@ const axeG = (R, h0, up, dn, bow = 0.035) =>
 
 const STEEL = '#b9bec6',
   IRON = '#7d8288',
-  DARK = '#3b3d42',
   WOOD = '#5a3c22',
   LEATH = '#4a3220',
   BRASS = '#b48a3c',

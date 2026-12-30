@@ -1,7 +1,7 @@
 // Plays single fights by turns with the companions' own judgement, and prints the log. node test/sim/duel.mjs <level> <monster,monster…> [rounds]
 import { load, fakeUI, clock } from './load.mjs';
 const M = await load();
-const { R, dist } = M;
+const { R } = M;
 const [, , lv = '1', ms = 'skeleton,skeleton', max = '30', boss = ''] = process.argv;
 const ui = fakeUI(),
   g = new M.Game(ui);

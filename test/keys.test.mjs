@@ -68,7 +68,7 @@ async function game(opt) {
 }
 test('a key is changed under "Settings", "Keys", survives a reload, and is shown wherever the game names it', async () => {
   const U = await game(),
-    { ui, g, key, btn, $ } = U;
+    { ui, key, btn, $ } = U;
   await U.run(0.1);
   ui.open('settings');
   btn('Keys').focus();

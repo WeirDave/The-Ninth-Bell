@@ -1,7 +1,6 @@
 // The title, the settings and the speaker, and what several screens share: the talent switch, the cards of spells and rewards, and the enemies in a row.
 import { ABIL, opensAt, sortOf, placeOf } from './rules.js';
 import { canUndo } from './saga.js';
-import { before } from './talents.js';
 import {
   g,
   W,
@@ -9,7 +8,6 @@ import {
   CR,
   DIM,
   GOLD,
-  RED,
   GREEN,
   OR,
   rect,
@@ -23,7 +21,6 @@ import {
   sprite,
   icon,
   enlarged,
-  headOf,
   palOf,
   ui,
   inBox,
@@ -119,12 +116,11 @@ function setFilling(v, G) {
   G.widen();
 }
 const mac = () => /^Mac/.test(globalThis.navigator?.platform || '');
-/** When the size of the text was last changed. */
+/** When the size of the text was last changed, by the clock that also runs while a game stands still under the settings. */
 let sized = null;
 let sure = 0,
   asking = false,
   gone = null,
-  counted = null,
   quitting = null;
 
 /** Whether the talent trees cover the screen. Called without a value, it switches them. */
@@ -525,10 +521,10 @@ export function drawSettings(G, during = false) {
   wideButton(261, 236, 101, `Text size: ${opt.large ? 'Large' : 'Normal'}`, () => {
     SFX.tick();
     large.on = opt.large = !opt.large;
-    sized = ui.now;
+    sized = ui.wall;
     keepOpt();
   });
-  if ((sized !== null && ui.now - sized < 5000) || inBox({ x: 261, y: 236, w: 101, h: 23 }))
+  if ((sized !== null && ui.wall - sized < 5000) || inBox({ x: 261, y: 236, w: 101, h: 23 }))
     text(8, 261, 'For conversations, notes, the journal, messages and the help in a fight.', DIM);
   else if (during && (inBox({ x: 8, y: 236, w: 107, h: 23 }) || (prior && inBox({ x: 312, y: 215, w: 158, h: 14 }))))
     text(8, 261, 'Not during a game. "Quit" in the menu leads to the title.', DIM);
@@ -578,18 +574,6 @@ function louder() {
   sound.mute = opt.mute;
   sound.loud = LOUD[opt.loud];
   SFX.bell();
-}
-export function foes(pack, x, y, small, depth) {
-  const n = {};
-  for (const k of pack) n[k] = (n[k] || 0) + 1;
-  for (const k in n) {
-    const w = small ? 32 : 39;
-    panel(x, y, w, small ? 20 : 27, RED, '#2c263a');
-    headOf(k, x + 1, y + (small ? 2 : 3), '', small ? 16 : 20);
-    if (n[k] > 1) text(x + w - 14, y + (small ? 7 : 9), 'x' + n[k]);
-    if (!small) button(x, y, w, 27, null, { kind: k, depth });
-    x += w + 3;
-  }
 }
 /**
  * What can be chosen: `book` in rows of four from `top` down. A click takes one, as often as there is room, and "-" puts one back. `own` gives whoever is choosing,
@@ -741,10 +725,3 @@ export const forWhom = (o, name, n) => {
   const last = tw(less + name) <= w || o.k !== 'find' || placeOf(o.id) !== 'weapon' ? less : 'Weapon for ';
   return last + short(name, w - tw(last) - 1);
 };
-/** Where the talents of a tree stand, row by row. */
-export const COLS = [
-    [34, 80],
-    [17, 57, 97],
-    [34, 80],
-  ],
-  ROWS = [70, 108, 146];

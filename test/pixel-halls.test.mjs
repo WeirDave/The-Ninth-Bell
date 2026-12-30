@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import './sim/screen.mjs';
 import * as Saga from '../pixel/saga.js';
-import * as Skills from '../pixel/skills.js';
 import { makeLevel } from '../pixel/dungeon.js';
 import { THEMES, areaOf, packFor } from '../pixel/foes.js';
 import { FOES, rng, cureOf } from '../pixel/rules.js';
@@ -41,7 +40,7 @@ const G = S => ({
     this.went.push('halls');
   },
 });
-const key = (g, k) => sagaKey(g, { key: k, code: k }, true);
+const key = (g, k) => sagaKey(g, { key: k, code: k });
 
 test('a potion or a prayer heals whoever has lost the most between fights, and is used up', () => {
   const S = down(['fighter', 'cleric']),

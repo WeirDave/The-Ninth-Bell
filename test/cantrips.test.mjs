@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, fakeUI, clock } from './sim/load.mjs';
 const M = await load(),
-  { R, D, I, dist } = M;
+  { R, D, dist } = M;
 function setup(cls = 'mage') {
   const ui = fakeUI(),
     g = new M.Game(ui);
@@ -56,16 +56,7 @@ const run = (g, s) => {
 };
 
 const S = D.SPELLS,
-  at = f => ({ target: f, x: f.x, z: f.z }),
-  rolls = (n, f) => {
-    const i = M.rnd.i;
-    M.rnd.i = () => n;
-    try {
-      return f();
-    } finally {
-      M.rnd.i = i;
-    }
-  };
+  at = f => ({ target: f, x: f.x, z: f.z });
 const zero = k => Object.keys(S).filter(q => S[q].lvl === 0 && S[q].cls === k);
 test('both classes have a real choice, and a companion begins with the suggested two', () => {
   assert.ok(zero('mage').length >= 6 && zero('cleric').length >= 5);

@@ -11,7 +11,6 @@ import {
   text,
   tw,
   mid,
-  right,
   wrap,
   panel,
   icon,

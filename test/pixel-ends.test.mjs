@@ -7,7 +7,7 @@ import { play } from './pixel-bot.mjs';
 import * as Saga from '../pixel/saga.js';
 import { FOES, worth } from '../pixel/foes.js';
 import { END_ROOMS, PLANS } from '../pixel/endrooms.js';
-import { arrival, doorIn, layRoom, makeLevel } from '../pixel/dungeon.js';
+import { arrival, layRoom, makeLevel } from '../pixel/dungeon.js';
 import { rng } from '../pixel/rules.js';
 import { GOALS } from '../pixel/story.js';
 

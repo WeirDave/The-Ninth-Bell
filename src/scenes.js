@@ -446,7 +446,6 @@ export const SCENES = {
       right: {
         t: `"Yes," says the stone, and it sounds relieved. "Below you there is a child who was buried without one. Everything that has happened here began with that.\n\nI had two weapons made to guard this door. Matins is the sword, and Vespers is the mace. I need to keep one of them beside me. The other is yours."\n\nThe lid slides back without a sound.`,
         do: g => {
-          g.set('tombOpen', 1);
           g.openLid('tomb');
           g.party_xp(600);
           g.settle('tomb', 'open', 0, true);

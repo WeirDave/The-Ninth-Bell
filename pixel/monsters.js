@@ -24,7 +24,6 @@ import { hold } from './arms.js';
 
 const { sin, round, cos } = Math,
   MID = 40,
-  GROUND = 82,
   INK = '#0c0912',
   EMBER = '#ff6a3c',
   COLD = '#8ae8ff';
@@ -390,7 +389,7 @@ function townsman(f, P, { coat, apron = LINEN, hair = ramp('5a483c', '2a201c'), 
 /** A woman from the town in a long dress, an apron and a headscarf. */
 function townswoman(f, P, { dress, scarf = ramp('b0705a', '5a3028') } = {}) {
   const A = stance('human', { leg: 17, body: 13 }),
-    { x, sh, hip } = A,
+    { x, hip } = A,
     y = A.head;
   gown(f, A, dress, { wide: 11.5 });
   trunk(f, A, dress, { wide: 7.6, folds: 1.3 });
@@ -2046,7 +2045,7 @@ const FOES = {
       K = ramp('a4b48c', '4c6248'),
       D = ramp('6c6884', '2c2840'),
       H = ramp('b0705a', '5a3028'),
-      { x, sh, hip, foot } = A,
+      { x, hip, foot } = A,
       hx = MID + 1,
       hy = A.head + 1;
     for (const s of [1, -1]) f.cap(x(s * 9), hip + 4, x(s * 11), foot - 1, 1.6, 1.4, WOOD, { b: -0.2 });

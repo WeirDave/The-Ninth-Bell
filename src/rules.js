@@ -427,8 +427,11 @@ function older(ch, buffs = {}) {
   const w = main || { n: 'Fists', d: '1d2', dl: '1d2', sf: 1, type: 'B', hands: 1, grp: 'fist', range: 0 };
   const plus = E.main?.plus || 0;
   const spec = ch.spec && w.grp === ch.spec;
-  let hit = plus + propSum(ch, 'hit'),
-    dmg = plus + propSum(ch, 'dmg');
+  const second = off?.t === 'weapon' ? E.off : null,
+    own = (i, k) => i?.props?.[k] || 0;
+  // What a weapon adds by itself counts for the hand that holds it. Everything else counts for both.
+  let hit = plus + propSum(ch, 'hit') - own(second, 'hit'),
+    dmg = plus + propSum(ch, 'dmg') - own(second, 'dmg');
   if (w.range) {
     hit += dexMissile(ab.dex);
     if (w.thrown) dmg += sd;
@@ -464,23 +467,25 @@ function older(ch, buffs = {}) {
   if (ch.style === 'great' && w.hands === 2 && !w.range) dmg++;
   if (ch.style === 'missile' && w.range) hit++;
   if (T('quick')) apr += 0.5;
-  let offhand = null;
+  // With Two Blades, a hand that is free strikes with whatever is at the belt. It is as good as the first.
+  let offhand = knows(ch, 'blades') && !E.off && main && !w.range && w.hands === 1 ? { base: w, item: E.main, hit, dmg } : null;
   if (off?.t === 'weapon' && !w.range && w.hands === 1) {
     const light = armorAC >= 7,
       free = ch.cls === 'ranger' && light,
       two = ch.style === 'two' ? 2 : 0,
       adj = Math.max(0, dexMissile(ab.dex));
-    if (!free) hit += Math.min(0, -2 + two + adj);
+    // The same as for the first hand, but for what belongs to each of the weapons.
+    const swordArm = i => ch.race === 'elf' && i.grp === 'sword',
+      trained = i => ch.spec && i.grp === ch.spec,
+      swap = (k, n) => (E.off.plus || 0) + own(E.off, k) - plus - own(E.main, k) + ((trained(off) ? 1 : 0) - (spec ? 1 : 0)) * n;
     offhand = {
       base: off,
       item: E.off,
-      hit: (E.off.plus || 0) + sh + (free ? (two ? 1 : 0) : Math.min(0, -4 + two + adj)),
-      dmg: (E.off.plus || 0) + sd,
+      hit: hit + swap('hit', 1) + (swordArm(off) ? 1 : 0) - (swordArm(w) ? 1 : 0) + (free ? (two ? 1 : 0) : Math.min(0, -4 + two + adj)),
+      dmg: dmg + swap('dmg', 2),
     };
+    if (!free) hit += Math.min(0, -2 + two + adj);
   }
-  // With Two Blades, a hand that is free strikes with whatever is at the belt. It is as good as the first.
-  if (!offhand && knows(ch, 'blades') && !E.off && main && !w.range && w.hands === 1)
-    offhand = { base: w, item: E.main, hit: plus + sh, dmg: plus + sd };
   if (buffs.haste) apr *= 2;
   if (buffs.slow) apr /= 2;
   let hp = 0;
@@ -525,7 +530,7 @@ function older(ch, buffs = {}) {
     mind: wisSave(ab.wis),
     poison: ch.race === 'gnome' ? 0 : conb, // extra bonuses against spells that attack the mind, and against poison
     slots: spellSlots(ch.cls, lv, ab, propSum(ch, 'slots')).map(
-      (n, i) => n + (i < 3 && (T('memory') || T('devotion') || knows(ch, 'memory')) ? 1 : 0),
+      (n, i) => n + (i < 3 ? (T('memory') || T('devotion') ? 1 : 0) + (knows(ch, 'memory') ? 1 : 0) : 0),
     ),
     speed: (1 + propSum(ch, 'speed')) * (1 - slow) * (buffs.haste ? 1.35 : 1) * (buffs.slow ? 0.55 : 1),
     skills:
@@ -538,8 +543,6 @@ function older(ch, buffs = {}) {
     helm: !!E.helm,
     regen: propSum(ch, 'regen'),
     fire: propSum(ch, 'fireRes'),
-    cold: propSum(ch, 'coldRes'),
-    mr: propSum(ch, 'mr'),
     free: propSum(ch, 'free') > 0,
   };
 }

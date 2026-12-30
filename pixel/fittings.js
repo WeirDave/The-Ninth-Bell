@@ -801,7 +801,7 @@ const OPEN = {
         drum(a, d, r, 0, 0.035, 'glaze');
       drum(0.62, 0.3, 0.07, 0, 0.015, 'ash');
     },
-    casket(box, drum) {
+    casket(box) {
       // The lid stands against the wall behind it, and whoever lay in it is still there.
       box(0.33, 0.67, 0.05, 0.11, 0.05, 1.07, 'lining');
       for (const a of [0.29, 0.67]) box(a, a + 0.04, 0.05, 0.27, 0, 1.12, 'board');

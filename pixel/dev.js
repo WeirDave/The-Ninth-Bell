@@ -397,11 +397,11 @@ function show() {
     name.addEventListener(k, () => {
       from = null;
     });
-  addEventListener('resize', () => {
-    if (bar) place();
-  });
 }
 export function startDev(game) {
   G = game;
+  addEventListener('resize', () => {
+    if (bar) place();
+  });
   if (on) show();
 }

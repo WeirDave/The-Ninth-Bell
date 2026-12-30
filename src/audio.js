@@ -220,7 +220,6 @@ function throat(f0, d, peak, breath, rough, F, { at = 0, end = 0.8, a = 0.03, we
   });
   out(g, wet);
 }
-/** A dry hinge. It sticks and slips, so it is a run of uneven knocks that ring in the wood, never one long note. */
 /**
  * Coins are drawn once, as samples. A coin is a thin metal disc: its overtones are those of a free plate, each one is a pair very slightly apart
  * (the shimmer that tells metal from glass), and it rings for a long time. All the coins in a purse are the same kind, so their pitches stay close.
@@ -288,6 +287,7 @@ function coins(n) {
   coin(t, 0.3, 0.75);
 }
 let purse = 0;
+/** A dry hinge. It sticks and slips, so it is a run of uneven knocks that ring in the wood, never one long note. */
 function creak(at, d, k, F) {
   let t = 0;
   const w = R(0.9, 1.12),

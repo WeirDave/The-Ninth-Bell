@@ -283,7 +283,9 @@ export const Champions = {
   /** What it would take to improve something by one, or null if that cannot be done. */
   temper(i) {
     if (!i?.known || !['weapon', 'armor', 'shield'].includes(BASES[i.base].t)) return null;
-    const to = (i.plus || 0) + 1,
+    // What protects in a robe is not its cloth, so its number stands in `props`, where a robe +1 has two.
+    const woven = i.base === 'robe' && !i.uniq && i.props?.ac ? i.props.ac - 1 : 0,
+      to = woven + (i.plus || 0) + 1,
       W = { 1: [600, 0], 2: [2000, 1], 3: [5000, 2], 4: [10000, 3] }[to];
     return W ? { to, gold: W[0], iron: W[1] } : null;
   },
@@ -299,7 +301,7 @@ export const Champions = {
     }
     this.goldN -= T.gold;
     this.flags.iron = (this.flags.iron || 0) - T.iron;
-    i.plus = T.to;
+    i.plus = (i.plus || 0) + 1;
     i.name = `${i.name.replace(/ \+\d+$/, '')} +${T.to}`;
     i.value += Math.round(T.gold * 0.4);
     S.clang();

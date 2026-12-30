@@ -16,7 +16,7 @@ import {
   barred,
 } from '../pixel/story.js';
 import { TALES, WAIT } from '../pixel/tales.js';
-import { rnd, d, dist } from './util.js';
+import { rnd, dist } from './util.js';
 import { LEVELS, SPELLS } from './data.js';
 import { BASES, enchant, genItem, isMagic, named, displayName } from './items.js';
 import { FINDS } from './finds.js';

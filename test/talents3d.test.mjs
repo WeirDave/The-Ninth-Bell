@@ -4,9 +4,8 @@ import assert from 'node:assert/strict';
 import { load, fakeUI, clock } from './sim/load.mjs';
 import * as Pixel from '../pixel/talents.js';
 const M = await load(),
-  { R, dist } = M;
-const real = M.rnd.i,
-  ROUND = 1.7;
+  { R } = M;
+const real = M.rnd.i;
 afterEach(() => (M.rnd.i = real));
 /** Every die shows its highest or its lowest number. */
 const high = () => (M.rnd.i = (a, b) => b),
@@ -564,4 +563,148 @@ test('fights with every talent of a class go on to their end in both ways of fig
       assert.ok(L.every(f => f.dead) || g.party.every(p => !p.up), `${cls}, ${mode}`);
       for (const a of g.party) assert.ok(Number.isFinite(a.hp + a.x + a.z), a.name);
     }
+});
+
+/** How often each hand strikes in thirty rounds. */
+function rates(g, f) {
+  const h = g.hero,
+    n = { first: 0, second: 0 },
+    { strike } = g;
+  g.strike = function (a, t, o) {
+    if (a === h) n[o?.off ? 'second' : 'first']++;
+    return strike.call(this, a, t, o);
+  };
+  for (let t = 0; t < 30 * 1.7; t += 1 / 60) {
+    // Nobody else may join in, or the count would depend on luck.
+    for (const q of g.foes) if (q !== f) q.dispose();
+    g.foes = [f];
+    h.hp = h.maxhp;
+    h.order ||= { k: 'attack', t: f };
+    if (g.paused) g.setPause(false);
+    g.tick(1 / 60);
+    clock.run(1 / 60);
+  }
+  g.strike = strike;
+  return n;
+}
+test('the second hand strikes once a round, whatever is in the first, and costs it no blow', () => {
+  for (const [level, main] of [
+    [1, 'longsword'],
+    [1, 'battleaxe'],
+    [8, 'longsword'],
+  ]) {
+    const count = off => {
+      const g = setup('fighter', { level });
+      g.hero.ch.style = 'two';
+      g.hero.ch.equip.off = null;
+      arm(g, main);
+      g.hero.ch.equip.off = off ? M.I.mk('dagger') : null;
+      g.hero.refresh();
+      const f = foe(g, 0.95);
+      f.hp = f.maxhp = 1e6;
+      return rates(g, f);
+    };
+    const one = count(false),
+      two = count(true);
+    assert.equal(one.second, 0);
+    assert.ok(two.second >= 24 && two.second <= 32, `${main} ${level}: ${two.second}`);
+    assert.ok(two.first >= one.first * 0.9, `${main} ${level}: ${two.first} of ${one.first}`);
+  }
+});
+test('what helps somebody to strike helps both hands, and what a weapon adds helps only the hand that holds it', () => {
+  const g = setup('ranger', { talents: ['blades'] }),
+    c = g.hero.ch;
+  arm(g, 'longsword');
+  c.equip.off = null;
+  c.equip.main.props = { hit: 2, dmg: 2 };
+  let q = R.derive(c, { bless: {} });
+  assert.deepEqual([q.offhand.hit, q.offhand.dmg], [q.hit, q.dmg]);
+  c.equip.off = M.I.mk('shortsword');
+  const a = R.derive(c),
+    b = R.derive(c, { prayer: {} });
+  assert.deepEqual([b.offhand.hit, b.offhand.dmg], [a.offhand.hit + 1, a.offhand.dmg + 1]);
+  c.equip.off.props = { hit: 2, dmg: 2 };
+  q = R.derive(c);
+  assert.deepEqual([q.hit, q.dmg, q.offhand.hit, q.offhand.dmg], [a.hit, a.dmg, a.offhand.hit + 2, a.offhand.dmg + 2]);
+});
+test('Miracle and Pillar of Light can be used again after a rest', () => {
+  for (const id of ['miracle', 'light']) {
+    const g = setup('cleric', { talents: [id] }),
+      h = g.hero,
+      f = foe(g, 3);
+    assert.ok(g.skill(h, id, f));
+    for (let t = 0; t < 4; t += 0.05) {
+      if (g.paused) g.setPause(false);
+      g.tick(0.05);
+      clock.run(0.05);
+    }
+    h.ch.abilUsed = {};
+    assert.ok(g.skill(h, id, f), id);
+  }
+});
+test('a creature that is no longer charmed is an enemy like any other, but has been paid for', () => {
+  const g = setup('mage'),
+    h = g.hero,
+    a = foe(g, 2),
+    b = foe(g, 3);
+  g.befriend(a, 'hero');
+  g.release(a, h);
+  g.befriend(b, 'hero');
+  g.capture();
+  assert.equal(g.levels.l5.foes.filter(f => f.paid).length, 2);
+  const { kills } = g.stats,
+    { xp } = h.ch;
+  g.damage(b, 1000, {});
+  assert.equal(g.stats.kills, kills, 'it died for the party');
+  g.damage(a, 1000, { src: h });
+  assert.equal(g.stats.kills, kills + 1);
+  assert.equal(h.ch.xp, xp);
+});
+test('First Blood is there again after a fight that was over with one blow', () => {
+  const g = setup('ranger', { talents: ['ambush'] }),
+    h = g.hero,
+    f = foe(g, 1, 0, { alert: false });
+  f.hp = 1;
+  high();
+  g.strike(h, f);
+  assert.ok(f.dead);
+  foe(g, 1);
+  assert.ok(g.firstBlood(h));
+});
+test('Web does not end a stronger Slow, Knockdown is felt by whoever strikes something with thorns, and Evasion helps against traps', () => {
+  let g = setup('mage'),
+    f = foe(g, 3);
+  f.buff('slow', 18, { full: 1 });
+  high();
+  g.effect(g.hero, 'web', { x: f.x, z: f.z }, 8, 0);
+  g.tickZones(0.01);
+  assert.ok(f.buffs.slow.full);
+  g = setup('fighter');
+  f = foe(g, 1);
+  f.champ = ['thorned'];
+  g.hero.hp = g.hero.maxhp;
+  assert.ok(g.skill(g.hero, 'knock', { target: f }));
+  g.hero.act.fn();
+  assert.ok(f.hp < 500 && g.hero.hp < g.hero.maxhp);
+  g = setup('thief');
+  g.hero.ch.tal = ['evasion'];
+  g.hero.hp = g.hero.maxhp;
+  for (const k of ['spear', 'fire']) g.spring(k, g.hero.x, g.hero.z, g.hero);
+  assert.equal(g.hero.hp, g.hero.maxhp);
+});
+test('a Warded Robe is improved from the number that it has, and the numbers of a spell count the talents', () => {
+  const g = setup('mage'),
+    r = M.I.mk('robe', { props: { ac: 3 }, name: 'Warded Robe +2', value: 1800, known: true });
+  g.goldN = 9999;
+  g.flags.iron = 2;
+  assert.deepEqual(g.temper(r), { to: 3, gold: 5000, iron: 2 });
+  g.hero.ch.equip.armor = r;
+  g.hero.refresh();
+  const { ac } = g.hero.st;
+  assert.ok(g.improve(r));
+  assert.equal(r.name, 'Warded Robe +3');
+  assert.equal(g.temper(r).to, 4);
+  assert.equal(g.hero.st.ac, ac - 1);
+  const c = { talents: ['bolts', 'extend'], cls: 'mage' };
+  for (const k of ['coneOfCold', 'iceStorm', 'grease', 'chillTouch']) assert.notEqual(M.T.now(k, 9, c), M.T.now(k, 9, { talents: [] }), k);
 });

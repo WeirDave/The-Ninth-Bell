@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, fakeUI, clock } from './sim/load.mjs';
 const M = await load(),
-  { R, dist } = M;
+  { R } = M;
 function setup(lvl = 'l2', mode = 'free') {
   const ui = fakeUI(),
     g = new M.Game(ui);

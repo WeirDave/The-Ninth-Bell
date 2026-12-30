@@ -124,8 +124,7 @@ test('turning it badly wakes what lives there, which has to be fought at once', 
 });
 
 test('it reaches everybody who stands beside it, and nobody else', () => {
-  const S = at(base + 6),
-    L = S.levels[1];
+  const S = at(base + 6);
   say(S, /^Turn the wheel/, false);
   const F = Saga.battle(S),
     f = F.foes[0],

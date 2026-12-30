@@ -1,5 +1,4 @@
 // What the tooltips say. They are written for somebody who has never played the tabletop game: what a thing does, how to use it, and when it helps.
-import { SPELLS } from './data.js';
 import { ROUND } from './combat.js';
 import { has, knows } from './talents.js';
 const RX = /(\d+)d(\d+)([+−-]\d+)?/,
@@ -204,7 +203,7 @@ export function now(k, lv, ch) {
       return `a${O[0] === 'orange' ? 'n' : ''} ${O[0]} orb, for ${(lv >= 7 ? 2 : 1) + more} to ${O[1] + (more ? (lv >= 7 ? 8 : O[1]) : 0)} damage. The target ${O[2]}`;
     case 'grease':
     case 'chillTouch':
-      return `lasts about ${secs(3 + lv)}`;
+      return `lasts about ${secs((3 + lv) * (knows(ch, 'extend') ? 2 : 1))}`;
     case 'mirrorImage':
       return `${1 + Math.floor(lv / 3)} to ${Math.min(8, 4 + Math.floor(lv / 3))} images`;
     case 'acidArrow':
@@ -214,11 +213,11 @@ export function now(k, lv, ch) {
     case 'lightningBolt':
       return `${span(c + more, 6)} damage`;
     case 'iceStorm':
-      return '3 to 30 damage';
+      return `${span(3 + more, 10)} damage`;
     case 'stoneskin':
       return `stops ${1 + Math.floor(lv / 2)} to ${4 + Math.floor(lv / 2)} attacks`;
     case 'coneOfCold':
-      return `${span(c, 4, c)} damage`;
+      return `${span(c + more, 4, c + more)} damage`;
     case 'cureLight':
       return `heals ${span(1, 8, m)} hit points`;
     case 'cureSerious':

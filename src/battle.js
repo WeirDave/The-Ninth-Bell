@@ -240,7 +240,6 @@ export const Battle = {
     if (!F) return;
     this.fight = null;
     for (const p of this.party) {
-      p.deeds = {};
       if (F.dead.length) p.ch.fresh = [];
     }
     this.pan = null;

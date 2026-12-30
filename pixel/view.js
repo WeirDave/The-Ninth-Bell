@@ -10,10 +10,10 @@ import { shelf, turn as turnShelf } from './shelf.js';
 import { SLOTS, chosen, keepChosen, keyOf } from './slots.js';
 import { naming, newCreate } from './create.js';
 import { newOpening, telling } from './opening.js';
-import { drawSaga, sagaKey, unpacking } from './campaign.js';
+import { drawSaga, sagaKey, unasked, unpacking } from './campaign.js';
 import { thiefOf } from './thief.js';
 import { zoomMap } from './map.js';
-import { enterWalk, mapShown, roomNow, walkKey, walkPointer, walkPos, walkStop } from './walk.js';
+import { closeMap, enterWalk, mapShown, roomNow, walkKey, walkPointer, walkPos, walkStop } from './walk.js';
 import {
   canvas,
   cv,
@@ -25,7 +25,6 @@ import {
   DIM,
   GOLD,
   RED,
-  BLUE,
   GREEN,
   OR,
   rect,
@@ -66,7 +65,7 @@ import { drawSmite, LANDS as STRIKES, GONE } from './smite.js';
 import { BITE, BLASTS, CALLS, FOR_ALL, HUE, LANDS, clear as clearSpells, drawFlying, drawSpells, spell } from './spellfx.js';
 import { MISS, SLIP, meant, whole, keep, inside, fitting, pinch, upon, follow } from './touch.js';
 import { sheet, openSheet, sheetKey } from './character.js';
-import { inPlace, arrow } from './town.js';
+import { inPlace, arrow, openPlace } from './town.js';
 import { openGrowth, rising } from './growth.js';
 import { journal, openJournal, journalKey } from './journal.js';
 import { SFX, quell, wake } from './sound.js';
@@ -83,7 +82,7 @@ import { drawRing, first, go as goRing, open as openAt, ring, ringed, step as st
 import { drawWho } from './whois.js';
 import * as Bar from './bar.js';
 import { badges, fits, wideOf } from './badges.js';
-import { briefly, className } from './talk.js';
+import { briefly, className, unheard } from './talk.js';
 import { usual } from './weapons.js';
 import { dangerOf } from './threat.js';
 import { before, stepOf, undo } from './undo.js';
@@ -1173,6 +1172,12 @@ function homeAgain() {
   S = visit.S;
   visit = null;
 }
+/** Another saved game takes the place of this one. Where somebody stood in the town, and what had been said, belongs to the one before. */
+function otherGame() {
+  openPlace();
+  unasked();
+  unheard();
+}
 /** Closes every page that lies over a game, and the fight. */
 function clearAway() {
   walkStop();
@@ -1228,6 +1233,7 @@ const game = {
     if (L.S) {
       if (L.S.seed !== S?.seed) setAside();
       S = L.S;
+      otherGame();
     }
     F = null;
     outfit();
@@ -1247,6 +1253,7 @@ const game = {
   start(hero, grim, extra = []) {
     title = false;
     setAside();
+    otherGame();
     S = Saga.newGame((Math.random() * 1e9) | 0, hero, grim, opt.past ? Past.bequest(readBook()) : null, {
       extra,
       seen: Past.met(readBook()),
@@ -1332,6 +1339,8 @@ const game = {
     // Home opens the menu over these pages too, and they must not hear the keys of the title.
     journal.open = false;
     sheet.id = null;
+    tree(false);
+    closeMap();
     title = true;
     making = false;
     SFX.tick();
@@ -1366,6 +1375,7 @@ const game = {
     S = null;
     F = null;
     trouble = '';
+    otherGame();
     readSaves();
     return true;
   },
@@ -1374,14 +1384,17 @@ const game = {
     const q = setBy();
     kept = undefined;
     if (!q) return false;
-    const now = worthKeeping(S) ? S : null;
+    const was = S,
+      now = worthKeeping(S) ? S : null;
     S = q;
     F = null;
     outfit();
     if (!store()) {
-      S = now;
+      S = was;
+      outfit();
       return false;
     }
+    otherGame();
     try {
       if (now) localStorage.setItem(beforeKey(), JSON.stringify(now));
       else localStorage.removeItem(beforeKey());
@@ -1549,6 +1562,7 @@ readSaves();
 /** Another window has saved. On the title this one simply takes over what is there. In the middle of a game it stops. */
 addEventListener('storage', e => {
   if (e.key === KEYS.book) readBook();
+  if (e.key === beforeKey()) kept = undefined;
   if (e.key !== KEYS.saga) return;
   if (title && !making) {
     F = null;
@@ -3402,7 +3416,7 @@ function ringKey(e, k) {
   }
   const soon = clock - agreed < HASTE || clock - lies < HASTE / 2;
   agreed = clock;
-  if (!title && !paused() && (sheet.id ? sheetKey(game, k) : sagaKey(game, e, true))) return true;
+  if (!title && !paused() && (sheet.id ? sheetKey(game, k) : sagaKey(game, e))) return true;
   if (title || !soon) pressIt();
   return true;
 }
@@ -3486,13 +3500,15 @@ addEventListener('keydown', raw => {
     return;
   }
   if (sheet.id && k !== 'delete') {
+    // A key that is held does not open and close a page over and over.
+    if (e.repeat && (k === 'c' || k === 't')) return;
     if (sheetKey(game, k, e.shiftKey)) {
       e.preventDefault();
       dropRing();
     }
     return;
   }
-  if (!inFight() && !title && sagaKey(game, e, true)) {
+  if (!inFight() && !title && sagaKey(game, e)) {
     e.preventDefault();
     if (STEER[k]) dropRing();
     return;
@@ -3507,7 +3523,7 @@ addEventListener('keydown', raw => {
     game.journal();
     return;
   }
-  if (k === 'c' && !title && S) {
+  if (k === 'c' && !e.repeat && !title && S) {
     game.character(inFight() && sel ? sel.kind : (Saga.member(S, Bar.bigger.id) || S.party[0]).id);
     return;
   }
@@ -3537,7 +3553,7 @@ addEventListener('keydown', raw => {
       return;
     }
     if (k === 'escape' && !tree(false)) game.menu();
-    if (k === 't' && !making && S) {
+    if (k === 't' && !e.repeat && !making && S) {
       if (!tree.open) game.party();
       else tree();
     }

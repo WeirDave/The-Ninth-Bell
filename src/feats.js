@@ -389,7 +389,7 @@ export const Feats = {
         F.strike(t.x, 1.1, t.z, '#ffe9b0', 1.8);
         F.shake = Math.max(F.shake, 0.2);
         g.log(`${a.name} smites ${the(t)} for ${n} damage`, 'good');
-        g.damage(t, n, { src: a, crit: 1, melee: 1, magic: 1 });
+        g.damage(t, n, { src: a, crit: 1, melee: 1 });
       });
       a.cd = ROUND * 0.8;
       return true;
@@ -419,7 +419,7 @@ export const Feats = {
         F.light(p.x, 3, p.z, '#ffe2a0', 34, 14, 0.9);
         const n = roll('5d6');
         g.log(`A pillar of light does ${n} damage`, 'spell');
-        for (const f of g.areaFoes(p.x, p.z, LIGHT)) g.damage(f, n, { src: a, magic: 1 });
+        for (const f of g.areaFoes(p.x, p.z, LIGHT)) g.damage(f, n, { src: a });
       });
       return true;
     }

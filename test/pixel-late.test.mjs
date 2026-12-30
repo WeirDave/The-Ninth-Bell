@@ -1,7 +1,8 @@
 // The masteries of the last level, the finds of the last two levels and the bronze of the forge: each of them does in a fight what its words say.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ABIL, GEAR, about } from '../pixel/rules.js';
+import { ABIL, GEAR, about, needOf } from '../pixel/rules.js';
+import { blowsOf, dangerOf } from '../pixel/threat.js';
 import * as Saga from '../pixel/saga.js';
 import { ICON } from '../pixel/icons.js';
 import { MASTERY, MASTERIES, MASTER_LEVEL } from '../pixel/mastery.js';
@@ -14,12 +15,13 @@ import { check, play } from './pixel-bot.mjs';
 import { game, SEED } from './sim/games.mjs';
 
 /** An empty floor with these people at the left edge and these enemies. Everybody hits, and no enemy makes a saving throw. */
-function field(classes, foes, { die = 15, tal = {}, finds = {}, core } = {}) {
+function field(classes, foes, { die = 15, tal = {}, finds = {}, wep = {}, core } = {}) {
   const S = game(SEED, classes);
   S.party.forEach((m, i) => {
     m.level = 8;
     m.talents = tal[i] || [];
     m.finds = finds[i] || [];
+    if (wep[i]) m.wep = wep[i];
     if (core && !i) m.core = core;
     if (m.spells) m.spells = ['missile', 'web', 'fireball'];
   });
@@ -466,7 +468,9 @@ test('the armour of the last levels burns whoever strikes it, hides whoever wear
   );
   const [G, k, m] = field(['fighter', 'mage'], [['sworn', 8, 8]], { finds: { 0: ['warden'] } });
   G.hurt(m, 999);
-  assert.equal(k.extra, 1);
+  assert.ok(!k.extra, 'not in the round in which it happens');
+  G.endTurn();
+  assert.equal(k.extra, 1, 'also if the companion fell during the turn of the party');
 });
 
 test("The Bellfounder's Hands push once a round and never in the middle of a walk, and The Tenth Stroke rings through a crowd", () => {
@@ -639,4 +643,150 @@ test('a thief with Nobody Was Here can walk on after an enemy has fallen', () =>
   assert.equal(t.left, t.mv);
   assert.ok(F.move(t, 0, 4));
   assert.ok(t.hidden && t.acted);
+});
+
+test('a burning weapon burns in every hand that can use it, and adds nothing to a cantrip', () => {
+  const kinds = F =>
+    F.take()
+      .filter(e => e.e === 'dmg')
+      .map(e => e.kind);
+  for (const [c, w] of [
+    ['ranger', 'bow'],
+    ['fighter', 'longbow'],
+    ['thief', 'knives'],
+    ['cleric', 'sling'],
+  ]) {
+    const [F, u, a] = field([c], [['sworn', 3, 2]], { finds: { 0: [`${w}+1-flame`] }, wep: { 0: w } });
+    assert.ok(F.use(u, w, a.x, a.y));
+    assert.ok(kinds(F).includes('fire'), `${c} with ${w}`);
+  }
+  const [G, m, b] = field(['fighter+mage'], [['sworn', 3, 2]], { finds: { 0: ['sword+1-flame'] }, wep: { 0: 'sword' } });
+  assert.ok(
+    G.use(
+      m,
+      m.bar.find(k => ABIL[k].can),
+      b.x,
+      b.y,
+    ),
+  );
+  assert.deepEqual(kinds(G), ['hit']);
+});
+
+test('what the forecast says about a blow from hiding is what is rolled, and lighting something gives its owner away', () => {
+  for (const [c, ab, tal, n] of [
+    ['fighter', 'bash', [], 1],
+    ['fighter', 'whirl', ['whirl'], 2],
+    ['thief', 'volley', ['volley'], 2],
+  ]) {
+    const [F, u, a] = field(
+      [c],
+      [
+        ['guard', 1, 2],
+        ['guard', 1, 3],
+      ],
+      { tal: { 0: tal } },
+    );
+    u.hidden = 2;
+    const at = ab === 'whirl' ? [u.x, u.y] : [a.x, a.y],
+      said = F.forecast(u, ab, ...at).hits.map(h => needOf(h.p));
+    assert.ok(F.use(u, ab, ...at));
+    const rolled = F.take()
+      .filter(e => e.roll)
+      .map(e => e.roll.need);
+    assert.equal(rolled.length, n);
+    assert.deepEqual(rolled, said, ab);
+  }
+  const [G, m] = field(['mage'], [['sworn', 5, 2]]);
+  m.hidden = 2;
+  G.props['4,2'] = 'barrel';
+  assert.ok(G.use(m, 'ember', 4, 2));
+  assert.equal(m.hidden, 0);
+});
+
+test('the endless quiver also loads a crossbow after Ready, and a mark dies with whoever carried it', () => {
+  const [F, u] = field(['fighter'], [['sworn', 8, 2]], { finds: { 0: ['quiver'] }, wep: { 0: 'crossbow' } });
+  F.use(u, 'ready');
+  F.endTurn();
+  assert.ok(!u.cd.crossbow);
+  const [G, r, f, a] = field(
+    ['ranger', 'fighter'],
+    [
+      ['sworn', 3, 4, 1],
+      ['sworn', 9, 8, 900],
+    ],
+    { tal: { 0: ['hunt'] } },
+  );
+  assert.ok(G.use(r, 'mark', 3, 4));
+  G.use(r, 'defend');
+  f.x = 1;
+  G.use(f, 'ready');
+  G.endTurn();
+  assert.ok(a.dead);
+  r.held = 0;
+  r.acted = false;
+  G.use(r, 'defend');
+  assert.ok(r.acted, 'somebody else brought the enemy down, in an earlier round');
+});
+
+test('what works on spells and prayers does what it says, also together with something else', () => {
+  const [F, m] = field(
+      ['mage'],
+      [
+        ['sworn', 4, 2, 1],
+        ['sworn', 9, 9],
+      ],
+      { finds: { 0: ['voices'] }, tal: { 0: ['rekindle'] } },
+    ),
+    n = m.uses.missile;
+  assert.ok(F.use(m, 'missile', 4, 2));
+  assert.equal(m.uses.missile, n, 'not used up, but no more than before');
+  const [G, q] = field(['mage'], [['sworn', 5, 2]], { tal: { 0: ['twin'] } });
+  assert.ok(G.use(q, 'defend'));
+  assert.ok(G.use(q, 'missile', 5, 2), 'the first spell takes no action');
+  assert.ok(q.acted, 'and does not give back the one that was used');
+  assert.ok(!G.use(q, 'missile', 5, 2));
+  const [H, p, w] = field(
+    ['paladin', 'mage'],
+    [
+      ['ghoul', 5, 5, 1],
+      ['guard', 9, 9],
+    ],
+    { tal: { 0: ['light', 'triumph'] } },
+  );
+  Object.assign(w, { hp: 5, x: 1, y: 2 });
+  assert.ok(H.use(p, 'light', 5, 5));
+  assert.equal(w.hp, 10);
+  const [K, c, h] = field(['cleric', 'mage'], [['guard', 9, 9]], { tal: { 0: ['miracle'] }, finds: { 0: ['beads'] } });
+  c.hp = h.hp = 5;
+  assert.ok(K.use(c, 'miracle'));
+  assert.ok(c.safe && h.safe);
+});
+
+test('a second turn that is waiting is not spent on the cantrip of Loose Spark, and a split arrow does its whole damage', () => {
+  const [F, m] = field(['mage'], [['guard', 9, 9]], { tal: { 0: ['after'] } });
+  m.extra = 1;
+  assert.ok(F.use(m, 'web', 5, 5));
+  assert.equal(F.blocked(m, 'missile'), '');
+  const [G, r] = field(
+    ['ranger'],
+    [
+      ['sworn', 4, 2, 1],
+      ['sworn', 5, 3],
+    ],
+    { tal: { 0: ['split'] } },
+  );
+  assert.ok(G.use(r, 'bow', 4, 2));
+  const [a, b] = G.take()
+    .filter(e => e.e === 'dmg')
+    .map(e => e.n);
+  assert.ok(a > 1 && a === b);
+});
+
+test('the squares in danger count the haste of an enemy', () => {
+  const [F, , a] = field(['fighter'], [['copy', 8, 8]]);
+  a.mv = 4;
+  const n = dangerOf(F, a).walk.length;
+  a.hasted = 2;
+  assert.ok(dangerOf(F, a).walk.length > n);
+  assert.match(blowsOf(a), /twice/);
 });

@@ -107,7 +107,8 @@ export function assign(c, e) {
 }
 /** The event as the game is to hear it. One that has not been changed is passed on as it is. */
 export function translate(e) {
-  const c = back[e.code];
+  // Both Shift keys are one here, as in `assign`.
+  const c = back[e.code === 'ShiftRight' ? 'ShiftLeft' : e.code];
   if (!c) return e;
   return {
     key: c === 'Space' ? ' ' : c === 'ShiftLeft' ? 'Shift' : c === 'Tab' || c === 'Delete' ? c : usual(c).toLowerCase(),

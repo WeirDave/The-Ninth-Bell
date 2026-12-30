@@ -176,7 +176,7 @@ export const Casting = {
           S.hit('B');
           this.fx.strike(t.x, 1.1, t.z, '#ffd890', 1.4);
           this.fx.wave(t.x, t.z, 1.3, '#ffd890', 0.5, 0.35);
-          this.damage(t, d(4) + (t.M?.size === 'L' ? 0 : 1) + b, { src: a, magic: 1 });
+          this.damage(t, d(4) + (t.M?.size === 'L' ? 0 : 1) + b, { src: a });
         } else this.fx.text('miss', t.x, t.rig.height, t.z, 'miss');
       },
     });
@@ -224,7 +224,7 @@ export const Casting = {
             .sort((x, y) => dist(x, T) - dist(y, T))[0]);
     if (q) {
       g.fx.bolt(T.aim(), q.aim(), col, 0.25, 0.04);
-      g.damage(q, full ? n : Math.max(1, n >> 1), { src: a, magic: 1 });
+      g.damage(q, full ? n : Math.max(1, n >> 1), { src: a });
     }
   },
   effect(a, id, at, lv, dir, leapt) {
@@ -253,7 +253,7 @@ export const Casting = {
       case 'spark':
         g.zap(a, T, lv, s, hv, 4, '1d4', n => {
           F.bolt(V3(a.x, 1.2, a.z).lerp(T.aim(), 0.55), T.aim(), s.col, 0.16, 0.035);
-          g.damage(T, n, { src: a, magic: 1 });
+          g.damage(T, n, { src: a });
         });
         break;
       case 'ember':
@@ -268,7 +268,7 @@ export const Casting = {
         F.beam(T.x, T.z, 0.3, 3, s.col, 0.5, 0, T);
         g.zap(a, T, lv, s, hv, 4, T.M.rank ? '1d6' : '1d4', n => {
           F.flare(T.x, 1.1, T.z, 1.1, s.col, 0.3);
-          g.damage(T, n, { src: a, magic: 1 });
+          g.damage(T, n, { src: a });
         });
         break;
       case 'knell': {
@@ -282,7 +282,7 @@ export const Casting = {
         }
         const n = cantDice(lv, T.hp < T.maxhp ? '1d8' : '1d4');
         g.log(`${a.name}'s Knell does ${n} damage to ${the(T)}`, 'good');
-        g.damage(T, n, { src: a, magic: 1 });
+        g.damage(T, n, { src: a });
         g.fork(a, T, n, s.col);
         break;
       }
@@ -369,7 +369,7 @@ export const Casting = {
             li: 8,
             hit: () => {
               if (!T.dead) {
-                g.damage(T, d(4) + 1, { src: a, magic: 1 });
+                g.damage(T, d(4) + 1, { src: a });
                 F.strike(T.x, 1, T.z, s.col, 1.1);
               }
             },
@@ -446,7 +446,7 @@ export const Casting = {
               F.embers(T.x, T.z, 1, '#ff5a14', 2.2);
             }
             g.log(`${a.name}'s ${O.n} orb hits ${name} for ${n} damage${q}`, 'good');
-            g.damage(T, n, { src: a, type: O.k === 'fire' ? 'fire' : undefined, magic: 1 });
+            g.damage(T, n, { src: a, type: O.k === 'fire' ? 'fire' : undefined });
             if (O.k === 'cloud')
               F.spray(46, {
                 smoke: 1,
@@ -605,7 +605,6 @@ export const Casting = {
       }
       case 'lightningBolt': {
         S.zap();
-        const e = V3(a.x, 1.1, a.z);
         let L = 0;
         while (L < 13 * wide && !g.world.blocksSight(Math.floor(a.x + Math.sin(dir) * L), Math.floor(a.z + Math.cos(dir) * L))) L += 0.3;
         const to = V3(a.x + Math.sin(dir) * L, 1.1, a.z + Math.cos(dir) * L);
@@ -864,7 +863,7 @@ export const Casting = {
           ) {
             f.webbed = z;
             if (this.svt(f, SV.SPELL, f.M.size === 'L' ? 2 : -2, 'web')) {
-              f.buff('slow', 4);
+              if (!(f.buffs.slow?.t > 4)) f.buff('slow', 4);
               this.fx.text('slowed', f.x, f.rig.height, f.z, 'warn');
             } else {
               f.buff('web', Math.min(z.t, 9));

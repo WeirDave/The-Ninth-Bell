@@ -1,6 +1,6 @@
 // A conversation and a note in large text. What does not fit on one page goes on to the next, and the answers follow the words.
 import { CR, DIM, GOLD, OR, button, g, inBox, keyed, mid, panel, rect, text, touch, tw, ui, wideButton, wrap } from './draw.js';
-import { K, LH, LW, zoomed } from './large.js';
+import { LH, LW, zoomed } from './large.js';
 import { SFX } from './sound.js';
 
 const LINES = 9,
@@ -110,4 +110,3 @@ export function drawBigNote(key, title, words, away) {
     foot(away, 'Put it away');
   });
 }
-export const SIZE = 7 * K;

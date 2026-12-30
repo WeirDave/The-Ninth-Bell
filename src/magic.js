@@ -512,7 +512,7 @@ export const Magic = {
     });
     q.keep = 0;
     p.rib = {
-      on: dt => {
+      on: () => {
         P.push(p.obj.position.clone());
         if (P.length > 16) P.shift();
         if (P.length > 1) this.strip(g, P, w);

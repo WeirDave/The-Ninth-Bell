@@ -172,8 +172,7 @@ const hoodUp = () =>
       ao: 0.02,
       dark: 0.45,
       tint: (x, y, z, N) => {
-        const e = f(x + N[0] * 0.02, y + N[1] * 0.02, z + N[2] * 0.02),
-          inw = N[0] * x + N[1] * (y - 0.1) + N[2] * (z + 0.01) < 0;
+        const inw = N[0] * x + N[1] * (y - 0.1) + N[2] * (z + 0.01) < 0;
         return inw ? 0.22 : 0.85 + Math.sin(Math.atan2(x, z) * 9 + y * 22) * -0.14;
       },
     });
@@ -1023,7 +1022,7 @@ export function figure(b, o, kit) {
   };
 
   if (plate) {
-    for (const [s, S, E, HA, HI, KN] of SIDE) {
+    for (const [s, S, E, , HI] of SIDE) {
       const c = [s * 0.23, null, 0];
       add(
         ring((a, y) => armP(s, a, y, 0.008), 1.1, 1.49, 16, 12, { c }),
@@ -1585,7 +1584,7 @@ export function figure(b, o, kit) {
     );
     if (gown) {
       // laced bodice, and a linen shift at the neck and cuffs
-      const bc = o.bodice || cloth2;
+      const bc = cloth2;
       add(
         ring(
           (a, y) => {
@@ -2288,7 +2287,7 @@ export function figure(b, o, kit) {
       o.kerchief,
       mW,
     );
-  if (o.hood) H(hoodUp(), o.hoodC || cloth, mW, (x, y) => [3, 5, clamp((y - 1.5) / 0.08, 0, 1)]);
+  if (o.hood) H(hoodUp(), cloth, mW, (x, y) => [3, 5, clamp((y - 1.5) / 0.08, 0, 1)]);
   if (o.helm) helmet();
   if (hat) wizardHat();
   /** A tall felt hat with a broad brim. Years of weather have bent the point backwards. */

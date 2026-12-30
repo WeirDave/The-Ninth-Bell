@@ -13,8 +13,7 @@ const N4 = [
     [-1, 0],
     [0, -1],
   ],
-  N8 = [...N4, [1, 1], [1, -1], [-1, 1], [-1, -1]],
-  SIDE = 'eswn';
+  N8 = [...N4, [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const inRoom = (x, y) => x >= 0 && y >= 0 && x < GW && y < GH,
   far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const intOf = r => n => Math.floor(r() * n);
@@ -1621,7 +1620,7 @@ export function makeLevel(
       if (!(e instanceof Stuck)) throw e;
     }
   }
-  const { cells, w, h, last, end } = dug,
+  const { cells, w, h, last } = dug,
     used = [];
   const rooms = dug.rooms.map((R, i) => ({
     id: 'r' + (i + 1),
@@ -1977,6 +1976,8 @@ export function addTale(level, id, room, pos, strong) {
           R.tries?.length ||
           R.worn ||
           R.home ||
+          // A room with enemies of its own, such as the Mirror Room, is known by its name.
+          themeOf(R.name)?.pack ||
           T.some(t => t.room === R.id || roomAt(level, t.x, t.y) === R)
         ),
     );

@@ -339,7 +339,7 @@ function detail(G, m, k) {
     right(X + w - 9, Y + 9, m.ab[k], GOLD);
     y = put(Y + 22, wrap(`${ABILITY_USE[k]}, and ${ABILITY_NAME[k]} checks with the die.`, w - 18), DIM);
     if (now) y = put(y + 5, wrap(`Now: ${now}.`, w - 18), CR);
-    y = next
+    next
       ? put(
           y + 5,
           wrap(`${next.to === m.ab[k] + 1 ? 'One more point' : `At ${next.to}`}: ${next.gains.join(', ')}.`, w - 18).slice(0, 4),
@@ -471,9 +471,9 @@ export function growthKey(G, e) {
     m = person(S),
     k = meant(m),
     step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-  if (['Tab', 'PageDown', 'PageUp'].includes(e.key)) {
+  if (['PageDown', 'PageUp'].includes(e.key)) {
     const i = S.party.indexOf(m);
-    show(S.party[(i + (e.shiftKey || e.key === 'PageUp' ? S.party.length - 1 : 1)) % S.party.length]);
+    show(S.party[(i + (e.key === 'PageUp' ? S.party.length - 1 : 1)) % S.party.length]);
     SFX.tick();
     return true;
   }

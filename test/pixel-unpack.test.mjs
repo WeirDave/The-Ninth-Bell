@@ -1,7 +1,7 @@
 // The box that says what came out of a chest: it stays until somebody closes it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { begin, button, frame, key, playOn, words } from './pixel-screen.mjs';
+import { begin, button, frame, key, playOn } from './pixel-screen.mjs';
 const B = await begin(),
   Saga = await import('../pixel/saga.js'),
   { large } = await import('../pixel/large.js'),

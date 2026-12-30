@@ -10,7 +10,7 @@ import { wears, xpFor } from '../pixel/party.js';
 import { PAIRS, isPair, partsOf } from '../pixel/classes.js';
 import { TREE } from '../pixel/talents.js';
 import { play } from './pixel-bot.mjs';
-import { SEED, ALL, rnd, person, game, settle, town } from './sim/games.mjs';
+import { SEED, ALL, rnd, person, game, settle } from './sim/games.mjs';
 
 test('a level is made once, stays the same for its game, and is different in the next', () => {
   const S = game(SEED, ['mage']),
@@ -667,8 +667,7 @@ test('the bar of two classes holds both kits, in two rows, with everything that 
   assert.ok(endless < 2, `${endless} fights without an end`);
 });
 test('somebody of two classes answers for both, and keeps everything in a saved game', () => {
-  const S = game(SEED, ['fighter+thief', 'cleric+mage']),
-    o = c => ({ need: { cls: c } });
+  const S = game(SEED, ['fighter+thief', 'cleric+mage']);
   for (const [c, i] of [
     ['fighter', 0],
     ['thief', 0],
@@ -770,8 +769,7 @@ function winRooms(classes, see) {
     }
 }
 test('rooms differ in their gold, in where the finds are and in what they are', () => {
-  let n = 0,
-    none = 0,
+  let none = 0,
     all = 0,
     last = null,
     sum = 0,
@@ -779,7 +777,6 @@ test('rooms differ in their gold, in where the finds are and in what they are', 
   const where = new Set(),
     kinds = new Set();
   winRooms(['fighter', 'thief', 'cleric', 'mage'], (S, r, was) => {
-    n++;
     assert.equal(S.gold, was.gold + S.paid);
     assert.equal(S.haul.slain, was.slain);
     assert.ok(S.haul.healed > 0);

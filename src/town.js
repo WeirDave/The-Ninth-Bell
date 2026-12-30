@@ -216,8 +216,7 @@ const chimney = (B, x, z, h, em, w = 0.75) => {
 };
 /** Timber framing on one wall of a storey, from y0 to y1. */
 function frame(B, r, len, y0, y1, dense = 1) {
-  const n = Math.max(2, Math.round((len / 1.25) * dense)),
-    h = y1 - y0;
+  const n = Math.max(2, Math.round((len / 1.25) * dense));
   for (const y of [y0 + 0.08, y1 - 0.08]) beam(B, -len / 2, y + r(-0.02, 0.02), len / 2, y + r(-0.02, 0.02), 0.19, 0.04);
   for (let i = 0; i <= n; i++) {
     const x = -len / 2 + (i * len) / n;
@@ -314,7 +313,6 @@ function block(A, p, o) {
   C(box(), mat(0, rise - (o.sag ?? 0.22) * 0.55, 0, 0, 0, 0, L * 0.98, 0.13, 0.26), '#2f2b29', ST);
   if (o.hole)
     for (let i = 0; i < 5; i++) {
-      const t = 0.08 + i * 0.05;
       for (const s of [1])
         beam(
           on(C, mat((0.62 + (i - 2) * 0.075 - 0.5) * L, 0, 0, 0, PI / 2, 0)),
@@ -444,7 +442,7 @@ export const BUILD = {
         lean: 0.008,
         sag: 0.3,
       }),
-      { B, side, em, W, D, W2, D2, H1, r } = K,
+      { B, side, em, W, D, H1, r } = K,
       F = side(0),
       U = side(0, 1);
     door(F, 0, { w: 1.5, h: 2.25, col: '#4a2418' });
@@ -498,7 +496,7 @@ export const BUILD = {
   },
   forge(A, p) {
     const K = block(A, p, { h1: 3.3, stone: 1, stoneC: '#5d5751', roof: '#33302f', pitch: 0.58, sag: 0.14, lean: 0 }),
-      { B, side, em, W, D, r } = K,
+      { B, side, em, W, D } = K,
       F = side(0);
     chimney(B, 0, D * 0.12, K.top + K.rise + 1.6, em, 1.35);
     // the working half: an open front, a hearth and a roof on posts
@@ -574,7 +572,7 @@ export const BUILD = {
         pitch: 0.85,
         lean: -0.018,
       }),
-      { B, side, em, W, D, H1, r } = K,
+      { B, side, em, W, D, H1 } = K,
       F = side(0),
       U = side(0, 1);
     door(F, -W * 0.2, { col: '#26364a', marks: 11 });
@@ -623,7 +621,7 @@ export const BUILD = {
   /** The infirmary, with the little chapel built against its end. */
   infirmary(A, p) {
     const K = block(A, p, { h1: 3, stone: 1, stoneC: '#827c70', roof: '#403a36', pitch: 0.7, lean: 0, sag: 0.16 }),
-      { B, side, em, W, D, r } = K,
+      { B, side, em, W, D } = K,
       F = side(0);
     door(F, -W * 0.3, { stone: 1, col: '#4a3a24' });
     pane(F, 0 - W * 0.02, 1.6, 0.8, 1.1, { lit: 0.7 });
@@ -718,7 +716,7 @@ export const BUILD = {
         dark: 1,
         lean: 0.012,
       }),
-      { side, em, W, D, H1 } = K,
+      { side, W, H1 } = K,
       F = side(0);
     door(F, -W * 0.1, { w: 1.4, nailed: 1 });
     for (const k of [0, 1, 2, 3]) {

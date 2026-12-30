@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, fakeUI, clock } from './sim/load.mjs';
 const M = await load(),
-  { R, D, I, dist } = M;
-function setup(level = 1) {
+  { R, D } = M;
+function setup() {
   const ui = fakeUI(),
     g = new M.Game(ui);
   g.lights = () => {};
@@ -56,16 +56,6 @@ const run = (g, s) => {
   }
 };
 const cast = (g, id, f, lv = 1) => g.effect(g.hero, id, { target: f, x: f.x, z: f.z }, lv, 0);
-/** Makes every die come up low or high while something runs. */
-const fixed = (n, f) => {
-  const i = M.rnd.i;
-  M.rnd.i = (a, b) => (n < 0 ? a : b);
-  try {
-    return f();
-  } finally {
-    M.rnd.i = i;
-  }
-};
 const charm = (g, f) => {
   const s = g.svt;
   g.svt = () => false;
@@ -263,9 +253,9 @@ test('level 2 offers four new spells, and the sage sells no cantrips', () => {
 });
 test('companions use the new spells when it makes sense', () => {
   const g = setup(),
-    h = g.hero,
-    a = near(g, 'gnoll'),
-    b = near(g, 'gnoll');
+    h = g.hero;
+  near(g, 'gnoll');
+  near(g, 'gnoll');
   for (const k of ['charmPerson', 'chromaticOrb', 'grease']) {
     h.ch.ready = { [k]: 1 };
     h.act = null;

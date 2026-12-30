@@ -143,7 +143,6 @@ export function play(f, max = 40) {
           }
         }
         if (R) {
-          const G = f.reach(u, 60, true);
           let b = null,
             bd = 1e9;
           const dark = wicks(f, 'candle').sort((p, q) => Math.hypot(p.x - u.x, p.y - u.y) - Math.hypot(q.x - u.x, q.y - u.y))[0],

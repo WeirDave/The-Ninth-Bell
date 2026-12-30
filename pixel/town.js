@@ -21,7 +21,6 @@ import {
   numberOf,
   mayLearn,
 } from './saga.js';
-import { person as picture } from './art-people.js';
 import { WEAPONS, weaponOf } from './weapons.js';
 import { noticesFor, remark } from './notices.js';
 import { whyPrice } from './standing.js';
@@ -29,7 +28,6 @@ import { LEVELS, GOALS, hasNews as tells } from './story.js';
 import {
   g,
   W,
-  H,
   CR,
   DIM,
   GOLD,
@@ -885,8 +883,7 @@ export function arrow(x, y) {
 }
 
 let place = null,
-  picked = null,
-  sent = null;
+  picked = null;
 /** Who gets bell bronze in their weapon, and which kind, while that page of the forge is open: { id, k }. */
 let pouring = null;
 /** Who would be let go, while the page at the inn asks whether that is meant. */
@@ -898,7 +895,6 @@ export const inPlace = () => place;
 export function openPlace(k = null) {
   place = k;
   picked = null;
-  sent = null;
   mark(null);
   pouring = null;
   leaving = null;

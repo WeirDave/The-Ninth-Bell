@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { open } from './sim/ui.mjs';
 
 test('Escape goes back one step on every panel of the title', () => {
-  const { ui, key, btn } = open();
+  const { ui, key } = open();
   assert.equal(ui.panel, 'title');
   key('Escape');
   assert.equal(ui.panel, 'title');
@@ -413,7 +413,7 @@ test('before "Begin" the player reads everything that can be lost for good, and 
 });
 test('"How to play" is in sections, and a hint that was missed can be read there again, also after loading', async () => {
   const U = await playing('fighter'),
-    { ui, g, $, M } = U;
+    { ui, g, $ } = U;
   ui.open('help');
   const L = U.$$('.parts button').map(U.named);
   assert.ok(L.length >= 8);

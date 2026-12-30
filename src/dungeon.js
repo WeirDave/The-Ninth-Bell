@@ -135,7 +135,7 @@ export function generate(id, seed, diff = {}, v = 8, drained = false) {
   // Try seeds until the level validates: stairs, set pieces and spawns all reachable.
   for (let k = 0; k < 60; k++) {
     const r = new RNG(seed + k * 7919);
-    const m = L.gen === 'rooms' ? rooms(L, r) : L.gen === 'cave' ? cave(L, r) : bell(L, r);
+    const m = L.gen === 'rooms' ? rooms(L, r) : L.gen === 'cave' ? cave(L, r) : bell(L);
     if (m && finish(m, L, r, diff, v)) {
       m.id = id;
       if (v > 5) oil(m, new RNG(seed + 40503));
@@ -590,7 +590,7 @@ function cave(L, r) {
   return m;
 }
 
-function bell(L, r) {
+function bell(L) {
   const S = L.size,
     m = new Map2(S, S),
     cx = 26,
@@ -826,7 +826,7 @@ function finish(m, L, r, diff, v) {
     m.add('stairsUp', sx, sz + 2, { block: false });
     for (let k = -1; k <= 1; k++) for (let j = 0; j < 2; j++) m.take(sx + k, sz + 2 + j);
   } else {
-    const s = wallSpots(m, m.st).filter(q => !isCave || true);
+    const s = wallSpots(m, m.st);
     const pick = s.length ? r.pick(s.filter(q => q.dz === 1).length ? s.filter(q => q.dz === 1) : s) : null;
     if (!pick) return false;
     const ux = pick.x + pick.dx,

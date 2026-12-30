@@ -1,7 +1,6 @@
 import { load, fakeUI, clock } from './sim/load.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as THREE from 'three';
 import { generate, bfs } from '../src/dungeon.js';
 import { NPCS } from '../src/story.js';
 import { BUILD } from '../src/town.js';

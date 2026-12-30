@@ -23,7 +23,6 @@ globalThis.document = { getElementById: () => main, createElement: sheet };
 globalThis.matchMedia = () => ({ matches: false });
 const { lit, picture, finer } = await import('../pixel/shade.js'),
   { FOLK, folk, portrait, hasFace } = await import('../pixel/talk.js'),
-  { PAL } = await import('../pixel/art.js'),
   { ICON, emblem } = await import('../pixel/icons.js'),
   { person, LOOKS } = await import('../pixel/art-people.js'),
   { CHOICE, RARE, usual } = await import('../pixel/weapons.js'),

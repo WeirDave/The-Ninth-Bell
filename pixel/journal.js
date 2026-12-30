@@ -24,8 +24,6 @@ import {
   tw,
   ui,
   wrap,
-  wideButton,
-  withKey,
 } from './draw.js';
 import { finer } from './shade.js';
 import { cap } from './keys.js';

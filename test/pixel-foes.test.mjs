@@ -9,8 +9,7 @@ import { basicOf, rng } from '../pixel/rules.js';
 import { Fight } from './pixel-four.mjs';
 
 const base = +(process.env.SEED || 1) * 1000,
-  kinds = Object.keys(FOES),
-  rows = s => s.split('\n').slice(1);
+  kinds = Object.keys(FOES);
 const count = (L, k) => L.filter(q => q === k).length;
 /** Every pack of many seeds, as [depth, kind of room, pack]. */
 function* packs(n) {

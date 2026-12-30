@@ -100,7 +100,7 @@ const apart = () => {
       if (Math.abs(a[1] - b[1]) < 7 && String(a) !== String(b))
         assert.ok(a[0] + a[2] <= b[0] + 1 || b[0] + b[2] <= a[0] + 1, `${a} | ${b}`);
 };
-const key = (G, k) => sagaKey(G, { key: k, code: k }, true),
+const key = (G, k) => sagaKey(G, { key: k, code: k }),
   find = f => ui.hot.find(b => b.tipKey && f(b.tipKey)),
   talents = () => ui.hot.filter(b => b.tipKey?.talent).map(b => b.tipKey.talent.t);
 
@@ -524,7 +524,7 @@ test('the ability scores fit for every class and every score, and are raised by 
     assert.equal(m.ab.wis, 13, 'the same key does not take it back');
     m.points = 0;
     Growth.openGrowth(S, m.id);
-    key(G, 'Tab');
+    key(G, 'PageDown');
     draw(G);
     assert.ok(find(q => q.tree)?.tipKey.who === S.party[1].id);
   }
@@ -632,7 +632,7 @@ test('the page about a person can be opened with a key while a house is pointed 
   assert.ok(ui.hot.length > 5);
   sheet.id = null;
 });
-test('Tab turns to somebody of another class while the pointer rests on a talent', () => {
+test('Page Down turns to somebody of another class while the pointer rests on a talent', () => {
   const { S, G } = inTown(['fighter', 'mage'], 3);
   for (const m of S.party) {
     m.points = 3;
@@ -646,7 +646,7 @@ test('Tab turns to somebody of another class while the pointer rests on a talent
   draw(G, b.x + 2, b.y + 2);
   const tip = ui.tip;
   assert.equal(tip.talent.t, 'cleave');
-  key(G, 'Tab');
+  key(G, 'PageDown');
   ui.tip = tip;
   ui.hot = [];
   assert.doesNotThrow(() => drawSaga(G, 0));

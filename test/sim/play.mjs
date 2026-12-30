@@ -24,16 +24,14 @@ for (let n = 0; n < +runs; n++) {
     a.rig.group.rotation.y = a.rot;
     if (a.dead && a.sink !== undefined) a.sink += dt;
   };
-  let pauses = 0,
-    deaths = 0,
+  let deaths = 0,
     downs = 0,
     stuck = 0,
     pots = 0,
-    rests = 0,
-    dead = 0;
+    rests = 0;
   const err = new Set();
   const cnt = {};
-  ui.onlog = (s, c) => {
+  ui.onlog = s => {
     const k = s.replace(/[\d“”]+/g, '#').slice(0, 60);
     cnt[k] = (cnt[k] || 0) + 1;
     if (verbose) console.log(g.time.toFixed(1), s);
@@ -106,7 +104,6 @@ for (let n = 0; n < +runs; n++) {
   const step = (k = 1) => {
     for (let i = 0; i < k; i++) {
       if (g.paused) {
-        pauses++;
         g.setPause(false);
       }
       if (g.turns) playTurn();
@@ -732,7 +729,6 @@ for (let n = 0; n < +runs; n++) {
     town();
     if (g.q('isaude') === 2) talk('anselm', 'alive', END);
     else err.add('isaude quest ' + g.q('isaude'));
-    const down = g;
     g.enter('l2', 'start');
     {
       const u = g.uses.find(u => /Bronze|Stairs down/.test(u.label));

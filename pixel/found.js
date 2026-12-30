@@ -1,5 +1,5 @@
 // Two screens that open over the halls: what the thief has found, and a lock that is worked by hand.
-import { motion, pulse } from './motion.js';
+import { motion } from './motion.js';
 import * as Thief from './thief.js';
 import { TOP, nextGuess, bonusOf, score } from './locks.js';
 import { TRAPS, trapKind } from './traps.js';

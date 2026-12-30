@@ -61,7 +61,8 @@ export function fallen(F, t) {
   }
   for (const h of F.up)
     if (h !== t && wears(h, 'warden')) {
-      h.extra = 1;
+      // What is given during the party's own turn has to last beyond the end of it.
+      h[F.side === 'hero' ? 'quick' : 'extra'] = 1;
       say(F, h, 'Stands alone!');
     }
   return up;
@@ -122,12 +123,16 @@ export function struck(F, a, t, n, o) {
       if (!o.react) a.left = a.stuck ? 0 : a.mv;
       say(F, a, 'Gone!');
     }
-    if (knows(a, 'triumph')) {
-      // It is heard once, however many it heals.
-      const L = F.up.filter(h => far(h, a) <= 3.3 && h.hp < h.max);
-      L.forEach((h, i) => F.mend(h, 5, '', null, i ? 'none' : 'thanks'));
-    }
+    thanks(F, a);
   }
+}
+/** Give Thanks, for one enemy that has fallen. `thanked` counts them during an action. */
+function thanks(F, a) {
+  if (!knows(a, 'triumph')) return;
+  a.thanked = (a.thanked || 0) + 1;
+  // It is heard once, however many it heals.
+  const L = F.up.filter(h => far(h, a) <= 3.3 && h.hp < h.max);
+  L.forEach((h, i) => F.mend(h, 5, '', null, i ? 'none' : 'thanks'));
 }
 /** What bell bronze in a weapon does. `core` came into a fight with the party: see saga.js. */
 function bronze(F, a, t, first, live) {
@@ -169,19 +174,21 @@ export function rung(F, u, A, was) {
   bronze(F, u, t, true, () => !t.dead && !F.over);
   u.rang = F.round;
 }
-/** After an action. `dead` is how many enemies had fallen before it, and `free` is true if Quicken Spell has given the turn back already. */
-export function done(F, u, ab, A, t, dead, free) {
-  if (['cure', 'serious', 'lay'].includes(ab) && wears(u, 'beads') && t && !t.safe) {
-    t.safe = 1;
-    F.emit('aura', { t: t.id, c: 'fff0b0', fx: 'protect', s: 'ward' });
-  }
-  if (
-    A.sp &&
-    knows(u, 'rekindle') &&
-    (u.lit || 0) < 2 &&
-    u.uses[ab] !== undefined &&
-    F.units.filter(q => q.side === 'foe' && q.dead).length > dead
-  ) {
+/**
+ * After an action. `dead` is how many enemies had fallen before it, `free` is true if Quicken Spell gives the turn back, `kept` if the Ring of Two Voices
+ * has kept the spell already, and `healed` are those of the party who have more hit points than before.
+ */
+export function done(F, u, ab, A, t, { dead, free, kept, healed }) {
+  const fell = F.units.filter(q => q.side === 'foe' && q.dead).length - dead;
+  if (['cure', 'serious', 'lay', 'miracle'].includes(ab) && wears(u, 'beads'))
+    for (const h of new Set(ab === 'miracle' ? healed : [t, ...healed]))
+      if (h && !h.safe) {
+        h.safe = 1;
+        F.emit('aura', { t: h.id, c: 'fff0b0', fx: 'protect', s: 'ward' });
+      }
+  // Those who fell to something other than a blow, such as a Pillar of Light.
+  if (!F.over && !u.down) for (let n = u.thanked || 0; n < fell; n++) thanks(F, u);
+  if (A.sp && knows(u, 'rekindle') && (u.lit || 0) < 2 && u.uses[ab] !== undefined && !kept && fell > 0) {
     u.lit = (u.lit || 0) + 1;
     u.uses[ab]++;
     say(F, u, 'Rekindled');
@@ -192,7 +199,8 @@ export function done(F, u, ab, A, t, dead, free) {
     return;
   }
   if (F.over || u.down || !u.acted || free || u.spare === F.round) return;
-  if (A.sp && knows(u, 'after')) {
+  // With a second turn waiting there is nothing to add, and `only` would stand in its way.
+  if (A.sp && knows(u, 'after') && !u.extra) {
     u.spare = F.round;
     u.only = 'can';
     u.acted = false;

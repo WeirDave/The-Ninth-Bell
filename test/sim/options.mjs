@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, fakeUI, clock } from './load.mjs';
 const M = await load(),
-  { R, NPCS, dist } = M;
+  { R, NPCS } = M;
 const LV = { choir: 'l1', wick: 'l1', cistern: 'l1', odo: 'l2', tomb: 'l2', watch: 'l2' };
 function setup(cls = 'fighter', lvl = null, friends = []) {
   const ui = fakeUI(),
@@ -60,25 +60,6 @@ const visit = (g, id) => {
   assert.ok(n || u, 'nothing to talk to at ' + id);
   if (n) g.talk(n);
   else u.act(u);
-};
-const pick = (g, re, ok) => {
-  const a = g.ui.at,
-    o = a.o.find(o => re.test(o[0]));
-  assert.ok(o, `no ${re} at ${a.id}.${a.node}: ${a.o.map(o => o[0]).join(' | ')}`);
-  const c = g.check;
-  if (ok !== undefined) g.check = () => ok;
-  const nx = g.follow(o);
-  g.check = c;
-  if (nx === null) {
-    g.ui.at = null;
-    o[2]?.do?.(g);
-  } else {
-    o[2]?.do?.(g);
-    g.ui.dialog(a.id, nx);
-  }
-};
-const slay = g => {
-  for (const f of [...g.foes]) if (!f.dead) g.kill(f, g.hero);
 };
 
 // People may walk up to .22 from a wall, so nobody is asked to stand further from it than that.

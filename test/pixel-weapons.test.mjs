@@ -1,12 +1,12 @@
 // The ordinary weapons: who can have them, what each one does in a fight, and that older saves keep what they had.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Fight, ABIL, KIT, about, basicOf, diceOf, nameOf, rangeOf, rng } from '../pixel/rules.js';
+import { ABIL, KIT, about, basicOf, diceOf, nameOf, rangeOf, rng } from '../pixel/rules.js';
 import { WEAPONS, CHOICE, RARE, kitOf, armsOf, usual } from '../pixel/weapons.js';
 import { ICON } from '../pixel/icons.js';
 import { TALENTS } from '../pixel/talents.js';
-import { PAIRS, partsOf, isPair } from '../pixel/classes.js';
-import { makeMember, rollFor, CLASSES, RACES } from '../pixel/party.js';
+import { PAIRS, partsOf } from '../pixel/classes.js';
+import { makeMember, rollFor, CLASSES } from '../pixel/party.js';
 import * as Saga from '../pixel/saga.js';
 import * as M from '../pixel/market.js';
 import { play } from './pixel-bot.mjs';

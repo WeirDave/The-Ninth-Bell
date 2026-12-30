@@ -32,7 +32,6 @@ const HAIR = {
   grey: { d: 'b8b4c0', D: '7c7888' },
   white: { d: 'f0ece4', D: 'b0a8a8' },
 };
-const cloth = (a, b, x, y) => ({ [a]: x, [b]: y });
 
 /** The looks that can be chosen. `pal` recolours the picture `spr`, and the first of each class is the one with nothing changed. */
 export const LOOKS = {
