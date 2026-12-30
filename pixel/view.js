@@ -2994,7 +2994,15 @@ function letGo() {
 addEventListener('blur', letGo);
 document.addEventListener?.('visibilitychange', () => {
   if (document.hidden) letGo();
+  else if (touch && !title) unfilled = true;
 });
+/** A phone ends the full screen when another app comes to the front, and a page may only ask for it again when it is touched. */
+let unfilled = false;
+function fillAgain() {
+  if (!unfilled || title) return;
+  unfilled = false;
+  if (opt.full) game.widen();
+}
 for (const k of ['pointerup', 'pointercancel'])
   addEventListener(k, () => {
     heldAt = null;
@@ -3216,6 +3224,7 @@ for (const k of ['pointerup', 'pointercancel'])
     if (!f) return;
     if (f.walks) {
       if (walking()) walkPointer(k === 'pointerup' ? 'up' : 'cancel', f.at.x, f.at.y, e.pointerId);
+      if (k === 'pointerup') fillAgain();
       return;
     }
     const taps = press === f && k === 'pointerup';
@@ -3224,6 +3233,8 @@ for (const k of ['pointerup', 'pointercancel'])
       finger = true;
       hit(true);
     }
+    // After the tap, which may have been the one that turns the setting off.
+    if (k === 'pointerup') fillAgain();
   });
 cv.addEventListener('pointerdown', e => {
   ui.typed = byKeys = false;
