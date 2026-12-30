@@ -1,6 +1,6 @@
 // What the party sees of an event in the halls before it looks closer. Without an entry here there is a small table with three candles.
 // `who` are figures that stand side by side, `art` is a thing. `table: false` puts it on the floor, `up` raises it, and `goes` says that nothing is left of it afterwards.
-// `aside` moves the thing to the left and the figures to the right, `stays` leaves the thing there when the figures go, and `jail` puts them into a cell behind bars.
+// `aside` moves the thing to the left and the figures to the right, `stays` leaves the thing there when the figures go, `jail` puts them into a cell behind bars, and `strong` behind the door of a strongroom.
 export const OMENS = {
   shoe: {
     size: 0.03,
@@ -644,26 +644,8 @@ export const OMENS = {
       '.qQqqQqQQ.',
     ],
   },
-  'kit:place': {
-    table: false,
-    size: 0.05,
-    art: [
-      'MMMMMMMMMMMM',
-      'MnnnnnnnnnnM',
-      'MnMMMMMMMMnM',
-      'MnMxnxnxxMnM',
-      'MnMxnxnxxMnM',
-      'MnMMMMMMMMnM',
-      'MnnnnnnnnnnM',
-      'MnnnnnnyYnnM',
-      'MnnnnnnyxnnM',
-      'MnnnnnnyYnnM',
-      'MnnnnnnnnnnM',
-      'MnmnnnnnnmnM',
-      'MnnnnnnnnnnM',
-      'MMMMMMMMMMMM',
-    ],
-  },
+  // He is behind the door of a strongroom, which is built in walk.js and painted in scenes.js.
+  'kit:place': { table: false, who: ['kit'], goes: 1, strong: 1 },
   'crane:place': {
     table: false,
     size: 0.04,

@@ -9,7 +9,7 @@ import { CLASSES } from '../pixel/party.js';
 import { partsOf } from '../pixel/classes.js';
 import { optionsOf, textOf, talkOf, endingPages } from '../pixel/story.js';
 import { OMENS } from '../pixel/omens.js';
-import { roomAt } from '../pixel/dungeon.js';
+import { addTale, makeLevel, roomAt } from '../pixel/dungeon.js';
 
 // The whole game runs here on a canvas that only takes notes, with the listeners that the browser would call.
 const saved = {},
@@ -90,6 +90,9 @@ const { questsOf } = await import('../pixel/journal.js'),
   { ui, tw } = await import('../pixel/draw.js');
 (await import('../pixel/belfry.js')).belfry.open = false;
 await import('../pixel/view.js');
+const { dress, route } = await import('../pixel/walk.js'),
+  { lives, townsman } = await import('../pixel/townsfolk.js'),
+  { PAL } = await import('../pixel/art.js');
 const B = globalThis.bell;
 let clock = 1e6;
 const frame = () => {
@@ -390,4 +393,41 @@ test('what is said about a story fits on its line', () => {
 test('every story says who or what to look for, and on which level', () => {
   for (const [id, T] of Object.entries(TALES)) assert.match(T.lead, /on level \{d\}\.$/, id);
   assert.equal(TALES.kit.lead.replace('{d}', 3), 'I last saw him on level 3.');
+});
+
+test('Kit is in a strongroom behind an iron door in the wall, which nobody can enter before it is opened', () => {
+  const steps = (D, t) =>
+    route(D, t.x + 0.5, t.y + 0.5, t.strong[0] + 0.5 + 2 * (t.strong[0] - t.x), t.strong[1] + 0.5 + 2 * (t.strong[1] - t.y));
+  for (let d = 1; d <= 6; d++)
+    for (let seed = SEED; seed < SEED + 25; seed++) {
+      const L = makeLevel(seed, d);
+      addTale(L, 'kit', TALES.kit.room, null, TALES.kit.strong);
+      const t = L.things.find(q => q.event === 'kit:place'),
+        R = roomAt(L, t.x, t.y),
+        [x, y] = t.strong;
+      assert.equal(R.name, TALES.kit.room);
+      assert.equal(roomAt(L, x, y), null, 'the door is in the wall, not on the floor');
+      assert.equal(L.cells[y][x], '+');
+      let D = dress(L);
+      const S = D.spots.find(q => q.t === t);
+      assert.equal(L.cells[Math.floor(S.strong.at[1])][Math.floor(S.strong.at[0])], '.', 'Kit stands behind it');
+      assert.equal(steps(D, t), null, 'it is shut, and there is no other way in');
+      t.used = true;
+      D = dress(L);
+      assert.ok(steps(D, t).length, 'now it is open');
+    }
+  assert.ok(lives('kit') && townsman('kit', { ...PAL }), 'and he has a picture');
+});
+
+test('in a game that was saved when the door was a thing on the floor, it moves into a wall', () => {
+  for (let seed = SEED; seed < SEED + 60; seed++) {
+    const L = makeLevel(seed, 3);
+    addTale(L, 'kit', TALES.kit.room);
+    addTale(L, 'kit', TALES.kit.room, null, TALES.kit.strong);
+    const T = L.things.filter(q => q.event === 'kit:place');
+    assert.equal(T.length, 1);
+    assert.ok(T[0].strong);
+    assert.equal(roomAt(L, T[0].x, T[0].y).name, TALES.kit.room);
+    assert.equal(L.rooms.filter(R => R.name === TALES.kit.room).length, 1);
+  }
 });

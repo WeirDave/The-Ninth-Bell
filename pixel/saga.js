@@ -270,7 +270,7 @@ export function descend(S, d, from = 'up') {
 function lay(S, m) {
   const T = m.tale,
     L = S.levels[T?.d];
-  if (T?.at === 1 && L) addTale(L, T.id, TALES[T.id].room, T.d === S.depth ? S.pos : null);
+  if (T?.at === 1 && L) addTale(L, T.id, TALES[T.id].room, T.d === S.depth ? S.pos : null, TALES[T.id].strong);
 }
 /** Which level that is: the next one if it can be, so that it is new and still ahead, and not the one where somebody else has to look already. */
 function levelFor(S) {

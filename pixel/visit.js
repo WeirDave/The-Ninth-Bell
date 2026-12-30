@@ -138,7 +138,7 @@ export function visitTo(from, p, seed) {
     L = newLevel(S, d, seed, { events: plain ? [p.id] : [], notes: note ? [p.id] : [] });
   if (own) {
     ownerOf(S, own).tale = { ...ownerOf(S, own).tale, at: 1, d };
-    addTale(L, own, TALES[own].room);
+    addTale(L, own, TALES[own].room, null, TALES[own].strong);
   } else if (p.id === 'past:place') {
     delete S.past.grave.had;
     addTale(L, 'past');

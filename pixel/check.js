@@ -162,7 +162,7 @@ function level(L) {
     may(t, 'n', 'gold potions dmg by sought');
     may(t, 's', 'event note find behind room');
     may(t, 'o', 'lock got');
-    may(t, 'a', 'out');
+    may(t, 'a', 'out strong');
     may(t, 'b', 'hidden found used');
     if (t.lock) {
       need(t.lock, 'a', 'code');

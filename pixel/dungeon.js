@@ -1895,28 +1895,103 @@ export function addLantern(level) {
   if (p) T.push({ id: 'lantern', k: 'lantern', x: p[0], y: p[1], used: false });
 }
 
+/** How wide and how deep a strongroom is. */
+export const STRONG = { wide: 3, deep: 2 };
+/** Where the torches of a room hang on its walls (see walk.js), as places along the wall. A strongroom door does not go there. */
+const TORCHED = { n: [1, 4, 8], w: [1, 4, 8], s: [2, 7], e: [2, 7] };
+/**
+ * Where a strongroom can be dug into the rock beside a room: its door, the square in front of it, and the squares behind it, or null.
+ * All of it has to lie in rock that touches no hall and no other room, or there would be a second way in.
+ */
+function strongBeside(level, R, pos, least = 2.5) {
+  const rock = (x, y) => level.cells[y]?.[x] === '#',
+    D = steps(R.floor, doorstep(doorIn(R, R.doors[0]))),
+    L = [];
+  for (const [side, dx, dy] of [
+    ['n', 0, -1],
+    ['s', 0, 1],
+    ['w', -1, 0],
+    ['e', 1, 0],
+  ])
+    for (let n = 1; n < (dx ? GH : GW) - 1; n++) {
+      if (TORCHED[side].includes(n)) continue;
+      const a = dx ? (dx < 0 ? 0 : GW - 1) : n,
+        b = dy ? (dy < 0 ? 0 : GH - 1) : n,
+        x = R.x + a,
+        y = R.y + b;
+      if (R.floor.h[b][a] || R.floor.props[[a, b]] || level.things.some(t => far([t.x, t.y], [x, y]) < 2)) continue;
+      if (pos && far([pos.x, pos.y], [x + 0.5, y + 0.5]) < 3) continue;
+      const gap = Math.min(...R.doors.map(d => far(d.at, [a, b])));
+      if (gap < least || !walked(D).some(p => p[0] === a && p[1] === b)) continue;
+      const at = (off, s) => [x + dx * off + dy * s, y + dy * off + dx * s],
+        half = STRONG.wide >> 1,
+        inner = [];
+      let ok = true;
+      for (let s = -half - 1; s <= half + 1; s++) for (let off = 1; off <= STRONG.deep + 2; off++) ok &&= rock(...at(off, s));
+      if (!ok) continue;
+      for (let s = -half; s <= half; s++) for (let off = 2; off <= STRONG.deep + 1; off++) inner.push(at(off, s));
+      // Nothing should stand between the door and the room, or hide it from whoever comes in.
+      const clear = [1, 2, 3].findIndex(k => R.floor.props[[a - dx * k, b - dy * k]]);
+      L.push({ v: Math.min(gap, 5) + (clear < 0 ? 9 : clear * 3), x, y, door: at(1, 0), inner });
+    }
+  return L.sort((p, q) => q.v - p.v)[0] || null;
+}
+/** Digs it, and puts the event `t` in front of its door. The door is on the map like any other, and shut until the event is over. */
+function digStrong(level, t, S) {
+  const set = ([x, y], c) => (level.cells[y] = level.cells[y].slice(0, x) + c + level.cells[y].slice(x + 1));
+  set(S.door, '+');
+  for (const p of S.inner) set(p, '.');
+  Object.assign(t, { x: S.x, y: S.y, strong: S.door });
+  level.rev = (level.rev || 0) + 1;
+}
+
 /**
  * Puts the place that somebody's own story leads to, or with 'past' the pack of a party from an earlier game, into a level, unless it is there. With `room` it is behind the guards of an ordinary room, which gets that name, or
- * else in the halls that can be reached without a fight, at best at the end of one. `pos` is where the party stands, because it would be odd to find it right there.
+ * else in the halls that can be reached without a fight, at best at the end of one. With `strong` a strongroom is dug beside that room, and the
+ * place is before its door. In a game that was saved when it was only a thing on the floor, it moves there. `pos` is where the party stands, because it would be odd to find it right there.
  */
-export function addTale(level, id, room, pos) {
+export function addTale(level, id, room, pos, strong) {
   const T = level.things,
     event = id + ':place',
     at = (x, y) => level.cells[y]?.[x] || '#';
+  const old = T.find(t => t.event === event);
+  if (old && strong && !old.used && !old.strong) {
+    const R = roomAt(level, old.x, old.y),
+      S = R && (strongBeside(level, R, pos) || strongBeside(level, R, null, 1));
+    if (S) digStrong(level, old, S);
+    else if (R) {
+      // No rock beside it: the place goes to another room, and this one is an ordinary room again.
+      R.name = 'A Bare Room';
+      T.splice(T.indexOf(old), 1);
+    }
+  }
   if (T.some(t => t.event === event)) return;
   const put = (x, y) => T.push({ id: event, k: 'event', event, x, y, used: false }),
     free = ([x, y]) => T.every(t => far([t.x, t.y], [x, y]) > 1.5) && !(pos && far([pos.x, pos.y], [x, y]) < 5);
-  if (room)
-    for (const R of level.rooms) {
-      if (
-        R.kind !== 'crypt' ||
-        R.cleared ||
-        R.tries?.length ||
-        R.worn ||
-        R.home ||
-        T.some(t => t.room === R.id || roomAt(level, t.x, t.y) === R)
-      )
-        continue;
+  if (room) {
+    const rooms = level.rooms.filter(
+      R =>
+        !(
+          R.kind !== 'crypt' ||
+          R.cleared ||
+          R.tries?.length ||
+          R.worn ||
+          R.home ||
+          T.some(t => t.room === R.id || roomAt(level, t.x, t.y) === R)
+        ),
+    );
+    // A level may have a room of that name anyway, and should not get a second one.
+    rooms.sort((p, q) => (q.name === room) - (p.name === room));
+    if (strong)
+      for (const R of rooms) {
+        const S = strongBeside(level, R, pos);
+        if (!S) continue;
+        R.name = room;
+        put(S.x, S.y);
+        digStrong(level, T.at(-1), S);
+        return;
+      }
+    for (const R of rooms) {
       const D = steps(R.floor, doorstep(doorIn(R, R.doors[0]))),
         L = walked(D).filter(([x, y]) => !R.floor.h[y][x] && !R.floor.props[[x, y]] && x > 0 && y > 0 && x < GW - 1 && y < GH - 1);
       const gap = p => Math.min(...R.doors.map(d => far(d.at, p)));
@@ -1927,6 +2002,7 @@ export function addTale(level, id, room, pos) {
         return;
       }
     }
+  }
   const s = [Math.floor(level.start.x), Math.floor(level.start.y), 0],
     seen = new Set([s[0] + ',' + s[1]]),
     Q = [s];

@@ -1058,6 +1058,31 @@ function goods(area) {
       else if (e < 5) P.px(u, v, c, e < 0.5 ? 0.55 : (y > x ? u % 14 : v % 13) < 0.5 ? 0.5 : e < 1.5 ? 1.35 : e > 4 ? 0.6 : 1.08);
     });
   });
+  // The door of a strongroom: plates of iron with rivets, a hatch with bars at the height of the eyes, and a large lock.
+  once('strongdoor', () => {
+    const P = new Paint(),
+      wear = rng(84);
+    return P.each((u, v) => {
+      const hu = Math.abs(u - 31.75),
+        hv = Math.abs(v - 37),
+        band = [6, 22, 58].find(q => Math.abs(v - q) < 3.5),
+        lock = u > 48 && u < 59 && v > 13 && v < 25,
+        n = wear() * 0.1;
+      if (hu < 13 && hv < 8) {
+        const bar = (u - 20) % 6;
+        if (bar < 0 || bar >= 2.5) P.cut(u, v);
+        else P.px(u, v, IRON, bar < 1 ? 1.7 : bar < 1.5 ? 1.1 : 0.5);
+      } else if (hu < 15.5 && hv < 10.5) P.px(u, v, IRON, v > 45 || u < 18 ? 1.8 : 0.6);
+      else if (lock) {
+        const hole = Math.hypot(u - 53.5, v - 20.5) < 1.6 || (Math.abs(u - 53.5) < 0.8 && v > 15.5 && v < 20.5);
+        P.px(u, v, hole ? HOLE : GILT, u < 49.5 || v > 23.5 ? 1.2 : u > 57.5 || v < 14.5 ? 0.5 : 0.9);
+      } else if (band !== undefined) {
+        const rivet = Math.hypot(((u + 4) % 11) - 5.5, v - band);
+        P.px(u, v, IRON, rivet < 1.6 ? (v > band ? 2 : 1.3) : v - band > 2.5 ? 1.5 : v - band < -2.5 ? 0.4 : 1 + n);
+      } else if (u < 2 || u > 62) P.px(u, v, IRON, 0.45);
+      else P.px(u, v, wear() < 0.05 ? RUST : IRON, 0.72 + n + Math.sin(v * 0.11 + u * 0.05) * 0.05);
+    });
+  });
   once('grating', () => {
     const P = empty(),
       wear = rng(82);

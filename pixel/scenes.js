@@ -1709,6 +1709,70 @@ export function cellDoor(open) {
   }
   return e.B;
 }
+/**
+ * The iron door of a strongroom, seen from the room before it, with space at the left for whoever stands there. The picture is painted in two parts, with
+ * whoever is locked in between them: the wall and what lies behind the doorway, and with `leaf` the shut door, whose hatch is a hole.
+ */
+function strongDoor(leaf) {
+  const e = easel(),
+    IRON = '#5e5a6c',
+    [x0, x1, top, low] = [31, 73, 12, 83],
+    within = (x, y) => x >= x0 && x < x1 && y >= top && y < low;
+  if (leaf) {
+    e.B.fill(null);
+    e.box(x0, top, x1 - x0, low - top, IRON);
+    for (const y of [15, 52, 74]) {
+      e.box(x0, y, x1 - x0, 6, '#777286');
+      for (let x = x0 + 4; x < x1; x += 7) {
+        e.set(x, y + 2, '#c8c4d4');
+        e.set(x + 1, y + 3, '#2c2836');
+      }
+    }
+    // Hinges at the left, and the lock at the right
+    for (const y of [16, 75]) e.box(x0 - 3, y, 5, 4, '#8a8698');
+    e.box(62, 58, 9, 12, '#d0a040');
+    e.oval(66.5, 62.5, 1.6, 1.6, INK, null);
+    e.line(66, 63, 66, 66, INK);
+    e.box(38, 27, 28, 24, '#777286');
+    for (let y = 30; y < 48; y++)
+      for (let x = 41; x < 63; x++) {
+        const k = (x - 41) % 7;
+        e.B[y * W + x] = k === 5 ? '#a8a4b4' : k === 6 ? '#3c3848' : null;
+      }
+    return e.B;
+  }
+  e.room(...VAULT, 82);
+  // The frame of cut stone
+  e.fill(
+    (x, y) => x >= x0 - 6 && x < x1 + 6 && y >= top - 7 && y < low,
+    (x, y) => blend('#a08ca0', '#1c1034', (x > x1 ? 0.35 : 0) + ((y + 3) % 14 === 0 ? 0.4 : 0)),
+  );
+  // The strongroom behind it
+  e.fill(within, (x, y) =>
+    y > 70
+      ? blend('#5c4c5c', '#120e1c', (y - 70) % 5 === 0 ? 0.5 : 0.15)
+      : blend('#4c3e50', '#120e1c', y % 9 === 0 || (x + (floor(y / 9) % 2) * 7) % 14 === 0 ? 0.6 : 0.2),
+  );
+  const cask = (x, y) => {
+    e.oval(x, y, 5.5, 5.5, '#8a5a34');
+    e.oval(x, y, 3.4, 3.4, '#a87444', '#5c2c24');
+  };
+  cask(37, 67);
+  cask(37, 55);
+  e.box(62, 63, 11, 10, '#8e6238');
+  e.line(62, 68, 72, 68, '#5c3a20');
+  e.box(63, 54, 9, 8, '#a4764a');
+  e.candle(67, 54, 5);
+  e.box(54, 76, 17, 6, '#7a5034');
+  for (let i = 0; i < 26; i++) e.set(55 + hash(i) * 15, 75 - hash(i + 40) * 3, i % 3 ? '#f0c050' : '#fff0a0');
+  e.light(56, 54, 66);
+  e.glow(67, 46, 12, '#ffb050', 0.5);
+  return e.B;
+}
+/** Draws one part of it: see strongDoor. */
+export function strongroom(x, y, leaf) {
+  g.drawImage((painted[leaf ? 'strong leaf' : 'strong'] ||= onCanvas(strongDoor(leaf))), x, y, W, H);
+}
 export const hasScene = id => Object.hasOwn(PAINT, id);
 const painted = {};
 /** The colours of one picture, row by row. */

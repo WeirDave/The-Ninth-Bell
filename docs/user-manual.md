@@ -855,7 +855,7 @@ See [the list of talents](#talents).
 Everybody who is hired has a story, and there are two for each class.
 
 1. After some fights together, somebody asks for a word. "Talk to" and the name appears at the upper left in the halls, and in Vessen there is a sign over whoever it is.
-2. What the story is about then lies on one of the next levels. The journal says on which.
+2. What the story is about then lies on one of the next levels. The journal says on which. In the story about Kit it is a strongroom beside the Counting House: its iron door is in the wall of that room, and the party can go in once it is open.
 3. It can end in two ways. Afterwards that person can raise an ability score, and is remembered when the game is over.
 
 ---

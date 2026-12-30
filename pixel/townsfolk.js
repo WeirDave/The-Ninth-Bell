@@ -558,6 +558,28 @@ PEOPLE.tobin = {
     hairTop(f, MID, y, ramp('4a3a3c', '241c20'), { tuft: 1 });
   },
 };
+/** Kit, who is locked in the strongroom: a thief in a green hood, thin after a month of wafers. */
+PEOPLE.kit = {
+  race: { w: 0.9 },
+  draw(f, A, C) {
+    const y = A.head,
+      { x, sh } = A,
+      D = ramp('5e8a5a', '2c4a38'),
+      S = ramp('d8a47c', '8e5c44'),
+      T = ramp('6a5648', '382c2c');
+    legs(f, A, C, { cloth: T });
+    trunk(f, A, D);
+    belt(f, A, LEATHER, GOLD);
+    f.cap(x(9), sh + 2, x(8), sh + 13, 3, 2.7, D, { b: -0.1 });
+    f.cap(x(-9), sh + 2, x(-8), sh + 13, 3, 2.7, D);
+    f.ell(x(8), sh + 14.5, 2.4, 2.4, S);
+    f.ell(x(-8), sh + 14.5, 2.4, 2.4, S);
+    f.ell(MID, y - 1, 9.6, 10.4, D, { b: -0.15 });
+    face(f, MID, y, { ...C, skin: S }, { wide: 5.8 });
+    hairTop(f, MID, y, ramp('b0703c', '6a3c24'), { tuft: 1 });
+    f.cap(x(-5), sh + 1, x(5), sh + 1, 3, 3, D);
+  },
+};
 export const lives = k => !!PEOPLE[k];
 /** Paints somebody of the town. `P` is the colour of every letter, with H and h for their hair. */
 export function townsman(k, P, o = {}) {

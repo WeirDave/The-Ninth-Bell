@@ -20,6 +20,7 @@ import { PLATES, heightAt } from './skeleton.js';
 import { KINDS, lootIn, smallIn } from './loot.js';
 import { GLOWS, OLD } from './hangings.js';
 import { lives, townsman } from './townsfolk.js';
+import { STRONG } from './dungeon.js';
 import { COATS, SHAPES, nobody, seen as vermin, stir } from './vermin.js';
 import { tell } from './voice.js';
 import { BLOCK, SURFACE, STEPS, isCistern, stepAt } from './cistern.js';
@@ -141,6 +142,8 @@ export function dress(level) {
   // A hidden door is a door from the moment it has been found. It belongs to no room, and stays shut as long as it is locked.
   for (const t of level.things || [])
     if (t.k === 'secret' && t.found) hang(t.x, t.y, [t.x - t.out[0], t.y - t.out[1]], { room: -1, boss: false, thing: t });
+    // The door of a strongroom can always be seen, and is locked until its event is over.
+    else if (t.strong) hang(...t.strong, [t.strong[0] - t.x, t.strong[1] - t.y], { room: -1, boss: false, thing: t, iron: true });
   level.rooms.forEach((R, r) => {
     const own = outfit(level, R);
     if (own) D.outfits[r] = own;
@@ -443,7 +446,13 @@ function place(D) {
       const [p, q] = DIRS.find(d => !near.includes(d));
       [a, b] = t.k === 'trap' ? [q, p] : [-p, -q];
     }
+    if (t.strong) [a, b] = [t.strong[0] - t.x, t.strong[1] - t.y];
     const S = { t, x: cx, y: cy, i, dx: a, dy: b };
+    if (t.strong) {
+      strongroom(D, S);
+      D.spots.push(S);
+      continue;
+    }
     // The chest of a vault is part of its room already.
     if (t.room || t.k === 'secret') {
       D.spots.push({ ...S, dx: 0, dy: 0, out: t.out ? t.out[1] * w + t.out[0] : i });
@@ -534,6 +543,56 @@ function place(D) {
   function backed([a, b], t) {
     return DIRS.filter(([p, q]) => wall(t.x + a + p, t.y + b + q)).length;
   }
+}
+
+/** The strongroom behind an iron door: who is locked in, and the wine, the wafers and the chest of the monks. The party can walk into it once the door is open. */
+function strongroom(D, S) {
+  const { t, dx, dy } = S,
+    at = (off, s) => [t.x + 0.5 + dx * off - dy * s, t.y + 0.5 + dy * off + dx * s],
+    block = (off0, s0, off1, s1, z0, z1, tex, top = tex) => {
+      const [p, q] = at(off0, s0),
+        [m, n] = at(off1, s1);
+      box(D, Math.min(p, m), Math.min(q, n), Math.max(p, m), Math.max(q, n), z0, z1, tex, top);
+    },
+    cask = (off, s, z = 0) => {
+      const [x, y] = at(off, s);
+      drum(D, x, y, 0.19, z, z + 0.08, 'barrel', 'lid');
+      drum(D, x, y, 0.21, z + 0.08, z + 0.32, 'barrel', 'lid');
+      drum(D, x, y, 0.19, z + 0.32, z + 0.4, 'barrel', 'lid');
+    },
+    bump = (off, s, r) => {
+      const [x, y] = at(off, s);
+      shape(D, Math.floor(x), Math.floor(y), { x, y, r });
+    };
+  S.x = at(0.34, 0)[0];
+  S.y = at(0.34, 0)[1];
+  S.strong = { at: at(2.3, 0), lamp: at(3.2, 1.2) };
+  D.strong = new Set();
+  for (let off = 2; off < 2 + STRONG.deep; off++)
+    for (let s = -(STRONG.wide >> 1); s <= STRONG.wide >> 1; s++) D.strong.add(cellOf(D, ...at(off, s)));
+  // Wine to the left
+  for (const [off, s, z] of [
+    [2.8, -1.25],
+    [3.25, -1.25],
+    [3.25, -0.8],
+    [3.05, -1.25, 0.4],
+  ])
+    cask(off, s, z);
+  bump(2.8, -1.25, 0.22);
+  bump(3.2, -1, 0.4);
+  // Crates of wafers to the right, with a candle on them
+  block(2.95, 0.98, 3.42, 1.44, 0, 0.42, 'crate', 'timber');
+  block(2.45, 1.06, 2.83, 1.44, 0, 0.34, 'crate', 'timber');
+  bump(3.18, 1.2, 0.27);
+  bump(2.64, 1.24, 0.22);
+  // The chest of the monks at the far wall. It is empty, because Kit has shared out the gold by the time that anybody sees into it.
+  block(3.08, -0.38, 3.42, 0.38, 0, 0.3, 'timber', 'hollow');
+  for (const s of [-0.24, 0.24]) block(3.06, s - 0.03, 3.44, s + 0.03, 0, 0.31, 'iron');
+  block(3.4, -0.4, 3.46, 0.4, 0.3, 0.66, 'timber');
+  bump(3.25, -0.18, 0.2);
+  bump(3.25, 0.18, 0.2);
+  D.lamps.push({ x: S.x - dx * 0.15, y: S.y - dy * 0.15, R: 3.6, kind: 'event', ph: 4, own: t });
+  D.lamps.push({ x: at(3, 0.9)[0], y: at(3, 0.9)[1], R: 3.4, kind: 'torch', ph: 5 });
 }
 
 /** A cell cut into the wall at (dx, dy), with a barred door that is wedged shut with bones. Once its event is over the door stands open and nobody is in it. */
@@ -739,7 +798,7 @@ function faces(D) {
             q = hash(x, y, 40 + k);
           if (a < 0 || b < 0 || a >= w || b >= h || D.wall[b * w + a]) continue;
           const c = level.cells[b][a],
-            bare = lit.has(y * w + x + '/' + k) || c === '+' || c === '#' || D.sham.has(y * w + x);
+            bare = lit.has(y * w + x + '/' + k) || D.strong?.has(b * w + a) || c === '+' || c === '#' || D.sham.has(y * w + x);
           D.face[i] = q < 0.5 ? 0 : q < 0.8 ? 1 : 2;
           if (bare) continue;
           // No bones, hangings or burning furnaces where people stored things, worked or slept.
@@ -2831,6 +2890,11 @@ function wire(S) {
 /** What stands for an event in the halls: those it is about, or the thing itself. */
 function omen(S, u) {
   const O = OMENS[S.t.event];
+  if (S.strong) {
+    if (!u)
+      for (const k of O.who) board(foeOf(k, false), ...S.strong.at, D.floor[S.i] - 0.03, 0.03, { bias: 0.05, bright: 0.85, least: 0.5 });
+    return;
+  }
   if (!O || (u && O.goes && !O.stays)) return;
   // From left to right, as the party sees it
   const side = q => [S.x - S.dy * q, S.y + S.dx * q],
@@ -2904,6 +2968,7 @@ function people() {
       }
     }
     if (S.t.k === 'event') omen(S, u);
+    if (S.strong) board(CANDLE, ...S.strong.lamp, 0.42, 0.024, { bias: 0.05, bright: 0.9 });
     if (S.jail) board(u ? STUB : CANDLE, ...S.jail.lamp, 0.2, 0.024, { bias: 0.05, bright: 0.9 });
     if (S.t.k === 'event' && !OMENS[S.t.event])
       for (const q of [-0.14, 0, 0.14]) {
@@ -3087,8 +3152,19 @@ export function paint() {
         s = Math.sin(a) * 0.5,
         [ix, iy] = d.into,
         x = d.x,
-        y = d.y,
-        tex = d.boss ? T.bossdoor : T.door;
+        y = d.y;
+      // An iron door is a single leaf.
+      if (d.iron) {
+        sheet(
+          d.v
+            ? { ax: x, ay: y + 0.5, bx: x + 2 * c, by: y + 0.5 + iy * 2 * s }
+            : { ax: x + 0.5, ay: y, bx: x + 0.5 + ix * 2 * s, by: y + 2 * c },
+          T.strongdoor,
+          DOORTOP,
+        );
+        continue;
+      }
+      const tex = d.boss ? T.bossdoor : T.door;
       const L = d.v
         ? [
             [x, y + 0.5, x + c, y + 0.5 + iy * s],

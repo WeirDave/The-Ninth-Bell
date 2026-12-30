@@ -51,7 +51,7 @@ import { blend } from './shade.js';
 import { townsman } from './townsfolk.js';
 import { glow } from './street.js';
 import { portrait, faceOf, hasFace } from './faces.js';
-import { scenery, hasScene, behindBars } from './scenes.js';
+import { scenery, hasScene, behindBars, strongroom } from './scenes.js';
 import { OMENS } from './omens.js';
 import { taleIn, ownerOf, named, wish } from './tales.js';
 import { drawRoll, drawResult, resultOf, haveSeen, TUMBLE, KNOCKS } from './die.js';
@@ -296,7 +296,7 @@ export function speech(lines) {
 /** Milliseconds between one answer and the next, when they follow spoken words. */
 const NEXT = 400;
 /** The picture beside the words of somebody's own story: the one who tells it, or what the two of them have come to. It has the same frame as the faces. */
-function drawTale(id, m, x = 24, y = 26) {
+function drawTale(id, m, x = 24, y = 26, over = false) {
   const t = ui.now,
     O = OMENS[id],
     floor = y + 82;
@@ -305,6 +305,17 @@ function drawTale(id, m, x = 24, y = 26) {
   g.beginPath();
   g.rect(x, y, 80, 96);
   g.clip();
+  if (O?.strong) {
+    strongroom(x, y);
+    stand((made[id] ||= townsman(O.who[0], { ...PAL })), x + 51, y + 82, 2);
+    if (!over) strongroom(x, y, true);
+    if (m) {
+      rect(x + 5, floor + 9, 22, 3, '#000000', 0.35);
+      stand(figure(m), x + 16, floor + 12, 1.5);
+    }
+    g.restore();
+    return;
+  }
   rect(x, y, 80, 96, '#1a1426');
   for (let i = 0; i < 6; i++) for (let j = 0; j < 9; j++) rect(x + j * 18 - (i % 2) * 9, y + i * 12, 17, 11, '#211a30');
   rect(x, y + 70, 80, 26, '#2c2438');
@@ -371,7 +382,7 @@ export function drawTalk(G, talk, behind = () => false) {
     m = ownerOf(S, own);
   if (!large.on) mid(W / 2, 8, named(talk.n, m), GOLD);
   const picture = (x, y) => {
-    if (own || talk.id === 'past:place') drawTale(talk.id, m, x, y);
+    if (own || talk.id === 'past:place') drawTale(talk.id, m, x, y, said);
     else if (hasScene(talk.id)) scenery(talk.id, x, y);
     else {
       portrait(talk.who, x, y, 2);
