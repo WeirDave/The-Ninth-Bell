@@ -256,6 +256,19 @@ The town is where the party hires, buys, heals and rests. The line at the top of
 
 A game begins with 160 gold pieces and two healing potions.
 
+### Where the arrow points
+
+The gold arrow stands over the place that the line at the top speaks of, and `F` goes there. The first of these that is true decides:
+
+1. Somebody is dead, or has less than half of their hit points: the chapel, or the inn if there is too little gold to call the dead back.
+2. The story leads to somebody in town: that person.
+3. The hero is alone, spells, prayers or arrows are used up, or there is room and gold for somebody else: the inn.
+4. Somebody can learn a talent or raise an ability score: "Talents", without an arrow in the street.
+5. Somebody has smaller wounds, and there is gold to heal everybody: the chapel.
+6. There is gold for an improvement or for bell bronze: the forge. **This is only a suggestion.** After one look inside, with or without buying anything, the arrow moves on until the party comes back from its next trip.
+7. Late in the game, there is more gold than the party needs: Odile Marrick.
+8. Nothing else is left to do: the abbey gate.
+
 ### The inn
 
 - **Hire** up to three others, of any class and in any mix. Eight people wait there after every trip, and at least one of them has two classes. New people come each time the party returns.
@@ -292,7 +305,7 @@ A click on a picture only marks it and explains it in the box at the lower left.
 
 ### The forge
 
-Bastien improves weapons and armour. Mark the weapon or the body armour that somebody wears, and press **"Improve"**. Each step costs more than the last.
+Bastien improves weapons and armour. Mark the weapon or the body armour that somebody wears, and press **"Improve"**. Each step costs more than the last. Nothing else that is worn can be improved, and the box says so.
 
 | Step | Cost | How far |
 |---|---|---|

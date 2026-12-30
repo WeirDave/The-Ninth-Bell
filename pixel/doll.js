@@ -574,10 +574,16 @@ export function drawBox(G, m, { shop = null, idle, over = null, ask = null, top 
     y += 9;
   }
   if (fight && q && !tip?.number) text(x + 6, 215, 'Nothing can be exchanged during a fight.', DIM);
-  else if (e.note) {
-    // A note that has no room is left out, because half of a sentence helps nobody.
-    const N = wrap(e.note, w - 12);
-    if (y + N.length * 9 <= end) N.forEach((l, i) => text(x + 6, y + i * 9, l, e.no ? RED : DIM));
+  else {
+    // At the forge, whatever has no "Improve" button says why.
+    const fixed = shop === 'forge' && !over && !tip?.number && q?.spot !== undefined && !['weapon', 'armour'].includes(SPOTS[q.spot].place);
+    for (const s of [fixed && 'Bastien only improves weapons and body armour.', e.note]) {
+      // A note that has no room is left out, because half of a sentence helps nobody.
+      const N = s ? wrap(s, w - 12) : [];
+      if (y + N.length * 9 > end) continue;
+      N.forEach((l, i) => text(x + 6, y + i * 9, l, e.no ? RED : DIM));
+      y += N.length * 9;
+    }
   }
   if (pointed && !marked && !ask && !fight && !tip?.number && y + 27 < BOX.y + BOX.h)
     right(x + w - 6, 215, `${touch ? 'Tap' : 'Click'} to choose it`, GREEN);
