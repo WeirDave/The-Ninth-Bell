@@ -161,7 +161,7 @@ test('a file takes a game to another browser, and asks before it replaces one', 
   assert.ok(backup());
   press(116, 182);
   assert.equal(files.length, 1);
-  assert.match(files[0], /^The Ninth Bell - Backup - .+ - \d{4}-\d\d-\d\d\.txt$/);
+  assert.match(files[0], /^The Ninth Bell - Backup - .+ - \d{4}-\d\d-\d\d \d\d\.\d\d\.txt$/);
   press(244, 182);
   await give(text);
   assert.equal(G.S.gold, 5, 'nothing happens before the answer');
@@ -366,8 +366,8 @@ test('a file that is of no use is refused, with the reason', () => {
   assert.equal(G.fromFile(pack(PIXEL, { run, saga: JSON.stringify(gold(5)) })).S.gold, 5);
   assert.equal(fileName('A/b:<c>*', new Date(2026, 0, 5)), 'The Ninth Bell - Abc - 2026-01-05.txt');
   assert.equal(fileName('', new Date(2026, 0, 5)), 'The Ninth Bell - 2026-01-05.txt');
-  assert.equal(backupName('A/b', new Date(2026, 0, 5)), 'The Ninth Bell - Backup - Ab - 2026-01-05.txt');
-  assert.equal(backupName(undefined, new Date(2026, 0, 5)), 'The Ninth Bell - Backup - 2026-01-05.txt');
+  assert.equal(backupName('A/b', new Date(2026, 0, 5, 9, 7)), 'The Ninth Bell - Backup - Ab - 2026-01-05 09.07.txt');
+  assert.equal(backupName(undefined, new Date(2026, 0, 5, 21, 30)), 'The Ninth Bell - Backup - 2026-01-05 21.30.txt');
   assert.deepEqual(plain({ a: ['<img src="x">', 3, null] }), { a: ['img src=”x”', 3, null] });
 });
 

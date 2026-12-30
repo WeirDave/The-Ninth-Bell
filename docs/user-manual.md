@@ -973,7 +973,7 @@ They are separate, so a game begun on the web page does not appear in the downlo
 
 | Button | What it does |
 |---|---|
-| **Save to a file** | Writes the saved game that is chosen now and the list "Earlier games" to a file, with a name such as `The Ninth Bell - Backup - Marrin - 2026-12-30.txt`. The browser asks where to put it. A browser that cannot ask, such as Safari and Firefox, puts it with its downloads. |
+| **Save to a file** | Writes the saved game that is chosen now and the list "Earlier games" to a file, with a name such as `The Ninth Bell - Backup - Marrin - 2026-12-30 14.05.txt`, which holds the day and the time. The browser asks where to put it. A browser that cannot ask, such as Safari and Firefox, puts it with its downloads. |
 | **Share** | Opens the share menu of the device with the same file, to send it to another device or to an app, such as Dropbox. The button is there only if the browser can share files, as Chrome on Android can. Firefox on Android cannot, and a line below the buttons says so. |
 | **Load from a file** | Reads such a file, saved or shared. Its name ends in `.txt`, or in `.json` if it was saved before version 4.110.0. It shows who is in it, and asks before the saved game that is chosen now is replaced. |
 
