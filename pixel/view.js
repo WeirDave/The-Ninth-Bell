@@ -1819,17 +1819,20 @@ function shieldAt(x, y, full, c = '#9fd0ff') {
     }),
   );
 }
+/** How solid somebody looks. */
+const veilOf = T => (T.includes('Invisible') ? 0.28 : T.includes('Hidden') ? 0.45 : 1);
 function drawUnit(v) {
   const u = v.u,
     [x, y] = foot(v),
-    f = v.fade;
+    f = v.fade,
+    solid = f * veilOf(u.tags);
   if (u.dead && f <= 0) return;
   // A polished floor shows everybody upside down.
   if (themeOf(F.look)?.gloss && !u.down) {
     const k = shapeOf(u),
       S = sprite(k, palOf(k), v.flip);
     g.save();
-    g.globalAlpha = 0.26 * f * (u.tags.includes('Invisible') ? 0.3 : 1);
+    g.globalAlpha = 0.26 * solid;
     g.translate(0, (y + 1) * 2);
     g.scale(1, -1);
     g.drawImage(S, x - S.width / 2, y - S.height + 2);
@@ -1859,7 +1862,7 @@ function drawUnit(v) {
     at = n => Math.round(n * 2) / 2;
   if (!u.down && u.tags.includes('Knocked down')) {
     g.save();
-    g.globalAlpha = f;
+    g.globalAlpha = solid;
     g.translate(Math.round(x), y - 5);
     g.rotate(Math.PI / 2);
     g.drawImage(S, -S.width / 2 + 6, -S.height / 2);
@@ -1880,7 +1883,6 @@ function drawUnit(v) {
     still = low5 || T.includes('Asleep') || T.includes('Paralysed') || T.includes('Knocked down'),
     bob = !still && !v.moving && Math.floor(now / 520 + u.id * 0.37) % 2 ? 0.5 : 0,
     cut = S.neck;
-  g.globalAlpha = f * (T.includes('Invisible') ? 0.28 : T.includes('Hidden') ? 0.45 : 1);
   if (u.images) {
     // They step out of the caster when the spell is cast. Each is a little blue, and shimmers.
     const far = 11 * Math.min(1, (now - (v.split ?? -999)) / 500);
@@ -1893,7 +1895,6 @@ function drawUnit(v) {
       g.globalAlpha = 0.2;
       const q = tinted(S, '#9ac0ff');
       g.drawImage(q, X, Y, S.width, S.height);
-      g.globalAlpha = 1;
     }
   }
   const sped = (now - (v.sped ?? -9999)) / 900;
@@ -1906,12 +1907,11 @@ function drawUnit(v) {
       for (const s of [-1, 1]) {
         const X = at(bx + s * far * (i * 15 + 2)),
           Y = at(bot - S.height);
-        g.globalAlpha = f * (1 - i * 0.28);
+        g.globalAlpha = solid * (1 - i * 0.28);
         g.drawImage(S, X, Y);
-        g.globalAlpha = f * (0.62 - i * 0.1);
+        g.globalAlpha = solid * (0.62 - i * 0.1);
         g.drawImage(q, X, Y, S.width, S.height);
       }
-    g.globalAlpha = f;
   }
   if (T.includes('Protected'))
     for (let i = 0; i < 40; i++) {
@@ -1923,6 +1923,8 @@ function drawUnit(v) {
     g.drawImage(q, 0, cut, S.width, S.height - cut - low5, at(bx), at(bot - S.height + cut + low5), S.width, S.height - cut - low5);
     g.drawImage(q, 0, 0, S.width, cut, at(bx), at(bot - S.height + bob + low5), S.width, cut);
   };
+  // Everything painted above leaves the pen solid, so this is set last: somebody hidden has to stay faint under every other spell.
+  g.globalAlpha = solid;
   body(S);
   const hue = HUES.find(q => T.includes(q[0]));
   if (hue) {

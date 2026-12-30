@@ -116,7 +116,7 @@ export const TALENTS = {
     n: 'Hide in Shadows',
     icon: 'hide',
     d: 'The dark is enough for {name} to hide in. No cover is needed.',
-    says: { hide: 'Takes no action. Vanish anywhere until you attack or use something.' },
+    says: { hide: 'Takes no action. Vanish anywhere until you act or are seen.' },
   },
   steady: { n: 'Steady Hand', icon: 'bow', d: 'Half cover is no help against shots, and full cover helps less.' },
   triple: {

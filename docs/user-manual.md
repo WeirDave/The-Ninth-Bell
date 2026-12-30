@@ -634,6 +634,8 @@ Pointing at a portrait or a figure lists them in words, in the same order. For B
 | Outline of a shield | Defending |
 | Exclamation mark | Challenging |
 
+Whoever is hidden or invisible is also drawn faintly, whatever else affects them. Walking does not end hiding. It ends with an attack, with most other actions, or when an enemy walks up to the thief: "Seen!" then appears over them, and the figure is solid again. An invisible person is not found that way.
+
 ### What an enemy can do
 
 Pointing at an enemy, in the room or at the top, shows a box with its hit points, the damage of a blow and how many it has in a turn, everything that affects it, and what is special about it. **Red squares** are where it can walk in its next turn. The **pale line** goes round all that it can strike from there.

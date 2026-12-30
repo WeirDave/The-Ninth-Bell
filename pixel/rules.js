@@ -23,7 +23,12 @@ export const ABIL = {
   // Wren
   bow: { n: 'Short Bow', t: 'enemy', range: 9, d: 'Shoot for {dmg}. Cover makes the shot harder, height makes it easier.' },
   dagger: { n: 'Backstab', t: 'enemy', melee: 1, d: 'Stab for {dmg}. {times} from hiding, or if the enemy is flanked.' },
-  hide: { n: 'Hide', t: 'self', cd: 3, d: 'Takes no action. Vanish beside cover until you attack or use something.' },
+  hide: {
+    n: 'Hide',
+    t: 'self',
+    cd: 3,
+    d: 'Takes no action. Vanish beside cover until you act or are seen.',
+  },
   // Isaude
   mace: { n: 'Mace', t: 'enemy', melee: 1, d: 'Strike an enemy beside you for {dmg}. {more}' },
   cure: {

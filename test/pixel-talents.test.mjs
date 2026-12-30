@@ -222,7 +222,7 @@ test('hiding lasts through everything that Hide does not name, and ends with an 
     assert.ok(F.move(u, 3, 6));
     assert.ok(u.hidden, 'walking');
   }
-  for (const tal of [[], ['dusk']]) assert.match(about({ name: 'A', tal }, 'hide'), /until you attack or use something\.$/);
+  for (const tal of [[], ['dusk']]) assert.match(about({ name: 'A', tal }, 'hide'), /until you act or are seen\.$/);
 });
 test('the enemies leave a hidden defender alone, and one who comes close still sees them', () => {
   {
