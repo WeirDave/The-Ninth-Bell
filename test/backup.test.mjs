@@ -1,6 +1,8 @@
 // The saved games of the 3D version as a file.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { secureIds } from '../build/build.mjs';
 import { load, fakeUI } from './sim/load.mjs';
 import { DEEP, PIXEL, pack, plain } from '../pixel/keep.js';
 const M = await load(),
@@ -27,6 +29,18 @@ g.start(
 g.join('brannoc');
 g.enter('l1');
 
+test('three.js in the built game takes its ids from a secure source, and each is a UUID of its own', () => {
+  const code = secureIds(fs.readFileSync(new URL('../node_modules/three/build/three.core.js', import.meta.url), 'utf8')),
+    lut = code.match(/const _lut = \[[^\]]*\];/)[0],
+    made = code.match(/function generateUUID\(\) \{[\s\S]*?\n\}/)[0],
+    id = new Function(`${lut}\n${made}\nreturn generateUUID;`)(),
+    L = Array.from({ length: 200 }, id);
+  assert.doesNotMatch(made, /Math\.random/);
+  for (const q of L) assert.match(q, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.equal(new Set(L).size, L.length);
+  assert.throws(() => secureIds('const d0 = 1;'), /has changed/);
+});
+
 test('a file holds every slot, and puts each back where it was without touching the others', () => {
   for (let i = 0; i < 60; i++) g.pack.push(I.genItem(1 + (i % 6), i % 3, M.D.SPELLS, new Set()));
   assert.ok(g.save('auto') && g.save('2'));
@@ -43,6 +57,16 @@ test('a file holds every slot, and puts each back where it was without touching 
   put('auto', m);
   let q = M.Game.fromFile(M.Game.toFile()).games.auto.levels[id];
   assert.deepEqual([q.known, q.name], ['0<=>?o', 'b']);
+  // The signs just outside of 0 to o, each beside one that is only left alone in a map.
+  for (const [known, kept] of [
+    ['0<o', '0<o'],
+    ['0</', '0/'],
+    ['0<p', '0p'],
+  ]) {
+    m.levels[id].known = known;
+    put('auto', m);
+    assert.equal(M.Game.fromFile(M.Game.toFile()).games.auto.levels[id].known, kept);
+  }
   m.levels[id].known = '<img src=x>';
   put('auto', m);
   assert.doesNotMatch(M.Game.fromFile(M.Game.toFile()).games.auto.levels[id].known, /[<>]/);

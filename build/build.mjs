@@ -76,12 +76,32 @@ export async function build(out = 'The Ninth Bell.html') {
   fs.writeFileSync(path.join(root, out), html);
   return html.length;
 }
+/**
+ * three.js numbers its objects with ids from Math.random(), and code scanning takes these for secrets in every build. In the built game they come
+ * from the browser's secure source instead. If a new three.js makes them in another way, the build stops here, so that nobody has to notice it.
+ */
+export function secureIds(code) {
+  let n = 0;
+  const out = code.replace(/const (d[0-3]) = Math\.random\(\) \* 0xffffffff \| 0;/g, (_, d) => {
+    n++;
+    return `${d === 'd0' ? 'const ids = crypto.getRandomValues( new Uint32Array( 4 ) );\n\t' : ''}const ${d} = ids[ ${d[1]} ];`;
+  });
+  if (n !== 4) throw new Error(`generateUUID of three.js has changed: ${n} of 4 random numbers were found`);
+  return out;
+}
+const SECURE_IDS = {
+  name: 'secure-ids',
+  setup(b) {
+    b.onLoad({ filter: /[\\/]three\.core\.js$/ }, q => ({ contents: secureIds(fs.readFileSync(q.path, 'utf8')), loader: 'js' }));
+  },
+};
 /** The 3D version, which was the whole game up to version 1.5.0. */
 export async function build3D(out = 'The Ninth Bell 3D.html') {
   const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version,
     r = await esbuild.build({
       define: { VERSION: JSON.stringify(version) },
       entryPoints: [path.join(root, 'src/main.js')],
+      plugins: [SECURE_IDS],
       bundle: true,
       minify: true,
       format: 'iife',
