@@ -151,7 +151,7 @@ The party heals a little and receives gold and experience. Usually one of three 
 
 Somebody who reaches a new level gets another talent point.
 
-**When to go back to town?** When the potions are gone, or the row at the bottom says "Fewer spells" or "Fewer prayers". The dungeon stays as you left it, and rooms that have been won stay won.
+**When to go back to town?** When the potions are gone, or the row at the bottom says "Out of spells" or "Out of prayers". The dungeon stays as you left it, and rooms that have been won stay won.
 
 - The **Chapel** heals wounds. The inn does not.
 - The **Inn** brings back spells, prayers and arrows.

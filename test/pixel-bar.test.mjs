@@ -111,6 +111,32 @@ test('what is waiting for the next fight takes turns with the experience', async
   }
   assert.deepEqual([...seen].sort(), ['note', 'xp']);
 });
+test('the row speaks of spells and prayers only when all of them are used up', async () => {
+  const S = await playOn(game(1, FOUR, 100)),
+    [, , c, m] = S.party,
+    notes = async () => {
+      const seen = new Set();
+      for (let i = 0; i < 200; i++) {
+        await frame(1, 40);
+        for (const n of ['Fewer', 'Out of spells', 'Out of prayers']) if (see(n)) seen.add(n);
+      }
+      return [...seen];
+    },
+    spend = q => (q.spent = Object.fromEntries(Saga.castsLeft(q).map(u => [u.k, u.n])));
+  m.spent = { [Saga.castsLeft(m)[0].k]: 1 };
+  c.spent = { cure: 1 };
+  assert.equal(Saga.wearyOf(S).length, 2);
+  assert.deepEqual(await notes(), [], 'one cast is not worth a word');
+  spend(c);
+  assert.deepEqual(await notes(), ['Out of prayers']);
+  spend(m);
+  assert.deepEqual(await notes(), ['Out of spells']);
+  S.next.casts = 1;
+  assert.equal(Saga.goneOf(S), 'prayers');
+  S.next.casts = 0;
+  m.hp = c.hp = 0;
+  assert.equal(Saga.goneOf(S), '', 'the dead are not asked');
+});
 test('in a fight whoever has the turn is shown larger, and the arrows lead to the others', async () => {
   const S = game(1, FOUR, 100);
   Saga.descend(S, 1);

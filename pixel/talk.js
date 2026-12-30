@@ -56,7 +56,7 @@ import { OMENS } from './omens.js';
 import { taleIn, ownerOf, named, wish } from './tales.js';
 import { drawRoll, drawResult, resultOf, haveSeen, TUMBLE, KNOCKS } from './die.js';
 import { openTalk, answer, goOn, untold, maxOf, isDead, mayMove, move } from './market.js';
-import { magesOf, wearyOf, shortOf, stockOf, pointsOf, hasBetter } from './saga.js';
+import { goneOf, shortOf, stockOf, pointsOf, hasBetter } from './saga.js';
 
 // ---------- small people
 
@@ -137,7 +137,7 @@ const comingOf = S => [
   S.next?.casts && 'Spells +1 each',
   S.next?.dread && 'A harder fight',
   shortOf(S).length && `Low on ${stockOf(shortOf(S)[0]).ammo}`,
-  wearyOf(S).length && (magesOf(S).length ? 'Fewer spells' : 'Fewer prayers'),
+  goneOf(S) && `Out of ${goneOf(S)}`,
 ];
 /** Where the windows of the row stand behind the portraits. */
 const ONE = 177,

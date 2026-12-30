@@ -1002,6 +1002,16 @@ export const shortOf = S =>
   });
 /** Whoever has used up a spell or a prayer, which only a rest brings back. */
 export const wearyOf = S => S.party.filter(m => castsLeft(m).some(q => q.left < q.n));
+/** 'spells' or 'prayers', when nobody who is alive can cast any more of them before a rest, or ''. One spell cast is nothing to report: that is so after almost every fight. */
+export const goneOf = S => {
+  const all = S.party.filter(m => m.hp > 0).flatMap(castsLeft),
+    gone = k => {
+      const L = all.filter(q => ABIL[q.k][k]);
+      return L.length > 0 && L.every(q => !q.left);
+    };
+  // One more cast of each for the next fight means that there are spells after all.
+  return gone('sp') && !S.next?.casts ? 'spells' : gone('pr') ? 'prayers' : '';
+};
 /** Mages choose their spells and clerics their prayers when the party has rested, in a camp or at the inn, and at no other time. */
 export const magesOf = S => S.party.filter(m => isA(m, 'mage')),
   choosersOf = S => S.party.filter(m => isA(m, 'mage', 'cleric'));

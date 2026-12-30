@@ -684,7 +684,7 @@ The same fight can be tried again, or the party can be carried home. That costs 
 
 ## Resting
 
-Spells, prayers, "Lay on Hands", "Miracle", "Pillar of Light", and everything that is shot or thrown can be used only so often before the party has to rest. The lower right of the screen says when something runs low, for example "Fewer spells" or "Low on arrows".
+Spells, prayers, "Lay on Hands", "Miracle", "Pillar of Light", and everything that is shot or thrown can be used only so often before the party has to rest. The large picture in the row at the bottom says "Out of spells" or "Out of prayers" once all of them are used up, and "Low on arrows" when a third or less is left.
 
 | | A night at the inn | A camp in the halls |
 |---|---|---|
