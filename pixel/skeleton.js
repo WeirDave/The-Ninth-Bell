@@ -1,5 +1,5 @@
-// The skeleton that stands in an opened coffin, worked out as a relief: how far each point of it stands out, and how much light falls on it. fittings.js cuts
-// it into thin plates that stand one before the other, so that it is round from every side. No drawing.
+// The skeleton in an opened coffin, worked out as a relief: how far each point of it stands out, and how much light falls on it. fittings.js cuts
+// it into thin plates that stand one before the other, so that it is round from every side. walk.js draws one that lies on its back straight from the relief. No drawing.
 import { noise } from './noise.js';
 
 /** Its size in points, of which there are 128 to a square, and how many plates it is cut into. The outer columns and the lowest row stay empty. */
@@ -142,6 +142,11 @@ export function skeletonAt(k, u, v) {
   if (x < 0 || y < 0 || x >= WIDE || y >= HIGH) return 0;
   const i = y * WIDE + x;
   return made.z[i] >= 0 && made.z[i] >= k * APART ? made.light[i] : 0;
+}
+/** How far a point stands out, in points, or -1 where there is no bone. `x` and `y` are in points from the lower left corner. */
+export function heightAt(x, y) {
+  made ||= carve();
+  return x < 0 || y < 0 || x >= WIDE || y >= HIGH ? -1 : Math.min(PLATES, made.z[y * WIDE + x]);
 }
 /** Where plate `k` lies, from and to, counted from the back of the skeleton in squares. */
 export const plateAt = k => [(k * APART) / 128, ((k + 1) * APART) / 128];

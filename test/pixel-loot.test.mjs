@@ -11,7 +11,8 @@ const { KINDS, lootIn, smallIn, search } = await import('../pixel/loot.js'),
   { recruits } = await import('../pixel/party.js'),
   Walk = await import('../pixel/walk.js'),
   { Fight } = await import('./pixel-four.mjs'),
-  { paintRoom } = await import('../pixel/room.js');
+  { paintRoom } = await import('../pixel/room.js'),
+  { WIDE, HIGH } = await import('../pixel/skeleton.js');
 const levels = function* (n) {
   for (let seed = 1; seed <= n; seed++) for (let depth = 1; depth <= 6; depth++) yield [makeLevel(seed, depth), seed, depth];
 };
@@ -221,4 +222,67 @@ test('whoever lies in an opened coffin is a skeleton that stands free in it', ()
   const row = v => Array.from({ length: 80 }, (_, i) => (on(0, i / 4, v) ? '#' : ' ')).join('');
   assert.ok(row(16).trim().split(/ +/).length >= 2, 'two legs');
   assert.ok(row(28).trim().split(/ +/).length >= 3, 'arms beside the spine');
+});
+
+test('an opened coffin or tomb is hollow, with a skeleton lying in it, and a grave that was dug up is hollow and empty', () => {
+  for (const turned of [false, true])
+    for (const [k, open] of [
+      ['coffin', true],
+      ['effigy', true],
+      ['tomb', true],
+      ['grave', false],
+    ]) {
+      const parts = fitting('long', k, turned, open),
+        lies = parts.filter(p => p.lie),
+        [from, to, left, right] = turned ? ['y0', 'y1', 'x0', 'x1'] : ['x0', 'x1', 'y0', 'y1'],
+        // Whatever covers a point near the head end, from the top.
+        over = (a, d) => Math.max(...parts.filter(p => !p.lie && p[from] < a && p[to] > a && p[left] < d && p[right] > d).map(p => p.z1)),
+        rim = over(0.16, 0.5);
+      assert.ok(rim - over(0.5, 0.5) >= 0.07, `${k} is hollow`);
+      assert.equal(lies.length, k === 'grave' ? 0 : 1, k);
+      for (const p of lies) {
+        assert.equal(p.z0, over(0.5, 0.5), 'it lies on the floor of it');
+        assert.ok(p.z1 <= rim, 'and not higher than the rim');
+        assert.ok(p.z1 <= Math.min(...parts.filter(q => !q.lie && q[from] > 0.9 && q.z0 >= rim).map(q => q.z0)), 'nor through the lid');
+        assert.equal(p.turned, turned);
+        // The whole relief fits on the box, in both directions.
+        assert.ok(Math.abs((p[to] - p[from]) / p.lie - HIGH / 128) < 1e-6 && Math.abs((p[right] - p[left]) / p.lie - WIDE / 128) < 1e-6);
+      }
+    }
+});
+
+test('the skeleton in an opened coffin is seen from beside it', () => {
+  let seen = 0;
+  for (const [L] of levels(3))
+    for (const R of L.rooms) {
+      R.cleared = true;
+      for (const t of lootIn(L, R)) {
+        if (t.what !== 'coffin' || !t.wide) continue;
+        const flat = Number.isInteger(t.cx),
+          D = Walk.dress(L),
+          x = t.cx - (flat ? 0.5 : 0.95),
+          y = t.cy - (flat ? 0.95 : 0.5),
+          i = Math.floor(y) * D.w + Math.floor(x);
+        if (D.block[i] || D.shapes[i]) continue;
+        const look = () => {
+          L.rev = (L.rev || 0) + 1;
+          Walk.enterWalk(L, { x, y, a: Math.atan2(t.cy - (flat ? 0 : 0.3) - y, t.cx - (flat ? 0.3 : 0) - x) });
+          for (let n = 0; n < 4; n++) Walk.updateWalk(16, {});
+          return new Uint32Array(Walk.paint().data.buffer.slice(0));
+        };
+        (R.had ||= {})[[t.x - R.x, t.y - R.y]] = 1;
+        const full = look(),
+          parts = fitting('long', 'coffin', !flat, true),
+          p = parts.splice(
+            parts.findIndex(q => q.lie),
+            1,
+          )[0],
+          bare = look();
+        parts.push(p);
+        const n = full.filter((c, j) => c !== bare[j]).length;
+        assert.ok(n > 1000, `${n} points of it`);
+        if (++seen === 4) return;
+      }
+    }
+  assert.fail('no coffin to look into');
 });

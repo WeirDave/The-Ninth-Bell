@@ -66,6 +66,8 @@ export const STUFF = {
   dark: ['1c1622', () => 1],
   // The inside of a coffin: planks from top to bottom, hardly to be seen.
   lining: ['3a2a2a', (u, v) => (u % 6 < 0.6 ? 0.45 : 0.85 + lump(u, v / 9, 1) * 0.25)],
+  // The inside of a stone tomb, which gets darker towards its floor.
+  pit: [null, (u, v) => 0.2 + Math.min(1, v / 18) * 0.35],
   twist: [null, (u, v) => ((u + v * 1.1) % 16 < 3 ? 0.58 : (u + v * 1.1) % 16 < 6 ? 0.86 : 1.06)],
   books: [
     '8a3c3c',
@@ -140,6 +142,21 @@ const kit = (box, drum) => {
       box(1.86, 1.94, 0.18, 0.82, h - 0.06, h + 0.04, stone);
       return h - 0.02;
     },
+    /** A long box without a lid, whose walls are `t` thick. One can look down to its floor, which is at `bed`. */
+    hollow([a0, a1, d0, d1, z0, z1], t, bed, tex, inside, floor, top) {
+      const more = top && { top };
+      box(a0 + t, a1 - t, d0 + t, d1 - t, z0, bed, floor);
+      for (const d of [d0, d1 - t]) box(a0, a1, d, d + t, z0, z1, tex, more);
+      for (const a of [a0, a1 - t]) box(a, a + t, d0 + t, d1 - t, z0, z1, tex, more);
+      const n = 0.008;
+      for (const d of [d0 + t, d1 - t - n]) box(a0 + t, a1 - t, d, d + n, bed, z1 - 0.015, inside);
+      for (const a of [a0 + t, a1 - t - n]) box(a, a + n, d0 + t + n, d1 - t - n, bed, z1 - 0.015, inside);
+    },
+    /** The skeleton on its back, lying close under the rim so that it is seen from the side as well, with its skull at `a`, `s` times as large as the one that stands. */
+    remains(a, z, s = 1.5) {
+      const w = (WIDE / 256) * s;
+      box(a, a + (HIGH / 128) * s, 0.5 - w, 0.5 + w, z, z + 0.07, 'skeleton0', { lie: s });
+    },
     heap(tex) {
       each(
         [
@@ -177,13 +194,11 @@ const LONG = {
     box(0.28, 1.72, 0.46, 0.54, 0.42, 0.45, 'iron');
     box(0.62, 0.7, 0.28, 0.72, 0.42, 0.45, 'iron');
   },
-  grave(box, drum) {
+  grave(box, drum, S) {
     // The lid has been pushed aside, and nobody lies in it.
     box(0.06, 1.94, 0.06, 0.94, 0, 0.08, 'slab');
-    box(0.13, 1.87, 0.13, 0.87, 0.08, 0.36, 'slab');
-    box(0.22, 1.78, 0.22, 0.78, 0.36, 0.37, 'dark');
+    S.hollow([0.13, 1.87, 0.13, 0.87, 0.08, 0.38], 0.09, 0.11, 'slab', 'pit', 'earth');
     box(1.05, 1.95, 0.05, 0.95, 0.38, 0.46, 'slab');
-    drum(0.3, 0.34, 0.05, 0.37, 0.39, 'ash');
   },
   bier(box, drum) {
     box(0.1, 1.9, 0.14, 0.86, 0, 0.1, 'slab');
@@ -644,17 +659,22 @@ const SMALL = Object.fromEntries(Object.entries(small).map(([k, f]) => [k, (box,
 /** How things look once they have been searched. Whatever is not here looks as before. */
 const OPEN = {
   long: {
-    coffin(box) {
+    coffin(box, drum, S) {
       for (const a of [0.35, 1.5]) box(a, a + 0.1, 0.16, 0.84, 0, 0.16, 'timber');
-      box(0.14, 1.86, 0.2, 0.8, 0.16, 0.38, 'board');
-      box(0.18, 1.82, 0.24, 0.76, 0.38, 0.39, 'dark');
+      S.hollow([0.14, 1.86, 0.2, 0.8, 0.16, 0.39], 0.04, 0.31, 'board', 'lining', 'lining');
+      S.remains(0.24, 0.31);
       // The lid lies across the foot of it.
       box(1.1, 1.52, 0.04, 0.96, 0.39, 0.45, 'timber');
     },
-    effigy(box) {
+    // The plain tomb. walk.js builds it on the foot that it had before.
+    tomb(box, drum, S) {
+      S.hollow([0.13, 1.87, 0.13, 0.87, 0.07, 0.4], 0.09, 0.32, 'tomb', 'pit', 'pit', 'slab');
+      S.remains(0.26, 0.32);
+    },
+    effigy(box, drum, S) {
       box(0.06, 1.94, 0.06, 0.94, 0, 0.08, 'slab');
-      box(0.13, 1.87, 0.13, 0.87, 0.08, 0.36, 'slab');
-      box(0.22, 1.78, 0.22, 0.78, 0.36, 0.37, 'dark');
+      S.hollow([0.13, 1.87, 0.13, 0.87, 0.08, 0.38], 0.09, 0.3, 'slab', 'pit', 'pit');
+      S.remains(0.26, 0.3);
       box(0.95, 1.95, 0.05, 0.95, 0.38, 0.44, 'slab');
       box(1.05, 1.66, 0.34, 0.66, 0.44, 0.53, 'marble');
       box(1.66, 1.76, 0.36, 0.64, 0.44, 0.61, 'marble');
@@ -709,16 +729,23 @@ const made = {};
 /**
  * The parts of a thing, as { k: 'box', x0, y0, x1, y1, z0, z1, tex } and { k: 'drum', x, y, r, z0, z1, tex }, counted from its first square. `turned`
  * lays a long thing from the north to the south, and `open` shows it as it looks once it has been searched. Returns null for the plain pillar and tomb, which each view draws in its own way.
+ * A box with `top` has a different picture there, and one with `lie` is the relief of skeleton.js on its back, enlarged that many times.
  */
 export function fitting(sort, kind, turned = false, open = false) {
   const f = (open && OPEN[sort]?.[kind]) || PIECES[sort][kind];
   if (!f) return null;
   return (made[[sort, kind, turned, open]] ||= (() => {
     const L = [],
-      box = (a0, a1, d0, d1, z0, z1, tex) =>
-        L.push(
-          turned ? { k: 'box', x0: d0, x1: d1, y0: a0, y1: a1, z0, z1, tex } : { k: 'box', x0: a0, x1: a1, y0: d0, y1: d1, z0, z1, tex },
-        ),
+      box = (a0, a1, d0, d1, z0, z1, tex, more) =>
+        L.push({
+          k: 'box',
+          ...(turned ? { x0: d0, x1: d1, y0: a0, y1: a1 } : { x0: a0, x1: a1, y0: d0, y1: d1 }),
+          z0,
+          z1,
+          tex,
+          ...more,
+          ...(more?.lie && { turned }),
+        }),
       drum = (a, d, r, z0, z1, tex) => L.push({ k: 'drum', x: turned ? d : a, y: turned ? a : d, r, z0, z1, tex });
     f(box, drum, kit(box, drum));
     return L;

@@ -178,7 +178,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `townsfolk.js`, `monsters.js` | The people of Vessen, and the enemies |
 | `themes.js` | The pool of rooms: the name of each, what it was for, and which furniture and walls it has, and whether it has a floor plan of its own or lies in silence. `dungeon.js` takes the rooms of a level from it |
 | `fittings.js` | The furniture of these rooms, as boxes and drums, for the halls and for fights |
-| `skeleton.js` | The skeleton in an opened coffin, as a relief that is cut into thin plates |
+| `skeleton.js` | The skeleton in an opened coffin, as a relief: cut into thin plates where it stands, and drawn point by point where it lies |
 | `loot.js` | What can be searched in a room, what is in it, and the small things along the walls. All of it follows from the plan of the room, so a saved game only keeps what has been searched |
 | `hangings.js` | What is on their walls, for the halls and for fights |
 | `stands.js` | The candles and the hourglass |

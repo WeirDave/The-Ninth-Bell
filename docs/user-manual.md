@@ -420,7 +420,7 @@ A click on a place that has been explored closes the map and walks the party the
 - **Encounters** stand in the halls. Two of them have a room of their own, which has to be walked into. One is the Old Cistern in the Undercroft: a pool with a chest in the middle, and a wheel that lets the water out. Turning the wheel can wake what lives in the water, and then it has to be fought.
 - **Notes** tell the story. Each one that has been read is kept in the journal.
 - **Chests** hold gold, potions and finds.
-- **Coffins, tombs, urns, crates, sacks, jars, desks and old clothes** can be searched with `F` or a click, each of them once, as soon as the room has been cleared. There are a few gold pieces in some of them, a healing potion in a few, and nothing in the rest. Coffins, tombs, crates and sacks then stay open.
+- **Coffins, tombs, urns, crates, sacks, jars, desks and old clothes** can be searched with `F` or a click, each of them once, as soon as the room has been cleared. There are a few gold pieces in some of them, a healing potion in a few, and nothing in the rest. Coffins, tombs, crates and sacks then stay open, and a skeleton lies in an opened coffin or tomb.
 - **Something odd** is a meeting or a discovery with choices to make.
 - **Lanterns** are the short way home. See below.
 

@@ -16,6 +16,7 @@ import { OMENS } from './omens.js';
 import { outfit, build } from './outfit.js';
 import { WALLS, numbered, pieceAt, themeOf } from './themes.js';
 import { fitting } from './fittings.js';
+import { PLATES, heightAt } from './skeleton.js';
 import { KINDS, lootIn, smallIn } from './loot.js';
 import { GLOWS, OLD } from './hangings.js';
 import { lives, townsman } from './townsfolk.js';
@@ -275,7 +276,19 @@ function searchable(D, R) {
 function stand(D, X, Y, z, parts, more) {
   for (const q of parts)
     if (q.k === 'drum') drum(D, X + q.x, Y + q.y, q.r, z + q.z0, z + q.z1, q.tex, q.tex, more);
-    else box(D, X + q.x0, Y + q.y0, X + q.x1, Y + q.y1, z + q.z0, z + q.z1, q.tex, q.tex, more);
+    else
+      box(
+        D,
+        X + q.x0,
+        Y + q.y0,
+        X + q.x1,
+        Y + q.y1,
+        z + q.z0,
+        z + q.z1,
+        q.tex,
+        q.top || q.tex,
+        q.lie ? { ...more, lie: q.lie, turned: q.turned } : more,
+      );
 }
 /** The plain tomb of a room without a purpose. An open one has its lid pushed aside. */
 function grave(D, X, Y, z, flat, open, more) {
@@ -283,7 +296,8 @@ function grave(D, X, Y, z, flat, open, more) {
     d = 3 - w,
     slip = open ? 0.9 : 0;
   box(D, X + 0.06, Y + 0.06, X + w - 0.06, Y + d - 0.06, z, z + 0.07, 'slab', 'slab', more);
-  box(D, X + 0.13, Y + 0.13, X + w - 0.13, Y + d - 0.13, z + 0.07, z + 0.4, 'tomb', open ? 'dark' : 'slab', more);
+  if (open) stand(D, X, Y, z, fitting('long', 'tomb', !flat, true), more);
+  else box(D, X + 0.13, Y + 0.13, X + w - 0.13, Y + d - 0.13, z + 0.07, z + 0.4, 'tomb', 'slab', more);
   box(
     D,
     X + 0.05 + (flat ? slip : 0),
@@ -2152,6 +2166,36 @@ function over(c, t, lo, hi, u, tex, dim, base) {
       }
     }
 }
+/**
+ * One column of the skeleton on its back, from the near end of its box to the far one. Every point of it is as high as its relief, so whatever
+ * is nearer hides what is behind it, and between the bones the floor under it is left as it is.
+ */
+function relief(S, c, rx, ry, t0, t1, P) {
+  if (ez <= S.z1) return;
+  const n = P.k / S.lie,
+    high = (S.z1 - S.z0) / PLATES,
+    row = (z, t) => Math.max(0, Math.ceil(hor + ((ez - z) * PF) / t - 0.5));
+  let low = Math.min(PH, row(S.z0, t0));
+  for (let t = t0; t < t1; t += Math.max(0.5 / n, t / PF / 2)) {
+    const x = ex + rx * t,
+      y = ey + ry * t,
+      // The skull lies at the near end of the box, where `a` begins in fittings.js.
+      u = Math.floor((S.turned ? x - S.x0 : y - S.y0) * n),
+      v = Math.floor((S.turned ? S.y1 - y : S.x1 - x) * n),
+      h = heightAt(u, v),
+      top = row(S.z0 + Math.max(0, h) * high, t);
+    if (h >= 0 && top < low) {
+      const k = Math.min(FN - 1, (t * FT) | 0),
+        q = P.d[u * P.h + v];
+      for (let j = top, o = j * PW + c; j < low; j++, o += PW) {
+        if (t >= zb[o]) continue;
+        out[o] = lit(q, SR * fogL[k] + fogR[k], SG * fogL[k] + fogG[k], SB * fogL[k] + fogB[k], pay[((j & 3) << 2) | (c & 3)]);
+        zb[o] = t;
+      }
+    }
+    low = Math.min(low, top);
+  }
+}
 /** A box or a drum standing in the room, with its sides and its top or underside. */
 function block(S, T) {
   const drumlike = S.k === 'drum',
@@ -2219,6 +2263,10 @@ function block(S, T) {
     SR = r0;
     SG = g0;
     SB = b0;
+    if (S.lie) {
+      relief(S, c, rx, ry, Math.max(t0, NEAR), t1, tex[0]);
+      continue;
+    }
     if (t0 > NEAR) over(c, t0, S.z0, S.z1, u, tex, dim, S.z0);
     // A plate with holes is too thin to have a top.
     if ((up || under) && !tex.holes) {
