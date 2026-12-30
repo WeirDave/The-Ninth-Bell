@@ -31,8 +31,8 @@ const flat = s => s.replace(/\s+/g, ' ').trim();
 
 test('it is switched in the settings, and stays', async () => {
   await push('Settings');
-  await push('Text: Normal');
-  assert.ok(large.on && button('Text: Large'));
+  await push('Text size: Normal');
+  assert.ok(large.on && button('Text size: Large'));
   assert.equal(JSON.parse(saved['ninthbell.pixel.opt']).large, true);
   settings(false);
 });

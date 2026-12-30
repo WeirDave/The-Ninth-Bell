@@ -165,6 +165,21 @@ test('the focus moves into a panel, stays in it with Tab, and goes back to the g
   key('Tab');
   assert.equal(ui.panel, null, 'Tab still opens and closes the map');
 });
+test('the settings that both versions have come first, with the names of the pixel version and in its order', async () => {
+  const src = fs.readFileSync(new URL('../pixel/screens.js', import.meta.url), 'utf8'),
+    shared = ['Fight speed', 'Sound', 'Music', 'Mist in the halls', 'Shaking and flashing'],
+    at = shared.map(n => src.indexOf(`'${n}'`, src.indexOf('export function drawSettings')));
+  assert.ok(
+    at.every((n, i) => n > (at[i - 1] ?? 0)),
+    'the pixel version has them in this order',
+  );
+  const U = await playing();
+  U.ui.open('settings');
+  const names = U.$$('.prefs .set span').map(e => e.textContent.split(':')[0]);
+  assert.deepEqual(names.slice(0, 5), shared);
+  assert.ok(names.indexOf('Text size') < names.indexOf('Volume of everything'));
+  assert.ok(names.indexOf('Volume of everything') < names.indexOf('Graphics'));
+});
 test('building a panel anew leaves the focus where it was', async () => {
   const U = await playing(),
     { ui, key, $ } = U;
@@ -403,7 +418,7 @@ test('"How to play" is in sections, and a hint that was missed can be read there
   assert.deepEqual(t.sort(), ['About turns.', 'Something to know.']);
   assert.equal(g.hints.pauses, 3);
 });
-test('with "Motion" reduced nothing blinks or shakes and only the player moves the camera; at first it follows the system', async () => {
+test('with "Shaking and flashing" off nothing blinks or shakes and only the player moves the camera; at first it follows the system', async () => {
   const was = globalThis.matchMedia;
   try {
     const U = open(),
@@ -413,12 +428,12 @@ test('with "Motion" reduced nothing blinks or shakes and only the player moves t
     assert.ok(g.still);
     assert.ok(U.doc.body.classList.contains('still'));
     ui.open('settings');
-    assert.equal(U.btn('Motion: Reduced').ariaPressed, 'true');
-    go(U, 'Motion: Full');
+    assert.equal(U.btn('Shaking and flashing: Off').ariaPressed, 'true');
+    go(U, 'Shaking and flashing: On');
     assert.ok(!g.still, 'a choice counts for more than the system');
     assert.ok(!U.doc.body.classList.contains('still'));
     assert.equal(JSON.parse(localStorage.getItem('ninthbell.opt')).motion, 1);
-    go(U, 'Motion: Reduced');
+    go(U, 'Shaking and flashing: Off');
   } finally {
     globalThis.matchMedia = was;
   }

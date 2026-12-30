@@ -1,4 +1,4 @@
-// How much may move by itself. Until the player has chosen under "Settings", "Motion", the wish of the operating system counts.
+// How much may move by itself. Until the player has chosen under "Settings", "Shaking and flashing", the wish of the operating system counts.
 const wish = () => {
   try {
     return matchMedia('(prefers-reduced-motion: reduce)').matches;

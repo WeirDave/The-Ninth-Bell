@@ -47,7 +47,6 @@ import { ORDINARY, GENTLE, STRONGER, strength, harder, readStrength } from './da
 import { check, drawNews, drawUpdate, news, onDisk, VERSION_NOW } from './update.js';
 import { otherAt } from './other.js';
 import { about, drawAbout } from './about.js';
-import { devOn, devTools } from './dev.js';
 import { drawKeys, keyPage } from './keypage.js';
 import { large } from './large.js';
 import { drawSlots, slots } from './slots.js';
@@ -344,15 +343,23 @@ function drawDelete(G) {
   wideButton(W / 2 + 4, 160, 110, 'No, keep it', () => settings(false));
   cursorAt('start');
 }
-/** The settings, opened from the title: two columns, each setting with its value and what that value does. A description is one line, so that an empty line stays between two settings. With `during` they lie over a game, where nothing can be done to the saved one. */
+/** The settings, opened from the title: two columns, each setting with its value and what that value does. A description is one line, so that an empty line stays between two settings. `during` is given when they lie over a game, and leads from it to the title. The same buttons are there then, but what would take the game away from under the player is grey. */
 export function drawSettings(G, during = false) {
   if (keyPage()) {
     drawKeys();
     return;
   }
+  if (during && about()) {
+    drawAbout();
+    return;
+  }
+  if (during && backup()) {
+    drawBackup(G, during);
+    return;
+  }
   const S = G.S,
     live = S && S.stage !== 'done',
-    prior = !during && G.before,
+    prior = G.before,
     wide = canFill(),
     disk = onDisk(),
     WIDE = 228,
@@ -498,32 +505,38 @@ export function drawSettings(G, during = false) {
           t: ui.now,
         };
       },
-      true,
+      !during,
       14,
     );
-  if (S && !during)
-    wideButton(8, 236, 107, 'Delete saved game', () => {
-      asking = true;
-      SFX.tick();
-    });
+  if (S)
+    wideButton(
+      8,
+      236,
+      107,
+      'Delete saved game',
+      () => {
+        asking = true;
+        SFX.tick();
+      },
+      !during,
+    );
   if (!touch) wideButton(119, 236, 44, 'Keys', () => keyPage(true));
-  wideButton(281, 236, 81, `Text: ${opt.large ? 'Large' : 'Normal'}`, () => {
+  wideButton(261, 236, 101, `Text size: ${opt.large ? 'Large' : 'Normal'}`, () => {
     SFX.tick();
     large.on = opt.large = !opt.large;
     sized = ui.now;
     keepOpt();
   });
-  if ((sized !== null && ui.now - sized < 5000) || inBox({ x: 281, y: 236, w: 81, h: 23 }))
+  if ((sized !== null && ui.now - sized < 5000) || inBox({ x: 261, y: 236, w: 101, h: 23 }))
     text(8, 261, 'For conversations, notes, the journal, messages and the help in a fight.', DIM);
-  if (!during) {
-    wideButton(W - 114, 236, 84, 'Backup', () => backup(true));
-    wideButton(W - 82, 6, 55, 'About', () => about(true), true, 14);
-    cursorAt('away');
-  } else wideButton(W - 127, 6, 100, devOn() ? 'Exit dev tools' : 'Dev tools', devTools, true, 14);
-  if (during) cursorAt('away');
+  else if (during && (inBox({ x: 8, y: 236, w: 107, h: 23 }) || (prior && inBox({ x: 312, y: 215, w: 158, h: 14 }))))
+    text(8, 261, 'Not during a game. "Quit" in the menu leads to the title.', DIM);
+  wideButton(W - 114, 236, 84, 'Backup', () => backup(true));
+  wideButton(W - 82, 6, 55, 'About', () => about(true), true, 14);
+  cursorAt('away');
   if (fresh) mid(W / 2, 218, gone.s, GREEN);
   if (VERSION_NOW) right(W - 8, 260, 'Version ' + VERSION_NOW, DIM);
-  wideButton(167, 236, 110, 'Done', () => settings(false));
+  wideButton(167, 236, 90, 'Done', () => settings(false));
 }
 /** Everything silent, or as loud again as it was: the key Del and the speaker. */
 export function silence() {

@@ -184,7 +184,7 @@ A button with a key shows it in brackets, such as "(J)ournal" or "(F) Go on". Th
 
 ### Large text
 
-"Text: Normal", at the bottom of the [settings](#settings), changes to "Text: Large". Letters are then two thirds larger in conversations, notes, the journal, the messages in the halls, the help in the first fight, and what is told about an action whose button is pointed at. What does not fit on one page goes on to the next with "More", or `F`. Everything said is then there at once, also with "Word by word". The other screens stay as they are.
+"Text size: Normal", at the bottom of the [settings](#settings), changes to "Text size: Large". Letters are then two thirds larger in conversations, notes, the journal, the messages in the halls, the help in the first fight, and what is told about an action whose button is pointed at. What does not fit on one page goes on to the next with "More", or `F`. Everything said is then there at once, also with "Word by word". The other screens stay as they are.
 
 ### With a screen reader
 
@@ -928,7 +928,7 @@ Once an ending has been seen, the button "Extra rules" stands beside "Enemies" o
 | **Look for new versions** | **On** · Off | Whether the game looks for a newer version when it starts. See [Updating](#updating). Not shown on the web page. |
 | **Full screen** | **On** · Off | Whether the game fills the screen when it is begun or continued. Shown only where the browser allows it. An iPhone does not: ["Add to Home Screen"](#phones-and-tablets) takes its place there. |
 
-"Keys" and "Text: Normal", at the bottom, lead to [other keys](#changing-the-keys) and [larger letters](#large-text). On the title screen, "Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it. "About", at the upper right, says who made the game, under which license, what it sends and where to get help. The button "Dev tools", there and at the upper right of "Settings" during a game, is for [testing the game](development.md#dev-tools) and asks for a password. "Bring back the earlier game" stands above "Backup" when there is one. See [Saved Games](#saved-games).
+"Keys" and "Text size: Normal", at the bottom, lead to [other keys](#changing-the-keys) and [larger letters](#large-text). "Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it. "About", at the upper right, says who made the game, under which license, what it sends and where to get help. The button "Dev tools", there, is for [testing the game](development.md#dev-tools) and asks for a password. "Bring back the earlier game" stands above "Backup" when there is one. During a game, the same buttons are in the same places, but "Delete saved game" and "Bring back the earlier game" are grey: they can only be used from the title screen. See [Saved Games](#saved-games).
 
 ---
 
@@ -952,7 +952,7 @@ They are separate, so a game begun on the web page does not appear in the downlo
 
 ### Backup
 
-"Settings" on the title screen has the button "Backup" at the lower right.
+"Settings" has the button "Backup" at the lower right, on the title screen and during a game. A file that is loaded during a game leads to the title screen, where "Continue" goes on with it.
 
 | Button | What it does |
 |---|---|

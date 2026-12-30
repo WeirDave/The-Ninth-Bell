@@ -306,8 +306,43 @@ export const Panels = {
     );
     p.append(el('p', 'note', MODES[g.mode].d));
   },
-  moreSettings(p) {
+  /** The settings that the pixel version has as well, in its order. */
+  sharedSettings(p) {
     const o = this.g.opt;
+    this.seg(
+      p,
+      'Mist in the halls',
+      [
+        ['Off', 'off'],
+        ['Light', 'light'],
+        ['Heavy', 'heavy'],
+      ],
+      () => o.mist || 'light',
+      x => {
+        o.mist = x;
+      },
+    );
+    this.seg(
+      p,
+      'Shaking and flashing',
+      [
+        ['On', 1],
+        ['Off', 0],
+      ],
+      () => (still(o) ? 0 : 1),
+      x => {
+        o.motion = x;
+        this.applyOpt();
+      },
+    );
+    p.append(
+      el(
+        'p',
+        'note',
+        'With "Off", nothing blinks, shakes or sways, and the camera moves only when you move it. Until you choose, this follows the setting of your system.',
+      ),
+    );
+    this.newsSetting(p);
     if (canFill())
       this.seg(
         p,
@@ -336,39 +371,9 @@ export const Panels = {
         this.applyOpt();
       },
     );
-    this.seg(
-      p,
-      'Dungeon mist',
-      [
-        ['Off', 'off'],
-        ['Light', 'light'],
-        ['Heavy', 'heavy'],
-      ],
-      () => o.mist || 'light',
-      x => {
-        o.mist = x;
-      },
-    );
-    this.seg(
-      p,
-      'Motion',
-      [
-        ['Full', 1],
-        ['Reduced', 0],
-      ],
-      () => (still(o) ? 0 : 1),
-      x => {
-        o.motion = x;
-        this.applyOpt();
-      },
-    );
-    p.append(
-      el(
-        'p',
-        'note',
-        'Reduced: nothing blinks, shakes or sways, and the camera moves only when you move it. Until you choose, this follows the setting of your system.',
-      ),
-    );
+  },
+  moreSettings(p) {
+    const o = this.g.opt;
     this.seg(
       p,
       'Camera shake',
@@ -394,6 +399,5 @@ export const Panels = {
         o.grid = x;
       },
     );
-    this.newsSetting(p);
   },
 };

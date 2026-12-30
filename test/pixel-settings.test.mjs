@@ -123,18 +123,31 @@ test('all fourteen settings fit with their descriptions, whatever is chosen and 
   }
   settings(false);
 });
-test('during a game the settings offer the same rows, but nothing that is about the saved game', async () => {
+test('the settings are the same during a game, and only what would take that game away cannot be pressed', async () => {
   const { drawSettings } = await import('../pixel/screens.js'),
-    G = { S: { stage: 'fight', party: [], grim: true } };
+    G = { S: { stage: 'fight', party: [], grim: true }, before: {} },
+    seen = during => {
+      ui.hot = [];
+      words.length = 0;
+      drawSettings(G, during);
+      return { hot: ui.hot.map(b => [b.x, b.y, b.w, b.s].join()), words: words.map(String) };
+    };
   settings(true);
-  ui.hot = [];
-  drawSettings(G, true);
-  assert.equal(ui.hot.filter(b => b.w === 228).length, 14);
+  ui.ptr = { x: -1, y: -1 };
+  const title = seen(false),
+    game = seen(() => {});
+  assert.deepEqual(game.words, title.words, 'every word is in the same place');
   assert.deepEqual(
-    ui.hot.filter(b => b.w !== 228).map(b => b.w),
-    [81, 100, 110],
-    'only the size of the text, the dev tools and "Done"',
+    title.hot.filter(b => !game.hot.includes(b)).map(b => b.split(',')[3]),
+    ['Bring back the earlier game', 'Delete saved game'],
   );
+  assert.ok(game.hot.every(b => title.hot.includes(b)));
+  // Pointed at or tapped, a grey button says why.
+  ui.ptr = { x: 20, y: 240 };
+  const said = seen(() => {}).words.filter(w => !game.words.includes(w));
+  assert.equal(said.length, 1);
+  assert.ok(+said[0].split(',')[2] < 380, 'the version of the game stands to the right of it');
+  ui.ptr = { x: -1, y: -1 };
   settings(false);
 });
 test('"Sound" goes through every volume to "Off", and old settings are as loud as before', async () => {

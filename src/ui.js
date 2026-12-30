@@ -2588,34 +2588,67 @@ export class UI {
   }
   // ---- menus ----
   // give the keyboard back to the game
+  /** What the pixel version has too comes first, with the names and in the order it has there: see drawSettings in pixel/screens.js. The rest follows. */
   settings(p) {
     const g = this.g,
-      v = getVol();
-    for (const [k, n] of [
-      ['master', 'Volume'],
-      ['music', 'Music'],
-      ['sfx', 'Effects'],
-    ]) {
-      const l = el('label', 'set'),
-        t = el('span'),
-        i = el('input'),
-        show = x => (t.textContent = `${n}: ${x > 0 ? Math.round(x * 100) + '%' : 'off'}`);
-      l.append(t);
-      show(v[k]);
-      i.type = 'range';
-      i.min = 0;
-      i.max = 1;
-      i.step = 0.05;
-      i.value = v[k];
-      i.oninput = () => {
-        setVol({ [k]: +i.value });
-        show(+i.value);
-        this.saveOpt();
+      v = getVol(),
+      slider = (k, n) => {
+        const l = el('label', 'set'),
+          t = el('span'),
+          i = el('input'),
+          show = x => (t.textContent = `${n}: ${x > 0 ? Math.round(x * 100) + '%' : 'off'}`);
+        l.append(t);
+        show(v[k]);
+        i.type = 'range';
+        i.min = 0;
+        i.max = 1;
+        i.step = 0.05;
+        i.value = v[k];
+        i.oninput = () => {
+          setVol({ [k]: +i.value });
+          show(+i.value);
+          this.saveOpt();
+        };
+        i.onpointerup = () => i.blur();
+        l.append(i);
+        p.append(l);
       };
-      i.onpointerup = () => i.blur();
-      l.append(i);
-      p.append(l);
-    }
+    this.seg(
+      p,
+      'Fight speed',
+      [
+        ['Slow', 0.5],
+        ['Steady', 0.75],
+        ['Normal', 1],
+      ],
+      () => g.opt.speed || 1,
+      x => {
+        g.opt.speed = x;
+      },
+    );
+    slider('sfx', 'Sound');
+    slider('music', 'Music');
+    this.sharedSettings(p);
+    p.append(
+      this.btn('Keys', () => this.open('keys'), 'wide1'),
+      el('h3', '', 'Only in the 3D version'),
+    );
+    slider('master', 'Volume of everything');
+    if (g.playing) this.modeRow(p);
+    if (!g.playing || g.mode === 'free')
+      for (const k in AUTO)
+        this.seg(
+          p,
+          AUTO[k],
+          [
+            ['On', true],
+            ['Off', false],
+          ],
+          () => g.opt.auto[k],
+          on => {
+            g.opt.auto = { ...g.opt.auto, [k]: on };
+          },
+        );
     this.seg(
       p,
       'Graphics',
@@ -2635,34 +2668,6 @@ export class UI {
     p.append(
       el('p', 'note', 'If the picture stutters, try a lower setting for the graphics. A limit keeps a computer cooler and quieter.'),
     );
-    this.seg(
-      p,
-      'Battle speed',
-      [
-        ['Slow', 0.5],
-        ['Steady', 0.75],
-        ['Normal', 1],
-      ],
-      () => g.opt.speed || 1,
-      x => {
-        g.opt.speed = x;
-      },
-    );
-    if (g.playing) this.modeRow(p);
-    if (!g.playing || g.mode === 'free')
-      for (const k in AUTO)
-        this.seg(
-          p,
-          AUTO[k],
-          [
-            ['On', true],
-            ['Off', false],
-          ],
-          () => g.opt.auto[k],
-          on => {
-            g.opt.auto = { ...g.opt.auto, [k]: on };
-          },
-        );
     this.moreSettings(p);
   }
   /** A game that is begun, continued or loaded from the title fills the screen, unless that is turned off or the window does so by itself. */
@@ -2973,7 +2978,6 @@ export class UI {
     const p = this.frameP(m, 'Settings', 'menu prefs');
     this.settings(p);
     p.append(
-      this.btn('Keys', () => this.open('keys'), 'wide1'),
       this.btn('Back', () => this.open(this.g.playing ? 'menu' : 'title'), 'sm'),
       el('p', 'note', `Version ${VERSION_NOW}`),
     );

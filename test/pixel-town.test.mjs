@@ -1735,7 +1735,7 @@ test('no words lie over others on the title and in its settings, whatever is sav
   check('Delete saved game');
   settings(false);
   check('back in the settings');
-  ui.hot.find(b => b.w === 110).fn();
+  ui.hot.find(b => b.s === 'Done').fn();
   check('Done');
   assert.equal(ui.hot.filter(b => b.w === 228).length, 0, '"Done" leads back to the title');
   ui.now += 5000;

@@ -245,6 +245,40 @@ test('the button "Share" is there only where the browser can share a file, and h
   away();
 });
 
+test('a file can be loaded during a game, which is left first and does not save itself over the loaded one', async () => {
+  const { pause, paused, stepBack } = await import('../pixel/pause.js');
+  other(gold(66));
+  const text = G.toFile();
+  other(gold(5));
+  G.resume();
+  G.menu();
+  pause('settings');
+  press(366, 236);
+  assert.ok(backup());
+  stepBack();
+  assert.ok(!backup() && paused() === 'settings', 'Esc goes back one step only');
+  press(366, 236);
+  press(244, 182);
+  await give(text);
+  press(126, 172);
+  assert.equal(paused(), '');
+  assert.ok(backup() && settings.open(), 'the page stays, and says that it is loaded');
+  assert.equal(G.S.gold, 66);
+  frame();
+  assert.equal(JSON.parse(saved[KEY]).gold, 66);
+  settings(false);
+  settings(false);
+  G.resume();
+  assert.equal(G.S.gold, 66);
+  // Home closes everything at once.
+  G.menu();
+  pause('settings');
+  press(366, 236);
+  event('keydown', { key: 'Home', preventDefault() {} });
+  assert.ok(!paused() && !backup() && !settings.open());
+  G.toTitle();
+});
+
 test('a file that is of no use is refused, with the reason', () => {
   for (const t of [null, '', '{', 'null', '[]', '{"game":"Another"}', '{"game":"The Ninth Bell"}'])
     assert.match(unpack(PIXEL, t).why, /no saved game/);

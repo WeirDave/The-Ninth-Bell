@@ -20,7 +20,6 @@ import {
   uses,
   withKey,
 } from './draw.js';
-import { keyPage } from './keypage.js';
 import { SFX } from './sound.js';
 import { beside, drawSettings, settings } from './screens.js';
 import { drawHowTo } from './help.js';
@@ -40,10 +39,19 @@ export function pause(k = 'menu') {
   else SFX.tick();
 }
 export function goOn() {
-  if (!what || (what === 'settings' && keyPage(false))) return;
-  if (what === 'settings') settings(false);
+  if (!what) return;
+  // Pages that the settings lead to may lie over them, and each is closed by itself.
+  if (what === 'settings') for (let i = 0; i < 4 && settings.open(); i++) settings(false);
   else SFX.tick();
   what = '';
+}
+/** One step back: from a page that the settings lead to only to the settings. */
+export function stepBack() {
+  if (what === 'settings') {
+    settings(false);
+    if (settings.open()) return;
+    what = '';
+  } else goOn();
 }
 
 /** The rows of the menu, as [words, what it does, why not]. In the middle of the enemies' turn the game cannot be left. */
@@ -171,7 +179,11 @@ function drawLog(G) {
 
 export function drawPause(G) {
   if (what === 'settings') {
-    if (settings.open()) drawSettings(G, true);
+    if (settings.open())
+      drawSettings(G, () => {
+        what = ''; // The settings stay open, and lie over the title then.
+        G.toTitle();
+      });
     else what = '';
   } else if (what === 'how') drawHowTo(G, goOn);
   else if (what === 'log') drawLog(G);
@@ -184,7 +196,7 @@ export function pauseKey(G, e) {
     d = { arrowup: -1, arrowleft: -1, arrowdown: 1, arrowright: 1 }[k] || (k === 'tab' ? (e.shiftKey ? -1 : 1) : 0);
   if (k === 'delete') return false;
   if (k === 'escape') {
-    if (!e.repeat) goOn();
+    if (!e.repeat) stepBack();
     return true;
   }
   if (what === 'menu') {

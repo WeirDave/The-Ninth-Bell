@@ -74,9 +74,9 @@ test('the screen tells what is in each, and works with the keys', async () => {
   whole('the title');
   await push('Settings');
   whole('the settings');
-  await push('Text: Normal');
+  await push('Text size: Normal');
   whole('the settings with large text');
-  await push('Text: Large');
+  await push('Text size: Large');
   await push('Keys');
   whole('the keys');
   await key('Escape');

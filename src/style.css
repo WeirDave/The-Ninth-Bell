@@ -154,7 +154,7 @@ body:has(#dialog:not([hidden])) #log{visibility:hidden}
 #modal.m-ending.finale{background:radial-gradient(ellipse at center,rgba(4,3,5,.86),rgba(4,3,5,.6) 60%,rgba(4,3,5,.35))}.finale .st,.finale p{text-shadow:0 1px 3px #000,0 0 12px #000}#intro div{padding:60px 0 0;bottom:11vh;padding-bottom:4vh;background:linear-gradient(transparent,rgba(0,0,0,.72))}
 .panel.about{width:640px}.about dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:0 0 14px}.about dt{color:var(--bronze)}.about dd{margin:0;text-align:left}.about p{display:flex;gap:22px;margin:0 0 16px}.about a{color:var(--bronze)}@media (max-width:560px){.about dl{grid-template-columns:1fr;gap:2px}.about dd{margin-bottom:8px}}
 .panel.prefs{width:600px}.set .seg{flex:none;flex-wrap:nowrap}
-.panel.prefs>.btn.sm{margin-top:18px}
+.panel.prefs>.btn.sm,.panel.prefs>h3{margin-top:18px}
 /* Small windows: the panels at the sides stop above the bar. */
 @media (max-width:1250px),(max-height:760px){#hold .recap{font-size:14px}}
 /* What a character notices: a card in the middle, and a bright bubble over their head. */

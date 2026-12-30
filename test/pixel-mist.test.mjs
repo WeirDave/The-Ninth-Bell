@@ -308,7 +308,7 @@ test('"Mist in the halls" is Light at first, is kept, and no row of the settings
       G.S = S;
       G.before = before;
       const rows = draw(),
-        done = ui.hot.find(b => b.w === 110);
+        done = ui.hot.find(b => b.s === 'Done');
       assert.equal(rows.length, 12);
       assert.ok(
         rows.every(r => r.y >= 30),

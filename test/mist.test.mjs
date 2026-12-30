@@ -86,7 +86,7 @@ test('the setting is Light until it is changed, and an unknown value counts as L
       .readFileSync(new URL('../src/panels.js', import.meta.url), 'utf8')
       .replace(/\s+/g, '')
       .replace(/,(?=[\])])/g, ''),
-    /'Dungeonmist',\[\['Off','off'\],\['Light','light'\],\['Heavy','heavy'\]\],\(\)=>o\.mist\|\|'light'/,
+    /'Mistinthehalls',\[\['Off','off'\],\['Light','light'\],\['Heavy','heavy'\]\],\(\)=>o\.mist\|\|'light'/,
   );
 });
 test('the mist follows the setting at once, on every level, and leaves nothing behind in town', () => {
@@ -137,7 +137,7 @@ test('the Foundry has steam', () => {
   g.enter('l5');
   assert.ok(g.mist.vents.length > 3);
 });
-test('the air above a fire does not waver with "Motion" reduced', () => {
+test('the air above a fire does not waver with "Shaking and flashing" off', () => {
   const g = start();
   g.enter('l5');
   g.vista = 0;

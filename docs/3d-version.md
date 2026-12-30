@@ -200,19 +200,25 @@ After three wrong tries the lock jams. A thief has a light hand, so some wrong t
 
 ## Settings
 
+The settings that the pixel version has as well come first, with the same names and in the same order. Those that only this version has follow under "Only in the 3D version", from "Volume of everything" on.
+
 | Setting | Choices (the default is in bold) | What it does |
 |---|---|---|
+| **Fight speed** | Slow · Steady · **Normal** | How quickly fights are shown |
+| **Sound** | 0 to 100% | How loud the sound effects are |
+| **Music** | 0 to 100% | How loud the music is |
+| **Mist in the halls** | **Light** · Heavy · Off | Only for looks |
+| **Shaking and flashing** | On · Off | Off: nothing blinks, shakes or sways, and the camera goes only where the player takes it. Enemies outside the picture are not followed. Until one is chosen, this follows the setting of the operating system. |
+| **Look for new versions** | **On** · Off | A copy opened from disk asks when it starts, at most once an hour, whether there is a newer version. The title then says so, and a click on the line shows what is new and how to update. The web page has no such setting: it looks by itself, and during a game a notice at the top offers "Reload now", which saves the game and goes on from there in the new version. It is not shown in a fight. |
 | **Full screen** | **On** · Off | Whether the game fills the screen when it is begun, continued or loaded from the title. Shown only where the browser allows it. |
+| **Text size** | **Normal** · Large · Largest | Applies to every panel, the bar at the bottom and the names in the picture. What no longer fits can be scrolled to. |
+| **Keys** | | Which key does what. If another action has the new key already, the two change places. "Use the original keys" brings all of them back. |
+| **Volume of everything** | 0 to 100% | Makes sound and music louder or quieter together |
+| **Fights** | **Turn-based** · Free-flowing | See [above](#two-ways-to-fight) |
 | **Graphics** | Low · Medium · High · Ultra | Ultra draws at a higher resolution than the screen, with sharper shadows. High matches the screen. Medium and Low draw fewer points, with simpler light and shadows, and run faster. The first choice depends on the computer. |
 | **Frame limit** | **None** · 60 a second · 30 a second | A limit keeps a computer cooler and quieter |
-| **Fights** | **Turn-based** · Free-flowing | See [above](#two-ways-to-fight) |
-| **Text size** | **Normal** · Large · Largest | Applies to every panel, the bar at the bottom and the names in the picture. What no longer fits can be scrolled to. |
-| **Dungeon mist** | **Light** · Heavy · Off | Only for looks |
-| **Motion** | Full · Reduced | Reduced: nothing blinks, shakes or sways, and the camera goes only where the player takes it. Enemies outside the picture are not followed. Until one is chosen, this follows the setting of the operating system. |
-| **Camera shake** | **On** · Off | Has no effect while "Motion" is "Reduced" |
+| **Camera shake** | **On** · Off | Has no effect while "Shaking and flashing" is "Off" |
 | **Floor squares** | **Clear** · Faint · Off | Draws the edges of the squares on dungeon floors |
-| **Keys** | | Which key does what. If another action has the new key already, the two change places. "Use the original keys" brings all of them back. |
-| **Look for new versions** | **On** · Off | A copy opened from disk asks when it starts, at most once an hour, whether there is a newer version. The title then says so, and a click on the line shows what is new and how to update. The web page has no such setting: it looks by itself, and during a game a notice at the top offers "Reload now", which saves the game and goes on from there in the new version. It is not shown in a fight. |
 
 ---
 
