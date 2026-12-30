@@ -943,7 +943,7 @@ Once an ending has been seen, the button "Extra rules" stands beside "Enemies" o
 | **Mist in the halls** | **Light** · Heavy · Off | Only for looks. "Off" also takes away the water on the floors. |
 | **Shaking and flashing** | **On** · Off | Whether heavy blows shake the picture, it sways with every step, and blows and buttons flash or blink. With "Off" the picture stays still, nothing blinks, and no spell lights up or darkens the room. "Off" from the start if the system is set to reduce motion. |
 | **Look for new versions** | **On** · Off | Whether the game looks for a newer version when it starts. See [Updating](#updating). Not shown on the web page. |
-| **Full screen** | **On** · Off | Whether the game fills the screen when it is begun or continued. Shown only where the browser allows it. An iPhone does not: ["Add to Home Screen"](#phones-and-tablets) takes its place there. |
+| **Full screen** | **On** · Off | Whether the game fills the screen when it is begun or continued. A phone ends the full screen when another app is opened, and the first touch in the game brings it back. Shown only where the browser allows it. An iPhone does not: ["Add to Home Screen"](#phones-and-tablets) takes its place there. |
 
 "Keys" and "Text size: Normal", at the bottom, lead to [other keys](#changing-the-keys) and [larger letters](#large-text). "Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it. "About", at the upper right, says who made the game, under which license, what it sends and where to get help. The button "Dev tools", there, is for [testing the game](development.md#dev-tools) and asks for a password. "Bring back the earlier game" stands above "Backup" when there is one. During a game, the same buttons are in the same places, but "Delete saved game" and "Bring back the earlier game" are grey: they can only be used from the title screen. See [Saved Games](#saved-games).
 
@@ -1043,7 +1043,7 @@ Open the web page, choose "Pixel version" and hold the device sideways. The 3D v
 |---|---|
 | **Everywhere** | A tap counts when the finger is lifted. One that only just misses a button still counts. Two fingers enlarge every screen except the halls, and there the large map. |
 | **Home screen** | "Add to Home Screen" in the menu of the browser puts the web page there. Opened from there, it has no bars of the browser. |
-| **In a fight** | The first tap on a square or an enemy shows what would happen. The second one does it. "Zoom", at the upper left, makes the room larger, and one finger then drags it. |
+| **In a fight** | The first tap on a square or an enemy shows what would happen. The second one does it. Where an enemy stands behind somebody of the party, the tap goes to the enemy as long as whoever has the turn can still attack. A portrait chooses somebody of the party at any time. "Zoom", at the upper left, makes the room larger, and one finger then drags it. |
 | **In the halls** | The stick at the lower left walks and turns. The further it is pushed, the faster the party goes. The button at the lower right jumps. A finger anywhere else looks round. |
 | **On the large map** | A tap on a place walks there. Two fingers [make the level larger](#the-map), and one finger then moves it. |
 | **With a pen** | A pen that is seen before it touches the screen, such as the S Pen of a Samsung phone, works like a mouse: held over the large map, it shows the way in red dots. |

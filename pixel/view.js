@@ -1578,14 +1578,22 @@ function drawElsewhere() {
 }
 
 // ---------- what is under the pointer
+/** Whether whoever has the turn can still strike with what is chosen. */
+const strikes = () => {
+  const k = sel && !busy && (ab || basicOf(sel));
+  return !!k && ['enemy', 'smite', 'line'].includes(ABIL[k].t) && !F.blocked(sel, k);
+};
 function under(px, py) {
   const L = Object.values(V)
     .filter(v => !v.u.dead)
-    .sort((a, b) => b.x + b.y - a.x - a.y);
-  for (const v of L) {
-    const [x, y] = foot(v);
-    if (Math.abs(px - x) <= 7 && py <= y + 3 && py >= y - (v.u.down ? 6 : 20)) return [v.u.x, v.u.y];
-  }
+    .sort((a, b) => b.x + b.y - a.x - a.y)
+    .filter(v => {
+      const [x, y] = foot(v);
+      return Math.abs(px - x) <= 7 && py <= y + 3 && py >= y - (v.u.down ? 6 : 20);
+    });
+  // A finger covers more than one person at a time. Somebody of the party who stands in front of an enemy must not take the blow for them: they have a portrait as well.
+  const v = (finger && strikes() && L.find(q => q.u.side === 'foe')) || L[0];
+  if (v) return [v.u.x, v.u.y];
   // A barrel stands up over the square behind it, and whoever points at its lid means the barrel.
   for (const p of room.props)
     if (p.k === 'barrel') {
@@ -2994,7 +3002,15 @@ function letGo() {
 addEventListener('blur', letGo);
 document.addEventListener?.('visibilitychange', () => {
   if (document.hidden) letGo();
+  else if (touch && !title) unfilled = true;
 });
+/** A phone ends the full screen when another app comes to the front, and a page may only ask for it again when it is touched. */
+let unfilled = false;
+function fillAgain() {
+  if (!unfilled || title) return;
+  unfilled = false;
+  if (opt.full) game.widen();
+}
 for (const k of ['pointerup', 'pointercancel'])
   addEventListener(k, () => {
     heldAt = null;
@@ -3216,6 +3232,7 @@ for (const k of ['pointerup', 'pointercancel'])
     if (!f) return;
     if (f.walks) {
       if (walking()) walkPointer(k === 'pointerup' ? 'up' : 'cancel', f.at.x, f.at.y, e.pointerId);
+      if (k === 'pointerup') fillAgain();
       return;
     }
     const taps = press === f && k === 'pointerup';
@@ -3224,6 +3241,8 @@ for (const k of ['pointerup', 'pointercancel'])
       finger = true;
       hit(true);
     }
+    // After the tap, which may have been the one that turns the setting off.
+    if (k === 'pointerup') fillAgain();
   });
 cv.addEventListener('pointerdown', e => {
   ui.typed = byKeys = false;
