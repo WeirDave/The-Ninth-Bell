@@ -211,6 +211,7 @@ const FACES = {
     brow: -1,
     eye: '#f0e890',
     dead: 1,
+    ghoul: 1,
     hood: 1,
     thin: 2,
     scene: 'mist',
@@ -843,6 +844,19 @@ function paintFace(o) {
       );
     for (let i = 0; i < 9; i++) mix(cx - 18 + hash(i) * 38, 46 + hash(i + 7) * 44, '#e8ffff', 0.7);
   }
+  // Long pointed ears, before the hair, so that they come out from behind it
+  if (o.ghoul)
+    for (const s of [-1, 1])
+      layer(
+        (x, y) => {
+          const d = (x - cx) * s - R + 2,
+            mid = ey + 2 - d * 0.75;
+          return d > 0 && d < 17 && abs(y - mid) < 5.6 * (1 - d / 17) + 0.4;
+        },
+        (x, y) => 4 - abs(y - ey - 2 + ((x - cx) * s - R + 2) * 0.75) * 0.8,
+        o.skin,
+        { drop: [1, 2, 0.3] },
+      );
   if (o.style === 'tonsure' || o.style === 'bald') {
     for (const s of [-1, 1])
       layer(

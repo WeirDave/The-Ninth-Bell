@@ -1732,6 +1732,90 @@ const FOES = {
     fist(f, A.hand, K);
     return A;
   },
+  /** Brother Odo: a ghoul in the brown habit of the abbey, with the cowl down and a tonsure as in his portrait, who holds up the sheet that he is folding. */
+  odo(f) {
+    const A = stance('human', { leg: 17 }),
+      K = ramp('a4b890', '4c6248'),
+      H = ramp('80644a', '3c2a20'),
+      S = ramp('f4ecd8', 'a09478'),
+      R = ramp('d0b888', '7c6444'),
+      { x, sh, hip } = A,
+      hx = MID + 2,
+      hy = A.head + 2;
+    for (const s of [1, -1]) {
+      f.ell(x(s * 5) + 1, A.foot - 1, 5, 2.2, K, { b: s > 0 ? -0.15 : 0, clip: (X, Y) => Y < A.foot });
+      for (const d of [1, 3, 5]) f.box(x(s * 5) + d, A.foot - 2, 1, 2, BONE[4]);
+    }
+    gown(f, { ...A, foot: A.foot - 2 }, H, { wide: 11.5 });
+    trunk(f, A, H, { folds: 1.3 });
+    f.ell(x(-3), sh + 1, 10, 5.6, H, { b: 0.06 });
+    belt(f, A, R, R);
+    collar(f, A, H, 9, 5, { b: 0.12, folds: 1.3 });
+    // Long pointed ears and a bald crown inside a ring of thin hair
+    for (const s of [1, -1])
+      f.poly(
+        [
+          [hx + s * 6, hy - 3],
+          [hx + s * 13, hy - 7],
+          [hx + s * 7, hy + 2.4],
+        ],
+        K,
+        { b: s > 0 ? -0.12 : 0 },
+      );
+    f.ell(hx, hy - 3, 8, 7.4, K, { b: 0.08 });
+    f.poly(
+      [
+        [hx - 7, hy - 2],
+        [hx + 7, hy - 2],
+        [hx + 5.4, hy + 6],
+        [hx + 2, hy + 8],
+        [hx - 2, hy + 8],
+        [hx - 5.4, hy + 6],
+      ],
+      K,
+      { b: 0.04, line: false },
+    );
+    for (const s of [1, -1]) f.cap(hx + s * 7, hy - 6, hx + s * 7.4, hy + 1, 2, 1.6, ramp('9a9c8c', '4a4e44'), { line: false });
+    f.dots(
+      hx - 5,
+      hy - 4,
+      ['.kk.....kk.', 'kkkk...kkkk', 'keek...keek', '.kk..k..kk.', 's...k.k...s', '.s.......s.', '...kkkkk...', '..kb...bk..'],
+      { k: '#1c2220', e: '#f0e890', b: BONE[4], s: K[2] },
+    );
+    // The sheet hangs from both hands, with its lower half folded up to the front.
+    const T = sh + 7,
+      L = hip + 4;
+    f.poly(
+      [
+        [x(-12), T],
+        [x(0), T + 1.6],
+        [x(12), T],
+        [x(12.6), L],
+        [x(-12.6), L],
+      ],
+      S,
+      { folds: 2.4 },
+    );
+    f.poly(
+      [
+        [x(-12), T + 9],
+        [x(12), T + 7],
+        [x(11), L + 3],
+        [x(4), L + 1.6],
+        [x(-5), L + 3.4],
+        [x(-13), L + 1],
+      ],
+      S,
+      { folds: 1.4, b: 0.12 },
+    );
+    for (const s of [-1, 1]) {
+      const X = x(s * 12.4);
+      arm(f, A, s, [X, T], H, { r: 3.5, b: s > 0 ? -0.1 : 0 });
+      f.ell(X, T + 0.6, 3, 2.6, K);
+      for (const d of [-2, 0, 2]) f.cap(X + d, T + 2, X + d - s * 0.6, T + 5.4, 0.8, 0.5, BONE, { line: false });
+    }
+    return A;
+  },
   /** A gravedigger who has died and not stopped working: shirt sleeves, a leather apron, a flat cap and his spade. */
   gravedigger(f, P) {
     const A = stance(),

@@ -10,6 +10,7 @@ import { FOES, rng, cureOf } from '../pixel/rules.js';
 import { EVENTS, remark, talkOf } from '../pixel/story.js';
 import { OMENS } from '../pixel/omens.js';
 import { dress } from '../pixel/walk.js';
+import { isMonster } from '../pixel/monsters.js';
 import { cellDoor } from '../pixel/scenes.js';
 import { stillUp, restless } from '../pixel/approach.js';
 import { sagaKey } from '../pixel/campaign.js';
@@ -233,4 +234,9 @@ test('the bars of the cell leave the face free, and are gone once it is open', (
   for (let y = 36; y < 60; y++) for (let x = 32; x < 53; x++) assert.equal(at(shut, x, y), null);
   assert.ok(shut.filter(Boolean).length > open.filter(Boolean).length * 2);
   for (let y = 0; y < 96; y++) assert.equal(at(open, 40, y), null);
+});
+
+test('Brother Odo has a figure of his own and not that of an enemy', () => {
+  assert.deepEqual(OMENS.odo.who, ['odo']);
+  assert.ok(isMonster('odo') && !FOES.odo, 'he has a picture, and is nobody to fight');
 });

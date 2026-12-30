@@ -176,14 +176,11 @@ export const OMENS = {
   // The clean sheets, folded
   odo: {
     table: false,
-    who: ['sexton'],
-    aside: 0.2,
-    size: 0.034,
+    who: ['odo'],
+    aside: 0.26,
+    size: 0.03,
     art: [
       '..tttttttt..',
-      '.ooooooooot.',
-      '.oooooooOOx.',
-      '.xxxxxxxxxx.',
       '..ooooooott.',
       '.oooooooOOt.',
       '.xxxxxxxxxx.',
