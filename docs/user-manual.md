@@ -1043,7 +1043,7 @@ Open the web page, choose "Pixel version" and hold the device sideways. The 3D v
 |---|---|
 | **Everywhere** | A tap counts when the finger is lifted. One that only just misses a button still counts. Two fingers enlarge every screen except the halls, and there the large map. |
 | **Home screen** | "Add to Home Screen" in the menu of the browser puts the web page there. Opened from there, it has no bars of the browser. |
-| **In a fight** | The first tap on a square or an enemy shows what would happen. The second one does it. "Zoom", at the upper left, makes the room larger, and one finger then drags it. |
+| **In a fight** | The first tap on a square or an enemy shows what would happen. The second one does it. Where an enemy stands behind somebody of the party, the tap goes to the enemy as long as whoever has the turn can still attack. A portrait chooses somebody of the party at any time. "Zoom", at the upper left, makes the room larger, and one finger then drags it. |
 | **In the halls** | The stick at the lower left walks and turns. The further it is pushed, the faster the party goes. The button at the lower right jumps. A finger anywhere else looks round. |
 | **On the large map** | A tap on a place walks there. Two fingers [make the level larger](#the-map), and one finger then moves it. |
 | **With a pen** | A pen that is seen before it touches the screen, such as the S Pen of a Samsung phone, works like a mouse: held over the large map, it shows the way in red dots. |
