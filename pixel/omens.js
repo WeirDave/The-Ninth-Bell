@@ -1,6 +1,7 @@
 // What the party sees of an event in the halls before it looks closer. Without an entry here there is a small table with three candles.
 // `who` are figures that stand side by side, `art` is a thing. `table: false` puts it on the floor, `up` raises it, and `goes` says that nothing is left of it afterwards.
 // `aside` moves the thing to the left and the figures to the right, `stays` leaves the thing there when the figures go, `front` puts the figures before the thing and not behind it, `jail` puts them into a cell behind bars, and `strong` behind the door of a strongroom.
+// `held` puts the thing into the hands of the figures at both sides of it.
 export const OMENS = {
   shoe: {
     size: 0.03,
@@ -662,28 +663,32 @@ export const OMENS = {
       '...yYyYyYyY...',
     ],
   },
+  // The two dead men, and the board with a name on it that neither of them lets go of
   'boards:place': {
     table: false,
-    size: 0.04,
-    up: 0.12,
+    who: ['harl', 'dunstan'],
+    wide: 0.5,
+    held: 1,
+    size: 0.024,
+    up: 0.17,
     goes: 1,
+    pal: { l: '86705a', L: '5a493c' },
     art: [
-      '......llllll......',
-      '.....llllllll.....',
-      '....llllllllll....',
-      '....lxllxlxxxl....',
-      '....lxxxlxlxxl....',
-      'oo..lxllxlxllL..oo',
-      'ooooollllllllooooo',
-      'OOoooolllllloooooO',
-      '.OOoolxxxxxxLooOO.',
-      '....llllllllLL....',
-      '....lxxxxxllLL....',
-      '....llllllllLL....',
-      '.....lllllLL......',
-      '......lllLL.......',
-      '......llLL........',
-      '.......lL.........',
+      '...lllll...',
+      '..lllllll..',
+      '.lllllllLL.',
+      '.lxxlxlxxL.',
+      '.lllllllLL.',
+      '.lxlxxxlxL.',
+      '.lllllllLL.',
+      '.lllllllLL.',
+      '.llxxxllLL.',
+      '.lllllllLL.',
+      '.lllllllLL.',
+      '..lllllLL..',
+      '...lllLL...',
+      '....lLL....',
+      '.....L.....',
     ],
   },
   'dunn:place': {

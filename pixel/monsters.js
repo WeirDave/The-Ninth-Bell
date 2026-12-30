@@ -439,7 +439,25 @@ function brother(f, to) {
   }
   return A;
 }
+/** One of two who pull at the same thing. Both hands hold on to what is at the right, so the other one is drawn the other way round. */
+function pulling(f, rags, R, crack) {
+  const A = stance(),
+    hands = [
+      [A.x(13), A.sh + 3],
+      [A.x(12.5), A.sh + 11],
+    ];
+  bones(f, A, R, { rags });
+  skull(f, MID + 1.5, A.head - 1.6, R, { crack, glow: '#ffe0a0' });
+  // The arm from the far side lies across the ribs.
+  bone(f, A.x(-7.8), A.sh + 2, A.x(-1), A.sh + 11.5, 1.5, R);
+  bone(f, A.x(-1), A.sh + 11.5, ...hands[1], 1.3, R);
+  thin(f, A, 1, hands[0], R);
+  for (const [x, y] of hands) f.dots(x - 2, y - 2, ['.bbb.', 'bbbbb', 'cbbbb', 'bbbbc', '.ccc.'], { b: R[4], c: R[2] });
+  return A;
+}
 const FOES = {
+  harl: f => pulling(f, RAG, BONE, 1),
+  dunstan: f => pulling(f, ROT, OLD, 0),
   idle: f => unarmed(f, RAG, BONE, 1),
   bench: f => unarmed(f, ROT, OLD, 0),
   dicer: f => unarmed(f, RAG, BONE, 1, blanks),

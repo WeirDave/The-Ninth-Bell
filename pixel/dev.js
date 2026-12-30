@@ -7,7 +7,9 @@ import { fileName, outcome, save as saveFile, unpack, PIXEL } from './keep.js';
 import { VERSION_NOW } from './versions.js';
 
 const ON = 'ninthbell.dev',
-  AT = 'ninthbell.dev.at';
+  AT = 'ninthbell.dev.at',
+  SMALL = 'ninthbell.dev.small',
+  SMALL_AT = 'ninthbell.dev.small.at';
 /** The same salted hash as in the other tools, so that one password opens all of them. */
 export const KDF = {
   salt: 'e2be6ffe91425b7350c19e9f2e49b211',
@@ -43,6 +45,7 @@ const keep = (k, v) => {
 let on = read(ON) === '1',
   G = null,
   bar = null,
+  small = read(SMALL) === '1',
   box = null,
   spoil = false,
   last = null;
@@ -56,7 +59,11 @@ const STYLE = `
 .dev button:disabled{opacity:.45;cursor:default}
 .dev :focus-visible{outline:2px solid #ffd860;outline-offset:1px}
 .dev-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:5px 8px;max-width:calc(100vw - 8px)}
-.dev-bar b{cursor:move;color:#ffd860;padding:4px;touch-action:none}
+.dev-bar .dev-name{cursor:move;color:#ffd860;font-weight:bold;touch-action:none;user-select:none;-webkit-user-select:none}
+.dev-small{padding:0;opacity:.8}
+.dev-small>:not(.dev-name):not(.dev-news){display:none}
+.dev-small .dev-name{min-width:40px;min-height:40px;border:0;background:none;font-size:20px}
+.dev-small .dev-news{padding-right:8px}
 .dev-box{left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100vw - 16px));max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);display:flex;flex-direction:column;gap:9px;padding:14px}
 .dev-box h2{font-size:15px;margin:0;color:#ffd860}
 .dev-box h3{font-size:13px;margin:10px 0 4px;color:#d8b98a}
@@ -161,8 +168,8 @@ function leave() {
   on = false;
   spoil = false;
   last = null;
-  keep(ON, null);
-  keep(AT, null);
+  small = false;
+  for (const k of [ON, AT, SMALL, SMALL_AT]) keep(k, null);
   shut();
   bar?.remove();
   bar = null;
@@ -278,6 +285,7 @@ async function logs() {
 }
 
 let says = null,
+  name = null,
   log = null,
   again = null,
   home = null,
@@ -287,6 +295,7 @@ function tell(s) {
   if (!says) return;
   shut();
   says.textContent = s;
+  says.className = 'dev-news'; // It is read even while the strip is small.
   clearTimeout(timer);
   timer = setTimeout(refresh, 3500);
 }
@@ -298,8 +307,38 @@ export function refresh() {
   again.disabled = home.disabled = !v;
   log.textContent = Log.recording() ? '● Log' : 'Log';
   says.textContent = v && last ? `Test visit: ${last.n}. Nothing is saved.` : '';
+  says.className = '';
+  bar.classList.toggle('dev-small', small);
+  name.textContent = small ? (Log.recording() ? '⚙ ●' : '⚙') : '⚙ DEV';
+  name.title = small ? 'Click to open the dev tools, drag to move' : 'Click to make this small, drag to move';
+  name.setAttribute('aria-label', 'Dev tools');
+  name.setAttribute('aria-expanded', String(!small));
 }
-/** The strip is dragged by its name, and stays inside the window. */
+/** Where the strip was dragged to, or else the middle of the upper edge, where a small one would cover the names of the pages. Small and large, it has a place of its own, because the large one covers much of a phone. */
+function place() {
+  const at = read(small ? SMALL_AT : AT);
+  if (at) put(...at.split(',').map(Number));
+  else if (small) {
+    // Beside the picture, if the window is wider than that, and else to the right of the names.
+    const edge = document.getElementById('game').getBoundingClientRect().left,
+      w = bar.getBoundingClientRect().width;
+    if (edge >= w + 8) put((edge - w) / 2, 60);
+    else put(innerWidth * 0.7, 4);
+  } else {
+    // At the left edge first, where it is as wide as it can be.
+    bar.style.left = '4px';
+    put((innerWidth - bar.getBoundingClientRect().width) / 2, 4);
+  }
+}
+/** Only the wheel is left of the strip, or all of it is there again. */
+function fold(v) {
+  small = v;
+  keep(SMALL, small ? '1' : null);
+  refresh();
+  place();
+  toGame();
+}
+/** The strip is dragged by its name, which also makes it small when it is only clicked. It stays inside the window. */
 function put(x, y) {
   const r = bar.getBoundingClientRect(),
     X = Math.max(4, Math.min(innerWidth - r.width - 4, x)),
@@ -311,7 +350,11 @@ function put(x, y) {
 function show() {
   if (bar) return;
   style();
-  const name = make('b', { textContent: '⚙ DEV', title: 'Drag to move' });
+  name = button('', e => {
+    if (!moved || !e.detail) fold(!small); // Without a pointer it comes from a key.
+    moved = false;
+  });
+  name.className = 'dev-name';
   says = make('span');
   says.setAttribute('role', 'status');
   again = button('Start again', () => last && go(last), { title: 'The same visit from the beginning' });
@@ -328,31 +371,35 @@ function show() {
       ...(Log.online() ? [log] : []),
       again,
       home,
+      button('Hide', () => fold(true), { title: 'Leaves only the wheel, which opens this again' }),
       button('Exit', leave, { title: 'Closes the dev tools' }),
       says,
     ),
   );
-  const [x, y] = (read(AT) || '').split(',').map(Number);
-  if (read(AT)) put(x, y);
-  else put((innerWidth - bar.getBoundingClientRect().width) / 2, 4);
-  let from = null;
+  refresh();
+  place();
+  let from = null,
+    moved = false;
   name.addEventListener('pointerdown', e => {
     const r = bar.getBoundingClientRect();
-    from = [e.clientX - r.left, e.clientY - r.top];
+    from = [e.clientX - r.left, e.clientY - r.top, e.clientX, e.clientY];
+    moved = false;
     name.setPointerCapture(e.pointerId);
-    e.preventDefault();
   });
   name.addEventListener('pointermove', e => {
-    if (from) keep(AT, put(e.clientX - from[0], e.clientY - from[1]).join());
+    if (!from) return;
+    // A thumb is never quite still.
+    if (!moved && Math.hypot(e.clientX - from[2], e.clientY - from[3]) < 8) return;
+    moved = true;
+    keep(small ? SMALL_AT : AT, put(e.clientX - from[0], e.clientY - from[1]).join());
   });
   for (const k of ['pointerup', 'pointercancel'])
     name.addEventListener(k, () => {
       from = null;
     });
   addEventListener('resize', () => {
-    if (bar) put(parseFloat(bar.style.left), parseFloat(bar.style.top));
+    if (bar) place();
   });
-  refresh();
 }
 export function startDev(game) {
   G = game;

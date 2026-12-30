@@ -335,19 +335,21 @@ function drawTale(id, m, x = 24, y = 26, over = false) {
   }
   const who = O.who || [],
     a = O.art,
-    k = a ? Math.max(1, Math.floor(Math.min((who.length ? 14 : 54) / a[0].length, 60 / a.length))) : 0,
+    k = !a ? 0 : O.held ? 2 : Math.max(1, Math.floor(Math.min((who.length ? 14 : 54) / a[0].length, 60 / a.length))),
     c = x + (m ? 54 : 40);
-  who.forEach((f, i) => {
-    const q = c + (i - (who.length - 1) / 2) * 30;
-    rect(q - 11, floor - 1, 22, 3, '#000000', 0.35);
-    stand(sprite(f, '', i % 2 > 0), q, floor, 2);
-  });
+  const people = () =>
+    who.forEach((f, i) => {
+      const q = c + (i - (who.length - 1) / 2) * 30;
+      rect(q - 11, floor - 1, 22, 3, '#000000', 0.35);
+      stand(sprite(f, '', i % 2 > 0), q, floor, 2);
+    });
+  if (!O.held) people();
   if (a) {
     const C = { ...PAL, ...PAL_FOES, ...O.pal },
       w = a[0].length * k,
       X = Math.round(c - w / 2),
-      Y = floor - a.length * k;
-    rect(X, floor - 1, w, 3, '#000000', 0.35);
+      Y = floor - a.length * k - (O.held ? 18 : 0);
+    if (!O.held) rect(X, floor - 1, w, 3, '#000000', 0.35);
     a.forEach((r, j) =>
       [...r].forEach((q, i) => {
         if (C[q]) rect(X + i * k, Y + j * k, k, k, C[q]);
@@ -355,6 +357,7 @@ function drawTale(id, m, x = 24, y = 26, over = false) {
     );
     if (O.glow) glow(c, floor - 24, 40, '#ffb050', 0.4 + 0.1 * pulse(t / 130));
   }
+  if (O.held) people(); // Their hands lie over it.
   g.restore();
 }
 const BOX = { x: 118, y: 24, w: 346, h: 108 };

@@ -193,7 +193,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 
 ## Dev tools
 
-"Dev tools" is under "Settings" and "About" in the pixel game, on the title and during a game. It asks for a password and then shows a strip over the game. It stays until "Exit", also after the page is loaded again, and is dragged by its name.
+"Dev tools" is under "Settings" and "About" in the pixel game, on the title and during a game. It asks for a password and then shows a strip over the game. It stays until "Exit", also after the page is loaded again, and is dragged by its name. A click on the name, or "Hide", leaves only the wheel. That is meant for phones, where the strip covers much of the game. The wheel lies beside the picture if there is room, and can be dragged as well. A click on it opens the strip again. The game remembers which of the two it was. While the log records, a dot stands beside the wheel.
 
 | Button | What it does |
 |---|---|
@@ -201,6 +201,8 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | "Log" | Only on the web page. "Record while playing", off at first, writes down what is clicked and pressed, which pages and rooms are open, every line of a fight, what is rolled, changed settings, the browser, slow pictures and errors. "Save to a file" hands it over, and "Delete the log" empties it. The button shows a dot while it records, and "Exit" stops it |
 | "Start again" | The same visit from the beginning |
 | "Back to my game" | Ends the visit |
+| "Hide" | Leaves only the wheel |
+| "Exit" | Closes the dev tools |
 
 A visit is a copy of the game with a rested party, in front of the chosen place, as if nobody had been there. **Nothing of it is saved**: `store` and `inBook` in `view.js` write nothing while there is a visit. The level around an encounter or a note is made anew by the present version. A room is visited in the player's own level, as it was dug.
 
