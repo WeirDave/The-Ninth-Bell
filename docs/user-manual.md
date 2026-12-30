@@ -305,7 +305,7 @@ A click on a picture only marks it and explains it in the box at the lower left.
 
 ### The forge
 
-Bastien improves weapons and armour. Mark the weapon or the body armour that somebody wears, and press **"Improve"**. Each step costs more than the last.
+Bastien improves weapons and armour. Mark the weapon or the body armour that somebody wears, and press **"Improve"**. Each step costs more than the last. Nothing else that is worn can be improved, and the box says so.
 
 | Step | Cost | How far |
 |---|---|---|
