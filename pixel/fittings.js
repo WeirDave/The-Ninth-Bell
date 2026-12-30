@@ -32,6 +32,11 @@ export const STUFF = {
   wool0: ['8a4e58', (u, v) => (v % 16 < 3 ? 0.74 : 1)],
   wool1: ['56688c', (u, v) => (v % 16 < 3 ? 0.74 : 1)],
   bone: ['d8ccaa', (u, v) => 0.9 + Math.sin(v * 1.3 + u * 0.4) * 0.08],
+  // Single bones. They are smooth, and darker than the heaps, because a torch close to a table would turn them white.
+  ivory: ['c2b592', (u, v) => 0.94 + noise(u >> 1, v >> 1) * 0.08],
+  teeth: ['c2b592', u => (u % 2 < 0.6 ? 0.4 : 1)],
+  spine: ['c2b592', u => (u % 4 < 1 ? 0.45 : 1)],
+  handle: ['5e3828', wave],
   // The ends of long bones, in rows.
   bones: [
     'd8ccaa',
@@ -156,6 +161,45 @@ const kit = (box, drum) => {
     remains(a, z, s = 1.5) {
       const w = (WIDE / 256) * s;
       box(a, a + (HIGH / 128) * s, 0.5 - w, 0.5 + w, z, z + 0.07, 'skeleton0', { lie: s });
+    },
+    /** A long bone with two knobs at either end, `w` thick, lying along a thing. */
+    longbone(a0, a1, d, z, w = 0.045) {
+      box(a0 + w, a1 - w, d - w / 2, d + w / 2, z + w * 0.15, z + w * 1.1, 'ivory');
+      for (const a of [a0 + w * 0.7, a1 - w * 0.7])
+        for (const e of [-0.42, 0.42]) {
+          drum(a, d + e * w, w * 0.56, z, z + w * 0.3, 'ivory');
+          drum(a, d + e * w, w * 0.68, z + w * 0.3, z + w * 0.9, 'ivory');
+          drum(a, d + e * w, w * 0.46, z + w * 0.9, z + w * 1.25, 'ivory');
+        }
+    },
+    /** A skull that stands on a table and looks to the side `to`, 1 or -1. */
+    skull(a, d, z, to = 1, s = 1) {
+      const at = (p0, p1, q0, q1, z0, z1, tex) => {
+        const [m, n] = [d + to * q0 * s, d + to * q1 * s];
+        box(a + p0 * s, a + p1 * s, Math.min(m, n), Math.max(m, n), z + z0 * s, z + z1 * s, tex);
+      };
+      // The jaw and the cheeks, and behind and above them the round of the head.
+      at(-0.05, 0.05, -0.02, 0.075, 0, 0.045, 'teeth');
+      at(-0.068, 0.068, -0.03, 0.08, 0.045, 0.115, 'ivory');
+      for (const p of [-0.052, 0.016]) at(p, p + 0.036, 0.08, 0.084, 0.066, 0.106, 'dark');
+      at(-0.01, 0.01, 0.08, 0.084, 0.047, 0.066, 'dark');
+      for (const [r, z0, z1] of [
+        [0.085, 0.115, 0.155],
+        [0.075, 0.155, 0.175],
+        [0.055, 0.175, 0.19],
+      ])
+        drum(a, d, r * s, z + z0 * s, z + z1 * s, 'ivory');
+    },
+    /** A saw for bones, lying flat: a blade in an iron bow, and its handle. */
+    saw(a, d, z) {
+      box(a, a + 0.36, d, d + 0.02, z, z + 0.025, 'silver');
+      box(a, a + 0.36, d + 0.1, d + 0.125, z, z + 0.025, 'iron');
+      for (const p of [0, 0.335]) box(a + p, a + p + 0.025, d + 0.02, d + 0.1, z, z + 0.025, 'iron');
+      box(a + 0.36, a + 0.5, d + 0.03, d + 0.085, z, z + 0.045, 'handle');
+    },
+    mallet(a, d, z) {
+      box(a, a + 0.26, d - 0.018, d + 0.018, z + 0.03, z + 0.065, 'handle');
+      box(a + 0.26, a + 0.38, d - 0.085, d + 0.085, z, z + 0.1, 'board');
     },
     heap(tex) {
       each(
@@ -353,17 +397,75 @@ const LONG = {
     S.urn(0.9, 0.7, z, 0.8, 'clay');
   },
   boneboard(box, drum, S) {
+    // Bones laid out by their kind, and the saw that they are cut with.
     const z = S.top();
-    each([0.2, 0.32, 0.44], a => box(a, a + 0.05, 0.22, 0.76, z, z + 0.04, 'bone'));
-    each([0.76, 0.98], (a, i) => {
-      drum(a, 0.34, 0.09, z, z + 0.13, 'bone');
-      box(a - 0.05, a + 0.05, 0.42, 0.46, z + 0.04, z + 0.08, 'dark');
-      drum(a, 0.7, 0.05 + i * 0.02, z, z + 0.04, 'bone');
+    each([0.22, 0.34, 0.46], (d, i) => S.longbone(0.16, 0.74 - i * 0.05, d, z));
+    S.saw(0.16, 0.66, z);
+    S.skull(0.96, 0.7, z, 1);
+    S.skull(1.2, 0.7, z, 1);
+    S.skull(0.96, 0.32, z, -1);
+    S.skull(1.2, 0.32, z, -1);
+    each([0.24, 0.35, 0.46], d => S.longbone(1.42, 1.82, d, z, 0.035));
+    S.mallet(1.42, 0.7, z);
+  },
+  giant(box, drum, S) {
+    // The next monster of the Bonesetters, as long as the table. The ribs stand up like hoops, so that it is known for a body from the side as well.
+    const z = S.top(0.4);
+    S.skull(0.28, 0.48, z, 1, 1.35);
+    box(0.4, 1.2, 0.47, 0.53, z, z + 0.05, 'spine');
+    each(
+      [
+        [0.13, 0.16],
+        [0.17, 0.2],
+        [0.18, 0.21],
+        [0.17, 0.2],
+        [0.14, 0.16],
+      ],
+      (w, h, i) => {
+        const a = 0.52 + i * 0.105;
+        for (const e of [-1, 1]) {
+          const side = (p, q, z0, z1) =>
+            box(a, a + 0.035, 0.5 + Math.min(e * p, e * q), 0.5 + Math.max(e * p, e * q), z + z0, z + z1, 'ivory');
+          side(w - 0.03, w, 0.03, h - 0.04);
+          side(0.03, w - 0.03, 0, 0.03);
+          side(w - 0.06, w - 0.03, h - 0.06, h - 0.02);
+          if (i < 4) side(0.03, w - 0.06, h - 0.035, h);
+        }
+        // The breastbone, a piece to each rib.
+        if (i < 4) box(a - 0.01, a + 0.095, 0.47, 0.53, z + h - 0.03, z + h + 0.01, 'spine');
+      },
+    );
+    for (const d of [0.42, 0.58]) drum(1.2, d, 0.085, z, z + 0.1, 'ivory');
+    for (const d of [0.22, 0.78]) {
+      S.longbone(0.46, 0.84, d, z, 0.045);
+      S.longbone(0.85, 1.14, d, z, 0.036);
+      for (const e of [-0.03, 0, 0.03]) box(1.15, 1.25, d + e - 0.009, d + e + 0.009, z, z + 0.025, 'ivory');
+    }
+    for (const d of [0.38, 0.62]) S.longbone(1.25, 1.58, d, z, 0.065);
+    // One of its legs still ends at the knee.
+    box(1.57, 1.61, 0.32, 0.44, z, z + 0.095, 'iron');
+    S.longbone(1.6, 1.88, 0.38, z, 0.05);
+    S.mallet(1.46, 0.78, z);
+  },
+  limb(box, drum, S) {
+    // An arm for it, much too long for a person, with iron bands where its bones are joined.
+    const z = S.top();
+    S.longbone(0.12, 0.8, 0.36, z, 0.08);
+    S.longbone(0.76, 1.4, 0.3, z, 0.065);
+    S.longbone(0.76, 1.4, 0.42, z, 0.065);
+    box(0.755, 0.805, 0.25, 0.47, z, z + 0.115, 'iron');
+    box(1.385, 1.425, 0.25, 0.47, z, z + 0.095, 'iron');
+    each([0.21, 0.29, 0.37, 0.45], (d, i) => {
+      const l = [0.14, 0.18, 0.19, 0.16][i];
+      S.longbone(1.44, 1.44 + l, d + 0.01, z, 0.035);
+      S.longbone(1.44 + l, 1.44 + l * 1.9, d + 0.01, z, 0.03);
     });
-    box(1.22, 1.7, 0.3, 0.35, z, z + 0.04, 'bone');
-    box(1.28, 1.66, 0.46, 0.51, z, z + 0.04, 'bone');
-    box(1.3, 1.6, 0.66, 0.7, z, z + 0.03, 'iron');
-    box(1.6, 1.76, 0.64, 0.72, z, z + 0.05, 'timber');
+    S.mallet(0.2, 0.7, z);
+    S.saw(0.76, 0.66, z);
+    // The pot of glue, with its brush.
+    drum(1.6, 0.71, 0.075, z, z + 0.12, 'iron');
+    drum(1.6, 0.71, 0.055, z + 0.12, z + 0.125, 'wax');
+    box(1.59, 1.61, 0.7, 0.72, z + 0.125, z + 0.24, 'handle');
   },
   bones(box, drum) {
     box(0.08, 1.92, 0.1, 0.9, 0, 0.06, 'slab');

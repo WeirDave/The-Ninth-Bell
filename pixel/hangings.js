@@ -141,7 +141,43 @@ const written = s => [0, 1, 2, 3, 4, 5, 6].map(y => [...s].map(c => LETTERS[c].s
 const NOTICE = [written('NO'), written('TALKING')];
 /** The height of the middle of the notice. */
 export const NOTICE_AT = 52;
+/** The tools for working on bones, each as large as the board allows: a saw in its bow and a mallet, and under them pincers, a chisel and a cleaver. */
+const boneTool = (u, v) => {
+  const steel = m => ['aeacbc', m],
+    wood = m => ['c08a50', m],
+    inBox = (a, b, c, d) => u >= a && u < b && v >= c && v < d;
+  // The saw. Its teeth point down.
+  if (inBox(-24, 0, 64 + (floor(u + 40) % 2) * 1.2, 68)) return steel(v > 67 ? 1.3 : 1);
+  if (inBox(-24, 0, 76, 78.5) || inBox(-24, -21.8, 67, 78) || inBox(-2.2, 0, 67, 78)) return ['7a7688', v > 77.5 ? 1.35 : 1];
+  if (inBox(0, 7.5, 65, 76) && !inBox(2.2, 5.2, 68, 73)) return wood(v > 75 ? 1.25 : u > 6.5 ? 0.75 : 1);
+  // The mallet.
+  if (inBox(11, 25, 67, 78)) return wood(v > 77 ? 1.3 : v < 68 ? 0.7 : u < 12.5 || u >= 23.5 ? 0.8 : 1);
+  if (inBox(16.6, 19.6, 40, 67)) return wood(u < 17.4 ? 1.2 : 0.85);
+  // The pincers: two jaws that meet over the rivet, and two long handles.
+  const x = abs(u + 17.5),
+    ring = hypot(x, (v - 54.5) * 1.05);
+  if (ring < 5.4 && ring > 2.7 && !(x < 0.5 && v > 55)) return steel(u < -17.5 ? 1.2 : 0.85);
+  if (hypot(x, v - 49) < 2.2) return ['7a7688', x < 0.8 ? 1.5 : 1];
+  if (v >= 38 && v < 49 && abs(x - 1.2 - (49 - v) * 0.32) < 1.1) return steel(u < -17.5 ? 1.15 : 0.8);
+  // The chisel.
+  if (inBox(-8.2, -4.2, 51, 60)) return wood(v > 58.8 ? 1.3 : u < -7 ? 1.15 : 0.85);
+  if (inBox(-7.4, -5, 43, 51) || (v >= 38 && v < 43 && abs(u + 6.2) < 2.6)) return steel(v < 39.2 ? 1.4 : u < -6.2 ? 1.1 : 0.85);
+  // The cleaver, with a hole in the corner of its blade.
+  if (inBox(3, 5.8, 52, 60)) return wood(u < 4 ? 1.2 : 0.85);
+  if (inBox(2, 11, 38, 52) && hypot(u - 9, v - 40.4) > 0.9) return steel(u > 9.8 ? 1.4 : 0.95);
+  return null;
+};
 const PAINT = {
+  bonetools: (u, v) => {
+    const q = abs(u);
+    if (q >= 29 || v < 34 || v >= 82) return null;
+    if (q >= 27.5 || v < 35.5 || v >= 80.5) return ['6a4430', v >= 81 || u < -28 ? 1.3 : 0.85];
+    const t = boneTool(u, v);
+    if (t) return t;
+    // The shadow of each tool on the board makes its outline clear.
+    if (boneTool(u - 1, v + 1) || boneTool(u - 0.5, v) || boneTool(u + 0.5, v) || boneTool(u, v - 0.5)) return ['20141a', 1];
+    return ['6a4430', (v - 35) % 11 < 0.8 ? 0.4 : 0.62 + 0.06 * sin(u * 0.5 + floor((v - 35) / 11) * 2)];
+  },
   // A large mirror in a frame of gilded wood, with a round top. Something pale stands in it that is not in the room.
   glass: (u, v) => {
     const q = abs(u),

@@ -111,7 +111,7 @@ export const POOL = {
       room('The White Gallery', 'Statues of the abbots stand here.', 'effigy', 'statue', 'saint', 'crown white'),
       room('The Room of Names', 'The names of all the dead were written down here.', 'desk', 'books', 'names', 'quill black', 'books'),
       room('The Bone Chapel', 'Everything in this chapel is made of bones.', 'altar pew', 'skulls', 'bonecross', 'skull black'),
-      room("The Bone Carvers' Room", 'The monks carved bones into beads and buttons here.', 'boneboard', 'square', 'tools', 'hands'),
+      room("The Bone Carvers' Room", 'The monks carved bones into beads and buttons here.', 'boneboard', 'square', 'bonetools', 'hands'),
       room('The Pale Refectory', 'The monks who looked after the bones ate here.', 'table', 'twist', 'cup white', 'jars', 'linen'),
       room('The Counting House', 'The money of the abbey was counted here.', 'desk coffer', 'books', 'safes', 'scales green', 'books'),
       room('The Last Wardrobe', 'The clothes of the dead were kept here.', 'clothes', 'twist', 'robes', 'linen'),
@@ -141,7 +141,7 @@ export const POOL = {
       room('The Still Room', 'The monks made medicine here.', 'jars table', 'twist', 'jars', 'tree green'),
     ],
     boss: [room("The Abbot's Choir", '', 'pew', 'skulls', 'bonecross', 'bell black', 'candles')],
-    end: [room("The Bonesetters' Workshop", '', 'boneboard', 'bones', 'hands', 'tools', 'skulls')],
+    end: [room("The Bonesetters' Workshop", '', 'giant boneboard limb', 'bones', 'hands', 'bonetools', 'skulls')],
   },
   foundry: {
     crypt: [

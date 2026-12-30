@@ -68,6 +68,42 @@ test('furniture stays on its squares, and is painted from the back to the front'
   assert.deepEqual(fromBehind([over, front, under]).indexOf(under), 0);
 });
 
+test('the Bonesetters have a monster on their tables, and five separate tools on a board', () => {
+  const t = themeOf("The Bonesetters' Workshop");
+  assert.deepEqual(new Set(t.long), new Set(['giant', 'boneboard', 'limb']));
+  assert.ok(t.wall.includes('bonetools') && !t.wall.includes('tools'), 'not the tools of a smith');
+  for (const k of ['giant', 'boneboard'])
+    assert.ok(
+      fitting('long', k).some(p => p.tex === 'teeth'),
+      `${k} has a skull with a face`,
+    );
+  // Each tool is an island on the dark board.
+  const f = hanging('bonetools'),
+    left = new Set();
+  for (let u = -27; u < 27; u += 0.5)
+    for (let v = 36; v < 80; v += 0.5) if (!['20141a', '6a4430'].includes(f(u + 0.25, v + 0.25)[0])) left.add(`${u},${v}`);
+  const sizes = [];
+  while (left.size) {
+    const todo = [[...left][0]];
+    let n = 0;
+    while (todo.length) {
+      const k = todo.pop();
+      if (!left.delete(k)) continue;
+      n++;
+      const [u, v] = k.split(',').map(Number);
+      for (const [a, b] of [
+        [0.5, 0],
+        [-0.5, 0],
+        [0, 0.5],
+        [0, -0.5],
+      ])
+        todo.push(`${u + a},${v + b}`);
+    }
+    sizes.push(n);
+  }
+  assert.equal(sizes.filter(n => n > 40).length, 5, sizes.join());
+});
+
 test('levels are cobbled together from the pool, and each room shows what belongs to it', () => {
   const met = new Set();
   for (let seed = 1; seed <= 60; seed++)
