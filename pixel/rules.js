@@ -240,7 +240,7 @@ export const aboutBarrel = L => {
 /** How many times its damage a Backstab does from hiding or against somebody who is flanked. */
 const backstab = u => 2 + (u.triple ? 1 : 0) + (u.tal?.includes('triple') ? 1 : 0);
 /** What somebody hidden can do without being seen, besides walking. An attack ends the hiding in `strike`, after it has counted for the blow. Everything else ends it at once: with nobody in sight the enemies stand still, and whoever could drink, cast or light candles unseen would do so in safety. */
-const QUIET = ['hide', 'mark', 'ready', 'defend', 'dagger', 'pin', 'volley'];
+const QUIET = ['hide', 'mark', 'ready', 'defend', 'dagger', 'pin', 'volley', 'bash', 'whirl', 'smite'];
 /** The words for an action, as whoever is using it has learned it, with the harm that it does in their hands. */
 export function about(u, ab) {
   const own = (u.tal || [])
@@ -264,7 +264,7 @@ export function about(u, ab) {
 /** What each spell does, for the screens where there is time to read: written for somebody who has never played, so every die is also given as a range. Three lines of 416 pixels at most. */
 const SPELL_TEXT = {
   ...MAGIC_TEXT,
-  missile: (u, has) =>
+  missile: u =>
     `${['Three', 'Four', 'Five', 'Six', 'Seven'][boltsOf(u) - 3]} glowing darts fly at one enemy and never miss. Each does 2 to 5 damage (1d4+1). If the enemy falls, the darts that are left hit the nearest one.`,
   sleep: (u, has) =>
     `Every living enemy in an area three squares wide falls asleep for ${has('extend') ? 6 : 3} turns. Attacks on a sleeper always hit, but damage wakes it. The undead, such as skeletons and ghouls, never sleep.`,
@@ -1339,6 +1339,10 @@ export class Fight {
           ? 'It obeys nobody'
           : '';
   }
+  /** Whether Quicken Spell makes this spell take no action, so that it can also be cast after one. */
+  quickened(u, A) {
+    return !!A?.sp && this.knows(u, 'twin') && !u.twin;
+  }
   /** Why an ability cannot be used at all just now, or ''. */
   blocked(u, ab) {
     const A = ABIL[ab];
@@ -1346,7 +1350,7 @@ export class Fight {
       ? 'Down'
       : u.held
         ? u.still || 'Paralysed'
-        : u.acted && !A?.free
+        : u.acted && !A?.free && !this.quickened(u, A)
           ? 'Already acted'
           : this.hush && aloud(ab)
             ? `Silence: no ${aloud(ab)}`
@@ -1421,7 +1425,9 @@ export class Fight {
       if (ab === 'challenge') F.tiles = this.area(me, 5.3);
       if (ab === 'whirl') {
         F.tiles = this.area(me, 1.5);
-        for (const f of this.reachable(me)) F.hits.push({ ...swing(f), p: this.odds(u, f, ab, { from: me }).p });
+        // Only the first of these blows comes from hiding.
+        for (const f of this.reachable(me))
+          F.hits.push({ ...swing(f), p: this.odds(F.hits.length ? { ...u, hidden: 0 } : u, f, ab, { from: me }).p });
         if (!F.hits.length) {
           F.ok = false;
           F.why = 'Nobody within reach';
@@ -1594,7 +1600,7 @@ export class Fight {
             F.hits.push(
               ab === 'light'
                 ? { id: q.id, p: 100 - this.save(q, u), lo: 5, hi: 30, avg: 17 }
-                : { ...swing(q), p: this.odds(u, q, ab, { from: me }).p },
+                : { ...swing(q), p: this.odds(F.hits.length ? { ...u, hidden: 0 } : u, q, ab, { from: me }).p },
             );
         }
         if (!F.hits.length) return no('No enemies there');
@@ -1894,8 +1900,9 @@ export class Fight {
       return false;
     }
     const [n, s, p] = this.dice(a, ab, t, o.light),
-      was = t.hp;
-    this.hurt(t, Math.ceil(this.roll(n, s, p) * k * (this.blunted(a, ab, t) ? 0.5 : 1)), k > 1 ? 'crit' : 'hit', a);
+      was = t.hp,
+      dealt = Math.ceil(this.roll(n, s, p) * k * (this.blunted(a, ab, t) ? 0.5 : 1));
+    this.hurt(t, dealt, k > 1 ? 'crit' : 'hit', a);
     if (a.side === 'foe' && !this.over) {
       t.beset = this.round;
       if (a.drain && was > t.hp) this.mend(a, was - t.hp);
@@ -1934,7 +1941,8 @@ export class Fight {
         this.emit('txt', { t: t.id, s: 'Slowed', c: 'good' });
       }
     }
-    if (a.fire && ab !== 'smite' && (melee || isA(a, 'fighter', 'paladin'))) {
+    // The fire is in the weapon: a shot or a throw has it if it comes from the weapon that burns, and a cantrip never does.
+    if (a.fire && (melee ? ab !== 'smite' : W && W === armed(a.arms.lead))) {
       if (!t.dead) this.hurt(t, this.roll(1, 6), 'fire');
       this.ignite([[t.x, t.y]]);
     }
@@ -1969,7 +1977,7 @@ export class Fight {
       this.emit('txt', { t: t.id, s: 'Crippled!', c: 'good' });
     }
     if (a.side === 'hero')
-      Feats.struck(this, a, t, was - t.hp, {
+      Feats.struck(this, a, t, dealt, {
         hit: 1,
         melee,
         arm: !!W,
@@ -2155,7 +2163,7 @@ export class Fight {
             this.emit('txt', { t: h.id, s: 'Now!', c: 'good' });
             const b = basicOf(h);
             this.strike(h, u, b, { react: 1 });
-            if (ABIL[b].cd) h.cd[b] = ABIL[b].cd;
+            if (ABIL[b].cd && !Feats.endless(h)) h.cd[b] = ABIL[b].cd;
             if (u.dead) return false;
           }
         Feats.guarded(
@@ -2251,11 +2259,15 @@ export class Fight {
     const A = ABIL[ab],
       t = this.at(x, y),
       say = (q, s, c = 'good') => this.emit('txt', { t: q.id, s, c });
-    const free = A.sp && this.knows(u, 'twin') && !u.twin,
+    const free = this.quickened(u, A),
+      acted = u.acted,
+      hurt = this.heroes.map(h => h.hp),
       gone = this.units.filter(q => q.side === 'foe' && q.dead).length,
       was = u.core && A.sp ? Object.fromEntries(this.foes.map(f => [f.id, f.hp])) : {};
     if (free) u.twin = 1;
-    if (u.uses[ab] && !Feats.kept(this, u, A)) u.uses[ab]--;
+    const kept = u.uses[ab] > 0 && Feats.kept(this, u, A);
+    if (u.uses[ab] && !kept) u.uses[ab]--;
+    u.thanked = 0;
     if (A.cd && !(Feats.endless(u) && armed(ab))) u.cd[ab] = A.cd;
     if (!A.free) u.acted = true;
     const own = !!armed(ab);
@@ -2306,6 +2318,7 @@ export class Fight {
       if (t && t.side === 'foe') this.strike(u, t, ab);
       else {
         this.emit('shot', { u: u.id, to: [x, y], hit: 1, kind: 'ember' });
+        u.hidden = 0;
         if (this.props[[x, y]] === 'barrel') this.explode(x, y);
         else if (this.props[[x, y]] === 'candle') this.kindle(x, y, u);
         else this.ignite([[x, y]]);
@@ -2474,9 +2487,10 @@ export class Fight {
     }
     for (const f of this.units) if (f.dead && f.marked) f.marked = 2;
     Feats.rung(this, u, A, was);
-    Feats.done(this, u, ab, A, t, gone, free);
+    Feats.done(this, u, ab, A, t, { dead: gone, free, kept, healed: this.heroes.filter((h, i) => h.hp > hurt[i]) });
     if (free && !u.down) {
-      u.acted = false;
+      // An action that was spent before the spell stays spent.
+      if (!acted) u.acted = false;
       say(u, 'Quicken Spell');
     }
     if (this.knows(u, 'fleet') && (own || ['dagger', 'pin', 'volley'].includes(ab)) && !u.stuck) {
@@ -3008,8 +3022,9 @@ export class Fight {
         if (this.surf[p]) this.touch(f);
       }
     }
+    // Also on those who fell while the enemies moved, or The Hunt would answer to a mark of an earlier round.
+    for (const f of this.units) f.marked = 0;
     for (const f of this.foes) {
-      f.marked = 0;
       for (const k of ['charmed', 'blind', 'slowed', 'dazed', 'blessed']) if (f[k]) f[k]--;
     }
     if (this.prayed) this.prayed--;

@@ -86,7 +86,7 @@ test('the number keys work by their place, whatever they write', async () => {
 test('the first help fits the action that is chosen', async () => {
   opt.help = true;
   opt.helped = false;
-  const F = await fight();
+  await fight();
   while (B.sel.kind !== 'x2') await key('Tab');
   assert.match(helpLine(), /blue square/);
   const n = B.sel.bar.findIndex(k => ABIL[k].t === 'enemy');

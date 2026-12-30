@@ -95,7 +95,7 @@ const apart = () => {
       if (Math.abs(a[1] - b[1]) < 7 && String(a) !== String(b))
         assert.ok(a[0] + a[2] <= b[0] + 1 || b[0] + b[2] <= a[0] + 1, `${a} | ${b}`);
 };
-const key = (G, k, more = {}) => sagaKey(G, { key: k, code: k, ...more }, true);
+const key = (G, k, more = {}) => sagaKey(G, { key: k, code: k, ...more });
 /** A trap of the level. A few levels have no place for one, and get it at the start. */
 const trapOf = L => {
   let t = L.things.find(q => q.k === 'trap');

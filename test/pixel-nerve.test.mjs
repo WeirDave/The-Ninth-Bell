@@ -1,7 +1,7 @@
 // Defending, the five saving throws, and enemies that lose their nerve.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ABIL, FOES, SAVES, saveOf, needOf } from '../pixel/rules.js';
+import { FOES, SAVES, saveOf, needOf } from '../pixel/rules.js';
 import { Fight } from './pixel-four.mjs';
 import { CLASSES } from '../pixel/party.js';
 import * as Saga from '../pixel/saga.js';

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, fakeUI } from './sim/load.mjs';
 const M = await load(),
-  { R, I, D, NPCS, LN } = M;
+  { R, I, NPCS, LN } = M;
 function setup(cls = 'fighter', ab = {}) {
   const g = new M.Game(fakeUI());
   g.lights = () => {};

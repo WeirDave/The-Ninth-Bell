@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, fakeUI, clock } from './sim/load.mjs';
 const M = await load(),
-  { R, D, NPCS, dist } = M;
+  { R, D, NPCS } = M;
 function setup(cls = 'fighter', lvl = 'l3', friends = ['brannoc', 'isaude'], level = 1) {
   const ui = fakeUI(),
     g = new M.Game(ui);

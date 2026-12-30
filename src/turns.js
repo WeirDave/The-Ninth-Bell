@@ -24,9 +24,10 @@ export const WAITS = [
   'volleyCd',
   'smiteCd',
   'surgeCd',
+  'miracleCd',
+  'lightCd',
 ];
-const EPS = 0.02,
-  SLACK = ROUND * 0.55; // What is left of an effect after a turn is dropped if it is little more than half a round.
+const EPS = 0.02;
 export const MODES = {
   turns: {
     n: 'Turn-based',
@@ -283,8 +284,7 @@ export const Turns = {
   },
   /** The player has finished with this character. */
   endTurn() {
-    const T = this.turns,
-      a = this.mover;
+    const a = this.mover;
     if (!a || this.paused || this.modal) return false;
     if (a.act || a.pend) return false;
     this.finish();

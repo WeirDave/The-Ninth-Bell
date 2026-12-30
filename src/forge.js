@@ -180,7 +180,6 @@ Object.assign(DRESS, {
     }
   },
   gears(A, p) {
-    const R = seeded(p.x * 2, p.z * 2, 221);
     A(box(), mat(0, 1.3, -0.3, 0, 0, 0, 2, 2.6, 0.3), '#201b1d', SM);
     for (const s of [-1, 1]) A(box(), mat(s * 0.95, 1.3, -0.02, 0, 0, 0, 0.14, 2.6, 0.36), IRON, IRN);
     A(box(), mat(0, 2.5, -0.02, 0, 0, 0, 2, 0.2, 0.36), IRON, IRN);
@@ -321,7 +320,6 @@ Object.assign(CRYPT, {
   },
   /** A ladle the size of a cart, hanging from its crane, still full. */
   crucible(A, p) {
-    const R = seeded(p.x * 2, p.z * 2, 233);
     for (const s of [-1, 1]) {
       stick(A, s * 0.92, 0, -0.8, s * 0.86, 2.72, 0, 0.075, IRON, IRN);
       stick(A, s * 0.92, 0, 0.8, s * 0.86, 2.72, 0, 0.075, IRON, IRN);
@@ -436,7 +434,6 @@ Object.assign(CRYPT, {
     }
   },
   bellows(A, p) {
-    const R = seeded(p.x * 2, p.z * 2, 239);
     for (const x of [-0.6, 0.6]) A(box(), mat(x, 0.25, 0, 0, 0, 0, 0.14, 0.5, 0.7), BOARD, WD);
     A(
       loft(
@@ -593,7 +590,6 @@ Object.assign(CRYPT, {
   },
   /** A pillar of iron, with a fire burning in the heart of it. */
   furnacepillar(A, p) {
-    const R = seeded(p.x * 2, p.z * 2, 259);
     A(box(), mat(0, 0.12, 0, 0, 0, 0, 1.0, 0.24, 1.0), DRESSED, BK);
     A(cyl(1, 1.08, 8), mat(0, 1.35, 0, 0, PI / 8, 0, 0.36, 2.3, 0.36), IRON, IRN);
     for (const y of [0.4, 1.25, 2.1]) {
@@ -724,7 +720,7 @@ export const FORGE = {
   flat: ['pipes', 'ironpier', 'chainwall', 'banner', 'toolrack'],
   stair: { sky: '#1a0c08', dark: 1 },
 };
-export const foundry = ({ r, m, put, wall, heap, some, pillars, more, centre, mid, extra }) => {
+export const foundry = ({ r, put, wall, heap, some, pillars, more, centre, mid, extra }) => {
   const flat = { block: false },
     P = o => pillars(o, 0, 'furnacepillar'),
     hooks = (o, n) => some(o, 'hanghook', n, flat);

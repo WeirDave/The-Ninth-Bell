@@ -274,10 +274,9 @@ const HELD = {
     for (const d of [-12, -4, 5]) f.box(x - 1, y + d, 3, 1, K.y[3]);
   },
   whip: (f, K, x, y) => {
-    let p = [x, y - 3];
     const R = K.w;
     f.cap(x, y - 4, x, y + 4, 1.4, 1.3, K.d);
-    p = [x, y + 4];
+    let p = [x, y + 4];
     for (let i = 1; i <= 16; i++) {
       const t = i / 16,
         q = [x + 4 * sin(t * 9) * (0.4 + t), y + 4 + t * 15];
@@ -286,7 +285,6 @@ const HELD = {
     }
   },
 };
-export const holds = k => !!HELD[k];
 /** Paints the weapon `k` in a hand at (x, y). */
 export function hold(f, k, x, y, P) {
   (HELD[k] || HELD.sword)(f, kit(P), Math.round(x), Math.round(y));

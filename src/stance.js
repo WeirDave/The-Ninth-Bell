@@ -103,9 +103,7 @@ export function body(rig, dt, s, t, B) {
   const L = (hip, kn, ft, off, x, z0) => {
     const s2 = hip === 12 ? -1 : 1,
       u = (((ph + off) % 1) + 1) % 1;
-    let z,
-      y = 0,
-      pt = 0;
+    let z, y, pt;
     if (u < st) {
       const c = u / st;
       z = lerp(0.5, -0.5, c) * D + 0.03;

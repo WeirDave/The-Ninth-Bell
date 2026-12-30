@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { play as autoplay, check } from './pixel-bot.mjs';
-import { about, ABIL, aboutBarrel, SPELLBOOK, GEAR, GW, basicOf } from '../pixel/rules.js';
+import { about, ABIL, aboutBarrel, GW } from '../pixel/rules.js';
 import { Fight, CLASS, whose } from './pixel-four.mjs';
 import { TREE, TALENTS, cost, before, bar, holds } from '../pixel/talents.js';
 import { ICON } from '../pixel/icons.js';

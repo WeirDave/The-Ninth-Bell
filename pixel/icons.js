@@ -1162,17 +1162,6 @@ const shard = (p, x, y, r, R = ICE) =>
       r * 0.08,
       '#ffffff',
     );
-/** An open hand with the fingers up. */
-const palm = (p, x, y, k, R = SK) => {
-  for (const [a, b, h] of [
-    [-3.4, 0, 6.2],
-    [-1.2, -0.6, 7.8],
-    [1.1, -0.4, 7.4],
-    [3.3, 0.5, 5.8],
-  ])
-    p.cap(x + a * k, y + b * k, x + a * 1.15 * k, y + (b - h) * k, 1.15 * k, 0.95 * k, R);
-  p.cap(x - 3 * k, y + 4 * k, x - 6.8 * k, y - 0.4 * k, 1.3 * k, 1 * k, R).ell(x, y + 2.8 * k, 4.7 * k, 4.4 * k, R);
-};
 /** Somebody seen from the front, from the head to the waist. */
 const bust = (p, x, y, k, R, H = R) =>
   p

@@ -1,7 +1,7 @@
 // What a character notices is shown over their head and in the middle of the screen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, fakeUI, clock } from './sim/load.mjs';
+import { load, fakeUI } from './sim/load.mjs';
 const M = await load();
 function setup(join) {
   const g = new M.Game(fakeUI());

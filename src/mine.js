@@ -442,7 +442,6 @@ Object.assign(CRYPT, {
   },
   /** The shaft, with its windlass. Something at the bottom of it still has hold of the rope. */
   hoist(A, p) {
-    const R = seeded(p.x * 2, p.z * 2, 145);
     for (let i = 0; i < 4; i++) {
       const B = on(A, mat(0, 0, 0, 0, (i * PI) / 2, 0));
       B(box(), mat(0, 0.16, 0.92, 0, 0, 0, 2.05, 0.3, 0.22), i % 2 ? LOG : PALE, WD);
@@ -635,8 +634,7 @@ Object.assign(CRYPT, {
     smoke(p, 0, 1.4, 0);
   },
   hidetent(A, p) {
-    const R = seeded(p.x * 2, p.z * 2, 163),
-      n = 7,
+    const n = 7,
       H = 1.9,
       P = [];
     for (let i = 0; i < n; i++) {

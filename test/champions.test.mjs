@@ -286,7 +286,7 @@ test('in a turn-based fight, lighting oil is the one action of the turn', () => 
   assert.equal(g.mayAct(g.hero), false);
 });
 test('a companion lights oil only when it catches two enemies and no friend', () => {
-  const { g, D, on } = byOil(),
+  const { g, on } = byOil(),
     a = g.hero,
     at = () => g.spawnFoe({ m: 'gnoll', ...on(0.9), alert: true }),
     one = at();

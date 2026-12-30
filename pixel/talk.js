@@ -9,7 +9,6 @@ import {
   CR,
   DIM,
   GOLD,
-  GREEN,
   OR,
   rect,
   text,
@@ -18,7 +17,6 @@ import {
   right,
   wrap,
   panel,
-  icon,
   enlarged,
   ui,
   inBox,
@@ -34,7 +32,6 @@ import {
   short,
   uses,
   keyed,
-  withKey,
   digit,
   cursorAt,
 } from './draw.js';
@@ -640,10 +637,16 @@ export function drawRolling(G, draw) {
     () => endRoll(G),
   );
 }
+/** The next conversation is said from its beginning, also if it is the same one again. */
+export const unheard = () => {
+  shown = '';
+};
 /** Does something that may end the conversation, and then goes back to where the party was. */
 function leave(G, fn) {
   G.act(S => fn(S));
-  if (!G.S.talk) G.go(G.S.depth ? 'walk' : 'town');
+  if (G.S.talk) return;
+  unheard();
+  G.go(G.S.depth ? 'walk' : 'town');
 }
 /** The number keys choose an answer, and F or Enter goes on. Returns true if the key was used. */
 export function talkKey(G, talk, e) {

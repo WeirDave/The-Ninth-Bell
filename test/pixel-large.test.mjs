@@ -1,7 +1,7 @@
 // Large text: every conversation, note, journal and message is readable on a small phone, nothing overlaps or is cut, and everything is on some page.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { begin, button, frame, hover, key, playOn, push, rest, saved, words } from './pixel-screen.mjs';
+import { begin, button, frame, hover, key, playOn, push, rest, saved } from './pixel-screen.mjs';
 const B = await begin(),
   Saga = await import('../pixel/saga.js'),
   Story = await import('../pixel/story.js'),

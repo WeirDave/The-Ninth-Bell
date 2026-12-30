@@ -1510,6 +1510,11 @@ const KEYS = {
 const jump = () => {
   if (!me.up) me.vu = LEAP;
 };
+/** Uses what the prompt names. Whoever is walking somewhere by themselves stops for it, or it would be used at the end of the way. */
+function useIt() {
+  if (near) path = sent = turn = aim = null;
+  wantUse = true;
+}
 /** A key goes down or up. Returns whether it means anything here. */
 export function walkKey(e, down = true) {
   // With the map open, Escape closes it instead of opening the menu.
@@ -1520,7 +1525,7 @@ export function walkKey(e, down = true) {
   const k = KEYS[e.code];
   if (!D || !k) return false;
   if (k === 'use') {
-    if (down && !e.repeat) wantUse = true;
+    if (down && !e.repeat) useIt();
   } else if (k === 'jump') {
     if (down && !e.repeat) jump();
   } else if (k === 'map') {
@@ -1673,7 +1678,7 @@ export function walkPointer(type, x, y, id = 0) {
     return true;
   }
   if (near && inside(x, y, PROMPT)) {
-    wantUse = true;
+    useIt();
     return true;
   }
   const p = pointAt(x, y),
@@ -1688,7 +1693,7 @@ export function walkPointer(type, x, y, id = 0) {
           (away(q) < 0.6 || (q.wire && q.t.found && !q.t.used && q.i === cellOf(D, ...p))),
       ) || loot;
   if (S && S === near) {
-    wantUse = true;
+    useIt();
     return true;
   }
   const wire = S?.wire && S.t.found && !S.t.used,
@@ -2906,10 +2911,8 @@ function haunt(s, hooks) {
       d = 5 + Math.random() * 5;
     for (let q = 0.3; q < d; q += 0.2) if (D.wall[cellOf(D, me.x + Math.cos(a) * q, me.y + Math.sin(a) * q)]) return;
     const x = me.x + Math.cos(a) * d,
-      y = me.y + Math.sin(a) * d,
-      c = cellOf(D, x, y);
+      y = me.y + Math.sin(a) * d;
     if (D.level.cells[Math.floor(y)]?.[Math.floor(x)] !== '.' || D.torches.some(t => Math.hypot(t.x - x, t.y - y) < 2.6)) return;
-    void c;
     eyes = { x, y, t: 2 + Math.random() * 3 };
     nextEyes = 9 + Math.random() * 16;
   }
@@ -3475,9 +3478,11 @@ function small(M) {
   arrow(cx, cy, 3);
   g.restore();
 }
-/** The whole screen above the row of the party. */
 /** Whether the large map is open: nothing else should be written over it. */
 export const mapShown = () => showMap;
+export const closeMap = () => {
+  showMap = false;
+};
 export const openMap = () => {
   onSheet.clear();
   press = spread = null;

@@ -20,8 +20,8 @@ export const the = a => (a.foe ? (!a.boss && a.name === a.M.n && !a.many ? 'the 
   };
 
 export const ROUND = 1.7; // seconds of real time per combat round
+const OFF = 0.5; // how long a blow with the second hand takes
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-const P0 = V3(0, 0, 0);
 
 const MIND = new Set(['hold', 'command', 'sleep']),
   POISON = new Set(['poison', 'gas']);
@@ -66,7 +66,7 @@ export class Actor {
       this.maxhp = Math.max(
         1,
         Math.round(
-          (typeof M.hd === 'number' ? M.hd : o.hp0 || roll(M.hd)) *
+          (typeof M.hd === 'number' ? M.hd : roll(M.hd)) *
             (M.boss ? D.hp : 1) *
             (M.boss && M.summon !== 'ghoul' && g.party?.length > 3 ? 1.1 : 1) *
             (o.grit || 1),
@@ -217,7 +217,7 @@ export const Combat = {
     return Math.max(0, LEVELS[this.levelId].depth - 2);
   },
   /** The bonuses that depend on the moment and not on the character sheet. */
-  edge(a, t, ranged) {
+  edge(a, t) {
     const c = a.ch,
       o = { hit: 0, dmg: 0 };
     if (a.crept) {
@@ -268,7 +268,7 @@ export const Combat = {
       th = st.thac0;
       bonus = o.off ? st.offhand.hit : st.hit;
       dmgB = o.off ? st.offhand.dmg : st.dmg;
-      const E = g.edge(a, t, ranged);
+      const E = g.edge(a, t);
       bonus += E.hit;
       dmgB += E.dmg;
       const L = t.M?.size === 'L';
@@ -324,7 +324,7 @@ export const Combat = {
     a.unbuff('quiet');
     if (a.unseen) {
       bonus += 4;
-      if (a.ch?.cls === 'thief' && !ranged && !t.boss2) {
+      if (a.ch?.cls === 'thief' && !ranged) {
         back = true;
         mult = (g.px ? 2 : backstabMult(a.st.lv)) + (it?.props?.backstab ? 1 : 0) + (knows(a.ch, 'triple') ? 1 : 0);
       }
@@ -373,7 +373,6 @@ export const Combat = {
         g.fx.sparks(P.x - (dx / dl) * 0.3, P.y + 0.15, P.z - (dz / dl) * 0.3);
       }
       g.fx.text('miss', P.x, P.y + 0.6, P.z, 'miss');
-      t.provoked?.(a);
       g.provoke(t, a);
       return;
     }
@@ -382,10 +381,9 @@ export const Combat = {
       g.fx.text('stoneskin', P.x, P.y + 0.6, P.z, 'miss');
       return;
     }
-    let magic =
+    const magic =
       !a.ch ||
-      !!(it && (it.plus > 0 || (it.props?.silver && t.M?.silver) || it.uniq || it.props?.fire || it.props?.cold || it.props?.vsUndead)) ||
-      o.magic;
+      !!(it && (it.plus > 0 || (it.props?.silver && t.M?.silver) || it.uniq || it.props?.fire || it.props?.cold || it.props?.vsUndead));
     if (t.M?.magicOnly && !magic) {
       g.log(`${The(a)} strikes ${the(t)}, but the weapon passes straight through`, 'warn');
       g.discover(t, 'magicOnly');
@@ -648,14 +646,14 @@ export const Combat = {
     if (t.side === 'party') {
       if (t === g.hero) {
         S.hurt(t.ch.sex === 'f');
-        g.ui.hurt(n / t.maxhp);
+        g.ui.hurt();
       }
-      if (t.hp > 0 && t.hp < t.maxhp * 0.3 && t !== g.hero) 0;
       if (t === g.hero && t.hp > 0 && t.hp < t.maxhp * 0.3) g.banter('low');
     } else if (rnd.chance(0.25)) S.voice(t.M.snd);
     if (t.hp <= 0) {
-      if (t.side === 'ally') g.release(t, null);
-      t.foe ? g.kill(t, o.src) : g.fall(t);
+      const ours = t.side === 'ally';
+      if (ours) g.release(t, null);
+      t.foe ? g.kill(t, o.src, ours) : g.fall(t);
     }
     return n;
   },
@@ -675,7 +673,8 @@ export const Combat = {
       this.log(`${t.name} is back up`, 'good');
     }
   },
-  kill(t, src) {
+  /** Whoever fought for the party until now is mourned and not counted. A creature that was charmed once has been paid for, but is an enemy like any other afterwards. */
+  kill(t, src, ours) {
     const g = this;
     t.dead = true;
     t.hp = 0;
@@ -716,12 +715,12 @@ export const Combat = {
       g.slow = 0.9;
     }
     g.fx.text('dead', t.x, t.rig.height + 0.55, t.z, 'slain');
-    if (t.paid) {
+    if (ours) {
       g.log(`${The(t)}, who was charmed, has died fighting for the party`, 'bad');
       g.dropLoot(t);
       return;
     }
-    g.log(`${The(t)} is ${t.M.rank ? 'destroyed' : 'dead'}, and the party gains ${xp} experience`, 'xp');
+    g.log(`${The(t)} is ${t.M.rank ? 'destroyed' : 'dead'}${xp ? `, and the party gains ${xp} experience` : ''}`, 'xp');
     g.gainXP(raw);
     g.fell(t, xp);
     g.stats.kills++;
@@ -729,7 +728,6 @@ export const Combat = {
     if (t.champ) g.uncrown(t);
     g.onKill(t);
     g.felled(src, t);
-    if (t.act) t.act = null;
     g.callOff(t);
     g.nerve(t);
     if (!g.foes.some(f => !f.dead && f.alert && !f.boss) && !g.bossFight()) g.endFight();
@@ -861,9 +859,11 @@ export const Combat = {
                 ? rnd.pick(['slash', 'swipe'])
                 : 'bite';
     }
-    const iv = ROUND / apr,
-      dur = Math.min(iv * 0.92, a.rig.spec?.sculpt && !w?.range ? 0.68 + sf * 0.032 : 0.52 + sf * 0.028);
-    a.cd = iv;
+    // With a weapon in each hand, the first hand is quicker, so that the second blow of the round costs it nothing.
+    const two = !T && a.ch && a.st.offhand,
+      iv = ROUND / apr,
+      dur = Math.min((two ? (ROUND - OFF) / apr : iv) * 0.92, a.rig.spec?.sculpt && !w?.range ? 0.68 + sf * 0.032 : 0.52 + sf * 0.028);
+    a.cd = iv + (two ? clamp(a.cd, -OFF, 0) : 0);
     const rng = a.ch ? w.range : a.M.range;
     g.begin(
       a,
@@ -905,8 +905,10 @@ export const Combat = {
       },
       a.swing,
     );
-    if (a.ch && a.st.offhand && (!T || a.first)) {
+    if (a.ch && a.st.offhand && (T ? a.first : !(g.time < a.offAt - 0.05))) {
       a.first = 0;
+      // Once a round, however often the first hand strikes. Where that is not a whole number, a late blow does not delay the next.
+      a.offAt = (g.time - a.offAt < ROUND ? a.offAt : g.time) + ROUND;
       a.offT = ROUND * 0.5;
       a.offTarget = t;
     }
@@ -1039,11 +1041,11 @@ export const Combat = {
   tickActor(a, dt, turn = dt) {
     const T = this.turns,
       frame = dt;
-    dt = turn;
     for (const k in a.buffs) {
       const b = a.buffs[k];
       dt = T && (k === 'wall' || k === 'holy') ? frame : T && b.st === T.stamp ? 0 : turn;
       b.t -= dt;
+      // What is left of an effect after a turn is dropped if it is little more than half a round.
       if (T && dt === ROUND && b.t < ROUND * 0.55) b.t = 0;
       if (k === 'poison' || k === 'wound') {
         b.acc += b.dps * dt;
@@ -1121,18 +1123,18 @@ export const Combat = {
     }
     if (a.offT > 0) {
       a.offT -= dt;
+      if (a.offT <= 0 && a.act) a.offT = 0.001; // It waits until the first blow is over.
       if (
         a.offT <= 0 &&
         a.up &&
         !a.immobile &&
-        !a.act &&
         a.st?.offhand &&
         a.offTarget &&
         !a.offTarget.dead &&
         dist(a, a.offTarget) < this.reach(a, a.offTarget) + 0.4
       ) {
         const t = a.offTarget;
-        this.begin(a, 'off', 0.5, 0.46, () => {
+        this.begin(a, 'off', OFF, 0.46, () => {
           S.swing();
           this.strike(a, t, { off: true });
         });
@@ -1714,7 +1716,7 @@ export const Combat = {
       return;
     }
     T.buff('chilled', 999, { n: (T.buffs.chilled?.n || 0) + 1 });
-    g.damage(T, d(4), { src: a, magic: 1 });
+    g.damage(T, d(4), { src: a });
   },
   // ---- companions ----
   aiAlly(a, dt) {
@@ -2107,7 +2109,7 @@ export const Combat = {
           g.log('There are no undead near enough to turn', 'dim');
           return;
         }
-        if (knows(ch, 'scour')) for (const f of L) g.damage(f, roll('2d6'), { src: a, magic: 1 });
+        if (knows(ch, 'scour')) for (const f of L) g.damage(f, roll('2d6'), { src: a });
         for (const f of L) {
           if (left <= 0) break;
           if (f.dead) continue;
@@ -2178,7 +2180,7 @@ export const Combat = {
           g.provoke(t, a);
           return;
         }
-        g.damage(t, d(4) + a.st.dmg, { src: a });
+        g.damage(t, d(4) + a.st.dmg, { src: a, melee: 1 });
         if (!t.dead && !t.boss && !g.svt(t, SV.DEATH, t.M.size === 'L' ? 4 : 0, 'knockdown')) {
           t.buff('prone', ROUND * 1.6);
           t.act = null;

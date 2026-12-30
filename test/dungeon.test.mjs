@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generate, bfs } from '../src/dungeon.js';
-import { NPCS, QUESTS } from '../src/story.js';
+import { NPCS } from '../src/story.js';
 import { NAMED } from '../src/items.js';
 for (const id of ['town', 'l1', 'l2', 'l3', 'l4', 'l5', 'l6'])
   test('generates ' + id, () => {

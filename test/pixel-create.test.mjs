@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { asked, begin, button, click, frame, key, playOn, push, saved, see, settle, words } from './pixel-screen.mjs';
+import { asked, begin, button, click, frame, key, playOn, push, saved, see, settle } from './pixel-screen.mjs';
 const B = await begin(),
   { nameable, shape } = await import('../pixel/letters.js'),
   { fits, made } = await import('../pixel/create.js'),

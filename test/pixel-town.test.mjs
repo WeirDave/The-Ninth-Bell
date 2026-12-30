@@ -1136,7 +1136,7 @@ test('a check is made by whoever is best at it, their score moves the number nee
     return S;
   };
   const S = crowd(),
-    [me, a, b, c] = S.party,
+    [me, , b, c] = S.party,
     talk = { ...talkOf('coffin'), id: 'coffin' },
     list = () => optionsOf(talk.nodes.a, S),
     told = () => list().find(o => o.n.startsWith('Tell')),
@@ -2136,12 +2136,12 @@ test('F reads on and puts a note away, and neither Space nor a held key does', a
     'the words fit the button',
   );
   assertApart();
-  assert.ok(!sagaKey(G, { key: ' ' }, true));
-  assert.ok(sagaKey(G, { key: 'f', repeat: true }, true));
+  assert.ok(!sagaKey(G, { key: ' ' }));
+  assert.ok(sagaKey(G, { key: 'f', repeat: true }));
   assert.equal(S.stage, 'note');
   for (const key of ['f', 'F', 'Enter']) {
     open();
-    assert.ok(sagaKey(G, { key }, true));
+    assert.ok(sagaKey(G, { key }));
     assert.equal(S.stage, 'walk');
     assert.equal(S.talk, null);
   }
@@ -2170,7 +2170,7 @@ test('the story is told before the dice, and the arrival accounts for the gold a
   for (let i = 0; i < INTRO.length; i++) {
     assert.ok(O.telling());
     frame(G, () => drawSaga(G, 0));
-    assert.ok(sagaKey(G, enter, true));
+    assert.ok(sagaKey(G, enter));
   }
   assert.ok(!O.telling());
   O.newOpening();
@@ -2181,7 +2181,7 @@ test('the story is told before the dice, and the arrival accounts for the gold a
   G.making = false;
   assert.equal(S.stage, 'intro');
   frame(G, () => drawSaga(G, 0));
-  assert.ok(sagaKey(G, enter, true));
+  assert.ok(sagaKey(G, enter));
   assert.equal(S.stage, 'town');
   assert.ok(wrap(ARRIVAL.replace('{hero}', 'WWWWMMMMAAAA'), 340).length <= 5);
   assert.match(ARRIVAL, new RegExp(`${S.gold} gold pieces`));
@@ -2559,7 +2559,7 @@ test('spells are chosen after a rest, never one too few, and only shown before a
     S.camps = 1;
     S.stage = 'camp';
     draw();
-    assert.ok(sagaKey(G, { key: 'f' }, true));
+    assert.ok(sagaKey(G, { key: 'f' }));
     assert.equal(S.stage, 'spells');
     done();
     done();
@@ -2574,11 +2574,11 @@ test('spells are chosen after a rest, never one too few, and only shown before a
     m.spells = [];
     S.stage = 'spells';
     draw();
-    assert.ok(sagaKey(G, { key: 'f' }, true));
+    assert.ok(sagaKey(G, { key: 'f' }));
     assert.equal(S.stage, 'spells');
     m.spells = Array(Saga.slots(m)).fill('web');
     draw();
-    sagaKey(G, { key: 'f' }, true);
+    sagaKey(G, { key: 'f' });
     assert.equal(S.stage, 'walk');
   }
   openPlace();
@@ -3353,7 +3353,7 @@ test("camping gear is sold in Pell's shop, and used with a button in the halls t
       assertApart();
     },
     gear = () => ui.hot.find(b => b.tipKey?.supply === 'camp'),
-    type = o => sagaKey(G, o, true);
+    type = o => sagaKey(G, o);
   G.halls = () => {};
   openPlace('shop');
   draw();
@@ -3398,7 +3398,7 @@ test('a lit lantern is used from its screen and from the gate, which still has t
       frame(G, () => drawSaga(G, 0));
       assertApart();
     },
-    press = key => sagaKey(G, { key }, true);
+    press = key => sagaKey(G, { key });
   Saga.descend(S, 1);
   const t = S.levels[1].things.find(q => q.k === 'lantern');
   t.lit = true;

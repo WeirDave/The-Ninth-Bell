@@ -20,7 +20,6 @@ import { outfit, addPoints, LEVEL_POINTS } from './classes.js';
 import { Actor, Combat, skillsOf } from './combat.js';
 import { LEVELS, SPELLS, CANTS, DIFF, START_SPELLS, MONSTERS, ORDER } from './data.js';
 import { mk, named, potion, scroll, displayName, refreshText } from './items.js';
-import { an } from './lore.js';
 import { makeCharacter, levelUp, canLevel, xpNext, primeBonus, canUse, spellChoices, SV, CLASSES } from './rules.js';
 import { Casting } from './casting.js';
 import { Goods } from './goods.js';
@@ -41,7 +40,7 @@ import { Renown } from './renown.js';
 import { Learned } from './learned.js';
 import { Speech } from './speech.js';
 import { Camp, epilogue } from './camp.js';
-import { TALENTS, whyNot, mayReturn } from './talents.js';
+import { TALENTS, whyNot, mayReturn, has } from './talents.js';
 import { Feats } from './feats.js';
 import { S, music, setDanger } from './audio.js';
 import { Builder, mat, box, npcSpec, ready } from './models.js';
@@ -1003,7 +1002,7 @@ export class Game {
     this.flags = { lit: { town: 1 } };
     this.stats = { kills: 0, start: Date.now() };
     const c = ch.cls;
-    const E = {
+    ({
       fighter: () => {
         ch.equip = {
           main: mk({ sword: 'longsword', axe: 'battleaxe', blunt: 'mace', great: 'greatsword', bow: 'longbow' }[ch.spec]),
@@ -1032,7 +1031,7 @@ export class Game {
         ch.equip = { main: mk('dart'), armor: mk('robe') };
         ch.alt = { main: mk('staff') };
       },
-    }[c]();
+    })[c]();
     for (const s of [ch.equip, ch.alt])
       for (const k in s)
         if (s[k] && !canUse(ch, s[k]))
@@ -1064,14 +1063,14 @@ export class Game {
     this.enter('town');
     this.play();
   }
-  /** Puts the cantrips on the bar of a character saved before there were any. Spells that are not memorised make way for them. */
-  /** A mage who was offered nothing but cantrips on gaining a level may still choose a spell for each of those levels. */
+  /** A mage who was offered nothing but cantrips on gaining a level may still choose a spell for each of those levels. Spells copied from scrolls are not counted against it. */
   oweSpells(a) {
     const c = a.ch;
     if (c.cls !== 'mage') return;
     c.known = c.known.filter(k => SPELLS[k]?.lvl);
-    c.owe = Math.max(0, START_SPELLS.mage.length + c.level - 1 - c.known.length);
+    c.owe = Math.max(0, START_SPELLS.mage.length + c.level - 1 + (c.copied || 0) - c.known.length);
   }
+  /** Puts the cantrips on the bar of a character saved before there were any. Spells that are not memorised make way for them. */
   addCantrips(a) {
     const c = a.ch,
       B = c.bar,
@@ -1249,6 +1248,7 @@ export class Game {
         hx: f.hx,
         hz: f.hz,
         champ: f.champ,
+        paid: f.paid,
       }));
     L.items = this.items.map(i => ({ item: i.item, gold: i.gold, x: i.x, z: i.z }));
     L.doors = W.doors.map(o => (o.isOpen ? 1 : 0) | (o.hidden ? 2 : 0) | (o.locked ? 4 : 0));
@@ -1328,7 +1328,7 @@ export class Game {
       if (n.id === 'corvane' && this.flag('corvaneFought')) continue;
       if (n.id === 'founder' && this.flag('founderFought')) continue;
       if (n.id === 'ysolde' && this.flag('ended')) continue;
-      if (SCENES[n.id] && this.deed(n.id) && !['deal', 'ready'].includes(this.deed(n.id))) continue;
+      if (SCENES[n.id] && this.deed(n.id) && !['deal', 'ready', 'left'].includes(this.deed(n.id))) continue;
       if (!c && n.if && !this.flag(n.if)) continue;
       if (c) {
         if (id === 'town' ? n.if && !this.flag(n.if) : this.flag(n.id + 'In') || this.flag(n.id + 'Town')) continue;
@@ -1437,6 +1437,7 @@ export class Game {
     const a = new Actor(this, 'foe', s);
     this.foes.push(a);
     if (s.risen) a.risen = s.risen;
+    if (s.paid) a.paid = s.paid;
     if (s.th) this.befriend(a, s.th);
     else if (a.boss && s.alert) this.ui.boss(a);
     return a;
@@ -1509,7 +1510,7 @@ export class Game {
               const th = g.thief();
               if (th && d(100) <= th.st.skills.ft) {
                 g.log(`${th.name} finds a poisoned needle in the lock and removes it`, 'good');
-                g.gainXP(60 * LEVELS[g.levelId].depth ? 60 * LEVELS[g.levelId].depth : 0);
+                g.gainXP(60 * LEVELS[g.levelId].depth);
               } else g.spring(rnd.pick(['dart', 'gas', 'fire']), p.x, p.z + 0.8, g.lead);
             }
             L.props[i] = 1;
@@ -1836,7 +1837,7 @@ export class Game {
         },
       }),
     );
-    this.traps.forEach((t, i) => {
+    this.traps.forEach(t => {
       t.mesh = null;
       if (t.seen && !t.done) this.showTrap(t);
       U_.push({
@@ -1891,7 +1892,7 @@ export class Game {
   openDoor(o, who) {
     if (o.isOpen) return;
     const dv = o.d.horiz ? who.z - o.z : who.x - o.x;
-    o.dir = (dv > 0 ? 1 : -1) * (o.d.horiz ? 1 : 1);
+    o.dir = dv > 0 ? 1 : -1;
     o.isOpen = true;
     this.doorBy = { a: who, t: this.time };
     S.door();
@@ -1978,6 +1979,10 @@ export class Game {
     S.trap();
     this.toast('It was a trap!');
     const near = r => this.party.filter(p => p.up && Math.hypot(p.x - x, p.z - z) < r);
+    /** Half for whoever saves, and nothing at all with Evasion. */
+    const hurt = (p, n, saved, o) => {
+      if (!saved || !has(p.ch, 'evasion')) this.damage(p, Math.ceil(n * (saved ? 0.5 : 1)), o);
+    };
     if (type === 'dart') {
       for (let i = 0; i < 3; i++)
         F.shoot({
@@ -1992,16 +1997,14 @@ export class Game {
     } else if (type === 'spear') {
       F.spray(12, { x, y: 0.1, z, v: 0.5, dy: 5, c: '#b0b4bc', s: 0.06, life: 0.3 });
       S.clang();
-      for (const p of near(0.9))
-        this.damage(p, Math.ceil(roll('1d8') * (0.8 + D * 0.25) * (this.svt(p, SV.DEATH, 0, 'the spears') ? 0.5 : 1)));
+      for (const p of near(0.9)) hurt(p, roll('1d8') * (0.8 + D * 0.25), this.svt(p, SV.DEATH, 0, 'the spears'));
     } else if (type === 'gas') {
       F.spray(40, { smoke: 1, x, y: 0.5, z, v: 1.6, c: '#5a7a3a', c1: '#2f4420', b1: 1, s: 0.7, s1: 1.8, life: 2.2, a: 0.4, drag: 1.5 });
       for (const p of near(2.2)) if (!this.svt(p, SV.DEATH, 0, 'gas')) p.buff('poison', 7, { dps: 0.6 + D * 0.5, acc: 0 });
     } else {
       S.boom();
       F.explode(x, z, 2);
-      for (const p of near(2.1))
-        this.damage(p, Math.ceil(roll(`${D}d6`) * (this.svt(p, SV.BREATH, 0, 'fire') ? 0.5 : 1)), { type: 'fire' });
+      for (const p of near(2.1)) hurt(p, roll(`${D}d6`), this.svt(p, SV.BREATH, 0, 'fire'), { type: 'fire' });
       this.kindle(x, z, 2);
     }
   }
@@ -2062,7 +2065,7 @@ export class Game {
     this.goldN += n;
     if (n > 0) {
       S.gold(n);
-      if (!this.px) this.gainXP(n, true);
+      if (!this.px) this.gainXP(n);
     }
     this.ui.dirty = true;
   }
@@ -2071,7 +2074,7 @@ export class Game {
     this.ui.dirty = true;
   }
   // ---- progress ----
-  gainXP(n, quiet) {
+  gainXP(n) {
     n = this.award(n);
     if (!(n > 0)) return 0;
     for (const a of this.party) {
@@ -2226,6 +2229,7 @@ export class Game {
     const won = this.fight?.dead.length > 0;
     this.stopTurns();
     this.closeFight();
+    for (const p of this.party) p.deeds = {}; // Also if it was over with the first blow, before it was one.
     this.inFight = false;
     this.wantPause = false;
     this.calmT = this.time;

@@ -112,6 +112,7 @@ export function visitTo(from, p, seed) {
     delete r.tries;
     delete r.worn;
     delete r.had;
+    delete r.met;
     // The chest of a vault, and whoever waits in the last room, only come once the fight is won.
     L.things = L.things.filter(t => t.id !== 'chest-' + r.id && !(t.id === 'girl' && r.kind === 'boss'));
     for (const t of L.things)

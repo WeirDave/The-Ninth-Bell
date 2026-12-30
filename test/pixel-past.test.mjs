@@ -8,7 +8,7 @@ import * as Past from '../pixel/past.js';
 import { GEAR, rng } from '../pixel/rules.js';
 import { ENDINGS, optionsOf, textOf, talkOf, hasNews } from '../pixel/story.js';
 import { roomAt } from '../pixel/dungeon.js';
-import { deal, FIRST, EVENTS, NOTES, TALES_NOW } from '../pixel/story.js';
+import { deal, FIRST, EVENTS, TALES_NOW } from '../pixel/story.js';
 import { RULES } from '../pixel/extra-rules.js';
 
 // The whole game runs here on a canvas that only takes notes, with the listeners that the browser would call.

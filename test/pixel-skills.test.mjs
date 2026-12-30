@@ -121,7 +121,7 @@ const apart = () => {
       if (Math.abs(a[1] - b[1]) < 7 && String(a) !== String(b))
         assert.ok(a[0] + a[2] <= b[0] + 1 || b[0] + b[2] <= a[0] + 1, `${a} | ${b}`);
 };
-const key = (G, k) => sagaKey(G, { key: k, code: k }, true);
+const key = (G, k) => sagaKey(G, { key: k, code: k });
 
 test('every class has something of its own to try at a door, and anybody can talk', () => {
   for (const c of ALL) {

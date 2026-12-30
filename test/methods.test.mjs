@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { load, fakeUI, clock } from './sim/load.mjs';
 const M = await load(),
   { R, I, dist } = M;
-const T = (await import('../src/methods.js').catch(() => null)) || {};
 const A = { str: 12, dex: 12, con: 14, int: 16, wis: 13, cha: 12 },
   ROUND = 1.7;
 function setup(main, mode = 'free') {

@@ -1,9 +1,9 @@
 // What an enemy could do in its next turn, for the colours on the floor and the box about it. Nothing here draws, and nothing changes the fight.
 import { GW, GH } from './rules.js';
 
-/** How far it will walk, with everything that slows it. One that is caught in a web may break free, so it counts as free. */
+/** How far it will walk, with everything that slows or hastens it. One that is caught in a web may break free, so it counts as free. */
 function paceOf(t) {
-  let n = t.mv;
+  let n = t.mv * (t.hasted ? 2 : 1);
   for (const k of ['chill', 'prone', 'slowed']) if (t[k]) n /= 2;
   return n;
 }
@@ -37,6 +37,6 @@ export function dangerOf(F, t) {
 export function blowsOf(t) {
   if (t.engulf) return `${t.dmg[0] + t.dmg[2]} to ${t.dmg[0] * t.dmg[1] + t.dmg[2]}, each`;
   const [n, s, p] = t.dmg,
-    k = t.slowed ? 1 : t.swings || 1;
+    k = t.slowed ? 1 : (t.swings || 1) * (t.hasted ? 2 : 1);
   return `${n + p} to ${n * s + p}${k > 1 ? `, ${['', '', 'twice', 'three times'][k] || `${k} times`}` : ''}`;
 }

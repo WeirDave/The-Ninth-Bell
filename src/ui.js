@@ -58,7 +58,7 @@ import { News } from './news.js';
 import { Access, press } from './access.js';
 import { HELP } from './help.js';
 import { ACTIONS, GROUPS, keyName, keysOf, mayUse, setKey } from './keys.js';
-import { owed, laysOn, knows, TALENTS } from './talents.js';
+import { owed, laysOn, TALENTS } from './talents.js';
 import { hunted } from './champions.js';
 import { bountyNote } from './renown.js';
 import { loreOf } from './learned.js';
@@ -67,7 +67,7 @@ import { BattleUI, cond } from './battleui.js';
 import { Small, sheet, sign, SIGNS, PLACES, board, apart, waymarks } from './map.js';
 import { S, setVol, getVol, mute } from './audio.js';
 import { canFill, fill, filled, filledAlready } from '../pixel/window.js';
-import { clamp, dist, d, rnd } from './util.js';
+import { clamp, dist, rnd } from './util.js';
 import { dieOf } from './die.js';
 import { openOther, otherAt } from '../pixel/other.js';
 import { IN_ORDER } from '../pixel/pace.js';
@@ -308,7 +308,7 @@ export class UI {
   closeAll(force) {
     if (this.panel === 'elsewhere') return;
     if (!force && this.panel === 'intro' && this.g.playing) return this.storyOn();
-    if (!force && ['death', 'ending', 'create', 'choose', 'title', 'intro'].includes(this.panel)) return;
+    if (!force && ['death', 'level', 'ending', 'create', 'choose', 'title', 'intro'].includes(this.panel)) return;
     const back = !force && this.panel && (!this.g.world ? 'title' : this.g.over && this.panel === 'saves' ? 'death' : null);
     if (back) return this.open(back);
     const was = this.panel;
@@ -541,7 +541,7 @@ export class UI {
     $('#hud').hidden = !v;
     this.dirty = true;
   }
-  hurt(f) {
+  hurt() {
     const h = $('#vital');
     h.classList.remove('hit');
     void h.offsetWidth;
@@ -1485,10 +1485,6 @@ export class UI {
     this.idf = f;
     this.panel = 'inv';
     this.draw();
-  }
-  companion(a) {
-    this.who = this.g.party.indexOf(a);
-    this.open('inv');
   }
   /** `a` is the caster, and `key` the spell's number on the bar. */
   spellTip(k, x = '', a = this.g.lead, key = 0) {

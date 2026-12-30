@@ -105,7 +105,6 @@ import { drawGrowth, growthKey, openGrowth, person as grower, drawRise, riseKey,
 
 let page = 0,
   toast = null,
-  held = null,
   whose = null,
   counted = null,
   /** How long the party has walked since the last message, and when the halls were last drawn and last come back to. */
@@ -307,6 +306,9 @@ function turned(G, r, door) {
   return true;
 }
 let asked = null;
+export const unasked = () => {
+  asked = null;
+};
 /** Somebody who has something to say about themselves is heard, in the halls or in the street. */
 function hear(G) {
   const w = wish(G.S);
@@ -1491,29 +1493,29 @@ export function drawSaga(G, dt) {
   ALL[S.stage](G);
 }
 /** Keys outside a fight. Returns true if one was used. */
-export function sagaKey(G, e, down) {
-  if (G.making) return !!down && (telling() ? openingKey : createKey)(e);
+export function sagaKey(G, e) {
+  if (G.making) return (telling() ? openingKey : createKey)(e);
   if (!G.S) return false;
   const S = G.S;
-  if (S.stage === 'intro') return !!down && arrivalKey(G, e);
+  if (S.stage === 'intro') return arrivalKey(G, e);
   if (sheet.id) return false;
-  if (tree.open) return !!down && growthKey(G, e);
-  if (riseNow(S)) return !!down && riseKey(G, e);
-  if (S.stage === 'town') return !!down && !!townKey(G, e);
-  if (S.stage === 'note' && down && (uses(e) || e.key === 'Escape')) {
+  if (tree.open) return growthKey(G, e);
+  if (riseNow(S)) return riseKey(G, e);
+  if (S.stage === 'town') return !!townKey(G, e);
+  if (S.stage === 'note' && (uses(e) || e.key === 'Escape')) {
     if (!e.repeat && !(uses(e) && large.on && turnBig())) putAway(G);
     return true;
   }
-  if (S.stage === 'spells' && down && { ArrowLeft: 1, ArrowRight: 1 }[e.key]) {
+  if (S.stage === 'spells' && { ArrowLeft: 1, ArrowRight: 1 }[e.key]) {
     turnLeaf(mages(G).m, e.key === 'ArrowLeft' ? -1 : 1);
     return true;
   }
-  if (S.stage === 'spells' && down && uses(e)) {
+  if (S.stage === 'spells' && uses(e)) {
     if (!e.repeat) rise(G);
     return true;
   }
-  if (S.stage === 'skills') return !!down && skillKey(G, e);
-  if (S.stage === 'prep' && down) {
+  if (S.stage === 'skills') return skillKey(G, e);
+  if (S.stage === 'prep') {
     if (uses(e)) {
       if (!e.repeat) engage(G);
       return true;
@@ -1523,7 +1525,7 @@ export function sagaKey(G, e, down) {
       return true;
     }
   }
-  if (S.stage === 'reward' && down) {
+  if (S.stage === 'reward') {
     const all = S.haul?.all,
       i = digit(e) - 1,
       at = all ? 0 : chosen(S.offers);
@@ -1536,24 +1538,24 @@ export function sagaKey(G, e, down) {
       return true;
     }
   }
-  if (S.stage === 'found' || S.stage === 'lock') return !!down && foundKey(G, e);
+  if (S.stage === 'found' || S.stage === 'lock') return foundKey(G, e);
   // The last page is left out, because its button ends the game.
-  if (S.stage === 'done' && down && uses(e) && page < lastOf(S)) {
+  if (S.stage === 'done' && uses(e) && page < lastOf(S)) {
     if (!e.repeat) {
       SFX.tick();
       page++;
     }
     return true;
   }
-  if (S.stage === 'done' && down && e.key === 'Escape' && page > 0) {
+  if (S.stage === 'done' && e.key === 'Escape' && page > 0) {
     if (!e.repeat) {
       SFX.tick();
       page--;
     }
     return true;
   }
-  if (S.stage === 'lost') return !!down && lostKey(G, e);
-  if (S.stage === 'camp' && down) {
+  if (S.stage === 'lost') return lostKey(G, e);
+  if (S.stage === 'camp') {
     if (uses(e)) {
       if (!e.repeat) rest(G);
       return true;
@@ -1563,7 +1565,7 @@ export function sagaKey(G, e, down) {
       return true;
     }
   }
-  if (S.stage === 'lantern' && down) {
+  if (S.stage === 'lantern') {
     if (uses(e)) {
       if (!e.repeat) homeward(G);
       return true;
@@ -1574,24 +1576,23 @@ export function sagaKey(G, e, down) {
     }
   }
   if (unpacking(S)) {
-    if (!down) return walkKey(e, false);
     if (!uses(e) && e.key !== 'Escape') return !!e.code && /^(Key[WASDQETRPHM]|Arrow|Space|Shift)/.test(e.code);
     if (!e.repeat && ui.now - box.from > GLANCE) unpacked(G);
     return true;
   }
   // Until the box is up, nothing else may take the place of its words.
-  if (S.stage === 'walk' && S.opened && down && ['KeyT', 'KeyR', 'KeyP', 'KeyH'].includes(e.code)) return true;
-  if (S.stage === 'walk' && down && !mapShown() && e.code === 'KeyT' && wish(S)) {
+  if (S.stage === 'walk' && S.opened && ['KeyT', 'KeyR', 'KeyP', 'KeyH'].includes(e.code)) return true;
+  if (S.stage === 'walk' && !mapShown() && e.code === 'KeyT' && wish(S)) {
     if (!e.repeat) hear(G);
     return true;
   }
-  if (S.stage === 'walk' && down && e.code === 'KeyR' && S.camps > 0) {
+  if (S.stage === 'walk' && !mapShown() && e.code === 'KeyR' && S.camps > 0) {
     if (!e.repeat) pitch(G);
     return true;
   }
-  if (S.stage === 'walk' && down && !mapShown() && ['KeyP', 'KeyH'].includes(e.code)) {
+  if (S.stage === 'walk' && !mapShown() && ['KeyP', 'KeyH'].includes(e.code)) {
     if (!e.repeat) soothe(G, e.code === 'KeyP' ? Saga.drink : Saga.tend);
     return true;
   }
-  return S.stage === 'walk' ? walkKey(e, down) : S.stage === 'talk' && !!S.talk && talkKey(G, { ...talkOf(S.talk.id), id: S.talk.id }, e);
+  return S.stage === 'walk' ? walkKey(e) : S.stage === 'talk' && !!S.talk && talkKey(G, { ...talkOf(S.talk.id), id: S.talk.id }, e);
 }

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { load, fakeUI, clock } from './sim/load.mjs';
+import { load, fakeUI } from './sim/load.mjs';
 import * as Story from '../pixel/story.js';
 const M = await load(),
   { R, NPCS, SG, FINDS } = M;
@@ -60,12 +60,6 @@ const talk = (g, id) => {
   const n = g.npcs.find(n => n.npc === id);
   assert.ok(n, id + ' is not here');
   g.talk(n);
-};
-const run = (g, s) => {
-  for (let t = 0; t < s; t += 0.05) {
-    g.tick(0.05);
-    clock.run(0.05);
-  }
 };
 const clear = g => {
   for (const f of g.foes) f.dispose();

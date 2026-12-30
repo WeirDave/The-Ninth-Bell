@@ -42,7 +42,6 @@ const FOUR = ['one', 'two', 'three', 'four'];
 
 export const isDead = m => m.hp <= 0;
 export const living = S => S.party.filter(m => !isDead(m));
-const pick = (r, L) => L[Math.floor(r() * L.length)];
 const pay = (S, n) => {
   S.gold -= n;
 };

@@ -369,10 +369,6 @@ export const PROPS = {
     A(box(), mat(0.16, 2.1, 0, 0, 0, 0, 0.42, 0.07, 0.07), '#3c2c1e', WD);
     lampParts(A, mat(0.3, 1.8, 0));
   },
-  fence(A) {
-    for (let i = 0; i < 6; i++) A(box(), mat(-0.4 + i * 0.36, 0.55, 0, 0, 0, ((i % 3) - 1) * 0.04, 0.05, 1.1, 0.05), '#2a2a2e', IR);
-    for (const y of [0.25, 0.9]) A(box(), mat(0.5, y, 0, 0, 0, 0, 2, 0.04, 0.04), '#2a2a2e', IR);
-  },
   woodpile(A) {
     for (let r = 0; r < 3; r++)
       for (let i = 0; i < 5 - r; i++)

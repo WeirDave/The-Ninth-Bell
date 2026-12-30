@@ -102,10 +102,8 @@ export const BattleUI = {
     if (!a || !g.world) return;
     const L = this.lootText(),
       way = METHODS[methodOf(a.ch)].n,
-      m = g.mover,
       spells = !!a.st.slots?.length,
-      free = g.mode === 'free',
-      my = !!T && m === a;
+      free = g.mode === 'free';
     const key = [
       a.id,
       g.mode,
@@ -677,7 +675,7 @@ export const BattleUI = {
       s = g.ready,
       using = g.aim === 'use',
       nm = using && s ? SPELLS[s.id]?.n || SKILLS[s.id].n : '';
-    let t = '',
+    let t,
       sub = '';
     if (!a?.up || !(m.over || this.over)) {
       cue.hidden = true;

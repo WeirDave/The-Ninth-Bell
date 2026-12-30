@@ -89,7 +89,7 @@ const part = q => thing(q) && Object.hasOwn(TRAPS, q.k) && number(q.n) && q.n >=
 
 function person(m) {
   if (!thing(m) || !string(m.id) || !CLASSES[m.cls]) lost('somebody');
-  need(m, 's', 'name', CLASSES[m.cls].n || 'Nobody');
+  need(m, 's', 'name', CLASSES[m.cls].name);
   if (!Object.hasOwn(RACES, m.race)) put(m, 'race', 'human');
   need(m, 'n', 'hp level', 1);
   need(m, 'n', 'xp points look', 0);

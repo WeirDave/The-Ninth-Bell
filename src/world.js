@@ -766,8 +766,7 @@ export class World {
   pitch(x, z) {
     const p = { x, z },
       b = new Builder(),
-      M = mat(x, this.floorY(x, z), z, 0, 0.6, 0),
-      n = [this.lights.length, this.flames.length, this.smokes.length];
+      M = mat(x, this.floorY(x, z), z, 0, 0.6, 0);
     buildInto(b, CRYPT.campfire, M, p);
     const g = b.geometry(),
       o = this.addMesh(g, this.pm, true, true),

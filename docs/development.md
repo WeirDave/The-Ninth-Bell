@@ -138,6 +138,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `map.js` | The large map |
 | `journal.js` | The journal and what is written in it |
 | `town.js`, `talk.js` | The town and what can be done in it, and conversations |
+| `bigtalk.js` | A conversation and a note in large text, page by page |
 | `street.js` | The six buildings of the town, and the brushes that everything there is painted with |
 | `standing.js` | What Vessen thinks of the party, and what it changes |
 | `notices.js` | The words on the notice board and of people who walk by |
@@ -156,6 +157,9 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `versions.js` | The look for a newer version, and the steps to update. Both versions of the game use it |
 | `fresh.js` | The notice on the web page during a game that a newer version is out. Both versions of the game use it |
 | `update.js` | The line on the title and the screen about a newer version |
+| `slots.js` | "Saved games": three games side by side |
+| `about.js`, `credits.js` | "About", and what it says in both versions |
+| `keypage.js` | The page "Keys" |
 | `backup.js` | "Backup" |
 | `dev.js` | The dev tools: the password, the strip and the list of places |
 | `playlog.js` | The log of what somebody does while they play, which is switched on in the dev tools |
@@ -168,6 +172,11 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `bar.js` | The windows in the row at the bottom: portraits, the chosen person, supplies and the ways to the pages |
 | `badges.js` | The small signs for what affects somebody in a fight |
 | `window.js` | An even picture in windows of any size, and the full screen |
+| `keys.js` | Which key does what |
+| `focus.js` | The ring that the keys move from button to button |
+| `large.js` | Large text |
+| `letters.js` | The letters, also those with accents |
+| `voice.js` | What a screen reader is told |
 | `touch.js` | What fingers need |
 | `motion.js` | Whether the picture may shake and sway |
 | `outfit.js` | What stands in storerooms, workshops and the room where the smiths slept, by the name of the room |
@@ -221,12 +230,20 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `finds.js`, `findprops.js` | Where the encounters of the pixel game are on the levels, and their scenery |
 | `cat.js` | The abbey cat |
 | `game.js` | The camera, the input, the levels, the party, saving and the course of a game |
+| `main.js` | Starts the program: the title, the options and the loop that draws |
+| `world.js` | Turns a level into geometry, and answers what can be seen and walked on |
+| `items.js` | Weapons, armour, named finds and treasure |
+| `lore.js` | What the party can tell about a creature |
+| `classes.js` | What each class chooses when a character is made |
+| `methods.js` | The ways of using a weapon |
 | `combat.js` | People and monsters, blows, conditions, and what enemies and companions decide |
 | `casting.js` | Aiming a spell, paying for it, and what each one does |
 | `goods.js` | Things on the floor, the inventory and the shops |
 | `sheet.js` | The numbers of a person by the rules of the pixel game |
 | `measure.js` | Fights by the rules of the pixel game: people, enemies, difficulty and experience. No screen offers it yet, so every game still has the numbers of `rules.js` and `data.js`. It is on when `diffId` is `gentle`, `ordinary` or `stronger` |
 | `turns.js` | Turn-based fights |
+| `battle.js`, `battleui.js` | How a fight goes, when and why it pauses, and what is shown of it |
+| `orders.js` | Orders to the party |
 | `tactics.js` | Boss fights and enemy tactics |
 | `champions.js` | Named enemies, lamp oil and the smith's improvements |
 | `renown.js` | The standing in Vessen, and the bounties |
@@ -235,6 +252,10 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `talents.js` | Talents: the trees of `pixel/talents.js`, with other texts where they work differently here, and the talents of earlier versions |
 | `feats.js` | What the talents do in a fight |
 | `talentui.js` | The page with the talents |
+| `ui.js`, `panels.js` | Everything that is drawn in HTML |
+| `tips.js` | What the tooltips say |
+| `help.js`, `about.js`, `losses.js` | "How to play", "About", and what a new game says about losing |
+| `keys.js`, `bykey.js`, `access.js` | Which key does what, playing without a mouse, and what a screen reader is told |
 | `die.js` | The hit die of a new level |
 | `camp.js` | Camps and the epilogue |
 | `bells.js` | The small bells that call the dead in a fight |
@@ -243,15 +264,23 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `magic.js` | The look of spells |
 | `map.js` | The large map and the small round one: the parchment, the town and the levels drawn on it, the signs and the key |
 | `mist.js` | The mist, dust and heat of each level |
+| `graphics.js`, `motion.js` | The graphics settings, and how much may move by itself |
+| `gfx.js`, `fx.js` | Textures and materials, and everything that flies, glows and bursts |
+| `audio.js` | All sound |
 | `town.js` | The layout and buildings of Vessen |
 | `crypt.js`, `ossuary.js` | The furnishing of the Undercroft and the Ossuary |
 | `mine.js`, `forge.js` | The furnishing of the mines, the Foundry and the bell |
 | `rooms.js` | The old storeroom, the workshops and the sleeping room of the smiths |
 | `doorway.js`, `doorui.js` | Locks, and what can be tried at a closed door: how it fits the levels and fights here, and the two screens. The rules are in `pixel/approach.js` and, for the locks of this version, `locks.js` |
 | `figure.js`, `face.js` | People, armour and clothes |
+| `models.js`, `looks.js` | The figures that are built from them, and how each class and race looks |
+| `sculpt.js` | The tools that bodies, cloth and hair are shaped with |
 | `beast.js` | Monsters |
 | `stance.js` | The way people and monsters stand and strike |
 | `builder.js` | The tools that every model and piece of scenery is made with |
+| `props.js` | Furniture and scenery |
+| `icons.js` | The pictures of items and people |
+| `util.js` | Dice, and small calculations that everything uses |
 
 `npm run build` also writes `THIRD-PARTY-NOTICES.txt` from the licenses of the installed packages, and puts the same text at the end of the 3D version. The pixel version has the license of its one font, La Belle Aurore, at its end.
 

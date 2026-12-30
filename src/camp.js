@@ -4,7 +4,6 @@ import { TALES } from '../pixel/tales.js';
 import { LEVELS } from './data.js';
 import { dist, rnd } from './util.js';
 
-const back = (t = 'Sit quietly for a while.') => [t, 'fire'];
 /** Each companion has three things to say, in order. `at` is how deep the party must have been. A choice is kept in flags.bond. */
 const STORIES = {
   brannoc: [
@@ -508,7 +507,6 @@ export const Camp = {
     if (f) {
       f.hp = Math.max(1, Math.round(f.maxhp * (1 - k)));
     }
-    this.set('maimed', k);
   },
   /** Something that the companions will not forget. */
   disgust(s) {

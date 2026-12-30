@@ -175,7 +175,7 @@ const toTalents = G => {
   G.party(true, id);
 };
 export function sheetKey(G, key, shift = false) {
-  const d = { arrowleft: -1, arrowup: -1, arrowright: 1, arrowdown: 1, tab: 1 }[key];
+  const d = { arrowleft: -1, arrowup: -1, arrowright: 1, arrowdown: 1 }[key];
   if (key === 'escape' && leaving) {
     stay();
     return true;
@@ -199,7 +199,7 @@ export function sheetKey(G, key, shift = false) {
     return true;
   }
   if (!d) return false;
-  if (shift && key !== 'tab') {
+  if (shift) {
     if (G.act(q => Shop.move(q, sheet.id, d))) SFX.tick();
     return true;
   }

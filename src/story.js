@@ -428,7 +428,6 @@ export const NPCS = {
         do: g => g.set('brannocIn', 1),
         o: [['All right.', null]],
       },
-      dismiss: { t: `You'll find me in my chair if you need me.`, o: [['Good.', null]] },
     },
   },
   wren: {
@@ -466,7 +465,6 @@ export const NPCS = {
           ['Another time, then.', null, { if: g => !g.inParty('wren') }],
         ],
       },
-      dismiss: { t: `Suit yourself. I'll be around if you need me.`, o: [['Good.', null]] },
     },
   },
   isaude: {
@@ -526,7 +524,6 @@ export const NPCS = {
         },
         o: [['Go safely.', null]],
       },
-      dismiss: { t: `I'll be at the infirmary with Brother Anselm. He could do with the help.`, o: [['Good.', null]] },
     },
   },
   corvin: {
@@ -575,7 +572,6 @@ export const NPCS = {
         },
         o: [['Understood.', null]],
       },
-      dismiss: { t: `I'll go back to my books, then. Do call on me if you need something set on fire.`, o: [['Good.', null]] },
     },
   },
   corvane: {

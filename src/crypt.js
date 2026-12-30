@@ -387,7 +387,7 @@ const WALLS = {
     }
     if (k === 'coffin') {
       const T = on(C, mat(0, 0, -0.12, -0.09, 0, R(-0.05, 0.05)));
-      coffin(T, R, 1);
+      coffin(T, R);
     }
     if (k === 'walled') {
       const T = on(C, mat(0, 0.02, -0.02));
@@ -543,7 +543,7 @@ function roots(B, R) {
   }
 }
 /** A plain wooden coffin standing on its foot, with its face to +z. */
-function coffin(B, R, up) {
+function coffin(B, R) {
   const g = memo('coffin', () => {
     const s = new THREE.Shape();
     s.moveTo(-0.17, 0);

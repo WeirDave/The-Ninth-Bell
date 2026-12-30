@@ -56,10 +56,6 @@ export function roll(s, r = rnd) {
   for (let i = 0; i < n; i++) t += r.i(1, k);
   return t;
 }
-export const avg = s => {
-  const [n, k, b] = parseDice(s);
-  return (n * (k + 1)) / 2 + b;
-};
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = t => t * t * (3 - 2 * t);

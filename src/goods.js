@@ -13,8 +13,6 @@ export const Goods = {
   dropAt(item, x, z, gold, exact) {
     const p = exact ? { x, z } : this.freeNear(x + rnd.f(-0.5, 0.5), z + rnd.f(-0.5, 0.5)) || { x, z };
     Object.assign(p, this.offLid(p.x, p.z));
-    x = p.x;
-    z = p.z;
     const b = new Builder();
     let c = null;
     if (gold) {
@@ -348,6 +346,7 @@ export const Goods = {
     if (--it.qty <= 0) this.pack.splice(this.pack.indexOf(it), 1);
     if (r <= p) {
       c.known.push(it.sub);
+      c.copied = (c.copied || 0) + 1;
       S.magic();
       this.log(`${a.name} copies ${s.n} into the spellbook, rolling ${r} against ${p}%`, 'good');
       this.toast('You have learned a new spell', s.n);
@@ -481,7 +480,7 @@ export const Goods = {
     const s = this.shops[k];
     if (s && s.d === D && (k !== 'sage' || s.v === 2)) return s.i;
     const r = rnd;
-    let i = [];
+    let i;
     if (k === 'smith') {
       i = [
         'dagger',
