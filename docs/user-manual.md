@@ -416,6 +416,8 @@ In the town and in the halls there is no tune, only slow, low notes that swell a
 
 A click on a place that has been explored closes the map and walks the party there at a run, round rooms with enemies where it can. While the pointer is on the map, red dots show the way. A click on a sign, such as the stairs or a chest, leads up to it, and using it is left to `F`. Any walking or turning key, or a click in the hall, stops the party or sends it elsewhere. Doors with enemies behind them, traps that nobody has found, and encounters the party has not come to yet stop it as usual. A click beside the level only closes the map.
 
+The mouse wheel makes the level up to five times as large, round the pointer, and dragging then moves it. On a screen that is touched, two fingers do the same. The list of signs stays as it is. The map keeps its size until the next level and opens with the party in the middle. While it is larger, a click beside a hall leaves it open: `M`, `Esc` or the cross closes it.
+
 ### Things to find
 
 - **Encounters** stand in the halls. Two of them have a room of their own, which has to be walked into. One is the Old Cistern in the Undercroft: a pool with a chest in the middle, and a wheel that lets the water out. Turning the wheel can wake what lives in the water, and then it has to be fought.
@@ -1024,10 +1026,12 @@ Open the web page, choose "Pixel version" and hold the device sideways. The 3D v
 
 | Where | What to do |
 |---|---|
-| **Everywhere** | A tap counts when the finger is lifted. One that only just misses a button still counts. Two fingers enlarge every screen except the halls. |
+| **Everywhere** | A tap counts when the finger is lifted. One that only just misses a button still counts. Two fingers enlarge every screen except the halls, and there the large map. |
 | **Home screen** | "Add to Home Screen" in the menu of the browser puts the web page there. Opened from there, it has no bars of the browser. |
 | **In a fight** | The first tap on a square or an enemy shows what would happen. The second one does it. "Zoom", at the upper left, makes the room larger, and one finger then drags it. |
-| **In the halls** | The arrows at the lower left walk and turn. The button at the lower right jumps. A finger anywhere else looks round. |
+| **In the halls** | The stick at the lower left walks and turns. The further it is pushed, the faster the party goes. The button at the lower right jumps. A finger anywhere else looks round. |
+| **On the large map** | A tap on a place walks there. Two fingers [make the level larger](#the-map), and one finger then moves it. |
+| **With a pen** | A pen that is seen before it touches the screen, such as the S Pen of a Samsung phone, works like a mouse: held over the large map, it shows the way in red dots. |
 
 ---
 

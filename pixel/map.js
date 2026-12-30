@@ -4,12 +4,56 @@ import { GW, GH } from './rules.js';
 import { emblem } from './icons.js';
 import { outfit } from './outfit.js';
 import { noise } from './noise.js';
+import { inside, keep, pinch, upon, whole } from './touch.js';
 
 /** Where the sheet lies, below the name of the level. The key takes the left of it, and the level is drawn in what remains. */
 export const SHEET = { x: 14, y: 27, w: W - 28, h: 195 },
   ASIDE = 114;
 /** The cross on the upper right corner of the sheet, outside of where a level can be drawn. */
 export const CROSS = { x: SHEET.x + SHEET.w - 10, y: 19, w: 19, h: 19 };
+/** The part of the sheet with the level on it. It can be made larger, while the key beside it stays as it is. */
+export const PANE = { x: SHEET.x + ASIDE + 2, y: SHEET.y, w: SHEET.w - ASIDE - 2, h: SHEET.h };
+/** How much larger the level can be made. */
+export const LARGEST = 5;
+let view = whole(PANE.w, PANE.h);
+const local = p => ({ x: p.x - PANE.x, y: p.y - PANE.y });
+export const enlarged = () => view.k;
+/** The whole level again. */
+export const wholeMap = () => {
+  view = whole(PANE.w, PANE.h);
+};
+/** The point of the map as `plot` lays it out that is seen at a point of the screen, or null beside a level that has been made larger. */
+export function onMap(x, y) {
+  if (view.k === 1) return [x, y];
+  const p = local({ x, y });
+  if (p.x < 0 || p.y < 0 || p.x >= PANE.w || p.y >= PANE.h) return null;
+  const q = inside(view, p);
+  return [q.x + PANE.x, q.y + PANE.y];
+}
+/** The map as it lies now, to go on from while two fingers are on it. */
+export const mapView = () => view;
+/** Two fingers have moved from `from` to `to` since the map lay as in `z`. */
+export const spreadMap = (z, from, to) => {
+  view = pinch(z, from.map(local), to.map(local), LARGEST);
+};
+export const pullMap = (dx, dy) => {
+  view = keep({ ...view, x: view.x + dx, y: view.y + dy });
+};
+/** Makes the level `by` times as large, round a point of the screen. */
+export const zoomMap = (by, x, y) => {
+  const at = [
+    { x: x - 50, y },
+    { x: x + 50, y },
+  ];
+  spreadMap(view, at, [
+    { x: x - 50 * by, y },
+    { x: x + 50 * by, y },
+  ]);
+};
+/** Puts a place of the level into the middle. */
+export const centreMap = ({ k, ox, oy }, me) => {
+  view = upon(view, view.k, local({ x: ox + me.x * k, y: oy + me.y * k }));
+};
 const INK = '#3e2818',
   PAPER = '#c4a878',
   TONE = { hall: ['#ecdfb8', '#e4d5aa'], safe: ['#dccfa4', '#d3c497'], risk: ['#d89c80', '#cd8f74'] };
@@ -361,7 +405,7 @@ function cross() {
     rect(x + 5 + i, y + 5 + i, i < 8 ? 2 : 1, 1, on ? GOLD : CR);
     rect(x + 13 - i, y + 5 + i, i ? 2 : 1, 1, on ? GOLD : CR);
   }
-  right(W - 24, 4, touch ? 'Tap a place to walk there' : 'Click a place to walk there', DIM);
+  right(W - 24, 4, touch ? 'Tap to walk, pinch to zoom' : 'Click to walk, wheel to zoom', DIM);
 }
 /** Draws the map over the picture. `M` is what has been seen, `arrow` draws the party, and `to` is where a click would send it (see mapWay). */
 export function drawMap(L, M, me, arrow, to) {
@@ -378,6 +422,22 @@ export function drawMap(L, M, me, arrow, to) {
     plan.level = L;
     plan.known = new Set(M.cells.map(s => s.x + ',' + s.y));
     planKey = key;
+  }
+  const larger = view.k > 1,
+    only = (x, y, w, h) => {
+      g.save();
+      g.beginPath();
+      g.rect(x, y, w, h);
+      g.clip();
+    };
+  if (larger) {
+    only(SHEET.x, SHEET.y, PANE.x - SHEET.x, SHEET.h);
+    g.drawImage(plan, SHEET.x, SHEET.y);
+    g.restore();
+    only(PANE.x, PANE.y, PANE.w, PANE.h);
+    g.translate(PANE.x + view.x, PANE.y + view.y);
+    g.scale(view.k, view.k);
+    g.translate(-PANE.x, -PANE.y);
   }
   g.drawImage(plan, SHEET.x, SHEET.y);
   for (const r of M.rooms) {
@@ -406,6 +466,7 @@ export function drawMap(L, M, me, arrow, to) {
     y = oy + me.y * k;
   arrow(x, y, 6, '#2a1410');
   arrow(x, y, 3.8, '#e02c2c');
+  if (larger) g.restore();
   for (const { mark: m, s, y } of keyOf({ ...M, ways: at.ways })) {
     if (m === 'ways') dots(SHEET.x + 12, y, 1, 0);
     else if (m === 'spent') spot(SHEET.x + 19, y);

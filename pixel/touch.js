@@ -37,11 +37,19 @@ export const fitting = (z, x, w) => {
     r = (z.w - z.x) / z.k - 2 - w / 2;
   return Math.max(l, Math.min(r, x));
 };
-/** The view after two fingers have moved from `from` to `to`, each a pair of points. What was between them stays between them. */
-export function pinch(z, from, to) {
+/** Where a stick is pushed to by a thumb at (x, y): how far to the right and how far forward, each from -1 to 1. Close to its middle it rests, so that a thumb may lie on it. */
+export function pushed({ x: X, y: Y, r }, x, y) {
+  const a = x - X,
+    b = Y - y,
+    far = Math.hypot(a, b),
+    n = Math.min(1, Math.max(0, (far / r - 0.2) / 0.7));
+  return n ? { x: (a / far) * n, y: (b / far) * n } : { x: 0, y: 0 };
+}
+/** The view after two fingers have moved from `from` to `to`, each a pair of points. What was between them stays between them. `most` is how large it can get. */
+export function pinch(z, from, to, most = MOST) {
   const mid = ([a, b]) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }),
     gap = ([a, b]) => Math.max(12, Math.hypot(a.x - b.x, a.y - b.y));
-  const k = Math.max(1, Math.min(MOST, (z.k * gap(to)) / gap(from))),
+  const k = Math.max(1, Math.min(most, (z.k * gap(to)) / gap(from))),
     p = inside(z, mid(from)),
     m = mid(to);
   return keep({ ...z, k, x: m.x - p.x * k, y: m.y - p.y * k });

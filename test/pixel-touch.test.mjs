@@ -26,6 +26,7 @@ globalThis.ImageData = class {
 const T = await import('../pixel/touch.js'),
   { barAt, MOVE_AT } = await import('../pixel/draw.js');
 const K = await import('../pixel/walk.js'),
+  M = await import('../pixel/map.js'),
   { makeLevel } = await import('../pixel/dungeon.js');
 
 test('a finger can jump, with a button on the right, and a finger that stays there does not jump again', () => {
@@ -73,6 +74,99 @@ test('one thumb walks while the other looks round or jumps', () => {
   go(20);
   const e = K.walkPos();
   assert.ok(Math.hypot(d.x - e.x, d.y - e.y) < 0.01, 'it stands when the finger is lifted');
+});
+test('the stick goes as fast as it is pushed, turns to the side, walks back, and rests in its middle', () => {
+  const go = (x, y, n = 40) => {
+    K.enterWalk(makeLevel(5, 1));
+    K.drawWalk();
+    const a = K.walkPos();
+    K.walkPointer('down', 60, 172, 1);
+    K.walkPointer('move', x, y, 1);
+    for (let i = 0; i < n; i++) K.updateWalk(16);
+    const b = K.walkPos();
+    K.walkPointer('up', x, y, 1);
+    const dx = b.x - a.x,
+      dy = b.y - a.y;
+    return { on: dx * Math.cos(a.a) + dy * Math.sin(a.a), far: Math.hypot(dx, dy), turned: Math.sin(b.a - a.a) };
+  };
+  const full = go(60, 130, 20),
+    half = go(60, 152, 20);
+  assert.ok(full.on > 0.3, JSON.stringify(full));
+  assert.ok(half.on > 0.05 && half.on < full.on * 0.75, JSON.stringify({ full, half }));
+  assert.ok(Math.abs(full.turned) < 0.01, JSON.stringify(full));
+  const rests = go(63, 169);
+  // The angle is given in thousandths.
+  assert.ok(rests.far < 1e-9 && Math.abs(rests.turned) < 0.001);
+  const right = go(100, 172),
+    left = go(20, 172);
+  assert.ok(right.turned > 0.3 && left.turned < -0.3);
+  assert.ok(right.far < 0.01 && left.far < 0.01, 'it turns on the spot');
+  assert.ok(Math.abs(go(68, 130).turned) < 0.1, 'a thumb that is not quite straight hardly turns');
+});
+test('two fingers make the large map larger, one moves it, and only a tap sends the party', () => {
+  const L = makeLevel(5, 1);
+  L.cells.forEach((r, y) => [...r].forEach((c, x) => c !== '#' && ((L.seen ||= {})[x + ',' + y] = 1)));
+  for (const t of L.things) t.used = true;
+  K.enterWalk(L);
+  K.openMap();
+  K.drawWalk();
+  const lift = (x, y, id) => K.walkPointer('up', x, y, id);
+  // A swipe over the whole level does nothing.
+  K.walkPointer('down', 280, 120, 1);
+  K.walkPointer('move', 330, 120, 1);
+  lift(330, 120, 1);
+  assert.ok(K.mapShown());
+  const was = M.plot(L, K.mapOf(L));
+  K.walkPointer('down', 260, 120, 1);
+  K.walkPointer('down', 300, 120, 2);
+  K.walkPointer('move', 220, 120, 1);
+  K.walkPointer('move', 340, 120, 2);
+  assert.ok(Math.abs(M.enlarged() - 3) < 1e-9);
+  const p = M.onMap(280, 120);
+  assert.ok(Math.hypot(p[0] - 280, p[1] - 120) < 1e-9, 'what was between the fingers stays there');
+  // The finger that is left moves it, and is no tap.
+  lift(340, 120, 2);
+  K.walkPointer('move', 230, 125, 1);
+  const q = M.onMap(290, 125);
+  assert.ok(Math.hypot(q[0] - 280, q[1] - 120) < 1e-9);
+  lift(230, 125, 1);
+  assert.ok(K.mapShown());
+  assert.deepEqual([was.k, was.ox], [M.plot(L, K.mapOf(L)).k, M.plot(L, K.mapOf(L)).ox]);
+  assert.equal(K.mapWay(60, 120), null, 'the key is no place');
+  assert.ok(K.mapShown());
+  // Every square that is seen can be hit, exactly.
+  let n = 0;
+  for (let y = 40.3; y < 215; y += 7)
+    for (let x = 140.3; x < 450; x += 7) {
+      const [a, b] = M.onMap(x, y),
+        X = Math.floor((a - was.ox) / was.k),
+        Y = Math.floor((b - was.oy) / was.k),
+        to = K.mapWay(x, y);
+      if (!to || to.S || L.cells[Y]?.[X] !== '.' || M.signAt(was, a, b)) continue;
+      n++;
+      assert.deepEqual([to.x, to.y], [X, Y], JSON.stringify([(a - was.ox) / was.k, (b - was.oy) / was.k, L.cells[Y][X]]));
+      if (n > 1) continue;
+      K.walkPointer('down', x, y, 3);
+      assert.ok(K.mapShown(), 'not before it is lifted');
+      lift(x, y, 3);
+      assert.ok(!K.mapShown());
+      K.openMap();
+      const me = K.walkPos();
+      assert.ok(M.enlarged() > 2.9, 'it stays as large');
+      M.zoomMap(0.01, 280, 120);
+      assert.equal(M.enlarged(), 1);
+      K.enterWalk(makeLevel(6, 1));
+      K.enterWalk(L, me);
+      K.openMap();
+      K.walkPointer('down', 260, 120, 1);
+      K.walkPointer('down', 300, 120, 2);
+      K.walkPointer('move', 220, 120, 1);
+      K.walkPointer('move', 340, 120, 2);
+      lift(340, 120, 2);
+      lift(220, 120, 1);
+    }
+  assert.ok(n > 5, `${n}`);
+  K.walkStop();
 });
 test('a tap that just misses a button counts, and one that hits something stays where it is', () => {
   const f = () => {},
