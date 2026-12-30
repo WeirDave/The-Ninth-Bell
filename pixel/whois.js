@@ -5,11 +5,16 @@ import { CR, DIM, OR, RED, BLUE, GREEN, W, text, tw, right, wrap, panel, short }
 import { blowsOf } from './threat.js';
 
 const SAD = '#ff9a8a';
+/** Bless and Prayer end after some rounds, and it is said how many are left, with the one that is being played. */
+const lasting = (F, u) => s => {
+  const n = { Blessed: u.blessed, Prayer: F.prayed }[s];
+  return n > 1 ? `${s} (${n} rounds)` : n ? `${s} (last round)` : s;
+};
 /** Its lines as [words, colour, words at the right, colour]. `tags` and `hp` are as shown on the screen, because the dice may still be in the air. */
 export function linesOf(F, u, { hp, tags, hint = '', wide }) {
   const hero = u.side === 'hero',
     out = [[short(u.name, wide - tw(`${hp}/${u.max}`) - 4), CR, `${hp}/${u.max}`, hero ? GREEN : SAD]];
-  if (tags.length) for (const l of wrap(tags.join(', '), wide)) out.push([l, OR]);
+  if (tags.length) for (const l of wrap(tags.map(lasting(F, u)).join(', '), wide)) out.push([l, OR]);
   if (hero) {
     const fire = F.surf[[u.x, u.y]]?.k === 'fire',
       c = F.shelter(u.x, u.y);

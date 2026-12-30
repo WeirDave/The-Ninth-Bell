@@ -81,6 +81,7 @@ import * as Shop from './market.js';
 import { drawRing, first, go as goRing, open as openAt, ring, ringed, step as stepRing } from './focus.js';
 import { drawWho } from './whois.js';
 import * as Bar from './bar.js';
+import { badges, fits, wideOf } from './badges.js';
 import { briefly, className } from './talk.js';
 import { usual } from './weapons.js';
 import { dangerOf } from './threat.js';
@@ -1976,7 +1977,7 @@ function marks(u, T, x, y) {
   // What somebody waits with stands over their head, as on the button that they chose.
   if (!busy || u.side === 'hero')
     for (const [i, k] of [T.includes('Defending') && 'defend', T.includes('Ready') && 'ready'].filter(Boolean).entries())
-      icon(k, x - 7 + i * 14, top - 20 + sway);
+      icon(k, x - 7 + i * 14, top - 20 - lifted(u) + sway);
   if (T.includes('Hammer')) icon('spirit', x + 8, top - 4 + sway);
   if (T.includes('Charmed')) icon('charm', x + 6, top - 4 + sway);
   if (T.includes('Blinded')) {
@@ -2004,7 +2005,26 @@ function marks(u, T, x, y) {
       }
 }
 /** These are seen on the figure itself, and need no word over it. */
-const QUIET = ['Ready', 'Defending', 'Blessed', 'Prayer', 'Protected', 'Shielded', 'Stoneskin', 'Aided', 'Hammer'];
+const QUIET = [
+  'Ready',
+  'Defending',
+  'Blessed',
+  'Prayer',
+  'Protected',
+  'Shielded',
+  'Stoneskin',
+  'Aided',
+  'Hammer',
+  'Mirror Image',
+  'Acts twice',
+];
+/** These have a larger picture beside the figure already. */
+const PICTURED = ['Ready', 'Defending', 'Hammer', 'Charmed'];
+const wordOf = u => u.tags.find(q => !QUIET.includes(q));
+/** The small signs over somebody: everything that neither a word nor a larger picture tells. */
+const signsOf = u => u.tags.filter(q => !PICTURED.includes(q) && q !== wordOf(u));
+/** How much higher everything else over the head stands because of them. */
+const lifted = u => (signsOf(u).length ? 9 : 0);
 function drawBars(v, F2) {
   const u = v.u;
   if (u.dead || u.down || v.fade < 1) return;
@@ -2023,8 +2043,13 @@ function drawBars(v, F2) {
   }
   const s = F.shelter(u.x, u.y);
   if (s && u.side === 'hero') shieldAt(x - w / 2 - 9, t - 2, s === 2);
-  const tag = u.tags.find(q => !QUIET.includes(q));
-  if (tag && !h && !busy) mid(x, t - 10, tag, u.side === 'foe' ? '#ffb0a0' : '#dfe6f4');
+  // The chance to hit takes their place while somebody aims.
+  if (h) return;
+  const L = signsOf(u),
+    n = fits(L.length, 42);
+  badges(L, Math.round(x - wideOf(n) / 2), t - 10, 42);
+  const tag = wordOf(u);
+  if (tag && !busy) mid(x, t - 10 - lifted(u), tag, u.side === 'foe' ? '#ffb0a0' : '#dfe6f4');
 }
 /** A barrel on its side. The planks and the dark lines between them pass over it as it turns. */
 function drawCask({ x, y, turn }) {
@@ -2341,7 +2366,7 @@ function drawFight(dt) {
     g.globalAlpha = 1;
     const under = thrown.some(q => q.v === f.v && q.R.save);
     // Somebody at the side of the hall may be told more than there is room for.
-    mid(Math.round(fitting(near, x, tw(f.s))), y - (under ? 8 : tall(shapeOf(f.v.u)) + 12) - k * 14, f.s, f.c);
+    mid(Math.round(fitting(near, x, tw(f.s))), y - (under ? 8 : tall(shapeOf(f.v.u)) + 12 + lifted(f.v.u)) - k * 14, f.s, f.c);
   }
   floats = floats.filter(f => now - f.t < 1100);
   thrown = thrown.filter(q => q.left || now - q.at < READ);
@@ -2378,7 +2403,7 @@ function drawTurn(ready, n) {
     y = 190,
     x = 4 + Bar.WIDE + 1,
     side = d => inBox({ x: d < 0 ? x : x + 16, y, w: 16, h: Bar.TALL });
-  Bar.person(4, y, sprite(sel.kind, palOf(sel.kind)), m, briefly(className(m), 50), u.hp, u.max, m.wep || usual(m.cls));
+  Bar.person(4, y, sprite(sel.kind, palOf(sel.kind)), m, briefly(className(m), 50), u.hp, u.max, m.wep || usual(m.cls), '', u.tags);
   button(4, y, Bar.WIDE, Bar.TALL, () => {
     SFX.tick();
     game.character(sel.kind);
@@ -2637,6 +2662,7 @@ function drawHud(ready, P) {
       live: ready,
       dim: u.down || (done(live) && ready),
       key: !touch && `F${i + 1}`,
+      tags: u.down ? [] : u.tags,
       left: ready && !u.down && [live.left >= 1 && !live.stuck, !done(live)],
     });
     button(

@@ -24,6 +24,7 @@ import {
   ui,
   withKey,
 } from './draw.js';
+import { badges } from './badges.js';
 import { nextXp, xpFor } from './party.js';
 
 /** Where the row begins, and how high the windows in it are. */
@@ -149,7 +150,7 @@ function gauge(x, y, w, k, c, shine) {
 export const placeOf = i => ({ x: 4 + i * 43, y: Y, w: 42, h: TALL });
 /**
  * The portrait at place `i`. `S` is the picture of that person. `o.on` frames it, `o.dim` makes it paler, `o.word` stands in place of the number, `o.points` are
- * still to be spent, `o.better` marks something good in the bag, and `o.left` = [can walk, can act] and `o.key`, which chooses that person, are for a fight.
+ * still to be spent, `o.better` marks something good in the bag, and `o.left` = [can walk, can act] `o.key`, which chooses that person, and `o.tags`, what affects them, are for a fight.
  */
 export function face(i, S, name, hp, max, o = {}) {
   const { x, w, h } = placeOf(i),
@@ -180,6 +181,8 @@ export function face(i, S, name, hp, max, o = {}) {
     lamp(x + w - 12, o.left[0], BLUE);
     lamp(x + w - 7, o.left[1], GOLD);
   }
+  // They stand on the upper edge, because the window itself is full.
+  if (o.tags) badges(o.tags, x, Y - 6, w);
 }
 /** A place in the party that is still free. */
 export function nobody(i, f) {
@@ -189,8 +192,8 @@ export function nobody(i, f) {
   if (f) button(x, Y, w, h, f);
 }
 export const WIDE = 122;
-/** Somebody of the party larger: class and level, hit points, experience and weapon. `note` takes the place of the experience. */
-export function person(x, y, S, m, cls, hp, max, weapon, note = '') {
+/** Somebody of the party larger: class and level, hit points, experience and weapon. `note` takes the place of the experience, and so do `tags`, what affects them in a fight. */
+export function person(x, y, S, m, cls, hp, max, weapon, note = '', tags = []) {
   const X = x + 40,
     R = x + WIDE - 5,
     c = life(hp, max),
@@ -214,6 +217,7 @@ export function person(x, y, S, m, cls, hp, max, weapon, note = '') {
     text(X, y + 27, note, note[0] === 'A' ? '#ff9a7a' : '#ffe9a0');
     return;
   }
+  if (tags.length) return badges(tags, X, y + 25, R - X + 1);
   text(X, y + 27, 'XP', OR);
   gauge(X + 15, y + 27, R - X - 15, to ? (m.xp - from) / (to - from) : 1, '#5890e8', '#b0d8ff');
 }

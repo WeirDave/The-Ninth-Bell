@@ -606,6 +606,33 @@ An arrow hisses, a thrown knife turns over in the air, a dart leaves with a smal
 
 "Take back" at the lower right, or `Z`, puts whoever has just walked back where they stood. It is there only until the next order, and only if nothing came of the step: nobody was hurt or slipped, and no die was rolled.
 
+### What affects somebody
+
+Everything that affects somebody in a fight has a small sign: blue for what helps, and red for what harms. A gold cross means Bless, for example. The signs stand
+
+- over the health bar of the figure in the room, for the party and for enemies,
+- on the upper edge of the portrait, up to five of them,
+- under the hit points of whoever has the turn, in the large picture, where the experience stands at other times.
+
+Pointing at a portrait or a figure lists them in words, in the same order. For Bless and Prayer it also says how many rounds are left, with the current one. A sign disappears when the effect ends. One state that needs attention, such as "Stuck", is written over the figure instead.
+
+| Sign | Meaning |
+|---|---|
+| Gold cross | Blessed |
+| Gold star | Prayer |
+| Gold ring | Protected (Holy Circle) |
+| Blue shield | Shielded |
+| Grey stones | Stoneskin |
+| Pink heart | Aided |
+| Blue hammer | Hammer |
+| Three figures | Mirror Image |
+| Two gold arrowheads | Acts twice (Haste) |
+| Eye | Hidden |
+| Broken blue ring | Invisible |
+| Crossed swords | Ready |
+| Outline of a shield | Defending |
+| Exclamation mark | Challenging |
+
 ### What an enemy can do
 
 Pointing at an enemy, in the room or at the top, shows a box with its hit points, the damage of a blow and how many it has in a turn, everything that affects it, and what is special about it. **Red squares** are where it can walk in its next turn. The **pale line** goes round all that it can strike from there.

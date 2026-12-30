@@ -1168,6 +1168,8 @@ export class Fight {
       u.stone && 'Stoneskin',
       u.aided && 'Aided',
       u.hammer && 'Hammer',
+      u.images && 'Mirror Image',
+      (u.quick || u.extra) && 'Acts twice',
     ].filter(Boolean);
   }
   take() {
