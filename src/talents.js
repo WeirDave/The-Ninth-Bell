@@ -63,7 +63,10 @@ const HERE = {
   miracle: { d: 'A new skill, once before a rest: the whole party heals 15 hit points, and the fallen get up.' },
   light: { d: 'A new skill, once before a rest: 5d6 to every enemy in an area. Friends are spared.' },
   grace: { base: 'layhands', d: 'Lay on Hands heals 6 more, and can be used twice before a rest.' },
-  blades: { kind: 'Improves attacks', d: 'After a blow with a weapon for one hand, the other hand strikes as well, if it is free.' },
+  blades: {
+    kind: 'Improves attacks',
+    d: 'With a one-handed weapon and nothing in the other hand, {name} strikes the same enemy a second time after an attack.',
+  },
   hunt: { d: 'Once a round, when an enemy falls to {name}, they can act again.' },
   sentry: { d: 'Every second round, {name} strikes the first enemy that walks within reach. It takes no action.' },
   surge: {

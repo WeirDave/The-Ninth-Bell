@@ -1168,7 +1168,7 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 | Row | Talent | What it does |
 | --- | --- | --- |
 | 1 | **Steady Hand** | Half cover is no help against shots, and full cover helps less. |
-| 1 | **Two Blades** | After a blow up close, the other hand strikes as well, if it is free. |
+| 1 | **Two Blades** | After an attack with a one-handed weapon up close, the ranger strikes the same enemy again with a lighter weapon in the other hand. |
 | 2 | **Crippling Shot** | A new action: a shot or a throw at the legs, so that the enemy cannot walk until it recovers. Ready again after three rounds. |
 | 2 | **Hit and Run** | After an attack, the ranger can move three squares more. The turn stays with the ranger until then. |
 | 2 | **First Blood** | The first attack in every fight cannot miss, and does double damage. |

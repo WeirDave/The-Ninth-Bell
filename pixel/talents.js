@@ -191,8 +191,8 @@ export const TALENTS = {
   blades: {
     n: 'Two Blades',
     icon: 'blade',
-    d: 'After a blow up close, the other hand strikes as well, if it is free.',
-    says: { blade: '{dmg} {where}. Up close, the other hand strikes as well.' },
+    d: 'After an attack with a one-handed weapon up close, {name} strikes the same enemy again with a lighter weapon in the other hand.',
+    says: { blade: '{dmg} {where}. Up close, the other hand then strikes too.' },
   },
   ambush: { n: 'First Blood', d: 'The first attack in every fight cannot miss, and does double damage.' },
   hunt: { n: 'The Hunt', d: 'Once a round, when a marked enemy falls to {name}, {name} can act again.' },
