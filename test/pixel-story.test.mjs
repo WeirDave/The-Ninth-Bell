@@ -82,7 +82,9 @@ const conditions = [
   ...Object.values(ENDINGS).flatMap(e => [e.if, ...e.pages.flatMap(p => (typeof p === 'string' ? [] : p.map(q => q.if)))]),
 ].filter(Boolean);
 const effects = answers.flatMap(({ at, o }) => [o.fx, o.ok?.fx, o.bad?.fx].filter(Boolean).map(fx => ({ at, fx })));
-const given = new Set([...effects.map(e => e.fx.flag), ...Object.values(NOTES).map(n => n.fx?.flag), 'lantern'].filter(Boolean)); // 'lantern' is set in saga.js
+const given = new Set(
+  [...effects.flatMap(e => [e.fx.flag, e.fx.mark]), ...Object.values(NOTES).map(n => n.fx?.flag), 'lantern'].filter(Boolean),
+); // 'lantern' is set in saga.js
 const asked = new Set(conditions.flatMap(c => [c.flag, c.not].flat()).filter(Boolean));
 const T_QUESTION = (at, o) => TALK[at.split('/')[0]] && o.n.endsWith('?');
 const who = cls => ({ id: cls, name: 'Ash', cls, race: 'human', hp: 20 });
@@ -109,7 +111,9 @@ const words = [
   ),
   ...nodes.flatMap(({ at, T, N }) => [[at, T.n], ...texts(N.t).map(t => [at, t])]),
   ...answers.flatMap(({ at, o }) => [[at, o.n], ...[o.ok, o.bad].filter(Boolean).map(q => [at, q.say])]),
-  ...Object.entries(talks).flatMap(([id, T]) => [...(T.again || []), ...(T.back || [])].map(t => [id, t])),
+  ...Object.entries(talks).flatMap(([id, T]) =>
+    [...(T.again || []), ...(T.back || []), ...(T.liked || []), ...(T.wary || [])].map(t => [id, t]),
+  ),
   ...Object.entries(NOTES).flatMap(([k, v]) => [
     [k, v.n],
     [k, v.t],
@@ -168,7 +172,7 @@ test('every flag that is asked for is set somewhere, and none is set for nothing
     [],
   );
   for (const c of conditions)
-    for (const k in c) assert.ok(['flag', 'not', 'depth', 'cls', 'gold', 'potion', 'first', 'end', 'many'].includes(k), k);
+    for (const k in c) assert.ok(['flag', 'not', 'depth', 'cls', 'gold', 'potion', 'first', 'end', 'many', 'fame'].includes(k), k);
 });
 
 test('effects are known ones of a sensible size, prices are taken, and what the party gains or loses is always told', () => {
@@ -182,10 +186,11 @@ test('effects are known ones of a sensible size, prices are taken, and what the 
     casts: [1, 1],
     dread: [1, 1],
     find: [1, 1],
+    fame: [-3, 2],
   };
   for (const { at, fx } of effects)
     for (const [k, v] of Object.entries(fx)) {
-      if (k === 'flag' || k === 'unflag') {
+      if (k === 'flag' || k === 'unflag' || k === 'mark') {
         assert.match(v, /^\w+$/);
         continue;
       }
@@ -218,6 +223,7 @@ test('effects are known ones of a sensible size, prices are taken, and what the 
       for (const k in o.fx)
         assert.ok(
           k === 'flag' ||
+            k === 'fame' /* the line below the next words says it */ ||
             k === 'tale' /* saga.js says what comes of it */ ||
             (o.to &&
               told[k] &&
@@ -258,7 +264,7 @@ test('all words fit on the screen and can be drawn with its letters', () => {
     assert.ok(tw(long(o.n)) + tw(note) < 372, `${at} is too wide: ${o.n}`);
     for (const q of [o.ok, o.bad])
       if (q) {
-        const rows = Object.keys(q.fx || {}).filter(k => k !== 'flag' && k !== 'tale').length;
+        const rows = Object.keys(q.fx || {}).filter(k => !['flag', 'mark', 'tale'].includes(k)).length;
         assert.ok(wrap(long(q.say), 322).length <= 8 - Math.min(3, rows), `${at} runs into its effects: ${q.say}`);
       }
   }
@@ -678,7 +684,7 @@ test('each ending has its own condition, its own words, and an answer at the rop
   const all = Object.fromEntries([...given].map(f => [f, 1]));
   assert.equal(
     endingPages(state({ flags: { ...all, end_home: 1 } })).length,
-    ENDINGS.home.pages.length + AFTER.length - 1,
+    ENDINGS.home.pages.length + AFTER.filter(a => !a.if.fame).length - 1,
     'all but how Halvard is found, because here he goes home',
   );
 });
@@ -907,7 +913,7 @@ test('what the words of an event have told is not told again below them', () => 
           const L = Market.untold(S.talk.gains, S.talk.said);
           n++;
           for (const g of L)
-            if (!/experience|now has|in the bag|takes|level/i.test(g)) {
+            if (!/experience|now has|in the bag|takes|level|^Vessen/i.test(g)) {
               const key = /\d+|Bless|harder|one more time|potion/.exec(g)[0];
               assert.ok(!S.talk.said.includes(key), `${id}: ${g} / ${S.talk.said}`);
             }

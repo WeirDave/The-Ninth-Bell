@@ -138,6 +138,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `journal.js` | The journal and what is written in it |
 | `town.js`, `talk.js` | The town and what can be done in it, and conversations |
 | `street.js` | The six buildings of the town, and the brushes that everything there is painted with |
+| `standing.js` | What Vessen thinks of the party, and what it changes |
 | `notices.js` | The words on the notice board and of people who walk by |
 | `character.js` | The page about one person |
 | `known.js` | The pictures of what somebody can cast or use, for that page and the inn |

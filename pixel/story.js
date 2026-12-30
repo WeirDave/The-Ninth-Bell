@@ -22,6 +22,7 @@
 //   again, back  beside `nodes`: short lines for coming back to the first words, within one visit and on a later one. They are used in
 //           turn, so that nobody gives the same greeting twice. They have to be true at any time in the story.
 //           An event has them if the party can come back to it, and then they say enough for the answers to make sense.
+//   liked, wary  beside `back`: said instead of it by people in town who trust the party, or who do not. See standing.js.
 //   since   beside `nodes`: the event or the note came with a later version, so games that began before it leave it out. See `deal`.
 //   re      on one of the first words in town and on an option: the option answers those words. It is shown only while they are, and it comes
 //           first. Without it the party would be asked something and could only change the subject. With a `b` they are asked until they answer.
@@ -32,13 +33,16 @@
 //           fx: happens when the answer is chosen, without a word, so what it leads to must tell it. A price is a negative number in
 //           an effect, never taken by `need` itself.
 //           later: 1 on a way out means that the party can come back, so the thing in the hall is not used up. On `ok` or `bad` it counts for that end only.
+//           fx.fame: what Vessen will think of it, see standing.js. It counts once if the answer sets a flag as well.
+//           fx.mark: a flag that is only set in the pixel version. What asks for it is not shown in the 3D version, which has no fx.fame.
 //           fx.pool: only in the cistern, see saga.js.
 //           fx.past, only in past.js: the party gets what an earlier game has left.
 //           own: 1, only in tales.js: the one whose story it is acts, and nobody else.
-//   a condition { flag, not, depth, cls, many } holds when all of its parts do. depth is the deepest level reached, and `many` asks for two or more
-//           living people in the party. `flag` and `not` can be lists:
+//   a condition { flag, not, depth, cls, many, fame } holds when all of its parts do. depth is the deepest level reached, and `many` asks for two or more
+//           living people in the party. fame is 1 for a party that Vessen trusts, and -1 for one that it does not. `flag` and `not` can be lists:
 //           then all of those flags are needed, or none of them may be set.
 import { isA, partsOf, leaderOf } from './classes.js';
+import { standingOf } from './standing.js';
 import { TALES, taleIn, ownerOf, named, talesAfter } from './tales.js';
 import { PAST, waiting, named as withPast } from './past.js';
 
@@ -89,6 +93,11 @@ export const TALK = {
       `She looks up from a list of names, and puts it away. "Yes?" she says.`,
       `Still here, all of you. Good. What is it?`,
     ],
+    liked: [
+      `Come in, {hero}. People here speak well of you. What do you need?`,
+      `"{hero}," says Odile, and she smiles. "Good. What can I do for you?"`,
+    ],
+    wary: [`You again. What is it?`, `She puts her list away before anybody can read it. "Yes?" she says.`],
     nodes: {
       a: {
         t: [
@@ -209,7 +218,12 @@ export const TALK = {
         t: `Everything that is left in the town chest. I will not call it generous. It is simply what there is, and I will pay it in parts, so that you have a reason to come back up. If the bell keeps ringing, there will be nobody here to spend it.`,
         o: [
           { n: 'That will do.', to: 'go', if: { not: 'odile' } },
-          { n: 'Keep half. Winter ends, and you will need seed in spring.', to: 'kind', if: { not: 'odile' }, fx: { flag: 'kind' } },
+          {
+            n: 'Keep half. Winter ends, and you will need seed in spring.',
+            to: 'kind',
+            if: { not: 'odile' },
+            fx: { flag: 'kind', fame: 2 },
+          },
         ],
       },
       kind: {
@@ -334,7 +348,27 @@ export const TALK = {
       },
       soldiers: {
         t: `"All four letters? Then the soldiers did come. They came at night and went straight down into the abbey, because I had written that it was urgent." She folds the letters. "For a month I have told everybody that they were cowards," she says. "And they died because they wanted to help us."`,
-        o: [{ n: 'They got further than anybody.', to: 'a' }],
+        o: [
+          { n: 'They got further than anybody.', to: 'a', if: { not: 'supper' } },
+          {
+            n: 'They left a purse, to pay for their supper.',
+            to: null,
+            if: { flag: 'supper' },
+            ok: {
+              say: `Odile reads the label on the purse. "They wanted to pay for their supper," she says, "and they never even had any here." She puts the money into the town chest, and writes down who it came from.`,
+              fx: { gold: -20, fame: 1 },
+            },
+          },
+          {
+            n: 'Say nothing about the purse that they left.',
+            to: null,
+            if: { flag: 'supper' },
+            ok: {
+              say: `Nobody mentions the purse. Odile thanks the party for the letters, and puts them away carefully.`,
+              fx: { fame: -1 },
+            },
+          },
+        ],
       },
       town: {
         t: [
@@ -375,7 +409,7 @@ export const TALK = {
             need: { gold: 250 },
             ok: {
               say: `She signs for the 250 gold and sends for the carpenter. "Oak doors," he says. "With knockers?" Odile thinks about it. "Yes," she says. "With knockers. If the dead want to knock, let them knock."`,
-              fx: { gold: -250, flag: 'giftdoors' },
+              fx: { gold: -250, flag: 'giftdoors', fame: 2 },
             },
           },
           {
@@ -385,7 +419,7 @@ export const TALK = {
             need: { gold: 350 },
             ok: {
               say: `Odile takes the 350 gold, to buy three carts of grain in Carrow. "I had already made a list of the people who would have to go without," she says. She takes it out of the drawer and throws it into the fire.`,
-              fx: { gold: -350, flag: 'giftgrain' },
+              fx: { gold: -350, flag: 'giftgrain', fame: 2 },
             },
           },
           {
@@ -395,7 +429,7 @@ export const TALK = {
             need: { gold: 500 },
             ok: {
               say: `"500 gold!" says Odile. "It is so cold in the school that Miss CJ teaches in her hat." She sends a boy across the green with the news. A moment later a shout of joy can be heard from the schoolhouse.`,
-              fx: { gold: -500, flag: 'giftschool' },
+              fx: { gold: -500, flag: 'giftschool', fame: 2 },
             },
           },
           { n: 'We will think about it.', to: 'a' },
@@ -420,6 +454,11 @@ export const TALK = {
       `Back again? It must be the company, because I know it is not the pies.`,
       `He waves a cloth from across the room. "What will it be?" he says.`,
     ],
+    liked: [
+      `{hero}! Everybody in this room speaks well of you. What will it be?`,
+      `He waves a cloth from across the room. "There is {hero}!" he says. "What can I do for you?"`,
+    ],
+    wary: [`People have told me things about you. What do you want?`, `He does not put down his mug. "What is it?" he says.`],
     nodes: {
       a: {
         t: [
@@ -529,6 +568,11 @@ export const TALK = {
       `He nods, and finishes the stroke before he puts the hammer down. "Yes?" he says.`,
       `You again. Ask, then. I am only making nails.`,
     ],
+    liked: [
+      `{hero}. I hear that you deal fairly with people. What do you need?`,
+      `He puts down the hammer to say hello, and he does not do that for everybody. "What is it, {hero}?" he says.`,
+    ],
+    wary: [`What do you want? Be quick.`, `He looks up, and goes on hammering. "Well?" he says.`],
     nodes: {
       a: {
         t: [
@@ -659,6 +703,14 @@ export const TALK = {
       `Good evening. Buying, selling, or only getting warm?`,
       `He pushes his hat back. "There you are," he says. "What can I do for you?"`,
       `Mind the step, it is icy. What is it today?`,
+    ],
+    liked: [
+      `{hero}! I take a little off the price for you. What can I get you?`,
+      `"People here like you, {hero}," says Pell. "So do I. What do you need?"`,
+    ],
+    wary: [
+      `You pay a little more here than other people do. I think that you know why.`,
+      `He moves the jars further back on the shelf. "What do you want?" he says.`,
     ],
     nodes: {
       a: {
@@ -855,6 +907,11 @@ export const TALK = {
       `He moves a cat off the bench to make room. "Sit, please," he says. "What is it?"`,
       `Peace be with you. Is there something you need?`,
     ],
+    liked: [
+      `Come in, {hero}. I have heard how good you were to people, and I thank you for it.`,
+      `"{hero}!" says Brother Anselm. "I remembered you in my prayers this morning. What can I do for you?"`,
+    ],
+    wary: [`Come in. The chapel turns nobody away.`, `I have heard what you did down there, and I am sorry for it. What do you need?`],
     nodes: {
       a: {
         t: [
@@ -997,6 +1054,11 @@ export const TALK = {
       `She puts a ribbon in her book and closes it. "Well?" she says. "What would you like to know?"`,
       `Wipe your feet, please. Now, what is the question?`,
     ],
+    liked: [
+      `Come in, {hero}. I have heard good things about you, and I believe them.`,
+      `She puts a ribbon in her book to keep her place. "What can I do for you, {hero}?" she says.`,
+    ],
+    wary: [`Yes? Please be brief.`, `She closes her book. "What is it?" she says.`],
     nodes: {
       a: {
         t: [
@@ -1166,6 +1228,11 @@ export const TALK = {
       `She pushes the spade into the ground and wipes her hands. "Yes?" she says.`,
       `Mind the edge there. What is it?`,
     ],
+    liked: [
+      `It is you, {hero}. I am glad. You have been good to people, both the living and the dead.`,
+      `She leans on her spade and smiles. "What is it, {hero}?" she says.`,
+    ],
+    wary: [`I have heard about you. Say what you want.`, `She does not put down her spade. "What?" she says.`],
     nodes: {
       a: {
         t: [
@@ -1256,8 +1323,42 @@ export const TALK = {
           },
         ],
         o: [
-          { n: 'Yes. The row was perfectly straight.', to: 'yes' },
-          { n: 'He stopped when we said your name.', to: 'yes', if: { flag: 'called' } },
+          { n: 'Yes. The row was perfectly straight.', to: 'yes', if: { not: 'ringtaken' } },
+          { n: 'Yes. The row was perfectly straight.', to: 'how', if: { flag: 'ringtaken' } },
+          { n: 'He stopped when we said your name.', to: 'yes', if: { flag: 'called', not: 'ringtaken' } },
+        ],
+      },
+      how: {
+        t: `She nods, and closes her hand around the ring. "He never took it off, not even to dig," she says. "How did you get it from him?"`,
+        o: [
+          { n: 'We took it off his hand. He did not give it to us.', to: 'truth' },
+          { n: 'He gave it to us, to bring to you.', to: 'lie' },
+        ],
+      },
+      truth: {
+        t: `She is quiet for a while. "Thank you for telling me," says Edda. "I would rather know it than wonder." She fetches something heavy from her shed, wrapped in a sack. "We dug this up years ago, and nobody ever asked for it. You did bring his ring home, so you can have it."`,
+        o: [
+          {
+            n: 'We are sorry, Edda.',
+            to: null,
+            ok: {
+              say: `Edda puts the ring on, beside her own. It is too big for her, so she holds that hand closed. "He is lying down now, and that is what matters," she says.`,
+              fx: { flag: 'ringback', find: 1, fame: 1 },
+            },
+          },
+        ],
+      },
+      lie: {
+        t: `"Did he?" says Edda. "That is not like him. But I am glad." She wipes her eyes. Then she fetches something heavy from her shed, wrapped in a sack. "We dug this up years ago, and nobody ever asked for it. Take it, because you were good to him."`,
+        o: [
+          {
+            n: 'Good night, Edda.',
+            to: null,
+            ok: {
+              say: `Edda puts the ring on, beside her own, and goes back to work. She believes the lie. Not everybody in the party can look at her.`,
+              fx: { flag: 'ringback', find: 1, fame: -1 },
+            },
+          },
         ],
       },
       yes: {
@@ -1645,7 +1746,7 @@ export const EVENTS = {
             need: { cls: 'fighter' },
             ok: {
               say: `{who} digs beside him for an hour, and they find nothing. The dead man nods, as one worker to another. He gives {who} his ring to keep, lies down in the new grave, and rests at last. The ring says "Edda and Tam" inside.`,
-              fx: { flag: 'tam', xp: 60 },
+              fx: { flag: 'tam', xp: 60, fame: 1 },
             },
           },
           {
@@ -1655,11 +1756,11 @@ export const EVENTS = {
             check: 'dex',
             ok: {
               say: `{who} shakes the dead man's hand and slips the ring off at the same time. The dead man looks at his bare finger, puts down the spade, and lies down in the grave. The ring says "Edda and Tam" inside.`,
-              fx: { flag: 'tam', xp: 60 },
+              fx: { flag: 'tam', mark: 'ringtaken', xp: 60 },
             },
             bad: {
               say: `The ring sticks, and the dead man notices. He hits {who} with the flat of his spade before the ring comes off. It says "Edda and Tam" inside.`,
-              fx: { flag: 'tam', hp: -6 },
+              fx: { flag: 'tam', mark: 'ringtaken', hp: -6 },
             },
           },
           {
@@ -1668,11 +1769,11 @@ export const EVENTS = {
             check: 'str',
             ok: {
               say: `He looks at his bare finger. Then he sits down slowly, as if he has remembered something, and does not get up again. The ring says "Edda and Tam" inside.`,
-              fx: { flag: 'tam' },
+              fx: { flag: 'tam', mark: 'ringtaken', fame: -2 },
             },
             bad: {
               say: `He fights to keep the ring, and he is strong after twenty-six years of digging graves. Everybody loses 5 hit points before it comes off. It says "Edda and Tam" inside.`,
-              fx: { flag: 'tam', all: -5 },
+              fx: { flag: 'tam', mark: 'ringtaken', all: -5, fame: -2 },
             },
           },
         ],
@@ -1683,7 +1784,10 @@ export const EVENTS = {
           {
             n: 'Take the ring to Edda, in the churchyard.',
             to: null,
-            ok: { say: `The ring says "Edda and Tam" inside. Edda can be found in the churchyard in Vessen.`, fx: { flag: 'tam', xp: 60 } },
+            ok: {
+              say: `The ring says "Edda and Tam" inside. Edda can be found in the churchyard in Vessen.`,
+              fx: { flag: 'tam', xp: 60, fame: 1 },
+            },
           },
         ],
       },
@@ -1710,16 +1814,16 @@ export const EVENTS = {
             check: 'dex',
             ok: {
               say: `The lock opens easily. There are 60 gold pieces inside, and an angry note about whoever keeps stealing from the box.`,
-              fx: { gold: 60 },
+              fx: { gold: 60, fame: -2 },
             },
-            bad: { say: `The lock is a trap. It snaps shut on {who}'s thumb, and {who} loses 7 hit points.`, fx: { hp: -7 } },
+            bad: { say: `The lock is a trap. It snaps shut on {who}'s thumb, and {who} loses 7 hit points.`, fx: { hp: -7, fame: -2 } },
           },
           {
             n: '{who} pulls it off the pillar',
             need: { cls: 'fighter' },
             ok: {
               say: `The box comes off, together with a piece of the pillar that hits {who}. {who} loses 3 hit points, and the party finds 35 gold in the box.`,
-              fx: { hp: -3, gold: 35 },
+              fx: { hp: -3, gold: 35, fame: -2 },
             },
           },
           { n: 'Put 10 gold in it', need: { gold: 10 }, to: 'b' },
@@ -1732,7 +1836,7 @@ export const EVENTS = {
           {
             n: 'Go on.',
             to: null,
-            ok: { say: `From far below, a surprised voice says "Thank you."`, fx: { gold: -10, blessed: 1 } },
+            ok: { say: `From far below, a surprised voice says "Thank you."`, fx: { gold: -10, blessed: 1, fame: 1 } },
           },
         ],
       },
@@ -2081,11 +2185,11 @@ export const EVENTS = {
             check: 'cha',
             ok: {
               say: `{who} can read the label on a purse from here and describes it exactly. The porter believes it and hands over the purse. There are 45 gold pieces in it.`,
-              fx: { gold: 45 },
+              fx: { gold: 45, fame: -1 },
             },
             bad: {
               say: `"That is my own purse," says the porter. He takes a long ruler from under the counter and hits {who} with it.`,
-              fx: { hp: -7 },
+              fx: { hp: -7, fame: -1 },
             },
           },
           {
@@ -2093,7 +2197,7 @@ export const EVENTS = {
             need: { cls: 'paladin' },
             ok: {
               say: `{who} saw the name on its label on a grave nearby. The party carries the sword there and lays it down. Something under the stone knocks twice, to say thank you.`,
-              fx: { blessed: 1, xp: 60 },
+              fx: { blessed: 1, xp: 60, fame: 1 },
             },
           },
           { n: 'Ask what has been missing for the longest time.', to: 'b' },
@@ -2242,11 +2346,11 @@ export const EVENTS = {
             check: 'dex',
             ok: {
               say: `Forty-three dead monks are asleep in two rows. One of them has a purse for a pillow. {who} swaps it for a rolled-up sock and gets out again without waking anybody.`,
-              fx: { gold: 50 },
+              fx: { gold: 50, fame: -1 },
             },
             bad: {
               say: `A floorboard creaks. All forty-three dead monks sit up and say "Shh!" so loudly that it knocks {who} down.`,
-              fx: { hp: -7 },
+              fx: { hp: -7, fame: -1 },
             },
           },
           {
@@ -2254,7 +2358,7 @@ export const EVENTS = {
             need: { cls: 'ranger' },
             ok: {
               say: `{who} mends them with a bit of cord and puts them back. One of the monks must have been awake, because there is suddenly a healing potion in the next pair of sandals.`,
-              fx: { potion: 1, xp: 40 },
+              fx: { potion: 1, xp: 40, fame: 1 },
             },
           },
           {
@@ -2625,7 +2729,7 @@ export const EVENTS = {
             to: null,
             ok: {
               say: `A purse with 20 gold pieces lies under the letters. Its label says, "To pay the town for our supper." Odile ought to hear what happened to the soldiers.`,
-              fx: { flag: 'soldiers', gold: 20 },
+              fx: { flag: 'soldiers', mark: 'supper', gold: 20 },
             },
           },
           {
@@ -3149,7 +3253,7 @@ export const EVENTS = {
             need: { cls: 'paladin' },
             ok: {
               say: `{who} explains that the brothers are dead and promises to write to their family. The clerk can close his book at last, after three hundred years. He gives {who} the two envelopes, with 60 gold pieces in them.`,
-              fx: { gold: 60, xp: 60 },
+              fx: { gold: 60, xp: 60, fame: 1 },
             },
           },
           {
@@ -3158,11 +3262,11 @@ export const EVENTS = {
             check: 'cha',
             ok: {
               say: `The clerk looks at {who} for a long time. "There you are at last!" he says. He is very relieved, and pays out 50 gold pieces.`,
-              fx: { gold: 50 },
+              fx: { gold: 50, fame: -2 },
             },
             bad: {
               say: `"Col Pike has only one ear," says the clerk. He hits {who} with an iron ruler. {who} loses 9 hit points.`,
-              fx: { hp: -9 },
+              fx: { hp: -9, fame: -2 },
             },
           },
           {
@@ -3272,11 +3376,11 @@ export const EVENTS = {
             check: 'dex',
             ok: {
               say: `{who} takes out 70 gold pieces and puts in a brick at the same moment. The scales do not notice.`,
-              fx: { gold: 70 },
+              fx: { gold: 70, fame: -2 },
             },
             bad: {
               say: `The brick has the wrong weight. A bronze arm swings round and hits {who}, who loses 9 hit points and gets away with 15 gold.`,
-              fx: { hp: -9, gold: 15 },
+              fx: { hp: -9, gold: 15, fame: -2 },
             },
           },
           { n: 'Add 30 gold to the heap', need: { gold: 30 }, to: 'b' },
@@ -3297,7 +3401,7 @@ export const EVENTS = {
           {
             n: 'Take it, and close the drawer.',
             to: null,
-            ok: { say: `When the party looks at the slate again, the words NOT ENOUGH are gone.`, fx: { gold: -30, find: 1 } },
+            ok: { say: `When the party looks at the slate again, the words NOT ENOUGH are gone.`, fx: { gold: -30, find: 1, fame: 1 } },
           },
         ],
       },
@@ -3335,7 +3439,7 @@ export const EVENTS = {
       },
       b: {
         t: `{hero} puts a candle on the floor beside the last footprint. When the party looks back, it has been moved out of the draught. Somebody who cannot be seen is looking after it.`,
-        o: [{ n: 'Go on.', to: null, ok: { say: `The next fight begins with Bless.`, fx: { blessed: 1 } } }],
+        o: [{ n: 'Go on.', to: null, ok: { say: `The next fight begins with Bless.`, fx: { blessed: 1, fame: 1 } } }],
       },
     },
   },
@@ -3370,7 +3474,7 @@ export const EVENTS = {
             need: { cls: 'thief' },
             ok: {
               say: `The canary sits in the open door for a moment. Then she flies up the shaft towards the sky, singing. Everybody is glad for her.`,
-              fx: { blessed: 1, xp: 60 },
+              fx: { blessed: 1, xp: 60, fame: 1 },
             },
           },
           {
@@ -3448,7 +3552,7 @@ export const EVENTS = {
             to: null,
             ok: {
               say: `Some money for his dinner lies on another bench further on. The dead do not eat, so the party takes it.`,
-              fx: { gold: 20 },
+              fx: { gold: 20, fame: -1 },
             },
           },
         ],
@@ -3787,11 +3891,11 @@ export const EVENTS = {
             check: 'dex',
             ok: {
               say: `The skeletons are delighted to have dice with spots again. They do not notice that the dice are loaded, and {who} wins 50 gold from them.`,
-              fx: { gold: 50 },
+              fx: { gold: 50, fame: -1 },
             },
             bad: {
               say: `The skeletons notice that the dice are loaded, and they hit {who} for cheating. {who} loses 7 hit points.`,
-              fx: { hp: -7 },
+              fx: { hp: -7, fame: -1 },
             },
           },
           {
@@ -3876,7 +3980,7 @@ export const EVENTS = {
             need: { cls: 'paladin' },
             ok: {
               say: `{who} lights the lanterns, and the dead woman at the back puts her hand on her heart to say thank you. They go on with their search. Everybody feels warmer and heals 7 hit points.`,
-              fx: { all: 7 },
+              fx: { all: 7, fame: 1 },
             },
           },
           {
@@ -3893,11 +3997,11 @@ export const EVENTS = {
             check: 'str',
             ok: {
               say: `It is over quickly. They had no weapons, and they were only asking for help. The party finds 35 gold pieces, but nobody is proud of it.`,
-              fx: { gold: 35 },
+              fx: { gold: 35, fame: -3 },
             },
             bad: {
               say: `They have no weapons, but they hit back hard with their lanterns. Everybody loses 5 hit points, and the next fight will be harder.`,
-              fx: { all: -5, dread: 1 },
+              fx: { all: -5, dread: 1, fame: -3 },
             },
           },
         ],
@@ -4396,6 +4500,14 @@ export const AFTER = [
     t: `The school has a roof, a stove, and eleven new pupils. The first thing that Miss CJ teaches every one of them is what to do if they are ever lost. Stay where you are, she says, and make a noise, and somebody will come.`,
   },
   {
+    if: { fame: 1 },
+    t: `The people of Vessen talk about the party for years, and most of all about who was helped, and who was told the truth. Two children who are born that spring are named after {hero}.`,
+  },
+  {
+    if: { fame: -1 },
+    t: `Vessen can sleep again, and the people are glad of it. But they have heard how the party behaved down there, and they do not like to talk about it. When somebody asks who saved the town, they only say that it was strangers.`,
+  },
+  {
     if: { flag: 'kind' },
     t: `Odile only ever counted out half of the money. She had put the rest aside for seed on the first evening. "I could see that you meant it," she says.`,
   },
@@ -4422,6 +4534,7 @@ export function check(c, S) {
   if (c.depth && (S?.deepest || 0) < c.depth) return false;
   if (c.many && (S?.party || []).filter(alive).length < 2) return false;
   if (c.first && S?.deepest) return false;
+  if (c.fame && standingOf(S) !== c.fame) return false;
   if (c.end && owner(S)?.tale.end !== c.end) return false;
   if (c.cls && !S?.party?.some(m => isA(m, c.cls) && alive(m))) return false;
   return true;
@@ -4500,7 +4613,8 @@ export function arrive(S, talk, k, first = false) {
   if (!node?.at) return { node: k, said: null, to: null, ok: true, brief: null };
   const H = (S.heard ||= {}),
     at = heardAs(node, S),
-    L = first ? talk.back : talk.again;
+    stands = standingOf(S),
+    L = first ? (stands > 0 && talk.liked) || (stands < 0 && talk.wary) || talk.back : talk.again;
   let brief = null;
   if (k === talk.start && L && (!first || H[at])) {
     const n = `${talk.id}*${first ? 'back' : 'again'}`;

@@ -628,3 +628,11 @@ test('Enter goes on from the title, and Escape leads back to the game', () => {
   press('Escape');
   assert.equal(B.game.title, false);
 });
+
+test('the journal says what Vessen thinks of the party', () => {
+  const S = newGame(SEED, hero()),
+    says = fame => J.deedsOf({ ...S, fame })[0].L[1];
+  assert.equal(says(0), 'Vessen has not made up its mind about us.');
+  assert.equal(says(4), 'Vessen trusts us.');
+  assert.equal(says(-3), 'Vessen does not trust us.');
+});

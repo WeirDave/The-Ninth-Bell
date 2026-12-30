@@ -463,7 +463,9 @@ export function apply(S, fx, who = leaderOf(S.party)) {
   if (fx.potion) S.potions = Math.max(0, S.potions + fx.potion);
   if (fx.all) for (const m of S.party) mend(m, fx.all);
   if (fx.hp) mend(who, fx.hp);
+  if (fx.fame && !S.flags[fx.flag]) S.fame = (S.fame || 0) + fx.fame;
   if (fx.flag) S.flags[fx.flag] = 1;
+  if (fx.mark) S.flags[fx.mark] = 1;
   if (fx.unflag) delete S.flags[fx.unflag];
   if (fx.pool) pool(S, fx.pool);
   if (fx.tale) out.push(...follow(S, fx.tale));

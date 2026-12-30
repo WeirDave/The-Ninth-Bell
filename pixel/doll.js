@@ -426,7 +426,7 @@ function acts(G, m, q, e, shop) {
   if (q.good !== undefined) {
     const k = q.good;
     if (k === 'potion' || k === 'camp') {
-      const c = k === 'camp' ? Shop.campCost(S) : Shop.POTION;
+      const c = k === 'camp' ? Shop.campCost(S) : Shop.potionCost(S);
       if (!Shop.sells(S, k)) L.push(['Not for sale: an extra rule', null, false]);
       else
         L.push([
@@ -436,7 +436,7 @@ function acts(G, m, q, e, shop) {
         ]);
       return L;
     }
-    const c = Shop.costOf(e.it);
+    const c = Shop.askedFor(S, e.it);
     if (shop === 'forge' && Shop.mayTrade(m) && Shop.choiceOf(m).includes(k) && k !== weaponOf(m))
       L.push([
         'Exchange, for nothing',
@@ -501,7 +501,7 @@ export function drawBox(G, m, { shop = null, idle, over = null, top = BOX.y } = 
     q = held.giving ? held.sel : pointed || held.sel,
     e = over || (tip?.number && aboutNumber(m, tip.number)) || (q && explain(S, m, q)) || idle;
   panel(x, top, w, BOX.y + BOX.h - top, '#a88654', '#17121f');
-  const price = q?.good !== undefined && !tip?.number && e.it ? `${Shop.costOf(e.it)} gold` : '';
+  const price = q?.good !== undefined && !tip?.number && e.it ? `${Shop.askedFor(S, e.it)} gold` : '';
   text(x + 6, top + 4, short(e.n, w - 14 - tw(price)), e.dim ? DIM : GOLD);
   if (price) right(x + w - 6, top + 4, price, OR);
   const marked = held.sel && !over && !tip?.number && (!pointed || same || held.giving),

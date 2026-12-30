@@ -463,6 +463,20 @@ Some choices can go well or badly. The ability that decides is named on the choi
 
 A twenty-sided die is rolled. Every two points of the score above 10 add 1 to the roll, and every two below take 1 away. The game shows the sum under the die, for example "Rolled 13 + 4 Dexterity = 17. Needed 9." The next screen only tells what came of it. If "Dice in conversations" is set to "Only the result", the sum stands there instead. A 1 always fails. A natural 20 always brings a bonus: 100 experience for everybody, and Bless in the next fight, or a healing potion if the party already has that.
 
+### What Vessen thinks of the party
+
+Vessen hears how the party treats people, the living and the dead, because companions talk at the inn. An answer counts if the party gives something up, takes trouble for somebody, or gains by hurting or cheating. It counts whether or not the roll for it succeeds. A line below the result says so, such as "Vessen will think better of you."
+
+"What we have done" in the journal says how things stand:
+
+| Journal | Pell's shop | Hiring at the inn | In town |
+|---|---|---|---|
+| **"Vessen trusts us."** | 10% cheaper | 10% cheaper | People greet the party by name |
+| **"Vessen has not made up its mind about us."** | As usual | As usual | As usual |
+| **"Vessen does not trust us."** | 10% dearer | 10% dearer, and 25% for paladins and clerics | Short and wary answers |
+
+Every game begins in the middle. Nobody refuses to join, Pell pays the same for what is sold, and Bastien's prices do not change. All four endings stay open, but the last pages tell how the party is remembered.
+
 ### Lanterns
 
 Every level has one old bronze lantern, which is dark when the party finds it.

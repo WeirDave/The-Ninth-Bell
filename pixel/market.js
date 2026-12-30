@@ -5,6 +5,7 @@ import { isA, isPair, leaderOf } from './classes.js';
 import { checkMod } from './party.js';
 import { LATE_FROM, CORES, CORE_COST, SECOND_COST, coresOf } from './late.js';
 import { ruled } from './extra-rules.js';
+import { asked, feeFrom, heardOf } from './standing.js';
 import {
   dice,
   maxOf,
@@ -66,8 +67,8 @@ export function settle(S, r = () => dice(S)) {
 
 /** What somebody asks for now. Joss pays the cheapest of them himself if nobody could go down otherwise, so that a party without gold is never stuck. */
 export function askingOf(S, m) {
-  if (!alone(S) || S.recruits.some(q => q.fee <= S.gold)) return m.fee;
-  return m === S.recruits.reduce((a, b) => (b.fee < a.fee ? b : a)) ? 0 : m.fee;
+  if (!alone(S) || S.recruits.some(q => feeFrom(S, q) <= S.gold)) return feeFrom(S, m);
+  return m === S.recruits.reduce((a, b) => (b.fee < a.fee ? b : a)) ? 0 : feeFrom(S, m);
 }
 /** Why somebody cannot be hired, or '' if nothing is in the way. */
 export function whyHire(S, id) {
@@ -83,6 +84,7 @@ export function hire(S, id) {
     [m] = S.recruits.splice(i, 1);
   pay(S, fee);
   m.paid = fee;
+  m.asks = m.fee;
   m.since = S.visit;
   delete m.fee;
   S.friends = (S.friends || []).filter(q => q.id !== id);
@@ -121,7 +123,8 @@ export function dismiss(S, id) {
   S.gold += back;
   if (isDead(m)) return true;
 
-  m.fee = fresh ? m.paid || 0 : 0;
+  m.fee = fresh ? (m.asks ?? (m.paid || 0)) : 0;
+  delete m.asks;
   delete m.paid;
   delete m.since;
   if (fresh) {
@@ -211,6 +214,8 @@ export const newArm = k => ({ k, plus: newPlus(k), shot: 0 });
 export const nameOf = it => (isArm(it) ? WEAPONS[it.k].n + (it.plus ? ` +${it.plus}` : '') : GEAR[it].n);
 export const placeFor = it => (isArm(it) ? 'weapon' : placeOf(it));
 export const costOf = it => (isArm(it) ? WEAPONS[it.k].cost || PLAIN : priceOf(it));
+/** What has to be paid for it now. Bastien asks everybody the same, and Pell looks at who is buying. */
+export const askedFor = (S, it) => (isArm(it) ? costOf(it) : asked(S, priceOf(it)));
 /** Half of the price, and half of what improvements cost. The first one of a rarer weapon was part of its price. */
 export function worthOf(it) {
   let n = costOf(it);
@@ -357,25 +362,27 @@ export function undo(S) {
 export function buy(S, id, to) {
   const i = (S.stock || []).indexOf(id),
     m = member(S, to);
-  if (i < 0 || !m || S.gold < priceOf(id)) return false;
+  if (i < 0 || !m || S.gold < askedFor(S, id)) return false;
   return deal(S, nameOf(id), () => {
-    pay(S, priceOf(id));
+    pay(S, askedFor(S, id));
     S.stock.splice(i, 1);
     packOf(m).push(id);
   });
 }
 /** An added rule can keep potions or camping gear out of the shop. */
 export const sells = (S, k) => !ruled(S, k);
+export const potionCost = S => asked(S, POTION);
 export function buyPotion(S) {
-  if (S.gold < POTION || !sells(S, 'potion')) return false;
+  const c = potionCost(S);
+  if (S.gold < c || !sells(S, 'potion')) return false;
   return deal(S, 'a healing potion', () => {
-    pay(S, POTION);
+    pay(S, c);
     S.potions++;
   });
 }
 
 /** Camping gear costs more with every new level reached, or it would be nothing to a party that comes back from the Foundry. */
-export const campCost = S => 75 + 20 * (S.deepest || 0);
+export const campCost = S => asked(S, 75 + 20 * (S.deepest || 0));
 export function buyCamp(S) {
   const c = campCost(S);
   if (S.gold < c || !sells(S, 'camp')) return false;
@@ -571,6 +578,7 @@ const some = (n, one, more = one) => `${n > 0 ? '+' : '-'}${Math.abs(n)} ${Math.
 function effect(S, fx, who) {
   if (!fx) return [];
   const gold = S.gold,
+    fame = S.fame || 0,
     potions = S.potions,
     hp = S.party.map(m => m.hp),
     said = apply(S, fx, who),
@@ -585,6 +593,7 @@ function effect(S, fx, who) {
   if (fx.casts) out.push('Every spell can be cast one more time in the next fight.');
   if (fx.dread) out.push('The next fight will be harder.');
   if (fx.xp) out.push(`+${fx.xp} experience`);
+  if ((S.fame || 0) !== fame) said.push(heardOf(S, fame));
   return [...out, ...said];
 }
 /** What the words of the story have not told already. A sum that differs from theirs is kept, for example when somebody could not lose as much. */

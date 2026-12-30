@@ -15,6 +15,7 @@ const REPLIES = {
   'anselm/a': /thirty-six days|tongues|eight bells/,
   'perpetua/a': /Ysolde Morrow/,
   'edda/ring': /^Yes\./,
+  'edda/how': /^We took it|^He gave it/,
   'isaude/a': /^He did\./,
   'isaude/b': /^It is\./,
   'tomb/a': /"Your name\."/,

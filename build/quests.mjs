@@ -24,6 +24,8 @@ const AFTER = {
   jemtold: ['jem'],
   tobintold: ['tobin'],
   toldsoldiers: ['soldiers'],
+  supper: ['soldiers'],
+  ringtaken: ['tam'],
   isaudetold: ['isaude'],
   clapperstold: ['clappers'],
   bedstold: ['beds'],

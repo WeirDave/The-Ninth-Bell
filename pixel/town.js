@@ -24,6 +24,7 @@ import {
 import { person as picture } from './art-people.js';
 import { WEAPONS, weaponOf } from './weapons.js';
 import { noticesFor, remark } from './notices.js';
+import { whyPrice } from './standing.js';
 import { LEVELS, GOALS, hasNews as tells } from './story.js';
 import {
   g,
@@ -1815,7 +1816,11 @@ function store(G, shop) {
       0,
     );
   rect(0, 28, W, 200, '#0a080e', 0.4);
-  top(G, forge ? "Bastien's forge" : "Pell's shop", 'Click a picture to see what it is. Only a button buys, sells or equips it.');
+  top(
+    G,
+    forge ? "Bastien's forge" : "Pell's shop",
+    (!forge && whyPrice(S)) || 'Click a picture to see what it is. Only a button buys, sells or equips it.',
+  );
   if (forge) keeper(G, 'bastien', 'Bastien', 'Pays half for what is sold.');
   else keeper(G, 'pell', 'Pell', 'Pays half for what is sold.');
   // The forge has many weapons and shows them small. Pell has a few things, and room for their prices.
@@ -1827,7 +1832,7 @@ function store(G, shop) {
       y = (forge ? 75 : 77) + Math.floor(i / cols) * 23,
       plain = k === 'potion' || k === 'camp',
       it = plain ? k : forge ? Shop.newArm(k) : k,
-      cost = k === 'potion' ? Shop.POTION : k === 'camp' ? Shop.campCost(S) : Shop.costOf(it);
+      cost = k === 'potion' ? Shop.potionCost(S) : k === 'camp' ? Shop.campCost(S) : Shop.askedFor(S, it);
     cell(X, y, n, plain ? k : picFor(it, m), {
       plus: plain ? 0 : it.k ? it.plus : numberOf(it),
       tone: plain ? [] : it.k ? shadeOf(it.plus) : shadeOf(numberOf(it), true),
@@ -2410,7 +2415,9 @@ function sheet(G, m, mine, y) {
       346,
       y + 47,
       118,
-      no === 'Not enough gold' ? `Needs ${m.fee} gold` : no || (Shop.askingOf(S, m) ? `Hire: ${m.fee} gold` : 'Hire: no fee'),
+      no === 'Not enough gold'
+        ? `Needs ${Shop.askingOf(S, m)} gold`
+        : no || (Shop.askingOf(S, m) ? `Hire: ${Shop.askingOf(S, m)} gold` : 'Hire: no fee'),
       () => {
         if (!G.act(q => Shop.hire(q, m.id))) return;
         SFX.heal();
@@ -2489,10 +2496,16 @@ function compare(G) {
     step = Math.min(17, Math.floor(172 / (all.length + 0.5)));
   g.drawImage(room('inn'), 0, 0);
   rect(0, 28, W, 200, '#0a080e', 0.45);
-  top(G, 'Everybody at the inn', 'The best score of those for hire is green. Click somebody to see more.', 'To the inn', () => {
-    SFX.tick();
-    comparing = false;
-  });
+  top(
+    G,
+    'Everybody at the inn',
+    whyPrice(G.S, true) || 'The best score of those for hire is green. Click somebody to see more.',
+    'To the inn',
+    () => {
+      SFX.tick();
+      comparing = false;
+    },
+  );
   panel(4, 32, 472, 192, '#a88654', '#17121f');
   const X = ABILITIES.map((_, i) => 302 + i * 20),
     H = (x, s) => right(x, 37, s, OR);

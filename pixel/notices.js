@@ -1,5 +1,8 @@
 // What people in the street say, and what is pinned to the notice board. Both follow the story.
 
+import { leaderOf } from './classes.js';
+import { standingOf } from './standing.js';
+
 const has = (S, k) => !!S.flags?.[k];
 /** Each notice has a heading, a text of at most five lines of 200 dots, and who signed it. `if` says how long it hangs there. Four are shown. */
 export const NOTICES = [
@@ -144,7 +147,21 @@ const LINES = {
     [S => S.deepest >= 5 && !has(S, 'founder'), 'There is smoke coming out of the hill. Something is burning down there.'],
   ],
 };
+/** What they say to a party that Vessen trusts, or does not. Every second remark is one of these, so that the others are still heard. */
+const OPINION = {
+  villager: {
+    1: ['Good evening, {hero}! Thank you for all that you do for us.', '{hero}! My children play at being you.'],
+    '-1': ['I have heard about you. Good night.', 'Please leave me alone.'],
+  },
+  watchman: {
+    1: ['Good evening, {hero}. It is good to have you here.', 'Pass, {hero}, and thank you.'],
+    '-1': ['I am watching you.', 'Keep your hands where I can see them.'],
+  },
+};
 export function remark(S, who, i) {
+  const O = OPINION[who][standingOf(S)];
+  if (O && i % 2 === 0) return O[(i / 2) % O.length].replaceAll('{hero}', leaderOf(S.party)?.name || 'stranger');
   const L = LINES[who].filter(q => q[0](S));
+  if (O) return L[(i >> 1) % L.length][1];
   return L[i % L.length][1];
 }
