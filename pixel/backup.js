@@ -1,7 +1,7 @@
 // The screen "Backup", which the settings lead to: the saved game as a file, and back again.
 import { W, CR, DIM, GOLD, GREEN, OR, big, dress, enlarged, mid, palOf, short, sprite, wash, wideButton } from './draw.js';
 import { SFX } from './sound.js';
-import { canShare, download, fileName, pick, share } from './keep.js';
+import { canShare, fileName, outcome, pick, save, share } from './keep.js';
 import { leaderOf } from './classes.js';
 
 let open = false,
@@ -65,11 +65,12 @@ export function drawBackup(G, during = false) {
     182,
     120,
     'Save to a file',
-    () => {
+    async () => {
       SFX.tick();
+      says = null;
       try {
-        download(fileName(leaderOf(S?.party)?.name), G.toFile());
-        say('The file is with the downloads of the browser.');
+        const how = await save(fileName(leaderOf(S?.party)?.name), G.toFile());
+        if (open) say(outcome(how), how === 'none' ? DIM : GREEN);
       } catch {
         say('The browser could not save the file.', BAD);
       }
@@ -102,7 +103,8 @@ export function drawBackup(G, during = false) {
       } else found = q;
     });
   });
-  if (says) mid(W / 2, 216, says.s, says.c);
+  if (says) mid(W / 2, 210, says.s, says.c);
+  if (shares) mid(W / 2, 222, '"Share" gives the file to another app, such as Dropbox.', DIM);
   wideButton(W / 2 - 55, 234, 110, 'Done', () => backup(false));
 }
 /** What is in the file, before anything here is replaced. */

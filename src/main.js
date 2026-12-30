@@ -10,7 +10,7 @@ import { propMaterial, U } from './gfx.js';
 import { onWish } from './motion.js';
 import { initAudio, setVol, music } from './audio.js';
 import { BASES, mk } from './items.js';
-import { download, fileName } from '../pixel/keep.js';
+import { fileName, outcome, save } from '../pixel/keep.js';
 import { rescue, rescued, watcher } from '../pixel/rescue.js';
 import { startFresh } from '../pixel/fresh.js';
 import { VERSION_NOW } from '../pixel/versions.js';
@@ -193,15 +193,7 @@ const waysOut = () => [
     },
   ],
   ...(SLOTS.some(([k]) => Game.raw(k))
-    ? [
-        [
-          'Save to a file',
-          () => {
-            download(fileName(Game.peek('auto')?.name), Game.toFile());
-            return 'All saved games are in the file. It is with the downloads of the browser.';
-          },
-        ],
-      ]
+    ? [['Save to a file', async () => outcome(await save(fileName(Game.peek('auto')?.name), Game.toFile()))]]
     : []),
 ];
 // A game that has failed saves nothing more, or it could spoil the autosave.

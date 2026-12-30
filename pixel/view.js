@@ -3,7 +3,7 @@ import { drawThrow, drawFirst, drawNerve, READ, FIRST } from './die.js';
 import { Fight, needOf, ABIL, about, basicOf, aboutBarrel, nameOf, rangeOf, shotsOf, GW, GH } from './rules.js';
 import * as Saga from './saga.js';
 import * as Past from './past.js';
-import { PIXEL, download, fileName, holdOn, pack, unpack } from './keep.js';
+import { PIXEL, fileName, holdOn, outcome, pack, save, unpack } from './keep.js';
 import { rescue, rescued, closeRescue, watcher } from './rescue.js';
 import { startFresh } from './fresh.js';
 import { shelf, turn as turnShelf } from './shelf.js';
@@ -3668,13 +3668,7 @@ const watch = watcher(error => {
           location.reload();
         },
       ],
-      [
-        'Save to a file',
-        () => {
-          download(fileName(leaderOf(S?.party)?.name), rawFile());
-          return 'The saved games are in the file. It is with the downloads of the browser.';
-        },
-      ],
+      ['Save to a file', async () => outcome(await save(fileName(leaderOf(S?.party)?.name), rawFile()))],
       ...(!title || making ? [['Go to the title', recover]] : S ? [['Start without the saved game', without]] : []),
     ],
   });
