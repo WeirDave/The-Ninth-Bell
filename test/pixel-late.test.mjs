@@ -224,6 +224,13 @@ test('Second Breath gives a second turn every third round, without an action of 
     h.held = 0;
   }
   assert.equal(h.cd.surge, 0);
+  // After the action it brings the second turn at once.
+  assert.ok(F.use(h, 'sword', 1, 2));
+  assert.ok(h.acted);
+  assert.ok(F.use(h, 'surge', h.x, h.y));
+  assert.ok(!h.acted && !h.extra);
+  assert.ok(F.use(h, 'sword', 1, 2));
+  assert.ok(h.acted, 'and no third one');
 });
 
 test('Under My Shield takes four off every blow against a neighbour, and nothing off anybody else', () => {

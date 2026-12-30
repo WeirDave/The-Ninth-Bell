@@ -15,6 +15,7 @@ export const GW = 11,
 /** What a healing potion costs in both kinds of game, and what it heals: how many dice, their sides, and what is added. */
 export const POTION = 25,
   POTION_HEALS = [2, 4, 6];
+/** `free` marks what takes no action, so that it can also be done after one. */
 export const ABIL = {
   // Brannoc
   sword: { n: 'Long Sword', t: 'enemy', melee: 1, d: 'Strike an enemy beside you for {dmg}.' },
@@ -26,6 +27,7 @@ export const ABIL = {
   hide: {
     n: 'Hide',
     t: 'self',
+    free: 1,
     cd: 3,
     d: 'Takes no action. Vanish beside cover until you act or are seen.',
   },
@@ -92,7 +94,14 @@ export const ABIL = {
   // Paladin and ranger
   lay: { n: 'Lay on Hands', t: 'ally', range: 1.5, uses: 1, d: 'Heal yourself or somebody beside you for 2d6+6. It gets the fallen up.' },
   blade: { n: 'Hunting Blade', t: 'enemy', melee: 1, d: 'Strike an enemy beside you for {dmg}.' },
-  mark: { n: "Hunter's Mark", t: 'enemy', range: 10, cd: 3, d: 'Takes no action. The party has +10% to hit that enemy, and +2 damage.' },
+  mark: {
+    n: "Hunter's Mark",
+    t: 'enemy',
+    range: 10,
+    free: 1,
+    cd: 3,
+    d: 'Takes no action. The party has +10% to hit that enemy, and +2 damage.',
+  },
   // Learned
   whirl: { n: 'Whirlwind', t: 'self', melee: 1, cd: 3, d: 'Strike every enemy beside you for {dmg}.' },
   pin: { n: 'Crippling Shot', t: 'enemy', range: 9, cd: 3, d: 'A shot or a throw for {dmg}. The enemy cannot walk for a while.' },
@@ -1337,7 +1346,7 @@ export class Fight {
       ? 'Down'
       : u.held
         ? u.still || 'Paralysed'
-        : u.acted
+        : u.acted && !A?.free
           ? 'Already acted'
           : this.hush && aloud(ab)
             ? `Silence: no ${aloud(ab)}`
@@ -2248,7 +2257,7 @@ export class Fight {
     if (free) u.twin = 1;
     if (u.uses[ab] && !Feats.kept(this, u, A)) u.uses[ab]--;
     if (A.cd && !(Feats.endless(u) && armed(ab))) u.cd[ab] = A.cd;
-    u.acted = true;
+    if (!A.free) u.acted = true;
     const own = !!armed(ab);
     if (!own && !byMind(ab) && !QUIET.includes(ab) && !Feats.FEATS[ab]) u.hidden = 0;
     if (own || ['dagger', 'pin', 'smite', 'spark', 'rime', 'dazzle', 'orb'].includes(ab)) {
@@ -2304,7 +2313,6 @@ export class Fight {
     } else if (ab === 'mark') {
       for (const f of this.foes) f.marked = 0;
       t.marked = 1;
-      u.acted = false;
       this.emit('aura', { t: t.id, c: 'ff7a5a' });
       say(t, 'Marked');
     } else if (ab === 'bash') {
@@ -2315,7 +2323,6 @@ export class Fight {
       say(u, 'Face me!');
     } else if (ab === 'hide') {
       u.hidden ||= 1;
-      u.acted = false;
       this.emit('aura', { t: u.id, c: '6c6480', hear: 'hide' });
       say(u, 'Hidden');
     } else if (ab === 'lay') this.mend(t, this.roll(...cureOf(ab, 0, u.pray, u.tal)), 'lay', u, 'lay');
@@ -2472,7 +2479,11 @@ export class Fight {
       u.acted = false;
       say(u, 'Quicken Spell');
     }
-    if (this.knows(u, 'fleet') && (own || ['dagger', 'pin', 'volley'].includes(ab)) && !u.stuck) u.left = Math.min(u.mv, u.left + 3);
+    if (this.knows(u, 'fleet') && (own || ['dagger', 'pin', 'volley'].includes(ab)) && !u.stuck) {
+      u.left = Math.min(u.mv, u.left + 3);
+      // The turn stays with them after the attack, and this says why.
+      if (u.acted && !u.down && !this.over) say(u, 'Hit and Run');
+    }
     if (u.acted && u.extra && !u.down) {
       u.extra = 0;
       this.fresh(u);

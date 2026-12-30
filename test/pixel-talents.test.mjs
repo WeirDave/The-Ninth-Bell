@@ -163,6 +163,16 @@ test('Hide takes no action, so a Backstab from hiding can follow at once, and an
   Object.assign(u, { hidden: 2, acted: false, cd: {} });
   assert.ok(F.use(u, 'hide'));
   assert.equal(u.hidden, 2);
+  // It takes no action, so it can also follow one, and gives none back.
+  Object.assign(u, { hidden: 0, acted: false, cd: {} });
+  assert.ok(F.use(u, 'dagger', 5, 4));
+  assert.ok(u.acted && !u.hidden);
+  assert.equal(F.blocked(u, 'hide'), '');
+  assert.ok(F.use(u, 'hide'));
+  assert.ok(u.hidden && u.acted, 'the action stays used');
+  assert.equal(F.blocked(u, 'dagger'), 'Already acted');
+  Object.assign(u, { hidden: 0, cd: {}, tal: [] });
+  assert.equal(F.blocked(u, 'hide'), 'Must be beside cover');
 });
 
 /** A thief, hidden behind nothing on an empty floor, with one enemy six squares away. Anybody else stands far off. */

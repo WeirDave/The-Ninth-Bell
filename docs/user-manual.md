@@ -613,8 +613,9 @@ Everybody can **move and take one action** each turn, in either order.
 - **The side of an attack** up close follows the pointer: pointing at the left side of an enemy attacks from the left. An arrow shows where the blow comes from, and the other squares that are possible have an outline. `V` or the mouse wheel goes round them.
 - An action that needs no target, such as "Challenge", happens with one click on its button, or when its key is pressed twice.
 - The game goes from one character to the next. A gold circle marks who is chosen, and a red one the enemy that moves.
-- **Whoever has the turn is shown larger at the lower left**, with how far the round has come. The two arrows there lead to the others. While the room is made larger with a finger, one line takes the place of the picture.
-- The two lights on each portrait say what is left of that turn: blue for walking, and gold for the action.
+- **Whoever has the turn is shown larger at the lower left**, with how far the round has come. The two arrows there lead to the next portrait on either side, also to somebody who has already acted. While the room is made larger with a finger, one line takes the place of the picture.
+- The two lights on each portrait say what is left of that turn: blue for walking, and gold for the action. Somebody with only the blue light can still walk.
+- **What takes no action**, such as "Hide" and "Hunter's Mark", can be used before or after the action of that turn. "Hide" still needs cover beside the thief, unless the thief has "Hide in Shadows", and it can be used every third round.
 - **"End turn"** ends the turn of one character. When nobody is left, it becomes **"End round"**, and only then do the enemies move. Until then, everybody can be chosen again and use what they have left. Two falling notes sound whenever the turn of a character is over, after an action as well as after "End turn".
 
 ### What blows sound like
@@ -1167,7 +1168,7 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 | 1 | **Steady Hand** | Half cover is no help against shots, and full cover helps less. |
 | 1 | **Two Blades** | After a blow up close, the other hand strikes as well, if it is free. |
 | 2 | **Crippling Shot** | A new action: a shot or a throw at the legs, so that the enemy cannot walk until it recovers. Ready again after three rounds. |
-| 2 | **Hit and Run** | After an attack, the ranger can move three squares more. |
+| 2 | **Hit and Run** | After an attack, the ranger can move three squares more. The turn stays with the ranger until then. |
 | 2 | **First Blood** | The first attack in every fight cannot miss, and does double damage. |
 | 3 | **Volley** | A new action: shoot or throw at every enemy in an area. Ready again after four rounds. |
 | 3 | **The Hunt** | Once a round, when a marked enemy falls to the ranger, the ranger can act again. |
@@ -1195,7 +1196,7 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 | 1 | **Hide in Shadows** | The dark is enough for the thief to hide in. No cover is needed. |
 | 1 | **Steady Hand** | Half cover is no help against shots, and full cover helps less. |
 | 2 | **Improved Backstab** | From hiding, or if the enemy is flanked, a Backstab does triple damage instead of double. |
-| 2 | **Hit and Run** | After an attack, the thief can move three squares more. |
+| 2 | **Hit and Run** | After an attack, the thief can move three squares more. The turn stays with the thief until then. |
 | 2 | **Crippling Shot** | A new action: a shot or a throw at the legs, so that the enemy cannot walk until it recovers. Ready again after three rounds. |
 | 3 | **Deathblow** | Once a round, when a Backstab fells an enemy, the thief can act again. |
 | 3 | **Volley** | A new action: shoot or throw at every enemy in an area. Ready again after four rounds. |

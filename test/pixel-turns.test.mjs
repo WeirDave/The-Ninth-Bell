@@ -201,6 +201,38 @@ test('Space does the same as the button', async () => {
   assert.equal(B.F.round, 1);
   assert.ok(a.passed && B.sel !== a);
 });
+test('the two arrows on the screen lead to the portraits beside, also to somebody who has acted', async () => {
+  await begin();
+  const H = B.F.heroes;
+  await click(q => q.ab === 'ready');
+  await click(q => q.ab === 'ready');
+  assert.equal(B.sel, H[2]);
+  await click(q => q.turn === -1);
+  assert.equal(B.sel, H[1]);
+  await click(q => q.turn === -1);
+  assert.equal(B.sel, H[0]);
+  assert.ok(H[0].acted);
+  await click(q => q.turn === -1);
+  assert.equal(B.sel, H[3]);
+  await click(q => q.turn === 1);
+  assert.equal(B.sel, H[0]);
+});
+test('a thief who has acted can still hide, and a round that ends by itself waits for that', async () => {
+  try {
+    opt.hold = false;
+    await begin();
+    for (const h of B.F.heroes) h.left = 0;
+    B.F.props['1,4'] = 'pillar';
+    for (let i = 0; i < 4; i++) await click(q => q.ab === 'ready');
+    assert.equal(B.F.round, 1);
+    await pick('thief');
+    await click(q => q.ab === 'hide');
+    assert.equal(B.F.round, 2);
+    assert.ok(who('thief').hidden);
+  } finally {
+    opt.hold = true;
+  }
+});
 test('a sound tells that a turn is over, once for each, after an action and after "End turn"', async () => {
   const { SFX } = await import('../pixel/sound.js'),
     was = SFX.next;

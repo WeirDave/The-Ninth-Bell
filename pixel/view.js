@@ -873,15 +873,16 @@ const after = (u, L, d = 1) => {
   }
   return null;
 };
-/** Picks somebody else by hand: whoever still has something to do first. */
+/** What Tab does: picks whoever still has something to do first. */
 const turnTo = d => {
   if (busy || !F.up.length) return;
   const L = waiting().filter(h => h !== sel),
     h = after(sel, L.length ? L : F.up, d);
   if (h) pickHero(h);
 };
-/** The one beside whoever has the turn, as the portraits stand, also if that one has had a turn. */
+/** What the arrows do, on the screen and on the keyboard: the one beside whoever has the turn, as the portraits stand, also if that one has had a turn. */
 const beside = d => {
+  if (busy) return;
   const h = after(sel, F.up, d);
   if (!h || h === sel) SFX.no();
   else pickHero(h);
@@ -969,7 +970,9 @@ async function play(u) {
   }
   const W = waiting();
   if (!sel || sel.down || sel.passed || spent(sel)) sel = after(sel, W) || (sel && !sel.down ? sel : F.up[0]);
-  if (!opt.hold && !W.length && F.up.every(h => h.passed || h.left < 1 || h.stuck || h.held)) endTurn();
+  // Whoever could still hide has something left to do, because that takes no action.
+  const lurks = h => h.bar.includes('hide') && !h.hidden && !F.blocked(h, 'hide');
+  if (!opt.hold && !W.length && F.up.every(h => h.passed || h.held || ((h.left < 1 || h.stuck) && !lurks(h)))) endTurn();
 }
 const order = f => {
   if (busy || F.over) return;
@@ -2418,8 +2421,8 @@ function drawTurn(ready, n) {
     rect(x + 25 - i, y + 24 - i, 1, 1 + i * 2, c(1));
   }
   if (!ready) return;
-  button(x, y, 16, Bar.TALL, () => turnTo(-1), { turn: -1 });
-  button(x + 16, y, 16, Bar.TALL, () => turnTo(1), { turn: 1 });
+  button(x, y, 16, Bar.TALL, () => beside(-1), { turn: -1 });
+  button(x + 16, y, 16, Bar.TALL, () => beside(1), { turn: 1 });
 }
 /** The same in one line, while the room is shown larger and needs the place. */
 function drawTurnSmall(ready, n) {
@@ -2439,8 +2442,8 @@ function drawTurnSmall(ready, n) {
   );
   if (ready) {
     const w = touch ? 57 : 18;
-    button(4, 208, w, 17, () => turnTo(-1));
-    button(118 - w, 208, w, 17, () => turnTo(1));
+    button(4, 208, w, 17, () => beside(-1), { turn: -1 });
+    button(118 - w, 208, w, 17, () => beside(1), { turn: 1 });
   }
 }
 function drawHud(ready, P) {

@@ -4,12 +4,13 @@ import { MASTERIES } from './mastery.js';
 import { LATE_GEAR, coresOf } from './late.js';
 
 const { abs, ceil, hypot, max } = Math;
-/** The actions that they add, in the form of ABIL. A `spot` is a free square in sight. */
+/** The actions that they add, in the form of ABIL. A `spot` is a free square in sight, and `free` takes no action. */
 export const FEATS = {
-  surge: { n: 'Second Breath', t: 'self', cd: 3, d: 'Takes no action. {name} can move and act twice in this turn.' },
+  surge: { n: 'Second Breath', t: 'self', free: 1, cd: 3, d: 'Takes no action. {name} can move and act twice in this turn.' },
   step: {
     n: 'The Short Way',
     t: 'spot',
+    free: 1,
     range: 5,
     cd: 2,
     d: 'Takes no action. Step to a free square in sight, past everything in between.',
@@ -34,7 +35,7 @@ export function ready(u) {
 export const narrowed = (u, ab, A) =>
   ab === 'surge' && u.extra
     ? 'Has a second turn already'
-    : !u.only
+    : !u.only || A.free
       ? ''
       : u.only === 'can'
         ? A.can
@@ -204,7 +205,6 @@ export function done(F, u, ab, A, t, dead, free) {
 }
 /** Does one of the actions above. */
 export function deed(F, u, ab, x, y) {
-  u.acted = false;
   if (ab === 'surge') {
     u.extra = 1;
     F.emit('aura', { t: u.id, c: '8af08a', fx: 'haste', s: 'breath' });
