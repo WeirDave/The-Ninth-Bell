@@ -393,6 +393,7 @@ export function meet(S, id, byHand = false) {
     S.gold += g;
     S.potions += p;
     t.got = { gold: g, potions: p };
+    S.opened = { ...t.got };
     return line(S, `The chest holds ${g} gold pieces${p ? ` and ${p > 1 ? p + ' healing potions' : 'a healing potion'}` : ''}.`);
   }
   if (t.k === 'trap') {

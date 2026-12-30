@@ -94,7 +94,7 @@ import {
 import { cap } from './keys.js';
 import { SFX } from './sound.js';
 import { tell } from './voice.js';
-import { K, large, zoomed } from './large.js';
+import { K, LH, large, zoomed } from './large.js';
 import { drawBigNote, turnBig } from './bigtalk.js';
 import { PAGES } from './magic.js';
 import { tree, cards, chosen, choose, forWhom, spellCards, spellHint, opt, keepOpt, toughOf } from './screens.js';
@@ -145,7 +145,70 @@ function party(G, supplies) {
 /** Until when the words about an open chest can be read before a new level takes the screen. */
 let reading = 0;
 /** Whether the screen of a new level is due. A chest is looked into first, and what was in it is read. */
-const riseNow = S => rising(S) && !(S.stage === 'walk' && (lidMoving() || S.says || ui.now < reading));
+const riseNow = S => rising(S) && !(S.stage === 'walk' && (lidMoving() || S.opened || S.says || ui.now < reading));
+/** Whether the box with what came out of a chest is up. The words about it stay in the game until it is closed, so a saved game shows it again. */
+export const unpacking = S => S?.stage === 'walk' && !!S.opened && !lidMoving() && !mapShown();
+/** The box that is up, since when, and which part of its words is shown. */
+let box = { T: null, from: 0, part: 0, last: true };
+/** A key that was meant for the walk or the lock must not close the box before anybody has seen it. */
+const GLANCE = 400;
+/** What came out of a chest, with a picture of a find and what it does. It stays until somebody closes it. */
+function drawUnpacked(G) {
+  const S = G.S,
+    T = S.opened;
+  if (box.T !== T) {
+    box = { T, from: ui.now, part: 0, last: true };
+    toast = null;
+    walkStop();
+    if (isLevel(S.says)) hearLevel(S);
+  }
+  drawWalk(true);
+  menu(G);
+  party(G, {});
+  const huge = large.on,
+    it = T.find && GEAR[T.find],
+    size = huge ? 2 : 4,
+    w = huge ? 276 : 350,
+    x = Math.round(W / 2 - w / 2),
+    pic = it ? 13 * size + 8 : 0,
+    about = it ? wrap(it.d, w - pic - 24) : [],
+    top = it ? Math.max(pic + 4, 28 + about.length * 10) : 0,
+    all = wrap(S.says, w - 24),
+    // As many lines as there is room for between the top of the screen and the party.
+    room = Math.floor(((huge ? LH - 14 : 196) - 40 - top) / 11),
+    parts = Math.ceil(all.length / room),
+    L = all.slice(box.part * room, (box.part + 1) * room),
+    h = 40 + top + L.length * 11;
+  box.last = box.part >= parts - 1;
+  const draw = y => {
+    panel(x, y, w, h, '#ffd860', '#17121f');
+    if (it) {
+      panel(x + 8, y + 8, pic - 4, pic - 4, '#a88654', '#0a080e');
+      icon(T.pic || picOf(T.find), x + 10, y + 10, size);
+      text(x + pic + 14, y + 9, it.n, GOLD);
+      text(x + pic + 14, y + 20, Saga.kindWord(T.find), DIM);
+      about.forEach((l, i) => text(x + pic + 14, y + 31 + i * 10, l, GREEN));
+    }
+    L.forEach((l, i) => mid(W / 2, y + 9 + top + i * 11, l, '#ffe9a0'));
+    wideButton(W / 2 - 50, y + h - 25, 100, keyed(box.last ? 'Go on' : 'More'), () => unpacked(G), true, 18);
+  };
+  if (huge) zoomed(W / 2, 20, () => draw(20));
+  else draw(Math.round(118 - h / 2));
+}
+/** Turns to the rest of the words, or closes the box. */
+function unpacked(G) {
+  SFX.tick();
+  if (!box.last) {
+    box.part++;
+    return;
+  }
+  G.act(q => {
+    delete q.opened;
+    q.says = '';
+    q.pos = walkPos();
+  });
+  strolled = 0;
+}
 const say = s => {
   if (s) tell(s);
   if (s) toast = { L: wrap(s, 330).slice(0, 6), s, t: ui.now };
@@ -186,7 +249,7 @@ function walkOn(G, dt) {
       const was = S.depth,
         dark = !t.lit,
         { gold, potions } = S;
-      if (t.used && !['up', 'down'].includes(t.k)) return;
+      if (S.opened || (t.used && !['up', 'down'].includes(t.k))) return;
       if (t.k === 'down' && S.depth === Saga.DEEPEST) return;
       if (
         G.act(q => {
@@ -287,6 +350,10 @@ function sayLarge(T, up) {
 function drawHalls(G) {
   const S = G.S,
     ready = wish(S);
+  if (unpacking(S)) {
+    drawUnpacked(G);
+    return;
+  }
   drawWalk();
   // Only time in the halls counts. A clock that also ran during a conversation would be overdue at the end of it, and the remark would follow at once.
   if (ui.now - drawn > 500) back = ui.now;
@@ -299,7 +366,7 @@ function drawHalls(G) {
     say(`${ready.m.name}: ${ready.m.tale.at ? 'I have been thinking about what happened.' : 'Can I have a word, when there is a moment?'}`);
     strolled = 0;
   }
-  if (S.says && !lidMoving()) {
+  if (S.says && !S.opened && !lidMoving()) {
     if (isLevel(S.says)) hearLevel(S);
     if (rising(S)) reading = ui.now + 1500 + S.says.length * 45;
     say(S.says);
@@ -343,13 +410,13 @@ function drawHalls(G) {
     };
     const [mx, my, mw] = MAPBUTTON;
     wideButton(mx, my, mw, withKey('M', 'Map'), openMap, true, 14);
-    if (ready) add(withKey('T', `Talk to ${short(ready.m.name, touch ? 62 : 54)}`), () => hear(G));
-    if (cure) add(withKey('H', `${ABIL[cure.k].brief || ABIL[cure.k].n}: ${cure.left}`), () => soothe(G, Saga.tend));
+    if (ready && !S.opened) add(withKey('T', `Talk to ${short(ready.m.name, touch ? 62 : 54)}`), () => hear(G));
+    if (cure && !S.opened) add(withKey('H', `${ABIL[cure.k].brief || ABIL[cure.k].n}: ${cure.left}`), () => soothe(G, Saga.tend));
     hints(S);
   }
   party(G, {
-    potion: !mapShown() && Saga.worst(S) && S.potions > 0 && (() => soothe(G, Saga.drink)),
-    camp: !mapShown() && S.camps > 0 && (() => pitch(G)),
+    potion: !mapShown() && !S.opened && Saga.worst(S) && S.potions > 0 && (() => soothe(G, Saga.drink)),
+    camp: !mapShown() && !S.opened && S.camps > 0 && (() => pitch(G)),
   });
 }
 /** Heals whoever needs it most, without leaving the halls. */
@@ -1506,6 +1573,14 @@ export function sagaKey(G, e, down) {
       return true;
     }
   }
+  if (unpacking(S)) {
+    if (!down) return walkKey(e, false);
+    if (!uses(e) && e.key !== 'Escape') return !!e.code && /^(Key[WASDQETRPHM]|Arrow|Space|Shift)/.test(e.code);
+    if (!e.repeat && ui.now - box.from > GLANCE) unpacked(G);
+    return true;
+  }
+  // Until the box is up, nothing else may take the place of its words.
+  if (S.stage === 'walk' && S.opened && down && ['KeyT', 'KeyR', 'KeyP', 'KeyH'].includes(e.code)) return true;
   if (S.stage === 'walk' && down && !mapShown() && e.code === 'KeyT' && wish(S)) {
     if (!e.repeat) hear(G);
     return true;

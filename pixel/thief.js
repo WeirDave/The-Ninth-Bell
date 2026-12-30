@@ -136,7 +136,8 @@ function empty(S, t, forced) {
   return `${[...L, it].join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${GEAR[k].n} is in the bag of ${m.name} now`;
 }
 /** A chest that is open is looked into in the halls: the lid goes up, the things come out, and then it is said what they are. */
-function lookInside(S, said) {
+function lookInside(S, t, said) {
+  S.opened = { ...t.got };
   S.talk = null;
   S.stage = 'walk';
   S.says = said;
@@ -155,7 +156,7 @@ export function pick(S, guess) {
       gain = `The party gains ${xp} experience for the lock.${up && ' ' + up}`;
     if (t.k === 'chest') {
       t.used = true;
-      lookInside(S, `The chest holds ${empty(S, t)}. ${gain}`);
+      lookInside(S, t, `The chest holds ${empty(S, t)}. ${gain}`);
     } else {
       // The door is still shut, and like one that never had a lock.
       delete t.lock;
@@ -183,6 +184,6 @@ export function force(S) {
   }
   const broken = t.potions ? ' The potions are broken, and half' : ' Half',
     hurt = prick(S, t.lock, m);
-  lookInside(S, `${m.name} breaks the lid.${hurt}${broken} of the gold is lost between the stones. That leaves ${empty(S, t, true)}.`);
+  lookInside(S, t, `${m.name} breaks the lid.${hurt}${broken} of the gold is lost between the stones. That leaves ${empty(S, t, true)}.`);
   return true;
 }

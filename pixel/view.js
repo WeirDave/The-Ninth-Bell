@@ -10,7 +10,7 @@ import { shelf, turn as turnShelf } from './shelf.js';
 import { SLOTS, chosen, keepChosen, keyOf } from './slots.js';
 import { naming, newCreate } from './create.js';
 import { newOpening, telling } from './opening.js';
-import { drawSaga, sagaKey } from './campaign.js';
+import { drawSaga, sagaKey, unpacking } from './campaign.js';
 import { thiefOf } from './thief.js';
 import { enterWalk, mapShown, roomNow, walkKey, walkPointer, walkPos, walkStop } from './walk.js';
 import {
@@ -3039,7 +3039,8 @@ function look() {
             : null
       : null;
 }
-const walking = () => !paused() && !title && !making && S?.stage === 'walk' && !tree.open && !sheet.id && !journal.open && !rising(S);
+const walking = () =>
+  !paused() && !title && !making && S?.stage === 'walk' && !tree.open && !sheet.id && !journal.open && !rising(S) && !unpacking(S);
 /** The fingers on the screen: where each came down and is now, and whether it moves the party in the halls. `press` is the one that may still be a tap, and `pair` two that make the picture larger. */
 const fingers = new Map();
 let press = null,
