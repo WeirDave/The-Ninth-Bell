@@ -498,12 +498,12 @@ test('the lock can be worked with keys or with the pointer alone, and what is kn
       const n = t.lock.code.length;
       draw(G);
       apart();
-      if (depth === 1) assert.match(draw(G).replace(/#\w+\n/g, ' '), /7 guesses left before it jams/);
+      if (depth === 1) assert.match(draw(G).replace(/#\w+\n/g, ' '), /7 guesses left before the lock jams/);
       if (mouse)
         t.lock.code.forEach((c, i) => {
           for (let k = 1; k < c; k++) {
             draw(G);
-            ui.hot.filter(b => b.w === 36 && b.h === 14 && b.y === 38)[i].fn();
+            ui.hot.filter(b => b.w === 36 && b.h === 14 && b.y === 50)[i].fn();
           }
         });
       else {
@@ -588,7 +588,7 @@ test('every try that a lock allows has a numbered row, before the first guess as
   const rows = () => {
     draw(G);
     apart();
-    return words.filter(q => q[0] >= 298 && q[0] <= 302 && q[1] >= 50 && q[1] < 156).length;
+    return words.filter(q => q[0] >= 306 && q[0] <= 310 && q[1] >= 50 && q[1] < 142).length;
   };
   assert.equal(rows(), TRIES);
   assert.ok(Thief.pick(S, [1, 2, 3, 4, 5]));
@@ -597,6 +597,16 @@ test('every try that a lock allows has a numbered row, before the first guess as
   t.lock.left = TRIES;
   S.party[1].level = 7;
   assert.equal(rows(), TRIES + 2, 'the extra tries of a skilled thief are there from the start');
+});
+
+test('without a thief there is no list of tries, and what breaking the lock costs is said', () => {
+  const { S, G, t } = vault(['fighter'], 5);
+  Saga.meet(S, t.id, true);
+  const T = draw(G);
+  apart();
+  assert.match(T, /Nobody in the party knows how to pick a lock/);
+  assert.match(T, /It can be broken open, but half of the gold/);
+  assert.doesNotMatch(T, /Misplaced|Tries|guess/);
 });
 
 test('a guess shows whole-code feedback without revealing positions', () => {
@@ -707,11 +717,11 @@ test('a dial moves on with each click of its ratchet, and stands on the new numb
     ['1,2', '1,2', '2'],
   );
   assert.equal(steps[1][0][1] - steps[0][0][1], 11, 'one notch');
-  assert.equal(steps[2][0][1], 65);
+  assert.equal(steps[2][0][1], 77);
   motion.on = false;
   try {
     key(G, 'ArrowUp');
-    assert.deepEqual(shown(0), [['3', 65]], 'without motion it is there at once');
+    assert.deepEqual(shown(0), [['3', 77]], 'without motion it is there at once');
   } finally {
     motion.on = true;
   }
@@ -730,6 +740,7 @@ test('a lock that jams shows the last try, and every word about the needle', () 
   const T = draw(G);
   apart();
   assert.match(T.replace(/#\w+\n/g, ' '), /Andromolight loses 7 hit points\./);
+  assert.match(T.replace(/#\w+\n/g, ' ').replace(/\s+/g, ' '), /every potion inside is lost\./, 'the price of breaking it fits below');
   assert.equal(ui.hot.filter(b => b.w === 36).length, 0);
   assert.deepEqual(nextGuess(t.lock), [2, 3, 4, 5, 1]);
 });

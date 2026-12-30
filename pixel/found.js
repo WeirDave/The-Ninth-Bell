@@ -341,18 +341,20 @@ function setTo(D, i, n, d) {
   D.set[i] = n;
   SFX.dial();
 }
+/** The top of the dials. */
+const DIALS = 66;
 /** The number on a dial. It moves on by one notch with each click that is heard, and the old number leaves as the new one comes. */
 function number(D, i, x) {
   const q = D.rolls[i],
     notch = q && motion.on ? Math.floor((ui.now - q.from) / 1000 / CLICK) + 1 : 3;
   if (notch >= 3 || q.was === D.set[i]) {
-    big(x + 19, 65, String(D.set[i]), '#f0e6d0', 3);
+    big(x + 19, DIALS + 11, String(D.set[i]), '#f0e6d0', 3);
     return;
   }
-  const y = 65 + q.d * notch * 11;
+  const y = DIALS + 11 + q.d * notch * 11;
   g.save();
   g.beginPath();
-  g.rect(x + 2, 56, 32, 38);
+  g.rect(x + 2, DIALS + 2, 32, 38);
   g.clip();
   big(x + 19, y, String(q.was), '#a89cac', 3);
   big(x + 19, y - q.d * 33, String(D.set[i]), '#f0e6d0', 3);
@@ -401,26 +403,106 @@ function forceIt(G) {
   if (t.k === 'chest') opened(G, t);
 }
 
+/** What the lock sits in: the front of a chest with boards that lie, or a door with boards that stand. Both have two straps of iron. */
+function boards(x, y, w, h, chest) {
+  panel(x, y, w, h, '#3a2418', '#74482c');
+  const long = chest ? w - 4 : h - 4,
+    across = chest ? h - 4 : w - 4,
+    bit = (a, b, n, m, c, o = 1) => (chest ? rect(x + 2 + a, y + 2 + b, n, m, c, o) : rect(x + 2 + b, y + 2 + a, m, n, c, o));
+  for (let b = 0, i = 0; b < across; b += 15, i++) {
+    const m = Math.min(15, across - b);
+    if (i % 3) bit(0, b, long, m, i % 3 === 1 ? '#8a5836' : '#5e3822', 0.45);
+    bit(0, b, long, 1, '#a06c44', 0.6);
+    if (m === 15) bit(0, b + 14, long, 1, '#2a180e');
+    for (let q = 0; q < 4; q++) {
+      const from = (q * 47 + i * 29) % (long - 26);
+      if (4 + ((q * 5 + i) % 9) < m - 1) bit(from, b + 4 + ((q * 5 + i) % 9), 12 + ((q * 7) % 14), 1, '#3a2214', 0.45);
+    }
+  }
+  const strap = (X, Y, W, H) => {
+    rect(X, Y, W, H, '#5e5a66');
+    rect(X, Y, W > H ? W : 1, W > H ? 1 : H, '#928e9c');
+    rect(W > H ? X : X + W - 1, W > H ? Y + H - 1 : Y, W > H ? W : 1, W > H ? 1 : H, '#2c2834');
+  };
+  const nail = (X, Y) => {
+    rect(X, Y, 4, 4, '#2c2834');
+    rect(X, Y, 3, 3, '#a8a4b0');
+  };
+  if (chest) {
+    for (const X of [x + 8, x + w - 20]) {
+      strap(X, y + 2, 12, h - 4);
+      for (let Y = y + 14; Y < y + h - 6; Y += 19) nail(X + 4, Y);
+    }
+    // The gilded rim under the lid.
+    rect(x + 2, y + 2, w - 4, 5, '#d8a640');
+    rect(x + 2, y + 2, w - 4, 1, '#ffe08a');
+    rect(x + 2, y + 6, w - 4, 1, '#6a4a1c');
+  } else
+    for (const Y of [y + 5, y + h - 13]) {
+      strap(x + 2, Y, w - 4, 8);
+      for (let X = x + 10; X < x + w - 8; X += 24) nail(X, Y + 2);
+    }
+}
+/** The brass plate that holds the dials. */
+function plate(x, y, w, h) {
+  rect(x + 2, y + 3, w, h, '#0a080e', 0.45);
+  panel(x, y, w, h, '#e8bc5c', '#9a7434');
+  rect(x + 2, y + 2, w - 4, 2, '#c8983e');
+  rect(x + 2, y + h - 4, w - 4, 2, '#6a4c20');
+  for (const X of [x + 4, x + w - 8])
+    for (const Y of [y + 6, y + h - 10]) {
+      rect(X, Y, 4, 4, '#5a3e18');
+      rect(X, Y, 3, 3, '#ffe08a');
+    }
+}
+/** A dial is a drum of dark steel, lighter where it comes towards the eye. */
+function drum(x, y, on) {
+  panel(x, y, 36, 42, on ? '#ffffff' : '#3a2812', '#1a1622');
+  for (const [d, a] of [
+    [6, 0.05],
+    [11, 0.06],
+    [16, 0.07],
+  ])
+    rect(x + 2, y + d, 32, 42 - d * 2, '#c8c0e0', a);
+}
 /** Every try that the lock allows has a numbered row, so that the empty ones show how many are left. */
 function triesOf(K, remaining) {
   const all = K.log.length + remaining,
-    from = Math.max(0, all - 9);
-  text(294, 41, 'Tries', OR);
-  text(388 - tw('Right'), 41, 'Right', GREEN);
-  text(448 - tw('Misplaced'), 41, 'Misplaced', '#f0c060');
+    from = Math.max(0, all - 9),
+    x = 296,
+    y = 34;
+  panel(x, y, 170, 108, '#a88654', '#15111d');
+  rect(x + 2, y + 2, 166, 12, '#3a2030');
+  text(x + 8, y + 5, 'Tries', GOLD);
+  text(x + 104 - tw('Right'), y + 5, 'Right', GREEN);
+  text(x + 162 - tw('Misplaced'), y + 5, 'Misplaced', '#f0c060');
   for (let i = from; i < all; i++) {
-    const y = 54 + (i - from) * 11,
-      q = K.log[i];
-    // The newest guess stands out.
-    if (q && i === K.log.length - 1) rect(290, y - 2, 162, 11, '#ffffff', 0.08);
-    text(300, y, i + 1, q ? DIM : OR);
+    const Y = y + 17 + (i - from) * 10,
+      q = K.log[i],
+      // The newest guess stands out.
+      last = q && i === K.log.length - 1;
+    if (last || (i - from) % 2) rect(x + 3, Y - 2, 164, 10, '#ffffff', last ? 0.16 : 0.04);
+    text(x + 12, Y, i + 1, q ? DIM : OR);
     if (!q) continue;
     // It is counted again here, because the tries of older saved games have no counts.
     const { right, wrongPlace } = score(K.code, q.guess);
-    text(318, y, q.guess.join(' '), CR);
-    text(376, y, right, GREEN);
-    text(424, y, wrongPlace, '#f0c060');
+    text(x + 32, Y, q.guess.join(' '), CR);
+    text(x + 90, Y, right, GREEN);
+    text(x + 136, Y, wrongPlace, '#f0c060');
   }
+}
+/** Everything that is said about the lock, beside the face of whoever works on it. `L` holds pairs of words and their colour. */
+function says(m, L) {
+  panel(14, 146, 452, 44, '#a88654', '#17121f');
+  panel(18, 150, 40, 36, '#5c4a46', '#0a080e');
+  g.save();
+  g.translate(19, 152);
+  g.scale(2, 2);
+  bust(m, 0, 0, 16);
+  g.restore();
+  const lines = L.flatMap(([s, c]) => wrap(s, 390).map(l => [l, c])).slice(0, 4),
+    high = lines.length > 3 ? 10 : 12;
+  lines.forEach(([l, c], i) => text(68, Math.round(165 - ((lines.length - 1) * high) / 2) + i * high, l, c));
 }
 
 export function drawLock(G) {
@@ -433,20 +515,13 @@ export function drawLock(G) {
     n = K.code.length,
     D = dialsOf(G),
     live = canPick(S),
-    remaining = K.left + (!K.log.length && m ? bonusOf(Thief.chanceOf(m)) : 0),
-    x0 = 142 - n * 20;
+    remaining = K.left + (!K.log.length && m ? bonusOf(Thief.chanceOf(m)) : 0);
   wash();
   top(
     G,
     `${t.used ? 'An open' : 'A locked'} ${chest ? 'chest' : 'door'}`,
-    T.said
-      ? ''
-      : !m
-        ? 'Nobody in the party knows how to pick a lock.'
-        : K.left
-          ? `${m.name} works on the lock. ${remaining} ${remaining === 1 ? 'guess' : 'guesses'} left before it jams.`
-          : 'The lock has jammed.',
-    live && remaining === 1 ? OR : DIM,
+    live ? `${remaining} ${remaining === 1 ? 'guess' : 'guesses'} left before the lock jams` : '',
+    remaining === 1 ? OR : DIM,
   );
   if (T.said) {
     atDoor(S, 'broken');
@@ -454,61 +529,61 @@ export function drawLock(G) {
     drawParty(G);
     return;
   }
+  // Without a thief there are no tries to show, and the lock stands in the middle.
+  const middle = m ? 150 : W / 2,
+    x0 = middle - n * 20 + 2;
+  boards(middle - 136, 34, 272, 108, chest);
+  plate(x0 - 14, DIALS - 21, n * 40 + 24, 84);
+  if (m) triesOf(K, remaining);
   for (let i = 0; i < n; i++) {
-    const x = x0 + i * 40,
-      on = live && D.at === i;
+    const x = x0 + i * 40;
     if (live)
       for (const [d, y] of [
-        [1, 38],
-        [-1, 98],
+        [1, DIALS - 16],
+        [-1, DIALS + 44],
       ]) {
-        const b = { x, y, w: 36, h: 14 },
-          h = inBox(b);
-        panel(x, y, 36, 14, h ? GOLD : '#a88654', h ? '#7a3040' : '#5a2430');
+        const h = inBox({ x, y, w: 36, h: 14 });
+        panel(x, y, 36, 14, h ? GOLD : '#3a2812', h ? '#7a3040' : '#5a2430');
         for (let q = 0; q < 5; q++) rect(x + 18 - q, y + (d > 0 ? 5 + q : 9 - q), q * 2 + 1, 1, CR);
         button(x, y, 36, 14, () => turn(G, i, d));
       }
-    panel(x, 54, 36, 42, on ? '#ffffff' : '#5c4a46', '#221c2e');
-    rect(x + 4, 58, 28, 4, '#0a080e', 0.5);
-    rect(x + 4, 88, 28, 4, '#0a080e', 0.5);
+    drum(x, DIALS, live && D.at === i);
     if (m) number(D, i, x);
-    else big(x + 19, 65, '?', '#f0e6d0', 3);
+    else big(x + 19, DIALS + 11, '?', '#f0e6d0', 3);
     if (live)
-      button(x, 54, 36, 42, () => {
+      button(x, DIALS, 36, 42, () => {
         D.at = i;
         SFX.tick();
       });
   }
-  panel(286, 36, 170, 120, '#5c4a46', '#15111d');
-  if (m) triesOf(K, remaining);
-  else {
-    text(294, 41, 'How it works', OR);
-    wrap('Somebody without the skill can only break it.', 154).forEach((l, i) => text(294, 55 + i * 11, l, DIM));
-  }
-  const first = live && !K.log.length && !D.again,
-    note =
-      (live && D.again && 'You already tried that code. Change a number first.') ||
-      (first &&
-        `The code has ${n} numbers from 1 to ${TOP}, and numbers can repeat. Each guess shows how many are right, and how many belong in another place. ${touch ? 'The arrows turn the dials.' : `Arrow keys turn a dial, and 1 to ${TOP} set it.`}`) ||
-      (live
-        ? `${T.note ? T.note + ' ' : ''}A misplaced number is in the code, but in another place.`
-        : T.note || (K.left ? '' : 'It can still be broken open.'));
-  wrap(note, 262)
-    .slice(0, first ? 4 : 3)
-    .forEach((l, i) => text(16, (first ? 118 : 139) + i * 11, l, T.note && !K.left ? '#ffc0b0' : DIM));
-  if (m && K.trap && live) mid(W / 2, 164, 'There is a needle in this lock. It strikes if the lock jams or is broken.', '#ff9a7a');
   const sure = live && D.sure,
-    cost = chest ? 'half of the gold and every potion inside' : `${Thief.bruise(S)} hit points`;
-  if (sure) mid(W / 2, 176, `Break it open, and lose ${cost}?`, OR);
-  else
-    mid(
-      W / 2,
-      176,
-      chest
-        ? 'Breaking it open always works, but half of the gold and every potion inside is lost.'
-        : `Breaking it open always works, but costs whoever does it ${Thief.bruise(S)} hit points.`,
-      DIM,
-    );
+    cost = chest ? 'half of the gold and every potion inside' : `${Thief.bruise(S)} hit points`,
+    breaking = chest
+      ? 'It can be broken open, but half of the gold and every potion inside is lost.'
+      : `It can be broken open, but that costs whoever does it ${Thief.bruise(S)} hit points.`,
+    needle = K.trap ? [['There is a needle in this lock. It strikes if the lock jams or is broken.', '#ff9a7a']] : [];
+  says(
+    m || finder(S),
+    sure
+      ? [[`Break it open, and lose ${cost}?`, OR], ...needle]
+      : !m
+        ? [['Nobody in the party knows how to pick a lock.'], [breaking, DIM]]
+        : !live
+          ? [
+              [T.note || 'The lock has jammed. No pick will open it now.', '#ffc0b0'],
+              [breaking, DIM],
+            ]
+          : [
+              D.again
+                ? ['You already tried that code. Change a number first.', OR]
+                : K.log.length
+                  ? [`${T.note ? T.note + ' ' : ''}A misplaced number belongs in another place.`]
+                  : [
+                      `The code has ${n} numbers from 1 to ${TOP}, and numbers can repeat. ${touch ? 'The arrows turn the dials.' : `Arrow keys turn a dial, and 1 to ${TOP} set it.`}`,
+                    ],
+              ...needle,
+            ],
+  );
   const L = [
     ...(live ? [[keyed('Try this code'), () => tryIt(G)]] : []),
     [by('X', sure ? 'Yes, break it' : 'Break it open'), () => forceIt(G)],
@@ -516,7 +591,7 @@ export function drawLock(G) {
   ];
   let x1 = (W - L.length * 148 + 8) / 2;
   for (const [s, f] of L) {
-    wideButton(x1, 194, 140, s, f);
+    wideButton(x1, 196, 140, s, f);
     x1 += 148;
   }
   drawParty(G);
