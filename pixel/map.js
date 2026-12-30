@@ -1,9 +1,10 @@
 // The large map: a sheet of parchment with the part of the level that has been seen drawn on it in ink.
-import { CR, DIM, GOLD, g, W, canvas, clamp, fine, inBox, panel, rect, right, text, touch } from './draw.js';
+import { CR, DIM, GOLD, g, W, canvas, clamp, fine, inBox, panel, mid, rect, right, text, touch, tw, wrap } from './draw.js';
 import { GW, GH } from './rules.js';
 import { emblem } from './icons.js';
 import { outfit } from './outfit.js';
 import { noise } from './noise.js';
+import { K as LARGE, zoomed } from './large.js';
 import { inside, keep, pinch, upon, whole } from './touch.js';
 
 /** Where the sheet lies, below the name of the level. The key takes the left of it, and the level is drawn in what remains. */
@@ -344,6 +345,95 @@ export function plot(L, M) {
 }
 /** The sign under a point of the map, or undefined. */
 export const signAt = ({ signs }, x, y) => signs.find(s => Math.abs(s.x - x) <= HALF && Math.abs(s.y - y) <= HALF);
+/** Whether the party has been in a room. All of its floor is known from the first step into it, and a look through the door never shows all of it. */
+export const been = (L, r, known) => {
+  for (let y = r.y; y < r.y + GH; y++)
+    for (let x = r.x; x < r.x + GW; x++) if (L.cells[y]?.[x] === 'r' && !known.has(x + ',' + y)) return false;
+  return true;
+};
+const LINE = 9;
+let written = null;
+/**
+ * The names of the rooms that the party has been in, as { r, L, x, y, w, h }: the lines, the middle and the size, all measured on the whole map. The
+ * letters keep their size on the screen while the level is made larger, so there is more and more room for them. `marks` are the middles of the
+ * signs of the rooms.
+ */
+export function namesOn(L, M, at, marks, k = view.k) {
+  const key = [k, at.key, M.cells.length, marks.join()].join('/');
+  if (written?.at === at && written.key === key) return written.names;
+  const known = new Set(M.cells.map(c => c.x + ',' + c.y)),
+    z = (k >= 2 ? LARGE : 1) / k,
+    names = [],
+    signs = [...at.signs.map(q => [q.x, q.y]), ...marks].map(([x, y]) => ({ x, y, w: HALF * 2, h: HALF * 2 })),
+    over = (a, b) =>
+      Math.max(0, Math.min(a.x + a.w / 2, b.x + b.w / 2) - Math.max(a.x - a.w / 2, b.x - b.w / 2)) *
+      Math.max(0, Math.min(a.y + a.h / 2, b.y + b.h / 2) - Math.max(a.y - a.h / 2, b.y - b.h / 2));
+  const floor = r => ({ x: at.ox + (r.x + GW / 2) * at.k, y: at.oy + (r.y + GH / 2) * at.k, w: GW * at.k, h: GH * at.k });
+  for (const r of M.rooms.filter(q => q.name && been(L, q, known))) {
+    // Without "The", which nearly all of them begin with.
+    const s = r.name.replace(/^The /, ''),
+      room = floor(r),
+      others = M.rooms.filter(q => q !== r).map(floor),
+      ways = new Map(s.split(' ').map((_, i, A) => wrap(s, Math.max(tw(A[i]), tw(A.slice(0, i + 1).join(' '))))).map(q => [q.join('/'), q])); // prettier-ignore
+    let best = null,
+      least = Infinity;
+    for (const lines of ways.values()) {
+      const w = (Math.max(...lines.map(tw)) + 4) * z,
+        h = (lines.length * LINE + 1) * z;
+      for (let dy = -room.h; dy <= room.h; dy += 2)
+        for (let dx = -room.w; dx <= room.w; dx += 2) {
+          const q = { r, L: lines, x: room.x + dx, y: room.y + dy, w, h };
+          if (
+            q.x - w / 2 < PANE.x + 1 ||
+            q.x + w / 2 > PANE.x + PANE.w - 4 ||
+            q.y - h / 2 < PANE.y + 3 ||
+            q.y + h / 2 > PANE.y + PANE.h - 3
+          )
+            continue;
+          // A name that reaches far beyond its room, or into the next one, could belong to either.
+          let cost = Math.hypot(dx, dy) + (w * h - over(q, room)) * 0.25 + Math.max(0, w - room.w) * 2;
+          for (const o of others) if (cost < least) cost += over(q, o) * 2;
+          for (const o of signs) if (cost < least) cost += over(q, o) * 3 * k * k;
+          for (const o of names) if (cost < least) cost += over(q, o) * 6 * k * k;
+          if (cost < least) {
+            least = cost;
+            best = q;
+          }
+        }
+    }
+    if (best) names.push(best);
+  }
+  written = { at, key, names };
+  return names;
+}
+/** Writes them, each on a strip of parchment so that furniture and halls below do not run into the letters. */
+function write(names) {
+  const { k } = view;
+  g.save();
+  g.beginPath();
+  g.rect(PANE.x, PANE.y, PANE.w, PANE.h);
+  g.clip();
+  for (const n of names) {
+    const x = PANE.x + view.x + (n.x - PANE.x) * k,
+      y = PANE.y + view.y + (n.y - PANE.y) * k;
+    if (
+      x + (n.w * k) / 2 < PANE.x ||
+      x - (n.w * k) / 2 > PANE.x + PANE.w ||
+      y + (n.h * k) / 2 < PANE.y ||
+      y - (n.h * k) / 2 > PANE.y + PANE.h
+    )
+      continue;
+    const lines = () =>
+      n.L.forEach((l, i) => {
+        const Y = y - (n.L.length * LINE) / 2 + i * LINE;
+        rect(x - tw(l) / 2 - 2, Y, tw(l) + 4, LINE, '#ecdfb8', 0.85);
+        mid(x, Y + 1, l, '#2a1810', false);
+      });
+    if (k >= 2) zoomed(x, y, lines);
+    else lines();
+  }
+  g.restore();
+}
 /** A thin line from a sign to the place it stands for, with a dot at that end. */
 function lead({ x, y, ax, ay }) {
   const n = Math.ceil(Math.hypot(x - ax, y - ay) * 2);
@@ -440,10 +530,8 @@ export function drawMap(L, M, me, arrow, to) {
     g.translate(-PANE.x, -PANE.y);
   }
   g.drawImage(plan, SHEET.x, SHEET.y);
-  for (const r of M.rooms) {
-    const m = roomMark(r);
-    if (m) mark(m, ...at.roomSpot(r, me));
-  }
+  const marked = M.rooms.filter(roomMark).map(r => [roomMark(r), at.roomSpot(r, me)]);
+  for (const [m, p] of marked) mark(m, ...p);
   if (to?.way.length) {
     for (const [x, y] of to.way) rect(Math.round(ox + x * k) - 1, Math.round(oy + y * k) - 1, 2, 2, '#c02828');
     const n = Math.max(k, 5),
@@ -467,6 +555,7 @@ export function drawMap(L, M, me, arrow, to) {
   arrow(x, y, 6, '#2a1410');
   arrow(x, y, 3.8, '#e02c2c');
   if (larger) g.restore();
+  write(namesOn(L, M, at, marked.map(q => q[1]))); // prettier-ignore
   for (const { mark: m, s, y } of keyOf({ ...M, ways: at.ways })) {
     if (m === 'ways') dots(SHEET.x + 12, y, 1, 0);
     else if (m === 'spent') spot(SHEET.x + 19, y);
