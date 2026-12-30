@@ -30,7 +30,7 @@ test('pages and guides', () => {
   ]) {
     const t = fs
       .readFileSync(f, 'utf8')
-      .replace(/<(style|script)>[\s\S]*?<\/\1>/g, '')
+      .replace(/<(style|script)>[\s\S]*?<\/\1>/g, ' ')
       .replace(/<[^>]*>|\]\([^)]*\)|`[^`]*`/g, ' ');
     assert.deepEqual(wrong(t), [], f);
   }

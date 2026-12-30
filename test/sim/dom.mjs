@@ -226,7 +226,7 @@ class El {
     this.replaceChildren();
     let at = this;
     const un = t => t.replace(/&(\w+);/g, (m, k) => ENT[k] ?? m);
-    for (const m of String(h).matchAll(/<\/([\w-]+)\s*>|<([\w-]+)((?:\s+[\w-]+(?:=(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>|([^<]+)/g)) {
+    for (const m of String(h).matchAll(/<\/([\w-]+)\s*>|<([\w-]+)((?:\s+[\w-]+(?:=(?:"[^"]*"|'[^']*'|[^\s>"']+))?)*)\s*(\/?)>|([^<]+)/g)) {
       if (m[1]) {
         let q = at;
         while (q !== this && q.localName !== m[1].toLowerCase()) q = q.parentNode;
@@ -238,7 +238,7 @@ class El {
         continue;
       }
       const e = this.ownerDocument.createElement(m[2]);
-      for (const a of m[3].matchAll(/([\w-]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) e.attrs[a[1]] = un(a[2] ?? a[3] ?? a[4] ?? '');
+      for (const a of m[3].matchAll(/([\w-]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\s>"']+)))?/g)) e.attrs[a[1]] = un(a[2] ?? a[3] ?? a[4] ?? '');
       at.append(e);
       if (!m[4] && !VOID.has(e.localName)) at = e;
     }

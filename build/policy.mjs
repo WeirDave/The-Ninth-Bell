@@ -3,9 +3,11 @@ import crypto from 'node:crypto';
 
 /** The one script of a page, named by its SHA-256. A browser reads line ends as \n, whatever the file has. */
 const hash = s => `'sha256-${crypto.createHash('sha256').update(s.replace(/\r\n?/g, '\n')).digest('base64')}'`;
+/** What stands in each script of a page. A browser also reads <SCRIPT> and </script > as tags, so these count too. */
+export const scriptsOf = page => [...page.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)].map(m => m[1]);
 /** `more` adds to a rule. Styles may stand in the page, because the panels of the 3D version set widths and colors that way. */
 export function guarded(page, more = {}) {
-  const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => hash(m[1])),
+  const scripts = scriptsOf(page).map(hash),
     mark = '<meta charset="utf-8">';
   if (!scripts.length || page.split(mark).length < 2 || page.includes('Content-Security-Policy"'))
     throw new Error('The page cannot be given a policy');
