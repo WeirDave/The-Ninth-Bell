@@ -517,7 +517,7 @@ Only a thief can work on a lock.
 
 The lock can be heard as well: a dial turns with the three clicks of a ratchet. The lock rattles and holds after a wrong try, and clicks and rings when it opens. If it jams, a spring runs down inside it and ends with a heavy thud.
 
-**After seven wrong guesses the lock jams.** A thief has one more guess from level 4 and two more from level 7. A code that was already tried costs nothing. The remaining guesses are shown on the screen. Some locks hold a needle, which strikes when the lock jams or is broken.
+**After seven wrong guesses the lock jams.** A thief has one more guess from level 4 and two more from level 7. A code that was already tried costs nothing. The column "Tries" on the left of the list has a numbered row for every guess that the lock allows, so the empty rows are the guesses that are left. Some locks hold a needle, which strikes when the lock jams or is broken.
 
 **"Break it open"** (`X`) always works and needs no thief, but half of the gold and every potion inside is lost. Anything to wear or carry is never lost.
 

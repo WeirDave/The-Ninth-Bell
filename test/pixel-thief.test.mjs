@@ -498,7 +498,7 @@ test('the lock can be worked with keys or with the pointer alone, and what is kn
       const n = t.lock.code.length;
       draw(G);
       apart();
-      if (depth === 1) assert.match(draw(G).replace(/#\w+\n/g, ' '), /guesses before the lock jams/);
+      if (depth === 1) assert.match(draw(G).replace(/#\w+\n/g, ' '), /7 guesses left before it jams/);
       if (mouse)
         t.lock.code.forEach((c, i) => {
           for (let k = 1; k < c; k++) {
@@ -579,6 +579,24 @@ test('nine guesses fit on the screen, and tries from an older saved game are cou
   t.lock.left = 1;
   assert.doesNotMatch(draw(G), /undefined/);
   apart();
+});
+
+test('every try that a lock allows has a numbered row, before the first guess as well as after it', () => {
+  const { S, G, t } = vault(['fighter', 'thief'], 5);
+  Saga.meet(S, t.id, true);
+  t.lock.code = [6, 6, 6, 6, 6];
+  const rows = () => {
+    draw(G);
+    apart();
+    return words.filter(q => q[0] >= 298 && q[0] <= 302 && q[1] >= 50 && q[1] < 156).length;
+  };
+  assert.equal(rows(), TRIES);
+  assert.ok(Thief.pick(S, [1, 2, 3, 4, 5]));
+  assert.equal(rows(), TRIES);
+  t.lock.log = [];
+  t.lock.left = TRIES;
+  S.party[1].level = 7;
+  assert.equal(rows(), TRIES + 2, 'the extra tries of a skilled thief are there from the start');
 });
 
 test('a guess shows whole-code feedback without revealing positions', () => {

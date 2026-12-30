@@ -401,6 +401,28 @@ function forceIt(G) {
   if (t.k === 'chest') opened(G, t);
 }
 
+/** Every try that the lock allows has a numbered row, so that the empty ones show how many are left. */
+function triesOf(K, remaining) {
+  const all = K.log.length + remaining,
+    from = Math.max(0, all - 9);
+  text(294, 41, 'Tries', OR);
+  text(388 - tw('Right'), 41, 'Right', GREEN);
+  text(448 - tw('Misplaced'), 41, 'Misplaced', '#f0c060');
+  for (let i = from; i < all; i++) {
+    const y = 54 + (i - from) * 11,
+      q = K.log[i];
+    // The newest guess stands out.
+    if (q && i === K.log.length - 1) rect(290, y - 2, 162, 11, '#ffffff', 0.08);
+    text(300, y, i + 1, q ? DIM : OR);
+    if (!q) continue;
+    // It is counted again here, because the tries of older saved games have no counts.
+    const { right, wrongPlace } = score(K.code, q.guess);
+    text(318, y, q.guess.join(' '), CR);
+    text(376, y, right, GREEN);
+    text(424, y, wrongPlace, '#f0c060');
+  }
+}
+
 export function drawLock(G) {
   const S = G.S,
     T = S.talk,
@@ -422,7 +444,7 @@ export function drawLock(G) {
       : !m
         ? 'Nobody in the party knows how to pick a lock.'
         : K.left
-          ? `${m.name} works on the lock. ${remaining} ${remaining === 1 ? 'guess' : 'guesses'} left.`
+          ? `${m.name} works on the lock. ${remaining} ${remaining === 1 ? 'guess' : 'guesses'} left before it jams.`
           : 'The lock has jammed.',
     live && remaining === 1 ? OR : DIM,
   );
@@ -458,43 +480,22 @@ export function drawLock(G) {
       });
   }
   panel(286, 36, 170, 120, '#5c4a46', '#15111d');
-  text(294, 41, K.log.length ? 'Tries' : 'How it works', OR);
-  if (!K.log.length)
-    (m
-      ? [
-          `The code has ${n} numbers from 1 to ${TOP}. Numbers can repeat.`,
-          'Each guess shows how many are right, and how many belong in another place.',
-          touch ? 'The arrows turn the dials.' : 'Arrow keys turn a dial, and 1 to 6 set it.',
-        ]
-      : ['Somebody without the skill can only break it.']
-    )
-      .flatMap((s, i) => [...(i ? [''] : []), ...wrap(s, 154)])
-      .slice(0, 9)
-      .forEach((l, i) => text(294, 55 + i * 11, l, DIM));
-  // The newest guess stands out. It is counted again here, because the tries of older saved games have no counts.
-  const log = K.log.slice(-9);
-  if (log.length) {
-    text(448 - tw('Misplaced'), 41, 'Misplaced', '#f0c060');
-    text(388 - tw('Right'), 41, 'Right', GREEN);
+  if (m) triesOf(K, remaining);
+  else {
+    text(294, 41, 'How it works', OR);
+    wrap('Somebody without the skill can only break it.', 154).forEach((l, i) => text(294, 55 + i * 11, l, DIM));
   }
-  if (log.length) rect(290, 52 + (log.length - 1) * 11, 162, 11, '#ffffff', 0.08);
-  log.forEach((q, j) => {
-    const y = 54 + j * 11,
-      { right, wrongPlace } = score(K.code, q.guess);
-    text(296, y, q.guess.join(' '), CR);
-    text(376, y, right, GREEN);
-    text(424, y, wrongPlace, '#f0c060');
-  });
-  const note =
-    (live && D.again && 'You already tried that code. Change a number first.') ||
-    (live
-      ? K.log.length
+  const first = live && !K.log.length && !D.again,
+    note =
+      (live && D.again && 'You already tried that code. Change a number first.') ||
+      (first &&
+        `The code has ${n} numbers from 1 to ${TOP}, and numbers can repeat. Each guess shows how many are right, and how many belong in another place. ${touch ? 'The arrows turn the dials.' : `Arrow keys turn a dial, and 1 to ${TOP} set it.`}`) ||
+      (live
         ? `${T.note ? T.note + ' ' : ''}A misplaced number is in the code, but in another place.`
-        : `${m.name} can make ${remaining} guesses before the lock jams.`
-      : T.note || (K.left ? '' : 'It can still be broken open.'));
+        : T.note || (K.left ? '' : 'It can still be broken open.'));
   wrap(note, 262)
-    .slice(0, 3)
-    .forEach((l, i) => text(16, 139 + i * 11, l, T.note && !K.left ? '#ffc0b0' : DIM));
+    .slice(0, first ? 4 : 3)
+    .forEach((l, i) => text(16, (first ? 118 : 139) + i * 11, l, T.note && !K.left ? '#ffc0b0' : DIM));
   if (m && K.trap && live) mid(W / 2, 164, 'There is a needle in this lock. It strikes if the lock jams or is broken.', '#ff9a7a');
   const sure = live && D.sure,
     cost = chest ? 'half of the gold and every potion inside' : `${Thief.bruise(S)} hit points`;
