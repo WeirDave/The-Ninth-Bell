@@ -482,8 +482,8 @@ function acts(G, m, q, e, shop) {
   if (e.id && !GEAR[e.id].arm) L.push(['Take off', do_(x => Shop.takeOff(x, m.id, e.id), SFX.tick, last(m.id)), true]);
   return L;
 }
-/** The box at the lower left. `idle` is what it says while nothing is marked or pointed at. Returns what the key does, or null. */
-export function drawBox(G, m, { shop = null, idle, over = null, top = BOX.y } = {}) {
+/** The box at the lower left. `idle` is what it says while nothing is marked or pointed at, and `ask` are the buttons under a question in `over`. Returns what the key does, or null. */
+export function drawBox(G, m, { shop = null, idle, over = null, ask = null, top = BOX.y } = {}) {
   const S = G.S,
     { x, w } = LEFT,
     // With the keys, the ring goes past everything else on its way to the buttons of what is marked, and they have to stay.
@@ -505,7 +505,7 @@ export function drawBox(G, m, { shop = null, idle, over = null, top = BOX.y } = 
   text(x + 6, top + 4, short(e.n, w - 14 - tw(price)), e.dim ? DIM : GOLD);
   if (price) right(x + w - 6, top + 4, price, OR);
   const marked = held.sel && !over && !tip?.number && (!pointed || same || held.giving),
-    L = marked && !fight ? acts(G, m, held.sel, e, shop) : [],
+    L = ask ? ask : marked && !fight ? acts(G, m, held.sel, e, shop) : [],
     rows = Math.floor((BOX.y + BOX.h - top - (L.length ? 38 : 16)) / 9);
   let y = top + 14;
   const D = wrap(e.d, w - 12).slice(0, rows);
@@ -579,7 +579,7 @@ export function drawBox(G, m, { shop = null, idle, over = null, top = BOX.y } = 
     const N = wrap(e.note, w - 12);
     if (y + N.length * 9 <= end) N.forEach((l, i) => text(x + 6, y + i * 9, l, e.no ? RED : DIM));
   }
-  if (pointed && !marked && !fight && !tip?.number && y + 27 < BOX.y + BOX.h)
+  if (pointed && !marked && !ask && !fight && !tip?.number && y + 27 < BOX.y + BOX.h)
     right(x + w - 6, 215, `${touch ? 'Tap' : 'Click'} to choose it`, GREEN);
   const n = (w - 8) / Math.max(1, L.length);
   L.forEach(([s, fn, ok], i) =>

@@ -3,7 +3,8 @@ import { ABIL } from './rules.js';
 import { ABILITIES, ABILITY_NAME, CLASSES } from './party.js';
 import { full, handles, castsLeft, stockOf } from './saga.js';
 import { WEAPONS, weaponOf } from './weapons.js';
-import { W, DIM, GOLD, rect, text, tw, mid, right, wrap, panel, ui, button, wash, short, wideButton, withKey } from './draw.js';
+import { leaderOf } from './classes.js';
+import { W, DIM, GOLD, rect, text, tw, mid, right, wrap, panel, ui, button, wash, short, wideButton, withKey, cursorAt } from './draw.js';
 import { TALENTS } from './talents.js';
 import { drawParty, whoIs } from './talk.js';
 import { bigger } from './bar.js';
@@ -15,17 +16,45 @@ import { LEFT, held, lookAt, mark, turn, drawDoll, drawBox } from './doll.js';
 
 /** Whose page is open, by id. Everything else on the screen waits for as long as there is one. */
 export const sheet = { id: null };
-let main = null;
+let main = null,
+  /** Who may be let go, by id, while the page asks whether that is meant. */
+  leaving = null;
 export const openSheet = id => {
   sheet.id = id;
+  leaving = null;
   lookAt(id);
   mark(null);
 };
 const close = () => {
   SFX.tick();
   mark(null);
+  leaving = null;
   sheet.id = null;
 };
+const stay = () => {
+  SFX.tick();
+  leaving = null;
+};
+/** Somebody can be let go here as at the inn, but only in Vessen, and never the leader. */
+const mayGo = (S, m) => S.stage === 'town' && m !== leaderOf(S.party);
+/** The question in the box, with what happens to the fee and to the person. */
+function farewell(S, m) {
+  const b = Shop.refundOf(S, m),
+    after = Shop.isDead(m)
+      ? 'The dead do not come back.'
+      : b
+        ? `The whole fee of ${b} gold comes back.`
+        : m.trod || m.since !== S.visit
+          ? `${m.name} will wait at the inn, and comes back for nothing.`
+          : `${m.name} goes back to the inn.`;
+  return { n: `Let ${m.name} go?`, d: `${after} Finds and everything in the bag stay with the party.` };
+}
+function letGo(G, m) {
+  const b = Shop.refundOf(G.S, m);
+  if (!G.act(q => Shop.dismiss(q, m.id))) return;
+  close();
+  if (b) SFX.coins();
+}
 export function drawCharacter(G) {
   const S = G.S;
   // The arrows beside the name turn the doll, and the rest of the page goes with it.
@@ -42,6 +71,25 @@ export function drawCharacter(G) {
   wash();
   mid(W / 2, 12, 'Who they are, and what they wear', GOLD);
   wideButton(W - 84, 5, 58, withKey('Esc', 'Back'), close, true, 19);
+  // Something that is marked, or another person, takes the place of the question.
+  if (leaving !== m.id || held.sel || !mayGo(S, m)) leaving = null;
+  if (mayGo(S, m)) {
+    wideButton(
+      W - 146,
+      5,
+      58,
+      'Let go',
+      () => {
+        SFX.tick();
+        mark(null);
+        leaving = m.id;
+      },
+      !leaving,
+      19,
+    );
+    // The cursor of the keys does not begin on it.
+    if (!leaving) cursorAt('away');
+  }
 
   panel(x, 32, w, 110, '#5c4a46', '#17121f');
   text(x + 6, 35, m.name, GOLD);
@@ -82,14 +130,21 @@ export function drawCharacter(G) {
   drawDoll(G, m);
   const i = S.party.indexOf(m);
   main = drawBox(G, m, {
-    over: over
-      ? aboutKnown(m, over)
-      : tip?.talents && names.length
-        ? { n: `Talents of ${m.name}`, d: `${names.join(', ')}.` }
-        : tip?.line && {
-            n: `${m.name} is ${['first', 'second', 'third', 'last'][S.party.length - 1 === i ? 3 : i]} in line.`,
-            d: 'In a fight, the first in line stands in front and has the first turn.',
-          },
+    // The first is what the key does, so it is the one that changes nothing.
+    ask: leaving && [
+      [`Keep ${short(m.name, 60)}`, stay, true],
+      ['Yes, let go', () => letGo(G, m), true],
+    ],
+    over: leaving
+      ? farewell(S, m)
+      : over
+        ? aboutKnown(m, over)
+        : tip?.talents && names.length
+          ? { n: `Talents of ${m.name}`, d: `${names.join(', ')}.` }
+          : tip?.line && {
+              n: `${m.name} is ${['first', 'second', 'third', 'last'][S.party.length - 1 === i ? 3 : i]} in line.`,
+              d: 'In a fight, the first in line stands in front and has the first turn.',
+            },
     idle: { n: `About ${m.name}`, d: C.about + left(m, uses) },
   });
   drawParty(G, {
@@ -121,6 +176,10 @@ const toTalents = G => {
 };
 export function sheetKey(G, key, shift = false) {
   const d = { arrowleft: -1, arrowup: -1, arrowright: 1, arrowdown: 1, tab: 1 }[key];
+  if (key === 'escape' && leaving) {
+    stay();
+    return true;
+  }
   if (key === 'escape' && held.sel) {
     SFX.tick();
     if (held.giving) held.giving = false;

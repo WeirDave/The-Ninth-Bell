@@ -262,7 +262,7 @@ A game begins with 160 gold pieces and two healing potions.
 - **The pictures under a name** show every spell, prayer and cantrip of that person, also before they are hired. The number says how often each can be used before a rest. Pointing at one says what it does.
 - **"Compare everybody"** puts all of them in one list. Everybody leans one way, such as a cleric who heals or one who fights. It shows in their scores, their weapon and, past the first level, a talent.
 - **"Change party order"** appears beside the portraits at the bottom while somebody who is in the party is chosen. "<" and ">" move that person in line. See [The order of the party](#the-order-of-the-party).
-- **"Let go"** sends somebody away, and asks first. Until the party has gone down, the whole fee comes back.
+- **"Let go"** sends somebody away, and asks first. Click their portrait at the bottom to see it. It is also on [the page about a person](#the-page-about-a-person). Until the party has gone down, the whole fee comes back.
 - **Old companions** wait at the inn from then on, with everything they have learned. They gain no experience while they wait, and come back for no fee. The finds that they wore and everything in their bag stay with the party.
 - **"Sleep"** brings back every spell, prayer, arrow and skill, and lets mages and clerics choose again. It costs 3 gold for each person, and nothing for a party that cannot pay. **It heals nobody.**
 - **"New spells"** takes the place of "Sleep" when nothing has been used, if there is a mage or a cleric. They choose again, for nothing. Without either, the button says "Not tired".
@@ -771,6 +771,7 @@ Mages and clerics choose after every rest, and before their first step into the 
 - **"Take off"** puts a find that is worn into the bag.
 - What is found in the abbey goes into the bag of one person, and a line says whose. Nobody puts it on by themselves.
 - **Trap parts** belong to the whole party. What Pell pays for them is named beside every bag.
+- **"Let go"**, at the top beside "Back", sends the person away while the party is in Vessen. The page says what happens to the fee, and asks first. It does the same as ["Let go" at the inn](#the-inn). The leader has no such button.
 - "Back" (`Esc`) closes the page.
 - A click on a **place** explains what is worn there. A green frame shows what in the bag fits. "Weapon" is on the left and "Off hand" on the right, with "Neck" above them beside "Head".
 - A third ring takes the place of the weaker one. To replace the other, take it off before.

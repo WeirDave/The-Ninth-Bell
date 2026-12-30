@@ -91,3 +91,57 @@ test('the page about a person and the inn have buttons for it', async () => {
   assert.equal(B.S.party[0].id, 'm1');
   assert.ok(!arrow(-1) && arrow(1));
 });
+test('the page about a person can let them go in Vessen, after a question', async () => {
+  const B = await begin(),
+    press = async s => {
+      const b = button(s);
+      assert.ok(b, `${s}: ${words().join(' | ')}`);
+      await click(b.x + 4, b.y + 4);
+    };
+  await playOn(game(SEED, four, 100));
+  await frame(20);
+  B.game.character('m1');
+  await frame(2);
+  assert.ok(!button('Let go'), 'not the leader');
+  B.game.character('x0');
+  await frame(2);
+  assert.ok(button('Let go').away, 'the cursor of the keys does not begin on it');
+  const { name } = Shop.member(B.S, 'x0');
+  await press('Let go');
+  assert.ok(see(`Let ${name} go?`), words().join(' | '));
+  await key('f');
+  assert.ok(Shop.member(B.S, 'x0') && !see(`Let ${name} go?`), 'the key keeps them');
+  await press('Let go');
+  await key('Escape');
+  assert.ok(Shop.member(B.S, 'x0') && sheet.id === 'x0', 'Escape takes back the question and not the page');
+  await press('Let go');
+  await key('ArrowRight');
+  await key('ArrowLeft');
+  assert.ok(!see(`Let ${name} go?`), 'the question does not wait behind another page');
+  await press('Let go');
+  await press('Yes, let go');
+  assert.ok(!Shop.member(B.S, 'x0'));
+  assert.equal(sheet.id, null);
+  assert.ok(
+    B.S.recruits.some(m => m.id === 'x0'),
+    'waits at the inn',
+  );
+  await frame(20);
+  B.game.act(q => {
+    q.gold = 500;
+    return Shop.hire(q, q.recruits.find(m => m.fee).id);
+  });
+  const { id, paid } = B.S.party.at(-1),
+    { gold } = B.S;
+  B.game.character(id);
+  await frame(20);
+  await press('Let go');
+  assert.ok(paid && see(`${paid} gold comes back`), words().join(' | '));
+  await press('Yes, let go');
+  assert.equal(B.S.gold, gold + paid);
+  await frame(4);
+  Saga.descend(B.S, 1);
+  B.game.character('x1');
+  await frame(2);
+  assert.ok(!button('Let go'), 'only in Vessen');
+});
