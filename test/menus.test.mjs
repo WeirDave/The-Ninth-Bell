@@ -517,3 +517,43 @@ test('after "Equip" in a shop, the strip shows what was put on and not what came
     ['stout'],
   );
 });
+test('the inventory can let somebody go, after a question, and pays the fee back', async () => {
+  const { g, ui, key, btn, doc } = await playing('mage');
+  g.goldN = 1000;
+  const q = g.atInn()[0];
+  assert.ok(g.hire(q.id));
+  const n = g.party.length,
+    gold = g.goldN,
+    a = g.party.find(p => p.cid === q.id);
+  ui.open('inv');
+  ui.who = 0;
+  ui.draw();
+  assert.ok(!btn('Let go'), 'not the main character');
+  ui.who = g.party.indexOf(a);
+  ui.draw();
+  btn('Let go').click();
+  assert.match(doc.querySelector('.parting').textContent, new RegExp(`whole fee of ${q.fee} gold`));
+  assert.deepEqual(audit(doc), []);
+  key('Escape');
+  assert.equal(ui.panel, 'inv', 'Escape takes back the question and not the panel');
+  assert.ok(!doc.querySelector('.parting') && g.party.length === n);
+  btn('Let go').click();
+  for (const who of [0, g.party.indexOf(a)]) {
+    ui.who = who;
+    ui.draw();
+  }
+  assert.ok(!doc.querySelector('.parting'), 'the question does not wait behind another person');
+  btn('Let go').click();
+  btn(`Keep ${a.name}`).click();
+  assert.equal(g.party.length, n);
+  g.inFight = true;
+  ui.draw();
+  assert.ok(!btn('Let go'), 'not during a fight');
+  g.inFight = false;
+  ui.draw();
+  btn('Let go').click();
+  btn('Yes, let go').click();
+  assert.equal(g.party.length, n - 1);
+  assert.equal(g.goldN, gold + q.fee);
+  assert.ok(g.atInn().some(e => e.id === q.id));
+});

@@ -684,6 +684,11 @@ export class Game {
         u.dirty = true;
         return;
       }
+      if (k === 'escape' && u.panel === 'inv' && u.sure) {
+        u.sure = null;
+        u.draw();
+        return;
+      }
       if (k === 'escape') return u.panel === 'keys' ? u.open('settings') : u.modal() ? u.closeAll() : u.open('menu');
       if (u.lock()) return;
       if (act === 'save') {

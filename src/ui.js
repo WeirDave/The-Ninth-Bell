@@ -1350,6 +1350,60 @@ export class UI {
     }
     return d;
   }
+  /** "Let go" beside the close button, and the question that it asks. It pays the fee back as the inn does. */
+  letGo(p, a) {
+    const g = this.g,
+      ask = 'go:' + a.cid;
+    // Another person, or a fight that has begun, takes the place of the question.
+    const may = a.cid && !g.inFight && g.canPart(a);
+    if (this.panel === 'inv' && (!may || this.sure !== ask)) this.sure = null;
+    if (!may) return;
+    const h = p.querySelector('header'),
+      b = this.btn(
+        'Let go',
+        () => {
+          this.sure = ask;
+          this.draw();
+        },
+        'sm go',
+      );
+    b.disabled = this.sure === ask;
+    h.append(b, h.querySelector('.x'));
+    if (this.sure !== ask) return;
+    const back = g.refundOf(a),
+      n = esc(a.name),
+      q = el(
+        'div',
+        'parting',
+        `<p><b>Let ${n} go?</b> ${
+          a.dead
+            ? `${n} is carried back to Vessen, where Brother Anselm may be able to help.`
+            : back
+              ? `The whole fee of ${back} gold comes back.`
+              : a.ch.hired
+                ? `${n} will wait at the inn, and comes back for nothing.`
+                : `${n} goes home to Vessen, and comes along again when asked.`
+        } What ${n} wears goes along. The pack stays with the party.</p>`,
+      );
+    const no = () => {
+      this.sure = null;
+      this.draw();
+    };
+    q.append(
+      this.btn(`Keep ${n}`, no, 'sm'),
+      this.btn(
+        'Yes, let go',
+        () => {
+          this.sure = null;
+          this.who = 0;
+          g.partWith(a);
+          this.draw();
+        },
+        'sm',
+      ),
+    );
+    p.append(q);
+  }
   p_inv(m) {
     const g = this.g,
       p = this.frameP(m, 'Inventory', 'inv'),
@@ -1357,6 +1411,7 @@ export class UI {
       c = a.ch,
       s = a.st,
       E = c.equip;
+    this.letGo(p, a);
     const body = el('div', 'cols');
     p.append(body);
     const doll = this.doll(a, { foot: 'Click to take off', on: k => (this.idf ? this.doId(E[k]) : g.unequip(a, k)) });
@@ -1408,18 +1463,6 @@ export class UI {
       G.append(e);
     }
     bag.append(G);
-    if (a.cid && g.canPart(a))
-      bag.append(
-        this.btn(
-          `Send ${esc(a.name)} back to Vessen`,
-          () => {
-            g.dismiss(a);
-            this.who = 0;
-            this.draw();
-          },
-          'sm',
-        ),
-      );
     body.append(bag);
   }
   doId(it) {
