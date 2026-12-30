@@ -455,6 +455,40 @@ test('a tree with its masteries fits, open and closed, for the longest names, an
   apart();
   assert.ok(Object.keys(MASTERIES).length);
 });
+test('everything that is said about a talent has room, for every class and the longest name, and a talent for two points names the one it closes', () => {
+  const said = [];
+  for (const c of ALL) {
+    const { S, G } = inTown([c, 'fighter'], 7),
+      m = S.party[0];
+    m.name = 'Andromolight';
+    const [a] = TREE[partsOf(c)[0]][0];
+    assert.ok(Saga.learn(S, m.id, a));
+    m.fresh = [];
+    for (const part of partsOf(c)) {
+      Growth.openGrowth(S, m.id);
+      draw(G);
+      find(q => q.tree === part)?.fn();
+      draw(G);
+      for (const t of talents()) {
+        const b = find(q => q.talent?.t === t);
+        // The lines of the panel stand below each other, so that the whole text can be read in one piece.
+        ui.words = [];
+        draw(G, b.x + 3, b.y + 3);
+        const all = ui.words.map(q => q.s).join(' '),
+          d = TALENTS[t].d.replaceAll('{name}', m.name);
+        assert.ok(all.includes(d), `${c}, ${t}: ${d}`);
+        const row = TREE[part][2];
+        if (row.includes(t) && !m.talents.includes(t)) {
+          const other = TALENTS[row.find(q => q !== t)].n;
+          assert.ok(all.includes(`Costs 2 points. ${other} then closes.`), `${c}, ${t}`);
+          said.push(t);
+        }
+        ui.words = null;
+      }
+    }
+  }
+  assert.ok(said.includes('miracle') && said.includes('light'));
+});
 test('the ability scores fit for every class and every score, and are raised by click and by key', () => {
   for (const c of ALL) {
     const { S, G } = inTown([c, 'fighter'], 8),
