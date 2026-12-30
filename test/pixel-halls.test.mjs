@@ -240,3 +240,8 @@ test('Brother Odo has a figure of his own and not that of an enemy', () => {
   assert.deepEqual(OMENS.odo.who, ['odo']);
   assert.ok(isMonster('odo') && !FOES.odo, 'he has a picture, and is nobody to fight');
 });
+
+test('the dead woman sits in the halls with the wrong skull in her lap', () => {
+  assert.deepEqual(OMENS.walter, { table: false, who: ['widow'] }, 'no skull lies there without her');
+  assert.ok(isMonster('widow') && !FOES.widow, 'she has a picture, and is nobody to fight');
+});

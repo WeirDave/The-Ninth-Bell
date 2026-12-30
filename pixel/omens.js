@@ -390,10 +390,8 @@ export const OMENS = {
       'gGggGMMGgGgg',
     ],
   },
-  walter: {
-    size: 0.03,
-    art: ['..ooooooo...', '.ooooooooo..', '.oxxoooxxo..', '.oxxoooxxo..', '.oooxoxooo..', '..oooooooyy.', '..oxoxoxo.ww', '..ooooooo.ww'],
-  },
+  // She has the skull in her lap, so nothing else stands for it
+  walter: { table: false, who: ['widow'] },
   stampers: { table: false, who: ['miner', 'miner', 'miner'], wide: 0.28 },
   coats: {
     table: false,

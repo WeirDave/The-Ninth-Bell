@@ -1816,6 +1816,73 @@ const FOES = {
     }
     return A;
   },
+  /** The dead woman of "The Wrong Skull", as in her portrait: she sits on a stool in a headscarf, with the skull in her lap and its label beside it. */
+  widow(f) {
+    const A = stance('human', { leg: 18, body: 21 }),
+      K = ramp('a4b48c', '4c6248'),
+      D = ramp('6c6884', '2c2840'),
+      H = ramp('b0705a', '5a3028'),
+      { x, sh, hip, foot } = A,
+      hx = MID + 1,
+      hy = A.head + 1;
+    for (const s of [1, -1]) f.cap(x(s * 9), hip + 4, x(s * 11), foot - 1, 1.6, 1.4, WOOD, { b: -0.2 });
+    for (const s of [1, -1]) f.ell(x(s * 5), foot - 1.4, 4.4, 2.2, ramp('4a3a34', '1e1620'), { clip: (X, Y) => Y < foot });
+    trunk(f, A, D, { folds: 1.3 });
+    // The skirt over her knees, and how it falls from them
+    f.poly(
+      [
+        [x(-11), hip - 1],
+        [x(11), hip - 1],
+        [x(13.4), hip + 5],
+        [x(12.4), foot - 3],
+        [x(-12.4), foot - 3],
+        [x(-13.4), hip + 5],
+      ],
+      D,
+      { folds: 2.2, b: -0.08 },
+    );
+    f.ell(x(0), hip + 2, 13.4, 4.6, D, { b: 0.1 });
+    // A scarf around a thin old face that looks down
+    f.ell(hx, hy - 1, 9.4, 10, H);
+    f.poly(
+      [
+        [hx - 4, hy + 7],
+        [hx + 4, hy + 7],
+        [hx + 5.4, hy + 13],
+        [hx, hy + 11],
+        [hx - 4.6, hy + 13.4],
+      ],
+      H,
+      { b: -0.06 },
+    );
+    f.ell(hx, hy + 1, 6.4, 7.6, K, { b: 0.08 });
+    f.dots(
+      hx - 5,
+      hy - 2,
+      [
+        '.www...www.',
+        '...........',
+        'ss.......ss',
+        'kkkk...kkkk',
+        '.ss..s..ss.',
+        '.....s.....',
+        '....ss.....',
+        '...........',
+        '...kkkkk...',
+      ],
+      { k: '#1c2220', s: K[2], w: '#c8c8bc' },
+    );
+    const y = hip - 8;
+    skull(f, x(0), y, OLD, { glow: BONE[0], crack: 0 });
+    for (const s of [-1, 1]) {
+      arm(f, A, s, [x(s * 10.4), y + 7], D, { r: 3.3, b: s > 0 ? -0.1 : 0 });
+      f.ell(x(s * 9.6), y + 7.4, 2.8, 2.6, K);
+      for (const d of [0, 2.2, 4.4]) f.cap(x(s * 9), y + 5 + d, x(s * 6), y + 6 + d, 0.9, 0.7, K, { line: false });
+    }
+    f.cap(x(8), hip + 3, x(10), hip + 5, 0.6, 0.6, WOOD, { line: false });
+    f.dots(x(7), hip + 5, ['wwwwwwwww', 'wkkkkkkkw', 'wwwwwwwww', 'wkkkkkwww', 'wwwwwwwww'], { w: '#f4ecd4', k: '#8c8078' });
+    return A;
+  },
   /** A gravedigger who has died and not stopped working: shirt sleeves, a leather apron, a flat cap and his spade. */
   gravedigger(f, P) {
     const A = stance(),
