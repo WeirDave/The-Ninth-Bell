@@ -659,7 +659,20 @@ export function choose(L, i) {
   marked = { L, i };
   SFX.tick();
 }
-/** Large cards side by side. Each is { t, sub, d, icon, glow, f, no, on }. One without `f` cannot be clicked, and `on` marks the one that is chosen. */
+/** Numbers as [name, value, colour], in as many rows as a width needs. */
+const NEXT = 5,
+  numberW = ([n, v]) => tw(n + ' ') + tw(v),
+  rowW = R => R.reduce((n, q) => n + numberW(q) + NEXT, -NEXT);
+export const numberRows = (L, w) =>
+  L.reduce((R, q) => {
+    if (R.length && rowW([...R.at(-1), q]) <= w) R.at(-1).push(q);
+    else R.push([q]);
+    return R;
+  }, []);
+/**
+ * Large cards side by side. Each is { t, sub, d, stats, icon, glow, f, no, on }. One without `f` cannot be clicked, and `on` marks the one that is
+ * chosen. `stats` are numbers as `changes` in doll.js gives them.
+ */
 export function cards(L, y, h) {
   const w = L.length > 2 ? 146 : 194,
     gap = 10,
@@ -670,21 +683,35 @@ export function cards(L, y, h) {
       m = x + w / 2;
     if (o.on) rect(x - 1, y - 1, w + 2, h + 2, GOLD);
     panel(x, y, w, h, o.on || on ? GOLD : '#5c4a46', o.on ? '#4a2436' : on ? '#2c2238' : '#1a1524');
+    // Three cards are too narrow for the longest names, and four lines need room below, so everything moves up a little. More lines than that need a smaller picture.
+    const T = tw(o.t) > w - 8 ? wrap(o.t, w - 8) : [o.t],
+      D = wrap(o.d, w - 10).slice(0, 4),
+      N = numberRows(o.stats || [], w - 6),
+      lines = D.length + N.length,
+      up = lines > 4 ? 8 + 9 * (lines - 4) : T.length > 1 || lines > 3 ? 8 : 0,
+      air = lines > 3 ? 9 : 10,
+      first = y + (o.sub ? 97 : 87) - up,
+      size = lines > 4 ? 3 : 4,
+      top = lines > 4 ? 4 : 12 - (T.length > 1 ? 11 : up);
     g.globalAlpha = 0.14 + 0.05 * pulse(ui.now / 300 + i);
     g.fillStyle = o.glow || '#ffb050';
     g.beginPath();
-    g.arc(m, y + 38, 30, 0, 7);
+    g.arc(m, y + (size < 4 ? 24 : 38), size < 4 ? 22 : 30, 0, 7);
     g.fill();
     g.globalAlpha = 1;
-    // Three cards are too narrow for the longest names, and four lines of words need room below, so everything moves up a little.
-    const T = tw(o.t) > w - 8 ? wrap(o.t, w - 8) : [o.t],
-      D = wrap(o.d, w - 10).slice(0, 4),
-      up = T.length > 1 || D.length > 3 ? 8 : 0,
-      air = D.length > 3 ? 9 : 10;
-    icon(o.icon, Math.round(m - 26), y + 12 - (T.length > 1 ? 11 : up), 4);
+    icon(o.icon, Math.round(m - 6.5 * size), y + top, size);
     T.forEach((l, j) => mid(m, y + 72 - up - 9 * (T.length - 1 - j), l, OR));
     if (o.sub) mid(m, y + 84 - up, o.sub, DIM);
-    D.forEach((l, j) => mid(m, y + (o.sub ? 97 : 87) - up + j * air, l));
+    D.forEach((l, j) => mid(m, first + j * air, l));
+    N.forEach((R, j) => {
+      let X = Math.round(m - rowW(R) / 2);
+      for (const q of R) {
+        const [n, v, c] = q;
+        text(X, first + (D.length + j) * air, n, DIM);
+        text(X + tw(n + ' '), first + (D.length + j) * air, v, c);
+        X += numberW(q) + NEXT;
+      }
+    });
     if (o.f) button(x, y, w, h, o.f);
   });
 }

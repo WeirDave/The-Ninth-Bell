@@ -30,7 +30,7 @@ import {
 import { CROSS, SHEET } from './map.js';
 import { drawTown, townKey, drawBehind } from './town.js';
 import { glow } from './street.js';
-import { betterBy, worthOf } from './market.js';
+import { betterBy, worthOf, whyWear, withOn, placeFor } from './market.js';
 import * as Thief from './thief.js';
 import * as Skills from './skills.js';
 import { SKILLS, heard, outlook, triesOf, stillUp } from './approach.js';
@@ -97,7 +97,7 @@ import { K, large, zoomed } from './large.js';
 import { drawBigNote, turnBig } from './bigtalk.js';
 import { PAGES } from './magic.js';
 import { tree, cards, chosen, choose, forWhom, spellCards, spellHint, opt, keepOpt, toughOf } from './screens.js';
-import { at } from './doll.js';
+import { at, changes } from './doll.js';
 import { sheet, drawCharacter } from './character.js';
 import { journal, drawJournal } from './journal.js';
 import { drawGrowth, growthKey, openGrowth, person as grower, drawRise, riseKey, rising } from './growth.js';
@@ -1026,6 +1026,7 @@ function drawReward(G) {
               ? `Only to sell: ${worthOf(o.id)} gold`
               : `Nobody can use it. Pell pays ${worthOf(o.id)} gold.`,
           d: F.d,
+          stats: o.idle || whyWear(o.id, m) ? [] : changes(m, withOn(o.id, m), placeFor(o.id) === 'weapon'),
           icon: picOf(o.id),
           glow: '#' + (Object.values(F.pal)[0] || 'ffd860'),
           f,
@@ -1037,6 +1038,7 @@ function drawReward(G) {
           t: Saga.called(Saga.improved(m, o.slot), o.slot),
           sub: forWhom(o, m.name, S.offers.length),
           d: BETTER(m, o.slot),
+          stats: changes(m, Saga.improved(m, o.slot), o.slot === 'w'),
           icon: at(m, { place: o.slot === 'w' ? 'weapon' : 'armour', nth: 0 }).pic,
           glow: '#58c8f8',
           f,

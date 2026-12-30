@@ -699,7 +699,7 @@ When half of the enemies in a crypt have fallen, two six-sided dice are rolled f
 
 - The party heals a little, and whoever fell gets up again.
 - Half of the arrows, stones and knives that were used are found again.
-- Usually **one of three things** can be taken. In a guarded room, all three are [finds](#magic-weapons-armour-and-other-finds). Now and then "Take it all" keeps everything. Each card shows the find and says who it is for, or what Pell pays for it if nobody can use it. A click or its number marks a card, and "Take it" (F) takes it.
+- Usually **one of three things** can be taken. In a guarded room, all three are [finds](#magic-weapons-armour-and-other-finds). Now and then "Take it all" keeps everything. Each card shows the find and says who it is for, or what Pell pays for it if nobody can use it. Below that are the same numbers as in the bag, for that person with the find on: a weapon always shows "Damage", "Hit" and "Reach", and anything else that changes is shown as well. Green is better than now, and red is worse. A click or its number marks a card, and "Take it" (F) takes it.
 - From the fifth level of the halls, there are finds that change how somebody fights. One pair of boots steps past everything in between, for example, and one ring keeps the first spell of every fight.
 
 ### When everybody falls

@@ -5,7 +5,7 @@ import { GEAR, SPELLBOOK, PRAYERBOOK, CANTRIPS, FOES, about, explain, nameOf, rn
 import { TALENTS, TREE } from '../pixel/talents.js';
 import { CHOICE, RARE, WEAPONS, armsOf, kitOf } from '../pixel/weapons.js';
 import { makeMember, rollFor, CLASSES, LEANINGS, leaningOf } from '../pixel/party.js';
-import { newGame, restock, toTown, load, levelAt, handles, descend } from '../pixel/saga.js';
+import { newGame, restock, toTown, load, levelAt, handles, descend, improved } from '../pixel/saga.js';
 import { TALK, EVENTS, BOSS, talkOf, optionsOf, textOf, GOALS } from '../pixel/story.js';
 import * as M from '../pixel/market.js';
 import { PAIRS, partsOf, isPair } from '../pixel/classes.js';
@@ -2707,6 +2707,47 @@ test('a reward card says whether it is a weapon, armour or something else, and w
       words.some(q => q[2] === tw(forWhom(o, S.party[0].name, 3, S.party[0])) + 1),
       'the line is on the card',
     );
+});
+
+test('a reward card shows the numbers of the thing in the hands of whoever it is for, inside its card', async () => {
+  const { drawSaga } = await import('../pixel/campaign.js'),
+    { changes } = await import('../pixel/doll.js'),
+    { numberRows } = await import('../pixel/screens.js');
+  for (const cls of Object.keys(CLASSES)) {
+    const S = game(cls),
+      G = stageOf(S),
+      m = S.party[0];
+    S.depth = 1;
+    S.enc = { room: levelAt(S, 1).rooms.find(q => q.pack?.length).id, door: 0 };
+    S.stage = 'reward';
+    const L = [
+      ...Object.keys(GEAR)
+        .filter(id => (!GEAR[id].rolled || /\+5/.test(id)) && !M.whyWear(id, m))
+        .map(id => ({ k: 'find', id })),
+      { k: 'plus', slot: 'w' },
+    ];
+    for (const o of L) {
+      const stats = o.id ? changes(m, M.withOn(o.id, m), M.placeFor(o.id) === 'weapon') : changes(m, improved(m, 'w'), true);
+      if (o.k === 'plus' || M.placeFor(o.id) === 'weapon') assert.equal(stats[0][0], 'Damage');
+      assert.ok(numberRows(stats, 140).length <= 2, o.id);
+      S.offers = [1, 2, 3].map(() => ({ ...o, who: m.id }));
+      words.length = 0;
+      over.length = 0;
+      frame(G, () => drawSaga(G, 0));
+      assert.deepEqual(over, []);
+      assertApart();
+      const card = words.filter(q => q[1] >= 75 && q[1] < 204);
+      for (const [n, v] of stats)
+        assert.ok(
+          card.some(a => a[2] === tw(n) + 1 && card.some(b => b[1] === a[1] && b[2] === tw(v) + 1 && b[0] === a[0] + tw(n + ' '))),
+          `${o.id}: ${n} ${v}`,
+        );
+      assert.ok(
+        card.every(q => q[1] + 8 <= 203),
+        `${o.id} runs out of its card`,
+      );
+    }
+  }
 });
 
 test('a reward card shows the thing itself and not who it is for', async () => {

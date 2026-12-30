@@ -299,7 +299,7 @@ export function drawDoll(G, m) {
 }
 
 /** The numbers that an item changes, as [name, value, colour]. A weapon always shows what it does. */
-function changes(m, q, arm) {
+export function changes(m, q, arm) {
   const A = { ...handles(m), ...pickOf(full(m)) },
     B = { ...handles(q), ...pickOf(full(q)) },
     out = [],
