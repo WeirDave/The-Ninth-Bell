@@ -177,9 +177,13 @@ export const TALENTS = {
   miracle: {
     n: 'Miracle',
     ab: 'miracle',
-    d: 'A new action, once before a rest: the whole party heals 15 hit points, and the fallen get up.',
+    d: 'A new action: everybody in the party heals 15 hit points, however far away, and whoever has fallen gets back up. Works once, and again after a rest.',
   },
-  light: { n: 'Pillar of Light', ab: 'light', d: 'A new action, once before a rest: 5d6 to every enemy in an area. Friends are spared.' },
+  light: {
+    n: 'Pillar of Light',
+    ab: 'light',
+    d: 'A new action: 5d6 to every enemy in an area. Friends are spared. Works once, and again after a rest.',
+  },
 
   grace: {
     n: 'Healing Grace',
