@@ -130,6 +130,7 @@ test('the screen before a fight in the silent room says that nobody can cast or 
     const r = S.levels[1].rooms.find(q => q.kind === 'crypt' && q.pack.length);
     r.name = 'The Quiet Room';
     r.goal = 'candles';
+    r.tries = [{ k: 'marks', ok: true }];
     S.told.push(...told);
     Saga.meetRoom(S, r.id, 0);
     S.talk = null;
@@ -140,6 +141,10 @@ test('the screen before a fight in the silent room says that nobody can cast or 
     assert.match(all, /the enemies too/);
     assert.match(all, /Lay on Hands work/);
     if (!told.length) assert.match(all, /When all three candles burn, the fight is won/);
+    // Without a mage who has read the door, nobody knows it yet.
+    B.S.levels[1].rooms.find(q => q.id === r.id).tries = [];
+    await frame(2);
+    assert.doesNotMatch(words().join(' '), /No spells and no prayers/);
   }
   B.game.toTitle();
   await frame(2);

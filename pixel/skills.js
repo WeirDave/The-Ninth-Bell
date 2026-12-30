@@ -2,7 +2,7 @@
 // Before the door is opened, everybody has one roll of the twenty-sided die, or they would simply try until it worked. Listening is apart from that: it costs nobody their roll, but only one person listens at each door, or a party would always find out who is inside.
 // Then the door is opened, in one of three ways: broken in, without a sound, or like any other. With each of them the party is inside at once, whether it went well or not. Nothing here is used up until a rest.
 import { dice, learnt, housed, meetRoom, moveOn, roomOf, packWorth, skillXp } from './saga.js';
-import { SKILLS, ajar, heard, laidToRest, triesOf, worked } from './approach.js';
+import { SKILLS, ajar, heard, knowsFoes, laidToRest, triesOf, worked } from './approach.js';
 import { isSilent } from './themes.js';
 import { isA } from './classes.js';
 import { needFor, natural20 } from './market.js';
@@ -44,17 +44,19 @@ export function optionsAt(S) {
           k,
           who: w.who,
           n: Q.n.replaceAll('{who}', w.who.name),
-          d: Q.news && knows(S) ? Q.news : Q.d,
+          d: Q.news && knows(S) ? Q.news : Q.pixel || Q.d,
           check: Q.check,
           opens: Q.opens,
           why: worked(r, k)
             ? 'It worked'
-            : (heard(r) && Q.no?.(r)) ||
-              (w.spent || triesOf(r).some(t => t.k === k && (k === 'listen' || k === 'talk' || t.vain))
-                ? triesOf(r).some(t => t.k === k)
-                  ? 'Tried already'
-                  : 'Had a turn'
-                : ''),
+            : k === 'listen' && knowsFoes(r)
+              ? 'Known already'
+              : (heard(r) && Q.no?.(r)) ||
+                (w.spent || triesOf(r).some(t => t.k === k && (k === 'listen' || k === 'talk' || t.vain))
+                  ? triesOf(r).some(t => t.k === k)
+                    ? 'Tried already'
+                    : 'Had a turn'
+                  : ''),
         }
       );
     })
@@ -137,6 +139,8 @@ export function attempt(S, k) {
     const n = laidToRest(r).pack.length;
     S.talk.plain = `It worked. ${n > 1 ? `${n} of the undead lie` : 'One of the undead lies'} down for good, and will not be in the fight.`;
   }
+  if (k === 'marks' && ok)
+    S.talk.plain = `It worked. The door says: ${r.name}. Enemies are hit 10% more often, and resist spells 10% less.`;
   if (k === 'listen' && ok) S.talk.plain = `It worked. Behind the door: ${heard(r)}.`;
   Object.assign(S.talk, { who: m.id, roll, ok, gains, said: tell(S, r, k, ok, m.name, knows(S)), ...(r.cleared ? { free: 1 } : {}) });
   return true;

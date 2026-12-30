@@ -33,7 +33,8 @@ import { glow } from './street.js';
 import { betterBy, worthOf, whyWear, withOn, placeFor } from './market.js';
 import * as Thief from './thief.js';
 import * as Skills from './skills.js';
-import { SKILLS, heard, outlook, triesOf, stillUp } from './approach.js';
+import { SKILLS, ajar, heard, kindsIn, knowsFoes, knowsRoom, outlook, triesOf, stillUp } from './approach.js';
+import { drawListening } from './listening.js';
 import { drawResult } from './die.js';
 import { KINDS } from './loot.js';
 import { drawFound, drawLock, foundKey, spotted } from './found.js';
@@ -644,9 +645,8 @@ function spentBy(L, low) {
 /** Who is in the room, on the left. More kinds than have room for their names are shown as pictures alone. */
 function drawFoes(pack, tip, S = null) {
   if (S) return drawCopies(S, pack.length, tip);
-  const n = {};
-  for (const k of pack) n[k] = (n[k] || 0) + 1;
-  const K = Object.keys(n),
+  const n = Object.fromEntries(kindsIn(pack)),
+    K = Object.keys(n),
     named = K.length < 7,
     cols = named ? 2 : 5,
     w = named ? 104 : 40;
@@ -664,6 +664,14 @@ function drawFoes(pack, tip, S = null) {
     } else if (many) text(x + 24, y + 9, many);
     button(x, y, w, 25, null, { kind: k });
   });
+}
+/** In place of the enemies, when nobody has found out who they are. */
+function drawUnknown(S, r) {
+  panel(8, 34, 224, 99, '#5c4a46');
+  text(16, 40, 'Waiting inside');
+  big(120, 60, '?', DIM, 3);
+  mid(120, 98, 'Nobody knows who is inside.');
+  if (!ajar(r) && !triesOf(r).some(t => t.k === 'listen')) mid(120, 110, 'Step back to listen at the door.', DIM);
 }
 /** In the Mirror Room the enemies are the party itself. `n` is how many are still up: a prayer at the door lays the weakest to rest first. */
 function drawCopies(S, n, tip) {
@@ -740,9 +748,13 @@ function drawPrep(G) {
     r = Saga.roomOf(S),
     tip = ui.tip;
   wash();
-  head(G, r.name, taskOf(r.goal, FOES[r.pack.find(k => FOES[k].boss)]?.name));
+  // Everything here is what the party found out at the door. What nobody found out is seen when the fight begins.
+  const read = knowsRoom(r);
+  if (!read) head(G, 'Behind the door', 'Nobody knows what kind of room this is.');
+  else head(G, r.name, taskOf(r.goal, FOES[r.pack.find(k => FOES[k].boss)]?.name));
   // What the room holds is not told here: nobody has been inside yet.
-  drawFoes(stillUp(r), tip, themeOf(r.name)?.mirror && S);
+  if (knowsFoes(r)) drawFoes(stillUp(r), tip, themeOf(r.name)?.mirror && S);
+  else drawUnknown(S, r);
   if (m) drawReady(S, M, m, tip);
   else drawPeople(S);
   const F = tip?.kind && FOES[tip.kind],
@@ -750,8 +762,12 @@ function drawPrep(G) {
     pick = tip?.known,
     low = Saga.shortOf(S),
     tired = S.party.filter(q => low.includes(q) || Saga.wearyOf(S).includes(q)),
-    own = END_ROOMS[r.end],
-    hush = isSilent(r.name),
+    own = read && END_ROOMS[r.end],
+    about = read && (own?.told || themeOf(r.name)?.told),
+    hush = read && isSilent(r.name),
+    foes = knowsFoes(r),
+    more = [foes && 'an enemy', m && (Saga.slots(m) ? 'a spell' : 'a prayer')].filter(Boolean).join(' or '),
+    hint = more && `${touch ? 'Tap' : 'Point at'} ${more} to read about it.`,
     t = pick
       ? told(m, pick)
       : F
@@ -762,29 +778,13 @@ function drawPrep(G) {
             aboutOf(tip.kind, r.kit && OTHER[tip.kind]?.doom),
           ]
         : (hush && inSilence(S, r, low)) ||
-          lesson(S, r) ||
-          (own && !triesOf(r).length
-            ? ['', own.told, tired.length ? spentBy(tired, low) : `${touch ? 'Tap' : 'Point at'} an enemy to read about it.`]
-            : triesOf(r).length
-              ? [
-                  '',
-                  outlook(r),
-                  tired.length
-                    ? spentBy(tired, low)
-                    : `${touch ? 'Tap' : 'Point at'} an enemy${m ? (Saga.slots(m) ? ' or a spell' : ' or a prayer') : ''} to read about it.`,
-                ]
-              : tired.length
-                ? ['Used up until the next rest, in a camp or at the inn:', spentBy(tired, low)]
-                : S.tally.fights
-                  ? [
-                      '',
-                      themeOf(r.name)?.told || 'Ready?',
-                      `${touch ? 'Tap' : 'Point at'} an enemy${m ? (Saga.slots(m) ? ' or a spell' : ' or a prayer') : ''} to read about it.`,
-                    ]
-                  : [
-                      'Everybody can move and take one action each turn, one after another.',
-                      `Stand beside pillars, furniture and barrels for cover. Barrels explode. ${touch ? 'Tap' : 'Point at'} an enemy${m ? (Saga.slots(m) ? ' or a spell' : ' or a prayer') : ''} to read about it.`,
-                    ]);
+          (read && lesson(S, r)) ||
+          (about || triesOf(r).length || S.tally.fights
+            ? ['', [about, outlook(r)].filter(Boolean).join(' ') || 'Ready?', tired.length ? spentBy(tired, low) : hint]
+            : [
+                'Everybody can move and take one action each turn, one after another.',
+                `Stand beside pillars, furniture and barrels for cover. Barrels explode. ${hint}`.trim(),
+              ]);
   explained(
     137,
     60,
@@ -820,7 +820,7 @@ function retreat(G) {
 function engage(G) {
   const S = G.S,
     k = 'goal:' + Saga.roomOf(S).goal;
-  if (lesson(S, Saga.roomOf(S))) S.told.push(k);
+  if (knowsRoom(Saga.roomOf(S)) && lesson(S, Saga.roomOf(S))) S.told.push(k);
   SFX.meet();
   G.fight();
 }
@@ -888,9 +888,20 @@ function drawSkills(G) {
     known = heard(Saga.roomOf(S)),
     K = insideLines(known);
   wash();
+  if (T.said && triesOf(Saga.roomOf(S)).at(-1)?.k === 'listen') {
+    menu(G);
+    const y = drawListening(S, who),
+      next = T.roll ? drawResult(T.roll, y) : y + 6;
+    if (T.gains.length) mid(W / 2, next, wrap(T.gains.join('. ').replaceAll('..', '.'), 460)[0], GOLD);
+    wideButton(W / 2 - 55, 202, 110, keyed('Go on'), () => leaveResult(G), true, 22);
+    party(G);
+    return;
+  }
   // Many kinds of enemies need both lines.
-  if (T.said || !known) head(G, 'At the door', T.said ? '' : 'The door is closed. Nobody in the party knows who is behind it.');
-  else head(G, ...(K.length > 1 ? K : ['At the door', K[0]]));
+  const read = knowsRoom(Saga.roomOf(S)) ? Saga.roomOf(S).name : 'At the door';
+  if (T.said || !known)
+    head(G, T.said ? 'At the door' : read, T.said ? '' : 'The door is closed. Nobody in the party knows who is behind it.');
+  else head(G, ...(K.length > 1 ? K : [read, K[0]]));
   if (T.said) {
     const s = sprite(who.id, palOf(who.id));
     enlarged(s, W / 2 - s.width, 88 - s.height * 2, 2);

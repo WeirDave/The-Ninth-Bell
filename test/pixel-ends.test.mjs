@@ -238,13 +238,16 @@ test('their words fit the screen before the fight, and are shown there', () => {
     assert.ok(wrap(E.told, 448).length <= 2, E.told);
     assert.ok(E.pack.length <= 8, 'the heads leave room for the name');
     const { S, G } = below(['fighter', 'cleric'], +d);
-    Saga.meetRoom(S, S.levels[d].rooms.find(r => r.end).id, 0);
+    const r = S.levels[d].rooms.find(q => q.end);
+    // A mage has read on the door which room it is.
+    r.tries = [{ k: 'marks', ok: true }];
+    Saga.meetRoom(S, r.id, 0);
     settle(S, rnd(1));
     assert.equal(S.stage, 'prep');
     texts.clear();
     drawSaga(G, 0);
-    const all = [...texts.keys()].join(' ');
-    for (const l of [E.n, ...wrap(E.told, 448)]) assert.ok(all.includes(l), l);
+    const all = [...texts.keys()].join(' ').replace(/#\w{6}(true|false)/g, '');
+    for (const l of [E.n, E.told]) assert.ok(all.includes(l), l);
   }
 });
 

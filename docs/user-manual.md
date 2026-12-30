@@ -538,21 +538,23 @@ The door of a room with enemies stays shut, and the party stops in front of it. 
 
 **Before the door opens:**
 
-- **One person can listen** at each door, for free: whoever does can still try something else. A thief is asked first, and then whoever has the highest Wisdom. If nothing is heard, nobody else can listen there.
+- **One person can listen** at each door, for free: whoever does can still try something else. A thief is asked first, and then whoever has the highest Wisdom. If nothing is heard, nobody else can listen there. The result shows whoever listened at the door, beside a list with a line for every kind of enemy.
 - **Everybody can try one thing.** Four people have four attempts, and everything that works counts in the same fight and brings a little experience. Only one person can talk to the enemies in each room.
 
 **To open the door** there are three ways, and with each of them the party goes in, so nothing more can be tried: a fighter breaks it in, a thief opens it silently, or the party uses "Simply open it" (`F`), which needs no check.
 
 | Who | What they try | If it works | If it fails |
 |---|---|---|---|
-| **Anybody**, best a thief | Listens at the door (Wisdom) | The party knows who is inside | Nothing |
+| **Anybody**, best a thief | Listens at the door (Wisdom) | The party knows who is inside, with a list of every kind and how many there are | Nothing |
 | **Anybody** | Talks to them (Charisma) | No fight, full experience, no gold | The fight is harder |
 | **Fighter** | Breaks the door in (Strength) | The party moves first, and the four closest enemies are knocked down | The enemies move first |
 | **Paladin** | Says the oath aloud (Charisma) | The four weakest enemies flee for two rounds | Nothing |
 | **Ranger** | Lays snares (Wisdom) | Four enemies are caught where they stand | Nothing |
 | **Cleric** | Prays for the dead (Wisdom) | One in four of the undead lies down for good, and at least one | Nothing |
-| **Mage** | Reads the marks on the door (Intelligence) | Enemies are hit 10% more often, and resist spells 10% less | Nothing |
+| **Mage** | Reads the marks on the door (Intelligence) | The party knows which room it is and what has to be done there. Enemies are hit 10% more often, and resist spells 10% less | Nothing |
 | **Thief** | Opens the door without a sound (Dexterity) | The party moves first and is unseen | The enemies move first |
+
+<p align="center"><img src="images/listening.png" width="720" alt="A thief listens at a door. A list beside the picture names everybody who is inside"></p>
 
 Talking never works on the guards of a vault, on a boss, or on enemies that understand no words. The prayer needs undead. Whether an attempt can work at all is known only once it has been made, so listen first.
 
@@ -564,7 +566,7 @@ After Abbot Corvane has fallen, most of the dead are easier to talk to: the chan
 
 <p align="center"><img src="images/fight.png" width="720" alt="A fight in the Chapel of Saint Orrin, with statues, an altar and a bell"></p>
 
-A drum and a bugle call sound when the party goes into an occupied room. The screen shows who is there, and which spells and prayers are ready. "Begin the fight" starts it, and "Step back" returns to the hall.
+A drum and a bugle call sound when the party goes into an occupied room. The screen shows what the party found out at the door, and which spells and prayers are ready. Who is inside is known if somebody has listened, and the room and its goal are known if a mage has read the marks on the door. Anything that nobody found out stays unknown until the fight begins. The rooms of bosses, and rooms where the party has lost a fight, are known without that. "Begin the fight" starts it, and "Step back" returns to the hall.
 
 ### Help in the first fight
 

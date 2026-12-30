@@ -154,7 +154,7 @@ function level(L) {
     may(r, 'b', 'flooded');
     may(r, 'a', 'tries');
     if (r.tries) only(r, 'tries', q => thing(q) && string(q.k));
-    may(r, 'n', 'kit end worn');
+    may(r, 'n', 'kit end worn met');
     may(r, 'o', 'had');
   }
   for (const t of L.things) {

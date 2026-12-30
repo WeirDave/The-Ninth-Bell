@@ -216,7 +216,7 @@ Object.assign(PAL, PAL_PEOPLE, PAL_FOES);
 export const looks = {};
 /** What the four on the title screen carry. */
 const ON_TITLE = { brannoc: 'sword', wren: 'longbow', isaude: 'mace', corvin: 'staff' };
-/** A picture with its outline. `mode` is 'white' for the flash of a wound. */
+/** A picture with its outline. `mode` is 'white' for the flash of a wound, and 'ear' for one of the party who listens. */
 export function sprite(kind, pal = '', flip = false, mode = '') {
   const key = kind + pal + flip + mode;
   if (looks[key]) return looks[key];
@@ -231,7 +231,7 @@ export function sprite(kind, pal = '', flip = false, mode = '') {
       Object.assign(P, bodyPal[k].pal);
       worn = bodyPal[k].worn;
     }
-  return (looks[key] = build(spr, race, wep, P, { flip, mode, worn, dead }));
+  return (looks[key] = build(spr, race, wep, P, { flip, mode: mode === 'ear' ? '' : mode, ear: mode === 'ear', worn, dead }));
 }
 /** How tall somebody is on the screen, for what floats over their head. */
 export const tall = k => sprite(k, palOf(k)).height;

@@ -899,6 +899,8 @@ function seat(S) {
 export const lose = S => {
   S.fight = null;
   S.stage = 'lost';
+  const r = roomOf(S);
+  if (r) r.met = 1;
   S.losses = (S.losses | 0) + 1;
 };
 /** The same fight with new dice. With the old ones, the same orders would lead to the same end. */

@@ -27,19 +27,20 @@ const point = (T, u, v) => {
 const inside = (a, v, more = 0) => Math.abs(a) < 27 + more && v < 42 + (20 + more) * Math.sqrt(1 - (a / (27 + more)) ** 2);
 
 const kept = {};
-/** The scene without anything that moves. It is painted once for each area and each state of the door. */
-function scene(area, how) {
-  return (kept[area + how] ??= (() => {
+/** The scene without anything that moves. It is painted once for each area and each state of the door, with `up` more dots of wall above and `down` more of floor below. */
+function scene(area, how, up = 0, down = 0) {
+  const high = HIGH + up + down;
+  return (kept[[area, how, up, down]] ??= (() => {
     const T = texOf(area),
-      S = fine(WIDE, HIGH),
-      D = new ImageData(WIDE * 2, HIGH * 2),
+      S = fine(WIDE, high),
+      D = new ImageData(WIDE * 2, high * 2),
       out = D.data,
       warm = LIGHT[area] || LIGHT.undercroft,
       lit = how === 'picked' ? 0.5 : how === 'broken' ? 0 : 0.22;
-    for (let py = 0; py < HIGH * 2; py++)
+    for (let py = 0; py < high * 2; py++)
       for (let px = 0; px < WIDE * 2; px++) {
         const x = px / 2,
-          y = py / 2,
+          y = py / 2 - up,
           a = (x - DOOR) / K,
           v = (FOOT - y) / K;
         let c,
@@ -71,7 +72,7 @@ function scene(area, how) {
           gap = clamp(1 - Math.hypot(x - DOOR, (y - 50) * 0.8) / 74, 0, 1) * lit,
           edge = clamp(Math.min(x, WIDE - x) / 60, 0, 1),
           l = (0.3 + near * 0.95 + gap) * (0.55 + 0.45 * edge) * 7,
-          step = Math.floor(l + MIX[(Math.floor(x) % 2) + (Math.floor(y) % 2) * 2]) / 7,
+          step = Math.floor(l + MIX[(Math.floor(x) % 2) + (Math.floor(y) & 1) * 2]) / 7,
           i = (py * WIDE * 2 + px) * 4;
         for (let k = 0; k < 3; k++) out[i + k] = Math.min(255, ((c >> (k * 8)) & 255) * m * step * warm[k] * 1.25);
         out[i + 3] = 255;
@@ -106,6 +107,18 @@ function plate(how) {
   const hole = how === 'picked' ? '#fff0b0' : '#16101a';
   rect(x + 4, y + 4, 4, 4, hole);
   rect(x + 5, y + 8, 2, 4, hole);
+}
+/** The part of the scene round the door, `w` by `h` dots, with the upper left corner at (x, y) and the middle of the door `at` dots from its left. */
+export function drawDoorway(area, x, y, w, h, at) {
+  g.save();
+  g.beginPath();
+  g.rect(x, y, w, h);
+  g.clip();
+  const up = Math.round((h - HIGH) * 0.75);
+  g.translate(x + at - DOOR - X, y - Y + up);
+  g.drawImage(scene(area, 'shut', up, h - HIGH - up), X, Y - up);
+  gap(0.35 + 0.18 * pulse(ui.now / 420));
+  g.restore();
 }
 /** Draws the scene. `how` is 'locked', 'shut' (it never had a lock), 'picked' or 'broken'. */
 export function drawDoor(area, how) {

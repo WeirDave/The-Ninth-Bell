@@ -121,7 +121,7 @@ A closed door may have enemies behind it. The party stops there, and the screen 
 
 <p align="center"><img src="images/at-the-door.png" width="720" alt="The screen At the door, with what can be tried before the door opens, and three ways to open it"></p>
 
-**Listen first.** It is free, and can tell you who is inside. Only one person can listen at each door, and a thief is by far the best at it. After that, everybody can try one thing. Then choose one of the ways to open the door, such as "Simply open it", or "Step back" and come again later.
+**Listen first.** It is free, and can tell you who is inside. Only one person can listen at each door, and a thief is by far the best at it. A mage who reads the marks on the door can tell what kind of room it is. What the party finds out here is shown once more before the fight begins, and the rest stays unknown until then. Everybody can try one thing. Then choose one of the ways to open the door, such as "Simply open it", or "Step back" and come again later.
 
 ## 6. Win your first fight
 

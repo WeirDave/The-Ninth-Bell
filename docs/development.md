@@ -111,6 +111,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `threat.js` | Where an enemy could walk and strike in its next turn |
 | `log.js` | The record of a fight, written from its events |
 | `skills.js` | The attempt at a door, as steps of the saved game |
+| `listening.js` | The screen after listening at a door: the listener, and the list of who is inside |
 | `locks.js` | The hidden code of a lock, what a guess tells, and a thief's chances |
 | `traps.js` | The four kinds of trap |
 

@@ -104,6 +104,8 @@ export const SKILLS = {
     check: 'int',
     p: 60,
     d: 'Enemies are hit 10% more often, and resist spells 10% less.',
+    // Only the pixel version has a screen before the fight that can show the room.
+    pixel: 'Tells which room it is, and makes the enemies easier to hit.',
     ok: 'The marks are a spell that protects those inside. {who} rubs out a part of it, and the spell is broken.',
     bad: '{who} cannot read the marks, and rubs out one of them on the chance that it helps. Nothing happens.',
     won: 'It worked. Enemies are hit 10% more often, and resist spells 10% less.',
@@ -123,7 +125,6 @@ export const SKILLS = {
   },
 };
 const BROUGHT = {
-  listen: 'The party heard who is inside.',
   door: 'The closest enemies will be on the floor.',
   oath: 'The weakest enemies will flee for two rounds.',
   snare: 'Four enemies will be caught in snares.',
@@ -141,15 +142,25 @@ export const worked = (r, k) => triesOf(r).some(t => t.k === k && t.ok);
 export const surprised = r => worked(r, 'sneak') || worked(r, 'door');
 /** Whether somebody made a noise at the door for nothing, so that the enemies are ready. */
 export const warned = r => !surprised(r) && triesOf(r).some(t => (t.k === 'door' || t.k === 'sneak') && !t.ok);
-/** Who is behind the door, for a party that has heard them, or ''. */
-export const heard = r => {
-  if (!worked(r, 'listen')) return '';
+/** Whether the party has stood in this room already. A boss speaks to them before the fight, and after a lost fight they know whom they met. */
+const wasIn = r => r.kind === 'boss' || !!r.met || !!r.worn;
+/** Whether the party knows who is in the room: somebody has listened, or they were in there. */
+export const knowsFoes = r => wasIn(r) || worked(r, 'listen');
+/** Whether the party knows which room it is and what has to be done there: a mage has read it on the door, or they were in there. */
+export const knowsRoom = r => wasIn(r) || worked(r, 'marks');
+/** Each kind of enemy behind the door, with how many there are, as [kind, number]. */
+export const kindsIn = pack => {
   const n = {};
-  for (const k of r.pack) n[k] = (n[k] || 0) + 1;
-  return Object.keys(n)
-    .map(k => FOES[k].name + (n[k] > 1 ? ` x${n[k]}` : ''))
-    .join(', ');
+  for (const k of pack) n[k] = (n[k] || 0) + 1;
+  return Object.entries(n);
 };
+/** Who is behind the door, for a party that knows it, or ''. */
+export const heard = r =>
+  knowsFoes(r)
+    ? kindsIn(r.pack)
+        .map(([k, n]) => FOES[k].name + (n > 1 ? ` x${n}` : ''))
+        .join(', ')
+    : '';
 /** Whether somebody has talked to them and made them angry. */
 export const angry = r => triesOf(r).some(t => t.k === 'talk' && !t.ok && !t.vain);
 /** What the attempts at this door mean for the fight, for the screen before it, or ''. */
@@ -162,7 +173,7 @@ export const outlook = r =>
         ...Object.keys(BROUGHT)
           .filter(k => worked(r, k))
           .map(k => BROUGHT[k]),
-      ].join(' ') || 'Nothing that was tried has worked.';
+      ].join(' ') || (worked(r, 'listen') ? '' : 'Nothing that was tried has worked.');
 
 const FOUR = 4,
   weak = (a, b) => a.max - b.max;

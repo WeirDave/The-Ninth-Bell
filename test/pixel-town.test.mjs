@@ -2544,6 +2544,7 @@ test('the screen before a fight does not tell what the room holds, and has room 
     Saga.meetRoom(S, r.id, 0);
     S.talk = null;
     S.stage = 'prep';
+    r.tries = [{ k: 'listen', ok: true }];
     for (const pack of [
       r.pack,
       ...[0, 6, 12].map(i =>

@@ -1133,11 +1133,13 @@ const COVERED = ['brannoc', 'vigil', 'isaude', 'knives', 'wren'];
 const PLAIN = { w: 0, a: 0, tone: {} };
 /**
  * Paints somebody. `spr` is how they are dressed, `P` the colour of every letter, and `wep` what they hold. `worn` names the find in each place,
- * with the smith's work on the weapon as `w` and on the armour as `a`, and the light of each find in `tone`.
+ * with the smith's work on the weapon as `w` and on the armour as `a`, and the light of each find in `tone`. With `ear` they hold nothing, and have a
+ * hand behind the ear on the right.
  */
-export function build(spr, race, wep, P, { worn: W = PLAIN, dead = 0, ...o } = {}) {
+export function build(spr, race, wep, P, { worn: W = PLAIN, dead = 0, ear: listens = false, ...o } = {}) {
   if (dead) P = rotten(P);
-  const B = BODY[spr],
+  if (listens) W = { ...W, offhand: null };
+  const B = listens ? { ...BODY[spr], front: null, fire: null, orb: null } : BODY[spr],
     A = stance(race),
     C = { ...colours(P), dead },
     f = new Model(80, 88),
@@ -1160,15 +1162,17 @@ export function build(spr, race, wep, P, { worn: W = PLAIN, dead = 0, ...o } = {
   B.legs(f, A, C, bare ? { bare: true } : {});
   legwear(f, A, C, W, bare);
   const { sleeve, cuff, glove } = sleeves(W, { sleeve: C[B.sleeve], cuff: B.cuff && C[B.cuff], glove: C[B.glove] });
-  arm(f, A, 1, [hand[0] - 2, hand[1]], sleeve, { cuff, b: -0.12, r });
-  gauntlet(f, W, [hand[0] - 2, hand[1]], 1, r);
+  if (!listens) {
+    arm(f, A, 1, [hand[0] - 2, hand[1]], sleeve, { cuff, b: -0.12, r });
+    gauntlet(f, W, [hand[0] - 2, hand[1]], 1, r);
+  }
   B.body(f, AA, C);
   armour(f, AA, C, W, spr);
   // The feet of a halfling show below a robe.
   if (robe && bare && !W.feet && !W.legs)
     for (const s of [-4.4, 5]) f.ell(A.x(s) + 1, GROUND - 1, 4, 2, C.skin, { clip: (X, Y) => Y < GROUND });
   const up = B.fire || B.orb,
-    pair = wep === 'knives' && !W.offhand && !B.front && !up,
+    pair = !listens && wep === 'knives' && !W.offhand && !B.front && !up,
     off = W.offhand ? reach(A, W) : B.front ? null : pair ? [A.x(-14), A.sh + 9] : up ? [A.x(-13), A.sh + 6] : near(A);
   if (off) {
     arm(f, A, -1, off, sleeve, { cuff, hand: glove, r });
@@ -1207,6 +1211,15 @@ export function build(spr, race, wep, P, { worn: W = PLAIN, dead = 0, ...o } = {
         { folds: 1 },
       );
   amulet(f, A, W, H.beard || spr === 'corvin' || spr === 'sunstaff');
+  if (listens) {
+    const elbow = [A.x(14), A.sh + 6],
+      palm = [hx + 11.5, hy + 3];
+    f.cap(A.x(8.6), A.sh + 2.6, ...elbow, r + 0.3, r, sleeve);
+    f.cap(...elbow, ...palm, r, r - 0.5, cuff || sleeve, { b: 0.06 });
+    f.ell(palm[0] - 0.5, palm[1] - 1.5, 2.6, 3.6, W.hands ? glovesOf(W) : glove, { b: 0.1 });
+    f.cut(0, GROUND + 1, 80, 6);
+    return f.done({ ...o, face: [hx - 20, hy - 14], neck: A.sh - 1 });
+  }
   gleam(f, W, () => {
     hold(f, wep, ...hand, P);
     if (pair) secondKnife(f, ...off, P);

@@ -53,6 +53,8 @@ globalThis.ImageData = class {
 };
 const { ui, dress, texts, tw, wrap } = await import('../pixel/draw.js'),
   { drawSaga, sagaKey } = await import('../pixel/campaign.js'),
+  { STORY } = await import('../pixel/listening.js'),
+  { textsOf } = await import('../pixel/doorstep.js'),
   Walk = await import('../pixel/walk.js');
 
 const copy = q => JSON.parse(JSON.stringify(q)),
@@ -190,7 +192,7 @@ test('only listening tells who is behind the door, and a thief does it best', ()
   assert.equal(S.talk.who, S.party[1].id, 'the thief goes first');
   let s = '';
   for (let i = 0; i < 3; i++) s = draw(G).replaceAll('\n', ' ');
-  assert.ok(s.includes(FOES.hound.name + ' x2') && s.includes(FOES[DEAD[0]].name), s);
+  assert.ok(s.includes(FOES.hound.name) && s.includes('x2') && s.includes(FOES[DEAD[0]].name), s);
   apart();
   Skills.leaveResult(S);
   s = draw(G);
@@ -220,6 +222,50 @@ test('only listening tells who is behind the door, and a thief does it best', ()
     return q.S.talk.roll.need;
   };
   assert.ok(need('thief') < need('cleric'));
+});
+
+test('the screen before a fight shows only what the party found out at the door', () => {
+  const pack = ['hound', 'hound', DEAD[0]],
+    { S, G, r } = atDoor(['thief', 'mage'], { pack }),
+    before = tries => {
+      r.tries = tries.map(k => ({ k, ok: true, who: S.party[0].id }));
+      S.talk = null;
+      S.stage = 'prep';
+      const s = draw(G);
+      apart();
+      return [s.includes(FOES.hound.name), s.includes(r.name)];
+    };
+  assert.deepEqual(before([]), [false, false]);
+  assert.ok(draw(G).includes('Nobody knows who is inside'));
+  assert.deepEqual(before(['listen']), [true, false], 'the one who listened tells who is inside');
+  assert.deepEqual(before(['marks']), [false, true], 'the mage tells which room it is');
+  assert.deepEqual(before(['listen', 'marks']), [true, true]);
+  // After a lost fight they have seen it all.
+  before([]);
+  Saga.lose(S);
+  assert.ok(Saga.again(S));
+  assert.deepEqual(before([]), [true, true]);
+  S.stage = 'skills';
+  S.talk = { skills: 1 };
+  assert.equal(Skills.optionsAt(S).find(o => o.k === 'listen').why, 'Known already');
+  assert.equal(Saga.roomOf(Saga.load(JSON.stringify(S))).met, 1);
+});
+
+test('whoever has listened stands beside a list with a line for every kind of enemy', () => {
+  for (const ok of [true, false]) {
+    const { S, G, r } = until(ok, 'listen', ['thief', 'fighter'], { pack: DEAD });
+    for (const n of [1, 5, 9]) {
+      r.pack = Object.keys(FOES)
+        .filter(k => k !== 'copy')
+        .slice(0, n);
+      const s = draw(G);
+      apart();
+      for (const k of r.pack) assert.equal(s.includes(FOES[k].name), ok, k);
+    }
+    for (const said of textsOf('listen', ok ? 'ok' : 'bad'))
+      assert.ok(wrap(said.replaceAll('{who}', 'Andromolights'), STORY.w).length <= STORY.lines, said);
+    assert.ok(S.talk.said);
+  }
 });
 
 test('listening does not use up what somebody can try at the door, and the other way round', () => {
@@ -402,7 +448,7 @@ test('everything that works at one door counts in the same fight, and can be rea
   draw(G);
   apart();
   assert.ok(tw(outlook(r)) < 416 * 3);
-  const L = draw(G);
+  const L = draw(G).replace(/#\w{6}(true|false)\n?/g, ' ');
   for (const w of ['on the floor', 'snares', 'lain down', 'ward']) assert.ok(L.includes(w), w);
   const F = battle(S, false);
   assert.equal(F.foes.length, 6);
@@ -486,7 +532,8 @@ test('the screen of the skills can be read, clicked and played with the keys', (
     }
     assert.equal(S.stage, 'walk');
   }
-  for (const k in SKILLS) for (const d of [SKILLS[k].d, SKILLS[k].news || '']) assert.ok(tw(d) <= 382, `${k} runs out of its row`);
+  for (const k in SKILLS)
+    for (const d of [SKILLS[k].d, SKILLS[k].news || '', SKILLS[k].pixel || '']) assert.ok(tw(d) <= 382, `${k} runs out of its row`);
   for (const k in SKILLS)
     for (const ok of [true, false]) {
       const q = until(ok, k, [SKILLS[k].cls || 'fighter'], { pack: DEAD });
