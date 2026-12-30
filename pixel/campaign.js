@@ -870,6 +870,13 @@ function trySkill(G, o) {
   if (G.S.talk.roll) showRoll(G, was);
   else SFX.no();
 }
+/** Who is behind the door, in one line or two. The first of two stands beside the button of the menu, and is short enough to stay clear of it. */
+function insideLines(known) {
+  const s = `Inside: ${known}`;
+  if (tw(s) <= 380) return [s];
+  const [first] = wrap(s, 340);
+  return [first, s.slice(first.length).trim()];
+}
 function drawSkills(G) {
   if (isRolling(G)) {
     drawRolling(G, drawSkills);
@@ -879,7 +886,7 @@ function drawSkills(G) {
     T = S.talk,
     who = T.said && Saga.member(S, T.who),
     known = heard(Saga.roomOf(S)),
-    K = wrap(`Inside: ${known}`, 380);
+    K = insideLines(known);
   wash();
   // Many kinds of enemies need both lines.
   if (T.said || !known) head(G, 'At the door', T.said ? '' : 'The door is closed. Nobody in the party knows who is behind it.');

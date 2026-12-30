@@ -262,7 +262,16 @@ test('whatever is heard fits on the screen, for every room, and so does a party 
       for (const q of T.levels[d].rooms.filter(q => q.pack?.length)) {
         r.pack = q.pack;
         const s = heard(r);
-        assert.ok(wrap('Inside: ' + s, 380).length < 3, s);
+        // The list at the top of the door names everybody, clear of the button of the menu.
+        ui.words = [];
+        draw(G);
+        apart();
+        const told = ui.words.map(t => t.s).join(' ');
+        ui.words = null;
+        assert.ok(
+          q.pack.every(k => told.includes(FOES[k].name)),
+          s,
+        );
         assert.ok(
           wrap(`It worked. Behind the door: ${s}.`, 316).length + wrap(SKILLS.listen.ok.replaceAll('{who}', 'Andromolights'), 316).length <=
             6,
