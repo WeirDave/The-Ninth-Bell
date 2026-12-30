@@ -51,6 +51,8 @@ const { ui, dress, texts } = await import('../pixel/draw.js'),
   { drawSaga, sagaKey } = await import('../pixel/campaign.js'),
   { opt } = await import('../pixel/screens.js'),
   { motion } = await import('../pixel/motion.js'),
+  { openedBy } = await import('../pixel/found.js'),
+  { catches, boltAt } = await import('../pixel/tumblers.js'),
   Walk = await import('../pixel/walk.js');
 
 const copy = q => JSON.parse(JSON.stringify(q));
@@ -521,6 +523,8 @@ test('the lock can be worked with keys or with the pointer alone, and what is kn
         assert.ok(!t.used);
         assert.ok(key(G, 'f'));
       }
+      assert.ok(!t.used, 'the lock is watched while it opens');
+      draw(G);
       assert.ok(t.used, `${n} tumblers, ${mouse ? 'pointer' : 'keys'}`);
       assert.equal(S.stage, 'walk');
       assert.match(S.says, /The chest holds/);
@@ -550,6 +554,50 @@ test('the lock can be worked with keys or with the pointer alone, and what is kn
   assert.ok(!w.t.used, 'F does not break anything');
   ui.hot.filter(b => b.w === 140)[0].fn();
   assert.ok(w.t.used);
+});
+
+test('a solved lock is seen to open: a dial with each note, and then the bar', () => {
+  for (const n of [3, 4, 5]) {
+    const at = catches(n);
+    assert.equal(openedBy(n, 0).lit, 0);
+    at.forEach((q, i) => assert.equal(openedBy(n, q + 0.001).lit, i + 1));
+    assert.equal(openedBy(n, at[n - 1] + 0.05).back, 0, 'the bar waits for the last dial');
+    assert.equal(openedBy(n, boltAt(n)).back, 1, 'it is back when its blow is heard');
+    assert.ok(!openedBy(n, boltAt(n) + 0.3).over && openedBy(n, boltAt(n) + 1).over);
+  }
+  for (const hidden of [false, true]) {
+    const solve = () => {
+      const { S, G, t } = vault(['thief', 'fighter']);
+      Saga.meet(S, t.id, true);
+      if (hidden) t.k = 'secret';
+      draw(G);
+      for (const c of t.lock.code) key(G, String(c));
+      key(G, 'f');
+      return { S, G, t };
+    };
+    let { S, G, t } = solve();
+    const code = t.lock.code,
+      shows = ms => {
+        ui.now += ms - 3000;
+        return draw(G);
+      };
+    assert.match(shows(100), /The code is right/);
+    assert.match(shows(boltAt(code.length) * 1000), /The lock is open/);
+    apart();
+    assert.ok(key(G, 'f', { repeat: true }), 'a key that is still held does not end it');
+    assert.equal(S.stage, 'lock');
+    draw(G);
+    assert.equal(S.stage, hidden ? 'found' : 'walk');
+    if (hidden) assert.match(draw(G), /has picked the lock/);
+    // A key or a click does not wait for it.
+    ({ S, G, t } = solve());
+    assert.ok(key(G, 'Enter'));
+    assert.equal(S.stage, hidden ? 'found' : 'walk');
+    ({ S, G, t } = solve());
+    shows(50);
+    ui.hot[0].fn();
+    assert.equal(S.stage, hidden ? 'found' : 'walk');
+  }
 });
 
 test('a careful player opens most locks, and a lock deep down is harder without skill', () => {
@@ -629,6 +677,7 @@ test('a guess shows whole-code feedback without revealing positions', () => {
   key(G, '5');
   key(G, '6');
   assert.ok(key(G, 'f'));
+  draw(G);
   assert.ok(t.used);
 });
 
@@ -1039,6 +1088,7 @@ test('the screens of a hidden door, with keys and with the pointer alone', () =>
     draw(p.G);
     if (mouse) ui.hot.filter(q => q.w === 140)[0].fn();
     else key(p.G, 'f');
+    draw(p.G);
     assert.match(draw(p.G), /has picked the lock\. The door is still shut/);
     apart();
     assert.ok(!p.t.used);

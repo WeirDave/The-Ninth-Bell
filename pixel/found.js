@@ -43,6 +43,7 @@ import { large, zoomed } from './large.js';
 import { readOut } from './voice.js';
 import { cap } from './keys.js';
 import { CLICK } from './cunning.js';
+import { catches, boltAt } from './tumblers.js';
 import { areaOf } from './dungeon.js';
 import { drawDoor } from './hidden.js';
 import { leaderOf } from './classes.js';
@@ -316,7 +317,8 @@ let dials = { key: '', at: 0, set: [], rolls: [], sure: false };
 function dialsOf(G) {
   const t = Thief.subject(G.S),
     key = [G.S.seed, G.S.depth, t.id, t.lock.log.length].join('/');
-  if (dials.key !== key) {
+  // Another game may have been loaded while a lock was opening.
+  if (dials.key !== key || (dials.open && dials.open.T !== G.S.talk)) {
     SFX.readyLock(t.lock.code.length, lockKey(G.S.depth));
     dials = {
       key,
@@ -330,7 +332,7 @@ function dialsOf(G) {
 }
 const canPick = S => {
   const t = Thief.subject(S);
-  return !S.talk.said && !t.used && t.lock.left > 0 && !!Thief.thiefOf(S);
+  return !S.talk.said && !t.used && t.lock.left > 0 && !dials.open && !!Thief.thiefOf(S);
 };
 function turn(G, i, d) {
   const D = dialsOf(G);
@@ -377,14 +379,40 @@ function tryIt(G) {
     SFX.no();
     return;
   }
+  if (set.every((n, i) => n === t.lock.code[i])) {
+    // The lock is watched while it opens. What is behind it comes afterwards.
+    dials.sure = dials.again = false;
+    const heard = SFX.unlock(set.length, lockKey(G.S.depth)) > 0;
+    // The last frame may be a while ago, so the clock is read again.
+    dials.open = { T: G.S.talk, from: ui.wall ? performance.now() : ui.now, heard };
+    return;
+  }
   if (G.act(S => Thief.pick(S, set)) === false) return;
-  if (t.used || !t.lock) {
-    const wait = SFX.unlock(set.length, lockKey(G.S.depth));
-    // The lid goes up when the bolt is heard, and not while the tumblers still catch.
-    if (t.k === 'chest') lidAfter(wait * 1000);
-    opened(G, t);
-  } else if (!t.lock.left) SFX.jam();
+  if (!t.lock.left) SFX.jam();
   else SFX.rattle();
+}
+/** The clock on the wall. The game's own clock falls behind when frames are slow, and the sound does not wait for it. */
+const wall = () => ui.wall ?? ui.now;
+/** Seconds that the bar takes to slide back, and how long the open lock is shown after that. */
+const SLIDE = 0.09,
+  SHOWN = 0.75;
+/** How far a lock with `n` dials has opened after `at` seconds: how many dials have caught, and how far the bar is drawn back, from 0 to 1. */
+export const openedBy = (n, at) => ({
+  lit: catches(n).filter(q => at >= q).length,
+  // The bar comes to rest at the moment its blow is heard.
+  back: Math.max(0, Math.min(1, (at - boltAt(n) + SLIDE) / SLIDE)),
+  over: at >= boltAt(n) + SHOWN,
+});
+/** The lock is open: the lid of a chest goes up, or the door is seen again. Whoever does not wait for it gets there at once. */
+function swing(G) {
+  const { open, set } = dials,
+    t = Thief.subject(G.S),
+    rest = boltAt(set.length) * 1000 - (wall() - open.from);
+  dials.open = null;
+  if (G.act(S => Thief.pick(S, [...set])) === false) return;
+  // The lid does not creak over the notes that are still to come.
+  if (t.k === 'chest' && open.heard) lidAfter(Math.max(0, rest));
+  opened(G, t);
 }
 /** A door shows what has come of it here. A chest is watched in the halls, where its lid goes up. */
 function opened(G, t) {
@@ -460,9 +488,23 @@ function plate(x, y, w, h) {
       rect(X, Y, 3, 3, '#ffe08a');
     }
 }
-/** A dial is a drum of dark steel, lighter where it comes towards the eye. */
-function drum(x, y, on) {
-  panel(x, y, 36, 42, on ? '#ffffff' : '#3a2812', '#1a1622');
+/** The steel bar that keeps the lock shut. It reaches from under the plate, which ends at `x`, into an iron catch, which ends at `end`. `back` is how far it is drawn back. */
+function bar(x, end, back) {
+  const y = DIALS + 11,
+    hold = end - 12,
+    tip = Math.round(end - 4 - (end - 7 - x) * back);
+  panel(hold, y - 8, 12, 36, '#928e9c', '#4a4654');
+  for (const Y of [y - 5, y + 22]) rect(hold + 4, Y, 3, 3, '#a8a4b0');
+  rect(hold, y - 1, 9, 22, '#0a080e');
+  rect(x, y + 3, tip - x + 1, 18, '#0a080e', 0.5);
+  rect(x, y, tip - x, 20, '#4b4f5c');
+  rect(x, y + 1, tip - x - 1, 18, '#9aa0ad');
+  rect(x, y + 1, tip - x - 1, 4, '#dfe3ea');
+  rect(x, y + 15, tip - x - 1, 4, '#737887');
+}
+/** A dial is a drum of dark steel, lighter where it comes towards the eye. It is green once its tumbler has caught. */
+function drum(x, y, on, lit) {
+  panel(x, y, 36, 42, lit ? '#b8f0a0' : on ? '#ffffff' : '#3a2812', lit ? '#2f7d4a' : '#1a1622');
   for (const [d, a] of [
     [6, 0.05],
     [11, 0.06],
@@ -520,11 +562,14 @@ export function drawLock(G) {
     n = K.code.length,
     D = dialsOf(G),
     live = canPick(S),
+    since = D.open ? (wall() - D.open.from) / 1000 : 0,
+    open = D.open && openedBy(n, since),
+    free = open?.back === 1,
     remaining = K.left + (!K.log.length && m ? bonusOf(Thief.chanceOf(m)) : 0);
   wash();
   top(
     G,
-    `${t.used ? 'An open' : 'A locked'} ${chest ? 'chest' : 'door'}`,
+    `${t.used ? 'An open' : free ? 'An unlocked' : 'A locked'} ${chest ? 'chest' : 'door'}`,
     live ? `${remaining} ${remaining === 1 ? 'guess' : 'guesses'} left before the lock jams` : '',
     remaining === 1 ? OR : DIM,
   );
@@ -536,10 +581,12 @@ export function drawLock(G) {
   }
   // Without a thief there are no tries to show, and the lock stands in the middle.
   const middle = m ? 150 : W / 2,
-    x0 = middle - n * 20 + 2;
+    // A little to the left, so that the bar has room on the right.
+    x0 = middle - n * 20 - 6;
   boards(middle - 136, 34, 272, 108, chest);
+  bar(x0 + n * 40 + 10, middle + 134, !open ? 0 : motion.on ? open.back : +free);
   plate(x0 - 14, DIALS - 21, n * 40 + 24, 84);
-  if (m) triesOf(K, remaining);
+  if (m) triesOf(open ? { ...K, log: [...K.log, { guess: D.set }] } : K, open ? remaining - 1 : remaining);
   for (let i = 0; i < n; i++) {
     const x = x0 + i * 40;
     if (live)
@@ -552,7 +599,7 @@ export function drawLock(G) {
         for (let q = 0; q < 5; q++) rect(x + 18 - q, y + (d > 0 ? 5 + q : 9 - q), q * 2 + 1, 1, CR);
         button(x, y, 36, 14, () => turn(G, i, d));
       }
-    drum(x, DIALS, live && D.at === i);
+    drum(x, DIALS, live && D.at === i, open && i < open.lit);
     if (m) number(D, i, x);
     else big(x + 19, DIALS + 11, '?', '#f0e6d0', 3);
     if (live)
@@ -560,6 +607,14 @@ export function drawLock(G) {
         D.at = i;
         SFX.tick();
       });
+  }
+  if (open) {
+    says(m, [[free ? 'The lock is open.' : 'The code is right.', GREEN]]);
+    drawParty(G);
+    ui.hot = [];
+    button(0, 0, W, 270, () => swing(G));
+    if (open.over) swing(G);
+    return;
   }
   const sure = live && D.sure,
     cost = chest ? 'half of the gold and every potion inside' : `${Thief.bruise(S)} hit points`,
@@ -619,6 +674,10 @@ export function foundKey(G, e) {
   }
   if (!go && !esc && !x && !dial) return false;
   if (e.repeat) return true;
+  if (lock && dials.open) {
+    swing(G);
+    return true;
+  }
   if (S.stage === 'found' && lookingOn(S.talk)) {
     look(S.talk);
     return true;

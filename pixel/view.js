@@ -3710,6 +3710,7 @@ function drawFrame(t) {
     }
   }
   ui.now = now;
+  ui.wall = t;
   holdRing();
   look();
   ui.hot = [];
