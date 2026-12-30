@@ -50,12 +50,31 @@ export function download(name, text) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60000); // Some browsers fetch it only after the question where to put it.
 }
+/** The same file with the ending .txt, because browsers refuse to share one that ends in .json. */
+const toShare = (name, text) => new File([text], name.replace(/\.json$/, '.txt'), { type: 'text/plain' });
+/** Whether this browser can hand a file to the share menu of the device. */
+export function canShare() {
+  try {
+    return !!navigator.share && !!navigator.canShare?.({ files: [toShare('a.json', '{}')] });
+  } catch {
+    return false;
+  }
+}
+/** Opens the share menu with a file. It has to be called straight from a click or a tap. Returns false if the browser refuses, but not if the player only closes the menu. */
+export async function share(name, text) {
+  try {
+    await navigator.share({ files: [toShare(name, text)] });
+    return true;
+  } catch (e) {
+    return e?.name === 'AbortError';
+  }
+}
 let picker = null; // Held here, because a browser may throw away an input that nothing refers to while its window is open.
 /** Lets the player pick a file, and passes on its text, or null if it cannot be read. */
 export function pick(then) {
   picker = document.createElement('input');
   picker.type = 'file';
-  picker.accept = '.json,application/json';
+  picker.accept = '.json,.txt,application/json,text/plain'; // A shared file ends in .txt.
   picker.onchange = async e => {
     const f = e.target.files?.[0];
     if (!f) return;

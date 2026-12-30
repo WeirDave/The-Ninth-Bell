@@ -1,10 +1,11 @@
 // The screen "Backup", which the settings lead to: the saved game as a file, and back again.
 import { W, CR, DIM, GOLD, GREEN, OR, big, dress, enlarged, mid, palOf, short, sprite, wash, wideButton } from './draw.js';
 import { SFX } from './sound.js';
-import { download, fileName, pick } from './keep.js';
+import { canShare, download, fileName, pick, share } from './keep.js';
 import { leaderOf } from './classes.js';
 
 let open = false,
+  shares = false,
   found = null,
   says = null;
 const BAD = '#ff9a7a',
@@ -22,6 +23,7 @@ export const backup = v => {
     return true;
   }
   open = v;
+  if (v) shares = canShare();
   return was;
 };
 
@@ -44,20 +46,21 @@ export function drawBackup(G) {
     return;
   }
   const S = G.S,
-    any = !!(S || G.book.length);
+    any = !!(S || G.book.length),
+    side = shares ? 188 : 124;
   wash();
   big(W / 2, 12, 'Backup', '#ffd860', 2);
   [
     'The game is saved in this browser, on this device, and is sent nowhere.',
     'It is lost if the data of the browser is cleared. A file keeps a copy of it,',
-    'and can take the game to another browser or another computer.',
+    'and can take the game to another browser or another device.',
   ].forEach((l, i) => mid(W / 2, 42 + i * 12, l, i ? DIM : CR));
   if (S) {
     people(S.party, 142);
     mid(W / 2, 162, whereIs(S), DIM);
   } else mid(W / 2, 120, any ? 'There is no saved game now, only earlier ones.' : 'There is no saved game yet.', DIM);
   wideButton(
-    W / 2 - 124,
+    W / 2 - side,
     182,
     120,
     'Save to a file',
@@ -72,7 +75,21 @@ export function drawBackup(G) {
     },
     any,
   );
-  wideButton(W / 2 + 4, 182, 120, 'Load from a file', () => {
+  if (shares)
+    wideButton(
+      W / 2 - 60,
+      182,
+      120,
+      'Share',
+      async () => {
+        SFX.tick();
+        says = null;
+        if (!(await share(fileName(leaderOf(S?.party)?.name), G.toFile())) && open)
+          say('The browser could not share the file. "Save to a file" still works.', BAD);
+      },
+      any,
+    );
+  wideButton(W / 2 + side - 120, 182, 120, 'Load from a file', () => {
     SFX.tick();
     says = null;
     pick(t => {

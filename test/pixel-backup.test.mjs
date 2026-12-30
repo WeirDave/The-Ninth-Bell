@@ -186,6 +186,65 @@ test('a file takes a game to another browser, and asks before it replaces one', 
   assert.ok(!settings.open());
 });
 
+test('the button "Share" is there only where the browser can share a file, and hands it over', async () => {
+  const shown = () => {
+      frame();
+      return ui.hot.filter(b => b.y === 182 && b.fn).map(b => b.x);
+    },
+    toBackup = () => {
+      settings(true);
+      press(366, 236);
+    },
+    away = () => {
+      settings(false);
+      settings(false);
+    },
+    settle = () => new Promise(r => setTimeout(r));
+  const sent = [];
+  let fails = null;
+  other(gold(88));
+  navigator.share = async q => {
+    if (fails) throw Object.assign(new Error('no'), { name: fails });
+    sent.push(q.files[0]);
+  };
+  navigator.canShare = () => false;
+  toBackup();
+  assert.deepEqual(shown(), [116, 244], 'a browser that shares links but no files has no button');
+  away();
+  navigator.canShare = q => q.files[0].name.endsWith('.txt');
+  toBackup();
+  assert.deepEqual(shown(), [52, 180, 308]);
+  press(180, 182);
+  await settle();
+  assert.match(sent[0].name, /^The Ninth Bell - .+\.txt$/);
+  assert.equal(sent[0].type, 'text/plain');
+  assert.equal(G.fromFile(await sent[0].text()).S.gold, 88, 'what was shared can be loaded');
+  press(308, 182);
+  assert.match(picker.accept, /\.txt/);
+  // Only a refusal of the browser is worth a message, not a menu that the player closed.
+  const { g } = await import('../pixel/draw.js'),
+    was = g.drawImage;
+  let said = 0;
+  g.drawImage = (s, x, y) => {
+    if (s.height === 9 && y === 216) said++;
+  };
+  for (const [name, n] of [
+    ['AbortError', 0],
+    ['NotAllowedError', 1],
+  ]) {
+    fails = name;
+    press(180, 182);
+    await settle();
+    said = 0;
+    frame();
+    assert.equal(Math.sign(said), n, name);
+  }
+  g.drawImage = was;
+  delete navigator.share;
+  delete navigator.canShare;
+  away();
+});
+
 test('a file that is of no use is refused, with the reason', () => {
   for (const t of [null, '', '{', 'null', '[]', '{"game":"Another"}', '{"game":"The Ninth Bell"}'])
     assert.match(unpack(PIXEL, t).why, /no saved game/);

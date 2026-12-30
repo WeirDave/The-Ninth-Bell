@@ -957,9 +957,10 @@ They are separate, so a game begun on the web page does not appear in the downlo
 | Button | What it does |
 |---|---|
 | **Save to a file** | Writes the saved game that is chosen now and the list "Earlier games" to a file, which goes to the downloads of the browser. |
-| **Load from a file** | Reads such a file. It shows who is in it, and asks before the saved game that is chosen now is replaced. |
+| **Share** | Opens the share menu of the device with the same file, to send it to another device or to an app. The file ends in `.txt` there, because browsers do not share the other kind. The button is there only if the browser can share files. |
+| **Load from a file** | Reads such a file, saved or shared. It shows who is in it, and asks before the saved game that is chosen now is replaced. |
 
-This also moves a game to another browser or computer, or from the web page to the downloaded game. The settings are not in the file.
+This also moves a game to another browser or device, or from the web page to the downloaded game. The settings are not in the file.
 
 ### If something is damaged
 
