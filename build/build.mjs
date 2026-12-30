@@ -76,12 +76,28 @@ export async function build(out = 'The Ninth Bell.html') {
   fs.writeFileSync(path.join(root, out), html);
   return html.length;
 }
+/**
+ * three.js names its objects with numbers from Math.random(). That is harmless, but CodeQL takes them for secrets and calls every one a security problem
+ * in the built file. Here they come from the browser's secure source. If a new three.js writes this in another way, the build stops and says so.
+ */
+export const safeIds = {
+  name: 'safe-ids',
+  setup(b) {
+    b.onLoad({ filter: /three[\\/]build[\\/]three\.core\.js$/ }, async ({ path: file }) => {
+      const s = await fs.promises.readFile(file, 'utf8'),
+        weak = /const d0 = Math\.random\(\) \* 0xffffffff \| 0;\s*const d1 = [^;]+;\s*const d2 = [^;]+;\s*const d3 = [^;]+;/;
+      if (!weak.test(s)) throw new Error('generateUUID in three.js has changed. See safeIds in build/build.mjs');
+      return { contents: s.replace(weak, 'const [d0, d1, d2, d3] = crypto.getRandomValues(new Int32Array(4));'), loader: 'js' };
+    });
+  },
+};
 /** The 3D version, which was the whole game up to version 1.5.0. */
 export async function build3D(out = 'The Ninth Bell 3D.html') {
   const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version,
     r = await esbuild.build({
       define: { VERSION: JSON.stringify(version) },
       entryPoints: [path.join(root, 'src/main.js')],
+      plugins: [safeIds],
       bundle: true,
       minify: true,
       format: 'iife',
