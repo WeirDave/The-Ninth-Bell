@@ -33,9 +33,10 @@ http
         r.end(data);
       };
     try {
+      const folder = Object.keys(PAGES).find(p => p === at + '/');
       if (PAGES[at]) return send('html', await PAGES[at]());
-      if (PAGES[at + '/']) {
-        r.writeHead(302, { location: at + '/' });
+      if (folder) {
+        r.writeHead(302, { location: folder });
         return r.end();
       }
       const name = at.slice(1),

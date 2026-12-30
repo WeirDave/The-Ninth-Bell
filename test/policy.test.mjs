@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { guide } from '../build/guide.mjs';
-import { guarded } from '../build/policy.mjs';
+import { guarded, scriptsOf } from '../build/policy.mjs';
 import { choice, marked } from '../build/site.mjs';
 
 const game = fs.readFileSync('The Ninth Bell.html', 'utf8'),
@@ -30,11 +30,11 @@ test('every page runs its own script and no other, and loads nothing from elsewh
     guide: guide(),
   })) {
     const R = rulesOf(page),
-      scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+      scripts = scriptsOf(page);
     assert.equal(scripts.length, 1, name);
     assert.ok(!page.includes('<script '), name);
     assert.ok(
-      R['script-src'].includes(`'sha256-${crypto.createHash('sha256').update(scripts[0][1]).digest('base64')}'`),
+      R['script-src'].includes(`'sha256-${crypto.createHash('sha256').update(scripts[0]).digest('base64')}'`),
       `${name}: the script is the one that is allowed`,
     );
     assert.ok(!/unsafe|https?:|\*/.test(R['script-src'].join(' ')), name);
@@ -45,6 +45,10 @@ test('every page runs its own script and no other, and loads nothing from elsewh
     assert.ok(page.indexOf('Content-Security-Policy') < page.indexOf('<style>') && page.indexOf('<meta charset') < 200, name);
     assert.ok(!/ on(click|load|error|input)="/.test(page), `${name}: nothing runs from an attribute`);
   }
+});
+test('a script counts however its tags are written', () => {
+  assert.deepEqual(scriptsOf('<script>1</script><SCRIPT>2</SCRIPT><script async>3</script >'), ['1', '2', '3']);
+  assert.equal(rulesOf(guarded('<meta charset="utf-8"><script>1</script><SCRIPT>2</SCRIPT >'))['script-src'].length, 2);
 });
 test('a page without a script, or with a policy already, is refused', () => {
   assert.throws(() => guarded('<meta charset="utf-8"><p>'));

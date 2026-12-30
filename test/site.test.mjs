@@ -7,6 +7,7 @@ import path from 'node:path';
 import { descend, newGame } from '../pixel/saga.js';
 import { makeMember, rollFor } from '../pixel/party.js';
 import { rng } from '../pixel/rules.js';
+import { scriptsOf } from '../build/policy.mjs';
 import { site } from '../build/site.mjs';
 import { cover, iconText, readPng, writePng } from '../build/pictures.mjs';
 
@@ -106,7 +107,7 @@ test('the web page offers both built games, each marked so that it leads to the 
 });
 
 test('the choice of version names who is waiting in each saved game, and keeps quiet about one that cannot be read', () => {
-  const code = read('build', 'choose.html').match(/<script>([\s\S]*)<\/script>/)[1];
+  const code = scriptsOf(read('build', 'choose.html'))[0];
   const says = saves => {
     const E = { pixel: {}, solid: {} };
     new Function('localStorage', 'document', 'addEventListener', code)(

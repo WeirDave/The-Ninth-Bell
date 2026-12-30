@@ -20,7 +20,7 @@ test('the guide in the ZIP is complete, and every link and picture in it is ther
   for (const [, f] of page.matchAll(/data-same="([^"]+)"/g)) assert.ok(names.includes(f), f);
   for (const f of ['getting-started', 'user-manual', '3d-version'])
     assert.equal((read(`docs/${f}.md`).match(/^#+ /gm) || []).length, html(read(`docs/${f}.md`), 'x').match(/<h\d /g).length, f);
-  const plain = page.replace(/<(style|script|pre|code)[\s\S]*?<\/\1>/g, '');
+  const plain = page.replace(/<(style|script|pre|code)[\s\S]*?<\/\1>/g, ' ');
   assert.ok(!/\*\*|\]\(|<p>\||<p>#/.test(plain), 'no Markdown is left');
 });
 
