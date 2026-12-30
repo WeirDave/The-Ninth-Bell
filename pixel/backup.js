@@ -1,7 +1,7 @@
 // The screen "Backup", which the settings lead to: the saved game as a file, and back again.
 import { W, CR, DIM, GOLD, GREEN, OR, big, dress, enlarged, mid, palOf, short, sprite, wash, wideButton } from './draw.js';
 import { SFX } from './sound.js';
-import { canAsk, canShare, fileName, outcome, pick, save, share } from './keep.js';
+import { canAsk, canShare, backupName, outcome, pick, save, share } from './keep.js';
 import { leaderOf } from './classes.js';
 
 let open = false,
@@ -77,7 +77,7 @@ export function drawBackup(G, during = false) {
       SFX.tick();
       says = null;
       try {
-        const how = await save(fileName(leaderOf(S?.party)?.name), G.toFile());
+        const how = await save(backupName(leaderOf(S?.party)?.name), G.toFile());
         if (open) say(outcome(how), how === 'none' ? DIM : GREEN);
       } catch {
         say('The browser could not save the file.', BAD);
@@ -94,7 +94,7 @@ export function drawBackup(G, during = false) {
       async () => {
         SFX.tick();
         says = null;
-        if (!(await share(fileName(leaderOf(S?.party)?.name), G.toFile())) && open)
+        if (!(await share(backupName(leaderOf(S?.party)?.name), G.toFile())) && open)
           say('The browser could not share the file. "Save to a file" still works.', BAD);
       },
       any,

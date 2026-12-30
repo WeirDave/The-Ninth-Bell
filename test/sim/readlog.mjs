@@ -1,4 +1,4 @@
-// Sums up a log that was saved from the dev tools. Usage: node test/sim/readlog.mjs "The Ninth Bell - play log - 2026-01-01.json"
+// Sums up a log that was saved from the dev tools. Usage: node test/sim/readlog.mjs "The Ninth Bell - play log - 2026-01-01.txt"
 // With --story it tells everything in order instead, and with --save out.json it writes the saved games in it to a file that "Backup" can load.
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';

@@ -33,18 +33,20 @@ export function unpack(kind, text) {
     return { why: kind === PIXEL ? 'This file belongs to the 3D version.' : 'This file does not belong to the 3D version.' };
   return { saves: Object.fromEntries(Object.entries(q.saves).filter(([, t]) => typeof t === 'string')) };
 }
-/** The name of a file, with the day in it. Whatever a file system may refuse is left out of the name of the hero. */
+/** The name of a file, with the day in it. It ends in .txt, because browsers refuse to share a file that ends in .json. Whatever a file system may refuse is left out of the name of the hero. */
 export function fileName(hero, d = new Date()) {
   const n = String(hero || '')
       .replace(/[^\p{L}\p{N} '-]/gu, '')
       .trim(),
     two = x => String(x).padStart(2, '0');
-  return `${[GAME, n, `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`].filter(Boolean).join(' - ')}.json`;
+  return `${[GAME, n, `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`].filter(Boolean).join(' - ')}.txt`;
 }
+/** The name of a file with saved games, which says that it is a backup. */
+export const backupName = (hero, d) => fileName(['Backup', hero].filter(Boolean).join(' - '), d);
 /** Hands a file to the browser, which puts it with the downloads. */
 function download(name, text) {
   const a = document.createElement('a'),
-    url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
   a.href = url;
   a.download = name;
   a.click();
@@ -60,7 +62,7 @@ export async function save(name, text) {
       to = await globalThis.showSaveFilePicker({
         id: 'ninthbell', // The browser remembers the folder under this name.
         suggestedName: name,
-        types: [{ description: GAME, accept: { 'application/json': ['.json'] } }],
+        types: [{ description: GAME, accept: { 'text/plain': ['.txt'] } }],
       });
     } catch (e) {
       if (e?.name === 'AbortError') return 'none';
@@ -82,12 +84,11 @@ export async function save(name, text) {
 /** What to tell the player about it. */
 export const outcome = how =>
   ({ there: 'The file is saved.', none: 'No file was saved.', downloads: 'The file is with the downloads of the browser.' })[how];
-/** The same file with the ending .txt, because browsers refuse to share one that ends in .json. */
-const toShare = (name, text) => new File([text], name.replace(/\.json$/, '.txt'), { type: 'text/plain' });
+const toShare = (name, text) => new File([text], name, { type: 'text/plain' });
 /** Whether this browser can hand a file to the share menu of the device. */
 export function canShare() {
   try {
-    return !!navigator.share && !!navigator.canShare?.({ files: [toShare('a.json', '{}')] });
+    return !!navigator.share && !!navigator.canShare?.({ files: [toShare('a.txt', '{}')] });
   } catch {
     return false;
   }
@@ -106,7 +107,7 @@ let picker = null; // Held here, because a browser may throw away an input that 
 export function pick(then) {
   picker = document.createElement('input');
   picker.type = 'file';
-  picker.accept = '.json,.txt,application/json,text/plain'; // A shared file ends in .txt.
+  picker.accept = '.json,.txt,application/json,text/plain'; // Up to version 4.109.1, saved files ended in .json.
   picker.onchange = async e => {
     const f = e.target.files?.[0];
     if (!f) return;

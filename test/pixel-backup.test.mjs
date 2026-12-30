@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { game, SEED } from './sim/games.mjs';
 import * as Past from '../pixel/past.js';
 import * as Saga from '../pixel/saga.js';
-import { DEEP, PIXEL, fileName, outcome, pack, plain, save, unpack } from '../pixel/keep.js';
+import { DEEP, PIXEL, backupName, fileName, outcome, pack, plain, save, unpack } from '../pixel/keep.js';
 
 // The whole game runs here on a canvas that only takes notes, with the listeners that the browser would call.
 const saved = {},
@@ -161,7 +161,7 @@ test('a file takes a game to another browser, and asks before it replaces one', 
   assert.ok(backup());
   press(116, 182);
   assert.equal(files.length, 1);
-  assert.match(files[0], /^The Ninth Bell - .+ - \d{4}-\d\d-\d\d\.json$/);
+  assert.match(files[0], /^The Ninth Bell - Backup - .+ - \d{4}-\d\d-\d\d\.txt$/);
   press(244, 182);
   await give(text);
   assert.equal(G.S.gold, 5, 'nothing happens before the answer');
@@ -216,11 +216,12 @@ test('the button "Share" is there only where the browser can share a file, and h
   assert.deepEqual(shown(), [52, 180, 308]);
   press(180, 182);
   await settle();
-  assert.match(sent[0].name, /^The Ninth Bell - .+\.txt$/);
+  assert.match(sent[0].name, /^The Ninth Bell - Backup - .+\.txt$/);
   assert.equal(sent[0].type, 'text/plain');
   assert.equal(G.fromFile(await sent[0].text()).S.gold, 88, 'what was shared can be loaded');
   press(308, 182);
   assert.match(picker.accept, /\.txt/);
+  assert.match(picker.accept, /\.json/, 'files from before version 4.110.0 can still be chosen');
   // Only a refusal of the browser is worth a message, not a menu that the player closed.
   const { g } = await import('../pixel/draw.js'),
     was = g.drawImage;
@@ -271,25 +272,26 @@ test('"Save to a file" asks where to put it, and uses the downloads only where i
   const n = files.length,
     was = console.error;
   try {
-    assert.equal(await save('a.json', 'one'), 'there');
-    assert.equal(asked.suggestedName, 'a.json');
+    assert.equal(await save('a.txt', 'one'), 'there');
+    assert.equal(asked.suggestedName, 'a.txt');
+    assert.deepEqual(asked.types[0].accept, { 'text/plain': ['.txt'] });
     assert.deepEqual(wrote, ['one']);
     fails = 'AbortError';
-    assert.equal(await save('a.json', 'two'), 'none', 'closing the window saves nothing');
+    assert.equal(await save('a.txt', 'two'), 'none', 'closing the window saves nothing');
     assert.equal(files.length, n);
     fails = 'SecurityError';
-    assert.equal(await save('b.json', 'three'), 'downloads');
+    assert.equal(await save('b.txt', 'three'), 'downloads');
     fails = null;
     locked = true;
     console.error = () => {};
-    assert.equal(await save('c.json', 'four'), 'downloads');
-    assert.deepEqual(files.slice(n), ['b.json', 'c.json']);
+    assert.equal(await save('c.txt', 'four'), 'downloads');
+    assert.deepEqual(files.slice(n), ['b.txt', 'c.txt']);
     assert.deepEqual(wrote, ['one']);
   } finally {
     console.error = was;
     delete globalThis.showSaveFilePicker;
   }
-  assert.equal(await save('d.json', 'five'), 'downloads');
+  assert.equal(await save('d.txt', 'five'), 'downloads');
   for (const how of ['there', 'none', 'downloads']) assert.match(outcome(how), /\.$/);
 });
 
@@ -362,8 +364,10 @@ test('a file that is of no use is refused, with the reason', () => {
   const run = '{"v":1,"map":{},"hp":{}}';
   assert.match(G.fromFile(pack(PIXEL, { run })).why, /cannot be read/);
   assert.equal(G.fromFile(pack(PIXEL, { run, saga: JSON.stringify(gold(5)) })).S.gold, 5);
-  assert.equal(fileName('A/b:<c>*', new Date(2026, 0, 5)), 'The Ninth Bell - Abc - 2026-01-05.json');
-  assert.equal(fileName('', new Date(2026, 0, 5)), 'The Ninth Bell - 2026-01-05.json');
+  assert.equal(fileName('A/b:<c>*', new Date(2026, 0, 5)), 'The Ninth Bell - Abc - 2026-01-05.txt');
+  assert.equal(fileName('', new Date(2026, 0, 5)), 'The Ninth Bell - 2026-01-05.txt');
+  assert.equal(backupName('A/b', new Date(2026, 0, 5)), 'The Ninth Bell - Backup - Ab - 2026-01-05.txt');
+  assert.equal(backupName(undefined, new Date(2026, 0, 5)), 'The Ninth Bell - Backup - 2026-01-05.txt');
   assert.deepEqual(plain({ a: ['<img src="x">', 3, null] }), { a: ['img src=”x”', 3, null] });
 });
 

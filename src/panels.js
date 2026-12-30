@@ -6,7 +6,7 @@ import { STRENGTH } from './measure.js';
 import { SCENES } from './scenes.js';
 import { portrait } from './icons.js';
 import { Game, OWN, SLOTS } from './game.js';
-import { canShare, fileName, outcome, pick, save, share } from '../pixel/keep.js';
+import { canShare, backupName, outcome, pick, save, share } from '../pixel/keep.js';
 import { S, bell } from './audio.js';
 import { canFill, fill } from '../pixel/window.js';
 import { MODES } from './turns.js';
@@ -74,7 +74,7 @@ export const Panels = {
             'Save the unreadable one to a file',
             async () => {
               try {
-                await save(fileName(n), Game.toFile([k]));
+                await save(backupName(n), Game.toFile([k]));
               } catch {
                 this.warn('The browser could not save the file');
               }
@@ -154,7 +154,7 @@ export const Panels = {
       ),
       row = el('div', 'files');
     p.append(says, row);
-    const name = () => fileName((Game.peek('auto') || g.hero)?.name),
+    const name = () => backupName((Game.peek('auto') || g.hero)?.name),
       keep = this.btn(
         'Save to a file',
         async () => {
