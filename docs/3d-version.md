@@ -108,7 +108,7 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 
 ### In both
 
-- **Experience for going on.** Each fight that the party wins without resting makes later enemies worth 5% more experience, up to 25%. Resting takes the bonus away. Point at "Rest", at the lower right, to see how much it is.
+- **Experience for going on.** Each fight that the party wins without resting makes later enemies worth 5% more experience, up to 25%. Enemies who are talked round or laid to rest at a door bring the same bonus. Resting takes the bonus away. Point at "Rest", at the lower right, to see how much it is.
 - **Barrels, crates and urns.** Smashing one uses the action of a turn in a turn-based fight, and so does setting fire to lamp oil.
 
 **When the floor turns red,** a dangerous attack is about to land there. Get everybody out of it.
