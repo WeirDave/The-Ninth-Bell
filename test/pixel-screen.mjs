@@ -117,9 +117,16 @@ export async function key(k, more = {}) {
   for (const f of on.keyup) f(e);
   await frame();
 }
-const point = (type, x, y) => {
-  for (const f of on[type]) f({ type, clientX: x, clientY: y, pointerType: 'mouse', button: 0, pointerId: 1, preventDefault() {} });
+const point = (type, x, y, pointerType = 'mouse') => {
+  for (const f of on[type]) f({ type, clientX: x, clientY: y, pointerType, isPrimary: true, button: 0, pointerId: 1, preventDefault() {} });
 };
+/** A finger that comes down and is lifted again. */
+export async function tap(x, y) {
+  point('pointerdown', x, y, 'touch');
+  await frame();
+  point('pointerup', x, y, 'touch');
+  await frame(2);
+}
 export async function hover(x, y) {
   point('pointermove', x, y);
   await frame();

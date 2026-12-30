@@ -160,6 +160,27 @@ test('talking can clear a room, with experience and without gold, and otherwise 
   assert.ok(g.fight.begun);
   g.foes.forEach((f, i) => assert.equal(f.maxhp, Math.round(hp[i] * 1.25)));
 });
+test('talking and praying at a door bring the bonus for going on without resting, like a fight', () => {
+  for (const [k, cls] of [
+    ['talk', 'fighter'],
+    ['prayer', 'cleric'],
+  ]) {
+    const [rested, on] = [0, 5].map(streak => {
+      const { g, o } = before(cls),
+        all = [...g.foes];
+      g.flags.streak = streak;
+      g.stopAt(o, g.hero);
+      const xp = g.hero.ch.xp;
+      assert.ok(sure(g, k, true) && g.atDoor.said.ok, k);
+      const gone = all.filter(f => !g.foes.includes(f)),
+        killed = gone.reduce((n, f) => n + Math.round(f.M.xp * 1.7 * g.diff.xp * (1 + g.unrested())), 0);
+      assert.ok(gone.length && g.hero.ch.xp > xp);
+      assert.equal(g.atDoor.said.xp, g.award(killed), k);
+      return g.worthOf(gone);
+    });
+    assert.ok(Math.abs(on / rested - 1.25) < 0.03, `${k}: ${rested}, ${on}`);
+  }
+});
 test('bosses, champions and whoever carries something for the story do not leave their post', () => {
   const { g, o } = before();
   g.foes[0].drop = 'ringq';
