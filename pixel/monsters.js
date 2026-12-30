@@ -349,6 +349,96 @@ function habit(f, A, P, cowl = HABIT) {
     side = 'y.....yy.....y';
   f.dots(MID - 6, y - 2, [glass, side, side, side, side, side, glass], { y: GOLD[4] });
 }
+// ---------- the dead of Vessen, who are nobody to fight
+const PALE = ramp('a8c0a0', '4c6454'),
+  STRAW = ramp('d8b878', '806034'),
+  LINEN = ramp('d8ccb4', '7c7064');
+/** Somebody from the town in a coat, a shirt and an apron. `to` is where the hands are, the left one of the picture first. */
+function townsman(f, P, { coat, apron = LINEN, hair = ramp('5a483c', '2a201c'), whiskers = 5, to = null } = {}) {
+  const A = stance('human', { leg: 17, body: 14 }),
+    C = colours(P),
+    { x, sh, hip } = A,
+    y = A.head;
+  legs(f, A, C, { cloth: ramp('5c5650', '2c2830') });
+  trunk(f, A, coat, { folds: 1.4 });
+  skirt(f, A, coat, { wide: 10, long: 9, folds: 1.8 });
+  f.poly(
+    [
+      [x(-4), sh + 1],
+      [x(4), sh + 1],
+      [x(5), hip],
+      [x(6), hip + 9],
+      [x(-6), hip + 9],
+      [x(-5), hip],
+    ],
+    apron,
+    { folds: 1.2 },
+  );
+  belt(f, A, C.leather, GOLD);
+  const [L, R] = to || [
+    [x(-4), hip - 1],
+    [x(4), hip - 1],
+  ];
+  arm(f, A, 1, R, coat, { b: -0.1 });
+  arm(f, A, -1, L, coat);
+  for (const q of [R, L]) f.ell(...q, 2.6, 2.5, PALE);
+  face(f, MID, y, { ...C, skin: PALE, hair }, { iris: '#a8ffdc', old: 1, brow: hair });
+  if (whiskers) beard(f, MID, y, hair, { long: whiskers });
+  f.ell(MID - 0.4, y - 5, 8, 6, hair, { clip: (X, Y) => Y < y - 4 || (X < MID - 5.6 && Y < y + 1) });
+  return A;
+}
+/** A woman from the town in a long dress, an apron and a headscarf. */
+function townswoman(f, P, { dress, scarf = ramp('b0705a', '5a3028') } = {}) {
+  const A = stance('human', { leg: 17, body: 13 }),
+    { x, sh, hip } = A,
+    y = A.head;
+  gown(f, A, dress, { wide: 11.5 });
+  trunk(f, A, dress, { wide: 7.6, folds: 1.3 });
+  f.poly(
+    [
+      [x(-4.4), hip - 3],
+      [x(4.4), hip - 3],
+      [x(7), hip + 12],
+      [x(-7), hip + 12],
+    ],
+    LINEN,
+    { folds: 1.3 },
+  );
+  for (const s of [1, -1]) {
+    arm(f, A, s, [x(s * 2.4), hip - 2], dress, { b: s > 0 ? -0.1 : 0 });
+    f.ell(x(s * 2.2), hip - 2, 2.5, 2.4, PALE);
+  }
+  f.ell(MID, y - 0.6, 9, 9.6, scarf);
+  f.poly(
+    [
+      [MID - 4, y + 6],
+      [MID + 4, y + 6],
+      [MID + 6, y + 13],
+      [MID, y + 11],
+      [MID - 6, y + 13],
+    ],
+    scarf,
+    { b: -0.06 },
+  );
+  face(f, MID, y + 1, { ...colours(P), skin: PALE, hair: ramp('8a847c', '4a4644') }, { iris: '#a8ffdc', wide: 5.8 });
+  return A;
+}
+/** A dead monk in the habit of the abbey, with his face in the shadow of the cowl. */
+function brother(f, to) {
+  const A = stance('human', { leg: 17 }),
+    { x, sh } = A;
+  gown(f, A, HABIT, { wide: 11.5 });
+  trunk(f, A, HABIT, { folds: 1.3 });
+  belt(f, A, ramp('d0b888', '7c6444'), ramp('d0b888', '7c6444'));
+  collar(f, A, HABIT, 9, 5, { b: 0.1, folds: 1.3 });
+  hood(f, MID, A.head, HABIT);
+  for (const s of [1, -1]) {
+    const q = [x(s * to[0]), sh + to[1]];
+    arm(f, A, s, q, HABIT, { r: 3.4, b: s > 0 ? -0.1 : 0 });
+    f.ell(...q, 2.6, 2.5, PALE);
+  }
+  return A;
+}
 const FOES = {
   idle: f => unarmed(f, RAG, BONE, 1),
   bench: f => unarmed(f, ROT, OLD, 0),
@@ -1814,6 +1904,122 @@ const FOES = {
       f.ell(X, T + 0.6, 3, 2.6, K);
       for (const d of [-2, 0, 2]) f.cap(X + d, T + 2, X + d - s * 0.6, T + 5.4, 0.8, 0.5, BONE, { line: false });
     }
+    return A;
+  },
+  /** The parents of Jem Wick, who stand guard at his coffin. */
+  father: (f, P) => townsman(f, P, { coat: ramp('6c6884', '2c2840') }),
+  mother: (f, P) => townswoman(f, P, { dress: ramp('7c5a6c', '3a2838') }),
+  /** Those who are building the snowman. */
+  builder1: (f, P) => townsman(f, P, { coat: ramp('7c5668', '3a2838') }),
+  builder2: (f, P) => townsman(f, P, { coat: ramp('5c7060', '2a362e'), hair: ramp('a8a094', '5c564e'), whiskers: 8 }),
+  builder3: (f, P) => townsman(f, P, { coat: ramp('8c7450', '46361f'), hair: ramp('8a5a34', '46281a'), whiskers: 0 }),
+  builder4: (f, P) => townswoman(f, P, { dress: ramp('7078a0', '343a58') }),
+  /** The mason at the gravestone for Brother Anselm, with his chisel and his mallet. */
+  mason(f, P) {
+    const o = stance('human', { leg: 17, body: 14 }),
+      l = [o.x(-12), o.sh + 11],
+      r = [o.x(13), o.sh + 9],
+      A = townsman(f, P, { coat: ramp('948878', '4a423c'), apron: ramp('9a6a40', '4c3020'), to: [l, r] });
+    f.cap(l[0] - 7, l[1] + 2, l[0] + 3, l[1] - 1, 1.2, 1.4, IRON);
+    f.ell(...l, 2.6, 2.5, PALE);
+    f.cap(r[0], r[1] + 5, r[0], r[1] - 9, 1.2, 1.2, WOOD);
+    f.poly(
+      [
+        [r[0] - 5.6, r[1] - 15],
+        [r[0] + 5.6, r[1] - 15],
+        [r[0] + 4.8, r[1] - 7],
+        [r[0] - 4.8, r[1] - 7],
+      ],
+      ramp('b88a58', '5c3c20'),
+      { round: 0.4 },
+    );
+    fist(f, r, PALE);
+    return A;
+  },
+  /** The tuner of the hand bells, with his spectacles and a little hammer. */
+  tuner(f, P) {
+    const o = stance('human', { leg: 17, body: 14 }),
+      r = [o.x(12), o.sh + 6],
+      A = townsman(f, P, {
+        coat: ramp('7c6450', '3a2c24'),
+        hair: ramp('d8d0c4', '7c7468'),
+        whiskers: 0,
+        to: [[o.x(-9), o.sh + 11], r],
+      }),
+      y = A.head,
+      glass = '.yyyyy.yyyyy.',
+      side = 'y.....y.....y';
+    f.dots(MID - 5, y - 2, [glass, side, side, side, glass], { y: GOLD[4] });
+    f.cap(r[0], r[1] + 3, r[0] + 1, r[1] - 9, 0.9, 0.9, WOOD);
+    f.cap(r[0] - 3, r[1] - 10, r[0] + 5, r[1] - 9.4, 1.9, 1.9, IRON);
+    fist(f, r, PALE);
+    return A;
+  },
+  /** The man who carries his door about. He wears a hat, and one hand is raised to knock. */
+  caller(f, P) {
+    const o = stance('human', { leg: 17, body: 14 }),
+      A = townsman(f, P, {
+        coat: ramp('5c7090', '28344c'),
+        to: [
+          [o.x(-14), o.sh - 1],
+          [o.x(10), o.sh + 13],
+        ],
+      }),
+      y = A.head,
+      H = ramp('5c4a44', '2a201e');
+    f.poly(
+      [
+        [MID - 6, y - 5],
+        [MID - 5.4, y - 13],
+        [MID + 5.4, y - 13],
+        [MID + 6.4, y - 5],
+      ],
+      H,
+      { round: 0.7 },
+    );
+    f.box(MID - 5, y - 7, 11, 2, '#a0604c');
+    f.ell(MID + 0.4, y - 4.6, 11, 2, H, { b: 0.1 });
+    return A;
+  },
+  /** Brother Pim, who holds the loaf that he has just made. */
+  baker(f) {
+    const A = brother(f, [5, 11]),
+      { x, sh } = A,
+      y = A.head;
+    f.dots(MID - 3, y, ['gg...gg', 'gg...gg'], { g: '#c8e0b0' });
+    f.poly(
+      [
+        [x(-5), sh + 5],
+        [x(5), sh + 5],
+        [x(7), A.hip + 11],
+        [x(-7), A.hip + 11],
+      ],
+      LINEN,
+      { folds: 1.3 },
+    );
+    f.ell(x(0), sh + 9, 6.4, 4.8, ramp('e8b470', '8a5428'));
+    f.dots(x(0) - 3, sh + 7, ['k....k', 'k....k', '......', 'k....k', '.kkkk.'], { k: '#4a2a18' });
+    for (const s of [1, -1]) f.ell(x(s * 6), sh + 11, 2.6, 2.5, PALE);
+    return A;
+  },
+  /** The beekeeper, with a wide straw hat over the cowl and a veil that hangs from it. */
+  beekeeper(f) {
+    const A = brother(f, [3, 13]),
+      y = A.head;
+    f.poly(
+      [
+        [MID - 7.4, y - 5],
+        [MID + 8, y - 5],
+        [MID + 9, y + 9],
+        [MID + 1, y + 11],
+        [MID - 8.4, y + 9],
+      ],
+      ramp('b8b8ac', '62645e'),
+      { folds: 1.2 },
+    );
+    f.dots(MID - 3, y, ['kk...kk', 'kk...kk', '.......', '.......', '..kkk..'], { k: '#3c403c' });
+    f.ell(MID, y - 8, 6.6, 5, STRAW);
+    f.ell(MID + 0.4, y - 5, 13, 2.8, STRAW, { b: 0.08 });
     return A;
   },
   /** The dead woman of "The Wrong Skull", as in her portrait: she sits on a stool in a headscarf, with the skull in her lap and its label beside it. */

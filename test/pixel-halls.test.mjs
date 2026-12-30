@@ -245,3 +245,20 @@ test('the dead woman sits in the halls with the wrong skull in her lap', () => {
   assert.deepEqual(OMENS.walter, { table: false, who: ['widow'] }, 'no skull lies there without her');
   assert.ok(isMonster('widow') && !FOES.widow, 'she has a picture, and is nobody to fight');
 });
+
+test('whoever an encounter tells of stands in the halls, and is nobody to fight', () => {
+  const WHO = {
+    coffin: ['father', 'mother'],
+    bread: ['baker'],
+    bees: ['beekeeper'],
+    snow: ['builder1', 'builder2', 'builder4', 'builder3'],
+    mason: ['mason'],
+    tuner: ['tuner'],
+    door: ['caller'],
+  };
+  for (const k in WHO) {
+    assert.deepEqual(OMENS[k].who, WHO[k], k);
+    assert.ok(OMENS[k].art, `${k}: what they stand at is there as well`);
+    for (const w of WHO[k]) assert.ok(isMonster(w) && !FOES[w], w);
+  }
+});

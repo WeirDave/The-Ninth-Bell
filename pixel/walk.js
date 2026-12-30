@@ -2978,8 +2978,9 @@ function omen(S, u) {
   }
   (u && O.goes ? [] : O.who || []).forEach((k, i, L) => {
     const q = (i - (L.length - 1) / 2) * (O.wide || 0.3) + aside * 0.7,
-      [x, y] = side(q);
-    board(foeOf(k, i % 2 > 0), x, y, D.floor[S.i] - 0.03, 0.03, { bias: 0.3 + i * 0.01, bright: 1.2, least: 0.4 });
+      [x, y] = side(q),
+      n = O.front ? 0.22 : 0;
+    board(foeOf(k, i % 2 > 0), x - S.dx * n, y - S.dy * n, D.floor[S.i] - 0.03, 0.03, { bias: 0.3 + i * 0.01, bright: 1.2, least: 0.4 });
   });
   if (O.art) {
     const [x, y] = side(-aside);
@@ -2989,7 +2990,7 @@ function omen(S, u) {
       y - S.dy * 0.1,
       D.floor[S.i] + z + (O.up || 0),
       O.size || 0.03,
-      { bias: 0.34, bright: 1.25, least: 0.4 },
+      { bias: O.front ? 0.1 : 0.34, bright: 1.25, least: 0.4 },
     );
   }
 }
