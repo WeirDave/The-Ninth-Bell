@@ -1,4 +1,4 @@
-// What is seen when the game is started: the great bell on its beam, and Vessen at night behind it. The first key or click rings it, and the title follows.
+// What is seen when the game is started: the great bell on its beam, and Vessen at night behind it. The first key or click pulls the rope, which rings it, and the title follows.
 import { g, W, H, CR, fine, rect, text, tw, big, wrap, button, touch, ui } from './draw.js';
 import { SFX } from './sound.js';
 import { motion, blink } from './motion.js';
@@ -6,10 +6,13 @@ import { VERSION_NOW } from './versions.js';
 
 /** `open` until the bell has been rung. */
 export const belfry = { open: true };
-/** From the stroke to the dark, and from there to the full light of the title, in milliseconds. */
-const RINGS = 1300,
+/** From the pull at the rope to the stroke of the clapper, from the pull to the dark, and from there to the full light of the title, in milliseconds. */
+export const PULL = 170;
+const RINGS = 1600,
   DAWN = 360;
-let rung = null;
+let rung = null,
+  /** Whether the stroke of this ring has been heard yet. */
+  tolled = false;
 
 /** A 4 by 4 pattern that mixes two colours, as pictures with few colours do it. From 0 to 1. */
 const GRID = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16),
@@ -66,10 +69,17 @@ const carved = (x, y) => {
 };
 /** The ball of the clapper: its height, its radius, and how strongly it lags behind the bell. */
 const BALL = [LIP - 2, 6.5, 40],
+  /** Where the ball meets the rim, from the middle of the mouth. */
+  RIM = 46,
   /** How far the ball is from the middle of the mouth. It hangs down straighter than the bell, which swings round it. */
   lag = a => Math.sin(a) * BALL[2];
-/** The colour at one place of everything that swings, or nothing. `X` and `Y` are the dots of the screen, for the pattern, and `a` is the lean of the bell. */
-export function bellAt(x, y, X, Y, a = 0) {
+/** How far the rope has pulled the clapper aside, `s` milliseconds after the pull began: over to the left rim, and then to and fro until it hangs still. */
+export const thrown = s =>
+  s <= 0 ? 0 : s < PULL ? -RIM * (s / PULL) ** 2 : -RIM * Math.cos((s - PULL) / 120) * Math.exp((PULL - s) / 600);
+/** The place of the ball in the mouth, for a bell that leans by `a`. It never leaves the rim. */
+export const ballAt = (a, s) => Math.max(-RIM, Math.min(RIM, lag(a) + thrown(s)));
+/** The colour at one place of everything that swings, or nothing. `X` and `Y` are the dots of the screen, for the pattern, and `ball` is the place of the clapper in the mouth. */
+export function bellAt(x, y, X, Y, ball = 0) {
   const ax = Math.abs(x);
   // The headstock, held together by two iron bands.
   if (y >= -14 && y < 11 && ax < (y < -9 ? 17 : 26)) {
@@ -113,17 +123,17 @@ export function bellAt(x, y, X, Y, a = 0) {
   }
   // Under the lip one looks into the dark of the bell, where the clapper hangs. The near lip hides the top of it.
   const m = (x / SIZE) ** 2 + ((y - LIP) / OPEN) ** 2,
-    u = (x - lag(a)) / BALL[1],
+    u = (x - ball) / BALL[1],
     v = (y - BALL[0]) / BALL[1],
     e = Math.hypot(u, v);
   if (m < 0.86 && e < 1) return e > 0.84 ? INK : tone(IRON, 0.95 - 0.75 * Math.hypot(u + 0.35, v + 0.3), X, Y);
   if (m < 1) return m > 0.86 && y > LIP ? BRONZE[3] : tone(BRONZE.slice(0, 3), 0.1 + (x / SIZE) * 0.25 + (y - LIP) * 0.03, X, Y);
   return null;
 }
-const REACH = 84,
+const REACH = 92,
   TOP = 20,
-  DEEP = Math.ceil(LIP + OPEN) + 8,
-  /** One picture for each hundredth of a radian. */
+  DEEP = Math.ceil(LIP + OPEN) + 10,
+  /** One picture for each hundredth of a radian, without the ball of the clapper, which moves by itself. */
   frames = {};
 function bellFrame(a) {
   const k = Math.round(a * 100);
@@ -138,7 +148,7 @@ function bellFrame(a) {
       for (let i = 0; i <= REACH * 2; i++) {
         const x = i - REACH + 0.5,
           y = j - TOP + 0.5,
-          now = i < REACH * 2 ? bellAt(x * c + y * s, y * c - x * s, i, j, k / 100) : null;
+          now = i < REACH * 2 ? bellAt(x * c + y * s, y * c - x * s, i, j, Infinity) : null;
         if (now === was) continue;
         if (was) {
           q.fillStyle = was;
@@ -150,6 +160,22 @@ function bellFrame(a) {
     }
     return S;
   })());
+}
+/** A place on the bell, on the screen. */
+const onScreen = (a, x, y) => [AXLE[0] + x * Math.cos(a) - y * Math.sin(a), AXLE[1] + x * Math.sin(a) + y * Math.cos(a)];
+/** The ball of the clapper, over the picture of the bell. The rim covers what is behind it. */
+function clapper(lean, ball) {
+  const a = Math.round(lean * 100) / 100,
+    [s, c] = [Math.sin(a), Math.cos(a)],
+    [bx, by] = onScreen(a, ball, BALL[0]).map(Math.round),
+    R = Math.ceil(BALL[1]) + 1;
+  for (let Y = by - R; Y <= by + R; Y++)
+    for (let X = bx - R; X <= bx + R; X++) {
+      const [x, y, i, j] = [X + 0.5 - AXLE[0], Y + 0.5 - AXLE[1], X - AXLE[0] + REACH, Y - AXLE[1] + TOP],
+        at = [x * c + y * s, y * c - x * s, i, j],
+        now = bellAt(...at, ball);
+      if (now && now !== bellAt(...at, Infinity)) rect(X, Y, 1, 1, now);
+    }
 }
 
 // ---------- what stands still
@@ -263,17 +289,24 @@ function bracket() {
     rect(x + i - 1, 9, 1, 1, IRON[4]);
   }
 }
-/** The rope, tied to the clapper. It comes out over the far lip, so it is drawn after the bell. Its end is held by its own weight. */
-function rope(a) {
-  const [x0, y0] = [lag(a), BALL[0] + BALL[1] - 2],
-    from = AXLE[0] + x0 * Math.cos(a) - y0 * Math.sin(a),
-    y = AXLE[1] + x0 * Math.sin(a) + y0 * Math.cos(a);
+/** How far the hand has the rope, from 0 to 1. It is quickly pulled, and let go when the clapper strikes. */
+const hand = s => (s <= 0 ? 0 : s < PULL ? Math.sin(((s / PULL) * Math.PI) / 2) : Math.cos((s - PULL) / 190) * Math.exp((PULL - s) / 420));
+/** The rope, tied to the clapper. It comes out over the far lip, so it is drawn after the bell. Its end is held by its own weight, until somebody pulls it down and to the left. */
+function rope(a, ball, s) {
+  const [from, y] = onScreen(a, ball, BALL[0] + BALL[1] - 2),
+    held = hand(s),
+    end = AXLE[0] - held * 74,
+    // Let go, the rope throws a wave from one end to the other.
+    loose = s > PULL ? 9 * Math.min(1, (s - PULL) / 90) * Math.exp((PULL - s) / 380) : 0,
+    slid = Math.round(held * 14);
   for (let j = Math.round(y); j < H; j++) {
     const k = (j - y) / (H - y),
-      x = Math.round(from + (AXLE[0] - from) * k * 1.7 - Math.sin(k * 3) * a * 12);
+      sway = (AXLE[0] - onScreen(a, lag(a), BALL[0])[0]) * 0.7 * k - Math.sin(k * 3) * a * 12,
+      x = Math.round(from + (end - from) * k + sway + Math.sin(k * 8 - (s - PULL) / 70) * loose * Math.sin(k * Math.PI)),
+      q = j - slid + 100;
     rect(x - 2, j, 5, 1, INK);
-    rect(x - 1, j, 3, 1, (j + 1) % 4 < 2 ? '#c08a4c' : '#8a5a30');
-    rect(x - 1 + ((j >> 1) % 2), j, 1, 1, '#e8bc78');
+    rect(x - 1, j, 3, 1, (q + 1) % 4 < 2 ? '#c08a4c' : '#8a5a30');
+    rect(x - 1 + ((q >> 1) % 2), j, 1, 1, '#e8bc78');
   }
 }
 /** The stroke, seen as rings of dots that run outwards from the bell. */
@@ -288,24 +321,32 @@ function waves(t) {
     }
   }
 }
-/** How far the bell has swung to one side, in radians. Rung, it swings twice as far. */
+/** How far the bell has swung to one side, in radians. `since` is when the rope was pulled. The stroke of the clapper throws the bell to the left, the way the clapper came. */
 export function leaning(t, since) {
   if (!motion.on) return 0;
-  const more = since === null ? 0 : Math.min(1, (t - since) / 500);
-  return Math.sin(t / 760) * (0.08 + 0.07 * more);
+  const s = since === null ? 0 : t - since - PULL;
+  return Math.sin(t / 760) * 0.08 + (s > 0 ? 0.11 * Math.sin(s / 240) * Math.exp(-s / 2400) : 0);
+}
+/** The stroke is heard when the clapper meets the rim, or at once where nothing may move. */
+function sound() {
+  if (tolled) return;
+  tolled = true;
+  SFX.toll(0.8, 0.4);
 }
 const leave = () => {
+  sound();
   belfry.open = false;
   rung = ui.now;
 };
-/** Rings the bell. A second time does not wait for the end of the ring. */
+/** Pulls the rope, which rings the bell. A second time does not wait for the end of the ring. */
 export function strike() {
   if (rung !== null) {
     leave();
     return;
   }
   rung = ui.now;
-  SFX.toll(0.8, 0.4);
+  tolled = false;
+  if (!motion.on) sound();
 }
 /** Whether a key counts as "any key". Those that belong to the browser, or that only change other keys, do not, and neither does the one for the sound. */
 export const anyKey = k =>
@@ -313,7 +354,10 @@ export const anyKey = k =>
 export function drawBelfry() {
   const t = ui.now,
     since = rung === null ? 0 : t - rung,
-    a = leaning(t, rung);
+    a = leaning(t, rung),
+    pulled = motion.on ? since : 0,
+    ball = ballAt(a, pulled);
+  if (rung !== null && since >= PULL) sound();
   if (rung !== null && since > RINGS) {
     leave();
     rect(0, 0, W, H, '#000000');
@@ -331,9 +375,10 @@ export function drawBelfry() {
       0.35 + (i % 3) * 0.2,
     );
   }
-  if (rung !== null && motion.on) waves(since);
+  if (rung !== null && motion.on) waves(since - PULL);
   g.drawImage(bellFrame(a), AXLE[0] - REACH, AXLE[1] - TOP);
-  rope(a);
+  clapper(a, ball);
+  rope(a, ball, pulled);
   bracket();
   const x = 28,
     w = tw('The Ninth Bell') * 4;

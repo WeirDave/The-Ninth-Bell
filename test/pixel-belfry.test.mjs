@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { begin, frame, key, see, click, words } from './pixel-screen.mjs';
 const B = await begin({ bell: true }),
-  { belfry, anyKey, radius, bellAt, leaning } = await import('../pixel/belfry.js'),
+  { belfry, anyKey, radius, bellAt, leaning, ballAt, thrown, PULL } = await import('../pixel/belfry.js'),
   { ring, ringed } = await import('../pixel/focus.js'),
   { motion } = await import('../pixel/motion.js'),
   { ui } = await import('../pixel/draw.js');
@@ -48,14 +48,54 @@ test('the bell hangs from its beam without a gap, and hangs still where nothing 
   motion.on = false;
   assert.equal(leaning(1234, null), 0);
   motion.on = true;
-  for (let t = 0; t < 9000; t += 50) assert.ok(Math.abs(leaning(t, 0)) <= 0.15);
+  for (let t = 0; t < 9000; t += 50) assert.ok(Math.abs(leaning(t, 0)) <= 0.2);
 });
 test('the clapper hangs in the mouth of the bell, and nothing of it below the lip', () => {
   const iron = ['#16141c', '#2c2a36', '#4a4856', '#706e7e', '#a09eae'];
   for (const a of [-0.15, 0, 0.15]) {
     const at = [];
-    for (let y = 100; y < 150; y++) for (let x = -80; x < 80; x++) if (iron.includes(bellAt(x, y, x & 3, y & 3, a))) at.push([x, y]);
+    for (let y = 100; y < 150; y++)
+      for (let x = -80; x < 80; x++) if (iron.includes(bellAt(x, y, x & 3, y & 3, ballAt(a, 0)))) at.push([x, y]);
     assert.ok(at.length > 60, `${at.length} dots at ${a}`);
     for (const [x, y] of at) assert.ok(y < 126 && Math.abs(x) < 16, `${x}, ${y} at ${a}`);
+  }
+});
+test('the pull at the rope throws the clapper against the rim, and only then the bell swings and sounds', async () => {
+  const { SFX } = await import('../pixel/sound.js'),
+    toll = SFX.toll;
+  assert.equal(thrown(0), 0);
+  assert.ok(thrown(PULL / 2) < 0 && thrown(PULL / 2) > thrown(PULL));
+  assert.ok(thrown(PULL + 380) > 15, 'it swings back to the other side');
+  for (let s = 0; s < 1600; s += 10) {
+    assert.ok(Math.abs(ballAt(leaning(5000 + s, 5000), s)) <= Math.abs(thrown(PULL)));
+    if (s <= PULL) assert.equal(leaning(5000 + s, 5000), leaning(5000 + s, null));
+  }
+  assert.ok(leaning(5000 + PULL + 300, 5000) > leaning(5000 + PULL + 300, null) + 0.05);
+  let heard = 0;
+  SFX.toll = () => heard++;
+  try {
+    await frame(20);
+    belfry.open = true;
+    await frame();
+    await key('Enter');
+    assert.equal(heard, 0, 'the clapper is still on its way');
+    await frame(4);
+    assert.equal(heard, 1);
+    await frame(40);
+    assert.equal(heard, 1, 'one pull, one stroke');
+    belfry.open = true;
+    await frame();
+    await key('Enter');
+    await key('Enter');
+    assert.equal(heard, 2, 'a ring that is cut short is heard all the same');
+    await frame(20);
+    motion.on = false;
+    belfry.open = true;
+    await frame();
+    await key('Enter');
+    assert.equal(heard, 3, 'where nothing may move there is nothing to wait for');
+  } finally {
+    SFX.toll = toll;
+    motion.on = true;
   }
 });

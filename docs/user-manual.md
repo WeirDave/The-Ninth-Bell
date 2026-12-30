@@ -58,7 +58,7 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 
 **The title screen**
 
-The game opens with the great bell on its beam, high above Vessen at night. Any key, a click or a touch rings it, and the title follows. A second one skips the rest of the ring. After a key, the first button of the title has the [ring](#every-button-by-key), so that `Enter` goes straight on and the arrow keys choose another button. With "Shaking and flashing" turned off, the bell hangs still.
+The game opens with the great bell on its beam, high above Vessen at night. Any key, a click or a touch pulls the rope: the clapper strikes the bell, the bell swings, and the title follows. A second one skips the rest of the ring. After a key, the first button of the title has the [ring](#every-button-by-key), so that `Enter` goes straight on and the arrow keys choose another button. With "Shaking and flashing" turned off, the bell hangs still.
 
 <p align="center"><img src="images/title.png" width="720" alt="The title screen"></p>
 
