@@ -293,6 +293,32 @@ test('"Save to a file" asks where to put it, and uses the downloads only where i
   for (const how of ['there', 'none', 'downloads']) assert.match(outcome(how), /\.$/);
 });
 
+test('the screen "Backup" says what the browser can do with a file, and the line fits', async () => {
+  const { aboutFiles } = await import('../pixel/backup.js'),
+    { g, tw } = await import('../pixel/draw.js'),
+    was = g.drawImage,
+    lines = [];
+  assert.match(aboutFiles(true, false), /^"Share"/);
+  assert.match(aboutFiles(false, true), /cannot share files/);
+  assert.doesNotMatch(aboutFiles(false, true), /downloads/, 'it asks where to put the file');
+  const L = aboutFiles(false, false);
+  assert.match(L, /cannot share files or ask where to save.+downloads/);
+  settings(true);
+  press(366, 236);
+  g.drawImage = (s, x, y) => {
+    if (s.height === 9 && y === 222) lines.push([x, s.width - 1]);
+  };
+  frame();
+  g.drawImage = was;
+  settings(false);
+  settings(false);
+  assert.deepEqual(
+    lines.map(q => q[1]),
+    [tw(L)],
+  );
+  assert.ok(lines[0][0] >= 4 && lines[0][0] + tw(L) <= 476);
+});
+
 test('a file can be loaded during a game, which is left first and does not save itself over the loaded one', async () => {
   const { pause, paused, stepBack } = await import('../pixel/pause.js');
   other(gold(66));

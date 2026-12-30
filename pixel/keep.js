@@ -50,9 +50,11 @@ function download(name, text) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60000); // Some browsers fetch it only after the question where to put it.
 }
+/** Whether this browser can ask where to put a file. */
+export const canAsk = () => !!globalThis.showSaveFilePicker;
 /** Asks where to put a file and writes it there. A browser that cannot ask puts it with its downloads. It has to be called straight from a click or a tap. Returns what became of it, for `outcome`. */
 export async function save(name, text) {
-  if (globalThis.showSaveFilePicker) {
+  if (canAsk()) {
     let to = null;
     try {
       to = await globalThis.showSaveFilePicker({

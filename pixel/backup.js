@@ -1,7 +1,7 @@
 // The screen "Backup", which the settings lead to: the saved game as a file, and back again.
 import { W, CR, DIM, GOLD, GREEN, OR, big, dress, enlarged, mid, palOf, short, sprite, wash, wideButton } from './draw.js';
 import { SFX } from './sound.js';
-import { canShare, fileName, outcome, pick, save, share } from './keep.js';
+import { canAsk, canShare, fileName, outcome, pick, save, share } from './keep.js';
 import { leaderOf } from './classes.js';
 
 let open = false,
@@ -39,6 +39,14 @@ function people(L, y) {
 }
 const whereIs = S =>
   S.stage === 'done' ? 'This game is finished.' : `The party is in ${(S.depth && S.levels[S.depth]?.name) || 'Vessen'}.`;
+
+/** What the buttons do in this browser. Firefox on a phone can neither share a file nor ask, and a button that is only missing looks like a fault. */
+export const aboutFiles = (shares, asks) =>
+  shares
+    ? '"Share" gives the file to another app, such as Dropbox.'
+    : asks
+      ? 'This browser cannot share files with other apps.'
+      : 'This browser cannot share files or ask where to save. The file goes to its downloads.';
 
 /** `during` is given when it lies over a game, and leads from it to the title. */
 export function drawBackup(G, during = false) {
@@ -104,7 +112,7 @@ export function drawBackup(G, during = false) {
     });
   });
   if (says) mid(W / 2, 210, says.s, says.c);
-  if (shares) mid(W / 2, 222, '"Share" gives the file to another app, such as Dropbox.', DIM);
+  mid(W / 2, 222, aboutFiles(shares, canAsk()), DIM);
   wideButton(W / 2 - 55, 234, 110, 'Done', () => backup(false));
 }
 /** What is in the file, before anything here is replaced. */
