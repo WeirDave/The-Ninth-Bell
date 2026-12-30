@@ -25,7 +25,7 @@ globalThis.ImageData = class {
 };
 const K = await import('../pixel/walk.js'),
   { makeLevel } = await import('../pixel/dungeon.js'),
-  { fit, plot, signAt, markOf, SHEET, ASIDE, CROSS, HALF } = await import('../pixel/map.js');
+  { fit, plot, been, namesOn, PANE, signAt, markOf, SHEET, ASIDE, CROSS, HALF } = await import('../pixel/map.js');
 const base = +(process.env.SEED || 1) * 100;
 
 /** A hall in the shape of an L with one room above it: a platform with steps, a bell, and things to bump into. */
@@ -229,4 +229,42 @@ test('a click on a sign that lies beside its hall leads to what it stands for', 
   const s = plot(L, K.mapOf(L)).signs[0];
   assert.ok(Math.hypot(s.x - s.ax, s.y - s.ay) > HALF, 'it does not cover the hall');
   assert.equal(K.mapWay(s.x + 6, s.y + 6).S.t.id, 'c');
+});
+
+test('a room has its name on the map once the party has been in it, and not after a look through the door', () => {
+  const L = small(),
+    names = () => {
+      const M = K.mapOf(L);
+      return namesOn(L, M, plot(L, M), [], 1).map(n => n.L.join(' '));
+    };
+  for (let x = 2; x < 27; x++) L.seen[x + ',14'] = 1;
+  for (let y = 5; y < 14; y++) for (let x = 6; x < 11; x++) L.seen[x + ',' + y] = 1;
+  assert.deepEqual(names(), []);
+  for (let y = 2; y < 12; y++) for (let x = 4; x < 15; x++) L.seen[x + ',' + y] = 1;
+  assert.deepEqual(names(), ['A room']);
+});
+test('on every level all names are on the sheet, near their rooms, and none runs into another, however large the map is', () => {
+  for (let d = 1; d <= 6; d++) {
+    const L = makeLevel(base + d, d);
+    L.seen = {};
+    L.cells.forEach((c, y) => [...c].forEach((q, x) => q !== '#' && (L.seen[x + ',' + y] = 1)));
+    const M = K.mapOf(L),
+      known = new Set(M.cells.map(c => c.x + ',' + c.y)),
+      at = plot(L, M);
+    for (const k of [1, 1.5, 2, 5]) {
+      const N = namesOn(L, M, at, [], k);
+      assert.equal(N.length, M.rooms.filter(r => r.name && been(L, r, known)).length);
+      assert.ok(N.length > 3);
+      N.forEach((a, i) => {
+        assert.ok(
+          a.x - a.w / 2 >= PANE.x && a.x + a.w / 2 <= PANE.x + PANE.w && a.y - a.h / 2 >= PANE.y && a.y + a.h / 2 <= PANE.y + PANE.h,
+        );
+        for (const b of N.slice(i + 1))
+          assert.ok(
+            Math.abs(a.x - b.x) > (a.w + b.w) / 2 - 1 || Math.abs(a.y - b.y) > (a.h + b.h) / 2 - 1,
+            `level ${d}, ${k} times as large: ${a.L} and ${b.L}`,
+          );
+      });
+    }
+  }
 });

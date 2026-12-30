@@ -427,6 +427,8 @@ In the town and in the halls there is no tune, only slow, low notes that swell a
 
 `M`, or a click on the small map or on "(M)ap" below it, opens the large one. It keeps everything found so far and explains its own signs. A sign lies beside the hall, and a thin line leads from it to its place. A small cross, "Already used", stands where a chest was opened, a paper was read, a trap was dealt with or an encounter is over. Three small dots, "Unexplored" in the list of signs, stand where a hall that has been seen goes on into a part that nobody has seen yet. The line above it says what to do next.
 
+Every room that the party has been in has its name on the map, without "The". Other rooms have none yet. When the map is made twice as large or more, the names are written in larger letters.
+
 A click on a place that has been explored closes the map and walks the party there at a run, round rooms with enemies where it can. While the pointer is on the map, red dots show the way. A click on a sign, such as the stairs or a chest, leads up to it, and using it is left to `F`. Any walking or turning key, or a click in the hall, stops the party or sends it elsewhere. Doors with enemies behind them, traps that nobody has found, and encounters the party has not come to yet stop it as usual. A click beside the level only closes the map.
 
 The mouse wheel makes the level up to five times as large, round the pointer, and dragging then moves it. On a screen that is touched, two fingers do the same. The list of signs stays as it is. The map keeps its size until the next level and opens with the party in the middle. While it is larger, a click beside a hall leaves it open: `M`, `Esc` or the cross closes it.
