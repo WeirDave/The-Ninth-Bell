@@ -239,10 +239,10 @@ export const Doorway = {
     this.ui.dirty = true;
     return true;
   },
-  /** What these enemies would bring if they were beaten. */
+  /** What these enemies would bring if they were beaten, with what the party earns on top by going on without resting. */
   worthOf(L) {
     const D = LEVELS[this.levelId].depth;
-    return L.reduce((n, f) => n + Math.round(f.M.xp * (D === 1 ? 1.7 : 1) * this.diff.xp), 0);
+    return L.reduce((n, f) => n + Math.round(f.M.xp * (D === 1 ? 1.7 : 1) * this.diff.xp * (1 + this.unrested())), 0);
   },
   /** They are not there any more, without a fight and without leaving anything. */
   sendOff(L) {
