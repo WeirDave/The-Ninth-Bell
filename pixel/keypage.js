@@ -46,14 +46,14 @@ export function drawKeys() {
   big(W / 2, 8, 'Keys', '#ffd860', 2);
   mid(W / 2, 28, 'Click a row, and press the new key for it. A key that had another use changes places.', DIM);
   USES.forEach(([c, n], i) => {
-    const x = i < 11 ? 8 : 244,
-      y = 41 + (i % 11) * 15,
-      b = { x, y, w: 228, h: 15 },
+    const x = i < 12 ? 8 : 244,
+      y = 41 + (i % 12) * 14,
+      b = { x, y, w: 228, h: 14 },
       on = waits === c;
-    if (on || inBox(b)) rect(x, y, 228, 15, on ? '#4a281e' : '#2a1e30');
-    text(x + 6, y + 4, n, CR);
-    right(x + 222, y + 4, on ? 'Press a key' : labelOf(c), on ? GOLD : OR);
-    button(x, y, 228, 15, () => {
+    if (on || inBox(b)) rect(x, y, 228, 14, on ? '#4a281e' : '#2a1e30');
+    text(x + 6, y + 3, n, CR);
+    right(x + 222, y + 3, on ? 'Press a key' : labelOf(c), on ? GOLD : OR);
+    button(x, y, 228, 14, () => {
       SFX.tick();
       says = null;
       waits = on ? null : c;

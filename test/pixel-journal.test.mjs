@@ -400,7 +400,7 @@ test('J opens it in the street and in the halls, and J, F, Enter, Escape and the
     press('j');
     click(437, 12);
     assert.ok(!J.journal.open);
-    const b = [454, 248];
+    const b = [454, 258];
     click(...b);
     assert.ok(J.journal.open, 'the button "Journal"');
     click(437, 12, 'touch');
@@ -508,7 +508,7 @@ test('the button stands clear of the words in the street, in every house and on 
     ui.ptr = { x: -1, y: -1 };
     frame();
     const b = ui.hot.find(q => q.s === '(J)ournal'),
-      L = new Set(words.filter(([x, y, w]) => y > 224 && x < 477 && x + w > 432).map(q => q.join('/')));
+      L = new Set(words.filter(([x, y, w]) => y > 249 && x < 478 && x + w > 417).map(q => q.join('/')));
     // The list for comparing everybody at the inn covers the bottom, and the key still works there.
     // Only its name and its key.
     if (b) assert.equal(L.size, 2, `${where}: ${[...L]}`);

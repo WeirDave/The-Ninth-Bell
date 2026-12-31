@@ -279,7 +279,7 @@ You won! Here's what happens now:
 
 ### When to go back to town
 
-Go back when you're out of potions, or when the row at the bottom says "Out of spells" or "Out of prayers". Going back costs you nothing. The rooms you've cleared stay cleared.
+Go back when you're out of potions, or when the row at the bottom says "Out of spells" or "Out of prayers". Press `B` at any time to see what everybody has left, and whether you should rest. Going back costs you nothing. The rooms you've cleared stay cleared.
 
 Two buildings patch you up, and it's easy to mix them up:
 
