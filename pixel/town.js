@@ -1821,7 +1821,8 @@ function store(G, shop) {
   const S = G.S,
     forge = shop === 'forge',
     m = Shop.member(S, held.who) || S.party[0],
-    goods = forge ? Shop.armsFor(S) : ['potion', 'camp', ...(S.stock || [])],
+    finds = Shop.findsAt(S, forge),
+    goods = [...(forge ? Shop.armsFor(S) : ['potion', 'camp']), ...finds],
     tip = ui.tip;
   held.who = m.id;
   // What was marked can be sold out, or handed on.
@@ -1846,13 +1847,13 @@ function store(G, shop) {
   else keeper(G, 'pell', 'Pell', 'Pays half for what is sold.');
   // The forge has many weapons and shows them small. Pell has a few things, and room for their prices.
   const n = forge ? 21 : 42,
-    cols = forge ? 9 : 5;
+    cols = forge ? 10 : 5;
   goods.forEach((k, i) => {
-    const x = LEFT.x + 4 + (i % cols) * (forge ? 25 : 45.5),
+    const x = LEFT.x + 4 + (i % cols) * (forge ? 22.6 : 45.5),
       X = Math.round(x),
       y = (forge ? 75 : 77) + Math.floor(i / cols) * 23,
       plain = k === 'potion' || k === 'camp',
-      it = plain ? k : forge ? Shop.newArm(k) : k,
+      it = plain || finds.includes(k) ? k : Shop.newArm(k),
       cost = k === 'potion' ? Shop.potionCost(S) : k === 'camp' ? Shop.campCost(S) : Shop.askedFor(S, it);
     cell(X, y, n, plain ? k : picFor(it, m), {
       plus: plain ? 0 : it.k ? it.plus : numberOf(it),
@@ -1899,7 +1900,7 @@ function store(G, shop) {
             : {
                 n: `For ${m.name}`,
                 d: forge
-                  ? `Buy a weapon on the left, or choose the weapon or the armour that ${m.name} wears to improve it.${
+                  ? `Buy weapons and armour on the left, or choose the weapon or the armour that ${m.name} wears to improve it.${
                       Shop.mayTrade(m) ? ` The ${WEAPONS[weaponOf(m)].n} can be exchanged once, for nothing.` : ''
                     }`
                   : `Whatever is bought goes into the bag of ${m.name}. The arrows beside the name show somebody else.`,
