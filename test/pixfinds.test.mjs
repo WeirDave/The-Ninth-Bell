@@ -222,7 +222,7 @@ test('the words of a find in a saved game are those of today', () => {
 test('a saved game keeps the finds that somebody wears', () => {
   const g = setup('cleric', { main: PX.itemOf('vespers'), legs: PX.itemOf('greaves'), belt: PX.itemOf('lantern') });
   g.save('1');
-  assert.ok(g.load('1'));
+  assert.ok(g.load(M.Game.name('1')));
   const E = g.hero.ch.equip;
   assert.deepEqual(
     [E.main, E.legs, E.belt].map(i => PX.keyOf(i)),

@@ -99,7 +99,7 @@ test('each kind of weapon remembers the way that was chosen for it, and a save k
   assert.equal(h.ch.how.mace, 'trip', 'a mace cannot slice');
   assert.equal(h.ch.how.longsword, 'slice');
   g.save('1');
-  assert.ok(g.load('1'));
+  assert.ok(g.load(M.Game.name('1')));
   assert.deepEqual(g.hero.ch.how, { longsword: 'slice', mace: 'trip' });
 });
 test('a harder blow hits less often and does more damage, and a thrust at the gaps does the reverse', () => {

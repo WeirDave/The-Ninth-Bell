@@ -93,7 +93,6 @@ const Undo = await import('../pixel/undo.js'),
   Who = await import('../pixel/whois.js'),
   { motion } = await import('../pixel/motion.js');
 const { game } = await import('./sim/games.mjs');
-(await import('../pixel/belfry.js')).belfry.open = false;
 await import('../pixel/view.js');
 const B = globalThis.bell;
 
@@ -345,9 +344,10 @@ test('nobody who has won a fight sees the help, until they ask for it', async ()
   assert.ok(!helpShown());
   await press('Escape');
   assert.equal(Pause.paused(), 'menu');
-  await press('ArrowDown');
+  for (let i = 0; i < 3; i++) await press('ArrowDown');
   await press('Enter');
   assert.equal(Pause.paused(), 'how');
+  await push(ui.hot.find(b => b.s === 'Fights'));
   const wide = ui.hot.find(b => b.w === 180);
   await push(wide);
   assert.ok(Help.helping(B.S));
@@ -598,11 +598,13 @@ test('the menu lies over the game, which stands still, and everything on it fits
   assert.equal(B.F.round, round);
   assert.ok(!h.passed);
   for (const [down, what] of [
-    [1, 'how'],
-    [2, 'settings'],
-    [3, 'help'],
-    [4, 'log'],
-    [5, 'yield'],
+    [1, 'save'],
+    [2, 'load'],
+    [3, 'how'],
+    [4, 'settings'],
+    [5, 'help'],
+    [6, 'log'],
+    [7, 'yield'],
   ]) {
     await press('Escape');
     for (let i = 0; i < down; i++) await press('ArrowDown');
@@ -627,7 +629,7 @@ test('"Give up" asks first, and leads to the defeat, which the keys answer', asy
   await fight();
   const ask = async () => {
     await press('Escape');
-    for (let i = 0; i < 5; i++) await press('ArrowDown');
+    for (let i = 0; i < 7; i++) await press('ArrowDown');
     await press('Enter');
     assert.equal(Pause.paused(), 'yield');
   };

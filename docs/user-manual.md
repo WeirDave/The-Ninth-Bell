@@ -75,7 +75,7 @@ Want to know what you're allowing? The start file is a short piece of text. Open
 
 **The title screen**
 
-The game opens on the great bell, high above Vessen at night. Press any key, click or tap to ring it, and the title appears. Do it again to skip the rest of the ring. If you used a key, `Enter` starts the first button straight away and the arrow keys pick another one. With "Shaking and flashing" turned off, the bell hangs still.
+The game opens on the great bell, high above Vessen at night, with all of the buttons below it. The 3D version opens the same way. Click the bell to ring it. With "Shaking and flashing" turned off, it hangs still.
 
 <p align="center"><img src="images/title.png" width="720" alt="The title screen"></p>
 
@@ -83,17 +83,18 @@ The game opens on the great bell, high above Vessen at night. Press any key, cli
 |---|---|
 | **Continue** | Goes on with the saved game. Shown only if there is one. |
 | **The last page** | Takes the place of "Continue" once a game has reached its ending. |
-| **New game** | Begins again. If there is a saved game, it asks first, and says what becomes of that one. See [Saved Games](#saved-games). |
-| **Saved games** | Chooses one of three games. See [Saved Games](#saved-games). |
+| **New game** | Starts a new game in the next empty place. There are three. It only asks which game makes room if all three are taken. See [Saved Games](#saved-games). |
+| **Load game** | Goes on with any of your saves. See [Saved Games](#saved-games). |
+| **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). You see it once a game of yours has come to an end. |
+| **How to play** | Pages about the game, the halls, fights, the dice, magic and Vessen, and a list of the keys. Handy if you don't want to leave the game to look something up. |
 | **Settings** | See [Settings](#settings). |
 | **Help** | The guides, where to report a problem, and "About". See [Help](#help). |
-| **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). Shown after the first game that has come to an end. |
 | **Version … is out** | See [Updating](#updating). Shown below the buttons when there is a newer version. |
 | **Full screen** | Only with a mouse. Fills the screen at once. "New game" and "Continue" do so as well, unless the [setting](#settings) is off. "In a window" leads back, and turns the setting off. Shown only where the browser allows it. |
 | **3D version** | Opens the other version. See [Changing between the versions](#changing-between-the-versions). |
 | **Quit** | Closes the window. Not shown on the web page. |
 
-The version number is to the right of the game's name. The speaker in the upper right corner of every screen turns the sound off and on.
+The version number is to the right of the game's name. Below the buttons, you can see who "Continue" goes on with, and where they are. The speaker in the upper right corner of every screen turns the sound off and on.
 
 **The menu**
 
@@ -102,7 +103,9 @@ Click "(Home) Menu" at the upper left, or press `Home`. That works anywhere in a
 | Button | What it does |
 |---|---|
 | **Go on** | Closes the menu |
-| **How to fight** | A page with the rules of a fight and its keys. "Help during a fight" on it brings the [help](#help-in-the-first-fight) back, or turns it off. |
+| **How to play** | The same pages as on the title screen. During a fight, they open with the rules of a fight. "Help during a fight" there brings the [help](#help-in-the-first-fight) back, or turns it off. |
+| **Save** | Writes a save of your own. See [Saved Games](#saved-games). |
+| **Load game** | Goes on with another save. See [Saved Games](#saved-games). |
 | **Settings** | See [Settings](#settings) |
 | **Help** | See [Help](#help) |
 | **What has happened** | In a fight only: [the record](#the-record-of-the-fight) |
@@ -139,13 +142,13 @@ If you have a game going, you're asked how you want to go:
 |---|---|
 | **Take the party along** | The party goes on in the other version |
 | **Go without the party** | Only the version changes |
-| **Save the party to a file** | For another browser or another device. Load the file in the other version, under "Backup" in the pixel version or "Load" in the 3D version. |
+| **Save the party to a file** | For another browser or another device. Load the file in the other version, under "Backup" in the pixel version or "Load game" in the 3D version. |
 
 The game you're leaving is saved first, and "Continue" on its title screen picks it up again. If your browser can't save it, the game tells you, and only leaves if you click a second time.
 
 **Taking your party along.** You can do this whenever you're in Vessen and nothing else is going on, but not after an ending. The other version meets your party on its title screen and asks:
 
-- **"Go on with them"** starts in Vessen, or carries on the game that this party left there before. If that replaces another game, the other one is kept. Look for "Bring back the earlier game" under "Settings" in the pixel version, or "Earlier autosave" under "Load" in the 3D version.
+- **"Go on with them"** starts in Vessen, or carries on the game that this party left there before. If that replaces another game, the other one is kept as "Earlier autosave" under "Load game".
 - **"Not now"** asks again next time.
 - **"Leave them there"** stops asking. Their own game is still waiting where they came from.
 
@@ -721,7 +724,7 @@ As soon as there are two of you, Pell asks for help: a skeleton has walked into 
 
 ### Help in the first fight
 
-Until you've won your first fight, a line at the top tells you what you can do right now. "Hide help" beside it turns it off. To get it back, open "Menu", then "How to fight", then "Help during a fight".
+Until you've won your first fight, a line at the top tells you what you can do right now. "Hide help" beside it turns it off. To get it back, open "Menu", then "How to play", then "Fights", then "Help during a fight".
 
 ### How a fight is won
 
@@ -1111,11 +1114,9 @@ Finished the game and want it harder? Once you've seen an ending, "Extra rules" 
 At the bottom of the page:
 
 - **"Keys"** and **"Text size: Normal"** lead to [other keys](#changing-the-keys) and [larger letters](#large-text).
-- **"Delete saved game"**, at the lower left, shows who's in it and asks first.
 - **"Backup"**, at the lower right, [saves your game to a file or loads one](#backup). The version of the game is below it.
-- **"Bring back the earlier game"** is above "Backup", when there is one.
 
-During a game, "Delete saved game" and "Bring back the earlier game" are grey. You can only use them from the title screen. See [Saved Games](#saved-games).
+Looking for a way to delete a game? That's under ["Load game"](#saved-games) on the title screen.
 
 ---
 
@@ -1123,8 +1124,12 @@ During a game, "Delete saved game" and "Bring back the earlier game" are grey. Y
 
 **You don't have to save.** The game does it for you after every action, even in the middle of a fight. Close it whenever you like.
 
-- **You can have three games at once.** "Saved games" on the title screen shows who's in each, and lets you choose which one "Continue" and "New game" are about. If your game is from before there were three, it's "Game 1".
-- **Started a new game over an old one?** The old one is kept, unless it was over. "Bring back the earlier game" under "Settings" swaps the two. Only the last one is kept, for each of the three places.
+- **You can have three games at once.** "New game" takes the next empty place. If all three are taken, it asks which one makes room, and nothing is replaced until the new game begins.
+- **Each game has an autosave and three saves of your own.** The autosave is the one the game writes by itself. For your own, choose "Save" in the menu during a game, and then "Save 1", "Save 2" or "Save 3". It asks before it replaces one. If you play with a lost fight as the end of the game, you only get the autosave.
+- **"Continue"** goes on with the game you played last. **"Load game"**, on the title screen and in the menu, shows the saves of all three.
+- **Loaded an old save by mistake?** The autosave from before is kept as "Earlier autosave", also under "Load game". Only the last one is kept for each game.
+- **"Delete this game"**, under "Load game" on the title screen, removes a game with all of its saves. It asks first.
+- If your game is from before there were three, it's "Game 1".
 - The settings and "Earlier games" are the same for all three.
 - Saved games from earlier versions keep working.
 
@@ -1148,9 +1153,29 @@ Use this to keep a copy, or to move your game to another browser, another device
 |---|---|
 | **Save to a file** | Writes the game you've chosen and the list "Earlier games" to a file. The name says who's in it and when, such as `The Ninth Bell - Backup - Marrin - 2026-12-30 14.05.txt`. Your browser asks where to put it. Safari and Firefox can't ask, so they put it with your downloads. |
 | **Share** | Opens the share menu of your device with the same file, to send it to another device or to an app such as Dropbox. You only see it if your browser can share files. Chrome on Android can. Firefox on Android can't, and a line below the buttons says so. |
-| **Load from a file** | Reads a file you saved or shared. The name ends in `.txt`, or in `.json` if you saved it before version 4.110.0. It shows you who's in it, and asks before it replaces the game you've chosen. |
+| **Load from a file** | Reads a file you saved or shared. The name ends in `.txt`, or in `.json` if you saved it before version 4.110.0. It shows you who's in it. The game goes on in its own place if it's one of your three, and gets an empty place if it isn't. It asks before it replaces anything. |
 
 If you load a file during a game, you land on the title screen. Click "Continue" to go on with it. Your settings aren't in the file.
+
+### The save folder
+
+**Want to play on two computers?** The game can also write every save into a folder on your computer. Choose one that's shared, such as a folder in Dropbox, and your games turn up on the other computer too. This works in Chrome and Edge on a computer, in both versions. Other browsers and phones don't let a page write into a folder, so use "Save to a file" there.
+
+1. In the pixel version, open "Settings", then "Backup". In the 3D version, open "Load game" or "Save".
+2. Click "Choose a save folder".
+3. Your browser asks which folder, and whether the game may write there. Say yes. If you play both versions, choose the same folder in both.
+
+Good to know:
+
+- **The files are copies.** Your browser still has the games.
+- **The autosave file can be a few minutes behind.** It's written every three minutes at most, and when you leave a game or hide the window. If the window closes abruptly, the last few minutes may be missing from the file. "Save 1" to "Save 3" are written at once.
+- **To see what's in the folder,** open "Load game" and click "Save folder" in the pixel version, or "Load from the folder" in the 3D version. Each version shows its own saves. A game goes on in its own place, or gets an empty one.
+- **If you played on the other computer,** "Continue" tells you that the game is newer in the save folder, and asks which one you want. Nothing is replaced before you answer. An older file from another computer is kept beside the new one, with "other computer" in its name.
+- **After a restart, your browser may want to be asked again.** The title screen says that the save folder isn't connected. Click that to reconnect it. Until you do, nothing is written there, but the game itself still saves as always.
+- Each save has its own file, such as `The Ninth Bell - Pixel - Marrin (b) - Autosave.txt`. "Load from a file" reads them too.
+- "Stop using the folder" leaves the files where they are. So does deleting a game.
+
+**Give Dropbox time to finish before you switch computers.** The game can only see what has arrived.
 
 ### If something is damaged
 
@@ -1499,7 +1524,7 @@ Did you extract the whole ZIP? The start file needs `The Ninth Bell.html` beside
 Some browsers don't let a tab close itself. Close the tab, or press `Alt`+`F4`.
 
 **My saved game is gone.**
-It's probably still there. Open the game the same way as before: the web page, the start file and the HTML file [each keep their own](#saved-games). A private window is the exception, because it forgets everything when you close it. If you made a file with ["Backup"](#backup), load that.
+It's probably still there. Open the game the same way as before: the web page, the start file and the HTML file [each keep their own](#saved-games). A private window is the exception, because it forgets everything when you close it. If you made a file with ["Backup"](#backup), or you use a [save folder](#the-save-folder), load it from there.
 
 **The update doesn't work.**
 The updater's window says why, and your game stays the way it was. If Windows asks whether to run the file, choose "More info" and "Run anyway", or "Run". You can always [put the new version in by hand](#updating).

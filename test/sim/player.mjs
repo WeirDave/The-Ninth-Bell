@@ -123,7 +123,7 @@ for (let i = 0; i < STEPS; i++) {
     const [x, y] = B.spot(to.x, to.y, F.h?.[to.y]?.[to.x] || 0);
     await doIt(`click ${to.kind || to.id}`, () => click(x, y - 6));
     await doIt('rest', rest);
-  } else if (r() < 0.35 && words().some(q => /\(Esc\) Back|^Settings$|^Done$|How to fight|Talents and ability/.test(q)))
+  } else if (r() < 0.35 && words().some(q => /\(Esc\) Back|^Settings$|^Done$|How to play|Talents and ability/.test(q)))
     await doIt('key Escape', () => key('Escape'));
   else if (inFight() && n < 0.6) await doIt('Space', async () => (await key(' '), await rest()));
   else if (S?.stage === 'walk' && !inFight() && n < 0.45)

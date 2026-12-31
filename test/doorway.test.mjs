@@ -249,7 +249,7 @@ test('what was tried is in the saved game, and cannot be tried again after loadi
   g.stepBack();
   assert.ok(g.save('1') !== false);
   const T = JSON.parse(JSON.stringify(g.levels.l1.tries));
-  assert.ok(g.load('1'));
+  assert.ok(g.load(M.Game.name('1')));
   assert.deepEqual(JSON.parse(JSON.stringify(g.levels.l1.tries)), T);
 });
 test('every enemy who counts as one of the dead at a door is one, and none is left out', () => {

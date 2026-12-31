@@ -65,7 +65,7 @@ Now click **New game**. The story is told in four pictures. Click **Go on** to t
 
 **One key to remember:** when a button has `(F)` in front of it, pressing `F` does the same as clicking it. You can play all of this with the mouse, though. On a phone or tablet, tap where this guide says click.
 
-You can close the game whenever you like. When you come back, click **Continue** on the title screen.
+You can close the game whenever you like. When you come back, click **Continue** on the title screen. "New game" doesn't touch the game you have: there's [room for three](user-manual.md#saved-games).
 
 ## 2. Make your character
 
@@ -307,8 +307,8 @@ A sign with an exclamation mark means that somebody there has something new to s
 | What's happening | What to do |
 |---|---|
 | I don't know where to go. | Read the line at the top of the screen, or open the journal with `J`. |
-| I don't know what to do in a fight. | Click "Suggest". For a full explanation, open "Menu" and then "How to fight". |
-| The help at the top of a fight is gone. | It stops after your first win. "How to fight" in the menu has all of it. |
+| I don't know what to do in a fight. | Click "Suggest". For a full explanation, open "Menu" and then "How to play". |
+| The help at the top of a fight is gone. | It stops after your first win. "How to play" in the menu has all of it. |
 | My spell is greyed out. | It's used up. Spells and prayers come back after a night at the inn. |
 | I slept at the inn, and everybody is still hurt. | The inn doesn't heal wounds. Go to the chapel. |
 | My attacks keep missing. | Attack from two sides: with a friend on the far side of the enemy, you both hit more often. |

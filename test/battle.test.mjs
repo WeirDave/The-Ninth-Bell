@@ -158,7 +158,7 @@ test('kills teach the party about a creature, and the save remembers it', () => 
   const o = g.hitChance(g.hero, L[3]);
   assert.ok(o.need >= 2 && o.need <= 20 && o.pct === (21 - o.need) * 5);
   g.save('1');
-  assert.ok(g.load('1'));
+  assert.ok(g.load(M.Game.name('1')));
   assert.equal(g.know('zombie').kills, 3);
 });
 test('an account is given when the fight ends', () => {

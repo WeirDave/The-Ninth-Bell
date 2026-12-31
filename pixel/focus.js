@@ -29,7 +29,7 @@ export function open(b, hot) {
 }
 /** The buttons that the ring goes to, in the order in which one reads: row by row. What lies over the whole screen, and only means "anywhere", is left out. */
 export function stops(hot) {
-  const L = hot.filter(b => (b.fn || b.tipKey) && b.w * b.h < (W * H) / 2 && open(b, hot)).sort((a, b) => a.y - b.y || a.x - b.x),
+  const L = hot.filter(b => (b.fn || b.tipKey) && !b.toy && b.w * b.h < (W * H) / 2 && open(b, hot)).sort((a, b) => a.y - b.y || a.x - b.x),
     rows = [];
   for (const b of L) {
     const r = rows.at(-1);

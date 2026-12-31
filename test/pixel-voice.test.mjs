@@ -22,9 +22,11 @@ test('the title is read out, and the ring tells which button it is on', async ()
   assert.match(spoken.join(' '), /The Ninth Bell\. Something is ringing under the abbey/);
   assert.equal(spoken.join(' ').match(/The Ninth Bell/g).length, 1);
   const s = await heard(async () => {
-    for (let i = 0; i < 6; i++) await key('Tab');
+    // Six buttons, and the speaker after them.
+    for (let i = 0; i < 7; i++) await key('Tab');
   });
   assert.match(s, /^New game$/m);
+  assert.match(s, /^How to play$/m);
   assert.match(s, /^Settings$/m);
   assert.match(s, /^Sound on or off$/m);
 });

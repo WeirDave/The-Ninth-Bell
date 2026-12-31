@@ -106,7 +106,7 @@ test('"Not now" lets the party wait, and "Leave them there" ends the question', 
   }
 });
 
-test('the autosave that a party takes the place of is kept', async () => {
+test('a party gets an empty place, and when there is none, the autosave that it takes the place of is kept', async () => {
   const U = await playing(),
     { Game } = U.M;
   U.g.trySave();
@@ -116,6 +116,15 @@ test('the autosave that a party takes the place of is kept', async () => {
   U.g.world = null;
   U.ui.open('guests');
   U.btn('Go on with them').click();
+  assert.equal(Game.at, 2);
+  assert.equal(Game.peek('auto').name, 'Ada');
+  assert.equal(Game.peek('2.auto').party.length, 2);
+  localStorage.setItem('ninthbell.3.auto', Game.raw('auto'));
+  Game.choose(1);
+  U.ui.guest = { ...sent(5), journey: 'another' };
+  U.ui.open('guests');
+  U.btn('Go on with them').click();
+  assert.equal(Game.at, 1);
   assert.equal(Game.peek('before').name, 'Ada');
   assert.equal(Game.peek('auto').party.length, 2);
 });
