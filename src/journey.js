@@ -1013,7 +1013,7 @@ function arrive(R, save) {
     had[p.tid] = a.ch;
     Object.assign(ch, { equip: copy(a.ch.equip) || {}, alt: copy(a.ch.alt) || {} });
   }
-  // Before version 4.128.0 the pixel version knew nothing of the other potions, so none of them can have been drunk there.
+  // Before version 4.130.0 the pixel version knew nothing of the other potions, so none of them can have been drunk there.
   s.pack = handIn(R, refill(stay, R.brews, K.brewed), C, isNew, had);
   const heal = R.potions > 0 && Object.assign(sound(K.heal) && HEAL(K.heal) ? tidy(K.heal) : potion('heal'), { qty: R.potions });
   if (heal) s.pack.unshift(heal);

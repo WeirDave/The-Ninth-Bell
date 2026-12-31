@@ -181,7 +181,7 @@ function battle(F, party) {
   floor(F);
   if (!F.bell) lost('bell');
   need(F, 'n', 'depth seed s round next seal toll potions');
-  /* missing before version 4.128.0 */ F.brews = brewsIn(F.brews);
+  /* missing before version 4.130.0 */ F.brews = brewsIn(F.brews);
   need(F, 's', 'goal side');
   need(F, 'a', 'units home lairs');
   need(F, 'o', 'surf', {});

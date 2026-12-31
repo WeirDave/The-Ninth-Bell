@@ -8,11 +8,14 @@ import { report } from './report.js';
 import { VERSION_NOW } from './versions.js';
 
 /** Whether the page is open. Called without a value, it only says so. */
-let open = false;
+let open = false,
+  /** What became of a report. */
+  said = '';
 export const helpPage = v => {
   const was = open;
   if (v !== undefined && v !== was) {
     open = v;
+    said = '';
     SFX.tick();
   }
   return was;
@@ -31,13 +34,13 @@ const PARTS = [
   ],
   [
     'Problems and questions',
-    ['map_trap', 'Report a problem', 'Saves a log to your downloads and opens the form for it. Needs a free GitHub account.'],
+    ['map_trap', 'Report a problem', 'Opens a form and saves a log file. Drag the file into the form. Needs a free GitHub account.'],
     ['event', 'Get help', 'Answers to common problems, and where to ask.', SUPPORT],
   ],
 ];
 const send = G => {
   SFX.tick();
-  report(PIXEL, G.toFile);
+  said = report(PIXEL, G.toFile);
 };
 function card(x, y, w, h, [k, name, says], f) {
   const on = inBox({ x, y, w, h }),
@@ -65,7 +68,8 @@ export function drawHelpPage(G) {
   text(12, 174, 'The game', GOLD);
   const version = VERSION_NOW ? `Pixel version ${VERSION_NOW}.` : 'The pixel version.';
   card(10, 185, 460, 34, ['core_toll', 'About', `${version} Who made it, the licenses, and what the game sends.`], () => about(true));
-  text(12, 246, 'The first four open on the web, in a new tab.', DIM);
+  if (said) wrap(said, W - 144).forEach((l, i) => text(12, 236 + i * 11, l, GOLD));
+  else text(12, 246, 'The first four open on the web, in a new tab.', DIM);
   wideButton(W - 120, 238, 110, 'Done', () => helpPage(false));
   cursorAt('away');
 }
