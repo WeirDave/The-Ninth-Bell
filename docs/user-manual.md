@@ -158,6 +158,7 @@ Here's what makes the trip:
 |---|---|
 | **People** | With their class, or both classes, and their level, hit points, talents and spells. The 3D version has two levels more than the pixel version, and somebody of level 9 or 10 has level 8 there until they are back. |
 | **Things** | All of them. What only one version has, such as some rings of the 3D version, waits and is back when the party is. |
+| **Potions** | All of them, of every kind |
 | **Gold** | One gold piece of the pixel version is five in the 3D version, where most prices are higher |
 | **Story** | What has been done stays done: bosses, quests, encounters and what was said. Nothing is paid for twice. |
 | **Levels** | Each version has its own, and the party can go down as far as it has come. The old cistern is a different place in each. |
@@ -405,6 +406,8 @@ Bastien makes your weapons and armour better. Click the weapon or the body armou
 
 **Weapons for sale:** every ordinary weapon for 50 gold, and a few rarer ones that change after every trip. An ordinary one starts without improvements, and a rarer one at +1. See [Weapons](#weapons).
 
+**Finds for sale:** three finds are for sale in Vessen after every trip, rolled on the same [table](#magic-weapons-armour-and-other-finds) as the ones in the abbey. Bastien sells the weapons and armour among them, including shields, helms, gloves and boots. Pell sells the rest. The rarest only show up once you've reached the fifth level of the halls.
+
 **Improvements stay on the weapon.** They don't follow you to a new one, but they're still there if you go back to the old one. Armour works the same way: while you wear magic armour, the improvements on your ordinary armour don't count.
 
 **Magic weapons and armour** can be improved too, up to the same limit. A Short Bow +1 becomes a Short Bow +2 for the price of the second step. The only thing he can't improve is a find with a name of its own, such as The Old Guard +2.
@@ -436,8 +439,9 @@ It works for casters too: a mage's bronze hits the enemy that a spell hurts most
 The price is under each thing. See [Buying, selling and sharing](#buying-selling-and-sharing) for how the buttons work.
 
 - **Healing potions**, 25 gold each. Don't go down without a few.
+- **Six other potions**, for hard fights. They cost more, and one of each goes a long way. See [Potions](#potions).
 - **Camping gear**, 75 gold, and 20 more for each level you've reached. It lets you [rest](#resting) without walking home.
-- **Three finds**, rolled on the same [table](#magic-weapons-armour-and-other-finds) as the ones in the abbey. The rarest only show up once you've reached the fifth level of the halls.
+- **Rings, necklaces and the Lantern of Small Hours**, when one of them is among the three [finds for sale](#the-forge). Often there's none. Weapons and armour are sold at the forge.
 - **Trap parts** you've taken from disarmed traps. Pell buys these but doesn't sell them. "Sell trap parts", beside his picture, sells them all at once for what you were promised when you found them.
 
 ### The schoolhouse
@@ -805,9 +809,12 @@ You don't have to learn them. Point at a portrait or a figure, and the game list
 | Blue shield | Shielded |
 | Grey stones | Stoneskin |
 | Pink heart | Aided |
+| Orange arrow | Great Strength (potion) |
+| Blue drop | Resists fire (potion) |
+| Green bottle | Antidote (potion) |
 | Blue hammer | Hammer |
 | Three figures | Mirror Image |
-| Two gold arrowheads | Acts twice (Haste) |
+| Two gold arrowheads | Acts twice (Haste, or a Potion of Speed) |
 | Eye | Hidden |
 | Broken blue ring | Invisible |
 | Crossed swords | Ready |
@@ -849,6 +856,26 @@ Anything meant for one of your own people, such as Cure Wounds, a healing potion
 While you point at a portrait, an arrow and a green square show you where that person is. The box above it says "Click to heal" or "Click to cast it", or why you can't, such as "Out of range" or "Not hurt". It works the same way for somebody who has fallen. On a touch screen, the first tap shows you this and the second one does it.
 
 If you change your mind, "Move" (`W`) puts the choice away, and clicking a portrait chooses who has the turn again.
+
+### Potions
+
+Pell sells seven kinds. The whole party shares them, and anybody can drink one or give it to somebody on the next square. Either way it takes the action.
+
+| Potion | Gold | What it does |
+|---|---|---|
+| **Healing Potion** | 25 | Heals 2d4+6 hit points (8 to 14), and gets the fallen up |
+| **Strong Healing** | 75 | Heals 6d4+6 hit points (12 to 30), and gets the fallen up |
+| **Great Strength** | 90 | For the rest of the fight, blows from close by hit 10% more often and do 5 more damage. It does nothing for bows, throws and spells. |
+| **Speed** | 85 | Whoever drinks it can move and act twice in this round, and in the next two |
+| **Invisibility** | 65 | Enemies can't see whoever drinks it until they attack, cast something or use anything. Pell has it once you've been on the second level. |
+| **Antidote** | 30 | Ends paralysis and slowness at once: somebody paralysed gets their turn back. For the rest of the fight, no touch can cause either of them again. |
+| **Fire Resistance** | 50 | For the rest of the fight, fire does half its damage |
+
+These are Pell's usual prices. They change a little with what Vessen thinks of you.
+
+**In a fight,** the button with the red bottle opens a row of all the kinds you have, each with its number. Choose one, and then the person it's for. If you only have healing potions, the button chooses one at once, as it always has. `Esc` puts the row away.
+
+**In the halls,** only the two that heal are any use. The button there (`P`) drinks the ordinary ones first and the strong ones last. Point at it to see what else you're carrying.
 
 ### The room
 

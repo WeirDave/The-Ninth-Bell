@@ -75,7 +75,7 @@ test('a game from before, without the number, is in the middle', () => {
 
 test('Pell asks less or more, pays the same, and never less than he asks', () => {
   const [mid, up, down] = [0, LIKED, WARY].map(f => game(f)),
-    id = 'sword2';
+    id = 'steady';
   up.stock = [id];
   assert.deepEqual([mid, up, down].map(Market.potionCost), [25, 23, 28]);
   assert.ok(Market.askedFor(up, id) < Market.askedFor(mid, id) && Market.askedFor(mid, id) < Market.askedFor(down, id));

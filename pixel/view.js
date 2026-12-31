@@ -2089,8 +2089,30 @@ const walkMode = () => {
   } else SFX.tick();
 };
 /** `atOnce` is for a click with the mouse: what needs no target is done at once, as pointing at it has shown what it does. A key or a finger shows it first. */
-const choose = (k, atOnce = false) => {
+/** The shelf over the button for potions, as { snap, sel } while it is open. It only comes up where the party has more than one kind, and is put away by whatever happens next. */
+let rack = null;
+const shelved = () => {
+  if (rack && (rack.snap !== snap || rack.sel !== sel || busy || F.over)) rack = null;
+  return rack;
+};
+const bottles = () => ['potion', ...F.carried];
+const isDrink = k => k === 'potion' || !!ABIL[k]?.brew;
+/** How many there are of a kind. The button on the bar counts all of them. */
+const drinksOf = (k, all = false) =>
+  all ? bottles().reduce((n, q) => n + drinksOf(q), 0) : k === 'potion' ? F.potions : isDrink(k) ? F.brews[k] || 0 : undefined;
+/** Why a button on the bar cannot be used now. The one for potions can be, as long as there is one of any kind. */
+const barred = k => F.blocked(sel, k === 'potion' && !F.potions && F.carried.length ? F.carried[0] : k);
+const choose = (k, atOnce = false, taken = false) => {
   if (busy || !sel) return;
+  if (k === 'potion' && !taken && F.carried.length && !barred(k)) {
+    SFX.tick();
+    const open = shelved() || isDrink(ab);
+    rack = open ? null : { snap, sel };
+    ab = null;
+    armed = '';
+    return;
+  }
+  rack = null;
   const why = F.blocked(sel, k);
   if (why) {
     SFX.no();
@@ -2380,6 +2402,9 @@ const QUIET = [
   'Shielded',
   'Stoneskin',
   'Aided',
+  'Great Strength',
+  'Resists fire',
+  'Antidote',
   'Hammer',
   'Mirror Image',
   'Acts twice',
@@ -2893,31 +2918,33 @@ function drawHud(ready, P) {
       sel &&
       (tip?.move
         ? ['Move', `${touch ? 'Tap' : 'Click'} a blue square to walk there. ${rooted(sel) || `Steps left: ${Math.floor(sel.left)}`}.`]
-        : tip?.end
-          ? !waiting().length
-            ? ['End round', 'Everybody is finished. The enemies move next.']
-            : [
-                'End turn',
-                (n =>
-                  n
-                    ? `Ends only the turn of ${sel.name}. ${n.name} is next.`
-                    : opt.hold
-                      ? `${sel.name} is the last. The enemies wait for "End round".`
-                      : `${sel.name} is the last. The enemies move next.`)(
-                  after(
-                    sel,
-                    waiting().filter(h => h !== sel),
+        : tip?.ab === 'potion' && !tip.taken && F.carried.length
+          ? ['Potions', `Healing, and other kinds that the party has. ${touch ? 'Tap' : 'Click'} here to choose one.`]
+          : tip?.end
+            ? !waiting().length
+              ? ['End round', 'Everybody is finished. The enemies move next.']
+              : [
+                  'End turn',
+                  (n =>
+                    n
+                      ? `Ends only the turn of ${sel.name}. ${n.name} is next.`
+                      : opt.hold
+                        ? `${sel.name} is the last. The enemies wait for "End round".`
+                        : `${sel.name} is the last. The enemies move next.`)(
+                    after(
+                      sel,
+                      waiting().filter(h => h !== sel),
+                    ),
                   ),
-                ),
-              ]
-          : cask
-            ? ['Oil barrel', aboutBarrel([sel, ...F.up])]
-            : high
-              ? [
-                  high > 8 ? 'High ground' : 'A step up',
-                  `+10% to hit anybody lower down, and they have -10% to hit back.${P?.why ? ` ${P.why}.` : ''}`,
                 ]
-              : null);
+            : cask
+              ? ['Oil barrel', aboutBarrel([sel, ...F.up])]
+              : high
+                ? [
+                    high > 8 ? 'High ground' : 'A step up',
+                    `+10% to hit anybody lower down, and they have -10% to hit back.${P?.why ? ` ${P.why}.` : ''}`,
+                  ]
+                : null);
   // Two rows of buttons for fingers reach up beside this place, so that what is told about them stands higher.
   const two = touch && sel && barAt(sel.bar.length, sel.top)[0].h < 38,
     offer = back && ready,
@@ -2977,7 +3004,7 @@ function drawHud(ready, P) {
       const up = Math.max(0, L.length - 3) * 10;
       panel(px, 178 - up, 114, 47 + up);
       text(px + 6, 183 - up, (tw(nameOf(sel, k)) > 88 && A.brief) || nameOf(sel, k), OR);
-      const many = k === 'potion' ? F.potions : (sel.uses[k] ?? shotsOf(sel, k));
+      const many = isDrink(k) ? drinksOf(k) : (sel.uses[k] ?? shotsOf(sel, k));
       if (many !== undefined) right(px + 108, 183 - up, `x${many}`);
       const one = D?.ok && D.hits.length === 1 && !bad && !D.hits[0].avg ? D.hits[0] : null;
       if (D && !D.ok && hover && A.t !== 'self') {
@@ -3076,13 +3103,13 @@ function drawHud(ready, P) {
     sel.bar.forEach((a, i) => {
       const { x, y, w, h } = B[i],
         key = short(cap(keyAt(sel, i)), 21).toUpperCase(),
-        why = F.blocked(sel, a),
-        on = ab === a;
+        why = barred(a),
+        on = ab === a || (a === 'potion' && (!!shelved() || isDrink(ab)));
       Bar.plate(x, y, w - 1, h - 1, on ? 'lit' : 'blue');
       icon(a, x + 2, y + 3);
       if (why || !ready) rect(x + 2, y + 2, w - 5, h - 5, '#14101d', 0.62);
       if (!touch) right(x + w - 3, y + 2, key, on ? GOLD : DIM);
-      const n = a === 'potion' ? F.potions : (sel.uses[a] ?? (sel.cd[a] || shotsOf(sel, a)));
+      const n = a === 'potion' ? drinksOf(a, true) : (sel.uses[a] ?? (sel.cd[a] || shotsOf(sel, a)));
       if (n !== null && n !== undefined) right(x + w - 3, y + h - 9, n, sel.cd[a] ? '#8ab0e0' : '#fff');
       button(x, y, w, h, () => choose(a, !finger), { ab: a });
     });
@@ -3090,16 +3117,17 @@ function drawHud(ready, P) {
     sel.bar.forEach((a, i) => {
       const { x, w } = B[i],
         key = short(cap(keyAt(sel, i)), 21).toUpperCase(),
-        why = F.blocked(sel, a),
-        on = ab === a;
+        why = barred(a),
+        on = ab === a || (a === 'potion' && (!!shelved() || isDrink(ab)));
       Bar.plate(x, 231, 24, 25 + TALL, on ? 'lit' : 'blue');
       icon(a, x + 5, 237 + TALL / 3);
       if (why || !ready) rect(x + 2, 233, 20, 21 + TALL, '#14101d', 0.62);
       if (!touch) mid(x + 12, 259, key, on ? GOLD : DIM);
-      const n = a === 'potion' ? F.potions : (sel.uses[a] ?? (sel.cd[a] || shotsOf(sel, a)));
+      const n = a === 'potion' ? drinksOf(a, true) : (sel.uses[a] ?? (sel.cd[a] || shotsOf(sel, a)));
       if (n !== null && n !== undefined) text(x + 21 - tw(n), 247 + TALL, n, sel.cd[a] ? '#8ab0e0' : '#fff');
       button(x, 231, w, 38, () => choose(a, !finger), { ab: a });
     });
+  if (ready && sel && shelved()) drawShelf(B);
   const all = ready && !waiting().length,
     p = all && blink(now, 350);
   Bar.plate(416, 231, 60, 25 + TALL, p ? 'lit' : ready ? 'red' : 'dull');
@@ -3127,7 +3155,26 @@ function drawHud(ready, P) {
   } else if (hinted()) told = null;
   // The panel says more than the line of the help, and stands in its place.
   else drawHelp(ready, warn ? 12 : 0);
-  if (ready && sel && !opened && !paused() && advised()) drawSuggestion();
+  if (ready && sel && !opened && !paused() && advised() && !shelved()) drawSuggestion();
+}
+/** Every kind of potion that the party has, in a row over the button that opens it. */
+function drawShelf(B) {
+  const L = bottles(),
+    y = B[0].y - (touch ? 46 : 42),
+    // To the right of it is what is told about them.
+    x0 = Math.min(B[Math.max(0, sel.bar.indexOf('potion'))].x, 356 - L.length * 25);
+  Bar.plate(x0 - 3, y - 3, L.length * 25 + 5, 41, 'dull');
+  L.forEach((k, i) => {
+    const x = x0 + i * 25,
+      why = F.blocked(sel, k),
+      n = drinksOf(k);
+    Bar.plate(x, y, 24, 35, ui.tip?.ab === k && ui.tip.taken ? 'lit' : 'blue');
+    icon(k, x + 5, y + 4);
+    if (why) rect(x + 2, y + 2, 20, 31, '#14101d', 0.62);
+    text(x + 21 - tw(n), y + 15, n, '#fff');
+    if (!touch) mid(x + 12, y + 25, i + 1, DIM);
+    button(x, y, 25, 35, () => choose(k, !finger, true), { ab: k, taken: 1 });
+  });
 }
 /** Where a point of the room lies on the screen, however large the room is shown. */
 const onScreen = (x, y) => [near.x + x * near.k, near.y + y * near.k];
@@ -3186,8 +3233,8 @@ function drawHelp(ready, down) {
     return;
   }
   if (at.ab) {
-    const b = barAt(sel.bar.length, sel.top)[sel.bar.indexOf(at.ab)];
-    if (ui.tip?.ab !== at.ab) arrow(b.x + (b.w >> 1), b.y - 1);
+    const b = barAt(sel.bar.length, sel.top)[sel.bar.indexOf(isDrink(at.ab) ? 'potion' : at.ab)];
+    if (b && ui.tip?.ab !== at.ab) arrow(b.x + (b.w >> 1), b.y - 1);
     return;
   }
   const foe = at.id !== undefined,
@@ -3914,7 +3961,8 @@ addEventListener('keydown', raw => {
     if (!e.repeat) endTurn();
   }
   if (k === 'escape') {
-    if (hinted()) askHint();
+    if (shelved()) rack = null;
+    else if (hinted()) askHint();
     else if (ab || cursor) ab = cursor = null;
     else game.menu();
     return;
@@ -3951,8 +3999,14 @@ addEventListener('keydown', raw => {
     if (!e.repeat) takeBack();
     return;
   }
-  const sign = written(e),
-    at = sel ? sel.bar.findIndex((_, i) => keyAt(sel, i) === sign) : -1;
+  const sign = written(e);
+  if (shelved() && bottles()[sign - 1]) {
+    finger = false;
+    choose(bottles()[sign - 1], false, true);
+    if (cursor && ab) cursor = begin();
+    return;
+  }
+  const at = sel ? sel.bar.findIndex((_, i) => keyAt(sel, i) === sign) : -1;
   if (at >= 0) {
     finger = false;
     choose(sel.bar[at]);

@@ -22,6 +22,18 @@ const RE = ramp('e04a42', '7a1f2c'),
   WH = ramp('fbf7ea', 'a49cae'),
   CY = ramp('8adcff', '2c7cb4'),
   FUR = ramp('a89a7c', '5c4c3c');
+/** A round bottle with something in it: the colours of what is in it, and those of its surface, the shine on the glass and the bubbles. */
+const bottle = (p, R, [top, shine, air]) =>
+  p
+    .box(11, 1, 4.4, 4, WO)
+    .box(10, 4.4, 6.4, 6, ramp('d8ecf0', '6c8898'))
+    .ell(13.2, 16.6, 8.6, 8.4, ramp('d8ecf0', '6c8898'))
+    .ell(13.2, 17, 7.2, 7, R)
+    .ell(13.2, 12.8, 5.6, 1.5, top, { line: false })
+    .cap(8.4, 15.4, 9, 19, 0.9, 0.7, shine, { line: false })
+    .ell(16, 19, 0.8, 0.8, air, { line: false })
+    .ell(14, 21, 0.6, 0.6, air, { line: false })
+    .box(9.2, 3.8, 8, 2, GO);
 const FIRE = ['#c8341c', '#ff7a28', '#ffb83c', '#fff0a0'],
   GOLD = '#ffd766',
   GLOW = '#fff4b8',
@@ -2435,17 +2447,56 @@ const THINGS = {
       );
   },
   worn_carried: p => lamp(p, true),
-  potion: p => {
-    p.box(11, 1, 4.4, 4, WO)
-      .box(10, 4.4, 6.4, 6, ramp('d8ecf0', '6c8898'))
-      .ell(13.2, 16.6, 8.6, 8.4, ramp('d8ecf0', '6c8898'))
-      .ell(13.2, 17, 7.2, 7, RE)
-      .ell(13.2, 12.8, 5.6, 1.5, '#ff8a80', { line: false })
-      .cap(8.4, 15.4, 9, 19, 0.9, 0.7, '#ffe0dc', { line: false })
-      .ell(16, 19, 0.8, 0.8, '#ff9a90', { line: false })
-      .ell(14, 21, 0.6, 0.6, '#ff9a90', { line: false })
-      .box(9.2, 3.8, 8, 2, GO);
+  potion: p => bottle(p, RE, ['#ff8a80', '#ffe0dc', '#ff9a90']),
+  xheal: p => {
+    bottle(p, RE, ['#ff8a80', '#ffe0dc', '#ff9a90']);
+    p.box(11.8, 13.4, 2.8, 8, '#fff4ec', { line: false }).box(9.2, 16, 8, 2.8, '#fff4ec', { line: false });
   },
+  // What is in the glass differs in more than its colour, for whoever cannot tell the colours apart.
+  giant: p =>
+    bottle(p, ramp('b87038', '4a2a12'), ['#e0a868', '#ffe8cc', '#e8a868']).poly(
+      [
+        [13.2, 12.6],
+        [18, 17.4],
+        [14.8, 17.4],
+        [14.8, 21.6],
+        [11.6, 21.6],
+        [11.6, 17.4],
+        [8.4, 17.4],
+      ],
+      '#ffe8c0',
+      { line: false },
+    ),
+  speed: p =>
+    bottle(p, ramp('f0d850', '8a6c14'), ['#fff29a', '#fffbe0', '#fff0a0']).poly(
+      [
+        [15.6, 11.6],
+        [9, 17.6],
+        [12.6, 17.6],
+        [10.8, 22.4],
+        [17.4, 16],
+        [13.8, 16],
+      ],
+      '#7a4a08',
+      { line: false },
+    ),
+  invis: p => bottle(p, ramp('c4e4ee', '6a98a8'), ['#e8f8ff', '#ffffff', '#f4fcff']),
+  antidote: p => bottle(p, GR, ['#98e090', '#e4ffe0', '#a8f0a0']),
+  fireward: p =>
+    bottle(p, ramp('ff9a3c', 'a03c10'), ['#ffc880', '#fff0d8', '#ffe070'])
+      .poly(
+        [
+          [13.4, 11.6],
+          [17.2, 17.4],
+          [15.8, 21.4],
+          [10.8, 21.4],
+          [9.4, 17.4],
+          [11.6, 16],
+        ],
+        '#c8341c',
+        { line: false },
+      )
+      .ell(13.2, 19.4, 1.7, 2, '#fff0a0', { line: false }),
   gold: p => {
     for (let i = 0; i < 3; i++) {
       coin(p, 6.6, 23 - i * 2.6, 5.6, 0.5);

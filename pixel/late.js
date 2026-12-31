@@ -1,6 +1,6 @@
 // What the last two levels of the abbey hold, and what Bastien can do with the bronze from there. Each of these changes how somebody fights, and not
 // only a number. The words and the numbers are here, what they do in a fight is in feats.js, and how they look on somebody is in worn.js.
-/** The level that has to be reached before anybody finds one of these, or Pell has one for sale. */
+/** The level that has to be reached before anybody finds one of these, or Bastien or Pell has one for sale. */
 export const LATE_FROM = 5;
 const ALL = ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'];
 /** Finds, in the form that GEAR in rules.js describes. `late` keeps them for the last levels, and `ab` is an action that they add. */

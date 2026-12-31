@@ -316,6 +316,42 @@ test('the shop always has something that the party can use', () => {
     }
 });
 
+test('weapons and armour are sold at the forge, and never in the shop of Pell', () => {
+  const S = game('fighter', 5000),
+    [m] = S.party,
+    G = stageOf(S),
+    goods = place => {
+      openPlace(place);
+      words.length = 0;
+      frame(G, () => drawTown(G));
+      assertApart();
+      return ui.hot.filter(b => b.tipKey?.good).map(b => b.tipKey.good);
+    };
+  over.length = 0;
+  for (const id in GEAR) {
+    S.stock = [id];
+    const pell = ['ring', 'neck'].includes(M.placeFor(id)) || id === 'lantern';
+    assert.deepEqual([goods('shop').includes(id), goods('forge').includes(id)], [pell, !pell], id);
+  }
+  // The most that there can be at once: every weapon that Bastien has, and three finds.
+  S.stock = ['plate+2', 'shield+1', 'dirk+3-flame'];
+  assert.deepEqual(goods('shop'), ['potion', ...M.brewsFor(S), 'camp']);
+  assert.equal(M.brewsFor(S).length, 5);
+  for (let v = 0; v < 12; v++) {
+    S.visit = S.made = v;
+    assert.deepEqual(goods('forge').slice(-3), S.stock);
+    assert.ok(ui.hot.filter(b => b.tipKey?.good).every(b => b.y + b.h <= 144 && b.x + b.w <= 236));
+  }
+  spotOf(t => t.good === 'plate+2').fn();
+  frame(G, () => drawTown(G));
+  press(/Buy: 200 gold/);
+  assert.deepEqual([S.gold, m.pack, S.stock], [4800, ['plate+2'], ['shield+1', 'dirk+3-flame']]);
+  // Bastien asks everybody the same.
+  for (const fame of [-9, 9]) assert.equal(M.askedFor({ ...S, fame }, 'shield+1'), M.priceOf('shield+1'));
+  openPlace();
+  assert.deepEqual(over, []);
+});
+
 test('the smith improves each thing three times, for 40, 70 and 100 gold', () => {
   const S = game(),
     m = S.party[0],
@@ -1430,7 +1466,7 @@ test('what every weapon does fits the panel in a fight and the wall of the forge
       const goods = ui.hot.filter(b => b.tipKey?.good);
       assert.deepEqual(
         goods.map(b => b.tipKey.good),
-        M.armsFor(S),
+        [...M.armsFor(S), ...M.findsAt(S, true)],
       );
       assert.ok(goods.every(b => b.y + b.h <= 144 && b.x + b.w <= 236));
       for (const k of M.armsFor(S)) {
@@ -3187,6 +3223,7 @@ test("the goods in Pell's shop are marked with a click, and the keys go through 
     };
   over.length = 0;
   S.potions = 3;
+  S.stock = ['steady', 'plate+1', 'beads'];
   openPlace('shop');
   draw();
   spotOf(t => t.good === 'potion').fn();
@@ -3194,7 +3231,7 @@ test("the goods in Pell's shop are marked with a click, and the keys go through 
   press(/Buy: 25 gold/);
   assert.equal(S.potions, 4);
   draw();
-  for (const k of ['camp', ...S.stock, 'potion']) {
+  for (const k of [...M.brewsFor(S), 'camp', 'steady', 'beads', 'potion']) {
     assert.ok(townKey(G, { key: 'ArrowDown' }));
     assert.equal(held.sel.good, k);
     draw();
@@ -3244,6 +3281,7 @@ test('everything in both shops is explained inside its box, clear of the buttons
     for (const it of [...Object.keys(GEAR), ...Object.keys(WEAPONS).map(k => ({ k, plus: 9, shot: 0 }))]) {
       S.party[0].pack = [it];
       S.stock = it.k ? [] : [it];
+      const sold = !it.k && M.findsAt(S, place === 'forge').includes(it);
       mark({ pack: 0 });
       texts.clear();
       assert.equal(draw().length, 3 - !!M.whyWear(it, S.party[0]), M.nameOf(it));
@@ -3254,7 +3292,7 @@ test('everything in both shops is explained inside its box, clear of the buttons
       assert.equal(draw().length, 4);
       draw(ui.hot.find(b => b.tipKey?.give).x + 3, 210);
       held.giving = false;
-      if (!it.k && place === 'shop') {
+      if (sold) {
         mark({ good: it });
         draw();
       }
@@ -3284,9 +3322,9 @@ test("camping gear is sold in Pell's shop, and used with a button in the halls t
   openPlace('shop');
   draw();
   const sale = ui.hot.filter(b => b.tipKey?.good);
-  assert.equal(sale.length, 2 + S.stock.length);
+  assert.equal(sale.length, 2 + M.brewsFor(S).length + M.findsAt(S, false).length);
   assert.ok(sale.at(-1).y + sale.at(-1).h <= 144, 'the goods stay above the box');
-  sale[1].fn();
+  spotOf(t => t.good === 'camp').fn();
   draw();
   const gold = S.gold;
   press(/Buy: 75 gold/);

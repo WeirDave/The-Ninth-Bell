@@ -15,6 +15,7 @@ import {
   flatten,
   numberOf,
 } from './rules.js';
+import { BREWS, brewsIn } from './brews.js';
 import { WEAPONS, armed, armsOf, kitOf, weaponOf, mayUse } from './weapons.js';
 import { COST, FOES, RISEN } from './foes.js';
 import { ORDINARY, STRONGER, edgeOf } from './danger.js';
@@ -721,6 +722,7 @@ export function battle(S, begin = true) {
     grow: (themeOf(r.name)?.mirror ? 1 : growOf(S)) * wornOf(r),
     party,
     potions: S.potions,
+    brews: S.brews,
     blessed: S.next.blessed,
     casts: S.next.casts || 0,
   });
@@ -787,6 +789,7 @@ export function won(S, F) {
     if (h.quiver) m.shot = (m.shot || 0) + Math.ceil((h.quiver - h.shots) / 2);
   }
   S.potions = F.potions;
+  stow(S, F.brews);
   S.next = {};
   S.fight = null;
   moveOn(S);
@@ -953,6 +956,14 @@ export const nextCure = (S, at = S.pos) =>
   (hushed(S, at) ? ['lay'] : ['cure', 'serious', 'lay'])
     .map(k => ({ k, left: healers(S, k).reduce((n, q) => n + q[1], 0) }))
     .find(q => q.left);
+/** What the party has of the potions in brews.js. A party without any keeps nothing about them. */
+export function stow(S, q) {
+  const L = brewsIn(q);
+  if (Object.keys(L).length) S.brews = L;
+  else delete S.brews;
+}
+/** How many potions could heal somebody in the halls. */
+export const healing = S => (S.potions || 0) + (S.brews?.xheal || 0);
 /** Between fights a potion or a prayer goes to whoever needs it most, and heals as much as in a fight. */
 function healNow(S, n, how) {
   const m = worst(S),
@@ -961,7 +972,15 @@ function healNow(S, n, how) {
   return line(S, `${how(m)}: +${m.hp - was} hit points.`);
 }
 export function drink(S) {
-  if (S.stage !== 'walk' || !(S.potions > 0) || !worst(S)) return false;
+  if (S.stage !== 'walk' || !healing(S) || !worst(S)) return false;
+  if (!(S.potions > 0)) {
+    // The strong ones are kept until there are no others.
+    stow(S, { ...S.brews, xheal: S.brews.xheal - 1 });
+    const [n, s, p] = BREWS.xheal.heals;
+    let sum = p;
+    for (let i = 0; i < n; i++) sum += 1 + Math.floor(dice(S) * s);
+    return healNow(S, sum, m => `${m.name} drinks a strong potion`);
+  }
   S.potions--;
   return healNow(S, 6 + 2 + Math.floor(dice(S) * 4) + Math.floor(dice(S) * 4), m => `${m.name} drinks a potion`);
 }
