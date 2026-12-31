@@ -50,10 +50,18 @@ body:
       required: false
 
   - type: textarea
+    id: log
+    attributes:
+      label: Log file
+      description: '"Report a problem" in the game saves a file named "The Ninth Bell - Report - ....txt" to your downloads. Drag it into this box. It holds the last things that happened in the game, its errors, your settings, your browser and your saved games, with the names of your characters. Everybody can read it here.'
+    validations:
+      required: false
+
+  - type: textarea
     id: environment
     attributes:
       label: Environment
-      description: The version number is on the "Settings" screen of the title, at the lower right in the pixel version and at the end in the 3D version. If the game showed "Something went wrong", paste its details here. For the 3D version, add the "Fights" and "Graphics" settings.
+      description: The version number is on the "Settings" screen of the title, at the lower right in the pixel version and at the end in the 3D version. If the game showed "Something went wrong", paste its details here. "Report a problem" in the game fills in most of this. For the 3D version, add the "Fights" and "Graphics" settings.
       render: shell
       placeholder: |
         Version  : 4.43.0

@@ -129,7 +129,7 @@ The speaker at the upper right turns all sound off and on.
 |---|---|
 | **How to play** | The same page as "How to play" on the title screen and in the pause menu |
 | **User manual** | This guide |
-| **Report a problem** | The form for telling me about a bug. You need a free GitHub account. |
+| **Report a problem** | Saves a log to your downloads and opens the form for telling me about a bug. Drag the file into the box "Log file" there, because the game can't attach it for you. It's called something like `The Ninth Bell - Report - 2026-12-31 14.05.txt`. It has the last things you did, any errors, your settings, your browser and your saved games. Everybody can read what you put on the form. You need a free GitHub account. |
 | **Get help** | Answers to common problems, and where to ask |
 | **About** | Who made the game, its license, and what it sends. "Licenses" there opens the licenses on GitHub. |
 
@@ -348,7 +348,7 @@ You can't load saved games of the 3D version in the pixel version, or the other 
 **If something breaks**
 
 - A slot that can't be read says "This save cannot be read", and has a button that writes it to a file. You can still load the others.
-- If the game fails, or the graphics stop after your computer has slept, you see "Load the last autosave", "Reload the game" and "Save to a file".
+- If the game fails, or the graphics stop after your computer has slept, you see "Load the last autosave", "Reload the game", "Save to a file" and "Report a problem". Report it before you reload, because the log starts over then.
 - If you open the game in a second window or tab, the first one stops and shows "Open in another window", so that it can't save over it. "Go on here" returns to the title screen, where "Continue" loads the latest autosave. If you were in a fight in the first window, that fight isn't in it.
 
 Levels you've already visited keep the layout they had. Encounters, named enemies and barrels of lamp oil only appear on levels you hadn't been to when they were added.
