@@ -7,7 +7,7 @@ globalThis.location = { protocol: 'file:', pathname: '/' };
 const { begin, click, frame, key, playOn, push } = await import('./pixel-screen.mjs'),
   { game, SEED } = await import('./sim/games.mjs'),
   { pack, PIXEL } = await import('../pixel/keep.js'),
-  { formFor } = await import('../pixel/report.js'),
+  { brief, formFor } = await import('../pixel/report.js'),
   Log = await import('../pixel/playlog.js');
 await begin();
 await playOn(game(SEED, ['fighter', 'thief', 'cleric', 'mage'], 50));
@@ -50,6 +50,8 @@ test('a player who never opened the dev tools gets a file with what happened, th
   assert.equal(went.length, 1);
   const P = new URL(went[0][0]).searchParams;
   assert.ok(P.get('log').includes(name));
+  // Whoever does not bring the file still sends the last lines.
+  assert.match(P.get('recent'), /keys: j Escape[^]*error: Error: the bell is cracked[^]*button: Report a problem/);
   assert.match(P.get('environment'), /\(pixel\)[^]+downloaded copy[^]+the bell is cracked/);
 });
 test('the names in the address are fields of the form, and its address stays short', () => {
@@ -59,11 +61,20 @@ test('the names in the address are fields of the form, and its address stays sho
     for (const k of P.keys()) if (k !== 'template') assert.match(form, new RegExp(`^    id: ${k}\\r?$`, 'm'));
     assert.ok(form.includes(`- ${P.get('which')}\n`) || form.includes(`- ${P.get('which')}\r\n`));
     // Somebody who has to sign in first gets it packed into another address.
-    assert.ok(encodeURIComponent(to).length < 7000, String(encodeURIComponent(to).length));
+    assert.ok(encodeURIComponent(to).length < 5500, String(encodeURIComponent(to).length));
   }
   // GitHub takes no files in a box that shows its text as code.
   const box = form.split(/^  - type:/m).find(s => /id: log\b/.test(s));
   assert.doesNotMatch(box, /render:/);
+});
+test('the form gets as many of the last lines as there is room for, and none that is cut', () => {
+  const L = Array.from({ length: 900 }, (_, i) => ({ t: i * 1000, k: 'says', s: `Wren hits "Ghoul" & <b> for ${i}.` })),
+    to = formFor(L, true, 'x.txt'),
+    got = new URL(to).searchParams.get('recent').split('\n');
+  assert.ok(encodeURIComponent(to).length <= 5500 && got.length > 20, `${got.length}`);
+  assert.deepEqual(got, brief(L).slice(-got.length));
+  assert.equal(got.at(-1), '-0s says: Wren hits "Ghoul" & <b> for 899.');
+  assert.equal(new URL(formFor([], true, '')).searchParams.has('recent'), false);
 });
 test('only the last entries are kept in memory', () => {
   for (let i = 0; i < 1500; i++) Log.note('key', { s: String(i) });
