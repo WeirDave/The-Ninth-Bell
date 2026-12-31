@@ -123,6 +123,12 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 - `Space` pauses the game, and orders can then be given one by one. Hold `Shift` to add another order after the first.
 - "Settings" has four optional pauses, all off by default: when enemies attack, when somebody is badly hurt, when somebody is waiting for an order, and when an enemy prepares a dangerous attack.
 
+### The practice fight
+
+As soon as somebody has been hired, and until the party first goes down to the abbey, Pell Garrow asks for help at his stall between the well and the inn: a skeleton stands behind it. "We will fight it. Tell us what to do." begins a fight in which a line explains one thing at a time. In a turn-based fight it is under the order of turns. In a free-flowing fight the game pauses for each line, and `Space` goes on. A second skeleton comes in later.
+
+Nothing can be lost in it. Hit points, spells and potions are afterwards what they were before, and a party that falls may try again. It gives no experience. Pell thanks a party that wins with one healing potion. "We know how to fight. Bastien can deal with it." turns it down for good. The game is saved before this fight and not during it.
+
 ### In both
 
 - **Experience for going on.** Each fight that the party wins without resting makes later enemies worth 5% more experience, up to 25%. Enemies who are talked round or laid to rest at a door bring the same bonus. Resting takes the bonus away. Point at "Rest", at the lower right, to see how much it is.

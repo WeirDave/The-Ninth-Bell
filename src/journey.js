@@ -754,7 +754,8 @@ export function mayLeave(g) {
   if (!g?.party?.length) return 'There is no party yet.';
   if (g.flags.ended || g.flags.ending) return 'The story of this party is over.';
   if (g.levelId !== 'town') return 'The party can only leave from Vessen.';
-  if (g.inFight || g.turns) return 'Finish the fight first.';
+  // What is lent for the practice fight must not travel, and its quiet moments are no fight.
+  if (g.inFight || g.turns || g.drill) return 'Finish the fight first.';
   if (g.over || !g.hero.up) return `${g.hero.name} cannot travel now.`;
   if (g.camping || g.intro) return 'Finish what you are doing first.';
   return '';

@@ -40,6 +40,8 @@ export const MODES = {
 };
 
 export const Turns = {
+  turnHint:
+    'In a turn, a character can move once and act once. Click the floor to move, click an enemy to attack, and then press "End turn". If you are not sure what to do, press "Decide for me". "Defend" makes a character harder to hit until their next turn.',
   // ---- questions ----
   /** Time as the rules count it: by rounds in a turn-based fight, and by the clock otherwise. */
   get rt() {
@@ -147,11 +149,7 @@ export const Turns = {
     this.mouse.down = this.mouse.rdown = false;
     T.wait = 0.4;
     this.ui.dirty = true;
-    this.hint(
-      'turns',
-      'In a turn, a character can move once and act once. Click the floor to move, click an enemy to attack, and then press "End turn". If you are not sure what to do, press "Decide for me". "Defend" makes a character harder to hit until their next turn.',
-      true,
-    );
+    this.hint('turns', this.turnHint, true);
   },
   stopTurns() {
     const T = this.turns;

@@ -252,7 +252,7 @@ export class UI {
   }
   build() {
     this.root.innerHTML = `<canvas id="plan" aria-hidden="true"></canvas><div id="labels" aria-hidden="true"></div><div id="hud" hidden><div id="party" role="group" aria-label="The party"></div><div id="boss" hidden><b></b><i></i><div class="bar"><s></s></div><div class="tactic" hidden></div></div><div id="mini"><canvas width="420" height="420" role="button" tabindex="0" aria-label="Open the map"></canvas><span></span></div><div id="log" role="log" aria-label="Messages"></div>
-      <div id="order" role="group" aria-label="Order of turns" hidden></div><div id="bottom"><button id="face"><img alt=""><b></b></button><div id="vital"><div class="whn"></div><div class="bar hp"><s></s><span class="hpn"></span></div><div id="xp"><s></s><span></span></div></div><div id="mid"><div id="cmd"></div><div id="bar"></div></div><nav id="nav" aria-label="Panels"></nav></div><div id="hold" role="status" hidden></div><div id="enemies"><div id="foes" hidden></div><div id="lore" hidden></div></div><div id="after" role="status"></div></div><div id="cue" aria-hidden="true" hidden></div><div id="banner" role="status"></div><div id="toast" role="status"></div><div id="notice" role="status" hidden></div><div id="warn" role="alert"></div><div id="hint" role="status"></div><div id="say" role="status"></div><div id="modal"></div><div id="dialog" hidden></div><div id="intro" role="status"></div><div id="fade" role="status"></div><button id="speaker"></button><div id="tip" role="tooltip" hidden></div>`;
+      <div id="order" role="group" aria-label="Order of turns" hidden></div><div id="bottom"><button id="face"><img alt=""><b></b></button><div id="vital"><div class="whn"></div><div class="bar hp"><s></s><span class="hpn"></span></div><div id="xp"><s></s><span></span></div></div><div id="mid"><div id="cmd"></div><div id="bar"></div></div><nav id="nav" aria-label="Panels"></nav></div><div id="hold" role="status" hidden></div><div id="enemies"><div id="foes" hidden></div><div id="lore" hidden></div></div><div id="after" role="status"></div><div id="lesson" role="status" hidden></div></div><div id="cue" aria-hidden="true" hidden></div><div id="banner" role="status"></div><div id="toast" role="status"></div><div id="notice" role="status" hidden></div><div id="warn" role="alert"></div><div id="hint" role="status"></div><div id="say" role="status"></div><div id="modal"></div><div id="dialog" hidden></div><div id="intro" role="status"></div><div id="fade" role="status"></div><button id="speaker"></button><div id="tip" role="tooltip" hidden></div>`;
     $('#speaker').onclick = () => {
       this.g.opt.mute = !this.g.opt.mute;
       this.speaker();
@@ -535,6 +535,14 @@ export class UI {
   notice(a, text, quote = '') {
     (this.notes ||= []).push({ a, text, quote, t: Math.max(8, 4 + (text.length + quote.length) * 0.07) });
   }
+  /** The line of the practice fight. */
+  teach() {
+    const e = $('#lesson'),
+      s = this.g.lesson();
+    if (e.textContent !== s) e.textContent = s;
+    e.hidden = !s;
+    document.body.classList.toggle('taught', !!this.g.drill);
+  }
   noteTick(dt) {
     this.hintTick();
     const N = (this.notes ||= []),
@@ -725,6 +733,7 @@ export class UI {
       }
       this.refresh();
       this.mini();
+      this.teach();
     }
     this.noteTick(dt);
     if ($('#log').classList.contains('open') && performance.now() - this.readT > 8000) this.foldLog();

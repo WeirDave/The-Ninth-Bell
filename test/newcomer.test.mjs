@@ -33,6 +33,9 @@ test('what to do now is on the screen from the first moment, changes with the st
   assert.match($('#party .goal').textContent, /Hire some help at the inn/);
   g.hireBalanced();
   await run(0.5);
+  assert.match($('#party .goal').textContent, /Help Pell Garrow/);
+  g.set('drill', 1);
+  await run(0.5);
   assert.match($('#party .goal').textContent, /Go through the abbey door/);
   g.inFight = true;
   ui.bars();

@@ -338,6 +338,8 @@ export function goalOf(g) {
   if (!at) {
     if (!f.odile) return 'Speak to Odile Marrick, the reeve who sent for help. She is standing by the well.';
     if (!V.deepest && g.alone()) return 'Hire some help at the inn, then go down through the abbey door.';
+    if (g.drill) return 'Destroy the skeletons behind the stall.';
+    if (g.practice()) return 'Help Pell Garrow, who is calling from his stall between the well and the inn. It is a fight to learn on.';
     if (f.tam && !f.ringback) return "Give Tam's wedding ring to Edda Harrow, the gravedigger.";
     if (f.corvane && !f.paid2) return 'Tell Odile Marrick who is ringing the bell.';
     if (f.prior && !f.corvane && !f.paid1) return 'Tell Odile Marrick that Prior Aldous has fallen, and be paid.';
