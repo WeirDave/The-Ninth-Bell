@@ -332,6 +332,29 @@ test('what was gained in the pixel version arrives in the 3D version', () => {
   assert.equal(h.pack.filter(q => q.base === 'potion' && q.sub === 'heal').reduce((n, q) => n + q.qty, 0), 7); // prettier-ignore
   assert.equal(h.q('beds'), 1);
 });
+test('every kind of potion travels, both ways, and what was drunk or bought on one side is so on the other', () => {
+  const g = deepGame('standard', 'fighter', 3),
+    count = q => bare(q.pack.filter(i => i.base === 'potion').reduce((n, i) => ({ ...n, [i.sub]: (n[i.sub] || 0) + i.qty }), {})),
+    had = count(g).heal || 0;
+  g.pack.push(I.potion('fire', 2), I.potion('speed', 3), I.potion('antidote', 1));
+  const id = g.pack.find(i => i.sub === 'speed').id,
+    { S, R: out } = up(g);
+  assert.deepEqual(S.brews, { speed: 3, antidote: 1, fireward: 2 });
+  assert.equal(S.potions, had);
+  // One is drunk, the last of another kind too, and something new is bought.
+  S.brews = { speed: 2, fireward: 4, giant: 1 };
+  const h = unfold(D.settle(J.depart(S), saved(g)));
+  assert.deepEqual(count(h), bare({ ...(had && { heal: had }), fire: 4, speed: 2, giant: 1 }));
+  assert.equal(h.pack.find(i => i.sub === 'speed').id, id, 'it is the same bottle');
+  assert.deepEqual(up(h, S).S.brews, S.brews);
+  // A record from before the pixel version knew them says nothing about them, and they wait as they did then.
+  const old = copy(out);
+  delete old.brews;
+  delete old.kept['3d'].brewed;
+  const T = J.arrive(old, null, 1);
+  assert.equal(T.brews, undefined);
+  assert.deepEqual(count(unfold(D.settle(J.depart(T), null))), count(g));
+});
 test('things that only the 3D version knows wait for the way back, however often the party travels', () => {
   let g = deepGame('standard', 'mage', 5, ['brannoc', 'wren']);
   const put = (a, i, slot) => {

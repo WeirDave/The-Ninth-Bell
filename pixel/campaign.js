@@ -418,7 +418,7 @@ function drawHalls(G) {
     hints(S);
   }
   party(G, {
-    potion: !mapShown() && !S.opened && Saga.worst(S) && S.potions > 0 && (() => soothe(G, Saga.drink)),
+    potion: !mapShown() && !S.opened && Saga.worst(S) && Saga.healing(S) > 0 && (() => soothe(G, Saga.drink)),
     camp: !mapShown() && !S.opened && S.camps > 0 && (() => pitch(G)),
   });
 }

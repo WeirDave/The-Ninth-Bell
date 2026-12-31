@@ -5,6 +5,7 @@ import { isA, isPair, leaderOf } from './classes.js';
 import { checkMod } from './party.js';
 import { LATE_FROM, CORES, CORE_COST, SECOND_COST, coresOf } from './late.js';
 import { ruled } from './extra-rules.js';
+import { BREWS } from './brews.js';
 import { asked, feeFrom, heardOf } from './standing.js';
 import {
   dice,
@@ -16,6 +17,7 @@ import {
   wear,
   letGo,
   packOf,
+  stow,
   treasure,
   putDown,
   mayImprove,
@@ -251,7 +253,7 @@ export function priceOf(id) {
   );
 }
 
-/** Three finds for sale from the same table as in the abbey. Somebody in the party can use at least two of them. */
+/** Three finds for sale from the same table as in the abbey. Somebody in the party can use at least two of them. Bastien has the weapons and the armour among them, and Pell the rest: see `findsAt`. */
 function stockFor(S, r) {
   const L = [];
   while (L.length < 3) {
@@ -268,8 +270,12 @@ export const newArm = k => ({ k, plus: newPlus(k), shot: 0 });
 export const nameOf = it => (isArm(it) ? WEAPONS[it.k].n + (it.plus ? ` +${it.plus}` : '') : GEAR[it].n);
 export const placeFor = it => (isArm(it) ? 'weapon' : placeOf(it));
 export const costOf = it => (isArm(it) ? WEAPONS[it.k].cost || PLAIN : priceOf(it));
+/** Whether Bastien sells it: weapons, and everything that is worn as armour, from the helm to the boots. Rings, what hangs round the neck and the lantern are nothing for a smith. */
+const smiths = it => isArm(it) || (it !== 'lantern' && !['ring', 'neck'].includes(placeOf(it)));
+/** The finds that are for sale now, at the forge or in Pell's shop. */
+export const findsAt = (S, forge) => (S.stock || []).filter(k => smiths(k) === forge);
 /** What has to be paid for it now. Bastien asks everybody the same, and Pell looks at who is buying. */
-export const askedFor = (S, it) => (isArm(it) ? costOf(it) : asked(S, priceOf(it)));
+export const askedFor = (S, it) => (smiths(it) ? costOf(it) : asked(S, priceOf(it)));
 /** Half of the price, and half of what improvements cost. The first one of a rarer weapon was part of its price. */
 export function worthOf(it) {
   let n = costOf(it);
@@ -352,6 +358,8 @@ const thingsOf = (S, ids) =>
   copy({
     stock: S.stock || [],
     parts: partsOf(S),
+    // Left out where there are none, so that steps from before version 4.130.0 can still be taken back.
+    ...(S.brews && { brews: S.brews }),
     party: (ids ? ids.map(id => member(S, id)).filter(Boolean) : S.party).map(m => ({
       id: m.id,
       ...Object.fromEntries(KEPT.map(k => [k, k === 'pack' ? packOf(m) : m[k]])),
@@ -399,6 +407,7 @@ export function undo(S) {
   });
   const was = copy(q.was);
   S.stock = was.stock;
+  stow(S, was.brews);
   if (was.parts.length) S.parts = was.parts;
   else delete S.parts;
   for (const { id, ...o } of was.party) {
@@ -430,6 +439,17 @@ export function buyPotion(S) {
   return deal(S, 'a healing potion', () => {
     pay(S, c);
     S.potions++;
+  });
+}
+
+/** The other potions that Pell has. An added rule keeps them out of the shop together with the first. */
+export const brewsFor = S => Object.keys(BREWS).filter(k => (S.deepest || 0) >= (BREWS[k].from || 0));
+export const brewCost = (S, k) => asked(S, BREWS[k].price);
+export function buyBrew(S, k) {
+  if (!brewsFor(S).includes(k) || !sells(S, 'potion') || S.gold < brewCost(S, k)) return false;
+  return deal(S, BREWS[k].n, () => {
+    pay(S, brewCost(S, k));
+    stow(S, { ...S.brews, [k]: (S.brews?.[k] || 0) + 1 });
   });
 }
 
@@ -529,7 +549,7 @@ export function rarities(S) {
 }
 /** What an ordinary weapon costs once somebody has had the free exchange, or has been below. */
 export const PLAIN = 50;
-/** The weapons at the forge on this visit: every ordinary one, and the rarer ones that Bastien has now. */
+/** The weapons without magic at the forge on this visit: every ordinary one, and the rarer ones that Bastien has now. */
 export const armsFor = S => [...Object.keys(WEAPONS).filter(k => !WEAPONS[k].cost), ...rarities(S)];
 /** Buys a weapon for somebody's bag. */
 export function buyWeapon(S, id, k) {

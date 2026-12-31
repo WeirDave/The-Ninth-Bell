@@ -243,6 +243,38 @@ test('the help sends nobody past a bell that can be struck, or away from the hou
   await frame(2);
   assert.ok(said(Help.lineFor(B.F, B.sel, { done: { walk: 1 }, task: B.F.bell }).t));
 });
+test('the button for potions opens a shelf when there is more than one kind', async () => {
+  const start = async brews => {
+    await fight({ edit: f => Object.assign(f, { brews, potions: 1 }) });
+    const u = B.sel;
+    return { u, key: String(u.bar.indexOf('potion') + 1), on: () => ui.hot.filter(b => b.tipKey?.taken).map(b => b.tipKey.ab) };
+  };
+  let { u, key: k, on: shown } = await start({});
+  await press(k);
+  assert.deepEqual(shown(), [], 'one kind needs no shelf');
+  await press('Escape');
+  ({ u, key: k, on: shown } = await start({ speed: 1, antidote: 2 }));
+  await press(k);
+  assert.deepEqual(shown(), ['potion', 'speed', 'antidote']);
+  await press('Escape');
+  assert.deepEqual(shown(), []);
+  await press(k);
+  await press('2');
+  assert.deepEqual(shown(), []);
+  await tile(u.x, u.y);
+  assert.deepEqual(B.F.brews, { antidote: 2 });
+  assert.ok(B.F.unit(u.id).quick || B.F.unit(u.id).extra);
+  // With no healing potion left the others can still be reached, by a click as well.
+  B.F.potions = 0;
+  await push(ui.hot.findLast(b => b.tipKey?.ab === 'potion'));
+  assert.deepEqual(
+    shown(),
+    ['potion', 'speed', 'antidote'].filter(q => q !== 'speed'),
+  );
+  await push(ui.hot.findLast(b => b.tipKey?.taken && b.tipKey.ab === 'antidote'));
+  await tile(B.sel.x, B.sel.y);
+  assert.deepEqual(B.F.brews, { antidote: 1 });
+});
 test('every line of the help has two lines at most, and stands between "Log" and the goal', () => {
   const u = { name: 'Wilhelmina', left: 5 };
   for (const goal of ['seal', 'slay', 'prior', 'candles', 'glass', 'hold'])

@@ -10,6 +10,7 @@ import * as Feats from './feats.js';
 import * as Mirror from './mirror.js';
 import { LATE_GEAR } from './late.js';
 import { ROLLED } from './treasure.js';
+import { BREWS, brewsIn } from './brews.js';
 export const GW = 11,
   GH = 10;
 /** What a healing potion costs in both kinds of game, and what it heals: how many dice, their sides, and what is added. */
@@ -124,6 +125,7 @@ export const ABIL = {
       POTION_HEALS[2] +
       '. It gets the fallen up.',
   },
+  ...BREWS,
   ready: { n: 'Ready', t: 'self', d: 'Wait, and attack the first enemy that moves into reach.' },
   defend: { n: 'Defend', t: 'self', d: 'Raise your guard: enemies hit you 20% less often until your next turn. Also after moving.' },
   kick: { n: 'Kick the Barrel', t: 'kick', d: 'Roll a barrel away in a straight line. It bursts against whatever is in its way.' },
@@ -199,6 +201,8 @@ export const reachOf = (u, ab) => (ab === 'whirl' ? 1 : weaponIn(u, ab)?.reach |
 export const rangeOf = (u, ab) => weaponIn(u, ab)?.range || ABIL[ab].range;
 /** Whether an attack goes by Intelligence, also in the hand of somebody whose weapon does not: see `arc` in party.js. */
 const byMind = ab => !!ABIL[ab]?.can || ab === 'orb';
+/** Whether a Potion of Great Strength is in this blow. */
+const mighty = (a, ab) => !!a.mighty && (ABIL[ab]?.melee || ab === 'whirl');
 /** Harm of an action as [dice, sides, more]. `light` is a second dart, which nothing improves. */
 export function diceOf(a, ab, t = null, light = false) {
   const b = light ? 0 : (byMind(ab) && a.arc ? a.arc.plus : a.plus || 0) + (t?.marked ? 2 : 0),
@@ -207,7 +211,11 @@ export function diceOf(a, ab, t = null, light = false) {
     // A crossbow is loaded with something smaller for shots that are not its own.
     const [n, s] = W.cd && ab !== a.arms.lead ? [1, 8] : W.dice,
       k = ab === 'dagger' || ab === 'whirl' ? a.arms.near : ab === 'pin' || ab === 'volley' ? a.arms.far : ab;
-    return [n, s, (light ? 0 : skill(a.cls, a.arms, k)) + (W.dmg || 0) + (t?.bones ? W.bones || 0 : 0) + b];
+    return [
+      n,
+      s,
+      (light ? 0 : skill(a.cls, a.arms, k)) + (W.dmg || 0) + (t?.bones ? W.bones || 0 : 0) + b + (mighty(a, ab) && !light ? 5 : 0),
+    ];
   }
   return {
     sword: [1, 8, 4 + b],
@@ -696,6 +704,7 @@ export class Fight {
       pack = null,
       goal = 'seal',
       potions = 0,
+      brews = null,
       room = null,
       risen = 'skel',
       grow = 1,
@@ -712,6 +721,7 @@ export class Fight {
       depth,
       goal,
       potions,
+      brews: brewsIn(brews),
       events: [],
       units: [],
       surf: {},
@@ -787,6 +797,7 @@ export class Fight {
   /** A saved fight, as it was. */
   static from(o) {
     const F = Object.assign(Object.create(Fight.prototype), structuredClone(o), { events: [] });
+    F.brews ||= {};
     // Before version 4.15.0 nobody could defend themselves.
     for (const u of F.units) if (u.side === 'hero' && !u.bar.includes('defend')) u.bar.push('defend');
     return F;
@@ -847,6 +858,7 @@ export class Fight {
     u.acted = false;
     u.passed = false;
     u.only = '';
+    if (u.numb) u.numb = 0;
   }
   // ---- dice ----
   r() {
@@ -914,6 +926,7 @@ export class Fight {
         u.acted = true;
       }
       if (u.prone || u.chill) {
+        if (!u.prone) u.numb = Math.floor(u.left / 2);
         u.prone = u.chill = 0;
         u.left = Math.ceil(u.left / 2);
       }
@@ -1125,6 +1138,10 @@ export class Fight {
           Math.abs(this.h[y][X] - this.h[y][x]) <= 8))
     );
   }
+  /** The kinds of potion that the party has besides those that only heal. */
+  get carried() {
+    return Object.keys(BREWS).filter(k => this.brews[k] > 0);
+  }
   // ---- record of what happened ----
   emit(e, o = {}) {
     this.events.push({ e, ...o, snap: this.snap() });
@@ -1134,6 +1151,7 @@ export class Fight {
       surf: structuredClone(this.surf),
       doom: this.doom && this.doom.tiles,
       potions: this.potions,
+      brews: { ...this.brews },
       props: { ...this.props },
       seal: this.seal,
       round: this.round,
@@ -1181,6 +1199,9 @@ export class Fight {
       u.disc && 'Shielded',
       u.stone && 'Stoneskin',
       u.aided && 'Aided',
+      u.mighty && 'Great Strength',
+      u.cooled && 'Resists fire',
+      u.proof && 'Antidote',
       u.hammer && 'Hammer',
       u.images && 'Mirror Image',
       (u.quick || u.extra) && 'Acts twice',
@@ -1255,6 +1276,7 @@ export class Fight {
     p += add(flank ? 10 : 0, 'Flanked');
     p += add(t.prone || t.stuck ? 20 : 0, t.prone ? 'Knocked down' : 'Stuck');
     p += add(a.blessed ? 10 : 0, 'Blessed');
+    p += add(mighty(a, ab) ? 10 : 0, 'Great Strength');
     p += add(a.hidden ? 20 : 0, 'Unseen');
     p += add(t.marked ? 10 : 0, 'Marked');
     p += add(this.prayed ? (a.side === 'hero' ? 10 : -10) : 0, 'Prayer');
@@ -1362,13 +1384,15 @@ export class Fight {
                   ? `No ${weaponIn(u, ab).ammo} left`
                   : ab === 'potion' && !this.potions
                     ? 'No potions'
-                    : u.cd?.[ab]
-                      ? `Ready in ${u.cd[ab]} round${u.cd[ab] > 1 ? 's' : ''}`
-                      : ab === 'hide' && !this.knows(u, 'dusk') && !this.shelter(u.x, u.y)
-                        ? 'Must be beside cover'
-                        : A
-                          ? ''
-                          : 'Unknown';
+                    : A?.brew && !this.brews[ab]
+                      ? 'None left'
+                      : u.cd?.[ab]
+                        ? `Ready in ${u.cd[ab]} round${u.cd[ab] > 1 ? 's' : ''}`
+                        : ab === 'hide' && !this.knows(u, 'dusk') && !this.shelter(u.x, u.y)
+                          ? 'Must be beside cover'
+                          : A
+                            ? ''
+                            : 'Unknown';
   }
   /** What using `ab` on a square would do. `from` asks the same question from another square. */
   forecast(u, ab, x, y, from) {
@@ -1687,6 +1711,7 @@ export class Fight {
       }
       t.burned = 1;
     }
+    if (t.cooled && kind === 'fire') n = Math.ceil(n / 2);
     if (t.stone) n = Math.max(1, n - 4);
     n = Feats.softened(this, t, n, kind);
     if (n >= t.hp && !t.saved && this.knows(t, 'unbroken')) {
@@ -1726,6 +1751,9 @@ export class Fight {
       'safe',
       'disc',
       'stone',
+      'mighty',
+      'cooled',
+      'proof',
     ])
       t[k] = 0;
     if (t.side === 'hero') {
@@ -1918,7 +1946,7 @@ export class Fight {
     if (a.side === 'foe' && !this.over) {
       t.beset = this.round;
       if (a.drain && was > t.hp) this.mend(a, was - t.hp);
-      if (a.slow && !t.down && !this.saves([t], a.range ? 'rod' : 'stone').size) {
+      if (a.slow && !t.down && !t.proof && !this.saves([t], a.range ? 'rod' : 'stone').size) {
         t.chill = 1;
         this.emit('txt', { t: t.id, s: 'Slowed', c: 'bad' });
       }
@@ -2000,7 +2028,7 @@ export class Fight {
         many: ab === 'whirl' || ab === 'volley',
       });
     else if (melee) Feats.burned(this, a, t);
-    if (a.para && !t.down && t.race !== 'elf' && !t.held && !this.over && !this.saves([t], 'death').size) {
+    if (a.para && !t.down && t.race !== 'elf' && !t.proof && !t.held && !this.over && !this.saves([t], 'death').size) {
       t.held = 1;
       t.ready = 0;
       this.emit('txt', { t: t.id, s: 'Paralysed!', c: 'bad' });
@@ -2283,6 +2311,7 @@ export class Fight {
     if (A.cd && !(Feats.endless(u) && armed(ab))) u.cd[ab] = A.cd;
     if (!A.free) u.acted = true;
     const own = !!armed(ab);
+    if (A.brew && !--this.brews[ab]) delete this.brews[ab];
     if (!own && !byMind(ab) && !QUIET.includes(ab) && !Feats.FEATS[ab]) u.hidden = 0;
     if (own || ['dagger', 'pin', 'smite', 'spark', 'rime', 'dazzle', 'orb'].includes(ab)) {
       this.strike(u, t, ab);
@@ -2357,6 +2386,31 @@ export class Fight {
       this.mend(t, n, ab === 'potion' ? '' : ab, u);
       if (ab !== 'potion' && this.knows(u, 'circle'))
         for (const h of this.heroes) if (h !== t && cheb(h, t) <= 1) this.mend(h, n >> 1, 'cure');
+    } else if (ab === 'xheal') this.mend(t, this.roll(...A.heals), '', u);
+    else if (ab === 'giant') {
+      t.mighty = 1;
+      this.emit('aura', { u: u.id, t: t.id, c: 'ffb0a0', fx: 'aid', s: 'glass' });
+      say(t, 'Great Strength');
+    } else if (ab === 'invis') {
+      t.hidden = 2;
+      this.emit('aura', { u: u.id, t: t.id, c: 'c8e8f0', fx: 'unseen', s: 'unseen' });
+      say(t, 'Invisible');
+    } else if (ab === 'fireward') {
+      t.cooled = 1;
+      this.emit('aura', { u: u.id, t: t.id, c: 'ffb060', fx: 'protect', s: 'glass' });
+      say(t, 'Resists fire');
+    } else if (ab === 'antidote') {
+      t.proof = 1;
+      t.chill = 0;
+      // Whoever could not move has the whole turn after all, and whoever was slowed walks as far as ever.
+      if (t.held) {
+        t.held = 0;
+        t.still = '';
+        this.fresh(t);
+      } else t.left += t.numb || 0;
+      t.numb = 0;
+      this.emit('aura', { u: u.id, t: t.id, c: '8af08a', s: 'glass' });
+      say(t, 'Antidote');
     } else if (ab === 'bless') {
       for (const h of this.up) h.blessed = this.knows(u, 'ward') ? 5 : 3;
       this.emit('aura', { u: u.id, t: u.id, c: 'ffe9a0', wide: 1, fx: 'bless', s: 'bless' });
@@ -2437,7 +2491,7 @@ export class Fight {
       u.images = 3;
       this.emit('aura', { u: u.id, t: u.id, c: 'b8d0ff', fx: 'mirror', s: 'mirror' });
       say(u, 'Three images');
-    } else if (ab === 'haste') {
+    } else if (ab === 'haste' || ab === 'speed') {
       this.emit('aura', { u: u.id, t: t.id, c: 'ffe08a', fx: 'haste', s: 'haste' });
       say(t, 'Hasted!');
       if (t.acted) {
@@ -2447,7 +2501,8 @@ export class Fight {
         t.extra = 1;
         t.passed = false;
       }
-      t.quick = 1;
+      // A Potion of Speed lasts longer than the spell.
+      t.quick = Math.max(t.quick || 0, ab === 'speed' ? 2 : 1);
     } else if (ab === 'sleep') {
       this.emit('shot', { u: u.id, to: [x, y], hit: 1, kind: 'dust' });
       for (const h of F.hits) {
@@ -3045,11 +3100,12 @@ export class Fight {
     for (const u of this.up) {
       this.fresh(u);
       if (u.quick) {
-        u.quick = 0;
+        u.quick--;
         u.extra = 1;
       }
       if (u.chill) {
         u.chill = 0;
+        u.numb = Math.floor(u.left / 2);
         u.left = Math.ceil(u.left / 2);
       }
       u.challenge = u.ready = u.guard = 0;

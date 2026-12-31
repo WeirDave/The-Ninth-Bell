@@ -292,8 +292,8 @@ So after a rough trip, go to both. Then:
 
 | Place | Go there to… |
 |---|---|
-| **Pell's** | Buy healing potions, and sell what you don't need |
-| **Forge** | Make weapons and armour better, or swap a weapon |
+| **Pell's** | Buy potions, and sell what you don't need |
+| **Forge** | Buy weapons and armour, make them better, or swap a weapon |
 | **School** | Ask about the old stories |
 
 A sign with an exclamation mark means that somebody there has something new to say.
