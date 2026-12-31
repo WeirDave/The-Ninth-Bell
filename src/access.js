@@ -9,7 +9,7 @@ const UP = {
   again: 'title',
   help: 'title',
   settings: 'title',
-  keys: 'settings',
+  aid: 'title',
   saves: 'title',
   update: 'title',
 };
@@ -54,10 +54,14 @@ export const Access = {
       this.storyBack();
       return true;
     }
-    const up = UP[this.panel];
+    const up = this.parent() || UP[this.panel];
     if (!up) return false;
     this.open(up);
     return true;
+  },
+  /** The page that the open one belongs to, during a game as well. "How to play" belongs to "Help" only if it was opened there. */
+  parent() {
+    return this.panel === 'help' && this.arg === 'aid' ? 'aid' : { keys: 'settings', about: 'aid' }[this.panel];
   },
   /** What has the keys while something is open: a panel or a conversation. */
   front() {

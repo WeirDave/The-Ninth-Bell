@@ -1,9 +1,9 @@
-// What "About" says in both versions: who made the game, its licenses, what it sends, and where to get help. It draws nothing.
+// What "About" says in both versions: who made the game, its licenses, and what it sends. The addresses on GitHub that the game leads to are here as well. It draws nothing.
 const HUB = 'https://github.com/WeirDave/The-Ninth-Bell';
-export const HELP = `${HUB}/issues`,
-  LICENSES = `${HUB}#license`,
+export const LICENSES = `${HUB}#license`,
   FIRST = `${HUB}/blob/main/docs/getting-started.md`,
   MANUAL = `${HUB}/blob/main/docs/user-manual.md`,
+  SOLID = `${HUB}/blob/main/docs/3d-version.md`,
   REPORT = `${HUB}/issues/new?template=bug_report.yml`,
   SUPPORT = `${HUB}#help-and-support`;
 /** The words that the license of these rules asks for. They must not be changed. */
@@ -24,7 +24,5 @@ export const credits = solid => [
     'Privacy',
     'No account and no tracking. Saved games stay on this device. A downloaded copy asks GitHub for newer versions when it starts, and "Look for new versions" under "Settings" turns that off.',
   ],
-  // The pixel version has a page for it, which leads here.
-  ...(solid ? [['Help', 'Report a problem at github.com/WeirDave/The-Ninth-Bell/issues.']] : []),
   ['Independent', 'Not affiliated with, or endorsed by, the publisher of any tabletop game.'],
 ];

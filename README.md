@@ -147,7 +147,7 @@ The web page asks only its own address whether a newer version is there. The dow
 ## Help and Support
 
 - Start with the [User Manual](docs/user-manual.md), and its section on [problems and solutions](docs/user-manual.md#problems-and-solutions).
-- Found something broken? [Open an issue](https://github.com/WeirDave/The-Ninth-Bell/issues) with the version number, which is at the lower right of the "Settings" screen. In the pixel version, "Report a problem" under "Help" opens the form.
+- Found something broken? [Open an issue](https://github.com/WeirDave/The-Ninth-Bell/issues) with the version number, which is at the lower right of the "Settings" screen. "Report a problem" under "Help" in the game opens the form.
 - For a security problem, see the [Security Policy](SECURITY.md).
 
 ## License

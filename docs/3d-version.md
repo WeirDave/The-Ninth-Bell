@@ -88,6 +88,18 @@ The speaker at the upper right turns all sound off and on.
 
 "Quit" in the pause menu saves the game and goes back to the title. A downloaded copy has another "Quit" there, which closes the window.
 
+### Help
+
+"Help" is on the title screen, and in the pause menu. "User manual", "Report a problem" and "Get help" open a page on GitHub in a new tab, which needs the internet. The game stays open.
+
+| Card | Where it leads |
+|---|---|
+| **How to play** | The same page as "How to play" on the title screen and in the pause menu |
+| **User manual** | This guide |
+| **Report a problem** | The form for reporting an error. It needs a free GitHub account. |
+| **Get help** | Where to find answers to common problems, and where to ask |
+| **About** | Who made the game, under which license, and what it sends. "Licenses" there opens the licenses on GitHub. |
+
 ---
 
 ## Two ways to fight
