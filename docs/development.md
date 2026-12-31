@@ -150,6 +150,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `standing.js` | What Vessen thinks of the party, and what it changes |
 | `notices.js` | The words on the notice board and of people who walk by |
 | `character.js` | The page about one person |
+| `spellbook.js` | The page "Spells": what everybody has left until a rest, and whether it is time for one |
 | `known.js` | The pictures of what somebody can cast or use, for that page and the inn |
 | `doll.js` | Somebody with what they wear and their bag, and the box with the buttons, for that page and both shops |
 | `growth.js` | A new level, and the page with the talents and ability scores |

@@ -140,11 +140,12 @@ const comingOf = S => [
 /** Where the windows of the row stand behind the portraits. */
 const ONE = 177,
   HAS = [300, 327],
-  WAYS = { bag: [355, 30], talents: [386, 45], journal: [432, 45] };
+  WAYS = { bag: [355, 61], spells: [355, 61, true], talents: [417, 61], journal: [417, 61, true] };
 /** Everybody in the party, one of them larger, what the party has, and the ways to its pages. The first click on a portrait chooses that person, and the next one
  *  opens the page about them. `o.on` is who is chosen instead, and `o.pick` is called with whoever is clicked. `o.empty` is called for a free place, and
  *  `o.button` = { n, f, start } takes the place of "Talents". `o.plain` leaves "Talents" out of use, where a new level is told and its own screen leads there.
  *  `o.order` puts the buttons for the order of the party in the place of the larger person, on pages that show that person anyway.
+ *  `o.page` is 'bag' or 'spells' where that page about the party is open, which leaves the way to the other one in use.
  *  `o.quiet` leaves out the words over a portrait that is pointed at. `o.supplies` = { potion, camp } has what can be used on the way, or null where it cannot. */
 export function drawParty(G, o = {}) {
   const S = G.S,
@@ -211,16 +212,32 @@ export function drawParty(G, o = {}) {
           G.party(true);
         }),
     },
-    at = (k, ...a) => way(...WAYS[k], ...a);
+    at = (k, ...a) => {
+      const [x, w, lower = false] = WAYS[k];
+      way(x, w, lower, ...a);
+    };
   at(
     'bag',
     'bag',
     'Bag',
     cap('C'),
-    !o.shut &&
+    (!o.shut || o.page === 'spells') &&
       (() => {
         SFX.tick();
         G.character(who.id);
+      }),
+  );
+  at(
+    'spells',
+    'spells',
+    'Spells',
+    cap('B'),
+    G.spells &&
+      (!o.shut || o.page === 'bag') &&
+      S.stage !== 'fight' &&
+      (() => {
+        SFX.tick();
+        G.spells(who.id);
       }),
   );
   at('talents', o.button && !o.button.key ? null : 'star', B.n, B.key, B.f, p > 0 && !o.button && !o.plain && blink(ui.now, 350));

@@ -66,7 +66,7 @@ import { SHOT } from './art.js';
 import { drawSmite, LANDS as STRIKES, GONE } from './smite.js';
 import { BITE, BLASTS, CALLS, FOR_ALL, HUE, LANDS, clear as clearSpells, drawFlying, drawSpells, spell } from './spellfx.js';
 import { MISS, SLIP, meant, whole, keep, inside, fitting, pinch, upon, follow } from './touch.js';
-import { sheet, openSheet, sheetKey } from './character.js';
+import { sheet, openSheet, openSpells, sheetKey } from './character.js';
 import { inPlace, arrow, openPlace } from './town.js';
 import { openGrowth, rising } from './growth.js';
 import { journal, openJournal, journalKey } from './journal.js';
@@ -1827,6 +1827,12 @@ const game = {
     walkStop();
     openSheet(id);
   },
+  /** Opens the page with what everybody has left to cast. In a fight the row itself says it. */
+  spells(id) {
+    if (making || title || !S || busy || ['intro', 'lost', 'done', 'fight'].includes(S.stage)) return;
+    walkStop();
+    openSpells(id);
+  },
   /** Opens the journal, in the street, in a house or in the halls. */
   journal() {
     if (making || title || !S || busy || !['town', 'walk'].includes(S.stage)) return;
@@ -3502,7 +3508,9 @@ const pageName = () =>
           : making
             ? 'new character'
             : sheet.id
-              ? 'person'
+              ? sheet.book
+                ? 'spells of the party'
+                : 'person'
               : journal.open
                 ? 'journal'
                 : tree.open
@@ -3894,9 +3902,11 @@ addEventListener('keydown', raw => {
     if (journalKey(e)) e.preventDefault();
     return;
   }
+  // The page with the spells names the key for a camp, so that key leads from there to the camp.
+  if (sheet.id && sheet.book && k === 'r' && !e.repeat && S.stage === 'walk' && S.camps > 0) sheet.id = null;
   if (sheet.id && k !== 'delete') {
     // A key that is held does not open and close a page over and over.
-    if (e.repeat && (k === 'c' || k === 't')) return;
+    if (e.repeat && (k === 'c' || k === 't' || k === 'b')) return;
     if (sheetKey(game, k, e.shiftKey)) {
       e.preventDefault();
       dropRing();
@@ -3920,6 +3930,10 @@ addEventListener('keydown', raw => {
   }
   if (k === 'c' && !e.repeat && !title && S) {
     game.character(inFight() && sel ? sel.kind : (Saga.member(S, Bar.bigger.id) || S.party[0]).id);
+    return;
+  }
+  if (k === 'b' && !e.repeat && !title && S && !inFight()) {
+    game.spells((Saga.member(S, Bar.bigger.id) || S.party[0]).id);
     return;
   }
   if (!inFight()) {
@@ -4129,6 +4143,7 @@ function drawFrame(t) {
     !!S?.talk,
     inPlace(),
     sheet.id,
+    sheet.book,
     tree.open,
     journal.open,
     settings.open(),

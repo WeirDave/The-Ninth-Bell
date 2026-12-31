@@ -218,6 +218,7 @@ You can play the whole game with the mouse, or the whole game with the keys. Mix
 | `F` or `Enter` | Go on |
 | `J` | Journal, in Vessen and in the halls |
 | `C` | The page about the person who is shown larger in [the row at the bottom](#the-row-at-the-bottom) |
+| `B` | [The spells of your party](#the-spells-of-your-party), except in a fight |
 | `T` | Talents. While a companion is waiting to talk, it opens that conversation instead. |
 | `Del` | Sound on or off, like the speaker at the upper right |
 | `Home` | Open or close the menu |
@@ -316,6 +317,7 @@ You see the same row at the bottom of the screen in Vessen, in the shops and in 
 - **One person, larger.** Click a portrait to see that person here, with class, level, hit points, experience and weapon. Click the same portrait again, or the large picture, to open [the page about them](#the-page-about-a-person). When something is ready for the next fight ("Bless is ready") or running low ("Low on arrows"), a line here tells you.
 - **Your gold and healing potions.** In the halls you get two buttons here instead: a healing potion for whoever needs it most (`P`), and camping gear (`R`). Your gold moves to the upper left. A button is dark when you can't use it.
 - **"Bag"** (`C`) opens the page about the person shown larger.
+- **"Spells"** (`B`) opens [the spells of your party](#the-spells-of-your-party): what everybody has left to cast, and whether it's time to rest.
 - **"Talents"** (`T`) opens the [talents](#talents). A gold frame means that you have points to spend.
 - **"Journal"** (`J`) opens the [journal](#the-journal).
 
@@ -947,6 +949,22 @@ There are two ways to rest, and one difference that catches everybody out:
 **A night at the inn doesn't heal wounds.** For that, go to [the chapel](#the-chapel).
 
 The picture goes dark for a moment while everybody sleeps. If you don't want to wait, click or press any key. With "Shaking and flashing" turned off, it doesn't go dark.
+
+### The spells of your party
+
+**Not sure whether to rest? Press `B`,** or click "Spells" at the bottom. You see everybody at once: their hit points, and every spell, prayer, skill, arrow and knife with how many are left, such as "1/2". Green is untouched, gold is partly used, and red is used up. Point at one to read what it does.
+
+The box below tells you how your party stands:
+
+| It says | When |
+|---|---|
+| **Fully rested** | Nothing is used up |
+| **Ready for the next fight** | More than two thirds of your spells and of your prayers are left |
+| **Running low** | Two thirds or less of either are left, or somebody has a third or less of their arrows |
+| **Rest before the next fight** | A third or less of either is left, one kind can't be cast at all, or somebody has nothing left to shoot or throw |
+| **Badly hurt** | Somebody has less than half of their hit points, and you don't need a rest |
+
+It also tells you whether you have camping gear. If you do, `R` takes you from here to the camp. The page opens in Vessen, in the halls and before a fight. In a fight, the row at the bottom shows what's left.
 
 ### Choosing spells and prayers
 

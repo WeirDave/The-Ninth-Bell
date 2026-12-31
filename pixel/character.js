@@ -12,18 +12,28 @@ import { cap } from './keys.js';
 import { SFX } from './sound.js';
 import * as Shop from './market.js';
 import { knownOf, aboutKnown, drawKnown } from './known.js';
+import { drawSpellbook } from './spellbook.js';
 import { LEFT, held, lookAt, mark, turn, drawDoll, drawBox } from './doll.js';
 
 /** Whose page is open, by id. Everything else on the screen waits for as long as there is one. */
-export const sheet = { id: null };
+export const sheet = {
+  id: null,
+  /** Whether the spells of the whole party are shown instead, with this person marked. */
+  book: false,
+};
 let main = null,
   /** Who may be let go, by id, while the page asks whether that is meant. */
   leaving = null;
 export const openSheet = id => {
   sheet.id = id;
+  sheet.book = false;
   leaving = null;
   lookAt(id);
   mark(null);
+};
+export const openSpells = id => {
+  openSheet(id);
+  sheet.book = true;
 };
 const close = () => {
   SFX.tick();
@@ -54,6 +64,10 @@ function letGo(G, m) {
   if (b) SFX.coins();
 }
 export function drawCharacter(G) {
+  if (sheet.book) {
+    drawBook(G);
+    return;
+  }
   const S = G.S;
   // The arrows beside the name turn the doll, and the rest of the page goes with it.
   if (held.who !== sheet.id && Shop.member(S, held.who)) sheet.id = held.who;
@@ -154,7 +168,23 @@ export function drawCharacter(G) {
       openSheet(q.id);
     },
     shut: 1,
+    page: 'bag',
     button: fight ? { n: 'Back', f: close } : { n: 'Talents', key: cap('T'), f: () => toTalents(G) },
+  });
+}
+/** The spells of everybody, on the same terms as the page about one person. */
+function drawBook(G) {
+  drawSpellbook(G, sheet.id, close);
+  drawParty(G, {
+    on: sheet.id,
+    quiet: 1,
+    pick: q => {
+      bigger.id = q.id;
+      (q.id === sheet.id ? openSheet : openSpells)(q.id);
+    },
+    shut: 1,
+    page: 'spells',
+    button: { n: 'Talents', key: cap('T'), f: () => toTalents(G) },
   });
 }
 /** What is left of spells, prayers and arrows until the next rest, once some of it is used up. `uses` is what a fight that is going on has left. */
@@ -184,7 +214,12 @@ export function sheetKey(G, key, shift = false) {
     else mark(null);
     return true;
   }
-  if (key === 'escape' || key === 'c') {
+  if (key === (sheet.book ? 'c' : 'b') && G.S.stage !== 'fight') {
+    SFX.tick();
+    (sheet.book ? openSheet : openSpells)(sheet.id);
+    return true;
+  }
+  if (key === 'escape' || key === (sheet.book ? 'b' : 'c')) {
     close();
     return true;
   }
@@ -192,11 +227,22 @@ export function sheetKey(G, key, shift = false) {
     toTalents(G);
     return true;
   }
+  if (sheet.book && (key === 'f' || key === 'enter')) {
+    close();
+    return true;
+  }
   if ((key === 'f' || key === 'enter') && main) {
     main();
     return true;
   }
   if (!d) return false;
+  if (sheet.book) {
+    const P = G.S.party;
+    SFX.tick();
+    openSpells(P[(P.findIndex(m => m.id === sheet.id) + d + P.length) % P.length].id);
+    bigger.id = sheet.id;
+    return true;
+  }
   if (shift) {
     if (G.act(q => Shop.move(q, sheet.id, d))) SFX.tick();
     return true;
