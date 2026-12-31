@@ -53,8 +53,8 @@ export const BREWS = {
     there: 'antidote',
     hue: '#5d9a4a',
     gives: 'proof',
-    d: 'Ends paralysis and slowness. Until the end of the fight no touch can cause them again.',
-    says: 'Ends paralysis and slowness in a fight, and no touch can cause them again until it is over.',
+    d: 'Ends paralysis, slowness, poison and weakness. Until the end of the fight nothing can cause them again.',
+    says: 'Ends paralysis, slowness, poison and weakness in a fight, and nothing can cause them again until it is over.',
   }),
   fireward: drink({
     n: 'Potion of Fire Resistance',

@@ -1,6 +1,6 @@
 // Rules of a fight. Nothing here draws or waits: every change is written to `events`, which view.js plays back.
 // A Fight holds only plain data, so that it can be saved in the middle and loaded again (see toJSON and Fight.from).
-import { FOES, ROUSED, OTHER } from './foes.js';
+import { FOES, ROUSED, OTHER, isWild } from './foes.js';
 import { TALENTS, TREE } from './talents.js';
 import { WEAPONS, armed, skill, kitOf, halvesOf, CHOICE } from './weapons.js';
 import { isA, isPair, partsOf } from './classes.js';
@@ -1184,6 +1184,8 @@ export class Fight {
       u.chill && (u.side === 'foe' ? 'Chilled' : 'Slowed'),
       u.dazed && 'Dazzled',
       u.acid && 'Acid',
+      u.venom && 'Poisoned',
+      u.weak && 'Weakened',
       u.holy && 'Scalded',
       u.marked && 'Marked',
       u.prone && 'Knocked down',
@@ -1280,6 +1282,7 @@ export class Fight {
     p += add(a.hidden ? 20 : 0, 'Unseen');
     p += add(t.marked ? 10 : 0, 'Marked');
     p += add(this.prayed ? (a.side === 'hero' ? 10 : -10) : 0, 'Prayer');
+    p += add(a.weak ? -10 : 0, 'Weakened');
     if (a.side === 'foe') {
       p += add(a.blind ? -40 : 0, 'Blinded') + add(a.slowed ? -20 : 0, 'Slow') + add(a.dazed ? -20 : 0, 'Dazzled');
       const n = Math.max(
@@ -1287,6 +1290,16 @@ export class Fight {
         ...this.foes.filter(f => f !== a && f.id !== a.id && f.sing && !this.helpless(f) && far(f, a) <= 4.3).map(f => f.sing),
       );
       p += add(5 * n, 'Song');
+      p += add(
+        5 *
+          Math.max(
+            0,
+            ...this.foes
+              .filter(f => f !== a && f.id !== a.id && isWild(a.kind) && f.rally && !this.helpless(f) && far(f, a) <= 4.3)
+              .map(f => f.rally),
+          ),
+        'Pack',
+      );
       if (a.swarm)
         p += add(
           5 * a.swarm * Math.min(2, this.foes.filter(f => f.id !== a.id && !this.helpless(f) && !f.charmed && cheb(f, t) <= 1).length),
@@ -1747,6 +1760,8 @@ export class Fight {
       'slowed',
       'dazed',
       'acid',
+      'venom',
+      'weak',
       'hammer',
       'safe',
       'disc',
@@ -1949,6 +1964,19 @@ export class Fight {
       if (a.slow && !t.down && !t.proof && !this.saves([t], a.range ? 'rod' : 'stone').size) {
         t.chill = 1;
         this.emit('txt', { t: t.id, s: 'Slowed', c: 'bad' });
+      }
+      if (a.fangs && t.side === 'hero' && !t.down && !t.proof && !t.venom && !this.saves([t], 'death').size) {
+        t.venom = 3;
+        t.sting = a.fangs;
+        this.emit('txt', { t: t.id, s: 'Poisoned', c: 'bad' });
+      }
+      if (a.webs && !t.down && !t.stuck && !this.saves([t], 'stone').size) {
+        t.stuck = 1;
+        this.emit('txt', { t: t.id, s: 'Held!', c: 'bad' });
+      }
+      if (a.saps && !t.down && !t.proof && !t.weak) {
+        t.weak = 1;
+        this.emit('txt', { t: t.id, s: 'Weakened', c: 'bad' });
       }
       if (a.ignites) {
         this.ignite([[t.x, t.y]]);
@@ -2401,7 +2429,7 @@ export class Fight {
       say(t, 'Resists fire');
     } else if (ab === 'antidote') {
       t.proof = 1;
-      t.chill = 0;
+      t.chill = t.venom = t.weak = 0;
       // Whoever could not move has the whole turn after all, and whoever was slowed walks as far as ever.
       if (t.held) {
         t.held = 0;
@@ -2651,7 +2679,7 @@ export class Fight {
     this.hammers();
     if (this.over) return;
     this.falter();
-    if (this.foes.length) this.emit('banner', { s: 'The dead move', c: 'bad' });
+    if (this.foes.length) this.emit('banner', { s: this.foes.every(f => f.undead) ? 'The dead move' : 'The enemies move', c: 'bad' });
     for (const f of [...this.foes]) {
       if (this.over) return;
       if (!f.dead) this.foeTurn(f);
@@ -3120,6 +3148,10 @@ export class Fight {
       if (u.acid && !u.down) {
         u.acid--;
         this.hurt(u, this.roll(2, 6), 'acid');
+      }
+      if (u.venom && !u.down) {
+        u.venom--;
+        this.hurt(u, u.sting, 'venom');
       }
       if (u.down) continue;
       if (u.prone) {

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, fakeUI, clock } from './sim/load.mjs';
-import { FOES, themesFor } from '../pixel/foes.js';
+import { FOES, themesFor, isWild } from '../pixel/foes.js';
 import { WEAPONS, mayUse } from '../pixel/weapons.js';
 import { edgeOf, ORDINARY } from '../pixel/danger.js';
 import { needOf, diceOf, foeHp } from '../pixel/rules.js';
@@ -10,6 +10,7 @@ import { XP } from '../pixel/party.js';
 import { full } from '../pixel/sheet.js';
 import { armsOf } from '../pixel/weapons.js';
 import { growth } from '../pixel/saga.js';
+import { ROUND } from '../src/sheet.js';
 const M = await load(),
   { R, I, D, MS, C } = M,
   AB = { str: 17, dex: 15, con: 16, int: 17, wis: 16, cha: 17 };
@@ -232,7 +233,7 @@ test('nothing is offered that does nothing by these rules', () => {
 });
 
 // ---------- enemies that both versions have
-const HERE = { skel: 'skeleton', archer: 'skelarcher', guard: 'skelguard', sworn: 'cultist' };
+const { HERE } = MS;
 test('the first two levels have the groups of the pixel version, and its porter at the stairs', () => {
   const met = new Set();
   for (let s = 1; s < 30; s++)
@@ -319,6 +320,10 @@ test('a blow of the porter pushes, and a dead monk holds on to people', () => {
   const stay = h.x;
   g.riders(d, h, 1);
   assert.equal(h.x, stay, 'nobody is pushed into a wall');
+  g.svt = () => true;
+  g.riders(m, h, 1);
+  assert.equal(g.speed(h), quick, 'unless they resist');
+  g.svt = () => false;
   g.riders(m, h, 1);
   assert.equal(g.speed(h), quick / 2);
   const old = ring('standard', [['monk', 0, 1.2]]);
@@ -328,8 +333,116 @@ test('a blow of the porter pushes, and a dead monk holds on to people', () => {
 test('a first level that somebody has already been to goes on giving the experience that it gave', () => {
   const g = game('ordinary');
   g.enter('l1');
-  assert.equal(g.levels.l1.v, 9);
+  assert.equal(g.levels.l1.v, 10);
   assert.equal(g.award(1000), 40);
   g.levels.l1.v = 8;
   assert.equal(g.award(1000), 72);
+});
+
+// ---------- the Ossuary and the mines
+test('the mines have the groups of the pixel version, and more of the living than of the dead', () => {
+  const met = new Set();
+  let wild = 0,
+    all = 0;
+  for (let s = 1; s < 30; s++)
+    for (const id of ['l3', 'l4']) {
+      const T = themesFor(D.LEVELS[id].depth).map(t => t.map(k => HERE[k] || k)),
+        packs = {};
+      for (const q of M.generate(id, s * 991, MS.STRENGTH.ordinary).spawns) if (q.pack) (packs[q.pack] ||= []).push(q.m);
+      for (const p of Object.values(packs)) {
+        for (const k of p) met.add(k);
+        assert.ok(
+          T.some(t => p.every(k => p.filter(q => q === k).length <= t.filter(q => q === k).length)),
+          `${id}: ${p}`,
+        );
+        assert.ok(!p.includes('gnollchief'), 'there is only one of her');
+        all++;
+        if (isWild(p[0])) wild++;
+      }
+      const L = v => M.generate(id, s * 991, MS.STRENGTH.ordinary, v).spawns;
+      assert.ok(
+        !L(9).some(q => ['gravehound', 'frost', 'heap', 'mender'].includes(q.m)),
+        'a level that somebody has been to stays as it was',
+      );
+    }
+  assert.ok(wild / all > 0.5 && wild / all < 0.7, `${wild} of ${all}`);
+  for (const k of ['gravehound', 'chorister', 'frost', 'tallow', 'sexton', 'heap', 'mender', 'shroud', 'shadow', 'spider', 'spiderling'])
+    assert.ok(met.has(k), k);
+  for (const k of ['gnoll', 'gnollbow', 'ogre', 'troll', 'cube', 'wight']) assert.ok(met.has(k), k);
+});
+test('a chorister helps the others to hit, and not himself', () => {
+  const alone = ring('ordinary', [
+      ['skelguard', 1, 0],
+      ['zombie', 2, 0],
+    ]),
+    led = ring('ordinary', [
+      ['skelguard', 1, 0],
+      ['chorister', 2, 0],
+    ]);
+  const was = need(alone.g, alone.F[0], alone.h);
+  assert.equal(was - need(led.g, led.F[0], led.h), FOES.chorister.sing);
+  led.F[1].buff('sleep', 9);
+  assert.equal(need(led.g, led.F[0], led.h), was);
+});
+test('a Tallow Man closes his wounds every round, unless he was burned', () => {
+  const { g, F } = ring('ordinary', [['tallow', 4, 0]]),
+    [a] = F;
+  a.hp = 5;
+  g.deeds(a, ROUND);
+  assert.equal(a.hp, 5 + FOES.tallow.mend);
+  g.damage(a, 1, { type: 'fire' });
+  const hp = a.hp;
+  g.deeds(a, ROUND);
+  assert.equal(a.hp, hp);
+  g.deeds(a, ROUND / 2);
+  assert.equal(a.hp, hp, 'not before a round has passed');
+  g.deeds(a, ROUND / 2);
+  assert.equal(a.hp, Math.min(a.maxhp, hp + FOES.tallow.mend));
+});
+test('a Bonesetter heals the worst hurt within four squares', () => {
+  const { g, F } = ring('ordinary', [
+      ['mender', 4, 0],
+      ['skelguard', 6, 0],
+      ['skelguard', 12, 0],
+    ]),
+    [a, b, c] = F;
+  b.hp = 5;
+  c.hp = 1;
+  g.deeds(a, ROUND);
+  assert.deepEqual([b.hp, c.hp], [5 + FOES.mender.knit, 1]);
+  a.buff('sleep', 9);
+  g.deeds(a, ROUND);
+  assert.equal(b.hp, 5 + FOES.mender.knit);
+});
+test('a Sexton rings for a skeleton every third round, and a Bone Giant falls into two', () => {
+  const { g, F } = ring('ordinary', [
+      ['sexton', 4, 0],
+      ['heap', 8, 0],
+    ]),
+    [a, b] = F,
+    risen = () => g.foes.filter(f => f.mk === 'skeleton' && !f.dead);
+  g.freeNear = (x, z) => ({ x, z });
+  g.deeds(a, ROUND);
+  g.deeds(a, ROUND);
+  assert.equal(risen().length, 0);
+  g.deeds(a, ROUND);
+  assert.equal(risen().length, 1);
+  a.buff('sleep', 99);
+  for (let i = 0; i < 6; i++) g.deeds(a, ROUND);
+  assert.equal(risen().length, 1, 'not while he sleeps');
+  g.kill(b, g.hero);
+  assert.equal(risen().length, 3);
+  assert.ok(risen().every(f => f.alert));
+  const xp = g.hero.ch.xp;
+  g.kill(risen()[0], g.hero);
+  assert.equal(g.hero.ch.xp, xp, 'nobody grows strong by waiting for more of them');
+});
+test('levels three and four that somebody has been to give the experience that they gave', () => {
+  const g = game('ordinary');
+  for (const id of ['l3', 'l4']) {
+    g.enter(id);
+    assert.equal(g.levels[id].v, 10);
+    g.levels[id].v = 9;
+    assert.equal(g.award(100000), { l3: 5000, l4: 1700 }[id]);
+  }
 });

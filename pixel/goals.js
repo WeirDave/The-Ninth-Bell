@@ -24,7 +24,7 @@ export const TASK = {
   seal: 'Strike the bell three times to break its seal, and defeat every enemy.',
   slay: 'Defeat every enemy in this room.',
   candles: 'Light the three candles. Enemies blow out those that nobody stands beside.',
-  glass: 'Stand beside the hourglass until the sand has run out. Then the dead lie down.',
+  glass: 'Stand beside the hourglass until the sand has run out. Then the fight is won.',
 };
 export const taskOf = (goal, boss) => TASK[goal] || `Defeat ${boss}, and then whoever is left. More enemies come until he is gone.`;
 /** What a new goal is about, for the first time that the party meets it. Two lines of 416 dots. */

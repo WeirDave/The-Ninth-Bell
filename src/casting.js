@@ -838,7 +838,7 @@ export const Casting = {
             f.dead ||
             f.boss ||
             f.rush?.leap ||
-            ['cube', 'shadow'].includes(f.mk) ||
+            ['cube', 'shadow', 'shroud'].includes(f.mk) ||
             this.rt < (f.slipT || 0) ||
             Math.hypot(f.x - z.x, f.z - z.z) > z.r
           )
@@ -860,7 +860,7 @@ export const Casting = {
             Math.hypot(f.x - z.x, f.z - z.z) < z.r &&
             !f.buffs.web &&
             !(f.webbed === z) &&
-            !['spider', 'spiderling', 'cube', 'shadow'].includes(f.mk)
+            !['spider', 'spiderling', 'cube', 'shadow', 'shroud'].includes(f.mk)
           ) {
             f.webbed = z;
             if (this.svt(f, SV.SPELL, f.M.size === 'L' ? 2 : -2, 'web')) {

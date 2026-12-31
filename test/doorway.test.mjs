@@ -1,6 +1,7 @@
 // Locks with numbers, and what can be tried at a closed door, in the 3D version.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { FOES } from '../pixel/foes.js';
 import { load, fakeUI, clock } from './sim/load.mjs';
 const M = await load(),
   { R } = M;
@@ -254,8 +255,7 @@ test('what was tried is in the saved game, and cannot be tried again after loadi
 });
 test('every enemy who counts as one of the dead at a door is one, and none is left out', () => {
   for (const [k, q] of Object.entries(M.D.MONSTERS)) {
-    const sworn = M.KIN[k] === 'sworn';
-    if (!q.boss) assert.equal(!!q.rank, !!M.KIN[k] && !sworn, k);
+    if (!q.boss) assert.equal(!!q.rank, !!FOES[M.KIN[k]]?.undead, k);
   }
 });
 

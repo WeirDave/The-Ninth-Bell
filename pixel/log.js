@@ -4,7 +4,7 @@ import { ABIL, basicOf } from './rules.js';
 
 /** How many rounds are kept. */
 const KEPT = 6;
-const WHAT = { fire: 'Fire', cold: 'Cold', acid: 'Acid' };
+const WHAT = { fire: 'Fire', cold: 'Cold', acid: 'Acid', venom: 'Poison' };
 const plain = s => s.replace(/[!.]+$/, '');
 
 export const newLog = () => ({ L: [], now: null, order: null });

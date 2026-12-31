@@ -745,7 +745,7 @@ export function battle(S, begin = true) {
   return begin ? F.begin(quickest(S.party), surprised(r), warned(r)) : F;
 }
 /** Enemies that have nothing to carry things in. */
-const BARE = ['hound', 'heap', 'cinder', 'slag', 'rat', 'shroud', 'jelly'];
+const BARE = ['hound', 'heap', 'cinder', 'slag', 'rat', 'shroud', 'jelly', 'shadow', 'spiderling', 'spider'];
 const PLACES = {
   any: ['A chest stands against the wall.', 'A sack lies in the corner.', 'Something is hidden behind a loose stone.'],
   undercroft: ['Something glints in an open grave.', 'A box lies under a rotten shroud.'],

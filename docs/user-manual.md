@@ -870,7 +870,7 @@ Pell sells seven kinds. The whole party shares them, and anybody can drink one o
 | **Great Strength** | 90 | For the rest of the fight, blows from close by hit 10% more often and do 5 more damage. It does nothing for bows, throws and spells. |
 | **Speed** | 85 | Whoever drinks it can move and act twice in this round, and in the next two |
 | **Invisibility** | 65 | Enemies can't see whoever drinks it until they attack, cast something or use anything. Pell has it once you've been on the second level. |
-| **Antidote** | 30 | Ends paralysis and slowness at once: somebody paralysed gets their turn back. For the rest of the fight, no touch can cause either of them again. |
+| **Antidote** | 30 | Ends paralysis, slowness, poison and weakness at once: somebody paralysed gets their turn back. For the rest of the fight, nothing can cause any of them again. |
 | **Fire Resistance** | 50 | For the rest of the fight, fire does half its damage |
 
 These are Pell's usual prices. They change a little with what Vessen thinks of you.

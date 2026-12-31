@@ -125,7 +125,7 @@ const fur = (f, n, at, dir, len, w, r, lift = 0.5) => {
 };
 
 // ---- bones ----
-const skull = () =>
+export const skull = () =>
   once('skull', () => {
     const f = (X, y, z) => {
       const x = Math.abs(X);
@@ -1355,9 +1355,10 @@ export function gnoll(b, o, kit) {
 // ---- four legs ----
 export function quad(b, o) {
   const rat = o.style === 'rat',
+    grave = o.style === 'grave', // the same hound, with nothing burning in it and its ribs outside
     r = rng(rat ? 3 : 4),
     h = rat ? 0.5 : 0.66,
-    col = rat ? '#3d3229' : '#221614',
+    col = rat ? '#3d3229' : grave ? '#4a4652' : '#221614',
     m = rat ? mFur : [0, 0.66, 0, 13],
     leg = (x, z, u, hind) => {
       const L = rat ? 0.8 : 1,
@@ -1567,7 +1568,7 @@ export function quad(b, o) {
           { ao: 0.016, dark: 0.35 },
         ),
       ),
-      col,
+      grave ? '#c4b694' : col,
       m,
     );
     H(
@@ -1586,7 +1587,7 @@ export function quad(b, o) {
           lines(-0.03, [0.22, 0.0088]),
         ),
       ),
-      col,
+      grave ? '#c4b694' : col,
       m,
       4,
     );
@@ -1601,15 +1602,15 @@ export function quad(b, o) {
         6,
         { flat: 0.3, up: () => [0, 1, 0] },
       ),
-      '#ff5a14',
-      [0, 0.5, 1.8, 0],
+      grave ? '#1a1218' : '#ff5a14',
+      grave ? mClaw : [0, 0.5, 1.8, 0],
       4,
     );
     for (const s of [-1, 1]) {
       H(
         once('tspark', () => new THREE.SphereGeometry(1, 8, 6)),
-        '#ff8a1a',
-        [0, 0.3, 7, 0],
+        grave ? '#8fe0ff' : '#ff8a1a',
+        [0, 0.3, grave ? 3 : 7, 0],
         3,
         mat(s * 0.041, 0.025, 0.075, 0, 0, 0, 0.0095),
       );
@@ -1679,14 +1680,14 @@ export function quad(b, o) {
             return p;
           });
         b.add(
-          tube(P, t => 0.0055 * Math.sin(clamp(t, 0.08, 0.92) * PI), 5),
+          tube(P, t => (grave ? 0.0125 : 0.0055) * Math.sin(clamp(t, 0.08, 0.92) * PI), 5),
           null,
-          '#ff4a10',
-          [0, 0.6, 1.3, 0],
+          grave ? '#c4b694' : '#ff4a10',
+          grave ? mBone : [0, 0.6, 1.3, 0],
           1,
         );
       }
-    for (let i = 0; i < 44; i++) {
+    for (let i = 0; i < (grave ? 0 : 44); i++) {
       const t = i / 43,
         z = lerp(0.44, -0.44, t),
         y = z > 0.2 ? lerp(0.74, 0.8, (z - 0.2) / 0.24) - 0.015 : lerp(0.66, 0.74, clamp((z + 0.4) / 0.5, 0, 1)),
@@ -1730,25 +1731,26 @@ export function quad(b, o) {
       m,
       (x, y, z) => [5, 6, clamp((-0.6 - z) / 0.14, 0, 1)],
     );
-    b.add(
-      tube(
-        curve(
-          [
-            [0, 0.44, -0.81],
-            [0, 0.455, -0.87],
-            [0.012, 0.5, -0.92],
-            [0, 0.56, -0.95],
-          ],
-          9,
+    if (!grave)
+      b.add(
+        tube(
+          curve(
+            [
+              [0, 0.44, -0.81],
+              [0, 0.455, -0.87],
+              [0.012, 0.5, -0.92],
+              [0, 0.56, -0.95],
+            ],
+            9,
+          ),
+          t => 0.026 * Math.sin((Math.min(1, t * 3 + 0.3) * PI) / 2) * (1 - t) + 0.0006,
+          6,
         ),
-        t => 0.026 * Math.sin((Math.min(1, t * 3 + 0.3) * PI) / 2) * (1 - t) + 0.0006,
+        null,
+        '#ff4a10',
+        [0, 0.6, 1, 0],
         6,
-      ),
-      null,
-      '#ff4a10',
-      [0, 0.6, 1, 0],
-      6,
-    );
+      );
     for (const [x, z, u] of [
       [-0.11, 0.3, 8],
       [0.11, 0.3, 10],

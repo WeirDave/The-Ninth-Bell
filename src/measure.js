@@ -143,13 +143,17 @@ export function measured(ch, was, bare, sum, base, buffs) {
 }
 
 // ---- enemies ----
+/** The names here of enemies that have another one in the pixel version. */
+export const HERE = { skel: 'skeleton', archer: 'skelarcher', guard: 'skelguard', sworn: 'cultist', hound: 'gravehound' };
 const dice = ([n, s, p]) => `${n}d${s}${p ? '+' + p : ''}`;
 /** What foes.js says that an enemy does, and combat.js here knows how to do. */
-const DOES = ['swarm', 'pall', 'shove', 'slow'];
+const DOES = ['swarm', 'pall', 'shove', 'slow', 'sing', 'mend', 'knit', 'thin'];
 const from = (k, o = {}) => {
   const F = FOES[k];
   // The bosses fight in a way of their own here.
   const own = F.boss ? {} : Object.fromEntries(DOES.filter(q => F[q]).map(q => [q, F[q]]));
+  // Whoever it calls, or falls apart into, has a name of its own here.
+  if (!F.boss) for (const q of ['call', 'split']) if (F[q]) own[q] = HERE[F[q]] || F[q];
   return { hp: F.hp, ac: F.ac, thac0: F.thac0, sv: F.sv, at: [dice(F.dmg)], apr: F.swings || 1, squares: F.mv, ...own, ...o };
 };
 const own = (hp, ac, thac0, sv, at, squares, o = {}) => ({ hp, ac, thac0, sv, at: [at], apr: 1, squares, ...o });
@@ -170,15 +174,24 @@ export const NUMBERS = {
   monk: from('monk'),
   pall: from('pall'),
   doorward: from('doorward'),
-  shadow: own(18, 6, 16, 45, '1d6+1', 6),
-  spiderling: own(8, 7, 17, 30, '1d4', 6, { poison: { dmg: 6, bonus: 2 } }),
-  spider: own(28, 5, 15, 45, '1d8+2', 6, { poison: { dmg: 12, bonus: 0 } }),
-  gnoll: own(17, 5, 16, 35, '1d8+1', 5),
-  gnollbow: own(14, 6, 16, 35, '1d8', 5),
-  gnollchief: own(62, 4, 15, 50, '1d10+3', 5),
-  ogre: own(32, 5, 15, 40, '1d10+3', 4),
-  troll: own(36, 4, 14, 50, '1d6+3', 5, { apr: 2 }),
-  cube: own(34, 8, 16, 45, '1d8+2', 2),
+  gravehound: from('hound'),
+  chorister: from('chorister'),
+  frost: from('frost'),
+  tallow: from('tallow'),
+  sexton: from('sexton'),
+  heap: from('heap'),
+  mender: from('mender'),
+  shroud: from('shroud'),
+  shadow: from('shadow', { magicOnly: 0 }),
+  spiderling: from('spiderling', { poison: { dmg: 6, bonus: 0 } }),
+  spider: from('spider', { poison: { dmg: 12, bonus: 0 } }),
+  gnoll: from('gnoll'),
+  gnollbow: from('gnollbow'),
+  gnollchief: from('gnollchief'),
+  ogre: from('ogre'),
+  // Its wounds close all the time here, and not at the start of its turn.
+  troll: from('troll', { mend: 0 }),
+  cube: from('cube'),
   mimic: own(36, 6, 15, 45, '2d6+2', 3),
   ringer: own(18, 7, 17, 50, '1d4+2', 5),
   hound: own(24, 4, 15, 45, '1d8+2', 7),
@@ -228,7 +241,8 @@ export const Measure = {
   award(n) {
     if (!this.px) return Math.round(n);
     const d = Math.max(1, this.depthNow()),
-      share = d === 1 && this.levels?.l1?.v < 9 ? FORMER : SHARE[d - 1];
+      v = this.levels?.['l' + d]?.v,
+      share = (v < BORN[d] && FORMER[d]) || SHARE[d - 1];
     return Math.max(n > 0 ? 1 : 0, Math.round(n * share));
   },
   /** After a fight, whoever has fallen gets up with some of their hit points. The others catch their breath, unless the party only ran away. */
@@ -252,6 +266,7 @@ export const EASE = 0.25;
 /** The part of their hit points that people get back after a fight. */
 export const RESPITE = 0.2;
 /** How much of the older experience counts on each level, so that a party has the level that it has at the same point of the pixel version. */
-const SHARE = [0.04, 0.042, 0.05, 0.017, 0.0161, 0.0506];
-/** The same for a first level from before v4.133.0, which has fewer enemies. */
-const FORMER = 0.072;
+const SHARE = [0.04, 0.042, 0.0408, 0.0205, 0.0161, 0.0506];
+/** The same for levels from before the groups of the pixel version came to them, and the layout that brought those. */
+const FORMER = { 1: 0.072, 3: 0.05, 4: 0.017 },
+  BORN = { 1: 9, 3: 10, 4: 10 };

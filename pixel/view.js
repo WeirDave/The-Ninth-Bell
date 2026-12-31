@@ -279,6 +279,7 @@ const fanLines = (a, e, [len, half]) => {
 const TRAIL = {
   dazzle: ['#ff6a5a', '#ffd84a', '#7ae08a', '#6ac8ff', '#c890ff'],
   acid: ['#c8f060', '#88cc34', '#3c7a1c'],
+  venom: ['#d8b0ff', '#9a5cd0', '#4c2478'],
 };
 /** The hammers of light that are coming down, as { x, y, at }. */
 let hammers = [];
@@ -633,7 +634,9 @@ async function show(e) {
       sync(e.snap);
       v.flash = now;
       const [x, y] = foot(v);
-      if (e.kind === 'acid') {
+      if (e.kind === 'venom') {
+        if (!heard) SFX.steam();
+      } else if (e.kind === 'acid') {
         // The arrow itself has just hissed.
         if (bite !== BITE.acid) SFX.steam();
       } else if (e.kind !== 'fire' && !heard) SFX.hit();
@@ -647,8 +650,8 @@ async function show(e) {
             ? HOT
             : e.kind === 'cold'
               ? COLD
-              : e.kind === 'acid'
-                ? TRAIL.acid
+              : TRAIL[e.kind] && ['acid', 'venom'].includes(e.kind)
+                ? TRAIL[e.kind]
                 : v.u.kind === 'sworn' || v.u.side === 'hero'
                   ? ['#c83a3a', '#7a1f2c']
                   : ['#ece2c4', '#a89a7c'],
