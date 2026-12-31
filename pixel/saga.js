@@ -15,6 +15,7 @@ import {
   flatten,
   numberOf,
 } from './rules.js';
+import { BREWS, brewsIn, bottlesAt, isSpecial, kindAt, wordsOf } from './brews.js';
 import { WEAPONS, armed, armsOf, kitOf, weaponOf, mayUse } from './weapons.js';
 import { COST, FOES, RISEN } from './foes.js';
 import { ORDINARY, STRONGER, edgeOf } from './danger.js';
@@ -347,10 +348,15 @@ const line = (S, s) => {
 export function meet(S, id, byHand = false) {
   const L = S.levels[S.depth];
   if (id.startsWith('loot:')) {
-    const got = search(L, id, () => dice(S));
+    const got = search(
+      L,
+      id,
+      () => dice(S),
+      () => kindAt(S, id),
+    );
     if (!got) return false;
     S.gold += got.gold;
-    S.potions += got.potions;
+    pocket(S, got.brew ? { brews: { [got.brew]: 1 } } : got);
     return line(S, got.says);
   }
   const t = L.things.find(q => q.id === id);
@@ -400,12 +406,12 @@ export function meet(S, id, byHand = false) {
   if (t.k === 'secret') return true;
   if (t.k === 'chest') {
     const g = t.gold ?? 20,
-      p = t.potions || 0;
+      got = bottlesAt(S, t.id, t.potions || 0);
     S.gold += g;
-    S.potions += p;
-    t.got = { gold: g, potions: p };
+    pocket(S, got);
+    t.got = { gold: g, ...got };
     S.opened = { ...t.got };
-    return line(S, `The chest holds ${g} gold pieces${p ? ` and ${p > 1 ? p + ' healing potions' : 'a healing potion'}` : ''}.`);
+    return line(S, `The chest holds ${[`${g} gold pieces`, ...wordsOf(got)].join(', ').replace(/, ([^,]*)$/, ' and $1')}.`);
   }
   if (t.k === 'trap') {
     const n = hurtBy(S, t),
@@ -721,6 +727,7 @@ export function battle(S, begin = true) {
     grow: (themeOf(r.name)?.mirror ? 1 : growOf(S)) * wornOf(r),
     party,
     potions: S.potions,
+    brews: S.brews,
     blessed: S.next.blessed,
     casts: S.next.casts || 0,
   });
@@ -787,6 +794,7 @@ export function won(S, F) {
     if (h.quiver) m.shot = (m.shot || 0) + Math.ceil((h.quiver - h.shots) / 2);
   }
   S.potions = F.potions;
+  stow(S, F.brews);
   S.next = {};
   S.fight = null;
   moveOn(S);
@@ -843,15 +851,18 @@ export function won(S, F) {
   const hurt = S.party.reduce((n, m) => n + maxOf(m) - m.hp, 0),
     some = n => 5 * Math.floor(dice(S) * n),
     salve = hurt > 30 ? [{ k: 'salve' }] : [];
+  // Now and then it is one of the other potions, and the card says what it does.
+  const spot = `fight:${r.id}`,
+    drinks = n => (isSpecial(S, spot) ? { k: 'brew', id: kindAt(S, spot, 0, true) } : { k: 'potion', n });
   if (all) {
     const gold = { k: 'gold', n: 20 + S.depth * 5 + some(5) },
-      L = [{ k: 'potion', n: 1 }, gold, ...salve];
+      L = [drinks(1), gold, ...salve];
     if (dice(S) < 0.5) plus();
     while (o.length < 2) o.push(L.splice(Math.floor(dice(S) * L.length), 1)[0]);
   } else if (o.length < 2) {
     if (dice(S) < 0.6) other();
     plus();
-    const L = [{ k: 'potion', n: 2 }, { k: 'gold', n: 35 + S.depth * 5 + some(5) }, ...salve];
+    const L = [drinks(2), { k: 'gold', n: 35 + S.depth * 5 + some(5) }, ...salve];
     if (o.length < 2 && dice(S) < 0.3) plus();
     while (o.length < 3 && L.length) o.push(L.splice(Math.floor(dice(S) * L.length), 1)[0]);
   }
@@ -902,6 +913,7 @@ function gain(S, o) {
     improve(m, o.slot);
     S.says = [S.says, `${m.name} uses the ${called(m, o.slot)} from now on.`].filter(Boolean).join(' ');
   } else if (o.k === 'potion') S.potions += o.n;
+  else if (o.k === 'brew') pocket(S, { brews: { [o.id]: 1 } });
   else if (o.k === 'gold') S.gold += o.n;
   else for (const q of S.party) mend(q, Math.ceil(maxOf(q) * 0.35));
 }
@@ -953,6 +965,22 @@ export const nextCure = (S, at = S.pos) =>
   (hushed(S, at) ? ['lay'] : ['cure', 'serious', 'lay'])
     .map(k => ({ k, left: healers(S, k).reduce((n, q) => n + q[1], 0) }))
     .find(q => q.left);
+/** What the party has of the potions in brews.js. A party without any keeps nothing about them. */
+export function stow(S, q) {
+  const L = brewsIn(q);
+  if (Object.keys(L).length) S.brews = L;
+  else delete S.brews;
+}
+/** Puts found potions with the others. */
+export function pocket(S, { potions = 0, brews }) {
+  S.potions += potions;
+  if (!brews) return;
+  const all = { ...S.brews };
+  for (const k in brews) all[k] = (all[k] || 0) + brews[k];
+  stow(S, all);
+}
+/** How many potions could heal somebody in the halls. */
+export const healing = S => (S.potions || 0) + (S.brews?.xheal || 0);
 /** Between fights a potion or a prayer goes to whoever needs it most, and heals as much as in a fight. */
 function healNow(S, n, how) {
   const m = worst(S),
@@ -961,7 +989,15 @@ function healNow(S, n, how) {
   return line(S, `${how(m)}: +${m.hp - was} hit points.`);
 }
 export function drink(S) {
-  if (S.stage !== 'walk' || !(S.potions > 0) || !worst(S)) return false;
+  if (S.stage !== 'walk' || !healing(S) || !worst(S)) return false;
+  if (!(S.potions > 0)) {
+    // The strong ones are kept until there are no others.
+    stow(S, { ...S.brews, xheal: S.brews.xheal - 1 });
+    const [n, s, p] = BREWS.xheal.heals;
+    let sum = p;
+    for (let i = 0; i < n; i++) sum += 1 + Math.floor(dice(S) * s);
+    return healNow(S, sum, m => `${m.name} drinks a strong potion`);
+  }
   S.potions--;
   return healNow(S, 6 + 2 + Math.floor(dice(S) * 4) + Math.floor(dice(S) * 4), m => `${m.name} drinks a potion`);
 }

@@ -3,6 +3,7 @@ import { CLASSES, RACES } from './party.js';
 import { FOES } from './foes.js';
 import { PIECES } from './fittings.js';
 import { ABIL, GEAR, GW, GH } from './rules.js';
+import { BREWS, brewsIn } from './brews.js';
 import { TALES } from './tales.js';
 import { TRAPS } from './traps.js';
 import { WEAPONS } from './weapons.js';
@@ -68,6 +69,7 @@ const step = q =>
   q.by.every(number) &&
   thing(q.was) &&
   [q.was.stock, q.was.parts, q.was.party].every(Array.isArray) &&
+  (q.was.brews === undefined || thing(q.was.brews)) &&
   q.was.stock.every(string) &&
   q.was.parts.every(part) &&
   q.was.party.every(
@@ -179,6 +181,7 @@ function battle(F, party) {
   floor(F);
   if (!F.bell) lost('bell');
   need(F, 'n', 'depth seed s round next seal toll potions');
+  /* missing before version 4.130.0 */ F.brews = brewsIn(F.brews);
   need(F, 's', 'goal side');
   need(F, 'a', 'units home lairs');
   need(F, 'o', 'surf', {});
@@ -246,11 +249,12 @@ export function check(S) {
     need(S, 'n', 'made', 100);
     if (!string(S.stage)) lost('stage');
     may(S, 'n', 'camps tough visit smith gain paid aims');
-    may(S, 'o', 'next flags heard enc talk fight haul past tally drill');
+    may(S, 'o', 'brews next flags heard enc talk fight haul past tally drill');
     may(S, 'a', 'offers told bag parts deals recruits friends rises rose stock extra seen');
     may(S, 's', 'says journey');
     // What journey.js keeps for the 3D version. That version looks at it when it gets it back.
     may(S, 'o', 'kept');
+    if (S.brews) S.brews = brewsIn(S.brews);
     if (S.kept) may(S.kept, 'a', 'used');
     if (S.kept) may(S.kept, 'o', '3d');
     if (!S.tally) put(S, 'tally', {});
@@ -269,6 +273,7 @@ export function check(S) {
           thing(q) &&
           string(q.k) &&
           (q.k !== 'find' || Object.hasOwn(GEAR, q.id)) &&
+          (q.k !== 'brew' || Object.hasOwn(BREWS, q.id)) &&
           ((!('who' in q) && q.k !== 'plus') || S.party.some(m => m.id === q.who)),
       );
       if (n && !S.offers.length && S.stage === 'reward') S.stage = 'walk';

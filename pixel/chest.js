@@ -1,6 +1,7 @@
 // The chests in the halls: their shape, their wood and iron, and how one opens. It knows nothing of the screen; walk.js draws the faces.
 // Places are [s, d, z]: along the front to the right of whoever stands before it, out towards that person, and up. A square measures 1.
 import { rng } from './rules.js';
+import { countOf } from './brews.js';
 
 /** Half the width, half the depth, and how high the body and the straight and the round part of the lid are. */
 export const WIDE = 0.28,
@@ -17,8 +18,8 @@ export const BEHIND = 0.09;
 
 /** When each part of the opening begins and ends, in milliseconds after the lock gives way. Potions and a find leave after the first of the coins. */
 export const TIMES = { lid: [90, 780], loot: [950, 1750], potion: [1150, 2300], find: [1700, 3500], end: 2100 };
-/** When there is nothing more to see. `got` is what came out: { gold, potions, find }. */
-export const endOf = got => (got.find ? TIMES.find[1] : got.potions ? TIMES.potion[1] : TIMES.end - 100) + 100;
+/** When there is nothing more to see. `got` is what came out: { gold, potions, brews, find }. */
+export const endOf = got => (got.find ? TIMES.find[1] : countOf(got) ? TIMES.potion[1] : TIMES.end - 100) + 100;
 /** How high the gold lies, from 0 to 1: a few coins, or a heap. */
 export const heapOf = n => (n > 0 ? Math.min(1, 0.6 + n / 150) : 0);
 /**

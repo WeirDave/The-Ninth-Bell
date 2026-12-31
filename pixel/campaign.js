@@ -37,6 +37,7 @@ import { SKILLS, ajar, heard, kindsIn, knowsFoes, knowsRoom, outlook, triesOf, s
 import { drawListening } from './listening.js';
 import { drawResult } from './die.js';
 import { KINDS } from './loot.js';
+import { BREWS, brewsIn, countOf } from './brews.js';
 import { drawFound, drawLock, foundKey, spotted } from './found.js';
 import {
   drawTalk,
@@ -166,7 +167,9 @@ function drawUnpacked(G) {
   menu(G);
   party(G, {});
   const huge = large.on,
-    it = T.find && GEAR[T.find],
+    // Without a find there is room to say what a potion does that nobody may have had before.
+    brew = !T.find && Object.keys(brewsIn(T.brews))[0],
+    it = T.find ? GEAR[T.find] : brew && { n: BREWS[brew].n, d: BREWS[brew].says },
     size = huge ? 2 : 4,
     w = huge ? 276 : 350,
     x = Math.round(W / 2 - w / 2),
@@ -184,9 +187,9 @@ function drawUnpacked(G) {
     panel(x, y, w, h, '#ffd860', '#17121f');
     if (it) {
       panel(x + 8, y + 8, pic - 4, pic - 4, '#a88654', '#0a080e');
-      icon(T.pic || picOf(T.find), x + 10, y + 10, size);
+      icon(brew || T.pic || picOf(T.find), x + 10, y + 10, size);
       text(x + pic + 14, y + 9, it.n, GOLD);
-      text(x + pic + 14, y + 20, Saga.kindWord(T.find), DIM);
+      text(x + pic + 14, y + 20, brew ? 'Potion' : Saga.kindWord(T.find), DIM);
       about.forEach((l, i) => text(x + pic + 14, y + 31 + i * 10, l, GREEN));
     }
     L.forEach((l, i) => mid(W / 2, y + 9 + top + i * 11, l, '#ffe9a0'));
@@ -248,7 +251,8 @@ function walkOn(G, dt) {
     thing: (t, byHand) => {
       const was = S.depth,
         dark = !t.lit,
-        { gold, potions } = S;
+        { gold } = S,
+        bottles = countOf(S);
       if (S.opened || (t.used && !['up', 'down'].includes(t.k))) return;
       if (t.k === 'down' && S.depth === Saga.DEEPEST) return;
       if (
@@ -274,7 +278,7 @@ function walkOn(G, dt) {
                     : SFX.tick)();
       if (t.k === 'loot') {
         if (S.gold > gold) SFX.coins();
-        if (S.potions > potions) SFX.glass();
+        if (countOf(S) > bottles) SFX.glass();
       }
       if (S.stage === 'walk' && S.depth !== was) G.halls();
     },
@@ -418,7 +422,7 @@ function drawHalls(G) {
     hints(S);
   }
   party(G, {
-    potion: !mapShown() && !S.opened && Saga.worst(S) && S.potions > 0 && (() => soothe(G, Saga.drink)),
+    potion: !mapShown() && !S.opened && Saga.worst(S) && Saga.healing(S) > 0 && (() => soothe(G, Saga.drink)),
     camp: !mapShown() && !S.opened && S.camps > 0 && (() => pitch(G)),
   });
 }
@@ -1135,6 +1139,7 @@ function drawReward(G) {
           f,
           on,
         };
+      if (o.k === 'brew') return { t: BREWS[o.id].n, d: BREWS[o.id].says, icon: o.id, glow: BREWS[o.id].hue, f, on };
       return o.k === 'potion'
         ? {
             t: o.n > 1 ? `${o.n} Healing Potions` : 'Healing Potion',

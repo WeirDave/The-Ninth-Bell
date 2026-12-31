@@ -53,7 +53,8 @@ import { OMENS } from './omens.js';
 import { taleIn, ownerOf, named, wish } from './tales.js';
 import { drawRoll, drawResult, resultOf, haveSeen, TUMBLE, KNOCKS } from './die.js';
 import { openTalk, answer, goOn, sumUp, maxOf, mayMove, move } from './market.js';
-import { goneOf, shortOf, stockOf, pointsOf, hasBetter } from './saga.js';
+import { goneOf, shortOf, stockOf, pointsOf, hasBetter, healing } from './saga.js';
+import { BREWS } from './brews.js';
 
 // ---------- small people
 
@@ -195,7 +196,7 @@ export function drawParty(G, o = {}) {
   }
   const Q = o.supplies;
   if (Q) {
-    supply(HAS[0], 26, 'potion', S.potions, cap('P'), Q.potion);
+    supply(HAS[0], 26, 'potion', healing(S), cap('P'), Q.potion);
     supply(HAS[1], 27, 'camp', S.camps, cap('R'), Q.camp);
   } else purse(HAS[0], 54, S.gold, S.potions);
   const p = S.party.reduce((n, m) => n + pointsOf(m), 0),
@@ -239,9 +240,18 @@ export function drawParty(G, o = {}) {
       `${over.name}: ${whoIs(over)}`,
       `${CLASSES[over.cls].role}. ${touch ? 'Tap' : 'Click'} ${o.pick ? 'to choose' : over === who ? 'to see everything' : 'to choose, and again to see everything'}.`,
     );
-  else if (Q && tip?.supply === 'potion')
-    say(HAS[0] - 60, 'Healing potion', Q?.potion ? 'For whoever needs it most.' : S.potions ? 'Nobody is hurt.' : 'There is none left.');
-  else if (Q && tip?.supply === 'camp')
+  else if (Q && tip?.supply === 'potion') {
+    const use = Q?.potion ? 'For whoever needs it most.' : healing(S) ? 'Nobody is hurt.' : 'There is none left.',
+      more = Object.keys(S.brews || {}).map(k => `${BREWS[k].brief || BREWS[k].n.replace('Potion of ', '')} ${S.brews[k]}`);
+    if (more.length) {
+      // It grows upwards, because the portraits are below it.
+      const L = wrap(`Also carried: ${more.join(', ')}.`, 196),
+        up = L.length * 10;
+      plate(HAS[0] - 60, 201 - up, 210, 26 + up);
+      text(HAS[0] - 53, 205 - up, 'Healing potion', OR);
+      [use, ...L].forEach((l, i) => text(HAS[0] - 53, 215 - up + i * 10, l));
+    } else say(HAS[0] - 60, 'Healing potion', use);
+  } else if (Q && tip?.supply === 'camp')
     say(HAS[0] - 60, 'Set up camp', Q?.camp ? 'The party rests here, once.' : 'There is nothing to camp with.');
 }
 
