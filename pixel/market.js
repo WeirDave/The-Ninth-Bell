@@ -139,7 +139,6 @@ export function dismiss(S, id) {
 
 export const healCost = m => (isDead(m) ? 0 : Math.ceil((maxOf(m) - m.hp) / 3));
 export const healAllCost = S => S.party.reduce((n, m) => n + healCost(m), 0);
-export const raiseCost = m => 40 + 40 * m.level;
 export function heal(S, id) {
   const m = member(S, id),
     c = m && healCost(m);
@@ -160,13 +159,6 @@ export const canTend = S => living(S).some(m => m.hp < Math.ceil(maxOf(m) / 2));
 export function tend(S) {
   if (!canTend(S)) return false;
   for (const m of living(S)) m.hp = Math.max(m.hp, Math.ceil(maxOf(m) / 2));
-  return true;
-}
-export function raise(S, id) {
-  const m = member(S, id);
-  if (!m || !isDead(m) || S.gold < raiseCost(m)) return false;
-  pay(S, raiseCost(m));
-  m.hp = Math.ceil(maxOf(m) / 2);
   return true;
 }
 /** What a blessing costs: nothing for a party that has left half of its pay for seed. Odile tells Brother Anselm of it when she pays for the first time. */
@@ -503,7 +495,6 @@ export const levelsOpen = S => Array.from({ length: Math.max(1, S.deepest || 0) 
 /** What the party can pay for at the reeve's, and the gold from which the advice speaks of it: a night, potions and camping gear come first. */
 const GIFTS = ['giftdoors', 'giftgrain', 'giftschool'],
   SPARE = 600;
-const list = L => (L.length < 3 ? L.join(' and ') : L.slice(0, -1).join(', ') + ' and ' + L.at(-1));
 /** Who the story sends the party to, by the name that it uses, and the place in town where each of them is. */
 const PEOPLE = { odile: 'odile', 'miss cj': 'school', edda: 'edda' };
 /** The place that a sentence from GOALS() in story.js sends the party to: where the person is that it names, or else the inn or the gate. */
@@ -515,27 +506,8 @@ export function sawForge(S) {
 }
 /** One sentence that says what would be sensible now, and the place it speaks of. */
 export function advice(S) {
-  const dead = S.party.filter(isDead),
-    room = MOST - S.party.length,
+  const room = MOST - S.party.length,
     cheap = S.recruits.some(m => askingOf(S, m) <= S.gold);
-  if (dead.length) {
-    const can = dead.some(m => S.gold >= raiseCost(m)),
-      who = list(dead.map(m => m.name)),
-      is = dead.length > 1 ? 'are' : 'is';
-    if (can) return { place: 'chapel', t: `${who} ${is} dead. Brother Anselm at the chapel can call the dead back.` };
-    if (room && cheap) return { place: 'inn', t: `${who} ${is} dead, and there is too little gold. Hire somebody at the inn.` };
-    if (!can && who.length) {
-      const rest = dead.filter(m => m !== leaderOf(S.party));
-      return rest.length && !room
-        ? {
-            place: 'inn',
-            t: `${list(rest.map(m => m.name))} ${rest.length > 1 ? 'are' : 'is'} dead. Let them go at the inn, or go on without them.`,
-          }
-        : alone(S)
-          ? { place: 'inn', t: `${who} ${is} dead. Let them go at the inn, and hire somebody else.` }
-          : { place: 'gate', t: `${who} ${is} dead, and there is too little gold. Go on without them.` };
-    }
-  }
   // A wound comes before any errand, or a ring for Edda would hide that somebody can hardly stand.
   const hurt = n => living(S).some(m => m.hp < maxOf(m) * n);
   if (hurt(0.5)) return { place: 'chapel', t: 'Somebody is badly hurt. Brother Anselm at the chapel can help.' };

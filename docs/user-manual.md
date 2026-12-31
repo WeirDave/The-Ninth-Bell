@@ -260,7 +260,7 @@ A game begins with 160 gold pieces and two healing potions.
 
 The gold arrow stands over the place that the line at the top speaks of, and `F` goes there. The first of these that is true decides:
 
-1. Somebody is dead, or has less than half of their hit points: the chapel, or the inn if there is too little gold to call the dead back.
+1. Somebody has less than half of their hit points: the chapel.
 2. The story leads to somebody in town: that person.
 3. The hero is alone, spells, prayers or arrows are used up, or there is room and gold for somebody else: the inn.
 4. Somebody can learn a talent or raise an ability score: "Talents", without an arrow in the street.
