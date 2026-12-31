@@ -462,7 +462,8 @@ function onward(S, m, k) {
   if (q) {
     show(q);
     SFX.tick();
-  } else SFX.no();
+    // With nothing left to choose, the key means "Done", where the cursor is as well.
+  } else tree(false);
   return true;
 }
 /** Arrows choose, Page Up and Page Down turn to another person, and F or Enter learns, and then goes on. True if the key was used. */

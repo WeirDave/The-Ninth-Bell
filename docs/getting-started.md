@@ -256,9 +256,9 @@ If somebody falls, a healing potion or "Cure Wounds" gets them back up: choose i
 
 ## 7. After the fight
 
-The party heals a little, and receives **experience** and usually gold. Usually one of three things can be taken. Each card shows what it is and who it is for, or what Pell pays for it if nobody can use it. A click marks a card, and "Take it" takes it.
+The party heals a little, and receives **experience** and usually gold. Usually one of three things can be taken. Each card shows what it is and who it is for, or what Pell pays for it if nobody can use it. A click marks a card, and "Take it" takes it. A line then says whether it is in use already, or waits in somebody's bag to be equipped.
 
-Somebody with enough experience reaches a new **level**. That brings more hit points and another talent point. The second level takes 100 experience, which is about one fight.
+Somebody with enough experience reaches a new **level**. That brings more hit points and another talent point. The second level takes 100 experience, which is two or three fights.
 
 **When to go back to town?** When the potions are gone, or the row at the bottom says "Out of spells" or "Out of prayers". The dungeon stays as you left it, and rooms that have been won stay won.
 
@@ -302,7 +302,7 @@ In alphabetical order. The numbers are those of the pixel version.
 | **Cover** | Something between you and whoever shoots at you. It makes the shot harder. | Right behind a pillar, arrows hit 35% less often, and behind a tomb or a barrel 20%. It does not help against somebody beside you. |
 | **d6, d20** | A die with that many sides. "2d6+3" means to roll two six-sided dice and add 3. | A healing potion heals 2d4+6, which is 8 to 14 hit points. |
 | **Damage** | How many hit points an attack takes away. | A Long Sword does 1d8, and a fighter's skill adds 4 to that. |
-| **Experience** | Points for won fights and for other things that go well. Enough of them bring a new level. | Level 2 takes 100, which is about one fight. |
+| **Experience** | Points for won fights and for other things that go well. Enough of them bring a new level. | Level 2 takes 100, which is two or three fights. |
 | **Fallen** | Somebody without any hit points left. They lie on the floor, but they are not dead. | A healing potion or "Cure Wounds" gets them up. If the others win, they get up by themselves. |
 | **Far side** | An enemy with one of you on each side is easier to hit. The game calls it "Flanked". | Both of you hit 10% more often, and a Backstab does double damage. |
 | **Find** | Something to wear or to fight with that the party has found. "+1" and higher numbers say how much better it is. | Each step of a weapon adds 5% to hit and 1 damage. |

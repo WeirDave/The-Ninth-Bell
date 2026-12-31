@@ -79,7 +79,7 @@ test('the web page offers both built games, each marked so that it leads to the 
           .replaceAll(' ', '-'),
       ),
     HUB = 'https://github.com/WeirDave/The-Ninth-Bell';
-  assert.equal(links.length, 6);
+  assert.equal(links.length, 7);
   for (const l of links.slice(2)) {
     assert.ok(l.startsWith(HUB), l);
     const rest = l.slice(HUB.length);
