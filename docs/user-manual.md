@@ -952,6 +952,8 @@ The picture goes dark for a moment while everybody sleeps. If you don't want to 
 
 ### The spells of your party
 
+<p align="center"><img src="images/spells.png" width="720" alt="The page Spells, with what each of the four has left to cast, and the advice to rest before the next fight"></p>
+
 **Not sure whether to rest? Press `B`,** or click "Spells" at the bottom. You see everybody at once: their hit points, and every spell, prayer, skill, arrow and knife with how many are left, such as "1/2". Green is untouched, gold is partly used, and red is used up. Point at one to read what it does.
 
 The box below tells you how your party stands:
