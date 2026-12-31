@@ -172,7 +172,8 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `keypage.js` | The page "Keys" |
 | `backup.js` | "Backup" |
 | `dev.js` | The dev tools: the password, the strip and the list of places |
-| `playlog.js` | The log of what somebody does while they play, which is switched on in the dev tools |
+| `playlog.js` | The log of what somebody does while they play. The last 1000 entries are always in memory, for both versions. The whole log is switched on in the dev tools |
+| `report.js` | "Report a problem", for both versions: writes the log to a file and opens the form on GitHub, filled in. The names in its address are the ids in `.github/ISSUE_TEMPLATE/bug_report.yml` |
 
 ### Pictures, sound and tools
 
@@ -240,6 +241,7 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `finds.js`, `findprops.js` | Where the encounters of the pixel game are on the levels, and their scenery |
 | `cat.js` | The abbey cat |
 | `game.js` | The camera, the input, the levels, the party, saving and the course of a game |
+| `playlog.js` | What this version writes into the log of `pixel/playlog.js` |
 | `main.js` | Starts the program: the title, the options and the loop that draws |
 | `world.js` | Turns a level into geometry, and answers what can be seen and walked on |
 | `items.js` | Weapons, armour, named finds and treasure |

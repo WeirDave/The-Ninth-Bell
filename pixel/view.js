@@ -102,6 +102,7 @@ import { crossing } from './crossing.js';
 import { openOther } from './other.js';
 import { VERSION_NOW } from './versions.js';
 import * as Log from './playlog.js';
+import { report as sendReport } from './report.js';
 import { evenAt, fill, filledAlready, overlay } from './window.js';
 import { spot, diamond } from './ground.js';
 import { FINE } from './model.js';
@@ -3471,7 +3472,7 @@ function hit(byFinger) {
   look();
   const b = ui.hot.findLast(inBox),
     was = title;
-  if (Log.recording()) {
+  {
     const at = !b?.fn && inFight() && hover && F.up.concat(F.foes).find(u => u.x === hover[0] && u.y === hover[1]);
     Log.clicked(
       b?.fn && b,
@@ -4040,6 +4041,7 @@ const watch = watcher(error => {
         },
       ],
       ['Save to a file', async () => outcome(await save(backupName(leaderOf(S?.party)?.name), rawFile()))],
+      ['Report a problem', () => sendReport(PIXEL, rawFile, error)],
       ...(!title || making ? [['Go to the title', recover]] : S ? [['Start without the saved game', without]] : []),
     ],
   });
@@ -4089,9 +4091,9 @@ function drawFrame(t) {
     if (elsewhere || readable()) readOut(true);
     else never();
   }
-  // The words are only gathered while somebody may want them.
+  // They are gathered for the names of buttons in the log, and read out only while somebody may want that.
   const read = ring.at || wanted(),
-    lists = (read || Log.recording()) && !ui.words;
+    lists = !ui.words;
   if (lists) ui.words = [];
   Log.watch(t - last, VERSION_NOW, opt, () => ({ S: title ? null : S, F: inFight() ? F : null, page: pageName(), trouble, ...(walking() && { room: roomNow(), pos: walkPos() }) })); // prettier-ignore
   // The first frame can be older than the moment it was asked for. A frame that failed must not leave its shift or its scale to the next.
