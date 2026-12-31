@@ -41,13 +41,15 @@ export function fileName(hero, d = new Date()) {
     two = x => String(x).padStart(2, '0');
   return `${[GAME, n, `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`].filter(Boolean).join(' - ')}.txt`;
 }
-/** The name of a file with saved games, which says that it is a backup. It has the time as well, so that two of one day are told apart, with a dot because Windows allows no colon in a name. */
-export function backupName(hero, d = new Date()) {
+/** The same with the time as well, so that two of one day are told apart, with a dot because Windows allows no colon in a name. */
+export function timedName(what, d = new Date()) {
   const two = x => String(x).padStart(2, '0');
-  return fileName(['Backup', hero].filter(Boolean).join(' - '), d).replace(/\.txt$/, ` ${two(d.getHours())}.${two(d.getMinutes())}.txt`);
+  return fileName(what, d).replace(/\.txt$/, ` ${two(d.getHours())}.${two(d.getMinutes())}.txt`);
 }
+/** The name of a file with saved games, which says that it is a backup. */
+export const backupName = (hero, d) => timedName(['Backup', hero].filter(Boolean).join(' - '), d);
 /** Hands a file to the browser, which puts it with the downloads. */
-function download(name, text) {
+export function download(name, text) {
   const a = document.createElement('a'),
     url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
   a.href = url;

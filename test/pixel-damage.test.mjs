@@ -434,6 +434,12 @@ test('when the picture fails for good, a screen of its own leads out', () =>
     push('Save to a file');
     assert.equal(files.length, 1);
     assert.match(files[0], /^The Ninth Bell - /);
+    const went = [];
+    globalThis.open = to => went.push(to);
+    push('Report a problem');
+    assert.match(files[1], / - Report - /);
+    assert.match(new URL(went[0]).searchParams.get('environment'), /on purpose/);
+    assert.ok(page, 'the other ways out are still there');
     push('Reload the game');
     assert.equal(reloaded, 1);
     push('Go to the title');
@@ -448,7 +454,7 @@ test('when the picture fails for good, a screen of its own leads out', () =>
     breaks = false;
     assert.deepEqual(
       buttons().map(b => b.textContent),
-      ['Reload the game', 'Save to a file', 'Start without the saved game'],
+      ['Reload the game', 'Save to a file', 'Report a problem', 'Start without the saved game'],
     );
     push('Start without the saved game');
     frame(2);

@@ -1,6 +1,9 @@
 // The page "Help", which the title and the pause menu lead to. It has the cards of the one in the pixel version, but its guides are about this version.
-import { REPORT, SOLID, SUPPORT } from '../pixel/credits.js';
+import { SOLID, SUPPORT } from '../pixel/credits.js';
+import { DEEP } from '../pixel/keep.js';
+import { report } from '../pixel/report.js';
 import { VERSION_NOW } from '../pixel/versions.js';
+import { Game } from './game.js';
 
 /** Opens a page on the web beside the game. */
 export const go = to => window.open(to, '_blank', 'noopener,noreferrer');
@@ -29,8 +32,8 @@ const parts = ui => [
       'M12 3 2.500 20h19zM12 9v5.500M12 17.300v.2',
       '#e8876a',
       'Report a problem',
-      'For anything broken or wrong. Needs a free GitHub account.',
-      () => go(REPORT),
+      'Saves a log to your downloads and opens the form for it. Needs a free GitHub account.',
+      () => report(DEEP, () => Game.toFile()),
     ],
     [
       'M8.700 9.200a3.300 3.300 0 1 1 4.900 2.900c-1.100.6-1.600 1.300-1.600 2.700M12 17.600v.2M12 2.500a9.500 9.500 0 1 1 0 19 9.500 9.500 0 0 1 0-19z',

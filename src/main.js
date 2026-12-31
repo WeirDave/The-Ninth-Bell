@@ -13,13 +13,15 @@ import { Vista } from './vista.js';
 import { BASES, mk } from './items.js';
 import { canUse } from './rules.js';
 import { suggest, suitOf } from './classes.js';
-import { backupName, outcome, save } from '../pixel/keep.js';
+import { DEEP, backupName, outcome, save } from '../pixel/keep.js';
+import { report } from '../pixel/report.js';
 import { rescue, rescued, watcher } from '../pixel/rescue.js';
 import { startFresh } from '../pixel/fresh.js';
 import { folder, wakeFolder } from '../pixel/folder.js';
 import { waiting } from '../pixel/journey.js';
 import { VERSION_NOW } from '../pixel/versions.js';
 import { readPace } from '../pixel/pace.js';
+import * as Log from './playlog.js';
 const ui = new UI(),
   g = new Game(ui);
 if (location.hostname === 'localhost') window.G = g;
@@ -209,7 +211,7 @@ const GO_ON = 'ninthbell.goOn',
     }
   };
 /** The ways out. The page is always loaded anew, because nothing of what is there can be trusted. */
-const waysOut = () => [
+const waysOut = error => [
   ...(Game.peek(Game.name())
     ? [
         [
@@ -230,6 +232,7 @@ const waysOut = () => [
   ...(Game.names().some(Game.raw)
     ? [['Save to a file', async () => outcome(await save(backupName(Game.peek(Game.name())?.name), Game.toFile()))]]
     : []),
+  ['Report a problem', () => report(DEEP, () => Game.toFile(), error)],
 ];
 // A game that has failed saves nothing more, or it could spoil the autosave.
 ui.crash = error => {
@@ -238,7 +241,7 @@ ui.crash = error => {
       error,
       version: `3D ${VERSION_NOW}`,
       says: 'The game has run into an error and cannot go on by itself. The saved games are still there.',
-      L: waysOut(),
+      L: waysOut(error),
     })
   )
     return;
@@ -247,15 +250,17 @@ ui.crash = error => {
 };
 const watch = watcher(ui.crash);
 watch.listen();
+Log.listen();
 g.onLost = () => {
   const saved = g.playing && !g.inFight && g.save();
   g.failed = true;
   g.playing = false;
+  const error = 'The browser has lost the graphics (webglcontextlost).';
   rescue({
     title: 'The graphics have stopped',
-    error: 'The browser has lost the graphics (webglcontextlost).',
+    error,
     version: `3D ${VERSION_NOW}`,
-    L: waysOut(),
+    L: waysOut(error),
     says: `This can happen when the computer has slept or its graphics driver was restarted. ${saved ? 'The game was saved just now.' : 'The saved games are still there.'} Loading the page again brings the picture back.`,
   });
 };
@@ -340,6 +345,7 @@ function loop(n) {
 }
 function draw(n) {
   const dt = Math.min(0.05, (n - last) / 1000);
+  Log.look(n - last, g, ui);
   last = n;
   if (T.on) {
     T.t += dt;
