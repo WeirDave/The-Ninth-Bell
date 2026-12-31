@@ -101,8 +101,7 @@ test('these fights had every class, every goal and every sort of action in them'
   );
 });
 test('what is said is true: the chance, the hit points, and that nobody can strike at a square', () => {
-  let safe = 0,
-    chances = 0;
+  let chances = 0;
   for (const d of [1, 3, 5])
     for (const F of fightsOf(SEED * 50 + d, d, PARTY))
       advised(F, (f, u, s) => {
@@ -135,10 +134,10 @@ test('what is said is true: the chance, the hit points, and that nobody can stri
           const L = g.take(),
             hit = L.find(e => ['melee', 'shot'].includes(e.e) && e.t === u.id && here.has(e.u));
           if (hit && hit.to.join() === at) assert.fail(`${g.unit(hit.u).name} struck: ${s.what}. ${s.why}`);
-          safe++;
         }
       });
-  assert.ok(chances > 50 && safe > 5, `${chances} ${safe}`);
+  // That a square is safe is said too rarely to count on it here. The next test makes sure of it.
+  assert.ok(chances > 50, `${chances}`);
 });
 test('a balanced party that follows it nearly always wins on the first two levels, and no less often than the simulated player', t => {
   for (const d of [1, 2]) {
@@ -291,6 +290,41 @@ test('the goal of the room: the bell, the candles and the hourglass', () => {
   assert.ok(Math.max(Math.abs(q.walk[0] - 6), Math.abs(q.walk[1] - 5)) <= 1);
   assert.ok(q.why.includes('The sand runs only while somebody stands beside the hourglass'));
   assert.equal(h.seal, NEED.glass);
+});
+test('a square is only called safe if no way to it can open before the enemies move', () => {
+  const SAFE = /No enemy in the room can strike at Corvin there/,
+    // Corvin has acted, is badly hurt, and can only walk away.
+    flees = (foes, x, y, more = () => {}) => {
+      const [f, H, ...L] = floor('slay', foes);
+      put(H.corvin, x, y);
+      Object.assign(H.corvin, { hp: 3, acted: true });
+      more(f, H, L);
+      const s = suggest(f, H.corvin);
+      assert.ok(s.walk, s.what);
+      return s.why.join();
+    },
+    // A wall across the room with one gap in it, and a guard on its other side. The Iron Man is why Corvin runs.
+    behind = fill =>
+      flees(
+        [
+          ['iron', 2, 2],
+          ['guard', 5, 5],
+        ],
+        3,
+        3,
+        (f, H) => {
+          for (let y = 0; y < 10; y++) if (y !== 5) f.props['4,' + y] = 'pillar';
+          if (fill === 'friend') put(H.brannoc, 4, 5);
+          else f.props['4,5'] = fill;
+        },
+      );
+  assert.match(flees([['iron', 5, 5]], 4, 5), SAFE);
+  // As slow as an Iron Man, but the Cinders that it leaves behind are fast.
+  assert.doesNotMatch(flees([['slag', 5, 5]], 4, 5), SAFE);
+  assert.match(behind('pillar'), SAFE);
+  // A barrel can be rolled away, and a friend can fall.
+  assert.doesNotMatch(behind('barrel'), SAFE);
+  assert.doesNotMatch(behind('friend'), SAFE);
 });
 test('a barrel is kicked at an enemy that it is sure to fell, but never at a friend', () => {
   const set = () => {

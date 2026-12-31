@@ -19,6 +19,7 @@
 import { ABIL, GW, GH, POTION_HEALS, basicOf, boltsOf, cureOf, diceOf, harmOf, nameOf, rangeOf, reachOf } from './rules.js';
 import { armed } from './weapons.js';
 import { strikes } from './threat.js';
+import { FOES } from './foes.js';
 
 const { abs, hypot, max, min, round } = Math;
 const cheb = (a, b) => max(abs(a.x - b.x), abs(a.y - b.y)),
@@ -106,6 +107,24 @@ function dangers(F, u) {
       bite: (avg * sum([base, ...seen.map(q => odds(q.h, f))], p => p)) / (100 * (seen.length + 1)),
     };
   });
+  // The room with every way open that may open before the enemies have moved: a friend can fall, a barrel can roll away, and grease and webs do not last.
+  const wide = new Map(),
+    bare = Object.create(F, {
+      at: { value: (x, y) => (q => (q?.side === 'hero' ? undefined : q))(F.at(x, y)) },
+      props: { value: Object.fromEntries(Object.entries(F.props).filter(q => q[1] !== 'barrel')) },
+      surf: { value: {} },
+    }),
+    /** How far `f` could get then. What splits when it falls leaves others beside it, which may be faster. */
+    widely = f => {
+      if (!wide.has(f)) {
+        const pace = max(paceOf(f), f.split ? FOES[f.split].mv + 1.5 : 0);
+        wide.set(
+          f,
+          Object.keys(bare.reach({ ...f, left: pace }, pace).D).map(k => k.split(',').map(Number)),
+        );
+      }
+      return wide.get(f);
+    };
   const sight = new Map(),
     chance = (q, me) => {
       let p = q.base - (me.guard ? 20 : 0) - (me.challenge ? 15 : 0);
@@ -122,6 +141,8 @@ function dangers(F, u) {
     L,
     bite: f => L.find(q => q.f === f)?.bite || 0,
     near: me => L.filter(q => q.can(me)),
+    /** Whether really nobody can strike at that square, whatever happens until then. */
+    safe: me => !L.some(q => q.can(me) || widely(q.f).some(([x, y]) => max(abs(x - me.x), abs(y - me.y)) <= 1)),
     covered: me => L.filter(q => sight.get(`${q.f.id},${me.x},${me.y}`) > 0).length,
     of(me) {
       // Hiding only puts the blows off, and an attack ends it. If it counted in full, a hidden party would wait for ever.
@@ -221,7 +242,7 @@ function study(F, u, me = u, E = dangers(F, u)) {
     s.safer = first - risk;
     s.says = () => {
       const n = E.near(s).length;
-      return n < near0
+      return n < near0 && (n || E.safe(s))
         ? n
           ? `Only ${count(n)} of the enemies can strike at that square, instead of ${count(near0)}`
           : `No enemy in the room can strike at ${u.name} there in its next turn`
