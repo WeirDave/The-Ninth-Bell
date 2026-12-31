@@ -6,7 +6,7 @@
 //
 // suggest(F, u) returns null if it is not the turn of `u`, and otherwise
 //   walk    [x, y], the square to walk to first, or null to stay
-//   ab      the key of the action in ABIL, 'seal' and 'wick' among them, or null
+//   ab      the key of the action in ABIL, 'seal', 'wick' and 'kick' among them, or null
 //   at      [x, y], the square that Fight.use takes after the walk, or null without an action. For an action on oneself it is the square of the walk
 //   what    one sentence that says all of this
 //   why     one or two sentences: the weightiest one about the action itself, and then the weightiest of all the others
@@ -309,7 +309,7 @@ const bursts = ({ F, u }, f, s, kill) => (f.burst ? -kill * f.burst * 1.5 * F.up
 
 /** One enemy struck with a weapon, a cantrip or a spell that has to hit. */
 function struck(C, ab, f, s, D) {
-  const { F, u, E, me } = C,
+  const { F, u, E } = C,
     T = [],
     h = D.hits[0],
     p = (h.p ?? 100) / 100,
@@ -326,7 +326,6 @@ function struck(C, ab, f, s, D) {
     return { v: chance * blow(C, f, H.n, H.kill), kill: H.kill };
   };
   const all = value(p, k),
-    plain = value(p, 1),
     H = harm(dice, k * half, f.hp),
     lo = h.lo,
     hi = h.hi;
@@ -374,7 +373,6 @@ function struck(C, ab, f, s, D) {
               : `This does ${lo} to ${hi} damage, and it has ${points(f.hp)} left`,
     ]);
   if (f.asleep && C.foes.length > 1) T.push([-(1 - H.kill) * WAKING]);
-  if (f.charmed && C.foes.length) T.push([-40]);
   T.push([bursts(C, f, s, p * H.kill)]);
   const bite = E.bite(f),
     alive = p * (1 - H.kill);
@@ -401,7 +399,8 @@ function many(C, ab, s, D, tiles = D.tiles) {
   const { F, u } = C,
     A = ABIL[ab],
     hits = D.hits.filter(h => !h.ally && h.id !== u.id),
-    burning = ['ember', 'fireball', 'bolt', 'hands', 'flames'].includes(ab);
+    // A kick comes here only if the barrel rolls into fire and explodes.
+    burning = ['ember', 'fireball', 'bolt', 'hands', 'flames', 'kick'].includes(ab);
   const spared = !A.pr && A.sp && F.knows(u, 'sculpt'),
     own = ['volley', 'light', 'whirl'].includes(ab) || A.only || spared ? [] : inIt(C, tiles, s);
   if (own.length || !hits.length) return null;
@@ -414,15 +413,7 @@ function many(C, ab, s, D, tiles = D.tiles) {
     if (h.lo === undefined) continue;
     const p = h.p / 100,
       weapon = ['volley', 'whirl'].includes(ab),
-      dice = weapon
-        ? diceOf(u, ab, f)
-        : ab === 'light'
-          ? [5, 6]
-          : A.sp || A.pr
-            ? harmOf(u, ab)
-            : h.lo === 3 && h.hi === 8
-              ? [1, 6, 2]
-              : [h.lo, 6],
+      dice = weapon ? diceOf(u, ab, f) : ab === 'light' ? [5, 6] : A.sp || A.pr ? harmOf(u, ab) : [h.lo, 6],
       full = harm(dice, h.k || 1, f.hp),
       less = weapon ? { n: 0, kill: 0 } : harm(dice, 0.5, f.hp),
       immune = burning && f.fireproof && !A.holy ? 0 : 1,
@@ -513,7 +504,7 @@ function hindered(C, ab, s, D) {
 }
 /** Healing with `n` hit points on average. */
 function healed(C, h, n) {
-  const { F, E } = C;
+  const { E } = C;
   if (h.down) return [[24, () => `${h.name} has fallen, and any healing gets them up again`]];
   const lost = h.max - h.hp,
     low = h.hp / h.max,
@@ -526,7 +517,6 @@ const mean = ([n, s, p = 0]) => (n * (s + 1)) / 2 + p;
 /** Whatever helps the party without touching an enemy, on `h` or on oneself. */
 function helped(C, ab, h, s) {
   const { F, u, E } = C,
-    A = ABIL[ab],
     near = min(99, ...C.foes.map(f => far(f, h === u ? s : h))),
     who = h === u ? { ...h, x: s.x, y: s.y } : h,
     L = E.near(who),
@@ -578,7 +568,7 @@ function helped(C, ab, h, s) {
 
 /** Points for a plan, with everything about its square. `state` is what is true of `me` after the action, such as `guard`. */
 function plan(C, ab, at, s, T, D, state = {}) {
-  const { E, me, u, F } = C,
+  const { E, me } = C,
     after = { ...me, ...s, ...state },
     // Whoever strikes is not hidden any more.
     seen = ['hide', 'defend', 'ready', 'mark', null].includes(ab) ? after.hidden : 0,
@@ -618,7 +608,7 @@ function plansOf(C, only = false) {
     };
   let top = -1e9;
   const live = F.foes.filter(f => !f.charmed || !foes.length);
-  for (const ab of new Set([...u.bar, ...(only ? [] : ['seal', 'wick'])])) {
+  for (const ab of new Set([...u.bar, ...(only ? [] : ['seal', 'wick', 'kick'])])) {
     if (SAME[ab] || (only && !armed(ab) && ab !== 'dagger') || F.blocked(me, ab)) continue;
     const A = ABIL[ab];
     if (A.t === 'enemy' || (A.t === 'burn' && !only)) {

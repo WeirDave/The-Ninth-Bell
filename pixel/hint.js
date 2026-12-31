@@ -5,16 +5,16 @@ import { K, large, zoomed } from './large.js';
 const WIDE = 164,
   TOP = 40;
 /** The lines of the panel, as [words, colour, how far they are set in, whether a dot stands in front]. */
-export function linesOf(s, wide = WIDE) {
+function linesOf(s) {
   return [
     ['Suggested move', GOLD, 0],
-    ...wrap(s.what, wide - 14).map(t => [t, CR, 0]),
+    ...wrap(s.what, WIDE - 14).map(t => [t, CR, 0]),
     ...(s.why.length ? [['Why', OR, 0]] : []),
-    ...s.why.flatMap(t => wrap(t, wide - 24).map((q, i) => [q, '#d8cce0', 10, !i])),
+    ...s.why.flatMap(t => wrap(t, WIDE - 24).map((q, i) => [q, '#d8cce0', 10, !i])),
   ];
 }
 /** On which side it stands: the left one, unless what it speaks of would be behind it there. `spots` are the places on the screen that have to be seen. */
-export function boxOf(L, spots = []) {
+function boxOf(L, spots) {
   const k = large.on ? K : 1,
     w = WIDE * k,
     h = (L.length * 10 + 30) * k,
@@ -39,5 +39,4 @@ export function drawHint(s, spots, act, close) {
     };
   if (large.on) zoomed(q.x, q.y, () => paint({ ...q, w: q.w / K, h: q.h / K }));
   else paint(q);
-  return q;
 }

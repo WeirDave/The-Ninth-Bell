@@ -16,7 +16,7 @@ export const helpPage = v => {
   return was;
 };
 /** Opens a page on the web beside the game. */
-export const go = to => {
+const go = to => {
   SFX.tick();
   window.open(to, '_blank', 'noopener,noreferrer');
 };

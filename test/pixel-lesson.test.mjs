@@ -2,7 +2,7 @@
 // and where it fits, that it can be saved in the middle, and that nothing is lost by it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { begin, button, click, frame, hover, key, playOn, push, rest, saved, see, words } from './pixel-screen.mjs';
+import { begin, click, frame, hover, key, playOn, push, rest, saved, see, words } from './pixel-screen.mjs';
 const B = await begin(),
   Saga = await import('../pixel/saga.js'),
   Market = await import('../pixel/market.js'),

@@ -92,8 +92,13 @@ for (const [i, d] of [1, 2, 3, 4, 5, 6].entries())
 test('these fights had every class, every goal and every sort of action in them', () => {
   for (const c of [...PARTY, 'paladin', 'ranger', ...PAIRS]) assert.ok(PARTIES.flat().includes(c), c);
   for (const g of Object.keys(STAND)) assert.ok(goals.has(g), g);
-  for (const k of ['seal', 'wick', 'hide', 'turn', 'defend', 'ready', 'cure', 'potion'])
+  for (const k of ['seal', 'wick', 'hide', 'turn', 'defend', 'ready', 'kick', 'potion'])
     assert.ok(used.has(k), `${k} is suggested somewhere`);
+  // Which of the healing prayers it is depends on what each cleric has with them.
+  assert.ok(
+    ['cure', 'serious', 'lay'].some(k => used.has(k)),
+    'a healing prayer is suggested somewhere',
+  );
 });
 test('what is said is true: the chance, the hit points, and that nobody can strike at a square', () => {
   let safe = 0,
@@ -286,6 +291,47 @@ test('the goal of the room: the bell, the candles and the hourglass', () => {
   assert.ok(Math.max(Math.abs(q.walk[0] - 6), Math.abs(q.walk[1] - 5)) <= 1);
   assert.ok(q.why.includes('The sand runs only while somebody stands beside the hourglass'));
   assert.equal(h.seal, NEED.glass);
+});
+test('a barrel is kicked at an enemy that it is sure to fell, but never at a friend', () => {
+  const set = () => {
+      const [f, H, e] = floor('slay', [
+        ['guard', 7, 5],
+        ['guard', 10, 9],
+      ]);
+      f.props['4,5'] = 'barrel';
+      put(H.isaude, 3, 5);
+      H.isaude.uses = Object.fromEntries(Object.keys(H.isaude.uses).map(k => [k, 0]));
+      e.hp = 3;
+      return [f, H, e];
+    },
+    [f, H, e] = set(),
+    s = suggest(f, H.isaude);
+  assert.deepEqual([s.ab, s.at, s.walk], ['kick', [4, 5], null]);
+  assert.equal(s.what, 'Kick the barrel at the Abbey Guard');
+  assert.equal(s.why[0], 'The barrel always hits the Abbey Guard, for 3 to 8 damage');
+  assert.ok(planOf(f, H.isaude, s).D.ok);
+  assert.ok(follow(f, H.isaude, s));
+  assert.ok(e.dead);
+  const [g, G] = set();
+  put(G.wren, 6, 5);
+  assert.notEqual(suggest(g, G.isaude).ab, 'kick');
+  // Through fire it explodes, and that does nothing to whoever is fireproof.
+  const fiery = k => {
+    const [q, Q, ...L] = floor('slay', [
+      [k, 7, 4],
+      [k, 7, 5],
+      [k, 7, 6],
+    ]);
+    for (const e of L) e.hp = 4;
+    q.props['4,5'] = 'barrel';
+    q.surf['6,5'] = { k: 'fire', t: 2 };
+    put(Q.isaude, 3, 5);
+    Q.isaude.uses = Object.fromEntries(Object.keys(Q.isaude.uses).map(n => [n, 0]));
+    assert.ok(q.forecast(Q.isaude, 'kick', 4, 5).fiery);
+    return suggest(q, Q.isaude).ab;
+  };
+  assert.equal(fiery('guard'), 'kick');
+  assert.notEqual(fiery('cinder'), 'kick');
 });
 test('there is nothing to say when it is not their turn, and the end of a turn is said', () => {
   const [f, H, e] = floor('slay', [['guard', 9, 9]]);
