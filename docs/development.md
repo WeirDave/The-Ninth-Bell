@@ -123,7 +123,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | File | What it draws |
 |---|---|
 | `view.js` | The fight, with input and saving |
-| `help.js` | The help in the first fight, and "How to fight". A goal without a line in `GOALS` gets a general one. |
+| `help.js` | The help in the first fight, and "How to play". A goal without a line in `GOALS` gets a general one. |
 | `lesson.js` | The practice fight in Pell's shop: its words, its room, and the lines that teach |
 | `hint.js` | The panel "Suggested move" |
 | `whois.js` | The box about whoever is pointed at in a fight |
@@ -157,7 +157,8 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `create.js` | The new character |
 | `campaign.js` | The screens between the others |
 | `found.js`, `hidden.js`, `sprung.js` | The screens for a find and for a lock, the scene in front of a hidden door, and the traps going off |
-| `belfry.js` | The bell that is seen first, and that any key rings |
+| `vista.js` | Where the moon, the abbey and the roofs behind the title are, for both versions |
+| `belfry.js` | The picture of the title: the bell, which rings when it is clicked, and the view behind it |
 | `screens.js` | The title and the settings, and the cards that several screens share |
 | `shelf.js` | "Earlier games" |
 | `extras.js` | "Extra rules" |
@@ -271,6 +272,7 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `camp.js` | Camps and the epilogue |
 | `bells.js` | The small bells that call the dead in a fight |
 | `hanger.js` | What holds the bell of the title to its beam |
+| `vista.js` | Paints the view behind that bell, from the places in `pixel/vista.js` |
 | `news.js` | The line on the title and the panel about a newer version |
 | `magic.js` | The look of spells |
 | `map.js` | The large map and the small round one: the parchment, the town and the levels drawn on it, the signs and the key |

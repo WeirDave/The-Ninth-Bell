@@ -59,7 +59,7 @@ The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/rel
 
 **The title screen**
 
-The game opens with the great bell on its beam, high above Vessen at night. Any key, a click or a touch pulls the rope: the clapper strikes the bell, the bell swings, and the title follows. A second one skips the rest of the ring. After a key, the first button of the title has the [ring](#every-button-by-key), so that `Enter` goes straight on and the arrow keys choose another button. With "Shaking and flashing" turned off, the bell hangs still.
+The game opens with the great bell on its beam, high above Vessen at night, and with every button below it. The 3D version opens with the same picture and the same buttons. A click on the bell rings it. With "Shaking and flashing" turned off, the bell hangs still.
 
 <p align="center"><img src="images/title.png" width="720" alt="The title screen"></p>
 
@@ -69,15 +69,16 @@ The game opens with the great bell on its beam, high above Vessen at night. Any 
 | **The last page** | Takes the place of "Continue" once a game has reached its ending. |
 | **New game** | Begins in the next empty place of three. Only if all three are taken, it asks which game makes room. See [Saved Games](#saved-games). |
 | **Load game** | Goes on with any of the saves. See [Saved Games](#saved-games). |
+| **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). Shown after the first game that has come to an end. |
+| **How to play** | Pages about the game, the halls, fights, the dice, magic and Vessen, and a list of the keys |
 | **Settings** | See [Settings](#settings). |
 | **Help** | The guides, where to report a problem, and "About". See [Help](#help). |
-| **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). Shown after the first game that has come to an end. |
 | **Version … is out** | See [Updating](#updating). Shown below the buttons when there is a newer version. |
 | **Full screen** | Only with a mouse. Fills the screen at once. "New game" and "Continue" do so as well, unless the [setting](#settings) is off. "In a window" leads back, and turns the setting off. Shown only where the browser allows it. |
 | **3D version** | Opens the other version. See [Changing between the versions](#changing-between-the-versions). |
 | **Quit** | Closes the window. Not shown on the web page. |
 
-The version of the game stands to the right of its name.
+The version of the game stands to the right of its name. Below the buttons stands with whom "Continue" goes on, and where.
 
 The speaker in the upper right corner of every screen turns the sound off and on.
 
@@ -86,7 +87,7 @@ The speaker in the upper right corner of every screen turns the sound off and on
 | Button | What it does |
 |---|---|
 | **Go on** | Closes the menu |
-| **How to fight** | A page with the rules of a fight and its keys. "Help during a fight" on it brings the [help](#help-in-the-first-fight) back, or turns it off. |
+| **How to play** | The same pages as on the title screen. During a fight they open with the rules of a fight. "Help during a fight" there brings the [help](#help-in-the-first-fight) back, or turns it off. |
 | **Settings** | See [Settings](#settings) |
 | **Help** | See [Help](#help) |
 | **What has happened** | In a fight only: [the record](#the-record-of-the-fight) |
@@ -652,7 +653,7 @@ Nothing can be lost in it. Hit points, spells, arrows and potions are afterwards
 
 ### Help in the first fight
 
-Until a first fight has been won, a line at the top says what can be done at the moment, and goes on once it has been done. Clicks and taps go through it. "Hide help" beside it turns it off. "Menu", then "How to fight", then "Help during a fight" turns it on again.
+Until a first fight has been won, a line at the top says what can be done at the moment, and goes on once it has been done. Clicks and taps go through it. "Hide help" beside it turns it off. "Menu", then "How to play", then "Fights", then "Help during a fight" turns it on again.
 
 ### How a fight is won
 

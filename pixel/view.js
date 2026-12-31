@@ -96,7 +96,7 @@ import { drawHint } from './hint.js';
 import { paused, pause, goOn as unpause, drawPause, pauseKey } from './pause.js';
 import { tuneFor, updateMusic } from './music.js';
 import { refresh as refreshDev, startDev } from './dev.js';
-import { belfry, drawBelfry, strike, anyKey, dawn } from './belfry.js';
+import { anyKey } from './belfry.js';
 import { drawTitle, settings, tree, opt, keepOpt, filling, silence, drawSpeaker, SPEAKER, notThere, beside as across } from './screens.js';
 import { crossing } from './crossing.js';
 import { openOther } from './other.js';
@@ -3447,9 +3447,7 @@ const pageName = () =>
       : paused()
         ? 'menu'
         : title
-          ? belfry.open
-            ? 'opening bell'
-            : 'title'
+          ? 'title'
           : making
             ? 'new character'
             : sheet.id
@@ -3801,13 +3799,6 @@ addEventListener('keydown', raw => {
   if (!making && !e.repeat) Log.note('key', { s: e.key });
   ui.typed = true;
   /* The box about a person closes until the pointer moves again. */ const k = e.key.toLowerCase();
-  if (title && belfry.open && k !== 'delete') {
-    if (e.repeat || !anyKey(e.key)) return;
-    e.preventDefault();
-    keysOn = true;
-    strike();
-    return;
-  }
   if (HOLDS.includes(k) && !e.repeat) heldAt = clock;
   if (anyKey(e.key)) keysOn = true;
   if (ringKey(e, k)) {
@@ -4001,7 +3992,6 @@ function recover() {
   thrown = [];
   making = false;
   title = true;
-  belfry.open = false;
   clearAway();
   if (trouble !== UNSAVED) readSaves();
   closeRescue();
@@ -4064,7 +4054,6 @@ let frozen = null,
 function drawFrame(t) {
   const now2 = [
     title,
-    title && belfry.open,
     making,
     S?.stage,
     !!S?.talk,
@@ -4129,11 +4118,8 @@ function drawFrame(t) {
     g.drawImage(frozen, 0, 0);
     atRest();
   } else if (scene()) drawFight(still ? 0 : dt);
-  else if (title && belfry.open) drawBelfry();
-  else if (title) {
-    drawTitle(game);
-    dawn();
-  } else drawSaga(game, still ? 0 : dt);
+  else if (title) drawTitle(game);
+  else drawSaga(game, still ? 0 : dt);
   if (still && !elsewhere) {
     if (!frozen && page.k === 1) {
       spare ||= canvas(cv.width, cv.height);

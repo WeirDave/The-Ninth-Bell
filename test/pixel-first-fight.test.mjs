@@ -93,7 +93,6 @@ const Undo = await import('../pixel/undo.js'),
   Who = await import('../pixel/whois.js'),
   { motion } = await import('../pixel/motion.js');
 const { game } = await import('./sim/games.mjs');
-(await import('../pixel/belfry.js')).belfry.open = false;
 await import('../pixel/view.js');
 const B = globalThis.bell;
 
@@ -348,6 +347,7 @@ test('nobody who has won a fight sees the help, until they ask for it', async ()
   for (let i = 0; i < 3; i++) await press('ArrowDown');
   await press('Enter');
   assert.equal(Pause.paused(), 'how');
+  await push(ui.hot.find(b => b.s === 'Fights'));
   const wide = ui.hot.find(b => b.w === 180);
   await push(wide);
   assert.ok(Help.helping(B.S));

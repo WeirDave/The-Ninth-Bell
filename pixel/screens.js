@@ -36,7 +36,9 @@ import { SFX, sound, LOUD } from './sound.js';
 import { motion, pulse } from './motion.js';
 import { LEVELS, nextLevel } from './music.js';
 import { AMOUNTS, amountOf, mist, nextAmount } from './mist.js';
-import { drawFar } from './town.js';
+import { drawBelfry } from './belfry.js';
+import { FOOT } from './vista.js';
+import { drawHowTo, howTo } from './help.js';
 import { drawShelf, shelf } from './shelf.js';
 import { backup, drawBackup } from './backup.js';
 import { canFill, filled, filledAlready } from './window.js';
@@ -131,14 +133,22 @@ export const tree = (v = !growing) => {
   if (was !== v) SFX.tick();
   return was;
 };
-/** Where the picture ends and the buttons begin. The town is drawn a little lower than it lies in the game, so that the abbey has room under the name, and the people stand in the street, below the boards of the shops. */
-const MENU = 216;
+/** Where the picture ends and the buttons begin. */
+const MENU = FOOT;
 /** Whether the settings cover the title. Called without a value, it switches them. The screens "Help", "Earlier games", "Backup" and the one about a new version are closed in the same way. */
 let setting = false;
 export const settings = (v = !setting) => {
   if (
     !v &&
-    (about(false) || helpPage(false) || shelf(false) || slots(false) || backup(false) || news(false) || keyPage(false) || crossing(''))
+    (about(false) ||
+      howTo(false) ||
+      helpPage(false) ||
+      shelf(false) ||
+      slots(false) ||
+      backup(false) ||
+      news(false) ||
+      keyPage(false) ||
+      crossing(''))
   )
     return true;
   const was = setting;
@@ -146,7 +156,7 @@ export const settings = (v = !setting) => {
   if (was !== v) SFX.tick();
   return was;
 };
-settings.open = () => setting || helpPage() || shelf() || slots() || news() || !!crossing();
+settings.open = () => setting || howTo() || helpPage() || shelf() || slots() || news() || !!crossing();
 /** Where the 3D version is, or nothing. */
 export const beside = () => otherAt('The Ninth Bell 3D.html');
 /** Says on the title for a while that it is not there. */
@@ -189,6 +199,10 @@ export function drawTitle(G) {
     drawHelpPage();
     return;
   }
+  if (howTo()) {
+    drawHowTo(G, () => howTo(false));
+    return;
+  }
   if (setting) {
     if (backup()) drawBackup(G);
     else drawSettings(G);
@@ -198,31 +212,20 @@ export function drawTitle(G) {
   const S = G.S,
     live = S && S.stage !== 'done',
     over = !!S && canUndo(S);
-  rect(0, 0, W, 16, '#0e0c26');
-  g.save();
-  g.translate(0, 14);
-  drawFar();
-  g.restore();
-  rect(0, 0, W, 60, '#0a0818', 0.3);
+  drawBelfry();
+  const mark = 28 + tw('The Ninth Bell') * 2;
   for (const [d, c] of [
     [2, '#0a0814'],
     [0, '#ffd860'],
   ])
-    big(W / 2 + d, 6 + d, 'The Ninth Bell', c, 4);
+    big(mark + d, 34 + d, 'The Ninth Bell', c, 4);
   // On the line on which the large letters stand.
-  if (VERSION_NOW) text(W / 2 + tw('The Ninth Bell') * 2 + 7, 27, 'v' + VERSION_NOW, CR);
-  mid(W / 2, 46, 'Something is ringing under the abbey, and the dead are walking home.', CR);
-  const L = live ? S.party.map(m => m.id) : ['brannoc', 'corvin', 'isaude', 'wren'];
-  L.forEach((k, i) => {
-    const q = sprite(k, live ? palOf(k) : '', i > 1),
-      m = W / 2 + [-30, 30, -90, 90][live ? i : [2, 0, 1, 3][i]];
-    rect(m - 13, MENU - 7, 26, 4, '#0a0814', 0.4);
-    enlarged(q, m - q.width, MENU - 3 - q.height * 2 + (Math.floor(ui.now / 520 + i * 2) % 2 ? 1 : 0), 2);
-  });
+  if (VERSION_NOW) text(mark + tw('The Ninth Bell') * 2 + 7, 55, 'v' + VERSION_NOW, CR);
+  wrap('Something is ringing under the abbey, and the dead are walking home.', 230).forEach((s, i) => text(27, 72 + i * 11, s, CR));
   rect(0, MENU, W, H - MENU, '#0d0a14');
   rect(0, MENU, W, 1, '#a88654');
   const other = beside();
-  // Every button in one place: the games above, and everything else below.
+  // Every button in one place, with the names and in the order of the 3D version: the games above, and everything else below.
   const games = [
       live ? ['Continue', () => G.goOn()] : over && ['The last page', () => G.goOn()],
       [
@@ -242,6 +245,7 @@ export function drawTitle(G) {
       G.book?.length && ['Earlier games', () => shelf(true)],
     ],
     rest = [
+      ['How to play', () => howTo(true)],
       ['Settings', () => settings(true)],
       ['Help', () => helpPage(true)],
       // On a phone the game fills the screen by itself when it is begun.
@@ -273,9 +277,10 @@ export function drawTitle(G) {
     ];
   [games, rest].forEach((row, r) => {
     const L = row.filter(Boolean),
-      // Five in a row have to be narrower.
-      w = L.length > 4 ? 86 : 108;
+      // Many in a row have to be narrower.
+      w = L.length > 5 ? 70 : L.length > 4 ? 86 : 108;
     L.forEach(([s, f], i) => wideButton((W + 8 - L.length * (w + 8)) / 2 + i * (w + 8), MENU + 4 + r * 20, w, s, f, true, 17));
+    if (!r) ui.hot.at(-L.length).start = true;
   });
   // Still here a moment after "Quit": a browser does not let every tab close itself, so the way out is named.
   const stuck = quitting !== null && ui.now - quitting > 600 && ui.now - quitting < 9000,
@@ -300,7 +305,12 @@ export function drawTitle(G) {
   else {
     const told = drawNews(line, G.reload);
     if (!S && !G.book?.length)
-      mid(W / 2, told ? 57 : line, 'The story deals with the death of children, with grief, and with undead violence.', '#b9adc4');
+      wrap('The story deals with the death of children, with grief, and with undead violence.', told ? 230 : W).forEach((s, i) =>
+        told ? text(27, 98 + i * 11, s, '#b9adc4') : mid(W / 2, line, s, '#b9adc4'),
+      );
+    // Whom "Continue" is about.
+    else if (live && !told)
+      mid(W / 2, line, `${S.party[0].name}, level ${S.party[0].level}, in ${(S.depth && S.levels[S.depth]?.name) || 'Vessen'}`, DIM);
   }
 }
 /** The settings, opened from the title: two columns, each setting with its value and what that value does. A description is one line, so that an empty line stays between two settings. `during` is given when they lie over a game, and leads from it to the title. "Load from a file" does so before it replaces anything. */

@@ -83,10 +83,9 @@ Object.assign(globalThis, {
   },
 });
 let D = null;
-/** Starts the game, on its title. With `bell` it begins as for a player, with the bell that waits for a key. */
-export async function begin({ bell = false } = {}) {
+/** Starts the game, on its title. */
+export async function begin() {
   D = await import('../pixel/draw.js');
-  (await import('../pixel/belfry.js')).belfry.open = bell;
   await import('../pixel/view.js');
   await frame(2);
   return globalThis.bell;
@@ -204,6 +203,12 @@ export async function tour(visit) {
     },
     four = ['fighter', 'thief', 'cleric', 'mage'];
   await at('title');
+  await push('How to play');
+  for (const s of ['The game', 'The halls', 'Fights', 'The dice', 'Magic', 'Vessen', 'Keys']) {
+    await push(s);
+    await at(`How to play, ${s}`);
+  }
+  await key('Escape');
   await push('Settings');
   await at('settings');
   await push('Backup');
@@ -282,7 +287,7 @@ export async function tour(visit) {
   await key('Tab');
   B.game.menu();
   await at('menu');
-  for (const s of ['How to fight', 'Settings', 'Help']) {
+  for (const s of ['How to play', 'Settings', 'Help']) {
     await push(s);
     await at(s);
     await key('Escape');

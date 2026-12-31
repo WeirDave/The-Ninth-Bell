@@ -21,7 +21,7 @@ and go down to silence a bell that should not be there.
 
 [Getting Started](docs/getting-started.md) · [User Manual](docs/user-manual.md) · [Download](https://github.com/WeirDave/The-Ninth-Bell/releases/latest) · [Report a Bug](https://github.com/WeirDave/The-Ninth-Bell/issues)
 
-<img src="docs/images/title.png" width="820" alt="The title screen: the snowy town of Vessen at night, with the abbey glowing on the hill">
+<img src="docs/images/title.png" width="820" alt="The title screen: the great bell on its beam above the snowy town of Vessen at night, with the moon, and the abbey glowing on the hill">
 
 </div>
 

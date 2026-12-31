@@ -8,7 +8,7 @@ const { motion, blink, pulse, tick } = await import('../pixel/motion.js'),
   { opt } = await import('../pixel/screens.js'),
   { W, H, looks } = await import('../pixel/draw.js');
 /** What is still moving there is weather, a figure, or dice on their way. */
-const ALIVE = /^(title|opening|arrival|street|halls|map|dice rolling|board|menu|How to fight, |fight|talk|inn|shop|forge|chapel|gate)/;
+const ALIVE = /^(title|opening|arrival|street|halls|map|dice rolling|board|menu|fight|talk|inn|shop|forge|chapel|gate)/;
 /** Everything of some size that is painted in a frame. */
 async function painted() {
   const L = new Set();

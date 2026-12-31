@@ -22,7 +22,7 @@ import {
 } from './draw.js';
 import { SFX } from './sound.js';
 import { beside, drawSettings, settings } from './screens.js';
-import { drawHowTo } from './help.js';
+import { drawHowTo, howTo } from './help.js';
 import { drawHelpPage, helpPage } from './helppage.js';
 import { rounds } from './log.js';
 import { crossing, drawCrossing } from './crossing.js';
@@ -42,10 +42,11 @@ export function pause(k = 'menu', G = null) {
   else if (k === 'help') helpPage(true);
   else if (k === 'cross') crossing('go');
   else if (k === 'save' || k === 'load') slots(k, G);
+  else if (k === 'how') howTo(true, G?.fighting);
   else SFX.tick();
 }
 /** What has pages of its own, which the title has as well. */
-const LEADS = ['settings', 'help', 'cross', 'save', 'load'];
+const LEADS = ['settings', 'help', 'how', 'cross', 'save', 'load'];
 export function goOn() {
   if (!what) return;
   // Pages that the settings and "Help" lead to may lie over them, and each is closed by itself.
@@ -69,7 +70,7 @@ function rows(G) {
     ['Go on', goOn],
     ['Save', () => pause('save', G), G.unsavable()],
     ['Load game', () => pause('load', G), wait],
-    ['How to fight', () => pause('how')],
+    ['How to play', () => pause('how', G)],
     ['Settings', () => pause('settings')],
     ['Help', () => pause('help')],
     ...(G.fighting
@@ -204,8 +205,10 @@ export function drawPause(G) {
         return true;
       });
     else what = '';
-  } else if (what === 'how') drawHowTo(G, goOn);
-  else if (what === 'log') drawLog(G);
+  } else if (what === 'how') {
+    if (howTo()) drawHowTo(G, goOn);
+    else what = '';
+  } else if (what === 'log') drawLog(G);
   else if (what === 'yield') drawYield(G);
   else if (what) drawMenu(G);
 }

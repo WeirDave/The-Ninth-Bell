@@ -73,7 +73,6 @@ S.stage = 'town';
 saved[KEY] = JSON.stringify(S);
 const { ui } = await import('../pixel/draw.js'),
   { paused } = await import('../pixel/pause.js');
-(await import('../pixel/belfry.js')).belfry.open = false;
 await import('../pixel/view.js');
 const frame = () => {
     clock += 40;

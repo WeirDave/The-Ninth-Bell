@@ -3045,7 +3045,9 @@ export class UI {
   p_title(m) {
     const w = el('div', 'title');
     m.append(w);
-    w.innerHTML = '<h1>The Ninth Bell</h1><p>An adventure for one hero and up to three companions, played by classic tabletop rules</p>';
+    w.innerHTML = `<h1>The Ninth Bell${VERSION_NOW ? ` <small>v${VERSION_NOW}</small>` : ''}</h1><p>Something is ringing under the abbey, and the dead are walking home.</p>`;
+    // Everything that is not a button is the view, with the bell in it.
+    w.onclick = e => !e.target.closest('button, .note') && this.ringBell?.(e.clientX, e.clientY);
     const n = el('nav');
     Game.pickAnother();
     const s = Game.peek(Game.name()),
@@ -3083,6 +3085,17 @@ export class UI {
       this.btn('How to play', () => this.open('help')),
       this.btn('Settings', () => this.open('settings')),
       this.btn('Help', () => this.open('aid')),
+      // The names and the order are those of the pixel version: see screens.js there.
+      ...(canFill() && !filledAlready()
+        ? [
+            this.btn(filled() ? 'In a window' : 'Full screen', () => {
+              this.g.opt.full = !filled();
+              this.saveOpt();
+              fill(!filled());
+              setTimeout(() => this.panel === 'title' && this.draw(), 300);
+            }),
+          ]
+        : []),
       ...(this.beside ? [this.btn('Pixel version', () => this.leave(this.beside))] : []),
       ...(this.quits ? [this.btn('Quit', () => this.quit())] : []),
     );
@@ -3099,7 +3112,6 @@ export class UI {
       note(`This version needs a mouse and a keyboard.${this.beside ? ' The pixel version plays by touch.' : ''}`);
     if (!Game.names().some(Game.raw))
       note('The story deals with the death of children, with grief, and with violence by and against the undead. A little blood is shown.');
-    if (VERSION_NOW) note(`Version ${VERSION_NOW}`);
     this.newsLine(w);
   }
   /** Where the pixel version is, or nothing. On the web it stands in place of "Quit", because a page there cannot close its own tab. */

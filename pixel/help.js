@@ -1,5 +1,5 @@
-// The help in the first fight: one line at a time, about what can be done at this moment, which goes away once it has been done. And the page
-// "How to fight", which says all of it and can be opened from the menu at any time.
+// The help in the first fight: one line at a time, about what can be done at this moment, which goes away once it has been done. And the pages
+// "How to play", which say all of it and more, and can be opened from the title and from the menu at any time.
 import { ABIL } from './rules.js';
 import {
   g,
@@ -13,7 +13,6 @@ import {
   mid,
   wrap,
   panel,
-  icon,
   inBox,
   button,
   wideButton,
@@ -21,6 +20,7 @@ import {
   wash,
   touch,
   big,
+  ui,
 } from './draw.js';
 import { SFX } from './sound.js';
 import { cap } from './keys.js';
@@ -193,65 +193,220 @@ function linePanel({ L, x, y, w, h }, hide) {
   button(b.x, b.y, b.w, b.h, hide, { hide: 1 });
 }
 
-// ---------- the page
-const PARTS = [
-  ['move', 'Walk', () => `${touch ? 'Tap' : 'Click'} a blue square. "Take back" undoes a step that nothing came of.`],
+// ---------- the pages
+const at = (a, b) => (touch ? a : b),
+  /** A key as it is set now, or nothing where there are none. */
+  by = (k, s = '') => (touch ? '' : `${s}${cap(k)}`);
+/** Each page: its name, and what is on it as [heading, text]. */
+const PAGES = [
   [
-    'sword',
-    'Act',
-    () => `One action in each turn, before or after walking. ${touch ? 'Tap' : 'Click'} an enemy, or choose from the row at the bottom.`,
+    'The game',
+    () => [
+      [
+        'What it is',
+        'You lead a party of up to four. One of them you make yourself, and the others are for hire at the inn. Go down below the abbey, fight, and come back to heal, rest and buy better things.',
+      ],
+      [
+        'Where to go',
+        `The line at the top of the street says what to do next. An exclamation mark on a sign means that somebody has something new to say. The journal${by('J', ', ')}, keeps what you know.`,
+      ],
+      [
+        'Who does what',
+        'A fighter stands in front, a cleric heals, a thief finds traps and hidden doors, and a mage hurts many enemies at once. The inn can suggest a party.',
+      ],
+      [
+        'Practise first',
+        'As soon as there are two of you, Pell asks for help at his shop. That fight explains itself, and nothing can be lost in it.',
+      ],
+      ['Saving', 'The game saves itself after every action. "Save" in the menu keeps up to three more saves of a game to go back to.'],
+    ],
   ],
-  ['ready', 'End the turn', () => 'The next in the party follows. When all are done, "End round" lets the enemies move.'],
   [
-    'seal',
-    'The goal',
-    () => 'It stands at the upper right. A bell with a seal is struck three times, and calls more of the dead until then.',
+    'The halls',
+    () => [
+      [
+        'Walk',
+        at(
+          'The stick at the lower left walks and turns. A finger anywhere else looks round.',
+          `Walk and turn with ${['W', 'A', 'S', 'D'].map(cap).join(' ')} or the arrows, or click where to go. Drag to look round.`,
+        ),
+      ],
+      [
+        'Look at things',
+        at('Tap what is in front of the party.', `${cap('F')} uses whatever is in front of the party: a door, a chest, a note.`),
+      ],
+      [
+        'Traps',
+        `Thin wires just above the floor are traps. Jump over them${at(' with the button at the lower right', ` with ${cap('Space')}`)}, or let a thief see to them.`,
+      ],
+      [
+        'Doors',
+        'The party stops before a closed door that may have enemies behind it. One person can listen, for nothing, and everybody can try one thing. Then choose how to open it, or step back.',
+      ],
+      [
+        'The map',
+        `${at('Tap the small map', `${cap('M')} opens the map`)}${at(' to open it. A tap', '. A click')} on a place walks there, if the way has been explored.`,
+      ],
+      ['The way home', 'Every level has an old bronze lantern. Ask Pell about it. Once lit, it is a short way to Vessen and back.'],
+    ],
   ],
   [
-    'bash',
-    'Look first',
-    () => `${touch ? 'Tap' : 'Point at'} an enemy to read about it. Red squares: it can walk there. The pale line: it can strike that far.`,
+    'Fights',
+    () => [
+      ['Walk', `${at('Tap', 'Click')} a blue square. "Take back" undoes a step that nothing came of.`],
+      ['Act', `One action in each turn, before or after walking. ${at('Tap', 'Click')} an enemy, or choose from the row at the bottom.`],
+      ['End the turn', 'The next in the party follows. When all are done, "End round" lets the enemies move.'],
+      ['The goal', 'It stands at the upper right. A bell with a seal is struck three times, and calls more of the dead until then.'],
+      [
+        'Look first',
+        `${at('Tap', 'Point at')} an enemy to read about it. Red squares: it can walk there. The pale line: it can strike that far.`,
+      ],
+      ['Stay safe', 'Pillars, furniture and barrels give cover from arrows. "Defend" helps whoever has nothing better to do.'],
+      ['Not sure?', `"Suggest"${by('N', ', or ')}${touch ? '' : ','} says what the person whose turn it is could do, and why.`],
+    ],
   ],
-  ['defend', 'Stay safe', () => 'Pillars, furniture and barrels give cover from arrows. "Defend" helps whoever has nothing better to do.'],
+  [
+    'The dice',
+    () => [
+      [
+        'To hit',
+        'The game rolls a twenty-sided die for every attack, and shows the chance before you decide. A natural 20 does double damage.',
+      ],
+      ['Armour class', 'How hard somebody is to hit. A lower number is better.'],
+      ['Both sides', 'An enemy with one of you on each side is hit 10% more often, and a thief\'s "Backstab" then does double damage.'],
+      ['Checks', 'What somebody tries at a door or in a conversation is a roll as well, and a high ability score helps.'],
+      ['Saving throws', 'A roll to escape a spell, an explosion or a touch that paralyses, or the worst of it.'],
+    ],
+  ],
+  [
+    'Magic',
+    () => [
+      ['Cantrips', 'The small spells of a mage, such as "Firefinger". They never run out.'],
+      [
+        'Spells',
+        'Those of a mage are strong, but used up until the next rest. "Fireball" and burning webs hurt your friends too, so look who is in them.',
+      ],
+      [
+        'Prayers',
+        'The magic of a cleric, also used up until the next rest. "Cure Wounds" heals from five squares away, and "Turn Undead" makes the dead run.',
+      ],
+      [
+        'Resting',
+        `A night at the inn brings back spells, prayers and arrows, but heals nobody. A camp in the halls${by('R', ', ')}${touch ? '' : ','} does both, and takes camping gear.`,
+      ],
+    ],
+  ],
+  [
+    'Vessen',
+    () => [
+      ['Inn', 'Hire companions, and sleep.'],
+      ['Forge', 'Improve weapons and armour. Before the first trip, everybody can exchange a weapon for nothing.'],
+      ["Pell's", 'Buy healing potions and camping gear, and sell what you find.'],
+      ['Chapel', 'Heal wounds. The inn does not.'],
+      ['School', 'Ask about the old stories.'],
+      ['Abbey Gate', 'The way down. It opens for two people or more.'],
+      [
+        'Growing',
+        'Won fights bring experience, and enough of it a new level. Every level gives a talent point, to be spent under "Talents".',
+      ],
+      [
+        'Falling',
+        'A potion or "Cure Wounds" gets somebody up again. If everybody falls, the fight can be tried again, unless you chose otherwise.',
+      ],
+    ],
+  ],
 ];
 const KEYS = [
-  ['1 to 9', 'Choose an action'],
-  ['Arrows', 'Person or target'],
-  ['W A S D', 'Choose a square'],
-  ['F', 'Do it'],
-  ['F1-F4', 'Choose a person'],
-  ['Z', 'Take back a step'],
-  ['V', 'Attack side'],
-  ['Home', 'Menu'],
-  ['Space', 'End turn, hold: faster'],
+  [
+    'In the halls',
+    [
+      ['W A S D', 'Walk and turn'],
+      ['F', 'Use'],
+      ['Space', 'Jump'],
+      ['M', 'Map'],
+      ['P', 'Potion'],
+      ['H', 'Healing'],
+      ['R', 'Camp'],
+    ],
+  ],
+  [
+    'In a fight',
+    [
+      ['1 to 9', 'Choose an action'],
+      ['Arrows', 'Person or target'],
+      ['W A S D', 'Choose a square'],
+      ['F', 'Do it'],
+      ['F1-F4', 'Choose a person'],
+      ['G', 'Defend'],
+      ['V', 'Attack side'],
+      ['Z', 'Take back a step'],
+      ['N', 'Suggest a move'],
+      ['Space', 'End turn, hold: faster'],
+    ],
+  ],
+  [
+    'Anywhere',
+    [
+      ['J', 'Journal'],
+      ['C', 'Person'],
+      ['T', 'Talents'],
+      ['Home', 'Menu'],
+      ['Esc', 'Back'],
+    ],
+  ],
 ];
+let shown = false,
+  page = 0;
+/** Whether the pages are open. Called without a value, it only says so. During a fight they begin with the one about fights. */
+export const howTo = (v, fight = false) => {
+  const was = shown;
+  if (v !== undefined && v !== was) {
+    shown = v;
+    page = fight ? PAGES.findIndex(q => q[0] === 'Fights') : 0;
+    SFX.tick();
+  }
+  return was;
+};
+const TABS = () => [...PAGES.map(q => q[0]), ...(touch ? [] : ['Keys'])];
 export function drawHowTo(G, close) {
   wash();
-  big(W / 2, 8, 'How to fight', '#ffd860', 2);
-  PARTS.forEach(([k, n, t], i) => {
-    const x = 10 + (i % 2) * 232,
-      y = 32 + (i >> 1) * 49;
-    panel(x, y, 228, 46, '#5c4a46');
-    icon(ABIL[k] || k === 'move' ? k : 'event', x + 6, y + 6);
-    text(x + 26, y + 5, n, OR);
-    wrap(t(), 196)
-      .slice(0, 3)
-      .forEach((l, j) => text(x + 26, y + 15 + j * 10, l));
+  big(W / 2, 8, 'How to play', '#ffd860', 2);
+  TABS().forEach((s, i) => {
+    const b = { x: 10, y: 34 + i * 24, w: 84, h: 21 },
+      on = i === page,
+      over = inBox(b);
+    panel(b.x, b.y, b.w, b.h, over ? '#ffffff' : on ? GOLD : '#5c4a46', on ? '#5a2430' : over ? '#2a1e30' : '#1a1524');
+    text(b.x + 7, b.y + 7, s, on ? GOLD : OR);
+    button(b.x, b.y, b.w, b.h, () => {
+      if (i !== page) SFX.tick();
+      page = i;
+    });
+    ui.hot.at(-1).s = s;
+    if (on) cursorAt('start');
   });
-  if (!touch)
-    KEYS.forEach(([k, s], i) => {
-      const x = 14 + (i % 3) * 152,
-        y = 182 + Math.floor(i / 3) * 12;
-      text(x, y, k.split(' ').map(cap).join(' '), GOLD);
-      text(x + 40, y, s, DIM);
+  if (PAGES[page]) {
+    let y = 36;
+    for (const [n, t] of PAGES[page][1]()) {
+      const L = wrap(t, 282);
+      text(104, y, n, OR);
+      L.forEach((l, j) => text(184, y + j * 10, l));
+      y += L.length * 10 + 6;
+    }
+  } else
+    KEYS.forEach(([n, L], i) => {
+      const x = [104, 226, 370][i];
+      text(x, 36, n, GOLD);
+      L.forEach(([k, s], j) => {
+        text(x, 51 + j * 14, k.split(' ').map(cap).join(' '), OR);
+        text(x + [46, 42, 34][i], 51 + j * 14, s);
+      });
     });
   const S = G.S,
     on = helping(S);
-  if (S)
-    wideButton(10, 238, 180, `Help during a fight: ${on ? 'On' : 'Off'}`, () => {
+  if (S && PAGES[page]?.[0] === 'Fights')
+    wideButton(104, 238, 180, `Help during a fight: ${on ? 'On' : 'Off'}`, () => {
       SFX.tick();
       helpOn(S, !on);
     });
   wideButton(W - 120, 238, 110, 'Done', close);
-  cursorAt('start');
 }
