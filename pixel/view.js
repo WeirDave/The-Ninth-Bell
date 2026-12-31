@@ -3262,7 +3262,7 @@ function hit(byFinger) {
   look();
   const b = ui.hot.findLast(inBox),
     was = title;
-  if (Log.recording()) {
+  {
     const at = !b?.fn && inFight() && hover && F.up.concat(F.foes).find(u => u.x === hover[0] && u.y === hover[1]);
     Log.clicked(
       b?.fn && b,
@@ -3880,9 +3880,9 @@ function drawFrame(t) {
     if (elsewhere || readable()) readOut(true);
     else never();
   }
-  // The words are only gathered while somebody may want them.
+  // They are gathered for the names of buttons in the log, and read out only while somebody may want that.
   const read = ring.at || wanted(),
-    lists = (read || Log.recording()) && !ui.words;
+    lists = !ui.words;
   if (lists) ui.words = [];
   Log.watch(t - last, VERSION_NOW, opt, () => ({ S: title ? null : S, F: inFight() ? F : null, page: pageName(), trouble, ...(walking() && { room: roomNow(), pos: walkPos() }) })); // prettier-ignore
   // The first frame can be older than the moment it was asked for. A frame that failed must not leave its shift or its scale to the next.

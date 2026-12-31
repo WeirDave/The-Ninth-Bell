@@ -18,6 +18,7 @@ import { startFresh } from '../pixel/fresh.js';
 import { waiting } from '../pixel/journey.js';
 import { VERSION_NOW } from '../pixel/versions.js';
 import { readPace } from '../pixel/pace.js';
+import * as Log from './playlog.js';
 const ui = new UI(),
   g = new Game(ui);
 if (location.hostname === 'localhost') window.G = g;
@@ -217,6 +218,7 @@ ui.crash = error => {
 };
 const watch = watcher(ui.crash);
 watch.listen();
+Log.listen();
 g.onLost = () => {
   const saved = g.playing && !g.inFight && g.save();
   g.failed = true;
@@ -304,6 +306,7 @@ function loop(n) {
 }
 function draw(n) {
   const dt = Math.min(0.05, (n - last) / 1000);
+  Log.look(n - last, g, ui);
   last = n;
   if (T.on) {
     T.t += dt;

@@ -140,14 +140,14 @@ Use the start file with "3D" in its name, or choose "3D version" [in the browser
 
 ## Privacy
 
-There is no account, no telemetry and no server. Saved games stay on your own device. The "Log" in the dev tools, which is for testing and off until it is switched on, also stays there.
+There is no account, no telemetry and no server. Saved games stay on your own device. The "Log" in the dev tools, which is for testing and off until it is switched on, also stays there. "Report a problem" writes the last part of what happened and the saved games to a file in your downloads. The form that it opens gets the version, the browser and the last error. Nothing is published until you submit it.
 
 The web page asks only its own address whether a newer version is there. The downloaded game works without the internet. It uses it for one thing: when it starts, at most once an hour, it asks GitHub whether there is a newer version. No information about the player or the game is sent with the question. "Look for new versions", under "Settings" in each version, turns it off.
 
 ## Help and Support
 
 - Start with the [User Manual](docs/user-manual.md), and its section on [problems and solutions](docs/user-manual.md#problems-and-solutions).
-- Found something broken? [Open an issue](https://github.com/WeirDave/The-Ninth-Bell/issues) with the version number, which is at the lower right of the "Settings" screen. "Report a problem" under "Help" in the game opens the form.
+- Found something broken? [Open an issue](https://github.com/WeirDave/The-Ninth-Bell/issues) with the version number, which is at the lower right of the "Settings" screen. "Report a problem" under "Help" in the game opens the form and saves a log to your downloads. Drag that file into the box "Log file" of the form.
 - For a security problem, see the [Security Policy](SECURITY.md).
 
 ## License

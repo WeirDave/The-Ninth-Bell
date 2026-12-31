@@ -104,7 +104,7 @@ The speaker in the upper right corner of every screen turns the sound off and on
 |---|---|
 | **Getting started** | [The first hour](getting-started.md), for somebody new to such games |
 | **User manual** | This manual |
-| **Report a problem** | The form for reporting an error. It needs a free GitHub account. |
+| **Report a problem** | Saves a log to your downloads, with a name such as `The Ninth Bell - Report - 2026-12-31 14.05.txt`, and opens the form for reporting an error. Drag the file into the box "Log file" there, because no page can attach it by itself. It holds what was clicked and what happened last, errors, the settings, the browser and the saved games. Everybody can read what is on the form. It needs a free GitHub account. After "Something went wrong", copy the details from that screen first: the log begins anew when the page is loaded again. |
 | **Get help** | Where to find answers to common problems, and where to ask |
 | **About** | Who made the game, under which license, and what it sends. "Licenses" there opens the licenses on GitHub. "Dev tools" is for [testing the game](development.md#dev-tools) and asks for a password. |
 

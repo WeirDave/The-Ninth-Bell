@@ -184,7 +184,7 @@ export function drawPause(G) {
       });
     else what = '';
   } else if (what === 'help') {
-    if (helpPage()) drawHelpPage();
+    if (helpPage()) drawHelpPage(G);
     else what = '';
   } else if (what === 'cross') {
     if (crossing()) drawCrossing(G);

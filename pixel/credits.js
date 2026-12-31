@@ -22,7 +22,7 @@ export const credits = solid => [
   ['Rules', SRD],
   [
     'Privacy',
-    'No account and no tracking. Saved games stay on this device. A downloaded copy asks GitHub for newer versions when it starts, and "Look for new versions" under "Settings" turns that off.',
+    'No account and no tracking. Saved games and logs stay on this device. A downloaded copy asks GitHub for newer versions when it starts, and "Look for new versions" under "Settings" turns that off.',
   ],
   ['Independent', 'Not affiliated with, or endorsed by, the publisher of any tabletop game.'],
 ];
