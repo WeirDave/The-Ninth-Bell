@@ -568,8 +568,7 @@ function levelUp(m, r) {
   m.points++;
   if (m.level % RAISE_EVERY === 0) m.raise = (m.raise || 0) + 1;
   m.rolls.push(Math.max(Math.ceil(hd / 2), die(r, hd)));
-  // Somebody who has fallen gains the level, but does not get up because of it.
-  if (m.hp > 0) m.hp += stats(m).max - was;
+  m.hp += stats(m).max - was;
 }
 /** Adds experience and returns how many levels were gained. Without `r`, every hit die is an average one. */
 export function grant(m, xp, r = () => 0.5) {

@@ -137,7 +137,6 @@ const LINES = {
     [S => has(S, 'giftgrain'), 'We have bread every day now. Did you pay for that? Thank you!'],
     [S => has(S, 'giftschool'), 'The school is warm again, and my boy likes going there. Thank you!'],
     [S => S.party.length === 1, 'Are you alone? You can hire people to go with you at the inn.'],
-    [S => S.party.some(m => m.hp <= 0), 'Is one of you dead? Brother Anselm at the chapel may be able to help.'],
   ],
   watchman: [
     [() => true, 'All is well! I have to call that every hour, even when it is not true.'],

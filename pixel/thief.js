@@ -7,8 +7,8 @@ import { TRAPS, trapKind, hurtBy } from './traps.js';
 import { noticeOf, feelOf, disarmOf, tryLock, ROLLS } from './locks.js';
 
 /** The most experienced thief who is on their feet, or undefined. */
-export const thiefOf = S => S.party.filter(m => isA(m, 'thief') && m.hp > 0).sort((a, b) => b.level - a.level)[0];
-const strongest = S => [...S.party].filter(m => m.hp > 0).sort((a, b) => b.ab.str - a.ab.str)[0] || S.party[0];
+export const thiefOf = S => S.party.filter(m => isA(m, 'thief')).sort((a, b) => b.level - a.level)[0];
+const strongest = S => [...S.party].sort((a, b) => b.ab.str - a.ab.str)[0];
 const thing = (S, id) => S.levels[S.depth]?.things.find(t => t.id === id);
 /** What the open screen is about. */
 export const subject = S => thing(S, S.talk?.found ?? S.talk?.lock);

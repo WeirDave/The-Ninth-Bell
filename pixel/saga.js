@@ -247,7 +247,7 @@ function giveFinds(S, L, d) {
   for (const t of L.things) if (t.behind && dice(S) < 0.5) t.find = next();
 }
 /** Whether nobody is left at the leader's side. Whoever is dead does not count. Nobody goes down, or up to a boss, like that. */
-export const alone = S => S.party.filter(m => m.hp > 0).length < 2;
+export const alone = S => S.party.length < 2;
 export function descend(S, d, from = 'up') {
   const L = levelAt(S, d);
   for (const m of S.party) {
@@ -928,12 +928,11 @@ export function carried(S) {
   S.enc = null;
   return toTown(S);
 }
-/** Whoever has lost the most hit points and is alive, or undefined if nobody is hurt. */
-export const worst = S => S.party.filter(m => m.hp > 0 && m.hp < maxOf(m)).sort((a, b) => maxOf(b) - b.hp - maxOf(a) + a.hp)[0];
+/** Whoever has lost the most hit points, or undefined if nobody is hurt. */
+export const worst = S => S.party.filter(m => m.hp < maxOf(m)).sort((a, b) => maxOf(b) - b.hp - maxOf(a) + a.hp)[0];
 /** Those who still have the healing prayer `k`, as [person, how often], the one with the most first. */
 const healers = (S, k) =>
   S.party
-    .filter(m => m.hp > 0)
     .map(m => [m, castsLeft(m).find(q => q.k === k)?.left || 0])
     .filter(q => q[1] > 0)
     .sort((a, b) => b[1] - a[1]);
@@ -982,7 +981,7 @@ export function strike(S) {
 export function camp(S) {
   if (S.stage !== 'camp' || !(S.camps > 0)) return false;
   S.camps--;
-  for (const m of S.party) if (m.hp > 0) m.hp = maxOf(m);
+  for (const m of S.party) m.hp = maxOf(m);
   S.stage = 'walk';
   rested(S);
   return true;
@@ -1012,9 +1011,9 @@ export const shortOf = S =>
   });
 /** Whoever has used up a spell or a prayer, which only a rest brings back. */
 export const wearyOf = S => S.party.filter(m => castsLeft(m).some(q => q.left < q.n));
-/** 'spells' or 'prayers', when nobody who is alive can cast any more of them before a rest, or ''. One spell cast is nothing to report: that is so after almost every fight. */
+/** 'spells' or 'prayers', when nobody can cast any more of them before a rest, or ''. One spell cast is nothing to report: that is so after almost every fight. */
 export const goneOf = S => {
-  const all = S.party.filter(m => m.hp > 0).flatMap(castsLeft),
+  const all = S.party.flatMap(castsLeft),
     gone = k => {
       const L = all.filter(q => ABIL[q.k][k]);
       return L.length > 0 && L.every(q => !q.left);
@@ -1085,7 +1084,7 @@ export function learn(S, id, t) {
   m.points -= cost(t, m.cls);
   m.talents.push(t);
   m.fresh.push(t);
-  if (m.hp > 0) m.hp += TALENTS[t].hp || 0;
+  m.hp += TALENTS[t].hp || 0;
   return true;
 }
 export function unlearn(S, id, t) {
@@ -1097,7 +1096,7 @@ export function unlearn(S, id, t) {
   m.fresh = m.fresh.filter(q => q !== t);
   m.points += cost(t, m.cls);
   // The hit points that came with it go again, or taking it back would heal.
-  if (m.hp > 0) m.hp = Math.max(1, Math.min(maxOf(m), m.hp - (TALENTS[t].hp || 0)));
+  m.hp = Math.max(1, Math.min(maxOf(m), m.hp - (TALENTS[t].hp || 0)));
   m.spells = m.spells.slice(0, slots(m) || m.spells.length);
   return true;
 }
@@ -1109,7 +1108,7 @@ export function raise(S, id, k) {
   m.raise--;
   m.ab[k]++;
   (m.raised ||= []).push(k);
-  if (m.hp > 0) m.hp += maxOf(m) - was;
+  m.hp += maxOf(m) - was;
   return true;
 }
 export function lower(S, id, k) {
@@ -1120,7 +1119,7 @@ export function lower(S, id, k) {
   m.raised.splice(i, 1);
   m.raise++;
   m.ab[k]--;
-  if (m.hp > 0) m.hp = Math.max(1, m.hp + maxOf(m) - was);
+  m.hp = Math.max(1, m.hp + maxOf(m) - was);
   return true;
 }
 export const canRaise = m => m.raise > 0 && Object.values(m.ab).some(v => v < RAISE_TO);

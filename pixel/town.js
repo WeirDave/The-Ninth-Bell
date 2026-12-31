@@ -1007,8 +1007,8 @@ export function drawTown(G) {
       draw: () => {
         shadow(x, y);
         if (on) edge(m.id, figure(m), Math.round(x - figure(m).width / 2), y - figure(m).height + 1, '#ffffff', 1);
-        stand(figure(m), x, y - (Math.floor(t / 620 + i * 0.7) % 2), 1, Shop.isDead(m) ? 0.6 : 0);
-        if (!Shop.isDead(m)) breath(x, y - figure(m).height + 7, i);
+        stand(figure(m), x, y - (Math.floor(t / 620 + i * 0.7) % 2));
+        breath(x, y - figure(m).height + 7, i);
       },
       late: () => word && newsSign(x, y - 34),
     });
@@ -1103,6 +1103,11 @@ const footer = (s, c = CR) => {
 
 // ---------- inside
 
+/** The advice that is too long for the line at the gate, in fewer words. */
+const LONG = {
+  chapel: 'Not everybody is well. Brother Anselm at the chapel can help.',
+  odile: 'Odile Marrick knows what the town is short of.',
+};
 /** The top of every room: where this is, a line about it, and the way back. */
 function top(G, title, line, s = 'Back to town', f = back) {
   rect(0, 0, W, 28, '#0a080e', 0.72);
@@ -1786,7 +1791,7 @@ function keeper(G, k, name, line) {
       () => {
         SFX.tick();
         pouring = {
-          id: (S.party.find(m => !Shop.isDead(m) && !m.core) || S.party.find(m => !Shop.isDead(m) && !m.core2) || S.party[0]).id,
+          id: (S.party.find(m => !m.core) || S.party.find(m => !m.core2) || S.party[0]).id,
           k: 'ember',
         };
       },
@@ -2143,14 +2148,12 @@ const INSIDE = {
       flame(g, x, 104, Math.floor(t / 130 + x) % 2);
       glow(x, 98, 24, '#ff8a28', 0.6);
     }
-    S.party
-      .filter(m => !Shop.isDead(m))
-      .forEach((m, i) => {
-        const x = 408 + (i % 2) * 34 - (i > 1 ? 16 : 0),
-          y = 196 + (i > 1 ? 18 : 0);
-        shadow(x, y, 18);
-        stand(figure(m, true), x, y - (Math.floor(t / 600 + i) % 2), 1);
-      });
+    S.party.forEach((m, i) => {
+      const x = 408 + (i % 2) * 34 - (i > 1 ? 16 : 0),
+        y = 196 + (i > 1 ? 18 : 0);
+      shadow(x, y, 18);
+      stand(figure(m, true), x, y - (Math.floor(t / 600 + i) % 2), 1);
+    });
     const goal = GOALS(S),
       next = Shop.advice(S),
       alone = Shop.alone(S),
@@ -2175,9 +2178,9 @@ const INSIDE = {
             : alone
               ? 'Nobody goes down alone. Joss Tully at the inn knows people for hire.'
               : next.place !== 'gate' && tip !== task
-                ? tw(tip) < 380
-                  ? tip
-                  : 'Not everybody is alive. See Brother Anselm, or hire at the inn.'
+                ? LONG[next.place] && tw(tip) > 380
+                  ? LONG[next.place]
+                  : tip
                 : open.length > 1
                   ? 'Choose a level on the left, then go down.'
                   : 'Stairs lead down from here to six levels of halls below the abbey.',
@@ -2285,15 +2288,13 @@ function bronze(G) {
     text(
       46,
       y + 28,
-      Shop.isDead(q)
-        ? 'Dead'
-        : q.core2
-          ? coresOf(q)
-              .map(c => CORES[c].n.split(' ')[0])
-              .join(' and ')
-          : q.core
-            ? CORES[q.core].n
-            : 'No bronze yet',
+      q.core2
+        ? coresOf(q)
+            .map(c => CORES[c].n.split(' ')[0])
+            .join(' and ')
+        : q.core
+          ? CORES[q.core].n
+          : 'No bronze yet',
       q.core ? GREEN : DIM,
     );
     button(
@@ -2425,17 +2426,12 @@ function sheet(G, m, mine, y) {
   });
   const ask = mine && leaving === m.id;
   if (ask) {
-    wrap(
-      Shop.isDead(m)
-        ? `Let ${m.name} go? The dead do not come back.`
-        : `Let ${m.name} go? ${m.name} will wait here, and comes back for nothing.`,
-      114,
-    )
+    wrap(`Let ${m.name} go? ${m.name} will wait here, and comes back for nothing.`, 114)
       .slice(0, 4)
       .forEach((l, i) => text(350, y + 6 + i * 10, l, CR));
   } else
     [
-      ['Hit points', mine ? `${Math.max(0, m.hp)} of ${F.max}` : F.max],
+      ['Hit points', mine ? `${m.hp} of ${F.max}` : F.max],
       ['Armour class', F.ac],
       ['Hit number', A.thac0],
       ['Saves', F.sv + '%'],
@@ -2540,7 +2536,7 @@ function suggested(G) {
   const S = G.S,
     Q = Shop.balanced(S),
     order = Object.keys(JOB),
-    all = [...S.party.filter(m => !Shop.isDead(m)).map(m => ({ m, job: Shop.jobOf(m), mine: true })), ...Q.hire].sort(
+    all = [...S.party.map(m => ({ m, job: Shop.jobOf(m), mine: true })), ...Q.hire].sort(
       (a, b) => order.indexOf(a.job) - order.indexOf(b.job),
     ),
     w = 113,

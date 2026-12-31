@@ -203,7 +203,6 @@ function stages() {
   A.over = 'won';
   Saga.won(S, A);
   keep(S);
-  for (const m of W.party) m.hp = 0;
   Saga.lose(W);
   keep(W);
   return out;

@@ -1068,3 +1068,18 @@ test('no elf has seen the abbey being built, three hundred years ago', () => {
       assert.doesNotMatch(s, /\bI (still )?(remember|saw|watched|was there)\b.*\babbey\b.*\bbuilt\b/, s);
   assert.ok(LINES.hire.race.elf.some(s => /My mother remembers/.test(s)));
 });
+
+test('whoever has fallen in the 3D version is not asked to act', () => {
+  const S = {
+    party: [
+      { id: 'm1', name: 'Ada', cls: 'fighter', hp: 5 },
+      { id: 'm2', name: 'Kit', cls: 'thief', hp: 0 },
+    ],
+    flags: {},
+  };
+  assert.ok(!St.check({ cls: 'thief' }, S));
+  assert.ok(!St.check({ many: 1 }, S));
+  assert.equal(St.actor({ need: { cls: 'thief' } }, S), null);
+  S.party[1].hp = 5;
+  assert.ok(St.check({ cls: 'thief', many: 1 }, S));
+});

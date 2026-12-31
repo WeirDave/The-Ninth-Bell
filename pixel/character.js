@@ -40,13 +40,11 @@ const mayGo = (S, m) => S.stage === 'town' && m !== leaderOf(S.party);
 /** The question in the box, with what happens to the fee and to the person. */
 function farewell(S, m) {
   const b = Shop.refundOf(S, m),
-    after = Shop.isDead(m)
-      ? 'The dead do not come back.'
-      : b
-        ? `The whole fee of ${b} gold comes back.`
-        : m.trod || m.since !== S.visit
-          ? `${m.name} will wait at the inn, and comes back for nothing.`
-          : `${m.name} goes back to the inn.`;
+    after = b
+      ? `The whole fee of ${b} gold comes back.`
+      : m.trod || m.since !== S.visit
+        ? `${m.name} will wait at the inn, and comes back for nothing.`
+        : `${m.name} goes back to the inn.`;
   return { n: `Let ${m.name} go?`, d: `${after} Finds and everything in the bag stay with the party.` };
 }
 function letGo(G, m) {

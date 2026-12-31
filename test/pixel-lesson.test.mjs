@@ -75,9 +75,6 @@ test('Pell calls a party of two or more, once a game, and only before the first 
   assert.ok(calls(town()));
   assert.ok(calls(town(['mage', 'cleric'])));
   assert.ok(!calls(town(['fighter'])), 'nobody is sent alone');
-  const S = town(['fighter', 'thief']);
-  S.party[1].hp = 0;
-  assert.ok(!calls(S), 'the dead do not count');
   assert.ok(!calls({ ...town(), deepest: 1 }));
   assert.ok(!calls({ ...town(), depth: 1 }));
   assert.ok(!calls({ ...town(), flags: { drill: 1 } }));

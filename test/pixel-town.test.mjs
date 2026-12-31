@@ -1151,9 +1151,6 @@ test('a check is made by whoever is best at it, their score moves the number nee
   );
   assert.equal(need(19, 90), 2, 'a 1 always fails');
   assert.equal(need(3, 5), 20, 'a 20 always succeeds');
-  c.hp = 0;
-  assert.equal(told().who, me, 'nobody who is dead');
-  c.hp = 5;
   S.stage = 'talk';
   const G = stageOf(S);
   texts.clear();
@@ -1381,7 +1378,7 @@ test('every place in town can be drawn, pointed at and clicked, and no words lea
       S.party[1].hp = 3;
       S.party[0].finds.push('cloak');
     }
-    if (n > 1) S.party[2].hp = 0;
+    if (n > 1) S.party[2].hp = 1;
     for (const k of [null, 'inn', 'forge', 'chapel', 'shop', 'gate'])
       for (let y = 34; y < 226; y += 8)
         for (let x = 14; x < 470; x += 38) {
@@ -3453,14 +3450,6 @@ test('the gate says what to do next, lists only levels that can be chosen, and i
         }
         door().fn();
         assert.deepEqual(G.went, [1]);
-        S.party.forEach(m => {
-          m.hp = 0;
-        });
-        openPlace('gate');
-        draw();
-        assert.equal(door(), undefined);
-        townKey(G, { key: 'f' });
-        assert.deepEqual(G.went, [1], 'nobody is left to go down');
         openPlace();
       }
   assert.deepEqual(over, []);
@@ -3536,8 +3525,8 @@ test('nobody goes down alone, and somebody without gold is never stuck', () => {
   draw();
   door().fn();
   assert.equal(G.went.length, 1);
-  S.party[1].hp = 0;
-  assert.ok(M.alone(S), 'the dead are no company');
+  S.party.length = 1;
+  assert.ok(M.alone(S));
   openPlace('gate');
   draw();
   assert.equal(door(), undefined);
@@ -3555,4 +3544,23 @@ test('a blessing costs nothing once Brother Anselm knows who left half of the pa
   assert.equal(S.gold, 0);
   assert.equal(S.next.blessed, 1);
   assert.equal(M.bless(S), false);
+});
+
+test('at the gate, advice that is too long for the line is said in fewer words, and never speaks of the dead', () => {
+  const S = game('fighter', 900),
+    G = stageOf(S);
+  while (S.party.length < 4) M.hire(S, S.recruits[0].id);
+  S.gold = 900;
+  for (const m of S.party) m.points = 0;
+  // The lesson in Pell's shop is over, or it would come first.
+  S.flags.odile = S.flags.drill = 1;
+  S.party[1].hp = Math.floor(M.maxOf(S.party[1]) * 0.7);
+  assert.equal(M.advice(S).place, 'chapel');
+  openPlace('gate');
+  texts.clear();
+  frame(G, () => drawTown(G));
+  const said = [...texts.keys()].join(' ');
+  assert.match(said, /Not everybody is well\. Brother Anselm at the chapel can help/);
+  assert.doesNotMatch(said, /alive/);
+  openPlace();
 });

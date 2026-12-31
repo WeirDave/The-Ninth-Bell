@@ -98,10 +98,6 @@ test('experience gives levels, hit points and talent points, up to the last leve
   assert.equal(m.level, 8);
   assert.equal(P.grant(m, 1e6), 0);
   assert.equal(P.nextXp(m), null);
-  const dead = make();
-  dead.hp = 0;
-  P.grant(dead, 5000);
-  assert.equal(dead.hp, 0);
   assert.deepEqual(JSON.parse(JSON.stringify(m)), m, 'plain data');
   assert.equal(P.stats({ ...make(), talents: ['tough'] }).max, P.stats(make()).max + 12);
 });

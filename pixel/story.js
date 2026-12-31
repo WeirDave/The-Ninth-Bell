@@ -4523,6 +4523,7 @@ export function fallen(S, id) {
 }
 const has = (S, f) => (BOSS[f] ? fallen(S, f) : !!S?.flags?.[f]);
 const hero = S => leaderOf(S?.party)?.name || 'The stranger';
+/** In the pixel version everybody is. The 3D version asks here as well, and gives whoever has fallen no hit points. */
 const alive = m => !(m.hp <= 0);
 /** The one whose own story is being told now, or undefined. */
 const owner = S => ownerOf(S, taleIn(S?.talk?.id));
@@ -4773,7 +4774,7 @@ export function GOALS(S) {
     if (C && !f('paid2')) return 'Tell Odile Marrick who is ringing the bell.';
     if (P && !C && !f('paid1')) return 'Tell Odile Marrick that Prior Aldous has fallen, and be paid.';
     if (C && f('shoe') && !f('name')) return "Show the little shoe to Miss CJ. She can find the girl's name.";
-    if (S.party.filter(m => m.hp > 0).length < 2) return 'Hire some help at the inn, then go down through the abbey gate.';
+    if (S.party.length < 2) return 'Hire some help at the inn, then go down through the abbey gate.';
     if (H)
       return f('name')
         ? 'Go back to level 6, to the girl at the rope.'

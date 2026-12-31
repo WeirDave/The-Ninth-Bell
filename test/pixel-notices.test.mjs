@@ -122,7 +122,7 @@ test('while the bell still rings, no notice and nobody in the street says that i
 });
 test('whoever walks by has something to say, and it fits on the screen', () => {
   for (const who of ['villager', 'watchman'])
-    for (const flags of FLAGS) for (let i = 0; i < 9; i++) assert.ok(tw(remark({ flags, deepest: 6, party: [{ hp: 0 }] }, who, i)) < 440);
+    for (const flags of FLAGS) for (let i = 0; i < 9; i++) assert.ok(tw(remark({ flags, deepest: 6, party: [{ hp: 9 }] }, who, i)) < 440);
   const { draw } = town(['fighter']);
   openPlace();
   draw();

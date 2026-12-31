@@ -5,7 +5,7 @@
 import { ABIL, GW, GH, basicOf, nameOf } from './rules.js';
 
 /** Whether Pell still asks for help. A party that is only one person is not sent into a fight, and whoever has been below has had a real one. */
-export const calls = S => !S.depth && !S.deepest && !S.flags?.drill && S.party.filter(m => m.hp > 0).length > 1;
+export const calls = S => !S.depth && !S.deepest && !S.flags?.drill && S.party.length > 1;
 
 const AGAIN = 'We will come back later.';
 export const LESSON = {

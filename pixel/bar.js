@@ -149,7 +149,7 @@ function gauge(x, y, w, k, c, shine) {
 
 export const placeOf = i => ({ x: 4 + i * 43, y: Y, w: 42, h: TALL });
 /**
- * The portrait at place `i`. `S` is the picture of that person. `o.on` frames it, `o.dim` makes it paler, `o.word` stands in place of the number, `o.points` are
+ * The portrait at place `i`. `S` is the picture of that person. `o.on` frames it, `o.dim` makes it paler, `o.points` are
  * still to be spent, `o.better` marks something good in the bag, and `o.left` = [can walk, can act] `o.key`, which chooses that person, and `o.tags`, what affects them, are for a fight.
  */
 export function face(i, S, name, hp, max, o = {}) {
@@ -163,8 +163,7 @@ export function face(i, S, name, hp, max, o = {}) {
   g.globalAlpha = o.dim ? 0.45 : 1;
   head(S, x + 3, Y + 3, 1, 16);
   g.globalAlpha = 1;
-  const n = o.word || Math.max(0, hp);
-  right(x + w - 4, Y + 12, n, c);
+  right(x + w - 4, Y + 12, Math.max(0, hp), c);
   gauge(x + 3, Y + 20, w - 6, hp / max, c, SHINE[c]);
   mid(x + w / 2, Y + 26, short(name, w - 3), o.on ? GOLD : CR);
   if (o.better) {

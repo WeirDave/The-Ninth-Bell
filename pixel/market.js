@@ -41,8 +41,6 @@ export { POTION };
 export const BLESSING = 30;
 const FOUR = ['one', 'two', 'three', 'four'];
 
-export const isDead = m => m.hp <= 0;
-export const living = S => S.party.filter(m => !isDead(m));
 const pay = (S, n) => {
   S.gold -= n;
 };
@@ -113,7 +111,7 @@ export function balanced(S) {
     does = (m, L) => isA(m, ...L);
   let cost = 0;
   for (const [job, L] of JOBS) {
-    if ([...living(S), ...hire.map(q => q.m)].some(m => does(m, L))) continue;
+    if ([...S.party, ...hire.map(q => q.m)].some(m => does(m, L))) continue;
     const [m] = S.recruits
         .filter(q => does(q, L) && !hire.some(h => h.m === q))
         // Somebody of one class is easier to play than somebody of two, and an ordinary class than a rare one.
@@ -146,7 +144,7 @@ export function hireBalanced(S) {
   }
   const front = m => isA(m, ...JOBS[0][1]);
   if (!front(S.party[0])) {
-    const i = S.party.findIndex(m => front(m) && !isDead(m));
+    const i = S.party.findIndex(front);
     if (i > 0) S.party.unshift(...S.party.splice(i, 1));
   }
   return true;
@@ -164,7 +162,7 @@ export function move(S, id, d) {
   return true;
 }
 /** The whole fee comes back until the party has been down to the abbey, so that a wrong click costs nothing. */
-export const refundOf = (S, m) => (m.since === S.visit && !isDead(m) ? m.paid || 0 : 0);
+export const refundOf = (S, m) => (m.since === S.visit ? m.paid || 0 : 0);
 /** Whoever has been below with the party waits at the inn from then on, for nothing, until the game ends. */
 export const isFriend = (S, m) => (S.friends || []).some(q => q.id === m.id);
 export function dismiss(S, id) {
@@ -181,8 +179,6 @@ export function dismiss(S, id) {
   m.finds = [];
   delete m.pack;
   S.gold += back;
-  if (isDead(m)) return true;
-
   m.fee = fresh ? (m.asks ?? (m.paid || 0)) : 0;
   delete m.asks;
   delete m.paid;
@@ -198,7 +194,7 @@ export function dismiss(S, id) {
 
 // ---------- the chapel
 
-export const healCost = m => (isDead(m) ? 0 : Math.ceil((maxOf(m) - m.hp) / 3));
+export const healCost = m => Math.ceil((maxOf(m) - m.hp) / 3);
 export const healAllCost = S => S.party.reduce((n, m) => n + healCost(m), 0);
 export function heal(S, id) {
   const m = member(S, id),
@@ -212,14 +208,14 @@ export function healAll(S) {
   const c = healAllCost(S);
   if (!c || S.gold < c) return false;
   pay(S, c);
-  for (const m of living(S)) m.hp = maxOf(m);
+  for (const m of S.party) m.hp = maxOf(m);
   return true;
 }
 /** Bandages cost nothing, so a party without gold is never stuck in town. They only help up to half. */
-export const canTend = S => living(S).some(m => m.hp < Math.ceil(maxOf(m) / 2));
+export const canTend = S => S.party.some(m => m.hp < Math.ceil(maxOf(m) / 2));
 export function tend(S) {
   if (!canTend(S)) return false;
-  for (const m of living(S)) m.hp = Math.max(m.hp, Math.ceil(maxOf(m) / 2));
+  for (const m of S.party) m.hp = Math.max(m.hp, Math.ceil(maxOf(m) / 2));
   return true;
 }
 /** What a blessing costs: nothing for a party that has left half of its pay for seed. Odile tells Brother Anselm of it when she pays for the first time. */
@@ -276,19 +272,17 @@ export function worthOf(it) {
 }
 /** Why somebody cannot equip something, or ''. Everybody can carry everything. */
 export const whyWear = (it, m) =>
-  isDead(m)
-    ? 'Dead'
-    : isArm(it)
-      ? mayUse(m.cls, it.k)
+  isArm(it)
+    ? mayUse(m.cls, it.k)
+      ? ''
+      : 'Cannot use it'
+    : m.finds.includes(it)
+      ? 'Wears one already'
+      : fits(it, m)
         ? ''
-        : 'Cannot use it'
-      : m.finds.includes(it)
-        ? 'Wears one already'
-        : fits(it, m)
-          ? ''
-          : GEAR[it].hand && isA(m, ...GEAR[it].cls)
-            ? 'No hand is free'
-            : 'Cannot use it';
+        : GEAR[it].hand && isA(m, ...GEAR[it].cls)
+          ? 'No hand is free'
+          : 'Cannot use it';
 /** Puts something on that is not in a bag any more. What was there goes into the bag of the same person. */
 function don(it, m) {
   if (!isArm(it)) return wear(it, m);
@@ -474,13 +468,7 @@ export const hasBronze = S => (S.deepest || 0) >= LATE_FROM;
 export const temperCost = m => (m.core ? SECOND_COST : CORE_COST);
 /** Why somebody cannot have it done, or ''. */
 export const whyTemper = (S, m) =>
-  !m || isDead(m) || !hasBronze(S)
-    ? 'Not now'
-    : coresOf(m).length > 1
-      ? 'Done for good'
-      : S.gold < temperCost(m)
-        ? `Needs ${temperCost(m)} gold`
-        : '';
+  !m || !hasBronze(S) ? 'Not now' : coresOf(m).length > 1 ? 'Done for good' : S.gold < temperCost(m) ? `Needs ${temperCost(m)} gold` : '';
 export function temper(S, id, k) {
   const m = member(S, id);
   if (!CORES[k] || whyTemper(S, m) || m.core === k) return false;
@@ -501,7 +489,7 @@ export const betterBy = (m, slot) =>
           : '+5% to hit and +1 damage.';
 
 /** Bastien exchanges what somebody arrived with for another ordinary weapon, for nothing, because they have come to save the town: once for each person, and only before their first trip down. He keeps the old one, so it must not have been improved for gold. */
-export const mayTrade = m => !m.trod && !m.traded && !m.plus.w && !at(m, 'weapon') && !isDead(m);
+export const mayTrade = m => !m.trod && !m.traded && !m.plus.w && !at(m, 'weapon');
 export function trade(S, id, k) {
   const m = member(S, id);
   if (!m || !mayTrade(m) || !CHOICE[m.cls].includes(k) || k === weaponOf(m)) return false;
@@ -570,7 +558,7 @@ export function advice(S) {
   const room = MOST - S.party.length,
     cheap = S.recruits.some(m => askingOf(S, m) <= S.gold);
   // A wound comes before any errand, or a ring for Edda would hide that somebody can hardly stand.
-  const hurt = n => living(S).some(m => m.hp < maxOf(m) * n);
+  const hurt = n => S.party.some(m => m.hp < maxOf(m) * n);
   if (hurt(0.5)) return { place: 'chapel', t: 'Somebody is badly hurt. Brother Anselm at the chapel can help.' };
   const goal = GOALS({ ...S, depth: 0 }),
     at = goalPlace(goal);
@@ -583,9 +571,9 @@ export function advice(S) {
     return { place: 'inn', t: `There is room for ${FOUR[room - 1]} more. Hire at the inn, or go to the abbey gate.` };
   }
   if (calls(S)) return { place: 'shop', t: 'Pell needs help: a skeleton is in his shop. It is a good fight to learn on.' };
-  const p = living(S).find(mayLearn);
+  const p = S.party.find(mayLearn);
   if (p) return { place: 'talents', t: `${p.name} can learn a talent. Choose "Talents" below, then go to the abbey gate.` };
-  const r = living(S).find(canRaise);
+  const r = S.party.find(canRaise);
   if (r) return { place: 'talents', t: `${r.name} can raise an ability score. Choose "Talents" below, then go to the abbey gate.` };
   // Without the gold for it the chapel can do nothing more, and the advice would never change.
   if (hurt(0.8) && S.gold >= healAllCost(S))
@@ -595,15 +583,15 @@ export function advice(S) {
   if (
     smith &&
     S.deepest &&
-    living(S).some(m => ['w', 'a'].some(s => mayImprove(m, s) && stepOf(m, s) < topOf(S) && S.gold >= forgeCost(m, s)))
+    S.party.some(m => ['w', 'a'].some(s => mayImprove(m, s) && stepOf(m, s) < topOf(S) && S.gold >= forgeCost(m, s)))
   ) {
     return { place: 'forge', t: 'There is gold to spend. Bastien can improve weapons and armour, or go to the abbey gate.' };
   }
-  if (smith && living(S).some(m => !whyTemper(S, m)))
+  if (smith && S.party.some(m => !whyTemper(S, m)))
     return { place: 'forge', t: 'There is gold to spend. Bastien can work bell bronze into a weapon, or go to the abbey gate.' };
   if (S.gold >= SPARE && S.flags?.corvane && GIFTS.some(k => !S.flags[k]))
     return { place: 'odile', t: 'There is more gold than the party needs. Odile Marrick knows what the town is short of.' };
-  if (!S.deepest && living(S).some(mayTrade))
+  if (!S.deepest && S.party.some(mayTrade))
     return { place: 'gate', t: 'Everybody is ready. Go to the abbey gate, or see Bastien first about another weapon.' };
   return { place: 'gate', t: 'Everybody is ready. Go to the abbey gate.' };
 }

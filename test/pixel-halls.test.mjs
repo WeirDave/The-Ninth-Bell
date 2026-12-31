@@ -67,10 +67,9 @@ test('a potion or a prayer heals whoever has lost the most between fights, and i
   }
   f.hp = 1;
   assert.equal(Saga.tend(S), false);
-  f.hp = 0;
-  c.hp = Saga.maxOf(c);
+  for (const m of S.party) m.hp = Saga.maxOf(m);
   S.potions = 1;
-  assert.equal(Saga.drink(S), false, 'not for the dead');
+  assert.equal(Saga.drink(S), false, 'nobody needs it');
 });
 
 test('Lay on Hands works in the halls as well, after every prayer', () => {

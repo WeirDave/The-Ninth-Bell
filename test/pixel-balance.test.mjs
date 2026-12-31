@@ -177,7 +177,7 @@ test('no level is a wall for a full party, and somebody alone meets more than fo
   S.talk = null;
   const dmg = () => Saga.battle(S, false).foes[0].dmg[2],
     all = dmg();
-  for (const m of S.party.slice(1)) m.hp = 0;
+  S.party.length = 1;
   assert.ok(dmg() > all, 'the last one alive has it harder, not easier');
 });
 test('the last one alive is stopped at the stairs down and at the door of a boss, and can always go home', () => {
@@ -190,7 +190,7 @@ test('the last one alive is stopped at the stairs down and at the door of a boss
     down = L.things.find(t => t.k === 'down'),
     at = { x: 3, y: 3, a: 0 };
   assert.ok(!Saga.turnBack(S, boss, at));
-  S.party[1].hp = 0;
+  const [mate] = S.party.splice(1);
   assert.ok(Saga.alone(S));
   assert.ok(!Saga.turnBack(S, other, at));
   assert.ok(Saga.turnBack(S, boss, at));
@@ -199,10 +199,10 @@ test('the last one alive is stopped at the stairs down and at the door of a boss
   assert.equal(Saga.sizeOf(S), 4, 'and the enemies are as strong as for four');
   Saga.meet(S, down.id, true);
   assert.deepEqual([S.depth, S.stage], [2, 'walk']);
-  S.party[1].hp = 5;
+  S.party.push(mate);
   Saga.meet(S, down.id, true);
   assert.equal(S.depth, 3);
-  S.party[1].hp = 0;
+  S.party.length = 1;
   Saga.meet(S, S.levels[3].things.find(t => t.k === 'up').id, true);
   assert.equal(S.depth, 2, 'up is always open');
 });

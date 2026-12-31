@@ -26,7 +26,7 @@ function whoFor(S, k) {
         : triesOf(roomOf(S))
             .filter(t => t.k !== 'listen' && !SKILLS[t.k].opens)
             .map(t => t.who),
-    L = S.party.filter(m => m.hp > 0 && (!Q.cls || isA(m, Q.cls))),
+    L = S.party.filter(m => !Q.cls || isA(m, Q.cls)),
     free = L.filter(m => !done.includes(m.id)),
     able = m => m.ab[Q.check] + (Q.keen && isA(m, 'thief') ? 100 : 0),
     best = A => A.reduce((a, b) => (able(b) > able(a) ? b : a));

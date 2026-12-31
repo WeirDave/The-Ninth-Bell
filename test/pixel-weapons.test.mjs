@@ -308,8 +308,6 @@ test('Bastien sells rarer weapons for gold, a few at a time, and others after ev
   assert.deepEqual([m.pack[0].k, m.pack[0].plus], [old, 2], 'the old one keeps its improvements, in the bag');
   assert.equal(Saga.called(m, 'w'), WEAPONS[k].n + ' +1', 'improved once, whatever the old one was');
   assert.equal(Saga.load(JSON.stringify(S)).party[0].wep, k);
-  m.hp = 0;
-  assert.equal(M.equip(S, 'm1', 0), false, 'the dead put nothing on');
 });
 
 test('the holy water on a dart burns the undead for three rounds, and does nothing to the living', () => {
