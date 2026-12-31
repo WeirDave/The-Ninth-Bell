@@ -582,6 +582,8 @@ test('the line at the top always says what to do next', () => {
     S.gold = 200;
     M.hire(S, S.recruits[0].id);
   }
+  assert.equal(at(), 'shop', 'a skeleton to learn on');
+  S.flags.drill = 1;
   assert.equal(at(), 'talents');
   for (const m of S.party) m.points = 0;
   assert.equal(at(), 'gate');
@@ -631,7 +633,7 @@ test('the line at the top never calls a party ready that has wounds or used spel
     m = S.party[0],
     at = () => M.advice(S).place;
   S.party.push({ ...copy(m), id: 'q', points: 0, traded: 1 });
-  S.flags.odile = 1;
+  S.flags.odile = S.flags.drill = 1;
   m.points = 0;
   m.traded = 1;
   assert.equal(at(), 'gate');
@@ -653,7 +655,7 @@ test('the line at the top never calls a party ready that has wounds or used spel
   assert.equal(at(), 'chapel');
   m.hp = M.maxOf(m);
   // A point that has to wait for a second one is no reason to open the talents.
-  S.flags = { odile: 1 };
+  S.flags = { odile: 1, drill: 1 };
   S.deepest = 0;
   m.level = 6;
   m.points = 1;

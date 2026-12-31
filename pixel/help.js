@@ -26,19 +26,21 @@ import { SFX } from './sound.js';
 import { cap } from './keys.js';
 import { K, large, zoomed } from './large.js';
 import { opt, keepOpt } from './screens.js';
+import { lessonFor, taughtBy } from './lesson.js';
 
-/** Whether this game shows the help: in the first fight that is won in this browser, or once more if somebody asks for it. */
-export const helping = S => !!S && opt.help && !!(S.help?.again || (!S.tally.fights && !opt.helped));
+/** Whether this game shows the help: in the lesson in Pell's shop, in the first fight that is won in this browser, or once more if somebody asks for it. */
+export const helping = S => !!S && opt.help && !!(S.drill || S.help?.again || (!S.tally.fights && !opt.helped));
 /** Switches it for the game that is being played, and for later ones. */
 export function helpOn(S, on) {
   opt.help = on;
   keepOpt();
+  if (S.drill) return;
   if (on) S.help = { again: 1 };
   else delete S.help;
 }
 /** Something has been done, so its line need not come again. */
 export function learnt(S, what) {
-  if (helping(S)) (S.help ||= {})[what] = 1;
+  if (helping(S)) (S.drill || (S.help ||= {}))[what] = 1;
 }
 /** The first victory ends the help. */
 export function graduate(S) {
@@ -131,9 +133,26 @@ export function lineFor(F, u, { done = {}, near = null, task = null, keys = fals
   if (!done.goal) return { k: 'goal', t: (GOALS[F.goal] || OTHER)(F, keys, task), at: task || (F.goal === 'seal' ? F.bell : null) };
   return null;
 }
+/** The line for this moment in the game `S`: the lesson has lines of its own, and for the rest see `lineFor`. */
+export function lineIn(S, F, u, o) {
+  if (!S.drill) return lineFor(F, u, { ...o, done: S.help });
+  if (o.ab && u && F.waiting.length && !F.over && F.side === 'hero') return { k: 'chosen', t: chosen(o.ab, o.keys) };
+  return lessonFor(F, u, { ...o, done: S.drill, touch, cap });
+}
+/** The actions of the lesson teach something as well, and a line that only tells something has been read once somebody has acted. */
+export function acted(S, ab, shown) {
+  if (!S.drill || !ab) return;
+  learnt(S, taughtBy(ab));
+  if (shown && !['walk', 'hit', 'round'].includes(shown)) learnt(S, shown);
+}
 /** What the end of a turn or of a round has taught. A line that only tells something has been read by then. */
 export function turnEnds(S, F, shown) {
   if (!F.waiting.length) learnt(S, 'round');
+  if (S.drill) {
+    if (F.waiting.length) learnt(S, 'end');
+    if (shown && !['walk', 'hit', 'round'].includes(shown)) learnt(S, shown);
+    return;
+  }
   if (shown === 'both') learnt(S, 'both');
   if (shown === 'goal' && F.goal !== 'seal' && !F.waiting.length) learnt(S, 'goal');
 }
@@ -159,10 +178,10 @@ export function lineBox(t, down = 0) {
 }
 export function drawLine(line, hide, down) {
   const q = lineBox(line.t, down);
-  if (large.on) zoomed(q.x, q.y, () => lineIn({ ...q, w: q.w / K, h: q.h / K }, hide));
-  else lineIn(q, hide);
+  if (large.on) zoomed(q.x, q.y, () => linePanel({ ...q, w: q.w / K, h: q.h / K }, hide));
+  else linePanel(q, hide);
 }
-function lineIn({ L, x, y, w, h }, hide) {
+function linePanel({ L, x, y, w, h }, hide) {
   const b = { x: x + w - HIDE - 5, y, w: HIDE + 5, h },
     on = inBox(b);
   g.save();

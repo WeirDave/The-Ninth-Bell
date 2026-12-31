@@ -87,7 +87,10 @@ import { usual } from './weapons.js';
 import { dangerOf } from './threat.js';
 import { before, stepOf, undo } from './undo.js';
 import { newLog, begins, wordsOf, write } from './log.js';
-import { helping, learnt, graduate, lineFor, lineBox, turnEnds, drawLine, helpOn } from './help.js';
+import { helping, learnt, graduate, lineIn, lineBox, acted, turnEnds, drawLine, helpOn } from './help.js';
+import * as Practice from './practice.js';
+import { suggest, planOf } from './advise.js';
+import { drawHint } from './hint.js';
 import { paused, pause, goOn as unpause, drawPause, pauseKey } from './pause.js';
 import { tuneFor, updateMusic } from './music.js';
 import { refresh as refreshDev, startDev } from './dev.js';
@@ -723,12 +726,13 @@ async function show(e) {
       return;
     }
     case 'rise': {
-      SFX.die();
+      if (e.late) SFX.door();
+      else SFX.die();
       sync(e.snap);
       const q = V[e.t];
       q.fade = 0;
       const [x, y] = foot(q);
-      spray(x, y, 26, ['#a060f0', '#ece2c4'], { v: 30, up: 40, life: 0.8 });
+      if (!e.late) spray(x, y, 26, ['#a060f0', '#ece2c4'], { v: 30, up: 40, life: 0.8 });
       await tween(420, k => {
         q.fade = k;
       });
@@ -850,7 +854,10 @@ const keepFight = () => {
 function settle(gave = 0) {
   Log.note('over', { s: gave ? 'given up' : F.over || 'lost', rounds: F.round });
   tell(F.over === 'won' ? 'The fight is won.' : 'The fight is lost.');
-  if (F.over === 'won') {
+  if (S.drill) {
+    if (F.over !== 'won') SFX.lost();
+    Practice.ends(S, F);
+  } else if (F.over === 'won') {
     Saga.won(S, F);
     if (!visit) graduate(S);
   } else {
@@ -1496,7 +1503,9 @@ const game = {
   },
   fight() {
     S.stage = 'fight';
-    open(Saga.battle(S), '');
+    // Whoever asks for the lesson wants to read it.
+    if (S.drill && !opt.help) helpOn(S, true);
+    open(S.drill ? Practice.battle(S) : Saga.battle(S), '');
     aim();
     if (F.events.length) play();
     else keepFight();
@@ -1722,6 +1731,52 @@ function commit(p) {
   // Set after the order, which forgets the step before.
   back = step;
 }
+/** The suggested move while its panel is open, as { s, plan, snap, sel }: see advise.js. Anything that is done or chosen puts it away. */
+let hint = null;
+const hinted = () => {
+  if (hint && (hint.snap !== snap || hint.sel !== sel || busy || F.over || ab || cursor)) hint = null;
+  return hint;
+};
+/** The game is made for a party. Somebody who fights alone gets no advice. */
+const advised = () => F.heroes.length > 1;
+function askHint() {
+  if (hinted()) {
+    hint = null;
+    SFX.tick();
+    return;
+  }
+  const s = advised() && !busy && !F.over && suggest(F, sel);
+  if (!s) {
+    SFX.no();
+    return;
+  }
+  ab = cursor = null;
+  armed = '';
+  hint = { s, plan: planOf(F, sel, s), snap, sel };
+  // What is announced across the room would hide it, and F would then do something that nobody has read.
+  banner = null;
+  SFX.tick();
+  tell([`Suggested move: ${s.what}`, ...s.why].join('. ') + '.');
+}
+function takeHint() {
+  const { s, plan } = hint;
+  hint = null;
+  if (s.end) endTurn();
+  else commit(plan);
+}
+/** The button for it, and the panel with what it speaks of marked in the room. */
+function drawSuggestion() {
+  wideButton(160, 206, 70, withKey('N', 'Suggest'), askHint, true, 17);
+  if (!hint) return;
+  const p = hint.plan,
+    at = [[sel.x, sel.y], p?.walk?.at(-1), p?.ab && [p.x, p.y]].filter(Boolean);
+  drawHint(
+    hint.s,
+    at.map(([x, y]) => onScreen(...spot(x, y, F.h[y][x]))),
+    takeHint,
+    askHint,
+  );
+}
 /** Puts whoever has walked last back where they stood, and gives them the turn again. */
 async function takeBack() {
   if (!back || busy || !inFight()) return;
@@ -1737,6 +1792,7 @@ async function takeBack() {
 function lessons(p) {
   if (!helping(S)) return;
   if (told?.k === 'both') learnt(S, 'both');
+  acted(S, p.ab, shown);
   if (p.walk?.length) learnt(S, 'walk');
   if (p.ab === 'seal' || p.ab === 'wick') learnt(S, 'goal');
   else if (p.ab && p.D.hits.some(h => F.unit(h.id).side === 'foe')) learnt(S, 'hit');
@@ -2476,7 +2532,7 @@ function drawTurnSmall(ready, n) {
 function drawHud(ready, P) {
   const s = snap,
     tip = ui.tip;
-  const place = Saga.roomOf(S).name;
+  const place = S.drill ? F.look : Saga.roomOf(S).name;
   text(8, 6, `Round ${s.round}`);
   text(8, 17, place, DIM);
   // Where a finger zooms, the button for it stands below the menu.
@@ -2790,13 +2846,18 @@ function drawHud(ready, P) {
     g.fillRect(W / 2 - w / 2, 50, w, 1);
     g.globalAlpha = 1;
     mid(W / 2, 39, banner.s, banner.c);
-  } else drawHelp(ready, warn ? 12 : 0);
+  } else if (hinted()) told = null;
+  // The panel says more than the line of the help, and stands in its place.
+  else drawHelp(ready, warn ? 12 : 0);
+  if (ready && sel && !opened && !paused() && advised()) drawSuggestion();
 }
 /** Where a point of the room lies on the screen, however large the room is shown. */
 const onScreen = (x, y) => [near.x + x * near.k, near.y + y * near.k];
 /** The line of the help that is on the screen, and what it was worked out from. */
 let told = null,
-  toldOf = {};
+  toldOf = {},
+  /** What the line was about before an action was chosen. */
+  shown = '';
 /** Whether the last thing was done with the arrow keys and Enter. The help then speaks of keys, until the pointer moves. */
 let byKeys = false;
 /** An enemy that whoever has the turn could attack at once: the closest one. */
@@ -2820,8 +2881,7 @@ function drawHelp(ready, down) {
   }
   if (toldOf.snap !== snap || toldOf.sel !== sel)
     toldOf = { snap, sel, near: sel && prey(), task: sel && chore(), room: !!sel && !sel.down && Object.keys(F.reach(sel).D).length > 1 };
-  told = lineFor(F, sel, {
-    done: S.help,
+  told = lineIn(S, F, sel, {
     near: toldOf.near,
     task: toldOf.task,
     room: toldOf.room,
@@ -2829,6 +2889,7 @@ function drawHelp(ready, down) {
     keys: byKeys,
     key: sel && cap(keyAt(sel, Math.max(0, sel.bar.indexOf(basicOf(sel))))),
   });
+  if (told?.k !== 'chosen') shown = told?.k || '';
   if (!told) return;
   drawLine(
     told,
@@ -2846,6 +2907,11 @@ function drawHelp(ready, down) {
     arrow(446, 230);
     return;
   }
+  if (at.ab) {
+    const b = barAt(sel.bar.length, sel.top)[sel.bar.indexOf(at.ab)];
+    if (ui.tip?.ab !== at.ab) arrow(b.x + (b.w >> 1), b.y - 1);
+    return;
+  }
   const foe = at.id !== undefined,
     [x, y] = foe ? foot(V[at.id]) : spot(at.x, at.y, 16),
     [X, Y] = onScreen(x, y - (foe ? tall(shapeOf(at)) + 4 : F.goal === 'candles' ? 28 : 20));
@@ -2857,7 +2923,7 @@ const goOn = () => opened?.go?.();
 const endTurn = () => {
   if (!busy && inFight() && !F.over && sel) {
     ab = null;
-    turnEnds(S, F, told?.k);
+    turnEnds(S, F, S.drill ? shown : told?.k);
     if (waiting().length) SFX.next();
     else SFX.tick();
     order(() => (waiting().length ? F.pass(sel, opt.hold) : F.endTurn()));
@@ -3070,11 +3136,13 @@ function look() {
     on && !busy && F.side === 'hero' && !F.over
       ? hover
         ? consider(...hover)
-        : ab && ABIL[ab].t === 'self'
-          ? consider(sel.x, sel.y)
-          : ui.tip?.ab && ABIL[ui.tip.ab].t === 'self' && !F.blocked(sel, ui.tip.ab)
-            ? consider(sel.x, sel.y, ui.tip.ab)
-            : null
+        : hinted()
+          ? hint.plan
+          : ab && ABIL[ab].t === 'self'
+            ? consider(sel.x, sel.y)
+            : ui.tip?.ab && ABIL[ui.tip.ab].t === 'self' && !F.blocked(sel, ui.tip.ab)
+              ? consider(sel.x, sel.y, ui.tip.ab)
+              : null
       : null;
 }
 const walking = () =>
@@ -3564,7 +3632,8 @@ addEventListener('keydown', raw => {
     if (!e.repeat) endTurn();
   }
   if (k === 'escape') {
-    if (ab || cursor) ab = cursor = null;
+    if (hinted()) askHint();
+    else if (ab || cursor) ab = cursor = null;
     else game.menu();
     return;
   }
@@ -3583,7 +3652,13 @@ addEventListener('keydown', raw => {
   }
   if (uses(e)) {
     e.preventDefault();
-    if (!e.repeat) confirm();
+    if (e.repeat) return;
+    if (hinted()) takeHint();
+    else confirm();
+    return;
+  }
+  if (k === 'n') {
+    if (!e.repeat) askHint();
     return;
   }
   if (k === 'v') {

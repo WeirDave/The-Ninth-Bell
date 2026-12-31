@@ -23,6 +23,7 @@ export const USES = [
   ['KeyG', 'Fight: defend'],
   ['KeyZ', 'Fight: take back a step'],
   ['KeyL', 'Fight: what has happened'],
+  ['KeyN', 'Fight: suggest a move'],
   ['Delete', 'Sound on or off'],
 ];
 const STORE = 'ninthbell.pixel.keys',

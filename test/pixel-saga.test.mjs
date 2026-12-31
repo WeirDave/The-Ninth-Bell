@@ -245,6 +245,7 @@ test('what Pell refuses and what Miss CJ teaches lasts until the next room is wo
       S.talk = null;
       return ok;
     };
+  /* without the skeleton in his shop: see pixel-lesson.test.mjs */ S.flags.drill = 1;
   assert.equal(ask('pell', [/lanterns/]), false, 'nobody asks before one has been seen');
   S.flags.lantern = 1;
   assert.ok(ask('pell', [/lanterns/, /come home/]));

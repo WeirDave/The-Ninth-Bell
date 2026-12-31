@@ -110,6 +110,8 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `undo.js` | Taking back a step |
 | `threat.js` | Where an enemy could walk and strike in its next turn |
 | `log.js` | The record of a fight, written from its events |
+| `advise.js` | The suggested move and its reasons. Every reason comes from what was counted for that move |
+| `practice.js` | How the practice fight in Pell's shop begins and ends |
 | `skills.js` | The attempt at a door, as steps of the saved game |
 | `listening.js` | The screen after listening at a door: the listener, and the list of who is inside |
 | `locks.js` | The hidden code of a lock, what a guess tells, and a thief's chances |
@@ -121,6 +123,8 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 |---|---|
 | `view.js` | The fight, with input and saving |
 | `help.js` | The help in the first fight, and "How to fight". A goal without a line in `GOALS` gets a general one. |
+| `lesson.js` | The practice fight in Pell's shop: its words, its room, and the lines that teach |
+| `hint.js` | The panel "Suggested move" |
 | `whois.js` | The box about whoever is pointed at in a fight |
 | `other.js` | The way to the other version. The 3D version uses it as well |
 | `pause.js` | The menu over the game, "Give up" and the record of the fight |

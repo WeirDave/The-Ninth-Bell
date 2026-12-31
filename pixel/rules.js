@@ -668,7 +668,7 @@ export const SAVES = {
   death: { n: 'Paralysis', d: 'the touch of a ghoul' },
   rod: { n: 'Wands', d: 'rays of frost' },
   stone: { n: 'Turning to stone', d: 'a cold grip that stiffens' },
-  breath: { n: 'Blasts', d: 'explosions, traps underfoot and slippery floors' },
+  breath: { n: 'Blasts', d: 'explosions and slippery floors' },
   spell: { n: 'Spells', d: 'Fireball, Lightning Bolt and other magic' },
 };
 const KNACK = {
@@ -1742,13 +1742,25 @@ export class Fight {
       this.emit('die', { t: t.id });
       this.remains(t);
       if (t.boss) this.rest(this.foes.filter(f => f.risen));
+      if (!this.foes.length) this.follow();
       if (this.settled) this.win();
       else if (!this.over && t.boss) this.emit('banner', { s: 'The bell is silent. Finish those who are left.', c: 'good' });
     }
   }
+  /** The next enemy comes in by the door, where a fight has one that is late: `follows` is { kind, round }. Only the lesson in Pell's shop does, see lesson.js. */
+  follow() {
+    if (!this.follows || this.over) return;
+    const { kind } = this.follows,
+      [x, y] = this.door,
+      free = this.area({ x, y }, 3).filter(p => !this.props[p] && !this.at(...p));
+    this.follows = null;
+    const f = this.foe(kind, ...free.sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0]);
+    this.emit('rise', { t: f.id, late: 1 });
+    this.emit('banner', { s: `Another ${f.name} comes in`, c: 'bad' });
+  }
   /** Whether nothing is left to do here. An empty room is always won: striking a bell three times with nobody there to mind was only a wait. */
   get settled() {
-    return !this.foes.length;
+    return !this.foes.length && !this.follows;
   }
   win() {
     if (this.over) return;
@@ -3022,6 +3034,7 @@ export class Fight {
         if (this.surf[p]) this.touch(f);
       }
     }
+    if (this.follows && this.round >= this.follows.round) this.follow();
     // Also on those who fell while the enemies moved, or The Hunt would answer to a mark of an earlier round.
     for (const f of this.units) f.marked = 0;
     for (const f of this.foes) {

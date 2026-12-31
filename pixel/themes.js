@@ -1,6 +1,8 @@
 // The pool of rooms. Each has a name, a purpose, and furniture and walls to go with it. A level takes its rooms from here: see makeLevel in dungeon.js.
 // All of it is worked out from the name of a room and nothing is saved, so a level that was made before shows it too. Plain data and no drawing.
 
+import { SHOP } from './lesson.js';
+
 /**
  * `told` says what the room was for, on the screen before the fight. `long` are the things that stand where a plan has a tomb, `tall` stands where it has
  * a pillar, and `wall` are the pictures on its walls: see fittings.js and hangings.js. All of these only change the picture. A thing of either kind
@@ -180,6 +182,8 @@ const THEMES = new Map(
     .flatMap(q => Object.values(q).flat())
     .map(([n, t]) => [n, t]),
 );
+// The only room in town: see lesson.js. It is in no pool, so no level can have it.
+THEMES.set(...room(SHOP, '', 'jars desk shelf', 'crates books', 'jars', 'tools'));
 /** What belongs to a room of this name, or null. */
 export const themeOf = name => THEMES.get(name) || null;
 export const isSilent = name => !!themeOf(name)?.silent;
