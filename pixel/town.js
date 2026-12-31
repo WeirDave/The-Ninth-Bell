@@ -59,6 +59,7 @@ import {
   withKey,
 } from './draw.js';
 import { wish } from './tales.js';
+import { slumber } from './music.js';
 import { SFX } from './sound.js';
 import * as Shop from './market.js';
 import { figure, folk, stand, bust, blend, drawParty, raceName, className, briefly } from './talk.js';
@@ -1192,8 +1193,9 @@ function innkeeper(G) {
     68,
     idle ? 'Not tired' : c ? `Sleep: ${c} g` : 'Sleep: free',
     () => {
-      SFX.heal();
-      G.act(sleep);
+      if (G.act(sleep) === false) return;
+      G.nightfall?.();
+      if (!slumber()) SFX.heal();
       slept = ui.now;
     },
     !idle,

@@ -190,6 +190,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `voice.js` | What a screen reader is told |
 | `touch.js` | What fingers need |
 | `motion.js` | Whether the picture may shake and sway |
+| `night.js` | The dark of a night at the inn or in a camp |
 | `outfit.js` | What stands in storerooms, workshops and the room where the smiths slept, by the name of the room |
 | `sound.js`, `spellsound.js`, `arcana.js`, `blows.js`, `cunning.js`, `tumblers.js`, `creak.js`, `drip.js`, `footfall.js`, `clatter.js`, `muster.js`, `bronze.js`, `choir.js`, `music.js`, `drift.js`, `band.js` | Sounds, spells and prayers, the spells of a mage that are worked out sample by sample, blows and what a fighter and a paladin do, shots and throws and what a thief does, a lock that is solved, doors, dripping water, footsteps, dice, the call to arms before a fight, bells, the scores of the prayers, tunes, the music for walking about, which both versions share (`drift.js`), and the instruments that play the tunes |
 | `art.js`, `art-people.js` | Colours |

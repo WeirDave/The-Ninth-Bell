@@ -95,6 +95,7 @@ import { suggest, planOf } from './advise.js';
 import { drawHint } from './hint.js';
 import { paused, pause, goOn as unpause, drawPause, pauseKey } from './pause.js';
 import { tuneFor, updateMusic } from './music.js';
+import { asleep, drawNight, nightfall, rise } from './night.js';
 import { refresh as refreshDev, startDev } from './dev.js';
 import { anyKey } from './belfry.js';
 import { drawTitle, settings, tree, opt, keepOpt, filling, silence, drawSpeaker, SPEAKER, notThere, beside as across } from './screens.js';
@@ -1703,6 +1704,8 @@ const game = {
   get met() {
     return Past.met(readBook());
   },
+  /** The party has slept. Called before the next page is painted. */
+  nightfall: () => nightfall(cv),
   /** Nobody walks on while something lies over the game. */
   still: () => walkStop(),
   /** Shows a copy of the game in its place. Returns why that cannot be done now, or ''. */
@@ -3608,6 +3611,8 @@ for (const k of ['pointerup', 'pointercancel'])
     // After the tap, which may have been the one that turns the setting off.
     if (k === 'pointerup') fillAgain();
   });
+/** A click or a key in the dark of a night only brings the morning. */
+const sleeping = () => asleep() && !title && !paused();
 cv.addEventListener('pointerdown', e => {
   ui.typed = byKeys = false;
   cursor = ring.at = null;
@@ -3615,6 +3620,10 @@ cv.addEventListener('pointerdown', e => {
   heldAt = fingers.size ? null : clock;
   e.preventDefault();
   wake();
+  if (sleeping()) {
+    rise();
+    return;
+  }
   finger = e.pointerType === 'touch';
   ui.pen = e.pointerType === 'pen';
   if (!finger) {
@@ -3804,6 +3813,11 @@ addEventListener('keydown', raw => {
     return;
   }
   wake();
+  if (sleeping()) {
+    e.preventDefault();
+    if (!e.repeat) rise();
+    return;
+  }
   // The name of a hero is nobody's business, so nothing is written down while one is made.
   if (!making && !e.repeat) Log.note('key', { s: e.key });
   ui.typed = true;
@@ -4136,7 +4150,10 @@ function drawFrame(t) {
     atRest();
   } else if (scene()) drawFight(still ? 0 : dt);
   else if (title) drawTitle(game);
-  else drawSaga(game, still ? 0 : dt);
+  else {
+    drawSaga(game, still ? 0 : dt);
+    drawNight();
+  }
   if (still && !elsewhere) {
     if (!frozen && page.k === 1) {
       spare ||= canvas(cv.width, cv.height);
