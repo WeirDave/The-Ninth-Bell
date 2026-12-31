@@ -1,42 +1,43 @@
-// The bell that is seen when the game starts: any key rings it, and the title follows.
+// The picture of the title: the bell over Vessen, which rings when it is clicked, and the buttons below it, which are those of the 3D version.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { begin, frame, key, see, click, words } from './pixel-screen.mjs';
-const B = await begin({ bell: true }),
-  { belfry, anyKey, radius, bellAt, leaning, ballAt, thrown, PULL } = await import('../pixel/belfry.js'),
-  { ring, ringed } = await import('../pixel/focus.js'),
+import { begin, button, frame, key, push, see, click, words } from './pixel-screen.mjs';
+const B = await begin(),
+  { anyKey, radius, bellAt, leaning, ballAt, thrown, PULL } = await import('../pixel/belfry.js'),
+  { ringed, stops } = await import('../pixel/focus.js'),
   { motion } = await import('../pixel/motion.js'),
-  { ui } = await import('../pixel/draw.js');
+  { ui, W, H } = await import('../pixel/draw.js'),
+  bell = () => ui.hot.find(b => b.toy);
 
-test('the game opens with the bell, and waits', async () => {
-  await frame(200);
-  assert.ok(belfry.open && B.game.title);
-  assert.ok(see('The Ninth Bell') && !see('New game'));
+test('the game opens on one screen, with the bell and every button', async () => {
+  await frame(20);
+  assert.ok(B.game.title && bell());
+  for (const s of ['New game', 'Load game', 'How to play', 'Settings', 'Help']) assert.ok(button(s), `${s}: ${words().join(' | ')}`);
+  assert.ok(see('The Ninth Bell') && !see('any key'));
 });
-test('keys that belong to the browser, and the one for the sound, do not ring it', async () => {
-  for (const k of ['Shift', 'Control', 'F5', 'F12', 'Delete']) await key(k);
-  await frame(60);
-  assert.ok(belfry.open);
+test('keys go to the buttons and never to the bell', async () => {
   for (const k of ['a', ' ', 'Enter', 'Escape', 'ArrowDown', 'Tab', '1']) assert.ok(anyKey(k), k);
-});
-test('a key rings it, and the title begins with the ring on its first button', async () => {
-  await key('Enter');
-  assert.ok(belfry.open, 'it rings for a moment');
-  await frame(40);
-  assert.ok(!belfry.open && B.game.title && !B.game.making, 'the key has not pressed a button of the title as well');
-  assert.ok(see('New game'), words().join(' | '));
+  for (const k of ['Shift', 'Control', 'F5', 'F12', 'Delete']) assert.ok(!anyKey(k), k);
+  await key('ArrowRight');
   const b = ringed();
-  assert.ok(ui.words.some(q => q.s === 'New game' && q.x >= b.x && q.x < b.x + b.w && q.y >= b.y && q.y < b.y + b.h));
+  assert.ok(b && !b.toy);
+  assert.ok(!stops(ui.hot).includes(bell()));
 });
-test('a click rings it too, a second one does not wait, and neither leaves a ring round a button', async () => {
-  ring.at = null;
-  belfry.open = true;
-  await frame();
-  await click(100, 100);
-  assert.ok(belfry.open);
-  await click(100, 100);
-  await frame(2);
-  assert.ok(!belfry.open && !ring.at);
+test('"How to play" opens from the title, every page of it fits, and Escape leads back', async () => {
+  await push('How to play');
+  for (const s of ['The game', 'The halls', 'Fights', 'The dice', 'Magic', 'Vessen', 'Keys']) {
+    await push(s);
+    const L = ui.words.filter(q => q.s.trim() && q.y > 30);
+    assert.ok(L.length > 12, s);
+    L.forEach((q, i) => {
+      assert.ok(q.x >= 8 && q.x + q.w <= W - 8 && q.y + 8 < H, `${s}: "${q.s}" is cut`);
+      if (q.s !== 'Done') assert.ok(q.y + 8 < 238, `${s}: "${q.s}" lies on the buttons`);
+      for (const o of L.slice(i + 1))
+        assert.ok(Math.abs(q.y - o.y) >= 9 || q.x + q.w <= o.x || o.x + o.w <= q.x, `${s}: "${q.s}" lies on "${o.s}"`);
+    });
+  }
+  await key('Escape');
+  assert.ok(B.game.title && button('New game'));
 });
 test('the bell hangs from its beam without a gap, and hangs still where nothing may move', () => {
   for (let y = -10; y < 110; y++)
@@ -74,26 +75,17 @@ test('the pull at the rope throws the clapper against the rim, and only then the
   let heard = 0;
   SFX.toll = () => heard++;
   try {
+    const pull = () => click(bell().x + 60, bell().y + 60);
     await frame(20);
-    belfry.open = true;
-    await frame();
-    await key('Enter');
-    assert.equal(heard, 0, 'the clapper is still on its way');
-    await frame(4);
-    assert.equal(heard, 1);
-    await frame(40);
+    await pull();
+    await frame(12);
     assert.equal(heard, 1, 'one pull, one stroke');
-    belfry.open = true;
-    await frame();
-    await key('Enter');
-    await key('Enter');
-    assert.equal(heard, 2, 'a ring that is cut short is heard all the same');
-    await frame(20);
+    await frame(40);
+    assert.equal(heard, 1);
+    assert.ok(B.game.title && button('New game'), 'the title stays');
     motion.on = false;
-    belfry.open = true;
-    await frame();
-    await key('Enter');
-    assert.equal(heard, 3, 'where nothing may move there is nothing to wait for');
+    await pull();
+    assert.equal(heard, 2, 'where nothing may move there is nothing to wait for');
   } finally {
     SFX.toll = toll;
     motion.on = true;

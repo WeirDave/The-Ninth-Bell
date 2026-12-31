@@ -63,18 +63,15 @@ Object.assign(globalThis, {
   },
 });
 const { ui, touch } = await import('../pixel/draw.js'),
+  { sound, LOUD } = await import('../pixel/sound.js'),
   { drawTitle, settings } = await import('../pixel/screens.js');
 
 test('all fourteen settings fit with their descriptions, whatever is chosen and whatever is saved', () => {
   assert.ok(touch);
+  assert.equal(sound.loud, 1);
   settings(true);
-  for (const [S, before] of [
-    [null],
-    [null, {}],
-    [{ stage: 'walk', party: [], grim: true }],
-    [{ stage: 'walk', party: [], grim: true }, {}],
-  ]) {
-    const G = { S, before, bringBack: () => true, resume() {}, create() {}, erase() {}, widen() {} },
+  for (const S of [null, { stage: 'walk', party: [], grim: true }]) {
+    const G = { S, resume() {}, create() {}, erase() {}, widen() {} },
       draw = what => {
         ui.now = (ui.now || 0) + 100;
         ui.hot = [];
@@ -116,17 +113,12 @@ test('all fourteen settings fit with their descriptions, whatever is chosen and 
         ui.hot.filter(b => b.w === 228)[n].fn();
         draw(`setting ${n + 1}, click ${i + 1}`);
       }
-    if (before) {
-      ui.hot.find(b => b.w === 158).fn();
-      draw('what is said once the earlier game is back');
-      ui.now += 5000;
-    }
   }
   settings(false);
 });
-test('the settings are the same during a game, and only what would take that game away cannot be pressed', async () => {
+test('the settings are the same during a game', async () => {
   const { drawSettings } = await import('../pixel/screens.js'),
-    G = { S: { stage: 'fight', party: [], grim: true }, before: {} },
+    G = { S: { stage: 'fight', party: [], grim: true } },
     seen = during => {
       ui.hot = [];
       words.length = 0;
@@ -138,26 +130,15 @@ test('the settings are the same during a game, and only what would take that gam
   const title = seen(false),
     game = seen(() => {});
   assert.deepEqual(game.words, title.words, 'every word is in the same place');
-  assert.deepEqual(
-    title.hot.filter(b => !game.hot.includes(b)).map(b => b.split(',')[3]),
-    ['Bring back the earlier game', 'Delete saved game'],
-  );
-  assert.ok(game.hot.every(b => title.hot.includes(b)));
-  // Pointed at or tapped, a grey button says why.
-  ui.ptr = { x: 20, y: 240 };
-  const said = seen(() => {}).words.filter(w => !game.words.includes(w));
-  assert.equal(said.length, 1);
-  assert.ok(+said[0].split(',')[2] < 380, 'the version of the game stands to the right of it');
-  ui.ptr = { x: -1, y: -1 };
+  assert.deepEqual(game.hot, title.hot);
   settings(false);
 });
 test('"Sound" goes through every volume to "Off", and old settings are as loud as before', async () => {
   const { opt } = await import('../pixel/screens.js'),
-    { sound, LOUD } = await import('../pixel/sound.js'),
     G = { S: null, resume() {}, create() {}, erase() {}, widen() {} };
-  assert.equal(sound.loud, 1);
   // The test before this one has clicked every row, so the sound may be off by now.
   Object.assign(opt, { mute: false, loud: 3 });
+  sound.loud = 1;
   sound.mute = false;
   settings(true);
   const next = () => {

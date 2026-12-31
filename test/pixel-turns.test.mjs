@@ -95,7 +95,6 @@ const { Fight } = await import('../pixel/rules.js'),
   S.fight = f.toJSON();
   saved[keyOf(1)] = JSON.stringify(S);
 }
-(await import('../pixel/belfry.js')).belfry.open = false;
 await import('../pixel/view.js');
 const B = globalThis.bell,
   start = saved[keyOf(1)];

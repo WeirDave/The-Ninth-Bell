@@ -167,7 +167,7 @@ test('draining the cistern uncovers the strongbox, wakes what is in it once, and
   assert.equal(g.foes.filter(f => f.unique === 'cistern').length, 1);
   assert.ok(g.price(potion) > before);
   assert.ok(g.save('2'));
-  assert.ok(g.load('2'));
+  assert.ok(g.load(M.Game.name('2')));
   assert.ok(dry() > 0);
   assert.equal(g.foes.filter(f => f.unique === 'cistern').length, 1);
   g.hero.x = pool[0][0] + 0.5;
@@ -324,7 +324,7 @@ test('a level visited in an older save keeps its old layout, and new levels get 
   delete L.l1.v;
   for (const x of ['props', 'foes', 'doors', 'traps', 'known']) x === 'props' ? (L.l1.props = {}) : delete L.l1[x];
   localStorage.setItem(k, JSON.stringify(s));
-  assert.ok(g.load('2'));
+  assert.ok(g.load(M.Game.name('2')));
   assert.ok(!g.world.map.scenes);
   run(g, 1);
   g.enter('l2');

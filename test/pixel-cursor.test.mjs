@@ -127,6 +127,6 @@ test('Esc goes back from every screen, or opens the menu where there is nothing 
   await key('Escape');
   await key('Escape');
   await frame(2);
-  assert.ok(see('Go on') && see('How to fight'), words().join(' | '));
+  assert.ok(see('Go on') && see('How to play'), words().join(' | '));
   await key('Escape');
 });

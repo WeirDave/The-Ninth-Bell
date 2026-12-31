@@ -240,7 +240,7 @@ test('each character has a skill bar, and an older save keeps the one the hero h
     delete p.ch.pick;
   }
   localStorage.setItem('ninthbell.1', JSON.stringify(s));
-  assert.ok(g.load('1'));
+  assert.ok(g.load(M.Game.name('1')));
   assert.deepEqual(g.hero.ch.bar, [{ t: 'skill', id: 'knock' }]);
   assert.equal(g.lead, g.hero);
   assert.ok(g.party[1].ch.cls && g.makeBar(g.party[1]));

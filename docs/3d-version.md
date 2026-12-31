@@ -140,6 +140,8 @@ Nothing can be lost in it. Hit points, spells and potions are afterwards what th
 
 ## The party
 
+- **The same numbers as in the pixel version.** Hit points, armour class, damage, experience and the strength of enemies follow the [pixel version](user-manual.md), up to level 8. "Enemies" on the page where a character is made has the same three choices: Gentle, **Ordinary** and Stronger. It cannot be changed later. Nobody can die for good: whoever falls gets up after a fight that is won. If the whole party falls, it is carried back to Vessen and loses half of its gold.
+- **A game that was begun before v4.124.0** keeps the older rules and its difficulty until it ends, with levels up to 10, specialised fighters and fighting styles.
 - **Four people.** The party is the main character and up to three others, hired or companions.
 - **Hiring.** The game begins with 160 gold. Joss Tully stands outside the inn, the Eighth Bell: choose "Who is looking for work?", or click the inn. Eight people wait there, and others take their place after each trip into the abbey. Their dice decide what they are, as in the [pixel version](user-manual.md#the-inn). "Hire" shows the fee.
 - **A suggested party.** The inn marks the people who do what nobody in the party does yet: somebody in front, a healer, a mage and a thief. "Hire these three" hires them all.
@@ -254,17 +256,19 @@ The game saves by itself when a level is entered, when the party rests, every th
 
 With a start file, saves are kept [in the folder `TheNinthBell`](user-manual.md#saved-games), beside those of the pixel game. On the web page and in an opened HTML file, they are kept in that browser, on that device.
 
-"New game" asks first if there is an autosave. The autosave is then kept as "Earlier autosave" in the list under "Load". Only the last one is kept. "Save" in the pause menu asks before a slot is replaced.
+The saves are the same as in the [pixel version](user-manual.md#saved-games): three games side by side, each with an autosave and three saves of its own. "New game" takes the next empty place, and asks only if all three are taken. "Load game" shows the saves of all three, and "Save" in the pause menu asks before a slot is replaced. When an older save is loaded, the autosave from before is kept as "Earlier autosave". Only the last one is kept for each game. Saves from before there were three games are "Game 1".
+
+Every save can also be written into [a folder on the computer](user-manual.md#the-save-folder).
 
 A slot that cannot be read says "This save cannot be read", and has a button that writes it to a file. The other slots can still be loaded.
 
 If the game fails, or the graphics stop after the computer has slept, a screen offers "Load the last autosave", "Reload the game", "Save to a file" and "Report a problem". The last one saves the log with this error, so use it before the page is loaded again.
 
-"Load" on the title screen has these buttons below the saved games:
+"Load game" on the title screen has these buttons below the saved games:
 
-- **Save to a file** writes all saved games to one file. The browser asks where to put it, or puts it with its downloads if it cannot ask. It is also under "Save" and "Load" in the pause menu.
+- **Save to a file** writes all saved games to one file. The browser asks where to put it, or puts it with its downloads if it cannot ask. It is also under "Save" and "Load game" in the pause menu.
 - **Share** opens the share menu of the device with the same file, to give it to an app such as Dropbox. It is also in the pause menu, and is there only if the browser can share files.
-- **Load from a file** puts them back in their slots, and asks first. Slots that the file does not have stay as they are.
+- **Load from a file** puts them back in their slots, and asks first. Slots that the file does not have stay as they are. A file with a single game goes to the place of that game, or to an empty one.
 
 A file with saved games of the 3D version cannot be loaded in the pixel game, or the other way round. A file with a [party](user-manual.md#changing-between-the-versions) can.
 

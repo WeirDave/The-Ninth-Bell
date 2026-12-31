@@ -2,13 +2,14 @@
 import { Pace, suits, timing } from './graphics.js';
 import * as THREE from 'three';
 import { UI } from './ui.js';
-import { Game, SLOTS } from './game.js';
+import { Game } from './game.js';
 import { Builder, Rig, charSpec, mat, box, cyl } from './models.js';
 import { bellShape } from './props.js';
 import { headstock, bearings, BEAM, DROP, SWING } from './hanger.js';
 import { propMaterial, U } from './gfx.js';
 import { onWish } from './motion.js';
-import { initAudio, setVol, music } from './audio.js';
+import { S as sounds, initAudio, setVol, music } from './audio.js';
+import { Vista } from './vista.js';
 import { BASES, mk } from './items.js';
 import { canUse } from './rules.js';
 import { suggest, suitOf } from './classes.js';
@@ -16,6 +17,7 @@ import { DEEP, backupName, outcome, save } from '../pixel/keep.js';
 import { report } from '../pixel/report.js';
 import { rescue, rescued, watcher } from '../pixel/rescue.js';
 import { startFresh } from '../pixel/fresh.js';
+import { folder, wakeFolder } from '../pixel/folder.js';
 import { waiting } from '../pixel/journey.js';
 import { VERSION_NOW } from '../pixel/versions.js';
 import { readPace } from '../pixel/pace.js';
@@ -47,11 +49,19 @@ g.ui.speaker();
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => initAudio(), { capture: true });
 music('title');
 
-// ---- title: the bell, slowly swinging from its beam in the dark ----
-const T = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(30, 1, 0.1, 60), t: 0, on: true };
+// ---- title: the bell, slowly swinging from its beam above Vessen at night, as in the pixel version ----
+/** How high the snow of the title is, before it begins again. */
+const SNOWFALL = 10;
+const T = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(30, 1, 0.1, 60), t: 0, on: true, rung: -99 };
+/** Where the bell hangs, across the picture, in halves of its height from the middle at the depth of the bell. */
+const BELL_AT = 1.44;
 T.scene.environment = g.scene.environment;
 T.scene.environmentIntensity = 0.32;
-T.scene.background = new THREE.Color('#050407');
+T.dark = new THREE.Color('#050407');
+T.scene.background = T.dark;
+T.vista = new Vista();
+/** What moves aside with the bell, so that it hangs at the right in a window of any shape. */
+T.hang = new THREE.Group();
 T.scene.fog = new THREE.Fog('#050407', 9, 22);
 {
   const b = new Builder(),
@@ -70,7 +80,7 @@ T.scene.fog = new THREE.Fog('#050407', 9, 22);
   T.rope = new THREE.Mesh(r.geometry(), T.bell.material);
   T.piv.add(T.rope);
   const w = new Builder();
-  w.add(box(), mat(0, BEAM.up + BEAM.h / 2, 0, 0, 0, 0, 7, BEAM.h, BEAM.d), '#3a2a1c', [0, 0.85, 0, 2]);
+  w.add(box(), mat(0, BEAM.up + BEAM.h / 2, 0, 0, 0, 0, 24, BEAM.h, BEAM.d), '#3a2a1c', [0, 0.85, 0, 2]);
   bearings(into(w));
   T.beam = new THREE.Mesh(w.geometry(), T.bell.material);
   T.beam.position.copy(T.piv.position);
@@ -85,7 +95,8 @@ T.scene.fog = new THREE.Fog('#050407', 9, 22);
   c.position.set(4.6, 1.2, -2.6);
   const e = new THREE.PointLight('#ff5a1a', 9, 7);
   e.position.set(1.4, -2.6, 0.8);
-  T.scene.add(T.piv, T.beam, k, k.target, c, e);
+  T.hang.add(T.piv, T.beam, k, k.target, c, e);
+  T.scene.add(T.hang);
   const n = 260,
     p = new Float32Array(n * 3);
   for (let i = 0; i < n * 3; i++) p[i] = (Math.random() - 0.5) * 9;
@@ -103,6 +114,17 @@ T.scene.fog = new THREE.Fog('#050407', 9, 22);
     }),
   );
   T.scene.add(T.dust);
+  // Snow, which falls without an end: the same flakes twice, one lot above the other.
+  const f = new Float32Array(n * 6);
+  for (let i = 0; i < n * 3; i++) f[i + n * 3] = (f[i] = (Math.random() - 0.5) * SNOWFALL) + (i % 3 === 1 ? SNOWFALL : 0);
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.BufferAttribute(f, 3));
+  T.snow = new THREE.Points(
+    sg,
+    new THREE.PointsMaterial({ color: '#dcd8f4', size: 0.026, transparent: true, opacity: 0.6, depthWrite: false }),
+  );
+  T.snow.frustumCulled = false;
+  T.scene.add(T.snow);
 }
 T.stand = new THREE.Group();
 {
@@ -152,6 +174,14 @@ ui.preview = ch => {
   T.stand.add(T.rig.group);
   T.ps = { guard: false, two: BASES[E[0]].hands === 2 && !BASES[E[0]].range, bow: BASES[E[0]].grp === 'bow' };
 };
+/** A click on the bell of the title rings it. */
+ui.ringBell = (x, y) => {
+  const p = T.bell.getWorldPosition(new THREE.Vector3()).project(T.cam);
+  if (Math.abs(((x / innerWidth) * 2 - 1 - p.x) * (innerWidth / innerHeight)) > 0.55 || y < innerHeight * 0.1 || y > innerHeight * 0.75)
+    return;
+  T.rung = T.t;
+  sounds.toll(0.8);
+};
 ui.endTitle = () => {
   T.on = false;
   pass.scene = g.scene;
@@ -182,7 +212,7 @@ const GO_ON = 'ninthbell.goOn',
   };
 /** The ways out. The page is always loaded anew, because nothing of what is there can be trusted. */
 const waysOut = error => [
-  ...(Game.peek('auto')
+  ...(Game.peek(Game.name())
     ? [
         [
           'Load the last autosave',
@@ -199,8 +229,8 @@ const waysOut = error => [
       location.reload();
     },
   ],
-  ...(SLOTS.some(([k]) => Game.raw(k))
-    ? [['Save to a file', async () => outcome(await save(backupName(Game.peek('auto')?.name), Game.toFile()))]]
+  ...(Game.names().some(Game.raw)
+    ? [['Save to a file', async () => outcome(await save(backupName(Game.peek(Game.name())?.name), Game.toFile()))]]
     : []),
   ['Report a problem', () => report(DEEP, () => Game.toFile(), error)],
 ];
@@ -239,7 +269,13 @@ const guest = waiting(),
   sent = location.hash === '#party';
 if (sent) history.replaceState(null, '', location.href.replace(/#.*$/, ''));
 if (sent && guest?.from !== 'pixel')
-  ui.trouble = 'The party did not arrive. Save it to a file in the pixel version, and load it here under "Load"';
+  ui.trouble = 'The party did not arrive. Save it to a file in the pixel version, and load it here under "Load game"';
+folder.told = () => {
+  if (!['title', 'folder', 'saves'].includes(ui.panel) || ui.sure) return;
+  ui.trouble = ui.said;
+  ui.draw();
+};
+wakeFolder();
 ui.open('title');
 if (guest?.from === 'pixel') {
   ui.guest = guest;
@@ -287,9 +323,9 @@ g.warm(T.scene, T.cam)
   .then(firstChoice)
   .finally(() => {
     shown();
-    if (next(false) && Game.peek('auto')) {
+    if (next(false) && Game.peek(Game.name())) {
       ui.closeAll(true);
-      ui.loading('auto');
+      ui.loading(Game.name());
     }
   });
 const pace = new Pace();
@@ -317,9 +353,12 @@ function draw(n) {
     g.fx.update(0, dt, { flames: [], T: {}, sees: () => false }, { x: 0, z: 0 });
     const cr = ui.panel === 'create';
     T.stand.visible = cr;
-    T.piv.visible = T.beam.visible = !cr;
+    T.piv.visible = T.beam.visible = T.snow.visible = !cr;
+    T.dust.visible = cr;
+    T.scene.background = cr ? T.dark : T.vista.at(innerWidth / innerHeight);
     const calm = g.still,
-      sw = calm ? 0 : Math.sin(T.t * 0.7) * SWING,
+      since = T.t - T.rung,
+      sw = calm ? 0 : Math.sin(T.t * 0.7) * SWING * 0.6 + 0.1 * Math.sin(since * 2.4) * Math.exp(-since / 2.4),
       tt = calm ? 0 : T.t;
     T.piv.rotation.z = sw;
     T.rope.rotation.z = -sw * 1.5;
@@ -329,6 +368,9 @@ function draw(n) {
     }
     T.dust.rotation.y = tt * 0.014;
     T.dust.position.y = Math.sin(tt * 0.1) * 0.3;
+    T.snow.position.set(Math.sin(tt * 0.3) * 0.2, -((tt * 0.35) % SNOWFALL), 0);
+    // The middle of the bell is at the same place across the picture as in the pixel version.
+    T.hang.position.x = cr ? 0 : BELL_AT * Math.min(innerWidth / innerHeight, 2.2) - T.piv.position.x;
     T.cam.aspect = innerWidth / innerHeight;
     T.cam.position.set(cr ? 0 : Math.sin(tt * 0.09) * 0.3, cr ? 0.1 : -0.35, cr ? 7.2 : 8.2);
     T.cam.lookAt(0, cr ? -0.25 : -0.35, 0);

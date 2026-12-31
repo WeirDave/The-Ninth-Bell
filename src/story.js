@@ -185,7 +185,7 @@ export const NPCS = {
         when: Object.fromEntries(['bell', 'tenth', 'boy', 'metal', 'bones', 'place'].map(k => [k, g => !g.flag('tobinTold')])),
         top: [
           ['Show me what you have.', 'shop', { shop: 'smith' }],
-          ['Coat my weapon with silver. (120 gp)', 'silver', { if: g => g.canSilver() }],
+          ['Coat my weapon with silver. (120 gp)', 'silver', { if: g => !g.px && g.canSilver() }],
           ['I found this in the mine.', 'forge', { if: g => g.q('iron') === 2 }],
           ['Can you improve what I am wearing?', 'temper'],
           [
@@ -391,7 +391,10 @@ export const NPCS = {
           o: [['That is useful to know.', 'start']],
         },
         silver: {
-          t: `You're thinking of shadows and wights. There is hardly anything left of their bodies, so ordinary iron passes straight through them.\n\nA weapon with a true enchantment on it will hurt them both, and so will a spell. Silver will hurt a wight, but a shadow does not even notice it. Bastien can coat a blade with silver for you, and he charges far less than he should.`,
+          t: g =>
+            g.px
+              ? `You're thinking of the shadows. There is hardly anything left of their bodies, so ordinary iron passes straight through them.\n\nA weapon with a true enchantment on it will hurt them, and so will a spell. Bastien can improve a blade until it bites, and he charges far less than he should.`
+              : `You're thinking of shadows and wights. There is hardly anything left of their bodies, so ordinary iron passes straight through them.\n\nA weapon with a true enchantment on it will hurt them both, and so will a spell. Silver will hurt a wight, but a shadow does not even notice it. Bastien can coat a blade with silver for you, and he charges far less than he should.`,
           o: [['That is useful to know.', 'start']],
         },
       },
@@ -705,20 +708,34 @@ export const BANTER = {
     down: `I did say that nobody was allowed to hit me. I was quite clear about it.`,
   },
 };
+/** What is shown while a level opens. Where there are two, the first is true by the older rules and the second by those of the pixel version. */
 export const TIPS = [
-  'Skeletons take only half damage from swords, arrows and other sharp weapons. Use a mace or a hammer against them.',
+  [
+    'Skeletons take only half damage from swords, arrows and other sharp weapons. Use a mace or a hammer against them.',
+    'A mace or a sling does 2 more damage to skeletons.',
+  ],
   'A lower armour class is better. An armour class of 0 is very good, and anything below 0 is better still.',
-  'You gain experience for the gold you recover, as well as for the enemies you defeat.',
+  [
+    'You gain experience for the gold you recover, as well as for the enemies you defeat.',
+    'You gain experience for what you finish and find out, as well as for the enemies you defeat.',
+  ],
   'Your spells return when you rest. Choose a place where nothing can walk in on you.',
   'A troll will keep healing unless it has been wounded by fire or acid.',
   'A thief who strikes while hidden does far more damage with that first blow.',
   'Light every pilgrim lantern you find. You can travel instantly between any two that are lit.',
-  'Wearing a helm turns a critical hit into an ordinary one.',
+  [
+    'Wearing a helm turns a critical hit into an ordinary one.',
+    'Armour protects you better only when the smith has improved it, or when it is magical.',
+  ],
   'The touch of a ghoul can paralyse you, but elves are immune to it.',
-  'Ordinary iron cannot harm shadows or wights. Use spells or a magic weapon. Silver works on wights, but not on shadows.',
+  [
+    'Ordinary iron cannot harm shadows or wights. Use spells or a magic weapon. Silver works on wights, but not on shadows.',
+    'Ordinary iron cannot harm shadows. Use spells or a magic weapon.',
+  ],
   'In a turn-based fight, you can move, act, and then use whatever is left of your move.',
   'Click a portrait to command that character. Double-click it to open their inventory.',
 ];
+export const tipsOf = px => TIPS.map(t => (Array.isArray(t) ? t[+px] : t));
 /** The other people of the town. They have no quests to give, only their own troubles. */
 Object.assign(NPCS, {
   hob: {

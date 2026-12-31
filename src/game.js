@@ -16,6 +16,7 @@ import { World } from './world.js';
 import { FX } from './fx.js';
 import { Mist } from './mist.js';
 import { DEEP, holdOn, pack, plain, unpack } from '../pixel/keep.js';
+import { flushFolder, folder, mirror, newerThan, readFolder, settled } from '../pixel/folder.js';
 import { isA, isPair, partsOf } from '../pixel/classes.js';
 import { outfit, suggest, suitOf, addPoints, LEVEL_POINTS } from './classes.js';
 import { Actor, Combat, skillsOf } from './combat.js';
@@ -38,10 +39,10 @@ import {
 import { Casting } from './casting.js';
 import { Goods } from './goods.js';
 import { Doorway } from './doorway.js';
-import { Measure, STRENGTH } from './measure.js';
+import { Measure, STRENGTH, adopt } from './measure.js';
 import { Orders } from './orders.js';
 import { Battle } from './battle.js';
-import { NPCS, QUESTS, LORE, BANTER, TIPS } from './story.js';
+import { NPCS, QUESTS, LORE, BANTER, tipsOf } from './story.js';
 import { Saga, pagesOf, after, findId } from './saga.js';
 import { EVENTS } from '../pixel/story.js';
 import { PARTY, read } from '../pixel/journey.js';
@@ -201,14 +202,17 @@ const PREP = {
 
 /** Which window the saves belong to. */
 const OWNER = 'ninthbell.window';
-/** Where games are saved, with the names on the screen. */
+/** Where a game is saved, with the names on the screen. */
 export const SLOTS = [
   ['auto', 'Autosave'],
+  ['1', 'Save 1'],
+  ['2', 'Save 2'],
+  ['3', 'Save 3'],
   ['before', 'Earlier autosave'],
-  ['1', 'Slot 1'],
-  ['2', 'Slot 2'],
-  ['3', 'Slot 3'],
 ];
+/** Three games side by side, each with all of these. The pixel version has the same: see pixel/slots.js. */
+export const GAMES = [1, 2, 3];
+const CHOSEN = 'ninthbell.slot';
 /** Those that the game fills by itself: the autosave, and the one of the game before, which a new game has taken the place of. */
 export const OWN = ['auto', 'before'];
 /** Whether a saved game has everything without which it cannot be shown in the list or begun. */
@@ -270,7 +274,7 @@ export class Game {
       turns: null,
       mode: 'free',
       resumedT: -99,
-      diffId: 'standard',
+      diffId: 'ordinary',
       opt: { gfx: 'ultra', labels: true, speed: 1, text: 1, shake: 1, auto: { fight: true, hurt: true, done: true, danger: true } },
     });
     ui.g = this;
@@ -636,13 +640,16 @@ export class Game {
         this.away = true;
       }
       if (this.playing && !this.inFight) this.save(); /* another window may be about to go on from the autosave */
+      flushFolder();
     });
     addEventListener('focus', () => {
+      if (!this.playing) readFolder();
       this.back();
       this.mine();
     });
     addEventListener('pagehide', () => {
       if (this.playing && !this.inFight) this.save();
+      flushFolder();
     });
     /* The other window that stops this one: see `mine`. */
     addEventListener('storage', () => this.mine());
@@ -985,7 +992,7 @@ export class Game {
   prologue() {
     this.reset();
     this.mode = 'turns';
-    this.diffId = 'standard';
+    this.diffId = 'ordinary';
     this.seed = (Math.random() * 1e9) | 0;
     this.goldN = 0;
     this.quests = { main: 0, tam: 0, isaude: 0, iron: 0, ysolde: 0 };
@@ -1008,11 +1015,17 @@ export class Game {
     this.vista = 9;
   }
   start(ch, diffId, mode = 'free') {
-    Game.setAside();
+    if (this.into) {
+      Game.choose(this.into);
+      this.into = null;
+      // What is left there belongs to the game that has made room.
+      if (Game.setAside()) Game.dropSaves();
+    } else Game.setAside();
     this.reset();
     this.mode = mode;
     this.diffId = diffId;
     ch.maxHP = this.diff.maxHP;
+    if (this.px) adopt(ch);
     this.seed = (Math.random() * 1e9) | 0;
     this.goldN = 160;
     this.quests = { main: 0, tam: 0, isaude: 0, iron: 0, ysolde: 0 };
@@ -1075,7 +1088,7 @@ export class Game {
       ch.equip = { ...ch.equip, main: o.one.main, off: o.one.off || null };
       ch.alt = { main: o.two.main || null, off: o.two.off || null };
       delete ch.kit;
-    }
+    } else if (this.px && c === 'ranger') delete ch.equip.off; // it would never strike
     if (cantsFor(c)) ch.cant ||= cantsFor(c);
     if (isA(ch, 'mage') && !ch.known.length) ch.known = [...START_SPELLS.mage];
     this.learnPrayers(ch);
@@ -2488,7 +2501,7 @@ export class Game {
     }
     if (this.levelId === 'town' && id !== 'town' && this.unchosen()) return;
     this.ui.closeAll();
-    this.ui.fade(LEVELS[id].n, () => this.enter(id, at), TIPS[rnd.i(0, TIPS.length - 1)]);
+    this.ui.fade(LEVELS[id].n, () => this.enter(id, at), rnd.pick(tipsOf(this.px)));
     return true;
   }
   // ---- story API used by dialogue ----
@@ -2755,6 +2768,75 @@ export class Game {
     this.say(a, BANTER[a.cid][k]);
   }
   // ---- saving ----
+  /** Which of the three games is played now, or goes on with "Continue". */
+  static get at() {
+    return (Game.now ||= (() => {
+      let n = 0;
+      try {
+        n = +localStorage.getItem(CHOSEN);
+      } catch {
+        /* no saves at all */
+      }
+      return GAMES.includes(n) ? n : 1;
+    })());
+  }
+  static choose(n) {
+    Game.now = n;
+    try {
+      localStorage.setItem(CHOSEN, String(n));
+    } catch {
+      /* full or refused */
+    }
+  }
+  /** What a save is called in the browser and in a file. Those of the first game have the names that the only one had before. */
+  static name(k = 'auto', n = Game.at) {
+    return (n > 1 ? n + '.' : '') + k;
+  }
+  /** The names of all saves of all three games, or of one. */
+  static names(n) {
+    return (n ? [n] : GAMES).flatMap(n => SLOTS.map(([k]) => Game.name(k, n)));
+  }
+  /** Which game a name belongs to, and which of its saves it is. */
+  static partOf(name) {
+    const [, n, k] = /^(?:(\d)\.)?(\w+)$/.exec(name);
+    return [+n || 1, k];
+  }
+  /** What the player reads for it. */
+  static label(name) {
+    const [n, k] = Game.partOf(name);
+    return `${SLOTS.find(q => q[0] === k)[1]} of Game ${n}`;
+  }
+  static vacant(n) {
+    return !Game.names(n).some(Game.raw);
+  }
+  /** The game that a new one gets: the first empty one, or null if the player has to choose. */
+  static fresh() {
+    return Game.vacant(Game.at) ? Game.at : GAMES.find(Game.vacant) || null;
+  }
+  /** If the game chosen now has no autosave, "Continue" goes on with the newest one there is. */
+  static pickAnother() {
+    if (Game.raw(Game.name())) return;
+    const [q] = GAMES.map(n => ({ n, s: Game.peek(Game.name('auto', n)) }))
+      .filter(q => q.s)
+      .sort((a, b) => b.s.when - a.s.when);
+    if (q) Game.choose(q.n);
+  }
+  /** Which of the three a saved game belongs to: where it is played already, or `n` if that has no other game, or an empty one. */
+  static placeFor(s, n = Game.at) {
+    const auto = n => Game.peek(Game.name('auto', n)),
+      here = Game.raw(Game.name('auto', n));
+    if (!here || auto(n)?.seed === s.seed) return n;
+    return GAMES.find(m => auto(m)?.seed === s.seed) || GAMES.find(Game.vacant) || n;
+  }
+  /** Deletes the saves that the player made. */
+  static dropSaves(n = Game.at) {
+    for (const k of ['1', '2', '3']) localStorage.removeItem('ninthbell.' + Game.name(k, n));
+  }
+  /** Deletes a game with all of its saves. */
+  static erase(n) {
+    for (const k of Game.names(n)) localStorage.removeItem('ninthbell.' + k);
+    Game.pickAnother();
+  }
   /** The saves belong to the window in which a game was last begun or loaded. It writes a name of its own beside them, and returns it. */
   static claim() {
     const me = [...crypto.getRandomValues(new Uint32Array(2))].join('-'); // Not Math.random, which gives the tests the same dungeons every time.
@@ -2795,7 +2877,8 @@ export class Game {
       this.warn('The game was saved before the practice fight, and nothing in the fight is kept');
       return false;
     }
-    return this.save(slot);
+    // The autosave goes along, so that both are always of the same game.
+    return this.save() && (!slot || this.save(slot));
   }
   /** The whole game as it is saved. */
   record() {
@@ -2831,10 +2914,12 @@ export class Game {
   }
   save(slot = 'auto') {
     // Nothing of the practice fight is kept. The game was saved before it.
-    if (this.failed || !this.mine() || !this.hero?.up || this.over || !this.world || this.drill) return false;
+    if (this.failed || !this.mine() || !this.hero?.up || this.over || !this.world || this.drill || this.unfolding) return false;
     const s = this.record();
     try {
-      localStorage.setItem('ninthbell.' + slot, JSON.stringify(s));
+      const t = JSON.stringify(s);
+      localStorage.setItem('ninthbell.' + Game.name(slot), t);
+      Game.alsoThere(slot, s, t);
       holdOn();
       if (slot === 'auto') this.savedT = this.time;
       return true;
@@ -2843,8 +2928,8 @@ export class Game {
       return false;
     }
   }
-  /** Every saved game as the text of a file, and what is in such a text: { games } by slot, { guest } for a party that travels, or { why } if it is of no use. */
-  static toFile(only = SLOTS.map(q => q[0])) {
+  /** Every saved game as the text of a file, and what is in such a text: { games } by name, { guest } for a party that travels, or { why } if it is of no use. */
+  static toFile(only = Game.names()) {
     return pack(DEEP, Object.fromEntries(only.map(k => [k, Game.raw(k)]).filter(q => q[1])));
   }
   static fromFile(text) {
@@ -2856,7 +2941,7 @@ export class Game {
     const { saves, why } = unpack(DEEP, text),
       games = {};
     if (why) return { why };
-    for (const [k] of SLOTS)
+    for (const k of Game.names())
       try {
         const raw = JSON.parse(saves[k]),
           s = plain(raw);
@@ -2871,7 +2956,7 @@ export class Game {
       }
     return Object.keys(games).length ? { games } : { why: 'The saved games in this file cannot be read.' };
   }
-  /** Saves them in their slots. Slots that the file does not have stay as they are. */
+  /** Puts them where they were. What the file does not have stays as it is. */
   static restore(games) {
     holdOn();
     Game.claim();
@@ -2882,18 +2967,42 @@ export class Game {
       return false;
     }
   }
-  /** A party from the pixel version takes over the autosave. The one that was there is kept as when a new game begins. Returns whether it is saved. */
-  static settleIn(s) {
-    if (!readable(s)) return false;
-    Game.setAside();
-    return Game.restore({ auto: s });
+  /** The same save as a file in the save folder, if there is one: see pixel/folder.js. */
+  static alsoThere(part, s, text) {
+    if (folder.how !== 'off')
+      mirror({ kind: DEEP, seed: s.seed, part, name: s.name, level: s.level, place: s.place, when: s.when, saves: { auto: text } });
   }
-  /** The slot of the newest saved game that a party left for the pixel version, and that game, or the autosave and null. */
+  /** The saves of this version that lie in it. */
+  static folderFiles() {
+    return folder.files.filter(q => q.kind === DEEP);
+  }
+  /** The game chosen now as it went on somewhere else that shares the folder, if it did. */
+  static newer() {
+    const s = Game.peek(Game.name());
+    return s && newerThan(DEEP, s.seed, s.when);
+  }
+  /** A save from the folder becomes the autosave of the game it belongs to. Returns whether it is saved. */
+  static loadFile(f) {
+    const s = Game.fromFile(f.text).games?.auto;
+    if (!s || !Game.settleIn(s)) return false;
+    settled(f);
+    return true;
+  }
+  /** A single game from outside becomes the autosave of game `n`. The one that was there is kept as the earlier one. Returns whether it is saved. */
+  static settleIn(s, n = Game.placeFor(s)) {
+    if (!readable(s) || !Game.setAside(n)) return false;
+    if (!Game.restore({ [Game.name('auto', n)]: s })) return false;
+    Game.choose(n);
+    return true;
+  }
+  /** Where the newest saved game is that a party left for the pixel version, as its name and that game. If there is none, the autosave that the party gets, and null. */
   static homeOf(r) {
-    const L = SLOTS.map(([k]) => [k, Game.peek(k)]).filter(([, s]) => s && s.journey === r.journey);
-    return L.sort((a, b) => b[1].when - a[1].when)[0] || ['auto', null];
+    const L = Game.names()
+      .map(k => [k, Game.peek(k)])
+      .filter(([, s]) => s && s.journey === r.journey);
+    return L.sort((a, b) => b[1].when - a[1].when)[0] || [Game.name('auto', Game.fresh() || Game.at), null];
   }
-  /** What lies in a slot, as it is, or null. */
+  /** What is saved under a name, as it is, or null. */
   static raw(slot) {
     try {
       return localStorage.getItem('ninthbell.' + slot) || null;
@@ -2914,23 +3023,48 @@ export class Game {
   static broken(slot) {
     return !!Game.raw(slot) && !Game.peek(slot);
   }
-  /** Keeps the autosave when a new game is about to take its place. */
-  static setAside() {
-    const t = Game.raw('auto');
+  /** Keeps the autosave when another is about to take its place. Returns whether nothing is lost now. */
+  static setAside(n = Game.at) {
+    const t = Game.raw(Game.name('auto', n));
     if (t)
       try {
-        localStorage.setItem('ninthbell.before', t);
+        localStorage.setItem('ninthbell.' + Game.name('before', n), t);
       } catch {
-        /* full */
+        return false; /* full */
       }
+    return true;
   }
-  /** Loads the game in a slot. Returns false if that cannot be done. One that cannot be read leaves the game that is being played alone, and one that fails on the way leaves none. What is saved stays as it is. */
-  load(slot = 'auto') {
+  /** After a save has been loaded: it becomes the autosave of the game it belongs to, and what was there is kept as the earlier one. A different game that lay among the saves of this one gets an empty place, so that both go on side by side. */
+  takeOver(name, text, n) {
+    const [from, k] = Game.partOf(name);
+    Game.choose(n);
+    if (k === 'auto') return;
+    if (!Game.setAside(n)) {
+      // The autosave stays as it is until there is room, and the next one says so.
+      this.warn('The browser has no room to keep the autosave from before. Save the games to a file');
+      return;
+    }
+    try {
+      localStorage.setItem('ninthbell.' + Game.name('auto', n), text);
+      if (k === 'before' && from !== n) localStorage.removeItem('ninthbell.' + name);
+    } catch {
+      /* full: the next autosave says so */
+    }
+  }
+  /** Loads the game that is saved under a name. Returns false if that cannot be done. One that cannot be read leaves the game that is being played alone, and one that fails on the way leaves none. What is saved stays as it is. */
+  load(slot = Game.name()) {
     const s = Game.peek(slot);
     if (!s) return false;
+    const text = Game.raw(slot),
+      n = Game.partOf(slot)[1] === 'auto' ? Game.partOf(slot)[0] : Game.placeFor(s, Game.partOf(slot)[0]);
     try {
-      return this.unfold(s);
+      this.unfolding = true;
+      this.unfold(s);
+      this.takeOver(slot, text, n);
+      this.unfolding = false;
+      return true;
     } catch (e) {
+      this.unfolding = false;
       console.error(e);
       this.playing = false;
       try {

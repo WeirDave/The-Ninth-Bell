@@ -173,7 +173,7 @@ test('every pair of every people that may have it can be made on the page, with 
     assert.equal(!!ch.pts, isA(ch, 'thief'));
     assert.equal(!!ch.sworn, isA(ch, 'ranger'));
     assert.equal(!!ch.spec, isA(ch, 'fighter'));
-    assert.equal(!!ch.style, isA(ch, 'fighter', 'ranger'));
+    assert.ok(!ch.style && ch.measured);
   }
 });
 test('changing to a people without pairs goes back to one class', () => {
@@ -471,7 +471,7 @@ test('a saved game brings somebody of two classes back as they were, and every p
       ui.closeAll(true);
       const was = JSON.parse(JSON.stringify(h.ch));
       assert.ok(g.save('2'), why);
-      assert.ok(g.load('2'), why);
+      assert.ok(g.load(M.Game.name('2')), why);
       for (const k of [
         'cls',
         'race',

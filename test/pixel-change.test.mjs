@@ -73,7 +73,6 @@ S.stage = 'town';
 saved[KEY] = JSON.stringify(S);
 const { ui } = await import('../pixel/draw.js'),
   { paused } = await import('../pixel/pause.js');
-(await import('../pixel/belfry.js')).belfry.open = false;
 await import('../pixel/view.js');
 const frame = () => {
     clock += 40;
@@ -109,7 +108,7 @@ test('"3D version" in the menu saves the game and leaves for the 3D version', ()
   goOn();
   assert.ok(!title());
   press('Escape');
-  assert.equal(rows(), 6);
+  assert.equal(rows(), 8);
   press('Escape');
   delete saved[KEY];
   change();
@@ -159,7 +158,7 @@ test('a downloaded copy leads to the file beside it, and says so on the title if
   );
   goOn();
   press('Escape');
-  assert.equal(rows(), 6, 'the menu is the same on disk');
+  assert.equal(rows(), 8, 'the menu is the same on disk');
   press('Escape');
   change();
   alone();
@@ -184,7 +183,7 @@ test('a copy in any other place has no such row, because nothing is known about 
   assert.ok(!title());
   goOn();
   press('Escape');
-  assert.equal(rows(), 5);
+  assert.equal(rows(), 7);
   const quit = ui.hot.filter(b => b.w === 126).at(-1);
   assert.equal(quit.s, 'Quit');
   quit.fn();

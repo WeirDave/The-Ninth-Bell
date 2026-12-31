@@ -88,7 +88,6 @@ Object.assign(globalThis, {
 }
 const { questsOf } = await import('../pixel/journal.js'),
   { ui, tw } = await import('../pixel/draw.js');
-(await import('../pixel/belfry.js')).belfry.open = false;
 await import('../pixel/view.js');
 const { dress, route } = await import('../pixel/walk.js'),
   { lives, townsman } = await import('../pixel/townsfolk.js'),

@@ -64,7 +64,6 @@ Object.assign(globalThis, {
     }
   },
 });
-(await import('../pixel/belfry.js')).belfry.open = false;
 await import('../pixel/view.js');
 const { opt } = await import('../pixel/screens.js'),
   game = globalThis.bell.game;

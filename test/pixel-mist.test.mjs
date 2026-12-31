@@ -304,9 +304,8 @@ test('"Mist in the halls" is Light at first, is kept, and no row of the settings
       assert.equal(JSON.parse(kept['ninthbell.pixel.opt']).mist, mist.amount);
       assert.ok(!mist.tired, 'a choice counts again on a slow computer');
     }
-    for (const [S, before] of [[null], [{ stage: 'walk', party: [] }], [null, {}], [{ stage: 'walk', party: [], grim: true }, {}]]) {
+    for (const S of [null, { stage: 'walk', party: [] }, { stage: 'walk', party: [], grim: true }]) {
       G.S = S;
-      G.before = before;
       const rows = draw(),
         done = ui.hot.find(b => b.s === 'Done');
       assert.equal(rows.length, 12);
@@ -318,8 +317,8 @@ test('"Mist in the halls" is Light at first, is kept, and no row of the settings
         rows.slice(i + 1).forEach((b, j) => assert.ok(b.y >= a.y + a.h || b.x >= a.x + a.w, `rows ${i + 1} and ${i + j + 2}`)),
       );
       assert.ok(
-        rows.every(r => r.y + r.h <= (before ? 210 : 228) && r.x + r.w <= 480),
-        'the earlier game and the line about what was deleted fit below',
+        rows.every(r => r.y + r.h <= 228 && r.x + r.w <= 480),
+        'the buttons fit below',
       );
       assert.ok(done.y >= 226 + 9 && done.y + done.h <= 270);
     }

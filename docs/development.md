@@ -102,6 +102,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `tales.js` | The stories of the people for hire |
 | `past.js` | What lasts between games |
 | `keep.js` | Saved games as files, for both versions |
+| `folder.js` | The save folder, for both versions |
 | `check.js` | Repairs a damaged saved game, or refuses it |
 | `visit.js` | The copies of a game that the dev tools show |
 | `rescue.js` | The screen that is shown when the game fails, for both versions |
@@ -122,7 +123,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | File | What it draws |
 |---|---|
 | `view.js` | The fight, with input and saving |
-| `help.js` | The help in the first fight, and "How to fight". A goal without a line in `GOALS` gets a general one. |
+| `help.js` | The help in the first fight, and "How to play". A goal without a line in `GOALS` gets a general one. |
 | `lesson.js` | The practice fight in Pell's shop: its words, its room, and the lines that teach |
 | `hint.js` | The panel "Suggested move" |
 | `whois.js` | The box about whoever is pointed at in a fight |
@@ -156,14 +157,15 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `create.js` | The new character |
 | `campaign.js` | The screens between the others |
 | `found.js`, `hidden.js`, `sprung.js` | The screens for a find and for a lock, the scene in front of a hidden door, and the traps going off |
-| `belfry.js` | The bell that is seen first, and that any key rings |
+| `vista.js` | Where the moon, the abbey and the roofs behind the title are, for both versions |
+| `belfry.js` | The picture of the title: the bell, which rings when it is clicked, and the view behind it |
 | `screens.js` | The title and the settings, and the cards that several screens share |
 | `shelf.js` | "Earlier games" |
 | `extras.js` | "Extra rules" |
 | `versions.js` | The look for a newer version, and the steps to update. Both versions of the game use it |
 | `fresh.js` | The notice on the web page during a game that a newer version is out. Both versions of the game use it |
 | `update.js` | The line on the title and the screen about a newer version |
-| `slots.js` | "Saved games": three games side by side |
+| `slots.js` | "Load" and "Save": three games side by side, with their saves, and what is in the save folder |
 | `helppage.js` | The page "Help" |
 | `about.js`, `credits.js` | "About", what it says in both versions, and the addresses on GitHub that the game leads to |
 | `keypage.js` | The page "Keys" |
@@ -249,7 +251,7 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `casting.js` | Aiming a spell, paying for it, and what each one does |
 | `goods.js` | Things on the floor, the inventory and the shops |
 | `sheet.js` | The numbers of a person by the rules of the pixel game |
-| `measure.js` | Fights by the rules of the pixel game: people, enemies, difficulty and experience. No screen offers it, so a new game has the numbers of `rules.js` and `data.js`, but a party from the pixel version brings it along. It is on when `diffId` is `gentle`, `ordinary` or `stronger` |
+| `measure.js` | Fights by the rules of the pixel game: people, enemies, difficulty and experience. Every new game follows them. A game that was begun before v4.124.0 has a `diffId` of `merciful`, `standard` or `grim`, and keeps the older numbers of `rules.js` and `data.js` |
 | `journey.js` | Translates a party and its story between this version and the record of `pixel/journey.js` |
 | `pixfinds.js` | Everything that can be carried in the pixel version, as things of this version and back |
 | `turns.js` | Turn-based fights |
@@ -272,6 +274,7 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `camp.js` | Camps and the epilogue |
 | `bells.js` | The small bells that call the dead in a fight |
 | `hanger.js` | What holds the bell of the title to its beam |
+| `vista.js` | Paints the view behind that bell, from the places in `pixel/vista.js` |
 | `news.js` | The line on the title and the panel about a newer version |
 | `magic.js` | The look of spells |
 | `map.js` | The large map and the small round one: the parchment, the town and the levels drawn on it, the signs and the key |
