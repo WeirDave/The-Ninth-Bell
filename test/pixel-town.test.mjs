@@ -335,7 +335,8 @@ test('weapons and armour are sold at the forge, and never in the shop of Pell', 
   }
   // The most that there can be at once: every weapon that Bastien has, and three finds.
   S.stock = ['plate+2', 'shield+1', 'dirk+3-flame'];
-  assert.deepEqual(goods('shop'), ['potion', 'camp']);
+  assert.deepEqual(goods('shop'), ['potion', ...M.brewsFor(S), 'camp']);
+  assert.equal(M.brewsFor(S).length, 5);
   for (let v = 0; v < 12; v++) {
     S.visit = S.made = v;
     assert.deepEqual(goods('forge').slice(-3), S.stock);
@@ -3230,7 +3231,7 @@ test("the goods in Pell's shop are marked with a click, and the keys go through 
   press(/Buy: 25 gold/);
   assert.equal(S.potions, 4);
   draw();
-  for (const k of ['camp', 'steady', 'beads', 'potion']) {
+  for (const k of [...M.brewsFor(S), 'camp', 'steady', 'beads', 'potion']) {
     assert.ok(townKey(G, { key: 'ArrowDown' }));
     assert.equal(held.sel.good, k);
     draw();
@@ -3321,9 +3322,9 @@ test("camping gear is sold in Pell's shop, and used with a button in the halls t
   openPlace('shop');
   draw();
   const sale = ui.hot.filter(b => b.tipKey?.good);
-  assert.equal(sale.length, 2 + M.findsAt(S, false).length);
+  assert.equal(sale.length, 2 + M.brewsFor(S).length + M.findsAt(S, false).length);
   assert.ok(sale.at(-1).y + sale.at(-1).h <= 144, 'the goods stay above the box');
-  sale[1].fn();
+  spotOf(t => t.good === 'camp').fn();
   draw();
   const gold = S.gold;
   press(/Buy: 75 gold/);
