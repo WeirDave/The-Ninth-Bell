@@ -345,7 +345,7 @@ export async function tour(visit) {
   await push('Settings');
   await at('settings with a game');
   await key('Escape');
-  await push('Load');
+  await push('Load game');
   await at('load');
   await push('Delete this game');
   await at('delete');

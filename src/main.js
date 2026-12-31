@@ -235,7 +235,7 @@ const guest = waiting(),
   sent = location.hash === '#party';
 if (sent) history.replaceState(null, '', location.href.replace(/#.*$/, ''));
 if (sent && guest?.from !== 'pixel')
-  ui.trouble = 'The party did not arrive. Save it to a file in the pixel version, and load it here under "Load"';
+  ui.trouble = 'The party did not arrive. Save it to a file in the pixel version, and load it here under "Load game"';
 folder.told = () => {
   if (!['title', 'folder', 'saves'].includes(ui.panel) || ui.sure) return;
   ui.trouble = ui.said;

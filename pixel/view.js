@@ -1099,7 +1099,7 @@ function recall() {
   localStorage.removeItem(aside);
   return o;
 }
-/** The game that a new one took the place of, if it was not over. One is kept, and "Load" shows it as "Earlier autosave". */
+/** The game that a new one took the place of, if it was not over. One is kept, and "Load game" shows it as "Earlier autosave". */
 const beforeKey = () => KEYS.saga + '.before';
 const setBy = () => {
   try {

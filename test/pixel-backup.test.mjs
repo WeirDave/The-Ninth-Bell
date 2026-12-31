@@ -464,7 +464,7 @@ test('before a file is loaded it says whether the game that is here is kept, and
   };
   const line = t => [tw(t)],
     widths = L => L.map(q => q[2]),
-    aside = line('It goes on in Game 1. The autosave there is kept as "Earlier autosave" under "Load".');
+    aside = line('It goes on in Game 1. The autosave there is kept as "Earlier autosave" under "Load game".');
   // Another game gets an empty place, and the one that is here stays.
   let L = await seen(JSON.stringify(file));
   assert.deepEqual(widths(L), line('It becomes Game 2. Nothing that is saved here is lost.'));

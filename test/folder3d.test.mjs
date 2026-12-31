@@ -66,7 +66,7 @@ test('a game that has gone on elsewhere is asked about before "Continue", and ca
 });
 test('"Load from the folder" shows the saves of this version', async () => {
   title();
-  btn('Load').click();
+  btn('Load game').click();
   btn('Load from the folder').click();
   await calm();
   assert.equal(ui.panel, 'folder');

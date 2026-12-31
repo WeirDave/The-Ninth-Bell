@@ -1951,7 +1951,7 @@ test('a downloaded copy has "3D version" beside "Quit", and room for every butto
         assert.deepEqual(labels, [
           ...(S === done ? ['The last page'] : S ? ['Continue'] : []),
           'New game',
-          'Load',
+          'Load game',
           ...(book.length ? ['Earlier games'] : []),
           'Settings',
           'Help',

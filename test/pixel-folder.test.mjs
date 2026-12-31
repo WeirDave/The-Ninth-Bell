@@ -123,7 +123,7 @@ test('an older file of another computer is not thrown away, but kept under a nam
   const other = [...disk.keys()].find(k => /other computer/.test(k));
   assert.equal(read(other).gold, 3);
 });
-test('"Load" shows what is in the folder, and a game from there gets a place of its own', async () => {
+test('"Load game" shows what is in the folder, and a game from there gets a place of its own', async () => {
   const q = JSON.parse(disk.get(AUTO).text),
     s = { ...JSON.parse(q.saves.saga), seed: 77, gold: 7 };
   q.saves.saga = JSON.stringify(s);
@@ -131,7 +131,7 @@ test('"Load" shows what is in the folder, and a game from there gets a place of 
   disk.set('The Ninth Bell - Pixel - Zoe (25) - Autosave.txt', { text: JSON.stringify(q), at: 9e9 });
   disk.set('The Ninth Bell - Pixel - broken.txt', { text: '{', at: 1 });
   disk.set('holiday.txt', { text: 'sun', at: 1 });
-  await push('Load');
+  await push('Load game');
   await push('Save folder');
   await settle();
   whole('the folder');

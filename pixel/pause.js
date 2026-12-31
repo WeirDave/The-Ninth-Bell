@@ -68,7 +68,7 @@ function rows(G) {
   return [
     ['Go on', goOn],
     ['Save', () => pause('save', G), G.unsavable()],
-    ['Load', () => pause('load', G), wait],
+    ['Load game', () => pause('load', G), wait],
     ['How to fight', () => pause('how')],
     ['Settings', () => pause('settings')],
     ['Help', () => pause('help')],

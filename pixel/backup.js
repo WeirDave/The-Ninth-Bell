@@ -169,7 +169,7 @@ function drawQuestion(G, during) {
     lost
       ? `It takes the place of Game ${to.n}, which is over.`
       : to?.takes
-        ? `It goes on in Game ${to.n}. The autosave there is kept as "Earlier autosave" under "Load".`
+        ? `It goes on in Game ${to.n}. The autosave there is kept as "Earlier autosave" under "Load game".`
         : `${to ? `It becomes Game ${to.n}. ` : ''}Nothing that is saved here is lost.`,
     lost ? BAD : CR,
   );

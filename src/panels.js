@@ -424,7 +424,7 @@ export const Panels = {
       there,
       el('h3', '', 'In this browser'),
       here,
-      el('p', 'note', 'If you take the one from the folder, the one here is kept as "Earlier autosave" under "Load".'),
+      el('p', 'note', 'If you take the one from the folder, the one here is kept as "Earlier autosave" under "Load game".'),
       says,
       this.btn('Back', () => this.open('title'), 'sm'),
     );
@@ -542,7 +542,7 @@ export const Panels = {
         el(
           'p',
           'note',
-          `The autosave of ${esc(auto.name)}, level ${esc(auto.level)}, is kept as "Earlier autosave" under "Load".${old ? ` The game that is kept there now, ${esc(old.name)}, level ${esc(old.level)}, is lost.` : ''}`,
+          `The autosave of ${esc(auto.name)}, level ${esc(auto.level)}, is kept as "Earlier autosave" under "Load game".${old ? ` The game that is kept there now, ${esc(old.name)}, level ${esc(old.level)}, is lost.` : ''}`,
         ),
       );
     if (!next) says.textContent = 'This party cannot be read.';

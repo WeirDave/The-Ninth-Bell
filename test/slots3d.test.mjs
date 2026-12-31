@@ -117,7 +117,7 @@ test('when all three are taken, the player says which one makes room, and nothin
 test('a game is deleted with all of its saves and no other, and "Continue" goes on with one that is left', () => {
   g.trySave('3');
   title();
-  btn('Load').click();
+  btn('Load game').click();
   btn('Delete this game').click();
   assert.match(says(), /Delete Game 2\?/);
   btn('Yes, delete it').click();

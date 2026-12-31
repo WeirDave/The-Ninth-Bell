@@ -1,4 +1,4 @@
-// Three games side by side, each with an autosave and three saves that the player makes. Here are the places they have in the browser, and the screens "Load", "Save" and the question which game a new one is to replace. The 3D version works the same way: see src/panels.js.
+// Three games side by side, each with an autosave and three saves that the player makes. Here are the places they have in the browser, and the screens "Load game", "Save" and the question which game a new one is to replace. The 3D version works the same way: see src/panels.js.
 import {
   W,
   CR,
@@ -270,7 +270,7 @@ function drawNewer(G) {
     },
     136,
   );
-  mid(W / 2, 178, 'If you take that one, this one stays as "Earlier autosave" under "Load".', DIM);
+  mid(W / 2, 178, 'If you take that one, this one stays as "Earlier autosave" under "Load game".', DIM);
   wideButton(W / 2 - 184, 196, 180, 'Take the one from the folder', () => goOnFrom(G, q));
   cursorAt('start');
   wideButton(W / 2 + 4, 196, 180, 'Keep the one here', () => {
@@ -375,7 +375,7 @@ function foot(G, note, bad = false) {
 /** `leave` is given when it lies over a game. It saves that one and leads to the title, and returns false if that cannot be done now. */
 export function drawSlots(G, leave = null) {
   const full = !L.some(empty);
-  const head = { save: 'Save', load: 'Load', folder: 'Save folder', newer: 'This game is newer in the save folder' };
+  const head = { save: 'Save', load: 'Load game', folder: 'Save folder', newer: 'This game is newer in the save folder' };
   wash();
   big(W / 2, 8, head[open] || (full ? 'All three games are taken' : 'New game'), '#ffd860', 2);
   if (open === 'new')

@@ -238,7 +238,7 @@ export function drawTitle(G) {
           G.create(n);
         },
       ],
-      ['Load', () => slots('load', G)],
+      ['Load game', () => slots('load', G)],
       G.book?.length && ['Earlier games', () => shelf(true)],
     ],
     rest = [

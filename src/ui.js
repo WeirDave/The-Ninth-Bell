@@ -708,7 +708,7 @@ export class UI {
   }
   /** Says that a saved game cannot be loaded. Unless another one is being played, that is said on the title. */
   notLoaded(slot) {
-    const why = `${Game.label(slot)} could not be loaded. It is still there, and "Load" can save it to a file`;
+    const why = `${Game.label(slot)} could not be loaded. It is still there, and "Load game" can save it to a file`;
     if (this.g.playing) {
       this.warn(why);
       return;
@@ -2839,7 +2839,7 @@ export class UI {
     p.append(
       this.btn('Resume', () => this.closeAll(), 'wide1'),
       this.btn('Save', () => this.open('saves', 'save'), 'wide1'),
-      this.btn('Load', () => this.open('saves', 'load'), 'wide1'),
+      this.btn('Load game', () => this.open('saves', 'load'), 'wide1'),
       this.btn('How to play', () => this.open('help'), 'wide1'),
       this.btn('Settings', () => this.open('settings'), 'wide1'),
       this.btn('Help', () => this.open('aid'), 'wide1'),
@@ -2887,7 +2887,7 @@ export class UI {
     drawAbout(this, m);
   }
   p_saves(m) {
-    const p = this.frameP(m, this.arg === 'save' ? 'Save' : 'Load', 'menu');
+    const p = this.frameP(m, this.arg === 'save' ? 'Save' : 'Load game', 'menu');
     this.slots(p, this.arg || 'load');
     if (!this.g.playing) p.append(this.btn('Back', () => this.open('title'), 'sm'));
   }
@@ -3049,7 +3049,7 @@ export class UI {
     const n = el('nav');
     Game.pickAnother();
     const s = Game.peek(Game.name()),
-      says = this.trouble || (Game.broken(Game.name()) ? 'The autosave cannot be read. "Load" can save it to a file' : '');
+      says = this.trouble || (Game.broken(Game.name()) ? 'The autosave cannot be read. "Load game" can save it to a file' : '');
     this.said = this.trouble;
     this.trouble = '';
     if (s)
@@ -3079,7 +3079,7 @@ export class UI {
         },
         s ? '' : 'pri',
       ),
-      this.btn('Load', () => this.open('saves', 'load')),
+      this.btn('Load game', () => this.open('saves', 'load')),
       this.btn('How to play', () => this.open('help')),
       this.btn('Settings', () => this.open('settings')),
       this.btn('Help', () => this.open('aid')),
