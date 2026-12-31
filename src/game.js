@@ -1166,6 +1166,8 @@ export class Game {
     this.world = null;
     this.fx.clear();
     this.clearItems();
+    // What was still waiting to be shown belongs to the game that is left.
+    this.ui.hints = [];
     Object.assign(this, {
       tasks: [],
       party: [],
@@ -1376,6 +1378,11 @@ export class Game {
         this.ui.vista?.(true);
       }
     }
+    if (id === 'town' && this.q('main') < 1)
+      this.hint(
+        'walk',
+        'Click the ground to walk, and a person to talk to them. Begin with Odile Marrick, who is standing by the well. What to do next is always written at the left.',
+      );
     if (id === 'l6' && !this.flag('seenBell')) {
       this.set('seenBell', 1);
       if (!this.still) {
@@ -1386,7 +1393,14 @@ export class Game {
       S.toll(0.8);
     }
     this.markers();
-    if (first) this.rumour();
+    if (first) {
+      if (id !== 'town')
+        this.hint(
+          'below',
+          'Click the floor to walk, and a door to open it. Hold Alt to name everything nearby that you can use. The map at the upper right fills in as you go.',
+        );
+      this.rumour();
+    }
     music(D.music);
     if (!this.hush) this.ui.banner(D.n, D.sub);
     this.ui.mapDirty = true;
@@ -2657,14 +2671,14 @@ export class Game {
     this.ui.warn(s);
   }
   /** A hint is shown once. Its words are kept, so that "How to play" can show it again. A save from before that has only a 1 there, and learns the words when the hint comes up again. */
-  hint(k, s) {
+  hint(k, s, now = false) {
     const was = this.hints[k];
     if (was) {
       if (was === 1) this.hints[k] = s;
       return;
     }
     this.hints[k] = s;
-    this.ui.hint(s);
+    this.ui.hint(s, now);
   }
   /** A character sees or hears something: a mark over their head, and a notice in the middle of the screen. */
   spot(a, text, quote = '') {

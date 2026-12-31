@@ -25,7 +25,7 @@ import { SPELLS, CANTRIPS, CANTS, START_SPELLS, DIFF, LEVELS, ORDER } from './da
 import { NPCS, QUESTS } from './story.js';
 import { OPENING, ARRIVAL, goalOf } from './saga.js';
 import { FINDS } from './finds.js';
-import { MOST, nameFor, trade } from './inn.js';
+import { MOST, jobOf, nameFor, trade } from './inn.js';
 import { ROUND, SKILLS, skillsOf } from './combat.js';
 import { SCENES } from './scenes.js';
 import {
@@ -432,7 +432,9 @@ export class UI {
   fitLog() {
     const L = $('#log'),
       P = L.children,
-      max = this.logMax || 150,
+      // In a small window, the party and what to do now reach down to where a long log would begin.
+      room = (L.getBoundingClientRect().bottom - $('#party').getBoundingClientRect().bottom) / (+getComputedStyle(L).zoom || 1) - 22,
+      max = Math.min(this.logMax || 150, room > 0 ? Math.max(40, room) : 150),
       end = L.lastChild;
     if (!end?.offsetHeight) return;
     let h = 0;
@@ -492,6 +494,7 @@ export class UI {
     (this.notes ||= []).push({ a, text, quote, t: Math.max(8, 4 + (text.length + quote.length) * 0.07) });
   }
   noteTick(dt) {
+    this.hintTick();
     const N = (this.notes ||= []),
       E = $('#notice'),
       g = this.g,
@@ -525,10 +528,23 @@ export class UI {
     t.textContent = stop(s);
     this.pop(t, 5);
   }
-  hint(s) {
+  /** One hint after another, because two often come within the same second. One that is needed `now` takes the place of the one on the screen. */
+  hint(s, now = false) {
+    const L = (this.hints ||= []);
+    if (now) {
+      // Nobody has read the last one yet if it has only just come.
+      if (performance.now() - this.hintAt < 3000) L.unshift($('#hint').textContent);
+      L.unshift(s);
+      this.hintT = 0;
+    } else L.push(s);
+    this.hintTick();
+  }
+  hintTick() {
+    if (!this.hints?.length || performance.now() < (this.hintT || 0) || this.modal() || this.g.vista > 0 || $('#hud').hidden) return;
     const t = $('#hint');
-    t.textContent = s;
-    this.pop(t, 14);
+    t.textContent = this.hints.shift();
+    this.hintAt = performance.now();
+    this.hintT = this.hintAt + this.pop(t, 14) * 1000;
   }
   /** Clears the screen for the first view of the town. */
   vista(on) {
@@ -741,6 +757,11 @@ export class UI {
     const purse = el('div', 'purse');
     purse._tip = () => '<b>Gold</b><p>The whole party shares it. Spend it with the merchants in Vessen.</p>';
     P.append(purse);
+    const goal = el('button', 'goal');
+    goal.hidden = true;
+    goal._tip = () => `<b>What to do now</b><p>Click to open the journal.</p><kbd>${this.keyOf('journal')}</kbd>`;
+    goal.onclick = () => this.open('journal');
+    P.append(goal);
     const B = $('#bar'),
       rmv = '<p class="ft2">Click the × or right-click to take this off the bar.</p>';
     B.innerHTML = '';
@@ -934,6 +955,15 @@ export class UI {
     const pu = $('#party .purse'),
       gt = `${g.goldN.toLocaleString()} gold`;
     if (pu && pu.textContent !== gt) pu.textContent = gt;
+    const go = $('#party .goal');
+    if (go) {
+      const s = g.inFight ? '' : goalOf(g);
+      if (go.textContent !== s) {
+        go.textContent = s;
+        go.hidden = !s;
+        if (!$('#log').classList.contains('open')) this.fitLog();
+      }
+    }
     this.foeList();
     this.cmd();
     this.strip();
@@ -1817,12 +1847,13 @@ export class UI {
   p_inn(m) {
     const g = this.g,
       p = this.frameP(m, 'The Eighth Bell', 'inn'),
-      who = (ch, lv, line) =>
+      who = (ch, lv, line, tag = '') =>
         el(
           'div',
           'who',
-          `<img src="${portrait(ch)}" alt=""><div><b>${esc(ch.name)}</b><small>${trade(ch, lv)}</small><p>${esc(line)}</p></div>`,
-        );
+          `<img src="${portrait(ch)}" alt=""><div><b>${esc(ch.name)}</b><small>${trade(ch, lv)}</small>${tag}<p>${esc(line)}</p></div>`,
+        ),
+      Q = g.balanced();
     p.querySelector('header .x').before(el('div', 'purse', `Your gold <b>${g.goldN.toLocaleString()} gp</b>`));
     const C = el('div', 'cols'),
       A = el('div'),
@@ -1831,7 +1862,7 @@ export class UI {
     C.append(A, B);
     A.append(el('h3', '', 'For hire'));
     for (const q of [...g.waiting(), ...g.atInn()]) {
-      const e = who(q.ch, q.lv, q.line),
+      const e = who(q.ch, q.lv, q.line, Q.hire.includes(q) ? REC : ''),
         no = g.whyHire(q),
         b = this.btn(
           no === 'Not enough gold' ? `Needs ${q.fee} gold` : no || (g.asking(q) ? `Hire: ${q.fee} gold` : 'Hire: no fee'),
@@ -1873,7 +1904,29 @@ export class UI {
         );
       B.append(e);
     }
-    const f = el('footer');
+    if (Q.hire.length) {
+      const n = Q.hire.length,
+        s = el(
+          'section',
+          'wanted',
+          `<h3>A suggested party</h3><p>New to this? These people do what nobody in your party does yet.</p><ul>${Q.hire
+            .map(q => `<li><b>${esc(q.ch.name)}</b>, ${CLASSES[q.ch.cls].name.toLowerCase()}. ${jobOf(q.ch.cls)}</li>`)
+            .join('')}</ul>`,
+        );
+      s.append(
+        this.btn(
+          `Hire ${['', 'this one', 'these two', 'these three'][n]}: ${Q.cost ? `${Q.cost} gold` : 'no fee'}`,
+          () => {
+            if (g.hireBalanced()) this.draw();
+          },
+          'pri',
+        ),
+      );
+      B.append(s);
+    }
+    // Only somebody who is hurt should take the night's rest for the way on.
+    const hurt = g.party.some(a => !a.dead && a.hp < a.maxhp),
+      f = el('footer');
     f.append(
       this.btn('Talk to Joss Tully', () => {
         this.closeAll();
@@ -1885,8 +1938,9 @@ export class UI {
           this.closeAll();
           g.rest();
         },
-        'pri',
+        hurt ? 'pri' : '',
       ),
+      this.btn('Back to the town', () => this.closeAll(), hurt || Q.hire.length ? '' : 'pri'),
     );
     p.append(f);
   }

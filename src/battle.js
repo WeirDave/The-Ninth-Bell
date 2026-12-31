@@ -261,6 +261,11 @@ export const Battle = {
         : 'Nobody was hurt.';
     const s = `${cap(F.dead.length === 1 ? F.dead[0] : F.words || `${count(F.dead.length)} enemies`)} ${F.dead.length > 1 ? 'are' : 'is'} dead.`;
     this.log(`The fight is over. ${s} ${tail}`, 'after');
+    if (this.party.some(p => !p.dead && p.hp < p.maxhp / 2))
+      this.hint(
+        'camp',
+        'Somebody is badly hurt. A healing potion helps at once. Making camp heals wounds and brings back the spells that were used: click the tent at the lower right, when no enemies are near.',
+      );
     this.goOn();
     this.ui.after(`${s} ${tail}`, F.xp);
   },
