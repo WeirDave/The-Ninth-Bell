@@ -170,3 +170,12 @@ test('a visit to a room knows nothing of an earlier fight there, and a lost name
   S.party[0].name = null;
   assert.equal(Saga.load(JSON.stringify(S)).party[0].name, 'Fighter');
 });
+
+test('whoever was dead in an old saved game is alive again, and nobody else is changed', () => {
+  const S = game(5, ['fighter', 'thief']);
+  S.stage = 'town';
+  S.party[1].hp = 0;
+  const [a, b] = Saga.load(JSON.stringify(S)).party;
+  assert.equal(a.hp, S.party[0].hp);
+  assert.equal(b.hp, Math.ceil(Saga.maxOf(b) / 2));
+});

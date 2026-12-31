@@ -204,11 +204,6 @@ test('the chapel heals, binds wounds for nothing, blesses once and calls back th
   assert.equal(hero.hp, Math.ceil(max / 2));
   assert.equal(M.tend(S), false);
   S.gold = 500;
-  m.hp = 0;
-  assert.equal(M.heal(S, m.id), false);
-  assert.ok(M.raise(S, m.id));
-  assert.ok(m.hp > 0);
-  assert.equal(S.gold, 500 - M.raiseCost(m));
   assert.ok(M.bless(S));
   assert.equal(S.next.blessed, 1);
   assert.equal(M.bless(S), false);
@@ -596,10 +591,8 @@ test('the line at the top always says what to do next', () => {
   S.party[1].points = 1;
   assert.equal(at(), 'talents');
   S.party[1].points = 0;
-  S.party[3].hp = 0;
+  S.party[3].hp = Math.ceil(M.maxOf(S.party[3]) / 2);
   S.gold = 500;
-  assert.equal(at(), 'chapel');
-  M.raise(S, S.party[3].id);
   S.deepest = 2;
   assert.equal(at(), 'chapel', 'half of the hit points are not "ready"');
   assert.ok(M.healAll(S));

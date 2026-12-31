@@ -2029,24 +2029,23 @@ const INSIDE = {
     S.party.forEach((m, i) => {
       const y = 129 + i * 21,
         max = Shop.maxOf(m),
-        dead = Shop.isDead(m),
-        c = dead ? Shop.raiseCost(m) : Shop.healCost(m),
-        f = Math.max(0, m.hp) / max;
+        c = Shop.healCost(m),
+        f = m.hp / max;
       bust(m, 13, y + 1, 17);
-      const how = dead ? 'Dead' : `${m.hp} of ${max}`;
+      const how = `${m.hp} of ${max}`;
       text(38, y + 2, short(m.name, 96 - tw(how)), OR);
       rect(38, y + 13, 100, 3, '#3a2a34');
       rect(38, y + 13, Math.round(100 * f), 3, f < 0.5 ? '#f0c050' : GREEN);
-      right(138, y + 2, how, dead ? '#ff7a6a' : DIM);
+      right(138, y + 2, how, DIM);
 
       if (c)
         wideButton(
           150,
           y,
           120,
-          S.gold < c ? `Needs ${c} gold` : dead ? `Bring back: ${c} gold` : `Heal: ${c} gold`,
+          S.gold < c ? `Needs ${c} gold` : `Heal: ${c} gold`,
           () => {
-            if (G.act(q => (dead ? Shop.raise : Shop.heal)(q, m.id))) SFX.heal();
+            if (G.act(q => Shop.heal(q, m.id))) SFX.heal();
           },
           S.gold >= c,
           19,

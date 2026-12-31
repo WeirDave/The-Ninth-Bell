@@ -1195,6 +1195,8 @@ export function load(text) {
     for (const m of [...S.recruits, ...(S.friends || [])]) if (m.fee === 0) m.trod ??= 1;
     // Before version 3.19.0 it was not written down that the abbot's list had been read.
     if (Object.values(S.levels).some(L => L?.things?.some(t => t.note === 'list' && t.used))) S.flags.list = 1;
+    // Before version 4.111.1 somebody could still be dead from an early version, and the chapel called them back for gold. Now they are alive again when the game is loaded.
+    for (const m of S.party) if (m.hp <= 0) m.hp = Math.ceil(maxOf(m) / 2);
     // Before version 3.39.0 rooms had raised floors.
     flatten(S.fight);
     for (const L of Object.values(S.levels)) for (const r of L?.rooms || []) flatten(r.floor);

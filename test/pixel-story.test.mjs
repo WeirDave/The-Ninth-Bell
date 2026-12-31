@@ -872,23 +872,6 @@ test('what a conversation itself has opened is no news right after it', () => {
   S.flags.prior = 1;
   assert.ok(St.hasNews(S, 'odile'), 'but the fall of the prior is news');
 });
-test('the town never says that everybody is ready while somebody is dead', () => {
-  const S = Saga.newGame(base, makeMember({ name: 'Ada', cls: 'fighter', race: 'human', ab: rollFor('fighter', 'human', dice(3)).ab }));
-  S.stage = 'town';
-  S.gold = 900;
-  while (S.party.length < 4) Market.hire(S, S.recruits[0].id);
-  S.gold = 0;
-  S.party[2].hp = S.party[3].hp = 0;
-  S.party[2].name = S.party[3].name = 'Bartholomew';
-  const a = Market.advice(S);
-  assert.equal(a.place, 'inn');
-  assert.match(a.t, /are dead/);
-  assert.ok(tw(a.t) < 470, tw(a.t));
-  S.party[2].hp = S.party[3].hp = 9;
-  S.party[0].hp = 0;
-  assert.equal(Market.advice(S).place, 'gate');
-});
-
 test('everything that a conversation gives is listed below its words, and a loss only if they have not told it', () => {
   const S = Saga.newGame(base + 9, makeMember({ name: 'Wren', cls: 'mage', race: 'human', ab: rollFor('mage', 'human', dice(3)).ab }));
   let n = 0;
