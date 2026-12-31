@@ -19,6 +19,7 @@ import { WALLS, numbered, pieceAt, themeOf } from './themes.js';
 import { fitting } from './fittings.js';
 import { PLATES, heightAt } from './skeleton.js';
 import { KINDS, lootIn, smallIn } from './loot.js';
+import { bottlesOf, countOf } from './brews.js';
 import { GLOWS, OLD } from './hangings.js';
 import { lives, townsman } from './townsfolk.js';
 import { STRONG } from './dungeon.js';
@@ -1412,7 +1413,7 @@ function lids(hooks) {
       rung = (C.rung ||= {});
     for (const [k, at, is] of [
       ['gold', TIMES.loot, got.gold],
-      ['potion', TIMES.potion, got.potions],
+      ['potion', TIMES.potion, countOf(got)],
       ['find', TIMES.find, got.find],
     ])
       if (is && !rung[k] && clock - C.since > at[0]) {
@@ -2564,9 +2565,10 @@ function loose(C, S, got, age) {
       return { x, y, z: z + size / 2, up: L.up * w };
     };
   // Beside a find the bottles make room for it.
-  const n = Math.min(3, got.potions);
+  const L = bottlesOf(got),
+    n = L.length;
   for (let i = 0; i < n; i++)
-    put('potion', 'potion', got.find ? [-0.19, 0.19, -0.1][i] : (i - (n - 1) / 2) * 0.15, got.find ? 0.02 : 0, 0.15, 0.25);
+    put('potion', L[i], got.find ? [-0.19, 0.19, -0.1][i] : (i - (n - 1) / 2) * 0.15, got.find ? 0.02 : 0, 0.15, 0.25);
   if (!got.find) return;
   const at = put('find', got.pic || picOf(got.find), 0, -0.02, 0.23, 0.22);
   if (!at) return;
