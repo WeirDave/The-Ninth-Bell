@@ -1003,7 +1003,7 @@ export class UI {
       q.ariaPressed = a === h;
       od.classList.toggle('own', !a.order && !a.pend);
       const b = Object.keys(a.buffs)
-        .filter(k => ['held', 'poison', 'web', 'weak', 'slow', 'stealth', 'quiet', 'invis', 'haste'].includes(k))
+        .filter(k => ['held', 'poison', 'ablaze', 'web', 'weak', 'slow', 'stealth', 'quiet', 'invis', 'haste'].includes(k))
         .map(k => BUFF[k]);
       if (a.ch.drained) b.push('Drained');
       e.querySelector('em').textContent = a.dead ? 'Dead' : a.down ? 'Down' : b.slice(0, 2).join(', ');

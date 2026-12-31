@@ -8,9 +8,22 @@ import { S } from './audio.js';
 import { ROUND, The } from './combat.js';
 
 const SOFT = new Set(['ghoul', 'shadow', 'hound', 'spider', 'gravehound', 'shroud']),
-  CLEVER = new Set(['gnoll', 'gnollbow', 'gnollchief', 'cultist', 'ringer', 'corvane', 'skelarcher', 'prior', 'frost']),
+  CLEVER = new Set([
+    'gnoll',
+    'gnollbow',
+    'gnollchief',
+    'cultist',
+    'ringer',
+    'corvane',
+    'skelarcher',
+    'prior',
+    'frost',
+    'stoker',
+    'hammerman',
+    'chainman',
+  ]),
   GUARDS = new Set(['skelguard', 'cultist', 'gnoll', 'revenant']),
-  DULL = new Set(['zombie', 'monk', 'doorward', 'cube', 'mimic', 'rat', 'tallow', 'heap']);
+  DULL = new Set(['zombie', 'monk', 'doorward', 'cube', 'mimic', 'rat', 'tallow', 'heap', 'iron', 'slag', 'cinder']);
 const LEADERS = new Set(['gnollchief', 'ringer']),
   RING = { x: 26.5, z: 21.5 };
 const VOICE = {
@@ -334,7 +347,7 @@ export const Tactics = {
       );
       return true;
     }
-    if ((k === 'ghoul' || k === 'hound' || k === 'gravehound') && D > 2.6 && D < 5.6 && clear()) {
+    if ((k === 'ghoul' || (k === 'hound' && !g.px) || k === 'gravehound') && D > 2.6 && D < 5.6 && clear()) {
       a.trick = rnd.f(7, 11);
       S.voice(a.M.snd);
       g.rush(a, t, { leap: 1, v: 10.5 });

@@ -15,6 +15,7 @@ const CHITIN = ramp('5c4a54', '2a2030'),
   HIDE = ramp('b89a6c', '66503a'),
   MOSS = ramp('6c9858', '2e5038'),
   WEED = ramp('3c5c34', '1c3024'),
+  HOAR = ramp('a8a494', '504c48'),
   GLOOM = ramp('3c3454', '16101e'),
   SLIME = ramp('8cc8a8', '3c7c70'),
   DROWNED = ramp('c8dcb8', '5c8c78'),
@@ -400,6 +401,79 @@ export const WILD = {
     f.dots(hx - 3, y - 5, ['kkkk.kkk', 'kkek.kek', '.kkk.kkk'], { k: R[0], e: '#ffd040' });
     f.dots(hx + 0, y + 6, ['kkkkkkk', 'b.b.b.b'], { k: R[0], b: BONE[5] });
     reach(-1, 0.04);
+    return { ...A, head: y, hx };
+  },
+  /** Old Marrow: a troll that has grown for a hundred years on whatever came down the shaft, with the antlers and the bones of it. */
+  marrow(f) {
+    const A = stance('human', { leg: 20, body: 29, w: 1.62 }),
+      R = HOAR,
+      { x, sh, hip, foot } = A,
+      hx = MID + 5,
+      y = sh + 1;
+    for (const [s, b] of [
+      [1, -0.24],
+      [-1, -0.04],
+    ]) {
+      f.cap(x(s * 5), hip - 2, x(s * 6.4) + 2, foot - 10, 6.4, 4.4, R, { b });
+      f.cap(x(s * 6.4) + 2, foot - 10, x(s * 6), foot - 3, 4.2, 3.6, R, { b });
+      f.ell(x(s * 6) + 3, foot - 2, 7.4, 3.2, R, { b, clip: (p, q) => q < foot });
+      for (const d of [5, 8]) f.box(x(s * 6) + d, foot - 2, 2, 2, BONE[4]);
+    }
+    const reach = (s, b) => {
+      const e = [x(s * 14), sh + 18],
+        h = [x(s * 13) + 1, sh + 36];
+      f.cap(x(s * 9), sh + 5, ...e, 6.4, 4.8, R, { b });
+      f.cap(...e, ...h, 4.8, 4, R, { b });
+      f.ell(...h, 5.6, 5, R, { b });
+      for (const d of [-4, 0, 4]) f.cap(h[0] + d, h[1] + 3, h[0] + d + 1, h[1] + 9, 1.4, 0.6, BONE, { b });
+      for (const d of [6, 11, 16])
+        f.cap(x(s * (10 + d * 0.2)) - s * 1, sh + d, x(s * (10 + d * 0.2)) - s * 3, sh + d + 5, 1.6, 0.6, MANE, { b });
+    };
+    reach(1, -0.18);
+    // A hump of fur behind the head
+    f.ell(x(-2), sh + 3, 21, 13, MANE, { b: -0.08 });
+    for (let i = -5; i < 5; i++)
+      f.cap(x(i * 2.2 - 2), sh - 7 + i * i * 0.3, x(i * 2.4 - 3), sh - 13 + i * i * 0.5, 2, 0.6, MANE, { b: 0.05 });
+    f.ell(x(-0.4), sh + 14, 17, 15.4, R);
+    f.ell(x(0), sh + 20, 14, 11, R, { b: 0.1, line: false });
+    f.box(x(0), sh + 24, 2, 2, R[1]);
+    // The scars of everybody who has tried
+    for (const [a, b] of [
+      [-6, 10],
+      [3, 18],
+      [-3, 25],
+    ])
+      f.dots(x(a), sh + b, ['s....', '.ss..', '...ss'], { s: R[5] });
+    skirt(f, A, RAG, { long: 8, rag: 4, wide: 9 });
+    for (const a of [-6, -2, 2, 6]) {
+      f.ell(x(a), hip + 1, 3, 2.8, BONE);
+      f.dots(x(a) - 1, hip, ['k.k', '.k.'], { k: BONE[0] });
+    }
+    for (const s of [-1, 1]) {
+      const b = s > 0 ? -0.12 : 0.05,
+        X = hx + s * 5;
+      f.cap(X, y - 7, X + s * 9, y - 14, 2.2, 1.8, BONE, { b });
+      f.cap(X + s * 9, y - 14, X + s * 11, y - 24, 1.8, 0.8, BONE, { b });
+      f.cap(X + s * 5, y - 11, X + s * 4, y - 20, 1.5, 0.6, BONE, { b });
+      f.cap(X + s * 9.6, y - 16, X + s * 16, y - 19, 1.4, 0.6, BONE, { b });
+    }
+    f.ell(hx, y - 1, 10, 9.4, R, { b: 0.08 });
+    f.poly(
+      [
+        [hx - 8, y + 3],
+        [hx + 11, y + 2],
+        [hx + 11, y + 11],
+        [hx + 6, y + 14],
+        [hx - 4, y + 14],
+      ],
+      R,
+      { b: -0.02 },
+    );
+    f.cap(hx + 4, y, hx + 11, y + 4, 3, 2.6, R, { b: 0.14 });
+    f.dots(hx - 6, y - 4, ['kkkk...kkkk', 'kkkkk.kkkkk', '.keek.keek.', '..kk...kk..'], { k: R[0], e: '#ff5038' });
+    f.dots(hx - 5, y + 7, ['kkkkkkkkkkkkk', 'kbkbkkbkbkkbk', '.b.b..b.b..b.'], { k: R[0], b: BONE[5] });
+    for (const a of [-4, 8]) f.cap(hx + a, y + 11, hx + a - 0.6, y + 4, 1.7, 0.7, BONE, { b: 0.1 });
+    reach(-1, 0.05);
     return { ...A, head: y, hx };
   },
   /** A clear block that fills a passage, with what it has found there. */

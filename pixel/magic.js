@@ -242,7 +242,21 @@ export const PAGES = {
   strike: { of: 'cleric', n: 'Strike and stop', d: 'Prayers against enemies.', L: ['command', 'hold', 'spirit', 'flames'] },
 };
 /** Enemies that Hold Person does not work on, because they are nobody any more. */
-export const BEASTS = ['hound', 'heap', 'cinder', 'iron', 'slag', 'rat', 'jelly', 'spiderling', 'spider', 'cube'];
+export const BEASTS = [
+  'hound',
+  'heap',
+  'cinder',
+  'iron',
+  'slag',
+  'rat',
+  'jelly',
+  'spiderling',
+  'spider',
+  'cube',
+  'hellhound',
+  'mimic',
+  'marrow',
+];
 
 const half = (lo, hi, dice) => `takes ${lo} to ${hi} damage (${dice}), or half of that if they resist`;
 /** What each of them does, for somebody who has never played: every die is also given as a range. Three lines of 416 pixels at most. */

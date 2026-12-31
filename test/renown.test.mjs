@@ -209,5 +209,6 @@ test('no two parts of the game define the same function, because the later one w
     for (const k of Object.keys(M.MIXINS[m])) {
       assert.ok(!own[k], `${k} is in both ${own[k]} and ${m}`);
       own[k] = m;
+      assert.ok(!new RegExp(`^  (async |get |set )?${k}\\(.*\\) \\{$`, 'm').test(src), `${k} is in ${m} and in game.js`);
     }
 });

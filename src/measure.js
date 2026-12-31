@@ -144,10 +144,18 @@ export function measured(ch, was, bare, sum, base, buffs) {
 
 // ---- enemies ----
 /** The names here of enemies that have another one in the pixel version. */
-export const HERE = { skel: 'skeleton', archer: 'skelarcher', guard: 'skelguard', sworn: 'cultist', hound: 'gravehound' };
+export const HERE = {
+  skel: 'skeleton',
+  archer: 'skelarcher',
+  guard: 'skelguard',
+  sworn: 'cultist',
+  hound: 'gravehound',
+  hellhound: 'hound',
+  marrow: 'grummoch',
+};
 const dice = ([n, s, p]) => `${n}d${s}${p ? '+' + p : ''}`;
 /** What foes.js says that an enemy does, and combat.js here knows how to do. */
-const DOES = ['swarm', 'pall', 'shove', 'slow', 'sing', 'mend', 'knit', 'thin'];
+const DOES = ['swarm', 'pall', 'shove', 'slow', 'sing', 'mend', 'knit', 'thin', 'burst', 'ignites', 'fells', 'haul', 'breath'];
 const from = (k, o = {}) => {
   const F = FOES[k];
   // The bosses fight in a way of their own here.
@@ -156,8 +164,7 @@ const from = (k, o = {}) => {
   if (!F.boss) for (const q of ['call', 'split']) if (F[q]) own[q] = HERE[F[q]] || F[q];
   return { hp: F.hp, ac: F.ac, thac0: F.thac0, sv: F.sv, at: [dice(F.dmg)], apr: F.swings || 1, squares: F.mv, ...own, ...o };
 };
-const own = (hp, ac, thac0, sv, at, squares, o = {}) => ({ hp, ac, thac0, sv, at: [at], apr: 1, squares, ...o });
-/** The numbers of every creature of `MONSTERS`. Those made by `from` are in the pixel version as well, and the others are made to the same measure. */
+/** The numbers of every creature of `MONSTERS`. All of them are in the pixel version as well. */
 export const NUMBERS = {
   rat: from('rat'),
   skeleton: from('skel'),
@@ -188,15 +195,24 @@ export const NUMBERS = {
   gnoll: from('gnoll'),
   gnollbow: from('gnollbow'),
   gnollchief: from('gnollchief'),
-  ogre: from('ogre'),
+  // It knocks people down when it charges, and not with every blow.
+  ogre: from('ogre', { fells: 0 }),
   // Its wounds close all the time here, and not at the start of its turn.
   troll: from('troll', { mend: 0 }),
   cube: from('cube'),
-  mimic: own(36, 6, 15, 45, '2d6+2', 3),
-  ringer: own(18, 7, 17, 50, '1d4+2', 5),
-  hound: own(24, 4, 15, 45, '1d8+2', 7),
-  revenant: own(40, 2, 13, 55, '1d10+4', 4),
-  grummoch: own(130, 4, 13, 60, '1d10+4', 5, { apr: 2 }),
+  mimic: from('mimic'),
+  ringer: from('ringer'),
+  hound: from('hellhound'),
+  revenant: from('revenant'),
+  cinder: from('cinder'),
+  stoker: from('stoker'),
+  miner: from('miner'),
+  iron: from('iron'),
+  slag: from('slag'),
+  hammerman: from('hammerman'),
+  chainman: from('chainman'),
+  // Its wounds close all the time as well, and it knocks people down with both fists.
+  grummoch: from('marrow', { mend: 0, fells: 0 }),
 };
 /** A creature of the older rules with these numbers. `hd` stays, because Sleep and turning go by it. */
 export const countAs = (k, M) => ({ ...M, ...NUMBERS[k], mv: NUMBERS[k].squares / ROUND });
@@ -268,5 +284,5 @@ export const RESPITE = 0.2;
 /** How much of the older experience counts on each level, so that a party has the level that it has at the same point of the pixel version. */
 const SHARE = [0.04, 0.042, 0.0408, 0.0205, 0.0161, 0.0506];
 /** The same for levels from before the groups of the pixel version came to them, and the layout that brought those. */
-const FORMER = { 1: 0.072, 3: 0.05, 4: 0.017 },
-  BORN = { 1: 9, 3: 10, 4: 10 };
+const FORMER = { 1: 0.072, 3: 0.05, 4: 0.017, 5: 0.0161 },
+  BORN = { 1: 9, 3: 10, 4: 10, 5: 11 };

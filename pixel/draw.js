@@ -296,7 +296,7 @@ export function dress(m) {
   cast['~' + m.id] = { ...cast[m.id], dead: 1 };
 }
 /** The name of the picture of somebody in a fight. */
-export const shapeOf = u => (u.like && cast['~' + u.like] ? '~' + u.like : u.kind);
+export const shapeOf = u => (u.like && cast['~' + u.like] ? '~' + u.like : u.lurk ? 'chest' : u.kind);
 export const palOf = k => cast[k]?.key || '';
 const fires = {};
 export function flame(q, x, y, flip, cut = 0) {

@@ -75,7 +75,10 @@ function dangers(F, u) {
   const L = F.foes.filter(strikes).map(f => {
     const pace = paceOf(f),
       reach = new Set(),
-      avg = ((f.dmg[0] * (f.dmg[1] + 1)) / 2 + f.dmg[2]) * (f.slowed ? 1 : f.swings || 1) * (f.para ? 1.3 : 1) + (f.fangs || 0) * 1.5;
+      avg =
+        ((f.dmg[0] * (f.dmg[1] + 1)) / 2 + f.dmg[2]) * (f.slowed ? 1 : f.swings || 1) * (f.para ? 1.3 : 1) +
+        (f.fangs || 0) * 1.5 +
+        (f.breath || 0) * 0.3;
     if (!f.range) {
       const { D } = G.reach({ ...f, left: pace }, pace);
       for (const k in D) {

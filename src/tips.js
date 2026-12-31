@@ -344,6 +344,7 @@ export const EFFECT = {
   held: ['Held', 'Cannot move or act, and is easy to hit.'],
   web: ['Webbed', 'Stuck in a web, and cannot move.'],
   poison: ['Poisoned', 'Loses hit points until it wears off. An Antidote cures it.'],
+  ablaze: ['On fire', 'Loses hit points for a round.'],
   weak: ['Weakened', 'Has lost some Strength, and so hits less often and less hard.'],
   slow: ['Slowed', 'Moves and attacks at about half speed.'],
   bless: ['Blessed', 'Hits a little more often.'],

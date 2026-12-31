@@ -15,7 +15,9 @@
 // 4 squares by n at the start of its turn, but no boss), thin (what is shot or thrown does half damage), fells (a hit may knock down),
 // haul (a hit pulls n squares towards it), post (waits beside the chest that it guards), engulf (strikes everybody who stands beside it, each with a
 // roll of its own), fangs (n harm at the start of each of the next three turns, unless saved), webs (a hit may hold somebody where they stand),
-// saps (whoever it hits hits less often until the end of the fight), rally (others of its pack within 4 hit 5% x n more often).
+// saps (whoever it hits hits less often until the end of the fight), rally (others of its pack within 4 hit 5% x n more often, but none of the dead),
+// breath (fire for n in front of it every third round, or half with a saving throw), lurk (looks like a chest, and stays where it is until somebody
+// comes within 3 squares or hurts it).
 export const FOES = {
   // The Undercroft
   skel: { name: 'Skeleton', bones: 1, hp: 9, ac: 7, thac0: 17, mv: 4, sv: 30, dmg: [1, 6, 2], undead: 1, turn: 85 },
@@ -117,6 +119,7 @@ export const FOES = {
   ogre: { name: 'Ogre', hp: 32, ac: 5, thac0: 15, mv: 4, sv: 40, dmg: [1, 10, 3], fells: 1, nerve: 8 },
   troll: { name: 'Troll', hp: 36, ac: 4, thac0: 14, mv: 5, sv: 50, dmg: [1, 6, 3], swings: 2, mend: 8, nerve: 10 },
   cube: { name: 'Gelatinous Cube', hp: 34, ac: 8, thac0: 16, mv: 2, sv: 45, dmg: [1, 8, 2], para: 1 },
+  marrow: { name: 'Old Marrow', hp: 130, ac: 4, thac0: 13, mv: 5, sv: 60, dmg: [1, 10, 4], swings: 2, mend: 8, fells: 1 },
   // The Foundry
   cinder: { name: 'Cinder', hp: 8, ac: 6, thac0: 17, mv: 7, sv: 40, dmg: [1, 4, 1], fireproof: 1, burst: 8, ignites: 1 },
   stoker: { name: 'Stoker', hp: 22, ac: 5, thac0: 15, mv: 4, sv: 45, dmg: [1, 8, 2], range: 6, shot: 'ember', ignites: 1, nerve: 7 },
@@ -138,6 +141,36 @@ export const FOES = {
     shot: 'chain',
     haul: 2,
   },
+  ringer: {
+    name: 'Ringer of the Ninth',
+    hp: 18,
+    ac: 7,
+    thac0: 17,
+    mv: 5,
+    sv: 50,
+    dmg: [1, 4, 2],
+    range: 7,
+    shot: 'hold',
+    para: 1,
+    rally: 2,
+    nerve: 8,
+  },
+  hellhound: { name: 'Hell Hound', hp: 24, ac: 4, thac0: 15, mv: 7, sv: 45, dmg: [1, 8, 2], fireproof: 1, breath: 7, nerve: 8 },
+  revenant: {
+    name: 'Foundry Revenant',
+    bones: 1,
+    hp: 40,
+    ac: 2,
+    thac0: 13,
+    mv: 4,
+    sv: 55,
+    dmg: [1, 10, 4],
+    undead: 1,
+    turn: 20,
+    fireproof: 1,
+    ignites: 1,
+  },
+  mimic: { name: 'Mimic', hp: 36, ac: 6, thac0: 15, mv: 3, sv: 45, dmg: [2, 6, 2], slow: 1, lurk: 1 },
   // The three who rang the bell. All count as undead, or a single Sleep would settle the fight.
   prior: {
     name: 'Prior Aldous',
@@ -229,6 +262,11 @@ export const COST = {
   slag: 10,
   hammerman: 6,
   chainman: 6,
+  ringer: 6,
+  hellhound: 7,
+  revenant: 9,
+  mimic: 6,
+  marrow: 25,
   prior: 18,
   corvane: 24,
   halvard: 30,
@@ -278,6 +316,14 @@ export const ABOUT = {
   hammerman: 'A blow from it can knock anybody down, and the next one finds them more easily. It is alive: Sleep works.',
   chainman:
     'Its hook pulls whoever it hits two squares closer, out of the back row and through any fire. Fight it up close, or from far away.',
+  ringer:
+    'His spell can hold somebody still, and his handbell drives on the living beside him: they hit 10% more often. Reach him early, or use Sleep.',
+  hellhound: 'Every third round it breathes fire at whoever is in front of it. Do not stand close together. It is alive: Sleep works.',
+  revenant:
+    'A knight in burning armour. It sets the floor alight under whoever it hits. Fire does nothing to it, and maces break its bones.',
+  mimic: 'It looks like a chest until somebody is close. It is slow, and it clings to whoever it hits. Leave it for the end, or shoot it.',
+  marrow:
+    'There is only one of him. He strikes twice a turn, his blows knock people down, and only fire or acid keeps his wounds from closing.',
   prior:
     'Strikes twice a turn, and marks a piece of floor that bursts a turn later. Do not stand there. At half strength he fights in another way.',
   corvane:
@@ -353,9 +399,15 @@ const WHERE = {
   slag: [6, 6, 1],
   hammerman: [5, 6, 2],
   chainman: [5, 6, 2],
+  ringer: [5, 6, 1],
+  hellhound: [5, 6, 2],
+  revenant: [5, 6, 2],
+  mimic: [5, 6, 1],
+  // Nobody meets him by chance: he only comes with the group that he leads.
+  marrow: [4, 4, 0],
 };
 /** Those from the mines keep to themselves: none of the dead goes about with them. */
-const WILD = ['spiderling', 'spider', 'gnoll', 'gnollbow', 'gnollchief', 'ogre', 'troll'];
+const WILD = ['spiderling', 'spider', 'gnoll', 'gnollbow', 'gnollchief', 'ogre', 'troll', 'marrow'];
 export const isWild = k => WILD.includes(k);
 /** Those who belong together. Every pack starts from one of these, and the rest of its strength is filled at random. */
 export const THEMES = {
@@ -390,6 +442,7 @@ export const THEMES = {
     ['ogre', 'gnoll', 'gnoll'],
     ['troll', 'ogre'], // one needs fire, and the other needs room
     ['troll', 'spider', 'spiderling'],
+    ['marrow', 'gnoll', 'gnoll'], // one great beast, and those who bring him his meat
   ],
   foundry: [
     ['cinder', 'cinder', 'miner', 'miner'], // held fast beside something that bursts
@@ -400,6 +453,12 @@ export const THEMES = {
     ['slag', 'iron', 'cinder'],
     ['chainman', 'hammerman', 'hammerman'], // pulled out of the row, and then knocked down
     ['chainman', 'chainman', 'cinder', 'cinder'], // pulled in among those that burst
+    ['ringer', 'sworn', 'sworn', 'sworn'], // him first, or Sleep for all of them
+    ['ringer', 'hammerman', 'stoker'],
+    ['hellhound', 'hellhound', 'cinder'], // no two of the party close together
+    ['hellhound', 'revenant'], // the armour that holds one is the armour that the other burns
+    ['revenant', 'stoker', 'stoker'], // the floor burns wherever anybody stands
+    ['mimic', 'chainman', 'chainman'], // pulled towards the thing that nobody wanted to go near
   ],
 };
 /** Two groups for each, worth the same. The abbey decides which of them waits, and the second one comes with the marks in OTHER. */

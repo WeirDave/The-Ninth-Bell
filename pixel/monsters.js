@@ -22,6 +22,7 @@ import {
 } from './figures.js';
 import { hold } from './arms.js';
 import { WILD } from './wild.js';
+import { SMELTED } from './smelted.js';
 
 const { sin, round, cos } = Math,
   MID = 40,
@@ -457,6 +458,7 @@ function pulling(f, rags, R, crack) {
 }
 const FOES = {
   ...WILD,
+  ...SMELTED,
   harl: f => pulling(f, RAG, BONE, 1),
   dunstan: f => pulling(f, ROT, OLD, 0),
   idle: f => unarmed(f, RAG, BONE, 1),

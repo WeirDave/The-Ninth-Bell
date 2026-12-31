@@ -386,7 +386,7 @@ export const DEEDS = {
 };
 /** Which sound a weapon has. What the first enemies carry is seen in their pictures. Claws, teeth and fists have none of these. */
 const SOUNDS = {
-  blade: 'sword broad short great dirk bastard scimitar stiletto blade daggers dagger skel guard wight',
+  blade: 'sword broad short great dirk bastard scimitar stiletto blade daggers dagger skel guard wight revenant',
   axe: 'axe halberd miner gnoll gnollchief',
   blunt: 'mace flail hammer morning lucerne sworn prior hammerman friar',
   wood: 'club staff bo doorward bard ogre',

@@ -411,7 +411,13 @@ export class FX {
       } else if (k === 'knife' || k === 'javelin') weaponParts(b, k, mat(0, 0, 0, Math.PI / 2, 0, 0));
       else if (k === 'dart') weaponParts(b, 'dart', mat(0, 0, 0, Math.PI / 2, 0, 0));
       else if (k === 'stone') b.add(rock(1), mat(0, 0, 0, 0, 0, 0, 0.05), '#8a8580', m);
-      else if (k === 'hammer') {
+      else if (k === 'coal') b.add(rock(2), mat(0, 0, 0, 0, 0, 0, 0.09), '#ff8a30', [0, 0.5, 3.4, 0]);
+      else if (k === 'hook') {
+        // The chain that follows it hangs in the air behind.
+        for (let i = 0; i < 14; i++)
+          b.add(box(), mat(0, 0, -0.08 - i * 0.075, 0, 0, i % 2 ? 0.8 : 0, 0.034, 0.012, 0.06), '#8a8e98', [0.9, 0.5, 0, 0]);
+        b.add(cone(5), mat(0, 0, 0.05, Math.PI / 2, 0, 0, 0.05, 0.16, 0.05), '#b0b4bc', [1, 0.3, 0, 0]);
+      } else if (k === 'hammer') {
         b.add(cyl(1, 1, 6), mat(0, 0, 0, 0, 0, 0, 0.025, 0.6, 0.025), '#ffd890', [0, 0.4, 2.4, 0]);
         b.add(box(), mat(0, 0.3, 0, 0, 0, 0, 0.14, 0.15, 0.32), '#ffd890', [0, 0.4, 2.4, 0]);
       } else b.add(sph(8, 6), mat(0, 0, 0, 0, 0, 0, k === 'fire' ? 0.13 : 0.06), k === 'fire' ? '#ffb050' : '#dfe8ff', [0, 0.4, 5, 0]);
