@@ -14,7 +14,8 @@
 // enemy beside its target, two at most), pall (others beside it are hit 5% x n less often), knit (heals the worst hurt of the others within
 // 4 squares by n at the start of its turn, but no boss), thin (what is shot or thrown does half damage), fells (a hit may knock down),
 // haul (a hit pulls n squares towards it), post (waits beside the chest that it guards), engulf (strikes everybody who stands beside it, each with a
-// roll of its own).
+// roll of its own), venom (n harm at the start of each of the next three turns, unless saved), webs (a hit may hold somebody where they stand),
+// saps (whoever it hits hits less often until the end of the fight), rally (others of its pack within 4 hit 5% x n more often).
 export const FOES = {
   // The Undercroft
   skel: { name: 'Skeleton', bones: 1, hp: 9, ac: 7, thac0: 17, mv: 4, sv: 30, dmg: [1, 6, 2], undead: 1, turn: 85 },
@@ -106,6 +107,16 @@ export const FOES = {
   heap: { name: 'Bone Giant', bones: 1, hp: 36, ac: 6, thac0: 15, mv: 4, sv: 40, dmg: [1, 10, 3], undead: 1, turn: 30, split: 'skel' },
   mender: { name: 'Bonesetter', hp: 14, ac: 7, thac0: 18, mv: 5, sv: 45, dmg: [1, 4, 1], undead: 1, turn: 55, knit: 7, nerve: 7 },
   shroud: { name: 'Shroud', hp: 23, ac: 5, thac0: 15, mv: 6, sv: 45, dmg: [1, 8, 2], undead: 1, turn: 45, thin: 1 },
+  shadow: { name: 'Shadow', hp: 18, ac: 6, thac0: 16, mv: 6, sv: 45, dmg: [1, 6, 1], undead: 1, turn: 50, saps: 1 },
+  // Those who came up from the mines. They are alive, and have nothing to do with the dead.
+  spiderling: { name: 'Large Spider', hp: 8, ac: 7, thac0: 17, mv: 6, sv: 30, dmg: [1, 4, 0], venom: 2, nerve: 6 },
+  spider: { name: 'Giant Spider', hp: 28, ac: 5, thac0: 15, mv: 6, sv: 45, dmg: [1, 8, 2], venom: 4, webs: 1, nerve: 8 },
+  gnoll: { name: 'Gnoll', hp: 17, ac: 5, thac0: 16, mv: 5, sv: 35, dmg: [1, 8, 1], nerve: 7 },
+  gnollbow: { name: 'Gnoll Hunter', hp: 14, ac: 6, thac0: 16, mv: 5, sv: 35, dmg: [1, 8, 0], range: 9, shot: 'arrow', nerve: 7 },
+  gnollchief: { name: 'Gnoll Pack-Mother', hp: 62, ac: 4, thac0: 15, mv: 5, sv: 50, dmg: [1, 10, 3], rally: 2, nerve: 10 },
+  ogre: { name: 'Ogre', hp: 32, ac: 5, thac0: 15, mv: 4, sv: 40, dmg: [1, 10, 3], fells: 1, nerve: 8 },
+  troll: { name: 'Troll', hp: 36, ac: 4, thac0: 14, mv: 5, sv: 50, dmg: [1, 6, 3], swings: 2, mend: 8, nerve: 10 },
+  cube: { name: 'Gelatinous Cube', hp: 34, ac: 8, thac0: 16, mv: 2, sv: 45, dmg: [1, 8, 2], para: 1 },
   // The Foundry
   cinder: { name: 'Cinder', hp: 8, ac: 6, thac0: 17, mv: 7, sv: 40, dmg: [1, 4, 1], fireproof: 1, burst: 8, ignites: 1 },
   stoker: { name: 'Stoker', hp: 22, ac: 5, thac0: 15, mv: 4, sv: 45, dmg: [1, 8, 2], range: 6, shot: 'ember', ignites: 1, nerve: 7 },
@@ -202,6 +213,15 @@ export const COST = {
   heap: 8,
   mender: 4,
   shroud: 5,
+  shadow: 5,
+  spiderling: 2,
+  spider: 7,
+  gnoll: 4,
+  gnollbow: 4,
+  gnollchief: 11,
+  ogre: 7,
+  troll: 9,
+  cube: 6,
   cinder: 4,
   stoker: 5,
   miner: 5,
@@ -240,6 +260,16 @@ export const ABOUT = {
   heap: 'Slow to fall, and when it does, two skeletons get up from the pieces. Fell it far from the weak.',
   mender: 'Puts the worst hurt of the others together again, every turn, from up to four squares away. Reach it early.',
   shroud: 'Arrows and stones go half through it and do half damage. Blades, fire and spells do not.',
+  shadow:
+    'Its touch takes strength away: whoever it hits strikes 10% less often until the fight ends. Kill it before it reaches your fighters.',
+  spiderling: 'Its bite poisons for three turns. Alone it is nothing, but they never come alone. Alive, so Sleep works on it.',
+  spider: 'Its poison hurts for three turns, and its silk can hold somebody where they stand. Fight it with two at least.',
+  gnoll: 'Hits hard, and dies like anybody else. It is alive: Sleep works, and Turn Undead does not.',
+  gnollbow: 'Shoots from a distance. It is alive: Sleep works. Behind a pillar it cannot see you.',
+  gnollchief: 'She leads the pack: every gnoll within four squares of her hits 10% more often. Draw them away from her, or fell her first.',
+  ogre: 'A blow from its club can knock anybody down. It is alive: Sleep works. Let the best armour meet it.',
+  troll: 'Strikes twice a turn, and its wounds close at the start of each, unless fire or acid has touched them since the last.',
+  cube: 'Its touch paralyses, and it is hard to see until it is close. It is very slow: walk away, and shoot it.',
   cinder: 'Fire cannot hurt it, and it bursts when it dies. Shoot it while it stands among its friends.',
   stoker: 'Its embers set the floor alight under whoever they hit. Keep away from oil, grease and webs. It is alive: Sleep works.',
   miner: 'Its cold grip halves the next move of whoever it hits. Do not be held where something is about to burst.',
@@ -307,6 +337,15 @@ const WHERE = {
   heap: [4, 4, 1],
   mender: [3, 4, 1],
   shroud: [3, 5, 2],
+  shadow: [3, 4, 2],
+  spiderling: [3, 4, 4],
+  spider: [3, 4, 2],
+  gnoll: [3, 4, 4],
+  gnollbow: [3, 4, 2],
+  gnollchief: [3, 4, 1],
+  ogre: [3, 4, 2],
+  troll: [4, 4, 1],
+  cube: [3, 4, 1],
   cinder: [5, 6, 4],
   stoker: [5, 6, 2],
   miner: [5, 6, 3],
@@ -315,6 +354,9 @@ const WHERE = {
   hammerman: [5, 6, 2],
   chainman: [5, 6, 2],
 };
+/** Those from the mines keep to themselves: none of the dead goes about with them. */
+const WILD = ['spiderling', 'spider', 'gnoll', 'gnollbow', 'gnollchief', 'ogre', 'troll'];
+export const isWild = k => WILD.includes(k);
 /** Those who belong together. Every pack starts from one of these, and the rest of its strength is filled at random. */
 export const THEMES = {
   undercroft: [
@@ -339,6 +381,15 @@ export const THEMES = {
     ['mender', 'guard', 'guard', 'archer'], // two shields that do not wear out
     ['shroud', 'shroud', 'chorister', 'skel'], // nothing for a bow to do
     ['mender', 'tallow', 'tallow'],
+    ['shadow', 'shadow', 'frost'], // too weak to hit, and too slow to get away
+    ['cube', 'skel', 'skel', 'archer'], // it needs time, and they give it time
+    ['gnoll', 'gnoll', 'gnoll', 'gnollbow'], // the living, who break and run
+    ['gnollchief', 'gnoll', 'gnollbow'], // she first, or everybody but her
+    ['spider', 'spiderling', 'spiderling'], // poison in several people at once
+    ['ogre', 'gnollbow', 'gnollbow'], // no time to walk round it
+    ['ogre', 'gnoll', 'gnoll'],
+    ['troll', 'ogre'], // one needs fire, and the other needs room
+    ['troll', 'spider', 'spiderling'],
   ],
   foundry: [
     ['cinder', 'cinder', 'miner', 'miner'], // held fast beside something that bursts
@@ -388,7 +439,7 @@ export function packFor(r, depth, kind = 'crypt', met = []) {
   const theme = pick(fresh.length ? fresh : fit);
   met.push(theme);
   const pack = [...theme],
-    cast = Object.keys(WHERE).filter(here);
+    cast = Object.keys(WHERE).filter(k => here(k) && isWild(k) === isWild(theme[0]));
   const shots = () => pack.filter(k => FOES[k].range).length,
     spare = () => top - worth(pack);
   while (pack.length < 10) {

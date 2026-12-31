@@ -10,6 +10,7 @@ import { figure, METAL } from './figure.js';
 import { FACES } from './face.js';
 import { ghoul, troll, ogre, gnoll, quad, spider, paw } from './beast.js';
 import { tube, sheet } from './sculpt.js';
+import { risen } from './risen.js';
 import { Builder, mat, memo, box, sph, cyl, cone, torus, loft } from './builder.js';
 export * from './builder.js';
 import { body, armsOf, secondHand, hold, cadence, streak } from './stance.js';
@@ -872,8 +873,10 @@ const BUILD = {
     );
   },
 };
+const RISEN = risen({ figure, weapon: weaponParts, paw, skeleton: BUILD.skeleton });
+Object.assign(BUILD, RISEN);
 const HUMAN = new Set(Object.keys(BUILD)),
-  SCULPTED = new Set(['cultist', 'wight', 'founder', 'skeleton', 'shadow', 'gnoll', 'ogre', 'pall', 'doorward']);
+  SCULPTED = new Set(['cultist', 'wight', 'founder', 'skeleton', 'shadow', 'gnoll', 'ogre', 'pall', 'doorward', ...Object.keys(RISEN)]);
 
 // ---- quadrupeds, spiders, oddities -------------------------------------------------
 const QP = o => {

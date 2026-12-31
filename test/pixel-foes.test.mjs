@@ -1,7 +1,7 @@
 // Who waits below: the enemies, their pictures, and the packs they come in.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FOES, COST, ABOUT, OTHER, bossPack, BUDGET, THEMES, RISEN, areaOf, packFor, worth } from '../pixel/foes.js';
+import { FOES, COST, ABOUT, OTHER, isWild, bossPack, BUDGET, THEMES, RISEN, areaOf, packFor, worth } from '../pixel/foes.js';
 import { DWELLER } from '../pixel/cistern.js';
 import { END_ROOMS } from '../pixel/endrooms.js';
 import { PAL, PAL_FOES, FONT, SHOT } from '../pixel/art.js';
@@ -41,6 +41,16 @@ test('every enemy has numbers that a fight can use, a cost and some advice', () 
   assert.equal(new Set(kinds.map(k => FOES[k].name)).size, kinds.length);
 });
 
+test('those from the mines keep to themselves', () => {
+  let n = 0;
+  for (const [d, , P] of packs(60)) {
+    const w = P.filter(isWild).length;
+    assert.ok(w === 0 || w === P.length, `${d}: ${P}`);
+    if (w) n++;
+    assert.ok(!w || areaOf(d) === 'ossuary', `${d}: ${P}`);
+  }
+  assert.ok(n > 20);
+});
 test('each leader has two groups that are worth the same, and marks of his own for each', () => {
   for (const d of [2, 4, 6]) {
     const [a, b] = [0, 1].map(k => bossPack(d, k));

@@ -301,6 +301,7 @@ export const Combat = {
       if (g.px) {
         const T = g.toughness(a);
         bonus += T.hit - g.vet();
+        bonus += g.sung(a);
         if (M.swarm) bonus += M.swarm * Math.min(2, g.beside(a, t).length);
         dmgB += T.dmg;
       }
@@ -427,6 +428,10 @@ export const Combat = {
         : roll(dmgS) * mult + dmgB + (crit ? roll(dmgS) : 0) + (H.dice && !back ? roll(dmgS) : 0),
     );
     if (H.half && !back) n = Math.max(1, Math.floor(n / 2));
+    if (g.px && a.ch && ranged && t.M?.thin) {
+      n = Math.ceil(n / 2);
+      g.discover(t, 'thin');
+    }
     if (!g.px && t.M?.bony && w && w.type !== 'B') {
       n = Math.max(1, Math.floor(n / 2));
       g.discover(t, 'bony');
@@ -450,7 +455,7 @@ export const Combat = {
     const ty = t.M?.bony ? 'bone' : null;
     ty
       ? g.fx.bone(P.x, P.y, P.z)
-      : ['shadow', 'wight'].includes(t.mk)
+      : ['shadow', 'shroud', 'wight'].includes(t.mk)
         ? g.fx.spell(P.x, P.y, P.z, '#7fb0d8', 12)
         : t.mk === 'cube'
           ? g.fx.spell(P.x, P.y, P.z, '#7fd0a0', 8)
@@ -540,7 +545,7 @@ export const Combat = {
   afterHit(a, t, H) {
     const g = this,
       say = s => g.fx.text(s, t.x, t.rig.height + 0.2, t.z, 'warn'),
-      solid = !['shadow', 'cube'].includes(t.mk);
+      solid = !['shadow', 'shroud', 'cube'].includes(t.mk);
     if (H.bleed && solid && !t.M.rank && !t.M.bony) {
       if (!t.buffs.wound) say('bleeding');
       t.buff('wound', ROUND * H.bleed, { dps: 1 / ROUND, acc: 0 });
@@ -582,7 +587,7 @@ export const Combat = {
         g.fx.text('paralysed', t.x, 1.9, t.z, 'warn');
       }
     }
-    if (M.slow && !t.buffs.lame && !t.st.free) {
+    if (M.slow && !t.buffs.lame && !t.st.free && !g.svt(t, M.range ? SV.ROD : SV.PETRI, 0, M.range ? 'the cold' : 'its grip')) {
       t.buff('lame', ROUND);
       g.discover(a, 'slow');
       g.fx.text('slowed', t.x, 1.9, t.z, 'warn');
@@ -665,6 +670,7 @@ export const Combat = {
     }
     if (t.M?.regen) t.blood ??= g.rt;
     if ((ty === 'fire' || ty === 'acid') && t.M?.regen) t.burnt = 9;
+    if (ty === 'fire' || ty === 'acid') t.seared = 1;
     if (g.drill && t.ch) n = g.drillBlow(n);
     n = Math.max(1, Math.round(n));
     if (g.unharmed(t, n, o)) return 0;
@@ -749,7 +755,7 @@ export const Combat = {
       S.boneHit();
       g.fx.bone(t.x, 0.8, t.z);
       g.fx.bone(t.x, 0.4, t.z);
-    } else if (t.mk === 'shadow')
+    } else if (t.mk === 'shadow' || t.mk === 'shroud')
       g.fx.spray(40, {
         smoke: 1,
         x: t.x,
@@ -786,6 +792,7 @@ export const Combat = {
     g.fell(t, xp);
     g.stats.kills++;
     g.dropLoot(t);
+    g.remains(t);
     if (t.champ) g.uncrown(t);
     g.onKill(t);
     g.felled(src, t);
@@ -930,12 +937,14 @@ export const Combat = {
       sf = 5;
       k =
         M.ai === 'archer'
-          ? 'shoot'
-          : ['ghoul', 'troll', 'zombie', 'shadow', 'pall'].includes(m.kind)
+          ? M.proj === 'frost'
+            ? 'cast'
+            : 'shoot'
+          : ['ghoul', 'troll', 'zombie', 'shadow', 'pall', 'chorister', 'frost', 'tallow', 'heap', 'mender', 'shroud'].includes(m.kind)
             ? 'claw'
             : m.kind === 'founder'
               ? 'slam'
-              : ['skeleton', 'cultist', 'gnoll', 'ogre', 'wight', 'doorward'].includes(m.kind)
+              : ['skeleton', 'cultist', 'gnoll', 'ogre', 'wight', 'doorward', 'sexton'].includes(m.kind)
                 ? rnd.pick(['slash', 'swipe'])
                 : 'bite';
     }
@@ -955,11 +964,12 @@ export const Combat = {
         if (rng) {
           const from = a.rig.hand(k === 'shoot');
           from.y = Math.max(from.y, 0.8);
-          k === 'shoot' ? S.bow() : S.swing();
+          k === 'shoot' ? S.bow() : k === 'cast' ? S.cold() : S.swing();
           if (a.ch && a.unseen) a._bs = 1;
           const bl = p => this.world.blocksSight(Math.floor(p.x), Math.floor(p.z));
           g.fx.shoot({
             k: a.ch ? w.proj : a.M.proj || 'arrow',
+            ...(a.M?.trail && { trail: a.M.trail, li: 5 }),
             from,
             target: t,
             speed: a.ch && w.thrown ? 15 : 21,
@@ -1166,6 +1176,7 @@ export const Combat = {
     }
     dt = turn;
     if (a.up) {
+      this.deeds(a, turn);
       // What heals so much in every round only does it in a fight.
       if (a.st?.mend && this.inFight && a.hp < a.maxhp) {
         a.mended = (a.mended || 0) + (a.st.mend * dt) / ROUND + 1e-9;

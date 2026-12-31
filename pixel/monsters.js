@@ -21,6 +21,7 @@ import {
   hairBack,
 } from './figures.js';
 import { hold } from './arms.js';
+import { WILD } from './wild.js';
 
 const { sin, round, cos } = Math,
   MID = 40,
@@ -455,6 +456,7 @@ function pulling(f, rags, R, crack) {
   return A;
 }
 const FOES = {
+  ...WILD,
   harl: f => pulling(f, RAG, BONE, 1),
   dunstan: f => pulling(f, ROT, OLD, 0),
   idle: f => unarmed(f, RAG, BONE, 1),

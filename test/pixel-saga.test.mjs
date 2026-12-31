@@ -540,6 +540,45 @@ test('enemies do what is said about them', () => {
     assert.equal(was - a.hp, 8, 'a blade does all of its damage');
   }
   {
+    const [F, a] = field(['spider', 3, 1]),
+      h = F.heroes[0];
+    F.saves = L => new Set(L.map(q => q.id));
+    F.strike(a, h);
+    assert.ok(!h.venom && !h.stuck);
+    F.saves = () => new Set();
+    h.hp = h.max = 99;
+    F.strike(a, h);
+    assert.ok(h.stuck);
+    assert.ok(F.tags(h).includes('Poisoned'));
+    const left = [];
+    F.foeTurn = () => {};
+    for (let i = 0; i < 4; i++) {
+      const was = h.hp;
+      F.endTurn();
+      left.push(was - h.hp);
+    }
+    assert.deepEqual(left, [4, 4, 4, 0], 'three turns, and no longer');
+  }
+  {
+    const [F, a, b] = field(['shadow', 3, 1], ['skel', 9, 9]),
+      h = F.heroes[0],
+      p = F.odds(h, b, 'sword').p;
+    h.hp = h.max = 99;
+    F.strike(a, h);
+    F.strike(a, h);
+    assert.equal(F.odds(h, b, 'sword').p, p - 10, 'once and no more');
+  }
+  {
+    const [F, a, b] = field(['gnoll', 3, 1], ['skel', 3, 2]),
+      t = F.heroes[0],
+      [p, q] = [a, b].map(f => F.odds(f, t).p),
+      m = F.foe('gnollchief', 5, 2);
+    assert.equal(F.odds(a, t).p, Math.min(95, p + 10));
+    assert.equal(F.odds(b, t).p, q, 'the dead do not follow her');
+    m.asleep = 2;
+    assert.equal(F.odds(a, t).p, p);
+  }
+  {
     const [F, a] = field(['hammerman', 3, 1]),
       h = F.heroes[0];
     F.saves = L => new Set(L.map(q => q.id));

@@ -31,6 +31,30 @@ export const LORE = {
   ogre: { d: 'Nine feet of muscle and bad temper. One blow from its club can fell a novice.' },
   troll: { see: 'Huge Green Brute', d: 'A tall, rubbery horror whose wounds close while you watch.' },
   cube: { see: 'Shimmering Shape', d: 'A block of clear jelly that fills the passage. There are bones floating inside it.' },
+  gravehound: {
+    see: 'Hound of Bones',
+    pl: 'Hounds of Bones',
+    d: 'The dog of some dead lord, buried at his feet. It leaps over whoever stands in front.',
+  },
+  chorister: { see: 'Singing Corpse', d: 'One of the choir. He hardly fights, but the others strike in time with his song.' },
+  frost: { see: 'Ice-Covered Corpse', d: 'A brother who froze to death in the lower chapel. He throws the cold that killed him.' },
+  tallow: { see: 'Burning Wax Figure', d: 'A dead man dipped in tallow like a candle. The wax runs into every wound and closes it.' },
+  sexton: {
+    see: 'Man with a Handbell',
+    pl: 'Men with Handbells',
+    d: 'He is alive. He digs the graves here, and rings for whoever is in them.',
+  },
+  heap: {
+    see: 'Giant of Bones',
+    pl: 'Giants of Bones',
+    d: 'Many skeletons that hold on to each other. When it falls, some of them let go and get up.',
+  },
+  mender: {
+    see: 'Corpse with a Bundle of Bones',
+    pl: 'Corpses with Bundles of Bones',
+    d: 'She looked after the sick of the abbey. Now she looks after the dead, and she is good at it.',
+  },
+  shroud: { see: 'Empty Winding Sheet', d: 'A burial cloth that moves by itself. Most arrows go straight through it.' },
   mimic: { d: 'It looked exactly like a chest until it opened its mouth.' },
   cultist: { see: 'Armed Stranger', d: 'One of the people who have sworn themselves to the ninth bell.' },
   ringer: {
@@ -70,6 +94,12 @@ export const TRAITS = {
   pall: 'Enemies beside it are hit 15% less often.',
   shove: 'Its blows push people back.',
   slow: 'It clings to whoever it hits, and slows them down.',
+  sing: 'Its song helps every enemy within four squares to hit.',
+  mend: 'Its wounds close every round, unless fire or acid has touched it since the last.',
+  knit: 'It heals the worst hurt of the enemies near it every round.',
+  call: 'It rings for another skeleton every third round.',
+  split: 'Two skeletons get up from its remains.',
+  thin: 'Arrows and stones do half damage to it.',
   rank: 'It is undead. Clerics and paladins can turn it, and sleep spells do nothing.',
 };
 /** What these mean by the rules of the pixel version, where they differ. */

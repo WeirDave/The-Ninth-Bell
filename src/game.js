@@ -39,6 +39,7 @@ import {
 import { Casting } from './casting.js';
 import { Goods } from './goods.js';
 import { Doorway } from './doorway.js';
+import { Deeds } from './deeds.js';
 import { Measure, STRENGTH, adopt } from './measure.js';
 import { Orders } from './orders.js';
 import { Battle } from './battle.js';
@@ -2401,6 +2402,7 @@ export class Game {
   fair(m) {
     const t = { M: { magicOnly: 1 } };
     return m === 'shadow' &&
+      !this.px &&
       this.levelId === 'l2' &&
       !this.party.some(p => isA(p.ch, 'mage', 'cleric') || this.canHurt(p, t) || (p.ch.alt?.main && this.canHurt(p, t, p.ch.alt.main)))
       ? 'ghoul'
@@ -3406,6 +3408,7 @@ export class Game {
 const breath = () => new Promise(f => requestAnimationFrame(() => setTimeout(f)));
 const PARTS = [
   Doorway,
+  Deeds,
   Combat,
   Feats,
   Casting,

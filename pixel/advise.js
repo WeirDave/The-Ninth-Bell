@@ -75,7 +75,7 @@ function dangers(F, u) {
   const L = F.foes.filter(strikes).map(f => {
     const pace = paceOf(f),
       reach = new Set(),
-      avg = ((f.dmg[0] * (f.dmg[1] + 1)) / 2 + f.dmg[2]) * (f.slowed ? 1 : f.swings || 1) * (f.para ? 1.3 : 1);
+      avg = ((f.dmg[0] * (f.dmg[1] + 1)) / 2 + f.dmg[2]) * (f.slowed ? 1 : f.swings || 1) * (f.para ? 1.3 : 1) + (f.venom || 0) * 1.5;
     if (!f.range) {
       const { D } = G.reach({ ...f, left: pace }, pace);
       for (const k in D) {
@@ -277,7 +277,7 @@ function worth(C, f) {
     3 +
     1.6 * E.bite(f) +
     (f.boss ? 25 : 0) +
-    (f.knit || f.call || f.sing ? 4 : 0) +
+    (f.knit || f.call || f.sing || f.rally ? 4 : 0) +
     (f.turned || f.broken ? -1 : 0) +
     // The last one ends the fight, whatever else there is to do.
     (F.foes.length === 1 ? 12 : 0)

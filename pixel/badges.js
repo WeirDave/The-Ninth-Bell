@@ -44,6 +44,8 @@ const GOOD = {
     Dazzled: ['..#.. ..... #.#.# ..... ..#..', GOLD],
     Acid: [DROP, '#b8f050'],
     Scalded: [DROP, PALE],
+    Poisoned: [DROP, '#c8a0ff'],
+    Weakened: ['#...# .#.#. .###. ..#.. .....', PALE],
     Marked: ['.###. #...# #.#.# #...# .###.', GOLD],
     'Knocked down': [FALL, PALE],
     'Running away': [RUN, PALE],

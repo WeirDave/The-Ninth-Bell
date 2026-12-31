@@ -52,7 +52,7 @@ const NAMES = [
   'Skewgallows',
 ];
 /** Too small, too strange or too hard to hurt to carry a name. */
-const PLAIN = new Set(['rat', 'spiderling', 'cube', 'shadow', 'mimic']);
+const PLAIN = new Set(['rat', 'spiderling', 'cube', 'shadow', 'mimic', 'chorister', 'mender']);
 /** The Undercroft is where new characters learn to fight, so nothing there explodes or strikes twice. */
 const GENTLE = ['burning', 'ironhide', 'thirsting', 'commanding', 'thorned'];
 const COUNT = { l1: 1, l2: 2, l3: 2, l4: 2, l5: 3 };
