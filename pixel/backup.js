@@ -113,7 +113,7 @@ export function drawBackup(G, during = false) {
         // They come in on the title, because the game that is being played has to be saved and left first.
         if (during) during();
         crossing('come', q.guest);
-      } else found = q;
+      } else found = { ...q, to: q.S && G.landing(q.S) };
     });
   });
   if (says) mid(W / 2, 210, says.s, says.c);
@@ -122,8 +122,7 @@ export function drawBackup(G, during = false) {
 }
 /** What is in the file, before anything here is replaced. */
 function drawQuestion(G, during) {
-  const { S, book } = found,
-    here = G.real ?? G.S,
+  const { S, book, to } = found,
     n = book.length;
   wash();
   big(W / 2, 28, S ? 'Load this game?' : 'Load the earlier games?', '#ffd860', 2);
@@ -132,11 +131,17 @@ function drawQuestion(G, during) {
     mid(W / 2, 130, whereIs(S), DIM);
   }
   if (n) mid(W / 2, 142, `The file also lists ${n} earlier game${n > 1 ? 's' : ''}.`, DIM);
-  // The same as when a new game begins: another game is kept, and one that is the same or over is not.
-  const stays = S && here && S.seed !== here.seed && here.stage !== 'done' && !(here.grim && here.stage === 'lost');
-  if (stays) mid(W / 2, 156, 'The saved game that is here now is kept. "Bring back the earlier game" leads back to it.');
-  const lost = S && here && !stays ? 'The saved game that is here now is lost.' : '';
-  if (!stays) mid(W / 2, 156, lost || 'Nothing that is saved here is lost.', lost ? BAD : CR);
+  const lost = to?.takes && !to.keeps;
+  mid(
+    W / 2,
+    156,
+    lost
+      ? `It takes the place of Game ${to.n}, which is over.`
+      : to?.takes
+        ? `It goes on in Game ${to.n}. The autosave there is kept as "Earlier autosave" under "Load".`
+        : `${to ? `It becomes Game ${to.n}. ` : ''}Nothing that is saved here is lost.`,
+    lost ? BAD : CR,
+  );
   const yes = () => {
     const q = found;
     found = null;

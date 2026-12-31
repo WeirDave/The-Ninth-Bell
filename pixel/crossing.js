@@ -112,8 +112,8 @@ function drawGuests(G) {
   if (home.takes)
     lines(
       home.lost
-        ? 'The game that is there is kept under "Settings", but the one kept there now is lost.'
-        : 'The game that is there now is kept. "Bring back the earlier game" under "Settings" leads back to it.',
+        ? 'The game that is there is kept as "Earlier autosave" under "Load", but the one kept there now is lost.'
+        : 'The game that is there now is kept. "Earlier autosave" under "Load" leads back to it.',
       y + 3,
       home.lost ? BAD : DIM,
     );

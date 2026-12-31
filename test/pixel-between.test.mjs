@@ -28,8 +28,7 @@ const quit = async () => {
     await frame(2);
   },
   slot = async n => {
-    await push('Saved games');
-    await push('Game ' + n);
+    B.game.choose(n);
     await frame(2);
   };
 

@@ -120,10 +120,7 @@ function setFilling(v, G) {
 const mac = () => /^Mac/.test(globalThis.navigator?.platform || '');
 /** When the size of the text was last changed, by the clock that also runs while a game stands still under the settings. */
 let sized = null;
-let sure = 0,
-  asking = false,
-  gone = null,
-  quitting = null;
+let quitting = null;
 
 /** Whether the talent trees cover the screen. Called without a value, it switches them. */
 let growing = false;
@@ -135,7 +132,7 @@ export const tree = (v = !growing) => {
 };
 /** Where the picture ends and the buttons begin. The town is drawn a little lower than it lies in the game, so that the abbey has room under the name, and the people stand in the street, below the boards of the shops. */
 const MENU = 216;
-/** Whether the settings cover the title. Called without a value, it switches them. The screens "Help", "Earlier games", "Backup" and the one about a new version are closed in the same way. Closing them during the question about deleting only leaves the question. */
+/** Whether the settings cover the title. Called without a value, it switches them. The screens "Help", "Earlier games", "Backup" and the one about a new version are closed in the same way. */
 let setting = false;
 export const settings = (v = !setting) => {
   if (
@@ -143,18 +140,12 @@ export const settings = (v = !setting) => {
     (about(false) || helpPage(false) || shelf(false) || slots(false) || backup(false) || news(false) || keyPage(false) || crossing(''))
   )
     return true;
-  if (asking && !v) {
-    asking = false;
-    SFX.tick();
-    return true;
-  }
   const was = setting;
   setting = v;
-  gone = null;
   if (was !== v) SFX.tick();
   return was;
 };
-settings.open = () => asking || setting || helpPage() || shelf() || slots() || news() || !!crossing();
+settings.open = () => setting || helpPage() || shelf() || slots() || news() || !!crossing();
 /** Where the 3D version is, or nothing. */
 export const beside = () => otherAt('The Ninth Bell 3D.html');
 /** Says on the title for a while that it is not there. */
@@ -185,9 +176,7 @@ export function drawTitle(G) {
     return;
   }
   if (setting) {
-    if (asking && !G.S) asking = false;
-    /* another window has deleted it */ if (backup()) drawBackup(G);
-    else if (asking) drawDelete(G);
+    if (backup()) drawBackup(G);
     else drawSettings(G);
     return;
   }
@@ -218,21 +207,16 @@ export function drawTitle(G) {
   });
   rect(0, MENU, W, H - MENU, '#0d0a14');
   rect(0, MENU, W, 1, '#a88654');
-  const other = beside(),
-    on = live && sure && ui.now - sure < 4000,
-    then = f => () => {
-      sure = 0;
-      f();
-    };
+  const other = beside();
   // Every button in one place: the games above, and everything else below.
   const games = [
       live
         ? [
             'Continue',
-            then(() => {
+            () => {
               SFX.bell();
               G.resume();
-            }),
+            },
           ]
         : over && [
             'The last page',
@@ -242,49 +226,49 @@ export function drawTitle(G) {
             },
           ],
       [
-        on ? 'Yes, start again' : 'New game',
+        'New game',
         () => {
-          if (live && !on) {
-            sure = ui.now;
-            SFX.no();
+          // It gets an empty place. Only if there is none does the player have to choose.
+          const n = G.fresh();
+          if (n === null) {
+            slots('new', G);
             return;
           }
-          sure = 0;
           SFX.bell();
-          G.create();
+          G.create(n);
         },
       ],
-      G.slots && ['Saved games', then(() => slots(true, G.slots))],
-      G.book?.length && ['Earlier games', then(() => shelf(true))],
+      ['Load', () => slots('load', G)],
+      G.book?.length && ['Earlier games', () => shelf(true)],
     ],
     rest = [
-      ['Settings', then(() => settings(true))],
-      ['Help', then(() => helpPage(true))],
+      ['Settings', () => settings(true)],
+      ['Help', () => helpPage(true)],
       // On a phone the game fills the screen by itself when it is begun.
       canFill() &&
         !touch &&
         !filledAlready() && [
           filled() ? 'In a window' : 'Full screen',
-          then(() => {
+          () => {
             SFX.tick();
             setFilling(!filled(), G);
-          }),
+          },
         ],
       other && [
         '3D version',
-        then(() => {
+        () => {
           SFX.tick();
           if (live) crossing('go');
           else G.leave(other);
-        }),
+        },
       ],
       (!other || onDisk()) && [
         'Quit',
-        then(() => {
+        () => {
           quitting = ui.now;
           SFX.tick();
           G.quit();
-        }),
+        },
       ],
     ];
   [games, rest].forEach((row, r) => {
@@ -309,10 +293,7 @@ export function drawTitle(G) {
     );
   else if (absent !== null && ui.now - absent < 9000)
     mid(W / 2, line, 'The 3D version was not found. "The Ninth Bell 3D.html" has to be in the same folder.', '#ff9a7a');
-  else if (on) {
-    const [s, bad] = replaced(G);
-    mid(W / 2, line, s, bad ? '#ff9a7a' : '#ffe9a0');
-  } else if (G.trouble) mid(W / 2, line, G.trouble, '#ff9a7a');
+  else if (G.trouble) mid(W / 2, line, G.trouble, '#ff9a7a');
   // Before a first game, what the story is about. It makes room for the line that a newer version is out.
   else {
     const told = drawNews(line, G.reload);
@@ -320,43 +301,7 @@ export function drawTitle(G) {
       mid(W / 2, told ? 57 : line, 'The story deals with the death of children, with grief, and with undead violence.', '#b9adc4');
   }
 }
-/** What becomes of the saved game when a new one begins, and whether anything is lost: one earlier game is kept, unless it was over. */
-const replaced = G =>
-  G.S.grim && G.S.stage === 'lost'
-    ? ['The saved game is lost', true]
-    : G.before
-      ? ['The saved game is kept under "Settings", but the one kept there now is lost', true]
-      : ['The saved game is kept, and can be brought back under "Settings"', false];
-/** The question before a saved game is deleted, with who is in it. Its buttons lie away from the one that led here, so that a double click deletes nothing. */
-function drawDelete(G) {
-  const S = G.S,
-    L = S.party;
-  wash();
-  big(W / 2, 28, 'Delete the saved game?', '#ffd860', 2);
-  L.forEach((m, i) => {
-    const x = W / 2 + (i - (L.length - 1) / 2) * 76,
-      q = sprite(m.id, palOf(m.id));
-    enlarged(q, Math.round(x - q.width), 112 - q.height * 2, 2);
-    mid(x, 118, short(m.name, 72), OR);
-  });
-  mid(
-    W / 2,
-    130,
-    S.stage === 'done' ? 'This game is finished.' : `The party is in ${(S.depth && S.levels[S.depth]?.name) || 'Vessen'}.`,
-    DIM,
-  );
-  mid(W / 2, 143, 'The saved game cannot be brought back. The settings stay as they are.');
-  wideButton(W / 2 - 114, 160, 110, 'Yes, delete it', () => {
-    asking = false;
-    sure = 0;
-    SFX.tick();
-    G.erase();
-    gone = { s: 'The saved game is deleted.', t: ui.now };
-  });
-  wideButton(W / 2 + 4, 160, 110, 'No, keep it', () => settings(false));
-  cursorAt('start');
-}
-/** The settings, opened from the title: two columns, each setting with its value and what that value does. A description is one line, so that an empty line stays between two settings. `during` is given when they lie over a game, and leads from it to the title. The same buttons are there then, but what would take the game away from under the player is grey. */
+/** The settings, opened from the title: two columns, each setting with its value and what that value does. A description is one line, so that an empty line stays between two settings. `during` is given when they lie over a game, and leads from it to the title. "Load from a file" does so before it replaces anything. */
 export function drawSettings(G, during = false) {
   if (keyPage()) {
     drawKeys();
@@ -368,12 +313,11 @@ export function drawSettings(G, during = false) {
   }
   const S = G.S,
     live = S && S.stage !== 'done',
-    prior = G.before,
     wide = canFill(),
     disk = onDisk(),
     WIDE = 228,
     ROWS = 12 + wide + disk > 12 ? 7 : 6,
-    STEP = ROWS > 6 ? 27 : prior ? 30 : 33,
+    STEP = ROWS > 6 ? 27 : 33,
     TOP = ROWS > 6 ? 26 : 30;
   let n = 0;
   wash();
@@ -497,39 +441,7 @@ export function drawSettings(G, during = false) {
     set('Full screen', filling() ? 'On' : 'Off', filling() ? 'The game fills the screen.' : 'The game stays in the browser window.', () =>
       setFilling(!filling(), G),
     );
-  // What can be done to a saved game stands apart from the options and looks like a button, as a click on it does more than choose.
-  const fresh = gone && ui.now - gone.t < 4000;
-  if (prior && !fresh)
-    wideButton(
-      312,
-      215,
-      158,
-      'Bring back the earlier game',
-      () => {
-        const both = S && S.stage !== 'done',
-          ok = G.bringBack();
-        (ok ? SFX.heal : SFX.no)();
-        gone = {
-          s: !ok ? 'It could not be brought back.' : both ? 'It is back. The other one is kept.' : 'The earlier game is back.',
-          t: ui.now,
-        };
-      },
-      !during,
-      14,
-    );
-  if (S)
-    wideButton(
-      8,
-      236,
-      107,
-      'Delete saved game',
-      () => {
-        asking = true;
-        SFX.tick();
-      },
-      !during,
-    );
-  if (!touch) wideButton(119, 236, 44, 'Keys', () => keyPage(true));
+  if (!touch) wideButton(8, 236, 107, 'Keys', () => keyPage(true));
   wideButton(261, 236, 101, `Text size: ${opt.large ? 'Large' : 'Normal'}`, () => {
     SFX.tick();
     large.on = opt.large = !opt.large;
@@ -538,11 +450,8 @@ export function drawSettings(G, during = false) {
   });
   if ((sized !== null && ui.wall - sized < 5000) || inBox({ x: 261, y: 236, w: 101, h: 23 }))
     text(8, 261, 'For conversations, notes, the journal, messages and the help in a fight.', DIM);
-  else if (during && (inBox({ x: 8, y: 236, w: 107, h: 23 }) || (prior && inBox({ x: 312, y: 215, w: 158, h: 14 }))))
-    text(8, 261, 'Not during a game. "Quit" in the menu leads to the title.', DIM);
   wideButton(W - 114, 236, 84, 'Backup', () => backup(true));
   cursorAt('away');
-  if (fresh) mid(W / 2, 218, gone.s, GREEN);
   if (VERSION_NOW) right(W - 8, 260, 'Version ' + VERSION_NOW, DIM);
   wideButton(167, 236, 90, 'Done', () => settings(false));
 }

@@ -8,7 +8,7 @@ import { PIXEL, backupName, holdOn, outcome, pack, save, unpack } from './keep.j
 import { rescue, rescued, closeRescue, watcher } from './rescue.js';
 import { startFresh } from './fresh.js';
 import { shelf, turn as turnShelf } from './shelf.js';
-import { SLOTS, chosen, keepChosen, keyOf } from './slots.js';
+import { SAVES, SLOTS, chosen, keepChosen, keyOf, saveKey } from './slots.js';
 import { naming, newCreate } from './create.js';
 import { newOpening, telling } from './opening.js';
 import { drawSaga, sagaKey, unasked, unpacking } from './campaign.js';
@@ -1002,7 +1002,9 @@ const KEYS = { saga: keyOf(slot), book: 'ninthbell.pixel.book' };
 /** What lay in the browser when this window last read or wrote it. Anything else there was put there by another window. */
 let stored = null;
 /** The real game while the dev tools show a copy of it: { S, title }, or null. As long as there is one, nothing is saved, neither the game nor the book. */
-let visit = null;
+let visit = null,
+  /** Which of the three games the character that is being made will get. */
+  into = null;
 /** `elsewhere`: the game went on in another window, so this one must not save over it. `trouble`: why the game is not safe, in words, or ''. */
 let elsewhere = false,
   trouble = '',
@@ -1022,6 +1024,7 @@ export function store() {
       return false;
     }
     if (S) {
+      S.when = Date.now();
       const t = JSON.stringify(S);
       localStorage.setItem(KEYS.saga, t);
       stored = t;
@@ -1073,7 +1076,7 @@ function recall() {
   localStorage.removeItem(aside);
   return o;
 }
-/** The game that a new one took the place of, if it was not over. One is kept, and the settings can exchange it with the game that is played now. */
+/** The game that a new one took the place of, if it was not over. One is kept, and "Load" shows it as "Earlier autosave". */
 const beforeKey = () => KEYS.saga + '.before';
 const setBy = () => {
   try {
@@ -1084,17 +1087,55 @@ const setBy = () => {
 };
 /** Whether something of a game would be lost with it. */
 const worthKeeping = q => q && q.stage !== 'done' && !(q.grim && q.stage === 'lost');
+/** Returns whether nothing is lost now if another one takes its place. */
 function setAside() {
-  if (!worthKeeping(S)) return;
+  if (!worthKeeping(S)) return true;
   try {
     localStorage.setItem(beforeKey(), JSON.stringify(S));
+    return true;
   } catch {
-    /* private window, or full */
+    return false; /* private window, or full */
   }
-  kept = undefined;
 }
-/** What `setBy` found last, or undefined if it has to look again. The settings ask on every frame. */
-let kept;
+/** The text of a save, or null. */
+const rawOf = (n, k) => {
+  try {
+    return localStorage.getItem(saveKey(n, k));
+  } catch {
+    return null;
+  }
+};
+const savedAt = (n, k) => {
+  const t = rawOf(n, k),
+    q = t ? Saga.load(t) : null;
+  return { k, S: q, bad: !!t && !q };
+};
+const vacant = n => ['auto', 'before', ...SAVES].every(k => !rawOf(n, k)) && !(n === slot && S);
+/** Goes over to another of the three games. Returns false if the one here cannot be saved: it must not be left, because this window has the only copy. */
+function goOver(n) {
+  if (n === slot) return true;
+  if (S && !store()) return false;
+  slot = n;
+  KEYS.saga = keyOf(n);
+  keepChosen(n);
+  S = null;
+  F = null;
+  trouble = '';
+  otherGame();
+  readSaves();
+  return true;
+}
+/** If the game chosen now is gone, "Continue" goes on with another one that is there. */
+function pickAnother() {
+  if (S || trouble) return;
+  const n = SLOTS.find(n => n !== slot && worthKeeping(savedAt(n, 'auto').S));
+  if (n) goOver(n);
+}
+function dropSaves(n) {
+  for (const k of SAVES) localStorage.removeItem(saveKey(n, k));
+}
+const STAYS = 'The game chosen now could not be saved, so it stays. "Backup" copies it to a file.',
+  FULL = 'The browser has no room left. "Backup" in the settings copies the game to a file.';
 function readSaves() {
   try {
     S = recall();
@@ -1254,6 +1295,85 @@ const game = {
     store();
     return pack(Journey.PARTY, { party: JSON.stringify(r) });
   },
+  // ---------- the three games and their saves: see slots.js
+  /** Everything that is saved: { n, L } for each game, with { k, S, bad } for each of its saves. */
+  saves: () =>
+    SLOTS.map(n => ({
+      n,
+      L: ['auto', ...SAVES, 'before'].map(k => (k === 'auto' && n === slot && S ? { k, S } : savedAt(n, k))),
+    })),
+  /** The game that a new one gets: the first empty one, or null if the player has to choose. */
+  fresh() {
+    const n = vacant(slot) ? slot : SLOTS.find(vacant);
+    return !n || (n !== slot && S && !store()) ? null : n;
+  },
+  /** Why the game chosen now cannot be left for another, or ''. */
+  mayLeave: n => (n === slot || !S || store() ? '' : STAYS),
+  /** Why the player cannot save now, or ''. */
+  unsavable: () =>
+    visit
+      ? 'Not during a visit of the dev tools.'
+      : busy
+        ? 'Not while somebody moves.'
+        : !S || making
+          ? 'There is no game to save.'
+          : S.grim
+            ? 'In this game a lost fight is the end, so there is only the autosave.'
+            : ['lost', 'done'].includes(S.stage)
+              ? 'There is nothing to save here.'
+              : '',
+  /** Makes one of the saves of the game that is played now. Returns why that cannot be done, or ''. */
+  saveTo(k) {
+    const why = this.unsavable();
+    if (why) return why;
+    if (!store()) return elsewhere ? 'The game is open in another window.' : UNSAVED;
+    try {
+      localStorage.setItem(saveKey(slot, k), JSON.stringify(S));
+      return '';
+    } catch {
+      return FULL;
+    }
+  },
+  /** Goes on from a save, on the title. The autosave that it takes the place of is kept as the earlier one. A save of a different game goes to that game, or to an empty place, so that both go on side by side. Returns why it cannot be done, or ''. */
+  loadFrom(n, k) {
+    if (busy || !title || visit) return 'Not now.';
+    if (k === 'auto') return !goOver(n) ? STAYS : S ? '' : 'This save cannot be read.';
+    const q = savedAt(n, k).S;
+    if (!q) return 'This save cannot be read.';
+    const at = this.placeFor(q, n);
+    if (k === 'before' && at === n) return !goOver(n) ? STAYS : this.bringBack() ? '' : FULL;
+    const no = this.takeIn(q, at);
+    if (!no && k === 'before') localStorage.removeItem(saveKey(n, k));
+    return no;
+  },
+  /** Which of the three a game belongs to: where it is played already, or `n` if that has no other game, or an empty one. */
+  placeFor(q, n = slot) {
+    const L = this.slots(),
+      here = L.find(g => g.n === n);
+    if (here.S?.seed === q.seed) return n;
+    return L.find(g => g.S?.seed === q.seed)?.n || (!here.S && !here.bad && n) || SLOTS.find(vacant) || n;
+  },
+  /** Puts a game in the place of the autosave of `n`. */
+  takeIn(q, n) {
+    if (!goOver(n)) return STAYS;
+    if (!setAside()) return FULL;
+    const was = S;
+    S = q;
+    F = null;
+    outfit();
+    if (!store()) {
+      S = was;
+      outfit();
+      return UNSAVED;
+    }
+    otherGame();
+    return '';
+  },
+  /** Deletes a game with all of its saves. */
+  eraseGame(n) {
+    if (n === slot) this.erase();
+    else for (const k of ['auto', 'before', ...SAVES]) localStorage.removeItem(saveKey(n, k));
+  },
   /** Sends the party over and goes after it. Returns why that cannot be done, or ''. */
   cross() {
     const why = this.stuck();
@@ -1269,7 +1389,7 @@ const game = {
   homeOf(r) {
     const L = this.slots(),
       same = L.find(q => q.S?.journey === r.journey),
-      free = L.find(q => q.n === slot && !q.S && !q.bad) || L.find(q => !q.S && !q.bad),
+      free = L.find(q => vacant(q.n) && q.n === slot) || L.find(q => vacant(q.n)),
       n = (same || free)?.n || slot;
     let before = null;
     try {
@@ -1304,10 +1424,17 @@ const game = {
   },
   /** Nobody is asked about this party any more. Its own game is still where it came from. */
   stay: r => Journey.gone(r),
-  /** Puts them in the place of the ones that are here. What the file does not have stays as it is. Returns whether they are saved. */
+  /** Where a game from a file will go: { n, keeps, takes }, with whether an autosave is there and whether it is kept as the earlier one. */
+  landing(q) {
+    const n = this.placeFor(q),
+      there = this.slots().find(g => g.n === n).S;
+    return { n, takes: !!there, keeps: !!worthKeeping(there) };
+  },
+  /** Puts them where they belong. What the file does not have stays as it is. Returns whether they are saved. */
   restore(L) {
     if (L.S) {
-      if (L.S.seed !== S?.seed) setAside();
+      goOver(this.placeFor(L.S));
+      setAside();
       S = L.S;
       otherGame();
     }
@@ -1318,7 +1445,8 @@ const game = {
     return store();
   },
   /** From the title to the story, the making of a character, and from there into the game. */
-  create() {
+  create(n = slot) {
+    into = n;
     this.begun();
     newOpening();
     newCreate();
@@ -1327,8 +1455,25 @@ const game = {
     tree(false);
   },
   start(hero, grim, extra = []) {
+    // Only now does it need its place, so that nothing is replaced if the player goes back to the title.
+    const n = into ?? slot;
+    into = null;
+    if (!goOver(n)) {
+      title = true;
+      making = false;
+      trouble = STAYS;
+      SFX.no();
+      return;
+    }
+    // Where nothing at all can be saved, a new game may still begin.
+    if (!setAside() && store()) {
+      title = true;
+      making = false;
+      trouble = FULL;
+      SFX.no();
+      return;
+    }
     title = false;
-    setAside();
     otherGame();
     S = Saga.newGame((Math.random() * 1e9) | 0, hero, grim, opt.past ? Past.bequest(readBook()) : null, {
       extra,
@@ -1339,7 +1484,8 @@ const game = {
     keepOpt();
     making = false;
     outfit();
-    store();
+    // What is left there belongs to the game that has made room.
+    if (store() && !elsewhere) dropSaves(slot);
     holdOn();
   },
   resume() {
@@ -1421,9 +1567,9 @@ const game = {
     making = false;
     SFX.tick();
   },
-  /** The game that a new one took the place of, or null. */
+  /** The earlier autosave of the game chosen now, or null. */
   get before() {
-    return kept === undefined ? (kept = setBy()) : kept;
+    return setBy();
   },
   get slot() {
     return slot;
@@ -1443,22 +1589,11 @@ const game = {
   /** Goes over to another of the three. One that could not be saved must not be left, because this window has the only copy. Returns whether it is done. */
   choose(n) {
     if (n === slot) return true;
-    if (busy || !title || (S && !store())) return false;
-    slot = n;
-    KEYS.saga = keyOf(n);
-    keepChosen(n);
-    kept = undefined;
-    S = null;
-    F = null;
-    trouble = '';
-    otherGame();
-    readSaves();
-    return true;
+    return !busy && title && goOver(n);
   },
   /** Exchanges it with the one that is played now, so that neither is lost. Returns whether it is back. */
   bringBack() {
     const q = setBy();
-    kept = undefined;
     if (!q) return false;
     const was = S,
       now = worthKeeping(S) ? S : null;
@@ -1488,6 +1623,7 @@ const game = {
     F = null;
     title = true;
     store();
+    pickAnother();
   },
   // ---------- for the dev tools: see dev.js
   get visiting() {
@@ -1564,12 +1700,15 @@ const game = {
   widen() {
     fill(filling());
   },
-  /** Deletes the saved game, from the title. */
+  /** Deletes the game chosen now, from the title. */
   erase() {
     S = null;
     F = null;
     outfit();
-    store();
+    if (!store()) return;
+    localStorage.removeItem(beforeKey());
+    dropSaves(slot);
+    pickAnother();
   },
   fight() {
     S.stage = 'fight';
@@ -1638,10 +1777,10 @@ const game = {
 const bossName = () => F.units.find(u => u.boss)?.name || 'The master of this place';
 readBook();
 readSaves();
+pickAnother();
 /** Another window has saved. On the title this one simply takes over what is there. In the middle of a game it stops. */
 addEventListener('storage', e => {
   if (e.key === KEYS.book) readBook();
-  if (e.key === beforeKey()) kept = undefined;
   if (e.key !== KEYS.saga) return;
   if (title && !making) {
     F = null;

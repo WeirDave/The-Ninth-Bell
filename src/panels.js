@@ -5,7 +5,7 @@ import { DIFF } from './data.js';
 import { STRENGTH } from './measure.js';
 import { SCENES } from './scenes.js';
 import { portrait } from './icons.js';
-import { Game, OWN, SLOTS } from './game.js';
+import { GAMES, Game, OWN, SLOTS } from './game.js';
 import { canShare, backupName, fileName, outcome, pack, pick, save, share } from '../pixel/keep.js';
 import { PARTY, gone, leave } from '../pixel/journey.js';
 import { depart, mayLeave, settle } from './journey.js';
@@ -37,14 +37,18 @@ export const Panels = {
 
   // ---- saved games ----
   slots(p, mode) {
-    const g = this.g;
-    for (const [k, n] of SLOTS) {
-      if (mode === 'save' && OWN.includes(k)) continue;
+    const g = this.g,
+      at = mode === 'save' ? Game.at : (this.tab ||= Game.at);
+    if (mode === 'save') p.append(el('p', 'note', `Game ${at}. It also saves itself, as "Autosave".`));
+    else this.gameTabs(p, at);
+    for (const [part, n] of SLOTS) {
+      if (mode === 'save' && OWN.includes(part)) continue;
+      const k = Game.name(part, at);
       const s = Game.peek(k),
         bad = !s && Game.broken(k);
-      if (k === 'before' && !s && !bad) continue;
+      if (part === 'before' && !s && !bad) continue;
       if (this.sure === k) {
-        p.append(this.replacing(k, n, s, mode));
+        p.append(this.replacing(part, n, s));
         continue;
       }
       let b;
@@ -61,7 +65,7 @@ export const Panels = {
           if (s || bad) {
             this.sure = k;
             this.draw();
-          } else this.saveTo(k, n);
+          } else this.saveTo(part, n);
         } else {
           if (!g.playing) this.whole();
           this.closeAll(true);
@@ -87,27 +91,43 @@ export const Panels = {
         p.append(r);
       }
     }
+    if (mode === 'load' && !g.playing && !Game.vacant(at)) p.append(this.deletingGame(at));
     this.files(p);
   },
-  saveTo(k, n) {
-    if (this.g.trySave(k)) {
-      this.toast('Saved', n);
-      this.closeAll();
+  /** The save that stands for a game: the autosave, or else whatever there is. */
+  faceOfGame: n => Game.names(n).map(Game.peek).find(Boolean),
+  /** The three games, one of which is shown below. */
+  gameTabs(p, at) {
+    const row = el('div', 'games');
+    for (const n of GAMES) {
+      const s = this.faceOfGame(n),
+        b = press(
+          el(
+            'button',
+            '',
+            `<b>Game ${n}</b><i>${s ? `${esc(s.name)}, level ${esc(s.level)}` : Game.vacant(n) ? 'Empty' : 'Cannot be read'}</i>`,
+          ),
+          n === at,
+        );
+      b.onclick = () => {
+        S.click();
+        this.sure = null;
+        this.tab = n;
+        this.draw();
+      };
+      row.append(b);
     }
+    p.append(row);
   },
-  /** The question before a saved game is replaced, in the place of its slot. */
-  replacing(k, n, s) {
-    const e = el(
-      'div',
-      'save empty',
-      `<span><b>Replace ${n}?</b><i>${s ? `${esc(s.name)}, level ${esc(s.level)}, is lost.` : 'The save that cannot be read is lost.'}</i></span>`,
-    );
+  /** A question with two answers. */
+  askFirst(title, words, yes, f) {
+    const e = el('div', 'save empty', `<span><b>${title}</b><i>${words}</i></span>`);
     e.append(
       this.btn(
-        'Yes, replace it',
+        yes,
         () => {
           this.sure = null;
-          this.saveTo(k, n);
+          f();
         },
         'sm pri',
       ),
@@ -121,6 +141,68 @@ export const Panels = {
       ),
     );
     return e;
+  },
+  /** Deletes the game that is shown, after a question. */
+  deletingGame(n) {
+    if (this.sure === 'delete')
+      return this.askFirst(`Delete Game ${n}?`, 'It is lost with all of its saves.', 'Yes, delete it', () => {
+        Game.erase(n);
+        this.draw();
+      });
+    const row = el('div', 'files');
+    row.append(
+      this.btn(
+        'Delete this game',
+        () => {
+          this.sure = 'delete';
+          this.draw();
+        },
+        'sm',
+      ),
+    );
+    return row;
+  },
+  /** All three are taken. One is chosen, and asked about, before the new game begins. */
+  p_again(m) {
+    const p = this.frameP(m, 'All three games are taken', 'menu');
+    p.append(el('p', '', 'Which one makes room for the new game? Nothing is replaced before that one begins.'));
+    for (const n of GAMES) {
+      const s = this.faceOfGame(n);
+      if (this.sure === n) {
+        p.append(
+          this.askFirst(
+            `Replace Game ${n}?`,
+            `Saves 1 to 3 are lost.${Game.raw(Game.name('auto', n)) ? ' The autosave is kept as "Earlier autosave".' : ''}`,
+            'Yes, replace it',
+            () => this.newGame(n),
+          ),
+        );
+        continue;
+      }
+      const b = this.slot(`Game ${n}`, s, !s);
+      b.onclick = () => {
+        S.click();
+        this.sure = n;
+        this.draw();
+      };
+      p.append(b);
+    }
+    p.append(this.btn('Back', () => this.open('title'), 'sm'));
+  },
+  saveTo(k, n) {
+    if (this.g.trySave(k)) {
+      this.toast('Saved', n);
+      this.closeAll();
+    }
+  },
+  /** The question before a saved game is replaced, in the place of its slot. */
+  replacing(k, n, s) {
+    return this.askFirst(
+      `Replace ${n}?`,
+      s ? `${esc(s.name)}, level ${esc(s.level)}, is lost.` : 'The save that cannot be read is lost.',
+      'Yes, replace it',
+      () => this.saveTo(k, n),
+    );
   },
   /** A slot in the list. */
   slot(n, s, bad) {
@@ -148,7 +230,7 @@ export const Panels = {
   /** The saved games as a file. Loading one is for the title only: during a game the next autosave would take its place. */
   files(p) {
     const g = this.g,
-      any = () => SLOTS.some(([k]) => Game.raw(k)),
+      any = () => Game.names().some(Game.raw),
       says = el(
         'p',
         'note',
@@ -156,7 +238,7 @@ export const Panels = {
       ),
       row = el('div', 'files');
     p.append(says, row);
-    const name = () => backupName((Game.peek('auto') || g.hero)?.name),
+    const name = () => backupName((Game.peek(Game.name()) || g.hero)?.name),
       keep = this.btn(
         'Save to a file',
         async () => {
@@ -200,16 +282,24 @@ export const Panels = {
               says.textContent = why;
               return;
             }
-            const name = k => SLOTS.find(q => q[0] === k)[1],
-              ks = SLOTS.map(q => q[0]).filter(k => L[k]),
+            // A single game goes where it belongs, or to an empty place.
+            const one = Object.keys(L).length === 1 && Game.partOf(Object.keys(L)[0])[1] === 'auto' && Object.values(L)[0];
+            if (one) {
+              const n = Game.placeFor(one),
+                there = Game.raw(Game.name('auto', n));
+              says.textContent = `The file holds the game of ${one.name}, level ${one.level}. ${there ? `It goes on in Game ${n}, and the autosave there is kept as "Earlier autosave".` : `It becomes Game ${n}. Nothing that is saved here is lost.`}`;
+            }
+            const name = Game.label,
+              ks = Game.names().filter(k => L[k]),
               lost = ks.filter(k => Game.raw(k));
-            says.textContent = `The file holds: ${ks.map(k => `${name(k)} (${L[k].name}, level ${L[k].level})`).join(', ')}. ${lost.length ? `What is saved here in ${lost.map(name).join(', ')} is lost.` : 'Nothing that is saved here is lost.'}`;
+            if (!one)
+              says.textContent = `The file holds: ${ks.map(k => `${name(k)} (${L[k].name}, level ${L[k].level})`).join(', ')}. ${lost.length ? `What is saved here in ${lost.map(name).join(', ')} is lost.` : 'Nothing that is saved here is lost.'}`;
             this.sure = 'file';
             row.replaceChildren(
               this.btn(
                 'Yes, load it',
                 () => {
-                  if (Game.restore(L)) this.open('saves', 'load');
+                  if (one ? Game.settleIn(one) : Game.restore(L)) this.open('saves', 'load');
                   else says.textContent = 'The browser could not save all of these games.';
                 },
                 'sm pri',
@@ -308,8 +398,9 @@ export const Panels = {
     const r = this.guest,
       p = this.frameP(m, 'A party from the pixel version', 'menu crossing'),
       [slot, s] = Game.homeOf(r),
-      auto = Game.peek('auto'),
-      old = Game.peek('before'),
+      [n] = Game.partOf(slot),
+      auto = Game.peek(Game.name('auto', n)),
+      old = Game.peek(Game.name('before', n)),
       says = el('p', 'note');
     says.role = 'status';
     let next = null;
@@ -319,14 +410,13 @@ export const Panels = {
       console.error(e);
     }
     this.faces(p, next ? next.party.map(q => ({ ch: q.ch, name: q.ch.name, cls: q.ch.cls, level: q.ch.level })) : r.party);
-    const name = k => SLOTS.find(q => q[0] === k)[1];
     p.append(
       el(
         'p',
         '',
         s
-          ? `They come back to the game that they left (${name(slot)}), and take the place of the party there. They go on in Vessen.`
-          : 'They begin in Vessen with their levels, talents, things and gold, and with what they have done so far.',
+          ? `They come back to the game that they left (${Game.label(slot)}), and take the place of the party there. They go on in Vessen.`
+          : `They begin in Vessen with their levels, talents, things and gold, and with what they have done so far. It becomes Game ${n}.`,
       ),
     );
     if (auto)
@@ -341,7 +431,7 @@ export const Panels = {
     const go = this.btn(
       'Go on with them',
       () => {
-        if (!Game.settleIn(next)) {
+        if (!Game.settleIn(next, n)) {
           says.textContent = 'This browser could not save the game. They are still waiting.';
           return;
         }
@@ -349,7 +439,7 @@ export const Panels = {
         this.guest = null;
         this.whole();
         this.closeAll(true);
-        this.loading('auto');
+        this.loading(Game.name());
       },
       'wide1 pri',
     );

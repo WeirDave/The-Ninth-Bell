@@ -344,11 +344,20 @@ export async function tour(visit) {
   await at('title with a game');
   await push('Settings');
   await at('settings with a game');
-  if (button('Delete saved game')) {
-    await push('Delete saved game');
-    await at('delete');
-    await key('Escape');
-  }
   await key('Escape');
+  await push('Load');
+  await at('load');
+  await push('Delete this game');
+  await at('delete');
+  await key('Escape');
+  await key('Escape');
+  B.game.resume();
+  B.game.menu();
+  await frame();
+  await push('Save');
+  await at('save');
+  await key('Escape');
+  await key('Escape');
+  B.game.toTitle();
   settings(false);
 }

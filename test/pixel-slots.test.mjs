@@ -1,4 +1,4 @@
-// Three games side by side: an older game is the first, each keeps what belongs to it, and none is lost on the way.
+// Three games side by side, each with an autosave and three saves of its own: an older game is the first, a new one gets an empty place, and none is lost on the way.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { begin, button, frame, key, push, saved, see, words } from './pixel-screen.mjs';
@@ -9,117 +9,215 @@ const KEY = 'ninthbell.pixel.saga',
     S.stage = 'town';
     return S;
   },
-  old = of(11, 'fighter', 'mage');
+  old = of(11, 'fighter', 'mage'),
+  older = of(12, 'thief', 'cleric');
 saved[KEY] = JSON.stringify(old);
-saved[KEY + '.before'] = JSON.stringify(of(12, 'thief', 'cleric'));
+saved[KEY + '.before'] = JSON.stringify(older);
 const B = await begin(),
   { slots } = await import('../pixel/slots.js'),
+  { settings } = await import('../pixel/screens.js'),
   { ui, W } = await import('../pixel/draw.js'),
-  seedIn = k => (saved[k] ? JSON.parse(saved[k]).seed : null);
-const to = async n => {
-  if (!B.game.title) {
-    B.game.toTitle();
+  { paused } = await import('../pixel/pause.js'),
+  read = k => (saved[k] ? JSON.parse(saved[k]) : null),
+  seedIn = k => read(k)?.seed ?? null,
+  hero = cls => of(22, cls).party[0],
+  gold = n =>
+    B.game.act(S => {
+      S.gold = n;
+    }),
+  title = async () => {
+    if (!B.game.title) B.game.toTitle();
     await frame(2);
-  }
-  await push('Saved games');
-  await push(`Game ${n}`);
-  await frame(2);
-};
+  },
+  menu = async s => {
+    if (B.game.title) B.game.resume();
+    await frame(2);
+    await key('Home');
+    await push(s);
+  };
 
-/** Every line lies on the screen, and every label within its button. */
+/** Every line lies on the screen, no two lie on each other, and every label is within its button. */
 const whole = what => {
   const L = ui.words.filter(q => q.s.trim());
-  for (const q of L) {
+  for (const [i, q] of L.entries()) {
     assert.ok(q.x >= 0 && q.x + q.w <= W, `${what}: "${q.s}" is cut`);
     const b = ui.hot.find(b => b.h === 23 && q.x + q.w / 2 >= b.x && q.x + q.w / 2 < b.x + b.w && q.y >= b.y && q.y < b.y + b.h);
     if (b) assert.ok(q.x >= b.x + 2 && q.x + q.w <= b.x + b.w - 2, `${what}: "${q.s}" is wider than its button`);
+    for (const o of L.slice(i + 1))
+      assert.ok(Math.abs(q.y - o.y) >= 8 || q.x + q.w <= o.x || o.x + o.w <= q.x || q.s === o.s, `${what}: "${q.s}" lies on "${o.s}"`);
   }
 };
 
 test('an older game is the first of the three, with the one that was set aside', async () => {
   assert.equal(B.S.seed, old.seed);
   assert.equal(B.game.slot, 1);
-  assert.ok(button('Continue'));
-  assert.ok(B.game.before);
-  assert.ok(button('Saved games'));
-});
-test('three games lie side by side', async () => {
-  await to(2);
-  assert.equal(B.S, null);
-  assert.ok(!button('Continue') && button('New game'));
-  assert.equal(B.game.before, null);
-  const two = of(22, 'cleric');
-  B.game.start(two.party[0]);
-  await frame(2);
-  const a = B.S.seed;
-  assert.equal(seedIn(KEY + '.2'), a);
-  await to(3);
-  B.game.start(of(33, 'ranger').party[0]);
-  await frame(2);
-  const c = B.S.seed;
-  await to(1);
-  assert.equal(B.S.seed, old.seed);
-  assert.ok(B.game.before);
-  B.game.resume();
-  B.game.act(S => {
-    S.gold = 777;
-  });
-  await to(2);
-  assert.equal(B.S.seed, a);
-  assert.deepEqual([seedIn(KEY), seedIn(KEY + '.2'), seedIn(KEY + '.3')], [old.seed, a, c]);
-  assert.equal(JSON.parse(saved[KEY]).gold, 777);
-  assert.notEqual(JSON.parse(saved[KEY + '.2']).gold, 777);
-});
-test('the screen tells what is in each, and works with the keys', async () => {
-  whole('the title');
-  await push('Settings');
-  whole('the settings');
-  await push('Text size: Normal');
-  whole('the settings with large text');
-  await push('Text size: Large');
-  await push('Keys');
-  whole('the keys');
-  await key('Escape');
-  await key('Escape');
-  await push('Saved games');
-  whole('the saved games');
-  assert.ok(see('Chosen now'));
-  for (const m of old.party) assert.ok(see(m.name), words().join(' | '));
-  // The first one shows the cursor on the game that is chosen now, and the second leads to the next.
-  assert.equal(B.game.slot, 2);
-  for (let i = 0; i < 2; i++) await key('Tab');
-  await key('Enter');
-  assert.ok(!slots());
-  assert.equal(B.game.slot, 3);
-  await push('Saved games');
+  for (const s of ['Continue', 'New game', 'Load']) assert.ok(button(s), s);
+  await push('Load');
+  assert.ok(see('Autosave') && see('Earlier autosave') && see('Current'));
+  whole('Load');
   await key('Escape');
   assert.ok(!slots() && B.game.title);
 });
-test('the choice is kept, a game that is deleted takes no other with it, and one that is damaged is kept', async () => {
-  assert.equal(saved['ninthbell.pixel.slot'], '3');
-  B.game.erase();
-  assert.ok(!(KEY + '.3' in saved) && saved[KEY] && saved[KEY + '.2']);
-  saved[KEY + '.3'] = '{"broken';
-  await to(1);
-  await push('Saved games');
-  assert.ok(see('cannot be read'));
-  await push('Game 3');
-  assert.equal(B.S, null);
-  assert.equal(saved[KEY + '.3.aside'], '{"broken');
-  await to(1);
+test('a new game gets an empty place by itself, and only when it begins', async () => {
+  B.game.resume();
+  gold(777);
+  await title();
+  await push('New game');
+  assert.ok(B.game.making && !slots(), 'nobody is asked');
+  assert.equal(B.game.slot, 1);
+  B.game.toTitle();
+  assert.equal(B.S.seed, old.seed, 'the way back to the title changes nothing');
+  assert.equal(B.game.fresh(), 2);
+  B.game.create(2);
+  B.game.start(hero('cleric'));
+  await frame(2);
+  assert.equal(B.game.slot, 2);
+  assert.equal(saved['ninthbell.pixel.slot'], '2');
+  assert.deepEqual([read(KEY).gold, seedIn(KEY), seedIn(KEY + '.before')], [777, old.seed, older.seed]);
+  assert.equal(seedIn(KEY + '.2'), B.S.seed);
+  assert.ok(read(KEY + '.2').when > Date.now() - 60000);
+});
+test('the player makes three saves of a game, and is asked before one is replaced', async () => {
+  gold(10);
+  await menu('Save');
+  whole('Save');
+  await push('Save 1');
+  assert.ok(see('Save 1 is written.'));
+  assert.equal(read(KEY + '.2.save.1').gold, 10);
+  await key('Escape');
+  assert.ok(!paused() && !B.game.title);
+  gold(20);
+  await menu('Save');
+  await push('Save 1');
+  assert.ok(see('Replace Save 1?'));
+  whole('the question');
+  await key('Escape');
+  assert.equal(slots(), 'save', 'Escape only leaves the question');
+  assert.equal(read(KEY + '.2.save.1').gold, 10);
+  await push('Save 1');
+  await push('Yes, replace it');
+  assert.equal(read(KEY + '.2.save.1').gold, 20);
+  await push('Save 3');
+  assert.equal(read(KEY + '.2.save.3').gold, 20);
+  assert.equal(saved[KEY + '.save.1'], undefined, 'the other game has none');
+  await push('Done');
+});
+test('a save is loaded from the menu, and what was played since is kept as the earlier autosave', async () => {
+  gold(30);
+  await menu('Load');
+  whole('Load in a game');
+  assert.ok(!button('Delete this game'), 'nothing is deleted in the middle of a game');
+  await push('Save 1');
+  await frame(2);
+  assert.ok(!slots() && !paused() && !B.game.title, words().join(' | '));
+  assert.equal(B.S.gold, 20);
+  assert.equal(read(KEY + '.2.before').gold, 30);
+  await menu('Load');
+  await push('Earlier autosave');
+  assert.equal(B.S.gold, 30);
+  assert.equal(read(KEY + '.2.before').gold, 20, 'the two change places');
+});
+test('another game is loaded from its autosave, and goes on from there', async () => {
+  const two = B.S.seed;
+  await menu('Load');
+  await push('Game 1');
+  await push('Autosave');
+  assert.deepEqual([B.S.seed, B.S.gold, B.game.slot], [old.seed, 777, 1]);
+  assert.equal(seedIn(KEY + '.2'), two);
+});
+test('an earlier game of an older version gets a place of its own when it is loaded', async () => {
+  await menu('Load');
+  await push('Earlier autosave');
+  assert.deepEqual([B.S.seed, B.game.slot], [older.seed, 3]);
+  assert.equal(seedIn(KEY), old.seed);
+  assert.equal(saved[KEY + '.before'], undefined, 'it has moved');
+});
+test('when all three are taken, the player says which one makes room, and nothing goes before the new game begins', async () => {
+  const two = seedIn(KEY + '.2');
+  await title();
+  await push('New game');
+  assert.equal(slots(), 'new');
+  assert.ok(see('All three games are taken') && !B.game.making);
+  whole('which one makes room');
+  await push('Game 2');
+  whole('the question about it');
+  await push('No');
+  assert.equal(slots(), 'new');
+  await push('Game 2');
+  await push('Yes, replace it');
+  assert.ok(B.game.making && !slots());
+  B.game.toTitle();
+  assert.equal(seedIn(KEY + '.2'), two);
+  assert.ok(saved[KEY + '.2.save.1']);
+  B.game.create(2);
+  B.game.start(hero('ranger'));
+  assert.equal(B.game.slot, 2);
+  assert.notEqual(seedIn(KEY + '.2'), two);
+  assert.equal(seedIn(KEY + '.2.before'), two);
+  for (const k of [1, 2, 3]) assert.equal(saved[`${KEY}.2.save.${k}`], undefined);
+  assert.deepEqual([seedIn(KEY), seedIn(KEY + '.3')], [old.seed, older.seed]);
+});
+test('a game is deleted with all of its saves and no other, and "Continue" goes on with one that is left', async () => {
+  B.game.saveTo(2);
+  await title();
+  await push('Load');
+  const b = button('Delete this game');
+  await push('Delete this game');
+  assert.ok(see('Delete Game 2'));
+  for (const q of ui.hot)
+    assert.ok(q.x >= b.x + b.w || q.x + q.w <= b.x || q.y >= b.y + b.h || q.y + q.h <= b.y, 'a double click answers nothing');
+  whole('the question about deleting');
+  await push('Yes, delete it');
+  assert.deepEqual(
+    Object.keys(saved).filter(k => k.startsWith(KEY + '.2')),
+    [],
+  );
+  assert.deepEqual([seedIn(KEY), seedIn(KEY + '.3')], [old.seed, older.seed]);
+  await key('Escape');
+  assert.ok(button('Continue'));
   assert.equal(B.S.seed, old.seed);
 });
-test('a game that cannot be saved is not left', async () => {
+test('a save that cannot be read is said to be there, and hides none of the others', async () => {
+  saved[KEY + '.save.2'] = '{"broken';
+  await push('Load');
+  assert.ok(see('cannot be read') && see('Autosave'));
+  whole('a broken save');
+  assert.match(B.game.loadFrom(1, 2), /cannot be read/);
+  assert.equal(B.S.seed, old.seed);
+  await key('Escape');
+  assert.equal(B.game.fresh(), 2);
+});
+test('a game in which a lost fight is the end has no saves to go back to', async () => {
+  B.game.create(2);
+  B.game.start(hero('fighter'), true);
+  assert.match(B.game.saveTo(1), /only the autosave/);
+  assert.equal(saved[KEY + '.2.save.1'], undefined);
+  await title();
+  B.game.choose(1);
+});
+test('where there is no room, nothing is left, replaced or begun without being kept', async () => {
+  await title();
   const set = localStorage.setItem;
   localStorage.setItem = () => {
     throw new Error('full');
   };
-  await push('Saved games');
+  const was = JSON.stringify(saved);
+  await push('Load');
   await push('Game 2');
+  await push('Autosave');
   assert.equal(B.game.slot, 1);
   assert.ok(see('could not be saved'));
   whole('a game that stays');
-  localStorage.setItem = set;
   await key('Escape');
+  await push('New game');
+  assert.equal(slots(), 'new', 'the player is told instead');
+  await push('Game 3');
+  await push('Yes, replace it');
+  assert.ok(see('could not be saved') && !B.game.making);
+  await key('Escape');
+  assert.ok(!settings.open());
+  assert.notEqual(B.game.saveTo(1), '');
+  localStorage.setItem = set;
+  assert.equal(JSON.stringify(saved), was);
   assert.equal(B.S.seed, old.seed);
 });

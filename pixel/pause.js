@@ -26,13 +26,14 @@ import { drawHowTo } from './help.js';
 import { drawHelpPage, helpPage } from './helppage.js';
 import { rounds } from './log.js';
 import { crossing, drawCrossing } from './crossing.js';
+import { drawSlots, slots } from './slots.js';
 
-/** What is open: '', 'menu', 'settings', 'help', 'how', 'log', 'yield' or 'cross'. */
+/** What is open: '', 'menu', 'settings', 'help', 'how', 'log', 'yield', 'cross', 'save' or 'load'. */
 let what = '',
   pick = 0,
   page = 0;
 export const paused = () => what;
-export function pause(k = 'menu') {
+export function pause(k = 'menu', G = null) {
   if (what === k) return;
   what = k;
   pick = 0;
@@ -40,10 +41,11 @@ export function pause(k = 'menu') {
   if (k === 'settings') settings(true);
   else if (k === 'help') helpPage(true);
   else if (k === 'cross') crossing('go');
+  else if (k === 'save' || k === 'load') slots(k, G);
   else SFX.tick();
 }
 /** What has pages of its own, which the title has as well. */
-const LEADS = ['settings', 'help', 'cross'];
+const LEADS = ['settings', 'help', 'cross', 'save', 'load'];
 export function goOn() {
   if (!what) return;
   // Pages that the settings and "Help" lead to may lie over them, and each is closed by itself.
@@ -65,6 +67,8 @@ function rows(G) {
   const wait = G.busy ? 'Not while somebody moves' : '';
   return [
     ['Go on', goOn],
+    ['Save', () => pause('save', G), G.unsavable()],
+    ['Load', () => pause('load', G), wait],
     ['How to fight', () => pause('how')],
     ['Settings', () => pause('settings')],
     ['Help', () => pause('help')],
@@ -89,14 +93,16 @@ function rows(G) {
 function drawMenu(G) {
   const L = rows(G),
     w = 150,
-    h = L.length * 24 + 26,
+    // In a fight there are more of them.
+    step = L.length > 8 ? 20 : 24,
+    h = L.length * step + 26,
     x = (W - w) / 2,
-    y = Math.round((227 - h) / 2);
+    y = Math.max(2, Math.round((227 - h) / 2));
   rect(0, 0, W, H, '#07050c', 0.6);
   panel(x, y, w, h, '#a88654');
   mid(W / 2, y + 8, 'The game is paused', OR);
   L.forEach(([s, f, why], i) => {
-    const b = { x: x + 12, y: y + 20 + i * 24, w: w - 24, h: 21 };
+    const b = { x: x + 12, y: y + 20 + i * step, w: w - 24, h: step - 3 };
     if (!ui.typed && inBox(b)) pick = i;
     if (pick === i) rect(b.x - 1, b.y - 1, b.w + 2, b.h + 2, GOLD);
     wideButton(b.x, b.y, b.w, s, f, !why, b.h);
@@ -188,6 +194,15 @@ export function drawPause(G) {
     else what = '';
   } else if (what === 'cross') {
     if (crossing()) drawCrossing(G);
+    else what = '';
+  } else if (what === 'save' || what === 'load') {
+    if (slots())
+      drawSlots(G, () => {
+        if (G.busy) return false;
+        what = ''; // The page stays open, and lies over the title until the save is read.
+        G.toTitle();
+        return true;
+      });
     else what = '';
   } else if (what === 'how') drawHowTo(G, goOn);
   else if (what === 'log') drawLog(G);

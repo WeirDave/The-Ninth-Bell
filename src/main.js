@@ -2,7 +2,7 @@
 import { Pace, suits, timing } from './graphics.js';
 import * as THREE from 'three';
 import { UI } from './ui.js';
-import { Game, SLOTS } from './game.js';
+import { Game } from './game.js';
 import { Builder, Rig, charSpec, mat, box, cyl } from './models.js';
 import { bellShape } from './props.js';
 import { headstock, bearings, BEAM, DROP, SWING } from './hanger.js';
@@ -180,7 +180,7 @@ const GO_ON = 'ninthbell.goOn',
   };
 /** The ways out. The page is always loaded anew, because nothing of what is there can be trusted. */
 const waysOut = () => [
-  ...(Game.peek('auto')
+  ...(Game.peek(Game.name())
     ? [
         [
           'Load the last autosave',
@@ -197,8 +197,8 @@ const waysOut = () => [
       location.reload();
     },
   ],
-  ...(SLOTS.some(([k]) => Game.raw(k))
-    ? [['Save to a file', async () => outcome(await save(backupName(Game.peek('auto')?.name), Game.toFile()))]]
+  ...(Game.names().some(Game.raw)
+    ? [['Save to a file', async () => outcome(await save(backupName(Game.peek(Game.name())?.name), Game.toFile()))]]
     : []),
 ];
 // A game that has failed saves nothing more, or it could spoil the autosave.
@@ -282,9 +282,9 @@ g.warm(T.scene, T.cam)
   .then(firstChoice)
   .finally(() => {
     shown();
-    if (next(false) && Game.peek('auto')) {
+    if (next(false) && Game.peek(Game.name())) {
       ui.closeAll(true);
-      ui.loading('auto');
+      ui.loading(Game.name());
     }
   });
 const pace = new Pace();

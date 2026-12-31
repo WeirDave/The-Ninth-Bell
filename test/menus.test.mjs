@@ -271,7 +271,7 @@ test('Settings, Inventory, a shop and Save without a mouse', async () => {
   key('Escape');
   key('Escape');
   go(U, 'Save');
-  go(U, /^Slot 1/);
+  go(U, /^Save 1/);
   assert.ok(U.M.Game.peek('1'));
 });
 

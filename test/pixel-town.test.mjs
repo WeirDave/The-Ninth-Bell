@@ -1772,18 +1772,9 @@ test('no words lie over others on the title and in its settings, whatever is sav
       rows[n].fn();
       check(`row ${n + 1}, click ${i + 1}`);
     }
-  ui.hot.find(b => b.w === 107).fn();
-  check('Delete saved game');
-  settings(false);
-  check('back in the settings');
   ui.hot.find(b => b.s === 'Done').fn();
   check('Done');
   assert.equal(ui.hot.filter(b => b.w === 228).length, 0, '"Done" leads back to the title');
-  ui.now += 5000;
-  ui.hot.find(b => b.s === 'New game').fn();
-  check('New game');
-  const told = s => words.some(q => q[2] === tw(s) + 1 || q[2] === tw(s));
-  assert.ok(told('The saved game is kept, and can be brought back under "Settings"'), 'what happens to it is said');
   ui.now += 5000;
 });
 
@@ -1839,9 +1830,6 @@ test('"Earlier games" is on the title once a game has ended, and its pages fit w
       if (i) assert.ok(b.y > L[i - 1].y || b.x >= L[i - 1].x + L[i - 1].w);
     }
     if (S) {
-      ui.hot[1].fn();
-      draw();
-      assert.ok(tw('Yes, start again') <= ui.hot[1].w - 6, 'the question fits the button');
       assertApart();
     }
     opener().fn();
@@ -1953,7 +1941,7 @@ test('a downloaded copy has "3D version" beside "Quit", and room for every butto
     done.levels = { ...done.levels, 6: { things: [{ id: 'girl', k: 'event', event: 'ysolde', used: true }], rooms: [] } };
     for (const S of [null, game('mage', 100), done])
       for (const book of [[], [{}]]) {
-        const G = { S, book, slots: {}, resume() {}, create() {}, erase() {}, quit() {}, leave() {} };
+        const G = { S, book, resume() {}, create() {}, erase() {}, quit() {}, leave() {} };
         ui.now += 10000;
         ui.hot = [];
         words.length = 0;
@@ -1963,7 +1951,7 @@ test('a downloaded copy has "3D version" beside "Quit", and room for every butto
         assert.deepEqual(labels, [
           ...(S === done ? ['The last page'] : S ? ['Continue'] : []),
           'New game',
-          'Saved games',
+          'Load',
           ...(book.length ? ['Earlier games'] : []),
           'Settings',
           'Help',
@@ -1981,7 +1969,7 @@ test('a downloaded copy has "3D version" beside "Quit", and room for every butto
           G.resume = () => n++;
           all[0].fn();
           assert.equal(n, 1, 'the way back to the last page');
-        } else assert.ok(tw('Yes, start again') + 6 <= 108, 'the question fits');
+        }
         notThere();
         words.length = 0;
         drawTitle(G);
@@ -1990,65 +1978,6 @@ test('a downloaded copy has "3D version" beside "Quit", and room for every butto
   } finally {
     globalThis.location = was;
   }
-  assert.deepEqual(over, []);
-});
-
-test('a saved game is deleted with a button of its own, after a question that can be refused', async () => {
-  const { drawTitle, settings } = await import('../pixel/screens.js'),
-    S = game('mage', 100),
-    gone = [];
-  const G = {
-    S,
-
-    resume() {},
-    create() {},
-    erase: () => {
-      gone.push(1);
-      G.S = null;
-    },
-  };
-  const draw = () => {
-      ui.now += 100;
-      ui.hot = [];
-      words.length = 0;
-      drawTitle(G);
-    },
-    at = (w, y) => ui.hot.filter(b => b.w === w && (!y || b.y === y)),
-    rows = () => at(228).length;
-  const says = s => words.some(q => q[2] === tw(s) || q[2] === tw(s) + 1);
-  settings(true);
-  draw();
-  assert.equal(rows(), 12, 'every row is an option');
-  assert.equal(at(107).length, 1);
-  const opener = at(107)[0];
-  {
-    const b = opener;
-    b.fn();
-    draw();
-    assert.equal(rows(), 0, 'the question stands alone');
-    assert.equal(ui.hot.length, 2);
-    for (const q of ui.hot)
-      assert.ok(q.y >= b.y + b.h || q.y + q.h <= b.y || q.x >= b.x + b.w || q.x + q.w <= b.x, 'a double click answers nothing');
-    ui.hot[1].fn();
-    draw();
-    assert.equal(rows(), 12, '"No, keep it" leads back to the settings');
-    b.fn();
-    assert.equal(settings(false), true);
-    assert.ok(settings.open(), 'Esc leaves only the question');
-    draw();
-    assert.equal(rows(), 12);
-  }
-  assert.deepEqual(gone, [], 'nothing has been deleted so far');
-  opener.fn();
-  draw();
-  assert.ok(says('The party is in Vessen.'));
-  ui.hot[0].fn();
-  assert.deepEqual(gone, [1]);
-  draw();
-  assert.ok(says('The saved game is deleted.'));
-  assert.equal(at(107).length, 0, 'nothing is left to delete');
-  settings(false);
-  assert.ok(!settings.open());
   assert.deepEqual(over, []);
 });
 
