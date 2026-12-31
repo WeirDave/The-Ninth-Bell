@@ -1,5 +1,5 @@
 // A conversation and a note in large text. What does not fit on one page goes on to the next, and the answers follow the words.
-import { CR, DIM, GOLD, OR, button, g, inBox, keyed, mid, panel, rect, text, touch, tw, ui, wideButton, wrap } from './draw.js';
+import { CR, DIM, GOLD, OR, button, cursorAt, g, inBox, keyed, mid, panel, rect, text, touch, tw, ui, wideButton, wrap } from './draw.js';
 import { LH, LW, zoomed } from './large.js';
 import { SFX } from './sound.js';
 
@@ -82,6 +82,7 @@ export function drawBigTalk(key, o) {
       if (!touch) text(10, y + 4, a.i + 1, a.live ? OR : '#948aa2');
       a.L.forEach((s, i) => text(20, y + 4 + i * 10, s, !a.live || a.dim ? DIM : CR));
       button(b.x, b.y, b.w, b.h, a.f);
+      if (a.start) cursorAt('start');
       y += b.h + 2;
     }
     foot(o.next);

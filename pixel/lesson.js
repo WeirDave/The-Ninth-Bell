@@ -195,6 +195,7 @@ export function lessonFor(F, u, { done = {}, near: foe = null, keys = false, key
     };
   if (!done.both && done.hit)
     return { k: 'both', t: 'Everybody can walk (the blue dot) and act (the gold dot) once in a turn, in either order.' };
+  if (!done.suggest) return { k: 'suggest', t: 'Not sure what to do? "Suggest" shows a good move for whoever has the turn, and says why.' };
   if (!done.second && F.foes.length > 1)
     return {
       k: 'second',

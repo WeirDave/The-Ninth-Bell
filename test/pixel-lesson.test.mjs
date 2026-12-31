@@ -316,7 +316,7 @@ const beside = (classes, edit) => {
 };
 test('every lesson has its moment, and one that does not fit is left out', () => {
   const seen = {},
-    all = done => ({ walk: 1, hit: 1, both: 1, second: 1, sides: 1, odds: 1, defend: 1, cover: 1, end: 1, ...done }),
+    all = done => ({ walk: 1, hit: 1, both: 1, suggest: 1, second: 1, sides: 1, odds: 1, defend: 1, cover: 1, end: 1, ...done }),
     say = (F, u, o = {}) => {
       const l = lessonFor(F, u, { near: F.foes[0], done: {}, ...o });
       if (l) seen[l.k] = l;
@@ -339,7 +339,8 @@ test('every lesson has its moment, and one that does not fit is left out', () =>
     [mage, 'cantrip'],
   ])
     assert.equal(say(F, u, { done: all({ [k]: 1 }) }), undefined, 'each is said once');
-  const own = { challenge: 1, dagger: 1, turn: 1, cantrip: 1 };
+  assert.equal(say(F, fighter, { done: all({ suggest: 0 }) }), 'suggest');
+  const own = { suggest: 1, challenge: 1, dagger: 1, turn: 1, cantrip: 1 };
   assert.equal(say(F, fighter, { done: { walk: 1, hit: 1, both: 1, ...own } }), 'sides');
   assert.equal(say(F, mage, { done: { walk: 1, hit: 1, both: 1, ...own } }), 'odds', 'a mage does not stand on the other side');
   assert.equal(say(F, fighter, { near: null, done: all({ ...own, defend: 0 }) }), 'defend');
@@ -364,7 +365,7 @@ test('every lesson has its moment, and one that does not fit is left out', () =>
   assert.equal(say(F, fighter), 'round');
   assert.deepEqual(
     Object.keys(seen).sort(),
-    'both cantrip challenge cover dagger defend end heal hit mark odds round second sides turn walk'.split(' ').sort(),
+    'both cantrip challenge cover dagger defend end heal hit mark odds round second sides suggest turn walk'.split(' ').sort(),
   );
   F.over = 'won';
   assert.equal(say(F, fighter), undefined);

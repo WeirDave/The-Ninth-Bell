@@ -32,6 +32,7 @@ import { ICON } from './icons.js';
 import { mayAdd, extrasOpen, openExtras, drawExtras, extrasKey, newExtras, chosenExtras } from './extras.js';
 import { blink, motion } from './motion.js';
 import { nameable } from './letters.js';
+import { cap } from './keys.js';
 import { SFX } from './sound.js';
 import { TREE, TALENTS, named } from './talents.js';
 import { opt, keepOpt } from './screens.js';
@@ -102,8 +103,13 @@ const blank = () => ({
 });
 let C = blank(),
   last = null;
+/** When the page came up, or when a key that was still meant for the story was last pressed. */
+let hurried = null;
+/** How long after that such a key still belongs to the story. */
+const HURRY = 1000;
 export function newCreate() {
   C = blank();
+  hurried = null;
   newExtras();
 }
 
@@ -581,6 +587,7 @@ export function drawCreate(G) {
     drawExtras();
     return;
   }
+  hurried ??= ui.now;
   if (!C.ab) {
     throwDice(rollFor(C.cls, C.race, r));
     C.name ||= nameFor(C.race, r);
@@ -702,10 +709,15 @@ export function createKey(e) {
     return true;
   }
   if (/^(\p{L}|[' -])$/u.test(k)) {
+    // Whoever hurried through the story with this key has not begun to type a name.
+    if (!C.own && [' ', cap('F').toLowerCase()].includes(k.toLowerCase()) && ui.now - (hurried ?? ui.now) < HURRY) {
+      hurried = ui.now;
+      return true;
+    }
     // The first letter replaces a name that was only a suggestion.
     const c = nameable(k),
       n = ((C.own ? C.name : '') + c).trimStart();
-    if (c && fits(n)) {
+    if (c && fits(n) && (n || C.own)) {
       C.name = n;
       C.own = true;
     } else SFX.no();

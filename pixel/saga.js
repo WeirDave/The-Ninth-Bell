@@ -888,8 +888,10 @@ function gain(S, o) {
   if (o.k === 'find') {
     packOf(m).push(o.id);
     S.says = `${GEAR[o.id].n} (${kindWord(o.id)}) is in the bag of ${m.name} now. Choose the portrait of ${m.name} to equip it, or to give it to somebody else.`;
-  } else if (o.k === 'plus') improve(m, o.slot);
-  else if (o.k === 'potion') S.potions += o.n;
+  } else if (o.k === 'plus') {
+    improve(m, o.slot);
+    S.says = [S.says, `${m.name} uses the ${called(m, o.slot)} from now on.`].filter(Boolean).join(' ');
+  } else if (o.k === 'potion') S.potions += o.n;
   else if (o.k === 'gold') S.gold += o.n;
   else for (const q of S.party) mend(q, Math.ceil(maxOf(q) * 0.35));
 }

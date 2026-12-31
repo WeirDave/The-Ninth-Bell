@@ -136,7 +136,7 @@ function party(G, supplies) {
     quiet: tree.open,
     plain: rising(G.S) || (G.S.stage === 'reward' && G.S.rises?.length > 0),
     shut: tree.open,
-    button: tree.open ? { n: 'Done', f: () => tree(false) } : undefined,
+    button: tree.open ? { n: 'Done', f: () => tree(false), start: !G.S.party.some(Saga.pointsOf) } : undefined,
   });
 }
 
@@ -1022,6 +1022,9 @@ function drawSkills(G) {
     text(66, y + 10 + t, o.d, o.why ? DIM : '#d0c4c8');
     button(24, y, 432, h - 1, () => trySkill(G, o), { skill: o.k });
   });
+  // In the first few rooms the word "check" is explained, if there is room for it.
+  if (S.tally.fights < 3 && first.length < 6)
+    text(24, 47 + first.length * h, 'A check is a roll of a twenty-sided die. A high ability score helps.', DIM);
   text(24, 168, 'Open the door: the party goes in, and nothing more can be tried', OR);
   const w = (432 - (ways.length - 1) * 6) / ways.length,
     over = ways.find(q => q.skill === ui.tip?.skill);

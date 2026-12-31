@@ -142,7 +142,7 @@ const ONE = 177,
   WAYS = { bag: [355, 30], talents: [386, 45], journal: [432, 45] };
 /** Everybody in the party, one of them larger, what the party has, and the ways to its pages. The first click on a portrait chooses that person, and the next one
  *  opens the page about them. `o.on` is who is chosen instead, and `o.pick` is called with whoever is clicked. `o.empty` is called for a free place, and
- *  `o.button` = { n, f } takes the place of "Talents". `o.plain` leaves "Talents" out of use, where a new level is told and its own screen leads there.
+ *  `o.button` = { n, f, start } takes the place of "Talents". `o.plain` leaves "Talents" out of use, where a new level is told and its own screen leads there.
  *  `o.order` puts the buttons for the order of the party in the place of the larger person, on pages that show that person anyway.
  *  `o.quiet` leaves out the words over a portrait that is pointed at. `o.supplies` = { potion, camp } has what can be used on the way, or null where it cannot. */
 export function drawParty(G, o = {}) {
@@ -223,6 +223,7 @@ export function drawParty(G, o = {}) {
       }),
   );
   at('talents', o.button && !o.button.key ? null : 'star', B.n, B.key, B.f, p > 0 && !o.button && !o.plain && blink(ui.now, 350));
+  if (o.button?.start) cursorAt('start');
   at('journal', 'book', 'Journal', cap('J'), G.journal && !o.shut && ['town', 'walk'].includes(S.stage) && (() => G.journal()));
   const tip = !o.quiet && !ui.typed && ui.tip,
     over = tip && S.party.find(m => m.id === tip.member),
@@ -441,6 +442,7 @@ export function drawTalk(G, talk, behind = () => false) {
     });
   } else {
     if (T.gains.length) mid(BOX.x + BOX.w / 2, BOX.y + 95, T.gains.join(', '), '#ffe9a0');
+    const begins = startOf(O);
     O.forEach((o, i) => {
       if (age < heard.end + i * NEXT) return;
       const y = 138 + i * 22,
@@ -462,6 +464,7 @@ export function drawTalk(G, talk, behind = () => false) {
         }
         pickAnswer(G, o);
       });
+      if (i === begins) cursorAt('start');
     });
     if (!O.length) wideButton(W / 2 - 60, 152, 120, keyed('Go on'), () => leave(G, goOn));
   }
@@ -498,6 +501,17 @@ const noteOn = o => {
       .join(', ')
   );
 };
+/**
+ * The answer that the cursor begins on: the first one. Once that has been asked before, it is the first that is new and asks for nothing, or else the one that
+ * leads away, or "yes" would go round in the same questions for ever.
+ */
+const startOf = O =>
+  O[0]?.asked
+    ? Math.max(
+        0,
+        O.findIndex(o => !noteOn(o)),
+      )
+    : 0;
 /** The same conversation in large text. Everything is there at once, on as many pages as it takes. */
 function drawLarge(G, talk, { key, words, title, picture }) {
   const S = G.S,
@@ -530,13 +544,14 @@ function drawLarge(G, talk, { key, words, title, picture }) {
       : O.length
         ? null
         : () => leave(G, goOn),
-    answers: O.map(o => {
+    answers: O.map((o, i) => {
       const who = o.live && ((o.o.need || {}).cls || o.o.check) && o.who?.name,
         note = noteOn(o);
       return {
         t: `${o.n}${note || who ? ` (${[who, note].filter(Boolean).join(': ')})` : ''}`,
         live: !o.why,
         dim: o.asked,
+        start: i === startOf(O),
         f: () => {
           if (o.why) {
             SFX.no();

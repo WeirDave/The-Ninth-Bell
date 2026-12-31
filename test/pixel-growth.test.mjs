@@ -397,11 +397,14 @@ test('F learns, and pressed again goes on to what is still open and to the next 
   draw(G);
   assert.equal(who(), c.id, 'past the one who has nothing to choose');
   assert.equal(JSON.stringify(a.ab), had);
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 6 && tree.open; i++) {
     key(G, 'f');
     draw(G);
   }
   assert.equal(c.points + c.raise, 0);
+  assert.ok(!tree.open, 'with nothing left to choose it closes the page');
+  Growth.openGrowth(S, c.id);
+  draw(G);
   assert.equal(JSON.stringify(a.ab), had);
   assert.equal(a.talents.length, 2);
   const T = c.fresh[0];

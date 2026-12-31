@@ -893,7 +893,9 @@ let leaving = null;
 /** At the inn: whether the list for comparing people is open. */
 let comparing = false,
   /** And whether the page with a suggested party is. */
-  suggesting = false;
+  suggesting = false,
+  /** The game (its seed) in which that page was put away or somebody was chosen, so that the cursor does not lead back to it. */
+  declined = null;
 /** Which place is open: 'inn', 'forge', 'chapel', 'shop', 'gate', or null for the street. */
 export const inPlace = () => place;
 export function openPlace(k = null) {
@@ -2008,6 +2010,7 @@ const INSIDE = {
         () => {
           SFX.tick();
           picked = q.id;
+          declined = S.seed;
         },
         { hire: q.id },
       );
@@ -2028,6 +2031,8 @@ const INSIDE = {
           true,
           16,
         );
+      // Whoever has nobody yet begins here, and not at a button that hires the first person in the row.
+      if (!ui.tip?.known && unsure(S)) cursorAt('start');
     } else if (m.line && !ui.tip?.known) {
       const said = wrap(`"${m.line}"`, 350),
         w = Math.max(...said.map(tw));
@@ -2046,6 +2051,7 @@ const INSIDE = {
     keys = d => {
       const i = L.findIndex(q => q.id === picked);
       picked = L[(i + d + n) % n]?.id ?? picked;
+      declined = S.seed;
     };
   },
   forge(G) {
@@ -2456,7 +2462,7 @@ function sheet(G, m, mine, y) {
       !no,
       19,
     );
-    if (!no) cursorAt();
+    if (!no && !unsure(S)) cursorAt();
   } else if (m === leaderOf(S.party)) mid(405, y + 53, "The party's leader", DIM);
   else if (ask) {
     wideButton(
@@ -2531,6 +2537,8 @@ function hireSuggested(G) {
   hiredAt = ui.now;
   suggesting = false;
 }
+/** Whether the cursor at the inn begins on the suggested party: until that page was put away, or somebody was chosen. */
+const unsure = S => S.party.length === 1 && !S.deepest && declined !== S.seed && Shop.balanced(S).hire.length > 0;
 /** The party as it would be with everybody whom Shop.balanced() names, side by side, and one button that hires them. */
 function suggested(G) {
   const S = G.S,
@@ -2544,6 +2552,7 @@ function suggested(G) {
     close = () => {
       SFX.tick();
       suggesting = false;
+      declined = S.seed;
     };
   drawRoom('inn');
   rect(0, 28, W, 200, '#0a080e', 0.55);
@@ -2758,6 +2767,7 @@ export function townKey(G, e) {
       else mark(null);
     } else if (wall || comparing || suggesting) {
       SFX.tick();
+      if (suggesting) declined = G.S.seed;
       pouring = null;
       comparing = false;
       suggesting = false;
@@ -2779,6 +2789,11 @@ export function townKey(G, e) {
   }
   if (suggesting) {
     hireSuggested(G);
+    return true;
+  }
+  if (place === 'inn' && unsure(G.S)) {
+    SFX.tick();
+    suggesting = true;
     return true;
   }
   if (place === 'inn' && G.S.recruits.some(m => m.id === picked && !Shop.whyHire(G.S, m.id))) {

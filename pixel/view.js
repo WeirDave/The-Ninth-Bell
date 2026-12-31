@@ -1753,6 +1753,7 @@ function askHint() {
   ab = cursor = null;
   armed = '';
   hint = { s, plan: planOf(F, sel, s), snap, sel };
+  learnt(S, 'suggest');
   // What is announced across the room would hide it, and F would then do something that nobody has read.
   banner = null;
   SFX.tick();
