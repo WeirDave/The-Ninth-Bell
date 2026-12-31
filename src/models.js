@@ -1,7 +1,9 @@
 // Character and creature models, built in code: one skinned mesh per actor, posed procedurally.
 import * as THREE from 'three';
 import { propMaterial } from './gfx.js';
-import { DRESS, BUILDS } from './looks.js';
+import { BUILDS, dressOf } from './looks.js';
+import { isA } from '../pixel/classes.js';
+import { wears } from '../pixel/party.js';
 import { clamp, lerp, smooth } from './util.js';
 import { BASES } from './items.js';
 import { figure, METAL } from './figure.js';
@@ -259,8 +261,10 @@ export function weaponParts(b, base, m, bone = 0, o = {}) {
       }
       break;
     case 'shortbow':
+    case 'composite':
     case 'longbow': {
-      const L = base === 'longbow' ? 0.82 : 0.58;
+      const L = base === 'longbow' ? 0.82 : base === 'composite' ? 0.66 : 0.58,
+        horn = base === 'composite';
       for (const s of [1, -1])
         for (let i = 0; i < 6; i++) {
           const t0 = i / 6,
@@ -282,12 +286,124 @@ export function weaponParts(b, base, m, bone = 0, o = {}) {
               Math.hypot(y1 - y0, z1 - z0) * 1.08,
               0.019 - t0 * 0.009,
             ),
-            o.plus ? '#6e4a2a' : WOOD,
+            horn && i > 3 ? BONE : horn ? '#3a2418' : o.plus ? '#6e4a2a' : WOOD,
             mW,
           );
         }
+      // The tips of this one bend forward again.
+      if (horn) for (const s of [1, -1]) A(cyl(1, 1, 6), mat(0, s * (L + 0.04), -0.23, s * 0.65, 0, 0, 0.011, 0.13, 0.011), BONE, mBone);
       A(cyl(1, 1, 4), mat(0, 0, -0.26, 0, 0, 0, 0.003, L * 2, 0.003), '#d8d0b8', mL);
       A(cyl(1, 1, 7), mat(0, 0, 0, 0, 0, 0, 0.024, 0.13, 0.024), LEATH, mL);
+      break;
+    }
+    case 'spear':
+      haft(1.75, 0.3);
+      A(cyl(1, 1, 10), mat(0, 1.19, 0, 0, 0, 0, 0.026, 0.14, 0.026), IRON, mI);
+      A(blade(0.34, 0.042, 0.014, 0.24), mat(0, 1.24), bc, mm);
+      break;
+    case 'trident':
+      haft(1.7, 0.27);
+      A(cyl(1, 1, 10), mat(0, 1.12, 0, 0, 0, 0, 0.026, 0.12, 0.026), IRON, mI);
+      A(box(), mat(0, 1.19, 0, 0, 0, 0, 0.27, 0.03, 0.03), bc, mm);
+      for (const x of [-0.12, 0, 0.12]) {
+        A(cyl(1, 1, 7), mat(x, 1.32, 0, 0, 0, 0, 0.012, 0.25 + (x ? 0 : 0.06), 0.012), bc, mm);
+        A(cone(5), mat(x, 1.48 + (x ? 0 : 0.03), 0, 0, 0, 0, 0.027, 0.11, 0.02), bc, mm);
+      }
+      break;
+    case 'pike':
+      haft(2.5, 0.6, 0.019);
+      A(cyl(1, 1, 10), mat(0, 1.8, 0, 0, 0, 0, 0.024, 0.34, 0.024), IRON, mI);
+      A(blade(0.26, 0.026, 0.016, 0.2), mat(0, 1.94), bc, mm);
+      break;
+    case 'lucerne':
+      haft(1.9, 0.35);
+      A(cyl(1, 1, 10), mat(0, 1.12, 0, 0, 0, 0, 0.027, 0.26, 0.03), IRON, mI);
+      A(box(), mat(0, 1.14, 0.09, 0, 0, 0, 0.055, 0.06, 0.13), bc, mm);
+      // Four short claws in front, a beak behind and a spike on top.
+      for (const x of [-0.022, 0.022])
+        for (const y of [-0.024, 0.024]) A(cone(4), mat(x, 1.14 + y, 0.19, 1.57, 0, 0, 0.018, 0.09, 0.018), bc, mm);
+      A(cone(5), mat(0, 1.14, -0.13, -1.75, 0, 0, 0.032, 0.22, 0.022), bc, mm);
+      A(cone(5), mat(0, 1.42, 0, 0, 0, 0, 0.024, 0.36, 0.024), bc, mm);
+      break;
+    case 'bo':
+      haft(1.7, 0.2, 0.016);
+      for (const y of [-0.05, 0.45]) A(cyl(1, 1, 8), mat(0, y, 0, 0, 0, 0, 0.0195, 0.18, 0.0195), LEATH, mL);
+      break;
+    case 'whip':
+      A(cyl(1, 1, 8), mat(0, 0.02, 0, 0, 0, 0, 0.018, 0.26, 0.018), LEATH, mL);
+      A(sph(8, 6), mat(0, -0.12, 0, 0, 0, 0, 0.026), o.plus ? BRASS : IRON, mB);
+      // The lash hangs in loops from the hand.
+      A(
+        memo('lash', () =>
+          tube(
+            Array.from({ length: 64 }, (_, i) => {
+              const t = i / 63,
+                a = t * 15,
+                r = 0.05 + 0.11 * Math.min(1, t * 3);
+              return [0.012 * Math.sin(a * 0.5), 0.15 + r * (1 - Math.cos(a)) + t * 0.05, 0.16 * t + r * Math.sin(a)];
+            }),
+            t => 0.013 * (1 - t * 0.75),
+            6,
+          ),
+        ),
+        mat(),
+        gl || '#6b4629',
+        gl ? bl : mL,
+      );
+      break;
+    case 'stiletto':
+      A(cone(4), mat(0, 0.24, 0, 0, 0.785, 0, 0.0135, 0.36, 0.0135), bc, mm);
+      A(cyl(1, 1, 6), mat(0, 0.065, 0, 0, 0, 1.57, 0.009, 0.1, 0.009), o.plus ? BRASS : IRON, mB);
+      A(cyl(1, 1, 7), mat(0, 0, 0, 0, 0, 0, 0.014, 0.12, 0.014), '#241c1a', mL);
+      A(sph(8, 6), mat(0, -0.075, 0, 0, 0, 0, 0.02), o.plus ? BRASS : IRON, mB);
+      break;
+    case 'knives':
+      for (const [x, r] of [
+        [0, 0],
+        [0.035, -0.3],
+        [-0.035, 0.3],
+      ]) {
+        A(blade(0.19, 0.024, 0.008, 0.11), mat(x, 0.05, 0, 0, 0, r), bc, mm);
+        A(box(), mat(x * 0.7, -0.01, 0, 0, 0, r, 0.022, 0.13, 0.012), IRON, mI);
+      }
+      break;
+    case 'knife':
+      A(blade(0.2, 0.026, 0.008, 0.12), mat(0, 0.03), bc, mm);
+      A(box(), mat(0, -0.03, 0, 0, 0, 0, 0.022, 0.13, 0.012), IRON, mI);
+      break;
+    case 'javelins':
+    case 'javelin':
+      haft(1.25, 0.05, 0.0125);
+      A(cone(5), mat(0, 0.76, 0, 0, 0, 0, 0.024, 0.2, 0.024), bc, mm);
+      A(cyl(1, 1, 8), mat(0, 0.03, 0, 0, 0, 0, 0.0165, 0.17, 0.0165), LEATH, mL);
+      break;
+    case 'blowgun':
+      A(cyl(1, 1, 10), mat(0, 0.42, 0, 0, 0, 0, 0.016, 1.15, 0.016), '#9a7a44', mW);
+      for (const y of [0.08, 0.4, 0.72]) A(cyl(1, 1, 10), mat(0, y, 0, 0, 0, 0, 0.0185, 0.05, 0.0185), LEATH, mL);
+      A(cyl(0.7, 1, 10), mat(0, -0.17, 0, 0, 0, 0, 0.026, 0.05, 0.026), BONE, mBone);
+      break;
+    case 'staffsling':
+      haft(1.5, 0.3, 0.019);
+      // The two cords and the pouch at the end of the staff, with a stone in it.
+      for (const s of [-1, 1]) A(cyl(1, 1, 5), mat(s * 0.026, 0.9, 0.055, 0.22, 0, s * 0.14, 0.005, 0.34, 0.005), LEATH, mL);
+      A(sph(10, 7), mat(0, 0.72, 0.09, 0, 0, 0, 0.062, 0.045, 0.055), LEATH, mL);
+      A(sph(8, 6), mat(0, 0.75, 0.09, 0, 0, 0, 0.045), gl || '#8a8580', gl ? bl : mL);
+      break;
+    case 'crossbow':
+    case 'handbow': {
+      // Held by the stock, which lies along Z and points to the front.
+      const S = base === 'crossbow' ? 1 : 0.58,
+        w = 0.36 * S;
+      A(box(), mat(0, 0, 0.08 * S, 0, 0, 0, 0.05 * S, 0.06 * S, 0.7 * S), o.plus ? '#6e4a2a' : WOOD, mW);
+      A(box(), mat(0, -0.035 * S, -0.26 * S, 0.25, 0, 0, 0.05 * S, 0.09 * S, 0.2 * S), o.plus ? '#6e4a2a' : WOOD, mW);
+      for (const s of [-1, 1]) {
+        A(box(), mat(s * w * 0.5, 0.02, 0.38 * S, 0, s * 0.3, 0, w * 1.06, 0.035 * S, 0.028 * S), bc, mm);
+        A(box(), mat(s * w * 0.5, 0.036 * S, 0.17 * S, 0, -s * 0.24, 0, w * 1.03, 0.006, 0.006), '#d8d0b8', mL);
+      }
+      A(torus(0.16), mat(0, 0, 0.47 * S, 0, 0, 0, 0.05 * S), IRON, mI);
+      A(box(), mat(0, -0.07 * S, -0.04 * S, 0.35, 0, 0, 0.012, 0.09 * S, 0.016), IRON, mI);
+      A(cyl(1, 1, 5), mat(0, 0.042 * S, 0.27 * S, 1.57, 0, 0, 0.008, 0.36 * S, 0.008), '#c9c2b0', mW);
+      A(cone(4), mat(0, 0.042 * S, 0.48 * S, 1.57, 0, 0, 0.015, 0.06, 0.015), IRON, mI);
       break;
     }
     case 'sling':
@@ -1375,39 +1491,42 @@ export function charSpec(ch) {
     B = i => (i ? BASES[i.base] : null);
   const main = E.main?.base,
     off = B(E.off),
-    two = B(E.main)?.hands === 2;
+    // By the numbers of the pixel version, some of these leave a hand free, and `putOn` has seen to it.
+    two = B(E.main)?.hands === 2 && !ch.measured;
   const race = BUILDS[ch.race] || {},
-    D = DRESS[ch.cls] || DRESS.fighter,
+    // Somebody of two classes looks like the half whose armour they wear, and carries the things of both.
+    cls = wears(ch.cls),
+    D = dressOf(ch.cls),
     own = L.cloak && L.cloak !== '#4a1f1c' ? L.cloak : D.cloak || '#4a1f1c',
     male = ch.sex === 'm';
-  const arm = E.armor ? E.armor.base : ch.cls === 'mage' ? 'robe' : 'cloth';
+  const arm = E.armor ? E.armor.base : cls === 'mage' ? 'robe' : 'cloth';
   const rob = E.armor?.key === 'scholar' ? '#1d2a4a' : L.cloth || '#3e4a3a';
   return {
     kind: 'person',
     sculpt: 1,
-    garb: ch.cls,
+    garb: cls,
     barefoot: ch.race === 'halfling' ? 1 : 0,
-    mane: male && (ch.race === 'elf' || ch.cls === 'mage') ? 1 : 0,
-    vary: ch.cls !== 'fighter',
+    mane: male && (ch.race === 'elf' || cls === 'mage') ? 1 : 0,
+    vary: cls !== 'fighter',
     face: L.face || FACES[ch.name],
     hairdo:
       L.hairdo ||
       (ch.race === 'elf' ? 'mane' : ch.race === 'dwarf' && !male ? 'plaits' : 0) ||
       { Wren: 'braid', Isaude: 'bun' }[ch.name] ||
-      { thief: 'braid', cleric: 'bun', mage: 'loose', ranger: 'braid', paladin: 'loose' }[ch.cls],
-    fur: L.fur || (ch.cls === 'fighter' ? '#4a3d31' : 0),
-    cowl: !['fighter', 'paladin'].includes(ch.cls),
-    knives: ch.cls === 'thief',
-    holy: ch.cls === 'cleric' || ch.cls === 'paladin',
-    book: ch.cls === 'mage',
-    mantle: ch.cls === 'mage',
+      { thief: 'braid', cleric: 'bun', mage: 'loose', ranger: 'braid', paladin: 'loose' }[cls],
+    fur: L.fur || (cls === 'fighter' ? '#4a3d31' : 0),
+    cowl: !['fighter', 'paladin'].includes(cls),
+    knives: isA(ch, 'thief'),
+    holy: isA(ch, 'cleric', 'paladin'),
+    book: isA(ch, 'mage'),
+    mantle: cls === 'mage',
     race: ch.race,
     sex: ch.sex,
     ...race,
-    bulk: (race.bulk || 1) * (ch.cls === 'fighter' ? 1.1 : ch.cls === 'paladin' ? 1.06 : 1),
+    bulk: (race.bulk || 1) * (cls === 'fighter' ? 1.1 : cls === 'paladin' ? 1.06 : 1),
     hair: L.hair || '#3a2618',
     beard: male && (L.beard || ch.race === 'dwarf') ? 1.1 : 0,
-    beardS: !male ? 0 : ch.race === 'dwarf' ? 'dwarf' : !L.beard ? 0 : ch.race === 'gnome' ? 'gnome' : ch.cls === 'mage' ? 'wizard' : 0,
+    beardS: !male ? 0 : ch.race === 'dwarf' ? 'dwarf' : !L.beard ? 0 : ch.race === 'gnome' ? 'gnome' : cls === 'mage' ? 'wizard' : 0,
     armor: arm,
     cloth: rob,
     cloth2: L.cloth2 || '#2b231d',
@@ -1421,18 +1540,21 @@ export function charSpec(ch) {
       : L.alwaysCloak && (D.cloak || L.cloak !== '#4a1f1c')
         ? own
         : null,
-    helm: E.helm?.base,
+    // A hood is part of the clothes, and a circlet sits on the hair.
+    helm: B(E.helm)?.soft ? undefined : E.helm?.base,
+    ...(E.helm?.base === 'hood' && { hood: 1 }),
+    ...(E.helm?.base === 'circlet' && { circlet: 1 }),
     plus: E.helm?.plus || E.helm?.uniq,
     glove: E.gloves ? '#5a3a1e' : null,
     wpn: main,
     grip2: { greatsword: 0.125, bastard: 0.1 }[main] || 0.3,
     wplus: E.main?.plus,
     wglow: E.main?.glow,
-    orb: main === 'staff' && ch.cls === 'mage' ? (E.main.uniq ? '#9fb8ff' : '#7a9cff') : null,
-    off: !two && off?.t === 'weapon' ? E.off.base : null,
+    orb: main === 'staff' && isA(ch, 'mage') ? (E.main.uniq ? '#9fb8ff' : '#7a9cff') : null,
+    off: off?.knife ? 'dagger' : !two && off?.t === 'weapon' ? E.off.base : null,
     oplus: E.off?.plus,
     oglow: E.off?.glow,
-    shield: !two && off?.t === 'shield' ? (off.kite ? 'kite' : 'round') : null,
+    shield: !two && off?.t === 'shield' && !off.knife ? (off.kite ? 'kite' : 'round') : null,
     splus: E.off?.plus,
     shieldC: L.shield || D.shield,
   };

@@ -127,6 +127,8 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `hint.js` | The panel "Suggested move" |
 | `whois.js` | The box about whoever is pointed at in a fight |
 | `other.js` | The way to the other version. The 3D version uses it as well |
+| `journey.js` | A party that goes to the other version: the record that travels, and its way into and out of a saved game. The 3D version uses it as well |
+| `crossing.js` | The page on which a party leaves for the 3D version, and is met when it comes from there |
 | `pause.js` | The menu over the game, "Give up" and the record of the fight |
 | `ground.js` | Where the squares of a fight lie on the screen, and which can be seen |
 | `room.js` | The room of a fight |
@@ -245,7 +247,9 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `casting.js` | Aiming a spell, paying for it, and what each one does |
 | `goods.js` | Things on the floor, the inventory and the shops |
 | `sheet.js` | The numbers of a person by the rules of the pixel game |
-| `measure.js` | Fights by the rules of the pixel game: people, enemies, difficulty and experience. No screen offers it yet, so every game still has the numbers of `rules.js` and `data.js`. It is on when `diffId` is `gentle`, `ordinary` or `stronger` |
+| `measure.js` | Fights by the rules of the pixel game: people, enemies, difficulty and experience. No screen offers it, so a new game has the numbers of `rules.js` and `data.js`, but a party from the pixel version brings it along. It is on when `diffId` is `gentle`, `ordinary` or `stronger` |
+| `journey.js` | Translates a party and its story between this version and the record of `pixel/journey.js` |
+| `pixfinds.js` | Everything that can be carried in the pixel version, as things of this version and back |
 | `turns.js` | Turn-based fights |
 | `battle.js`, `battleui.js` | How a fight goes, when and why it pauses, and what is shown of it |
 | `orders.js` | Orders to the party |

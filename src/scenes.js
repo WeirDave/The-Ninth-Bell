@@ -6,6 +6,7 @@ import { MONSTERS } from './data.js';
 import { S } from './audio.js';
 import { DEEP, DEEP_REMARKS, extendDeep } from './deep.js';
 import { ABIL_NAME } from './rules.js';
+import { isA } from '../pixel/classes.js';
 
 const faith = g => g.who('cleric') || g.who('paladin') || (g.inParty('isaude') && g.party.find(p => p.cid === 'isaude'));
 const priorDead = g => g.q('main') >= 3;
@@ -788,11 +789,11 @@ export const Scenes = {
     this.flags.sc = { ...this.flags.sc, [id]: v };
   },
   who(cls) {
-    return this.party.find(p => p.up && p.ch.cls === cls);
+    return this.party.find(p => p.up && isA(p.ch, cls));
   },
   best(ab, cls) {
     const up = this.party.filter(p => p.up),
-      L = up.filter(p => !cls || p.ch.cls === cls);
+      L = up.filter(p => !cls || isA(p.ch, cls));
     return (L.length ? L : up).sort((a, b) => b.st.ab[ab] - a.st.ab[ab])[0] || this.hero;
   },
   /** The number to roll or less on a d20, and who will be rolling. */

@@ -2,6 +2,7 @@
 // The small round map and the large one share the drawing. The signs for people, stairs and so on are laid over it.
 import { LEVELS } from './data.js';
 import { dist } from './util.js';
+import { isA } from '../pixel/classes.js';
 
 const INK = '#3a2616',
   PAPER = '#cdb488',
@@ -1135,7 +1136,7 @@ export function signs(g) {
   // The whole of the last level can be seen from its stairs, so there people are named only from close by, as they are in the picture.
   const met = n => !(n.npc === 'ysolde' && !g.flag('founderDead')) && (m.id === 'town' || !W.outdoor || dist(n, g.lead) < 13);
   for (const n of g.npcs) if (K(n.x, n.z)) add(n.mark ? 'quest' : 'person', n, met(n) ? n.name : undefined);
-  const track = g.party.some(p => p.up && p.ch.cls === 'ranger');
+  const track = g.party.some(p => p.up && isA(p.ch, 'ranger'));
   for (const f of g.foes)
     if (!f.dead && ((W.sees(f.x, f.z) && !W.outdoor) || (track && dist(f, g.lead) < 20))) add(f.boss ? 'boss' : 'enemy', f);
   for (const f of g.thralls) if (!f.dead) add('thrall', f);

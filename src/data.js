@@ -1,4 +1,5 @@
 // Monsters, spells and the shape of the campaign's levels.
+import { partsOf } from '../pixel/classes.js';
 const M = (n, hd, ac, thac0, at, xp, mv, model, o = {}) => ({
   n,
   hd,
@@ -699,6 +700,11 @@ export const SPELLS = {
 };
 /** A mage or a cleric knows two cantrips at a time, and can exchange them outside a fight. These are the ones suggested at first. */
 export const CANTS = { mage: ['spark', 'dazzle'], cleric: ['holyLight', 'mend'] };
+/** What somebody of this class begins with, or both halves of it, or null if they have no cantrips. */
+export const cantsFor = cls => {
+  const L = partsOf(cls).flatMap(c => CANTS[c] || []);
+  return L.length ? L : null;
+};
 export const START_SPELLS = { mage: ['magicMissile', 'sleep', 'burningHands', 'shield'] };
 export const CANTRIPS = Object.keys(SPELLS).filter(k => SPELLS[k].lvl === 0);
 

@@ -16,10 +16,12 @@ import {
   barred,
 } from '../pixel/story.js';
 import { TALES, WAIT } from '../pixel/tales.js';
+import { isA, partsOf } from '../pixel/classes.js';
 import { rnd, dist } from './util.js';
 import { LEVELS, SPELLS } from './data.js';
 import { BASES, enchant, genItem, isMagic, named, displayName } from './items.js';
 import { FINDS } from './finds.js';
+import { raised } from './pixfinds.js';
 
 /** Where the two versions are not built alike: the Foundry lies below a mine here. */
 export const ELSEWHERE = [
@@ -62,7 +64,7 @@ export const ELSEWHERE = [
 export const here = t => ELSEWHERE.reduce((s, [a, b]) => s.replace(a, b), t);
 
 /** What the party has done, in the words of the pixel version. Whatever this version records in its own way is worked out from that. */
-const DONE = {
+export const DONE = {
   odile: g => g.q('main') >= 1,
   prior: g => g.q('main') >= 3,
   corvane: g => g.flag('corvaneDead') || g.q('main') >= 6,
@@ -98,7 +100,7 @@ const THEN = {
     g.set('name', 1);
     g.quest('ysolde', 3);
     g.party_xp(4000);
-    g.gift(g.hero.ch.cls === 'mage' ? 'wizring' : 'prot2', 'freering', 'wispearl', 'cloake');
+    g.gift(isA(g.hero.ch, 'mage') ? 'wizring' : 'prot2', 'freering', 'wispearl', 'cloake');
   },
   tam: g => {
     if (!g.hasItem('ringq')) {
@@ -371,7 +373,8 @@ export function goalOf(g) {
       : 'Go through the abbey door, and take the key from Prior Aldous in the Ossuary.';
 }
 
-const lifts = i => i && ['weapon', 'armor', 'shield'].includes(BASES[i.base].t) && i.base !== 'robe' && (i.plus || 0) < 3;
+const lifts = i =>
+  i && !(i.pix && i.uniq) && ['weapon', 'armor', 'shield'].includes(BASES[i.base].t) && i.base !== 'robe' && (i.plus || 0) < 3;
 /** Mixed into Game. */
 export const Saga = {
   /** Pays out what an answer promises. `a` is the one who acted. */
@@ -415,11 +418,12 @@ export const Saga = {
     if (!L.length) return this.gold(40 * D);
     const [p, i] = rnd.pick(L),
       n = (i.plus || 0) + 1;
-    if (i.uniq || Object.keys(i.props || {}).length) {
+    if (i.uniq || i.pix || Object.keys(i.props || {}).length) {
       i.plus = n;
       i.name = i.name.replace(/ \+\d$/, '') + ` +${n}`;
       i.value += 700;
     } else enchant(i, n);
+    raised(i);
     i.known = true;
     this.refreshAll();
     this.log(`${p.name} now has: ${displayName(i)}`, 'loot');
@@ -491,7 +495,13 @@ export const Saga = {
   confide(a) {
     if (!a.ch.hired || a.ch.tale || (a.ch.fights || 0) < WAIT) return;
     const used = this.flags.tales || [],
-      L = Object.keys(TALES).filter(id => TALES[id].cls === a.ch.cls && !used.includes(id));
+      parts = partsOf(a.ch.cls),
+      left = c => Object.keys(TALES).filter(id => TALES[id].cls === c && !used.includes(id)),
+      // Somebody of two classes has more to choose from, and leaves a story for each of those who have only the one class.
+      needed = c => this.party.filter(p => p !== a && p.ch.hired && !p.ch.tale && p.ch.cls === c).length,
+      spare = parts.length > 1 ? parts.filter(c => left(c).length > needed(c)) : parts,
+      from = spare.length ? spare : parts,
+      L = Object.keys(TALES).filter(id => from.some(c => left(c).includes(id)));
     if (!L.length) return;
     const id = L[this.seed % L.length];
     this.flags.tales = [...used, id];

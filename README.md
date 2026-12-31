@@ -129,12 +129,12 @@ The game exists a second time, in 3D and seen from above. It began as an isometr
 |---|---|---|
 | **Played with** | Mouse, keyboard or touch | Mouse and keyboard |
 | **Fights** | Turn by turn | Turn by turn, or without stopping |
-| **Classes** | 6, and 8 pairs of classes | 6 |
-| **Weapons** | 33 | 20 |
+| **Classes** | 6, and 8 pairs of classes | 6, and 8 pairs of classes |
+| **Weapons** | 33 | 34 |
 | **Talents** | 44 | 44 |
 | **Hit points and experience** | Higher hit points, quicker levels | As in the older tabletop rules |
 
-Characters and saved games stay in the version in which they were made.
+A party can go from one version to the other and back, with its levels, talents, things, gold and story. See [Changing between the versions](docs/user-manual.md#changing-between-the-versions).
 
 Use the start file with "3D" in its name, or choose "3D version" [in the browser](https://weirdave.github.io/The-Ninth-Bell/). See [The 3D Version](docs/3d-version.md).
 

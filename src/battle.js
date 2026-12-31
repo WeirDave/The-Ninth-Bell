@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { LORE, TRAITS, traitsOf, count, cap, list, an, plural } from './lore.js';
 import { clamp, damp, dist, d20 } from './util.js';
+import { inGroup } from './rules.js';
+import { isA } from '../pixel/classes.js';
 
 // The outline of someone who is behind a wall. It is drawn only where something hides them, and never over the part that can be seen.
 const outline = c =>
@@ -102,7 +104,7 @@ export const Battle = {
     Object.defineProperty(K, 'tried', { value: this.fight, enumerable: false, configurable: true, writable: true });
     const ab = f.M.rank ? 'wis' : 'int',
       fit = { wis: ['cleric', 'paladin'], int: ['mage', 'ranger'] }[ab],
-      v = p => p.ch.ab[ab] + (fit.includes(p.ch.cls) ? 2 : 0),
+      v = p => p.ch.ab[ab] + (isA(p.ch, ...fit) ? 2 : 0),
       a = this.party.filter(p => p.up).sort((p, q) => v(q) - v(p))[0];
     if (!a) return;
     const see = LORE[f.mk].see,
@@ -296,6 +298,7 @@ export const Battle = {
         F.wait = (F.wait || 0) + 1;
         if (F.wait > (this.mode === 'turns' ? 0 : 2)) {
           F.begun = 1;
+          this.sooty();
           if (this.mode !== 'turns') for (const p of this.party) if (p.up) this.firstLight(p);
           this.comesDue();
           this.doorDue(F);
@@ -376,7 +379,10 @@ export const Battle = {
   /** What a character has been told to do when nobody is commanding them. */
   ruleOf(a, k) {
     if (k === 'where' && this.stance(a) === 'wait' && !this.turns) return 'stay';
-    return a.ch.rules?.[k] ?? (k === 'where' ? (a.ch.cls === 'mage' ? 'back' : 'go') : { who: 'near', magic: 'free', drink: '0' }[k]);
+    return (
+      a.ch.rules?.[k] ??
+      (k === 'where' ? (isA(a.ch, 'mage') && !inGroup(a.ch, 'warrior') ? 'back' : 'go') : { who: 'near', magic: 'free', drink: '0' }[k])
+    );
   },
   setRule(a, k, v) {
     if (k === 'where') this.setStance(a, v === 'stay' ? 'wait' : 'free');

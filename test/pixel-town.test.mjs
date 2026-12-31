@@ -1914,7 +1914,8 @@ test('"Quit" on the title closes the game at one click, and names another way if
 });
 
 test('the copy played on the web has "3D version" on the title in place of "Quit"', async () => {
-  const { drawTitle, settings } = await import('../pixel/screens.js');
+  const { drawTitle, settings } = await import('../pixel/screens.js'),
+    { crossing } = await import('../pixel/crossing.js');
   settings(false);
   const was = document.documentElement;
   try {
@@ -1930,7 +1931,9 @@ test('the copy played on the web has "3D version" on the title in place of "Quit
       const b = ui.hot.filter(q => q.s === '3D version');
       assert.equal(b.length, 1);
       b[0].fn();
-      assert.deepEqual(to, ['3d/']);
+      // With a party, the game asks first whether it comes along.
+      assert.deepEqual(to, S ? [] : ['3d/']);
+      assert.equal(crossing(''), S ? 'go' : '');
     }
   } finally {
     document.documentElement = was;

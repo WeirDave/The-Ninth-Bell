@@ -1,6 +1,7 @@
 // Named enemies: one of a pack, made stronger by a splinter of bell iron, with marks that each call for a different way of fighting.
 // Which ones a level holds is decided on the first visit and saved with them. g.flags.champs lists those the party has heard of.
 import { MONSTERS, LEVELS, SPELLS } from './data.js';
+import { raised } from './pixfinds.js';
 import { BASES, mk, enchant, genItem, isMagic, displayName } from './items.js';
 import { SV } from './rules.js';
 import { rnd, roll, dist } from './util.js';
@@ -282,7 +283,8 @@ export const Champions = {
   // ---- the smith ----
   /** What it would take to improve something by one, or null if that cannot be done. */
   temper(i) {
-    if (!i?.known || !['weapon', 'armor', 'shield'].includes(BASES[i.base].t)) return null;
+    // What has a name of its own in the pixel version cannot be improved there either.
+    if (!i?.known || (i.pix && i.uniq) || !['weapon', 'armor', 'shield'].includes(BASES[i.base].t)) return null;
     // What protects in a robe is not its cloth, so its number stands in `props`, where a robe +1 has two.
     const woven = i.base === 'robe' && !i.uniq && i.props?.ac ? i.props.ac - 1 : 0,
       to = woven + (i.plus || 0) + 1,
@@ -304,6 +306,7 @@ export const Champions = {
     i.plus = (i.plus || 0) + 1;
     i.name = `${i.name.replace(/ \+\d+$/, '')} +${T.to}`;
     i.value += Math.round(T.gold * 0.4);
+    raised(i);
     S.clang();
     this.refreshAll();
     this.log(`Bastien Orr has finished his work: ${displayName(i)}`, 'good');

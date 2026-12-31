@@ -112,7 +112,8 @@ function person(m) {
   may(m, 'o', 'spent tale did low');
   if (m.spent) numbers(m.spent);
   if (m.low) numbers(m.low);
-  may(m, 's', 'cantrip core core2 wep line lean');
+  may(m, 's', 'cantrip core core2 wep line lean tid');
+  may(m, 'o', 'own3d');
   if (m.tale && (!TALES[m.tale.id] || !number(m.tale.at))) put(m, 'tale');
   if (m.tale) {
     may(m.tale, 'n', 'd due');
@@ -247,7 +248,11 @@ export function check(S) {
     may(S, 'n', 'camps tough visit smith gain paid aims');
     may(S, 'o', 'next flags heard enc talk fight haul past tally drill');
     may(S, 'a', 'offers told bag parts deals recruits friends rises rose stock extra seen');
-    may(S, 's', 'says');
+    may(S, 's', 'says journey');
+    // What journey.js keeps for the 3D version. That version looks at it when it gets it back.
+    may(S, 'o', 'kept');
+    if (S.kept) may(S.kept, 'a', 'used');
+    if (S.kept) may(S.kept, 'o', '3d');
     if (!S.tally) put(S, 'tally', {});
     for (const k of ['fights', 'foes', 'rounds', 'fell']) if (!number(S.tally[k])) put(S.tally, k, 0);
     numbers(S.tally);

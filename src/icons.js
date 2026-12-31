@@ -48,7 +48,21 @@ function itemParts(b, it) {
       weaponParts(
         b,
         it.base,
-        mat(0, 0, 0, 0, B.range ? Math.PI / 2 : it.base.includes('axe') || it.base === 'halberd' ? Math.PI / 2 : 0.25, 0),
+        // A crossbow is seen from above, and what is thrown or has its points side by side from the front.
+        B.grp === 'crossbow'
+          ? mat(0, 0, 0, -Math.PI / 2, 0, 0)
+          : mat(
+              0,
+              0,
+              0,
+              0,
+              B.grp === 'thrown'
+                ? 0.25
+                : B.range || it.base.includes('axe') || ['halberd', 'lucerne', 'whip'].includes(it.base)
+                  ? Math.PI / 2
+                  : 0.25,
+              0,
+            ),
         0,
         { plus: it.plus, glow: it.glow },
       );
@@ -111,7 +125,43 @@ function itemParts(b, it) {
         m,
       );
     if (B.ac <= 3) b.add(box(), mat(0, 0.2, 0.17, 0, 0, 0, 0.02, 0.4, 0.03), gold, G);
-  } else if (T === 'shield') {
+  } else if (B.knife) weaponParts(b, 'dagger', mat(0, 0, 0, 0, 0.25, -0.75), 0, { plus: 1 });
+  else if (T === 'lantern') {
+    const I = ['#5a5248', [0.9, 0.45, 0, 0]];
+    b.add(cyl(1, 1, 12), mat(0, -0.3, 0, 0, 0, 0, 0.22, 0.07, 0.22), ...I);
+    b.add(cyl(0.45, 1, 12), mat(0, 0.27, 0, 0, 0, 0, 0.22, 0.14, 0.22), ...I);
+    for (let i = 0; i < 4; i++)
+      b.add(box(), mat(Math.cos(i * 1.57 + 0.6) * 0.18, 0, Math.sin(i * 1.57 + 0.6) * 0.18, 0, 0, 0, 0.03, 0.55, 0.03), ...I);
+    b.add(sph(12, 8), mat(0, -0.03, 0, 0, 0, 0, 0.12, 0.19, 0.12), '#ffc870', [0, 0.3, 1.8, 0]);
+    b.add(torus(0.12), mat(0, 0.42, 0, 0, 0, 0, 0.1), ...I);
+  } else if (T === 'legs')
+    for (const s of [-1, 1]) {
+      const c = B.metal ? '#aab0ba' : '#5b4a34',
+        q = B.metal ? [1, 0.33, 0, 0] : [0, 0.9, 0, 4];
+      b.add(
+        loft(
+          B.metal
+            ? [
+                [-0.42, 0.1, 0.11, s * 0.17],
+                [-0.1, 0.13, 0.14, s * 0.17],
+                [0.22, 0.115, 0.13, s * 0.17],
+                [0.4, 0.15, 0.16, s * 0.17],
+              ]
+            : [
+                [-0.5, 0.09, 0.1, s * 0.16],
+                [0, 0.12, 0.13, s * 0.14],
+                [0.34, 0.15, 0.15, s * 0.11],
+                [0.5, 0.15, 0.15, s * 0.1],
+              ],
+          14,
+        ),
+        mat(),
+        c,
+        q,
+      );
+      if (B.metal) b.add(sph(10, 7), mat(s * 0.17, 0.36, 0.1, 0, 0, 0, 0.1, 0.1, 0.08), gold, G);
+    }
+  else if (T === 'shield') {
     const pts = B.kite;
     b.add(
       loft(
@@ -137,6 +187,27 @@ function itemParts(b, it) {
       [0.15, 0.5, 0, 2],
     );
     b.add(sph(12, 8), mat(0, 0.03, 0.07, 0, 0, 0, 0.08, 0.08, 0.06), it.plus ? gold : '#b0b4bc', G);
+  } else if (it.base === 'circlet') {
+    b.add(torus(0.05), mat(0, 0, 0, 1.25, 0, 0, 0.36), gold, G);
+    b.add(sph(8, 6), mat(0, -0.06, 0.36, 0, 0, 0, 0.07, 0.1, 0.05), '#8ab0ff', [0.1, 0.1, 0.6, 0]);
+  } else if (it.base === 'hood') {
+    b.add(
+      loft(
+        [
+          [-0.42, 0.42, 0.26],
+          [-0.2, 0.25, 0.22],
+          [0.1, 0.27, 0.29],
+          [0.32, 0.17, 0.2, 0, -0.06],
+          [0.44, 0.03, 0.04, 0, -0.16],
+        ],
+        20,
+        false,
+      ),
+      mat(),
+      '#38442c',
+      [0, 0.95, 0, 4],
+    );
+    b.add(sph(14, 10), mat(0, 0.02, 0.13, 0, 0, 0, 0.18, 0.22, 0.18), '#0c0a0a', L);
   } else if (T === 'helm') {
     b.add(
       loft(
@@ -181,7 +252,10 @@ function itemParts(b, it) {
           freering: '#e8e8d8',
           wizring: '#7a8aff',
           regen: '#4aa85a',
-        }[it.key] || '#6ab0d8',
+          ring: '#4aa85a',
+          steady: '#e8b040',
+          voices: '#c080ff',
+        }[it.key || it.pix] || '#6ab0d8',
         [0.1, 0.08, 0.6, 0],
       );
   } else if (T === 'amulet') {
@@ -189,7 +263,7 @@ function itemParts(b, it) {
     b.add(
       sph(10, 7),
       mat(0, -0.22, 0, 0, 0, 0, 0.13, 0.17, 0.08),
-      { saintbone: '#d8caa4', wispearl: '#dfe6f0' }[it.key] || '#8a2a3a',
+      { saintbone: '#d8caa4', wispearl: '#dfe6f0', pilgrim: '#6ad4a0', beads: '#e04a42' }[it.key || it.pix] || '#8a2a3a',
       [0.1, 0.15, 0.3, 0],
     );
   } else if (T === 'cloak') {
@@ -207,7 +281,7 @@ function itemParts(b, it) {
         0.45,
       ),
       mat(),
-      it.key === 'cloake' ? '#55654c' : '#33507a',
+      { cloake: '#55654c', cloak: '#46265a', soot: '#3a3444' }[it.key || it.pix] || '#33507a',
       [0, 0.95, 0, 4],
     );
     b.add(sph(8, 6), mat(0, 0.38, 0.12, 0, 0, 0, 0.05), gold, G);
@@ -310,6 +384,7 @@ export function itemIcon(it) {
     it.base,
     it.plus > 0,
     it.key,
+    it.pix && it.uniq && it.pix,
     it.sub,
     it.look,
     it.glow,
@@ -329,7 +404,11 @@ export function itemIcon(it) {
   h.add(o);
   if (T === 'weapon' && it.base !== 'sling') h.rotation.z = -0.75;
   else h.rotation.y = -0.35;
-  const e = Math.max(s.x, s.y, T === 'weapon' ? 0 : 0.3) * 0.5 * (T === 'weapon' ? 0.86 : 1.18);
+  // Of a long pole only the upper half is shown, because its head is what tells it from the others.
+  const pole = ['spear', 'trident', 'pike', 'lucerne'].includes(it.base),
+    wide = { whip: 1.3, knives: 1.25, crossbow: 1.3, handbow: 1.5 }[it.base] || 1,
+    e = Math.max(s.x, s.y, T === 'weapon' ? 0 : 0.3) * 0.5 * (T === 'weapon' ? 0.86 * wide * (pole ? 0.5 : 1) : 1.18);
+  if (pole) o.position.y -= s.y * 0.24;
   const cam = new THREE.OrthographicCamera(-e, e, e, -e, -10, 10);
   cam.position.set(0, 0.6, 3);
   cam.lookAt(0, 0, 0);
@@ -373,7 +452,7 @@ export function portrait(ch, full = false) {
     act: null,
     guard: full,
     two: BASES[ch.equip.main?.base]?.hands === 2 && !BASES[ch.equip.main.base].range,
-    bow: BASES[ch.equip.main?.base]?.grp === 'bow',
+    bow: ['bow', 'crossbow'].includes(BASES[ch.equip.main?.base]?.grp),
   });
   r.group.rotation.y = full ? 0.35 : 0.3;
   r.group.updateMatrixWorld(true);

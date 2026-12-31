@@ -10,10 +10,12 @@ export { LORE } from '../../src/lore.js';
 export * from '../../src/talents.js';
 export * from '../../src/camp.js';
 export * as MS from '../../src/measure.js';
+export * as PX from '../../src/pixfinds.js';
+export { FX } from '../../src/fx.js';
 
 export * as T from '../../src/tips.js';
 export * as C from '../../src/classes.js';
-export { Builder, mat } from '../../src/models.js';
+export { Builder, mat, charSpec, Rig } from '../../src/models.js';
 export { itemIcon } from '../../src/icons.js';
 export { hypot2, hypot3 } from '../../src/util.js';
 export * as CH from '../../src/champions.js';

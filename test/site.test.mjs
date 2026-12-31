@@ -141,15 +141,17 @@ test('what the choice of version and the README say about each version is what t
     { WEAPONS } = await import('../pixel/weapons.js'),
     { CLASSES, SINGLE } = await import('../pixel/party.js'),
     { BASES } = await import('../src/items.js'),
-    S = await import('../src/talents.js');
+    S = await import('../src/talents.js'),
+    R = await import('../src/rules.js');
   const n = o => Object.keys(o).length,
     arms = Object.values(BASES).filter(b => b.grp && b.slot === 'main').length,
     page = read('build', 'choose.html'),
     me = read('README.md');
   const pixel = [SINGLE.length, n(CLASSES) - SINGLE.length, n(WEAPONS), n(TALENTS)],
-    solid = [arms, n(S.TALENTS)];
+    solid = [arms, n(S.TALENTS), n(R.CLASSES) - R.SINGLE.length];
   assert.ok(page.includes(`${pixel[0]} classes, ${pixel[1]} class pairs, ${pixel[2]} weapons, ${pixel[3]} talents`));
-  assert.ok(page.includes(`6 classes, ${solid[0]} weapons, ${solid[1]} talents`), solid.join());
+  assert.ok(page.includes(`6 classes, ${solid[2]} class pairs, ${solid[0]} weapons, ${solid[1]} talents`), solid.join());
+  assert.ok(me.includes(`| **Classes** | 6, and ${pixel[1]} pairs of classes | 6, and ${solid[2]} pairs of classes |`));
   assert.ok(me.includes(`| **Weapons** | ${pixel[2]} | ${solid[0]} |`));
   assert.ok(me.includes(`| **Talents** | ${pixel[3]} | ${solid[1]} |`));
 });

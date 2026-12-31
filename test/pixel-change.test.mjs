@@ -92,6 +92,12 @@ const rows = () => ui.hot.filter(b => b.w === 126).length,
     press('Enter');
   },
   title = () => ui.hot.find(b => b.s === '3D version' && b.w < 126),
+  /** The page that asks whether the party comes along, and its way to leave without. */
+  alone = () => {
+    frame();
+    ui.hot.find(b => b.s === 'Go without the party').fn();
+    frame();
+  },
   goOn = () => {
     ui.hot.find(b => b.s === 'Continue').fn();
     frame();
@@ -107,6 +113,8 @@ test('"3D version" in the menu saves the game and leaves for the 3D version', ()
   press('Escape');
   delete saved[KEY];
   change();
+  assert.equal(page.href, '', 'first the game asks whether the party comes along');
+  alone();
   assert.equal(page.href, '../3d/');
   assert.equal(JSON.parse(saved[KEY]).party[0].name, 'Corvin');
   assert.equal(paused(), '');
@@ -118,8 +126,10 @@ test('a game that cannot be saved is not left at the first click', () => {
   goOn();
   full = true;
   change();
+  alone();
   assert.equal(page.href, '', 'the title says what is wrong first');
   title().fn();
+  alone();
   assert.equal(page.href, '../3d/', 'a second click leaves all the same');
   full = false;
 });
@@ -152,6 +162,7 @@ test('a downloaded copy leads to the file beside it, and says so on the title if
   assert.equal(rows(), 6, 'the menu is the same on disk');
   press('Escape');
   change();
+  alone();
   assert.equal(asked.length, 1);
   assert.equal(asked[0].src, 'The%20Ninth%20Bell%203D.html');
   assert.equal(page.href, '', 'it waits until it knows that the file is there');
@@ -161,6 +172,7 @@ test('a downloaded copy leads to the file beside it, and says so on the title if
   assert.equal(there, '');
   assert.ok(title(), 'the game stays on its title');
   title().fn();
+  alone();
   asked[1].onload();
   assert.equal(there, 'The%20Ninth%20Bell%203D.html');
   assert.equal(page.href, '', '"Quit" closes the window only while its history holds one page');

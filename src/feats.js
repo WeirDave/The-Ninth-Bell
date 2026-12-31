@@ -1,8 +1,8 @@
 // What the talents do in a fight. The words are in talents.js, and so is the question who has which. The numbers of the character sheet that a talent
 // changes are in rules.js. Everything here is asked at one place each in combat.js, casting.js, turns.js and tactics.js.
-import { ROUND, the, The } from './combat.js';
+import { ROUND, the, The, shoots } from './combat.js';
 import { SPELLS } from './data.js';
-import { attackRoll } from './rules.js';
+import { attackRoll, propSum } from './rules.js';
 import { knows } from './talents.js';
 import { roll, d, dist } from './util.js';
 import { S } from './audio.js';
@@ -98,6 +98,11 @@ export const Feats = {
       ch.ready[id]++;
       this.log(`${a.name} keeps ${s.n} in memory, because it was the first since resting`, 'spell');
     }
+    if ((this.inFight || T) && propSum(ch, 'voices') && this.oncePerFight(a, 'voices')) {
+      ch.ready[id]++;
+      this.shout(a, 'two voices');
+      this.log(`${a.name} keeps ${s.n} in memory, because a second voice has spoken it`, 'spell');
+    }
     if ((this.inFight || T) && knows(ch, 'twin') && this.oncePerFight(a, 'twin')) {
       this.shout(a, 'quickened');
       a.act.dur *= 0.45;
@@ -129,6 +134,55 @@ export const Feats = {
       also = knows(a.ch, 'circle') ? this.party.filter(p => p !== t && !p.dead && dist(p, t) < BESIDE && (p.down || p.hp < p.maxhp)) : [];
     this.heal(t, m);
     for (const p of also) this.heal(p, Math.ceil(m / 2));
+    for (const p of [t, ...also]) this.beaded(a, p);
+  },
+
+  // ---- the finds of the last levels, which come from the pixel version ----
+  /** Whoever is healed by somebody with the Thirty-One Beads is harder to hit until the fight is over. */
+  beaded(a, t) {
+    if (!this.inFight || t.dead || t.buffs.beads || !propSum(a.ch, 'beads')) return;
+    t.buff('beads', 9999);
+    this.fx.aura(t.x, t.z, '#fff0b0');
+  },
+  /** At the start of a fight: whoever wears the Mantle of Soot is hidden. */
+  sooty() {
+    for (const p of this.party) if (p.up && propSum(p.ch, 'soot')) this.vanish(p, 45);
+  },
+  /** A companion has fallen. Whoever wears the Crown of the Last Warden fights twice as fast for a while. */
+  alone_(t) {
+    if (!this.inFight) return;
+    for (const p of this.party)
+      if (p !== t && p.up && propSum(p.ch, 'warden')) {
+        p.buff('haste', ROUND * 2);
+        this.shout(p, 'stands alone');
+      }
+  },
+  /** After a blow or a shot that hit: what the hands and the hammer of the last levels do. */
+  pixBlow(a, t, ranged) {
+    if (ranged) return;
+    if (propSum(a.ch, 'rings')) {
+      const L = this.foes.filter(f => f !== t && !f.dead && dist(f, t) < BESIDE);
+      if (L.length) this.fx.ring(t.x, t.z, 1.6, '#ffb45a', 0.4);
+      for (const f of L) this.damage(f, d(6), { src: a });
+    }
+    if (propSum(a.ch, 'shoves') && !t.dead && !t.boss && !t.M.boss && this.oncePerRound(a, 'shoves')) this.press(a, t, 2);
+  },
+  /** Pushes an enemy back as far as there is room. */
+  press(a, t, far) {
+    const L = dist(a, t) || 1;
+    t.path = t.rush = null;
+    for (let k = 0; k < far; k += 0.25) {
+      const p = { x: t.x + ((t.x - a.x) / L) * 0.25, z: t.z + ((t.z - a.z) / L) * 0.25 };
+      // Whoever stands behind it stops it. Whoever it was already touching does not, as long as it moves away from them.
+      if (
+        !this.world.walkable(p.x, p.z, 0.3) ||
+        this.live.some(f => f !== t && f !== a && !f.dead && dist(f, p) < Math.min(f.r + t.r, dist(f, t)))
+      )
+        break;
+      t.x = p.x;
+      t.z = p.z;
+    }
+    this.fx.dust(t.x, 0.2, t.z, 8);
   },
 
   // ---- blows ----
@@ -307,7 +361,7 @@ export const Feats = {
       turn = p => (a.rotT = Math.atan2(p.x - a.x, p.z - a.z)),
       shot = (t, o) => {
         const w = a.st.w,
-          from = a.rig.hand(w.grp === 'bow');
+          from = a.rig.hand(shoots(w));
         from.y = Math.max(from.y, 0.8);
         F.shoot({
           k: w.proj || 'dart',
@@ -346,7 +400,7 @@ export const Feats = {
       if (!cd('pin', ROUND * 3)) return false;
       turn(t);
       g.log(`${a.name} aims at the legs of ${the(t)}`, 'spell');
-      g.begin(a, a.st.w.grp === 'bow' ? 'shoot' : 'throw', 0.7, 0.5, () => shot(t, { pin: 1 }));
+      g.begin(a, shoots(a.st.w) ? 'shoot' : 'throw', 0.7, 0.5, () => shot(t, { pin: 1 }));
       a.cd = ROUND * 0.8;
       return true;
     }
@@ -360,7 +414,7 @@ export const Feats = {
       turn(p);
       g.log(`${a.name} ${a.st.w.range ? 'shoots' : 'throws'} at everything there`, 'spell');
       F.ring(p.x, p.z, VOLLEY, '#c8b890', 0.4, 0.8);
-      g.begin(a, a.st.w.grp === 'bow' ? 'shoot' : 'throw', 0.8, 0.5, () => {
+      g.begin(a, shoots(a.st.w) ? 'shoot' : 'throw', 0.8, 0.5, () => {
         S.bow();
         for (const f of L) if (!f.dead) shot(f, { many: 1 });
       });
@@ -411,6 +465,7 @@ export const Feats = {
             if (!q.dead) {
               F.beam(q.x, q.z, 0.5, 3.4, '#ffe9b0', 1.4, 0, q);
               g.heal(q, 15);
+              g.beaded(a, q);
             }
           return;
         }

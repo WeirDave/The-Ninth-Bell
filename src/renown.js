@@ -51,6 +51,8 @@ export const Renown = {
   repute() {
     const L = REPUTE.filter(r => r[1](this)).map(r => [r[0], r[2]]),
       n = (this.flags.champs || []).filter(c => c.paid).length;
+    // What the party has done in the pixel version, and nobody has written down here: see journey.js.
+    if (this.flags.esteem) L.push([this.flags.esteem, 'Vessen has heard what else I have done.']);
     if (n) L.push([Math.min(n, MOST_BOUNTIES), `I have collected ${n === 1 ? 'a bounty' : `${n} bounties`} from the reeve.`]);
     return L;
   },

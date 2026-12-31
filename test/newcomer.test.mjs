@@ -71,6 +71,20 @@ for (const cls of ['fighter', 'cleric', 'thief', 'mage', 'paladin', 'ranger'])
     btn('Back to the town').click();
     assert.equal(ui.panel, null);
   });
+test('somebody of two classes does two jobs, and is only suggested if nobody else can do one', async () => {
+  const { g, ui, $ } = await fresh('thief'),
+    pair = g.atInn().find(q => q.ch.cls.includes('+'));
+  assert.ok(pair, 'one of them always waits');
+  g.goldN = 1000;
+  assert.ok(g.balanced().hire.every(q => !q.ch.cls.includes('+')));
+  // Only this one is left, and nobody else could stand in front or cast spells.
+  pair.ch.cls = 'fighter+mage';
+  g.atInn = () => [pair];
+  g.waiting = () => [];
+  assert.deepEqual(g.balanced().hire, [pair]);
+  ui.open('inn');
+  assert.match($('#modal').textContent, /Stands in front.*Casts spells/s);
+});
 test('nobody is suggested for whom there is no gold or no place', async () => {
   const { g } = await fresh();
   g.goldN = 60;

@@ -4,7 +4,8 @@ import { FOES } from '../pixel/foes.js';
 import { needOf } from '../pixel/rules.js';
 import { STRENGTHS, GENTLE, ORDINARY, STRONGER, edgeOf } from '../pixel/danger.js';
 import { WEAPONS, mayUse } from '../pixel/weapons.js';
-import { XP, TOP_LEVEL } from '../pixel/party.js';
+import { TOP_LEVEL, xpFor } from '../pixel/party.js';
+import { isA, isPair } from '../pixel/classes.js';
 import { sheet, ROUND } from './sheet.js';
 import { knows } from './talents.js';
 
@@ -38,18 +39,38 @@ export const SAME = {
   longbow: 'longbow',
   sling: 'sling',
   dart: 'darts',
+  ...Object.fromEntries(
+    [
+      'spear',
+      'trident',
+      'pike',
+      'lucerne',
+      'bo',
+      'whip',
+      'stiletto',
+      'composite',
+      'crossbow',
+      'handbow',
+      'knives',
+      'javelins',
+      'blowgun',
+      'staffsling',
+    ].map(k => [k, k]),
+  ),
 };
+/** Whether a weapon of the pixel version leaves no hand for a shield. */
+export const handsFull = k => !!(WEAPONS[k]?.both || WEAPONS[k]?.range);
 /** Makes somebody from the older rules one of these. Levels end sooner here, and experience is counted on another scale. */
 export function adopt(ch) {
   if (ch.measured) return ch;
   ch.measured = 1;
   ch.level = Math.min(TOP_LEVEL, ch.level);
   ch.rolls = ch.rolls.slice(0, ch.level);
-  ch.xp = XP[ch.level - 1];
+  ch.xp = xpFor(ch.cls, ch.level);
   ch.drained = 0;
   return ch;
 }
-export const nextAt = ch => XP[ch.level] ?? Infinity;
+export const nextAt = ch => xpFor(ch.cls, ch.level + 1) ?? Infinity;
 /** What somebody wears counts for its bonus. What kind of armour it is only shows. */
 const WORN = ['armor', 'off', 'helm'];
 /**
@@ -60,7 +81,7 @@ export function measured(ch, was, bare, sum, base, buffs) {
   const E = ch.equip,
     k = SAME[E.main?.base],
     plus = E.main?.plus || 0,
-    off = E.off && base(E.off).t === 'shield' && !WEAPONS[k]?.both ? E.off : null;
+    off = E.off && base(E.off).t === 'shield' && !handsFull(k) ? E.off : null;
   const P = sheet({
     cls: ch.cls,
     race: ch.race,
@@ -78,7 +99,19 @@ export function measured(ch, was, bare, sum, base, buffs) {
     armour = WORN.reduce((n, s) => n + ((s === 'off' ? off : E[s])?.plus || 0), 0) + sum('ac');
   // Magical Shield sets an armour class in the older rules. Here it is worth as much as in the pixel version.
   const spells = buffs.shield ? -2 : more('ac');
-  const arm = w ? { ...w, ...WEAPONS[W.k], n: w.n, d: W.d, dl: W.d, range: W.range, reach: W.reach - 1, rof: 0 } : { ...was.w, reach: 0 };
+  const arm = w
+    ? {
+        ...w,
+        ...WEAPONS[W.k],
+        n: w.n,
+        d: W.d,
+        dl: W.d,
+        range: W.range,
+        reach: W.reach - 1,
+        rof: 0,
+        hands: w.range || handsFull(k) ? w.hands : 1,
+      }
+    : { ...was.w, reach: 0 };
   const ac = P.ac - armour + spells;
   return {
     ...was,
@@ -94,9 +127,13 @@ export function measured(ch, was, bare, sum, base, buffs) {
     // Bare hands are for somebody who has lost everything.
     hit: (w ? W.hit : P.mind.hit) + sum('hit') + more('hit'),
     dmg: (w ? W.dmg : 0) + sum('dmg') + more('dmg'),
+    // With two classes, the cantrips go by Intelligence and the weapon does not.
+    ...(isPair(ch.cls) && isA(ch, 'mage') && { arc: P.mind.hit + sum('hit') + more('hit') }),
     w: arm,
     again: w && W.again ? W.again.dmg - W.dmg : 0,
-    apr: (W.again && w ? 2 : 1) * (buffs.haste ? 2 : 1) * (buffs.slow ? 0.5 : 1) + (was.quick ? 0.5 : 0),
+    // Spells of a mage are harder to resist with a better weapon. One with a name of its own says what it does.
+    pow: sum('pow') + (isA(ch, 'mage') && !E.main?.uniq ? plus : 0),
+    apr: ((W.again && w ? 2 : 1) / (sum('endless') ? 1 : W.wait)) * (buffs.haste ? 2 : 1) * (buffs.slow ? 0.5 : 1) + (was.quick ? 0.5 : 0),
     maxhp: P.maxhp + sum('hp') + more('maxhp'),
     saves: P.saves.map((n, i) => Math.max(2, n - sum('save') + was.saves[i] - bare.saves[i])),
     speed: (1 + sum('speed')) * (buffs.haste ? 1.35 : 1) * (buffs.slow ? 0.55 : 1),

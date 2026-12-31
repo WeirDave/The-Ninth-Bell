@@ -1,10 +1,11 @@
 // Lore: what the members of the party can tell about a magical item just by looking at it.
+import { partsOf } from '../pixel/classes.js';
 import { displayName } from './items.js';
 
 const EACH = { mage: 3, thief: 3 },
   wits = x => (x >= 18 ? 10 : x === 17 ? 5 : x >= 15 ? 3 : 0);
 /** Mages and thieves learn the most with each level. Intelligence and Wisdom of 15 or more add to it. */
-export const loreOf = a => a.st.lv * (EACH[a.ch.cls] || 1) + wits(a.st.ab.int) + wits(a.st.ab.wis);
+export const loreOf = a => a.st.lv * Math.max(...partsOf(a.ch.cls).map(c => EACH[c] || 1)) + wits(a.st.ab.int) + wits(a.st.ab.wis);
 /** The lore that it takes to recognise something. Items with names of their own go by their value. */
 export const loreFor = i =>
   i.key

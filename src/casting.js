@@ -196,7 +196,7 @@ export const Casting = {
       li: 6,
       hit: () => {
         if (T.dead) return;
-        const r = attackRoll(a.st.thac0, plus + Math.max(0, a.st.hit), T.ac()),
+        const r = attackRoll(a.st.thac0, plus + Math.max(0, a.st.arc ?? a.st.hit), T.ac()),
           q = `|rolled ${r.n}, needed ${clamp(r.need, 2, 20)}`;
         if (!r.hit) {
           g.log(`${a.name}'s ${s.n} misses ${the(T)}${q}`, 'dim');
@@ -238,7 +238,8 @@ export const Casting = {
       ward = { ward: knows(a.ch, 'ward') ? 1 : 0 },
       hand = a.rig.hand(true),
       hv = V3(hand.x, Math.max(0.9, hand.y), hand.z),
-      will = has(a.ch, 'focus') ? -2 : 0,
+      dull = -(a.st.pow || 0),
+      will = (has(a.ch, 'focus') ? -2 : 0) + dull,
       pyre = has(a.ch, 'pyre') ? Math.min(10, lv) : 0,
       mercy = has(a.ch, 'mercy') ? lv : 0,
       half = (t, i = SV.SPELL, w = s.n) => (g.svt(t, i, will, w) ? 0.5 : 1);
@@ -428,7 +429,7 @@ export const Casting = {
           li: 12,
           hit: () => {
             if (T.dead) return;
-            const r = attackRoll(a.st.thac0, near + Math.max(0, a.st.hit), T.ac()),
+            const r = attackRoll(a.st.thac0, near + Math.max(0, a.st.arc ?? a.st.hit), T.ac()),
               q = `|rolled ${r.n}, needed ${clamp(r.need, 2, 20)}`;
             if (!r.hit) {
               g.log(`${a.name}'s ${O.n} orb misses ${the(T)}${q}`, 'dim');
@@ -726,7 +727,7 @@ export const Casting = {
           g.log('The dead do not obey your command', 'spell');
           break;
         }
-        if (T.hdn() >= 6 && g.svt(T, SV.SPELL, 0, 'command')) break;
+        if (T.hdn() >= 6 && g.svt(T, SV.SPELL, dull, 'command')) break;
         if (T.boss) break;
         T.buff('prone', ROUND);
         T.act = null;

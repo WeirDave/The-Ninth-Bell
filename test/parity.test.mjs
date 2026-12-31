@@ -365,8 +365,9 @@ test('people are hired at the inn, the fee comes back until the party sets out, 
   const g = setup();
   g.goldN = 1000;
   const L = [...g.atInn()];
-  assert.equal(L.length, 6);
-  assert.equal(new Set(L.map(q => q.ch.name)).size, 6);
+  // Six of one class, and one of two.
+  assert.equal(L.length, 7);
+  assert.equal(new Set(L.map(q => q.ch.name)).size, 7);
   for (const c of ['fighter', 'cleric', 'thief', 'mage']) assert.ok(L.some(q => q.ch.cls === c));
   assert.ok(L.every(q => q.fee >= 10 && q.fee <= 90 && q.line));
   g.goldN = 0;
@@ -590,7 +591,7 @@ test('a game that an older version saved goes on, with the things it has found u
   assert.equal(g.q('ysolde'), 2);
   assert.equal(g.pack.find(i => i.key === 'letter2').name, 'A Christening Spoon');
   g.enter('town');
-  assert.equal(g.atInn().length, 6);
+  assert.equal(g.atInn().length, 7);
   talk(g, 'perpetua');
   pick(g, /Ysolde Morrow/);
 });

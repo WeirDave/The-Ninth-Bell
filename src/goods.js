@@ -4,7 +4,8 @@ import { rnd, roll, d, dist } from './util.js';
 import { LEVELS, SPELLS } from './data.js';
 import { mk, named, potion, scroll, genItem, enchant, BASES, POTIONS, displayName, isMagic, sellPrice } from './items.js';
 import { itemName, an } from './lore.js';
-import { putOn, canUse, learnPct, reaction } from './rules.js';
+import { putOn, canUse, learnPct, reaction, slotsOf } from './rules.js';
+import { isA } from '../pixel/classes.js';
 import { S } from './audio.js';
 import { Builder, mat, box, sph, cyl, loft, weaponParts } from './models.js';
 
@@ -311,7 +312,7 @@ export const Goods = {
       return;
     }
     const s = SPELLS[it.sub];
-    if (a.ch.cls !== s.cls && !(a.ch.cls === 'thief' && a.ch.level >= 5)) {
+    if (!isA(a.ch, s.cls) && !(isA(a.ch, 'thief') && a.ch.level >= 5)) {
       this.warn(`${a.name} cannot read ${s.cls} scrolls`);
       return;
     }
@@ -338,9 +339,9 @@ export const Goods = {
   learn(it, a) {
     const s = SPELLS[it.sub],
       c = a.ch;
-    if (c.cls !== 'mage' || s.cls !== 'mage') return this.warn('Only a mage can copy this into a spellbook');
+    if (!isA(c, 'mage') || s.cls !== 'mage') return this.warn('Only a mage can copy this into a spellbook');
     if (c.known.includes(it.sub)) return this.warn('That spell is already in the spellbook');
-    if (s.lvl > a.st.slots.length) return this.warn(`${a.name} cannot cast spells of level ${s.lvl} yet`);
+    if (s.lvl > slotsOf(a.st, 'mage').length) return this.warn(`${a.name} cannot cast spells of level ${s.lvl} yet`);
     const p = learnPct(a.st.ab.int),
       r = d(100);
     if (--it.qty <= 0) this.pack.splice(this.pack.indexOf(it), 1);
@@ -537,6 +538,12 @@ export const Goods = {
         w.known = true;
         i.push(w);
       }
+      // Last, so that the dice above fall as they always have.
+      i.push(
+        ...Object.keys(BASES)
+          .filter(b => BASES[b].rare)
+          .map(b => mk(b)),
+      );
     } else if (k === 'temple')
       i = [
         potion('heal', 20),

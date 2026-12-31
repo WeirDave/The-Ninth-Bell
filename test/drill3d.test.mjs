@@ -227,3 +227,31 @@ test('a fight that ended by accident begins again, so the lesson cannot get stuc
   assert.ok(await until(U, () => g.inFight, 20));
   assert.ok(g.drill);
 });
+test('the party cannot leave for the pixel version with what is lent for the practice fight', async () => {
+  const U = await fresh('fighter'),
+    { mayLeave } = await import('../src/journey.js'),
+    { g } = U;
+  assert.equal(mayLeave(g), '');
+  assert.ok(g.startDrill());
+  g.inFight = false;
+  assert.ok(mayLeave(g), 'not in a quiet moment of it either');
+});
+test('somebody of two classes is told about what each half can do', async () => {
+  for (const [half, re] of [
+    ['mage', /is a cantrip/],
+    ['cleric', /heals this/],
+  ]) {
+    const U = await fresh(half),
+      { g } = U,
+      a = g.party[0];
+    a.ch.cls = half === 'mage' ? 'thief+mage' : 'fighter+cleric';
+    g.drill = { done: { walk: 1, hit: 1, auto: 1, second: 1, order: 1, defend: 1, stealth: 1 }, foes: [], shown: null };
+    g.turns = { cur: a, phase: 'act', acted: 0, swings: 1, left: 1, n: 1 };
+    Object.defineProperty(g, 'mover', { value: a });
+    a.stealthCd = 9;
+    if (half === 'cleric') a.hp = 1;
+    assert.match(g.turnLesson()?.t || '', re, a.ch.cls);
+    g.drill = null;
+    g.turns = null;
+  }
+});

@@ -16,11 +16,25 @@ import { World } from './world.js';
 import { FX } from './fx.js';
 import { Mist } from './mist.js';
 import { DEEP, holdOn, pack, plain, unpack } from '../pixel/keep.js';
-import { outfit, addPoints, LEVEL_POINTS } from './classes.js';
+import { isA, isPair, partsOf } from '../pixel/classes.js';
+import { outfit, suggest, suitOf, addPoints, LEVEL_POINTS } from './classes.js';
 import { Actor, Combat, skillsOf } from './combat.js';
-import { LEVELS, SPELLS, CANTS, DIFF, START_SPELLS, MONSTERS, ORDER } from './data.js';
+import { LEVELS, SPELLS, cantsFor, DIFF, START_SPELLS, MONSTERS, ORDER } from './data.js';
 import { mk, named, potion, scroll, displayName, refreshText } from './items.js';
-import { makeCharacter, levelUp, canLevel, xpNext, primeBonus, canUse, spellChoices, SV, CLASSES } from './rules.js';
+import {
+  makeCharacter,
+  levelUp,
+  canLevel,
+  xpNext,
+  primeBonus,
+  canUse,
+  spellChoices,
+  castersOf,
+  slotsOf,
+  SV,
+  CLASSES,
+  propSum,
+} from './rules.js';
 import { Casting } from './casting.js';
 import { Goods } from './goods.js';
 import { Doorway } from './doorway.js';
@@ -30,6 +44,7 @@ import { Battle } from './battle.js';
 import { NPCS, QUESTS, LORE, BANTER, TIPS } from './story.js';
 import { Saga, pagesOf, after, findId } from './saga.js';
 import { EVENTS } from '../pixel/story.js';
+import { PARTY, read } from '../pixel/journey.js';
 import { Inn, MOST } from './inn.js';
 import { Drill } from './drill.js';
 import { Bells } from './bells.js';
@@ -40,6 +55,7 @@ import { Champions } from './champions.js';
 import { Renown } from './renown.js';
 import { Learned } from './learned.js';
 import { Speech } from './speech.js';
+import { freshLevel, standing, taken } from './journey.js';
 import { Camp, epilogue } from './camp.js';
 import { TALENTS, whyNot, mayReturn, has } from './talents.js';
 import { Feats } from './feats.js';
@@ -911,13 +927,13 @@ export class Game {
   // ---- hotbar ----
   barSpells(a) {
     const c = a.ch;
-    return [...this.cantrips(a), ...new Set([...(PREP[c.cls] || []), ...Object.keys(c.ready || {})])].filter(
+    return [...this.cantrips(a), ...new Set([...partsOf(c.cls).flatMap(k => PREP[k] || []), ...Object.keys(c.ready || {})])].filter(
       id => !SPELLS[id].lvl || (c.known?.includes(id) && c.ready?.[id] > 0),
     );
   }
   /** The cantrips that a character knows at the moment. */
   cantrips(a) {
-    return a.ch.cant || CANTS[a.ch.cls] || [];
+    return a.ch.cant || cantsFor(a.ch.cls) || [];
   }
   /** How many more times a spell can be cast before resting. Cantrips never run out. */
   casts(a, id) {
@@ -1003,7 +1019,7 @@ export class Game {
     this.flags = { lit: { town: 1 } };
     this.stats = { kills: 0, start: Date.now() };
     const c = ch.cls;
-    ({
+    const kits = {
       fighter: () => {
         ch.equip = {
           main: mk({ sword: 'longsword', axe: 'battleaxe', blunt: 'mace', great: 'greatsword', bow: 'longbow' }[ch.spec]),
@@ -1032,7 +1048,13 @@ export class Game {
         ch.equip = { main: mk('dart'), armor: mk('robe') };
         ch.alt = { main: mk('staff') };
       },
-    })[c]();
+    };
+    if (isPair(c)) {
+      const o = outfit(ch, suggest(ch)),
+        [armor, helm] = suitOf(c);
+      ch.equip = { ...o.one, armor: mk(armor), ...(helm && { helm: mk(helm) }) };
+      ch.alt = { ...o.two };
+    } else kits[c]();
     for (const s of [ch.equip, ch.alt])
       for (const k in s)
         if (s[k] && !canUse(ch, s[k]))
@@ -1054,10 +1076,10 @@ export class Game {
       ch.alt = { main: o.two.main || null, off: o.two.off || null };
       delete ch.kit;
     }
-    if (CANTS[c]) ch.cant ||= [...CANTS[c]];
-    if (c === 'mage' && !ch.known.length) ch.known = [...START_SPELLS.mage];
-    if (c === 'cleric') ch.known = this.clericList(9);
-    this.pack = [potion('heal', c === 'mage' ? 3 : 2), scroll('recall', SPELLS)];
+    if (cantsFor(c)) ch.cant ||= cantsFor(c);
+    if (isA(ch, 'mage') && !ch.known.length) ch.known = [...START_SPELLS.mage];
+    this.learnPrayers(ch);
+    this.pack = [potion('heal', isA(ch, 'mage') ? 3 : 2), scroll('recall', SPELLS)];
     const h = new Actor(this, 'party', { ch, x: 0, z: 0 });
     this.party = [h];
     this.fullPrep(h);
@@ -1067,19 +1089,20 @@ export class Game {
   /** A mage who was offered nothing but cantrips on gaining a level may still choose a spell for each of those levels. Spells copied from scrolls are not counted against it. */
   oweSpells(a) {
     const c = a.ch;
-    if (c.cls !== 'mage') return;
+    if (!isA(c, 'mage')) return;
     c.known = c.known.filter(k => SPELLS[k]?.lvl);
-    c.owe = Math.max(0, START_SPELLS.mage.length + c.level - 1 + (c.copied || 0) - c.known.length);
+    const book = c.known.filter(k => SPELLS[k].cls === 'mage').length;
+    c.owe = Math.max(0, START_SPELLS.mage.length + c.level - 1 + (c.copied || 0) - book);
   }
   /** Puts the cantrips on the bar of a character saved before there were any. Spells that are not memorised make way for them. */
   addCantrips(a) {
     const c = a.ch,
       B = c.bar,
-      L = CANTS[c.cls];
+      L = cantsFor(c.cls);
     if (!L) return;
     const first = !c.cant;
     c.cant ||= [...L];
-    if (!B || (c.cls === 'mage' ? c.cantrips : !first)) return;
+    if (!B || (isA(c, 'mage') ? c.cantrips : !first)) return;
     c.cantrips = 1;
     for (const id of [...c.cant].reverse()) {
       if (B.some(b => b.id === id)) continue;
@@ -1094,40 +1117,50 @@ export class Game {
   clericList(max) {
     return Object.keys(SPELLS).filter(k => SPELLS[k].cls === 'cleric' && SPELLS[k].lvl <= max);
   }
-  autoMemo(ch, slots) {
+  /** A cleric, or half a cleric, knows every prayer. What half a mage has in the book stays there. */
+  learnPrayers(ch) {
+    if (isA(ch, 'cleric'))
+      ch.known = [
+        ...(isPair(ch.cls) ? ch.known.filter(k => SPELLS[k]?.cls === 'mage') : []),
+        ...this.clericList(9).filter(k => !isPair(ch.cls) || SPELLS[k].lvl),
+      ];
+  }
+  /** What somebody memorises if nobody chooses for them. Prayers and spells have their slots apart: see `slotsOf`. */
+  autoMemo(ch, st) {
     const m = {};
-    if (!slots.length) return m;
-    const L = PREP[ch.cls] || [];
-    slots.forEach((n, i) => {
-      const c = L.filter(s => SPELLS[s].lvl === i + 1 && ch.known.includes(s)),
-        all = c.length ? c : ch.known.filter(s => SPELLS[s].lvl === i + 1);
-      for (let k = 0; k < n && all.length; k++) {
-        const s = all[k % all.length];
-        m[s] = (m[s] || 0) + 1;
-      }
-    });
+    for (const kind of castersOf(ch.cls))
+      slotsOf(st, kind).forEach((n, i) => {
+        const own = s => SPELLS[s].lvl === i + 1 && SPELLS[s].cls === kind,
+          c = PREP[kind].filter(s => own(s) && ch.known.includes(s)),
+          all = c.length ? c : ch.known.filter(own);
+        for (let k = 0; k < n && all.length; k++) {
+          const s = all[k % all.length];
+          m[s] = (m[s] || 0) + 1;
+        }
+      });
     return m;
   }
   /** Keeps the spells the player chose, as far as there are slots for them, and fills whatever is left over. */
-  fillMemo(c, slots) {
-    const auto = this.autoMemo(c, slots),
+  fillMemo(c, st) {
+    const auto = this.autoMemo(c, st),
       m = {};
-    slots.forEach((n, i) => {
-      const at = s => SPELLS[s].lvl === i + 1;
-      let left = n;
-      for (const s of Object.keys(c.memo).filter(at)) {
-        const k = c.known.includes(s) ? Math.min(left, c.memo[s]) : 0;
-        if (k > 0) {
-          m[s] = k;
-          left -= k;
+    for (const kind of castersOf(c.cls))
+      slotsOf(st, kind).forEach((n, i) => {
+        const at = s => SPELLS[s].lvl === i + 1 && SPELLS[s].cls === kind;
+        let left = n;
+        for (const s of Object.keys(c.memo).filter(at)) {
+          const k = c.known.includes(s) ? Math.min(left, c.memo[s]) : 0;
+          if (k > 0) {
+            m[s] = k;
+            left -= k;
+          }
         }
-      }
-      for (const s of Object.keys(auto).filter(at))
-        while (left > 0 && (m[s] || 0) < auto[s]) {
-          m[s] = (m[s] || 0) + 1;
-          left--;
-        }
-    });
+        for (const s of Object.keys(auto).filter(at))
+          while (left > 0 && (m[s] || 0) < auto[s]) {
+            m[s] = (m[s] || 0) + 1;
+            left--;
+          }
+      });
     return m;
   }
   fullPrep(a) {
@@ -1136,8 +1169,10 @@ export class Game {
       c.ready = {};
       return;
     }
-    c.memo = a === this.hero || c.own ? this.fillMemo(c, a.st.slots) : this.autoMemo(c, a.st.slots);
+    c.memo = a === this.hero || c.own ? this.fillMemo(c, a.st) : this.autoMemo(c, a.st);
     c.ready = { ...c.memo };
+    // Some finds let everything that is memorised be cast once more.
+    for (const k in c.ready) if (c.ready[k] > 0) c.ready[k] += propSum(c, SPELLS[k].cls === 'mage' ? 'all' : 'pray');
     this.growBar(a);
   }
   /** Lets a mage from an older save replace the four spells that every mage used to begin with. The new ones are memorised at the next rest. */
@@ -1150,7 +1185,7 @@ export class Game {
       delete c.ready[k];
       if (c.bar) c.bar = c.bar.filter(b => b.id !== k);
     }
-    c.memo = this.fillMemo(c, a.st.slots);
+    c.memo = this.fillMemo(c, a.st);
     c.chosen = 1;
     this.ui.dirty = true;
   }
@@ -1204,6 +1239,8 @@ export class Game {
       camping: null,
       drill: null,
       finale: 0,
+      journey: null,
+      kept: null,
     });
     this.ui.boss(null);
     setDanger(0);
@@ -1291,7 +1328,7 @@ export class Game {
     this.ui.boss(null);
     this.levelId = id;
     const D = LEVELS[id];
-    const L = (this.levels[id] ||= { seed: this.seed + ORDER.indexOf(id) * 7717, props: {}, v: 8 });
+    const L = (this.levels[id] ||= freshLevel(this.seed, id));
     if (id === 'town' && !(L.v >= 3)) {
       if (L.known || at.x !== undefined) at = 'start';
       Object.assign(L, { v: 3, props: {}, known: null });
@@ -1322,6 +1359,11 @@ export class Game {
       });
     if (L.known) for (let i = 0; i < W.known.length; i++) if (((L.known.charCodeAt((i / 6) | 0) - 48) >> (i % 6)) & 1) W.known[i] = 1;
     const first = !L.foes;
+    // What a party that has travelled has done in the pixel version is done here as well.
+    if (first && this.journey) {
+      m.spawns = standing(this, id, m.spawns);
+      taken(this, m.props, L);
+    }
     for (const s of L.foes || (L.v > 5 ? this.muster(id, m.spawns) : m.spawns)) this.spawnFoe(first ? { ...s, m: this.fair(s.m) } : s);
     for (const i of L.items || []) this.dropAt(i.item, i.x, i.z, i.gold, true);
     this.setupUses();
@@ -1916,7 +1958,7 @@ export class Game {
   }
   thief() {
     return (
-      this.picker || this.party.filter(p => p.up && p.ch.cls === 'thief' && dist(p, this.lead) < 12).sort((a, b) => b.st.lv - a.st.lv)[0]
+      this.picker || this.party.filter(p => p.up && isA(p.ch, 'thief') && dist(p, this.lead) < 12).sort((a, b) => b.st.lv - a.st.lv)[0]
     );
   }
   showTrap(t) {
@@ -2037,7 +2079,7 @@ export class Game {
         const D = Math.hypot(p.x - t.x, p.z - t.z);
         if (!t.seen && D < 3.6 && !(t.by ||= {})[p.id] && W.los(p, t)) {
           t.by[p.id] = 1;
-          const c = p.ch.cls === 'thief' ? p.st.skills.ft + 30 : p.ch.race === 'dwarf' ? 45 : 12;
+          const c = isA(p.ch, 'thief') ? p.st.skills.ft + 30 : p.ch.race === 'dwarf' ? 45 : 12;
           if (d(100) <= c) {
             t.seen = true;
             this.showTrap(t);
@@ -2064,7 +2106,7 @@ export class Game {
         for (const p of this.party)
           if (p.up && Math.hypot(p.x - o.x, p.z - o.z) < 3.4 && this.time > ((o.by ||= {})[p.id] || 0)) {
             o.by[p.id] = this.time + 14;
-            const c = { elf: 40, dwarf: 35, halfelf: 28 }[p.ch.race] || (p.ch.cls === 'thief' ? 30 : 17);
+            const c = { elf: 40, dwarf: 35, halfelf: 28 }[p.ch.race] || (isA(p.ch, 'thief') ? 30 : 17);
             if (d(100) <= c) {
               W.reveal(o);
               S.stone();
@@ -2146,11 +2188,11 @@ export class Game {
     if (!a.st.slots.length || !c.memo) return;
     const was = c.memo,
       left = c.ready || {},
-      m = (c.memo = this.fillMemo(c, a.st.slots)),
+      m = (c.memo = this.fillMemo(c, a.st)),
       sum = (o, L) => L.reduce((n, k) => n + (o[k] || 0), 0);
     c.ready = {};
-    for (let lvl = 1; lvl <= a.st.slots.length; lvl++) {
-      const L = [...new Set([...Object.keys(m), ...Object.keys(was)])].filter(k => SPELLS[k].lvl === lvl),
+    for (const [kind, lvl] of castersOf(c.cls).flatMap(k => a.st.slots.map((_, i) => [k, i + 1]))) {
+      const L = [...new Set([...Object.keys(m), ...Object.keys(was)])].filter(k => SPELLS[k].lvl === lvl && SPELLS[k].cls === kind),
         r = Object.fromEntries(L.map(k => [k, Math.min(left[k] || 0, m[k] || 0)]));
       let n = clamp(sum(left, L) + sum(m, L) - sum(was, L), 0, sum(m, L)) - sum(r, L);
       // The spells that are new come first.
@@ -2166,16 +2208,15 @@ export class Game {
     levelUp(c);
     if (c.pts) c.pts = addPoints(c.pts, LEVEL_POINTS);
     a.refresh();
-    if (c.cls === 'mage') {
-      const k =
-        LEARN.find(s => !c.known.includes(s) && SPELLS[s].lvl <= a.st.slots.length && SPELLS[s].lvl === a.st.slots.length) ||
-        LEARN.find(s => !c.known.includes(s) && SPELLS[s].lvl <= a.st.slots.length);
+    if (isA(c, 'mage')) {
+      const top = slotsOf(a.st, 'mage').length,
+        k = LEARN.find(s => !c.known.includes(s) && SPELLS[s].lvl === top) || LEARN.find(s => !c.known.includes(s) && SPELLS[s].lvl <= top);
       if (k) c.known.push(k);
     }
-    if (c.cls === 'cleric') c.known = this.clericList(9);
+    this.learnPrayers(c);
     if (a.st.slots.length) {
       const o = c.ready || {},
-        m = c.own ? (c.memo = this.fillMemo(c, a.st.slots)) : this.autoMemo(c, a.st.slots);
+        m = c.own ? (c.memo = this.fillMemo(c, a.st)) : this.autoMemo(c, a.st);
       c.ready = { ...m };
       for (const k in o) c.ready[k] = Math.max(c.ready[k] || 0, o[k]);
     }
@@ -2191,9 +2232,9 @@ export class Game {
     const r = levelUp(c);
     if (c.pts) c.pts = addPoints(c.pts, LEVEL_POINTS);
     a.refresh();
-    if (c.cls === 'cleric') c.known = this.clericList(9);
+    this.learnPrayers(c);
     if (a.st.slots.length) {
-      const m = this.fillMemo(c, a.st.slots),
+      const m = this.fillMemo(c, a.st),
         was = { ...c.ready };
       c.memo = m;
       for (const k in m) c.ready[k] = Math.max(was[k] || 0, m[k]);
@@ -2246,6 +2287,7 @@ export class Game {
     const won = this.fight?.dead.length > 0;
     this.stopTurns();
     this.closeFight();
+    for (const p of this.party) p.unbuff('beads');
     for (const p of this.party) p.deeds = {}; // Also if it was over with the first blow, before it was one.
     this.inFight = false;
     this.wantPause = false;
@@ -2347,9 +2389,7 @@ export class Game {
     const t = { M: { magicOnly: 1 } };
     return m === 'shadow' &&
       this.levelId === 'l2' &&
-      !this.party.some(
-        p => ['mage', 'cleric'].includes(p.ch.cls) || this.canHurt(p, t) || (p.ch.alt?.main && this.canHurt(p, t, p.ch.alt.main)),
-      )
+      !this.party.some(p => isA(p.ch, 'mage', 'cleric') || this.canHurt(p, t) || (p.ch.alt?.main && this.canHurt(p, t, p.ch.alt.main)))
       ? 'ghoul'
       : m;
   }
@@ -2406,7 +2446,7 @@ export class Game {
   /** Whether spells are still to be chosen before the party leaves the town. Opens the page where that is done. Whoever has their spells chosen by the game is left out. */
   unchosen() {
     const h = this.hero;
-    if (!h.dead && h.ch.owe > 0 && spellChoices(SPELLS, h.ch.known, h.st.slots.length).length) {
+    if (!h.dead && h.ch.owe > 0 && spellChoices(SPELLS, h.ch.known, slotsOf(h.st, 'mage').length).length) {
       this.ui.open('spell');
       this.warn(`${h.name} has to choose a new spell first`);
       return true;
@@ -2415,10 +2455,12 @@ export class Game {
       p =>
         !p.dead &&
         (p === h || p.ch.own) &&
-        p.st.slots.some((n, i) => {
-          const L = p.ch.known.filter(k => SPELLS[k]?.lvl === i + 1);
-          return L.length && L.reduce((s, k) => s + (p.ch.memo?.[k] || 0), 0) < n;
-        }),
+        castersOf(p.ch.cls).some(kind =>
+          slotsOf(p.st, kind).some((n, i) => {
+            const L = p.ch.known.filter(k => SPELLS[k]?.lvl === i + 1 && SPELLS[k].cls === kind);
+            return L.length && L.reduce((s, k) => s + (p.ch.memo?.[k] || 0), 0) < n;
+          }),
+        ),
     );
     if (!a) return false;
     this.ui.who = this.party.indexOf(a);
@@ -2494,7 +2536,7 @@ export class Game {
       ch.xp = Math.max(ch.xp, xpNext(ch));
       this.levelCompanion(a);
     }
-    if (ch.cls === 'cleric') ch.known = this.clericList(9);
+    this.learnPrayers(ch);
     a.refresh();
     a.hp = a.maxhp;
     this.fullPrep(a);
@@ -2784,6 +2826,7 @@ export class Game {
       time: this.time,
       lore: this.lore,
       mode: this.mode,
+      ...(this.journey && { journey: this.journey, kept: this.kept }),
     };
   }
   save(slot = 'auto') {
@@ -2800,11 +2843,16 @@ export class Game {
       return false;
     }
   }
-  /** Every saved game as the text of a file, and what is in such a text: { games } by slot, or { why } if it is of no use. */
+  /** Every saved game as the text of a file, and what is in such a text: { games } by slot, { guest } for a party that travels, or { why } if it is of no use. */
   static toFile(only = SLOTS.map(q => q[0])) {
     return pack(DEEP, Object.fromEntries(only.map(k => [k, Game.raw(k)]).filter(q => q[1])));
   }
   static fromFile(text) {
+    const P = unpack(PARTY, text).saves;
+    if (P) {
+      const guest = read(P.party);
+      return guest ? { guest } : { why: 'The party in this file cannot be read.' };
+    }
     const { saves, why } = unpack(DEEP, text),
       games = {};
     if (why) return { why };
@@ -2833,6 +2881,17 @@ export class Game {
     } catch {
       return false;
     }
+  }
+  /** A party from the pixel version takes over the autosave. The one that was there is kept as when a new game begins. Returns whether it is saved. */
+  static settleIn(s) {
+    if (!readable(s)) return false;
+    Game.setAside();
+    return Game.restore({ auto: s });
+  }
+  /** The slot of the newest saved game that a party left for the pixel version, and that game, or the autosave and null. */
+  static homeOf(r) {
+    const L = SLOTS.map(([k]) => [k, Game.peek(k)]).filter(([, s]) => s && s.journey === r.journey);
+    return L.sort((a, b) => b[1].when - a[1].when)[0] || ['auto', null];
   }
   /** What lies in a slot, as it is, or null. */
   static raw(slot) {
@@ -2905,6 +2964,8 @@ export class Game {
       time: s.time || 0,
       lore: s.lore || {},
       mode: s.mode || 'turns',
+      journey: typeof s.journey === 'string' ? s.journey : null,
+      kept: is(s.kept) ? s.kept : null,
     });
     this.party = s.party.map(p => {
       const a = new Actor(this, 'party', {

@@ -4,6 +4,7 @@
 // A level keeps its locks in `locks`, by 'd' or 'p' with the number of the door or the chest, and in `tries` what was tried, by the number of the room.
 import { TOP, makeLock, tryLock as turn, feltIn, nextGuess } from './locks.js';
 import { SKILLS as WAYS, ajar, angry, restless, surprised, triesOf, warned, worked } from '../pixel/approach.js';
+import { isA } from '../pixel/classes.js';
 import { areDead, tell } from '../pixel/doorstep.js';
 import { clamp, d20, dist } from './util.js';
 import { LEVELS } from './data.js';
@@ -145,9 +146,9 @@ export const Doorway = {
     const Q = WAYS[k],
       T = this.atDoor.r.tries,
       done = k === 'listen' || Q.opens ? [] : T.filter(t => t.k !== 'listen' && !WAYS[t.k].opens).map(t => t.who),
-      L = this.party.filter(p => p.up && (!Q.cls || p.ch.cls === Q.cls)),
+      L = this.party.filter(p => p.up && (!Q.cls || isA(p.ch, Q.cls))),
       free = L.filter(p => !done.includes(p.name)),
-      able = p => p.st.ab[Q.check] + (Q.keen && p.ch.cls === 'thief' ? 100 : 0),
+      able = p => p.st.ab[Q.check] + (Q.keen && isA(p.ch, 'thief') ? 100 : 0),
       best = A => A.reduce((a, b) => (able(b) > able(a) ? b : a));
     return L.length ? { who: best(free.length ? free : L), spent: !free.length } : null;
   },
@@ -164,7 +165,7 @@ export const Doorway = {
       .map(([k, Q]) => {
         const w = this.whoFor(k);
         if (!w) return null;
-        const p = Q.keen && w.who.ch.cls === 'thief' ? Q.keen : Q.told && knows && areDead(r) ? Q.told : Q.p,
+        const p = Q.keen && isA(w.who.ch, 'thief') ? Q.keen : Q.told && knows && areDead(r) ? Q.told : Q.p,
           had = triesOf(r).filter(t => t.k === k);
         return {
           k,

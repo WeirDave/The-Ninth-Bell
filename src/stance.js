@@ -325,6 +325,13 @@ const N = 30,
     flail: 0.8,
     staff: 1.1,
     dagger: 0.38,
+    stiletto: 0.4,
+    spear: 1.3,
+    trident: 1.3,
+    pike: 1.9,
+    lucerne: 1.6,
+    bo: 1.1,
+    whip: 1.2,
   };
 export function streak(rig, s) {
   const A = s.act,

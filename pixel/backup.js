@@ -3,6 +3,7 @@ import { W, CR, DIM, GOLD, GREEN, OR, big, dress, enlarged, mid, palOf, short, s
 import { SFX } from './sound.js';
 import { canAsk, canShare, backupName, outcome, pick, save, share } from './keep.js';
 import { leaderOf } from './classes.js';
+import { crossing } from './crossing.js';
 
 let open = false,
   shares = false,
@@ -108,6 +109,10 @@ export function drawBackup(G, during = false) {
       if (q.why) {
         SFX.no();
         say(q.why, BAD);
+      } else if (q.guest) {
+        // They come in on the title, because the game that is being played has to be saved and left first.
+        if (during) during();
+        crossing('come', q.guest);
       } else found = q;
     });
   });

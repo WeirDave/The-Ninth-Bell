@@ -6,7 +6,9 @@ import { STRENGTH } from './measure.js';
 import { SCENES } from './scenes.js';
 import { portrait } from './icons.js';
 import { Game, OWN, SLOTS } from './game.js';
-import { canShare, backupName, outcome, pick, save, share } from '../pixel/keep.js';
+import { canShare, backupName, fileName, outcome, pack, pick, save, share } from '../pixel/keep.js';
+import { PARTY, gone, leave } from '../pixel/journey.js';
+import { depart, mayLeave, settle } from './journey.js';
 import { S, bell } from './audio.js';
 import { canFill, fill } from '../pixel/window.js';
 import { MODES } from './turns.js';
@@ -188,7 +190,12 @@ export const Panels = {
         'Load from a file',
         () =>
           pick(t => {
-            const { games: L, why } = Game.fromFile(t);
+            const { games: L, guest, why } = Game.fromFile(t);
+            if (guest) {
+              this.guest = guest;
+              this.open('guests');
+              return;
+            }
             if (why) {
               says.textContent = why;
               return;
@@ -212,6 +219,155 @@ export const Panels = {
           }),
         'sm',
       ),
+    );
+  },
+
+  // ---- the way to the pixel version and back: see journey.js ----
+  /** The faces of a party with names, classes and levels. `L` holds { ch, name, cls, level }. */
+  faces(p, L) {
+    const row = el('div', 'travellers');
+    for (const q of L) {
+      let f = '';
+      try {
+        f = q.ch ? portrait(q.ch) : '';
+      } catch {
+        /* the party can travel without a picture */
+      }
+      row.append(
+        el('div', '', `${f && `<img src="${f}" alt="">`}<b>${esc(q.name)}</b><small>${CLASSES[q.cls].name}, level ${esc(q.level)}</small>`),
+      );
+    }
+    p.append(row);
+  },
+  /** Before the party leaves. The game here stays as it is, and waits. */
+  p_crossing(m) {
+    const g = this.g,
+      p = this.frameP(m, 'To the pixel version', 'menu crossing'),
+      why = mayLeave(g),
+      says = el('p', 'note', esc(why));
+    says.role = 'status';
+    this.faces(
+      p,
+      g.party.map(a => ({ ch: a.ch, name: a.name, cls: a.ch.cls, level: a.ch.level })),
+    );
+    p.append(
+      el(
+        'p',
+        '',
+        'The party can go on in the pixel version, with its levels, talents, things and gold, and with what it has done so far. The levels under the abbey are built differently there.',
+      ),
+      el('p', 'note', 'This game waits here. When the party comes back, it goes on with whatever it has gained.'),
+    );
+    const along = this.btn(
+        'Take the party along',
+        () => {
+          const r = depart(g);
+          if (!g.trySave()) return;
+          if (leave(r)) this.leave(this.beside + '#party');
+          else says.textContent = 'The browser has no room left. "Save the party to a file" still works.';
+        },
+        'wide1 pri',
+      ),
+      file = this.btn(
+        'Save the party to a file',
+        async () => {
+          try {
+            const r = depart(g);
+            g.trySave();
+            says.textContent = outcome(await save(fileName(`Party - ${g.hero.name}`), pack(PARTY, { party: JSON.stringify(r) })));
+          } catch (e) {
+            console.error(e);
+            says.textContent = 'The browser could not save the file.';
+          }
+        },
+        'wide1',
+      );
+    along.disabled = file.disabled = !!why;
+    p.append(along);
+    // The second click leaves without saving, if the game could not be saved at the first.
+    let sure = false;
+    const alone = this.btn(
+      'Go without the party',
+      () => {
+        if (sure || g.trySave()) return this.leave(this.beside);
+        if (g.elsewhere) return;
+        sure = true;
+        alone.textContent = 'Go without saving';
+      },
+      'wide1',
+    );
+    p.append(
+      alone,
+      file,
+      says,
+      this.btn('Back', () => this.open('menu'), 'sm'),
+    );
+  },
+  /** A party has come from the pixel version. It is met on the title. */
+  p_guests(m) {
+    const r = this.guest,
+      p = this.frameP(m, 'A party from the pixel version', 'menu crossing'),
+      [slot, s] = Game.homeOf(r),
+      auto = Game.peek('auto'),
+      old = Game.peek('before'),
+      says = el('p', 'note');
+    says.role = 'status';
+    let next = null;
+    try {
+      next = settle(r, s);
+    } catch (e) {
+      console.error(e);
+    }
+    this.faces(p, next ? next.party.map(q => ({ ch: q.ch, name: q.ch.name, cls: q.ch.cls, level: q.ch.level })) : r.party);
+    const name = k => SLOTS.find(q => q[0] === k)[1];
+    p.append(
+      el(
+        'p',
+        '',
+        s
+          ? `They come back to the game that they left (${name(slot)}), and take the place of the party there. They go on in Vessen.`
+          : 'They begin in Vessen with their levels, talents, things and gold, and with what they have done so far.',
+      ),
+    );
+    if (auto)
+      p.append(
+        el(
+          'p',
+          'note',
+          `The autosave of ${esc(auto.name)}, level ${esc(auto.level)}, is kept as "Earlier autosave" under "Load".${old ? ` The game that is kept there now, ${esc(old.name)}, level ${esc(old.level)}, is lost.` : ''}`,
+        ),
+      );
+    if (!next) says.textContent = 'This party cannot be read.';
+    const go = this.btn(
+      'Go on with them',
+      () => {
+        if (!Game.settleIn(next)) {
+          says.textContent = 'This browser could not save the game. They are still waiting.';
+          return;
+        }
+        gone(r);
+        this.guest = null;
+        this.whole();
+        this.closeAll(true);
+        this.loading('auto');
+      },
+      'wide1 pri',
+    );
+    go.disabled = !next;
+    p.append(
+      go,
+      this.btn('Not now', () => this.open('title'), 'wide1'),
+      this.btn(
+        'Leave them there',
+        () => {
+          gone(r);
+          this.guest = null;
+          this.open('title');
+        },
+        'wide1',
+      ),
+      says,
+      el('p', 'note', 'After "Not now" the title asks again the next time. Their game in the pixel version waits in any case.'),
     );
   },
 

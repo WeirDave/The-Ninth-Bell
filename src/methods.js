@@ -53,6 +53,7 @@ export const METHODS = {
   shoot: { n: 'Shoot', v: 'hits', d: 'You shoot as quickly as you can.', w: 'Use it when nothing else is called for.' },
   sling: { n: 'Sling', v: 'hits', d: 'You throw stones as quickly as you can.', w: 'Use it when nothing else is called for.' },
   throw: { n: 'Throw', v: 'hits', d: 'You throw one dart after another at the same enemy.', w: 'Use it when nothing else is called for.' },
+  hurl: { n: 'Throw', v: 'hits', d: 'You throw as quickly as you can.', w: 'Use it when nothing else is called for.' },
   aim: {
     n: 'Aim',
     v: 'hits',
@@ -98,8 +99,18 @@ const KIND = {
   bow: ['shoot', 'aim', 'legs'],
   sling: ['sling', 'head', 'legs'],
   dart: ['throw', 'aim', 'spread'],
+  spear: ['stab', 'lunge', 'vitals'],
+  whip: ['swing', 'trip'],
+  crossbow: ['shoot', 'head', 'legs'],
+  thrown: ['hurl', 'aim', 'legs'],
+  blowgun: ['shoot', 'aim'],
 };
-const ONLY = { shortsword: ['stab', 'slice', 'vitals'], halberd: ['swing', 'heavy', 'trip'] };
+const ONLY = {
+  shortsword: ['stab', 'slice', 'vitals'],
+  halberd: ['swing', 'heavy', 'trip'],
+  lucerne: ['swing', 'heavy', 'trip'],
+  pike: ['stab', 'lunge', 'vitals'],
+};
 /** The ways of using the weapon in somebody's hand. The first is the ordinary one. */
 export const methodsOf = ch => {
   const w = ch.equip.main;

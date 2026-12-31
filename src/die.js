@@ -9,7 +9,9 @@ const at = v => Math.round(v * 4600) / 100,
   put = p => [at(p[0]), at(-p[1])],
   face = (P, c) => `<polygon points="${P.map(p => p.join()).join(' ')}" fill="${c}"/>`;
 /** A die with `sides` sides at rest, with `n` in front, or on top of one with six sides. */
-export function dieOf(n, sides) {
+export function dieOf(n, all) {
+  // Two classes can have a die that does not exist, such as one with seven sides. The next larger one stands for it.
+  const sides = [4, 6, 8, 10, 20].find(q => q >= all);
   const { faces, body } = lying(n, sides),
     shade = l => (l > 0.6 ? blend(RED, '#fff0c8', (l - 0.6) * 0.45) : blend(RED, '#14060a', (0.6 - l) * 0.9));
   let s = face(body.map(put), blend(RED, '#fff0c8', 0.36));

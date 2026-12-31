@@ -1,6 +1,7 @@
 // Item bases, enchantment, named artefacts and treasure generation.
 import { NOTES } from '../pixel/story.js';
 import { uid, rnd } from './util.js';
+import { itemOf } from './pixfinds.js';
 const W = (n, d, dl, sf, type, grp, price, o = {}) => ({
   t: 'weapon',
   n,
@@ -37,6 +38,22 @@ export const BASES = {
   longbow: W('Long Bow', '1d8', '1d8', 8, 'P', 'bow', 75, { hands: 2, range: 13, rof: 2, big: 1, proj: 'arrow' }),
   sling: W('Sling', '1d4+1', '1d6+1', 6, 'B', 'sling', 1, { range: 10, rof: 1, proj: 'stone' }),
   dart: W('Darts', '1d3', '1d2', 2, 'P', 'dart', 1, { range: 8, rof: 3, thrown: 1, proj: 'dart' }),
+  // The weapons that only the pixel version had at first. Nobody finds one: Bastien sells them. `rare` means that its rules say who can use one, and
+  // what they do besides the damage is the same in both versions and by both sets of rules.
+  spear: W('Spear', '1d6', '1d8', 6, 'P', 'spear', 2, { rare: 1, reach: 0.6 }),
+  trident: W('Trident', '1d6+1', '3d4', 7, 'P', 'spear', 15, { rare: 1, reach: 0.6, snares: 25 }),
+  pike: W('Pike', '1d6', '1d12', 13, 'P', 'great', 5, { rare: 1, hands: 2, big: 1, reach: 1.2 }),
+  lucerne: W('Lucerne Hammer', '2d4', '1d6', 9, 'B', 'great', 7, { rare: 1, hands: 2, big: 1, reach: 0.6, fells: 15 }),
+  bo: W('Bo Stick', '1d6', '1d4', 3, 'B', 'staff', 1, { rare: 1, hands: 2 }),
+  whip: W('Whip', '1d2', '1d2', 8, 'S', 'whip', 1, { rare: 1, reach: 0.6, snares: 50 }),
+  stiletto: W('Stiletto', '1d3', '1d2', 2, 'P', 'dagger', 2, { rare: 1, plated: 2 }),
+  composite: W('Composite Bow', '1d6+1', '1d6+1', 6, 'P', 'bow', 100, { rare: 1, hands: 2, range: 12, rof: 2, proj: 'arrow' }),
+  crossbow: W('Crossbow', '2d6+2', '2d8+2', 10, 'P', 'crossbow', 50, { rare: 1, hands: 2, range: 12, rof: 0.5, proj: 'bolt', load: 1 }),
+  handbow: W('Hand Crossbow', '1d6', '1d4', 5, 'P', 'crossbow', 300, { rare: 1, hands: 2, range: 7, rof: 1, proj: 'bolt', keen: 15 }),
+  knives: W('Throwing Knives', '1d4', '1d3', 2, 'P', 'thrown', 4, { rare: 1, range: 6, rof: 2, thrown: 1, proj: 'knife', sly: 1 }),
+  javelins: W('Javelins', '1d6', '1d6', 4, 'P', 'thrown', 3, { rare: 1, range: 8, rof: 1, thrown: 1, proj: 'javelin', plated: 2 }),
+  blowgun: W('Blowgun', '1d2', '1', 5, 'P', 'blowgun', 5, { rare: 1, range: 7, rof: 1, proj: 'dart', holy: 1 }),
+  staffsling: W('Staff Sling', '1d6+1', '1d8+1', 8, 'B', 'sling', 4, { rare: 1, hands: 2, range: 12, rof: 1, proj: 'stone' }),
   robe: A('Robe', 10, 2, { robe: 1 }),
   leather: A('Leather Armour', 8, 5),
   studded: A('Studded Leather', 7, 20),
@@ -50,12 +67,19 @@ export const BASES = {
   shield: { t: 'shield', n: 'Kite Shield', ac: 1, price: 10, slot: 'off', kite: 1 },
   cap: { t: 'helm', n: 'Leather Cap', price: 2, slot: 'helm' },
   helm: { t: 'helm', n: 'Open Helm', price: 10, slot: 'helm', metal: 1 },
+  hood: { t: 'helm', n: 'Hood', price: 2, slot: 'helm', soft: 1 },
+  circlet: { t: 'helm', n: 'Circlet', price: 40, slot: 'helm', soft: 1 },
   greathelm: { t: 'helm', n: 'Great Helm', price: 30, slot: 'helm', metal: 1 },
   cloak: { t: 'cloak', n: 'Cloak', price: 2, slot: 'cloak' },
   gloves: { t: 'gloves', n: 'Gauntlets', price: 5, slot: 'gloves' },
   boots: { t: 'boots', n: 'Boots', price: 3, slot: 'boots' },
   belt: { t: 'belt', n: 'Girdle', price: 3, slot: 'belt' },
   ringj: { t: 'ring', n: 'Ring', price: 20, slot: 'ring1' },
+  leggings: { t: 'legs', n: 'Leggings', price: 3, slot: 'legs' },
+  greaves: { t: 'legs', n: 'Greaves', price: 10, slot: 'legs', metal: 1 },
+  // Held in the other hand to turn blows aside, as a shield is.
+  offknife: { t: 'shield', n: 'Parrying Knife', ac: 0, price: 2, slot: 'off', knife: 1 },
+  lantern: { t: 'lantern', n: 'Lantern', price: 10, slot: 'belt' },
   amulet: { t: 'amulet', n: 'Amulet', price: 20, slot: 'amulet' },
   potion: { t: 'potion', n: 'Potion', price: 50, stack: 1 },
   scroll: { t: 'scroll', n: 'Scroll', price: 60, stack: 1 },
@@ -617,6 +641,8 @@ export function refreshText(o, SPELLS) {
     if (o.base === 'scroll' && sc) o.name = scroll(o.sub, SPELLS).name;
     else for (const [was, now] of RENAMED) o.name = o.name.replace(was, now);
     if (n?.quest) Object.assign(o, { name: n.name, look: n.look });
+    const px = o.pix && itemOf(o.pix);
+    if (px) Object.assign(o, { name: px.name, desc: px.desc });
   }
   for (const v of Object.values(o)) refreshText(v, SPELLS);
 }

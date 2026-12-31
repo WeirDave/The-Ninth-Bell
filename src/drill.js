@@ -7,6 +7,7 @@ import { SPELLS } from './data.js';
 import { ROUND, skillsOf } from './combat.js';
 import { dist, rnd } from './util.js';
 import { potion } from './items.js';
+import { isA } from '../pixel/classes.js';
 
 const YES = 'We will fight it. Tell us what to do.',
   NO = 'We know how to fight. Bastien can deal with it.',
@@ -66,7 +67,7 @@ function own(g, a) {
       k: 'stealth',
       t: `"Hide in Shadows", in the bar below, hides ${a.name}. The first blow from hiding is a backstab, which does at least double damage.`,
     };
-  if (c.cls === 'mage') {
+  if (isA(c, 'mage')) {
     const id = g.cantrips(a)[0];
     if (id)
       return {
@@ -82,7 +83,7 @@ const weak = p => !p.dead && (p.down || p.hp < p.maxhp * 0.5);
 /** What `a` can do about wounds. A potion only helps whoever drinks it, and nobody drinks lying on the ground. */
 function healing(g, a) {
   const h = weak(a) ? a : g.party.find(weak);
-  if (h && a.ch.cls === 'cleric' && g.casts(a, 'cureLight') > 0)
+  if (h && isA(a.ch, 'cleric') && g.casts(a, 'cureLight') > 0)
     return {
       k: 'heal',
       t: `${h.name} ${h.down ? 'has fallen' : 'is badly hurt'}. "${SPELLS.cureLight.n}" heals this. Click it in the bar below, and then click ${h.name}.`,
