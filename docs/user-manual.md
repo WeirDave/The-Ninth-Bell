@@ -524,7 +524,7 @@ You walk in soft leather boots on stone. The iron grates in the floor of the Fou
 
 There's no tune in the town or the halls, only slow, low notes that swell and fade, and now and then a few plucked strings. The game makes them up as it goes, so they never repeat. The town, the Undercroft, the Ossuary and the Foundry each have their own.
 
-You do get a tune on the title, in a camp, at a lock, in a fight, and at a closed door with enemies behind it. So if you hear music at a door, there are enemies behind it. "Music" under [Settings](#settings) makes it all louder, or turns it off.
+You do get a tune on the title, in a camp, at a lock, in a fight, and at a closed door with enemies behind it. So if you hear music at a door, there are enemies behind it. A night's rest has one too, at the inn or in a camp: a lullaby that turns into a tune for waking up. It plays once, and you can go on while it does. "Music" under [Settings](#settings) makes it all louder, or turns it off.
 
 ### The map
 

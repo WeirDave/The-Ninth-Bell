@@ -222,6 +222,8 @@ You can do what both can and have the talents of both, but you need half as much
 
 Resting in the abbey makes a camp, and that's where companions tell their stories. Listen to them: what's said there changes the ending. The people you hire start to talk after a few fights, and their stories lead to a place on one of the levels.
 
+A night's rest has a tune of its own, at the inn and in a camp. It plays once, and stops when enemies come near.
+
 ### Talents that work differently
 
 The two versions don't fight the same way, so I've adapted these. The page "Talents" in the game describes each one as it works here.

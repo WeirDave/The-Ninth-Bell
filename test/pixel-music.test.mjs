@@ -1,13 +1,13 @@
 // The tunes are read as notes, and the player is given a false sound card, since nobody can listen here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TUNES, WALKS, score, tuneFor, updateMusic, pitch } from '../pixel/music.js';
+import { TUNES, WALKS, score, tuneFor, updateMusic, slumber, pitch } from '../pixel/music.js';
 import { wake, sound } from '../pixel/sound.js';
 import { MODE, beatOf, lows, plucks, pluckWave, echoWave } from '../pixel/drift.js';
 import { bandWave, TUNED, BEATEN, RATE } from '../pixel/band.js';
 
 test('every tune is written out in full bars and stays in a range that can be heard', () => {
-  assert.deepEqual(Object.keys(TUNES), ['title', 'camp', 'night', 'lock', 'door', 'fight', 'bell']);
+  assert.deepEqual(Object.keys(TUNES), ['title', 'camp', 'night', 'slumber', 'lock', 'door', 'fight', 'bell']);
   const seen = new Set();
   for (const [k, T] of Object.entries(TUNES)) {
     const n = T.bass.length;
@@ -31,7 +31,7 @@ test('every tune is written out in full bars and stays in a range that can be he
         .join(),
     );
   }
-  assert.equal(seen.size, 7);
+  assert.equal(seen.size, 8);
 });
 
 test('every instrument is in tune, starts and ends in silence, and is made of clean samples', () => {
@@ -270,6 +270,29 @@ test('the player keeps time, follows the setting, and falls silent with the soun
     assert.equal(buses.at(-1).gain.value, 0);
     sound.mute = false;
     assert.equal(run(null, 1, 3), 0);
+    // A night: its tune is played once in place of the music of the place, and gives way to anything more urgent.
+    const count = k => score(TUNES[k]).flat().length,
+      long = score(TUNES.slumber).length * TUNES.slumber.step;
+    run(['town', 0], 1, 3);
+    assert.equal(slumber(), true);
+    const all = run(['town', 0], 1, long);
+    assert.equal(all, count('slumber'), 'every note once, and nothing else');
+    const after = run(['town', 0], 1, 70);
+    assert.ok(after > 20 && after < 600, 'then the music of the town goes on');
+    const notes = (first, then) => {
+      run(first, 1, 3);
+      slumber();
+      run(first, 1, 2);
+      const b = buses.at(-1);
+      run(then, 1, 1);
+      return buses.at(-1) === b;
+    };
+    assert.ok(notes(['night', 0], ['halls', 0]), 'it goes on when the spells are chosen');
+    assert.ok(!notes(['town', 0], ['halls', 0]), 'it ends on the way down');
+    assert.ok(!notes(['halls', 0], ['fight', 0]), 'and in a fight');
+    assert.ok(!notes(['halls', 0], ['title', 0]));
+    run(['town', 0], 0, 1);
+    assert.equal(slumber(), false, 'without music, the caller makes a sound instead');
     run(['town', 0], 1, 1);
     ac.currentTime += 600;
     assert.ok(run(['town', 0], 1, 1) < 60, 'nothing is caught up on after a pause');

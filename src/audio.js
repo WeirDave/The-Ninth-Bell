@@ -1,11 +1,15 @@
 // All sound is synthesised: a reverberant bus, one-shot effects, ambience and a slow generative score.
 import { bellWave, GREAT } from '../pixel/bronze.js';
 import { dropWave, DROPS } from '../pixel/drip.js';
+import { RATE, bandWave } from '../pixel/band.js';
+import { TUNES, PLAYERS, hz, score } from '../pixel/music.js';
 import { MODE, beatOf, lows, plucks, pluckWave, echoWave, swell } from '../pixel/drift.js';
 let ac,
   master,
   sfx,
   mus,
+  walk,
+  walkM,
   amb,
   verb,
   verbM,
@@ -50,6 +54,11 @@ export function initAudio() {
     vg.gain.value = k;
     v.connect(vg).connect(bus);
   }
+  // The score has a volume of its own in front of the music, so that it can step back while a tune is played.
+  walk = ac.createGain();
+  walkM = ac.createGain();
+  walk.connect(mus);
+  walkM.connect(verbM);
   noiseB = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
   const d = noiseB.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -78,7 +87,7 @@ function out(g, wet = 0.25, bus = sfx) {
     const w = ac.createGain();
     w.gain.value = wet;
     g.connect(w);
-    w.connect(bus === mus ? verbM : verb);
+    w.connect(bus === mus ? verbM : bus === walk ? walkM : verb);
   }
 }
 function env(a, d, peak, t = now(), hold = 0) {
@@ -575,10 +584,70 @@ let mode = 'title',
   dg = 0,
   beat = 0;
 export function music(m) {
+  const was = mode;
   mode = MODE[m] ? m : 'crypt';
+  if (mode !== was) endLullaby();
 }
 export function setDanger(x) {
   danger = x;
+  if (x > 0.3) endLullaby();
+}
+// ---- a night's rest: the same tune as in the pixel version, played once over the silence of the score --------
+let lull = null;
+const strings = {};
+/** Plays the tune of a night. Returns false if no music can be heard. */
+export function lullaby() {
+  if (!on || ac.state !== 'running' || silent || !vol.master || !vol.music) return false;
+  endLullaby();
+  const T = TUNES.slumber;
+  lull = { T, L: score(T), i: 0, next: now() + 0.3, bus: ac.createGain() };
+  lull.bus.gain.value = 1.5;
+  out(lull.bus, 0.12, mus);
+  hold(0, 0.3);
+  sing(lull);
+  return true;
+}
+/** Lets the score step back, or come forward again. */
+function hold(v, secs) {
+  for (const g of [walk, walkM]) g.gain.setTargetAtTime(v, now(), secs);
+}
+function endLullaby() {
+  if (!lull) return;
+  const b = lull.bus;
+  lull = null;
+  b.gain.setTargetAtTime(0, now(), 0.15);
+  setTimeout(() => b.disconnect(), 1500);
+  hold(1, 1);
+}
+function sing(q) {
+  if (lull !== q) return;
+  const { T, L } = q;
+  // After a pause it goes on from here, and does not catch up.
+  if (q.i < L.length && q.next < now()) q.next = now() + 0.05;
+  for (; q.i < L.length && q.next < now() + 0.7; q.i++, q.next += T.step)
+    for (const [, n, len, v, late, who] of L[q.i]) {
+      const k = `${who} ${n}`,
+        s = ac.createBufferSource(),
+        g = ac.createGain(),
+        [loud, ring] = PLAYERS[who],
+        t = q.next + late * T.step,
+        end = t + len * T.step * 0.96;
+      if (!strings[k]) {
+        const w = bandWave(who, hz(n));
+        strings[k] = ac.createBuffer(1, w.length, RATE);
+        strings[k].getChannelData(0).set(w);
+      }
+      s.buffer = strings[k];
+      g.gain.value = 0;
+      g.gain.setValueAtTime(v * loud, t);
+      g.gain.setValueAtTime(v * loud, end);
+      g.gain.linearRampToValueAtTime(0, end + ring);
+      s.connect(g).connect(q.bus);
+      s.start(t);
+      s.stop(end + ring);
+    }
+  if (q.i < L.length || now() < q.next + 0.6) setTimeout(sing, 150, q);
+  else endLullaby();
 }
 function pluck([f, p, at]) {
   const w = pluckWave(ac.sampleRate, f),
@@ -589,12 +658,12 @@ function pluck([f, p, at]) {
   s.buffer = b;
   g.gain.value = p;
   s.connect(g);
-  out(g, 0.8, mus);
+  out(g, 0.8, walk);
   s.start(now() + at);
 }
 function pad(f, p, d) {
   const g = ac.createGain();
-  out(g, 0.5, mus);
+  out(g, 0.5, walk);
   swell(ac, [f, p, d], now(), g, { edge: dg });
 }
 // ---- ambience: one steady bed of air per region, with small sounds set far apart --------

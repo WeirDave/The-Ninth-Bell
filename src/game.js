@@ -60,7 +60,7 @@ import { freshLevel, standing, taken } from './journey.js';
 import { Camp, epilogue } from './camp.js';
 import { TALENTS, whyNot, mayReturn, has } from './talents.js';
 import { Feats } from './feats.js';
-import { S, music, setDanger } from './audio.js';
+import { S, lullaby, music, setDanger } from './audio.js';
 import { Builder, mat, box, npcSpec, ready } from './models.js';
 
 // Lower in town, so that the fronts of the buildings can be seen.
@@ -2414,7 +2414,8 @@ export class Game {
     this.ui.fade(D ? 'Eight hours pass' : 'Morning comes at last', () => {
       this.strikeCamp();
       this.flags.streak = 0;
-      S.toll(D ? 0.35 : 0.15);
+      // Whoever is woken by enemies hears the bell, and so does a player without music.
+      if (amb || !lullaby()) S.toll(D ? 0.35 : 0.15);
       for (const f of this.thralls) f.hp = f.maxhp;
       for (const a of this.party) {
         if (a.dead) continue;
