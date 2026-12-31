@@ -1,11 +1,12 @@
 // The encounters below the Ossuary, in the same form as those in scenes.js.
 import { S } from './audio.js';
 import { laysOn } from './talents.js';
+import { isA, partsOf } from '../pixel/classes.js';
 
 const leave = (t = 'Leave them alone.') => [t, null],
   fight = t => ({ t, o: [['Fight.', null]] });
 const healer = g =>
-  g.party.find(p => p.up && ((p.ch.cls === 'cleric' && (p.ch.ready?.cureLight || 0) > 0) || (p.ch.cls === 'paladin' && laysOn(p.ch))));
+  g.party.find(p => p.up && ((isA(p.ch, 'cleric') && (p.ch.ready?.cureLight || 0) > 0) || (isA(p.ch, 'paladin') && laysOn(p.ch))));
 /** Old Marrow can be killed before Master Ferrin is ever met. */
 const marrowDead = g => g.levelId === 'l4' && !g.foes.some(f => f.mk === 'grummoch' && !f.dead);
 const PRIME = { fighter: 'str', paladin: 'str', ranger: 'dex', cleric: 'wis', thief: 'dex', mage: 'int' };
@@ -135,7 +136,7 @@ export const DEEP = {
         do: g => {
           const a = healer(g);
           if (a) {
-            if (a.ch.cls === 'cleric') a.ch.ready.cureLight--;
+            if (isA(a.ch, 'cleric')) a.ch.ready.cureLight--;
             else a.ch.abilUsed.layhands = (a.ch.abilUsed.layhands || 0) + 1;
           }
           S.heal();
@@ -295,7 +296,7 @@ export const DEEP = {
           `It does not hurt. You feel quicker and clearer and stronger than you have for years.\n\nBut something is missing. You know that you have given a memory away, and you cannot remember what it was.\n\nYour reflection is smiling, and it has started to hum a tune. It was your favourite song, and you do not know it any more.`,
         do: g => {
           const a = g.hero,
-            k = PRIME[a.ch.cls];
+            k = PRIME[partsOf(a.ch.cls)[0]];
           a.ch.ab[k] = Math.min(19, a.ch.ab[k] + 1);
           a.refresh();
           S.magic();

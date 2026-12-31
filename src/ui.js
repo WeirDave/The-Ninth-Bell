@@ -4,8 +4,14 @@ import { itemIcon, portrait } from './icons.js';
 import {
   RACES,
   CLASSES,
+  SINGLE,
   ALIGN,
   SPECS,
+  specsFor,
+  castersOf,
+  slotsOf,
+  inGroup,
+  xpAt,
   ABIL,
   ABIL_NAME,
   SAVE_NAME,
@@ -47,11 +53,14 @@ import { SPELL, SKILL, EFFECT, STAT, SPEC, dice, feet, now, how, words, inRounds
 import { Game, SLOTS } from './game.js';
 import { losses } from './losses.js';
 import { VERSION_NOW } from '../pixel/versions.js';
+import { WEAPONS } from '../pixel/weapons.js';
+import { SAME } from './measure.js';
 import { drawAbout } from './about.js';
 import { drawHelpPage } from './helppage.js';
 import { AUTO } from './orders.js';
 import { METHODS, methodsOf, methodOf } from './methods.js';
 import { lookOf } from './looks.js';
+import { PAIRS, isA, isPair, partsOf } from '../pixel/classes.js';
 import { MODES } from './turns.js';
 import { Panels } from './panels.js';
 import { TalentUI, TG } from './talentui.js';
@@ -74,6 +83,26 @@ import { openOther, otherAt } from '../pixel/other.js';
 import { IN_ORDER } from '../pixel/pace.js';
 const $ = s => document.querySelector(s),
   esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+/** What a weapon does beside its damage. The fields are those of WEAPONS in pixel/weapons.js, and the weapons that came from there have them here too. */
+const traits = w =>
+  [
+    w.plated && `Hits ${w.plated * 5}% more often against heavy armour`,
+    w.bones && `${w.bones} more damage to skeletons`,
+    w.crowded && `Hits ${-w.crowded * 5}% less often beside an enemy`,
+    w.fells && `${w.fells}% of its hits knock the enemy down`,
+    w.slows && 'Whoever is hit walks more slowly for a round',
+    w.snares && `${w.snares}% of its hits hold the enemy where it stands for a round`,
+    w.keen && `${w.keen}% of its hits do double damage`,
+    w.holy && 'Its holy water burns the undead for three rounds',
+  ].filter(Boolean);
+/** What having two classes means, for whoever has not chosen which. */
+const BOTH =
+  'Somebody of two classes can do what both of them can, but needs half as much experience again for every level. The class with the lighter armour decides what they wear.';
+/** Whether somebody of this class may have this alignment. */
+const mayAlign = (cls, a) =>
+  (!isA({ cls }, 'paladin') || a === 'Lawful Good') &&
+  (!isA({ cls }, 'ranger') || a.endsWith('Good')) &&
+  (!isA({ cls }, 'thief') || a !== 'Lawful Good');
 const stop = s => (/[\w%)]$/.test(s) ? s + '.' : s);
 const ck = ({ a, ab, need }) => `${ABIL_NAME[ab]} check by ${esc(a.name)}: ${need} or less on a d20`;
 const el = (t, c, h) => {
@@ -291,9 +320,22 @@ export class UI {
   open(p, arg) {
     if (this.panel === 'elsewhere') return;
     if (
-      !['title', 'again', 'create', 'choose', 'intro', 'ending', 'help', 'settings', 'keys', 'saves', 'aid', 'about', 'update'].includes(
-        p,
-      ) &&
+      ![
+        'title',
+        'again',
+        'create',
+        'choose',
+        'intro',
+        'ending',
+        'help',
+        'settings',
+        'keys',
+        'saves',
+        'aid',
+        'about',
+        'update',
+        'guests',
+      ].includes(p) &&
       !this.g.world
     )
       return;
@@ -734,7 +776,7 @@ export class UI {
           this.open('level', g.levelHero());
         };
         b.append(c);
-      } else if (i === 0 && a.ch.owe > 0 && spellChoices(SPELLS, a.ch.known, a.st.slots.length).length) {
+      } else if (i === 0 && a.ch.owe > 0 && spellChoices(SPELLS, a.ch.known, slotsOf(a.st, 'mage').length).length) {
         const c = el('button', 'crest', 'Choose a spell');
         c._tip = () => '<b>Choose a spell</b><p>You may add one new spell to your spellbook. Click here to see them.</p>';
         c.onclick = e => {
@@ -972,7 +1014,7 @@ export class UI {
     $('#face').className = h.dead || h.down ? 'down' : h.hp < h.maxhp * 0.3 ? 'low' : '';
     $('#vital .hp s').style.width = clamp(h.hp / h.maxhp, 0, 1) * 100 + '%';
     const nx = xpNext(h.ch),
-      pv = CLASSES[h.ch.cls].xp[h.ch.level - 1] || 0;
+      pv = xpAt(h.ch);
     const up = h === g.hero && canLevel(h.ch),
       X = $('#xp'),
       xt = up
@@ -1255,20 +1297,37 @@ export class UI {
       dn = dA < 0 || dP < -0.01 || sl;
     return { back, rows, v: up && dn ? 'mixed' : up ? 'better' : dn ? 'worse' : 'same' };
   }
+  /** The damage of a weapon in a game with the numbers of the pixel version, and what else there is to know about it there. */
+  pixArm(it) {
+    const W = WEAPONS[SAME[it.base]],
+      n = (W.dmg || 0) + ((it.known && it.plus) || 0),
+      hit = (W.hit || 0) * 5;
+    return [
+      `${W.dice[0]}d${W.dice[1]}${n ? '+' + n : ''} damage${W.range ? ', shoots' : W.both ? ', two-handed' : ''}`,
+      ...(hit ? [`Hits ${Math.abs(hit)}% ${hit > 0 ? 'more' : 'less'} often`] : []),
+      ...(W.ac ? [`Enemies hit ${Math.abs(W.ac) * 5}% ${W.ac > 0 ? 'more' : 'less'} often`] : []),
+      ...(W.cd ? ['Takes a round to load'] : []),
+      ...traits(W),
+    ];
+  }
   itemTip(it, o = {}) {
     const B = BASES[it.base],
       a = this.g.party[this.who] || this.g.hero,
       L = [];
     const nm = displayName(it);
-    if (B.t === 'weapon') {
+    if (B.t === 'weapon' && this.g.px) L.push(...this.pixArm(it));
+    else if (B.t === 'weapon') {
       L.push(
-        `${B.d}${it.known && it.plus ? '+' + it.plus : ''} damage, ${B.dl} against large`,
-        `Speed ${B.sf}. ${B.type === 'B' ? 'Blunt' : B.type === 'P' ? 'Piercing' : 'Slashing'}.${B.hands === 2 ? ' Two-handed.' : ''}${B.range ? ` ${B.rof === 1.5 ? 'Three shots every two rounds' : B.rof + ' shots a round'}.` : ''}`,
+        `${B.d}${it.known && it.plus ? '+' + it.plus : ''} damage${B.dl === B.d ? '' : `, ${B.dl} against large`}`,
+        `Speed ${B.sf}. ${B.type === 'B' ? 'Blunt' : B.type === 'P' ? 'Piercing' : 'Slashing'}.${B.hands === 2 ? ' Two-handed.' : ''}${B.range ? ` ${B.rof === 1.5 ? 'Three shots every two rounds' : B.rof === 0.5 ? 'One shot every two rounds' : B.rof === 1 ? 'One shot a round' : B.rof + ' shots a round'}.` : ''}`,
+        ...traits(B),
       );
     }
-    if (B.t === 'armor') L.push(`Base AC ${B.ac}${it.known && it.plus ? `, improved by ${it.plus}` : ''}`);
-    if (B.t === 'shield') L.push(`Improves AC by ${B.ac + (it.known ? it.plus : 0)}`);
-    if (B.t === 'helm') L.push('Turns critical hits against you into ordinary ones');
+    if (B.t === 'armor' && this.g.px) it.known && it.plus && L.push(`Improves AC by ${it.plus}`);
+    else if (B.t === 'armor') L.push(`Base AC ${B.ac}${it.known && it.plus ? `, improved by ${it.plus}` : ''}`);
+    if (B.t === 'shield') L.push(`Improves AC by ${(this.g.px ? 0 : B.ac) + (it.known ? it.plus : 0)}`);
+    if (B.t === 'helm' && B.metal && it.known && it.plus && this.g.px) L.push(`Improves AC by ${it.plus}`);
+    if (B.t === 'helm' && !B.soft && !this.g.px) L.push('Turns critical hits against you into ordinary ones');
     if (it.known) {
       const p = it.props || {},
         T = {
@@ -1298,7 +1357,10 @@ export class UI {
           wis: v => `${sg(v)} Wisdom`,
           int: v => `${sg(v)} Intelligence`,
         };
-      if (!it.uniq || B.t === 'weapon' || B.t === 'armor' || B.t === 'shield' || B.t === 'helm')
+      // The words of a find from the pixel version say all of this already.
+      if (it.pix && it.desc) {
+        /* nothing to add */
+      } else if (!it.uniq || B.t === 'weapon' || B.t === 'armor' || B.t === 'shield' || B.t === 'helm')
         for (const k in p) {
           const s = T[k]?.(p[k]);
           if (s) L.push(`<span class="pr">${s}</span>`);
@@ -1376,6 +1438,7 @@ export class UI {
       ['ring1', 'Ring'],
       ['ring2', 'Ring'],
       ['boots', 'Feet'],
+      ['legs', 'Legs'],
     ]) {
       const e = this.cell(E[k], { name: n, worn: 1, foot: o.foot });
       e.classList.add('s-' + k);
@@ -1490,7 +1553,7 @@ export class UI {
           else g.useItem(it, a);
         };
         e.oncontextmenu = () => {
-          if (B.t === 'scroll' && SPELLS[it.sub]?.cls === 'mage' && c.cls === 'mage' && !c.known.includes(it.sub)) g.learn(it, a);
+          if (B.t === 'scroll' && SPELLS[it.sub]?.cls === 'mage' && isA(c, 'mage') && !c.known.includes(it.sub)) g.learn(it, a);
           else g.drop(it);
         };
       }
@@ -1524,7 +1587,7 @@ export class UI {
     const s = SPELLS[k],
       [what, best] = SPELL[k],
       lv = a?.st?.lv || 1,
-      n = a?.ch?.cls === s.cls || (s.cls === 'cleric' && a?.ch?.cls === 'paladin') ? now(k, lv, a.ch) : null,
+      n = a?.ch?.cls && isA(a.ch, s.cls, s.cls === 'cleric' && 'paladin') ? now(k, lv, a.ch) : null,
       far =
         { enemy: 1, ground: 1, ally: 1 }[s.target] && s.range
           ? `Reaches ${feet(s.range)}${s.rad ? `, and covers a circle ${feet(s.rad * 2)} across` : ''}.`
@@ -1566,7 +1629,7 @@ export class UI {
     const c = a.ch,
       need = this.unset(c),
       L = [],
-      tl = c.cls === 'thief' ? a.st.skills : null;
+      tl = isA(c, 'thief') ? a.st.skills : null;
     if (c.style) L.push([STYLES[c.style].n, STYLES[c.style].d]);
     if (c.sworn) L.push([`Sworn enemy: ${SWORN[c.sworn].n}`, `You gain +4 to hit them. ${SWORN[c.sworn].d}`]);
     if (tl && c.pts) for (const [k, q] of Object.entries(THIEVING)) L.push([`${q.n}: ${tl[k]}%`, q.d]);
@@ -1630,21 +1693,23 @@ export class UI {
         'Use + and − to choose which spells to memorise, and how many of each. You must then rest before you can cast them. Casting a memorised spell uses it up, and resting brings it back. Point at any spell to read about it. The bar at the bottom of the screen has room for nine spells and skills.',
       ),
     );
-    if (CANTS[c.cls]) {
-      const have = g.cantrips(a),
-        ors = c.cls === 'cleric' ? 'orison' : 'cantrip';
+    const casters = castersOf(c.cls);
+    for (const kind of casters) {
+      // Somebody who is half a cleric and half a mage has two of each, and exchanging one kind leaves the other as it is.
+      const [have, others] = [g.cantrips(a).filter(k => SPELLS[k].cls === kind), g.cantrips(a).filter(k => SPELLS[k].cls !== kind)],
+        ors = kind === 'cleric' ? 'orison' : 'cantrip';
       p.append(
         el(
           'h3',
           '',
-          c.cls === 'cleric'
+          kind === 'cleric'
             ? `Orisons, which are a cleric's cantrips <span>${have.length} of 2</span>`
             : `Cantrips <span>${have.length} of 2</span>`,
         ),
         el('p', 'note', `You know two ${ors}s at a time, and they never run out. You can exchange them whenever you are not in a fight.`),
       );
       const L = el('div', 'skl cn');
-      for (const k of CANTRIPS.filter(k => SPELLS[k].cls === c.cls).sort((x, y) => have.includes(y) - have.includes(x))) {
+      for (const k of CANTRIPS.filter(k => SPELLS[k].cls === kind).sort((x, y) => have.includes(y) - have.includes(x))) {
         const on = have.includes(k),
           e = el('div', 'sp' + (on ? ' got' : ' un'), `${glyph(k, SPELLS[k].col)}<div><b>${SPELLS[k].n}</b><p>${SPELL[k][0]}</p></div>`),
           q = el('div', 'two2');
@@ -1656,7 +1721,7 @@ export class UI {
             () => {
               if (g.inFight) return this.warn(`You cannot change ${ors}s during a fight`);
               if (!on && have.length > 1) return this.warn(`You already know two. Click "Forget" on one of them first`);
-              g.setCantrips(a, on ? have.filter(q => q !== k) : [...have, k]);
+              g.setCantrips(a, [...others, ...(on ? have.filter(q => q !== k) : [...have, k])]);
               this.draw();
             },
             'sm',
@@ -1665,58 +1730,58 @@ export class UI {
         e.append(q);
         L.append(e);
       }
-      p.append(L, el('h3', '', 'Memorised spells'));
-      if (c.cls === 'mage' && !c.chosen && START_SPELLS.mage.every(k => c.known.includes(k)))
+      p.append(L, el('h3', '', kind === 'cleric' && casters.length > 1 ? 'Memorised prayers' : 'Memorised spells'));
+      if (kind === 'mage' && !c.chosen && START_SPELLS.mage.every(k => c.known.includes(k)))
         p.append(this.btn('Choose your first four spells again', () => this.open('rebook', a), 'sm rb'));
-    }
-    const wrap = el('div', 'spw');
-    p.append(wrap);
-    slots.forEach((n, i) => {
-      const ks = c.known.filter(k => SPELLS[k].lvl === i + 1),
-        used = ks.reduce((s, k) => s + (c.memo[k] || 0), 0);
-      const col = el('div', 'spl', `<h3>Level ${rom[i + 1]} <span>${used} of ${n}</span></h3>`);
-      if (!ks.length) col.append(el('p', 'note', 'No spells of this level are known yet.'));
-      for (const k of ks) {
-        const e = el(
-          'div',
-          'sp row',
-          `${glyph(k, SPELLS[k].col)}<div><b>${SPELLS[k].n}</b><small>${SPELL[k][0]}</small><small class="rd">${c.ready[k] ? `Ready to cast ${c.ready[k] === 1 ? 'once' : c.ready[k] === 2 ? 'twice' : `${c.ready[k]} times`}` : 'None ready'}</small></div>`,
-        );
-        e._tip = () => this.spellTip(k, '', a);
-        {
-          const q = el('div', 'pm'),
-            mn = this.btn(
-              '−',
-              () => {
-                if (c.memo[k] > 0) {
-                  c.memo[k]--;
-                  c.own = 1;
-                  this.draw();
-                }
-              },
-              'sm',
-            ),
-            pl = this.btn(
-              '+',
-              () => {
-                if (used < n) {
-                  c.memo[k] = (c.memo[k] || 0) + 1;
-                  c.own = 1;
-                  this.draw();
-                } else this.warn('No free slots at this level');
-              },
-              'sm',
-            );
-          mn.ariaLabel = `Memorise one fewer ${SPELLS[k].n}`;
-          pl.ariaLabel = `Memorise one more ${SPELLS[k].n}`;
-          q.append(mn, el('b', '', String(c.memo[k] || 0)), pl);
-          e.append(q);
-          e.append(barBtn({ t: 'spell', id: k }));
+      const wrap = el('div', 'spw');
+      p.append(wrap);
+      slotsOf(a.st, kind).forEach((n, i) => {
+        const ks = c.known.filter(k => SPELLS[k].lvl === i + 1 && SPELLS[k].cls === kind),
+          used = ks.reduce((s, k) => s + (c.memo[k] || 0), 0);
+        const col = el('div', 'spl', `<h3>Level ${rom[i + 1]} <span>${used} of ${n}</span></h3>`);
+        if (!ks.length) col.append(el('p', 'note', 'No spells of this level are known yet.'));
+        for (const k of ks) {
+          const e = el(
+            'div',
+            'sp row',
+            `${glyph(k, SPELLS[k].col)}<div><b>${SPELLS[k].n}</b><small>${SPELL[k][0]}</small><small class="rd">${c.ready[k] ? `Ready to cast ${c.ready[k] === 1 ? 'once' : c.ready[k] === 2 ? 'twice' : `${c.ready[k]} times`}` : 'None ready'}</small></div>`,
+          );
+          e._tip = () => this.spellTip(k, '', a);
+          {
+            const q = el('div', 'pm'),
+              mn = this.btn(
+                '−',
+                () => {
+                  if (c.memo[k] > 0) {
+                    c.memo[k]--;
+                    c.own = 1;
+                    this.draw();
+                  }
+                },
+                'sm',
+              ),
+              pl = this.btn(
+                '+',
+                () => {
+                  if (used < n) {
+                    c.memo[k] = (c.memo[k] || 0) + 1;
+                    c.own = 1;
+                    this.draw();
+                  } else this.warn('No free slots at this level');
+                },
+                'sm',
+              );
+            mn.ariaLabel = `Memorise one fewer ${SPELLS[k].n}`;
+            pl.ariaLabel = `Memorise one more ${SPELLS[k].n}`;
+            q.append(mn, el('b', '', String(c.memo[k] || 0)), pl);
+            e.append(q);
+            e.append(barBtn({ t: 'spell', id: k }));
+          }
+          col.append(e);
         }
-        col.append(e);
-      }
-      wrap.append(col);
-    });
+        wrap.append(col);
+      });
+    }
   }
   /** An open book. The writing runs in columns, one to a page, and turning a page slides along to the next pair. */
   p_journal(m) {
@@ -2021,6 +2086,10 @@ export class UI {
     const B = BASES[it.base],
       p = it.known ? it.plus || 0 : 0;
     if (!it.known) return 'Unidentified';
+    if (it.pix && it.uniq) return it.desc;
+    if (this.g.px && B.t === 'weapon') return this.pixArm(it)[0];
+    if (this.g.px && ['armor', 'shield'].includes(B.t))
+      return p ? `Improves armour class by ${p}` : 'It protects no better than what everybody wears';
     if (B.t === 'weapon') return `${B.d}${p ? '+' + p : ''} damage${B.hands === 2 ? ', two-handed' : ''}${B.range ? ', shoots' : ''}`;
     if (B.t === 'armor') return `Armour class ${B.ac - p}`;
     if (B.t === 'shield') return `Improves armour class by ${B.ac + p}`;
@@ -2546,9 +2615,9 @@ export class UI {
         if (B.length < 9 && !B.some(o => o.id === k)) B.push({ t: 'spell', id: k });
         const lv = SPELLS[k].lvl,
           u = Object.keys(c.memo)
-            .filter(q => SPELLS[q].lvl === lv)
+            .filter(q => SPELLS[q].lvl === lv && SPELLS[q].cls === 'mage')
             .reduce((s, q) => s + c.memo[q], 0);
-        if (u < h.st.slots[lv - 1]) {
+        if (u < slotsOf(h.st, 'mage')[lv - 1]) {
           c.memo[k] = 1;
           c.ready[k] = 1;
         }
@@ -2571,7 +2640,7 @@ export class UI {
       p = el('section', 'panel level');
     m.append(p);
     p.innerHTML = `<h2>A new spell</h2><p class="sub">${esc(c.name)} has gained a level, but has not yet chosen a spell for it.</p>`;
-    this.pickSpell(p, spellChoices(SPELLS, c.known, this.g.hero.st.slots.length), () => {
+    this.pickSpell(p, spellChoices(SPELLS, c.known, slotsOf(this.g.hero.st, 'mage').length), () => {
       c.owe--;
       this.panel = null;
       this.closeAll(true);
@@ -2583,15 +2652,22 @@ export class UI {
       { r, o, n } = this.arg,
       h = g.hero,
       c = h.ch,
+      // A die halfway between those of two classes, or the spells of both.
+      hd = isPair(c.cls)
+        ? partsOf(c.cls)
+            .map(k => CLASSES[k].hd)
+            .sort((x, y) => x - y)
+        : null,
+      spells = q => (q.split ? `${q.split.mage.join(' / ')} and ${q.split.cleric.join(' / ')} prayers` : q.slots.join(' / ')),
       p = el('section', 'panel level');
     m.append(p);
-    p.innerHTML = `<h2>Level ${c.level}</h2><p class="sub">${esc(c.name)}, ${CLASSES[c.cls].name}</p><div class="die">${dieOf(r, CLASSES[c.cls].hd)}</div><p class="note">Hit die: d${CLASSES[c.cls].hd}</p><dl><dt>Hit points</dt><dd>${o.hp} → <b>${h.maxhp}</b></dd>${o.thac0 !== n.thac0 ? `<dt>Base hit number</dt><dd>${o.thac0} → <b>${n.thac0}</b></dd>` : ''}${o.apr !== n.apr ? `<dt>Attacks a round</dt><dd>${o.apr} → <b>${n.apr}</b></dd>` : ''}${n.saves.map((v, i) => (v !== o.saves[i] ? `<dt>${SAVE_NAME[i]}</dt><dd>${o.saves[i]} → <b>${v}</b></dd>` : '')).join('')}${n.slots.length && String(n.slots) !== String(o.slots) ? `<dt>Spells by level</dt><dd>${o.slots.join(' / ')} → <b>${n.slots.join(' / ')}</b></dd>` : ''}${n.skills ? `<dt>Open locks</dt><dd>${o.skills.ol}% → <b>${n.skills.ol}%</b></dd><dt>Hide in shadows</dt><dd>${o.skills.hs}% → <b>${n.skills.hs}%</b></dd>` : ''}</dl>`;
+    p.innerHTML = `<h2>Level ${c.level}</h2><p class="sub">${esc(c.name)}, ${CLASSES[c.cls].name}</p><div class="die">${dieOf(r, CLASSES[c.cls].hd)}</div><p class="note">Hit die: d${CLASSES[c.cls].hd}${hd ? `, halfway between a d${hd[0]} and a d${hd[1]}` : ''}</p><dl><dt>Hit points</dt><dd>${o.hp} → <b>${h.maxhp}</b></dd>${o.thac0 !== n.thac0 ? `<dt>Base hit number</dt><dd>${o.thac0} → <b>${n.thac0}</b></dd>` : ''}${o.apr !== n.apr ? `<dt>Attacks a round</dt><dd>${o.apr} → <b>${n.apr}</b></dd>` : ''}${n.saves.map((v, i) => (v !== o.saves[i] ? `<dt>${SAVE_NAME[i]}</dt><dd>${o.saves[i]} → <b>${v}</b></dd>` : '')).join('')}${n.slots.length && String(n.slots) !== String(o.slots) ? `<dt>Spells by level</dt><dd>${spells(o)} → <b>${spells(n)}</b></dd>` : ''}${n.skills ? `<dt>Open locks</dt><dd>${o.skills.ol}% → <b>${n.skills.ol}%</b></dd><dt>Hide in shadows</dt><dd>${o.skills.hs}% → <b>${n.skills.hs}%</b></dd>` : ''}</dl>`;
     const done = () => {
       this.panel = null;
       this.closeAll(true);
       if (owed(c) > 0) this.open('talent', h);
     };
-    if (c.cls === 'thief' && c.pts) {
+    if (isA(c, 'thief') && c.pts && !this.arg.shared) {
       const low = (this.arg.low ||= addPoints(c.pts, Object.fromEntries(Object.entries(LEVEL_POINTS).map(([k, v]) => [k, -v])))),
         tot = Object.values(low).reduce((x, y) => x + y, 0) + POINTS.each,
         lf = tot - Object.values(c.pts).reduce((x, y) => x + y, 0);
@@ -2616,15 +2692,19 @@ export class UI {
           'Continue',
           () => {
             if (lf) return this.warn('You still have points to share out');
-            done();
+            if (!isA(c, 'mage')) return done();
+            // Half a mage has a spell to choose as well.
+            this.arg.shared = 1;
+            this.draw();
           },
           'pri',
         ),
       );
       return;
     }
-    if (c.cls === 'mage') {
-      const L = spellChoices(SPELLS, c.known, n.slots.length);
+    if (isA(c, 'mage')) {
+      const top = slotsOf(n, 'mage').length,
+        L = spellChoices(SPELLS, c.known, top);
       if (L.length) {
         this.pickSpell(p, L, done);
         return;
@@ -2634,7 +2714,7 @@ export class UI {
         el(
           'p',
           'note',
-          `${esc(c.name)} already knows every spell of ${n.slots.length > 1 ? 'these levels' : 'this level'}.${q ? ` At level ${q.at}, you can add a level ${q.lvl} spell to your book.` : ''}`,
+          `${esc(c.name)} already knows every spell of ${top > 1 ? 'these levels' : 'this level'}.${q ? ` At level ${q.at}, you can add a level ${q.lvl} spell to your book.` : ''}`,
         ),
       );
     }
@@ -2781,7 +2861,7 @@ export class UI {
       );
       p.append(q);
     };
-    if (this.beside) way('Save and change to the pixel version', 'Change without saving', () => this.leave(this.beside));
+    if (this.beside) p.append(this.btn('Pixel version', () => this.open('crossing'), 'wide1'));
     // Back to the title, where a downloaded copy has the "Quit" that closes the window.
     way('Quit', 'Quit without saving', () => location.reload());
   }
@@ -3051,6 +3131,10 @@ export class UI {
       }),
       LK = lookOf(K.cls, K.race, K.sex, K.look);
     if (!K.ab) K.ab = rollFor(K.cls, K.race);
+    const fitSpec = () => {
+      const L = specsFor(K.cls, K.race);
+      if (isA(K, 'fighter') && !L.includes(K.spec)) K.spec = L[0];
+    };
     const p = el('section', 'create');
     m.append(p);
     const seg = (L, cur, f, rec) => {
@@ -3119,41 +3203,62 @@ export class UI {
           K.race = v;
           if (K.spec === 'great' && ['halfling', 'gnome'].includes(v)) K.spec = 'sword';
           if (!RACES[v].classes.includes(K.cls)) K.cls = 'fighter';
+          if (!RACES[v].classes.some(isPair)) K.pairs = 0;
+          fitSpec();
           if (!qualifies(K.cls, v, K.ab)) K.ab = rollFor(K.cls, v);
         },
         'human',
       ),
       el('p', 'note', RACES[K.race].blurb),
     );
+    const pairs = RACES[K.race].classes.some(isPair),
+      two = this.btn(
+        K.pairs ? 'One class' : 'Two classes',
+        () => {
+          K.pairs = K.pairs ? 0 : 1;
+          this.draw();
+        },
+        'sm',
+      );
+    two.disabled = !pairs;
+    two._tip = () =>
+      !pairs
+        ? `<p>Only the other races can have two classes at once.</p>`
+        : K.pairs
+          ? '<p>Shows the six classes that stand alone.</p>'
+          : `<p>${BOTH}</p>`;
     row(
       'Class',
       seg(
-        Object.entries(CLASSES).map(([k, r]) => [
-          k,
-          r.name,
-          !RACES[K.race].classes.includes(k),
-          !RACES[K.race].classes.includes(k)
-            ? `<p>Not open to a ${RACES[K.race].name.toLowerCase()}</p>`
-            : `<b>${r.name}</b><p>${r.blurb}</p>${words(r.blurb)}`,
-        ]),
+        (K.pairs ? PAIRS : SINGLE)
+          .map(k => [k, CLASSES[k]])
+          .map(([k, r]) => [
+            k,
+            r.name,
+            !RACES[K.race].classes.includes(k),
+            !RACES[K.race].classes.includes(k)
+              ? `<p>Not open to a ${RACES[K.race].name.toLowerCase()}</p>`
+              : `<b>${r.name}</b><p>${r.blurb}</p>${words(r.blurb)}`,
+          ]),
         K.cls,
         v => {
           K.cls = v;
           if (!qualifies(v, K.race, K.ab)) K.ab = rollFor(v, K.race);
+          fitSpec();
           if (v === 'paladin') K.align = 'Lawful Good';
-          if (v === 'ranger' && !K.align.endsWith('Good')) K.align = 'Neutral Good';
-          if (v === 'thief' && K.align === 'Lawful Good') K.align = 'Neutral Good';
+          else if (!mayAlign(v, K.align)) K.align = 'Neutral Good';
         },
         'fighter',
       ),
-      el('p', 'note', CLASSES[K.cls].blurb),
+      two,
+      el('p', 'note', K.pairs && !isPair(K.cls) ? BOTH : CLASSES[K.cls].blurb),
     );
-    if (K.cls === 'fighter')
+    if (isA(K, 'fighter'))
       row(
         'Specialised in',
         seg(
-          Object.entries(SPECS)
-            .filter(([k]) => !(k === 'great' && ['halfling', 'gnome'].includes(K.race)))
+          specsFor(K.cls, K.race)
+            .map(k => [k, SPECS[k]])
             .map(([k, n]) => [k, n, 0, `<b>${n}</b><p>${SPEC[k]}</p>`]),
           K.spec,
           v => (K.spec = v),
@@ -3167,7 +3272,7 @@ export class UI {
       const b = el(
         'button',
         (K.swap === a ? 'on' : '') + (ok ? ' prime' : ''),
-        `<b>${v}${a === 'str' && v === 18 && CLASSES[K.cls].group === 'warrior' && K.race !== 'halfling' ? '<small>/??</small>' : ''}</b>${ABIL_NAME[a]}`,
+        `<b>${v}${a === 'str' && v === 18 && inGroup(K, 'warrior') && K.race !== 'halfling' ? '<small>/??</small>' : ''}</b>${ABIL_NAME[a]}`,
       );
       b.ariaLabel = `${ABIL_NAME[a]} ${v}`;
       b.ariaPressed = K.swap === a;
@@ -3207,13 +3312,7 @@ export class UI {
       ),
       el('span', 'note', `Each score is the best three of four dice. The total is ${tot}. Click on two scores to swap them.`),
     );
-    const al = ALIGN.map(a => [
-      a,
-      a,
-      (K.cls === 'paladin' && a !== 'Lawful Good') ||
-        (K.cls === 'ranger' && !a.endsWith('Good')) ||
-        (K.cls === 'thief' && a === 'Lawful Good'),
-    ]);
+    const al = ALIGN.map(a => [a, a, !mayAlign(K.cls, a)]);
     row(
       'Alignment',
       seg(al, K.align, v => (K.align = v)),
@@ -3265,14 +3364,19 @@ export class UI {
       el('p', 'note', MODES[K.mode].d),
     );
     const f = el('footer'),
-      what = {
-        fighter: 'weapons and style',
-        paladin: 'weapons and style',
-        ranger: 'weapons and enemy',
-        cleric: 'prayers and weapons',
-        thief: 'skills and weapons',
-        mage: 'spells and weapons',
-      }[K.cls];
+      what =
+        {
+          fighter: 'weapons and style',
+          paladin: 'weapons and style',
+          ranger: 'weapons and enemy',
+          cleric: 'prayers and weapons',
+          thief: 'skills and weapons',
+          mage: 'spells and weapons',
+        }[K.cls] ||
+        ['mage', 'cleric', 'thief', 'ranger', 'fighter']
+          .filter(c => isA(K, c))
+          .map(c => ({ mage: 'spells', cleric: 'prayers', thief: 'skills', ranger: 'enemy', fighter: 'weapons' })[c])
+          .join(' and ');
     f.append(
       this.btn('Back', () => this.open('title')),
       this.btn(`Next: ${what}`, () => this.open('choose'), 'pri'),
@@ -3283,7 +3387,7 @@ export class UI {
   /** A whole character at once, for somebody who would rather play. A name that was typed stays, and so do the difficulty and the way of fighting. */
   chooseForMe() {
     const K = this.cr,
-      cls = rnd.pick(Object.keys(CLASSES)),
+      cls = rnd.pick(SINGLE),
       race = rnd.pick(Object.keys(RACES).filter(k => RACES[k].classes.includes(cls))),
       sex = rnd.pick(['f', 'm']),
       tint = L => rnd.pick(L)[0];
@@ -3295,6 +3399,7 @@ export class UI {
       ab: rollFor(cls, race),
       swap: null,
       pick: null,
+      pairs: 0,
       look: { hair: tint(HAIR), cloth: tint(CLOTH) },
       spec: rnd.pick(Object.keys(SPECS).filter(k => k !== 'great' || !['halfling', 'gnome'].includes(race))),
     });
@@ -3436,22 +3541,25 @@ export class UI {
   p_choose(m) {
     const K = this.cr,
       cls = K.cls,
-      mage = cls === 'mage',
-      cast = !!CANTS[cls],
+      casters = castersOf(cls),
       ch = this.make(1),
-      one = Object.keys(SPELLS).filter(k => SPELLS[k].cls === cls && SPELLS[k].lvl === 1),
+      first1 = c => Object.keys(SPELLS).filter(k => SPELLS[k].cls === c && SPELLS[k].lvl === 1),
       Q =
         K.pick?.cls === cls
           ? K.pick
           : (K.pick = {
               cls,
-              ...(cast
-                ? {
-                    cant: [...CANTS[cls]],
-                    book: mage ? [...START_SPELLS.mage] : one,
-                    memo: mage ? { magicMissile: 1, sleep: 1 } : { cureLight: 1, bless: 1 },
-                  }
-                : {}),
+              // Cantrips, a book and a first day for each half that casts spells.
+              by: Object.fromEntries(
+                casters.map(c => [
+                  c,
+                  {
+                    cant: [...CANTS[c]],
+                    book: c === 'mage' ? [...START_SPELLS.mage] : first1(c),
+                    memo: c === 'mage' ? { magicMissile: 1, sleep: 1 } : { cureLight: 1, bless: 1 },
+                  },
+                ]),
+              ),
             }),
       key = [ch.spec, ch.race].join(),
       W = suggest(ch);
@@ -3478,7 +3586,7 @@ export class UI {
           thief: 'What is your thief good at?',
           cleric: 'Choose your prayers',
           mage: 'Choose your spells',
-        }[cls],
+        }[cls] || `What does your ${CLASSES[cls].name.toLowerCase()} begin with?`,
       ),
     );
     const W0 = el(
@@ -3490,43 +3598,48 @@ export class UI {
     );
     W0.role = 'note';
     p.append(W0);
-    if (cast) {
-      const n = derive(ch, {}).slots[0] || 1,
-        first = Object.keys(Q.memo)[0];
-      for (const k in Q.memo) if (!Q.book.includes(k)) delete Q.memo[k];
-      const sum = () => Object.values(Q.memo).reduce((a, b) => a + b, 0);
+    for (const kind of casters) {
+      const B = Q.by[kind],
+        mage = kind === 'mage',
+        n = slotsOf(derive(ch, {}), kind)[0] || 1,
+        first = Object.keys(B.memo)[0];
+      for (const k in B.memo) if (!B.book.includes(k)) delete B.memo[k];
+      const sum = () => Object.values(B.memo).reduce((a, b) => a + b, 0);
       while (sum() > n) {
-        const k = Object.keys(Q.memo).at(-1);
-        if (--Q.memo[k] < 1) delete Q.memo[k];
+        const k = Object.keys(B.memo).at(-1);
+        if (--B.memo[k] < 1) delete B.memo[k];
       }
-      if (!Q.seen) {
-        Q.seen = 1;
-        Q.memo[first] += n - sum();
+      if (!B.seen) {
+        B.seen = 1;
+        B.memo[first] += n - sum();
       }
-      head(mage ? 'Cantrips' : 'Orisons', `${Q.cant.length} of 2`);
+      head(mage ? 'Cantrips' : 'Orisons', `${B.cant.length} of 2`);
       note(
         `${mage ? 'A cantrip is' : "An orison is a cleric's cantrip,"} a small spell that never runs out. You can exchange these later.`,
       );
       this.tiles(
         p,
-        CANTRIPS.filter(k => SPELLS[k].cls === cls),
-        Q.cant,
+        CANTRIPS.filter(k => SPELLS[k].cls === kind),
+        B.cant,
         2,
         mage ? 'cantrips' : 'orisons',
         re,
-        CANTS[cls],
+        CANTS[kind],
       );
       if (mage) {
-        head('Your spellbook', `${Q.book.length} of 4`);
+        head('Your spellbook', `${B.book.length} of 4`);
         note('These are the spells you know. You add another at every level, and you can copy more from scrolls.');
-        this.tiles(p, one, Q.book, 4, 'spells', re, START_SPELLS.mage);
+        this.tiles(p, first1(kind), B.book, 4, 'spells', re, START_SPELLS.mage);
       }
-      head('Memorised for the first day', `${sum()} of ${n}`);
+      head(
+        casters.length > 1 ? `${mage ? 'Spells' : 'Prayers'} memorised for the first day` : 'Memorised for the first day',
+        `${sum()} of ${n}`,
+      );
       note(
         `${mage ? '' : 'A cleric knows every cleric spell, and prays for whichever will be needed. '}Each of these can be cast once before you rest. You can memorise the same spell more than once, and choose again every time you rest.`,
       );
       const L = el('div', 'pickl');
-      for (const k of Q.book) {
+      for (const k of B.book) {
         const e = el(
             'div',
             'sp',
@@ -3536,8 +3649,8 @@ export class UI {
           mn = this.btn(
             '−',
             () => {
-              if (!Q.memo[k]) return;
-              if (--Q.memo[k] < 1) delete Q.memo[k];
+              if (!B.memo[k]) return;
+              if (--B.memo[k] < 1) delete B.memo[k];
               re();
             },
             'sm',
@@ -3546,22 +3659,22 @@ export class UI {
             '+',
             () => {
               if (sum() >= n) return this.warn('Take one away first');
-              Q.memo[k] = (Q.memo[k] || 0) + 1;
+              B.memo[k] = (B.memo[k] || 0) + 1;
               re();
             },
             'sm',
           );
         mn.ariaLabel = `Memorise one fewer ${SPELLS[k].n}`;
         pl.ariaLabel = `Memorise one more ${SPELLS[k].n}`;
-        q.append(mn, el('b', '', String(Q.memo[k] || 0)), pl);
+        q.append(mn, el('b', '', String(B.memo[k] || 0)), pl);
         e.append(q);
-        e._tip = () => this.spellTip(k, '', { st: { lv: 1 }, ch: { cls } });
+        e._tip = () => this.spellTip(k, '', { st: { lv: 1 }, ch: { cls: kind } });
         L.append(e);
       }
       p.append(L);
-      if (Q.cant.length < 2) left.push(mage ? 'two cantrips' : 'two orisons');
-      if (mage && Q.book.length < 4) left.push('four spells for your book');
-      if (sum() < n) left.push('what to memorise');
+      if (B.cant.length < 2) left.push(mage ? 'two cantrips' : 'two orisons');
+      if (mage && B.book.length < 4) left.push('four spells for your book');
+      if (sum() < n) left.push(casters.length > 1 ? `which ${mage ? 'spells' : 'prayers'} to memorise` : 'what to memorise');
     }
     if (Q.pts) {
       const n = POINTS.first - Object.values(Q.pts).reduce((a, b) => a + b, 0);
@@ -3588,7 +3701,7 @@ export class UI {
     }
     head('First weapon');
     note(
-      cls === 'fighter'
+      isA(K, 'fighter')
         ? `You are specialised in ${SPECS[ch.spec].toLowerCase()}. To see other weapons, go back and change what you are specialised in.`
         : 'This is the weapon in your hand when the story begins. You can buy or find others.',
     );
@@ -3663,11 +3776,9 @@ export class UI {
   }
   /** What a character from an older save, or a companion, has not chosen yet. */
   unset(c) {
-    return [
-      stylesFor(c).length && !c.style && 'style',
-      c.cls === 'ranger' && !c.sworn && 'sworn',
-      c.cls === 'thief' && !c.pts && 'pts',
-    ].filter(Boolean);
+    return [stylesFor(c).length && !c.style && 'style', isA(c, 'ranger') && !c.sworn && 'sworn', isA(c, 'thief') && !c.pts && 'pts'].filter(
+      Boolean,
+    );
   }
   p_train(m) {
     const g = this.g,
@@ -3808,13 +3919,14 @@ export class UI {
       if (Q.sworn) ch.sworn = Q.sworn;
       if (Q.pts) ch.pts = { ...Q.pts };
     }
-    if (Q?.cant && !pv) {
-      ch.cant = [...Q.cant];
-      if (K.cls === 'mage') {
-        ch.known = [...Q.book];
+    const B = Object.values(Q?.by || {});
+    if (B.length && !pv) {
+      ch.cant = B.flatMap(b => b.cant);
+      if (Q.by.mage) {
+        ch.known = [...Q.by.mage.book];
         ch.chosen = 1;
       }
-      ch.memo = { ...Q.memo };
+      ch.memo = Object.assign({}, ...B.map(b => b.memo));
     }
     return ch;
   }

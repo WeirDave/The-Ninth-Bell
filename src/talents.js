@@ -172,4 +172,5 @@ export const mayReturn = (ch, id) => !!ch.fresh?.includes(id) && !Pixel.holds(id
 /** How much further a spell reaches for somebody with Sculpt Spell. */
 export const further = (ch, spell) => (knows(ch, 'sculpt') && TALENTS.sculpt.for.includes(spell) ? 1.25 : 1);
 /** How often a paladin can lay on hands before a rest. */
-export const laysOn = ch => (ch.abilUsed?.layhands || 0) < (knows(ch, 'grace') ? 2 : 1);
+export const laysOn = ch =>
+  (ch.abilUsed?.layhands || 0) < Object.values(ch.equip || {}).reduce((n, i) => n + (i?.props?.lay || 0), knows(ch, 'grace') ? 2 : 1);

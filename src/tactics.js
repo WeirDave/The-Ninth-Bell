@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { SV } from './rules.js';
 import { has } from './talents.js';
+import { isA } from '../pixel/classes.js';
 import { roll, d, dist, rnd } from './util.js';
 import { S } from './audio.js';
 import { ROUND, The } from './combat.js';
@@ -35,7 +36,7 @@ export const Tactics = {
     if (CLEVER.has(k)) {
       if (casting) s -= 3;
       if (p.hp < p.maxhp * 0.4) s -= 1.5;
-      if (['mage', 'cleric'].includes(p.ch.cls)) s -= 1;
+      if (isA(p.ch, 'mage', 'cleric')) s -= 1;
     }
     if (
       GUARDS.has(k) &&

@@ -3,6 +3,7 @@ import { drawThrow, drawFirst, drawNerve, READ, FIRST } from './die.js';
 import { Fight, needOf, ABIL, about, basicOf, aboutBarrel, nameOf, rangeOf, shotsOf, GW, GH } from './rules.js';
 import * as Saga from './saga.js';
 import * as Past from './past.js';
+import * as Journey from './journey.js';
 import { PIXEL, backupName, holdOn, outcome, pack, save, unpack } from './keep.js';
 import { rescue, rescued, closeRescue, watcher } from './rescue.js';
 import { startFresh } from './fresh.js';
@@ -95,7 +96,8 @@ import { paused, pause, goOn as unpause, drawPause, pauseKey } from './pause.js'
 import { tuneFor, updateMusic } from './music.js';
 import { refresh as refreshDev, startDev } from './dev.js';
 import { belfry, drawBelfry, strike, anyKey, dawn } from './belfry.js';
-import { drawTitle, settings, tree, opt, keepOpt, filling, silence, drawSpeaker, SPEAKER, notThere } from './screens.js';
+import { drawTitle, settings, tree, opt, keepOpt, filling, silence, drawSpeaker, SPEAKER, notThere, beside as across } from './screens.js';
+import { crossing } from './crossing.js';
 import { openOther } from './other.js';
 import { VERSION_NOW } from './versions.js';
 import * as Log from './playlog.js';
@@ -1230,11 +1232,78 @@ const game = {
     }),
   /** What is in such a text: { S, book }, or { why } if it is of no use. */
   fromFile(text) {
+    const P = unpack(Journey.PARTY, text).saves;
+    if (P) {
+      const guest = Journey.read(P.party);
+      return guest ? { guest } : { why: 'The party in this file cannot be read.' };
+    }
     const { saves: q, why } = unpack(PIXEL, text);
     if (why) return { why };
     const L = { S: q.saga ? Saga.load(q.saga) : null, book: Past.load(q.book ?? null) };
     return L.S || L.book.length ? L : { why: 'The saved game in this file cannot be read.' };
   },
+  // ---------- the way to the 3D version and back: see crossing.js and journey.js
+  get across() {
+    return across();
+  },
+  /** Why the party cannot leave now, or ''. */
+  stuck: () => (visit ? 'Not during a visit of the dev tools.' : busy ? 'Not while somebody moves.' : Journey.mayLeave(S)),
+  /** The party as the text of a file, for another browser or another device. */
+  partyFile() {
+    const r = Journey.depart(S);
+    store();
+    return pack(Journey.PARTY, { party: JSON.stringify(r) });
+  },
+  /** Sends the party over and goes after it. Returns why that cannot be done, or ''. */
+  cross() {
+    const why = this.stuck();
+    if (why) return why;
+    const r = Journey.depart(S);
+    if (!store()) return 'This browser does not save the game, so the party cannot leave. "Save the party to a file" still works.';
+    if (!Journey.leave(r)) return 'The browser has no room left. "Save the party to a file" still works.';
+    crossing('');
+    this.leave(across() + '#party');
+    return '';
+  },
+  /** Which of the three games a party from there belongs to: { n, same, takes, lost }. The one that it left, or an empty place, or else the game chosen now. */
+  homeOf(r) {
+    const L = this.slots(),
+      same = L.find(q => q.S?.journey === r.journey),
+      free = L.find(q => q.n === slot && !q.S && !q.bad) || L.find(q => !q.S && !q.bad),
+      n = (same || free)?.n || slot;
+    let before = null;
+    try {
+      before = localStorage.getItem(keyOf(n) + '.before');
+    } catch {
+      /* no saves at all */
+    }
+    const takes = worthKeeping(L.find(q => q.n === n).S);
+    return { n, same: !!same, takes: !!takes, lost: !!takes && !!before };
+  },
+  /** Lets them in, on the title. The game that they take the place of is kept, also their own. Returns why that cannot be done, or ''. */
+  welcome(r) {
+    const { n, same } = this.homeOf(r);
+    if (!title || visit) return 'Not now.';
+    if (!this.choose(n)) return 'The game chosen now could not be saved, so it stays.';
+    const was = S,
+      q = Journey.arrive(r, same ? structuredClone(S) : null, (Math.random() * 1e9) | 0);
+    if (!q) return 'This party cannot be read.';
+    setAside();
+    otherGame();
+    S = q;
+    F = null;
+    outfit();
+    if (!store()) {
+      S = was;
+      outfit();
+      return 'This browser could not save the game. They are still waiting.';
+    }
+    Journey.gone(r);
+    holdOn();
+    return '';
+  },
+  /** Nobody is asked about this party any more. Its own game is still where it came from. */
+  stay: r => Journey.gone(r),
   /** Puts them in the place of the ones that are here. What the file does not have stays as it is. Returns whether they are saved. */
   restore(L) {
     if (L.S) {
@@ -1479,6 +1548,7 @@ const game = {
   /** Opens the 3D version in place of this one. The title comes first, so that "Back" leads to it and not into the middle of a game. A game that could not be saved would be lost with the page, so the title says so, and only a second click leaves. */
   leave(to) {
     if (busy) return;
+    if (paused()) unpause();
     if (!title) game.toTitle();
     if (!store() && S && !warned) {
       warned = true;
@@ -3908,6 +3978,17 @@ startFresh({
   reload: goHere,
 });
 startDev(game);
+/** A party that comes from the 3D version is met on the title. Some browsers keep the saves of two files on disk apart, and then only the address says that somebody was on the way. */
+{
+  const r = Journey.waiting(),
+    sent = globalThis.location?.hash === '#party';
+  if (sent) history.replaceState(null, '', location.href.replace(/#.*$/, ''));
+  if (r?.from === '3d') crossing('come', r);
+  else if (sent && !trouble) {
+    trouble = 'The party did not arrive. Save it to a file in the 3D version, and load it here with "Backup".';
+    since = now;
+  }
+}
 window.bell = {
   get F() {
     return F;

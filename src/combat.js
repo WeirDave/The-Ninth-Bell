@@ -1,7 +1,8 @@
 // Actors, the attack sequence, conditions and AI. What a spell does is in casting.js.
 import * as THREE from 'three';
 import { Rig, charSpec } from './models.js';
-import { canUse, derive, attackRoll, save, SV, turnTarget, backstabMult, CLASSES } from './rules.js';
+import { canUse, derive, attackRoll, save, SV, turnTarget, backstabMult, inGroup, propSum } from './rules.js';
+import { isA, partsOf } from '../pixel/classes.js';
 import { MONSTERS, SPELLS, LEVELS } from './data.js';
 import { BASES } from './items.js';
 import { crowned, tougher, MARKS } from './champions.js';
@@ -22,6 +23,8 @@ export const the = a => (a.foe ? (!a.boss && a.name === a.M.n && !a.many ? 'the 
 export const ROUND = 1.7; // seconds of real time per combat round
 const OFF = 0.5; // how long a blow with the second hand takes
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+/** Whether a weapon is held out in the left hand to shoot with it. */
+export const shoots = w => w.grp === 'bow' || w.grp === 'crossbow';
 
 const MIND = new Set(['hold', 'command', 'sleep']),
   POISON = new Set(['poison', 'gas']);
@@ -292,6 +295,7 @@ export const Combat = {
       if (a.buffs.dazzle) bonus -= 4;
       bonus += (a.buffs.orb?.hit || 0) - Math.ceil((a.buffs.chilled?.n || 0) / 2);
       if (t.buffs.protection) bonus -= 2;
+      if (t.buffs.beads) bonus -= 4;
       if (g.party.some(p => p.up && p.ch.cls === 'paladin' && dist(p, t) < 5)) bonus--;
       if (!g.px && SMALL[t.ch?.race]?.includes(a.mk)) bonus -= 4;
       if (g.px) {
@@ -300,16 +304,17 @@ export const Combat = {
         dmgB += T.dmg;
       }
     }
-    if (a.ch && g.px) {
+    // By the older rules only the weapons that came from the pixel version have any of these.
+    if (a.ch) {
       if (t.M?.bony) dmgB += w.bones || 0;
       if (w.plated && t.ac() <= 4) bonus += w.plated;
-      if (a.swing % 2) dmgB += st.again;
+      if (g.px && a.swing % 2) dmgB += st.again;
       if (w.crowded && g.foes.some(f => !f.dead && !f.immobile && dist(f, a) < 1.6)) bonus += w.crowded;
     }
     if (a.buffs.slow?.full) bonus -= 4;
     if (a.ch && st.spec && w.grp === 'bow' && dist(a, t) <= 5) bonus += 2; // point-blank range is thirty feet
     const H = (o.how && METHODS[o.how]) || {},
-      plain = a.unseen && a.ch?.cls === 'thief' && !ranged;
+      plain = a.unseen && a.ch && isA(a.ch, 'thief') && (!ranged || w.sly);
     if (!plain) {
       bonus += H.hit || 0;
       dmgB += H.dmg || 0;
@@ -319,18 +324,26 @@ export const Combat = {
     const helpless = t.buffs.held || t.buffs.sleep,
       hid = a.unseen,
       sure = g.firstBlood(a);
-    let back = false;
+    let back = false,
+      still = 0;
     if (a.ch && !o.back) g.runOn(a);
     a.unbuff('quiet');
     if (a.unseen) {
       bonus += 4;
-      if (a.ch?.cls === 'thief' && !ranged) {
+      if (a.ch && isA(a.ch, 'thief') && (!ranged || w.sly)) {
         back = true;
         mult = (g.px ? 2 : backstabMult(a.st.lv)) + (it?.props?.backstab ? 1 : 0) + (knows(a.ch, 'triple') ? 1 : 0);
       }
+      // Longshadow does not always give its owner away.
+      if (a.ch && propSum(a.ch, 'shade') && rnd.chance(0.5)) still = a.buffs.stealth?.t || a.buffs.invis?.t;
       a.unbuff('stealth');
       a.unbuff('invis');
     }
+    const unseen = () => {
+      if (!still || a.dead) return;
+      g.vanish(a, still);
+      g.shout(a, 'still unseen');
+    };
     if (!ranged && !a.foe && t.target && t.target !== a && t.up) bonus += 1; // flanking a distracted foe
     const r = attackRoll(th, bonus, ranged && t.ch ? t.st.acShot : t.ac());
     if (helpless || sure) r.hit = true;
@@ -374,6 +387,7 @@ export const Combat = {
       }
       g.fx.text('miss', P.x, P.y + 0.6, P.z, 'miss');
       g.provoke(t, a);
+      unseen();
       return;
     }
     if (stone) {
@@ -403,7 +417,7 @@ export const Combat = {
       g.provoke(t, a);
       return;
     }
-    const crit = (r.crit && !(t.ch && t.st.helm)) || (!!w?.keen && g.px && !back && rnd.chance(w.keen / 100));
+    const crit = (r.crit && !(t.ch && t.st.helm)) || (!!w?.keen && !back && rnd.chance(w.keen / 100));
     let n = Math.max(
       1,
       g.px
@@ -455,17 +469,28 @@ export const Combat = {
       if (pr.stun && rnd.chance(0.25) && !g.svt(t, SV.DEATH, 0, 'the blow')) t.buff('stun', ROUND);
     }
     if (it?.props?.drain && a.hp > 0) g.heal(a, it.props.drain, true);
+    if (a.ch && t.M) g.pixBlow(a, t, ranged);
     if (a.ch && t.M && !t.dead && !back) g.afterHit(a, t, H);
-    if (g.px && a.ch && t.M && !t.dead && !t.boss) {
+    if (a.ch && t.M && !t.dead && !t.boss) {
       if (w.fells && rnd.chance(w.fells / 100)) {
         t.buff('prone', ROUND);
         t.act = null;
         g.fx.text('knocked down', t.x, t.rig.height + 0.2, t.z, 'warn');
       }
       if (w.slows && !t.buffs.lame) t.buff('lame', ROUND);
+      if (w.snares && !t.buffs.pinned && rnd.chance(w.snares / 100)) {
+        t.buff('pinned', ROUND);
+        t.path = t.rush = null;
+        g.fx.text('cannot walk', t.x, t.rig.height + 0.2, t.z, 'warn');
+      }
+    }
+    if (a.ch && w.holy && t.M?.rank && !t.dead && !t.buffs.scald) {
+      t.buff('scald', ROUND * 3, { dps: 4 / ROUND, acc: 0 });
+      g.fx.text('holy water', t.x, t.rig.height + 0.2, t.z, 'warn');
     }
     if (back && !t.dead && !t.M?.rank && has(a.ch, 'venom')) t.buff('poison', ROUND * 4, { dps: 3 / ROUND, acc: 0 });
     if (a.ch && t.M) g.afterBlow(a, t, n, { hid, stab: back, ranged, many: o.many });
+    unseen();
     if (a.ch && t.dead && !ranged && !o.chain && (has(a.ch, 'follow') || knows(a.ch, 'cleave'))) {
       const q = g.foes.find(f => !f.dead && f.alert && dist(a, f) < g.reach(a, f) + 0.5 && g.world.los(a, f));
       if (q) {
@@ -475,8 +500,12 @@ export const Combat = {
       }
     }
     if (!a.ch && !t.dead && t.ch) g.riders(a, t, n);
+    if (a.foe && t.ch && !ranged && !a.dead && propSum(t.ch, 'burns')) {
+      g.shout(a, 'burnt', 'warn');
+      g.damage(a, roll('2d6'), { src: t, type: 'fire' });
+    }
     // warriors carve through creatures of one hit die
-    if (a.ch && t.dead && !ranged && t.hdn() <= 1 && CLASSES[a.ch.cls].group === 'warrior') {
+    if (a.ch && t.dead && !ranged && t.hdn() <= 1 && inGroup(a.ch, 'warrior')) {
       a.cd = Math.min(a.cd, 0.25);
       const T = g.turns;
       if (T?.cur === a && T.phase === 'act' && T.cleave < a.ch.level - 1) {
@@ -752,6 +781,7 @@ export const Combat = {
     t.pend = null;
     t.kb = 0;
     g.ui.dirty = true;
+    g.alone_(t);
     if (t !== g.hero) g.say(t, BANTER[t.cid]?.down);
     else g.toast('You have fallen', 'Your companions can still win this fight');
     if (!g.party.some(p => p.up)) g.gameOver();
@@ -809,6 +839,20 @@ export const Combat = {
     if (a.ch && !(T && T.acted)) a.how = methodOf(a.ch);
     const H = a.ch ? METHODS[a.how] : {};
     if (a.act || (!T && a.cd > 0) || !this.mayStrike(a)) return false;
+    // A crossbow has to be loaded after each shot. That takes an action, or happens by itself if somebody leaves out a turn.
+    if (T && !T.acted && a.st?.w.load && a.st.apr < 1) {
+      const F = (T.shot ||= new Map());
+      if (T.n - (F.get(a) ?? -9) < 2) {
+        F.delete(a);
+        T.acted = 1;
+        T.swings = 0;
+        this.begin(a, 'use', 0.7, 0.5);
+        this.shout(a, 'loads', 'miss');
+        this.log(`${a.name} loads the ${a.st.w.n.toLowerCase()} again`, 'dim');
+        return false;
+      }
+      F.set(a, T.n);
+    }
     if (T && !T.acted) {
       T.swings = this.swingsNow(a);
       a.first = 1;
@@ -835,9 +879,13 @@ export const Combat = {
       apr = a.st.apr * (H.rate || 1);
       sf = w.sf;
       k = w.range
-        ? w.grp === 'bow'
+        ? shoots(w)
           ? 'shoot'
-          : 'throw'
+          : w.grp === 'blowgun'
+            ? 'use'
+            : w.proj === 'stone' && w.hands === 2
+              ? 'slash'
+              : 'throw'
         : H.act !== 'slash'
           ? H.act || 'slash'
           : w.hands === 2
@@ -1047,12 +1095,12 @@ export const Combat = {
       b.t -= dt;
       // What is left of an effect after a turn is dropped if it is little more than half a round.
       if (T && dt === ROUND && b.t < ROUND * 0.55) b.t = 0;
-      if (k === 'poison' || k === 'wound') {
+      if (k === 'poison' || k === 'wound' || k === 'scald') {
         b.acc += b.dps * dt;
         if (b.acc >= 1) {
           const n = Math.floor(b.acc + 1e-6);
           b.acc -= n;
-          this.damage(a, n, { type: k === 'wound' ? 'bleed' : 'poison' });
+          this.damage(a, n, { type: k === 'wound' ? 'bleed' : k === 'scald' ? 'holy' : 'poison' });
         }
       }
       if (k === 'acid') {
@@ -1082,6 +1130,13 @@ export const Combat = {
     }
     dt = turn;
     if (a.up) {
+      // What heals so much in every round only does it in a fight.
+      if (a.st?.mend && this.inFight && a.hp < a.maxhp) {
+        a.mended = (a.mended || 0) + (a.st.mend * dt) / ROUND + 1e-9;
+        const n = Math.floor(a.mended);
+        a.mended -= n;
+        a.hp = Math.min(a.maxhp, a.hp + n);
+      }
       const rg =
         (a.st?.regen || 0) +
         (a.M?.regen && !(a.burnt > 0) && !(this.rt < a.blood + ROUND * 3) ? a.M.regen * 2 : 0) * (a.buffs.held ? 0 : 1);
@@ -1163,7 +1218,7 @@ export const Combat = {
       hurt: a.hurt,
       guard: (a.side === 'party' ? this.inFight : a.alert) && !a.npc,
       two: st ? st.w.hands === 2 && !st.w.range : !a.npc && ['greatsword', 'bastard', 'halberd', 'maul', 'staff'].includes(a.M?.model.wpn),
-      bow: st ? st.w.grp === 'bow' : a.M?.ai === 'archer',
+      bow: st ? shoots(st.w) : a.M?.ai === 'archer',
       stealth: !!a.buffs.stealth,
       held,
       sit: a.sit && !D,
@@ -1684,7 +1739,7 @@ export const Combat = {
         .sort((p, q) => dist(p, a) - dist(q, a))[0];
     if (!T) return;
     b.acc = 0;
-    const r = attackRoll(a.st.thac0, a.st.hit, T.ac()),
+    const r = attackRoll(a.st.thac0, a.st.arc ?? a.st.hit, T.ac()),
       q = `|rolled ${r.n}, needed ${clamp(r.need, 2, 20)}`,
       F = g.fx;
     a.unbuff('invis');
@@ -1786,7 +1841,7 @@ export const Combat = {
             ])
             .sort((p, q) => p[1] - q[1])[0][0];
         }
-        if (a.ch.cls === 'thief' && !a.buffs.stealth && !foes.some(f => f.target === a) && rnd.chance(0.25) && D < 8) {
+        if (isA(a.ch, 'thief') && !a.buffs.stealth && !foes.some(f => f.target === a) && rnd.chance(0.25) && D < 8) {
           g.skill(a, 'stealth');
         }
       }
@@ -1804,7 +1859,9 @@ export const Combat = {
           return;
         }
         if (hold && !w.range && T > 3) return;
-        if ((hold && w.range) || (at === 'back' && !w.range && !g.turns)) return;
+        // Half a mage walks until there is something to aim at, and takes the last step towards an enemy who is close: see allyCantrip.
+        if ((hold && w.range) || (at === 'back' && !w.range && !g.turns && (a.ch.cls === 'mage' || (los && T >= g.reach(a, t) + 0.5))))
+          return;
         a.repath = (a.repath || 0) - dt;
         if (a.repath <= 0) {
           a.repath = 0.4;
@@ -1839,7 +1896,7 @@ export const Combat = {
     }
     if (a.think <= 0 && !g.inFight) {
       const dn = g.party.find(p => p.up && p.hp < p.maxhp * 0.55);
-      if (dn && a.ch.cls === 'cleric' && (a.ch.ready?.cureLight || 0) > 0) {
+      if (dn && isA(a.ch, 'cleric') && (a.ch.ready?.cureLight || 0) > 0) {
         a.think = 1.5;
         g.castFor(a, 'cureLight', dn);
         return;
@@ -1903,19 +1960,19 @@ export const Combat = {
             : a.ch.ready || {},
       has = k => (R[k] || 0) > 0,
       W = g.world;
-    if (!['cleric', 'mage', 'paladin'].includes(a.ch.cls)) return false;
+    if (!isA(a.ch, 'cleric', 'mage', 'paladin')) return false;
     const near = foes.filter(f => dist(a, f) < 11 && W.los(a, f)),
       only = g.turns?.cur === a && g.turns.only;
     if (only) return only === 'can' ? g.allyCantrip(a, near) : false;
-    if (!near.length && a.ch.cls !== 'cleric') return false;
-    if (a.ch.cls !== 'mage') {
+    if (!near.length && !isA(a.ch, 'cleric')) return false;
+    if (isA(a.ch, 'cleric', 'paladin')) {
       const hurt = g.party.filter(p => !p.dead && (p.down || p.hp < p.maxhp * 0.42)).sort((p, q) => p.hp / p.maxhp - q.hp / q.maxhp)[0];
       if (hurt) {
         for (const k of ['cureCritical', 'cureSerious', 'cureLight']) if (has(k)) return g.castFor(a, k, hurt);
         if (a.ch.cls === 'paladin' && laysOn(a.ch)) return g.skill(a, 'layhands', hurt);
       }
       if (
-        a.ch.cls === 'cleric' &&
+        isA(a.ch, 'cleric') &&
         !(a.turnCd > 0) &&
         near.filter(f => f.M.rank && !f.fear && !f.boss && turnTarget(a.st.lv, f.M.rank)).length > 1
       )
@@ -1931,7 +1988,8 @@ export const Combat = {
           'spiritualHammer',
           near.find(f => f.M.xp > 300 && !f.buffs.hammer),
         );
-      return g.allyCantrip(a, near);
+      // With prayers and spells, the prayers come first, and then what a mage would do.
+      if (!isA(a.ch, 'mage') || !near.length) return g.allyCantrip(a, near);
     }
     const cl = (f, r) => near.filter(o => dist(o, f) < r).length,
       best = r => near.map(f => [f, cl(f, r), g.party.some(p => p.up && dist(p, f) < r + 0.6)]).sort((p, q) => q[1] - p[1]);
@@ -1997,14 +2055,15 @@ export const Combat = {
       if (p) return g.castFor(a, 'shelter', p);
     }
     if (ok('guidance')) {
-      const p = g.party.find(p => p.up && p !== a && CLASSES[p.ch.cls].group === 'warrior' && !p.buffs.guided && in_(p, 9));
+      const p = g.party.find(p => p.up && p !== a && inGroup(p.ch, 'warrior') && !p.buffs.guided && in_(p, 9));
       if (p) return g.castFor(a, 'guidance', p);
     }
     if (hard && !hard.immobile) {
       if (ok('dazzle') && !hard.buffs.dazzle) return g.castFor(a, 'dazzle', hard);
       if (ok('rime') && !hard.buffs.slow && dist(hard, hard.target) > 2) return g.castFor(a, 'rime', hard);
     }
-    if (a.ch.cls === 'cleric' && near.some(f => dist(f, a) < g.reach(a, f) + 0.5)) return false;
+    // Whoever has learned to use a weapon does so when an enemy is close, and half a warrior walks a few steps for it.
+    if (a.ch.cls !== 'mage' && near.some(f => dist(f, a) < g.reach(a, f) + (inGroup(a.ch, 'warrior') ? 4 : 0.5))) return false;
     for (const k of C)
       if (ok(k) && SPELLS[k].again) {
         const f = low(near.filter(f => in_(f, SPELLS[k].range - 0.2)));
@@ -2161,6 +2220,7 @@ export const Combat = {
       g.begin(a, 'use', 0.8, 0.5, () => {
         S.heal();
         g.heal(t, ch.level * 2 + 2 + (knows(ch, 'grace') ? 6 : 0));
+        g.beaded(a, t);
       });
       return true;
     }
@@ -2291,14 +2351,19 @@ export const SKILLS = {
   },
 };
 export const skillsOf = ch => [
-  ...{
-    fighter: ['knock', 'sweep'],
-    ranger: ['knock', 'sweep', 'track'],
-    paladin: ch.level >= 3 ? ['layhands', 'knock', 'turn'] : ['layhands', 'knock'],
-    cleric: ['turn'],
-    thief: ['stealth', 'silent', 'locks', 'traps'],
-    mage: [],
-  }[ch.cls],
+  ...new Set(
+    partsOf(ch.cls).flatMap(
+      c =>
+        ({
+          fighter: ['knock', 'sweep'],
+          ranger: ['knock', 'sweep', 'track'],
+          paladin: ch.level >= 3 ? ['layhands', 'knock', 'turn'] : ['layhands', 'knock'],
+          cleric: ['turn'],
+          thief: ['stealth', 'silent', 'locks', 'traps'],
+          mage: [],
+        })[c],
+    ),
+  ),
   ...(ch.tal || []).filter(k => SKILLS[k]),
   ...(ch.talents || []).map(k => TALENTS[k]?.ab).filter(Boolean),
 ];

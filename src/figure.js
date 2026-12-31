@@ -299,7 +299,7 @@ export function figure(b, o, kit) {
     skin = o.skin || SKIN[o.race] || SKIN.human,
     mSkin = [0, 0.56, 0, 13],
     bare = !o.glove && (o.noGear || arm === 'robe'),
-    two = ['greatsword', 'bastard', 'halberd', 'staff', 'maul', 'longbow', 'shortbow'].includes(o.wpn);
+    two = ['greatsword', 'bastard', 'halberd', 'staff', 'maul', 'longbow', 'shortbow', ...LATER].includes(o.wpn);
   let SK = (a, y, e) => {
     const k = (0.985 - y) / 0.345,
       p = tor(a, 0.94, 0.012 + e),
@@ -700,7 +700,7 @@ export function figure(b, o, kit) {
     const c = [s * 0.245, null, 0.01],
       gl = o.glove || (iron ? '#565a61' : bare ? skin : '#3d2a1d'),
       M = mat(s * (0.25 + sx), 0.875, 0.04, 0, 0, 0, s * ar, ar, ar),
-      full = s < 0 ? o.wpn && !o.wpn.endsWith('bow') : o.off || o.shield || two;
+      full = s < 0 ? o.wpn && !drawn(o.wpn) : o.off || o.shield || two;
     add(full ? fist() : palm(), gl, iron ? mI : bare ? mSkin : mL, HA, M);
     if (bare) {
       if (arm !== 'robe')
@@ -2694,7 +2694,7 @@ export function figure(b, o, kit) {
   // ---- what they carry ----
   const W = { plus: o.wplus, glow: o.wglow, fine: 1 };
   if (o.wpn) {
-    const bow = o.wpn.endsWith('bow');
+    const bow = drawn(o.wpn);
     if (bow) {
       kit.weapon(b, o.wpn, mat(0.25 + sx, 0.875, 0.045, PI / 2), 11, W);
       if (o.garb !== 'ranger') quiver();
@@ -2707,6 +2707,27 @@ export function figure(b, o, kit) {
     SW[o.off]
       ? sword(o.off, mat(0.25 + sx, 0.875, 0.04, PI / 2), 11, { plus: o.oplus, glow: o.oglow })
       : kit.weapon(b, o.off, mat(0.25 + sx, 0.875, 0.04, PI / 2), 11, { plus: o.oplus, glow: o.oglow });
+  if (o.circlet) {
+    const ringAt = (a, up = 0) => [Math.sin(a) * 0.0905, 0.17 + up + Math.cos(a) * 0.01, -0.012 + Math.cos(a) * 0.108];
+    H(
+      tube(
+        Array.from({ length: 30 }, (_, i) => ringAt((i / 30) * TAU)),
+        0.0055,
+        6,
+        { closed: true, flat: 0.6 },
+      ),
+      '#d8c070',
+      mB,
+    );
+    const q = ringAt(0, 0.002);
+    H(
+      once('gemdrop', () => new THREE.SphereGeometry(1, 8, 6)),
+      '#8ab0ff',
+      [0.1, 0.1, 0.6, 0],
+      5,
+      mat(q[0], q[1], q[2] + 0.004, 0, 0, 0, 0.011, 0.014, 0.007),
+    );
+  }
   if (o.crown) {
     for (let i = 0; i < 1; i++)
       H(
@@ -3277,6 +3298,9 @@ export function figure(b, o, kit) {
     );
   }
 }
+/** Whether a weapon is held in the left hand, to draw or to load it with the other one. */
+const drawn = k => k.endsWith('bow') || k === 'composite',
+  LATER = ['pike', 'lucerne', 'bo', 'composite', 'crossbow', 'handbow', 'staffsling'];
 const SW = {
   dagger: [0.3, 0.023, 0.12, 0.1],
   dart: [0.2, 0.018, 0.11, 0.07],

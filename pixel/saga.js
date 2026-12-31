@@ -117,8 +117,18 @@ export function levelAt(S, d) {
     S.levels[d] = L;
     if (S.past?.grave?.d === d) addTale(L, 'past');
     for (const m of S.party) if (m.tale?.at === 1 && m.tale.d === d) lay(S, m);
+    settled(S, L);
   }
   return S.levels[d];
+}
+/** What a party that has travelled has done in the 3D version is done here as well: see journey.js. A boss who has fallen has left his room, and nobody is met for the first time twice. */
+export function settled(S, L) {
+  if (!S.journey) return;
+  for (const t of L.things) if (t.event && S.kept?.used?.includes(t.event)) t.used = true;
+  const r = S.flags['boss' + L.depth] && L.rooms.find(q => q.kind === 'boss');
+  if (!r) return;
+  r.cleared = true;
+  if (L.depth === DEEPEST && !L.things.some(t => t.id === 'girl')) seat(S, L, r);
 }
 /** Of two classes, either can use a find, but armour has to suit whichever wears less. */
 export const fits = (k, m) =>
@@ -878,7 +888,7 @@ export function take(S, i) {
     S.says = [S.says, 'The chest in this room is locked.'].filter(Boolean).join(' ');
   S.offers = [];
   S.stage = 'walk';
-  if (b === 'founder') seat(S);
+  if (b === 'founder') seat(S, S.levels[S.depth], r);
   S.enc = null;
   if (b) speak(S, b + ':after');
   return true;
@@ -896,10 +906,8 @@ function gain(S, o) {
   else for (const q of S.party) mend(q, Math.ceil(maxOf(q) * 0.35));
 }
 /** When the bellfounder has fallen, the girl can be seen at her rope. */
-function seat(S) {
-  const L = S.levels[S.depth],
-    r = roomOf(S),
-    F = r.floor,
+function seat(S, L, r) {
+  const F = r.floor,
     free = [];
   for (let y = 1; y < 9; y++)
     for (let x = 1; x < 10; x++) if (!F.props[[x, y]] && F.h[y][x] < 16) free.push([Math.hypot(x - F.bell.x, y - F.bell.y), x, y]);

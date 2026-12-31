@@ -2,7 +2,7 @@
 
 Up to version 1.5.0, The Ninth Bell was a single-player campaign with an isometric 3D view. That game is still included. Games saved with version 1.5.0 or earlier continue here.
 
-It tells the same story as the pixel game, with one main character and companions instead of a party that is made at the start. The two games keep separate characters and saves. Its guides are [Getting Started](getting-started.md) and the [User Manual](user-manual.md).
+It tells the same story as the pixel game, with one main character and companions instead of a party that is made at the start. Each game has its own saves, but a party can go [from one to the other](user-manual.md#changing-between-the-versions) and back. Its guides are [Getting Started](getting-started.md) and the [User Manual](user-manual.md).
 
 New to such games? [Words worth knowing](getting-started.md#words-worth-knowing) explains the usual words, such as "class", "level", "hit points" and "undead". Some of them work differently here: see [Words that differ here](#words-that-differ-here).
 
@@ -34,7 +34,7 @@ This version needs a mouse and a keyboard. It cannot be played by touch; the pix
 | **Any computer** | Open `The Ninth Bell 3D.html` in a browser. |
 | **Web page** | Open [weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-Bell/) and choose "3D version". |
 
-"Pixel version" on the title screen and "Save and change to the pixel version" in the pause menu lead to the other version. See [Changing between the versions](user-manual.md#changing-between-the-versions).
+"Pixel version" on the title screen and in the pause menu leads to the other version, and the party can come along. See [Changing between the versions](user-manual.md#changing-between-the-versions).
 
 While the game loads, a bell swings on the screen, and a bar counts how much of the graphics is ready. Some browsers prepare the graphics again on every visit, which can take longer on some computers.
 
@@ -135,13 +135,14 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 ## The party
 
 - **Four people.** The party is the main character and up to three others, hired or companions.
-- **Hiring.** The game begins with 160 gold. Joss Tully stands outside the inn, the Eighth Bell: choose "Who is looking for work?", or click the inn. Six people wait there, and others take their place after each trip into the abbey. "Hire" shows the fee.
+- **Hiring.** The game begins with 160 gold. Joss Tully stands outside the inn, the Eighth Bell: choose "Who is looking for work?", or click the inn. Seven people wait there, one of them with two classes, and others take their place after each trip into the abbey. "Hire" shows the fee.
 - **A suggested party.** The inn marks the people who do what nobody in the party does yet: somebody in front, a healer, a mage and a thief. "Hire these three" hires them all.
 - **Nobody goes down alone.** At least two people have to be alive to go through the abbey door, down any stairs, or into a fight with Prior Aldous, Old Marrow, Abbot Corvane or Halvard Morrow. If the gold does not reach for anybody at the inn, the cheapest comes along for no fee. The way up is always open.
 - **Spells come first.** The party cannot leave the town while the main character has a new spell to choose, or while there is room for more spells to memorise. The game opens the page where that is done.
 - **Letting somebody go.** "Let go" is in the same window, under "Your party". It is also at the top of the inventory (`I`), for the person whose picture is chosen there, and asks first. The whole fee comes back until the party leaves the town. Somebody who has served waits at the inn afterwards and comes along again for nothing. They keep what they wear, and the pack stays with the party. In the abbey, "Let go" is only in the inventory, and not during a fight or for the last living companion.
 - **Companions** ask for no fee. Two of them are in Vessen from the start, and others are found on the way.
 - **Skills and spells** of whoever is being commanded are in the bar at the bottom. Anything taken off the bar can be put back in "Spells and skills".
+- **Two classes.** "Two classes" on the page where a character is made shows the same pairs as in the [pixel version](user-manual.md#two-classes), such as a fighter and mage. Humans have one class only. Somebody with two classes can do what both can and has the talents of both, but needs half as much experience again for every level. They wear the armour of the class with the lighter one, and half a mage has half as many spells. Half a cleric uses only the weapons of a cleric.
 - **Mages** have two cantrips, and **clerics** two orisons. These are small spells that never run out.
 - **Thieves** have "Hide in Shadows", "Move Silently", "Open Locks" and "Find and Remove Traps". **Rangers** have "Track".
 - **Talents** are those of the [pixel version](user-manual.md#talents), with the same trees and costs. Everybody has one point for each level up to the eighth, and the player spends them for the whole party. "Talent" beside a portrait, "Talents" at the lower right or `U` opens the page. A talent can be taken back until the next fight is won. Some of them [work differently](#talents-that-work-differently) here.
@@ -210,6 +211,7 @@ After three wrong tries the lock jams. A thief has a light hand, so some wrong t
 - **Finding the way.** A board with its name hangs over the door of each important building. While the inn, the forge, the school, the infirmary or the abbey is out of the picture, a signpost at the edge of the screen points to it.
 - **The map.** `M`, or a click on the small round map, opens the large map. It names the buildings and the people. The key under it explains the signs, and the red arrow is the main character.
 - **What to do now.** The first lines of the Journal say what the party should do next.
+- **Weapons of the pixel version.** Bastien Orr sells all of them, such as the spear, the crossbow, the whip and the blowgun. Everything that a party can find in the pixel version works here too, and leggings and greaves have a place of their own in the inventory. Some of it has been adapted, and its description says what it does here. A crossbow shoots every second round.
 - **The smith.** Bastien Orr improves worn weapons, armour and shields up to +4, for gold and splinters. Click something that is being worn in his shop.
 - **Bounties.** Odile Marrick, the reeve, pays for each named enemy, and names those that were missed on levels already visited.
 - **Standing.** What the party does for the town, and to it, changes its standing, from 1 to 20. It begins at 10. Each point above 10 takes 1.5% off every price, and each point below adds as much. "My name in Vessen" in the Journal lists what counts.
@@ -258,7 +260,7 @@ If the game fails, or the graphics stop after the computer has slept, a screen o
 - **Share** opens the share menu of the device with the same file, to give it to an app such as Dropbox. It is also in the pause menu, and is there only if the browser can share files.
 - **Load from a file** puts them back in their slots, and asks first. Slots that the file does not have stay as they are.
 
-A file of the 3D version cannot be loaded in the pixel game, or the other way round.
+A file with saved games of the 3D version cannot be loaded in the pixel game, or the other way round. A file with a [party](user-manual.md#changing-between-the-versions) can.
 
 If the game goes on in a second window or tab, the first one stops and shows "Open in another window", so that it cannot save over it. "Go on here" returns to the title screen, where "Continue" loads the latest autosave. A fight that was under way in the first window is not in it.
 

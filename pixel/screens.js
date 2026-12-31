@@ -43,6 +43,7 @@ import { canFill, filled, filledAlready } from './window.js';
 import { ORDINARY, GENTLE, STRONGER, strength, harder, readStrength } from './danger.js';
 import { check, drawNews, drawUpdate, news, onDisk, VERSION_NOW } from './update.js';
 import { otherAt } from './other.js';
+import { crossing, drawCrossing } from './crossing.js';
 import { about } from './about.js';
 import { drawHelpPage, helpPage } from './helppage.js';
 import { drawKeys, keyPage } from './keypage.js';
@@ -137,7 +138,10 @@ const MENU = 216;
 /** Whether the settings cover the title. Called without a value, it switches them. The screens "Help", "Earlier games", "Backup" and the one about a new version are closed in the same way. Closing them during the question about deleting only leaves the question. */
 let setting = false;
 export const settings = (v = !setting) => {
-  if (!v && (about(false) || helpPage(false) || shelf(false) || slots(false) || backup(false) || news(false) || keyPage(false)))
+  if (
+    !v &&
+    (about(false) || helpPage(false) || shelf(false) || slots(false) || backup(false) || news(false) || keyPage(false) || crossing(''))
+  )
     return true;
   if (asking && !v) {
     asking = false;
@@ -150,7 +154,7 @@ export const settings = (v = !setting) => {
   if (was !== v) SFX.tick();
   return was;
 };
-settings.open = () => asking || setting || helpPage() || shelf() || slots() || news();
+settings.open = () => asking || setting || helpPage() || shelf() || slots() || news() || !!crossing();
 /** Where the 3D version is, or nothing. */
 export const beside = () => otherAt('The Ninth Bell 3D.html');
 /** Says on the title for a while that it is not there. */
@@ -160,6 +164,10 @@ export const notThere = () => {
   SFX.no();
 };
 export function drawTitle(G) {
+  if (crossing()) {
+    drawCrossing(G);
+    return;
+  }
   if (shelf()) {
     drawShelf(G);
     return;
@@ -266,7 +274,8 @@ export function drawTitle(G) {
         '3D version',
         then(() => {
           SFX.tick();
-          G.leave(other);
+          if (live) crossing('go');
+          else G.leave(other);
         }),
       ],
       (!other || onDisk()) && [

@@ -30,6 +30,6 @@ export function openOther(to, missing) {
   s.onload = () => done(go);
   // What the policy refused is told a moment after the error itself.
   s.onerror = () => setTimeout(() => done(refused ? go : missing), 60);
-  s.src = to;
+  s.src = to.replace(/#.*$/, '');
   document.head.append(s);
 }

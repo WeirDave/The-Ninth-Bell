@@ -404,7 +404,12 @@ export class FX {
         b.add(cyl(1, 1, 5), mat(0, 0, 0, Math.PI / 2, 0, 0, 0.012, 0.72, 0.012), '#6a4a2c', m);
         b.add(cone(5), mat(0, 0, 0.39, Math.PI / 2, 0, 0, 0.025, 0.09, 0.025), '#b0b4bc', [1, 0.3, 0, 0]);
         for (let i = 0; i < 3; i++) b.add(box(), mat(0, 0, -0.3, 0, 0, i * 1.05, 0.07, 0.004, 0.13), '#c9c2b0', m);
-      } else if (k === 'dart') weaponParts(b, 'dart', mat(0, 0, 0, Math.PI / 2, 0, 0));
+      } else if (k === 'bolt') {
+        b.add(cyl(1, 1, 5), mat(0, 0, 0, Math.PI / 2, 0, 0, 0.014, 0.4, 0.014), '#6a4a2c', m);
+        b.add(cone(4), mat(0, 0, 0.23, Math.PI / 2, 0, 0, 0.028, 0.1, 0.028), '#b0b4bc', [1, 0.3, 0, 0]);
+        for (let i = 0; i < 2; i++) b.add(box(), mat(0, 0, -0.15, 0, 0, i * 1.57, 0.07, 0.004, 0.1), '#c9c2b0', m);
+      } else if (k === 'knife' || k === 'javelin') weaponParts(b, k, mat(0, 0, 0, Math.PI / 2, 0, 0));
+      else if (k === 'dart') weaponParts(b, 'dart', mat(0, 0, 0, Math.PI / 2, 0, 0));
       else if (k === 'stone') b.add(rock(1), mat(0, 0, 0, 0, 0, 0, 0.05), '#8a8580', m);
       else if (k === 'hammer') {
         b.add(cyl(1, 1, 6), mat(0, 0, 0, 0, 0, 0, 0.025, 0.6, 0.025), '#ffd890', [0, 0.4, 2.4, 0]);

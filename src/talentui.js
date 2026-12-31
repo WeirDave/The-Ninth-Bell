@@ -19,6 +19,8 @@ import {
   knows,
 } from './talents.js';
 import { dice, words } from './tips.js';
+import { CLASSES } from './rules.js';
+import { isPair, partsOf } from '../pixel/classes.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const el = (t, c = '', h = '') => {
@@ -122,7 +124,11 @@ export const TalentUI = {
     }
     const a = this.tabs(p),
       c = a.ch,
-      R = rowsOf(c.cls),
+      halves = isPair(c.cls) ? partsOf(c.cls) : null,
+      free = h => TREE[h].flat().some(k => !whyNot(c, k));
+    // Somebody of two classes has a tree for each, and no masteries. One tree is shown at a time.
+    if (halves && !halves.includes(this.half)) this.half = halves.find(free) || halves[0];
+    const R = halves ? TREE[this.half] : rowsOf(c.cls),
       all = R.flat(),
       left = pointsOf(c),
       open = owed(c);
@@ -138,8 +144,23 @@ export const TalentUI = {
             : `${esc(c.name)} has no points left. Every level up to the eighth brings one.`,
       ),
     );
+    if (halves) {
+      const s = el('div', 'seg halves');
+      for (const h of halves) {
+        const b = el('button', h === this.half ? 'on' : '', CLASSES[h].name);
+        b.ariaPressed = h === this.half;
+        b.onclick = () => {
+          this.half = h;
+          S.click();
+          this.draw();
+        };
+        s.append(b);
+      }
+      p.append(s);
+    }
     const W = el('div', 'tree'),
-      G = el('div', 'rows');
+      G = el('div', 'rows' + (halves ? ' three' : '')),
+      deep = 100 / R.length;
     W.append(G);
     let wires = '';
     R.slice(0, 3).forEach((row, r) =>
@@ -147,7 +168,7 @@ export const TalentUI = {
         for (const q of before(k, c.cls)) {
           const o = R[r - 1],
             on = knows(c, q);
-          wires += `<line class="${on && knows(c, k) ? 'full' : on ? 'half' : ''}" x1="${midOf(o.indexOf(q), o.length)}" y1="${r * 25 - 6}" x2="${midOf(i, row.length)}" y2="${r * 25 + 6}"/>`;
+          wires += `<line class="${on && knows(c, k) ? 'full' : on ? 'half' : ''}" x1="${midOf(o.indexOf(q), o.length)}" y1="${r * deep - 6}" x2="${midOf(i, row.length)}" y2="${r * deep + 6}"/>`;
         }
       }),
     );

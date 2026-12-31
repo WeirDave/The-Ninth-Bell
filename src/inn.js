@@ -1,12 +1,13 @@
 // Hiring people at the Eighth Bell, the inn of Vessen. The fees, the refund and what people say about themselves are the pixel version's.
 import { feeOf } from '../pixel/party.js';
+import { PAIRS, isA, isPair, partsOf } from '../pixel/classes.js';
 import { MOST } from '../pixel/market.js';
 import { LINES } from '../pixel/story.js';
 import { rnd } from './util.js';
 import { START_SPELLS } from './data.js';
-import { makeCharacter, rollFor, canUse, CLASSES, RACES } from './rules.js';
+import { makeCharacter, rollFor, canUse, specsFor, xpAt, CLASSES, RACES } from './rules.js';
 import { lookOf } from './looks.js';
-import { outfit, suggest } from './classes.js';
+import { outfit, suggest, suitOf } from './classes.js';
 import { mk } from './items.js';
 
 export { MOST };
@@ -29,14 +30,6 @@ export const nameFor = (race, sex, taken = []) => {
 };
 const TINT = ['#3a3f4a', '#4a3a30', '#34423a', '#52343a', '#3c3a52', '#5a4a30'],
   TOP = ['#6b6762', '#5a2f1c', '#2e2119', '#8a5a34', '#b8863a', '#7a3a1c'];
-const SUIT = {
-  fighter: ['scale', 'helm'],
-  paladin: ['scale', 'helm'],
-  ranger: ['studded'],
-  cleric: ['scale'],
-  thief: ['leather'],
-  mage: ['robe'],
-};
 
 /** Somebody who would like to be paid for this. They are made at the first level, and join() raises them to `lv`. */
 function stranger(cls, level, taken, lines, maxHP) {
@@ -44,8 +37,9 @@ function stranger(cls, level, taken, lines, maxHP) {
     race = L.includes('human') && rnd.chance(0.45) ? 'human' : rnd.pick(L),
     sex = rnd.pick(['f', 'm']);
   const name = nameFor(race, sex, taken);
-  const align = cls === 'paladin' ? 'Lawful Good' : rnd.pick(['Neutral Good', ...(cls === 'thief' ? ['Chaotic Good'] : ['Lawful Good'])]),
-    spec = cls === 'fighter' ? rnd.pick(['sword', 'axe', 'blunt', ...(['halfling', 'gnome'].includes(race) ? [] : ['great'])]) : null;
+  const align =
+      cls === 'paladin' ? 'Lawful Good' : rnd.pick(['Neutral Good', ...(isA({ cls }, 'thief') ? ['Chaotic Good'] : ['Lawful Good'])]),
+    spec = isA({ cls }, 'fighter') ? rnd.pick(specsFor(cls, race).filter(k => k !== 'bow')) : null;
   const look = lookOf(cls, race, sex, { hair: rnd.pick(TOP), cloth: rnd.pick(TINT) }),
     ch = makeCharacter({ name, race, cls, sex, align, spec, look, maxHP, ab: rollFor(cls, race) }),
     k = suggest(ch),
@@ -55,14 +49,14 @@ function stranger(cls, level, taken, lines, maxHP) {
   if (k.style) ch.style = k.style;
   if (k.sworn) ch.sworn = k.sworn;
   if (k.pts) ch.pts = k.pts;
-  if (cls === 'mage') ch.known = [...START_SPELLS.mage];
-  for (const b of SUIT[cls]) {
+  if (isA(ch, 'mage')) ch.known = [...START_SPELLS.mage];
+  for (const b of suitOf(cls)) {
     const i = mk(b);
     if (canUse(ch, i)) ch.equip[b === 'helm' ? 'helm' : 'armor'] = i;
   }
   for (const E of [ch.equip, ch.alt]) for (const s in E) if (E[s] && !canUse(ch, E[s])) delete E[s];
   ch.hired = 1;
-  const says = [...LINES.hire.cls[cls], ...LINES.hire.race[race]].filter(s => !lines.includes(s));
+  const says = [...partsOf(cls).flatMap(c => LINES.hire.cls[c]), ...LINES.hire.race[race]].filter(s => !lines.includes(s));
   return { id: 'r' + Math.floor(rnd.f(1e9)).toString(36), ch, lv: Math.max(1, level - (rnd.chance(0.3) ? 1 : 0)), line: rnd.pick(says) };
 }
 
@@ -73,8 +67,19 @@ const JOBS = [
   [['mage'], 'Casts spells from far away, but is easy to hurt.'],
   [['thief'], 'Finds traps, picks locks and stabs from behind.'],
 ];
-/** What somebody of this class is good for in a party. */
-export const jobOf = cls => JOBS.find(([L]) => L.includes(cls))[1];
+/** Where the first of the classes of `ch` stands in a job, or -1. */
+const fits = (L, ch) => L.findIndex(c => partsOf(ch.cls).includes(c));
+/** What somebody of this class is good for in a party. With two classes that is two things. */
+export const jobOf = cls =>
+  JOBS.filter(([L]) => fits(L, { cls }) >= 0)
+    .map(q => q[1])
+    .join(' ');
+/** The level that somebody of this class has with the experience of `ch`. Two classes take longer to learn than one. */
+const levelOn = (cls, ch) => {
+  let level = 1;
+  while (level < ch.level && xpAt({ ...ch, cls, level: level + 1 }) <= Math.max(ch.xp, xpAt(ch))) level++;
+  return level;
+};
 
 /** Mixed into Game. */
 export const Inn = {
@@ -98,6 +103,23 @@ export const Inn = {
       taken.push(q.ch.name);
       q.fee = feeOf({ cls, ab: q.ch.ab, level: q.lv }, { ab: this.hero.ch.ab });
       list.push(q);
+    }
+    // Somebody of two classes comes as well. They have dice of their own, so that nothing else in a game changes because of them.
+    const dice = rnd.s;
+    rnd.s = Math.imul(this.seed ^ (trip + 1), 0x9e3779b1) >>> 0;
+    try {
+      const cls = rnd.pick(PAIRS.filter(c => c !== own)),
+        q = stranger(
+          cls,
+          levelOn(cls, this.hero.ch),
+          taken,
+          list.map(e => e.line),
+          this.diff.maxHP,
+        );
+      q.fee = feeOf({ cls, ab: q.ch.ab, level: q.lv }, { ab: this.hero.ch.ab });
+      list.push(q);
+    } finally {
+      rnd.s = dice;
     }
     this.flags.inn = { trip, list };
     return list;
@@ -136,14 +158,14 @@ export const Inn = {
   /** Whom to hire so that every job in the party is done by somebody, as far as places and gold reach: { hire, cost }. Nobody in the party is replaced. */
   balanced() {
     const all = [...this.waiting(), ...this.atInn()],
-      has = this.party.filter(p => !p.dead).map(p => p.ch.cls),
+      has = this.party.filter(p => !p.dead).map(p => p.ch),
       hire = [];
     let cost = 0;
     for (const [L] of JOBS) {
-      if (has.some(c => L.includes(c))) continue;
+      if ([...has, ...hire.map(q => q.ch)].some(c => fits(L, c) >= 0)) continue;
       const [q] = all
-        .filter(e => L.includes(e.ch.cls))
-        .sort((a, b) => L.indexOf(a.ch.cls) - L.indexOf(b.ch.cls) || this.asking(a) - this.asking(b));
+        .filter(e => fits(L, e.ch) >= 0)
+        .sort((a, b) => isPair(a.ch.cls) - isPair(b.ch.cls) || fits(L, a.ch) - fits(L, b.ch) || this.asking(a) - this.asking(b));
       if (!q || this.party.length + hire.length >= MOST || cost + this.asking(q) > this.goldN) continue;
       hire.push(q);
       cost += this.asking(q);

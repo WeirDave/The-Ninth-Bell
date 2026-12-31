@@ -1,5 +1,7 @@
 // What each class chooses when a character is made: weapons, a fighting style, a ranger's sworn enemy and a thief's skill points.
-import { CLASSES, canUse } from './rules.js';
+import { isA, partsOf } from '../pixel/classes.js';
+import { wears } from '../pixel/party.js';
+import { CLASSES, canUse, inGroup } from './rules.js';
 import { BASES, mk } from './items.js';
 
 /** Fighting styles for warriors. derive() in rules.js and strike() in combat.js apply them. */
@@ -64,7 +66,7 @@ export const SWORN = {
     is: kind(['spiderling', 'spider']),
   },
 };
-export const swornTo = (ch, f) => ch.cls === 'ranger' && !!SWORN[ch.sworn || 'undead'].is(f);
+export const swornTo = (ch, f) => isA(ch, 'ranger') && !!SWORN[ch.sworn || 'undead'].is(f);
 
 /** The four skills on which a thief spends points. */
 export const THIEVING = {
@@ -111,6 +113,20 @@ export const WEAPON = {
   shortbow: 'It shoots twice in a round.',
   sling: 'It throws stones, which are good against skeletons.',
   dart: 'You throw three of them in a round.',
+  spear: 'It strikes past a friend, or before an enemy is close.',
+  trident: 'It reaches further than a sword, and one hit in four holds the enemy where it stands.',
+  pike: 'It reaches further than any other weapon, and it needs both hands.',
+  lucerne: 'It is a hammer on a long pole, and now and then it knocks an enemy down.',
+  bo: 'It is lighter and quicker than a staff.',
+  whip: 'It hardly hurts, but every second hit holds an enemy where it stands.',
+  stiletto: 'It is a thin dagger that finds the gaps in heavy armour.',
+  composite: 'It is made of horn, wood and sinew, and hits harder than a short bow.',
+  crossbow: 'It shoots one terrible bolt, and then it takes a round to load.',
+  handbow: 'It is small and precise, and about one hit in seven does double damage.',
+  knives: 'You throw them, and a thief can throw them from hiding for a Backstab.',
+  javelins: 'You throw them, and they are heavy enough to go through armour.',
+  blowgun: 'The dart hardly hurts, but the holy water on it burns the undead for three rounds.',
+  staffsling: 'It throws big stones a long way.',
 };
 const MAIN = {
   sword: ['longsword', 'broadsword', 'scimitar'],
@@ -131,10 +147,26 @@ const ALT = {
   wizard: ['dart', 'staff', 'sling', 'dagger'],
 };
 const can = (ch, L) => L.filter(k => canUse(ch, { base: k, props: {} }));
-export const mains = ch => can(ch, MAIN[ch.cls === 'fighter' ? ch.spec : ch.cls]);
-export const alts = (ch, main) => can(ch, ALT[CLASSES[ch.cls].group]).filter(k => k !== main);
+const both = L => [...new Set(L.flat())];
+/** A fighter begins with what they are specialised in. Everybody else of two classes may choose from the weapons of either. */
+export const mains = ch => can(ch, isA(ch, 'fighter') ? MAIN[ch.spec] : both(partsOf(ch.cls).map(c => MAIN[c])));
+export const alts = (ch, main) => can(ch, both(partsOf(ch.cls).map(c => ALT[CLASSES[c].group]))).filter(k => k !== main);
+/** Whether somebody may carry a shield. Half a mage or half a thief may not. */
+const shields = ch => canUse(ch, { base: 'shield', props: {} });
 export const stylesFor = ch =>
-  CLASSES[ch.cls].group === 'warrior' ? Object.keys(STYLES).filter(k => k !== 'great' || !['halfling', 'gnome'].includes(ch.race)) : [];
+  inGroup(ch, 'warrior')
+    ? Object.keys(STYLES).filter(k => (k !== 'great' || !['halfling', 'gnome'].includes(ch.race)) && (k !== 'shield' || shields(ch)))
+    : [];
+const SUIT = {
+  fighter: ['scale', 'helm'],
+  paladin: ['scale', 'helm'],
+  ranger: ['studded'],
+  cleric: ['scale'],
+  thief: ['leather'],
+  mage: ['robe'],
+};
+/** The armour that somebody begins with, and a helm if they have one. With two classes it is the lighter. */
+export const suitOf = cls => SUIT[wears(cls)];
 /** What is suggested to a new character of this class. */
 export function suggest(ch) {
   const L = mains(ch),
@@ -145,23 +177,24 @@ export function suggest(ch) {
     w = b.range ? ['longsword', 'shortsword', 'staff', 'dagger'] : ['longbow', 'shortbow', 'sling', 'dart'];
   return {
     main,
-    alt: (ch.cls === 'ranger' || ch.cls === 'fighter' ? w : w.filter(k => k !== 'longbow')).find(k => A.includes(k)) || A[0],
-    ...(stylesFor(ch).length ? { style: b.range ? 'missile' : b.hands === 2 ? 'great' : ch.cls === 'ranger' ? 'two' : 'shield' } : {}),
-    ...(ch.cls === 'ranger' ? { sworn: 'undead' } : {}),
-    ...(ch.cls === 'thief' ? { pts: { ...START_POINTS } } : {}),
+    alt: (isA(ch, 'ranger', 'fighter') ? w : w.filter(k => k !== 'longbow')).find(k => A.includes(k)) || A[0],
+    ...(stylesFor(ch).length
+      ? { style: b.range ? 'missile' : b.hands === 2 ? 'great' : isA(ch, 'ranger') ? 'two' : shields(ch) ? 'shield' : 'single' }
+      : {}),
+    ...(isA(ch, 'ranger') ? { sworn: 'undead' } : {}),
+    ...(isA(ch, 'thief') ? { pts: { ...START_POINTS } } : {}),
   };
 }
 /** What goes in the other hand. */
 function other(ch, main, style) {
   const b = BASES[main];
   if (b.hands === 2 || b.range) return null;
-  const g = CLASSES[ch.cls].group;
-  if (g === 'warrior') {
-    if (style === 'two' || (ch.cls === 'ranger' && !['single', 'shield'].includes(style)))
+  if (inGroup(ch, 'warrior')) {
+    if (style === 'two' || (isA(ch, 'ranger') && !['single', 'shield'].includes(style)))
       return { sword: 'shortsword', axe: 'handaxe', blunt: 'hammer' }[b.grp] || 'dagger';
-    return style === 'single' ? null : 'shield';
+    return style !== 'single' && shields(ch) ? 'shield' : null;
   }
-  return g === 'priest' ? 'shield' : null;
+  return isA(ch, 'cleric') && shields(ch) ? 'shield' : null;
 }
 /** The two sets of weapons for a choice of `main`, `alt` and `style`. */
 export function outfit(ch, k) {

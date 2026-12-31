@@ -40,7 +40,11 @@ test('no difficulty that is offered follows these rules', () => {
 test('people have the numbers of the pixel version with every weapon that both have', () => {
   let n = 0;
   for (const cls of Object.keys(R.CLASSES))
-    for (const race of R.RACES[cls === 'paladin' ? 'human' : 'halfling'].classes.includes(cls) ? ['human', 'halfling'] : ['human', 'elf']) {
+    for (const race of cls.includes('+')
+      ? Object.keys(R.RACES)
+      : R.RACES[cls === 'paladin' ? 'human' : 'halfling'].classes.includes(cls)
+        ? ['human', 'halfling']
+        : ['human', 'elf']) {
       if (!R.RACES[race].classes.includes(cls)) continue;
       for (const lv of [1, 4, 8])
         for (const base in MS.SAME) {
@@ -61,6 +65,7 @@ test('people have the numbers of the pixel version with every weapon that both h
           const [a, b, c] = diceOf({ cls, arms: armsOf(cls, k), plus: F.dmg }, k);
           assert.equal(s.w.d, `${a}d${b}`, why);
           assert.equal(s.dmg, c, why);
+          assert.equal(s.arc ?? s.hit, F.arc?.hit ?? s.hit, why);
           n++;
         }
     }

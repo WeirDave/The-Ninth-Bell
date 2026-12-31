@@ -132,7 +132,8 @@ test('there is a point for every level up to the eighth, and the trees and costs
     c.level = 8;
     for (let k = 0; k < 20 && M.owed(c); k++) c.talents.push(Pixel.choicesOf(cls).find(t => !M.whyNot(c, t)));
     assert.equal(M.pointsOf(c), 0, cls);
-    assert.ok(c.talents.some(M.isMastery), cls);
+    // Two classes have two trees, and no mastery.
+    assert.equal(c.talents.some(M.isMastery), !cls.includes('+'), cls);
   }
 });
 test('learning puts a skill on the bar, taking back removes it, and a won fight settles it', () => {

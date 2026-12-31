@@ -10,9 +10,12 @@ import { propMaterial, U } from './gfx.js';
 import { onWish } from './motion.js';
 import { initAudio, setVol, music } from './audio.js';
 import { BASES, mk } from './items.js';
+import { canUse } from './rules.js';
+import { suggest, suitOf } from './classes.js';
 import { backupName, outcome, save } from '../pixel/keep.js';
 import { rescue, rescued, watcher } from '../pixel/rescue.js';
 import { startFresh } from '../pixel/fresh.js';
+import { waiting } from '../pixel/journey.js';
 import { VERSION_NOW } from '../pixel/versions.js';
 import { readPace } from '../pixel/pace.js';
 const ui = new UI(),
@@ -115,6 +118,8 @@ pass.scene = T.scene;
 pass.camera = T.cam;
 g.bloom.strength = 0.5;
 ui.preview = ch => {
+  const w = suggest(ch).main;
+  // Two classes show the weapon that is suggested to them.
   const E = {
     fighter: {
       sword: ['longsword', 'shield'],
@@ -128,11 +133,11 @@ ui.preview = ch => {
     cleric: ['mace', 'shield'],
     thief: ['shortsword'],
     mage: ['staff'],
-  }[ch.cls];
+  }[ch.cls] || [w, canUse(ch, mk('shield')) && BASES[w].hands === 1 && !BASES[w].range && 'shield'];
   ch.equip = {
     main: mk(E[0]),
     off: E[1] ? mk(E[1]) : null,
-    armor: mk({ fighter: 'scale', paladin: 'scale', ranger: 'studded', cleric: 'scale', thief: 'leather', mage: 'robe' }[ch.cls]),
+    armor: mk(suitOf(ch.cls)[0]),
   };
   const sp = charSpec(ch),
     was = T.rig;
@@ -224,7 +229,17 @@ g.onLost = () => {
     says: `This can happen when the computer has slept or its graphics driver was restarted. ${saved ? 'The game was saved just now.' : 'The saved games are still there.'} Loading the page again brings the picture back.`,
   });
 };
+// Some browsers keep the saves of two files on disk apart. Then only the address says that a party was on the way.
+const guest = waiting(),
+  sent = location.hash === '#party';
+if (sent) history.replaceState(null, '', location.href.replace(/#.*$/, ''));
+if (sent && guest?.from !== 'pixel')
+  ui.trouble = 'The party did not arrive. Save it to a file in the pixel version, and load it here under "Load"';
 ui.open('title');
+if (guest?.from === 'pixel') {
+  ui.guest = guest;
+  ui.open('guests');
+}
 ui.lookForNews();
 startFresh({
   // Not in a fight, which the autosave leaves out, and not over a conversation or a panel.

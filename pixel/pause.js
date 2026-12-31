@@ -25,8 +25,9 @@ import { beside, drawSettings, settings } from './screens.js';
 import { drawHowTo } from './help.js';
 import { drawHelpPage, helpPage } from './helppage.js';
 import { rounds } from './log.js';
+import { crossing, drawCrossing } from './crossing.js';
 
-/** What is open: '', 'menu', 'settings', 'help', 'how', 'log' or 'yield'. */
+/** What is open: '', 'menu', 'settings', 'help', 'how', 'log', 'yield' or 'cross'. */
 let what = '',
   pick = 0,
   page = 0;
@@ -38,10 +39,11 @@ export function pause(k = 'menu') {
   page = -1;
   if (k === 'settings') settings(true);
   else if (k === 'help') helpPage(true);
+  else if (k === 'cross') crossing('go');
   else SFX.tick();
 }
 /** What has pages of its own, which the title has as well. */
-const LEADS = ['settings', 'help'];
+const LEADS = ['settings', 'help', 'cross'];
 export function goOn() {
   if (!what) return;
   // Pages that the settings and "Help" lead to may lie over them, and each is closed by itself.
@@ -72,18 +74,7 @@ function rows(G) {
           ['Give up the fight', () => pause('yield'), wait],
         ]
       : []),
-    ...(beside()
-      ? [
-          [
-            '3D version',
-            () => {
-              goOn();
-              G.leave(beside());
-            },
-            wait,
-          ],
-        ]
-      : []),
+    ...(beside() ? [['3D version', () => pause('cross'), wait]] : []),
     // Back to the title, where a downloaded copy has the "Quit" that closes the window.
     [
       'Quit',
@@ -194,6 +185,9 @@ export function drawPause(G) {
     else what = '';
   } else if (what === 'help') {
     if (helpPage()) drawHelpPage();
+    else what = '';
+  } else if (what === 'cross') {
+    if (crossing()) drawCrossing(G);
     else what = '';
   } else if (what === 'how') drawHowTo(G, goOn);
   else if (what === 'log') drawLog(G);

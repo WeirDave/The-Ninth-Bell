@@ -1,4 +1,6 @@
 // How each class dresses and how each race is built, for characters who have not chosen otherwise.
+import { partsOf } from '../pixel/classes.js';
+import { wears } from '../pixel/party.js';
 
 /** The cloth, cloak, trim and shield colours of each class. `cloak: null` means that the class wears none until one is bought. */
 export const DRESS = {
@@ -8,6 +10,12 @@ export const DRESS = {
   cleric: { cloth: '#5a2a24', cloak: '#3a332b', trim: '#a5853f', shield: '#5a2a24' },
   thief: { cloth: '#26262a', cloak: '#0f1014', trim: '#55565c', shield: '#1d1d20' },
   mage: { cloth: '#24375f', cloak: '#17233e', trim: '#77704f', shield: '#24375f' },
+};
+/** With two classes, the clothes are those of the half whose armour is worn, and the cloak and the trimming those of the other. */
+export const dressOf = cls => {
+  const own = wears(cls),
+    other = partsOf(cls).find(c => c !== own);
+  return other ? { ...DRESS[own], cloak: DRESS[other].cloak, trim: DRESS[other].trim } : DRESS[own];
 };
 export const HAIR = { elf: '#b8863a', dwarf: '#7a3a1c', gnome: '#a5a09a', halfling: '#7a4a22' };
 const dim = (h, k) =>
@@ -20,12 +28,13 @@ const dim = (h, k) =>
     )
     .join('');
 /** The finished look of a new character, given what the player chose. */
-export function lookOf(cls, race, sex, L = {}) {
-  const D = DRESS[cls],
+export function lookOf(all, race, sex, L = {}) {
+  const D = dressOf(all),
+    cls = wears(all),
     cloth = L.cloth || D.cloth,
     own = cloth !== D.cloth;
   let cloak = D.cloak;
-  if (own && (cls === 'mage' || cls === 'ranger')) cloak = dim(cloth, 0.66);
+  if (own && cloak && (cls === 'mage' || cls === 'ranger')) cloak = dim(cloth, 0.66);
   if (cls === 'paladin' && cloth === '#24375f') cloak = '#4a1f1c';
   return {
     ...L,

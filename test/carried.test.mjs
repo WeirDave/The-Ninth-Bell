@@ -1,0 +1,47 @@
+// The pictures and the shapes of everything that comes from the pixel version: each has one, and it is sound.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load } from './sim/load.mjs';
+import { GEAR } from '../pixel/rules.js';
+const { THREE, itemIcon, charSpec, Rig, I, PX } = await load({ shapes: true });
+const NEW = Object.keys(I.BASES).filter(b => I.BASES[b].rare),
+  sound = (g, why) => {
+    assert.ok(g.attributes.position.count > 20, why + ' is empty');
+    for (const k of ['position', 'normal', 'color']) assert.ok(g.attributes[k].array.every(Number.isFinite), `${why}: ${k}`);
+  };
+
+test('every find and every new weapon has a picture, and those with a name of their own do not share one by mistake', () => {
+  const G = THREE.WebGLRenderer.prototype,
+    was = G.render;
+  let n = 0;
+  G.setClearColor = () => {};
+  G.render = function (scene) {
+    scene.traverse(o => o.isMesh && sound(o.geometry, 'a picture'));
+    n++;
+    this.domElement.toDataURL = () => `picture ${n}`;
+  };
+  try {
+    for (const k in GEAR) assert.match(itemIcon(PX.itemOf(k)), /^picture/, k);
+    for (const b of NEW) assert.match(itemIcon(I.mk(b)), /^picture/, b);
+    assert.notEqual(itemIcon(PX.itemOf('cloak')), itemIcon(PX.itemOf('soot')));
+    assert.equal(itemIcon(PX.itemOf('sword+1')), itemIcon(PX.itemOf('sword+2')));
+  } finally {
+    G.render = was;
+    delete G.setClearColor;
+  }
+});
+test('everything can be held or worn', () => {
+  const who = equip => new Rig(charSpec({ name: 'Ada', cls: 'ranger', race: 'human', sex: 'f', look: {}, equip })),
+    size = r => r.mesh.geometry.index.count;
+  const bare = size(who({}));
+  for (const b of NEW) {
+    const r = who({ main: I.mk(b) });
+    sound(r.mesh.geometry, b);
+    assert.ok(size(r) > bare, `${b} cannot be seen`);
+  }
+  for (const k of ['hood', 'circlet', 'helm', 'parry', 'lowgate', 'greaves', 'lantern', 'soot']) {
+    const i = PX.itemOf(k);
+    sound(who({ main: I.mk('spear'), [I.BASES[i.base].slot]: i }).mesh.geometry, k);
+  }
+  assert.ok(size(who({ off: PX.itemOf('parry') })) > bare, 'the knife in the left hand');
+});

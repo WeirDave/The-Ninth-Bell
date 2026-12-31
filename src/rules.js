@@ -3,7 +3,11 @@
 import { d, d20, clamp, rnd } from './util.js';
 import { has, knows, TALENTS } from './talents.js';
 import { BASES } from './items.js';
-import { measured, nextAt } from './measure.js';
+import { measured, nextAt, handsFull, SAME } from './measure.js';
+import { mayUse } from '../pixel/weapons.js';
+import { suits } from './pixfinds.js';
+import { RACES as PEOPLES, CLASSES as TRADES, xpFor, wears } from '../pixel/party.js';
+import { PAIRS, SHARED, partsOf, isPair, isA } from '../pixel/classes.js';
 
 export const ABIL = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 export const ABIL_NAME = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
@@ -115,8 +119,35 @@ export const CLASSES = {
       'Mages wear no armour and have very few hit points, but in time they will command the most powerful magic of all. Every mage here is a specialist, with one extra spell of each level. They can also throw three darts in a round.',
   },
 };
+/** The six classes that stand alone, in the order of the list. */
+export const SINGLE = Object.keys(CLASSES);
+for (const k in RACES) RACES[k].classes.push(...PEOPLES[k].classes.filter(isPair));
+// Two classes at once. The words and who may have them are the pixel version's, and everything else follows from the two halves.
+for (const id of PAIRS) {
+  const [a, b] = partsOf(id).map(c => CLASSES[c]);
+  CLASSES[id] = {
+    name: TRADES[id].name,
+    hd: (a.hd + b.hd) / 2,
+    prime: TRADES[id].prime,
+    min: TRADES[id].min,
+    xp: a.xp.map((n, i) => Math.max(n, b.xp[i]) * SHARED),
+    blurb: TRADES[id].about,
+  };
+}
+/** The groups of somebody's class or classes. Hit numbers and saving throws go by the best of them. */
+const groupsOf = cls => partsOf(cls).map(c => CLASSES[c].group);
+/** Whether somebody belongs to one of these groups, with either half: 'warrior', 'priest', 'rogue' or 'wizard'. */
+export const inGroup = (ch, ...L) => groupsOf(ch.cls).some(g => L.includes(g));
+/** The classes of somebody that cast spells from memory. Each has cantrips, slots and a list of its own, and every spell says in `cls` which of them it belongs to. */
+export const castersOf = cls => partsOf(cls).filter(c => c === 'mage' || c === 'cleric');
+/** The spells of each level that one half can memorise. `st.slots` is enough for one caster. Somebody with two has them apart in `st.split`, and `st.slots` is the sum. */
+export const slotsOf = (st, kind) => st.split?.[kind] || st.slots;
 export const ALIGN = ['Lawful Good', 'Neutral Good', 'Chaotic Good', 'Lawful Neutral', 'True Neutral', 'Chaotic Neutral'];
 export const SPECS = { sword: 'Swords', axe: 'Axes', blunt: 'Maces and hammers', great: 'Two-handed weapons', bow: 'Bows' };
+
+/** What somebody can specialise in. A cleric's vows hold for the other half as well. */
+export const specsFor = (cls, race) =>
+  Object.keys(SPECS).filter(k => !(k === 'great' && ['halfling', 'gnome'].includes(race)) && !(isA({ cls }, 'cleric') && k !== 'blunt'));
 
 // ---- ability tables ------------------------------------------------------
 export function strRow(s, ex = 0) {
@@ -195,7 +226,10 @@ const SAVES = {
     [99, 11, 7, 9, 11, 8],
   ],
 };
-const baseSaves = (group, lv) => SAVES[group].find(r => lv <= r[0]).slice(1);
+const baseSaves = (cls, lv) =>
+  groupsOf(cls)
+    .map(g => SAVES[g].find(r => lv <= r[0]).slice(1))
+    .reduce((a, b) => a.map((n, i) => Math.min(n, b[i])));
 const MSLOT = [[1], [2], [2, 1], [3, 2], [4, 2, 1], [4, 2, 2], [4, 3, 2, 1], [4, 3, 3, 2], [4, 3, 3, 2, 1], [4, 4, 3, 2, 2]];
 const CSLOT = [[1], [2], [2, 1], [3, 2], [3, 3, 1], [3, 3, 2], [3, 3, 2, 1], [3, 3, 3, 2], [4, 4, 3, 2, 1], [4, 4, 3, 3, 2]];
 /** The spells a mage can add to the book on gaining a level, highest first. Every mage knows the cantrips already. */
@@ -209,7 +243,9 @@ export const nextSpells = lv => {
     i = MSLOT.findIndex(s => s.length > n);
   return i < 0 ? null : { at: i + 1, lvl: n + 1 };
 };
-export function spellSlots(cls, lv, ab, bonus = 0) {
+export function spellSlots(cls, lv, ab, bonus = 0, half = false) {
+  // Half a mage has half as many, but always one of every level that a mage could cast.
+  if (cls === 'mage' && half) return MSLOT[Math.min(10, lv) - 1].map(n => Math.ceil((n + 1) / 2) + bonus);
   if (cls === 'mage') return MSLOT[Math.min(10, lv) - 1].map(n => n + 1 + bonus);
   if (cls === 'cleric') {
     const wb = wisBonus(ab.wis);
@@ -225,7 +261,7 @@ export function turnTarget(lv, rank) {
 }
 
 function attacksPerRound(cls, lv, spec) {
-  if (CLASSES[cls].group !== 'warrior') return 1;
+  if (!inGroup({ cls }, 'warrior')) return 1;
   if (spec) return lv >= 7 ? 2 : 1.5;
   return lv >= 7 ? 1.5 : 1;
 }
@@ -313,7 +349,8 @@ export function makeCharacter({
 }) {
   const a = { ...ab };
   for (const [k, v] of Object.entries(RACES[race].adj)) a[k] = clamp(a[k] + v, 3, 19);
-  const warrior = CLASSES[cls].group === 'warrior';
+  const warrior = inGroup({ cls }, 'warrior'),
+    specs = specsFor(cls, race);
   const ch = {
     name,
     race,
@@ -322,7 +359,7 @@ export function makeCharacter({
     align,
     ab: a,
     exStr: warrior && a.str === 18 && race !== 'halfling' ? exStr || d(100) : 0,
-    spec: cls === 'fighter' ? spec || 'sword' : null,
+    spec: cls === 'fighter' ? spec || 'sword' : isA({ cls }, 'fighter') ? (specs.includes(spec) ? spec : specs[0]) : null,
     look,
     level: 1,
     xp: 0,
@@ -343,20 +380,23 @@ export function makeCharacter({
   return ch;
 }
 export const xpNext = ch => (ch.measured ? nextAt(ch) : (CLASSES[ch.cls].xp[ch.level] ?? Infinity));
+/** The experience with which somebody has reached their level. */
+export const xpAt = ch => (ch.measured ? xpFor(ch.cls, ch.level) : CLASSES[ch.cls].xp[ch.level - 1]) || 0;
 export const canLevel = ch => ch.level < 10 && ch.xp >= xpNext(ch);
 /** Levels that still roll a hit die. After that, hit points rise by a fixed amount with no Constitution bonus. */
 const HIT_DICE = { warrior: 9, priest: 9, rogue: 10, wizard: 10 };
+const diceOf = cls => Math.min(...groupsOf(cls).map(g => HIT_DICE[g]));
 export function levelUp(ch) {
-  const hd = CLASSES[ch.cls].hd,
-    g = CLASSES[ch.cls].group;
+  const hd = CLASSES[ch.cls].hd;
   ch.level++;
-  const r = ch.level > HIT_DICE[g] ? (g === 'warrior' ? 3 : 2) : ch.maxHP ? hd : Math.max(Math.ceil(hd / 2), d(hd)); // never below half a die
+  const r = ch.level > diceOf(ch.cls) ? (CLASSES[ch.cls].group === 'warrior' ? 3 : 2) : ch.maxHP ? hd : Math.max(Math.ceil(hd / 2), d(hd)); // never below half a die
   ch.rolls.push(r);
   return r;
 }
 export const primeBonus = ch => (!ch.measured && CLASSES[ch.cls].prime.every(p => ch.ab[p] >= 16) ? 1.1 : 1);
 
-function propSum(ch, key) {
+/** What everything that somebody wears adds up to in one property. */
+export function propSum(ch, key) {
   let t = 0;
   for (const it of Object.values(ch.equip)) if (it && it.props && it.props[key]) t += it.props[key];
   return t;
@@ -398,8 +438,7 @@ export function derive(ch, buffs = {}) {
 /** The same by the older rules, which every game still has. See measure.js for the others. */
 function older(ch, buffs = {}) {
   const T = k => has(ch, k);
-  const C = CLASSES[ch.cls],
-    { ab, ex } = abilities(ch, buffs),
+  const { ab, ex } = abilities(ch, buffs),
     E = ch.equip;
   const lv = Math.max(1, ch.level - (ch.drained || 0));
   const [sh, sd, open, bars] = strRow(ab.str, ex);
@@ -463,7 +502,7 @@ function older(ch, buffs = {}) {
     dmg += 2;
   }
   if (knows(ch, 'steady') && w.range) hit += 2;
-  let apr = w.rof || attacksPerRound(ch.cls, ch.level, spec);
+  let apr = (w.load && propSum(ch, 'endless') ? 1 : w.rof) || attacksPerRound(ch.cls, ch.level, spec);
   if (ch.style === 'great' && w.hands === 2 && !w.range) dmg++;
   if (ch.style === 'missile' && w.range) hit++;
   if (T('quick')) apr += 0.5;
@@ -471,7 +510,7 @@ function older(ch, buffs = {}) {
   let offhand = knows(ch, 'blades') && !E.off && main && !w.range && w.hands === 1 ? { base: w, item: E.main, hit, dmg } : null;
   if (off?.t === 'weapon' && !w.range && w.hands === 1) {
     const light = armorAC >= 7,
-      free = ch.cls === 'ranger' && light,
+      free = isA(ch, 'ranger') && light,
       two = ch.style === 'two' ? 2 : 0,
       adj = Math.max(0, dexMissile(ab.dex));
     // The same as for the first hand, but for what belongs to each of the weapons.
@@ -489,8 +528,9 @@ function older(ch, buffs = {}) {
   if (buffs.haste) apr *= 2;
   if (buffs.slow) apr /= 2;
   let hp = 0;
-  const cb = conHP(ab.con, C.group === 'warrior');
-  for (let i = 0; i < lv; i++) hp += Math.max(1, ch.rolls[i] + (i < HIT_DICE[C.group] ? cb : 0));
+  const cb = conHP(ab.con, inGroup(ch, 'warrior')),
+    dice = diceOf(ch.cls);
+  for (let i = 0; i < lv; i++) hp += Math.max(1, ch.rolls[i] + (i < dice ? cb : 0));
   hp +=
     (T('tough') ? 2 : T('ward') ? 1 : 0) * lv +
     (knows(ch, 'tough') ? TALENTS.tough.hp : 0) +
@@ -504,17 +544,24 @@ function older(ch, buffs = {}) {
     (buffs.aid ? 1 : 0) +
     (buffs.shield ? 1 : 0);
   const conb = ['dwarf', 'halfling', 'gnome'].includes(ch.race) ? Math.floor(ab.con / 3.5) : 0;
-  const saves = baseSaves(C.group, lv).map((s, i) =>
+  const saves = baseSaves(ch.cls, lv).map((s, i) =>
     Math.max(2, s - sb - (i === 1 || i === 4 ? conb : 0) + (i === 3 ? Math.min(0, dexAC(ab.dex)) : 0)),
   );
-  const slow = arm?.slow || 0;
+  const slow = arm?.slow || 0,
+    arts = castersOf(ch.cls);
+  /** The spells of each level that one half can memorise. A talent counts for the half that it belongs to. */
+  const slots = c =>
+    spellSlots(c, lv, ab, propSum(ch, 'slots'), isPair(ch.cls)).map(
+      (n, i) => n + (i < 3 ? (T(c === 'mage' ? 'memory' : 'devotion') ? 1 : 0) + (c === 'mage' && knows(ch, 'memory') ? 1 : 0) : 0),
+    );
+  const split = arts.length > 1 ? Object.fromEntries(arts.map(c => [c, slots(c)])) : null;
   return {
     ab,
     ex,
     lv,
     ac,
     armorAC,
-    thac0: thac0(C.group, lv),
+    thac0: Math.min(...groupsOf(ch.cls).map(g => thac0(g, lv))),
     hit,
     dmg,
     apr,
@@ -529,19 +576,19 @@ function older(ch, buffs = {}) {
     acShot: buffs.shield ? Math.min(ac, 3 + dexAC(ab.dex)) : ac,
     mind: wisSave(ab.wis),
     poison: ch.race === 'gnome' ? 0 : conb, // extra bonuses against spells that attack the mind, and against poison
-    slots: spellSlots(ch.cls, lv, ab, propSum(ch, 'slots')).map(
-      (n, i) => n + (i < 3 ? (T('memory') || T('devotion') ? 1 : 0) + (knows(ch, 'memory') ? 1 : 0) : 0),
-    ),
+    slots: split ? split.mage.map((n, i) => n + split.cleric[i]) : arts.length ? slots(arts[0]) : [],
+    ...(split && { split }),
     speed: (1 + propSum(ch, 'speed')) * (1 - slow) * (buffs.haste ? 1.35 : 1) * (buffs.slow ? 0.55 : 1),
-    skills:
-      ch.cls === 'thief'
-        ? (s => {
-            if (T('deft')) for (const k of ['ol', 'ft', 'hs']) s[k] = Math.min(95, s[k] + 15);
-            return s;
-          })(thiefSkills(ch, ab, armorAC))
-        : null,
-    helm: !!E.helm,
+    skills: isA(ch, 'thief')
+      ? (s => {
+          if (T('deft')) for (const k of ['ol', 'ft', 'hs']) s[k] = Math.min(95, s[k] + 15);
+          return s;
+        })(thiefSkills(ch, ab, armorAC))
+      : null,
+    helm: !!E.helm && !BASES[E.helm.base].soft,
     regen: propSum(ch, 'regen'),
+    mend: propSum(ch, 'mend'),
+    pow: propSum(ch, 'pow'),
     fire: propSum(ch, 'fireRes'),
     free: propSum(ch, 'free') > 0,
   };
@@ -557,6 +604,8 @@ export function save(target, bonus = 0, r = rnd) {
   return { n, ok: n === 20 || (n !== 1 && n + bonus >= target), target: target - bonus };
 }
 
+/** Whether a weapon leaves no hand for anything else. The pixel version has its own answer, and people with its numbers go by that. */
+export const needsBoth = (ch, base) => (ch.measured && SAME[base] ? handsFull(SAME[base]) : BASES[base]?.hands === 2);
 /** What a character would be wearing after putting something on, and what would have to come off. */
 export function putOn(ch, it, slot) {
   const B = BASES[it.base],
@@ -564,13 +613,13 @@ export function putOn(ch, it, slot) {
     back = [];
   let s = slot || B.slot;
   if (B.t === 'ring') s = slot || (E.ring1 && !E.ring2 ? 'ring2' : 'ring1');
-  if (s === 'off' && B.t === 'weapon' && (B.hands === 2 || B.range || !['warrior', 'rogue'].includes(CLASSES[ch.cls].group))) s = 'main';
+  if (s === 'off' && B.t === 'weapon' && (B.hands === 2 || B.range || !inGroup(ch, 'warrior', 'rogue'))) s = 'main';
   if (E[s]) back.push(E[s]);
-  if (s === 'main' && B.hands === 2 && E.off) {
+  if (s === 'main' && needsBoth(ch, it.base) && E.off) {
     back.push(E.off);
     E.off = null;
   }
-  if (s === 'off' && E.main && BASES[E.main.base].hands === 2) {
+  if (s === 'off' && E.main && needsBoth(ch, E.main.base)) {
     back.push(E.main);
     E.main = null;
   }
@@ -580,9 +629,21 @@ export function putOn(ch, it, slot) {
 export function canUse(ch, it) {
   const b = BASES[it.base];
   if (!b) return true;
+  // What comes from the pixel version keeps its rules, and so do the weapons that were only there, and everything in the hands of people with its numbers.
+  const px = suits(it, ch);
+  if (px !== null) return px;
+  if (b.rare || (ch.measured && b.t === 'weapon' && SAME[it.base]))
+    return mayUse(ch.cls, SAME[it.base]) && !(!ch.measured && b.big && ['halfling', 'gnome'].includes(ch.race));
+  if (it.only && !isA(ch, ...it.only)) return false;
+  // Either half may bring a weapon, but a cleric's vows hold for the other half as well. Armour is that of the half with the lighter one.
+  if (isPair(ch.cls)) {
+    if (b.t === 'weapon')
+      return partsOf(isA(ch, 'cleric') ? 'cleric' : ch.cls).some(cls => canUse({ race: ch.race, cls }, { base: it.base }));
+    if (b.t === 'armor') return canUse({ race: ch.race, cls: wears(ch.cls) }, { base: it.base });
+    return partsOf(ch.cls).every(cls => canUse({ race: ch.race, cls }, { base: it.base }));
+  }
   const c = ch.cls,
     g = CLASSES[c].group;
-  if (it.only && !it.only.includes(c)) return false;
   if (b.t === 'weapon') {
     if (g === 'warrior') return !(['halfling', 'gnome'].includes(ch.race) && b.big);
     if (c === 'cleric') return b.type === 'B' && b.grp !== 'staffmage';

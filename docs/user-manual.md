@@ -115,11 +115,34 @@ The web page opens with a short introduction to the game and a choice between th
 | From | How |
 |---|---|
 | **Pixel version** | "3D version" on the title screen, or in "Menu" during a game |
-| **3D version** | "Pixel version" on the title screen, or "Save and change to the pixel version" in the pause menu |
+| **3D version** | "Pixel version" on the title screen, or in the pause menu |
+
+With a game under way, a page asks first how to go:
+
+| Button | What it does |
+|---|---|
+| **Take the party along** | The party goes on in the other version |
+| **Go without the party** | Only the version changes |
+| **Save the party to a file** | For another browser or another device. Load the file in the other version, under "Backup" in the pixel version or "Load" in the 3D version. |
 
 The game that is left is saved first, and "Continue" on its title screen goes on with it later. If the browser cannot save it, the game says so, and only a second click leaves.
 
-Each version keeps its own characters and saved games, so a party does not come along to the other version.
+**One party in both versions.** The party can leave whenever it is in Vessen and nothing else is going on, but not after an ending. The other version meets it on its title screen:
+
+- **"Go on with them"** begins in Vessen, or goes on in the game that this party left there before. The game that they take the place of is kept: as "Bring back the earlier game" under "Settings" in the pixel version, and as "Earlier autosave" under "Load" in the 3D version.
+- **"Not now"** asks again the next time.
+- **"Leave them there"** ends the question. Their own game waits where they came from.
+
+| What | How it travels |
+|---|---|
+| **People** | With their class, or both classes, and their level, hit points, talents and spells. The 3D version has two levels more than the pixel version, and somebody of level 9 or 10 has level 8 there until they are back. |
+| **Things** | All of them. What only one version has, such as some rings of the 3D version, waits and is back when the party is. |
+| **Gold** | One gold piece of the pixel version is five in the 3D version, where most prices are higher |
+| **Story** | What has been done stays done: bosses, quests, encounters and what was said. Nothing is paid for twice. |
+| **Levels** | Each version has its own, and the party can go down as far as it has come. The old cistern is a different place in each. |
+| **Strength of enemies** | A party that is new to the 3D version meets enemies there as strong as before. A game that was begun there keeps its own rules. |
+
+If somebody was let go in one version, they wait at the inn in the other.
 
 A downloaded copy has the same buttons, and also a start file for each version. `The Ninth Bell.html` and `The Ninth Bell 3D.html` have to be in the same folder, as they are in the ZIP. If the other file is not there, the game says so and stays open.
 
