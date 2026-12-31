@@ -7,6 +7,7 @@ import { SCENES } from './scenes.js';
 import { portrait } from './icons.js';
 import { GAMES, Game, OWN, SLOTS } from './game.js';
 import { canShare, backupName, fileName, outcome, pack, pick, save, share } from '../pixel/keep.js';
+import { canFolder, chooseFolder, folder, leaveFolder, readFolder, reconnect, settled } from '../pixel/folder.js';
 import { PARTY, gone, leave } from '../pixel/journey.js';
 import { depart, mayLeave, settle } from './journey.js';
 import { S, bell } from './audio.js';
@@ -266,6 +267,7 @@ export const Panels = {
       row.append(send);
       says.textContent += ' "Share" gives the file to another app, such as Dropbox.';
     }
+    this.folderRow(p);
     if (g.playing) return;
     row.append(
       this.btn(
@@ -309,6 +311,122 @@ export const Panels = {
           }),
         'sm',
       ),
+    );
+  },
+
+  // ---- the save folder: see pixel/folder.js ----
+  folderRow(p) {
+    if (!canFolder()) return;
+    const g = this.g,
+      { how, name, trouble } = folder,
+      linked = how !== 'off',
+      row = el('div', 'files');
+    p.append(
+      el(
+        'p',
+        'note',
+        esc(
+          trouble ||
+            (how === 'asks'
+              ? `The browser has to allow the save folder "${name}" again.`
+              : linked
+                ? `Every save is also written to the folder "${name}".`
+                : 'A save folder gets a file of every save by itself. It can lie in Dropbox, for example.'),
+        ),
+      ),
+      row,
+    );
+    const link = async f => {
+      if ((await f()) && g.playing && !g.inFight) g.save();
+      this.dirty = true;
+      if (this.panel === 'saves') this.draw();
+    };
+    if (how === 'ready' && !g.playing)
+      row.append(
+        this.btn(
+          'Load from the folder',
+          () => {
+            readFolder();
+            this.open('folder');
+          },
+          'sm',
+        ),
+      );
+    row.append(
+      this.btn(
+        how === 'asks' ? 'Reconnect the save folder' : linked ? 'Change the save folder' : 'Choose a save folder',
+        () => link(how === 'asks' ? reconnect : chooseFolder),
+        'sm',
+      ),
+    );
+    if (linked) row.append(this.btn('Stop using the folder', () => link(leaveFolder), 'sm'));
+  },
+  /** One file as a row. */
+  fileOf(q) {
+    return el(
+      'button',
+      'save empty',
+      `<span><b>${esc(q.name)}</b><i>Level ${esc(q.level)}. ${esc(q.place)}</i><small>${q.part === 'auto' ? 'Autosave' : `Save ${esc(q.part)}`}. ${new Date(q.when).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}${/\(other computer/.test(q.file) ? '. From another computer' : ''}</small></span>`,
+    );
+  },
+  fromFolder(q, says) {
+    if (!Game.loadFile(q)) {
+      says.textContent = 'This save cannot be read, or the browser has no room for it.';
+      return;
+    }
+    this.whole();
+    this.closeAll(true);
+    this.loading(Game.name());
+  },
+  p_folder(m) {
+    const p = this.frameP(m, 'Save folder', 'menu'),
+      L = Game.folderFiles(),
+      says = el('p', 'note');
+    says.role = 'status';
+    p.append(el('p', 'note', `The folder "${esc(folder.name)}". A game goes on in its own place, or gets an empty one.`));
+    for (const q of L) {
+      const b = this.fileOf(q);
+      b.onclick = () => {
+        S.click();
+        this.fromFolder(q, says);
+      };
+      p.append(b);
+    }
+    if (!L.length) p.append(el('p', '', 'There is no save of the 3D version in it yet.'));
+    p.append(
+      says,
+      this.btn('Back', () => this.open('saves', 'load'), 'sm'),
+    );
+  },
+  /** The game chosen now has gone on somewhere else that shares the folder. Neither is thrown away without being asked. */
+  p_newer(m) {
+    const p = this.frameP(m, 'This game is newer in the save folder', 'menu'),
+      q = Game.newer(),
+      s = Game.peek(Game.name()),
+      says = el('p', 'note');
+    if (!q || !s) {
+      p.append(this.btn('Back', () => this.open('title'), 'sm'));
+      return;
+    }
+    says.role = 'status';
+    const there = this.fileOf(q),
+      here = this.fileOf({ ...s, part: 'auto', file: '' });
+    there.onclick = () => this.fromFolder(q, says);
+    here.onclick = () => {
+      settled(q);
+      this.whole();
+      this.closeAll(true);
+      this.loading(Game.name());
+    };
+    p.append(
+      el('p', '', 'It was played somewhere else after it was last saved here. Which one goes on?'),
+      el('h3', '', 'In the save folder'),
+      there,
+      el('h3', '', 'In this browser'),
+      here,
+      el('p', 'note', 'If you take the one from the folder, the one here is kept as "Earlier autosave" under "Load".'),
+      says,
+      this.btn('Back', () => this.open('title'), 'sm'),
     );
   },
 

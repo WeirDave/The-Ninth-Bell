@@ -254,7 +254,9 @@ The game saves by itself when a level is entered, when the party rests, every th
 
 With a start file, saves are kept [in the folder `TheNinthBell`](user-manual.md#saved-games), beside those of the pixel game. On the web page and in an opened HTML file, they are kept in that browser, on that device.
 
-"New game" asks first if there is an autosave. The autosave is then kept as "Earlier autosave" in the list under "Load". Only the last one is kept. "Save" in the pause menu asks before a slot is replaced.
+The saves are the same as in the [pixel version](user-manual.md#saved-games): three games side by side, each with an autosave and three saves of its own. "New game" takes the next empty place, and asks only if all three are taken. "Load" shows the saves of all three, and "Save" in the pause menu asks before a slot is replaced. When an older save is loaded, the autosave from before is kept as "Earlier autosave". Only the last one is kept for each game. Saves from before there were three games are "Game 1".
+
+Every save can also be written into [a folder on the computer](user-manual.md#the-save-folder).
 
 A slot that cannot be read says "This save cannot be read", and has a button that writes it to a file. The other slots can still be loaded.
 
@@ -264,7 +266,7 @@ If the game fails, or the graphics stop after the computer has slept, a screen o
 
 - **Save to a file** writes all saved games to one file. The browser asks where to put it, or puts it with its downloads if it cannot ask. It is also under "Save" and "Load" in the pause menu.
 - **Share** opens the share menu of the device with the same file, to give it to an app such as Dropbox. It is also in the pause menu, and is there only if the browser can share files.
-- **Load from a file** puts them back in their slots, and asks first. Slots that the file does not have stay as they are.
+- **Load from a file** puts them back in their slots, and asks first. Slots that the file does not have stay as they are. A file with a single game goes to the place of that game, or to an empty one.
 
 A file with saved games of the 3D version cannot be loaded in the pixel game, or the other way round. A file with a [party](user-manual.md#changing-between-the-versions) can.
 

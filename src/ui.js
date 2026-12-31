@@ -51,6 +51,7 @@ import {
 } from './classes.js';
 import { SPELL, SKILL, EFFECT, STAT, SPEC, dice, feet, now, how, words, inRounds } from './tips.js';
 import { Game } from './game.js';
+import { flushFolder, folder, reconnect } from '../pixel/folder.js';
 import { losses } from './losses.js';
 import { VERSION_NOW } from '../pixel/versions.js';
 import { WEAPONS } from '../pixel/weapons.js';
@@ -331,6 +332,8 @@ export class UI {
         'settings',
         'keys',
         'saves',
+        'folder',
+        'newer',
         'aid',
         'about',
         'update',
@@ -2872,7 +2875,10 @@ export class UI {
     };
     if (this.beside) p.append(this.btn('Pixel version', () => this.open('crossing'), 'wide1'));
     // Back to the title, where a downloaded copy has the "Quit" that closes the window.
-    way('Quit', 'Quit without saving', () => location.reload());
+    way('Quit', 'Quit without saving', async () => {
+      if (folder.how === 'ready') await flushFolder();
+      location.reload();
+    });
   }
   p_aid(m) {
     drawHelpPage(this, m);
@@ -2882,7 +2888,7 @@ export class UI {
   }
   p_saves(m) {
     const p = this.frameP(m, this.arg === 'save' ? 'Save' : 'Load', 'menu');
-    this.slots(p, this.arg);
+    this.slots(p, this.arg || 'load');
     if (!this.g.playing) p.append(this.btn('Back', () => this.open('title'), 'sm'));
   }
   /** Which key does what. A click on a key waits for the new one. */
@@ -3044,12 +3050,17 @@ export class UI {
     Game.pickAnother();
     const s = Game.peek(Game.name()),
       says = this.trouble || (Game.broken(Game.name()) ? 'The autosave cannot be read. "Load" can save it to a file' : '');
+    this.said = this.trouble;
     this.trouble = '';
     if (s)
       n.append(
         this.btn(
           `Continue <span>${esc(s.name)}, ${esc(s.place)}</span>`,
           () => {
+            if (Game.newer()) {
+              this.open('newer');
+              return;
+            }
             this.whole();
             this.closeAll(true);
             this.loading(Game.name());
@@ -3078,6 +3089,11 @@ export class UI {
     w.append(n);
     const note = t => w.append(el('p', 'note', t));
     if (says) note(esc(says) + '.');
+    if (folder.how === 'asks') {
+      const p = el('p', 'note', 'The save folder is not connected. ');
+      p.append(this.btn('Reconnect it', () => reconnect(), 'sm'));
+      w.append(p);
+    } else if (folder.trouble) note(esc(folder.trouble));
     // There is no way to play by touch alone. Somebody who came here straight from a link learns it before a game is begun.
     if (matchMedia('not all and (any-pointer: fine)').matches)
       note(`This version needs a mouse and a keyboard.${this.beside ? ' The pixel version plays by touch.' : ''}`);

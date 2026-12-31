@@ -102,6 +102,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `tales.js` | The stories of the people for hire |
 | `past.js` | What lasts between games |
 | `keep.js` | Saved games as files, for both versions |
+| `folder.js` | The save folder, for both versions |
 | `check.js` | Repairs a damaged saved game, or refuses it |
 | `visit.js` | The copies of a game that the dev tools show |
 | `rescue.js` | The screen that is shown when the game fails, for both versions |
@@ -163,7 +164,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `versions.js` | The look for a newer version, and the steps to update. Both versions of the game use it |
 | `fresh.js` | The notice on the web page during a game that a newer version is out. Both versions of the game use it |
 | `update.js` | The line on the title and the screen about a newer version |
-| `slots.js` | "Saved games": three games side by side |
+| `slots.js` | "Load" and "Save": three games side by side, with their saves, and what is in the save folder |
 | `helppage.js` | The page "Help" |
 | `about.js`, `credits.js` | "About", what it says in both versions, and the addresses on GitHub that the game leads to |
 | `keypage.js` | The page "Keys" |

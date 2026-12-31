@@ -67,8 +67,8 @@ The game opens with the great bell on its beam, high above Vessen at night. Any 
 |---|---|
 | **Continue** | Goes on with the saved game. Shown only if there is one. |
 | **The last page** | Takes the place of "Continue" once a game has reached its ending. |
-| **New game** | Begins again. If there is a saved game, it asks first, and says what becomes of that one. See [Saved Games](#saved-games). |
-| **Saved games** | Chooses one of three games. See [Saved Games](#saved-games). |
+| **New game** | Begins in the next empty place of three. Only if all three are taken, it asks which game makes room. See [Saved Games](#saved-games). |
+| **Load** | Goes on with any of the saves. See [Saved Games](#saved-games). |
 | **Settings** | See [Settings](#settings). |
 | **Help** | The guides, where to report a problem, and "About". See [Help](#help). |
 | **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). Shown after the first game that has come to an end. |
@@ -129,7 +129,7 @@ The game that is left is saved first, and "Continue" on its title screen goes on
 
 **One party in both versions.** The party can leave whenever it is in Vessen and nothing else is going on, but not after an ending. The other version meets it on its title screen:
 
-- **"Go on with them"** begins in Vessen, or goes on in the game that this party left there before. The game that they take the place of is kept: as "Bring back the earlier game" under "Settings" in the pixel version, and as "Earlier autosave" under "Load" in the 3D version.
+- **"Go on with them"** begins in Vessen, or goes on in the game that this party left there before. A game that they take the place of is kept as "Earlier autosave" under "Load".
 - **"Not now"** asks again the next time.
 - **"Leave them there"** ends the question. Their own game waits where they came from.
 
@@ -999,15 +999,19 @@ Once an ending has been seen, the button "Extra rules" stands beside "Enemies" o
 | **Look for new versions** | **On** · Off | Whether the game looks for a newer version when it starts. See [Updating](#updating). Not shown on the web page. |
 | **Full screen** | **On** · Off | Whether the game fills the screen when it is begun or continued. A phone ends the full screen when another app is opened, and the first touch in the game brings it back. Shown only where the browser allows it. An iPhone does not: ["Add to Home Screen"](#phones-and-tablets) takes its place there. |
 
-"Keys" and "Text size: Normal", at the bottom, lead to [other keys](#changing-the-keys) and [larger letters](#large-text). "Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it. "Bring back the earlier game" stands above "Backup" when there is one. During a game, the same buttons are in the same places, but "Delete saved game" and "Bring back the earlier game" are grey: they can only be used from the title screen. See [Saved Games](#saved-games).
+"Keys" and "Text size: Normal", at the bottom, lead to [other keys](#changing-the-keys) and [larger letters](#large-text). "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it. During a game, the same buttons are in the same places. A game is deleted under ["Load"](#saved-games).
 
 ---
 
 ## Saved Games
 
 - The game saves **after every action**, including in the middle of a fight.
-- **Three games** can lie side by side. "Saved games" on the title screen shows who is in each and chooses the one that "Continue" and "New game" are about. A game saved before there were three is "Game 1".
-- When a new game begins in the place of another, the one before it is kept as well, unless it was over. "Bring back the earlier game" under "Settings", above "Backup", exchanges the two. Only the last one is kept, for each of the three places.
+- **Three games** can lie side by side. "New game" takes the next empty place. Only if all three are taken, it asks which one makes room, and nothing is replaced before the new game begins.
+- **Each game has an autosave and three saves of its own.** "Save" in the menu during a game writes "Save 1", "Save 2" or "Save 3", and asks before it replaces one. A game in which a lost fight is the end has only its autosave.
+- **"Load"**, on the title screen and in the menu, shows the saves of all three games. "Continue" goes on with the game that was played last.
+- When an older save is loaded, the autosave from before is kept as "Earlier autosave", also under "Load". Only the last one is kept for each game.
+- "Delete this game", under "Load" on the title screen, removes a game with all of its saves. It asks first.
+- A game saved before there were three is "Game 1".
 - The settings and "Earlier games" are the same for all three.
 - Saved games from earlier versions keep working.
 
@@ -1029,9 +1033,25 @@ They are separate, so a game begun on the web page does not appear in the downlo
 |---|---|
 | **Save to a file** | Writes the saved game that is chosen now and the list "Earlier games" to a file, with a name such as `The Ninth Bell - Backup - Marrin - 2026-12-30 14.05.txt`, which holds the day and the time. The browser asks where to put it. A browser that cannot ask, such as Safari and Firefox, puts it with its downloads. |
 | **Share** | Opens the share menu of the device with the same file, to send it to another device or to an app, such as Dropbox. The button is there only if the browser can share files, as Chrome on Android can. Firefox on Android cannot, and a line below the buttons says so. |
-| **Load from a file** | Reads such a file, saved or shared. Its name ends in `.txt`, or in `.json` if it was saved before version 4.110.0. It shows who is in it, and asks before the saved game that is chosen now is replaced. |
+| **Load from a file** | Reads such a file, saved or shared. Its name ends in `.txt`, or in `.json` if it was saved before version 4.110.0. It shows who is in it. The game goes on in its own place if it is one of the three, and gets an empty place if it is not. It asks before anything is replaced. |
 
 This also moves a game to another browser or device, or from the web page to the downloaded game. The settings are not in the file.
+
+### The save folder
+
+The game can write every save into a folder on the computer as well. A folder that is shared, such as one in Dropbox, takes the games to another computer. It works in Chrome and Edge on a computer, in both versions. Other browsers and phones do not let a page write into a folder. "Save to a file" is there for them.
+
+"Choose a save folder" is under "Settings", "Backup" in the pixel version, and under "Load" and "Save" in the 3D version. The browser asks which folder, and whether the game may write there. Choose the same folder in both versions if both should use it.
+
+- The browser still holds the games. The files are copies.
+- "Save 1" to "Save 3" are written at once. The autosave is written every three minutes at most, and when a game is left or the window is hidden. If the window is closed abruptly, the file can be a few minutes behind.
+- Each game has a file for each of its saves, such as `The Ninth Bell - Pixel - Marrin (b) - Autosave.txt`. "Load from a file" reads them too.
+- **"Load" shows what is in the folder:** with the button "Save folder" in the pixel version, and with "Load from the folder" in the 3D version. Each version shows its own saves. A game goes on in its own place, or gets an empty one.
+- **If a game was played on another computer**, "Continue" says that it is newer in the save folder, and asks which one goes on. Nothing is replaced before that. A file that another computer wrote and that is older is kept beside the new one, with "other computer" in its name.
+- **After a restart, the browser may want to be asked again.** The title screen then says that the save folder is not connected, and a click reconnects it. Until then, nothing is written there. The game itself saves as always.
+- "Stop using the folder" leaves the files where they are. So does deleting a game.
+
+Give Dropbox time to finish before you change to the other computer. The game can only see what has arrived.
 
 ### If something is damaged
 
@@ -1362,7 +1382,7 @@ Extract the whole ZIP first. The start file needs `The Ninth Bell.html` beside i
 A browser does not let every tab close itself. Close the tab, or press `Alt`+`F4`.
 
 **My saved game is gone.**
-Open the game the same way as before. The web page, the start file and the HTML file [each keep their own](#saved-games). A private window forgets its games when it is closed. A file made with ["Backup"](#backup) brings a game back.
+Open the game the same way as before. The web page, the start file and the HTML file [each keep their own](#saved-games). A private window forgets its games when it is closed. A file made with ["Backup"](#backup), or one in the [save folder](#the-save-folder), brings a game back.
 
 **The update does not work.**
 The window of the updater says why, and the game stays as it was. If Windows asks whether to run the file, choose "More info" and "Run anyway", or "Run". The new version can always be [put in by hand](#updating).

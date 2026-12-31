@@ -142,7 +142,7 @@ test('exchanging a cantrip changes the bar too', () => {
   assert.equal(g.casts(h, 'spark'), 0);
   assert.ok(!g.orderSpell(h, 'spark', at(foe(g))));
   g.save('1');
-  g.load('1');
+  g.load(M.Game.name('1'));
   assert.deepEqual(g.cantrips(g.hero), ['ember', 'dazzle']);
   assert.ok(!g.hero.ch.bar.some(b => b.id === 'spark'));
 });
@@ -167,7 +167,7 @@ test('whatever is taken off the bar stays off after resting, gaining a level and
   g.levelHero();
   assert.ok(off());
   g.save('1');
-  g.load('1');
+  g.load(M.Game.name('1'));
   assert.ok(off());
   g.fullPrep(g.hero);
   assert.ok(off());
@@ -193,7 +193,7 @@ test('a cleric from an older save gains two orisons, and keeps a bar arranged by
   delete c.off;
   c.bar = [{ t: 'spell', id: 'cureLight' }];
   g.save('1');
-  assert.ok(g.load('1'));
+  assert.ok(g.load(M.Game.name('1')));
   assert.deepEqual(
     g.hero.ch.bar.map(b => b.id),
     ['holyLight', 'mend', 'cureLight'],

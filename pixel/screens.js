@@ -50,6 +50,7 @@ import { drawKeys, keyPage } from './keypage.js';
 import { large } from './large.js';
 import { PACES } from './pace.js';
 import { drawSlots, slots } from './slots.js';
+import { reconnect } from './folder.js';
 
 const KEY = 'ninthbell.pixel.opt';
 export const opt = {
@@ -154,6 +155,19 @@ export const notThere = () => {
   absent = ui.now;
   SFX.no();
 };
+/** The browser wants to be asked again before the game may write into the save folder, and only a click can do that. */
+function drawAsks(y) {
+  const s = 'The save folder is not connected. Click here to reconnect it.',
+    w = tw(s) + 16,
+    x = (W - w) >> 1,
+    h = inBox({ x, y: y - 4, w, h: 16 });
+  if (h) rect(x, y - 4, w, 15, '#2a1e30');
+  mid(W / 2, y, s, h ? CR : GOLD);
+  button(x, y - 4, w, 16, () => {
+    SFX.tick();
+    reconnect();
+  });
+}
 export function drawTitle(G) {
   if (crossing()) {
     drawCrossing(G);
@@ -210,21 +224,7 @@ export function drawTitle(G) {
   const other = beside();
   // Every button in one place: the games above, and everything else below.
   const games = [
-      live
-        ? [
-            'Continue',
-            () => {
-              SFX.bell();
-              G.resume();
-            },
-          ]
-        : over && [
-            'The last page',
-            () => {
-              SFX.bell();
-              G.resume();
-            },
-          ],
+      live ? ['Continue', () => G.goOn()] : over && ['The last page', () => G.goOn()],
       [
         'New game',
         () => {
@@ -294,6 +294,8 @@ export function drawTitle(G) {
   else if (absent !== null && ui.now - absent < 9000)
     mid(W / 2, line, 'The 3D version was not found. "The Ninth Bell 3D.html" has to be in the same folder.', '#ff9a7a');
   else if (G.trouble) mid(W / 2, line, G.trouble, '#ff9a7a');
+  else if (G.folder?.how === 'asks') drawAsks(line);
+  else if (G.folder?.trouble) mid(W / 2, line, G.folder.trouble, '#ff9a7a');
   // Before a first game, what the story is about. It makes room for the line that a newer version is out.
   else {
     const told = drawNews(line, G.reload);

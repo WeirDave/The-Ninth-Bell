@@ -4,6 +4,7 @@ import { SFX } from './sound.js';
 import { canAsk, canShare, backupName, outcome, pick, save, share } from './keep.js';
 import { leaderOf } from './classes.js';
 import { crossing } from './crossing.js';
+import { canFolder, chooseFolder, folder, leaveFolder, reconnect } from './folder.js';
 
 let open = false,
   shares = false,
@@ -117,7 +118,37 @@ export function drawBackup(G, during = false) {
     });
   });
   if (says) mid(W / 2, 210, says.s, says.c);
-  mid(W / 2, 222, aboutFiles(shares, canAsk()), DIM);
+  const linked = folder.how !== 'off';
+  if (!canFolder()) mid(W / 2, 222, aboutFiles(shares, canAsk()), DIM);
+  else {
+    mid(
+      W / 2,
+      222,
+      folder.trouble ||
+        (folder.how === 'asks'
+          ? `The browser has to allow the folder "${folder.name}" again.`
+          : linked
+            ? `Every save is also written to the folder "${folder.name}".`
+            : 'A save folder gets a file of every save by itself. It can lie in Dropbox.'),
+      folder.trouble || folder.how === 'asks' ? BAD : linked ? GREEN : DIM,
+    );
+    wideButton(
+      12,
+      234,
+      160,
+      folder.how === 'asks' ? 'Reconnect the save folder' : linked ? 'Change the save folder' : 'Choose a save folder',
+      async () => {
+        SFX.tick();
+        says = null;
+        if (await (folder.how === 'asks' ? reconnect() : chooseFolder())) G.store();
+      },
+    );
+    if (linked)
+      wideButton(308, 234, 160, 'Stop using the folder', () => {
+        SFX.tick();
+        leaveFolder();
+      });
+  }
   wideButton(W / 2 - 55, 234, 110, 'Done', () => backup(false));
 }
 /** What is in the file, before anything here is replaced. */

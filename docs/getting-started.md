@@ -52,7 +52,7 @@ Choose **New game**. The story is told in four pictures. "Go on" turns to the ne
 
 A downloaded copy says on the title screen when a newer version is out. Click that line to see [how to update](user-manual.md#updating).
 
-The game saves by itself after every action, so it can be closed at any time. "Continue" on the title screen picks it up again.
+The game saves by itself after every action, so it can be closed at any time. "Continue" on the title screen picks it up again. "New game" does not touch it: there is [room for three games](user-manual.md#saved-games).
 
 ## 2. Create a character
 

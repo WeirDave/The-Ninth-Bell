@@ -16,6 +16,7 @@ import { World } from './world.js';
 import { FX } from './fx.js';
 import { Mist } from './mist.js';
 import { DEEP, holdOn, pack, plain, unpack } from '../pixel/keep.js';
+import { flushFolder, folder, mirror, newerThan, readFolder, settled } from '../pixel/folder.js';
 import { isA, isPair, partsOf } from '../pixel/classes.js';
 import { outfit, suggest, suitOf, addPoints, LEVEL_POINTS } from './classes.js';
 import { Actor, Combat, skillsOf } from './combat.js';
@@ -639,13 +640,16 @@ export class Game {
         this.away = true;
       }
       if (this.playing && !this.inFight) this.save(); /* another window may be about to go on from the autosave */
+      flushFolder();
     });
     addEventListener('focus', () => {
+      if (!this.playing) readFolder();
       this.back();
       this.mine();
     });
     addEventListener('pagehide', () => {
       if (this.playing && !this.inFight) this.save();
+      flushFolder();
     });
     /* The other window that stops this one: see `mine`. */
     addEventListener('storage', () => this.mine());
@@ -2912,7 +2916,9 @@ export class Game {
     if (this.failed || !this.mine() || !this.hero?.up || this.over || !this.world || this.drill || this.unfolding) return false;
     const s = this.record();
     try {
-      localStorage.setItem('ninthbell.' + Game.name(slot), JSON.stringify(s));
+      const t = JSON.stringify(s);
+      localStorage.setItem('ninthbell.' + Game.name(slot), t);
+      Game.alsoThere(slot, s, t);
       holdOn();
       if (slot === 'auto') this.savedT = this.time;
       return true;
@@ -2959,6 +2965,27 @@ export class Game {
     } catch {
       return false;
     }
+  }
+  /** The same save as a file in the save folder, if there is one: see pixel/folder.js. */
+  static alsoThere(part, s, text) {
+    if (folder.how !== 'off')
+      mirror({ kind: DEEP, seed: s.seed, part, name: s.name, level: s.level, place: s.place, when: s.when, saves: { auto: text } });
+  }
+  /** The saves of this version that lie in it. */
+  static folderFiles() {
+    return folder.files.filter(q => q.kind === DEEP);
+  }
+  /** The game chosen now as it went on somewhere else that shares the folder, if it did. */
+  static newer() {
+    const s = Game.peek(Game.name());
+    return s && newerThan(DEEP, s.seed, s.when);
+  }
+  /** A save from the folder becomes the autosave of the game it belongs to. Returns whether it is saved. */
+  static loadFile(f) {
+    const s = Game.fromFile(f.text).games?.auto;
+    if (!s || !Game.settleIn(s)) return false;
+    settled(f);
+    return true;
   }
   /** A single game from outside becomes the autosave of game `n`. The one that was there is kept as the earlier one. Returns whether it is saved. */
   static settleIn(s, n = Game.placeFor(s)) {

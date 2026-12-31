@@ -8,7 +8,8 @@ import { PIXEL, backupName, holdOn, outcome, pack, save, unpack } from './keep.j
 import { rescue, rescued, closeRescue, watcher } from './rescue.js';
 import { startFresh } from './fresh.js';
 import { shelf, turn as turnShelf } from './shelf.js';
-import { SAVES, SLOTS, chosen, keepChosen, keyOf, saveKey } from './slots.js';
+import { canFolder, flushFolder, folder, mirror, newerThan, readFolder, settled, wakeFolder } from './folder.js';
+import { SAVES, SLOTS, chosen, keepChosen, keyOf, saveKey, slots } from './slots.js';
 import { naming, newCreate } from './create.js';
 import { newOpening, telling } from './opening.js';
 import { drawSaga, sagaKey, unasked, unpacking } from './campaign.js';
@@ -1000,7 +1001,9 @@ const order = f => {
 let slot = chosen();
 const KEYS = { saga: keyOf(slot), book: 'ninthbell.pixel.book' };
 /** What lay in the browser when this window last read or wrote it. Anything else there was put there by another window. */
-let stored = null;
+let stored = null,
+  /** The game as it was read, which an older save is not word for word. */
+  asRead = null;
 /** The real game while the dev tools show a copy of it: { S, title }, or null. As long as there is one, nothing is saved, neither the game nor the book. */
 let visit = null,
   /** Which of the three games the character that is being made will get. */
@@ -1024,10 +1027,15 @@ export function store() {
       return false;
     }
     if (S) {
-      S.when = Date.now();
-      const t = JSON.stringify(S);
+      // The time is that of the last change, so that it can be compared with a save from another computer.
+      let t = JSON.stringify(S);
+      if (t !== stored && t !== asRead) {
+        S.when = Date.now();
+        t = JSON.stringify(S);
+      }
       localStorage.setItem(KEYS.saga, t);
       stored = t;
+      alsoThere('auto', t);
     } else {
       localStorage.removeItem(KEYS.saga);
       stored = null;
@@ -1039,6 +1047,21 @@ export function store() {
     trouble = UNSAVED;
     return false;
   }
+}
+/** The same save as a file in the save folder, if there is one. `t` is the text of it. */
+function alsoThere(part, t) {
+  if (folder.how === 'off') return;
+  const m = leaderOf(S.party);
+  mirror({
+    kind: PIXEL,
+    seed: S.seed,
+    part: String(part),
+    name: m.name,
+    level: m.level,
+    place: (S.depth && S.levels[S.depth]?.name) || 'Vessen',
+    when: S.when,
+    saves: { saga: t },
+  });
 }
 /** Reads the saved game. One that cannot be read, such as one from a later version, is put aside before the next save would take its place, and tried again every time. */
 function recall() {
@@ -1140,6 +1163,7 @@ function readSaves() {
   try {
     S = recall();
     outfit();
+    asRead = S && JSON.stringify(S);
   } catch (e) {
     console.error(e);
     trouble ||= UNSAVED;
@@ -1328,7 +1352,9 @@ const game = {
     if (why) return why;
     if (!store()) return elsewhere ? 'The game is open in another window.' : UNSAVED;
     try {
-      localStorage.setItem(saveKey(slot, k), JSON.stringify(S));
+      const t = JSON.stringify(S);
+      localStorage.setItem(saveKey(slot, k), t);
+      alsoThere(k, t);
       return '';
     } catch {
       return FULL;
@@ -1368,6 +1394,29 @@ const game = {
     }
     otherGame();
     return '';
+  },
+  // ---------- the save folder: see folder.js
+  get folder() {
+    return folder;
+  },
+  /** The saves of this version that lie in it. */
+  get folderFiles() {
+    return folder.files.filter(q => q.kind === PIXEL);
+  },
+  /** The game chosen now as it went on somewhere else, if it did. */
+  get newer() {
+    return (S && !visit && newerThan(PIXEL, S.seed, S.when || 0)) || null;
+  },
+  /** The game here stays, and nobody is asked about that file again. */
+  keepMine: q => settled(q),
+  /** Goes on from a save in the folder, on the title. Returns why it cannot be done, or ''. */
+  loadFile(f) {
+    if (busy || !title || visit) return 'Not now.';
+    const q = this.fromFile(f.text).S;
+    if (!q) return 'This save cannot be read.';
+    const no = this.takeIn(q, this.placeFor(q));
+    if (!no) settled(f);
+    return no;
   },
   /** Deletes a game with all of its saves. */
   eraseGame(n) {
@@ -1488,6 +1537,15 @@ const game = {
     if (store() && !elsewhere) dropSaves(slot);
     holdOn();
   },
+  /** "Continue" on the title. A game that has gone on in the save folder is asked about first. */
+  goOn() {
+    if (this.newer) {
+      slots('newer', this);
+      return;
+    }
+    SFX.bell();
+    this.resume();
+  },
   resume() {
     try {
       this.enter();
@@ -1554,7 +1612,7 @@ const game = {
       return;
     }
     walkStop();
-    if (S?.stage === 'walk' && !making) {
+    if (S?.stage === 'walk' && !making && !title) {
       S.pos = walkPos();
       store();
     }
@@ -1565,6 +1623,7 @@ const game = {
     closeMap();
     title = true;
     making = false;
+    flushFolder();
     SFX.tick();
   },
   /** The earlier autosave of the game chosen now, or null. */
@@ -1677,8 +1736,9 @@ const game = {
     return true;
   },
   /** Closes the window. Everything is saved by the time the title is shown. */
-  quit() {
+  async quit() {
     store();
+    if (folder.how === 'ready') await flushFolder();
     window.close();
   },
   /** Opens the 3D version in place of this one. The title comes first, so that "Back" leads to it and not into the middle of a game. A game that could not be saved would be lost with the page, so the title says so, and only a second click leaves. */
@@ -1778,6 +1838,10 @@ const bossName = () => F.units.find(u => u.boss)?.name || 'The master of this pl
 readBook();
 readSaves();
 pickAnother();
+if (canFolder()) {
+  wakeFolder();
+  document.addEventListener?.('visibilitychange', () => (document.hidden ? flushFolder() : readFolder()));
+}
 /** Another window has saved. On the title this one simply takes over what is there. In the middle of a game it stops. */
 addEventListener('storage', e => {
   if (e.key === KEYS.book) readBook();
@@ -3818,11 +3882,13 @@ addEventListener('keydown', raw => {
         return;
       }
       if (k === 'escape') {
-        if (!settings(false) && live) game.resume();
+        if (!settings(false) && live) game.goOn();
       } else if (k === 'enter' && !e.repeat && !settings.open()) {
-        SFX.bell();
-        if (live || (S && Saga.canUndo(S))) game.resume();
-        else game.create(); /* as the first button */
+        if (live || (S && Saga.canUndo(S))) game.goOn();
+        else {
+          SFX.bell();
+          game.create(); /* as the first button */
+        }
       }
       return;
     }

@@ -504,7 +504,7 @@ test('somebody who has served waits at the inn for nothing, and can be saved, lo
     [[q.id, 0]],
   );
   assert.ok(g.save('1'));
-  assert.ok(g.load('1'));
+  assert.ok(g.load(M.Game.name('1')));
   assert.equal(g.party.length, 2);
   assert.ok(g.hire(q.id));
   assert.equal(g.goldN, gold);
@@ -587,7 +587,7 @@ test('a game that an older version saved goes on, with the things it has found u
   delete g.flags.inn;
   clear(g);
   assert.ok(g.save('2'));
-  assert.ok(g.load('2'));
+  assert.ok(g.load(M.Game.name('2')));
   assert.equal(g.q('ysolde'), 2);
   assert.equal(g.pack.find(i => i.key === 'letter2').name, 'A Christening Spoon');
   g.enter('town');

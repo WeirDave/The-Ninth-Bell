@@ -4,6 +4,8 @@ const $ = s => document.querySelector(s),
   CAN = 'button,input,select,textarea,[tabindex]';
 /** The panel that each panel was opened from, while no game is being played. */
 const UP = {
+  folder: 'saves',
+  newer: 'title',
   choose: 'create',
   create: 'title',
   again: 'title',

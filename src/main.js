@@ -15,6 +15,7 @@ import { suggest, suitOf } from './classes.js';
 import { backupName, outcome, save } from '../pixel/keep.js';
 import { rescue, rescued, watcher } from '../pixel/rescue.js';
 import { startFresh } from '../pixel/fresh.js';
+import { folder, wakeFolder } from '../pixel/folder.js';
 import { waiting } from '../pixel/journey.js';
 import { VERSION_NOW } from '../pixel/versions.js';
 import { readPace } from '../pixel/pace.js';
@@ -235,6 +236,12 @@ const guest = waiting(),
 if (sent) history.replaceState(null, '', location.href.replace(/#.*$/, ''));
 if (sent && guest?.from !== 'pixel')
   ui.trouble = 'The party did not arrive. Save it to a file in the pixel version, and load it here under "Load"';
+folder.told = () => {
+  if (!['title', 'folder', 'saves'].includes(ui.panel) || ui.sure) return;
+  ui.trouble = ui.said;
+  ui.draw();
+};
+wakeFolder();
 ui.open('title');
 if (guest?.from === 'pixel') {
   ui.guest = guest;

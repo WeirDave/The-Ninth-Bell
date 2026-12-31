@@ -22,6 +22,7 @@ import {
 } from './draw.js';
 import { SFX } from './sound.js';
 import { leaderOf } from './classes.js';
+import { readFolder } from './folder.js';
 
 export const SLOTS = [1, 2, 3],
   /** The saves that the player makes, in each of the three games. */
@@ -49,10 +50,13 @@ export const keepChosen = n => {
 };
 
 const BAD = '#ff9a7a';
-/** '' while closed, 'load', 'save', or 'new' for the question which of three games makes room. */
+/** '' while closed, 'load', 'save', 'folder' for what lies in the save folder, 'newer' if the game has gone on in it, or 'new' for the question which of three games makes room. */
 let open = '',
   L = [],
   tab = 1,
+  page = 0,
+  /** The game that the screens were opened for. */
+  from = null,
   sure = null,
   why = '';
 const idOf = (n, k, i) => `slot:${n}:${k}:${i}`;
@@ -72,10 +76,14 @@ export const slots = (v, G) => {
     return was;
   }
   sure = null;
+  // Back from the folder to where it was opened.
+  if (!v && was === 'folder') v = 'load';
   open = v || '';
+  page = 0;
+  if (G) from = G;
   if (open) {
-    tab = G.slot;
-    look(G);
+    tab = from.slot;
+    look(from);
   }
   return was;
 };
@@ -178,6 +186,15 @@ function drawLoad(G, done) {
     );
     if (s.k === 'auto' && s.S && !sure) cursorAt('start');
   });
+  if (!sure && G.folder?.how === 'ready')
+    wideButton(358, 234, 110, 'Save folder', () => {
+      if (done && !done()) {
+        fail('Not while somebody moves.');
+        return;
+      }
+      readFolder();
+      slots('folder', G);
+    });
   foot(G, 'Each game saves itself. "Save" in the menu during a game makes the others.');
   if (!sure && !done && !empty(q))
     wideButton(12, 234, 110, 'Delete this game', () =>
@@ -186,6 +203,84 @@ function drawLoad(G, done) {
         return '';
       }),
     );
+}
+/** A file from the save folder as a row. */
+function fileRow(q, y, f) {
+  const h = !!f && inBox({ x: 12, y, w: 456, h: 27 });
+  panel(12, y, 456, 27, h ? '#ffffff' : '#5c4a46', h ? '#2a1e30' : '#1a1524');
+  text(20, y + 5, q.part === 'auto' ? 'Autosave' : `Save ${q.part}`, OR);
+  text(20, y + 15, when(q.when), DIM);
+  text(142, y + 5, short(q.name, 200), CR);
+  text(142, y + 15, short(q.place === 'Vessen' || q.place.startsWith('The ') ? `In ${q.place}` : q.place, 200), DIM);
+  right(460, y + 5, `Level ${q.level}`, DIM);
+  if (/\(other computer/.test(q.file)) right(460, y + 15, 'From another computer', DIM);
+  if (f) button(12, y, 456, 27, f);
+}
+const goOnFrom = (G, q) => {
+  const no = G.loadFile(q);
+  if (no) {
+    fail(no);
+    return;
+  }
+  open = '';
+  SFX.bell();
+  G.resume();
+};
+const PAGE = 5;
+function drawFolder(G) {
+  const F = G.folderFiles,
+    n = Math.max(1, Math.ceil(F.length / PAGE));
+  page = Math.min(page, n - 1);
+  mid(W / 2, 32, short(`Folder "${G.folder.name}". A game goes on in its own place, or gets an empty one.`, 456), DIM);
+  F.slice(page * PAGE, (page + 1) * PAGE).forEach((q, i) => {
+    fileRow(q, 62 + i * 30, () => goOnFrom(G, q));
+    if (!i) cursorAt('start');
+  });
+  if (!F.length) mid(W / 2, 120, 'There is no save of the pixel version in it yet.', DIM);
+  if (n > 1) {
+    const turn = d => () => {
+      SFX.tick();
+      page += d;
+    };
+    wideButton(12, 234, 80, 'Newer', turn(-1), page > 0);
+    wideButton(96, 234, 80, 'Older', turn(1), page < n - 1);
+  }
+  foot(G, n > 1 ? `Page ${page + 1} of ${n}` : '');
+}
+/** The game chosen now has gone on somewhere else that shares the folder. Neither is thrown away without being asked. */
+function drawNewer(G) {
+  const q = G.newer,
+    S = G.S;
+  if (!q) {
+    open = '';
+    return;
+  }
+  mid(W / 2, 44, 'It was played somewhere else after it was last saved here. Which one goes on?');
+  text(12, 70, 'In the save folder', GOLD);
+  fileRow(q, 82);
+  text(12, 124, 'In this browser', GOLD);
+  fileRow(
+    {
+      part: 'auto',
+      when: S.when,
+      name: leaderOf(S.party).name,
+      level: leaderOf(S.party).level,
+      place: (S.depth && S.levels[S.depth]?.name) || 'Vessen',
+      file: '',
+    },
+    136,
+  );
+  mid(W / 2, 178, 'If you take that one, this one stays as "Earlier autosave" under "Load".', DIM);
+  wideButton(W / 2 - 184, 196, 180, 'Take the one from the folder', () => goOnFrom(G, q));
+  cursorAt('start');
+  wideButton(W / 2 + 4, 196, 180, 'Keep the one here', () => {
+    G.keepMine(q);
+    open = '';
+    SFX.bell();
+    G.resume();
+  });
+  if (why) mid(W / 2, 224, why, BAD);
+  wideButton(W / 2 - 55, 234, 110, 'Back', () => slots(false));
 }
 function drawSave(G) {
   const q = L.find(q => q.n === G.slot),
@@ -274,17 +369,20 @@ function foot(G, note, bad = false) {
     return;
   }
   mid(W / 2, 219, why || note, bad || (why && !/is written/.test(why)) ? BAD : DIM);
-  wideButton(W / 2 - 55, 234, 110, open === 'new' ? 'Back' : 'Done', () => slots(false));
-  if (open !== 'load') cursorAt('start');
+  wideButton(W / 2 - 55, 234, 110, open === 'new' || open === 'folder' ? 'Back' : 'Done', () => slots(false));
+  if (open !== 'load' && open !== 'folder') cursorAt('start');
 }
 /** `leave` is given when it lies over a game. It saves that one and leads to the title, and returns false if that cannot be done now. */
 export function drawSlots(G, leave = null) {
   const full = !L.some(empty);
+  const head = { save: 'Save', load: 'Load', folder: 'Save folder', newer: 'This game is newer in the save folder' };
   wash();
-  big(W / 2, 8, open === 'save' ? 'Save' : open === 'load' ? 'Load' : full ? 'All three games are taken' : 'New game', '#ffd860', 2);
+  big(W / 2, 8, head[open] || (full ? 'All three games are taken' : 'New game'), '#ffd860', 2);
   if (open === 'new')
     mid(W / 2, 32, full ? 'Which one makes room for the new game?' : 'The game chosen now cannot be saved, and would be lost.', DIM);
-  if (open === 'save') drawSave(G);
+  if (open === 'folder') drawFolder(G);
+  else if (open === 'newer') drawNewer(G);
+  else if (open === 'save') drawSave(G);
   else if (open === 'new') drawNew(G);
   else drawLoad(G, leave);
 }
