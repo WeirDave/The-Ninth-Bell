@@ -245,7 +245,7 @@ export function drawParty(G, o = {}) {
       more = Object.keys(S.brews || {}).map(k => `${BREWS[k].brief || BREWS[k].n.replace('Potion of ', '')} ${S.brews[k]}`);
     if (more.length) {
       // It grows upwards, because the portraits are below it.
-      const L = wrap(`For fights: ${more.join(', ')}.`, 196),
+      const L = wrap(`Also carried: ${more.join(', ')}.`, 196),
         up = L.length * 10;
       plate(HAS[0] - 60, 201 - up, 210, 26 + up);
       text(HAS[0] - 53, 205 - up, 'Healing potion', OR);
