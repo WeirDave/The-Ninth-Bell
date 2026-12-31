@@ -605,6 +605,7 @@ export const Combat = {
     }
     if (t.M?.regen) t.blood ??= g.rt;
     if ((ty === 'fire' || ty === 'acid') && t.M?.regen) t.burnt = 9;
+    if (g.drill && t.ch) n = g.drillBlow(n);
     n = Math.max(1, Math.round(n));
     if (g.unharmed(t, n, o)) return 0;
     g.note(t, Math.min(n, Math.max(0, Math.ceil(t.hp))), o.src);

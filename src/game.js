@@ -31,6 +31,7 @@ import { NPCS, QUESTS, LORE, BANTER, TIPS } from './story.js';
 import { Saga, pagesOf, after, findId } from './saga.js';
 import { EVENTS } from '../pixel/story.js';
 import { Inn, MOST } from './inn.js';
+import { Drill } from './drill.js';
 import { Bells } from './bells.js';
 import { Scenes, SCENES } from './scenes.js';
 import { Tactics } from './tactics.js';
@@ -1201,6 +1202,7 @@ export class Game {
       doorBy: null,
       intro: null,
       camping: null,
+      drill: null,
       finale: 0,
     });
     this.ui.boss(null);
@@ -2211,6 +2213,7 @@ export class Game {
     this.ui.dialog(id, id === 'tomb' && this.deed('tomb') === 'open' ? 'choose' : 'start');
   }
   onKill(t) {
+    this.drillKill();
     this.sceneKill(t);
     if (['prior', 'corvane', 'founder'].includes(t.mk) && t.boss) this.soon(t.mk + '_after');
     if (t.unique === 'tam') {
@@ -2271,6 +2274,7 @@ export class Game {
   }
   gameOver() {
     if (this.over) return;
+    if (this.drill) return this.endDrill(false);
     this.over = true;
     if (this.paused) this.setPause(false);
     setTimeout(() => {
@@ -2320,7 +2324,7 @@ export class Game {
   }
   /** Outside the town, resting begins with a camp. `now` goes straight to sleep. */
   rest(now) {
-    if (!this.hero.up) return;
+    if (!this.hero.up || this.drill) return;
     const W = this.world,
       D = LEVELS[this.levelId].depth;
     if (
@@ -2434,6 +2438,10 @@ export class Game {
           ? 'Nobody goes down alone. Joss Tully at the inn knows people for hire'
           : 'Nobody goes further down alone. There are people for hire at the inn in Vessen',
       );
+      return;
+    }
+    if (this.drill) {
+      this.warn('Finish the fight first');
       return;
     }
     if (this.levelId === 'town' && id !== 'town' && this.unchosen()) return;
@@ -2643,6 +2651,7 @@ export class Game {
           isaude: this.levelId !== 'town',
           corvin: this.levelId !== 'town',
           pell:
+            this.practice() ||
             (this.q('pell') === 1 && !!this.flag('corvaneDead')) ||
             (this.q('pell') === 0 && !!this.flag('read_l5_1') && !this.flag('ended')),
           brannoc: !this.flag('brannocIn'),
@@ -2672,6 +2681,7 @@ export class Game {
   }
   /** A hint is shown once. Its words are kept, so that "How to play" can show it again. A save from before that has only a 1 there, and learns the words when the hint comes up again. */
   hint(k, s, now = false) {
+    if (this.drill) return; // Pell explains everything there.
     const was = this.hints[k];
     if (was) {
       if (was === 1) this.hints[k] = s;
@@ -2739,13 +2749,17 @@ export class Game {
       this.warn(`The game cannot be saved while ${this.hero.name} is down`);
       return false;
     }
+    if (this.drill) {
+      this.warn('The game was saved before the practice fight, and nothing in the fight is kept');
+      return false;
+    }
     return this.save(slot);
   }
-  save(slot = 'auto') {
-    if (this.failed || !this.mine() || !this.hero?.up || this.over || !this.world) return false;
+  /** The whole game as it is saved. */
+  record() {
     this.capture();
     const P = a => ({ cid: a.cid, ch: a.ch, hp: a.hp, dead: a.dead });
-    const s = {
+    return {
       v: 1,
       when: Date.now(),
       name: this.hero.name,
@@ -2771,6 +2785,11 @@ export class Game {
       lore: this.lore,
       mode: this.mode,
     };
+  }
+  save(slot = 'auto') {
+    // Nothing of the practice fight is kept. The game was saved before it.
+    if (this.failed || !this.mine() || !this.hero?.up || this.over || !this.world || this.drill) return false;
+    const s = this.record();
     try {
       localStorage.setItem('ninthbell.' + slot, JSON.stringify(s));
       holdOn();
@@ -3025,11 +3044,17 @@ export class Game {
   }
   sim(dt) {
     this.time += dt;
+    this.drillTick(dt);
     this.runTasks();
     this.live = [...this.party, ...this.foes, ...this.thralls, ...this.npcs].filter(a => !a.dead && !a.down);
     for (const p of this.party) for (const k of WAITS) if (p[k] > 0) p[k] -= this.slowly(dt);
     if (this.turns) {
       this.turnTick(dt);
+      this.watchFight(dt);
+      return;
+    }
+    // Nobody strikes before the first round of the practice fight, or it would be half over before the first line of the lesson.
+    if (this.mode === 'turns' && this.drilling()) {
       this.watchFight(dt);
       return;
     }
@@ -3065,9 +3090,10 @@ export class Game {
         if (this.turns) this.turns.seen = this.turns.n;
       }
       const T = this.turns,
-        quiet = this.inFight && (T ? T.n - T.seen > 1 : this.time - this.seenT > QUIET);
+        quiet = this.inFight && !this.drill && (T ? T.n - T.seen > 1 : this.time - this.seenT > QUIET);
       if (quiet) for (const f of near) f.lost = 1;
-      const fight = near.length > 0 && !quiet;
+      // A skeleton that is turned in the practice fight does not end it. It comes back soon.
+      const fight = (near.length > 0 && !quiet) || (this.inFight && this.drilling());
       if (fight !== this.inFight) {
         if (fight) {
           this.inFight = true;
@@ -3200,6 +3226,7 @@ const PARTS = [
   Speech,
   Saga,
   Inn,
+  Drill,
   Bells,
   Measure,
   ByKey,

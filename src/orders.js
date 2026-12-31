@@ -505,7 +505,8 @@ export const Orders = {
     );
   },
   autoPause(why, more = '') {
-    if (!this.playing || this.paused || this.modal || this.over || this.turns) return false;
+    // In the practice fight only its own lines stop the time.
+    if (!this.playing || this.paused || this.modal || this.over || this.turns || this.drill) return false;
     this.hints.pauses = (this.hints.pauses || 0) + 1;
     this.setPause(true, why, more);
     this.mouse.down = this.mouse.rdown = false;

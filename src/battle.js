@@ -146,7 +146,7 @@ export const Battle = {
       hp: new Map(this.party.map(p => [p, Math.max(0, p.hp)])),
       first: this.struck && this.time - this.struck.t < 2 ? this.struck.a : null,
       door: this.doorBy && this.time - this.doorBy.t < 3 ? this.doorBy.a : null,
-      side: this.whoFirst(),
+      side: this.drill ? 'party' : this.whoFirst(),
     };
     this.resumedT = -99;
     this.tally = {};

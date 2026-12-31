@@ -4,6 +4,7 @@
 import { SCENES, extend } from './scenes.js';
 import { campfire } from './camp.js';
 import { extendRenown } from './renown.js';
+import { PRACTICE } from './drill.js';
 import { TALK, BOSS, NOTES, HALLS, LIVES, tell, with_, here } from './saga.js';
 const note = (g, k) => g.note_(k);
 /** Sister Isaude is in the infirmary, and not with the party. */
@@ -833,7 +834,9 @@ Object.assign(NPCS, {
           t: `It was my father's stall, and it has never once been shut on a market day. Besides, people like to see the awning when they look out of their windows. It makes the green look as if somebody still means to use it.`,
           o: [['I hope they do.', null]],
         },
+        ...PRACTICE,
       },
     ),
+    entry: g => (g.practice() ? 'call' : 'start'),
   },
 });
