@@ -60,7 +60,7 @@ The dice decide whether it works. There's a last choice at the end, and you only
 </tr>
 </table>
 
-## Never Played a Game Like This?
+## New to This Kind of Game
 
 You don't need to know anything about dice, spells or dungeons. You lead a small team, everybody in it has a job, and the game does all of the maths. A practice fight teaches you the basics, and "Suggest" shows you a good move whenever you're stuck, and tells you why.
 
@@ -151,13 +151,13 @@ Use the start file with "3D" in its name, or choose "3D version" [in the browser
 
 **No account, no telemetry, no server.** Your saved games stay on your own device, and in a [folder](docs/user-manual.md#the-save-folder) of your own if you choose one. The dev tools have a "Log" for testing. It's off until you switch it on, and it stays on your device too. "Report a problem" saves a log and your saved games to a file in your downloads, and opens a form with your version, your browser and the last error in it. Nothing is published until you submit the form.
 
-**The game only asks one question over the internet: is there a newer version?** The web page asks its own address. The downloaded game asks GitHub when it starts, at most once an hour. Nothing about you or your game is sent with it. To turn it off, use "Look for new versions" under "Settings", in each version. The downloaded game works without the internet.
+**The game uses the internet for one thing: to look for a newer version.** The web page asks its own address. The downloaded game asks GitHub when it starts, at most once an hour. Nothing about you or your game is sent with it. To turn it off, use "Look for new versions" under "Settings", in each version. The downloaded game works without the internet.
 
 ## Help and Support
 
-- **Stuck?** The [User Manual](docs/user-manual.md) has a section on [problems and solutions](docs/user-manual.md#problems-and-solutions).
-- **Found something broken?** [Tell me about it](https://github.com/WeirDave/The-Ninth-Bell/issues), and include the version number. It's at the lower right of the "Settings" screen. "Report a problem" under "Help" in the game opens the form and saves a log to your downloads. Drag that file into the box "Log file".
-- **Found a security problem?** See the [Security Policy](SECURITY.md).
+- **If you're stuck,** the [User Manual](docs/user-manual.md) has a section on [problems and solutions](docs/user-manual.md#problems-and-solutions).
+- **If something is broken,** [tell me about it](https://github.com/WeirDave/The-Ninth-Bell/issues), and include the version number. It's at the lower right of the "Settings" screen. "Report a problem" under "Help" in the game opens the form and saves a log to your downloads. Drag that file into the box "Log file".
+- **For a security problem,** see the [Security Policy](SECURITY.md).
 
 ## License
 
@@ -173,7 +173,7 @@ This is an independent project. It is not affiliated with, or endorsed by, the p
 
 <div align="center">
 
-**The bell is still ringing. [Go and stop it.](https://weirdave.github.io/The-Ninth-Bell/)**
+**[Check it out](https://weirdave.github.io/The-Ninth-Bell/) and [tell me what you think](https://github.com/WeirDave/The-Ninth-Bell/issues).**
 
 Made by [WeirDave](https://github.com/WeirDave).
 

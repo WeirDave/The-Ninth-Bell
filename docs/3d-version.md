@@ -2,11 +2,11 @@
 
 This is the other version of The Ninth Bell. You look down on Vessen from above, in 3D, and you can fight in turns or without stopping. It's the same town and the same story, but it plays differently.
 
-**Never played this kind of game? I'd start with the [pixel version](getting-started.md).** It explains more as you go. If you'd rather begin here, that's fine too: do [your first hour](#your-first-hour) below, step by step.
+**If you've never played this kind of game, I'd start with the [pixel version](getting-started.md).** It explains more as you go. If you'd rather begin here, that's fine too: do [your first hour](#your-first-hour) below, step by step.
 
-- **Saw a word you don't know?** Look in [Words worth knowing](getting-started.md#words-worth-knowing). A few of them mean something else here, and those are in [Words that differ here](#words-that-differ-here).
-- **Coming from the pixel version?** Your party can come along, [and go back again](user-manual.md#changing-between-the-versions).
-- **Played this years ago?** This is the game as it was up to version 1.5.0, grown since then. Your old saves still work here.
+- **If you see a word you don't know,** look in [Words worth knowing](getting-started.md#words-worth-knowing). A few of them mean something else here, and those are in [Words that differ here](#words-that-differ-here).
+- **If you're coming from the pixel version,** your party can come along, [and go back again](user-manual.md#changing-between-the-versions).
+- **If you played this years ago,** this is the game as it was up to version 1.5.0, grown since then. Your old saves still work here.
 
 ---
 
@@ -59,7 +59,7 @@ The first time you see the title, the game measures how fast your computer draws
 10. **Go to the abbey.** If somebody still has to choose a spell, the game opens that page first.
 11. **At the first closed door, listen.** It's free. Then choose "Simply open it".
 
-**Stuck in a fight? Click "Decide for me".** That person plays the rest of the turn without you, and you can watch how it's done.
+**If you're stuck in a fight, click "Decide for me".** That person plays the rest of the turn without you, and you can watch how it's done.
 
 ### What you can lose
 
@@ -75,7 +75,7 @@ How often that happens depends on "Enemies", where you make your character. The 
 
 You can't change this once you've begun, or your race, class, ability scores, alignment, sworn enemy and talents. And what you say and do in the abbey stands: some people can only be helped once.
 
-**Did you begin your game before v4.124.0?** Then it keeps the older rules and its difficulty until it ends, with levels up to 10, specialised fighters and fighting styles. On "By the Book" and "Grim", people can die for good in it.
+**If you began your game before v4.124.0,** it keeps the older rules and its difficulty until it ends, with levels up to 10, specialised fighters and fighting styles. On "By the Book" and "Grim", people can die for good in it.
 
 ---
 
@@ -83,7 +83,7 @@ You can't change this once you've begun, or your race, class, ability scores, al
 
 You don't have to learn this table. **Left click does nearly everything:** walk, attack, talk, open and pick up. The same list is in the game under "How to play", together with every hint you've been shown, under "Hints so far".
 
-Don't like a key? Change it under "Settings", "Keys". You can change all of them except the mouse, `Escape`, `Alt` and `Shift`.
+If you don't like a key, change it under "Settings", "Keys". You can change all of them except the mouse, `Escape`, `Alt` and `Shift`.
 
 | Key | What it does |
 |---|---|
@@ -183,7 +183,7 @@ Your party is your own character and up to three others. You need them: **at lea
 
 - You start with 160 gold. Joss Tully stands outside the inn, the Eighth Bell. Ask him "Who is looking for work?", or just click the inn.
 - Eight people are waiting, and others take their place after each trip to the abbey. Their dice decide what they are, as in the [pixel version](user-manual.md#the-inn). "Hire" shows the fee.
-- **Not sure who to take?** The inn marks whoever does something your party can't do yet: standing in front, healing, casting spells or sneaking. "Hire these three" hires them all.
+- **If you're not sure who to take,** the inn marks whoever does something your party can't do yet: standing in front, healing, casting spells or sneaking. "Hire these three" hires them all.
 - If you can't afford anybody, the cheapest one comes along for free.
 
 **Companions** are different from the people you hire. They have a story and don't ask for money. Two are in Vessen from the start, and you find others on the way.
@@ -272,7 +272,7 @@ Click a locked chest or door. **It's a guessing game:** each dial hides a number
 - **Encounters.** Every level from the Undercroft to the Foundry has several, with choices to make. 20 of them are the same as in the pixel version. If a choice needs an ability check, you see the number you need on a twenty-sided die. What came of it is in the journal, under "What you have done".
 - **Notes.** Books and papers on lecterns tell you what happened in the abbey. Read them: some open new answers in conversations, and one of the four endings.
 - **Named enemies.** One to three on each of those levels. Each has one or two marks that change how it fights, and its card lists them. It leaves a magical item and a splinter of bell iron.
-- **Small bells.** In the Ossuary and the Foundry, a small bell hangs beside some of the enemies. **Shut it up first.** While you fight near it, it tolls every other round, and each time one more of the dead gets up. They leave nothing behind, so there's no point in letting it ring. Click the bell to strike it, which uses your action in a turn-based fight. The third strike silences it for good, and everybody it called falls down.
+- **Small bells.** In the Ossuary and the Foundry, a small bell hangs beside some of the enemies. **Shut it up first.** While you fight near it, it tolls every other round, and each time one more of the dead gets up. They leave nothing behind, so you don't gain anything by letting it ring. Click the bell to strike it, which uses your action in a turn-based fight. The third strike silences it for good, and everybody it called falls down.
 - **Lamp oil.** Click a barrel with red hoops to set it alight. Stand somewhere else.
 - **Traps.** Once a trap is marked, it's safe to step on. Everybody walks round it anyway, unless that's a much longer way.
 - **Notices.** When somebody in your party notices something, you see a mark over their head and a notice near the middle of the screen. Click the notice to close it.
@@ -297,7 +297,7 @@ If you've been playing one game for a long time, levels you'd already visited st
 
 The first ones are the same as in the pixel version, in the same order. The ones that only exist here are under "Only in the 3D version", from "Volume of everything" on.
 
-**Is the game slow?** Set "Graphics" to "Medium" or "Low".
+**If the game is slow,** set "Graphics" to "Medium" or "Low".
 
 | Setting | Choices (the default is in bold) | What it does |
 |---|---|---|
@@ -328,12 +328,12 @@ It works like the [pixel version](user-manual.md#saved-games): you can have thre
 - **"New game"** takes the next empty place, and only asks if all three are taken.
 - **"Load game"** shows the saves of all three.
 - **"Save"** in the pause menu writes one of your own, and asks before it replaces anything.
-- **Loaded an old save by mistake?** The autosave from before is kept as "Earlier autosave". Only the last one is kept for each game.
+- **If you load an old save by mistake,** the autosave from before is kept as "Earlier autosave". Only the last one is kept for each game.
 - If your saves are from before there were three games, they're in "Game 1".
 
 **Where they are.** With a start file, they're [in the folder `TheNinthBell`](user-manual.md#saved-games), beside those of the pixel version. On the web page and in an HTML file you opened, they're in that browser, on that device.
 
-**Playing on two computers?** The game can write every save into [a folder on your computer](user-manual.md#the-save-folder) as well.
+**If you play on two computers,** the game can write every save into [a folder on your computer](user-manual.md#the-save-folder) as well.
 
 **Keeping a copy.** "Load game" on the title screen has these buttons below your games:
 
