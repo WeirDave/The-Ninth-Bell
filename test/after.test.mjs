@@ -188,7 +188,7 @@ test('a mage from an older save gains the cantrips once', () => {
   delete c.cantrips;
   c.bar = [{ t: 'spell', id: 'magicMissile' }];
   g.save('1');
-  assert.ok(g.load('1'));
+  assert.ok(g.load(M.Game.name('1')));
   const b = g.hero.ch.bar;
   assert.deepEqual(
     b.map(o => o.id),
@@ -196,7 +196,7 @@ test('a mage from an older save gains the cantrips once', () => {
   );
   b.splice(1, 1);
   g.save('1');
-  g.load('1');
+  g.load(M.Game.name('1'));
   assert.deepEqual(
     g.hero.ch.bar.map(o => o.id),
     ['spark', 'magicMissile'],

@@ -48,7 +48,8 @@ import {
   pointsAt,
 } from './classes.js';
 import { SPELL, SKILL, EFFECT, STAT, statOf, dice, feet, now, how, words, inRounds } from './tips.js';
-import { Game, SLOTS } from './game.js';
+import { Game } from './game.js';
+import { flushFolder, folder, reconnect } from '../pixel/folder.js';
 import { LOSSES } from './losses.js';
 import { VERSION_NOW } from '../pixel/versions.js';
 import { WEAPONS } from '../pixel/weapons.js';
@@ -329,6 +330,8 @@ export class UI {
         'settings',
         'keys',
         'saves',
+        'folder',
+        'newer',
         'aid',
         'about',
         'update',
@@ -345,7 +348,7 @@ export class UI {
       this.sh = {};
       this.g.sold = [];
     }
-    this.sel = this.shown = this.sure = this.hear = null;
+    this.sel = this.shown = this.sure = this.hear = this.tab = null;
     this.draw();
   }
   closeAll(force) {
@@ -703,7 +706,7 @@ export class UI {
   }
   /** Says that a saved game cannot be loaded. Unless another one is being played, that is said on the title. */
   notLoaded(slot) {
-    const why = `${SLOTS.find(q => q[0] === slot)?.[1] || 'This save'} could not be loaded. It is still there, and "Load" can save it to a file`;
+    const why = `${Game.label(slot)} could not be loaded. It is still there, and "Load game" can save it to a file`;
     if (this.g.playing) {
       this.warn(why);
       return;
@@ -2834,7 +2837,7 @@ export class UI {
     p.append(
       this.btn('Resume', () => this.closeAll(), 'wide1'),
       this.btn('Save', () => this.open('saves', 'save'), 'wide1'),
-      this.btn('Load', () => this.open('saves', 'load'), 'wide1'),
+      this.btn('Load game', () => this.open('saves', 'load'), 'wide1'),
       this.btn('How to play', () => this.open('help'), 'wide1'),
       this.btn('Settings', () => this.open('settings'), 'wide1'),
       this.btn('Help', () => this.open('aid'), 'wide1'),
@@ -2870,7 +2873,10 @@ export class UI {
     };
     if (this.beside) p.append(this.btn('Pixel version', () => this.open('crossing'), 'wide1'));
     // Back to the title, where a downloaded copy has the "Quit" that closes the window.
-    way('Quit', 'Quit without saving', () => location.reload());
+    way('Quit', 'Quit without saving', async () => {
+      if (folder.how === 'ready') await flushFolder();
+      location.reload();
+    });
   }
   p_aid(m) {
     drawHelpPage(this, m);
@@ -2879,8 +2885,8 @@ export class UI {
     drawAbout(this, m);
   }
   p_saves(m) {
-    const p = this.frameP(m, this.arg === 'save' ? 'Save' : 'Load', 'menu');
-    this.slots(p, this.arg);
+    const p = this.frameP(m, this.arg === 'save' ? 'Save' : 'Load game', 'menu');
+    this.slots(p, this.arg || 'load');
     if (!this.g.playing) p.append(this.btn('Back', () => this.open('title'), 'sm'));
   }
   /** Which key does what. A click on a key waits for the new one. */
@@ -2994,13 +3000,13 @@ export class UI {
       p = el('section', 'end');
     m.append(p);
     p.innerHTML = `<h1>${esc(g.hero.name)} has fallen</h1><p>The ninth bell has claimed another soul.</p>`;
-    if (Game.peek('auto'))
+    if (Game.peek(Game.name()))
       p.append(
         this.btn(
           'Load the last autosave',
           () => {
             this.closeAll(true);
-            this.loading('auto');
+            this.loading(Game.name());
           },
           'pri',
         ),
@@ -3037,19 +3043,27 @@ export class UI {
   p_title(m) {
     const w = el('div', 'title');
     m.append(w);
-    w.innerHTML = '<h1>The Ninth Bell</h1><p>An adventure for one hero and up to three companions, played by classic tabletop rules</p>';
+    w.innerHTML = `<h1>The Ninth Bell${VERSION_NOW ? ` <small>v${VERSION_NOW}</small>` : ''}</h1><p>Something is ringing under the abbey, and the dead are walking home.</p>`;
+    // Everything that is not a button is the view, with the bell in it.
+    w.onclick = e => !e.target.closest('button, .note') && this.ringBell?.(e.clientX, e.clientY);
     const n = el('nav');
-    const s = Game.peek('auto'),
-      says = this.trouble || (Game.broken('auto') ? 'The autosave cannot be read. "Load" can save it to a file' : '');
+    Game.pickAnother();
+    const s = Game.peek(Game.name()),
+      says = this.trouble || (Game.broken(Game.name()) ? 'The autosave cannot be read. "Load game" can save it to a file' : '');
+    this.said = this.trouble;
     this.trouble = '';
     if (s)
       n.append(
         this.btn(
           `Continue <span>${esc(s.name)}, ${esc(s.place)}</span>`,
           () => {
+            if (Game.newer()) {
+              this.open('newer');
+              return;
+            }
             this.whole();
             this.closeAll(true);
-            this.loading('auto');
+            this.loading(Game.name());
           },
           'pri',
         ),
@@ -3058,45 +3072,45 @@ export class UI {
       this.btn(
         'New game',
         () => {
-          if (s) this.open('again');
-          else this.newGame();
+          // It gets an empty place. Only if there is none does the player have to choose.
+          const n = Game.fresh();
+          if (n) this.newGame(n);
+          else this.open('again');
         },
         s ? '' : 'pri',
       ),
-      this.btn('Load', () => this.open('saves', 'load')),
+      this.btn('Load game', () => this.open('saves', 'load')),
       this.btn('How to play', () => this.open('help')),
       this.btn('Settings', () => this.open('settings')),
       this.btn('Help', () => this.open('aid')),
+      // The names and the order are those of the pixel version: see screens.js there.
+      ...(canFill() && !filledAlready()
+        ? [
+            this.btn(filled() ? 'In a window' : 'Full screen', () => {
+              this.g.opt.full = !filled();
+              this.saveOpt();
+              fill(!filled());
+              setTimeout(() => this.panel === 'title' && this.draw(), 300);
+            }),
+          ]
+        : []),
       ...(this.beside ? [this.btn('Pixel version', () => this.leave(this.beside))] : []),
       ...(this.quits ? [this.btn('Quit', () => this.quit())] : []),
     );
     w.append(n);
     const note = t => w.append(el('p', 'note', t));
     if (says) note(esc(says) + '.');
+    if (folder.how === 'asks') {
+      const p = el('p', 'note', 'The save folder is not connected. ');
+      p.append(this.btn('Reconnect it', () => reconnect(), 'sm'));
+      w.append(p);
+    } else if (folder.trouble) note(esc(folder.trouble));
     // There is no way to play by touch alone. Somebody who came here straight from a link learns it before a game is begun.
     if (matchMedia('not all and (any-pointer: fine)').matches)
       note(`This version needs a mouse and a keyboard.${this.beside ? ' The pixel version plays by touch.' : ''}`);
-    if (!SLOTS.some(([k]) => Game.raw(k)))
+    if (!Game.names().some(Game.raw))
       note('The story deals with the death of children, with grief, and with violence by and against the undead. A little blood is shown.');
-    if (VERSION_NOW) note(`Version ${VERSION_NOW}`);
     this.newsLine(w);
-  }
-  /** Before a new game is begun while another one has an autosave. */
-  p_again(m) {
-    const p = this.frameP(m, 'Start a new game?', 'menu'),
-      who = s => `${esc(s.name)}, level ${esc(s.level)}`,
-      s = Game.peek('auto'),
-      old = Game.peek('before');
-    p.append(
-      el(
-        'p',
-        '',
-        `A new game takes over the autosave.${s ? ` The autosave of ${who(s)}, is kept as "Earlier autosave" under "Load".` : ''}${old ? ` The game that is kept there now, ${who(old)}, is lost.` : ''}`,
-      ),
-      el('p', '', 'Games in the slots 1 to 3 stay as they are.'),
-      this.btn('Yes, start a new game', () => this.newGame(), 'wide1'),
-      this.btn('No, go back', () => this.open('title'), 'wide1'),
-    );
   }
   /** Where the pixel version is, or nothing. On the web it stands in place of "Quit", because a page there cannot close its own tab. */
   get beside() {
@@ -3938,7 +3952,8 @@ export class UI {
     show();
   }
   /** A new game begins with the story, and only then asks who it is about. */
-  newGame() {
+  newGame(n = null) {
+    this.g.into = n;
     this.whole();
     const clear = () => {
         this.g.reset();

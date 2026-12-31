@@ -64,7 +64,8 @@ spy.paint = (k, a, pen) => {
       const b = dots[Math.round((y + 3) * k2 + dy) * W + Math.round((x + i) * k2 + dx)];
       if (b) L.push(against(num(q.c), b));
     }
-    if (!L.length) return;
+    // Over a picture, the only colours known are those of the flakes and sparks that drift by.
+    if (L.length <= q.w / 20) return;
     /* A spark that drifts by does not count. */ const worst = L.sort((p, r) => p - r)[L.length >> 1];
     if (worst < 4.5) lines.set(`${q.s} ${q.c}`, `${where}: "${q.s}" in ${q.c}, ${worst.toFixed(2)}:1`);
   }

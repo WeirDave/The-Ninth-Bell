@@ -52,7 +52,7 @@ Choose **New game**. The story is told in four pictures. "Go on" turns to the ne
 
 A downloaded copy says on the title screen when a newer version is out. Click that line to see [how to update](user-manual.md#updating).
 
-The game saves by itself after every action, so it can be closed at any time. "Continue" on the title screen picks it up again.
+The game saves by itself after every action, so it can be closed at any time. "Continue" on the title screen picks it up again. "New game" does not touch it: there is [room for three games](user-manual.md#saved-games).
 
 ## 2. Create a character
 
@@ -190,7 +190,7 @@ In a turn, **everybody can move once and do one thing.** That one thing is calle
 4. **Point at an enemy** to see the chance to hit before you decide. Click to do it.
 5. **End the turn.** The game goes to the next person by itself. `F1` to `F4` or the arrow keys choose somebody else. When everybody has acted, press "End round" and the enemies move.
 
-A line at the top says all this at the right moment, until the first fight is won. "Hide help" turns it off, and "Menu", then "How to fight", shows the whole of it. A step that nothing came of can be undone with "Take back".
+A line at the top says all this at the right moment, until the first fight is won. "Hide help" turns it off, and "Menu", then "How to play", shows the whole of it. A step that nothing came of can be undone with "Take back".
 
 Three things that help at once:
 

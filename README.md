@@ -21,7 +21,7 @@ and go down to silence a bell that should not be there.
 
 [Getting Started](docs/getting-started.md) · [User Manual](docs/user-manual.md) · [Download](https://github.com/WeirDave/The-Ninth-Bell/releases/latest) · [Report a Bug](https://github.com/WeirDave/The-Ninth-Bell/issues)
 
-<img src="docs/images/title.png" width="820" alt="The title screen: the snowy town of Vessen at night, with the abbey glowing on the hill">
+<img src="docs/images/title.png" width="820" alt="The title screen: the great bell on its beam above the snowy town of Vessen at night, with the moon, and the abbey glowing on the hill">
 
 </div>
 
@@ -140,7 +140,7 @@ Use the start file with "3D" in its name, or choose "3D version" [in the browser
 
 ## Privacy
 
-There is no account, no telemetry and no server. Saved games stay on your own device. The "Log" in the dev tools, which is for testing and off until it is switched on, also stays there.
+There is no account, no telemetry and no server. Saved games stay on your own device, and in a [folder](docs/user-manual.md#the-save-folder) of your own if you choose one. The "Log" in the dev tools, which is for testing and off until it is switched on, also stays there.
 
 The web page asks only its own address whether a newer version is there. The downloaded game works without the internet. It uses it for one thing: when it starts, at most once an hour, it asks GitHub whether there is a newer version. No information about the player or the game is sent with the question. "Look for new versions", under "Settings" in each version, turns it off.
 

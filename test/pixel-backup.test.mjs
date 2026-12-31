@@ -101,7 +101,6 @@ saved[KEY] = later;
 const { ui } = await import('../pixel/draw.js'),
   { settings } = await import('../pixel/screens.js'),
   { backup } = await import('../pixel/backup.js');
-(await import('../pixel/belfry.js')).belfry.open = false;
 await import('../pixel/view.js');
 const G = globalThis.bell.game;
 let clock = 1e6;
@@ -399,13 +398,9 @@ test('a browser that does not save says so, and the game goes on', () => {
   assert.equal(JSON.parse(saved[KEY]).gold, 61);
 });
 
-test('a new game puts the one it replaces aside, and the settings bring it back without losing the new one', () => {
-  const wait = () => {
-      for (let i = 0; i < 140; i++) frame();
-    },
-    had = KEY + '.before',
-    hero = game(SEED, ['mage']).party[0],
-    back = () => ui.hot.findLast(b => b.x === 312 && b.y === 215);
+test('a new game begun in the place of another puts that one aside, and it can be brought back without losing the new one', () => {
+  const had = KEY + '.before',
+    hero = game(SEED, ['mage']).party[0];
   delete saved[had];
   G.toTitle();
   other(gold(111));
@@ -418,31 +413,18 @@ test('a new game puts the one it replaces aside, and the settings bring it back 
   G.act(S => {
     S.gold = 7;
   });
-  const two = G.S.seed;
-  assert.notEqual(one, two);
+  assert.notEqual(one, G.S.seed);
   assert.equal(JSON.parse(saved[had]).gold, 112);
   G.toTitle();
-  settings(true);
-  frame();
-  assert.ok(back());
-  press(312, 215);
+  assert.ok(G.bringBack());
   assert.equal(G.S.gold, 112);
   assert.equal(G.S.seed, one);
   assert.equal(JSON.parse(saved[KEY]).gold, 112);
   assert.equal(JSON.parse(saved[had]).gold, 7, 'and the other one is kept in its place');
-  assert.ok(!back(), 'the answer stands there for a while');
-  wait();
-  press(312, 215);
+  assert.ok(G.bringBack());
   assert.equal(G.S.gold, 7);
-  // Deleted, the game that is played now leaves the other one where it was. A game that is over is not kept.
-  G.erase();
-  wait();
-  press(312, 215);
-  assert.equal(G.S.gold, 112);
-  assert.equal(saved[had], undefined);
-  assert.equal(G.before, null);
-  wait();
-  assert.ok(!back());
+  // A game that is over is not kept.
+  delete saved[had];
   G.S.stage = 'done';
   G.start(hero, false);
   assert.equal(saved[had], undefined);
@@ -452,7 +434,6 @@ test('a new game puts the one it replaces aside, and the settings bring it back 
     assert.ok(G.S);
   }
   delete saved[had];
-  settings(false);
   G.toTitle();
 });
 
@@ -461,7 +442,8 @@ test('before a file is loaded it says whether the game that is here is kept, and
     lines = [];
   other(gold(33));
   const mine = G.S.seed,
-    file = JSON.parse(G.toFile()),
+    before = G.toFile(),
+    file = JSON.parse(before),
     S = JSON.parse(file.saves.saga);
   S.seed = mine + 1;
   S.gold = 44;
@@ -479,25 +461,25 @@ test('before a file is loaded it says whether the game that is here is kept, and
     frame();
     return lines.filter(q => q[1] === 156);
   };
-  const kept = tw('The saved game that is here now is kept. "Bring back the earlier game" leads back to it.'),
-    gone = tw('The saved game that is here now is lost.');
+  const line = t => [tw(t)],
+    widths = L => L.map(q => q[2]),
+    aside = line('It goes on in Game 1. The autosave there is kept as "Earlier autosave" under "Load game".');
+  // Another game gets an empty place, and the one that is here stays.
   let L = await seen(JSON.stringify(file));
-  assert.deepEqual(
-    L.map(q => q[2]),
-    [kept],
-  );
-  assert.ok(L[0][0] >= 4 && L[0][0] + kept <= 476);
+  assert.deepEqual(widths(L), line('It becomes Game 2. Nothing that is saved here is lost.'));
   press(126, 172);
   assert.equal(G.S.gold, 44);
+  assert.equal(G.slot, 2);
+  assert.equal(JSON.parse(saved[KEY]).gold, 33);
+  settings(false);
+  settings(false);
+  // The same game goes where it is played already.
+  L = await seen(before);
+  assert.deepEqual(widths(L), aside);
+  assert.ok(L[0][0] >= 4 && L[0][0] + aside[0] <= 476);
+  press(126, 172);
+  assert.equal(G.slot, 1);
   assert.equal(G.before.gold, 33);
-  settings(false);
-  settings(false);
-  L = await seen(G.toFile());
-  assert.deepEqual(
-    L.map(q => q[2]),
-    [gone],
-  );
-  press(244, 172);
   settings(false);
   settings(false);
   g.drawImage = was;

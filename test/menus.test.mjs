@@ -9,7 +9,7 @@ test('Escape goes back one step on every panel of the title', () => {
   assert.equal(ui.panel, 'title');
   key('Escape');
   assert.equal(ui.panel, 'title');
-  for (const p of ['create', 'settings', 'help', 'aid', 'saves', 'again', 'update']) {
+  for (const p of ['create', 'settings', 'help', 'aid', 'saves', 'again', 'update', 'newer']) {
     ui.open(p, 'load');
     key('Escape');
     assert.equal(ui.panel, 'title', p);
@@ -271,7 +271,7 @@ test('Settings, Inventory, a shop and Save without a mouse', async () => {
   key('Escape');
   key('Escape');
   go(U, 'Save');
-  go(U, /^Slot 1/);
+  go(U, /^Save 1/);
   assert.ok(U.M.Game.peek('1'));
 });
 
@@ -437,7 +437,7 @@ test('"How to play" is in sections, and a hint that was missed can be read there
   g.hint('ident', 'Something else.');
   g.hint('turns', 'About turns.');
   assert.equal(g.save('1'), true);
-  assert.ok(g.load('1'));
+  assert.ok(g.load(U.M.Game.name('1')));
   await U.run(1);
   g.endArrive();
   ui.open('help');
