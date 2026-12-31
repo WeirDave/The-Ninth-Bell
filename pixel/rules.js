@@ -691,7 +691,7 @@ export const saveOf = (sv, cls, kind) => (cls ? Math.max(5, Math.min(95, sv + Ma
 
 /** Whether a thing reaches up to the ceiling: a pillar, or the wall of a crooked room. */
 /** What enemies cannot do in silence: a song, putting others together again, and calling more of the dead. See the traits in foes.js. */
-const UNHEARD = { sing: 0, knit: 0, call: '' };
+const UNHEARD = { sing: 0, knit: 0, call: '', rally: 0 };
 /** What `hurl` does. */
 const HURLED = ['hands', 'cone', 'ice', 'flames', 'acid', 'fireball', 'bolt', 'web', 'grease'];
 const tallAt = p => p === 'pillar' || p === 'wall';
@@ -1161,6 +1161,7 @@ export class Fight {
         kind: u.kind,
         side: u.side,
         ...(u.like && { like: u.like }),
+        ...(u.lurk && { lurk: 1 }),
         x: u.x,
         y: u.y,
         hp: u.hp,
@@ -1295,10 +1296,10 @@ export class Fight {
           Math.max(
             0,
             ...this.foes
-              .filter(f => f !== a && f.id !== a.id && isWild(a.kind) && f.rally && !this.helpless(f) && far(f, a) <= 4.3)
+              .filter(f => f !== a && f.id !== a.id && !a.undead && f.rally && !this.helpless(f) && far(f, a) <= 4.3)
               .map(f => f.rally),
           ),
-        'Pack',
+        isWild(a.kind) ? 'Pack' : 'Handbell',
       );
       if (a.swarm)
         p += add(
@@ -2719,6 +2720,21 @@ export class Fight {
   get exits() {
     return (this.ways || [this.door]).map(([x, y]) => [Math.max(0, Math.min(GW - 1, x)), Math.max(0, Math.min(GH - 1, y))]);
   }
+  /** Fire in front of `f`, towards `t`. A saving throw halves it. It needs two rounds for another breath. */
+  breathe(f, t) {
+    f.breathless = this.round + 3;
+    const [a, b] = [t.x - f.x, t.y - f.y],
+      L = this.area(f, 2.9).filter(([x, y]) => {
+        const [c, d] = [x - f.x, y - f.y];
+        return (c || d) && (a * c + b * d) / (Math.hypot(a, b) * Math.hypot(c, d)) > 0.7 && this.sees(f, { x, y });
+      }),
+      near = L.map(p => this.at(...p)).filter(q => q && !q.down),
+      safe = this.saves(near, 'breath');
+    this.emit('txt', { t: f.id, s: 'Breathes fire!', c: 'bad' });
+    this.emit('flare', { tiles: L });
+    for (const q of near) if (!this.over) this.hurt(q, Math.ceil(f.breath * (safe.has(q.id) ? 0.5 : 1)), 'fire', f);
+    this.ignite(L);
+  }
   /** Somebody who has lost their nerve runs for the closest door and is gone. Returns false if there is no way out, and then they fight on. */
   runaway(f) {
     const out = ([x, y]) => cheb(f, { x, y }) <= 1,
@@ -2966,6 +2982,11 @@ export class Fight {
       return;
     }
     if (!prey.length) return;
+    if (f.lurk) {
+      if (f.hp === f.max && !prey.some(h => cheb(h, f) <= 3)) return;
+      f.lurk = 0;
+      this.emit('txt', { t: f.id, s: 'That is no chest!', c: 'bad' });
+    }
     const swings = f.slowed ? 1 : (f.swings || 1) * (f.hasted ? 2 : 1),
       dared = prey.filter(h => h.challenge && far(h, f) <= 5.3),
       aims = dared.length ? dared : prey,
@@ -3002,7 +3023,9 @@ export class Fight {
     if (deed && deed.v > (best ? bs : 0)) return Mirror.cast(this, f, deed);
     if (best) {
       if (f.like) Mirror.shotWith(f);
-      if (this.walk(f, R.path(best.x, best.y)) && !best.t.down)
+      const there = this.walk(f, R.path(best.x, best.y));
+      if (there && f.breath && !best.t.down && this.round >= (f.breathless || 0)) return this.breathe(f, best.t);
+      if (there && !best.t.down)
         for (let i = 0; i < swings && !f.dead && !best.t.down && !best.t.dead && !this.over && (f.range || this.within(f, best.t)); i++)
           this.strike(f, best.t, null);
       // One that is large and soft reaches all round itself.

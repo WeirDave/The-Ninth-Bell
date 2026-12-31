@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, fakeUI, clock } from './sim/load.mjs';
-import { FOES, themesFor, isWild } from '../pixel/foes.js';
+import { FOES, THEMES, themesFor, isWild } from '../pixel/foes.js';
 import { WEAPONS, mayUse } from '../pixel/weapons.js';
 import { edgeOf, ORDINARY } from '../pixel/danger.js';
 import { needOf, diceOf, foeHp } from '../pixel/rules.js';
@@ -333,7 +333,7 @@ test('a blow of the porter pushes, and a dead monk holds on to people', () => {
 test('a first level that somebody has already been to goes on giving the experience that it gave', () => {
   const g = game('ordinary');
   g.enter('l1');
-  assert.equal(g.levels.l1.v, 10);
+  assert.equal(g.levels.l1.v, 11);
   assert.equal(g.award(1000), 40);
   g.levels.l1.v = 8;
   assert.equal(g.award(1000), 72);
@@ -441,8 +441,101 @@ test('levels three and four that somebody has been to give the experience that t
   const g = game('ordinary');
   for (const id of ['l3', 'l4']) {
     g.enter(id);
-    assert.equal(g.levels[id].v, 10);
+    assert.equal(g.levels[id].v, 11);
     g.levels[id].v = 9;
     assert.equal(g.award(100000), { l3: 5000, l4: 1700 }[id]);
   }
+});
+
+// ---------- the Foundry
+test('the Foundry has the groups that the pixel version has on its last two levels', () => {
+  const met = new Set(),
+    T = themesFor(6).map(t => t.map(k => HERE[k] || k));
+  for (let s = 1; s < 60; s++) {
+    const packs = {};
+    for (const q of M.generate('l5', s * 991, MS.STRENGTH.ordinary).spawns) if (q.pack) (packs[q.pack] ||= []).push(q.m);
+    for (const p of Object.values(packs)) {
+      for (const k of p) met.add(k);
+      assert.ok(
+        T.some(t => p.every(k => p.filter(q => q === k).length <= t.filter(q => q === k).length)),
+        `${p}`,
+      );
+    }
+    for (const old of [M.generate('l5', s * 991, MS.STRENGTH.ordinary, 10), M.generate('l5', s * 991, D.DIFF.standard)])
+      assert.ok(!old.spawns.some(q => ['cinder', 'stoker', 'miner', 'iron', 'slag', 'hammerman', 'chainman'].includes(q.m)));
+  }
+  for (const k of ['cinder', 'stoker', 'miner', 'iron', 'slag', 'hammerman', 'chainman', 'ringer', 'hound', 'revenant', 'mimic'])
+    assert.ok(met.has(k), k);
+});
+test('a Foundry that somebody has been to gives the experience that it gave', () => {
+  const g = game('ordinary');
+  g.enter('l5');
+  assert.equal(g.levels.l5.v, 11);
+  g.levels.l5.v = 10;
+  assert.equal(g.award(100000), 1610);
+});
+test('every enemy of the pixel version that waits in ordinary rooms is in this one, with the same numbers', () => {
+  for (const k of new Set(Object.values(THEMES).flat(2))) {
+    const N = MS.NUMBERS[HERE[k] || k];
+    assert.ok(N && D.MONSTERS[HERE[k] || k], k);
+    assert.deepEqual(
+      [N.hp, N.ac, N.thac0, N.sv, N.squares],
+      ['hp', 'ac', 'thac0', 'sv', 'mv'].map(q => FOES[k][q]),
+      k,
+    );
+  }
+  for (const [k, N] of Object.entries(MS.NUMBERS))
+    for (const q of ['call', 'split']) if (N[q]) assert.ok(D.MONSTERS[N[q]], `${k} leaves ${N[q]}`);
+});
+test('a Cinder bursts among friends and enemies, and a Slag Hulk leaves two of them', () => {
+  const { g, h, F } = ring('ordinary', [
+      ['cinder', 1.2, 0],
+      ['stoker', 2.2, 0],
+      ['revenant', 1.2, 1],
+      ['stoker', 9, 0],
+      ['slag', 0, 15],
+    ]),
+    [a, near, knight, distant, slag] = F;
+  h.hp = h.maxhp = 500;
+  const was = F.map(f => f.hp);
+  g.kill(a, h);
+  assert.equal(500 - h.hp, FOES.cinder.burst);
+  assert.equal(was[1] - near.hp, FOES.cinder.burst);
+  assert.deepEqual([knight.hp, distant.hp], [was[2], was[3]], 'fire does nothing to him, and the other is too far away');
+  g.freeNear = (x, z) => ({ x, z });
+  g.kill(slag, h);
+  assert.equal(g.foes.filter(f => f.mk === 'cinder' && !f.dead).length, 2);
+});
+test('those of the Foundry set people on fire, knock them down and pull them close', () => {
+  const { g, h, F } = ring('ordinary', [
+      ['revenant', 1, 0],
+      ['hammerman', 0, 1],
+      ['chainman', 5, 0],
+    ]),
+    [knight, smith, chain] = F;
+  h.hp = h.maxhp;
+  g.svt = () => true;
+  for (const f of [knight, smith]) g.riders(f, h, 1);
+  assert.ok(!h.buffs.ablaze && !h.buffs.prone, 'unless they resist');
+  g.svt = () => false;
+  g.riders(knight, h, 1);
+  const was = h.hp;
+  g.tickActor(h, ROUND);
+  assert.ok(was - h.hp >= 2 && was - h.hp <= 4, `${was - h.hp}`);
+  assert.ok(!h.buffs.ablaze);
+  g.riders(smith, h, 1);
+  assert.ok(h.buffs.prone);
+  const x = h.x;
+  g.foes = [chain];
+  for (const p of g.party) if (p !== h) p.x = h.x - 9; // nobody else is in the way
+  g.riders(chain, h, 1);
+  assert.ok(h.x > x + 1.8 && h.x < x + 2.2, `${h.x - x}`);
+  for (let i = 0; i < 4; i++) g.riders(chain, h, 1);
+  assert.ok(Math.hypot(chain.x - h.x, chain.z - h.z) >= chain.r + h.r, 'but never into him');
+});
+test('by the older rules nothing of this happens', () => {
+  const { g, h, F } = ring('standard', [['revenant', 1, 0]]);
+  g.svt = () => false;
+  g.riders(F[0], h, 1);
+  assert.ok(!h.buffs.ablaze);
 });

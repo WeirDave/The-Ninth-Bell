@@ -2,11 +2,14 @@
 import { dist } from './util.js';
 import { S } from './audio.js';
 import { ROUND, The } from './combat.js';
+import { SV } from './rules.js';
 
 /** How far a song or a mending hand reaches, in squares. */
 const NEAR = 4.3;
 /** Nobody rings for more after this round, so that a fight comes to an end. */
 const LAST_TOLL = 12;
+/** How far the burst of a Cinder reaches, in squares. */
+const BURST = 1.5;
 const able = f => !f.dead && f.alert && !f.immobile && !(f.fear > 0) && f.side === 'foe';
 
 export const Deeds = {
@@ -67,9 +70,48 @@ export const Deeds = {
     this.fx.dust(p.x, 0.2, p.z, 8);
     return f;
   },
+  /** Something that was mostly fire. Everybody close by is burned, whoever they fight for. */
+  bursts(t) {
+    this.discover(t, 'burst');
+    this.log(`${The(t)} bursts`, 'warn');
+    S.boom();
+    this.fx.explode(t.x, t.z, BURST);
+    for (const q of [...this.party, ...this.thralls, ...this.foes])
+      if (q !== t && !q.dead && !q.down && dist(q, t) < BURST + q.r) this.damage(q, t.M.burst, { type: 'fire' });
+    this.kindle(t.x, t.z, BURST);
+  },
+  /** A blow of `a` sets `t` on fire for a round, unless they save, and the lamp oil beside them in any case. */
+  setAlight(a, t) {
+    this.discover(a, 'ignites');
+    this.kindle(t.x, t.z, 0.8);
+    if (t.buffs.ablaze || this.svt(t, SV.BREATH, 0, 'the fire')) return;
+    t.buff('ablaze', ROUND, { dps: 3 / ROUND, acc: 0 });
+    this.fx.text('on fire', t.x, 1.9, t.z, 'warn');
+  },
+  /** Pulls `t` up to `n` squares towards `a`, as far as the way is free. */
+  hauled(a, t, n) {
+    const all = [...this.party, ...this.foes, ...this.npcs],
+      was = [t.x, t.z];
+    for (let k = 0; k < n * 4; k++) {
+      const D = dist(a, t);
+      if (D < a.r + t.r + 0.5) break;
+      const x = t.x + ((a.x - t.x) / D) * 0.25,
+        z = t.z + ((a.z - t.z) / D) * 0.25;
+      if (!this.world.walkable(x, z, 0.3) || all.some(q => q !== t && q !== a && !q.dead && Math.hypot(q.x - x, q.z - z) < q.r + t.r))
+        break;
+      t.x = x;
+      t.z = z;
+    }
+    if (t.x === was[0] && t.z === was[1]) return;
+    t.path = null;
+    this.discover(a, 'haul');
+    this.fx.text('pulled', t.x, 1.9, t.z, 'warn');
+  },
   /** What is left of something that was made of several. */
   remains(t) {
-    if (!this.px || !t.M.split) return;
+    if (!this.px) return;
+    if (t.M.burst) this.bursts(t);
+    if (!t.M.split) return;
     this.discover(t, 'split');
     this.log(`${The(t)} falls to pieces, and some of them get up`, 'warn');
     for (let i = 0; i < 2; i++) this.rises(t.M.split, t.x, t.z, 0.9);

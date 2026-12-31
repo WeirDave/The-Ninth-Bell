@@ -596,6 +596,14 @@ export const Combat = {
       g.shoved(a, t);
       g.discover(a, 'shove');
     }
+    if (g.px && M.haul) g.hauled(a, t, M.haul);
+    if (g.px && M.ignites) g.setAlight(a, t);
+    if (g.px && M.fells && !t.buffs.prone && !g.svt(t, SV.PETRI, 0, 'being knocked down')) {
+      t.buff('prone', ROUND * 0.9);
+      t.act = null;
+      g.discover(a, 'fells');
+      g.fx.text('knocked down', t.x, 1.9, t.z, 'warn');
+    }
     if (M.poison && !t.buffs.poison) {
       if (!g.svt(t, SV.DEATH, M.poison.bonus, 'poison')) {
         t.buff('poison', 8, { dps: M.poison.dmg / 8, acc: 0 });
@@ -937,14 +945,29 @@ export const Combat = {
       sf = 5;
       k =
         M.ai === 'archer'
-          ? M.proj === 'frost'
+          ? ['frost', 'coal', 'hook'].includes(M.proj)
             ? 'cast'
             : 'shoot'
-          : ['ghoul', 'troll', 'zombie', 'shadow', 'pall', 'chorister', 'frost', 'tallow', 'heap', 'mender', 'shroud'].includes(m.kind)
+          : [
+                'ghoul',
+                'troll',
+                'zombie',
+                'shadow',
+                'pall',
+                'chorister',
+                'frost',
+                'tallow',
+                'heap',
+                'mender',
+                'shroud',
+                'slag',
+                'cinder',
+                'iron',
+              ].includes(m.kind)
             ? 'claw'
             : m.kind === 'founder'
               ? 'slam'
-              : ['skeleton', 'cultist', 'gnoll', 'ogre', 'wight', 'doorward', 'sexton'].includes(m.kind)
+              : ['skeleton', 'cultist', 'gnoll', 'ogre', 'wight', 'doorward', 'sexton', 'miner', 'hammerman'].includes(m.kind)
                 ? rnd.pick(['slash', 'swipe'])
                 : 'bite';
     }
@@ -964,7 +987,15 @@ export const Combat = {
         if (rng) {
           const from = a.rig.hand(k === 'shoot');
           from.y = Math.max(from.y, 0.8);
-          k === 'shoot' ? S.bow() : k === 'cast' ? S.cold() : S.swing();
+          k === 'shoot'
+            ? S.bow()
+            : k === 'cast'
+              ? a.M?.proj === 'coal'
+                ? S.fire()
+                : a.M?.proj === 'hook'
+                  ? S.swing()
+                  : S.cold()
+              : S.swing();
           if (a.ch && a.unseen) a._bs = 1;
           const bl = p => this.world.blocksSight(Math.floor(p.x), Math.floor(p.z));
           g.fx.shoot({
@@ -1141,12 +1172,12 @@ export const Combat = {
       b.t -= dt;
       // What is left of an effect after a turn is dropped if it is little more than half a round.
       if (T && dt === ROUND && b.t < ROUND * 0.55) b.t = 0;
-      if (k === 'poison' || k === 'wound' || k === 'scald') {
+      if (k === 'poison' || k === 'wound' || k === 'scald' || k === 'ablaze') {
         b.acc += b.dps * dt;
         if (b.acc >= 1) {
           const n = Math.floor(b.acc + 1e-6);
           b.acc -= n;
-          this.damage(a, n, { type: k === 'wound' ? 'bleed' : k === 'scald' ? 'holy' : 'poison' });
+          this.damage(a, n, { type: k === 'wound' ? 'bleed' : k === 'scald' ? 'holy' : k === 'ablaze' ? 'fire' : 'poison' });
         }
       }
       if (k === 'acid') {

@@ -77,7 +77,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | File | What it holds |
 |---|---|
 | `rules.js` | A fight, the actions and the finds |
-| `foes.js` | The enemies, and who waits together. The 3D version takes the groups of its first four levels from here |
+| `foes.js` | The enemies, and who waits together. The 3D version takes the groups of its first five levels from here |
 | `danger.js` | The setting "Enemies", and what it adds to them on each level |
 | `goals.js` | What has to be done in the rooms with enemies, and the words for it |
 | `weapons.js` | The ordinary and the rarer weapons, who can use them, and what each class does with them |
@@ -200,7 +200,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `noise.js` | Chance that is the same every time, for stains and rough stone |
 | `model.js` | The tools that figures are painted with |
 | `figures.js`, `arms.js`, `worn.js` | The party, what they hold, and what finds look like on them |
-| `townsfolk.js`, `monsters.js`, `wild.js` | The people of Vessen, the enemies, and those of them who came up from the mines |
+| `townsfolk.js`, `monsters.js`, `wild.js`, `smelted.js` | The people of Vessen, the enemies, and those of them who came up from the mines and out of the furnaces |
 | `themes.js` | The pool of rooms: the name of each, what it was for, and which furniture and walls it has, and whether it has a floor plan of its own or lies in silence. `dungeon.js` takes the rooms of a level from it |
 | `fittings.js` | The furniture of these rooms, as boxes and drums, for the halls and for fights |
 | `skeleton.js` | The skeleton in an opened coffin, as a relief: cut into thin plates where it stands, and drawn point by point where it lies |
@@ -260,7 +260,7 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `battle.js`, `battleui.js` | How a fight goes, when and why it pauses, and what is shown of it |
 | `orders.js` | Orders to the party |
 | `tactics.js` | Boss fights and enemy tactics |
-| `deeds.js` | What enemies do once a round besides striking, such as a song or a bell for more of the dead |
+| `deeds.js` | What enemies do besides striking, such as a song, a bell for more of the dead or a burst of fire |
 | `champions.js` | Named enemies, lamp oil and the smith's improvements |
 | `renown.js` | The standing in Vessen, and the bounties |
 | `learned.js` | Lore |
@@ -295,6 +295,7 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `sculpt.js` | The tools that bodies, cloth and hair are shaped with |
 | `beast.js` | Monsters |
 | `risen.js` | The dead of the Ossuary, and the Sexton |
+| `smelted.js` | Those of the Foundry: its workers, living and dead, and what is made of slag and fire |
 | `stance.js` | The way people and monsters stand and strike |
 | `builder.js` | The tools that every model and piece of scenery is made with |
 | `props.js` | Furniture and scenery |

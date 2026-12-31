@@ -131,22 +131,23 @@ const nearFree = (m, x, z, R = 8) => {
 };
 
 /** How many of a group come at once. There are about twice as many fights on a level as in the pixel version, and they are smaller. */
-const COME = [0, 3, 4, 3, 3];
+const COME = [0, 3, 4, 3, 3, 3];
 /** How often a group in the mines is one of the living, who came for the ore and the dark and not for the bell. */
 const LIVING = 0.6;
 /** Who goes about together on this level: some of a group of the pixel version, with the first of it always among them. */
 export function band(r, depth) {
-  // There is only one Pack-Mother here, and she has a cave of her own.
-  const all = themesFor(depth).filter(T => !T.includes('gnollchief')),
-    wild = depth > 2 && r.next() < LIVING,
+  // There is only one Pack-Mother here, and only one Old Marrow, and each has a cave of their own. The Foundry is a single level, with everybody who is met on either of its two in
+  // the pixel version.
+  const all = themesFor(depth === 5 ? 6 : depth).filter(T => !T.includes('gnollchief') && !T.includes('marrow')),
+    wild = depth > 2 && depth < 5 && r.next() < LIVING,
     T = r.pick(all.filter(T => isWild(T[0]) === wild)),
     [first, ...rest] = T,
     n = T.every(k => k === first || FOES[k].range) && FOES[first].swarm ? T.length : COME[depth];
   return [first, ...r.shuffle(rest).slice(0, n - 1)].map(k => HERE[k] || k);
 }
 
-/** `v` 1 is the layout used by saves from before the hand-made encounters, 2 from before the Undercroft was furnished, 3 from before the Ossuary was, 4 from before the mines and the Foundry were, 5 from before there was lamp oil, 6 from before the smaller encounters in finds.js, 7 from before the rooms of rooms.js, 8 from before the groups of the pixel version, and 9 from before they came to the mines. `drained` empties the cistern. */
-export function generate(id, seed, diff = {}, v = 10, drained = false) {
+/** `v` 1 is the layout used by saves from before the hand-made encounters, 2 from before the Undercroft was furnished, 3 from before the Ossuary was, 4 from before the mines and the Foundry were, 5 from before there was lamp oil, 6 from before the smaller encounters in finds.js, 7 from before the rooms of rooms.js, 8 from before the groups of the pixel version, 9 from before they came to the mines, and 10 from before they came to the Foundry. `drained` empties the cistern. */
+export function generate(id, seed, diff = {}, v = 11, drained = false) {
   const L = LEVELS[id];
   if (id === 'town') return layout(Map2, RNG, { ROCK, FLOOR, WATER });
   // Try seeds until the level validates: stairs, set pieces and spawns all reachable.
@@ -1230,7 +1231,7 @@ function finish(m, L, r, diff, v) {
     if (rm >= 0 && ['cell', 'graves', 'end'].includes(m.rooms[rm].type)) continue;
     if (isCave && Math.hypot(x - m.end.cx, z - m.end.cz) < 10) continue;
     centres.push([x, z]);
-    const mixed = v > (L.depth > 2 ? 9 : 8) && diff.tough !== undefined && COME[L.depth];
+    const mixed = v > [8, 8, 8, 9, 9, 10][L.depth] && diff.tough !== undefined && COME[L.depth];
     const k = mixed ? null : r.weighted(L.table)[0],
       group = mixed ? band(r, L.depth) : Array(r.i(...L.packs[k])).fill(k);
     for (const k of group) {

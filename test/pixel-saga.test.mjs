@@ -587,6 +587,65 @@ test('enemies do what is said about them', () => {
     assert.equal(F.odds(a, t).p, p);
   }
   {
+    const [F, a, b] = field(['sworn', 3, 1], ['miner', 3, 2]),
+      t = F.heroes[0],
+      [p, q] = [a, b].map(f => F.odds(f, t).p),
+      m = F.foe('ringer', 5, 2);
+    assert.equal(F.odds(a, t).p, Math.min(95, p + 10));
+    assert.equal(F.odds(b, t).p, q, 'the dead do not hear his bell');
+    t.hp = t.max = 99;
+    t.race = 'human';
+    F.saves = () => new Set();
+    F.strike(m, t);
+    assert.ok(t.held);
+  }
+  {
+    // Fire from a hound reaches those who stand close together in front of it, and neither those behind it nor the hound itself.
+    const [F, a] = field(['hellhound', 4, 2]),
+      [t, by, away] = F.heroes;
+    for (const h of F.heroes) h.hp = h.max = 99;
+    [t.x, t.y, by.x, by.y, away.x, away.y] = [3, 2, 2, 2, 6, 2];
+    F.saves = L => new Set(L.map(q => q.id).filter(q => q === by.id));
+    F.breathe(a, t);
+    assert.deepEqual([99 - t.hp, 99 - by.hp, 99 - away.hp], [7, 4, 0]);
+    assert.equal(a.hp, a.max);
+    let n = 0;
+    a.breathless = 0;
+    F.breathe = () => {
+      n++;
+      a.breathless = F.round + 3;
+    };
+    F.strike = () => true;
+    for (F.round = 1; F.round < 8; F.round++) F.foeTurn(a);
+    assert.equal(n, 3, 'every third round');
+  }
+  {
+    const [F, a] = field(['mimic', 10, 1]),
+      at = [a.x, a.y];
+    F.foeTurn(a);
+    assert.ok(a.lurk && a.x === at[0] && a.y === at[1], 'nobody is close to it');
+    F.hurt(a, 1);
+    F.foeTurn(a);
+    assert.ok(!a.lurk && a.x < at[0], 'it does not stay to be shot');
+    const [G, b] = field(['mimic', 5, 1]);
+    G.foeTurn(b);
+    assert.ok(!b.lurk);
+    const drawn = B => B.snap().units.find(u => u.kind === 'mimic').lurk;
+    assert.deepEqual([drawn(field(['mimic', 10, 1])[0]), drawn(G)], [1, undefined], 'and it is drawn that way');
+  }
+  {
+    const [F, a] = field(['marrow', 3, 1]),
+      h = F.heroes[0];
+    h.hp = h.max = 199;
+    F.saves = () => new Set();
+    a.hp = 50;
+    F.foeTurn(a);
+    assert.equal(a.hp, 58);
+    h.prone = 0;
+    F.strike(a, h);
+    assert.ok(h.prone);
+  }
+  {
     const [F, a] = field(['hammerman', 3, 1]),
       h = F.heroes[0];
     F.saves = L => new Set(L.map(q => q.id));
