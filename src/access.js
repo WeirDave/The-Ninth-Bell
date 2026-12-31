@@ -121,7 +121,10 @@ export const Access = {
       go = k === 'Enter' || k === ' ';
     if (this.doorKey(e)) return;
     if (this.dlg && /^[1-9]$/.test(k)) {
-      $('#dialog .opts')?.children[+k - 1]?.click();
+      /* The answer may end the talk, and the same key must then not use a skill as well. A key that is held down answers once. */
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) $('#dialog .opts')?.children[+k - 1]?.click();
       return;
     }
     if (go && this.fading && F) {

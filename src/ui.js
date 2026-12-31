@@ -3251,8 +3251,12 @@ export class UI {
           ]),
         K.cls,
         v => {
+          // Nobody has asked for the dice that lie there, so they give way to some that suit the class.
+          if ((v !== K.cls && !K.kept) || !qualifies(v, K.race, K.ab)) {
+            K.ab = rollFor(v, K.race);
+            K.swap = null;
+          }
           K.cls = v;
-          if (!qualifies(v, K.race, K.ab)) K.ab = rollFor(v, K.race);
           fitSpec();
           if (v === 'paladin') K.align = 'Lawful Good';
           else if (!mayAlign(v, K.align)) K.align = 'Neutral Good';
@@ -3260,7 +3264,13 @@ export class UI {
         'fighter',
       ),
       two,
-      el('p', 'note', K.pairs && !isPair(K.cls) ? BOTH : CLASSES[K.cls].blurb),
+      el(
+        'p',
+        'note',
+        !!K.pairs === isPair(K.cls)
+          ? CLASSES[K.cls].blurb
+          : `${K.pairs ? BOTH + ' ' : ''}You are still a ${CLASSES[K.cls].name.toLowerCase()} until you choose another class.`,
+      ),
     );
     if (isA(K, 'fighter'))
       row(
@@ -3291,8 +3301,10 @@ export class UI {
         else {
           const o = { ...K.ab };
           [o[a], o[K.swap]] = [o[K.swap], o[a]];
-          if (qualifies(K.cls, K.race, o)) K.ab = o;
-          else
+          if (qualifies(K.cls, K.race, o)) {
+            K.ab = o;
+            if (K.swap !== a) K.kept = true;
+          } else
             this.warn(
               `A ${CLASSES[K.cls].name.toLowerCase()} needs ${Object.entries(CLASSES[K.cls].min)
                 .map(([k, v]) => `${ABIL_NAME[k]} ${v}`)
@@ -3314,6 +3326,7 @@ export class UI {
         () => {
           K.ab = rollFor(K.cls, K.race);
           K.swap = null;
+          K.kept = true;
           S.dice();
           this.draw();
         },
@@ -3407,6 +3420,7 @@ export class UI {
       align: cls === 'paladin' ? 'Lawful Good' : 'Neutral Good',
       ab: rollFor(cls, race),
       swap: null,
+      kept: false,
       pick: null,
       pairs: 0,
       look: { hair: tint(HAIR), cloth: tint(CLOTH) },
