@@ -1361,7 +1361,8 @@ const onward = G => {
   G.halls();
 };
 const rest = G => {
-  G.act(Saga.camp);
+  if (G.act(Saga.camp) === false) return;
+  G.nightfall?.();
   if (!slumber()) SFX.heal();
   if (G.S.stage === 'walk') G.halls();
 };

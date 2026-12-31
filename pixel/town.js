@@ -1193,7 +1193,8 @@ function innkeeper(G) {
     68,
     idle ? 'Not tired' : c ? `Sleep: ${c} g` : 'Sleep: free',
     () => {
-      G.act(sleep);
+      if (G.act(sleep) === false) return;
+      G.nightfall?.();
       if (!slumber()) SFX.heal();
       slept = ui.now;
     },

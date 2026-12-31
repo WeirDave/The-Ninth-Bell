@@ -917,6 +917,8 @@ There are two ways to rest, and one difference that catches everybody out:
 
 **A night at the inn doesn't heal wounds.** For that, go to [the chapel](#the-chapel).
 
+The picture goes dark for a moment while everybody sleeps. If you don't want to wait, click or press any key. With "Shaking and flashing" turned off, it doesn't go dark.
+
 ### Choosing spells and prayers
 
 Your mages and clerics can't bring everything they know, so they choose after every rest, and before their first step into the abbey. If you're not sure, what's already chosen is fine.
