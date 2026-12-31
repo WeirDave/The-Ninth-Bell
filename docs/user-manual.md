@@ -123,7 +123,7 @@ Click "(Home) Menu" at the upper left, or press `Home`. That works anywhere in a
 |---|---|
 | **Getting started** | [Your first hour](getting-started.md), if you've never played this kind of game |
 | **User manual** | This manual |
-| **Report a problem** | The form for telling me about a bug. You need a free GitHub account. |
+| **Report a problem** | Saves a log to your downloads and opens the form for telling me about a bug. Drag the file into the box "Log file" there, because the game can't attach it for you. It's called something like `The Ninth Bell - Report - 2026-12-31 14.05.txt`. It has the last things you did, any errors, your settings, your browser and your saved games. Everybody can read what you put on the form. You need a free GitHub account. |
 | **Get help** | Answers to common problems, and where to ask |
 | **About** | Who made the game, its license, and what it sends. "Licenses" there opens the licenses on GitHub. "Dev tools" is for [testing the game](development.md#dev-tools) and asks for a password. |
 
@@ -1190,6 +1190,7 @@ If the game itself breaks, you see "Something went wrong", with these ways out:
 | **Reload the game** | Loads the page again. The last saved state is still there. |
 | **Save to a file** | Writes the saved games to a file, as under "Backup". |
 | **Go to the title** | Leads back to the title screen. |
+| **Report a problem** | Saves a log with this error and opens the form for it, as under [Help](#help). Do this before you reload, because the log starts over then. |
 | **Start without the saved game** | Stands there instead if not even the title screen can be shown. The saved game is put aside, not deleted. |
 
 You can copy the text at the bottom into a [report](https://github.com/WeirDave/The-Ninth-Bell/issues). It has the version, the browser and the error, which is exactly what I need to find the problem.

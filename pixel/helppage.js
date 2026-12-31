@@ -2,7 +2,9 @@
 import { W, CR, DIM, GOLD, OR, big, button, cursorAt, icon, inBox, panel, text, ui, wash, wideButton, wrap } from './draw.js';
 import { SFX } from './sound.js';
 import { about, drawAbout } from './about.js';
-import { FIRST, MANUAL, REPORT, SUPPORT } from './credits.js';
+import { FIRST, MANUAL, SUPPORT } from './credits.js';
+import { PIXEL } from './keep.js';
+import { report } from './report.js';
 import { VERSION_NOW } from './versions.js';
 
 /** Whether the page is open. Called without a value, it only says so. */
@@ -20,7 +22,7 @@ const go = to => {
   SFX.tick();
   window.open(to, '_blank', 'noopener,noreferrer');
 };
-/** Heading, and its cards as [picture, name, what is there, address]. */
+/** Heading, and its cards as [picture, name, what is there, address]. The one without an address is the report. */
 const PARTS = [
   [
     'Learn to play',
@@ -29,10 +31,14 @@ const PARTS = [
   ],
   [
     'Problems and questions',
-    ['map_trap', 'Report a problem', 'For anything broken or wrong. Needs a free GitHub account.', REPORT],
+    ['map_trap', 'Report a problem', 'Saves a log to your downloads and opens the form for it. Needs a free GitHub account.'],
     ['event', 'Get help', 'Answers to common problems, and where to ask.', SUPPORT],
   ],
 ];
+const send = G => {
+  SFX.tick();
+  report(PIXEL, G.toFile);
+};
 function card(x, y, w, h, [k, name, says], f) {
   const on = inBox({ x, y, w, h }),
     L = wrap(says, w - 54),
@@ -44,7 +50,7 @@ function card(x, y, w, h, [k, name, says], f) {
   button(x, y, w, h, f);
   ui.hot.at(-1).s = name;
 }
-export function drawHelpPage() {
+export function drawHelpPage(G) {
   if (about()) {
     drawAbout();
     return;
@@ -54,7 +60,7 @@ export function drawHelpPage() {
   PARTS.forEach(([head, ...L], r) => {
     const y = 34 + r * 70;
     text(12, y, head, GOLD);
-    L.forEach((c, i) => card(10 + i * 232, y + 11, 228, 50, c, () => go(c[3])));
+    L.forEach((c, i) => card(10 + i * 232, y + 11, 228, 50, c, () => (c[3] ? go(c[3]) : send(G))));
   });
   text(12, 174, 'The game', GOLD);
   const version = VERSION_NOW ? `Pixel version ${VERSION_NOW}.` : 'The pixel version.';

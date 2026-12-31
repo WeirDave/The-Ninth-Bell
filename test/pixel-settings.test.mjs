@@ -248,7 +248,7 @@ test('"Help" and "About" fit their pages, lead to the web in a new tab, and clos
     assert.ok(to.startsWith(HUB) && where === '_blank' && how.includes('noopener'), to);
     // What it leads to is in this repository.
     const file = to.match(/\/blob\/main\/(.+)$/)?.[1],
-      form = to.match(/template=(.+)$/)?.[1],
+      form = to.match(/template=([^&]+)/)?.[1],
       part = to.match(/#(.+)$/)?.[1];
     if (file) assert.ok(fs.existsSync(new URL(file, root)), file);
     else if (form) assert.ok(fs.existsSync(new URL('.github/ISSUE_TEMPLATE/' + form, root)), form);

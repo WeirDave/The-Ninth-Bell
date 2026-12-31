@@ -56,6 +56,7 @@ import { WEAPONS } from '../pixel/weapons.js';
 import { SAME, STRENGTH, adopt } from './measure.js';
 import { drawAbout } from './about.js';
 import { drawHelpPage } from './helppage.js';
+import { note } from '../pixel/playlog.js';
 import { AUTO } from './orders.js';
 import { METHODS, methodsOf, methodOf } from './methods.js';
 import { lookOf } from './looks.js';
@@ -432,6 +433,7 @@ export class UI {
   }
   // ---- messages ----
   log(s, c) {
+    note('says', { s: String(s) });
     const L = $('#log'),
       [m, d] = String(s).split('|'),
       e = el('p', c, esc(stop(m)) + (d ? ` <small>${esc(d)}</small>` : ''));
@@ -570,11 +572,13 @@ export class UI {
     };
   }
   toast(a, b = '') {
+    note('says', { s: b ? `${a}: ${b}` : String(a) });
     const t = $('#toast');
     t.innerHTML = `<b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}`;
     this.pop(t, 6);
   }
   warn(s) {
+    note('says', { s: String(s) });
     const t = $('#warn');
     t.textContent = stop(s);
     this.pop(t, 5);

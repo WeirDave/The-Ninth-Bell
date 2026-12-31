@@ -196,7 +196,7 @@ export function drawTitle(G) {
     return;
   }
   if (helpPage()) {
-    drawHelpPage();
+    drawHelpPage(G);
     return;
   }
   if (howTo()) {

@@ -1,10 +1,13 @@
-// A log of what somebody does while they play, so that it can be read later where the game is slow, unclear or too hard. It is switched on in the dev
-// tools, only on the web page, and stays in the browser until it is saved to a file there. Nothing is ever sent anywhere.
+// A log of what somebody does while they play. The last part of it is always there, in memory only, for "Report a problem" (see report.js), and both
+// versions keep it. The whole of it can be kept in the pixel version, to read later where the game is slow, unclear or too hard. That is switched on in
+// the dev tools, only on the web page, and stays in the browser until it is saved to a file there. Nothing is ever sent anywhere.
 import { maxOf } from './sheet.js';
 
 const ON = 'ninthbell.log',
   /** One text for every few seconds. The oldest go first once there are more than this, which is many evenings. */
   MOST = 40000,
+  /** How many entries are there for a report. */
+  LAST = 1000,
   EVERY = 4000;
 
 const read = () => {
@@ -28,6 +31,9 @@ let on = online() && read(),
   now = null;
 const count = since => ({ n: 0, of: 0, worst: 0, draw: 0, sum: 0, since });
 export const recording = () => on;
+/** The last entries, whether the log is switched on or not. */
+const late = [];
+export const recent = () => [...late];
 
 // ---------- keeping it. The saved games lie in the local storage, which is small, so the log has a place of its own.
 let base = null;
@@ -85,14 +91,17 @@ export async function wipe() {
   begun = 0;
   await store('readwrite', q => q.clear());
 }
-/** `saves` holds the game as it is now, as in a file from "Backup". */
-export const fileOf = (L, version, saves) => JSON.stringify({ game: 'The Ninth Bell', kind: 'log', v: 2, version, entries: L, saves });
+/** `saves` holds the game as it is now, as in a file from "Backup", and `of` says which version of the game it belongs to. */
+export const fileOf = (L, version, saves, of = 'pixel') =>
+  JSON.stringify({ game: 'The Ninth Bell', kind: 'log', v: 2, of, version, entries: L, saves });
 
 // ---------- what is written down. `k` is the kind of entry and `t` the milliseconds since `begin`.
 const clock = () => Math.round(performance.now());
 export function note(k, o = {}) {
-  if (!on) return;
-  waits.push({ t: clock() - begun, k, ...o });
+  const e = { t: clock() - begun, k, ...o };
+  late.push(e);
+  if (late.length > LAST) late.shift();
+  if (on) waits.push(e);
 }
 /** The first entry after the page has been opened, or after the log was switched on. */
 function begin(version, settings) {
@@ -138,7 +147,6 @@ export function record(yes, version, settings) {
 // ---------- what goes wrong
 /** One that comes back with every frame would fill the log, so it is written down the first time, and then at the 10th, the 100th and so on. */
 function failed(e) {
-  if (!on) return;
   const s = String(e?.stack || e?.message || e).slice(0, 2000),
     n = (errors.get(s) || 0) + 1;
   errors.set(s, n);
@@ -212,13 +220,12 @@ function gist({ S, F, page, room, trouble }) {
 }
 /** How long the last picture took to draw. The rest of the time between two pictures goes to the browser and the computer. */
 export function drew(ms) {
-  if (!on || !slow) return;
+  if (!slow) return;
   slow.draw = Math.max(slow.draw, ms);
   slow.sum += ms;
 }
-/** Called on every frame. `ms` is how long the last one took, and `state()` gives what gist() needs. Only what has changed is written down. */
+/** Called on every frame. `ms` is how long the last one took, and `state()` gives what gist() needs, or `is` with what the 3D version has to say instead. Only what has changed is written down. */
 export function watch(ms, version, settings, state) {
-  if (!on) return;
   if (!begun) begin(version, settings);
   now = state;
   const at = clock();
@@ -247,7 +254,7 @@ export function watch(ms, version, settings, state) {
   if (Object.keys(other).length) note('settings', other);
   set = { ...settings };
   const q = state(),
-    is = { ...gist(q), ...(q.pos && { pos: `${Math.round(q.pos.x)},${Math.round(q.pos.y)}` }) },
+    is = q.is || { ...gist(q), ...(q.pos && { pos: `${Math.round(q.pos.x)},${Math.round(q.pos.y)}` }) },
     diff = Object.fromEntries(Object.entries(is).filter(([k, v]) => was[k] !== v));
   if (Object.keys(diff).length) note('now', diff);
   was = { ...was, ...is };
@@ -257,7 +264,7 @@ export function watch(ms, version, settings, state) {
 export function nameOf(b, words) {
   const L = (words || []).filter(q => q.x >= b.x - 1 && q.y >= b.y - 1 && q.x + q.w <= b.x + b.w + 2 && q.y < b.y + b.h);
   const s = L.slice(0, 3).map(q => q.s).join(' '); // prettier-ignore
-  return s || `${Math.round(b.x)},${Math.round(b.y)}`;
+  return s || b.s || `${Math.round(b.x)},${Math.round(b.y)}`;
 }
 /** What a button without words of its own stands for, such as `ab: missile` for an action in a fight, which only shows its key. */
 const meaning = b =>
@@ -274,7 +281,6 @@ export const heard = words => {
 };
 /** A click. `b` is the button under it, if any, and `at` the place. `more` says what it aimed at in a fight. */
 export function clicked(b, at, more) {
-  if (!on) return;
   const is = b && meaning(b);
   if (b) note('button', { s: nameOf(b, last), ...(is && { is }) });
   else note(more ? 'tile' : 'nothing', { at: [Math.round(at.x), Math.round(at.y)], ...more });
@@ -284,7 +290,6 @@ if (globalThis.addEventListener) {
   addEventListener('unhandledrejection', e => failed(e.reason));
 }
 globalThis.document?.addEventListener?.('visibilitychange', () => {
-  if (!on) return;
   gone = true;
   note(document.hidden ? 'away' : 'back');
   flush();

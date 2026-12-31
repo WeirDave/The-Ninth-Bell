@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { open } from './sim/ui.mjs';
+import { downloads } from './sim/downloads.mjs';
 
 test('Escape goes back one step on every panel of the title', () => {
   const { ui, key } = open();
@@ -602,7 +603,8 @@ test('the inventory can let somebody go, after a question, and pays the fee back
 });
 test('"Help" is on the title and in the pause menu, leads to the web in a new tab, and goes back one step at a time', async () => {
   const was = globalThis.open,
-    went = [];
+    went = [],
+    files = downloads();
   globalThis.window ||= globalThis;
   window.open = (...a) => went.push(a);
   try {
@@ -621,6 +623,12 @@ test('"Help" is on the title and in the pause menu, leads to the web in a new ta
       for (const [to, where, how] of went)
         assert.ok(to.startsWith('https://github.com/WeirDave/The-Ninth-Bell') && where === '_blank' && how.includes('noopener'), to);
       assert.ok(went[0][0].endsWith('/docs/3d-version.md') && fs.existsSync('docs/3d-version.md'));
+      const log = JSON.parse(files.L.pop()),
+        form = new URL(went[1][0]).searchParams;
+      assert.equal(files.L.length, 0, 'one file for one report');
+      assert.deepEqual([log.kind, log.of, form.get('which')], ['log', '3d', '3D version']);
+      assert.ok(/Report - .+\.txt/.test(form.get('log')));
+      if (g.playing) assert.ok(log.entries.some(e => e.k === 'says'));
       assert.equal(ui.panel, 'aid', 'the page stays open');
       for (const [t, p] of [
         ['How to play', 'help'],
@@ -639,6 +647,7 @@ test('"Help" is on the title and in the pause menu, leads to the web in a new ta
       assert.equal(ui.panel, above, 'opened from elsewhere, it goes back there');
     }
   } finally {
+    files.end();
     window.open = was;
   }
 });
