@@ -325,7 +325,8 @@ export function rollFor(cls, race, r = rnd) {
     const tot = ABIL.reduce((s, a) => s + ab[a], 0);
     if (tot < 70) continue;
     if (qualifies(cls, race, ab)) {
-      if (CLASSES[cls].prime.some(p => ab[p] >= 14)) return ab;
+      // Each half of a pair needs a good score of its own.
+      if (partsOf(cls).every(c => CLASSES[c].prime.some(p => ab[p] >= 14))) return ab;
       best = ab;
     }
   }

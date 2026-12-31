@@ -117,3 +117,75 @@ test('hints wait for each other, and the one about turns does not wait', async (
     performance.now = real;
   }
 });
+
+test('dice that nobody asked for give way to some that suit the new class', () => {
+  const { ui, btn } = open();
+  ui.open('create');
+  btn(/^Elf/).click();
+  for (let i = 0; i < 12; i++) {
+    btn('Mage').click();
+    assert.ok(ui.cr.ab.int >= 14, 'a mage has a good Intelligence');
+    btn(/^Fighter/).click();
+    assert.ok(ui.cr.ab.str >= 14, 'a fighter has a good Strength');
+    btn('Two classes').click();
+    btn('Fighter/Mage').click();
+    assert.ok(ui.cr.ab.str >= 14 && ui.cr.ab.int >= 14, 'both halves have a good score');
+    btn('One class').click();
+  }
+  btn(/^Fighter/).click();
+  const same = ui.cr.ab;
+  btn(/^Fighter/).click();
+  assert.equal(ui.cr.ab, same, 'the class that is chosen already changes nothing');
+});
+test('dice that the player rolled or swapped stay if the new class allows them', () => {
+  const { ui, btn } = open(),
+    ab = { str: 14, dex: 13, con: 12, int: 11, wis: 15, cha: 10 };
+  for (const how of ['roll', 'swap']) {
+    ui.cr = null;
+    ui.open('create');
+    btn(/^Elf/).click();
+    if (how === 'roll') btn('Roll again').click();
+    ui.cr.ab = { ...ab };
+    ui.draw();
+    if (how === 'swap') {
+      btn(/^Strength/).click();
+      btn(/^Constitution/).click();
+    }
+    const mine = { ...ui.cr.ab };
+    btn('Mage').click();
+    assert.deepEqual({ ...ui.cr.ab }, mine, how);
+    btn('Choose for me').click();
+    assert.ok(!ui.cr.kept, 'a character chosen by the game has dice that nobody asked for');
+  }
+});
+test('while no pair is chosen, the page says which class the character still has', () => {
+  const { ui, btn, $ } = open(),
+    note = () => $('.create .row[aria-label=Class] .note').textContent;
+  ui.open('create');
+  btn(/^Elf/).click();
+  btn('Two classes').click();
+  assert.match(note(), /two classes.*You are still a fighter until you choose another class\.$/);
+  btn('Fighter/Mage').click();
+  assert.doesNotMatch(note(), /still/);
+  btn('One class').click();
+  assert.equal(note(), 'You are still a fighter/mage until you choose another class.');
+  btn('Mage').click();
+  assert.doesNotMatch(note(), /still/);
+});
+test('the number that ends a talk does not use a skill as well, and a held key answers once', async () => {
+  const { g, ui, $, key } = await fresh(),
+    used = [];
+  g.slotByKey = n => used.push(n);
+  ui.dialog('odile', 'start');
+  const n = $('#dialog .opts').children.length;
+  key(String(n));
+  assert.equal(ui.dlg, null, 'the last answer ends the talk');
+  assert.deepEqual(used, []);
+  key('1', { repeat: true });
+  assert.deepEqual(used, []);
+  key('1');
+  assert.deepEqual(used, [0], 'afterwards the same key uses the skill again');
+  ui.dialog('odile', 'start');
+  key(String(n), { repeat: true });
+  assert.equal(ui.dlg, 'odile');
+});
