@@ -1,15 +1,13 @@
-// What is seen when the game is started: the great bell on its beam, and Vessen at night behind it. The first key or click pulls the rope, which rings it, and the title follows.
-import { g, W, H, CR, fine, rect, text, tw, big, wrap, button, touch, ui } from './draw.js';
+// The picture of the title: the great bell on its beam, and Vessen at night behind it, as in the 3D version. A click on the bell pulls the rope, which rings it.
+import { g, W, H, fine, rect, button, ui } from './draw.js';
 import { SFX } from './sound.js';
-import { motion, blink } from './motion.js';
-import { VERSION_NOW } from './versions.js';
+import { motion } from './motion.js';
+import { ABBEY, FOOT, HOUSES, MOON, SEAS, SKY, STARS, glow, hillAt } from './vista.js';
 
-/** `open` until the bell has been rung. */
-export const belfry = { open: true };
-/** From the pull at the rope to the stroke of the clapper, from the pull to the dark, and from there to the full light of the title, in milliseconds. */
+/** From the pull at the rope to the stroke of the clapper, in milliseconds. */
 export const PULL = 170;
-const RINGS = 1600,
-  DAWN = 360;
+/** When a ring has died away, and the rope is as it was. */
+const RINGS = 9000;
 let rung = null,
   /** Whether the stroke of this ring has been heard yet. */
   tolled = false;
@@ -179,8 +177,7 @@ function clapper(lean, ball) {
 }
 
 // ---------- what stands still
-const SKY = ['#070614', '#0d0a22', '#171034', '#271a4a', '#43265e', '#6a3468', '#984a68'],
-  FAR = '#1c1434',
+const FAR = '#1c1434',
   NEAR = '#0c0918';
 let still = null;
 /** The night, the moon, the hill with the abbey, the roofs of Vessen, and the stone and the beam of the tower. */
@@ -192,39 +189,33 @@ function backdrop() {
       q.fillStyle = c;
       q.fillRect(x, y, w, h);
     };
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) box(x, y, 1, 1, tone(SKY, (y / 236) ** 1.7, x, y));
-  for (let i = 0; i < 90; i++) box((i * 173 + 31) % W, 30 + ((i * 67 + i * i * 3) % 130), 1, 1, i % 5 ? '#6a62a0' : '#e8e4ff');
+  for (let y = 0; y < FOOT; y++) for (let x = 0; x < W; x++) box(x, y, 1, 1, tone(SKY, glow(y), x, y));
+  for (const s of STARS) box(s.x, s.y, 1, 1, s.bright ? '#e8e4ff' : '#6a62a0');
   // The moon in its haze.
-  const [mx, my] = [262, 66];
-  for (let y = my - 34; y < my + 34; y++)
-    for (let x = mx - 34; x < mx + 34; x++) {
+  const { x: mx, y: my, r, haze } = MOON;
+  for (let y = my - haze; y < my + haze; y++)
+    for (let x = mx - haze; x < mx + haze; x++) {
       const d = Math.hypot(x + 0.5 - mx, y + 0.5 - my);
-      if (d < 13) box(x, y, 1, 1, Math.hypot(x - mx - 5, y - my + 4) > 14 - grain(x, y) * 4 ? '#b8b4d8' : '#f4f0e4');
-      else if (d < 34 && (34 - d) / 21 > grain(x, y) * 1.5) box(x, y, 1, 1, '#2c2450');
+      if (d < r) box(x, y, 1, 1, Math.hypot(x - mx - 5, y - my + 4) > r + 1 - grain(x, y) * 4 ? '#b8b4d8' : '#f4f0e4');
+      else if (d < haze && (haze - d) / (haze - r) > grain(x, y) * 1.5) box(x, y, 1, 1, '#2c2450');
     }
-  for (const [x, y, w] of [
-    [257, 62, 4],
-    [266, 70, 3],
-    [259, 72, 2],
-  ])
-    box(x, y, w, 2, '#d0cce0');
+  for (const [x, y, w] of SEAS) box(mx + x, my + y, w, 2, '#d0cce0');
   // The hill, and the abbey on it with a light that does not belong there.
   for (let x = 0; x < W; x++) {
-    const y = Math.round(224 - 26 * Math.exp(-(((x - 236) / 62) ** 2)) - 7 * Math.sin(x / 47) - 3 * Math.sin(x / 13));
-    box(x, y, 1, H - y, FAR);
+    const y = Math.round(hillAt(x));
+    box(x, y, 1, FOOT - y, FAR);
     box(x, y, 1, 1, '#7a6ca8');
   }
-  box(222, 176, 11, 34, FAR);
-  for (let i = 0; i < 6; i++) box(222 + i, 175 - i * 2, 11 - i * 2, 2, FAR);
-  box(233, 186, 26, 24, FAR);
-  for (let i = 0; i < 6; i++) box(233 + i, 185 - i, 26 - i * 2, 1, i ? FAR : '#7a6ca8');
-  box(226, 181, 3, 5, '#c890ff');
-  for (const x of [238, 245, 252]) box(x, 191, 2, 6, '#a868f0');
+  const [tx, ty, tw, th] = ABBEY.tower,
+    [nx, ny, nw, nh] = ABBEY.nave;
+  box(tx, ty, tw, th, FAR);
+  for (let i = 0; i * 2 < ABBEY.up.tower; i++) box(tx + i, ty - 1 - i * 2, tw - i * 2, 2, FAR);
+  box(nx, ny, nw, nh, FAR);
+  for (let i = 0; i < ABBEY.up.nave; i++) box(nx + i, ny - 1 - i, nw - i * 2, 1, i ? FAR : '#7a6ca8');
+  ABBEY.windows.forEach(([x, y, w, h], i) => box(x, y, w, h, i ? '#a868f0' : '#c890ff'));
   // The roofs, with snow on them and a light here and there.
-  for (let i = 0, x = 4; x < W; i++) {
-    const w = 26 + ((i * 11) % 17),
-      top = 236 - ((i * 7) % 12),
-      half = w >> 1;
+  for (const { x, w, top, lit } of HOUSES) {
+    const half = w >> 1;
     for (let j = 0; j <= half; j++) {
       box(x + half - j - 1, top - half + 10 + j, j * 2 + 2, 1, NEAR);
       if (j < half) for (const e of [x + half - j - 1, x + half + j - 1]) box(e, top - half + 9 + j, 2, 1, '#9a92c8');
@@ -232,11 +223,7 @@ function backdrop() {
     box(x + 1, top + 10, w - 2, H, NEAR);
     box(x + 5, top - 4, 4, 9, NEAR);
     box(x + 4, top - 5, 6, 1, '#9a92c8');
-    if (i % 3 !== 1) {
-      box(x + half - 5, top + 13, 3, 4, '#ffb84a');
-      box(x + half + 2, top + 13, 3, 4, i % 2 ? '#ffb84a' : '#c8702c');
-    }
-    x += w - 2;
+    if (lit) lit.forEach((c, i) => box(x + half + [-5, 2][i], top + 12, 3, 4, c));
   }
   // The opening of the tower: stone on both sides, and the beam across the top.
   for (const [x, w] of [
@@ -333,17 +320,10 @@ function sound() {
   tolled = true;
   SFX.toll(0.8, 0.4);
 }
-const leave = () => {
-  sound();
-  belfry.open = false;
-  rung = ui.now;
-};
-/** Pulls the rope, which rings the bell. A second time does not wait for the end of the ring. */
+/** Pulls the rope, which rings the bell. */
 export function strike() {
-  if (rung !== null) {
-    leave();
-    return;
-  }
+  // One that is pulled again at once is heard all the same.
+  if (rung !== null) sound();
   rung = ui.now;
   tolled = false;
   if (!motion.on) sound();
@@ -351,18 +331,15 @@ export function strike() {
 /** Whether a key counts as "any key". Those that belong to the browser, or that only change other keys, do not, and neither does the one for the sound. */
 export const anyKey = k =>
   !/^(f\d+|shift|control|alt|altgraph|meta|os|capslock|numlock|scrolllock|delete|dead|unidentified|audio.*)$/i.test(k);
+/** The picture behind the title. What stands on it, and the buttons below, are in screens.js. */
 export function drawBelfry() {
-  const t = ui.now,
-    since = rung === null ? 0 : t - rung,
+  const t = ui.now;
+  if (rung !== null && t - rung > RINGS) rung = null;
+  const since = rung === null ? 0 : t - rung,
     a = leaning(t, rung),
     pulled = motion.on ? since : 0,
     ball = ballAt(a, pulled);
   if (rung !== null && since >= PULL) sound();
-  if (rung !== null && since > RINGS) {
-    leave();
-    rect(0, 0, W, H, '#000000');
-    return;
-  }
   g.drawImage(backdrop(), 0, 0);
   for (let i = 0; motion.on && i < 70; i++) {
     const v = 0.009 + (i % 5) * 0.004;
@@ -380,26 +357,7 @@ export function drawBelfry() {
   clapper(a, ball);
   rope(a, ball, pulled);
   bracket();
-  const x = 28,
-    w = tw('The Ninth Bell') * 4;
-  for (const [d, c] of [
-    [2, '#0a0814'],
-    [0, '#ffd860'],
-  ])
-    big(x + w / 2 + d, 104 + d, 'The Ninth Bell', c, 4);
-  wrap('Something is ringing under the abbey, and the dead are walking home.', 230).forEach((s, i) => text(x - 3, 144 + i * 11, s, CR));
-  const s = touch ? 'Touch the screen to begin' : 'Press any key';
-  if (blink(t + 700, rung === null ? 700 : 90)) text(x - 3, 178, s, '#ffe9a0');
-  if (VERSION_NOW) text(18, H - 12, 'v' + VERSION_NOW, CR);
-  // The dark comes in steps, as on a machine that cannot mix colours.
-  const k = Math.ceil((since - RINGS * 0.6) / (RINGS * 0.1)) / 4;
-  if (rung !== null && k > 0) rect(0, 0, W, H, '#000000', Math.min(1, k));
-  button(0, 0, W, H, strike);
-}
-/** The title comes out of the dark in the same steps. */
-export function dawn() {
-  if (rung === null || belfry.open) return;
-  const k = 1 - Math.floor(((ui.now - rung) / DAWN) * 4) / 4;
-  if (k <= 0) rung = null;
-  else rect(0, 0, W, H, '#000000', k);
+  // The ring of the keys does not go there: nothing depends on it.
+  button(AXLE[0] - SIZE, 26, SIZE * 2, FOOT - 26, strike);
+  ui.hot.at(-1).toy = true;
 }

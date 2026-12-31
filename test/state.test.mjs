@@ -202,8 +202,8 @@ test('a companion who had fallen is on their feet with at least one hit point af
   g.join('brannoc');
   g.party[1].hp = -4;
   g.party[1].down = true;
-  assert.ok(g.save('3'));
-  g.load('3');
+  assert.ok(g.trySave('3'));
+  g.load(M.Game.name('3'));
   assert.ok(g.party[1].up);
   assert.equal(g.party[1].hp, 1);
 });
@@ -222,13 +222,13 @@ test('the experience shown in the log is the experience awarded', () => {
 test('a loaded game has no mirror images left over, and no death screen from the game before it', () => {
   const g = setup('mage'),
     h = g.hero;
-  g.save('1');
+  g.trySave('1');
   h.buff('mirror', 90, { n: 3 });
   g.poseActor(h, 0.05);
   const im = [...h.img];
   assert.equal(im.length, 3);
   g.gameOver();
-  g.load('1');
+  g.load(M.Game.name('1'));
   assert.ok(!im.some(m => g.scene.children.includes(m)));
   g.ui.last = null;
   run(g, 2.5);

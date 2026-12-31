@@ -15,7 +15,8 @@ const M = await load({ entry: 'ui-entry.js', plugins: [pictures] }),
 /** A new page with the title on it. `opt` are settings, and `g` is the game. */
 export function open(opt = {}) {
   localStorage.removeItem?.('ninthbell.opt');
-  for (const k of ['auto', 'before', '1', '2', '3']) localStorage.removeItem('ninthbell.' + k);
+  for (const k of M.Game.names()) localStorage.removeItem('ninthbell.' + k);
+  M.Game.choose(1);
   const doc = page(),
     win = {};
   globalThis.addEventListener = (k, f) => {

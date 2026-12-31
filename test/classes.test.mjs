@@ -74,7 +74,7 @@ test('a new character begins with the weapons that were chosen, and keeps them a
     g.swap(g.hero);
     assert.equal(c.equip.main.base, k.alt);
     g.save('1');
-    assert.ok(g.load('1'));
+    assert.ok(g.load(M.Game.name('1')));
     const d = g.hero.ch;
     assert.equal(d.style, k.style);
     assert.equal(d.sworn, k.sworn);
