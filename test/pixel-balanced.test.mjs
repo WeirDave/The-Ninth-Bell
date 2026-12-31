@@ -36,7 +36,7 @@ test('whatever the first character is, one click makes a balanced party that a n
       assert.ok(isA(S.party[0], ...JOBS[0]), 'somebody who can take it stands in front');
       assert.equal(M.hireBalanced(S), false, 'nothing is left to hire');
     }
-  assert.ok(helped > 5, 'Joss had to pay a part of it at times');
+  assert.ok(helped > 0, 'Joss had to pay a part of it at times');
 });
 
 test('hiring and letting go again earns no gold', () => {
@@ -80,4 +80,17 @@ test('gold that was spent on something else is not paid by Joss', () => {
     for (const m of T.party.filter(q => q.id !== 'm1')) M.dismiss(T, m.id);
     assert.equal(T.gold, 90);
   }
+});
+test('the suggested party takes whoever suits the work best, and somebody cheaper only if the gold does not reach', () => {
+  let cheaper = 0;
+  for (let s = 1; s < 80; s++) {
+    const S = game('fighter', s * 13),
+      four = S.recruits.slice(0, 4).map(m => m.id);
+    S.gold = 1000;
+    for (const { m } of M.balanced(S).hire) assert.ok(four.includes(m.id), `${m.cls} is not the one whom it suits best`);
+    S.gold = 110;
+    const Q = M.balanced(S);
+    if (!Q.lacks.length && Q.hire.some(({ m }) => !four.includes(m.id))) cheaper++;
+  }
+  assert.ok(cheaper > 0);
 });

@@ -6,7 +6,7 @@ import { BASES } from './items.js';
 import { measured, nextAt, handsFull, SAME } from './measure.js';
 import { mayUse } from '../pixel/weapons.js';
 import { suits } from './pixfinds.js';
-import { RACES as PEOPLES, CLASSES as TRADES, xpFor, wears } from '../pixel/party.js';
+import { RACES as PEOPLES, CLASSES as TRADES, xpFor, wears, rollFor as rollWell } from '../pixel/party.js';
 import { PAIRS, SHARED, partsOf, isPair, isA } from '../pixel/classes.js';
 
 export const ABIL = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
@@ -317,24 +317,8 @@ export function qualifies(cls, race, ab) {
   if (!RACES[race].classes.includes(cls)) return false;
   return Object.entries(CLASSES[cls].min).every(([a, v]) => ab[a] + (RACES[race].adj[a] || 0) >= v);
 }
-// Roll until the character qualifies, the way everyone actually did it.
-export function rollFor(cls, race, r = rnd) {
-  let best = null;
-  for (let i = 0; i < 4000; i++) {
-    const ab = rollAbilities(r);
-    const tot = ABIL.reduce((s, a) => s + ab[a], 0);
-    if (tot < 70) continue;
-    if (qualifies(cls, race, ab)) {
-      // Each half of a pair needs a good score of its own.
-      if (partsOf(cls).every(c => CLASSES[c].prime.some(p => ab[p] >= 14))) return ab;
-      best = ab;
-    }
-  }
-  if (best) return best;
-  const ab = rollAbilities(r);
-  for (const [a, v] of Object.entries(CLASSES[cls].min)) ab[a] = Math.max(ab[a], v - (RACES[race].adj[a] || 0));
-  return ab;
-}
+/** Dice that suit a class, thrown as in the pixel version: the best of three rolls that are good enough. */
+export const rollFor = (cls, race, r = rnd) => rollWell(cls, race, () => r.next()).ab;
 export function makeCharacter({
   name,
   race,
