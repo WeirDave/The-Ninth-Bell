@@ -50,10 +50,19 @@ body:
       required: false
 
   - type: textarea
+    id: recent
+    attributes:
+      label: What happened last
+      description: '"Report a problem" in the game fills this in: the last clicks, keys and messages, with the seconds before the report. Look through it, and delete whatever you do not want others to read.'
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
     id: log
     attributes:
       label: Log file
-      description: '"Report a problem" in the game saves a file named "The Ninth Bell - Report - ....txt" to your downloads. Drag it into this box. It holds the last things that happened in the game, its errors, your settings, your browser and your saved games, with the names of your characters. Everybody can read it here.'
+      description: '"Report a problem" in the game saves a file named "The Ninth Bell - Report - ....txt" to your downloads. **Please drag it from there into this box.** GitHub does not let the game attach it for you. It says much more than the lines above: it holds the last 1000 things that happened in the game, its errors, your settings, your browser and your saved games, with the names of your characters. Everybody can read it here.'
     validations:
       required: false
 
