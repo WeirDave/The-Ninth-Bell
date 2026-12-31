@@ -1966,7 +1966,7 @@ test('a downloaded copy has "3D version" beside "Quit", and room for every butto
         }
         if (S === done) {
           let n = 0;
-          G.resume = () => n++;
+          G.goOn = () => n++;
           all[0].fn();
           assert.equal(n, 1, 'the way back to the last page');
         }
