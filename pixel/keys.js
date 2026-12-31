@@ -19,6 +19,7 @@ export const USES = [
   ['KeyR', 'Set up camp'],
   ['KeyT', 'Talents'],
   ['KeyC', 'About a person'],
+  ['KeyB', 'Spells of the party'],
   ['KeyJ', 'Journal'],
   ['KeyG', 'Fight: defend'],
   ['KeyZ', 'Fight: take back a step'],

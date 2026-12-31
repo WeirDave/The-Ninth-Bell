@@ -96,6 +96,23 @@ const INKS = { k: '120c16', b: 'c89858', o: '9a5c30', h: 'ffe0a0', d: '6a3a24', 
       '.kyddk...kddk.',
       '..kkk.....kk..',
     ],
+    // An open book with a star over it.
+    spells: [
+      '......yy......',
+      '.....yhhy.....',
+      '..y.yhhhhy.y..',
+      '.....yhhy.....',
+      '......yy......',
+      '.kkkk....kkkk.',
+      'kwwwwkkkkwwwwk',
+      'kwbbwwkkwwbbwk',
+      'kwwwwwkkwwwwwk',
+      'kwbbbwkkwbbbwk',
+      'kwwwwwkkwwwwwk',
+      'krwwwwkkwwwwrk',
+      '.krrrrrrrrrrk.',
+      '..kkkkkkkkkk..',
+    ],
     book: [
       '..............',
       '.kkkkkkkkkkkk.',
@@ -240,25 +257,41 @@ export function supply(x, w, k, n, key, f) {
   if (!touch) mid(x + w / 2, Y + 25, short(key, w - 4), f ? CR : DIM);
   button(x, Y, w, TALL, f, { supply: k });
 }
-/** A way to one of the pages, with its picture, its name and its key. Without `f` it is out of use. */
-export function way(x, w, k, s, key, f, glows = false) {
-  const on = f && inBox({ x, y: Y, w, h: TALL });
-  plate(x, Y, w, TALL, !f ? 'dull' : on ? 'lit' : 'red');
+/** How high a way to one of the pages is. Two of them stand one above the other. */
+const HALF = TALL / 2;
+/** A way to one of the pages, with its picture, its name and its key, in the upper half of the row or the `lower` one. Without `f` it is out of use. */
+export function way(x, w, lower, k, s, key, f, glows = false) {
+  const y = Y + (lower ? HALF : 0),
+    on = f && inBox({ x, y, w, h: HALF }),
+    X = k ? x + 18 : x + (w >> 1) - (tw(s) >> 1);
+  plate(x, y, w, HALF, !f ? 'dull' : on ? 'lit' : 'red');
   if (glows)
     for (const [a, b, c, d] of [
-      [x + 2, Y + 1, w - 4, 2],
-      [x + 2, Y + TALL - 3, w - 4, 2],
-      [x + 1, Y + 2, 2, TALL - 4],
-      [x + w - 3, Y + 2, 2, TALL - 4],
+      [x + 2, y + 1, w - 4, 2],
+      [x + 2, y + HALF - 3, w - 4, 2],
+      [x + 1, y + 2, 2, HALF - 4],
+      [x + w - 3, y + 2, 2, HALF - 4],
     ])
       rect(a, b, c, d, GOLD);
-  if (k) picture(k, x + (w >> 1) - 7, Y + 6);
-  if (!f) rect(x + 2, Y + 2, w - 4, 20, '#201c30', 0.55);
-  mid(x + w / 2, k ? Y + 25 : Y + 14, s, !f ? '#a094ae' : on ? GOLD : CR);
-  // A key with a long name would lie on the picture.
-  if (!touch && f && key && tw(key) <= (w >> 1) - 10) text(x + 4, Y + 4, key, OR);
+  if (k) picture(k, x + 3, y + 2);
+  if (k && !f) rect(x + 2, y + 2, 16, HALF - 4, '#201c30', 0.55);
+  // The key is the first letter of the name in another colour, or stands behind the name. One with a long name has no room.
+  const c = !f ? '#a094ae' : on ? GOLD : CR,
+    shows = !touch && f && key;
+  if (shows && key === s[0]) {
+    // Painted in two parts, but still one word for whoever reads the screen.
+    const L = ui.words;
+    L?.push({ x: X, y: y + 6, w: tw(s), h: 9, s, c });
+    ui.words = null;
+    text(X, y + 6, key, OR);
+    text(X + tw(key) + 1, y + 6, s.slice(1), c);
+    ui.words = L;
+  } else {
+    text(X, y + 6, s, c);
+    if (shows && X + tw(s) + 4 + tw(key) <= x + w - 3) right(x + w - 4, y + 6, key, OR);
+  }
   if (!f) return;
-  button(x, Y, w, TALL, f);
+  button(x, y, w, HALF, f);
   ui.hot.at(-1).s = key ? withKey(key, s) : s;
 }
 /** The gold in the halls, where the potions and the camp have its place in the row. */

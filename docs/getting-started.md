@@ -260,7 +260,7 @@ The party heals a little, and receives **experience** and usually gold. Usually 
 
 Somebody with enough experience reaches a new **level**. That brings more hit points and another talent point. The second level takes 100 experience, which is two or three fights.
 
-**When to go back to town?** When the potions are gone, or the row at the bottom says "Out of spells" or "Out of prayers". The dungeon stays as you left it, and rooms that have been won stay won.
+**When to go back to town?** When the potions are gone, or the row at the bottom says "Out of spells" or "Out of prayers". "Spells" (`B`) shows what everybody has left at any time, and says whether to rest. The dungeon stays as you left it, and rooms that have been won stay won.
 
 - The **Chapel** heals wounds. The inn does not.
 - The **Inn** brings back spells, prayers and arrows.

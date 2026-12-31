@@ -106,6 +106,7 @@ New to games like this? The **[Getting Started guide](docs/getting-started.md)**
 | `F` | Use what is in front | `1` to `9` | Choose an action |
 | `Space` | Jump | `G` | Defend |
 | `M` | Map | `Space` | End the turn |
+| `B` | Spells left, and whether to rest | `L` | What has happened |
 | `J` | Journal | `Esc` | Go back, or menu |
 | `Home` | Menu | `F1` to `F4`, or arrows | Choose a person |
 

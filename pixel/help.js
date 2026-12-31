@@ -349,6 +349,7 @@ const KEYS = [
     [
       ['J', 'Journal'],
       ['C', 'Person'],
+      ['B', 'Spells left'],
       ['T', 'Talents'],
       ['Home', 'Menu'],
       ['Esc', 'Back'],

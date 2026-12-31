@@ -197,6 +197,7 @@ Everything can be done with the mouse alone, and everything can be done with the
 | `F` or `Enter` | Go on |
 | `J` | Journal, in Vessen and in the halls |
 | `C` | The page about the person who is shown larger in [the row at the bottom](#the-row-at-the-bottom) |
+| `B` | [The spells of the party](#the-spells-of-the-party), except in a fight |
 | `T` | Talents. While a companion is waiting to talk, it opens that conversation instead. |
 | `Del` | Sound on or off, like the speaker at the upper right |
 | `Home` | Open or close the menu |
@@ -283,6 +284,7 @@ The same row stands at the bottom of the screen in Vessen, in the shops and in t
 - **One person larger**, with class, level, hit points, experience and weapon. A click on a portrait shows that person here. A second click on the same portrait, or a click on the large picture, opens [the page about them](#the-page-about-a-person). While something is waiting for the next fight, such as "Bless is ready", or runs low, such as "Low on arrows", a line about it takes turns with the experience.
 - **The gold and the healing potions.** In the halls there are two buttons here instead: a healing potion for whoever needs it most (`P`), and the camping gear (`R`). The gold then stands at the upper left. A button is dark while it cannot be used.
 - **"Bag"** (`C`) opens the page about the person who is shown larger.
+- **"Spells"** (`B`) opens [the spells of the party](#the-spells-of-the-party): what everybody has left to cast, and whether it is time to rest.
 - **"Talents"** (`T`) opens the [talents](#talents). It has a gold frame while there are points to spend.
 - **"Journal"** (`J`) opens the [journal](#the-journal), in Vessen and in the halls.
 
@@ -821,6 +823,22 @@ Spells, prayers, "Lay on Hands", "Miracle", "Pillar of Light", and everything th
 | **Hit points** | **Not healed** | All healed |
 | **How** | "Sleep" at the inn | The campfire at the bottom, or `R` |
 
+### The spells of the party
+
+"Spells" at the bottom, or `B`, shows everybody at once: hit points, and every spell, prayer, skill, arrow and knife with how many are left, such as "1/2". Green is untouched, gold is partly used and red is used up. Pointing at one says what it does.
+
+The box below says how the party stands:
+
+| It says | When |
+|---|---|
+| **Fully rested** | Nothing is used up |
+| **Ready for the next fight** | More than two thirds of the spells and of the prayers are left |
+| **Running low** | Two thirds or less of either are left, or somebody has a third or less of their arrows |
+| **Rest before the next fight** | A third or less of either is left, or somebody has nothing left to shoot or throw |
+| **Badly hurt** | Somebody has less than half of their hit points, and no rest is due |
+
+It also says whether there is camping gear. With gear, `R` leads from here to the camp. The page opens in Vessen, in the halls and before a fight. In a fight, the row at the bottom shows what is left.
+
 ### Choosing spells and prayers
 
 Mages and clerics choose after every rest, and before their first step into the abbey.
@@ -938,7 +956,7 @@ Everybody who is hired has a story, and there are two for each class.
 
 <p align="center"><img src="images/journal.png" width="720" alt="The journal, open at Quests"></p>
 
-"Journal" at the bottom, beside "Talents", or `J`, opens it in Vessen and in the halls.
+"Journal" at the bottom, below "Talents", or `J`, opens it in Vessen and in the halls.
 
 | Tab | What is in it |
 |---|---|
