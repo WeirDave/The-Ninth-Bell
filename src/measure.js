@@ -226,7 +226,10 @@ export const Measure = {
   },
   /** What an amount of experience of the older rules is worth here. */
   award(n) {
-    return this.px ? Math.max(n > 0 ? 1 : 0, Math.round(n * SHARE[Math.max(1, this.depthNow()) - 1])) : Math.round(n);
+    if (!this.px) return Math.round(n);
+    const d = Math.max(1, this.depthNow()),
+      share = d === 1 && this.levels?.l1?.v < 9 ? FORMER : SHARE[d - 1];
+    return Math.max(n > 0 ? 1 : 0, Math.round(n * share));
   },
   /** After a fight, whoever has fallen gets up with some of their hit points. The others catch their breath, unless the party only ran away. */
   breathe(won) {
@@ -250,3 +253,5 @@ export const EASE = 0.25;
 export const RESPITE = 0.2;
 /** How much of the older experience counts on each level, so that a party has the level that it has at the same point of the pixel version. */
 const SHARE = [0.04, 0.042, 0.05, 0.017, 0.0161, 0.0506];
+/** The same for a first level from before v4.129.0, which has fewer enemies. */
+const FORMER = 0.072;

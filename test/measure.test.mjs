@@ -325,3 +325,11 @@ test('a blow of the porter pushes, and a dead monk holds on to people', () => {
   old.g.riders(old.F[0], old.h, 1);
   assert.ok(!old.h.buffs.lame, 'not by the older rules');
 });
+test('a first level that somebody has already been to goes on giving the experience that it gave', () => {
+  const g = game('ordinary');
+  g.enter('l1');
+  assert.equal(g.levels.l1.v, 9);
+  assert.equal(g.award(1000), 40);
+  g.levels.l1.v = 8;
+  assert.equal(g.award(1000), 72);
+});
