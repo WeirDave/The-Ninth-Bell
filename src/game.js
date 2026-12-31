@@ -38,10 +38,10 @@ import {
 import { Casting } from './casting.js';
 import { Goods } from './goods.js';
 import { Doorway } from './doorway.js';
-import { Measure, STRENGTH } from './measure.js';
+import { Measure, STRENGTH, adopt } from './measure.js';
 import { Orders } from './orders.js';
 import { Battle } from './battle.js';
-import { NPCS, QUESTS, LORE, BANTER, TIPS } from './story.js';
+import { NPCS, QUESTS, LORE, BANTER, tipsOf } from './story.js';
 import { Saga, pagesOf, after, findId } from './saga.js';
 import { EVENTS } from '../pixel/story.js';
 import { PARTY, read } from '../pixel/journey.js';
@@ -270,7 +270,7 @@ export class Game {
       turns: null,
       mode: 'free',
       resumedT: -99,
-      diffId: 'standard',
+      diffId: 'ordinary',
       opt: { gfx: 'ultra', labels: true, speed: 1, text: 1, shake: 1, auto: { fight: true, hurt: true, done: true, danger: true } },
     });
     ui.g = this;
@@ -985,7 +985,7 @@ export class Game {
   prologue() {
     this.reset();
     this.mode = 'turns';
-    this.diffId = 'standard';
+    this.diffId = 'ordinary';
     this.seed = (Math.random() * 1e9) | 0;
     this.goldN = 0;
     this.quests = { main: 0, tam: 0, isaude: 0, iron: 0, ysolde: 0 };
@@ -1013,6 +1013,7 @@ export class Game {
     this.mode = mode;
     this.diffId = diffId;
     ch.maxHP = this.diff.maxHP;
+    if (this.px) adopt(ch);
     this.seed = (Math.random() * 1e9) | 0;
     this.goldN = 160;
     this.quests = { main: 0, tam: 0, isaude: 0, iron: 0, ysolde: 0 };
@@ -1075,7 +1076,7 @@ export class Game {
       ch.equip = { ...ch.equip, main: o.one.main, off: o.one.off || null };
       ch.alt = { main: o.two.main || null, off: o.two.off || null };
       delete ch.kit;
-    }
+    } else if (this.px && c === 'ranger') delete ch.equip.off; // it would never strike
     if (cantsFor(c)) ch.cant ||= cantsFor(c);
     if (isA(ch, 'mage') && !ch.known.length) ch.known = [...START_SPELLS.mage];
     this.learnPrayers(ch);
@@ -2488,7 +2489,7 @@ export class Game {
     }
     if (this.levelId === 'town' && id !== 'town' && this.unchosen()) return;
     this.ui.closeAll();
-    this.ui.fade(LEVELS[id].n, () => this.enter(id, at), TIPS[rnd.i(0, TIPS.length - 1)]);
+    this.ui.fade(LEVELS[id].n, () => this.enter(id, at), rnd.pick(tipsOf(this.px)));
     return true;
   }
   // ---- story API used by dialogue ----

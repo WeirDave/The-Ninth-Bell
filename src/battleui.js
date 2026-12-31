@@ -3,7 +3,7 @@ import { SPELLS } from './data.js';
 import { SKILLS, ROUND } from './combat.js';
 import { RULES } from './battle.js';
 import { portrait, foeFace } from './icons.js';
-import { LORE, TRAITS, traitsOf, range } from './lore.js';
+import { LORE, traitText, traitsOf, range } from './lore.js';
 import { MARKS } from './champions.js';
 import { clamp, dist } from './util.js';
 import { S } from './audio.js';
@@ -451,7 +451,7 @@ export const BattleUI = {
           .join(' to '),
       ),
       row = (n, v) => `<dt>${n}</dt><dd>${v}</dd>`,
-      T = traitsOf(f.mk).filter(t => K.t[t]);
+      T = traitsOf(f.mk, g.px).filter(t => K.t[t]);
     const hp = f.boss
         ? '<i>more than you have ever seen</i>'
         : k > 2
@@ -468,7 +468,7 @@ export const BattleUI = {
           : k < 3
             ? `Kill ${3 - k === 1 ? 'one' : 'two'} more to learn its armour class and exact hit points.`
             : '';
-    const html = `<h3>${esc(f.shown)}</h3>${f.boss && M.title ? `<h5>${esc(M.title)}</h5>` : ''}<p>${esc(LORE[f.mk].d)}</p><dl>${row('Hit points', hp)}${row('Damage', k > 0 ? `${dmg.join(', ')} a hit` : q)}${row('Armour class', k > 2 ? f.ac() : q)}${(o => (o ? row(`${esc(g.lead.name)}'s chance to hit`, `${o.pct}%, needs ${o.need}`) : ''))(g.lead ? g.hitChance(g.lead, f) : null)}</dl>${(f.champ || []).map(k => `<p class="tr"><b>${MARKS[k].n}.</b> ${MARKS[k].d}</p>`).join('')}${T.map(t => `<p class="tr">${TRAITS[t]}</p>`).join('')}${more ? `<p class="more">${more}</p>` : ''}`;
+    const html = `<h3>${esc(f.shown)}</h3>${f.boss && M.title ? `<h5>${esc(M.title)}</h5>` : ''}<p>${esc(LORE[f.mk].d)}</p><dl>${row('Hit points', hp)}${row('Damage', k > 0 ? `${dmg.join(', ')} a hit` : q)}${row('Armour class', k > 2 ? f.ac() : q)}${(o => (o ? row(`${esc(g.lead.name)}'s chance to hit`, `${o.pct}%, needs ${o.need}`) : ''))(g.lead ? g.hitChance(g.lead, f) : null)}</dl>${(f.champ || []).map(k => `<p class="tr"><b>${MARKS[k].n}.</b> ${MARKS[k].d}</p>`).join('')}${T.map(t => `<p class="tr">${traitText(t, g.px)}</p>`).join('')}${more ? `<p class="more">${more}</p>` : ''}`;
     if (this.loreH !== html) {
       E.innerHTML = html;
       this.loreH = html;

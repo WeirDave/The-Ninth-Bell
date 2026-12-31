@@ -5,6 +5,7 @@ import { MOST } from '../pixel/market.js';
 import { LINES } from '../pixel/story.js';
 import { rnd } from './util.js';
 import { START_SPELLS } from './data.js';
+import { adopt } from './measure.js';
 import { makeCharacter, canUse, specsFor, xpAt, CLASSES, RACES } from './rules.js';
 import { lookOf } from './looks.js';
 import { outfit, suggest, suitOf } from './classes.js';
@@ -32,15 +33,16 @@ const TINT = ['#3a3f4a', '#4a3a30', '#34423a', '#52343a', '#3c3a52', '#5a4a30'],
   TOP = ['#6b6762', '#5a2f1c', '#2e2119', '#8a5a34', '#b8863a', '#7a3a1c'];
 
 /** Somebody who would like to be paid for this. They are made at the first level, and join() raises them to `lv`. */
-function stranger({ cls, race, ab }, level, taken, lines, maxHP) {
+function stranger({ cls, race, ab }, level, taken, lines, maxHP, px) {
   const sex = rnd.pick(['f', 'm']);
   const name = nameFor(race, sex, taken);
   const align =
       cls === 'paladin' ? 'Lawful Good' : rnd.pick(['Neutral Good', ...(isA({ cls }, 'thief') ? ['Chaotic Good'] : ['Lawful Good'])]),
     spec = isA({ cls }, 'fighter') ? rnd.pick(specsFor(cls, race).filter(k => k !== 'bow')) : null;
   const look = lookOf(cls, race, sex, { hair: rnd.pick(TOP), cloth: rnd.pick(TINT) }),
-    ch = makeCharacter({ name, race, cls, sex, align, spec, look, maxHP, ab }),
-    k = suggest(ch),
+    ch = makeCharacter({ name, race, cls, sex, align, spec, look, maxHP, ab });
+  if (px) adopt(ch);
+  const k = suggest(ch),
     o = outfit(ch, k);
   ch.equip = { ...o.one };
   ch.alt = { ...o.two };
@@ -95,6 +97,7 @@ export const Inn = {
           taken,
           list.map(e => e.line),
           this.diff.maxHP,
+          this.px,
         );
       taken.push(q.ch.name);
       q.fee = feeOf({ cls, ab: q.ch.ab, level: q.lv }, { ab: this.hero.ch.ab });
