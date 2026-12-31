@@ -37,6 +37,7 @@ import { Speech } from '../../src/speech.js';
 import { Measure } from '../../src/measure.js';
 import { Saga } from '../../src/saga.js';
 import { Inn } from '../../src/inn.js';
+import { Drill } from '../../src/drill.js';
 import { Doorway } from '../../src/doorway.js';
 export { KIN } from '../../src/doorway.js';
 export * as SG from '../../src/saga.js';
@@ -65,6 +66,7 @@ export const MIXINS = {
   Speech,
   Saga,
   Inn,
+  Drill,
   Measure,
   ByKey,
 };
