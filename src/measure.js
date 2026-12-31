@@ -1,5 +1,6 @@
 // The numbers of a fight by the rules of the pixel version: people, enemies, how strong the enemies are, and experience.
-// A game follows them when its difficulty is one of `STRENGTH`. No screen offers these yet, so every game that is played still has the older rules.
+// A game follows them when its difficulty is one of `STRENGTH`, as every new one does. One that was begun with a difficulty of `DIFF` in data.js keeps
+// the older rules until it ends.
 import { FOES } from '../pixel/foes.js';
 import { needOf } from '../pixel/rules.js';
 import { STRENGTHS, GENTLE, ORDINARY, STRONGER, edgeOf } from '../pixel/danger.js';

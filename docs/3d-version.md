@@ -140,6 +140,8 @@ Nothing can be lost in it. Hit points, spells and potions are afterwards what th
 
 ## The party
 
+- **The same numbers as in the pixel version.** Hit points, armour class, damage, experience and the strength of enemies follow the [pixel version](user-manual.md), up to level 8. "Enemies" on the page where a character is made has the same three choices: Gentle, **Ordinary** and Stronger. It cannot be changed later. Nobody can die for good: whoever falls gets up after a fight that is won. If the whole party falls, it is carried back to Vessen and loses half of its gold.
+- **A game that was begun before v4.124.0** keeps the older rules and its difficulty until it ends, with levels up to 10, specialised fighters and fighting styles.
 - **Four people.** The party is the main character and up to three others, hired or companions.
 - **Hiring.** The game begins with 160 gold. Joss Tully stands outside the inn, the Eighth Bell: choose "Who is looking for work?", or click the inn. Eight people wait there, and others take their place after each trip into the abbey. Their dice decide what they are, as in the [pixel version](user-manual.md#the-inn). "Hire" shows the fee.
 - **A suggested party.** The inn marks the people who do what nobody in the party does yet: somebody in front, a healer, a mage and a thief. "Hire these three" hires them all.

@@ -1,6 +1,6 @@
 // How a battle unfolds: who is in it, what the party knows about them, when and why the game pauses, and what came of it.
 import * as THREE from 'three';
-import { LORE, TRAITS, traitsOf, count, cap, list, an, plural } from './lore.js';
+import { LORE, TRAITS, traitText, traitsOf, count, cap, list, an, plural } from './lore.js';
 import { clamp, damp, dist, d20 } from './util.js';
 import { inGroup } from './rules.js';
 import { isA } from '../pixel/classes.js';
@@ -79,15 +79,16 @@ export const Battle = {
     const K = this.know(f.mk);
     if (K.t[k]) return;
     K.t[k] = 1;
+    const said = traitText(k, this.px);
     if (this.world?.sees(f.x, f.z))
       this.log(
         `You have learned something about ${f.boss ? this.nameOf(f) : plural(this.nameOf(f), f.mk)}: ${
           f.boss
-            ? TRAITS[k]
+            ? said
                 .replace(/^Its\b/, 'His')
                 .replace(/^It\b/, 'He')
                 .replace(/\bit\b/g, 'him')
-            : TRAITS[k]
+            : said
         }`,
         'lore',
       );
@@ -112,7 +113,7 @@ export const Battle = {
       word = ab === 'wis' ? 'Wisdom' : 'Intelligence';
     if (r <= v(a)) {
       K.name = 1;
-      for (const t of traitsOf(f.mk)) K.t[t] = 1;
+      for (const t of traitsOf(f.mk, this.px)) K.t[t] = 1;
       this.log(`${a.name} recognises the ${see}. It is ${an(f.M.n)}|${word} check: rolled ${r}, needed ${v(a)} or less`, 'lore');
       this.fight.told = `${a.name} knows what this is: ${an(f.M.n)}.`;
     } else {

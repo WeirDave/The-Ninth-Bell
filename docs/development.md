@@ -249,7 +249,7 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `casting.js` | Aiming a spell, paying for it, and what each one does |
 | `goods.js` | Things on the floor, the inventory and the shops |
 | `sheet.js` | The numbers of a person by the rules of the pixel game |
-| `measure.js` | Fights by the rules of the pixel game: people, enemies, difficulty and experience. No screen offers it, so a new game has the numbers of `rules.js` and `data.js`, but a party from the pixel version brings it along. It is on when `diffId` is `gentle`, `ordinary` or `stronger` |
+| `measure.js` | Fights by the rules of the pixel game: people, enemies, difficulty and experience. Every new game follows them. A game that was begun before v4.124.0 has a `diffId` of `merciful`, `standard` or `grim`, and keeps the older numbers of `rules.js` and `data.js` |
 | `journey.js` | Translates a party and its story between this version and the record of `pixel/journey.js` |
 | `pixfinds.js` | Everything that can be carried in the pixel version, as things of this version and back |
 | `turns.js` | Turn-based fights |

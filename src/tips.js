@@ -137,7 +137,7 @@ export const SPELL = {
   ],
   spiritualHammer: [
     'A magic hammer keeps striking one enemy by itself.',
-    'It counts as magic, so it can hurt shadows and wights, which ordinary weapons cannot.',
+    'It counts as magic, so it can hurt creatures that ordinary weapons cannot.',
   ],
   aid: ['Gives one person extra hit points, and helps them to hit.', 'Cast it on your best fighter before a hard fight.'],
   prayer: [
@@ -427,11 +427,11 @@ export const STAT = {
   'Spells by level':
     'How many spells you can memorise at once. The first number is for level 1 spells, the next for level 2, and so on. All of them come back when you rest.',
 };
-/** What a fighter's chosen weapon means. */
-export const SPEC = {
-  sword: 'You begin with a longsword and a shield. More of the good weapons in the game are swords than anything else.',
-  axe: 'You begin with a battle axe and a shield.',
-  blunt: 'You begin with a mace and a shield. Blunt weapons are the best thing against skeletons.',
-  great: 'You begin with a greatsword. It hits very hard, but you cannot carry a shield.',
-  bow: 'You begin with a longbow, and with a sword and a shield in reserve. You fight best from a distance.',
+/** The numbers that mean something else by the rules of the pixel version. */
+const STAT_PX = {
+  'Armour class':
+    'How hard you are to hit. Lower is better. It comes from your class, your Dexterity, and whatever magic or work of the smith is in what you wear.',
+  Constitution: 'How tough you are. It gives you more hit points.',
+  Experience: 'You gain this by winning fights, exploring and finishing what people ask of you.',
 };
+export const statOf = (n, px) => (px && STAT_PX[n]) || STAT[n];

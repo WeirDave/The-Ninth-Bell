@@ -1,10 +1,12 @@
 // What each class chooses when a character is made: weapons, a fighting style, a ranger's sworn enemy and a thief's skill points.
 import { isA, partsOf } from '../pixel/classes.js';
 import { wears } from '../pixel/party.js';
-import { CLASSES, canUse, inGroup } from './rules.js';
+import { CLASSES, canUse, inGroup, needsBoth } from './rules.js';
+import { SAME } from './measure.js';
+import { WEAPONS } from '../pixel/weapons.js';
 import { BASES, mk } from './items.js';
 
-/** Fighting styles for warriors. derive() in rules.js and strike() in combat.js apply them. */
+/** Fighting styles for warriors by the older rules. derive() in rules.js applies them. The rules of the pixel version have none. */
 export const STYLES = {
   shield: {
     n: 'Weapon and Shield',
@@ -146,15 +148,22 @@ const ALT = {
   rogue: ['shortbow', 'sling', 'dart', 'shortsword', 'dagger', 'club'],
   wizard: ['dart', 'staff', 'sling', 'dagger'],
 };
-const can = (ch, L) => L.filter(k => canUse(ch, { base: k, props: {} }));
+/** What is worth knowing about a weapon, by the rules that somebody follows. */
+export const about = (k, measured) => (measured ? WEAPONS[SAME[k]].d : WEAPON[k]);
+/** By the rules of the pixel version, two of these may be the same weapon, and then the first of them is enough. The rarer ones have to be found or bought. */
+const can = (ch, L) =>
+  L.filter(k => canUse(ch, { base: k, props: {} })).filter(
+    (k, i, M) => !ch.measured || (!WEAPONS[SAME[k]].cost && M.findIndex(q => SAME[q] === SAME[k]) === i),
+  );
 const both = L => [...new Set(L.flat())];
-/** A fighter begins with what they are specialised in. Everybody else of two classes may choose from the weapons of either. */
-export const mains = ch => can(ch, isA(ch, 'fighter') ? MAIN[ch.spec] : both(partsOf(ch.cls).map(c => MAIN[c])));
+const ANY = ['sword', 'axe', 'blunt', 'great', 'bow'].flatMap(k => MAIN[k]);
+/** By the older rules a fighter begins with what they are specialised in. Everybody else of two classes may choose from the weapons of either. */
+export const mains = ch => can(ch, isA(ch, 'fighter') ? (ch.measured ? ANY : MAIN[ch.spec]) : both(partsOf(ch.cls).map(c => MAIN[c])));
 export const alts = (ch, main) => can(ch, both(partsOf(ch.cls).map(c => ALT[CLASSES[c].group]))).filter(k => k !== main);
 /** Whether somebody may carry a shield. Half a mage or half a thief may not. */
 const shields = ch => canUse(ch, { base: 'shield', props: {} });
 export const stylesFor = ch =>
-  inGroup(ch, 'warrior')
+  inGroup(ch, 'warrior') && !ch.measured
     ? Object.keys(STYLES).filter(k => (k !== 'great' || !['halfling', 'gnome'].includes(ch.race)) && (k !== 'shield' || shields(ch)))
     : [];
 const SUIT = {
@@ -188,7 +197,8 @@ export function suggest(ch) {
 /** What goes in the other hand. */
 function other(ch, main, style) {
   const b = BASES[main];
-  if (b.hands === 2 || b.range) return null;
+  if (needsBoth(ch, main) || b.range) return null;
+  if (ch.measured) return inGroup(ch, 'warrior', 'priest') && shields(ch) ? 'shield' : null;
   if (inGroup(ch, 'warrior')) {
     if (style === 'two' || (isA(ch, 'ranger') && !['single', 'shield'].includes(style)))
       return { sword: 'shortsword', axe: 'handaxe', blunt: 'hammer' }[b.grp] || 'dagger';

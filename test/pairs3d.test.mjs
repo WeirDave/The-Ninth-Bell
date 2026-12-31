@@ -173,7 +173,7 @@ test('every pair of every people that may have it can be made on the page, with 
     assert.equal(!!ch.pts, isA(ch, 'thief'));
     assert.equal(!!ch.sworn, isA(ch, 'ranger'));
     assert.equal(!!ch.spec, isA(ch, 'fighter'));
-    assert.equal(!!ch.style, isA(ch, 'fighter', 'ranger'));
+    assert.ok(!ch.style && ch.measured);
   }
 });
 test('changing to a people without pairs goes back to one class', () => {

@@ -20,41 +20,42 @@ export const RACES = {
     adj: {},
     classes: ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'],
     blurb:
-      'Humans can belong to any class. The human families of this valley have been buried in the abbey grounds for generations, and now all of their ancestors are awake.',
+      'Humans can belong to any class, and they have 4 extra hit points. The human families of this valley have been buried in the abbey grounds for generations, and now all of their ancestors are awake.',
   },
   elf: {
     name: 'Elf',
     adj: { dex: 1, con: -1 },
     classes: ['fighter', 'ranger', 'cleric', 'thief', 'mage'],
     blurb:
-      'Elves gain +1 to hit with swords and bows, and often notice secret doors as they pass. They have a 90% resistance to sleep and charm spells, and the touch of a ghoul cannot paralyse them.',
+      'Elves gain +1 to hit with every weapon, and often notice secret doors as they pass. The touch of a ghoul cannot paralyse them. They are quick but slender: 1 more Dexterity, and 1 less Constitution.',
   },
   halfelf: {
     name: 'Half-elf',
     adj: {},
     classes: ['fighter', 'ranger', 'cleric', 'thief', 'mage'],
-    blurb: 'Half-elves have a 30% resistance to sleep and charm spells, and they sometimes notice secret doors as they pass.',
+    blurb:
+      'Half-elves have 2 extra hit points and gain +1 on every saving throw. They sometimes notice secret doors as they pass, and they have no weakness.',
   },
   dwarf: {
     name: 'Dwarf',
     adj: { con: 1, cha: -1 },
     classes: ['fighter', 'cleric', 'thief'],
     blurb:
-      'A dwarf with a high Constitution is better at resisting poison and spells. Dwarves know stonework, and are good at finding traps and hidden doors. Ogres and trolls suffer −4 to hit them.',
+      'Dwarves have 2 extra hit points and gain +1 on every saving throw. They know stonework, and often notice secret doors as they pass. A dwarf who is a thief is good with locks and traps.',
   },
   gnome: {
     name: 'Gnome',
     adj: { int: 1, wis: -1 },
     classes: ['fighter', 'cleric', 'thief', 'mage'],
     blurb:
-      'A gnome with a high Constitution is better at resisting spells. Gnomes are good with locks and machinery, and gnolls, ogres and trolls suffer −4 to hit them.',
+      'Gnomes gain +2 on every saving throw, more than anybody else. They are the only people with 1 more Intelligence, so they make the best mages. A gnome who is a thief is good with locks and traps.',
   },
   halfling: {
     name: 'Halfling',
     adj: { dex: 1, str: -1 },
     classes: ['fighter', 'cleric', 'thief'],
     blurb:
-      'Halflings gain +1 to hit with slings and thrown weapons, and they move very quietly. A halfling with a high Constitution is better at resisting poison and spells.',
+      'Halflings are small and hard to hit: their armour class is 1 point better. They have 1 more Dexterity and 1 less Strength. A halfling who is a thief moves and hides better than anybody else.',
   },
 };
 export const CLASSES = {
@@ -66,7 +67,7 @@ export const CLASSES = {
     min: { str: 9 },
     xp: [0, 2000, 4000, 8000, 16000, 32000, 64000, 125000, 250000, 500000],
     blurb:
-      'Fighters have the best hit number and can wear the heaviest armour. They are the only class that can specialise in a weapon, which gives them +1 to hit, +2 damage and three attacks every two rounds. A fighter who specialises in bows gains +2 to hit at close range instead.',
+      'Fighters stand in front. They have the most hit points and the best armour class, and they can use nearly every weapon. They can throw an enemy to the ground, or strike everybody within reach at once.',
   },
   paladin: {
     name: 'Paladin',
@@ -76,7 +77,7 @@ export const CLASSES = {
     min: { str: 12, con: 9, wis: 13, cha: 17 },
     xp: [0, 2250, 4500, 9000, 18000, 36000, 75000, 150000, 300000, 600000],
     blurb:
-      'Paladins gain +2 on every saving throw, and they can heal by laying on hands. Evil creatures suffer −1 to hit when they are near a paladin. From third level, a paladin can also turn the undead.',
+      'Paladins stand in front as well as fighters do, and they resist harm better. They can heal by laying on hands. Evil creatures suffer −1 to hit when they are near a paladin. From third level, a paladin can also turn the undead.',
   },
   ranger: {
     name: 'Ranger',
@@ -86,7 +87,7 @@ export const CLASSES = {
     min: { str: 13, dex: 13, con: 14, wis: 14 },
     xp: [0, 2250, 4500, 9000, 18000, 36000, 75000, 150000, 300000, 600000],
     blurb:
-      'Rangers in light armour can fight with two weapons without any penalty. Each ranger has a sworn enemy, and gains +4 to hit it. Rangers can also track nearby enemies, which appear on the map.',
+      'Rangers are as good with a bow as with a blade, and quick on their feet. Each ranger has a sworn enemy, and gains +4 to hit it. Rangers can also track nearby enemies, which appear on the map.',
   },
   cleric: {
     name: 'Cleric',
@@ -116,7 +117,7 @@ export const CLASSES = {
     min: { int: 9 },
     xp: [0, 2500, 5000, 10000, 20000, 40000, 60000, 90000, 135000, 250000],
     blurb:
-      'Mages wear no armour and have very few hit points, but in time they will command the most powerful magic of all. Every mage here is a specialist, with one extra spell of each level. They can also throw three darts in a round.',
+      'Mages wear no armour and have very few hit points, but in time they will command the most powerful magic of all. They have to stand well back, behind somebody stronger.',
   },
 };
 /** The six classes that stand alone, in the order of the list. */
@@ -414,13 +415,13 @@ export function derive(ch, buffs = {}) {
   return measured(
     ch,
     { ...was, quick },
-    older({ ...ch, tal: [], talents: [] }),
+    older({ ...ch, tal: [], talents: [], bond: 0 }),
     k => propSum(ch, k),
     i => BASES[i.base],
     buffs,
   );
 }
-/** The same by the older rules, which every game still has. See measure.js for the others. */
+/** The same by the older rules, which a game from before version 4.124.0 still has. See measure.js for the others. */
 function older(ch, buffs = {}) {
   const T = k => has(ch, k);
   const { ab, ex } = abilities(ch, buffs),

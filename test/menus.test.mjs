@@ -334,14 +334,14 @@ test('"Choose for me" makes a character that the rules allow, and keeps a name t
   const seen = new Set();
   ui.open('create');
   for (let i = 0; i < 60; i++) {
-    ui.cr.diff = 'grim';
+    ui.cr.diff = 'stronger';
     U.btn('Choose for me').click();
     const K = ui.cr;
     seen.add(K.cls);
     assert.ok(M.R.RACES[K.race].classes.includes(K.cls));
     assert.ok(M.R.qualifies(K.cls, K.race, K.ab));
     assert.ok(K.name);
-    assert.equal(K.diff, 'grim');
+    assert.equal(K.diff, 'stronger');
     ui.open('choose');
     let begun = 0;
     ui.begin = () => {
@@ -362,10 +362,9 @@ test('every choice has one that is recommended', () => {
   const { ui, $$ } = open();
   ui.open('create');
   for (const r of $$('.create .row'))
-    if (/^(Race|Class|Specialised in|Difficulty|Fights)$/.test(r.ariaLabel))
-      assert.equal(r.querySelectorAll('.rec').length, 1, r.ariaLabel);
+    if (/^(Race|Class|Enemies|Fights)$/.test(r.ariaLabel)) assert.equal(r.querySelectorAll('.rec').length, 1, r.ariaLabel);
   ui.open('choose');
-  assert.equal($$('.choose .rec').length, 3);
+  assert.equal($$('.choose .rec').length, 2);
   ui.cr.cls = 'mage';
   ui.open('choose');
   assert.equal($$('.choose .rec').length, 2 + 4 + 2);
@@ -379,21 +378,26 @@ test('before "Begin" the player reads everything that can be lost for good, and 
     U.ui.open('choose');
     return U.$('.lost').textContent;
   };
+  // Somebody can still die in a game that was begun with the older rules, but nobody can begin one.
   for (const [d, dies] of [
+    ['gentle', false],
+    ['ordinary', false],
+    ['stronger', false],
     ['merciful', false],
     ['standard', true],
     ['grim', true],
   ]) {
-    const t = said(d),
-      U = await playing('fighter'),
+    const U = await playing('fighter'),
       { g } = U;
     g.diffId = d;
     const b = g.party[1],
       con = b.ch.ab.con;
-    assert.match(t, /cannot be chosen again/);
-    assert.match(t, /half of your gold/);
-    assert.equal(/dies at −10/.test(t), dies);
-    assert.equal(/Constitution/.test(t), dies);
+    if (g.px) {
+      const t = said(d);
+      assert.match(t, /cannot be chosen again/);
+      assert.match(t, /half of your gold/);
+      assert.match(t, /Nobody in the party can die/);
+    }
     g.fall(b);
     b.hp = -10;
     g.fall(b);

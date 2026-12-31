@@ -6,8 +6,6 @@ import {
   CLASSES,
   SINGLE,
   ALIGN,
-  SPECS,
-  specsFor,
   castersOf,
   slotsOf,
   inGroup,
@@ -27,7 +25,7 @@ import {
   nextSpells,
 } from './rules.js';
 import { mk, BASES, displayName, isMagic, VENDORS, buyerOf, gemText } from './items.js';
-import { SPELLS, CANTRIPS, CANTS, START_SPELLS, DIFF, LEVELS, ORDER } from './data.js';
+import { SPELLS, CANTRIPS, CANTS, START_SPELLS, LEVELS, ORDER } from './data.js';
 import { NPCS, QUESTS } from './story.js';
 import { OPENING, ARRIVAL, goalOf } from './saga.js';
 import { FINDS } from './finds.js';
@@ -40,7 +38,7 @@ import {
   THIEVING,
   POINTS,
   LEVEL_POINTS,
-  WEAPON,
+  about,
   mains,
   alts,
   stylesFor,
@@ -49,13 +47,13 @@ import {
   addPoints,
   pointsAt,
 } from './classes.js';
-import { SPELL, SKILL, EFFECT, STAT, SPEC, dice, feet, now, how, words, inRounds } from './tips.js';
+import { SPELL, SKILL, EFFECT, STAT, statOf, dice, feet, now, how, words, inRounds } from './tips.js';
 import { Game } from './game.js';
 import { flushFolder, folder, reconnect } from '../pixel/folder.js';
-import { losses } from './losses.js';
+import { LOSSES } from './losses.js';
 import { VERSION_NOW } from '../pixel/versions.js';
 import { WEAPONS } from '../pixel/weapons.js';
-import { SAME } from './measure.js';
+import { SAME, STRENGTH, adopt } from './measure.js';
 import { drawAbout } from './about.js';
 import { drawHelpPage } from './helppage.js';
 import { AUTO } from './orders.js';
@@ -1348,7 +1346,7 @@ export class UI {
           fire: v => `${v} fire damage`,
           cold: v => `${v} cold damage`,
           vsUndead: v => `${sg(v)} to hit and damage against undead`,
-          silver: () => 'Silvered: harms wights, which iron cannot',
+          silver: () => (this.g.px ? 'Silvered, which makes it worth more' : 'Silvered: harms wights, which iron cannot'),
           drain: v => `Returns ${v} hit point${v > 1 ? 's' : ''} with each hit`,
           save: v => `${sg(v)} on saving throws`,
           hp: v => `${sg(v)} hit points`,
@@ -1530,7 +1528,7 @@ export class UI {
     doll.append(sw);
     body.append(doll);
     const st = el('div', 'stats');
-    const ex = s.ab.str === 18 && s.ex ? `18/${s.ex === 100 ? '00' : String(s.ex).padStart(2, '0')}` : s.ab.str;
+    const ex = s.ab.str === 18 && s.ex && !c.measured ? `18/${s.ex === 100 ? '00' : String(s.ex).padStart(2, '0')}` : s.ab.str;
     const w = s.w;
     st.innerHTML = `<h3>${esc(c.name)}</h3><p class="sub">${RACES[c.race].name} ${CLASSES[c.cls].name}, level ${c.level}. ${c.align}</p><dl class="abil">${ABIL.map(k => `<dt>${ABIL_NAME[k]}</dt><dd class="${s.ab[k] > c.ab[k] ? 'up' : s.ab[k] < c.ab[k] ? 'dn' : ''}">${k === 'str' ? ex : s.ab[k]}</dd>`).join('')}</dl><div class="big"><div><b>${s.ac}</b>Armour class</div><div><b>${s.thac0 - s.hit}</b>Hit number</div><div><b>${a.hp | 0}<small>/${a.maxhp}</small></b>Hit points</div></div><dl><dt>${w.n}</dt><dd>${w.d}${s.dmg ? sg(s.dmg) : ''}</dd><dt>Attacks a round</dt><dd>${rate(s.apr)}${s.offhand ? ' +1' : ''}</dd>${SAVE_NAME.map((n, i) => `<dt>${n}</dt><dd>${s.saves[i]}</dd>`).join('')}${s.skills ? `<dt>Open locks</dt><dd>${s.skills.ol}%</dd><dt>Find and remove traps</dt><dd>${s.skills.ft}%</dd><dt>Move silently</dt><dd>${s.skills.ms}%</dd><dt>Hide in shadows</dt><dd>${s.skills.hs}%</dd>` : ''}<dt>Lore</dt><dd>${loreOf(a)}</dd><dt>Experience</dt><dd>${c.xp.toLocaleString()}</dd><dt>Next level</dt><dd>${xpNext(c) === Infinity ? 'None' : xpNext(c).toLocaleString()}</dd></dl>`;
     body.append(st);
@@ -1626,7 +1624,7 @@ export class UI {
     for (const e of m.querySelectorAll('dt, .big > div')) {
       const big = e.tagName !== 'DT',
         n = (big ? e.lastChild.textContent : e.textContent).trim(),
-        t = STAT[n];
+        t = statOf(n, this.g.px);
       if (!t) continue;
       const f = () => `<b>${n}</b><p>${t}</p>`;
       e._tip = f;
@@ -1642,7 +1640,7 @@ export class UI {
       need = this.unset(c),
       L = [],
       tl = isA(c, 'thief') ? a.st.skills : null;
-    if (c.style) L.push([STYLES[c.style].n, STYLES[c.style].d]);
+    if (c.style && !c.measured) L.push([STYLES[c.style].n, STYLES[c.style].d]);
     if (c.sworn) L.push([`Sworn enemy: ${SWORN[c.sworn].n}`, `You gain +4 to hit them. ${SWORN[c.sworn].d}`]);
     if (tl && c.pts) for (const [k, q] of Object.entries(THIEVING)) L.push([`${q.n}: ${tl[k]}%`, q.d]);
     if (!L.length && !need.length) return;
@@ -2100,7 +2098,7 @@ export class UI {
     if (!it.known) return 'Unidentified';
     if (it.pix && it.uniq) return it.desc;
     if (this.g.px && B.t === 'weapon') return this.pixArm(it)[0];
-    if (this.g.px && ['armor', 'shield'].includes(B.t))
+    if (this.g.px && ['armor', 'shield', 'helm'].includes(B.t))
       return p ? `Improves armour class by ${p}` : 'It protects no better than what everybody wears';
     if (B.t === 'weapon') return `${B.d}${p ? '+' + p : ''} damage${B.hands === 2 ? ', two-handed' : ''}${B.range ? ', shoots' : ''}`;
     if (B.t === 'armor') return `Armour class ${B.ac - p}`;
@@ -2237,7 +2235,7 @@ export class UI {
     ]) {
       const r = C?.rows.find(q => q.n === n),
         d = el('div', '', `<b>${v}${r ? ` <i class="${r.good ? 'up' : 'dn'}">→ ${r.to}</i>` : ''}</b>${n}`);
-      d._tip = () => (STAT[n] ? `<b>${n}</b><p>${STAT[n]}</p>` : '');
+      d._tip = () => (STAT[n] ? `<b>${n}</b><p>${statOf(n, this.g.px)}</p>` : '');
       N.append(d);
     }
     you.append(N);
@@ -3027,7 +3025,7 @@ export class UI {
       el(
         'p',
         'note',
-        'Being carried back to Vessen costs you half of your gold. The first two times it happens, you also lose a point of Constitution. Brother Anselm will make sure that you have at least four healing potions when you wake.',
+        `Being carried back to Vessen costs you half of your gold.${g.safe ? '' : ' The first two times it happens, you also lose a point of Constitution.'} Brother Anselm will make sure that you have at least four healing potions when you wake.`,
       ),
     );
   }
@@ -3145,8 +3143,7 @@ export class UI {
         cls: 'fighter',
         sex: 'f',
         align: 'Neutral Good',
-        spec: 'sword',
-        diff: 'standard',
+        diff: 'ordinary',
         mode: 'turns',
         name: '',
         swap: null,
@@ -3154,10 +3151,6 @@ export class UI {
       }),
       LK = lookOf(K.cls, K.race, K.sex, K.look);
     if (!K.ab) K.ab = rollFor(K.cls, K.race);
-    const fitSpec = () => {
-      const L = specsFor(K.cls, K.race);
-      if (isA(K, 'fighter') && !L.includes(K.spec)) K.spec = L[0];
-    };
     const p = el('section', 'create');
     m.append(p);
     const seg = (L, cur, f, rec) => {
@@ -3224,10 +3217,8 @@ export class UI {
         K.race,
         v => {
           K.race = v;
-          if (K.spec === 'great' && ['halfling', 'gnome'].includes(v)) K.spec = 'sword';
           if (!RACES[v].classes.includes(K.cls)) K.cls = 'fighter';
           if (!RACES[v].classes.some(isPair)) K.pairs = 0;
-          fitSpec();
           if (!qualifies(K.cls, v, K.ab)) K.ab = rollFor(K.cls, v);
         },
         'human',
@@ -3271,7 +3262,6 @@ export class UI {
             K.swap = null;
           }
           K.cls = v;
-          fitSpec();
           if (v === 'paladin') K.align = 'Lawful Good';
           else if (!mayAlign(v, K.align)) K.align = 'Neutral Good';
         },
@@ -3286,27 +3276,11 @@ export class UI {
           : `${K.pairs ? BOTH + ' ' : ''}You are still a ${CLASSES[K.cls].name.toLowerCase()} until you choose another class.`,
       ),
     );
-    if (isA(K, 'fighter'))
-      row(
-        'Specialised in',
-        seg(
-          specsFor(K.cls, K.race)
-            .map(k => [k, SPECS[k]])
-            .map(([k, n]) => [k, n, 0, `<b>${n}</b><p>${SPEC[k]}</p>`]),
-          K.spec,
-          v => (K.spec = v),
-          'sword',
-        ),
-      );
     const A = el('div', 'ab');
     for (const a of ABIL) {
       const v = K.ab[a] + (RACES[K.race].adj[a] || 0),
         ok = CLASSES[K.cls].prime.includes(a);
-      const b = el(
-        'button',
-        (K.swap === a ? 'on' : '') + (ok ? ' prime' : ''),
-        `<b>${v}${a === 'str' && v === 18 && inGroup(K, 'warrior') && K.race !== 'halfling' ? '<small>/??</small>' : ''}</b>${ABIL_NAME[a]}`,
-      );
+      const b = el('button', (K.swap === a ? 'on' : '') + (ok ? ' prime' : ''), `<b>${v}</b>${ABIL_NAME[a]}`);
       b.ariaLabel = `${ABIL_NAME[a]} ${v}`;
       b.ariaPressed = K.swap === a;
       b.onclick = () => {
@@ -3329,7 +3303,7 @@ export class UI {
         this.draw();
       };
       b._tip = () =>
-        `<b>${ABIL_NAME[a]}</b><p>${{ str: 'Strength helps you to hit harder and more often in melee, and to break open locks.', dex: 'Dexterity makes you harder to hit, and improves your aim with missiles and your skills as a thief.', con: 'Constitution gives you more hit points at every level.', int: 'Intelligence helps a mage to learn new spells.', wis: 'Wisdom gives a cleric extra spells, and helps everyone to resist magic.', cha: 'Charisma gets you better prices from the merchants in town, both when you buy and when you sell.' }[a]}</p><p class="sub">Click on two scores to swap them.</p>`;
+        `<b>${ABIL_NAME[a]}</b><p>${{ str: 'Strength helps you to hit harder and more often in melee, and to break open locks.', dex: 'Dexterity makes you harder to hit, and improves your aim with missiles and your skills as a thief.', con: 'Constitution gives you more hit points.', int: 'Intelligence makes the spells of a mage stronger and surer, and helps to learn new ones.', wis: 'Wisdom gives a cleric extra spells, and helps everybody with saving throws.', cha: 'Charisma gets you better prices from the merchants in town, both when you buy and when you sell.' }[a]}</p><p class="sub">Click on two scores to swap them.</p>`;
       A.append(b);
     }
     row('Abilities', A);
@@ -3380,14 +3354,14 @@ export class UI {
       lr.append(b);
     }
     row(
-      'Difficulty',
+      'Enemies',
       seg(
-        Object.entries(DIFF).map(([k, v]) => [k, v.n]),
+        Object.entries(STRENGTH).map(([k, v]) => [k, v.n]),
         K.diff,
         v => (K.diff = v),
-        'standard',
+        'ordinary',
       ),
-      el('p', 'note', DIFF[K.diff].d),
+      el('p', 'note', STRENGTH[K.diff].d),
     );
     row(
       'Fights',
@@ -3402,8 +3376,8 @@ export class UI {
     const f = el('footer'),
       what =
         {
-          fighter: 'weapons and style',
-          paladin: 'weapons and style',
+          fighter: 'weapons',
+          paladin: 'weapons',
           ranger: 'weapons and enemy',
           cleric: 'prayers and weapons',
           thief: 'skills and weapons',
@@ -3438,7 +3412,6 @@ export class UI {
       pick: null,
       pairs: 0,
       look: { hair: tint(HAIR), cloth: tint(CLOTH) },
-      spec: rnd.pick(Object.keys(SPECS).filter(k => k !== 'great' || !['halfling', 'gnome'].includes(race))),
     });
     if (!K.own) K.name = nameFor(race, sex);
     S.dice();
@@ -3510,16 +3483,19 @@ export class UI {
     p.append(G);
   }
   weaponTile(k) {
-    const b = BASES[k],
-      d_ = b.range
-        ? `Reaches ${feet(b.range)}. ${b.rof === 1 ? 'One attack' : `${b.rof === 2 ? 'Two' : 'Three'} attacks`} a round.`
-        : `${b.hands === 2 ? 'Needs both hands.' : 'Used in one hand.'} ${b.sf < 5 ? 'Quick.' : b.sf > 7 ? 'Slow.' : ''}`;
+    const it = mk(k),
+      b = BASES[k],
+      [harm, ...more] = this.pixArm(it),
+      why = about(k, true);
     return {
       k,
-      i: `<img class="wi" src="${itemIcon(mk(k))}" alt="">`,
+      i: `<img class="wi" src="${itemIcon(it)}" alt="">`,
       n: b.n,
-      s: `${b.d} damage. ${WEAPON[k]}`,
-      t: `<b>${b.n}</b><p class="wh">${WEAPON[k]}</p><p>${dice(b.d)} damage, or ${b.dl === b.d ? 'the same' : dice(b.dl)} against large creatures.</p><p>${d_}</p>`,
+      s: `${harm}. ${why}`,
+      t: `<b>${b.n}</b><p class="wh">${why}</p>${[dice(harm), b.range && `Reaches ${feet(b.range)}`, ...more]
+        .filter(Boolean)
+        .map(q => `<p>${q}</p>`)
+        .join('')}`,
     };
   }
   styleTiles(c) {
@@ -3598,7 +3574,7 @@ export class UI {
                 ]),
               ),
             }),
-      key = [ch.spec, ch.race].join(),
+      key = ch.race,
       W = suggest(ch);
     if (Q.key !== key) Object.assign(Q, suggest(ch), { key });
     const p = el('section', 'panel choose');
@@ -3629,9 +3605,7 @@ export class UI {
     const W0 = el(
       'div',
       'lost',
-      `<h3>Before you begin: what can be lost for good</h3><ul>${losses(K.diff)
-        .map(s => `<li>${s}</li>`)
-        .join('')}</ul>`,
+      `<h3>Before you begin: what can be lost for good</h3><ul>${LOSSES.map(s => `<li>${s}</li>`).join('')}</ul>`,
     );
     W0.role = 'note';
     p.append(W0);
@@ -3739,7 +3713,7 @@ export class UI {
     head('First weapon');
     note(
       isA(K, 'fighter')
-        ? `You are specialised in ${SPECS[ch.spec].toLowerCase()}. To see other weapons, go back and change what you are specialised in.`
+        ? 'This is the weapon in your hand when the story begins. You can use nearly every other weapon that you find or buy.'
         : 'This is the weapon in your hand when the story begins. You can buy or find others.',
     );
     this.oneOf(
@@ -3749,27 +3723,10 @@ export class UI {
       k => {
         Q.main = k;
         if (Q.alt === k) Q.alt = alts(ch, k)[0];
-        if (Q.style && !STYLES[Q.style].fits(BASES[k])) Q.style = Object.keys(STYLES).find(q => STYLES[q].fits(BASES[k]));
         re();
       },
       W.main,
     );
-    if (Q.style) {
-      head('Fighting style');
-      note(
-        'This is how you have been trained to fight. You can carry other weapons, but the style helps only when you fight in this way. You cannot change it later.',
-      );
-      this.oneOf(
-        p,
-        this.styleTiles(ch),
-        Q.style,
-        k => {
-          Q.style = k;
-          re();
-        },
-        W.style,
-      );
-    }
     head('Weapon in reserve');
     note('You carry this as well, and you can change to it at any time by pressing ' + this.keyOf('swap') + '.');
     this.oneOf(
@@ -3787,15 +3744,8 @@ export class UI {
         [q.main, q.off]
           .filter(Boolean)
           .map(i => i.name)
-          .join(' and '),
-      fit = !Q.style || STYLES[Q.style].fits(BASES[Q.main]) || STYLES[Q.style].fits(BASES[Q.alt]);
-    p.append(
-      el(
-        'p',
-        'sumup' + (fit ? '' : ' odd'),
-        `You will begin with: <b>${names(o.one)}</b>, and in reserve: <b>${names(o.two)}</b>.${fit ? '' : ` Neither of these suits ${STYLES[Q.style].n}, so your fighting style will not help you yet.`}`,
-      ),
-    );
+          .join(' and ');
+    p.append(el('p', 'sumup', `You will begin with: <b>${names(o.one)}</b>, and in reserve: <b>${names(o.two)}</b>.`));
     const f = el('footer'),
       go = this.btn(
         'Begin',
@@ -3945,14 +3895,12 @@ export class UI {
         sex: K.sex,
         align: K.align,
         ab: K.ab,
-        spec: K.spec,
         look,
-        maxHP: K.diff === 'merciful',
       }),
       Q = K.pick?.cls === K.cls ? K.pick : null;
+    adopt(ch);
     if (Q?.main && !pv) {
-      ch.kit = { main: Q.main, alt: Q.alt, style: Q.style };
-      if (Q.style) ch.style = Q.style;
+      ch.kit = { main: Q.main, alt: Q.alt };
       if (Q.sworn) ch.sworn = Q.sworn;
       if (Q.pts) ch.pts = { ...Q.pts };
     }

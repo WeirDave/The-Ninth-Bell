@@ -1,4 +1,4 @@
-// Fights by the rules of the pixel version: the numbers must be the same in both versions, and nobody may meet them who has not chosen them.
+// Fights by the rules of the pixel version: the numbers must be the same in both versions, and a game from before them must keep the older ones.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, fakeUI, clock } from './sim/load.mjs';
@@ -11,7 +11,7 @@ import { full } from '../pixel/sheet.js';
 import { armsOf } from '../pixel/weapons.js';
 import { growth } from '../pixel/saga.js';
 const M = await load(),
-  { R, I, D, MS } = M,
+  { R, I, D, MS, C } = M,
   AB = { str: 17, dex: 15, con: 16, int: 17, wis: 16, cha: 17 };
 const make = (cls, race = 'human', level = 1) =>
   R.makeCharacter({ name: 'Ada', race, cls, spec: cls === 'fighter' ? 'sword' : null, ab: { ...AB }, exStr: 50, look: {}, level });
@@ -25,7 +25,7 @@ const game = (diff, cls = 'fighter', level = 1) => {
   return g;
 };
 
-test('no difficulty that is offered follows these rules', () => {
+test('a game that was begun with a difficulty of the older rules keeps them', () => {
   assert.deepEqual(Object.keys(D.DIFF), ['merciful', 'standard', 'grim']);
   for (const k in D.DIFF) {
     const g = game(k);
@@ -185,4 +185,48 @@ test('nobody goes down alone', () => {
   g.travel('l1');
   clock.run(3);
   assert.equal(g.levelId, 'town');
+});
+
+test('every new game follows these rules, and the names of how strong the enemies are come from the pixel version', async () => {
+  const { STRENGTHS, ORDINARY: usual } = await import('../pixel/danger.js');
+  assert.deepEqual(
+    Object.values(MS.STRENGTH).map(q => q.n),
+    STRENGTHS.map(q => q.n),
+  );
+  assert.equal(MS.STRENGTH.ordinary.tough, usual);
+  for (const k in MS.STRENGTH)
+    for (const cls of ['fighter', 'ranger', 'mage']) {
+      const g = game(k, cls);
+      assert.ok(g.px && g.safe);
+      for (const a of g.party) {
+        assert.ok(a.ch.measured, a.name);
+        assert.equal(a.maxhp, full({ ...a.ch, talents: [], finds: [], plus: { w: 0, a: 0 } }).max, `${cls}: ${a.name}`);
+      }
+      const L = g.atInn();
+      assert.ok(L.every(e => e.ch.measured && !e.ch.style));
+      assert.ok(g.save('1'));
+      assert.ok(g.load('1'));
+      assert.ok(g.px && g.party.every(p => p.ch.measured));
+    }
+});
+test('a companion who trusts somebody completely hits more often by these rules too', () => {
+  const ch = MS.adopt(make('fighter'));
+  ch.equip = { main: I.mk('longsword') };
+  assert.equal(R.derive({ ...ch, bond: 1 }).hit, R.derive(ch).hit + 1);
+});
+test('nothing is offered that does nothing by these rules', () => {
+  for (const cls of Object.keys(R.CLASSES)) {
+    const race = cls.includes('+') ? 'halfelf' : 'human';
+    if (!R.RACES[race].classes.includes(cls)) continue;
+    const ch = MS.adopt(make(cls, race)),
+      L = C.mains(ch);
+    assert.deepEqual(C.stylesFor(ch), []);
+    assert.equal(new Set(L.map(k => MS.SAME[k])).size, L.length, 'the same weapon twice');
+    assert.ok(L.length > 1 && L.every(k => !WEAPONS[MS.SAME[k]].cost), cls);
+    for (const main of L)
+      for (const alt of C.alts(ch, main)) {
+        const o = C.outfit(ch, { main, alt });
+        for (const s of [o.one, o.two]) if (s.off) assert.equal(I.BASES[s.off.base].t, 'shield');
+      }
+  }
 });
