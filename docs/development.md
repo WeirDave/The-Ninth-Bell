@@ -259,6 +259,7 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `talentui.js` | The page with the talents |
 | `ui.js`, `panels.js` | Everything that is drawn in HTML |
 | `tips.js` | What the tooltips say |
+| `helppage.js` | The page "Help" |
 | `help.js`, `about.js`, `losses.js` | "How to play", "About", and what a new game says about losing |
 | `keys.js`, `bykey.js`, `access.js` | Which key does what, playing without a mouse, and what a screen reader is told |
 | `die.js` | The hit die of a new level |

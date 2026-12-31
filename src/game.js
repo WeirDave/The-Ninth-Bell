@@ -688,7 +688,7 @@ export class Game {
         u.draw();
         return;
       }
-      if (k === 'escape') return u.panel === 'keys' ? u.open('settings') : u.modal() ? u.closeAll() : u.open('menu');
+      if (k === 'escape') return u.parent() ? u.open(u.parent()) : u.modal() ? u.closeAll() : u.open('menu');
       if (u.lock()) return;
       if (act === 'save') {
         if (this.trySave()) this.toast('Saved');

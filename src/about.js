@@ -1,11 +1,11 @@
-// The page "About", which the title leads to. It says the same as the one of the pixel version, and names what is included here.
-import { credits, HELP, LICENSES } from '../pixel/credits.js';
+// The page "About", which "Help" leads to. It says the same as the one of the pixel version, and names what is included here.
+import { credits, LICENSES } from '../pixel/credits.js';
 import { VERSION_NOW } from '../pixel/versions.js';
+import { go } from './helppage.js';
 
 export function drawAbout(ui, m) {
   const p = ui.frameP(m, 'About The Ninth Bell', 'menu about'),
-    list = document.createElement('dl'),
-    nav = document.createElement('p');
+    list = document.createElement('dl');
   const add = (tag, s) => {
     const e = document.createElement(tag);
     e.textContent = s;
@@ -15,20 +15,9 @@ export function drawAbout(ui, m) {
     add('dt', name);
     add('dd', says);
   }
-  for (const [name, to] of [
-    ['Get help', HELP],
-    ['Licenses', LICENSES],
-  ]) {
-    const a = document.createElement('a');
-    a.href = to;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.textContent = name;
-    nav.append(a);
-  }
   p.append(
     list,
-    nav,
-    ui.btn('Back', () => ui.open('title'), 'sm'),
+    ui.btn('Licenses', () => go(LICENSES), 'sm'),
+    ui.btn('Back', () => ui.open('aid'), 'sm'),
   );
 }

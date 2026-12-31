@@ -9,7 +9,7 @@ test('Escape goes back one step on every panel of the title', () => {
   assert.equal(ui.panel, 'title');
   key('Escape');
   assert.equal(ui.panel, 'title');
-  for (const p of ['create', 'settings', 'help', 'saves', 'again', 'update']) {
+  for (const p of ['create', 'settings', 'help', 'aid', 'saves', 'again', 'update']) {
     ui.open(p, 'load');
     key('Escape');
     assert.equal(ui.panel, 'title', p);
@@ -79,7 +79,7 @@ function go(U, name, press = 'Enter') {
 test('every panel gives every control a name, a state and a place for the keyboard', async () => {
   const U = open(),
     { ui, doc } = U;
-  for (const p of ['title', 'again', 'create', 'choose', 'settings', 'help', 'saves']) {
+  for (const p of ['title', 'again', 'create', 'choose', 'settings', 'help', 'aid', 'about', 'saves']) {
     ui.open(p, 'load');
     assert.deepEqual(audit(doc), [], p);
   }
@@ -107,6 +107,8 @@ test('every panel gives every control a name, a state and a place for the keyboa
     ['menu'],
     ['settings'],
     ['help'],
+    ['aid'],
+    ['about'],
     ['saves', 'save'],
     ['saves', 'load'],
     ['shop', 'smith'],
@@ -592,4 +594,46 @@ test('the inventory can let somebody go, after a question, and pays the fee back
   assert.equal(g.party.length, n - 1);
   assert.equal(g.goldN, gold + q.fee);
   assert.ok(g.atInn().some(e => e.id === q.id));
+});
+test('"Help" is on the title and in the pause menu, leads to the web in a new tab, and goes back one step at a time', async () => {
+  const was = globalThis.open,
+    went = [];
+  globalThis.window ||= globalThis;
+  window.open = (...a) => went.push(a);
+  try {
+    // One after the other, because a new page takes the place of the one before.
+    for (const begin of [open, playing]) {
+      const { ui, key, btn, g } = await begin(),
+        card = t => btn(new RegExp('^' + t)),
+        above = g.playing ? 'menu' : 'title';
+      went.length = 0;
+      ui.open(above);
+      assert.ok(!btn('About'), 'it is under "Help" only');
+      btn('Help').click();
+      assert.equal(ui.panel, 'aid');
+      for (const t of ['User manual', 'Report a problem', 'Get help']) card(t).click();
+      assert.equal(new Set(went.map(q => q[0])).size, 3);
+      for (const [to, where, how] of went)
+        assert.ok(to.startsWith('https://github.com/WeirDave/The-Ninth-Bell') && where === '_blank' && how.includes('noopener'), to);
+      assert.ok(went[0][0].endsWith('/docs/3d-version.md') && fs.existsSync('docs/3d-version.md'));
+      assert.equal(ui.panel, 'aid', 'the page stays open');
+      for (const [t, p] of [
+        ['How to play', 'help'],
+        ['About', 'about'],
+      ])
+        for (const back of [() => key('Escape'), () => btn('Back').click()]) {
+          card(t).click();
+          assert.equal(ui.panel, p);
+          back();
+          assert.equal(ui.panel, 'aid');
+        }
+      btn('Back').click();
+      assert.equal(ui.panel, above);
+      btn('How to play').click();
+      btn('Back').click();
+      assert.equal(ui.panel, above, 'opened from elsewhere, it goes back there');
+    }
+  } finally {
+    window.open = was;
+  }
 });

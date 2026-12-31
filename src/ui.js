@@ -48,6 +48,7 @@ import { Game, SLOTS } from './game.js';
 import { losses } from './losses.js';
 import { VERSION_NOW } from '../pixel/versions.js';
 import { drawAbout } from './about.js';
+import { drawHelpPage } from './helppage.js';
 import { AUTO } from './orders.js';
 import { METHODS, methodsOf, methodOf } from './methods.js';
 import { lookOf } from './looks.js';
@@ -290,7 +291,9 @@ export class UI {
   open(p, arg) {
     if (this.panel === 'elsewhere') return;
     if (
-      !['title', 'again', 'create', 'choose', 'intro', 'ending', 'help', 'settings', 'keys', 'saves', 'about', 'update'].includes(p) &&
+      !['title', 'again', 'create', 'choose', 'intro', 'ending', 'help', 'settings', 'keys', 'saves', 'aid', 'about', 'update'].includes(
+        p,
+      ) &&
       !this.g.world
     )
       return;
@@ -2693,6 +2696,7 @@ export class UI {
       this.btn('Load', () => this.open('saves', 'load'), 'wide1'),
       this.btn('How to play', () => this.open('help'), 'wide1'),
       this.btn('Settings', () => this.open('settings'), 'wide1'),
+      this.btn('Help', () => this.open('aid'), 'wide1'),
       ...(canFill()
         ? [
             this.btn(
@@ -2726,6 +2730,9 @@ export class UI {
     if (this.beside) way('Save and change to the pixel version', 'Change without saving', () => this.leave(this.beside));
     // Back to the title, where a downloaded copy has the "Quit" that closes the window.
     way('Quit', 'Quit without saving', () => location.reload());
+  }
+  p_aid(m) {
+    drawHelpPage(this, m);
   }
   p_about(m) {
     drawAbout(this, m);
@@ -2835,7 +2842,7 @@ export class UI {
     T.ariaLabel = HELP[at][0];
     row.append(n, T);
     p.append(row);
-    p.append(this.btn('Back', () => this.open(this.g.playing ? 'menu' : 'title'), 'sm'));
+    p.append(this.btn('Back', () => this.open(this.parent() || (this.g.playing ? 'menu' : 'title')), 'sm'));
   }
   /** What is printed on the key that does something now. */
   keyOf(id) {
@@ -2918,7 +2925,7 @@ export class UI {
       this.btn('Load', () => this.open('saves', 'load')),
       this.btn('How to play', () => this.open('help')),
       this.btn('Settings', () => this.open('settings')),
-      this.btn('About', () => this.open('about')),
+      this.btn('Help', () => this.open('aid')),
       ...(this.beside ? [this.btn('Pixel version', () => this.leave(this.beside))] : []),
       ...(this.quits ? [this.btn('Quit', () => this.quit())] : []),
     );
