@@ -5,6 +5,10 @@ const on = {},
   };
 let next = null,
   t = 1000;
+/** The time that really goes by, for a test that measures how long something takes. */
+export const realNow = performance.now.bind(performance);
+// The page has one clock, as in a browser. With the real one, a game that took more than a second to load began a frame late, and every picture after it was another one.
+performance.now = () => t;
 /** `paint(name, args, pen)` hears of everything that is painted on the screen itself. */
 export const spy = { paint: null };
 const sheet = main => {
