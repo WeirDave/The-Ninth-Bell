@@ -2,10 +2,10 @@
 
 This is where you look things up. **You don't have to read it front to back**, and you don't need it to start playing.
 
-- **Never played this kind of game?** Start with [Getting Started](getting-started.md). It takes you through your first hour one click at a time.
-- **Saw a word you don't know?** They're all in [Words worth knowing](getting-started.md#words-worth-knowing), with examples.
-- **Something isn't working?** Go straight to [Problems and Solutions](#problems-and-solutions).
-- **Playing the older 3D version?** It has [its own guide](3d-version.md).
+- **If you've never played this kind of game,** start with [Getting Started](getting-started.md). It takes you through your first hour one click at a time.
+- **If you see a word you don't know,** look in [Words worth knowing](getting-started.md#words-worth-knowing), with examples.
+- **If something isn't working,** go straight to [Problems and Solutions](#problems-and-solutions).
+- **If you're playing the 3D version,** it has [its own guide](3d-version.md).
 
 I don't give away anything of the story beyond its first few minutes.
 
@@ -62,7 +62,7 @@ The web page is the easiest way to play. If you'd rather play without the intern
 
 Pick one way and stick with it, because each one keeps [its own saved games](#saved-games). If a start file can't find any of the browsers above, it opens the game in your usual one.
 
-**The first time on Windows,** you may see "Windows protected your PC". That's because I haven't paid for a signature, not because something is wrong with the file. Click "More info", then "Run anyway". Some copies of Windows 11 have Smart App Control, which can't make an exception for one file. If it blocks the start file, open `The Ninth Bell.html` instead. It's the same game.
+**The first time on Windows,** you may see "Windows protected your PC". That's because I haven't paid for a signature. There's nothing wrong with the file. Click "More info", then "Run anyway". Some copies of Windows 11 have Smart App Control, which can't make an exception for one file. If it blocks the start file, open `The Ninth Bell.html` instead. It's the same game.
 
 **The first time on macOS,** you'll see that the start file can't be opened, because Apple hasn't checked it. Here's how to get past that:
 
@@ -71,7 +71,7 @@ Pick one way and stick with it, because each one keeps [its own saved games](#sa
 3. Near the bottom, click "Open Anyway". The button is only there for about an hour after you try to open the file.
 4. macOS may ask for the password of your Mac, and then once more whether you're sure.
 
-Want to know what you're allowing? The start file is a short piece of text. Open it in any text editor and read it.
+If you want to know what you're allowing, the start file is a short piece of text. Open it in any text editor and read it.
 
 **The title screen**
 
@@ -231,7 +231,7 @@ You'll see the ring on the title, in the settings, in town, in conversations, wh
 | Key | What it does |
 |---|---|
 | `F` or `Enter` | Yes: press the button with the ring. While a character is made, only `Enter`, because `F` is a letter of the name. |
-| `Esc` | Back: close the screen, step back, or put a note away. Where there isn'thing to go back to, it opens the menu. On the title it goes on with the game. |
+| `Esc` | Back: close the screen, step back, or put a note away. Where there's nothing to go back to, it opens the menu. On the title it goes on with the game. |
 | Arrow keys | The closest button on that side, unless the screen uses them for something else |
 | `Tab`, `Shift`+`Tab` | Next button, or the one before |
 | `Space` | Like `F`, once the ring has been moved. Not while a character is made. |
@@ -242,7 +242,7 @@ Once you've moved the ring, the game describes whatever it's on, just as if you 
 
 ### Changing the keys
 
-Don't like a key? Change it.
+You can change most of the keys:
 
 1. Open [Settings](#settings) and click "Keys" at the bottom.
 2. Click the row you want to change.
@@ -254,7 +254,7 @@ Buttons show their key in brackets, such as "(J)ournal" or "(F) Go on", and they
 
 ### Large text
 
-Hard to read? Open [Settings](#settings) and click "Text size: Normal" at the bottom. It changes to "Text size: Large", and letters get two thirds larger in conversations, notes, the journal, the messages in the halls, the help in your first fight, and the description of an action you point at. If something doesn't fit on one page, "More" or `F` takes you to the next. Large text always appears all at once, even with "Word by word" on. The other screens don't change.
+If the letters are too small, open [Settings](#settings) and click "Text size: Normal" at the bottom. It changes to "Text size: Large", and letters get two thirds larger in conversations, notes, the journal, the messages in the halls, the help in your first fight, and the description of an action you point at. If something doesn't fit on one page, "More" or `F` takes you to the next. Large text always appears all at once, even with "Word by word" on. The other screens don't change.
 
 ### With a screen reader
 
@@ -350,7 +350,7 @@ This is where you put your party together and where you sleep.
 **Hiring**
 
 - You can hire up to three people, in any mix. Eight are waiting, and new ones come each time you return from the abbey.
-- **Not sure who to take?** "New to this? See a suggested party" is at the top. It looks at four jobs (standing in front, healing, casting spells and sneaking), finds somebody for each one you're missing, and hires them all with one button. It never replaces anybody you already have. If you can't afford them all, Joss pays up to 40 gold. Somebody who fights in front goes to the head of the line. The button is only there before your first trip down, and only while a job is open.
+- **If you're not sure who to take,** click "New to this? See a suggested party" at the top. It looks at four jobs (standing in front, healing, casting spells and sneaking), finds somebody for each one you're missing, and hires them all with one button. It never replaces anybody you already have. If you can't afford them all, Joss pays up to 40 gold. Somebody who fights in front goes to the head of the line. The button is only there before your first trip down, and only while a job is open.
 - **There's always a fighter, a cleric, a thief and a mage.** The other four are whatever the dice made of them. Each person gets the best of three rolls, so a paladin, a ranger or somebody with two classes is a lucky find. The same dice bring the same people to the inn of the [3D version](3d-version.md).
 - **The pictures under a name** are that person's spells, prayers and cantrips, and you can look at them before you pay. The number is how often each one works before a rest. Point at one to read what it does.
 - **"Compare everybody"** puts them all in one list. Two people of the same class aren't the same: one cleric is better at healing, and another at fighting. You can see it in their scores, their weapon and, past the first level, a talent.
@@ -381,7 +381,7 @@ Bastien's forge and Pell's shop work the same way. On the left is the shopkeeper
 | **"Take off"** | Puts something they're wearing into the bag. A weapon doesn't have this button: "Equip" another one instead. |
 | **"Give to..."** | Asks who should get it, and puts it into their bag. |
 | **"Sell"** | Sells something from the bag. Both shops buy everything. |
-| **"Undo"** | Changed your mind? It's at the top, beside "Talk to". It takes back your last step, including an improvement or bronze. Press it again for the one before. It works until you go down to the abbey. |
+| **"Undo"** | At the top, beside "Talk to". It takes back your last step, including an improvement or bronze. Press it again for the one before. It works until you go down to the abbey. |
 
 - **You get half the price back when you sell**, and half of what the improvements cost. Throwing Knives +2 bring 80 gold: 25 for the knives and 55 for the improvements.
 - **Green numbers** are better than what you have now, and **red** ones are worse.
@@ -401,7 +401,7 @@ Bastien makes your weapons and armour better. Click the weapon or the body armou
 | +4 | 130 gold | From the third level of the halls |
 | +5 | 160 gold | From the fifth level of the halls |
 
-**What does +1 mean?** Each step on a weapon gives you 5% better odds to hit, and 1 more damage. Each step on armour means that enemies hit you 5% less often.
+**What +1 means.** Each step on a weapon gives you 5% better odds to hit, and 1 more damage. Each step on armour means that enemies hit you 5% less often.
 
 **Weapons for sale:** every ordinary weapon for 50 gold, and a few rarer ones that change after every trip. An ordinary one starts without improvements, and a rarer one at +1. See [Weapons](#weapons).
 
@@ -425,7 +425,7 @@ It works for casters too: a mage's bronze hits the enemy that a spell hurts most
 
 ### The chapel
 
-**Hurt? Come here.** The inn doesn't heal wounds, but the chapel does.
+**Come here when somebody is hurt.** The inn doesn't heal wounds, but the chapel does.
 
 | Service | Cost |
 |---|---|
@@ -495,7 +495,7 @@ Three rooms play by their own rules.
 
 <p align="center"><img src="images/quiet-room.png" width="720" alt="A fight in the Quiet Room, a library with shelves of books and scrolls and a large sign on the wall: No talking"></p>
 
-**The Mirror Room** (Ossuary) is where the clergy came to face themselves and atone for their sins. Now it's your turn. Your enemies are undead copies of your own party, one for each of you, and they're called "Undead" and your name.
+**The Mirror Room** (Ossuary) is where the clergy came to face themselves and atone for their sins. Now you get to do the same. Your enemies are undead copies of your own party, one for each of you, and they're called "Undead" and your name.
 
 - A copy has the same class, weapon, armour class, chance to hit, spells and prayers as the real person, and as many casts as that person has left. It casts and heals the way you do.
 - It has all of that person's hit points and does the same damage, whatever you've set "Enemies" to.
@@ -526,7 +526,7 @@ You walk in soft leather boots on stone. The iron grates in the floor of the Fou
 
 There's no tune in the town or the halls, only slow, low notes that swell and fade, and now and then a few plucked strings. The game makes them up as it goes, so they never repeat. The town, the Undercroft, the Ossuary and the Foundry each have their own.
 
-You do get a tune on the title, in a camp, at a lock, in a fight, and at a closed door with enemies behind it. **If you hear music at a door, somebody's home.** "Music" under [Settings](#settings) makes it all louder, or turns it off.
+You do get a tune on the title, in a camp, at a lock, in a fight, and at a closed door with enemies behind it. So if you hear music at a door, there are enemies behind it. "Music" under [Settings](#settings) makes it all louder, or turns it off.
 
 ### The map
 
@@ -596,7 +596,7 @@ Some choices can go well or badly, and dice decide which. The game calls that a 
 
 - A 1 always fails, no matter how good you are.
 - A 20 always brings a bonus: 100 experience for everybody and Bless in the next fight, or a healing potion if you already have that.
-- Don't care to watch the die? Set "Dice in conversations" to "Only the result".
+- If you don't want to watch the die, set "Dice in conversations" to "Only the result".
 
 A yellow line below the result lists what you got, for example "+60 experience, +2 healing potions".
 
@@ -616,7 +616,7 @@ Every game starts in the middle. It never locks you out of anything: nobody refu
 
 ### Lanterns
 
-Every level has one old bronze lantern, and it's dark when you find it. Once you know how to light one, you can go straight home from it and straight back again. **It's worth the trouble.**
+Every level has one old bronze lantern, and it's dark when you find it. Once you know how to light one, you can go straight home from it and straight back again. I'd do this early, because it saves a lot of walking.
 
 1. Find one and look at it with `F`.
 2. Ask Pell about it in Vessen. He doesn't tell just anybody: you need a Charisma check, or a thief with a Dexterity check. If it fails, win another room and ask him again.
@@ -646,7 +646,7 @@ There are four kinds: darts, a blade, falling stones and hooks. When your thief 
 Nearly every level has one or two. A hidden door looks like the rest of the wall and isn't on your map, until a thief finds it. Behind each one is a small room with a locked chest. You don't need anything in there to finish the game, but you'll want it.
 
 1. **Find it.** Your thief rolls for this when you walk right past it. All you can do is walk along the walls.
-2. **Unlock it**, if it's locked. Choose "Look at the lock", and your thief can pick it. No luck? You can break the door in. That always works, but it costs hit points.
+2. **Unlock it**, if it's locked. Choose "Look at the lock", and your thief can pick it. If that doesn't work, you can break the door in. That always works, but it costs hit points.
 3. **Open it** with "Open the door". Breaking it in does this for you.
 
 "Leave it" goes back at any point, and `F` in front of the door picks up where you left off. The music of the lock plays until the door is open.
@@ -672,7 +672,7 @@ Only a thief can work on a lock. For a chest in a vault, you have to beat its gu
 
 **You get seven wrong guesses, and then the lock jams.** A thief gets one more from level 4, and two more from level 7. The column "Tries" shows a row for each, so the empty rows are the guesses you have left. Trying a code you've already tried costs nothing. Some locks hold a needle, which stabs you when the lock jams or you break it. `Escape` leaves the lock.
 
-**Had enough?** "Break it open" (`X`) always works, and you don't need a thief. You lose half of the gold and every potion inside. You never lose anything you can wear or carry.
+**If you've had enough,** "Break it open" (`X`) always works, and you don't need a thief. You lose half of the gold and every potion inside. You never lose anything you can wear or carry.
 
 You can also hear and see how it's going. A dial turns with three clicks, and a wrong try makes the lock rattle and hold. When it opens, each dial turns green with a note of its own, each higher than the last, and then the bolt slides back with a chord on a harp. A lock that jams ends with a heavy thud. Any click, `F`, `Enter` or `Esc` skips ahead.
 
@@ -766,12 +766,12 @@ Each side rolls a six-sided die, and the higher number goes first. Your quickest
 
 ### A suggested move
 
-**Not sure what to do? Click "Suggest"**, beside whoever has the turn, or press `N`. The panel "Suggested move" tells you what that person could do now, and why: how many hit points an enemy has left, who's in danger, or what attacking from the far side adds to your chance. The room shows you where to walk and whom to hit.
+**If you're not sure what to do, click "Suggest"**, beside whoever has the turn, or press `N`. The panel "Suggested move" tells you what that person could do now, and why: how many hit points an enemy has left, who's in danger, or what attacking from the far side adds to your chance. The room shows you where to walk and whom to hit.
 
 - **"Do it"**, or `F`, does it for you.
 - **"Close"**, `N` or `Esc` puts it away.
 
-Use it as often as you like. It's there for any party of two or more. It only knows what you can see too, and it can't predict the dice, so it's good advice and not a promise. When it suggests something that takes no action, such as "Hide", ask again afterwards for the rest of the turn.
+Use it as often as you like. It's there for any party of two or more. It only knows what you can see too, and it can't predict the dice, so a good suggestion can still go wrong. When it suggests something that takes no action, such as "Hide", ask again afterwards for the rest of the turn.
 
 ### What blows sound like
 
@@ -787,7 +787,7 @@ An arrow hisses, a thrown knife turns over in the air, a dart leaves with a smal
 
 ### Taking back a step
 
-Walked to the wrong square? Click "Take back" at the lower right, or press `Z`. It's only there until your next order, and only if nothing came of the step: nobody was hurt or slipped, and no die was rolled.
+If you walked to the wrong square, click "Take back" at the lower right, or press `Z`. It's only there until your next order, and only if nothing came of the step: nobody was hurt or slipped, and no die was rolled.
 
 ### What affects somebody
 
@@ -824,11 +824,11 @@ Somebody who's hidden or invisible is drawn faintly. You stay hidden while you w
 
 ### The enemies' turn
 
-Too slow? Hold `Space`, the mouse button or a finger, and the enemies move three times as fast. "Fight speed" under "Settings" changes the whole fight, for both sides.
+If it's too slow for you, hold `Space`, the mouse button or a finger, and the enemies move three times as fast. "Fight speed" under "Settings" changes the whole fight, for both sides.
 
 ### The record of the fight
 
-Missed something? Click "(L)og" beside "(Home) Menu", or press `L`. It shows who hit whom in the last six rounds, one round to a page. It starts over when you open a saved fight again.
+If you missed something, click "(L)og" beside "(Home) Menu", or press `L`. It shows who hit whom in the last six rounds, one round to a page. It starts over when you open a saved fight again.
 
 ### Actions that everybody has
 
@@ -850,15 +850,15 @@ Anything meant for one of your own people, such as Cure Wounds, a healing potion
 
 While you point at a portrait, an arrow and a green square show you where that person is. The box above it says "Click to heal" or "Click to cast it", or why you can't, such as "Out of range" or "Not hurt". It works the same way for somebody who has fallen. On a touch screen, the first tap shows you this and the second one does it.
 
-Changed your mind? "Move" (`W`) puts the choice away, and clicking a portrait chooses who has the turn again.
+If you change your mind, "Move" (`W`) puts the choice away, and clicking a portrait chooses who has the turn again.
 
 ### The room
 
-Use what's around you. It can win you the fight.
+The things in the room can help you, or hurt you:
 
 - **Cover.** Stand right behind something, and arrows hit you less often: 35% less behind a pillar, and 20% behind anything lower. Statues, bookcases and other tall things count as pillars. Tombs, tables, pews and barrels are the lower kind.
 - **The far side.** Two of you on opposite sides of an enemy both hit it more often. The game calls this "Flanked".
-- **Fire.** It spreads, and it burns your friends as happily as your enemies. Grease, webs and oil all burn.
+- **Fire.** It spreads, and it burns your friends as well as your enemies. Grease, webs and oil all burn.
 - **Barrels.** They're full of oil. Kick one, and it rolls until it hits somebody, bursts, and leaves oil that people slip on. Set fire to it, and it explodes. Point at one to see where it would go, and don't stand next to one.
 
 ### Attacks
@@ -893,14 +893,14 @@ From the fifth level on, there are finds that change how somebody fights. One pa
 
 ### When everybody falls
 
-It happens. You have two choices:
+You have two choices:
 
 - **Try the same fight again.**
 - **Be carried home.** That costs half of your gold, but it heals everybody, and the enemies in that room stay wounded.
 
 If you can see that a fight is lost, you don't have to sit through it. Open "Menu", then "Give up the fight". It asks first, and counts as a loss.
 
-This is different if you set "When everybody falls" to "The game is over". Then it is.
+If you set "When everybody falls" to "The game is over", you don't get those choices: the game ends there.
 
 ---
 
@@ -921,7 +921,7 @@ There are two ways to rest, and one difference that catches everybody out:
 
 ### Choosing spells and prayers
 
-Your mages and clerics can't bring everything they know, so they choose after every rest, and before their first step into the abbey. Not sure? What's already chosen is fine.
+Your mages and clerics can't bring everything they know, so they choose after every rest, and before their first step into the abbey. If you're not sure, what's already chosen is fine.
 
 - A **mage** brings four spells and one cantrip. A mage with a second class brings two spells.
 - A **cleric** brings three prayers, and always has Turn Undead as well.
@@ -1036,7 +1036,7 @@ You get a point for these at levels 4 and 8. Click "Ability scores", beside "Tal
 
 ## Companions and Their Stories
 
-The people you hire aren't just extra swords. Each of them has a story, and there are two for each class.
+Everybody you hire has a story, and there are two for each class.
 
 1. After some fights together, somebody wants a word with you. In the halls, you see "Talk to" and their name at the upper left. In Vessen, there's a sign over them.
 2. What they told you about is on one of the next levels. The journal says which one. (In the story about Kit, it's a strongroom beside the Counting House. Its iron door is in the wall of that room, and you can go in once it's open.)
@@ -1048,7 +1048,7 @@ The people you hire aren't just extra swords. Each of them has a story, and ther
 
 <p align="center"><img src="images/journal.png" width="720" alt="The journal, open at Quests"></p>
 
-**Forgot what you were doing? Press `J`.** Or click "Journal" at the bottom. It works in Vessen and in the halls.
+**If you forgot what you were doing, press `J`.** You can also click "Journal" at the bottom. It works in Vessen and in the halls.
 
 | Tab | What is in it |
 |---|---|
@@ -1064,7 +1064,7 @@ Click a page or use the arrow keys to turn it. `Tab`, or `1` to `3`, goes to ano
 
 There are four endings. "Earlier games" on the title screen shows which ones you've seen, how many of your companions' stories you've heard to the end, and who was in each party.
 
-**Want to see another ending?** "Go back to the rope" on the last page undoes your last choice and nothing else. So you can choose differently, or go and finish something you left open. "Earlier games" counts every ending you see this way, but it's still one game and leaves one find behind. The button isn't there if you play with "The game is over" under "When everybody falls".
+**If you want to see another ending,** "Go back to the rope" on the last page undoes your last choice and nothing else. So you can choose differently, or go and finish something you left open. "Earlier games" counts every ending you see this way, but it's still one game and leaves one find behind. The button isn't there if you play with "The game is over" under "When everybody falls".
 
 You can close the game on the last page. **"The last page"** on the title screen brings you back to it until you start a new game.
 
@@ -1072,13 +1072,13 @@ You can close the game on the last page. **"The last page"** on the title screen
 
 **You can find a party that didn't make it.** If a game ended because everybody fell, their pack is lying on the level where it happened. It's there in your next games, until somebody takes what's in it.
 
-Don't want either? Set "Items from earlier games" under "Settings" to "Off". Deleting a saved game doesn't touch the list.
+If you don't want either, set "Items from earlier games" under "Settings" to "Off". Deleting a saved game doesn't touch the list.
 
 **You'll see new things first.** A new game picks the odd meetings and the notes in the halls from the ones you haven't seen yet, as far as the story allows. This counts games finished with this version or a later one.
 
 ### Extra rules
 
-Finished the game and want it harder? Once you've seen an ending, "Extra rules" appears beside "Enemies" when you make a new character. They're all off to begin with. They count for that game only, you can't change them later, and "Earlier games" remembers them.
+These are for when you've finished the game and want it harder. Once you've seen an ending, "Extra rules" appears beside "Enemies" when you make a new character. They're all off to begin with. They count for that game only, you can't change them later, and "Earlier games" remembers them.
 
 | Rule | What it does |
 |---|---|
@@ -1094,7 +1094,7 @@ Finished the game and want it harder? Once you've seen an ending, "Extra rules" 
 
 "Settings" is on the title screen, and in the menu during a game. Click a setting to change it. The line below it tells you what your choice does, so you can't really go wrong.
 
-**Finding the game too hard?** Set "Enemies" to "Gentle". You can do that in the middle of a game, and it counts from your next fight.
+**If the game is too hard,** set "Enemies" to "Gentle". You can do that in the middle of a game, and it counts from your next fight.
 
 | Setting | Choices (the default is in bold) | What it does |
 |---|---|---|
@@ -1118,7 +1118,7 @@ At the bottom of the page:
 - **"Keys"** and **"Text size: Normal"** lead to [other keys](#changing-the-keys) and [larger letters](#large-text).
 - **"Backup"**, at the lower right, [saves your game to a file or loads one](#backup). The version of the game is below it.
 
-Looking for a way to delete a game? That's under ["Load game"](#saved-games) on the title screen.
+If you're looking for a way to delete a game, it's under ["Load game"](#saved-games) on the title screen.
 
 ---
 
@@ -1129,7 +1129,7 @@ Looking for a way to delete a game? That's under ["Load game"](#saved-games) on 
 - **You can have three games at once.** "New game" takes the next empty place. If all three are taken, it asks which one makes room, and nothing is replaced until the new game begins.
 - **Each game has an autosave and three saves of your own.** The autosave is the one the game writes by itself. For your own, choose "Save" in the menu during a game, and then "Save 1", "Save 2" or "Save 3". It asks before it replaces one. If you play with a lost fight as the end of the game, you only get the autosave.
 - **"Continue"** goes on with the game you played last. **"Load game"**, on the title screen and in the menu, shows the saves of all three.
-- **Loaded an old save by mistake?** The autosave from before is kept as "Earlier autosave", also under "Load game". Only the last one is kept for each game.
+- **If you load an old save by mistake,** the autosave from before is kept as "Earlier autosave", also under "Load game". Only the last one is kept for each game.
 - **"Delete this game"**, under "Load game" on the title screen, removes a game with all of its saves. It asks first.
 - If your game is from before there were three, it's "Game 1".
 - The settings and "Earlier games" are the same for all three.
@@ -1161,7 +1161,7 @@ If you load a file during a game, you land on the title screen. Click "Continue"
 
 ### The save folder
 
-**Want to play on two computers?** The game can also write every save into a folder on your computer. Choose one that's shared, such as a folder in Dropbox, and your games turn up on the other computer too. This works in Chrome and Edge on a computer, in both versions. Other browsers and phones don't let a page write into a folder, so use "Save to a file" there.
+**If you play on two computers,** the game can also write every save into a folder on your computer. Choose one that's shared, such as a folder in Dropbox, and your games turn up on the other computer too. This works in Chrome and Edge on a computer, in both versions. Other browsers and phones don't let a page write into a folder, so use "Save to a file" there.
 
 1. In the pixel version, open "Settings", then "Backup". In the 3D version, open "Load game" or "Save".
 2. Click "Choose a save folder".
@@ -1231,7 +1231,7 @@ The updater downloads the latest release, checks it, and replaces the files of t
 
 **By hand.** Versions before 4.29.0 don't have an updater, and on macOS and Linux it's versions before 4.33.0. If you have one of those, download the ZIP from the [latest release](https://github.com/WeirDave/The-Ninth-Bell/releases/latest) and put its files in place of the old ones.
 
-**What does it send?** Nothing about you or your game. The web page only asks its own address which version is there. A downloaded copy asks GitHub for the list of versions when it starts, at most once an hour. "Look for new versions", under "Settings", turns that off. Without the internet, the game plays as usual.
+**What it sends.** It sends nothing about you or your game. The web page only asks its own address which version is there. A downloaded copy asks GitHub for the list of versions when it starts, at most once an hour. "Look for new versions", under "Settings", turns that off. Without the internet, the game plays as usual.
 
 ---
 
@@ -1317,7 +1317,7 @@ In these tables, "2d6" means two six-sided dice added up. The game rolls them fo
 
 ### Spells of a mage
 
-**Careful:** where it says "your own people too", it means it.
+**Careful:** some of these hurt your own people too, and the table says which.
 
 | Page | Spell | From level | Casts | What it does |
 | --- | --- | --- | --- | --- |
@@ -1468,7 +1468,7 @@ These are all of them. [How talents work](#talents) is further up. The rows are 
 
 "Damage" is what the weapon does by itself, before skill, Strength and improvements add to it. "Shots" is how many you have between two rests. When they're gone, you fight with the weapon at your side.
 
-**Not sure what to buy?** What your people start with suits their class. An improvement at the [forge](#the-forge) is often a better use of your gold than a different weapon.
+**If you're not sure what to buy,** keep what you have for now. What your people start with suits their class. An improvement at the [forge](#the-forge) is often a better use of your gold than a different weapon.
 
 ### Ordinary weapons
 
@@ -1520,7 +1520,7 @@ Bastien sells these at the forge. Which ones he has changes after every trip.
 ## Problems and Solutions
 
 **The start file opens an ordinary browser window, or nothing at all.**
-Did you extract the whole ZIP? The start file needs `The Ninth Bell.html` beside it. If you don't have Edge or Chrome, it opens the game in your usual browser, and that works too.
+Check that you extracted the whole ZIP. The start file needs `The Ninth Bell.html` beside it. If you don't have Edge or Chrome, it opens the game in your usual browser, and that works too.
 
 **"Quit" on the title screen doesn't close the game.**
 Some browsers don't let a tab close itself. Close the tab, or press `Alt`+`F4`.
@@ -1532,7 +1532,7 @@ It's probably still there. Open the game the same way as before: the web page, t
 The updater's window says why, and your game stays the way it was. If Windows asks whether to run the file, choose "More info" and "Run anyway", or "Run". You can always [put the new version in by hand](#updating).
 
 **There's no sound.**
-Is the speaker at the upper right crossed out? Click it, or press `Del`. Then check "Sound" and "Music" under "Settings". Browsers don't allow any sound until your first click or key.
+If the speaker at the upper right is crossed out, click it, or press `Del`. Then check "Sound" and "Music" under "Settings". Browsers don't allow any sound until your first click or key.
 
 **The halls are slow.**
 Set "Mist in the halls" to "Off". If your computer is too slow for the mist, the game also leaves it out by itself.

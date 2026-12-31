@@ -1,7 +1,7 @@
 // Nothing moves under the menu, so the halls behind it are painted once and not for every frame.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { begin, frame, key, playOn, see } from './pixel-screen.mjs';
+import { begin, frame, key, playOn, realNow, see } from './pixel-screen.mjs';
 const B = await begin(),
   Saga = await import('../pixel/saga.js'),
   { game } = await import('./sim/games.mjs');
@@ -9,9 +9,9 @@ const B = await begin(),
 async function cost(n = 60) {
   const T = [];
   for (let i = 0; i < n; i++) {
-    const from = performance.now();
+    const from = realNow();
     await frame(1, 16);
-    T.push(performance.now() - from);
+    T.push(realNow() - from);
   }
   return T.sort((a, b) => a - b)[n >> 1];
 }

@@ -1,10 +1,10 @@
 # Getting Started
 
-Never played anything like this? Good, this guide is for you. I'm going to assume you know nothing about dice, spells or dungeons, because everybody starts there.
+This guide is for you if you've never played anything like this. I'm going to assume you know nothing about dice, spells or dungeons, because everybody starts there.
 
 Follow the steps in order and you'll go from opening the game to winning your first real fight. Each step tells you what to click, what you'll see, and why you're doing it. You don't have to memorise anything, and I won't spoil the story.
 
-Already know this kind of game? Skip this and just play. The [User Manual](user-manual.md) is there when you need to look something up.
+If you already know this kind of game, skip this and just play. The [User Manual](user-manual.md) is there when you need to look something up.
 
 ---
 
@@ -38,16 +38,16 @@ The whole game is one loop:
 3. **Fight what's in the way.**
 4. **Come back to town**, patch everybody up, and go down again a little stronger.
 
-This kind of game started out on kitchen tables, with paper and dice. The players made up characters, and dice decided whether what they tried worked. Here the computer rolls the dice and does all of the maths, so you only make the decisions.
+These games started out with people sitting round a table with paper and dice. The players made up characters, and dice decided whether what they tried worked. Here the computer rolls the dice and does all of the maths, so you only make the decisions.
 
 Four ideas explain most of what you'll see:
 
-- **You play a team, not one person.** The team is called your **party**. It has up to four people: one you make yourself, and up to three you hire. You decide what all of them do.
+- **You play a whole team.** It's called your **party**. It has up to four people: one you make yourself, and up to three you hire. You decide what all of them do.
 - **Everybody has a job.** The job is called a **class**. One person takes the hits, one heals, one finds traps, one throws fire. Nobody can do it all, which is why you need a team.
 - **Fights wait for you.** You move your people, then the enemies move theirs, like a board game. Nothing happens while you think. Go and make a coffee if you like.
-- **Luck decides, but you see the odds first.** Point at an enemy and the game shows your chance to hit it. "70%" means about seven tries in ten will work. Even a good choice misses sometimes, and that's not you doing it wrong.
+- **Luck decides, but you see the odds first.** Point at an enemy and the game shows your chance to hit it. "70%" means about seven tries in ten will work. Even a good choice misses sometimes. It doesn't mean you did something wrong.
 
-You can't really break anything. The game saves by itself, and a lost fight can be tried again.
+So go ahead and try things. The game saves by itself, and if you lose a fight, you can try it again.
 
 ## 1. Open the game
 
@@ -71,7 +71,7 @@ You can close the game whenever you like. When you come back, click **Continue**
 
 <p align="center"><img src="images/new-character.png" width="720" alt="The page for a new character, with the choices on the left and the figure on the right"></p>
 
-This page looks like a lot. **You can ignore nearly all of it.** A human fighter is already filled in, and that's what I'd recommend for a first game. Fighters are hard to kill, and what they do is easy to understand: walk up to it and hit it.
+Okay, this page looks like a lot. **You can ignore nearly all of it.** A human fighter is already filled in, and that's what I'd recommend for a first game. Fighters are hard to kill, and what they do is easy to understand: walk up to it and hit it.
 
 So:
 
@@ -81,7 +81,7 @@ So:
 
 The next page shows what you start with: 160 gold and two **healing potions**, which are small bottles that heal somebody who's hurt. Click **Enter Vessen**.
 
-**That's it. Go to step 3.**
+Now go to step 3.
 
 ### If you're curious what the rest means
 
@@ -92,7 +92,7 @@ You don't need this to play.
 - **Abilities** are six numbers that say how strong, quick or clever your character is. 10 is average, and higher is better. The game rolls dice for them and puts them where your class needs them. "Roll again" tries again, as often as you like. To swap two of them, click one and then the other.
 - **If all fall** says what happens when your whole party is beaten. Leave it on "Retry, or go home".
 
-Want to be something else? Any of these is fine for a first game, because you'll hire people for the other jobs:
+If you'd rather be something else, any of these is fine for a first game, because you'll hire people for the other jobs:
 
 | If you'd like to… | Choose | The ability that matters most |
 |---|---|---|
@@ -101,7 +101,7 @@ Want to be something else? Any of these is fine for a first game, because you'll
 | Sneak about and stab from behind | **Halfling thief** | Dexterity |
 | Set rooms on fire from a safe distance | **Gnome mage** | Intelligence |
 
-Leave "Two classes" for another time. It's one person doing two jobs, and that's twice as much to learn.
+I'd leave "Two classes" for another time. It's one person doing two jobs, so there's twice as much to learn.
 
 ## 3. Talk to Odile
 
@@ -109,7 +109,7 @@ Leave "Two classes" for another time. It's one person doing two jobs, and that's
 
 This is Vessen, and it's safe. Nothing attacks you here.
 
-**Look at the line at the top of the screen. It always tells you what to do next.** If you only remember one thing from this guide, make it that one. A yellow arrow also points at the place it means.
+**Look at the line at the top of the screen. It always tells you what to do next.** If you only remember one thing from this guide, remember that. A yellow arrow also points at the place it means.
 
 Right now it says to speak to Odile Marrick. She runs the town, and she sent the letter that brought you here.
 
@@ -124,7 +124,7 @@ That's how every conversation works: read, then click an answer. Nobody is timin
 
 ## 4. Hire your party
 
-Don't go down there alone. You can't, actually: the gate only opens for two people or more.
+You need some help before you go down. The gate only opens for two people or more.
 
 1. Click the **Inn**. The yellow arrow is over it now.
 2. Joss, the innkeeper, says hello. Click **"Nothing more, thank you."**
@@ -172,11 +172,11 @@ The floor is divided into squares, like a chessboard. The person with the gold r
 
 A box at the top of the screen tells you all this at the right moment, one thing at a time. A second skeleton comes in after a while. Don't worry, that's part of the lesson.
 
-### No idea what to do? Click "Suggest"
+### Click "Suggest" when you're stuck
 
-**This is the best button in the game for a new player.** Click **"Suggest"**, or press `N`. It shows you a good move for the person whose turn it is, and it tells you *why*. Click **"Do it"** and it's done.
+I think this is the most useful button in the game when you're new. Click **"Suggest"**, or press `N`. It shows you a good move for the person whose turn it is, and it tells you *why*. Click **"Do it"** and it's done.
 
-It's free, and you can use it on every single turn. I'd do exactly that in this fight, and read the reasons. After a few of them, you'll start to see the move before you ask.
+It's free, and you can use it on every single turn. I'd do that for this whole fight, and read the reasons. That's how you learn what a good move looks like.
 
 When you win, Pell gives you a healing potion.
 
@@ -189,16 +189,16 @@ The line at the top says that somebody can learn a talent. A **talent** is somet
 3. Click the next person at the top who has a yellow **+1**, and do it again.
 4. Click **Done**.
 
-Not sure? Take these:
+If you're not sure, take these:
 
 | Class | Take | Why |
 |---|---|---|
 | **Fighter** | Bodyguard | Enemies hit anybody standing beside your fighter less often. |
 | **Cleric** | Healing Hands | Every healing prayer heals more, and works one more time. |
-| **Thief** | Hide in Shadows | Your thief can hide anywhere, not only beside a pillar. Hiding is how a thief gets to do double damage. |
+| **Thief** | Hide in Shadows | Your thief can hide anywhere. Without it, you need a pillar or something like it to hide beside. Hiding is how a thief gets to do double damage. |
 | **Mage** | A Good Memory | One more spell to use. |
 
-You can't get this badly wrong. Until you win the next fight, you can take a talent back and choose the other one.
+Don't worry about picking the wrong one. Until you win the next fight, you can take a talent back and choose the other one.
 
 ## 7. Go down into the abbey
 
@@ -234,9 +234,9 @@ When you walk up to a closed door, the party stops. There may be enemies behind 
 
 1. **Listen.** It's free, and it can tell you who's inside. Only one person can listen at each door, so pick your thief, who is by far the best at it.
 2. **Try something else if you like.** Everybody can try one thing here.
-3. **Click "Simply open it".** Or click "Step back" if you'd rather not. The door isn't going anywhere.
+3. **Click "Simply open it".** If you'd rather not go in yet, click "Step back" and come back later.
 
-**Why does it sometimes fail?** This is where the dice come in. The game rolls a die with twenty sides and adds a little if the person is good at that kind of thing. A high enough roll means that it worked. The game calls this a **check**. You don't have to work anything out.
+**What you try can fail,** and this is where the dice come in. The game rolls a die with twenty sides and adds a little if the person is good at that kind of thing. A high enough roll means that it worked. The game calls this a **check**. You don't have to work anything out.
 
 ## 9. Win your first real fight
 
@@ -253,19 +253,19 @@ You already know how to do this. It's the same as at Pell's: walk, act, end the 
 3. Do it three times in all. Different people can do it. The third strike breaks what the game calls its **seal**.
 4. The dead that the bell called fall down. Now beat whoever is left.
 
-**A simple plan that works:**
+**A simple plan for the fight:**
 
 - **Fighter in front.** Use **"Challenge"** in the first round. Every enemy within five squares then has to attack your fighter, who can take it, and they hit less often too.
 - **Everybody on the same enemy.** An enemy that's nearly beaten hits just as hard as a fresh one, so finish one before you start on the next.
 - **Mage at the back**, using **"Firefinger"**. It's a small flame that never runs out.
 - **Cleric close to the others.** When somebody has lost more than half of their hit points, use **"Cure Wounds"** on them.
-- **Stuck? Click "Suggest".** It works in every fight, not only at Pell's.
+- **Click "Suggest" if you're stuck.** It works in every fight.
 
-Clicked the wrong square? **"Take back"** undoes a step, as long as nothing came of it.
+If you clicked the wrong square, **"Take back"** undoes a step, as long as nothing came of it.
 
 **If somebody falls:** choose a healing potion or "Cure Wounds", then click that person's portrait. They get up, and can move again in the next round. For a potion you have to stand next to them. "Cure Wounds" works from up to five squares away. If you win while they're still down, they get up by themselves.
 
-**If everybody falls:** try again. It happens to everyone.
+**If everybody falls:** try again. It happens.
 
 ## 10. Collect your reward and go home
 
@@ -298,7 +298,7 @@ So after a rough trip, go to both. Then:
 
 A sign with an exclamation mark means that somebody there has something new to say.
 
-**Now you know the whole game.** Town, down, fight, home, a little stronger each time. Everything after this is more of the same with bigger surprises. The rest of this page is for when you want it.
+That's your first trip done, and every trip after it works the same way. The rest of this page is for looking things up when you need them.
 
 ---
 
@@ -332,7 +332,7 @@ The difference is who uses it, and whether it runs out.
 | **Spell** | Mage | **Once or twice, and then not until the next rest.** A mage takes four. | "Fireball" burns everybody in a wide circle. |
 | **Prayer** | Cleric | **Usually once, and then not until the next rest.** A cleric takes three, and always has "Turn Undead" as well. | "Cure Wounds" heals a friend. |
 
-A **rest** is a night at the inn, or a camp in the halls. So use the cantrip most of the time, and the strong stuff when a fight gets hard. Don't save it forever, though. It all comes back with a rest, and a spell you never cast didn't help anybody.
+A **rest** is a night at the inn, or a camp in the halls. So use the cantrip most of the time, and the strong stuff when a fight gets hard. Don't save it forever, though. It all comes back with a rest.
 
 You can bring the same spell or prayer more than once, and then use it more often. A new cleric brings "Cure Wounds" twice and "Bless" once.
 
@@ -354,7 +354,7 @@ You can bring the same spell or prayer more than once, and then use it more ofte
 
 1. In the first round, use "Bless": everybody hits 10% more often for three rounds. If you're in trouble and several undead are within four squares, use "Turn Undead" instead and watch them run.
 2. Stay within five squares of the others, so that "Cure Wounds" can reach them.
-3. Nobody needs healing? Then attack with whatever the cleric carries.
+3. If nobody needs healing, attack with whatever the cleric carries.
 
 **Thief**
 
@@ -384,14 +384,14 @@ Two more classes turn up at the inn. They cost more to hire.
 
 ## Ten tips for the first levels
 
-1. **Lost? Read the line at the top.** The journal (`J`) says more.
+1. **If you're lost, read the line at the top.** The journal (`J`) says more.
 2. **Listen at every door.** It costs nothing.
 3. **Always bring a cleric.** Most of what's down there is undead, and a cleric can make it run.
 4. **"Sleep" doesn't work on the undead.** Try "Web" or "Grease", and then set them on fire.
-5. **Fire doesn't care whose side you're on.** Look at who would be caught before you click.
+5. **Fire burns your friends too.** Look at who would be caught before you click.
 6. **Don't stand next to a barrel** when there's fire about. Kick it at them instead.
 7. **Break the bell early.** Until you do, new enemies come in every second round.
-8. **Nothing useful to do? Defend** with `G`. It also works after you've moved.
+8. **If there's nothing useful to do, defend** with `G`. It also works after you've moved.
 9. **Look into every corner of a level.** Chests, notes and strange meetings are all worth something.
 10. **Look for the bronze lantern** on each level, and ask Pell about it. Once it's lit, it's a short way home.
 
@@ -451,4 +451,4 @@ You don't have to read this. It's here for when the game uses a word you don't k
 | **Undead** | Dead people who are up and walking again. | Skeletons and Ghouls. "Turn Undead" works on them, and "Sleep" and "Charm Person" don't. |
 | **XP** | Short for experience. | The bar beside a portrait fills up until the next level. |
 
-**Want more?** The [User Manual](user-manual.md) has every rule, every table and every key. You don't need it to have fun.
+The [User Manual](user-manual.md) has every rule, table and key, if you want to go further.

@@ -35,6 +35,7 @@ function fill(x, y, w, h, f) {
     for (let i = Math.max(0, Math.round(x * k + a)); i < Math.min(W, Math.round((x + w) * k + a)); i++)
       dots[j * W + i] = f(dots[j * W + i]);
 }
+/** The last stop of the tour. What is painted on the way to the next one counts too. */
 let where = '';
 spy.paint = (k, a, pen) => {
   if (k === 'setTransform') {
@@ -67,7 +68,7 @@ spy.paint = (k, a, pen) => {
     // Over a picture, the only colours known are those of the flakes and sparks that drift by.
     if (L.length <= q.w / 20) return;
     /* A spark that drifts by does not count. */ const worst = L.sort((p, r) => p - r)[L.length >> 1];
-    if (worst < 4.5) lines.set(`${q.s} ${q.c}`, `${where}: "${q.s}" in ${q.c}, ${worst.toFixed(2)}:1`);
+    if (worst < 4.5) lines.set(`${q.s} ${q.c}`, `after "${where}": "${q.s}" in ${q.c}, ${worst.toFixed(2)}:1`);
   }
 };
 test('every line stands out from its background by 4.5 to 1', async () => {

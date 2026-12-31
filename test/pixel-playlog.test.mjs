@@ -11,11 +11,8 @@ const { begin, click, frame, key, named, playOn, push, rest, button, saved, tabb
   { opt } = await import('../pixel/screens.js');
 await begin();
 await playOn(game(SEED, ['fighter', 'thief', 'cleric', 'mage'], 50));
-/** Lets the clock of the log go on, which is the real one. */
-const later = async () => {
-  await new Promise(r => setTimeout(r, 450));
-  await frame(3);
-};
+/** Lets the clock of the log go on, which writes down what has changed only now and then. */
+const later = () => frame(12);
 
 test('nothing is recorded until it is switched on', async () => {
   await click(200, 100);
