@@ -1,4 +1,4 @@
-// The music. Seven tunes in the manner of old dances and airs are written out below and played on the spot by the instruments of band.js. In the town and in
+// The music. Eight tunes in the manner of old dances and airs are written out below and played on the spot by the instruments of band.js. In the town and in
 // the halls there is no tune: see drift.js. There are no recordings.
 import { LOUD, sound, audio, outlet } from './sound.js';
 import { RATE, bandWave } from './band.js';
@@ -110,6 +110,37 @@ export const TUNES = {
       'F: f4 . . . a4 . - -',
       'G: g4 . . f4 e4 . d4 .',
       'C: c4 . . . . . - -',
+    ],
+  },
+  // A night's rest, played once: somebody hums the others to sleep, and then a flute wakes them.
+  slumber: {
+    step: 0.28,
+    order: 'AB',
+    lead: 0.085,
+    band: [['hum', 'flute'], 'harp', 'lute'],
+    bass: '1-----',
+    arp: '0-1-2-3-2-1-',
+    pick: [0.032, 1.5],
+    drum: '------',
+    A: [
+      'F: a4 . c5 a4 . f4',
+      'C: g4 . . e4 . .',
+      'Dm: f4 . a4 f4 . d4',
+      'A#: d4 . . . . -',
+      'A#: f4 . a#4 a4 . g4',
+      'F: a4 . f4 c4 . .',
+      'C: e4 . g4 a4 . g4',
+      'F: f4 . . . . -',
+    ],
+    B: [
+      'A#: d5 . c5 a#4 . d5',
+      'F: c5 . a4 f4 . a4',
+      'Gm: a#4 . a4 g4 . a#4',
+      'C: c5 . . . . -',
+      'Dm: d5 . f5 e5 . d5',
+      'A#: d5 . a#4 f4 . a#4',
+      'C: g4 . c5 e5 . .',
+      'F: f5 . . . . -',
     ],
   },
   // A lock that is being worked on: short, picked notes over a ticking that never stops.
@@ -243,7 +274,7 @@ export const pitch = s => {
   if (n < 0) throw Error(`no such note: ${s}`);
   return 12 * (+m[2] + 1) + n;
 };
-const hz = n => 440 * 2 ** ((n - 69) / 12);
+export const hz = n => 440 * 2 ** ((n - 69) / 12);
 
 /** Everything a tune plays, by step: [voice, pitch, length in steps, loudness, steps late, instrument]. */
 export function score(T) {
@@ -328,6 +359,8 @@ let bus = null,
   on = '',
   todo = null,
   next = 0,
+  volume = 0,
+  night = null,
   echo = null;
 function silence(A) {
   if (!bus) return;
@@ -339,8 +372,25 @@ function silence(A) {
   bus = null;
   on = '';
 }
+/** The party has slept: the tune of a night is played once, and then the music of the place goes on. Returns false if no music can be heard. */
+export function slumber() {
+  if (!audio() || !volume) return false;
+  night = { left: score(TUNES.slumber).length };
+  place.slumber = 0;
+  return true;
+}
+/** What is heard instead of `want` after a night. The tune ends early if the party goes up or down, or if something happens that has a tune of its own. */
+function afterNight(want, t) {
+  if (!night) return want;
+  const k = want?.[0],
+    here = k === 'town' ? 'town' : k === 'night' || WALKS[k] ? 'halls' : '';
+  night.at ||= here;
+  if (here && here === night.at && !(t > night.end)) return ['slumber', 0];
+  night = null;
+  return want;
+}
 /** How loud each instrument is against the others, and how many seconds a string rings on after its note. */
-const PLAYERS = { harpsichord: [2.3, 0.16], harp: [1, 1.1], lute: [1.9, 0.3], flute: [0.75, 0.05], hum: [1, 0.35] },
+export const PLAYERS = { harpsichord: [2.3, 0.16], harp: [1, 1.1], lute: [1.9, 0.3], flute: [0.75, 0.05], hum: [1, 0.35] },
   notes = {};
 /** Every third half step is worked out, and the notes between are played from the nearest, a little faster or slower. */
 const third = n => Math.round(n / 3) * 3,
@@ -440,6 +490,9 @@ export function updateMusic(want, level) {
   const A = audio();
   if (!A) return;
   const v = sound.mute ? 0 : (GAIN[level] ?? GAIN[1]);
+  volume = v;
+  if (!v) night = null;
+  want = afterNight(want, A.currentTime);
   if (!want || !v) {
     silence(A);
     return;
@@ -473,7 +526,7 @@ export function updateMusic(want, level) {
     return;
   }
   let made = false;
-  while (next < A.currentTime + AHEAD) {
+  while (next < A.currentTime + AHEAD && night?.left !== 0) {
     const lack = L[place[k]].map(q => keyOf(q, up)).find(q => q && !notes[q]);
     if (lack) {
       // One in a frame, unless it has to be heard at once.
@@ -485,6 +538,8 @@ export function updateMusic(want, level) {
     for (const q of L[place[k]]) play(A, T, q, next, up);
     next += T.step;
     place[k] = (place[k] + 1) % L.length;
+    // The last note may ring out before the music of the place begins.
+    if (night && !--night.left) night.end = next + 1;
   }
   if (made || !todo) return;
   if (!todo.length) todo = [...new Set([...L.slice(place[k]), ...L.slice(0, place[k])].flat().map(q => keyOf(q, up)))];

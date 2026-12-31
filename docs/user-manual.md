@@ -463,7 +463,7 @@ On stone, the party walks in soft leather boots. An iron grate in the floor of t
 
 ### The music of the halls
 
-In the town and in the halls there is no tune, only slow, low notes that swell and fade and now and then a few plucked strings, as in the 3D version. The notes are made up as they go, so nothing repeats. The town, the Undercroft, the Ossuary and the Foundry each have notes of their own. The title, a camp, a lock, a closed door with enemies behind it and a fight have tunes. The one at the door plays while the party chooses what to try, and the music of the fight begins once the party is in the room. "Music" under [Settings](#settings) makes all of it louder or turns it off.
+In the town and in the halls there is no tune, only slow, low notes that swell and fade and now and then a few plucked strings, as in the 3D version. The notes are made up as they go, so nothing repeats. The town, the Undercroft, the Ossuary and the Foundry each have notes of their own. The title, a camp, a lock, a closed door with enemies behind it and a fight have tunes. So does a night's rest, at the inn or in a camp: a lullaby that turns into a waking tune, played once. The one at the door plays while the party chooses what to try, and the music of the fight begins once the party is in the room. "Music" under [Settings](#settings) makes all of it louder or turns it off.
 
 ### The map
 

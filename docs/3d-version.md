@@ -155,6 +155,7 @@ Nothing can be lost in it. Hit points, spells and potions are afterwards what th
 - **Thieves** have "Hide in Shadows", "Move Silently", "Open Locks" and "Find and Remove Traps". **Rangers** have "Track".
 - **Talents** are those of the [pixel version](user-manual.md#talents), with the same trees and costs. Everybody has one point for each level up to the eighth, and the player spends them for the whole party. "Talent" beside a portrait, "Talents" at the lower right or `U` opens the page. A talent can be taken back until the next fight is won. Some of them [work differently](#talents-that-work-differently) here.
 - **Talents of earlier versions** stay with whoever has learned them. Each has cost one point, and they cannot be chosen any more.
+- **A night's rest** has a tune of its own, the same as in the pixel version. It is played once, at the inn and in a camp, and stops when enemies come near.
 - **Camp.** Resting in a dungeon makes a camp, where companions tell their stories. What is said there changes the ending. Somebody who was hired begins to talk after a few fights, and their story leads to a place on one of the levels.
 - **Lore** grows with each level, fastest for mages and thieves. A magical item is identified as it is picked up if somebody has enough of it.
 
