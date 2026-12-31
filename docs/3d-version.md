@@ -82,6 +82,8 @@ The same list is in the game, under "How to play". All of it but the mouse, `Esc
 
 **Without a mouse.** Press `T` until the enemy is marked, and `Enter` to attack it. The character walks up to it first if that is needed. For a spell, mark a target and press the number of the spell. If the number is pressed first, `T` and `Y` go through everybody it can be used on, and `Enter` casts it. A mark goes away when the mouse moves.
 
+**What to do now** is written under the gold, at the left, whenever no fight is going on. Click it to open the journal.
+
 "How to play" also keeps every hint that has been shown in the game, under "Hints so far".
 
 The speaker at the upper right turns all sound off and on.
@@ -134,6 +136,7 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 
 - **Four people.** The party is the main character and up to three others, hired or companions.
 - **Hiring.** The game begins with 160 gold. Joss Tully stands outside the inn, the Eighth Bell: choose "Who is looking for work?", or click the inn. Six people wait there, and others take their place after each trip into the abbey. "Hire" shows the fee.
+- **A suggested party.** The inn marks the people who do what nobody in the party does yet: somebody in front, a healer, a mage and a thief. "Hire these three" hires them all.
 - **Nobody goes down alone.** At least two people have to be alive to go through the abbey door, down any stairs, or into a fight with Prior Aldous, Old Marrow, Abbot Corvane or Halvard Morrow. If the gold does not reach for anybody at the inn, the cheapest comes along for no fee. The way up is always open.
 - **Spells come first.** The party cannot leave the town while the main character has a new spell to choose, or while there is room for more spells to memorise. The game opens the page where that is done.
 - **Letting somebody go.** "Let go" is in the same window, under "Your party". It is also at the top of the inventory (`I`), for the person whose picture is chosen there, and asks first. The whole fee comes back until the party leaves the town. Somebody who has served waits at the inn afterwards and comes along again for nothing. They keep what they wear, and the pack stays with the party. In the abbey, "Let go" is only in the inventory, and not during a fight or for the last living companion.

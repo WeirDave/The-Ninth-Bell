@@ -66,6 +66,16 @@ function stranger(cls, level, taken, lines, maxHP) {
   return { id: 'r' + Math.floor(rnd.f(1e9)).toString(36), ch, lv: Math.max(1, level - (rnd.chance(0.3) ? 1 : 0)), line: rnd.pick(says) };
 }
 
+/** The jobs that a party needs done, the most pressing first: who can do each, and what it is for somebody who has never played. */
+const JOBS = [
+  [['fighter', 'paladin', 'ranger'], 'Stands in front and takes the blows, so that the others are safe.'],
+  [['cleric'], 'Heals wounds, and can make the undead run.'],
+  [['mage'], 'Casts spells from far away, but is easy to hurt.'],
+  [['thief'], 'Finds traps, picks locks and stabs from behind.'],
+];
+/** What somebody of this class is good for in a party. */
+export const jobOf = cls => JOBS.find(([L]) => L.includes(cls))[1];
+
 /** Mixed into Game. */
 export const Inn = {
   /** The people at the inn. There are new ones whenever the party has been away. */
@@ -122,6 +132,28 @@ export const Inn = {
     const L = [...this.waiting(), ...this.atInn()];
     if (!this.alone() || L.some(e => e.fee <= this.goldN)) return q.fee;
     return q.id === L.reduce((a, b) => (b.fee < a.fee ? b : a)).id ? 0 : q.fee;
+  },
+  /** Whom to hire so that every job in the party is done by somebody, as far as places and gold reach: { hire, cost }. Nobody in the party is replaced. */
+  balanced() {
+    const all = [...this.waiting(), ...this.atInn()],
+      has = this.party.filter(p => !p.dead).map(p => p.ch.cls),
+      hire = [];
+    let cost = 0;
+    for (const [L] of JOBS) {
+      if (has.some(c => L.includes(c))) continue;
+      const [q] = all
+        .filter(e => L.includes(e.ch.cls))
+        .sort((a, b) => L.indexOf(a.ch.cls) - L.indexOf(b.ch.cls) || this.asking(a) - this.asking(b));
+      if (!q || this.party.length + hire.length >= MOST || cost + this.asking(q) > this.goldN) continue;
+      hire.push(q);
+      cost += this.asking(q);
+    }
+    return { hire, cost };
+  },
+  /** Hires all of them. */
+  hireBalanced() {
+    const { hire } = this.balanced();
+    return hire.filter(q => this.hire(q.id)).length;
   },
   whyHire(q) {
     return this.party.length >= MOST ? 'The party is full' : this.goldN < this.asking(q) ? 'Not enough gold' : '';

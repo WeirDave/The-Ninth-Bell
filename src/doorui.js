@@ -220,6 +220,9 @@ export const DoorUI = {
         });
     p.append(
       el('p', 'sub', known ? `Inside: ${esc(known)}.` : 'The door is closed. Nobody in the party knows who is behind it.'),
+      ...(g.hero.ch.level < 2
+        ? [el('p', 'sub', 'A check is a roll of a twenty-sided die, a d20. A high ability score makes it easier.')]
+        : []),
       el('h3', '', 'Before the door opens: one attempt for each'),
       ...O.filter(o => !o.opens).map(one),
       el('h3', '', 'Open the door: the party goes in, and nothing more can be tried'),

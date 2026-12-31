@@ -427,6 +427,7 @@ test('"How to play" is in sections, and a hint that was missed can be read there
     assert.deepEqual(audit(U.doc), []);
   }
   ui.closeAll(true);
+  g.quests.main = 1;
   g.hints = { turns: 1, pauses: 3 };
   g.hint('ident', 'Something to know.');
   g.hint('ident', 'Something else.');

@@ -149,7 +149,8 @@ export const Turns = {
     this.ui.dirty = true;
     this.hint(
       'turns',
-      'Each character has one move and one action in a turn. Click the floor to move, click an enemy to attack, and press "End turn" when you have finished. If you have an action left after moving, "Defend" makes the character harder to hit until their next turn. You can change to free-flowing fights under "Settings".',
+      'In a turn, a character can move once and act once. Click the floor to move, click an enemy to attack, and then press "End turn". If you are not sure what to do, press "Decide for me". "Defend" makes a character harder to hit until their next turn.',
+      true,
     );
   },
   stopTurns() {

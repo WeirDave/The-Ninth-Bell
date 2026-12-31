@@ -113,10 +113,6 @@ export const Champions = {
     const n = this.foes.filter(f => f.champ && !f.dead).length;
     if (!n) return;
     this.log(`${n > 1 ? 'Enemies with names of their own are' : 'An enemy with a name of its own is'} somewhere on this level`, 'warn');
-    this.hint(
-      'champ',
-      'Some enemies carry a splinter of bell iron, which makes them far stronger than others of their kind. Each has its own strengths. Point at one to read about them. The smith in Vessen can use the splinters to improve your weapons and armour.',
-    );
   },
   /** The first sight of a champion in a fight. */
   meet(f) {
@@ -128,6 +124,10 @@ export const Champions = {
     const s = f.champ.map(k => MARKS[k].d).join(' ');
     this.log(`This is ${f.name}. ${s}`, 'warn');
     this.ui.toast(f.name, s);
+    this.hint(
+      'champ',
+      'Some enemies carry a splinter of bell iron, which makes them far stronger than others of their kind. Each has its own strengths. Point at one to read about them. The smith in Vessen can use the splinters to improve your weapons and armour.',
+    );
     S.roar();
     this.fx.ring(f.x, f.z, 1.3, MARKS[f.champ[0]].c, 1);
   },
