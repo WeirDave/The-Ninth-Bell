@@ -358,7 +358,7 @@ const thingsOf = (S, ids) =>
   copy({
     stock: S.stock || [],
     parts: partsOf(S),
-    // Left out where there are none, so that steps from before version 4.126.0 can still be taken back.
+    // Left out where there are none, so that steps from before version 4.128.0 can still be taken back.
     ...(S.brews && { brews: S.brews }),
     party: (ids ? ids.map(id => member(S, id)).filter(Boolean) : S.party).map(m => ({
       id: m.id,

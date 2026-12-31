@@ -93,6 +93,7 @@ import {
 } from './draw.js';
 import { cap } from './keys.js';
 import { SFX } from './sound.js';
+import { slumber } from './music.js';
 import { tell } from './voice.js';
 import { K, LH, large, zoomed } from './large.js';
 import { drawBigNote, turnBig } from './bigtalk.js';
@@ -1360,8 +1361,9 @@ const onward = G => {
   G.halls();
 };
 const rest = G => {
-  SFX.heal();
-  G.act(Saga.camp);
+  if (G.act(Saga.camp) === false) return;
+  G.nightfall?.();
+  if (!slumber()) SFX.heal();
   if (G.S.stage === 'walk') G.halls();
 };
 const homeward = G => {
