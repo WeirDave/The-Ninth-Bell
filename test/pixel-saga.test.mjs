@@ -396,14 +396,11 @@ test('a thing in the halls is used once, unless the party may come back to it', 
   settle(S, rnd(2));
   assert.equal(S.stage, 'walk');
 });
-test("the inn has a mage, a fighter, a thief and a cleric, a rarer class, and enough of the leader's own to fill the party with one class", () => {
+test('the inn has a mage, a fighter, a thief and a cleric, whoever the hero is', () => {
   for (let i = 0; i < 30; i++)
     for (const c of ALL) {
       const L = Saga.newGame(SEED * 50 + i, person(c, rnd(i))).recruits.map(m => m.cls);
       for (const k of ['mage', 'fighter', 'thief', 'cleric']) assert.ok(L.includes(k));
-      assert.ok(L.some(k => ['paladin', 'ranger'].includes(k) && k !== c));
-      assert.ok(L.filter(k => k === c).length >= (['fighter', 'cleric', 'thief', 'mage'].includes(c) ? 3 : 2));
-      assert.ok(L.some(isPair));
       assert.equal(L.length, 8);
     }
 });

@@ -365,9 +365,8 @@ test('people are hired at the inn, the fee comes back until the party sets out, 
   const g = setup();
   g.goldN = 1000;
   const L = [...g.atInn()];
-  // Six of one class, and one of two.
-  assert.equal(L.length, 7);
-  assert.equal(new Set(L.map(q => q.ch.name)).size, 7);
+  assert.equal(L.length, 8);
+  assert.equal(new Set(L.map(q => q.ch.name)).size, 8);
   for (const c of ['fighter', 'cleric', 'thief', 'mage']) assert.ok(L.some(q => q.ch.cls === c));
   assert.ok(L.every(q => q.fee >= 10 && q.fee <= 90 && q.line));
   g.goldN = 0;
@@ -591,7 +590,7 @@ test('a game that an older version saved goes on, with the things it has found u
   assert.equal(g.q('ysolde'), 2);
   assert.equal(g.pack.find(i => i.key === 'letter2').name, 'A Christening Spoon');
   g.enter('town');
-  assert.equal(g.atInn().length, 7);
+  assert.equal(g.atInn().length, 8);
   talk(g, 'perpetua');
   pick(g, /Ysolde Morrow/);
 });
@@ -627,4 +626,25 @@ test('the newest events and notes are left out of the 3D halls as a whole, and n
   const src = fs.readFileSync(new URL('../src/story.js', import.meta.url), 'utf8');
   assert.match(src, /P\('roll'\)/);
   for (const k of N) assert.ok(!src.includes(`P('${k}')`), k);
+});
+test('the same dice bring the same people to the inn, and the same scores to a hero, in both versions', async () => {
+  const P = await import('../pixel/party.js'),
+    g = setup(),
+    RNG = M.rnd.constructor,
+    who = m => [m.cls, m.race, m.ab];
+  for (let s = 1; s < 40; s++) {
+    M.rnd.s = s * 977;
+    g.flags.trips = s;
+    const here = g.atInn().map(q => who(q.ch));
+    // The names, looks and lines come after the dice, so they change nothing about who comes.
+    const r = new RNG(s * 977),
+      there = P.crowd(() => r.next()).map(m => [m.cls, m.race, P.adjusted(m.race, m.ab)]);
+    assert.deepEqual(JSON.parse(JSON.stringify(here)), JSON.parse(JSON.stringify(there)));
+    for (const cls of Object.keys(P.CLASSES))
+      for (const race of Object.keys(P.RACES).filter(k => P.RACES[k].classes.includes(cls))) {
+        const a = new RNG(s),
+          b = new RNG(s);
+        assert.deepEqual({ ...R.rollFor(cls, race, a) }, { ...P.rollFor(cls, race, () => b.next()).ab }, `${cls} ${race}`);
+      }
+  }
 });

@@ -390,26 +390,20 @@ test('every pair fights beside a hero of one class, in turns and without them', 
       assert.ok(blows || spent !== JSON.stringify(a.ch.ready), `${why} did nothing`);
     }
 });
-test('one of the people at the inn has two classes, and nobody else there changes because of it', () => {
+test('every pair turns up at the inn in time, and comes along with what they need', () => {
   const g = game('fighter', { race: 'human' }),
-    at = (M.rnd.s = 12345),
-    L = g.atInn(),
-    after = M.rnd.s,
-    two = L.filter(q => q.ch.cls.includes('+'));
-  assert.equal(at, 12345);
-  assert.equal(L.length, 7);
-  assert.equal(two.length, 1);
-  assert.equal(L.at(-1), two[0]);
-  assert.ok(two[0].fee > 0 && two[0].line && two[0].ch.equip.main);
-  assert.equal(new Set(L.map(q => q.ch.name)).size, 7);
-  assert.notEqual(after, at);
-  g.goldN = 1000;
-  assert.ok(g.hire(two[0].id));
-  // All of them come in time.
-  const seen = new Set();
-  for (let i = 0; i < 80; i++) {
-    g.flags.trips = i + 1;
-    seen.add(g.atInn().at(-1).ch.cls);
+    seen = new Set();
+  M.rnd.s = 12345;
+  for (let i = 0; i < 3000 && seen.size < PAIRS.length; i++) {
+    g.flags.trips = i;
+    for (const q of g.atInn().filter(q => q.ch.cls.includes('+'))) {
+      seen.add(q.ch.cls);
+      assert.ok(q.fee > 0 && q.line && q.ch.equip.main);
+      if (i > 20) continue;
+      g.goldN = 1000;
+      const n = g.party.length;
+      if (n < 4) assert.ok(g.hire(q.id));
+    }
   }
   assert.deepEqual([...seen].sort(), [...PAIRS].sort());
 });

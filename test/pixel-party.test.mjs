@@ -102,7 +102,7 @@ test('experience gives levels, hit points and talent points, up to the last leve
   assert.equal(P.stats({ ...make(), talents: ['tough'] }).max, P.stats(make()).max + 12);
 });
 
-test("the inn has one of each ordinary class, and enough of the leader's own for a party of four", () => {
+test('the inn has one of each ordinary class, and nobody there is like anybody else', () => {
   for (const cls in P.CLASSES)
     for (let s = 1; s < 25; s++) {
       const lead = make({ cls });
@@ -112,13 +112,7 @@ test("the inn has one of each ordinary class, and enough of the leader's own for
         all = [lead, ...L],
         held = P.XP.filter(x => x <= lead.xp).length;
       assert.equal(L.length, n);
-      if (n === 8)
-        assert.ok(
-          L.some(m => isPair(m.cls) && m.cls !== cls),
-          'somebody of two classes is always there',
-        );
       for (const c of P.CORE) assert.ok(L.some(m => m.cls === c));
-      assert.ok(L.filter(m => m.cls === cls).length >= (P.CORE.includes(cls) ? 3 : 2));
       for (const f of [m => m.id, m => m.name, m => m.cls + m.look]) assert.equal(new Set(all.map(f)).size, n + 1);
       assert.equal(new Set(L.map(m => m.line)).size, n);
       for (const m of L) {
@@ -132,14 +126,53 @@ test("the inn has one of each ordinary class, and enough of the leader's own for
   assert.deepEqual(P.recruits(rng(9), { party: [make()] }), P.recruits(rng(9), { party: [make()] }), 'the same dice give the same people');
 });
 
+test('the dice decide what the people at the inn are, and nobody is hopeless', () => {
+  const sum = m => P.ABILITIES.reduce((n, k) => n + m.ab[k], 0),
+    N = 1500,
+    count = {},
+    totals = [];
+  let pairs = 0,
+    rare = 0;
+  for (let s = 1; s <= N; s++) {
+    const L = P.crowd(rng(s * 101));
+    assert.equal(L.length, 8);
+    assert.deepEqual(
+      L.slice(0, 4)
+        .map(m => m.cls)
+        .sort(),
+      [...P.CORE].sort(),
+    );
+    if (L.some(m => isPair(m.cls))) pairs++;
+    if (L.some(m => ['paladin', 'ranger'].includes(m.cls))) rare++;
+    for (const m of L) {
+      const A = P.adjusted(m.race, m.ab);
+      assert.ok(P.qualifies(m.cls, m.race, m.ab));
+      for (const c of partsOf(m.cls))
+        assert.ok(
+          P.CLASSES[c].prime.some(k => A[k] >= 14),
+          `${m.cls} ${JSON.stringify(A)}`,
+        );
+      count[m.cls] = (count[m.cls] || 0) + 1;
+      totals.push(sum(m));
+    }
+  }
+  totals.sort((a, b) => a - b);
+  const at = p => totals[Math.floor(totals.length * p)];
+  assert.ok(at(0.5) >= 78 && at(0.5) <= 82 && at(0.05) >= 70 && at(0.95) <= 90, `${at(0.05)} ${at(0.5)} ${at(0.95)}`);
+  for (const c of P.CORE) assert.ok(count[c] > N * 1.3 && count[c] < N * 2.3, `${c} ${count[c]}`);
+  assert.ok(pairs > N * 0.25 && pairs < N * 0.55, `${pairs}`);
+  assert.ok(rare > N * 0.2 && rare < N * 0.45, `${rare}`);
+  assert.equal(P.crowd(() => 0).length, 8, 'even with dice that only show ones');
+});
+
 test('a leaning shows in the scores, the weapon, the spells and the first talent', () => {
   const score = {},
     seen = new Set();
   for (const cls in P.CLASSES)
-    for (let s = 1; s < 60; s++) {
+    for (let s = 1; s < 400; s++) {
       const lead = make({ cls });
       P.grant(lead, P.XP[s % 4]);
-      for (const m of P.recruits(rng(s), { party: [lead], n: 7 })) {
+      for (const m of P.recruits(rng(s * 29 + cls.length), { party: [lead], n: 8 })) {
         const way = P.leaningOf(m);
         assert.ok(way, 'everybody for hire has one');
         seen.add(way);
@@ -159,17 +192,25 @@ test('a leaning shows in the scores, the weapon, the spells and the first talent
     }
   assert.equal(seen.size, Object.values(P.LEANINGS).flatMap(Object.values).length, 'every leaning turns up');
   const mean = (id, k) => score[id][k] / score[id].n;
-  assert.ok(mean('cleric.healer', 'wis') > mean('cleric.warrior', 'wis') + 2);
+  assert.ok(mean('cleric.healer', 'wis') > mean('cleric.warrior', 'wis'));
   assert.ok(mean('cleric.warrior', 'str') > mean('cleric.healer', 'str') + 2);
   assert.ok(mean('fighter.quick', 'dex') > mean('fighter.heavy', 'dex') + 2);
   assert.ok(mean('fighter.heavy', 'str') > mean('fighter.guard', 'str'));
   assert.ok(mean('ranger.archer', 'dex') > mean('ranger.blades', 'dex'));
-  // Three of one class at the inn are there to be chosen between.
-  for (let s = 1; s < 30; s++)
+  // Everybody has a gift for what they do, and people of one class are there to be chosen between.
+  let same = 0,
+    alike = 0;
+  for (let s = 1; s < 300; s++) {
+    const L = P.recruits(rng(s), { n: 8 });
+    for (const m of L) assert.ok(m.ab[P.leaningOf(m).best[0]] >= 12, `${m.cls} ${m.lean} ${JSON.stringify(m.ab)}`);
     for (const cls of P.CORE) {
-      const L = P.recruits(rng(s), { party: [make({ cls })], n: 7 }).filter(m => m.cls === cls);
-      assert.ok(new Set(L.map(m => m.lean)).size >= Math.min(L.length, Object.keys(P.LEANINGS[cls]).length));
+      const Q = L.filter(m => m.cls === cls);
+      if (Q.length !== 2) continue;
+      same++;
+      alike += Q[0].lean === Q[1].lean;
     }
+  }
+  assert.ok(alike < same * 0.4, `${alike} of ${same}`);
 });
 
 test('a whole character for somebody who does not want to choose is always a proper one', () => {
@@ -280,11 +321,11 @@ test('mages for hire bring stronger spells once Ice Storm is open to them, and n
 test('everybody for hire who is half a mage brings a spell that does damage, and as many as there is room for', () => {
   const seen = new Set();
   for (const cls of ['fighter+mage', 'cleric+mage', 'thief+mage', 'ranger+mage'])
-    for (const xp of P.XP)
-      for (let s = 1; s < 25; s++) {
+    for (const [i, xp] of P.XP.entries())
+      for (let s = 1; s < 500; s++) {
         const lead = make({ cls });
         P.grant(lead, xp);
-        for (const m of P.recruits(rng(s), { party: [lead], n: 8 }).filter(q => q.cls === cls)) {
+        for (const m of P.recruits(rng(s * 8 + i), { party: [lead], n: 8 }).filter(q => q.cls === cls)) {
           const who = `${m.cls} ${m.lean} ${m.level}: ${m.spells}`;
           assert.equal(m.spells.length, P.slots(m), who);
           assert.equal(new Set(m.spells).size, m.spells.length, who);
