@@ -633,6 +633,94 @@ const BUILD = {
       kit,
     );
   },
+  /** One of the bearers, with the cloth of a bier hung between two poles on his back. */
+  pall: (b, o) => {
+    figure(
+      b,
+      {
+        ...o,
+        armor: 'robe',
+        plain: 1,
+        cloth: '#1d1a20',
+        cloth2: '#100e13',
+        rope: '#8a6a30',
+        noGear: 1,
+        claws: 1,
+        skin: '#7a7a68',
+        eye: '#ffb070',
+        tonsure: 1,
+        hair: '#5a544a',
+        face: { gaunt: 1.5, rot: 1.2, age: 1.6, stubble: 0 },
+      },
+      { weapon: weaponParts, paw },
+    );
+    const wood = [0, 0.78, 0, 8],
+      W = 0.62;
+    for (const s of [1, -1]) {
+      b.add(cyl(1, 0.9, 8), mat(s * W, 1.08, -0.24, 0, 0, 0, 0.022, 2.16, 0.022), '#4a3220', wood, 3);
+      b.add(sph(10, 8), mat(s * W, 2.18, -0.24, 0, 0, 0, 0.04), '#a8803a', [1, 0.4, 0, 0], 3);
+    }
+    b.add(cyl(1, 1, 8).rotateZ(Math.PI / 2), mat(0, 2.08, -0.24, 0, 0, 0, W * 2, 0.018, 0.018), '#4a3220', wood, 3);
+    const hung = (y0, y1, x0, x1, off, c, frayed) =>
+      b.add(
+        sheet(
+          40,
+          22,
+          (u, v) => {
+            const x = lerp(x0, x1, u),
+              low = frayed ? y1 + 0.07 * Math.abs(Math.sin(u * 23)) + 0.05 * Math.sin(u * 9) : y1;
+            const y = lerp(y0, low, v),
+              k = (2.09 - y) / 1.75; // how far down it hangs, so that the gold lies on the black
+            return [x, y, -0.24 + off + Math.sin(x * 21) * 0.035 * k + Math.sin(x * 9 + k * 3) * 0.05 * k - 0.12 * k * k];
+          },
+          { th: 0.008 },
+        ),
+        null,
+        c,
+        mW,
+        3,
+      );
+    hung(2.09, 0.34, -W, W, 0, '#141218', 1);
+    hung(2.0, 1.94, -W, W, 0.024, '#94742f', 0);
+    hung(2.09, 0.5, -0.045, 0.045, -0.02, '#94742f', 0);
+    hung(1.62, 1.53, -0.24, 0.24, -0.022, '#94742f', 0);
+  },
+  /** A porter twice as broad as anybody, with the bar of the gate, a leather apron and the keys. */
+  doorward: (b, o) => {
+    figure(
+      b,
+      {
+        ...o,
+        wpn: null,
+        armor: 'robe',
+        bulk: 1.38,
+        hood: 1,
+        plain: 1,
+        cloth: '#4a3c30',
+        cloth2: '#231b16',
+        rope: '#a89a80',
+        noGear: 1,
+        claws: 1,
+        skin: '#7f8270',
+        eye: '#ff9a4a',
+        face: { gaunt: 1.4, rot: 1.3, age: 1.5, stubble: 0, jaw: 1 },
+      },
+      { weapon: weaponParts, paw },
+    );
+    const iron = [0.9, 0.5, 0, 12],
+      H = [0.29, 0.86, 0.06];
+    b.add(box(), mat(H[0], H[1] + 0.12, H[2], 0, 0, 0, 0.085, 1.62, 0.075), '#5a4028', [0, 0.8, 0, 8], 11);
+    for (const y of [-0.6, 0.02, 0.36, 0.82]) b.add(box(), mat(H[0], H[1] + y, H[2], 0, 0, 0, 0.1, 0.06, 0.09), '#4a4a50', iron, 11);
+    b.add(torus(0.12), mat(-0.13, 0.9, 0.29, 0, 0, 0, 0.055), '#a8803a', [1, 0.4, 0, 0], 1);
+    for (const [a, l] of [
+      [-0.03, 0.12],
+      [0, 0.16],
+      [0.035, 0.11],
+    ]) {
+      b.add(cyl(1, 1, 6), mat(-0.13 + a, 0.85 - l / 2, 0.3, 0, 0, a * 3, 0.007, l, 0.007), '#6a6a70', iron, 1);
+      b.add(box(), mat(-0.13 + a * 1.2 + 0.012, 0.86 - l, 0.3, 0, 0, 0, 0.028, 0.02, 0.008), '#6a6a70', iron, 1);
+    }
+  },
   gnoll: (b, o) => gnoll(b, o, { weapon: weaponParts, quiver }),
   ogre: (b, o) => ogre(b, o, { weapon: weaponParts }),
   troll,
@@ -785,7 +873,7 @@ const BUILD = {
   },
 };
 const HUMAN = new Set(Object.keys(BUILD)),
-  SCULPTED = new Set(['cultist', 'wight', 'founder', 'skeleton', 'shadow', 'gnoll', 'ogre']);
+  SCULPTED = new Set(['cultist', 'wight', 'founder', 'skeleton', 'shadow', 'gnoll', 'ogre', 'pall', 'doorward']);
 
 // ---- quadrupeds, spiders, oddities -------------------------------------------------
 const QP = o => {

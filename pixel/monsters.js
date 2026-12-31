@@ -1279,6 +1279,55 @@ const FOES = {
     );
     return A;
   },
+  /** In the shirt he was buried in, with both arms held out in front of him. */
+  zombie(f, P) {
+    const A = stance('human', { leg: 17, body: 15 }),
+      C = { ...colours(P), skin: ROT },
+      T = ramp('8c8474', '484038'),
+      { x, sh, hip } = A,
+      hx = MID + 2,
+      y = A.head + 1;
+    legs(f, A, C, { cloth: ramp('5c5048', '2e2628'), bare: true });
+    const grab = (dy, b) => {
+      f.cap(x(3), sh + 3 + dy, x(12), sh + 4 + dy, 3, 2.4, T, { b });
+      f.cap(x(12), sh + 4 + dy, x(20), sh + 2 + dy, 2.2, 1.8, ROT, { b });
+      f.ell(x(21), sh + 2 + dy, 2.6, 2.4, ROT, { b });
+      for (const d of [-2, 0, 2]) f.cap(x(22), sh + 2 + dy + d * 0.7, x(25), sh + 3 + dy + d, 0.8, 0.6, ROT, { line: false });
+    };
+    grab(-2, -0.18);
+    trunk(f, A, T, { folds: 1.4 });
+    // The shirt is torn over the ribs.
+    f.ell(x(-1), sh + 9, 4.4, 4.6, ROT, { b: -0.2 });
+    f.dots(x(-1) - 3, sh + 6, ['kkkkkk.', '.......', '.kkkkkk', '.......', 'kkkkk..'], { k: ROT[1] });
+    skirt(f, A, T, { long: 6, rag: 3, wide: 8.6 });
+    face(f, hx, y, { ...C, hair: ramp('5a483c', '2a201c') }, { iris: '#e8e4b0', white: '#c8c49a', old: 1, mouth: false });
+    f.dots(hx - 2, y + 3, ['kkkkk', 'kbkbk', '.kkk.'], { k: INK, b: BONE[4] });
+    f.dots(hx + 4, y - 5, ['k.', 'kk', '.k'], { k: RAG[2] });
+    f.ell(hx - 1.4, y - 6.4, 7.2, 3.2, ramp('5a483c', '2a201c'), { clip: (X, Y) => Y < y - 4 || (X < hx - 5.4 && Y < y + 2) });
+    grab(3, 0);
+    void hip;
+    return A;
+  },
+  /** One of the brothers in the habit he was buried in. The hands reach out of wide sleeves. */
+  monk(f, P) {
+    const A = stance('human', { leg: 17 }),
+      { x, sh } = A,
+      rope = ramp('d0b888', '7c6444');
+    gown(f, A, HABIT, { wide: 12, folds: 2.4 });
+    trunk(f, A, HABIT, { folds: 1.3 });
+    belt(f, A, rope, rope);
+    f.cap(x(-3), A.hip - 1, x(-4), A.hip + 12, 0.9, 0.9, rope, { line: false });
+    arm(f, A, -1, [x(-12), sh + 12], HABIT, { r: 3.8 });
+    claw(f, x(-12), sh + 14, OLD);
+    arm(f, A, 1, [x(15), sh + 6], HABIT, { r: 3.8, b: -0.1 });
+    claw(f, x(17), sh + 7, OLD, -1);
+    collar(f, A, HABIT, 10, 6, { b: 0.1, folds: 1.3 });
+    hood(f, MID, A.head, HABIT, { tip: 2, deep: 0.25 });
+    f.dots(MID - 2, A.head - 1, ['ee..ee', 'ee..ee'], { e: '#d8e8a8' });
+    f.dots(MID - 1, A.head + 4, ['bkbkb'], { b: OLD[3], k: INK });
+    void P;
+    return A;
+  },
   doorward(f, P) {
     const A = stance('human', { leg: 17, body: 20, w: 1.42 }),
       C = colours(P),

@@ -144,12 +144,16 @@ export function measured(ch, was, bare, sum, base, buffs) {
 
 // ---- enemies ----
 const dice = ([n, s, p]) => `${n}d${s}${p ? '+' + p : ''}`;
+/** What foes.js says that an enemy does, and combat.js here knows how to do. */
+const DOES = ['swarm', 'pall', 'shove', 'slow'];
 const from = (k, o = {}) => {
   const F = FOES[k];
-  return { hp: F.hp, ac: F.ac, thac0: F.thac0, sv: F.sv, at: [dice(F.dmg)], apr: F.swings || 1, squares: F.mv, ...o };
+  // The bosses fight in a way of their own here.
+  const own = F.boss ? {} : Object.fromEntries(DOES.filter(q => F[q]).map(q => [q, F[q]]));
+  return { hp: F.hp, ac: F.ac, thac0: F.thac0, sv: F.sv, at: [dice(F.dmg)], apr: F.swings || 1, squares: F.mv, ...own, ...o };
 };
 const own = (hp, ac, thac0, sv, at, squares, o = {}) => ({ hp, ac, thac0, sv, at: [at], apr: 1, squares, ...o });
-/** The numbers of every creature of `MONSTERS`. The first ten are those of the pixel version, and the others are made to the same measure. */
+/** The numbers of every creature of `MONSTERS`. Those made by `from` are in the pixel version as well, and the others are made to the same measure. */
 export const NUMBERS = {
   rat: from('rat'),
   skeleton: from('skel'),
@@ -162,8 +166,10 @@ export const NUMBERS = {
   prior: from('prior'),
   corvane: from('corvane'),
   founder: from('halvard'),
-  zombie: own(16, 8, 17, 30, '1d8+1', 3),
-  monk: own(14, 8, 17, 35, '1d6+1', 4),
+  zombie: from('zombie'),
+  monk: from('monk'),
+  pall: from('pall'),
+  doorward: from('doorward'),
   shadow: own(18, 6, 16, 45, '1d6+1', 6),
   spiderling: own(8, 7, 17, 30, '1d4', 6, { poison: { dmg: 6, bonus: 2 } }),
   spider: own(28, 5, 15, 45, '1d8+2', 6, { poison: { dmg: 12, bonus: 0 } }),
@@ -220,7 +226,10 @@ export const Measure = {
   },
   /** What an amount of experience of the older rules is worth here. */
   award(n) {
-    return this.px ? Math.max(n > 0 ? 1 : 0, Math.round(n * SHARE[Math.max(1, this.depthNow()) - 1])) : Math.round(n);
+    if (!this.px) return Math.round(n);
+    const d = Math.max(1, this.depthNow()),
+      share = d === 1 && this.levels?.l1?.v < 9 ? FORMER : SHARE[d - 1];
+    return Math.max(n > 0 ? 1 : 0, Math.round(n * share));
   },
   /** After a fight, whoever has fallen gets up with some of their hit points. The others catch their breath, unless the party only ran away. */
   breathe(won) {
@@ -243,4 +252,6 @@ export const EASE = 0.25;
 /** The part of their hit points that people get back after a fight. */
 export const RESPITE = 0.2;
 /** How much of the older experience counts on each level, so that a party has the level that it has at the same point of the pixel version. */
-const SHARE = [0.072, 0.042, 0.05, 0.017, 0.0161, 0.0506];
+const SHARE = [0.04, 0.042, 0.05, 0.017, 0.0161, 0.0506];
+/** The same for a first level from before v4.133.0, which has fewer enemies. */
+const FORMER = 0.072;

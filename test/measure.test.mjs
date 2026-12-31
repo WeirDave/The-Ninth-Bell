@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, fakeUI, clock } from './sim/load.mjs';
-import { FOES } from '../pixel/foes.js';
+import { FOES, themesFor } from '../pixel/foes.js';
 import { WEAPONS, mayUse } from '../pixel/weapons.js';
 import { edgeOf, ORDINARY } from '../pixel/danger.js';
 import { needOf, diceOf, foeHp } from '../pixel/rules.js';
@@ -229,4 +229,107 @@ test('nothing is offered that does nothing by these rules', () => {
         for (const s of [o.one, o.two]) if (s.off) assert.equal(I.BASES[s.off.base].t, 'shield');
       }
   }
+});
+
+// ---------- enemies that both versions have
+const HERE = { skel: 'skeleton', archer: 'skelarcher', guard: 'skelguard', sworn: 'cultist' };
+test('the first two levels have the groups of the pixel version, and its porter at the stairs', () => {
+  const met = new Set();
+  for (let s = 1; s < 30; s++)
+    for (const id of ['l1', 'l2']) {
+      const depth = D.LEVELS[id].depth,
+        T = themesFor(depth).map(t => t.map(k => HERE[k] || k)),
+        m = M.generate(id, s * 991, MS.STRENGTH.ordinary),
+        packs = {};
+      for (const q of m.spawns) if (q.pack) (packs[q.pack] ||= []).push(q.m);
+      const L = Object.values(packs);
+      assert.ok(L.length > 5, `${id} ${s}: ${L.length} groups`);
+      for (const p of L) {
+        for (const k of p) met.add(k);
+        assert.ok(
+          T.some(t => p.every(k => p.filter(q => q === k).length <= t.filter(q => q === k).length)),
+          `${id}: ${p}`,
+        );
+      }
+      const at = m.spawns.filter(q => q.m === 'doorward');
+      assert.equal(at.length, depth === 1 ? 1 : 0);
+      if (at[0]) assert.ok(Math.hypot(at[0].x - m.exit[0], at[0].z - m.exit[1]) < 14);
+      // Levels that somebody has been to, and games by the older rules, stay as they were.
+      for (const old of [M.generate(id, s * 991, MS.STRENGTH.ordinary, 8), M.generate(id, s * 991, D.DIFF.standard)])
+        assert.ok(!old.spawns.some(q => ['pall', 'doorward'].includes(q.m)));
+    }
+  for (const k of ['skeleton', 'skelarcher', 'skelguard', 'ghoul', 'cultist', 'rat', 'pall', 'zombie', 'monk']) assert.ok(met.has(k), k);
+});
+/** One of the party with enemies at these distances from them, on open floor. */
+const ring = (diff, L) => {
+  const g = game(diff),
+    F = L.map(([m, x, z]) => [m, x, z]);
+  g.enter('l1');
+  for (const f of g.foes) f.dispose();
+  g.foes = [];
+  g.world.walkable = () => true;
+  const h = g.hero;
+  return { g, h, F: F.map(([m, x, z]) => g.spawnFoe({ m, x: h.x + x, z: h.z + z, alert: true })) };
+};
+/** What `a` needs to roll against `t`, from the log. */
+const need = (g, a, t) => {
+  let n;
+  const log = g.log;
+  g.log = s => (n = +/needed (\d+)/.exec(s)?.[1] || n);
+  t.hp = t.maxhp = 500;
+  g.strike(a, t);
+  g.log = log;
+  return n;
+};
+test('rats find somebody more easily together, and a pall hides whoever stands beside it', () => {
+  const one = ring('ordinary', [['rat', 1, 0]]),
+    three = ring('ordinary', [
+      ['rat', 1, 0],
+      ['rat', -1, 0],
+      ['rat', 0, 1],
+      ['rat', 0, -1],
+    ]);
+  assert.equal(need(one.g, one.F[0], one.h) - need(three.g, three.F[0], three.h), 2 * FOES.rat.swarm);
+  const bare = ring('ordinary', [
+      ['skelguard', 1, 0],
+      ['zombie', 2, 0],
+    ]),
+    hid = ring('ordinary', [
+      ['skelguard', 1, 0],
+      ['pall', 2, 0],
+    ]);
+  assert.equal(need(hid.g, hid.h, hid.F[0]) - need(bare.g, bare.h, bare.F[0]), FOES.pall.pall);
+  const itself = ring('ordinary', [['pall', 1, 0]]),
+    was = need(itself.g, itself.h, itself.F[0]);
+  itself.F[0].M = { ...itself.F[0].M, pall: 0 };
+  assert.equal(need(itself.g, itself.h, itself.F[0]), was, 'it does not hide itself');
+});
+test('a blow of the porter pushes, and a dead monk holds on to people', () => {
+  const { g, h, F } = ring('ordinary', [
+      ['doorward', 1.2, 0],
+      ['monk', 0, 1.2],
+    ]),
+    [d, m] = F;
+  h.hp = h.maxhp = 500;
+  const x = h.x,
+    quick = g.speed(h);
+  g.riders(d, h, 1);
+  assert.ok(h.x < x - 0.9 && h.x > x - 1.6);
+  g.world.walkable = () => false;
+  const stay = h.x;
+  g.riders(d, h, 1);
+  assert.equal(h.x, stay, 'nobody is pushed into a wall');
+  g.riders(m, h, 1);
+  assert.equal(g.speed(h), quick / 2);
+  const old = ring('standard', [['monk', 0, 1.2]]);
+  old.g.riders(old.F[0], old.h, 1);
+  assert.ok(!old.h.buffs.lame, 'not by the older rules');
+});
+test('a first level that somebody has already been to goes on giving the experience that it gave', () => {
+  const g = game('ordinary');
+  g.enter('l1');
+  assert.equal(g.levels.l1.v, 9);
+  assert.equal(g.award(1000), 40);
+  g.levels.l1.v = 8;
+  assert.equal(g.award(1000), 72);
 });

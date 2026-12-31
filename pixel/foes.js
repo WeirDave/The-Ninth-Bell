@@ -51,6 +51,8 @@ export const FOES = {
     post: 1,
     nerve: 10,
   },
+  zombie: { name: 'Zombie', hp: 20, ac: 8, thac0: 17, mv: 3, sv: 30, dmg: [1, 8, 1], undead: 1, turn: 80 },
+  monk: { name: 'Dead Monk', hp: 16, ac: 8, thac0: 17, mv: 4, sv: 35, dmg: [1, 6, 1], undead: 1, turn: 70, slow: 1 },
   // Somebody of the party, undead. All of its numbers come from mirror.js when a fight begins, and these only stand in for them.
   copy: { name: 'Undead Copy', hp: 26, ac: 5, thac0: 16, mv: 5, sv: 45, dmg: [1, 8, 2], undead: 1, turn: 35 },
   // The four librarians, only in the library with a spell of silence on it. The bard could sing and the cleric could heal, if anybody could hear them.
@@ -185,6 +187,8 @@ export const COST = {
   rat: 2,
   pall: 5,
   doorward: 8,
+  zombie: 3,
+  monk: 3,
   friar: 5,
   bard: 4,
   copy: 7,
@@ -220,6 +224,8 @@ export const ABOUT = {
   rat: 'Bites harder to dodge the more of them stand round somebody. Alive, so Sleep works on it. Keep your back to a wall.',
   pall: 'Its great black cloth hides whoever stands beside it, and they are hit 15% less often. Fell it first, or push it away.',
   doorward: 'It lets nobody pass, and every hit pushes back whoever it finds. It is slow: shoot it, or keep a wall behind you.',
+  zombie: 'Slow and easy to hit, but it takes a lot of killing. Shoot it on its way, and do not let several of them reach the same person.',
+  monk: 'It clings to whoever it hits, and halves their next move. Help whoever it holds before faster enemies arrive.',
   friar: 'A cleric who kept the books. A blow with its heavy book can knock anybody down. The silence stops its healing prayers.',
   copy: 'Somebody of the party, but undead: the same weapon, armour, spells and prayers.',
   bard: 'A librarian who sang to the monks. It is quick, and its lute pushes back whoever it hits. The silence stops its song.',
@@ -290,6 +296,8 @@ const WHERE = {
   guard: [1, 5, 2],
   rat: [1, 3, 4],
   pall: [2, 5, 1],
+  zombie: [1, 4, 3],
+  monk: [1, 4, 2],
   hound: [3, 4, 3],
   chorister: [3, 4, 1],
   frost: [3, 4, 2],
@@ -317,6 +325,8 @@ export const THEMES = {
     ['guard', 'ghoul', 'skel'],
     ['rat', 'rat', 'rat', 'archer'], // whoever is surrounded is in trouble
     ['pall', 'archer', 'archer', 'skel'], // the bowmen stand behind the cloth
+    ['zombie', 'zombie', 'archer'], // time to shoot them, if nobody shot back
+    ['monk', 'monk', 'ghoul'], // held fast for the one that paralyses
   ],
   ossuary: [
     ['chorister', 'hound', 'hound', 'skel'], // the singer is far off, and the hounds are already here
@@ -360,6 +370,9 @@ export const bossPack = (depth, kit = 0) => [...BOSSES[areaOf(depth)][kit]];
 /** The strength of an ordinary room on each level. */
 export const BUDGET = [0, 10, 18, 28, 34, 38, 41];
 export const worth = pack => pack.reduce((n, k) => n + COST[k], 0);
+
+/** The groups that can wait on a level, whatever they are worth. */
+export const themesFor = depth => THEMES[areaOf(depth)].filter(T => T.every(k => depth >= WHERE[k][0] && depth <= WHERE[k][1]));
 
 /** Who waits in a room. `met` keeps the groups that this level has had, so that each comes once before any comes again. `kind` is crypt, vault (a little stronger, as it guards a find) or boss. */
 export function packFor(r, depth, kind = 'crypt', met = []) {

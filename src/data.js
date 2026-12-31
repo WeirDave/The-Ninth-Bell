@@ -81,6 +81,18 @@ export const MONSTERS = {
     { kind: 'cultist', hood: 1, col: '#3d352a', dead: 1 },
     { rank: 2, verb: 'strikes', snd: 'zombie' },
   ),
+  pall: M('Pallbearer', '3d8+3', 6, 17, ['1d8'], 240, 3.2, { kind: 'pall', scale: 1.06 }, { rank: 4, verb: 'strikes', snd: 'zombie' }),
+  doorward: M(
+    'Doorward',
+    '5d8',
+    5,
+    16,
+    ['1d8+2'],
+    520,
+    2.4,
+    { kind: 'doorward', wpn: 'maul', scale: 1.34 },
+    { rank: 5, verb: 'strikes', snd: 'zombie', size: 'L', r: 0.5 },
+  ),
   ghoul: M(
     'Ghoul',
     '2d8',

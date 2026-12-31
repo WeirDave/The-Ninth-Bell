@@ -301,9 +301,11 @@ export const Combat = {
       if (g.px) {
         const T = g.toughness(a);
         bonus += T.hit - g.vet();
+        if (M.swarm) bonus += M.swarm * Math.min(2, g.beside(a, t).length);
         dmgB += T.dmg;
       }
     }
+    if (t.foe) bonus -= Math.max(0, ...g.beside(t, t).map(f => f.M.pall || 0));
     // By the older rules only the weapons that came from the pixel version have any of these.
     if (a.ch) {
       if (t.M?.bony) dmgB += w.bones || 0;
@@ -514,6 +516,26 @@ export const Combat = {
       }
     }
   },
+  /** Whoever stands on the side of `f` beside `t`, can act, and is not `f`. */
+  beside(f, t) {
+    return this.foes.filter(q => q !== f && !q.dead && q.alert && !q.immobile && dist(q, t) < 1.9 + q.r);
+  },
+  /** A blow that pushes somebody one square back, as far as there is room. */
+  shoved(a, t) {
+    const L = dist(a, t) || 1,
+      dx = ((t.x - a.x) / L) * 0.25,
+      dz = ((t.z - a.z) / L) * 0.25,
+      all = [...this.party, ...this.foes, ...this.npcs];
+    for (let k = 0; k < 6; k++) {
+      const x = t.x + dx,
+        z = t.z + dz;
+      if (!this.world.walkable(x, z, 0.3) || all.some(q => q !== t && q !== a && !q.dead && Math.hypot(q.x - x, q.z - z) < q.r + t.r))
+        return;
+      t.x = x;
+      t.z = z;
+      t.path = null;
+    }
+  },
   /** What a wound does besides the damage, for the ways of attacking that do more. */
   afterHit(a, t, H) {
     const g = this,
@@ -559,6 +581,15 @@ export const Combat = {
         g.log(`${t.name} is paralysed`, 'warn');
         g.fx.text('paralysed', t.x, 1.9, t.z, 'warn');
       }
+    }
+    if (M.slow && !t.buffs.lame && !t.st.free) {
+      t.buff('lame', ROUND);
+      g.discover(a, 'slow');
+      g.fx.text('slowed', t.x, 1.9, t.z, 'warn');
+    }
+    if (M.shove) {
+      g.shoved(a, t);
+      g.discover(a, 'shove');
     }
     if (M.poison && !t.buffs.poison) {
       if (!g.svt(t, SV.DEATH, M.poison.bonus, 'poison')) {
@@ -900,11 +931,11 @@ export const Combat = {
       k =
         M.ai === 'archer'
           ? 'shoot'
-          : ['ghoul', 'troll', 'zombie', 'shadow'].includes(m.kind)
+          : ['ghoul', 'troll', 'zombie', 'shadow', 'pall'].includes(m.kind)
             ? 'claw'
             : m.kind === 'founder'
               ? 'slam'
-              : ['skeleton', 'cultist', 'gnoll', 'ogre', 'wight'].includes(m.kind)
+              : ['skeleton', 'cultist', 'gnoll', 'ogre', 'wight', 'doorward'].includes(m.kind)
                 ? rnd.pick(['slash', 'swipe'])
                 : 'bite';
     }
@@ -972,7 +1003,11 @@ export const Combat = {
   speed(a) {
     const b = a.buffs;
     let s = a.ch
-      ? 4.7 * (this.px && this.inFight ? a.st.pace : a.st.speed) * (b.stealth ? 0.62 : b.quiet ? 0.8 : 1) * (b.fleet ? 1.4 : 1)
+      ? 4.7 *
+        (this.px && this.inFight ? a.st.pace : a.st.speed) *
+        (b.stealth ? 0.62 : b.quiet ? 0.8 : 1) *
+        (b.fleet ? 1.4 : 1) *
+        (b.lame ? 0.5 : 1)
       : (a.M?.mv || 3) * (b.haste ? 1.35 : 1) * (b.slow ? 0.55 : 1) * (b.lame ? 0.5 : 1) * (b.pinned ? 0 : 1);
     if (this.world.map.g(Math.floor(a.x), Math.floor(a.z)) === 2) s *= 0.78;
     if (a.mag) s *= a.mag;
