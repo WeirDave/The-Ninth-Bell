@@ -123,7 +123,7 @@ Click "(Home) Menu" at the upper left, or press `Home`. That works anywhere in a
 |---|---|
 | **Getting started** | [Your first hour](getting-started.md), if you've never played this kind of game |
 | **User manual** | This manual |
-| **Report a problem** | Saves a log to your downloads and opens the form for telling me about a bug. Drag the file into the box "Log file" there, because the game can't attach it for you. It's called something like `The Ninth Bell - Report - 2026-12-31 14.05.txt`. It has the last things you did, any errors, your settings, your browser and your saved games. Everybody can read what you put on the form. You need a free GitHub account. |
+| **Report a problem** | Saves a log to your downloads and opens the form for telling me about a bug. The form already has your version, your browser and the last few things that happened. **Please also drag the file into the box "Log file" there,** because the game can't attach it for you. It's called something like `The Ninth Bell - Report - 2026-12-31 14.05.txt`. It has the last 1000 things that happened, any errors, your settings, your browser and your saved games. Everybody can read what you put on the form. You need a free GitHub account. |
 | **Get help** | Answers to common problems, and where to ask |
 | **About** | Who made the game, its license, and what it sends. "Licenses" there opens the licenses on GitHub. "Dev tools" is for [testing the game](development.md#dev-tools) and asks for a password. |
 
