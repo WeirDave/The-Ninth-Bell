@@ -91,7 +91,7 @@ const rows = () => ui.hot.filter(b => b.w === 126).length,
     for (let i = 0; i < up; i++) press('ArrowUp');
     press('Enter');
   },
-  title = () => ui.hot.find(b => b.s === '3D version' && b.w === 108),
+  title = () => ui.hot.find(b => b.s === '3D version' && b.w < 126),
   goOn = () => {
     ui.hot.find(b => b.s === 'Continue').fn();
     frame();
@@ -103,7 +103,7 @@ test('"3D version" in the menu saves the game and leaves for the 3D version', ()
   goOn();
   assert.ok(!title());
   press('Escape');
-  assert.equal(rows(), 5);
+  assert.equal(rows(), 6);
   press('Escape');
   delete saved[KEY];
   change();
@@ -149,7 +149,7 @@ test('a downloaded copy leads to the file beside it, and says so on the title if
   );
   goOn();
   press('Escape');
-  assert.equal(rows(), 5, 'the menu is the same on disk');
+  assert.equal(rows(), 6, 'the menu is the same on disk');
   press('Escape');
   change();
   assert.equal(asked.length, 1);
@@ -172,7 +172,7 @@ test('a copy in any other place has no such row, because nothing is known about 
   assert.ok(!title());
   goOn();
   press('Escape');
-  assert.equal(rows(), 4);
+  assert.equal(rows(), 5);
   const quit = ui.hot.filter(b => b.w === 126).at(-1);
   assert.equal(quit.s, 'Quit');
   quit.fn();

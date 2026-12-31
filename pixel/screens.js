@@ -43,7 +43,8 @@ import { canFill, filled, filledAlready } from './window.js';
 import { ORDINARY, GENTLE, STRONGER, strength, harder, readStrength } from './danger.js';
 import { check, drawNews, drawUpdate, news, onDisk, VERSION_NOW } from './update.js';
 import { otherAt } from './other.js';
-import { about, drawAbout } from './about.js';
+import { about } from './about.js';
+import { drawHelpPage, helpPage } from './helppage.js';
 import { drawKeys, keyPage } from './keypage.js';
 import { large } from './large.js';
 import { PACES } from './pace.js';
@@ -133,10 +134,11 @@ export const tree = (v = !growing) => {
 };
 /** Where the picture ends and the buttons begin. The town is drawn a little lower than it lies in the game, so that the abbey has room under the name, and the people stand in the street, below the boards of the shops. */
 const MENU = 216;
-/** Whether the settings cover the title. Called without a value, it switches them. The screens "Earlier games", "Backup" and the one about a new version are closed in the same way. Closing them during the question about deleting only leaves the question. */
+/** Whether the settings cover the title. Called without a value, it switches them. The screens "Help", "Earlier games", "Backup" and the one about a new version are closed in the same way. Closing them during the question about deleting only leaves the question. */
 let setting = false;
 export const settings = (v = !setting) => {
-  if (!v && (about(false) || shelf(false) || slots(false) || backup(false) || news(false) || keyPage(false))) return true;
+  if (!v && (about(false) || helpPage(false) || shelf(false) || slots(false) || backup(false) || news(false) || keyPage(false)))
+    return true;
   if (asking && !v) {
     asking = false;
     SFX.tick();
@@ -148,7 +150,7 @@ export const settings = (v = !setting) => {
   if (was !== v) SFX.tick();
   return was;
 };
-settings.open = () => asking || setting || shelf() || slots() || news();
+settings.open = () => asking || setting || helpPage() || shelf() || slots() || news();
 /** Where the 3D version is, or nothing. */
 export const beside = () => otherAt('The Ninth Bell 3D.html');
 /** Says on the title for a while that it is not there. */
@@ -170,10 +172,13 @@ export function drawTitle(G) {
     drawSlots(G);
     return;
   }
+  if (helpPage()) {
+    drawHelpPage();
+    return;
+  }
   if (setting) {
     if (asking && !G.S) asking = false;
-    /* another window has deleted it */ if (about()) drawAbout();
-    else if (backup()) drawBackup(G);
+    /* another window has deleted it */ if (backup()) drawBackup(G);
     else if (asking) drawDelete(G);
     else drawSettings(G);
     return;
@@ -246,6 +251,7 @@ export function drawTitle(G) {
     ],
     rest = [
       ['Settings', then(() => settings(true))],
+      ['Help', then(() => helpPage(true))],
       // On a phone the game fills the screen by itself when it is begun.
       canFill() &&
         !touch &&
@@ -274,7 +280,8 @@ export function drawTitle(G) {
     ];
   [games, rest].forEach((row, r) => {
     const L = row.filter(Boolean),
-      w = 108;
+      // Five in a row have to be narrower.
+      w = L.length > 4 ? 86 : 108;
     L.forEach(([s, f], i) => wideButton((W + 8 - L.length * (w + 8)) / 2 + i * (w + 8), MENU + 4 + r * 20, w, s, f, true, 17));
   });
   // Still here a moment after "Quit": a browser does not let every tab close itself, so the way out is named.
@@ -344,10 +351,6 @@ function drawDelete(G) {
 export function drawSettings(G, during = false) {
   if (keyPage()) {
     drawKeys();
-    return;
-  }
-  if (during && about()) {
-    drawAbout();
     return;
   }
   if (during && backup()) {
@@ -529,7 +532,6 @@ export function drawSettings(G, during = false) {
   else if (during && (inBox({ x: 8, y: 236, w: 107, h: 23 }) || (prior && inBox({ x: 312, y: 215, w: 158, h: 14 }))))
     text(8, 261, 'Not during a game. "Quit" in the menu leads to the title.', DIM);
   wideButton(W - 114, 236, 84, 'Backup', () => backup(true));
-  wideButton(W - 82, 6, 55, 'About', () => about(true), true, 14);
   cursorAt('away');
   if (fresh) mid(W / 2, 218, gone.s, GREEN);
   if (VERSION_NOW) right(W - 8, 260, 'Version ' + VERSION_NOW, DIM);

@@ -158,7 +158,8 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `fresh.js` | The notice on the web page during a game that a newer version is out. Both versions of the game use it |
 | `update.js` | The line on the title and the screen about a newer version |
 | `slots.js` | "Saved games": three games side by side |
-| `about.js`, `credits.js` | "About", and what it says in both versions |
+| `helppage.js` | The page "Help" |
+| `about.js`, `credits.js` | "About", what it says in both versions, and the addresses on GitHub that the game leads to |
 | `keypage.js` | The page "Keys" |
 | `backup.js` | "Backup" |
 | `dev.js` | The dev tools: the password, the strip and the list of places |
@@ -202,7 +203,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 
 ## Dev tools
 
-"Dev tools" is under "Settings" and "About" in the pixel game, on the title and during a game. It asks for a password and then shows a strip over the game. It stays until "Exit", also after the page is loaded again, and is dragged by its name. A click on the name, or "Hide", leaves only the wheel. That is meant for phones, where the strip covers much of the game. The wheel lies beside the picture if there is room, and can be dragged as well. A click on it opens the strip again. The game remembers which of the two it was. While the log records, a dot stands beside the wheel.
+"Dev tools" is under "Help" and "About" in the pixel game, on the title and during a game. It asks for a password and then shows a strip over the game. It stays until "Exit", also after the page is loaded again, and is dragged by its name. A click on the name, or "Hide", leaves only the wheel. That is meant for phones, where the strip covers much of the game. The wheel lies beside the picture if there is room, and can be dragged as well. A click on it opens the strip again. The game remembers which of the two it was. While the log records, a dot stands beside the wheel.
 
 | Button | What it does |
 |---|---|

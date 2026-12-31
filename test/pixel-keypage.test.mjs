@@ -180,3 +180,31 @@ test('every combination stays whole, and one button brings back the usual keys',
   settings(false);
   settings(false);
 });
+test('"Help" in the menu of a game is used with the keys, goes back one step at a time, and Home closes all of it', async () => {
+  const { ring } = await import('../pixel/focus.js'),
+    { paused } = await import('../pixel/pause.js'),
+    { helpPage } = await import('../pixel/helppage.js'),
+    { about } = await import('../pixel/about.js');
+  await playOn(game(1, ['fighter', 'thief'], 100));
+  await key('Home');
+  await push('Help');
+  assert.ok(see('Learn to play') && see('Report a problem'));
+  await key('ArrowDown');
+  assert.equal(ui.hot.find(b => b.x === ring.at.x && b.y === ring.at.y).s, 'Getting started');
+  await key('ArrowDown');
+  await key('ArrowDown');
+  assert.equal(ui.hot.find(b => b.x === ring.at.x && b.y === ring.at.y).s, 'About');
+  await key('Enter');
+  assert.ok(about() && see('Licenses'));
+  await key('Escape');
+  assert.ok(!about() && helpPage() && see('Learn to play'));
+  await key('Escape');
+  assert.ok(!helpPage() && !paused());
+  await key('Home');
+  await push('Help');
+  await push('About');
+  await key('Home');
+  assert.ok(!about() && !helpPage() && !paused());
+  B.game.toTitle();
+  await frame(2);
+});

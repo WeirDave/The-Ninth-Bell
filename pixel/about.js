@@ -1,11 +1,11 @@
-// The page "About", which "Settings" on the title leads to.
+// The page "About", which "Help" leads to.
 import { W, H, DIM, OR, big, mid, panel, text, wash, wideButton, wrap } from './draw.js';
 import { SFX } from './sound.js';
-import { credits, HELP, LICENSES } from './credits.js';
+import { credits, LICENSES } from './credits.js';
 import { VERSION_NOW } from './versions.js';
 import { devOn, devTools } from './dev.js';
 
-/** Whether the page covers the settings. Called without a value, it only says so. */
+/** Whether the page covers "Help". Called without a value, it only says so. */
 let open = false;
 export const about = v => {
   const was = open;
@@ -35,9 +35,8 @@ export function drawAbout() {
     y += 4;
   }
   [
-    ['Get help', () => go(HELP)],
     ['Licenses', () => go(LICENSES)],
     [devOn() ? 'Exit dev tools' : 'Dev tools', devTools],
     ['Done', () => about(false)],
-  ].forEach(([s, f], i) => wideButton(16 + i * 113, H - 32, 109, s, f));
+  ].forEach(([s, f], i) => wideButton(16 + i * 151, H - 32, 146, s, f));
 }

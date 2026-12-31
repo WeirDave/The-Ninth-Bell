@@ -23,9 +23,10 @@ import {
 import { SFX } from './sound.js';
 import { beside, drawSettings, settings } from './screens.js';
 import { drawHowTo } from './help.js';
+import { drawHelpPage, helpPage } from './helppage.js';
 import { rounds } from './log.js';
 
-/** What is open: '', 'menu', 'settings', 'how', 'log' or 'yield'. */
+/** What is open: '', 'menu', 'settings', 'help', 'how', 'log' or 'yield'. */
 let what = '',
   pick = 0,
   page = 0;
@@ -36,18 +37,21 @@ export function pause(k = 'menu') {
   pick = 0;
   page = -1;
   if (k === 'settings') settings(true);
+  else if (k === 'help') helpPage(true);
   else SFX.tick();
 }
+/** What has pages of its own, which the title has as well. */
+const LEADS = ['settings', 'help'];
 export function goOn() {
   if (!what) return;
-  // Pages that the settings lead to may lie over them, and each is closed by itself.
-  if (what === 'settings') for (let i = 0; i < 4 && settings.open(); i++) settings(false);
+  // Pages that the settings and "Help" lead to may lie over them, and each is closed by itself.
+  if (LEADS.includes(what)) for (let i = 0; i < 4 && settings.open(); i++) settings(false);
   else SFX.tick();
   what = '';
 }
-/** One step back: from a page that the settings lead to only to the settings. */
+/** One step back: from a page that the settings or "Help" lead to only to these. */
 export function stepBack() {
-  if (what === 'settings') {
+  if (LEADS.includes(what)) {
     settings(false);
     if (settings.open()) return;
     what = '';
@@ -61,6 +65,7 @@ function rows(G) {
     ['Go on', goOn],
     ['How to fight', () => pause('how')],
     ['Settings', () => pause('settings')],
+    ['Help', () => pause('help')],
     ...(G.fighting
       ? [
           ['What has happened', () => pause('log')],
@@ -184,6 +189,9 @@ export function drawPause(G) {
         what = ''; // The settings stay open, and lie over the title then.
         G.toTitle();
       });
+    else what = '';
+  } else if (what === 'help') {
+    if (helpPage()) drawHelpPage();
     else what = '';
   } else if (what === 'how') drawHowTo(G, goOn);
   else if (what === 'log') drawLog(G);

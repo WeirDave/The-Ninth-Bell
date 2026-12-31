@@ -600,8 +600,9 @@ test('the menu lies over the game, which stands still, and everything on it fits
   for (const [down, what] of [
     [1, 'how'],
     [2, 'settings'],
-    [3, 'log'],
-    [4, 'yield'],
+    [3, 'help'],
+    [4, 'log'],
+    [5, 'yield'],
   ]) {
     await press('Escape');
     for (let i = 0; i < down; i++) await press('ArrowDown');
@@ -626,7 +627,7 @@ test('"Give up" asks first, and leads to the defeat, which the keys answer', asy
   await fight();
   const ask = async () => {
     await press('Escape');
-    for (let i = 0; i < 4; i++) await press('ArrowDown');
+    for (let i = 0; i < 5; i++) await press('ArrowDown');
     await press('Enter');
     assert.equal(Pause.paused(), 'yield');
   };
