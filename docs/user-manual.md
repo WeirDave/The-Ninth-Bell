@@ -554,8 +554,8 @@ Press `M`, or click the small map or "(M)ap" below it. The large map keeps every
 
 - **Encounters** are meetings and odd discoveries, with choices to make. The map calls some of them "Something odd". Two have a room of their own, and you have to walk in. One of those is the Old Cistern in the Undercroft: a pool with a chest in the middle, and a wheel that lets the water out. Turning the wheel can wake what lives in the water, and then you have to fight it.
 - **Notes** tell the story. Every one you read is kept in your journal.
-- **Chests** hold gold, potions and finds. A box shows you what you got. It stays open until you close it with "Go on", `F` or `Esc`, so you can't walk past it by accident.
-- **Coffins, tombs, urns, crates, sacks, jars, desks and old clothes** can be searched with `F` or a click, once each, as soon as the room is cleared. Some have a few gold pieces, a few have a healing potion, and the rest have nothing.
+- **Chests** hold gold, potions and finds. A box shows you what you got, and what a special potion does. It stays open until you close it with "Go on", `F` or `Esc`, so you can't walk past it by accident.
+- **Coffins, tombs, urns, crates, sacks, jars, desks and old clothes** can be searched with `F` or a click, once each, as soon as the room is cleared. Some have a few gold pieces, a few have a potion, and the rest have nothing.
 - **Lanterns** are your short way home. See [Lanterns](#lanterns).
 
 ### Magic weapons, armour and other finds
@@ -874,6 +874,8 @@ Pell sells seven kinds. The whole party shares them, and anybody can drink one o
 | **Fire Resistance** | 50 | For the rest of the fight, fire does half its damage |
 
 These are Pell's usual prices. They change a little with what Vessen thinks of you.
+
+**In the halls you can find all of them,** in chests, in coffins, crates and the like, and among the rewards after a fight. Most potions down there are ordinary healing potions. Strong Healing gets more common the deeper you go, and Fire Resistance is rare above the third level. If you break a locked chest open, its potions are lost, whatever they are.
 
 **In a fight,** the button with the red bottle opens a row of all the kinds you have, each with its number. Choose one, and then the person it's for. If you only have healing potions, the button chooses one at once, as it always has. `Esc` puts the row away.
 

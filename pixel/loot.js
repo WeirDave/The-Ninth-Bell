@@ -5,6 +5,7 @@ import { hash } from './noise.js';
 import { numbered, pieceAt, themeOf } from './themes.js';
 import { isCistern } from './cistern.js';
 import { outfit } from './outfit.js';
+import { BREWS, aBrew } from './brews.js';
 
 /**
  * For each kind: what the button says, how often in a hundred there is gold and how often a potion instead, where that lies, what is said if there is nothing,
@@ -141,8 +142,8 @@ export function lootIn(level, R) {
   return L;
 }
 
-/** Searches one thing with the dice `r`. Returns { gold, potions, says }, or null if there is no such thing or it has been searched already. */
-export function search(level, id, r) {
+/** Searches one thing with the dice `r`. `kindOf()` says which potion it is, if there is one: see kindAt in brews.js. Returns { gold, potions, brew, says }, or null if there is no such thing or it has been searched already. */
+export function search(level, id, r, kindOf = () => 'heal') {
   const [, room, at] = id.split(':'),
     R = level.rooms.find(q => q.id === room);
   if (!R || (R.pack?.length && !R.cleared)) return null;
@@ -153,6 +154,8 @@ export function search(level, id, r) {
     n = r() * 100,
     size = r(),
     gold = n < K.gold ? 2 + Math.floor(size * (4 + level.depth * 3)) : 0,
-    potions = !gold && n < K.gold + K.potion ? 1 : 0;
+    kind = !gold && n < K.gold + K.potion ? kindOf() : '',
+    potions = kind === 'heal' ? 1 : 0;
+  if (kind && !potions) return { gold, potions, brew: kind, says: `There is ${aBrew(kind)} ${K.at}. ${BREWS[kind].says}` };
   return { gold, potions, says: gold ? `There are ${gold} gold pieces ${K.at}.` : potions ? `There is a healing potion ${K.at}.` : K.none };
 }

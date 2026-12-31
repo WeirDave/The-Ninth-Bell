@@ -1,5 +1,6 @@
 // What a thief does in the halls, as steps of a saved game: looking for hidden things, disarming traps and working on locks. No drawing.
-import { dice, mend, give, hasFind, learnt, kindWord, skillXp } from './saga.js';
+import { dice, mend, give, hasFind, learnt, kindWord, pocket, skillXp } from './saga.js';
+import { bottlesAt, wordsOf } from './brews.js';
 import { GEAR, picOf } from './rules.js';
 import { isA } from './classes.js';
 import { natural20 } from './market.js';
@@ -120,14 +121,14 @@ function prick(S, lock, m) {
 /** Hands out what is in a chest. One that was forced has lost half of its gold and every potion. A find is never lost. */
 function empty(S, t, forced) {
   const g = forced ? Math.ceil((t.gold || 0) / 2) : t.gold || 0,
-    p = forced ? 0 : t.potions || 0;
+    got = bottlesAt(S, t.id, forced ? 0 : t.potions || 0);
   S.gold += g;
-  S.potions += p;
-  const L = [`${g} gold pieces`, p && (p > 1 ? p + ' healing potions' : 'a healing potion')].filter(Boolean),
+  pocket(S, got);
+  const L = [`${g} gold pieces`, ...wordsOf(got)],
     k = t.find && !GEAR[t.find].rolled && hasFind(S, t.find) ? null : t.find;
   // What came out is kept for the picture of the open chest.
-  t.got = { gold: g, potions: p };
-  if (!k) return L.join(' and ');
+  t.got = { gold: g, ...got };
+  if (!k) return L.join(', ').replace(/, ([^,]*)$/, ' and $1');
   const m = give(S, k);
   delete t.find;
   t.got.find = k;

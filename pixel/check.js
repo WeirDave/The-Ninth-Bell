@@ -3,7 +3,7 @@ import { CLASSES, RACES } from './party.js';
 import { FOES } from './foes.js';
 import { PIECES } from './fittings.js';
 import { ABIL, GEAR, GW, GH } from './rules.js';
-import { brewsIn } from './brews.js';
+import { BREWS, brewsIn } from './brews.js';
 import { TALES } from './tales.js';
 import { TRAPS } from './traps.js';
 import { WEAPONS } from './weapons.js';
@@ -273,6 +273,7 @@ export function check(S) {
           thing(q) &&
           string(q.k) &&
           (q.k !== 'find' || Object.hasOwn(GEAR, q.id)) &&
+          (q.k !== 'brew' || Object.hasOwn(BREWS, q.id)) &&
           ((!('who' in q) && q.k !== 'plus') || S.party.some(m => m.id === q.who)),
       );
       if (n && !S.offers.length && S.stage === 'reward') S.stage = 'walk';
