@@ -1961,6 +1961,7 @@ test('a downloaded copy has "3D version" beside "Quit", and room for every butto
           'Saved games',
           ...(book.length ? ['Earlier games'] : []),
           'Settings',
+          'Help',
           '3D version',
           'Quit',
         ]);

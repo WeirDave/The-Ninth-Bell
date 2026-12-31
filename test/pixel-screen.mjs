@@ -210,6 +210,12 @@ export async function tour(visit) {
   await at('backup');
   await key('Escape');
   await key('Escape');
+  await push('Help');
+  await at('help');
+  await push('About');
+  await at('about');
+  await key('Escape');
+  await key('Escape');
   settings(false);
   B.game.create();
   await at('opening');
@@ -276,7 +282,7 @@ export async function tour(visit) {
   await key('Tab');
   B.game.menu();
   await at('menu');
-  for (const s of ['How to fight', 'Settings']) {
+  for (const s of ['How to fight', 'Settings', 'Help']) {
     await push(s);
     await at(s);
     await key('Escape');

@@ -1,6 +1,7 @@
 // The settings of a downloaded copy on a screen that is touched, which has the most of them: two more than the web page on a computer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 const saved = {},
   words = [],
@@ -230,36 +231,69 @@ test('"Enemies" shows what the current game has, and a click changes that game a
   assert.equal(opt.tough, 1);
   settings(false);
 });
-test('"About" fits its page, names the version and closes back to the settings', async () => {
+test('"Help" and "About" fit their pages, lead to the web in a new tab, and close one step at a time', async () => {
   const { about } = await import('../pixel/about.js'),
+    { helpPage } = await import('../pixel/helppage.js'),
     G = { S: null, resume() {}, create() {}, erase() {}, widen() {} },
     was = globalThis.open,
     went = [];
-  globalThis.open = u => went.push(u);
+  globalThis.open = (...a) => went.push(a);
   const draw = () => {
-    ui.now += 100;
-    ui.hot = [];
-    words.length = 0;
-    drawTitle(G);
-  };
-  settings(true);
+      ui.now += 100;
+      ui.hot = [];
+      words.length = 0;
+      drawTitle(G);
+    },
+    push = s => {
+      ui.hot.find(b => b.s === s).fn();
+      draw();
+    },
+    fits = () => {
+      for (const [x, y, w] of words) assert.ok(x >= 10 && x + w <= 470 && y < 262, `${x},${y},${w}`);
+    };
   draw();
-  ui.hot.find(b => b.w === 55).fn();
+  push('Help');
+  assert.ok(helpPage() && settings.open());
+  fits();
+  assert.deepEqual(
+    ui.hot.map(b => b.s),
+    ['Getting started', 'User manual', 'Report a problem', 'Get help', 'About', 'Done'],
+  );
+  for (const s of ['Getting started', 'User manual', 'Report a problem', 'Get help']) push(s);
+  const HUB = 'https://github.com/WeirDave/The-Ninth-Bell',
+    root = new URL('../', import.meta.url);
+  assert.equal(new Set(went.map(q => q[0])).size, 4);
+  for (const [to, where, how] of went) {
+    assert.ok(to.startsWith(HUB) && where === '_blank' && how.includes('noopener'), to);
+    // What it leads to is in this repository.
+    const file = to.match(/\/blob\/main\/(.+)$/)?.[1],
+      form = to.match(/template=(.+)$/)?.[1],
+      part = to.match(/#(.+)$/)?.[1];
+    if (file) assert.ok(fs.existsSync(new URL(file, root)), file);
+    else if (form) assert.ok(fs.existsSync(new URL('.github/ISSUE_TEMPLATE/' + form, root)), form);
+    else
+      assert.ok(new RegExp(`^## ${part.replaceAll('-', ' ')}\\r?$`, 'im').test(fs.readFileSync(new URL('README.md', root), 'utf8')), part);
+  }
+  push('About');
   assert.ok(about());
-  draw();
-  for (const [x, y, w] of words) assert.ok(x >= 16 && x + w <= 464 && (y < 224 || y >= 238), `${x},${y},${w}`);
-  assert.equal(ui.hot.length, 4);
-  ui.hot[0].fn();
-  ui.hot[1].fn();
+  fits();
+  for (const [, y] of words) assert.ok(y < 224 || y >= 238, 'nothing lies across the frame');
+  assert.deepEqual(
+    ui.hot.map(b => b.s),
+    ['Licenses', 'Dev tools', 'Done'],
+  );
+  push('Licenses');
+  assert.equal(went.at(-1)[0], HUB + '#license');
   globalThis.open = was;
-  assert.ok(went.length === 2 && went.every(u => u.startsWith('https://github.com/WeirDave/The-Ninth-Bell')));
   settings(false);
-  assert.ok(!about() && settings.open(), 'Esc goes back one step');
+  assert.ok(!about() && helpPage(), 'Esc goes back one step');
   draw();
-  ui.hot.find(b => b.w === 55).fn();
-  draw();
-  ui.hot[3].fn();
-  assert.ok(!about());
+  push('About');
+  push('Done');
+  assert.ok(!about() && helpPage());
+  push('Done');
+  assert.ok(!helpPage() && !settings.open() && ui.hot.some(b => b.s === 'New game'));
+  push('Settings');
+  assert.ok(!ui.hot.some(b => b.s === 'About'), 'it is in one place only');
   settings(false);
-  assert.ok(!settings.open());
 });

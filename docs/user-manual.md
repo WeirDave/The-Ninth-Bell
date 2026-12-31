@@ -69,6 +69,7 @@ The game opens with the great bell on its beam, high above Vessen at night. Any 
 | **New game** | Begins again. If there is a saved game, it asks first, and says what becomes of that one. See [Saved Games](#saved-games). |
 | **Saved games** | Chooses one of three games. See [Saved Games](#saved-games). |
 | **Settings** | See [Settings](#settings). |
+| **Help** | The guides, where to report a problem, and "About". See [Help](#help). |
 | **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). Shown after the first game that has come to an end. |
 | **Version … is out** | See [Updating](#updating). Shown below the buttons when there is a newer version. |
 | **Full screen** | Only with a mouse. Fills the screen at once. "New game" and "Continue" do so as well, unless the [setting](#settings) is off. "In a window" leads back, and turns the setting off. Shown only where the browser allows it. |
@@ -86,10 +87,25 @@ The speaker in the upper right corner of every screen turns the sound off and on
 | **Go on** | Closes the menu |
 | **How to fight** | A page with the rules of a fight and its keys. "Help during a fight" on it brings the [help](#help-in-the-first-fight) back, or turns it off. |
 | **Settings** | See [Settings](#settings) |
+| **Help** | See [Help](#help) |
 | **What has happened** | In a fight only: [the record](#the-record-of-the-fight) |
 | **Give up the fight** | In a fight only: see [When everybody falls](#when-everybody-falls) |
 | **3D version** | Saves the game and opens the [3D version](#changing-between-the-versions) |
 | **Quit** | Saves the game and leads back to the title screen |
+
+### Help
+
+<p align="center"><img src="images/help.png" width="720" alt="The page Help, with five cards: Getting started, User manual, Report a problem, Get help and About"></p>
+
+"Help" is on the title screen, and in the menu during a game. The first four cards open a page on GitHub in a new tab, which needs the internet. The game stays open.
+
+| Card | Where it leads |
+|---|---|
+| **Getting started** | [The first hour](getting-started.md), for somebody new to such games |
+| **User manual** | This manual |
+| **Report a problem** | The form for reporting an error. It needs a free GitHub account. |
+| **Get help** | Where to find answers to common problems, and where to ask |
+| **About** | Who made the game, under which license, and what it sends. "Licenses" there opens the licenses on GitHub. "Dev tools" is for [testing the game](development.md#dev-tools) and asks for a password. |
 
 ### Changing between the versions
 
@@ -945,7 +961,7 @@ Once an ending has been seen, the button "Extra rules" stands beside "Enemies" o
 | **Look for new versions** | **On** · Off | Whether the game looks for a newer version when it starts. See [Updating](#updating). Not shown on the web page. |
 | **Full screen** | **On** · Off | Whether the game fills the screen when it is begun or continued. A phone ends the full screen when another app is opened, and the first touch in the game brings it back. Shown only where the browser allows it. An iPhone does not: ["Add to Home Screen"](#phones-and-tablets) takes its place there. |
 
-"Keys" and "Text size: Normal", at the bottom, lead to [other keys](#changing-the-keys) and [larger letters](#large-text). "Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it. "About", at the upper right, says who made the game, under which license, what it sends and where to get help. The button "Dev tools", there, is for [testing the game](development.md#dev-tools) and asks for a password. "Bring back the earlier game" stands above "Backup" when there is one. During a game, the same buttons are in the same places, but "Delete saved game" and "Bring back the earlier game" are grey: they can only be used from the title screen. See [Saved Games](#saved-games).
+"Keys" and "Text size: Normal", at the bottom, lead to [other keys](#changing-the-keys) and [larger letters](#large-text). "Delete saved game", at the lower left, asks first and shows who is in it. "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it. "Bring back the earlier game" stands above "Backup" when there is one. During a game, the same buttons are in the same places, but "Delete saved game" and "Bring back the earlier game" are grey: they can only be used from the title screen. See [Saved Games](#saved-games).
 
 ---
 

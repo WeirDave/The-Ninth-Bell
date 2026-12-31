@@ -3487,7 +3487,7 @@ addEventListener('keydown', raw => {
     return;
   }
   if (paused() && k !== 'delete') {
-    if (['settings', 'how', 'yield'].includes(paused()) && ringArrow(k)) {
+    if (['settings', 'help', 'how', 'yield'].includes(paused()) && ringArrow(k)) {
       e.preventDefault();
       return;
     }
