@@ -1965,9 +1965,9 @@ export class Fight {
         t.chill = 1;
         this.emit('txt', { t: t.id, s: 'Slowed', c: 'bad' });
       }
-      if (a.venom && !t.down && !t.proof && !t.venom && !this.saves([t], 'death').size) {
+      if (a.fangs && t.side === 'hero' && !t.down && !t.proof && !t.venom && !this.saves([t], 'death').size) {
         t.venom = 3;
-        t.sting = a.venom;
+        t.sting = a.fangs;
         this.emit('txt', { t: t.id, s: 'Poisoned', c: 'bad' });
       }
       if (a.webs && !t.down && !t.stuck && !this.saves([t], 'stone').size) {
@@ -2679,7 +2679,7 @@ export class Fight {
     this.hammers();
     if (this.over) return;
     this.falter();
-    if (this.foes.length) this.emit('banner', { s: 'The dead move', c: 'bad' });
+    if (this.foes.length) this.emit('banner', { s: this.foes.every(f => f.undead) ? 'The dead move' : 'The enemies move', c: 'bad' });
     for (const f of [...this.foes]) {
       if (this.over) return;
       if (!f.dead) this.foeTurn(f);

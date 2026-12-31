@@ -542,6 +542,7 @@ test('enemies do what is said about them', () => {
   {
     const [F, a] = field(['spider', 3, 1]),
       h = F.heroes[0];
+    assert.deepEqual(F.tags(a), [], 'a spider is not poisoned itself');
     F.saves = L => new Set(L.map(q => q.id));
     F.strike(a, h);
     assert.ok(!h.venom && !h.stuck);
@@ -552,11 +553,18 @@ test('enemies do what is said about them', () => {
     assert.ok(F.tags(h).includes('Poisoned'));
     const left = [];
     F.foeTurn = () => {};
+    const said = [],
+      emit = F.emit;
+    F.emit = function (k, o) {
+      if (k === 'banner') said.push(o.s);
+      return emit.call(this, k, o);
+    };
     for (let i = 0; i < 4; i++) {
       const was = h.hp;
       F.endTurn();
       left.push(was - h.hp);
     }
+    assert.ok(said.includes('The enemies move') && !said.includes('The dead move'), 'the living are not called dead');
     assert.deepEqual(left, [4, 4, 4, 0], 'three turns, and no longer');
   }
   {

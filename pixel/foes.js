@@ -14,7 +14,7 @@
 // enemy beside its target, two at most), pall (others beside it are hit 5% x n less often), knit (heals the worst hurt of the others within
 // 4 squares by n at the start of its turn, but no boss), thin (what is shot or thrown does half damage), fells (a hit may knock down),
 // haul (a hit pulls n squares towards it), post (waits beside the chest that it guards), engulf (strikes everybody who stands beside it, each with a
-// roll of its own), venom (n harm at the start of each of the next three turns, unless saved), webs (a hit may hold somebody where they stand),
+// roll of its own), fangs (n harm at the start of each of the next three turns, unless saved), webs (a hit may hold somebody where they stand),
 // saps (whoever it hits hits less often until the end of the fight), rally (others of its pack within 4 hit 5% x n more often).
 export const FOES = {
   // The Undercroft
@@ -109,8 +109,8 @@ export const FOES = {
   shroud: { name: 'Shroud', hp: 23, ac: 5, thac0: 15, mv: 6, sv: 45, dmg: [1, 8, 2], undead: 1, turn: 45, thin: 1 },
   shadow: { name: 'Shadow', hp: 18, ac: 6, thac0: 16, mv: 6, sv: 45, dmg: [1, 6, 1], undead: 1, turn: 50, saps: 1 },
   // Those who came up from the mines. They are alive, and have nothing to do with the dead.
-  spiderling: { name: 'Large Spider', hp: 8, ac: 7, thac0: 17, mv: 6, sv: 30, dmg: [1, 4, 0], venom: 2, nerve: 6 },
-  spider: { name: 'Giant Spider', hp: 28, ac: 5, thac0: 15, mv: 6, sv: 45, dmg: [1, 8, 2], venom: 4, webs: 1, nerve: 8 },
+  spiderling: { name: 'Large Spider', hp: 8, ac: 7, thac0: 17, mv: 6, sv: 30, dmg: [1, 4, 0], fangs: 2, nerve: 6 },
+  spider: { name: 'Giant Spider', hp: 28, ac: 5, thac0: 15, mv: 6, sv: 45, dmg: [1, 8, 2], fangs: 4, webs: 1, nerve: 8 },
   gnoll: { name: 'Gnoll', hp: 17, ac: 5, thac0: 16, mv: 5, sv: 35, dmg: [1, 8, 1], nerve: 7 },
   gnollbow: { name: 'Gnoll Hunter', hp: 14, ac: 6, thac0: 16, mv: 5, sv: 35, dmg: [1, 8, 0], range: 9, shot: 'arrow', nerve: 7 },
   gnollchief: { name: 'Gnoll Pack-Mother', hp: 62, ac: 4, thac0: 15, mv: 5, sv: 50, dmg: [1, 10, 3], rally: 2, nerve: 10 },

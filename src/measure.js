@@ -266,7 +266,7 @@ export const EASE = 0.25;
 /** The part of their hit points that people get back after a fight. */
 export const RESPITE = 0.2;
 /** How much of the older experience counts on each level, so that a party has the level that it has at the same point of the pixel version. */
-const SHARE = [0.04, 0.042, 0.05, 0.017, 0.0161, 0.0506];
+const SHARE = [0.04, 0.042, 0.0408, 0.0205, 0.0161, 0.0506];
 /** The same for levels from before the groups of the pixel version came to them, and the layout that brought those. */
 const FORMER = { 1: 0.072, 3: 0.05, 4: 0.017 },
   BORN = { 1: 9, 3: 10, 4: 10 };
