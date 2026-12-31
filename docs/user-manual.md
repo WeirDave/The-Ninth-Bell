@@ -1,8 +1,13 @@
 # The Ninth Bell User Manual
 
-Everything the game can do, by subject. It gives away nothing of the story beyond its first minutes.
+This is where you look things up. **You don't have to read it front to back**, and you don't need it to start playing.
 
-New to the game? Begin with [Getting Started](getting-started.md). It also explains the words of such games, such as "cantrip", "saving throw" or "armour class", under [Words worth knowing](getting-started.md#words-worth-knowing). For the older 3D version, see [The 3D Version](3d-version.md).
+- **Never played this kind of game?** Start with [Getting Started](getting-started.md). It takes you through your first hour one click at a time.
+- **Saw a word you don't know?** They're all in [Words worth knowing](getting-started.md#words-worth-knowing), with examples.
+- **Something isn't working?** Go straight to [Problems and Solutions](#problems-and-solutions).
+- **Playing the older 3D version?** It has [its own guide](3d-version.md).
+
+I don't give away anything of the story beyond its first few minutes.
 
 ---
 
@@ -14,7 +19,7 @@ New to the game? Begin with [Getting Started](getting-started.md). It also expla
 2. [Keys and Controls](#keys-and-controls)
 3. [Creating a Character](#creating-a-character)
 4. [The Row at the Bottom](#the-row-at-the-bottom)
-5. [Vessen](#vessen)
+5. [Vessen](#vessen), the town
 6. [The Halls](#the-halls)
 7. [Traps, Locks and Hidden Doors](#traps-locks-and-hidden-doors)
 8. [At the Door](#at-the-door)
@@ -25,7 +30,7 @@ New to the game? Begin with [Getting Started](getting-started.md). It also expla
 13. [The Journal](#the-journal)
 14. [Endings and Earlier Games](#endings-and-earlier-games)
 
-**Reference**
+**Looking things up**
 
 15. [Settings](#settings)
 16. [Saved Games](#saved-games)
@@ -43,6 +48,8 @@ New to the game? Begin with [Getting Started](getting-started.md). It also expla
 
 ## Starting the Game
 
+The web page is the easiest way to play. If you'd rather play without the internet, download the ZIP from the [releases page](https://github.com/WeirDave/The-Ninth-Bell/releases/latest) and extract it. Extract the whole thing first: the files in it need each other.
+
 | Way to play | What to do | Good to know |
 |---|---|---|
 | **Web page** | Open [weirdave.github.io/The-Ninth-Bell](https://weirdave.github.io/The-Ninth-Bell/) and choose "Pixel version" | Always the latest release. Needs the internet to load. |
@@ -51,15 +58,24 @@ New to the game? Begin with [Getting Started](getting-started.md). It also expla
 | **Linux start file** | Extract the ZIP, right-click `Play The Ninth Bell.sh` and choose "Run as a Program", or run it in a terminal | Full screen in its own window. Uses Google Chrome, Microsoft Edge, Brave or Chromium, whichever is found first. |
 | **HTML file** | Extract the ZIP and open `The Ninth Bell.html` | Works in a browser on any computer, without the internet. |
 
-The ZIP is on the [releases page](https://github.com/WeirDave/The-Ninth-Bell/releases/latest). `START HERE.html` in it says how to start on each system, and holds this manual for reading without the internet. Each way keeps [its own saved games](#saved-games). If a start file finds none of the browsers named above, it opens the game in the usual browser.
+`START HERE.html` in the ZIP tells you how to start on your system. It also holds this whole manual, so you can read it offline.
 
-**The first time on Windows,** a message may say "Windows protected your PC", because the start file has no paid signature. Click "More info", and then "Run anyway". Smart App Control, which is part of some copies of Windows 11, cannot allow a single file. If it blocks the start file, open `The Ninth Bell.html` instead. It is the same game.
+Pick one way and stick with it, because each one keeps [its own saved games](#saved-games). If a start file can't find any of the browsers above, it opens the game in your usual one.
 
-**The first time on macOS,** a message says that the start file cannot be opened, because Apple has not checked it. Close the message with "Done", open "System Settings", then "Privacy & Security", and click "Open Anyway" near the bottom. The button is there for about an hour after the first try. macOS may then ask for the password of the Mac, and once more whether to open it. The start file is a short text, which can be read in any text editor.
+**The first time on Windows,** you may see "Windows protected your PC". That's because I haven't paid for a signature, not because something is wrong with the file. Click "More info", then "Run anyway". Some copies of Windows 11 have Smart App Control, which can't make an exception for one file. If it blocks the start file, open `The Ninth Bell.html` instead. It's the same game.
+
+**The first time on macOS,** you'll see that the start file can't be opened, because Apple hasn't checked it. Here's how to get past that:
+
+1. Click "Done" to close the message.
+2. Open "System Settings", then "Privacy & Security".
+3. Near the bottom, click "Open Anyway". The button is only there for about an hour after you try to open the file.
+4. macOS may ask for the password of your Mac, and then once more whether you're sure.
+
+Want to know what you're allowing? The start file is a short piece of text. Open it in any text editor and read it.
 
 **The title screen**
 
-The game opens with the great bell on its beam, high above Vessen at night, and with every button below it. The 3D version opens with the same picture and the same buttons. A click on the bell rings it. With "Shaking and flashing" turned off, the bell hangs still.
+The game opens on the great bell, high above Vessen at night, with all of the buttons below it. The 3D version opens the same way. Click the bell to ring it. With "Shaking and flashing" turned off, it hangs still.
 
 <p align="center"><img src="images/title.png" width="720" alt="The title screen"></p>
 
@@ -67,10 +83,10 @@ The game opens with the great bell on its beam, high above Vessen at night, and 
 |---|---|
 | **Continue** | Goes on with the saved game. Shown only if there is one. |
 | **The last page** | Takes the place of "Continue" once a game has reached its ending. |
-| **New game** | Begins in the next empty place of three. Only if all three are taken, it asks which game makes room. See [Saved Games](#saved-games). |
-| **Load game** | Goes on with any of the saves. See [Saved Games](#saved-games). |
-| **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). Shown after the first game that has come to an end. |
-| **How to play** | Pages about the game, the halls, fights, the dice, magic and Vessen, and a list of the keys |
+| **New game** | Starts a new game in the next empty place. There are three. It only asks which game makes room if all three are taken. See [Saved Games](#saved-games). |
+| **Load game** | Goes on with any of your saves. See [Saved Games](#saved-games). |
+| **Earlier games** | See [Endings and Earlier Games](#endings-and-earlier-games). You see it once a game of yours has come to an end. |
+| **How to play** | Pages about the game, the halls, fights, the dice, magic and Vessen, and a list of the keys. Handy if you don't want to leave the game to look something up. |
 | **Settings** | See [Settings](#settings). |
 | **Help** | The guides, where to report a problem, and "About". See [Help](#help). |
 | **Version … is out** | See [Updating](#updating). Shown below the buttons when there is a newer version. |
@@ -78,16 +94,18 @@ The game opens with the great bell on its beam, high above Vessen at night, and 
 | **3D version** | Opens the other version. See [Changing between the versions](#changing-between-the-versions). |
 | **Quit** | Closes the window. Not shown on the web page. |
 
-The version of the game stands to the right of its name. Below the buttons stands with whom "Continue" goes on, and where.
+The version number is to the right of the game's name. Below the buttons, you can see who "Continue" goes on with, and where they are. The speaker in the upper right corner of every screen turns the sound off and on.
 
-The speaker in the upper right corner of every screen turns the sound off and on.
+**The menu**
 
-"(Home) Menu" at the upper left, or `Home`, stops the game and opens the menu. `Home` does so everywhere in a game, also in a fight, in a conversation, in the journal and on the page about a person, and closes the menu again. `Esc` opens it where there is nothing to close or to go back from.
+Click "(Home) Menu" at the upper left, or press `Home`. That works anywhere in a game, even in the middle of a fight or a conversation, and pressing it again takes you back. `Esc` opens the menu too, when there's nothing else for it to close.
 
 | Button | What it does |
 |---|---|
 | **Go on** | Closes the menu |
-| **How to play** | The same pages as on the title screen. During a fight they open with the rules of a fight. "Help during a fight" there brings the [help](#help-in-the-first-fight) back, or turns it off. |
+| **How to play** | The same pages as on the title screen. During a fight, they open with the rules of a fight. "Help during a fight" there brings the [help](#help-in-the-first-fight) back, or turns it off. |
+| **Save** | Writes a save of your own. See [Saved Games](#saved-games). |
+| **Load game** | Goes on with another save. See [Saved Games](#saved-games). |
 | **Settings** | See [Settings](#settings) |
 | **Help** | See [Help](#help) |
 | **What has happened** | In a fight only: [the record](#the-record-of-the-fight) |
@@ -99,26 +117,26 @@ The speaker in the upper right corner of every screen turns the sound off and on
 
 <p align="center"><img src="images/help.png" width="720" alt="The page Help, with five cards: Getting started, User manual, Report a problem, Get help and About"></p>
 
-"Help" is on the title screen, and in the menu during a game. The first four cards open a page on GitHub in a new tab, which needs the internet. The game stays open.
+"Help" is on the title screen and in the menu. The first four cards open a page on GitHub in a new tab, so you need the internet for those. Your game stays open.
 
-| Card | Where it leads |
+| Card | Where it takes you |
 |---|---|
-| **Getting started** | [The first hour](getting-started.md), for somebody new to such games |
+| **Getting started** | [Your first hour](getting-started.md), if you've never played this kind of game |
 | **User manual** | This manual |
-| **Report a problem** | The form for reporting an error. It needs a free GitHub account. |
-| **Get help** | Where to find answers to common problems, and where to ask |
-| **About** | Who made the game, under which license, and what it sends. "Licenses" there opens the licenses on GitHub. "Dev tools" is for [testing the game](development.md#dev-tools) and asks for a password. |
+| **Report a problem** | The form for telling me about a bug. You need a free GitHub account. |
+| **Get help** | Answers to common problems, and where to ask |
+| **About** | Who made the game, its license, and what it sends. "Licenses" there opens the licenses on GitHub. "Dev tools" is for [testing the game](development.md#dev-tools) and asks for a password. |
 
 ### Changing between the versions
 
-The web page opens with a short introduction to the game and a choice between the pixel version and the [3D version](3d-version.md), with a description of each. Below each one stands who is in its saved game, and where.
+There are two versions of The Ninth Bell: the pixel version, which this manual is about, and the [3D version](3d-version.md). It's the same town and the same trouble, told in two ways. The web page describes both and lets you choose. Below each one you can see who's in its saved game, and where they are.
 
-| From | How |
+| You're in | How to change |
 |---|---|
 | **Pixel version** | "3D version" on the title screen, or in "Menu" during a game |
 | **3D version** | "Pixel version" on the title screen, or in the pause menu |
 
-With a game under way, a page asks first how to go:
+If you have a game going, you're asked how you want to go:
 
 | Button | What it does |
 |---|---|
@@ -126,13 +144,15 @@ With a game under way, a page asks first how to go:
 | **Go without the party** | Only the version changes |
 | **Save the party to a file** | For another browser or another device. Load the file in the other version, under "Backup" in the pixel version or "Load game" in the 3D version. |
 
-The game that is left is saved first, and "Continue" on its title screen goes on with it later. If the browser cannot save it, the game says so, and only a second click leaves.
+The game you're leaving is saved first, and "Continue" on its title screen picks it up again. If your browser can't save it, the game tells you, and only leaves if you click a second time.
 
-**One party in both versions.** The party can leave whenever it is in Vessen and nothing else is going on, but not after an ending. The other version meets it on its title screen:
+**Taking your party along.** You can do this whenever you're in Vessen and nothing else is going on, but not after an ending. The other version meets your party on its title screen and asks:
 
-- **"Go on with them"** begins in Vessen, or goes on in the game that this party left there before. A game that they take the place of is kept as "Earlier autosave" under "Load game".
-- **"Not now"** asks again the next time.
-- **"Leave them there"** ends the question. Their own game waits where they came from.
+- **"Go on with them"** starts in Vessen, or carries on the game that this party left there before. If that replaces another game, the other one is kept as "Earlier autosave" under "Load game".
+- **"Not now"** asks again next time.
+- **"Leave them there"** stops asking. Their own game is still waiting where they came from.
+
+Here's what makes the trip:
 
 | What | How it travels |
 |---|---|
@@ -143,15 +163,15 @@ The game that is left is saved first, and "Continue" on its title screen goes on
 | **Levels** | Each version has its own, and the party can go down as far as it has come. The old cistern is a different place in each. |
 | **Strength of enemies** | A party that is new to the 3D version meets enemies there as strong as before. A game that was begun there before v4.124.0 keeps its older rules. |
 
-If somebody was let go in one version, they wait at the inn in the other.
+If you let somebody go in one version, they're waiting at the inn in the other.
 
-A downloaded copy has the same buttons, and also a start file for each version. `The Ninth Bell.html` and `The Ninth Bell 3D.html` have to be in the same folder, as they are in the ZIP. If the other file is not there, the game says so and stays open.
+A downloaded copy has the same buttons, and a start file for each version. Keep `The Ninth Bell.html` and `The Ninth Bell 3D.html` in the same folder, the way they came. If one is missing, the game says so and stays open.
 
 ---
 
 ## Keys and Controls
 
-Everything can be done with the mouse alone, and everything can be done with the keys alone. The keys are quicker.
+You can play the whole game with the mouse, or the whole game with the keys. Mix them however you like. The keys are quicker once you know them, but you don't have to learn any of this up front.
 
 ### In the halls
 
@@ -204,41 +224,49 @@ Everything can be done with the mouse alone, and everything can be done with the
 
 ### Every button by key
 
-As soon as a key is pressed, a white ring lies round a button, and it stays on one until the mouse moves. It is there on the title, in the settings, in town, in conversations, while a character is made, and on every other screen with buttons. The halls, a fight, the menu and the journal have keys of their own for everything.
+Press any key and a white ring appears round a button. That's the button you'd be pressing. It goes away when you move the mouse, and everything works with the mouse as before.
+
+You'll see the ring on the title, in the settings, in town, in conversations, while you make a character, and on every other screen with buttons. The halls, a fight, the menu and the journal have their own keys instead.
 
 | Key | What it does |
 |---|---|
 | `F` or `Enter` | Yes: press the button with the ring. While a character is made, only `Enter`, because `F` is a letter of the name. |
-| `Esc` | Back: close the screen, step back, or put a note away. Where there is nothing to go back to, it opens the menu. On the title it goes on with the game. |
+| `Esc` | Back: close the screen, step back, or put a note away. Where there isn'thing to go back to, it opens the menu. On the title it goes on with the game. |
 | Arrow keys | The closest button on that side, unless the screen uses them for something else |
 | `Tab`, `Shift`+`Tab` | Next button, or the one before |
 | `Space` | Like `F`, once the ring has been moved. Not while a character is made. |
 
-The ring begins on the button that the screen is there for, which is the one with "(F)" where there is one. In the street it begins where the party is sent next, and in a shop on the first thing for sale: one "yes" chooses it, and the next one buys it. In a conversation it begins on the first answer. An answer is only given after a short pause, so that hurrying through the text does not choose one.
+The ring starts on the button you most likely want, which is the one with "(F)" if there is one. In the street, that's where you're being sent next. In a shop, it's the first thing for sale: press `F` once to choose it and again to buy it. In a conversation, it's the first answer. There's a short pause before an answer counts, so you don't pick one by accident while you're hurrying through the text.
 
-Once the ring has been moved, what it is on is described as if the mouse pointed at it. Moving the mouse takes the ring away, and everything works with the mouse as before.
+Once you've moved the ring, the game describes whatever it's on, just as if you were pointing at it with the mouse.
 
 ### Changing the keys
 
-"Keys", at the bottom of the [settings](#settings), lists what the keys do. Click a row, and press the new key for it. If that key already had a use, the two change places, so nothing is ever without a key. Letters, signs, `Space`, `Tab`, `Shift` and `Del` can be used. The numbers, the arrows, `Enter`, `Esc`, `Home` and `F1` to `F4` stay as they are.
+Don't like a key? Change it.
 
-A button with a key shows it in brackets, such as "(J)ournal" or "(F) Go on". The game names the new keys there and in its help. They are kept in this browser. "The usual keys" on the same page brings back the ones in the tables above. Screens that are touched do not have this page.
+1. Open [Settings](#settings) and click "Keys" at the bottom.
+2. Click the row you want to change.
+3. Press the new key.
+
+If that key was already doing something else, the two swap places, so nothing ever ends up without a key. You can use letters, signs, `Space`, `Tab`, `Shift` and `Del`. The numbers, the arrows, `Enter`, `Esc`, `Home` and `F1` to `F4` stay as they are.
+
+Buttons show their key in brackets, such as "(J)ournal" or "(F) Go on", and they'll show your new ones. Your keys are kept in this browser. "The usual keys" puts everything back to the tables above. You won't see this page on a touch screen.
 
 ### Large text
 
-"Text size: Normal", at the bottom of the [settings](#settings), changes to "Text size: Large". Letters are then two thirds larger in conversations, notes, the journal, the messages in the halls, the help in the first fight, and what is told about an action whose button is pointed at. What does not fit on one page goes on to the next with "More", or `F`. Everything said is then there at once, also with "Word by word". The other screens stay as they are.
+Hard to read? Open [Settings](#settings) and click "Text size: Normal" at the bottom. It changes to "Text size: Large", and letters get two thirds larger in conversations, notes, the journal, the messages in the halls, the help in your first fight, and the description of an action you point at. If something doesn't fit on one page, "More" or `F` takes you to the next. Large text always appears all at once, even with "Word by word" on. The other screens don't change.
 
 ### With a screen reader
 
-The pixel version tells a screen reader, in the order in which it happens:
+The pixel version tells a screen reader these things, in the order they happen:
 
-- what is said in a conversation, with the answers and their numbers, and what comes of an answer
-- notes, and the messages in the halls: the room, what can be used in front of the party, and what the others say
-- in a fight, whose turn it is, the chosen action, what is on the chosen square with the chance to hit, everything that happens, and how it ends
+- what's said in a conversation, your answers with their numbers, and what comes of the one you choose
+- notes, and the messages in the halls: the room, what you can use in front of you, and what your companions say
+- in a fight: whose turn it is, the chosen action, what's on the chosen square with your chance to hit, everything that happens, and how it ends
 - any other screen when it opens, and then what changes on it
 - the button with the [ring](#every-button-by-key)
 
-This is a first step. Walking through the halls is not described yet, so finding the way there still needs eyes.
+This is a first step, and it isn't complete. Walking through the halls isn't described yet, so you still need eyes to find your way there.
 
 ---
 
@@ -246,21 +274,23 @@ This is a first step. Walking through the halls is not described yet, so finding
 
 <p align="center"><img src="images/new-character.png" width="720" alt="The page for a new character, with the choices on the left and the figure on the right"></p>
 
-A new game begins with the story in four pictures. "Skip" passes over them. Then everything about the new character is chosen on one page, in any order. A whole character is there from the start, so "Begin" can be pressed as soon as the dice lie still. The panel in the middle describes the race, class or score that is pointed at.
+A new game starts with the story in four pictures. "Skip" passes over them. Then you make your character, all on one page and in any order.
 
-| Row | What can be chosen |
+**You don't have to change anything.** A complete character is filled in from the start, so you can press "Begin" as soon as the dice stop. "Choose for me", at the top, makes you a different one, and keeps your name if you typed one. Point at anything you're curious about, and the panel in the middle explains it.
+
+| Row | What you can choose |
 |---|---|
-| **Name** | Type a name, or take "Another name" |
+| **Name** | Type a name, or click "Another name" |
 | **Race** | One of six. See [Races](#races) |
-| **Class** | One of six, or a pair with "Two classes". See [Classes](#classes). Which of them are open depends on the race, and humans have no pairs |
-| **Abilities** | "Roll again", as often as wanted. Clicking two scores exchanges them, if the class allows it |
-| **Hair and cloth** | Six colours for the hair, and seven for the clothes. They stay when the class or the look is changed |
+| **Class** | One of six, or a pair with "Two classes". See [Classes](#classes). Your race decides which ones are open. Humans can't take a pair. |
+| **Abilities** | "Roll again" as often as you like. Click two scores to swap them, if your class allows it. |
+| **Hair and cloth** | Six colours for the hair, and seven for the clothes. They stay when you change the class or the look. |
 | **Enemies** | How strong the enemies are. See [Settings](#settings) |
-| **If all fall** | Whether a lost fight ends the game. See [When everybody falls](#when-everybody-falls) |
+| **If all fall** | Whether losing a fight ends the game. See [When everybody falls](#when-everybody-falls) |
 
-"<" and ">" under the figure change its look. "Choose for me", at the top, chooses everything at once, and keeps a name that was typed.
+"<" and ">" under the figure change how you look.
 
-Each of the six ability scores is the sum of four six-sided dice without the lowest. Pointing at a score shows its dice. Until "Roll again" is used or two scores are exchanged, every new class brings new dice that suit it. After that the dice stay, and are only rolled again if they are too low for the race or class that is chosen.
+**What the six numbers mean.** They say what your character is good at. 10 is average, and higher is better.
 
 | Ability | What it is good for |
 |---|---|
@@ -271,22 +301,24 @@ Each of the six ability scores is the sum of four six-sided dice without the low
 | **Wisdom** | Saving throws and healing |
 | **Charisma** | Cheaper help at the inn, and talking to people |
 
-Once an ending has been seen, the page also has the button "Extra rules". See [Extra rules](#extra-rules).
+**How they're rolled.** The game rolls four six-sided dice for each one, throws out the lowest, and adds up the rest. Point at a score to see its dice. When you change class, you get new dice that suit it. Once you've used "Roll again" or swapped two scores, the game leaves your dice alone, unless they're too low for the race or class you pick.
+
+After you've seen an ending, there's one more button here: [Extra rules](#extra-rules).
 
 ---
 
 ## The Row at the Bottom
 
-The same row stands at the bottom of the screen in Vessen, in the shops and in the halls. From left to right:
+You see the same row at the bottom of the screen in Vessen, in the shops and in the halls. It's your party at a glance. From left to right:
 
-- **The portraits** show everybody in the party, with their hit points. A gold number at the upper right says how many talent points and ability points that person can still spend. A green mark at the upper left means that their bag holds a find that is better than what they wear.
-- **One person larger**, with class, level, hit points, experience and weapon. A click on a portrait shows that person here. A second click on the same portrait, or a click on the large picture, opens [the page about them](#the-page-about-a-person). While something is waiting for the next fight, such as "Bless is ready", or runs low, such as "Low on arrows", a line about it takes turns with the experience.
-- **The gold and the healing potions.** In the halls there are two buttons here instead: a healing potion for whoever needs it most (`P`), and the camping gear (`R`). The gold then stands at the upper left. A button is dark while it cannot be used.
-- **"Bag"** (`C`) opens the page about the person who is shown larger.
-- **"Talents"** (`T`) opens the [talents](#talents). It has a gold frame while there are points to spend.
-- **"Journal"** (`J`) opens the [journal](#the-journal), in Vessen and in the halls.
+- **The portraits.** Everybody in your party, with their hit points. A gold number at the upper right is how many talent and ability points that person still has to spend. A green mark at the upper left means that there's something in their bag that's better than what they're wearing.
+- **One person, larger.** Click a portrait to see that person here, with class, level, hit points, experience and weapon. Click the same portrait again, or the large picture, to open [the page about them](#the-page-about-a-person). When something is ready for the next fight ("Bless is ready") or running low ("Low on arrows"), a line here tells you.
+- **Your gold and healing potions.** In the halls you get two buttons here instead: a healing potion for whoever needs it most (`P`), and camping gear (`R`). Your gold moves to the upper left. A button is dark when you can't use it.
+- **"Bag"** (`C`) opens the page about the person shown larger.
+- **"Talents"** (`T`) opens the [talents](#talents). A gold frame means that you have points to spend.
+- **"Journal"** (`J`) opens the [journal](#the-journal).
 
-In a fight the row shows [the portraits and the actions](#a-turn).
+In a fight, the row shows [the portraits and your actions](#a-turn).
 
 ---
 
@@ -294,62 +326,72 @@ In a fight the row shows [the portraits and the actions](#a-turn).
 
 <p align="center"><img src="images/town.png" width="720" alt="The street of Vessen"></p>
 
-The town is where the party hires, buys, heals and rests. The line at the top of the screen says what to do next. An exclamation mark over a house or a person means that somebody there has something new to say.
+Vessen is home. You hire, buy, heal and rest here, and nothing attacks you. The line at the top of the screen always says what to do next. An exclamation mark over a house or a person means that somebody there has something new to say.
 
-A game begins with 160 gold pieces and two healing potions.
+You start with 160 gold and two healing potions.
 
 ### Where the arrow points
 
-The gold arrow stands over the place that the line at the top speaks of, and `F` goes there. The first of these that is true decides:
+The gold arrow is over the place that the line at the top is talking about. Press `F` to go there. If you're wondering why it picked that one, the game goes down this list and stops at the first one that's true:
 
 1. Somebody has less than half of their hit points: the chapel.
 2. The story leads to somebody in town: that person.
-3. The hero is alone, spells, prayers or arrows are used up, or there is room and gold for somebody else: the inn.
-4. Somebody can learn a talent or raise an ability score: "Talents", without an arrow in the street.
-5. Somebody has smaller wounds, and there is gold to heal everybody: the chapel.
-6. There is gold for an improvement or for bell bronze: the forge. **This is only a suggestion.** After one look inside, with or without buying anything, the arrow moves on until the party comes back from its next trip.
-7. Late in the game, there is more gold than the party needs: Odile Marrick.
-8. Nothing else is left to do: the abbey gate.
+3. You're alone, you've used spells, prayers or arrows, or you have room and gold for somebody else: the inn.
+4. Somebody can learn a talent or raise an ability score: "Talents". There's no arrow in the street for this one.
+5. Somebody has smaller wounds, and you have the gold to heal everybody: the chapel.
+6. You have the gold for an improvement or for bell bronze: the forge. **This one is only a suggestion.** Look inside once, whether you buy anything or not, and the arrow moves on until you're back from your next trip.
+7. Late in the game, you have more gold than you need: Odile Marrick.
+8. There's nothing else left to do: the abbey gate.
 
 ### The inn
 
-- **Hire** up to three others, of any class and in any mix. Eight people wait there, and new ones come each time the party returns.
-- **The dice decide what they are.** Each of them has the best of three rolls. A fighter, a cleric, a thief and a mage are always there. The other four are what their scores make of them, so a paladin, a ranger or somebody of two classes is a lucky find. The same dice bring the same people to the inn of the [3D version](3d-version.md).
-- **The pictures under a name** show every spell, prayer and cantrip of that person, also before they are hired. The number says how often each can be used before a rest. Pointing at one says what it does.
-- **"New to this? See a suggested party"** is at the top of the inn before the first trip down, as long as somebody is missing for one of four jobs: standing in front, healing, casting spells and sneaking. It shows the party with everybody who would fill the rest, and one button hires them. Nobody who is in the party already is replaced. Joss pays up to 40 gold if the party cannot afford all of them. Somebody who fights in front goes to the head of the line.
-- **"Compare everybody"** puts all of them in one list. Everybody leans one way, such as a cleric who heals or one who fights. It follows from their scores, and shows in their weapon and, past the first level, a talent.
-- **"Change party order"** appears beside the portraits at the bottom while somebody who is in the party is chosen. "<" and ">" move that person in line. See [The order of the party](#the-order-of-the-party).
-- **"Let go"** sends somebody away, and asks first. Click their portrait at the bottom to see it. It is also on [the page about a person](#the-page-about-a-person). Until the party has gone down, the whole fee comes back.
-- **Old companions** wait at the inn from then on, with everything they have learned. They gain no experience while they wait, and come back for no fee. The finds that they wore and everything in their bag stay with the party.
-- **"Sleep"** brings back every spell, prayer, arrow and skill, and lets mages and clerics choose again. It costs 3 gold for each person, and nothing for a party that cannot pay. **It heals nobody.**
-- **"New spells"** takes the place of "Sleep" when nothing has been used, if there is a mage or a cleric. They choose again, for nothing. Without either, the button says "Not tired".
+This is where you put your party together and where you sleep.
+
+**Hiring**
+
+- You can hire up to three people, in any mix. Eight are waiting, and new ones come each time you return from the abbey.
+- **Not sure who to take?** "New to this? See a suggested party" is at the top. It looks at four jobs (standing in front, healing, casting spells and sneaking), finds somebody for each one you're missing, and hires them all with one button. It never replaces anybody you already have. If you can't afford them all, Joss pays up to 40 gold. Somebody who fights in front goes to the head of the line. The button is only there before your first trip down, and only while a job is open.
+- **There's always a fighter, a cleric, a thief and a mage.** The other four are whatever the dice made of them. Each person gets the best of three rolls, so a paladin, a ranger or somebody with two classes is a lucky find. The same dice bring the same people to the inn of the [3D version](3d-version.md).
+- **The pictures under a name** are that person's spells, prayers and cantrips, and you can look at them before you pay. The number is how often each one works before a rest. Point at one to read what it does.
+- **"Compare everybody"** puts them all in one list. Two people of the same class aren't the same: one cleric is better at healing, and another at fighting. You can see it in their scores, their weapon and, past the first level, a talent.
+
+**Changing your party**
+
+- **"Change party order"** shows up beside the portraits when you choose somebody in your party. "<" and ">" move that person in line. See [The order of the party](#the-order-of-the-party) for why you'd want to.
+- **"Let go"** sends somebody away, and asks you first. Click their portrait at the bottom to find it. It's also on [the page about a person](#the-page-about-a-person). Until you've gone down for the first time, you get the whole fee back.
+- **People you let go wait here** with everything they've learned, and come back for free. They don't gain experience while they wait. The finds they wore and everything in their bag stay with you.
+
+**Sleeping**
+
+- **"Sleep"** brings back every spell, prayer, arrow and skill, and lets mages and clerics choose again. It costs 3 gold for each person, or nothing if you can't pay. **It doesn't heal anybody.** The chapel does that.
+- **"New spells"** is there instead when you haven't used anything and you have a mage or a cleric. They choose again, for free. Without either, the button says "Not tired".
 
 ### Buying, selling and sharing
 
 <p align="center"><img src="images/forge.png" width="720" alt="The forge, with the weapons for sale on the left and one person with their bag on the right"></p>
 
-Bastien's forge and Pell's shop work in the same way. The left half shows the shopkeeper and everything for sale. The right half shows one person: what they wear, and their bag below. It begins with the first in line. The arrows beside the name, the left and right arrow keys, or a click on a portrait show somebody else.
+Bastien's forge and Pell's shop work the same way. On the left is the shopkeeper with everything for sale. On the right is one of your people, with what they're wearing and their bag below. To see somebody else, use the arrows beside the name, the left and right arrow keys, or click a portrait.
 
-A click on a picture only marks it and explains it in the box at the lower left. **Nothing is bought, sold, exchanged or put on until its button in that box is pressed.** `F` presses the first of these buttons. The one exception is a double click on something in the bag, which equips it.
+**Click anything you like. Clicking only shows you what it is.** You don't buy, sell, swap or put on anything until you press the button in the box at the lower left. `F` presses the first of those buttons. There's one exception: a double click on something in the bag puts it on.
 
 | Button | What it does |
 |---|---|
-| **"Buy"** | Puts it into the bag of the person on the right, also if they cannot use it. What they wear stays as it is. |
-| **"Equip"** | Puts on something from the bag. What was in its place goes into the bag. A double click on it in the bag does the same. |
-| **"Take off"** | Puts a find that is worn into the bag. A weapon has no such button: it is exchanged for another one with "Equip". |
+| **"Buy"** | Puts it into the bag of the person on the right, even if they can't use it. It doesn't put it on. |
+| **"Equip"** | Puts on something from the bag. What they had on goes into the bag. |
+| **"Take off"** | Puts something they're wearing into the bag. A weapon doesn't have this button: "Equip" another one instead. |
 | **"Give to..."** | Asks who should get it, and puts it into their bag. |
 | **"Sell"** | Sells something from the bag. Both shops buy everything. |
-| **"Undo"** | At the top, beside "Talk to". It takes back the last of these steps, and an improvement or bronze as well. Pressed again, it takes back the one before. This works until the party goes down to the abbey. |
+| **"Undo"** | Changed your mind? It's at the top, beside "Talk to". It takes back your last step, including an improvement or bronze. Press it again for the one before. It works until you go down to the abbey. |
 
-- **What is sold brings half of its price**, and half of what its improvements cost. Throwing Knives +2 bring 80 gold: 25 for the knives and 55 for the improvements.
-- Numbers in the box are green if they would be better than now, and red if they would be worse.
-- A **red corner** marks what the person on the right cannot use. They can still carry it for somebody else.
-- A **green frame** in the bag shows what fits the place that is pointed at or marked.
-- A **green mark** on a portrait means that this person carries a find that is better than what they wear.
+- **You get half the price back when you sell**, and half of what the improvements cost. Throwing Knives +2 bring 80 gold: 25 for the knives and 55 for the improvements.
+- **Green numbers** are better than what you have now, and **red** ones are worse.
+- A **red corner** means that the person on the right can't use it. They can still carry it for somebody else.
+- A **green frame** in the bag shows what fits the place you're pointing at.
+- A **green mark** on a portrait means that this person is carrying something better than what they're wearing.
 
 ### The forge
 
-Bastien improves weapons and armour. Mark the weapon or the body armour that somebody wears, and press **"Improve"**. Each step costs more than the last. Nothing else that is worn can be improved, and the box says so.
+Bastien makes your weapons and armour better. Click the weapon or the body armour that somebody is wearing, then press **"Improve"**. Each step costs more than the last. He can't improve anything else you wear, and the box tells you so.
 
 | Step | Cost | How far |
 |---|---|---|
@@ -359,17 +401,19 @@ Bastien improves weapons and armour. Mark the weapon or the body armour that som
 | +4 | 130 gold | From the third level of the halls |
 | +5 | 160 gold | From the fifth level of the halls |
 
-**Weapons for sale:** every ordinary weapon for 50 gold, and a few rarer ones, which are different after every trip. An ordinary weapon starts without improvements, and a rarer one starts at +1. See [Weapons](#weapons).
+**What does +1 mean?** Each step on a weapon gives you 5% better odds to hit, and 1 more damage. Each step on armour means that enemies hit you 5% less often.
 
-**Improvements belong to the weapon.** They do not go over to another one, and are still there when the old weapon is equipped again. The same is true for armour: while somebody wears magic armour, the improvements of their ordinary armour do not count.
+**Weapons for sale:** every ordinary weapon for 50 gold, and a few rarer ones that change after every trip. An ordinary one starts without improvements, and a rarer one at +1. See [Weapons](#weapons).
 
-**Magic weapons and armour** can be improved as well, up to the same limit. A Short Bow +1 becomes a Short Bow +2, for the price of the second step. Only a find with a name of its own, such as The Old Guard +2, stays as it is.
+**Improvements stay on the weapon.** They don't follow you to a new one, but they're still there if you go back to the old one. Armour works the same way: while you wear magic armour, the improvements on your ordinary armour don't count.
 
-**"Exchange, for nothing"** appears for a weapon that the person can use, once for each person, before their first trip and before their weapon has been improved. Bastien keeps the old weapon.
+**Magic weapons and armour** can be improved too, up to the same limit. A Short Bow +1 becomes a Short Bow +2 for the price of the second step. The only thing he can't improve is a find with a name of its own, such as The Old Guard +2.
 
-**"Work with bell bronze"** appears once the party has reached the fifth level of the halls. For 400 gold, Bastien gives somebody's weapon a power of its own. A second kind for the same person costs 600 gold. Neither can be changed once the party has gone down. They go over to every other weapon that the person takes up.
+**A free swap.** Before their first trip, everybody can trade their weapon once for nothing. Click a weapon they can use, then "Exchange, for nothing". It has to be before you've improved the old one, and Bastien keeps that one.
 
-Spells carry the bronze as well: it works on the enemy that a spell hurts most. The healing prayers of somebody with bronze heal 6 more for each kind.
+**Bell bronze.** Once you've reached the fifth level of the halls, you'll see **"Work with bell bronze"**. For 400 gold, Bastien gives somebody's weapon a power of its own. A second kind for the same person costs 600. The power follows that person to any other weapon they pick up. Choose carefully, because you can't change it once you've gone down.
+
+It works for casters too: a mage's bronze hits the enemy that a spell hurts most, and healing prayers heal 6 more for each kind.
 
 | Bronze | What it does |
 |---|---|
@@ -379,38 +423,42 @@ Spells carry the bronze as well: it works on the enemy that a spell hurts most. 
 
 ### The chapel
 
+**Hurt? Come here.** The inn doesn't heal wounds, but the chapel does.
+
 | Service | Cost |
 |---|---|
 | **Heal** | 1 gold for every 3 hit points |
-| **Bandages** | Free, but only up to half of the hit points |
-| **Blessing** | 30 gold. The next fight begins with +10% to hit for three rounds. It is free for a party that has told Odile to keep half of the pay, once she has paid for the first time. |
+| **Bandages** | Free, but they only get you up to half of your hit points |
+| **Blessing** | 30 gold. You start the next fight with +10% to hit for three rounds. It's free if you've told Odile to keep half of the pay, once she has paid you for the first time. |
 
 ### Pell's shop
 
-Pell sells these things, with the price under each. See [Buying, selling and sharing](#buying-selling-and-sharing).
+The price is under each thing. See [Buying, selling and sharing](#buying-selling-and-sharing) for how the buttons work.
 
-- **Healing potions** for 25 gold each.
-- **Camping gear** for 75 gold, and 20 more with each level that has been reached. See [Resting](#resting).
-- **Three finds**, rolled on the same [table](#magic-weapons-armour-and-other-finds) as those in the abbey. The rarest are for sale only from the fifth level of the halls.
-- **Trap parts** from disarmed traps, which Pell only buys. "Sell trap parts", beside his picture, sells every set at once, for the values that were named when they were found.
+- **Healing potions**, 25 gold each. Don't go down without a few.
+- **Camping gear**, 75 gold, and 20 more for each level you've reached. It lets you [rest](#resting) without walking home.
+- **Three finds**, rolled on the same [table](#magic-weapons-armour-and-other-finds) as the ones in the abbey. The rarest only show up once you've reached the fifth level of the halls.
+- **Trap parts** you've taken from disarmed traps. Pell buys these but doesn't sell them. "Sell trap parts", beside his picture, sells them all at once for what you were promised when you found them.
 
 ### The schoolhouse
 
-Miss CJ knows the old stories and can look up names. For 30 gold she gives a party with a mage a lesson, once before each fight. Every spell can then be cast one more time in that fight.
+Miss CJ knows the old stories and can look up names for you. If you have a mage, she'll also give a lesson for 30 gold, once before each fight. Every spell can then be cast one more time in that fight.
 
 ### In the street
 
-Odile Marrick, the reeve, stands by the notice board, and Edda Harrow, the gravedigger, in the gateway of the churchyard. The notices change with the story. Once the abbot has fallen, Odile answers "We have gold to spare. What does the town need?" with three gifts: a sound door for every house (250 gold), grain until the harvest (350) and a roof and a stove for the school (500). They make nobody stronger, and the end of the story tells what became of each. People who walk by answer a click with a line.
+Odile Marrick runs the town (the word for that is **reeve**) and stands by the notice board. Edda Harrow, the gravedigger, is at the gate of the churchyard. The notices change as the story goes on, and people walking by will say something if you click them.
+
+Late in the game, once the abbot has fallen, you may have more gold than you know what to do with. Tell Odile "We have gold to spare. What does the town need?" and she has three ideas: a sound door for every house (250 gold), grain until the harvest (350), and a roof and a stove for the school (500). None of them makes you any stronger. The end of the story tells you what became of each.
 
 ### The abbey gate
 
-The arch at the right-hand end of the street leads down. Once a second level has been reached, "Where to start" lists every level reached so far. A level can be entered by the stairs, or at its lantern if that is lit.
+The arch at the right-hand end of the street leads down. Once you've reached a second level, "Where to start" lists every level you've been to, so you don't have to walk through all of them again. You can start at the stairs, or at the level's lantern if you've lit it.
 
-Each level in the list shows the name of its area until there is something to report. "Cleared" means that no room of the level has enemies left. "Boss defeated", on levels 2, 4 and 6, means that the boss is dead and at least one other room still has enemies.
+"Cleared" beside a level means that no room there has enemies left. "Boss defeated", on levels 2, 4 and 6, means that the boss is dead but at least one other room still has enemies.
 
-**Nobody goes down alone.** At least two people of the party have to be alive, or the gate stays shut. Joss Tully at the inn knows people for hire. If the gold does not reach for any of them, the cheapest comes along for no fee.
+**You can't go down alone.** At least two of you have to be alive, or the gate stays shut. Joss at the inn knows people for hire, and if you can't afford any of them, the cheapest one comes along for free.
 
-If only one person is left alive in the halls, the stairs down and the room of a boss are closed to them until they have company again. The way up is always open. In every other room they meet enemies at least as strong as for a party of four.
+If you end up with only one person alive in the halls, the stairs down and the boss's room are closed to you until you have company again. You can always go back up. Be careful in the other rooms: the enemies there are at least as strong as they'd be for a party of four.
 
 ---
 
@@ -418,36 +466,47 @@ If only one person is left alive in the halls, the stairs down and the room of a
 
 <p align="center"><img src="images/halls.png" width="720" alt="A hall in the Undercroft"></p>
 
-There are six levels: two in the **Undercroft**, two in the **Ossuary** and two in the **Foundry**. A level is made when it is first entered. It then stays the same for that game, and a new game has different ones.
+The halls are everything under the abbey. There are six levels, one below the other: two in the **Undercroft**, two in the **Ossuary** and two in the **Foundry**. The deeper you go, the harder it gets.
 
-A line at the bottom says what to do next, a few seconds after the party arrives on a level.
+The game makes up a level the first time you enter it. After that it stays the same for the rest of your game. Start a new game and you get different ones.
+
+A few seconds after you arrive, a line at the bottom tells you what to do next.
 
 ### The rooms
 
-Every room was used for something, and what stands in it and hangs on its walls goes with its name. The Hall of Urns is full of urns, the Crematorium has ovens, and the Scroll Room has desks and shelves of scrolls. There are 65 such rooms, 23 in the Undercroft and 21 each in the Ossuary and the Foundry, and each level is put together from some of them. The screen before a fight says what the room was for.
+Every room was used for something once, and you can tell by what's in it. The Hall of Urns is full of urns, the Crematorium has ovens, and the Scroll Room has desks and shelves of scrolls. There are 65 different ones: 23 in the Undercroft, and 21 each in the Ossuary and the Foundry. Each level is put together from some of them, and the screen before a fight tells you what the room was for.
 
-Most rooms also have two or three small things along the walls: urns, crates, sacks, an upright coffin, or a heap of bones or coal. In a fight they are only part of the picture, and nobody has to walk round them. Some of what stands in a room [can be searched](#things-to-find).
+In a fight, two things matter. **Anything as tall as a pillar works like a pillar**: it covers you and it's in the way. **Anything as low as a tomb covers you like a tomb.** The urns, crates, sacks and heaps along the walls are only there to look at, and you don't have to walk round them. Some things in a room [can be searched](#things-to-find) once it's safe.
 
-What a room was used for changes nothing in a fight, except in the two rooms below. Whatever is as high as a pillar covers and blocks like a pillar, and whatever is as low as a tomb covers like a tomb.
+Three rooms play by their own rules.
 
-Two rooms of the Undercroft are different:
-
-- **The Crooked Room** is not a rectangle. Its walls step in at the corners, and it has a different shape in every game. Its walls block sight and give cover like pillars.
-- **The Quiet Room**, only on level 1, is the library of the monks, full of books and scrolls. A large sign on the wall says "No talking", and a spell of silence lies on the room. Four undead friars still look after it, whoever comes in: two Friar Librarians, who are clerics and can knock somebody down with a heavy book, and two Friar Bards, who are quick and push back whoever they hit with a lute. The silence stops the prayers of the ones, which would heal the others, and the song of the others, which would help them hit. They are met nowhere else. Nothing can be heard in it, not even the music, also during a fight. The sound comes back outside. Nobody can cast spells or cantrips or say prayers in it, neither the party nor the enemies. That includes Turn Undead, Smite, Miracle and Pillar of Light, healing prayers between fights, and the cleric's prayer at the door of the room. Weapons, potions, Lay on Hands and all other actions work, and a mage attacks with a weapon. What was cast before the fight stays. The screen before the fight says all this, and "Step back" leaves the room again.
+**The Crooked Room** (Undercroft) isn't a rectangle. Its walls step in at the corners, and the shape is different in every game. The walls block sight and give cover, the way pillars do.
 
 <p align="center"><img src="images/crooked-room.png" width="720" alt="A fight in the Crooked Room, whose walls step in at the corners"></p>
 
+**The Quiet Room** (Undercroft, only on level 1) is the library of the monks. A big sign on the wall says "No talking", and there's a spell of silence on the room to back it up. You can't hear anything in there, not even the music.
+
+- **Nobody can cast spells or cantrips, or say prayers.** That goes for you and for the enemies. It includes Turn Undead, Smite, Miracle and Pillar of Light, healing prayers between fights, and the cleric's prayer at the door.
+- **What still works:** weapons, potions, Lay on Hands and every other action. Your mage has to fight with a weapon. Anything you cast before the fight stays on.
+- **Who's in there:** four undead friars who still look after the place. Two are Friar Librarians, who can knock you down with a heavy book. Two are Friar Bards, who are quick and push you back with a lute. The silence hurts them too: it stops the Librarians' healing prayers and the Bards' song. You won't meet them anywhere else.
+- The screen before the fight tells you all this, and "Step back" gets you out again.
+
 <p align="center"><img src="images/quiet-room.png" width="720" alt="A fight in the Quiet Room, a library with shelves of books and scrolls and a large sign on the wall: No talking"></p>
 
-One room of the Ossuary is different:
+**The Mirror Room** (Ossuary) is where the clergy came to face themselves and atone for their sins. Now it's your turn. Your enemies are undead copies of your own party, one for each of you, and they're called "Undead" and your name.
 
-- **The Mirror Room** was the atonement room of the abbey, where the clergy came to face themselves in the mirrors and atone for their sins. It is full of mirrors and has a black, polished floor. Its enemies are undead copies of the party, exactly one for each person: "Undead" and the name. Three people meet three copies, and somebody alone meets one. A copy has the same class, weapon, armour class, chance to hit, spells and prayers, and as many casts as that person has left. It casts and heals like the party does. Charm Person, Invisibility and Ringing Hammer are the only spells and prayers that copies do not use, and Sleep, Hold Person and Command cost a person one turn. A copy has all the hit points of the person and does the same damage, whatever the setting "Enemies" says. The copies have no potions and no talents that are actions of their own, except Smite, Pillar of Light and Miracle, and a magic item with a special power has only its bonuses. They are undead, so Turn Undead works on them and Sleep does not. The fight is won when all of them are defeated.
+- A copy has the same class, weapon, armour class, chance to hit, spells and prayers as the real person, and as many casts as that person has left. It casts and heals the way you do.
+- It has all of that person's hit points and does the same damage, whatever you've set "Enemies" to.
+- Copies don't have potions. Of the talents that are actions, they only have Smite, Pillar of Light and Miracle. A magic item with a special power only gives them its bonuses.
+- They never use Charm Person, Invisibility or Ringing Hammer. Their Sleep, Hold Person and Command cost you one turn.
+- They're undead, so Turn Undead works on them, and Sleep doesn't.
+- You win when all of them are down.
 
 <p align="center"><img src="images/mirror-room.png" width="720" alt="A fight in the Mirror Room, where every person of the party meets an undead copy on a black floor"></p>
 
 ### The last room
 
-The stairs down lie behind the last room of a level, which is harder than the others. On levels 2, 4 and 6 a boss is in it. On levels 1, 3 and 5 it is a room with a name of its own, and its enemies always guard something to wear:
+The stairs down are behind the last room of each level, and that room is harder than the others. On levels 2, 4 and 6, there's a boss in it. On levels 1, 3 and 5, it's a room with a name of its own, and its enemies always guard something you can wear:
 
 | Level | Room | Who leads there |
 |---|---|---|
@@ -455,40 +514,47 @@ The stairs down lie behind the last room of a level, which is harder than the ot
 | **3** | The Bonesetters' Workshop | A Bone Giant, with two Bonesetters to mend it |
 | **5** | The Lamp Oil Cellar | A Slag Hulk, among barrels |
 
-Levels that were made by a version before these rooms stay as they are.
+If your level was made by a version of the game from before these rooms, it stays the way it is.
 
 ### What steps sound like
 
-On stone, the party walks in soft leather boots. An iron grate in the floor of the Foundry rings under them, and the basin of the Old Cistern splashes, because it stays wet after the water has run out. In a fight, every step is on stone.
+You walk in soft leather boots on stone. The iron grates in the floor of the Foundry ring under you, and the basin of the Old Cistern splashes, because it stays wet after the water has run out. In a fight, every step is on stone.
 
 ### The music of the halls
 
-In the town and in the halls there is no tune, only slow, low notes that swell and fade and now and then a few plucked strings, as in the 3D version. The notes are made up as they go, so nothing repeats. The town, the Undercroft, the Ossuary and the Foundry each have notes of their own. The title, a camp, a lock, a closed door with enemies behind it and a fight have tunes. The one at the door plays while the party chooses what to try, and the music of the fight begins once the party is in the room. "Music" under [Settings](#settings) makes all of it louder or turns it off.
+There's no tune in the town or the halls, only slow, low notes that swell and fade, and now and then a few plucked strings. The game makes them up as it goes, so they never repeat. The town, the Undercroft, the Ossuary and the Foundry each have their own.
+
+You do get a tune on the title, in a camp, at a lock, in a fight, and at a closed door with enemies behind it. **If you hear music at a door, somebody's home.** "Music" under [Settings](#settings) makes it all louder, or turns it off.
 
 ### The map
 
 <p align="center"><img src="images/map.png" width="720" alt="The map of a level, with its signs explained at the left and red dots along the way to the place under the pointer"></p>
 
-`M`, or a click on the small map or on "(M)ap" below it, opens the large one. It keeps everything found so far and explains its own signs. A sign lies beside the hall, and a thin line leads from it to its place. A small cross, "Already used", stands where a chest was opened, a paper was read, a trap was dealt with or an encounter is over. Three small dots, "Unexplored" in the list of signs, stand where a hall that has been seen goes on into a part that nobody has seen yet. The line above it says what to do next.
+Press `M`, or click the small map or "(M)ap" below it. The large map keeps everything you've found and explains its own signs. The line above it says what to do next.
 
-Every room that the party has been in has its name on the map, without "The". Other rooms have none yet. When the map is made twice as large or more, the names are written in larger letters.
+**Walking with the map is the quickest way to get around.** Click any place you've explored, and your party runs there. It goes round rooms with enemies where it can.
 
-A click on a place that has been explored closes the map and walks the party there at a run, round rooms with enemies where it can. While the pointer is on the map, red dots show the way. A click on a sign, such as the stairs or a chest, leads up to it, and using it is left to `F`. Any walking or turning key, or a click in the hall, stops the party or sends it elsewhere. Doors with enemies behind them, traps that nobody has found, and encounters the party has not come to yet stop it as usual. A click beside the level only closes the map.
+- While you're pointing at a place, red dots show the way.
+- Click a sign, such as the stairs or a chest, and you walk up to it. You still press `F` to use it.
+- To stop, press any key for walking or turning, or click in the hall.
+- A door with enemies behind it, a trap nobody has found, or an encounter you haven't come to yet stops you as usual.
+- Clicking outside the level just closes the map.
 
-The mouse wheel makes the level up to five times as large, round the pointer, and dragging then moves it. On a screen that is touched, two fingers do the same. The list of signs stays as it is. The map keeps its size until the next level and opens with the party in the middle. While it is larger, a click beside a hall leaves it open: `M`, `Esc` or the cross closes it.
+**What the signs mean.** Each sign is beside the hall, with a thin line to the exact place. A small cross, "Already used", marks a chest you've opened, a paper you've read, a trap you've dealt with or an encounter that's over. Three small dots, "Unexplored", mark a hall that goes on into a part you haven't seen. **If you're stuck, look for the dots.** Rooms get their name on the map once you've been in them.
+
+**Making it larger.** Turn the mouse wheel, or use two fingers on a touch screen, to make the level up to five times as large. Then drag to move it. From twice the size on, the names of the rooms are larger too. The map keeps its size until the next level and opens with you in the middle. While it's enlarged, clicking beside a hall doesn't close it: use `M`, `Esc` or the cross.
 
 ### Things to find
 
-- **Encounters** stand in the halls. Two of them have a room of their own, which has to be walked into. One is the Old Cistern in the Undercroft: a pool with a chest in the middle, and a wheel that lets the water out. Turning the wheel can wake what lives in the water, and then it has to be fought.
-- **Notes** tell the story. Each one that has been read is kept in the journal.
-- **Chests** hold gold, potions and finds. A box says what came out of an open chest, with a picture of a find and what it does. It stays until it is closed with "Go on", `F` or `Esc`, and nobody walks on before that.
-- **Coffins, tombs, urns, crates, sacks, jars, desks and old clothes** can be searched with `F` or a click, each of them once, as soon as the room has been cleared. There are a few gold pieces in some of them, a healing potion in a few, and nothing in the rest. Coffins, tombs, crates and sacks then stay open, and a skeleton lies in an opened coffin or tomb.
-- **Something odd** is a meeting or a discovery with choices to make.
-- **Lanterns** are the short way home. See below.
+- **Encounters** are meetings and odd discoveries, with choices to make. The map calls some of them "Something odd". Two have a room of their own, and you have to walk in. One of those is the Old Cistern in the Undercroft: a pool with a chest in the middle, and a wheel that lets the water out. Turning the wheel can wake what lives in the water, and then you have to fight it.
+- **Notes** tell the story. Every one you read is kept in your journal.
+- **Chests** hold gold, potions and finds. A box shows you what you got. It stays open until you close it with "Go on", `F` or `Esc`, so you can't walk past it by accident.
+- **Coffins, tombs, urns, crates, sacks, jars, desks and old clothes** can be searched with `F` or a click, once each, as soon as the room is cleared. Some have a few gold pieces, a few have a healing potion, and the rest have nothing.
+- **Lanterns** are your short way home. See [Lanterns](#lanterns).
 
 ### Magic weapons, armour and other finds
 
-What the party finds is rolled on a table. **The table does not look at who is in the party.** Something that nobody can use can be sold, and its card says what Pell pays for it.
+A **find** is anything you find that you can wear or fight with. The game rolls for it on a table, and **that table doesn't look at who's in your party**. So you'll get things that nobody can use. Sell those: the card says what Pell pays.
 
 | In a hundred finds | What it is |
 |---|---|
@@ -497,7 +563,9 @@ What the party finds is rolled on a table. **The table does not look at who is i
 | 26 | A ring, boots, gloves or something else to wear |
 | 14 | A weapon or armour with a name of its own, such as The Old Guard +2 |
 
-Each step of a weapon is worth +5% to hit and +1 damage, and each step of armour means that enemies hit 5% less often. In the hands of a mage, each step of a weapon also makes spells 5% harder to resist. How good it is depends on the level of the halls:
+**What the number means.** Each step on a weapon gives you +5% to hit and +1 damage. Each step on armour means that enemies hit you 5% less often. If a mage carries the weapon, each step also makes spells 5% harder to resist.
+
+**The deeper you find it, the better it is.** This is how likely each number is on each level of the halls:
 
 | Level | +1 | +2 | +3 | +4 | +5 |
 |---|---|---|---|---|---|
@@ -516,21 +584,25 @@ One magic weapon in five has a power as well:
 | **Warding** | Enemies hit 5% less often. |
 | **Swift** | One square further in every move. |
 
-There is only one of each find with a name of its own, and of each ring, pair of boots and the like. Other magic weapons and armour can turn up more than once.
+There's only one of each find with a name of its own, and of each ring, pair of boots and so on. Other magic weapons and armour can turn up more than once.
 
 ### Choices and checks
 
-Some choices can go well or badly. The ability that decides is named on the choice, such as "Charisma check". Whoever in the party has the best score makes the check, and their face stands beside it.
+Some choices can go well or badly, and dice decide which. The game calls that a **check**. The choice tells you which ability counts, such as "Charisma check". Whoever in your party is best at it does the talking, and you see their face beside it.
 
-A twenty-sided die is rolled. Every two points of the score above 10 add 1 to the roll, and every two below take 1 away. The game shows the sum under the die, for example "Rolled 13 + 4 Dexterity = 17. Needed 9." The next screen only tells what came of it. If "Dice in conversations" is set to "Only the result", the sum stands there instead. A 1 always fails. A natural 20 always brings a bonus: 100 experience for everybody, and Bless in the next fight, or a healing potion if the party already has that.
+**How it works.** The game rolls a die with twenty sides. For every two points that the ability is above 10, it adds 1, and for every two below, it takes 1 away. If the total is high enough, it worked. You see the sum under the die, for example "Rolled 13 + 4 Dexterity = 17. Needed 9."
 
-Below the words of the result, a yellow line lists what the party has received, for example "+60 experience, +2 healing potions".
+- A 1 always fails, no matter how good you are.
+- A 20 always brings a bonus: 100 experience for everybody and Bless in the next fight, or a healing potion if you already have that.
+- Don't care to watch the die? Set "Dice in conversations" to "Only the result".
+
+A yellow line below the result lists what you got, for example "+60 experience, +2 healing potions".
 
 ### What Vessen thinks of the party
 
-Vessen hears how the party treats people, the living and the dead, because companions talk at the inn. An answer counts if the party gives something up, takes trouble for somebody, or gains by hurting or cheating. It counts whether or not the roll for it succeeds. A line below the result says so, such as "Vessen will think better of you."
+Word gets around. Your companions talk at the inn, so Vessen hears how you treat people, the living and the dead. An answer counts if you give something up, go to some trouble for somebody, or gain by hurting or cheating. It counts whether or not your roll works out. A line below the result tells you, such as "Vessen will think better of you."
 
-"What we have done" in the journal says how things stand:
+"What we have done" in the journal says where you stand:
 
 | Journal | Pell's shop | Hiring at the inn | In town |
 |---|---|---|---|
@@ -538,72 +610,69 @@ Vessen hears how the party treats people, the living and the dead, because compa
 | **"Vessen has not made up its mind about us."** | As usual | As usual | As usual |
 | **"Vessen does not trust us."** | 10% dearer | 10% dearer, and 25% for paladins and clerics | Short and wary answers |
 
-Every game begins in the middle. Nobody refuses to join, Pell pays the same for what is sold, and Bastien's prices do not change. All four endings stay open, but the last pages tell how the party is remembered.
+Every game starts in the middle. It never locks you out of anything: nobody refuses to join you, Pell pays the same for what you sell, Bastien's prices don't change, and all four endings stay open. The last pages do tell how you're remembered, though.
 
 ### Lanterns
 
-Every level has one old bronze lantern, which is dark when the party finds it.
+Every level has one old bronze lantern, and it's dark when you find it. Once you know how to light one, you can go straight home from it and straight back again. **It's worth the trouble.**
 
-1. Look at one, with `F`.
-2. Ask Pell about it in Vessen. He does not tell just anybody: it takes a Charisma check, or a thief with a Dexterity check. If it fails, he can be asked again after another room has been won.
-3. From then on, `F` lights a lantern for the rest of the game.
+1. Find one and look at it with `F`.
+2. Ask Pell about it in Vessen. He doesn't tell just anybody: you need a Charisma check, or a thief with a Dexterity check. If it fails, win another room and ask him again.
+3. From then on, `F` lights any lantern you find, for the rest of the game.
 
-`F` in front of a lit lantern offers "Go to Vessen". The abbey gate then leads straight back to it. Without the secret, the way home is on foot.
+Press `F` in front of a lit lantern and choose "Go to Vessen". When you're done in town, the abbey gate takes you straight back to it. Until you know the secret, you walk.
 
 ---
 
 ## Traps, Locks and Hidden Doors
 
-A thief in the party, also as one of two classes, makes all of these easier. Thieves look for traps and hidden doors while everybody walks. They have three rolls for each, and three more after gaining a level. When one of them notices something, four quick notes run upwards, everybody stops and turns to it, and a large exclamation mark appears beside the picture and the name of whoever found it. After a moment the screen of the trap or the door opens. A click, `F` or `Esc` opens it at once.
+**This is what your thief is for.** (Somebody with two classes counts, if one of them is thief.)
+
+You don't have to do anything: thieves look for traps and hidden doors while you walk. They get three rolls for each one, and three more after gaining a level. When a thief notices something, you hear four quick notes, everybody stops and turns to it, and you see who found it. After a moment the screen for the trap or the door opens. A click, `F` or `Esc` opens it at once.
 
 ### Traps
 
-Traps are thin wires just above the floor. Anybody can see one faintly from close by, and **jump over it**.
+A trap is a thin wire just above the floor. Walk into it and it hurts. Even without a thief, you can see one faintly when you're close, and you can **jump over it** with `Space`.
 
-The screen of a trap that has been found offers two things:
+There are four kinds: darts, a blade, falling stones and hooks. When your thief finds one, you get two choices:
 
-- **"Disarm it"** rolls the die. If it works, the party gains a little experience and the **trap parts**, or else the trap goes off. The screen says what Pell will pay for the parts, which is different every time.
-- **"Leave it"** goes back. The wire now shines from far away and is marked on the map. `F` in front of it opens the screen again.
-
-There are four kinds: darts, a blade, falling stones and hooks.
+- **"Disarm it"** rolls the die. If it works, you get a little experience and the **trap parts**, which Pell buys. The screen says what he'll pay, and it's different every time. If it fails, the trap goes off.
+- **"Leave it"** goes back. The wire now shines from far away and is on your map, so you won't walk into it by accident. Press `F` in front of it if you change your mind.
 
 ### Hidden doors
 
-Nearly every level has one or two. Until a thief finds one, it looks like the rest of the wall and is not on the map. Behind each lies a small room with a locked chest. Nothing there is needed to finish the game.
+Nearly every level has one or two. A hidden door looks like the rest of the wall and isn't on your map, until a thief finds it. Behind each one is a small room with a locked chest. You don't need anything in there to finish the game, but you'll want it.
 
-Finding a door does not open it. It takes up to three steps:
+1. **Find it.** Your thief rolls for this when you walk right past it. All you can do is walk along the walls.
+2. **Unlock it**, if it's locked. Choose "Look at the lock", and your thief can pick it. No luck? You can break the door in. That always works, but it costs hit points.
+3. **Open it** with "Open the door". Breaking it in does this for you.
 
-1. **Find it.** The thief rolls for this while everybody walks right past it. The party then stands in front of the door.
-2. **Unlock it**, if it is locked. "Look at the lock" opens the lock, which a thief can pick.
-3. **Open it** with "Open the door".
-
-The music of a lock plays from the moment the door is found until it opens. "Leave it" goes back at any point, and `F` in front of the door goes on from there. Breaking a locked door in always works and opens it at once, but costs hit points.
+"Leave it" goes back at any point, and `F` in front of the door picks up where you left off. The music of the lock plays until the door is open.
 
 ### Locks
 
-The chest in a vault can be opened once its guards have fallen. Its lock hides a code of numbers from 1 to 6. Numbers can repeat.
+Only a thief can work on a lock. For a chest in a vault, you have to beat its guards first.
+
+**The lock is a guessing game.** It hides a code of numbers from 1 to 6, and you have to work out what it is. A number can appear more than once.
 
 | | Undercroft | Ossuary | Foundry |
 |---|---|---|---|
 | **Dials** | 3 | 4 | 5 |
 
 1. Set the numbers with the arrow keys, the number keys or the arrows on the screen.
-2. Press `F` or `Enter`, or choose "Try this code". The list then shows two counts for the guess, but not which numbers they stand for:
-   - **"Right"**: correct numbers that are on the correct dial.
-   - **"Misplaced"**: numbers that are in the code, but belong on another dial.
+2. Press `F` or `Enter`, or click "Try this code".
+3. The lock tells you how close you were with two counts. It doesn't say *which* numbers it means:
+   - **"Right"**: this many numbers are correct and on the correct dial.
+   - **"Misplaced"**: this many numbers are in the code, but on another dial.
+4. Use that to make a better guess. Get the full code, and the lock opens and you gain a little experience.
 
-   Each number in the code counts at most once, and a number that is right is not counted as misplaced as well. For example, if the code is 2 4 5 and the guess is 2 5 1, the 2 is right and the 5 is misplaced. The box under the lock explains both words as well.
-3. Guess the full code to open the lock and gain a little experience. `Escape` leaves the lock.
+**An example.** The code is 2 4 5, and you guess 2 5 1. The 2 is right. The 5 is in the code, but not there, so it's misplaced. The 1 isn't in the code at all. The lock says one right, one misplaced. No number is ever counted twice.
 
-Only a thief can work on a lock.
+**You get seven wrong guesses, and then the lock jams.** A thief gets one more from level 4, and two more from level 7. The column "Tries" shows a row for each, so the empty rows are the guesses you have left. Trying a code you've already tried costs nothing. Some locks hold a needle, which stabs you when the lock jams or you break it. `Escape` leaves the lock.
 
-The lock can be heard as well: a dial turns with the three clicks of a ratchet. The lock rattles and holds after a wrong try. When it opens, each tumbler catches with a note of its own, one for every dial and each higher than the last, and the bolt slides back on the chord of a harp. If it jams, a spring runs down inside it and ends with a heavy thud.
+**Had enough?** "Break it open" (`X`) always works, and you don't need a thief. You lose half of the gold and every potion inside. You never lose anything you can wear or carry.
 
-The opening can also be seen on the lock: each dial turns green with its note, and the steel bar beside the dials is drawn back with the chord. After a moment the lid of the chest goes up, or the hidden door is shown again. Any click, `F`, `Enter` or `Esc` goes on at once.
-
-**After seven wrong guesses the lock jams.** A thief has one more guess from level 4 and two more from level 7. A code that was already tried costs nothing. The column "Tries" on the left of the list has a numbered row for every guess that the lock allows, so the empty rows are the guesses that are left. Some locks hold a needle, which strikes when the lock jams or is broken.
-
-**"Break it open"** (`X`) always works and needs no thief, but half of the gold and every potion inside is lost. Anything to wear or carry is never lost.
+You can also hear and see how it's going. A dial turns with three clicks, and a wrong try makes the lock rattle and hold. When it opens, each dial turns green with a note of its own, each higher than the last, and then the bolt slides back with a chord on a harp. A lock that jams ends with a heavy thud. Any click, `F`, `Enter` or `Esc` skips ahead.
 
 ---
 
@@ -611,14 +680,14 @@ The opening can also be seen on the lock: each dial turns green with its note, a
 
 <p align="center"><img src="images/at-the-door.png" width="720" alt="The screen At the door"></p>
 
-The door of a room with enemies stays shut, and the party stops in front of it. "Step back" (`Esc`) leaves it closed. Doors of empty rooms, and of rooms that have been won, open by themselves.
+When you walk up to a room with enemies in it, the door stays shut and your party stops. This is your chance to make the fight easier before it starts. "Step back" (`Esc`) leaves the door closed. Doors to empty rooms, and to rooms you've won, open by themselves.
 
-**Before the door opens:**
+**First, prepare.**
 
-- **One person can listen** at each door, for free: whoever does can still try something else. A thief is asked first, and then whoever has the highest Wisdom. If nothing is heard, nobody else can listen there. The result shows whoever listened at the door, beside a list with a line for every kind of enemy.
-- **Everybody can try one thing.** Four people have four attempts, and everything that works counts in the same fight and brings a little experience. Only one person can talk to the enemies in each room.
+- **Listen.** One person can listen at each door, for free, and can still try something else afterwards. The game suggests your thief, and then whoever has the highest Wisdom. If they hear nothing, nobody else can listen there. If it works, you get a list with a line for every kind of enemy.
+- **Everybody can try one thing.** With four people, that's four attempts. Everything that works counts in the same fight, and brings a little experience. Only one person can talk to the enemies in each room.
 
-**To open the door** there are three ways, and with each of them the party goes in, so nothing more can be tried: a fighter breaks it in, a thief opens it silently, or the party uses "Simply open it" (`F`), which needs no check.
+**Then, open it.** There are three ways, and once you use one, you're in: your fighter breaks it down, your thief opens it without a sound, or you "Simply open it" (`F`), which doesn't need a check.
 
 | Who | What they try | If it works | If it fails |
 |---|---|---|---|
@@ -633,9 +702,9 @@ The door of a room with enemies stays shut, and the party stops in front of it. 
 
 <p align="center"><img src="images/listening.png" width="720" alt="A thief listens at a door. A list beside the picture names everybody who is inside"></p>
 
-Talking never works on the guards of a vault, on a boss, or on enemies that understand no words. The prayer needs undead. Whether an attempt can work at all is known only once it has been made, so listen first.
+**Listen first, and then decide.** Some things can't work, and you only find out by trying. Talking never works on the guards of a vault, on a boss, or on enemies that don't understand words. Praying for the dead only does something if there are undead in there.
 
-After Abbot Corvane has fallen, most of the dead are easier to talk to: the chance is 20% higher. It stays the same for the Bell-Sworn, who are alive.
+After Abbot Corvane has fallen, most of the dead are easier to talk to: your chance is 20% higher. It doesn't change for the Bell-Sworn, who are alive.
 
 ---
 
@@ -643,77 +712,90 @@ After Abbot Corvane has fallen, most of the dead are easier to talk to: the chan
 
 <p align="center"><img src="images/fight.png" width="720" alt="A fight in the Chapel of Saint Orrin, with statues, an altar and a bell"></p>
 
-A drum and a bugle call sound when the party goes into an occupied room. The screen shows what the party found out at the door, and which spells and prayers are ready. Who is inside is known if somebody has listened, and the room and its goal are known if a mage has read the marks on the door. Anything that nobody found out stays unknown until the fight begins. The rooms of bosses, and rooms where the party has lost a fight, are known without that. "Begin the fight" starts it, and "Step back" returns to the hall.
+**A fight is like a board game.** Everybody on your side takes a turn, then everybody on theirs does. Nothing happens while you think. If you're new to this, [Getting Started](getting-started.md#5-learn-to-fight-at-pells) walks you through your first one.
+
+When you go into an occupied room, you first see what you found out at the door, and which spells and prayers are ready. If somebody listened, you know who's inside. If a mage read the marks on the door, you know the room and what you have to do there. Anything else stays unknown until the fight starts. You always know the rooms of bosses, and rooms where you've lost before. "Begin the fight" starts it, and "Step back" gets you out of there.
 
 ### The practice fight
 
-As soon as the party has two members, and until it first goes down to the abbey, Pell asks for help in his shop: a skeleton has walked into his back room. "We will fight it. Tell us what to do." begins a fight in which a line at the top explains one thing at a time: walking, attacking, the chance to hit, healing, what each class is good at, and how a round ends. A second skeleton comes in later.
+As soon as there are two of you, Pell asks for help: a skeleton has walked into the back room of his shop. Say "We will fight it. Tell us what to do." and a line at the top explains one thing at a time: walking, attacking, the chance to hit, healing, what each class is good at, and how a round ends. A second skeleton comes in later.
 
-Nothing can be lost in it. Hit points, spells, arrows and potions are afterwards what they were before, and a party that loses may try again. It gives no experience. Pell thanks a party that wins with one healing potion. "We know how to fight. Bastien can deal with this one." turns it down for good.
+**You can't lose anything in it.** Your hit points, spells, arrows and potions are the same afterwards as before, and if you lose, you can try again. You don't get experience for it, but Pell gives you a healing potion if you win. He asks until you first go down to the abbey. "We know how to fight. Bastien can deal with this one." turns him down for good.
 
 ### Help in the first fight
 
-Until a first fight has been won, a line at the top says what can be done at the moment, and goes on once it has been done. Clicks and taps go through it. "Hide help" beside it turns it off. "Menu", then "How to play", then "Fights", then "Help during a fight" turns it on again.
+Until you've won your first fight, a line at the top tells you what you can do right now. "Hide help" beside it turns it off. To get it back, open "Menu", then "How to play", then "Fights", then "Help during a fight".
 
 ### How a fight is won
 
-The upper right of the screen says what has to be done.
+**Always look at the upper right of the screen first.** It says what you have to do, and it isn't always "kill everything".
 
-- **Break the seal.** The bell must be struck three times. Until then, more of the dead rise around it. With the third strike those who rose from it fall, and then whoever is still standing has to fall.
-- **Light the candles.** From the third level. Three tall candles stand far apart. Anybody beside one can light it, and so can Firefinger and every other fire from afar. When all three burn, the fight is won. Once a round an enemy may blow out a candle that nobody of the party stands beside, but each candle goes out only once.
-- **Guard the hourglass.** From the second level. At the end of a round, a quarter of the sand has run if somebody of the party stands beside it. When it has all run out, the fight is won.
-- **Defeat them all.** Defeat every enemy in the room.
-- **Defeat a boss.** When the boss falls, those who rose from his bell fall with him, but whoever else is still standing has to fall as well. At half strength a boss begins to fight in another way, and a line across the screen says how. In about half of all games a boss has other helpers and marks the floor in another way. Pointing at the boss before the fight says what to expect.
+- **Break the seal.** There's a bell in the room, and as long as it can ring, more of the dead keep getting up. Strike it three times. With the third strike, the ones it called fall down. Then beat whoever is left.
+- **Light the candles.** From the third level. Three tall candles stand far apart. Stand beside one to light it, or do it from afar with Firefinger or any other fire. When all three burn, you've won. Once a round, an enemy may blow out a candle that nobody of yours is standing beside, but each candle only goes out once.
+- **Guard the hourglass.** From the second level. Keep somebody beside it at the end of each round, and a quarter of the sand runs. When it's all run out, you've won.
+- **Defeat them all.** This one is just what it says.
+- **Defeat a boss.** When the boss falls, the ones that rose from his bell fall with him. Whoever else is standing still has to go down. At half strength, a boss starts to fight in another way, and a line across the screen tells you how. In about half of all games, a boss has other helpers and marks the floor in another way. Point at the boss before the fight to see what to expect.
 
-A room is always won when nobody is left in it, whatever has to be done there. When the candles burn or the sand has run out, the dead lie down and the living run away.
+If you knock out everybody in the room, you've won, whatever the goal was. When the candles burn or the sand has run out, the dead lie down and the living run away.
 
-After the thirtieth round nobody else comes to help the enemies, neither from the bell nor through a door. If somebody is shut in behind the fallen, so that neither side can reach the other, and nobody has been hurt for three rounds, the enemies drag one of the fallen out of the way.
+After the thirtieth round, nobody else comes to help the enemies. And if neither side can reach the other because of the fallen, and nobody has been hurt for three rounds, the enemies drag one of the fallen out of the way. So a fight can't get stuck.
 
 ### Who moves first
 
-Each side rolls a six-sided die, and the higher number moves first. The quickest of the party adds what Dexterity gives, and a tie goes to the party. Nobody rolls if a door was broken in or opened without a sound, or if that has failed.
+Each side rolls a six-sided die, and the higher number goes first. Your quickest person adds a bonus for Dexterity, and a tie goes to you. Nobody rolls if you tried to break the door in or open it silently: if that worked, you go first, and if it didn't, they do.
 
 ### A turn
 
-Everybody can **move and take one action** each turn, in either order.
+**On your turn you can move and take one action**, in either order. An action is an attack, a spell, a potion and so on.
 
-- Blue squares show where the chosen character can walk.
-- Pointing at a target shows the chance to hit, and who would be caught, before anything is decided.
-- **The side of an attack** up close follows the pointer: pointing at the left side of an enemy attacks from the left. An arrow shows where the blow comes from, and the other squares that are possible have an outline. `V` or the mouse wheel goes round them.
-- An action that needs no target, such as "Challenge", happens with one click on its button, or when its key is pressed twice.
-- The game goes from one character to the next. A gold circle marks who is chosen, and a red one the enemy that moves.
-- **Whoever has the turn is shown larger at the lower left**, with how far the round has come. The two arrows there lead to the next portrait on either side, also to somebody who has already acted. While the room is made larger with a finger, one line takes the place of the picture.
-- The two lights on each portrait say what is left of that turn: blue for walking, and gold for the action. Somebody with only the blue light can still walk.
-- **What takes no action**, such as "Hide" and "Hunter's Mark", can be used before or after the action of that turn. "Hide" still needs cover beside the thief, unless the thief has "Hide in Shadows", and it can be used every third round.
-- **"End turn"** ends the turn of one character. When nobody is left, it becomes **"End round"**, and only then do the enemies move. Until then, everybody can be chosen again and use what they have left. Two falling notes sound whenever the turn of a character is over, after an action as well as after "End turn".
+**Moving.** The blue squares are where you can walk. Click one.
+
+**Acting.** Choose an action from the row at the bottom, then a target. Before you commit to anything, the game shows you your chance to hit, and who else would be caught. An action that doesn't need a target, such as "Challenge", happens with one click on its button, or when you press its key twice.
+
+**Which side you attack from.** Up close, this follows your pointer: point at the left side of an enemy to attack from the left. An arrow shows where the blow comes from, and the other squares you could use have an outline. `V` or the mouse wheel goes round them. It matters, because [two of you on opposite sides](#the-room) hit more often.
+
+**Whose turn it is.** A gold circle marks the person you're moving, and a red one the enemy that's moving. You also see your person larger at the lower left, with two arrows to go to somebody else. The game goes from one person to the next by itself, but you can choose anybody at any time by clicking their portrait.
+
+**What's left to do.** Each portrait has two lights: blue for walking, and gold for the action. If only the blue one is on, that person can still walk.
+
+**Free actions.** Some things, such as "Hide" and "Hunter's Mark", don't use up your action, so do them as well. "Hide" needs cover right beside the thief, unless the thief has "Hide in Shadows". It works every third round.
+
+**Ending it.** "End turn" is for one person. When everybody is done, the button becomes "End round", and only then do the enemies move. Until you press it, you can go back to anybody who still has something left. You hear two falling notes whenever somebody's turn is over.
 
 ### A suggested move
 
-**"Suggest"**, beside whoever has the turn, or `N`, opens the panel "Suggested move". It says what that person could do now, and why: how many hit points an enemy has left, who is in danger, or what a flank adds to the chance to hit. The room shows the walk and the target as if they had been pointed at. **"Do it"**, or `F`, carries it out. **"Close"**, `N` or `Esc` puts it away. The panel stands on the left, or on the right if it would cover what it speaks of.
+**Not sure what to do? Click "Suggest"**, beside whoever has the turn, or press `N`. The panel "Suggested move" tells you what that person could do now, and why: how many hit points an enemy has left, who's in danger, or what attacking from the far side adds to your chance. The room shows you where to walk and whom to hit.
 
-It is there for a party of two or more. It knows only what can be seen in the room, and does not know what the dice will show. What takes no action, such as "Hide", is suggested by itself, so "Suggest" can be used again in the same turn.
+- **"Do it"**, or `F`, does it for you.
+- **"Close"**, `N` or `Esc` puts it away.
+
+Use it as often as you like. It's there for any party of two or more. It only knows what you can see too, and it can't predict the dice, so it's good advice and not a promise. When it suggests something that takes no action, such as "Hide", ask again afterwards for the rest of the turn.
 
 ### What blows sound like
 
-Up close, the sound tells what struck: a blade, an axe, a mace or hammer, a staff or club, a spear, or a whip. Enemies who carry a weapon sound like it, and claws and teeth have a plain sound. A clear ring of steel over the blow means double damage. A knock on a shield means that armour stopped a blow which nearly hit, and a rush of air that it missed by more.
+You can hear what's going on. Up close, a blade, an axe, a mace or hammer, a staff or club, a spear and a whip all sound different, for you and for the enemies. Claws and teeth have a plain sound.
+
+- **A clear ring of steel:** double damage.
+- **A knock on a shield:** it nearly hit, but armour stopped it.
+- **A rush of air:** it missed by more.
 
 ### What shots and throws sound like
 
-An arrow hisses, a thrown knife turns over in the air, a dart leaves with a small puff, and a sling whirls and snaps. A crossbow is drawn with two bursts of its iron ratchet before its bolt flies. Each strikes with a sound of its own, and one that misses clatters over the floor. Two quick cuts mean a sneak attack: a Backstab for double damage or more, or a throwing knife thrown from hiding. "Hide" is a breath that is drawn in and held.
+An arrow hisses, a thrown knife turns over in the air, a dart leaves with a small puff, and a sling whirls and snaps. A crossbow is drawn with two bursts of its ratchet before the bolt flies. A miss clatters over the floor. Two quick cuts mean a sneak attack: a Backstab for double damage or more, or a throwing knife thrown from hiding. "Hide" is a breath that's drawn in and held.
 
 ### Taking back a step
 
-"Take back" at the lower right, or `Z`, puts whoever has just walked back where they stood. It is there only until the next order, and only if nothing came of the step: nobody was hurt or slipped, and no die was rolled.
+Walked to the wrong square? Click "Take back" at the lower right, or press `Z`. It's only there until your next order, and only if nothing came of the step: nobody was hurt or slipped, and no die was rolled.
 
 ### What affects somebody
 
-Everything that affects somebody in a fight has a small sign: blue for what helps, and red for what harms. A gold cross means Bless, for example. The signs stand
+Spells and other things that last for a while show up as small signs: **blue helps, red harms**. You'll see them
 
-- over the health bar of the figure in the room, for the party and for enemies,
+- over the health bar of the figure in the room, for you and for enemies,
 - on the upper edge of the portrait, up to five of them,
-- under the hit points of whoever has the turn, in the large picture, where the experience stands at other times.
+- under the hit points in the large picture of whoever has the turn.
 
-Pointing at a portrait or a figure lists them in words, in the same order. For Bless and Prayer it also says how many rounds are left, with the current one. A sign disappears when the effect ends. One state that needs attention, such as "Stuck", is written over the figure instead.
+You don't have to learn them. Point at a portrait or a figure, and the game lists them in words. For Bless and Prayer it also says how many rounds are left, counting this one. If something needs your attention, such as "Stuck", it's written right over the figure.
 
 | Sign | Meaning |
 |---|---|
@@ -732,19 +814,19 @@ Pointing at a portrait or a figure lists them in words, in the same order. For B
 | Outline of a shield | Defending |
 | Exclamation mark | Challenging |
 
-Whoever is hidden or invisible is also drawn faintly, whatever else affects them. Walking does not end hiding. It ends with an attack, with most other actions, or when an enemy walks up to the thief: "Seen!" then appears over them, and the figure is solid again. An invisible person is not found that way.
+Somebody who's hidden or invisible is drawn faintly. You stay hidden while you walk. It ends when you attack or do most other things, or when an enemy walks up to you: "Seen!" appears, and you're solid again. Nobody can find an invisible person that way.
 
 ### What an enemy can do
 
-Pointing at an enemy, in the room or at the top, shows a box with its hit points, the damage of a blow and how many it has in a turn, everything that affects it, and what is special about it. **Red squares** are where it can walk in its next turn. The **pale line** goes round all that it can strike from there.
+**Point at an enemy before you decide anything.** A box shows its hit points, how hard it hits and how often, everything that affects it, and what's special about it. The **red squares** are where it can walk in its next turn, and the **pale line** goes round everything it can hit from there. If your mage is inside that line, move your mage.
 
 ### The enemies' turn
 
-Holding `Space`, a finger or the mouse button makes the enemies move three times as fast. "Fight speed" under "Settings" changes the speed of the whole fight, for both sides, until it is changed again.
+Too slow? Hold `Space`, the mouse button or a finger, and the enemies move three times as fast. "Fight speed" under "Settings" changes the whole fight, for both sides.
 
 ### The record of the fight
 
-"(L)og" beside "(Home) Menu", or `L`, shows who hit whom in the last six rounds, one round to a page. It begins anew when a saved fight is opened again.
+Missed something? Click "(L)og" beside "(Home) Menu", or press `L`. It shows who hit whom in the last six rounds, one round to a page. It starts over when you open a saved fight again.
 
 ### Actions that everybody has
 
@@ -759,29 +841,31 @@ Holding `Space`, a finger or the mouse button makes the enemies move three times
 
 ### Healing or protecting somebody
 
-Cure Wounds, a healing potion, Haste and everything else that is meant for one person of the party works in two steps:
+Anything meant for one of your own people, such as Cure Wounds, a healing potion or Haste, takes two steps:
 
 1. Choose it, with a click in the row at the bottom or with its number.
-2. Click the person, either in the room or on the portrait at the bottom. With the keys, choose the person with the arrow keys or with `F1` to `F4`, and press `Enter`.
+2. Click the person, in the room or on their portrait. With the keys, use the arrow keys or `F1` to `F4`, and press `Enter`.
 
-While the portrait is pointed at, an arrow and a green square show where that person is, and the box above it says "Click to heal" or "Click to cast it", or why it cannot be done, such as "Out of range" or "Not hurt". Somebody who has fallen can be chosen in the same way. With a finger, the first tap shows this and the second one does it.
+While you point at a portrait, an arrow and a green square show you where that person is. The box above it says "Click to heal" or "Click to cast it", or why you can't, such as "Out of range" or "Not hurt". It works the same way for somebody who has fallen. On a touch screen, the first tap shows you this and the second one does it.
 
-"Move" (`W`) puts the choice away. A click on a portrait then chooses who has the turn again.
+Changed your mind? "Move" (`W`) puts the choice away, and clicking a portrait chooses who has the turn again.
 
 ### The room
 
-- **Pillars, furniture and barrels** give cover from arrows to whoever stands right behind them. Behind a pillar shots hit 35% less often, and behind the others 20%. Statues, bookcases and other high things count as pillars. Tombs, tables, pews and other low things count as furniture.
-- **Striking from the far side** of an enemy, with a friend opposite, hits more often.
-- **Fire** spreads, and burns friends as well as enemies. Grease, webs and oil all burn.
-- **Barrels** hold oil. A kicked barrel hurts the first person it meets, bursts, and leaves oil that people slip on. Fire makes it explode. Pointing at one shows where it would go.
+Use what's around you. It can win you the fight.
+
+- **Cover.** Stand right behind something, and arrows hit you less often: 35% less behind a pillar, and 20% behind anything lower. Statues, bookcases and other tall things count as pillars. Tombs, tables, pews and barrels are the lower kind.
+- **The far side.** Two of you on opposite sides of an enemy both hit it more often. The game calls this "Flanked".
+- **Fire.** It spreads, and it burns your friends as happily as your enemies. Grease, webs and oil all burn.
+- **Barrels.** They're full of oil. Kick one, and it rolls until it hits somebody, bursts, and leaves oil that people slip on. Set fire to it, and it explodes. Point at one to see where it would go, and don't stand next to one.
 
 ### Attacks
 
-Every attack rolls a twenty-sided die, shown over whoever attacks, with the number that was needed beside it. A natural 20 does double damage, for the party and for the enemies.
+For every attack, the game rolls a die with twenty sides. You see it over whoever attacks, with the number they needed beside it. A 20 does double damage, for you and for the enemies.
 
 ### Saving throws
 
-Whoever is caught in a spell, an explosion or a paralysing claw rolls to escape the worst of it. There are five kinds, and each class is better at some than at others. Pointing at "Saves" on the page about a person tells the chance of each.
+When a spell, an explosion or a paralysing claw catches somebody, they get a roll to escape the worst of it. That's a **saving throw**, or a "save". The game does it for you. There are five kinds, and each class is better at some than at others. Point at "Saves" on the page about a person to see their chances.
 
 | Kind | Against, for example |
 |---|---|
@@ -793,26 +877,36 @@ Whoever is caught in a spell, an explosion or a paralysing claw rolls to escape 
 
 ### Nerve
 
-When half of the enemies in a crypt have fallen, two six-sided dice are rolled for the rest. Each kind has a nerve from 5 to 10, and runs if the dice show more. The mindless dead never run. Whoever ran away counts as beaten. The screen "Will the enemies run away?" shows the dice, the number that each kind runs on, and how many run and stay.
+Enemies can lose heart. When half of them have fallen in a crypt, the game rolls two six-sided dice for the rest. Each kind has a nerve from 5 to 10, and runs if the dice show more. The mindless dead never run. Anybody who runs counts as beaten, so that's a win for you. The screen "Will the enemies run away?" shows the dice, the number that each kind runs on, and how many run and stay.
 
 ### After the fight
 
-- The party heals a little, and whoever fell gets up again.
-- Half of the arrows, stones and knives that were used are found again.
-- Usually **one of three things** can be taken. In a guarded room, all three are [finds](#magic-weapons-armour-and-other-finds). Now and then "Take it all" keeps everything. Each card shows the find and says who it is for, or what Pell pays for it if nobody can use it. Below that are the same numbers as in the bag, for that person with the find on: a weapon always shows "Damage", "Hit" and "Reach", and anything else that changes is shown as well. Green is better than now, and red is worse. A click or its number marks a card, and "Take it" (F) takes it.
-- From the fifth level of the halls, there are finds that change how somebody fights. One pair of boots steps past everything in between, for example, and one ring keeps the first spell of every fight.
+- Your party heals a little, and anybody who fell gets up again.
+- You find half of the arrows, stones and knives you used.
+- **Usually you can take one of three things.** In a guarded room, all three are [finds](#magic-weapons-armour-and-other-finds). Now and then you get "Take it all" and keep everything.
+
+Each card says who the find is for, or what Pell pays for it if nobody can use it. Below that, you see what would change for that person if they wore it. A weapon always shows "Damage", "Hit" and "Reach". Green is better than now, and red is worse. Click a card or press its number to mark it, and then "Take it" (`F`).
+
+From the fifth level on, there are finds that change how somebody fights. One pair of boots steps past everything in between, for example, and one ring keeps the first spell of every fight.
 
 ### When everybody falls
 
-A fight that cannot be won any more can be given up: "Menu", then "Give up the fight", which asks first. It counts as lost.
+It happens. You have two choices:
 
-The same fight can be tried again, or the party can be carried home. That costs half of the gold, heals everybody, and leaves the enemies in that room wounded. With "When everybody falls" on "The game is over", the game ends instead.
+- **Try the same fight again.**
+- **Be carried home.** That costs half of your gold, but it heals everybody, and the enemies in that room stay wounded.
+
+If you can see that a fight is lost, you don't have to sit through it. Open "Menu", then "Give up the fight". It asks first, and counts as a loss.
+
+This is different if you set "When everybody falls" to "The game is over". Then it is.
 
 ---
 
 ## Resting
 
-Spells, prayers, "Lay on Hands", "Miracle", "Pillar of Light", and everything that is shot or thrown can be used only so often before the party has to rest. The large picture in the row at the bottom says "Out of spells" or "Out of prayers" once all of them are used up, and "Low on arrows" when a third or less is left.
+Spells, prayers, "Lay on Hands", "Miracle", "Pillar of Light", and everything you shoot or throw run out. **A rest brings them all back.** The large picture in the row at the bottom warns you: "Out of spells" or "Out of prayers" when they're gone, and "Low on arrows" when you have a third or less left.
+
+There are two ways to rest, and one difference that catches everybody out:
 
 | | A night at the inn | A camp in the halls |
 |---|---|---|
@@ -821,14 +915,16 @@ Spells, prayers, "Lay on Hands", "Miracle", "Pillar of Light", and everything th
 | **Hit points** | **Not healed** | All healed |
 | **How** | "Sleep" at the inn | The campfire at the bottom, or `R` |
 
+**A night at the inn doesn't heal wounds.** For that, go to [the chapel](#the-chapel).
+
 ### Choosing spells and prayers
 
-Mages and clerics choose after every rest, and before their first step into the abbey.
+Your mages and clerics can't bring everything they know, so they choose after every rest, and before their first step into the abbey. Not sure? What's already chosen is fine.
 
-- A **mage** has four spells ready and one cantrip. A mage with a second class has two spells.
-- A **cleric** has three prayers, and Turn Undead besides.
-- A click takes a spell or prayer. **Another click takes it again**, which adds its normal number of casts. "-" puts one back.
-- "Done" ends the rest once every place is taken. Before that, it shows who can still choose something.
+- A **mage** brings four spells and one cantrip. A mage with a second class brings two spells.
+- A **cleric** brings three prayers, and always has Turn Undead as well.
+- Click a spell or prayer to take it. **Click it again to bring it twice**, and you can use it that much more often. "-" puts one back.
+- Click "Done" when every place is taken. If one isn't, the game shows you who can still choose something.
 
 ---
 
@@ -838,35 +934,41 @@ Mages and clerics choose after every rest, and before their first step into the 
 
 <p align="center"><img src="images/character.png" width="720" alt="The page about a mage, with pictures of the spells on the left and places for what the mage wears on the right"></p>
 
-"Bag" at the bottom, or `C`, opens it for the person who is shown larger there. So does a second click on a portrait. In a fight a click on the picture of whoever has the turn opens it as well. The left half shows the scores, the talents, and what every number means when it is pointed at. **Every spell, prayer, cantrip and skill that a rest brings back has a picture there**, with how often it can still be used. A cantrip has no number, because it never runs out. Pointing at a picture says what it does. The right half shows what they wear and their bag, as in the [shops](#buying-selling-and-sharing).
+This page has everything about one person. Open it with "Bag" at the bottom, with `C`, or by clicking a portrait twice. In a fight, click the picture of whoever has the turn. You can look during a fight, but you can't change what anybody wears.
 
-- A click on something in the bag marks it. **"Equip"** or a double click puts it on, and **"Give to..."** hands it to somebody else. This also works in the halls.
-- **"Take off"** puts a find that is worn into the bag.
-- What is found in the abbey goes into the bag of one person, and a line says whose. Nobody puts it on by themselves.
-- **Trap parts** belong to the whole party. What Pell pays for them is named beside every bag.
-- **"Let go"**, at the top beside "Back", sends the person away while the party is in Vessen. The page says what happens to the fee, and asks first. It does the same as ["Let go" at the inn](#the-inn). The leader has no such button.
+**The left half** has their scores and talents. Point at any number to read what it means. **Every spell, prayer, cantrip and skill has a picture there**, with how often it can still be used. A cantrip has no number, because it never runs out.
+
+**The right half** has what they're wearing, and their bag. It works like in the [shops](#buying-selling-and-sharing).
+
+**To put something on,** click it in the bag, then "Equip". Or just double-click it. This works in the halls too.
+
+- **Things you find go into somebody's bag, and nobody puts them on by themselves.** A line tells you whose bag it is.
+- **"Take off"** puts something back into the bag, and **"Give to..."** hands it to somebody else.
+- Click a **place**, such as "Head" or "Ring", to see what's worn there. A green frame shows what in the bag would fit.
+- You can wear two rings. A third takes the place of the weaker one. If you'd rather replace the other, take that one off first.
+- A **weapon for both hands** doesn't leave you a hand for a shield.
+- **Trap parts** belong to the whole party, and every bag shows what Pell pays for them.
+
+**The other buttons**
+
+- The arrow keys take you to the next person.
+- **"Change party order"**, beside the portraits, has "<" and ">" to move the person in line. `Shift` with the left or right arrow key does the same.
+- **"Let go"**, at the top beside "Back", sends the person away while you're in Vessen. It tells you what happens to the fee and asks first, the same as [at the inn](#the-inn). Your own character doesn't have this button.
 - "Back" (`Esc`) closes the page.
-- A click on a **place** explains what is worn there. A green frame shows what in the bag fits. "Weapon" is on the left and "Off hand" on the right, with "Neck" above them beside "Head".
-- A third ring takes the place of the weaker one. To replace the other, take it off before.
-- A **weapon for both hands** leaves no hand for a shield.
-- The arrow keys turn to the next person.
-- **"Change party order"**, beside the portraits at the bottom, has "<" and ">", which move the person in line. `Shift` with the left or right arrow key does the same.
-
-During a fight the page can be read, but nothing can be exchanged.
 
 ### The order of the party
 
-The portraits stand in the order of the party, with the first in line at the left. The order can be changed at any time except during a fight, on the page about a person and at the inn. Somebody who is hired joins at the end.
+The portraits are in the order your party walks, with the first in line on the left. **It matters because the first in line starts a fight furthest into the room, and the last starts closest to the door.** So put your fighter first and your mage last.
 
-- The first in line walks in front in Vessen.
-- **When a fight begins, the first in line stands furthest into the room**, and the last stands closest to the door.
-- In every round, the first in line is chosen first, and then the others in their order. A click on a portrait still chooses anybody, unless an action for somebody of the party has been chosen: see [Healing or protecting somebody](#healing-or-protecting-somebody).
+You can change the order at any time except during a fight, on the page about a person or at the inn. Anybody you hire joins at the end.
 
-The character made at the beginning of the game stays the leader of the party from any place in line. The leader speaks for the party, and cannot be let go.
+The order also decides who gets the first turn in every round. You can still click a portrait to choose somebody else, unless you've just picked an action for one of your own people: see [Healing or protecting somebody](#healing-or-protecting-somebody).
+
+The character you made is the leader from any place in line. The leader speaks for the party, and can't be let go.
 
 ### Colours
 
-The colour behind a thing shows how good it is:
+The colour behind a thing tells you how good it is:
 
 | Colour | Meaning |
 |---|---|
@@ -877,13 +979,15 @@ The colour behind a thing shows how good it is:
 
 ### Levels
 
-Everybody begins at level 1 and can reach level 8. A new level rolls the hit die for more hit points and gives a talent point. Levels 4 and 8 also give a point for an ability score.
+Win fights and you get experience. Get enough of it and you go up a **level**, which makes you stronger. Everybody starts at level 1 and can reach level 8.
 
 | Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Experience** | 0 | 100 | 500 | 900 | 1,400 | 2,000 | 2,800 | 4,000 |
 
-After a new level, a screen for each person shows what it changed, with the number before and the number now. Under a number that changed stands where the change comes from, such as the roll of the hit die, the class or the level. For one that did not change, it says at which level it will. A hit number that goes down is better, because less is needed on the d20.
+Every level gives you more hit points and a talent point. Levels 4 and 8 also give a point for an ability score. When somebody goes up a level, a screen shows you every number before and after, and where the change came from. If a number didn't change, it says at which level it will. One of them goes *down*, the hit number, and that's good: it's what you need to roll to hit something.
+
+Here's exactly what each level does:
 
 | What a level changes | For whom | At levels |
 | --- | --- | --- |
@@ -895,42 +999,46 @@ After a new level, a screen for each person shows what it changed, with the numb
 | **Talent point** | Everybody | Every level |
 | **Ability point** | Everybody | 4 and 8 |
 
-Somebody of two classes has the hit number of whichever class improves faster.
+**With two classes,** you have the hit number of whichever class improves faster, and you need half as much experience again for each level. If your game is from an earlier version, nobody loses a level over this.
 
-At level 6, somebody of one class may have all five talents of the first two rows. The point of that level then has to wait, because a talent of the third row costs two. The screen says so, and the next point comes at level 7.
-
-Somebody of two classes needs half as much again for each level. Nobody in a game from an earlier version loses a level.
+**At level 6 you may not be able to spend your point.** With one class, you might already have all five talents of the first two rows by then, and the third row costs two points. That's not a bug. The screen says so, and the next point comes at level 7.
 
 ### Talents
 
 <p align="center"><img src="images/talents.png" width="720" alt="The talents of a fighter"></p>
 
-"Talents" at the bottom of the screen, or `T`, opens a tree of seven talents for each person. While the page is open, a click on a portrait shows the talents of that person.
+A **talent** is something extra that a person learns for good. "Talents" at the bottom of the screen, or `T`, opens a tree of seven for each person.
 
-- A talent that improves spells or prayers works with whichever of them are chosen. It names those that it improves, and "Chosen now" says which of them this person has ready.
-- A talent needs one of those above it that lead to it.
-- The bottom row costs two points, and each person can learn only one of the two there.
-- At level 8, somebody of one class can learn a **mastery**, in a fourth row. It costs one point, and only one of the two can be learned.
-- Somebody of two classes has both trees, and one set of points for them. They have no masteries.
+1. Click a portrait to see that person's talents.
+2. Click a talent to read what it does.
+3. Press the button on the right, or `F`, to learn it. `F` again takes you to the next choice and the next person.
+
+**You can take it back until you win the next fight**, so try things.
+
+How the tree works:
+
+- To learn a talent, you need one of those above it that lead to it.
+- The bottom row costs two points, and you can only learn one of the two.
+- At level 8, somebody with one class can learn a **mastery**, in a fourth row. It costs one point, and again you can only have one of the two.
+- Somebody with two classes has both trees, but only one set of points to spend on them, and no masteries.
+- A talent that improves spells or prayers works with whichever ones you bring. "Chosen now" says which of them this person has ready.
 - `Page Up` and `Page Down` turn to another person.
-- `F` learns what is chosen, and pressed again goes on to the next choice and the next person. The button takes something back.
-- Whatever has been learned can be taken back until the next fight is won.
 
-See [the list of talents](#talents).
+What they all do is in [the list of talents](#talents-1).
 
 ### Ability scores
 
-"Ability scores", beside "Talents" on the same page, spends the points of levels 4 and 8. A point raises one score by 1, up to 18, and somebody with two points can put both into the same score. The page says what the next step would bring. "Take the point back" on the right undoes it until the next fight is won.
+You get a point for these at levels 4 and 8. Click "Ability scores", beside "Talents" on the same page. A point raises one score by 1, up to 18, and if you have two, you can put both into the same one. The page tells you what the next step would do for you. "Take the point back" undoes it until you win the next fight.
 
 ---
 
 ## Companions and Their Stories
 
-Everybody who is hired has a story, and there are two for each class.
+The people you hire aren't just extra swords. Each of them has a story, and there are two for each class.
 
-1. After some fights together, somebody asks for a word. "Talk to" and the name appears at the upper left in the halls, and in Vessen there is a sign over whoever it is.
-2. What the story is about then lies on one of the next levels. The journal says on which. In the story about Kit it is a strongroom beside the Counting House: its iron door is in the wall of that room, and the party can go in once it is open.
-3. It can end in two ways. Afterwards that person can raise an ability score, and is remembered when the game is over.
+1. After some fights together, somebody wants a word with you. In the halls, you see "Talk to" and their name at the upper left. In Vessen, there's a sign over them.
+2. What they told you about is on one of the next levels. The journal says which one. (In the story about Kit, it's a strongroom beside the Counting House. Its iron door is in the wall of that room, and you can go in once it's open.)
+3. The story can end in two ways, and that's up to you. Afterwards that person can raise an ability score, and is remembered when the game is over.
 
 ---
 
@@ -938,7 +1046,7 @@ Everybody who is hired has a story, and there are two for each class.
 
 <p align="center"><img src="images/journal.png" width="720" alt="The journal, open at Quests"></p>
 
-"Journal" at the bottom, beside "Talents", or `J`, opens it in Vessen and in the halls.
+**Forgot what you were doing? Press `J`.** Or click "Journal" at the bottom. It works in Vessen and in the halls.
 
 | Tab | What is in it |
 |---|---|
@@ -946,29 +1054,29 @@ Everybody who is hired has a story, and there are two for each class.
 | **What we have done** | The story so far, through Vessen and every level. |
 | **Notes we found** | Every note that has been read. |
 
-A click on a page or the arrow keys turn it. `Tab`, or `1` to `3`, leads to its parts. `J`, `F` or `Esc` closes it.
+Click a page or use the arrow keys to turn it. `Tab`, or `1` to `3`, goes to another part. `J`, `F` or `Esc` closes it.
 
 ---
 
 ## Endings and Earlier Games
 
-There are four endings. "Earlier games" on the title screen shows which have been seen, how many stories of companions have been heard to the end, and who was in each party.
+There are four endings. "Earlier games" on the title screen shows which ones you've seen, how many of your companions' stories you've heard to the end, and who was in each party.
 
-**"Go back to the rope"** on the last page undoes the last choice and nothing else, so another ending can be seen, or the party can still settle what it has left open. "Earlier games" counts every ending that was seen this way, but it is still one game and leaves one find behind. The button is missing in a game with "The game is over" under "When everybody falls".
+**Want to see another ending?** "Go back to the rope" on the last page undoes your last choice and nothing else. So you can choose differently, or go and finish something you left open. "Earlier games" counts every ending you see this way, but it's still one game and leaves one find behind. The button isn't there if you play with "The game is over" under "When everybody falls".
 
-The game can be closed on the last page. **"The last page"** on the title screen leads back to it until a new game begins.
+You can close the game on the last page. **"The last page"** on the title screen brings you back to it until you start a new game.
 
-**A find for the next game.** At the end of a game, the hero chooses one find to leave behind. In the next game Joss Tully has it at the inn. He hands it over once the party has been down to level 1, or to level 2 or 3 for a find of +2 or +3.
+**You can leave something for your next game.** At the end, your hero chooses one find to leave behind. In the next game, Joss Tully has it at the inn. He hands it over once you've been down to level 1, or to level 2 or 3 for a find of +2 or +3.
 
-**The pack of a fallen party.** If a game is over because everybody fell, their pack lies on the level where it happened, in the next games, until somebody takes what is in it.
+**You can find a party that didn't make it.** If a game ended because everybody fell, their pack is lying on the level where it happened. It's there in your next games, until somebody takes what's in it.
 
-"Items from earlier games" under "Settings" is "On" by default. "Off" turns both off. Deleting the saved game does not touch the list.
+Don't want either? Set "Items from earlier games" under "Settings" to "Off". Deleting a saved game doesn't touch the list.
 
-**New meetings come first.** A new game chooses the odd things and the notes in the halls from those that no earlier game has shown, as far as the story allows. This counts games finished with this version or a later one.
+**You'll see new things first.** A new game picks the odd meetings and the notes in the halls from the ones you haven't seen yet, as far as the story allows. This counts games finished with this version or a later one.
 
 ### Extra rules
 
-Once an ending has been seen, the button "Extra rules" stands beside "Enemies" on the page for a new character. All of them are off by default. They hold for that game only and cannot be changed later, and "Earlier games" remembers them.
+Finished the game and want it harder? Once you've seen an ending, "Extra rules" appears beside "Enemies" when you make a new character. They're all off to begin with. They count for that game only, you can't change them later, and "Earlier games" remembers them.
 
 | Rule | What it does |
 |---|---|
@@ -982,7 +1090,9 @@ Once an ending has been seen, the button "Extra rules" stands beside "Enemies" o
 
 <p align="center"><img src="images/settings.png" width="720" alt="The settings screen"></p>
 
-"Settings" is on the title screen, and in the menu during a game. Every setting has a description below it of what the chosen value does. A click on a setting changes it.
+"Settings" is on the title screen, and in the menu during a game. Click a setting to change it. The line below it tells you what your choice does, so you can't really go wrong.
+
+**Finding the game too hard?** Set "Enemies" to "Gentle". You can do that in the middle of a game, and it counts from your next fight.
 
 | Setting | Choices (the default is in bold) | What it does |
 |---|---|---|
@@ -999,23 +1109,31 @@ Once an ending has been seen, the button "Extra rules" stands beside "Enemies" o
 | **Mist in the halls** | **Light** · Heavy · Off | Only for looks. "Off" also takes away the water on the floors. |
 | **Shaking and flashing** | **On** · Off | Whether heavy blows shake the picture, it sways with every step, and blows and buttons flash or blink. With "Off" the picture stays still, nothing blinks, and no spell lights up or darkens the room. "Off" from the start if the system is set to reduce motion. |
 | **Look for new versions** | **On** · Off | Whether the game looks for a newer version when it starts. See [Updating](#updating). Not shown on the web page. |
-| **Full screen** | **On** · Off | Whether the game fills the screen when it is begun or continued. A phone ends the full screen when another app is opened, and the first touch in the game brings it back. Shown only where the browser allows it. An iPhone does not: ["Add to Home Screen"](#phones-and-tablets) takes its place there. |
+| **Full screen** | **On** · Off | Whether the game fills the screen when it is begun or continued. A phone ends the full screen when another app is opened, and the first touch in the game brings it back. Shown only where the browser allows it. An iPhone doesn't: ["Add to Home Screen"](#phones-and-tablets) takes its place there. |
 
-"Keys" and "Text size: Normal", at the bottom, lead to [other keys](#changing-the-keys) and [larger letters](#large-text). "Backup", at the lower right, [saves the game to a file or loads one](#backup). The version of the game is below it. During a game, the same buttons are in the same places. A game is deleted under ["Load game"](#saved-games).
+At the bottom of the page:
+
+- **"Keys"** and **"Text size: Normal"** lead to [other keys](#changing-the-keys) and [larger letters](#large-text).
+- **"Backup"**, at the lower right, [saves your game to a file or loads one](#backup). The version of the game is below it.
+
+Looking for a way to delete a game? That's under ["Load game"](#saved-games) on the title screen.
 
 ---
 
 ## Saved Games
 
-- The game saves **after every action**, including in the middle of a fight.
-- **Three games** can lie side by side. "New game" takes the next empty place. Only if all three are taken, it asks which one makes room, and nothing is replaced before the new game begins.
-- **Each game has an autosave and three saves of its own.** "Save" in the menu during a game writes "Save 1", "Save 2" or "Save 3", and asks before it replaces one. A game in which a lost fight is the end has only its autosave.
-- **"Load game"**, on the title screen and in the menu, shows the saves of all three games. "Continue" goes on with the game that was played last.
-- When an older save is loaded, the autosave from before is kept as "Earlier autosave", also under "Load game". Only the last one is kept for each game.
-- "Delete this game", under "Load game" on the title screen, removes a game with all of its saves. It asks first.
-- A game saved before there were three is "Game 1".
+**You don't have to save.** The game does it for you after every action, even in the middle of a fight. Close it whenever you like.
+
+- **You can have three games at once.** "New game" takes the next empty place. If all three are taken, it asks which one makes room, and nothing is replaced until the new game begins.
+- **Each game has an autosave and three saves of your own.** The autosave is the one the game writes by itself. For your own, choose "Save" in the menu during a game, and then "Save 1", "Save 2" or "Save 3". It asks before it replaces one. If you play with a lost fight as the end of the game, you only get the autosave.
+- **"Continue"** goes on with the game you played last. **"Load game"**, on the title screen and in the menu, shows the saves of all three.
+- **Loaded an old save by mistake?** The autosave from before is kept as "Earlier autosave", also under "Load game". Only the last one is kept for each game.
+- **"Delete this game"**, under "Load game" on the title screen, removes a game with all of its saves. It asks first.
+- If your game is from before there were three, it's "Game 1".
 - The settings and "Earlier games" are the same for all three.
 - Saved games from earlier versions keep working.
+
+**Where your game is depends on how you play.** This is the one thing that trips people up: a game you started on the web page isn't in the downloaded copy, and the other way round.
 
 | Played with | Where the saved game is |
 |---|---|
@@ -1025,41 +1143,45 @@ Once an ending has been seen, the button "Extra rules" stands beside "Enemies" o
 | **Linux start file** | `~/.local/share/TheNinthBell`, or `~/snap/chromium/common/TheNinthBell` if Chromium is installed as a snap |
 | **HTML file** | In the browser that opened it |
 
-They are separate, so a game begun on the web page does not appear in the downloaded game. Clearing the data of a browser deletes the games that were saved in it.
+Clearing your browser's data deletes the games saved in it, so make a [backup](#backup) first.
 
 ### Backup
 
-"Settings" has the button "Backup" at the lower right, on the title screen and during a game. A file that is loaded during a game leads to the title screen, where "Continue" goes on with it.
+Use this to keep a copy, or to move your game to another browser, another device, or from the web page to the downloaded game. Click "Backup" at the lower right of "Settings".
 
 | Button | What it does |
 |---|---|
-| **Save to a file** | Writes the saved game that is chosen now and the list "Earlier games" to a file, with a name such as `The Ninth Bell - Backup - Marrin - 2026-12-30 14.05.txt`, which holds the day and the time. The browser asks where to put it. A browser that cannot ask, such as Safari and Firefox, puts it with its downloads. |
-| **Share** | Opens the share menu of the device with the same file, to send it to another device or to an app, such as Dropbox. The button is there only if the browser can share files, as Chrome on Android can. Firefox on Android cannot, and a line below the buttons says so. |
-| **Load from a file** | Reads such a file, saved or shared. Its name ends in `.txt`, or in `.json` if it was saved before version 4.110.0. It shows who is in it. The game goes on in its own place if it is one of the three, and gets an empty place if it is not. It asks before anything is replaced. |
+| **Save to a file** | Writes the game you've chosen and the list "Earlier games" to a file. The name says who's in it and when, such as `The Ninth Bell - Backup - Marrin - 2026-12-30 14.05.txt`. Your browser asks where to put it. Safari and Firefox can't ask, so they put it with your downloads. |
+| **Share** | Opens the share menu of your device with the same file, to send it to another device or to an app such as Dropbox. You only see it if your browser can share files. Chrome on Android can. Firefox on Android can't, and a line below the buttons says so. |
+| **Load from a file** | Reads a file you saved or shared. The name ends in `.txt`, or in `.json` if you saved it before version 4.110.0. It shows you who's in it. The game goes on in its own place if it's one of your three, and gets an empty place if it isn't. It asks before it replaces anything. |
 
-This also moves a game to another browser or device, or from the web page to the downloaded game. The settings are not in the file.
+If you load a file during a game, you land on the title screen. Click "Continue" to go on with it. Your settings aren't in the file.
 
 ### The save folder
 
-The game can write every save into a folder on the computer as well. A folder that is shared, such as one in Dropbox, takes the games to another computer. It works in Chrome and Edge on a computer, in both versions. Other browsers and phones do not let a page write into a folder. "Save to a file" is there for them.
+**Want to play on two computers?** The game can also write every save into a folder on your computer. Choose one that's shared, such as a folder in Dropbox, and your games turn up on the other computer too. This works in Chrome and Edge on a computer, in both versions. Other browsers and phones don't let a page write into a folder, so use "Save to a file" there.
 
-"Choose a save folder" is under "Settings", "Backup" in the pixel version, and under "Load game" and "Save" in the 3D version. The browser asks which folder, and whether the game may write there. Choose the same folder in both versions if both should use it.
+1. In the pixel version, open "Settings", then "Backup". In the 3D version, open "Load game" or "Save".
+2. Click "Choose a save folder".
+3. Your browser asks which folder, and whether the game may write there. Say yes. If you play both versions, choose the same folder in both.
 
-- The browser still holds the games. The files are copies.
-- "Save 1" to "Save 3" are written at once. The autosave is written every three minutes at most, and when a game is left or the window is hidden. If the window is closed abruptly, the file can be a few minutes behind.
-- Each game has a file for each of its saves, such as `The Ninth Bell - Pixel - Marrin (b) - Autosave.txt`. "Load from a file" reads them too.
-- **"Load game" shows what is in the folder:** with the button "Save folder" in the pixel version, and with "Load from the folder" in the 3D version. Each version shows its own saves. A game goes on in its own place, or gets an empty one.
-- **If a game was played on another computer**, "Continue" says that it is newer in the save folder, and asks which one goes on. Nothing is replaced before that. A file that another computer wrote and that is older is kept beside the new one, with "other computer" in its name.
-- **After a restart, the browser may want to be asked again.** The title screen then says that the save folder is not connected, and a click reconnects it. Until then, nothing is written there. The game itself saves as always.
+Good to know:
+
+- **The files are copies.** Your browser still has the games.
+- **The autosave file can be a few minutes behind.** It's written every three minutes at most, and when you leave a game or hide the window. If the window closes abruptly, the last few minutes may be missing from the file. "Save 1" to "Save 3" are written at once.
+- **To see what's in the folder,** open "Load game" and click "Save folder" in the pixel version, or "Load from the folder" in the 3D version. Each version shows its own saves. A game goes on in its own place, or gets an empty one.
+- **If you played on the other computer,** "Continue" tells you that the game is newer in the save folder, and asks which one you want. Nothing is replaced before you answer. An older file from another computer is kept beside the new one, with "other computer" in its name.
+- **After a restart, your browser may want to be asked again.** The title screen says that the save folder isn't connected. Click that to reconnect it. Until you do, nothing is written there, but the game itself still saves as always.
+- Each save has its own file, such as `The Ninth Bell - Pixel - Marrin (b) - Autosave.txt`. "Load from a file" reads them too.
 - "Stop using the folder" leaves the files where they are. So does deleting a game.
 
-Give Dropbox time to finish before you change to the other computer. The game can only see what has arrived.
+**Give Dropbox time to finish before you switch computers.** The game can only see what has arrived.
 
 ### If something is damaged
 
-A saved game that was damaged is repaired when it is read, and the title screen says so. A level that cannot be repaired is made anew the next time the party goes there. A game that cannot be read at all is put aside, not deleted.
+If a saved game gets damaged, the game repairs it when it reads it, and the title screen tells you. A level that can't be repaired is made new the next time you go there. A game that can't be read at all is put aside, not deleted.
 
-If the game itself fails, a screen says "Something went wrong". It has these ways out:
+If the game itself breaks, you see "Something went wrong", with these ways out:
 
 | Button | What it does |
 |---|---|
@@ -1068,25 +1190,27 @@ If the game itself fails, a screen says "Something went wrong". It has these way
 | **Go to the title** | Leads back to the title screen. |
 | **Start without the saved game** | Stands there instead if not even the title screen can be shown. The saved game is put aside, not deleted. |
 
-The text at the bottom can be copied into a report. It names the version, the browser and the error.
+You can copy the text at the bottom into a [report](https://github.com/WeirDave/The-Ninth-Bell/issues). It has the version, the browser and the error, which is exactly what I need to find the problem.
 
 ### Keeping a game safe
 
-- Nothing is sent anywhere. Other players on the web page cannot see or change a saved game.
-- The game asks the browser not to clear its saves when space runs low. Some browsers show a question about this, and some refuse.
-- If the browser cannot save, the game says so. "Save to a file" still works then.
-- If the game goes on in a second window or tab, the first one stops, so that it cannot save over it. "Go on here" takes the game back.
+- **Your game stays with you.** Nothing is sent anywhere, and nobody else on the web page can see or change it.
+- The game asks your browser not to clear its saves when space runs low. Some browsers ask you about it, and some refuse.
+- If your browser can't save, the game tells you. "Save to a file" still works then.
+- If you open the game in a second window or tab, the first one stops, so that it can't save over it. "Go on here" takes the game back.
 
 ---
 
 ## Updating
 
-**On the web page,** the version stands under the name of the game on the page where a version is chosen, and on the title screen of each version. An open page looks every five minutes whether a newer version is out.
+**On the web page, you don't have to do anything.** It's always the latest version when you load it. If a newer one comes out while you're playing, you'll hear about it, because the page checks every five minutes.
 
-- During a game, a notice at the top of the window then says so. "Reload now" saves the game and loads the new version, and "Continue" on the title goes on from there. "Later" hides the notice for half an hour. It is not shown in a fight, and waits until the fight is over.
-- On the title screen, a line below the buttons says so. A click on it loads the new version.
+- During a game, you see a notice at the top. "Reload now" saves your game and loads the new version, and "Continue" on the title goes on from there. "Later" hides it for half an hour. It never interrupts a fight.
+- On the title screen, a line below the buttons tells you. Click it to load the new version.
 
-**A downloaded copy** says below the buttons of the title screen when a newer one is out. A click on that line shows what is new and how to update.
+The version you have is under the name of the game where you choose a version, and on the title screen of each.
+
+**With a downloaded copy,** a line below the buttons of the title screen tells you when there's a newer one. Click it to see what's new. Then:
 
 1. Close the game.
 2. Start the updater in the folder of the game:
@@ -1099,34 +1223,36 @@ The text at the bottom can be copied into a report. It names the version, the br
 
 3. Start the game the same way as before.
 
-The updater can be started at any time, and says so if there is nothing newer.
+Your saved games aren't in that folder, because your browser keeps them. So they carry on, as long as you leave the folder where it is and open the game the same way.
 
-The updater downloads the latest release, checks it, and replaces the files of the game. The files that were replaced are kept in the folder `Previous version`, until the next update. If something goes wrong, the old files are put back.
+The updater downloads the latest release, checks it, and replaces the files of the game. It keeps the old ones in the folder `Previous version` until the next update, and puts them back if something goes wrong. You can run it at any time. If there's nothing newer, it says so.
 
-**By hand:** versions before 4.29.0 have no updater, and on macOS and Linux versions before 4.33.0 have none. In that case, download the ZIP from the [latest release](https://github.com/WeirDave/The-Ninth-Bell/releases/latest), and put its files in place of the old ones.
+**By hand.** Versions before 4.29.0 don't have an updater, and on macOS and Linux it's versions before 4.33.0. If you have one of those, download the ZIP from the [latest release](https://github.com/WeirDave/The-Ninth-Bell/releases/latest) and put its files in place of the old ones.
 
-Saved games are kept by the browser and not in the folder, so they carry on. Leave the folder where it is, and open the game the same way as before.
-
-**What is sent:** the web page only asks its own address which version is there. A downloaded copy asks GitHub for the list of versions when it starts, at most once an hour. Nothing about the player or the game is sent with the question. Without the internet the game plays as usual. "Look for new versions", under "Settings", turns it off.
+**What does it send?** Nothing about you or your game. The web page only asks its own address which version is there. A downloaded copy asks GitHub for the list of versions when it starts, at most once an hour. "Look for new versions", under "Settings", turns that off. Without the internet, the game plays as usual.
 
 ---
 
 ## Phones and Tablets
 
-Open the web page, choose "Pixel version" and hold the device sideways. The 3D version cannot be played by touch: it needs a mouse and a keyboard.
+Open the web page, choose "Pixel version" and hold your device sideways. You can't play the 3D version by touch: it needs a mouse and a keyboard.
+
+**The main difference is in a fight: tap once to look, tap again to do it.** The first tap on a square or an enemy shows you what would happen. The second one makes it happen.
 
 | Where | What to do |
 |---|---|
-| **Everywhere** | A tap counts when the finger is lifted. One that only just misses a button still counts. Two fingers enlarge every screen except the halls, and there the large map. |
-| **Home screen** | "Add to Home Screen" in the menu of the browser puts the web page there. Opened from there, it has no bars of the browser. |
-| **In a fight** | The first tap on a square or an enemy shows what would happen. The second one does it. Where an enemy stands behind somebody of the party, the tap goes to the enemy as long as whoever has the turn can still attack. A portrait chooses somebody of the party at any time. "Zoom", at the upper left, makes the room larger, and one finger then drags it. |
-| **In the halls** | The stick at the lower left walks and turns. The further it is pushed, the faster the party goes. The button at the lower right jumps. A finger anywhere else looks round. |
-| **On the large map** | A tap on a place walks there. Two fingers [make the level larger](#the-map), and one finger then moves it. |
-| **With a pen** | A pen that is seen before it touches the screen, such as the S Pen of a Samsung phone, works like a mouse: held over the large map, it shows the way in red dots. |
+| **Everywhere** | A tap counts when you lift your finger. If you only just miss a button, it still counts. Two fingers enlarge every screen except the halls, and there the large map. |
+| **Home screen** | "Add to Home Screen" in the menu of your browser puts the game there. Open it from there and you don't see the bars of the browser. |
+| **In a fight** | If an enemy is behind one of your own people, your tap goes to the enemy as long as whoever has the turn can still attack. Tap a portrait to choose that person at any time. "Zoom", at the upper left, makes the room larger, and then you can drag it with one finger. |
+| **In the halls** | The stick at the lower left walks and turns. Push it further to go faster. The button at the lower right jumps. Drag anywhere else to look round. |
+| **On the large map** | Tap a place to walk there. Two fingers [make the level larger](#the-map), and then you can move it with one. |
+| **With a pen** | If your screen can see the pen before it touches, like the S Pen of a Samsung phone, it works like a mouse: hold it over the large map to see the way in red dots. |
 
 ---
 
 ## Races
+
+Your race is what people you come from. It changes a few numbers and decides which classes you can be. **Your class matters a lot more**, so pick a race you like the look of.
 
 | Race | Known for | What everybody of them has | Classes | Two classes |
 | --- | --- | --- | --- | --- |
@@ -1141,7 +1267,9 @@ Open the web page, choose "Pixel version" and hold the device sideways. The 3D v
 
 ## Classes
 
-The scores are the lowest that each class accepts. Fighters, clerics, thieves and mages are easy to qualify for. Paladins and rangers need very good dice.
+Your class is your job in the party. "Needs at least" is the lowest score the class accepts. Fighters, clerics, thieves and mages are easy to get. Paladins and rangers take very good dice.
+
+"Armour class" is how hard you are to hit, and **lower is better**. "Steps" is how many squares you can walk in a turn.
 
 | Class | Role | Needs at least | Armour class | Steps | In short |
 | --- | --- | --- | --- | --- | --- |
@@ -1154,7 +1282,9 @@ The scores are the lowest that each class accepts. Fighters, clerics, thieves an
 
 ### Two classes
 
-Somebody of two classes has the skills of both, the mean of their hit points, the better chance to hit, and the lighter armour. With half a mage, they have 6 more hit points than the mean. They need half as much experience again for each level.
+One person can do two jobs. You get the skills of both, the better chance to hit, and the average of their hit points. You also get the lighter armour, and you need half as much experience again for each level. If one of the two is mage, you have 6 more hit points than the average.
+
+I'd leave this for your second game. It's fun, but it's twice as much to think about.
 
 | Classes | Role | Races | In short |
 | --- | --- | --- | --- |
@@ -1171,17 +1301,21 @@ Somebody of two classes has the skills of both, the mean of their hit points, th
 
 ## Spells, Cantrips and Prayers
 
+All three are magic. What's different is who uses them, and whether they run out.
+
 | | Who | How often |
 | --- | --- | --- |
 | **Cantrip** | Mage | It never runs out |
 | **Spell** | Mage | As often as its casts say, and then not until a [rest](#resting) |
 | **Prayer** | Cleric | As often as its casts say, and then not until a [rest](#resting) |
 
-"Casts" is how often one choice can be used before a rest. Pointing at a spell in the game explains it in full.
+"Casts" is how often you can use it before a rest, for each time you bring it. Bring it twice, and you get twice as many. Point at a spell in the game to read all about it. "Page" is where you find it when you choose.
+
+In these tables, "2d6" means two six-sided dice added up. The game rolls them for you.
 
 ### Spells of a mage
 
-Every spell and cantrip has a sound of its own.
+**Careful:** where it says "your own people too", it means it.
 
 | Page | Spell | From level | Casts | What it does |
 | --- | --- | --- | --- | --- |
@@ -1206,7 +1340,7 @@ Every spell and cantrip has a sound of its own.
 
 ### Cantrips of a mage
 
-A cantrip never runs out. One of them is ready at a time.
+A cantrip never runs out, so this is what your mage does in most turns. You have one ready at a time.
 
 | Cantrip | What it does |
 | --- | --- |
@@ -1217,7 +1351,7 @@ A cantrip never runs out. One of them is ready at a time.
 
 ### Prayers of a cleric
 
-Paladins do not choose prayers. **Turn Undead** is always ready, and does not take one of the three places. Every prayer has a picture and a sound of its own, with voices, bells or a harp.
+Every cleric always has **Turn Undead**, and it doesn't use up one of the three places. Paladins don't choose prayers.
 
 | Page | Prayer | From level | Casts | What it does |
 | --- | --- | --- | --- | --- |
@@ -1236,7 +1370,11 @@ Paladins do not choose prayers. **Turn Undead** is always ready, and does not ta
 
 ## Talents
 
-The rows are those of the tree. Talents in the first and second rows cost one point. Those in the third cost two, and only one of them can be learned. Those in the fourth are the masteries of level 8. They cost one point, and only one of them can be learned.
+These are all of them. [How talents work](#talents) is further up. The rows are the rows of the tree:
+
+- **Rows 1 and 2** cost one point each.
+- **Row 3** costs two points, and you can only learn one of the two.
+- **Row 4** is the masteries of level 8. They cost one point, and again you can only learn one.
 
 ### Fighter
 
@@ -1326,7 +1464,9 @@ The rows are those of the tree. Talents in the first and second rows cost one po
 
 ## Weapons
 
-"Damage" is before skill, Strength and improvements. "Shots" is how many somebody has between two rests. Somebody with none left fights with the weapon at their side.
+"Damage" is what the weapon does by itself, before skill, Strength and improvements add to it. "Shots" is how many you have between two rests. When they're gone, you fight with the weapon at your side.
+
+**Not sure what to buy?** What your people start with suits their class. An improvement at the [forge](#the-forge) is often a better use of your gold than a different weapon.
 
 ### Ordinary weapons
 
@@ -1378,28 +1518,31 @@ Bastien sells these at the forge. Which ones he has changes after every trip.
 ## Problems and Solutions
 
 **The start file opens an ordinary browser window, or nothing at all.**
-Extract the whole ZIP first. The start file needs `The Ninth Bell.html` beside it. Without Edge or Chrome, it opens the game in the usual browser, which works too.
+Did you extract the whole ZIP? The start file needs `The Ninth Bell.html` beside it. If you don't have Edge or Chrome, it opens the game in your usual browser, and that works too.
 
-**"Quit" on the title screen does not close the game.**
-A browser does not let every tab close itself. Close the tab, or press `Alt`+`F4`.
+**"Quit" on the title screen doesn't close the game.**
+Some browsers don't let a tab close itself. Close the tab, or press `Alt`+`F4`.
 
 **My saved game is gone.**
-Open the game the same way as before. The web page, the start file and the HTML file [each keep their own](#saved-games). A private window forgets its games when it is closed. A file made with ["Backup"](#backup), or one in the [save folder](#the-save-folder), brings a game back.
+It's probably still there. Open the game the same way as before: the web page, the start file and the HTML file [each keep their own](#saved-games). A private window is the exception, because it forgets everything when you close it. If you made a file with ["Backup"](#backup), or you use a [save folder](#the-save-folder), load it from there.
 
-**The update does not work.**
-The window of the updater says why, and the game stays as it was. If Windows asks whether to run the file, choose "More info" and "Run anyway", or "Run". The new version can always be [put in by hand](#updating).
+**The update doesn't work.**
+The updater's window says why, and your game stays the way it was. If Windows asks whether to run the file, choose "More info" and "Run anyway", or "Run". You can always [put the new version in by hand](#updating).
 
-**There is no sound.**
-Click the speaker at the upper right if it is crossed out, or press `Del`. Look at "Sound" and "Music" under "Settings". Browsers allow sound only after the first click or key.
+**There's no sound.**
+Is the speaker at the upper right crossed out? Click it, or press `Del`. Then check "Sound" and "Music" under "Settings". Browsers don't allow any sound until your first click or key.
 
 **The halls are slow.**
-Set "Mist in the halls" to "Off". A computer that is too slow for the mist also leaves it out by itself.
+Set "Mist in the halls" to "Off". If your computer is too slow for the mist, the game also leaves it out by itself.
 
-**The bell's seal is broken, but the fight goes on.**
-Whoever is still standing has to fall as well. The upper right of the screen counts them.
+**I slept at the inn, and everybody is still hurt.**
+The inn brings back spells, prayers and arrows, but it doesn't heal wounds. Go to [the chapel](#the-chapel).
 
-**I cannot find a hidden door.**
-Only a party with a thief can. Three more rolls come with the thief's next level. Nothing behind these doors is needed to finish the game.
+**I broke the bell's seal, but the fight goes on.**
+You still have to beat whoever is left. The upper right of the screen counts them.
 
-**Something else?**
-[Open an issue](https://github.com/WeirDave/The-Ninth-Bell/issues) with the version number, which is to the right of the name on the title screen.
+**I can't find a hidden door.**
+You need a thief. If yours has missed it, there are three more rolls when the thief gains a level. You don't need anything behind these doors to finish the game.
+
+**It's something else.**
+[Tell me about it](https://github.com/WeirDave/The-Ninth-Bell/issues), and include the version number. It's to the right of the name on the title screen.
