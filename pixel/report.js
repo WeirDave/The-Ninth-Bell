@@ -2,7 +2,7 @@
 // attach a file to a form of another one, so the form names the file and asks for it. The game itself sends nothing.
 import { REPORT } from './credits.js';
 import { PIXEL, download, timedName, unpack } from './keep.js';
-import { fileOf, recent } from './playlog.js';
+import { fileOf, note, recent } from './playlog.js';
 import { VERSION_NOW } from './versions.js';
 
 /** An address must not grow long: GitHub refuses it, and packs it into another one for somebody who has to sign in first. */
@@ -24,8 +24,9 @@ export function formFor(L, solid, file) {
   if (file) q.set('log', `Replace this line with the file "${file}". It is in your downloads: drag it into this box.`);
   return `${REPORT}&${q}`;
 }
-/** `kind` is the version of the game, and `toFile()` gives its saved games as the text of a file. It has to be called straight from a click or a tap, and it asks nothing on the way, or the browser would not open the form any more. */
-export function report(kind, toFile) {
+/** `kind` is the version of the game, and `toFile()` gives its saved games as the text of a file. It has to be called straight from a click or a tap, and it asks nothing on the way, or the browser would not open the form any more. `error` is what the game has failed with, if it has: the form names that one. Returns what to tell the player. */
+export function report(kind, toFile, error) {
+  if (error) note('error', { s: String(error.stack || error).slice(0, 2000) });
   const L = recent(),
     name = timedName('Report');
   let saves = {},
@@ -43,4 +44,7 @@ export function report(kind, toFile) {
     console.error(e);
   }
   window.open(formFor(L, kind !== PIXEL, file), '_blank', 'noopener,noreferrer');
+  return file
+    ? 'The log is with the downloads of the browser. Drag it into the form, which opens in a new tab.'
+    : 'The log could not be saved. Copy the details below into the form, which opens in a new tab.';
 }

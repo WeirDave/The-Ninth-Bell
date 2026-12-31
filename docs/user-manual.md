@@ -104,7 +104,7 @@ The speaker in the upper right corner of every screen turns the sound off and on
 |---|---|
 | **Getting started** | [The first hour](getting-started.md), for somebody new to such games |
 | **User manual** | This manual |
-| **Report a problem** | Saves a log to your downloads, with a name such as `The Ninth Bell - Report - 2026-12-31 14.05.txt`, and opens the form for reporting an error. Drag the file into the box "Log file" there, because no page can attach it by itself. It holds what was clicked and what happened last, errors, the settings, the browser and the saved games. Everybody can read what is on the form. It needs a free GitHub account. After "Something went wrong", copy the details from that screen first: the log begins anew when the page is loaded again. |
+| **Report a problem** | Saves a log to your downloads, with a name such as `The Ninth Bell - Report - 2026-12-31 14.05.txt`, and opens the form for reporting an error. Drag the file into the box "Log file" there, because no page can attach it by itself. It holds what was clicked and what happened last, errors, the settings, the browser and the saved games. Everybody can read what is on the form. It needs a free GitHub account. After "Something went wrong", use the button of the same name on that screen, before anything else: the log begins anew when the page is loaded again. |
 | **Get help** | Where to find answers to common problems, and where to ask |
 | **About** | Who made the game, under which license, and what it sends. "Licenses" there opens the licenses on GitHub. "Dev tools" is for [testing the game](development.md#dev-tools) and asks for a password. |
 
@@ -1045,6 +1045,7 @@ If the game itself fails, a screen says "Something went wrong". It has these way
 | **Reload the game** | Loads the page again. The last saved state is still there. |
 | **Save to a file** | Writes the saved games to a file, as under "Backup". |
 | **Go to the title** | Leads back to the title screen. |
+| **Report a problem** | Saves the log with this error and opens the form for it, as under [Help](#help). |
 | **Start without the saved game** | Stands there instead if not even the title screen can be shown. The saved game is put aside, not deleted. |
 
 The text at the bottom can be copied into a report. It names the version, the browser and the error.

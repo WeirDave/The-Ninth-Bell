@@ -12,7 +12,8 @@ import { initAudio, setVol, music } from './audio.js';
 import { BASES, mk } from './items.js';
 import { canUse } from './rules.js';
 import { suggest, suitOf } from './classes.js';
-import { backupName, outcome, save } from '../pixel/keep.js';
+import { DEEP, backupName, outcome, save } from '../pixel/keep.js';
+import { report } from '../pixel/report.js';
 import { rescue, rescued, watcher } from '../pixel/rescue.js';
 import { startFresh } from '../pixel/fresh.js';
 import { waiting } from '../pixel/journey.js';
@@ -180,7 +181,7 @@ const GO_ON = 'ninthbell.goOn',
     }
   };
 /** The ways out. The page is always loaded anew, because nothing of what is there can be trusted. */
-const waysOut = () => [
+const waysOut = error => [
   ...(Game.peek('auto')
     ? [
         [
@@ -201,6 +202,7 @@ const waysOut = () => [
   ...(SLOTS.some(([k]) => Game.raw(k))
     ? [['Save to a file', async () => outcome(await save(backupName(Game.peek('auto')?.name), Game.toFile()))]]
     : []),
+  ['Report a problem', () => report(DEEP, () => Game.toFile(), error)],
 ];
 // A game that has failed saves nothing more, or it could spoil the autosave.
 ui.crash = error => {
@@ -209,7 +211,7 @@ ui.crash = error => {
       error,
       version: `3D ${VERSION_NOW}`,
       says: 'The game has run into an error and cannot go on by itself. The saved games are still there.',
-      L: waysOut(),
+      L: waysOut(error),
     })
   )
     return;
@@ -223,11 +225,12 @@ g.onLost = () => {
   const saved = g.playing && !g.inFight && g.save();
   g.failed = true;
   g.playing = false;
+  const error = 'The browser has lost the graphics (webglcontextlost).';
   rescue({
     title: 'The graphics have stopped',
-    error: 'The browser has lost the graphics (webglcontextlost).',
+    error,
     version: `3D ${VERSION_NOW}`,
-    L: waysOut(),
+    L: waysOut(error),
     says: `This can happen when the computer has slept or its graphics driver was restarted. ${saved ? 'The game was saved just now.' : 'The saved games are still there.'} Loading the page again brings the picture back.`,
   });
 };

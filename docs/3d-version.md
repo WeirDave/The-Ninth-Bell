@@ -98,7 +98,7 @@ The speaker at the upper right turns all sound off and on.
 |---|---|
 | **How to play** | The same page as "How to play" on the title screen and in the pause menu |
 | **User manual** | This guide |
-| **Report a problem** | Saves a log to your downloads, with a name such as `The Ninth Bell - Report - 2026-12-31 14.05.txt`, and opens the form for reporting an error. Drag the file into the box "Log file" there, because no page can attach it by itself. It holds what was clicked and what happened last, errors, the settings, the browser and the saved games. Everybody can read what is on the form. It needs a free GitHub account. After "Something went wrong", copy the details from that screen first: the log begins anew when the page is loaded again. |
+| **Report a problem** | Saves a log to your downloads, with a name such as `The Ninth Bell - Report - 2026-12-31 14.05.txt`, and opens the form for reporting an error. Drag the file into the box "Log file" there, because no page can attach it by itself. It holds what was clicked and what happened last, errors, the settings, the browser and the saved games. Everybody can read what is on the form. It needs a free GitHub account. After "Something went wrong", use the button of the same name on that screen, before anything else: the log begins anew when the page is loaded again. |
 | **Get help** | Where to find answers to common problems, and where to ask |
 | **About** | Who made the game, under which license, and what it sends. "Licenses" there opens the licenses on GitHub. |
 
@@ -258,7 +258,7 @@ With a start file, saves are kept [in the folder `TheNinthBell`](user-manual.md#
 
 A slot that cannot be read says "This save cannot be read", and has a button that writes it to a file. The other slots can still be loaded.
 
-If the game fails, or the graphics stop after the computer has slept, a screen offers "Load the last autosave", "Reload the game" and "Save to a file".
+If the game fails, or the graphics stop after the computer has slept, a screen offers "Load the last autosave", "Reload the game", "Save to a file" and "Report a problem". The last one saves the log with this error, so use it before the page is loaded again.
 
 "Load" on the title screen has these buttons below the saved games:
 

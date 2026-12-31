@@ -101,6 +101,7 @@ import { crossing } from './crossing.js';
 import { openOther } from './other.js';
 import { VERSION_NOW } from './versions.js';
 import * as Log from './playlog.js';
+import { report as sendReport } from './report.js';
 import { evenAt, fill, filledAlready, overlay } from './window.js';
 import { spot, diamond } from './ground.js';
 import { FINE } from './model.js';
@@ -3831,6 +3832,7 @@ const watch = watcher(error => {
         },
       ],
       ['Save to a file', async () => outcome(await save(backupName(leaderOf(S?.party)?.name), rawFile()))],
+      ['Report a problem', () => sendReport(PIXEL, rawFile, error)],
       ...(!title || making ? [['Go to the title', recover]] : S ? [['Start without the saved game', without]] : []),
     ],
   });
